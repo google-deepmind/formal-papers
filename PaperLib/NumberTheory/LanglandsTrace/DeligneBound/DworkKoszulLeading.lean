@@ -42,7 +42,7 @@ abbrev KoszulSpace (p : ℕ) [Fact p.Prime] (m : ℕ) (ρ : ℝ) (r : ℕ) :=
 def topKoszulIdx (m : ℕ) : KoszulIdx m m := ⟨Finset.univ, Finset.card_fin m⟩
 
 lemma koszulIdx_top_eq {m : ℕ} (S : KoszulIdx m m) : S = topKoszulIdx m :=
-  Subtype.ext (Finset.eq_univ_of_card S.1 (by simp [S.2]))
+  Subtype.ext (Finset.eq_univ_of_card S.val (by simp [S.property]))
 
 /-- Koszul sign exponent `|{j ∈ S : j < i}|`. -/
 def koszulSign {m : ℕ} (S : Finset (Fin m)) (i : Fin m) : ℕ :=
@@ -64,17 +64,17 @@ def koszulToWeightedFun {r : ℕ} (ω : KoszulSpace p m ρ r) :
   ⟨fun sv => (ω sv.1).coeff sv.2, by
     rw [Metric.tendsto_nhds]; intro ε hε
     have hfin : ∀ S : KoszulIdx m r,
-        { v : Fin (m + 1) → ℕ | ε ≤ ‖(ω S).coeff v‖ * (dworkWeight p (m + 1) ρ v).1 }.Finite :=
+        { v : Fin (m + 1) → ℕ | ε ≤ ‖(ω S).coeff v‖ * (dworkWeight p (m + 1) ρ v).val }.Finite :=
       fun S => WeightedC0.finite_ge_of_tendsto_zero (ω S).toWeighted hε
     have hunion : (⋃ S : KoszulIdx m r,
         { sv : KoszulIdx m r × (Fin (m + 1) → ℕ) |
-          sv.1 = S ∧ ε ≤ ‖(ω S).coeff sv.2‖ * (dworkWeight p (m + 1) ρ sv.2).1 }).Finite :=
+          sv.1 = S ∧ ε ≤ ‖(ω S).coeff sv.2‖ * (dworkWeight p (m + 1) ρ sv.2).val }).Finite :=
       Set.finite_iUnion fun S =>
         ((hfin S).image (fun v => (S, v))).subset fun sv hsv =>
           ⟨sv.2, hsv.2, Prod.ext hsv.1.symm rfl⟩
     filter_upwards [hunion.compl_mem_cofinite] with sv hsv
     rw [Real.dist_eq, sub_zero,
-      abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p (m + 1) ρ sv.2).2.le)]
+      abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p (m + 1) ρ sv.2).property.le)]
     exact lt_of_not_ge fun hge => hsv (Set.mem_iUnion.mpr ⟨sv.1, rfl, hge⟩)⟩
 
 @[simp] lemma koszulToWeightedFun_apply {r : ℕ} (ω : KoszulSpace p m ρ r)
@@ -95,7 +95,7 @@ def koszulToWeighted (r : ℕ) :
     rw [dist_eq_norm, dist_eq_norm]
     refine le_antisymm ?_ ?_
     · refine (WeightedC0.norm_le_iff (norm_nonneg _)).mpr fun sv => ?_
-      change ‖(ω₁ sv.1 - ω₂ sv.1).coeff sv.2‖ * (dworkWeight p (m + 1) ρ sv.2).1 ≤ ‖ω₁ - ω₂‖
+      change ‖(ω₁ sv.1 - ω₂ sv.1).coeff sv.2‖ * (dworkWeight p (m + 1) ρ sv.2).val ≤ ‖ω₁ - ω₂‖
       exact (DworkSpace.term_le_norm (ω₁ sv.1 - ω₂ sv.1) sv.2).trans
         (norm_le_pi_norm (ω₁ - ω₂) sv.1)
     · refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun S =>
@@ -152,9 +152,10 @@ def koszulDiff (ops : Fin m → DworkSpace p (m + 1) ρ →L[ℂ_[p]] DworkSpace
     KoszulSpace p m ρ r →L[ℂ_[p]] KoszulSpace p m ρ (r + 1) :=
   LinearMap.mkContinuous
     { toFun := fun ω T =>
-        ∑ i ∈ T.1.attach,
-          (-1 : ℂ_[p]) ^ koszulSign T.1 i.1 •
-            ops i.1 (ω ⟨T.1.erase i.1, by rw [Finset.card_erase_of_mem i.2, T.2]; rfl⟩)
+        ∑ i ∈ T.val.attach,
+          (-1 : ℂ_[p]) ^ koszulSign T.val i.val •
+            ops i.val (ω ⟨T.val.erase i.val, by
+              rw [Finset.card_erase_of_mem i.property, T.property]; rfl⟩)
       map_add' := fun ω₁ ω₂ => funext fun T => by
         simp only [Pi.add_apply, map_add, smul_add, Finset.sum_add_distrib]
       map_smul' := fun c ω => funext fun T => by
@@ -164,17 +165,18 @@ def koszulDiff (ops : Fin m → DworkSpace p (m + 1) ρ →L[ℂ_[p]] DworkSpace
         (Finset.sum_nonneg fun i _ => norm_nonneg (ops i)) (norm_nonneg ω))).mpr fun T => ?_
       refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i _ => ?_
       rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-      exact ((ops i.1).le_opNorm _).trans (mul_le_mul
-        (Finset.single_le_sum (fun k _ => norm_nonneg (ops k)) (Finset.mem_univ i.1))
+      exact ((ops i.val).le_opNorm _).trans (mul_le_mul
+        (Finset.single_le_sum (fun k _ => norm_nonneg (ops k)) (Finset.mem_univ i.val))
         (norm_le_pi_norm ω _) (norm_nonneg _)
         (Finset.sum_nonneg fun k _ => norm_nonneg (ops k)))
 
 lemma koszulDiff_apply (ops : Fin m → DworkSpace p (m + 1) ρ →L[ℂ_[p]] DworkSpace p (m + 1) ρ)
     (r : ℕ) (ω : KoszulSpace p m ρ r) (T : KoszulIdx m (r + 1)) :
     koszulDiff ops r ω T =
-      ∑ i ∈ T.1.attach,
-        (-1 : ℂ_[p]) ^ koszulSign T.1 i.1 •
-          ops i.1 (ω ⟨T.1.erase i.1, by rw [Finset.card_erase_of_mem i.2, T.2]; rfl⟩) := rfl
+      ∑ i ∈ T.val.attach,
+        (-1 : ℂ_[p]) ^ koszulSign T.val i.val •
+          ops i.val (ω ⟨T.val.erase i.val, by
+            rw [Finset.card_erase_of_mem i.property, T.property]; rfl⟩) := rfl
 
 lemma norm_koszulDiff_le (ops : Fin m → DworkSpace p (m + 1) ρ →L[ℂ_[p]] DworkSpace p (m + 1) ρ)
     (r : ℕ) {C : ℝ} (hC : 0 ≤ C) (h : ∀ i, ‖ops i‖ ≤ C) : ‖koszulDiff ops r‖ ≤ C :=
@@ -183,8 +185,8 @@ lemma norm_koszulDiff_le (ops : Fin m → DworkSpace p (m + 1) ρ →L[ℂ_[p]] 
       IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hC (norm_nonneg ω))
         fun i _ => by
         rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-        exact ((ops i.1).le_opNorm _).trans
-          (mul_le_mul (h i.1) (norm_le_pi_norm ω _) (norm_nonneg _) hC)
+        exact ((ops i.val).le_opNorm _).trans
+          (mul_le_mul (h i.val) (norm_le_pi_norm ω _) (norm_nonneg _) hC)
 
 lemma koszulDiff_add
     (ops₁ ops₂ : Fin m → DworkSpace p (m + 1) ρ →L[ℂ_[p]] DworkSpace p (m + 1) ρ) (r : ℕ) :
@@ -209,24 +211,26 @@ theorem koszulDiff_comp_koszulDiff
   change koszulDiff ops (r + 1) (koszulDiff ops r ω) T = 0
   simp only [koszulDiff_apply, map_sum, map_smul, Finset.smul_sum]
   let F : (i : Fin m) → (j : Fin m) → DworkSpace p (m + 1) ρ := fun i j =>
-    if h : i ∈ T.1 ∧ j ∈ T.1.erase i then
-      ((-1 : ℂ_[p]) ^ (koszulSign T.1 i + koszulSign (T.1.erase i) j)) •
-        ops i (ops j (ω ⟨(T.1.erase i).erase j, by
-          rw [Finset.card_erase_of_mem h.2, Finset.card_erase_of_mem h.1, T.2]; rfl⟩))
+    if h : i ∈ T.val ∧ j ∈ T.val.erase i then
+      ((-1 : ℂ_[p]) ^ (koszulSign T.val i + koszulSign (T.val.erase i) j)) •
+        ops i (ops j (ω ⟨(T.val.erase i).erase j, by
+          rw [Finset.card_erase_of_mem h.2, Finset.card_erase_of_mem h.1, T.property]; rfl⟩))
     else 0
   have hsum_eq :
-      (∑ i ∈ T.1.attach, ∑ j ∈ (T.1.erase i.1).attach,
-        (-1 : ℂ_[p]) ^ koszulSign T.1 i.1 • (-1 : ℂ_[p]) ^ koszulSign (T.1.erase i.1) j.1 •
-          ops i.1 (ops j.1 (ω ⟨(T.1.erase i.1).erase j.1, by
-            rw [Finset.card_erase_of_mem j.2, Finset.card_erase_of_mem i.2, T.2]; rfl⟩))) =
-      ∑ q ∈ T.1.sigma (fun i => T.1.erase i), F q.1 q.2 := by
-    rw [Finset.sum_sigma, ← Finset.sum_attach T.1]
+      (∑ i ∈ T.val.attach, ∑ j ∈ (T.val.erase i.val).attach,
+        (-1 : ℂ_[p]) ^ koszulSign T.val i.val • (-1 : ℂ_[p]) ^ koszulSign
+            (T.val.erase i.val) j.val •
+          ops i.val (ops j.val (ω ⟨(T.val.erase i.val).erase j.val, by
+            rw [Finset.card_erase_of_mem j.property, Finset.card_erase_of_mem i.property,
+                T.property]; rfl⟩))) =
+      ∑ q ∈ T.val.sigma (fun i => T.val.erase i), F q.1 q.2 := by
+    rw [Finset.sum_sigma, ← Finset.sum_attach T.val]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_attach (T.1.erase i.1)]
+    rw [← Finset.sum_attach (T.val.erase i.val)]
     refine Finset.sum_congr rfl fun j _ => ?_
-    dsimp only [F]; rw [dite_eq_left ⟨i.2, j.2⟩, smul_smul, pow_add]
+    dsimp only [F]; rw [dite_eq_left ⟨i.property, j.property⟩, smul_smul, pow_add]
   rw [hsum_eq]
-  let S_pair := T.1.sigma (fun i => T.1.erase i)
+  let S_pair := T.val.sigma (fun i => T.val.erase i)
   rw [← Finset.sum_filter_add_sum_filter_not S_pair (fun q => q.1 < q.2)]
   have hswap :
       (∑ q ∈ S_pair.filter (fun q => ¬ q.1 < q.2), F q.1 q.2) =
@@ -243,23 +247,23 @@ theorem koszulDiff_comp_koszulDiff
     · intro q hq
       simp only [S_pair, Finset.mem_filter, Finset.mem_sigma, Finset.mem_erase] at hq
       have hlt : q.2 < q.1 := lt_of_le_of_ne (not_lt.mp hq.2) hq.1.2.1
-      have h1 : q.1 ∈ T.1 ∧ q.2 ∈ T.1.erase q.1 := ⟨hq.1.1, Finset.mem_erase.mpr hq.1.2⟩
-      have h2 : q.2 ∈ T.1 ∧ q.1 ∈ T.1.erase q.2 :=
+      have h1 : q.1 ∈ T.val ∧ q.2 ∈ T.val.erase q.1 := ⟨hq.1.1, Finset.mem_erase.mpr hq.1.2⟩
+      have h2 : q.2 ∈ T.val ∧ q.1 ∈ T.val.erase q.2 :=
         ⟨hq.1.2.2, Finset.mem_erase.mpr ⟨hq.1.2.1.symm, hq.1.1⟩⟩
       dsimp only [F]; rw [dite_eq_left h1, dite_eq_left h2]
-      have hsub : (⟨(T.1.erase q.1).erase q.2, by
-            rw [Finset.card_erase_of_mem h1.2, Finset.card_erase_of_mem h1.1, T.2]; rfl⟩ :
+      have hsub : (⟨(T.val.erase q.1).erase q.2, by
+            rw [Finset.card_erase_of_mem h1.2, Finset.card_erase_of_mem h1.1, T.property]; rfl⟩ :
             KoszulIdx m r) =
-          ⟨(T.1.erase q.2).erase q.1, by
-            rw [Finset.card_erase_of_mem h2.2, Finset.card_erase_of_mem h2.1, T.2]; rfl⟩ :=
+          ⟨(T.val.erase q.2).erase q.1, by
+            rw [Finset.card_erase_of_mem h2.2, Finset.card_erase_of_mem h2.1, T.property]; rfl⟩ :=
         Subtype.ext Finset.erase_right_comm
-      have hsign : koszulSign T.1 q.1 + koszulSign (T.1.erase q.1) q.2 =
-          koszulSign T.1 q.2 + koszulSign (T.1.erase q.2) q.1 + 1 := by
+      have hsign : koszulSign T.val q.1 + koszulSign (T.val.erase q.1) q.2 =
+          koszulSign T.val q.2 + koszulSign (T.val.erase q.2) q.1 + 1 := by
         rw [koszulSign_erase_of_lt hlt, ← koszulSign_erase_of_gt hq.1.2.2 hlt]; omega
       rw [hsub, hsign, pow_succ, mul_neg_one, neg_smul]
       congr 1; congr 1
-      exact congr_arg (fun L => L (ω ⟨(T.1.erase q.2).erase q.1, by
-        rw [Finset.card_erase_of_mem h2.2, Finset.card_erase_of_mem h2.1, T.2]; rfl⟩))
+      exact congr_arg (fun L => L (ω ⟨(T.val.erase q.2).erase q.1, by
+        rw [Finset.card_erase_of_mem h2.2, Finset.card_erase_of_mem h2.1, T.property]; rfl⟩))
         (hcomm q.1 q.2)
   rw [hswap, Finset.sum_neg_distrib, add_neg_cancel]
 
@@ -329,15 +333,15 @@ def totalDeg (v : Fin (m + 1) → ℕ) : ℕ := ∑ j : Fin (m + 1), v j
 
 private lemma dworkWeight_eq_of_totalDeg_eq {u v : Fin (m + 1) → ℕ}
     (h : totalDeg u = totalDeg v) :
-    (dworkWeight p (m + 1) ρ u).1 = (dworkWeight p (m + 1) ρ v).1 := by
+    (dworkWeight p (m + 1) ρ u).val = (dworkWeight p (m + 1) ρ v).val := by
   simp only [dworkWeight_val]
   congr 2; exact_mod_cast h
 
 /-- Multi-index map substituting `x_j ↦ x_m` for all `j < k`. -/
 def substPrefixIdx (k : ℕ) (v : Fin (m + 1) → ℕ) : Fin (m + 1) → ℕ :=
   fun j =>
-    if j = Fin.last m then v (Fin.last m) + ∑ i : Fin m with i.1 < k, v i.castSucc
-    else if j.1 < k then 0
+    if j = Fin.last m then v (Fin.last m) + ∑ i : Fin m with i.val < k, v i.castSucc
+    else if j.val < k then 0
     else v j
 
 private lemma totalDeg_substPrefixIdx (k : ℕ) (v : Fin (m + 1) → ℕ) :
@@ -345,15 +349,15 @@ private lemma totalDeg_substPrefixIdx (k : ℕ) (v : Fin (m + 1) → ℕ) :
   unfold totalDeg
   rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
   simp only [substPrefixIdx, ↓reduceIte, Fin.castSucc_ne_last, Fin.val_castSucc]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin m => i.1 < k)]
-  have h1 : (∑ i ∈ Finset.univ.filter (fun i : Fin m => i.1 < k),
-      if i.1 < k then 0 else v i.castSucc) = 0 :=
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin m => i.val < k)]
+  have h1 : (∑ i ∈ Finset.univ.filter (fun i : Fin m => i.val < k),
+      if i.val < k then 0 else v i.castSucc) = 0 :=
     Finset.sum_eq_zero fun i hi => by simp [(Finset.mem_filter.mp hi).2]
-  have h2 : (∑ i ∈ Finset.univ.filter (fun i : Fin m => ¬ i.1 < k),
-      if i.1 < k then 0 else v i.castSucc) =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin m => ¬ i.1 < k), v i.castSucc :=
+  have h2 : (∑ i ∈ Finset.univ.filter (fun i : Fin m => ¬ i.val < k),
+      if i.val < k then 0 else v i.castSucc) =
+      ∑ i ∈ Finset.univ.filter (fun i : Fin m => ¬ i.val < k), v i.castSucc :=
     Finset.sum_congr rfl fun i hi => by simp [(Finset.mem_filter.mp hi).2]
-  have hsplit := Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin m => i.1 < k)
+  have hsplit := Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin m => i.val < k)
     (f := fun i : Fin m => v i.castSucc)
   rw [h1, zero_add, h2]; omega
 
@@ -382,7 +386,7 @@ lemma substPrefix_zero :
   · rw [h]
   · rfl
 
-lemma substPrefix_comp_leadingOp_of_lt {k : ℕ} {i : Fin m} (hik : i.1 < k) :
+lemma substPrefix_comp_leadingOp_of_lt {k : ℕ} {i : Fin m} (hik : i.val < k) :
     (substPrefix k : DworkSpace p (m + 1) ρ →L[ℂ_[p]] _).comp (leadingOp i) = 0 := by
   refine DworkSpace.clm_eq_of_monomial fun v => ?_
   change substPrefix k (leadingOp i (DworkSpace.monomial v 1)) = 0
@@ -393,24 +397,24 @@ lemma substPrefix_comp_leadingOp_of_lt {k : ℕ} {i : Fin m} (hik : i.1 < k) :
   split_ifs with hlast hj
   · simp only [Pi.add_apply, Pi.single_eq_of_ne (Fin.castSucc_ne_last i).symm,
       Pi.single_eq_same, add_zero]
-    have hsum1 : (∑ l : Fin m with l.1 < k,
+    have hsum1 : (∑ l : Fin m with l.val < k,
         (v l.castSucc + Pi.single (M := fun _ => ℕ) i.castSucc 1 l.castSucc)) =
-        (∑ l : Fin m with l.1 < k, v l.castSucc) + 1 := by
+        (∑ l : Fin m with l.val < k, v l.castSucc) + 1 := by
       rw [Finset.sum_add_distrib]; congr 1
       rw [Finset.sum_eq_single i]
       · simp
       · intro l _ hli; simp [Fin.castSucc_injective m |>.ne hli]
       · exact fun hnot => absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hik⟩) hnot
-    have hsum2 : (∑ l : Fin m with l.1 < k,
+    have hsum2 : (∑ l : Fin m with l.val < k,
         (v l.castSucc + Pi.single (M := fun _ => ℕ) (Fin.last m) 1 l.castSucc)) =
-        ∑ l : Fin m with l.1 < k, v l.castSucc :=
+        ∑ l : Fin m with l.val < k, v l.castSucc :=
       Finset.sum_congr rfl fun l _ => by simp [Fin.castSucc_ne_last l]
     rw [hsum1, hsum2]; omega
   · rfl
   · have hji : j ≠ i.castSucc := fun heq => hj (by rw [heq]; exact hik)
     simp [Pi.single_eq_of_ne hji, Pi.single_eq_of_ne hlast]
 
-lemma substPrefix_comp_leadingOp_of_ge {k : ℕ} {i : Fin m} (hki : k ≤ i.1) :
+lemma substPrefix_comp_leadingOp_of_ge {k : ℕ} {i : Fin m} (hki : k ≤ i.val) :
     (substPrefix k : DworkSpace p (m + 1) ρ →L[ℂ_[p]] _).comp (leadingOp i) =
       (leadingOp i).comp (substPrefix k) := by
   refine DworkSpace.clm_eq_of_monomial fun v => ?_
@@ -418,9 +422,9 @@ lemma substPrefix_comp_leadingOp_of_ge {k : ℕ} {i : Fin m} (hki : k ≤ i.1) :
   have h1 : substPrefixIdx k (v + Pi.single i.castSucc 1) =
       substPrefixIdx k v + Pi.single i.castSucc 1 := by
     ext j; simp only [substPrefixIdx, Pi.add_apply]
-    have hsum : (∑ l : Fin m with l.1 < k,
+    have hsum : (∑ l : Fin m with l.val < k,
         (v l.castSucc + Pi.single (M := fun _ => ℕ) i.castSucc 1 l.castSucc)) =
-        ∑ l : Fin m with l.1 < k, v l.castSucc :=
+        ∑ l : Fin m with l.val < k, v l.castSucc :=
       Finset.sum_congr rfl fun l hl => by
         have hli : l ≠ i := fun h => by
           have := (Finset.mem_filter.mp hl).2; subst h; omega
@@ -433,9 +437,9 @@ lemma substPrefix_comp_leadingOp_of_ge {k : ℕ} {i : Fin m} (hki : k ≤ i.1) :
   have h2 : substPrefixIdx k (v + Pi.single (Fin.last m) 1) =
       substPrefixIdx k v + Pi.single (Fin.last m) 1 := by
     ext j; simp only [substPrefixIdx, Pi.add_apply]
-    have hsum : (∑ l : Fin m with l.1 < k,
+    have hsum : (∑ l : Fin m with l.val < k,
         (v l.castSucc + Pi.single (M := fun _ => ℕ) (Fin.last m) 1 l.castSucc)) =
-        ∑ l : Fin m with l.1 < k, v l.castSucc :=
+        ∑ l : Fin m with l.val < k, v l.castSucc :=
       Finset.sum_congr rfl fun l _ => by simp [Fin.castSucc_ne_last l]
     split_ifs with hlast hj
     · subst hlast; simp only [Pi.single_eq_same, hsum]; omega
@@ -472,7 +476,8 @@ def divLeading (i : Fin m) : DworkSpace p (m + 1) ρ →L[ℂ_[p]] DworkSpace p 
     ((p : ℝ) ^ (-ρ)) (Real.rpow_nonneg (Nat.cast_nonneg p) _) fun v => by
       have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
       refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
-        (mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg p) _) (dworkWeight p (m + 1) ρ v).2.le)
+        (mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg p) _) (dworkWeight p (m +
+            1) ρ v).property.le)
         fun b hb => ?_
       have hblt : b < v i.castSucc := Finset.mem_range.mp hb
       rw [DworkSpace.norm_monomial, norm_one, one_mul, dworkWeight_val, dworkWeight_val,
@@ -543,9 +548,9 @@ lemma divLeading_comp_leadingOp_ne {i j : Fin m} (hij : i ≠ j) :
     · simp [h2]
 
 lemma substPrefix_comp_leadingOp_divLeading (i : Fin m) :
-    (substPrefix i.1 : DworkSpace p (m + 1) ρ →L[ℂ_[p]] _).comp
+    (substPrefix i.val : DworkSpace p (m + 1) ρ →L[ℂ_[p]] _).comp
         ((leadingOp i).comp (divLeading i)) =
-      substPrefix i.1 - substPrefix (i.1 + 1) := by
+      substPrefix i.val - substPrefix (i.val + 1) := by
   refine DworkSpace.clm_eq_of_monomial fun v => ?_
   simp only [ContinuousLinearMap.comp_apply, FunLike.coe_sub, Pi.sub_apply,
     divLeading_monomial, map_sum (leadingOp i), leadingOp_monomial]
@@ -586,31 +591,31 @@ lemma substPrefix_comp_leadingOp_divLeading (i : Fin m) :
   rw [htel, map_sub]
   simp only [substPrefix_monomial]
   congr 2; ext j; simp only [substPrefixIdx]
-  have hsum : (∑ l : Fin m with l.1 < i.1,
+  have hsum : (∑ l : Fin m with l.val < i.val,
       (if l.castSucc = i.castSucc then 0
         else if l.castSucc = Fin.last m then v (Fin.last m) + v i.castSucc
-        else v l.castSucc)) = ∑ l : Fin m with l.1 < i.1, v l.castSucc :=
+        else v l.castSucc)) = ∑ l : Fin m with l.val < i.val, v l.castSucc :=
     Finset.sum_congr rfl fun l hl => by
       have hli : l ≠ i := fun h => by
         have := (Finset.mem_filter.mp hl).2; subst h; omega
       simp [Fin.castSucc_injective m |>.ne hli, Fin.castSucc_ne_last l]
-  have hfilt : (Finset.univ.filter fun l : Fin m => l.1 < i.1 + 1) =
-      insert i (Finset.univ.filter fun l : Fin m => l.1 < i.1) := by
+  have hfilt : (Finset.univ.filter fun l : Fin m => l.val < i.val + 1) =
+      insert i (Finset.univ.filter fun l : Fin m => l.val < i.val) := by
     ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
-  have hi_not : i ∉ Finset.univ.filter (fun l : Fin m => l.1 < i.1) := by
+  have hi_not : i ∉ Finset.univ.filter (fun l : Fin m => l.val < i.val) := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, lt_self_iff_false, not_false_eq_true]
   by_cases hlast : j = Fin.last m
   · subst hlast
     simp only [↓reduceIte, (Fin.castSucc_ne_last i).symm, hsum, hfilt, Finset.sum_insert hi_not]
     omega
   · simp only [hlast, ↓reduceIte]
-    by_cases hlt : j.1 < i.1
-    · have hlt1 : j.1 < i.1 + 1 := by omega
+    by_cases hlt : j.val < i.val
+    · have hlt1 : j.val < i.val + 1 := by omega
       simp [hlt, hlt1]
     · by_cases hji : j = i.castSucc
       · subst hji; simp
-      · have hlt1 : ¬ j.1 < i.1 + 1 := fun h => hji (Fin.ext (by simp; omega))
+      · have hlt1 : ¬ j.val < i.val + 1 := fun h => hji (Fin.ext (by simp; omega))
         simp [hlt, hji, hlt1]
 
 /-- Monomial projection index `v ↦ (|v|/(m+1), ..., |v|/(m+1)) + (|v|%(m+1)) e_m`. -/
@@ -660,11 +665,11 @@ lemma substPrefix_m_comp_leadingProj :
     intro u; ext j; simp only [substPrefixIdx]
     split_ifs with hlast hj
     · subst hlast; rw [Pi.single_eq_same, totalDeg, Fin.sum_univ_castSucc]
-      have hall : (Finset.univ.filter fun l : Fin m => l.1 < m) = Finset.univ :=
-        Finset.filter_true_of_mem fun l _ => l.2
+      have hall : (Finset.univ.filter fun l : Fin m => l.val < m) = Finset.univ :=
+        Finset.filter_true_of_mem fun l _ => l.isLt
       rw [hall]; omega
     · simp [Pi.single_eq_of_ne hlast]
-    · exfalso; exact hj (lt_of_le_of_ne (Nat.le_of_lt_succ j.2) (fun heq => hlast (Fin.ext heq)))
+    · exfalso; exact hj (lt_of_le_of_ne (Nat.le_of_lt_succ j.isLt) (fun heq => hlast (Fin.ext heq)))
   rw [hsm, hsm, totalDeg_projIdx]
 
 lemma leadingProj_mul_ofTateDisk (a : TateDisk p (dworkRadius p (m + 1) ρ))
@@ -750,45 +755,46 @@ lemma leadingProj_m_zero :
 
 /-- Monomial basis `e_j = x_m^j` (`j : Fin (m + 1)`) of `im(leadingProj)`. -/
 def monoBasis (j : Fin (m + 1)) : DworkSpace p (m + 1) ρ :=
-  DworkSpace.var (Fin.last m) ^ j.1
+  DworkSpace.var (Fin.last m) ^ j.val
 
 @[simp] lemma monoBasis_zero : (monoBasis (0 : Fin (m + 1)) : DworkSpace p (m + 1) ρ) = 1 := by
   simp [monoBasis]
 
 lemma monoBasis_eq_monomial (j : Fin (m + 1)) :
-    (monoBasis j : DworkSpace p (m + 1) ρ) = DworkSpace.monomial (Pi.single (Fin.last m) j.1) 1 :=
-  DworkSpace.var_pow (Fin.last m) j.1
+    (monoBasis j : DworkSpace p (m + 1) ρ) = DworkSpace.monomial (Pi.single (Fin.last m) j.val) 1 :=
+  DworkSpace.var_pow (Fin.last m) j.val
 
 lemma norm_monoBasis (j : Fin (m + 1)) :
-    ‖(monoBasis j : DworkSpace p (m + 1) ρ)‖ = (p : ℝ) ^ (ρ * (j.1 : ℝ)) :=
-  DworkSpace.norm_var_pow (Fin.last m) j.1
+    ‖(monoBasis j : DworkSpace p (m + 1) ρ)‖ = (p : ℝ) ^ (ρ * (j.val : ℝ)) :=
+  DworkSpace.norm_var_pow (Fin.last m) j.val
 
 lemma leadingProj_monoBasis (j : Fin (m + 1)) :
     leadingProj (monoBasis j : DworkSpace p (m + 1) ρ) = monoBasis j := by
   rw [monoBasis_eq_monomial, leadingProj_monomial]
   congr 1
-  have hdeg : totalDeg (Pi.single (Fin.last m) j.1) = j.1 := sum_pi_single_nat (Fin.last m) j.1
-  simp only [projIdx, hdeg, Nat.div_eq_of_lt j.2, Nat.mod_eq_of_lt j.2]
+  have hdeg : totalDeg (Pi.single (Fin.last m) j.val) = j.val :=
+      sum_pi_single_nat (Fin.last m) j.val
+  simp only [projIdx, hdeg, Nat.div_eq_of_lt j.isLt, Nat.mod_eq_of_lt j.isLt]
   ext l; simp
 
 lemma leadingProj_monomial_indicator (j : Fin (m + 1)) :
     leadingProj (DworkSpace.monomial
-      (fun l : Fin (m + 1) => if l.1 < j.1 then 1 else 0) 1 : DworkSpace p (m + 1) ρ) =
+      (fun l : Fin (m + 1) => if l.val < j.val then 1 else 0) 1 : DworkSpace p (m + 1) ρ) =
     monoBasis j := by
   rw [leadingProj_monomial, monoBasis_eq_monomial]
   congr 1
-  have hdeg : totalDeg (fun l : Fin (m + 1) => if l.1 < j.1 then 1 else 0) = j.1 := by
+  have hdeg : totalDeg (fun l : Fin (m + 1) => if l.val < j.val then 1 else 0) = j.val := by
     unfold totalDeg
     rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-    have hbij : (Finset.univ.filter fun l : Fin (m + 1) => l.1 < j.1).card =
-        (Finset.range j.1).card :=
-      Finset.card_bij (fun l _ => l.1)
+    have hbij : (Finset.univ.filter fun l : Fin (m + 1) => l.val < j.val).card =
+        (Finset.range j.val).card :=
+      Finset.card_bij (fun l _ => l.val)
         (fun l hl => Finset.mem_range.mpr (Finset.mem_filter.mp hl).2)
         (fun _ _ _ _ h => Fin.ext h) fun a ha =>
-          ⟨⟨a, lt_trans (Finset.mem_range.mp ha) j.2⟩,
+          ⟨⟨a, lt_trans (Finset.mem_range.mp ha) j.isLt⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp ha⟩, rfl⟩
     rw [hbij, Finset.card_range]
-  simp only [projIdx, hdeg, Nat.div_eq_of_lt j.2, Nat.mod_eq_of_lt j.2]
+  simp only [projIdx, hdeg, Nat.div_eq_of_lt j.isLt, Nat.mod_eq_of_lt j.isLt]
   ext l; simp
 
 lemma restrict_monoBasis {ρ₁ ρ₂ : ℝ} (h : ρ₁ ≤ ρ₂) (j : Fin (m + 1)) :
@@ -800,86 +806,88 @@ def projCoord (j : Fin (m + 1)) :
     DworkSpace p (m + 1) ρ →L[ℂ_[p]] TateDisk p (dworkRadius p (m + 1) ρ) :=
   LinearMap.mkContinuous
     { toFun := fun f =>
-        TateDisk.ofFun (fun k => (leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1))
+        TateDisk.ofFun (fun k => (leadingProj f).coeff ((fun _ => k) +
+            Pi.single (Fin.last m) j.val))
           <| by
           have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
           have hinj : Function.Injective (fun k : ℕ => (fun _ : Fin (m + 1) => k) +
-              Pi.single (Fin.last m) j.1) := fun k₁ k₂ h => by
+              Pi.single (Fin.last m) j.val) := fun k₁ k₂ h => by
             have := congr_fun h (Fin.last m); simp only [Pi.add_apply, Pi.single_eq_same] at this
             omega
           have ht : Filter.Tendsto (fun k : ℕ =>
-              ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1)‖ *
-                (dworkWeight p (m + 1) ρ ((fun _ => k) + Pi.single (Fin.last m) j.1)).1)
+              ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.val)‖ *
+                (dworkWeight p (m + 1) ρ ((fun _ => k) + Pi.single (Fin.last m) j.val)).val)
               Filter.atTop (nhds 0) := by
             rw [← Nat.cofinite_eq_atTop]
             exact (DworkSpace.tendsto_coeff_zero (leadingProj f)).comp hinj.tendsto_cofinite
           have hmul : Filter.Tendsto (fun k : ℕ =>
-              (‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1)‖ *
-                (dworkWeight p (m + 1) ρ ((fun _ => k) + Pi.single (Fin.last m) j.1)).1) *
-                (p : ℝ) ^ (-(ρ * (j.1 : ℝ)))) Filter.atTop (nhds 0) := by
-            simpa only [zero_mul] using ht.mul_const ((p : ℝ) ^ (-(ρ * (j.1 : ℝ))))
+              (‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.val)‖ *
+                (dworkWeight p (m + 1) ρ ((fun _ => k) + Pi.single (Fin.last m) j.val)).val) *
+                (p : ℝ) ^ (-(ρ * (j.val : ℝ)))) Filter.atTop (nhds 0) := by
+            simpa only [zero_mul] using ht.mul_const ((p : ℝ) ^ (-(ρ * (j.val : ℝ))))
           refine hmul.congr fun k => ?_
           rw [dworkWeight_add, dworkWeight_const, PosReal.pow_val, dworkWeight_single]
-          have hcancel : (p : ℝ) ^ (ρ * (j.1 : ℝ)) * (p : ℝ) ^ (-(ρ * (j.1 : ℝ))) = 1 := by
+          have hcancel : (p : ℝ) ^ (ρ * (j.val : ℝ)) * (p : ℝ) ^ (-(ρ * (j.val : ℝ))) = 1 := by
             rw [← Real.rpow_add hp_pos, add_neg_cancel, Real.rpow_zero]
-          calc ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1)‖ *
-                  ((dworkRadius p (m + 1) ρ).1 ^ k * (p : ℝ) ^ (ρ * (j.1 : ℝ))) *
-                  (p : ℝ) ^ (-(ρ * (j.1 : ℝ)))
-              = ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1)‖ *
-                  (dworkRadius p (m + 1) ρ).1 ^ k *
-                  ((p : ℝ) ^ (ρ * (j.1 : ℝ)) * (p : ℝ) ^ (-(ρ * (j.1 : ℝ)))) := by ring
+          calc ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.val)‖ *
+                  ((dworkRadius p (m + 1) ρ).val ^ k * (p : ℝ) ^ (ρ * (j.val : ℝ))) *
+                  (p : ℝ) ^ (-(ρ * (j.val : ℝ)))
+              = ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.val)‖ *
+                  (dworkRadius p (m + 1) ρ).val ^ k *
+                  ((p : ℝ) ^ (ρ * (j.val : ℝ)) * (p : ℝ) ^ (-(ρ * (j.val : ℝ)))) := by ring
             _ = _ := by rw [hcancel, mul_one]
       map_add' := fun _ _ => TateDisk.ext fun _ => by simp
       map_smul' := fun _ _ => TateDisk.ext fun _ => by simp }
-    ((p : ℝ) ^ (-(ρ * (j.1 : ℝ)))) fun f => by
+    ((p : ℝ) ^ (-(ρ * (j.val : ℝ)))) fun f => by
       have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
       refine (TateDisk.norm_le_iff (by positivity)).mpr fun k => ?_
       have hterm := (DworkSpace.term_le_norm (leadingProj f)
-        ((fun _ => k) + Pi.single (Fin.last m) j.1)).trans
+        ((fun _ => k) + Pi.single (Fin.last m) j.val)).trans
         ((leadingProj.le_opNorm f).trans (mul_le_mul_of_nonneg_right norm_leadingProj_le
           (norm_nonneg f)))
       rw [one_mul, dworkWeight_add, dworkWeight_const, PosReal.pow_val, dworkWeight_single] at hterm
-      have hcancel : (p : ℝ) ^ (ρ * (j.1 : ℝ)) * (p : ℝ) ^ (-(ρ * (j.1 : ℝ))) = 1 := by
+      have hcancel : (p : ℝ) ^ (ρ * (j.val : ℝ)) * (p : ℝ) ^ (-(ρ * (j.val : ℝ))) = 1 := by
         rw [← Real.rpow_add hp_pos, add_neg_cancel, Real.rpow_zero]
-      calc ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1)‖ *
-              (dworkRadius p (m + 1) ρ).1 ^ k
-          = (‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1)‖ *
-              ((dworkRadius p (m + 1) ρ).1 ^ k * (p : ℝ) ^ (ρ * (j.1 : ℝ)))) *
-              (p : ℝ) ^ (-(ρ * (j.1 : ℝ))) := by
-              calc ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1)‖ *
-                      (dworkRadius p (m + 1) ρ).1 ^ k
-                  = ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.1)‖ *
-                      (dworkRadius p (m + 1) ρ).1 ^ k *
-                      ((p : ℝ) ^ (ρ * (j.1 : ℝ)) * (p : ℝ) ^ (-(ρ * (j.1 : ℝ)))) := by
+      calc ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.val)‖ *
+              (dworkRadius p (m + 1) ρ).val ^ k
+          = (‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.val)‖ *
+              ((dworkRadius p (m + 1) ρ).val ^ k * (p : ℝ) ^ (ρ * (j.val : ℝ)))) *
+              (p : ℝ) ^ (-(ρ * (j.val : ℝ))) := by
+              calc ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.val)‖ *
+                      (dworkRadius p (m + 1) ρ).val ^ k
+                  = ‖(leadingProj f).coeff ((fun _ => k) + Pi.single (Fin.last m) j.val)‖ *
+                      (dworkRadius p (m + 1) ρ).val ^ k *
+                      ((p : ℝ) ^ (ρ * (j.val : ℝ)) * (p : ℝ) ^ (-(ρ * (j.val : ℝ)))) := by
                       rw [hcancel, mul_one]
                 _ = _ := by ring
-        _ ≤ ‖f‖ * (p : ℝ) ^ (-(ρ * (j.1 : ℝ))) :=
+        _ ≤ ‖f‖ * (p : ℝ) ^ (-(ρ * (j.val : ℝ))) :=
               mul_le_mul_of_nonneg_right hterm (by positivity)
-        _ = (p : ℝ) ^ (-(ρ * (j.1 : ℝ))) * ‖f‖ := mul_comm _ _
+        _ = (p : ℝ) ^ (-(ρ * (j.val : ℝ))) * ‖f‖ := mul_comm _ _
 
 lemma norm_projCoord_mul_le (j : Fin (m + 1)) (f : DworkSpace p (m + 1) ρ) :
-    ‖projCoord j f‖ * (p : ℝ) ^ (ρ * (j.1 : ℝ)) ≤ ‖leadingProj f‖ := by
-  have hpos : (0 : ℝ) < (p : ℝ) ^ (ρ * (j.1 : ℝ)) :=
+    ‖projCoord j f‖ * (p : ℝ) ^ (ρ * (j.val : ℝ)) ≤ ‖leadingProj f‖ := by
+  have hpos : (0 : ℝ) < (p : ℝ) ^ (ρ * (j.val : ℝ)) :=
     Real.rpow_pos_of_pos (Nat.cast_pos.mpr (Fact.out : p.Prime).pos) _
   rw [← le_div_iff₀ hpos]
   refine (TateDisk.norm_le_iff (div_nonneg (norm_nonneg _) hpos.le)).mpr fun k => ?_
   rw [le_div_iff₀ hpos, mul_assoc]
-  have hterm := DworkSpace.term_le_norm (leadingProj f) ((fun _ => k) + Pi.single (Fin.last m) j.1)
+  have hterm := DworkSpace.term_le_norm (leadingProj f) ((fun _ => k) +
+      Pi.single (Fin.last m) j.val)
   rw [dworkWeight_add, dworkWeight_const, PosReal.pow_val, dworkWeight_single] at hterm
   exact hterm
 
 lemma norm_projCoord_mul_le_norm (j : Fin (m + 1)) (f : DworkSpace p (m + 1) ρ) :
-    ‖projCoord j f‖ * (p : ℝ) ^ (ρ * (j.1 : ℝ)) ≤ ‖f‖ :=
+    ‖projCoord j f‖ * (p : ℝ) ^ (ρ * (j.val : ℝ)) ≤ ‖f‖ :=
   (norm_projCoord_mul_le j f).trans
     ((leadingProj.le_opNorm f).trans
       ((mul_le_mul_of_nonneg_right norm_leadingProj_le (norm_nonneg f)).trans_eq (one_mul _)))
 
 private lemma projIdx_eq_iff (k q : ℕ) (j r : Fin (m + 1)) :
-    ((fun _ : Fin (m + 1) => k) + Pi.single (Fin.last m) j.1 =
-      (fun _ : Fin (m + 1) => q) + Pi.single (Fin.last m) r.1) ↔ k = q ∧ j = r := by
+    ((fun _ : Fin (m + 1) => k) + Pi.single (Fin.last m) j.val =
+      (fun _ : Fin (m + 1) => q) + Pi.single (Fin.last m) r.val) ↔ k = q ∧ j = r := by
   constructor
   · intro heq
-    have hdeg : (m + 1) * k + j.1 = (m + 1) * q + r.1 := by
+    have hdeg : (m + 1) * k + j.val = (m + 1) * q + r.val := by
       have h := congr_arg totalDeg heq
       simp only [totalDeg, Pi.add_apply, Finset.sum_add_distrib, Finset.sum_const,
         Finset.card_univ, Fintype.card_fin, smul_eq_mul, sum_pi_single_nat] at h
@@ -887,7 +895,7 @@ private lemma projIdx_eq_iff (k q : ℕ) (j r : Fin (m + 1)) :
     have hk : k = q := by
       have h1 := congr_arg (· / (m + 1)) hdeg
       rw [Nat.mul_add_div (Nat.succ_pos m), Nat.mul_add_div (Nat.succ_pos m),
-        Nat.div_eq_of_lt j.2, Nat.div_eq_of_lt r.2, add_zero, add_zero] at h1
+        Nat.div_eq_of_lt j.isLt, Nat.div_eq_of_lt r.isLt, add_zero, add_zero] at h1
       exact h1
     refine ⟨hk, Fin.ext ?_⟩
     subst hk; omega
@@ -917,7 +925,7 @@ lemma leadingProj_eq_sum_monoBasis (f : DworkSpace p (m + 1) ρ) :
         TateDisk.T ^ q₀ := TateDisk.ext fun k => by
       simp only [projCoord, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
         TateDisk.coeff_ofFun, leadingProj_monomial, DworkSpace.coeff_monomial, TateDisk.coeff_T_pow]
-      have hiff : ((fun _ : Fin (m + 1) => k) + Pi.single (Fin.last m) r₀.1 = projIdx v) ↔
+      have hiff : ((fun _ : Fin (m + 1) => k) + Pi.single (Fin.last m) r₀.val = projIdx v) ↔
           k = q₀ := by
         simpa [projIdx, q₀, r₀] using projIdx_eq_iff k q₀ r₀ r₀
       by_cases hk : k = q₀
@@ -931,7 +939,7 @@ lemma leadingProj_eq_sum_monoBasis (f : DworkSpace p (m + 1) ρ) :
         simp only [projCoord, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
           TateDisk.coeff_ofFun, leadingProj_monomial, DworkSpace.coeff_monomial,
           TateDisk.coeff_zero]
-        have hne' : (fun _ : Fin (m + 1) => k) + Pi.single (Fin.last m) j.1 ≠ projIdx v :=
+        have hne' : (fun _ : Fin (m + 1) => k) + Pi.single (Fin.last m) j.val ≠ projIdx v :=
           fun h => hne ((projIdx_eq_iff k q₀ j r₀).mp h).2
         simp [hne']
     rw [h0, map_zero, zero_mul]
@@ -944,8 +952,8 @@ lemma projCoord_ofTateDisk_mul_monoBasis (a : TateDisk p (dworkRadius p (m + 1) 
   simp only [projCoord, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
     TateDisk.coeff_ofFun, leadingProj_mul_ofTateDisk, leadingProj_monoBasis]
   rw [mul_comm, monoBasis_eq_monomial, DworkSpace.coeff_mul]
-  set v : Fin (m + 1) → ℕ := (fun _ => k) + Pi.single (Fin.last m) i.1
-  set e : Fin (m + 1) → ℕ := Pi.single (Fin.last m) j.1
+  set v : Fin (m + 1) → ℕ := (fun _ => k) + Pi.single (Fin.last m) i.val
+  set e : Fin (m + 1) → ℕ := Pi.single (Fin.last m) j.val
   by_cases hij : i = j
   · subst hij
     simp only [↓reduceIte]
@@ -994,42 +1002,43 @@ lemma projCoord_mul_ofTateDisk (j : Fin (m + 1)) (a : TateDisk p (dworkRadius p 
 
 /-- Smallest index `i : Fin m` outside `S` (when `S.card = r < m`). -/
 def minCompl {r : ℕ} (S : KoszulIdx m r) (hr : r < m) : Fin m :=
-  (Finset.univ \ S.1).min' <| by
-    rw [Finset.nonempty_iff_ne_empty]; intro he
-    have hsub : Finset.univ ⊆ S.1 := Finset.sdiff_eq_empty_iff_subset.mp he
+  (Finset.univ \ S.val).min' <| by
+    rw [← Finset.ne_empty_iff_nonempty]; intro he
+    have hsub : Finset.univ ⊆ S.val := Finset.sdiff_eq_empty_iff_subset.mp he
     have hcard : m ≤ r := by
       calc m = (Finset.univ : Finset (Fin m)).card := (Finset.card_fin m).symm
-        _ ≤ S.1.card := Finset.card_le_card hsub
-        _ = r := S.2
+        _ ≤ S.val.card := Finset.card_le_card hsub
+        _ = r := S.property
     omega
 
 private lemma minCompl_notMem {r : ℕ} (S : KoszulIdx m r) (hr : r < m) :
-    minCompl S hr ∉ S.1 :=
+    minCompl S hr ∉ S.val :=
   (Finset.mem_sdiff.mp (Finset.min'_mem _ _)).2
 
 private lemma lt_minCompl_mem {r : ℕ} (S : KoszulIdx m r) (hr : r < m) {j : Fin m}
-    (hj : j < minCompl S hr) : j ∈ S.1 := by
+    (hj : j < minCompl S hr) : j ∈ S.val := by
   by_contra hnot
   exact (not_le_of_gt hj) (Finset.min'_le _ j (Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hnot⟩))
 
 private lemma minCompl_eq_of {r : ℕ} (S : KoszulIdx m r) (hr : r < m) (i : Fin m)
-    (hi : i ∉ S.1) (hlt : ∀ j < i, j ∈ S.1) : minCompl S hr = i := by
+    (hi : i ∉ S.val) (hlt : ∀ j < i, j ∈ S.val) : minCompl S hr = i := by
   refine le_antisymm
     (Finset.min'_le _ i (Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩)) ?_
   by_contra hlt'
   exact minCompl_notMem S hr (hlt _ (lt_of_not_ge hlt'))
 
 lemma koszulSign_eq_val_of_forall_lt {S : Finset (Fin m)} {i : Fin m}
-    (hlt : ∀ j < i, j ∈ S) : koszulSign S i = i.1 := by
+    (hlt : ∀ j < i, j ∈ S) : koszulSign S i = i.val := by
   unfold koszulSign
   have heq : S.filter (· < i) = Finset.univ.filter (· < i) := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun h => h.2, fun h => ⟨hlt j h, h⟩⟩
   rw [heq]
-  have hbij : (Finset.univ.filter (· < i)).card = (Finset.range i.1).card :=
-    Finset.card_bij (fun j _ => j.1) (fun j hj => Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
+  have hbij : (Finset.univ.filter (· < i)).card = (Finset.range i.val).card :=
+    Finset.card_bij (fun j _ => j.val) (fun j hj => Finset.mem_range.mpr
+        (Finset.mem_filter.mp hj).2)
       (fun _ _ _ _ h => Fin.ext h) fun a ha =>
-        ⟨⟨a, lt_trans (Finset.mem_range.mp ha) i.2⟩,
+        ⟨⟨a, lt_trans (Finset.mem_range.mp ha) i.isLt⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp ha⟩, rfl⟩
   rw [hbij, Finset.card_range]
 
@@ -1040,8 +1049,9 @@ def leadingHomotopyRaw (r : ℕ) :
     LinearMap.mkContinuous
       { toFun := fun ω S =>
           let i₀ := minCompl S hr
-          (-1 : ℂ_[p]) ^ i₀.1 • substPrefix i₀.1 (divLeading i₀
-            (ω ⟨insert i₀ S.1, by rw [Finset.card_insert_of_notMem (minCompl_notMem S hr), S.2]⟩))
+          (-1 : ℂ_[p]) ^ i₀.val • substPrefix i₀.val (divLeading i₀
+            (ω ⟨insert i₀ S.val, by rw [Finset.card_insert_of_notMem
+                (minCompl_notMem S hr), S.property]⟩))
         map_add' := fun _ _ => funext fun _ => by simp only [Pi.add_apply, map_add, smul_add]
         map_smul' := fun c _ => funext fun _ => by
           simp only [Pi.smul_apply, map_smul, smul_comm c, RingHom.id_apply] }
@@ -1051,10 +1061,10 @@ def leadingHomotopyRaw (r : ℕ) :
           (Real.rpow_nonneg (Nat.cast_nonneg p) _) (norm_nonneg ω))).mpr fun S => ?_
         set i₀ := minCompl S hr
         rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-        calc ‖substPrefix i₀.1 (divLeading i₀ (ω _))‖
-            ≤ ‖substPrefix i₀.1‖ * ‖divLeading i₀ (ω _)‖ := (substPrefix i₀.1).le_opNorm _
+        calc ‖substPrefix i₀.val (divLeading i₀ (ω _))‖
+            ≤ ‖substPrefix i₀.val‖ * ‖divLeading i₀ (ω _)‖ := (substPrefix i₀.val).le_opNorm _
           _ ≤ 1 * ((p : ℝ) ^ (-ρ) * ‖ω _‖) :=
-              mul_le_mul (norm_substPrefix_le i₀.1)
+              mul_le_mul (norm_substPrefix_le i₀.val)
                 (((divLeading i₀).le_opNorm _).trans
                   (mul_le_mul_of_nonneg_right (norm_divLeading_le i₀) (norm_nonneg _)))
                 (norm_nonneg _) zero_le_one
@@ -1075,27 +1085,28 @@ private lemma leadingHomotopyRaw_zero_comp_diff (hm : 0 < m) :
     (leadingHomotopyRaw 0 : KoszulSpace p m ρ 1 →L[ℂ_[p]] _).comp
       (koszulDiff leadingOp 0) = ContinuousLinearMap.id ℂ_[p] _ := by
   refine ContinuousLinearMap.ext fun ω => funext fun S => ?_
-  have hS : S.1 = ∅ := Finset.card_eq_zero.mp S.2
+  have hS : S.val = ∅ := Finset.card_eq_zero.mp S.property
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, leadingHomotopyRaw, hm,
     ↓reduceDIte, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, koszulDiff_apply]
   set i₀ := minCompl S hm
-  have hi0 : i₀.1 = 0 := by
+  have hi0 : i₀.val = 0 := by
     have heq : i₀ = ⟨0, hm⟩ := minCompl_eq_of S hm ⟨0, hm⟩ (by simp [hS]) fun j hj => by
-      exfalso; exact Nat.not_lt_zero j.1 hj
+      exfalso; exact Nat.not_lt_zero j.val hj
     simp [heq]
-  rw [Finset.sum_eq_single ⟨i₀, Finset.mem_insert_self i₀ S.1⟩]
-  · have hsign : koszulSign (insert i₀ S.1) i₀ = 0 := by
+  rw [Finset.sum_eq_single ⟨i₀, Finset.mem_insert_self i₀ S.val⟩]
+  · have hsign : koszulSign (insert i₀ S.val) i₀ = 0 := by
       rw [koszulSign_eq_val_of_forall_lt fun j hj => Finset.mem_insert_of_mem
         (lt_minCompl_mem S hm hj), hi0]
-    have her : (⟨(insert i₀ S.1).erase i₀, by
+    have her : (⟨(insert i₀ S.val).erase i₀, by
           rw [Finset.card_erase_of_mem (Finset.mem_insert_self _ _),
-            Finset.card_insert_of_notMem (minCompl_notMem S hm), S.2]⟩ : KoszulIdx m 0) = S :=
+            Finset.card_insert_of_notMem (minCompl_notMem S hm), S.property]⟩ : KoszulIdx m 0) =
+                S :=
       Subtype.ext (Finset.erase_insert (minCompl_notMem S hm))
     rw [hi0, hsign, pow_zero, one_smul, one_smul, her,
       ← ContinuousLinearMap.comp_apply (divLeading i₀), divLeading_comp_leadingOp_self,
       ContinuousLinearMap.id_apply, substPrefix_zero, ContinuousLinearMap.id_apply]
   · intro j _ hj; exfalso; apply hj; apply Subtype.ext
-    have hmem := Finset.mem_insert.mp j.2
+    have hmem := Finset.mem_insert.mp j.property
     simp only [hS, Finset.notMem_empty, or_false] at hmem; exact hmem
   · exact fun h => absurd (Finset.mem_attach _ _) h
 
@@ -1110,130 +1121,141 @@ private lemma leadingHomotopyRaw_middle_eq {k : ℕ} (hk : k + 1 < m) :
     ↓reduceDIte, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, map_sum,
     Finset.smul_sum]
   set i₀ := minCompl S hk
-  have hi₀_not : i₀ ∉ S.1 := minCompl_notMem S hk
-  let T : KoszulIdx m (k + 2) := ⟨insert i₀ S.1, by rw [Finset.card_insert_of_notMem hi₀_not, S.2]⟩
+  have hi₀_not : i₀ ∉ S.val := minCompl_notMem S hk
+  let T : KoszulIdx m (k + 2) :=
+      ⟨insert i₀ S.val, by rw [Finset.card_insert_of_notMem hi₀_not, S.property]⟩
   have h2_split :
-      (∑ j ∈ T.1.attach,
-        (-1 : ℂ_[p]) ^ i₀.1 • substPrefix i₀.1 (divLeading i₀
-          ((-1 : ℂ_[p]) ^ koszulSign T.1 j.1 •
-            leadingOp j.1 (ω ⟨T.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, T.2]; rfl⟩)))) =
-      substPrefix i₀.1 (ω S) +
-      ∑ j ∈ S.1.attach,
-        (-1 : ℂ_[p]) ^ (i₀.1 + koszulSign T.1 j.1) •
-          substPrefix i₀.1 (divLeading i₀ (leadingOp j.1
-            (ω ⟨T.1.erase j.1, by
-              rw [Finset.card_erase_of_mem (Finset.mem_insert_of_mem j.2), T.2]; rfl⟩))) := by
-    have heq1 : (∑ j ∈ T.1.attach,
-        (-1 : ℂ_[p]) ^ i₀.1 • substPrefix i₀.1 (divLeading i₀
-          ((-1 : ℂ_[p]) ^ koszulSign T.1 j.1 •
-            leadingOp j.1 (ω ⟨T.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, T.2]; rfl⟩)))) =
-        ∑ j ∈ T.1, if hj : j ∈ T.1 then
-        (-1 : ℂ_[p]) ^ i₀.1 • substPrefix i₀.1 (divLeading i₀
-          ((-1 : ℂ_[p]) ^ koszulSign T.1 j •
-            leadingOp j (ω ⟨T.1.erase j, by rw [Finset.card_erase_of_mem hj, T.2]; rfl⟩)))
+      (∑ j ∈ T.val.attach,
+        (-1 : ℂ_[p]) ^ i₀.val • substPrefix i₀.val (divLeading i₀
+          ((-1 : ℂ_[p]) ^ koszulSign T.val j.val •
+            leadingOp j.val (ω ⟨T.val.erase j.val, by
+              rw [Finset.card_erase_of_mem j.property, T.property]; rfl⟩)))) =
+      substPrefix i₀.val (ω S) +
+      ∑ j ∈ S.val.attach,
+        (-1 : ℂ_[p]) ^ (i₀.val + koszulSign T.val j.val) •
+          substPrefix i₀.val (divLeading i₀ (leadingOp j.val
+            (ω ⟨T.val.erase j.val, by
+              rw [Finset.card_erase_of_mem
+                  (Finset.mem_insert_of_mem j.property), T.property]; rfl⟩))) := by
+    have heq1 : (∑ j ∈ T.val.attach,
+        (-1 : ℂ_[p]) ^ i₀.val • substPrefix i₀.val (divLeading i₀
+          ((-1 : ℂ_[p]) ^ koszulSign T.val j.val •
+            leadingOp j.val (ω ⟨T.val.erase j.val, by
+              rw [Finset.card_erase_of_mem j.property, T.property]; rfl⟩)))) =
+        ∑ j ∈ T.val, if hj : j ∈ T.val then
+        (-1 : ℂ_[p]) ^ i₀.val • substPrefix i₀.val (divLeading i₀
+          ((-1 : ℂ_[p]) ^ koszulSign T.val j •
+            leadingOp j (ω ⟨T.val.erase j, by rw [Finset.card_erase_of_mem hj, T.property]; rfl⟩)))
         else 0 := by
-      rw [← Finset.sum_attach T.1]
-      refine Finset.sum_congr rfl fun j _ => by simp [j.2]
+      rw [← Finset.sum_attach T.val]
+      refine Finset.sum_congr rfl fun j _ => by simp [j.property]
     rw [heq1]
-    change (∑ j ∈ insert i₀ S.1, _) = _
+    change (∑ j ∈ insert i₀ S.val, _) = _
     rw [Finset.sum_insert hi₀_not]
     congr 1
-    · have hi0_in : i₀ ∈ T.1 := Finset.mem_insert_self i₀ S.1
+    · have hi0_in : i₀ ∈ T.val := Finset.mem_insert_self i₀ S.val
       rw [dite_eq_left hi0_in, map_smul, map_smul, smul_smul, ← pow_add]
-      have hsign : koszulSign T.1 i₀ = i₀.1 :=
+      have hsign : koszulSign T.val i₀ = i₀.val :=
         koszulSign_eq_val_of_forall_lt fun l hl =>
           Finset.mem_insert_of_mem (lt_minCompl_mem S hk hl)
-      have her : (⟨T.1.erase i₀, by rw [Finset.card_erase_of_mem hi0_in, T.2]; rfl⟩ :
+      have her : (⟨T.val.erase i₀, by rw [Finset.card_erase_of_mem hi0_in, T.property]; rfl⟩ :
           KoszulIdx m (k + 1)) = S := Subtype.ext (Finset.erase_insert hi₀_not)
-      rw [hsign, show i₀.1 + i₀.1 = 2 * i₀.1 by omega, pow_mul, neg_one_sq, one_pow, one_smul, her,
+      rw [hsign, show i₀.val + i₀.val =
+          2 * i₀.val by omega, pow_mul, neg_one_sq, one_pow, one_smul, her,
         ← ContinuousLinearMap.comp_apply (divLeading i₀), divLeading_comp_leadingOp_self,
         ContinuousLinearMap.id_apply]
-    · rw [← Finset.sum_attach S.1]
+    · rw [← Finset.sum_attach S.val]
       refine Finset.sum_congr rfl fun j _ => ?_
-      have hjT : j.1 ∈ T.1 := Finset.mem_insert_of_mem j.2
+      have hjT : j.val ∈ T.val := Finset.mem_insert_of_mem j.property
       rw [dite_eq_left hjT, map_smul, map_smul, smul_smul, pow_add]
-  rw [h2_split, ← add_assoc, add_comm (∑ j ∈ S.1.attach, _), add_assoc, ← Finset.sum_add_distrib]
-  have hterm : ∀ j ∈ S.1.attach,
-      ((-1 : ℂ_[p]) ^ koszulSign S.1 j.1 • leadingOp j.1
-        ((-1 : ℂ_[p]) ^ (minCompl ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-            hkm).1 •
-          substPrefix (minCompl ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-              hkm).1
-            (divLeading (minCompl ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-                hkm)
-              (ω ⟨insert (minCompl ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-                  hkm) (S.1.erase j.1), by
+  rw [h2_split, ← add_assoc, add_comm (∑ j ∈ S.val.attach, _), add_assoc, ← Finset.sum_add_distrib]
+  have hterm : ∀ j ∈ S.val.attach,
+      ((-1 : ℂ_[p]) ^ koszulSign S.val j.val • leadingOp j.val
+        ((-1 : ℂ_[p]) ^ (minCompl ⟨S.val.erase j.val, by
+            rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩ hkm).val •
+          substPrefix (minCompl ⟨S.val.erase j.val, by
+              rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩ hkm).val
+            (divLeading (minCompl ⟨S.val.erase j.val, by
+                rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩ hkm)
+              (ω ⟨insert (minCompl ⟨S.val.erase j.val, by
+                  rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩ hkm)
+                  (S.val.erase j.val), by
                 rw [Finset.card_insert_of_notMem (minCompl_notMem _ hkm),
-                  Finset.card_erase_of_mem j.2, S.2]; rfl⟩))) +
-       (-1 : ℂ_[p]) ^ (i₀.1 + koszulSign T.1 j.1) •
-        substPrefix i₀.1 (divLeading i₀ (leadingOp j.1
-          (ω ⟨T.1.erase j.1, by
-            rw [Finset.card_erase_of_mem (Finset.mem_insert_of_mem j.2), T.2]; rfl⟩)))) =
-      if j.1 < i₀ then substPrefix j.1.1 (ω S) - substPrefix (j.1.1 + 1) (ω S) else 0 := by
+                  Finset.card_erase_of_mem j.property, S.property]; rfl⟩))) +
+       (-1 : ℂ_[p]) ^ (i₀.val + koszulSign T.val j.val) •
+        substPrefix i₀.val (divLeading i₀ (leadingOp j.val
+          (ω ⟨T.val.erase j.val, by
+            rw [Finset.card_erase_of_mem
+                (Finset.mem_insert_of_mem j.property), T.property]; rfl⟩)))) =
+      if j.val < i₀ then substPrefix j.val.val (ω S) - substPrefix (j.val.val +
+          1) (ω S) else 0 := by
     intro j _
-    have hjne : j.1 ≠ i₀ := fun heq => hi₀_not (heq ▸ j.2)
-    set Sj : KoszulIdx m k := ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
+    have hjne : j.val ≠ i₀ := fun heq => hi₀_not (heq ▸ j.property)
+    set Sj : KoszulIdx m k :=
+        ⟨S.val.erase j.val, by rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩
     rcases lt_or_gt_of_ne hjne with hlt | hgt
     · rw [ite_eq_left_iff.mpr (fun h => absurd hlt h)]
-      have hmin : minCompl Sj hkm = j.1 := minCompl_eq_of Sj hkm j.1 (Finset.notMem_erase _ _)
+      have hmin : minCompl Sj hkm = j.val := minCompl_eq_of Sj hkm j.val (Finset.notMem_erase _ _)
         fun l hl => Finset.mem_erase.mpr ⟨hl.ne, lt_minCompl_mem S hk (hl.trans hlt)⟩
       have h2zero : ∀ f : DworkSpace p (m + 1) ρ,
-          substPrefix i₀.1 (divLeading i₀ (leadingOp j.1 f)) = 0 := fun f => by
+          substPrefix i₀.val (divLeading i₀ (leadingOp j.val f)) = 0 := fun f => by
         rw [← ContinuousLinearMap.comp_apply (divLeading i₀),
           divLeading_comp_leadingOp_ne hjne.symm, ContinuousLinearMap.comp_apply,
-          ← ContinuousLinearMap.comp_apply (substPrefix i₀.1),
+          ← ContinuousLinearMap.comp_apply (substPrefix i₀.val),
           substPrefix_comp_leadingOp_of_lt hlt]; rfl
       rw [h2zero, smul_zero, add_zero]
-      have hins : (⟨insert (minCompl Sj hkm) (S.1.erase j.1), by
+      have hins : (⟨insert (minCompl Sj hkm) (S.val.erase j.val), by
             rw [Finset.card_insert_of_notMem (minCompl_notMem Sj hkm),
-              Finset.card_erase_of_mem j.2, S.2]; rfl⟩ : KoszulIdx m (k + 1)) = S :=
-        Subtype.ext (by change insert (minCompl Sj hkm) (S.1.erase j.1) = S.1
-                        rw [hmin, Finset.insert_erase j.2])
-      have hsign : koszulSign S.1 j.1 = j.1.1 :=
+              Finset.card_erase_of_mem j.property, S.property]; rfl⟩ : KoszulIdx m (k + 1)) = S :=
+        Subtype.ext (by change insert (minCompl Sj hkm) (S.val.erase j.val) = S.val
+                        rw [hmin, Finset.insert_erase j.property])
+      have hsign : koszulSign S.val j.val = j.val.val :=
         koszulSign_eq_val_of_forall_lt fun l hl => lt_minCompl_mem S hk (hl.trans hlt)
       rw [hins, hmin, hsign, map_smul, smul_smul, ← pow_add,
-        show j.1.1 + j.1.1 = 2 * j.1.1 by omega, pow_mul, neg_one_sq, one_pow, one_smul,
-        ← ContinuousLinearMap.comp_apply (leadingOp j.1), ← substPrefix_comp_leadingOp_of_ge le_rfl,
-        ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (leadingOp j.1),
-        ← ContinuousLinearMap.comp_apply (substPrefix j.1.1),
+        show j.val.val + j.val.val = 2 * j.val.val by omega, pow_mul, neg_one_sq, one_pow, one_smul,
+        ← ContinuousLinearMap.comp_apply
+            (leadingOp j.val), ← substPrefix_comp_leadingOp_of_ge le_rfl,
+        ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (leadingOp j.val),
+        ← ContinuousLinearMap.comp_apply (substPrefix j.val.val),
         substPrefix_comp_leadingOp_divLeading]; rfl
     · rw [ite_eq_right_iff.mpr (fun h => absurd h (not_lt_of_gt hgt))]
       have hmin : minCompl Sj hkm = i₀ := minCompl_eq_of Sj hkm i₀
         (fun h => hi₀_not (Finset.mem_of_mem_erase h)) fun l hl =>
           Finset.mem_erase.mpr ⟨(hl.trans hgt).ne, lt_minCompl_mem S hk hl⟩
-      have hins : (⟨insert (minCompl Sj hkm) (S.1.erase j.1), by
+      have hins : (⟨insert (minCompl Sj hkm) (S.val.erase j.val), by
             rw [Finset.card_insert_of_notMem (minCompl_notMem Sj hkm),
-              Finset.card_erase_of_mem j.2, S.2]; rfl⟩ : KoszulIdx m (k + 1)) =
-          ⟨T.1.erase j.1, by
-            rw [Finset.card_erase_of_mem (Finset.mem_insert_of_mem j.2), T.2]; rfl⟩ :=
-        Subtype.ext (by change insert (minCompl Sj hkm) (S.1.erase j.1) = (insert i₀ S.1).erase j.1
+              Finset.card_erase_of_mem j.property, S.property]; rfl⟩ : KoszulIdx m (k + 1)) =
+          ⟨T.val.erase j.val, by
+            rw [Finset.card_erase_of_mem (Finset.mem_insert_of_mem j.property), T.property]; rfl⟩ :=
+        Subtype.ext (by change insert (minCompl Sj hkm) (S.val.erase j.val) =
+            (insert i₀ S.val).erase j.val
                         rw [hmin]; exact (Finset.erase_insert_of_ne hjne.symm).symm)
-      have hsign : koszulSign T.1 j.1 = koszulSign S.1 j.1 + 1 :=
+      have hsign : koszulSign T.val j.val = koszulSign S.val j.val + 1 :=
         koszulSign_insert_of_gt hi₀_not hgt
       have hop : ∀ f : DworkSpace p (m + 1) ρ,
-          leadingOp j.1 (substPrefix i₀.1 (divLeading i₀ f)) =
-            substPrefix i₀.1 (divLeading i₀ (leadingOp j.1 f)) := fun f => by
-        rw [← ContinuousLinearMap.comp_apply (leadingOp j.1),
+          leadingOp j.val (substPrefix i₀.val (divLeading i₀ f)) =
+            substPrefix i₀.val (divLeading i₀ (leadingOp j.val f)) := fun f => by
+        rw [← ContinuousLinearMap.comp_apply (leadingOp j.val),
           ← substPrefix_comp_leadingOp_of_ge hgt.le, ContinuousLinearMap.comp_apply,
-          ← ContinuousLinearMap.comp_apply (leadingOp j.1),
+          ← ContinuousLinearMap.comp_apply (leadingOp j.val),
           ← divLeading_comp_leadingOp_ne hjne.symm, ContinuousLinearMap.comp_apply]
       rw [hins, hmin, map_smul, smul_smul, ← pow_add, hop, hsign,
-        show i₀.1 + (koszulSign S.1 j.1 + 1) = (koszulSign S.1 j.1 + i₀.1) + 1 by omega,
+        show i₀.val + (koszulSign S.val j.val + 1) = (koszulSign S.val j.val + i₀.val) + 1 by omega,
         pow_succ, mul_neg_one, neg_smul, add_neg_cancel]
   rw [Finset.sum_congr rfl hterm]
-  have htel : (∑ j ∈ S.1.attach,
-      if j.1 < i₀ then substPrefix j.1.1 (ω S) - substPrefix (j.1.1 + 1) (ω S) else 0) =
-      ∑ a ∈ Finset.range i₀.1, (substPrefix a (ω S) - substPrefix (a + 1) (ω S)) := by
+  have htel : (∑ j ∈ S.val.attach,
+      if j.val < i₀ then substPrefix j.val.val (ω S) - substPrefix (j.val.val + 1) (ω S) else 0) =
+      ∑ a ∈ Finset.range i₀.val, (substPrefix a (ω S) - substPrefix (a + 1) (ω S)) := by
     rw [← Finset.sum_filter]
-    refine Finset.sum_bij (fun j _ => j.1.1) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun j _ => j.val.val) ?_ ?_ ?_ ?_
     · intro j hj; exact Finset.mem_range.mpr (Finset.mem_filter.mp hj).2
     · intro j₁ _ j₂ _ h; exact Subtype.ext (Fin.ext h)
     · intro a ha
-      have hal : a < i₀.1 := Finset.mem_range.mp ha
-      exact ⟨⟨⟨a, lt_trans hal i₀.2⟩, lt_minCompl_mem S hk hal⟩,
+      have hal : a < i₀.val := Finset.mem_range.mp ha
+      exact ⟨⟨⟨a, lt_trans hal i₀.isLt⟩, lt_minCompl_mem S hk hal⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hal⟩, rfl⟩
     · intro _ _; rfl
-  rw [htel, Finset.sum_range_sub' (fun a => substPrefix a (ω S)) i₀.1,
+  rw [htel, Finset.sum_range_sub' (fun a => substPrefix a (ω S)) i₀.val,
     substPrefix_zero, ContinuousLinearMap.id_apply, add_sub_cancel]
 
 private lemma leadingHomotopyRaw_top_eq {k : ℕ} (hk : k + 1 = m) :
@@ -1242,43 +1264,46 @@ private lemma leadingHomotopyRaw_top_eq {k : ℕ} (hk : k + 1 = m) :
         fun S => ω S - substPrefix m (ω S) := by
   intro ω; funext S
   have hkm : k < m := by omega
-  have hSuniv : S.1 = Finset.univ := Finset.eq_univ_of_card S.1 (by simp [S.2, hk])
+  have hSuniv : S.val = Finset.univ := Finset.eq_univ_of_card S.val (by simp [S.property, hk])
   simp only [koszulDiff_apply, leadingHomotopyRaw, hkm, ↓reduceDIte, LinearMap.mkContinuous_apply,
     LinearMap.coe_mk, AddHom.coe_mk]
-  have hterm : ∀ j ∈ S.1.attach,
-      (-1 : ℂ_[p]) ^ koszulSign S.1 j.1 • leadingOp j.1
-        ((-1 : ℂ_[p]) ^ (minCompl ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-            hkm).1 •
-          substPrefix (minCompl ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-              hkm).1
-            (divLeading (minCompl ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-                hkm)
-              (ω ⟨insert (minCompl ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-                  hkm) (S.1.erase j.1), by
+  have hterm : ∀ j ∈ S.val.attach,
+      (-1 : ℂ_[p]) ^ koszulSign S.val j.val • leadingOp j.val
+        ((-1 : ℂ_[p]) ^ (minCompl ⟨S.val.erase j.val, by
+            rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩ hkm).val •
+          substPrefix (minCompl ⟨S.val.erase j.val, by
+              rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩ hkm).val
+            (divLeading (minCompl ⟨S.val.erase j.val, by
+                rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩ hkm)
+              (ω ⟨insert (minCompl ⟨S.val.erase j.val, by
+                  rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩ hkm)
+                  (S.val.erase j.val), by
                 rw [Finset.card_insert_of_notMem (minCompl_notMem _ hkm),
-                  Finset.card_erase_of_mem j.2, S.2]; rfl⟩))) =
-      substPrefix j.1.1 (ω S) - substPrefix (j.1.1 + 1) (ω S) := by
+                  Finset.card_erase_of_mem j.property, S.property]; rfl⟩))) =
+      substPrefix j.val.val (ω S) - substPrefix (j.val.val + 1) (ω S) := by
     intro j _
-    set Sj : KoszulIdx m k := ⟨S.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, S.2]; rfl⟩
-    have hmin : minCompl Sj hkm = j.1 := minCompl_eq_of Sj hkm j.1 (Finset.notMem_erase _ _)
+    set Sj : KoszulIdx m k :=
+        ⟨S.val.erase j.val, by rw [Finset.card_erase_of_mem j.property, S.property]; rfl⟩
+    have hmin : minCompl Sj hkm = j.val := minCompl_eq_of Sj hkm j.val (Finset.notMem_erase _ _)
       fun l hl => Finset.mem_erase.mpr ⟨hl.ne, hSuniv.symm ▸ Finset.mem_univ l⟩
-    have hins : (⟨insert (minCompl Sj hkm) (S.1.erase j.1), by
+    have hins : (⟨insert (minCompl Sj hkm) (S.val.erase j.val), by
           rw [Finset.card_insert_of_notMem (minCompl_notMem Sj hkm),
-            Finset.card_erase_of_mem j.2, S.2]; rfl⟩ : KoszulIdx m (k + 1)) = S :=
-      Subtype.ext (by change insert (minCompl Sj hkm) (S.1.erase j.1) = S.1
-                      rw [hmin, Finset.insert_erase j.2])
-    have hsign : koszulSign S.1 j.1 = j.1.1 :=
+            Finset.card_erase_of_mem j.property, S.property]; rfl⟩ : KoszulIdx m (k + 1)) = S :=
+      Subtype.ext (by change insert (minCompl Sj hkm) (S.val.erase j.val) = S.val
+                      rw [hmin, Finset.insert_erase j.property])
+    have hsign : koszulSign S.val j.val = j.val.val :=
       koszulSign_eq_val_of_forall_lt fun l _ => hSuniv.symm ▸ Finset.mem_univ l
     rw [hins, hmin, hsign, map_smul, smul_smul, ← pow_add,
-      show j.1.1 + j.1.1 = 2 * j.1.1 by omega, pow_mul, neg_one_sq, one_pow, one_smul,
-      ← ContinuousLinearMap.comp_apply (leadingOp j.1), ← substPrefix_comp_leadingOp_of_ge le_rfl,
-      ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (leadingOp j.1),
-      ← ContinuousLinearMap.comp_apply (substPrefix j.1.1),
+      show j.val.val + j.val.val = 2 * j.val.val by omega, pow_mul, neg_one_sq, one_pow, one_smul,
+      ← ContinuousLinearMap.comp_apply (leadingOp j.val), ← substPrefix_comp_leadingOp_of_ge le_rfl,
+      ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (leadingOp j.val),
+      ← ContinuousLinearMap.comp_apply (substPrefix j.val.val),
       substPrefix_comp_leadingOp_divLeading]; rfl
   rw [Finset.sum_congr rfl hterm]
-  have htel : (∑ j ∈ S.1.attach, (substPrefix j.1.1 (ω S) - substPrefix (j.1.1 + 1) (ω S))) =
+  have htel : (∑ j ∈ S.val.attach, (substPrefix j.val.val (ω S) - substPrefix (j.val.val +
+      1) (ω S))) =
       ∑ a ∈ Finset.range m, (substPrefix a (ω S) - substPrefix (a + 1) (ω S)) := by
-    refine Finset.sum_bij (fun j _ => j.1.1) (fun j _ => Finset.mem_range.mpr j.1.2)
+    refine Finset.sum_bij (fun j _ => j.val.val) (fun j _ => Finset.mem_range.mpr j.val.isLt)
       (fun _ _ _ _ h => Subtype.ext (Fin.ext h))
       (fun a ha => ⟨⟨⟨a, Finset.mem_range.mp ha⟩, hSuniv.symm ▸ Finset.mem_univ _⟩,
         Finset.mem_attach _ _, rfl⟩) (fun _ _ => rfl)
@@ -1333,10 +1358,11 @@ lemma koszulLeadingProj_comp_diff_leading (r : ℕ) :
   change koszulLeadingProj (r + 1) (koszulDiff leadingOp r ω) T = 0
   simp only [koszulLeadingProj_apply, koszulDiff_apply, map_sum, map_smul]
   refine Finset.sum_eq_zero fun i _ => ?_
-  have h0 : leadingProj (leadingOp i.1
-      (ω ⟨T.1.erase i.1, by rw [Finset.card_erase_of_mem i.2, T.2]; rfl⟩)) = 0 :=
-    congr_arg (fun L => L (ω ⟨T.1.erase i.1, by rw [Finset.card_erase_of_mem i.2, T.2]; rfl⟩))
-      (leadingProj_comp_leadingOp i.1)
+  have h0 : leadingProj (leadingOp i.val
+      (ω ⟨T.val.erase i.val, by rw [Finset.card_erase_of_mem i.property, T.property]; rfl⟩)) = 0 :=
+    congr_arg (fun L => L
+        (ω ⟨T.val.erase i.val, by rw [Finset.card_erase_of_mem i.property, T.property]; rfl⟩))
+      (leadingProj_comp_leadingOp i.val)
   rw [h0, smul_zero]
 
 private lemma topIdSubProj_comp_diff_leading (r : ℕ) :

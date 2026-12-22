@@ -57,14 +57,14 @@ private theorem continuous_sl2ColVec_lattice (p : ℤ × ℤ) :
     Continuous (fun g : SL(2, ℝ) ↦ planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p) := by
   have hcol0 : Continuous sl2ColVec₀ :=
     (PiLp.continuous_toLp 2 (fun _ : Fin 2 ↦ ℝ)).comp <| continuous_pi fun i ↦ by
-      have h : (fun g : SL(2, ℝ) ↦ (sl2ColVec₀ g).ofLp i) = fun g ↦ g.1 i 0 :=
+      have h : (fun g : SL(2, ℝ) ↦ (sl2ColVec₀ g).ofLp i) = fun g ↦ g.val i 0 :=
         funext fun g ↦ sl2ColVec₀_apply g i
-      exact h ▸ (continuous_apply_apply i (0 : Fin 2)).comp continuous_subtype_val
+      exact h ▸ (continuous_apply_apply i (0 : Fin 2)).comp continuous_subtypeVal
   have hcol1 : Continuous sl2ColVec₁ :=
     (PiLp.continuous_toLp 2 (fun _ : Fin 2 ↦ ℝ)).comp <| continuous_pi fun i ↦ by
-      have h : (fun g : SL(2, ℝ) ↦ (sl2ColVec₁ g).ofLp i) = fun g ↦ g.1 i 1 :=
+      have h : (fun g : SL(2, ℝ) ↦ (sl2ColVec₁ g).ofLp i) = fun g ↦ g.val i 1 :=
         funext fun g ↦ sl2ColVec₁_apply g i
-      exact h ▸ (continuous_apply_apply i (1 : Fin 2)).comp continuous_subtype_val
+      exact h ▸ (continuous_apply_apply i (1 : Fin 2)).comp continuous_subtypeVal
   have hfun : (fun g : SL(2, ℝ) ↦ planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p) =
       fun g ↦ (p.1 : ℝ) • sl2ColVec₀ g + (p.2 : ℝ) • sl2ColVec₁ g :=
     funext fun g ↦ planarLatticeVec_def _ _ _
@@ -169,16 +169,16 @@ private theorem measurable_holonomySystole_unitTorusAllHolonomy :
     inferInstanceAs (BorelSpace {A : Matrix (Fin 2) (Fin 2) ℝ // A.det = 1})
   have hfun : (holonomySystole unitTorusAllHolonomy ∘ QuotientGroup.mk) =
       fun g : SL(2, ℝ) ↦ ⨅ p : {p : ℤ × ℤ // p ≠ (0, 0)},
-        ‖planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p.1‖ := by
+        ‖planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p.val‖ := by
     ext g; simp only [Function.comp_apply, holonomySystole_def]
     rw [show (fun v : EuclideanSpace ℝ (Fin 2) ↦ ‖v‖) '' unitTorusAllHolonomy (QuotientGroup.mk g) =
         Set.range (fun p : {p : ℤ × ℤ // p ≠ (0, 0)} ↦
-          ‖planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p.1‖) by
+          ‖planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p.val‖) by
       ext r; simp only [mem_image, mem_unitTorusAllHolonomy_mk_iff, mem_range, Subtype.exists]
       exact ⟨fun ⟨_, ⟨p, hp, rfl⟩, hr⟩ ↦ ⟨p, hp, hr⟩, fun ⟨p, hp, hr⟩ ↦ ⟨_, ⟨p, hp, rfl⟩, hr⟩⟩,
       sInf_range]
   rw [hfun]
-  exact Measurable.iInf fun p ↦ (continuous_sl2ColVec_lattice p.1).norm.measurable
+  exact Measurable.iInf fun p ↦ (continuous_sl2ColVec_lattice p.val).norm.measurable
 
 /-- **Exact thin-part cusp tail on $\mathcal{H}_1(0)$**: for every $\varepsilon \in (0, 1)$,
 $\nu_0(\{x \in \mathcal{H}_1(0) \mid \ell_{\min}(x) \le \varepsilon\}) =
@@ -320,56 +320,57 @@ private theorem measurable_siegelVeechENNReal_of_pred
         ∃ p : ℤ × ℤ, P p ∧ planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p = v)
     {B : Set (EuclideanSpace ℝ (Fin 2))} (hB : MeasurableSet B) :
     Measurable (fun x : UnitAreaTorusStratum ↦
-      ∑' v : S x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1) := by
+      ∑' v : S x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val) := by
   rw [measurable_from_unitAreaTorusStratum_iff]
   let _ : MeasurableSpace (SL(2, ℝ)) := Subtype.instMeasurableSpace
   have _ : BorelSpace (SL(2, ℝ)) :=
     inferInstanceAs (BorelSpace {A : Matrix (Fin 2) (Fin 2) ℝ // A.det = 1})
   have hfun : (fun g : SL(2, ℝ) ↦
-        ∑' v : S (QuotientGroup.mk g), B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1) =
+        ∑' v : S (QuotientGroup.mk g), B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val) =
       fun g : SL(2, ℝ) ↦
         ∑' p : {p : ℤ × ℤ // P p},
           B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞)
-            (planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p.1) := by
+            (planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p.val) := by
     ext g
     let e : {p : ℤ × ℤ // P p} ≃ ↑(S (QuotientGroup.mk g)) :=
       Equiv.ofBijective
-        (fun p ↦ ⟨planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p.1,
-          (hS g _).mpr ⟨p.1, p.2, rfl⟩⟩)
+        (fun p ↦ ⟨planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) p.val,
+          (hS g _).mpr ⟨p.val, p.property, rfl⟩⟩)
         ⟨fun p₁ p₂ hp ↦ Subtype.ext <|
             planarLatticeVec_injective (planarBasisDet_sl2ColVec_ne_zero g)
               (congrArg Subtype.val hp),
          fun ⟨v, hv⟩ ↦ by obtain ⟨p, hp, rfl⟩ := (hS g v).mp hv; exact ⟨⟨p, hp⟩, rfl⟩⟩
     exact (Equiv.tsum_eq e _).symm
   change Measurable (fun g : SL(2, ℝ) ↦
-    ∑' v : S (QuotientGroup.mk g), B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1)
+    ∑' v : S (QuotientGroup.mk g), B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val)
   rw [hfun]
   exact Measurable.tsum fun p ↦
-    (measurable_const.indicator hB).comp (continuous_sl2ColVec_lattice p.1).measurable
+    (measurable_const.indicator hB).comp (continuous_sl2ColVec_lattice p.val).measurable
 
 private theorem measurable_ballCount_of_siegelVeechENNReal
     {S : UnitAreaTorusStratum → Set (EuclideanSpace ℝ (Fin 2))}
     (hfin : ∀ x R, (S x ∩ Metric.closedBall 0 R).Finite)
     (hmeas : ∀ {B : Set (EuclideanSpace ℝ (Fin 2))}, MeasurableSet B →
       Measurable (fun x : UnitAreaTorusStratum ↦
-        ∑' v : S x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1))
+        ∑' v : S x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val))
     (R : ℝ) :
     Measurable (fun x : UnitAreaTorusStratum ↦ ((S x ∩ Metric.closedBall 0 R).ncard : ℝ)) := by
   classical
   have hfun : (fun x : UnitAreaTorusStratum ↦ ((S x ∩ Metric.closedBall 0 R).ncard : ℝ)) =
       fun x ↦ (∑' v : S x, (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) R).indicator
-        (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1).toReal := by
+        (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val).toReal := by
     ext x
     let B := Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) R
-    let e : ↑{v : S x | v.1 ∈ B} ≃ ↑(S x ∩ B) :=
-      ⟨fun v ↦ ⟨v.1.1, v.1.2, v.2⟩, fun v ↦ ⟨⟨v.1, v.2.1⟩, v.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    have hcongr : (∑' v : S x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1) =
-        ∑' v : S x, ({w : S x | w.1 ∈ B}).indicator (fun _ : S x ↦ (1 : ℝ≥0∞)) v :=
+    let e : ↑{v : S x | v.val ∈ B} ≃ ↑(S x ∩ B) :=
+      ⟨fun v ↦ ⟨v.val.val, v.val.property, v.property⟩, fun v ↦ ⟨⟨v.val, v.property.1⟩,
+          v.property.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    have hcongr : (∑' v : S x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val) =
+        ∑' v : S x, ({w : S x | w.val ∈ B}).indicator (fun _ : S x ↦ (1 : ℝ≥0∞)) v :=
       tsum_congr fun v ↦ by
-        by_cases hv : v.1 ∈ B
-        · rw [indicator_of_mem hv, indicator_of_mem (show v ∈ {w : S x | w.1 ∈ B} from hv)]; rfl
-        · rw [indicator_of_notMem hv, indicator_of_notMem (show v ∉ {w : S x | w.1 ∈ B} from hv)]
-    rw [hcongr, (tsum_subtype (s := {w : S x | w.1 ∈ B}) (f := fun _ : S x ↦ (1 : ℝ≥0∞))).symm,
+        by_cases hv : v.val ∈ B
+        · rw [indicator_of_mem hv, indicator_of_mem (show v ∈ {w : S x | w.val ∈ B} from hv)]; rfl
+        · rw [indicator_of_notMem hv, indicator_of_notMem (show v ∉ {w : S x | w.val ∈ B} from hv)]
+    rw [hcongr, (tsum_subtype (s := {w : S x | w.val ∈ B}) (f := fun _ : S x ↦ (1 : ℝ≥0∞))).symm,
       Equiv.tsum_eq e (fun _ ↦ (1 : ℝ≥0∞)), ENNReal.tsum_set_one, ← (hfin x R).cast_ncard_eq,
       ENat.toENNReal_coe, ENNReal.toReal_natCast]
   rw [hfun]
@@ -382,7 +383,7 @@ theorem isEquivariantHolonomyConfig_unitTorusAllHolonomy :
   rw [isEquivariantHolonomyConfig_iff]
   have hmeas_sv : ∀ {B : Set (EuclideanSpace ℝ (Fin 2))}, MeasurableSet B →
       Measurable (fun x : UnitAreaTorusStratum ↦
-        ∑' v : unitTorusAllHolonomy x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1) :=
+        ∑' v : unitTorusAllHolonomy x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val) :=
     fun hB ↦ measurable_siegelVeechENNReal_of_pred mem_unitTorusAllHolonomy_mk_iff hB
   refine ⟨zero_notMem_unitTorusAllHolonomy, countable_unitTorusAllHolonomy,
     unitTorusAllHolonomy_smul, fun _ hB _ ↦ hmeas_sv hB,
@@ -417,7 +418,7 @@ theorem isEquivariantHolonomyConfig_unitTorusPrimHolonomy :
   rw [isEquivariantHolonomyConfig_iff]
   have hmeas_sv : ∀ {B : Set (EuclideanSpace ℝ (Fin 2))}, MeasurableSet B →
       Measurable (fun x : UnitAreaTorusStratum ↦
-        ∑' v : unitTorusPrimHolonomy x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1) :=
+        ∑' v : unitTorusPrimHolonomy x, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val) :=
     fun hB ↦ measurable_siegelVeechENNReal_of_pred (P := fun p : ℤ × ℤ ↦ Int.gcd p.1 p.2 = 1)
       (fun g v ↦ by rw [unitTorusPrimHolonomy_mk]; exact mem_planarLatticePrim_iff) hB
   refine ⟨zero_notMem_unitTorusPrimHolonomy, countable_unitTorusPrimHolonomy,

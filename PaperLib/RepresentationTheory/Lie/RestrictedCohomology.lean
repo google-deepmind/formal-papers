@@ -58,6 +58,11 @@ central extensions by `H^2_*(L; R)` is developed in
   `LieAlgebra.RestrictedCohomology.finrank_frobeniusHom_eq`,
   `LieAlgebra.RestrictedCohomology.finrank_restrictedSecondCohomology_eq`:
   the Hochschild six-term exact sequence, decoupled exact sequence, and dimension formula.
+
+## References
+
+* Tyler J. Evans, Alice Fialowski, Yong Yang, *On the cohomology of restricted Heisenberg Lie
+  algebras*, arXiv:2402.14249 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,11 +83,12 @@ private lemma neg_one_pow_prime_eq {p : ℕ} [Fact p.Prime] (R : Type u) [CommRi
   · exact Odd.neg_one_pow hodd
 
 private lemma iterRightBracket_prime_eq {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
-    [CharP R p] {L : Type v} [LieRing L] [LieAlgebra R L] [LieAlgebra.Restricted p R L]
+    [CharP R p] {L : Type v} [LieRing L] [LieAlgebra R L] [TauCeti.RestrictedLieAlgebra R L p]
     (x g : L) :
-    iterRightBracket x g p = ⁅x, LieAlgebra.pMap p R g⁆ := by
+    iterRightBracket x g p = ⁅x, TauCeti.RestrictedLieAlgebra.pMap R p g⁆ := by
   rw [iterRightBracket_eq_neg_one_pow_ad_pow R x g p, neg_one_pow_prime_eq (p := p) R,
-    neg_one_smul, ← LieAlgebra.ad_pMap_apply p R g x, ← lie_skew x (LieAlgebra.pMap p R g)]
+    neg_one_smul, ← TauCeti.RestrictedLieAlgebra.pMap_lie (R := R) (p := p) g x,
+    ← lie_skew x (TauCeti.RestrictedLieAlgebra.pMap R p g)]
 
 private lemma iterRightBracket_add_right {L : Type v} [LieRing L] (x g : L) (j k : ℕ) :
     iterRightBracket (iterRightBracket x g j) g k = iterRightBracket x g (j + k) := by
@@ -121,18 +127,18 @@ def scalarFirstCohomologyEquivTauCeti :
   let toCocycle : ScalarFirstCohomology R L →ₗ[R]
       TauCeti.LieModule.Cohomology.oneCocycle R L (TrivialLieModule R L R) :=
     { toFun ψ :=
-        ⟨ψ.1, (TauCeti.LieModule.Cohomology.mem_oneCocycle_iff (R := R) (L := L)
+        ⟨ψ.val, (TauCeti.LieModule.Cohomology.mem_oneCocycle_iff (R := R) (L := L)
             (M := TrivialLieModule R L R)).mpr fun x y ↦ by
-          have h := (mem_scalarFirstCohomology_iff R L ψ.1).mp ψ.2 x y
+          have h := (mem_scalarFirstCohomology_iff R L ψ.val).mp ψ.property x y
           rw [toDual_apply] at h
-          have h0 : ψ.1 ⁅x, y⁆ = 0 := (TrivialLieModule.equiv R L R).injective (by simpa using h)
+          have h0 : ψ.val ⁅x, y⁆ = 0 := (TrivialLieModule.equiv R L R).injective (by simpa using h)
           simp [h0, trivial_lie_zero]⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
   let fromCocycle : TauCeti.LieModule.Cohomology.oneCocycle R L (TrivialLieModule R L R) →ₗ[R]
       ScalarFirstCohomology R L :=
     { toFun f :=
-        ⟨f.1, (mem_scalarFirstCohomology_iff R L f.1).mpr fun x y ↦ by
+        ⟨f.val, (mem_scalarFirstCohomology_iff R L f.val).mpr fun x y ↦ by
           have h := TauCeti.LieModule.Cohomology.oneCocycle_apply_lie R L
             (TrivialLieModule R L R) f x y
           simp only [trivial_lie_zero, sub_self] at h
@@ -145,7 +151,7 @@ def scalarFirstCohomologyEquivTauCeti :
       fun m ↦ by
         apply Subtype.ext
         ext x
-        change (TauCeti.LieModule.Cohomology.d₀₁Cocycle R L (TrivialLieModule R L R) m).1 x = 0
+        change (TauCeti.LieModule.Cohomology.d₀₁Cocycle R L (TrivialLieModule R L R) m).val x = 0
         rw [TauCeti.LieModule.Cohomology.d₀₁Cocycle_coe, TauCeti.LieModule.Cohomology.d₀₁_apply]
         simp [trivial_lie_zero]
   LinearEquiv.ofLinearMap
@@ -170,28 +176,28 @@ def scalarFirstCohomologyEquivTauCeti :
 theorem scalarFirstCohomologyEquivTauCeti_apply (ψ : ScalarFirstCohomology R L) :
     scalarFirstCohomologyEquivTauCeti R L ψ =
       TauCeti.LieModule.Cohomology.firstCohomologyMk R L (TrivialLieModule R L R)
-        ⟨ψ.1, (TauCeti.LieModule.Cohomology.mem_oneCocycle_iff (R := R) (L := L)
+        ⟨ψ.val, (TauCeti.LieModule.Cohomology.mem_oneCocycle_iff (R := R) (L := L)
           (M := TrivialLieModule R L R)).mpr fun x y ↦ by
-          have h := (mem_scalarFirstCohomology_iff R L ψ.1).mp ψ.2 x y
+          have h := (mem_scalarFirstCohomology_iff R L ψ.val).mp ψ.property x y
           rw [toDual_apply] at h
-          have h0 : ψ.1 ⁅x, y⁆ = 0 := (TrivialLieModule.equiv R L R).injective (by simpa using h)
+          have h0 : ψ.val ⁅x, y⁆ = 0 := (TrivialLieModule.equiv R L R).injective (by simpa using h)
           simp [h0, trivial_lie_zero]⟩ := (rfl)
 
 private lemma derivedSeries_one_le_ker_toDual (ψ : ScalarFirstCohomology R L) :
-    (LieAlgebra.derivedSeries R L 1).toSubmodule ≤ LinearMap.ker (toDual R L ψ.1) := by
+    (LieAlgebra.derivedSeries R L 1).toSubmodule ≤ LinearMap.ker (toDual R L ψ.val) := by
   have hspan : (LieAlgebra.derivedSeries R L 1).toSubmodule =
       Submodule.span R {z : L | ∃ x y : L, ⁅x, y⁆ = z} := by
     rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq]
   rw [hspan, Submodule.span_le]
   rintro _ ⟨x, y, rfl⟩
-  exact (mem_scalarFirstCohomology_iff R L ψ.1).mp ψ.2 x y
+  exact (mem_scalarFirstCohomology_iff R L ψ.val).mp ψ.property x y
 
 /-- Fuchs's identification `H^1(L; R) ≃ₗ[R] (L / [L, L])^*`. -/
 def scalarFirstCohomologyEquivDualQuot :
     ScalarFirstCohomology R L ≃ₗ[R]
       Module.Dual R (L ⧸ (LieAlgebra.derivedSeries R L 1).toSubmodule) where
   toFun ψ :=
-    (LieAlgebra.derivedSeries R L 1).toSubmodule.liftQ (toDual R L ψ.1)
+    (LieAlgebra.derivedSeries R L 1).toSubmodule.liftQ (toDual R L ψ.val)
       (derivedSeries_one_le_ker_toDual R L ψ)
   invFun f :=
     ⟨(toDual R L).symm (f.comp (LieAlgebra.derivedSeries R L 1).toSubmodule.mkQ),
@@ -221,26 +227,29 @@ def scalarFirstCohomologyEquivDualQuot :
 theorem scalarFirstCohomologyEquivDualQuot_apply (ψ : ScalarFirstCohomology R L) (x : L) :
     scalarFirstCohomologyEquivDualQuot R L ψ
         ((LieAlgebra.derivedSeries R L 1).toSubmodule.mkQ x) =
-      toDual R L ψ.1 x := (rfl)
+      toDual R L ψ.val x := (rfl)
 
 end OrdinaryFirstCohomology
 
 section RestrictedFirstCohomologySection
 
-variable (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R] [CharP R p]
-  (L : Type v) [LieRing L] [LieAlgebra R L] [LieAlgebra.Restricted p R L]
+variable (p : ℕ) (R : Type u) [CommRing R]
+  (L : Type v) [LieRing L] [LieAlgebra R L] [TauCeti.RestrictedLieAlgebra R L p]
 
 /-- The `R`-submodule of `L` spanned by the image of the `p`-map `x ↦ x^[p]`. -/
 def pSpan : Submodule R L :=
-  Submodule.span R (Set.range (LieAlgebra.pMap p R : L → L))
+  Submodule.span R (Set.range (TauCeti.RestrictedLieAlgebra.pMap R p : L → L))
 
 /-- Explicit definition of `pSpan`. -/
 theorem pSpan_def :
-    pSpan p R L = Submodule.span R (Set.range (LieAlgebra.pMap p R : L → L)) := (rfl)
+    pSpan p R L = Submodule.span R (Set.range (TauCeti.RestrictedLieAlgebra.pMap R p : L → L)) :=
+  (rfl)
 
 /-- Every `p`-power `x^[p]` lies in `pSpan p R L`. -/
-theorem pMap_mem_pSpan (x : L) : LieAlgebra.pMap p R x ∈ pSpan p R L :=
+theorem pMap_mem_pSpan (x : L) : TauCeti.RestrictedLieAlgebra.pMap R p x ∈ pSpan p R L :=
   Submodule.subset_span ⟨x, rfl⟩
+
+variable [Fact p.Prime] [CharP R p]
 
 /-- Restricted first scalar cohomology `H^1_*(L; R) = ker(d^1_*)` with trivial coefficients. -/
 abbrev RestrictedFirstCohomology := LinearMap.ker (d₁Star p R L)
@@ -249,7 +258,7 @@ abbrev RestrictedFirstCohomology := LinearMap.ker (d₁Star p R L)
 theorem mem_restrictedFirstCohomology_iff (ψ : ScalarOneCochain R L) :
     ψ ∈ RestrictedFirstCohomology p R L ↔
       (∀ x y : L, toDual R L ψ ⁅x, y⁆ = 0) ∧
-        (∀ x : L, toDual R L ψ (LieAlgebra.pMap p R x) = 0) := by
+        (∀ x : L, toDual R L ψ (TauCeti.RestrictedLieAlgebra.pMap R p x) = 0) := by
   rw [LinearMap.mem_ker]
   constructor
   · intro h
@@ -269,11 +278,11 @@ theorem mem_restrictedFirstCohomology_iff (ψ : ScalarOneCochain R L) :
 
 private lemma derived_sup_pSpan_le_ker_toDual (ψ : RestrictedFirstCohomology p R L) :
     (LieAlgebra.derivedSeries R L 1).toSubmodule ⊔ pSpan p R L ≤
-      LinearMap.ker (toDual R L ψ.1) := by
-  have hmem := (mem_restrictedFirstCohomology_iff p R L ψ.1).mp ψ.2
+      LinearMap.ker (toDual R L ψ.val) := by
+  have hmem := (mem_restrictedFirstCohomology_iff p R L ψ.val).mp ψ.property
   refine sup_le ?_ ?_
   · exact derivedSeries_one_le_ker_toDual R L
-      ⟨ψ.1, (mem_scalarFirstCohomology_iff R L ψ.1).mpr hmem.1⟩
+      ⟨ψ.val, (mem_scalarFirstCohomology_iff R L ψ.val).mpr hmem.1⟩
   · rw [pSpan_def, Submodule.span_le]
     rintro _ ⟨x, rfl⟩
     exact hmem.2 x
@@ -283,7 +292,7 @@ def restrictedFirstCohomologyEquivDualQuot :
     RestrictedFirstCohomology p R L ≃ₗ[R]
       Module.Dual R (L ⧸ ((LieAlgebra.derivedSeries R L 1).toSubmodule ⊔ pSpan p R L)) where
   toFun ψ :=
-    ((LieAlgebra.derivedSeries R L 1).toSubmodule ⊔ pSpan p R L).liftQ (toDual R L ψ.1)
+    ((LieAlgebra.derivedSeries R L 1).toSubmodule ⊔ pSpan p R L).liftQ (toDual R L ψ.val)
       (derived_sup_pSpan_le_ker_toDual p R L ψ)
   invFun f :=
     ⟨(toDual R L).symm
@@ -296,7 +305,7 @@ def restrictedFirstCohomologyEquivDualQuot :
         rw [(Submodule.Quotient.mk_eq_zero _).mpr hmem, map_zero],
       fun x ↦ by
         rw [LinearEquiv.apply_symm_apply, LinearMap.comp_apply, Submodule.mkQ_apply]
-        have hmem : LieAlgebra.pMap p R x ∈
+        have hmem : TauCeti.RestrictedLieAlgebra.pMap R p x ∈
             (LieAlgebra.derivedSeries R L 1).toSubmodule ⊔ pSpan p R L :=
           Submodule.mem_sup_right (pMap_mem_pSpan p R L x)
         rw [(Submodule.Quotient.mk_eq_zero _).mpr hmem, map_zero]⟩⟩
@@ -322,7 +331,7 @@ theorem restrictedFirstCohomologyEquivDualQuot_apply (ψ : RestrictedFirstCohomo
     (x : L) :
     restrictedFirstCohomologyEquivDualQuot p R L ψ
         (((LieAlgebra.derivedSeries R L 1).toSubmodule ⊔ pSpan p R L).mkQ x) =
-      toDual R L ψ.1 x := (rfl)
+      toDual R L ψ.val x := (rfl)
 
 end RestrictedFirstCohomologySection
 
@@ -341,7 +350,7 @@ end OrdinarySecondCohomology
 section RestrictedSecondCohomologySection
 
 variable (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R] [CharP R p]
-  (L : Type v) [LieRing L] [LieAlgebra R L] [LieAlgebra.Restricted p R L]
+  (L : Type v) [LieRing L] [LieAlgebra R L] [TauCeti.RestrictedLieAlgebra R L p]
 
 /-- Restricted `2`-cocycles `Z^2_*(L; R) = ker(d^2_*)`. -/
 abbrev RestrictedTwoCocycle := LinearMap.ker (d₂Star p R L)
@@ -365,15 +374,15 @@ theorem mem_restrictedTwoCocycle_iff (x : TwoCochain p R L) :
 def RestrictedTwoCocycle.toScalarTwoCocycle :
     RestrictedTwoCocycle p R L →ₗ[R] ScalarTwoCocycle R L where
   toFun z :=
-    ⟨z.1.cochain,
-      (mem_scalarTwoCocycle_iff_d₂Pos_eq_zero R L z.1.cochain).mpr
-        ((mem_restrictedTwoCocycle_iff p R L z.1).mp z.2).1⟩
+    ⟨z.val.cochain,
+      (mem_scalarTwoCocycle_iff_d₂Pos_eq_zero R L z.val.cochain).mpr
+        ((mem_restrictedTwoCocycle_iff p R L z.val).mp z.property).1⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 @[simp]
 theorem RestrictedTwoCocycle.coe_toScalarTwoCocycle (z : RestrictedTwoCocycle p R L) :
-    (RestrictedTwoCocycle.toScalarTwoCocycle p R L z : ScalarTwoCochain R L) = z.1.cochain :=
+    (RestrictedTwoCocycle.toScalarTwoCocycle p R L z : ScalarTwoCochain R L) = z.val.cochain :=
   (rfl)
 
 /-- The degree-`1` restricted differential `d^1_*` with codomain restricted to
@@ -572,23 +581,23 @@ private lemma iterAdAction_leibniz {R : Type u} [CommRing R] {L : Type v} [LieRi
 
 private lemma iterAdAction_cocycle_one {R : Type u} [CommRing R] {L : Type v} [LieRing L]
     [LieAlgebra R L] (c : ScalarTwoCocycle R L) (g x y : L) :
-    iterAdAction g c.1 1 x y = eval₂ c.1 ⁅x, y⁆ g := by
-  have hc : d₂Pos R L c.1 ![x, y, g] = 0 := by
-    rw [(mem_scalarTwoCocycle_iff_d₂Pos_eq_zero R L c.1).mp c.2]; rfl
+    iterAdAction g c.val 1 x y = eval₂ c.val ⁅x, y⁆ g := by
+  have hc : d₂Pos R L c.val ![x, y, g] = 0 := by
+    rw [(mem_scalarTwoCocycle_iff_d₂Pos_eq_zero R L c.val).mp c.property]; rfl
   rw [d₂Pos_apply] at hc
   simp only [iterAdAction]
-  rw [eval₂_skew c.1 ⁅y, g⁆ x]
-  have h0 : eval₂ c.1 ⁅x, y⁆ g - (eval₂ c.1 ⁅x, g⁆ y + -eval₂ c.1 ⁅y, g⁆ x) = 0 := by
+  rw [eval₂_skew c.val ⁅y, g⁆ x]
+  have h0 : eval₂ c.val ⁅x, y⁆ g - (eval₂ c.val ⁅x, g⁆ y + -eval₂ c.val ⁅y, g⁆ x) = 0 := by
     calc
-      eval₂ c.1 ⁅x, y⁆ g - (eval₂ c.1 ⁅x, g⁆ y + -eval₂ c.1 ⁅y, g⁆ x)
-          = eval₂ c.1 ⁅x, y⁆ g - eval₂ c.1 ⁅x, g⁆ y + eval₂ c.1 ⁅y, g⁆ x := by ring
+      eval₂ c.val ⁅x, y⁆ g - (eval₂ c.val ⁅x, g⁆ y + -eval₂ c.val ⁅y, g⁆ x)
+          = eval₂ c.val ⁅x, y⁆ g - eval₂ c.val ⁅x, g⁆ y + eval₂ c.val ⁅y, g⁆ x := by ring
       _ = 0 := hc
   exact (sub_eq_zero.mp h0).symm
 
 private lemma iterAdAction_cocycle_succ {R : Type u} [CommRing R] {L : Type v} [LieRing L]
     [LieAlgebra R L] (c : ScalarTwoCocycle R L) (g : L) :
     ∀ (k : ℕ) (x y : L),
-      iterAdAction g c.1 (k + 1) x y = eval₂ c.1 (iterRightBracket ⁅x, y⁆ g k) g
+      iterAdAction g c.val (k + 1) x y = eval₂ c.val (iterRightBracket ⁅x, y⁆ g k) g
   | 0, x, y => by
     rw [iterRightBracket_zero]
     exact iterAdAction_cocycle_one c g x y
@@ -600,27 +609,27 @@ private lemma iterAdAction_cocycle_succ {R : Type u} [CommRing R] {L : Type v} [
       rw [← lie_skew g ⁅x, y⁆, ← lie_skew g x, ← lie_skew g y, neg_lie, lie_neg, ← neg_add] at h
       exact (neg_injective h).symm
     rw [hjac]
-    exact congrArg (fun z ↦ eval₂ c.1 z g) (by
+    exact congrArg (fun z ↦ eval₂ c.val z g) (by
       simpa [Nat.add_comm] using iterRightBracket_add_right ⁅x, y⁆ g 1 k)
 
 private lemma ind₂_lie_eq_zero_of_twoCocycle {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
-    [CharP R p] {L : Type v} [LieRing L] [LieAlgebra R L] [LieAlgebra.Restricted p R L]
+    [CharP R p] {L : Type v} [LieRing L] [LieAlgebra R L] [TauCeti.RestrictedLieAlgebra R L p]
     (c : ScalarTwoCocycle R L) (x y g : L) :
-    ind₂ p R c.1 ⁅x, y⁆ g = 0 := by
+    ind₂ p R c.val ⁅x, y⁆ g = 0 := by
   have hp : p.Prime := Fact.out
   have hp1 : 1 ≤ p := hp.one_lt.le
-  have h1 : iterAdAction g c.1 p x y = eval₂ c.1 (iterRightBracket ⁅x, y⁆ g (p - 1)) g := by
+  have h1 : iterAdAction g c.val p x y = eval₂ c.val (iterRightBracket ⁅x, y⁆ g (p - 1)) g := by
     conv_lhs => rw [← Nat.sub_add_cancel hp1]
     exact iterAdAction_cocycle_succ c g (p - 1) x y
-  have h2 : iterAdAction g c.1 p x y =
-      eval₂ c.1 x (iterRightBracket y g p) + eval₂ c.1 (iterRightBracket x g p) y := by
+  have h2 : iterAdAction g c.val p x y =
+      eval₂ c.val x (iterRightBracket y g p) + eval₂ c.val (iterRightBracket x g p) y := by
     rw [iterAdAction_leibniz, Finset.sum_range_succ]
     simp only [Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_self, iterRightBracket_zero]
     have hhead :
         ∑ j ∈ Finset.range p,
           ((p.choose j : ℕ) : R) *
-            eval₂ c.1 (iterRightBracket x g j) (iterRightBracket y g (p - j)) =
-        eval₂ c.1 x (iterRightBracket y g p) := by
+            eval₂ c.val (iterRightBracket x g j) (iterRightBracket y g (p - j)) =
+        eval₂ c.val x (iterRightBracket y g p) := by
       rw [show Finset.range p = Finset.range ((p - 1) + 1) by rw [Nat.sub_add_cancel hp1],
         Finset.sum_range_succ']
       simp only [Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.sub_zero,
@@ -628,7 +637,7 @@ private lemma ind₂_lie_eq_zero_of_twoCocycle {p : ℕ} [Fact p.Prime] {R : Typ
       have hmid :
           ∑ j ∈ Finset.range (p - 1),
             ((p.choose (j + 1) : ℕ) : R) *
-              eval₂ c.1 (iterRightBracket x g (j + 1))
+              eval₂ c.val (iterRightBracket x g (j + 1))
                 (iterRightBracket y g (p - (j + 1))) = 0 := by
         apply Finset.sum_eq_zero
         intro j hj
@@ -638,9 +647,10 @@ private lemma ind₂_lie_eq_zero_of_twoCocycle {p : ℕ} [Fact p.Prime] {R : Typ
       rw [hmid, zero_add]
     rw [hhead]
   rw [iterRightBracket_prime_eq (R := R), iterRightBracket_prime_eq (R := R)] at h2
-  have h3 : eval₂ c.1 x ⁅y, LieAlgebra.pMap p R g⁆ + eval₂ c.1 ⁅x, LieAlgebra.pMap p R g⁆ y =
-      eval₂ c.1 ⁅x, y⁆ (LieAlgebra.pMap p R g) := by
-    have hcoc := iterAdAction_cocycle_one c (LieAlgebra.pMap p R g) x y
+  have h3 : eval₂ c.val x ⁅y, TauCeti.RestrictedLieAlgebra.pMap R p g⁆ +
+      eval₂ c.val ⁅x, TauCeti.RestrictedLieAlgebra.pMap R p g⁆ y =
+      eval₂ c.val ⁅x, y⁆ (TauCeti.RestrictedLieAlgebra.pMap R p g) := by
+    have hcoc := iterAdAction_cocycle_one c (TauCeti.RestrictedLieAlgebra.pMap R p g) x y
     simp only [iterAdAction] at hcoc
     rw [add_comm, hcoc]
   rw [ind₂_def, ← h3, ← h2, h1, sub_self]
@@ -652,19 +662,19 @@ end ConnectingHelpers
 section SixTermExactSequence
 
 variable (p : ℕ) (R : Type u) [Fact p.Prime] [CommRing R] [CharP R p]
-  (L : Type v) [LieRing L] [LieAlgebra R L] [LieAlgebra.Restricted p R L]
+  (L : Type v) [LieRing L] [LieAlgebra R L] [TauCeti.RestrictedLieAlgebra R L p]
 
 /-- Inclusion `H^1_*(L; R) →ₗ[R] H^1(L; R)`. -/
 def firstInclusion : RestrictedFirstCohomology p R L →ₗ[R] ScalarFirstCohomology R L where
   toFun ψ :=
-    ⟨ψ.1, (mem_scalarFirstCohomology_iff R L ψ.1).mpr
-      ((mem_restrictedFirstCohomology_iff p R L ψ.1).mp ψ.2).1⟩
+    ⟨ψ.val, (mem_scalarFirstCohomology_iff R L ψ.val).mpr
+      ((mem_restrictedFirstCohomology_iff p R L ψ.val).mp ψ.property).1⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 @[simp]
 theorem firstInclusion_apply (ψ : RestrictedFirstCohomology p R L) :
-    (firstInclusion p R L ψ : ScalarOneCochain R L) = ψ.1 := (rfl)
+    (firstInclusion p R L ψ : ScalarOneCochain R L) = ψ.val := (rfl)
 
 /-- `firstInclusion` is injective. -/
 theorem firstInclusion_injective : Function.Injective (firstInclusion p R L) := by
@@ -680,15 +690,15 @@ theorem ker_firstInclusion : LinearMap.ker (firstInclusion p R L) = ⊥ :=
 /-- Map `H^1(L; R) →ₗ[R] Hom_Fr(L, R)` sending `ψ` to `g ↦ ψ(g^[p])`. -/
 def firstToFrobenius : ScalarFirstCohomology R L →ₗ[R] FrobeniusHom p R L R where
   toFun ψ :=
-    { toFun := ind₁ p R ψ.1
+    { toFun := ind₁ p R ψ.val
       map_add' g h := by
-        have hcomp := (isPhiCompatible_iff p R _ _).mp (isPhiCompatible_ind₁ p R ψ.1)
-        have hd : d₁Pos R L ψ.1 = 0 := LinearMap.mem_ker.mp ψ.2
+        have hcomp := (isPhiCompatible_iff p R _ _).mp (isPhiCompatible_ind₁ p R ψ.val)
+        have hd : d₁Pos R L ψ.val = 0 := LinearMap.mem_ker.mp ψ.property
         have hadd := hcomp.2 g h
         rw [hd, phiCompatSum_zero, add_zero] at hadd
         exact hadd
       map_smul' a g := by
-        have hcomp := (isPhiCompatible_iff p R _ _).mp (isPhiCompatible_ind₁ p R ψ.1)
+        have hcomp := (isPhiCompatible_iff p R _ _).mp (isPhiCompatible_ind₁ p R ψ.val)
         simpa [frobenius_def] using hcomp.1 a g }
   map_add' ψ₁ ψ₂ := by
     ext g
@@ -699,8 +709,8 @@ def firstToFrobenius : ScalarFirstCohomology R L →ₗ[R] FrobeniusHom p R L R 
 
 @[simp]
 theorem firstToFrobenius_apply (ψ : ScalarFirstCohomology R L) (g : L) :
-    firstToFrobenius p R L ψ g = toDual R L ψ.1 (LieAlgebra.pMap p R g) := by
-  change ind₁ p R ψ.1 g = toDual R L ψ.1 (LieAlgebra.pMap p R g)
+    firstToFrobenius p R L ψ g = toDual R L ψ.val (TauCeti.RestrictedLieAlgebra.pMap R p g) := by
+  change ind₁ p R ψ.val g = toDual R L ψ.val (TauCeti.RestrictedLieAlgebra.pMap R p g)
   rw [ind₁_def]
 
 /-- Exactness at `H^1(L; R)`: `range(firstInclusion) = ker(firstToFrobenius)`. -/
@@ -712,12 +722,12 @@ theorem range_firstInclusion_eq_ker_firstToFrobenius :
   · rintro ⟨ψ', rfl⟩
     ext g
     rw [firstToFrobenius_apply, firstInclusion_apply, LinearMap.zero_apply]
-    exact ((mem_restrictedFirstCohomology_iff p R L ψ'.1).mp ψ'.2).2 g
+    exact ((mem_restrictedFirstCohomology_iff p R L ψ'.val).mp ψ'.property).2 g
   · intro h
-    have h1 := (mem_scalarFirstCohomology_iff R L ψ.1).mp ψ.2
-    have h2 : ∀ g : L, toDual R L ψ.1 (LieAlgebra.pMap p R g) = 0 := fun g ↦ by
+    have h1 := (mem_scalarFirstCohomology_iff R L ψ.val).mp ψ.property
+    have h2 : ∀ g : L, toDual R L ψ.val (TauCeti.RestrictedLieAlgebra.pMap R p g) = 0 := fun g ↦ by
       simpa [firstToFrobenius_apply] using DFunLike.congr_fun h g
-    exact ⟨⟨ψ.1, (mem_restrictedFirstCohomology_iff p R L ψ.1).mpr ⟨h1, h2⟩⟩, rfl⟩
+    exact ⟨⟨ψ.val, (mem_restrictedFirstCohomology_iff p R L ψ.val).mpr ⟨h1, h2⟩⟩, rfl⟩
 
 /-- Map `Hom_Fr(L, R) →ₗ[R] Z^2_*(L; R)` sending `f ↦ (0, f)`. -/
 def frobeniusToTwoCocycle : FrobeniusHom p R L R →ₗ[R] RestrictedTwoCocycle p R L where
@@ -749,20 +759,20 @@ theorem range_firstToFrobenius_eq_ker_frobeniusToSecond :
     restrictedSecondCohomologyMk_eq_zero_iff]
   constructor
   · rintro ⟨ψ, rfl⟩
-    refine ⟨ψ.1, Subtype.ext (TwoCochain.ext ?_ ?_)⟩
+    refine ⟨ψ.val, Subtype.ext (TwoCochain.ext ?_ ?_)⟩
     · rw [coe_d₁StarCocycle, d₁Star_cochain, coe_frobeniusToTwoCocycle,
         TwoCochain.ofFrobeniusHom_cochain]
-      exact LinearMap.mem_ker.mp ψ.2
+      exact LinearMap.mem_ker.mp ψ.property
     · funext g
       rw [coe_d₁StarCocycle, d₁Star_map, coe_frobeniusToTwoCocycle,
         TwoCochain.ofFrobeniusHom_map, ind₁_def, firstToFrobenius_apply]
   · rintro ⟨ψ, hψ⟩
     have hco : d₁Pos R L ψ = 0 := by
-      have h := congrArg (fun z : RestrictedTwoCocycle p R L ↦ z.1.cochain) hψ
+      have h := congrArg (fun z : RestrictedTwoCocycle p R L ↦ z.val.cochain) hψ
       simpa [coe_d₁StarCocycle, d₁Star_cochain, coe_frobeniusToTwoCocycle,
         TwoCochain.ofFrobeniusHom_cochain] using h
     have hmap : ind₁ p R ψ = ⇑f := by
-      have h := congrArg (fun z : RestrictedTwoCocycle p R L ↦ z.1.map) hψ
+      have h := congrArg (fun z : RestrictedTwoCocycle p R L ↦ z.val.map) hψ
       simpa [coe_d₁StarCocycle, d₁Star_map, coe_frobeniusToTwoCocycle,
         TwoCochain.ofFrobeniusHom_map] using h
     refine ⟨⟨ψ, LinearMap.mem_ker.mpr hco⟩, ?_⟩
@@ -799,8 +809,8 @@ theorem range_frobeniusToSecond_eq_ker_secondForget :
     rw [frobeniusToSecond_apply, restrictedSecondCohomologyMk_eq_iff] at hf
     obtain ⟨ψ, hψ⟩ := hf
     refine ⟨ψ, Subtype.ext ?_⟩
-    have hco : (0 : ScalarTwoCochain R L) - z.1.cochain = d₁Pos R L ψ := by
-      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ w.1.cochain) hψ
+    have hco : (0 : ScalarTwoCochain R L) - z.val.cochain = d₁Pos R L ψ := by
+      have h := congrArg (fun w : RestrictedTwoCocycle p R L ↦ w.val.cochain) hψ
       simpa [AddSubgroupClass.coe_sub, TwoCochain.sub_cochain, coe_frobeniusToTwoCocycle,
         TwoCochain.ofFrobeniusHom_cochain, coe_d₁StarCocycle, d₁Star_cochain] using h
     rw [zero_sub] at hco
@@ -808,11 +818,11 @@ theorem range_frobeniusToSecond_eq_ker_secondForget :
     have hneg := congrArg Neg.neg hco
     simpa [d₁Pos_def] using hneg.symm
   · rintro ⟨ψ, hψ⟩
-    have hco : z.1.cochain = d₁Pos R L (-ψ) := by
+    have hco : z.val.cochain = d₁Pos R L (-ψ) := by
       have hv := congrArg Subtype.val hψ
       rw [LieModule.Cohomology.coe_d₁₂Cocycle, RestrictedTwoCocycle.coe_toScalarTwoCocycle] at hv
       rw [d₁Pos_def, LinearMap.neg_apply, map_neg, neg_neg, hv]
-    obtain ⟨_, f, hxf⟩ := twoCochain_swap_of_d₁Pos p R L z.1 (-ψ) hco
+    obtain ⟨_, f, hxf⟩ := twoCochain_swap_of_d₁Pos p R L z.val (-ψ) hco
     refine ⟨f, ?_⟩
     rw [frobeniusToSecond_apply, restrictedSecondCohomologyMk_eq_iff]
     refine ⟨ψ, Subtype.ext ?_⟩
@@ -826,11 +836,11 @@ def connectingDeltaCocycle :
   toFun c :=
     { toFun g :=
         ⟨(toDual R L).symm
-            { toFun h := ind₂ p R c.1 h g
+            { toFun h := ind₂ p R c.val h g
               map_add' h₁ h₂ :=
-                ((isZetaCompatible_iff p R _ _).mp (isZetaCompatible_ind₂ p R c.1)).1 h₁ h₂ g
+                ((isZetaCompatible_iff p R _ _).mp (isZetaCompatible_ind₂ p R c.val)).1 h₁ h₂ g
               map_smul' a h := by
-                have hcomp := (isZetaCompatible_iff p R _ _).mp (isZetaCompatible_ind₂ p R c.1)
+                have hcomp := (isZetaCompatible_iff p R _ _).mp (isZetaCompatible_ind₂ p R c.val)
                 simpa [smul_eq_mul] using hcomp.2.1 a h g },
           (mem_scalarFirstCohomology_iff R L _).mpr fun x y ↦ by
             simpa using ind₂_lie_eq_zero_of_twoCocycle c x y g⟩
@@ -839,16 +849,16 @@ def connectingDeltaCocycle :
         apply (toDual R L).injective
         ext h
         have hcomp :=
-          ((isZetaCompatible_iff p R _ _).mp (isZetaCompatible_ind₂ p R c.1)).2.2.2 h g₁ g₂
-        rw [(mem_scalarTwoCocycle_iff_d₂Pos_eq_zero R L c.1).mp c.2, zetaCompatSum_zero, sub_zero]
-          at hcomp
+          ((isZetaCompatible_iff p R _ _).mp (isZetaCompatible_ind₂ p R c.val)).2.2.2 h g₁ g₂
+        rw [(mem_scalarTwoCocycle_iff_d₂Pos_eq_zero R L c.val).mp c.property,
+          zetaCompatSum_zero, sub_zero] at hcomp
         simpa using hcomp
       map_smul' a g := by
         apply Subtype.ext
         apply (toDual R L).injective
         ext h
         have hcomp :=
-          ((isZetaCompatible_iff p R _ _).mp (isZetaCompatible_ind₂ p R c.1)).2.2.1 a h g
+          ((isZetaCompatible_iff p R _ _).mp (isZetaCompatible_ind₂ p R c.val)).2.2.1 a h g
         simpa [frobenius_def, smul_eq_mul] using hcomp }
   map_add' c₁ c₂ := by
     apply LinearMap.ext
@@ -856,18 +866,18 @@ def connectingDeltaCocycle :
     apply Subtype.ext
     apply (toDual R L).injective
     ext h
-    simpa using ind₂_add p R c₁.1 c₂.1 h g
+    simpa using ind₂_add p R c₁.val c₂.val h g
   map_smul' a c := by
     apply LinearMap.ext
     intro g
     apply Subtype.ext
     apply (toDual R L).injective
     ext h
-    simpa [smul_eq_mul] using ind₂_smul p R a c.1 h g
+    simpa [smul_eq_mul] using ind₂_smul p R a c.val h g
 
 theorem connectingDeltaCocycle_apply (c : ScalarTwoCocycle R L) (g h : L) :
-    toDual R L (connectingDeltaCocycle p R L c g).1 h = ind₂ p R c.1 h g := by
-  change toDual R L ((toDual R L).symm _) h = ind₂ p R c.1 h g
+    toDual R L (connectingDeltaCocycle p R L c g).val h = ind₂ p R c.val h g := by
+  change toDual R L ((toDual R L).symm _) h = ind₂ p R c.val h g
   rw [LinearEquiv.apply_symm_apply]
   rfl
 
@@ -882,7 +892,7 @@ def connectingDelta :
       apply Subtype.ext
       apply (toDual R L).injective
       ext h
-      have hco : (LieModule.Cohomology.d₁₂Cocycle R L (TrivialLieModule R L R) ψ).1 =
+      have hco : (LieModule.Cohomology.d₁₂Cocycle R L (TrivialLieModule R L R) ψ).val =
           d₁Pos R L (-ψ) := by
         rw [LieModule.Cohomology.coe_d₁₂Cocycle, d₁Pos_def, LinearMap.neg_apply, map_neg, neg_neg]
       rw [connectingDeltaCocycle_apply, hco, ind₂_d₁Pos]
@@ -891,8 +901,8 @@ def connectingDelta :
 theorem connectingDelta_mk_apply (c : ScalarTwoCocycle R L) (g h : L) :
     toDual R L
         (connectingDelta p R L
-          (LieModule.Cohomology.secondCohomologyMk R L (TrivialLieModule R L R) c) g).1 h =
-      ind₂ p R c.1 h g := by
+          (LieModule.Cohomology.secondCohomologyMk R L (TrivialLieModule R L R) c) g).val h =
+      ind₂ p R c.val h g := by
   rw [connectingDelta, LieModule.Cohomology.secondCohomologyLift_mk, connectingDeltaCocycle_apply]
 
 /-- Exactness at `H^2(L; R)` for free `R`-Lie algebras (in particular over any field):
@@ -914,19 +924,19 @@ theorem range_secondForget_eq_ker_connectingDelta [Module.Free R L] :
     apply (toDual R L).injective
     ext h
     rw [connectingDelta_mk_apply, RestrictedTwoCocycle.coe_toScalarTwoCocycle]
-    have hind := ((mem_restrictedTwoCocycle_iff p R L z.1).mp z.2).2
+    have hind := ((mem_restrictedTwoCocycle_iff p R L z.val).mp z.property).2
     simpa using congrFun (congrFun hind h) g
   · intro hker
-    have hind : ind₂ p R c.1 = 0 := by
+    have hind : ind₂ p R c.val = 0 := by
       funext h g
       have h0 := congrArg (fun f : FrobeniusHom p R L (ScalarFirstCohomology R L) ↦
-        toDual R L (f g).1 h) hker
+        toDual R L (f g).val h) hker
       rw [connectingDelta_mk_apply] at h0
       simpa using h0
     obtain ⟨ω, hω⟩ := exists_isPhiCompatible_of_mem_twoCocycle p R c
     let z : RestrictedTwoCocycle p R L :=
-      ⟨⟨c.1, ω, hω⟩, (mem_restrictedTwoCocycle_iff p R L _).mpr
-        ⟨(mem_scalarTwoCocycle_iff_d₂Pos_eq_zero R L c.1).mp c.2, hind⟩⟩
+      ⟨⟨c.val, ω, hω⟩, (mem_restrictedTwoCocycle_iff p R L _).mpr
+        ⟨(mem_scalarTwoCocycle_iff_d₂Pos_eq_zero R L c.val).mp c.property, hind⟩⟩
     refine ⟨restrictedSecondCohomologyMk p R L z, ?_⟩
     rw [secondForget_mk]
     exact congrArg (LieModule.Cohomology.secondCohomologyMk R L (TrivialLieModule R L R))
@@ -988,7 +998,7 @@ theorem finrank_frobeniusHom_eq (L : Type v) [AddCommGroup L] [Module K L] [Modu
   let b := Module.finBasis K L
   rw [Module.finrank_eq_card_basis (frobeniusDualBasis p K b), Fintype.card_fin]
 
-variable (L : Type v) [LieRing L] [LieAlgebra K L] [LieAlgebra.Restricted p K L]
+variable (L : Type v) [LieRing L] [LieAlgebra K L] [TauCeti.RestrictedLieAlgebra K L p]
 
 /-- **Dimension formula for the decoupled short exact sequence**: over a field `K` of prime
 characteristic `p`, if `L` is finite-dimensional, `⟨L^[p]⟩ ≤ [L, L]`, and `Δ = 0`, then

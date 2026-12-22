@@ -8,7 +8,7 @@ public import Mathlib.Topology.Order.LocalExtr
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
@@ -36,6 +36,11 @@ and potential classification, and the general codimension-two cusp singularity p
 - `IsCuspSingularityAt`, `isCuspSingularityAt_iff_iteratedDeriv`, `exists_cusp_fold_curve`,
   `isCuspSingularityAt_cuspNormalForm`, `isCuspSingularityAt_scaledDepressedCubic`,
   `not_isCuspSingularityAt_quartic`, and `not_isCuspSingularityAt_degenerateParam`.
+
+## References
+
+* Jasmine Noory, *Cusp Bifurcation in Conceptual Thermohaline Circulation Model*,
+  arXiv:2602.11542 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -756,7 +761,9 @@ private lemma isInvertible_planar_clm {L : (ℝ × ℝ) →L[ℝ] ℝ × ℝ} {a
   let fstL := ContinuousLinearMap.fst ℝ ℝ ℝ; let sndL := ContinuousLinearMap.snd ℝ ℝ ℝ
   let invL : (ℝ × ℝ) →L[ℝ] ℝ × ℝ :=
     ((a₂₂ / det) • fstL - (a₁₂ / det) • sndL).prod ((-(a₂₁ / det)) • fstL + (a₁₁ / det) • sndL)
-  refine ⟨ContinuousLinearEquiv.equivOfInverse L invL (fun u ↦ ?_) (fun v ↦ ?_), rfl⟩ <;> rw [hL]
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap L invL
+    (ContinuousLinearMap.ext fun v ↦ ?_) (ContinuousLinearMap.ext fun u ↦ ?_), rfl⟩ <;>
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, hL]
   · ext <;> simp only [invL, fstL, sndL, ContinuousLinearMap.prod_apply, sub_apply, add_apply,
       smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul] <;>
       (field_simp; dsimp only [det]; ring)

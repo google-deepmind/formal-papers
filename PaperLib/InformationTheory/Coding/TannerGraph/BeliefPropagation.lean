@@ -64,21 +64,21 @@ carriers:
   `PaperLib.InformationTheory.bpIterate_eq_of_isBPFixedPoint`,
   `PaperLib.InformationTheory.bpDecode_zero_eq`.
 
-* `\label{sec:tanner-graph}`: module scope and overview.
-* `\label{def:tanner-graph}`: `PaperLib.InformationTheory.tannerGraph`,
+* module scope and overview.
+* `PaperLib.InformationTheory.tannerGraph`,
   `PaperLib.InformationTheory.TannerEdge`, `PaperLib.InformationTheory.varTannerEdges`,
   `PaperLib.InformationTheory.chkTannerEdges`.
-* `\label{thm:tanner-bipartite}`: `PaperLib.InformationTheory.tannerGraph_isBipartiteWith`,
+* `PaperLib.InformationTheory.tannerGraph_isBipartiteWith`,
   `PaperLib.InformationTheory.tannerGraph_isBipartite`,
   `PaperLib.InformationTheory.tannerGraph_adj_inl_inr_iff_exists_tannerEdge`,
   `PaperLib.InformationTheory.tannerGraphNeighborSetInlEquiv`,
   `PaperLib.InformationTheory.tannerGraphNeighborSetInrEquiv`.
-* `\label{def:tanner-bp}`: `PaperLib.InformationTheory.bpVarToCheck`,
+* `PaperLib.InformationTheory.bpVarToCheck`,
   `PaperLib.InformationTheory.bpCheckToVar`, `PaperLib.InformationTheory.bpMinSumCheckToVar`,
   `PaperLib.InformationTheory.bpOutput`, `PaperLib.InformationTheory.bpStep`,
   `PaperLib.InformationTheory.bpIterate`, `PaperLib.InformationTheory.bpDecode`,
   `PaperLib.InformationTheory.IsBPFixedPoint`.
-* `\label{thm:tanner-bp-fixed-points}`: `PaperLib.InformationTheory.abs_prod_tanh_le_one`,
+* `PaperLib.InformationTheory.abs_prod_tanh_le_one`,
   `PaperLib.InformationTheory.abs_prod_tanh_lt_one`,
   `PaperLib.InformationTheory.isBPFixedPoint_iff_bpStep_eq`,
   `PaperLib.InformationTheory.bpIterate_eq_of_isBPFixedPoint`,
@@ -95,6 +95,9 @@ carriers:
   *Instanton-based techniques for analysis and reduction of error floors of LDPC codes*,
   IEEE Journal on Selected Areas in Communications 27 (2009), 855–865,
   DOI `10.1109/jsac.2009.090804`.
+* Hung T. Nguyen, Steven Bottone, Kwang Taik Kim, Mung Chiang, H. Vincent Poor, *Adversarial
+  Neural Networks for Error Correcting Codes*, arXiv:2112.11491 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -194,25 +197,25 @@ structure TannerEdge (H : Matrix ρ ι F) where
 def tannerEdgeEquivSubtype (H : Matrix ρ ι F) :
     TannerEdge H ≃ { p : ι × ρ // H p.2 p.1 ≠ 0 } where
   toFun e := ⟨(e.var, e.chk), e.ne_zero⟩
-  invFun p := ⟨p.1.1, p.1.2, p.2⟩
+  invFun p := ⟨p.val.1, p.val.2, p.property⟩
   left_inv e := by cases e; rfl
   right_inv p := by rcases p with ⟨⟨v, c⟩, h⟩; rfl
 
 @[simp]
 theorem tannerEdgeEquivSubtype_apply (H : Matrix ρ ι F) (e : TannerEdge H) :
-    (tannerEdgeEquivSubtype H e).1 = (e.var, e.chk) :=
+    (tannerEdgeEquivSubtype H e).val = (e.var, e.chk) :=
   rfl
 
 @[simp]
 theorem tannerEdgeEquivSubtype_symm_var (H : Matrix ρ ι F)
     (p : { p : ι × ρ // H p.2 p.1 ≠ 0 }) :
-    ((tannerEdgeEquivSubtype H).symm p).var = p.1.1 :=
+    ((tannerEdgeEquivSubtype H).symm p).var = p.val.1 :=
   rfl
 
 @[simp]
 theorem tannerEdgeEquivSubtype_symm_chk (H : Matrix ρ ι F)
     (p : { p : ι × ρ // H p.2 p.1 ≠ 0 }) :
-    ((tannerEdgeEquivSubtype H).symm p).chk = p.1.2 :=
+    ((tannerEdgeEquivSubtype H).symm p).chk = p.val.2 :=
   rfl
 
 /-- Decidable equality on `TannerEdge H`. -/
@@ -283,10 +286,10 @@ def tannerGraphNeighborSetInlEquiv [DecidableEq ι] (H : Matrix ρ ι F) (v : ι
     | ⟨Sum.inl _, hu⟩ => False.elim ((SimpleGraph.mem_neighborSet _ _ _).mp hu)
     | ⟨Sum.inr c, hu⟩ =>
       ⟨⟨v, c, (SimpleGraph.mem_neighborSet _ _ _).mp hu⟩, (mem_varTannerEdges_iff H v _).mpr rfl⟩
-  invFun e := ⟨Sum.inr e.1.chk, by
+  invFun e := ⟨Sum.inr e.val.chk, by
     rw [SimpleGraph.mem_neighborSet, tannerGraph_adj_inl_inr]
-    have hne := e.1.ne_zero
-    rw [(mem_varTannerEdges_iff H v e.1).mp e.2] at hne
+    have hne := e.val.ne_zero
+    rw [(mem_varTannerEdges_iff H v e.val).mp e.property] at hne
     exact hne⟩
   left_inv u := by
     rcases u with ⟨u, hu⟩
@@ -295,7 +298,7 @@ def tannerGraphNeighborSetInlEquiv [DecidableEq ι] (H : Matrix ρ ι F) (v : ι
     | inr c => rfl
   right_inv e := by
     ext
-    · exact ((mem_varTannerEdges_iff H v e.1).mp e.2).symm
+    · exact ((mem_varTannerEdges_iff H v e.val).mp e.property).symm
     · rfl
 
 /-- Bijection between the neighbor set of check node `Sum.inr c` in `tannerGraph H` and the
@@ -307,10 +310,10 @@ def tannerGraphNeighborSetInrEquiv [DecidableEq ρ] (H : Matrix ρ ι F) (c : ρ
     | ⟨Sum.inl v, hu⟩ =>
       ⟨⟨v, c, (SimpleGraph.mem_neighborSet _ _ _).mp hu⟩, (mem_chkTannerEdges_iff H c _).mpr rfl⟩
     | ⟨Sum.inr _, hu⟩ => False.elim ((SimpleGraph.mem_neighborSet _ _ _).mp hu)
-  invFun e := ⟨Sum.inl e.1.var, by
+  invFun e := ⟨Sum.inl e.val.var, by
     rw [SimpleGraph.mem_neighborSet, tannerGraph_adj_inr_inl]
-    have hne := e.1.ne_zero
-    rw [(mem_chkTannerEdges_iff H c e.1).mp e.2] at hne
+    have hne := e.val.ne_zero
+    rw [(mem_chkTannerEdges_iff H c e.val).mp e.property] at hne
     exact hne⟩
   left_inv u := by
     rcases u with ⟨u, hu⟩
@@ -320,7 +323,7 @@ def tannerGraphNeighborSetInrEquiv [DecidableEq ρ] (H : Matrix ρ ι F) (c : ρ
   right_inv e := by
     ext
     · rfl
-    · exact ((mem_chkTannerEdges_iff H c e.1).mp e.2).symm
+    · exact ((mem_chkTannerEdges_iff H c e.val).mp e.property).symm
 
 /-- Marginal log-likelihood readout at variable node `v` from channel LLR `l` and incoming
 check-to-variable messages `mCV`. -/

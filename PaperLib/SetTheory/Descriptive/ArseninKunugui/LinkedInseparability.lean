@@ -64,6 +64,11 @@ $\sigma$-compact vertical sections (Saint Raymond 1976, *Fund. Math.* 93, 47–5
   `Descriptive.IsLinkedInseparable.refine_baireCyl_right`,
   `Descriptive.IsLinkedInseparable.nonempty_iInter_of_subset_prod`,
   `Descriptive.isLinkedInseparable_empty_univ_nat`
+
+## References
+
+* Julius Lohmann, Bernhard Schmitzer, Benedikt Wirth, *Formulation of branched transport as
+  geometry optimization*, arXiv:2109.07820 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,24 +183,25 @@ theorem IsRectSigmaCovered.union {X Y : Type*} [MeasurableSpace X] [TopologicalS
 /-- The basic Baire-space cylinder determined by a finite word `u : List ℕ`, consisting of all
 sequences `α : ℕ → ℕ` matching `u` on every index `i : Fin u.length`. -/
 def baireCyl (u : List ℕ) : Set (ℕ → ℕ) :=
-  {α : ℕ → ℕ | ∀ i : Fin u.length, α i.1 = u.get i}
+  {α : ℕ → ℕ | ∀ i : Fin u.length, α i.val = u.get i}
 
 /-- Definitional unfolding of `Descriptive.baireCyl`. -/
 theorem baireCyl_def (u : List ℕ) :
-    baireCyl u = {α : ℕ → ℕ | ∀ i : Fin u.length, α i.1 = u.get i} := rfl
+    baireCyl u = {α : ℕ → ℕ | ∀ i : Fin u.length, α i.val = u.get i} := rfl
 
 /-- Membership characterization for `Descriptive.baireCyl`. -/
 theorem baireCyl_iff {u : List ℕ} {α : ℕ → ℕ} :
-    α ∈ baireCyl u ↔ ∀ i : Fin u.length, α i.1 = u.get i := Iff.rfl
+    α ∈ baireCyl u ↔ ∀ i : Fin u.length, α i.val = u.get i := Iff.rfl
 
 /-- Every basic Baire cylinder `baireCyl u` is open in the product topology on `ℕ → ℕ`. -/
 theorem isOpen_baireCyl (u : List ℕ) : IsOpen (baireCyl u) := by
-  have heq : baireCyl u = ⋂ i : Fin u.length, (fun α : ℕ → ℕ ↦ α i.1) ⁻¹' {u.get i} := by
+  have heq : baireCyl u = ⋂ i : Fin u.length, (fun α : ℕ → ℕ ↦ α i.val) ⁻¹' {u.get i} := by
     ext α
     simp only [baireCyl_def, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage,
       Set.mem_singleton_iff]
   rw [heq]
-  exact isOpen_iInter_of_finite fun i ↦ (isOpen_discrete {u.get i}).preimage (continuous_apply i.1)
+  exact isOpen_iInter_of_finite fun i ↦ (isOpen_discrete {u.get i}).preimage
+      (continuous_apply i.val)
 
 /-- The cylinder of the empty word `[]` is the whole Baire space `Set.univ`. -/
 @[simp]
@@ -211,11 +217,11 @@ theorem baireCyl_mono_of_prefix {u v : List ℕ} (h : u <+: v) :
     baireCyl v ⊆ baireCyl u := by
   intro α hα i
   have hlen : u.length ≤ v.length := h.length_le
-  let j : Fin v.length := ⟨i.1, Nat.lt_of_lt_of_le i.2 hlen⟩
-  have hαj : α i.1 = v.get j := hα j
+  let j : Fin v.length := ⟨i.val, Nat.lt_of_lt_of_le i.isLt hlen⟩
+  have hαj : α i.val = v.get j := hα j
   have hget : u.get i = v.get j := by
     simp only [List.get_eq_getElem, j]
-    exact h.getElem i.2
+    exact h.getElem i.isLt
   exact hαj.trans hget.symm
 
 private lemma prefix_of_le_of_step {u : ℕ → List ℕ} (hpref : ∀ n : ℕ, u n <+: u (n + 1)) :
@@ -236,10 +242,10 @@ theorem exists_mem_iInter_baireCyl {u : ℕ → List ℕ}
   refine ⟨α, fun n i ↦ ?_⟩
   dsimp only [α]
   simp only [List.get_eq_getElem]
-  rcases le_total n (i.1 + 1) with hle | hge
-  · exact ((prefix_of_le_of_step hpref hle).getElem i.2).symm
+  rcases le_total n (i.val + 1) with hle | hge
+  · exact ((prefix_of_le_of_step hpref hle).getElem i.isLt).symm
   · exact (prefix_of_le_of_step hpref hge).getElem
-      (Nat.lt_of_lt_of_le (Nat.lt_succ_self i.1) (hlen (i.1 + 1)))
+      (Nat.lt_of_lt_of_le (Nat.lt_succ_self i.val) (hlen (i.val + 1)))
 
 private lemma prefix_of_mem_baireCyl {u v : List ℕ} {α : ℕ → ℕ}
     (hu : α ∈ baireCyl u) (hv : α ∈ baireCyl v) (hlen : u.length ≤ v.length) :
@@ -261,7 +267,7 @@ private lemma exists_baireCyl_subset_of_isOpen {W : Set (ℕ → ℕ)} (hW : IsO
     ∃ v : List ℕ, u₀ <+: v ∧ α ∈ baireCyl v ∧ baireCyl v ⊆ W := by
   obtain ⟨I, U, hIU, hpiW⟩ := isOpen_pi_iff.mp hW α hαW
   let K : ℕ := max u₀.length (I.sup id + 1)
-  let v : List ℕ := List.ofFn (fun i : Fin K ↦ α i.1)
+  let v : List ℕ := List.ofFn (fun i : Fin K ↦ α i.val)
   have hv_mem : α ∈ baireCyl v := by
     intro i
     simp only [v, List.get_ofFn, Fin.val_cast]
@@ -287,12 +293,12 @@ private lemma baireCyl_subset_iUnion_snoc (u : List ℕ) :
   intro α hα
   refine Set.mem_iUnion.mpr ⟨α u.length, fun i ↦ ?_⟩
   simp only [List.get_eq_getElem]
-  have hi_bound : i.1 < u.length + 1 := by
-    simpa only [List.length_append, List.length_singleton] using i.2
-  by_cases hlt : i.1 < u.length
+  have hi_bound : i.val < u.length + 1 := by
+    simpa only [List.length_append, List.length_singleton] using i.isLt
+  by_cases hlt : i.val < u.length
   · rw [List.getElem_append_left hlt]
-    simpa only [List.get_eq_getElem] using hα ⟨i.1, hlt⟩
-  · have heq : i.1 = u.length := Nat.le_antisymm (Nat.lt_succ_iff.mp hi_bound) (Nat.not_lt.mp hlt)
+    simpa only [List.get_eq_getElem] using hα ⟨i.val, hlt⟩
+  · have heq : i.val = u.length := Nat.le_antisymm (Nat.lt_succ_iff.mp hi_bound) (Nat.not_lt.mp hlt)
     rw [List.getElem_append_right (Nat.not_lt.mp hlt)]
     simp only [heq, Nat.sub_self, List.getElem_cons_zero]
 
@@ -834,18 +840,19 @@ private lemma exists_baireCyl_chain_refinement
         f '' baireCyl u' ⊆ Metric.ball x₀ ε ×ˢ Metric.ball y₀ ε ∧
         Q u' := by
   classical
-  have hex_sub : ∀ s : {u : List ℕ // Q u}, ∃ d : ℕ, Q (s.1 ++ [d]) := fun s ↦ hstep s.1 s.2
+  have hex_sub : ∀ s : {u : List ℕ // Q u}, ∃ d : ℕ, Q (s.val ++ [d]) :=
+      fun s ↦ hstep s.val s.property
   choose nextDigit hnextDigit using hex_sub
   let chain : ℕ → {u : List ℕ // Q u} := fun t ↦
-    Nat.rec ⟨u₁, hu₁⟩ (fun _ s ↦ ⟨s.1 ++ [nextDigit s], hnextDigit s⟩) t
-  have hchain_pref : ∀ t : ℕ, (chain t).1 <+: (chain (t + 1)).1 := fun t ↦
-    List.prefix_append (chain t).1 [nextDigit (chain t)]
-  have hchain_len : ∀ t : ℕ, (chain t).1.length = u₁.length + t := by
+    Nat.rec ⟨u₁, hu₁⟩ (fun _ s ↦ ⟨s.val ++ [nextDigit s], hnextDigit s⟩) t
+  have hchain_pref : ∀ t : ℕ, (chain t).val <+: (chain (t + 1)).val := fun t ↦
+    List.prefix_append (chain t).val [nextDigit (chain t)]
+  have hchain_len : ∀ t : ℕ, (chain t).val.length = u₁.length + t := by
     intro t
     induction t with
     | zero => rfl
     | succ t ih =>
-      change ((chain t).1 ++ [nextDigit (chain t)]).length = u₁.length + (t + 1)
+      change ((chain t).val ++ [nextDigit (chain t)]).length = u₁.length + (t + 1)
       rw [List.length_append, List.length_singleton, ih, Nat.add_assoc]
   obtain ⟨α, hα⟩ := exists_mem_iInter_baireCyl hchain_pref fun t ↦ by
     rw [hchain_len t]
@@ -861,21 +868,21 @@ private lemma exists_baireCyl_chain_refinement
     trivial
   obtain ⟨w, -, hαw, hwO⟩ := exists_baireCyl_subset_of_isOpen hO_open [] hα_nil hαO
   let t : ℕ := max (L + 1) w.length
-  let u' : List ℕ := (chain t).1
+  let u' : List ℕ := (chain t).val
   have hu₁_pref : u₁ <+: u' := prefix_of_le_of_step hchain_pref (Nat.zero_le t)
   have hL_lt : L < u'.length := by
-    change L < (chain t).1.length
+    change L < (chain t).val.length
     rw [hchain_len t]
     exact Nat.lt_of_lt_of_le (Nat.lt_succ_self L)
       (le_trans (le_max_left (L + 1) w.length) (Nat.le_add_left t u₁.length))
   have hw_pref : w <+: u' := by
     refine prefix_of_mem_baireCyl hαw (hα t) ?_
-    change w.length ≤ (chain t).1.length
+    change w.length ≤ (chain t).val.length
     rw [hchain_len t]
     exact le_trans (le_max_right (L + 1) w.length) (Nat.le_add_left t u₁.length)
   have himg : f '' baireCyl u' ⊆ Metric.ball x₀ ε ×ˢ Metric.ball y₀ ε :=
     Set.image_subset_iff.mpr ((baireCyl_mono_of_prefix hw_pref).trans hwO)
-  exact ⟨u', x₀, y₀, hu₁_pref, hL_lt, himg, (chain t).2⟩
+  exact ⟨u', x₀, y₀, hu₁_pref, hL_lt, himg, (chain t).property⟩
 
 /-- Baire-cylinder diameter and open-slice refinement in a left slot `M i₀`: if `M i₀` is the
 continuous image `f '' (baireCyl u₀ ∩ W)` for an open subset `W ⊆ (ℕ → ℕ)`, then `u₀` extends to a
@@ -898,7 +905,7 @@ theorem IsLinkedInseparable.refine_baireCyl_left
         IsLinkedInseparable E V (Function.update M i₀ (f '' baireCyl u')) P N := by
   classical
   let Idx := {v : List ℕ // u₀ <+: v ∧ baireCyl v ⊆ W}
-  have hcov_W : M i₀ ⊆ ⋃ s : Idx, f '' baireCyl s.1 := by
+  have hcov_W : M i₀ ⊆ ⋃ s : Idx, f '' baireCyl s.val := by
     rw [hM]
     rintro _ ⟨α, ⟨hαu, hαW⟩, rfl⟩
     obtain ⟨v, huv, hαv, hvW⟩ := exists_baireCyl_subset_of_isOpen hW u₀ hαu hαW

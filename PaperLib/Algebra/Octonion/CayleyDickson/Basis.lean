@@ -59,6 +59,8 @@ quadratic-form structure:
   Springer Monographs in Mathematics, Springer, 2000. DOI: `10.1007/978-3-662-12622-6`.
 - W. Scharlau, *Quadratic and Hermitian Forms*, Grundlehren der mathematischen Wissenschaften
   **270**, Springer, 1985. DOI: `10.1007/978-3-642-69971-9`.
+* Cristina Flaut, Diana Savin, *Some remarks regarding l elements defined in algebras obtained
+  by the Cayley-Dickson process*, arXiv:1807.05601 (2018) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib
@@ -218,7 +220,7 @@ theorem cdTrace_eq_two_mul_repr_zero {t : ℕ} (γ : Fin t → R) (x : Tower R t
         have hs : cdTrace (basis R γ i) • basis R γ 0 = 0 := by
           rw [basis_zero, ← self_add_star_eq_cdTrace, hst]
         have h1 := congrArg (fun z ↦ (basis R γ).repr z 0) hs
-        rw [map_smul, (basis R γ).repr.map_zero, Finsupp.zero_apply, Module.Basis.repr_self,
+        rw [map_smul, (basis R γ).repr.map_zero, zero_apply, Module.Basis.repr_self,
           Finsupp.smul_single, Finsupp.single_eq_same, smul_eq_mul, mul_one] at h1
         exact h1
       rw [htr0, mul_zero]

@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.ODE.AutonomousJet
 public import PaperLib.NumericalAnalysis.TimeIntegration.PerturbedRungeKutta
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.ODE.Gronwall
 import TauCeti.Analysis.ODE.Regularity
@@ -57,6 +58,12 @@ Banach spaces.
   `ODE.isBigO_autonomousTaylorStep_sub_of_hasDerivAt`,
   `ODE.isBigO_autonomousTaylorStep_sub_flowOfLipschitz`, `ODE.autonomousJet_id`,
   `ODE.exists_autonomousTaylorStep_isBigO_and_not_succ`.
+
+## References
+
+* Yue Guo, Felix Dietrich, Tom Bertalan, Danimir T. Doncevic, Manuel Dahmen, et al.,
+  *Personalized Algorithm Generation: A Case Study in Learning ODE Integrators*,
+  arXiv:2105.01303 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -160,9 +167,9 @@ theorem continuous_explicitStages (T : ButcherTableau s) {f : E → E} (hf : Con
   | ind m ih =>
     rw [funext fun h ↦ T.explicitStages_apply f h y₀ ⟨m, hm⟩]
     have hterm : ∀ j : Fin s, Continuous fun h : ℝ ↦
-        if j.1 < m then T.matrix ⟨m, hm⟩ j • f (T.explicitStages f h y₀ j) else 0 := fun j ↦ by
-      by_cases hjm : j.1 < m <;> simp only [hjm, ↓reduceIte]
-      · exact continuous_const.smul (hf.comp (ih j.1 hjm j.2))
+        if j.val < m then T.matrix ⟨m, hm⟩ j • f (T.explicitStages f h y₀ j) else 0 := fun j ↦ by
+      by_cases hjm : j.val < m <;> simp only [hjm, ↓reduceIte]
+      · exact continuous_const.smul (hf.comp (ih j.val hjm j.isLt))
       · exact continuous_const
     fun_prop
 
@@ -194,7 +201,7 @@ theorem isLittleO_smul_explicitStages_sub (T : ButcherTableau s) {f : E → E} (
 theorem norm_explicitStages_sub_self_le (T : ButcherTableau s) {f : E → E} {L : ℝ}
     (hL_nn : 0 ≤ L) (hf : ∀ u v, ‖f u - f v‖ ≤ L * ‖u - v‖) (h : ℝ) (y₀ : E) (i : Fin s) :
     ‖T.explicitStages f h y₀ i - y₀‖ ≤
-      |h| * T.rowSumNorm * (1 + |h| * T.rowSumNorm * L) ^ (i.1 - 1) * ‖f y₀‖ := by
+      |h| * T.rowSumNorm * (1 + |h| * T.rowSumNorm * L) ^ (i.val - 1) * ‖f y₀‖ := by
   let R : ℝ := |h| * T.rowSumNorm * L
   have hR_nn : 0 ≤ R := mul_nonneg (mul_nonneg (abs_nonneg h) T.rowSumNorm_nonneg) hL_nn
   have h1R : 1 ≤ 1 + R := le_add_of_nonneg_right hR_nn
@@ -208,9 +215,9 @@ theorem norm_explicitStages_sub_self_le (T : ButcherTableau s) {f : E → E} {L 
       exact mul_nonneg (mul_nonneg (mul_nonneg (abs_nonneg h) T.rowSumNorm_nonneg)
         (pow_nonneg (by positivity) _)) (norm_nonneg _)
     · rw [T.explicitStages_apply, add_sub_cancel_left, norm_smul, Real.norm_eq_abs]
-      have hfj_le : ∀ j : Fin s, j.1 < k + 1 →
+      have hfj_le : ∀ j : Fin s, j.val < k + 1 →
           ‖f (T.explicitStages f h y₀ j)‖ ≤ (1 + R) ^ k * ‖f y₀‖ := fun j hjk ↦ by
-        rcases Nat.eq_zero_or_pos j.1 with hj0 | hj_pos
+        rcases Nat.eq_zero_or_pos j.val with hj0 | hj_pos
         · have hj_eq : T.explicitStages f h y₀ j = y₀ := by
             rw [T.explicitStages_apply, hj0]; simp
           rw [hj_eq]
@@ -218,25 +225,25 @@ theorem norm_explicitStages_sub_self_le (T : ButcherTableau s) {f : E → E} {L 
         · calc ‖f (T.explicitStages f h y₀ j)‖
               ≤ ‖f y₀‖ + ‖f (T.explicitStages f h y₀ j) - f y₀‖ := norm_le_insert' _ (f y₀)
             _ ≤ ‖f y₀‖ + L * ‖T.explicitStages f h y₀ j - y₀‖ := add_le_add le_rfl (hf _ _)
-            _ ≤ ‖f y₀‖ + L * (|h| * T.rowSumNorm * (1 + R) ^ (j.1 - 1) * ‖f y₀‖) :=
-                add_le_add le_rfl (mul_le_mul_of_nonneg_left (ih j.1 hjk j.2) hL_nn)
-            _ = (1 + R * (1 + R) ^ (j.1 - 1)) * ‖f y₀‖ := by dsimp only [R]; ring
-            _ ≤ ((1 + R) ^ (j.1 - 1) + R * (1 + R) ^ (j.1 - 1)) * ‖f y₀‖ :=
-                mul_le_mul_of_nonneg_right (by linarith [one_le_pow₀ h1R (n := j.1 - 1)])
+            _ ≤ ‖f y₀‖ + L * (|h| * T.rowSumNorm * (1 + R) ^ (j.val - 1) * ‖f y₀‖) :=
+                add_le_add le_rfl (mul_le_mul_of_nonneg_left (ih j.val hjk j.isLt) hL_nn)
+            _ = (1 + R * (1 + R) ^ (j.val - 1)) * ‖f y₀‖ := by dsimp only [R]; ring
+            _ ≤ ((1 + R) ^ (j.val - 1) + R * (1 + R) ^ (j.val - 1)) * ‖f y₀‖ :=
+                mul_le_mul_of_nonneg_right (by linarith [one_le_pow₀ h1R (n := j.val - 1)])
                   (norm_nonneg _)
-            _ = (1 + R) ^ j.1 * ‖f y₀‖ := by
-                conv_rhs => rw [show j.1 = (j.1 - 1) + 1 by omega, pow_succ]
+            _ = (1 + R) ^ j.val * ‖f y₀‖ := by
+                conv_rhs => rw [show j.val = (j.val - 1) + 1 by omega, pow_succ]
                 ring
             _ ≤ (1 + R) ^ k * ‖f y₀‖ :=
                 mul_le_mul_of_nonneg_right (pow_le_pow_right₀ h1R (by omega)) (norm_nonneg _)
       have hsum_le : ‖∑ j : Fin s,
-          if j.1 < k + 1 then T.matrix ⟨k + 1, hm⟩ j • f (T.explicitStages f h y₀ j) else 0‖ ≤
+          if j.val < k + 1 then T.matrix ⟨k + 1, hm⟩ j • f (T.explicitStages f h y₀ j) else 0‖ ≤
             T.rowSumNorm * ((1 + R) ^ k * ‖f y₀‖) := by
         calc ‖∑ j : Fin s,
-              if j.1 < k + 1 then T.matrix ⟨k + 1, hm⟩ j • f (T.explicitStages f h y₀ j) else 0‖
+              if j.val < k + 1 then T.matrix ⟨k + 1, hm⟩ j • f (T.explicitStages f h y₀ j) else 0‖
             ≤ ∑ j : Fin s, |T.matrix ⟨k + 1, hm⟩ j| * ((1 + R) ^ k * ‖f y₀‖) := by
               refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-              by_cases hjk : j.1 < k + 1
+              by_cases hjk : j.val < k + 1
               · simp only [hjk, ↓reduceIte, norm_smul, Real.norm_eq_abs]
                 exact mul_le_mul_of_nonneg_left (hfj_le j hjk) (abs_nonneg _)
               · simp only [hjk, ↓reduceIte, norm_zero]
@@ -516,8 +523,8 @@ theorem norm_localTruncationDefect_explicitStep_le (T : ButcherTableau s) (hT : 
             rw [h_abs] at hst
             refine hst.trans (mul_le_mul_of_nonneg_right
               (mul_le_mul_of_nonneg_left ?_ (mul_nonneg hh_nn hrow_nn)) (norm_nonneg _))
-            exact (pow_le_pow_left₀ (by positivity) hbase_le (i.1 - 1)).trans
-              (pow_le_pow_right₀ hbase_ge (Nat.sub_le_sub_right i.2.le 1))
+            exact (pow_le_pow_left₀ (by positivity) hbase_le (i.val - 1)).trans
+              (pow_le_pow_right₀ hbase_ge (Nat.sub_le_sub_right i.isLt.le 1))
         _ = T.weightNorm * ((K : ℝ) *
               (h * T.rowSumNorm * (1 + h₀ * T.rowSumNorm * (K : ℝ)) ^ (s - 1) * ‖f x‖)) := by
             rw [← Finset.sum_mul, T.weightNorm_def]
@@ -759,33 +766,33 @@ Simpson's quadrature rule:
 `A = [[0, 0, 0], [1/2, 0, 0], [-1, 2, 0]]`, `b = [1/6, 2/3, 1/6]`, `c = [0, 1/2, 1]`. -/
 noncomputable def kuttaRK3Tableau : ButcherTableau 3 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6
-  nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | _ => 1
+    match i.val, j.val with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0
+  weights := fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6
+  nodes := fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | _ => 1
 
 /-- Definitional unfolding of `kuttaRK3Tableau`. -/
 lemma kuttaRK3Tableau_def :
     kuttaRK3Tableau =
       ⟨Matrix.of fun i j ↦
-          match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6,
-        fun i ↦ match i.1 with | 0 => 0 | 1 => 1 / 2 | _ => 1⟩ := rfl
+          match i.val, j.val with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0,
+        fun i ↦ match i.val with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6,
+        fun i ↦ match i.val with | 0 => 0 | 1 => 1 / 2 | _ => 1⟩ := rfl
 
 /-- Coefficient matrix entries of `kuttaRK3Tableau`. -/
 @[simp, grind =]
 lemma kuttaRK3Tableau_matrix_apply (i j : Fin 3) :
     kuttaRK3Tableau.matrix i j =
-      match i.1, j.1 with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0 := rfl
+      match i.val, j.val with | 1, 0 => 1 / 2 | 2, 0 => -1 | 2, 1 => 2 | _, _ => 0 := rfl
 
 /-- Quadrature weights of `kuttaRK3Tableau`. -/
 @[simp, grind =]
 lemma kuttaRK3Tableau_weights_apply (i : Fin 3) :
-    kuttaRK3Tableau.weights i = match i.1 with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6 := rfl
+    kuttaRK3Tableau.weights i = match i.val with | 0 => 1 / 6 | 1 => 2 / 3 | _ => 1 / 6 := rfl
 
 /-- Stage abscissae of `kuttaRK3Tableau`. -/
 @[simp, grind =]
 lemma kuttaRK3Tableau_nodes_apply (i : Fin 3) :
-    kuttaRK3Tableau.nodes i = match i.1 with | 0 => 0 | 1 => 1 / 2 | _ => 1 := rfl
+    kuttaRK3Tableau.nodes i = match i.val with | 0 => 0 | 1 => 1 / 2 | _ => 1 := rfl
 
 /-- `kuttaRK3Tableau` is strictly lower triangular (`IsExplicit`). -/
 theorem kuttaRK3Tableau_isExplicit : kuttaRK3Tableau.IsExplicit := by
@@ -964,7 +971,7 @@ and `∀ t, HasDerivAt y (f (y t)) t`, then `y` is `C^{n + 1}` on `ℝ`. -/
 theorem contDiff_of_hasDerivAt_autonomous {f : E → E} {y : ℝ → E} {n : ℕ}
     (hf : ContDiff ℝ n f) (hy : ∀ t : ℝ, HasDerivAt y (f (y t)) t) :
     ContDiff ℝ (n + 1) y :=
-  contDiffOn_univ.mp <| TauCeti.contDiffOn_succ_of_hasDerivWithinAt_comp (n := n) uniqueDiffOn_univ
+  contDiffOn_univ.mp <| TauCeti.contDiffOn_succ_of_hasDerivWithinAt_comp (n := n)
     hf.contDiffOn (mapsTo_univ y _) fun t _ ↦ (hy t).hasDerivWithinAt
 
 /-- Specialization of `ODE.iteratedDeriv_eq_autonomousJet` to `TauCeti.flowOfLipschitz`. -/

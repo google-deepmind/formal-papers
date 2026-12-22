@@ -49,9 +49,15 @@ $\alpha_\omega(G) + \tau_\omega(G) = \sum_v \omega(v)$, and non-uniform real-wei
   `SimpleGraph.isMaxWeightIndepSet_cycleGraph_four`,
   `SimpleGraph.maxIndepWeight_cycleGraph_four`,
   `SimpleGraph.not_isMaxWeightIndepSet_cycleGraph_four_odd`.
+
+## References
+
+* Ernestine Großmann, Kenneth Langedal, Christian Schulz, *Accelerating Reductions Using Graph
+  Neural Networks and a New Concurrent Local Search for the Maximum Weight Independent Set
+  Problem*, arXiv:2412.14198 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -128,38 +134,39 @@ section VertexDeletion
 
 variable {V : Type*}
 
-/-- Deleting a vertex set `S` from `G` yields the induced subgraph $G - S = G[V \setminus S]$ on
-`{v : V // v ∉ S}`. -/
+/-- Deleting a vertex set `S` from `G` via `SimpleGraph.deleteVertices`, yielding the induced
+subgraph $G - S = G[V \setminus S]$ on `{v : V // v ∉ S}`. -/
+@[expose]
 def induceCompl (G : SimpleGraph V) (S : Set V) : SimpleGraph {v : V // v ∉ S} :=
-  G.induce Sᶜ
+  G.deleteVertices S
 
 lemma induceCompl_def (G : SimpleGraph V) (S : Set V) :
     G.induceCompl S = G.induce Sᶜ := rfl
 
 @[simp]
 lemma induceCompl_adj (G : SimpleGraph V) (S : Set V) (x y : {v : V // v ∉ S}) :
-    (G.induceCompl S).Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    (G.induceCompl S).Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 /-- Decidability of adjacency in `G.induceCompl S`. -/
 instance instDecidableRelInduceComplAdj (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Set V) : DecidableRel (G.induceCompl S).Adj :=
-  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.1 y.1))
+  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.val y.val))
 
 /-- Deleting a singleton `{v}` via `SimpleGraph.induceCompl` is isomorphic to
 `SimpleGraph.deleteVertex`. -/
-@[simps!]
+@[expose, simps!]
 def induceComplSingleIso (G : SimpleGraph V) (v : V) :
     G.induceCompl {v} ≃g G.deleteVertex v where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1, fun h ↦ x.2 (Set.mem_singleton_iff.mpr h)⟩
-      invFun := fun x ↦ ⟨x.1, fun h ↦ x.2 (Set.mem_singleton_iff.mp h)⟩
+    { toFun := fun x ↦ ⟨x.val, fun h ↦ x.property (Set.mem_singleton_iff.mpr h)⟩
+      invFun := fun x ↦ ⟨x.val, fun h ↦ x.property (Set.mem_singleton_iff.mp h)⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   map_rel_iff' := by simp
 
 /-- Deleting a closed neighborhood `G.closedNeighborSet v` via `SimpleGraph.induceCompl` is
 isomorphic to `SimpleGraph.deleteClosedNeighborhood`. -/
-@[simps!]
+@[expose, simps!]
 def induceComplClosedNeighborIso (G : SimpleGraph V) (v : V) :
     G.induceCompl (G.closedNeighborSet v) ≃g G.deleteClosedNeighborhood v where
   toEquiv :=
@@ -178,6 +185,7 @@ section VertexWeights
 variable {V W M : Type*}
 
 /-- The total vertex weight $\sum_{v \in S} \omega(v)$ of a finite vertex subset `S`. -/
+@[expose]
 def vertexSetWeight [AddCommMonoid M] (ω : V → M) (S : Finset V) : M :=
   ∑ v ∈ S, ω v
 
@@ -290,6 +298,7 @@ theorem Iso.isMaxWeightIndepSet_image_iff [AddCommMonoid M] [Preorder M]
 
 /-- The **maximum independent set weight** $\alpha_\omega(G)$ of a finite graph `G`, defined as the
 maximum of `vertexSetWeight ω I` over the nonempty finset `G.indepFinsets`. -/
+@[expose]
 noncomputable def maxIndepWeight [Fintype V] [AddCommMonoid M] [LinearOrder M]
     (G : SimpleGraph V) (ω : V → M) : M :=
   G.indepFinsets.sup' ⟨∅, G.empty_mem_indepFinsets⟩ (vertexSetWeight ω)
@@ -381,6 +390,7 @@ variable {V M : Type*}
 
 /-- A vertex `v` is **free** with respect to a vertex set `I` in `G` if `v ∉ I` and `insert v I`
 remains an independent set in `G`. -/
+@[expose]
 def IsFreeVertex (G : SimpleGraph V) (I : Set V) (v : V) : Prop :=
   v ∉ I ∧ G.IsIndepSet (insert v I)
 
@@ -428,6 +438,7 @@ theorem IsMaxWeightIndepSet.isMaximalIndepSet [AddCommGroup M] [PartialOrder M]
   exact hlt.not_ge hle
 
 /-- The finset of all vertex covers of a finite graph `G`. -/
+@[expose]
 noncomputable def vertexCoverFinsets [Fintype V] (G : SimpleGraph V) : Finset (Finset V) := by
   classical exact Finset.univ.filter fun C : Finset V ↦ G.IsVertexCover (C : Set V)
 
@@ -454,6 +465,7 @@ structure IsMinWeightFinsetVertexCover [AddCommMonoid M] [Preorder M] (G : Simpl
 
 /-- The **minimum vertex cover weight** $\tau_\omega(G)$ of a finite graph `G`, defined as the
 minimum of `vertexSetWeight ω C` over the nonempty finset `G.vertexCoverFinsets`. -/
+@[expose]
 noncomputable def minVertexCoverWeight [Fintype V] [AddCommMonoid M] [LinearOrder M]
     (G : SimpleGraph V) (ω : V → M) : M :=
   G.vertexCoverFinsets.inf' ⟨Finset.univ, G.univ_mem_vertexCoverFinsets⟩ (vertexSetWeight ω)

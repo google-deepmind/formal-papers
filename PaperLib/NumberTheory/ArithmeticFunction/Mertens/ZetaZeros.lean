@@ -76,6 +76,11 @@ Diophantine approximants, and the ordinate linear independence conjecture:
   `ArithmeticFunction.hasNoBoundedOrdinateRelation_one`,
   `ArithmeticFunction.exists_gt_two_mul_sum_cos_gt_and_lt`,
   `ArithmeticFunction.exists_gt_mertensGaussianSum_gt_and_lt`
+
+## References
+
+* Seungki Kim, Phong Q. Nguyen, *On counterexamples to the Mertens conjecture*, arXiv:2502.21021
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1264,24 +1269,24 @@ theorem exists_gt_mertensGaussianSum_gt_and_lt (hRH : RiemannHypothesis)
         mertensGaussianSum T k y₂ <
           -(2 * ∑ ρ ∈ riemannZetaUpperZerosFinset T, zetaZeroDampedAlpha k ρ) + ε) := by
   let S : Finset ℂ := riemannZetaUpperZerosFinset T
-  have hex_idx : ∀ ρ : S, ∃ n : ℕ, riemannZetaCriticalLineZero n = ρ.1 := fun ρ ↦ by
-    have hmem : ρ.1 ∈ riemannZetaUpperZeros := (mem_riemannZetaUpperZerosFinset.mp ρ.2).1
+  have hex_idx : ∀ ρ : S, ∃ n : ℕ, riemannZetaCriticalLineZero n = ρ.val := fun ρ ↦ by
+    have hmem : ρ.val ∈ riemannZetaUpperZeros := (mem_riemannZetaUpperZerosFinset.mp ρ.property).1
     rwa [riemannZetaUpperZeros_eq_range_of_riemannHypothesis hRH] at hmem
   choose idx hidx using hex_idx
   have hidx_inj : Function.Injective idx := fun ρ₁ ρ₂ h ↦
     Subtype.ext (by rw [← hidx ρ₁, ← hidx ρ₂, h])
-  have hγ_LI : LinearIndependent ℚ (fun ρ : S ↦ ρ.1.im) := by
-    have hγ_eq : (fun ρ : S ↦ ρ.1.im) = fun ρ : S ↦ riemannZetaCriticalLineOrdinate (idx ρ) := by
+  have hγ_LI : LinearIndependent ℚ (fun ρ : S ↦ ρ.val.im) := by
+    have hγ_eq : (fun ρ : S ↦ ρ.val.im) = fun ρ : S ↦ riemannZetaCriticalLineOrdinate (idx ρ) := by
       ext ρ; rw [← hidx ρ, riemannZetaCriticalLineZero_im]
     rw [hγ_eq]
     exact (riemannZetaOrdinateLinearIndependence_iff.mp hLI).comp idx hidx_inj
   have hmain := exists_gt_two_mul_sum_cos_gt_and_lt hγ_LI
-    (w := fun ρ : S ↦ zetaZeroDampedAlpha k ρ.1) (fun ρ ↦ zetaZeroDampedAlpha_nonneg k ρ.1)
-    (fun ρ : S ↦ zetaZeroPsi ρ.1) hε Y
-  have hsum_w : (∑ ρ : S, zetaZeroDampedAlpha k ρ.1) = ∑ ρ ∈ S, zetaZeroDampedAlpha k ρ :=
+    (w := fun ρ : S ↦ zetaZeroDampedAlpha k ρ.val) (fun ρ ↦ zetaZeroDampedAlpha_nonneg k ρ.val)
+    (fun ρ : S ↦ zetaZeroPsi ρ.val) hε Y
+  have hsum_w : (∑ ρ : S, zetaZeroDampedAlpha k ρ.val) = ∑ ρ ∈ S, zetaZeroDampedAlpha k ρ :=
     Finset.sum_coe_sort S _
   have hsum_cos : ∀ y : ℝ,
-      2 * (∑ ρ : S, zetaZeroDampedAlpha k ρ.1 * Real.cos (ρ.1.im * y - zetaZeroPsi ρ.1)) =
+      2 * (∑ ρ : S, zetaZeroDampedAlpha k ρ.val * Real.cos (ρ.val.im * y - zetaZeroPsi ρ.val)) =
         mertensGaussianSum T k y := fun y ↦ by
     rw [mertensGaussianSum_def]
     exact congrArg (2 * ·)

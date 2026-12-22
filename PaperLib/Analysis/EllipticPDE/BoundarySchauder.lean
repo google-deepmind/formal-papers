@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.MetricSpace.HolderNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Interior
 import TauCeti.Topology.MetricSpace.Holder
@@ -459,7 +460,7 @@ private theorem exists_global_holder_of_zero_boundary_schauder
   obtain ⟨C_int, hInt⟩ := hInt0 (L := M_coeff.toNNReal) (M := M_coeff.toNNReal) (R := R_int)
     hlam hsmall hρ_lt
   let U_cov : ι_b ⊕ K_int → Set (EuclideanSpace ℝ (Fin (m + 1))) :=
-    Sum.elim W_b (fun p ↦ ball p.1 ρ_int)
+    Sum.elim W_b (fun p ↦ ball p.val ρ_int)
   have hU_open : ∀ j, IsOpen (U_cov j) := fun j ↦ by
     cases j with
     | inl i => exact hWb_open i
@@ -505,16 +506,17 @@ private theorem exists_global_holder_of_zero_boundary_schauder
       exact h1.trans (mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_right (le_max_left _ _) (add_nonneg hMf hN)) (by positivity))
     | inr p =>
-      obtain ⟨_, hp_sub⟩ := hleb_int p.1 p.2
-      have hcl_sub : closedBall p.1 R_int ⊆ Ω :=
+      obtain ⟨_, hp_sub⟩ := hleb_int p.val p.property
+      have hcl_sub : closedBall p.val R_int ⊆ Ω :=
         (closedBall_subset_ball (lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδint_pos))).trans
           hp_sub
-      have hball_sub : ball p.1 R_int ⊆ Ω := ball_subset_closedBall.trans hcl_sub
-      have hint_est := hInt (a := a) (x₀ := p.1)
-        (hEll.lower_bound (hKint_sub p.2))
+      have hball_sub : ball p.val R_int ⊆ Ω := ball_subset_closedBall.trans hcl_sub
+      have hint_est := hInt (a := a) (x₀ := p.val)
+        (hEll.lower_bound (hKint_sub p.property))
         (fun ξ ↦ by
           rw [Matrix.toQuadraticForm'_apply]
-          exact (le_abs_self _).trans ((hEll.upper_bound (hKint_sub p.2) ξ ξ).trans_eq (by ring)))
+          exact (le_abs_self _).trans ((hEll.upper_bound (hKint_sub p.property) ξ ξ).trans_eq
+              (by ring)))
         (fun i j ↦ (ha i j).2.mono hcl_sub)
         (fun z hz i j ↦ by rw [Real.coe_toNNReal _ hM]; exact (ha i j).1 z (hcl_sub hz))
         (N := N.toNNReal) (K := Mf.toNNReal + (C_lo * N).toNNReal) (V := K_w)
@@ -762,7 +764,7 @@ theorem schauder_boundary_c2alpha_estimate
       Real.coe_toNNReal Mf' hMf'_nonneg]
   have hw_mem : MemHolder α (Ω.domRestrict (iteratedFDeriv ℝ 2 w)) :=
     (show HolderWith (K_u + Mφ.toNNReal) α (Ω.domRestrict (iteratedFDeriv ℝ 2 w)) from
-      fun x y ↦ hw_hol_ex x.1 x.2 y.1 y.2).memHolder
+      fun x y ↦ hw_hol_ex x.val x.property y.val y.property).memHolder
   let H_w : ℝ≥0 := nnHolderNorm α (Ω.domRestrict (iteratedFDeriv ℝ 2 w))
   have hw_hol_Hw : HolderOnWith H_w α (iteratedFDeriv ℝ 2 w) Ω :=
     fun x hx y hy ↦ hw_mem.holderWith ⟨x, hx⟩ ⟨y, hy⟩
@@ -784,7 +786,8 @@ theorem schauder_boundary_c2alpha_estimate
   have hHw_le : (H_w : ℝ) ≤ C_glob * (Mf' + N) := by
     have h1 : H_w ≤ (C_glob * (Mf' + N)).toNNReal :=
       (show HolderWith (C_glob * (Mf' + N)).toNNReal α
-          (Ω.domRestrict (iteratedFDeriv ℝ 2 w)) from fun x y ↦ hw_glob x.1 x.2 y.1 y.2
+          (Ω.domRestrict (iteratedFDeriv ℝ 2 w)) from fun x y ↦ hw_glob x.val x.property y.val
+              y.property
         ).nnholderNorm_le
     rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (by positivity)] at h1
     exact h1

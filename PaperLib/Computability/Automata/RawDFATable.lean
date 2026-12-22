@@ -30,6 +30,12 @@ that each table combinator is primitive recursive and faithfully simulates the c
   `rawProjOddDFA`, `rawProjEvenDFA`, `rawCanonicalDomainDFA`, `rawCompileStep`, and `rawDecide`.
 * `Computability.RawDFATable.primrec₂_rawDecide`: uniform primitive recursiveness of the raw
   postfix formula-compilation and sentence-evaluation pipeline.
+
+## References
+
+* Nicanor Carrasco-Vargas, Valentino Delle Rose, Cristóbal Rojas, *Paths, Ends and The
+  Separation Problem for Infinite Graphs*, arXiv:2409.03113 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -369,7 +375,7 @@ theorem TableMatches.evalBool_nil {α : Type*} {A : ℕ} {e : α ≃ Fin A} {M :
 
 /-- `FinDFA.equivTableCodeOfEquiv e M` produces a matching raw table. -/
 theorem tableMatches_equivTableCodeOfEquiv {α : Type*} {A : ℕ} (e : α ≃ Fin A)
-    (M : FinDFA α) : TableMatches e M (FinDFA.equivTableCodeOfEquiv e M).1 := by
+    (M : FinDFA α) : TableMatches e M (FinDFA.equivTableCodeOfEquiv e M).val := by
   rw [FinDFA.equivTableCodeOfEquiv_val]
   refine ⟨rfl, by simp, fun q ↦ ⟨by simp [List.getD_eq_getElem?_getD, q.isLt], fun j ↦ ?_⟩,
     rfl, by simp, fun q ↦ by simp [rawAcc, List.getD_eq_getElem?_getD, q.isLt]⟩

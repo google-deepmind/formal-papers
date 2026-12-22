@@ -45,6 +45,11 @@ singularities*, unpublished manuscript in preparation) under standard Lean axiom
   `AddSubmonoid.HuangJiangOblomkovConjectureAt`, `AddSubmonoid.HuangJiangOblomkovConjecture`,
   `AddSubmonoid.huangJiangOblomkovConjectureAt_one_left`: canonical point-count hypothesis (with
   universe-polymorphic finite-field transfer) and $q$-series product conjecture.
+
+## References
+
+* Kenny Lau, Ken Ono, *Modularity of Point Counts for the Curves $X^a=Y^b$: New
+  Rogers--Ramanujan Identities*, arXiv:2608.05480 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -122,14 +127,15 @@ theorem semigroupThetaTerm_of_mem_zpow {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hc
 
 private lemma injective_restrictGap (a b : ℕ) :
     Function.Injective (fun (n : semigroupIntCone a b) (g : pairGapFinset a b) ↦
-      n.1 (g.1 : ℤ)) := by
+      n.val (g.val : ℤ)) := by
   intro n₁ n₂ heq
   ext k
   by_cases hmem : ∃ g ∈ pairGapFinset a b, k = (g : ℤ)
   · obtain ⟨g, hg, rfl⟩ := hmem
     exact congrFun heq ⟨g, hg⟩
   · push Not at hmem
-    rw [(mem_semigroupIntCone_iff.mp n₁.2).1 k hmem, (mem_semigroupIntCone_iff.mp n₂.2).1 k hmem]
+    rw [(mem_semigroupIntCone_iff.mp n₁.property).1 k hmem,
+        (mem_semigroupIntCone_iff.mp n₂.property).1 k hmem]
 
 private lemma exists_semigroupPochhammerProd_bound (a b : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℤ → ℕ, ‖semigroupPochhammerProd a b n q‖ ≤ C := by
@@ -162,7 +168,7 @@ private lemma exists_semigroupPochhammerProd_bound (a b : ℕ) {q : ℂ} (hq : �
 theorem summable_norm_semigroupThetaTerm {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
     (hcop : a.Coprime b) {q : ℂ} (hq : ‖q‖ < 1) :
     Summable fun n : ℤ → ℕ ↦ ‖semigroupThetaTerm a b q n‖ := by
-  suffices hsub : Summable fun n : semigroupIntCone a b ↦ ‖semigroupThetaTerm a b q n.1‖ by
+  suffices hsub : Summable fun n : semigroupIntCone a b ↦ ‖semigroupThetaTerm a b q n.val‖ by
     refine (Subtype.coe_injective.summable_iff fun n hn ↦ ?_).mp hsub
     have hnot : n ∉ semigroupIntCone a b := by simpa using hn
     simp [hnot]
@@ -170,7 +176,7 @@ theorem summable_norm_semigroupThetaTerm {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
   set N := G.card
   obtain ⟨C, hC_nn, hC⟩ := exists_semigroupPochhammerProd_bound a b hq
   let e : Fin N ≃ G := G.equivFin.symm
-  let ι : semigroupIntCone a b → (Fin N → ℕ) := fun n i ↦ n.1 ((e i).1 : ℤ)
+  let ι : semigroupIntCone a b → (Fin N → ℕ) := fun n i ↦ n.val ((e i).val : ℤ)
   have hι_inj : Function.Injective ι := fun n₁ n₂ heq ↦
     injective_restrictGap a b (funext fun g ↦ by simpa [ι] using congrFun heq (e.symm g))
   set r : ℝ := max ‖q‖ (1 / 2)
@@ -180,33 +186,34 @@ theorem summable_norm_semigroupThetaTerm {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
       C * (r ^ (N ^ 3))⁻¹ * r ^ (∑ i : Fin N, ι n i) :=
     ((QSeries.WarnaarSums.summable_pi_fin_geom hr0.le hr1 N).comp_injective hι_inj).mul_left _
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hmaj
-  rw [semigroupThetaTerm_of_mem q n.2, norm_mul, norm_pow]
-  set Q := semigroupQuadForm a b (fun k ↦ (n.1 k : ℤ))
-  have hQ_nn : 0 ≤ Q := semigroupQuadForm_nonneg_of_mem_semigroupIntCone ha hb hcop n.2
-  have hsum_le : (∑ g ∈ G, n.1 (g : ℤ)) ≤ Q.toNat + N ^ 3 := by
+  rw [semigroupThetaTerm_of_mem q n.property, norm_mul, norm_pow]
+  set Q := semigroupQuadForm a b (fun k ↦ (n.val k : ℤ))
+  have hQ_nn : 0 ≤ Q := semigroupQuadForm_nonneg_of_mem_semigroupIntCone ha hb hcop n.property
+  have hsum_le : (∑ g ∈ G, n.val (g : ℤ)) ≤ Q.toNat + N ^ 3 := by
     rcases Nat.eq_zero_or_pos N with hN0 | hN_pos
     · have hempty : G = ∅ := Finset.card_eq_zero.mp hN0
       rw [hempty, Finset.sum_empty]; exact Nat.zero_le _
     · have hN2_pos : (0 : ℝ) < (N : ℝ) ^ 2 := by positivity
       have hcone := inv_card_sq_mul_sum_sq_le_semigroupQuadFormReal ha hb hcop
-        (realCast_mem_semigroupConeReal n.2)
-      have hQ_cast : semigroupQuadFormReal a b (fun k ↦ (n.1 k : ℝ)) = (Q.toNat : ℝ) := by
-        have h1 := semigroupQuadFormReal_intCast a b (fun k ↦ (n.1 k : ℤ))
+        (realCast_mem_semigroupConeReal n.property)
+      have hQ_cast : semigroupQuadFormReal a b (fun k ↦ (n.val k : ℝ)) = (Q.toNat : ℝ) := by
+        have h1 := semigroupQuadFormReal_intCast a b (fun k ↦ (n.val k : ℤ))
         simp only [Int.cast_natCast] at h1
         rw [h1, ← Int.cast_natCast, Int.toNat_of_nonneg hQ_nn]
-      have hpt : ∀ g ∈ G, (n.1 (g : ℤ) : ℝ) - (N : ℝ) ^ 2 ≤
-          (n.1 (g : ℤ) : ℝ) ^ 2 / (N : ℝ) ^ 2 := fun g _ ↦ by
+      have hpt : ∀ g ∈ G, (n.val (g : ℤ) : ℝ) - (N : ℝ) ^ 2 ≤
+          (n.val (g : ℤ) : ℝ) ^ 2 / (N : ℝ) ^ 2 := fun g _ ↦ by
         rw [le_div_iff₀ hN2_pos]
-        nlinarith [sq_nonneg (2 * (n.1 (g : ℤ) : ℝ) - (N : ℝ) ^ 2)]
+        nlinarith [sq_nonneg (2 * (n.val (g : ℤ) : ℝ) - (N : ℝ) ^ 2)]
       have hs := Finset.sum_le_sum hpt
       rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_eq_of_equiv_fin G.equivFin,
         nsmul_eq_mul, ← Finset.sum_div, div_eq_inv_mul] at hs
       have hN3 : (N : ℝ) * (N : ℝ) ^ 2 = (N : ℝ) ^ 3 := by ring
-      have hcast : ((∑ g ∈ G, n.1 (g : ℤ) : ℕ) : ℝ) ≤ ((Q.toNat + N ^ 3 : ℕ) : ℝ) := by
+      have hcast : ((∑ g ∈ G, n.val (g : ℤ) : ℕ) : ℝ) ≤ ((Q.toNat + N ^ 3 : ℕ) : ℝ) := by
         push_cast; linarith [hs, hcone, hQ_cast]
       exact Nat.cast_le.mp hcast
-  have hsum_eq : (∑ i : Fin N, ι n i) = ∑ g ∈ G, n.1 (g : ℤ) :=
-    (Equiv.sum_comp e fun g : G ↦ n.1 (g.1 : ℤ)).trans (Finset.sum_coe_sort G fun x ↦ n.1 (x : ℤ))
+  have hsum_eq : (∑ i : Fin N, ι n i) = ∑ g ∈ G, n.val (g : ℤ) :=
+    (Equiv.sum_comp e fun g : G ↦ n.val (g.val : ℤ)).trans (Finset.sum_coe_sort G fun x ↦ n.val
+        (x : ℤ))
   have hr_inv_nn : 0 ≤ (r ^ (N ^ 3))⁻¹ := inv_nonneg.mpr (pow_nonneg hr0.le _)
   have hq_pow : ‖q‖ ^ Q.toNat ≤ (r ^ (N ^ 3))⁻¹ * r ^ (∑ i : Fin N, ι n i) := by
     calc ‖q‖ ^ Q.toNat ≤ r ^ Q.toNat := pow_le_pow_left₀ (norm_nonneg q) (le_max_left _ _) _
@@ -215,8 +222,8 @@ theorem summable_norm_semigroupThetaTerm {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
       _ ≤ (r ^ (N ^ 3))⁻¹ * r ^ (∑ i : Fin N, ι n i) := by
           rw [hsum_eq]
           exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr0.le hr1.le hsum_le) hr_inv_nn
-  have hP_le := hC n.1
-  calc ‖q‖ ^ Q.toNat * ‖semigroupPochhammerProd a b n.1 q‖
+  have hP_le := hC n.val
+  calc ‖q‖ ^ Q.toNat * ‖semigroupPochhammerProd a b n.val q‖
       ≤ ((r ^ (N ^ 3))⁻¹ * r ^ (∑ i : Fin N, ι n i)) * C := by gcongr
     _ = C * (r ^ (N ^ 3))⁻¹ * r ^ (∑ i : Fin N, ι n i) := by ring
 
@@ -237,8 +244,8 @@ theorem semigroupThetaSeries_def (a b : ℕ) (q : ℂ) :
 theorem semigroupThetaSeries_eq_tsum_subtype (a b : ℕ) (q : ℂ) :
     semigroupThetaSeries a b q =
       ∑' n : semigroupIntCone a b,
-        q ^ (semigroupQuadForm a b (fun k ↦ (n.1 k : ℤ))).toNat *
-          semigroupPochhammerProd a b n.1 q := by
+        q ^ (semigroupQuadForm a b (fun k ↦ (n.val k : ℤ))).toNat *
+          semigroupPochhammerProd a b n.val q := by
   simpa [semigroupThetaSeries_def, semigroupThetaTerm_def] using
     (tsum_subtype (semigroupIntCone a b) fun m : ℤ → ℕ ↦
       q ^ (semigroupQuadForm a b (fun k ↦ (m k : ℤ))).toNat *
@@ -345,10 +352,10 @@ private lemma finite_semigroupConeBox (a b B : ℕ) :
     ({n ∈ semigroupIntCone a b | ∀ g ∈ pairGapFinset a b, n (g : ℤ) ≤ B} : Set (ℤ → ℕ)).Finite := by
   let S : Set (ℤ → ℕ) := {n ∈ semigroupIntCone a b | ∀ g ∈ pairGapFinset a b, n (g : ℤ) ≤ B}
   let toBox : S → (pairGapFinset a b → Fin (B + 1)) := fun n g ↦
-    ⟨n.1 (g.1 : ℤ), Nat.lt_succ_of_le (n.2.2 g.1 g.2)⟩
+    ⟨n.val (g.val : ℤ), Nat.lt_succ_of_le (n.property.2 g.val g.property)⟩
   have hinj : Function.Injective toBox := fun n₁ n₂ heq ↦ Subtype.ext <|
     congrArg (Subtype.val : semigroupIntCone a b → (ℤ → ℕ)) <|
-      @injective_restrictGap a b ⟨n₁.1, n₁.2.1⟩ ⟨n₂.1, n₂.2.1⟩
+      @injective_restrictGap a b ⟨n₁.val, n₁.property.1⟩ ⟨n₂.val, n₂.property.1⟩
         (funext fun g ↦ congrArg Fin.val (congrFun heq g))
   exact @Set.toFinite _ S (Finite.of_injective toBox hinj)
 
@@ -737,13 +744,13 @@ def curveNilpotentPairEquivOfRingEquiv {F F' : Type*} [Semiring F] [Semiring F']
     (e : F ≃+* F') (a b n : ℕ) :
     CurveNilpotentPair F a b n ≃ CurveNilpotentPair F' a b n where
   toFun P :=
-    ⟨(e.mapMatrix P.1.1, e.mapMatrix P.1.2), by
-      rcases P.2 with ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩, hcomm, heq⟩
+    ⟨(e.mapMatrix P.val.1, e.mapMatrix P.val.2), by
+      rcases P.property with ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩, hcomm, heq⟩
       exact ⟨⟨k₁, by rw [← map_pow, hk₁, map_zero]⟩, ⟨k₂, by rw [← map_pow, hk₂, map_zero]⟩,
         hcomm.map e.mapMatrix, by rw [← map_pow, ← map_pow, heq]⟩⟩
   invFun P :=
-    ⟨(e.symm.mapMatrix P.1.1, e.symm.mapMatrix P.1.2), by
-      rcases P.2 with ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩, hcomm, heq⟩
+    ⟨(e.symm.mapMatrix P.val.1, e.symm.mapMatrix P.val.2), by
+      rcases P.property with ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩, hcomm, heq⟩
       exact ⟨⟨k₁, by rw [← map_pow, hk₁, map_zero]⟩, ⟨k₂, by rw [← map_pow, hk₂, map_zero]⟩,
         hcomm.map e.symm.mapMatrix, by rw [← map_pow, ← map_pow, heq]⟩⟩
   left_inv P :=

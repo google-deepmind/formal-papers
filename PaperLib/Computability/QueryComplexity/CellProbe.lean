@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import CslibFrontier.Computability.CellProbe.Defs
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Data.Finset.Sort
@@ -23,7 +22,7 @@ This module develops Yao's deterministic static cell-probe data structure model 
 standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), including universe-polymorphic
 query decision trees, adaptive (`PaperLib.CellProbe.StaticScheme`) and non-adaptive
 (`PaperLib.CellProbe.NonAdaptiveScheme`) static cell-probe data structures, explicit equivalence
-and simulation bridges to `Cslib.CellProbe.Mem` and `Cslib.CellProbe.ProbeTree`, parameter
+and simulation bridges to `CellMem` and `ProbeTree`, parameter
 monotonicity and reduction pullbacks, global and local cell-restriction answer-profile counting
 bounds, and subset-encoding binomial sum estimates.
 
@@ -34,11 +33,11 @@ bounds, and subset-encoding binomial sum estimates.
   `ofList`.
 * `PaperLib.CellProbe.Word`, `PaperLib.CellProbe.Memory`: `w`-bit word space `Fin w → Bool` and
   `(S, w)`-memory table space `Fin S → Word w`, together with `wordEquivFinTwoPow` and
-  `memoryEquivMem` bridging to `Cslib.CellProbe.Mem S w`.
+  `memoryEquivMem` bridging to `CellMem S w`.
 * `PaperLib.CellProbe.StaticScheme`: adaptive deterministic static `(S, w)`-cell-probe data
   structure, with `ans`, `probes`, `Solves`, `WithinProbes`, `HasTreeDepthLE`, `truncate`,
   `monoSpace`, `monoWord`, `pullback`, `readAll`, and `ofProbeTrees` (simulating stateful
-  `Cslib.CellProbe.ProbeTree` queries without extra probes).
+  `ProbeTree` queries without extra probes).
 * `PaperLib.CellProbe.NonAdaptiveScheme`: non-adaptive deterministic static `(S, w, T)`-cell-probe
   data structure, with `ofTuple`, `toStaticScheme`, `monoSpace`, `monoWord`, `monoProbes`, and
   `pullback`.
@@ -49,7 +48,7 @@ bounds, and subset-encoding binomial sum estimates.
   `PaperLib.CellProbe.StaticScheme.ans_ofProbeTrees`,
   `PaperLib.CellProbe.StaticScheme.probes_ofProbeTrees_le`,
   `PaperLib.CellProbe.NonAdaptiveScheme.solves_toStaticScheme_iff`: reachable-table depth
-  truncation, stateful `Cslib.CellProbe.ProbeTree` reduction, and non-adaptive embedding.
+  truncation, stateful `ProbeTree` reduction, and non-adaptive embedding.
 * `PaperLib.CellProbe.StaticScheme.card_answerProfiles_le`,
   `PaperLib.CellProbe.StaticScheme.card_answerFunctions_le`,
   `PaperLib.CellProbe.NonAdaptiveScheme.card_restrictedProfiles_le`: global `2 ^ (S * w)` and
@@ -292,7 +291,7 @@ theorem DTree.ofList_cons [DecidableEq I] (c : I) (cs : List I)
 @[simp, grind =]
 theorem DTree.eval_ofList [DecidableEq I] (l : List I) (dec : ({i : I // i ∈ l} → A) → O)
     (x : I → A) :
-    (DTree.ofList l dec).eval x = dec (fun i ↦ x i.1) := by
+    (DTree.ofList l dec).eval x = dec (fun i ↦ x i.val) := by
   induction l with
   | nil =>
     rw [DTree.ofList_nil, DTree.eval_leaf]
@@ -335,7 +334,7 @@ theorem DTree.depth_ofList [DecidableEq I] [Fintype A] [Nonempty A] (l : List I)
 
 end DecisionTrees
 
-/-! ### 2. Word Space, Memory Tables, and Equivalence with `Cslib.CellProbe.Mem` -/
+/-! ### 2. Word Space, Memory Tables, and Equivalence with `CellMem` -/
 
 section WordsAndMemory
 
@@ -377,45 +376,81 @@ def wordEquivFinTwoPow : (w : ℕ) → Word w ≃ Fin (2 ^ w)
   | w + 1 =>
     let ih := wordEquivFinTwoPow w
     { toFun := fun u ↦
-        ⟨(if u 0 then 1 else 0) + 2 * (ih (Fin.tail u)).1, by
-          have hlt := (ih (Fin.tail u)).2
+        ⟨(if u 0 then 1 else 0) + 2 * (ih (Fin.tail u)).val, by
+          have hlt := (ih (Fin.tail u)).isLt
           rw [Nat.pow_succ]
           cases u 0 <;> simp <;> omega⟩
       invFun := fun v ↦
-        Fin.cons (decide (v.1 % 2 = 1))
-          (ih.symm ⟨v.1 / 2, by
-            have hv : v.1 < 2 ^ w * 2 := by rw [← Nat.pow_succ]; exact v.2
+        Fin.cons (decide (v.val % 2 = 1))
+          (ih.symm ⟨v.val / 2, by
+            have hv : v.val < 2 ^ w * 2 := by rw [← Nat.pow_succ]; exact v.isLt
             omega⟩)
       left_inv := fun u ↦ by
-        have hdiv : ((if u 0 then 1 else 0) + 2 * (ih (Fin.tail u)).1) / 2 =
-            (ih (Fin.tail u)).1 := by
+        have hdiv : ((if u 0 then 1 else 0) + 2 * (ih (Fin.tail u)).val) / 2 =
+            (ih (Fin.tail u)).val := by
           cases u 0 <;> simp; omega
         ext i
         refine Fin.cases ?_ ?_ i
         · cases h : u 0 <;> simp [h]
         · intro j
-          have harg : (⟨((if u 0 then 1 else 0) + 2 * (ih (Fin.tail u)).1) / 2,
-              by rw [hdiv]; exact (ih (Fin.tail u)).2⟩ :
+          have harg : (⟨((if u 0 then 1 else 0) + 2 * (ih (Fin.tail u)).val) / 2,
+              by rw [hdiv]; exact (ih (Fin.tail u)).isLt⟩ :
               Fin (2 ^ w)) = ih (Fin.tail u) := Fin.ext hdiv
           simp [Fin.cons_succ, harg, Fin.tail]
       right_inv := fun v ↦ Fin.ext <| by
         simp only [Fin.cons_zero, Fin.tail_cons, Equiv.apply_symm_apply]
-        by_cases hp : v.1 % 2 = 1
+        by_cases hp : v.val % 2 = 1
         · simp only [decide_eq_true hp, ↓reduceIte]; omega
         · simp only [decide_eq_false hp, Bool.false_eq_true, ↓reduceIte]; omega }
 
-/-- Cellwise equivalence between `Memory S w` and `Cslib.CellProbe.Mem S w`. -/
-def memoryEquivMem (S w : ℕ) : Memory S w ≃ Cslib.CellProbe.Mem S w :=
+/-- Memory table of `S` cells storing `w`-bit words as `Fin (2 ^ w)`. -/
+abbrev CellMem (S w : ℕ) : Type := Fin S → Fin (2 ^ w)
+
+/-- Cell-probe operation: reading a cell or overwriting a cell with a word. -/
+inductive ProbeOp (S w : ℕ) : Type where
+  /-- Read the contents of cell `i`. -/
+  | read (i : Fin S)
+  /-- Overwrite cell `i` with word `v`. -/
+  | write (i : Fin S) (v : Fin (2 ^ w))
+
+/-- Response type of a cell-probe operation. -/
+abbrev ProbeOp.Resp {S w : ℕ} : ProbeOp S w → Type
+  | .read _ => Fin (2 ^ w)
+  | .write _ _ => PUnit
+
+/-- Stateful cell-probe query tree with mid-query reads and writes. -/
+inductive ProbeTree (S w : ℕ) (α : Type) : Type where
+  /-- Pure return of answer `a`. -/
+  | pure (a : α)
+  /-- Issue probe operation `op` and branch on its response. -/
+  | liftBind (op : ProbeOp S w) (k : op.Resp → ProbeTree S w α)
+
+/-- Stateful evaluation of a `ProbeTree` on an initial memory table `M`. -/
+@[expose] def ProbeTree.eval {S w : ℕ} {α : Type} :
+    ProbeTree S w α → CellMem S w → α
+  | .pure a, _ => a
+  | .liftBind (.read i) k, M => (k (M i)).eval M
+  | .liftBind (.write i v) k, M => (k PUnit.unit).eval (Function.update M i v)
+
+/-- Number of cell probes (reads and writes) executed by a `ProbeTree` on memory `M`. -/
+@[expose] def ProbeTree.probes {S w : ℕ} {α : Type} :
+    ProbeTree S w α → CellMem S w → ℕ
+  | .pure _, _ => 0
+  | .liftBind (.read i) k, M => 1 + (k (M i)).probes M
+  | .liftBind (.write i v) k, M => 1 + (k PUnit.unit).probes (Function.update M i v)
+
+/-- Cellwise equivalence between `Memory S w` and `CellMem S w`. -/
+def memoryEquivMem (S w : ℕ) : Memory S w ≃ CellMem S w :=
   Equiv.arrowCongr (Equiv.refl (Fin S)) (wordEquivFinTwoPow w)
 
 /-- Zero-pad a `w`-bit word to `w'` bits (`w ≤ w'`). -/
 def padWord {w w' : ℕ} (_hw : w ≤ w') (u : Word w) : Word w' :=
-  fun j ↦ if hj : j.1 < w then u ⟨j.1, hj⟩ else false
+  fun j ↦ if hj : j.val < w then u ⟨j.val, hj⟩ else false
 
 @[simp, grind =]
 theorem padWord_castLE {w w' : ℕ} (hw : w ≤ w') (u : Word w) (j : Fin w) :
     padWord hw u (Fin.castLE hw j) = u j := by
-  simp [padWord, j.2]
+  simp [padWord, j.isLt]
 
 /-- Project a `w'`-bit word onto its `w`-bit prefix (`w ≤ w'`). -/
 def projWord {w w' : ℕ} (hw : w ≤ w') (v : Word w') : Word w :=
@@ -433,16 +468,16 @@ theorem surjective_projWord {w w' : ℕ} (hw : w ≤ w') :
 
 /-- Zero-pad an `(S, w)`-memory table to `S'` cells (`S ≤ S'`). -/
 def padMemory {S S' w : ℕ} (_hS : S ≤ S') (M : Memory S w) : Memory S' w :=
-  fun i ↦ if hi : i.1 < S then M ⟨i.1, hi⟩ else fun _ ↦ false
+  fun i ↦ if hi : i.val < S then M ⟨i.val, hi⟩ else fun _ ↦ false
 
 @[simp, grind =]
 theorem padMemory_castLE {S S' w : ℕ} (hS : S ≤ S') (M : Memory S w) (i : Fin S) :
     padMemory hS M (Fin.castLE hS i) = M i := by
-  simp [padMemory, i.2]
+  simp [padMemory, i.isLt]
 
 end WordsAndMemory
 
-/-! ### 3. Adaptive Static Cell-Probe Data Structures and `Cslib.CellProbe.ProbeTree` Bridge -/
+/-! ### 3. Adaptive Static Cell-Probe Data Structures and `ProbeTree` Bridge -/
 
 section AdaptiveModel
 
@@ -560,10 +595,10 @@ theorem StaticScheme.solves_truncate {D : StaticScheme Input Query Output S w}
     (D.truncate T defaultOut).Solves prob :=
   fun x q ↦ (D.truncate_ans_of_probes_le defaultOut (hProbes x q)).trans (hSolves x q)
 
-/-- Simulate a stateful `Cslib.CellProbe.ProbeTree` (which may perform mid-query cell writes) by a
+/-- Simulate a stateful `ProbeTree` (which may perform mid-query cell writes) by a
 pure read-only `DTree` tracking local cell overwrites in an accumulator `ov : Fin S → Option _`. -/
 private def probeTreeToDTreeAux {α : Type} :
-    Cslib.CellProbe.ProbeTree S w α → (Fin S → Option (Fin (2 ^ w))) → DTree (Fin S) (Word w) α
+    ProbeTree S w α → (Fin S → Option (Fin (2 ^ w))) → DTree (Fin S) (Word w) α
   | .pure a, _ => .leaf a
   | .liftBind (.read i) k, ov =>
       match ov i with
@@ -572,10 +607,10 @@ private def probeTreeToDTreeAux {α : Type} :
   | .liftBind (.write i v) k, ov =>
       probeTreeToDTreeAux (k PUnit.unit) (Function.update ov i (some v))
 
-private lemma eval_probeTreeToDTreeAux {α : Type} (t : Cslib.CellProbe.ProbeTree S w α)
+private lemma eval_probeTreeToDTreeAux {α : Type} (t : ProbeTree S w α)
     (ov : Fin S → Option (Fin (2 ^ w))) (M : Memory S w) :
     (probeTreeToDTreeAux t ov).eval M =
-      Cslib.CellProbe.ProbeTree.eval t (fun i ↦ (ov i).getD (memoryEquivMem S w M i)) := by
+      ProbeTree.eval t (fun i ↦ (ov i).getD (memoryEquivMem S w M i)) := by
   induction t generalizing ov with
   | pure a => rw [probeTreeToDTreeAux, DTree.eval_leaf]; rfl
   | liftBind q cont ih =>
@@ -585,7 +620,7 @@ private lemma eval_probeTreeToDTreeAux {α : Type} (t : Cslib.CellProbe.ProbeTre
       change (match ov i with
           | some v => probeTreeToDTreeAux (cont v) ov
           | none => .node i fun u ↦ probeTreeToDTreeAux (cont (wordEquivFinTwoPow w u)) ov).eval M =
-        Cslib.CellProbe.ProbeTree.eval (cont ((ov i).getD (memoryEquivMem S w M i)))
+        ProbeTree.eval (cont ((ov i).getD (memoryEquivMem S w M i)))
           (fun j ↦ (ov j).getD (memoryEquivMem S w M j))
       cases hov : ov i with
       | none =>
@@ -598,18 +633,18 @@ private lemma eval_probeTreeToDTreeAux {α : Type} (t : Cslib.CellProbe.ProbeTre
         rfl
     | write i v =>
       rw [probeTreeToDTreeAux, ih]
-      change Cslib.CellProbe.ProbeTree.eval (cont PUnit.unit) _ =
-        Cslib.CellProbe.ProbeTree.eval (cont PUnit.unit)
+      change ProbeTree.eval (cont PUnit.unit) _ =
+        ProbeTree.eval (cont PUnit.unit)
           (Function.update (fun j ↦ (ov j).getD (memoryEquivMem S w M j)) i v)
       congr 1; funext j
       by_cases hj : j = i
       · subst hj; simp
       · simp [Function.update_of_ne hj]
 
-private lemma cost_probeTreeToDTreeAux_le {α : Type} (t : Cslib.CellProbe.ProbeTree S w α)
+private lemma cost_probeTreeToDTreeAux_le {α : Type} (t : ProbeTree S w α)
     (ov : Fin S → Option (Fin (2 ^ w))) (M : Memory S w) :
     (probeTreeToDTreeAux t ov).cost M ≤
-      Cslib.CellProbe.ProbeTree.probes t (fun i ↦ (ov i).getD (memoryEquivMem S w M i)) := by
+      ProbeTree.probes t (fun i ↦ (ov i).getD (memoryEquivMem S w M i)) := by
   induction t generalizing ov with
   | pure a => simp [probeTreeToDTreeAux]
   | liftBind q cont ih =>
@@ -619,7 +654,7 @@ private lemma cost_probeTreeToDTreeAux_le {α : Type} (t : Cslib.CellProbe.Probe
       change (match ov i with
           | some v => probeTreeToDTreeAux (cont v) ov
           | none => .node i fun u ↦ probeTreeToDTreeAux (cont (wordEquivFinTwoPow w u)) ov).cost M ≤
-        1 + Cslib.CellProbe.ProbeTree.probes (cont ((ov i).getD (memoryEquivMem S w M i)))
+        1 + ProbeTree.probes (cont ((ov i).getD (memoryEquivMem S w M i)))
           (fun j ↦ (ov j).getD (memoryEquivMem S w M j))
       cases hov : ov i with
       | none =>
@@ -633,7 +668,7 @@ private lemma cost_probeTreeToDTreeAux_le {α : Type} (t : Cslib.CellProbe.Probe
     | write i v =>
       rw [probeTreeToDTreeAux]
       change (probeTreeToDTreeAux (cont PUnit.unit) (Function.update ov i (some v))).cost M ≤
-        1 + Cslib.CellProbe.ProbeTree.probes (cont PUnit.unit)
+        1 + ProbeTree.probes (cont PUnit.unit)
           (Function.update (fun j ↦ (ov j).getD (memoryEquivMem S w M j)) i v)
       have hstep := ih PUnit.unit (Function.update ov i (some v))
       have hmem : (fun j ↦ (Function.update ov i (some v) j).getD (memoryEquivMem S w M j)) =
@@ -642,17 +677,17 @@ private lemma cost_probeTreeToDTreeAux_le {α : Type} (t : Cslib.CellProbe.Probe
       rw [hmem] at hstep
       omega
 
-/-- Convert any stateful `Cslib.CellProbe.ProbeTree S w α` into a pure read-only `DTree` with
+/-- Convert any stateful `ProbeTree S w α` into a pure read-only `DTree` with
 identical output and no greater probe cost. -/
-def DTree.ofProbeTree {α : Type} (t : Cslib.CellProbe.ProbeTree S w α) :
+def DTree.ofProbeTree {α : Type} (t : ProbeTree S w α) :
     DTree (Fin S) (Word w) α :=
   probeTreeToDTreeAux t (fun _ ↦ none)
 
-/-- Convert a `Cslib.CellProbe`-based static data structure `(preprocess, queryTree)` into a
+/-- Convert a `ProbeTree`-based static data structure `(preprocess, queryTree)` into a
 `StaticScheme`. -/
 def StaticScheme.ofProbeTrees {In Q Out : Type}
-    (preprocess : In → Cslib.CellProbe.Mem S w)
-    (queryTree : Q → Cslib.CellProbe.ProbeTree S w Out) :
+    (preprocess : In → CellMem S w)
+    (queryTree : Q → ProbeTree S w Out) :
     StaticScheme In Q Out S w where
   preprocess x := (memoryEquivMem S w).symm (preprocess x)
   queryTree q := DTree.ofProbeTree (queryTree q)
@@ -660,8 +695,8 @@ def StaticScheme.ofProbeTrees {In Q Out : Type}
 /-- `StaticScheme.ofProbeTrees` evaluates identically to `(queryTree q).eval (preprocess x)`. -/
 @[simp, grind =]
 theorem StaticScheme.ans_ofProbeTrees {In Q Out : Type}
-    (preprocess : In → Cslib.CellProbe.Mem S w)
-    (queryTree : Q → Cslib.CellProbe.ProbeTree S w Out) (x : In) (q : Q) :
+    (preprocess : In → CellMem S w)
+    (queryTree : Q → ProbeTree S w Out) (x : In) (q : Q) :
     (StaticScheme.ofProbeTrees preprocess queryTree).ans x q =
       (queryTree q).eval (preprocess x) := by
   rw [StaticScheme.ans_apply]
@@ -672,8 +707,8 @@ theorem StaticScheme.ans_ofProbeTrees {In Q Out : Type}
 /-- `StaticScheme.ofProbeTrees` never uses more probes than `(queryTree q).probes (preprocess x)`.
 -/
 theorem StaticScheme.probes_ofProbeTrees_le {In Q Out : Type}
-    (preprocess : In → Cslib.CellProbe.Mem S w)
-    (queryTree : Q → Cslib.CellProbe.ProbeTree S w Out) (x : In) (q : Q) :
+    (preprocess : In → CellMem S w)
+    (queryTree : Q → ProbeTree S w Out) (x : In) (q : Q) :
     (StaticScheme.ofProbeTrees preprocess queryTree).probes x q ≤
       (queryTree q).probes (preprocess x) := by
   rw [StaticScheme.probes_apply]
@@ -707,11 +742,11 @@ variable {Input Query Output : Type*} {S w T : ℕ}
 /-- Output answer produced by a non-adaptive scheme `D` on input `x` and query `q`. -/
 def NonAdaptiveScheme.ans (D : NonAdaptiveScheme Input Query Output S w T)
     (x : Input) (q : Query) : Output :=
-  D.decode q fun c ↦ D.preprocess x c.1
+  D.decode q fun c ↦ D.preprocess x c.val
 
 theorem NonAdaptiveScheme.ans_apply (D : NonAdaptiveScheme Input Query Output S w T)
     (x : Input) (q : Query) :
-    D.ans x q = D.decode q fun c ↦ D.preprocess x c.1 := by rfl
+    D.ans x q = D.decode q fun c ↦ D.preprocess x c.val := by rfl
 
 @[simp, grind =]
 theorem NonAdaptiveScheme.ans_mk (preprocess : Input → Memory S w)
@@ -719,7 +754,7 @@ theorem NonAdaptiveScheme.ans_mk (preprocess : Input → Memory S w)
     (decode : (q : Query) → (↥(probeCells q : Set (Fin S)) → Word w) → Output)
     (x : Input) (q : Query) :
     (NonAdaptiveScheme.mk preprocess probeCells hcard decode).ans x q =
-      decode q fun c ↦ preprocess x c.1 := by rfl
+      decode q fun c ↦ preprocess x c.val := by rfl
 
 /-- `D` solves `prob : Input → Query → Output` if `D.ans x q = prob x q` for all `x` and `q`. -/
 def NonAdaptiveScheme.Solves (D : NonAdaptiveScheme Input Query Output S w T)
@@ -1087,13 +1122,13 @@ restricted answer profiles occur. -/
 theorem StaticScheme.card_answerProfiles_le {Input Query Output : Type*} [DecidableEq Output]
     {S w : ℕ} {D : StaticScheme Input Query Output S w} {prob : Input → Query → Output}
     (hD : D.Solves prob) (s : Finset Input) (Q₀ : Finset Query) :
-    (s.image (fun x : Input ↦ fun q : Q₀ ↦ prob x q.1)).card ≤ 2 ^ (S * w) := by
-  let evalMem : Memory S w → (Q₀ → Output) := fun M q ↦ (D.queryTree q.1).eval M
-  have himg : s.image (fun x : Input ↦ fun q : Q₀ ↦ prob x q.1) =
+    (s.image (fun x : Input ↦ fun q : Q₀ ↦ prob x q.val)).card ≤ 2 ^ (S * w) := by
+  let evalMem : Memory S w → (Q₀ → Output) := fun M q ↦ (D.queryTree q.val).eval M
+  have himg : s.image (fun x : Input ↦ fun q : Q₀ ↦ prob x q.val) =
       (s.image D.preprocess).image evalMem := by
     rw [Finset.image_image]
     refine Finset.image_congr fun x _ ↦ ?_
-    funext q; exact (hD x q.1).symm
+    funext q; exact (hD x q.val).symm
   rw [himg]
   exact Finset.card_image_le.trans ((Finset.card_le_univ _).trans_eq (card_memory S w))
 
@@ -1120,15 +1155,15 @@ theorem NonAdaptiveScheme.card_restrictedProfiles_le {Input Query Output : Type*
     [DecidableEq Output] {S w T : ℕ} {D : NonAdaptiveScheme Input Query Output S w T}
     {prob : Input → Query → Output} (hD : D.Solves prob) (s : Finset Input) (Q₀ : Finset Query)
     (C₀ : Finset (Fin S)) (hC₀ : ∀ q ∈ Q₀, D.probeCells q ⊆ C₀) :
-    (s.image (fun x : Input ↦ fun q : Q₀ ↦ prob x q.1)).card ≤ 2 ^ (C₀.card * w) := by
-  let restrictMem : Input → (C₀ → Word w) := fun x c ↦ D.preprocess x c.1
+    (s.image (fun x : Input ↦ fun q : Q₀ ↦ prob x q.val)).card ≤ 2 ^ (C₀.card * w) := by
+  let restrictMem : Input → (C₀ → Word w) := fun x c ↦ D.preprocess x c.val
   let localEval : (C₀ → Word w) → (Q₀ → Output) := fun μ q ↦
-    D.decode q.1 fun c ↦ μ ⟨c.1, hC₀ q.1 q.2 c.2⟩
-  have himg : s.image (fun x : Input ↦ fun q : Q₀ ↦ prob x q.1) =
+    D.decode q.val fun c ↦ μ ⟨c.val, hC₀ q.val q.property c.property⟩
+  have himg : s.image (fun x : Input ↦ fun q : Q₀ ↦ prob x q.val) =
       (s.image restrictMem).image localEval := by
     rw [Finset.image_image]
     refine Finset.image_congr fun x _ ↦ ?_
-    funext q; exact (hD x q.1).symm
+    funext q; exact (hD x q.val).symm
   have hcardLocal : Fintype.card (C₀ → Word w) = 2 ^ (C₀.card * w) := by
     rw [Fintype.card_fun, card_word, Fintype.card_coe, ← pow_mul, mul_comm]
   rw [himg]
@@ -1143,9 +1178,9 @@ theorem card_finset_card_le_eq_sum_choose (S Q : ℕ) :
     (Finset.univ : Finset (Fin S)).powerset.filter fun C ↦ C.card ≤ Q
   have hcoe : Fintype.card {C : Finset (Fin S) // C.card ≤ Q} = smallSets.card := by
     rw [← Fintype.card_coe]
-    refine Fintype.card_congr ⟨fun x ↦ ⟨x.1, ?_⟩, fun x ↦ ⟨x.1, ?_⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    · simp [smallSets, x.2]
-    · exact (Finset.mem_filter.mp x.2).2
+    refine Fintype.card_congr ⟨fun x ↦ ⟨x.val, ?_⟩, fun x ↦ ⟨x.val, ?_⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    · simp [smallSets, x.property]
+    · exact (Finset.mem_filter.mp x.property).2
   have hpart : smallSets =
       (Finset.range (min Q S + 1)).biUnion fun j ↦
         (Finset.univ : Finset (Fin S)).powersetCard j := by
@@ -1188,12 +1223,12 @@ theorem sum_choose_le_exp_mul_pow (S : ℕ) {Q : ℕ} (hQ : 1 ≤ Q) :
   have hrS_le : (r + 1) ^ S ≤ Real.exp 1 ^ Q := by
     have h1 : (r + 1) ^ S ≤ (Real.exp r) ^ S :=
       pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp r) S
-    have h2 : (Real.exp r) ^ S = Real.exp (r * S) := by rw [← Real.exp_nat_mul]; ring_nf
+    have h2 : (Real.exp r) ^ S = Real.exp (r * S) := by rw [← Real.exp_natCast_mul]; ring_nf
     have h3 : r * S ≤ Q := by
       dsimp [r]; rw [div_mul_eq_mul_div, div_le_iff₀ hQSpos]
       nlinarith [Nat.cast_nonneg (α := ℝ) S, hQpos]
     have h4 : Real.exp (r * S) ≤ Real.exp 1 ^ Q := by
-      rw [← Real.exp_nat_mul, mul_one]; exact Real.exp_le_exp.mpr h3
+      rw [← Real.exp_natCast_mul, mul_one]; exact Real.exp_le_exp.mpr h3
     exact (h1.trans_eq h2).trans h4
   have hmul : (∑ j ∈ Finset.range (min Q S + 1), (Nat.choose S j : ℝ)) * r ^ Q ≤
       Real.exp 1 ^ Q := by

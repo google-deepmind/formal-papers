@@ -63,6 +63,11 @@ $K$-subsampled stationary Markov-to-i.i.d. trajectory coupling on finite state s
 - `ProbabilityTheory.witness_flipChainFinTwo_dyadic_coupling`,
   `ProbabilityTheory.not_exists_mixingDist_swapMatrixFinTwo_le_quarter`: concrete `Fin 2`
   positive and periodic counterexample witnesses.
+
+## References
+
+* Sreejeet Maity, Aritra Mitra, *Corruption-Tolerant Asynchronous Q-Learning with Near-Optimal
+  Rates*, arXiv:2509.08933 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,23 +422,23 @@ section SubsampledCoupling
 /-- The $K$-subsampled trajectory map on path space `ℕ → V`, extracting coordinates at times
 `0, K, 2K, …, (n - 1)K`. -/
 def subsampledPath {V : Type*} (K n : ℕ) (ω : ℕ → V) : Fin n → V :=
-  fun i ↦ ω (i.1 * K)
+  fun i ↦ ω (i.val * K)
 
 /-- Definitional equality for `ProbabilityTheory.subsampledPath`. -/
 theorem subsampledPath_def {V : Type*} (K n : ℕ) :
-    subsampledPath (V := V) K n = fun ω i ↦ ω (i.1 * K) :=
+    subsampledPath (V := V) K n = fun ω i ↦ ω (i.val * K) :=
   rfl
 
 /-- Coordinate evaluation of `ProbabilityTheory.subsampledPath`. -/
 @[simp, grind =]
 theorem subsampledPath_apply {V : Type*} (K n : ℕ) (ω : ℕ → V) (i : Fin n) :
-    subsampledPath K n ω i = ω (i.1 * K) :=
+    subsampledPath K n ω i = ω (i.val * K) :=
   rfl
 
 /-- `subsampledPath K n` is measurable for any measurable space `V`. -/
 theorem measurable_subsampledPath {V : Type*} [MeasurableSpace V] (K n : ℕ) :
     Measurable (subsampledPath (V := V) K n) :=
-  measurable_pi_iff.2 fun i ↦ measurable_pi_apply (i.1 * K)
+  measurable_pi_iff.2 fun i ↦ measurable_pi_apply (i.val * K)
 
 private lemma markovChainLaw_dirac_map_subsampledPath_singleton {V : Type*} [MeasurableSpace V]
     [MeasurableSingletonClass V] (x : V) (κ : Kernel V V) [IsMarkovKernel κ]

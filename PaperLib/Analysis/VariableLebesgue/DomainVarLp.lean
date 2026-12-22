@@ -31,6 +31,11 @@ $E \subseteq \mathbb{R}^n$ in Lean with standard Lean axioms.
   `MeasureTheory.VariableLebesgue.domModular_div_lt_top_of_domEssSup_lt_top`,
   `MeasureTheory.VariableLebesgue.separableSpace_varLp`,
   `MeasureTheory.VariableLebesgue.tendsto_ae_subseq_of_tendsto_varLp`.
+
+## References
+
+* David Cruz-Uribe, Michael Penrod, Scott Rodney, *Poincaré Inequalities and Neumann Problems
+  for the Variable Exponent Setting*, arXiv:2108.09514 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -249,7 +254,7 @@ noncomputable def toSubmoduleEquiv : VarLp p E ≃ₗ[ℝ] varLpSubmodule p E wh
   toFun f := ⟨f.toAEEqFun, f.domLpNorm_lt_top⟩
   map_add' _ _ := by ext1; rfl
   map_smul' _ _ := by ext1; rfl
-  invFun f := ⟨f.1, f.2⟩
+  invFun f := ⟨f.val, f.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 

@@ -52,6 +52,11 @@ lower bound and the Brégman–Minc perfect-matching upper bound from
 - `LatinSquare.exp_neg_two_mul_pow_le_count`, `LatinSquare.count_le_rpow_harmonic_mul`,
   `LatinSquare.count_rpow_isEquivalent`: explicit finite exponential bounds and the asymptotic
   formula `L(n)^{1 / n^2} ~ e^{-2} n`.
+
+## References
+
+* Mohammad Mahdian, Ebadollah S. Mahmoodian, *Sudoku Rectangle Completion*, arXiv:1704.08136
+  (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -113,14 +118,15 @@ theorem rectangleCount_pos {r n : ℕ} (hr : r ≤ n) : 0 < rectangleCount r n :
 /-- Canonical equivalence between `LatinSquare α` and `{L : α → α → α // IsLatinSquare L}`. -/
 def equivSubtype (α : Type*) : LatinSquare α ≃ {L : α → α → α // IsLatinSquare L} where
   toFun L := ⟨L, L.isLatinSquare⟩
-  invFun L := ⟨L.1, L.2.1, L.2.2⟩
+  invFun L := ⟨L.val, L.property.1, L.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Definitional unfolding of `LatinSquare.equivSubtype`. -/
 lemma equivSubtype_def (α : Type*) :
     equivSubtype α =
-      ⟨fun L ↦ ⟨L, L.isLatinSquare⟩, fun L ↦ ⟨L.1, L.2.1, L.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ :=
+      ⟨fun L ↦ ⟨L, L.isLatinSquare⟩, fun L ↦ ⟨L.val, L.property.1, L.property.2⟩,
+        fun _ ↦ rfl, fun _ ↦ rfl⟩ :=
   rfl
 
 /-- Evaluating `LatinSquare.equivSubtype α L` as a binary function recovers `L`. -/
@@ -128,11 +134,11 @@ lemma equivSubtype_def (α : Type*) :
 lemma equivSubtype_apply {α : Type*} (L : LatinSquare α) :
     (equivSubtype α L : α → α → α) = L := rfl
 
-/-- Evaluating `(LatinSquare.equivSubtype α).symm L` at `(i, j)` returns `L.1 i j`. -/
+/-- Evaluating `(LatinSquare.equivSubtype α).symm L` at `(i, j)` returns `L.val i j`. -/
 @[simp, grind =]
 lemma equivSubtype_symm_apply {α : Type*}
     (L : {L : α → α → α // IsLatinSquare L}) (i j : α) :
-    (equivSubtype α).symm L i j = L.1 i j := rfl
+    (equivSubtype α).symm L i j = L.val i j := rfl
 
 /-- The number `L(n)` of Latin squares of order `n` on `Fin n`. -/
 noncomputable def count (n : ℕ) : ℕ :=
@@ -300,8 +306,8 @@ theorem isRegularOfDegree_extensionGraph {r n : ℕ} {R : Fin r → Fin n → Fi
 private noncomputable def extensionFiberEquivBipartitePerm {r n : ℕ}
     (R : {R : Fin r → Fin n → Fin n // IsLatinRectangle R}) :
     {R' : {R' : Fin (r + 1) → Fin n → Fin n // IsLatinRectangle R'} //
-        (fun i ↦ R'.1 i.castSucc) = R.1} ≃
-      {g : Fin n ≃ Fin n // ∀ j : Fin n, (extensionGraph R.1).Adj (.inl j) (.inr (g j))} where
+        (fun i ↦ R'.val i.castSucc) = R.val} ≃
+      {g : Fin n ≃ Fin n // ∀ j : Fin n, (extensionGraph R.val).Adj (.inl j) (.inr (g j))} where
   toFun := fun ⟨⟨R', hR'⟩, hEq⟩ ↦
     ⟨Equiv.ofBijective (R' (Fin.last r))
         (Finite.injective_iff_bijective.mp (hR'.row_injective (Fin.last r))),
@@ -310,10 +316,10 @@ private noncomputable def extensionFiberEquivBipartitePerm {r n : ℕ}
           (congrFun (congrFun hEq i) j).trans hij
         exact Fin.castSucc_ne_last i (hR'.col_injective j hij')⟩
   invFun := fun ⟨g, hg⟩ ↦
-    ⟨⟨Fin.snoc R.1 g,
+    ⟨⟨Fin.snoc R.val g,
         ⟨fun k ↦ by
           cases k using Fin.lastCases with
-          | cast i => simpa [Fin.snoc_castSucc] using R.2.row_injective i
+          | cast i => simpa [Fin.snoc_castSucc] using R.property.row_injective i
           | last => simpa [Fin.snoc_last] using g.injective,
          fun j k₁ k₂ hk ↦ by
           cases k₁ using Fin.lastCases with
@@ -321,21 +327,21 @@ private noncomputable def extensionFiberEquivBipartitePerm {r n : ℕ}
             cases k₂ using Fin.lastCases with
             | cast i₂ =>
               simp only [Fin.snoc_castSucc] at hk
-              exact congrArg Fin.castSucc (R.2.col_injective j hk)
+              exact congrArg Fin.castSucc (R.property.col_injective j hk)
             | last =>
               simp only [Fin.snoc_castSucc, Fin.snoc_last] at hk
-              exact False.elim ((extensionGraph_adj_inl_inr R.1 j (g j)).mp (hg j) i₁ hk)
+              exact False.elim ((extensionGraph_adj_inl_inr R.val j (g j)).mp (hg j) i₁ hk)
           | last =>
             cases k₂ using Fin.lastCases with
             | cast i₂ =>
               simp only [Fin.snoc_castSucc, Fin.snoc_last] at hk
-              exact False.elim ((extensionGraph_adj_inl_inr R.1 j (g j)).mp (hg j) i₂ hk.symm)
+              exact False.elim ((extensionGraph_adj_inl_inr R.val j (g j)).mp (hg j) i₂ hk.symm)
             | last => rfl⟩⟩,
       funext fun i ↦ by simp [Fin.snoc_castSucc]⟩
   left_inv := fun ⟨⟨R', _⟩, hEq⟩ ↦ by
     apply Subtype.ext
     apply Subtype.ext
-    have hinit : Fin.init R' = R.1 := hEq
+    have hinit : Fin.init R' = R.val := hEq
     simp [← hinit]
   right_inv := fun ⟨g, _⟩ ↦ by
     apply Subtype.ext
@@ -346,7 +352,7 @@ private def sumRangeEquivBipartitePerm {r n : ℕ} (R : Fin r → Fin n → Fin 
     {f : Set.range (Sum.inl : Fin n → Fin n ⊕ Fin n) ≃
         Set.range (Sum.inr : Fin n → Fin n ⊕ Fin n) //
       ∀ x : Set.range (Sum.inl : Fin n → Fin n ⊕ Fin n),
-        (extensionGraph R).Adj x.1 (f x).1} ≃
+        (extensionGraph R).Adj x.val (f x).val} ≃
       {g : Fin n ≃ Fin n // ∀ j : Fin n, (extensionGraph R).Adj (.inl j) (.inr (g j))} :=
   let eInl : Fin n ≃ Set.range (Sum.inl : Fin n → Fin n ⊕ Fin n) :=
     { toFun := fun j ↦ ⟨.inl j, j, rfl⟩
@@ -368,7 +374,7 @@ private def sumRangeEquivBipartitePerm {r n : ℕ} (R : Fin r → Fin n → Fin 
         | .inl _, h => False.elim (by obtain ⟨s, hs⟩ := h; exact Sum.inr_ne_inl hs) }
   { toFun := fun ⟨f, hf⟩ ↦ ⟨(eInl.trans f).trans eInr.symm, fun j ↦ by
       have hfj := hf (eInl j)
-      have he : (f (eInl j)).1 = Sum.inr (eInr.symm (f (eInl j))) :=
+      have he : (f (eInl j)).val = Sum.inr (eInr.symm (f (eInl j))) :=
         (congrArg Subtype.val (eInr.apply_symm_apply (f (eInl j)))).symm
       rw [he] at hfj
       exact hfj⟩
@@ -383,14 +389,14 @@ perfect matchings of `LatinSquare.extensionGraph R`. -/
 theorem card_extension_fiber_eq_perfectMatchingCount {r n : ℕ}
     (R : {R : Fin r → Fin n → Fin n // IsLatinRectangle R}) :
     Nat.card {R' : {R' : Fin (r + 1) → Fin n → Fin n // IsLatinRectangle R'} //
-        (fun i ↦ R'.1 i.castSucc) = R.1} =
-      (extensionGraph R.1).perfectMatchingCount := by
+        (fun i ↦ R'.val i.castSucc) = R.val} =
+      (extensionGraph R.val).perfectMatchingCount := by
   have hcov : (Set.range (Sum.inl : Fin n → Fin n ⊕ Fin n)) ∪
       (Set.range (Sum.inr : Fin n → Fin n ⊕ Fin n)) = Set.univ := by
     ext u; cases u <;> simp
-  rw [(isBipartiteWith_extensionGraph R.1).perfectMatchingCount_eq_natCard_bipartiteEquiv hcov]
+  rw [(isBipartiteWith_extensionGraph R.val).perfectMatchingCount_eq_natCard_bipartiteEquiv hcov]
   exact Nat.card_congr
-    ((extensionFiberEquivBipartitePerm R).trans (sumRangeEquivBipartitePerm R.1).symm)
+    ((extensionFiberEquivBipartitePerm R).trans (sumRangeEquivBipartitePerm R.val).symm)
 
 private lemma isBipartiteWith_finset_extensionGraph {r n : ℕ} (R : Fin r → Fin n → Fin n) :
     (extensionGraph R).IsBipartiteWith
@@ -408,21 +414,21 @@ private lemma rectangleCount_succ_eq_sum (r n : ℕ)
     [Fintype {R : Fin r → Fin n → Fin n // IsLatinRectangle R}] :
     rectangleCount (r + 1) n =
       ∑ R : {R : Fin r → Fin n → Fin n // IsLatinRectangle R},
-        (extensionGraph R.1).perfectMatchingCount := by
+        (extensionGraph R.val).perfectMatchingCount := by
   classical
   let _ : Fintype {R' : Fin (r + 1) → Fin n → Fin n // IsLatinRectangle R'} :=
     Fintype.ofFinite _
   let _ : ∀ R : {R : Fin r → Fin n → Fin n // IsLatinRectangle R},
       Fintype {R' : {R' : Fin (r + 1) → Fin n → Fin n // IsLatinRectangle R'} //
-        (fun i ↦ R'.1 i.castSucc) = R.1} := fun _ ↦ Fintype.ofFinite _
+        (fun i ↦ R'.val i.castSucc) = R.val} := fun _ ↦ Fintype.ofFinite _
   rw [rectangleCount_def]
   let proj : {R' : Fin (r + 1) → Fin n → Fin n // IsLatinRectangle R'} →
       {R : Fin r → Fin n → Fin n // IsLatinRectangle R} :=
-    fun R' ↦ ⟨fun i ↦ R'.1 i.castSucc, R'.2.comp_injective (Fin.castSucc_injective r)⟩
+    fun R' ↦ ⟨fun i ↦ R'.val i.castSucc, R'.property.comp_injective (Fin.castSucc_injective r)⟩
   let sigmaEquiv :
       (Σ R : {R : Fin r → Fin n → Fin n // IsLatinRectangle R},
         {R' : {R' : Fin (r + 1) → Fin n → Fin n // IsLatinRectangle R'} //
-          (fun i ↦ R'.1 i.castSucc) = R.1}) ≃
+          (fun i ↦ R'.val i.castSucc) = R.val}) ≃
         {R' : Fin (r + 1) → Fin n → Fin n // IsLatinRectangle R'} :=
     (Equiv.sigmaCongrRight fun R ↦ Equiv.subtypeEquivRight fun R' ↦ by
       simp [proj, Subtype.ext_iff]).trans (Equiv.sigmaFiberEquiv proj)
@@ -444,8 +450,8 @@ theorem rectangleCount_mul_minBipartitePerfectMatchings_le (r n : ℕ) :
       smul_eq_mul]
   rw [hconst]
   refine Finset.sum_le_sum fun R _ ↦ ?_
-  exact (isBipartiteWith_finset_extensionGraph R.1).minBipartitePerfectMatchings_le
-    (finset_inl_union_inr n) (by simp) (by simp) (isRegularOfDegree_extensionGraph R.2)
+  exact (isBipartiteWith_finset_extensionGraph R.val).minBipartitePerfectMatchings_le
+    (finset_inl_union_inr n) (by simp) (by simp) (isRegularOfDegree_extensionGraph R.property)
 
 /-- Single-row extension upper bound: extending `r × n` Latin rectangles to `(r + 1) × n` Latin
 rectangles multiplies the count by at most `SimpleGraph.maxBipartitePerfectMatchings n (n - r)`. -/
@@ -461,8 +467,8 @@ theorem rectangleCount_le_mul_maxBipartitePerfectMatchings (r n : ℕ) :
       smul_eq_mul]
   rw [hconst]
   refine Finset.sum_le_sum fun R _ ↦ ?_
-  exact (isBipartiteWith_finset_extensionGraph R.1).le_maxBipartitePerfectMatchings
-    (finset_inl_union_inr n) (by simp) (by simp) (isRegularOfDegree_extensionGraph R.2)
+  exact (isBipartiteWith_finset_extensionGraph R.val).le_maxBipartitePerfectMatchings
+    (finset_inl_union_inr n) (by simp) (by simp) (isRegularOfDegree_extensionGraph R.property)
 
 private lemma insert_sub_succ_Ioc {k n : ℕ} (hk : k + 1 ≤ n) :
     Finset.Ioc (n - (k + 1)) n = insert (n - k) (Finset.Ioc (n - k) n) := by

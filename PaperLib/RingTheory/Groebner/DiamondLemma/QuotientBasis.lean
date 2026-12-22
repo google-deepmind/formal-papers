@@ -71,7 +71,7 @@ lemma basisQuotientRuleSubmodule_apply {w : ι → FreeMonoid X}
     {rhs : ι → MonoidAlgebra R (FreeMonoid X)}
     (h : IsCompl (irreducibleSubmodule R w) (ruleSubmodule R w rhs))
     (u : {U : FreeMonoid X // FreeMonoid.IsIrreducibleWord w U}) :
-    basisQuotientRuleSubmodule h u = Submodule.Quotient.mk (single u.1 1) := by
+    basisQuotientRuleSubmodule h u = Submodule.Quotient.mk (single u.val 1) := by
   simp only [basisQuotientRuleSubmodule, Module.Basis.map_apply,
     quotientRuleSubmoduleEquivIrreducible]
   change ((ruleSubmodule R w rhs).quotientEquivOfIsCompl (irreducibleSubmodule R w)
@@ -120,8 +120,8 @@ private def ruleRingConToQuotient (w : ι → FreeMonoid X)
     (ruleRingCon w rhs).Quotient →ₗ[R]
       (MonoidAlgebra R (FreeMonoid X) ⧸ ruleSubmodule R w rhs) where
   toFun := Quotient.lift Submodule.Quotient.mk fun _ _ h ↦ Quotient.sound h
-  map_add' := Quotient.ind₂' fun _ _ ↦ rfl
-  map_smul' _ := Quotient.ind' fun _ ↦ rfl
+  map_add' := Quotient.ind₂ fun _ _ ↦ rfl
+  map_smul' _ := Quotient.ind fun _ ↦ rfl
 
 private def ringQuotToRuleRingCon (w : ι → FreeMonoid X)
     (rhs : ι → MonoidAlgebra R (FreeMonoid X)) :
@@ -330,7 +330,7 @@ lemma basisRingQuot_apply {w : ι → FreeMonoid X} {rhs : ι → MonoidAlgebra 
       (MonoidAlgebra.ruleSubmodule R w rhs))
     (u : {U : FreeMonoid X // FreeMonoid.IsIrreducibleWord w U}) :
     basisRingQuot h u =
-      RingQuot.mkAlgHom R (RuleRel w rhs) (FreeMonoid.lift (FreeAlgebra.ι R) u.1) := by
+      RingQuot.mkAlgHom R (RuleRel w rhs) (FreeMonoid.lift (FreeAlgebra.ι R) u.val) := by
   apply (ringQuotEquivQuotientRuleSubmodule w rhs).injective
   rw [basisRingQuot, Module.Basis.map_apply, LinearEquiv.apply_symm_apply,
     MonoidAlgebra.basisQuotientRuleSubmodule_apply, ringQuotEquivQuotientRuleSubmodule_mkAlgHom,

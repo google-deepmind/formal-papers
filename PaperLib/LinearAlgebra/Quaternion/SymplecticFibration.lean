@@ -8,7 +8,8 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.Map
 import PaperLib.LinearAlgebra.Quaternion.RealEmbedding
 import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 import TauCeti.Analysis.Quaternion.UnitaryMatrix
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Reflector
 import TauCeti.Topology.Algebra.Group.Quotient.LocalSection
 import TauCeti.Topology.Homotopy.SerreFibration.Exact
 import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
@@ -41,6 +42,11 @@ algebra $\mathbb{H} = \mathbb{H}[\mathbb{R}]$ under standard Lean axioms:
   $\mathrm{Sp}(k) \to \mathrm{Sp}(k + 1)$, $B \mapsto \mathrm{diag}(1, B)$, with
   `Matrix.continuous_quatUnitaryBlockSuccHom` and
   `Matrix.injective_homotopyGroupMap_quatUnitaryBlockSuccHom`.
+
+## References
+
+* Michael Sebek, *Computing Left Eigenvalues of Quaternion Matrices*, arXiv:2603.00018 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,16 +72,16 @@ private theorem mulVec_op_smul_quat {m n : Type*} [Fintype n] (A : Matrix m n �
 private theorem quat_coe_mul_local (r s : ℝ) : ((r * s : ℝ) : ℍ[ℝ]) = (r : ℍ[ℝ]) * (s : ℍ[ℝ]) :=
   map_mul (algebraMap ℝ ℍ[ℝ]) r s
 
-private theorem spGroup_coe_inv {d : ℕ} (U : SpGroup d) : (U⁻¹).1 = star U.1 := by
-  have h1 : (U⁻¹).1 * U.1 = 1 := Subtype.ext_iff.mp (inv_mul_cancel U)
-  calc (U⁻¹).1 = (U⁻¹).1 * (U.1 * star U.1) := by rw [U.2.2, mul_one]
-    _ = ((U⁻¹).1 * U.1) * star U.1 := (Matrix.mul_assoc _ _ _).symm
-    _ = star U.1 := by rw [h1, one_mul]
+private theorem spGroup_coe_inv {d : ℕ} (U : SpGroup d) : (U⁻¹).val = star U.val := by
+  have h1 : (U⁻¹).val * U.val = 1 := Subtype.ext_iff.mp (inv_mul_cancel U)
+  calc (U⁻¹).val = (U⁻¹).val * (U.val * star U.val) := by rw [U.property.2, mul_one]
+    _ = ((U⁻¹).val * U.val) * star U.val := (Matrix.mul_assoc _ _ _).symm
+    _ = star U.val := by rw [h1, one_mul]
 
 private theorem continuousInv_spGroup (d : ℕ) : ContinuousInv (SpGroup d) where
   continuous_inv := by
     rw [continuous_induced_rng]
-    exact (continuous_star.comp continuous_subtype_val).congr fun U ↦ (spGroup_coe_inv U).symm
+    exact (continuous_star.comp continuous_subtypeVal).congr fun U ↦ (spGroup_coe_inv U).symm
 
 private theorem continuous_finset_sum_local {X Y ι : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [AddCommMonoid Y] [ContinuousAdd Y] (s : Finset ι) {f : ι → X → Y}
@@ -91,11 +97,11 @@ private theorem continuous_finset_sum_local {X Y ι : Type*} [TopologicalSpace X
 
 private theorem s3_star_mul_self (q : S3) : star (q : ℍ[ℝ]) * (q : ℍ[ℝ]) = 1 := by
   rw [Quaternion.star_mul_self, ← Quaternion.coe_one, Quaternion.coe_inj,
-    Quaternion.normSq_eq_norm_mul_self, mem_sphere_zero_iff_norm.mp q.2, one_mul]
+    Quaternion.normSq_eq_norm_mul_self, mem_sphere_zero_iff_norm.mp q.property, one_mul]
 
 private theorem s3_mul_star_self (q : S3) : (q : ℍ[ℝ]) * star (q : ℍ[ℝ]) = 1 := by
   simpa using s3_star_mul_self ⟨star (q : ℍ[ℝ]), by
-    rw [mem_sphere_zero_iff_norm, norm_star]; exact mem_sphere_zero_iff_norm.mp q.2⟩
+    rw [mem_sphere_zero_iff_norm, norm_star]; exact mem_sphere_zero_iff_norm.mp q.property⟩
 
 private theorem diagonal_mem_spGroup {d : ℕ} {f : Fin d → ℍ[ℝ]} (hf : ∀ i, ‖f i‖ = 1) :
     Matrix.diagonal f ∈ SpGroup d := by
@@ -132,7 +138,7 @@ private theorem norm_toLp_eq_one_iff_rightDot {d : ℕ} (u : Fin d → ℍ[ℝ])
 
 private def InFirstCols {d : ℕ} (G : Matrix (Fin d) (Fin d) ℍ[ℝ]) (k : ℕ)
     (v : Fin d → ℍ[ℝ]) : Prop :=
-  ∃ c : Fin d → ℍ[ℝ], (∀ m : Fin d, k ≤ m.1 → c m = 0) ∧ v = G *ᵥ c
+  ∃ c : Fin d → ℍ[ℝ], (∀ m : Fin d, k ≤ m.val → c m = 0) ∧ v = G *ᵥ c
 
 private theorem inFirstCols_sum {d : ℕ} {G : Matrix (Fin d) (Fin d) ℍ[ℝ]} {k : ℕ}
     {ι : Type*} (s : Finset ι) {f : ι → Fin d → ℍ[ℝ]}
@@ -171,13 +177,13 @@ private theorem gsStepVec_ne_zero {d : ℕ} {G : Matrix (Fin d) (Fin d) ℍ[ℝ]
   rcases hspan with ⟨c, hc, hGc⟩
   obtain ⟨u, rfl⟩ := hG
   let e : Fin d → ℍ[ℝ] := fun i ↦ if i = ⟨k, hk⟩ then 1 else 0
-  have he_col : u.1 *ᵥ e = u.1.col ⟨k, hk⟩ := funext fun i ↦ by
+  have he_col : u.val *ᵥ e = u.val.col ⟨k, hk⟩ := funext fun i ↦ by
     simp only [mulVec, dotProduct, e, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte, col_apply]
-  have hinv : (↑u⁻¹ : Matrix (Fin d) (Fin d) ℍ[ℝ]) * u.1 = 1 := Units.inv_mul u
+  have hinv : (↑u⁻¹ : Matrix (Fin d) (Fin d) ℍ[ℝ]) * u.val = 1 := Units.inv_mul u
   have h2 : e = c := by
-    calc e = ((↑u⁻¹ : Matrix (Fin d) (Fin d) ℍ[ℝ]) * u.1) *ᵥ e := by rw [hinv, one_mulVec]
-      _ = (↑u⁻¹ : Matrix (Fin d) (Fin d) ℍ[ℝ]) *ᵥ (u.1 *ᵥ c) := by
+    calc e = ((↑u⁻¹ : Matrix (Fin d) (Fin d) ℍ[ℝ]) * u.val) *ᵥ e := by rw [hinv, one_mulVec]
+      _ = (↑u⁻¹ : Matrix (Fin d) (Fin d) ℍ[ℝ]) *ᵥ (u.val *ᵥ c) := by
           rw [← mulVec_mulVec, he_col, hGc]
       _ = c := by rw [mulVec_mulVec, hinv, one_mulVec]
   have hk0 := congr_fun h2 ⟨k, hk⟩
@@ -282,21 +288,21 @@ private theorem gsPrefix_of_mem_unitary {d : ℕ} {U : Matrix (Fin d) (Fin d) �
 
 private theorem continuous_gsPrefix (d : ℕ) :
     ∀ (k : ℕ) (hk : k ≤ d),
-      Continuous fun G : { G : Matrix (Fin d) (Fin d) ℍ[ℝ] // IsUnit G } ↦ gsPrefix G.1 k hk
+      Continuous fun G : { G : Matrix (Fin d) (Fin d) ℍ[ℝ] // IsUnit G } ↦ gsPrefix G.val k hk
   | 0, _ => continuous_pi fun j ↦ Fin.elim0 j
   | k + 1, hk => by
     have ih := continuous_gsPrefix d k (Nat.le_of_succ_le hk)
     have hcol : Continuous fun G : { G : Matrix (Fin d) (Fin d) ℍ[ℝ] // IsUnit G } ↦
-        G.1.col ⟨k, hk⟩ :=
+        G.val.col ⟨k, hk⟩ :=
       continuous_pi fun i ↦
-        (continuous_apply_apply i (⟨k, hk⟩ : Fin d)).comp continuous_subtype_val
+        (continuous_apply_apply i (⟨k, hk⟩ : Fin d)).comp continuous_subtypeVal
     have hw : Continuous fun G : { G : Matrix (Fin d) (Fin d) ℍ[ℝ] // IsUnit G } ↦
-        gsStepVec G.1 k hk (gsPrefix G.1 k (Nat.le_of_succ_le hk)) := by
+        gsStepVec G.val k hk (gsPrefix G.val k (Nat.le_of_succ_le hk)) := by
       dsimp [gsStepVec]
       refine hcol.sub (continuous_finset_sum_local Finset.univ fun m _ ↦ ?_)
       have hm := (continuous_apply m).comp ih
       have hdot : Continuous fun G : { G : Matrix (Fin d) (Fin d) ℍ[ℝ] // IsUnit G } ↦
-          star (gsPrefix G.1 k (Nat.le_of_succ_le hk) m) ⬝ᵥ G.1.col ⟨k, hk⟩ :=
+          star (gsPrefix G.val k (Nat.le_of_succ_le hk) m) ⬝ᵥ G.val.col ⟨k, hk⟩ :=
         continuous_finset_sum_local Finset.univ fun r _ ↦
           (continuous_star.comp ((continuous_apply r).comp hm)).mul
             ((continuous_apply r).comp hcol)
@@ -304,9 +310,10 @@ private theorem continuous_gsPrefix (d : ℕ) :
       simp only [Pi.smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
       exact ((continuous_apply i).comp hm).mul hdot
     have hinv : Continuous fun G : { G : Matrix (Fin d) (Fin d) ℍ[ℝ] // IsUnit G } ↦
-        ‖WithLp.toLp 2 (gsStepVec G.1 k hk (gsPrefix G.1 k (Nat.le_of_succ_le hk)))‖⁻¹ :=
+        ‖WithLp.toLp 2 (gsStepVec G.val k hk (gsPrefix G.val k (Nat.le_of_succ_le hk)))‖⁻¹ :=
       ((PiLp.continuous_toLp 2 _).comp hw).norm.inv₀ fun G ↦ norm_ne_zero_iff.mpr fun h ↦
-        gsStepVec_ne_zero G.2 k hk _ (gsPrefix_inFirstCols G.2 k (Nat.le_of_succ_le hk))
+        gsStepVec_ne_zero G.property k hk _ (gsPrefix_inFirstCols G.property k
+            (Nat.le_of_succ_le hk))
           (WithLp.toLp_injective 2 h)
     refine continuous_pi fun j ↦ Fin.lastCases ?_ (fun i ↦ ?_) j
     · exact (hinv.smul hw).congr fun G ↦ by simp [gsPrefix]
@@ -316,10 +323,11 @@ private theorem continuous_gsPrefix (d : ℕ) :
 matrices onto the compact symplectic group `unitary (Matrix (Fin d) (Fin d) ℍ[ℝ])`. -/
 def quatGramSchmidtRetract (d : ℕ) (G : { G : Matrix (Fin d) (Fin d) ℍ[ℝ] // IsUnit G }) :
     unitary (Matrix (Fin d) (Fin d) ℍ[ℝ]) := by
-  let U : Matrix (Fin d) (Fin d) ℍ[ℝ] := Matrix.of fun i j ↦ gsPrefix G.1 d le_rfl j i
+  let U : Matrix (Fin d) (Fin d) ℍ[ℝ] := Matrix.of fun i j ↦ gsPrefix G.val d le_rfl j i
   have hU1 : Uᴴ * U = 1 := Matrix.ext fun i j ↦ by
     rw [Matrix.mul_apply, Matrix.one_apply]
-    simpa [U, dotProduct, Matrix.conjTranspose_apply] using gsPrefix_orthonormal G.2 d le_rfl i j
+    simpa [U, dotProduct, Matrix.conjTranspose_apply] using gsPrefix_orthonormal G.property d
+        le_rfl i j
   have hR1 : U.quatToRealᵀ * U.quatToReal = 1 := by
     rw [← quatToReal_conjTranspose, ← quatToReal_mul, hU1, quatToReal_one]
   have hU2 : U * Uᴴ = 1 := quatToReal_injective
@@ -355,31 +363,32 @@ private def e0SQuat (k : ℕ) : SQuat (k + 1) :=
     · intro h; exact (h (Finset.mem_univ 0)).elim)⟩
 
 private def spAct (k : ℕ) (G : SpGroup (k + 1)) (y : SQuat (k + 1)) : SQuat (k + 1) :=
-  ⟨TauCeti.quaternionUnitaryIsometry (Fin (k + 1)) G y.1, by
-    rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp y.2]⟩
+  ⟨TauCeti.quaternionUnitaryIsometry (Fin (k + 1)) G y.val, by
+    rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, mem_sphere_zero_iff_norm.mp
+        y.property]⟩
 
 private theorem ofLp_spAct (k : ℕ) (G : SpGroup (k + 1)) (y : SQuat (k + 1)) :
-    WithLp.ofLp (spAct k G y).1 = G.1 *ᵥ WithLp.ofLp y.1 := by
-  change WithLp.ofLp (TauCeti.quaternionUnitaryIsometry (Fin (k + 1)) G y.1) = _
+    WithLp.ofLp (spAct k G y).val = G.val *ᵥ WithLp.ofLp y.val := by
+  change WithLp.ofLp (TauCeti.quaternionUnitaryIsometry (Fin (k + 1)) G y.val) = _
   rw [TauCeti.quaternionUnitaryIsometry_apply, WithLp.ofLp_toLp]
 
 private def spEval (k : ℕ) (G : SpGroup (k + 1)) : SQuat (k + 1) := spAct k G (e0SQuat k)
 
 private theorem spEval_one (k : ℕ) : spEval k 1 = e0SQuat k := by
   apply Subtype.ext; apply WithLp.ofLp_injective
-  change WithLp.ofLp (spAct k 1 (e0SQuat k)).1 = _; rw [ofLp_spAct]; simp
+  change WithLp.ofLp (spAct k 1 (e0SQuat k)).val = _; rw [ofLp_spAct]; simp
 
 private theorem spEval_mul (k : ℕ) (A B : SpGroup (k + 1)) :
     spEval k (A * B) = spAct k A (spEval k B) := by
   apply Subtype.ext; apply WithLp.ofLp_injective
-  change WithLp.ofLp (spAct k (A * B) (e0SQuat k)).1 =
-    WithLp.ofLp (spAct k A (spAct k B (e0SQuat k))).1
+  change WithLp.ofLp (spAct k (A * B) (e0SQuat k)).val =
+    WithLp.ofLp (spAct k A (spAct k B (e0SQuat k))).val
   rw [ofLp_spAct, ofLp_spAct, ofLp_spAct, Submonoid.coe_mul, mulVec_mulVec]
 
 private theorem continuous_spAct (k : ℕ) :
     Continuous fun p : SpGroup (k + 1) × SQuat (k + 1) ↦ spAct k p.1 p.2 :=
   Continuous.subtype_mk (TauCeti.continuous_quaternionUnitaryIsometry_apply.comp
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))) _
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))) _
 
 private theorem continuous_spEval (k : ℕ) : Continuous (spEval k) :=
   (continuous_spAct k).comp (continuous_id.prodMk continuous_const)
@@ -403,7 +412,7 @@ theorem quatUnitaryBlockSuccHom_apply (k : ℕ) (B : unitary (Matrix (Fin k) (Fi
 /-- Continuity of the corner block stabilization homomorphism `Matrix.quatUnitaryBlockSuccHom`. -/
 theorem continuous_quatUnitaryBlockSuccHom (k : ℕ) : Continuous (quatUnitaryBlockSuccHom k) := by
   refine Continuous.subtype_mk (continuous_matrix fun i j ↦ ?_) _
-  have hval : Continuous fun B : SpGroup k ↦ B.1 := continuous_subtype_val
+  have hval : Continuous fun B : SpGroup k ↦ B.val := continuous_subtypeVal
   refine Fin.cases ?_ (fun i' ↦ ?_) i <;> refine Fin.cases ?_ (fun j' ↦ ?_) j
   · simpa [quatUnitaryBlockSuccHom, Matrix.unitaryProdBlockSucc_apply_zero_zero] using
       continuous_const
@@ -418,23 +427,23 @@ private theorem spEval_eq_e0_iff (k : ℕ) {G : SpGroup (k + 1)} :
     spEval k G = e0SQuat k ↔ G ∈ (quatUnitaryBlockSuccHom k).range := by
   constructor
   · intro hG
-    have hvec : G.1 *ᵥ Pi.single 0 1 = Pi.single 0 1 := by
-      have h1 := congr_arg (fun y : SQuat (k + 1) ↦ WithLp.ofLp y.1) hG
-      change WithLp.ofLp (spAct k G (e0SQuat k)).1 = _ at h1; rwa [ofLp_spAct] at h1
-    have hcol : ∀ j : Fin k, G.1 j.succ 0 = 0 := fun j ↦ by
+    have hvec : G.val *ᵥ Pi.single 0 1 = Pi.single 0 1 := by
+      have h1 := congr_arg (fun y : SQuat (k + 1) ↦ WithLp.ofLp y.val) hG
+      change WithLp.ofLp (spAct k G (e0SQuat k)).val = _ at h1; rwa [ofLp_spAct] at h1
+    have hcol : ∀ j : Fin k, G.val j.succ 0 = 0 := fun j ↦ by
       have hj := congr_fun hvec j.succ; rw [mulVec_single_one] at hj; simpa using hj
     obtain ⟨⟨c, B⟩, hcB⟩ :=
       (Matrix.mem_range_unitaryProdBlockSucc_iff (α := ℍ[ℝ]) (m := k)).mpr hcol
     have hc1 : c = 1 := Subtype.ext (by
       have h0 := congr_fun hvec 0; rw [mulVec_single_one] at h0
-      have h0' : (Matrix.unitaryProdBlockSucc ℍ[ℝ] k (c, B)).1 0 0 = 1 := by
+      have h0' : (Matrix.unitaryProdBlockSucc ℍ[ℝ] k (c, B)).val 0 0 = 1 := by
         rw [hcB]; simpa using h0
       rwa [Matrix.unitaryProdBlockSucc_apply_zero_zero] at h0')
     subst hc1; exact ⟨B, hcB⟩
   · rintro ⟨B, rfl⟩
     apply Subtype.ext; apply WithLp.ofLp_injective
-    change WithLp.ofLp (spAct k (quatUnitaryBlockSuccHom k B) (e0SQuat k)).1 = _
-    rw [ofLp_spAct]; change (quatUnitaryBlockSuccHom k B).1 *ᵥ Pi.single 0 1 = Pi.single 0 1
+    change WithLp.ofLp (spAct k (quatUnitaryBlockSuccHom k B) (e0SQuat k)).val = _
+    rw [ofLp_spAct]; change (quatUnitaryBlockSuccHom k B).val *ᵥ Pi.single 0 1 = Pi.single 0 1
     funext i; rw [mulVec_single_one]
     exact Fin.cases (by simp) (fun _ ↦ by simp) i
 
@@ -446,39 +455,39 @@ private theorem spEval_eq_iff (k : ℕ) (A B : SpGroup (k + 1)) :
     _ = spEval k B := by rw [← spEval_mul, mul_inv_cancel_left]
 
 private def sec0U (k : ℕ) (y : SQuat (k + 1)) : ℍ[ℝ] :=
-  ‖WithLp.ofLp y.1 0‖⁻¹ • star (WithLp.ofLp y.1 0)
+  ‖WithLp.ofLp y.val 0‖⁻¹ • star (WithLp.ofLp y.val 0)
 
 private def sec0V (k : ℕ) (y : SQuat (k + 1)) : Fin (k + 1) → ℍ[ℝ] :=
-  Pi.single 0 1 + MulOpposite.op (sec0U k y) • WithLp.ofLp y.1
+  Pi.single 0 1 + MulOpposite.op (sec0U k y) • WithLp.ofLp y.val
 
 private def sec0Mat (k : ℕ) (y : SQuat (k + 1)) : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ] :=
-  (1 - (1 + ‖WithLp.ofLp y.1 0‖)⁻¹ • Matrix.vecMulVec (sec0V k y) (star (sec0V k y))) *
+  (1 - (1 + ‖WithLp.ofLp y.val 0‖)⁻¹ • Matrix.vecMulVec (sec0V k y) (star (sec0V k y))) *
     Matrix.diagonal (Fin.cases (-star (sec0U k y)) fun _ ↦ 1)
 
-private theorem sec0U_norm {k : ℕ} {y : SQuat (k + 1)} (hy : WithLp.ofLp y.1 0 ≠ 0) :
+private theorem sec0U_norm {k : ℕ} {y : SQuat (k + 1)} (hy : WithLp.ofLp y.val 0 ≠ 0) :
     ‖sec0U k y‖ = 1 := by
-  have hr : 0 < ‖WithLp.ofLp y.1 0‖ := norm_pos_iff.mpr hy
+  have hr : 0 < ‖WithLp.ofLp y.val 0‖ := norm_pos_iff.mpr hy
   rw [sec0U, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le), norm_star,
     inv_mul_cancel₀ hr.ne']
 
-private theorem sec0Z0 {k : ℕ} {y : SQuat (k + 1)} (hy : WithLp.ofLp y.1 0 ≠ 0) :
-    WithLp.ofLp y.1 0 * sec0U k y = (‖WithLp.ofLp y.1 0‖ : ℍ[ℝ]) := by
-  have hr : 0 < ‖WithLp.ofLp y.1 0‖ := norm_pos_iff.mpr hy
+private theorem sec0Z0 {k : ℕ} {y : SQuat (k + 1)} (hy : WithLp.ofLp y.val 0 ≠ 0) :
+    WithLp.ofLp y.val 0 * sec0U k y = (‖WithLp.ofLp y.val 0‖ : ℍ[ℝ]) := by
+  have hr : 0 < ‖WithLp.ofLp y.val 0‖ := norm_pos_iff.mpr hy
   rw [sec0U, mul_smul_comm, Quaternion.self_mul_star, Quaternion.normSq_eq_norm_mul_self,
     Algebra.smul_def, Quaternion.algebraMap_def, ← quat_coe_mul_local, ← mul_assoc,
     inv_mul_cancel₀ hr.ne', one_mul]
 
-private theorem sec0Mat_mem_spGroup {k : ℕ} {y : SQuat (k + 1)} (hy : WithLp.ofLp y.1 0 ≠ 0) :
+private theorem sec0Mat_mem_spGroup {k : ℕ} {y : SQuat (k + 1)} (hy : WithLp.ofLp y.val 0 ≠ 0) :
     sec0Mat k y ∈ SpGroup (k + 1) := by
-  set r : ℝ := ‖WithLp.ofLp y.1 0‖
+  set r : ℝ := ‖WithLp.ofLp y.val 0‖
   have hr : 0 < r := norm_pos_iff.mpr hy
   have hu : ‖sec0U k y‖ = 1 := sec0U_norm hy
-  set z : Fin (k + 1) → ℍ[ℝ] := MulOpposite.op (sec0U k y) • WithLp.ofLp y.1
+  set z : Fin (k + 1) → ℍ[ℝ] := MulOpposite.op (sec0U k y) • WithLp.ofLp y.val
   have hz_sum : ∑ i : Fin (k + 1), Quaternion.normSq (z i) = 1 := by
-    have hy1 := mem_sphere_zero_iff_norm.mp y.2; rw [PiLp.norm_eq_of_L2] at hy1
+    have hy1 := mem_sphere_zero_iff_norm.mp y.property; rw [PiLp.norm_eq_of_L2] at hy1
     have hsq := congr_arg (· ^ 2) hy1
     rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _), one_pow] at hsq
-    calc ∑ i, Quaternion.normSq (z i) = ∑ i, ‖WithLp.ofLp y.1 i‖ ^ 2 :=
+    calc ∑ i, Quaternion.normSq (z i) = ∑ i, ‖WithLp.ofLp y.val i‖ ^ 2 :=
           Finset.sum_congr rfl fun i _ ↦ by
             simp [z, MulOpposite.smul_eq_mul_unop, Quaternion.normSq_eq_norm_mul_self, sq,
               norm_mul, hu]
@@ -487,7 +496,7 @@ private theorem sec0Mat_mem_spGroup {k : ℕ} {y : SQuat (k + 1)} (hy : WithLp.o
   have hv_dot : star (sec0V k y) ⬝ᵥ sec0V k y = algebraMap ℝ ℍ[ℝ] (2 * (1 + r)) := by
     rw [TauCeti.star_dotProduct_self_quaternion, Quaternion.algebraMap_def, Quaternion.coe_inj]
     have hv0 : Quaternion.normSq (sec0V k y 0) = (1 + r) ^ 2 := by
-      have h0 : sec0V k y 0 = ((1 + r : ℝ) : ℍ[ℝ]) := by simp [sec0V, z, hz0, Quaternion.coe_add]
+      have h0 : sec0V k y 0 = ((1 + r : ℝ) : ℍ[ℝ]) := by simp [sec0V, z, hz0]
       rw [h0, Quaternion.normSq_coe, sq]
     have hsplit := Finset.add_sum_erase Finset.univ (fun i ↦ Quaternion.normSq (z i))
       (Finset.mem_univ (0 : Fin (k + 1)))
@@ -507,13 +516,13 @@ private theorem sec0Mat_mem_spGroup {k : ℕ} {y : SQuat (k + 1)} (hy : WithLp.o
 
 private def spLocalSec0 (k : ℕ) (y : SQuat (k + 1)) : SpGroup (k + 1) := by
   classical
-  exact if hy : WithLp.ofLp y.1 0 = 0 then 1 else ⟨sec0Mat k y, sec0Mat_mem_spGroup hy⟩
+  exact if hy : WithLp.ofLp y.val 0 = 0 then 1 else ⟨sec0Mat k y, sec0Mat_mem_spGroup hy⟩
 
 private theorem continuousOn_spLocalSec0 (k : ℕ) :
-    ContinuousOn (spLocalSec0 k) { y : SQuat (k + 1) | WithLp.ofLp y.1 0 ≠ 0 } := by
-  let U : Set (SQuat (k + 1)) := { y | WithLp.ofLp y.1 0 ≠ 0 }
-  have hy0 : Continuous fun y : SQuat (k + 1) ↦ WithLp.ofLp y.1 0 :=
-    (continuous_apply 0).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val)
+    ContinuousOn (spLocalSec0 k) { y : SQuat (k + 1) | WithLp.ofLp y.val 0 ≠ 0 } := by
+  let U : Set (SQuat (k + 1)) := { y | WithLp.ofLp y.val 0 ≠ 0 }
+  have hy0 : Continuous fun y : SQuat (k + 1) ↦ WithLp.ofLp y.val 0 :=
+    (continuous_apply 0).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal)
   have hu : ContinuousOn (sec0U k) U :=
     (hy0.norm.continuousOn.inv₀ fun y hy ↦ norm_ne_zero_iff.mpr hy).smul
       (continuous_star.comp hy0).continuousOn
@@ -521,13 +530,13 @@ private theorem continuousOn_spLocalSec0 (k : ℕ) :
     continuousOn_const.add (continuousOn_pi.mpr fun i ↦ by
       simp only [Pi.smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
       exact (((continuous_apply i).comp ((PiLp.continuous_ofLp 2 _).comp
-        continuous_subtype_val)).continuousOn).mul hu)
-  have hc : ContinuousOn (fun y : SQuat (k + 1) ↦ (1 + ‖WithLp.ofLp y.1 0‖)⁻¹) U :=
+        continuous_subtypeVal)).continuousOn).mul hu)
+  have hc : ContinuousOn (fun y : SQuat (k + 1) ↦ (1 + ‖WithLp.ofLp y.val 0‖)⁻¹) U :=
     (continuousOn_const.add hy0.norm.continuousOn).inv₀ fun y _ ↦ by
-      dsimp only [Pi.add_apply]; linarith [norm_nonneg (WithLp.ofLp y.1 0)]
+      dsimp only [Pi.add_apply]; linarith [norm_nonneg (WithLp.ofLp y.val 0)]
   have hH : ContinuousOn (fun y : SQuat (k + 1) ↦
       (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℍ[ℝ]) -
-        (1 + ‖WithLp.ofLp y.1 0‖)⁻¹ • Matrix.vecMulVec (sec0V k y) (star (sec0V k y))) U :=
+        (1 + ‖WithLp.ofLp y.val 0‖)⁻¹ • Matrix.vecMulVec (sec0V k y) (star (sec0V k y))) U :=
     continuousOn_const.sub (hc.smul (continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j ↦
       ((continuous_apply i).comp_continuousOn hv).mul
         (continuous_star.comp_continuousOn ((continuous_apply j).comp_continuousOn hv))))
@@ -540,27 +549,27 @@ private theorem continuousOn_spLocalSec0 (k : ℕ) :
       · simpa [diagonal_apply_ne _ hij] using continuousOn_const
   rw [continuousOn_iff_continuous_domRestrict, continuous_induced_rng]
   exact continuousOn_iff_continuous_domRestrict.mp ((hH.mul hD).congr fun y hy ↦ by
-    change (spLocalSec0 k y).1 = sec0Mat k y; dsimp only [spLocalSec0]; rw [dite_eq_right hy])
+    change (spLocalSec0 k y).val = sec0Mat k y; dsimp only [spLocalSec0]; rw [dite_eq_right hy])
 
-private theorem spEval_spLocalSec0 (k : ℕ) {y : SQuat (k + 1)} (hy : WithLp.ofLp y.1 0 ≠ 0) :
+private theorem spEval_spLocalSec0 (k : ℕ) {y : SQuat (k + 1)} (hy : WithLp.ofLp y.val 0 ≠ 0) :
     spEval k (spLocalSec0 k y) = y := by
   apply Subtype.ext; apply WithLp.ofLp_injective
-  change WithLp.ofLp (spAct k (spLocalSec0 k y) (e0SQuat k)).1 = _; rw [ofLp_spAct]
-  have hsec : (spLocalSec0 k y).1 = sec0Mat k y := by
+  change WithLp.ofLp (spAct k (spLocalSec0 k y) (e0SQuat k)).val = _; rw [ofLp_spAct]
+  have hsec : (spLocalSec0 k y).val = sec0Mat k y := by
     dsimp only [spLocalSec0]; rw [dite_eq_right hy]
-  change (spLocalSec0 k y).1 *ᵥ Pi.single 0 1 = WithLp.ofLp y.1
+  change (spLocalSec0 k y).val *ᵥ Pi.single 0 1 = WithLp.ofLp y.val
   rw [hsec, sec0Mat, ← mulVec_mulVec]
   have hD : Matrix.diagonal (Fin.cases (-star (sec0U k y)) fun _ : Fin k ↦ (1 : ℍ[ℝ])) *ᵥ
       Pi.single 0 1 = MulOpposite.op (-star (sec0U k y)) • Pi.single 0 1 := funext fun i ↦ by
     rw [mulVec_diagonal]; exact Fin.cases (by simp) (fun _ ↦ by simp) i
   rw [hD, mulVec_op_smul_quat]
-  have h1r : 1 + ‖WithLp.ofLp y.1 0‖ ≠ 0 := by linarith [norm_nonneg (WithLp.ofLp y.1 0)]
-  have hv0 : star (sec0V k y 0) = ((1 + ‖WithLp.ofLp y.1 0‖ : ℝ) : ℍ[ℝ]) := by
-    have h0 : sec0V k y 0 = ((1 + ‖WithLp.ofLp y.1 0‖ : ℝ) : ℍ[ℝ]) := by
-      simp [sec0V, sec0Z0 hy, Quaternion.coe_add]
+  have h1r : 1 + ‖WithLp.ofLp y.val 0‖ ≠ 0 := by linarith [norm_nonneg (WithLp.ofLp y.val 0)]
+  have hv0 : star (sec0V k y 0) = ((1 + ‖WithLp.ofLp y.val 0‖ : ℝ) : ℍ[ℝ]) := by
+    have h0 : sec0V k y 0 = ((1 + ‖WithLp.ofLp y.val 0‖ : ℝ) : ℍ[ℝ]) := by
+      simp [sec0V, sec0Z0 hy]
     rw [h0, Quaternion.star_coe]
-  have hH : (1 - (1 + ‖WithLp.ofLp y.1 0‖)⁻¹ • Matrix.vecMulVec (sec0V k y) (star (sec0V k y))) *ᵥ
-      Pi.single 0 1 = -(MulOpposite.op (sec0U k y) • WithLp.ofLp y.1) := funext fun i ↦ by
+  have hH : (1 - (1 + ‖WithLp.ofLp y.val 0‖)⁻¹ • Matrix.vecMulVec (sec0V k y) (star (sec0V k y))) *ᵥ
+      Pi.single 0 1 = -(MulOpposite.op (sec0U k y) • WithLp.ofLp y.val) := funext fun i ↦ by
     rw [sub_mulVec, one_mulVec, smul_mulVec, mulVec_single_one]
     dsimp [Matrix.vecMulVec, Function.swap]
     rw [hv0, ← Quaternion.algebraMap_def, ← Algebra.commutes, ← Algebra.smul_def, smul_smul,
@@ -574,16 +583,16 @@ private theorem exists_trivialization_spEval (k : ℕ) (b : SQuat (k + 1)) :
     ∃ e : Bundle.Trivialization ((quatUnitaryBlockSuccHom k).range) (spEval k), b ∈ e.baseSet := by
   have : ContinuousInv (SpGroup (k + 1)) := continuousInv_spGroup (k + 1)
   obtain ⟨g, hg⟩ := TauCeti.exists_quaternionUnitaryIsometry_apply_single_eq (0 : Fin (k + 1))
-    (mem_sphere_zero_iff_norm.mp b.2)
+    (mem_sphere_zero_iff_norm.mp b.property)
   have hgb : spEval k g = b := Subtype.ext hg
-  let U0 : Set (SQuat (k + 1)) := { y | WithLp.ofLp y.1 0 ≠ 0 }
+  let U0 : Set (SQuat (k + 1)) := { y | WithLp.ofLp y.val 0 ≠ 0 }
   have hU0 : IsOpen U0 := isOpen_ne.preimage
-    ((continuous_apply 0).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val))
+    ((continuous_apply 0).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal))
   let Ub : Set (SQuat (k + 1)) := (fun y ↦ spAct k g⁻¹ y) ⁻¹' U0
   have hUb : IsOpen Ub :=
     hU0.preimage ((continuous_spAct k).comp (continuous_const.prodMk continuous_id))
   have hb_mem : b ∈ Ub := by
-    change WithLp.ofLp (spAct k g⁻¹ b).1 0 ≠ 0
+    change WithLp.ofLp (spAct k g⁻¹ b).val 0 ≠ 0
     rw [← hgb, ← spEval_mul, inv_mul_cancel, spEval_one]; simp [e0SQuat]
   let sb : SQuat (k + 1) → SpGroup (k + 1) := fun y ↦ g * spLocalSec0 k (spAct k g⁻¹ y)
   have hsb_cont : ContinuousOn sb Ub :=
@@ -594,7 +603,7 @@ private theorem exists_trivialization_spEval (k : ℕ) (b : SQuat (k + 1)) :
     change spEval k (g * spLocalSec0 k (spAct k g⁻¹ y)) = y
     rw [spEval_mul, spEval_spLocalSec0 k hy]
     apply Subtype.ext; apply WithLp.ofLp_injective
-    rw [ofLp_spAct, ofLp_spAct, spGroup_coe_inv, mulVec_mulVec (WithLp.ofLp y.1), g.2.2,
+    rw [ofLp_spAct, ofLp_spAct, spGroup_coe_inv, mulVec_mulVec (WithLp.ofLp y.val), g.property.2,
       one_mulVec]
   refine ⟨Subgroup.localSectionTrivializationOfCosetFibers (quatUnitaryBlockSuccHom k).range
     (continuous_spEval k) (spEval_eq_iff k) Ub hUb sb hsb_cont hsb_sec, ?_⟩
@@ -603,22 +612,22 @@ private theorem exists_trivialization_spEval (k : ℕ) (b : SQuat (k + 1)) :
 private def spFiberHomeomorph (k : ℕ) :
     ((_root_.TopCat.ofHom ⟨spEval k, continuous_spEval k⟩).fiber (e0SQuat k)) ≃ₜ SpGroup k where
   toFun A :=
-    ⟨A.1.1.submatrix Fin.succ Fin.succ, by
-      obtain ⟨B, hB⟩ := (spEval_eq_e0_iff k).mp A.2
-      have hsub : A.1.1.submatrix Fin.succ Fin.succ = B.1 := Matrix.ext fun i j ↦ by
+    ⟨A.val.val.submatrix Fin.succ Fin.succ, by
+      obtain ⟨B, hB⟩ := (spEval_eq_e0_iff k).mp A.property
+      have hsub : A.val.val.submatrix Fin.succ Fin.succ = B.val := Matrix.ext fun i j ↦ by
         rw [submatrix_apply, ← hB]; exact Matrix.unitaryProdBlockSucc_apply_succ_succ (1, B) i j
-      rw [hsub]; exact B.2⟩
+      rw [hsub]; exact B.property⟩
   invFun B := ⟨quatUnitaryBlockSuccHom k B, (spEval_eq_e0_iff k).mpr ⟨B, rfl⟩⟩
   left_inv A := by
-    obtain ⟨B, hB⟩ := (spEval_eq_e0_iff k).mp A.2
+    obtain ⟨B, hB⟩ := (spEval_eq_e0_iff k).mp A.property
     apply Subtype.ext; rw [← hB]
     exact congr_arg (quatUnitaryBlockSuccHom k) (Subtype.ext (Matrix.ext fun a b ↦ by
-      change A.1.1 a.succ b.succ = B.1 a b
+      change A.val.val a.succ b.succ = B.val a b
       rw [← hB]; exact Matrix.unitaryProdBlockSucc_apply_succ_succ (1, B) a b))
   right_inv B := Subtype.ext (Matrix.ext fun i j ↦
     Matrix.unitaryProdBlockSucc_apply_succ_succ (1, B) i j)
   continuous_toFun := Continuous.subtype_mk
-    (Continuous.matrix_submatrix (continuous_subtype_val.comp continuous_subtype_val) _ _) _
+    (Continuous.matrix_submatrix (continuous_subtypeVal.comp continuous_subtypeVal) _ _) _
   continuous_invFun := Continuous.subtype_mk (continuous_quatUnitaryBlockSuccHom k) _
 
 /-- For every $k \ge 1$, the corner block stabilization homomorphism

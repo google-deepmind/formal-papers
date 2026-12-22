@@ -46,6 +46,12 @@ necessity witnesses on `Fin 2`.
 - `Matrix.exists_singularValues_residual_sharpness_fin_two`,
   `Matrix.exists_nonHermitian_parlett_counterexample_fin_two`: concrete `2 × 2` sharpness and
   non-Hermitian necessity witnesses under standard Lean axioms.
+
+## References
+
+* Jens Winkler, Michael Denhard, Bernhard A. Schmitt, *Krylov Methods for Adjoint-Free Singular
+  Vector Based Perturbations in Dynamical Systems*, arXiv:2209.06326 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -153,8 +159,8 @@ theorem exists_mem_unitaryGroup_eq_mul_diagonal_singularValues (B : Matrix n n �
   let e : OrthonormalBasis (Fin (Fintype.card n)) 𝕜 (EuclideanSpace 𝕜 n) := b₀.reindex π
   obtain ⟨U₀, V₀, hfact⟩ :=
     (toEuclideanLin B).exists_linearIsometryEquiv_eq_comp_toLin_diagonal_comp e
-  obtain ⟨Ug, hUg⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective (ι := n) (𝕜 := 𝕜) U₀
-  obtain ⟨Wg, hWg⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective (ι := n) (𝕜 := 𝕜) V₀
+  obtain ⟨Ug, hUg⟩ := (UnitaryGroup.toLinearIsometryEquiv (ι := n) (𝕜 := 𝕜)).surjective U₀
+  obtain ⟨Wg, hWg⟩ := (UnitaryGroup.toLinearIsometryEquiv (ι := n) (𝕜 := 𝕜)).surjective V₀
   let d : n → 𝕜 := fun j ↦ ((toEuclideanLin B).singularValues (π j) : 𝕜)
   have hdiag : toLin e.toBasis e.toBasis
       (diagonal fun k : Fin (Fintype.card n) ↦ ((toEuclideanLin B).singularValues k : 𝕜)) =
@@ -167,7 +173,7 @@ theorem exists_mem_unitaryGroup_eq_mul_diagonal_singularValues (B : Matrix n n �
     have h2 : toEuclideanLin (diagonal d) (b₀ j) = d j • b₀ j := by
       rw [toEuclideanLin_eq_toLin_orthonormal, toLin_diagonal_apply_self]
     exact h1.trans h2.symm
-  refine ⟨(Ug : Matrix n n 𝕜), Ug.2, (Wg : Matrix n n 𝕜)ᴴ, (star Wg).2, ?_⟩
+  refine ⟨(Ug : Matrix n n 𝕜), Ug.property, (Wg : Matrix n n 𝕜)ᴴ, (star Wg).property, ?_⟩
   rw [conjTranspose_conjTranspose]
   apply toEuclideanLin.injective
   refine LinearMap.ext fun x ↦ ?_

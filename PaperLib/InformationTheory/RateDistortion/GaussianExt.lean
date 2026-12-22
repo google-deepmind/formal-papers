@@ -2,6 +2,7 @@ module
 
 public import PaperLib.InformationTheory.RateDistortion.BasicExtra
 public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
@@ -14,7 +15,8 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -28,10 +30,10 @@ Euclidean distortion $\rho(x, \hat{x}) = \|x - \hat{x}\|^2$.
 
 ## Main declarations
 - `InformationTheory.RateDistortion.squaredEuclideanDistortion`,
-  `InformationTheory.RateDistortion.posLog`,
   `InformationTheory.RateDistortion.waterFillDistortion`,
   `InformationTheory.RateDistortion.waterFillLevel`.
-- `InformationTheory.RateDistortion.rateDistortion_gaussianReal` (and zero-variance /
+- `InformationTheory.RateDistortion.mutualInfo_gaussianReal_backwardCoupling`,
+  `InformationTheory.RateDistortion.rateDistortion_gaussianReal` (and zero-variance /
   zero-distortion cases).
 - `InformationTheory.RateDistortion.rateDistortion_multivariateGaussian_eq_rateDistortion_pi`,
   `InformationTheory.RateDistortion.rateDistortion_multivariateGaussian_of_waterFill`,
@@ -40,6 +42,12 @@ Euclidean distortion $\rho(x, \hat{x}) = \|x - \hat{x}\|^2$.
   `InformationTheory.RateDistortion.rateDistortion_multivariateGaussian_of_div_le_det`.
 - `InformationTheory.RateDistortion.rateDistortion_multivariateGaussian_mono` and `Fin 2` regime
   witnesses.
+
+## References
+
+* Eric Wendel, John Baillieul, Joseph Hollmann, *On the complexity of linear systems: an
+  approach via rate distortion theory and emulating systems*, arXiv:2306.02435 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,32 +110,8 @@ theorem squaredEuclideanDistortion_map_isometry {E F : Type*} [SeminormedAddComm
     squaredEuclideanDistortion (e x) (e y) = squaredEuclideanDistortion x y := by
   simp only [squaredEuclideanDistortion_apply, ← dist_eq_norm, e.dist_eq]
 
-/-- Positive part of the natural logarithm, `posLog x = max 0 (Real.log x)`. -/
-noncomputable def posLog (x : ℝ) : ℝ := max 0 (Real.log x)
-
-/-- Unapplied definitional equality for `posLog`. -/
-theorem posLog_def : posLog = fun x ↦ max 0 (Real.log x) := (rfl)
-
-/-- Pointwise evaluation of `posLog`. -/
-@[simp, grind =] theorem posLog_apply (x : ℝ) : posLog x = max 0 (Real.log x) := (rfl)
-
-/-- `posLog` is everywhere nonnegative. -/
-theorem posLog_nonneg (x : ℝ) : 0 ≤ posLog x := le_max_left 0 _
-
-/-- `posLog x = 0` whenever `0 ≤ x ≤ 1`. -/
-theorem posLog_of_le_one {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : posLog x = 0 :=
-  max_eq_left (Real.log_nonpos hx0 hx1)
-
-/-- `posLog x = Real.log x` whenever `1 ≤ x`. -/
-theorem posLog_of_one_le {x : ℝ} (hx : 1 ≤ x) : posLog x = Real.log x :=
-  max_eq_right (Real.log_nonneg hx)
-
-/-- `posLog` is monotone on `(0, ∞)`. -/
-theorem posLog_le_posLog {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) : posLog x ≤ posLog y :=
-  max_le_max_left 0 (Real.log_le_log hx hxy)
-
-private lemma posLog_div_self (x : ℝ) : posLog (x / x) = 0 := by
-  by_cases h : x = 0 <;> simp [h, posLog_apply]
+private lemma posLog_div_self (x : ℝ) : Real.posLog (x / x) = 0 := by
+  by_cases h : x = 0 <;> simp [h, Real.posLog_zero, Real.posLog_one]
 
 end DistortionAndPosLog
 
@@ -307,54 +291,78 @@ private lemma map_add_fst_eq_withDensity (m : ℝ) (w : ℝ≥0) {dNN : ℝ≥0}
   · simp [hy, show Prod.mk y ⁻¹' ((fun p : ℝ × ℝ ↦ (p.1 + p.2, p.1)) ⁻¹' (A ×ˢ B)) = ∅ by
       ext z; simp [hy]]
 
-private lemma scalar_backward_coupling {m : ℝ} {v : ℝ≥0} {D : ℝ} (hD : 0 < D) (hDv : D < v) :
-    ∃ π : Measure (ℝ × ℝ), IsProbabilityMeasure π ∧ π.fst = gaussianReal m v ∧
-      expectedDistortion (fun x y : ℝ ↦ (x - y) ^ 2) π ≤ ENNReal.ofReal D ∧
-      mutualInfo π = ENNReal.ofReal (2⁻¹ * Real.log ((v : ℝ) / D)) := by
-  have hv : v ≠ 0 := NNReal.coe_ne_zero.mp (hD.trans hDv).ne'
-  set dNN : ℝ≥0 := Real.toNNReal D; set w : ℝ≥0 := Real.toNNReal ((v : ℝ) - D)
-  have hdNN_coe : (dNN : ℝ) = D := Real.coe_toNNReal D hD.le
-  have hdNN_ne : dNN ≠ 0 := NNReal.coe_ne_zero.mp (hdNN_coe.symm ▸ hD.ne')
+/-- Exact mutual information of the additive Gaussian backward test-channel coupling
+`((gaussianReal m w).prod (gaussianReal 0 d)).map (fun p ↦ (p.1 + p.2, p.1))`: for any mean `m`,
+reconstruction variance `w`, and positive distortion variance `d ≠ 0`,
+`mutualInfo π = ENNReal.ofReal (2⁻¹ * Real.log (((w + d : ℝ≥0) : ℝ) / d))`. -/
+theorem mutualInfo_gaussianReal_backwardCoupling (m : ℝ) (w : ℝ≥0) {d : ℝ≥0} (hd : d ≠ 0) :
+    mutualInfo (((gaussianReal m w).prod (gaussianReal 0 d)).map
+      fun p : ℝ × ℝ ↦ (p.1 + p.2, p.1)) =
+      ENNReal.ofReal (2⁻¹ * Real.log (((w + d : ℝ≥0) : ℝ) / (d : ℝ))) := by
+  set v : ℝ≥0 := w + d
+  have hv : v ≠ 0 := by simp [v, hd]
+  have hd_pos : (0 : ℝ) < d := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hd)
   have hf : Measurable fun p : ℝ × ℝ ↦ (p.1 + p.2, p.1) := by fun_prop
-  set π := ((gaussianReal m w).prod (gaussianReal 0 dNN)).map fun p ↦ (p.1 + p.2, p.1)
+  set π := ((gaussianReal m w).prod (gaussianReal 0 d)).map fun p ↦ (p.1 + p.2, p.1)
   have hπ_prob : IsProbabilityMeasure π := isProbabilityMeasure_map_of_measurable hf
   have hπ_fst : π.fst = gaussianReal m v := by
     rw [Measure.fst, Measure.map_map measurable_fst hf]
-    change (gaussianReal m w) ∗ (gaussianReal 0 dNN) = gaussianReal m v
-    rw [gaussianReal_conv_gaussianReal, add_zero, show w + dNN = v from NNReal.coe_injective (by
-      simp [w, Real.coe_toNNReal _ (by linarith : 0 ≤ (v : ℝ) - D), hdNN_coe])]
+    change (gaussianReal m w) ∗ (gaussianReal 0 d) = gaussianReal m v
+    rw [gaussianReal_conv_gaussianReal, add_zero]
   have hπ_snd : π.snd = gaussianReal m w := by
     rw [Measure.snd, Measure.map_map measurable_snd hf]
-    change ((gaussianReal m w).prod (gaussianReal 0 dNN)).map Prod.fst = _
+    change ((gaussianReal m w).prod (gaussianReal 0 d)).map Prod.fst = _
     rw [Measure.map_fst_prod, measure_univ, one_smul]
-  have hdist_eq : expectedDistortion (fun x y : ℝ ↦ (x - y) ^ 2) π = ENNReal.ofReal D := by
+  have hdist_eq : expectedDistortion (fun x y : ℝ ↦ (x - y) ^ 2) π = ENNReal.ofReal (d : ℝ) := by
     rw [expectedDistortion_def, lintegral_map measurable_ofReal_sub_sq hf]
     simp only [add_sub_cancel_left]
     rw [lintegral_prod_symm (fun p : ℝ × ℝ ↦ ENNReal.ofReal (p.2 ^ 2))
       (ENNReal.measurable_ofReal.comp (measurable_snd.pow_const 2)).aemeasurable]
-    simp only [lintegral_const, measure_univ, mul_one, lintegral_sq_gaussianReal_zero, hdNN_coe]
+    simp only [lintegral_const, measure_univ, mul_one, lintegral_sq_gaussianReal_zero]
   have hdist_ne_top := hdist_eq ▸ ENNReal.ofReal_ne_top; set μref := π.fst.prod π.snd
-  obtain ⟨_, _, hQ_μ⟩ := reverse_gaussian_ref hv hdNN_ne π hπ_fst
+  obtain ⟨_, _, hQ_μ⟩ := reverse_gaussian_ref hv hd π hπ_fst
   have hπ_eq_μ : π = μref.withDensity
-      fun p ↦ ENNReal.ofReal (Real.exp (-scalarQuadLogRatio m v dNN p)) := by
+      fun p ↦ ENNReal.ofReal (Real.exp (-scalarQuadLogRatio m v d p)) := by
     rw [show μref = π.fst.prod π.snd from rfl, ← hQ_μ, reverseGaussRef, hπ_snd]
-    exact map_add_fst_eq_withDensity m w hdNN_ne
+    exact map_add_fst_eq_withDensity m w hd
   have hπ_ac : π ≪ μref := by rw [hπ_eq_μ]; exact withDensity_absolutelyContinuous _ _
-  have hllr : llr π μref =ᵐ[π] fun p ↦ -scalarQuadLogRatio m v dNN p := hπ_ac.ae_le (by
+  have hllr : llr π μref =ᵐ[π] fun p ↦ -scalarQuadLogRatio m v d p := hπ_ac.ae_le (by
     rw [hπ_eq_μ]; exact TauCeti.llr_withDensity_exp
-      (measurable_scalarQuadLogRatio m v dNN).neg.aemeasurable)
-  obtain ⟨hint_φ, hint_φ_eq⟩ := integrable_and_integral_quad_scalar hv hdNN_ne hπ_fst
+      (measurable_scalarQuadLogRatio m v d).neg.aemeasurable)
+  obtain ⟨hint_φ, hint_φ_eq⟩ := integrable_and_integral_quad_scalar hv hd hπ_fst
     (integrable_sub_sq_of_expectedDistortion_ne_top hdist_ne_top)
   have hint_llr : Integrable (llr π μref) π := (integrable_congr hllr).mpr hint_φ.neg
   have hmi_ne_top : mutualInfo π ≠ ∞ := by rw [mutualInfo_def]; exact klDiv_ne_top hπ_ac hint_llr
-  refine ⟨π, hπ_prob, hπ_fst, hdist_eq.le, ?_⟩
   rw [← ENNReal.ofReal_toReal hmi_ne_top, mutualInfo_def, show π.fst.prod π.snd = μref from rfl,
     toReal_klDiv hπ_ac hint_llr, probReal_univ, probReal_univ, add_sub_cancel_right,
     integral_congr_ae hllr, integral_neg, hint_φ_eq,
-    show ∫ p, (p.1 - p.2) ^ 2 ∂π = D by
+    show ∫ p, (p.1 - p.2) ^ 2 ∂π = (d : ℝ) by
       rw [← toReal_expectedDistortion_of_integrable (fun _ _ ↦ sq_nonneg _)
         (integrable_sub_sq_of_expectedDistortion_ne_top hdist_ne_top),
-        hdist_eq, ENNReal.toReal_ofReal hD.le], hdNN_coe]; simp
+        hdist_eq, ENNReal.toReal_ofReal hd_pos.le]]
+  simp [v]
+
+private lemma scalar_backward_coupling {m : ℝ} {v : ℝ≥0} {D : ℝ} (hD : 0 < D) (hDv : D < v) :
+    ∃ π : Measure (ℝ × ℝ), IsProbabilityMeasure π ∧ π.fst = gaussianReal m v ∧
+      expectedDistortion (fun x y : ℝ ↦ (x - y) ^ 2) π ≤ ENNReal.ofReal D ∧
+      mutualInfo π = ENNReal.ofReal (2⁻¹ * Real.log ((v : ℝ) / D)) := by
+  set dNN : ℝ≥0 := Real.toNNReal D; set w : ℝ≥0 := Real.toNNReal ((v : ℝ) - D)
+  have hdNN_coe : (dNN : ℝ) = D := Real.coe_toNNReal D hD.le
+  have hdNN_ne : dNN ≠ 0 := NNReal.coe_ne_zero.mp (hdNN_coe.symm ▸ hD.ne')
+  have hwd : w + dNN = v := NNReal.coe_injective (by
+    simp [w, Real.coe_toNNReal _ (by linarith : 0 ≤ (v : ℝ) - D), hdNN_coe])
+  have hf : Measurable fun p : ℝ × ℝ ↦ (p.1 + p.2, p.1) := by fun_prop
+  set π := ((gaussianReal m w).prod (gaussianReal 0 dNN)).map fun p ↦ (p.1 + p.2, p.1)
+  refine ⟨π, isProbabilityMeasure_map_of_measurable hf, ?_, ?_, ?_⟩
+  · rw [Measure.fst, Measure.map_map measurable_fst hf]
+    change (gaussianReal m w) ∗ (gaussianReal 0 dNN) = gaussianReal m v
+    rw [gaussianReal_conv_gaussianReal, add_zero, hwd]
+  · rw [expectedDistortion_def, lintegral_map measurable_ofReal_sub_sq hf]
+    simp only [add_sub_cancel_left]
+    rw [lintegral_prod_symm (fun p : ℝ × ℝ ↦ ENNReal.ofReal (p.2 ^ 2))
+      (ENNReal.measurable_ofReal.comp (measurable_snd.pow_const 2)).aemeasurable]
+    simp [lintegral_sq_gaussianReal_zero, hdNN_coe]
+  · simpa only [hwd, hdNN_coe] using mutualInfo_gaussianReal_backwardCoupling m w hdNN_ne
 
 /-- A degenerate univariate Gaussian (`v = 0`) is a Dirac mass and has rate–distortion `0` for
 every distortion threshold `D`. -/
@@ -369,7 +377,7 @@ theorem rateDistortion_gaussianReal_zero_var (m D : ℝ) :
 theorem rateDistortion_gaussianReal_zero (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     rateDistortion (gaussianReal m v) (fun x y : ℝ ↦ (x - y) ^ 2) 0 = ∞ := by
   rw [← top_le_iff, le_rateDistortion_iff]; intro π hprob hfst hdist
-  rw [ENNReal.ofReal_zero, le_zero_iff, expectedDistortion_def] at hdist
+  rw [ENNReal.ofReal_zero, nonpos_iff_eq_zero, expectedDistortion_def] at hdist
   let Δ : Set (ℝ × ℝ) := {p | p.1 = p.2}
   have hΔ : MeasurableSet Δ := (isClosed_eq continuous_fst continuous_snd).measurableSet
   have hπ_Δ : π Δ = 1 := by
@@ -387,12 +395,13 @@ theorem rateDistortion_gaussianReal_zero (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) 
 /-- **Scalar Gaussian rate–distortion theorem**: for any mean `m : ℝ`, variance `v : ℝ≥0`, and
 positive distortion threshold `D > 0`,
 `rateDistortion (gaussianReal m v) (fun x y ↦ (x - y) ^ 2) D =
-  ENNReal.ofReal (2⁻¹ * posLog (v / D))`. -/
+  ENNReal.ofReal (2⁻¹ * Real.posLog (v / D))`. -/
 theorem rateDistortion_gaussianReal (m : ℝ) (v : ℝ≥0) {D : ℝ} (hD : 0 < D) :
     rateDistortion (gaussianReal m v) (fun x y : ℝ ↦ (x - y) ^ 2) D =
-      ENNReal.ofReal (2⁻¹ * posLog ((v : ℝ) / D)) := by
+      ENNReal.ofReal (2⁻¹ * Real.posLog ((v : ℝ) / D)) := by
   by_cases hDv : (v : ℝ) ≤ D
-  · rw [posLog_of_le_one (div_nonneg v.coe_nonneg hD.le) ((div_le_one hD).mpr hDv),
+  · rw [(Real.posLog_eq_zero_iff _).mpr
+        (by rw [abs_of_nonneg (div_nonneg v.coe_nonneg hD.le)]; exact (div_le_one hD).mpr hDv),
       mul_zero, ENNReal.ofReal_zero]
     refine rateDistortion_eq_zero_of_const_le measurable_sub_sq_real m ?_
     rw [← ofReal_integral_eq_lintegral_ofReal
@@ -401,7 +410,7 @@ theorem rateDistortion_gaussianReal (m : ℝ) (v : ℝ≥0) {D : ℝ} (hD : 0 < 
       integral_sub_sq_eq_variance_add_sq (memLp_id_gaussianReal 2) m,
       variance_id_gaussianReal, integral_id_gaussianReal]; simpa using ENNReal.ofReal_le_ofReal hDv
   · have hDv' := not_le.mp hDv; have hv : v ≠ 0 := NNReal.coe_ne_zero.mp (hD.trans hDv').ne'
-    rw [posLog_of_one_le ((one_le_div hD).mpr hDv'.le)]
+    rw [Real.posLog_eq_log (le_trans ((one_le_div hD).mpr hDv'.le) (le_abs_self _))]
     refine le_antisymm ?_ (le_rateDistortion_iff.mpr fun π hprob hfst hdist ↦ ?_)
     · obtain ⟨π, _, hfst, hdist, hmi⟩ := scalar_backward_coupling (m := m) hD hDv'
       exact (rateDistortion_le_of_coupling π hfst hdist).trans hmi.le
@@ -420,7 +429,7 @@ theorem rateDistortion_gaussianReal (m : ℝ) (v : ℝ≥0) {D : ℝ} (hD : 0 < 
 /-- Scalar Gaussian rate–distortion theorem stated with `squaredEuclideanDistortion`. -/
 theorem rateDistortion_gaussianReal_squaredEuclidean (m : ℝ) (v : ℝ≥0) {D : ℝ} (hD : 0 < D) :
     rateDistortion (gaussianReal m v) squaredEuclideanDistortion D =
-      ENNReal.ofReal (2⁻¹ * posLog ((v : ℝ) / D)) := by
+      ENNReal.ofReal (2⁻¹ * Real.posLog ((v : ℝ) / D)) := by
   rw [show (squaredEuclideanDistortion (E := ℝ)) = fun x y : ℝ ↦ (x - y) ^ 2 from
     funext₂ squaredEuclideanDistortion_real]; exact rateDistortion_gaussianReal m v hD
 
@@ -638,7 +647,7 @@ private lemma rateDistortion_pi_gaussianReal_of_waterFill
     (hθ : ∑ i, waterFillDistortion σSq θ i = D) :
     rateDistortion (Measure.pi fun i : ι ↦ gaussianReal 0 (Real.toNNReal (σSq i)))
         (fun x y : ι → ℝ ↦ ∑ i : ι, (x i - y i) ^ 2) D =
-      ENNReal.ofReal (2⁻¹ * ∑ i : ι, posLog (σSq i / waterFillDistortion σSq θ i)) := by
+      ENNReal.ofReal (2⁻¹ * ∑ i : ι, Real.posLog (σSq i / waterFillDistortion σSq θ i)) := by
   set Dwf := waterFillDistortion σSq θ; set v : ι → ℝ≥0 := fun i ↦ Real.toNNReal (σSq i)
   have hv_coe : ∀ i, (v i : ℝ) = σSq i := fun i ↦ Real.coe_toNNReal _ (hσ i)
   have hθ_pos : 0 < θ := by
@@ -649,13 +658,14 @@ private lemma rateDistortion_pi_gaussianReal_of_waterFill
   · have hcoord : ∀ i, ∃ πi : Measure (ℝ × ℝ), IsProbabilityMeasure πi ∧
         πi.fst = gaussianReal 0 (v i) ∧
         expectedDistortion (fun x y : ℝ ↦ (x - y) ^ 2) πi ≤ ENNReal.ofReal (Dwf i) ∧
-        mutualInfo πi = ENNReal.ofReal (2⁻¹ * posLog (σSq i / Dwf i)) := fun i ↦ by
+        mutualInfo πi = ENNReal.ofReal (2⁻¹ * Real.posLog (σSq i / Dwf i)) := fun i ↦ by
       by_cases hact : θ < σSq i
       · have hDi : Dwf i = θ := min_eq_left hact.le
         obtain ⟨πi, hprob, hfst, hdist, hmi⟩ :=
           scalar_backward_coupling (m := 0) (v := v i) hθ_pos (by rwa [hv_coe])
         refine ⟨πi, hprob, hfst, by rwa [hDi], ?_⟩
-        rw [hDi, posLog_of_one_le ((one_le_div hθ_pos).mpr hact.le)]; simpa [hv_coe] using hmi
+        rw [hDi, Real.posLog_eq_log (le_trans ((one_le_div hθ_pos).mpr hact.le) (le_abs_self _))]
+        simpa [hv_coe] using hmi
       · have hDi : Dwf i = σSq i := min_eq_right (not_lt.mp hact)
         refine ⟨(gaussianReal 0 (v i)).prod (Measure.dirac 0), inferInstance,
           by rw [Measure.fst, Measure.map_fst_prod, measure_univ, one_smul],
@@ -691,7 +701,7 @@ private lemma rateDistortion_pi_gaussianReal_of_waterFill
         multiInfo_pi, zero_add, Finset.sum_congr rfl fun i _ ↦ by
           rw [(measurePreserving_eval πi i).map_eq, ← mutualInfo_def]]
       simp_rw [hmi_i]
-      rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ mul_nonneg (by positivity) (posLog_nonneg _)),
+      rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ mul_nonneg (by positivity) Real.posLog_nonneg),
         ← Finset.mul_sum]
   · by_cases htop : mutualInfo π = ∞; · simp [htop]
     let πi : ι → Measure (ℝ × ℝ) := fun i ↦ π.map fun p ↦ (p.1 i, p.2 i)
@@ -710,7 +720,7 @@ private lemma rateDistortion_pi_gaussianReal_of_waterFill
         ((expectedDistortion_sum_eq π).symm.le.trans hdist)
       rw [ENNReal.toReal_sum (fun i _ ↦ hdist_i i), ENNReal.toReal_ofReal hD.le] at hto
       simpa only [hd_eq] using hto
-    have hcoord_lb : ∀ i, 2⁻¹ * posLog (σSq i / Dwf i) + (Dwf i - d i) / (2 * θ) ≤
+    have hcoord_lb : ∀ i, 2⁻¹ * Real.posLog (σSq i / Dwf i) + (Dwf i - d i) / (2 * θ) ≤
         (mutualInfo (πi i)).toReal := fun i ↦ by
       have : IsProbabilityMeasure (πi i) := isProbabilityMeasure_map_of_measurable (by fun_prop)
       have hfst_i := fst_map_eval_pair hfst i
@@ -720,7 +730,7 @@ private lemma rateDistortion_pi_gaussianReal_of_waterFill
           (hdist_i i) (hmi_i i)
         rw [hv_coe] at hlb
         rwa [show Dwf i = θ from min_eq_left hact.le,
-          posLog_of_one_le ((one_le_div hθ_pos).mpr hact.le)]
+          Real.posLog_eq_log (le_trans ((one_le_div hθ_pos).mpr hact.le) (le_abs_self _))]
       · rw [show Dwf i = σSq i from min_eq_right (not_lt.mp hact), posLog_div_self, mul_zero,
           zero_add]
         by_cases hd_le : d i < σSq i
@@ -796,12 +806,12 @@ theorem rateDistortion_multivariateGaussian_zero [Nonempty ι]
 
 /-- **Multivariate Gaussian reverse water-filling theorem** (explicit level): for mean `μ`,
 positive-semidefinite covariance `S`, `D > 0`, and `∑ i, min θ (λ_i(S)) = D`,
-`R(D) = ENNReal.ofReal (2⁻¹ * ∑ i, posLog (λ_i(S) / min θ (λ_i(S))))`. -/
+`R(D) = ENNReal.ofReal (2⁻¹ * ∑ i, Real.posLog (λ_i(S) / min θ (λ_i(S))))`. -/
 theorem rateDistortion_multivariateGaussian_of_waterFill
     (μ : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {D θ : ℝ}
     (hD : 0 < D) (hθ : ∑ i, waterFillDistortion hS.isHermitian.eigenvalues θ i = D) :
     rateDistortion (multivariateGaussian μ S) squaredEuclideanDistortion D =
-      ENNReal.ofReal (2⁻¹ * ∑ i : ι, posLog (hS.isHermitian.eigenvalues i /
+      ENNReal.ofReal (2⁻¹ * ∑ i : ι, Real.posLog (hS.isHermitian.eigenvalues i /
         waterFillDistortion hS.isHermitian.eigenvalues θ i)) := by
   rw [rateDistortion_multivariateGaussian_eq_rateDistortion_pi μ hS D]
   exact rateDistortion_pi_gaussianReal_of_waterFill
@@ -812,7 +822,7 @@ theorem rateDistortion_multivariateGaussian_of_waterFill
 theorem rateDistortion_multivariateGaussian
     (μ : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {D : ℝ} (hD : 0 < D) :
     rateDistortion (multivariateGaussian μ S) squaredEuclideanDistortion D =
-      ENNReal.ofReal (2⁻¹ * ∑ i : ι, posLog (hS.isHermitian.eigenvalues i /
+      ENNReal.ofReal (2⁻¹ * ∑ i : ι, Real.posLog (hS.isHermitian.eigenvalues i /
         waterFillDistortion hS.isHermitian.eigenvalues
           (waterFillLevel hS.isHermitian.eigenvalues D) i)) := by
   by_cases hle : D ≤ ∑ i, hS.isHermitian.eigenvalues i
@@ -841,10 +851,10 @@ theorem rateDistortion_multivariateGaussian_of_div_le [Nonempty ι]
   rw [rateDistortion_multivariateGaussian_of_waterFill (θ := θ) μ hS.posSemidef hD (by
     simp_rw [hmin]; simp [θ, Finset.sum_const, nsmul_eq_mul, mul_div_cancel₀ _ hc.ne'])]
   congr 2
-  simp_rw [fun i ↦ show posLog (hS.isHermitian.eigenvalues i /
+  simp_rw [fun i ↦ show Real.posLog (hS.isHermitian.eigenvalues i /
       waterFillDistortion hS.isHermitian.eigenvalues θ i) =
       Real.log (hS.isHermitian.eigenvalues i) - Real.log θ by
-    rw [hmin i, posLog_of_one_le ((one_le_div hθ).mpr (hsmall i)),
+    rw [hmin i, Real.posLog_eq_log (le_trans ((one_le_div hθ).mpr (hsmall i)) (le_abs_self _)),
       Real.log_div (hS.eigenvalues_pos i).ne' hθ.ne']]
   rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
     ← Real.log_prod (fun i _ ↦ (hS.eigenvalues_pos i).ne'),
@@ -942,9 +952,7 @@ theorem rateDistortion_multivariateGaussian_mono
           gaussianReal 0 (Real.toNNReal (hS.isHermitian.eigenvalues i))).map ePi by
         rw [show (fun i : ι ↦ gaussianReal 0 (Real.toNNReal (hS.isHermitian.eigenvalues i))) =
             fun i ↦ gaussianReal 0 (Real.toNNReal (hS.isHermitian.eigenvalues₀ (e.symm i))) from
-          funext fun i ↦ by
-            simpa [e] using congrArg (fun t ↦ gaussianReal 0 (Real.toNNReal t))
-              (hS.isHermitian.eigenvalues_apply_equivOfCardEq (e.symm i))]
+          rfl]
         exact (Measure.pi_map_piCongrLeft e.symm _).symm]
     refine (rateDistortion_map _ ePi ePi _ measurable_sum_sub_sq _ (fun x y ↦
       Fintype.sum_equiv e (fun k ↦ (ePi x k - ePi y k) ^ 2) (fun i ↦ (x i - y i) ^ 2)
@@ -965,9 +973,9 @@ private lemma posDef_diag_four_one : (Matrix.diagonal ![(4 : ℝ), 1]).PosDef :=
 private lemma sum_posLog_waterFill_diag_four_one (θ : ℝ) :
     (∑ i : Fin 2, waterFillDistortion posDef_diag_four_one.isHermitian.eigenvalues θ i =
         min θ 4 + min θ 1) ∧
-      (∑ i : Fin 2, posLog (posDef_diag_four_one.isHermitian.eigenvalues i /
+      (∑ i : Fin 2, Real.posLog (posDef_diag_four_one.isHermitian.eigenvalues i /
           waterFillDistortion posDef_diag_four_one.isHermitian.eigenvalues θ i) =
-        posLog (4 / min θ 4) + posLog (1 / min θ 1)) := by
+        Real.posLog (4 / min θ 4) + Real.posLog (1 / min θ 1)) := by
   set ev := posDef_diag_four_one.isHermitian.eigenvalues
   have htr : ev 0 + ev 1 = 4 + 1 := by
     simpa [Matrix.trace, Matrix.diag, Fin.sum_univ_two] using
@@ -990,8 +998,8 @@ theorem rateDistortion_multivariateGaussian_diag_two_active_inactive
   obtain ⟨hsum, hrate⟩ := sum_posLog_waterFill_diag_four_one 2
   rw [rateDistortion_multivariateGaussian_of_waterFill (θ := 2) μ posDef_diag_four_one.posSemidef
       (by norm_num) (by rw [hsum]; norm_num),
-    hrate, show (4 : ℝ) / min 2 4 = 2 by norm_num, posLog_of_one_le (by norm_num),
-    show (1 : ℝ) / min 2 1 = 1 by norm_num, posLog_of_le_one zero_le_one le_rfl, add_zero]
+    hrate, show (4 : ℝ) / min 2 4 = 2 by norm_num, Real.posLog_eq_log (by norm_num),
+    show (1 : ℝ) / min 2 1 = 1 by norm_num, Real.posLog_one, add_zero]
 
 /-- Non-vacuity witness for the small-distortion log-determinant regime on `Fin 2`: for
 `S = diag(4, 1)` at `D = 1` (`θ = 1/2`), both modes are active and
@@ -1003,8 +1011,8 @@ theorem rateDistortion_multivariateGaussian_diag_two_small
   obtain ⟨hsum, hrate⟩ := sum_posLog_waterFill_diag_four_one (2⁻¹ : ℝ)
   rw [rateDistortion_multivariateGaussian_of_waterFill (θ := (2⁻¹ : ℝ)) μ
       posDef_diag_four_one.posSemidef (by norm_num) (by rw [hsum]; norm_num),
-    hrate, show (4 : ℝ) / min (2⁻¹ : ℝ) 4 = 8 by norm_num, posLog_of_one_le (by norm_num),
-    show (1 : ℝ) / min (2⁻¹ : ℝ) 1 = 2 by norm_num, posLog_of_one_le (by norm_num),
+    hrate, show (4 : ℝ) / min (2⁻¹ : ℝ) 4 = 8 by norm_num, Real.posLog_eq_log (by norm_num),
+    show (1 : ℝ) / min (2⁻¹ : ℝ) 1 = 2 by norm_num, Real.posLog_eq_log (by norm_num),
     show (8 : ℝ) = 2 ^ (3 : ℕ) by norm_num, Real.log_pow]
   congr 1; push_cast; ring
 

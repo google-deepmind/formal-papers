@@ -30,6 +30,11 @@ measurable orbit equivalence.
   set invariance, and ergodicity for setoids, bridged to countable group actions.
 - `Setoid.MeasurableOrbitEquiv`: measurable orbit equivalence and transfer of `[[E]]`, `[E]`,
   measure preservation, and ergodicity.
+
+## References
+
+* Sergey Bezuglyi, Palle E. T. Jorgensen, *IFS measures on generalized Bratteli diagrams*,
+  arXiv:2210.14059 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +90,7 @@ class IsCountableBorel {X : Type*} [MeasurableSpace X] (E : Setoid X) : Prop whe
 theorem isCountableBorel_iff {X : Type*} [MeasurableSpace X] (E : Setoid X) :
     E.IsCountableBorel ↔
       MeasurableSet {p : X × X | E p.1 p.2} ∧ ∀ x : X, {y : X | E x y}.Countable :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.measurableSet_graph, h.countable_equivClass⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 /-- A setoid `E` on a measurable space `X` is countably measurably generated if there exists a
 sequence of measurable maps `ψ : ℕ → X → X` generating every `E`-equivalence class. -/
@@ -98,7 +103,7 @@ class IsCountablyMeasurablyGenerated {X : Type*} [MeasurableSpace X] (E : Setoid
 theorem isCountablyMeasurablyGenerated_iff {X : Type*} [MeasurableSpace X] (E : Setoid X) :
     E.IsCountablyMeasurablyGenerated ↔
       ∃ ψ : ℕ → X → X, (∀ n, Measurable (ψ n)) ∧ ∀ x y, E x y ↔ ∃ n : ℕ, y = ψ n x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_measurable_generators, fun h ↦ ⟨h⟩⟩
 
 /-- On a measurable space with measurable diagonal, every countably measurably generated setoid is
 a countable Borel equivalence relation. -/
@@ -235,7 +240,7 @@ theorem measurableSet_source_inter_preimage (θ : PartialBorelEquiv E) {S : Set 
       (Subtype.val : θ.source → X) '' ((fun x : θ.source ↦ θ x) ⁻¹' S) := by
     ext x; simp [and_comm]
   rw [heq]
-  exact (MeasurableEmbedding.subtype_coe θ.measurableSet_source).measurableSet_image.2
+  exact (MeasurableEmbedding.subtypeVal θ.measurableSet_source).measurableSet_image.2
     (θ.measurable_toFun hS)
 
 /-- The image under `θ` of any measurable subset `C ⊆ θ.source` is measurable. -/
@@ -252,7 +257,7 @@ theorem measurableSet_image_of_subset_source (θ : PartialBorelEquiv E) {C : Set
     · rintro ⟨⟨y, hy⟩, hyC, rfl⟩
       exact ⟨θ.invFun y, hyC, θ.right_inv' hy⟩
   rw [heq]
-  exact (MeasurableEmbedding.subtype_coe θ.measurableSet_target).measurableSet_image.2
+  exact (MeasurableEmbedding.subtypeVal θ.measurableSet_target).measurableSet_image.2
     (θ.measurable_invFun hC)
 
 /-- Identity element of `[[E]]`. -/
@@ -260,8 +265,8 @@ protected def refl (E : Setoid X) : PartialBorelEquiv E where
   toPartialEquiv := PartialEquiv.refl X
   measurableSet_source := MeasurableSet.univ
   measurableSet_target := MeasurableSet.univ
-  measurable_toFun := measurable_subtype_coe
-  measurable_invFun := measurable_subtype_coe
+  measurable_toFun := measurable_subtypeVal
+  measurable_invFun := measurable_subtypeVal
   rel_toFun x _ := E.refl x
 
 /-- The domain of `PartialBorelEquiv.refl E` is `Set.univ`. -/
@@ -333,18 +338,18 @@ protected def trans (θ₁ θ₂ : PartialBorelEquiv E) : PartialBorelEquiv E wh
   measurableSet_target := θ₂.symm.measurableSet_source_inter_preimage θ₁.measurableSet_target
   measurable_toFun := by
     let g₁ : (θ₁.toPartialEquiv.trans θ₂.toPartialEquiv).source → θ₁.source :=
-      fun x ↦ ⟨x.1, x.2.1⟩
+      fun x ↦ ⟨x.val, x.property.1⟩
     let g₂ : (θ₁.toPartialEquiv.trans θ₂.toPartialEquiv).source → θ₂.source :=
-      fun x ↦ ⟨θ₁ (g₁ x), x.2.2⟩
-    have hg₁ : Measurable g₁ := Measurable.subtype_mk measurable_subtype_coe
+      fun x ↦ ⟨θ₁ (g₁ x), x.property.2⟩
+    have hg₁ : Measurable g₁ := Measurable.subtype_mk measurable_subtypeVal
     have hg₂ : Measurable g₂ := Measurable.subtype_mk (θ₁.measurable_toFun.comp hg₁)
     exact θ₂.measurable_toFun.comp hg₂
   measurable_invFun := by
     let g₁ : (θ₁.toPartialEquiv.trans θ₂.toPartialEquiv).target → θ₂.target :=
-      fun y ↦ ⟨y.1, y.2.1⟩
+      fun y ↦ ⟨y.val, y.property.1⟩
     let g₂ : (θ₁.toPartialEquiv.trans θ₂.toPartialEquiv).target → θ₁.target :=
-      fun y ↦ ⟨θ₂.symm (g₁ y), y.2.2⟩
-    have hg₁ : Measurable g₁ := Measurable.subtype_mk measurable_subtype_coe
+      fun y ↦ ⟨θ₂.symm (g₁ y), y.property.2⟩
+    have hg₁ : Measurable g₁ := Measurable.subtype_mk measurable_subtypeVal
     have hg₂ : Measurable g₂ := Measurable.subtype_mk (θ₂.measurable_invFun.comp hg₁)
     exact θ₁.measurable_invFun.comp hg₂
   rel_toFun x hx := E.trans (θ₁.rel_toFun x hx.1) (θ₂.rel_toFun (θ₁ x) hx.2)
@@ -379,13 +384,13 @@ def restrict (θ : PartialBorelEquiv E) {C : Set X} (hC : MeasurableSet C)
   measurableSet_source := hC
   measurableSet_target := θ.measurableSet_image_of_subset_source hC hsub
   measurable_toFun := by
-    let inc : C → θ.source := fun x ↦ ⟨x.1, hsub x.2⟩
-    have hinc : Measurable inc := Measurable.subtype_mk measurable_subtype_coe
+    let inc : C → θ.source := fun x ↦ ⟨x.val, hsub x.property⟩
+    have hinc : Measurable inc := Measurable.subtype_mk measurable_subtypeVal
     exact θ.measurable_toFun.comp hinc
   measurable_invFun := by
     let inc : (θ '' C : Set X) → θ.target := fun y ↦
-      ⟨y.1, by obtain ⟨x, hx, hxy⟩ := y.2; exact hxy ▸ θ.map_source (hsub hx)⟩
-    have hinc : Measurable inc := Measurable.subtype_mk measurable_subtype_coe
+      ⟨y.val, by obtain ⟨x, hx, hxy⟩ := y.property; exact hxy ▸ θ.map_source (hsub hx)⟩
+    have hinc : Measurable inc := Measurable.subtype_mk measurable_subtypeVal
     exact θ.measurable_invFun.comp hinc
   rel_toFun x hx := θ.rel_toFun x (hsub hx)
 
@@ -438,12 +443,12 @@ theorem mem_borelFullGroup_iff {E : Setoid X} {g : X ≃ᵐ X} :
 
 /-- Canonical embedding of `borelFullGroup E` into `PartialBorelEquiv E`. -/
 def toPartialBorelEquiv {E : Setoid X} (g : borelFullGroup E) : PartialBorelEquiv E where
-  toPartialEquiv := g.1.toEquiv.toPartialEquiv
+  toPartialEquiv := g.val.toEquiv.toPartialEquiv
   measurableSet_source := MeasurableSet.univ
   measurableSet_target := MeasurableSet.univ
-  measurable_toFun := g.1.measurable.comp measurable_subtype_coe
-  measurable_invFun := g.1.symm.measurable.comp measurable_subtype_coe
-  rel_toFun x _ := g.2 x
+  measurable_toFun := g.val.measurable.comp measurable_subtypeVal
+  measurable_invFun := g.val.symm.measurable.comp measurable_subtypeVal
+  rel_toFun x _ := g.property x
 
 /-- The domain of `Setoid.toPartialBorelEquiv g` is `Set.univ`. -/
 @[simp, grind =]
@@ -458,7 +463,7 @@ theorem target_toPartialBorelEquiv {E : Setoid X} (g : borelFullGroup E) :
 /-- Pointwise evaluation of `Setoid.toPartialBorelEquiv g`. -/
 @[simp, grind =]
 theorem toPartialBorelEquiv_apply {E : Setoid X} (g : borelFullGroup E) (x : X) :
-    toPartialBorelEquiv g x = g.1 x := by rfl
+    toPartialBorelEquiv g x = g.val x := by rfl
 
 /-- Injectivity of `Setoid.toPartialBorelEquiv`. -/
 theorem toPartialBorelEquiv_injective {E : Setoid X} :
@@ -645,20 +650,20 @@ theorem isMeasurePreserving_orbitRel [MeasurableEq X] (μ : Measure X)
   classical
   intro θ C hC hsub
   obtain ⟨γ, hγ⟩ := exists_surjective_nat G
-  let inc : C → θ.source := fun x ↦ ⟨x.1, hsub x.2⟩
-  have hinc : Measurable inc := Measurable.subtype_mk measurable_subtype_coe
+  let inc : C → θ.source := fun x ↦ ⟨x.val, hsub x.property⟩
+  have hinc : Measurable inc := Measurable.subtype_mk measurable_subtypeVal
   let fC : C → X := fun x ↦ θ (inc x)
   have hfC : Measurable fC := θ.measurable_toFun.comp hinc
   let D : ℕ → Set C := fun k ↦
-    {x : C | fC x = γ k • x.1} \ ⋃ j : Fin k, {x : C | fC x = γ j.1 • x.1}
+    {x : C | fC x = γ k • x.val} \ ⋃ j : Fin k, {x : C | fC x = γ j.val • x.val}
   have hD_meas : ∀ k, MeasurableSet (D k) := fun k ↦
-    (measurableSet_eq_fun hfC ((measurable_const_smul (γ k)).comp measurable_subtype_coe)).diff
+    (measurableSet_eq_fun hfC ((measurable_const_smul (γ k)).comp measurable_subtypeVal)).diff
       (MeasurableSet.iUnion fun j : Fin k ↦
-        measurableSet_eq_fun hfC ((measurable_const_smul (γ j.1)).comp measurable_subtype_coe))
+        measurableSet_eq_fun hfC ((measurable_const_smul (γ j.val)).comp measurable_subtypeVal))
   let Cseq : ℕ → Set X := fun k ↦ Subtype.val '' D k
   have hCseq_meas : ∀ k, MeasurableSet (Cseq k) := fun k ↦
-    (MeasurableEmbedding.subtype_coe hC).measurableSet_image.2 (hD_meas k)
-  have hCseq_sub : ∀ k, Cseq k ⊆ C := fun k ↦ by rintro _ ⟨x, _, rfl⟩; exact x.2
+    (MeasurableEmbedding.subtypeVal hC).measurableSet_image.2 (hD_meas k)
+  have hCseq_sub : ∀ k, Cseq k ⊆ C := fun k ↦ by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hCseq_disj : Pairwise (Disjoint on Cseq) := by
     intro i j hij
     rw [Function.onFun, Set.disjoint_left]
@@ -679,18 +684,18 @@ theorem isMeasurePreserving_orbitRel [MeasurableEq X] (μ : Measure X)
     refine mem_iUnion.2 ⟨Nat.find hex, ⟨x, hx⟩, ⟨Nat.find_spec hex, ?_⟩, rfl⟩
     intro hmem
     obtain ⟨j, hj⟩ := mem_iUnion.1 hmem
-    exact Nat.find_min hex j.2 hj
+    exact Nat.find_min hex j.isLt hj
   have himg_eq : ∀ k, θ.toPartialEquiv '' Cseq k = (fun x ↦ (γ k)⁻¹ • x) ⁻¹' Cseq k := fun k ↦ by
     ext y; constructor
     · rintro ⟨x, ⟨z, hz, rfl⟩, rfl⟩
-      have hθ : θ z.1 = γ k • z.1 := hz.1
+      have hθ : θ z.val = γ k • z.val := hz.1
       rw [PartialBorelEquiv.coe_toPartialEquiv, hθ, mem_preimage, inv_smul_smul]
       exact ⟨z, hz, rfl⟩
     · intro hy
       refine ⟨(γ k)⁻¹ • y, hy, ?_⟩
       obtain ⟨z, hz, hzy⟩ := hy
-      have hzy' : z.1 = (γ k)⁻¹ • y := hzy
-      have hθ : θ z.1 = γ k • z.1 := hz.1
+      have hzy' : z.val = (γ k)⁻¹ • y := hzy
+      have hθ : θ z.val = γ k • z.val := hz.1
       rw [PartialBorelEquiv.coe_toPartialEquiv, ← hzy', hθ, hzy', smul_inv_smul]
   have himg_disj : Pairwise (Disjoint on fun k ↦ θ.toPartialEquiv '' Cseq k) := by
     intro i j hij
@@ -845,14 +850,14 @@ def mapPartialBorelEquiv (Φ : MeasurableOrbitEquiv E F) (θ : PartialBorelEquiv
   measurableSet_source := θ.measurableSet_source.preimage Φ.toMeasurableEquiv.symm.measurable
   measurableSet_target := θ.measurableSet_target.preimage Φ.toMeasurableEquiv.symm.measurable
   measurable_toFun := by
-    let g : (Φ.symm ⁻¹' θ.source : Set Y) → θ.source := fun y ↦ ⟨Φ.symm y.1, y.2⟩
+    let g : (Φ.symm ⁻¹' θ.source : Set Y) → θ.source := fun y ↦ ⟨Φ.symm y.val, y.property⟩
     have hg : Measurable g := Measurable.subtype_mk
-      (Φ.toMeasurableEquiv.symm.measurable.comp measurable_subtype_coe)
+      (Φ.toMeasurableEquiv.symm.measurable.comp measurable_subtypeVal)
     exact Φ.toMeasurableEquiv.measurable.comp (θ.measurable_toFun.comp hg)
   measurable_invFun := by
-    let g : (Φ.symm ⁻¹' θ.target : Set Y) → θ.target := fun y ↦ ⟨Φ.symm y.1, y.2⟩
+    let g : (Φ.symm ⁻¹' θ.target : Set Y) → θ.target := fun y ↦ ⟨Φ.symm y.val, y.property⟩
     have hg : Measurable g := Measurable.subtype_mk
-      (Φ.toMeasurableEquiv.symm.measurable.comp measurable_subtype_coe)
+      (Φ.toMeasurableEquiv.symm.measurable.comp measurable_subtypeVal)
     exact Φ.toMeasurableEquiv.measurable.comp (θ.measurable_invFun.comp hg)
   rel_toFun y hy := by
     simpa using (Φ.rel_iff' (Φ.symm y) (θ (Φ.symm y))).1 (θ.rel_toFun (Φ.symm y) hy)
@@ -897,12 +902,12 @@ theorem symm_partialBorelEquivCongr (Φ : MeasurableOrbitEquiv E F) :
 def borelFullGroupCongr (Φ : MeasurableOrbitEquiv E F) :
     borelFullGroup E ≃* borelFullGroup F where
   toFun g :=
-    ⟨Φ.toMeasurableEquiv.symm.trans (g.1.trans Φ.toMeasurableEquiv), fun y ↦ by
-      simpa using (Φ.rel_iff' (Φ.symm y) (g.1 (Φ.symm y))).1 (g.2 (Φ.symm y))⟩
+    ⟨Φ.toMeasurableEquiv.symm.trans (g.val.trans Φ.toMeasurableEquiv), fun y ↦ by
+      simpa using (Φ.rel_iff' (Φ.symm y) (g.val (Φ.symm y))).1 (g.property (Φ.symm y))⟩
   invFun h :=
-    ⟨Φ.toMeasurableEquiv.trans (h.1.trans Φ.toMeasurableEquiv.symm), fun x ↦ by
-      have hx : F (Φ x) (Φ (Φ.symm (h.1 (Φ x)))) := by simpa using h.2 (Φ x)
-      simpa using (Φ.rel_iff' x (Φ.symm (h.1 (Φ x)))).2 hx⟩
+    ⟨Φ.toMeasurableEquiv.trans (h.val.trans Φ.toMeasurableEquiv.symm), fun x ↦ by
+      have hx : F (Φ x) (Φ (Φ.symm (h.val (Φ x)))) := by simpa using h.property (Φ x)
+      simpa using (Φ.rel_iff' x (Φ.symm (h.val (Φ x)))).2 hx⟩
   left_inv g := by ext x; simp
   right_inv h := by ext y; simp
   map_mul' g₁ g₂ := by ext y; simp
@@ -910,7 +915,7 @@ def borelFullGroupCongr (Φ : MeasurableOrbitEquiv E F) :
 /-- Pointwise evaluation of `Φ.borelFullGroupCongr g`. -/
 @[simp, grind =]
 theorem borelFullGroupCongr_apply (Φ : MeasurableOrbitEquiv E F) (g : borelFullGroup E) (y : Y) :
-    (Φ.borelFullGroupCongr g : Y ≃ᵐ Y) y = Φ (g.1 (Φ.symm y)) := by rfl
+    (Φ.borelFullGroupCongr g : Y ≃ᵐ Y) y = Φ (g.val (Φ.symm y)) := by rfl
 
 /-- The inverse of `Φ.borelFullGroupCongr` equals `Φ.symm.borelFullGroupCongr`. -/
 @[simp]

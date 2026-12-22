@@ -48,6 +48,11 @@ and concrete arithmetic witnesses over `ℤ`, `ℚ`, and `ZMod p`.
 ## Formalization notes
 
 None.
+
+## References
+
+* Gangyong Lee, *The rational hull of modules*, arXiv:2309.12621 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -421,7 +426,7 @@ theorem Submodule.isRelDense_iff_forall_subsingleton_quotient_hom {N : Submodule
   refine ⟨fun hN P _ ↦ subsingleton_iff_forall_eq 0 |>.mpr fun ψ ↦ ?_, fun H m x hx ↦ ?_⟩
   · ext p
     by_contra hψ
-    obtain ⟨a, hap, hax⟩ := hN p.1 (ψ ((N.comap P.subtype).mkQ p)) hψ
+    obtain ⟨a, hap, hax⟩ := hN p.val (ψ ((N.comap P.subtype).mkQ p)) hψ
     have hzero : (N.comap P.subtype).mkQ (a • p) = 0 :=
       (Submodule.Quotient.mk_eq_zero _).mpr hap
     exact hax (by rw [← map_smul, ← map_smul, hzero, map_zero])
@@ -503,7 +508,7 @@ private theorem isRelDense_iff_forall_ker_hom_eq_zero_same_univ {M' : Type w'}
   apply hf.injective
   simp only [LinearMap.comp_apply, LinearMap.zero_apply, map_zero]
   rw [← LinearMap.comp_apply f ψ, ← hθ ((N.comap P.subtype).mkQ p)]
-  exact LinearMap.congr_fun hθ0 p.1
+  exact LinearMap.congr_fun hθ0 p.val
 
 /-- Homological kernel characterization of `Submodule.IsRelDense` via an injective envelope
 $f : K \hookrightarrow E$: $N \le M$ is $K$-dense if and only if every $A$-linear map
@@ -532,7 +537,7 @@ theorem Submodule.isRelDense_iff_forall_ker_hom_eq_zero_of_isInjectiveEnvelope [
   apply hf.injective
   simp only [LinearMap.comp_apply, LinearMap.zero_apply, map_zero]
   rw [← LinearMap.comp_apply f ψ, ← LinearMap.congr_fun hθ ((N.comap P.subtype).mkQ p)]
-  exact LinearMap.congr_fun hθ0 p.1
+  exact LinearMap.congr_fun hθ0 p.val
 
 /-- Homological quotient characterization of `Submodule.IsRelDense` via an injective envelope
 $f : K \hookrightarrow E$. -/
@@ -655,7 +660,7 @@ theorem LinearMap.rationalHullSubmodule_subtype_rationalHullSubmodule (f : M →
     apply hx ϑ
     intro y hy
     rcases hy with ⟨z, rfl⟩
-    exact z.2 ϑ hϑ
+    exact z.property ϑ hϑ
   · intro x hx
     exact LinearMap.apply_mem_rationalHullSubmodule
       (LinearMap.rationalHullSubmodule f).subtype ⟨x, hx⟩
@@ -680,7 +685,7 @@ theorem LinearMap.isDenseSubmodule_comap_iff_le_rationalHullSubmodule {f : M →
       exact hφ hy
     ext v
     rw [LinearMap.zero_apply, ← hϑ v]
-    exact hVle v.2 ϑ hker
+    exact hVle v.property ϑ hker
 
 /-- Residual characterization of `LinearMap.rationalHullSubmodule f` for an injective envelope
 `f : M →ₗ[A] E`. -/
@@ -998,7 +1003,7 @@ theorem Module.isRationallyComplete_iff_rationalHullSubmodule_eq_range_of_isInje
     have hmap : (LinearMap.range g).map (e : F →ₗ[A] V) = (LinearMap.range f).comap V.subtype := by
       ext v
       obtain ⟨y, rfl⟩ : ∃ y : F, e y = v := e.surjective v
-      simp only [Submodule.mem_map, LinearEquiv.coe_coe, EmbeddingLike.apply_eq_iff_eq,
+      simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, EmbeddingLike.apply_eq_iff_eq,
         exists_eq_right, Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range]
       exact ⟨fun ⟨m, hm⟩ ↦ ⟨m, hm ▸ (hh m).symm⟩,
         fun ⟨m, hm⟩ ↦ ⟨m, hhinj (by rw [hh m, hm]; rfl)⟩⟩
@@ -1103,7 +1108,7 @@ theorem Submodule.IsRelDense.extensionRationalHull_comp_subtype {N : Submodule A
 @[simp]
 theorem Submodule.IsRelDense.extensionRationalHull_apply_coe {N : Submodule A M}
     (hN : Submodule.IsRelDense K N) (φ : N →ₗ[A] K) (n : N) :
-    hN.extensionRationalHull φ n.1 = Module.rationalHullEmbed A K (φ n) :=
+    hN.extensionRationalHull φ n.val = Module.rationalHullEmbed A K (φ n) :=
   LinearMap.congr_fun (hN.extensionRationalHull_comp_subtype φ) n
 
 /-- Uniqueness of `Submodule.IsRelDense.extensionRationalHull`. -/
@@ -1151,7 +1156,7 @@ theorem Submodule.IsRelDense.existsUnique_extension_of_isRationallyComplete
   refine ⟨(e.symm : Module.RationalHull A K →ₗ[A] K) ∘ₗ hN.extensionRationalHull φ, ?_,
     fun ψ hψ ↦ ?_⟩
   · ext n
-    change e.symm (hN.extensionRationalHull φ n.1) = φ n
+    change e.symm (hN.extensionRationalHull φ n.val) = φ n
     rw [hN.extensionRationalHull_apply_coe]
     exact e.symm_apply_apply (φ n)
   · have heq : (e : K →ₗ[A] Module.RationalHull A K) ∘ₗ ψ = hN.extensionRationalHull φ := by
@@ -1179,7 +1184,7 @@ theorem Submodule.IsRelDense.extensionOfIsRationallyComplete_comp_subtype
 theorem Submodule.IsRelDense.extensionOfIsRationallyComplete_apply_coe
     [Module.IsRationallyComplete A K] {N : Submodule A M} (hN : Submodule.IsRelDense K N)
     (φ : N →ₗ[A] K) (n : N) :
-    hN.extensionOfIsRationallyComplete φ n.1 = φ n :=
+    hN.extensionOfIsRationallyComplete φ n.val = φ n :=
   LinearMap.congr_fun (hN.extensionOfIsRationallyComplete_comp_subtype φ) n
 
 /-- Uniqueness of `Submodule.IsRelDense.extensionOfIsRationallyComplete`. -/
@@ -1217,9 +1222,9 @@ theorem Module.endToRationalHullFun_comp_rationalHullEmbed (φ : Module.End A M)
   let e : M ≃ₗ[A] N := LinearEquiv.ofInjective j (Module.rationalHullEmbed_injective A M)
   ext m
   have heval := hN.extensionRationalHull_apply_coe (φ ∘ₗ (e.symm : N →ₗ[A] M)) (e m)
-  have hcoe : (e m).1 = j m := rfl
+  have hcoe : (e m).val = j m := rfl
   change hN.extensionRationalHull (φ ∘ₗ (e.symm : N →ₗ[A] M)) (j m) = j (φ m)
-  rw [← hcoe, heval, LinearMap.comp_apply, LinearEquiv.coe_coe, e.symm_apply_apply]
+  rw [← hcoe, heval, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
 
 variable {A M} in
 /-- Uniqueness of `Module.endToRationalHullFun A M φ` among endomorphisms commuting with

@@ -38,6 +38,11 @@ Mathlib `SimpleGraph` carriers.
   `SimpleGraph.IsTree.lGrundyDominationNumber_eq_natCard`,
   `SimpleGraph.lGrundyDominationNumber_pathGraph`,
   `SimpleGraph.lGrundyDominationNumber_starGraph`.
+
+## References
+
+* Rebekah Herrman, Stephen G. Z. Smith, *On the length of L-Grundy sequences*, arXiv:2108.12264
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,10 @@ lemma isLGrundySeq_nil (G : SimpleGraph V) : G.IsLGrundySeq [] :=
 
 lemma isLGrundySeq_singleton (G : SimpleGraph V) (v : V) : G.IsLGrundySeq [v] :=
   ⟨List.nodup_singleton v, fun i ↦ ⟨v, (mem_lGrundyFootprint_iff G [v] i v).mpr
-    ⟨by simp [Fin.eq_zero i], fun j hj ↦ by have : j.1 < i.1 := hj; have : i.1 < 1 := i.2; omega⟩⟩⟩
+    ⟨by simp [Fin.eq_zero i], fun j hj ↦ by
+      have : j.val < i.val := hj
+      have : i.val < 1 := i.isLt
+      omega⟩⟩⟩
 
 lemma isLGrundySeq_concat_iff (G : SimpleGraph V) (S : List V) (v : V) :
     G.IsLGrundySeq (S ++ [v]) ↔ G.IsLGrundySeq S ∧ v ∉ S ∧
@@ -125,26 +133,26 @@ lemma isLGrundySeq_concat_iff (G : SimpleGraph V) (S : List V) (v : V) :
   refine ⟨fun ⟨hnod, hfoot⟩ ↦ ?_, fun ⟨⟨hnod, hfoot⟩, hv, hvfoot⟩ ↦ ?_⟩
   · have hnod_split := List.nodup_append.mp hnod
     refine ⟨⟨hnod_split.1, fun i ↦ ?_⟩, fun hvS ↦ hnod_split.2.2 v hvS v (by simp) rfl, ?_⟩
-    · have hi : i.1 < (S ++ [v]).length := by simp
-      obtain ⟨w, hw⟩ := hfoot ⟨i.1, hi⟩
+    · have hi : i.val < (S ++ [v]).length := by simp
+      obtain ⟨w, hw⟩ := hfoot ⟨i.val, hi⟩
       rw [mem_lGrundyFootprint_iff] at hw
       refine ⟨w, (mem_lGrundyFootprint_iff G S i w).mpr
-        ⟨by simpa [List.getElem_append_left i.2] using hw.1, fun j hj ↦ ?_⟩⟩
-      simpa [List.getElem_append_left (lt_trans hj i.2)] using
-        hw.2 ⟨j.1, lt_trans hj hi⟩ hj
+        ⟨by simpa [List.getElem_append_left i.isLt] using hw.1, fun j hj ↦ ?_⟩⟩
+      simpa [List.getElem_append_left (lt_trans hj i.isLt)] using
+        hw.2 ⟨j.val, lt_trans hj hi⟩ hj
     · obtain ⟨w, hw⟩ := hfoot ⟨S.length, by simp⟩
       rw [lGrundyFootprint_eq_sdiff_setNeighborSet_take] at hw
       exact ⟨w, by simpa [List.getElem_append_right le_rfl, List.take_left] using hw⟩
   · refine ⟨List.nodup_append.mpr ⟨hnod, List.nodup_singleton v, fun a ha b hb ↦ by
       simp only [List.mem_singleton] at hb; subst hb; exact fun h ↦ hv (h ▸ ha)⟩, fun i ↦ ?_⟩
-    by_cases hi : i.1 < S.length
-    · obtain ⟨w, hw⟩ := hfoot ⟨i.1, hi⟩
+    by_cases hi : i.val < S.length
+    · obtain ⟨w, hw⟩ := hfoot ⟨i.val, hi⟩
       rw [mem_lGrundyFootprint_iff] at hw
       refine ⟨w, (mem_lGrundyFootprint_iff G (S ++ [v]) i w).mpr
         ⟨by simpa [List.getElem_append_left hi] using hw.1, fun j hj ↦ ?_⟩⟩
       simpa [List.getElem_append_left (lt_trans hj hi)] using
-        hw.2 ⟨j.1, lt_trans hj hi⟩ hj
-    · have hieq : i.1 = S.length := by have := i.2; simp at this; omega
+        hw.2 ⟨j.val, lt_trans hj hi⟩ hj
+    · have hieq : i.val = S.length := by have := i.isLt; simp at this; omega
       rw [lGrundyFootprint_eq_sdiff_setNeighborSet_take]
       simpa [hieq, List.getElem_append_right le_rfl, List.take_left] using hvfoot
 
@@ -212,61 +220,62 @@ L-Grundy sequence property. -/
 theorem IsLGrundySeq.map_coe_of_induce {G : SimpleGraph V} {U : Set V} {S : List U}
     (hS : (G.induce U).IsLGrundySeq S) : G.IsLGrundySeq (S.map Subtype.val) := by
   refine ⟨hS.nodup.map Subtype.val_injective, fun i ↦ ?_⟩
-  have hi : i.1 < S.length := by simpa using i.2
-  obtain ⟨w, hw⟩ := hS.2 ⟨i.1, hi⟩
+  have hi : i.val < S.length := by simpa using i.isLt
+  obtain ⟨w, hw⟩ := hS.2 ⟨i.val, hi⟩
   rw [mem_lGrundyFootprint_iff] at hw
-  refine ⟨w.1, (mem_lGrundyFootprint_iff G (S.map Subtype.val) i w.1).mpr ⟨?_, fun j hj hm ↦ ?_⟩⟩
+  refine ⟨w.val, (mem_lGrundyFootprint_iff G
+      (S.map Subtype.val) i w.val).mpr ⟨?_, fun j hj hm ↦ ?_⟩⟩
   · simpa [mem_closedNeighborSet, Subtype.ext_iff] using hw.1
-  · exact hw.2 ⟨j.1, lt_trans hj hi⟩ hj (by simpa [mem_neighborSet] using hm)
+  · exact hw.2 ⟨j.val, lt_trans hj hi⟩ hj (by simpa [mem_neighborSet] using hm)
 
 /-- Lifting an L-Grundy sequence whose terms and witnesses lie in `U` produces an L-Grundy sequence
 of `G.induce U`. -/
 theorem IsLGrundySeq.induce_of_subset {G : SimpleGraph V} {U : Set V} {S : List V} (hSnod : S.Nodup)
     (hSU : ∀ v ∈ S, v ∈ U)
     (hW : ∀ i : Fin S.length, (G.lGrundyFootprint S i ∩ U).Nonempty) :
-    (G.induce U).IsLGrundySeq (S.attach.map fun v ↦ ⟨v.1, hSU v.1 v.2⟩) := by
-  let T : List U := S.attach.map fun v ↦ ⟨v.1, hSU v.1 v.2⟩
+    (G.induce U).IsLGrundySeq (S.attach.map fun v ↦ ⟨v.val, hSU v.val v.property⟩) := by
+  let T : List U := S.attach.map fun v ↦ ⟨v.val, hSU v.val v.property⟩
   refine ⟨?_, fun i ↦ ?_⟩
   · rw [← List.nodup_map_iff Subtype.val_injective]
     simpa [T, List.map_map] using hSnod
-  · have hi : i.1 < S.length := by simpa [T] using i.2
-    obtain ⟨w, hw, hwU⟩ := hW ⟨i.1, hi⟩
+  · have hi : i.val < S.length := by simpa [T] using i.isLt
+    obtain ⟨w, hw, hwU⟩ := hW ⟨i.val, hi⟩
     rw [mem_lGrundyFootprint_iff] at hw
-    have hTi : (T[i] : V) = S[i.1]'hi := by simp [T]
+    have hTi : (T[i] : V) = S[i.val]'hi := by simp [T]
     refine ⟨⟨w, hwU⟩, (mem_lGrundyFootprint_iff (G.induce U) T i ⟨w, hwU⟩).mpr ⟨?_, ?_⟩⟩
     · rw [mem_closedNeighborSet, Subtype.ext_iff, induce_adj, hTi]
       simpa [mem_closedNeighborSet] using hw.1
     · intro j hj hm
-      have hj' : j.1 < S.length := lt_trans hj hi
-      have hTj : (T[j] : V) = S[j.1]'hj' := by simp [T]
+      have hj' : j.val < S.length := lt_trans hj hi
+      have hTj : (T[j] : V) = S[j.val]'hj' := by simp [T]
       rw [mem_neighborSet, induce_adj, hTj] at hm
-      exact hw.2 ⟨j.1, hj'⟩ hj hm
+      exact hw.2 ⟨j.val, hj'⟩ hj hm
 
 /-- Graph isomorphisms preserve L-Grundy sequences. -/
 theorem Iso.isLGrundySeq_map_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (S : List V) : H.IsLGrundySeq (S.map e) ↔ G.IsLGrundySeq S := by
   refine ⟨fun ⟨hnod, hfoot⟩ ↦ ⟨(List.nodup_map_iff e.injective).mp hnod, fun i ↦ ?_⟩,
     fun ⟨hnod, hfoot⟩ ↦ ⟨hnod.map e.injective, fun i ↦ ?_⟩⟩
-  · have hi : i.1 < (S.map e).length := by simp [i.2]
-    obtain ⟨w, hw⟩ := hfoot ⟨i.1, hi⟩
+  · have hi : i.val < (S.map e).length := by simp [i.isLt]
+    obtain ⟨w, hw⟩ := hfoot ⟨i.val, hi⟩
     rw [mem_lGrundyFootprint_iff] at hw
     refine ⟨e.symm w, (mem_lGrundyFootprint_iff G S i (e.symm w)).mpr ⟨?_, fun j hj hm ↦ ?_⟩⟩
     · have h1 := hw.1
       rw [mem_closedNeighborSet] at h1 ⊢
       exact h1.imp (fun h ↦ by simpa using congrArg e.symm h) fun h ↦ by
         simpa using e.symm.map_adj_iff.mpr h
-    · refine hw.2 ⟨j.1, lt_trans hj hi⟩ hj ?_
+    · refine hw.2 ⟨j.val, lt_trans hj hi⟩ hj ?_
       rw [mem_neighborSet] at hm ⊢
       simpa [List.getElem_map] using e.map_adj_iff.mpr hm
-  · have hi : i.1 < S.length := by simpa using i.2
-    obtain ⟨w, hw⟩ := hfoot ⟨i.1, hi⟩
+  · have hi : i.val < S.length := by simpa using i.isLt
+    obtain ⟨w, hw⟩ := hfoot ⟨i.val, hi⟩
     rw [mem_lGrundyFootprint_iff] at hw
     refine ⟨e w, (mem_lGrundyFootprint_iff H (S.map e) i (e w)).mpr ⟨?_, fun j hj hm ↦ ?_⟩⟩
     · have h1 := hw.1
       rw [mem_closedNeighborSet] at h1 ⊢
       exact h1.imp (fun h ↦ by simpa using congrArg e h) fun h ↦ by
         simpa using e.map_adj_iff.mpr h
-    · exact hw.2 ⟨j.1, lt_trans hj hi⟩ hj (by simpa [mem_neighborSet, e.map_adj_iff] using hm)
+    · exact hw.2 ⟨j.val, lt_trans hj hi⟩ hj (by simpa [mem_neighborSet, e.map_adj_iff] using hm)
 
 /-- Positive witness for `SimpleGraph.IsLGrundySeq` on the nontrivial graph `pathGraph 3`. -/
 theorem exists_isLGrundySeq_nontrivial :
@@ -481,13 +490,13 @@ theorem lGrundyDominationNumber_sum [Finite V] [Finite W]
       | nil =>
         simp only [List.map_nil, List.append_nil]
         refine ⟨hS.nodup.map Sum.inl_injective, fun i ↦ ?_⟩
-        have hi : i.1 < S.length := by simpa using i.2
-        obtain ⟨w, hw⟩ := hS.2 ⟨i.1, hi⟩
+        have hi : i.val < S.length := by simpa using i.isLt
+        obtain ⟨w, hw⟩ := hS.2 ⟨i.val, hi⟩
         rw [mem_lGrundyFootprint_iff] at hw
         refine ⟨Sum.inl w, (mem_lGrundyFootprint_iff (G ⊕g H) _ i (Sum.inl w)).mpr ⟨?_, ?_⟩⟩
         · simpa [mem_closedNeighborSet] using hw.1
         · intro j hj hm
-          exact hw.2 ⟨j.1, lt_trans hj hi⟩ hj (by simpa [mem_neighborSet] using hm)
+          exact hw.2 ⟨j.val, lt_trans hj hi⟩ hj (by simpa [mem_neighborSet] using hm)
       | append_singleton T₀ w ih =>
         rw [List.map_append, List.map_singleton, ← List.append_assoc, isLGrundySeq_concat_iff]
         rw [isLGrundySeq_concat_iff] at hT
@@ -647,18 +656,18 @@ private lemma lGrundyDominationNumber_eq_of_isAcyclic_aux.{u} :
             exact ⟨fun hv0M ↦ (hM_mem v₀ hv0M).1 rfl, hM_nodup⟩
           · rcases i with ⟨_ | m, hi⟩
             · exact ⟨v₀, (mem_lGrundyFootprint_iff G ([v₀] ++ M) ⟨0, hi⟩ v₀).mpr
-                ⟨Or.inl rfl, fun j hj ↦ by have : j.1 < 0 := hj; omega⟩⟩
+                ⟨Or.inl rfl, fun j hj ↦ by have : j.val < 0 := hj; omega⟩⟩
             · have hm : m < S'.length := by simp [M] at hi; omega
               obtain ⟨y, hy⟩ := hS'.2 ⟨m, hm⟩
               rw [mem_lGrundyFootprint_iff] at hy
               have hget : ([v₀] ++ M)[m + 1]'hi = (S'[m] : V) := by simp [M]
-              refine ⟨y.1, (mem_lGrundyFootprint_iff G ([v₀] ++ M) ⟨m + 1, hi⟩ y.1).mpr
+              refine ⟨y.val, (mem_lGrundyFootprint_iff G ([v₀] ++ M) ⟨m + 1, hi⟩ y.val).mpr
                 ⟨?_, fun j hj hjn ↦ ?_⟩⟩
               · rw [mem_closedNeighborSet, Fin.getElem_fin, hget]
                 simpa [mem_closedNeighborSet, Subtype.ext_iff] using hy.1
               · rcases j with ⟨_ | r, hj'⟩
-                · have hyU : (y : V) ∉ ({v₀, v₁} : Set V) := y.2
-                  exact hyU (Or.inr (huniq y.1 (by simpa [mem_neighborSet] using hjn)))
+                · have hyU : (y : V) ∉ ({v₀, v₁} : Set V) := y.property
+                  exact hyU (Or.inr (huniq y.val (by simpa [mem_neighborSet] using hjn)))
                 · have hrm : r < m := by have : r + 1 < m + 1 := hj; omega
                   have hr : r < S'.length := lt_trans hrm hm
                   have hgetr : ([v₀] ++ M)[r + 1]'hj' = (S'[r] : V) := by simp [M]

@@ -91,19 +91,20 @@ theorem Monic.exists_monic_mul_eq_of_isIdempotentElem [IsLocalRing R] {f : R[X]}
     let ⟨x, hx⟩ := Ideal.mem_span_singleton.mp hy; ⟨x, Subtype.ext hx.symm⟩
   have : Module.Free R P₁ := Module.free_of_projective_of_isLocalRing
   have : Module.Free R P₂ := Module.free_of_projective_of_isLocalRing
-  have he_mul (x : P₁) : e * x.1 = x.1 := by
-    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp x.2; rw [hy, ← mul_assoc, he.eq]
-  have h1e_mul (x : P₂) : (1 - e) * x.1 = x.1 := by
-    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp x.2; rw [hy, ← mul_assoc, he.one_sub.eq]
-  have he_orth₁ (x : P₂) : e * x.1 = 0 := by
+  have he_mul (x : P₁) : e * x.val = x.val := by
+    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp x.property; rw [hy, ← mul_assoc, he.eq]
+  have h1e_mul (x : P₂) : (1 - e) * x.val = x.val := by
+    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp x.property; rw [hy, ← mul_assoc, he.one_sub.eq]
+  have he_orth₁ (x : P₂) : e * x.val = 0 := by
     rw [← h1e_mul x, ← mul_assoc, mul_sub, mul_one, he.eq, sub_self, zero_mul]
-  have he_orth₂ (x : P₁) : (1 - e) * x.1 = 0 := by
+  have he_orth₂ (x : P₁) : (1 - e) * x.val = 0 := by
     rw [← he_mul x, ← mul_assoc, sub_mul, one_mul, he.eq, sub_self, zero_mul]
   let φ : S ≃ₗ[R] P₁ × P₂ := LinearEquiv.ofLinearMap (p₁.prod p₂) (P₁.subtype.coprod P₂.subtype)
     (LinearMap.ext fun ⟨x₁, x₂⟩ ↦ Prod.ext
-      (Subtype.ext (by change e * (x₁.1 + x₂.1) = x₁.1; rw [mul_add, he_mul, he_orth₁, add_zero]))
       (Subtype.ext (by
-        change (1 - e) * (x₁.1 + x₂.1) = x₂.1; rw [mul_add, he_orth₂, h1e_mul, zero_add])))
+        change e * (x₁.val + x₂.val) = x₁.val; rw [mul_add, he_mul, he_orth₁, add_zero]))
+      (Subtype.ext (by
+        change (1 - e) * (x₁.val + x₂.val) = x₂.val; rw [mul_add, he_orth₂, h1e_mul, zero_add])))
     (LinearMap.ext fun x ↦ by change e * x + (1 - e) * x = x; ring)
   let μ : Module.End R S := Algebra.lmul R S (AdjoinRoot.root f)
   let μ₁ : Module.End R P₁ := μ.restrict (p := P₁) (q := P₁) fun _ hy ↦
@@ -113,10 +114,10 @@ theorem Monic.exists_monic_mul_eq_of_isIdempotentElem [IsLocalRing R] {f : R[X]}
   have hconj : φ.conj μ = μ₁.prodMap μ₂ :=
     LinearMap.ext fun ⟨x₁, x₂⟩ ↦ Prod.ext
       (Subtype.ext (by
-        change e * (AdjoinRoot.root f * (x₁.1 + x₂.1)) = AdjoinRoot.root f * x₁.1
+        change e * (AdjoinRoot.root f * (x₁.val + x₂.val)) = AdjoinRoot.root f * x₁.val
         rw [mul_left_comm, mul_add, he_mul, he_orth₁, add_zero]))
       (Subtype.ext (by
-        change (1 - e) * (AdjoinRoot.root f * (x₁.1 + x₂.1)) = AdjoinRoot.root f * x₂.1
+        change (1 - e) * (AdjoinRoot.root f * (x₁.val + x₂.val)) = AdjoinRoot.root f * x₂.val
         rw [mul_left_comm, mul_add, he_orth₂, h1e_mul, zero_add]))
   have : Nontrivial P₁ := ⟨⟨⟨e, Ideal.mem_span_singleton_self e⟩, 0,
     fun h ↦ he0 (congrArg Subtype.val h)⟩⟩
@@ -319,8 +320,8 @@ noncomputable def algEquivPiQuotientConnectedComponentsIdeal {R S : Type*} [Comm
     [Algebra R S] [Finite (ConnectedComponents (PrimeSpectrum S))] :
     S ≃ₐ[R] ∀ C : ConnectedComponents (PrimeSpectrum S),
       S ⧸ PrimeSpectrum.connectedComponentsIdeal C :=
-  AlgEquiv.ofRingEquiv (f := PrimeSpectrum.ringEquivPiQuotientConnectedComponentsIdeal)
-    fun r ↦ funext fun C ↦ by
+  AlgEquiv.ofCommutes (e := PrimeSpectrum.ringEquivPiQuotientConnectedComponentsIdeal)
+    fun r ↦ _root_.funext fun C ↦ by
       rw [PrimeSpectrum.ringEquivPiQuotientConnectedComponentsIdeal_apply, Pi.algebraMap_apply]
       rfl
 

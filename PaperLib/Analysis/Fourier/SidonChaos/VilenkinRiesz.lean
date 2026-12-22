@@ -42,6 +42,11 @@ specializes them to complex Riesz--Rademacher product measures.
   `MeasureTheory.addFourierStieltjes_rieszRademacherFunctional`
 * `MeasureTheory.rieszRademacherMeasure_witness_three`,
   `MeasureTheory.rieszRademacherMeasure_witness_two`
+
+## References
+
+* Anna Kazakova, *Sidon-type inequalities for $p$-adic analogues of Rademacher chaos*,
+  arXiv:2604.27181 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,8 +113,8 @@ theorem continuous_vilenkinProdDensity {p : ℕ} (w : ℕ → ZMod p → ℝ) (n
 /-- Integrability of `vilenkinProdDensity p w n` with respect to `vilenkinHaar p`. -/
 theorem integrable_vilenkinProdDensity {p : ℕ} [NeZero p] (w : ℕ → ZMod p → ℝ) (n : ℕ) :
     Integrable (vilenkinProdDensity p w n) (vilenkinHaar p) :=
-  (⟨vilenkinProdDensity p w n, continuous_vilenkinProdDensity w n⟩ :
-    C(VilenkinGroup p, ℂ)).integrable (vilenkinHaar p)
+  (continuous_vilenkinProdDensity w n).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _)
 
 /-- If each coordinate weight averages to `1`, i.e., `∑ a : ZMod p, w k a = p`, then every
 partial product density integrates to `1` against `vilenkinHaar p`. -/
@@ -138,7 +143,7 @@ theorem vilenkinProdLocalCoeff_def (p : ℕ) [NeZero p] (w : ℕ → ZMod p → 
 
 private lemma exp_two_pi_I_mul_div_eq_walshRoot_pow (p n : ℕ) :
     Complex.exp (2 * Real.pi * Complex.I * (n : ℂ) / (p : ℂ)) = QMC.walshRoot p ^ n := by
-  rw [QMC.walshRoot_def, ← Complex.exp_nat_mul]
+  rw [QMC.walshRoot_def, ← Complex.exp_natCast_mul]
   congr 1
   ring
 

@@ -10,7 +10,10 @@ import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
+import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
 /-!
@@ -52,9 +55,8 @@ Laplacian computations, and Bessel-radial formulas:
    `-(f 0 / d) ≤ f u` (`TauCeti.IsPositiveDefiniteSub.neg_div_finrank_le_of_radial`), and
    `d → ∞` nonnegativity (`TauCeti.IsPositiveDefiniteSub.nonneg_of_forall_dim_radial`).
 6. **Non-vacuity and sharpness witnesses**: explicit `d = 1` vs `d = 3` Poisson evaluations,
-   the cosine-exponential Laplace integral, strict positive definiteness of Gaussians, and
-   `Real.cos` as a `d = 1` positive-definite witness saturating `-1 = cos π` while failing in
-   `d = 2`.
+   strict positive definiteness of Gaussians, and `Real.cos` as a `d = 1` positive-definite
+   witness saturating `-1 = cos π` while failing in `d = 2`.
 
 ## Main declarations
 
@@ -70,7 +72,6 @@ Laplacian computations, and Bessel-radial formulas:
   `MeasureTheory.isPositiveDefiniteSub_iff_fourierPhys_nonneg`.
 * `MeasureTheory.integrable_cexp_neg_mul_norm_sq`,
   `MeasureTheory.fourierPhysInv_cexp_neg_mul_norm_sq`,
-  `MeasureTheory.integrable_norm_sq_mul_exp_neg_mul_norm_sq`,
   `MeasureTheory.fourierPhysInv_norm_sq_mul_exp_neg_mul_norm_sq`,
   `MeasureTheory.laplacian_exp_neg_mul_norm_sq`,
   `MeasureTheory.integrable_cexp_neg_mul_norm`,
@@ -82,10 +83,15 @@ Laplacian computations, and Bessel-radial formulas:
   `TauCeti.IsPositiveDefiniteSub.nonneg_of_forall_dim_radial`.
 * Witnesses: `MeasureTheory.fourierPhysInv_poisson_finOne`,
   `MeasureTheory.fourierPhysInv_poisson_finThree`,
-  `MeasureTheory.integral_Ioi_cos_mul_exp_neg_mul`,
   `MeasureTheory.isStrictlyPositiveDefiniteSub_exp_neg_mul_norm_sq`,
   `MeasureTheory.isPositiveDefiniteSub_cos`, `MeasureTheory.isPositiveDefiniteSub_cos_norm_finOne`,
   `MeasureTheory.not_isPositiveDefiniteSub_cos_norm_finTwo`.
+
+## References
+
+* Dionissios T. Hristopulos, *Non-Separable Covariance Kernels for Spatiotemporal Gaussian
+  Processes Based on a Hybrid Spectral Method and the Harmonic Oscillator*, arXiv:2302.09580
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -363,14 +369,14 @@ theorem fourierPhysInv_comp_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E) (g : E 
 /-- Radial invariance of `MeasureTheory.fourierPhys`. -/
 theorem fourierPhys_radial_invariant {f : E → ℂ} {g : ℝ → ℂ} (hfg : ∀ x : E, f x = g ‖x‖)
     {ξ₁ ξ₂ : E} (hξ : ‖ξ₁‖ = ‖ξ₂‖) : fourierPhys f ξ₁ = fourierPhys f ξ₂ := by
-  obtain ⟨U, rfl⟩ := LinearIsometryEquiv.exists_apply_eq_of_norm_eq hξ
+  obtain ⟨U, rfl⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq ℝ hξ
   have hcomp : f ∘ U = f := funext fun x ↦ by rw [Function.comp_apply, hfg, hfg, U.norm_map]
   rw [← fourierPhys_comp_linearIsometryEquiv U f ξ₁, hcomp]
 
 /-- Radial invariance of `MeasureTheory.fourierPhysInv`. -/
 theorem fourierPhysInv_radial_invariant {f : E → ℂ} {g : ℝ → ℂ} (hfg : ∀ x : E, f x = g ‖x‖)
     {x₁ x₂ : E} (hx : ‖x₁‖ = ‖x₂‖) : fourierPhysInv f x₁ = fourierPhysInv f x₂ := by
-  obtain ⟨U, rfl⟩ := LinearIsometryEquiv.exists_apply_eq_of_norm_eq hx
+  obtain ⟨U, rfl⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq ℝ hx
   have hcomp : f ∘ U = f := funext fun ξ ↦ by rw [Function.comp_apply, hfg, hfg, U.norm_map]
   rw [← fourierPhysInv_comp_linearIsometryEquiv U f x₁, hcomp]
 
@@ -689,7 +695,7 @@ theorem laplacian_exp_neg_mul_norm_sq (c : ℝ) (x : E) :
       simpa using (((hasDerivAt_id (‖x‖ ^ 2)).const_mul (-c)).exp).const_mul (-c)
     rw [hd.deriv]
     ring
-  have hlap := hρ.laplacian_comp_norm_sq x
+  have hlap := hρ.contDiffAt.laplacian_comp_norm_sq (x := x)
   rw [hderiv2, hderiv1] at hlap
   dsimp only [ρ] at hlap
   rw [hlap]
@@ -779,20 +785,8 @@ private lemma real_mul_exp_neg_le_two_inv_mul_exp {b : ℝ} (hb : 0 < b) (u : �
 
 private lemma integrable_exp_neg_mul_norm_sq {a : ℝ} (ha : 0 < a) :
     Integrable (fun ξ : E ↦ Real.exp (-a * ‖ξ‖ ^ 2)) := by
-  refine (integrable_cexp_neg_mul_norm_sq (E := E) (a := (a : ℂ)) ha).norm.congr
-    (.of_forall fun ξ ↦ ?_)
-  dsimp only
-  rw [show Complex.exp (-(a : ℂ) * (‖ξ‖ ^ 2 : ℂ)) = (Real.exp (-a * ‖ξ‖ ^ 2) : ℂ) by
-    rw [Complex.ofReal_exp]; push_cast; ring, Complex.norm_real,
-    Real.norm_of_nonneg (Real.exp_nonneg _)]
-
-/-- Integrability of `ξ ↦ ‖ξ‖² * exp (-a * ‖ξ‖²)` for `a > 0`. -/
-theorem integrable_norm_sq_mul_exp_neg_mul_norm_sq {a : ℝ} (ha : 0 < a) :
-    Integrable (fun ξ : E ↦ ‖ξ‖ ^ 2 * Real.exp (-a * ‖ξ‖ ^ 2)) := by
-  refine ((integrable_exp_neg_mul_norm_sq (half_pos ha)).const_mul (2 / a)).mono' (by fun_prop)
-    (.of_forall fun ξ ↦ ?_)
-  rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (Real.exp_nonneg _))]
-  exact real_mul_exp_neg_le_two_inv_mul_exp ha (‖ξ‖ ^ 2)
+  simpa only [pow_zero, one_mul, SchwartzMap.norm_gaussian_apply, Complex.ofReal_re] using
+    (SchwartzMap.gaussian (V := E) (b := (a : ℂ)) ha).integrable_pow_mul volume 0
 
 /-- Integrability of `ξ ↦ ‖ξ‖ * exp (-a * ‖ξ‖)` for `a > 0`. -/
 theorem integrable_norm_mul_exp_neg_mul_norm {a : ℝ} (ha : 0 < a) :
@@ -868,7 +862,10 @@ theorem fourierPhysInv_norm_sq_mul_exp_neg_mul_norm_sq {a : ℝ} (ha : 0 < a) (x
           ((Module.finrank ℝ E : ℝ) / (2 * a) - ‖x‖ ^ 2 / (4 * a ^ 2)) : ℝ) : ℂ) := by
   have hd_c := hasDerivAt_fourierPhysInv_cexp_neg_mul (E := E) (w := fun ξ ↦ ‖ξ‖ ^ 2)
     (by fun_prop) (fun _ ↦ sq_nonneg _) (fun b hb ↦ integrable_exp_neg_mul_norm_sq hb)
-    (fun b hb ↦ integrable_norm_sq_mul_exp_neg_mul_norm_sq hb) (z₀ := (a : ℂ)) ha x
+    (fun b hb ↦ by
+      simpa only [SchwartzMap.norm_gaussian_apply, Complex.ofReal_re] using
+        (SchwartzMap.gaussian (V := E) (b := (b : ℂ)) hb).integrable_pow_mul volume 2)
+    (z₀ := (a : ℂ)) ha x
   have hd_lhs : HasDerivAt
       (fun t : ℝ ↦ fourierPhysInv (fun ξ : E ↦ Complex.exp (-(t : ℂ) * (‖ξ‖ ^ 2 : ℂ))) x)
       (-fourierPhysInv (fun ξ : E ↦ ((‖ξ‖ ^ 2 * Real.exp (-a * ‖ξ‖ ^ 2) : ℝ) : ℂ)) x) a := by
@@ -1274,44 +1271,6 @@ theorem fourierPhysInv_poisson_finThree {a : ℝ} (ha : 0 < a) (x : EuclideanSpa
     ← Complex.ofReal_cpow hden, ← Complex.ofReal_mul, ← Complex.ofReal_mul]
   congr 1
   norm_num
-  field_simp [Real.pi_ne_zero]
-
-/-- **1D Laplace cosine integral witness**. -/
-theorem integral_Ioi_cos_mul_exp_neg_mul {a : ℝ} (ha : 0 < a) (r : ℝ) :
-    ∫ k in Ioi (0 : ℝ), Real.cos (k * r) * Real.exp (-a * k) = a / (a ^ 2 + r ^ 2) := by
-  have hint : Integrable (fun k : ℝ ↦ Complex.exp (-(a : ℂ) * ((|k| : ℝ) : ℂ))) volume := by
-    refine (integrable_cexp_neg_mul_norm (E := ℝ) (a := (a : ℂ)) ha).congr (.of_forall fun k ↦ ?_)
-    dsimp only
-    rw [Real.norm_eq_abs]
-  have hrad := fourierPhysInv_radial_real (g := fun t : ℝ ↦ Complex.exp (-(a : ℂ) * (t : ℂ)))
-    hint r
-  have hpo := fourierPhysInv_cexp_neg_mul_norm_pos (E := ℝ) ha r
-  have hcomb := hrad.symm.trans hpo
-  have hcos_eq : (fun k : ℝ ↦ (Real.cos (k * ‖r‖) : ℂ) * Complex.exp (-(a : ℂ) * (k : ℂ))) =
-      fun k : ℝ ↦ ((Real.cos (k * r) * Real.exp (-a * k) : ℝ) : ℂ) := by
-    ext k
-    have hcos_abs : Real.cos (k * ‖r‖) = Real.cos (k * r) := by
-      rw [Real.norm_eq_abs]
-      rcases le_total 0 r with hr | hr
-      · rw [abs_of_nonneg hr]
-      · rw [abs_of_nonpos hr, mul_neg, Real.cos_neg]
-    rw [hcos_abs, Complex.ofReal_mul, Complex.ofReal_exp]
-    push_cast
-    ring_nf
-  rw [hcos_eq, integral_complex_ofReal] at hcomb
-  have hre : (1 / Real.pi) * ∫ k in Ioi (0 : ℝ), Real.cos (k * r) * Real.exp (-a * k) =
-      Real.Gamma (((Module.finrank ℝ ℝ : ℝ) + 1) / 2) *
-        Real.pi ^ (-(((Module.finrank ℝ ℝ : ℝ) + 1) / 2)) * a *
-        (a ^ 2 + ‖r‖ ^ 2) ^ (-(((Module.finrank ℝ ℝ : ℝ) + 1) / 2)) := by
-    have h := congrArg Complex.re hcomb
-    simpa [Complex.mul_re] using h
-  have hfin : (Module.finrank ℝ ℝ : ℝ) = 1 := by simp
-  rw [hfin] at hre
-  have h1 : ((1 : ℝ) + 1) / 2 = 1 := by norm_num
-  rw [h1, Real.Gamma_one, Real.rpow_neg_one, one_mul, Real.rpow_neg_one, Real.norm_eq_abs,
-    sq_abs] at hre
-  apply mul_left_cancel₀ (by positivity : (1 / Real.pi) ≠ 0)
-  rw [hre]
   field_simp [Real.pi_ne_zero]
 
 /-- **Gaussian strict positive definiteness witness** for `c > 0`. -/

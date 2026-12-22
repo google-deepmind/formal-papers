@@ -44,6 +44,12 @@ interior subsets.
   `Complex.exists_exp_bound_cauchyTrapezoidalQuad_sub_apply`: uniform exponential convergence of
   Cauchy-kernel trapezoidal quadrature and Cauchy-integral function evaluation on compact interior
   subsets in any complex Banach space (including `Matrix n n ℂ` with `Matrix.Norms.L2Operator`).
+
+## References
+
+* Daniel Kressner, Yuqi Liu, Jose E. Roman, Meiyue Shao, Nian Shao, *Linear convergence of
+  iterative contour integral-based eigensolvers for nonlinear eigenvalue problems*,
+  arXiv:2606.13357 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +228,7 @@ theorem sum_exp_two_pi_I_mul_div_eq {N : ℕ} (hN : 0 < N) (k : ℤ) :
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (N : ℂ))
   have hterm : ∀ j : Fin N,
       Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (j : ℂ) / (N : ℂ)) = ζ ^ (j : ℕ) :=
-    fun j ↦ by rw [← Complex.exp_nat_mul]; congr 1; ring
+    fun j ↦ by rw [← exp_natCast_mul]; congr 1; ring
   simp_rw [hterm]
   rw [Fin.sum_univ_eq_sum_range (fun j ↦ ζ ^ j) N]
   have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
@@ -245,7 +251,7 @@ theorem sum_exp_two_pi_I_mul_div_eq {N : ℕ} (hN : 0 < N) (k : ℤ) :
         push_cast; rw [← h1', mul_div_cancel₀ _ hN_ne]
       exact hdvd ⟨m, Int.cast_injective hkm⟩
     have hζ_pow : ζ ^ N = 1 := by
-      dsimp only [ζ]; rw [← Complex.exp_nat_mul,
+      dsimp only [ζ]; rw [← exp_natCast_mul,
         show (N : ℂ) * (2 * Real.pi * Complex.I * (k : ℂ) / (N : ℂ)) =
           (k : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hN_ne]]
       exact Complex.exp_int_mul_two_pi_mul_I k
@@ -269,7 +275,7 @@ theorem circleTrapezoidalQuad_sub_zpow (c : ℂ) {R : ℝ} (hR : 0 < R) {N : ℕ
           Complex.exp (2 * Real.pi * Complex.I * ((k + 1 : ℤ) : ℂ) * (j : ℂ) / (N : ℂ)) := by
     intro j
     rw [smul_eq_mul, circleTrapezoidalWeight_def, circleTrapezoidalNode_sub_center,
-      mul_zpow, ← Complex.exp_int_mul]
+      mul_zpow, ← exp_intCast_mul]
     have hRpow : (R : ℂ) * (R : ℂ) ^ k = (R : ℂ) ^ (k + 1) := by
       rw [zpow_add_one₀ hR_ne, mul_comm]
     have hexp :
@@ -349,7 +355,7 @@ private lemma inv_pow_sub_one_le_exp {α : ℝ} (hα : 1 < α) {N : ℕ} (hN : 1
   have hpow_pos : 0 < α ^ N := zero_lt_one.trans hpow_gt
   have hexp : Real.exp (-Real.log α * (N : ℝ)) = (α ^ N)⁻¹ := by
     rw [show -Real.log α * (N : ℝ) = -((N : ℝ) * Real.log α) by ring, Real.exp_neg,
-      Real.exp_nat_mul, Real.exp_log hα_pos]
+      Real.exp_natCast_mul, Real.exp_log hα_pos]
   rw [hexp, mul_comm (α / (α - 1)), div_eq_mul_inv, ← mul_assoc, inv_le_iff_one_le_mul₀ hpow_sub]
   have hle : α ≤ α ^ N := le_self_pow₀ hα.le (by omega)
   have hden : 0 < α ^ N * (α - 1) := mul_pos hpow_pos hα_sub
@@ -420,7 +426,8 @@ theorem hasSum_circleTrapezoidalQuad_sub_integral
       ⟨by simpa [Metric.mem_ball, hdist] using hRr₂,
         by simpa [Metric.mem_closedBall, hdist] using hr₁R⟩
     exact (TauCeti.hasSum_circleLaurentCoeff_of_differentiable_on_annulus_off_countable
-      hr₁ hr₁R.le hRr₂.le Set.countable_empty hmem hc hd_at).const_smul _
+      hR hr₁R.le hRr₂.le Set.countable_empty hmem.1 (fun _ ↦ by rw [hdist]; exact hr₁R)
+      hc hd_at).const_smul _
   have hquad_hasSum : HasSum
       (fun k : ℤ ↦ if (N : ℤ) ∣ (k + 1) then (R : ℂ) ^ (k + 1) • a k else 0)
       (circleTrapezoidalQuad f c R N) := by

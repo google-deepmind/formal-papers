@@ -55,6 +55,11 @@ permutation group of a non-degenerate cycle set on $G \times G$.
   `ZMod4LeftBrace.sqDoubleYBESolution_not_isTrivialSolution`,
   `ZMod4LeftBrace.structureMonoid_of_mk1_mul_self`,
   `ZMod4LeftBrace.structureGroup_of_mk1_ne_mk3`: concrete examples on `ZMod4LeftBrace`.
+
+## References
+
+* Fabienne Chouraqui, *A note on Garside monoids and Braces*, arXiv:2106.11674 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -961,33 +966,33 @@ the permutation group of `LeftBrace.sqDoubleCycleSet G` with the multiplicative 
 left brace $G$. -/
 def sqDoublePermGroupMulEquiv (G : Type*) [LeftBrace G] :
     @YangBaxter.CycleSet.permGroup (G × G) (sqDoubleCycleSet G) ≃* G where
-  toFun p := (p.1 (0, 1)).2
+  toFun p := (p.val (0, 1)).2
   invFun a := ⟨sqDoubleLeftAction G a, by
     rw [← sqDoubleLeftAction_range_eq_permGroup G]
     exact ⟨a, rfl⟩⟩
   left_inv p := by
-    have hp : p.1 ∈ (sqDoubleLeftAction G).range := by
+    have hp : p.val ∈ (sqDoubleLeftAction G).range := by
       rw [sqDoubleLeftAction_range_eq_permGroup G]
-      exact p.2
+      exact p.property
     rcases hp with ⟨a, ha⟩
     ext1
     dsimp only
-    have hval : (p.1 (0, 1)).2 = a := by
+    have hval : (p.val (0, 1)).2 = a := by
       rw [← ha, sqDoubleLeftAction_apply, mul_one]
     rw [hval, ha]
   right_inv a := by
     change (sqDoubleLeftAction G a (0, 1)).2 = a
     rw [sqDoubleLeftAction_apply, mul_one]
   map_mul' p q := by
-    have hp : p.1 ∈ (sqDoubleLeftAction G).range := by
+    have hp : p.val ∈ (sqDoubleLeftAction G).range := by
       rw [sqDoubleLeftAction_range_eq_permGroup G]
-      exact p.2
-    have hq : q.1 ∈ (sqDoubleLeftAction G).range := by
+      exact p.property
+    have hq : q.val ∈ (sqDoubleLeftAction G).range := by
       rw [sqDoubleLeftAction_range_eq_permGroup G]
-      exact q.2
+      exact q.property
     rcases hp with ⟨a, ha⟩
     rcases hq with ⟨b, hb⟩
-    change ((p.1 * q.1) (0, 1)).2 = (p.1 (0, 1)).2 * (q.1 (0, 1)).2
+    change ((p.val * q.val) (0, 1)).2 = (p.val (0, 1)).2 * (q.val (0, 1)).2
     rw [← ha, ← hb, ← map_mul, sqDoubleLeftAction_apply, sqDoubleLeftAction_apply,
       sqDoubleLeftAction_apply, mul_one, mul_one, mul_one]
 
@@ -995,7 +1000,7 @@ def sqDoublePermGroupMulEquiv (G : Type*) [LeftBrace G] :
 @[simp, grind =]
 lemma sqDoublePermGroupMulEquiv_apply {G : Type*} [LeftBrace G]
     (p : @YangBaxter.CycleSet.permGroup (G × G) (sqDoubleCycleSet G)) :
-    sqDoublePermGroupMulEquiv G p = (p.1 (0, 1)).2 := by rfl
+    sqDoublePermGroupMulEquiv G p = (p.val (0, 1)).2 := by rfl
 
 /-- Evaluating `sqDoublePermGroupMulEquiv G` on a generator $\sigma_{(a, u)}$ returns $a^{-1}$. -/
 @[grind =]

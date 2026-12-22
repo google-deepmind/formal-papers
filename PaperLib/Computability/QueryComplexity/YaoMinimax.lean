@@ -112,6 +112,9 @@ carriers and functionals defined in `PaperLib.Computability.QueryComplexity.Deci
   (2006), no. 4, pp. 804–824.
 - S. Zhang, *Tight bounds for randomized and quantum local search*, SIAM Journal on Computing 39
   (2009), no. 3, pp. 948–977.
+* Sourav Chakraborty, Eldar Fischer, Arijit Ghosh, Gopinath Mishra, Sayantan Sen, *Testing of
+  Index-Invariant Properties in the Huge Object Model*, arXiv:2207.12514 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

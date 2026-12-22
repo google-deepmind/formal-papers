@@ -35,14 +35,14 @@ foundations:
    `Digraph.maximal_isAcyclic_le_reflTransGen_of_adj` and
    `Digraph.maximal_isAcyclic_le_exists_arrowWalk_length_pos` on arbitrary vertex types; and the
    Gallai–Roy–Hasse–Vitaver theorem on arbitrary (possibly infinite) simple graphs `G` and all
-   `k : ℕ` (`SimpleGraph.colorable_of_le_toSimpleGraphInclusive_of_forall_isPath_length_lt`,
+   `k: ℕ` (`SimpleGraph.colorable_of_le_toSimpleGraphInclusive_of_forall_isPath_length_lt`,
    `SimpleGraph.colorable_iff_exists_isOrientationOf_forall_isPath_length_lt`,
    `SimpleGraph.colorable_iff_exists_isAcyclic_isOrientationOf_forall_length_lt`, and
    `SimpleGraph.tfae_colorable_orientation_path_length`).
 
-### Boundary regimes (`\label{rem:gallai_roy_infinite_and_walks}`)
+### Boundary regimes
 All acyclicity, condensation, topological-extension, maximal-acyclic-subdigraph, and
-Gallai–Roy–Hasse–Vitaver theorems hold on arbitrary universe-polymorphic vertex types `V : Type*`
+Gallai–Roy–Hasse–Vitaver theorems hold on arbitrary universe-polymorphic vertex types `V: Type*`
 without finiteness or compactness hypotheses. At `k = 0`, bounding simple directed path lengths by
 `0` excludes the zero-step path at any vertex and forces `IsEmpty V`, matching
 `SimpleGraph.colorable_zero_iff`. On non-acyclic orientations, closed walks iterate to arbitrarily
@@ -64,9 +64,14 @@ large lengths even when simple directed paths are bounded, witnessed explicitly 
   `SimpleGraph.colorable_iff_exists_isOrientationOf_forall_isPath_length_lt`,
   `SimpleGraph.colorable_iff_exists_isAcyclic_isOrientationOf_forall_length_lt`,
   `SimpleGraph.tfae_colorable_orientation_path_length`
+
+## References
+
+* Hao Pan, Li-Lu Zhao, *Clique Numbers of Graphs and Irreducible Exact m-Covers of Z*,
+  arXiv:0804.0901 (2008) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 open Function Relation
 
@@ -76,7 +81,7 @@ variable {V : Type*}
 
 /-- A digraph `D` is acyclic if its positive-length reachability relation `Relation.TransGen D.Adj`
 is irreflexive, i.e., no vertex reaches itself in one or more directed steps. -/
-def IsAcyclic (D : Digraph V) : Prop := ∀ v : V, ¬ TransGen D.Adj v v
+@[expose] def IsAcyclic (D : Digraph V) : Prop := ∀ v : V, ¬ TransGen D.Adj v v
 
 /-- Definitional unfolding of `Digraph.IsAcyclic`. -/
 lemma isAcyclic_def (D : Digraph V) : D.IsAcyclic = ∀ v : V, ¬ TransGen D.Adj v v := rfl
@@ -191,12 +196,12 @@ theorem IsAcyclic.reverse {D : Digraph V} (h : D.IsAcyclic) : D.reverse.IsAcycli
 /-- Every induced subdigraph `D.induce S` of an acyclic digraph `D` is acyclic. -/
 theorem IsAcyclic.induce {D : Digraph V} (h : D.IsAcyclic) (S : Set V) :
     (D.induce S).IsAcyclic := by
-  have hlift : ∀ {x y : S}, TransGen (D.induce S).Adj x y → TransGen D.Adj x.1 y.1 := by
+  have hlift : ∀ {x y : S}, TransGen (D.induce S).Adj x y → TransGen D.Adj x.val y.val := by
     intro x y hxy
     induction hxy with
     | single hadj => exact .single (induce_adj.mp hadj)
     | tail _ hadj ih => exact ih.tail (induce_adj.mp hadj)
-  exact fun v hv ↦ h v.1 (hlift hv)
+  exact fun v hv ↦ h v.val (hlift hv)
 
 /-- Every directed walk in an acyclic digraph is a simple directed path (`ArrowWalk.IsPath`). -/
 theorem IsAcyclic.isPath_arrowWalk {D : Digraph V} (h : D.IsAcyclic) {u v : V}
@@ -244,7 +249,7 @@ section SourcesAndSinks
 variable {V : Type*}
 
 /-- A vertex `v` is a source of a digraph `D` if no directed arc enters `v`. -/
-def IsSource (D : Digraph V) (v : V) : Prop := ∀ u : V, ¬ D.Adj u v
+@[expose] def IsSource (D : Digraph V) (v : V) : Prop := ∀ u : V, ¬ D.Adj u v
 
 /-- Definitional unfolding of `Digraph.IsSource`. -/
 lemma isSource_def (D : Digraph V) (v : V) : D.IsSource v = ∀ u : V, ¬ D.Adj u v := rfl
@@ -283,7 +288,7 @@ theorem IsSource.anti {D₁ D₂ : Digraph V} {v : V} (hle : D₁ ≤ D₂) (h :
     D₁.IsSource v := fun u huv ↦ h u (hle huv)
 
 /-- A vertex `v` is a sink of a digraph `D` if no directed arc leaves `v`. -/
-def IsSink (D : Digraph V) (v : V) : Prop := ∀ w : V, ¬ D.Adj v w
+@[expose] def IsSink (D : Digraph V) (v : V) : Prop := ∀ w : V, ¬ D.Adj v w
 
 /-- Definitional unfolding of `Digraph.IsSink`. -/
 lemma isSink_def (D : Digraph V) (v : V) : D.IsSink v = ∀ w : V, ¬ D.Adj v w := rfl
@@ -387,7 +392,8 @@ theorem stronglyConnectedComponent_mk_eq_mk_iff {D : Digraph V} {u v : V} :
 /-- The condensation digraph of `D` on its strongly connected components
 `@Quiver.StronglyConnectedComponent V ⟨D.AdjHom⟩`, having an arc from `C₁` to `C₂` precisely when
 `C₁ ≠ C₂` and some arc of `D` runs from a vertex in `C₁` to a vertex in `C₂`. -/
-def condensation (D : Digraph V) : Digraph (@Quiver.StronglyConnectedComponent V ⟨D.AdjHom⟩) where
+@[expose] def condensation (D : Digraph V) :
+    Digraph (@Quiver.StronglyConnectedComponent V ⟨D.AdjHom⟩) where
   Adj C₁ C₂ :=
     C₁ ≠ C₂ ∧ ∃ u v : V,
       @Quiver.StronglyConnectedComponent.mk V ⟨D.AdjHom⟩ u = C₁ ∧
@@ -470,10 +476,10 @@ variable {V : Type*}
 private noncomputable def linearOrderOfIsLinearOrder (s : V → V → Prop) (hs : IsLinearOrder V s) :
     LinearOrder V where
   le := s
-  le_refl := hs.1.1.1.1
-  le_trans := hs.1.1.2.1
-  le_antisymm := hs.1.2.1
-  le_total := hs.2.1
+  le_refl := hs.toIsPartialOrder.toIsPreorder.toRefl.refl
+  le_trans := hs.toIsPartialOrder.toIsPreorder.toIsTrans.trans
+  le_antisymm := hs.toIsPartialOrder.toAntisymm.antisymm
+  le_total := hs.toTotal.total
   toDecidableLE := Classical.decRel s
 
 /-- **Universal topological extension**: a digraph `D` on an arbitrary (possibly infinite) vertex
@@ -529,9 +535,9 @@ theorem exists_fin_three_isAcyclic_isSource_isSink :
       D.IsSource 0 ∧ ¬ D.IsSink 0 ∧
       ¬ D.IsSource 1 ∧ ¬ D.IsSink 1 ∧
       D.IsSink 2 ∧ ¬ D.IsSource 2 := by
-  refine ⟨⟨fun u v ↦ u.1 + 1 = v.1⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨fun u v ↦ u.val + 1 = v.val⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
-    have hadj : (⟨fun u v : Fin 3 ↦ u.1 + 1 = v.1⟩ : Digraph (Fin 3)).Adj 0 1 := rfl
+    have hadj : (⟨fun u v : Fin 3 ↦ u.val + 1 = v.val⟩ : Digraph (Fin 3)).Adj 0 1 := rfl
     rw [h] at hadj
     exact hadj
   · exact isAcyclic_iff_exists_linearOrder.mpr

@@ -43,6 +43,11 @@ property, and its canonical specialization to the list–finset distributive law
   `PaperLib.CategoryTheory.mem_listFinsetFreeBialgebra_coalg_iff`: the canonical list–finset
   Turi–Plotkin distributive law `listMonad ⋙ finsetFunctor` and its free bialgebra specialization
   with explicit `List.Forall₂`, empty, singleton, and append membership characterizations.
+
+## References
+
+* Alexander V. Gheorghiu, David J. Pym, *Semantic Foundations of Reductive Reasoning*,
+  arXiv:2412.14758 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -444,30 +449,32 @@ def freeBialgebraHomEquiv (l : MonadEndofunctorDistributiveLaw T S)
       rw [l.unit_law_assoc (T.obj V.V), ← S.map_comp_assoc, T.left_unit V.V, S.map_id,
         Category.id_comp]⟩
   invFun p :=
-    { f := T.map p.1 ≫ A.alg
+    { f := T.map p.val ≫ A.alg
       alg_comm := by
         rw [(T : C ⥤ C).map_comp, Category.assoc, ← hassoc,
-          Monad.mu_naturality_assoc C T p.1, freeBialgebra_alg]
+          Monad.mu_naturality_assoc C T p.val, freeBialgebra_alg]
       coalg_comm := by
         dsimp only [freeBialgebra_X, freeBialgebra_coalg]
-        have halg : T.map (T.map p.1 ≫ A.alg) ≫ A.alg = T.μ.app V.V ≫ T.map p.1 ≫ A.alg := by
+        have halg : T.map (T.map p.val ≫ A.alg) ≫ A.alg = T.μ.app V.V ≫ T.map p.val ≫ A.alg := by
           rw [(T : C ⥤ C).map_comp, Category.assoc, ← hassoc,
-            Monad.mu_naturality_assoc C T p.1]
+            Monad.mu_naturality_assoc C T p.val]
         calc (T.map V.str ≫ l.app (T.obj V.V) ≫ S.map (T.μ.app V.V)) ≫
-                S.map (T.map p.1 ≫ A.alg)
-            = T.map V.str ≫ l.app (T.obj V.V) ≫ S.map (T.μ.app V.V ≫ T.map p.1 ≫ A.alg) := by
+                S.map (T.map p.val ≫ A.alg)
+            = T.map V.str ≫ l.app (T.obj V.V) ≫
+                S.map (T.μ.app V.V ≫ T.map p.val ≫ A.alg) := by
               rw [Category.assoc, Category.assoc, ← S.map_comp]
-          _ = T.map V.str ≫ l.app (T.obj V.V) ≫ S.map (T.map (T.map p.1 ≫ A.alg) ≫ A.alg) := by
+          _ = T.map V.str ≫ l.app (T.obj V.V) ≫ S.map (T.map (T.map p.val ≫ A.alg) ≫ A.alg) := by
               rw [halg]
-          _ = T.map V.str ≫ (l.app (T.obj V.V) ≫ S.map (T.map (T.map p.1 ≫ A.alg))) ≫
+          _ = T.map V.str ≫ (l.app (T.obj V.V) ≫ S.map (T.map (T.map p.val ≫ A.alg))) ≫
                 S.map A.alg := by
               rw [S.map_comp, Category.assoc]
-          _ = (T.map V.str ≫ T.map (S.map (T.map p.1 ≫ A.alg))) ≫ l.app A.X ≫ S.map A.alg := by
-              rw [← l.app_naturality (T.map p.1 ≫ A.alg), Category.assoc, Category.assoc]
-          _ = T.map (V.str ≫ S.map (T.map p.1 ≫ A.alg)) ≫ l.app A.X ≫ S.map A.alg := by
+          _ = (T.map V.str ≫ T.map (S.map (T.map p.val ≫ A.alg))) ≫
+                l.app A.X ≫ S.map A.alg := by
+              rw [← l.app_naturality (T.map p.val ≫ A.alg), Category.assoc, Category.assoc]
+          _ = T.map (V.str ≫ S.map (T.map p.val ≫ A.alg)) ≫ l.app A.X ≫ S.map A.alg := by
               rw [← (T : C ⥤ C).map_comp]
-          _ = T.map (p.1 ≫ A.coalg) ≫ l.app A.X ≫ S.map A.alg := by rw [p.2]
-          _ = (T.map p.1 ≫ A.alg) ≫ A.coalg := by
+          _ = T.map (p.val ≫ A.coalg) ≫ l.app A.X ≫ S.map A.alg := by rw [p.property]
+          _ = (T.map p.val ≫ A.alg) ≫ A.coalg := by
               rw [(T : C ⥤ C).map_comp, Category.assoc, ← A.pentagon, Category.assoc] }
   left_inv φ := by
     ext
@@ -478,7 +485,7 @@ def freeBialgebraHomEquiv (l : MonadEndofunctorDistributiveLaw T S)
   right_inv p := by
     ext
     dsimp only
-    rw [← Monad.unit_naturality_assoc C T p.1, hunit, Category.comp_id]
+    rw [← Monad.unit_naturality_assoc C T p.val, hunit, Category.comp_id]
 
 /-- Forward evaluation of `freeBialgebraHomEquiv`. -/
 @[simp, grind =]
@@ -488,7 +495,7 @@ lemma freeBialgebraHomEquiv_apply (l : MonadEndofunctorDistributiveLaw T S)
     (hunit : T.η.app A.X ≫ A.alg = 𝟙 A.X)
     (hassoc : T.μ.app A.X ≫ A.alg = T.map A.alg ≫ A.alg)
     (φ : Bialgebra.Hom (l.freeBialgebra V) A) :
-    (l.freeBialgebraHomEquiv V A hunit hassoc φ).1 = T.η.app V.V ≫ φ.f :=
+    (l.freeBialgebraHomEquiv V A hunit hassoc φ).val = T.η.app V.V ≫ φ.f :=
   rfl
 
 /-- Inverse evaluation of `freeBialgebraHomEquiv`. -/
@@ -499,7 +506,7 @@ lemma freeBialgebraHomEquiv_symm_apply_f (l : MonadEndofunctorDistributiveLaw T 
     (hunit : T.η.app A.X ≫ A.alg = 𝟙 A.X)
     (hassoc : T.μ.app A.X ≫ A.alg = T.map A.alg ≫ A.alg)
     (p : {f : V.V ⟶ A.X // V.str ≫ S.map (T.map f ≫ A.alg) = f ≫ A.coalg}) :
-    ((l.freeBialgebraHomEquiv V A hunit hassoc).symm p).f = T.map p.1 ≫ A.alg :=
+    ((l.freeBialgebraHomEquiv V A hunit hassoc).symm p).f = T.map p.val ≫ A.alg :=
   rfl
 
 /-- Applying `freeBialgebraHomEquiv` to the identity bialgebra morphism on `l.freeBialgebra V`
@@ -508,7 +515,7 @@ theorem freeBialgebraHomEquiv_id (l : MonadEndofunctorDistributiveLaw T S)
     (V : Endofunctor.Coalgebra ((T : C ⥤ C) ⋙ S)) :
     (l.freeBialgebraHomEquiv V (l.freeBialgebra V)
       (l.freeBialgebra_alg_unit V) (l.freeBialgebra_alg_assoc V)
-      (𝟙 (l.freeBialgebra V))).1 = T.η.app V.V :=
+      (𝟙 (l.freeBialgebra V))).val = T.η.app V.V :=
   Category.comp_id (T.η.app V.V)
 
 end MonadEndofunctorDistributiveLaw

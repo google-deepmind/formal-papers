@@ -37,6 +37,11 @@ complex-root classification for `Polynomial.cubicBifPoly` and `3 × 3` discrete-
 * `Dynamics.isDiscreteAttracting_fin_three_iff_triangle`
 * `Dynamics.isDiscreteAttractingPt_fin_three_of_hasFDerivAt_triangle`
 * `Dynamics.isDiscreteSaddle_fin_three_of_regions`
+
+## References
+
+* Amanda E Hampton, James D Meiss, *Visualizing Attractors of the Three-Dimensional Generalized
+  H\'{e}non Map*, arXiv:2206.07855 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

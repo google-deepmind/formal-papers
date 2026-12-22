@@ -2,37 +2,47 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
+public import TauCeti.Algebra.Star.StarPolynomial
 
 /-!
 # Free Unital Complex $\ast$-Algebras and Word-Length Norm Bounds
 
-This module constructs the free unital complex $\ast$-algebra `CStarAlgebra.FreeStarAlgebra G`
-($\mathbb{C}\langle G, G^*\rangle$) on an arbitrary generator type `G : Type u`, establishes its
-universal property for unital $\ast$-algebra homomorphisms into arbitrary unital complex
-$\ast$-algebras, proves generator injectivity and unconditional nontriviality, and develops the
-explicit $\ell^1$-weighted word-length norm bound `CStarAlgebra.FreeStarAlgebra.normBound` for
-homomorphisms into unital $C^*$-algebras.
+This module packages the free unital complex $\ast$-algebra `CStarAlgebra.FreeStarAlgebra G`
+($\mathbb{C}\langle G, G^*\rangle$) on an arbitrary generator type `G : Type u` as an alias for
+`TauCeti.StarPolynomial ℂ G`, exports its word-coefficient API over `FreeMonoid (G ⊕ G)` together
+with its canonical generator embedding `of`, universal property `lift`, and $\ast$-homomorphism
+extensionality `starAlgHom_ext`, proves generator injectivity and unconditional nontriviality,
+and develops the explicit $\ell^1$-weighted word-length norm bound
+`CStarAlgebra.FreeStarAlgebra.normBound` for homomorphisms into unital $C^*$-algebras.
 
 ## Main declarations
 
 - `CStarAlgebra.FreeStarAlgebra`, `CStarAlgebra.FreeStarAlgebra.instRing`,
   `CStarAlgebra.FreeStarAlgebra.instAlgebra`, `CStarAlgebra.FreeStarAlgebra.instNontrivial`,
-  `CStarAlgebra.FreeStarAlgebra.instStarRing`, `CStarAlgebra.FreeStarAlgebra.instStarModule`:
-  the free unital complex $\ast$-algebra $\mathbb{C}\langle G, G^*\rangle$ realized over
-  `FreeMonoid (G ⊕ G)` with word reversal and summand-swapping involution.
+  `CStarAlgebra.FreeStarAlgebra.instStar`, `CStarAlgebra.FreeStarAlgebra.instStarRing`,
+  `CStarAlgebra.FreeStarAlgebra.instStarModule`:
+  the free unital complex $\ast$-algebra $\mathbb{C}\langle G, G^*\rangle$ backed by
+  `TauCeti.StarPolynomial ℂ G`.
 - `CStarAlgebra.FreeStarAlgebra.coeff`, `CStarAlgebra.FreeStarAlgebra.support`,
   `CStarAlgebra.FreeStarAlgebra.single`, `CStarAlgebra.FreeStarAlgebra.starWord`,
-  `CStarAlgebra.FreeStarAlgebra.induction_linear`: word-coefficient API, monomials, word
-  involution, and linear induction principle.
+  `CStarAlgebra.FreeStarAlgebra.induction_linear`: word-coefficient API over `FreeMonoid (G ⊕ G)`,
+  monomials, word involution, and linear induction principle.
 - `CStarAlgebra.FreeStarAlgebra.of`, `CStarAlgebra.FreeStarAlgebra.of_ne_zero`,
   `CStarAlgebra.FreeStarAlgebra.of_injective`, `CStarAlgebra.FreeStarAlgebra.lift`,
   `CStarAlgebra.FreeStarAlgebra.lift_of`, `CStarAlgebra.FreeStarAlgebra.lift_symm_apply`,
   `CStarAlgebra.FreeStarAlgebra.starAlgHom_ext`: canonical generator embedding, nondegeneracy, and
-  universal property of `FreeStarAlgebra G`.
+  universal property backed by `TauCeti.StarPolynomial.X`, `TauCeti.StarPolynomial.lift`, and
+  `TauCeti.StarPolynomial.hom_ext`.
 - `CStarAlgebra.FreeStarAlgebra.normBound`, `CStarAlgebra.FreeStarAlgebra.normBound_def`,
   `CStarAlgebra.FreeStarAlgebra.normBound_nonneg`,
   `CStarAlgebra.FreeStarAlgebra.norm_map_le_normBound`: explicit word-length $\ell^1$ norm bound
   for generator-bounded $\ast$-homomorphisms into unital $C^*$-algebras.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -42,10 +52,9 @@ namespace CStarAlgebra
 universe u v
 
 /-- The free unital complex $\ast$-algebra $\mathbb{C}\langle G, G^*\rangle$ on a generator type
-`G : Type u`, realized as `MonoidAlgebra ℂ (FreeMonoid (G ⊕ G))` where `Sum.inl g` represents the
-generator $g$ and `Sum.inr g` represents its formal adjoint $g^*$. -/
-def FreeStarAlgebra (G : Type u) : Type u :=
-  MonoidAlgebra ℂ (FreeMonoid (G ⊕ G))
+`G : Type u`, realized as `TauCeti.StarPolynomial ℂ G`. -/
+@[expose] def FreeStarAlgebra (G : Type u) : Type u :=
+  TauCeti.StarPolynomial ℂ G
 
 namespace FreeStarAlgebra
 
@@ -53,36 +62,70 @@ section AlgebraStructure
 
 variable {G : Type u}
 
-/-- Ring structure on `FreeStarAlgebra G` inherited from `MonoidAlgebra ℂ (FreeMonoid (G ⊕ G))`. -/
+/-- Ring structure on `FreeStarAlgebra G` inherited from `TauCeti.StarPolynomial ℂ G`. -/
 instance instRing : Ring (FreeStarAlgebra G) :=
-  inferInstanceAs (Ring (MonoidAlgebra ℂ (FreeMonoid (G ⊕ G))))
+  inferInstanceAs (Ring (TauCeti.StarPolynomial ℂ G))
 
 /-- Complex algebra structure on `FreeStarAlgebra G`. -/
 instance instAlgebra : Algebra ℂ (FreeStarAlgebra G) :=
-  inferInstanceAs (Algebra ℂ (MonoidAlgebra ℂ (FreeMonoid (G ⊕ G))))
+  inferInstanceAs (Algebra ℂ (TauCeti.StarPolynomial ℂ G))
 
-/-- `FreeStarAlgebra G` is unconditionally nontrivial for every generator type `G` (since the empty
-word supplies a nonzero identity element `1 ≠ 0`). -/
+/-- `FreeStarAlgebra G` is unconditionally nontrivial for every generator type `G`. -/
 instance instNontrivial : Nontrivial (FreeStarAlgebra G) :=
-  inferInstanceAs (Nontrivial (MonoidAlgebra ℂ (FreeMonoid (G ⊕ G))))
+  (TauCeti.StarPolynomial.toFreeAlgebra ℂ G).toEquiv.nontrivial
+
+/-- `StarRing` structure on `FreeStarAlgebra G` inherited from `TauCeti.StarPolynomial ℂ G`. -/
+instance instStarRing : StarRing (FreeStarAlgebra G) :=
+  inferInstanceAs (StarRing (TauCeti.StarPolynomial ℂ G))
+
+/-- Involution on `FreeStarAlgebra G` inherited from `TauCeti.StarPolynomial ℂ G`. -/
+@[instance_reducible, expose] def instStar : Star (FreeStarAlgebra G) :=
+  inferInstance
+
+/-- Conjugate-linear `StarModule ℂ` structure on `FreeStarAlgebra G`. -/
+instance instStarModule : StarModule ℂ (FreeStarAlgebra G) :=
+  inferInstanceAs (StarModule ℂ (TauCeti.StarPolynomial ℂ G))
+
+private def letterEquiv (G : Type u) : G × Bool ≃ G ⊕ G where
+  toFun
+    | (g, false) => Sum.inl g
+    | (g, true) => Sum.inr g
+  invFun
+    | Sum.inl g => (g, false)
+    | Sum.inr g => (g, true)
+  left_inv x := by rcases x with ⟨g, _ | _⟩ <;> rfl
+  right_inv x := by cases x <;> rfl
+
+private def wordMulEquiv (G : Type u) : FreeMonoid (G × Bool) ≃* FreeMonoid (G ⊕ G) where
+  toFun := FreeMonoid.map (letterEquiv G)
+  invFun := FreeMonoid.map (letterEquiv G).symm
+  left_inv _ := FreeMonoid.map_symm_apply_map_eq (letterEquiv G)
+  right_inv _ := FreeMonoid.map_apply_map_symm_eq (letterEquiv G)
+  map_mul' := map_mul (FreeMonoid.map (letterEquiv G))
+
+private def toMonoidAlgebra {G : Type u} :
+    FreeStarAlgebra G ≃ₐ[ℂ] MonoidAlgebra ℂ (FreeMonoid (G ⊕ G)) :=
+  ((TauCeti.StarPolynomial.toFreeAlgebra ℂ G).trans
+    FreeAlgebra.equivMonoidAlgebraFreeMonoid).trans
+    (MonoidAlgebra.domCongr ℂ ℂ (wordMulEquiv G))
 
 /-- The coefficient of a word `w : FreeMonoid (G ⊕ G)` in `a : FreeStarAlgebra G`. -/
 def coeff (a : FreeStarAlgebra G) (w : FreeMonoid (G ⊕ G)) : ℂ :=
-  MonoidAlgebra.coeff a w
+  MonoidAlgebra.coeff (toMonoidAlgebra a) w
 
 /-- The finite support of `a : FreeStarAlgebra G` in `FreeMonoid (G ⊕ G)`. -/
 def support (a : FreeStarAlgebra G) : Finset (FreeMonoid (G ⊕ G)) :=
-  (MonoidAlgebra.coeff a).support
+  (MonoidAlgebra.coeff (toMonoidAlgebra a)).support
 
 /-- The monomial `c • w` in `FreeStarAlgebra G`. -/
 def single (w : FreeMonoid (G ⊕ G)) (c : ℂ) : FreeStarAlgebra G :=
-  MonoidAlgebra.single w c
+  toMonoidAlgebra.symm (MonoidAlgebra.single w c)
 
 /-- Two elements of `FreeStarAlgebra G` are equal iff all their word coefficients agree. -/
 @[ext]
 theorem ext {a b : FreeStarAlgebra G} (h : ∀ w : FreeMonoid (G ⊕ G), a.coeff w = b.coeff w) :
     a = b :=
-  MonoidAlgebra.ext (Finsupp.ext h)
+  toMonoidAlgebra.injective (MonoidAlgebra.ext (Finsupp.ext h))
 
 @[simp]
 theorem mem_support_iff {a : FreeStarAlgebra G} {w : FreeMonoid (G ⊕ G)} :
@@ -90,77 +133,82 @@ theorem mem_support_iff {a : FreeStarAlgebra G} {w : FreeMonoid (G ⊕ G)} :
   Finsupp.mem_support_iff
 
 @[simp]
-theorem support_zero : (0 : FreeStarAlgebra G).support = ∅ :=
-  Finsupp.support_zero
+theorem support_zero : (0 : FreeStarAlgebra G).support = ∅ := by
+  simp [support]
 
 @[simp]
-theorem coeff_zero (w : FreeMonoid (G ⊕ G)) : (0 : FreeStarAlgebra G).coeff w = 0 :=
-  congrArg (fun f : FreeMonoid (G ⊕ G) →₀ ℂ ↦ f w) MonoidAlgebra.coeff_zero
+theorem coeff_zero (w : FreeMonoid (G ⊕ G)) : (0 : FreeStarAlgebra G).coeff w = 0 := by
+  simp [coeff]
 
 @[simp]
 theorem coeff_add (a b : FreeStarAlgebra G) (w : FreeMonoid (G ⊕ G)) :
-    (a + b).coeff w = a.coeff w + b.coeff w :=
-  congrArg (fun f : FreeMonoid (G ⊕ G) →₀ ℂ ↦ f w) (MonoidAlgebra.coeff_add a b)
+    (a + b).coeff w = a.coeff w + b.coeff w := by
+  simp [coeff]
 
 @[simp]
 theorem coeff_neg (a : FreeStarAlgebra G) (w : FreeMonoid (G ⊕ G)) :
-    (-a).coeff w = -a.coeff w :=
-  congrArg (fun f : FreeMonoid (G ⊕ G) →₀ ℂ ↦ f w) (MonoidAlgebra.coeff_neg a)
+    (-a).coeff w = -a.coeff w := by
+  simp [coeff]
 
 @[simp]
 theorem coeff_sub (a b : FreeStarAlgebra G) (w : FreeMonoid (G ⊕ G)) :
-    (a - b).coeff w = a.coeff w - b.coeff w :=
-  congrArg (fun f : FreeMonoid (G ⊕ G) →₀ ℂ ↦ f w) (MonoidAlgebra.coeff_sub a b)
+    (a - b).coeff w = a.coeff w - b.coeff w := by
+  simp [coeff]
 
 @[simp]
 theorem coeff_smul (c : ℂ) (a : FreeStarAlgebra G) (w : FreeMonoid (G ⊕ G)) :
-    (c • a).coeff w = c * a.coeff w :=
-  congrArg (fun f : FreeMonoid (G ⊕ G) →₀ ℂ ↦ f w) (MonoidAlgebra.coeff_smul c a)
+    (c • a).coeff w = c * a.coeff w := by
+  simp [coeff]
 
 @[simp]
 theorem coeff_single_self (w : FreeMonoid (G ⊕ G)) (c : ℂ) :
     (single w c).coeff w = c := by
-  change (Finsupp.single w c) w = c
-  exact Finsupp.single_eq_same
+  simp [coeff, single]
 
 /-- Off-diagonal word coefficients of a monomial `single w c` vanish. -/
 theorem coeff_single_of_ne {w v : FreeMonoid (G ⊕ G)} (h : v ≠ w) (c : ℂ) :
-    (single w c).coeff v = 0 :=
-  Finsupp.single_eq_of_ne h
+    (single w c).coeff v = 0 := by
+  simp [coeff, single, Finsupp.single_eq_of_ne h]
 
 @[simp]
-theorem single_zero (w : FreeMonoid (G ⊕ G)) : single w 0 = 0 :=
-  MonoidAlgebra.single_zero w
+theorem single_zero (w : FreeMonoid (G ⊕ G)) : single w 0 = 0 := by
+  simp [single]
 
 @[simp]
 theorem smul_single (c₁ c₂ : ℂ) (w : FreeMonoid (G ⊕ G)) :
-    c₁ • single w c₂ = single w (c₁ * c₂) :=
-  MonoidAlgebra.smul_single c₁ w c₂
+    c₁ • single w c₂ = single w (c₁ * c₂) := by
+  simp [single, ← map_smul, MonoidAlgebra.smul_single]
 
 @[simp]
 theorem single_mul_single (w₁ w₂ : FreeMonoid (G ⊕ G)) (c₁ c₂ : ℂ) :
-    single w₁ c₁ * single w₂ c₂ = single (w₁ * w₂) (c₁ * c₂) :=
-  MonoidAlgebra.single_mul_single w₁ w₂ c₁ c₂
+    single w₁ c₁ * single w₂ c₂ = single (w₁ * w₂) (c₁ * c₂) := by
+  simp [single, ← map_mul, MonoidAlgebra.single_mul_single]
 
 /-- The multiplicative identity of `FreeStarAlgebra G` is `single 1 1`. -/
-theorem one_def : (1 : FreeStarAlgebra G) = single 1 1 :=
-  MonoidAlgebra.one_def
+theorem one_def : (1 : FreeStarAlgebra G) = single 1 1 := by
+  apply toMonoidAlgebra.injective
+  simp [single, MonoidAlgebra.one_def]
 
 /-- Expansion of any element of `FreeStarAlgebra G` over its finite word support. -/
 theorem eq_sum_support_smul_single_one (a : FreeStarAlgebra G) :
     a = ∑ w ∈ a.support, a.coeff w • single w 1 := by
-  have h1 : a = ∑ w ∈ a.support, single w (a.coeff w) :=
-    (MonoidAlgebra.sum_coeff_single a).symm
-  conv_lhs => rw [h1]
+  have h1 : toMonoidAlgebra a = ∑ w ∈ a.support, MonoidAlgebra.single w (a.coeff w) :=
+    (MonoidAlgebra.sum_coeff_single (toMonoidAlgebra a)).symm
+  apply toMonoidAlgebra.injective
+  rw [h1, map_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [smul_single, mul_one]
+  rw [smul_single, mul_one, single, AlgEquiv.apply_symm_apply]
 
 /-- Linear induction principle on `FreeStarAlgebra G`. -/
 @[elab_as_elim]
 theorem induction_linear {P : FreeStarAlgebra G → Prop} (a : FreeStarAlgebra G)
     (zero : P 0) (add : ∀ x y, P x → P y → P (x + y))
-    (single_case : ∀ (w : FreeMonoid (G ⊕ G)) (c : ℂ), P (single w c)) : P a :=
-  MonoidAlgebra.induction_linear a zero add single_case
+    (single_case : ∀ (w : FreeMonoid (G ⊕ G)) (c : ℂ), P (single w c)) : P a := by
+  rw [← toMonoidAlgebra.symm_apply_apply a]
+  induction toMonoidAlgebra a using MonoidAlgebra.induction_linear with
+  | zero => simpa using zero
+  | add x y hx hy => simpa [map_add] using add _ _ hx hy
+  | single w c => exact single_case w c
 
 private def starWordHom {G : Type u} : FreeMonoid (G ⊕ G) →* (FreeMonoid (G ⊕ G))ᵐᵒᵖ :=
   FreeMonoid.lift fun x ↦ MulOpposite.op (FreeMonoid.of (Sum.swap x))
@@ -176,7 +224,7 @@ theorem starWord_one : starWord (1 : FreeMonoid (G ⊕ G)) = 1 := by
 @[simp]
 theorem starWord_of (x : G ⊕ G) :
     starWord (FreeMonoid.of x) = FreeMonoid.of (Sum.swap x) := by
-  rfl
+  simp [starWord, starWordHom]
 
 /-- `starWord` reverses multiplication on `FreeMonoid (G ⊕ G)`. -/
 theorem starWord_mul (u v : FreeMonoid (G ⊕ G)) :
@@ -192,100 +240,95 @@ theorem starWord_involutive (w : FreeMonoid (G ⊕ G)) :
   | of x => simp
   | mul u v hu hv => rw [starWord_mul, starWord_mul, hu, hv]
 
-private lemma coeff_sum (s : Finset (FreeMonoid (G ⊕ G)))
-    (f : FreeMonoid (G ⊕ G) → FreeStarAlgebra G) (v : FreeMonoid (G ⊕ G)) :
-    (∑ w ∈ s, f w).coeff v = ∑ w ∈ s, (f w).coeff v := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert u s hu ih => simp [Finset.sum_insert hu, ih]
-
-/-- Involution on `FreeStarAlgebra G` reversing words, swapping `Sum.inl` with `Sum.inr`, and
-conjugating complex coefficients. -/
-instance instStar : Star (FreeStarAlgebra G) where
-  star a := ∑ w ∈ a.support, single (starWord w) (star (a.coeff w))
-
-@[simp]
-theorem coeff_star (a : FreeStarAlgebra G) (w : FreeMonoid (G ⊕ G)) :
-    (star a).coeff w = star (a.coeff (starWord w)) := by
-  change (∑ u ∈ a.support, single (starWord u) (star (a.coeff u))).coeff w = _
-  rw [coeff_sum, Finset.sum_eq_single (starWord w)]
-  · rw [starWord_involutive, coeff_single_self]
-  · intro u _ hu
-    have hwu : w ≠ starWord u := fun h ↦ hu (by rw [h, starWord_involutive])
-    exact coeff_single_of_ne hwu _
-  · intro hnot
-    rw [mem_support_iff, not_not] at hnot
-    simp [hnot]
-
-@[simp]
-theorem star_single (w : FreeMonoid (G ⊕ G)) (c : ℂ) :
-    star (single w c) = single (starWord w) (star c) := by
-  ext v
-  rw [coeff_star]
-  by_cases hwv : v = starWord w
-  · subst hwv
-    rw [starWord_involutive, coeff_single_self, coeff_single_self]
-  · have hvw : starWord v ≠ w := fun h ↦ hwv (by rw [← h, starWord_involutive])
-    rw [coeff_single_of_ne hvw, coeff_single_of_ne hwv, star_zero]
-
-private lemma free_star_zero : star (0 : FreeStarAlgebra G) = 0 := by
-  ext w
-  simp
-
-private lemma free_star_add (a b : FreeStarAlgebra G) :
-    star (a + b) = star a + star b := by
-  ext w
-  simp
-
-/-- `StarRing` structure on `FreeStarAlgebra G`, reversing words, swapping `Sum.inl` with
-`Sum.inr`, and conjugating complex coefficients. -/
-instance instStarRing : StarRing (FreeStarAlgebra G) where
-  star_involutive a := by ext w; simp
-  star_add a b := by exact free_star_add a b
-  star_mul a b := by
-    induction a using induction_linear with
-    | zero => rw [zero_mul, free_star_zero, mul_zero]
-    | add x y hx hy => rw [add_mul, free_star_add, free_star_add, mul_add, hx, hy]
-    | single_case u c₁ =>
-      induction b using induction_linear with
-      | zero => rw [mul_zero, free_star_zero, zero_mul]
-      | add x y hx hy => rw [mul_add, free_star_add, free_star_add, add_mul, hx, hy]
-      | single_case v c₂ => simp [single_mul_single, starWord_mul, mul_comm]
-
-/-- Conjugate-linear `StarModule ℂ` structure on `FreeStarAlgebra G`. -/
-instance instStarModule : StarModule ℂ (FreeStarAlgebra G) where
-  star_smul c a := by ext w; simp
-
 end AlgebraStructure
 
 section GeneratorsAndLift
 
 /-- Canonical embedding of a generator `g : G` into `FreeStarAlgebra G`. -/
-def of {G : Type u} (g : G) : FreeStarAlgebra G :=
-  single (FreeMonoid.of (Sum.inl g)) 1
+@[expose] def of {G : Type u} (g : G) : FreeStarAlgebra G :=
+  TauCeti.StarPolynomial.X g
+
+private lemma toMonoidAlgebra_of {G : Type u} (g : G) :
+    toMonoidAlgebra (of g) = MonoidAlgebra.single (FreeMonoid.of (Sum.inl g)) 1 := by
+  change MonoidAlgebra.domCongr ℂ ℂ (wordMulEquiv G)
+    (FreeAlgebra.equivMonoidAlgebraFreeMonoid
+      (TauCeti.StarPolynomial.toFreeAlgebra ℂ G (TauCeti.StarPolynomial.X g))) = _
+  rw [TauCeti.StarPolynomial.toFreeAlgebra_X]
+  have h : FreeAlgebra.equivMonoidAlgebraFreeMonoid (FreeAlgebra.ι ℂ (g, false)) =
+      MonoidAlgebra.single (FreeMonoid.of (g, false)) (1 : ℂ) := by
+    rw [FreeAlgebra.equivMonoidAlgebraFreeMonoid, AlgEquiv.ofAlgHom_apply,
+      FreeAlgebra.lift_ι_apply]
+    rfl
+  rw [h, MonoidAlgebra.domCongr_single]
+  rfl
+
+private lemma toMonoidAlgebra_star_of {G : Type u} (g : G) :
+    toMonoidAlgebra (star (of g)) = MonoidAlgebra.single (FreeMonoid.of (Sum.inr g)) 1 := by
+  change MonoidAlgebra.domCongr ℂ ℂ (wordMulEquiv G)
+    (FreeAlgebra.equivMonoidAlgebraFreeMonoid
+      (TauCeti.StarPolynomial.toFreeAlgebra ℂ G (star (TauCeti.StarPolynomial.X g)))) = _
+  rw [TauCeti.StarPolynomial.toFreeAlgebra_star_X]
+  have h : FreeAlgebra.equivMonoidAlgebraFreeMonoid (FreeAlgebra.ι ℂ (g, true)) =
+      MonoidAlgebra.single (FreeMonoid.of (g, true)) (1 : ℂ) := by
+    rw [FreeAlgebra.equivMonoidAlgebraFreeMonoid, AlgEquiv.ofAlgHom_apply,
+      FreeAlgebra.lift_ι_apply]
+    rfl
+  rw [h, MonoidAlgebra.domCongr_single]
+  rfl
 
 /-- Definitional formula for `FreeStarAlgebra.of`. -/
 theorem of_def {G : Type u} (g : G) :
     of g = single (FreeMonoid.of (Sum.inl g)) 1 := by
-  rfl
+  apply toMonoidAlgebra.injective
+  simp [single, toMonoidAlgebra_of]
 
 /-- Evaluation of `FreeStarAlgebra.of g` at its defining generator word. -/
 @[simp, grind =]
 theorem coeff_of_self {G : Type u} (g : G) :
-    (of g).coeff (FreeMonoid.of (Sum.inl g)) = 1 :=
-  coeff_single_self _ _
+    (of g).coeff (FreeMonoid.of (Sum.inl g)) = 1 := by
+  rw [of_def, coeff_single_self]
 
 /-- Off-diagonal word coefficients of `FreeStarAlgebra.of g` vanish. -/
 theorem coeff_of_of_ne {G : Type u} {g : G} {w : FreeMonoid (G ⊕ G)}
     (hw : w ≠ FreeMonoid.of (Sum.inl g)) :
-    (of g).coeff w = 0 :=
-  coeff_single_of_ne hw 1
+    (of g).coeff w = 0 := by
+  rw [of_def, coeff_single_of_ne hw]
 
 /-- The formal adjoint `star (of g)` corresponds to the singleton word `Sum.inr g`. -/
 theorem star_of {G : Type u} (g : G) :
     star (of g) = single (FreeMonoid.of (Sum.inr g)) 1 := by
-  rw [of_def, star_single, starWord_of, Sum.swap_inl, star_one]
+  apply toMonoidAlgebra.injective
+  simp [single, toMonoidAlgebra_star_of]
+
+@[simp]
+theorem star_single {G : Type u} (w : FreeMonoid (G ⊕ G)) (c : ℂ) :
+    star (single w c) = single (starWord w) (star c) := by
+  rw [← mul_one c, ← smul_single, star_smul]
+  suffices h : star (single w 1) = single (starWord w) 1 by
+    simp [h, smul_single]
+  induction w using FreeMonoid.inductionOn with
+  | one => rw [← one_def, star_one, starWord_one, one_def]
+  | of x =>
+    cases x with
+    | inl g => rw [← of_def, star_of, starWord_of, Sum.swap_inl]
+    | inr g => rw [← star_of, star_star, starWord_of, Sum.swap_inr, of_def]
+  | mul u v hu hv =>
+    rw [← mul_one (1 : ℂ), ← single_mul_single, star_mul, hu, hv, single_mul_single,
+      one_mul, starWord_mul]
+
+@[simp]
+theorem coeff_star {G : Type u} (a : FreeStarAlgebra G) (w : FreeMonoid (G ⊕ G)) :
+    (star a).coeff w = star (a.coeff (starWord w)) := by
+  induction a using induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single_case v c =>
+    rw [star_single]
+    by_cases hwv : w = starWord v
+    · subst hwv
+      rw [starWord_involutive, coeff_single_self, coeff_single_self]
+    · have hvw : starWord w ≠ v := fun h ↦ hwv (by rw [← h, starWord_involutive])
+      rw [coeff_single_of_ne hvw, coeff_single_of_ne hwv, star_zero]
 
 /-- Every canonical generator `of g` in `FreeStarAlgebra G` is nonzero. -/
 theorem of_ne_zero {G : Type u} (g : G) : of g ≠ 0 := fun h ↦ by
@@ -306,94 +349,28 @@ theorem of_injective {G : Type u} : Function.Injective (of : G → FreeStarAlgeb
 agree on `FreeStarAlgebra.of g` for all `g : G`. -/
 @[ext]
 theorem starAlgHom_ext {G : Type u} {B : Type v} [Semiring B] [StarRing B] [Algebra ℂ B]
-    ⦃φ ψ : FreeStarAlgebra G →⋆ₐ[ℂ] B⦄ (h : ∀ g : G, φ (of g) = ψ (of g)) : φ = ψ := by
-  ext a
-  induction a using induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy]
-  | single_case w c =>
-    rw [← mul_one c, ← smul_single, map_smul, map_smul]
-    congr 1
-    induction w using FreeMonoid.inductionOn with
-    | one =>
-      rw [← one_def]
-      exact (map_one φ).trans (map_one ψ).symm
-    | of x =>
-      cases x with
-      | inl g => exact h g
-      | inr g => rw [← star_of, map_star, map_star, h g]
-    | mul u v hu hv =>
-      rw [← mul_one (1 : ℂ), ← single_mul_single, map_mul, map_mul, hu, hv]
-
-private def liftMonoidHom {G : Type u} {B : Type v} [Ring B] [StarRing B] (f : G → B) :
-    FreeMonoid (G ⊕ G) →* B :=
-  FreeMonoid.lift (Sum.elim f (star ∘ f))
-
-@[simp]
-private lemma liftMonoidHom_of_inl {G : Type u} {B : Type v} [Ring B] [StarRing B]
-    (f : G → B) (g : G) : liftMonoidHom f (FreeMonoid.of (Sum.inl g)) = f g :=
-  rfl
-
-@[simp]
-private lemma liftMonoidHom_of_inr {G : Type u} {B : Type v} [Ring B] [StarRing B]
-    (f : G → B) (g : G) : liftMonoidHom f (FreeMonoid.of (Sum.inr g)) = star (f g) :=
-  rfl
-
-private lemma liftMonoidHom_starWord {G : Type u} {B : Type v} [Ring B] [StarRing B]
-    (f : G → B) (w : FreeMonoid (G ⊕ G)) :
-    liftMonoidHom f (starWord w) = star (liftMonoidHom f w) := by
-  induction w using FreeMonoid.inductionOn with
-  | one => simp [liftMonoidHom]
-  | of x => cases x <;> simp
-  | mul u v hu hv => rw [starWord_mul, map_mul, map_mul, hu, hv, star_mul]
+    ⦃φ ψ : FreeStarAlgebra G →⋆ₐ[ℂ] B⦄ (h : ∀ g : G, φ (of g) = ψ (of g)) : φ = ψ :=
+  TauCeti.StarPolynomial.hom_ext h
 
 /-- Universal property of `FreeStarAlgebra G`: maps `f : G → B` into a unital complex
 $\ast$-algebra `B` correspond bijectively to unital $\ast$-algebra homomorphisms
 `FreeStarAlgebra G →⋆ₐ[ℂ] B`. -/
-def lift {G : Type u} {B : Type v} [Ring B] [StarRing B] [Algebra ℂ B] [StarModule ℂ B] :
-    (G → B) ≃ (FreeStarAlgebra G →⋆ₐ[ℂ] B) where
-  toFun f :=
-    let φ : FreeStarAlgebra G →ₐ[ℂ] B :=
-      MonoidAlgebra.lift ℂ B (FreeMonoid (G ⊕ G)) (liftMonoidHom f)
-    { φ with
-      map_star' a := by
-        induction a using induction_linear with
-        | zero => simp
-        | add x y hx hy =>
-          change φ (star (x + y)) = star (φ (x + y))
-          rw [star_add, map_add, map_add, star_add]
-          exact congrArg₂ (· + ·) hx hy
-        | single_case w c =>
-          rw [star_single]
-          change MonoidAlgebra.lift ℂ B (FreeMonoid (G ⊕ G)) (liftMonoidHom f)
-              (MonoidAlgebra.single (starWord w) (star c)) =
-            star (MonoidAlgebra.lift ℂ B (FreeMonoid (G ⊕ G)) (liftMonoidHom f)
-              (MonoidAlgebra.single w c))
-          simp [liftMonoidHom_starWord, star_smul] }
-  invFun φ g := φ (of g)
-  left_inv f := by
-    ext g
-    change MonoidAlgebra.lift ℂ B (FreeMonoid (G ⊕ G)) (liftMonoidHom f)
-      (MonoidAlgebra.single (FreeMonoid.of (Sum.inl g)) 1) = f g
-    simp
-  right_inv φ := by
-    ext g
-    change MonoidAlgebra.lift ℂ B (FreeMonoid (G ⊕ G)) (liftMonoidHom fun x ↦ φ (of x))
-      (MonoidAlgebra.single (FreeMonoid.of (Sum.inl g)) 1) = φ (of g)
-    simp
+@[expose] def lift {G : Type u} {B : Type v} [Ring B] [StarRing B] [Algebra ℂ B]
+    [StarModule ℂ B] : (G → B) ≃ (FreeStarAlgebra G →⋆ₐ[ℂ] B) :=
+  TauCeti.StarPolynomial.lift
 
 /-- Evaluating `FreeStarAlgebra.lift f` on a generator `FreeStarAlgebra.of g` returns `f g`. -/
 @[simp, grind =]
 theorem lift_of {G : Type u} {B : Type v} [Ring B] [StarRing B] [Algebra ℂ B] [StarModule ℂ B]
     (f : G → B) (g : G) : lift f (of g) = f g :=
-  congrFun (lift.symm_apply_apply f) g
+  TauCeti.StarPolynomial.lift_X f g
 
 /-- Evaluating `(FreeStarAlgebra.lift).symm φ` on `g` returns `φ (FreeStarAlgebra.of g)`. -/
 @[simp, grind =]
 theorem lift_symm_apply {G : Type u} {B : Type v} [Ring B] [StarRing B] [Algebra ℂ B]
     [StarModule ℂ B] (φ : FreeStarAlgebra G →⋆ₐ[ℂ] B) (g : G) :
-    lift.symm φ g = φ (of g) := by
-  rfl
+    lift.symm φ g = φ (of g) :=
+  TauCeti.StarPolynomial.lift_symm_apply φ g
 
 end GeneratorsAndLift
 
@@ -429,7 +406,9 @@ private lemma norm_map_single_one_le {G : Type u} {B : Type v} [CStarAlgebra B]
       simp [wordBound]
     rw [hword]
     cases x with
-    | inl g => exact (hbound g).trans (le_max_left _ 0)
+    | inl g =>
+      rw [← of_def]
+      exact (hbound g).trans (le_max_left _ 0)
     | inr g =>
       rw [← star_of, map_star, norm_star]
       exact (hbound g).trans (le_max_left _ 0)

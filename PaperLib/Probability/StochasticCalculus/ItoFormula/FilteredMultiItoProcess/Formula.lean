@@ -64,6 +64,9 @@ filtered probability spaces, proved unconditionally under standard Lean axioms (
 * D. Revuz and M. Yor, *Continuous Martingales and Brownian Motion*, Grundlehren der
   mathematischen Wissenschaften 293, Springer, 3rd ed., 1999, Chapter IV
   (`ISBN 978-3-540-64325-8`).
+* Zishun Liu, Liqian Ma, Hongzhe Yu, Yongxin Chen, *Concentration of Stochastic System
+  Trajectories with Time-varying Contraction Conditions*, arXiv:2604.01403 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,7 +211,8 @@ private lemma ito_formula_contDiff_fixed_time_multiLocal
   have hprob := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
   let hB' := hB.ambientNullAugmentation
-  have hσ' (i : ι) := locallyBrownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) (hσ i)
+  have hσ' (i : ι) :=
+    locallyBrownianIntegrable_mono ((Filtration.ambientNullAugmentation P).le_closure ℱ) (hσ i)
   have hdf_cont : Continuous (deriv f) := hf.continuous_deriv (by norm_num)
   have hddf_cont : Continuous (deriv (deriv f)) :=
     (show ContDiff ℝ 1 (deriv f) from (hf : ContDiff ℝ ((1 : ℕ) + 1) f).deriv').continuous_deriv
@@ -501,9 +505,10 @@ private lemma locallyBrownianIntegrable_mul_of_ae_bdd {Ω : Type*} {mΩ : Measur
   refine ⟨hg_pred.mul hσ.isStronglyPredictable, ?_⟩
   filter_upwards [hg_bdd, hσ.ae_memLp] with ω hgb hm T
   obtain ⟨C, hC⟩ := hgb T
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hm' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 T)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hm T
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
+      using hm T
   refine (hm'.const_mul (max C 0)).mono
     ((((hg_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable)

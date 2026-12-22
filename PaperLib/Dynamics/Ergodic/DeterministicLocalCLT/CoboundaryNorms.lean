@@ -57,6 +57,8 @@ for the Kosloff–Volný coboundary series observable `kvObservable`:
 * I. P. Cornfeld, S. V. Fomin, and Ya. G. Sinai, *Ergodic Theory*,
   Grundlehren der mathematischen Wissenschaften, Vol. 245, Springer, 1982,
   doi:10.1007/978-1-4615-6927-5.
+* Wen Huang, Song Shao, Xiangdong Ye, *A counterexample on polynomial multiple convergence
+  without commutativity*, arXiv:2301.12409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -381,18 +383,18 @@ private lemma iIndepFun_convBlock_terms (hfBar : IsKVBlockSeq μ T fBar) {m k : 
   let L := m + kvScaleStep k - 1
   let N := 2 * kvScaleDelay k + kvScaleStep k + 1
   have hind_full : iIndepFun (fun r : Fin N ↦ fun x ↦
-      (kvConvWeight m (kvScaleStep k) r.1 : ℝ) * (fBar k (T^[r.1] x) : ℝ)) μ :=
+      (kvConvWeight m (kvScaleStep k) r.val : ℝ) * (fBar k (T^[r.val] x) : ℝ)) μ :=
     ((hfBar.iIndepFun_iterate k hk).comp
-      (fun r z ↦ (kvConvWeight m (kvScaleStep k) r.1 : ℝ) * (z : ℝ))
+      (fun r z ↦ (kvConvWeight m (kvScaleStep k) r.val : ℝ) * (z : ℝ))
       (fun _ ↦ Measurable.of_discrete)).congr fun _ ↦ ae_of_all μ fun _ ↦ rfl
   let emb : ℕ → Fin N := fun r ↦ if hr : r < N then ⟨r, hr⟩ else ⟨0, by positivity⟩
-  have hemb : Function.Injective (fun r : Finset.range L ↦ emb r.1) := fun a b hab ↦ by
-    have ha : a.1 < N := lt_of_lt_of_le (Finset.mem_range.mp a.2) hmd
-    have hb : b.1 < N := lt_of_lt_of_le (Finset.mem_range.mp b.2) hmd
+  have hemb : Function.Injective (fun r : Finset.range L ↦ emb r.val) := fun a b hab ↦ by
+    have ha : a.val < N := lt_of_lt_of_le (Finset.mem_range.mp a.property) hmd
+    have hb : b.val < N := lt_of_lt_of_le (Finset.mem_range.mp b.property) hmd
     simp only [emb, ha, hb, ↓reduceDIte, Fin.mk.injEq] at hab
     exact Subtype.ext hab
   refine (hind_full.precomp hemb).congr fun r ↦ ae_of_all μ fun x ↦ ?_
-  have hr : r.1 < N := lt_of_lt_of_le (Finset.mem_range.mp r.2) hmd
+  have hr : r.val < N := lt_of_lt_of_le (Finset.mem_range.mp r.property) hmd
   simp [Finset.restrict, emb, hr]
 
 private lemma integral_sq_sum_of_iIndepFun [IsProbabilityMeasure μ] {ι : Type*}
@@ -447,20 +449,21 @@ private lemma indepFun_kvConvBlock_shift (hTm : Measurable T)
   let L := n + kvScaleStep k - 1
   let d := kvScaleDelay k
   let N := 2 * d + kvScaleStep k + 1
-  let S1 : Set (Fin N) := {r | r.1 < L}
-  let S2 : Set (Fin N) := {r | d ≤ r.1 ∧ r.1 < d + L}
+  let S1 : Set (Fin N) := {r | r.val < L}
+  let S2 : Set (Fin N) := {r | d ≤ r.val ∧ r.val < d + L}
   have hdisj : Disjoint S1 S2 := Set.disjoint_left.mpr fun r h1 h2 ↦ by
     simp only [S1, S2, Set.mem_ofPred_eq] at h1 h2
     omega
   have hind := (hfBar.iIndepFun_iterate k hk).indepFun_set S1 S2 hdisj
-    (fun r ↦ (hfBar.measurable_fBar k hk).comp (hTm.iterate r.1))
+    (fun r ↦ (hfBar.measurable_fBar k hk).comp (hTm.iterate r.val))
   let φ1 : (S1 → ℤ) → ℝ := fun g ↦ ∑ r ∈ (Finset.range L).attach,
-    (kvConvWeight n (kvScaleStep k) r.1 : ℝ) *
-      (g ⟨⟨r.1, by have := Finset.mem_range.mp r.2; omega⟩, Finset.mem_range.mp r.2⟩ : ℝ)
+    (kvConvWeight n (kvScaleStep k) r.val : ℝ) *
+      (g ⟨⟨r.val, by have :=
+          Finset.mem_range.mp r.property; omega⟩, Finset.mem_range.mp r.property⟩ : ℝ)
   let φ2 : (S2 → ℤ) → ℝ := fun g ↦ ∑ r ∈ (Finset.range L).attach,
-    (kvConvWeight n (kvScaleStep k) r.1 : ℝ) *
-      (g ⟨⟨r.1 + d, by have := Finset.mem_range.mp r.2; omega⟩,
-        ⟨by simp, by simp; have := Finset.mem_range.mp r.2; omega⟩⟩ : ℝ)
+    (kvConvWeight n (kvScaleStep k) r.val : ℝ) *
+      (g ⟨⟨r.val + d, by have := Finset.mem_range.mp r.property; omega⟩,
+        ⟨by simp, by simp; have := Finset.mem_range.mp r.property; omega⟩⟩ : ℝ)
   have hφ1 : Measurable φ1 := Finset.measurable_sum _ fun _ _ ↦
     measurable_const.mul (Measurable.of_discrete.comp (measurable_pi_apply _))
   have hφ2 : Measurable φ2 := Finset.measurable_sum _ fun _ _ ↦
@@ -783,7 +786,7 @@ theorem eLpNorm_kvObservable_sub_partialSum_le [IsProbabilityMeasure μ]
 theorem memLp_kvObservable [IsProbabilityMeasure μ]
     (hT : MeasurePreserving T μ μ) (hfBar : IsKVBlockSeq μ T fBar) :
     MemLp (fun x ↦ (kvObservable T fBar x : ℝ)) 2 μ := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_pos (by positivity)]
   have h := eLpNorm_kvObservable_sub_partialSum_le hT hfBar 0
   simp only [Finset.range_zero, Finset.sum_empty, sub_zero, add_zero] at h
   exact lt_of_le_of_lt h (lt_top_iff_ne_top.mpr (summable_eLpNorm_kvCoboundaryTerm hT hfBar))

@@ -61,6 +61,12 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   **16**(9), 1117–1140, Theorem 2.5 and Corollary 4.2 (extending T. I. Zelenyak 1968,
   *Mat. Sb.* **75**(117), 474–487; J. K. Hale 1988, *Asymptotic Behavior of Dissipative Systems*,
   AMS Mathematical Surveys and Monographs **25**, Section 5.4).
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

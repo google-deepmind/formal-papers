@@ -48,7 +48,7 @@ theorem false_of_case2b_empty_tight [Fintype V] [DecidableEq V] [DecidableRel B.
     (hQ₀_disj_D : ∀ x ∈ Q₀, x ∉ D.support)
     (hS_2conn : (B.induce (S : Set V)).IsVertexConnected 2)
     (hS_deg_eq : ∀ x : (S : Set V),
-      (B.induce (S : Set V)).degree x = (B.neighborFinset x.1 ∩ S).card)
+      (B.induce (S : Set V)).degree x = (B.neighborFinset x.val ∩ S).card)
     (hS_all_or_ext : (∀ x ∈ Q₀, x ∈ S) ∨ (∃ y ∈ Q₀, y ∉ S ∧ ∃ p, B.Adj y (dv D hD p)))
     {k : ℕ} {a b r : Fin k → V} {P : ∀ i : Fin k, B.Walk (a i) (b i)}
     {Rout : Finset V} (hRout_disj_D : ∀ z ∈ Rout, z ∉ D.support)
@@ -423,7 +423,7 @@ theorem false_of_case2b_empty_tight [Fintype V] [DecidableEq V] [DecidableRel B.
             · exact fun h ↦ List.disjoint_left.mp (hP_disj (Ne.symm hEq))
                 (Walk.support_takeUntil_subset_support _ _ (hKbinP (r ir) h)) (hr_supp ir)
           have hS_deg_ge : ∀ x : (S : Set V), d ≤ (B.induce (S : Set V)).degree x := fun x ↦ by
-            rw [hS_deg_eq x]; exact hS_deg_ge_all hS_all x.1 x.2
+            rw [hS_deg_eq x]; exact hS_deg_ge_all hS_all x.val x.property
           have hne_ab : idxA ia ≠ idxA ib := fun h ↦ hia_ne_ib (hidxA_inj h)
           have hsum_ab : (idxA ib - idxA ia).val + (idxA ia - idxA ib).val = D.length := by
             have hne0 : idxA ib - idxA ia ≠ 0 := sub_ne_zero.mpr hne_ab.symm
@@ -465,7 +465,7 @@ theorem false_of_case2b_empty_tight [Fintype V] [DecidableEq V] [DecidableRel B.
               have hW_l : d + 1 ≤ W.length := by
                 have heq : W.length = Wp.length := Walk.length_map _ Wp; omega
               have hW_S : ∀ z ∈ W.support, z ∈ S := fun z hz ↦ by
-                obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.2
+                obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.property
               let L : B.Walk u1 v := K1.append W
               have hL_p : L.IsPath := walk_append_isPath hK1p hW_p fun z hzk hzw ↦
                 hK1mS z hzk (hW_S z hzw)
@@ -485,7 +485,7 @@ theorem false_of_case2b_empty_tight [Fintype V] [DecidableEq V] [DecidableRel B.
               have hW_l : d - 1 ≤ W.length := by
                 have heq : W.length = Wp.length := Walk.length_map _ Wp; omega
               have hW_S : ∀ z ∈ W.support, z ∈ S := fun z hz ↦ by
-                obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.2
+                obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.property
               have hW_nos : s ∉ W.support := fun hsW ↦ by
                 obtain ⟨y, hyW, hys⟩ := mem_support_map_induce_menger hsW
                 exact hWp_nos ((Subtype.ext hys : y = ⟨s, hsS⟩) ▸ hyW)
@@ -601,14 +601,14 @@ theorem false_of_case2b_empty_tight [Fintype V] [DecidableEq V] [DecidableRel B.
           hS_2conn ⟨v, hvS⟩ (by omega : 2 ≤ d + 1)
           (fun x hx ↦ by
             rw [hS_deg_eq x]
-            have hge := hS_deg_ge_all hS_all x.1 x.2
-            have hne' := hex_eqd x.1 x.2 (fun h ↦ hx (Subtype.ext h))
+            have hge := hS_deg_ge_all hS_all x.val x.property
+            have hne' := hex_eqd x.val x.property (fun h ↦ hx (Subtype.ext h))
             omega)
           (x := ⟨s1, hs1S⟩) (y := ⟨s2, hs2S⟩) (fun h ↦ hs12 (congrArg Subtype.val h))
         let Qp : B.Walk s1 s2 := p.map (Embedding.induce (S : Set V)).toHom
         have hQp_len : Qp.length = p.length := Walk.length_map _ p
         have hQp_S : ∀ z ∈ Qp.support, z ∈ S := fun z hz ↦ by
-          obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.2
+          obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.property
         let KQ : B.Walk u1 s2 := K1.append Qp
         have hKQ_p : KQ.IsPath := walk_append_isPath hK1p (hp.map Subtype.val_injective)
           fun z hzk hzq ↦ hK1mS z hzk (hQp_S z hzq)
@@ -779,12 +779,13 @@ theorem exists_preferred_end_block [Fintype V] {G : SimpleGraph V}
               obtain ⟨p⟩ := hpre ⟨⟨c₂, hc₂⟩, by simp⟩ ⟨⟨y₂, hy₂S₂⟩, by simp⟩
               have hpos : 1 ≤ p.length := by
                 by_contra h0l
-                exact hy₂ne (congrArg (fun z : (({}ᶜ : Set (S₂ : Set V))) ↦ z.1.1)
+                exact hy₂ne (congrArg (fun z : (({}ᶜ : Set (S₂ : Set V))) ↦ z.val.val)
                   (Walk.eq_of_length_eq_zero (p := p) (by omega))).symm
               obtain ⟨z₂, hadj, _, _⟩ := walk_cons_of_pos p hpos
-              have hz₂S₁ : z₂.1.1 ∈ S₁ := hS₁_closed x₁ hx₁S₁ hx₁ne z₂.1.1 (hx₁_eq.symm ▸ hadj)
-              have hz₂ne : z₂.1.1 ≠ c₂ := fun hEq ↦ G.ne_of_adj hadj hEq.symm
-              exact hS₂_disj z₂.1.1 z₂.1.2 hz₂ne hz₂S₁
+              have hz₂S₁ : z₂.val.val ∈ S₁ :=
+                  hS₁_closed x₁ hx₁S₁ hx₁ne z₂.val.val (hx₁_eq.symm ▸ hadj)
+              have hz₂ne : z₂.val.val ≠ c₂ := fun hEq ↦ G.ne_of_adj hadj hEq.symm
+              exact hS₂_disj z₂.val.val z₂.val.property hz₂ne hz₂S₁
         · exact ⟨S₁, c₁, hc₁, hS₁_card2, hS₁_closed, Or.inr h2c₁,
             Or.inr (Or.inr hExt₁), Or.inr (Or.inr (Or.inl h2c₁))⟩
       · -- No vertex outside `S₁` satisfies `hasD`: switch to `(S₂, c₂)`!

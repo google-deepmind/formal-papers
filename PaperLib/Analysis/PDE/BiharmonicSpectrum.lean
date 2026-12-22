@@ -12,7 +12,13 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -84,6 +90,11 @@ $\Delta^2$ on open subsets $\Omega \subseteq \mathbb{R}^d$:
   `TauCeti.PDE.Biharmonic.provenzanoBiharmonicConjecture_def`,
   `TauCeti.PDE.Biharmonic.provenzanoBiharmonicConjecture_iff`,
   `TauCeti.PDE.Biharmonic.neumannBiharmonicEigenvalue_add_dim_succ_le_of_provenzano`.
+
+## References
+
+* Vladimir Lotoreichik, *Improved inequalities between Dirichlet and Neumann eigenvalues of the
+  biharmonic operator*, arXiv:2305.18075 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -455,14 +466,14 @@ private theorem wkp_firstOrder_smul (r : ℝ) (u : Wkp volume Ω 2 2) :
   rw [← Wkp.firstOrderL_apply, ← Wkp.firstOrderL_apply, map_smul]
 
 private theorem w1p_gradient_smul (r : ℝ) (u : W1p volume Ω 2) :
-    W1p.gradient (r • u) = r • W1p.gradient u := by
-  rw [← W1p.gradientL_apply, ← W1p.gradientL_apply, map_smul]
+    W1p.gradient (r • u) = r • W1p.gradient u :=
+  map_smul W1p.gradient r u
 
 private theorem grad_lowerOrder_add (u v : Wkp volume Ω 2 2) :
     W1p.gradient (Wkp.lowerOrder 1 (u + v)) =
       W1p.gradient (Wkp.lowerOrder 1 u) + W1p.gradient (Wkp.lowerOrder 1 v) := by
   rw [← Wkp.firstOrder_one (u + v), ← Wkp.firstOrder_one u, ← Wkp.firstOrder_one v,
-    wkp_firstOrder_add, W1p.gradient_add]
+    wkp_firstOrder_add, map_add]
 
 private theorem grad_lowerOrder_smul (r : ℝ) (u : Wkp volume Ω 2 2) :
     W1p.gradient (Wkp.lowerOrder 1 (r • u)) = r • W1p.gradient (Wkp.lowerOrder 1 u) := by
@@ -477,17 +488,19 @@ abbrev innerCore (Ω : Opens (EuclideanSpace ℝ (Fin d))) :
       ⟪W1p.gradient (Wkp.lowerOrder 1 u.toWkp), W1p.gradient (Wkp.lowerOrder 1 v.toWkp)⟫_ℝ +
       biharmonicBilin Ω u.toWkp v.toWkp
   conj_inner_symm u v := by
-    simp only [conj_trivial, real_inner_comm, biharmonicBilin_comm Ω v.toWkp u.toWkp]
+    rw [conj_trivial, real_inner_comm (Wkp.value 2 v.toWkp),
+      real_inner_comm (W1p.gradient (Wkp.lowerOrder 1 v.toWkp)),
+      biharmonicBilin_comm Ω v.toWkp u.toWkp]
   re_inner_nonneg u := by
     simp only [RCLike.re_to_real]
     exact add_nonneg (add_nonneg real_inner_self_nonneg real_inner_self_nonneg)
       (biharmonicForm_nonneg Ω u.toWkp)
   definite u hu := by
-    have h1 : 0 ≤ ⟪Wkp.value 2 u.toWkp, Wkp.value 2 u.toWkp⟫_ℝ := real_inner_self_nonneg
-    have h2 : 0 ≤ ⟪W1p.gradient (Wkp.lowerOrder 1 u.toWkp),
-        W1p.gradient (Wkp.lowerOrder 1 u.toWkp)⟫_ℝ := real_inner_self_nonneg
-    have h3 : 0 ≤ biharmonicBilin Ω u.toWkp u.toWkp := biharmonicForm_nonneg Ω u.toWkp
-    have hv0 : ⟪Wkp.value 2 u.toWkp, Wkp.value 2 u.toWkp⟫_ℝ = 0 := by linarith
+    have hv0 : ⟪Wkp.value 2 u.toWkp, Wkp.value 2 u.toWkp⟫_ℝ = 0 :=
+      ((add_eq_zero_iff_of_nonneg real_inner_self_nonneg real_inner_self_nonneg).mp
+        ((add_eq_zero_iff_of_nonneg
+          (add_nonneg real_inner_self_nonneg real_inner_self_nonneg)
+          (biharmonicForm_nonneg Ω u.toWkp)).mp hu).1).1
     have hval : Wkp.value 2 u.toWkp = 0 := inner_self_eq_zero.mp hv0
     apply H2Hilbert.ext
     rw [toWkp_zero]

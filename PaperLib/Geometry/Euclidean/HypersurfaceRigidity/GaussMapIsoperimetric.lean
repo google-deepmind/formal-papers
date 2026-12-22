@@ -16,7 +16,10 @@ import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Trace
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -37,7 +40,7 @@ for some `c ∈ ℝ^{n+1}`.
   standard Lean axioms.
 
 *:
-  `\label{sec:hr-gauss-map-isoperimetric}`, `\label{thm:hr-gauss-map-isoperimetric}`.
+.
 
 ## References
 
@@ -129,8 +132,7 @@ private lemma normDet_fderiv_gaussMap_chart {n : ℕ}
       ← e.linearIsometryEquiv.inner_map_map]
     have heGy : e.linearIsometryEquiv (Gy u) = WithLp.toLp 2 (fderiv ℝ g y u, u) := by
       dsimp [Gy]
-      have hsymm : e.symm.linearIsometryEquiv = e.linearIsometryEquiv.symm := rfl
-      rw [hsymm, e.linearIsometryEquiv.apply_symm_apply, ContinuousLinearMap.normalGraphL_apply,
+      rw [e.linearIsometryEquiv.apply_symm_apply, ContinuousLinearMap.normalGraphL_apply,
         normalGraphEmbedding_eq]
     have heν : e.linearIsometryEquiv (ν x) =
         -(Real.sqrt (1 + ‖fderiv ℝ g y‖ ^ 2))⁻¹ • WithLp.toLp 2 (1, -gradient g y) :=
@@ -624,7 +626,7 @@ private lemma weingarten_det_bound_on_contactSet {n : ℕ} (hn : 1 ≤ n)
             z - inner ℝ (ν x) z • ν x := by
           rw [← hrep]; refine Finset.sum_congr rfl fun j _ ↦ congrArg (· • (b j : Euc[n + 1])) ?_
           rw [inner_sub_right, real_inner_smul_right,
-            Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b j).2, mul_zero, sub_zero]
+            Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b j).property, mul_zero, sub_zero]
         rw [hrep', add_sub_cancel]
     have hterm : ∀ i : Fin (n + 1),
         inner ℝ (fderiv ℝ νExt x e[i]) e[i] =
@@ -652,7 +654,7 @@ private lemma weingarten_det_bound_on_contactSet {n : ℕ} (hn : 1 ≤ n)
       Finset.sum_congr rfl fun j _ ↦ by
         rw [real_inner_comm]
         change inner ℝ (fderiv ℝ N x (b j)) (b j) = inner ℝ (fderiv ℝ νExt x (b j)) (b j)
-        rw [hfd_agree (b j) (b j).2]
+        rw [hfd_agree (b j) (b j).property]
     rw [hcongr_sum, hHx_eq]
     linarith [hsum_all]
   -- Spectral theorem + AM–GM on the `n` nonnegative eigenvalues of `Wop`.
@@ -820,7 +822,7 @@ private lemma almgren_package {n : ℕ} (hn : 1 ≤ n)
   -- Finite adapted chart cover with `x₁` at index `0`.
   have hchart_all : ∀ x : frontier Ω,
       ∃ (e : Euc[n + 1] ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × Euc[n])) (g : Euc[n] → ℝ) (a b : ℝ),
-        e x.1 = 0 ∧ 0 < a ∧ 0 < b ∧ ContDiff ℝ 2 g ∧ HasCompactSupport g ∧ g 0 = 0 ∧
+        e x.val = 0 ∧ 0 < a ∧ 0 < b ∧ ContDiff ℝ 2 g ∧ HasCompactSupport g ∧ g 0 = 0 ∧
         (∀ z ∈ TauCeti.normalCylinder a b,
           e.symm z ∈ frontier Ω ↔ (WithLp.ofLp z).1 = g (WithLp.ofLp z).2) ∧
         (∀ y ∈ TauCeti.normalGraphEmbedding g ⁻¹' TauCeti.normalCylinder a b,
@@ -828,7 +830,7 @@ private lemma almgren_package {n : ℕ} (hn : 1 ≤ n)
             -(Real.sqrt (1 + ‖fderiv ℝ g y‖ ^ 2))⁻¹ • WithLp.toLp 2 (1, -gradient g y)) := by
     intro x
     obtain ⟨e, g, a, b, hex, -, ha, hb, hg_cd, hg_supp, hg0, -, -, hmem_fr, -, hnorm_f⟩ :=
-      exists_c2GraphChart_of_isC2BoundedOpen hn hΩ hH.1 x.2
+      exists_c2GraphChart_of_isC2BoundedOpen hn hΩ hH.1 x.property
     exact ⟨e, g, a, b, hex, ha, hb, hg_cd, hg_supp, hg0, hmem_fr, hnorm_f⟩
   choose e_ch g_ch a_ch b_ch hex_ch ha_ch hb_ch hg_cd_ch hg_supp_ch hg0_ch hmem_fr_ch hnorm_ch
     using hchart_all
@@ -836,7 +838,7 @@ private lemma almgren_package {n : ℕ} (hn : 1 ≤ n)
     fun x ↦ (e_ch x).symm '' TauCeti.normalCylinder (a_ch x) (b_ch x)
   have hcyl_open : ∀ x : frontier Ω, IsOpen (cyl_ch x) := fun x ↦
     (e_ch x).symm.toHomeomorph.isOpenMap _ (TauCeti.isOpen_normalCylinder _ _)
-  have hx_in_cyl : ∀ x : frontier Ω, x.1 ∈ cyl_ch x := fun x ↦
+  have hx_in_cyl : ∀ x : frontier Ω, x.val ∈ cyl_ch x := fun x ↦
     ⟨0, TauCeti.zero_mem_normalCylinder (ha_ch x) (hb_ch x),
       by rw [← hex_ch x, (e_ch x).symm_apply_apply]⟩
   obtain ⟨t_sub, ht_sub⟩ := hΩ.isCompact_frontier.elim_finite_subcover
@@ -1178,8 +1180,7 @@ private lemma exists_open_inter_unitSphere_subset {n : ℕ} (hn : 1 ≤ n)
         ← e.linearIsometryEquiv.inner_map_map]
       have heGy : e.linearIsometryEquiv (Gy u) = WithLp.toLp 2 (fderiv ℝ g y u, u) := by
         dsimp [Gy]
-        have hsymm : e.symm.linearIsometryEquiv = e.linearIsometryEquiv.symm := rfl
-        rw [hsymm, e.linearIsometryEquiv.apply_symm_apply, ContinuousLinearMap.normalGraphL_apply,
+        rw [e.linearIsometryEquiv.apply_symm_apply, ContinuousLinearMap.normalGraphL_apply,
           normalGraphEmbedding_eq]
       have heν_y : e.linearIsometryEquiv (ν (ψ y)) =
           -(Real.sqrt (1 + ‖fderiv ℝ g y‖ ^ 2))⁻¹ • WithLp.toLp 2 (1, -gradient g y) :=

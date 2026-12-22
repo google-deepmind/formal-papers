@@ -21,6 +21,11 @@ Cauchy–Davenport theorem, and integrates the level-set bound via a layer-cake 
 to bound the `ℓ`-th spectral moment of a subset `A ⊆ ZMod p`.
 
 All results are proved under the standard Lean axioms.
+
+## References
+
+* Simone Costa, *Anticoncentration of Random Sums in $\mathbb{Z}_p$*, arXiv:2602.16595 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Operator.WeaklyCompact.Basic
 
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reflexive
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
@@ -47,6 +48,11 @@ injectively through a reflexive real Banach space.
   `NormedSpace.davisFigiel_factorization_of_isCompactOperator`,
   `NormedSpace.davisFigiel_compact_witness_lp_one`: DFJP factorization for weakly compact and
   compact operators, together with a concrete witness on a nonzero compact operator on `ℓ¹`.
+
+## References
+
+* Arkady Leiderman, Vladimir Uspenskij, *Is the free locally convex space $L(X)$ nuclear?*,
+  arXiv:2106.13413 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,7 +295,8 @@ noncomputable def toStepEquiv [IsBoundedDisk W] (n : ℕ) : E ≃L[ℝ] DavisFig
        map_add' := fun _ _ ↦ rfl
        map_smul' := fun _ _ ↦ rfl } : DavisFigielStep W n →ₗ[ℝ] E).mkContinuous C
       fun x ↦ hC.2 x.toCarrier
-  ContinuousLinearEquiv.equivOfInverse fwd inv (fun _ ↦ rfl) (fun _ ↦ rfl)
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext fun _ ↦ rfl) (ContinuousLinearMap.ext fun _ ↦ rfl)
 
 @[simp]
 theorem toStepEquiv_apply [IsBoundedDisk W] (n : ℕ) (x : E) :
@@ -886,7 +893,7 @@ theorem surjective_inclusionInDoubleDual [CompleteSpace E]
       StrongDual.toWeakDual
         (ContinuousLinearMap.precomp ℝ (ContinuousLinearMap.precomp ℝ J)
           (WeakDual.toStrongDual Φ))
-    have hA_cont : Continuous A := ContinuousLinearMap.continuous_toWeakDual_precomp_precomp J
+    have hA_cont : Continuous A := WeakDual.continuous_precomp (ContinuousLinearMap.precomp ℝ J)
     have hz_mem : StrongDual.toWeakDual z ∈
         closure (inclusionInDoubleDualWeak ℝ Y '' (toWeakSpace ℝ Y '' closedBall 0 1)) := by
       rw [closure_image_inclusionInDoubleDualWeak_closedBall_zero_one]

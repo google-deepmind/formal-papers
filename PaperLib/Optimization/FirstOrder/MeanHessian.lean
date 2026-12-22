@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
@@ -59,6 +60,12 @@ symmetric matrix pencils and non-`C²` / non-convex sharpness witnesses.
   (shifted potential cocoercivity for strongly convex functions with Lipschitz gradients).
 * E. G. Larsson and N. Michelusi, *IEEE Open Journal of Signal Processing* (2025), Mean Hessian
   Theorem for `C¹` strongly convex smooth functions via rank-one secant operators.
+
+## References
+
+* Muhammad Faraz Ul Abrar, Nicolò Michelusi, Erik G. Larsson, *Distributed Optimization with
+  Streaming Data: A Temporal Weighting Perspective*, arXiv:2608.09565 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +293,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 private lemma inner_toEuclideanLin_eq_dotProduct (M : Matrix ι ι ℝ) (z : EuclideanSpace ℝ ι) :
     ⟪M.toEuclideanLin z, z⟫_ℝ = star z.ofLp ⬝ᵥ (M *ᵥ z.ofLp) := by
   rw [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin]
-  simp only [Matrix.toLin'_apply, star_trivial, dotProduct, mul_comm]
+  simp only [star_trivial, dotProduct, mul_comm]
 
 private lemma posSemidef_iff_inner_toEuclideanLin {M : Matrix ι ι ℝ} :
     M.PosSemidef ↔ M.IsHermitian ∧ ∀ z : EuclideanSpace ℝ ι, 0 ≤ ⟪M.toEuclideanLin z, z⟫_ℝ := by
@@ -301,8 +308,8 @@ private lemma toEuclideanLin_vecMulVec_apply (w z : EuclideanSpace ℝ ι) :
     (Matrix.vecMulVec w.ofLp w.ofLp).toEuclideanLin z = ⟪w, z⟫_ℝ • w := by
   ext i
   rw [Matrix.ofLp_toLpLin]
-  simp only [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply,
-    PiLp.smul_apply, smul_eq_mul, EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
+  simp only [Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply, PiLp.smul_apply, smul_eq_mul,
+    EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   ring

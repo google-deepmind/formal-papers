@@ -94,6 +94,12 @@ with Dirichlet boundary conditions `y(a) = y(b) = 0` for integrable real potenti
   `ODE.exists_memLp_top_slDirichletNode_eq`, `ODE.exists_lp_slDirichletNode_eq`,
   `ODE.slDirichletEigenvalue_zero_unit_one`,
   `ODE.not_monotone_and_not_antitone_slDirichletNode`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

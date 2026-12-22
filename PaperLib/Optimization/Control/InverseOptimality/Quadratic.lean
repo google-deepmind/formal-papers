@@ -7,6 +7,7 @@ module
 public import PaperLib.Optimization.Control.InverseOptimality.Basic
 public import Mathlib.Basic.Real.Sign
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -55,6 +56,12 @@ non-vacuity and hypothesis-sharpness witnesses:
   `Dynamics.sharpness_quadStateCost_m_lt_two`,
   `Dynamics.sharpness_depressedCubic_two_roots_of_degenerate`,
   `Dynamics.sharpness_quadLyapunovSwitchKappa_m_zero`.
+
+## References
+
+* Mohamed Camil Belhadjoudja, Miroslav Krstic, Mohamed Maghenem, Emmanuel Witrant, *Inverse
+  Optimal Cardano-Lyapunov Feedback for PDEs with Convection*, arXiv:2404.00370 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

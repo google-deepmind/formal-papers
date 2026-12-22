@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Topology.MetricSpace.Holder
 
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import PaperLib.Analysis.PDE.MongeAmpere.Sb.OddReflection
 import PaperLib.Analysis.PDE.MongeAmpere.Sb.TangentialMollifier
 import TauCeti.Algebra.Order.Field.Basic

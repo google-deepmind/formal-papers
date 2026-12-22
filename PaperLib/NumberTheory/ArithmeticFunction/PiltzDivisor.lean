@@ -36,6 +36,11 @@ logarithmic moment API under standard Lean axioms.
   bounds $d(n)^3 \le d_8(n)$ and $\mu(n)^2 d_3(n)^3 \le d_{27}(n)$.
 - `ArithmeticFunction.sum_Icc_piltzDivisor_le`: logarithmic moment bound
   $\sum_{n=1}^{\lfloor x \rfloor_+} d_k(n) \le 3^{k-1} x (\log(2 x))^{k-1}$.
+
+## References
+
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

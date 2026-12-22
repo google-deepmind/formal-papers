@@ -70,6 +70,12 @@ axioms, following Sun (1991) and Chang, Paige, and Stewart (1996):
   `Matrix.PosDef.frobenius_norm_choleskyFDeriv_apply_le`,
   `Matrix.exists_frobenius_norm_choleskyFDeriv_apply_eq`,
   `Matrix.frobenius_norm_choleskyFDeriv_apply_one_fin_two`.
+
+## References
+
+* Vladimir Druskin, Shari Moskow, Mikhail Zaslavsky, *Data generated internal solutions for the
+  plasma wave equation: error bounds and numerical experiments in two dimensions*,
+  arXiv:2608.04989 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -656,8 +662,8 @@ theorem symmCholesky_of_posDef {M : Matrix ι ι ℝ} (hM : M.PosDef) :
 /-- On `Fin p`, `symmCholesky` on a bundled `A : TauCeti.PosDefMatrix p` coincides with
 `(TauCeti.cholesky A).1`. -/
 theorem symmCholesky_coe_posDefMatrix {p : ℕ} (A : TauCeti.PosDefMatrix p) :
-    symmCholesky (A.1 : Matrix (Fin p) (Fin p) ℝ) = (TauCeti.cholesky A).1 := by
-  rw [symmCholesky_of_posDef A.2, PosSemidef.minimalCholesky_eq_tauCeti_cholesky A]
+    symmCholesky (A.val : Matrix (Fin p) (Fin p) ℝ) = (TauCeti.cholesky A).val := by
+  rw [symmCholesky_of_posDef A.property, PosSemidef.minimalCholesky_eq_tauCeti_cholesky A]
 
 /-- The Fréchet derivative linear operator of `symmCholesky` at a positive definite matrix `M`
 (`L = hM.posSemidef.minimalCholesky`), sending `H` to
@@ -725,13 +731,13 @@ private lemma contDiff_choleskyReconstructionCoordinates (p : ℕ) :
     ContDiff ℝ (1 : WithTop ℕ∞) (TauCeti.choleskyReconstructionCoordinates p) := by
   rw [contDiff_pi]; intro ij
   rw [show (fun x ↦ TauCeti.choleskyReconstructionCoordinates p x ij) = fun x ↦ ∑ k : Fin p,
-      TauCeti.lowerTriangleMatrix p x ij.1.1 k * TauCeti.lowerTriangleMatrix p x ij.1.2 k from
+      TauCeti.lowerTriangleMatrix p x ij.val.1 k * TauCeti.lowerTriangleMatrix p x ij.val.2 k from
     funext fun x ↦ TauCeti.choleskyReconstructionCoordinates_apply x ij]
   refine ContDiff.sum fun k _ ↦ ContDiff.mul ?_ ?_
   · exact (LinearMap.toContinuousLinearMap ((LinearMap.proj k).comp
-      ((LinearMap.proj ij.1.1).comp (TauCeti.lowerTriangleMatrix p)))).contDiff
+      ((LinearMap.proj ij.val.1).comp (TauCeti.lowerTriangleMatrix p)))).contDiff
   · exact (LinearMap.toContinuousLinearMap ((LinearMap.proj k).comp
-      ((LinearMap.proj ij.1.2).comp (TauCeti.lowerTriangleMatrix p)))).contDiff
+      ((LinearMap.proj ij.val.2).comp (TauCeti.lowerTriangleMatrix p)))).contDiff
 
 private def fderivCholeskyEquiv {p : ℕ} {x : TauCeti.lowerTriangle p → ℝ}
     (hx : x ∈ TauCeti.posDiagLowerRegion p) :
@@ -755,7 +761,7 @@ private lemma hasStrictFDerivAt_choleskyInvCoords {p : ℕ} (A : TauCeti.PosDefM
     HasStrictFDerivAt (choleskyInvCoords p)
       ((fderivCholeskyEquiv (TauCeti.choleskyLowerCoordinates_mem_posDiagLowerRegion p A)).symm :
         (TauCeti.lowerTriangle p → ℝ) →L[ℝ] (TauCeti.lowerTriangle p → ℝ))
-      (TauCeti.symmetricLowerCoordinates p A.1) := by
+      (TauCeti.symmetricLowerCoordinates p A.val) := by
   let x₀ := TauCeti.choleskyLowerCoordinates p A
   have hx₀ := TauCeti.choleskyLowerCoordinates_mem_posDiagLowerRegion p A
   have hstrict : HasStrictFDerivAt (TauCeti.choleskyReconstructionCoordinates p)
@@ -780,7 +786,7 @@ private lemma hasStrictFDerivAt_choleskyInvCoords {p : ℕ} (A : TauCeti.PosDefM
       rw [hsub, TauCeti.choleskyLowerCoordinates_lowerTriangleGram p hx]
     · exact absurd hpos' hS
   have himg : TauCeti.choleskyReconstructionCoordinates p x₀ =
-      TauCeti.symmetricLowerCoordinates p A.1 := by
+      TauCeti.symmetricLowerCoordinates p A.val := by
     rw [← TauCeti.symmetricLowerCoordinates_lowerTriangleGram p x₀,
       TauCeti.lowerTriangleGram_choleskyLowerCoordinates p A]
   simpa only [himg] using hstrict.to_local_left_inverse hleft
@@ -789,24 +795,24 @@ private lemma lowerTriangleMatrix_fderivCholeskyEquiv_symm {p : ℕ} (A : TauCet
     (v : TauCeti.lowerTriangle p → ℝ) :
     TauCeti.lowerTriangleMatrix p
       ((fderivCholeskyEquiv (TauCeti.choleskyLowerCoordinates_mem_posDiagLowerRegion p A)).symm v) =
-      (TauCeti.cholesky A).1 *
-        choleskySylvesterInv ((TauCeti.cholesky A).1⁻¹ *
+      (TauCeti.cholesky A).val *
+        choleskySylvesterInv ((TauCeti.cholesky A).val⁻¹ *
           ((TauCeti.symmetricLowerCoordinates p).symm v : Matrix (Fin p) (Fin p) ℝ) *
-          ((TauCeti.cholesky A).1⁻¹)ᵀ) := by
+          ((TauCeti.cholesky A).val⁻¹)ᵀ) := by
   let x₀ := TauCeti.choleskyLowerCoordinates p A
   have hx₀ := TauCeti.choleskyLowerCoordinates_mem_posDiagLowerRegion p A
-  let L : Matrix (Fin p) (Fin p) ℝ := (TauCeti.cholesky A).1
+  let L : Matrix (Fin p) (Fin p) ℝ := (TauCeti.cholesky A).val
   have hL : L.IsPosDiagLowerTriangular := isPosDiagLowerTriangular_of_tauCeti (TauCeti.cholesky A)
   have hLx₀ : TauCeti.lowerTriangleMatrix p x₀ = L := by
-    have hx₀_eq : x₀ = fun ij ↦ L ij.1.1 ij.1.2 :=
+    have hx₀_eq : x₀ = fun ij ↦ L ij.val.1 ij.val.2 :=
       funext (TauCeti.choleskyLowerCoordinates_apply p A)
     rw [hx₀_eq]; exact TauCeti.lowerTriangleMatrix_entries hL.isLowerTriangular
-  let H : Matrix (Fin p) (Fin p) ℝ := ((TauCeti.symmetricLowerCoordinates p).symm v).1
+  let H : Matrix (Fin p) (Fin p) ℝ := ((TauCeti.symmetricLowerCoordinates p).symm v).val
   have hH : H.IsSymm := by
     simpa only [IsSymm] using selfAdjoint.transpose_coe
       ((TauCeti.symmetricLowerCoordinates p).symm v)
   let Y : Matrix (Fin p) (Fin p) ℝ := L * choleskySylvesterInv (L⁻¹ * H * (L⁻¹)ᵀ)
-  let w : TauCeti.lowerTriangle p → ℝ := fun ij ↦ Y ij.1.1 ij.1.2
+  let w : TauCeti.lowerTriangle p → ℝ := fun ij ↦ Y ij.val.1 ij.val.2
   have hw_mat : TauCeti.lowerTriangleMatrix p w = Y :=
     TauCeti.lowerTriangleMatrix_entries
       (hL.isLowerTriangular.mul (isLowerTriangular_choleskySylvesterInv _))
@@ -815,13 +821,13 @@ private lemma lowerTriangleMatrix_fderivCholeskyEquiv_symm {p : ℕ} (A : TauCet
     change TauCeti.fderivCholeskyReconstructionCoordinates p x₀ w ij = v ij
     rw [TauCeti.fderivCholeskyReconstructionCoordinates_apply, hLx₀, hw_mat,
       hL.mul_choleskySylvesterInv_add_transpose hH]
-    exact TauCeti.coe_symmetricLowerCoordinates_symm_apply_of_ge p v ij.2
+    exact TauCeti.coe_symmetricLowerCoordinates_symm_apply_of_ge p v ij.property
   rw [(fderivCholeskyEquiv hx₀).symm_apply_eq.mpr hfw.symm, hw_mat]
 
 private def toLowerSymmCLM (p : ℕ) :
     Matrix (Fin p) (Fin p) ℝ →L[ℝ] (TauCeti.lowerTriangle p → ℝ) :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun A ij ↦ (1 / 2 : ℝ) * (A ij.1.1 ij.1.2 + A ij.1.2 ij.1.1)
+    { toFun := fun A ij ↦ (1 / 2 : ℝ) * (A ij.val.1 ij.val.2 + A ij.val.2 ij.val.1)
       map_add' := fun A B ↦ by ext ij; simp only [Matrix.add_apply, Pi.add_apply]; ring
       map_smul' := fun c A ↦ by
         ext ij; simp only [Matrix.smul_apply, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
@@ -915,14 +921,14 @@ private lemma symmCholesky_eq_fin_comp (A : Matrix ι ι ℝ) :
       ⟨(TauCeti.symmetricLowerCoordinates p).symm
         (toLowerSymmCLM p (reindexMatrixCLE e.toEquiv A)), hSp₁⟩
     have hchol : LinearMap.toContinuousLinearMap (TauCeti.lowerTriangleMatrix p)
-        (TauCeti.choleskyLowerCoordinates p P) = (TauCeti.cholesky P).1 := by
+        (TauCeti.choleskyLowerCoordinates p P) = (TauCeti.cholesky P).val := by
       have hL := isPosDiagLowerTriangular_of_tauCeti (TauCeti.cholesky P)
       change TauCeti.lowerTriangleMatrix p (TauCeti.choleskyLowerCoordinates p P) =
-        (TauCeti.cholesky P).1
+        (TauCeti.cholesky P).val
       rw [funext (TauCeti.choleskyLowerCoordinates_apply p P)]
       exact TauCeti.lowerTriangleMatrix_entries hL.isLowerTriangular
     rw [hchol, ← PosSemidef.minimalCholesky_eq_tauCeti_cholesky P,
-      PosSemidef.minimalCholesky_congr P.2.posSemidef hSp.posSemidef hSp_eq,
+      PosSemidef.minimalCholesky_congr P.property.posSemidef hSp.posSemidef hSp_eq,
       minimalCholesky_submatrix_orderIso e.symm hS hSp]
     ext i j; simp [reindexMatrixCLE]
   · have hnotSp : ¬ (S.submatrix e.symm e.symm).PosDef := mt (posDef_submatrix_iff e.symm).mp hS
@@ -954,7 +960,7 @@ theorem PosDef.hasStrictFDerivAt_symmCholesky {M : Matrix ι ι ℝ} (hM : M.Pos
   let outCLM : (TauCeti.lowerTriangle p → ℝ) →L[ℝ] Matrix ι ι ℝ :=
     (reindexMatrixCLE e.symm.toEquiv).toContinuousLinearMap.comp
       (LinearMap.toContinuousLinearMap (TauCeti.lowerTriangleMatrix p))
-  have hinM : inCLM M = TauCeti.symmetricLowerCoordinates p A_p.1 := by
+  have hinM : inCLM M = TauCeti.symmetricLowerCoordinates p A_p.val := by
     apply (TauCeti.symmetricLowerCoordinates p).symm.injective
     rw [ContinuousLinearEquiv.symm_apply_apply]; ext1
     change (((TauCeti.symmetricLowerCoordinates p).symm
@@ -988,7 +994,7 @@ theorem PosDef.hasStrictFDerivAt_symmCholesky {M : Matrix ι ι ℝ} (hM : M.Pos
     rw [lowerTriangleMatrix_fderivCholeskyEquiv_symm A_p,
       coe_symmetricLowerCoordinates_symm_toLowerSymmCLM]
     have hLA :
-        (TauCeti.cholesky A_p).1 = hM.posSemidef.minimalCholesky.submatrix e.symm e.symm := by
+        (TauCeti.cholesky A_p).val = hM.posSemidef.minimalCholesky.submatrix e.symm e.symm := by
       rw [← PosSemidef.minimalCholesky_eq_tauCeti_cholesky A_p]
       exact minimalCholesky_submatrix_orderIso e.symm hM hMe_pos
     let L := hM.posSemidef.minimalCholesky

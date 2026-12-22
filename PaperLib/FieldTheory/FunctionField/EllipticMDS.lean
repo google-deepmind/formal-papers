@@ -67,6 +67,11 @@ The proof combines:
   elliptic MDS Goppa evaluation codes.
 * `PaperLib.FunctionField.exists_ellipticMDS_six_three_galoisField_four`: concrete `[6, 3, 4]`
   elliptic MDS witness over `GaloisField 2 2`.
+
+## References
+
+* Shu Liu, Liming Ma, Ting-Yi Wu, Chaoping Xing, *A new construction of nonlinear codes via
+  algebraic function fields*, arXiv:2208.14569 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,17 +118,17 @@ private lemma card_sub_finrank_le_card_sub_one_left
       (isMDS_iff_forall_isInformationSet hMDS.ne_bot).mp hMDS (tc : Set ι)
         (by rw [Set.ncard_coe_finset, htc_card])
     refine eq_top_iff.mpr fun y _ ↦ mem_puncture.mpr ?_
-    let y' : ↥(tc : Set ι) → F := fun j ↦ if hj : j.1 ∈ (sᶜ : Set ι) then y ⟨j.1, hj⟩ else 0
+    let y' : ↥(tc : Set ι) → F := fun j ↦ if hj : j.val ∈ (sᶜ : Set ι) then y ⟨j.val, hj⟩ else 0
     let x := ht_info.equiv.symm y'
-    refine ⟨x.1, x.2, fun j ↦ ?_⟩
-    have hj_tc : j.1 ∈ (tc : Set ι) := by
-      have hj_sc : j.1 ∈ sc := by simpa [hsc_set] using j.2
+    refine ⟨x.val, x.property, fun j ↦ ?_⟩
+    have hj_tc : j.val ∈ (tc : Set ι) := by
+      have hj_sc : j.val ∈ sc := by simpa [hsc_set] using j.property
       exact hsub hj_sc
-    have hx := ht_info.equiv_symm_apply y' ⟨j.1, hj_tc⟩
+    have hx := ht_info.equiv_symm_apply y' ⟨j.val, hj_tc⟩
     dsimp only [x, y'] at hx
     split_ifs at hx with hmem
     · exact hx
-    · exact absurd j.2 hmem
+    · exact absurd j.property hmem
   let D : LinearCode F s := shorten C s
   have hD_dim : Module.finrank F D = 2 := by
     have hrn := finrank_shorten_add_finrank_puncture_compl C s
@@ -231,16 +236,16 @@ theorem natCard_torsionBy_two_le_two_of_char_two {k : Type*} [Field k] [Decidabl
   have huniq : ∀ P Q : AddSubgroup.torsionBy W.toAffine.Point (2 : ℤ),
       P ≠ 0 → Q ≠ 0 → P = Q := by
     intro P Q hP0 hQ0
-    have hP1 : P.1 ≠ 0 := fun h ↦ hP0 (Subtype.ext h)
-    have hQ1 : Q.1 ≠ 0 := fun h ↦ hQ0 (Subtype.ext h)
+    have hP1 : P.val ≠ 0 := fun h ↦ hP0 (Subtype.ext h)
+    have hQ1 : Q.val ≠ 0 := fun h ↦ hQ0 (Subtype.ext h)
     obtain ⟨x₁, y₁, hns₁, hPeq⟩ := Affine.Point.exists_eq_some_of_ne_zero hP1
     obtain ⟨x₂, y₂, hns₂, hQeq⟩ := Affine.Point.exists_eq_some_of_ne_zero hQ1
     have h2P : Affine.Point.some x₁ y₁ hns₁ + Affine.Point.some x₁ y₁ hns₁ = 0 := by
-      have hp := (Submodule.mem_torsionBy_iff _ _).mp P.2
+      have hp := (Submodule.mem_torsionBy_iff _ _).mp P.property
       rw [hPeq, two_zsmul] at hp
       exact hp
     have h2Q : Affine.Point.some x₂ y₂ hns₂ + Affine.Point.some x₂ y₂ hns₂ = 0 := by
-      have hq := (Submodule.mem_torsionBy_iff _ _).mp Q.2
+      have hq := (Submodule.mem_torsionBy_iff _ _).mp Q.property
       rw [hQeq, two_zsmul] at hq
       exact hq
     have hψ₁ : W.toAffine.polynomialY.evalEval x₁ y₁ = 0 :=
@@ -306,16 +311,16 @@ theorem natCard_torsionBy_two_degreeOneAddCommGroup_le
   let e : {P : Place k F // P.degree = 1} ≃+ W.toAffine.Point := (e1.trans e2).trans e3
   let etor : AddSubgroup.torsionBy {P : Place k F // P.degree = 1} (2 : ℤ) ≃
       AddSubgroup.torsionBy W.toAffine.Point (2 : ℤ) :=
-    { toFun := fun P ↦ ⟨e P.1, by
-        have hP2 : (2 : ℤ) • P.1 = 0 := P.2
-        change (2 : ℤ) • e P.1 = 0
+    { toFun := fun P ↦ ⟨e P.val, by
+        have hP2 : (2 : ℤ) • P.val = 0 := P.property
+        change (2 : ℤ) • e P.val = 0
         rw [← map_zsmul, hP2, map_zero]⟩
-      invFun := fun Q ↦ ⟨e.symm Q.1, by
-        have hQ2 : (2 : ℤ) • Q.1 = 0 := Q.2
-        change (2 : ℤ) • e.symm Q.1 = 0
+      invFun := fun Q ↦ ⟨e.symm Q.val, by
+        have hQ2 : (2 : ℤ) • Q.val = 0 := Q.property
+        change (2 : ℤ) • e.symm Q.val = 0
         rw [← map_zsmul, hQ2, map_zero]⟩
-      left_inv := fun P ↦ Subtype.ext (e.symm_apply_apply P.1)
-      right_inv := fun Q ↦ Subtype.ext (e.apply_symm_apply Q.1) }
+      left_inv := fun P ↦ Subtype.ext (e.symm_apply_apply P.val)
+      right_inv := fun Q ↦ Subtype.ext (e.apply_symm_apply Q.val) }
   have hcard_eq : Nat.card (AddSubgroup.torsionBy {P : Place k F // P.degree = 1} (2 : ℤ)) =
       Nat.card (AddSubgroup.torsionBy W.toAffine.Point (2 : ℤ)) := Nat.card_congr etor
   change Nat.card (AddSubgroup.torsionBy {P : Place k F // P.degree = 1} (2 : ℤ)) ≤ 4 ∧
@@ -409,7 +414,7 @@ theorem goppaEvalCode_elliptic_isMDS_gt_card_add_one
       rw [← map_sum, ← hTs]
       rfl
     have he_val : (Place.orderSystem hF).divisorClass
-        (∑ Q ∈ T, AlgebraicGeometry.WeilDivisor.pointDifference Q.1 P₀) =
+        (∑ Q ∈ T, AlgebraicGeometry.WeilDivisor.pointDifference Q.val P₀) =
         (Place.orderSystem hF).divisorClass
           (AlgebraicGeometry.WeilDivisor.pointDifference R₀ P₀) := by
       have hsub : ((Divisor.degreeClass hF).ker.subtype (∑ Q ∈ T, e Q)) =
@@ -419,11 +424,11 @@ theorem goppaEvalCode_elliptic_isMDS_gt_card_add_one
         Place.val_degreeOneEquivDegreeZeroClassGroup_apply, ← map_sum] at hsub
       exact hsub
     have hlin_diff : (Place.orderSystem hF).LinearlyEquivalent
-        (∑ Q ∈ T, AlgebraicGeometry.WeilDivisor.pointDifference Q.1 P₀)
+        (∑ Q ∈ T, AlgebraicGeometry.WeilDivisor.pointDifference Q.val P₀)
         (AlgebraicGeometry.WeilDivisor.pointDifference R₀ P₀) :=
       (AlgebraicGeometry.WeilDivisor.OrderSystem.divisorClass_eq_iff _).mp he_val
-    let D_T : Divisor k F := ∑ Q ∈ T, AlgebraicGeometry.WeilDivisor.ofPoint Q.1
-    have hsum_pt : ∑ Q ∈ T, AlgebraicGeometry.WeilDivisor.pointDifference Q.1 P₀ =
+    let D_T : Divisor k F := ∑ Q ∈ T, AlgebraicGeometry.WeilDivisor.ofPoint Q.val
+    have hsum_pt : ∑ Q ∈ T, AlgebraicGeometry.WeilDivisor.pointDifference Q.val P₀ =
         D_T - (m : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint P₀ := by
       simp_rw [AlgebraicGeometry.WeilDivisor.pointDifference, sub_eq_add_neg,
         Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_const, hTc, ← natCast_zsmul]
@@ -458,10 +463,10 @@ theorem goppaEvalCode_elliptic_isMDS_gt_card_add_one
       intro Q
       have hDT_nonneg : 0 ≤ D_T.coeff Q := by
         dsimp only [D_T]
-        rw [AlgebraicGeometry.WeilDivisor.coeff, Finsupp.finsetSum_apply]
+        rw [AlgebraicGeometry.WeilDivisor.coeff, sum_apply]
         exact Finset.sum_nonneg fun R _ ↦ by
-          change 0 ≤ (AlgebraicGeometry.WeilDivisor.ofPoint R.1).coeff Q
-          by_cases hRQ : R.1 = Q
+          change 0 ≤ (AlgebraicGeometry.WeilDivisor.ofPoint R.val).coeff Q
+          by_cases hRQ : R.val = Q
           · rw [hRQ, AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self]; norm_num
           · rw [AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne (Ne.symm hRQ)]
       have hord := congrArg (fun D : Divisor k F ↦ D.coeff Q) hf
@@ -491,15 +496,15 @@ theorem goppaEvalCode_elliptic_isMDS_gt_card_add_one
       have hiT : (⟨P i, hP i⟩ : A) ∈ T := (Finset.mem_filter.mp hi).2
       have hDT_pos : 1 ≤ D_T.coeff (P i) := by
         dsimp only [D_T]
-        rw [AlgebraicGeometry.WeilDivisor.coeff, Finsupp.finsetSum_apply]
-        change (1 : ℤ) ≤ ∑ Q ∈ T, (AlgebraicGeometry.WeilDivisor.ofPoint Q.1).coeff (P i)
-        calc (1 : ℤ) = (AlgebraicGeometry.WeilDivisor.ofPoint (⟨P i, hP i⟩ : A).1).coeff (P i) :=
+        rw [AlgebraicGeometry.WeilDivisor.coeff, sum_apply]
+        change (1 : ℤ) ≤ ∑ Q ∈ T, (AlgebraicGeometry.WeilDivisor.ofPoint Q.val).coeff (P i)
+        calc (1 : ℤ) = (AlgebraicGeometry.WeilDivisor.ofPoint (⟨P i, hP i⟩ : A).val).coeff (P i) :=
               (AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self (P i)).symm
-          _ ≤ ∑ Q ∈ T, (AlgebraicGeometry.WeilDivisor.ofPoint Q.1).coeff (P i) :=
+          _ ≤ ∑ Q ∈ T, (AlgebraicGeometry.WeilDivisor.ofPoint Q.val).coeff (P i) :=
               Finset.single_le_sum
-                (f := fun R : A ↦ (AlgebraicGeometry.WeilDivisor.ofPoint R.1).coeff (P i))
+                (f := fun R : A ↦ (AlgebraicGeometry.WeilDivisor.ofPoint R.val).coeff (P i))
                 (fun R _ ↦ by
-                  by_cases hR : R.1 = P i
+                  by_cases hR : R.val = P i
                   · rw [hR, AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self]; norm_num
                   · rw [AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne (Ne.symm hR)]) hiT
       have hord : 0 < (P i).ord (f : F) := by
@@ -854,15 +859,15 @@ theorem exists_ellipticMDS_six_three_galoisField_four :
   have hS_idx_inj : Function.Injective S_idx := by decide
   let S_pt : Fin 6 → W.toAffine.Point := fun i ↦ e_pt (S_idx i)
   have hS_pt_inj : Function.Injective S_pt := e_pt.injective.comp hS_idx_inj
-  let P : Fin 6 → Place k F := fun i ↦ (W.toAffine.pointEquivDegreeOnePlace (S_pt i)).1
+  let P : Fin 6 → Place k F := fun i ↦ (W.toAffine.pointEquivDegreeOnePlace (S_pt i)).val
   have hPinj : Function.Injective P := fun i j h ↦
     hS_pt_inj ((W.toAffine.pointEquivDegreeOnePlace).injective (Subtype.ext h))
   have hP : ∀ i, (P i).degree = 1 := fun i ↦
-    (W.toAffine.pointEquivDegreeOnePlace (S_pt i)).2
+    (W.toAffine.pointEquivDegreeOnePlace (S_pt i)).property
   let P_inf : Place k F := Place.infinity W.toAffine
-  let P_A : Place k F := (W.toAffine.pointEquivDegreeOnePlace A₀).1
+  let P_A : Place k F := (W.toAffine.pointEquivDegreeOnePlace A₀).val
   have hP_inf_deg : P_inf.degree = 1 := Place.degree_infinity
-  have hP_A_deg : P_A.degree = 1 := (W.toAffine.pointEquivDegreeOnePlace A₀).2
+  have hP_A_deg : P_A.degree = 1 := (W.toAffine.pointEquivDegreeOnePlace A₀).property
   let G : Divisor k F := (2 : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint P_inf +
     AlgebraicGeometry.WeilDivisor.ofPoint P_A
   have hG_deg : Divisor.degree G = 3 := by
@@ -946,7 +951,7 @@ theorem exists_ellipticMDS_six_three_galoisField_four :
       · obtain ⟨i, hiZ, rfl⟩ := hQ
         have hDZ_c : D_Z.coeff (P i) = 1 := by
           dsimp only [D_Z]
-          rw [AlgebraicGeometry.WeilDivisor.coeff, Finsupp.finsetSum_apply, Finset.sum_eq_single i]
+          rw [AlgebraicGeometry.WeilDivisor.coeff, sum_apply, Finset.sum_eq_single i]
           · exact AlgebraicGeometry.WeilDivisor.coeff_ofPoint_self (P i)
           · intro j _ hji
             exact AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne (hPinj.ne hji.symm)
@@ -964,7 +969,7 @@ theorem exists_ellipticMDS_six_three_galoisField_four :
       · push Not at hQ
         have hDZ_c : D_Z.coeff Q = 0 := by
           dsimp only [D_Z]
-          rw [AlgebraicGeometry.WeilDivisor.coeff, Finsupp.finsetSum_apply]
+          rw [AlgebraicGeometry.WeilDivisor.coeff, sum_apply]
           exact Finset.sum_eq_zero fun i hiZ ↦
             AlgebraicGeometry.WeilDivisor.coeff_ofPoint_of_ne fun h ↦ hQ i hiZ h.symm
         rw [AlgebraicGeometry.WeilDivisor.coeff_sub, hDZ_c, sub_zero]

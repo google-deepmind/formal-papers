@@ -48,6 +48,8 @@ finite-dimensional left vector space $V$ over a finite division ring $F$:
   no. 1, 26–30, doi:10.1112/jlms/s1-10.37.26.
 - [N. Bourbaki, *Algebra. I. Chapters 1–3*][bourbaki1989] (1998), Springer-Verlag, Berlin,
   Chapter II, §§1, 7, ISBN 3-540-64243-9, Zbl 0904.00001.
+* Yunjing Shan, Junling Zhou, *On cover-free families of finite vector spaces*, arXiv:2407.20614
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -147,7 +149,7 @@ that every $a$-dimensional subspace $A$ is complementary to $\psi(A)$ (`IsCompl 
 theorem exists_equiv_finrank_compl {a : ℕ} (ha : a ≤ Module.finrank F V) :
     ∃ ψ : {A : Submodule F V // Module.finrank F A = a} ≃
         {B : Submodule F V // Module.finrank F B = Module.finrank F V - a},
-      ∀ A, IsCompl A.1 (ψ A).1 := by
+      ∀ A, IsCompl A.val (ψ A).val := by
   have : Finite V := Module.finite_of_finite F
   cases nonempty_fintype F
   cases nonempty_fintype V
@@ -156,33 +158,35 @@ theorem exists_equiv_finrank_compl {a : ℕ} (ha : a ≤ Module.finrank F V) :
   let q := Fintype.card F
   let X := {A : Submodule F V // Module.finrank F A = a}
   let Y := {B : Submodule F V // Module.finrank F B = n - a}
-  let t : X → Finset Y := fun A ↦ Finset.univ.filter (fun B : Y ↦ IsCompl A.1 B.1)
-  have ht_iff (A : X) (B : Y) : B ∈ t A ↔ B.1 ⊓ A.1 = ⊥ := by
+  let t : X → Finset Y := fun A ↦ Finset.univ.filter (fun B : Y ↦ IsCompl A.val B.val)
+  have ht_iff (A : X) (B : Y) : B ∈ t A ↔ B.val ⊓ A.val = ⊥ := by
     simp only [t, Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [isCompl_iff_inf_eq_bot_of_add_finrank_eq (by rw [A.2, B.2]; omega), inf_comm]
+    rw [isCompl_iff_inf_eq_bot_of_add_finrank_eq (by rw [A.property, B.property]; omega), inf_comm]
   -- Step 1: Show both Grassmannian sides have regular complement degree `q ^ (a * (n - a))`.
   have hdeg_left (A : X) : (t A).card = q ^ (a * (n - a)) := by
     rw [← Finset.card_image_of_injective (t A) Subtype.val_injective]
     have himg : (t A).image Subtype.val =
-        Finset.univ.filter (fun b : Submodule F V ↦ Module.finrank F b = n - a ∧ b ⊓ A.1 = ⊥) := by
+        Finset.univ.filter (fun b : Submodule F V ↦ Module.finrank F b = n - a ∧
+            b ⊓ A.val = ⊥) := by
       ext b
       simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨fun ⟨B, hB, hBb⟩ ↦ ⟨hBb ▸ B.2, hBb ▸ (ht_iff A B).mp hB⟩,
+      exact ⟨fun ⟨B, hB, hBb⟩ ↦ ⟨hBb ▸ B.property, hBb ▸ (ht_iff A B).mp hB⟩,
         fun ⟨hb1, hb2⟩ ↦ ⟨⟨b, hb1⟩, (ht_iff A ⟨b, hb1⟩).mpr hb2, rfl⟩⟩
-    rw [himg, card_filter_finrank_eq_and_inf_bot A.1 (by rw [A.2]), A.2]
+    rw [himg, card_filter_finrank_eq_and_inf_bot A.val (by rw [A.property]), A.property]
   have hdeg_right (B : Y) :
       (Finset.univ.filter (fun A : X ↦ B ∈ t A)).card = q ^ (a * (n - a)) := by
     rw [← Finset.card_image_of_injective _ Subtype.val_injective]
     have himg : (Finset.univ.filter (fun A : X ↦ B ∈ t A)).image Subtype.val =
-        Finset.univ.filter (fun c : Submodule F V ↦ Module.finrank F c = a ∧ c ⊓ B.1 = ⊥) := by
+        Finset.univ.filter (fun c : Submodule F V ↦ Module.finrank F c = a ∧ c ⊓ B.val = ⊥) := by
       ext c
       simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-      refine ⟨fun ⟨A, hA, hAc⟩ ↦ ⟨hAc ▸ A.2, ?_⟩, fun ⟨hc1, hc2⟩ ↦ ⟨⟨c, hc1⟩, ?_, rfl⟩⟩
+      refine ⟨fun ⟨A, hA, hAc⟩ ↦ ⟨hAc ▸ A.property, ?_⟩, fun ⟨hc1, hc2⟩ ↦ ⟨⟨c, hc1⟩, ?_, rfl⟩⟩
       · rw [← hAc, inf_comm]
         exact (ht_iff A B).mp hA
       · rw [ht_iff, inf_comm]
         exact hc2
-    rw [himg, card_filter_finrank_eq_and_inf_bot B.1 (by rw [B.2]; omega), B.2, mul_comm]
+    rw [himg, card_filter_finrank_eq_and_inf_bot B.val
+        (by rw [B.property]; omega), B.property, mul_comm]
   -- Step 2: Apply regular Hall matching using `qBinom` symmetry for equal cardinalities.
   have hcard_XY : Fintype.card X = Fintype.card Y := by
     rw [Fintype.card_subtype, Fintype.card_subtype, card_finrank_eq a, card_finrank_eq (n - a),
@@ -195,17 +199,17 @@ private def subspaceLeFinrankEquiv (U : Submodule F V) (k : ℕ) :
     {P : Submodule F U // Module.finrank F P = k} ≃
       {A : Submodule F V // A ≤ U ∧ Module.finrank F A = k} where
   toFun P :=
-    ⟨(MapSubtype.orderIso U P.1).1, (MapSubtype.orderIso U P.1).2,
-      ((equivMapOfInjective U.subtype U.injective_subtype P.1).symm.finrank_eq).trans P.2⟩
+    ⟨(MapSubtype.orderIso U P.val).val, (MapSubtype.orderIso U P.val).property,
+      ((equivMapOfInjective U.subtype U.injective_subtype P.val).symm.finrank_eq).trans P.property⟩
   invFun A :=
-    ⟨(MapSubtype.orderIso U).symm ⟨A.1, A.2.1⟩,
-      ((comapSubtypeEquivOfLe A.2.1).finrank_eq).trans A.2.2⟩
-  left_inv P := Subtype.ext ((MapSubtype.orderIso U).symm_apply_apply P.1)
+    ⟨(MapSubtype.orderIso U).symm ⟨A.val, A.property.1⟩,
+      ((comapSubtypeEquivOfLe A.property.1).finrank_eq).trans A.property.2⟩
+  left_inv P := Subtype.ext ((MapSubtype.orderIso U).symm_apply_apply P.val)
   right_inv A := by
     apply Subtype.ext
     dsimp only
     exact congrArg (Subtype.val : {W : Submodule F V // W ≤ U} → Submodule F V)
-      ((MapSubtype.orderIso U).apply_symm_apply ⟨A.1, A.2.1⟩)
+      ((MapSubtype.orderIso U).apply_symm_apply ⟨A.val, A.property.1⟩)
 
 /-- **Relative Complement-Bijection Theorem**: in a finite-dimensional left vector space $V$ over a
 finite division ring $F$, for any subspace $U \le V$ and any $a \le \dim_F U$, there exists a
@@ -216,20 +220,20 @@ theorem exists_equiv_le_finrank_compl (U : Submodule F V) {a : ℕ}
     (ha : a ≤ Module.finrank F U) :
     ∃ ψ : {A : Submodule F V // A ≤ U ∧ Module.finrank F A = a} ≃
         {B : Submodule F V // B ≤ U ∧ Module.finrank F B = Module.finrank F U - a},
-      ∀ A, A.1 ⊓ (ψ A).1 = ⊥ ∧ A.1 ⊔ (ψ A).1 = U := by
+      ∀ A, A.val ⊓ (ψ A).val = ⊥ ∧ A.val ⊔ (ψ A).val = U := by
   obtain ⟨ψ₀, hψ₀⟩ := exists_equiv_finrank_compl (F := F) (V := U) ha
   let eL := subspaceLeFinrankEquiv U a
   let eR := subspaceLeFinrankEquiv U (Module.finrank F U - a)
   refine ⟨eL.symm.trans (ψ₀.trans eR), fun A ↦ ?_⟩
   let P := eL.symm A
-  have hA_eq : A.1 = P.1.map U.subtype :=
+  have hA_eq : A.val = P.val.map U.subtype :=
     (congrArg Subtype.val (eL.apply_symm_apply A)).symm
-  have hψ_eq : (eR (ψ₀ P)).1 = (ψ₀ P).1.map U.subtype := rfl
-  have hcompl : IsCompl P.1 (ψ₀ P).1 := hψ₀ P
+  have hψ_eq : (eR (ψ₀ P)).val = (ψ₀ P).val.map U.subtype := rfl
+  have hcompl : IsCompl P.val (ψ₀ P).val := hψ₀ P
   refine ⟨?_, ?_⟩
-  · change A.1 ⊓ (eR (ψ₀ P)).1 = ⊥
+  · change A.val ⊓ (eR (ψ₀ P)).val = ⊥
     rw [hA_eq, hψ_eq, ← map_inf U.subtype U.injective_subtype, hcompl.inf_eq_bot, map_bot]
-  · change A.1 ⊔ (eR (ψ₀ P)).1 = U
+  · change A.val ⊔ (eR (ψ₀ P)).val = U
     rw [hA_eq, hψ_eq, ← map_sup, hcompl.sup_eq_top, map_subtype_top]
 
 end ComplementBijection

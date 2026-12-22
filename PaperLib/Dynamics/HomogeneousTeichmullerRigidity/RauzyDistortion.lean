@@ -465,20 +465,20 @@ splitting off the first return word on the left (`cons`). -/
 def firstReturnListConsEquiv (π : PermPair 𝒜) (γ₀ : List Bool) (n : ℕ) :
     FirstReturnWord π γ₀ × FirstReturnList π γ₀ n ≃ FirstReturnList π γ₀ (n + 1) where
   toFun p :=
-    ⟨p.1.1 :: p.2.1, by simp [p.2.2.1], fun η hη ↦ by
+    ⟨p.1.val :: p.2.val, by simp [p.2.property.1], fun η hη ↦ by
       rcases List.mem_cons.mp hη with rfl | hmem
-      · exact p.1.2
-      · exact p.2.2.2 η hmem⟩
+      · exact p.1.property
+      · exact p.2.property.2 η hmem⟩
   invFun ws :=
-    match h : ws.1 with
-    | [] => absurd (by simpa [h] using ws.2.1) (Nat.zero_ne_add_one n)
+    match h : ws.val with
+    | [] => absurd (by simpa [h] using ws.property.1) (Nat.zero_ne_add_one n)
     | η :: t =>
-      (⟨η, ws.2.2 η (by simp [h])⟩,
+      (⟨η, ws.property.2 η (by simp [h])⟩,
         ⟨t, by
-            have hl := ws.2.1
+            have hl := ws.property.1
             rw [h, List.length_cons] at hl
             exact Nat.succ.inj hl,
-          fun w hw ↦ ws.2.2 w (by simp [h, hw])⟩)
+          fun w hw ↦ ws.property.2 w (by simp [h, hw])⟩)
   left_inv _ := rfl
   right_inv ws := by
     rcases ws with ⟨l, hlen, hmem⟩
@@ -488,25 +488,25 @@ def firstReturnListConsEquiv (π : PermPair 𝒜) (γ₀ : List Bool) (n : ℕ) 
 
 @[simp] lemma firstReturnListConsEquiv_val (π : PermPair 𝒜) (γ₀ : List Bool) (n : ℕ)
     (p : FirstReturnWord π γ₀ × FirstReturnList π γ₀ n) :
-    (firstReturnListConsEquiv π γ₀ n p).1 = p.1.1 :: p.2.1 := rfl
+    (firstReturnListConsEquiv π γ₀ n p).val = p.1.val :: p.2.val := rfl
 
 /-- Equivalence `FirstReturnList π γ₀ n × FirstReturnWord π γ₀ ≃ FirstReturnList π γ₀ (n + 1)`
 appending a first return word on the right (`snoc`). -/
 def firstReturnListSnocEquiv (π : PermPair 𝒜) (γ₀ : List Bool) (n : ℕ) :
     FirstReturnList π γ₀ n × FirstReturnWord π γ₀ ≃ FirstReturnList π γ₀ (n + 1) where
   toFun p :=
-    ⟨p.1.1 ++ [p.2.1], by simp [p.1.2.1], fun η hη ↦ by
+    ⟨p.1.val ++ [p.2.val], by simp [p.1.property.1], fun η hη ↦ by
       rcases List.mem_append.mp hη with hmem | hmem
-      · exact p.1.2.2 η hmem
-      · rw [List.mem_singleton.mp hmem]; exact p.2.2⟩
+      · exact p.1.property.2 η hmem
+      · rw [List.mem_singleton.mp hmem]; exact p.2.property⟩
   invFun ws :=
-    if hne : ws.1 = [] then
-      absurd (by simpa [hne] using ws.2.1) (Nat.zero_ne_add_one n)
+    if hne : ws.val = [] then
+      absurd (by simpa [hne] using ws.property.1) (Nat.zero_ne_add_one n)
     else
-      (⟨ws.1.dropLast, by
-          rw [List.length_dropLast, ws.2.1, Nat.add_sub_cancel],
-          fun w hw ↦ ws.2.2 w (List.dropLast_subset ws.1 hw)⟩,
-        ⟨ws.1.getLast hne, ws.2.2 _ (List.getLast_mem hne)⟩)
+      (⟨ws.val.dropLast, by
+          rw [List.length_dropLast, ws.property.1, Nat.add_sub_cancel],
+          fun w hw ↦ ws.property.2 w (List.dropLast_subset ws.val hw)⟩,
+        ⟨ws.val.getLast hne, ws.property.2 _ (List.getLast_mem hne)⟩)
   left_inv p := by
     rcases p with ⟨⟨t, hlen, hmem⟩, ⟨η, hη⟩⟩
     have hne : t ++ [η] ≠ [] := List.append_ne_nil_of_right_ne_nil t (List.cons_ne_nil η [])
@@ -519,7 +519,7 @@ def firstReturnListSnocEquiv (π : PermPair 𝒜) (γ₀ : List Bool) (n : ℕ) 
 
 @[simp] lemma firstReturnListSnocEquiv_val (π : PermPair 𝒜) (γ₀ : List Bool) (n : ℕ)
     (p : FirstReturnList π γ₀ n × FirstReturnWord π γ₀) :
-    (firstReturnListSnocEquiv π γ₀ n p).1 = p.1.1 ++ [p.2.1] := rfl
+    (firstReturnListSnocEquiv π γ₀ n p).val = p.1.val ++ [p.2.val] := rfl
 
 lemma ae_mem_rvSimplexCyl_rvRefMeasure {π : PermPair 𝒜}
     (hπ : IsIrreduciblePermPair π) (hm : 2 ≤ Fintype.card 𝒜) (γ₀ : List Bool) :
@@ -543,7 +543,7 @@ lemma rvPathPerm_flatten_firstReturnList {π : PermPair 𝒜} {γ₀ : List Bool
 lemma rvSimplexCyl_firstReturnList_subset {π : PermPair 𝒜}
     (hπ : IsIrreduciblePermPair π) (hm : 2 ≤ Fintype.card 𝒜) {γ₀ : List Bool}
     {n : ℕ} (ws : FirstReturnList π γ₀ n) :
-    rvSimplexCyl π (ws.1.flatten ++ γ₀) ⊆ rvSimplexCyl π γ₀ := by
+    rvSimplexCyl π (ws.val.flatten ++ γ₀) ⊆ rvSimplexCyl π γ₀ := by
   rcases ws with ⟨l, _, hmem⟩
   cases l with
   | nil => simp
@@ -561,13 +561,13 @@ lemma rvSimplexCyl_firstReturnList_disjoint {π : PermPair 𝒜}
     (hπ : IsIrreduciblePermPair π) (hm : 2 ≤ Fintype.card 𝒜) {γ₀ : List Bool}
     (hγ₀_ne : γ₀ ≠ []) (n : ℕ) :
     Pairwise fun ws₁ ws₂ : FirstReturnList π γ₀ n ↦
-      Disjoint (rvSimplexCyl π (ws₁.1.flatten ++ γ₀))
-        (rvSimplexCyl π (ws₂.1.flatten ++ γ₀)) := by
+      Disjoint (rvSimplexCyl π (ws₁.val.flatten ++ γ₀))
+        (rvSimplexCyl π (ws₂.val.flatten ++ γ₀)) := by
   induction n with
   | zero =>
     intro ws₁ ws₂ hne
     exfalso; apply hne; ext
-    rw [List.eq_nil_of_length_eq_zero ws₁.2.1, List.eq_nil_of_length_eq_zero ws₂.2.1]
+    rw [List.eq_nil_of_length_eq_zero ws₁.property.1, List.eq_nil_of_length_eq_zero ws₂.property.1]
   | succ n ih =>
     intro ws₁ ws₂ hne
     rcases ws₁ with ⟨l₁, hl₁, hm₁⟩
@@ -619,12 +619,12 @@ lemma rvSimplexMeasure_firstReturnList_sdiff {π : PermPair 𝒜}
     (hπ : IsIrreduciblePermPair π) (hm : 2 ≤ Fintype.card 𝒜) {γ₀ : List Bool}
     (hunb : IsUnbordered γ₀) (n : ℕ) :
     rvSimplexMeasure 𝒜 (rvSimplexCyl π γ₀ \
-      ⋃ ws : FirstReturnList π γ₀ n, rvSimplexCyl π (ws.1.flatten ++ γ₀)) = 0 := by
+      ⋃ ws : FirstReturnList π γ₀ n, rvSimplexCyl π (ws.val.flatten ++ γ₀)) = 0 := by
   classical
   induction n with
   | zero =>
     have hsub : rvSimplexCyl π γ₀ \
-        ⋃ ws : FirstReturnList π γ₀ 0, rvSimplexCyl π (ws.1.flatten ++ γ₀) = ∅ := by
+        ⋃ ws : FirstReturnList π γ₀ 0, rvSimplexCyl π (ws.val.flatten ++ γ₀) = ∅ := by
       ext x
       simp only [Set.mem_sdiff, Set.mem_iUnion, Set.mem_empty_iff_false, iff_false, not_and,
         not_not]
@@ -633,11 +633,11 @@ lemma rvSimplexMeasure_firstReturnList_sdiff {π : PermPair 𝒜}
     rw [hsub, measure_empty]
   | succ n ih =>
     let U₁ : Set (𝒜 → ℝ) :=
-      ⋃ η : FirstReturnWord π γ₀, rvSimplexCyl π (η.1 ++ γ₀)
+      ⋃ η : FirstReturnWord π γ₀, rvSimplexCyl π (η.val ++ γ₀)
     let U_n : Set (𝒜 → ℝ) :=
-      ⋃ ws : FirstReturnList π γ₀ n, rvSimplexCyl π (ws.1.flatten ++ γ₀)
+      ⋃ ws : FirstReturnList π γ₀ n, rvSimplexCyl π (ws.val.flatten ++ γ₀)
     let U_succ : Set (𝒜 → ℝ) :=
-      ⋃ ws : FirstReturnList π γ₀ (n + 1), rvSimplexCyl π (ws.1.flatten ++ γ₀)
+      ⋃ ws : FirstReturnList π γ₀ (n + 1), rvSimplexCyl π (ws.val.flatten ++ γ₀)
     have hU₁ : rvSimplexMeasure 𝒜 (rvSimplexCyl π γ₀ \ U₁) = 0 := by
       have h := ae_exists_firstReturnWord_rvSimplexCyl hπ hm hunb
       have heq : (⋃ η ∈ {η : List Bool | IsFirstReturnWord π γ₀ η},
@@ -645,35 +645,35 @@ lemma rvSimplexMeasure_firstReturnList_sdiff {π : PermPair 𝒜}
         ext x; simp [U₁]
       rwa [heq] at h
     have hstep : ∀ η : FirstReturnWord π γ₀,
-        rvSimplexMeasure 𝒜 (rvSimplexCyl π (η.1 ++ γ₀) \ U_succ) = 0 := by
+        rvSimplexMeasure 𝒜 (rvSimplexCyl π (η.val ++ γ₀) \ U_succ) = 0 := by
       intro η
-      have hsub : rvSimplexCyl π (η.1 ++ γ₀) \ U_succ ⊆
-          rvProjAction (rvPathMatReal η.1 π) '' (rvSimplexCyl π γ₀ \ U_n) := by
+      have hsub : rvSimplexCyl π (η.val ++ γ₀) \ U_succ ⊆
+          rvProjAction (rvPathMatReal η.val π) '' (rvSimplexCyl π γ₀ \ U_n) := by
         intro x ⟨hxη, hxnot⟩
-        rw [rvSimplexCyl_append_eq_projAction hπ hm η.2.2.1] at hxη
+        rw [rvSimplexCyl_append_eq_projAction hπ hm η.property.2.1] at hxη
         obtain ⟨y, hy, rfl⟩ := hxη
         refine ⟨y, ⟨hy, fun hyU ↦ hxnot ?_⟩, rfl⟩
         obtain ⟨ws, hws⟩ := Set.mem_iUnion.mp hyU
         refine Set.mem_iUnion.mpr ⟨firstReturnListConsEquiv π γ₀ n (η, ws), ?_⟩
-        have hfl : (firstReturnListConsEquiv π γ₀ n (η, ws)).1.flatten ++ γ₀ =
-            η.1 ++ (ws.1.flatten ++ γ₀) := by
+        have hfl : (firstReturnListConsEquiv π γ₀ n (η, ws)).val.flatten ++ γ₀ =
+            η.val ++ (ws.val.flatten ++ γ₀) := by
           simp [firstReturnListConsEquiv_val, List.append_assoc]
-        rw [hfl, rvSimplexCyl_append_eq_projAction hπ hm η.2.2.1]
+        rw [hfl, rvSimplexCyl_append_eq_projAction hπ hm η.property.2.1]
         exact ⟨y, hws, rfl⟩
       have hmeas_diff : MeasurableSet (rvSimplexCyl π γ₀ \ U_n) :=
         (measurableSet_rvSimplexCyl hπ hm γ₀).diff
           (MeasurableSet.iUnion fun ws ↦ measurableSet_rvSimplexCyl hπ hm _)
-      have hdet : |(rvPathMatReal η.1 π).det| = 1 := by
-        rw [det_rvPathMatReal hπ hm η.1, abs_one]
-      have himg := (rvSimplexMeasure_projAction_image (rvPathMatReal_entry_nonneg η.1 π) hdet
+      have hdet : |(rvPathMatReal η.val π).det| = 1 := by
+        rw [det_rvPathMatReal hπ hm η.val, abs_one]
+      have himg := (rvSimplexMeasure_projAction_image (rvPathMatReal_entry_nonneg η.val π) hdet
         hmeas_diff (Set.sdiff_subset.trans fun _ hx ↦ hx.1)).2
       have hzero : rvSimplexMeasure 𝒜
-          (rvProjAction (rvPathMatReal η.1 π) '' (rvSimplexCyl π γ₀ \ U_n)) = 0 := by
+          (rvProjAction (rvPathMatReal η.val π) '' (rvSimplexCyl π γ₀ \ U_n)) = 0 := by
         rw [himg, Measure.restrict_eq_zero.mpr ih, lintegral_zero_measure]
       exact measure_mono_null hsub hzero
     have hcov : rvSimplexCyl π γ₀ \ U_succ ⊆
         (rvSimplexCyl π γ₀ \ U₁) ∪
-          ⋃ η : FirstReturnWord π γ₀, rvSimplexCyl π (η.1 ++ γ₀) \ U_succ := by
+          ⋃ η : FirstReturnWord π γ₀, rvSimplexCyl π (η.val ++ γ₀) \ U_succ := by
       intro x ⟨hx, hnot⟩
       by_cases hx₁ : x ∈ U₁
       · right
@@ -685,13 +685,13 @@ lemma rvSimplexMeasure_firstReturnList_sdiff {π : PermPair 𝒜}
 lemma rvInducedMap_iterate_projAction {π : PermPair 𝒜} (hπ : IsIrreduciblePermPair π)
     (hm : 2 ≤ Fintype.card 𝒜) {γ₀ : List Bool} (hγ₀_ne : γ₀ ≠ []) :
     ∀ (n : ℕ) (ws : FirstReturnList π γ₀ n) {y : 𝒜 → ℝ}, y ∈ rvSimplexCyl π γ₀ →
-      (rvInducedMap π γ₀)^[n] (rvProjAction (rvPathMatReal ws.1.flatten π) y) = y := by
+      (rvInducedMap π γ₀)^[n] (rvProjAction (rvPathMatReal ws.val.flatten π) y) = y := by
   classical
   intro n
   induction n with
   | zero =>
     intro ws y hy
-    have hnil : ws.1 = [] := List.eq_nil_of_length_eq_zero ws.2.1
+    have hnil : ws.val = [] := List.eq_nil_of_length_eq_zero ws.property.1
     rw [hnil, List.flatten_nil, rvPathMatReal_nil, Function.iterate_zero_apply,
       rvProjAction_def, Matrix.one_mulVec]
     exact rvProj_eq_self hy.1
@@ -704,7 +704,7 @@ lemma rvInducedMap_iterate_projAction {π : PermPair 𝒜} (hπ : IsIrreducibleP
       have hη : IsFirstReturnWord π γ₀ η := hmem η (List.mem_cons_self ..)
       let ht : FirstReturnList π γ₀ n :=
         ⟨t, Nat.succ.inj (by simpa using hl), fun w hw ↦ hmem w (List.mem_cons_of_mem η hw)⟩
-      have hperm_t := rvPathPerm_flatten_firstReturnList ht.2.2
+      have hperm_t := rvPathPerm_flatten_firstReturnList ht.property.2
       have hmat : rvPathMatReal (η :: t).flatten π =
           rvPathMatReal η π * rvPathMatReal t.flatten π := by
         rw [List.flatten_cons, rvPathMatReal_append, hη.2.1]
@@ -772,15 +772,15 @@ lemma rvRefMeasure_rvSimplexCyl_firstReturnList_sum {π : PermPair 𝒜}
     (hπ : IsIrreduciblePermPair π) (hm : 2 ≤ Fintype.card 𝒜) {γ₀ : List Bool}
     (hunb : IsUnbordered γ₀) (n : ℕ) :
     ∑' ws : FirstReturnList π γ₀ n,
-      rvRefMeasure π γ₀ (rvSimplexCyl π (ws.1.flatten ++ γ₀)) = 1 := by
+      rvRefMeasure π γ₀ (rvSimplexCyl π (ws.val.flatten ++ γ₀)) = 1 := by
   have hprob : IsProbabilityMeasure (rvRefMeasure π γ₀) :=
     isProbabilityMeasure_rvRefMeasure hπ hm γ₀
   have hdisj := rvSimplexCyl_firstReturnList_disjoint hπ hm hunb.1 n
   have hmeas : ∀ ws : FirstReturnList π γ₀ n,
-      MeasurableSet (rvSimplexCyl π (ws.1.flatten ++ γ₀)) := fun ws ↦
+      MeasurableSet (rvSimplexCyl π (ws.val.flatten ++ γ₀)) := fun ws ↦
     measurableSet_rvSimplexCyl hπ hm _
   rw [← measure_iUnion hdisj hmeas]
-  set U := ⋃ ws : FirstReturnList π γ₀ n, rvSimplexCyl π (ws.1.flatten ++ γ₀)
+  set U := ⋃ ws : FirstReturnList π γ₀ n, rvSimplexCyl π (ws.val.flatten ++ γ₀)
   have hU_meas : MeasurableSet U := MeasurableSet.iUnion hmeas
   have hnull : rvRefMeasure π γ₀ Uᶜ = 0 := by
     rw [rvRefMeasure_def, smul_apply,
@@ -796,62 +796,62 @@ lemma summable_rvJac_firstReturnList {π : PermPair 𝒜}
     (hπ : IsIrreduciblePermPair π) (hm : 2 ≤ Fintype.card 𝒜) {γ₀ : List Bool}
     (hγ₀_pos : ∀ α β : 𝒜, 0 < fvPathMat γ₀ π α β) (hunb : IsUnbordered γ₀)
     (n : ℕ) {y : 𝒜 → ℝ} (hy : y ∈ closure (rvSimplexCyl π γ₀)) :
-    Summable (fun ws : FirstReturnList π γ₀ n ↦ rvJac π ws.1.flatten y) ∧
-    (rvDistConst π γ₀)⁻¹ ≤ ∑' ws : FirstReturnList π γ₀ n, rvJac π ws.1.flatten y ∧
-    ∑' ws : FirstReturnList π γ₀ n, rvJac π ws.1.flatten y ≤ rvDistConst π γ₀ := by
+    Summable (fun ws : FirstReturnList π γ₀ n ↦ rvJac π ws.val.flatten y) ∧
+    (rvDistConst π γ₀)⁻¹ ≤ ∑' ws : FirstReturnList π γ₀ n, rvJac π ws.val.flatten y ∧
+    ∑' ws : FirstReturnList π γ₀ n, rvJac π ws.val.flatten y ≤ rvDistConst π γ₀ := by
   have hprob : IsProbabilityMeasure (rvRefMeasure π γ₀) :=
     isProbabilityMeasure_rvRefMeasure hπ hm γ₀
   have hD_pos : 0 < rvDistConst π γ₀ := rvDistConst_pos hπ hm γ₀
   have hhyS := closure_rvSimplexCyl_subset_rvSimplex hπ hm hγ₀_pos hy
   have hae := ae_mem_rvSimplexCyl_rvRefMeasure hπ hm γ₀
   have hcomp : ∀ ws : FirstReturnList π γ₀ n,
-      ENNReal.ofReal ((rvDistConst π γ₀)⁻¹ * rvJac π ws.1.flatten y) ≤
-        rvRefMeasure π γ₀ (rvSimplexCyl π (ws.1.flatten ++ γ₀)) ∧
-      rvRefMeasure π γ₀ (rvSimplexCyl π (ws.1.flatten ++ γ₀)) ≤
-        ENNReal.ofReal (rvDistConst π γ₀ * rvJac π ws.1.flatten y) := by
+      ENNReal.ofReal ((rvDistConst π γ₀)⁻¹ * rvJac π ws.val.flatten y) ≤
+        rvRefMeasure π γ₀ (rvSimplexCyl π (ws.val.flatten ++ γ₀)) ∧
+      rvRefMeasure π γ₀ (rvSimplexCyl π (ws.val.flatten ++ γ₀)) ≤
+        ENNReal.ofReal (rvDistConst π γ₀ * rvJac π ws.val.flatten y) := by
     intro ws
-    have hperm := rvPathPerm_flatten_firstReturnList ws.2.2
+    have hperm := rvPathPerm_flatten_firstReturnList ws.property.2
     have hsub := rvSimplexCyl_firstReturnList_subset hπ hm ws
     rw [rvRefMeasure_rvSimplexCyl_append hπ hm hperm hsub]
     constructor
-    · calc ENNReal.ofReal ((rvDistConst π γ₀)⁻¹ * rvJac π ws.1.flatten y)
-          = ∫⁻ _x, ENNReal.ofReal ((rvDistConst π γ₀)⁻¹ * rvJac π ws.1.flatten y)
+    · calc ENNReal.ofReal ((rvDistConst π γ₀)⁻¹ * rvJac π ws.val.flatten y)
+          = ∫⁻ _x, ENNReal.ofReal ((rvDistConst π γ₀)⁻¹ * rvJac π ws.val.flatten y)
               ∂(rvRefMeasure π γ₀) := by rw [lintegral_const, hprob.measure_univ, mul_one]
-        _ ≤ ∫⁻ x, ENNReal.ofReal (rvJac π ws.1.flatten x) ∂(rvRefMeasure π γ₀) := by
+        _ ≤ ∫⁻ x, ENNReal.ofReal (rvJac π ws.val.flatten x) ∂(rvRefMeasure π γ₀) := by
             refine lintegral_mono_ae ?_
             filter_upwards [hae] with x hx
             exact ENNReal.ofReal_le_ofReal
               (dist_inv_mul_rvJac_le hπ hm hγ₀_pos _ (subset_closure hx) hy)
-    · calc ∫⁻ x, ENNReal.ofReal (rvJac π ws.1.flatten x) ∂(rvRefMeasure π γ₀)
-          ≤ ∫⁻ _x, ENNReal.ofReal (rvDistConst π γ₀ * rvJac π ws.1.flatten y)
+    · calc ∫⁻ x, ENNReal.ofReal (rvJac π ws.val.flatten x) ∂(rvRefMeasure π γ₀)
+          ≤ ∫⁻ _x, ENNReal.ofReal (rvDistConst π γ₀ * rvJac π ws.val.flatten y)
               ∂(rvRefMeasure π γ₀) := by
             refine lintegral_mono_ae ?_
             filter_upwards [hae] with x hx
             exact ENNReal.ofReal_le_ofReal
               (rvJac_le_dist_mul hπ hm hγ₀_pos _ (subset_closure hx) hy)
-        _ = ENNReal.ofReal (rvDistConst π γ₀ * rvJac π ws.1.flatten y) := by
+        _ = ENNReal.ofReal (rvDistConst π γ₀ * rvJac π ws.val.flatten y) := by
             rw [lintegral_const, hprob.measure_univ, mul_one]
   have hsum_one := rvRefMeasure_rvSimplexCyl_firstReturnList_sum hπ hm hunb n
   have htsum_le : (∑' ws : FirstReturnList π γ₀ n,
-      ENNReal.ofReal (rvJac π ws.1.flatten y)) ≤ ENNReal.ofReal (rvDistConst π γ₀) := by
+      ENNReal.ofReal (rvJac π ws.val.flatten y)) ≤ ENNReal.ofReal (rvDistConst π γ₀) := by
     have h1 : ENNReal.ofReal (rvDistConst π γ₀)⁻¹ *
-        (∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.1.flatten y)) ≤ 1 := by
+        (∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.val.flatten y)) ≤ 1 := by
       rw [← ENNReal.tsum_mul_left, ← hsum_one]
       refine tsum_le_tsum fun ws ↦ ?_
       rw [← ENNReal.ofReal_mul (inv_nonneg.mpr hD_pos.le)]
       exact (hcomp ws).1
-    calc ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.1.flatten y)
+    calc ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.val.flatten y)
         = ENNReal.ofReal (rvDistConst π γ₀) *
             (ENNReal.ofReal (rvDistConst π γ₀)⁻¹ *
-              ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.1.flatten y)) := by
+              ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.val.flatten y)) := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul hD_pos.le, mul_inv_cancel₀ hD_pos.ne',
             ENNReal.ofReal_one, one_mul]
       _ ≤ ENNReal.ofReal (rvDistConst π γ₀) * 1 := mul_le_mul' le_rfl h1
       _ = ENNReal.ofReal (rvDistConst π γ₀) := mul_one _
   have htsum_ge : ENNReal.ofReal (rvDistConst π γ₀)⁻¹ ≤
-      ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.1.flatten y) := by
+      ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.val.flatten y) := by
     have h1 : 1 ≤ ENNReal.ofReal (rvDistConst π γ₀) *
-        ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.1.flatten y) := by
+        ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.val.flatten y) := by
       rw [← ENNReal.tsum_mul_left, ← hsum_one]
       refine tsum_le_tsum fun ws ↦ ?_
       rw [← ENNReal.ofReal_mul hD_pos.le]
@@ -860,22 +860,22 @@ lemma summable_rvJac_firstReturnList {π : PermPair 𝒜}
         = ENNReal.ofReal (rvDistConst π γ₀)⁻¹ * 1 := (mul_one _).symm
       _ ≤ ENNReal.ofReal (rvDistConst π γ₀)⁻¹ *
             (ENNReal.ofReal (rvDistConst π γ₀) *
-              ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.1.flatten y)) :=
+              ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.val.flatten y)) :=
           mul_le_mul' le_rfl h1
-      _ = ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.1.flatten y) := by
+      _ = ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.val.flatten y) := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.mpr hD_pos.le),
             inv_mul_cancel₀ hD_pos.ne', ENNReal.ofReal_one, one_mul]
-  have hnn : ∀ ws : FirstReturnList π γ₀ n, 0 ≤ rvJac π ws.1.flatten y := fun ws ↦
+  have hnn : ∀ ws : FirstReturnList π γ₀ n, 0 ≤ rvJac π ws.val.flatten y := fun ws ↦
     rvJac_nonneg _ hhyS.1
-  have hsumm : Summable (fun ws : FirstReturnList π γ₀ n ↦ rvJac π ws.1.flatten y) := by
+  have hsumm : Summable (fun ws : FirstReturnList π γ₀ n ↦ rvJac π ws.val.flatten y) := by
     refine summable_of_sum_le hnn (c := rvDistConst π γ₀) fun s ↦ ?_
-    have hfin : ENNReal.ofReal (∑ ws ∈ s, rvJac π ws.1.flatten y) ≤
+    have hfin : ENNReal.ofReal (∑ ws ∈ s, rvJac π ws.val.flatten y) ≤
         ENNReal.ofReal (rvDistConst π γ₀) := by
       rw [ENNReal.ofReal_sum_of_nonneg fun ws _ ↦ hnn ws]
       exact (sum_le_tsum s).trans htsum_le
     exact (ENNReal.ofReal_le_ofReal_iff hD_pos.le).mp hfin
-  have hofReal : ENNReal.ofReal (∑' ws : FirstReturnList π γ₀ n, rvJac π ws.1.flatten y) =
-      ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.1.flatten y) :=
+  have hofReal : ENNReal.ofReal (∑' ws : FirstReturnList π γ₀ n, rvJac π ws.val.flatten y) =
+      ∑' ws : FirstReturnList π γ₀ n, ENNReal.ofReal (rvJac π ws.val.flatten y) :=
     ENNReal.ofReal_tsum_of_nonneg hnn hsumm
   refine ⟨hsumm, ?_, ?_⟩
   · rw [← ENNReal.ofReal_le_ofReal_iff (tsum_nonneg hnn), hofReal]
@@ -1159,11 +1159,11 @@ lemma dist_le_of_mem_rvSimplexCyl_firstReturnList {π : PermPair 𝒜}
     (hπ : IsIrreduciblePermPair π) (hm : 2 ≤ Fintype.card 𝒜) {γ₀ : List Bool}
     (hγ₀_loop : fvPathPerm γ₀ π = π) (hγ₀_pos : ∀ α β : 𝒜, 0 < fvPathMat γ₀ π α β)
     (n : ℕ) (ws : FirstReturnList π γ₀ n) {u v : 𝒜 → ℝ}
-    (hu : u ∈ rvSimplexCyl π (ws.1.flatten ++ γ₀))
-    (hv : v ∈ rvSimplexCyl π (ws.1.flatten ++ γ₀)) :
+    (hu : u ∈ rvSimplexCyl π (ws.val.flatten ++ γ₀))
+    (hv : v ∈ rvSimplexCyl π (ws.val.flatten ++ γ₀)) :
     dist u v ≤ (1 - (fvMaxCS π γ₀ : ℝ)⁻¹) ^ n * (fvMaxCS π γ₀ : ℝ) ^ 2 := by
   classical
-  have hperm := rvPathPerm_flatten_firstReturnList ws.2.2
+  have hperm := rvPathPerm_flatten_firstReturnList ws.property.2
   rw [rvSimplexCyl_append_eq_projAction hπ hm hperm] at hu hv
   obtain ⟨x, hx, rfl⟩ := hu
   obtain ⟨y, hy, rfl⟩ := hv
@@ -1198,14 +1198,14 @@ lemma dist_le_of_mem_rvSimplexCyl_firstReturnList {π : PermPair 𝒜}
     linarith
   have hcontract : ∀ (k : ℕ) (ws' : FirstReturnList π γ₀ k) {a b : 𝒜 → ℝ},
       a ∈ rvSimplex 𝒜 → b ∈ rvSimplex 𝒜 →
-      rvOsc (rvProjAction (rvPathMatReal ws'.1.flatten π) a)
-        (rvProjAction (rvPathMatReal ws'.1.flatten π) b) ≤
+      rvOsc (rvProjAction (rvPathMatReal ws'.val.flatten π) a)
+        (rvProjAction (rvPathMatReal ws'.val.flatten π) b) ≤
         (1 - (fvMaxCS π γ₀ : ℝ)⁻¹) ^ k * rvOsc a b := by
     intro k
     induction k with
     | zero =>
       intro ws' a b ha hb
-      have hnil : ws'.1 = [] := List.eq_nil_of_length_eq_zero ws'.2.1
+      have hnil : ws'.val = [] := List.eq_nil_of_length_eq_zero ws'.property.1
       rw [hnil, List.flatten_nil, rvPathMatReal_nil, pow_zero, one_mul,
         rvProjAction_def, rvProjAction_def, Matrix.one_mulVec, Matrix.one_mulVec,
         rvProj_eq_self ha, rvProj_eq_self hb]
@@ -1275,14 +1275,14 @@ lemma dist_le_of_mem_rvSimplexCyl_firstReturnList {π : PermPair 𝒜}
               mul_le_mul_of_nonneg_left (ih ht ha hb) hc_nn
           _ = (1 - (fvMaxCS π γ₀ : ℝ)⁻¹) ^ (k + 1) * rvOsc a b := by
               rw [pow_succ', mul_assoc]
-  have hdet_w : (rvPathMatReal ws.1.flatten π).det ≠ 0 := by
-    rw [det_rvPathMatReal hπ hm ws.1.flatten]; exact one_ne_zero
-  have hTx : rvProjAction (rvPathMatReal ws.1.flatten π) x ∈ rvSimplex 𝒜 :=
+  have hdet_w : (rvPathMatReal ws.val.flatten π).det ≠ 0 := by
+    rw [det_rvPathMatReal hπ hm ws.val.flatten]; exact one_ne_zero
+  have hTx : rvProjAction (rvPathMatReal ws.val.flatten π) x ∈ rvSimplex 𝒜 :=
     rvProj_mem_rvSimplex (isPosLengthVec_mulVec_of_nonneg_det_ne_zero
-      (rvPathMatReal_entry_nonneg ws.1.flatten π) hdet_w hx.1.1)
-  have hTy : rvProjAction (rvPathMatReal ws.1.flatten π) y ∈ rvSimplex 𝒜 :=
+      (rvPathMatReal_entry_nonneg ws.val.flatten π) hdet_w hx.1.1)
+  have hTy : rvProjAction (rvPathMatReal ws.val.flatten π) y ∈ rvSimplex 𝒜 :=
     rvProj_mem_rvSimplex (isPosLengthVec_mulVec_of_nonneg_det_ne_zero
-      (rvPathMatReal_entry_nonneg ws.1.flatten π) hdet_w hy.1.1)
+      (rvPathMatReal_entry_nonneg ws.val.flatten π) hdet_w hy.1.1)
   have hc_nn : 0 ≤ 1 - (fvMaxCS π γ₀ : ℝ)⁻¹ := by
     rw [sub_nonneg, inv_le_one_iff₀]; right
     exact Nat.one_le_cast.mpr (rvMaxColSum_pos hπ hm γ₀)

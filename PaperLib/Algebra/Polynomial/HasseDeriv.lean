@@ -34,6 +34,11 @@ commutative semirings and in prime characteristic `p`, complementing
 * `Polynomial.hasseDeriv_mul_pow_char_pow_general`, `Polynomial.hasseDeriv_mul_pow_char_pow_of_lt`,
   `Polynomial.hasseDeriv_pow_char_pow_mul_of_lt`: characteristic-`p` `p ^ e`-power Leibniz
   expansion and sub-Frobenius linearity.
+
+## References
+
+* Guanzhong Li, Lvzhou Li, *Unbounded quantum-classical separation in sample complexity for
+  sphere center finding*, arXiv:2401.14932 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

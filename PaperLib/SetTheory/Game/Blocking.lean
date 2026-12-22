@@ -74,6 +74,8 @@ universe:
   Combinatorial Theory (2026), DOI: `10.5070/c66165692`.
 - U. Larsson, R. J. Nowakowski, and C. P. Santos, *Absolute combinatorial game theory*, in
   *Games of No Chance 6*, Cambridge University Press (2025), DOI: `10.1017/9781009565486.006`.
+* Richard J. Nowakowski, Ethan J. Saunders, *Mis\`ere Cricket Pitch*, arXiv:2411.17518 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,7 +393,7 @@ theorem isBlocking_toPGame (o : Ordinal.{u}) : IsBlocking o.toPGame := by
     fun a ih ↦ isBlocking_of_isEmpty_right (Ordinal.instIsEmptyRightMovesToPGame a)
       (fun i ↦ ?_) (fun i ↦ ?_)
   · rw [Ordinal.toPGame_moveLeft']
-    exact ih _ (Ordinal.toLeftMovesToPGame a i).2
+    exact ih _ (Ordinal.toLeftMovesToPGame a i).property
   · rw [Ordinal.toPGame_moveLeft']
     exact Or.inl (Ordinal.instIsEmptyRightMovesToPGame _)
 

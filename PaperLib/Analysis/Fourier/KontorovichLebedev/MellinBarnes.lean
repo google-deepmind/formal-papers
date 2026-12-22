@@ -56,6 +56,12 @@ standard axioms:
   `PaperLib.Complex.mul_integral_pow_two_mul_add_one_sinh_mul_Gamma_mul_Gamma`
 * `PaperLib.Complex.integral_Gamma_one_half_add_I_mul_sub_I`,
   `PaperLib.Complex.not_integrableOn_cosh_pi_mul_Gamma_one_half`
+
+## References
+
+* S. Yakubovich, *Upper bounds and asymptotic expansion for Macdonald's function and the
+  summability of the Kontorovich-Lebedev integrals*, arXiv:2211.03435 (2022) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -817,7 +823,7 @@ private lemma integral_cosh_mul_Gamma_mul_Gamma_ofReal {σ b : ℝ} (hσ : 0 < �
       dsimp only
       rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _), norm_exp, re_mul_ofReal,
         neg_re, mul_pow, ← Real.rpow_natCast (t ^ _) 2, ← Real.rpow_mul ht.le,
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       congr 2 <;> ring
   obtain ⟨hf₁, hf₂⟩ := hmellin_exp α hα_re
   obtain ⟨hg₁, hg₂⟩ := hmellin_exp β hβ_re

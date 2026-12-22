@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.InformationTheory.ChannelCapacity.BinaryErasure
 public import PaperLib.InformationTheory.ChannelCapacity.ChannelTransforms
 public import PaperLib.InformationTheory.ChannelCoding.Basic
 public import Mathlib.Data.ZMod.Defs
@@ -15,10 +16,10 @@ import TauCeti.Probability.ProbabilityMassFunction.Finite
 This module develops stochastic degradation and degradation equivalence for discrete memoryless
 channels `InformationTheory.DiscreteChannel`, defines discrete binary memoryless symmetric
 channels (`InformationTheory.IsBMSC`), binary symmetric capacity, binary bit-error probability, and
-the binary erasure channel on `ZMod 2`, and proves data processing monotonicity of mutual
-information, symmetric capacity, the Bhattacharyya parameter, and bit-error probability under
-stochastic degradation, together with the equivalence of all four criteria on binary erasure
-channels, under standard Lean axioms.
+the binary erasure channel on `ZMod 2` transported from `InformationTheory.binaryErasureChannel`,
+and proves data processing monotonicity of mutual information, symmetric capacity, the
+Bhattacharyya parameter, and bit-error probability under stochastic degradation, together with the
+equivalence of all four criteria on binary erasure channels, under standard Lean axioms.
 
 ## Main declarations
 
@@ -39,14 +40,21 @@ channels, under standard Lean axioms.
   `InformationTheory.binaryErrorProb_le_of_channelDegraded`:
   monotonicity of mutual information, symmetric capacity, Bhattacharyya parameter, and bit-error
   probability under stochastic degradation.
-* `InformationTheory.becChannel`, `InformationTheory.isBMSC_becChannel`,
-  `InformationTheory.bhattacharyyaCoeff_becChannel`,
+* `InformationTheory.becChannel`, `InformationTheory.becChannel_apply_eq_map_binaryErasureChannel`,
+  `InformationTheory.binaryErasureChannel_apply_eq_map_becChannel`,
+  `InformationTheory.isBMSC_becChannel`, `InformationTheory.bhattacharyyaCoeff_becChannel`,
   `InformationTheory.binaryErrorProb_becChannel`,
   `InformationTheory.binarySymmetricCapacity_becChannel`,
   `InformationTheory.channelDegraded_becChannel_iff`,
   `InformationTheory.becChannel_tfae`:
-  binary erasure channel $\mathrm{BEC}(\varepsilon)$ on `ZMod 2`, closed-form parameters, and
-  equivalence of degradation, capacity, Bhattacharyya, and error-probability orderings on BECs.
+  binary erasure channel $\mathrm{BEC}(\varepsilon)$ on `ZMod 2`, transport to/from
+  `InformationTheory.binaryErasureChannel`, closed-form parameters, and equivalence of degradation,
+  capacity, Bhattacharyya, and error-probability orderings on BECs.
+
+## References
+
+* Liuquan Yao, Zhichao Liu, Yuan Li, Huazi Zhang, Jun Wang, et al., *New Partial Orders of Polar
+  Codes for BMSC*, arXiv:2404.06736 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -454,17 +462,79 @@ end Monotonicity
 
 section BinaryErasureChannel
 
+private lemma zmod2_cases : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+
+private def zmod2BoolEquiv : ZMod 2 ≃ Bool where
+  toFun x := decide (x = 1)
+  invFun b := if b then 1 else 0
+  left_inv x := by rcases zmod2_cases x with rfl | rfl <;> decide
+  right_inv b := by cases b <;> decide
+
+private lemma map_option_map_binaryErasureChannel {α : Type*} (ε : ℝ) (hε0 : 0 ≤ ε)
+    (hε1 : ε ≤ 1) (e : α ≃ Bool) (x : α) :
+    (binaryErasureChannel ε hε0 hε1 (e x)).map (Option.map e.symm) =
+      erasureChannel ε hε0 hε1 (PMF.pure : DiscreteChannel α α) x := by
+  classical
+  ext o
+  cases o with
+  | none =>
+    rw [erasureChannel_apply_none, PMF.map_apply, tsum_eq_single (none : Option Bool)]
+    · simp
+    · intro y hy
+      cases y with
+      | none => exact False.elim (hy rfl)
+      | some b => simp
+  | some z =>
+    rw [erasureChannel_apply_some, PMF.pure_apply, PMF.map_apply, tsum_eq_single (some (e z))]
+    · simp only [Option.map_some, Equiv.symm_apply_apply, ↓reduceIte,
+        binaryErasureChannel_apply_some]
+      by_cases hzx : z = x
+      · subst hzx; simp
+      · have he : e z ≠ e x := fun h ↦ hzx (e.injective h)
+        simp [hzx, he]
+    · intro y hy
+      cases y with
+      | none => simp
+      | some b =>
+        rw [ite_eq_right]
+        intro heq
+        apply hy
+        have hb : z = e.symm b := Option.some.inj heq
+        rw [hb, Equiv.apply_symm_apply]
+
 /-- The binary erasure channel $\mathrm{BEC}(\varepsilon)$ with binary input `ZMod 2` and erasure
-probability $\varepsilon \in [0, 1]$, defined via `erasureChannel` applied to the noiseless binary
-channel `PMF.pure`. -/
+probability $\varepsilon \in [0, 1]$, obtained by transporting
+`InformationTheory.binaryErasureChannel` from `Bool` to `ZMod 2`. -/
 def becChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
     DiscreteChannel (ZMod 2) (Option (ZMod 2)) :=
-  erasureChannel ε hε0 hε1 PMF.pure
+  fun x ↦ (binaryErasureChannel ε hε0 hε1 (zmod2BoolEquiv x)).map
+    (Option.map zmod2BoolEquiv.symm)
 
 /-- Definitional expansion of `InformationTheory.becChannel`. -/
 theorem becChannel_def (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
     becChannel ε hε0 hε1 = erasureChannel ε hε0 hε1 PMF.pure :=
-  (rfl)
+  funext fun x ↦ map_option_map_binaryErasureChannel ε hε0 hε1 zmod2BoolEquiv x
+
+/-- Transporting `InformationTheory.binaryErasureChannel` along any equivalence
+`e : ZMod 2 ≃ Bool` recovers `InformationTheory.becChannel`. -/
+theorem becChannel_apply_eq_map_binaryErasureChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (e : ZMod 2 ≃ Bool) (x : ZMod 2) :
+    becChannel ε hε0 hε1 x =
+      (binaryErasureChannel ε hε0 hε1 (e x)).map (Option.map e.symm) := by
+  rw [becChannel_def]
+  exact (map_option_map_binaryErasureChannel ε hε0 hε1 e x).symm
+
+/-- Transporting `InformationTheory.becChannel` along any equivalence `e : ZMod 2 ≃ Bool` recovers
+`InformationTheory.binaryErasureChannel`. -/
+theorem binaryErasureChannel_apply_eq_map_becChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (e : ZMod 2 ≃ Bool) (b : Bool) :
+    binaryErasureChannel ε hε0 hε1 b =
+      (becChannel ε hε0 hε1 (e.symm b)).map (Option.map e) := by
+  rw [becChannel_apply_eq_map_binaryErasureChannel ε hε0 hε1 e (e.symm b),
+    Equiv.apply_symm_apply, PMF.map_comp]
+  have hid : Option.map e ∘ Option.map e.symm = id := by
+    ext o; cases o <;> simp
+  rw [hid, PMF.map_id]
 
 /-- Evaluation of `becChannel ε hε0 hε1 x` at a non-erased symbol `some y`. -/
 @[simp, grind =]
@@ -478,8 +548,6 @@ theorem becChannel_apply_some (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (x 
 theorem becChannel_apply_none (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (x : ZMod 2) :
     becChannel ε hε0 hε1 x none = ENNReal.ofReal ε := by
   rw [becChannel_def, erasureChannel_apply_none]
-
-private lemma zmod2_cases : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
 
 /-- Every binary erasure channel `becChannel ε hε0 hε1` is a BMSC. -/
 theorem isBMSC_becChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :

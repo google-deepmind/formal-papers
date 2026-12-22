@@ -648,7 +648,7 @@ private lemma exists_nonneg_piLp_interleaveNorm (ν : SpreadingNorm 𝕜)
     have hscale_a : finToFinsupp (fun i : Fin m ↦ ((a i : ℝ) : 𝕜)) =
         ((Np : ℝ) : 𝕜) • finToFinsupp (fun i : Fin m ↦ ((a' i : ℝ) : 𝕜)) := by
       ext k
-      rw [Finsupp.smul_apply, smul_eq_mul, finToFinsupp_apply, finToFinsupp_apply]
+      rw [smul_apply, smul_eq_mul, finToFinsupp_apply, finToFinsupp_apply]
       split_ifs with hk
       · dsimp only [a']
         rw [← RCLike.ofReal_mul, mul_div_cancel₀ _ hNp_pos.ne']

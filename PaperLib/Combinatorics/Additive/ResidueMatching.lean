@@ -79,6 +79,11 @@ Motzkin–Straus upper bounds for residue weightings:
   `ZMod.residuePairSum_zmod3_tightness_witness`,
   `ZMod.residuePairSum_zmod4_tightness_witness`,
   `ZMod.residueOrderedPairSum_zmod4_sharpness_witness`
+
+## References
+
+* Samuel Korsky, *Affine Copies of Three-Point Patterns in Sets of Integers*, arXiv:2609.02308
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

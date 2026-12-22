@@ -53,25 +53,25 @@ $\ell^2(\mathbb{Z}; \mathbb{C})$.
   $\mathrm{At}(\mu_{\delta_0}) \cup \mathrm{At}(\mu_{\delta_1}) = \{0\}$.
 
 Corresponds 1-to-1
-(`\label{sec:jacobi_purity}`):
-- `\label{def:jacobi_purity_measures}`, `\label{lem:jacobi_purity_diag_basic}`:
+:
+-:
   `PaperLib.JacobiOperator.jacobiSpectralPVM`, `PaperLib.JacobiOperator.jacobiScalarMeasure`,
   `PaperLib.JacobiOperator.jacobiSpectralPVM_def`,
   `PaperLib.JacobiOperator.jacobiScalarMeasure_def`,
   `PaperLib.JacobiOperator.jacobiSpectralPVM_diag`,
   `PaperLib.JacobiOperator.jacobiScalarMeasure_zero`,
   `PaperLib.JacobiOperator.instIsFiniteMeasureJacobiScalarMeasure`.
-- `\label{thm:jacobi_purity_cyclicity}`:
+-
   `PaperLib.JacobiOperator.topologicalClosure_span_jacobiSpectralPVM_proj_eq_top`,
   `PaperLib.JacobiOperator.jacobiSpectralPVM_proj_eq_zero_iff`.
-- `\label{thm:jacobi_purity_dominance}`:
+-
   `PaperLib.JacobiOperator.jacobiScalarMeasure_absolutelyContinuous`,
   `PaperLib.JacobiOperator.eigenspace_ne_bot_set_eq_union_positiveSingletons`,
   `PaperLib.JacobiOperator.countable_eigenspace_ne_bot_set`.
-- `\label{thm:jacobi_purity_criteria}`:
+-
   `PaperLib.JacobiOperator.isPurelyAbsolutelyContinuousOn_jacobiSpectralPVM_iff`,
   `PaperLib.JacobiOperator.isPurelyAtomicOn_jacobiSpectralPVM_iff`.
-- `\label{def:jacobi_purity_schrodinger}`, `\label{cor:jacobi_purity_schrodinger}`:
+-:
   `PaperLib.JacobiOperator.schrodingerSpectralPVM`,
   `PaperLib.JacobiOperator.schrodingerScalarMeasure`,
   `PaperLib.JacobiOperator.schrodingerSpectralPVM_def`,
@@ -80,7 +80,7 @@ Corresponds 1-to-1
   `PaperLib.JacobiOperator.schrodingerScalarMeasure_absolutelyContinuous`,
   `PaperLib.JacobiOperator.isPurelyAbsolutelyContinuousOn_schrodingerSpectralPVM_iff`,
   `PaperLib.JacobiOperator.isPurelyAtomicOn_schrodingerSpectralPVM_iff`.
-- `\label{ex:jacobi_purity_sharpness}`:
+-
   `PaperLib.JacobiOperator.exists_not_eigenspace_set_eq_union_positiveSingletons`.
 
 ## References

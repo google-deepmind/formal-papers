@@ -83,6 +83,11 @@ $\mathbb{F}_2$:
   `PaperLib.InformationTheory.stdRegularLiftedCode`,
   `PaperLib.InformationTheory.stdRegularCodeword`: concrete $(2, 4)$-regular QC-LDPC example lifted
   by $Z = 4$.
+
+## References
+
+* Koki Okada, Kenta Kasai, *Random Construction of Quantum LDPC Codes*, arXiv:2511.04634 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,6 +43,12 @@ Exact interval overlap lengths, overlap fractions across a monotone partition
   dropping `ρ f ≤ φ f`, binary integrality `IsBinary (φ f)` (LP relaxation gap), the frame upper
   bound, the unit-sum conservation constraint, the Big-$M$ upper bound `B (Fin.last F) ≤ M`, and
   the nonnegativity lower bound `0 ≤ B 0`.
+
+## References
+
+* Oliver Rise Thomsen, Magnus Vilhelm Barrett Levinsen, Dario Pacino, Line Blander Reinhardt,
+  *RoRo stowage planning: a systematic study of mathematical formulations*, arXiv:2610.36879
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -40,6 +40,11 @@ LIFO stack traversal (`OrderedTree.lifoTraverse`) whose step count equals the to
 - `OrderedTree.exists_isLeaf`, `OrderedTree.exists_not_isLeaf`,
   `OrderedTree.spiderTree_four_four_spec`, `OrderedTree.exists_numNonleaves_eq_bound`,
   `OrderedTree.exists_numNonleaves_lt_bound`: non-vacuity and sharpness/separation witnesses.
+
+## References
+
+* Mario DeFranco, *On the Jacobian Conjecture and ideal membership for degree $d$-linear maps*,
+  arXiv:2111.03771 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -66,6 +66,8 @@ Mathlib `SimpleGraph` carriers under standard Lean axioms, bridging directly to
   (2017), DOI `10.1007/978-3-662-53622-3`.
 * Lowell W. Beineke and Jay S. Bagga, *Line Graphs and Line Digraphs*, Developments in
   Mathematics, Springer International Publishing (2021), DOI `10.1007/978-3-030-81386-4`.
+* Hany Ibrahim, Peter Tittmann, *Edge Contraction and Line Graphs*, arXiv:2212.10354 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -555,8 +557,9 @@ theorem isOddTriangleTriple_iff_isOddTriangle [DecidableEq V] {G : SimpleGraph V
     exact ⟨hab.ne, hac.ne, hbc.ne, hcl, x, hx_notMem,
       (odd_ncard_triple_iff hab.ne hac.ne hbc.ne).mpr hx⟩
   · rintro ⟨hab_ne, hac_ne, hbc_ne, hcl, x, _, hodd⟩
-    exact ⟨hcl.1 (by simp) (by simp) hab_ne, hcl.1 (by simp) (by simp) hac_ne,
-      hcl.1 (by simp) (by simp) hbc_ne, x, (odd_ncard_triple_iff hab_ne hac_ne hbc_ne).mp hodd⟩
+    exact ⟨hcl.isClique (by simp) (by simp) hab_ne, hcl.isClique (by simp) (by simp) hac_ne,
+      hcl.isClique (by simp) (by simp) hbc_ne, x,
+          (odd_ncard_triple_iff hab_ne hac_ne hbc_ne).mp hodd⟩
 
 private lemma isOddTriangleTriple_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
     {a b c : V} (h : IsOddTriangleTriple G a b c) :

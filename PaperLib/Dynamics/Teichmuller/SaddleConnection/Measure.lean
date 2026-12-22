@@ -45,8 +45,8 @@ namespace Dynamics
 section MasurVeechProbability
 
 private def modularPeriodAct (γ : SL(2, ℤ)) (z : ℂ × ℂ) : ℂ × ℂ :=
-  ((γ.1 1 1 : ℂ) * z.1 + (γ.1 1 0 : ℂ) * z.2,
-   (γ.1 0 1 : ℂ) * z.1 + (γ.1 0 0 : ℂ) * z.2)
+  ((γ.val 1 1 : ℂ) * z.1 + (γ.val 1 0 : ℂ) * z.2,
+   (γ.val 0 1 : ℂ) * z.1 + (γ.val 0 0 : ℂ) * z.2)
 
 private theorem modularPeriodAct_one (z : ℂ × ℂ) : modularPeriodAct 1 z = z := by
   ext <;> simp [modularPeriodAct]
@@ -70,8 +70,8 @@ private theorem modularPeriodAct_torusRealMatAct (γ : SL(2, ℤ)) (h : Matrix (
 
 private theorem torusPeriodArea_modularPeriodAct (γ : SL(2, ℤ)) (z : ℂ × ℂ) :
     torusPeriodArea (modularPeriodAct γ z) = torusPeriodArea z := by
-  have hdet : (γ.1 0 0 : ℝ) * (γ.1 1 1 : ℝ) - (γ.1 0 1 : ℝ) * (γ.1 1 0 : ℝ) = 1 := by
-    have h := γ.2; rw [Matrix.det_fin_two] at h; exact_mod_cast h
+  have hdet : (γ.val 0 0 : ℝ) * (γ.val 1 1 : ℝ) - (γ.val 0 1 : ℝ) * (γ.val 1 0 : ℝ) = 1 := by
+    have h := γ.property; rw [Matrix.det_fin_two] at h; exact_mod_cast h
   rcases z with ⟨z₁, z₂⟩
   simp only [modularPeriodAct, torusPeriodArea_mk, Complex.add_re, Complex.add_im,
     Complex.mul_re, Complex.mul_im, Complex.intCast_re, Complex.intCast_im]
@@ -120,7 +120,7 @@ def torusNormalizeSL2 (z : ℂ × ℂ) : SL(2, ℝ) :=
 
 /-- Coordinate formula for `Dynamics.torusNormalizeSL2` on `Dynamics.torusPeriodDomain`. -/
 theorem torusNormalizeSL2_of_mem {z : ℂ × ℂ} (hz : z ∈ torusPeriodDomain) (i j : Fin 2) :
-    (torusNormalizeSL2 z).1 i j =
+    (torusNormalizeSL2 z).val i j =
       (Real.sqrt (torusPeriodArea z))⁻¹ *
         (if i = 0 then (if j = 0 then z.1.re else z.2.re)
          else (if j = 0 then z.1.im else z.2.im)) := by
@@ -156,7 +156,7 @@ theorem torusNormalizeSL2_torusRealMatAct (h : SL(2, ℝ)) {z : ℂ × ℂ}
     (torusRealMatAct_mem_periodDomain h).mpr hz
   have harea : torusPeriodArea (torusRealMatAct (h : Matrix (Fin 2) (Fin 2) ℝ) z) =
       torusPeriodArea z := by
-    rw [torusPeriodArea_torusRealMatAct, h.2, one_mul]
+    rw [torusPeriodArea_torusRealMatAct, h.property, one_mul]
   ext i j
   rw [torusNormalizeSL2_of_mem hhz, harea]
   simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
@@ -167,12 +167,12 @@ theorem torusNormalizeSL2_torusRealMatAct (h : SL(2, ℝ)) {z : ℂ × ℂ}
 
 private def modularSwapTranspose (γ : SL(2, ℤ)) : SL(2, ℤ) :=
   ⟨Matrix.of fun i j : Fin 2 ↦
-    if i = 0 then (if j = 0 then γ.1 1 1 else γ.1 0 1)
-    else (if j = 0 then γ.1 1 0 else γ.1 0 0),
+    if i = 0 then (if j = 0 then γ.val 1 1 else γ.val 0 1)
+    else (if j = 0 then γ.val 1 0 else γ.val 0 0),
    by
      rw [Matrix.det_fin_two]
-     have h := γ.2; rw [Matrix.det_fin_two] at h
-     change γ.1 1 1 * γ.1 0 0 - γ.1 0 1 * γ.1 1 0 = 1; linarith⟩
+     have h := γ.property; rw [Matrix.det_fin_two] at h
+     change γ.val 1 1 * γ.val 0 0 - γ.val 0 1 * γ.val 1 0 = 1; linarith⟩
 
 private theorem torusNormalizeSL2_modularPeriodAct (γ : SL(2, ℤ)) {z : ℂ × ℂ}
     (hz : z ∈ torusPeriodDomain) :
@@ -235,7 +235,7 @@ theorem measurable_unitTorusConeProj : Measurable unitTorusConeProj := by
   let _ : MeasurableSpace (SL(2, ℝ)) := Subtype.instMeasurableSpace
   refine QuotientGroup.measurable_coe.comp
     (Measurable.subtype_mk (Matrix.measurable_iff.mpr fun i j ↦ ?_))
-  have hfun : (fun z : ℂ × ℂ ↦ (torusNormalizeSL2 z).1 i j) =
+  have hfun : (fun z : ℂ × ℂ ↦ (torusNormalizeSL2 z).val i j) =
       torusPeriodDomain.piecewise
         (fun z ↦ (Real.sqrt (torusPeriodArea z))⁻¹ *
           (if i = 0 then (if j = 0 then z.1.re else z.2.re)
@@ -245,7 +245,7 @@ theorem measurable_unitTorusConeProj : Measurable unitTorusConeProj := by
     by_cases hz : z ∈ torusPeriodDomain
     · rw [Set.piecewise_eq_of_mem _ _ _ hz, torusNormalizeSL2_of_mem hz]
     · rw [Set.piecewise_eq_of_notMem _ _ _ hz, torusNormalizeSL2_of_notMem hz]; rfl
-  change Measurable (fun z : ℂ × ℂ ↦ (torusNormalizeSL2 z).1 i j)
+  change Measurable (fun z : ℂ × ℂ ↦ (torusNormalizeSL2 z).val i j)
   rw [hfun]
   refine Measurable.piecewise measurableSet_torusPeriodDomain ?_ measurable_const
   have hsqrt : Measurable (fun z : ℂ × ℂ ↦ (Real.sqrt (torusPeriodArea z))⁻¹) :=
@@ -278,13 +278,13 @@ private theorem div_modularPeriodAct_eq_smul (γ : SL(2, ℤ)) {z : ℂ × ℂ}
       rw [mem_torusPeriodDomain_iff, torusPeriodArea_modularPeriodAct]
       exact mem_torusPeriodDomain_iff.mp hz)
   rw [UpperHalfPlane.specialLinearGroup_apply]
-  change ((γ.1 0 1 : ℂ) * z.1 + (γ.1 0 0 : ℂ) * z.2) /
-      ((γ.1 1 1 : ℂ) * z.1 + (γ.1 1 0 : ℂ) * z.2) =
-    (((γ.1 0 0 : ℝ) : ℂ) * (z.2 / z.1) + ((γ.1 0 1 : ℝ) : ℂ)) /
-      (((γ.1 1 0 : ℝ) : ℂ) * (z.2 / z.1) + ((γ.1 1 1 : ℝ) : ℂ))
+  change ((γ.val 0 1 : ℂ) * z.1 + (γ.val 0 0 : ℂ) * z.2) /
+      ((γ.val 1 1 : ℂ) * z.1 + (γ.val 1 0 : ℂ) * z.2) =
+    (((γ.val 0 0 : ℝ) : ℂ) * (z.2 / z.1) + ((γ.val 0 1 : ℝ) : ℂ)) /
+      (((γ.val 1 0 : ℝ) : ℂ) * (z.2 / z.1) + ((γ.val 1 1 : ℝ) : ℂ))
   simp only [Complex.ofReal_intCast]
-  have hden : (γ.1 1 0 : ℂ) * (z.2 / z.1) + (γ.1 1 1 : ℂ) ≠ 0 := fun h0 ↦ hgz1 <| by
-    change (γ.1 1 1 : ℂ) * z.1 + (γ.1 1 0 : ℂ) * z.2 = 0
+  have hden : (γ.val 1 0 : ℂ) * (z.2 / z.1) + (γ.val 1 1 : ℂ) ≠ 0 := fun h0 ↦ hgz1 <| by
+    change (γ.val 1 1 : ℂ) * z.1 + (γ.val 1 0 : ℂ) * z.2 = 0
     have hm := congrArg (· * z.1) h0
     simp only [zero_mul, add_mul, mul_assoc, div_mul_cancel₀ _ hz1] at hm
     linear_combination hm
@@ -320,10 +320,10 @@ theorem exists_mem_torusUnitConeFundDomain_unitTorusConeProj_eq (x : UnitAreaTor
     ∃ z ∈ torusUnitConeFundDomain, unitTorusConeProj z = x := by
   induction x using QuotientGroup.induction_on with
   | H g₀ =>
-    let z₀ : ℂ × ℂ := (⟨g₀.1 0 0, g₀.1 1 0⟩, ⟨g₀.1 0 1, g₀.1 1 1⟩)
+    let z₀ : ℂ × ℂ := (⟨g₀.val 0 0, g₀.val 1 0⟩, ⟨g₀.val 0 1, g₀.val 1 1⟩)
     have hz₀_area : torusPeriodArea z₀ = 1 := by
-      rw [torusPeriodArea_mk]; have h := g₀.2; rw [Matrix.det_fin_two] at h
-      change g₀.1 0 0 * g₀.1 1 1 - g₀.1 1 0 * g₀.1 0 1 = 1; linarith
+      rw [torusPeriodArea_mk]; have h := g₀.property; rw [Matrix.det_fin_two] at h
+      change g₀.val 0 0 * g₀.val 1 1 - g₀.val 1 0 * g₀.val 0 1 = 1; linarith
     have hz₀_dom : z₀ ∈ torusPeriodDomain :=
       mem_torusPeriodDomain_iff.mpr (by rw [hz₀_area]; exact zero_lt_one)
     have hz₀_cone : z₀ ∈ torusUnitConeDomain :=
@@ -468,9 +468,9 @@ theorem measurePreserving_smul_torusMasurVeechProb (h : SL(2, ℝ)) :
       one_smul := modularPeriodAct_one
       mul_smul := modularPeriodAct_mul }
   let _ : MulAction (SL(2, ℝ)) (ℂ × ℂ) :=
-    { smul := fun g z ↦ torusRealMatAct g.1 z
+    { smul := fun g z ↦ torusRealMatAct g.val z
       one_smul := fun z ↦ torusRealMatAct_one z
-      mul_smul := fun g₁ g₂ z ↦ torusRealMatAct_mul g₁.1 g₂.1 z }
+      mul_smul := fun g₁ g₂ z ↦ torusRealMatAct_mul g₁.val g₂.val z }
   let μ : Measure (ℂ × ℂ) := volume.restrict torusUnitConeDomain
   have hmp_Z : ∀ γ : SL(2, ℤ), MeasurePreserving (γ • · : ℂ × ℂ → ℂ × ℂ) μ μ := fun γ ↦ by
     have hpre : (modularPeriodAct γ) ⁻¹' torusUnitConeDomain = torusUnitConeDomain := by
@@ -479,7 +479,7 @@ theorem measurePreserving_smul_torusMasurVeechProb (h : SL(2, ℝ)) :
       measurableSet_torusUnitConeDomain
     rwa [hpre] at hmp
   have hmp_R : ∀ g : SL(2, ℝ), MeasurePreserving (g • · : ℂ × ℂ → ℂ × ℂ) μ μ := fun g ↦ by
-    have hpre : (torusRealMatAct g.1) ⁻¹' torusUnitConeDomain = torusUnitConeDomain := by
+    have hpre : (torusRealMatAct g.val) ⁻¹' torusUnitConeDomain = torusUnitConeDomain := by
       ext z; exact torusRealMatAct_mem_unitConeDomain g
     have hmp := (measurePreserving_torusRealMatAct_sl2 g).restrict_preimage
       measurableSet_torusUnitConeDomain
@@ -491,7 +491,7 @@ theorem measurePreserving_smul_torusMasurVeechProb (h : SL(2, ℝ)) :
   have _ : SMulInvariantMeasure (SL(2, ℝ)) (ℂ × ℂ) μ :=
     ⟨fun g _ hs ↦ (hmp_R g).measure_preimage hs.nullMeasurableSet⟩
   have _ : SMulCommClass (SL(2, ℝ)) (SL(2, ℤ)) (ℂ × ℂ) :=
-    ⟨fun g γ z ↦ (modularPeriodAct_torusRealMatAct γ g.1 z).symm⟩
+    ⟨fun g γ z ↦ (modularPeriodAct_torusRealMatAct γ g.val z).symm⟩
   have _ : Countable (Matrix (Fin 2) (Fin 2) ℤ) :=
     inferInstanceAs (Countable (Fin 2 → Fin 2 → ℤ))
   have _ : Countable (SL(2, ℤ)) :=

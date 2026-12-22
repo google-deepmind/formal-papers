@@ -33,6 +33,11 @@ declarations are proved under standard Lean axioms.
   `FreeFermion.centralSeries_expSeries`, `FreeFermion.conj_unit_expSeries`,
   `FreeFermion.conj_unit_expSeries_of_central_add`: central embedding `PowerSeries R →+*
   PowerSeries E` and unit-conjugation identities.
+
+## References
+
+* Shinsuke Iwao, *On flagged $K$-theoretic symmetric polynomials*, arXiv:2306.00304 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,12 @@ irreducible finite-level block-tridiagonal continuous-time Markov generator.
   `ProbabilityTheory.existsUnique_stationaryVec_blockTridiagGen`,
   `ProbabilityTheory.rgStationaryVec_pos`,
   `ProbabilityTheory.stationaryVec_eq_rgStationaryVec`.
+
+## References
+
+* Yan-Xia Chang, Quan-Lin Li, Qing Wang, Xing-Shuo Song, *Dynamic Practical Byzantine Fault
+  Tolerance and Its Blockchain System: A Large-Scale Markov Modeling*, arXiv:2210.14003 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

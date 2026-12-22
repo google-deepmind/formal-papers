@@ -57,6 +57,11 @@ Antunović–Veselić 2008 / Duminil-Copin–Tassion 2016 sharpness theorem):
   `SimpleGraph.exists_subcritical_bondTwoPoint_exp_decay_of_isQuasiTransitive`,
   `SimpleGraph.exists_nontrivial_graphDctPhi_witness`,
   `SimpleGraph.exists_nontrivial_subcritical_exp_decay_witness`
+
+## References
+
+* A. Nascimento, R. Sanchis, D. Ungaretti, *Percolation with random one-dimensional
+  reinforcements*, arXiv:2406.08614 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ private lemma bondInduceConnEvent_eq_preimage_induce {V : Type*} (G : SimpleGrap
     refine Sym2.ind (fun a b hab ↦ ?_) e ((w.induce S hwS).edges_subset_edgeSet he)
     simp only [mem_edgeSet, induce_adj, bondOpenGraph_adj] at hab ⊢; exact ⟨hab.1, hab.2⟩
   · rintro ⟨w⟩; refine ⟨w.map ⟨Subtype.val, fun {a b} hab ↦ hab⟩, fun x hx ↦ ?_⟩
-    rw [Walk.support_map] at hx; obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx; exact y.2
+    rw [Walk.support_map] at hx; obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx; exact y.property
 
 private lemma bondInduceConnEvent_eq_empty_of_notMem {V : Type*} (G : SimpleGraph V) {S : Set V}
     {u v : V} (h : u ∉ S ∨ v ∉ S) : G.bondInduceConnEvent S u v = ∅ :=
@@ -179,7 +184,7 @@ theorem graphDctPhi_def {V : Type*} (G : SimpleGraph V) [G.LocallyFinite]
 /-- `SimpleGraph.graphDctPhi` is nonnegative for all `v`, `p`, and `S`. -/
 theorem graphDctPhi_nonneg {V : Type*} (G : SimpleGraph V) [G.LocallyFinite]
     (v : V) (p : unitInterval) (S : Finset V) : 0 ≤ G.graphDctPhi v p S :=
-  mul_nonneg p.2.1 (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg)
+  mul_nonneg p.property.1 (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg)
 
 /-- `SimpleGraph.graphDctPhi` is monotone in the percolation parameter `p ∈ [0, 1]`. -/
 theorem graphDctPhi_mono {V : Type*} (G : SimpleGraph V) [G.LocallyFinite]
@@ -187,7 +192,7 @@ theorem graphDctPhi_mono {V : Type*} (G : SimpleGraph V) [G.LocallyFinite]
     G.graphDctPhi v p S ≤ G.graphDctPhi v q S := by
   rw [graphDctPhi_def, graphDctPhi_def]
   refine mul_le_mul hpq (Finset.sum_le_sum fun e _ ↦ ?_)
-    (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg) q.2.1
+    (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg) q.property.1
   by_cases hv : v ∈ (S : Set V)
   · by_cases he : e.1 ∈ (S : Set V)
     · rw [bondMeasure_real_bondInduceConnEvent_eq_induce G p S.finite_toSet.countable hv he,
@@ -254,12 +259,12 @@ theorem Iso.graphDctPhi_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
         (S.map e.toEquiv.toEmbedding).finite_toSet.countable hev hea,
       bondMeasure_real_bondInduceConnEvent_eq_induce G p S.finite_toSet.countable hv ha1]
     let eInd : G.induce (S : Set V) ≃g H.induce S' :=
-      { toFun := fun z ↦ ⟨e z.1, by simp [S']⟩
-        invFun := fun z ↦ ⟨e.symm z.1, by
-          have hz' : ∃ y ∈ S, e y = z.1 := by simpa [S'] using z.2
+      { toFun := fun z ↦ ⟨e z.val, by simp [S']⟩
+        invFun := fun z ↦ ⟨e.symm z.val, by
+          have hz' : ∃ y ∈ S, e y = z.val := by simpa [S'] using z.property
           obtain ⟨y, hy, hyz⟩ := hz'; rwa [← hyz, e.symm_apply_apply]⟩
-        left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
-        right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1)
+        left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
+        right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val)
         map_rel_iff' := e.map_rel_iff }
     exact eInd.bondTwoPoint_eq p ⟨v, hv⟩ ⟨a.1, ha1⟩
   · have hv' : e v ∉ ((S.map e.toEquiv.toEmbedding : Finset W) : Set W) := by simpa using hv
@@ -274,8 +279,8 @@ section SubcriticalDecayBound
 
 private lemma exists_first_exit_walk {V : Type*} {G : SimpleGraph V} {S : Set V} :
     ∀ {u v : V} (p : G.Walk u v), u ∈ S → v ∉ S →
-      ∃ (x : S) (y : (Sᶜ : Set V)) (hxy : G.Adj x.1 y.1)
-        (p₁ : G.Walk u x.1) (p₂ : G.Walk y.1 v),
+      ∃ (x : S) (y : (Sᶜ : Set V)) (hxy : G.Adj x.val y.val)
+        (p₁ : G.Walk u x.val) (p₂ : G.Walk y.val v),
         (∀ z ∈ p₁.support, z ∈ S) ∧ p = p₁.append (Walk.cons hxy p₂)
   | _, _, .nil, hu, hv => False.elim (hv hu)
   | u, _, @Walk.cons _ _ _ w _ h q, hu, hv => by
@@ -297,7 +302,7 @@ private lemma edist_le_length_of_mem_support {V : Type*} {G : SimpleGraph V} {u 
   exact (w.takeUntil z hz).edist_le.trans (Nat.cast_le.mpr (w.length_takeUntil_le_length hz))
 
 private def graphBallEdgeSet {V : Type*} (G : SimpleGraph V) (v : V) (r : ℕ) : Set G.edgeSet :=
-  {e | ∀ z ∈ e.1, z ∈ G.metricBall v r}
+  {e | ∀ z ∈ e.val, z ∈ G.metricBall v r}
 
 private lemma finite_graphBallEdgeSet {V : Type*} (G : SimpleGraph V) [G.LocallyFinite]
     (v : V) (r : ℕ) : (graphBallEdgeSet G v r).Finite := by
@@ -312,7 +317,7 @@ private lemma finite_graphBallEdgeSet {V : Type*} (G : SimpleGraph V) [G.Locally
 
 private lemma walk_edges_subset_graphBallEdgeSet {V : Type*} {G : SimpleGraph V} {v y u : V}
     (w : G.Walk y u) {L R : ℕ} (hy : G.edist v y ≤ (L : ℕ∞)) (hw : w.length ≤ R)
-    {e : G.edgeSet} (he : e.1 ∈ w.edges) : e ∈ graphBallEdgeSet G v (R + L) := by
+    {e : G.edgeSet} (he : e.val ∈ w.edges) : e ∈ graphBallEdgeSet G v (R + L) := by
   intro z hz; rw [mem_metricBall_iff]
   have hyz : G.edist y z ≤ (R : ℕ∞) :=
     (edist_le_length_of_mem_support w (w.mem_support_of_mem_edges he hz)).trans
@@ -325,7 +330,7 @@ private lemma map_domRestrict_bondMeasure_real {V : Type*} (G : SimpleGraph V)
     (p : unitInterval) (F : Set G.edgeSet) [Finite F] (A : Set (F → Bool)) :
     (bernoulliHomMeasure F p).real A = (G.bondMeasure p).real (F.domRestrict ⁻¹' A) := by
   have hres : Measurable (F.domRestrict : (G.edgeSet → Bool) → (F → Bool)) :=
-    Measurable.of_eval fun e ↦ measurable_pi_apply e.1
+    Measurable.of_eval fun e ↦ measurable_pi_apply e.val
   have hmap : (G.bondMeasure p).map F.domRestrict = bernoulliHomMeasure F p := by
     rw [bondMeasure_def, bernoulliHomMeasure_def, bernoulliHomMeasure_def,
       map_domRestrict_bernoulliProdMeasure]
@@ -382,8 +387,8 @@ private lemma reachOutsideGraphEvent_succ_cover {V : Type*} (G : SimpleGraph V) 
       {η | liftEdgeConfig F η ∈ reachOutsideGraphEvent G L k R y}
     {η : F → Bool | liftEdgeConfig F η ∈ reachOutsideGraphEvent G L (k + 1) R v} ⊆
       ⋃ e : G.orientedBoundary S,
-        disjointOccur (disjointOccur (A_F e.1.1)
-          (B_F e.1.1 e.1.2 (mem_orientedBoundary.mp e.2).2.2)) (C_F e.1.2) := by
+        disjointOccur (disjointOccur (A_F e.val.1)
+          (B_F e.val.1 e.val.2 (mem_orientedBoundary.mp e.property).2.2)) (C_F e.val.2) := by
   classical
   intro F A_F B_F C_F η ⟨u, hu_dist, w₀, hw₀_len⟩
   have hA_up : ∀ x, IsUpperSet (A_F x) := fun x _ _ hle hη ↦
@@ -425,29 +430,30 @@ private lemma reachOutsideGraphEvent_succ_cover {V : Type*} (G : SimpleGraph V) 
   have he₀F : e₀G ∈ F := by
     by_contra hnotF; have h2 := he₀_open.2; simp [liftEdgeConfig, e₀G, hnotF] at h2
   let e₀F : F := ⟨e₀G, he₀F⟩
-  let K₁ : Set F := {e | e.1.1 ∈ p₁.edges}; let K₂ : Set F := {e₀F}
-  let K₃ : Set F := {e | e.1.1 ∈ p₂.edges}
+  let K₁ : Set F := {e | e.val.val ∈ p₁.edges}; let K₂ : Set F := {e₀F}
+  let K₃ : Set F := {e | e.val.val ∈ p₂.edges}
   have hp₁_sub : p₁.edges ⊆ w.edges := fun e he ↦ by
     rw [hw_eq, Walk.edges_append]; exact List.mem_append_left _ he
   have hp₂_sub : p₂.edges ⊆ w.edges := fun e he ↦ by
     rw [hw_eq, Walk.edges_append, Walk.edges_cons]
     exact List.mem_append_right _ (List.mem_cons_of_mem _ he)
   have hK₁_η : K₁ ⊆ openCoords η := fun e he ↦ by
-    obtain ⟨heG, heF, _⟩ := h_edge_F p₁ hp₁_sub e.1.1 he
-    rwa [mem_openCoords, show e = ⟨⟨e.1.1, heG⟩, heF⟩ from Subtype.ext (Subtype.ext rfl)]
+    obtain ⟨heG, heF, _⟩ := h_edge_F p₁ hp₁_sub e.val.val he
+    rwa [mem_openCoords, show e = ⟨⟨e.val.val, heG⟩, heF⟩ from Subtype.ext (Subtype.ext rfl)]
   have hK₂_η : K₂ ⊆ openCoords η := fun e he ↦ by
     rw [Set.mem_singleton_iff.mp he, mem_openCoords]
     have h2 := he₀_open.2; simpa [liftEdgeConfig, e₀F, e₀G, he₀F] using h2
   have hK₃_η : K₃ ⊆ openCoords η := fun e he ↦ by
-    obtain ⟨heG, heF, _⟩ := h_edge_F p₂ hp₂_sub e.1.1 he
-    rwa [mem_openCoords, show e = ⟨⟨e.1.1, heG⟩, heF⟩ from Subtype.ext (Subtype.ext rfl)]
+    obtain ⟨heG, heF, _⟩ := h_edge_F p₂ hp₂_sub e.val.val he
+    rwa [mem_openCoords, show e = ⟨⟨e.val.val, heG⟩, heF⟩ from Subtype.ext (Subtype.ext rfl)]
   have hd₁₂ : Disjoint K₁ K₂ := Set.disjoint_left.mpr fun e he₁ he₂ ↦
-    hdisj₁ e.1.1 he₁ s(x, y) List.mem_cons_self
-      (congrArg (fun z : F ↦ z.1.1) (Set.mem_singleton_iff.mp he₂))
+    hdisj₁ e.val.val he₁ s(x, y) List.mem_cons_self
+      (congrArg (fun z : F ↦ z.val.val) (Set.mem_singleton_iff.mp he₂))
   have hd₁₃ : Disjoint K₁ K₃ := Set.disjoint_left.mpr fun e he₁ he₃ ↦
-    hdisj₁ e.1.1 he₁ e.1.1 (List.mem_cons_of_mem _ he₃) rfl
+    hdisj₁ e.val.val he₁ e.val.val (List.mem_cons_of_mem _ he₃) rfl
   have hd₂₃ : Disjoint K₂ K₃ := Set.disjoint_left.mpr fun e he₂ he₃ ↦ by
-    have heq : e.1.1 = s(x, y) := congrArg (fun z : F ↦ z.1.1) (Set.mem_singleton_iff.mp he₂)
+    have heq : e.val.val = s(x, y) :=
+        congrArg (fun z : F ↦ z.val.val) (Set.mem_singleton_iff.mp he₂)
     exact hnot₂ (heq ▸ he₃)
   have hmem₁ : indicatorConfig K₁ ∈ A_F x := by
     obtain ⟨p₁', _, hp₁'_supp⟩ :=
@@ -544,22 +550,22 @@ private lemma bondMeasure_real_reachOutsideGraphEvent_succ_le {V : Type*} (G : S
   refine (measureReal_mono hcov).trans ?_
   have hUnion := measureReal_biUnion_finset_le (μ := bernoulliHomMeasure F p)
     (Finset.univ : Finset (G.orientedBoundary S))
-    fun e ↦ disjointOccur (disjointOccur (A_F e.1.1)
-      (B_F e.1.1 e.1.2 (mem_orientedBoundary.mp e.2).2.2)) (C_F e.1.2)
+    fun e ↦ disjointOccur (disjointOccur (A_F e.val.1)
+      (B_F e.val.1 e.val.2 (mem_orientedBoundary.mp e.property).2.2)) (C_F e.val.2)
   rw [show (⋃ e ∈ (Finset.univ : Finset (G.orientedBoundary S)), _) =
-    ⋃ e : G.orientedBoundary S, disjointOccur (disjointOccur (A_F e.1.1)
-      (B_F e.1.1 e.1.2 (mem_orientedBoundary.mp e.2).2.2)) (C_F e.1.2) by
+    ⋃ e : G.orientedBoundary S, disjointOccur (disjointOccur (A_F e.val.1)
+      (B_F e.val.1 e.val.2 (mem_orientedBoundary.mp e.property).2.2)) (C_F e.val.2) by
     ext; simp] at hUnion
   refine hUnion.trans (Finset.sum_le_sum fun e _ ↦ ?_)
-  have hxy := (mem_orientedBoundary.mp e.2).2.2
+  have hxy := (mem_orientedBoundary.mp e.property).2.2
   have hbk := bernoulliHomMeasure_real_disjointOccur_three_le p
-    (hA_up e.1.1) (hB_up e.1.1 e.1.2 hxy) (hC_up e.1.2)
-  have hmul12 := mul_le_mul (hprobA_le e.1.1) (hprobB_le e.1.1 e.1.2 hxy)
-    (measureReal_nonneg : 0 ≤ (bernoulliHomMeasure F p).real (B_F e.1.1 e.1.2 hxy))
-    (measureReal_nonneg : 0 ≤ (G.bondMeasure p).real (G.bondInduceConnEvent (S : Set V) v e.1.1))
-  have hmul123 := mul_le_mul hmul12 (hprobC_le e.1.2)
-    (measureReal_nonneg : 0 ≤ (bernoulliHomMeasure F p).real (C_F e.1.2))
-    (mul_nonneg measureReal_nonneg p.2.1)
+    (hA_up e.val.1) (hB_up e.val.1 e.val.2 hxy) (hC_up e.val.2)
+  have hmul12 := mul_le_mul (hprobA_le e.val.1) (hprobB_le e.val.1 e.val.2 hxy)
+    (measureReal_nonneg : 0 ≤ (bernoulliHomMeasure F p).real (B_F e.val.1 e.val.2 hxy))
+    (measureReal_nonneg : 0 ≤ (G.bondMeasure p).real (G.bondInduceConnEvent (S : Set V) v e.val.1))
+  have hmul123 := mul_le_mul hmul12 (hprobC_le e.val.2)
+    (measureReal_nonneg : 0 ≤ (bernoulliHomMeasure F p).real (C_F e.val.2))
+    (mul_nonneg measureReal_nonneg p.property.1)
   exact (hbk.trans hmul123).trans_eq (by ring)
 
 private lemma bondMeasure_real_reachOutsideGraphEvent_le {V : Type*} (G : SimpleGraph V)
@@ -648,7 +654,7 @@ private lemma edist_lt_of_mem_graphBallDisconnectedSet {V : Type*} {G : SimpleGr
 private lemma measurableSet_graphBallCrossEvent {V : Type*} (G : SimpleGraph V) [G.LocallyFinite]
     (v₀ : V) (n : ℕ) : MeasurableSet (graphBallCrossEvent G v₀ n) := by
   have heq : graphBallCrossEvent G v₀ n = ⋃ u : (G.finite_metricSphere v₀ n).toFinset,
-      G.bondInduceConnEvent (G.metricBall v₀ n) v₀ u.1 := by ext ω; simp [graphBallCrossEvent]
+      G.bondInduceConnEvent (G.metricBall v₀ n) v₀ u.val := by ext ω; simp [graphBallCrossEvent]
   rw [heq]
   exact MeasurableSet.iUnion fun _ ↦
     measurableSet_bondInduceConnEvent_of_countable G (G.finite_metricBall v₀ n).countable _ _
@@ -709,10 +715,10 @@ private lemma iInter_graphBallCrossEvent_eq_bondInfClusterEvent {V : Type*} (G :
       exact graphBallCrossEvent_of_walk_exit w hn0 huNot
 
 private def internalEdges {V : Type*} (G : SimpleGraph V) (S : Finset V) : Set G.edgeSet :=
-  {e | ∀ v ∈ e.1, v ∈ S}
+  {e | ∀ v ∈ e.val, v ∈ S}
 
 private lemma walk_mem_induce_of_agree {V : Type*} {G : SimpleGraph V} {S : Set V}
-    {U : Set G.edgeSet} (hSU : ∀ e : G.edgeSet, (∀ z ∈ e.1, z ∈ S) → e ∈ U)
+    {U : Set G.edgeSet} (hSU : ∀ e : G.edgeSet, (∀ z ∈ e.val, z ∈ S) → e ∈ U)
     {ω₁ ω₂ : G.edgeSet → Bool} (hagree : ∀ e ∈ U, ω₁ e = ω₂ e)
     {u v : V} (w : (G.bondOpenGraph ω₁).Walk u v) (hwS : ∀ z ∈ w.support, z ∈ S) :
     ω₂ ∈ G.bondInduceConnEvent S u v := by
@@ -826,9 +832,10 @@ private lemma measurableSet_comap_compl_internalEdges_graphBallDisconnectedSet {
     have heq : {ω | graphBallDisconnectedSet G v₀ n ω = S} =
         {ω | ∀ x ∈ S, G.edist v₀ x < (n : ℕ∞)} ∩
         (⋂ x : outFin, ⋃ u : (G.finite_metricSphere v₀ n).toFinset,
-          G.bondInduceConnEvent (outFin : Set V) x.1 u.1) ∩
+          G.bondInduceConnEvent (outFin : Set V) x.val u.val) ∩
         (⋂ e : G.orientedBoundary S, {ω : G.edgeSet → Bool |
-          ω ⟨s(e.1.1, e.1.2), G.mem_edgeSet.mpr (mem_orientedBoundary.mp e.2).2.2⟩ = false}) := by
+          ω ⟨s(e.val.1, e.val.2), G.mem_edgeSet.mpr (mem_orientedBoundary.mp e.property).2.2⟩ =
+              false}) := by
       ext ω; simp only [Set.mem_ofPred_eq, graphBallDisconnectedSet_eq_iff, Set.mem_inter_iff,
         Set.mem_iInter, Set.mem_iUnion, Subtype.forall, Subtype.exists, exists_prop]
       refine ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨⟨h1, fun x hx ↦ let ⟨u, huS, hc⟩ := h2 x hx;
@@ -862,7 +869,7 @@ private lemma mem_pivotalSet_graphBallCrossEvent_and_false_iff {V : Type*}
     (ω ∈ pivotalSet (graphBallCrossEvent G v₀ n) e ∧ ω e = false) ↔
       v₀ ∈ graphBallDisconnectedSet G v₀ n ω ∧
       ∃ x y : V, (x, y) ∈ G.orientedBoundary (graphBallDisconnectedSet G v₀ n ω) ∧
-        e.1 = s(x, y) ∧
+        e.val = s(x, y) ∧
         ω ∈ G.bondInduceConnEvent (graphBallDisconnectedSet G v₀ n ω : Set V) v₀ x := by
   classical
   let S := graphBallDisconnectedSet G v₀ n ω
@@ -933,7 +940,7 @@ private lemma graphBallDisconnectedSet_sum_pivotal_le {V : Type*}
     let _ : Fintype F := Fintype.ofFinite F
     1 - (G.bondMeasure q).real (graphBallCrossEvent G v₀ n) ≤
       ∑ e : F, (G.bondMeasure q).real
-        (pivotalSet (graphBallCrossEvent G v₀ n) e.1 ∩ {ω | ω e.1 = false}) := by
+        (pivotalSet (graphBallCrossEvent G v₀ n) e.val ∩ {ω | ω e.val = false}) := by
   classical
   intro F _ _
   let candidates : Finset (Finset V) :=
@@ -953,24 +960,25 @@ private lemma graphBallDisconnectedSet_sum_pivotal_le {V : Type*}
   have hmeas_S : ∀ S : Finset V,
       MeasurableSet {ω : G.edgeSet → Bool | graphBallDisconnectedSet G v₀ n ω = S} := fun S ↦
     (Measurable.of_eval fun e : ((internalEdges G S)ᶜ : Set G.edgeSet) ↦
-      measurable_pi_apply e.1).comap_le _
+      measurable_pi_apply e.val).comap_le _
       (measurableSet_comap_compl_internalEdges_graphBallDisconnectedSet G v₀ n S)
   have h1_sub : 1 - (G.bondMeasure q).real (graphBallCrossEvent G v₀ n) =
       ∑ S ∈ candidates, (G.bondMeasure q).real {ω | graphBallDisconnectedSet G v₀ n ω = S} := by
     rw [← probReal_compl_eq_one_sub (measurableSet_graphBallCrossEvent G v₀ n), hpart_compl,
       measureReal_biUnion_finset hdisj_S fun S _ ↦ hmeas_S S]
   have hterm_eq : ∀ e : F,
-      (G.bondMeasure q).real (pivotalSet (graphBallCrossEvent G v₀ n) e.1 ∩ {ω | ω e.1 = false}) =
+      (G.bondMeasure q).real (pivotalSet (graphBallCrossEvent G v₀ n) e.val ∩ {ω | ω e.val =
+          false}) =
       ∑ S ∈ candidates, (G.bondMeasure q).real ({ω | graphBallDisconnectedSet G v₀ n ω = S} ∩
-        {ω | ∃ x y : V, (x, y) ∈ G.orientedBoundary S ∧ e.1.1 = s(x, y) ∧
+        {ω | ∃ x y : V, (x, y) ∈ G.orientedBoundary S ∧ e.val.val = s(x, y) ∧
           ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x}) := fun e ↦ by
-    have hsplit : pivotalSet (graphBallCrossEvent G v₀ n) e.1 ∩ {ω | ω e.1 = false} =
+    have hsplit : pivotalSet (graphBallCrossEvent G v₀ n) e.val ∩ {ω | ω e.val = false} =
         ⋃ S ∈ candidates, ({ω | graphBallDisconnectedSet G v₀ n ω = S} ∩
-          {ω | ∃ x y : V, (x, y) ∈ G.orientedBoundary S ∧ e.1.1 = s(x, y) ∧
+          {ω | ∃ x y : V, (x, y) ∈ G.orientedBoundary S ∧ e.val.val = s(x, y) ∧
             ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x}) := by
       ext ω; simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iUnion, candidates,
         Finset.mem_filter, Finset.mem_powerset]
-      rw [mem_pivotalSet_graphBallCrossEvent_and_false_iff e.2]
+      rw [mem_pivotalSet_graphBallCrossEvent_and_false_iff e.property]
       exact ⟨fun ⟨hv₀S, x, y, hbd, heq, hc⟩ ↦ ⟨graphBallDisconnectedSet G v₀ n ω,
           ⟨graphBallDisconnectedSet_subset_ball G v₀ n ω, hv₀S⟩, rfl, x, y, hbd, heq, hc⟩,
         fun ⟨_, ⟨_, hv₀S⟩, rfl, x, y, hbd, heq, hc⟩ ↦ ⟨hv₀S, x, y, hbd, heq, hc⟩⟩
@@ -979,9 +987,9 @@ private lemma graphBallDisconnectedSet_sum_pivotal_le {V : Type*}
       (fun _ h₁ _ h₂ hne ↦ (hdisj_S h₁ h₂ hne).mono Set.inter_subset_left Set.inter_subset_left)
       fun S _ ↦ (hmeas_S S).inter ?_
     have hu : {ω : G.edgeSet → Bool | ∃ x y : V, (x, y) ∈ G.orientedBoundary S ∧
-        e.1.1 = s(x, y) ∧ ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x} =
-        ⋃ p : G.orientedBoundary S, ⋃ (_ : e.1.1 = s(p.1.1, p.1.2)),
-          G.bondInduceConnEvent (S : Set V) v₀ p.1.1 := by
+        e.val.val = s(x, y) ∧ ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x} =
+        ⋃ p : G.orientedBoundary S, ⋃ (_ : e.val.val = s(p.val.1, p.val.2)),
+          G.bondInduceConnEvent (S : Set V) v₀ p.val.1 := by
       ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Subtype.exists, Prod.exists]
       exact ⟨fun ⟨x, y, hbd, heq, hc⟩ ↦ ⟨x, y, hbd, heq, hc⟩,
         fun ⟨x, y, hbd, heq, hc⟩ ↦ ⟨x, y, hbd, heq, hc⟩⟩
@@ -1000,14 +1008,15 @@ private lemma graphBallDisconnectedSet_sum_pivotal_le {V : Type*}
           _ = G.edist v₀ p.1 + 1 := by rw [edist_eq_one_iff_adj.mpr hadj]
           _ ≤ (n : ℕ∞) := enat_add_one_le_of_lt (hS_lt p.1 hp1)
     let edgeOf : G.orientedBoundary S → F := fun p ↦
-      ⟨⟨s(p.1.1, p.1.2), G.mem_edgeSet.mpr (mem_orientedBoundary.mp p.2).2.2⟩, hbd_in_F p.1 p.2⟩
+      ⟨⟨s(p.val.1, p.val.2), G.mem_edgeSet.mpr
+          (mem_orientedBoundary.mp p.property).2.2⟩, hbd_in_F p.val p.property⟩
     have hedgeOf_inj : Function.Injective edgeOf := fun ⟨⟨x₁, y₁⟩, h₁⟩ ⟨⟨x₂, y₂⟩, h₂⟩ heq ↦ by
-      rcases Sym2.eq_iff.mp (congrArg (fun z : F ↦ z.1.1) heq) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      rcases Sym2.eq_iff.mp (congrArg (fun z : F ↦ z.val.val) heq) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rfl
       · exact False.elim ((mem_orientedBoundary.mp h₁).2.1 (mem_orientedBoundary.mp h₂).1)
     let term : F → ℝ := fun e ↦ (G.bondMeasure q).real
       ({ω | graphBallDisconnectedSet G v₀ n ω = S} ∩ {ω | ∃ x y : V,
-        (x, y) ∈ G.orientedBoundary S ∧ e.1.1 = s(x, y) ∧
+        (x, y) ∈ G.orientedBoundary S ∧ e.val.val = s(x, y) ∧
         ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x})
     have hsum_bd : ∑ e : F, term e = ∑ p ∈ G.orientedBoundary S,
         (G.bondMeasure q).real {ω | graphBallDisconnectedSet G v₀ n ω = S} *
@@ -1017,7 +1026,7 @@ private lemma graphBallDisconnectedSet_sum_pivotal_le {V : Type*}
         rw [← Finset.sum_image (f := term) (g := edgeOf) (fun _ _ _ _ h ↦ hedgeOf_inj h)]
         refine Finset.sum_subset (Finset.subset_univ _) fun e _ heNot ↦ ?_
         have hempty_e : {ω : G.edgeSet → Bool | ∃ x y : V, (x, y) ∈ G.orientedBoundary S ∧
-            e.1.1 = s(x, y) ∧ ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x} = ∅ :=
+            e.val.val = s(x, y) ∧ ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x} = ∅ :=
           Set.eq_empty_of_forall_notMem fun _ ⟨x, y, hbd, heq, _⟩ ↦ heNot <|
             Finset.mem_image.mpr
               ⟨⟨(x, y), hbd⟩, Finset.mem_univ _, Subtype.ext (Subtype.ext heq.symm)⟩
@@ -1027,22 +1036,23 @@ private lemma graphBallDisconnectedSet_sum_pivotal_le {V : Type*}
           (G.orientedBoundary S).attach by ext x; simp]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       have hset_eq : {ω : G.edgeSet → Bool | ∃ x y : V, (x, y) ∈ G.orientedBoundary S ∧
-          (edgeOf p).1.1 = s(x, y) ∧ ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x} =
-          G.bondInduceConnEvent (S : Set V) v₀ p.1.1 := by
+          (edgeOf p).val.val = s(x, y) ∧ ω ∈ G.bondInduceConnEvent (S : Set V) v₀ x} =
+          G.bondInduceConnEvent (S : Set V) v₀ p.val.1 := by
         ext ω; simp only [Set.mem_ofPred_eq]
-        refine ⟨fun ⟨x, y, hxy_bd, heq, hc⟩ ↦ ?_, fun hc ↦ ⟨p.1.1, p.1.2, p.2, rfl, hc⟩⟩
+        refine ⟨fun ⟨x, y, hxy_bd, heq, hc⟩ ↦ ?_, fun hc ↦ ⟨p.val.1, p.val.2, p.property, rfl, hc⟩⟩
         rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · exact hc
-        · exact False.elim ((mem_orientedBoundary.mp p.2).2.1 (mem_orientedBoundary.mp hxy_bd).1)
+        · exact False.elim ((mem_orientedBoundary.mp p.property).2.1
+            (mem_orientedBoundary.mp hxy_bd).1)
       simp only [term, hset_eq]
-      have hind := indepSet_graphBallDisconnectedSet_bondInduceConnEvent G v₀ n q S p.1.1
+      have hind := indepSet_graphBallDisconnectedSet_bondInduceConnEvent G v₀ n q S p.val.1
       rw [measureReal_def, hind.measure_inter_eq_mul, ENNReal.toReal_mul, ← measureReal_def,
         ← measureReal_def]
     change _ ≤ ∑ e : F, term e; rw [hsum_bd, ← Finset.mul_sum]
     have hphi_S := hphi S hv₀S; rw [graphDctPhi_def] at hphi_S
     have hsum_ge : 1 ≤ ∑ p ∈ G.orientedBoundary S,
         (G.bondMeasure q).real (G.bondInduceConnEvent (S : Set V) v₀ p.1) := by
-      have hq1 : (q : ℝ) ≤ 1 := q.2.2
+      have hq1 : (q : ℝ) ≤ 1 := q.property.2
       nlinarith [Finset.sum_nonneg (s := G.orientedBoundary S)
         (f := fun p ↦ (G.bondMeasure q).real (G.bondInduceConnEvent (S : Set V) v₀ p.1))
         (fun _ _ ↦ measureReal_nonneg)]
@@ -1065,31 +1075,34 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal_graph {V : Type*} (G : SimpleGr
   classical intro F _ _ E_F
   have hE_pre : graphBallCrossEvent G v₀ n = F.domRestrict ⁻¹' E_F :=
     graphBallCrossEvent_eq_preimage_liftEdgeConfig G v₀ n
-  have hPiv_pre : ∀ e : F, pivotalSet (graphBallCrossEvent G v₀ n) e.1 =
+  have hPiv_pre : ∀ e : F, pivotalSet (graphBallCrossEvent G v₀ n) e.val =
       F.domRestrict ⁻¹' (pivotalSet E_F e) := fun e ↦ by
     ext ω; simp only [Set.mem_preimage, mem_pivotalSet, hE_pre]
-    have hcomm : ∀ b : Bool, F.domRestrict (setCoord ω e.1 b) = setCoord (F.domRestrict ω) e b := by
+    have hcomm : ∀ b : Bool, F.domRestrict (setCoord ω e.val b) =
+        setCoord (F.domRestrict ω) e b := by
       intro b; ext e'; by_cases hee : e' = e
       · subst hee; simp
       · simp [Set.domRestrict_apply, setCoord_of_ne _ _ hee,
           setCoord_of_ne _ _ (fun h ↦ hee (Subtype.ext h))]
     simp [hcomm]
   have hPiv_prob : ∀ e : F, (1 - (q : ℝ)) * (bernoulliHomMeasure F q).real (pivotalSet E_F e) =
-      (G.bondMeasure q).real (pivotalSet (graphBallCrossEvent G v₀ n) e.1 ∩ {ω | ω e.1 = false}) :=
+      (G.bondMeasure q).real (pivotalSet (graphBallCrossEvent G v₀ n) e.val ∩ {ω | ω e.val =
+          false}) :=
     fun e ↦ by
       have hpiv_eq : (bernoulliHomMeasure F q).real (pivotalSet E_F e) =
-          (G.bondMeasure q).real (pivotalSet (graphBallCrossEvent G v₀ n) e.1) := by
+          (G.bondMeasure q).real (pivotalSet (graphBallCrossEvent G v₀ n) e.val) := by
         rw [map_domRestrict_bondMeasure_real, ← hPiv_pre e]
-      have hm_compl : MeasurableSet[MeasurableSpace.comap ({e.1} : Set G.edgeSet).domRestrict
-          MeasurableSpace.pi] {ω : G.edgeSet → Bool | ω e.1 = false} :=
-        ⟨(fun η : ({e.1} : Set G.edgeSet) → Bool ↦ η ⟨e.1, rfl⟩) ⁻¹' {false},
+      have hm_compl : MeasurableSet[MeasurableSpace.comap ({e.val} : Set G.edgeSet).domRestrict
+          MeasurableSpace.pi] {ω : G.edgeSet → Bool | ω e.val = false} :=
+        ⟨(fun η : ({e.val} : Set G.edgeSet) → Bool ↦ η ⟨e.val, rfl⟩) ⁻¹' {false},
           (measurableSet_singleton false).preimage (measurable_pi_apply _), rfl⟩
-      have hind : IndepSet (pivotalSet (graphBallCrossEvent G v₀ n) e.1) {ω | ω e.1 = false}
+      have hind : IndepSet (pivotalSet (graphBallCrossEvent G v₀ n) e.val) {ω | ω e.val = false}
           (G.bondMeasure q) := by
         rw [bondMeasure_def, bernoulliHomMeasure_def]
         exact (indep_comap_domRestrict_bernoulliProdMeasure (fun _ ↦ q)
-          (disjoint_compl_left : Disjoint ({e.1}ᶜ : Set G.edgeSet) {e.1})).indepSet_of_measurableSet
-          (measurableSet_comap_compl_pivotalSet (measurableSet_graphBallCrossEvent G v₀ n) e.1)
+          (disjoint_compl_left : Disjoint
+              ({e.val}ᶜ : Set G.edgeSet) {e.val})).indepSet_of_measurableSet
+          (measurableSet_comap_compl_pivotalSet (measurableSet_graphBallCrossEvent G v₀ n) e.val)
           hm_compl
       rw [hpiv_eq, measureReal_def (s := _ ∩ _), hind.measure_inter_eq_mul, ENNReal.toReal_mul,
         ← measureReal_def, ← measureReal_def, bondMeasure_def, bernoulliHomMeasure_def,
@@ -1125,7 +1138,7 @@ private lemma sub_div_one_sub_le_graphBallCrossEvent {V : Type*} (G : SimpleGrap
       (continuousOn_const.sub continuousOn_id) hIcc_ne1
   have hg_deriv : ∀ s ∈ Set.Icc (p₀ : ℝ) (p : ℝ), ∃ g' : ℝ, HasDerivAt g g' s ∧ g' ≤ 0 :=
     fun s hs ↦ by
-      let qs : unitInterval := ⟨s, p₀.2.1.trans hs.1, (hIcc_lt1 s hs).le⟩
+      let qs : unitInterval := ⟨s, p₀.property.1.trans hs.1, (hIcc_lt1 s hs).le⟩
       have hnum_hd := (hasDerivAt_const s (1 : ℝ)).sub
         (hasDerivAt_multilinearExt_const_of_isUpperSet hE_up qs)
       have hden_hd := (hasDerivAt_const s (1 : ℝ)).sub (hasDerivAt_id s)
@@ -1189,7 +1202,7 @@ theorem sub_div_one_sub_le_bondTheta_of_forall_one_le_graphDctPhi {V : Type*}
       rw [bondTheta_def, bondMeasure_def, bernoulliHomMeasure_one, measureReal_def,
         Measure.dirac_apply' _ hm_inf, Set.indicator_of_mem hinf, Pi.one_apply, ENNReal.toReal_one]
     rw [htheta1]; simp [div_self (sub_ne_zero.mpr hp₀.ne')]
-  · have hp_lt : (p : ℝ) < 1 := lt_of_le_of_ne p.2.2 hp1
+  · have hp_lt : (p : ℝ) < 1 := lt_of_le_of_ne p.property.2 hp1
     have htend : Filter.Tendsto
         (fun n : ℕ ↦ (G.bondMeasure p).real (graphBallCrossEvent G v₀ n)) Filter.atTop
         (nhds ((G.bondMeasure p).real (⋂ n : ℕ, graphBallCrossEvent G v₀ n))) := by
@@ -1216,7 +1229,7 @@ private lemma bondReachSetEvent_pos_radius_le {V : Type*} (G : SimpleGraph V) [G
   classical
   let E_x : Finset G.edgeSet :=
     (G.neighborFinset x).attach.image fun z ↦
-      ⟨s(x, z.1), G.mem_edgeSet.mpr ((G.mem_neighborFinset x z.1).mp z.2)⟩
+      ⟨s(x, z.val), G.mem_edgeSet.mpr ((G.mem_neighborFinset x z.val).mp z.property)⟩
   let E_set : Set G.edgeSet := (E_x : Set G.edgeSet)
   let rest : (G.edgeSet → Bool) → (E_set → Bool) := E_set.domRestrict
   have hE_card : E_x.card ≤ Δ := by
@@ -1244,7 +1257,7 @@ private lemma bondReachSetEvent_pos_radius_le {V : Type*} (G : SimpleGraph V) [G
     at hle_compl
   rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Set.ncard_coe_finset] at hle_compl
   have hpow_le : (1 - (p : ℝ)) ^ Δ ≤ (1 - (p : ℝ)) ^ E_x.card :=
-    pow_le_pow_of_le_one (sub_nonneg.mpr p.2.2) (sub_le_self 1 p.2.1) hE_card
+    pow_le_pow_of_le_one (sub_nonneg.mpr p.property.2) (sub_le_self 1 p.property.1) hE_card
   linarith
 
 /-- **Antunović–Veselić / Duminil-Copin–Tassion Subcritical Exponential Decay**: on any locally
@@ -1261,7 +1274,7 @@ theorem exists_subcritical_exp_decay_of_isQuasiTransitive {V : Type*} (G : Simpl
   have _ : Countable V := hconn.countable_of_locallyFinite
   have hp_lt1 : (p : ℝ) < 1 := lt_of_lt_of_le hp (G.bondCritProb_mem_Icc v₀).2
   let p₁ : unitInterval := ⟨((p : ℝ) + G.bondCritProb v₀) / 2,
-    by linarith [p.2.1], by linarith [(G.bondCritProb_mem_Icc v₀).2]⟩
+    by linarith [p.property.1], by linarith [(G.bondCritProb_mem_Icc v₀).2]⟩
   have hp_lt_p₁ : (p : ℝ) < (p₁ : ℝ) := by dsimp [p₁]; linarith
   have hp₁_lt_pc : (p₁ : ℝ) < G.bondCritProb v₀ := by dsimp [p₁]; linarith
   have h_exists_S : ∀ v : V, ∃ S : Finset V, v ∈ S ∧ G.graphDctPhi v p S < 1 := fun v ↦ by
@@ -1352,7 +1365,7 @@ theorem exists_subcritical_exp_decay_of_isQuasiTransitive {V : Type*} (G : Simpl
             measureReal_mono hsub_ev
         _ ≤ α ^ k := hbk x k
         _ ≤ (Real.exp (-c * (2 * (L : ℝ)))) ^ k := pow_le_pow_left₀ hα_pos.le hα_exp k
-        _ = Real.exp ((k : ℝ) * (-c * (2 * (L : ℝ)))) := (Real.exp_nat_mul _ k).symm
+        _ = Real.exp ((k : ℝ) * (-c * (2 * (L : ℝ)))) := (Real.exp_natCast_mul k _).symm
         _ ≤ Real.exp (-c * (r : ℝ)) := by
           refine Real.exp_le_exp.mpr ?_
           have hr_real : (r : ℝ) ≤ (k : ℝ) * (2 * (L : ℝ)) := by

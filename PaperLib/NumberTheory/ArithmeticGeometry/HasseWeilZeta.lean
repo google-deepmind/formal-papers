@@ -5,7 +5,9 @@ public import Mathlib.Algebra.Field.ULift
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.FieldTheory.Finite.Extension
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 import PaperLib.AlgebraicGeometry.RationalPoint.Projective
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
@@ -85,7 +87,8 @@ theorem logOf_seqZeta (c : ℕ → A) : logOf (seqZeta c) = mk fun n ↦ (n : �
 /-- The formal logarithmic derivative of `seqZeta c` is `∑_{n ≥ 0} c (n + 1) X^n`. -/
 @[simp]
 theorem logDeriv_seqZeta (c : ℕ → A) : logDeriv (seqZeta c) = mk fun n ↦ c (n + 1) := by
-  rw [logDeriv_def, logOf_seqZeta, derivative_mk_inv_smul]
+  rw [logDeriv_def, logOf_seqZeta]
+  exact derivative_mk_inv_smul (A := ℚ) c
 
 /-- Characteristic differential equation `(∑_{n ≥ 0} c (n + 1) X^n) * seqZeta c = (seqZeta c)'`. -/
 theorem mk_succ_mul_seqZeta (c : ℕ → A) :
@@ -382,32 +385,32 @@ private theorem finite_rationalPoint_of_finiteType {k : Type u} [CommRing k] {W 
   choose R g hg hp using hchart
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun p ↦ Set.range (g p))
     (fun p ↦ (g p).isOpenEmbedding.isOpen_range) (fun p _ ↦ Set.mem_iUnion.mpr ⟨p, hp p⟩)
-  let bR (i : t) : Spec (R i.1) ⟶ Spec (.of k) := g i.1 ≫ b
-  let φ (i : t) : CommRingCat.of k ⟶ R i.1 := Spec.preimage (bR i)
+  let bR (i : t) : Spec (R i.val) ⟶ Spec (.of k) := g i.val ≫ b
+  let φ (i : t) : CommRingCat.of k ⟶ R i.val := Spec.preimage (bR i)
   have hfin_i (i : t) : Finite ((bR i).RationalPoint E) := by
-    let _ : Algebra k (R i.1) := (φ i).hom.toAlgebra
-    have hspec : bR i = Spec.map (CommRingCat.ofHom (algebraMap k (R i.1))) :=
+    let _ : Algebra k (R i.val) := (φ i).hom.toAlgebra
+    have hspec : bR i = Spec.map (CommRingCat.ofHom (algebraMap k (R i.val))) :=
       (Spec.map_preimage (bR i)).symm
     have hft_hom : LocallyOfFiniteType (Spec.map (φ i)) := by
-      have : IsOpenImmersion (g i.1) := hg i.1; rw [Spec.map_preimage]; infer_instance
-    have : Algebra.FiniteType k (R i.1) :=
+      have : IsOpenImmersion (g i.val) := hg i.val; rw [Spec.map_preimage]; infer_instance
+    have : Algebra.FiniteType k (R i.val) :=
       (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType) (φ := φ i)).mp hft_hom
-    obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := R i.1)
-    have : Finite (R i.1 →ₐ[k] E) :=
-      Finite.of_injective (fun (ψ : R i.1 →ₐ[k] E) (z : s) ↦ ψ z.1) fun ψ₁ ψ₂ h ↦ by
-        have hle : (⊤ : Subalgebra k (R i.1)) ≤ AlgHom.equalizer ψ₁ ψ₂ := by
+    obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := R i.val)
+    have : Finite (R i.val →ₐ[k] E) :=
+      Finite.of_injective (fun (ψ : R i.val →ₐ[k] E) (z : s) ↦ ψ z.val) fun ψ₁ ψ₂ h ↦ by
+        have hle : (⊤ : Subalgebra k (R i.val)) ≤ AlgHom.equalizer ψ₁ ψ₂ := by
           rw [← hs, Algebra.adjoin_le_iff]; exact fun z hz ↦ congrFun h ⟨z, hz⟩
         ext z; exact hle trivial
     exact Finite.of_equiv _
       ((Equiv.subtypeEquivRight fun _ ↦ by rw [hspec]).trans rationalPointSpecEquivAlgHom).symm
   have hlift (x : b.RationalPoint E) :
       ∃ y : Σ i : t, (bR i).RationalPoint E,
-        RationalPoint.map (rfl : g y.1.1 ≫ b = bR y.1) y.2 = x := by
+        RationalPoint.map (rfl : g y.1.val ≫ b = bR y.1) y.2 = x := by
     obtain ⟨p, hp_mem, hxp⟩ :=
       Set.mem_iUnion₂.mp (ht (Set.mem_univ (x.hom (IsLocalRing.closedPoint E))))
-    let i : t := ⟨p, hp_mem⟩; have : IsOpenImmersion (g i.1) := hg i.1
+    let i : t := ⟨p, hp_mem⟩; have : IsOpenImmersion (g i.val) := hg i.val
     obtain ⟨y, hy⟩ := (Set.ext_iff.mp
-      (range_rationalPointMap_of_isPreimmersion (L := E) (rfl : g i.1 ≫ b = bR i)) x).mpr hxp
+      (range_rationalPointMap_of_isPreimmersion (L := E) (rfl : g i.val ≫ b = bR i)) x).mpr hxp
     exact ⟨⟨i, y⟩, hy⟩
   choose f hf using hlift
   exact Finite.of_injective f fun x₁ x₂ h ↦ by rw [← hf x₁, ← hf x₂, h]
@@ -509,7 +512,7 @@ private theorem numberOfRationalPoints_affineSpace_equiv {ι k : Type u} [CommRi
       {x : Spec (.of L) ⟶ 𝔸(ι; Spec (.of k)) //
         x ≫ (𝔸(ι; Spec (.of k)) ↘ Spec (.of k)) =
           Spec.map (CommRingCat.ofHom (algebraMap k L))} ≃ (Fin r → L) :=
-    (Equiv.subtypeEquivRight fun _ ↦ ⟨fun h ↦ ⟨h⟩, fun h ↦ h.1⟩).trans <|
+    (Equiv.subtypeEquivRight fun _ ↦ ⟨fun h ↦ ⟨h⟩, fun h ↦ h.comp_over⟩).trans <|
       (AffineSpace.homOverEquiv (n := ι) (S := Spec (.of k)) (X := Spec (.of L))).trans <|
       Equiv.arrowCongr e (Scheme.ΓSpecIso (.of L)).commRingCatIsoToRingEquiv.toEquiv
   rw [numberOfRationalPoints_def, Nat.card_congr heq, Nat.card_fun, Nat.card_fin]
@@ -613,14 +616,16 @@ theorem closedPoints_residueDegree_dvd_finite (a : X ⟶ Spec (.of F))
       (A := FiniteField.Extension F (ringChar F) n)).toLinearEquiv.finrank_eq,
       FiniteField.finrank_extension]
   have : Algebra.IsAlgebraic F E := Algebra.IsAlgebraic.of_finite F E
-  let φ (x : {x : X // x ∈ closedPoints X ∧ a.residueDegree x ∣ n}) : X.residueField x.1 →ₐ[F] E :=
+  let φ (x : {x : X // x ∈ closedPoints X ∧
+      a.residueDegree x ∣ n}) : X.residueField x.val →ₐ[F] E :=
     (FiniteField.nonempty_algHom_of_finrank_dvd (by
-      rw [← Scheme.residueDegree_over_eq_finrank X x.1, hover, hfinrankE]; exact x.2.2)).some
+      rw [← Scheme.residueDegree_over_eq_finrank X x.val, hover, hfinrankE]; exact
+          x.property.2)).some
   exact Set.finite_coe_iff.mp <| Finite.of_injective
     (fun x : {x : X // x ∈ closedPoints X ∧ a.residueDegree x ∣ n} ↦
       (Scheme.rationalPointEquivSigmaClosedPointsAlgHom (k := F) (X := X) (L := E)).symm
-        ⟨⟨x.1, x.2.1⟩, φ x⟩)
-    fun _ _ h ↦ Subtype.ext <| congrArg (fun z ↦ z.1.1) <|
+        ⟨⟨x.val, x.property.1⟩, φ x⟩)
+    fun _ _ h ↦ Subtype.ext <| congrArg (fun z ↦ z.1.val) <|
       (Scheme.rationalPointEquivSigmaClosedPointsAlgHom (k := F) (X := X) (L := E)).symm.injective h
 
 /-- Closed-point degree formula (`Finset.sum` form): for `a : X ⟶ Spec (.of F)` of finite type and
@@ -641,37 +646,37 @@ theorem extensionPointCount_eq_sum_closedPoints (a : X ⟶ Spec (.of F))
       FiniteField.finrank_extension]
   have hfin_rp : Finite (a.RationalPoint E) := finite_rationalPoint_of_finiteType a E
   rw [a.extensionPointCount_of_neZero n, ← natCard_rationalPoint]
-  let heq1 : a.RationalPoint E ≃ Σ p : closedPoints X, (X.residueField p.1 →ₐ[F] E) :=
+  let heq1 : a.RationalPoint E ≃ Σ p : closedPoints X, (X.residueField p.val →ₐ[F] E) :=
     Scheme.rationalPointEquivSigmaClosedPointsAlgHom (k := F) (X := X) (L := E)
-  have hempty (p : closedPoints X) (hp : ¬ a.residueDegree p.1 ∣ n) :
-      IsEmpty (X.residueField p.1 →ₐ[F] E) := by
+  have hempty (p : closedPoints X) (hp : ¬ a.residueDegree p.val ∣ n) :
+      IsEmpty (X.residueField p.val →ₐ[F] E) := by
     rw [← not_nonempty_iff, FiniteField.nonempty_algHom_iff_finrank_dvd,
-      ← Scheme.residueDegree_over_eq_finrank X p.1, hover, hfinrankE]; exact hp
+      ← Scheme.residueDegree_over_eq_finrank X p.val, hover, hfinrankE]; exact hp
   let S := ht.toFinset
   have hmemS (p : X) : p ∈ S ↔ p ∈ closedPoints X ∧ a.residueDegree p ∣ n :=
     Set.Finite.mem_toFinset ht
-  let heq2 : (Σ p : closedPoints X, (X.residueField p.1 →ₐ[F] E)) ≃
-      (Σ p : S, (X.residueField p.1 →ₐ[F] E)) :=
+  let heq2 : (Σ p : closedPoints X, (X.residueField p.val →ₐ[F] E)) ≃
+      (Σ p : S, (X.residueField p.val →ₐ[F] E)) :=
     { toFun := fun ⟨p, φ⟩ ↦
-        ⟨⟨p.1, (hmemS p.1).mpr ⟨p.2, by by_contra hnd; exact (hempty p hnd).false φ⟩⟩, φ⟩
-      invFun := fun ⟨p, φ⟩ ↦ ⟨⟨p.1, ((hmemS p.1).mp p.2).1⟩, φ⟩
+        ⟨⟨p.val, (hmemS p.val).mpr ⟨p.property, by by_contra hnd; exact (hempty p hnd).false φ⟩⟩, φ⟩
+      invFun := fun ⟨p, φ⟩ ↦ ⟨⟨p.val, ((hmemS p.val).mp p.property).1⟩, φ⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr (heq1.trans heq2)]
-  have hfin_sig : Finite (Σ q : S, (X.residueField q.1 →ₐ[F] E)) :=
+  have hfin_sig : Finite (Σ q : S, (X.residueField q.val →ₐ[F] E)) :=
     @Finite.of_equiv _ _ hfin_rp (heq1.trans heq2)
-  let _ : ∀ p : S, Fintype (X.residueField p.1 →ₐ[F] E) := fun p ↦
-    have : Finite (X.residueField p.1 →ₐ[F] E) :=
-      @Finite.of_injective _ _ hfin_sig (fun φ : X.residueField p.1 →ₐ[F] E ↦
-        (⟨p, φ⟩ : Σ q : S, (X.residueField q.1 →ₐ[F] E))) fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
+  let _ : ∀ p : S, Fintype (X.residueField p.val →ₐ[F] E) := fun p ↦
+    have : Finite (X.residueField p.val →ₐ[F] E) :=
+      @Finite.of_injective _ _ hfin_sig (fun φ : X.residueField p.val →ₐ[F] E ↦
+        (⟨p, φ⟩ : Σ q : S, (X.residueField q.val →ₐ[F] E))) fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
     Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Fintype.card_sigma, Finset.univ_eq_attach]
-  refine Finset.sum_bij (fun (p : {x // x ∈ S}) _ ↦ p.1) (fun p _ ↦ p.2)
+  refine Finset.sum_bij (fun (p : {x // x ∈ S}) _ ↦ p.val) (fun p _ ↦ p.property)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦ ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩) fun p _ ↦ ?_
-  have hdvd : Module.finrank F (X.residueField p.1) ∣ Module.finrank F E := by
-    rw [← Scheme.residueDegree_over_eq_finrank X p.1, hover, hfinrankE]
-    exact ((hmemS p.1).mp p.2).2
+  have hdvd : Module.finrank F (X.residueField p.val) ∣ Module.finrank F E := by
+    rw [← Scheme.residueDegree_over_eq_finrank X p.val, hover, hfinrankE]
+    exact ((hmemS p.val).mp p.property).2
   rw [← Nat.card_eq_fintype_card, FiniteField.natCard_algHom_of_finrank_dvd hdvd,
-    ← Scheme.residueDegree_over_eq_finrank X p.1, hover]
+    ← Scheme.residueDegree_over_eq_finrank X p.val, hover]
 
 /-- Closed-point degree formula (`finsum` form): for `a : X ⟶ Spec (.of F)` of finite type and
 `0 < n`, `a.extensionPointCount n` equals the `finsum` of `a.residueDegree x` over closed points
@@ -782,12 +787,12 @@ private def quotSpanSingletonAlgHomEquivF2 {k L : Type*} [CommRing k] [CommRing 
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
     have h1 : (φ.comp (Ideal.Quotient.mkₐ k (Ideal.span ({P} : Set k[X])))) P = 0 := by simp [hP]
     rwa [h] at h1⟩
-  invFun r := Ideal.Quotient.liftₐ (Ideal.span ({P} : Set k[X])) (aeval r.1) fun q hq ↦ by
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hq; simp [map_mul, r.2]
+  invFun r := Ideal.Quotient.liftₐ (Ideal.span ({P} : Set k[X])) (aeval r.val) fun q hq ↦ by
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hq; simp [map_mul, r.property]
   left_inv φ := by
     apply Ideal.Quotient.algHom_ext; ext
     change aeval (φ (Ideal.Quotient.mk _ X)) X = φ (Ideal.Quotient.mk _ X); simp
-  right_inv r := by ext; change aeval r.1 X = r.1; simp
+  right_inv r := by ext; change aeval r.val X = r.val; simp
 
 private lemma irreducible_X_sq_add_X_add_one_zmod2 :
     Irreducible (X ^ 2 + X + 1 : (ZMod 2)[X]) := by
@@ -932,7 +937,7 @@ theorem extensionPointCount_zmod2SplitQuadHom {n : ℕ} (hn : 0 < n) :
   rw [zmod2SplitQuadHom.extensionPointCount_of_neZero n, zmod2SplitQuadHom_def,
     numberOfRationalPoints_spec_eq_natCard_algHom]
   let heq : {r : E // aeval r (X ^ 2 + X : (ZMod 2)[X]) = 0} ≃ Bool :=
-    { toFun := fun r ↦ decide (r.1 = 1)
+    { toFun := fun r ↦ decide (r.val = 1)
       invFun := fun b ↦ if b then ⟨1, by
           simp only [map_add, map_pow, aeval_X, one_pow]; exact CharTwo.add_self_eq_zero (1 : E)⟩
         else ⟨0, by simp⟩

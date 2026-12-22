@@ -32,6 +32,12 @@ under standard Lean axioms.
   `DiagonalHyperbolic.HasUniformDiagC1Bounds.abs_lam_sub_le_state`,
   `DiagonalHyperbolic.HasUniformDiagC1Bounds.abs_g_sub_le_state`: uniform local `C^1` coefficient
   bounds, spatial chain rules, and spatial/convex-state mean-value Lipschitz estimates.
+
+## References
+
+* Yuusuke Sugiyama, *Global existence and Blow-up for the 1D damped compressible Euler equations
+  with time and space dependent perturbation*, arXiv:2212.11072 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

@@ -5,7 +5,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Asymptotics
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
@@ -60,6 +60,11 @@ concentration parameter of the von Mises–Fisher distribution on `S^{n - 1}`).
 * `Real.besselIRatioInv_neg_one_half`, `Real.besselIRatio_one_half_one_mem_Ioo`,
   `Real.besselIRatio_neg_three_halves_one_neg`, `Real.besselIRatioDiv_neg_three_halves_one_neg`:
   concrete `artanh` and `ν = 1 / 2` witnesses and sharpness witness at `ν = -3 / 2`.
+
+## References
+
+* Yikun Zhang, Yen-Chi Chen, *The EM Perspective of Directional Mean Shift Algorithm*,
+  arXiv:2101.10058 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -86,6 +86,9 @@ bijection `insertPairEquiv` yielding the Gessel–Stanley double-factorial enume
   DOI: `10.1137/070702254`.
 * Richard P. Stanley, *Enumerative Combinatorics*, Vol. 1, 2nd ed., Cambridge University Press,
   2011. DOI: `10.1017/cbo9781139058520`.
+* Laura Colmenarejo, Aleyah Dawkins, Jennifer Elder, Pamela E. Harris, Kimberly J. Harry, et
+  al., *On the Lucky and Displacement Statistics of Stirling Permutations*, arXiv:2403.03280
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +184,7 @@ instance instDecidableEq (n : ℕ) : DecidableEq (StirlingPermutation n) :=
 def subtypeEquiv (n : ℕ) :
     StirlingPermutation n ≃ { w : Fin (2 * n) → Fin n // IsStirlingPermutation w } where
   toFun w := ⟨w.toFun, w.count_eq_two', w.stirling'⟩
-  invFun w := ⟨w.1, w.2.1, w.2.2⟩
+  invFun w := ⟨w.val, w.property.1, w.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -521,12 +524,12 @@ section ParkingBridge
 /-- The canonical Stirling permutation `0 0 1 1 ⋯ (n - 1) (n - 1)` of order `n`, given by
 `i ↦ ⟨i.1 / 2, _⟩`. -/
 @[expose] def canonStirling (n : ℕ) : StirlingPermutation n where
-  toFun i := ⟨i.1 / 2, Nat.div_lt_of_lt_mul i.isLt⟩
+  toFun i := ⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩
   count_eq_two' v := by
-    let p₀ : Fin (2 * n) := ⟨2 * v.1, by omega⟩
-    let p₁ : Fin (2 * n) := ⟨2 * v.1 + 1, by omega⟩
+    let p₀ : Fin (2 * n) := ⟨2 * v.val, by omega⟩
+    let p₁ : Fin (2 * n) := ⟨2 * v.val + 1, by omega⟩
     have hfilt : (Finset.univ.filter fun i : Fin (2 * n) ↦
-        (⟨i.1 / 2, Nat.div_lt_of_lt_mul i.isLt⟩ : Fin n) = v) = {p₀, p₁} := by
+        (⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩ : Fin n) = v) = {p₀, p₁} := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Finset.mem_singleton, Fin.ext_iff, p₀, p₁]
@@ -540,7 +543,7 @@ section ParkingBridge
 /-- Pointwise evaluation of `PaperLib.Combinatorics.canonStirling`. -/
 @[simp, grind =]
 theorem canonStirling_apply {n : ℕ} (i : Fin (2 * n)) :
-    canonStirling n i = ⟨i.1 / 2, Nat.div_lt_of_lt_mul i.isLt⟩ :=
+    canonStirling n i = ⟨i.val / 2, Nat.div_lt_of_lt_mul i.isLt⟩ :=
   rfl
 
 namespace StirlingPermutation
@@ -568,8 +571,8 @@ theorem isParkingFunction_toParking {n : ℕ} (w : StirlingPermutation n) :
     IsParkingFunction w.toParking := by
   rw [isParkingFunction_iff]
   intro j
-  by_cases hj : j.1 < n
-  · let j' : Fin n := ⟨j.1, hj⟩
+  by_cases hj : j.val < n
+  · let j' : Fin n := ⟨j.val, hj⟩
     have hdisj :
         Set.PairwiseDisjoint (Finset.Iic j' : Finset (Fin n))
           (fun v ↦ Finset.univ.filter fun i : Fin (2 * n) ↦ w i = v) := by
@@ -584,14 +587,14 @@ theorem isParkingFunction_toParking {n : ℕ} (w : StirlingPermutation n) :
         Fin.le_def, toParking_apply, Fin.val_castLE, j']
       exact ⟨fun ⟨_, hv, hw⟩ ↦ hw ▸ hv, fun h ↦ ⟨w i, h, rfl⟩⟩
     have hcard :
-        (Finset.univ.filter fun i : Fin (2 * n) ↦ w.toParking i ≤ j).card = 2 * (j.1 + 1) := by
+        (Finset.univ.filter fun i : Fin (2 * n) ↦ w.toParking i ≤ j).card = 2 * (j.val + 1) := by
       rw [← hbi, Finset.card_biUnion hdisj]
       have hconst :
           ∑ v ∈ Finset.Iic j', (Finset.univ.filter fun i : Fin (2 * n) ↦ w i = v).card =
             ∑ _v ∈ Finset.Iic j', 2 :=
         Finset.sum_congr rfl fun v _ ↦ w.count_eq_two v
       rw [hconst, Finset.sum_const, smul_eq_mul, Fin.card_Iic]
-      change (j.1 + 1) * 2 = 2 * (j.1 + 1)
+      change (j.val + 1) * 2 = 2 * (j.val + 1)
       ring
     rw [hcard]
     omega
@@ -669,7 +672,7 @@ end ParkingBridge
 section Enumeration
 
 private def gapMap {n : ℕ} (k : Fin (2 * n + 1)) (j : Fin (2 * n)) : Fin (2 * (n + 1)) :=
-  if j.1 < k.1 then ⟨j.1, by omega⟩ else ⟨j.1 + 2, by omega⟩
+  if j.val < k.val then ⟨j.val, by omega⟩ else ⟨j.val + 2, by omega⟩
 
 private theorem gapMap_strictMono {n : ℕ} (k : Fin (2 * n + 1)) : StrictMono (gapMap k) := by
   intro j₁ j₂ hj
@@ -677,73 +680,75 @@ private theorem gapMap_strictMono {n : ℕ} (k : Fin (2 * n + 1)) : StrictMono (
   split_ifs <;> simp <;> omega
 
 private theorem gapMap_ne_k {n : ℕ} (k : Fin (2 * n + 1)) (j : Fin (2 * n)) :
-    (gapMap k j).1 ≠ k.1 := by
+    (gapMap k j).val ≠ k.val := by
   simp only [gapMap]
   split_ifs <;> simp <;> omega
 
 private theorem gapMap_ne_k_succ {n : ℕ} (k : Fin (2 * n + 1)) (j : Fin (2 * n)) :
-    (gapMap k j).1 ≠ k.1 + 1 := by
+    (gapMap k j).val ≠ k.val + 1 := by
   simp only [gapMap]
   split_ifs <;> simp <;> omega
 
-private theorem gapMap_apply_lt {n : ℕ} (k : Fin (2 * n + 1)) {j : Fin (2 * n)} (h : j.1 < k.1) :
-    (gapMap k j).1 = j.1 := by
+private theorem gapMap_apply_lt {n : ℕ} (k : Fin (2 * n +
+    1)) {j : Fin (2 * n)} (h : j.val < k.val) :
+    (gapMap k j).val = j.val := by
   simp [gapMap, h]
 
-private theorem gapMap_apply_ge {n : ℕ} (k : Fin (2 * n + 1)) {j : Fin (2 * n)} (h : ¬ j.1 < k.1) :
-    (gapMap k j).1 = j.1 + 2 := by
+private theorem gapMap_apply_ge {n : ℕ} (k : Fin (2 * n +
+    1)) {j : Fin (2 * n)} (h : ¬ j.val < k.val) :
+    (gapMap k j).val = j.val + 2 := by
   simp [gapMap, h]
 
 private theorem eq_gapMap_or {n : ℕ} (k : Fin (2 * n + 1)) (i : Fin (2 * (n + 1))) :
-    i.1 = k.1 ∨ i.1 = k.1 + 1 ∨ ∃ j : Fin (2 * n), gapMap k j = i := by
-  by_cases h1 : i.1 < k.1
-  · refine Or.inr (Or.inr ⟨⟨i.1, by omega⟩, ?_⟩)
+    i.val = k.val ∨ i.val = k.val + 1 ∨ ∃ j : Fin (2 * n), gapMap k j = i := by
+  by_cases h1 : i.val < k.val
+  · refine Or.inr (Or.inr ⟨⟨i.val, by omega⟩, ?_⟩)
     simp [gapMap, h1]
-  · by_cases h2 : i.1 = k.1
+  · by_cases h2 : i.val = k.val
     · exact Or.inl h2
-    · by_cases h3 : i.1 = k.1 + 1
+    · by_cases h3 : i.val = k.val + 1
       · exact Or.inr (Or.inl h3)
-      · refine Or.inr (Or.inr ⟨⟨i.1 - 2, by omega⟩, ?_⟩)
-        have hlt : ¬ i.1 - 2 < k.1 := by omega
+      · refine Or.inr (Or.inr ⟨⟨i.val - 2, by omega⟩, ?_⟩)
+        have hlt : ¬ i.val - 2 < k.val := by omega
         simp [gapMap, hlt, Fin.ext_iff]
         omega
 
 private def insertPairFun {n : ℕ} (w : Fin (2 * n) → Fin n) (k : Fin (2 * n + 1))
     (i : Fin (2 * (n + 1))) : Fin (n + 1) :=
-  if _ : i.1 < k.1 then
-    (w ⟨i.1, by omega⟩).castSucc
-  else if _ : i.1 < k.1 + 2 then
+  if _ : i.val < k.val then
+    (w ⟨i.val, by omega⟩).castSucc
+  else if _ : i.val < k.val + 2 then
     Fin.last n
   else
-    (w ⟨i.1 - 2, by omega⟩).castSucc
+    (w ⟨i.val - 2, by omega⟩).castSucc
 
 private theorem insertPairFun_gapMap {n : ℕ} (w : Fin (2 * n) → Fin n) (k : Fin (2 * n + 1))
     (j : Fin (2 * n)) :
     insertPairFun w k (gapMap k j) = (w j).castSucc := by
-  by_cases hjk : j.1 < k.1
-  · have hv : (gapMap k j).1 = j.1 := gapMap_apply_lt k hjk
-    have hlt : (gapMap k j).1 < k.1 := by omega
+  by_cases hjk : j.val < k.val
+  · have hv : (gapMap k j).val = j.val := gapMap_apply_lt k hjk
+    have hlt : (gapMap k j).val < k.val := by omega
     simp only [insertPairFun]
     rw [dite_eq_left_of_eq_true (eq_true hlt)]
     exact congrArg Fin.castSucc (congrArg w (Fin.ext hv))
-  · have hv : (gapMap k j).1 = j.1 + 2 := gapMap_apply_ge k hjk
-    have hn1 : ¬ (gapMap k j).1 < k.1 := by omega
-    have hn2 : ¬ (gapMap k j).1 < k.1 + 2 := by omega
+  · have hv : (gapMap k j).val = j.val + 2 := gapMap_apply_ge k hjk
+    have hn1 : ¬ (gapMap k j).val < k.val := by omega
+    have hn2 : ¬ (gapMap k j).val < k.val + 2 := by omega
     simp only [insertPairFun]
     rw [dite_eq_right_of_eq_false (eq_false hn1), dite_eq_right_of_eq_false (eq_false hn2)]
-    have hj_eq : (⟨(gapMap k j).1 - 2, by
+    have hj_eq : (⟨(gapMap k j).val - 2, by
         have := k.isLt
         have := (gapMap k j).isLt
         omega⟩ : Fin (2 * n)) = j := Fin.ext (by simp [hv])
     exact congrArg Fin.castSucc (congrArg w hj_eq)
 
 private theorem insertPairFun_k {n : ℕ} (w : Fin (2 * n) → Fin n) (k : Fin (2 * n + 1)) :
-    insertPairFun w k ⟨k.1, by omega⟩ = Fin.last n := by
+    insertPairFun w k ⟨k.val, by omega⟩ = Fin.last n := by
   simp [insertPairFun]
 
 private theorem insertPairFun_k_succ {n : ℕ} (w : Fin (2 * n) → Fin n) (k : Fin (2 * n + 1)) :
-    insertPairFun w k ⟨k.1 + 1, by omega⟩ = Fin.last n := by
-  have hnot : ¬ k.1 + 1 < k.1 := by omega
+    insertPairFun w k ⟨k.val + 1, by omega⟩ = Fin.last n := by
+  have hnot : ¬ k.val + 1 < k.val := by omega
   simp [insertPairFun, hnot]
 
 namespace StirlingPermutation
@@ -753,12 +758,12 @@ at gap `k : Fin (2 * n + 1)`. -/
 def insertPair {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1)) :
     StirlingPermutation (n + 1) where
   toFun i :=
-    if _ : i.1 < k.1 then
-      (w ⟨i.1, by omega⟩).castSucc
-    else if _ : i.1 < k.1 + 2 then
+    if _ : i.val < k.val then
+      (w ⟨i.val, by omega⟩).castSucc
+    else if _ : i.val < k.val + 2 then
       Fin.last n
     else
-      (w ⟨i.1 - 2, by omega⟩).castSucc
+      (w ⟨i.val - 2, by omega⟩).castSucc
   count_eq_two' v := by
     change (Finset.univ.filter fun i : Fin (2 * (n + 1)) ↦ insertPairFun w k i = v).card = 2
     induction v using Fin.lastCases with
@@ -766,22 +771,22 @@ def insertPair {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1)) :
       have hfilt :
           (Finset.univ.filter fun i : Fin (2 * (n + 1)) ↦
               insertPairFun w k i = Fin.last n) =
-            {⟨k.1, by omega⟩, ⟨k.1 + 1, by omega⟩} := by
+            {⟨k.val, by omega⟩, ⟨k.val + 1, by omega⟩} := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Finset.mem_singleton, Fin.ext_iff]
         rcases eq_gapMap_or k i with h1 | h2 | ⟨j, hj⟩
         · simp [h1, show insertPairFun w k i = Fin.last n by
-            have : i = ⟨k.1, by omega⟩ := Fin.ext h1
+            have : i = ⟨k.val, by omega⟩ := Fin.ext h1
             rw [this, insertPairFun_k]]
         · simp [h2, show insertPairFun w k i = Fin.last n by
-            have : i = ⟨k.1 + 1, by omega⟩ := Fin.ext h2
+            have : i = ⟨k.val + 1, by omega⟩ := Fin.ext h2
             rw [this, insertPairFun_k_succ]]
         · rw [← hj, insertPairFun_gapMap]
           have hne : (w j).castSucc ≠ Fin.last n := (Fin.castSucc_lt_last (w j)).ne
           have h1 := gapMap_ne_k k j
           have h2 := gapMap_ne_k_succ k j
-          have hne' : (w j).1 ≠ n := fun h ↦ hne (Fin.ext h)
+          have hne' : (w j).val ≠ n := fun h ↦ hne (Fin.ext h)
           exact ⟨fun h ↦ False.elim (hne' h), fun h ↦ False.elim (h.elim h1 h2)⟩
       rw [hfilt, Finset.card_pair]
       simp [Fin.ext_iff]
@@ -796,11 +801,11 @@ def insertPair {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1)) :
       · have hval : insertPairFun w k i = u.castSucc := (Finset.mem_filter.mp hi).2
         rcases eq_gapMap_or k i with h1 | h2 | ⟨j, hj⟩
         · exfalso
-          have : i = ⟨k.1, by omega⟩ := Fin.ext h1
+          have : i = ⟨k.val, by omega⟩ := Fin.ext h1
           rw [this, insertPairFun_k] at hval
           exact (Fin.castSucc_lt_last u).ne hval.symm
         · exfalso
-          have : i = ⟨k.1 + 1, by omega⟩ := Fin.ext h2
+          have : i = ⟨k.val + 1, by omega⟩ := Fin.ext h2
           rw [this, insertPairFun_k_succ] at hval
           exact (Fin.castSucc_lt_last u).ne hval.symm
         · refine ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, ?_⟩, hj⟩
@@ -810,38 +815,38 @@ def insertPair {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1)) :
     change insertPairFun w k i₁ = insertPairFun w k i₃ at h₁₃
     change insertPairFun w k i₁ < insertPairFun w k i₂
     rcases eq_gapMap_or k i₁ with h1a | h1b | ⟨j₁, rfl⟩
-    · have hi₁ : i₁ = ⟨k.1, by omega⟩ := Fin.ext h1a
+    · have hi₁ : i₁ = ⟨k.val, by omega⟩ := Fin.ext h1a
       rw [hi₁, insertPairFun_k] at h₁₃
       rcases eq_gapMap_or k i₃ with h3a | h3b | ⟨j₃, rfl⟩
-      · have : i₁.1 < i₂.1 ∧ i₂.1 < i₃.1 := ⟨h₁₂, h₂₃⟩
+      · have : i₁.val < i₂.val ∧ i₂.val < i₃.val := ⟨h₁₂, h₂₃⟩
         omega
-      · have : i₁.1 < i₂.1 ∧ i₂.1 < i₃.1 := ⟨h₁₂, h₂₃⟩
+      · have : i₁.val < i₂.val ∧ i₂.val < i₃.val := ⟨h₁₂, h₂₃⟩
         omega
       · rw [insertPairFun_gapMap] at h₁₃
         exact absurd h₁₃.symm (Fin.castSucc_lt_last _).ne
-    · have hi₁ : i₁ = ⟨k.1 + 1, by omega⟩ := Fin.ext h1b
+    · have hi₁ : i₁ = ⟨k.val + 1, by omega⟩ := Fin.ext h1b
       rw [hi₁, insertPairFun_k_succ] at h₁₃
       rcases eq_gapMap_or k i₃ with h3a | h3b | ⟨j₃, rfl⟩
-      · have : i₁.1 < i₂.1 ∧ i₂.1 < i₃.1 := ⟨h₁₂, h₂₃⟩
+      · have : i₁.val < i₂.val ∧ i₂.val < i₃.val := ⟨h₁₂, h₂₃⟩
         omega
-      · have : i₁.1 < i₂.1 ∧ i₂.1 < i₃.1 := ⟨h₁₂, h₂₃⟩
+      · have : i₁.val < i₂.val ∧ i₂.val < i₃.val := ⟨h₁₂, h₂₃⟩
         omega
       · rw [insertPairFun_gapMap] at h₁₃
         exact absurd h₁₃.symm (Fin.castSucc_lt_last _).ne
     · rcases eq_gapMap_or k i₃ with h3a | h3b | ⟨j₃, rfl⟩
-      · have hi₃ : i₃ = ⟨k.1, by omega⟩ := Fin.ext h3a
+      · have hi₃ : i₃ = ⟨k.val, by omega⟩ := Fin.ext h3a
         rw [insertPairFun_gapMap, hi₃, insertPairFun_k] at h₁₃
         exact absurd h₁₃ (Fin.castSucc_lt_last _).ne
-      · have hi₃ : i₃ = ⟨k.1 + 1, by omega⟩ := Fin.ext h3b
+      · have hi₃ : i₃ = ⟨k.val + 1, by omega⟩ := Fin.ext h3b
         rw [insertPairFun_gapMap, hi₃, insertPairFun_k_succ] at h₁₃
         exact absurd h₁₃ (Fin.castSucc_lt_last _).ne
       · rw [insertPairFun_gapMap, insertPairFun_gapMap, Fin.castSucc_inj] at h₁₃
         rw [insertPairFun_gapMap]
         rcases eq_gapMap_or k i₂ with h2a | h2b | ⟨j₂, rfl⟩
-        · have hi₂ : i₂ = ⟨k.1, by omega⟩ := Fin.ext h2a
+        · have hi₂ : i₂ = ⟨k.val, by omega⟩ := Fin.ext h2a
           rw [hi₂, insertPairFun_k]
           exact Fin.castSucc_lt_last _
-        · have hi₂ : i₂ = ⟨k.1 + 1, by omega⟩ := Fin.ext h2b
+        · have hi₂ : i₂ = ⟨k.val + 1, by omega⟩ := Fin.ext h2b
           rw [hi₂, insertPairFun_k_succ]
           exact Fin.castSucc_lt_last _
         · rw [insertPairFun_gapMap]
@@ -851,8 +856,8 @@ def insertPair {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1)) :
 
 /-- Pointwise evaluation of `insertPair` strictly before gap `k`. -/
 theorem insertPair_apply_lt {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1))
-    {i : Fin (2 * (n + 1))} (hi : i.1 < k.1) :
-    w.insertPair k i = (w ⟨i.1, by omega⟩).castSucc := by
+    {i : Fin (2 * (n + 1))} (hi : i.val < k.val) :
+    w.insertPair k i = (w ⟨i.val, by omega⟩).castSucc := by
   have hdef : w.insertPair k i = insertPairFun w k i := rfl
   rw [hdef]
   simp [insertPairFun, hi]
@@ -860,23 +865,23 @@ theorem insertPair_apply_lt {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * 
 /-- Pointwise evaluation of `insertPair` at the first inserted copy `k`. -/
 @[simp]
 theorem insertPair_apply_fst {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1)) :
-    w.insertPair k ⟨k.1, by omega⟩ = Fin.last n :=
+    w.insertPair k ⟨k.val, by omega⟩ = Fin.last n :=
   insertPairFun_k w k
 
 /-- Pointwise evaluation of `insertPair` at the second inserted copy `k + 1`. -/
 @[simp]
 theorem insertPair_apply_snd {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1)) :
-    w.insertPair k ⟨k.1 + 1, by omega⟩ = Fin.last n :=
+    w.insertPair k ⟨k.val + 1, by omega⟩ = Fin.last n :=
   insertPairFun_k_succ w k
 
 /-- Pointwise evaluation of `insertPair` strictly after the inserted pair (`k + 2 ≤ i`). -/
 theorem insertPair_apply_gt {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1))
-    {i : Fin (2 * (n + 1))} (hi : k.1 + 2 ≤ i.1) :
-    w.insertPair k i = (w ⟨i.1 - 2, by omega⟩).castSucc := by
+    {i : Fin (2 * (n + 1))} (hi : k.val + 2 ≤ i.val) :
+    w.insertPair k i = (w ⟨i.val - 2, by omega⟩).castSucc := by
   have hdef : w.insertPair k i = insertPairFun w k i := rfl
   rw [hdef]
-  have h1 : ¬ i.1 < k.1 := by omega
-  have h2 : ¬ i.1 < k.1 + 2 := by omega
+  have h1 : ¬ i.val < k.val := by omega
+  have h2 : ¬ i.val < k.val + 2 := by omega
   simp [insertPairFun, h1, h2]
 
 /-- Pointwise evaluation of `insertPair` along `gapMap`. -/
@@ -888,39 +893,39 @@ private theorem insertPair_gapMap {n : ℕ} (w : StirlingPermutation n) (k : Fin
 /-- The first occurrence of `Fin.last n` in `w.insertPair k` is at index `k`. -/
 @[simp]
 theorem firstPos_insertPair_last {n : ℕ} (w : StirlingPermutation n) (k : Fin (2 * n + 1)) :
-    (w.insertPair k).firstPos (Fin.last n) = ⟨k.1, by omega⟩ := by
+    (w.insertPair k).firstPos (Fin.last n) = ⟨k.val, by omega⟩ := by
   have h1 := (w.insertPair k).eq_firstPos_or_secondPos (w.insertPair_apply_fst k)
   have h2 := (w.insertPair k).eq_firstPos_or_secondPos (w.insertPair_apply_snd k)
   have hlt := (w.insertPair k).firstPos_lt_secondPos (Fin.last n)
   rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
   · exfalso
-    have hval1 : (⟨k.1, by omega⟩ : Fin (2 * (n + 1))).1 =
-        ((w.insertPair k).firstPos (Fin.last n)).1 := congrArg Fin.val h1
-    have hval2 : (⟨k.1 + 1, by omega⟩ : Fin (2 * (n + 1))).1 =
-        ((w.insertPair k).firstPos (Fin.last n)).1 := congrArg Fin.val h2
+    have hval1 : (⟨k.val, by omega⟩ : Fin (2 * (n + 1))).val =
+        ((w.insertPair k).firstPos (Fin.last n)).val := congrArg Fin.val h1
+    have hval2 : (⟨k.val + 1, by omega⟩ : Fin (2 * (n + 1))).val =
+        ((w.insertPair k).firstPos (Fin.last n)).val := congrArg Fin.val h2
     simp only at hval1 hval2
     omega
   · exact h1.symm
   · rw [← h1, ← h2] at hlt
     exact absurd hlt (by simp [Fin.lt_def])
   · exfalso
-    have hval1 : (⟨k.1, by omega⟩ : Fin (2 * (n + 1))).1 =
-        ((w.insertPair k).secondPos (Fin.last n)).1 := congrArg Fin.val h1
-    have hval2 : (⟨k.1 + 1, by omega⟩ : Fin (2 * (n + 1))).1 =
-        ((w.insertPair k).secondPos (Fin.last n)).1 := congrArg Fin.val h2
+    have hval1 : (⟨k.val, by omega⟩ : Fin (2 * (n + 1))).val =
+        ((w.insertPair k).secondPos (Fin.last n)).val := congrArg Fin.val h1
+    have hval2 : (⟨k.val + 1, by omega⟩ : Fin (2 * (n + 1))).val =
+        ((w.insertPair k).secondPos (Fin.last n)).val := congrArg Fin.val h2
     simp only at hval1 hval2
     omega
 
 /-- **Adjacency of the maximum symbol**: in any Stirling permutation of order `n + 1`, the two
 occurrences of `Fin.last n` are adjacent. -/
 theorem secondPos_last_eq_succ_firstPos {n : ℕ} (z : StirlingPermutation (n + 1)) :
-    (z.secondPos (Fin.last n)).1 = (z.firstPos (Fin.last n)).1 + 1 := by
+    (z.secondPos (Fin.last n)).val = (z.firstPos (Fin.last n)).val + 1 := by
   have hlt := z.firstPos_lt_secondPos (Fin.last n)
   by_contra hne
-  have hle : (z.firstPos (Fin.last n)).1 + 2 ≤ (z.secondPos (Fin.last n)).1 := by
-    have : (z.firstPos (Fin.last n)).1 < (z.secondPos (Fin.last n)).1 := hlt
+  have hle : (z.firstPos (Fin.last n)).val + 2 ≤ (z.secondPos (Fin.last n)).val := by
+    have : (z.firstPos (Fin.last n)).val < (z.secondPos (Fin.last n)).val := hlt
     omega
-  let j : Fin (2 * (n + 1)) := ⟨(z.firstPos (Fin.last n)).1 + 1, by omega⟩
+  let j : Fin (2 * (n + 1)) := ⟨(z.firstPos (Fin.last n)).val + 1, by omega⟩
   have hj1 : z.firstPos (Fin.last n) < j := by simp [Fin.lt_def, j]
   have hj2 : j < z.secondPos (Fin.last n) := by simp [Fin.lt_def, j]; omega
   have hgt := z.lt_of_firstPos_lt_lt_secondPos hj1 hj2
@@ -937,16 +942,16 @@ def insertPairEquiv (n : ℕ) :
   invFun z :=
     let p₁ := z.firstPos (Fin.last n)
     let p₂ := z.secondPos (Fin.last n)
-    have hp₂ : p₂.1 = p₁.1 + 1 := z.secondPos_last_eq_succ_firstPos
-    let k : Fin (2 * n + 1) := ⟨p₁.1, by omega⟩
+    have hp₂ : p₂.val = p₁.val + 1 := z.secondPos_last_eq_succ_firstPos
+    let k : Fin (2 * n + 1) := ⟨p₁.val, by omega⟩
     have hne_last : ∀ j : Fin (2 * n), z (gapMap k j) ≠ Fin.last n := fun j hj ↦ by
       rcases z.eq_firstPos_or_secondPos hj with h1 | h2
       · exact gapMap_ne_k k j (congrArg Fin.val h1)
       · exact gapMap_ne_k_succ k j ((congrArg Fin.val h2).trans hp₂)
-    have hlt_n : ∀ j : Fin (2 * n), (z (gapMap k j)).1 < n := fun j ↦
+    have hlt_n : ∀ j : Fin (2 * n), (z (gapMap k j)).val < n := fun j ↦
       lt_of_le_of_ne (Nat.lt_succ_iff.mp (z (gapMap k j)).isLt)
         (fun h ↦ hne_last j (Fin.ext h))
-    ({ toFun := fun j ↦ ⟨(z (gapMap k j)).1, hlt_n j⟩
+    ({ toFun := fun j ↦ ⟨(z (gapMap k j)).val, hlt_n j⟩
        count_eq_two' := fun v ↦ by
          have hcnt : (Finset.univ.filter fun i : Fin (2 * (n + 1)) ↦ z i = v.castSucc).card = 2 :=
            z.count_eq_two v.castSucc
@@ -955,7 +960,7 @@ def insertPairEquiv (n : ℕ) :
            (fun j hj ↦ ?_) (fun j₁ _ j₂ _ h ↦ (gapMap_strictMono k).injective h) (fun i hi ↦ ?_)
          · rw [Finset.mem_filter] at hj ⊢
            refine ⟨Finset.mem_univ _, Fin.ext ?_⟩
-           have hval : (⟨(z (gapMap k j)).1, hlt_n j⟩ : Fin n) = v := hj.2
+           have hval : (⟨(z (gapMap k j)).val, hlt_n j⟩ : Fin n) = v := hj.2
            have hval_n := congrArg Fin.val hval
            exact hval_n
          · have hval : z i = v.castSucc := (Finset.mem_filter.mp hi).2
@@ -973,7 +978,7 @@ def insertPairEquiv (n : ℕ) :
              have hval_n := congrArg Fin.val hval'
              exact hval_n
        stirling' := fun j₁ j₂ j₃ h₁₂ h₂₃ h₁₃ ↦ by
-         have h13_val : (z (gapMap k j₁)).1 = (z (gapMap k j₃)).1 := by
+         have h13_val : (z (gapMap k j₁)).val = (z (gapMap k j₃)).val := by
            have := congrArg Fin.val h₁₃
            exact this
          have h13z : z (gapMap k j₁) = z (gapMap k j₃) := Fin.ext h13_val
@@ -982,22 +987,22 @@ def insertPairEquiv (n : ℕ) :
   left_inv p := by
     rcases p with ⟨w, k⟩
     dsimp only
-    have hfp : (w.insertPair k).firstPos (Fin.last n) = ⟨k.1, by omega⟩ :=
+    have hfp : (w.insertPair k).firstPos (Fin.last n) = ⟨k.val, by omega⟩ :=
       w.firstPos_insertPair_last k
-    have hk : (⟨((w.insertPair k).firstPos (Fin.last n)).1, by
+    have hk : (⟨((w.insertPair k).firstPos (Fin.last n)).val, by
         have := (w.insertPair k).secondPos_last_eq_succ_firstPos
         omega⟩ : Fin (2 * n + 1)) = k := by
       ext
       simp [hfp]
     refine Prod.ext ?_ hk
     ext j
-    change ((w.insertPair k) (if _ then _ else _)).1 = (w j).1
+    change ((w.insertPair k) (if _ then _ else _)).val = (w j).val
     have hgap_eq :
-        (if (j.1 < ((⟨((w.insertPair k).firstPos (Fin.last n)).1, by
+        (if (j.val < ((⟨((w.insertPair k).firstPos (Fin.last n)).val, by
           have := (w.insertPair k).secondPos_last_eq_succ_firstPos
-          omega⟩ : Fin (2 * n + 1))).1) then
-          (⟨j.1, by omega⟩ : Fin (2 * (n + 1)))
-        else ⟨j.1 + 2, by omega⟩) = gapMap k j := by
+          omega⟩ : Fin (2 * n + 1))).val) then
+          (⟨j.val, by omega⟩ : Fin (2 * (n + 1)))
+        else ⟨j.val + 2, by omega⟩) = gapMap k j := by
       rw [hk]
       rfl
     rw [hgap_eq, w.insertPair_gapMap k j]
@@ -1007,10 +1012,10 @@ def insertPairEquiv (n : ℕ) :
     ext i
     let p₁ := z.firstPos (Fin.last n)
     let p₂ := z.secondPos (Fin.last n)
-    have hp₂ : p₂.1 = p₁.1 + 1 := z.secondPos_last_eq_succ_firstPos
-    let k : Fin (2 * n + 1) := ⟨p₁.1, by omega⟩
+    have hp₂ : p₂.val = p₁.val + 1 := z.secondPos_last_eq_succ_firstPos
+    let k : Fin (2 * n + 1) := ⟨p₁.val, by omega⟩
     let w' : StirlingPermutation n :=
-      { toFun := fun j ↦ ⟨(z (gapMap k j)).1, lt_of_le_of_ne (Nat.lt_succ_iff.mp (z _).isLt)
+      { toFun := fun j ↦ ⟨(z (gapMap k j)).val, lt_of_le_of_ne (Nat.lt_succ_iff.mp (z _).isLt)
           (fun h ↦ by
             have hj : z (gapMap k j) = Fin.last n := Fin.ext h
             rcases z.eq_firstPos_or_secondPos hj with h1 | h2
@@ -1024,7 +1029,7 @@ def insertPairEquiv (n : ℕ) :
             (fun j hj ↦ ?_) (fun j₁ _ j₂ _ h ↦ (gapMap_strictMono k).injective h) (fun i hi ↦ ?_)
           · rw [Finset.mem_filter] at hj ⊢
             refine ⟨Finset.mem_univ _, Fin.ext ?_⟩
-            have hval : (⟨(z (gapMap k j)).1, _⟩ : Fin n) = v := hj.2
+            have hval : (⟨(z (gapMap k j)).val, _⟩ : Fin n) = v := hj.2
             exact congrArg (Fin.val : Fin n → ℕ) hval
           · have hval : z i = v.castSucc := (Finset.mem_filter.mp hi).2
             rcases eq_gapMap_or k i with h1 | h2 | ⟨j, hj⟩
@@ -1040,22 +1045,22 @@ def insertPairEquiv (n : ℕ) :
               have hval' : z (gapMap k j) = v.castSucc := hj.symm ▸ hval
               exact congrArg (Fin.val : Fin (n + 1) → ℕ) hval'
         stirling' := fun j₁ j₂ j₃ h₁₂ h₂₃ h₁₃ ↦ by
-          have h13_val : (z (gapMap k j₁)).1 = (z (gapMap k j₃)).1 :=
-            congrArg Fin.val (a₁ := (⟨(z (gapMap k j₁)).1, _⟩ : Fin n)) h₁₃
+          have h13_val : (z (gapMap k j₁)).val = (z (gapMap k j₃)).val :=
+            congrArg Fin.val (a₁ := (⟨(z (gapMap k j₁)).val, _⟩ : Fin n)) h₁₃
           have h13z : z (gapMap k j₁) = z (gapMap k j₃) := Fin.ext h13_val
           exact z.stirling (gapMap_strictMono k h₁₂) (gapMap_strictMono k h₂₃) h13z }
-    change ((w'.insertPair k) i : Fin (n + 1)).1 = (z i).1
+    change ((w'.insertPair k) i : Fin (n + 1)).val = (z i).val
     rcases eq_gapMap_or k i with h1 | h2 | ⟨j, rfl⟩
-    · have hik : i = ⟨k.1, by omega⟩ := Fin.ext h1
+    · have hik : i = ⟨k.val, by omega⟩ := Fin.ext h1
       rw [hik, StirlingPermutation.insertPair_apply_fst]
-      have hz : z ⟨k.1, by omega⟩ = Fin.last n := by
-        have hkp : (⟨k.1, by omega⟩ : Fin (2 * (n + 1))) = p₁ := Fin.ext rfl
+      have hz : z ⟨k.val, by omega⟩ = Fin.last n := by
+        have hkp : (⟨k.val, by omega⟩ : Fin (2 * (n + 1))) = p₁ := Fin.ext rfl
         rw [hkp, z.apply_firstPos]
       rw [hz]
-    · have hik : i = ⟨k.1 + 1, by omega⟩ := Fin.ext h2
+    · have hik : i = ⟨k.val + 1, by omega⟩ := Fin.ext h2
       rw [hik, StirlingPermutation.insertPair_apply_snd]
-      have hz : z ⟨k.1 + 1, by omega⟩ = Fin.last n := by
-        have hkp : (⟨k.1 + 1, by omega⟩ : Fin (2 * (n + 1))) = p₂ := Fin.ext hp₂.symm
+      have hz : z ⟨k.val + 1, by omega⟩ = Fin.last n := by
+        have hkp : (⟨k.val + 1, by omega⟩ : Fin (2 * (n + 1))) = p₂ := Fin.ext hp₂.symm
         rw [hkp, z.apply_secondPos]
       rw [hz]
     · rw [StirlingPermutation.insertPair_gapMap]
@@ -1107,9 +1112,9 @@ theorem isStirlingPermutation_fin2_iff (w : Fin (2 * 2) → Fin 2) :
   constructor
   · intro hw
     let w' : StirlingPermutation 2 := ⟨w, hw.1, hw.2⟩
-    have hadj : (w'.secondPos 1).1 = (w'.firstPos 1).1 + 1 :=
+    have hadj : (w'.secondPos 1).val = (w'.firstPos 1).val + 1 :=
       w'.secondPos_last_eq_succ_firstPos
-    have : (w'.firstPos 1).1 + 1 < 4 := by
+    have : (w'.firstPos 1).val + 1 < 4 := by
       rw [← hadj]
       exact (w'.secondPos 1).isLt
     have hne : ∀ i : Fin 4, i ≠ w'.firstPos 1 → i ≠ w'.secondPos 1 → w i = 0 := by
@@ -1123,12 +1128,12 @@ theorem isStirlingPermutation_fin2_iff (w : Fin (2 * 2) → Fin 2) :
       · exfalso
         apply hne1
         ext
-        have hlt2 : (w i).1 < 2 := (w i).isLt
-        have hne0 : (w i).1 ≠ 0 := fun h ↦ hval (Fin.ext h)
-        change (w i).1 = (1 : Fin 2).1
+        have hlt2 : (w i).val < 2 := (w i).isLt
+        have hne0 : (w i).val ≠ 0 := fun h ↦ hval (Fin.ext h)
+        change (w i).val = (1 : Fin 2).val
         simp only [Fin.val_one]
         omega
-    have hfp : (w'.firstPos 1).1 = 0 ∨ (w'.firstPos 1).1 = 1 ∨ (w'.firstPos 1).1 = 2 := by
+    have hfp : (w'.firstPos 1).val = 0 ∨ (w'.firstPos 1).val = 1 ∨ (w'.firstPos 1).val = 2 := by
       omega
     rcases hfp with h0 | h1 | h2
     · have hf : w'.firstPos 1 = 0 := Fin.ext h0

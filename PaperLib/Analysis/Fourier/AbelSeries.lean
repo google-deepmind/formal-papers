@@ -64,6 +64,11 @@ random variables.
   `Fourier.unregularized_eulerianTailKernel_ne_tailMoment`,
   `Fourier.witness_dirac_zero_unregularized_ne`: boundary real-part identity and counterexamples
   showing that setting $r = 1$ inside the integral fails.
+
+## References
+
+* José Da Fonseca, Yajun Shi, Wenjun Zhang, *Risk measures for infinite-server queues driven by
+  a Cox-BESQ process*, arXiv:2610.36473 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -547,7 +552,7 @@ private lemma integral_charFun_eulerianTerm {Ω : Type*} [MeasurableSpace Ω]
             ((∫ ω, Complex.exp (Complex.I * (u : ℂ) * (X ω : ℂ)) ∂μ) *
               Complex.exp (-(k : ℂ) * Complex.I * (u : ℂ))) := by
       ext u
-      rw [ite_eq_left hqk, mul_pow, ← Complex.exp_nat_mul]
+      rw [ite_eq_left hqk, mul_pow, ← exp_natCast_mul]
       have hexp_eq : Complex.exp ((k : ℂ) * (-Complex.I * (u : ℂ))) =
           Complex.exp (-(k : ℂ) * Complex.I * (u : ℂ)) := by
         congr 1; ring

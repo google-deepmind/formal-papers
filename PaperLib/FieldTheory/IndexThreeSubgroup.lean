@@ -60,6 +60,11 @@ This module formalizes the coset structure of multiplicative subgroups `G : Subg
   `Field.zmod_thirteen_index_three_sharpness_witness`,
   `Field.galoisField_two_two_index_three_sharpness_witness`,
   `Field.galoisField_two_four_index_three_sharpness_witness`.
+
+## References
+
+* Santanu Mondal, Krishnendu Paul, Shameek Paul, *On a different weighted zero-sum constant*,
+  arXiv:2110.02539 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -385,7 +390,7 @@ private lemma claimOne_caseA {F : Type*} [Field F] {G : Subgroup Fˣ}
     rw [hc1, Units.val_one, sub_self, zero_mul, one_mul] at hlin
     exact Units.ext (eq_of_sub_eq_zero hlin.symm)
   have hsub : Subsingleton G :=
-    ⟨fun x y ↦ Subtype.ext ((hG_bot x.1 x.2).trans (hG_bot y.1 y.2).symm)⟩
+    ⟨fun x y ↦ Subtype.ext ((hG_bot x.val x.property).trans (hG_bot y.val y.property).symm)⟩
   exact h4 (natCard_field_of_card_subgroup hidx one_ne_zero Nat.card_unique)
 
 private lemma claimOne_caseB {F : Type*} [Field F] {G : Subgroup Fˣ}
@@ -813,7 +818,7 @@ private lemma thmOne_charTwo {F : Type*} [Field F] {G : Subgroup Fˣ}
       · exact (hS1_empty g h1).elim
       · exact (hS1_empty (g ^ 2) (hS2_sq h2)).elim
     have hsub : Subsingleton G :=
-      ⟨fun x y ↦ Subtype.ext ((hG_bot x.1 x.2).trans (hG_bot y.1 y.2).symm)⟩
+      ⟨fun x y ↦ Subtype.ext ((hG_bot x.val x.property).trans (hG_bot y.val y.property).symm)⟩
     exact h4 (natCard_field_of_card_subgroup hidx one_ne_zero Nat.card_unique)
   · push Not at hS1_empty
     obtain ⟨x, hxS1⟩ := hS1_empty

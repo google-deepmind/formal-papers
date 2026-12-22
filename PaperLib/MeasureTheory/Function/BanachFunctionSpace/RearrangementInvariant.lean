@@ -14,11 +14,10 @@ import Mathlib.Data.Finset.Sort
 
 Over a measure space $(\Omega, \Sigma, \mu)$, this module develops the rearrangement-invariant
 theory of Köthe and Banach function spaces under standard Lean axioms:
-1. **Decreasing rearrangement supplements**: monotone convergence
-   `Measure.decreasingRearrangement_iSup` (with almost-everywhere `Tendsto` corollaries), disjoint
-   signed-indicator rearrangement `Measure.decreasingRearrangement_enorm_indicator_sub_indicator`,
-   pointwise finiteness on $(0, \infty)$ over finite measure spaces, and self-rearrangement of
-   antitone right-continuous profiles on $(0, \infty)$.
+1. **Decreasing rearrangement supplements**: almost-everywhere monotone convergence for
+   extended-norm decreasing rearrangements
+   `Measure.tendsto_decreasingRearrangement_enorm_of_ae_abs_tendsto` and disjoint signed-indicator
+   rearrangement `Measure.decreasingRearrangement_enorm_indicator_sub_indicator`.
 2. **Equal-mass purely atomic measures (`IsEqualMassAtomic`)**: class definition, scalar-multiple
    stability, instances for `Measure.count` and uniform probability measures on `Fin n`, finite
    equal-mass atom decomposition over finite measure spaces (yielding quantized set measures and
@@ -35,9 +34,7 @@ theory of Köthe and Banach function spaces under standard Lean axioms:
 
 ## Main declarations
 
-- `MeasureTheory.Measure.decreasingRearrangement_iSup`,
-  `MeasureTheory.Measure.tendsto_decreasingRearrangement_of_ae_tendsto`,
-  `MeasureTheory.Measure.tendsto_decreasingRearrangement_enorm_of_ae_abs_tendsto`,
+- `MeasureTheory.Measure.tendsto_decreasingRearrangement_enorm_of_ae_abs_tendsto`,
   `MeasureTheory.Measure.decreasingRearrangement_enorm_indicator_sub_indicator`.
 - `MeasureTheory.IsEqualMassAtomic`, `MeasureTheory.isEqualMassAtomic_iff`,
   `MeasureTheory.instIsEqualMassAtomicCount`, `MeasureTheory.instIsEqualMassAtomicUniformFin`,
@@ -50,6 +47,11 @@ theory of Köthe and Banach function spaces under standard Lean axioms:
   `MeasureTheory.integrableOn_decreasingRearrangement_mul`,
   `MeasureTheory.integral_decreasingRearrangement_mul_le`,
   `MeasureTheory.integral_abs_mul_le_integral_decreasingRearrangement_mul_and_le`.
+
+## References
+
+* Zoltán Léka, *Rearrangements and Leibniz-type rules of mean oscillations*, arXiv:1708.09263
+  (2017) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -66,43 +68,6 @@ namespace Measure
 section RearrangementSupplements
 variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
 
-/-- **Monotone convergence for decreasing rearrangements**: for any monotone sequence
-`f : ℕ → Ω → ℝ≥0∞`, taking the pointwise supremum commutes with `μ.decreasingRearrangement`. -/
-theorem decreasingRearrangement_iSup {f : ℕ → Ω → ℝ≥0∞} (hf : Monotone f) (s : ℝ) :
-    μ.decreasingRearrangement (fun x ↦ ⨆ n, f n x) s =
-      ⨆ n, μ.decreasingRearrangement (f n) s := by
-  refine eq_of_forall_lt_iff fun c ↦ ?_
-  rw [μ.lt_decreasingRearrangement_iff,
-    show {x | c < ⨆ n, f n x} = ⋃ n, {x | c < f n x} by ext x; simp [lt_iSup_iff],
-    (show Monotone fun n ↦ {x | c < f n x} from
-      fun _ _ hmn _ hx ↦ hx.trans_le (hf hmn _)).measure_iUnion,
-    lt_iSup_iff, lt_iSup_iff]
-  exact exists_congr fun n ↦ (μ.lt_decreasingRearrangement_iff).symm
-
-/-- Almost-everywhere monotone convergence for `μ.decreasingRearrangement`: if `n ↦ f n x` is
-monotone and converges to `g x` for `μ`-a.e. `x`, then `μ.decreasingRearrangement (f n) s`
-converges to `μ.decreasingRearrangement g s`. -/
-theorem tendsto_decreasingRearrangement_of_ae_tendsto {f : ℕ → Ω → ℝ≥0∞} {g : Ω → ℝ≥0∞}
-    (hmono : ∀ᵐ x ∂μ, Monotone fun n ↦ f n x)
-    (htend : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) (s : ℝ) :
-    Tendsto (fun n ↦ μ.decreasingRearrangement (f n) s) atTop
-      (𝓝 (μ.decreasingRearrangement g s)) := by
-  let f' : ℕ → Ω → ℝ≥0∞ := fun n x ↦ ⨆ k ≤ n, f k x
-  have hf'_mono : Monotone f' := fun m n hmn x ↦
-    iSup₂_le fun k hk ↦ le_iSup₂_of_le k (hk.trans hmn) le_rfl
-  have hf'_ae : ∀ n, f' n =ᵐ[μ] f n := fun n ↦ hmono.mono fun x hx ↦
-    le_antisymm (iSup₂_le fun k hk ↦ hx hk) (le_iSup₂_of_le n le_rfl le_rfl)
-  have hg_ae : g =ᵐ[μ] fun x ↦ ⨆ n, f' n x := by
-    filter_upwards [hmono, htend] with x hx_mono hx_tend
-    have heq : ∀ n, f' n x = f n x := fun n ↦
-      le_antisymm (iSup₂_le fun k hk ↦ hx_mono hk) (le_iSup₂_of_le n le_rfl le_rfl)
-    simp_rw [heq]
-    exact tendsto_nhds_unique hx_tend (tendsto_atTop_iSup hx_mono)
-  rw [μ.decreasingRearrangement_congr_ae hg_ae, μ.decreasingRearrangement_iSup hf'_mono s]
-  refine (tendsto_atTop_iSup fun m n hmn ↦
-    μ.decreasingRearrangement_mono (hf'_mono hmn) s).congr fun n ↦ ?_
-  exact μ.decreasingRearrangement_congr_ae (hf'_ae n) ▸ rfl
-
 /-- Almost-everywhere monotone absolute-value convergence for real-valued functions implies
 pointwise convergence of the extended-norm decreasing rearrangements. -/
 theorem tendsto_decreasingRearrangement_enorm_of_ae_abs_tendsto {f : ℕ → Ω → ℝ} {g : Ω → ℝ}
@@ -110,7 +75,7 @@ theorem tendsto_decreasingRearrangement_enorm_of_ae_abs_tendsto {f : ℕ → Ω 
     (htend : ∀ᵐ x ∂μ, Tendsto (fun n ↦ |f n x|) atTop (𝓝 |g x|)) (s : ℝ) :
     Tendsto (fun n ↦ μ.decreasingRearrangement (‖f n ·‖ₑ) s) atTop
       (𝓝 (μ.decreasingRearrangement (‖g ·‖ₑ) s)) := by
-  refine μ.tendsto_decreasingRearrangement_of_ae_tendsto ?_ ?_ s
+  refine μ.tendsto_decreasingRearrangement_of_monotone ?_ ?_ s
   · exact hmono.mono fun x hx m n hmn ↦ by
       simpa only [Real.eNorm_eq_ofReal_abs] using ENNReal.ofReal_le_ofReal (hx hmn)
   · exact htend.mono fun x hx ↦ by
@@ -142,58 +107,6 @@ theorem decreasingRearrangement_enorm_indicator_sub_indicator {A B : Set Ω} (hA
       (fun x ↦ ‖A.indicator (1 : Ω → ℝ) x - B.indicator (1 : Ω → ℝ) x‖ₑ) =
       μ.decreasingRearrangement ((A ∪ B).indicator 1) :=
   μ.decreasingRearrangement_enorm_indicator_sub_indicator_of_aeDisjoint hAB.aedisjoint
-
-/-- Over a finite measure space, the decreasing rearrangement of any measurable function finite
-everywhere is strictly less than `∞` at every positive argument `s > 0`. -/
-theorem decreasingRearrangement_lt_top_of_pos [IsFiniteMeasure μ] {w : Ω → ℝ≥0∞}
-    (hw : Measurable w) (hfin : ∀ ω, w ω < ∞) {s : ℝ} (hs : 0 < s) :
-    μ.decreasingRearrangement w s < ∞ := by
-  by_contra htop
-  rw [not_lt, top_le_iff] at htop
-  let S : ℕ → Set Ω := fun n ↦ {ω | (n : ℝ≥0∞) < w ω}
-  have hS_meas : ∀ n, MeasurableSet (S n) := fun n ↦ measurableSet_lt measurable_const hw
-  have hS_anti : Antitone S := fun m n hmn ω (hω : (n : ℝ≥0∞) < w ω) ↦
-    (Nat.cast_le.mpr hmn).trans_lt hω
-  have hS_inter : (⋂ n, S n) = ∅ := by
-    ext ω; simp only [mem_iInter, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_forall,
-      not_lt, S]
-    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt (hfin ω).ne
-    exact ⟨n, hn.le⟩
-  have htend : Tendsto (fun n ↦ μ (S n)) atTop (𝓝 0) := by
-    change Tendsto (μ ∘ S) atTop (𝓝 0)
-    simpa only [hS_inter, measure_empty] using tendsto_measure_iInter_atTop
-      (fun n ↦ (hS_meas n).nullMeasurableSet) hS_anti ⟨0, measure_ne_top μ (S 0)⟩
-  have hge : ∀ n, ENNReal.ofReal s ≤ μ (S n) := fun n ↦ by
-    have hn : (n : ℝ≥0∞) < μ.decreasingRearrangement w s := htop ▸ ENNReal.natCast_lt_top n
-    exact (μ.lt_decreasingRearrangement_iff.mp hn).le
-  exact (ENNReal.ofReal_pos.mpr hs).not_ge (ge_of_tendsto htend (Eventually.of_forall hge))
-
-/-- An antitone function `p : ℝ → ℝ≥0∞` that is right-continuous at `s > 0` equals its own
-decreasing rearrangement with respect to restricted Lebesgue measure on `(0, ∞)` at `s`. -/
-theorem decreasingRearrangement_Ioi_of_antitone {p : ℝ → ℝ≥0∞} (hp_anti : Antitone p) {s : ℝ}
-    (hs : 0 < s) (hp_cont : ContinuousWithinAt p (Ici s) s) :
-    (volume.restrict (Ioi (0 : ℝ))).decreasingRearrangement p s = p s := by
-  refine le_antisymm ?_ (le_of_forall_lt fun c hc ↦ ?_)
-  · rw [decreasingRearrangement_le_iff, restrict_apply' measurableSet_Ioi]
-    have hsub : {t : ℝ | p s < p t} ∩ Ioi 0 ⊆ Ioo 0 s := fun t ⟨hpt, ht0⟩ ↦
-      ⟨ht0, by_contra fun hts ↦ hpt.not_ge (hp_anti (not_lt.mp hts))⟩
-    exact (measure_mono hsub).trans_eq (by rw [Real.volume_Ioo, sub_zero])
-  · rw [lt_decreasingRearrangement_iff]
-    have hev : {t : ℝ | c < p t} ∈ 𝓝[≥] s := hp_cont.eventually (lt_mem_nhds hc)
-    rw [Metric.mem_nhdsWithin_iff] at hev
-    obtain ⟨δ, hδ_pos, hδ⟩ := hev
-    have hsub : Ioo 0 (s + δ / 2) ⊆ {t : ℝ | c < p t} ∩ Ioi 0 := fun t ⟨ht0, hts⟩ ↦ by
-      refine ⟨?_, ht0⟩
-      rcases lt_or_ge t s with hlt | hge
-      · exact hc.trans_le (hp_anti hlt.le)
-      · refine hδ ⟨?_, hge⟩
-        rw [Metric.mem_ball, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hge)]
-        linarith
-    rw [restrict_apply' measurableSet_Ioi]
-    calc ENNReal.ofReal s < ENNReal.ofReal (s + δ / 2) :=
-          (ENNReal.ofReal_lt_ofReal_iff (by linarith)).mpr (by linarith)
-      _ = volume (Ioo 0 (s + δ / 2)) := by rw [Real.volume_Ioo, sub_zero]
-      _ ≤ volume ({t : ℝ | c < p t} ∩ Ioi 0) := measure_mono hsub
 
 end RearrangementSupplements
 
@@ -262,7 +175,7 @@ is equal-mass purely atomic, with every atom having measure `1`. -/
 instance instIsEqualMassAtomicCount [MeasurableSingletonClass Ω] :
     IsEqualMassAtomic (Measure.count : Measure Ω) where
   exists_isAtom_subset A _ hpos := by
-    have hne : A.Nonempty := nonempty_iff_ne_empty.mpr fun h0 ↦ by simp [h0] at hpos
+    have hne : A.Nonempty := ne_empty_iff_nonempty.mp fun h0 ↦ by simp [h0] at hpos
     obtain ⟨x, hx⟩ := hne
     refine ⟨{x}, singleton_subset_iff.mpr hx,
       ⟨measurableSet_singleton x, by simp, fun B hBx _ ↦ ?_⟩⟩
@@ -273,7 +186,7 @@ instance instIsEqualMassAtomicCount [MeasurableSingletonClass Ω] :
     have h1 : ∀ {C : Set Ω}, (Measure.count : Measure Ω).IsAtom C → Measure.count C = 1 :=
       fun {C} hC ↦ by
         rcases hC with ⟨_, hCpos, hCsub⟩
-        obtain ⟨x, hx⟩ : C.Nonempty := nonempty_iff_ne_empty.mpr fun h0 ↦ by
+        obtain ⟨x, hx⟩ : C.Nonempty := ne_empty_iff_nonempty.mp fun h0 ↦ by
           rw [h0, measure_empty] at hCpos; exact (lt_irrefl 0 hCpos).elim
         have hx1 : Measure.count ({x} : Set Ω) = 1 := Measure.count_singleton x
         rcases hCsub {x} (singleton_subset_iff.mpr hx) (measurableSet_singleton x) with h0 | hfull
@@ -297,25 +210,25 @@ private noncomputable def atomRemAux (μ : Measure Ω) [IsPurelyAtomic μ] :
   | 0 => ⟨univ, MeasurableSet.univ⟩
   | k + 1 =>
     let R := atomRemAux μ k
-    if h : 0 < μ R.1 then
-      let B := (IsPurelyAtomic.exists_isAtom_subset R.2 h).choose
+    if h : 0 < μ R.val then
+      let B := (IsPurelyAtomic.exists_isAtom_subset R.property h).choose
       have hBm : MeasurableSet B :=
-        (IsPurelyAtomic.exists_isAtom_subset R.2 h).choose_spec.2.measurableSet
-      ⟨R.1 \ B, R.2.diff hBm⟩
+        (IsPurelyAtomic.exists_isAtom_subset R.property h).choose_spec.2.measurableSet
+      ⟨R.val \ B, R.property.diff hBm⟩
     else R
 
 private noncomputable def atomPieceAux (μ : Measure Ω) [IsPurelyAtomic μ] (k : ℕ) : Set Ω :=
   let R := atomRemAux μ k
-  if h : 0 < μ R.1 then (IsPurelyAtomic.exists_isAtom_subset R.2 h).choose else ∅
+  if h : 0 < μ R.val then (IsPurelyAtomic.exists_isAtom_subset R.property h).choose else ∅
 
 private lemma atomPieceAux_spec_of_pos (μ : Measure Ω) [IsPurelyAtomic μ] {k : ℕ}
-    (hk : 0 < μ (atomRemAux μ k).1) :
-    atomPieceAux μ k ⊆ (atomRemAux μ k).1 ∧ μ.IsAtom (atomPieceAux μ k) ∧
-      (atomRemAux μ (k + 1)).1 = (atomRemAux μ k).1 \ atomPieceAux μ k := by
+    (hk : 0 < μ (atomRemAux μ k).val) :
+    atomPieceAux μ k ⊆ (atomRemAux μ k).val ∧ μ.IsAtom (atomPieceAux μ k) ∧
+      (atomRemAux μ (k + 1)).val = (atomRemAux μ k).val \ atomPieceAux μ k := by
   dsimp only [atomPieceAux, atomRemAux]
   split_ifs
-  exact ⟨(IsPurelyAtomic.exists_isAtom_subset (atomRemAux μ k).2 hk).choose_spec.1,
-    (IsPurelyAtomic.exists_isAtom_subset (atomRemAux μ k).2 hk).choose_spec.2, rfl⟩
+  exact ⟨(IsPurelyAtomic.exists_isAtom_subset (atomRemAux μ k).property hk).choose_spec.1,
+    (IsPurelyAtomic.exists_isAtom_subset (atomRemAux μ k).property hk).choose_spec.2, rfl⟩
 
 /-- **Finite equal-mass atom decomposition**: over a nonzero finite measure space `(Ω, μ)` with
 `[IsEqualMassAtomic μ]`, there exist `n ≥ 1`, a common atom mass `0 < a < ∞`, and pairwise disjoint
@@ -336,27 +249,27 @@ theorem IsEqualMassAtomic.exists_fin_isAtom_partition (μ : Measure Ω) [IsFinit
   have ha_lt_top : a < ∞ := measure_lt_top μ A₀
   have hmass : ∀ {B : Set Ω}, μ.IsAtom B → μ B = a := fun hB ↦
     IsEqualMassAtomic.measure_eq_of_isAtom hB hA₀
-  have hsum_rem : ∀ k : ℕ, (∀ j < k, 0 < μ (atomRemAux μ j).1) →
-      μ (atomRemAux μ k).1 + (k : ℝ≥0∞) * a = μ univ := by
+  have hsum_rem : ∀ k : ℕ, (∀ j < k, 0 < μ (atomRemAux μ j).val) →
+      μ (atomRemAux μ k).val + (k : ℝ≥0∞) * a = μ univ := by
     intro k
     induction k with
     | zero => intro _; simp [atomRemAux]
     | succ k ih =>
       intro hall
-      have hk : 0 < μ (atomRemAux μ k).1 := hall k (Nat.lt_succ_self k)
+      have hk : 0 < μ (atomRemAux μ k).val := hall k (Nat.lt_succ_self k)
       obtain ⟨hsub, hatom, hrem_eq⟩ := atomPieceAux_spec_of_pos μ hk
       have hBm : MeasurableSet (atomPieceAux μ k) := hatom.measurableSet
-      have hsplit : μ ((atomRemAux μ k).1 \ atomPieceAux μ k) + μ (atomPieceAux μ k) =
-          μ (atomRemAux μ k).1 := by
+      have hsplit : μ ((atomRemAux μ k).val \ atomPieceAux μ k) + μ (atomPieceAux μ k) =
+          μ (atomRemAux μ k).val := by
         rw [← measure_union disjoint_sdiff_self_left hBm, sdiff_union_of_subset hsub]
       rw [← hrem_eq, hmass hatom] at hsplit
       rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul, ← add_assoc,
-        show μ (atomRemAux μ (k + 1)).1 + (k : ℝ≥0∞) * a + a =
-          (μ (atomRemAux μ (k + 1)).1 + a) + (k : ℝ≥0∞) * a by ac_rfl, hsplit]
+        show μ (atomRemAux μ (k + 1)).val + (k : ℝ≥0∞) * a + a =
+          (μ (atomRemAux μ (k + 1)).val + a) + (k : ℝ≥0∞) * a by ac_rfl, hsplit]
       exact ih fun j hj ↦ hall j (Nat.lt_succ_of_lt hj)
-  have hex_zero : ∃ m : ℕ, μ (atomRemAux μ m).1 = 0 := by
+  have hex_zero : ∃ m : ℕ, μ (atomRemAux μ m).val = 0 := by
     by_contra hno; push Not at hno
-    have hall : ∀ j : ℕ, 0 < μ (atomRemAux μ j).1 := fun j ↦ pos_iff_ne_zero.mpr (hno j)
+    have hall : ∀ j : ℕ, 0 < μ (atomRemAux μ j).val := fun j ↦ pos_iff_ne_zero.mpr (hno j)
     obtain ⟨K, hK⟩ := ENNReal.exists_nat_gt
       (ENNReal.div_lt_top (measure_ne_top μ univ) ha_pos.ne').ne
     rw [ENNReal.div_lt_iff (Or.inl ha_pos.ne') (Or.inl ha_lt_top.ne)] at hK
@@ -364,16 +277,16 @@ theorem IsEqualMassAtomic.exists_fin_isAtom_partition (μ : Measure Ω) [IsFinit
       rw [← hsum_rem K fun j _ ↦ hall j]; exact le_add_self
     exact hK.not_ge hle
   let n : ℕ := Nat.find hex_zero
-  have hn_zero : μ (atomRemAux μ n).1 = 0 := Nat.find_spec hex_zero
-  have hn_pos_before : ∀ j < n, 0 < μ (atomRemAux μ j).1 := fun j hj ↦
+  have hn_zero : μ (atomRemAux μ n).val = 0 := Nat.find_spec hex_zero
+  have hn_pos_before : ∀ j < n, 0 < μ (atomRemAux μ j).val := fun j hj ↦
     pos_iff_ne_zero.mpr (Nat.find_min hex_zero hj)
   have hn_ge_one : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr fun hn0 ↦
     huniv_pos.ne' (by simpa [hn0, atomRemAux] using hn_zero)
-  let A : Fin n → Set Ω := fun i ↦ atomPieceAux μ i.1
+  let A : Fin n → Set Ω := fun i ↦ atomPieceAux μ i.val
   have hA_atom : ∀ i, μ.IsAtom (A i) := fun i ↦
-    (atomPieceAux_spec_of_pos μ (hn_pos_before i.1 i.2)).2.1
+    (atomPieceAux_spec_of_pos μ (hn_pos_before i.val i.isLt)).2.1
   have hA_mass : ∀ i, μ (A i) = a := fun i ↦ hmass (hA_atom i)
-  have hrem_anti : ∀ j₁ j₂, j₁ ≤ j₂ → (atomRemAux μ j₂).1 ⊆ (atomRemAux μ j₁).1 := by
+  have hrem_anti : ∀ j₁ j₂, j₁ ≤ j₂ → (atomRemAux μ j₂).val ⊆ (atomRemAux μ j₁).val := by
     intro j₁ j₂ hle
     induction hle with
     | refl => exact Subset.rfl
@@ -383,13 +296,13 @@ theorem IsEqualMassAtomic.exists_fin_isAtom_partition (μ : Measure Ω) [IsFinit
       split_ifs <;> simp [sdiff_subset]
   have hA_disj : Pairwise (fun i j ↦ Disjoint (A i) (A j)) := by
     refine Pairwise.of_lt fun i j hij ↦ ?_
-    have hi_spec := atomPieceAux_spec_of_pos μ (hn_pos_before i.1 i.2)
-    have hj_spec := atomPieceAux_spec_of_pos μ (hn_pos_before j.1 j.2)
-    have hj_sub : A j ⊆ (atomRemAux μ i.1).1 \ A i :=
-      hj_spec.1.trans ((hrem_anti (i.1 + 1) j.1 hij).trans_eq hi_spec.2.2)
+    have hi_spec := atomPieceAux_spec_of_pos μ (hn_pos_before i.val i.isLt)
+    have hj_spec := atomPieceAux_spec_of_pos μ (hn_pos_before j.val j.isLt)
+    have hj_sub : A j ⊆ (atomRemAux μ i.val).val \ A i :=
+      hj_spec.1.trans ((hrem_anti (i.val + 1) j.val hij).trans_eq hi_spec.2.2)
     exact disjoint_sdiff_self_right.mono_right hj_sub
   have hrem_eq_sdiff : ∀ k ≤ n,
-      (atomRemAux μ k).1 = univ \ ⋃ j ∈ Finset.range k, atomPieceAux μ j := by
+      (atomRemAux μ k).val = univ \ ⋃ j ∈ Finset.range k, atomPieceAux μ j := by
     intro k hk
     induction k with
     | zero => simp [atomRemAux]
@@ -399,10 +312,10 @@ theorem IsEqualMassAtomic.exists_fin_isAtom_partition (μ : Measure Ω) [IsFinit
       rw [hstep, ih hk_lt.le, Finset.range_add_one, Finset.set_biUnion_insert, union_comm]
       ext ω; simp only [Set.mem_sdiff, mem_union]; tauto
   have huniv_sdiff : μ (univ \ ⋃ i, A i) = 0 := by
-    have heq : (univ \ ⋃ i : Fin n, A i) = (atomRemAux μ n).1 := by
+    have heq : (univ \ ⋃ i : Fin n, A i) = (atomRemAux μ n).val := by
       rw [hrem_eq_sdiff n le_rfl]
       congr 1; ext ω; simp only [mem_iUnion, Finset.mem_range, A]
-      exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.1, i.2, hi⟩, fun ⟨j, hj, hω⟩ ↦ ⟨⟨j, hj⟩, hω⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, i.isLt, hi⟩, fun ⟨j, hj, hω⟩ ↦ ⟨⟨j, hj⟩, hω⟩⟩
     rw [heq, hn_zero]
   refine ⟨n, a, A, hn_ge_one, ha_pos, ha_lt_top, hA_disj, hA_atom, hA_mass, huniv_sdiff,
     fun M hM ↦ ?_⟩
@@ -427,14 +340,6 @@ theorem IsEqualMassAtomic.exists_fin_isAtom_partition (μ : Measure Ω) [IsFinit
   have hsum_eq : (∑ i : Fin n, μ (M ∩ A i)) =
       ∑ i : Fin n, if μ (M ∩ A i) = a then a else 0 := Finset.sum_congr rfl fun i _ ↦ hterm i
   rw [hsum_eq, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-
-/-- Every `μ`-a.e.-measurable map into a standard Borel space is `μ`-a.e. constant on every finite
-`μ`-atom. -/
-theorem exists_ae_eq_const_restrict_of_isAtom {μ : Measure Ω} [IsFiniteMeasure μ]
-    {A : Set Ω} (hA : μ.IsAtom A) {Y : Type*} [MeasurableSpace Y] [StandardBorelSpace Y]
-    {g : Ω → Y} (hg : AEMeasurable g μ) :
-    ∃ c : Y, g =ᵐ[μ.restrict A] fun _ ↦ c :=
-  hg.restrict.exists_ae_eq_const_restrict_of_atom (measure_ne_top μ A) hA
 
 /-- **Unified measurable subset splitting on resonant finite measure spaces**: if `(Ω, μ)` is a
 finite measure space satisfying `IsAtomless μ ∨ IsEqualMassAtomic μ`, and `U, W, E ⊆ Ω` are
@@ -603,7 +508,8 @@ instance instIsRearrangementInvariant {Ω : Type*} [MeasurableSpace Ω] {μ : Me
   exists_toAEEqFun_eq_and_norm_eq f g h := by
     have heLp : eLpNorm g p μ = eLpNorm f p μ :=
       h.eLpNorm_eq g.aestronglyMeasurable (Lp.aestronglyMeasurable f) p
-    refine ⟨⟨g, Lp.mem_Lp_iff_eLpNorm_lt_top.mpr (heLp.trans_lt (Lp.eLpNorm_lt_top f))⟩, rfl, ?_⟩
+    refine ⟨⟨g, (mem_Lp_iff_eLpNorm_lt_top_of_pos (zero_lt_one.trans_le Fact.out)).mpr
+        (heLp.trans_lt (Lp.eLpNorm_lt_top f))⟩, rfl, ?_⟩
     simp only [Lp.norm_def]
     exact congrArg ENNReal.toReal heLp
 
@@ -625,7 +531,8 @@ private lemma measure_le_measure_setOf_decreasingRearrangement_le [IsFiniteMeasu
   · simp only [r, c] at hc0
     rw [hc0]
     exact (measure_mono (subset_univ L)).trans_eq (congrArg μ (by ext ω; simp))
-  · have hc_lt_top : c < ∞ := μ.decreasingRearrangement_lt_top_of_pos hw hfin hr_pos
+  · have hc_lt_top : c < ∞ := μ.decreasingRearrangement_lt_top_of_superlevels hw.aemeasurable
+      (Eventually.of_forall hfin) ENNReal.zero_ne_top (measure_ne_top μ _) hr_pos
     have hc_real_pos : 0 < c.toReal := ENNReal.toReal_pos hc_ne hc_lt_top.ne
     let d : ℕ → ℝ≥0∞ := fun m ↦ ENNReal.ofReal (c.toReal - 1 / ((m : ℝ) + 1))
     let S : ℕ → Set Ω := fun m ↦ {ω | d m < w ω}
@@ -661,7 +568,8 @@ private lemma setLIntegral_eq_lintegral_decreasingRearrangement_of_sandwich [IsF
     ∫⁻ ω in D, w ω ∂μ = ∫⁻ t in Ioc 0 (μ.real L), μ.decreasingRearrangement w t := by
   let r : ℝ := μ.real L
   let c : ℝ≥0∞ := μ.decreasingRearrangement w r
-  rw [μ.lintegral_decreasingRearrangement_eq_lintegral_sub hw.aemeasurable r]
+  rw [← μ.integratedDecreasingRearrangement_apply,
+    μ.integratedDecreasingRearrangement_eq_lintegral_sub hw.aemeasurable r]
   have hofReal_r : ENNReal.ofReal r = μ D :=
     (ENNReal.ofReal_toReal (measure_ne_top μ L)).trans hDL.symm
   have hind : (fun ω ↦ w ω - c) = D.indicator fun ω ↦ w ω - c := by
@@ -772,7 +680,7 @@ private lemma exists_monotone_chain_aux [IsFiniteMeasure μ]
         setLIntegral_eq_lintegral_decreasingRearrangement_of_sandwich hw htop_m htop_eq
           htop_lt htop_le
       have hprev_sub_top : ∀ i : Fin k, prev i ⊆ topSet := fun i ↦ by
-        have hk : 0 < k := Nat.zero_lt_of_lt i.2
+        have hk : 0 < k := Nat.zero_lt_of_lt i.isLt
         have hi_le : i ≤ ⟨k - 1, by omega⟩ := Fin.mk_le_mk.mpr (by omega)
         have hP_eq : P = prev ⟨k - 1, by omega⟩ := by dsimp only [P]; split_ifs; rfl
         exact (hpmono hi_le).trans
@@ -841,7 +749,7 @@ lemma sum_indicator_monotone_chain_eq_min {α : Type*} {m : ℕ} {v : Fin m → 
     {F : Fin m → Set α} (hF : Monotone F) {x : α} [DecidablePred (fun j : Fin m ↦ x ∈ F j)]
     (hne : (Finset.univ.filter fun j : Fin m ↦ x ∈ F j).Nonempty) :
     (∑ j : Fin m, (F j).indicator
-      (fun _ ↦ v j - (if hj : j.1 + 1 < m then v ⟨j.1 + 1, hj⟩ else 0)) x) =
+      (fun _ ↦ v j - (if hj : j.val + 1 < m then v ⟨j.val + 1, hj⟩ else 0)) x) =
       v ((Finset.univ.filter fun j : Fin m ↦ x ∈ F j).min' hne) := by
   let S := Finset.univ.filter fun j : Fin m ↦ x ∈ F j
   let j₀ : Fin m := S.min' hne
@@ -850,35 +758,36 @@ lemma sum_indicator_monotone_chain_eq_min {α : Type*} {m : ℕ} {v : Fin m → 
       fun hj ↦ hF hj (Finset.mem_filter.mp (Finset.min'_mem S hne)).2⟩
   let vExt : ℕ → ℝ := fun k ↦ if hk : k < m then v ⟨k, hk⟩ else 0
   have hterm : ∀ j : Fin m, (F j).indicator
-      (fun _ ↦ v j - (if hj : j.1 + 1 < m then v ⟨j.1 + 1, hj⟩ else 0)) x =
-      if j₀.1 ≤ j.1 then vExt j.1 - vExt (j.1 + 1) else 0 := fun j ↦ by
+      (fun _ ↦ v j - (if hj : j.val + 1 < m then v ⟨j.val + 1, hj⟩ else 0)) x =
+      if j₀.val ≤ j.val then vExt j.val - vExt (j.val + 1) else 0 := fun j ↦ by
     by_cases hj : x ∈ F j
     · rw [indicator_of_mem hj]
-      have hle : j₀.1 ≤ j.1 := Fin.le_iff_val_le_val.mp ((hmem_iff j).mp hj)
+      have hle : j₀.val ≤ j.val := Fin.le_iff_val_le_val.mp ((hmem_iff j).mp hj)
       dsimp only [vExt]
-      by_cases hj1 : j.1 + 1 < m
-      · simp only [hj1, ↓reduceDIte, hle, ↓reduceIte, j.2]
-      · simp only [hj1, ↓reduceDIte, hle, ↓reduceIte, j.2]
+      by_cases hj1 : j.val + 1 < m
+      · simp only [hj1, ↓reduceDIte, hle, ↓reduceIte, j.isLt]
+      · simp only [hj1, ↓reduceDIte, hle, ↓reduceIte, j.isLt]
     · rw [indicator_of_notMem hj]
-      have hnot : ¬ j₀.1 ≤ j.1 := fun hle ↦ hj ((hmem_iff j).mpr (Fin.le_iff_val_le_val.mpr hle))
+      have hnot : ¬ j₀.val ≤ j.val :=
+          fun hle ↦ hj ((hmem_iff j).mpr (Fin.le_iff_val_le_val.mpr hle))
       simp only [hnot, ↓reduceIte]
   simp_rw [hterm]
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ if j₀.1 ≤ k then vExt k - vExt (k + 1) else 0) m]
-  have hsplit : ∑ k ∈ Finset.range m, (if j₀.1 ≤ k then vExt k - vExt (k + 1) else 0) =
-      ∑ k ∈ Finset.Ico j₀.1 m, (vExt k - vExt (k + 1)) := by
+  rw [Fin.sum_univ_eq_sum_range (fun k ↦ if j₀.val ≤ k then vExt k - vExt (k + 1) else 0) m]
+  have hsplit : ∑ k ∈ Finset.range m, (if j₀.val ≤ k then vExt k - vExt (k + 1) else 0) =
+      ∑ k ∈ Finset.Ico j₀.val m, (vExt k - vExt (k + 1)) := by
     rw [← Finset.sum_filter]
     refine Finset.sum_congr ?_ fun _ _ ↦ rfl
     ext k; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; exact and_comm
-  rw [hsplit, Finset.sum_Ico_eq_sub _ j₀.2.le]
+  rw [hsplit, Finset.sum_Ico_eq_sub _ j₀.isLt.le]
   have htel : ∀ k : ℕ, ∑ i ∈ Finset.range k, (vExt i - vExt (i + 1)) = vExt 0 - vExt k := by
     intro k; induction k with
     | zero => simp
     | succ k ih => rw [Finset.sum_range_succ, ih]; ring
-  rw [htel m, htel j₀.1]
+  rw [htel m, htel j₀.val]
   have hv_m : vExt m = 0 := by
     dsimp only [vExt]; split_ifs with h; exacts [(lt_irrefl m h).elim, rfl]
-  have hv_j₀ : vExt j₀.1 = v j₀ := by
-    dsimp only [vExt]; split_ifs with h; exacts [rfl, (h j₀.2).elim]
+  have hv_j₀ : vExt j₀.val = v j₀ := by
+    dsimp only [vExt]; split_ifs with h; exacts [rfl, (h j₀.isLt).elim]
   linarith
 
 /-- Superlevel set characterization for a monotone-chain step function with nonnegatively
@@ -887,13 +796,13 @@ lemma setOf_lt_enorm_sum_indicator_monotone_chain {α : Type*} {m : ℕ} {v : Fi
     (hv_anti : Antitone v) (hv_nn : ∀ j, 0 ≤ v j) {F : Fin m → Set α} (hF : Monotone F)
     (c : ℝ≥0∞) :
     {x : α | c < ‖∑ j : Fin m, (F j).indicator
-      (fun _ ↦ v j - (if hj : j.1 + 1 < m then v ⟨j.1 + 1, hj⟩ else 0)) x‖ₑ} =
+      (fun _ ↦ v j - (if hj : j.val + 1 < m then v ⟨j.val + 1, hj⟩ else 0)) x‖ₑ} =
       if h : (Finset.univ.filter fun j : Fin m ↦ c < ‖v j‖ₑ).Nonempty then
         F ((Finset.univ.filter fun j : Fin m ↦ c < ‖v j‖ₑ).max' h)
       else ∅ := by
   classical
   let step : α → ℝ := fun x ↦ ∑ j : Fin m, (F j).indicator
-    (fun _ ↦ v j - (if hj : j.1 + 1 < m then v ⟨j.1 + 1, hj⟩ else 0)) x
+    (fun _ ↦ v j - (if hj : j.val + 1 < m then v ⟨j.val + 1, hj⟩ else 0)) x
   let T := Finset.univ.filter fun j : Fin m ↦ c < ‖v j‖ₑ
   ext x
   simp only [mem_ofPred_eq]
@@ -902,7 +811,7 @@ lemma setOf_lt_enorm_sum_indicator_monotone_chain {α : Type*} {m : ℕ} {v : Fi
       sum_indicator_monotone_chain_eq_min hF hne
     let j₀ := (Finset.univ.filter fun j : Fin m ↦ x ∈ F j).min' hne
     rw [show ∑ j : Fin m, (F j).indicator
-        (fun _ ↦ v j - (if hj : j.1 + 1 < m then v ⟨j.1 + 1, hj⟩ else 0)) x = step x from rfl,
+        (fun _ ↦ v j - (if hj : j.val + 1 < m then v ⟨j.val + 1, hj⟩ else 0)) x = step x from rfl,
       hval]
     split_ifs with hT
     · let j_max := T.max' hT
@@ -924,7 +833,7 @@ lemma setOf_lt_enorm_sum_indicator_monotone_chain {α : Type*} {m : ℕ} {v : Fi
   · have h0 : step x = 0 := Finset.sum_eq_zero fun j _ ↦ indicator_of_notMem
       (fun hj ↦ hne ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩) _
     rw [show ∑ j : Fin m, (F j).indicator
-        (fun _ ↦ v j - (if hj : j.1 + 1 < m then v ⟨j.1 + 1, hj⟩ else 0)) x = step x from rfl,
+        (fun _ ↦ v j - (if hj : j.val + 1 < m then v ⟨j.val + 1, hj⟩ else 0)) x = step x from rfl,
       h0, eNorm_zero]
     split_ifs with hT
     · simp only [not_lt_zero, false_iff]
@@ -963,7 +872,7 @@ theorem lintegral_decreasingRearrangement_mul_le (hμ : IsAtomless μ ∨ IsEqua
       NNReal.coe_lt_coe.mpr ((S.orderEmbOfFin rfl).strictMono (Fin.rev_lt_rev.mpr hij))
     have hv_anti : Antitone v := hv_strict.antitone
     have hv_nn : ∀ j, 0 ≤ v j := fun _ ↦ NNReal.coe_nonneg _
-    let α : Fin m → ℝ := fun j ↦ v j - (if hj : j.1 + 1 < m then v ⟨j.1 + 1, hj⟩ else 0)
+    let α : Fin m → ℝ := fun j ↦ v j - (if hj : j.val + 1 < m then v ⟨j.val + 1, hj⟩ else 0)
     have hα_nn : ∀ j, 0 ≤ α j := fun j ↦ by
       dsimp only [α]; split_ifs with hj
       · exact sub_nonneg.mpr (hv_anti (Fin.mk_le_mk.mpr (Nat.le_succ _)))
@@ -1057,34 +966,34 @@ theorem lintegral_decreasingRearrangement_mul_le (hμ : IsAtomless μ ∨ IsEqua
         simp [hn1, hn2]
     have hχ_rearr : ∀ t ∈ Ioi (0 : ℝ), ‖χ t‖ₑ = μ.decreasingRearrangement (sf n) t := by
       intro t ht
-      have hχ₀_cont : ContinuousWithinAt χ₀ (Ici t) t := by
-        have hconst : ∀ᶠ s in 𝓝[≥] t, χ₀ s = χ₀ t := by
+      have hχ₀_cont : ∀ u > 0, ContinuousWithinAt χ₀ (Ici u) u := fun u _ ↦ by
+        have hconst : ∀ᶠ s in 𝓝[≥] u, χ₀ s = χ₀ u := by
           let B : Finset ℝ := Finset.univ.image fun j : Fin m ↦ μ.real (E j)
-          let B_gt := B.filter (t < ·)
+          let B_gt := B.filter (u < ·)
           by_cases hB : B_gt.Nonempty
           · let b₀ := B_gt.min' hB
-            have hb₀ : t < b₀ := (Finset.mem_filter.mp (Finset.min'_mem B_gt hB)).2
-            filter_upwards [Ico_mem_nhdsGE hb₀] with s ⟨hts, hsb₀⟩
+            have hb₀ : u < b₀ := (Finset.mem_filter.mp (Finset.min'_mem B_gt hB)).2
+            filter_upwards [Ico_mem_nhdsGE hb₀] with s ⟨hus, hsb₀⟩
             dsimp only [χ₀]
             congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
-            rcases lt_or_ge t (μ.real (E j)) with hlt | hge
+            rcases lt_or_ge u (μ.real (E j)) with hlt | hge
             · have hmem_mem : μ.real (E j) ∈ B_gt :=
                 Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_univ j), hlt⟩
               have hsb : s < μ.real (E j) := hsb₀.trans_le (Finset.min'_le B_gt _ hmem_mem)
               simp [hlt, hsb]
-            · have hn_t : t ∉ Iio (μ.real (E j)) := not_lt.mpr hge
-              have hn_s : s ∉ Iio (μ.real (E j)) := not_lt.mpr (hge.trans hts)
-              simp [hn_t, hn_s]
-          · refine eventually_nhdsWithin_of_forall fun s (hs : t ≤ s) ↦ ?_
-            have hle_all : ∀ j : Fin m, μ.real (E j) ≤ t := fun j ↦ by
+            · have hn_u : u ∉ Iio (μ.real (E j)) := not_lt.mpr hge
+              have hn_s : s ∉ Iio (μ.real (E j)) := not_lt.mpr (hge.trans hus)
+              simp [hn_u, hn_s]
+          · refine eventually_nhdsWithin_of_forall fun s (hs : u ≤ s) ↦ ?_
+            have hle_all : ∀ j : Fin m, μ.real (E j) ≤ u := fun j ↦ by
               by_contra hlt
               exact hB ⟨μ.real (E j), Finset.mem_filter.mpr
                 ⟨Finset.mem_image_of_mem _ (Finset.mem_univ j), not_le.mp hlt⟩⟩
             dsimp only [χ₀]
             congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
-            have hn_t : t ∉ Iio (μ.real (E j)) := not_lt.mpr (hle_all j)
+            have hn_u : u ∉ Iio (μ.real (E j)) := not_lt.mpr (hle_all j)
             have hn_s : s ∉ Iio (μ.real (E j)) := not_lt.mpr ((hle_all j).trans hs)
-            simp [hn_t, hn_s]
+            simp [hn_u, hn_s]
         exact continuousWithinAt_const.congr_of_eventuallyEq hconst rfl
       have heq_dr := hχ_equi.decreasingRearrangement_eq
       rw [← congrFun heq_dr t]
@@ -1093,7 +1002,8 @@ theorem lintegral_decreasingRearrangement_mul_le (hμ : IsAtomless μ ∨ IsEqua
         congrFun (Measure.decreasingRearrangement_congr_ae (volume.restrict (Ioi (0 : ℝ)))
           (ae_restrict_of_forall_mem measurableSet_Ioi hχ_eq_Ioi)) t
       exact (hχ_eq_Ioi ht).trans
-        (hdr1.trans (Measure.decreasingRearrangement_Ioi_of_antitone hχ₀_anti ht hχ₀_cont)).symm
+        (hdr1.trans (Measure.decreasingRearrangement_eq_of_antitoneOn
+          (hχ₀_anti.antitoneOn _) hχ₀_cont ht)).symm
     have hl_step1 : (∫⁻ t in Ioi 0, μ.decreasingRearrangement (sf n) t *
           μ.decreasingRearrangement w t) =
         ∑ j : Fin m, ENNReal.ofReal (α j) *
@@ -1205,7 +1115,8 @@ theorem lintegral_decreasingRearrangement_mul_le (hμ : IsAtomless μ ∨ IsEqua
       (KoetheFunctionSpace.toAEEqFun (μ := μ) f).measurable.eNorm
     have h_eq : (fun ω ↦ ‖F ω‖ₑ) = fun ω ↦ ⨆ n, sf n ω := by
       ext ω; exact (SimpleFunc.iSup_eapprox_apply hF_enorm_meas ω).symm
-    rw [h_eq, μ.decreasingRearrangement_iSup (SimpleFunc.monotone_eapprox _) t, ENNReal.iSup_mul]
+    rw [h_eq, μ.decreasingRearrangement_iSup (SimpleFunc.monotone_eapprox _).directed_le t,
+      ENNReal.iSup_mul]
   rw [show (fun t ↦ μ.decreasingRearrangement (‖KoetheFunctionSpace.toAEEqFun (μ := μ) f ·‖ₑ) t *
       μ.decreasingRearrangement (‖h.val ·‖ₑ) t) =
       fun t ↦ μ.decreasingRearrangement (‖F ·‖ₑ) t * μ.decreasingRearrangement w t from rfl, hsup]
@@ -1236,13 +1147,15 @@ theorem integrableOn_decreasingRearrangement_mul (hμ : IsAtomless μ ∨ IsEqua
   have hmeas_h : Measurable drh := μ.measurable_decreasingRearrangement _
   have hae_fin_f : ∀ᵐ t ∂(volume.restrict (Ioi 0)), drf t < ∞ :=
     ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
-      μ.decreasingRearrangement_lt_top_of_pos
-        (KoetheFunctionSpace.toAEEqFun (μ := μ) f).measurable.eNorm
-        (fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs]) ht
+      μ.decreasingRearrangement_lt_top_of_superlevels
+        (KoetheFunctionSpace.toAEEqFun (μ := μ) f).measurable.eNorm.aemeasurable
+        (Eventually.of_forall fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs])
+        ENNReal.zero_ne_top (measure_ne_top μ _) ht
   have hae_fin_h : ∀ᵐ t ∂(volume.restrict (Ioi 0)), drh t < ∞ :=
     ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
-      μ.decreasingRearrangement_lt_top_of_pos h.val.measurable.eNorm
-        (fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs]) ht
+      μ.decreasingRearrangement_lt_top_of_superlevels h.val.measurable.eNorm.aemeasurable
+        (Eventually.of_forall fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs])
+        ENNReal.zero_ne_top (measure_ne_top μ _) ht
   have hbound : (∫⁻ t in Ioi 0, ‖(drf t).toReal * (drh t).toReal‖ₑ) < ∞ := by
     have h_eq : (fun t ↦ ‖(drf t).toReal * (drh t).toReal‖ₑ) =ᵐ[volume.restrict (Ioi 0)]
         fun t ↦ drf t * drh t := by
@@ -1313,13 +1226,15 @@ theorem integral_abs_mul_le_integral_decreasingRearrangement_mul_and_le
         fun t ↦ drf t * drh t := by
       have hae_fin_f : ∀ᵐ t ∂(volume.restrict (Ioi 0)), drf t < ∞ :=
         ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
-          μ.decreasingRearrangement_lt_top_of_pos
-            (KoetheFunctionSpace.toAEEqFun (μ := μ) f).measurable.eNorm
-            (fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs]) ht
+          μ.decreasingRearrangement_lt_top_of_superlevels
+            (KoetheFunctionSpace.toAEEqFun (μ := μ) f).measurable.eNorm.aemeasurable
+            (Eventually.of_forall fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs])
+            ENNReal.zero_ne_top (measure_ne_top μ _) ht
       have hae_fin_h : ∀ᵐ t ∂(volume.restrict (Ioi 0)), drh t < ∞ :=
         ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
-          μ.decreasingRearrangement_lt_top_of_pos h.val.measurable.eNorm
-            (fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs]) ht
+          μ.decreasingRearrangement_lt_top_of_superlevels h.val.measurable.eNorm.aemeasurable
+            (Eventually.of_forall fun ω ↦ by simp [Real.eNorm_eq_ofReal_abs])
+            ENNReal.zero_ne_top (measure_ne_top μ _) ht
       filter_upwards [hae_fin_f, hae_fin_h] with t hf_lt hh_lt
       rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg,
         ENNReal.ofReal_toReal hf_lt.ne, ENNReal.ofReal_toReal hh_lt.ne]

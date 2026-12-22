@@ -42,7 +42,7 @@ theorem FiniteGleasonFrame.exists_small_word_p_one (F : FiniteGleasonFrame S) {k
     (hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
         u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • X i)) :
     ∃ (M_div : ℕ) (C_step : ℝ), 1 ≤ M_div ∧ 0 < C_step ∧
       ∀ (v : ∀ n, seq.G n) (Y : LieSpace M.D),
@@ -51,7 +51,7 @@ theorem FiniteGleasonFrame.exists_small_word_p_one (F : FiniteGleasonFrame S) {k
         (∀ t : ℝ, ∃ g : M.liftSubgroup,
           UltraGroup.mk (fun n ↦
             v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) =
-            g.1.1 ∧
+            g.val.val ∧
           M.projL g = LieSpace.exp (t • Y)) →
         Y ∈ Submodule.span ℝ (Set.range X) →
         (∀ i, ∀ᶠ n in (ultraFilter : Filter ℕ),
@@ -206,7 +206,7 @@ theorem FiniteGleasonFrame.exists_small_word_uniform_Q (F : FiniteGleasonFrame S
     (hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
         u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • X i))
     {Cord ε : ℝ} (hCord : 0 < Cord) (hε : 0 < ε) :
     ∃ (Q : ℕ) (C_q : ℝ), 1 ≤ Q ∧ 0 < C_q ∧
@@ -216,7 +216,7 @@ theorem FiniteGleasonFrame.exists_small_word_uniform_Q (F : FiniteGleasonFrame S
         (∀ t : ℝ, ∃ g : M.liftSubgroup,
           UltraGroup.mk (fun n ↦
             v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) =
-            g.1.1 ∧
+            g.val.val ∧
           M.projL g = LieSpace.exp (t • Y)) →
         Y ∈ Submodule.span ℝ (Set.range X) →
         (∀ i, ∀ᶠ n in (ultraFilter : Filter ℕ),
@@ -409,8 +409,8 @@ theorem FiniteGleasonFrame.exists_separated_card_bound (F : FiniteGleasonFrame S
       have : s.card ≤ M_pig := le_max_right 1 s.card; omega
     obtain ⟨B, hBA, hBcard⟩ := Finset.exists_subset_card_eq hle
     let eB : Fin (s.card + 1) ≃ B := (B.equivFinOfCardEq hBcard).symm
-    refine ⟨fun i ↦ (eB i).1, fun i ↦ hA_rad _ (hBA (eB i).2), fun i j hij ↦ ?_⟩
-    exact hA_sep _ (hBA (eB i).2) _ (hBA (eB j).2)
+    refine ⟨fun i ↦ (eB i).val, fun i ↦ hA_rad _ (hBA (eB i).property), fun i j hij ↦ ?_⟩
+    exact hA_sep _ (hBA (eB i).property) _ (hBA (eB j).property)
       (fun hval ↦ hij (eB.injective (Subtype.ext hval)))
   let a : Fin (s.card + 1) → ∀ n, seq.G n := fun i n ↦
     if h : ∃ f : Fin (s.card + 1) → seq.G n,
@@ -471,7 +471,7 @@ theorem FiniteGleasonFrame.exists_separated_card_bound (F : FiniteGleasonFrame S
   have hvec_ex : ∀ i : Fin (s.card + 1),
       ∃ (g : M.liftSubgroup) (V : LieSpace M.D),
         ‖V‖ ≤ R_ball ∧
-        UltraGroup.mk (fun n ↦ a i n ^ N n) = g.1.1 ∧
+        UltraGroup.mk (fun n ↦ a i n ^ N n) = g.val.val ∧
         M.projL g = LieSpace.exp (t • V) := fun i ↦ by
     have hor : ∀ᶠ n in (ultraFilter : Filter ℕ),
         gleasonNorm (S.B n) (a i n) = 0 ∨ 0 < gleasonNorm (S.B n) (a i n) :=
@@ -538,7 +538,7 @@ theorem FiniteGleasonFrame.exists_separated_card_bound (F : FiniteGleasonFrame S
   let g_a : Fin (s.card + 1) → M.liftSubgroup := fun i ↦ (hvec_ex i).choose
   let V : Fin (s.card + 1) → LieSpace M.D := fun i ↦ (hvec_ex i).choose_spec.choose
   have hV_ball : ∀ i, ‖V i‖ ≤ R_ball := fun i ↦ (hvec_ex i).choose_spec.choose_spec.1
-  have hga_eq : ∀ i, UltraGroup.mk (fun n ↦ a i n ^ N n) = (g_a i).1.1 :=
+  have hga_eq : ∀ i, UltraGroup.mk (fun n ↦ a i n ^ N n) = (g_a i).val.val :=
     fun i ↦ (hvec_ex i).choose_spec.choose_spec.2.1
   have hga_proj : ∀ i, M.projL (g_a i) = LieSpace.exp (t • V i) :=
     fun i ↦ (hvec_ex i).choose_spec.choose_spec.2.2
@@ -553,16 +553,16 @@ theorem FiniteGleasonFrame.exists_separated_card_bound (F : FiniteGleasonFrame S
   have hcard_lt : Fintype.card s < Fintype.card (Fin (s.card + 1)) := by simp
   obtain ⟨i, j, hij, hbuck⟩ := Fintype.exists_ne_map_eq_of_card_lt bucket hcard_lt
   have hV_close : ‖V j - V i‖ < ε_sep := by
-    have hi_ball : dist (V i) (bucket i).1 < ε_sep / 2 := (hV_mem_s i).choose_spec.2
-    have hj_ball : dist (V j) (bucket j).1 < ε_sep / 2 := (hV_mem_s j).choose_spec.2
+    have hi_ball : dist (V i) (bucket i).val < ε_sep / 2 := (hV_mem_s i).choose_spec.2
+    have hj_ball : dist (V j) (bucket j).val < ε_sep / 2 := (hV_mem_s j).choose_spec.2
     rw [hbuck] at hi_ball
     rw [← dist_eq_norm]
-    have htri := dist_triangle_right (V j) (V i) (bucket j).1
+    have htri := dist_triangle_right (V j) (V i) (bucket j).val
     linarith
   let gz : M.liftSubgroup := (g_a i)⁻¹ * g_a j
   let z : ∀ n, seq.G n := fun n ↦ ((a i n)⁻¹) ^ N n * (a j n) ^ N n
-  have hgz_eq : UltraGroup.mk z = gz.1.1 := by
-    have h1 : gz.1.1 = ((g_a i).1.1)⁻¹ * (g_a j).1.1 := rfl
+  have hgz_eq : UltraGroup.mk z = gz.val.val := by
+    have h1 : gz.val.val = ((g_a i).val.val)⁻¹ * (g_a j).val.val := rfl
     rw [h1, ← hga_eq i, ← hga_eq j]
     refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
     dsimp only [z]; rw [inv_pow]

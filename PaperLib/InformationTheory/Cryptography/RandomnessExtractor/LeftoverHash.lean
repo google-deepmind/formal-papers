@@ -40,6 +40,11 @@ alphabets, proved under standard Lean axioms, together with concrete finite-fiel
   `PaperLib.InformationTheory.isStrongSeededExtractor_gfLinearHashProj`.
 - `PaperLib.InformationTheory.exists_isMinEntropySource_statisticalDistance_ge`,
   `PaperLib.InformationTheory.not_isStrongSeededExtractor_of_lt_card`.
+
+## References
+
+* Hayder Tirmazi, *Random Number Generation from Pulsars*, arXiv:2502.18430 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -449,7 +454,7 @@ theorem IsUniversalHashFinset.isStrongSeededExtractor_half_of_two_pow {U V : Typ
     (hV : Fintype.card V = 2 ^ m) {k ε : ℝ} (hε : 0 < ε)
     (hm : (m : ℝ) ≤ k - 2 * Real.logb 2 (1 / ε)) :
     @IsStrongSeededExtractor U ↥ℋ V _ _ _ hℋ.nonempty_coe _ _ k (ε / 2)
-      (fun x (h : ↥ℋ) ↦ h.1 x) := by
+      (fun x (h : ↥ℋ) ↦ h.val x) := by
   have : Nonempty ↥ℋ := hℋ.nonempty_coe
   have hfam := hℋ.isUniversalHashFamily_of_equiv (Equiv.refl ↥ℋ)
   exact hfam.isStrongSeededExtractor_half_of_two_pow hV hε hm
@@ -462,7 +467,7 @@ theorem IsUniversalHashFinset.isStrongSeededExtractor_half_of_equiv {U V : Type*
     {d m : ℕ} {ℋ : Finset (U → V)} (hℋ : IsUniversalHashFinset d ℋ)
     (e : (Fin d → Bool) ≃ ↥ℋ) (hV : Fintype.card V = 2 ^ m)
     {k ε : ℝ} (hε : 0 < ε) (hm : (m : ℝ) ≤ k - 2 * Real.logb 2 (1 / ε)) :
-    IsStrongSeededExtractor k (ε / 2) (fun x s ↦ (e s).1 x) := by
+    IsStrongSeededExtractor k (ε / 2) (fun x s ↦ (e s).val x) := by
   have : Nonempty ↥ℋ := hℋ.nonempty_coe
   exact (hℋ.isStrongSeededExtractor_half_of_two_pow hV hε hm).comp_seed_equiv e
 

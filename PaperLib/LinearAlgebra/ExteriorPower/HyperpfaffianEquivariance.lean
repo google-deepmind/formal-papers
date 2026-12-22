@@ -51,6 +51,11 @@ commutative ring `R`:
 * `exteriorPower.hyperpfaffian_four_two_witness`,
   `exteriorPower.exists_mul_self_eq_zero_and_hyperpfaffian_ne_zero`: concrete degree-`4` witness
   and characteristic-`2` torsion sharpness counterexample.
+
+## References
+
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ private theorem basis_repr_sum_smul {N ι : Type*} [AddCommGroup N] [Module R N]
   · simp [Module.Basis.coord_apply]
   · intro t _ ht
     rw [map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
-      ite_eq_right ht, smul_zero]
+      ite_eq_right ht.symm, smul_zero]
   · simp
 
 private theorem orderEmbOfFin_univ_eq {n m : ℕ}
@@ -418,7 +423,10 @@ theorem hyperpfaffian_diagonal {L m : ℕ} (hL0 : 0 < L)
     rw [← Module.Basis.coord_apply, map_sum]
     refine Finset.sum_congr rfl fun r _ ↦ by
       rw [blockBasis_def, map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul,
-        Finsupp.single_apply]; split_ifs <;> simp
+        Finsupp.single_apply]
+      by_cases h : blockSubset L m r = s
+      · simp [h]
+      · simp [h, Ne.symm h]
   rw [hfun]; exact hyperpfaffianCoeff_diagonal hL0 c
 
 /-- **Upper-ones bivector hyperpfaffian.** Over any commutative ring `R`, the degree-`2`
@@ -648,8 +656,8 @@ theorem hyperpfaffianCoeff_rev {L m : ℕ} (hL : Even L)
       simp only [LinearMap.toMatrix_apply, f, LinearEquiv.coe_toLinearMap,
         Module.Basis.equiv_apply, Module.Basis.repr_self, Finsupp.single_apply,
         Matrix.submatrix_apply, Matrix.one_apply, id_eq, Fin.revPerm_apply]
-      have hiff : j.rev = i ↔ i.rev = j :=
-        ⟨fun h ↦ by rw [← h, Fin.rev_rev], fun h ↦ by rw [← h, Fin.rev_rev]⟩
+      have hiff : i = j.rev ↔ i.rev = j :=
+        ⟨fun h ↦ by rw [h, Fin.rev_rev], fun h ↦ by rw [← h, Fin.rev_rev]⟩
       simp [hiff]
     rw [hmat, Matrix.det_permute, Matrix.det_one, mul_one]
   have hpow_u : (Equiv.Perm.sign (Fin.revPerm (n := L))) ^ m =

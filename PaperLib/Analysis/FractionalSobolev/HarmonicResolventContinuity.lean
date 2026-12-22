@@ -6,14 +6,22 @@ import Mathlib.Analysis.Fourier.Convolution
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Topology.Sequences
 import PaperLib.Analysis.FractionalSobolev.HarmonicMorseStability
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Norm Continuity of the Fractional Harmonic Birman–Schwinger Resolvent
@@ -33,6 +41,9 @@ whenever `0 < s₀ ≤ 1` and `IsHarmonicSobolevSubcritical E s₀ q`.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer-Verlag, Berlin (1995),
   Ch. VI, §§2–3.
 * K. Yosida, *Functional Analysis*, 6th ed., Springer-Verlag, Berlin (1980), Ch. IX, §11.
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -131,67 +142,6 @@ private theorem norm_harmonicResolventSolution_le [Nontrivial E] {s₀ s q : ℝ
   · exact le_of_mul_le_mul_right (by simpa [sq] using hle_norm)
       (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hu0))
 
-private lemma fourier_convolutionLp_ae_eq {k : E → ℝ} (hk : Integrable k volume)
-    (g : Lp ℂ 2 (volume : Measure E)) :
-    (𝓕 (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume g) :
-        Lp ℂ 2 (volume : Measure E)) =ᵐ[volume]
-      fun ξ ↦ 𝓕 (fun x : E ↦ (k x : ℂ)) ξ * (𝓕 g : Lp ℂ 2 (volume : Measure E)) ξ := by
-  have hmk_bdd : MemLp (fun ξ : E ↦ 𝓕 (fun x : E ↦ (k x : ℂ)) ξ) (⊤ : ℝ≥0∞) volume :=
-    memLp_top_of_bound (hk.ofReal.continuous_fourier.aestronglyMeasurable) (∫ x, ‖(k x : ℂ)‖)
-      (.of_forall fun ξ ↦ VectorFourier.norm_fourierIntegral_le_integral_norm _ _ _ _ _)
-  set m : Lp ℂ (⊤ : ℝ≥0∞) (volume : Measure E) := hmk_bdd.toLp _
-  have hT_eq : (fun u : Lp ℂ 2 (volume : Measure E) ↦
-        TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume u) =
-      fun u ↦ Lp.fourierMultiplierCLM (E := E) ℂ m u := by
-    refine (SchwartzMap.denseRange_toLpCLM (E := E) (F := ℂ) (p := 2) (μ := volume)
-      ENNReal.ofNat_ne_top).equalizer
-      (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume).continuous
-      (Lp.fourierMultiplierCLM (E := E) ℂ m).continuous (funext fun φ ↦ ?_)
-    change TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume (φ.toLp 2) =
-      Lp.fourierMultiplierCLM (E := E) ℂ m (φ.toLp 2)
-    apply (Lp.fourierTransformₗᵢ E ℂ).injective
-    change 𝓕 (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume (φ.toLp 2)) =
-      𝓕 (Lp.fourierMultiplierCLM (E := E) ℂ m (φ.toLp 2))
-    rw [Lp.fourier_fourierMultiplierCLM]
-    have hφ_toLp : φ.toLp 2 = (φ.memLp 2).toLp (φ : E → ℂ) :=
-      Lp.ext ((φ.coeFn_toLp 2 volume).trans (φ.memLp 2).coeFn_toLp.symm)
-    have hconv_eq : (fun x : E ↦ ∫ y : E, k (x - y) • φ y) =
-        convolution (fun x : E ↦ (k x : ℂ)) (φ : E → ℂ)
-          (ContinuousLinearMap.mul ℂ ℂ) volume := by
-      ext x; rw [convolution_def]; simp only [ContinuousLinearMap.mul_apply']
-      rw [← integral_sub_left_eq_self (fun y ↦ (k y : ℂ) * φ (x - y)) volume x]
-      exact integral_congr_ae (.of_forall fun y ↦ by simp [Complex.real_smul, sub_sub_cancel])
-    have hconv_int : Integrable (fun x : E ↦ ∫ y : E, k (x - y) • φ y) volume :=
-      hconv_eq ▸ hk.ofReal.integrable_convolution (ContinuousLinearMap.mul ℂ ℂ) φ.integrable
-    have hconv_ae : (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume
-        (φ.toLp 2) : E → ℂ) =ᵐ[volume] fun x ↦ ∫ y : E, k (x - y) • φ y := by
-      rw [hφ_toLp]
-      filter_upwards [TauCeti.convolutionLp_ae_eq_convolution (F := ℂ)
-        (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) hk (φ.memLp 2)] with x hx
-      rw [hx, convolution_lsmul_swap]
-    have hconv_memLp2 : MemLp (fun x : E ↦ ∫ y : E, k (x - y) • φ y) 2 volume :=
-      (Lp.memLp _).ae_eq hconv_ae
-    have hL_ae : ((𝓕 (TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume
-        (φ.toLp 2)) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
-        fun ξ ↦ 𝓕 (fun x : E ↦ (k x : ℂ)) ξ * 𝓕 (φ : E → ℂ) ξ := by
-      have h1 : TauCeti.convolutionLp (F := ℂ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) k volume
-          (φ.toLp 2) = hconv_memLp2.toLp _ :=
-        Lp.ext (hconv_ae.trans hconv_memLp2.coeFn_toLp.symm)
-      rw [h1]
-      filter_upwards [hconv_int.coeFn_fourier_toLp hconv_memLp2] with ξ hξ
-      rw [hξ, hconv_eq]
-      convert Real.fourier_mul_convolution_eq hk.ofReal φ.integrable ξ using 2
-    have hR_ae : ((m • 𝓕 (φ.toLp 2) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
-        fun ξ ↦ 𝓕 (fun x : E ↦ (k x : ℂ)) ξ * 𝓕 (φ : E → ℂ) ξ := by
-      filter_upwards [Lp.coeFn_lpSMul (r := 2) m (𝓕 (φ.toLp 2)), hmk_bdd.coeFn_toLp,
-        φ.integrable.coeFn_fourier_toLp (φ.memLp 2)] with ξ h1 h2 h3
-      rw [h1]
-      change (m : E → ℂ) ξ * (𝓕 (φ.toLp 2) : Lp ℂ 2 volume) ξ = _
-      rw [h2, hφ_toLp, h3]
-    exact Lp.ext (hL_ae.trans hR_ae.symm)
-  rw [congrFun hT_eq g, Lp.fourier_fourierMultiplierCLM]
-  filter_upwards [Lp.coeFn_lpSMul (r := 2) m (𝓕 g), hmk_bdd.coeFn_toLp] with ξ h1 h2
-  rw [h1]; change (m : E → ℂ) ξ * (𝓕 g : Lp ℂ 2 volume) ξ = _; rw [h2]
 
 private lemma ofReal_compLp_convolutionLp {k : E → ℝ} (hk : Integrable k volume)
     (f : Lp ℝ 2 (volume : Measure E)) :
@@ -422,9 +372,10 @@ private lemma exists_gaussianMollify_bound {s : ℝ} (hs : 0 < s) (hs₁ : s ≤
     have hf_four : (𝓕 (Complex.ofRealCLM.compLp f) : Lp ℂ 2 (volume : Measure E)) =ᵐ[volume]
         fun ξ : E ↦ (Real.exp (-(π ^ 2 * ‖ξ‖ ^ 2 / a)) : ℂ) * v.toFracSobolev.fourierLp ξ := by
       have h1 := ofReal_compLp_convolutionLp hk_int v.toFracSobolev.toLp
-      have h2 := fourier_convolutionLp_ae_eq hk_int (Complex.ofRealCLM.compLp v.toFracSobolev.toLp)
+      have h2 := TauCeti.coeFn_fourier_convolutionLp hk_int
+        (Complex.ofRealCLM.compLp v.toFracSobolev.toLp)
       filter_upwards [h2] with ξ hξ
-      rw [h1, hξ, fourier_gaussianKernel ha0 ξ, fourierLp_def]
+      rw [h1, hξ, smul_eq_mul, fourier_gaussianKernel ha0 ξ, fourierLp_def]
     have hmem_sob1 : TemperedDistribution.MemSobolev 1 2
         (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp f)) := by
       rw [memSobolev_iff_memLp_rpow_smul_fourier zero_le_one f]
@@ -657,11 +608,11 @@ private lemma exists_gaussianMollify_bound {s : ℝ} (hs : 0 < s) (hs₁ : s ≤
       fun n ↦ by
         have hn : 0 < (n : ℝ) + 1 := by positivity
         have h1 := ofReal_compLp_convolutionLp (integrable_gaussianKernel hn) v.toFracSobolev.toLp
-        have h2 := fourier_convolutionLp_ae_eq (integrable_gaussianKernel hn)
+        have h2 := TauCeti.coeFn_fourier_convolutionLp (integrable_gaussianKernel hn)
           (Complex.ofRealCLM.compLp v.toFracSobolev.toLp)
         filter_upwards [h2] with ξ hξ
         dsimp only [g_seq]
-        rw [h1, hξ, fourier_gaussianKernel hn ξ, fourierLp_def]
+        rw [h1, hξ, smul_eq_mul, fourier_gaussianKernel hn ξ, fourierLp_def]
     have hnorm_sq_lim : Tendsto (fun n : ℕ ↦
         ‖TauCeti.convolutionLp (F := ℝ) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)
           (gaussianKernel ((n : ℝ) + 1)) volume v.toFracSobolev.toLp -

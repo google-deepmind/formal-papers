@@ -7,10 +7,11 @@ module
 
 public import PaperLib.RepresentationTheory.ClassicalGroups.UnitaryWeylIntegration
 public import Mathlib.MeasureTheory.Group.Circle
+public import TauCeti.Analysis.Matrix.UnitaryGroup.CircleCover
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationality
 
 import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.CentralCharacter
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Classification
 
@@ -30,7 +31,7 @@ group `Matrix.specialUnitaryGroup (Fin N) ℂ` equipped with its normalized Haar
    `TauCeti.rationalToSpecialUnitaryContRep`, and `TauCeti.specialUnitaryWeylChar`, together with
    determinant-shift invariance on `SU(N)`.
 3. **Haar measure factorization `Circle × SU(N) →* U(N)`**: `TauCeti.scalarUnitary` and the
-   continuous surjective homomorphism `TauCeti.circleMulSUHom`, proving that
+   continuous surjective homomorphism `TauCeti.circleProdSpecialUnitary`, proving that
    `(haarProb Circle).prod (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ))` pushes forward
    to `haarProb (Matrix.unitaryGroup (Fin N) ℂ)`.
 4. **Irreducibility, inequivalence, and Schur orthogonality**: irreducibility of restricted
@@ -48,8 +49,8 @@ group `Matrix.specialUnitaryGroup (Fin N) ℂ` equipped with its normalized Haar
   `TauCeti.rationalToSpecialUnitaryContRep`, `TauCeti.specialUnitaryWeylChar`,
   `TauCeti.specialUnitaryWeylChar_def`, `TauCeti.specialUnitaryWeylChar_apply`,
   `TauCeti.isClassFunction_specialUnitaryWeylChar`, `TauCeti.specialUnitaryWeylChar_shift`.
-* **Haar factorization**: `TauCeti.circleMulSUHom`, `TauCeti.circleMulSUHom_surjective`,
-  `TauCeti.measurePreserving_circleMulSUHom`, `TauCeti.map_circleMulSUHom_haarProb`,
+* **Haar factorization**: `TauCeti.measurePreserving_circleProdSpecialUnitary`,
+  `TauCeti.map_circleProdSpecialUnitary_haarProb`,
   `TauCeti.integral_haarProb_unitaryGroup_eq_prod_circle_specialUnitaryGroup`.
 * **Irreducibility and Schur orthogonality**:
   `TauCeti.isIrreducible_rationalToSpecialUnitaryContRep`,
@@ -61,6 +62,11 @@ group `Matrix.specialUnitaryGroup (Fin N) ℂ` equipped with its normalized Haar
   `TauCeti.exists_not_isSUDominantWeight_two`,
   `TauCeti.integral_haarProb_specialUnitaryGroup_two_trace`,
   `TauCeti.integral_haarProb_specialUnitaryGroup_two_norm_sq_trace`.
+
+## References
+
+* Thibaut Lemoine, *Almost flat highest weights and application to Wilson loops on compact
+  surfaces*, arXiv:2303.11286 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +103,7 @@ theorem isSUDominantWeight_zero (l : DominantWeight 0) : IsSUDominantWeight 0 l 
 /-- In positive rank `N + 1`, `IsSUDominantWeight (N + 1) l` holds iff the last coordinate
 `l.1 (Fin.last N)` vanishes. -/
 theorem isSUDominantWeight_succ_iff (N : ℕ) (l : DominantWeight (N + 1)) :
-    IsSUDominantWeight (N + 1) l ↔ l.1 (Fin.last N) = 0 := by
+    IsSUDominantWeight (N + 1) l ↔ l.val (Fin.last N) = 0 := by
   rw [isSUDominantWeight_iff, DominantWeight.detShift_succ]
 
 /-- Every `SU(N)` dominant weight is polynomial (all entries are nonnegative). -/
@@ -118,8 +124,8 @@ theorem suWeightShift_def (N : ℕ) (l : DominantWeight N) :
 /-- Entrywise formula for `TauCeti.suWeightShift`. -/
 @[simp, grind =]
 theorem suWeightShift_apply (N : ℕ) (l : DominantWeight N) (i : Fin N) :
-    (suWeightShift N l).1 i = l.1 i - l.detShift :=
-  sub_eq_add_neg (l.1 i) l.detShift
+    (suWeightShift N l).val i = l.val i - l.detShift :=
+  sub_eq_add_neg (l.val i) l.detShift
 
 /-- `TauCeti.suWeightShift N l` always satisfies `TauCeti.IsSUDominantWeight N`. -/
 theorem isSUDominantWeight_suWeightShift (N : ℕ) (l : DominantWeight N) :
@@ -138,13 +144,14 @@ theorem suWeightShift_eq_self_of_isSUDominantWeight {N : ℕ} {l : DominantWeigh
 `({l : DominantWeight N // IsSUDominantWeight N l} × ℤ) ≃ DominantWeight N`. -/
 def suDominantWeightEquiv (N : ℕ) (hN : 0 < N) :
     ({l : DominantWeight N // IsSUDominantWeight N l} × ℤ) ≃ DominantWeight N where
-  toFun p := p.1.1.shift p.2
+  toFun p := p.1.val.shift p.2
   invFun l := (⟨suWeightShift N l, isSUDominantWeight_suWeightShift N l⟩, l.detShift)
   left_inv p := by
     cases N with
     | zero => exact absurd hN (lt_irrefl 0)
     | succ m =>
-      have hp : p.1.1.1 (Fin.last m) = 0 := (isSUDominantWeight_succ_iff m p.1.1).mp p.1.2
+      have hp : p.1.val.val (Fin.last m) = 0 :=
+          (isSUDominantWeight_succ_iff m p.1.val).mp p.1.property
       ext i
       · simp [suWeightShift_def, hp]
       · simp [hp]
@@ -155,7 +162,7 @@ def suDominantWeightEquiv (N : ℕ) (hN : 0 < N) :
 @[simp, grind =]
 theorem suDominantWeightEquiv_apply (N : ℕ) (hN : 0 < N)
     (p : {l : DominantWeight N // IsSUDominantWeight N l} × ℤ) :
-    suDominantWeightEquiv N hN p = p.1.1.shift p.2 := (rfl)
+    suDominantWeightEquiv N hN p = p.1.val.shift p.2 := (rfl)
 
 /-- Inverse application of `TauCeti.suDominantWeightEquiv`. -/
 @[simp, grind =]
@@ -206,7 +213,7 @@ theorem suToUHom_injective (N : ℕ) : Function.Injective (suToUHom N) :=
 /-- `TauCeti.suToUHom N` is continuous. -/
 @[fun_prop]
 theorem continuous_suToUHom (N : ℕ) : Continuous (suToUHom N) :=
-  continuous_induced_rng.mpr continuous_subtype_val
+  continuous_induced_rng.mpr continuous_subtypeVal
 
 /-- Central scalar embedding `Circle →* U(N)` sending `z` to the scalar matrix `z • 1`. -/
 noncomputable def scalarUnitary (N : ℕ) : Circle →* Matrix.unitaryGroup (Fin N) ℂ where
@@ -245,47 +252,12 @@ theorem scalarUnitary_commute (N : ℕ) (z : Circle) (U : Matrix.unitaryGroup (F
     (U : _root_.Matrix (Fin N) (Fin N) ℂ) * (scalarUnitary N z : _root_.Matrix (Fin N) (Fin N) ℂ)
   rw [coe_scalarUnitary, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, one_mul, mul_one]
 
-/-- The multiplication homomorphism `Circle × SU(N) →* U(N)` sending `(z, V)` to
-`scalarUnitary N z * suToUHom N V`. -/
-noncomputable def circleMulSUHom (N : ℕ) :
-    Circle × Matrix.specialUnitaryGroup (Fin N) ℂ →* Matrix.unitaryGroup (Fin N) ℂ where
-  toFun p := scalarUnitary N p.1 * suToUHom N p.2
-  map_one' := by simp
-  map_mul' p q := by
-    simp only [Prod.fst_mul, Prod.snd_mul, map_mul]
-    calc scalarUnitary N p.1 * scalarUnitary N q.1 * (suToUHom N p.2 * suToUHom N q.2)
-        = scalarUnitary N p.1 * (scalarUnitary N q.1 * suToUHom N p.2) * suToUHom N q.2 := by
-            group
-      _ = scalarUnitary N p.1 * (suToUHom N p.2 * scalarUnitary N q.1) * suToUHom N q.2 := by
-            rw [(scalarUnitary_commute N q.1 (suToUHom N p.2)).eq]
-      _ = scalarUnitary N p.1 * suToUHom N p.2 * (scalarUnitary N q.1 * suToUHom N q.2) := by
-            group
-
-/-- Definitional unfolding of `TauCeti.circleMulSUHom`. -/
-theorem circleMulSUHom_def (N : ℕ) (p : Circle × Matrix.specialUnitaryGroup (Fin N) ℂ) :
-    circleMulSUHom N p = scalarUnitary N p.1 * suToUHom N p.2 := (rfl)
-
-/-- Pointwise evaluation of `TauCeti.circleMulSUHom`. -/
-@[simp, grind =]
-theorem circleMulSUHom_apply (N : ℕ) (z : Circle) (V : Matrix.specialUnitaryGroup (Fin N) ℂ) :
-    circleMulSUHom N (z, V) = scalarUnitary N z * suToUHom N V := (rfl)
-
-/-- `TauCeti.circleMulSUHom N` is continuous. -/
-@[fun_prop]
-theorem continuous_circleMulSUHom (N : ℕ) : Continuous (circleMulSUHom N) :=
-  ((continuous_scalarUnitary N).comp continuous_fst).mul
-    ((continuous_suToUHom N).comp continuous_snd)
-
-/-- `TauCeti.circleMulSUHom N` is surjective onto `Matrix.unitaryGroup (Fin N) ℂ` for every
-`N : ℕ`. -/
-theorem circleMulSUHom_surjective (N : ℕ) : Function.Surjective (circleMulSUHom N) := by
-  intro U
-  obtain ⟨c, hc⟩ := _root_.Matrix.exists_circle_smul_mem_specialUnitaryGroup U
-  refine ⟨(c⁻¹, ⟨(c : ℂ) • (U : _root_.Matrix (Fin N) (Fin N) ℂ), hc⟩), Subtype.ext ?_⟩
-  rw [circleMulSUHom_apply, Submonoid.coe_mul, coe_scalarUnitary, coe_suToUHom]
-  simp only [Circle.coe_inv_eq_conj, Algebra.smul_mul_assoc, one_mul, smul_smul]
-  rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq, Circle.norm_coe, one_pow,
-    Complex.ofReal_one, one_smul]
+private theorem circleProdSpecialUnitary_eq_scalarUnitary_mul_suToUHom (N : ℕ) (z : Circle)
+    (V : Matrix.specialUnitaryGroup (Fin N) ℂ) :
+    circleProdSpecialUnitary (n := Fin N) (z, V) = scalarUnitary N z * suToUHom N V := by
+  apply Subtype.ext
+  rw [coe_circleProdSpecialUnitary_apply, Submonoid.coe_mul, coe_scalarUnitary, coe_suToUHom,
+    Algebra.smul_mul_assoc, one_mul]
 
 private theorem isMulLeftInvariant_prod_haarProb (N : ℕ) :
     ((haarProb Circle).prod
@@ -298,30 +270,33 @@ private theorem isMulLeftInvariant_prod_haarProb (N : ℕ) :
       measurePreserving_mul_left (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ)) p.2
     exact (h1.prod h2).map_eq
 
-/-- **Haar measure pushforward from `Circle × SU(N)` to `U(N)`**: `TauCeti.circleMulSUHom N` is
-measure-preserving from `(haarProb Circle).prod (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ))`
-to `haarProb (Matrix.unitaryGroup (Fin N) ℂ)` for every `N : ℕ` (including `N = 0`, where both
+/-- **Haar measure pushforward from `Circle × SU(N)` to `U(N)`**:
+`TauCeti.circleProdSpecialUnitary` is measure-preserving from
+`(haarProb Circle).prod (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ))` to
+`haarProb (Matrix.unitaryGroup (Fin N) ℂ)` for every `N : ℕ` (including `N = 0`, where both
 `U(0)` and `SU(0)` are singletons). -/
-theorem measurePreserving_circleMulSUHom (N : ℕ) :
-    MeasurePreserving (circleMulSUHom N)
+theorem measurePreserving_circleProdSpecialUnitary (N : ℕ) :
+    MeasurePreserving (circleProdSpecialUnitary (n := Fin N))
       ((haarProb Circle).prod (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ)))
       (haarProb (Matrix.unitaryGroup (Fin N) ℂ)) := by
   let μ₀ : Measure (Circle × Matrix.specialUnitaryGroup (Fin N) ℂ) :=
     (haarProb Circle).prod (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ))
-  have hmeas : Measurable (circleMulSUHom N) := (continuous_circleMulSUHom N).measurable
+  have hmeas : Measurable (circleProdSpecialUnitary (n := Fin N)) :=
+    continuous_circleProdSpecialUnitary.measurable
   have : μ₀.IsMulLeftInvariant := isMulLeftInvariant_prod_haarProb N
-  have hinv_map : (Measure.map (circleMulSUHom N) μ₀).IsMulLeftInvariant :=
-    isMulLeftInvariant_map (circleMulSUHom N).toMulHom hmeas (circleMulSUHom_surjective N)
+  have hinv_map : (Measure.map (circleProdSpecialUnitary (n := Fin N)) μ₀).IsMulLeftInvariant :=
+    isMulLeftInvariant_map (circleProdSpecialUnitary (n := Fin N)).toMulHom hmeas
+      circleProdSpecialUnitary_surjective
   refine ⟨hmeas, Measure.isMulLeftInvariant_eq_of_measure_univ_eq _ _ ?_⟩
   rw [Measure.map_apply hmeas MeasurableSet.univ, Set.preimage_univ, measure_univ, measure_univ]
 
-/-- Pushforward identity for `TauCeti.circleMulSUHom N`: the product of the normalized Haar
+/-- Pushforward identity for `TauCeti.circleProdSpecialUnitary`: the product of the normalized Haar
 measures on `Circle` and `SU(N)` pushes forward to the normalized Haar measure on `U(N)`. -/
-theorem map_circleMulSUHom_haarProb (N : ℕ) :
-    Measure.map (circleMulSUHom N)
+theorem map_circleProdSpecialUnitary_haarProb (N : ℕ) :
+    Measure.map (circleProdSpecialUnitary (n := Fin N))
         ((haarProb Circle).prod (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ))) =
       haarProb (Matrix.unitaryGroup (Fin N) ℂ) :=
-  (measurePreserving_circleMulSUHom N).map_eq
+  (measurePreserving_circleProdSpecialUnitary N).map_eq
 
 /-- **Integral factorization `U(N) = Circle · SU(N)`**: for any continuous function
 `f : Matrix.unitaryGroup (Fin N) ℂ → E` into a normed space `E`, integrating `f` over `U(N)`
@@ -330,19 +305,20 @@ theorem integral_haarProb_unitaryGroup_eq_prod_circle_specialUnitaryGroup {N : �
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : Matrix.unitaryGroup (Fin N) ℂ → E) (hf : Continuous f) :
     ∫ U, f U ∂haarProb (Matrix.unitaryGroup (Fin N) ℂ) =
-      ∫ z, ∫ V, f (circleMulSUHom N (z, V))
+      ∫ z, ∫ V, f (circleProdSpecialUnitary (n := Fin N) (z, V))
         ∂haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ) ∂haarProb Circle := by
   have hint : Integrable (fun p : Circle × Matrix.specialUnitaryGroup (Fin N) ℂ ↦
-      f (circleMulSUHom N p))
+      f (circleProdSpecialUnitary (n := Fin N) p))
       ((haarProb Circle).prod (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ))) :=
-    (hf.comp (continuous_circleMulSUHom N)).integrable_of_hasCompactSupport
+    (hf.comp continuous_circleProdSpecialUnitary).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  have hint_u : Integrable f (Measure.map (circleMulSUHom N)
+  have hint_u : Integrable f (Measure.map (circleProdSpecialUnitary (n := Fin N))
       ((haarProb Circle).prod (haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ)))) := by
-    rw [map_circleMulSUHom_haarProb N]
+    rw [map_circleProdSpecialUnitary_haarProb N]
     exact hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  rw [← map_circleMulSUHom_haarProb N,
-    integral_map (continuous_circleMulSUHom N).measurable.aemeasurable hint_u.aestronglyMeasurable,
+  rw [← map_circleProdSpecialUnitary_haarProb N,
+    integral_map continuous_circleProdSpecialUnitary.measurable.aemeasurable
+      hint_u.aestronglyMeasurable,
     integral_prod _ hint]
 
 /-- For `N = 0`, `SU(0)` is a singleton and its Haar probability measure is `Measure.dirac 1`. -/
@@ -502,7 +478,8 @@ theorem specialUnitaryWeylChar_shift (N : ℕ) (l : DominantWeight N) (m : ℤ) 
     specialUnitaryWeylChar N (l.shift m) = specialUnitaryWeylChar N l := by
   ext V
   rw [specialUnitaryWeylChar_eq_unitaryWeylChar, specialUnitaryWeylChar_eq_unitaryWeylChar,
-    unitaryWeylChar_shift, coe_suToUHom, (_root_.Matrix.mem_specialUnitaryGroup_iff.mp V.2).2,
+    unitaryWeylChar_shift, coe_suToUHom,
+        (_root_.Matrix.mem_specialUnitaryGroup_iff.mp V.property).2,
     one_zpow, one_mul]
 
 /-- Replacing `l` by its canonical `SU(N)`-normalized shift `suWeightShift N l` leaves
@@ -544,15 +521,16 @@ theorem specialUnitaryWeylChar_inv (N : ℕ) (l : DominantWeight N)
   exact ContRepresentation.character_apply_inv πu hπu he V
 
 /-- Character factorization on `Circle × SU(N)`: evaluating `unitaryWeylChar N l` at
-`circleMulSUHom N (z, V)` pulls out the central character `(z : ℂ) ^ (∑ i, l.1 i)`. -/
-theorem unitaryWeylChar_circleMulSUHom (N : ℕ) (l : DominantWeight N) (z : Circle)
+`circleProdSpecialUnitary (z, V)` pulls out the central character `(z : ℂ) ^ (∑ i, l.1 i)`. -/
+theorem unitaryWeylChar_circleProdSpecialUnitary (N : ℕ) (l : DominantWeight N) (z : Circle)
     (V : Matrix.specialUnitaryGroup (Fin N) ℂ) :
-    unitaryWeylChar N l (circleMulSUHom N (z, V)) =
-      (z : ℂ) ^ (∑ i : Fin N, l.1 i) * specialUnitaryWeylChar N l V := by
+    unitaryWeylChar N l (circleProdSpecialUnitary (n := Fin N) (z, V)) =
+      (z : ℂ) ^ (∑ i : Fin N, l.val i) * specialUnitaryWeylChar N l V := by
   have hρ := isRationalRep_rationalWeylRep N l
   have : Module.Finite ℂ _ := hρ.finite
   have : (rationalWeylRep ℂ N l).IsIrreducible := isIrreducible_rationalWeylRep ℂ N l
-  rw [unitaryWeylChar_apply, specialUnitaryWeylChar_apply, circleMulSUHom_apply,
+  rw [unitaryWeylChar_apply, specialUnitaryWeylChar_apply,
+    circleProdSpecialUnitary_eq_scalarUnitary_mul_suToUHom,
     Unitary.toUnits.map_mul, toUnits_scalarUnitary]
   change LinearMap.trace ℂ _ ((rationalWeylRep ℂ N l (
       _root_.Matrix.GeneralLinearGroup.scalar (Fin N) (Circle.toUnits z) *
@@ -560,7 +538,7 @@ theorem unitaryWeylChar_circleMulSUHom (N : ℕ) (l : DominantWeight N) (z : Cir
   have hmap : (rationalWeylRep ℂ N l (
       _root_.Matrix.GeneralLinearGroup.scalar (Fin N) (Circle.toUnits z) *
         Unitary.toUnits (suToUHom N V)) : _ →ₗ[ℂ] _) =
-      ((z : ℂ) ^ (∑ i : Fin N, l.1 i)) •
+      ((z : ℂ) ^ (∑ i : Fin N, l.val i)) •
         (rationalWeylRep ℂ N l (Unitary.toUnits (suToUHom N V)) : _ →ₗ[ℂ] _) := by
     ext v
     rw [map_mul, _root_.mul_apply_eq_comp, LinearMap.smul_apply,
@@ -594,9 +572,10 @@ theorem isIrreducible_rationalToSpecialUnitaryContRep {N : ℕ} {W : Type*} [Add
       (ρ.comp (Unitary.toUnits : Matrix.unitaryGroup (Fin N) ℂ →* GL (Fin N) ℂ)) :=
     { toSubmodule := S.toSubmodule.comap T.toLinearMap
       apply_mem_toSubmodule U w hw := by
-        obtain ⟨⟨z, V⟩, rfl⟩ := circleMulSUHom_surjective N U
-        simp only [Submodule.mem_comap, LinearEquiv.coe_coe, MonoidHom.comp_apply,
-          circleMulSUHom_apply, map_mul, toUnits_scalarUnitary, _root_.mul_apply_eq_comp] at hw ⊢
+        obtain ⟨⟨z, V⟩, rfl⟩ := circleProdSpecialUnitary_surjective U
+        simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply,
+          circleProdSpecialUnitary_eq_scalarUnitary_mul_suToUHom, map_mul,
+          toUnits_scalarUnitary, _root_.mul_apply_eq_comp] at hw ⊢
         have hVmem : T (ρ (Unitary.toUnits (suToUHom N V)) w) ∈ S.toSubmodule := by
           rw [← rationalToSpecialUnitaryContRep_apply hρ V w]
           exact S.apply_mem_toSubmodule V hw
@@ -610,7 +589,7 @@ theorem isIrreducible_rationalToSpecialUnitaryContRep {N : ℕ} {W : Type*} [Add
     apply Subrepresentation.toSubmodule_injective
     ext x
     have hx : T.symm x ∈ S'.toSubmodule ↔ x ∈ S.toSubmodule := by
-      rw [hS'_sub, Submodule.mem_comap, LinearEquiv.coe_coe, T.apply_symm_apply]
+      rw [hS'_sub, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, T.apply_symm_apply]
     rw [congrArg Subrepresentation.toSubmodule hbot] at hx
     simp only [Subrepresentation.toSubmodule_bot, Submodule.mem_bot,
       EmbeddingLike.map_eq_zero_iff] at hx
@@ -619,7 +598,7 @@ theorem isIrreducible_rationalToSpecialUnitaryContRep {N : ℕ} {W : Type*} [Add
     apply Subrepresentation.toSubmodule_injective
     ext x
     have hx : T.symm x ∈ S'.toSubmodule ↔ x ∈ S.toSubmodule := by
-      rw [hS'_sub, Submodule.mem_comap, LinearEquiv.coe_coe, T.apply_symm_apply]
+      rw [hS'_sub, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, T.apply_symm_apply]
     rw [congrArg Subrepresentation.toSubmodule htop] at hx
     simp only [Subrepresentation.toSubmodule_top, Submodule.mem_top, true_iff] at hx
     simp [hx]
@@ -690,9 +669,10 @@ theorem isEmpty_equiv_rationalToSpecialUnitaryContRep {N : ℕ} {l m : DominantW
         mul_one, hz₀_coe, hζ.pow_eq_one]
     let V₀ : Matrix.specialUnitaryGroup (Fin (n + 1)) ℂ :=
       ⟨scalarUnitary (n + 1) z₀,
-        _root_.Matrix.mem_specialUnitaryGroup_iff.mpr ⟨(scalarUnitary (n + 1) z₀).2, hz₀_det⟩⟩
+        _root_.Matrix.mem_specialUnitaryGroup_iff.mpr ⟨(scalarUnitary (n +
+            1) z₀).property, hz₀_det⟩⟩
     have hV₀_su : suToUHom (n + 1) V₀ = scalarUnitary (n + 1) z₀ := Subtype.ext rfl
-    have hdiv : (n + 1 : ℤ) ∣ (∑ i, m.1 i) - (∑ i, l.1 i) := by
+    have hdiv : (n + 1 : ℤ) ∣ (∑ i, m.val i) - (∑ i, l.val i) := by
       obtain ⟨w₀, _, hw₀⟩ :=
         Submodule.exists_mem_ne_zero_of_ne_bot (weightSpace_rationalWeylRep_self_ne_bot ℂ l)
       have hψw₀ : ψ w₀ ≠ 0 := fun h ↦ hw₀ (ψ.injective (h.trans (map_zero ψ).symm))
@@ -703,11 +683,11 @@ theorem isEmpty_equiv_rationalToSpecialUnitaryContRep {N : ℕ} {l m : DominantW
         apply_scalar_eq_zpow_smul_of_weightSpace_ne_bot
           (weightSpace_rationalWeylRep_self_ne_bot ℂ m),
         map_smul] at hact
-      have heq : (Circle.toUnits z₀) ^ (∑ i, l.1 i) = (Circle.toUnits z₀) ^ (∑ i, m.1 i) :=
+      have heq : (Circle.toUnits z₀) ^ (∑ i, l.val i) = (Circle.toUnits z₀) ^ (∑ i, m.val i) :=
         Units.ext (smul_left_injective ℂ hψw₀ hact)
       rw [← Nat.cast_succ, ← hz₀_prim.zpow_eq_one_iff_dvd, zpow_sub, heq, mul_inv_cancel]
     obtain ⟨t, ht⟩ := hdiv
-    have hsum_eq : ∑ i, m.1 i = ∑ i, l.1 i + (n + 1 : ℤ) * t := by omega
+    have hsum_eq : ∑ i, m.val i = ∑ i, l.val i + (n + 1 : ℤ) * t := by omega
     let ρt := Representation.charTwist
       ((_root_.Matrix.GeneralLinearGroup.det : GL (Fin (n + 1)) ℂ →* ℂˣ) ^ t)
       (rationalWeylRep ℂ (n + 1) l)
@@ -716,18 +696,19 @@ theorem isEmpty_equiv_rationalToSpecialUnitaryContRep {N : ℕ} {l m : DominantW
         (ρt.comp (Unitary.toUnits : Matrix.unitaryGroup (Fin (n + 1)) ℂ →* GL (Fin (n + 1)) ℂ))
         ((rationalWeylRep ℂ (n + 1) m).comp Unitary.toUnits) ψ.toLinearMap := by
       refine ⟨fun U w ↦ ?_⟩
-      obtain ⟨⟨z, V⟩, rfl⟩ := circleMulSUHom_surjective (n + 1) U
-      simp only [MonoidHom.comp_apply, LinearEquiv.coe_coe, circleMulSUHom_apply,
+      obtain ⟨⟨z, V⟩, rfl⟩ := circleProdSpecialUnitary_surjective U
+      simp only [MonoidHom.comp_apply, LinearEquiv.coe_toLinearMap,
+        circleProdSpecialUnitary_eq_scalarUnitary_mul_suToUHom,
         map_mul, toUnits_scalarUnitary, _root_.mul_apply_eq_comp]
       have hdetV : _root_.Matrix.GeneralLinearGroup.det (Unitary.toUnits (suToUHom (n + 1) V)) =
           1 := Units.ext <| by
-        simpa using (_root_.Matrix.mem_specialUnitaryGroup_iff.mp V.2).2
+        simpa using (_root_.Matrix.mem_specialUnitaryGroup_iff.mp V.property).2
       have hρt_V : ρt (Unitary.toUnits (suToUHom (n + 1) V)) w =
           rationalWeylRep ℂ (n + 1) l (Unitary.toUnits (suToUHom (n + 1) V)) w := by
         simp [ρt, hdetV]
       have hρt_z : ∀ v, ρt (_root_.Matrix.GeneralLinearGroup.scalar (Fin (n + 1))
           (Circle.toUnits z)) v =
-          ((Circle.toUnits z ^ (∑ i, m.1 i) : ℂˣ) : ℂ) • v := fun v ↦ by
+          ((Circle.toUnits z ^ (∑ i, m.val i) : ℂˣ) : ℂ) • v := fun v ↦ by
         simp only [ρt, Representation.charTwist_apply_apply, MonoidHom.zpow_apply,
           _root_.Matrix.GeneralLinearGroup.det_scalar, Fintype.card_fin,
           apply_scalar_eq_zpow_smul_of_weightSpace_ne_bot
@@ -743,10 +724,12 @@ theorem isEmpty_equiv_rationalToSpecialUnitaryContRep {N : ℕ} {l m : DominantW
     let e_gl : ρt.Equiv (rationalWeylRep ℂ (n + 1) m) :=
       Representation.Equiv.mk ψ fun g ↦ LinearMap.ext (hψ_gl.isIntertwining g)
     have hchar_eq : ∀ u : Fin (n + 1) → ℂˣ,
-        (rationalWeylRep ℂ (n + 1) (l.shift t)).character (diagGL u) =
-          (rationalWeylRep ℂ (n + 1) m).character (diagGL u) := fun u ↦ by
+        (rationalWeylRep ℂ (n + 1) (l.shift t)).character
+          (_root_.Matrix.GeneralLinearGroup.diagonal u) =
+          (rationalWeylRep ℂ (n + 1) m).character
+            (_root_.Matrix.GeneralLinearGroup.diagonal u) := fun u ↦ by
       rw [char_rationalWeylRep_shift_diagonal ℂ (n + 1) l t u,
-        ← congrFun (Representation.char_iso e_gl) (diagGL u)]
+        ← congrFun (Representation.char_iso e_gl) (_root_.Matrix.GeneralLinearGroup.diagonal u)]
       simp [ρt, Representation.char_charTwist, det_diagGL]
     have hshift_rat := isRationalRep_rationalWeylRep (n + 1) (l.shift t)
     obtain ⟨e_shift⟩ := hshift_rat.nonempty_equiv_of_forall_character_diagGL_eq hρm hchar_eq
@@ -848,7 +831,7 @@ $\int_{\mathrm{SU}(N)} \chi_l(V)\,dV = \delta_{l, 0}$. -/
 theorem integral_haarProb_specialUnitaryGroup_char_eq {N : ℕ} {l : DominantWeight N}
     (hl : IsSUDominantWeight N l) :
     ∫ V, specialUnitaryWeylChar N l V ∂haarProb (Matrix.specialUnitaryGroup (Fin N) ℂ) =
-      if l.1 = 0 then 1 else 0 := by
+      if l.val = 0 then 1 else 0 := by
   let l₀ : DominantWeight N := ⟨0, antitone_const⟩
   have hl₀ : IsSUDominantWeight N l₀ := by
     cases N with
@@ -860,9 +843,9 @@ theorem integral_haarProb_specialUnitaryGroup_char_eq {N : ℕ} {l : DominantWei
   have h := integral_haarProb_specialUnitaryGroup_char_mul_conj hl hl₀
   simp only [hchar0, map_one, mul_one] at h
   rw [h]
-  have hiff : l = l₀ ↔ l.1 = 0 := ⟨fun heq ↦ congrArg Subtype.val heq, fun heq ↦ Subtype.ext heq⟩
-  have hl0 : l₀.1 = 0 := rfl
-  by_cases hz : l.1 = 0
+  have hiff : l = l₀ ↔ l.val = 0 := ⟨fun heq ↦ congrArg Subtype.val heq, fun heq ↦ Subtype.ext heq⟩
+  have hl0 : l₀.val = 0 := rfl
+  by_cases hz : l.val = 0
   · simp [hiff.mpr hz, hl0]
   · simp [hz, mt hiff.mp hz]
 

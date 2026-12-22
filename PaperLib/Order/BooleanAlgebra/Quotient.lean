@@ -53,6 +53,12 @@ theory of generalized Boolean algebras and Boolean algebras:
   `Order.Ideal.isSimpleOrder_booleanQuotient_iff_isMaximal`,
   `Order.Ideal.booleanQuotientOrderIsoBool`, `Order.Ideal.isPrime_principal_true_false`,
   `Order.Ideal.isProper_and_not_isSimpleOrder_bot_boolProd`
+
+## References
+
+* Tommaso Flaminio, Angelo Gilio, Lluis Godo, Giuseppe Sanfilippo, *Compound conditionals as
+  random quantities and Boolean algebras*, arXiv:2204.14131 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -75,18 +81,18 @@ relative difference `x \ y`, and relative material implication `y ⊔ (a \ x)`. 
 instance instBooleanAlgebra : BooleanAlgebra (Set.Iic a) where
   __ := (inferInstance : DistribLattice (Set.Iic a))
   __ := (inferInstance : BoundedOrder (Set.Iic a))
-  compl x := ⟨a \ x.1, sdiff_le⟩
-  sdiff x y := ⟨x.1 \ y.1, sdiff_le.trans x.2⟩
-  himp x y := ⟨y.1 ⊔ (a \ x.1), sup_le y.2 sdiff_le⟩
+  compl x := ⟨a \ x.val, sdiff_le⟩
+  sdiff x y := ⟨x.val \ y.val, sdiff_le.trans x.property⟩
+  himp x y := ⟨y.val ⊔ (a \ x.val), sup_le y.property sdiff_le⟩
   inf_compl_le_bot x := Subtype.mk_le_mk.mpr <| by
-    have hx : a ⊓ x.1 = x.1 := inf_eq_right.mpr x.2
-    exact (congrArg (· ⊓ (a \ x.1)) hx.symm).trans_le (inf_inf_sdiff a x.1).le
+    have hx : a ⊓ x.val = x.val := inf_eq_right.mpr x.property
+    exact (congrArg (· ⊓ (a \ x.val)) hx.symm).trans_le (inf_inf_sdiff a x.val).le
   top_le_sup_compl x := Subtype.mk_le_mk.mpr <| by
-    have hx : a ⊓ x.1 = x.1 := inf_eq_right.mpr x.2
-    exact (sup_inf_sdiff a x.1).symm.trans_le (congrArg (· ⊔ (a \ x.1)) hx).le
+    have hx : a ⊓ x.val = x.val := inf_eq_right.mpr x.property
+    exact (sup_inf_sdiff a x.val).symm.trans_le (congrArg (· ⊔ (a \ x.val)) hx).le
   sdiff_eq x y := Subtype.ext <| by
-    change x.1 \ y.1 = x.1 ⊓ (a \ y.1)
-    rw [← inf_sdiff_assoc, inf_eq_left.mpr x.2]
+    change x.val \ y.val = x.val ⊓ (a \ y.val)
+    rw [← inf_sdiff_assoc, inf_eq_left.mpr x.property]
   himp_eq _ _ := rfl
 
 /-- Coercion of relative complement in `Set.Iic a` equals `a \ x`. -/
@@ -140,7 +146,7 @@ theorem restrictIic_def (a : B) :
 @[simp, grind =] theorem coe_restrictIic_apply (a x : B) : (restrictIic a x : B) = x ⊓ a := rfl
 
 @[simp, grind =] theorem restrictIic_coe {a : B} (u : Set.Iic a) : restrictIic a (u : B) = u :=
-  Subtype.ext (inf_eq_left.mpr u.2)
+  Subtype.ext (inf_eq_left.mpr u.property)
 
 @[simp, grind =] theorem restrictIic_self (a : B) : restrictIic a a = ⊤ := Subtype.ext (inf_idem a)
 
@@ -150,7 +156,7 @@ theorem restrictIic_compl_self (a : B) : restrictIic a aᶜ = ⊥ := Subtype.ext
 
 /-- The relativization homomorphism `BooleanAlgebra.restrictIic a` is surjective. -/
 theorem restrictIic_surjective (a : B) : Function.Surjective (restrictIic a) :=
-  fun u ↦ ⟨u.1, restrictIic_coe u⟩
+  fun u ↦ ⟨u.val, restrictIic_coe u⟩
 
 /-- The Peirce direct-factor splitting order isomorphism `B ≃o Set.Iic a × Set.Iic aᶜ`, sending
 `x ↦ (restrictIic a x, restrictIic aᶜ x)` with explicit inverse `(u, v) ↦ u ⊔ v`. -/
@@ -161,14 +167,14 @@ def splitIicOrderIso (a : B) : B ≃o Set.Iic a × Set.Iic aᶜ where
   right_inv p := by
     rcases p with ⟨u, v⟩
     have hva : (v : B) ⊓ a = ⊥ :=
-      le_bot_iff.mp ((inf_le_inf_right a v.2).trans compl_inf_eq_bot.le)
+      le_bot_iff.mp ((inf_le_inf_right a v.property).trans compl_inf_eq_bot.le)
     have hua : (u : B) ⊓ aᶜ = ⊥ :=
-      le_bot_iff.mp ((inf_le_inf_right aᶜ u.2).trans (inf_compl_le_bot a))
+      le_bot_iff.mp ((inf_le_inf_right aᶜ u.property).trans (inf_compl_le_bot a))
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
     · change ((u : B) ⊔ (v : B)) ⊓ a = (u : B)
-      rw [inf_sup_right, inf_eq_left.mpr u.2, hva, sup_bot_eq]
+      rw [inf_sup_right, inf_eq_left.mpr u.property, hva, sup_bot_eq]
     · change ((u : B) ⊔ (v : B)) ⊓ aᶜ = (v : B)
-      rw [inf_sup_right, hua, inf_eq_left.mpr v.2, bot_sup_eq]
+      rw [inf_sup_right, hua, inf_eq_left.mpr v.property, bot_sup_eq]
   map_rel_iff' {x y} := by
     refine ⟨fun h ↦ ?_, fun h ↦ ⟨OrderHomClass.mono (restrictIic a) h,
       OrderHomClass.mono (restrictIic aᶜ) h⟩⟩
@@ -569,15 +575,15 @@ noncomputable def quotientKerOrderIsoRange (f : BoundedLatticeHom A B) :
     f.kerIdeal.BooleanQuotient ≃o f.rangeSubalgebra where
   toFun := f.kerIdeal.liftBooleanQuotient f.rangeRestrict fun x hx ↦
     Subtype.ext ((coe_rangeRestrict_apply f x).trans (mem_kerIdeal.mp hx))
-  invFun y := f.kerIdeal.mkBooleanQuotient (mem_rangeSubalgebra.mp y.2).choose
+  invFun y := f.kerIdeal.mkBooleanQuotient (mem_rangeSubalgebra.mp y.property).choose
   left_inv := Order.Ideal.BooleanQuotient.ind fun x ↦ by
     rw [Order.Ideal.liftBooleanQuotient_mk, Order.Ideal.mkBooleanQuotient_eq_iff, mem_kerIdeal,
-      map_symmDiff', (mem_rangeSubalgebra.mp (f.rangeRestrict x).2).choose_spec,
+      map_symmDiff', (mem_rangeSubalgebra.mp (f.rangeRestrict x).property).choose_spec,
       coe_rangeRestrict_apply, symmDiff_self]
   right_inv y := (Order.Ideal.liftBooleanQuotient_mk f.kerIdeal f.rangeRestrict
     (fun x hx ↦ Subtype.ext ((coe_rangeRestrict_apply f x).trans (mem_kerIdeal.mp hx)))
-    (mem_rangeSubalgebra.mp y.2).choose).trans
-    (Subtype.ext (mem_rangeSubalgebra.mp y.2).choose_spec)
+    (mem_rangeSubalgebra.mp y.property).choose).trans
+    (Subtype.ext (mem_rangeSubalgebra.mp y.property).choose_spec)
   map_rel_iff' {q₁ q₂} := by
     induction q₁ using Order.Ideal.BooleanQuotient.ind with | h a =>
     induction q₂ using Order.Ideal.BooleanQuotient.ind with | h b =>
@@ -733,14 +739,16 @@ def quotientIdealOrderIso (I : Order.Ideal B) :
       (kerIdeal_le_comap I.mkBooleanQuotient K)⟩
   invFun J :=
     { carrier := {q : I.BooleanQuotient |
-        Quotient.lift (· ∈ J.1)
-          (fun _ _ hab ↦ propext (mem_iff_of_symmDiff_mem J.2 (symmDiffSetoid_rel_iff.mp hab))) q}
+        Quotient.lift (· ∈ J.val)
+          (fun _ _ hab ↦
+            propext (mem_iff_of_symmDiff_mem J.property (symmDiffSetoid_rel_iff.mp hab))) q}
       lower' := fun {q₁ q₂} ↦ BooleanQuotient.ind (fun _ ↦ BooleanQuotient.ind (fun _ hyx hx ↦
-        J.1.lower le_sup_sdiff (J.1.sup_mem hx (J.2 (mkBooleanQuotient_le_iff.mp hyx)))) q₁) q₂
-      nonempty' := ⟨I.mkBooleanQuotient ⊥, J.1.bot_mem⟩
+        J.val.lower le_sup_sdiff (J.val.sup_mem hx (J.property
+          (mkBooleanQuotient_le_iff.mp hyx)))) q₁) q₂
+      nonempty' := ⟨I.mkBooleanQuotient ⊥, J.val.bot_mem⟩
       directed' := fun q₁ hq₁ q₂ ↦ BooleanQuotient.ind (fun x hx ↦
         BooleanQuotient.ind (fun y hy ↦
-          ⟨I.mkBooleanQuotient (x ⊔ y), J.1.sup_mem hx hy,
+          ⟨I.mkBooleanQuotient (x ⊔ y), J.val.sup_mem hx hy,
             OrderHomClass.mono I.mkBooleanQuotient le_sup_left,
             OrderHomClass.mono I.mkBooleanQuotient le_sup_right⟩) q₂) q₁ hq₁ }
   left_inv _ := SetLike.ext (BooleanQuotient.ind fun _ ↦ Iff.rfl)
@@ -753,18 +761,18 @@ theorem coe_quotientIdealOrderIso_apply (I : Order.Ideal B) (K : Order.Ideal I.B
 
 @[simp, grind =]
 theorem mem_quotientIdealOrderIso_symm_apply_mk (I : Order.Ideal B) (J : Set.Ici I) (x : B) :
-    I.mkBooleanQuotient x ∈ (quotientIdealOrderIso I).symm J ↔ x ∈ J.1 := Iff.rfl
+    I.mkBooleanQuotient x ∈ (quotientIdealOrderIso I).symm J ↔ x ∈ J.val := Iff.rfl
 
 /-- The quotient ideal `(quotientIdealOrderIso I).symm J` in `I.BooleanQuotient` has underlying
 carrier set equal to the direct image `I.mkBooleanQuotient '' J`. -/
 theorem coe_quotientIdealOrderIso_symm_apply (I : Order.Ideal B) (J : Set.Ici I) :
     (((quotientIdealOrderIso I).symm J : Order.Ideal I.BooleanQuotient) : Set I.BooleanQuotient) =
-      I.mkBooleanQuotient '' (J.1 : Set B) := by
+      I.mkBooleanQuotient '' (J.val : Set B) := by
   ext q; induction q using BooleanQuotient.ind with | h x =>
   simp only [SetLike.mem_coe, mem_quotientIdealOrderIso_symm_apply_mk, Set.mem_image,
     mkBooleanQuotient_eq_iff]
   exact ⟨fun hx ↦ ⟨x, hx, by simp⟩,
-    fun ⟨j, hj, hjx⟩ ↦ (mem_iff_of_symmDiff_mem J.2 hjx).mp hj⟩
+    fun ⟨j, hj, hjx⟩ ↦ (mem_iff_of_symmDiff_mem J.property hjx).mp hj⟩
 
 /-- Third Isomorphism Theorem for Boolean quotients: for order ideals `I ≤ J` of `B`, writing
 `J / I := (quotientIdealOrderIso I).symm ⟨J, hIJ⟩`, there is a canonical constructive order

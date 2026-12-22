@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.ODE.Linear
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -76,6 +77,11 @@ M_n(\mathbb{R})$ and $B : \mathbb{R} \to M_{n \times m}(\mathbb{R})$:
   `Matrix.silvermanMeadows_const`, `Matrix.isContinuousControllableOn_const_iff`.
 - `Matrix.timeVaryingRampInput`, `Matrix.isContinuousControllableOn_timeVaryingRampInput`,
   `Matrix.not_isContinuousControllableOn_one_singleInputFinTwo`.
+
+## References
+
+* Regina S. Burachik, C. Yalçın Kaya, Walaa M. Moursi, *Infeasible and Critically Feasible
+  Optimal Control*, arXiv:2401.08176 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

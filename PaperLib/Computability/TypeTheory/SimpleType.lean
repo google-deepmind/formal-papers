@@ -39,6 +39,11 @@ infinite cardinality properties across all higher types.
   `SimpleType.zeroFunctional_ne_oneFunctional`, `SimpleType.nonempty_carrier`,
   `SimpleType.nontrivial_carrier`, `SimpleType.infinite_carrier`: retraction laws and preservation
   of cardinality properties across all simple types.
+
+## References
+
+* Chuangjie Xu, *A syntactic approach to continuity of T-definable functionals*,
+  arXiv:1904.09794 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

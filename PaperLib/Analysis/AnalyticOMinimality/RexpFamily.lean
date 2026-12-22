@@ -265,7 +265,7 @@ private lemma completeTheory_modelsBoundedFormula_of_realize {L : Language} {M :
     exact (BoundedFormula.realize_restrictFreeVar v (fun a ↦ by simp [v])).mpr (hM v xs)
   intro N v xs
   have hσN : (N : Type _) ⊨ σ := Theory.realize_sentence_of_mem (L.completeTheory M) hσM
-  let g : Fin s.card → α := fun k ↦ (e.symm k).1
+  let g : Fin s.card → α := fun k ↦ (e.symm k).val
   exact (BoundedFormula.realize_restrictFreeVar v (f := e) (v := v ∘ g)
     (fun a ↦ by simp [g])).mp ((realize_alls_relabel_sumInr_rexp θ₀).mp hσN (v ∘ g) xs)
 
@@ -328,7 +328,7 @@ theorem isModelComplete_realExpansionTheory_of_hasExistentialDefinableEliminatio
       · simp [gIdx]
     rw [hcomp]
     exact iff_of_eq (congrArg _ (Subsingleton.elim _ _))
-  let liftVar : Fin k → α := fun i ↦ (e.symm i).1
+  let liftVar : Fin k → α := fun i ↦ (e.symm i).val
   refine ⟨ψ₀.mapFreeVar liftVar, isExistential_mapFreeVar_rexp liftVar hψ₀_ex, ?_⟩
   rw [realExpansionTheory_def]
   refine completeTheory_modelsBoundedFormula_of_realize fun v xs ↦ ?_
@@ -486,10 +486,11 @@ theorem analyticOnNhd_evalExpPoly {n r : ℕ} (hr : r ≤ n)
         funext fun y ↦ evalExpPoly_X_inl hr i y
       rw [hX]; exact (ContinuousLinearMap.proj (R := ℝ) i).analyticAt x
     · have hX : evalExpPoly hr (MvPolynomial.X (Sum.inr j)) =
-          fun y ↦ Real.exp (y ⟨j.1, lt_of_lt_of_le j.2 hr⟩) :=
+          fun y ↦ Real.exp (y ⟨j.val, lt_of_lt_of_le j.isLt hr⟩) :=
         funext fun y ↦ evalExpPoly_X_inr hr j y
       rw [hX]
-      exact ((ContinuousLinearMap.proj (R := ℝ) ⟨j.1, lt_of_lt_of_le j.2 hr⟩).analyticAt x).rexp
+      exact ((ContinuousLinearMap.proj (R :=
+          ℝ) ⟨j.val, lt_of_lt_of_le j.isLt hr⟩).analyticAt x).rexp
 
 /-- Evaluation of `P : MvPolynomial (Fin n ⊕ Fin r) ℝ` with `rexpUnaryFun` in place of `Real.exp`.
 Always a `rexpFunctionFamily` term function, agreeing with `evalExpPoly hr P` wherever the first
@@ -497,13 +498,13 @@ Always a `rexpFunctionFamily` term function, agreeing with `evalExpPoly hr P` wh
 noncomputable def evalRexpPoly {n r : ℕ} (hr : r ≤ n)
     (P : MvPolynomial (Fin n ⊕ Fin r) ℝ) (x : Fin n → ℝ) : ℝ :=
   MvPolynomial.eval
-    (Sum.elim x (fun j : Fin r ↦ rexpUnaryFun ![x ⟨j.1, lt_of_lt_of_le j.2 hr⟩])) P
+    (Sum.elim x (fun j : Fin r ↦ rexpUnaryFun ![x ⟨j.val, lt_of_lt_of_le j.isLt hr⟩])) P
 
 lemma evalRexpPoly_def {n r : ℕ} (hr : r ≤ n)
     (P : MvPolynomial (Fin n ⊕ Fin r) ℝ) (x : Fin n → ℝ) :
     evalRexpPoly hr P x =
       MvPolynomial.eval
-        (Sum.elim x (fun j : Fin r ↦ rexpUnaryFun ![x ⟨j.1, lt_of_lt_of_le j.2 hr⟩])) P := rfl
+        (Sum.elim x (fun j : Fin r ↦ rexpUnaryFun ![x ⟨j.val, lt_of_lt_of_le j.isLt hr⟩])) P := rfl
 
 lemma isTermFun_evalRexpPoly {n r : ℕ} (hr : r ≤ n) (P : MvPolynomial (Fin n ⊕ Fin r) ℝ) :
     IsTermFun rexpFunctionFamily (evalRexpPoly hr P) := by
@@ -519,14 +520,14 @@ lemma isTermFun_evalRexpPoly {n r : ℕ} (hr : r ≤ n) (P : MvPolynomial (Fin n
       · exact (IsTermFun.proj i).of_eq (funext fun x ↦ by
           simp only [evalRexpPoly_def, MvPolynomial.eval_X, Sum.elim_inl])
       · refine (IsTermFun.apply rexpUnaryFun rexpUnaryFun_mem_rexpFunctionFamily
-          ![fun x : Fin n → ℝ ↦ x ⟨j.1, lt_of_lt_of_le j.2 hr⟩] fun u ↦ by
+          ![fun x : Fin n → ℝ ↦ x ⟨j.val, lt_of_lt_of_le j.isLt hr⟩] fun u ↦ by
             fin_cases u; exact IsTermFun.proj _).of_eq (funext fun x ↦ ?_)
         simp only [evalRexpPoly_def, MvPolynomial.eval_X, Sum.elim_inr]
         congr 1; ext u; fin_cases u; rfl
     exact (ihp.mul hX).of_eq (funext fun x ↦ by simp only [evalRexpPoly_def, map_mul])
 
 lemma evalRexpPoly_eq_evalExpPoly {n r : ℕ} (hr : r ≤ n) (P : MvPolynomial (Fin n ⊕ Fin r) ℝ)
-    {x : Fin n → ℝ} (hx : ∀ j : Fin r, x ⟨j.1, lt_of_lt_of_le j.2 hr⟩ ∈ Set.Icc (-1 : ℝ) 1) :
+    {x : Fin n → ℝ} (hx : ∀ j : Fin r, x ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ ∈ Set.Icc (-1 : ℝ) 1) :
     evalRexpPoly hr P x = evalExpPoly hr P x := by
   rw [evalRexpPoly_def, evalExpPoly_def]
   refine congrArg (fun f ↦ MvPolynomial.eval f P) (funext fun s ↦ ?_)

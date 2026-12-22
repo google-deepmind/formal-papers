@@ -41,6 +41,11 @@ standard Lean axioms:
 4. **Needle-triangle uniformity and obtuse cap-triangle blow-up**: uniform $\alpha_{\max} = \pi/2$
    bound on degenerating right needle triangles `thinTriangle2D`, contrasted with
    $O(\varepsilon^{-1/2})$ gradient error blow-up on obtuse cap triangles `capTriangle2D`.
+
+## References
+
+* Antoine Quiriny, Václav Kučera, Jonathan Lambrechts, Nicolas Moës, Jean-François Remacle, *The
+  Tempered Finite Element Method*, arXiv:2411.17564 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,24 +229,25 @@ private lemma exists_h2TriangleRepCLM (K : Affine.Triangle ℝ (EuclideanSpace �
         ∀ᵐ x ∂volume, ∀ hx : x ∈ interior K.closedInterior,
           T u ⟨x, interior_subset hx⟩ = TauCeti.Wkp.value 2 u x := by
   let U_K : Opens (EuclideanSpace ℝ (Fin 2)) := ⟨interior K.closedInterior, isOpen_interior⟩
-  obtain ⟨Ω', L, hLip, hb', hUΩ', hΩ'im⟩ := triangle_split_domain_setup K
+  obtain ⟨Ω', _, hLip, hb', hUΩ', hΩ'im⟩ := triangle_split_domain_setup K
   have : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
   have hrank : finrank ℝ (WithLp 2 (ℝ × ℝ)) = 2 := by
     rw [← euclid2ToProdLIE.toLinearEquiv.finrank_eq, finrank_euclideanSpace_fin]
   have hkp : (finrank ℝ (WithLp 2 (ℝ × ℝ)) : ℝ≥0) < 2 * 2 := by rw [hrank]; norm_num
   have hpos : (0 : ℝ≥0) < 1 - (finrank ℝ (WithLp 2 (ℝ × ℝ)) : ℝ≥0) / (2 * 2) := by
     rw [hrank]; norm_num
-  obtain ⟨H, _, hH_ae⟩ := TauCeti.Wkp.exists_isCompactOperator_holder_of_isLipschitzDomainWith
-    (Ω := Ω') (L := L) (p := (2 : ℝ≥0)) hkp hLip hb' (β := 0) hpos
+  obtain ⟨H, _, hH_ae⟩ := TauCeti.Wkp.exists_isCompactOperator_holder_of_isLipschitzDomain
+    (mu := volume) (Ω := Ω') (E := ℝ) (p := (2 : ℝ≥0)) hkp hLip.isLipschitzDomain hb'
+    (β := 0) hpos
   have he_cl : ∀ x : K.closedInterior,
-      euclid2ToProdLIE x.1 ∈ closure (Ω' : Set (WithLp 2 (ℝ × ℝ))) := fun x ↦ by
+      euclid2ToProdLIE x.val ∈ closure (Ω' : Set (WithLp 2 (ℝ × ℝ))) := fun x ↦ by
     have him := euclid2ToProdLIE.toHomeomorph.image_closure (interior K.closedInterior)
     rw [closure_interior_closedInterior K] at him
     have hcl : euclid2ToProdLIE '' K.closedInterior = closure (Ω' : Set _) := hΩ'im ▸ him
-    exact hcl ▸ mem_image_of_mem euclid2ToProdLIE x.2
+    exact hcl ▸ mem_image_of_mem euclid2ToProdLIE x.property
   let eCl : C(K.closedInterior, closure (Ω' : Set (WithLp 2 (ℝ × ℝ)))) :=
-    ⟨fun x ↦ ⟨euclid2ToProdLIE x.1, he_cl x⟩,
-      (euclid2ToProdLIE.continuous.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun x ↦ ⟨euclid2ToProdLIE x.val, he_cl x⟩,
+      (euclid2ToProdLIE.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   let pull : (closure (Ω' : Set (WithLp 2 (ℝ × ℝ))) →ᵇ ℝ) →L[ℝ] (K.closedInterior →ᵇ ℝ) :=
     LinearMap.mkContinuous
       { toFun := fun f ↦ f.compContinuous eCl
@@ -304,7 +310,7 @@ private lemma h2TriangleRep_of_mem (K : Affine.Triangle ℝ (EuclideanSpace ℝ 
 theorem h2TriangleRep_eq_zero_of_notMem (K : Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2)))
     (u : TauCeti.Wkp volume ⟨interior K.closedInterior, isOpen_interior⟩ 2 2)
     {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∉ K.closedInterior) : h2TriangleRep K u x = 0 :=
-  Function.extend_apply' _ _ _ fun ⟨z, hz⟩ ↦ hx (hz ▸ z.2)
+  Function.extend_apply' _ _ _ fun ⟨z, hz⟩ ↦ hx (hz ▸ z.property)
 
 /-- `h2TriangleRep K u` is continuous on the entire closed triangle `K.closedInterior`. -/
 theorem continuousOn_h2TriangleRep (K : Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2)))
@@ -313,7 +319,7 @@ theorem continuousOn_h2TriangleRep (K : Affine.Triangle ℝ (EuclideanSpace ℝ 
   rw [continuousOn_iff_continuous_domRestrict]
   have heq : K.closedInterior.domRestrict (h2TriangleRep K u) =
       fun x : K.closedInterior ↦ h2TriangleRepCLM K u x :=
-    funext fun x ↦ h2TriangleRep_of_mem K u x.2
+    funext fun x ↦ h2TriangleRep_of_mem K u x.property
   exact heq ▸ (h2TriangleRepCLM K u).continuous
 
 /-- `h2TriangleRep K u` agrees almost everywhere on `interior K.closedInterior` with
@@ -1134,8 +1140,8 @@ theorem setIntegral_norm_gradient_sub_h2LagrangeP1_sq_le
     exact setIntegral_norm_gradient_sub_lagrangeP1_sq_le_of_contDiff hK hα₀ hg2
   have hG_lim : Tendsto (fun n ↦ TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 (v n)))
       atTop (𝓝 (TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u))) := by
-    simp_rw [← TauCeti.W1p.gradientL_apply, ← TauCeti.Wkp.firstOrderL_apply]
-    exact ((TauCeti.W1p.gradientL.comp (TauCeti.Wkp.firstOrderL 1)).continuous.tendsto u).comp
+    simp_rw [← TauCeti.Wkp.firstOrderL_apply]
+    exact ((TauCeti.W1p.gradient.comp (TauCeti.Wkp.firstOrderL 1)).continuous.tendsto u).comp
       hv_lim
   have hcLp_lim : Tendsto (fun n ↦ Lp.const 2 μ (c_seq n)) atTop (𝓝 (Lp.const 2 μ c_lim)) :=
     ((Lp.constL (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin 2)) 2 μ).continuous.tendsto c_lim).comp

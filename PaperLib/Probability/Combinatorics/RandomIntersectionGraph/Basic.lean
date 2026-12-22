@@ -278,11 +278,11 @@ theorem vertexDegree_eq_sum_indicator (G : SimpleGraph V) (v : V) :
 
 /-- `vertexDegree G v` expressed as a sum over `{u : V // u ≠ v}` with `[DecidableEq V]`. -/
 theorem vertexDegree_eq_sum_ite (G : SimpleGraph V) (v : V) [DecidableEq V] [DecidableRel G.Adj] :
-    vertexDegree G v = ∑ u : {u : V // u ≠ v}, if G.Adj v u.1 then 1 else 0 := by
+    vertexDegree G v = ∑ u : {u : V // u ≠ v}, if G.Adj v u.val then 1 else 0 := by
   rw [vertexDegree_eq_sum_indicator, ← Finset.add_sum_erase _ _ (Finset.mem_univ v)]
   simp only [Set.indicator_apply, Set.mem_ofPred_eq, G.loopless.irrefl v, ↓reduceIte, zero_add]
   have heq : ∑ u ∈ Finset.univ.erase v, (if G.Adj v u then (1 : ℕ) else 0) =
-      ∑ u : {u : V // u ∈ Finset.univ.erase v}, if G.Adj v u.1 then 1 else 0 :=
+      ∑ u : {u : V // u ∈ Finset.univ.erase v}, if G.Adj v u.val then 1 else 0 :=
     (Finset.sum_coe_sort (Finset.univ.erase v) fun u ↦ if G.Adj v u then 1 else 0).symm
   rw [heq]
   exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun u ↦ by simp) _ _ fun _ ↦ rfl
@@ -393,7 +393,7 @@ theorem map_row_bipartiteBernoulliMeasure (V W : Type*) (p : unitInterval) (v : 
     (bipartiteBernoulliMeasure V W p).map (fun ω w ↦ ω (v, w)) = bernoulliHomMeasure W p := by
   let S : Set (V × W) := Set.range (Prod.mk v)
   let e : S ≃ W :=
-    { toFun := fun x ↦ x.1.2, invFun := fun w ↦ ⟨(v, w), Set.mem_range_self w⟩,
+    { toFun := fun x ↦ x.val.2, invFun := fun w ↦ ⟨(v, w), Set.mem_range_self w⟩,
       left_inv := fun ⟨_, ⟨w, hw⟩⟩ ↦ by subst hw; rfl, right_inv := fun _ ↦ rfl }
   have he : (fun ω : V × W → Bool ↦ fun w : W ↦ ω (v, w)) =
       (MeasurableEquiv.piCongrLeft (fun _ ↦ Bool) e) ∘ S.domRestrict := by

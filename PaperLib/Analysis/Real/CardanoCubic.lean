@@ -54,6 +54,11 @@ non-vacuity and sharpness witnesses in the regimes `Δ < 0`, `Δ = 0`, and `Δ >
   `Real.depressedCubic_neg_one_zero_three_roots`: concrete evaluations and sharpness witnesses
   separating `x ≠ 0` vs `x = 0` differentiability and the cubic regimes `Δ < 0`, `Δ = 0`, and
   `Δ > 0`.
+
+## References
+
+* Gustave Bainier, Benoit Marx, Jean-Christophe Ponsart, *Orthogonal Projection of Convex Sets
+  with a Differentiable Boundary*, arXiv:2302.08937 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

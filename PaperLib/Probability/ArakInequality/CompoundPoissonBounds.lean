@@ -58,6 +58,8 @@ None (all definitions are imported from `Concentration` and `Progressions`).
   (1988), 1–222).
 * F. Götze, Yu. S. Eliseeva, and A. Yu. Zaitsev, *On the convergence rate in Kolmogorov's
   uniform limit theorem*, Theory Probab. Appl. 62 (2018), 196–215.
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

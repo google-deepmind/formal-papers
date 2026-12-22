@@ -40,6 +40,8 @@ inside `(B - B) + (B - B)` and `(A - A) + (A - A) + B_δ(0)`.
 * E. Følner, *Generalization of a theorem of Bogoliouboff to topological abelian groups*,
   Math. Scand. **2** (1954), 5–18.
 * W. Rudin, *Fourier Analysis on Groups*, Interscience, 1962.
+* B. Chaouchi, M. Kostić, D. Velinov, *Metrical almost periodicity: Levitan and Bebutov
+  concepts*, arXiv:2209.13576 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,12 +241,12 @@ theorem bohrNeighborhood_subset_bohrNeighborhoodModTwoPi {n : ℕ}
 theorem isRelativelyDenseEuclid_bohrNeighborhood {n : ℕ}
     (Ω : Finset (EuclideanSpace ℝ (Fin n))) {η : ℝ} (hη : 0 < η) :
     IsRelativelyDenseEuclid (bohrNeighborhood Ω η) := by
-  let Φ : EuclideanSpace ℝ (Fin n) → (Ω → Circle) := fun x ω ↦ Circle.exp (inner ℝ ω.1 x)
+  let Φ : EuclideanSpace ℝ (Fin n) → (Ω → Circle) := fun x ω ↦ Circle.exp (inner ℝ ω.val x)
   obtain ⟨T, hT_fin, hT_cov⟩ := Metric.totallyBounded_iff.mp
     (isCompact_univ.totallyBounded.subset (Set.subset_univ (Set.range Φ))) (η / 2) (half_pos hη)
   let T' : Set (Ω → Circle) := {z ∈ T | (Set.range Φ ∩ Metric.ball z (η / 2)).Nonempty}
   have hT'_fin : T'.Finite := hT_fin.subset fun _ hz ↦ hz.1; have : Finite T' := hT'_fin.to_subtype
-  choose pickVal hpickVal using fun z : T' ↦ z.2.2
+  choose pickVal hpickVal using fun z : T' ↦ z.property.2
   choose pickPt hpickPt using fun z : T' ↦ (hpickVal z).1
   let S : Finset (EuclideanSpace ℝ (Fin n)) := (Set.finite_range pickPt).toFinset
   refine ⟨1 + ∑ s ∈ S, ‖s‖, by linarith [Finset.sum_nonneg (s := S) fun x _ ↦ norm_nonneg x],
@@ -438,7 +440,7 @@ private lemma char_eval_eq_exp_charAngle {n : ℕ} (χ : DualZN(n)) (m : Fin n �
   rw [char_eval_eq_prod]; have hc : ∀ j : Fin n, (χ ofZ(Pi.single j 1) : ℂ) ^ (m j) =
       Complex.exp (Complex.I * (charAngle χ j * (m j : ℝ) : ℝ)) := fun j ↦ by
     set z : Circle := χ ofZ(Pi.single j 1); have h1 := Complex.norm_mul_exp_arg_mul_I (z : ℂ)
-    rw [Circle.norm_coe, Complex.ofReal_one, one_mul] at h1; rw [← h1, ← Complex.exp_int_mul]
+    rw [Circle.norm_coe, Complex.ofReal_one, one_mul] at h1; rw [← h1, ← Complex.exp_intCast_mul]
     congr 1; dsimp [charAngle, z]; simp only [Complex.ofReal_mul, Complex.ofReal_intCast]; ring
   simp_rw [hc, ← Complex.exp_sum]; congr 1
   simp only [Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_intCast, Finset.mul_sum]

@@ -23,6 +23,11 @@ $\mathbb{S}$-modules $\Gamma\mathcal{T}_*$, metric tolerant $\mathbb{S}$-modules
 $\mathbb{S}$-dimension $\dim_{\mathbb{S}}(E)$ with isomorphism and pullback invariance.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Alain Connes, Caterina Consani, *Riemann-Roch for the ring $\mathbb Z$*, arXiv:2306.00456
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,31 +115,31 @@ lemma subsetSumSModule_def (A : Type u) [AddCommMonoid A] (X : Set A) (hX : (0 :
     (subsetSumSModule A X hX).obj k = (subsetSumSubSModule A X hX).carrier k := rfl
 
 @[simp, grind =] lemma subsetSumSModule_zero_val (A : Type u) [AddCommMonoid A] (X : Set A)
-    (hX : (0 : A) ∈ X) (k : ℕ) : ((subsetSumSModule A X hX).zero k).1 = (0 : Fin k → A) := rfl
+    (hX : (0 : A) ∈ X) (k : ℕ) : ((subsetSumSModule A X hX).zero k).val = (0 : Fin k → A) := rfl
 
 @[simp, grind =] lemma subsetSumSModule_map_val (A : Type u) [AddCommMonoid A] (X : Set A)
     (hX : (0 : A) ∈ X) {k ℓ : ℕ} (f : SegalGammaOp.mk k ⟶ SegalGammaOp.mk ℓ)
     (a : (subsetSumSModule A X hX).obj k) :
-    ((subsetSumSModule A X hX).map f a).1 = emMapFun f a.1 := rfl
+    ((subsetSumSModule A X hX).map f a).val = emMapFun f a.val := rfl
 
 /-- Canonical level-$1$ identification $(HA)_X(1_+) \simeq X$. -/
 def subsetSumObjOneEquiv {A : Type u} [AddCommMonoid A] {X : Set A} (hX : (0 : A) ∈ X) :
     (subsetSumSModule A X hX).obj 1 ≃ X where
-  toFun a := ⟨a.1 0, forall_mem_of_isSubsetSumIn a.2 0⟩
-  invFun x := ⟨fun _ ↦ x.1, fun Z ↦ by
+  toFun a := ⟨a.val 0, forall_mem_of_isSubsetSumIn a.property 0⟩
+  invFun x := ⟨fun _ ↦ x.val, fun Z ↦ by
     rcases Finset.subset_singleton_iff.mp (Finset.subset_univ Z) with rfl | rfl
     · simpa using hX
-    · simp [x.2]⟩
-  left_inv a := Subtype.ext (funext fun i ↦ congrArg a.1 (Subsingleton.elim 0 i))
+    · simp [x.property]⟩
+  left_inv a := Subtype.ext (funext fun i ↦ congrArg a.val (Subsingleton.elim 0 i))
   right_inv _ := Subtype.ext rfl
 
 @[simp, grind =] lemma subsetSumObjOneEquiv_apply {A : Type u} [AddCommMonoid A] {X : Set A}
     (hX : (0 : A) ∈ X) (a : (subsetSumSModule A X hX).obj 1) :
-    ((subsetSumObjOneEquiv hX a : X) : A) = a.1 0 := rfl
+    ((subsetSumObjOneEquiv hX a : X) : A) = a.val 0 := rfl
 
 @[simp, grind =] lemma subsetSumObjOneEquiv_symm_apply {A : Type u} [AddCommMonoid A] {X : Set A}
     (hX : (0 : A) ∈ X) (x : X) (i : Fin 1) :
-    (((subsetSumObjOneEquiv hX).symm x).1 : Fin 1 → A) i = x.1 := rfl
+    (((subsetSumObjOneEquiv hX).symm x).val : Fin 1 → A) i = x.val := rfl
 
 /-- When $X \subseteq A$ is symmetric in an additive commutative group $A$, $(HA)_X$ is a
 sub-$\mathbb{S}[\pm 1]$-module of $HA$. -/
@@ -152,23 +157,23 @@ theorem subsetSumSModule_isPartialSum_iff {A : Type u} [AddCommMonoid A] {X : Se
     (hX : (0 : A) ∈ X) {k : ℕ} (xs : Fin k → (subsetSumSModule A X hX).obj 1)
     (y : (subsetSumSModule A X hX).obj 1) :
     (subsetSumSModule A X hX).IsPartialSum xs y ↔
-      y.1 0 = ∑ i : Fin k, (xs i).1 0 ∧ IsSubsetSumIn X (fun i : Fin k ↦ (xs i).1 0) := by
+      y.val 0 = ∑ i : Fin k, (xs i).val 0 ∧ IsSubsetSumIn X (fun i : Fin k ↦ (xs i).val 0) := by
   let S := subsetSumSubSModule A X hX
   rw [SModule.isPartialSum_iff]
   refine ⟨fun ⟨z, hz, hy⟩ ↦ ?_, fun ⟨hy0, hsub⟩ ↦ ?_⟩
-  · let z' : S.carrier k := z; let zf : Fin k → A := z'.1
-    have hz_eq : zf = fun i : Fin k ↦ (xs i).1 0 := funext fun i ↦ by
-      have hi : emMapFun (SegalGammaOp.coordProj k i) zf = (xs i).1 := congrArg Subtype.val (hz i)
+  · let z' : S.carrier k := z; let zf : Fin k → A := z'.val
+    have hz_eq : zf = fun i : Fin k ↦ (xs i).val 0 := funext fun i ↦ by
+      have hi : emMapFun (SegalGammaOp.coordProj k i) zf = (xs i).val := congrArg Subtype.val (hz i)
       rw [emMapFun_coordProj] at hi; exact congrFun hi 0
-    have hy' : emMapFun (SegalGammaOp.foldMap k) zf = y.1 := congrArg Subtype.val hy
+    have hy' : emMapFun (SegalGammaOp.foldMap k) zf = y.val := congrArg Subtype.val hy
     rw [emMapFun_foldMap, hz_eq] at hy'
-    exact ⟨(congrFun hy' 0).symm, hz_eq ▸ z'.2⟩
-  · let z : S.carrier k := ⟨fun i ↦ (xs i).1 0, hsub⟩
+    exact ⟨(congrFun hy' 0).symm, hz_eq ▸ z'.property⟩
+  · let z : S.carrier k := ⟨fun i ↦ (xs i).val 0, hsub⟩
     refine ⟨z, fun i ↦ Subtype.ext ?_, Subtype.ext (funext fun r ↦ ?_)⟩
-    · change emMapFun (SegalGammaOp.coordProj k i) (fun i ↦ (xs i).1 0) = (xs i).1
+    · change emMapFun (SegalGammaOp.coordProj k i) (fun i ↦ (xs i).val 0) = (xs i).val
       rw [emMapFun_coordProj]; funext r; rw [Subsingleton.elim r 0]
     · rw [Subsingleton.elim r 0]
-      change emMapFun (SegalGammaOp.foldMap k) (fun i ↦ (xs i).1 0) 0 = y.1 0
+      change emMapFun (SegalGammaOp.foldMap k) (fun i ↦ (xs i).val 0) 0 = y.val 0
       rw [emMapFun_foldMap, hy0]
 
 end SubsetSum
@@ -220,26 +225,26 @@ theorem mem_subsetSumSubSModule_real_Icc_iff {r : ℝ} (hr : 0 ≤ r) {k : ℕ} 
 def normOneSAlgebra (R : Type u) [SeminormedRing R] [NormOneClass R] : SAlgebra.{u} where
   toSModule := (normSubSpmModule R 1 zero_le_one).toSubSModule.toSModule
   one := ⟨fun _ ↦ 1, (mem_normSubSpmModule_iff zero_le_one).mpr (by simp)⟩
-  mul {k ℓ} x y := ⟨(emSAlgebra R).mul x.1 y.1, (mem_normSubSpmModule_iff zero_le_one).mpr <| by
+  mul {k ℓ} x y := ⟨(emSAlgebra R).mul x.val y.val, (mem_normSubSpmModule_iff zero_le_one).mpr <| by
     have hmul := IsNormBounded.emSAlgebra_mul
-      ((mem_normSubSpmModule_iff zero_le_one).mp x.2)
-        ((mem_normSubSpmModule_iff zero_le_one).mp y.2)
+      ((mem_normSubSpmModule_iff zero_le_one).mp x.property)
+        ((mem_normSubSpmModule_iff zero_le_one).mp y.property)
     rwa [mul_one] at hmul⟩
   mul_zero_left _ := Subtype.ext ((emSAlgebra R).mul_zero_left _)
   mul_zero_right _ := Subtype.ext ((emSAlgebra R).mul_zero_right _)
-  mul_naturality f g x y := Subtype.ext ((emSAlgebra R).mul_naturality f g x.1 y.1)
-  one_mul y := Subtype.ext ((emSAlgebra R).one_mul y.1)
-  mul_one x := Subtype.ext ((emSAlgebra R).mul_one x.1)
-  mul_assoc x y z := Subtype.ext ((emSAlgebra R).mul_assoc x.1 y.1 z.1)
+  mul_naturality f g x y := Subtype.ext ((emSAlgebra R).mul_naturality f g x.val y.val)
+  one_mul y := Subtype.ext ((emSAlgebra R).one_mul y.val)
+  mul_one x := Subtype.ext ((emSAlgebra R).mul_one x.val)
+  mul_assoc x y z := Subtype.ext ((emSAlgebra R).mul_assoc x.val y.val z.val)
 
 lemma normOneSAlgebra_def (R : Type u) [SeminormedRing R] [NormOneClass R] (k : ℕ) :
     (normOneSAlgebra R).obj k = (normSubSpmModule R 1 zero_le_one).carrier k := rfl
 
 @[simp, grind =] lemma normOneSAlgebra_mul_val (R : Type u) [SeminormedRing R] [NormOneClass R]
     {k ℓ : ℕ} (x : (normOneSAlgebra R).obj k) (y : (normOneSAlgebra R).obj ℓ) :
-    (((normOneSAlgebra R).mul x y : (normSubSpmModule R 1 zero_le_one).carrier (k * ℓ)).1) =
-      (emSAlgebra R).mul (x : (normSubSpmModule R 1 zero_le_one).carrier k).1
-        (y : (normSubSpmModule R 1 zero_le_one).carrier ℓ).1 := rfl
+    (((normOneSAlgebra R).mul x y : (normSubSpmModule R 1 zero_le_one).carrier (k * ℓ)).val) =
+      (emSAlgebra R).mul (x : (normSubSpmModule R 1 zero_le_one).carrier k).val
+        (y : (normSubSpmModule R 1 zero_le_one).carrier ℓ).val := rfl
 
 /-- The normed $\mathbb{S}$-algebra $\|H\mathbb{R}\|_1$. -/
 noncomputable def normRealOneSAlgebra : SAlgebra.{0} := normOneSAlgebra ℝ
@@ -317,20 +322,20 @@ theorem mul_real_Icc_mem {r : ℝ} (hr : 0 ≤ r) {k ℓ : ℕ}
 noncomputable def normRealOneActRealIcc (r : ℝ) (hr : 0 ≤ r) :
     SAlgebraModule normRealOneSAlgebra
       (subsetSumSModule ℝ (Set.Icc (-r) r) (Set.mem_Icc.mpr ⟨neg_nonpos.mpr hr, hr⟩)) where
-  act α a := ⟨(emSAlgebra ℝ).mul α.1 a.1,
-    mul_real_Icc_mem hr ((mem_normSubSpmModule_iff zero_le_one).mp α.2) a.2⟩
+  act α a := ⟨(emSAlgebra ℝ).mul α.val a.val,
+    mul_real_Icc_mem hr ((mem_normSubSpmModule_iff zero_le_one).mp α.property) a.property⟩
   act_zero_left _ := Subtype.ext ((emSAlgebra ℝ).mul_zero_left _)
   act_zero_right _ := Subtype.ext ((emSAlgebra ℝ).mul_zero_right _)
-  act_naturality f g α a := Subtype.ext ((emSAlgebra ℝ).mul_naturality f g α.1 a.1)
-  one_act a := Subtype.ext ((emSAlgebra ℝ).one_mul a.1)
-  mul_act α β a := Subtype.ext ((emSAlgebra ℝ).mul_assoc α.1 β.1 a.1)
+  act_naturality f g α a := Subtype.ext ((emSAlgebra ℝ).mul_naturality f g α.val a.val)
+  one_act a := Subtype.ext ((emSAlgebra ℝ).one_mul a.val)
+  mul_act α β a := Subtype.ext ((emSAlgebra ℝ).mul_assoc α.val β.val a.val)
 
 @[simp, grind =] lemma normRealOneActRealIcc_act_val (r : ℝ) (hr : 0 ≤ r) {k ℓ : ℕ}
     (α : normRealOneSAlgebra.obj k)
     (a : (subsetSumSModule ℝ (Set.Icc (-r) r)
       (Set.mem_Icc.mpr ⟨neg_nonpos.mpr hr, hr⟩)).obj ℓ) :
-    ((normRealOneActRealIcc r hr).act α a).1 =
-      (emSAlgebra ℝ).mul (α : (normSubSpmModule ℝ 1 zero_le_one).carrier k).1 a.1 := rfl
+    ((normRealOneActRealIcc r hr).act α a).val =
+      (emSAlgebra ℝ).mul (α : (normSubSpmModule ℝ 1 zero_le_one).carrier k).val a.val := rfl
 
 end RealSymmetricInterval
 
@@ -519,12 +524,12 @@ lemma IsSGeneratingFamily.injective {E : GammaTolerance.{u}} {k : ℕ} {v : Fin 
 def IsSGeneratingSet (E : GammaTolerance.{u}) (F : Finset (E.obj 1)) : Prop :=
   (∀ x ∈ F, ∀ y ∈ F, x ≠ y → ¬ E.Rel 1 x y) ∧
     ∀ x : E.obj 1, ∃ (e : Fin F.card ≃ F) (α : F → Bool) (y : E.obj 1),
-      E.toSModule.IsPartialSum (fun i ↦ if α (e i) then (e i).1 else E.zero 1) y ∧ E.Rel 1 x y
+      E.toSModule.IsPartialSum (fun i ↦ if α (e i) then (e i).val else E.zero 1) y ∧ E.Rel 1 x y
 
 lemma isSGeneratingSet_def (E : GammaTolerance.{u}) (F : Finset (E.obj 1)) :
     IsSGeneratingSet E F ↔ (∀ x ∈ F, ∀ y ∈ F, x ≠ y → ¬ E.Rel 1 x y) ∧
       ∀ x : E.obj 1, ∃ (e : Fin F.card ≃ F) (α : F → Bool) (y : E.obj 1),
-        E.toSModule.IsPartialSum (fun i ↦ if α (e i) then (e i).1 else E.zero 1) y ∧
+        E.toSModule.IsPartialSum (fun i ↦ if α (e i) then (e i).val else E.zero 1) y ∧
           E.Rel 1 x y := Iff.rfl
 
 private lemma isPartialSum_reindex {M : SModule.{u}} {k ℓ : ℕ} (σ : Fin k ≃ Fin ℓ)
@@ -584,14 +589,14 @@ theorem exists_isSGeneratingSet_iff (E : GammaTolerance.{u}) (k : ℕ) :
   classical
   refine ⟨fun ⟨F, hcard, hsep, hcov⟩ ↦ ?_, fun ⟨v, hv⟩ ↦ ?_⟩
   · let e : F ≃ Fin k := Fintype.equivFinOfCardEq ((Fintype.card_coe F).trans hcard)
-    refine ⟨fun i ↦ (e.symm i).1, fun i j hij ↦ hsep _ (e.symm i).2 _ (e.symm j).2
+    refine ⟨fun i ↦ (e.symm i).val, fun i j hij ↦ hsep _ (e.symm i).property _ (e.symm j).property
       (fun hval ↦ hij (e.symm.injective (Subtype.ext hval))), fun x ↦ ?_⟩
     obtain ⟨e', α, y, hsum, hrel⟩ := hcov x
     have hre := (isPartialSum_reindex (e'.trans e)
-      (fun i ↦ if α (e' i) then (e' i).1 else E.zero 1) y).mp hsum
+      (fun i ↦ if α (e' i) then (e' i).val else E.zero 1) y).mp hsum
     have hfun : (fun j : Fin k ↦
-        if α (e' ((e'.trans e).symm j)) then (e' ((e'.trans e).symm j)).1 else E.zero 1) =
-        (fun j : Fin k ↦ if α (e.symm j) then (e.symm j).1 else E.zero 1) :=
+        if α (e' ((e'.trans e).symm j)) then (e' ((e'.trans e).symm j)).val else E.zero 1) =
+        (fun j : Fin k ↦ if α (e.symm j) then (e.symm j).val else E.zero 1) :=
       funext fun j ↦ by simp
     exact ⟨fun i ↦ α (e.symm i), y, hfun ▸ hre, hrel⟩
   · let F : Finset (E.obj 1) := Finset.univ.map ⟨v, hv.injective⟩
@@ -613,7 +618,7 @@ theorem exists_isSGeneratingSet_iff (E : GammaTolerance.{u}) (k : ℕ) :
       have hfun : (fun j : Fin F.card ↦
           if α ((finCongr hcard).symm.symm j) then v ((finCongr hcard).symm.symm j)
           else E.zero 1) =
-          (fun j : Fin F.card ↦ if α (e0.symm (e j)) then (e j).1 else E.zero 1) :=
+          (fun j : Fin F.card ↦ if α (e0.symm (e j)) then (e j).val else E.zero 1) :=
         funext fun j ↦ by simp [e]; rfl
       exact ⟨e, fun b ↦ α (e0.symm b), y, hfun ▸ hre, hrel⟩
 
@@ -623,13 +628,13 @@ def IsSGeneratingSubset (E : GammaTolerance.{u}) (F : Set (E.obj 1)) : Prop :=
   (∀ x ∈ F, ∀ y ∈ F, x ≠ y → ¬ E.Rel 1 x y) ∧
     ∀ x : E.obj 1, ∃ (S : Finset (E.obj 1)) (_ : (S : Set (E.obj 1)) ⊆ F)
       (e : Fin S.card ≃ S) (α : S → Bool) (y : E.obj 1),
-      E.toSModule.IsPartialSum (fun i ↦ if α (e i) then (e i).1 else E.zero 1) y ∧ E.Rel 1 x y
+      E.toSModule.IsPartialSum (fun i ↦ if α (e i) then (e i).val else E.zero 1) y ∧ E.Rel 1 x y
 
 lemma isSGeneratingSubset_def (E : GammaTolerance.{u}) (F : Set (E.obj 1)) :
     IsSGeneratingSubset E F ↔ (∀ x ∈ F, ∀ y ∈ F, x ≠ y → ¬ E.Rel 1 x y) ∧
       ∀ x : E.obj 1, ∃ (S : Finset (E.obj 1)) (_ : (S : Set (E.obj 1)) ⊆ F)
         (e : Fin S.card ≃ S) (α : S → Bool) (y : E.obj 1),
-        E.toSModule.IsPartialSum (fun i ↦ if α (e i) then (e i).1 else E.zero 1) y ∧
+        E.toSModule.IsPartialSum (fun i ↦ if α (e i) then (e i).val else E.zero 1) y ∧
           E.Rel 1 x y := Iff.rfl
 
 /-- For finite $F \subseteq E(1_+)$, `IsSGeneratingSubset E F` agrees with
@@ -645,35 +650,35 @@ theorem isSGeneratingSubset_finite_iff (E : GammaTolerance.{u}) {F : Set (E.obj 
     let eF : Fin hF.toFinset.card ≃ hF.toFinset :=
       (Fintype.equivFinOfCardEq (Fintype.card_coe hF.toFinset)).symm
     let ι : Fin S.card ↪ Fin hF.toFinset.card :=
-      ⟨fun i ↦ eF.symm ⟨(eS i).1, hF.mem_toFinset.mpr (hSF (eS i).2)⟩, fun i j hij ↦
-        eS.injective (Subtype.ext (congrArg (fun u : hF.toFinset ↦ u.1) (eF.symm.injective hij)))⟩
-    let αF : hF.toFinset → Bool := fun a ↦ if ha : a.1 ∈ S then αS ⟨a.1, ha⟩ else false
-    have hpad := isPartialSum_embed ι (fun i ↦ if αS (eS i) then (eS i).1 else E.zero 1) y hsum
+      ⟨fun i ↦ eF.symm ⟨(eS i).val, hF.mem_toFinset.mpr (hSF (eS i).property)⟩, fun i j hij ↦
+        eS.injective (Subtype.ext (congrArg (fun u : hF.toFinset ↦ u.val) (eF.symm.injective hij)))⟩
+    let αF : hF.toFinset → Bool := fun a ↦ if ha : a.val ∈ S then αS ⟨a.val, ha⟩ else false
+    have hpad := isPartialSum_embed ι (fun i ↦ if αS (eS i) then (eS i).val else E.zero 1) y hsum
     have hfun : (fun j : Fin hF.toFinset.card ↦
         if hj : ∃ i : Fin S.card, ι i = j then
-          if αS (eS (Classical.choose hj)) then (eS (Classical.choose hj)).1 else E.zero 1
+          if αS (eS (Classical.choose hj)) then (eS (Classical.choose hj)).val else E.zero 1
         else E.zero 1) =
-        (fun j : Fin hF.toFinset.card ↦ if αF (eF j) then (eF j).1 else E.zero 1) := by
+        (fun j : Fin hF.toFinset.card ↦ if αF (eF j) then (eF j).val else E.zero 1) := by
       funext j
       by_cases hj : ∃ i : Fin S.card, ι i = j
-      · have hval : (eF j).1 = (eS (Classical.choose hj)).1 := by
+      · have hval : (eF j).val = (eS (Classical.choose hj)).val := by
           have hi : ι (Classical.choose hj) = j := Classical.choose_spec hj
           conv_lhs => rw [← hi]
-          exact congrArg Subtype.val (eF.apply_symm_apply ⟨(eS (Classical.choose hj)).1,
-            hF.mem_toFinset.mpr (hSF (eS (Classical.choose hj)).2)⟩)
-        have hmem : (eF j).1 ∈ S := hval ▸ (eS (Classical.choose hj)).2
+          exact congrArg Subtype.val (eF.apply_symm_apply ⟨(eS (Classical.choose hj)).val,
+            hF.mem_toFinset.mpr (hSF (eS (Classical.choose hj)).property)⟩)
+        have hmem : (eF j).val ∈ S := hval ▸ (eS (Classical.choose hj)).property
         have hα : αF (eF j) = αS (eS (Classical.choose hj)) := by
-          have hsub : (⟨(eF j).1, hmem⟩ : S) = eS (Classical.choose hj) := Subtype.ext hval
+          have hsub : (⟨(eF j).val, hmem⟩ : S) = eS (Classical.choose hj) := Subtype.ext hval
           dsimp only [αF]
           split_ifs
           rw [hsub]
         simp [hj, hα, hval]
-      · have hnot : (eF j).1 ∉ S := fun hmem ↦ by
-          refine hj ⟨eS.symm ⟨(eF j).1, hmem⟩, eF.injective (Subtype.ext ?_)⟩
-          have h1 : (eF (ι (eS.symm ⟨(eF j).1, hmem⟩))).1 =
-              (eS (eS.symm ⟨(eF j).1, hmem⟩)).1 :=
+      · have hnot : (eF j).val ∉ S := fun hmem ↦ by
+          refine hj ⟨eS.symm ⟨(eF j).val, hmem⟩, eF.injective (Subtype.ext ?_)⟩
+          have h1 : (eF (ι (eS.symm ⟨(eF j).val, hmem⟩))).val =
+              (eS (eS.symm ⟨(eF j).val, hmem⟩)).val :=
             congrArg Subtype.val (eF.apply_symm_apply _)
-          exact h1.trans (congrArg Subtype.val (eS.apply_symm_apply ⟨(eF j).1, hmem⟩))
+          exact h1.trans (congrArg Subtype.val (eS.apply_symm_apply ⟨(eF j).val, hmem⟩))
         simp [hj, αF, hnot]
     exact ⟨eF, αF, y, hfun ▸ hpad, hrel⟩
   · obtain ⟨e, α, y, hsum, hrel⟩ := hcov x
@@ -878,7 +883,7 @@ instance instNontrivialSubsetSumIntOne :
   let z₀ := (subsetSumObjOneEquiv (by norm_num : (0 : ℤ) ∈ Set.Icc (-1) 1)).symm ⟨0, by norm_num⟩
   let z₁ := (subsetSumObjOneEquiv (by norm_num : (0 : ℤ) ∈ Set.Icc (-1) 1)).symm ⟨1, by norm_num⟩
   refine ⟨⟨z₀, z₁, fun h ↦ ?_⟩⟩
-  have h0 : (z₀.1 : Fin 1 → ℤ) 0 = (z₁.1 : Fin 1 → ℤ) 0 := congrFun (congrArg Subtype.val h) 0
+  have h0 : (z₀.val : Fin 1 → ℤ) 0 = (z₁.val : Fin 1 → ℤ) 0 := congrFun (congrArg Subtype.val h) 0
   change (0 : ℤ) = 1 at h0; norm_num at h0
 
 /-- Negative witness: $(1, 1) \in [-1, 1]^2 \setminus (H\mathbb{Z})_{[-1, 1]}(2_+)$. -/

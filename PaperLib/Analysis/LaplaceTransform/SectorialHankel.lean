@@ -16,9 +16,9 @@ Develops complex fractional-power sectorial estimates and Bromwich contour defor
 for functions $F : \mathbb{C} \to \mathbb{C}$ holomorphic on the cut sector
 $\{s \in \mathbb{C} \setminus (-\infty, 0] : \mathrm{Re}(s^\alpha) > 0\}$ ($0 < \alpha < 1$):
 
-1. **Fractional-power sectorial lemmas (`Complex`)**: polar decomposition, open-right-half-plane
-   and sectorial lower bounds on $\mathrm{Re}(s^\alpha)$, conjugation symmetry across the slit
-   plane, and continuity of $s \mapsto s^\alpha$ at the origin for $\alpha > 0$.
+1. **Fractional-power sectorial lemmas (`Complex`)**: open-right-half-plane and sectorial lower
+   bounds on $\mathrm{Re}(s^\alpha)$, and openness of the cut sector
+   $\{s \in \mathbb{C} \setminus (-\infty, 0] : \mathrm{Re}(s^\alpha) > 0\}$.
 2. **Imaginary-axis shift (`Complex.verticalLineIntegral_eq_im_axis`)**: deforms the vertical
    Bromwich integral along $\mathrm{Re}\,s = a > 0$ onto the imaginary axis by Cauchy's rectangle
    theorem and dominated convergence.
@@ -29,11 +29,16 @@ $\{s \in \mathbb{C} \setminus (-\infty, 0] : \mathrm{Re}(s^\alpha) > 0\}$ ($0 < 
 
 ## Main declarations
 
-* `Complex.cpow_polar`, `Complex.re_cpow_pos_of_re_pos`, `Complex.cpow_re_ge_cos_of_abs_arg_le`,
-  `Complex.isOpen_sector_slitPlane`, `Complex.cpow_conj_of_mem_slitPlane`,
-  `Complex.cpow_continuous_at_zero`
+* `Complex.re_cpow_pos_of_re_pos`, `Complex.cpow_re_ge_cos_of_abs_arg_le`,
+  `Complex.isOpen_sector_slitPlane`
 * `Complex.verticalLineIntegral_eq_im_axis`
 * `Complex.hankel_decay_of_sector`
+
+## References
+
+* Soura Sana, Bankim C. Mandal, *Dirichlet-Neumann Waveform Relaxation Algorithm for Time
+  Fractional Diffusion Equation in Heterogeneous Media*, arXiv:2301.12909 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,57 +50,36 @@ open scoped Real Topology
 
 namespace Complex
 
-/-! ### Section 1: Fractional-Power Sectorial Bounds and Symmetry -/
-
-/-- Polar representation, norm, and real part of `s ^ (α : ℂ)` for `s ≠ 0` and real `α`. -/
-theorem cpow_polar {α : ℝ} {s : ℂ} (hs0 : s ≠ 0) :
-    s ^ (α : ℂ) = ((‖s‖ ^ α : ℝ) : ℂ) * Complex.exp (((α * s.arg : ℝ) : ℂ) * I) ∧
-      ‖s ^ (α : ℂ)‖ = ‖s‖ ^ α ∧
-      (s ^ (α : ℂ)).re = ‖s‖ ^ α * Real.cos (α * s.arg) := by
-  have hlog_eq : Complex.log s = (Real.log ‖s‖ : ℂ) + (s.arg : ℂ) * I := by
-    rw [← Complex.re_add_im (Complex.log s), Complex.log_re, Complex.log_im]
-  have hpol : s ^ (α : ℂ) =
-      ((‖s‖ ^ α : ℝ) : ℂ) * Complex.exp (((α * s.arg : ℝ) : ℂ) * I) := by
-    rw [Complex.cpow_def_of_ne_zero hs0, hlog_eq, add_mul, Complex.exp_add,
-      Real.rpow_def_of_pos (norm_pos_iff.mpr hs0), Complex.ofReal_exp]
-    congr 2 <;> [congr 1; skip] <;> push_cast <;> ring
-  have hnorm : ‖s ^ (α : ℂ)‖ = ‖s‖ ^ α := by
-    rw [hpol, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg s) α),
-      Complex.norm_exp_ofReal_mul_I, mul_one]
-  have hre : (s ^ (α : ℂ)).re = ‖s‖ ^ α * Real.cos (α * s.arg) := by
-    rw [hpol, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-      Complex.exp_ofReal_mul_I_re]
-  exact ⟨hpol, hnorm, hre⟩
+/-! ### Section 1: Fractional-Power Sectorial Bounds and Openness -/
 
 /-- Positivity of `(s ^ (α : ℂ)).re` on `{s : ℂ | 0 < s.re}` for `0 < α < 1`. -/
 theorem re_cpow_pos_of_re_pos {α : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1) {s : ℂ} (hs : 0 < s.re) :
     0 < (s ^ (α : ℂ)).re := by
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
   have harg : |s.arg| < π / 2 := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hs)
-  rw [(cpow_polar hs0).2.2]
-  have hcos : 0 < Real.cos (α * s.arg) := by
+  rw [Complex.cpow_ofReal_re]
+  have hcos : 0 < Real.cos (s.arg * α) := by
     rw [← Real.cos_abs]
-    have hlt : |α * s.arg| < π / 2 := by rw [abs_mul, abs_of_pos hα₀]; nlinarith [Real.pi_pos]
-    exact Real.cos_pos_of_mem_Ioo ⟨by linarith [abs_nonneg (α * s.arg), Real.pi_pos], hlt⟩
+    have hlt : |s.arg * α| < π / 2 := by rw [abs_mul, abs_of_pos hα₀]; nlinarith [Real.pi_pos]
+    exact Real.cos_pos_of_mem_Ioo ⟨by linarith [abs_nonneg (s.arg * α), Real.pi_pos], hlt⟩
   exact mul_pos (Real.rpow_pos_of_pos (norm_pos_iff.mpr hs0) α) hcos
 
 /-- Sectorial lower bound `Real.cos (α * φ) * ‖s‖ ^ α ≤ (s ^ (α : ℂ)).re` for `|s.arg| ≤ φ`
 with `α * φ < π / 2`. -/
 theorem cpow_re_ge_cos_of_abs_arg_le {α φ : ℝ} (hα₀ : 0 < α) (hαφ : α * φ < π / 2)
-    {s : ℂ} (hs0 : s ≠ 0) (hsφ : |s.arg| ≤ φ) :
+    {s : ℂ} (_hs0 : s ≠ 0) (hsφ : |s.arg| ≤ φ) :
     Real.cos (α * φ) * ‖s‖ ^ α ≤ (s ^ (α : ℂ)).re ∧
       0 < Real.cos (α * φ) ∧ ‖s ^ (α : ℂ)‖ = ‖s‖ ^ α := by
   have hφ₀ : 0 ≤ φ := (abs_nonneg s.arg).trans hsφ
   have hcos_pos : 0 < Real.cos (α * φ) :=
     Real.cos_pos_of_mem_Ioo ⟨by nlinarith [Real.pi_pos], hαφ⟩
-  obtain ⟨_, hnorm_eq, hre⟩ := cpow_polar (α := α) hs0
-  have hle : Real.cos (α * φ) ≤ Real.cos (α * s.arg) := by
-    rw [← Real.cos_abs (α * s.arg)]
-    have hmul_abs : |α * s.arg| ≤ α * φ := by rw [abs_mul, abs_of_pos hα₀]; nlinarith
+  have hle : Real.cos (α * φ) ≤ Real.cos (s.arg * α) := by
+    rw [← Real.cos_abs (s.arg * α)]
+    have hmul_abs : |s.arg * α| ≤ α * φ := by rw [abs_mul, abs_of_pos hα₀]; nlinarith
     exact Real.strictAntiOn_cos.antitoneOn ⟨by positivity, by nlinarith [Real.pi_pos]⟩
       ⟨by positivity, by nlinarith [Real.pi_pos]⟩ hmul_abs
-  exact ⟨by rw [hre]; nlinarith [Real.rpow_nonneg (norm_nonneg s) α], hcos_pos, hnorm_eq⟩
+  exact ⟨by rw [Complex.cpow_ofReal_re]; nlinarith [Real.rpow_nonneg (norm_nonneg s) α],
+    hcos_pos, Complex.norm_cpow_real s α⟩
 
 /-- Openness of the cut sector `{s : ℂ | s ∈ Complex.slitPlane ∧ 0 < (s ^ (α : ℂ)).re}`. -/
 theorem isOpen_sector_slitPlane (α : ℝ) :
@@ -107,29 +91,6 @@ theorem isOpen_sector_slitPlane (α : ℝ) :
       ((differentiableAt_id (𝕜 := ℂ)).cpow_const hs1).continuousAt
   exact Filter.inter_mem (Complex.isOpen_slitPlane.mem_nhds hs1)
     (hcont.eventually (Ioi_mem_nhds hs2))
-
-/-- Conjugation symmetry of `s ↦ s ^ (α : ℂ)` on `Complex.slitPlane` for real `α`. -/
-theorem cpow_conj_of_mem_slitPlane {α : ℝ} {s : ℂ} (hs : s ∈ Complex.slitPlane) :
-    (starRingEnd ℂ s) ^ (α : ℂ) = starRingEnd ℂ (s ^ (α : ℂ)) := by
-  have hs0 : s ≠ 0 := Complex.slitPlane_ne_zero hs
-  rw [Complex.cpow_def_of_ne_zero ((map_ne_zero (starRingEnd ℂ)).mpr hs0),
-    Complex.cpow_def_of_ne_zero hs0, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
-    Complex.log_conj _ (Complex.mem_slitPlane_iff_arg.mp hs).1]
-
-/-- Continuity at `0` of `z ↦ z ^ (α : ℂ)` for `0 < α`. -/
-theorem cpow_continuous_at_zero {α : ℝ} (hα₀ : 0 < α) :
-    ContinuousAt (fun z : ℂ ↦ z ^ (α : ℂ)) 0 := by
-  rw [ContinuousAt, Complex.zero_cpow (Complex.ofReal_ne_zero.mpr hα₀.ne'),
-    tendsto_zero_iff_norm_tendsto_zero]
-  have hrp : Tendsto (fun z : ℂ ↦ ‖z‖ ^ α) (𝓝 (0 : ℂ)) (𝓝 0) := by
-    have h1 : ContinuousAt (fun r : ℝ ↦ r ^ α) ‖(0 : ℂ)‖ :=
-      (Real.continuous_rpow_const hα₀.le).continuousAt
-    simpa [Function.comp_def, Real.zero_rpow hα₀.ne'] using
-      (h1.comp (continuous_norm (E := ℂ)).continuousAt).tendsto
-  refine hrp.congr fun z ↦ ?_
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp [Real.zero_rpow hα₀.ne', Complex.zero_cpow (Complex.ofReal_ne_zero.mpr hα₀.ne')]
-  · exact (cpow_polar hz).2.1.symm
 
 /-! ### Section 2: Imaginary-Axis Shift and Sectorial Hankel Decay -/
 
@@ -334,20 +295,20 @@ theorem verticalLineIntegral_eq_im_axis {α C₁ κ r₀ M : ℝ} (hα₀ : 0 < 
         have harg : (I * (y : ℂ)).arg = if 0 < y then π / 2 else -(π / 2) := by
           by_cases hy0 : 0 < y
           · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hy0 h), mul_comm,
-              Complex.arg_real_mul I hy0, Complex.arg_I]
+              Complex.arg_ofReal_mul hy0 I, Complex.arg_I]
           · have hyn : y < 0 := lt_of_le_of_ne (not_lt.mp hy0) hy
             rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hy0)]
             have : I * (y : ℂ) = (-y : ℝ) * (-I) := by push_cast; ring
             rw [this]; simpa [Complex.arg_neg_I] using
-              Complex.arg_real_mul (-I) (by linarith : 0 < -y)
+              Complex.arg_ofReal_mul (by linarith : 0 < -y) (-I)
         have hcos : 0 < ((I * (y : ℂ)) ^ (α : ℂ)).re := by
           have hs0 : I * (y : ℂ) ≠ 0 :=
             mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.mpr hy)
-          rw [(cpow_polar hs0).2.2]
+          rw [Complex.cpow_ofReal_re]
           refine mul_pos (Real.rpow_pos_of_pos (norm_pos_iff.mpr hs0) α) ?_
-          have hcos' : 0 < Real.cos (α * (π / 2)) :=
+          have hcos' : 0 < Real.cos (π / 2 * α) :=
             Real.cos_pos_of_mem_Ioo ⟨by nlinarith [Real.pi_pos], by nlinarith [Real.pi_pos]⟩
-          split_ifs at harg <;> simp [harg, Real.cos_neg, hcos']
+          split_ifs at harg <;> simp [harg, neg_mul, Real.cos_neg, hcos']
         exact ⟨Complex.mem_slitPlane_iff.mpr (Or.inr (by simpa using hy)), hcos⟩
       have hF_cont : ContinuousAt F (I * (y : ℂ)) :=
         ((hF_diff _ hsU).differentiableAt (hU_open.mem_nhds hsU)).continuousAt
@@ -441,7 +402,7 @@ theorem hankel_decay_of_sector {α C₁ κ r₀ M C₂ c₀ t a : ℝ} (hα₀ :
         Complex.norm_exp_ofReal_mul_I, mul_one]
     have harg : s.arg = θ := by
       dsimp only [s]
-      rw [Complex.exp_mul_I, Complex.arg_real_mul _ hr,
+      rw [Complex.exp_mul_I, Complex.arg_ofReal_mul hr,
         Complex.arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos, hθ.1],
           by linarith [hθ.2, hφ2]⟩]
     have hs0 : s ≠ 0 := by rw [← norm_pos_iff, hnorm]; exact hr

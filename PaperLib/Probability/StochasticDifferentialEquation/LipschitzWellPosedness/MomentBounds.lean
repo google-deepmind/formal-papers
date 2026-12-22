@@ -18,7 +18,7 @@ moment bounds for strong solutions of multidimensional Itô SDEs on `EuclideanSp
    exponential Grönwall bound on `E[sup_{t ≤ T} ‖X₁ t - X₂ t‖^2]` in terms of `E[‖ξ₁ - ξ₂‖^2]`
    when `(b, σ)` are globally Lipschitz on `[0, T]` and `X₁, X₂` have `HasContinuousSupMoment`.
 2. **A priori `L²` supremum moment bound (`hasContinuousSupMoment_and_integral_sq_sSup_le`)**:
-   stopping at exits from expanding balls `Metric.ball 0 ((R : ℝ) + 1)` and applying
+   stopping at exits from expanding balls `Metric.ball 0 ((R: ℝ) + 1)` and applying
    `integral_sq_sSup_le_of_ito_bound` uniformly in `R`, followed by Fatou's lemma as `R → ∞`,
    upgrades any strong solution with `MemLp ξ 2 P` under linear growth to:
    - `HasContinuousSupMoment (ℱ.ambientNullAugmentation P) P T 2 X`
@@ -35,8 +35,13 @@ moment bounds for strong solutions of multidimensional Itô SDEs on `EuclideanSp
 
 ## Source correspondence
 
-* Companion TeX (`\label{sec:sde-lwp-moment-bounds}`, `\label{thm:sde-lwp-l2-stability}`,
-  `\label{thm:sde-lwp-apriori-moment}`.
+* Companion TeX (
+.
+
+## References
+
+* A. Leroy, B. Leimkuhler, J. Latz, D. J. Higham, *Adaptive Stepsize Algorithms for Langevin
+  Dynamics*, arXiv:2403.11993 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,7 +105,7 @@ theorem integral_sq_sSup_sub_le_of_lipschitz
       (hX₁.locallyBrownianIntegrable_diffusion i j).isStronglyPredictable.sub
         (hX₂.locallyBrownianIntegrable_diffusion i j).isStronglyPredictable
     refine ⟨hpred, fun R ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
     have : IsFiniteMeasure (nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R)) := ⟨by simp⟩
     let S : Ω → ℝ := fun ω ↦ C₂ * sSup ((fun t : ℝ≥0 ↦ ‖Δ t ω‖) '' Set.Iic T)
     have hS_lp : MemLp (fun q : ℝ≥0 × Ω ↦ S q.2) 2
@@ -260,7 +265,7 @@ theorem hasContinuousSupMoment_and_integral_sq_sSup_le
     | coe a => rfl
   have hstop_bd (R : ℕ) :
       let r : ℝ := (R : ℝ) + 1
-      let τ : Ω → WithTop ℝ≥0 := hittingAfter Z (Metric.ball (0 : ℝ) r)ᶜ 0
+      let τ : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) r)ᶜ 0
       Integrable (fun ω ↦ (sSup ((fun t : ℝ≥0 ↦ ‖stoppedProcess Y τ t ω‖) '' Set.Iic T)) ^ 2) P ∧
         ∫ ω, (sSup ((fun t : ℝ≥0 ↦ ‖stoppedProcess Y τ t ω‖) '' Set.Iic T)) ^ 2 ∂P ≤ C_bd := by
     intro r τ
@@ -359,7 +364,7 @@ theorem hasContinuousSupMoment_and_integral_sq_sSup_le
       have hpred : IsStronglyPredictable 𝒢 (Hτ i j) :=
         ((hH_loc i j).ite_le hτ).isStronglyPredictable
       refine ⟨hpred, fun R' ↦ ?_⟩
-      rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
       have : IsFiniteMeasure (nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R')) := ⟨by simp⟩
       have hconst : MemLp (fun _ : ℝ≥0 × Ω ↦ K * (1 + r)) 2
           ((nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R')).prod P) := memLp_const _
@@ -475,7 +480,8 @@ theorem hasContinuousSupMoment_and_integral_sq_sSup_le
   let S_X : Ω → ℝ := fun ω ↦ sSup ((fun t : ℝ≥0 ↦ ‖X t ω‖) '' Set.Iic T)
   let S_R : ℕ → Ω → ℝ := fun R ω ↦
     sSup ((fun t : ℝ≥0 ↦ ‖stoppedProcess Y
-      (hittingAfter Z (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0) t ω‖) '' Set.Iic T)
+      (fun ω' ↦ Function.hittingAfter (Z · ω') (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0)
+      t ω‖) '' Set.Iic T)
   have hSX_meas : Measurable S_X := measurable_sSup_norm_image_Iic (T := T)
     (fun t ht ↦ (hX.stronglyMeasurable ht).mono (𝒢.le t)) hX.continuousOn_path
   have hSR_meas (R : ℕ) : Measurable (S_R R) := measurable_sSup_norm_image_Iic (T := T)
@@ -487,7 +493,8 @@ theorem hasContinuousSupMoment_and_integral_sq_sSup_le
     (fun ω ↦ (continuous_stoppedProcess (hY_cont ω) _).continuousOn)
   have hSR_lim (ω : Ω) : Tendsto (fun R ↦ S_R R ω) atTop (𝓝 (S_X ω)) := by
     have hev : ∀ᶠ R : ℕ in atTop,
-        (T : WithTop ℝ≥0) < hittingAfter Z (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0 ω :=
+        (T : WithTop ℝ≥0) <
+          Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0 :=
       (hZ_cont ω).eventually_lt_hittingAfter_compl
         (U := fun R : ℕ ↦ Metric.ball (0 : ℝ) ((R : ℝ) + 1))
         (fun _ ↦ Metric.isOpen_ball)
@@ -506,14 +513,24 @@ theorem hasContinuousSupMoment_and_integral_sq_sSup_le
     ext v
     simp only [Set.mem_image]
     constructor <;> rintro ⟨t, ht, rfl⟩
-    · have ht_lt : (t : WithTop ℝ≥0) ≤ hittingAfter Z (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0 ω :=
+    · have ht_lt : (t : WithTop ℝ≥0) ≤
+          Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0 :=
         (WithTop.coe_le_coe.mpr ht : (t : WithTop ℝ≥0) ≤ T).trans hR.le
       have hmin : min t T = t := min_eq_left (Set.mem_Iic.mp ht)
-      exact ⟨t, ht, by rw [stoppedProcess_eq_of_le ht_lt]; dsimp only [Y]; rw [hmin]⟩
-    · have ht_lt : (t : WithTop ℝ≥0) ≤ hittingAfter Z (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0 ω :=
+      exact ⟨t, ht, by
+        rw [stoppedProcess_eq_of_le
+          (τ := fun ω' ↦ Function.hittingAfter (Z · ω') (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0)
+          ht_lt]
+        dsimp only [Y]; rw [hmin]⟩
+    · have ht_lt : (t : WithTop ℝ≥0) ≤
+          Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0 :=
         (WithTop.coe_le_coe.mpr ht : (t : WithTop ℝ≥0) ≤ T).trans hR.le
       have hmin : min t T = t := min_eq_left (Set.mem_Iic.mp ht)
-      exact ⟨t, ht, by rw [stoppedProcess_eq_of_le ht_lt]; dsimp only [Y]; rw [hmin]⟩
+      exact ⟨t, ht, by
+        rw [stoppedProcess_eq_of_le
+          (τ := fun ω' ↦ Function.hittingAfter (Z · ω') (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0)
+          ht_lt]
+        dsimp only [Y]; rw [hmin]⟩
   have hC_nn : 0 ≤ C_bd := by
     have hi : 0 ≤ ∫ ω, ‖ξ ω‖ ^ 2 ∂P := integral_nonneg fun _ ↦ sq_nonneg _
     exact mul_nonneg (by positivity) (Real.exp_pos _).le
@@ -551,7 +568,9 @@ theorem hasContinuousSupMoment_and_integral_sq_sSup_le
   have hbi (i : ι) (j : κ) : BrownianIntegrable 𝒢 P
       (fun s ω ↦ if s ≤ T then σ s (X (min s T) ω) i j else 0) := by
     refine ⟨(hX.locallyBrownianIntegrable_diffusion i j).isStronglyPredictable, fun R ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [show (volume.restrict (Set.Ioc (0 : ℝ) (R : ℝ))).comap ((↑) : ℝ≥0 → ℝ) =
+        nnvolume.restrict (Set.Ioc 0 R) by
+      rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]]
     have : IsFiniteMeasure (nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R)) := ⟨by simp⟩
     have hS_prod : MemLp (fun q : ℝ≥0 × Ω ↦ K * (1 + S_X q.2)) 2
         ((nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R)).prod P) :=
@@ -630,7 +649,7 @@ theorem hasContinuousSupMoment_and_integral_sq_sSup_le_of_global
     have hbiT := (hasContinuousSupMoment_and_integral_sq_sSup_le hB hcB (hX.toOn hcB T)
       hξ_lp hK hb hσ).2.2.1 i j
     have hmem := hbiT.memLp T
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hmem ⊢
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hmem ⊢
     refine hmem.ae_eq ?_
     filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)]
       with ⟨s, ω⟩ hs

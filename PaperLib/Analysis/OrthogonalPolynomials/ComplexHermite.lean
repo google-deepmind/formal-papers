@@ -46,6 +46,12 @@ Wirtinger lowering relations, and Gaussian Rodrigues formulas.
   `Complex.planarWirtingerDerivBar_complexHermitePoly`: Gaussian Wirtinger Rodrigues formulas
   `H_{m,n}(z) = (-1)^{m+n} e^{‖z‖^2} ∂_z^m ∂_{\bar z}^n (e^{-‖z‖^2})` in both operator orders, and
   Wirtinger lowering identities `∂_z H_{m,n} = n H_{m,n-1}` and `∂_{\bar z} H_{m,n} = m H_{m-1,n}`.
+
+## References
+
+* A. El Hamyani, A. Ghanmi, A. Intissar, *Generalized Zernike polynomials: Integral
+  representation and Cauchy transform*, arXiv:1605.00281 (2016) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -777,7 +783,7 @@ theorem complexHermitePoly_exp_I_mul (m n : ℕ) (θ : ℝ) (z : ℂ) :
     complexHermitePoly m n (exp (I * (θ : ℂ)) * z) =
       exp (I * ((n : ℂ) - (m : ℂ)) * (θ : ℂ)) * complexHermitePoly m n z := by
   have hu : ‖exp (I * (θ : ℂ))‖ = 1 := by rw [mul_comm I (θ : ℂ)]; exact norm_exp_ofReal_mul_I θ
-  rw [complexHermitePoly_unit_mul hu, ← exp_int_mul]; congr 2; push_cast; ring
+  rw [complexHermitePoly_unit_mul hu, ← exp_intCast_mul]; congr 2; push_cast; ring
 
 /-- Right phase equivariance of `complexHermitePoly`:
 `H_{m,n}(z e^{θ i}) = e^{(n - m) θ i} H_{m,n}(z)`. -/

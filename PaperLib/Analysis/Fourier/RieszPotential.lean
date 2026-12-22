@@ -7,6 +7,7 @@ public import Mathlib.Basic.Real.Sign
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -15,7 +16,7 @@ import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Inversion
-import TauCeti.Analysis.Fourier.LaplacianSymbol
+import TauCeti.Analysis.Fourier.Laplacian.Symbol
 
 /-!
 # Physics Fourier Transform, Riesz Potential Multipliers, and 1D Hilbert Derivative
@@ -33,6 +34,9 @@ fundamental derivative identity `∂_s (H u)(s) = (-Δ)^{1/2} u(s)`.
   `MeasureTheory.fourierPhys_eq_fourier`, `MeasureTheory.fourier_eq_fourierPhys`,
   `MeasureTheory.fourierPhys_zero`, `MeasureTheory.fourierPhys_add`,
   `MeasureTheory.fourierPhys_const_mul`, `MeasureTheory.fourierPhys_translate`,
+  `MeasureTheory.norm_fourierPhys_le`, `MeasureTheory.continuous_fourierPhys`,
+  `MeasureTheory.fourierPhys_comp_neg`, `MeasureTheory.fourierPhys_comp_sub`,
+  `MeasureTheory.fourierPhys_gaussian_real`,
   `MeasureTheory.rieszNegOrder`, `MeasureTheory.rieszNegOrder_def`,
   `MeasureTheory.rieszNegOrder_zero`, `MeasureTheory.rieszNegOrder_zero_order`,
   `MeasureTheory.rieszNegOrder_eq_fourierPhys_integral`.
@@ -48,12 +52,16 @@ fundamental derivative identity `∂_s (H u)(s) = (-Δ)^{1/2} u(s)`.
   `MeasureTheory.hasDerivAt_hilbertTransformPV`,
   `MeasureTheory.deriv_hilbertTransformPV_eq_rieszNegOrder_one`,
   `MeasureTheory.rieszNegOrder_one_real_im_eq_zero`.
-* **Unconditional base and sharpness witnesses**:
-  `MeasureTheory.rieszNegOrder_two_witness`, `MeasureTheory.exists_rieszNegOrder_one_ne_zero`,
-  `MeasureTheory.rieszNegOrder_one_nonlocal_witness`.
+* **Unconditional base witness**:
+  `MeasureTheory.exists_rieszNegOrder_one_ne_zero`.
+
+## References
+
+* Markus Haltmeier, *Exact reconstruction formulas for a Radon transform over cones*,
+  arXiv:1310.0239 (2013) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -71,6 +79,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Physics-normalized Fourier transform on a finite-dimensional real inner product space:
 `(𝓕_phys g)(k) = ∫ x, exp(-i ⟪x, k⟫) g(x) dx`. -/
+@[expose]
 def fourierPhys (g : E → ℂ) (k : E) : ℂ :=
   ∫ x : E, Complex.exp (-Complex.I * (⟪x, k⟫ : ℂ)) • g x
 
@@ -124,8 +133,48 @@ theorem fourierPhys_translate (g : E → ℂ) (a k : E) :
   rw [real_inner_smul_right, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
   congr 2; ring
 
+/-- Uniform `L∞` bound `‖fourierPhys g k‖ ≤ ∫ x, ‖g x‖`. -/
+theorem norm_fourierPhys_le (g : E → ℂ) (k : E) :
+    ‖fourierPhys g k‖ ≤ ∫ x : E, ‖g x‖ := by
+  rw [fourierPhys_eq_fourier]
+  exact Real.norm_fourier_le_integral_norm g _
+
+/-- Continuity of `fourierPhys g` for `g ∈ L¹(E)`. -/
+theorem continuous_fourierPhys {g : E → ℂ} (hg : Integrable g) :
+    Continuous (fourierPhys g) := by
+  have hcont : Continuous (𝓕 g) :=
+    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar continuous_inner hg
+  have heq : fourierPhys g = fun k ↦ 𝓕 g ((2 * π)⁻¹ • k) :=
+    funext (fourierPhys_eq_fourier g)
+  rw [heq]
+  exact hcont.comp (continuous_const_smul _)
+
+/-- Reflection identity `fourierPhys (fun x ↦ g (-x)) k = fourierPhys g (-k)`. -/
+theorem fourierPhys_comp_neg (g : E → ℂ) (k : E) :
+    fourierPhys (fun x ↦ g (-x)) k = fourierPhys g (-k) := by
+  have hcov := Measure.integral_comp_smul (μ := (volume : Measure E))
+    (fun x : E ↦ Complex.exp (-Complex.I * (⟪x, -k⟫ : ℂ)) • g x) (-1 : ℝ)
+  simp only [abs_inv, abs_pow, abs_neg, abs_one, one_pow, inv_one, one_smul] at hcov
+  rw [fourierPhys_def, fourierPhys_def, ← hcov]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp [inner_neg_left, inner_neg_right]
+
+/-- Translation modulation identity
+`fourierPhys (fun x ↦ g (x - a)) k = exp (-i ⟪a, k⟫) * fourierPhys g k`. -/
+theorem fourierPhys_comp_sub (g : E → ℂ) (a k : E) :
+    fourierPhys (fun x ↦ g (x - a)) k =
+      Complex.exp (-Complex.I * (⟪a, k⟫ : ℂ)) * fourierPhys g k := by
+  have h := fourierPhys_translate g (-a) k
+  simp only [← sub_eq_add_neg] at h
+  refine h.trans ?_
+  congr 2
+  rw [inner_neg_left]
+  push_cast
+  ring
+
 /-- Negative-order Riesz potential multiplier `(-Δ)^{α/2}` of order `α : ℝ` on `E`, defined on
 the frequency side as `𝓕⁻ (ξ ↦ ‖(2π) • ξ‖ ^ α • 𝓕 g ξ)`. -/
+@[expose]
 def rieszNegOrder (α : ℝ) (g : E → ℂ) (x : E) : ℂ :=
   𝓕⁻ (fun ξ : E ↦ ((‖(2 * π) • ξ‖ ^ α : ℝ) : ℂ) • 𝓕 g ξ) x
 
@@ -170,6 +219,32 @@ theorem rieszNegOrder_eq_fourierPhys_integral (α : ℝ) (g : E → ℂ) (x : E)
     ← Real.rpow_natCast, ← Real.rpow_neg (by positivity)]
 
 end FourierPhys
+
+/-- Physics-normalized 1D Fourier transform of the standard Gaussian `x ↦ exp (-x^2 / 2)`. -/
+theorem fourierPhys_gaussian_real (k : ℝ) :
+    fourierPhys (fun x : ℝ ↦ (Real.exp (-(x ^ 2) / 2) : ℂ)) k =
+      ((Real.sqrt (2 * π) : ℝ) : ℂ) * (Real.exp (-(k ^ 2) / 2) : ℂ) := by
+  rw [fourierPhys_def]
+  have hfg := fourierIntegral_gaussian (b := (1 / 2 : ℂ)) (by norm_num) (-(k : ℂ))
+  have hlhs :
+      (∫ x : ℝ, Complex.exp (-Complex.I * (⟪x, k⟫ : ℂ)) •
+          (Real.exp (-(x ^ 2) / 2) : ℂ)) =
+        ∫ x : ℝ, Complex.exp (Complex.I * (-(k : ℂ)) * (x : ℂ)) *
+          Complex.exp (-(1 / 2 : ℂ) * (x : ℂ) ^ 2) := by
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp only [RCLike.inner_apply, conj_trivial, smul_eq_mul, Complex.ofReal_exp]
+    congr 1
+    · congr 1; push_cast; ring
+    · congr 1; push_cast; ring
+  rw [hlhs, hfg]
+  congr 1
+  · have hdiv : (π : ℂ) / (1 / 2 : ℂ) = ((2 * π : ℝ) : ℂ) := by push_cast; ring
+    rw [hdiv, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; rfl,
+      ← Complex.ofReal_cpow (by positivity), ← Real.sqrt_eq_rpow]
+  · rw [Complex.ofReal_exp]
+    congr 1
+    push_cast
+    ring
 
 /-! ### Section 2: Even Integer Orders and Iterated Laplacians -/
 
@@ -839,7 +914,7 @@ end HilbertMultiplier
 section Witnesses
 
 /-- Concrete Schwartz witness showing `rieszNegOrder 2 u 0 = -(Δ u 0) ≠ 0`. -/
-theorem rieszNegOrder_two_witness :
+private theorem rieszNegOrder_two_witness :
     ∃ u : 𝓢(ℝ, ℂ), rieszNegOrder 2 u 0 = -((Δ u) 0) ∧ rieszNegOrder 2 u 0 ≠ 0 := by
   let f : ℝ → ℝ := fun x ↦ (1 - x ^ 2) * Real.smoothTransition (2 - x ^ 2)
   have hf_supp : HasCompactSupport f :=
@@ -924,7 +999,7 @@ theorem exists_rieszNegOrder_one_ne_zero :
 /-- Non-locality contrast witness: there exists `u ∈ C^∞_c(ℝ, ℂ)` vanishing identically on
 `[-1, 1]` (so the local operator `rieszNegOrder 2 u 0 = 0`) for which `rieszNegOrder 1 u 0 ≠ 0`
 (specifically `(rieszNegOrder 1 u 0).re < 0`). -/
-theorem rieszNegOrder_one_nonlocal_witness :
+private theorem rieszNegOrder_one_nonlocal_witness :
     ∃ u : ℝ → ℂ, HasCompactSupport u ∧ ContDiff ℝ ∞ u ∧
       (∀ x ∈ Icc (-1 : ℝ) 1, u x = 0) ∧ rieszNegOrder 2 u 0 = 0 ∧
       (rieszNegOrder 1 u 0).re < 0 ∧ rieszNegOrder 1 u 0 ≠ 0 := by

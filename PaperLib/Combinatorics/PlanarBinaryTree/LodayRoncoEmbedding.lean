@@ -25,14 +25,19 @@ any commutative (semi)ring `R` under standard Lean axioms.
   `coeff_toMalvenutoReutenauer`, `toMalvenutoReutenauer_of_corolla*`,
   `treeFiber_corolla_node_corolla`, `toMalvenutoReutenauer_antipode*`.
 
-## Source correspondence (`LodayRoncoEmbedding.tex`, `\label{sec:pbt-lr-embedding}`)
+## Source correspondence (`LodayRoncoEmbedding.tex`, )
 
-- `\label{def:pbt-lre-linear}`: `toMalvenutoReutenauerLinear`, `_def`, `_of`.
-- `\label{thm:pbt-lre-injective}`: `coeff_toMalvenutoReutenauerLinear*`, `*_injective`.
-- `\label{thm:pbt-lre-bialg-hom}`: `*_toMalvenutoReutenauerLinear*`, `toMalvenutoReutenauer*`
+- `toMalvenutoReutenauerLinear`, `_def`, `_of`.
+- `coeff_toMalvenutoReutenauerLinear*`, `*_injective`.
+- `*_toMalvenutoReutenauerLinear*`, `toMalvenutoReutenauer*`
   (`_toLinearMap`, `_apply`, `_of`, `_injective`, `coeff_*`, `_one`, `_mul`, `_comul`, `_counit`).
-- `\label{thm:pbt-lre-eval-antipode}`: `toMalvenutoReutenauer_of_corolla*`,
+- `toMalvenutoReutenauer_of_corolla*`,
   `treeFiber_corolla_node_corolla`, `toMalvenutoReutenauer_antipode*`.
+
+## References
+
+* João N. Esteves, *A Quantization of the Loday-Ronco Hopf Algebra*, arXiv:2109.09680 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -779,9 +784,9 @@ private lemma comul_of_split_last (n : ℕ) (σ : Equiv.Perm (Fin n)) :
       MalvenutoReutenauer.of n σ ⊗ₜ[R] 1 +
         ∑ k ∈ (Finset.range n).attach,
           let σ' := (finCongr (Nat.add_sub_of_le
-            (Nat.le_of_lt (Finset.mem_range.mp k.2))).symm).permCongr σ
-          MalvenutoReutenauer.of (R := R) k.1 (shuffleSplitLeft k.1 (n - k.1) σ') ⊗ₜ[R]
-            MalvenutoReutenauer.of (n - k.1) (shuffleSplitRight k.1 (n - k.1) σ') := by
+            (Nat.le_of_lt (Finset.mem_range.mp k.property))).symm).permCongr σ
+          MalvenutoReutenauer.of (R := R) k.val (shuffleSplitLeft k.val (n - k.val) σ') ⊗ₜ[R]
+            MalvenutoReutenauer.of (n - k.val) (shuffleSplitRight k.val (n - k.val) σ') := by
   rw [MalvenutoReutenauer.comul_of_eq_sum_range]
   let lastIdx : ↥(Finset.range (n + 1)) := ⟨n, Finset.mem_range.mpr (Nat.lt_succ_self n)⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_attach _ lastIdx)]; congr 1
@@ -792,76 +797,80 @@ private lemma comul_of_split_last (n : ℕ) (σ : Equiv.Perm (Fin n)) :
       show MalvenutoReutenauer.of (R := R) (n - n) (shuffleSplitRight n (n - n)
         ((finCongr (Nat.add_sub_of_le (Nat.le_refl n)).symm).permCongr σ)) = 1 by
           rw [← MalvenutoReutenauer.of_permCongr_finCongr hm, MalvenutoReutenauer.of_zero_eq_one]]
-  · refine Finset.sum_bij (fun k hk ↦ (⟨k.1, Finset.mem_range.mpr (by
-        have := Finset.mem_range.mp k.2
-        have : k.1 ≠ n := fun h ↦ (Finset.mem_erase.mp hk).1 (Subtype.ext h); omega)⟩ :
+  · refine Finset.sum_bij (fun k hk ↦ (⟨k.val, Finset.mem_range.mpr (by
+        have := Finset.mem_range.mp k.property
+        have : k.val ≠ n := fun h ↦ (Finset.mem_erase.mp hk).1 (Subtype.ext h); omega)⟩ :
         ↥(Finset.range n)))
       (fun _ _ ↦ Finset.mem_attach _ _)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥(Finset.range n) → ℕ) h))
-      (fun k _ ↦ ⟨⟨k.1, Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp k.2))⟩,
+      (fun k _ ↦ ⟨⟨k.val, Finset.mem_range.mpr
+          (Nat.lt_succ_of_lt (Finset.mem_range.mp k.property))⟩,
         Finset.mem_erase.mpr ⟨fun h ↦ by
-            have := Finset.mem_range.mp k.2; have hv := congrArg Subtype.val h
+            have := Finset.mem_range.mp k.property; have hv := congrArg Subtype.val h
             dsimp [lastIdx] at hv; omega,
           Finset.mem_attach _ _⟩, rfl⟩) (fun _ _ ↦ rfl)
 
 private lemma comul_node_inner_sum {a b : ℕ} (ρ : Equiv.Perm (Fin a)) (τ : Equiv.Perm (Fin b)) :
     (∑ ij ∈ (Finset.antidiagonal a).attach, ∑ uv ∈ (Finset.antidiagonal b).attach,
         graftTensorMR
-          (MalvenutoReutenauer.of (R := R) ij.1.1 (shuffleSplitLeft ij.1.1 ij.1.2
-            ((finCongr (Finset.mem_antidiagonal.mp ij.2).symm).permCongr ρ)) ⊗ₜ[R]
-            MalvenutoReutenauer.of ij.1.2 (shuffleSplitRight ij.1.1 ij.1.2
-              ((finCongr (Finset.mem_antidiagonal.mp ij.2).symm).permCongr ρ)))
-          (MalvenutoReutenauer.of uv.1.1 (shuffleSplitLeft uv.1.1 uv.1.2
-            ((finCongr (Finset.mem_antidiagonal.mp uv.2).symm).permCongr τ)) ⊗ₜ[R]
-            MalvenutoReutenauer.of uv.1.2 (shuffleSplitRight uv.1.1 uv.1.2
-              ((finCongr (Finset.mem_antidiagonal.mp uv.2).symm).permCongr τ)))) =
+          (MalvenutoReutenauer.of (R := R) ij.val.1 (shuffleSplitLeft ij.val.1 ij.val.2
+            ((finCongr (Finset.mem_antidiagonal.mp ij.property).symm).permCongr ρ)) ⊗ₜ[R]
+            MalvenutoReutenauer.of ij.val.2 (shuffleSplitRight ij.val.1 ij.val.2
+              ((finCongr (Finset.mem_antidiagonal.mp ij.property).symm).permCongr ρ)))
+          (MalvenutoReutenauer.of uv.val.1 (shuffleSplitLeft uv.val.1 uv.val.2
+            ((finCongr (Finset.mem_antidiagonal.mp uv.property).symm).permCongr τ)) ⊗ₜ[R]
+            MalvenutoReutenauer.of uv.val.2 (shuffleSplitRight uv.val.1 uv.val.2
+              ((finCongr (Finset.mem_antidiagonal.mp uv.property).symm).permCongr τ)))) =
       ∑ x ∈ (Finset.range (a + b + 1)).attach ×ˢ shufflesFinset a b,
         let π' := (finCongr (Nat.add_sub_of_le (Nat.le_of_lt
-          (Finset.mem_range.mp x.1.2))).symm).permCongr
+          (Finset.mem_range.mp x.1.property))).symm).permCongr
             (insertMaxAt ⟨a, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩ (x.2 * concatPerm ρ τ))
-        MalvenutoReutenauer.of (R := R) x.1.1
-            (shuffleSplitLeft x.1.1 (a + b + 1 - x.1.1) π') ⊗ₜ[R]
-          MalvenutoReutenauer.of (a + b + 1 - x.1.1)
-            (shuffleSplitRight x.1.1 (a + b + 1 - x.1.1) π') := by
+        MalvenutoReutenauer.of (R := R) x.1.val
+            (shuffleSplitLeft x.1.val (a + b + 1 - x.1.val) π') ⊗ₜ[R]
+          MalvenutoReutenauer.of (a + b + 1 - x.1.val)
+            (shuffleSplitRight x.1.val (a + b + 1 - x.1.val) π') := by
   have mp {n : ℕ} {x : ℕ × ℕ} (h : x ∈ Finset.antidiagonal n) : x.1 + x.2 = n :=
     Finset.mem_antidiagonal.mp h
   let D := ((Finset.antidiagonal a).attach ×ˢ (Finset.antidiagonal b).attach).sigma
-    fun pq ↦ shufflesFinset pq.1.1.1 pq.2.1.1 ×ˢ shufflesFinset pq.1.1.2 pq.2.1.2
+    fun pq ↦ shufflesFinset pq.1.val.1 pq.2.val.1 ×ˢ shufflesFinset pq.1.val.2 pq.2.val.2
   calc _ = ∑ s ∈ D,
-          let ρ' := (finCongr (mp s.1.1.2).symm).permCongr ρ
-          let τ' := (finCongr (mp s.1.2.2).symm).permCongr τ
-          MalvenutoReutenauer.of (s.1.1.1.1 + s.1.2.1.1) (s.2.1 * concatPerm
-              (shuffleSplitLeft s.1.1.1.1 s.1.1.1.2 ρ')
-              (shuffleSplitLeft s.1.2.1.1 s.1.2.1.2 τ')) ⊗ₜ[R]
-            MalvenutoReutenauer.of (s.1.1.1.2 + s.1.2.1.2 + 1)
-              (insertMaxAt ⟨s.1.1.1.2, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩ (s.2.2 *
-                concatPerm (shuffleSplitRight s.1.1.1.1 s.1.1.1.2 ρ')
-                  (shuffleSplitRight s.1.2.1.1 s.1.2.1.2 τ'))) := by
+          let ρ' := (finCongr (mp s.1.1.property).symm).permCongr ρ
+          let τ' := (finCongr (mp s.1.2.property).symm).permCongr τ
+          MalvenutoReutenauer.of (s.1.1.val.1 + s.1.2.val.1) (s.2.1 * concatPerm
+              (shuffleSplitLeft s.1.1.val.1 s.1.1.val.2 ρ')
+              (shuffleSplitLeft s.1.2.val.1 s.1.2.val.2 τ')) ⊗ₜ[R]
+            MalvenutoReutenauer.of (s.1.1.val.2 + s.1.2.val.2 + 1)
+              (insertMaxAt ⟨s.1.1.val.2, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩ (s.2.2 *
+                concatPerm (shuffleSplitRight s.1.1.val.1 s.1.1.val.2 ρ')
+                  (shuffleSplitRight s.1.2.val.1 s.1.2.val.2 τ'))) := by
         rw [Finset.sum_sigma, Finset.sum_product]
         refine Finset.sum_congr rfl fun ij _ ↦ Finset.sum_congr rfl fun uv _ ↦ ?_
         rw [Finset.sum_product, graftTensorMR_tmul, MalvenutoReutenauer.of_mul_of, graftMR_of,
           _root_.TensorProduct.sum_tmul]; simp_rw [_root_.TensorProduct.tmul_sum]
     _ = _ := by
       let Φ : ∀ s ∈ D, ↥(Finset.range (a + b + 1)) × Equiv.Perm (Fin (a + b)) := fun s _ ↦
-        (⟨s.1.1.1.1 + s.1.2.1.1, Finset.mem_range.mpr
-            (by have := mp s.1.1.2; have := mp s.1.2.2; omega)⟩,
-          spliceShuffle (mp s.1.1.2) (mp s.1.2.2) s.2.1 s.2.2)
+        (⟨s.1.1.val.1 + s.1.2.val.1, Finset.mem_range.mpr
+            (by have := mp s.1.1.property; have := mp s.1.2.property; omega)⟩,
+          spliceShuffle (mp s.1.1.property) (mp s.1.2.property) s.2.1 s.2.2)
       refine Finset.sum_bij Φ (fun s hs ↦ Finset.mem_product.mpr ⟨Finset.mem_attach _ _,
-          mem_shufflesFinset.mpr (isShufflePerm_spliceShuffle (mp s.1.1.2) (mp s.1.2.2)
-            (mem_shufflesFinset.mp (Finset.mem_product.mp (Finset.mem_sigma.mp hs).2).1)
-            (mem_shufflesFinset.mp (Finset.mem_product.mp (Finset.mem_sigma.mp hs).2).2))⟩)
+          mem_shufflesFinset.mpr
+            (isShufflePerm_spliceShuffle (mp s.1.1.property) (mp s.1.2.property)
+              (mem_shufflesFinset.mp (Finset.mem_product.mp (Finset.mem_sigma.mp hs).2).1)
+              (mem_shufflesFinset.mp (Finset.mem_product.mp (Finset.mem_sigma.mp hs).2).2))⟩)
         (fun s₁ _ s₂ _ hEq ↦ ?_) (fun z hz ↦ ?_) (fun s _ ↦ ?_)
       · rcases s₁ with ⟨⟨p₁₂, q₁₂⟩, α₁, α₂⟩; rcases s₂ with ⟨⟨p₁₂', q₁₂'⟩, α₁', α₂'⟩
-        have hα : spliceShuffle (mp p₁₂.2) (mp q₁₂.2) α₁ α₂ =
-            spliceShuffle (mp p₁₂'.2) (mp q₁₂'.2) α₁' α₂' := congrArg Prod.snd hEq
-        have ha : p₁₂.1.1 + q₁₂.1.1 = p₁₂'.1.1 + q₁₂'.1.1 := congrArg (fun x ↦ x.1.1) hEq
-        have hc₁ := card_lt_spliceShuffle (mp p₁₂.2) (mp q₁₂.2) α₁ α₂; rw [hα, ha] at hc₁
-        have hp₁ : p₁₂.1.1 = p₁₂'.1.1 :=
-          hc₁.symm.trans (card_lt_spliceShuffle (mp p₁₂'.2) (mp q₁₂'.2) α₁' α₂')
-        have hp_eq : p₁₂ = p₁₂' :=
-          Subtype.ext (Prod.ext hp₁ (by have := mp p₁₂.2; have := mp p₁₂'.2; omega))
+        have hα : spliceShuffle (mp p₁₂.property) (mp q₁₂.property) α₁ α₂ =
+            spliceShuffle (mp p₁₂'.property) (mp q₁₂'.property) α₁' α₂' := congrArg Prod.snd hEq
+        have ha : p₁₂.val.1 + q₁₂.val.1 = p₁₂'.val.1 + q₁₂'.val.1 :=
+          congrArg (fun x ↦ x.1.val) hEq
+        have hc₁ := card_lt_spliceShuffle (mp p₁₂.property) (mp q₁₂.property) α₁ α₂
+        rw [hα, ha] at hc₁
+        have hp₁ : p₁₂.val.1 = p₁₂'.val.1 :=
+          hc₁.symm.trans (card_lt_spliceShuffle (mp p₁₂'.property) (mp q₁₂'.property) α₁' α₂')
+        have hp_eq : p₁₂ = p₁₂' := Subtype.ext (Prod.ext hp₁ (by
+          have := mp p₁₂.property; have := mp p₁₂'.property; omega))
         have hq_eq : q₁₂ = q₁₂' := Subtype.ext (Prod.ext (by subst hp_eq; omega)
-          (by have := mp q₁₂.2; have := mp q₁₂'.2; subst hp_eq; omega))
+          (by have := mp q₁₂.property; have := mp q₁₂'.property; subst hp_eq; omega))
         subst hp_eq; subst hq_eq; obtain ⟨rfl, rfl⟩ := spliceShuffle_inj _ _ hα; rfl
       · rcases z with ⟨⟨k, hk_mem⟩, α⟩
         have hα := mem_shufflesFinset.mp (Finset.mem_product.mp hz).2
@@ -885,8 +894,9 @@ private lemma comul_node_inner_sum {a b : ℕ} (ρ : Equiv.Perm (Fin a)) (τ : E
           Finset.mem_sigma.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_attach _ _,
             Finset.mem_attach _ _⟩, Finset.mem_product.mpr ⟨hα₁, hα₂⟩⟩,
           Prod.ext (Subtype.ext ha) hsp⟩
-      · have hp := mp s.1.1.2; have hq := mp s.1.2.2
-        let k₁ := s.1.1.1.1; let m₁ := s.1.1.1.2; let k₂ := s.1.2.1.1; let m₂ := s.1.2.1.2
+      · have hp := mp s.1.1.property; have hq := mp s.1.2.property
+        let k₁ := s.1.1.val.1; let m₁ := s.1.1.val.2
+        let k₂ := s.1.2.val.1; let m₂ := s.1.2.val.2
         have hkm : (k₁ + k₂) + (m₁ + m₂) = a + b := by omega
         have hkm1 : (k₁ + k₂) + ((m₁ + m₂) + 1) = a + b + 1 := by omega
         have hsub : (a + b + 1) - (k₁ + k₂) = m₁ + m₂ + 1 := by omega
@@ -916,8 +926,8 @@ private lemma comul_node_inner_sum {a b : ℕ} (ρ : Equiv.Perm (Fin a)) (τ : E
         dsimp only [Φ]; congr 1
         · rw [shuffleSplitLeft_congr hsub, hcongr_σ, hs_split.1, hsp.1]
         · rw [← MalvenutoReutenauer.of_permCongr_finCongr hsub, shuffleSplitRight_congr hsub,
-            hcongr_σ, hs_split.2, hsp.2]; congr 2; ext; simp [show a - k₁ = s.1.1.1.2 from by
-              dsimp [k₁]; omega]
+            hcongr_σ, hs_split.2, hsp.2]; congr 2; ext
+          simp [show a - k₁ = s.1.1.val.2 from by dsimp [k₁]; omega]
 
 private lemma comul_toMalvenutoReutenauerLinear_node_aux (l r : BinaryTree Unit)
     (ihl : Coalgebra.comul (R := R) (toMalvenutoReutenauerLinear R (of l)) =
@@ -932,9 +942,9 @@ private lemma comul_toMalvenutoReutenauerLinear_node_aux (l r : BinaryTree Unit)
   have hc (t : BinaryTree Unit) :
       Coalgebra.comul (R := R) (toMalvenutoReutenauerLinear R (of t)) =
         ∑ σ ∈ treeFiber t, ∑ ij ∈ (Finset.antidiagonal t.numNodes).attach,
-          let σ' := (finCongr (Finset.mem_antidiagonal.mp ij.2).symm).permCongr σ
-          MalvenutoReutenauer.of (R := R) ij.1.1 (shuffleSplitLeft ij.1.1 ij.1.2 σ') ⊗ₜ[R]
-            MalvenutoReutenauer.of ij.1.2 (shuffleSplitRight ij.1.1 ij.1.2 σ') := by
+          let σ' := (finCongr (Finset.mem_antidiagonal.mp ij.property).symm).permCongr σ
+          MalvenutoReutenauer.of (R := R) ij.val.1 (shuffleSplitLeft ij.val.1 ij.val.2 σ') ⊗ₜ[R]
+            MalvenutoReutenauer.of ij.val.2 (shuffleSplitRight ij.val.1 ij.val.2 σ') := by
     rw [toMalvenutoReutenauerLinear_of, map_sum]; simp_rw [MalvenutoReutenauer.comul_of]
   have hsl : ∀ {α : Type} (s : Finset α)
       (f : α → MalvenutoReutenauer R ⊗[R] MalvenutoReutenauer R)
@@ -950,11 +960,11 @@ private lemma comul_toMalvenutoReutenauerLinear_node_aux (l r : BinaryTree Unit)
     arg 2; rw [sum_treeFiber_node_finCongr l r (fun π ↦
       ∑ k ∈ (Finset.range (l.numNodes + r.numNodes + 1)).attach,
         let π' := (finCongr (Nat.add_sub_of_le (Nat.le_of_lt
-          (Finset.mem_range.mp k.2))).symm).permCongr π
-        MalvenutoReutenauer.of (R := R) k.1
-            (shuffleSplitLeft k.1 (l.numNodes + r.numNodes + 1 - k.1) π') ⊗ₜ[R]
-          MalvenutoReutenauer.of (l.numNodes + r.numNodes + 1 - k.1)
-            (shuffleSplitRight k.1 (l.numNodes + r.numNodes + 1 - k.1) π'))]
+          (Finset.mem_range.mp k.property))).symm).permCongr π
+        MalvenutoReutenauer.of (R := R) k.val
+            (shuffleSplitLeft k.val (l.numNodes + r.numNodes + 1 - k.val) π') ⊗ₜ[R]
+          MalvenutoReutenauer.of (l.numNodes + r.numNodes + 1 - k.val)
+            (shuffleSplitRight k.val (l.numNodes + r.numNodes + 1 - k.val) π'))]
     enter [2, ρ, 2, τ]; rw [Finset.sum_comm, ← Finset.sum_product']
   conv_rhs => arg 2; rw [hc l, hc r]; simp only [hsl]; enter [2, ρ, 2, ij]; simp only [map_sum]
   congr 1; refine Finset.sum_congr rfl fun ρ _ ↦ ?_

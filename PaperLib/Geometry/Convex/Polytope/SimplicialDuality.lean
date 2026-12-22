@@ -52,6 +52,11 @@ are developed in `PaperLib.Geometry.Convex.Polytope.SimplexCriteria`.
   `Convex.exists_mem_extremePoints_dualFace_eq_singleton_of_isFacet`,
   `Convex.isSimplicialPolytope_oneSidedPolar_iff_isSimplePolytope`,
   `Convex.isSimplePolytope_oneSidedPolar_iff_isSimplicialPolytope`
+
+## References
+
+* Elisenda Feliu, Joan Ferrer, Máté L. Telek, *Copositivity, discriminants and nonseparable
+  signed supports*, arXiv:2512.07373 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,12 +210,12 @@ private lemma isPolytope_subset_eq_affineSimplex_iff_ncard_extremePoints {Q : Se
       rwa [Set.ncard_eq_toFinset_card _ hfin] at hcard
     let e : Fin (Module.finrank ℝ (vectorSpan ℝ Q) + 1) ≃ V :=
       (finCongr hVcard.symm).trans V.equivFin.symm
-    let p : Fin (Module.finrank ℝ (vectorSpan ℝ Q) + 1) → E := fun i ↦ (e i).1
+    let p : Fin (Module.finrank ℝ (vectorSpan ℝ Q) + 1) → E := fun i ↦ (e i).val
     have hrange : Set.range p = Q.extremePoints ℝ := by
       rw [← hVcoe]
       ext x
       simp only [Set.mem_range, Finset.mem_coe, p]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
     have hind : AffineIndependent ℝ p := by
       rw [affineIndependent_iff_finrank_vectorSpan_eq ℝ p (Fintype.card_fin _),
         hrange, vectorSpan_extremePoints_eq hQ]
@@ -330,7 +335,7 @@ theorem IsSimplex.isSimplePolytope [FiniteDimensional ℝ E] {K : Set E} (hK : I
   rw [extremePoints_closedSimplex s] at hv
   obtain ⟨i₀, rfl⟩ := hv
   let f : {j : Fin (Module.finrank ℝ E + 1) // j ≠ i₀} → Set E :=
-    fun j ↦ convexHull ℝ (s.points '' ({j.1}ᶜ : Set (Fin (Module.finrank ℝ E + 1))))
+    fun j ↦ convexHull ℝ (s.points '' ({j.val}ᶜ : Set (Fin (Module.finrank ℝ E + 1))))
   have hmem_iff (j k : Fin (Module.finrank ℝ E + 1)) :
       s.points k ∈ convexHull ℝ (s.points '' ({j}ᶜ : Set (Fin (Module.finrank ℝ E + 1)))) ↔
         k ≠ j := by
@@ -499,13 +504,13 @@ private lemma isCompactPolyhedron_oneSidedPolar_of_zero_mem_interior {P : Set E}
     S.finite_toSet.isCompact_convexHull ℝ, ⟨0, interior_subset h0⟩⟩
   have hcomp : IsCompact (InnerProductSpace.oneSidedPolar P) := K.isCompact_oneSidedPolar h0
   let g : S → (E →ᴬ[ℝ] ℝ) := fun s ↦
-    { toFun := fun y ↦ ⟪s.1, y⟫ - 1
-      linear := (innerSL ℝ s.1).toLinearMap
+    { toFun := fun y ↦ ⟪s.val, y⟫ - 1
+      linear := (innerSL ℝ s.val).toLinearMap
       map_vadd' := fun p v ↦ by
         simp only [vadd_eq_add, ContinuousLinearMap.coe_coe, innerSL_apply_apply,
           inner_add_right]
         abel
-      cont := ((innerSL ℝ s.1).continuous.sub continuous_const) }
+      cont := ((innerSL ℝ s.val).continuous.sub continuous_const) }
   have hpres : InnerProductSpace.oneSidedPolar P = {y : E | ∀ s : S, g s y ≤ 0} := by
     ext y
     dsimp [P]
@@ -647,37 +652,37 @@ noncomputable def dualFaceOrderIsoOfZeroMemInterior {P : Set E}
     (hP : IsPolytope P) (h0 : (0 : E) ∈ interior P) :
     {F : Set E // IsFace P F} ≃o
       {F' : Set E // IsFace (InnerProductSpace.oneSidedPolar P) F'}ᵒᵈ where
-  toFun F := OrderDual.toDual ⟨dualFace (InnerProductSpace.oneSidedPolar P) F.1,
-    isFace_dualFace_of_isPolytope hP F.2⟩
-  invFun F' := ⟨dualFace P (OrderDual.ofDual F').1, by
+  toFun F := OrderDual.toDual ⟨dualFace (InnerProductSpace.oneSidedPolar P) F.val,
+    isFace_dualFace_of_isPolytope hP F.property⟩
+  invFun F' := ⟨dualFace P (OrderDual.ofDual F').val, by
     obtain ⟨hP'_poly, -, hP''⟩ := isPolytope_oneSidedPolar_of_zero_mem_interior hP h0
-    have hF' := isFace_dualFace_of_isPolytope hP'_poly (OrderDual.ofDual F').2
+    have hF' := isFace_dualFace_of_isPolytope hP'_poly (OrderDual.ofDual F').property
     rwa [hP''] at hF'⟩
-  left_inv F := Subtype.ext <| dualFace_dualFace_of_zero_mem_interior hP h0 F.2
+  left_inv F := Subtype.ext <| dualFace_dualFace_of_zero_mem_interior hP h0 F.property
   right_inv F' := by
     apply OrderDual.ofDual.injective
     refine Subtype.ext ?_
     obtain ⟨hP'_poly, h0', hP''⟩ := isPolytope_oneSidedPolar_of_zero_mem_interior hP h0
-    have h := dualFace_dualFace_of_zero_mem_interior hP'_poly h0' (OrderDual.ofDual F').2
+    have h := dualFace_dualFace_of_zero_mem_interior hP'_poly h0' (OrderDual.ofDual F').property
     rwa [hP''] at h
   map_rel_iff' {F₁ F₂} := by
-    change dualFace (InnerProductSpace.oneSidedPolar P) F₂.1 ⊆
-        dualFace (InnerProductSpace.oneSidedPolar P) F₁.1 ↔ F₁.1 ⊆ F₂.1
+    change dualFace (InnerProductSpace.oneSidedPolar P) F₂.val ⊆
+        dualFace (InnerProductSpace.oneSidedPolar P) F₁.val ↔ F₁.val ⊆ F₂.val
     refine ⟨fun hsub ↦ ?_, fun hle ↦ dualFace_antitone (InnerProductSpace.oneSidedPolar P) hle⟩
     have hrev := dualFace_antitone P hsub
-    rwa [dualFace_dualFace_of_zero_mem_interior hP h0 F₁.2,
-      dualFace_dualFace_of_zero_mem_interior hP h0 F₂.2] at hrev
+    rwa [dualFace_dualFace_of_zero_mem_interior hP h0 F₁.property,
+      dualFace_dualFace_of_zero_mem_interior hP h0 F₂.property] at hrev
 
 @[simp] theorem dualFaceOrderIsoOfZeroMemInterior_apply {P : Set E}
     (hP : IsPolytope P) (h0 : (0 : E) ∈ interior P) (F : {F : Set E // IsFace P F}) :
-    (OrderDual.ofDual (dualFaceOrderIsoOfZeroMemInterior hP h0 F)).1 =
-      dualFace (InnerProductSpace.oneSidedPolar P) F.1 := rfl
+    (OrderDual.ofDual (dualFaceOrderIsoOfZeroMemInterior hP h0 F)).val =
+      dualFace (InnerProductSpace.oneSidedPolar P) F.val := rfl
 
 @[simp] theorem dualFaceOrderIsoOfZeroMemInterior_symm_apply {P : Set E}
     (hP : IsPolytope P) (h0 : (0 : E) ∈ interior P)
     (F' : {F' : Set E // IsFace (InnerProductSpace.oneSidedPolar P) F'}ᵒᵈ) :
-    ((dualFaceOrderIsoOfZeroMemInterior hP h0).symm F').1 =
-      dualFace P (OrderDual.ofDual F').1 := rfl
+    ((dualFaceOrderIsoOfZeroMemInterior hP h0).symm F').val =
+      dualFace P (OrderDual.ofDual F').val := rfl
 
 private lemma mem_extremePoints_iff_isFace_singleton {P : Set E} (hP : IsPolytope P) {v : E} :
     v ∈ P.extremePoints ℝ ↔ IsFace P {v} := by
@@ -744,7 +749,7 @@ theorem isFacet_dualFace_singleton_of_mem_extremePoints [Nontrivial E] {P : Set 
     have hdp : dualFace P P' = ∅ := by
       ext x; simp only [mem_dualFace_iff, Set.mem_empty_iff_false, iff_false, not_and, not_forall]
       exact fun _ ↦ ⟨0, h0P', by simp⟩
-    exact Set.singleton_ne_empty v (hinv.trans hdp)
+    exact (Set.singleton_nonempty v).ne_empty (hinv.trans hdp)
   have hv'_ne_empty : (dualFace P' {v}).Nonempty := by
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty] at hemp

@@ -79,6 +79,12 @@ differentiation with respect to conjugate-complex path perturbations on `[0, t]`
   `VolterraCalculus.hasVolterraDerivAt_benchmark_pos`,
   `VolterraCalculus.not_hasVolterraDerivAt_benchmark_neg`,
   `VolterraCalculus.timeOrder_matrix_witness`.
+
+## References
+
+* Zhenning Cai, Quanhui Zhu, *A General First- and Second-Order Numerical Solver for
+  Non-Markovian Quantum State Diffusion*, arXiv:2607.25427 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -980,17 +986,17 @@ private lemma continuousOn_cubeSlice {n : ℕ} {E : Type*} [NormedAddCommGroup E
     (Eventually.of_forall fun m ↦ ?_) ⟨C, Eventually.of_forall fun m ↦ ?_⟩
     (ae_restrict_of_forall_mem hQn_meas fun y hy ↦ ?_)
   · exact (hH_cont.comp (Continuous.prodMk_right (u m : ℝ)).continuousOn
-      fun y hy ↦ ⟨(u m).2, hy⟩).aestronglyMeasurable hQn_meas
-  · exact ae_restrict_of_forall_mem hQn_meas fun y hy ↦ hC ((u m : ℝ), y) ⟨(u m).2, hy⟩
+      fun y hy ↦ ⟨(u m).property, hy⟩).aestronglyMeasurable hQn_meas
+  · exact ae_restrict_of_forall_mem hQn_meas fun y hy ↦ hC ((u m : ℝ), y) ⟨(u m).property, hy⟩
   · have htend : Tendsto (fun m ↦ ((u m : ℝ), y)) atTop (𝓝 ((s : ℝ), y)) :=
-      (continuous_subtype_val.tendsto s |>.comp hlim).prodMk_nhds tendsto_const_nhds
+      (continuous_subtypeVal.tendsto s |>.comp hlim).prodMk_nhds tendsto_const_nhds
     have hmem : ∀ᶠ m in atTop, ((u m : ℝ), y) ∈ Set.Icc 0 t ×ˢ Qn :=
-      Eventually.of_forall fun m ↦ ⟨(u m).2, hy⟩
+      Eventually.of_forall fun m ↦ ⟨(u m).property, hy⟩
     have hnw : Tendsto (fun m ↦ ((u m : ℝ), y)) atTop (𝓝[Set.Icc 0 t ×ˢ Qn] ((s : ℝ), y)) :=
       tendsto_nhdsWithin_iff.mpr ⟨htend, hmem⟩
     have hcwa : Tendsto H.uncurry (𝓝[Set.Icc 0 t ×ˢ Qn] ((s : ℝ), y))
         (𝓝 (H.uncurry ((s : ℝ), y))) :=
-      hH_cont ((s : ℝ), y) ⟨s.2, hy⟩
+      hH_cont ((s : ℝ), y) ⟨s.property, hy⟩
     exact hcwa.comp hnw
 
 private lemma prod_erase_insertNth {n : ℕ} (l : Fin (n + 1)) (a : ℝ → ℂ) (s : ℝ)

@@ -61,10 +61,10 @@ theorem diskBoundaryPt_eq_polygonArc (N : ℕ) (k : Fin N) (t : Icc (0 : ℝ) 1)
 def diskSegment (p q : closedBall (0 : ℂ) 1) (u : Icc (0 : ℝ) 1) : closedBall (0 : ℂ) 1 :=
   ⟨((1 - (u : ℝ) : ℝ) : ℂ) * (p : ℂ) + ((u : ℝ) : ℂ) * (q : ℂ), by
     rw [mem_closedBall_zero_iff]
-    have h1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.2.2
-    have h2 : 0 ≤ (u : ℝ) := u.2.1
-    have hnp : ‖(p : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.1 p.2
-    have hnq : ‖(q : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.1 q.2
+    have h1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.property.2
+    have h2 : 0 ≤ (u : ℝ) := u.property.1
+    have hnp : ‖(p : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.1 p.property
+    have hnq : ‖(q : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.1 q.property
     calc
       ‖((1 - (u : ℝ) : ℝ) : ℂ) * (p : ℂ) + ((u : ℝ) : ℂ) * (q : ℂ)‖
         ≤ ‖((1 - (u : ℝ) : ℝ) : ℂ) * (p : ℂ)‖ + ‖((u : ℝ) : ℂ) * (q : ℂ)‖ := norm_add_le _ _
@@ -83,8 +83,8 @@ theorem diskSegment_val (p q : closedBall (0 : ℂ) 1) (u : Icc (0 : ℝ) 1) :
 /-- `diskSegment` is continuous on `[0, 1]`. -/
 theorem continuous_diskSegment (p q : closedBall (0 : ℂ) 1) : Continuous (diskSegment p q) := by
   refine Continuous.subtype_mk ?_ _
-  exact ((Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)).mul
-    continuous_const).add ((Complex.continuous_ofReal.comp continuous_subtype_val).mul
+  exact ((Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)).mul
+    continuous_const).add ((Complex.continuous_ofReal.comp continuous_subtypeVal).mul
     continuous_const)
 
 /-- `diskSegment` at `u = 0` equals `p`. -/
@@ -308,8 +308,8 @@ theorem disjoint_diskChord_of_nonInterleaving {N : ℕ} (hN : 0 < N)
         (diskChord N x₂ y₂ v : ℂ) = 0 := by
       rw [hv]; exact affineChordSep_diskChord_eq_zero N x₁ y₁ u
     rw [diskChord_val, affineChordSep_convex] at hv0
-    have hv1 : 0 ≤ 1 - (v : ℝ) := sub_nonneg.2 v.2.2
-    have hv2 : 0 ≤ (v : ℝ) := v.2.1
+    have hv1 : 0 ≤ 1 - (v : ℝ) := sub_nonneg.2 v.property.2
+    have hv2 : 0 ≤ (v : ℝ) := v.property.1
     rcases hcase with ⟨h1, h2⟩ | hgt
     · have ha := affineChordSep_diskBoundaryPt_pos hN hx1 hy1 h1 (lt_trans hxy2 h2)
       have hb := affineChordSep_diskBoundaryPt_pos hN hx1 hy1 (lt_trans h1 hxy2) h2
@@ -380,7 +380,7 @@ def diskToH {g : ℕ} (hg : 2 ≤ g) (x : closedBall (0 : ℂ) 1) : ℍ :=
 /-- Continuity of `diskToH hg`. -/
 theorem continuous_diskToH {g : ℕ} (hg : 2 ≤ g) : Continuous (diskToH hg) := by
   have : NeZero g := ⟨by omega⟩
-  exact continuous_subtype_val.comp (regularSurfacePolygonHomeomorphClosedBall hg).continuous
+  exact continuous_subtypeVal.comp (regularSurfacePolygonHomeomorphClosedBall hg).continuous
 
 /-- Injectivity of `diskToH hg`. -/
 theorem diskToH_injective {g : ℕ} (hg : 2 ≤ g) : Function.Injective (diskToH hg) := by
@@ -391,7 +391,7 @@ theorem diskToH_injective {g : ℕ} (hg : 2 ≤ g) : Function.Injective (diskToH
 /-- `diskToH hg x` lies in `(regularSurfacePolygon hg).carrier`. -/
 theorem diskToH_mem_carrier {g : ℕ} [NeZero g] (hg : 2 ≤ g) (x : closedBall (0 : ℂ) 1) :
     diskToH hg x ∈ (regularSurfacePolygon hg).carrier :=
-  (regularSurfacePolygonHomeomorphClosedBall hg x).2
+  (regularSurfacePolygonHomeomorphClosedBall hg x).property
 
 /-- Side-pairing compatibility of `diskToH hg` on boundary points
 `diskBoundaryPt (4 * g) (k + t)`. -/
@@ -538,9 +538,9 @@ theorem eq_or_eq_sideGen_of_smul_eq {g : ℕ} (hg : 2 ≤ g)
           (Homeomorph.MappingClassGroup.polygonArc (4 * g) k t) : ℍ)
       rw [regularSurfacePolygonHomeomorphClosedBall_polygonArc]
       exact hparam.symm
-    have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 fun h0 ↦
+    have ht0 : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 fun h0 ↦
       hnonv k (hx_arc.trans (congrArg _ (Subtype.ext h0.symm)))
-    have ht1 : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 fun h1 ↦ by
+    have ht1 : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 fun h1 ↦ by
       have ht_one : t = ⟨1, zero_le_one, le_rfl⟩ := Subtype.ext h1
       have hkx : diskToH hg x = P.vertex (k + 1) := by
         rw [← hparam, ht_one, regularSurfaceSideParam_one]
@@ -618,7 +618,7 @@ theorem extendEquivariantPath_eq (γ : PSL(2, ℝ)) (ω : Icc (0 : ℝ) 1 → �
 theorem extendEquivariantPath_of_mem_Ico (γ : PSL(2, ℝ)) (ω : Icc (0 : ℝ) 1 → ℍ)
     {u : Icc (0 : ℝ) 1} (hu1 : (u : ℝ) < 1) :
     extendEquivariantPath γ ω (u : ℝ) = ω u := by
-  have hfl : ⌊(u : ℝ)⌋ = 0 := Int.floor_eq_iff.2 ⟨by simpa using u.2.1, by simpa using hu1⟩
+  have hfl : ⌊(u : ℝ)⌋ = 0 := Int.floor_eq_iff.2 ⟨by simpa using u.property.1, by simpa using hu1⟩
   rw [extendEquivariantPath_eq γ ω hfl (u := u) (by simp), zpow_zero, one_smul]
 
 /-- Equivariance of `extendEquivariantPath`. -/

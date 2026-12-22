@@ -155,8 +155,8 @@ private lemma hasRootedDecomp_reindex {G : SimpleGraph V} {I : Type*} [Finite I]
   · intro v ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
     obtain ⟨p⟩ := hfib v ⟨e t₁, ht₁⟩ ⟨e t₂, ht₂⟩
     let ψ : T.induce {t | v ∈ X t} →g (T.comap e).induce {t | v ∈ (X ∘ e) t} :=
-      { toFun := fun z ↦ ⟨e.symm z.1, by
-          change v ∈ X (e (e.symm z.1)); rw [e.apply_symm_apply]; exact z.2⟩
+      { toFun := fun z ↦ ⟨e.symm z.val, by
+          change v ∈ X (e (e.symm z.val)); rw [e.apply_symm_apply]; exact z.property⟩
         map_rel' := by intro a b h; simpa using h }
     exact ⟨(p.map ψ).copy (Subtype.ext (e.symm_apply_apply t₁))
       (Subtype.ext (e.symm_apply_apply t₂))⟩
@@ -194,9 +194,9 @@ private lemma hasRootedDecomp_join {G : SimpleGraph V} {r : ℕ} {S₁ S₂ B₁
       exact ⟨.inr t, htu, htv⟩
   · intro v ⟨a, ha⟩ ⟨b, hb⟩
     let ιL : T₁.induce {t | v ∈ X₁ t} →g T.induce {t | v ∈ X t} :=
-      { toFun := fun z ↦ ⟨.inl z.1, z.2⟩, map_rel' := fun h ↦ h }
+      { toFun := fun z ↦ ⟨.inl z.val, z.property⟩, map_rel' := fun h ↦ h }
     let ιR : T₂.induce {t | v ∈ X₂ t} →g T.induce {t | v ∈ X t} :=
-      { toFun := fun z ↦ ⟨.inr z.1, z.2⟩, map_rel' := fun h ↦ h }
+      { toFun := fun z ↦ ⟨.inr z.val, z.property⟩, map_rel' := fun h ↦ h }
     have liftL : ∀ {t₁ t₂ : Fin n₁} (h₁' : v ∈ X₁ t₁) (h₂' : v ∈ X₁ t₂),
         (T.induce {t | v ∈ X t}).Reachable ⟨.inl t₁, h₁'⟩ ⟨.inl t₂, h₂'⟩ :=
       fun {t₁ t₂} h₁' h₂' ↦ (hfib₁ v ⟨t₁, h₁'⟩ ⟨t₂, h₂'⟩).map ιL
@@ -243,7 +243,7 @@ private lemma hasRootedDecomp_frontier [Finite V] {G : SimpleGraph V} {r : ℕ} 
           by_contra hge
           exact hno ⟨C, W, isVertexPumpkinModel_iff_ncard.mpr
             ⟨hCne, hWne, hCconn, hW, hdisj, by omega⟩⟩
-        have hchoose : ∀ c : B, ∃ w ∈ W, G.Adj c.1 w := fun c ↦ c.2.2
+        have hchoose : ∀ c : B, ∃ w ∈ W, G.Adj c.val w := fun c ↦ c.property.2
         let f : V → Sym2 V := fun c ↦
           if hc : c ∈ B then s(c, (hchoose ⟨c, hc⟩).choose) else s(c, c)
         have hmaps : Set.MapsTo f B (G.crossEdges C W) := fun c hc ↦ by
@@ -301,7 +301,7 @@ private lemma hasRootedDecomp_frontier [Finite V] {G : SimpleGraph V} {r : ℕ} 
           hrootCard
       | @insert c₀ s' hc₀ ihs =>
         let K : Set V := Subtype.val '' c₀.supp
-        have hK_sub : K ⊆ W' := by rintro _ ⟨x, _, rfl⟩; exact x.2
+        have hK_sub : K ⊆ W' := by rintro _ ⟨x, _, rfl⟩; exact x.property
         have hK_conn : (G.induce K).Connected := by
           let φ : G'.induce c₀.supp ≃g G.induce K :=
             { toEquiv := Equiv.Set.image Subtype.val c₀.supp Subtype.val_injective
@@ -361,7 +361,7 @@ private lemma hasRootedDecomp_frontier [Finite V] {G : SimpleGraph V} {r : ℕ} 
         Set.Finite.mem_toFinset, Set.mem_univ, Set.mem_image, exists_prop, true_and]
       constructor
       · rintro ((rfl | hxB) | ⟨_, y, _, rfl⟩)
-        exacts [Or.inr hw₀W, Or.inl hxB, Or.inr y.2.1]
+        exacts [Or.inr hw₀W, Or.inl hxB, Or.inr y.property.1]
       · rintro (hxB | hxW)
         · exact Or.inl (Or.inr hxB)
         · by_cases hxw : x = w₀

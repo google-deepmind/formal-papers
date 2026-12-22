@@ -48,6 +48,8 @@ None.
   doi:10.1137/23m1574749.
 * A. Blokhuis, M. Lavrauw, *Scattered spaces with respect to a spread in $\mathrm{PG}(n, q)$*,
   Geom. Dedicata **81** (2000), 15–31, doi:10.1023/a:1005283806897.
+* Yang Xu, Haibin Kan, Guangyue Han, *$r$-Minimal Codes with Respect to Rank Metric*,
+  arXiv:2408.15592 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,8 +185,8 @@ private lemma finrank_restrictScalars_line {F E V : Type*} [Field F] [Field E] [
   have hmul := Module.finrank_mul_finrank F E L
   rw [hL, mul_one] at hmul
   have heq : (L.restrictScalars F) ≃ₗ[F] L :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -1427,15 +1429,15 @@ private lemma span_eq_top_of_isScatteredLinearSet_finrank_add_two
     rw [_root_.Projectivization.linearSetWeight_mk] at hleV
     let ι : ↥(((E ∙ v).restrictScalars F) ⊓ U') →ₗ[F]
         ↥(((E ∙ (v : V)).restrictScalars F) ⊓ U) :=
-      { toFun := fun x ↦ ⟨x.1.1, by
-          rcases x.2 with ⟨hc, hxU⟩
+      { toFun := fun x ↦ ⟨x.val.val, by
+          rcases x.property with ⟨hc, hxU⟩
           obtain ⟨c, hc'⟩ := Submodule.mem_span_singleton.mp hc
           refine ⟨Submodule.mem_span_singleton.mpr ⟨c, ?_⟩, hxU⟩
           simpa using congrArg Subtype.val hc'⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hinj : Function.Injective ι := fun a b hab ↦
-      Subtype.ext (Subtype.ext (congrArg (fun z ↦ (z.1 : V)) hab))
+      Subtype.ext (Subtype.ext (congrArg (fun z ↦ (z.val : V)) hab))
     exact (LinearMap.finrank_le_finrank_of_injective hinj).trans hleV
   have hbl := hU'scat.two_mul_finrank_le hm
   rw [hU'dim] at hbl

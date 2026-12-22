@@ -29,6 +29,11 @@ Hamming-ball and exact half-cube corollaries.
   `Finset.card_cubeVertexBoundary_simplicialInitSeg_card_le`.
 * `Finset.simplicialInitSeg_sum_choose`, `Finset.sum_choose_le_card_cubeClosedNhd`,
   `Finset.choose_succ_le_card_cubeVertexBoundary`, `Finset.choose_half_le_card_cubeVertexBoundary`.
+
+## References
+
+* Aren Hasratyan, Miklós Ruszinkó, *New approaches to the Erdős Distinct Subset Sums Problem*,
+  arXiv:2610.32580 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,7 +429,7 @@ theorem sum_simplicialInitSeg_lt_of_not_isSimplicialInitSeg {n : ℕ}
   have hST : #(ℐ \ 𝒜) = #(𝒜 \ ℐ) := by
     have h1 := card_sdiff_add_card_inter ℐ 𝒜
     have h2 := card_sdiff_add_card_inter 𝒜 ℐ; rw [inter_comm] at h2; omega
-  have hSne : (ℐ \ 𝒜).Nonempty := nonempty_iff_ne_empty.mpr fun hSe ↦
+  have hSne : (ℐ \ 𝒜).Nonempty := ne_empty_iff_nonempty.mp fun hSe ↦
     hnot (isSimplicialInitSeg_iff_eq_simplicialInitSeg.mpr
       (eq_of_subset_of_card_le (sdiff_eq_empty_iff_subset.mp hSe) hcard.ge).symm)
   have hprod : ∑ p ∈ (ℐ \ 𝒜) ×ˢ (𝒜 \ ℐ), g p.1 < ∑ p ∈ (ℐ \ 𝒜) ×ˢ (𝒜 \ ℐ), g p.2 :=

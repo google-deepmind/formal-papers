@@ -49,6 +49,11 @@ This module extends `PaperLib.Combinatorics.StructuralDecomposition.Linewidth` w
 * `SimpleGraph.hasIntPathwidthLe_hasse_int`, `SimpleGraph.hasLinewidthLe_hasse_int`,
   `SimpleGraph.not_hasLinewidthLe_hasse_int_zero`, `SimpleGraph.hasLinewidthLe_bot_real_zero`,
   `SimpleGraph.not_hasIntPathwidthLe_real`, `SimpleGraph.not_hasIntPathwidthLe_bot_real_zero`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *Asymptotic structure. II. Path-width and additive
+  quasi-isometry*, arXiv:2509.09031 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +126,7 @@ theorem IsLineDecomposition.induce {G : SimpleGraph V} {T : Type*} [LinearOrder 
     ⟨?_, fun u v hadj ↦ h.exists_bag_of_adj hadj,
      fun t₁ t₂ t₃ h12 h23 x hx ↦ h.inter_subset_of_le h12 h23 hx⟩
   ext x; simp only [Set.mem_iUnion, Set.mem_preimage, Set.mem_univ, iff_true]
-  exact h.exists_mem_of_vertex x.1
+  exact h.exists_mem_of_vertex x.val
 
 /-- Restricting every bag to `S : Set V` preserves width-`≤ k` line decompositions on
 `G.induce S`. -/
@@ -148,10 +153,11 @@ line decomposition over `{t : T // (B t).Nonempty}`. -/
 theorem IsLineDecomposition.restrictNonempty [Nonempty V] {G : SimpleGraph V} {T : Type*}
     [LinearOrder T] [Nonempty T] {B : T → Set V} (h : G.IsLineDecomposition T B) :
     @IsNowhereNullLineDecomposition _ G {t : T // (B t).Nonempty} _ h.nonempty_nonemptyBag
-      (fun t ↦ B t.1) := by
+      (fun t ↦ B t.val) := by
   have : Nonempty {t : T // (B t).Nonempty} := h.nonempty_nonemptyBag
   refine (isNowhereNullLineDecomposition_iff).mpr ⟨(isLineDecomposition_iff).mpr
-    ⟨?_, fun u v hadj ↦ ?_, fun t₁ t₂ t₃ h12 h23 ↦ h.inter_subset_of_le h12 h23⟩, fun t ↦ t.2⟩
+    ⟨?_, fun u v hadj ↦ ?_, fun t₁ t₂ t₃ h12 h23 ↦ h.inter_subset_of_le h12 h23⟩, fun t ↦
+        t.property⟩
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     exact let ⟨t, hvt⟩ := h.exists_mem_of_vertex v; ⟨⟨t, v, hvt⟩, hvt⟩
   · exact let ⟨t, hut, hvt⟩ := h.exists_bag_of_adj hadj; ⟨⟨t, u, hut⟩, hut, hvt⟩
@@ -162,10 +168,10 @@ theorem IsLineDecompositionOfWidthLe.restrictNonempty [Nonempty V] {G : SimpleGr
     {T : Type*} [LinearOrder T] [Nonempty T] {B : T → Set V} {k : ℕ}
     (h : G.IsLineDecompositionOfWidthLe T B k) :
     let _ : Nonempty {t : T // (B t).Nonempty} := h.isLineDecomposition.nonempty_nonemptyBag
-    G.IsLineDecompositionOfWidthLe {t : T // (B t).Nonempty} (fun t ↦ B t.1) k := by
+    G.IsLineDecompositionOfWidthLe {t : T // (B t).Nonempty} (fun t ↦ B t.val) k := by
   have : Nonempty {t : T // (B t).Nonempty} := h.isLineDecomposition.nonempty_nonemptyBag
   exact (isLineDecompositionOfWidthLe_iff).mpr
-    ⟨h.isLineDecomposition.restrictNonempty.1, fun t ↦ ⟨h.bag_finite t.1, h.bag_ncard_le t.1⟩⟩
+    ⟨h.isLineDecomposition.restrictNonempty.1, fun t ↦ ⟨h.bag_finite t.val, h.bag_ncard_le t.val⟩⟩
 
 /-- Every width-`≤ k` line decomposition over `T : Type v` on a nonempty graph prunes to a
 nowhere-null width-`≤ k` line decomposition in the same index universe `Type v`. -/
@@ -175,7 +181,7 @@ theorem IsLineDecompositionOfWidthLe.exists_nowhereNull [Nonempty V] {G : Simple
     ∃ (T' : Type v) (_ : LinearOrder T') (_ : Nonempty T') (B' : T' → Set V),
       G.IsNowhereNullLineDecomposition T' B' ∧ G.IsLineDecompositionOfWidthLe T' B' k :=
   ⟨{t : T // (B t).Nonempty}, inferInstance, h.isLineDecomposition.nonempty_nonemptyBag,
-    fun t ↦ B t.1, h.isLineDecomposition.restrictNonempty, h.restrictNonempty⟩
+    fun t ↦ B t.val, h.isLineDecomposition.restrictNonempty, h.restrictNonempty⟩
 
 /-- Every nonempty graph with `G.HasLinewidthLe k` admits a nowhere-null width-`≤ k` line
 decomposition indexed in the vertex universe `Type u`. -/
@@ -239,9 +245,9 @@ theorem HasPathwidthLe.hasIntPathwidthLe {G : SimpleGraph V} {k : ℕ} (h : G.Ha
   have hT_ne : Nonempty T := ⟨⟨0, le_rfl, by exact_mod_cast hm⟩⟩
   let e : T ≃o Fin m :=
     { toEquiv :=
-        { toFun := fun z ↦ ⟨z.1.toNat, by have := z.2.1; have := z.2.2; omega⟩
+        { toFun := fun z ↦ ⟨z.val.toNat, by have := z.property.1; have := z.property.2; omega⟩
           invFun := fun i ↦ ⟨(i.val : ℤ), Int.natCast_nonneg i.val, Int.ofNat_lt.mpr i.isLt⟩
-          left_inv := fun z ↦ Subtype.ext (Int.toNat_of_nonneg z.2.1)
+          left_inv := fun z ↦ Subtype.ext (Int.toNat_of_nonneg z.property.1)
           right_inv := fun i ↦ Fin.ext (Int.toNat_natCast i.val) }
       map_rel_iff' := by
         rintro ⟨a, ha, _⟩ ⟨b, hb, _⟩
@@ -328,7 +334,7 @@ theorem IsLineDecompositionOfWidthLe.induce_pred {G : SimpleGraph V} {T : Type*}
   obtain ⟨v, hvt, hvS⟩ := hmiss t
   have hssub : Subtype.val '' U ⊂ B t := by
     refine Set.ssubset_iff_subset_ne.mpr ⟨Set.image_preimage_subset Subtype.val (B t), fun heq ↦ ?_⟩
-    rw [← heq] at hvt; rcases hvt with ⟨x, _, rfl⟩; exact hvS x.2
+    rw [← heq] at hvt; rcases hvt with ⟨x, _, rfl⟩; exact hvS x.property
   have hlt : (Subtype.val '' U).ncard < (B t).ncard := Set.ncard_lt_ncard hssub (hB.bag_finite t)
   have hle : (B t).ncard ≤ k + 1 := hB.bag_ncard_le t
   change U.ncard ≤ k - 1 + 1; omega
@@ -366,7 +372,7 @@ end WidthDropAndSeparators
 `{n, n + 1}` indexed by `Set.univ : Set ℤ`. -/
 theorem hasIntPathwidthLe_hasse_int : (hasse ℤ).HasIntPathwidthLe 1 := by
   refine (hasIntPathwidthLe_iff).mpr
-    ⟨Set.univ, ⟨⟨0, trivial⟩⟩, fun n ↦ {n.1, n.1 + 1},
+    ⟨Set.univ, ⟨⟨0, trivial⟩⟩, fun n ↦ {n.val, n.val + 1},
      (isLineDecompositionOfWidthLe_iff).mpr ⟨(isLineDecomposition_iff).mpr ⟨?_, ?_, ?_⟩, fun n ↦
        ⟨(Set.finite_singleton _).insert _, (Set.ncard_insert_le _ _).trans (by simp)⟩⟩⟩
   · ext z; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
@@ -384,7 +390,7 @@ theorem hasIntPathwidthLe_hasse_int : (hasse ℤ).HasIntPathwidthLe 1 := by
       exact ⟨⟨v, trivial⟩, Set.mem_insert_of_mem _ (Set.mem_singleton_iff.mpr hu),
         Set.mem_insert _ _⟩
   · intro t₁ t₂ t₃ h12 h23 x ⟨hx1, hx3⟩
-    have h12' : t₁.1 ≤ t₂.1 := h12; have h23' : t₂.1 ≤ t₃.1 := h23
+    have h12' : t₁.val ≤ t₂.val := h12; have h23' : t₂.val ≤ t₃.val := h23
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx1 hx3 ⊢; omega
 
 /-- The two-way infinite path `hasse ℤ` has line-width at most `1`. -/

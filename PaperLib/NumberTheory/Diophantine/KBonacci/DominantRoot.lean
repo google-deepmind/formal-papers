@@ -81,6 +81,8 @@ $u_{n+1} / u_n \to (\mathrm{geomSumRoot}\;k)^{-1}$ (Miles 1960; Flores 1967; Knu
 * G. Everest, A. van der Poorten, I. Shparlinski, and T. Ward, *Recurrence Sequences*,
   Mathematical Surveys and Monographs **104**, American Mathematical Society, 2003,
   `doi:10.1090/surv/104`.
+* Elisa Heinrich Mora, Noah A. Rosenberg, *An nth-cousin mating model and the n-anacci numbers*,
+  arXiv:2506.16577 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

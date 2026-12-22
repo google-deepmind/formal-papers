@@ -41,6 +41,11 @@ under standard Lean axioms.
   `Hypergraph.completeBipartiteUniform_fin_two_three_witness`,
   `Hypergraph.completeBipartiteUniform_fin_two_two_sharpness_witness`: non-vacuity and sharpness
   witnesses on `Fin 3` and `Fin 2 ⊕ Fin 2`.
+
+## References
+
+* Smruti Prava Dash, *Vertex-Domatic, Edge-Domatic and Total Domatic Number of Uniform
+  Hypergraphs*, arXiv:2009.02783 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +189,7 @@ def IsCompleteUniform.isoCompleteUniform {H : Hypergraph V} {r : ℕ}
     (h : H.IsCompleteUniform r) : H.Iso (completeUniform V(H) r) :=
   let eV : V(H) ≃ V(completeUniform V(H) r) :=
     { toFun := fun v ↦ ⟨v, by simp⟩
-      invFun := fun v ↦ v.1
+      invFun := fun v ↦ v.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   Iso.ofBijectiveEdges eV
@@ -245,7 +250,7 @@ theorem IsCompleteUniform.adj_of_ne {H : Hypergraph V} {r : ℕ}
     exists_finite_subset_sdiff_ncard hV (Set.pair_subset hu hv) hk
   have huT : u ∉ T := fun hu' ↦ (hTsub hu').2 (Set.mem_insert u {v})
   have hvT : v ∉ T := fun hv' ↦ (hTsub hv').2 (Set.mem_insert_of_mem u (Set.mem_singleton v))
-  refine ⟨insert u (insert v T), ?_, Set.mem_insert u _,
+  refine ⟨hne, insert u (insert v T), ?_, Set.mem_insert u _,
     Set.mem_insert_of_mem u (Set.mem_insert v T)⟩
   rw [h.mem_edgeSet_iff]
   refine ⟨Set.insert_subset hu (Set.insert_subset hv (hTsub.trans Set.sdiff_subset)),
@@ -466,9 +471,9 @@ noncomputable def IsCompleteBipartiteUniform.isoCompleteBipartiteUniform {H : Hy
     (Equiv.subtypeEquivRight (fun v ↦ by rw [h.union_eq])).symm.trans (Equiv.Set.union h.disjoint)
   let eV : V(H) ≃ V(completeBipartiteUniform ↥X ↥Y r) :=
     { toFun := fun v ↦ ⟨eU v, by simp⟩
-      invFun := fun w ↦ eU.symm w.1
+      invFun := fun w ↦ eU.symm w.val
       left_inv := fun v ↦ eU.symm_apply_apply v
-      right_inv := fun w ↦ Subtype.ext (eU.apply_symm_apply w.1) }
+      right_inv := fun w ↦ Subtype.ext (eU.apply_symm_apply w.val) }
   refine Iso.ofBijectiveEdges eV (fun e he ↦ ?_) (fun f hf ↦ ?_)
   · have hsub := H.subset_vertexSet_of_mem_edgeSet he
     rw [h.mem_edgeSet_iff] at he
@@ -487,10 +492,10 @@ noncomputable def IsCompleteBipartiteUniform.isoCompleteBipartiteUniform {H : Hy
     refine ⟨mapSet_subset_vertexSet _ f, (finite_mapSet_iff _ hsub).mpr hf.1,
       by rw [ncard_mapSet _ hsub, hf.2.1], ?_, ?_⟩
     · obtain ⟨x, hx⟩ := hf.2.2.1
-      refine ⟨x.1, (mem_mapSet_iff _).mpr ⟨⟨Sum.inl x, by simp⟩, hx, ?_⟩, x.2⟩
+      refine ⟨x.val, (mem_mapSet_iff _).mpr ⟨⟨Sum.inl x, by simp⟩, hx, ?_⟩, x.property⟩
       exact congrArg Subtype.val (Equiv.Set.union_symm_apply_left h.disjoint x)
     · obtain ⟨y, hy⟩ := hf.2.2.2
-      refine ⟨y.1, (mem_mapSet_iff _).mpr ⟨⟨Sum.inr y, by simp⟩, hy, ?_⟩, y.2⟩
+      refine ⟨y.val, (mem_mapSet_iff _).mpr ⟨⟨Sum.inr y, by simp⟩, hy, ?_⟩, y.property⟩
       exact congrArg Subtype.val (Equiv.Set.union_symm_apply_right h.disjoint y)
 
 private lemma Iso.mapSet_union {G : Hypergraph V} {H : Hypergraph W}
@@ -504,7 +509,7 @@ private lemma Iso.mapSet_vertexSet {G : Hypergraph V} {H : Hypergraph W}
     (φ : G.Iso H) : φ.mapSet V(G) = V(H) := by
   ext w
   simp only [Iso.mem_mapSet_iff]
-  exact ⟨fun ⟨hw, _⟩ ↦ hw, fun hw ↦ ⟨hw, (φ.toEquiv.symm ⟨w, hw⟩).2⟩⟩
+  exact ⟨fun ⟨hw, _⟩ ↦ hw, fun hw ↦ ⟨hw, (φ.toEquiv.symm ⟨w, hw⟩).property⟩⟩
 
 private theorem Iso.isCompleteBipartiteUniform {G : Hypergraph V} {H : Hypergraph W}
     (φ : G.Iso H) {X Y : Set V} {r : ℕ} (hG : G.IsCompleteBipartiteUniform X Y r) :
@@ -541,11 +546,11 @@ private theorem Iso.isCompleteBipartiteUniform {G : Hypergraph V} {H : Hypergrap
         · rw [φ.mem_mapSet_iff] at hw₁X
           refine ⟨(φ.toEquiv.symm ⟨w₁, hw₁X.1⟩ : V), ?_, hw₁X.2⟩
           rw [← φ.symm.mapSet_def, φ.symm.mem_mapSet_iff]
-          exact ⟨(φ.toEquiv.symm ⟨w₁, hw₁X.1⟩).2, by simpa [Iso.symm_toEquiv] using hw₁f⟩
+          exact ⟨(φ.toEquiv.symm ⟨w₁, hw₁X.1⟩).property, by simpa [Iso.symm_toEquiv] using hw₁f⟩
         · rw [φ.mem_mapSet_iff] at hw₂Y
           refine ⟨(φ.toEquiv.symm ⟨w₂, hw₂Y.1⟩ : V), ?_, hw₂Y.2⟩
           rw [← φ.symm.mapSet_def, φ.symm.mem_mapSet_iff]
-          exact ⟨(φ.toEquiv.symm ⟨w₂, hw₂Y.1⟩).2, by simpa [Iso.symm_toEquiv] using hw₂f⟩
+          exact ⟨(φ.toEquiv.symm ⟨w₂, hw₂Y.1⟩).property, by simpa [Iso.symm_toEquiv] using hw₂f⟩
       have hHmem := φ.mapSet_mem_edgeSet hGmem
       rwa [φ.mapSet_symm_mapSet hsub] at hHmem
 
@@ -710,7 +715,7 @@ theorem IsCompleteBipartiteUniform.adj_of_mem_left_right {H : Hypergraph V} {X Y
     exists_finite_subset_sdiff_ncard hV (Set.pair_subset hxV hyV) hk
   have hxT : x ∉ T := fun hx' ↦ (hTsub hx').2 (Set.mem_insert x {y})
   have hyT : y ∉ T := fun hy' ↦ (hTsub hy').2 (Set.mem_insert_of_mem x (Set.mem_singleton y))
-  refine ⟨insert x (insert y T), ?_, Set.mem_insert x _,
+  refine ⟨hxy, insert x (insert y T), ?_, Set.mem_insert x _,
     Set.mem_insert_of_mem x (Set.mem_insert y T)⟩
   rw [h.mem_edgeSet_iff]
   refine ⟨Set.insert_subset hxV (Set.insert_subset hyV (hTsub.trans Set.sdiff_subset)),
@@ -740,7 +745,7 @@ private lemma IsCompleteBipartiteUniform.adj_of_three_le_same_left {H : Hypergra
   have huT : u ∉ T := fun hu' ↦ (hTsub hu').2 (by simp)
   have hvT : v ∉ T := fun hv' ↦ (hTsub hv').2 (by simp)
   have hwT : w ∉ T := fun hw' ↦ (hTsub hw').2 (by simp)
-  refine ⟨insert u (insert v (insert w T)), ?_, Set.mem_insert u _,
+  refine ⟨hne, insert u (insert v (insert w T)), ?_, Set.mem_insert u _,
     Set.mem_insert_of_mem u (Set.mem_insert v _)⟩
   rw [h.mem_edgeSet_iff]
   refine ⟨Set.insert_subset huV (Set.insert_subset hvV (Set.insert_subset hwV
@@ -771,7 +776,7 @@ hypergraph are adjacent. -/
 theorem IsCompleteBipartiteUniform.not_adj_of_rank_two_left {H : Hypergraph V} {X Y : Set V}
     (h : H.IsCompleteBipartiteUniform X Y 2) {u v : V} (hu : u ∈ X) (hv : v ∈ X)
     (hne : u ≠ v) : ¬ H.Adj u v := by
-  rintro ⟨e, he, hue, hve⟩
+  rintro ⟨_, e, he, hue, hve⟩
   rw [h.mem_edgeSet_iff] at he
   obtain ⟨w, hwe, hwY⟩ := he.2.2.2.2
   have huw : u ≠ w := fun hEq ↦ Set.disjoint_left.mp h.disjoint hu (hEq ▸ hwY)

@@ -4,8 +4,8 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.ContinuousMap.BoundedCompactlySupported
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 
-import PaperLib.Topology.ContinuousMap.Cocompact.Order
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # Compact-Support Density and Urysohn Bump Functions on $C_0$
@@ -58,11 +58,11 @@ variable {X : Type*} [TopologicalSpace X]
 /-- Canonical inclusion `C_c(X, E) → C₀(X, E)` viewing a compactly supported continuous map as a
 continuous map vanishing at infinity. -/
 def toZeroAtInfty {E : Type*} [TopologicalSpace E] [Zero E] (f : C_c(X, E)) : C₀(X, E) :=
-  f
+  ZeroAtInftyContinuousMap.ofClass f
 
 /-- Definitional unfolding of `CompactlySupportedContinuousMap.toZeroAtInfty`. -/
 lemma toZeroAtInfty_def {E : Type*} [TopologicalSpace E] [Zero E] (f : C_c(X, E)) :
-    f.toZeroAtInfty = (f : C₀(X, E)) :=
+    f.toZeroAtInfty = ZeroAtInftyContinuousMap.ofClass f :=
   rfl
 
 /-- Coercion of `f.toZeroAtInfty` to a function agrees with `f`. -/
@@ -264,10 +264,14 @@ theorem exists_apply_eq_one {X 𝕜 : Type*} [TopologicalSpace X] [LocallyCompac
     [T2Space X] [RCLike 𝕜] (x : X) :
     ∃ u : C₀(X, 𝕜), u x = 1 ∧ ‖u‖ ≤ 1 := by
   obtain ⟨u, hux, -, hu_Icc⟩ := exists_apply_eq_one_of_isOpen isOpen_univ (mem_univ x)
-  refine ⟨ofRealLI X 𝕜 u, by rw [ofRealLI_apply, hux, RCLike.ofReal_one], ?_⟩
-  rw [(ofRealLI X 𝕜).norm_map]
-  refine (norm_le zero_le_one).mpr fun y ↦ ?_
-  rw [Real.norm_eq_abs, abs_of_nonneg (hu_Icc y).1]
+  let v : C₀(X, 𝕜) :=
+    ⟨⟨fun y ↦ RCLike.ofReal (u y), RCLike.continuous_ofReal.comp u.continuous⟩, by
+      have h := ((RCLike.continuous_ofReal (K := 𝕜)).tendsto 0).comp u.zero_at_infty'
+      rwa [RCLike.ofReal_zero] at h⟩
+  refine ⟨v, by change (RCLike.ofReal (u x) : 𝕜) = 1; rw [hux, RCLike.ofReal_one],
+    (norm_le zero_le_one).mpr fun y ↦ ?_⟩
+  change ‖(RCLike.ofReal (u y) : 𝕜)‖ ≤ 1
+  rw [RCLike.norm_ofReal, abs_of_nonneg (hu_Icc y).1]
   exact (hu_Icc y).2
 
 /-- On a locally compact Hausdorff space `X` over `RCLike 𝕜`, any two distinct points `x ≠ y` are
@@ -277,8 +281,13 @@ theorem exists_apply_eq_one_apply_eq_zero {X 𝕜 : Type*} [TopologicalSpace X]
     ∃ v : C₀(X, 𝕜), v x = 1 ∧ v y = 0 := by
   obtain ⟨u, hux, hu_zero, -⟩ :=
     exists_apply_eq_one_of_isOpen (isOpen_compl_singleton (x := y)) hxy
-  exact ⟨ofRealLI X 𝕜 u, by rw [ofRealLI_apply, hux, RCLike.ofReal_one],
-    by rw [ofRealLI_apply, hu_zero y (not_notMem.mpr rfl), RCLike.ofReal_zero]⟩
+  let v : C₀(X, 𝕜) :=
+    ⟨⟨fun z ↦ RCLike.ofReal (u z), RCLike.continuous_ofReal.comp u.continuous⟩, by
+      have h := ((RCLike.continuous_ofReal (K := 𝕜)).tendsto 0).comp u.zero_at_infty'
+      rwa [RCLike.ofReal_zero] at h⟩
+  exact ⟨v, by change (RCLike.ofReal (u x) : 𝕜) = 1; rw [hux, RCLike.ofReal_one], by
+    change (RCLike.ofReal (u y) : 𝕜) = 0
+    rw [hu_zero y (not_notMem.mpr rfl), RCLike.ofReal_zero]⟩
 
 end UrysohnBumps
 

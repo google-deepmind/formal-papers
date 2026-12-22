@@ -59,9 +59,15 @@ benchmarks.
   `Polynomial.orthonormalLegendreTriple_one_one_zero`,
   `Polynomial.orthonormalLegendreTriple_one_one_two`,
   `Polynomial.orthonormalLegendreTriple_one_one_one`.
+
+## References
+
+* Stefano Pozza, Niel Van Buggenhout, *A $\star$-product solver with spectral accuracy for
+  non-autonomous ordinary differential equations*, arXiv:2209.15533 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open PaperLib.Polynomial
 
@@ -76,7 +82,7 @@ section OrthonormalLegendre
 
 /-- The `n`-th canonical `L²([-1, 1])`-orthonormal Legendre polynomial in `ℝ[X]`,
 `pₙ(X) = √((2n + 1) / 2) Pₙ(X)`. -/
-noncomputable def orthonormalLegendre (n : ℕ) : ℝ[X] :=
+@[expose] noncomputable def orthonormalLegendre (n : ℕ) : ℝ[X] :=
   C (Real.sqrt ((2 * (n : ℝ) + 1) / 2)) * (legendre n).map (algebraMap ℚ ℝ)
 
 /-- Definitional expansion of `Polynomial.orthonormalLegendre`. -/
@@ -391,7 +397,7 @@ section AdamsTriple
 
 /-- Exact rational Adams–Neumann triple integral coefficient
 `A(a, b, c) = ∫_{-1}^1 P_a(ρ) P_b(ρ) P_c(ρ) dρ ∈ ℚ`. -/
-def legendreTripleCoeff (a b c : ℕ) : ℚ :=
+@[expose] def legendreTripleCoeff (a b c : ℕ) : ℚ :=
   if Odd (a + b + c) ∨ (a + b + c) / 2 < max a (max b c) then 0
   else
     let s := (a + b + c) / 2
@@ -917,7 +923,7 @@ section OrthonormalTriple
 
 /-- Triple `L²([-1, 1])` integral of three orthonormal Legendre polynomials:
 `𝒫_{a, b, c} = ∫_{-1}^1 p_a(ρ) p_b(ρ) p_c(ρ) dρ`. -/
-noncomputable def orthonormalLegendreTriple (a b c : ℕ) : ℝ :=
+@[expose] noncomputable def orthonormalLegendreTriple (a b c : ℕ) : ℝ :=
   ∫ ρ in (-1 : ℝ)..1,
     (orthonormalLegendre a).eval ρ *
       (orthonormalLegendre b).eval ρ *

@@ -103,16 +103,16 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
       ((zetaZeroCount t : ℝ) - (zetaZeroCount T0 : ℝ)) ≤
         (riemannVonMangoldtMain t - riemannVonMangoldtMain T0) + 5 * Real.log t + c0) :
     ∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im},
-        ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 ≤
+        ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 ≤
       (1 / (6 * Real.pi * T0 ^ 3)) *
         (Real.log (T0 / (2 * Real.pi * Real.exp 1)) + 4 / 3) +
       (5 * Real.log T0 + 5 / 4 + c0) / T0 ^ 4 := by
   have hT0_pos : 0 < T0 := by linarith
   have hK_pos : 0 < 2 * Real.pi * Real.exp 1 := by positivity
   have hsumm : Summable (fun i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im} ↦
-      ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4) := by
+      ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4) := by
     refine (summable_inv_abs_im_pow_four.comp_injective Subtype.val_injective).congr fun i ↦ ?_
-    rw [Function.comp_apply, abs_of_pos (lt_trans hT0_pos i.2)]
+    rw [Function.comp_apply, abs_of_pos (lt_trans hT0_pos i.property)]
   refine hsumm.tsum_le_of_sum_le fun S ↦ ?_
   let K : ℝ := 2 * Real.pi * Real.exp 1
   let M0 : ℝ := (T0 / (2 * Real.pi)) * Real.log (T0 / K)
@@ -190,15 +190,15 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
     exact (h1.mul (((h2.sub continuousAt_const).add
       (continuousAt_const.mul (Real.continuousAt_log ht_ne))).add
         continuousAt_const)).continuousWithinAt
-  have hS_bound : ∀ R : ℝ, (∀ i ∈ S, (zetaZeroVal i.1).im < R) → T0 < R →
-      ∑ i ∈ S, (((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 - R⁻¹ ^ 4) ≤ G R - G T0 := by
+  have hS_bound : ∀ R : ℝ, (∀ i ∈ S, (zetaZeroVal i.val).im < R) → T0 < R →
+      ∑ i ∈ S, (((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 - R⁻¹ ^ 4) ≤ G R - G T0 := by
     intro R hSR hT0R
     have hpiece : ∀ i ∈ S,
-        ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 - R⁻¹ ^ 4 =
-          ∫ t in T0..R, if (zetaZeroVal i.1).im < t then 4 * t ^ (-(5 : ℝ)) else 0 := by
+        ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 - R⁻¹ ^ 4 =
+          ∫ t in T0..R, if (zetaZeroVal i.val).im < t then 4 * t ^ (-(5 : ℝ)) else 0 := by
       intro i hi
-      set γ : ℝ := (zetaZeroVal i.1).im
-      have hT0γ : T0 < γ := i.2
+      set γ : ℝ := (zetaZeroVal i.val).im
+      have hT0γ : T0 < γ := i.property
       have hγR : γ < R := hSR i hi
       have hγ_pos : 0 < γ := lt_trans hT0_pos hT0γ
       have hR_pos : 0 < R := lt_trans hγ_pos hγR
@@ -245,11 +245,11 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
       ring
     have hint_i : ∀ i ∈ S,
         IntervalIntegrable
-          (fun t : ℝ ↦ if (zetaZeroVal i.1).im < t then 4 * t ^ (-(5 : ℝ)) else 0)
+          (fun t : ℝ ↦ if (zetaZeroVal i.val).im < t then 4 * t ^ (-(5 : ℝ)) else 0)
           volume T0 R := by
       intro i hi
-      set γ : ℝ := (zetaZeroVal i.1).im
-      have hT0γ : T0 < γ := i.2
+      set γ : ℝ := (zetaZeroVal i.val).im
+      have hT0γ : T0 < γ := i.property
       have hγR : γ < R := hSR i hi
       have hγ_pos : 0 < γ := lt_trans hT0_pos hT0γ
       refine IntervalIntegrable.trans (b := γ) ?_ ?_
@@ -262,18 +262,18 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
             (Or.inl (lt_of_lt_of_le hγ_pos ht.1).ne'))).continuousWithinAt
         exact (hc.integrableOn_Icc.mono_set Ioc_subset_Icc_self).congr_fun
           (fun t ht ↦ by simp only [ht.1, ↓reduceIte]) measurableSet_Ioc
-    calc ∑ i ∈ S, (((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 - R⁻¹ ^ 4)
+    calc ∑ i ∈ S, (((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 - R⁻¹ ^ 4)
         = ∑ i ∈ S, ∫ t in T0..R,
-            if (zetaZeroVal i.1).im < t then 4 * t ^ (-(5 : ℝ)) else 0 :=
+            if (zetaZeroVal i.val).im < t then 4 * t ^ (-(5 : ℝ)) else 0 :=
           Finset.sum_congr rfl hpiece
       _ = ∫ t in T0..R, ∑ i ∈ S,
-            if (zetaZeroVal i.1).im < t then 4 * t ^ (-(5 : ℝ)) else 0 :=
+            if (zetaZeroVal i.val).im < t then 4 * t ^ (-(5 : ℝ)) else 0 :=
           (intervalIntegral.integral_finsetSum hint_i).symm
       _ ≤ ∫ t in T0..R, g t := by
           rw [intervalIntegral.integral_of_le hT0R.le, intervalIntegral.integral_of_le hT0R.le]
           refine setIntegral_mono_on ?_ ?_ measurableSet_Ioc fun t ht ↦ ?_
           · have hsum_int : IntervalIntegrable
-                (fun t : ℝ ↦ ∑ i ∈ S, if (zetaZeroVal i.1).im < t then 4 * t ^ (-(5 : ℝ)) else 0)
+                (fun t : ℝ ↦ ∑ i ∈ S, if (zetaZeroVal i.val).im < t then 4 * t ^ (-(5 : ℝ)) else 0)
                 volume T0 R := by
               have h0 := IntervalIntegrable.sum S hint_i
               convert h0 using 1
@@ -282,12 +282,12 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
           · exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hT0R.le).mp
               (hg_cont R hT0R.le).intervalIntegrable
           · have hsum_eq :
-                (∑ i ∈ S, if (zetaZeroVal i.1).im < t then 4 * t ^ (-(5 : ℝ)) else 0) =
-                ((S.filter (fun i ↦ (zetaZeroVal i.1).im < t)).card : ℝ) *
+                (∑ i ∈ S, if (zetaZeroVal i.val).im < t then 4 * t ^ (-(5 : ℝ)) else 0) =
+                ((S.filter (fun i ↦ (zetaZeroVal i.val).im < t)).card : ℝ) *
                   (4 * t ^ (-(5 : ℝ))) := by
               rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
             rw [hsum_eq]
-            have hcard_le : (S.filter (fun i ↦ (zetaZeroVal i.1).im < t)).card ≤
+            have hcard_le : (S.filter (fun i ↦ (zetaZeroVal i.val).im < t)).card ≤
                 zetaZeroCount t - zetaZeroCount T0 := by
               rw [zetaZeroCount_eq_card, zetaZeroCount_eq_card]
               set Ft := (finite_zetaZeroIdx_im_mem_Ioo 0 t).toFinset
@@ -302,17 +302,17 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
               simp only [Finset.mem_coe, Finset.mem_filter] at hi
               rw [Finset.mem_coe, Finset.mem_sdiff]
               refine ⟨(finite_zetaZeroIdx_im_mem_Ioo 0 t).mem_toFinset.mpr
-                ⟨lt_trans hT0_pos i.2, hi.2⟩, fun h ↦ ?_⟩
+                ⟨lt_trans hT0_pos i.property, hi.2⟩, fun h ↦ ?_⟩
               have h' := (finite_zetaZeroIdx_im_mem_Ioo 0 T0).mem_toFinset.mp h
-              exact not_lt.mpr h'.2.le i.2
+              exact not_lt.mpr h'.2.le i.property
             have hmono : zetaZeroCount T0 ≤ zetaZeroCount t := zetaZeroCount_mono ht.1.le
-            have hcardR : ((S.filter (fun i ↦ (zetaZeroVal i.1).im < t)).card : ℝ) ≤
+            have hcardR : ((S.filter (fun i ↦ (zetaZeroVal i.val).im < t)).card : ℝ) ≤
                 (zetaZeroCount t : ℝ) - (zetaZeroCount T0 : ℝ) := by
               rw [← Nat.cast_sub hmono]
               exact_mod_cast hcard_le
             have ht_pos : 0 < t := lt_trans hT0_pos ht.1
             have h4pos : 0 ≤ 4 * t ^ (-(5 : ℝ)) := by positivity
-            calc ((S.filter (fun i ↦ (zetaZeroVal i.1).im < t)).card : ℝ) *
+            calc ((S.filter (fun i ↦ (zetaZeroVal i.val).im < t)).card : ℝ) *
                     (4 * t ^ (-(5 : ℝ)))
                 ≤ ((riemannVonMangoldtMain t - riemannVonMangoldtMain T0) +
                     5 * Real.log t + c0) * (4 * t ^ (-(5 : ℝ))) :=
@@ -323,13 +323,13 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
             rw [uIcc_of_le hT0R.le] at ht; exact hG_deriv t ht.1)
             (hg_cont R hT0R.le).intervalIntegrable
   -- Send `R → ∞` to drop `R⁻¹ ^ 4` and `G R`.
-  have hR_exists : ∃ R0 : ℝ, T0 < R0 ∧ ∀ i ∈ S, (zetaZeroVal i.1).im < R0 := by
+  have hR_exists : ∃ R0 : ℝ, T0 < R0 ∧ ∀ i ∈ S, (zetaZeroVal i.val).im < R0 := by
     by_cases hS : S.Nonempty
-    · refine ⟨max T0 (S.sup' hS (fun i ↦ (zetaZeroVal i.1).im)) + 1, by
-        linarith [le_max_left T0 (S.sup' hS (fun i ↦ (zetaZeroVal i.1).im))], fun i hi ↦ ?_⟩
+    · refine ⟨max T0 (S.sup' hS (fun i ↦ (zetaZeroVal i.val).im)) + 1, by
+        linarith [le_max_left T0 (S.sup' hS (fun i ↦ (zetaZeroVal i.val).im))], fun i hi ↦ ?_⟩
       have hle := Finset.le_sup'
-        (fun j : {j : ZetaZeroIdx // T0 < (zetaZeroVal j).im} ↦ (zetaZeroVal j.1).im) hi
-      linarith [le_max_right T0 (S.sup' hS (fun j ↦ (zetaZeroVal j.1).im))]
+        (fun j : {j : ZetaZeroIdx // T0 < (zetaZeroVal j).im} ↦ (zetaZeroVal j.val).im) hi
+      linarith [le_max_right T0 (S.sup' hS (fun j ↦ (zetaZeroVal j.val).im))]
     · rw [Finset.not_nonempty_iff_eq_empty] at hS
       subst hS; exact ⟨T0 + 1, by linarith, by simp⟩
   obtain ⟨R0, hR0_gt, hR0_S⟩ := hR_exists
@@ -377,19 +377,19 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
     simpa using (((hlog3.const_mul (4 / 3)).add (hr3_tend.const_mul (4 / 9))).const_mul
       (-(1 / (2 * Real.pi)))).add
         ((hr4_tend.const_mul (M0 - c0 - 5 / 4)).sub (hlog4.const_mul 5))
-  have hlhs_tend : Tendsto (fun R : ℝ ↦ ∑ i ∈ S, (((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 - R⁻¹ ^ 4))
-      atTop (𝓝 (∑ i ∈ S, ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4)) := by
+  have hlhs_tend : Tendsto (fun R : ℝ ↦ ∑ i ∈ S, (((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 - R⁻¹ ^ 4))
+      atTop (𝓝 (∑ i ∈ S, ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4)) := by
     have hinv : Tendsto (fun R : ℝ ↦ (R⁻¹ : ℝ) ^ 4) atTop (𝓝 0) := by
       have h : Tendsto (fun R : ℝ ↦ (R⁻¹ : ℝ) ^ 4) atTop (𝓝 ((0 : ℝ) ^ 4)) :=
         (tendsto_inv_atTop_zero (𝕜 := ℝ)).pow 4
       rwa [show (0 : ℝ) ^ 4 = 0 by norm_num] at h
     have hsum : Tendsto (fun R : ℝ ↦
-        (∑ i ∈ S, ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4) - (S.card : ℝ) * (R⁻¹ ^ 4))
-        atTop (𝓝 (∑ i ∈ S, ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4)) := by
+        (∑ i ∈ S, ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4) - (S.card : ℝ) * (R⁻¹ ^ 4))
+        atTop (𝓝 (∑ i ∈ S, ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4)) := by
       simpa using tendsto_const_nhds.sub (hinv.const_mul (S.card : ℝ))
     refine hsum.congr fun R ↦ ?_
     rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
-  have hle_negGT0 : ∑ i ∈ S, ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 ≤ -G T0 := by
+  have hle_negGT0 : ∑ i ∈ S, ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 ≤ -G T0 := by
     have hrhs_tend : Tendsto (fun R : ℝ ↦ G R - G T0) atTop (𝓝 (-G T0)) := by
       simpa using hG_tend.sub tendsto_const_nhds
     exact le_of_tendsto_of_tendsto hlhs_tend hrhs_tend (by
@@ -405,11 +405,11 @@ private lemma tail4_pos_core {T0 c0 : ℝ} (hT0 : 671 ≤ T0)
 
 private lemma tail4_abs_eq_two_mul_pos {T0 : ℝ} (hT0 : 0 ≤ T0) :
     ∑' i : {i : ZetaZeroIdx // T0 < |(zetaZeroVal i).im|},
-        (|(zetaZeroVal i.1).im|⁻¹ : ℝ) ^ 4 =
+        (|(zetaZeroVal i.val).im|⁻¹ : ℝ) ^ 4 =
       2 * ∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im},
-        ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 := by
+        ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 := by
   have hsumm_abs : Summable (fun i : {i : ZetaZeroIdx // T0 < |(zetaZeroVal i).im|} ↦
-      (|(zetaZeroVal i.1).im|⁻¹ : ℝ) ^ 4) :=
+      (|(zetaZeroVal i.val).im|⁻¹ : ℝ) ^ 4) :=
     summable_inv_abs_im_pow_four.comp_injective Subtype.val_injective
   let e : {i : ZetaZeroIdx // T0 < |(zetaZeroVal i).im|} ≃
       {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im} ⊕
@@ -453,30 +453,30 @@ private lemma tail4_abs_eq_two_mul_pos {T0 : ℝ} (hT0 : 0 ≤ T0) :
   rw [← e.symm.tsum_eq]
   have hsumm_sum : Summable (fun s : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im} ⊕
       {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im} ↦
-      (|(zetaZeroVal (e.symm s).1).im|⁻¹ : ℝ) ^ 4) :=
+      (|(zetaZeroVal (e.symm s).val).im|⁻¹ : ℝ) ^ 4) :=
     hsumm_abs.comp_injective e.symm.injective
   rw [(hsumm_sum.comp_injective Sum.inl_injective).tsum_sum
     (hsumm_sum.comp_injective Sum.inr_injective)]
   have hl : (∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im},
-      (|(zetaZeroVal (e.symm (Sum.inl i)).1).im|⁻¹ : ℝ) ^ 4) =
-      ∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im}, ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 := by
+      (|(zetaZeroVal (e.symm (Sum.inl i)).val).im|⁻¹ : ℝ) ^ 4) =
+      ∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im}, ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 := by
     refine tsum_congr fun i ↦ ?_
-    simp only [e, Equiv.coe_fn_symm_mk, abs_of_pos (lt_of_le_of_lt hT0 i.2)]
+    simp only [e, Equiv.coe_fn_symm_mk, abs_of_pos (lt_of_le_of_lt hT0 i.property)]
   have hr : (∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im},
-      (|(zetaZeroVal (e.symm (Sum.inr i)).1).im|⁻¹ : ℝ) ^ 4) =
-      ∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im}, ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4 := by
+      (|(zetaZeroVal (e.symm (Sum.inr i)).val).im|⁻¹ : ℝ) ^ 4) =
+      ∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im}, ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4 := by
     refine tsum_congr fun i ↦ ?_
-    have hv : zetaZeroVal (zetaZeroConj.symm i.1) = starRingEnd ℂ (zetaZeroVal i.1) := by
-      have h := zetaZeroVal_zetaZeroConj (zetaZeroConj.symm i.1)
+    have hv : zetaZeroVal (zetaZeroConj.symm i.val) = starRingEnd ℂ (zetaZeroVal i.val) := by
+      have h := zetaZeroVal_zetaZeroConj (zetaZeroConj.symm i.val)
       rw [zetaZeroConj.apply_symm_apply] at h
       simpa using (congrArg (starRingEnd ℂ) h).symm
     simp only [e, Equiv.coe_fn_symm_mk, hv, conj_im, abs_neg,
-      abs_of_pos (lt_of_le_of_lt hT0 i.2)]
+      abs_of_pos (lt_of_le_of_lt hT0 i.property)]
   rw [hl, hr, two_mul]
 
 private lemma tsum_inv_pow_four_gt_le {T0 : ℝ} (hT0 : 671 ≤ T0) :
     ∑' i : {i : ZetaZeroIdx // T0 < |(zetaZeroVal i).im|},
-        (|(zetaZeroVal i.1).im|⁻¹ : ℝ) ^ 4 ≤
+        (|(zetaZeroVal i.val).im|⁻¹ : ℝ) ^ 4 ≤
       (1 / (3 * Real.pi * T0 ^ 3)) *
         (Real.log (T0 / (2 * Real.pi * Real.exp 1)) + 4 / 3) +
       (20 * Real.log T0 + 92) / T0 ^ 4 := by
@@ -485,7 +485,7 @@ private lemma tsum_inv_pow_four_gt_le {T0 : ℝ} (hT0 : 671 ≤ T0) :
     have h1 := abs_le.mp (abs_zetaZeroCount_sub_main_le (by linarith : 10 ≤ t))
     have h2 := abs_le.mp (abs_zetaZeroCount_sub_main_le (by linarith : 10 ≤ T0))
     linarith
-  calc 2 * ∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im}, ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4
+  calc 2 * ∑' i : {i : ZetaZeroIdx // T0 < (zetaZeroVal i).im}, ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4
       ≤ 2 * ((1 / (6 * Real.pi * T0 ^ 3)) *
           (Real.log (T0 / (2 * Real.pi * Real.exp 1)) + 4 / 3) +
           (5 * Real.log T0 + 5 / 4 + (5 * Real.log T0 + 44)) / T0 ^ 4) := by gcongr
@@ -504,7 +504,7 @@ private lemma tsum_inv_pow_four_gt_le {T0 : ℝ} (hT0 : 671 ≤ T0) :
 
 private lemma tsum_inv_pow_four_gt_671_le :
     ∑' i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|},
-        (|(zetaZeroVal i.1).im|⁻¹ : ℝ) ^ 4 ≤ 235 / 10 ^ 11 := by
+        (|(zetaZeroVal i.val).im|⁻¹ : ℝ) ^ 4 ≤ 235 / 10 ^ 11 := by
   have hlog671 : Real.log 671 ≤ 65088 / 10000 := by
     have hcert : (671 : ℤ) * (expNegSplit 6508800000 + 25) ≤ (fpS : ℤ) := by decide
     have h1 := log_le_of_expNegSplit (y := (671 : ℝ)) (by norm_num) (n := 6508800000) (by
@@ -554,7 +554,7 @@ private lemma tsum_inv_pow_four_gt_671_le :
   have hterm2 : (5 * Real.log 671 + 5 / 4 + 22) / (671 : ℝ) ^ 4 ≤
       (5 * (65088 / 10000) + 5 / 4 + 22) / 671 ^ 4 := by gcongr
   calc 2 * ∑' i : {i : ZetaZeroIdx // (671 : ℝ) < (zetaZeroVal i).im},
-          ((zetaZeroVal i.1).im⁻¹ : ℝ) ^ 4
+          ((zetaZeroVal i.val).im⁻¹ : ℝ) ^ 4
       ≤ 2 * ((1 / (6 * 3.1415 * 671 ^ 3)) * (368 / 100 + 4 / 3) +
           (5 * (65088 / 10000) + 5 / 4 + 22) / 671 ^ 4) := by linarith
     _ ≤ 235 / 10 ^ 11 := by norm_num
@@ -666,7 +666,7 @@ theorem psi_div_x_sub_one_le {x η T1 : ℝ} (hx : Real.exp 10 ≤ x)
   let F671 : Finset ZetaZeroIdx := (finite_zetaZeroIdx_im_mem_Icc (-671) 671).toFinset
   have hsplit1 : ∑' i : ZetaZeroIdx, term i =
       (∑ i ∈ F671, term i) +
-      ∑' i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|}, term i.1 := by
+      ∑' i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|}, term i.val := by
     have h := hsumm_term.sum_add_tsum_compl (s := F671)
     rw [← h]
     congr 1
@@ -680,7 +680,7 @@ theorem psi_div_x_sub_one_le {x η T1 : ℝ} (hx : Real.exp 10 ≤ x)
           linarith [abs_le.mpr h']⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    exact e.tsum_eq (fun i ↦ term i.1)
+    exact e.tsum_eq (fun i ↦ term i.val)
   -- Bound Part A: `|γ| ≤ 671`
   have hpartA : ∑ i ∈ F671, term i ≤ (7 / 2) * (1 + 2 * η) * Real.exp (-L / 2) := by
     have hpt : ∀ i ∈ F671, term i ≤
@@ -693,7 +693,7 @@ theorem psi_div_x_sub_one_le {x η T1 : ℝ} (hx : Real.exp 10 ≤ x)
       have hγ_pos : 0 < |(zetaZeroVal i).im| := by linarith
       have hγ_le_n : |(zetaZeroVal i).im| ≤ ‖zetaZeroVal i‖ := Complex.abs_im_le_norm _
       have hker := norm_boxcarKernel_le_exp hη0 (zetaZeroVal i)
-      rw [hre, max_eq_right (by linarith : (0 : ℝ) ≤ η * (1 / 2)), ← Real.exp_nat_mul,
+      rw [hre, max_eq_right (by linarith : (0 : ℝ) ≤ η * (1 / 2)), ← Real.exp_natCast_mul,
         show (3 : ℕ) * (η * (1 / 2)) = 3 * η / 2 by push_cast; ring] at hker
       have hxpow : x ^ ((zetaZeroVal i).re - 1) = Real.exp (-L / 2) := by
         rw [hre, Real.rpow_def_of_pos hx0]; congr 1; ring
@@ -713,20 +713,20 @@ theorem psi_div_x_sub_one_le {x η T1 : ℝ} (hx : Real.exp 10 ≤ x)
       _ = (7 / 2) * (1 + 2 * η) * Real.exp (-L / 2) := by ring
   -- Bound Parts B + C: `671 < |γ|`.
   have hpartBC :
-      ∑' i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|}, term i.1 ≤
+      ∑' i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|}, term i.val ≤
         ((235 / 10 ^ 11) * Real.exp (-L / ((97 / 10) * Real.log T1)) +
           ((1 / (3 * Real.pi * T1 ^ 3)) *
             (Real.log (T1 / (2 * Real.pi * Real.exp 1)) + 4 / 3) +
             (20 * Real.log T1 + 92) / T1 ^ 4)) * ((2 + 2 * η) / η) ^ 3 := by
     let majB : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|} → ℝ := fun i ↦
       Real.exp (-L / ((97 / 10) * Real.log T1)) * ((2 + 2 * η) / η) ^ 3 *
-        (|(zetaZeroVal i.1).im|⁻¹) ^ 4
+        (|(zetaZeroVal i.val).im|⁻¹) ^ 4
     let majC : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|} → ℝ := fun i ↦
-      if T1 < |(zetaZeroVal i.1).im| then
-        ((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.1).im|⁻¹) ^ 4
+      if T1 < |(zetaZeroVal i.val).im| then
+        ((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.val).im|⁻¹) ^ 4
       else 0
     have h4_sub : Summable (fun i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|} ↦
-        (|(zetaZeroVal i.1).im|⁻¹ : ℝ) ^ 4) :=
+        (|(zetaZeroVal i.val).im|⁻¹ : ℝ) ^ 4) :=
       summable_inv_abs_im_pow_four.comp_injective Subtype.val_injective
     have hsB : Summable majB := h4_sub.mul_left _
     have hsC : Summable majC := by
@@ -734,77 +734,78 @@ theorem psi_div_x_sub_one_le {x η T1 : ℝ} (hx : Real.exp 10 ≤ x)
         (fun i ↦ by dsimp only [majC]; split_ifs <;> [exact le_rfl; positivity])
         (h4_sub.mul_left _)
     have hle_BC : ∀ i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|},
-        term i.1 ≤ majB i + majC i := by
+        term i.val ≤ majB i + majC i := by
       intro i
-      have hstrip := zetaZeroVal_mem_criticalStrip i.1
-      have hγ_pos : 0 < |(zetaZeroVal i.1).im| := by linarith [i.2]
-      have hi0 : zetaZeroVal i.1 ≠ 0 := by
+      have hstrip := zetaZeroVal_mem_criticalStrip i.val
+      have hγ_pos : 0 < |(zetaZeroVal i.val).im| := by linarith [i.property]
+      have hi0 : zetaZeroVal i.val ≠ 0 := by
         intro h; rw [h, zero_im, abs_zero] at hγ_pos; exact lt_irrefl 0 hγ_pos
-      have hγ_le_n : |(zetaZeroVal i.1).im| ≤ ‖zetaZeroVal i.1‖ := Complex.abs_im_le_norm _
-      have hexp_re : Real.exp (η * (zetaZeroVal i.1).re) ≤ Real.exp η :=
+      have hγ_le_n : |(zetaZeroVal i.val).im| ≤ ‖zetaZeroVal i.val‖ := Complex.abs_im_le_norm _
+      have hexp_re : Real.exp (η * (zetaZeroVal i.val).re) ≤ Real.exp η :=
         Real.exp_le_exp.mpr (by nlinarith [hstrip.2.1])
-      have hker' : ‖boxcarKernel η (zetaZeroVal i.1)‖ ≤
-          ((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.1).im|⁻¹) ^ 3 := by
-        calc ‖boxcarKernel η (zetaZeroVal i.1)‖
-            ≤ ((Real.exp (η * (zetaZeroVal i.1).re) + 1) / (η * ‖zetaZeroVal i.1‖)) ^ 3 :=
+      have hker' : ‖boxcarKernel η (zetaZeroVal i.val)‖ ≤
+          ((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.val).im|⁻¹) ^ 3 := by
+        calc ‖boxcarKernel η (zetaZeroVal i.val)‖
+            ≤ ((Real.exp (η * (zetaZeroVal i.val).re) + 1) / (η * ‖zetaZeroVal i.val‖)) ^ 3 :=
               norm_boxcarKernel_le_div hη0 hi0
-          _ ≤ ((2 + 2 * η) / (η * |(zetaZeroVal i.1).im|)) ^ 3 := by
+          _ ≤ ((2 + 2 * η) / (η * |(zetaZeroVal i.val).im|)) ^ 3 := by
               refine pow_le_pow_left₀ (by positivity) ?_ 3
               exact div_le_div₀ (by positivity) (by linarith [exp_add_one_le hη0 hη1])
                 (by positivity) (mul_le_mul_of_nonneg_left hγ_le_n hη0.le)
-          _ = ((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.1).im|⁻¹) ^ 3 := by
+          _ = ((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.val).im|⁻¹) ^ 3 := by
               field_simp [hη0.ne', hγ_pos.ne']
       simp only [term, norm_mul, norm_div, norm_cpow_ofReal_pos hx0, sub_re, one_re]
-      by_cases hgt : T1 < |(zetaZeroVal i.1).im|
-      · have hx_le : x ^ ((zetaZeroVal i.1).re - 1) ≤ 1 :=
+      by_cases hgt : T1 < |(zetaZeroVal i.val).im|
+      · have hx_le : x ^ ((zetaZeroVal i.val).re - 1) ≤ 1 :=
           Real.rpow_le_one_of_one_le_of_nonpos hx1 (by linarith [hstrip.2.1])
-        have hC : x ^ ((zetaZeroVal i.1).re - 1) / ‖zetaZeroVal i.1‖ *
-            ‖boxcarKernel η (zetaZeroVal i.1)‖ ≤ majC i := by
+        have hC : x ^ ((zetaZeroVal i.val).re - 1) / ‖zetaZeroVal i.val‖ *
+            ‖boxcarKernel η (zetaZeroVal i.val)‖ ≤ majC i := by
           simp only [majC, hgt, ↓reduceIte]
-          calc x ^ ((zetaZeroVal i.1).re - 1) / ‖zetaZeroVal i.1‖ *
-                ‖boxcarKernel η (zetaZeroVal i.1)‖
-              ≤ 1 / |(zetaZeroVal i.1).im| *
-                  (((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.1).im|⁻¹) ^ 3) :=
+          calc x ^ ((zetaZeroVal i.val).re - 1) / ‖zetaZeroVal i.val‖ *
+                ‖boxcarKernel η (zetaZeroVal i.val)‖
+              ≤ 1 / |(zetaZeroVal i.val).im| *
+                  (((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.val).im|⁻¹) ^ 3) :=
                 mul_le_mul (div_le_div₀ zero_le_one hx_le hγ_pos hγ_le_n) hker' (norm_nonneg _)
                   (by positivity)
-            _ = ((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.1).im|⁻¹) ^ 4 := by rw [one_div]; ring
+            _ = ((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.val).im|⁻¹) ^ 4 := by rw [one_div]; ring
         have hBnn : 0 ≤ majB i := by dsimp only [majB]; positivity
         linarith
-      · have hleT1 : |(zetaZeroVal i.1).im| ≤ T1 := not_lt.mp hgt
-        have hst := zetaZeroVal_re_lt_stechkin i.1 (by linarith [i.2])
-        have hlog_le : Real.log |(zetaZeroVal i.1).im| ≤ Real.log T1 :=
+      · have hleT1 : |(zetaZeroVal i.val).im| ≤ T1 := not_lt.mp hgt
+        have hst := zetaZeroVal_re_lt_stechkin i.val (by linarith [i.property])
+        have hlog_le : Real.log |(zetaZeroVal i.val).im| ≤ Real.log T1 :=
           Real.log_le_log hγ_pos hleT1
-        have hlog_pos : 0 < Real.log |(zetaZeroVal i.1).im| := Real.log_pos (by linarith [i.2])
-        have hre_le : (zetaZeroVal i.1).re - 1 ≤ -1 / ((97 / 10 : ℝ) * Real.log T1) := by
+        have hlog_pos : 0 < Real.log |(zetaZeroVal i.val).im| :=
+            Real.log_pos (by linarith [i.property])
+        have hre_le : (zetaZeroVal i.val).re - 1 ≤ -1 / ((97 / 10 : ℝ) * Real.log T1) := by
           have hinv : 1 / ((97 / 10 : ℝ) * Real.log T1) ≤
-              1 / ((97 / 10 : ℝ) * Real.log |(zetaZeroVal i.1).im|) :=
+              1 / ((97 / 10 : ℝ) * Real.log |(zetaZeroVal i.val).im|) :=
             div_le_div_of_nonneg_left zero_le_one (by positivity) (by gcongr)
           rw [neg_div]
           linarith
-        have hx_le : x ^ ((zetaZeroVal i.1).re - 1) ≤
+        have hx_le : x ^ ((zetaZeroVal i.val).re - 1) ≤
             Real.exp (-L / ((97 / 10) * Real.log T1)) := by
           rw [Real.rpow_def_of_pos hx0]
           apply Real.exp_le_exp.mpr
-          have : L * ((zetaZeroVal i.1).re - 1) ≤ L * (-1 / ((97 / 10) * Real.log T1)) :=
+          have : L * ((zetaZeroVal i.val).re - 1) ≤ L * (-1 / ((97 / 10) * Real.log T1)) :=
             mul_le_mul_of_nonneg_left hre_le (by linarith)
           linarith [show L * (-1 / ((97 / 10) * Real.log T1)) =
             -L / ((97 / 10) * Real.log T1) by ring]
-        have hB : x ^ ((zetaZeroVal i.1).re - 1) / ‖zetaZeroVal i.1‖ *
-            ‖boxcarKernel η (zetaZeroVal i.1)‖ ≤ majB i := by
+        have hB : x ^ ((zetaZeroVal i.val).re - 1) / ‖zetaZeroVal i.val‖ *
+            ‖boxcarKernel η (zetaZeroVal i.val)‖ ≤ majB i := by
           simp only [majB]
-          calc x ^ ((zetaZeroVal i.1).re - 1) / ‖zetaZeroVal i.1‖ *
-                ‖boxcarKernel η (zetaZeroVal i.1)‖
-              ≤ Real.exp (-L / ((97 / 10) * Real.log T1)) / |(zetaZeroVal i.1).im| *
-                  (((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.1).im|⁻¹) ^ 3) :=
+          calc x ^ ((zetaZeroVal i.val).re - 1) / ‖zetaZeroVal i.val‖ *
+                ‖boxcarKernel η (zetaZeroVal i.val)‖
+              ≤ Real.exp (-L / ((97 / 10) * Real.log T1)) / |(zetaZeroVal i.val).im| *
+                  (((2 + 2 * η) / η) ^ 3 * (|(zetaZeroVal i.val).im|⁻¹) ^ 3) :=
                 mul_le_mul (div_le_div₀ (Real.exp_pos _).le hx_le hγ_pos hγ_le_n) hker'
                   (norm_nonneg _) (by positivity)
             _ = Real.exp (-L / ((97 / 10) * Real.log T1)) * ((2 + 2 * η) / η) ^ 3 *
-                  (|(zetaZeroVal i.1).im|⁻¹) ^ 4 := by rw [div_eq_mul_inv]; ring
+                  (|(zetaZeroVal i.val).im|⁻¹) ^ 4 := by rw [div_eq_mul_inv]; ring
         have hCnn : 0 ≤ majC i := by simp only [majC, hgt, ↓reduceIte]; exact le_rfl
         linarith
     have hsum_majC : ∑' i, majC i = ((2 + 2 * η) / η) ^ 3 *
         ∑' i : {i : ZetaZeroIdx // T1 < |(zetaZeroVal i).im|},
-          (|(zetaZeroVal i.1).im|⁻¹ : ℝ) ^ 4 := by
+          (|(zetaZeroVal i.val).im|⁻¹ : ℝ) ^ 4 := by
       rw [← tsum_mul_left]
       let inc : {i : ZetaZeroIdx // T1 < |(zetaZeroVal i).im|} →
           {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|} :=
@@ -814,22 +815,22 @@ theorem psi_div_x_sub_one_le {x η T1 : ℝ} (hx : Real.exp 10 ≤ x)
       have hsupp : Function.support majC ⊆ Set.range inc := by
         intro i hi
         simp only [Function.mem_support, majC] at hi
-        have hgt : T1 < |(zetaZeroVal i.1).im| := by
+        have hgt : T1 < |(zetaZeroVal i.val).im| := by
           by_contra h; exact hi (by simp only [h, ↓reduceIte])
-        exact ⟨⟨i.1, hgt⟩, rfl⟩
+        exact ⟨⟨i.val, hgt⟩, rfl⟩
       rw [← hinc_inj.tsum_eq hsupp]
       refine tsum_congr fun i ↦ ?_
-      simp only [majC, inc, i.2, ↓reduceIte]
-    calc ∑' i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|}, term i.1
+      simp only [majC, inc, i.property, ↓reduceIte]
+    calc ∑' i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|}, term i.val
         ≤ ∑' i, (majB i + majC i) :=
           (hsumm_term.comp_injective Subtype.val_injective).tsum_le_tsum hle_BC (hsB.add hsC)
       _ = (∑' i, majB i) + (∑' i, majC i) := hsB.tsum_add hsC
       _ = Real.exp (-L / ((97 / 10) * Real.log T1)) * ((2 + 2 * η) / η) ^ 3 *
             (∑' i : {i : ZetaZeroIdx // (671 : ℝ) < |(zetaZeroVal i).im|},
-              (|(zetaZeroVal i.1).im|⁻¹ : ℝ) ^ 4) +
+              (|(zetaZeroVal i.val).im|⁻¹ : ℝ) ^ 4) +
           ((2 + 2 * η) / η) ^ 3 *
             (∑' i : {i : ZetaZeroIdx // T1 < |(zetaZeroVal i).im|},
-              (|(zetaZeroVal i.1).im|⁻¹ : ℝ) ^ 4) := by
+              (|(zetaZeroVal i.val).im|⁻¹ : ℝ) ^ 4) := by
           rw [hsum_majC, tsum_mul_left]
       _ ≤ Real.exp (-L / ((97 / 10) * Real.log T1)) * ((2 + 2 * η) / η) ^ 3 * (235 / 10 ^ 11) +
           ((2 + 2 * η) / η) ^ 3 *

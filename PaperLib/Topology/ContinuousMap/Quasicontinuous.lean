@@ -59,6 +59,12 @@ with the topology of pointwise convergence inherited from the Tychonoff product 
   `not_isQuasicontinuousAt_indicator_singleton_zero`,
   `not_isQuasicontinuous_indicator_singleton_zero`, `isQuasicontinuous_indicator_Ici_zero`,
   `isQuasicontinuous_indicator_Ioi_zero`, `exists_isQuasicontinuous_sub_not_isQuasicontinuous`.
+
+## References
+
+* Mandeep Kumar, Brij Kishore Tyagi, *On some bounds for cardinal invariants of the space of
+  quasicontinuous functions with the topology of pointwise convergence*, arXiv:2610.33506 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -746,7 +752,7 @@ theorem isTopologicalBasis_cylinder_of_isTopologicalBasis {ℬ : Set (Set Y)}
     rintro _ ⟨l, rfl⟩
     refine isOpen_cylinder fun p hp ↦ ?_
     rcases List.mem_map.mp hp with ⟨⟨_, B⟩, -, rfl⟩
-    exact hℬ.isOpen B.2
+    exact hℬ.isOpen B.property
   · rw [show instTopologicalSpace = _ from
       instTopologicalSpace_eq_generateFrom_subbaseSet (X := X) (Y := Y),
       TopologicalSpace.le_generateFrom_iff_subset_isOpen]
@@ -767,7 +773,7 @@ theorem isTopologicalBasis_cylinder_nonempty_of_isTopologicalBasis [Nonempty X]
     {ℬ : Set (Set Y)} (hℬ : IsTopologicalBasis ℬ) :
     IsTopologicalBasis
       (Set.range fun l : {l : List (X × ↥ℬ) // l ≠ []} ↦
-        cylinder (l.1.map (Prod.map id Subtype.val))) := by
+        cylinder (l.val.map (Prod.map id Subtype.val))) := by
   obtain ⟨x₀⟩ := ‹Nonempty X›
   refine ⟨?_, ?_, le_antisymm ?_ ?_⟩
   · rintro _ ⟨⟨l₁, hl₁⟩, rfl⟩ _ ⟨⟨l₂, _⟩, rfl⟩ f hf
@@ -783,7 +789,7 @@ theorem isTopologicalBasis_cylinder_nonempty_of_isTopologicalBasis [Nonempty X]
     rintro _ ⟨⟨l, _⟩, rfl⟩
     refine isOpen_cylinder fun p hp ↦ ?_
     rcases List.mem_map.mp hp with ⟨⟨_, B⟩, -, rfl⟩
-    exact hℬ.isOpen B.2
+    exact hℬ.isOpen B.property
   · rw [show instTopologicalSpace = _ from
       instTopologicalSpace_eq_generateFrom_subbaseSet (X := X) (Y := Y),
       TopologicalSpace.le_generateFrom_iff_subset_isOpen]
@@ -791,7 +797,7 @@ theorem isTopologicalBasis_cylinder_nonempty_of_isTopologicalBasis [Nonempty X]
     rw [mem_ofPred_eq, @isOpen_iff_forall_mem_open _
       (TopologicalSpace.generateFrom
         (Set.range fun l : {l : List (X × ↥ℬ) // l ≠ []} ↦
-          cylinder (l.1.map (Prod.map id Subtype.val))))]
+          cylinder (l.val.map (Prod.map id Subtype.val))))]
     intro f hfx
     rcases hℬ.exists_subset_of_mem_open hfx hU with ⟨B, hBℬ, hfxB, hBU⟩
     exact ⟨cylinder [(x, B)], fun _ hg ↦ hBU (by simpa [cylinder_singleton] using hg),
@@ -820,7 +826,7 @@ theorem hasBasis_nhds_cylinder (f : PointwiseQuasicontinuousMap X Y) :
   · rintro ⟨_, ⟨l, rfl⟩, hfl, hlS⟩
     refine ⟨l.map (Prod.map id Subtype.val), fun p hp ↦ ?_, hlS⟩
     rcases List.mem_map.mp hp with ⟨⟨x, V⟩, hmem, rfl⟩
-    exact ⟨V.2, hfl (x, V.1) (List.mem_map_of_mem hmem)⟩
+    exact ⟨V.property, hfl (x, V.val) (List.mem_map_of_mem hmem)⟩
   · rintro ⟨l, hl, hlS⟩
     rcases hLift l (fun p hp ↦ (hl p hp).1) with ⟨l', hl'⟩
     exact ⟨cylinder l, ⟨l', congrArg cylinder hl'⟩, fun p hp ↦ (hl p hp).2, hlS⟩
@@ -925,7 +931,7 @@ theorem isTopologicalBasis_tupleCylinder_of_isTopologicalBasis {ℬ : Set (Set Y
         by rw [List.map_ofFn, tupleCylinder_eq_cylinder_ofFn]; rfl⟩
     · rintro ⟨l, rfl⟩
       refine ⟨l.length, fun i ↦ (l.get i).1, fun i ↦ ((l.get i).2 : Set Y),
-        fun i ↦ (l.get i).2.2, ?_⟩
+        fun i ↦ (l.get i).2.property, ?_⟩
       ext f
       simp only [mem_tupleCylinder, mem_cylinder, List.mem_map]
       constructor

@@ -3,6 +3,7 @@ module
 public import PaperLib.Topology.InfiniteDimensionalManifolds.ModelSpace
 
 import Mathlib.Analysis.Real.Cardinality
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Toruńczyk's Discrete-Cells Property and Hilbert-Space Witnesses
@@ -277,13 +278,13 @@ theorem HasTorunczykDiscreteCellsProperty.prod_right_of_compactSpace {X Y : Type
   hY.prod_left_of_compactSpace.of_homeomorph (Homeomorph.prodComm Y X)
 
 private def finCubeProj (n : ℕ) (z : HilbertCube) : Fin n → Set.Icc (0 : ℝ) 1 :=
-  fun i ↦ z i.1
+  fun i ↦ z i.val
 
 private def finCubeIncl (n : ℕ) (v : Fin n → Set.Icc (0 : ℝ) 1) : HilbertCube :=
   fun k ↦ if hk : k < n then v ⟨k, hk⟩ else hilbertCubeZero k
 
 private lemma continuous_finCubeProj (n : ℕ) : Continuous (finCubeProj n) :=
-  continuous_pi fun i ↦ continuous_apply i.1
+  continuous_pi fun i ↦ continuous_apply i.val
 
 private lemma continuous_finCubeIncl (n : ℕ) : Continuous (finCubeIncl n) := by
   refine continuous_pi fun k ↦ ?_
@@ -296,7 +297,7 @@ private lemma continuous_finCubeIncl (n : ℕ) : Continuous (finCubeIncl n) := b
 private lemma finCubeProj_finCubeIncl (n : ℕ) (v : Fin n → Set.Icc (0 : ℝ) 1) :
     finCubeProj n (finCubeIncl n v) = v := by
   ext i
-  exact congrArg Subtype.val (dite_eq_left i.2)
+  exact congrArg Subtype.val (dite_eq_left i.isLt)
 
 /-- Specialization of `TopologicalSpace.HasTorunczykDiscreteCellsProperty` to sequences of
 continuous maps from finite cubes $[0, 1]^{m_k}$ of arbitrary dimensions $m_k \in \mathbb{N}$. -/
@@ -326,12 +327,12 @@ noncomputable def ell2SpaceProdRealHomeomorph : (ell2Space × ℝ) ≃ₜ ell2Sp
     ⟨fun n ↦ Nat.casesOn (motive := fun _ ↦ ℝ) n p.2 fun k ↦ p.1 k, by
       apply memℓp_gen
       rw [← summable_nat_add_iff 1]
-      exact p.1.2.summable (by norm_num : 0 < (2 : ENNReal).toReal)⟩
+      exact p.1.memℓp.summable (by norm_num : 0 < (2 : ENNReal).toReal)⟩
   invFun y :=
     (⟨fun n ↦ y (n + 1), by
       apply memℓp_gen
       exact (summable_nat_add_iff 1).mpr
-        (y.2.summable (by norm_num : 0 < (2 : ENNReal).toReal))⟩, y 0)
+        (y.memℓp.summable (by norm_num : 0 < (2 : ENNReal).toReal))⟩, y 0)
   left_inv := fun ⟨_, _⟩ ↦ Prod.ext (by ext n; rfl) rfl
   right_inv y := by ext n; cases n <;> rfl
   continuous_toFun := by
@@ -339,14 +340,15 @@ noncomputable def ell2SpaceProdRealHomeomorph : (ell2Space × ℝ) ≃ₜ ell2Sp
       { toFun := fun p ↦ ⟨fun n ↦ Nat.casesOn (motive := fun _ ↦ ℝ) n p.2 fun k ↦ p.1 k, by
           apply memℓp_gen
           rw [← summable_nat_add_iff 1]
-          exact p.1.2.summable (by norm_num : 0 < (2 : ENNReal).toReal)⟩
-        map_add' := fun p q ↦ by ext n; rw [lp.coeFn_add, Pi.add_apply]; cases n <;> rfl
-        map_smul' := fun c p ↦ by ext n; rw [lp.coeFn_smul, Pi.smul_apply]; cases n <;> rfl }
+          exact p.1.memℓp.summable (by norm_num : 0 < (2 : ENNReal).toReal)⟩
+        map_add' := fun p q ↦ by ext n; rw [FunLike.coe_add, Pi.add_apply]; cases n <;> rfl
+        map_smul' := fun c p ↦ by ext n; rw [FunLike.coe_smul, Pi.smul_apply]; cases n <;> rfl }
     have hbound : ∀ p : ell2Space × ℝ, ‖L p‖ ≤ 2 * ‖p‖ := fun p ↦ by
       have h2 : (0 : ℝ) < (2 : ENNReal).toReal := by norm_num
       have htoReal : (2 : ENNReal).toReal = (2 : ℝ) := by norm_num
       have hsq : ‖L p‖ ^ (2 : ℝ) ≤ (2 * ‖p‖) ^ (2 : ℝ) := by
-        rw [← htoReal, lp.norm_rpow_eq_tsum h2, ((L p).2.summable h2).tsum_eq_zero_add, htoReal]
+        rw [← htoReal, lp.norm_rpow_eq_tsum h2,
+            ((L p).memℓp.summable h2).tsum_eq_zero_add, htoReal]
         have htail : (∑' n : ℕ, ‖L p (n + 1)‖ ^ (2 : ℝ)) = ‖p.1‖ ^ (2 : ℝ) := by
           rw [← htoReal, lp.norm_rpow_eq_tsum h2, htoReal]; rfl
         rw [htail, show ‖L p 0‖ = ‖p.2‖ from rfl, Real.rpow_two, Real.rpow_two, Real.rpow_two]
@@ -359,7 +361,7 @@ noncomputable def ell2SpaceProdRealHomeomorph : (ell2Space × ℝ) ≃ₜ ell2Sp
       { toFun := fun y ↦ (⟨fun n ↦ y (n + 1), by
           apply memℓp_gen
           exact (summable_nat_add_iff 1).mpr
-            (y.2.summable (by norm_num : 0 < (2 : ENNReal).toReal))⟩, y 0)
+            (y.memℓp.summable (by norm_num : 0 < (2 : ENNReal).toReal))⟩, y 0)
         map_add' := fun x y ↦ Prod.ext
           (by ext n; change (x + y) (n + 1) = x (n + 1) + y (n + 1); rfl) rfl
         map_smul' := fun c y ↦ Prod.ext
@@ -371,7 +373,7 @@ noncomputable def ell2SpaceProdRealHomeomorph : (ell2Space × ℝ) ≃ₜ ell2Sp
       have htoReal : (2 : ENNReal).toReal = (2 : ℝ) := by norm_num
       have hsq : ‖(R y).1‖ ^ (2 : ℝ) ≤ ‖y‖ ^ (2 : ℝ) := by
         rw [← htoReal, lp.norm_rpow_eq_tsum h2, lp.norm_rpow_eq_tsum h2,
-          (y.2.summable h2).tsum_eq_zero_add, htoReal]
+          (y.memℓp.summable h2).tsum_eq_zero_add, htoReal]
         exact le_add_of_nonneg_left (Real.rpow_nonneg (norm_nonneg _) _)
       exact (Real.rpow_le_rpow_iff (norm_nonneg _) (norm_nonneg _) (by norm_num : (0 : ℝ) < 2)).mp
         hsq
@@ -486,9 +488,7 @@ private lemma not_both_mem_ball_of_sep {X : Type*} [PseudoMetricSpace X] {β : X
 
 private lemma continuous_lp_eval {ι : Type*} (i : ι) :
     Continuous (fun x : lp (fun _ : ι ↦ ℝ) 2 ↦ x i) :=
-  (LipschitzWith.of_dist_le_mul (K := 1) fun x y ↦ by
-    rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
-    exact lp.norm_apply_le_norm (by norm_num) (x - y) i).continuous
+  (lp.lipschitzWith_one_eval 2 i).continuous
 
 private def strictMonoAbove (M : ℕ → ℕ) : ℕ → ℕ
   | 0 => M 0
@@ -509,7 +509,7 @@ private noncomputable def ell2Trunc (N : ℕ) (x : ell2Space) : ell2Space :=
 private lemma ell2Trunc_apply_lt {N k : ℕ} (hk : k < N) (x : ell2Space) :
     ell2Trunc N x k = x k := by
   dsimp only [ell2Trunc]
-  rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_single k]
+  rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single k]
   · simp [Pi.single_eq_same]
   · intro j _ hjk; simp [Pi.single_eq_of_ne (Ne.symm hjk)]
   · intro hk'; exact (hk' (Finset.mem_range.mpr hk)).elim
@@ -517,7 +517,7 @@ private lemma ell2Trunc_apply_lt {N k : ℕ} (hk : k < N) (x : ell2Space) :
 private lemma ell2Trunc_apply_ge {N k : ℕ} (hk : N ≤ k) (x : ell2Space) :
     ell2Trunc N x k = 0 := by
   dsimp only [ell2Trunc]
-  rw [lp.coeFn_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_eq_zero fun j hj ↦ ?_
   have hne : k ≠ j := by have := Finset.mem_range.mp hj; omega
   simp [Pi.single_eq_of_ne hne]
@@ -544,7 +544,8 @@ private lemma norm_ell2Trunc_le (N : ℕ) (x : ell2Space) : ‖ell2Trunc N x‖ 
   have htoReal : (2 : ENNReal).toReal = (2 : ℝ) := by norm_num
   have hsq : ‖ell2Trunc N x‖ ^ (2 : ℝ) ≤ ‖x‖ ^ (2 : ℝ) := by
     rw [← htoReal, lp.norm_rpow_eq_tsum h2, lp.norm_rpow_eq_tsum h2, htoReal]
-    refine Summable.tsum_le_tsum (fun k ↦ ?_) ((ell2Trunc N x).2.summable h2) (x.2.summable h2)
+    refine Summable.tsum_le_tsum (fun k ↦ ?_) ((ell2Trunc N x).memℓp.summable h2)
+        (x.memℓp.summable h2)
     by_cases hk : k < N
     · rw [ell2Trunc_apply_lt hk]
     · rw [ell2Trunc_apply_ge (not_lt.mp hk), norm_zero, Real.zero_rpow (by norm_num)]
@@ -556,7 +557,7 @@ private lemma tendsto_norm_sub_ell2Trunc (x : ell2Space) :
   have h2 : (0 : ℝ) < (2 : ENNReal).toReal := by norm_num
   have htoReal : (2 : ENNReal).toReal = (2 : ℝ) := by norm_num
   let a : ℕ → ℝ := fun k ↦ ‖x k‖ ^ (2 : ℝ)
-  have ha : Summable a := x.2.summable h2
+  have ha : Summable a := x.memℓp.summable h2
   have hsq : ∀ N : ℕ,
       ‖x - ell2Trunc N x‖ ^ (2 : ℝ) = (∑' k, a k) - ∑ k ∈ Finset.range N, a k := fun N ↦ by
     rw [← htoReal, lp.norm_rpow_eq_tsum h2, htoReal]
@@ -564,14 +565,14 @@ private lemma tendsto_norm_sub_ell2Trunc (x : ell2Space) :
         a k = (if k ∈ Finset.range N then a k else 0) + ‖(x - ell2Trunc N x) k‖ ^ (2 : ℝ) := by
       intro k
       by_cases hk : k < N
-      · rw [ite_eq_left (Finset.mem_range.mpr hk), lp.coeFn_sub, Pi.sub_apply,
+      · rw [ite_eq_left (Finset.mem_range.mpr hk), FunLike.coe_sub, Pi.sub_apply,
           ell2Trunc_apply_lt hk, sub_self, norm_zero, Real.zero_rpow (by norm_num), add_zero]
-      · rw [ite_eq_right (by simpa [Finset.mem_range] using hk), zero_add, lp.coeFn_sub,
+      · rw [ite_eq_right (by simpa [Finset.mem_range] using hk), zero_add, FunLike.coe_sub,
           Pi.sub_apply, ell2Trunc_apply_ge (not_lt.mp hk), sub_zero]
     have hfin : Summable (fun k : ℕ ↦ if k ∈ Finset.range N then a k else 0) :=
       summable_of_ne_finset_zero (s := Finset.range N) fun k hk ↦ ite_eq_right hk
     have hrem : Summable (fun k : ℕ ↦ ‖(x - ell2Trunc N x) k‖ ^ (2 : ℝ)) :=
-      (x - ell2Trunc N x).2.summable h2
+      (x - ell2Trunc N x).memℓp.summable h2
     have hsum_ite : (∑' k : ℕ, if k ∈ Finset.range N then a k else 0) =
         ∑ k ∈ Finset.range N, a k := by
       rw [tsum_eq_sum (s := Finset.range N) fun k hk ↦ ite_eq_right hk]
@@ -598,8 +599,8 @@ private lemma exists_ell2Trunc_uniform_lt {K : Set ell2Space} (hK : IsCompact K)
     (fun y _ ↦ Metric.isOpen_ball (x := y) (ε := ε / 3))
     (fun y hy ↦ mem_biUnion hy (Metric.mem_ball_self (by positivity)))
   let t : Finset ell2Space := hs_fin.toFinset
-  have hex : ∀ y : t, ∃ N_y : ℕ, ∀ N ≥ N_y, ‖y.1 - ell2Trunc N y.1‖ < ε / 3 := fun y ↦
-    (Metric.tendsto_atTop.mp (tendsto_norm_sub_ell2Trunc y.1) (ε / 3) (by positivity)).imp
+  have hex : ∀ y : t, ∃ N_y : ℕ, ∀ N ≥ N_y, ‖y.val - ell2Trunc N y.val‖ < ε / 3 := fun y ↦
+    (Metric.tendsto_atTop.mp (tendsto_norm_sub_ell2Trunc y.val) (ε / 3) (by positivity)).imp
       fun N_y hN N hle ↦ by simpa [Real.dist_eq, abs_of_nonneg (norm_nonneg _)] using hN N hle
   choose N_y hN_y using hex
   refine ⟨t.attach.sup N_y, fun N hN x hxK ↦ ?_⟩
@@ -635,11 +636,11 @@ private lemma ell2_perturb_sep {N₁ N₂ : ℕ} (hN : N₁ < N₂) (x y : ell2S
   have h1 : ‖v N₂‖ ≤ ‖v‖ := lp.norm_apply_le_norm (by norm_num) v N₂
   have h2 : v N₂ = c₂ := by
     dsimp only [v]
-    rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_add, Pi.add_apply, lp.coeFn_add, Pi.add_apply,
+    rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_add, Pi.add_apply, FunLike.coe_add, Pi.add_apply,
       ell2Trunc_apply_ge le_rfl, ell2Trunc_apply_ge hN.le, zero_add, zero_add,
-      lp.coeFn_smul, Pi.smul_apply, lp.coeFn_smul, Pi.smul_apply, lp.single_apply, lp.single_apply,
-      Pi.single_eq_same, Pi.single_eq_of_ne hN.ne', smul_eq_mul, smul_eq_mul, mul_one, mul_zero,
-      sub_zero]
+      FunLike.coe_smul, Pi.smul_apply, FunLike.coe_smul, Pi.smul_apply, lp.single_apply,
+      lp.single_apply, Pi.single_eq_same, Pi.single_eq_of_ne hN.ne', smul_eq_mul, smul_eq_mul,
+      mul_one, mul_zero, sub_zero]
   rwa [h2, Real.norm_eq_abs, abs_of_pos hc₂] at h1
 
 private lemma hasTorunczykDiscreteCellsProperty_subspace_ell2Space
@@ -653,7 +654,7 @@ private lemma hasTorunczykDiscreteCellsProperty_subspace_ell2Space
     obtain ⟨z₀, -, hz₀⟩ := isCompact_univ.exists_isMinOn ⟨hilbertCubeZero, mem_univ _⟩
       (hβ_lip.continuous.comp (hf n)).continuousOn
     obtain ⟨M, hM⟩ := exists_ell2Trunc_uniform_lt
-      (isCompact_range (continuous_subtype_val.comp (hf n)))
+      (isCompact_range (continuous_subtypeVal.comp (hf n)))
       (ε := β (f n z₀) / 4) (by linarith [hβ_pos (f n z₀)])
     refine ⟨M, fun N hN z ↦ (hM N hN _ ⟨z, rfl⟩).trans_le ?_⟩
     have hle : β (f n z₀) ≤ β (f n z) := hz₀ (mem_univ z)
@@ -668,7 +669,7 @@ private lemma hasTorunczykDiscreteCellsProperty_subspace_ell2Space
     rw [Subtype.dist_eq, dist_eq_norm]
     exact ell2_perturb_dist_lt (hβ_pos (f n z)) (hM n (N n) (le_strictMonoAbove M n) z)
   refine ⟨g, fun n ↦ Continuous.subtype_mk
-      (((continuous_ell2Trunc (N n)).comp (continuous_subtype_val.comp (hf n))).add
+      (((continuous_ell2Trunc (N n)).comp (continuous_subtypeVal.comp (hf n))).add
         (((hβ_lip.continuous.comp (hf n)).div_const 2).smul continuous_const)) _,
     fun n z ↦ ?_, fun x ↦ ?_⟩
   · obtain ⟨U, hU, hball⟩ := hβ_ball (f n z)
@@ -698,7 +699,7 @@ theorem hasTorunczykDiscreteCellsProperty_ell2Space :
       invFun := fun x ↦ ⟨x, trivial⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk _ }
   exact (hasTorunczykDiscreteCellsProperty_subspace_ell2Space ⊤ le_top).of_homeomorph e
 
@@ -727,14 +728,6 @@ theorem hasTorunczykDiscreteCellsProperty_ell2Space_prod_real :
     HasTorunczykDiscreteCellsProperty (ell2Space × ℝ) :=
   hasTorunczykDiscreteCellsProperty_of_homeomorph_ell2Space ell2SpaceProdRealHomeomorph
 
-private lemma countable_support_lp_real (x : lp (fun _ : ℝ ↦ ℝ) 2) :
-    (Function.support (x : ℝ → ℝ)).Countable := by
-  have hsum : Summable (fun r : ℝ ↦ ‖x r‖ ^ (2 : ℝ)) :=
-    x.2.summable (by norm_num : 0 < (2 : ENNReal).toReal)
-  refine hsum.countable_support.mono fun r hr ↦ ?_
-  rw [Function.mem_support] at hr ⊢
-  exact (Real.rpow_pos_of_pos (norm_pos_iff.mpr hr) _).ne'
-
 /-- The non-separable real Hilbert space $\ell^2(\mathbb{R})$ satisfies
 `TopologicalSpace.HasTorunczykDiscreteCellsProperty`. -/
 theorem hasTorunczykDiscreteCellsProperty_lp_real :
@@ -747,24 +740,25 @@ theorem hasTorunczykDiscreteCellsProperty_lp_real :
     have : CompactSpace ↥(Set.range (f n)) := isCompact_iff_compactSpace.mp (isCompact_range (hf n))
     obtain ⟨s, hs_cnt, hs_dense⟩ := TopologicalSpace.exists_countable_dense ↥(Set.range (f n))
     refine ⟨Subtype.val '' s, hs_cnt.image _, fun x hx ↦ ?_⟩
-    exact image_closure_subset_closure_image continuous_subtype_val ⟨⟨x, hx⟩, hs_dense ⟨x, hx⟩, rfl⟩
+    exact image_closure_subset_closure_image continuous_subtypeVal ⟨⟨x, hx⟩, hs_dense ⟨x, hx⟩, rfl⟩
   choose D hD_cnt hD_sub using hdense
   let bad : Set ℝ := ⋃ n : ℕ, ⋃ x ∈ D n, Function.support (x : ℝ → ℝ)
   have hbad_cnt : bad.Countable :=
-    Set.countable_iUnion fun n ↦ (hD_cnt n).biUnion fun x _ ↦ countable_support_lp_real x
+    Set.countable_iUnion fun n ↦ (hD_cnt n).biUnion fun x _ ↦
+      lp.countable_dsupport (by norm_num : (2 : ENNReal) ≠ ⊤) x
   have hcompl_inf : badᶜ.Infinite := fun hfin ↦ by
     have huniv : (Set.univ : Set ℝ).Countable := by
       rw [← Set.union_compl_self bad]; exact hbad_cnt.union hfin.countable
     exact not_countable_iff.mpr inferInstance (Set.countable_univ_iff.mp huniv)
   let emb : ℕ ↪ ↥(badᶜ) := hcompl_inf.natEmbedding
-  let k : ℕ → ℝ := fun n ↦ (emb n).1
+  let k : ℕ → ℝ := fun n ↦ (emb n).val
   have hk_inj : Function.Injective k := Subtype.val_injective.comp emb.injective
   have hk_zero : ∀ m n : ℕ, ∀ z : HilbertCube, (f m z) (k n) = 0 := fun m n z ↦ by
     have hclosed : IsClosed {x : lp (fun _ : ℝ ↦ ℝ) 2 | x (k n) = 0} :=
       isClosed_singleton.preimage (continuous_lp_eval (k n))
     have hD_zero : D m ⊆ {x : lp (fun _ : ℝ ↦ ℝ) 2 | x (k n) = 0} := fun x hx ↦ by
       by_contra hne
-      exact (emb n).2 (mem_iUnion.mpr ⟨m, mem_iUnion₂.mpr ⟨x, hx, hne⟩⟩)
+      exact (emb n).property (mem_iUnion.mpr ⟨m, mem_iUnion₂.mpr ⟨x, hx, hne⟩⟩)
     exact (closure_minimal hD_zero hclosed) (hD_sub m ⟨z, rfl⟩)
   let g : ℕ → HilbertCube → lp (fun _ : ℝ ↦ ℝ) 2 := fun n z ↦
     f n z + (β (f n z) / 2) • lp.single 2 (k n) (1 : ℝ)
@@ -788,11 +782,11 @@ theorem hasTorunczykDiscreteCellsProperty_lp_real :
       (by rw [hdist_fg]; linarith [hβ_pos (f n z)]) hbn hbm ?_
     have hcoord_n : g n z (k n) = β (f n z) / 2 := by
       dsimp only [g]
-      rw [lp.coeFn_add, Pi.add_apply, hk_zero, zero_add, lp.coeFn_smul, Pi.smul_apply,
+      rw [FunLike.coe_add, Pi.add_apply, hk_zero, zero_add, FunLike.coe_smul, Pi.smul_apply,
         lp.single_apply, Pi.single_eq_same, smul_eq_mul, mul_one]
     have hcoord_m : g m w (k n) = 0 := by
       dsimp only [g]
-      rw [lp.coeFn_add, Pi.add_apply, hk_zero, zero_add, lp.coeFn_smul, Pi.smul_apply,
+      rw [FunLike.coe_add, Pi.add_apply, hk_zero, zero_add, FunLike.coe_smul, Pi.smul_apply,
         lp.single_apply, Pi.single_eq_of_ne (fun heq ↦ hmn (hk_inj heq.symm)),
         smul_eq_mul, mul_zero]
     have hle : |g n z (k n) - g m w (k n)| ≤ dist (g n z) (g m w) := by
@@ -802,31 +796,8 @@ theorem hasTorunczykDiscreteCellsProperty_lp_real :
 
 /-- The real Hilbert space $\ell^2(\mathbb{R})$ is not separable, witnessed by the uncountable
 family of unit basis vectors `lp.single 2 r 1` at pairwise distance $\ge 1$. -/
-theorem not_separableSpace_lp_real : ¬ SeparableSpace (lp (fun _ : ℝ ↦ ℝ) 2) := by
-  intro hsep
-  obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense (lp (fun _ : ℝ ↦ ℝ) 2)
-  let e : ℝ → lp (fun _ : ℝ ↦ ℝ) 2 := fun r ↦ lp.single 2 r (1 : ℝ)
-  have hchoose : ∀ r : ℝ, ∃ d ∈ D, dist (e r) d < 1 / 2 := fun r ↦ by
-    obtain ⟨d, hdB, hdD⟩ := hD_dense.inter_open_nonempty (Metric.ball (e r) (1 / 2))
-      Metric.isOpen_ball ⟨e r, Metric.mem_ball_self (by norm_num)⟩
-    exact ⟨d, hdD, by simpa [Metric.mem_ball, dist_comm] using hdB⟩
-  choose d hdD hdd using hchoose
-  have hinj : Function.Injective (fun r : ℝ ↦ (⟨d r, hdD r⟩ : ↥D)) := by
-    intro r s hrs
-    by_contra hne
-    have hdeq : d r = d s := congrArg Subtype.val hrs
-    have hlt : dist (e r) (e s) < 1 := by
-      calc dist (e r) (e s)
-          ≤ dist (e r) (d r) + dist (d s) (e s) := hdeq ▸ dist_triangle (e r) (d r) (e s)
-        _ < 1 / 2 + 1 / 2 := by rw [dist_comm (d s) (e s)]; exact add_lt_add (hdd r) (hdd s)
-        _ = 1 := by norm_num
-    have hge : (1 : ℝ) ≤ dist (e r) (e s) := by
-      rw [dist_eq_norm]
-      simpa [e, lp.coeFn_sub, Pi.sub_apply, lp.single_apply, Pi.single_eq_same,
-        Pi.single_eq_of_ne hne] using lp.norm_apply_le_norm (by norm_num) (e r - e s) r
-    linarith
-  have : Countable ↥D := hD_cnt.to_subtype
-  exact not_countable_iff.mpr inferInstance hinj.countable
+theorem not_separableSpace_lp_real : ¬ SeparableSpace (lp (fun _ : ℝ ↦ ℝ) 2) :=
+  lp.not_separableSpace_of_not_countable (not_countable_iff.mpr inferInstance)
 
 end HilbertSpaceWitnesses
 

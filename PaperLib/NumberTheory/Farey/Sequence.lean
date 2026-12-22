@@ -51,6 +51,11 @@ $\mathcal{F}_{[0, 1)}(Q)$ on $[0, 1)$ directly on canonical `ℚ` and `ℕ` carr
 - `Rat.sortedLT_fareyList`, `Rat.strictMonoOn_fareyElem`, `Rat.fareyList_getElem?_zero`,
   `Rat.fareyList_getElem?_one`, `Rat.fareyList_getLast?`, `Rat.fareyElem_zero`,
   `Rat.fareyElem_one`, `Rat.fareyElem_fareyCard`
+
+## References
+
+* Shai Haran, *Meditations on the Farey Fractal*, arXiv:2105.14537 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -833,8 +838,8 @@ theorem one_sub_mem_fareyFinset_iff {Q : ℕ} {r : ℚ} :
 
 /-- The self-inverse reflection bijection `r ↦ 1 - r` on `Rat.fareyFinset Q`. -/
 def fareyReflectEquiv (Q : ℕ) : fareyFinset Q ≃ fareyFinset Q where
-  toFun r := ⟨1 - r.1, one_sub_mem_fareyFinset_iff.mpr r.2⟩
-  invFun r := ⟨1 - r.1, one_sub_mem_fareyFinset_iff.mpr r.2⟩
+  toFun r := ⟨1 - r.val, one_sub_mem_fareyFinset_iff.mpr r.property⟩
+  invFun r := ⟨1 - r.val, one_sub_mem_fareyFinset_iff.mpr r.property⟩
   left_inv r := by ext; ring
   right_inv r := by ext; ring
 

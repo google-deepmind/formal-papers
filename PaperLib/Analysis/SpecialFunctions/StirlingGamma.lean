@@ -45,6 +45,11 @@ integral `Real.binetMu` proved in `PaperLib.Analysis.SpecialFunctions.StirlingBi
   `Real.Gamma_neg_one_half_eq`, `Real.Gamma_neg_one_half_neg`,
   `Real.Gamma_two_lt_sqrt_two_pi_mul_rpow`: concrete specializations and domain/factor sharpness
   witnesses.
+
+## References
+
+* Karlheinz Gröchenig, Joaquim Ortega-Cerdà, *Marcinkiewicz-Zygmund Inequalities for Polynomials
+  in Fock Space*, arXiv:2109.11825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,13 +112,11 @@ theorem one_div_twelve_mul_add_one_lt_binetMu {t : ℝ} (ht : 1 ≤ t) :
     1 / (12 * t + 1) < binetMu t := by
   have ht_pos : 0 < t := by linarith
   have h2 := neg_one_pow_mul_binetMu_sub_sum_pos ht_pos 2
-  have hb4 : bernoulli 4 = -1 / 30 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-    mul_zero, mul_one, Nat.reduceAdd, Nat.reduceMul, pow_one, bernoulli_two, hb4] at h2
+    mul_zero, mul_one, Nat.reduceAdd, Nat.reduceMul, pow_one, bernoulli_two, bernoulli_four] at h2
   norm_num at h2
   have h2' : 1 / (12 * t) - 1 / (360 * t ^ 3) < binetMu t := by
-    have heq : 1 / 6 / (2 * t) + -(1 / 30) / (12 * t ^ 3) =
+    have heq : 6⁻¹ / (2 * t) + -(30⁻¹) / (12 * t ^ 3) =
         1 / (12 * t) - 1 / (360 * t ^ 3) := by ring
     linarith
   have halg : 1 / (12 * t + 1) < 1 / (12 * t) - 1 / (360 * t ^ 3) := by

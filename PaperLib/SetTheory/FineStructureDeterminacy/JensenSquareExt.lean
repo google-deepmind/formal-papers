@@ -898,7 +898,7 @@ theorem exists_fo_of_delta0A_pred {τ₀ : Ordinal.{u}} {B : Set ZFSet.{u}} {r :
     (cs : Fin r → ↥(jensen τ₀ : Set ZFSet.{u}))
     (φPred : Language.set.BoundedFormula Empty (r + 1))
     (hPred : ∀ a : ↥(jensen τ₀ : Set ZFSet.{u}),
-      a.1 ∈ B ↔ φPred.Realize Empty.elim (Fin.snoc cs a)) :
+      a.val ∈ B ↔ φPred.Realize Empty.elim (Fin.snoc cs a)) :
     ∀ {k : ℕ} (ψ : Delta0A k),
       ∃ ψFO : Language.set.BoundedFormula Empty (r + k),
         ∀ xs : Fin k → ↥(jensen τ₀ : Set ZFSet.{u}),
@@ -959,16 +959,17 @@ theorem exists_fo_of_delta0A_pred {τ₀ : Ordinal.{u}} {B : Set ZFSet.{u}} {r :
               (Fin.natAdd r j').castSucc := Fin.ext (by simp)
           rw [h1, Fin.snoc_castSucc, Fin.append_right, Fin.append_right, Fin.snoc_castSucc]
     have hVal : ∀ y : ↥(jensen τ₀ : Set ZFSet.{u}),
-        Subtype.val ∘ Fin.snoc xs y = Fin.snoc (Subtype.val ∘ xs) y.1 := fun y ↦ funext fun idx ↦ by
+        Subtype.val ∘ Fin.snoc xs y = Fin.snoc (Subtype.val ∘ xs) y.val :=
+            fun y ↦ funext fun idx ↦ by
       cases idx using Fin.lastCases <;> simp
     simp only [res, φ₁', Delta0A.eval_bdAll, BoundedFormula.realize_all, BoundedFormula.realize_imp,
       Term.realize_bdMem, Term.realize_var, Sum.elim_inr, mapVars_realize, hComp,
       Fin.snoc_last, Fin.snoc_castSucc, Fin.append_right, Function.comp_apply]
     constructor
     · intro h y hyMem
-      exact (hφ₁ (Fin.snoc xs y)).mp (hVal y ▸ h y.1 hyMem)
+      exact (hφ₁ (Fin.snoc xs y)).mp (hVal y ▸ h y.val hyMem)
     · intro h y hyMem
-      have hyJ : y ∈ jensen τ₀ := htr.mem_trans hyMem (xs b).2
+      have hyJ : y ∈ jensen τ₀ := htr.mem_trans hyMem (xs b).property
       exact hVal ⟨y, hyJ⟩ ▸ (hφ₁ (Fin.snoc xs ⟨y, hyJ⟩)).mpr (h ⟨y, hyJ⟩ hyMem)
 
 /-- Every predicate `(reductTower τ₀ j).2` is first-order definable over `(jensen τ₀, ∈)`. -/
@@ -976,7 +977,7 @@ theorem exists_fo_formula_reductTower {τ₀ : Ordinal.{u}} (hτ₀ : 0 < τ₀)
     ∀ j : ℕ, ∃ (r : ℕ) (cs : Fin r → ↥(jensen τ₀ : Set ZFSet.{u}))
       (φ : Language.set.BoundedFormula Empty (r + 1)),
       ∀ x : ↥(jensen τ₀ : Set ZFSet.{u}),
-        x.1 ∈ (reductTower τ₀ j).2 ↔ φ.Realize Empty.elim (Fin.snoc cs x)
+        x.val ∈ (reductTower τ₀ j).2 ↔ φ.Realize Empty.elim (Fin.snoc cs x)
   | 0 => ⟨0, Fin.elim0, ⊥, fun _ ↦ by simp⟩
   | j + 1 => by
     obtain ⟨r, cs, φj, hφj⟩ := exists_fo_formula_reductTower hτ₀ j
@@ -999,8 +1000,8 @@ theorem exists_fo_formula_reductTower {τ₀ : Ordinal.{u}} (hτ₀ : 0 < τ₀)
             (Fin.last (r + m)).castSucc) (Fin.last ((r + m) + 1)))
       refine ⟨r + m, cs', ∃' (mapVars f ψFO), fun x ↦ ?_⟩
       simp only [reductTower_succ, BoundedFormula.realize_ex, mapVars_realize]
-      have hxρj : x.1 ∈ jensen ρj := hEq.symm ▸ x.2
-      rw [hDef x.1 hxρj]
+      have hxρj : x.val ∈ jensen ρj := hEq.symm ▸ x.property
+      rw [hDef x.val hxρj]
       have hComp : ∀ z : ↥(jensen τ₀ : Set ZFSet.{u}),
           Fin.snoc (Fin.snoc cs' x) z ∘ f = Fin.append cs (Fin.snoc (Fin.snoc psM x) z) := by
         intro z; funext idx
@@ -1023,7 +1024,7 @@ theorem exists_fo_formula_reductTower {τ₀ : Ordinal.{u}} (hτ₀ : 0 < τ₀)
               rw [Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc,
                 Fin.append_right]
       have hVal : ∀ z : ↥(jensen τ₀ : Set ZFSet.{u}),
-          Subtype.val ∘ Fin.snoc (Fin.snoc psM x) z = Fin.snoc (Fin.snoc ps x.1) z.1 := by
+          Subtype.val ∘ Fin.snoc (Fin.snoc psM x) z = Fin.snoc (Fin.snoc ps x.val) z.val := by
         intro z; funext idx
         cases idx using Fin.lastCases with
         | last => simp
@@ -1039,7 +1040,7 @@ theorem exists_fo_formula_reductTower {τ₀ : Ordinal.{u}} (hτ₀ : 0 < τ₀)
         exact hEv
       · rintro ⟨zM, hR⟩
         rw [hComp zM, ← hψFO, hVal zM] at hR
-        exact ⟨zM.1, hEq.symm ▸ zM.2, hR⟩
+        exact ⟨zM.val, hEq.symm ▸ zM.property, hR⟩
     · -- `ρj < τ₀`: `jensen ρj ∈ jensen τ₀`, so add `jensen ρj` as an extra parameter!
       have hJρj : jensen ρj ∈ jensen τ₀ := jensen_mem_of_lt hLt
       let cs' : Fin ((r + m) + 1) → ↥(jensen τ₀ : Set ZFSet.{u}) :=
@@ -1080,7 +1081,7 @@ theorem exists_fo_formula_reductTower {τ₀ : Ordinal.{u}} (hτ₀ : 0 < τ₀)
               rw [Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc,
                 Fin.snoc_castSucc, Fin.append_right]
       have hVal : ∀ z : ↥(jensen τ₀ : Set ZFSet.{u}),
-          Subtype.val ∘ Fin.snoc (Fin.snoc psM x) z = Fin.snoc (Fin.snoc ps x.1) z.1 := by
+          Subtype.val ∘ Fin.snoc (Fin.snoc psM x) z = Fin.snoc (Fin.snoc ps x.val) z.val := by
         intro z; funext idx
         cases idx using Fin.lastCases with
         | last => simp
@@ -1090,15 +1091,15 @@ theorem exists_fo_formula_reductTower {τ₀ : Ordinal.{u}} (hτ₀ : 0 < τ₀)
           | cast k => simp [psM]
       constructor
       · intro hxP
-        have hxρj : x.1 ∈ jensen ρj := hSub x.1 hxP
-        obtain ⟨z, hzρj, hEv⟩ := (hDef x.1 hxρj).mp hxP
+        have hxρj : x.val ∈ jensen ρj := hSub x.val hxP
+        obtain ⟨z, hzρj, hEv⟩ := (hDef x.val hxρj).mp hxP
         let zM : ↥(jensen τ₀ : Set ZFSet.{u}) := ⟨z, jensen_subset_of_le hLt.le hzρj⟩
         refine ⟨hxρj, zM, hzρj, ?_⟩
         rw [hComp zM, ← hψFO, hVal zM]
         exact hEv
       · rintro ⟨hxρj, zM, hzρj, hR⟩
         rw [hComp zM, ← hψFO, hVal zM] at hR
-        exact (hDef x.1 hxρj).mpr ⟨zM.1, hzρj, hR⟩
+        exact (hDef x.val hxρj).mpr ⟨zM.val, hzρj, hR⟩
 
 /-- Separation of any $\Sigma_1$ subset of `(reductTower τ₀ k)` over either `u = jensen τ₀`
 or any `u ∈ jensen τ₀` belongs to `jensen (τ₀ + 1)`. -/
@@ -1131,7 +1132,7 @@ theorem sep_sigma1A_reductTower_mem_jensen_succ {τ₀ : Ordinal.{u}} (hτ₀ : 
           (Fin.snoc (Fin.snoc (fun i ↦ (Fin.natAdd r i).succ.castSucc)
             (0 : Fin (((r + n) + 1) + 1))) (Fin.last ((r + n) + 1)))
       refine mem_jensen_add_one_of_realize sep_subset params (∃' (mapVars f ψFO)) fun q ↦ ?_
-      have hqJ : q.1 ∈ jensen τ₀ := q.2
+      have hqJ : q.val ∈ jensen τ₀ := q.property
       simp only [mem_sep, hqJ, true_and, BoundedFormula.realize_ex, mapVars_realize]
       have hComp : ∀ z : ↥(jensen τ₀ : Set ZFSet.{u}),
           Fin.snoc (Fin.cons q params) z ∘ f = Fin.append cs (Fin.snoc (Fin.snoc psM q) z) := by
@@ -1157,7 +1158,7 @@ theorem sep_sigma1A_reductTower_mem_jensen_succ {τ₀ : Ordinal.{u}} (hτ₀ : 
               rw [Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.cons_succ,
                 Fin.append_right]
       have hVal : ∀ z : ↥(jensen τ₀ : Set ZFSet.{u}),
-          Subtype.val ∘ Fin.snoc (Fin.snoc psM q) z = Fin.snoc (Fin.snoc ps q.1) z.1 := by
+          Subtype.val ∘ Fin.snoc (Fin.snoc psM q) z = Fin.snoc (Fin.snoc ps q.val) z.val := by
         intro z; funext idx
         cases idx using Fin.lastCases with
         | last => simp
@@ -1173,7 +1174,7 @@ theorem sep_sigma1A_reductTower_mem_jensen_succ {τ₀ : Ordinal.{u}} (hτ₀ : 
         exact hEv
       · rintro ⟨zM, hR⟩
         rw [hComp zM, ← hψFO, hVal zM] at hR
-        exact ⟨zM.1, hEq.symm ▸ zM.2, hR⟩
+        exact ⟨zM.val, hEq.symm ▸ zM.property, hR⟩
     · have hJρk : jensen ρk ∈ jensen τ₀ := jensen_mem_of_lt hLt
       let params : Fin ((r + n) + 1) → ↥(jensen τ₀ : Set ZFSet.{u}) :=
         Fin.snoc (Fin.append cs psM) ⟨jensen ρk, hJρk⟩
@@ -1186,7 +1187,7 @@ theorem sep_sigma1A_reductTower_mem_jensen_succ {τ₀ : Ordinal.{u}} (hτ₀ : 
           (Term.var (Sum.inr (Fin.last (r + n)).succ.castSucc))
       refine mem_jensen_add_one_of_realize sep_subset params
         (∃' (zMemJ ⊓ mapVars f ψFO)) fun q ↦ ?_
-      have hqJ : q.1 ∈ jensen τ₀ := q.2
+      have hqJ : q.val ∈ jensen τ₀ := q.property
       simp only [mem_sep, hqJ, true_and, zMemJ, params, BoundedFormula.realize_ex,
         BoundedFormula.realize_inf, Term.realize_bdMem, Term.realize_var, Sum.elim_inr,
         mapVars_realize, Fin.snoc_last, Fin.snoc_castSucc, Fin.cons_succ]
@@ -1216,7 +1217,7 @@ theorem sep_sigma1A_reductTower_mem_jensen_succ {τ₀ : Ordinal.{u}} (hτ₀ : 
               rw [Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.cons_succ,
                 Fin.snoc_castSucc, Fin.append_right]
       have hVal : ∀ z : ↥(jensen τ₀ : Set ZFSet.{u}),
-          Subtype.val ∘ Fin.snoc (Fin.snoc psM q) z = Fin.snoc (Fin.snoc ps q.1) z.1 := by
+          Subtype.val ∘ Fin.snoc (Fin.snoc psM q) z = Fin.snoc (Fin.snoc ps q.val) z.val := by
         intro z; funext idx
         cases idx using Fin.lastCases with
         | last => simp
@@ -1232,7 +1233,7 @@ theorem sep_sigma1A_reductTower_mem_jensen_succ {τ₀ : Ordinal.{u}} (hτ₀ : 
         exact hEv
       · rintro ⟨zM, hzρk, hR⟩
         rw [hComp zM, ← hψFO, hVal zM] at hR
-        exact ⟨zM.1, hzρk, hR⟩
+        exact ⟨zM.val, hzρk, hR⟩
   rcases hu with rfl | huM
   · exact hFull
   · have hEq : u.sep (fun x ↦ ∃ z ∈ jensen ρk, φ.Eval Ak (Fin.snoc (Fin.snoc ps x) z)) =

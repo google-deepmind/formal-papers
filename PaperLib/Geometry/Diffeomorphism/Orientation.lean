@@ -229,19 +229,19 @@ conjugation along an orientation-preserving diffeomorphism $e \in \mathrm{Diff}^
 noncomputable def orientationPreservingCongr {o : Orientation I M ι} {o' : Orientation J N ι}
     {e : M ≃ₘ^n⟮I, J⟯ N} (he : IsOrientationPreserving o o' e) (hn : n ≠ 0) :
     orientationPreservingSubgroup hn o ≃* orientationPreservingSubgroup hn o' where
-  toFun φ := ⟨diffCongr e φ.1, mem_orientationPreservingSubgroup_iff.mpr
-    ((isOrientationPreserving_diffCongr_iff he hn φ.1).mpr
-      (mem_orientationPreservingSubgroup_iff.mp φ.2))⟩
-  invFun ψ := ⟨diffCongr e.symm ψ.1, mem_orientationPreservingSubgroup_iff.mpr
-    ((isOrientationPreserving_diffCongr_iff (he.symm hn) hn ψ.1).mpr
-      (mem_orientationPreservingSubgroup_iff.mp ψ.2))⟩
+  toFun φ := ⟨diffCongr e φ.val, mem_orientationPreservingSubgroup_iff.mpr
+    ((isOrientationPreserving_diffCongr_iff he hn φ.val).mpr
+      (mem_orientationPreservingSubgroup_iff.mp φ.property))⟩
+  invFun ψ := ⟨diffCongr e.symm ψ.val, mem_orientationPreservingSubgroup_iff.mpr
+    ((isOrientationPreserving_diffCongr_iff (he.symm hn) hn ψ.val).mpr
+      (mem_orientationPreservingSubgroup_iff.mp ψ.property))⟩
   left_inv φ := Subtype.ext <| by
-    change diffCongr e.symm (diffCongr e φ.1) = φ.1
+    change diffCongr e.symm (diffCongr e φ.val) = φ.val
     rw [← diffCongr_symm, MulEquiv.symm_apply_apply]
   right_inv ψ := Subtype.ext <| by
-    change diffCongr e (diffCongr e.symm ψ.1) = ψ.1
+    change diffCongr e (diffCongr e.symm ψ.val) = ψ.val
     rw [← diffCongr_symm, MulEquiv.apply_symm_apply]
-  map_mul' φ₁ φ₂ := Subtype.ext <| map_mul (diffCongr e) φ₁.1 φ₂.1
+  map_mul' φ₁ φ₂ := Subtype.ext <| map_mul (diffCongr e) φ₁.val φ₂.val
 
 /-- Explicit elementwise formula for `Diffeomorph.orientationPreservingCongr`. -/
 theorem orientationPreservingCongr_def {o : Orientation I M ι} {o' : Orientation J N ι}
@@ -250,7 +250,7 @@ theorem orientationPreservingCongr_def {o : Orientation I M ι} {o' : Orientatio
     orientationPreservingCongr he hn φ =
       ⟨diffCongr e φ, mem_orientationPreservingSubgroup_iff.mpr
         ((isOrientationPreserving_diffCongr_iff he hn φ).mpr
-          (mem_orientationPreservingSubgroup_iff.mp φ.2))⟩ := (rfl)
+          (mem_orientationPreservingSubgroup_iff.mp φ.property))⟩ := (rfl)
 
 /-- Applying `Diffeomorph.orientationPreservingCongr` acts as `Diffeomorph.diffCongr` on the
 underlying self-diffeomorphism. -/
@@ -577,8 +577,8 @@ theorem eventually_isOrientationPreservingAt_weakWhitney
       e'.mapOrientation ι hf (o'.orientationAt (f x)) =
         e'.mapOrientation ι ha (o'.orientationAt (f₀ x)) := (heval.tendsto f₀).eventually ho
   filter_upwards [hpos, hbase, hop_ev] with f hpos_f hf hop
-  have hmaps := _root_.Orientation.map_eq_map_of_det_pos η (T f hf).toLinearEquiv
-    (T f₀ ha).toLinearEquiv o.card_eq (by convert hpos_f using 2; ext v; simp [K, hcT f hf])
+  have hmaps := (_root_.Orientation.map_eq_map_iff_det_pos η (T f hf).toLinearEquiv
+    (T f₀ ha).toLinearEquiv o.card_eq).mpr (by convert hpos_f using 2; ext v; simp [K, hcT f hf])
   exact (hread f hf).mpr ((hmaps.trans ((hread f₀ ha).mp h₀)).trans (hop hf).symm)
 
 /-- Pointwise orientation reversal at $x \in M$ is an open condition on $\mathrm{Diff}^n(M, N)$ in
@@ -821,7 +821,7 @@ end Diffeotopy
 
 section Cerf
 
-open scoped EuclideanSpace TauCeti.DiffeomorphWeakWhitney
+open scoped _root_.TauCeti.EuclideanSpace TauCeti.DiffeomorphWeakWhitney
 
 private lemma isOrientationReversingAt_unitSphereEquiv_of_det_neg
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {d : ℕ} [NeZero d]
@@ -905,7 +905,7 @@ theorem cerfTheorem_iff_forall_mem_orientationPreservingSubgroup_joined_one {ι 
       ∀ f ∈ Diffeomorph.orientationPreservingSubgroup (by simp : (∞ : ℕ∞ω) ≠ 0) o,
         Joined 1 f := by
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by simp)
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   set G := Diff (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∞
   set ρ : G := orthogonalToDiffSphere 3 ∞ (orthogonalDiagonalReflection ℝ 0)

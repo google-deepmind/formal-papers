@@ -71,6 +71,11 @@ on $K_3$.
      `SimpleGraph.TopEdgeLabeling.not_connected_colorSubgraph_singleton_fin_three`,
      `SimpleGraph.TopEdgeLabeling.connected_colorSubgraph_pair_fin_three`,
      `SimpleGraph.TopEdgeLabeling.exists_nontrivial_colorSubgraph_fin_three`.
+
+## References
+
+* A. Manas, *How many colours to connect cliques?*, arXiv:2608.06418 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -310,7 +315,7 @@ theorem exists_colorSubgraph_connected_card_le_sub_one [Fintype V] (C : G.EdgeLa
   have : DecidableRel T.Adj := Classical.decRel T.Adj
   have : Fintype T.edgeSet := Fintype.ofFinite T.edgeSet
   let S : Finset K := T.edgeFinset.attach.image fun e ↦
-    C ⟨e.1, edgeSet_mono hTG (mem_edgeFinset.mp e.2)⟩
+    C ⟨e.val, edgeSet_mono hTG (mem_edgeFinset.mp e.property)⟩
   refine ⟨S, ?_, ?_⟩
   · calc S.card ≤ T.edgeFinset.attach.card := Finset.card_image_le
       _ = #T.edgeFinset := Finset.card_attach
@@ -506,7 +511,7 @@ theorem connected_colorSubgraph_union_of_transversal {C : G.EdgeLabeling K}
     (hF : F ≤ C.colorSubgraph S₀) (hX : ∀ v : V, ∃ x ∈ X, F.Reachable v x)
     (hconn : ((C.pullback (Embedding.induce X).toHom).colorSubgraph S₁).Connected) :
     (C.colorSubgraph (S₀ ∪ S₁)).Connected :=
-  have : Nonempty V := ⟨hconn.nonempty.some.1⟩
+  have : Nonempty V := ⟨hconn.nonempty.some.val⟩
   ⟨preconnected_colorSubgraph_union_of_transversal hF hX hconn.preconnected⟩
 
 end MaximalForestAndGluing

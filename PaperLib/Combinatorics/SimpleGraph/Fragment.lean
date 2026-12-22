@@ -167,7 +167,7 @@ theorem neighborSet_cliqueComplete_of_notMem {S : Set V} {u : V} (hu : u ∉ S) 
 
 theorem induce_cliqueComplete_of_disjoint {S T : Set V} (h : Disjoint T S) :
     (G.cliqueComplete S).induce T = G.induce T := by
-  ext u v; exact cliqueComplete_adj_of_notMem (Set.disjoint_left.1 h u.2)
+  ext u v; exact cliqueComplete_adj_of_notMem (Set.disjoint_left.1 h u.property)
 
 theorem cliqueComplete_induce_compl (G : SimpleGraph V) (S : Set V) :
     (G.cliqueComplete S).induce Sᶜ = G.induce Sᶜ :=
@@ -201,67 +201,68 @@ theorem cliqueCompleteIso_symm_apply {H : SimpleGraph W} (e : G ≃g H) (S : Set
 `G.induce (Subtype.val '' t)`. -/
 def induceInduceIso (G : SimpleGraph V) (s : Set V) (t : Set ↥s) :
     (G.induce s).induce t ≃g G.induce (Subtype.val '' t) where
-  toFun x := ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
+  toFun x := ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
   invFun y :=
-    ⟨⟨y.1, by obtain ⟨x, _, hxy⟩ := y.2; exact hxy ▸ x.2⟩, by
-      obtain ⟨x, hx, hxy⟩ := y.2
-      exact (show (⟨y.1, _⟩ : ↥s) = x from Subtype.ext hxy.symm) ▸ hx⟩
+    ⟨⟨y.val, by obtain ⟨x, _, hxy⟩ := y.property; exact hxy ▸ x.property⟩, by
+      obtain ⟨x, hx, hxy⟩ := y.property
+      exact (show (⟨y.val, _⟩ : ↥s) = x from Subtype.ext hxy.symm) ▸ hx⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_rel_iff' := Iff.rfl
 
 @[simp]
 theorem induceInduceIso_apply (G : SimpleGraph V) (s : Set V) (t : Set ↥s) (x : ↥t) :
-    (G.induceInduceIso s t x).1 = x.1.1 := rfl
+    (G.induceInduceIso s t x).val = x.val.val := rfl
 
 @[simp]
 theorem induceInduceIso_symm_apply (G : SimpleGraph V) (s : Set V) (t : Set ↥s)
-    (y : ↥(Subtype.val '' t)) : ((G.induceInduceIso s t).symm y).1.1 = y.1 := rfl
+    (y : ↥(Subtype.val '' t)) : ((G.induceInduceIso s t).symm y).val.val = y.val := rfl
 
 /-- Deleting `t` from `G.induce sᶜ` is canonically isomorphic to deleting `s ∪ Subtype.val '' t`
 from `G`. -/
 def induceComplInduceComplIso (G : SimpleGraph V) (s : Set V) (t : Set ↥sᶜ) :
     (G.induce sᶜ).induce tᶜ ≃g G.induce (s ∪ Subtype.val '' t)ᶜ where
-  toFun x := ⟨x.1.1, by
+  toFun x := ⟨x.val.val, by
     rintro (h | ⟨y, hy, hyx⟩)
-    · exact x.1.2 h
-    · exact x.2 (Subtype.ext hyx ▸ hy)⟩
-  invFun y := ⟨⟨y.1, fun h ↦ y.2 (Or.inl h)⟩, fun ht ↦ y.2 (Or.inr ⟨_, ht, rfl⟩)⟩
+    · exact x.val.property h
+    · exact x.property (Subtype.ext hyx ▸ hy)⟩
+  invFun y := ⟨⟨y.val, fun h ↦ y.property (Or.inl h)⟩, fun ht ↦ y.property (Or.inr ⟨_, ht, rfl⟩)⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_rel_iff' := Iff.rfl
 
 @[simp]
 theorem induceComplInduceComplIso_apply (G : SimpleGraph V) (s : Set V) (t : Set ↥sᶜ)
-    (x : ↥(tᶜ : Set ↥sᶜ)) : (G.induceComplInduceComplIso s t x).1 = x.1.1 := rfl
+    (x : ↥(tᶜ : Set ↥sᶜ)) : (G.induceComplInduceComplIso s t x).val = x.val.val := rfl
 
 @[simp]
 theorem induceComplInduceComplIso_symm_apply (G : SimpleGraph V) (s : Set V) (t : Set ↥sᶜ)
-    (y : ↥(s ∪ Subtype.val '' t)ᶜ) : ((G.induceComplInduceComplIso s t).symm y).1.1 = y.1 := rfl
+    (y : ↥(s ∪ Subtype.val '' t)ᶜ) :
+    ((G.induceComplInduceComplIso s t).symm y).val.val = y.val := rfl
 
 /-- Equal vertex sets induce canonically isomorphic subgraphs. -/
 def induceEqIso (G : SimpleGraph V) {s t : Set V} (h : s = t) : G.induce s ≃g G.induce t where
-  toFun x := ⟨x.1, h ▸ x.2⟩
-  invFun y := ⟨y.1, h.symm ▸ y.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩
+  invFun y := ⟨y.val, h.symm ▸ y.property⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_rel_iff' := Iff.rfl
 
 @[simp]
 theorem induceEqIso_apply (G : SimpleGraph V) {s t : Set V} (h : s = t) (x : ↥s) :
-    (G.induceEqIso h x).1 = x.1 := rfl
+    (G.induceEqIso h x).val = x.val := rfl
 
 @[simp]
 theorem induceEqIso_symm_apply (G : SimpleGraph V) {s t : Set V} (h : s = t) (y : ↥t) :
-    ((G.induceEqIso h).symm y).1 = y.1 := rfl
+    ((G.induceEqIso h).symm y).val = y.val := rfl
 
 /-- A graph isomorphism restricts to an isomorphism between induced subgraphs on complements. -/
 private def isoInduceCompl {H : SimpleGraph W} (e : G ≃g H) (S : Set V) :
     G.induce Sᶜ ≃g H.induce (e '' S)ᶜ where
-  toFun x := ⟨e x.1, fun ⟨_, hu, hux⟩ ↦ x.2 (e.injective hux ▸ hu)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 ⟨e.symm y.1, h, e.apply_symm_apply y.1⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun ⟨_, hu, hux⟩ ↦ x.property (e.injective hux ▸ hu)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property ⟨e.symm y.val, h, e.apply_symm_apply y.val⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 /-! ### 4. Vertex Cutsets -/
@@ -358,13 +359,13 @@ theorem exists_isVertexCut_encard_eq_vertexConnectivity [Finite V] (hne : G ≠ 
   have hS₀_np : ¬ (G.induce S₀ᶜ).Preconnected := by
     intro hpre
     obtain ⟨p⟩ := hpre ⟨u, by simp [S₀]⟩ ⟨v, by simp [S₀]⟩
-    have hstay : ∀ {a b : ↥S₀ᶜ}, (G.induce S₀ᶜ).Walk a b → a.1 = u → b.1 = u := by
+    have hstay : ∀ {a b : ↥S₀ᶜ}, (G.induce S₀ᶜ).Walk a b → a.val = u → b.val = u := by
       intro a b q
       induction q with
       | nil => exact id
       | @cons x y z hxy _ ih =>
         intro hx
-        rcases (by simpa [S₀] using y.2 : y.1 = u ∨ y.1 = v) with hyu | hyv
+        rcases (by simpa [S₀] using y.property : y.val = u ∨ y.val = v) with hyu | hyv
         · exact ih hyu
         · exact (hnadj (hx ▸ hyv ▸ hxy)).elim
     exact huv (hstay p rfl).symm
@@ -452,11 +453,12 @@ theorem IsSemifragment.not_preconnected {S F : Set V} (h : G.IsSemifragment S F)
   obtain ⟨u, hu⟩ := h.2.1
   obtain ⟨v, hv⟩ := h.2.2.1
   obtain ⟨p⟩ := hpre ⟨u, h.subset_compl hu⟩ ⟨v, fun hS ↦ hv (Or.inl hS)⟩
-  have hstay : ∀ {a b : ↥Sᶜ}, (G.induce Sᶜ).Walk a b → a.1 ∈ F → b.1 ∈ F := by
+  have hstay : ∀ {a b : ↥Sᶜ}, (G.induce Sᶜ).Walk a b → a.val ∈ F → b.val ∈ F := by
     intro a b q
     induction q with
     | nil => exact id
-    | @cons x y z hxy _ ih => intro hx; exact ih ((h.mem_or_mem_of_adj hx hxy).resolve_right y.2)
+    | @cons x y z hxy _ ih =>
+      intro hx; exact ih ((h.mem_or_mem_of_adj hx hxy).resolve_right y.property)
   exact hv (Or.inr (hstay p hu))
 
 theorem IsSemifragment.isVertexCut {S F : Set V} (h : G.IsSemifragment S F) : G.IsVertexCut S :=
@@ -471,13 +473,13 @@ theorem isSemifragment_iff_exists_connectedComponents (G : SimpleGraph V) (S F :
   constructor
   · intro h
     let C : Set (G.induce Sᶜ).ConnectedComponent :=
-      {c | ∃ x : ↥Sᶜ, x.1 ∈ F ∧ (G.induce Sᶜ).connectedComponentMk x = c}
-    have hstay : ∀ {a b : ↥Sᶜ}, (G.induce Sᶜ).Reachable a b → a.1 ∈ F → b.1 ∈ F := by
+      {c | ∃ x : ↥Sᶜ, x.val ∈ F ∧ (G.induce Sᶜ).connectedComponentMk x = c}
+    have hstay : ∀ {a b : ↥Sᶜ}, (G.induce Sᶜ).Reachable a b → a.val ∈ F → b.val ∈ F := by
       intro a b ⟨p⟩
       induction p with
       | nil => exact id
       | @cons x y z hxy _ ih =>
-        intro hx; exact ih ((h.mem_or_mem_of_adj hx hxy).resolve_right y.2)
+        intro hx; exact ih ((h.mem_or_mem_of_adj hx hxy).resolve_right y.property)
     refine ⟨C, ?_, ?_, ?_⟩
     · obtain ⟨u, hu⟩ := h.2.1
       exact ⟨(G.induce Sᶜ).connectedComponentMk ⟨u, h.subset_compl hu⟩,
@@ -496,13 +498,13 @@ theorem isSemifragment_iff_exists_connectedComponents (G : SimpleGraph V) (S F :
         obtain ⟨c, ⟨y, hyF, rfl⟩, hxc⟩ := Set.mem_iUnion₂.1 hx
         exact hstay (ConnectedComponent.exact hxc).symm hyF
   · rintro ⟨C, ⟨c₁, hc₁⟩, ⟨c₂, hc₂⟩, rfl⟩
-    refine ⟨Set.disjoint_left.2 fun _ ⟨x, _, hxv⟩ hS ↦ x.2 (hxv ▸ hS), ?_, ?_, ?_⟩
+    refine ⟨Set.disjoint_left.2 fun _ ⟨x, _, hxv⟩ hS ↦ x.property (hxv ▸ hS), ?_, ?_, ?_⟩
     · obtain ⟨x, hx⟩ := c₁.nonempty_supp
-      exact ⟨x.1, x, Set.mem_iUnion₂.2 ⟨c₁, hc₁, hx⟩, rfl⟩
+      exact ⟨x.val, x, Set.mem_iUnion₂.2 ⟨c₁, hc₁, hx⟩, rfl⟩
     · obtain ⟨y, hy⟩ := c₂.nonempty_supp
-      refine ⟨y.1, ?_⟩
+      refine ⟨y.val, ?_⟩
       rintro (hS | ⟨x, hx, hxy⟩)
-      · exact y.2 hS
+      · exact y.property hS
       · obtain ⟨c, hcC, hxc⟩ := Set.mem_iUnion₂.1 hx
         have hxc' : y ∈ c.supp := Subtype.ext hxy ▸ hxc
         exact hc₂ ((hxc'.symm.trans hy) ▸ hcC)
@@ -521,7 +523,7 @@ theorem exists_isSemifragment_of_not_preconnected {S : Set V} (h : ¬ (G.induce 
   obtain ⟨u, v, huv⟩ := h
   refine ⟨{w | ∃ hw : w ∈ Sᶜ, (G.induce Sᶜ).Reachable u ⟨w, hw⟩},
     Set.disjoint_left.2 fun _ ⟨hw, _⟩ hS ↦ hw hS,
-    ⟨u.1, u.2, .rfl⟩, ⟨v.1, fun hmem ↦ hmem.elim v.2 fun ⟨_, hr⟩ ↦ huv hr⟩, ?_⟩
+    ⟨u.val, u.property, .rfl⟩, ⟨v.val, fun hmem ↦ hmem.elim v.property fun ⟨_, hr⟩ ↦ huv hr⟩, ?_⟩
   rintro w ⟨hwF, x, ⟨hxS, hux⟩, hadj⟩
   by_contra hwS
   exact hwF ⟨hwS, hux.trans (Adj.reachable hadj)⟩
@@ -681,7 +683,7 @@ theorem IsEnd.connected_induce {S F : Set V} (h : G.IsEnd S F) : (G.induce F).Co
   let F₁ : Set V := {w | ∃ hw : w ∈ F, (G.induce F).Reachable u ⟨w, hw⟩}
   have hsub : F₁ ⊆ F := fun _ hw ↦ hw.1
   have hF₁ : G.IsFragment S F₁ := by
-    refine ⟨⟨Disjoint.mono_left hsub h.1.1.1, ⟨u.1, u.2, .rfl⟩, ?_, ?_⟩, h.1.2⟩
+    refine ⟨⟨Disjoint.mono_left hsub h.1.1.1, ⟨u.val, u.property, .rfl⟩, ?_, ?_⟩, h.1.2⟩
     · obtain ⟨z, hz⟩ := h.1.1.2.2.1
       exact ⟨z, fun hmem ↦ hmem.elim (fun hS ↦ hz (Or.inl hS)) (fun h1 ↦ hz (Or.inr (hsub h1)))⟩
     · rintro w ⟨hw₁, x, ⟨hxF, hux⟩, hadj⟩
@@ -702,19 +704,21 @@ theorem isVertexConnected_of_induce_compl {Q : Set V}
     G.IsVertexConnected k := by
   refine isVertexConnected_iff.2 ⟨?_, fun s hs ↦ ?_⟩
   · grw [hconn.add_one_le_card, ENat.card_coe_set_eq]; exact Set.encard_le_card
-  have hreach_outside (a b : ↥sᶜ) (ha : a.1 ∉ Q) (hb : b.1 ∉ Q) :
+  have hreach_outside (a b : ↥sᶜ) (ha : a.val ∉ Q) (hb : b.val ∉ Q) :
       (G.induce sᶜ).Reachable a b := by
     have hs' : (Qᶜ ↓∩ s).encard < k :=
       (Set.encard_preimage_val_le_encard_right _ _).trans_lt hs
-    have hr := isVertexReachable_def.1 (hconn.isVertexReachable ⟨a.1, ha⟩ ⟨b.1, hb⟩) hs' a.2 b.2
+    have hr :=
+      isVertexReachable_def.1 (hconn.isVertexReachable ⟨a.val, ha⟩ ⟨b.val, hb⟩)
+        hs' a.property b.property
     let φ : (G.induce Qᶜ).induce (Qᶜ ↓∩ s)ᶜ →g G.induce sᶜ :=
       induceHom (Embedding.induce Qᶜ).toHom fun _ hy ↦ by simpa using hy
     exact hr.map φ
-  have hstep (a : ↥sᶜ) : ∃ c : ↥sᶜ, c.1 ∉ Q ∧ (G.induce sᶜ).Reachable a c := by
-    by_cases ha : a.1 ∈ Q
-    · obtain ⟨w, ⟨hwN, hwQ⟩, hws⟩ : ∃ w ∈ G.neighborSet a.1 \ Q, w ∉ s := by
+  have hstep (a : ↥sᶜ) : ∃ c : ↥sᶜ, c.val ∉ Q ∧ (G.induce sᶜ).Reachable a c := by
+    by_cases ha : a.val ∈ Q
+    · obtain ⟨w, ⟨hwN, hwQ⟩, hws⟩ : ∃ w ∈ G.neighborSet a.val \ Q, w ∉ s := by
         by_contra! hsub
-        exact ((hdeg a.1 ha).trans (Set.encard_le_encard hsub)).not_gt hs
+        exact ((hdeg a.val ha).trans (Set.encard_le_encard hsub)).not_gt hs
       exact ⟨⟨w, hws⟩, hwQ, Adj.reachable hwN⟩
     · exact ⟨a, ha, .rfl⟩
   intro a b
@@ -746,7 +750,7 @@ private theorem exists_semifragment_subset_of_not_preconnected_cliqueComplete
       · exact Adj.reachable (Or.inr ⟨heq, hs₀S, hwS⟩)
     exact hadj.trans hxw.symm
   have hAF : A ⊆ F := fun w hw ↦ hw.1.resolve_right (Set.disjoint_left.1 hAS hw)
-  refine ⟨A, ⟨?_, ⟨x.1.1, x.1.2, x.2, .rfl⟩, ?_, ?_⟩, hAF⟩
+  refine ⟨A, ⟨?_, ⟨x.val.val, x.val.property, x.property, .rfl⟩, ?_, ?_⟩, hAF⟩
   · refine Set.disjoint_left.2 fun w ⟨hwFS, hwT, _⟩ ⟨y, hyT, hyw⟩ ↦ ?_
     have heq : (⟨w, hwFS⟩ : ↥(F ∪ S)) = y := Subtype.ext hyw.symm
     exact hwT (heq ▸ hyT)
@@ -802,8 +806,9 @@ theorem IsEnd.isVertexConnected_succ_cliqueComplete_induce {S F : Set V} {n : �
           (hSfin.eq_of_subset_of_encard_le hsub (by rw [hTval, hSval])).symm
         let e₁ : (((G.cliqueComplete S).induce (F ∪ S)).induce Tᶜ) ≃g
             (G.cliqueComplete S).induce ((F ∪ S) \ Subtype.val '' T) :=
-          { toFun x := ⟨x.1.1, x.1.2, fun ⟨y, hy, hyx⟩ ↦ x.2 (Subtype.ext hyx ▸ hy)⟩
-            invFun y := ⟨⟨y.1, y.2.1⟩, fun h ↦ y.2.2 ⟨_, h, rfl⟩⟩
+          { toFun x := ⟨x.val.val, x.val.property,
+              fun ⟨y, hy, hyx⟩ ↦ x.property (Subtype.ext hyx ▸ hy)⟩
+            invFun y := ⟨⟨y.val, y.property.1⟩, fun h ↦ y.property.2 ⟨_, h, rfl⟩⟩
             left_inv _ := by ext; rfl
             right_inv _ := by ext; rfl
             map_rel_iff' := Iff.rfl }
@@ -827,7 +832,7 @@ theorem IsEnd.isVertexConnected_succ_cliqueComplete_induce {S F : Set V} {n : �
         have hdisjF : Disjoint F (Subtype.val '' T) := hAeq ▸ hA.1
         have hTsubS : Subtype.val '' T ⊆ S := by
           rintro v ⟨y, hyT, rfl⟩
-          exact y.2.resolve_left fun hyF ↦ Set.disjoint_left.1 hdisjF hyF ⟨y, hyT, rfl⟩
+          exact y.property.resolve_left fun hyF ↦ Set.disjoint_left.1 hdisjF hyF ⟨y, hyT, rfl⟩
         have hTfin : (Subtype.val '' T).Finite := Set.finite_of_encard_eq_coe hTval
         have hTeqS : Subtype.val '' T = S :=
           hTfin.eq_of_subset_of_encard_le hTsubS (by rw [hTval, hSval])
@@ -861,7 +866,7 @@ theorem IsEnd.exists_isEnd_induce_compl [Finite V] {S F W : Set V} {n : ℕ}
       have hyW : y ∉ W := fun h ↦ hy (Or.inr (hWF.1 h))
       exact ⟨⟨y, hyW⟩, fun hmem ↦ hmem.elim (fun hS ↦ hy (Or.inl hS)) (fun hF ↦ hy (Or.inr hF.1))⟩
     · rintro v ⟨hvF₀, u, huF₀, hadj⟩
-      exact hF.1.1.2.2.2 ⟨fun h ↦ hvF₀ ⟨h, v.2⟩, u.1, huF₀.1, hadj⟩
+      exact hF.1.1.2.2.2 ⟨fun h ↦ hvF₀ ⟨h, v.property⟩, u.val, huF₀.1, hadj⟩
   have hvc : (G.induce Wᶜ).vertexConnectivity = n :=
     le_antisymm (hsemi₀.isVertexCut.vertexConnectivity_le.trans_eq hS₀_card)
       ((isVertexConnected_iff_le_vertexConnectivity n).1 hconn)
@@ -876,12 +881,12 @@ theorem IsEnd.exists_isEnd_induce_compl [Finite V] {S F W : Set V} {n : ℕ}
       hEnd'.1.1.2.1.image _, ?_, ?_⟩
     · obtain ⟨w, hwW⟩ := hW
       exact ⟨w, fun hmem ↦ hmem.elim
-        (fun ⟨x, _, hxw⟩ ↦ x.2 (hxw.symm ▸ hwW))
-        (fun ⟨x, _, hxw⟩ ↦ x.2 (hxw.symm ▸ hwW))⟩
+        (fun ⟨x, _, hxw⟩ ↦ x.property (hxw.symm ▸ hwW))
+        (fun ⟨x, _, hxw⟩ ↦ x.property (hxw.symm ▸ hwW))⟩
     · rintro v ⟨hvF', _, ⟨u, huF', rfl⟩, hadj⟩
       by_cases hvW : v ∈ W
-      · have hmem : u.1 ∈ G.externalNeighborSet W ∩ Subtype.val '' F' :=
-          ⟨⟨u.2, v, hvW, hadj.symm⟩, u, huF', rfl⟩
+      · have hmem : u.val ∈ G.externalNeighborSet W ∩ Subtype.val '' F' :=
+          ⟨⟨u.property, v, hvW, hadj.symm⟩, u, huF', rfl⟩
         rw [hdisj] at hmem; exact False.elim hmem
       · exact ⟨⟨v, hvW⟩, hEnd'.1.1.2.2.2 ⟨fun h ↦ hvF' ⟨_, h, rfl⟩, u, huF', hadj⟩, rfl⟩
   have hfrag : G.IsFragment (Subtype.val '' S') (Subtype.val '' F') :=
@@ -924,19 +929,19 @@ private theorem ncard_externalNeighborSet_inter_ge_of_cliqueComplete [Finite V]
       Set.image_preimage_eq_iff.2 (by rw [Subtype.range_coe]; exact hT_sub)
     have hsemi : ((G.cliqueComplete S).induce (A ∪ S)).IsSemifragment T' X' := by
       refine ⟨Set.disjoint_left.2 fun _ hvX hvT ↦ Set.disjoint_left.1 hXT hvX hvT,
-        ⟨⟨x.1, Or.inl x.2.1⟩, x.2, .rfl⟩, ?_, ?_⟩
+        ⟨⟨x.val, Or.inl x.property.1⟩, x.property, .rfl⟩, ?_, ?_⟩
       · obtain ⟨w, hwAS, hwTX⟩ := hrem
         exact ⟨⟨w, hwAS⟩, fun hmem ↦ hwTX (hmem.elim Or.inl Or.inr)⟩
       · rintro v ⟨hvX', u, huX', hadj⟩
-        have hadjG : G.Adj u.1 v.1 :=
+        have hadjG : G.Adj u.val v.val :=
           (cliqueComplete_adj_of_notMem (Set.disjoint_left.1 hA.1 (hXA huX'))).1 hadj
-        rcases v.2 with hvA | hvS
-        · by_cases hvS' : v.1 ∈ S'
+        rcases v.property with hvA | hvS
+        · by_cases hvS' : v.val ∈ S'
           · exact Or.inl (Or.inl ⟨hvS', hvA⟩)
           · exact (hvX' ⟨⟨hvA, hvS'⟩, huX'.2.trans (Adj.reachable hadjG)⟩).elim
-        · by_cases hvS' : v.1 ∈ S'
+        · by_cases hvS' : v.val ∈ S'
           · exact Or.inl (Or.inr ⟨hvS', hvS⟩)
-          · exact Or.inr ⟨⟨hvX', u.1, huX', hadjG⟩, hvS, hvS'⟩
+          · exact Or.inr ⟨⟨hvX', u.val, huX', hadjG⟩, hvS, hvS'⟩
     have hle : (n : ℕ∞) ≤ T'.encard := hsemi.le_encard_of_isVertexConnected hAconn
     rw [← Subtype.val_injective.encard_image, hT'_img, ← Set.coe_ncard_eq_encard] at hle
     exact (Nat.cast_le.1 hle).trans hT_card
@@ -969,12 +974,12 @@ theorem IsSemifragment.exists_connectedComponent_superset [Finite V]
     (hBconn : ((G.cliqueComplete S).induce ((S ∪ A)ᶜ ∪ S)).IsVertexConnected n) :
     ∀ S' : Set V, S'.ncard < n →
       ∃ c : (G.induce S'ᶜ).ConnectedComponent,
-        ∀ u : ↥S'ᶜ, u.1 ∈ A ∪ (S ∪ A)ᶜ → (G.induce S'ᶜ).connectedComponentMk u = c := by
+        ∀ u : ↥S'ᶜ, u.val ∈ A ∪ (S ∪ A)ᶜ → (G.induce S'ᶜ).connectedComponentMk u = c := by
   intro S' hS'
   let B : Set V := (S ∪ A)ᶜ
   have hB : G.IsSemifragment S B := hA.compl
   have hreach_AB : ∀ (a : ↥(A \ S')) (b : ↥(B \ S')),
-      (G.induce S'ᶜ).Reachable ⟨a.1, a.2.2⟩ ⟨b.1, b.2.2⟩ := by
+      (G.induce S'ᶜ).Reachable ⟨a.val, a.property.2⟩ ⟨b.val, b.property.2⟩ := by
     intro a b
     let X : Set V := {w | ∃ hw : w ∈ A \ S', (G.induce (A \ S')).Reachable a ⟨w, hw⟩}
     let Y : Set V := {w | ∃ hw : w ∈ B \ S', (G.induce (B \ S')).Reachable b ⟨w, hw⟩}
@@ -1008,9 +1013,9 @@ theorem IsSemifragment.exists_connectedComponent_superset [Finite V]
       (Set.ncard_pos (Set.toFinite _)).1 hinter_pos
     have hsubA : A \ S' ⊆ S'ᶜ := fun _ h ↦ h.2
     have hsubB : B \ S' ⊆ S'ᶜ := fun _ h ↦ h.2
-    have hrA : (G.induce S'ᶜ).Reachable ⟨a.1, a.2.2⟩ ⟨u, huX.1.2⟩ :=
+    have hrA : (G.induce S'ᶜ).Reachable ⟨a.val, a.property.2⟩ ⟨u, huX.1.2⟩ :=
       huX.2.map (G.induceHomOfLE hsubA).toHom
-    have hrB : (G.induce S'ᶜ).Reachable ⟨b.1, b.2.2⟩ ⟨v, hvY.1.2⟩ :=
+    have hrB : (G.induce S'ᶜ).Reachable ⟨b.val, b.property.2⟩ ⟨v, hvY.1.2⟩ :=
       hvY.2.map (G.induceHomOfLE hsubB).toHom
     have hrus : (G.induce S'ᶜ).Reachable ⟨u, huX.1.2⟩ ⟨s, hsS'⟩ := Adj.reachable hus
     have hrsv : (G.induce S'ᶜ).Reachable ⟨s, hsS'⟩ ⟨v, hvY.1.2⟩ := Adj.reachable hvs.symm
@@ -1021,8 +1026,8 @@ theorem IsSemifragment.exists_connectedComponent_superset [Finite V]
     by_contra! hsub; exact hS'.not_ge (hBcard.trans (Set.ncard_le_ncard hsub (Set.toFinite _)))
   refine ⟨(G.induce S'ᶜ).connectedComponentMk ⟨b₀, hb₀S'⟩, fun u hu ↦ ConnectedComponent.sound ?_⟩
   rcases hu with huA | huB
-  · exact hreach_AB ⟨u.1, huA, u.2⟩ ⟨b₀, hb₀B, hb₀S'⟩
-  · exact (hreach_AB ⟨a₀, ha₀A, ha₀S'⟩ ⟨u.1, huB, u.2⟩).symm.trans
+  · exact hreach_AB ⟨u.val, huA, u.property⟩ ⟨b₀, hb₀B, hb₀S'⟩
+  · exact (hreach_AB ⟨a₀, ha₀A, ha₀S'⟩ ⟨u.val, huB, u.property⟩).symm.trans
       (hreach_AB ⟨a₀, ha₀A, ha₀S'⟩ ⟨b₀, hb₀B, hb₀S'⟩)
 
 /-- Reachability corollary of the crossing / common-component lemma: under the same hypotheses, any
@@ -1033,12 +1038,12 @@ theorem IsSemifragment.reachable_induce_compl_of_notMem [Finite V]
     (hAcard : n ≤ A.ncard) (hBcard : n ≤ (S ∪ A)ᶜ.ncard)
     (hAconn : ((G.cliqueComplete S).induce (A ∪ S)).IsVertexConnected n)
     (hBconn : ((G.cliqueComplete S).induce ((S ∪ A)ᶜ ∪ S)).IsVertexConnected n)
-    (hS' : S'.ncard < n) {u v : ↥S'ᶜ} (hu : u.1 ∉ S) (hv : v.1 ∉ S) :
+    (hS' : S'.ncard < n) {u v : ↥S'ᶜ} (hu : u.val ∉ S) (hv : v.val ∉ S) :
     (G.induce S'ᶜ).Reachable u v := by
   obtain ⟨c, hc⟩ := hA.exists_connectedComponent_superset hS hAcard hBcard hAconn hBconn S' hS'
   have hmem : ∀ w : V, w ∉ S → w ∈ A ∪ (S ∪ A)ᶜ := fun w hw ↦
     by_cases (fun h : w ∈ A ↦ Or.inl h) (fun h ↦ Or.inr fun hm ↦ hm.elim hw h)
-  exact ConnectedComponent.exact ((hc u (hmem u.1 hu)).trans (hc v (hmem v.1 hv)).symm)
+  exact ConnectedComponent.exact ((hc u (hmem u.val hu)).trans (hc v (hmem v.val hv)).symm)
 
 /-- **Adjoining vertices outside an end.** If `(S, F)` is an end of `G.induce Qᶜ` with vertex
 connectivity `n`, every vertex of `Q` has at least `n` neighbors outside `Q`, and no vertex of `Q`
@@ -1048,10 +1053,10 @@ theorem isEnd_of_induce_compl [Finite V] {Q : Set V} {S F : Set ↥Qᶜ} {n : �
     (hn : (G.induce Qᶜ).vertexConnectivity = n)
     (hEnd : (G.induce Qᶜ).IsEnd S F)
     (hdeg : ∀ q ∈ Q, n ≤ (G.neighborSet q \ Q).ncard)
-    (hnadj : ∀ q ∈ Q, ∀ x ∈ F, ¬ G.Adj q x.1) :
+    (hnadj : ∀ q ∈ Q, ∀ x ∈ F, ¬ G.Adj q x.val) :
     G.vertexConnectivity = n ∧ G.IsEnd (Subtype.val '' S) (Subtype.val '' F) := by
   have : Nonempty ↥Qᶜ := let ⟨x, _⟩ := hEnd.1.1.2.1; ⟨x⟩
-  have : Nonempty V := ⟨(Classical.arbitrary ↥Qᶜ).1⟩
+  have : Nonempty V := ⟨(Classical.arbitrary ↥Qᶜ).val⟩
   have hconn' : (G.induce Qᶜ).IsVertexConnected n :=
     (isVertexConnected_iff_le_vertexConnectivity n).2 hn.symm.le
   have hdeg' : ∀ q ∈ Q, (n : ℕ∞) ≤ (G.neighborSet q \ Q).encard := fun q hq ↦ by
@@ -1061,7 +1066,7 @@ theorem isEnd_of_induce_compl [Finite V] {Q : Set V} {S F : Set ↥Qᶜ} {n : �
     refine ⟨(Set.disjoint_image_iff Subtype.val_injective).2 hEnd.1.1.1,
       hEnd.1.1.2.1.image _, ?_, ?_⟩
     · obtain ⟨z, hz⟩ := hEnd.1.1.2.2.1
-      refine ⟨z.1, fun hmem ↦ hmem.elim
+      refine ⟨z.val, fun hmem ↦ hmem.elim
         (fun ⟨_, hyS, hyz⟩ ↦ hz (Or.inl (Subtype.ext hyz ▸ hyS)))
         (fun ⟨_, hyF, hyz⟩ ↦ hz (Or.inr (Subtype.ext hyz ▸ hyF)))⟩
     · rintro v ⟨hvF, _, ⟨x, hxF, rfl⟩, hadj⟩
@@ -1073,7 +1078,7 @@ theorem isEnd_of_induce_compl [Finite V] {Q : Set V} {S F : Set ↥Qᶜ} {n : �
     le_antisymm (hsemi₀.isVertexCut.vertexConnectivity_le.trans_eq hS₀_card)
       ((isVertexConnected_iff_le_vertexConnectivity n).1 hconn)
   refine ⟨hvc, ⟨hsemi₀, hS₀_card.trans hvc.symm⟩, fun S₁ F₁ h₁ hsub ↦ ?_⟩
-  have hF₁Q : F₁ ⊆ Qᶜ := hsub.trans fun _ ⟨x, _, hxv⟩ ↦ hxv ▸ x.2
+  have hF₁Q : F₁ ⊆ Qᶜ := hsub.trans fun _ ⟨x, _, hxv⟩ ↦ hxv ▸ x.property
   have hS₁Q : S₁ ⊆ Qᶜ := by
     intro v hvS₁ hvQ
     rw [← h₁.externalNeighborSet_eq (Set.toFinite S₁)] at hvS₁
@@ -1110,7 +1115,7 @@ theorem isEnd_of_induce_compl [Finite V] {Q : Set V} {S F : Set ↥Qᶜ} {n : �
   have hfrag₁' : (G.induce Qᶜ).IsFragment S₁' F₁' := by
     refine ⟨⟨Set.disjoint_left.2 fun _ hxF hxS ↦ Set.disjoint_left.1 h₁.1.1 hxF hxS,
       let ⟨u, hu⟩ := h₁.1.2.1; ⟨⟨u, hF₁Q hu⟩, hu⟩, hcompl_ne,
-      fun _ ⟨hvF₁', u, huF₁', hadj⟩ ↦ h₁.1.2.2.2 ⟨hvF₁', u.1, huF₁', hadj⟩⟩,
+      fun _ ⟨hvF₁', u, huF₁', hadj⟩ ↦ h₁.1.2.2.2 ⟨hvF₁', u.val, huF₁', hadj⟩⟩,
       hS₁'_card.trans hn.symm⟩
   rw [← hF₁'_img, hEnd.2 S₁' F₁' hfrag₁' hF₁'_sub]
 

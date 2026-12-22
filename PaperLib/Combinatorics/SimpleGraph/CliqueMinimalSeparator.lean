@@ -28,6 +28,11 @@ canonical `SimpleGraph` carriers (`SimpleGraph.externalNeighborSet`, `SimpleGrap
   `SimpleGraph.hasCliqueMinimalSeparatorIn_induce_preimage_iff`,
   `SimpleGraph.isPrimeSubgraph_induce_preimage_iff`, `SimpleGraph.IsAtom.induce_preimage`,
   `SimpleGraph.isAtom_induce_preimage_iff`
+
+## References
+
+* Pei Heng, Yi Sun, Jianhua Guo, *An efficient recursive decomposition algorithm for undirected
+  graphs*, arXiv:2602.19189 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,9 +138,9 @@ theorem isConnectedComponentOf_iff_maximal_connected {U C : Set V} :
       refine ⟨fun a b ↦ ?_, ⟨⟨x, Or.inr hx⟩⟩⟩
       have hreach (z : (insert y C : Set V)) :
           (G.induce (insert y C)).Reachable ⟨x, Or.inr hx⟩ z := by
-        rcases z.2 with hzy | hzC
+        rcases z.property with hzy | hzC
         · exact (Subtype.ext hzy : z = ⟨y, Or.inl rfl⟩) ▸ Adj.reachable hadj
-        · obtain ⟨p, hp⟩ := reachable_induce_iff.mp (hCconn.preconnected ⟨x, hx⟩ ⟨z.1, hzC⟩)
+        · obtain ⟨p, hp⟩ := reachable_induce_iff.mp (hCconn.preconnected ⟨x, hx⟩ ⟨z.val, hzC⟩)
           exact reachable_induce_iff.mpr ⟨p, fun w hw ↦ Or.inr (hp w hw)⟩
       exact (hreach a).symm.trans (hreach b)
     have hEq : insert y C = C := hmax (insert y C) (Set.subset_insert y C)
@@ -172,7 +177,7 @@ theorem connectedComponentOf_subset (G : SimpleGraph V) (U : Set V) {x : V} (hx 
     connectedComponentOf G U x hx ⊆ U := fun _ hy ↦ hy.1
 
 /-- Lifting a support vertex of a walk `p` into the induced subgraph `G.induce X`. -/
-theorem mem_support_induce_of_mem_support {X : Set V} {u v : X} {p : G.Walk u.1 v.1}
+theorem mem_support_induce_of_mem_support {X : Set V} {u v : X} {p : G.Walk u.val v.val}
     (hp : ∀ w ∈ p.support, w ∈ X) {w : V} (hw : w ∈ p.support) :
     (⟨w, hp w hw⟩ : X) ∈ (p.induce X hp).support := by
   have h1 : w ∈ ((p.induce X hp).map (Embedding.induce X).toHom).support := by
@@ -182,10 +187,10 @@ theorem mem_support_induce_of_mem_support {X : Set V} {u v : X} {p : G.Walk u.1 
   exact (Subtype.ext hzw : z = ⟨w, hp w hw⟩) ▸ hz
 
 /-- Projecting a support vertex of an induced walk `p.induce X hp` back to `p.support`. -/
-theorem Walk.mem_support_of_mem_support_induce {X : Set V} {u v : X} {p : G.Walk u.1 v.1}
+theorem Walk.mem_support_of_mem_support_induce {X : Set V} {u v : X} {p : G.Walk u.val v.val}
     (hp : ∀ w ∈ p.support, w ∈ X) {z : X} (hz : z ∈ (p.induce X hp).support) :
-    z.1 ∈ p.support := by
-  have h1 : z.1 ∈ ((p.induce X hp).map (Embedding.induce X).toHom).support := by
+    z.val ∈ p.support := by
+  have h1 : z.val ∈ ((p.induce X hp).map (Embedding.induce X).toHom).support := by
     rw [Walk.support_map]; exact List.mem_map_of_mem hz
   rwa [Walk.map_induce p hp] at h1
 
@@ -229,8 +234,8 @@ theorem isConnectedComponentOf_singleton {U : Set V} {x : V} (hx : x ∈ U)
   refine ⟨Set.singleton_subset_iff.mpr hx, ?_, fun _ hu v hv hadj ↦ hanti v hv.1 hv.2 (hu ▸ hadj)⟩
   rw [connected_iff]
   refine ⟨fun a b ↦ ?_, ⟨⟨x, rfl⟩⟩⟩
-  have ha : a = ⟨x, rfl⟩ := Subtype.ext a.2
-  have hb : b = ⟨x, rfl⟩ := Subtype.ext b.2
+  have ha : a = ⟨x, rfl⟩ := Subtype.ext a.property
+  have hb : b = ⟨x, rfl⟩ := Subtype.ext b.property
   exact ha ▸ hb ▸ .refl _
 
 end InducedComponents
@@ -478,10 +483,10 @@ theorem isPrimeSubgraph_of_isClique {H : Set V} (hH : G.IsClique H) (hne : H.Non
     refine ⟨fun x y ↦ ?_, ⟨⟨v₀, hv₀⟩⟩⟩
     by_cases hxy : x = y
     · exact hxy ▸ Reachable.refl x
-    · exact Adj.reachable (hH x.2 y.2 (Subtype.coe_ne_coe.mpr hxy))
+    · exact Adj.reachable (hH x.property y.property (Subtype.coe_ne_coe.mpr hxy))
   · rintro ⟨S, hS, _⟩
     obtain ⟨x, y, hmin⟩ := SimpleGraph.isMinimalSeparator_iff.mp hS
-    exact hmin.1.not_adj (hH x.2 y.2 (Subtype.coe_ne_coe.mpr hmin.1.ne))
+    exact hmin.1.not_adj (hH x.property y.property (Subtype.coe_ne_coe.mpr hmin.1.ne))
 
 /-- A subset `H ⊆ V` is an **atom** of `G` if `G_H` is an inclusion-maximal connected induced
 subgraph of `G` containing no clique minimal separator. -/
@@ -542,8 +547,8 @@ theorem IsPrimeSubgraph.exists_subset_isAtom [Finite V] {H : Set V}
 private def inducePreimageIso (G : SimpleGraph V) {U X : Set V} (hXU : X ⊆ U) :
     (G.induce U).induce (Subtype.val ⁻¹' X) ≃g G.induce X where
   toEquiv :=
-    { toFun := fun z ↦ ⟨z.1.1, z.2⟩
-      invFun := fun z ↦ ⟨⟨z.1, hXU z.2⟩, z.2⟩
+    { toFun := fun z ↦ ⟨z.val.val, z.property⟩
+      invFun := fun z ↦ ⟨⟨z.val, hXU z.property⟩, z.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   map_rel_iff' := Iff.rfl
@@ -571,7 +576,7 @@ is an atom of `G.induce U`. -/
 theorem IsAtom.induce_preimage {U H : Set V} (hH : IsAtom G H) (hHU : H ⊆ U) :
     IsAtom (G.induce U) (Subtype.val ⁻¹' H) := by
   refine ⟨(isPrimeSubgraph_induce_preimage_iff hHU).mpr hH.1, fun H' hH' hsub ↦ ?_⟩
-  have himg_sub : Subtype.val '' H' ⊆ U := by rintro _ ⟨z, _, rfl⟩; exact z.2
+  have himg_sub : Subtype.val '' H' ⊆ U := by rintro _ ⟨z, _, rfl⟩; exact z.property
   have hpre : Subtype.val ⁻¹' (Subtype.val '' H') = H' :=
     Set.preimage_image_eq H' Subtype.val_injective
   have hPrimeImg : IsPrimeSubgraph G (Subtype.val '' H') :=
@@ -594,7 +599,7 @@ theorem isAtom_induce_preimage_iff {U B : Set V} (hBU : B ⊆ U) :
     have h2' : Subtype.val '' (Subtype.val ⁻¹' B : Set U) = B :=
       Set.image_preimage_eq_iff.mpr (hBU.trans (by simp))
     rw [← h1', hEq, h2']
-  · have hCU : Subtype.val '' C ⊆ U := by rintro _ ⟨z, -, rfl⟩; exact z.2
+  · have hCU : Subtype.val '' C ⊆ U := by rintro _ ⟨z, -, rfl⟩; exact z.property
     have hpre : Subtype.val ⁻¹' (Subtype.val '' C) = C :=
       Set.preimage_image_eq C Subtype.val_injective
     have hEq := h2 (Subtype.val '' C) hCU

@@ -166,13 +166,13 @@ private lemma gaussEnsembleMeasure_diagAdj_scale_map {N : ℕ} (hN : 1 ≤ N)
   congr 1; funext p
   rw [gaussianReal_map_const_mul, mul_zero]
   congr 1; ext
-  have hdiag_nn : 0 ≤ diagAdjVariance S c₂ c₃ p.1.1 p.1.2 := by
-    by_cases h : p.1.1 = p.1.2
-    · rw [h]; have := (abs_diagAdjVariance_sub_le hc₂ hrow p.1.2).1
-      linarith [hS_diag p.1.2, show (0 : ℝ) ≤ 2 * c₂ / (N : ℝ) by positivity]
+  have hdiag_nn : 0 ≤ diagAdjVariance S c₂ c₃ p.val.1 p.val.2 := by
+    by_cases h : p.val.1 = p.val.2
+    · rw [h]; have := (abs_diagAdjVariance_sub_le hc₂ hrow p.val.2).1
+      linarith [hS_diag p.val.2, show (0 : ℝ) ≤ 2 * c₂ / (N : ℝ) by positivity]
     · rw [diagAdjVariance_def, Matrix.of_apply, ite_eq_right h]
-      exact (div_nonneg hc₁.le hNp.le).trans (hlb p.1.1 p.1.2 h)
-  have hresc_nn : 0 ≤ rescaledAdjVariance S c₂ c₃ p.1.1 p.1.2 := by
+      exact (div_nonneg hc₁.le hNp.le).trans (hlb p.val.1 p.val.2 h)
+  have hresc_nn : 0 ≤ rescaledAdjVariance S c₂ c₃ p.val.1 p.val.2 := by
     rw [rescaledAdjVariance_def, Matrix.smul_apply, smul_eq_mul]
     exact mul_nonneg (inv_nonneg.mpr hα_pos.le) hdiag_nn
   simp only [NNReal.coe_mul, NNReal.coe_mk, Real.sq_sqrt hα_pos.le,

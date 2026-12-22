@@ -8,6 +8,7 @@ public import TauCeti.Probability.Process.MarkovChain
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Analysis.InnerProductSpace.RankOne
 
 /-!
 # Small-Step Markov Processes: Rescaled Moments and Guarded Moment Bounds
@@ -15,10 +16,9 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 This module develops the foundational definitions and estimates for small-step Markov chains
 evolving in a subset $I$ of a separable real Hilbert space $E$:
 
-1. **Rescaled increments and rank-one operators** (`ProbabilityTheory.smallStepIncrement`,
-   `ProbabilityTheory.rankOneOp`): the rescaled step $H_\theta(x, y) = \theta^{-1}(y - x)$, the
-   rank-one continuous linear operator $u \otimes u : v \mapsto \langle u, v \rangle u$, its
-   operator norm $\|u \otimes u\| = \|u\|^2$, and its local Lipschitz continuity.
+1. **Rescaled increments** (`ProbabilityTheory.smallStepIncrement`): the rescaled step
+   $H_\theta(x, y) = \theta^{-1}(y - x)$, together with rank-one second moments built via
+   `InnerProductSpace.rankOne`.
 2. **Conditional moments and path moments** (`ProbabilityTheory.smallStepDrift`,
    `ProbabilityTheory.smallStepSecondMoment`, `ProbabilityTheory.smallStepCov`,
    `ProbabilityTheory.smallStepThirdMoment`, `ProbabilityTheory.smallStepMean`,
@@ -40,8 +40,7 @@ evolving in a subset $I$ of a separable real Hilbert space $E$:
 
 ## Main declarations
 
-* `ProbabilityTheory.smallStepIncrement`, `ProbabilityTheory.rankOneOp`: rescaled step and
-  rank-one operator $u \otimes u$.
+* `ProbabilityTheory.smallStepIncrement`: rescaled step $\theta^{-1}(y - x)$.
 * `ProbabilityTheory.smallStepDrift`, `ProbabilityTheory.smallStepSecondMoment`,
   `ProbabilityTheory.smallStepCov`, `ProbabilityTheory.smallStepThirdMoment`: one-step rescaled
   conditional moments of a kernel.
@@ -55,6 +54,11 @@ evolving in a subset $I$ of a separable real Hilbert space $E$:
   `ProbabilityTheory.integral_const_add_smallStepIncrement_sub_drift_sq`,
   `ProbabilityTheory.integral_norm_sub_smallStepDrift_sq_le`: centered variance minimization,
   Pythagorean second-moment decomposition, and centered second-moment bound.
+
+## References
+
+* Johann Bauer, Sheldon West, Eduardo Alonso, Mark Broom, *Mutation-Bias Learning in Games*,
+  arXiv:2405.18190 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,121 +133,6 @@ theorem measurable_smallStepIncrement [MeasurableSpace E] [BorelSpace E] (θ : �
 
 end Increment
 
-section RankOne
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- Rank-one continuous linear operator $u \otimes u : v \mapsto \langle u, v \rangle u$. -/
-def rankOneOp (u : E) : E →L[ℝ] E :=
-  (innerSL ℝ u).smulRight u
-
-/-- Definitional formula for `rankOneOp u`. -/
-theorem rankOneOp_def (u : E) :
-    rankOneOp u = (innerSL ℝ u).smulRight u := by
-  rfl
-
-/-- Evaluation of `rankOneOp u` on $v \in E$. -/
-@[simp]
-theorem rankOneOp_apply (u v : E) : rankOneOp u v = ⟪u, v⟫_ℝ • u := by
-  rfl
-
-/-- The rank-one operator attached to $0$ is the zero operator. -/
-@[simp]
-theorem rankOneOp_zero : rankOneOp (0 : E) = 0 := by
-  ext v
-  simp
-
-/-- Invariance of `rankOneOp` under negation. -/
-@[simp]
-theorem rankOneOp_neg (u : E) : rankOneOp (-u) = rankOneOp u := by
-  ext v
-  simp
-
-/-- Quadratic homogeneity $(c u) \otimes (c u) = c^2 (u \otimes u)$ of `rankOneOp`. -/
-theorem rankOneOp_smul (c : ℝ) (u : E) : rankOneOp (c • u) = (c ^ 2) • rankOneOp u := by
-  ext v
-  simp only [rankOneOp_apply, smul_apply, inner_smul_left, RCLike.conj_to_real]
-  rw [smul_smul, smul_smul]
-  congr 1
-  ring
-
-/-- Operator norm identity $\|u \otimes u\| = \|u\|^2$. -/
-@[simp]
-theorem norm_rankOneOp (u : E) : ‖rankOneOp u‖ = ‖u‖ ^ 2 := by
-  refine le_antisymm ?_ ?_
-  · refine ContinuousLinearMap.opNorm_le_bound _ (sq_nonneg _) fun v ↦ ?_
-    rw [rankOneOp_apply, norm_smul, Real.norm_eq_abs]
-    calc
-      |⟪u, v⟫_ℝ| * ‖u‖ ≤ (‖u‖ * ‖v‖) * ‖u‖ :=
-        mul_le_mul_of_nonneg_right (abs_real_inner_le_norm u v) (norm_nonneg u)
-      _ = ‖u‖ ^ 2 * ‖v‖ := by ring
-  · by_cases hu : ‖u‖ = 0
-    · simp [hu]
-    · have hpos : 0 < ‖u‖ := lt_of_le_of_ne (norm_nonneg u) (Ne.symm hu)
-      have h1 : ‖u‖ ^ 2 * ‖u‖ = ‖rankOneOp u u‖ := by
-        rw [rankOneOp_apply, norm_smul, real_inner_self_eq_norm_sq,
-          Real.norm_of_nonneg (sq_nonneg _)]
-      have h2 : ‖rankOneOp u u‖ ≤ ‖rankOneOp u‖ * ‖u‖ := ContinuousLinearMap.le_opNorm _ _
-      exact le_of_mul_le_mul_right (h1.trans_le h2) hpos
-
-/-- Local Lipschitz operator-norm bound
-$\|u \otimes u - v \otimes v\| \le (\|u\| + \|v\|)\|u - v\|$. -/
-theorem norm_rankOneOp_sub_le (u v : E) :
-    ‖rankOneOp u - rankOneOp v‖ ≤ (‖u‖ + ‖v‖) * ‖u - v‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun z ↦ ?_
-  have hdiff : (rankOneOp u - rankOneOp v) z =
-      ⟪u - v, z⟫_ℝ • u + ⟪v, z⟫_ℝ • (u - v) := by
-    simp only [sub_apply, rankOneOp_apply, inner_sub_left, sub_smul, smul_sub]
-    abel
-  rw [hdiff]
-  calc
-    ‖⟪u - v, z⟫_ℝ • u + ⟪v, z⟫_ℝ • (u - v)‖
-        ≤ ‖⟪u - v, z⟫_ℝ • u‖ + ‖⟪v, z⟫_ℝ • (u - v)‖ := norm_add_le _ _
-    _ = |⟪u - v, z⟫_ℝ| * ‖u‖ + |⟪v, z⟫_ℝ| * ‖u - v‖ := by
-        simp only [norm_smul, Real.norm_eq_abs]
-    _ ≤ (‖u - v‖ * ‖z‖) * ‖u‖ + (‖v‖ * ‖z‖) * ‖u - v‖ := by
-        gcongr
-        · exact abs_real_inner_le_norm _ _
-        · exact abs_real_inner_le_norm _ _
-    _ = (‖u‖ + ‖v‖) * ‖u - v‖ * ‖z‖ := by ring
-
-/-- Continuity of $u \mapsto u \otimes u$ into `E →L[ℝ] E`. -/
-theorem continuous_rankOneOp : Continuous (rankOneOp (E := E)) := by
-  rw [continuous_iff_continuousAt]
-  intro u
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  let M : ℝ := 2 * ‖u‖ + 1
-  have hM : 0 < M := by positivity
-  refine ⟨min 1 (ε / M), lt_min zero_lt_one (div_pos hε hM), fun v hv ↦ ?_⟩
-  rw [dist_eq_norm] at hv ⊢
-  have hv1 : ‖v - u‖ < 1 := hv.trans_le (min_le_left _ _)
-  have hv2 : ‖v - u‖ < ε / M := hv.trans_le (min_le_right _ _)
-  have hnorm_v : ‖v‖ ≤ ‖u‖ + 1 := by
-    calc
-      ‖v‖ = ‖u + (v - u)‖ := by abel_nf
-      _ ≤ ‖u‖ + ‖v - u‖ := norm_add_le _ _
-      _ ≤ ‖u‖ + 1 := by linarith
-  calc
-    ‖rankOneOp v - rankOneOp u‖ ≤ (‖v‖ + ‖u‖) * ‖v - u‖ := norm_rankOneOp_sub_le v u
-    _ ≤ M * ‖v - u‖ := by
-        refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-        dsimp [M]
-        linarith
-    _ < M * (ε / M) := mul_lt_mul_of_pos_left hv2 hM
-    _ = ε := mul_div_cancel₀ ε hM.ne'
-
-/-- Bilinear expansion of $(u - w) \otimes (u - w)$. -/
-theorem rankOneOp_sub (u w : E) :
-    rankOneOp (u - w) = rankOneOp u - (innerSL ℝ u).smulRight w -
-      (innerSL ℝ w).smulRight u + rankOneOp w := by
-  ext z
-  simp only [add_apply, sub_apply, rankOneOp_apply, ContinuousLinearMap.smulRight_apply,
-    coe_innerSL_apply, inner_sub_left, sub_smul, smul_sub]
-  abel
-
-end RankOne
-
 section Moments
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
@@ -262,21 +151,26 @@ theorem smallStepDrift_def [NormedSpace ℝ E] (κ : Kernel E E) (θ : ℝ) (x :
 \kappa(x, dy)$. -/
 def smallStepSecondMoment [InnerProductSpace ℝ E] (κ : Kernel E E) (θ : ℝ) (x : E) :
     E →L[ℝ] E :=
-  ∫ y, rankOneOp (smallStepIncrement θ x y) ∂(κ x)
+  ∫ y, InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y) ∂(κ x)
 
 /-- Definitional integral formula for `smallStepSecondMoment κ θ x`. -/
 theorem smallStepSecondMoment_def [InnerProductSpace ℝ E] (κ : Kernel E E) (θ : ℝ) (x : E) :
-    smallStepSecondMoment κ θ x = ∫ y, rankOneOp (smallStepIncrement θ x y) ∂(κ x) := by
+    smallStepSecondMoment κ θ x =
+      ∫ y, InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y)
+        ∂(κ x) := by
   rfl
 
 /-- Rescaled covariance operator $s(x, \theta) = S(x, \theta) - w(x, \theta) \otimes w(x, \theta)$
 of a transition kernel $\kappa$. -/
 def smallStepCov [InnerProductSpace ℝ E] (κ : Kernel E E) (θ : ℝ) (x : E) : E →L[ℝ] E :=
-  smallStepSecondMoment κ θ x - rankOneOp (smallStepDrift κ θ x)
+  smallStepSecondMoment κ θ x -
+    InnerProductSpace.rankOne ℝ (smallStepDrift κ θ x) (smallStepDrift κ θ x)
 
 /-- Definitional formula for `smallStepCov κ θ x`. -/
 theorem smallStepCov_def [InnerProductSpace ℝ E] (κ : Kernel E E) (θ : ℝ) (x : E) :
-    smallStepCov κ θ x = smallStepSecondMoment κ θ x - rankOneOp (smallStepDrift κ θ x) := by
+    smallStepCov κ θ x =
+      smallStepSecondMoment κ θ x -
+        InnerProductSpace.rankOne ℝ (smallStepDrift κ θ x) (smallStepDrift κ θ x) := by
   rfl
 
 /-- Rescaled third absolute moment $r(x, \theta) = \int \|H_\theta(x, y)\|^3\,\kappa(x, dy)$. -/
@@ -398,17 +292,22 @@ theorem integrable_norm_sq_smallStepIncrement [NormedSpace ℝ E]
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       exact norm_sq_le_one_add_cube _ (norm_nonneg _)
 
-/-- Bochner integrability of `y ↦ rankOneOp (smallStepIncrement θ x y)` from second-moment
-integrability. -/
-theorem integrable_rankOneOp_smallStepIncrement [InnerProductSpace ℝ E]
+/-- Bochner integrability of
+`y ↦ InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y)` from
+second-moment integrability. -/
+theorem integrable_rankOne_smallStepIncrement [InnerProductSpace ℝ E]
     [SecondCountableTopology E] {κ : Kernel E E} {θ : ℝ} {x : E}
     (h2 : Integrable (fun y ↦ ‖smallStepIncrement θ x y‖ ^ 2) (κ x)) :
-    Integrable (fun y ↦ rankOneOp (smallStepIncrement θ x y)) (κ x) := by
-  have hm : AEStronglyMeasurable (fun y ↦ rankOneOp (smallStepIncrement θ x y)) (κ x) :=
-    continuous_rankOneOp.comp_aestronglyMeasurable
+    Integrable (fun y ↦
+      InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y))
+      (κ x) := by
+  have hm : AEStronglyMeasurable (fun y ↦
+      InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y))
+      (κ x) :=
+    (continuous_id.rankOne continuous_id).comp_aestronglyMeasurable
       (measurable_smallStepIncrement θ x).aestronglyMeasurable
   refine h2.mono' hm (ae_of_all _ fun y ↦ ?_)
-  rw [norm_rankOneOp]
+  rw [InnerProductSpace.norm_rankOne, sq]
 
 end Integrability
 
@@ -513,10 +412,12 @@ theorem norm_smallStepSecondMoment_le {E : Type*} [NormedAddCommGroup E] [InnerP
     ‖smallStepSecondMoment κ θ x‖ ≤ R ^ (2 / 3 : ℝ) := by
   rw [smallStepSecondMoment_def]
   calc
-    ‖∫ y, rankOneOp (smallStepIncrement θ x y) ∂(κ x)‖
-        ≤ ∫ y, ‖rankOneOp (smallStepIncrement θ x y)‖ ∂(κ x) :=
+    ‖∫ y, InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y) ∂(κ x)‖
+        ≤ ∫ y, ‖InnerProductSpace.rankOne ℝ
+          (smallStepIncrement θ x y) (smallStepIncrement θ x y)‖ ∂(κ x) :=
       norm_integral_le_integral_norm _
-    _ = ∫ y, ‖smallStepIncrement θ x y‖ ^ 2 ∂(κ x) := by simp_rw [norm_rankOneOp]
+    _ = ∫ y, ‖smallStepIncrement θ x y‖ ^ 2 ∂(κ x) := by
+      simp_rw [InnerProductSpace.norm_rankOne, ← sq]
     _ ≤ R ^ (2 / 3 : ℝ) := integral_norm_sq_le_of_thirdMoment_le h3 hR
 
 /-- Operator-norm bound $\|b_\theta(x)\| \le 2 R^{2/3}$ on the rescaled covariance operator from
@@ -530,8 +431,9 @@ theorem norm_smallStepCov_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpa
   have hR0 : 0 ≤ R := (smallStepThirdMoment_nonneg κ θ x).trans hR
   have hS := norm_smallStepSecondMoment_le h3 hR
   have hw := norm_smallStepDrift_le h3 hR
-  have hw2 : ‖rankOneOp (smallStepDrift κ θ x)‖ ≤ R ^ (2 / 3 : ℝ) := by
-    rw [norm_rankOneOp]
+  have hw2 : ‖InnerProductSpace.rankOne ℝ (smallStepDrift κ θ x) (smallStepDrift κ θ x)‖ ≤
+      R ^ (2 / 3 : ℝ) := by
+    rw [InnerProductSpace.norm_rankOne, ← sq]
     have hrw : (R ^ (1 / 3 : ℝ)) ^ 2 = R ^ (2 / 3 : ℝ) := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul hR0]
       norm_num
@@ -539,26 +441,28 @@ theorem norm_smallStepCov_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpa
     exact pow_le_pow_left₀ (norm_nonneg _) hw 2
   rw [smallStepCov_def]
   calc
-    ‖smallStepSecondMoment κ θ x - rankOneOp (smallStepDrift κ θ x)‖
-        ≤ ‖smallStepSecondMoment κ θ x‖ + ‖rankOneOp (smallStepDrift κ θ x)‖ :=
+    ‖smallStepSecondMoment κ θ x -
+        InnerProductSpace.rankOne ℝ (smallStepDrift κ θ x) (smallStepDrift κ θ x)‖
+        ≤ ‖smallStepSecondMoment κ θ x‖ +
+          ‖InnerProductSpace.rankOne ℝ (smallStepDrift κ θ x) (smallStepDrift κ θ x)‖ :=
       norm_sub_le _ _
     _ ≤ R ^ (2 / 3 : ℝ) + R ^ (2 / 3 : ℝ) := add_le_add hS hw2
     _ = 2 * R ^ (2 / 3 : ℝ) := by ring
 
 private noncomputable def rankOneLeft {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (w : E) : E →L[ℝ] (E →L[ℝ] E) :=
-  ((ContinuousLinearMap.smulRightL ℝ E E).flip w).comp (innerSL ℝ)
+  ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).flip w).comp (innerSL ℝ)
 
 private theorem rankOneLeft_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (w u : E) : rankOneLeft w u = (innerSL ℝ u).smulRight w := by
+    (w u : E) : rankOneLeft w u = InnerProductSpace.rankOne ℝ w u := by
   rfl
 
 private noncomputable def rankOneRight {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (w : E) : E →L[ℝ] (E →L[ℝ] E) :=
-  (ContinuousLinearMap.smulRightL ℝ E E) (innerSL ℝ w)
+  (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E) (innerSL ℝ w)
 
 private theorem rankOneRight_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (w u : E) : rankOneRight w u = (innerSL ℝ w).smulRight u := by
+    (w u : E) : rankOneRight w u = InnerProductSpace.rankOne ℝ u w := by
   rfl
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
@@ -569,7 +473,9 @@ $b_\theta(x) = \int (\Delta_\theta(x, y) - a_\theta(x)) \otimes (\Delta_\theta(x
 a_\theta(x))\,\kappa(x, dy)$ for `smallStepCov`. -/
 theorem smallStepCov_eq_integral_sub {κ : Kernel E E} [IsMarkovKernel κ] {θ : ℝ} {x : E}
     (h2 : Integrable (fun y ↦ ‖smallStepIncrement θ x y‖ ^ 2) (κ x)) :
-    ∫ y, rankOneOp (smallStepIncrement θ x y - smallStepDrift κ θ x) ∂(κ x) =
+    ∫ y, InnerProductSpace.rankOne ℝ
+      (smallStepIncrement θ x y - smallStepDrift κ θ x)
+      (smallStepIncrement θ x y - smallStepDrift κ θ x) ∂(κ x) =
       smallStepCov κ θ x := by
   have hm : AEStronglyMeasurable (smallStepIncrement θ x) (κ x) :=
     (measurable_smallStepIncrement θ x).aestronglyMeasurable
@@ -579,36 +485,48 @@ theorem smallStepCov_eq_integral_sub {κ : Kernel E E} [IsMarkovKernel κ] {θ :
     rcases le_or_gt ‖smallStepIncrement θ x y‖ 1 with h | h
     · linarith [sq_nonneg ‖smallStepIncrement θ x y‖]
     · nlinarith
-  have hrank : Integrable (fun y ↦ rankOneOp (smallStepIncrement θ x y)) (κ x) :=
-    integrable_rankOneOp_smallStepIncrement h2
+  have hrank : Integrable (fun y ↦
+      InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y)) (κ x) :=
+    integrable_rankOne_smallStepIncrement h2
   set w := smallStepDrift κ θ x
   have hL1 : Integrable (fun y ↦ rankOneLeft w (smallStepIncrement θ x y)) (κ x) :=
     (rankOneLeft w).integrable_comp h1
   have hL2 : Integrable (fun y ↦ rankOneRight w (smallStepIncrement θ x y)) (κ x) :=
     (rankOneRight w).integrable_comp h1
-  have hsub : (fun y ↦ rankOneOp (smallStepIncrement θ x y - w)) =
-      fun y ↦ ((rankOneOp (smallStepIncrement θ x y) -
+  have hsub : (fun y ↦ InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y - w)
+        (smallStepIncrement θ x y - w)) =
+      fun y ↦ ((InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y) -
         rankOneLeft w (smallStepIncrement θ x y)) -
-        rankOneRight w (smallStepIncrement θ x y)) + rankOneOp w := by
+        rankOneRight w (smallStepIncrement θ x y)) + InnerProductSpace.rankOne ℝ w w := by
     funext y
-    exact rankOneOp_sub _ _
-  have hint_add : ∫ y, (((rankOneOp (smallStepIncrement θ x y) -
+    ext z
+    simp only [add_apply, sub_apply, rankOneLeft_apply, rankOneRight_apply,
+      InnerProductSpace.rankOne_apply, inner_sub_left, sub_smul, smul_sub]
+    abel
+  have hint_add : ∫ y, (((InnerProductSpace.rankOne ℝ
+      (smallStepIncrement θ x y) (smallStepIncrement θ x y) -
       rankOneLeft w (smallStepIncrement θ x y)) -
-      rankOneRight w (smallStepIncrement θ x y)) + rankOneOp w) ∂(κ x) =
-      ∫ y, ((rankOneOp (smallStepIncrement θ x y) -
+      rankOneRight w (smallStepIncrement θ x y)) + InnerProductSpace.rankOne ℝ w w) ∂(κ x) =
+      ∫ y, ((InnerProductSpace.rankOne ℝ
+        (smallStepIncrement θ x y) (smallStepIncrement θ x y) -
         rankOneLeft w (smallStepIncrement θ x y)) -
-        rankOneRight w (smallStepIncrement θ x y)) ∂(κ x) + ∫ _, rankOneOp w ∂(κ x) :=
+        rankOneRight w (smallStepIncrement θ x y)) ∂(κ x) +
+        ∫ _, InnerProductSpace.rankOne ℝ w w ∂(κ x) :=
     integral_add ((hrank.sub hL1).sub hL2) (integrable_const _)
-  have hint_sub2 : ∫ y, ((rankOneOp (smallStepIncrement θ x y) -
+  have hint_sub2 : ∫ y, ((InnerProductSpace.rankOne ℝ
+      (smallStepIncrement θ x y) (smallStepIncrement θ x y) -
       rankOneLeft w (smallStepIncrement θ x y)) -
       rankOneRight w (smallStepIncrement θ x y)) ∂(κ x) =
-      ∫ y, (rankOneOp (smallStepIncrement θ x y) -
+      ∫ y, (InnerProductSpace.rankOne ℝ
+        (smallStepIncrement θ x y) (smallStepIncrement θ x y) -
         rankOneLeft w (smallStepIncrement θ x y)) ∂(κ x) -
         ∫ y, rankOneRight w (smallStepIncrement θ x y) ∂(κ x) :=
     integral_sub (hrank.sub hL1) hL2
-  have hint_sub1 : ∫ y, (rankOneOp (smallStepIncrement θ x y) -
+  have hint_sub1 : ∫ y, (InnerProductSpace.rankOne ℝ
+      (smallStepIncrement θ x y) (smallStepIncrement θ x y) -
       rankOneLeft w (smallStepIncrement θ x y)) ∂(κ x) =
-      ∫ y, rankOneOp (smallStepIncrement θ x y) ∂(κ x) -
+      ∫ y, InnerProductSpace.rankOne ℝ
+        (smallStepIncrement θ x y) (smallStepIncrement θ x y) ∂(κ x) -
         ∫ y, rankOneLeft w (smallStepIncrement θ x y) ∂(κ x) :=
     integral_sub hrank hL1
   rw [hsub, hint_add, hint_sub2, hint_sub1, (rankOneLeft w).integral_comp_comm h1,
@@ -616,13 +534,7 @@ theorem smallStepCov_eq_integral_sub {κ : Kernel E E} [IsMarkovKernel κ] {θ :
   simp only [measureReal_def, measure_univ, ENNReal.toReal_one, one_smul,
     ← smallStepDrift_def, ← smallStepSecondMoment_def, rankOneLeft_apply,
     rankOneRight_apply]
-  rw [smallStepCov_def, rankOneOp_def]
-  change smallStepSecondMoment κ θ x -
-      ((innerSL ℝ) (smallStepDrift κ θ x)).smulRight (smallStepDrift κ θ x) -
-      ((innerSL ℝ) (smallStepDrift κ θ x)).smulRight (smallStepDrift κ θ x) +
-      ((innerSL ℝ) (smallStepDrift κ θ x)).smulRight (smallStepDrift κ θ x) =
-    smallStepSecondMoment κ θ x -
-      ((innerSL ℝ) (smallStepDrift κ θ x)).smulRight (smallStepDrift κ θ x)
+  rw [smallStepCov_def]
   abel
 
 omit [BorelSpace E] [SecondCountableTopology E] in
@@ -818,7 +730,7 @@ theorem smallStepMoments_deterministic_add (θ c : ℝ) (hθ : θ ≠ 0) (x : �
     rw [smallStepDrift_def]
     simp only [κ, Kernel.deterministic_apply, integral_dirac, smallStepIncrement_apply, smul_eq_mul,
       add_sub_cancel_left, inv_mul_cancel_left₀ hθ]
-  have hS : smallStepSecondMoment κ θ x = rankOneOp c := by
+  have hS : smallStepSecondMoment κ θ x = InnerProductSpace.rankOne ℝ c c := by
     rw [smallStepSecondMoment_def]
     simp only [κ, Kernel.deterministic_apply, integral_dirac, smallStepIncrement_apply, smul_eq_mul,
       add_sub_cancel_left, inv_mul_cancel_left₀ hθ]
@@ -849,7 +761,7 @@ theorem smallStepMoments_symmetric_step (θ : ℝ) (hθ : θ ≠ 0) (x : ℝ) :
       (1 / 2 : ℝ≥0∞) • Measure.dirac (x + θ) + (1 / 2 : ℝ≥0∞) • Measure.dirac (x - θ)
     let κ : Kernel ℝ ℝ := Kernel.const ℝ μ
     smallStepDrift κ θ x = 0 ∧
-      smallStepCov κ θ x = rankOneOp (1 : ℝ) ∧
+      smallStepCov κ θ x = InnerProductSpace.rankOne ℝ (1 : ℝ) (1 : ℝ) ∧
       smallStepThirdMoment κ θ x = 1 := by
   intro μ κ
   have hinc_pos : smallStepIncrement θ x (x + θ) = 1 := by
@@ -862,13 +774,19 @@ theorem smallStepMoments_symmetric_step (θ : ℝ) (hθ : θ ≠ 0) (x : ℝ) :
     dsimp [μ]
     rw [symmetricStep_integral θ x (smallStepIncrement θ x), hinc_pos, hinc_neg]
     norm_num
-  have hS : smallStepSecondMoment κ θ x = rankOneOp (1 : ℝ) := by
+  have hS : smallStepSecondMoment κ θ x = InnerProductSpace.rankOne ℝ (1 : ℝ) (1 : ℝ) := by
+    have hneg : InnerProductSpace.rankOne ℝ (-1 : ℝ) (-1 : ℝ) =
+        InnerProductSpace.rankOne ℝ (1 : ℝ) (1 : ℝ) := by
+      ext
+      simp
     rw [smallStepSecondMoment_def, Kernel.const_apply,
-      symmetricStep_integral θ x (fun y ↦ rankOneOp (smallStepIncrement θ x y)),
-      hinc_pos, hinc_neg, rankOneOp_neg, ← add_smul]
+      symmetricStep_integral θ x
+        (fun y ↦ InnerProductSpace.rankOne ℝ (smallStepIncrement θ x y) (smallStepIncrement θ x y)),
+      hinc_pos, hinc_neg, hneg, ← add_smul]
     norm_num
-  have hcov : smallStepCov κ θ x = rankOneOp (1 : ℝ) := by
-    rw [smallStepCov_def, hS, hd, rankOneOp_zero, sub_zero]
+  have hcov : smallStepCov κ θ x = InnerProductSpace.rankOne ℝ (1 : ℝ) (1 : ℝ) := by
+    rw [smallStepCov_def, hS, hd]
+    simp
   have h3 : smallStepThirdMoment κ θ x = 1 := by
     rw [smallStepThirdMoment_def, Kernel.const_apply,
       symmetricStep_integral θ x (fun y ↦ ‖smallStepIncrement θ x y‖ ^ 3), hinc_pos, hinc_neg]

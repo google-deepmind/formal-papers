@@ -56,6 +56,8 @@ third-order moments while violating fourth-order isotropy.
   Europhysics Letters 17(6), 479–484 (1992). doi:10.1209/0295-5075/17/6/001
 * S. Succi, *The Lattice Boltzmann Equation for Fluid Dynamics and Beyond*,
   Oxford University Press, Oxford (2001). doi:10.1093/oso/9780198503989.001.0001
+* Yuta Tanabe, Kentaro Yaji, Kuniharu Ushijima, *Adjoint lattice kinetic scheme for topology
+  optimization in fluid problems*, arXiv:2411.03090 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

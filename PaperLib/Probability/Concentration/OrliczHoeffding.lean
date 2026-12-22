@@ -43,6 +43,12 @@ and `PaperLib.Probability.EmpiricalProcess.ExpPowerOrlicz`) and Mathlib's
    `Fin 2 → Bool` (`exists_nontrivial_orliczHoeffding_rademacher_witness`).
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Samuel Baguley, Andreas Göbel, Nicolas Klodt, George Skretas, John Sylvester, et al.,
+  *Temporal Exploration of Random Spanning Tree Models*, arXiv:2508.03361 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +206,7 @@ private lemma exp_one_div_eight_le : Real.exp (1 / 8 : ℝ) ≤ 3 / 2 := by
   have hpow : (3 / 2 : ℝ) ^ 8 < Real.exp (1 / 8 : ℝ) ^ 8 :=
     pow_lt_pow_left₀ hlt (by norm_num) (by norm_num)
   have hexp8 : Real.exp (1 / 8 : ℝ) ^ 8 = Real.exp 1 := by
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     norm_num
   rw [hexp8] at hpow
   linarith [Real.exp_one_lt_three, show (3 : ℝ) < (3 / 2 : ℝ) ^ 8 by norm_num]
@@ -315,7 +321,7 @@ private lemma hasSubgaussianMGF_of_eOrliczPsiNorm_two_le_one {μ : Measure Ω}
         exact Real.exp_le_exp.mpr (by nlinarith [sq_nonneg (t - X ω)])
       have ham : Real.exp (X ω ^ 2 / 2) ≤ 1 / 3 * Real.exp (X ω ^ 2) + 3 / 4 := by
         have hsq2 : Real.exp (X ω ^ 2 / 2) ^ 2 = Real.exp (X ω ^ 2) := by
-          rw [← Real.exp_nat_mul]
+          rw [← exp_natCast_mul]
           congr 1
           ring
         nlinarith [sq_nonneg (Real.exp (X ω ^ 2 / 2) - 3 / 2)]

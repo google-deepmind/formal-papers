@@ -57,6 +57,11 @@ strict antitonicity, differentiability, and real-analyticity on the open interio
   `Real.analyticAt_zampieriInvolution_quarter_sq`:
   Zampieri's rotated-graph construction of continuous, differentiable, and real-analytic strictly
   decreasing interval involutions, together with an explicit nonlinear quadratic witness.
+
+## References
+
+* Krzysztof Burdzy, Adam J. Ostaszewski, *Freezing in Space-time: A functional equation linked
+  with a PDE system*, arXiv:2205.03141 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -116,8 +116,8 @@ variable {S : Scheme.{u}} {G : Grp (Over S)}
 
 /-- The representative arrow of an open subgroup scheme is an open immersion on schemes. -/
 instance isOpenImmersion_arrow (P : OpenSubgroupScheme G) :
-    IsOpenImmersion P.1.arrow.hom.hom.left :=
-  (openSubgroupMorphismProperty_iff S P.1.arrow).1 P.2
+    IsOpenImmersion P.val.arrow.hom.hom.left :=
+  (openSubgroupMorphismProperty_iff S P.val.arrow).1 P.property
 
 /-- Construct an open subgroup scheme from an open-immersion homomorphism `j : H ⟶ G`. -/
 noncomputable def mk {H : Grp (Over S)} (j : H ⟶ G) [IsOpenImmersion j.hom.hom.left] :
@@ -130,22 +130,22 @@ noncomputable def mk {H : Grp (Over S)} (j : H ⟶ G) [IsOpenImmersion j.hom.hom
 /-- The underlying subobject of `OpenSubgroupScheme.mk j` is `Subobject.mk j`. -/
 @[simp, grind =]
 lemma coe_mk {H : Grp (Over S)} (j : H ⟶ G) [IsOpenImmersion j.hom.hom.left] :
-    (mk j).1 = Subobject.mk j := by rfl
+    (mk j).val = Subobject.mk j := by rfl
 
 /-- Canonical isomorphism of the open subgroup scheme `mk j` with the source `H` of `j`. -/
 noncomputable def mkIso {H : Grp (Over S)} (j : H ⟶ G) [IsOpenImmersion j.hom.hom.left] :
-    ((mk j).1 : Grp (Over S)) ≅ H :=
+    ((mk j).val : Grp (Over S)) ≅ H :=
   eqToIso (congrArg (fun P : Subobject G ↦ (P : Grp (Over S))) (coe_mk j)) ≪≫
     Subobject.underlyingIso j
 
 /-- Composing `(mkIso j).inv` with the representative arrow of `mk j` recovers `j`. -/
 @[simp]
 lemma mkIso_inv_comp_arrow {H : Grp (Over S)} (j : H ⟶ G) [IsOpenImmersion j.hom.hom.left] :
-    (mkIso j).inv ≫ (mk j).1.arrow = j := by
+    (mkIso j).inv ≫ (mk j).val.arrow = j := by
   have harrow :
       (eqToIso (congrArg (fun P : Subobject G ↦ (P : Grp (Over S))) (coe_mk j))).inv ≫
-          (mk j).1.arrow = (Subobject.mk j).arrow :=
-    Subobject.arrow_congr (Subobject.mk j) (mk j).1 (coe_mk j).symm
+          (mk j).val.arrow = (Subobject.mk j).arrow :=
+    Subobject.arrow_congr (Subobject.mk j) (mk j).val (coe_mk j).symm
   rw [mkIso, Iso.trans_inv, Category.assoc, harrow, Subobject.underlyingIso_arrow]
 
 private lemma openSubgroupMorphismProperty_map_arrow {H : Grp (Over S)} (e : G ≅ H)
@@ -163,27 +163,28 @@ private lemma openSubgroupMorphismProperty_map_arrow {H : Grp (Over S)} (e : G �
 /-- Order isomorphism transporting open subgroup schemes along `e : G ≅ H`. -/
 noncomputable def mapIso {H : Grp (Over S)} (e : G ≅ H) :
     OpenSubgroupScheme G ≃o OpenSubgroupScheme H where
-  toFun P := ⟨(Subobject.map e.hom).obj P.1, openSubgroupMorphismProperty_map_arrow e P.2⟩
-  invFun P := ⟨(Subobject.map e.inv).obj P.1, openSubgroupMorphismProperty_map_arrow e.symm P.2⟩
-  left_inv P := Subtype.ext ((Subobject.mapIsoToOrderIso e).symm_apply_apply P.1)
-  right_inv P := Subtype.ext ((Subobject.mapIsoToOrderIso e).apply_symm_apply P.1)
+  toFun P := ⟨(Subobject.map e.hom).obj P.val, openSubgroupMorphismProperty_map_arrow e P.property⟩
+  invFun P := ⟨(Subobject.map e.inv).obj P.val,
+    openSubgroupMorphismProperty_map_arrow e.symm P.property⟩
+  left_inv P := Subtype.ext ((Subobject.mapIsoToOrderIso e).symm_apply_apply P.val)
+  right_inv P := Subtype.ext ((Subobject.mapIsoToOrderIso e).apply_symm_apply P.val)
   map_rel_iff' := (Subobject.mapIsoToOrderIso e).map_rel_iff
 
 /-- The underlying subobject of `mapIso e P` is `(Subobject.map e.hom).obj P.1`. -/
 @[simp, grind =]
 lemma coe_mapIso {H : Grp (Over S)} (e : G ≅ H) (P : OpenSubgroupScheme G) :
-    (mapIso e P).1 = (Subobject.map e.hom).obj P.1 := by rfl
+    (mapIso e P).val = (Subobject.map e.hom).obj P.val := by rfl
 
 /-- The underlying subobject of `(mapIso e).symm P` is `(Subobject.map e.inv).obj P.1`. -/
 @[simp, grind =]
 lemma coe_mapIso_symm {H : Grp (Over S)} (e : G ≅ H) (P : OpenSubgroupScheme H) :
-    ((mapIso e).symm P).1 = (Subobject.map e.inv).obj P.1 := by rfl
+    ((mapIso e).symm P).val = (Subobject.map e.inv).obj P.val := by rfl
 
 /-- Transport along a composite isomorphism `e ≪≫ e'` agrees with iterated transport. -/
 @[simp]
 lemma mapIso_trans {H K : Grp (Over S)} (e : G ≅ H) (e' : H ≅ K) (P : OpenSubgroupScheme G) :
     mapIso (e ≪≫ e') P = mapIso e' (mapIso e P) :=
-  Subtype.ext (Subobject.map_comp e.hom e'.hom P.1)
+  Subtype.ext (Subobject.map_comp e.hom e'.hom P.val)
 
 /-- Postcomposing an open subgroup immersion with a group-scheme isomorphism preserves openness. -/
 instance isOpenImmersion_comp_iso_hom {H K : Grp (Over S)} (j : K ⟶ G)
@@ -222,11 +223,11 @@ instance isOpenImmersion_pullback_mapGrp_map {T : Scheme.{u}} (s : T ⟶ S) {H :
 /-- Base change of an open subgroup scheme `P` of `G` along `s : T ⟶ S`. -/
 noncomputable def baseChange {T : Scheme.{u}} (s : T ⟶ S) (P : OpenSubgroupScheme G) :
     OpenSubgroupScheme ((Over.pullback s).mapGrp.obj G) :=
-  mk ((Over.pullback s).mapGrp.map P.1.arrow)
+  mk ((Over.pullback s).mapGrp.map P.val.arrow)
 
 /-- Explicit formula for `OpenSubgroupScheme.baseChange`. -/
 theorem baseChange_def {T : Scheme.{u}} (s : T ⟶ S) (P : OpenSubgroupScheme G) :
-    baseChange s P = mk ((Over.pullback s).mapGrp.map P.1.arrow) := by rfl
+    baseChange s P = mk ((Over.pullback s).mapGrp.map P.val.arrow) := by rfl
 
 /-- Base-changing `mk j` along `s : T ⟶ S` yields `mk ((Over.pullback s).mapGrp.map j)`. -/
 @[simp]
@@ -479,22 +480,23 @@ variable {K : Type u} [Field K] {G : Grp (Over (Spec (.of K)))}
 
 /-- Over a field `K`, the representative arrow of any open subgroup scheme is a closed immersion. -/
 instance isClosedImmersion_arrow_of_field (P : OpenSubgroupScheme G) :
-    IsClosedImmersion P.1.arrow.hom.hom.left :=
-  TauCeti.GroupScheme.isClosedImmersion_of_isOpenImmersion_grpHom P.1.arrow.hom.hom
+    IsClosedImmersion P.val.arrow.hom.hom.left :=
+  TauCeti.GroupScheme.isClosedImmersion_of_isOpenImmersion_grpHom P.val.arrow.hom.hom
 
 /-- Canonical coercion from open subgroup schemes to closed subgroup schemes over a field `K`. -/
 def toClosedSubgroupScheme (P : OpenSubgroupScheme G) : ClosedSubgroupScheme G :=
-  ⟨P.1, (closedSubgroupMorphismProperty_iff _ _).2 inferInstance⟩
+  ⟨P.val, (closedSubgroupMorphismProperty_iff _ _).2 inferInstance⟩
 
 /-- Explicit definition of `OpenSubgroupScheme.toClosedSubgroupScheme`. -/
 theorem toClosedSubgroupScheme_def (P : OpenSubgroupScheme G) :
-    P.toClosedSubgroupScheme = ⟨P.1, (closedSubgroupMorphismProperty_iff _ _).2 inferInstance⟩ := by
+    P.toClosedSubgroupScheme =
+      ⟨P.val, (closedSubgroupMorphismProperty_iff _ _).2 inferInstance⟩ := by
   rfl
 
 /-- The underlying subobject of `P.toClosedSubgroupScheme` is `P.1`. -/
 @[simp, grind =]
 theorem coe_toClosedSubgroupScheme (P : OpenSubgroupScheme G) :
-    P.toClosedSubgroupScheme.1 = P.1 := by rfl
+    P.toClosedSubgroupScheme.val = P.val := by rfl
 
 /-- `toClosedSubgroupScheme` is injective on open subgroup schemes over a field `K`. -/
 theorem toClosedSubgroupScheme_injective :

@@ -44,6 +44,11 @@ Chapter 5, and S. Kobayashi, *Transformation Groups in Differential Geometry* (S
 - `Manifold.translationPseudogroup_hasGlobalExtension_and_isQuasianalytic`,
   `Manifold.pseudogroups_not_hasGlobalExtensionProperty`,
   `Manifold.not_isQuasianalytic_diffPseudogroup`
+
+## References
+
+* J. -F. Pommaret, *How Many Structure Constants Do Exist in Riemannian Geometry*,
+  arXiv:2105.15126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -336,8 +341,8 @@ def volumePreservingPseudogroup (n : ℕ) : Pseudogroup (Fin n → ℝ) where
 `ω₀(u, v) = ∑ i : Fin m, (u (2i) * v (2i+1) - u (2i+1) * v (2i))`. -/
 def stdSymplecticForm (m : ℕ) (u v : Fin (2 * m) → ℝ) : ℝ :=
   ∑ i : Fin m,
-    (u ⟨2 * i.1, by omega⟩ * v ⟨2 * i.1 + 1, by omega⟩ -
-     u ⟨2 * i.1 + 1, by omega⟩ * v ⟨2 * i.1, by omega⟩)
+    (u ⟨2 * i.val, by omega⟩ * v ⟨2 * i.val + 1, by omega⟩ -
+     u ⟨2 * i.val + 1, by omega⟩ * v ⟨2 * i.val, by omega⟩)
 
 /-- The standard symplectic form vanishes when its first argument is zero. -/
 @[simp, grind =]
@@ -682,9 +687,10 @@ private lemma shear_preserves_symplectic {m : ℕ} (hm : 0 < m) (c : ℝ)
     stdSymplecticForm m (L u) (L v) = stdSymplecticForm m u v := by
   intro L
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hi : i.1 = 0
-  · have h2i : (⟨2 * i.1, by omega⟩ : Fin (2 * m)) = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
-    have h2i1 : (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * m)) = ⟨1, by omega⟩ := Fin.ext (by dsimp; omega)
+  by_cases hi : i.val = 0
+  · have h2i : (⟨2 * i.val, by omega⟩ : Fin (2 * m)) = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
+    have h2i1 : (⟨2 * i.val + 1, by omega⟩ : Fin (2 * m)) = ⟨1, by omega⟩ :=
+      Fin.ext (by dsimp; omega)
     have h10 : (⟨1, by omega⟩ : Fin (2 * m)) ≠ ⟨0, by omega⟩ := by intro h; simp at h
     rw [h2i, h2i1]
     simp only [L, add_apply, ContinuousLinearMap.id_apply,
@@ -692,9 +698,9 @@ private lemma shear_preserves_symplectic {m : ℕ} (hm : 0 < m) (c : ℝ)
       ContinuousLinearMap.proj_apply, Pi.add_apply, Pi.smul_apply, Pi.single_eq_same,
       Pi.single_eq_of_ne h10, smul_eq_mul, mul_one, mul_zero, add_zero]
     ring
-  · have h2i : (⟨2 * i.1, by omega⟩ : Fin (2 * m)) ≠ ⟨0, by omega⟩ := by
+  · have h2i : (⟨2 * i.val, by omega⟩ : Fin (2 * m)) ≠ ⟨0, by omega⟩ := by
       intro h; have := congr_arg Fin.val h; dsimp at this; omega
-    have h2i1 : (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * m)) ≠ ⟨0, by omega⟩ := by
+    have h2i1 : (⟨2 * i.val + 1, by omega⟩ : Fin (2 * m)) ≠ ⟨0, by omega⟩ := by
       intro h; have := congr_arg Fin.val h; dsimp at this; omega
     simp only [L, add_apply, ContinuousLinearMap.id_apply,
       smul_apply, ContinuousLinearMap.smulRight_apply,

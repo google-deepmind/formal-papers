@@ -83,7 +83,7 @@ theorem evalConfigLimInf_of_isSuccLimit (M : ITTM1 n) (input : ℕ → Bool) {la
     (hlam : Order.IsSuccLimit lam) :
     M.evalConfigLimInf input lam =
       OneTapeTMConfig.limInfConfig .limit Filter.atTop
-        (fun β : Set.Iio lam ↦ M.evalConfigLimInf input β.1) :=
+        (fun β : Set.Iio lam ↦ M.evalConfigLimInf input β.val) :=
   transfiniteTrajectory_of_isSuccLimit _ _ _ hlam
 
 /-- At a successor-limit ordinal `lam`, the control state of `ITTM1.evalConfigLimInf` is
@@ -105,7 +105,8 @@ of cell $i$ across preceding stages $\beta < \mathrm{lam}$. -/
 theorem evalConfigLimInf_tape_of_isSuccLimit (M : ITTM1 n) (input : ℕ → Bool) {lam : Ordinal.{0}}
     (hlam : Order.IsSuccLimit lam) (i : ℕ) :
     (M.evalConfigLimInf input lam).tape i =
-      Filter.liminf (fun β : Set.Iio lam ↦ (M.evalConfigLimInf input β.1).tape i) Filter.atTop := by
+      Filter.liminf (fun β : Set.Iio lam ↦
+          (M.evalConfigLimInf input β.val).tape i) Filter.atTop := by
   rw [M.evalConfigLimInf_of_isSuccLimit input hlam, OneTapeTMConfig.limInfConfig_tape_apply]
 
 /-- At finite ordinal stages $k \in \mathbb{N}$, `ITTM1.evalConfigLimInf` coincides with the
@@ -253,7 +254,7 @@ theorem evalConfigLimInf_toLimInfDual (M : ITTM1 n) (input : ℕ → Bool) (α :
     · dsimp only
       rw [M.toLimInfDual.evalConfigLimInf_tape_of_isSuccLimit (negTape input) hlam i,
         negTape_apply, M.evalConfig_tape_of_isSuccLimit input hlam i, ← bool_liminf_not]
-      exact congrArg (Filter.liminf · Filter.atTop) (funext fun β ↦ by simp [ih β.1 β.2])
+      exact congrArg (Filter.liminf · Filter.atTop) (funext fun β ↦ by simp [ih β.val β.property])
 
 /-- Control-state projection of `ITTM1.evalConfigLimInf_toLimInfDual`. -/
 @[simp, grind =]
@@ -367,7 +368,7 @@ theorem evalConfigLimInfTapes_of_isSuccLimit (M : ITTM3 n) (inT scrT outT : ℕ 
     {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam) :
     M.evalConfigLimInfTapes inT scrT outT lam =
       ITTM3Config.limInfConfig .limit Filter.atTop
-        (fun β : Set.Iio lam ↦ M.evalConfigLimInfTapes inT scrT outT β.1) :=
+        (fun β : Set.Iio lam ↦ M.evalConfigLimInfTapes inT scrT outT β.val) :=
   transfiniteTrajectory_of_isSuccLimit _ _ _ hlam
 
 /-- At a successor-limit ordinal `lam`, the control state of `ITTM3.evalConfigLimInfTapes` is
@@ -393,7 +394,7 @@ theorem evalConfigLimInfTapes_inputTape_of_isSuccLimit (M : ITTM3 n) (inT scrT o
     {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam) (i : ℕ) :
     (M.evalConfigLimInfTapes inT scrT outT lam).inputTape i =
       Filter.liminf
-        (fun β : Set.Iio lam ↦ (M.evalConfigLimInfTapes inT scrT outT β.1).inputTape i)
+        (fun β : Set.Iio lam ↦ (M.evalConfigLimInfTapes inT scrT outT β.val).inputTape i)
         Filter.atTop := by
   rw [M.evalConfigLimInfTapes_of_isSuccLimit inT scrT outT hlam,
     ITTM3Config.limInfConfig_inputTape_apply]
@@ -405,7 +406,7 @@ theorem evalConfigLimInfTapes_scratchTape_of_isSuccLimit (M : ITTM3 n) (inT scrT
     {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam) (i : ℕ) :
     (M.evalConfigLimInfTapes inT scrT outT lam).scratchTape i =
       Filter.liminf
-        (fun β : Set.Iio lam ↦ (M.evalConfigLimInfTapes inT scrT outT β.1).scratchTape i)
+        (fun β : Set.Iio lam ↦ (M.evalConfigLimInfTapes inT scrT outT β.val).scratchTape i)
         Filter.atTop := by
   rw [M.evalConfigLimInfTapes_of_isSuccLimit inT scrT outT hlam,
     ITTM3Config.limInfConfig_scratchTape_apply]
@@ -417,7 +418,7 @@ theorem evalConfigLimInfTapes_outputTape_of_isSuccLimit (M : ITTM3 n) (inT scrT 
     {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam) (i : ℕ) :
     (M.evalConfigLimInfTapes inT scrT outT lam).outputTape i =
       Filter.liminf
-        (fun β : Set.Iio lam ↦ (M.evalConfigLimInfTapes inT scrT outT β.1).outputTape i)
+        (fun β : Set.Iio lam ↦ (M.evalConfigLimInfTapes inT scrT outT β.val).outputTape i)
         Filter.atTop := by
   rw [M.evalConfigLimInfTapes_of_isSuccLimit inT scrT outT hlam,
     ITTM3Config.limInfConfig_outputTape_apply]
@@ -462,7 +463,7 @@ theorem evalConfigLimInf_of_isSuccLimit (M : ITTM3 n) (input : ℕ → Bool) {la
     (hlam : Order.IsSuccLimit lam) :
     M.evalConfigLimInf input lam =
       ITTM3Config.limInfConfig .limit Filter.atTop
-        (fun β : Set.Iio lam ↦ M.evalConfigLimInf input β.1) :=
+        (fun β : Set.Iio lam ↦ M.evalConfigLimInf input β.val) :=
   M.evalConfigLimInfTapes_of_isSuccLimit input (negTape (unaryTape 0)) (negTape (unaryTape 0)) hlam
 
 /-- At a successor-limit ordinal `lam`, the control state of `ITTM3.evalConfigLimInf` is
@@ -488,7 +489,7 @@ lemma evalConfigLimInf_head_of_isSuccLimit (M : ITTM3 n) (input : ℕ → Bool) 
 theorem evalConfigLimInf_inputTape_of_isSuccLimit (M : ITTM3 n) (input : ℕ → Bool)
     {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam) (i : ℕ) :
     (M.evalConfigLimInf input lam).inputTape i =
-      Filter.liminf (fun β : Set.Iio lam ↦ (M.evalConfigLimInf input β.1).inputTape i)
+      Filter.liminf (fun β : Set.Iio lam ↦ (M.evalConfigLimInf input β.val).inputTape i)
         Filter.atTop :=
   M.evalConfigLimInfTapes_inputTape_of_isSuccLimit input (negTape (unaryTape 0))
     (negTape (unaryTape 0)) hlam i
@@ -498,7 +499,7 @@ theorem evalConfigLimInf_inputTape_of_isSuccLimit (M : ITTM3 n) (input : ℕ →
 theorem evalConfigLimInf_scratchTape_of_isSuccLimit (M : ITTM3 n) (input : ℕ → Bool)
     {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam) (i : ℕ) :
     (M.evalConfigLimInf input lam).scratchTape i =
-      Filter.liminf (fun β : Set.Iio lam ↦ (M.evalConfigLimInf input β.1).scratchTape i)
+      Filter.liminf (fun β : Set.Iio lam ↦ (M.evalConfigLimInf input β.val).scratchTape i)
         Filter.atTop :=
   M.evalConfigLimInfTapes_scratchTape_of_isSuccLimit input (negTape (unaryTape 0))
     (negTape (unaryTape 0)) hlam i
@@ -508,7 +509,7 @@ theorem evalConfigLimInf_scratchTape_of_isSuccLimit (M : ITTM3 n) (input : ℕ �
 theorem evalConfigLimInf_outputTape_of_isSuccLimit (M : ITTM3 n) (input : ℕ → Bool)
     {lam : Ordinal.{0}} (hlam : Order.IsSuccLimit lam) (i : ℕ) :
     (M.evalConfigLimInf input lam).outputTape i =
-      Filter.liminf (fun β : Set.Iio lam ↦ (M.evalConfigLimInf input β.1).outputTape i)
+      Filter.liminf (fun β : Set.Iio lam ↦ (M.evalConfigLimInf input β.val).outputTape i)
         Filter.atTop :=
   M.evalConfigLimInfTapes_outputTape_of_isSuccLimit input (negTape (unaryTape 0))
     (negTape (unaryTape 0)) hlam i
@@ -669,15 +670,15 @@ theorem evalConfigLimInfTapes_toLimInfDual (M : ITTM3 n) (inT scrT outT : ℕ �
     · dsimp only
       rw [evalConfigLimInfTapes_inputTape_of_isSuccLimit _ _ _ _ hlam i, negTape_apply,
         evalConfigTapes_inputTape_of_isSuccLimit _ _ _ _ hlam i, ← bool_liminf_not]
-      exact congrArg (Filter.liminf · Filter.atTop) (funext fun β ↦ by simp [ih β.1 β.2])
+      exact congrArg (Filter.liminf · Filter.atTop) (funext fun β ↦ by simp [ih β.val β.property])
     · dsimp only
       rw [evalConfigLimInfTapes_scratchTape_of_isSuccLimit _ _ _ _ hlam i, negTape_apply,
         evalConfigTapes_scratchTape_of_isSuccLimit _ _ _ _ hlam i, ← bool_liminf_not]
-      exact congrArg (Filter.liminf · Filter.atTop) (funext fun β ↦ by simp [ih β.1 β.2])
+      exact congrArg (Filter.liminf · Filter.atTop) (funext fun β ↦ by simp [ih β.val β.property])
     · dsimp only
       rw [evalConfigLimInfTapes_outputTape_of_isSuccLimit _ _ _ _ hlam i, negTape_apply,
         evalConfigTapes_outputTape_of_isSuccLimit _ _ _ _ hlam i, ← bool_liminf_not]
-      exact congrArg (Filter.liminf · Filter.atTop) (funext fun β ↦ by simp [ih β.1 β.2])
+      exact congrArg (Filter.liminf · Filter.atTop) (funext fun β ↦ by simp [ih β.val β.property])
 
 /-- Welch's stage-by-stage negation duality for $3$-tape ITTMs on standard initial configurations:
 at every ordinal stage $\alpha$, `M.toLimInfDual.evalConfigLimInf (negTape input) α` has the same

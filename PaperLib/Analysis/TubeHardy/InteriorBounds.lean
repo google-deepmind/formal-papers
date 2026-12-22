@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Integral.Disc
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Subharmonic Area Bounds, Completeness, and Slice Continuity on Tube Hardy Spaces
@@ -45,6 +46,11 @@ continuity properties of `Complex.TubeHardy p B` ($0 < p < \infty$):
    holomorphy, and Fatou's lemma on horizontal slices.
 4. **Continuity of horizontal slice integrals** (`Complex.TubeHardy.continuousOn_tubeSliceIntegral`)
    on any open base $B$ via a subharmonic polydisc area majorant and Fubini's theorem.
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -101,7 +107,7 @@ theorem norm_rpow_le_circleAverage_of_ball {g : ℂ → ℂ} {c : ℂ} {R p : �
     refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
     dsimp only [G]
     have hch : PolydiscHardyCore.circleChar t = (AddCircle.toCircle t : ℂ) := by
-      rw [PolydiscHardyCore.circleChar_def, fourier_one]
+      rw [PolydiscHardyCore.circleChar_def, AddCircle.fourier_one]
     rw [hch, add_comm]
   exact hsub.trans_eq (hcongr.trans hhaar)
 
@@ -121,9 +127,16 @@ theorem mul_norm_rpow_le_disc_lintegral {g : ℂ → ℂ} {c : ℂ} {R p : ℝ} 
       refine (hg.continuousOn.mono fun z hz ↦ ?_).norm.rpow_const fun _ _ ↦ Or.inr hp.le
       rw [Metric.mem_ball, dist_eq_norm]
       exact hz.2.trans_lt hρR
-    have hpolar := TauCeti.integral_annulus_eq_integral_circleMap le_rfl hρ0.le hcont_cl
     have hset_eq : {z : ℂ | 0 ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ ρ} = Metric.closedBall c ρ := by
       ext z; simp [Metric.mem_closedBall, dist_eq_norm]
+    have hint_cb : IntegrableOn (fun z : ℂ ↦ ‖g z‖ ^ p) (Metric.closedBall c ρ) volume := by
+      have hcb : ContinuousOn (fun z : ℂ ↦ ‖g z‖ ^ p) (Metric.closedBall c ρ) := by
+        rwa [← hset_eq]
+      exact hcb.integrableOn_compact (isCompact_closedBall c ρ)
+    have hint_ann : IntegrableOn (fun z : ℂ ↦ ‖g z‖ ^ p)
+        {z : ℂ | 0 ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ ρ} volume := by
+      rwa [hset_eq]
+    have hpolar := TauCeti.integral_annulus_eq_integral_circleMap le_rfl hρ0.le hint_ann
     rw [hset_eq] at hpolar
     have hrad_ge : Real.pi * ρ ^ 2 * ‖g c‖ ^ p ≤
         ∫ r in (0 : ℝ)..ρ, r • ∫ θ in -Real.pi..Real.pi, ‖g (circleMap c r θ)‖ ^ p := by
@@ -157,10 +170,6 @@ theorem mul_norm_rpow_le_disc_lintegral {g : ℂ → ℂ} {c : ℂ} {R p : ℝ} 
           (mul_le_mul_of_nonneg_left
             (norm_rpow_le_circleAverage_of_ball hr_pos hp (hr.2.trans_lt hρR) hg)
             Real.two_pi_pos.le) hr_pos.le
-    have hint_cb : IntegrableOn (fun z : ℂ ↦ ‖g z‖ ^ p) (Metric.closedBall c ρ) volume := by
-      have hcb : ContinuousOn (fun z : ℂ ↦ ‖g z‖ ^ p) (Metric.closedBall c ρ) := by
-        rwa [← hset_eq]
-      exact hcb.integrableOn_compact (isCompact_closedBall c ρ)
     have hsub_cb : Metric.closedBall c ρ ⊆ Metric.ball c R := Metric.closedBall_subset_ball hρR
     calc
       ENNReal.ofReal (Real.pi * ρ ^ 2) * (‖g c‖ₑ ^ p)

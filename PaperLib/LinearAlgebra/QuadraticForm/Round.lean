@@ -30,6 +30,11 @@ with the represented-unit value set `QuadraticMap.unitValueSet Q`.
   `QuadraticForm.IsPfisterNeighborOf.isotropic_tfae`,
   `QuadraticForm.isPfisterNeighborOf_weightedSumSquares_one_one_one_rat`,
   `QuadraticForm.not_isPfisterNeighborOf_weightedSumSquares_one_one_one_rat`.
+
+## References
+
+* Priyabrata Mandal, *Norm Principles for ${\rm Go}(q)$ and ${\rm Spin}(q)$*, arXiv:2608.28286
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

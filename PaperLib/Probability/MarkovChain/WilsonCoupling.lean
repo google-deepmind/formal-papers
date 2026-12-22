@@ -69,10 +69,10 @@ section CouplingDefinition
 
 /-- Adjacent transposition `(i, i + 1)` on `Fin n`. -/
 def swapAdj (n : ℕ) (i : Fin (n - 1)) : Equiv.Perm (Fin n) :=
-  Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩
+  Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩
 
 theorem swapAdj_def (n : ℕ) (i : Fin (n - 1)) :
-    swapAdj n i = Equiv.swap ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ := by
+    swapAdj n i = Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ := by
   unfold swapAdj; rfl
 
 /-- The $\frac{1}{2}$-lazy adjacent transposition transition matrix on `Equiv.Perm (Fin n)`. -/
@@ -95,16 +95,16 @@ theorem lazySwapMatrix_def (n : ℕ) :
 def sortMove (n : ℕ) (i : Fin (n - 1)) (u : Bool) (σ : Equiv.Perm (Fin n)) :
     Equiv.Perm (Fin n) :=
   if u then
-    (if σ ⟨i.1 + 1, by omega⟩ < σ ⟨i.1, by omega⟩ then σ * swapAdj n i else σ)
+    (if σ ⟨i.val + 1, by omega⟩ < σ ⟨i.val, by omega⟩ then σ * swapAdj n i else σ)
   else
-    (if σ ⟨i.1, by omega⟩ < σ ⟨i.1 + 1, by omega⟩ then σ * swapAdj n i else σ)
+    (if σ ⟨i.val, by omega⟩ < σ ⟨i.val + 1, by omega⟩ then σ * swapAdj n i else σ)
 
 theorem sortMove_def (n : ℕ) (i : Fin (n - 1)) (u : Bool) (σ : Equiv.Perm (Fin n)) :
     sortMove n i u σ =
       if u then
-        (if σ ⟨i.1 + 1, by omega⟩ < σ ⟨i.1, by omega⟩ then σ * swapAdj n i else σ)
+        (if σ ⟨i.val + 1, by omega⟩ < σ ⟨i.val, by omega⟩ then σ * swapAdj n i else σ)
       else
-        (if σ ⟨i.1, by omega⟩ < σ ⟨i.1 + 1, by omega⟩ then σ * swapAdj n i else σ) := by
+        (if σ ⟨i.val, by omega⟩ < σ ⟨i.val + 1, by omega⟩ then σ * swapAdj n i else σ) := by
   unfold sortMove; rfl
 
 /-- Monotone pair transition matrix `K_n` on `Equiv.Perm (Fin n) × Equiv.Perm (Fin n)` choosing
@@ -126,11 +126,11 @@ theorem wilsonCouplingMatrix_def (n : ℕ) :
 
 /-- Threshold height `H_k(σ, m) = #{a < m : σ a ≤ k}`. -/
 def thresholdHeight (n : ℕ) (k : ℕ) (σ : Equiv.Perm (Fin n)) (m : ℕ) : ℕ :=
-  (Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ (σ a).1 ≤ k).card
+  (Finset.univ.filter fun a : Fin n ↦ a.val < m ∧ (σ a).val ≤ k).card
 
 theorem thresholdHeight_def (n : ℕ) (k : ℕ) (σ : Equiv.Perm (Fin n)) (m : ℕ) :
     thresholdHeight n k σ m =
-      (Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ (σ a).1 ≤ k).card := by
+      (Finset.univ.filter fun a : Fin n ↦ a.val < m ∧ (σ a).val ≤ k).card := by
   unfold thresholdHeight; rfl
 
 /-- Componentwise threshold height order `σ ⪯ τ`: for all `k < n - 1` and all `m ≤ n`,
@@ -197,13 +197,13 @@ private lemma bool_sortMove_indicator_sum {n : ℕ} (i : Fin (n - 1))
     (∑ u : Bool, if sortMove n i u σ = σ' then (1 : ℝ) else 0) =
       (if σ = σ' then (1 : ℝ) else 0) + (if σ * swapAdj n i = σ' then (1 : ℝ) else 0) := by
   rw [Fintype.sum_bool]
-  have hne : σ ⟨i.1, by omega⟩ ≠ σ ⟨i.1 + 1, by omega⟩ :=
+  have hne : σ ⟨i.val, by omega⟩ ≠ σ ⟨i.val + 1, by omega⟩ :=
     σ.injective.ne (Fin.ne_of_val_ne (by dsimp; omega))
   simp only [sortMove_def, ↓reduceIte]
   rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hn : ¬ σ ⟨i.1 + 1, by omega⟩ < σ ⟨i.1, by omega⟩ := lt_asymm hlt
+  · have hn : ¬ σ ⟨i.val + 1, by omega⟩ < σ ⟨i.val, by omega⟩ := lt_asymm hlt
     simp [hlt, hn]
-  · have hn : ¬ σ ⟨i.1, by omega⟩ < σ ⟨i.1 + 1, by omega⟩ := lt_asymm hgt
+  · have hn : ¬ σ ⟨i.val, by omega⟩ < σ ⟨i.val + 1, by omega⟩ := lt_asymm hgt
     simp [hgt, hn, add_comm]
 
 private lemma wilsonCouplingMatrix_fst_marginal {n : ℕ} (hn : 2 ≤ n)
@@ -313,21 +313,21 @@ theorem thresholdHeight_zero (n k : ℕ) (σ : Equiv.Perm (Fin n)) :
 private lemma thresholdHeight_succ (n k : ℕ) (σ : Equiv.Perm (Fin n)) (m : ℕ) :
     thresholdHeight n k σ (m + 1) =
       thresholdHeight n k σ m +
-        if hm : m < n then (if (σ ⟨m, hm⟩).1 ≤ k then 1 else 0) else 0 := by
+        if hm : m < n then (if (σ ⟨m, hm⟩).val ≤ k then 1 else 0) else 0 := by
   classical
   rw [thresholdHeight_def, thresholdHeight_def]
   by_cases hm : m < n
   · simp only [hm, ↓reduceDIte]
-    let s : Finset (Fin n) := Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ (σ a).1 ≤ k
-    by_cases hval : (σ ⟨m, hm⟩).1 ≤ k
+    let s : Finset (Fin n) := Finset.univ.filter fun a : Fin n ↦ a.val < m ∧ (σ a).val ≤ k
+    by_cases hval : (σ ⟨m, hm⟩).val ≤ k
     · simp only [hval, ↓reduceIte]
-      have hset : (Finset.univ.filter fun a : Fin n ↦ a.1 < m + 1 ∧ (σ a).1 ≤ k) =
+      have hset : (Finset.univ.filter fun a : Fin n ↦ a.val < m + 1 ∧ (σ a).val ≤ k) =
           insert ⟨m, hm⟩ s := by
         ext a
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, s]
         constructor
         · rintro ⟨ha1, ha2⟩
-          by_cases ham : a.1 = m
+          by_cases ham : a.val = m
           · left; exact Fin.ext ham
           · right; exact ⟨by omega, ha2⟩
         · rintro (rfl | ⟨ha1, ha2⟩)
@@ -345,7 +345,7 @@ private lemma thresholdHeight_succ (n k : ℕ) (σ : Equiv.Perm (Fin n)) (m : �
       · rintro ⟨ha1, ha2⟩
         refine ⟨?_, ha2⟩
         by_contra hge
-        have ham : a.1 = m := by omega
+        have ham : a.val = m := by omega
         have heq : a = ⟨m, hm⟩ := Fin.ext ham
         exact hval (heq ▸ ha2)
       · rintro ⟨ha1, ha2⟩
@@ -356,7 +356,7 @@ private lemma thresholdHeight_succ (n k : ℕ) (σ : Equiv.Perm (Fin n)) (m : �
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
     · rintro ⟨ha1, ha2⟩
-      have ha_n : a.1 < n := a.2
+      have ha_n : a.val < n := a.isLt
       exact ⟨by omega, ha2⟩
     · rintro ⟨ha1, ha2⟩
       exact ⟨by omega, ha2⟩
@@ -364,12 +364,12 @@ private lemma thresholdHeight_succ (n k : ℕ) (σ : Equiv.Perm (Fin n)) (m : �
 private lemma thresholdHeight_n_eq_add_one {n k : ℕ} (hk : k < n) (σ : Equiv.Perm (Fin n)) :
     thresholdHeight n k σ n = k + 1 := by
   rw [thresholdHeight_def]
-  have hflt : (Finset.univ.filter fun a : Fin n ↦ a.1 < n ∧ (σ a).1 ≤ k) =
-      Finset.univ.filter fun a : Fin n ↦ (σ a).1 ≤ k := by
-    ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right a.2]
+  have hflt : (Finset.univ.filter fun a : Fin n ↦ a.val < n ∧ (σ a).val ≤ k) =
+      Finset.univ.filter fun a : Fin n ↦ (σ a).val ≤ k := by
+    ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right a.isLt]
   rw [hflt]
-  have himg : ((Finset.univ.filter fun a : Fin n ↦ (σ a).1 ≤ k).image σ) =
-      Finset.univ.filter fun b : Fin n ↦ b.1 ≤ k := by
+  have himg : ((Finset.univ.filter fun a : Fin n ↦ (σ a).val ≤ k).image σ) =
+      Finset.univ.filter fun b : Fin n ↦ b.val ≤ k := by
     ext b
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
@@ -378,15 +378,16 @@ private lemma thresholdHeight_n_eq_add_one {n k : ℕ} (hk : k < n) (σ : Equiv.
   have hcard1 := congrArg Finset.card himg
   rw [Finset.card_image_of_injective _ σ.injective] at hcard1
   rw [hcard1]
-  have hbij : (Finset.univ.filter fun b : Fin n ↦ b.1 ≤ k).card = (Finset.range (k + 1)).card := by
-    refine Finset.card_nbij' (fun b ↦ b.1) (fun j ↦ if hj : j < n then ⟨j, hj⟩ else ⟨0, by omega⟩)
+  have hbij : (Finset.univ.filter fun b : Fin n ↦ b.val ≤ k).card =
+      (Finset.range (k + 1)).card := by
+    refine Finset.card_nbij' (fun b ↦ b.val) (fun j ↦ if hj : j < n then ⟨j, hj⟩ else ⟨0, by omega⟩)
       ?_ ?_ ?_ ?_
     · intro b hb; simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at hb ⊢; omega
     · intro j hj; simp only [Finset.mem_coe, Finset.mem_range, Finset.mem_filter] at hj ⊢
       have hj_n : j < n := by omega
       simp [hj_n]; omega
     · intro b hb; simp only [Finset.mem_coe, Finset.mem_filter] at hb ⊢
-      ext; simp [b.2]
+      ext; simp [b.isLt]
     · intro j hj; simp only [Finset.mem_coe, Finset.mem_range] at hj
       have hj_n : j < n := by omega
       simp [hj_n]
@@ -403,13 +404,13 @@ theorem bruhatLe_antisymm {n : ℕ} {σ τ : Equiv.Perm (Fin n)}
       have heqH : ∀ k : ℕ, k < n - 1 → ∀ m : ℕ, m ≤ n →
           thresholdHeight n k σ m = thresholdHeight n k τ m := fun k hk m hm ↦
         le_antisymm (h1 k hk m hm) (h2 k hk m hm)
-      have hind : ∀ (a : Fin n) (k : ℕ), k < n - 1 → ((σ a).1 ≤ k ↔ (τ a).1 ≤ k) := by
+      have hind : ∀ (a : Fin n) (k : ℕ), k < n - 1 → ((σ a).val ≤ k ↔ (τ a).val ≤ k) := by
         intro a k hk
-        have hstep1 := heqH k hk (a.1 + 1) (by omega)
-        have hstep0 := heqH k hk a.1 (by omega)
+        have hstep1 := heqH k hk (a.val + 1) (by omega)
+        have hstep0 := heqH k hk a.val (by omega)
         rw [thresholdHeight_succ, thresholdHeight_succ, hstep0] at hstep1
-        simp only [a.2, ↓reduceDIte] at hstep1
-        by_cases hσ : (σ a).1 ≤ k <;> by_cases hτ : (τ a).1 ≤ k <;>
+        simp only [a.isLt, ↓reduceDIte] at hstep1
+        by_cases hσ : (σ a).val ≤ k <;> by_cases hτ : (τ a).val ≤ k <;>
           simp only [hσ, hτ, ↓reduceIte] at hstep1
         · exact ⟨fun _ ↦ hτ, fun _ ↦ hσ⟩
         · omega
@@ -418,59 +419,60 @@ theorem bruhatLe_antisymm {n : ℕ} {σ τ : Equiv.Perm (Fin n)}
       ext a
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hk : (σ a).1 < n - 1 := by omega
-        have := (hind a (σ a).1 hk).mp le_rfl
+      · have hk : (σ a).val < n - 1 := by omega
+        have := (hind a (σ a).val hk).mp le_rfl
         omega
-      · have hk : (τ a).1 < n - 1 := by omega
-        have := (hind a (τ a).1 hk).mpr le_rfl
+      · have hk : (τ a).val < n - 1 := by omega
+        have := (hind a (τ a).val hk).mpr le_rfl
         omega
 
 /-- Every permutation satisfies `bruhatLe n σ 1` (`1` is the top element). -/
 theorem bruhatLe_one {n : ℕ} (σ : Equiv.Perm (Fin n)) : bruhatLe n σ 1 := by
   intro k hk m hm
   rw [thresholdHeight_def, thresholdHeight_def]
-  have hsub1 : (Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ (σ a).1 ≤ k).card ≤ m := by
-    have hle : (Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ (σ a).1 ≤ k).card ≤
-        (Finset.univ.filter fun a : Fin n ↦ a.1 < m).card := by
+  have hsub1 : (Finset.univ.filter fun a : Fin n ↦ a.val < m ∧ (σ a).val ≤ k).card ≤ m := by
+    have hle : (Finset.univ.filter fun a : Fin n ↦ a.val < m ∧ (σ a).val ≤ k).card ≤
+        (Finset.univ.filter fun a : Fin n ↦ a.val < m).card := by
       refine Finset.card_le_card (Finset.subset_iff.mpr fun a ha ↦ ?_)
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
       exact ha.1
     refine le_trans hle ?_
-    calc (Finset.univ.filter fun a : Fin n ↦ a.1 < m).card
+    calc (Finset.univ.filter fun a : Fin n ↦ a.val < m).card
         ≤ (Finset.range m).card := by
-          refine Finset.card_le_card_of_injOn (fun a ↦ a.1)
+          refine Finset.card_le_card_of_injOn (fun a ↦ a.val)
             (fun a ha ↦ by
               simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at ha ⊢
               exact ha.2)
             (fun a₁ _ a₂ _ h ↦ Fin.ext h)
       _ = m := Finset.card_range m
-  have hsub2 : (Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ (σ a).1 ≤ k).card ≤ k + 1 := by
-    have hle : (Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ (σ a).1 ≤ k).card ≤
-        (Finset.univ.filter fun a : Fin n ↦ (σ a).1 ≤ k).card := by
+  have hsub2 : (Finset.univ.filter fun a : Fin n ↦ a.val < m ∧ (σ a).val ≤ k).card ≤ k + 1 := by
+    have hle : (Finset.univ.filter fun a : Fin n ↦ a.val < m ∧ (σ a).val ≤ k).card ≤
+        (Finset.univ.filter fun a : Fin n ↦ (σ a).val ≤ k).card := by
       refine Finset.card_le_card (Finset.subset_iff.mpr fun a ha ↦ ?_)
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
       exact ha.2
     refine le_trans hle ?_
-    calc (Finset.univ.filter fun a : Fin n ↦ (σ a).1 ≤ k).card
+    calc (Finset.univ.filter fun a : Fin n ↦ (σ a).val ≤ k).card
         ≤ (Finset.range (k + 1)).card := by
-          refine Finset.card_le_card_of_injOn (fun a ↦ (σ a).1)
+          refine Finset.card_le_card_of_injOn (fun a ↦ (σ a).val)
             (fun a ha ↦ by
               simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at ha ⊢
               omega)
             (fun a₁ _ a₂ _ h ↦ σ.injective (Fin.ext h))
       _ = k + 1 := Finset.card_range (k + 1)
   have heq1 :
-      (Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ ((1 : Equiv.Perm (Fin n)) a).1 ≤ k).card =
+      (Finset.univ.filter fun a : Fin n ↦ a.val < m ∧ ((1 : Equiv.Perm (Fin n)) a).val ≤ k).card =
         min m (k + 1) := by
-    have hfilt : (Finset.univ.filter fun a : Fin n ↦ a.1 < m ∧ ((1 : Equiv.Perm (Fin n)) a).1 ≤ k) =
-        Finset.univ.filter fun a : Fin n ↦ a.1 < min m (k + 1) := by
+    have hfilt : (Finset.univ.filter fun a : Fin n ↦ a.val < m ∧
+        ((1 : Equiv.Perm (Fin n)) a).val ≤ k) =
+        Finset.univ.filter fun a : Fin n ↦ a.val < min m (k + 1) := by
       ext a
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, lt_min_iff]
-      change (a.1 < m ∧ a.1 ≤ k) ↔ (a.1 < m ∧ a.1 < k + 1)
+      change (a.val < m ∧ a.val ≤ k) ↔ (a.val < m ∧ a.val < k + 1)
       omega
     rw [hfilt]
     conv_rhs => rw [← Finset.card_range (min m (k + 1))]
-    refine Finset.card_nbij' (fun a : Fin n ↦ a.1)
+    refine Finset.card_nbij' (fun a : Fin n ↦ a.val)
       (fun j : ℕ ↦ if hj : j < n then ⟨j, hj⟩ else ⟨0, by omega⟩) ?_ ?_ ?_ ?_
     · intro a ha
       rw [Finset.mem_coe, Finset.mem_filter] at ha
@@ -481,7 +483,7 @@ theorem bruhatLe_one {n : ℕ} (σ : Equiv.Perm (Fin n)) : bruhatLe n σ 1 := by
       have hj_n : j < n := by omega
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, hj_n, ↓reduceDIte]
       exact hj
-    · intro a _; simp [a.2]
+    · intro a _; simp [a.isLt]
     · intro j hj
       rw [Finset.mem_coe, Finset.mem_range] at hj
       have hj_n : j < n := by omega
@@ -490,16 +492,16 @@ theorem bruhatLe_one {n : ℕ} (σ : Equiv.Perm (Fin n)) : bruhatLe n σ 1 := by
   exact le_min hsub1 hsub2
 
 private lemma sortMove_apply_of_ne {n : ℕ} (i : Fin (n - 1)) (u : Bool)
-    (σ : Equiv.Perm (Fin n)) {x : Fin n} (hx0 : x.1 ≠ i.1) (hx1 : x.1 ≠ i.1 + 1) :
+    (σ : Equiv.Perm (Fin n)) {x : Fin n} (hx0 : x.val ≠ i.val) (hx1 : x.val ≠ i.val + 1) :
     sortMove n i u σ x = σ x := by
-  have hne0 : x ≠ ⟨i.1, by omega⟩ := Fin.ne_of_val_ne hx0
-  have hne1 : x ≠ ⟨i.1 + 1, by omega⟩ := Fin.ne_of_val_ne hx1
+  have hne0 : x ≠ ⟨i.val, by omega⟩ := Fin.ne_of_val_ne hx0
+  have hne1 : x ≠ ⟨i.val + 1, by omega⟩ := Fin.ne_of_val_ne hx1
   rw [sortMove_def]
   split_ifs <;> simp [swapAdj_def, Equiv.swap_apply_of_ne_of_ne hne0 hne1]
 
 private lemma sortMove_true_left {n : ℕ} (i : Fin (n - 1)) (σ : Equiv.Perm (Fin n)) :
-    sortMove n i true σ ⟨i.1, by omega⟩ =
-      min (σ ⟨i.1, by omega⟩) (σ ⟨i.1 + 1, by omega⟩) := by
+    sortMove n i true σ ⟨i.val, by omega⟩ =
+      min (σ ⟨i.val, by omega⟩) (σ ⟨i.val + 1, by omega⟩) := by
   rw [sortMove_def]
   simp only [↓reduceIte]
   split_ifs with h
@@ -508,8 +510,8 @@ private lemma sortMove_true_left {n : ℕ} (i : Fin (n - 1)) (σ : Equiv.Perm (F
   · exact (min_eq_left (le_of_not_gt h)).symm
 
 private lemma sortMove_false_left {n : ℕ} (i : Fin (n - 1)) (σ : Equiv.Perm (Fin n)) :
-    sortMove n i false σ ⟨i.1, by omega⟩ =
-      max (σ ⟨i.1, by omega⟩) (σ ⟨i.1 + 1, by omega⟩) := by
+    sortMove n i false σ ⟨i.val, by omega⟩ =
+      max (σ ⟨i.val, by omega⟩) (σ ⟨i.val + 1, by omega⟩) := by
   rw [sortMove_def]
   simp only [Bool.false_eq_true, ↓reduceIte]
   split_ifs with h
@@ -519,117 +521,119 @@ private lemma sortMove_false_left {n : ℕ} (i : Fin (n - 1)) (σ : Equiv.Perm (
 
 private lemma sortMove_pair_sum_indicator {n : ℕ} (i : Fin (n - 1)) (u : Bool)
     (σ : Equiv.Perm (Fin n)) (k : ℕ) :
-    (if (sortMove n i u σ ⟨i.1, by omega⟩).1 ≤ k then 1 else 0) +
-      (if (sortMove n i u σ ⟨i.1 + 1, by omega⟩).1 ≤ k then 1 else 0) =
-      (if (σ ⟨i.1, by omega⟩).1 ≤ k then 1 else 0) +
-        (if (σ ⟨i.1 + 1, by omega⟩).1 ≤ k then 1 else 0) := by
+    (if (sortMove n i u σ ⟨i.val, by omega⟩).val ≤ k then 1 else 0) +
+      (if (sortMove n i u σ ⟨i.val + 1, by omega⟩).val ≤ k then 1 else 0) =
+      (if (σ ⟨i.val, by omega⟩).val ≤ k then 1 else 0) +
+        (if (σ ⟨i.val + 1, by omega⟩).val ≤ k then 1 else 0) := by
   cases u <;> rw [sortMove_def]
   · simp only [Bool.false_eq_true, ↓reduceIte]
-    by_cases h : σ ⟨i.1, by omega⟩ < σ ⟨i.1 + 1, by omega⟩
+    by_cases h : σ ⟨i.val, by omega⟩ < σ ⟨i.val + 1, by omega⟩
     · simp only [h, ↓reduceIte, Equiv.Perm.mul_apply, swapAdj_def,
         Equiv.swap_apply_left, Equiv.swap_apply_right]
       rw [add_comm]
     · simp only [h, ↓reduceIte]
   · simp only [↓reduceIte]
-    by_cases h : σ ⟨i.1 + 1, by omega⟩ < σ ⟨i.1, by omega⟩
+    by_cases h : σ ⟨i.val + 1, by omega⟩ < σ ⟨i.val, by omega⟩
     · simp only [h, ↓reduceIte, Equiv.Perm.mul_apply, swapAdj_def,
         Equiv.swap_apply_left, Equiv.swap_apply_right]
       rw [add_comm]
     · simp only [h, ↓reduceIte]
 
 private lemma thresholdHeight_sortMove_ne {n : ℕ} (i : Fin (n - 1)) (u : Bool)
-    (σ : Equiv.Perm (Fin n)) (k m : ℕ) (hm : m ≠ i.1 + 1) :
+    (σ : Equiv.Perm (Fin n)) (k m : ℕ) (hm : m ≠ i.val + 1) :
     thresholdHeight n k (sortMove n i u σ) m = thresholdHeight n k σ m := by
   rcases lt_or_gt_of_ne hm with hlt | hgt
-  · have hle : m ≤ i.1 := by omega
+  · have hle : m ≤ i.val := by omega
     rw [thresholdHeight_def, thresholdHeight_def]
     congr 1; ext a
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    by_cases ham : a.1 < m
+    by_cases ham : a.val < m
     · rw [sortMove_apply_of_ne i u σ (by omega) (by omega)]
     · simp [ham]
-  · have hge : i.1 + 2 ≤ m := by omega
+  · have hge : i.val + 2 ≤ m := by omega
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le' hge
     subst hd
     clear hgt hm hge
     induction d with
     | zero =>
         rw [zero_add]
-        have hL := thresholdHeight_succ n k (sortMove n i u σ) (i.1 + 1)
-        rw [thresholdHeight_succ n k (sortMove n i u σ) i.1] at hL
-        have hR := thresholdHeight_succ n k σ (i.1 + 1)
-        rw [thresholdHeight_succ n k σ i.1] at hR
+        have hL := thresholdHeight_succ n k (sortMove n i u σ) (i.val + 1)
+        rw [thresholdHeight_succ n k (sortMove n i u σ) i.val] at hL
+        have hR := thresholdHeight_succ n k σ (i.val + 1)
+        rw [thresholdHeight_succ n k σ i.val] at hR
         rw [hL, hR]
-        have hi0 : thresholdHeight n k (sortMove n i u σ) i.1 = thresholdHeight n k σ i.1 := by
+        have hi0 : thresholdHeight n k (sortMove n i u σ) i.val = thresholdHeight n k σ i.val := by
           rw [thresholdHeight_def, thresholdHeight_def]
           congr 1; ext a
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          by_cases hai : a.1 < i.1
+          by_cases hai : a.val < i.val
           · rw [sortMove_apply_of_ne i u σ (by omega) (by omega)]
           · simp [hai]
-        have hi_lt : i.1 < n := by omega
-        have hi1_lt : i.1 + 1 < n := by omega
+        have hi_lt : i.val < n := by omega
+        have hi1_lt : i.val + 1 < n := by omega
         simp only [hi0, hi_lt, hi1_lt, ↓reduceDIte, add_assoc]
         congr 1
         exact sortMove_pair_sum_indicator i u σ k
     | succ d ih =>
-        rw [show d + 1 + (i.1 + 2) = (d + (i.1 + 2)) + 1 by omega]
-        rw [thresholdHeight_succ n k (sortMove n i u σ) (d + (i.1 + 2)),
-          thresholdHeight_succ n k σ (d + (i.1 + 2)), ih]
+        rw [show d + 1 + (i.val + 2) = (d + (i.val + 2)) + 1 by omega]
+        rw [thresholdHeight_succ n k (sortMove n i u σ) (d + (i.val + 2)),
+          thresholdHeight_succ n k σ (d + (i.val + 2)), ih]
         congr 1
-        by_cases hlt2 : d + (i.1 + 2) < n
+        by_cases hlt2 : d + (i.val + 2) < n
         · simp only [hlt2, ↓reduceDIte]
           rw [sortMove_apply_of_ne i u σ (by dsimp; omega) (by dsimp; omega)]
         · simp only [hlt2, ↓reduceDIte]
 
 private lemma thresholdHeight_sortMove_true {n : ℕ} (i : Fin (n - 1))
     (σ : Equiv.Perm (Fin n)) (k : ℕ) :
-    thresholdHeight n k (sortMove n i true σ) (i.1 + 1) =
-      min (thresholdHeight n k σ i.1 + 1) (thresholdHeight n k σ (i.1 + 2)) := by
-  have h1 := thresholdHeight_succ n k (sortMove n i true σ) i.1
-  have h0 : thresholdHeight n k (sortMove n i true σ) i.1 = thresholdHeight n k σ i.1 :=
-    thresholdHeight_sortMove_ne i true σ k i.1 (by omega)
+    thresholdHeight n k (sortMove n i true σ) (i.val + 1) =
+      min (thresholdHeight n k σ i.val + 1) (thresholdHeight n k σ (i.val + 2)) := by
+  have h1 := thresholdHeight_succ n k (sortMove n i true σ) i.val
+  have h0 : thresholdHeight n k (sortMove n i true σ) i.val = thresholdHeight n k σ i.val :=
+    thresholdHeight_sortMove_ne i true σ k i.val (by omega)
   rw [h0] at h1
-  have h2 := thresholdHeight_succ n k σ (i.1 + 1)
-  have h3 := thresholdHeight_succ n k σ i.1
+  have h2 := thresholdHeight_succ n k σ (i.val + 1)
+  have h3 := thresholdHeight_succ n k σ i.val
   rw [h3] at h2
-  have hi_lt : i.1 < n := by omega
-  have hi1_lt : i.1 + 1 < n := by omega
+  have hi_lt : i.val < n := by omega
+  have hi1_lt : i.val + 1 < n := by omega
   simp only [hi_lt, hi1_lt, ↓reduceDIte] at h1 h2
   rw [h1, h2, sortMove_true_left]
   simp only [Fin.val_min]
-  by_cases hA : (σ ⟨i.1, by omega⟩).1 ≤ k <;> by_cases hB : (σ ⟨i.1 + 1, by omega⟩).1 ≤ k <;>
+  by_cases hA : (σ ⟨i.val, by omega⟩).val ≤ k <;> by_cases hB : (σ ⟨i.val + 1, by omega⟩).val ≤
+      k <;>
     simp [hA, hB, min_le_iff]
 
 private lemma thresholdHeight_sortMove_false {n : ℕ} (i : Fin (n - 1))
     (σ : Equiv.Perm (Fin n)) (k : ℕ) :
-    thresholdHeight n k (sortMove n i false σ) (i.1 + 1) =
-      max (thresholdHeight n k σ i.1) (thresholdHeight n k σ (i.1 + 2) - 1) := by
-  have h1 := thresholdHeight_succ n k (sortMove n i false σ) i.1
-  have h0 : thresholdHeight n k (sortMove n i false σ) i.1 = thresholdHeight n k σ i.1 :=
-    thresholdHeight_sortMove_ne i false σ k i.1 (by omega)
+    thresholdHeight n k (sortMove n i false σ) (i.val + 1) =
+      max (thresholdHeight n k σ i.val) (thresholdHeight n k σ (i.val + 2) - 1) := by
+  have h1 := thresholdHeight_succ n k (sortMove n i false σ) i.val
+  have h0 : thresholdHeight n k (sortMove n i false σ) i.val = thresholdHeight n k σ i.val :=
+    thresholdHeight_sortMove_ne i false σ k i.val (by omega)
   rw [h0] at h1
-  have h2 := thresholdHeight_succ n k σ (i.1 + 1)
-  have h3 := thresholdHeight_succ n k σ i.1
+  have h2 := thresholdHeight_succ n k σ (i.val + 1)
+  have h3 := thresholdHeight_succ n k σ i.val
   rw [h3] at h2
-  have hi_lt : i.1 < n := by omega
-  have hi1_lt : i.1 + 1 < n := by omega
+  have hi_lt : i.val < n := by omega
+  have hi1_lt : i.val + 1 < n := by omega
   simp only [hi_lt, hi1_lt, ↓reduceDIte] at h1 h2
   rw [h1, h2, sortMove_false_left]
   simp only [Fin.val_max]
-  by_cases hA : (σ ⟨i.1, by omega⟩).1 ≤ k <;> by_cases hB : (σ ⟨i.1 + 1, by omega⟩).1 ≤ k <;>
+  by_cases hA : (σ ⟨i.val, by omega⟩).val ≤ k <;> by_cases hB : (σ ⟨i.val + 1, by omega⟩).val ≤
+      k <;>
     simp [hA, hB, max_le_iff]
 
 /-- Exact expectation identity on height at position `i + 1`:
 `H_k(Φ_{i, true} σ, i + 1) + H_k(Φ_{i, false} σ, i + 1) = H_k(σ, i) + H_k(σ, i + 2)`. -/
 theorem thresholdHeight_sortMove_true_add_false {n : ℕ} (i : Fin (n - 1))
     (σ : Equiv.Perm (Fin n)) (k : ℕ) :
-    thresholdHeight n k (sortMove n i true σ) (i.1 + 1) +
-      thresholdHeight n k (sortMove n i false σ) (i.1 + 1) =
-      thresholdHeight n k σ i.1 + thresholdHeight n k σ (i.1 + 2) := by
+    thresholdHeight n k (sortMove n i true σ) (i.val + 1) +
+      thresholdHeight n k (sortMove n i false σ) (i.val + 1) =
+      thresholdHeight n k σ i.val + thresholdHeight n k σ (i.val + 2) := by
   rw [thresholdHeight_sortMove_true, thresholdHeight_sortMove_false]
-  have hle : thresholdHeight n k σ i.1 ≤ thresholdHeight n k σ (i.1 + 2) := by
-    rw [thresholdHeight_succ n k σ (i.1 + 1), thresholdHeight_succ n k σ i.1]
+  have hle : thresholdHeight n k σ i.val ≤ thresholdHeight n k σ (i.val + 2) := by
+    rw [thresholdHeight_succ n k σ (i.val + 1), thresholdHeight_succ n k σ i.val]
     omega
   omega
 
@@ -637,16 +641,16 @@ theorem thresholdHeight_sortMove_true_add_false {n : ℕ} (i : Fin (n - 1))
 theorem bruhatLe_sortMove {n : ℕ} (i : Fin (n - 1)) (u : Bool) {σ τ : Equiv.Perm (Fin n)}
     (hστ : bruhatLe n σ τ) : bruhatLe n (sortMove n i u σ) (sortMove n i u τ) := by
   intro k hk m hm
-  by_cases hmi : m = i.1 + 1
+  by_cases hmi : m = i.val + 1
   · subst hmi
     cases u
     · rw [thresholdHeight_sortMove_false, thresholdHeight_sortMove_false]
-      have hi0 := hστ k hk i.1 (by omega)
-      have hi2 := hστ k hk (i.1 + 2) (by omega)
+      have hi0 := hστ k hk i.val (by omega)
+      have hi2 := hστ k hk (i.val + 2) (by omega)
       omega
     · rw [thresholdHeight_sortMove_true, thresholdHeight_sortMove_true]
-      have hi0 := hστ k hk i.1 (by omega)
-      have hi2 := hστ k hk (i.1 + 2) (by omega)
+      have hi0 := hστ k hk i.val (by omega)
+      have hi2 := hστ k hk (i.val + 2) (by omega)
       omega
   · rw [thresholdHeight_sortMove_ne i u σ k m hmi, thresholdHeight_sortMove_ne i u τ k m hmi]
     exact hστ k hk m hm
@@ -722,12 +726,12 @@ theorem parabolicWeight_def (n m : ℕ) :
 /-- Parabolic threshold-height discrepancy potential `Ψ_n(σ, τ)` over pairs `(σ, τ)` in `S_n`. -/
 def heightPotential (n : ℕ) (σ τ : Equiv.Perm (Fin n)) : ℝ :=
   ∑ k : Fin (n - 1), ∑ m ∈ Finset.Icc 1 (n - 1),
-    parabolicWeight n m * ((thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ))
+    parabolicWeight n m * ((thresholdHeight n k.val τ m : ℝ) - (thresholdHeight n k.val σ m : ℝ))
 
 theorem heightPotential_def (n : ℕ) (σ τ : Equiv.Perm (Fin n)) :
     heightPotential n σ τ = ∑ k : Fin (n - 1), ∑ m ∈ Finset.Icc 1 (n - 1),
       parabolicWeight n m *
-        ((thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ)) := by
+        ((thresholdHeight n k.val τ m : ℝ) - (thresholdHeight n k.val σ m : ℝ)) := by
   unfold heightPotential; rfl
 
 @[simp]
@@ -793,7 +797,7 @@ private lemma heightPotential_nonneg {n : ℕ} (hn : 2 ≤ n) {σ τ : Equiv.Per
       linarith
     exact mul_nonneg hm1 hm2
   · rw [Finset.mem_Icc] at hm
-    have hle := hστ k.1 k.2 m (by omega)
+    have hle := hστ k.val k.isLt m (by omega)
     exact sub_nonneg.mpr (Nat.cast_le.mpr hle)
 
 private lemma indicator_ne_le_heightPotential {n : ℕ} (hn : 2 ≤ n)
@@ -825,10 +829,11 @@ private lemma indicator_ne_le_heightPotential {n : ℕ} (hn : 2 ≤ n)
       rw [heightPotential_def]
       refine le_trans ?_
         (Finset.single_le_sum (f := fun j : Fin (n - 1) ↦ ∑ r ∈ Finset.Icc 1 (n - 1),
-          parabolicWeight n r * ((thresholdHeight n j.1 τ r : ℝ) - (thresholdHeight n j.1 σ r : ℝ)))
+          parabolicWeight n r * ((thresholdHeight n j.val τ r : ℝ) -
+              (thresholdHeight n j.val σ r : ℝ)))
           (fun j _ ↦ Finset.sum_nonneg fun r hr ↦ by
             rw [Finset.mem_Icc] at hr
-            refine mul_nonneg ?_ (sub_nonneg.mpr (Nat.cast_le.mpr (hστ j.1 j.2 r (by omega))))
+            refine mul_nonneg ?_ (sub_nonneg.mpr (Nat.cast_le.mpr (hστ j.val j.isLt r (by omega))))
             rw [parabolicWeight_def]
             have h1 : (0 : ℝ) ≤ r := Nat.cast_nonneg r
             have h2 : (r : ℝ) ≤ n := by exact_mod_cast (by omega : r ≤ n)
@@ -860,7 +865,8 @@ private lemma heightPotential_le_pow_five {n : ℕ} (hn : 2 ≤ n)
     heightPotential n σ τ ≤ (n : ℝ) ^ 5 := by
   rw [heightPotential_def]
   have hterm : ∀ k : Fin (n - 1), ∀ m ∈ Finset.Icc 1 (n - 1),
-      parabolicWeight n m * ((thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ)) ≤
+      parabolicWeight n m * ((thresholdHeight n k.val τ m : ℝ) -
+          (thresholdHeight n k.val σ m : ℝ)) ≤
         (n : ℝ) ^ 3 := by
     intro k m hm
     rw [Finset.mem_Icc] at hm
@@ -868,22 +874,22 @@ private lemma heightPotential_le_pow_five {n : ℕ} (hn : 2 ≤ n)
       have h4 := parabolicWeight_four_mul_le n m
       have hn0 : (0 : ℝ) ≤ (n : ℝ) ^ 2 := by positivity
       linarith
-    have hH_le : thresholdHeight n k.1 τ m ≤ n := by
+    have hH_le : thresholdHeight n k.val τ m ≤ n := by
       rw [thresholdHeight_def]
       exact le_trans (Finset.card_le_univ _) (by simp)
-    have hdiff : (thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ) ≤ n := by
-      have h1 : (thresholdHeight n k.1 τ m : ℝ) ≤ n := by exact_mod_cast hH_le
-      have h2 : (0 : ℝ) ≤ thresholdHeight n k.1 σ m := Nat.cast_nonneg _
+    have hdiff : (thresholdHeight n k.val τ m : ℝ) - (thresholdHeight n k.val σ m : ℝ) ≤ n := by
+      have h1 : (thresholdHeight n k.val τ m : ℝ) ≤ n := by exact_mod_cast hH_le
+      have h2 : (0 : ℝ) ≤ thresholdHeight n k.val σ m := Nat.cast_nonneg _
       linarith
-    have hdiff_nn : 0 ≤ (thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ) :=
-      sub_nonneg.mpr (Nat.cast_le.mpr (hστ k.1 k.2 m (by omega)))
+    have hdiff_nn : 0 ≤ (thresholdHeight n k.val τ m : ℝ) - (thresholdHeight n k.val σ m : ℝ) :=
+      sub_nonneg.mpr (Nat.cast_le.mpr (hστ k.val k.isLt m (by omega)))
     calc parabolicWeight n m *
-            ((thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ))
+            ((thresholdHeight n k.val τ m : ℝ) - (thresholdHeight n k.val σ m : ℝ))
         ≤ (n : ℝ) ^ 2 * (n : ℝ) := mul_le_mul hw hdiff hdiff_nn (by positivity)
       _ = (n : ℝ) ^ 3 := by ring
   have hinner : ∀ k : Fin (n - 1),
       (∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m *
-        ((thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ))) ≤ (n : ℝ) ^ 4 := by
+        ((thresholdHeight n k.val τ m : ℝ) - (thresholdHeight n k.val σ m : ℝ))) ≤ (n : ℝ) ^ 4 := by
     intro k
     calc ∑ m ∈ Finset.Icc 1 (n - 1), _
         ≤ ∑ _m ∈ Finset.Icc 1 (n - 1), (n : ℝ) ^ 3 := Finset.sum_le_sum fun m hm ↦ hterm k m hm
@@ -950,74 +956,76 @@ theorem heightPotential_step_expectation_le {n : ℕ} (hn : 2 ≤ n)
   have hk_sum : ∀ k : Fin (n - 1),
       (∑ i : Fin (n - 1),
         ((∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m *
-            ((thresholdHeight n k.1 (sortMove n i true τ) m : ℝ) -
-              (thresholdHeight n k.1 (sortMove n i true σ) m : ℝ))) +
+            ((thresholdHeight n k.val (sortMove n i true τ) m : ℝ) -
+              (thresholdHeight n k.val (sortMove n i true σ) m : ℝ))) +
           ∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m *
-            ((thresholdHeight n k.1 (sortMove n i false τ) m : ℝ) -
-              (thresholdHeight n k.1 (sortMove n i false σ) m : ℝ)))) ≤
+            ((thresholdHeight n k.val (sortMove n i false τ) m : ℝ) -
+              (thresholdHeight n k.val (sortMove n i false σ) m : ℝ)))) ≤
         (2 * ((n - 1 : ℕ) : ℝ) - 8 / (n : ℝ) ^ 2) *
           ∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m *
-            ((thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ)) := by
+            ((thresholdHeight n k.val τ m : ℝ) - (thresholdHeight n k.val σ m : ℝ)) := by
     intro k
-    let δ : ℕ → ℝ := fun m ↦ (thresholdHeight n k.1 τ m : ℝ) - (thresholdHeight n k.1 σ m : ℝ)
+    let δ : ℕ → ℝ := fun m ↦ (thresholdHeight n k.val τ m : ℝ) - (thresholdHeight n k.val σ m : ℝ)
     have hδ0 : δ 0 = 0 := by simp [δ, thresholdHeight_zero]
     have hδn : δ n = 0 := by
-      simp [δ, thresholdHeight_n_eq_add_one (by omega : k.1 < n) τ,
-        thresholdHeight_n_eq_add_one (by omega : k.1 < n) σ]
+      simp [δ, thresholdHeight_n_eq_add_one (by omega : k.val < n) τ,
+        thresholdHeight_n_eq_add_one (by omega : k.val < n) σ]
     have hi_diff : ∀ i : Fin (n - 1),
         (∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m *
-            ((thresholdHeight n k.1 (sortMove n i true τ) m : ℝ) -
-              (thresholdHeight n k.1 (sortMove n i true σ) m : ℝ))) +
+            ((thresholdHeight n k.val (sortMove n i true τ) m : ℝ) -
+              (thresholdHeight n k.val (sortMove n i true σ) m : ℝ))) +
           (∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m *
-            ((thresholdHeight n k.1 (sortMove n i false τ) m : ℝ) -
-              (thresholdHeight n k.1 (sortMove n i false σ) m : ℝ))) -
+            ((thresholdHeight n k.val (sortMove n i false τ) m : ℝ) -
+              (thresholdHeight n k.val (sortMove n i false σ) m : ℝ))) -
           2 * ∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m * δ m =
-          parabolicWeight n (i.1 + 1) * (δ i.1 + δ (i.1 + 2) - 2 * δ (i.1 + 1)) := by
+          parabolicWeight n (i.val + 1) * (δ i.val + δ (i.val + 2) - 2 * δ (i.val + 1)) := by
       intro i
       rw [← Finset.sum_add_distrib, Finset.mul_sum, ← Finset.sum_sub_distrib]
       have hterm : ∀ m ∈ Finset.Icc 1 (n - 1),
           parabolicWeight n m *
-              ((thresholdHeight n k.1 (sortMove n i true τ) m : ℝ) -
-                (thresholdHeight n k.1 (sortMove n i true σ) m : ℝ)) +
+              ((thresholdHeight n k.val (sortMove n i true τ) m : ℝ) -
+                (thresholdHeight n k.val (sortMove n i true σ) m : ℝ)) +
             parabolicWeight n m *
-              ((thresholdHeight n k.1 (sortMove n i false τ) m : ℝ) -
-                (thresholdHeight n k.1 (sortMove n i false σ) m : ℝ)) -
+              ((thresholdHeight n k.val (sortMove n i false τ) m : ℝ) -
+                (thresholdHeight n k.val (sortMove n i false σ) m : ℝ)) -
             2 * (parabolicWeight n m * δ m) =
-            if m = i.1 + 1 then
-              parabolicWeight n (i.1 + 1) * (δ i.1 + δ (i.1 + 2) - 2 * δ (i.1 + 1))
+            if m = i.val + 1 then
+              parabolicWeight n (i.val + 1) * (δ i.val + δ (i.val + 2) - 2 * δ (i.val + 1))
             else 0 := by
         intro m _
-        by_cases hm : m = i.1 + 1
+        by_cases hm : m = i.val + 1
         · subst hm
           simp only [↓reduceIte, δ]
-          have hT := thresholdHeight_sortMove_true_add_false i τ k.1
-          have hS := thresholdHeight_sortMove_true_add_false i σ k.1
-          have hTc : (thresholdHeight n k.1 (sortMove n i true τ) (i.1 + 1) : ℝ) +
-              (thresholdHeight n k.1 (sortMove n i false τ) (i.1 + 1) : ℝ) =
-              (thresholdHeight n k.1 τ i.1 : ℝ) + (thresholdHeight n k.1 τ (i.1 + 2) : ℝ) := by
+          have hT := thresholdHeight_sortMove_true_add_false i τ k.val
+          have hS := thresholdHeight_sortMove_true_add_false i σ k.val
+          have hTc : (thresholdHeight n k.val (sortMove n i true τ) (i.val + 1) : ℝ) +
+              (thresholdHeight n k.val (sortMove n i false τ) (i.val + 1) : ℝ) =
+              (thresholdHeight n k.val τ i.val : ℝ) + (thresholdHeight n k.val τ (i.val +
+                  2) : ℝ) := by
             exact_mod_cast hT
-          have hSc : (thresholdHeight n k.1 (sortMove n i true σ) (i.1 + 1) : ℝ) +
-              (thresholdHeight n k.1 (sortMove n i false σ) (i.1 + 1) : ℝ) =
-              (thresholdHeight n k.1 σ i.1 : ℝ) + (thresholdHeight n k.1 σ (i.1 + 2) : ℝ) := by
+          have hSc : (thresholdHeight n k.val (sortMove n i true σ) (i.val + 1) : ℝ) +
+              (thresholdHeight n k.val (sortMove n i false σ) (i.val + 1) : ℝ) =
+              (thresholdHeight n k.val σ i.val : ℝ) + (thresholdHeight n k.val σ (i.val +
+                  2) : ℝ) := by
             exact_mod_cast hS
-          linear_combination parabolicWeight n (i.1 + 1) * (hTc - hSc)
+          linear_combination parabolicWeight n (i.val + 1) * (hTc - hSc)
         · simp only [hm, ↓reduceIte, δ,
-            thresholdHeight_sortMove_ne i true τ k.1 m hm,
-            thresholdHeight_sortMove_ne i true σ k.1 m hm,
-            thresholdHeight_sortMove_ne i false τ k.1 m hm,
-            thresholdHeight_sortMove_ne i false σ k.1 m hm]
+            thresholdHeight_sortMove_ne i true τ k.val m hm,
+            thresholdHeight_sortMove_ne i true σ k.val m hm,
+            thresholdHeight_sortMove_ne i false τ k.val m hm,
+            thresholdHeight_sortMove_ne i false σ k.val m hm]
           ring
       rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
-      have hmem : i.1 + 1 ∈ Finset.Icc 1 (n - 1) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      have hmem : i.val + 1 ∈ Finset.Icc 1 (n - 1) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
       simp [hmem]
     have hsum_diff :
         (∑ i : Fin (n - 1),
           ((∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m *
-              ((thresholdHeight n k.1 (sortMove n i true τ) m : ℝ) -
-                (thresholdHeight n k.1 (sortMove n i true σ) m : ℝ))) +
+              ((thresholdHeight n k.val (sortMove n i true τ) m : ℝ) -
+                (thresholdHeight n k.val (sortMove n i true σ) m : ℝ))) +
             ∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m *
-              ((thresholdHeight n k.1 (sortMove n i false τ) m : ℝ) -
-                (thresholdHeight n k.1 (sortMove n i false σ) m : ℝ)))) -
+              ((thresholdHeight n k.val (sortMove n i false τ) m : ℝ) -
+                (thresholdHeight n k.val (sortMove n i false σ) m : ℝ)))) -
           2 * ((n - 1 : ℕ) : ℝ) * ∑ m ∈ Finset.Icc 1 (n - 1), parabolicWeight n m * δ m =
           -2 * ∑ m ∈ Finset.Icc 1 (n - 1), δ m := by
       have h2eq :
@@ -1046,7 +1054,7 @@ theorem heightPotential_step_expectation_le {n : ℕ} (hn : 2 ≤ n)
       refine Finset.sum_le_sum fun m hm ↦ ?_
       rw [Finset.mem_Icc] at hm
       have h4 := parabolicWeight_four_mul_le n m
-      have hnn : 0 ≤ δ m := sub_nonneg.mpr (Nat.cast_le.mpr (hστ k.1 k.2 m (by omega)))
+      have hnn : 0 ≤ δ m := sub_nonneg.mpr (Nat.cast_le.mpr (hστ k.val k.isLt m (by omega)))
       have hn0 : (0 : ℝ) < (n : ℝ) ^ 2 := by positivity
       calc 4 / (n : ℝ) ^ 2 * (parabolicWeight n m * δ m)
           = ((4 * parabolicWeight n m) / (n : ℝ) ^ 2) * δ m := by ring
@@ -1202,7 +1210,7 @@ theorem tvDistVec_lazyAdjTranspositionMatrix_le_quarter {n : ℕ} (hn : 2 ≤ n)
             ≤ (Real.exp (-4 / (n : ℝ) ^ 3)) ^ t₀ :=
               pow_le_pow_left₀ (step_contraction_factor_nonneg hn)
                 (step_contraction_factor_le_exp hn) t₀
-          _ = Real.exp ((t₀ : ℝ) * (-4 / (n : ℝ) ^ 3)) := (Real.exp_nat_mul _ t₀).symm
+          _ = Real.exp ((t₀ : ℝ) * (-4 / (n : ℝ) ^ 3)) := (Real.exp_natCast_mul t₀ _).symm
           _ = Real.exp (-4 * (t₀ : ℝ) / (n : ℝ) ^ 3) := by congr 1; ring
       have hn3 : (0 : ℝ) < (n : ℝ) ^ 3 := by positivity
       have hexp_arg : -4 * (t₀ : ℝ) / (n : ℝ) ^ 3 ≤ -(12 : ℝ) * Real.log n := by
@@ -1210,7 +1218,7 @@ theorem tvDistVec_lazyAdjTranspositionMatrix_le_quarter {n : ℕ} (hn : 2 ≤ n)
         nlinarith
       have hpow_neg12 : Real.exp (-(12 : ℝ) * Real.log n) = ((n : ℝ) ^ 12)⁻¹ := by
         rw [show -(12 : ℝ) * Real.log n = ((12 : ℕ) : ℝ) * (-Real.log n) by norm_num,
-          Real.exp_nat_mul, Real.exp_neg, Real.exp_log (by positivity), inv_pow]
+          Real.exp_natCast_mul, Real.exp_neg, Real.exp_log (by positivity), inv_pow]
       have hn7 : (2 : ℝ) ^ 7 ≤ (n : ℝ) ^ 7 := by gcongr
       calc (1 - 4 / ((n : ℝ) ^ 2 * ((n - 1 : ℕ) : ℝ))) ^ t₀ * (n : ℝ) ^ 5
           ≤ Real.exp (-4 * (t₀ : ℝ) / (n : ℝ) ^ 3) * (n : ℝ) ^ 5 :=

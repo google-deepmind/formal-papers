@@ -131,19 +131,19 @@ theorem IsLOpenMap.isOpenMap [CompleteSpace X] {L : ℝ} {F : X → Y} (hL : 0 <
 /-- Restriction of a map to an open subset of a complete pseudometric space is an open map
 whenever it is $L$-open for some $L > 0$. -/
 theorem IsLOpenMap.isOpenMap_subtype_of_isOpen [CompleteSpace X] {U : Set X} (hU : IsOpen U)
-    {L : ℝ} {F : X → Y} (hL : 0 < L) (hF : IsLOpenMap L (fun x : U ↦ F x.1)) :
-    IsOpenMap (fun x : U ↦ F x.1) := by
+    {L : ℝ} {F : X → Y} (hL : 0 < L) (hF : IsLOpenMap L (fun x : U ↦ F x.val)) :
+    IsOpenMap (fun x : U ↦ F x.val) := by
   refine hF.isOpenMap_of_locallyComplete hL fun x ↦ ?_
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hU x.1 x.2
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hU x.val x.property
   refine ⟨δ / 2, half_pos hδ, fun f hf hfle ↦ ?_⟩
-  have hsub : closedBall x.1 (δ / 2) ⊆ U :=
+  have hsub : closedBall x.val (δ / 2) ⊆ U :=
     (closedBall_subset_ball (half_lt_self hδ)).trans hball
-  have hmap_le : f.map Subtype.val ≤ 𝓟 (closedBall x.1 (δ / 2)) := by
+  have hmap_le : f.map Subtype.val ≤ 𝓟 (closedBall x.val (δ / 2)) := by
     rw [Filter.map_le_iff_le_comap, Filter.comap_principal]
     exact hfle.trans (Filter.principal_mono.mpr fun _ hz ↦ hz)
   obtain ⟨z, hz_cb, hz_lim⟩ :=
     isClosed_closedBall.isComplete (f.map Subtype.val)
-      (hf.map uniformContinuous_subtype_val) hmap_le
+      (hf.map uniformContinuous_subtypeVal) hmap_le
   refine ⟨⟨z, hsub hz_cb⟩, hz_cb, ?_⟩
   rw [nhds_subtype_eq_comap]
   exact Filter.tendsto_comap_iff.mpr hz_lim
@@ -243,14 +243,16 @@ theorem locallyContractibleSpace [MetricSpace Y] (hY : LocallyContractibleSpace 
     e.symm.continuous.continuousAt.preimage_mem_nhds (by simpa [e] using hU)
   obtain ⟨V, hVU, hV, y₀, ⟨H⟩⟩ := hY (e a) (e.symm ⁻¹' U) hU'
   have hV'sub : e ⁻¹' V ⊆ U := fun z hz ↦ by simpa [e] using hVU hz
-  refine ⟨e ⁻¹' V, hV'sub, e.continuous.continuousAt.preimage_mem_nhds hV, ⟨e.symm y₀.1, y₀.2⟩, ⟨{
-    toFun := fun p ↦ ⟨e.symm (H (p.1, ⟨e p.2.1, p.2.2⟩)).1, (H (p.1, ⟨e p.2.1, p.2.2⟩)).2⟩
+  refine ⟨e ⁻¹' V, hV'sub, e.continuous.continuousAt.preimage_mem_nhds hV, ⟨e.symm y₀.val,
+      y₀.property⟩, ⟨{
+    toFun := fun p ↦ ⟨e.symm (H (p.1, ⟨e p.2.val, p.2.property⟩)).val, (H
+        (p.1, ⟨e p.2.val, p.2.property⟩)).property⟩
     continuous_toFun := by
       have harg : Continuous (fun p : unitInterval × ↥(e ⁻¹' V) ↦
-          (p.1, (⟨e p.2.1, p.2.2⟩ : ↥V))) :=
-        continuous_fst.prodMk ((e.continuous.comp continuous_subtype_val).subtype_mk _ |>.comp
+          (p.1, (⟨e p.2.val, p.2.property⟩ : ↥V))) :=
+        continuous_fst.prodMk ((e.continuous.comp continuous_subtypeVal).subtype_mk _ |>.comp
           continuous_snd)
-      exact (e.symm.continuous.comp (continuous_subtype_val.comp
+      exact (e.symm.continuous.comp (continuous_subtypeVal.comp
         (H.continuous.comp harg))).subtype_mk _
     map_zero_left := fun z ↦ by ext; simp [e]
     map_one_left := fun z ↦ by ext; simp [e] }⟩⟩
@@ -1013,11 +1015,11 @@ def GCBARescaledTangentConeHypothesis (X : Type) [MetricSpace X] [TauCeti.IsCATZ
     (∀ l, (∀ a b, |dist (α l a) (α l b) - dist a b| ≤ η l) ∧
       (∀ u w, |dist (β l u) (β l w) - dist u w| ≤ η l) ∧
       (∀ a, dist (β l (α l a)) a ≤ η l) ∧ (∀ u, dist (α l (β l u)) u ≤ η l) ∧
-      (∀ a, |(1 / ε (φ l)) * dist (x (φ l)) a.1.1 - ρinf (α l a)| ≤ η l) ∧
+      (∀ a, |(1 / ε (φ l)) * dist (x (φ l)) a.val.val - ρinf (α l a)| ≤ η l) ∧
       (∀ a, dist ((1 / ε (φ l)) •
-        (catZeroDistMap (p (φ l)) a.1.1 - catZeroDistMap (p (φ l)) (x (φ l))))
+        (catZeroDistMap (p (φ l)) a.val.val - catZeroDistMap (p (φ l)) (x (φ l))))
           (Φinf (α l a)) ≤ η l) ∧
-      (∀ a, |(1 / ε (φ l)) * (dist (q (φ l)) a.1.1 - dist (q (φ l)) (x (φ l))) - binf (α l a)| ≤
+      (∀ a, |(1 / ε (φ l)) * (dist (q (φ l)) a.val.val - dist (q (φ l)) (x (φ l))) - binf (α l a)| ≤
         η l)) ∧
     (∀ t ∈ Icc (0 : ℝ) (1 / 4), ∀ u : Binf, |ρinf u - 1| ≤ t → ‖Φinf u‖ ≤ t →
       (∃ u' : Binf, ρinf u' = 1 ∧ Φinf u' = 0 ∧ dist u u' ≤ Cinf * t) ∧
@@ -1074,11 +1076,11 @@ theorem gcbaRescaledTangentConeHypothesis_def (X : Type) [MetricSpace X]
         (∀ l, (∀ a b, |dist (α l a) (α l b) - dist a b| ≤ η l) ∧
           (∀ u w, |dist (β l u) (β l w) - dist u w| ≤ η l) ∧
           (∀ a, dist (β l (α l a)) a ≤ η l) ∧ (∀ u, dist (α l (β l u)) u ≤ η l) ∧
-          (∀ a, |(1 / ε (φ l)) * dist (x (φ l)) a.1.1 - ρinf (α l a)| ≤ η l) ∧
+          (∀ a, |(1 / ε (φ l)) * dist (x (φ l)) a.val.val - ρinf (α l a)| ≤ η l) ∧
           (∀ a, dist ((1 / ε (φ l)) •
-            (catZeroDistMap (p (φ l)) a.1.1 - catZeroDistMap (p (φ l)) (x (φ l))))
+            (catZeroDistMap (p (φ l)) a.val.val - catZeroDistMap (p (φ l)) (x (φ l))))
               (Φinf (α l a)) ≤ η l) ∧
-          (∀ a, |(1 / ε (φ l)) * (dist (q (φ l)) a.1.1 - dist (q (φ l)) (x (φ l))) -
+          (∀ a, |(1 / ε (φ l)) * (dist (q (φ l)) a.val.val - dist (q (φ l)) (x (φ l))) -
             binf (α l a)| ≤ η l)) ∧
         (∀ t ∈ Icc (0 : ℝ) (1 / 4), ∀ u : Binf, |ρinf u - 1| ≤ t → ‖Φinf u‖ ≤ t →
           (∃ u' : Binf, ρinf u' = 1 ∧ Φinf u' = 0 ∧ dist u u' ≤ Cinf * t) ∧
@@ -1118,7 +1120,7 @@ def GCBACATZeroStructureHypothesis : Prop :=
     (IsGeodesicallyComplete X → ∀ (k : ℕ) (δ : ℝ), 0 < δ → ∀ p : Fin k → X,
       IsOpen {x : X | IsCATZeroStrainerAt δ p x} ∧
       ∃ σ : ↥{x : X | IsCATZeroStrainerAt δ p x} → ℝ,
-        Continuous σ ∧ ∀ x, IsStrainingRadiusAt δ p x.1 (σ x)) ∧
+        Continuous σ ∧ ∀ x, IsStrainingRadiusAt δ p x.val (σ x)) ∧
     (IsGeodesicallyComplete X →
       (∀ (x : X) (δ : ℝ), 0 < δ →
         ∃ r : ℝ, 0 < r ∧ IsCATZeroStrainerOn δ (fun _ : Fin 1 ↦ x) (ball x r \ {x})) ∧
@@ -1138,24 +1140,24 @@ def GCBACATZeroStructureHypothesis : Prop :=
               (catZeroDirection x (p j) (hp x hx j)) < Real.pi / 2 + 3 * δ ∧
             dist (catZeroDirection x (p i) (hp x hx i)) (vbar j) < Real.pi / 2 + 3 * δ ∧
             dist (vbar i) (vbar j) < Real.pi / 2 + 3 * δ)) →
-      IsLOpenMap (2 * Real.sqrt m) (fun x : U ↦ catZeroDistMap p x.1)) ∧
+      IsLOpenMap (2 * Real.sqrt m) (fun x : U ↦ catZeroDistMap p x.val)) ∧
     (IsGeodesicallyComplete X → ∀ (k : ℕ) (δ : ℝ), 0 < δ → 64 * (k : ℝ) * δ ≤ 1 →
       ∀ (x : X) (p q : Fin k → X) (r : ℝ), 0 < r →
       AreOppositeCATZeroStrainersOn (2 * δ) p q (ball x r) →
       ∃ Φ : ↥(ball x r) × unitInterval → ↥(ball x r),
         Continuous Φ ∧ (∀ z, Φ (z, 0) = z) ∧
-        (∀ z, catZeroDistMap p (Φ (z, 1)).1 = catZeroDistMap p x) ∧
-        (∀ z, catZeroDistMap p z.1 = catZeroDistMap p x → ∀ t, Φ (z, t) = z) ∧
-        (∀ z t, dist x (Φ (z, t)).1 ≤ dist x z.1) ∧
-        (∀ z t, dist z.1 (Φ (z, t)).1 ≤ 8 * (k : ℝ) * catZeroStrainerMaxDev p x z.1) ∧
+        (∀ z, catZeroDistMap p (Φ (z, 1)).val = catZeroDistMap p x) ∧
+        (∀ z, catZeroDistMap p z.val = catZeroDistMap p x → ∀ t, Φ (z, t) = z) ∧
+        (∀ z t, dist x (Φ (z, t)).val ≤ dist x z.val) ∧
+        (∀ z t, dist z.val (Φ (z, t)).val ≤ 8 * (k : ℝ) * catZeroStrainerMaxDev p x z.val) ∧
         ∀ o : X, o ∉ ball x r →
           (∀ z ∈ ball x r, ∀ o' : X, o' ≠ z → catZeroAngle z o o' = Real.pi → ∀ i : Fin k,
             catZeroAngle z o (p i) < Real.pi / 2 + 2 * δ ∧
             catZeroAngle z o' (p i) < Real.pi / 2 + 2 * δ ∧
             catZeroAngle z o (q i) < Real.pi / 2 + 4 * δ ∧
             catZeroAngle z o' (q i) < Real.pi / 2 + 4 * δ) →
-          ∀ z t, |dist o z.1 - dist o (Φ (z, t)).1| ≤
-            4 * δ * (8 * (k : ℝ) * catZeroStrainerMaxDev p x z.1)) ∧
+          ∀ z t, |dist o z.val - dist o (Φ (z, t)).val| ≤
+            4 * δ * (8 * (k : ℝ) * catZeroStrainerMaxDev p x z.val)) ∧
     (IsGeodesicallyComplete X → ∀ (n k : ℕ) (δ : ℝ), 0 < δ → 20 * (k : ℝ) * δ < 1 →
       ∀ (U : Set X), IsOpen U → PaperLib.TopologicalSpace.IsHomologyManifold n ↥U →
       ∀ (p : Fin k → X), IsCATZeroStrainerOn δ p U → ∀ x ∈ U,
@@ -1187,7 +1189,7 @@ theorem gcbaCATZeroStructureHypothesis_def :
         (IsGeodesicallyComplete X → ∀ (k : ℕ) (δ : ℝ), 0 < δ → ∀ p : Fin k → X,
           IsOpen {x : X | IsCATZeroStrainerAt δ p x} ∧
           ∃ σ : ↥{x : X | IsCATZeroStrainerAt δ p x} → ℝ,
-            Continuous σ ∧ ∀ x, IsStrainingRadiusAt δ p x.1 (σ x)) ∧
+            Continuous σ ∧ ∀ x, IsStrainingRadiusAt δ p x.val (σ x)) ∧
         (IsGeodesicallyComplete X →
           (∀ (x : X) (δ : ℝ), 0 < δ →
             ∃ r : ℝ, 0 < r ∧ IsCATZeroStrainerOn δ (fun _ : Fin 1 ↦ x) (ball x r \ {x})) ∧
@@ -1207,24 +1209,24 @@ theorem gcbaCATZeroStructureHypothesis_def :
                   (catZeroDirection x (p j) (hp x hx j)) < Real.pi / 2 + 3 * δ ∧
                 dist (catZeroDirection x (p i) (hp x hx i)) (vbar j) < Real.pi / 2 + 3 * δ ∧
                 dist (vbar i) (vbar j) < Real.pi / 2 + 3 * δ)) →
-          IsLOpenMap (2 * Real.sqrt m) (fun x : U ↦ catZeroDistMap p x.1)) ∧
+          IsLOpenMap (2 * Real.sqrt m) (fun x : U ↦ catZeroDistMap p x.val)) ∧
         (IsGeodesicallyComplete X → ∀ (k : ℕ) (δ : ℝ), 0 < δ → 64 * (k : ℝ) * δ ≤ 1 →
           ∀ (x : X) (p q : Fin k → X) (r : ℝ), 0 < r →
           AreOppositeCATZeroStrainersOn (2 * δ) p q (ball x r) →
           ∃ Φ : ↥(ball x r) × unitInterval → ↥(ball x r),
             Continuous Φ ∧ (∀ z, Φ (z, 0) = z) ∧
-            (∀ z, catZeroDistMap p (Φ (z, 1)).1 = catZeroDistMap p x) ∧
-            (∀ z, catZeroDistMap p z.1 = catZeroDistMap p x → ∀ t, Φ (z, t) = z) ∧
-            (∀ z t, dist x (Φ (z, t)).1 ≤ dist x z.1) ∧
-            (∀ z t, dist z.1 (Φ (z, t)).1 ≤ 8 * (k : ℝ) * catZeroStrainerMaxDev p x z.1) ∧
+            (∀ z, catZeroDistMap p (Φ (z, 1)).val = catZeroDistMap p x) ∧
+            (∀ z, catZeroDistMap p z.val = catZeroDistMap p x → ∀ t, Φ (z, t) = z) ∧
+            (∀ z t, dist x (Φ (z, t)).val ≤ dist x z.val) ∧
+            (∀ z t, dist z.val (Φ (z, t)).val ≤ 8 * (k : ℝ) * catZeroStrainerMaxDev p x z.val) ∧
             ∀ o : X, o ∉ ball x r →
               (∀ z ∈ ball x r, ∀ o' : X, o' ≠ z → catZeroAngle z o o' = Real.pi → ∀ i : Fin k,
                 catZeroAngle z o (p i) < Real.pi / 2 + 2 * δ ∧
                 catZeroAngle z o' (p i) < Real.pi / 2 + 2 * δ ∧
                 catZeroAngle z o (q i) < Real.pi / 2 + 4 * δ ∧
                 catZeroAngle z o' (q i) < Real.pi / 2 + 4 * δ) →
-              ∀ z t, |dist o z.1 - dist o (Φ (z, t)).1| ≤
-                4 * δ * (8 * (k : ℝ) * catZeroStrainerMaxDev p x z.1)) ∧
+              ∀ z t, |dist o z.val - dist o (Φ (z, t)).val| ≤
+                4 * δ * (8 * (k : ℝ) * catZeroStrainerMaxDev p x z.val)) ∧
         (IsGeodesicallyComplete X → ∀ (n k : ℕ) (δ : ℝ), 0 < δ → 20 * (k : ℝ) * δ < 1 →
           ∀ (U : Set X), IsOpen U → PaperLib.TopologicalSpace.IsHomologyManifold n ↥U →
           ∀ (p : Fin k → X), IsCATZeroStrainerOn δ p U → ∀ x ∈ U,
@@ -1285,8 +1287,8 @@ def LytchakStadlerCurvatureImprovementHypothesis : Prop :=
     ∃ (Y : Type) (_ : MetricSpace Y) (_ : CompleteSpace Y) (_ : SecondCountableTopology Y)
       (_ : TauCeti.IsCATZeroSpace Y) (_ : ChartedSpace (EuclideanSpace ℝ (Fin n)) Y)
       (o' : Y) (R' : ℝ) (_ : 0 < R') (e : ↥(closedBall o R) ≃ₜ ↥(closedBall o' R')),
-      (∀ x : closedBall o R, x.1 ∈ ball o R ↔ (e x).1 ∈ ball o' R') ∧
-      (∀ x : closedBall o R, x.1 ∈ sphere o R ↔ (e x).1 ∈ sphere o' R')
+      (∀ x : closedBall o R, x.val ∈ ball o R ↔ (e x).val ∈ ball o' R') ∧
+      (∀ x : closedBall o R, x.val ∈ sphere o R ↔ (e x).val ∈ sphere o' R')
 
 /-- Definitional characterization of `Metric.LytchakStadlerCurvatureImprovementHypothesis`. -/
 theorem lytchakStadlerCurvatureImprovementHypothesis_def :
@@ -1298,8 +1300,8 @@ theorem lytchakStadlerCurvatureImprovementHypothesis_def :
         ∃ (Y : Type) (_ : MetricSpace Y) (_ : CompleteSpace Y) (_ : SecondCountableTopology Y)
           (_ : TauCeti.IsCATZeroSpace Y) (_ : ChartedSpace (EuclideanSpace ℝ (Fin n)) Y)
           (o' : Y) (R' : ℝ) (_ : 0 < R') (e : ↥(closedBall o R) ≃ₜ ↥(closedBall o' R')),
-          (∀ x : closedBall o R, x.1 ∈ ball o R ↔ (e x).1 ∈ ball o' R') ∧
-          (∀ x : closedBall o R, x.1 ∈ sphere o R ↔ (e x).1 ∈ sphere o' R') := Iff.rfl
+          (∀ x : closedBall o R, x.val ∈ ball o R ↔ (e x).val ∈ ball o' R') ∧
+          (∀ x : closedBall o R, x.val ∈ sphere o R ↔ (e x).val ∈ sphere o' R') := Iff.rfl
 
 end ExternalPillars
 

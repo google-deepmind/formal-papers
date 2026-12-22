@@ -18,6 +18,7 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 
 /-!
 # Deficiency Indices and Self-Adjoint Extensions of Minimal Radial Bessel Operators
@@ -53,6 +54,12 @@ for all real couplings `σ : ℝ`.
 * `MeasureTheory.radialBesselSelfAdjointExt`, `MeasureTheory.radialBesselImagSelfAdjointExt`:
   explicit `ρ ∈ ℝ`-parametrized self-adjoint extensions
   `f_m + C (u_+ + e^{i ρ} u_-)` for `0 ≤ σ < 1` and `σ < 0`.
+
+## References
+
+* Edilberto O. Silva, Sérgio C. Ulhoa, Fabiano M. Andrade, Cleverson Filgueiras, R. G. G.
+  Amorin, *Quantum motion of a point particle in the presence of the Aharonov--Bohm potential in
+  curved space*, arXiv:1502.07151 (2015) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -137,7 +144,7 @@ private lemma integrableOn_mul_norm_besselK_sq_Ioi_one (ν : ℝ) {β : ℂ} (h�
   have hsimp : r * (Real.sqrt (2 * Real.pi / (β.re * r)) *
         Real.exp (-(β.re * r) + ν ^ 2 / (2 * (β.re * r)))) ^ 2 =
       (2 * Real.pi / β.re) * Real.exp (ν ^ 2 / (β.re * r)) * Real.exp ((-2 * β.re) * r) := by
-    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
     have hmul : (2 : ℕ) * (-(β.re * r) + ν ^ 2 / (2 * (β.re * r))) =
         ν ^ 2 / (β.re * r) + (-2 * β.re) * r := by
       push_cast; field_simp [hβ.ne', hr.ne']; ring
@@ -286,7 +293,8 @@ private lemma deficiencySubspace_eq_of_adjoint_eq {T : H →ₗ.[ℂ] H} (hd : D
       ∀ u : H, (∃ h : u ∈ A.domain, A ⟨u, h⟩ = z • u) ↔
         (∃ h : u ∈ B.domain, B ⟨u, h⟩ = z • u) := fun A B h u ↦ by subst h; rfl
   ext u
-  rw [mem_deficiencySubspace_iff, mem_deficiencySubspace_iff]
+  rw [mem_deficiencySubspace_iff_adjoint (dense_closure_domain hd),
+    mem_deficiencySubspace_iff_adjoint hd]
   exact helper _ _ hadj u
 
 /-- Essential self-adjointness criterion via deficiency subspaces for a densely defined symmetric
@@ -355,7 +363,7 @@ theorem le_neumannExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.domain : Set H
     exact le_inf (le_trans T.le_closure.1 le_sup_left) (hsym.le_adjoint hd).1
   refine ⟨hdom, ?_⟩
   intro x y hxy
-  have hy_adj : (y : H) ∈ T†.domain := (neumannExtension_le_adjoint T uPlus uMinus ζ).1 y.2
+  have hy_adj : (y : H) ∈ T†.domain := (neumannExtension_le_adjoint T uPlus uMinus ζ).1 y.property
   have hTx : T† ⟨(y : H), hy_adj⟩ = T x :=
     ((hsym.le_adjoint hd).2 (x := x) (y := ⟨(y : H), hy_adj⟩) hxy).symm
   exact hTx.symm.trans ((neumannExtension_le_adjoint T uPlus uMinus ζ).2 rfl).symm
@@ -365,7 +373,7 @@ theorem le_neumannExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.domain : Set H
 theorem neumannExtension_apply (T : H →ₗ.[ℂ] H) (uPlus uMinus : H) (ζ : ℂ)
     (x : (T.neumannExtension uPlus uMinus ζ).domain) :
     T.neumannExtension uPlus uMinus ζ x =
-      T† ⟨(x : H), (neumannExtension_le_adjoint T uPlus uMinus ζ).1 x.2⟩ :=
+      T† ⟨(x : H), (neumannExtension_le_adjoint T uPlus uMinus ζ).1 x.property⟩ :=
   (neumannExtension_le_adjoint T uPlus uMinus ζ).2 rfl
 
 /-- Domain decomposition `f_m + c • (u_+ + ζ • u_-)` for `LinearPMap.neumannExtension`. -/
@@ -430,13 +438,13 @@ theorem isSelfAdjoint_neumannExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.dom
   have hAsym : A.IsFormalAdjoint A := by
     intro x y
     obtain ⟨f₁, hf₁, c₁, hx⟩ :=
-      (mem_neumannExtension_domain_iff hd hsym huP huM ζ (x : H)).mp x.2
+      (mem_neumannExtension_domain_iff hd hsym huP huM ζ (x : H)).mp x.property
     obtain ⟨f₂, hf₂, c₂, hy⟩ :=
-      (mem_neumannExtension_domain_iff hd hsym huP huM ζ (y : H)).mp y.2
+      (mem_neumannExtension_domain_iff hd hsym huP huM ζ (y : H)).mp y.property
     have hx_adj : (x : H) ∈ T†.domain :=
-      (neumannExtension_le_adjoint T uPlus uMinus ζ).1 x.2
+      (neumannExtension_le_adjoint T uPlus uMinus ζ).1 x.property
     have hy_adj : (y : H) ∈ T†.domain :=
-      (neumannExtension_le_adjoint T uPlus uMinus ζ).1 y.2
+      (neumannExtension_le_adjoint T uPlus uMinus ζ).1 y.property
     have hx_cl : (x : H) ∈ T.closure†.domain := by rw [hcl_adj]; exact hx_adj
     have hy_cl : (y : H) ∈ T.closure†.domain := by rw [hcl_adj]; exact hy_adj
     have hAx : A x = T.closure ⟨f₁, hf₁⟩ + (I • (c₁ • uPlus) - I • ((c₁ * ζ) • uMinus)) := by
@@ -463,9 +471,11 @@ theorem isSelfAdjoint_neumannExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.dom
     have hcross1 : ⟪T.closure ⟨f₁, hf₁⟩, c₂ • (uPlus + ζ • uMinus)⟫_ℂ =
         ⟪f₁, I • (c₂ • uPlus) - I • ((c₂ * ζ) • uMinus)⟫_ℂ := by
       obtain ⟨hmemP, hvalP⟩ :=
-        (mem_deficiencyPlus_iff T.closure _).mp (Submodule.smul_mem _ c₂ hcl_plus)
+        (mem_deficiencyPlus_iff_adjoint (dense_closure_domain hd) _).mp
+          (Submodule.smul_mem _ c₂ hcl_plus)
       obtain ⟨hmemM, hvalM⟩ :=
-        (mem_deficiencyMinus_iff T.closure _).mp (Submodule.smul_mem _ (c₂ * ζ) hcl_minus)
+        (mem_deficiencyMinus_iff_adjoint (dense_closure_domain hd) _).mp
+          (Submodule.smul_mem _ (c₂ * ζ) hcl_minus)
       have hP_adj :=
         (adjoint_isFormalAdjoint (dense_closure_domain hd)) ⟨c₂ • uPlus, hmemP⟩ ⟨f₁, hf₁⟩
       have hM_adj :=
@@ -473,23 +483,25 @@ theorem isSelfAdjoint_neumannExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.dom
       have h1 : ⟪T.closure ⟨f₁, hf₁⟩, c₂ • uPlus⟫_ℂ = ⟪f₁, I • (c₂ • uPlus)⟫_ℂ := by
         rw [← inner_conj_symm (T.closure ⟨f₁, hf₁⟩), ← hP_adj, hvalP, inner_conj_symm]
       have h2 : ⟪T.closure ⟨f₁, hf₁⟩, (c₂ * ζ) • uMinus⟫_ℂ =
-          ⟪f₁, (-I) • ((c₂ * ζ) • uMinus)⟫_ℂ := by
-        rw [← inner_conj_symm (T.closure ⟨f₁, hf₁⟩), ← hM_adj, hvalM, inner_conj_symm]
-      rw [smul_add, smul_smul, inner_add_right, h1, h2, inner_sub_right, neg_smul, inner_neg_right,
-        sub_eq_add_neg]
+          -⟪f₁, I • ((c₂ * ζ) • uMinus)⟫_ℂ := by
+        rw [← inner_conj_symm (T.closure ⟨f₁, hf₁⟩), ← hM_adj, hvalM, inner_conj_symm,
+          _root_.neg_smul, inner_neg_right]
+      rw [smul_add, smul_smul, inner_add_right, h1, h2, inner_sub_right, sub_eq_add_neg]
     have hcross2 : ⟪I • (c₁ • uPlus) - I • ((c₁ * ζ) • uMinus), f₂⟫_ℂ =
         ⟪c₁ • (uPlus + ζ • uMinus), T.closure ⟨f₂, hf₂⟩⟫_ℂ := by
       obtain ⟨hmemP, hvalP⟩ :=
-        (mem_deficiencyPlus_iff T.closure _).mp (Submodule.smul_mem _ c₁ hcl_plus)
+        (mem_deficiencyPlus_iff_adjoint (dense_closure_domain hd) _).mp
+          (Submodule.smul_mem _ c₁ hcl_plus)
       obtain ⟨hmemM, hvalM⟩ :=
-        (mem_deficiencyMinus_iff T.closure _).mp (Submodule.smul_mem _ (c₁ * ζ) hcl_minus)
+        (mem_deficiencyMinus_iff_adjoint (dense_closure_domain hd) _).mp
+          (Submodule.smul_mem _ (c₁ * ζ) hcl_minus)
       have h1 :=
         (adjoint_isFormalAdjoint (dense_closure_domain hd)) ⟨c₁ • uPlus, hmemP⟩ ⟨f₂, hf₂⟩
       have h2 := (adjoint_isFormalAdjoint (dense_closure_domain hd))
         ⟨(c₁ * ζ) • uMinus, hmemM⟩ ⟨f₂, hf₂⟩
       rw [hvalP] at h1; rw [hvalM] at h2
       have h2' : ⟪I • ((c₁ * ζ) • uMinus), f₂⟫_ℂ = -⟪(c₁ * ζ) • uMinus, T.closure ⟨f₂, hf₂⟩⟫_ℂ := by
-        rw [neg_smul, inner_neg_left] at h2
+        rw [_root_.neg_smul, inner_neg_left] at h2
         exact neg_eq_iff_eq_neg.mp h2
       rw [smul_add, inner_sub_left, inner_add_left, smul_smul c₁ ζ uMinus, h1, h2']
       ring
@@ -507,24 +519,24 @@ theorem isSelfAdjoint_neumannExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.dom
     linear_combination hf12 + hcross1 + hcross2 + hbd
   have hdom_le : A†.domain ≤ A.domain := by
     intro v hv
-    have hadj_le : A† ≤ T† := adjoint_antitone hd hTA
+    have hadj_le : A† ≤ T† := adjoint_anti hTA hd
     have hvT : v ∈ T†.domain := hadj_le.1 hv
     have hvT_cl : v ∈ T.closure†.domain := by rw [hcl_adj]; exact hvT
     obtain ⟨⟨v₀, vP, vM⟩, hv_eq, _⟩ := existsUnique_decomp_adjoint_domain (dense_closure_domain hd)
       hsym.closure hc.closure_isClosed ⟨v, hvT_cl⟩
     have hvP' : (vP : H) ∈ T.deficiencyPlus := by
       rw [deficiencyPlus_def, ← deficiencySubspace_eq_of_adjoint_eq hd hsym I]
-      exact vP.2
+      exact vP.property
     have hvM' : (vM : H) ∈ T.deficiencyMinus := by
       rw [deficiencyMinus_def, ← deficiencySubspace_eq_of_adjoint_eq hd hsym (-I)]
-      exact vM.2
+      exact vM.property
     obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hplus ▸ hvP')
     obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hminus ▸ hvM')
     have hv_decomp : v = (v₀ : H) + a • uPlus + b • uMinus := by
       have h0 : v = (v₀ : H) + (vP : H) + (vM : H) := hv_eq
       rw [h0, ← ha, ← hb]
     have hw_mem : (v₀ : H) + a • (uPlus + ζ • uMinus) ∈ A.domain :=
-      (mem_neumannExtension_domain_iff hd hsym huP huM ζ _).mpr ⟨(v₀ : H), v₀.2, a, rfl⟩
+      (mem_neumannExtension_domain_iff hd hsym huP huM ζ _).mpr ⟨(v₀ : H), v₀.property, a, rfl⟩
     have hw_adj : (v₀ : H) + a • (uPlus + ζ • uMinus) ∈ A†.domain :=
       (hAsym.le_adjoint hAdense).1 hw_mem
     have hrem : (b - a * ζ) • uMinus = v - ((v₀ : H) + a • (uPlus + ζ • uMinus)) := by
@@ -536,7 +548,8 @@ theorem isSelfAdjoint_neumannExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.dom
     have hpair := (adjoint_isFormalAdjoint hAdense) ⟨_, hrem_adj⟩ ⟨_, hgen_mem⟩
     have hLHS : A† ⟨_, hrem_adj⟩ = (-I) • ((b - a * ζ) • uMinus) := by
       have h1 : A† ⟨_, hrem_adj⟩ = T† ⟨_, hadj_le.1 hrem_adj⟩ := hadj_le.2 rfl
-      have h2 := (mem_deficiencyMinus_iff T _).mp (T.deficiencyMinus.smul_mem (b - a * ζ) huM)
+      have h2 := (mem_deficiencyMinus_iff_adjoint hd _).mp
+        (T.deficiencyMinus.smul_mem (b - a * ζ) huM)
       obtain ⟨hTmem, hTval⟩ := h2
       have heqv : (⟨_, hadj_le.1 hrem_adj⟩ : T†.domain) = ⟨_, hTmem⟩ := rfl
       rw [h1, heqv, hTval]
@@ -573,15 +586,15 @@ theorem isSelfAdjoint_neumannExtension {T : H →ₗ.[ℂ] H} (hd : Dense (T.dom
     have hba : b = a * ζ := sub_eq_zero.mp (star_eq_zero.mp hbc0)
     rw [hv_decomp, hba]
     exact (mem_neumannExtension_domain_iff hd hsym huP huM ζ _).mpr
-      ⟨(v₀ : H), v₀.2, a, by rw [smul_add, smul_smul, add_assoc]⟩
+      ⟨(v₀ : H), v₀.property, a, by rw [smul_add, smul_smul, add_assoc]⟩
   have hadj_le : A† ≤ A := by
     refine ⟨hdom_le, fun x y hxy ↦ ?_⟩
-    have hadj_T : A† ≤ T† := adjoint_antitone hd hTA
-    have h1 : A† x = T† ⟨(x : H), hadj_T.1 x.2⟩ := hadj_T.2 rfl
-    have h2 : A y = T† ⟨(y : H), (neumannExtension_le_adjoint T uPlus uMinus ζ).1 y.2⟩ :=
+    have hadj_T : A† ≤ T† := adjoint_anti hTA hd
+    have h1 : A† x = T† ⟨(x : H), hadj_T.1 x.property⟩ := hadj_T.2 rfl
+    have h2 : A y = T† ⟨(y : H), (neumannExtension_le_adjoint T uPlus uMinus ζ).1 y.property⟩ :=
       neumannExtension_apply T uPlus uMinus ζ y
-    have hxy_sub : (⟨(x : H), hadj_T.1 x.2⟩ : T†.domain) =
-        ⟨(y : H), (neumannExtension_le_adjoint T uPlus uMinus ζ).1 y.2⟩ := Subtype.ext hxy
+    have hxy_sub : (⟨(x : H), hadj_T.1 x.property⟩ : T†.domain) =
+        ⟨(y : H), (neumannExtension_le_adjoint T uPlus uMinus ζ).1 y.property⟩ := Subtype.ext hxy
     rw [h1, h2, hxy_sub]
   rw [isSelfAdjoint_def]
   exact le_antisymm hadj_le (hAsym.le_adjoint hAdense)
@@ -646,7 +659,7 @@ theorem eq_neumannExtension_of_isSelfAdjoint {T A : H →ₗ.[ℂ] H} (hd : Dens
     simpa only [hAcl.closure_eq] using hAcl.isClosable.closure_mono hTA
   have hA_adj : A ≤ T† := by
     calc A = A† := (isSelfAdjoint_def.mp hA).symm
-      _ ≤ T† := adjoint_antitone hd hTA
+      _ ≤ T† := adjoint_anti hTA hd
   have hnot_sub : ¬ A.domain ≤ T.closure.domain := by
     intro hdom
     have hA_eq_cl : T.closure = A := eq_of_le_of_domain_eq hTbar_A (le_antisymm hTbar_A.1 hdom)
@@ -663,10 +676,10 @@ theorem eq_neumannExtension_of_isSelfAdjoint {T A : H →ₗ.[ℂ] H} (hd : Dens
     hsym.closure hc.closure_isClosed ⟨w, hw_cl⟩
   have hwP' : (wP : H) ∈ T.deficiencyPlus := by
     rw [deficiencyPlus_def, ← deficiencySubspace_eq_of_adjoint_eq hd hsym I]
-    exact wP.2
+    exact wP.property
   have hwM' : (wM : H) ∈ T.deficiencyMinus := by
     rw [deficiencyMinus_def, ← deficiencySubspace_eq_of_adjoint_eq hd hsym (-I)]
-    exact wM.2
+    exact wM.property
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hplus ▸ hwP')
   obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hminus ▸ hwM')
   have hrem_mem : a • uPlus + b • uMinus ∈ A.domain := by
@@ -674,14 +687,14 @@ theorem eq_neumannExtension_of_isSelfAdjoint {T A : H →ₗ.[ℂ] H} (hd : Dens
       have h0 : w = (w₀ : H) + (wP : H) + (wM : H) := hw_eq
       rw [h0, ← ha, ← hb]; abel
     rw [heq]
-    exact A.domain.sub_mem hwA (hTbar_A.1 w₀.2)
+    exact A.domain.sub_mem hwA (hTbar_A.1 w₀.property)
   have hab_ne : a ≠ 0 ∨ b ≠ 0 := by
     by_contra! h0
     rcases h0 with ⟨rfl, rfl⟩
     have : w = (w₀ : H) := by
       have h1 : w = (w₀ : H) + (wP : H) + (wM : H) := hw_eq
       rw [h1, ← ha, ← hb, zero_smul, zero_smul, add_zero, add_zero]
-    exact hw_not (this ▸ w₀.2)
+    exact hw_not (this ▸ w₀.property)
   have hsym_rem := hA.isFormalAdjoint ⟨_, hrem_mem⟩ ⟨_, hrem_mem⟩
   have hT_rem : A ⟨_, hrem_mem⟩ = I • (a • uPlus) - I • (b • uMinus) := by
     have h1 : A ⟨_, hrem_mem⟩ = T† ⟨_, hA_adj.1 hrem_mem⟩ := hA_adj.2 rfl
@@ -743,10 +756,11 @@ theorem eq_neumannExtension_of_isSelfAdjoint {T A : H →ₗ.[ℂ] H} (hd : Dens
   have hle_ext : T.neumannExtension uPlus uMinus ζ ≤ A := by
     refine ⟨hdom_le, fun x y hxy ↦ ?_⟩
     rw [neumannExtension_apply]
-    have h1 : A y = T† ⟨(y : H), hA_adj.1 y.2⟩ := hA_adj.2 rfl
+    have h1 : A y = T† ⟨(y : H), hA_adj.1 y.property⟩ := hA_adj.2 rfl
     rw [h1]
     exact congrArg T† (Subtype.ext hxy)
-  have heq_ext : T.neumannExtension uPlus uMinus ζ = A := hSA_ext.eq_of_le hA hle_ext
+  have heq_ext : T.neumannExtension uPlus uMinus ζ = A :=
+    eq_of_le_of_isSelfAdjoint hSA_ext hA hle_ext
   refine ⟨ζ, ⟨hζ, heq_ext⟩, fun ζ' ⟨_, hEq'⟩ ↦ ?_⟩
   exact (neumannExtension_eq_iff hd hsym huP huM hne huM_ne ζ' ζ).mp (hEq'.trans heq_ext.symm)
 

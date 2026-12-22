@@ -1,9 +1,12 @@
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.NovikovSeries.TopologicalRing
 
 import Mathlib.RingTheory.Int.Basic
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -54,6 +57,11 @@ two-sided positive-period ideal `posIdeal R N` (`Λ₊(R, H, N)`):
   `TauCeti.NovikovSeries.maximalIdeal_nonnegSubring_eq_posIdeal_iff_isField`
 - `TauCeti.NovikovSeries.nontrivial_and_not_isLocalRing_rat_zmod_two`,
   `TauCeti.NovikovSeries.isLocalRing_and_posIdeal_lt_maximalIdeal_localization_two`
+
+## References
+
+* Mohammed Abouzaid, Yohsuke Imagi, *Nearby Special Lagrangians*, arXiv:2112.10385 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,16 +79,16 @@ variable {R H : Type*} [Ring R] [AddMonoid H] {N : H →+ ℝ}
 /-- For any Novikov series `a`, only finitely many elements of the period kernel
 `AddMonoidHom.mker N` lie in its support. -/
 theorem finite_mker_coeff_ne_zero (a : NovikovSeries R H N) :
-    (Function.support fun k : AddMonoidHom.mker N ↦ a.coeff k.1).Finite :=
+    (Function.support fun k : AddMonoidHom.mker N ↦ a.coeff k.val).Finite :=
   ((a.finite_lt 1).preimage Subtype.val_injective.injOn).subset fun k hk ↦
-    ⟨hk, by rw [AddMonoidHom.mem_mker.1 k.2]; exact zero_lt_one⟩
+    ⟨hk, by rw [AddMonoidHom.mem_mker.1 k.property]; exact zero_lt_one⟩
 
 /-- The period-zero slice homomorphism
 `π₀ : nonnegSubring R N →+* AddMonoidAlgebra R (AddMonoidHom.mker N)` extracting the coefficients
 at exponents in the period kernel `AddMonoidHom.mker N`. -/
 def periodZeroSlice : nonnegSubring R N →+* AddMonoidAlgebra R (AddMonoidHom.mker N) where
   toFun a := .ofCoeff <| Finsupp.ofSupportFinite
-    (fun k : AddMonoidHom.mker N ↦ (a : NovikovSeries R H N).coeff k.1)
+    (fun k : AddMonoidHom.mker N ↦ (a : NovikovSeries R H N).coeff k.val)
     (finite_mker_coeff_ne_zero (a : NovikovSeries R H N))
   map_zero' := by ext k; simp [Finsupp.ofSupportFinite_coe, coeff_zero]
   map_add' a b := by ext k; simp [Finsupp.ofSupportFinite_coe, coeff_add]
@@ -91,30 +99,30 @@ def periodZeroSlice : nonnegSubring R N →+* AddMonoidAlgebra R (AddMonoidHom.m
       AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     by_cases hk : k = 0
     · subst hk; simp
-    · simp [hk, show (k : H) ≠ 0 from fun h0 ↦ hk (Subtype.ext h0), eq_comm]
+    · simp [hk, show (k : H) ≠ 0 from fun h0 ↦ hk (Subtype.ext h0)]
   map_mul' a b := by
     classical
     ext k
     set pa := Finsupp.ofSupportFinite
-      (fun x : AddMonoidHom.mker N ↦ (a : NovikovSeries R H N).coeff x.1)
+      (fun x : AddMonoidHom.mker N ↦ (a : NovikovSeries R H N).coeff x.val)
       (finite_mker_coeff_ne_zero (a : NovikovSeries R H N))
     set pb := Finsupp.ofSupportFinite
-      (fun x : AddMonoidHom.mker N ↦ (b : NovikovSeries R H N).coeff x.1)
+      (fun x : AddMonoidHom.mker N ↦ (b : NovikovSeries R H N).coeff x.val)
       (finite_mker_coeff_ne_zero (b : NovikovSeries R H N))
     let s : Finset (AddMonoidHom.mker N × AddMonoidHom.mker N) :=
       (pa.support ×ˢ pb.support).filter fun p ↦ p.1 + p.2 = k
-    change ((a : NovikovSeries R H N) * (b : NovikovSeries R H N)).coeff k.1 =
+    change ((a : NovikovSeries R H N) * (b : NovikovSeries R H N)).coeff k.val =
       (AddMonoidAlgebra.ofCoeff pa * AddMonoidAlgebra.ofCoeff pb).coeff k
     rw [AddMonoidAlgebra.coeff_mul, AddMonoidAlgebra.coeff_ofCoeff, AddMonoidAlgebra.coeff_ofCoeff]
     simp only [Finsupp.sum]
     rw [← Finset.sum_product', ← Finset.sum_filter, coeff_mul_eq_sum_of_injOn
-      (F := s) (f := fun p : AddMonoidHom.mker N × AddMonoidHom.mker N ↦ (p.1.1, p.2.1))]
+      (F := s) (f := fun p : AddMonoidHom.mker N × AddMonoidHom.mker N ↦ (p.1.val, p.2.val))]
     · exact Finset.sum_congr rfl fun p _ ↦ by simp [pa, pb, Finsupp.ofSupportFinite_coe]
     · exact fun p hp ↦ congrArg Subtype.val (Finset.mem_filter.1 hp).2
     · intro u v huv hu hv
-      have hu0 : 0 ≤ N u := not_lt.1 fun hlt ↦ hu (mem_nonnegSubring.1 a.2 u hlt)
-      have hv0 : 0 ≤ N v := not_lt.1 fun hlt ↦ hv (mem_nonnegSubring.1 b.2 v hlt)
-      have huvN : N u + N v = 0 := by rw [← map_add, huv, AddMonoidHom.mem_mker.1 k.2]
+      have hu0 : 0 ≤ N u := not_lt.1 fun hlt ↦ hu (mem_nonnegSubring.1 a.property u hlt)
+      have hv0 : 0 ≤ N v := not_lt.1 fun hlt ↦ hv (mem_nonnegSubring.1 b.property v hlt)
+      have huvN : N u + N v = 0 := by rw [← map_add, huv, AddMonoidHom.mem_mker.1 k.property]
       have huK : u ∈ AddMonoidHom.mker N := AddMonoidHom.mem_mker.2 (by linarith)
       have hvK : v ∈ AddMonoidHom.mker N := AddMonoidHom.mem_mker.2 (by linarith)
       refine ⟨(⟨u, huK⟩, ⟨v, hvK⟩), Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨?_, ?_⟩,
@@ -127,13 +135,13 @@ def periodZeroSlice : nonnegSubring R N →+* AddMonoidAlgebra R (AddMonoidHom.m
 /-- Unfolding characterization of `periodZeroSlice a`. -/
 theorem periodZeroSlice_def (a : nonnegSubring R N) :
     periodZeroSlice a = AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite
-      (fun k : AddMonoidHom.mker N ↦ (a : NovikovSeries R H N).coeff k.1)
+      (fun k : AddMonoidHom.mker N ↦ (a : NovikovSeries R H N).coeff k.val)
       (finite_mker_coeff_ne_zero (a : NovikovSeries R H N))) := by rfl
 
 /-- The coefficient of `periodZeroSlice a` at `k ∈ AddMonoidHom.mker N` equals `a.coeff k.1`. -/
 @[simp, grind =]
 theorem coeff_periodZeroSlice (a : nonnegSubring R N) (k : AddMonoidHom.mker N) :
-    (periodZeroSlice a).coeff k = (a : NovikovSeries R H N).coeff k.1 := by
+    (periodZeroSlice a).coeff k = (a : NovikovSeries R H N).coeff k.val := by
   rw [periodZeroSlice_def, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.ofSupportFinite_coe]
 
 /-- The period-zero slice sends a monomial of period zero to the corresponding kernel monomial. -/
@@ -145,13 +153,13 @@ theorem periodZeroSlice_single_of_period_eq_zero {h : H} (hh : N h = 0) (r : R) 
   rw [coeff_periodZeroSlice, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hk : k = ⟨h, AddMonoidHom.mem_mker.2 hh⟩
   · subst hk; simp
-  · simp [hk, show k.1 ≠ h from fun h0 ↦ hk (Subtype.ext h0), eq_comm]
+  · simp [hk, show k.val ≠ h from fun h0 ↦ hk (Subtype.ext h0)]
 
 /-- The period-zero slice annihilates any monomial of strictly positive period. -/
 theorem periodZeroSlice_single_of_period_pos {h : H} (hh : 0 < N h) (r : R) :
     periodZeroSlice (⟨single h r, single_mem_nonnegSubring hh.le r⟩ : nonnegSubring R N) = 0 := by
   ext k
-  simp [show k.1 ≠ h from fun h0 ↦ hh.ne' (h0 ▸ AddMonoidHom.mem_mker.1 k.2)]
+  simp [show k.val ≠ h from fun h0 ↦ hh.ne' (h0 ▸ AddMonoidHom.mem_mker.1 k.property)]
 
 /-- The canonical injective section
 `σ₀ : AddMonoidAlgebra R (AddMonoidHom.mker N) →+* nonnegSubring R N` embedding the period-kernel
@@ -163,7 +171,7 @@ def ofPeriodKernel : AddMonoidAlgebra R (AddMonoidHom.mker N) →+* nonnegSubrin
       rw [RingHom.comp_apply, coeff_ofAddMonoidAlgebra, AddMonoidAlgebra.mapDomainRingHom_apply,
         AddMonoidAlgebra.coeff_mapDomain]
       exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨k, hk⟩ ↦
-        hh.ne (hk ▸ AddMonoidHom.mem_mker.1 k.2)
+        hh.ne (hk ▸ AddMonoidHom.mem_mker.1 k.property)
 
 /-- Unfolding characterization of `ofPeriodKernel x` coerced to `NovikovSeries R H N`. -/
 theorem ofPeriodKernel_def (x : AddMonoidAlgebra R (AddMonoidHom.mker N)) :
@@ -174,7 +182,7 @@ theorem ofPeriodKernel_def (x : AddMonoidAlgebra R (AddMonoidHom.mker N)) :
 @[simp, grind =]
 theorem coeff_ofPeriodKernel_coe (x : AddMonoidAlgebra R (AddMonoidHom.mker N))
     (k : AddMonoidHom.mker N) :
-    (ofPeriodKernel x : NovikovSeries R H N).coeff k.1 = x.coeff k := by
+    (ofPeriodKernel x : NovikovSeries R H N).coeff k.val = x.coeff k := by
   rw [ofPeriodKernel_def, coeff_ofAddMonoidAlgebra, AddMonoidAlgebra.coeff_mapDomain]
   exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective x.coeff k
 
@@ -184,21 +192,22 @@ theorem coeff_ofPeriodKernel_of_period_ne_zero (x : AddMonoidAlgebra R (AddMonoi
     {h : H} (hh : N h ≠ 0) :
     (ofPeriodKernel x : NovikovSeries R H N).coeff h = 0 := by
   rw [ofPeriodKernel_def, coeff_ofAddMonoidAlgebra, AddMonoidAlgebra.coeff_mapDomain]
-  exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨k, hk⟩ ↦ hh (hk ▸ AddMonoidHom.mem_mker.1 k.2)
+  exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨k,
+    hk⟩ ↦ hh (hk ▸ AddMonoidHom.mem_mker.1 k.property)
 
 /-- `ofPeriodKernel` maps `AddMonoidAlgebra.single k r` to the monomial `single k.1 r` in
 `nonnegSubring R N`. -/
 @[simp]
 theorem ofPeriodKernel_single (k : AddMonoidHom.mker N) (r : R) :
     ofPeriodKernel (AddMonoidAlgebra.single k r) =
-      ⟨single k.1 r, single_mem_nonnegSubring (AddMonoidHom.mem_mker.1 k.2).ge r⟩ := by
+      ⟨single k.val r, single_mem_nonnegSubring (AddMonoidHom.mem_mker.1 k.property).ge r⟩ := by
   ext h; simp [ofPeriodKernel_def]
 
 /-- The kernel monoid-algebra section `ofPeriodKernel` is injective. -/
 theorem ofPeriodKernel_injective :
     Function.Injective (ofPeriodKernel (R := R) (N := N)) := fun x y hxy ↦ by
   ext k
-  simpa using congrArg (fun a : nonnegSubring R N ↦ (a : NovikovSeries R H N).coeff k.1) hxy
+  simpa using congrArg (fun a : nonnegSubring R N ↦ (a : NovikovSeries R H N).coeff k.val) hxy
 
 /-- `periodZeroSlice` is a left inverse to `ofPeriodKernel` pointwise. -/
 @[simp]
@@ -224,10 +233,10 @@ theorem periodZeroSlice_eq_zero_iff {a : nonnegSubring R N} :
   rw [mem_posIdeal]
   refine ⟨fun ha h hh ↦ ?_, fun ha ↦ ?_⟩
   · rcases hh.lt_or_eq with hlt | heq
-    · exact mem_nonnegSubring.1 a.2 h hlt
+    · exact mem_nonnegSubring.1 a.property h hlt
     · simpa using congrArg (fun x ↦ x.coeff ⟨h, AddMonoidHom.mem_mker.2 heq⟩) ha
   · ext k
-    simpa using ha k.1 (AddMonoidHom.mem_mker.1 k.2).le
+    simpa using ha k.val (AddMonoidHom.mem_mker.1 k.property).le
 
 /-- The kernel of `periodZeroSlice` is the positive-period ideal `posIdeal R N`. -/
 theorem ker_periodZeroSlice :
@@ -324,14 +333,14 @@ variable {S R H : Type*} [CommSemiring S] [Ring R] [Algebra S R] [AddMonoid H] {
 /-- Over an `S`-algebra `R`, the canonical `S`-algebra isomorphism
 `(nonnegSubring R N ⧸ posIdeal R N) ≃ₐ[S] R[ker N]`. -/
 def quotientPosIdealAlgEquiv :
-    (nonnegSubring R N ⧸ posIdeal R N) ≃ₐ[S] AddMonoidAlgebra R (AddMonoidHom.mker N) where
-  __ := quotientPosIdealRingEquiv (R := R) (N := N)
-  commutes' s := periodZeroSlice_constNonnegSubring (algebraMap S R s)
+    (nonnegSubring R N ⧸ posIdeal R N) ≃ₐ[S] AddMonoidAlgebra R (AddMonoidHom.mker N) :=
+  AlgEquiv.ofCommutes (quotientPosIdealRingEquiv (R := R) (N := N))
+    fun s ↦ periodZeroSlice_constNonnegSubring (algebraMap S R s)
 
 /-- Action of `quotientPosIdealAlgEquiv` on quotient cosets modulo `posIdeal R N`. -/
 @[simp]
 theorem quotientPosIdealAlgEquiv_mk (a : nonnegSubring R N) :
-    quotientPosIdealAlgEquiv (S := S) (Ideal.Quotient.mk (posIdeal R N) a) =
+    quotientPosIdealAlgEquiv (S := S) (R := R) (N := N) (Ideal.Quotient.mk (posIdeal R N) a) =
       periodZeroSlice a := by rfl
 
 /-- Action of `quotientPosIdealAlgEquiv.symm` on `AddMonoidAlgebra R (AddMonoidHom.mker N)`. -/
@@ -351,8 +360,8 @@ variable {R H : Type*} [Ring R] [AddMonoid H] {N : H →+ ℝ}
 
 private lemma subsingleton_mker_of_ker_eq_bot (hN : ∀ h : H, N h = 0 → h = 0) :
     Subsingleton (AddMonoidHom.mker N) :=
-  ⟨fun x y ↦ Subtype.ext <| (hN x.1 (AddMonoidHom.mem_mker.1 x.2)).trans
-    (hN y.1 (AddMonoidHom.mem_mker.1 y.2)).symm⟩
+  ⟨fun x y ↦ Subtype.ext <| (hN x.val (AddMonoidHom.mem_mker.1 x.property)).trans
+    (hN y.val (AddMonoidHom.mem_mker.1 y.property)).symm⟩
 
 /-- When `ker N = {0}`, the constant-term projection `ct₀ : nonnegSubring R N →+* R` sending
 `a ↦ a₀` is a unital ring homomorphism. -/
@@ -405,7 +414,7 @@ theorem constantTermHom_eq_zero_iff (hN : ∀ h : H, N h = 0 → h = 0) {a : non
   refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
   · ext k
     rw [Subsingleton.elim k 0, coeff_periodZeroSlice, AddSubmonoid.coe_zero,
-      AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+      AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     exact (constantTermHom_apply hN a).symm.trans ha
   · rw [constantTermHom_apply]
     simpa using congrArg (fun x ↦ x.coeff (0 : AddMonoidHom.mker N)) ha
@@ -489,28 +498,28 @@ variable {S R H : Type*} [CommSemiring S] [Ring R] [Algebra S R] [AddMonoid H] {
 /-- Over an `S`-algebra `R` with `ker N = {0}`, the canonical `S`-algebra isomorphism
 `(nonnegSubring R N ⧸ posIdeal R N) ≃ₐ[S] R`. -/
 def quotientPosIdealConstAlgEquiv (hN : ∀ h : H, N h = 0 → h = 0) :
-    (nonnegSubring R N ⧸ posIdeal R N) ≃ₐ[S] R where
-  __ := quotientPosIdealConstRingEquiv (R := R) hN
-  commutes' s := constantTermHom_constNonnegSubring hN (algebraMap S R s)
+    (nonnegSubring R N ⧸ posIdeal R N) ≃ₐ[S] R :=
+  AlgEquiv.ofCommutes (quotientPosIdealConstRingEquiv (R := R) hN)
+    fun s ↦ constantTermHom_constNonnegSubring hN (algebraMap S R s)
 
 /-- Unfolding characterization of `quotientPosIdealConstAlgEquiv` on quotient cosets. -/
 theorem quotientPosIdealConstAlgEquiv_def (hN : ∀ h : H, N h = 0 → h = 0)
     (a : nonnegSubring R N) :
-    quotientPosIdealConstAlgEquiv (S := S) hN (Ideal.Quotient.mk (posIdeal R N) a) =
+    quotientPosIdealConstAlgEquiv (S := S) (R := R) hN (Ideal.Quotient.mk (posIdeal R N) a) =
       constantTermHom hN a := by rfl
 
 /-- Action of `quotientPosIdealConstAlgEquiv` on quotient cosets modulo `posIdeal R N`. -/
 @[simp]
 theorem quotientPosIdealConstAlgEquiv_mk (hN : ∀ h : H, N h = 0 → h = 0)
     (a : nonnegSubring R N) :
-    quotientPosIdealConstAlgEquiv (S := S) hN (Ideal.Quotient.mk (posIdeal R N) a) =
+    quotientPosIdealConstAlgEquiv (S := S) (R := R) hN (Ideal.Quotient.mk (posIdeal R N) a) =
       (a : NovikovSeries R H N).coeff 0 :=
   constantTermHom_apply hN a
 
 /-- Action of `quotientPosIdealConstAlgEquiv.symm` on `r : R`. -/
 @[simp]
 theorem quotientPosIdealConstAlgEquiv_symm_apply (hN : ∀ h : H, N h = 0 → h = 0) (r : R) :
-    (quotientPosIdealConstAlgEquiv (S := S) hN).symm r =
+    (quotientPosIdealConstAlgEquiv (S := S) (R := R) hN).symm r =
       Ideal.Quotient.mk (posIdeal R N) (constNonnegSubring r) := by rfl
 
 /-- When `N` is injective on an additive group, `(nonnegSubring R N ⧸ posIdeal R N) ≃ₐ[S] R`. -/
@@ -530,7 +539,8 @@ theorem quotientPosIdealConstAlgEquivOfInjective_def {G : Type*} [AddGroup G] {M
 @[simp]
 theorem quotientPosIdealConstAlgEquivOfInjective_mk {G : Type*} [AddGroup G] {M : G →+ ℝ}
     (hM : Function.Injective M) (a : nonnegSubring R M) :
-    quotientPosIdealConstAlgEquivOfInjective (S := S) hM (Ideal.Quotient.mk (posIdeal R M) a) =
+    quotientPosIdealConstAlgEquivOfInjective (S := S) (R := R) hM
+        (Ideal.Quotient.mk (posIdeal R M) a) =
       (a : NovikovSeries R G M).coeff 0 :=
   quotientPosIdealConstAlgEquiv_mk (fun _ hh ↦ (map_eq_zero_iff M hM).1 hh) a
 
@@ -538,7 +548,7 @@ theorem quotientPosIdealConstAlgEquivOfInjective_mk {G : Type*} [AddGroup G] {M 
 @[simp]
 theorem quotientPosIdealConstAlgEquivOfInjective_symm_apply {G : Type*} [AddGroup G] {M : G →+ ℝ}
     (hM : Function.Injective M) (r : R) :
-    (quotientPosIdealConstAlgEquivOfInjective (S := S) hM).symm r =
+    (quotientPosIdealConstAlgEquivOfInjective (S := S) (R := R) hM).symm r =
       Ideal.Quotient.mk (posIdeal R M) (constNonnegSubring r) := by rfl
 
 end TrivialKernelQuotientAlgEquiv
@@ -651,7 +661,7 @@ private def splitUnitsMulEquiv {A B : Type*} [CommRing A] [Ring B] {I : Ideal A}
   toFun u := (Units.map π.toMonoidHom u,
     ⟨(Units.map σ.toMonoidHom (Units.map π.toMonoidHom u))⁻¹ * u,
       splitUnitsOfSection_mem π σ hπσ hker u⟩)
-  invFun p := Units.map σ.toMonoidHom p.1 * p.2.1
+  invFun p := Units.map σ.toMonoidHom p.1 * p.2.val
   left_inv u := mul_inv_cancel_left _ u
   right_inv := by
     rintro ⟨u₀, v, hv⟩
@@ -715,7 +725,7 @@ theorem nonnegUnitsMulEquiv_apply_snd_coe (u : (nonnegSubring R N)ˣ) :
 theorem nonnegUnitsMulEquiv_symm_apply
     (p : (AddMonoidAlgebra R (AddMonoidHom.mker N))ˣ × (posIdeal R N).principalUnitGroup) :
     (nonnegUnitsMulEquiv (R := R) (N := N)).symm p =
-      Units.map (ofPeriodKernel (R := R) (N := N)).toMonoidHom p.1 * p.2.1 := by rfl
+      Units.map (ofPeriodKernel (R := R) (N := N)).toMonoidHom p.1 * p.2.val := by rfl
 
 /-- When `ker N = {0}`, dividing a unit `u : (nonnegSubring R N)ˣ` by its constant coefficient
 monomial yields a principal unit modulo `posIdeal R N`. -/
@@ -763,7 +773,7 @@ theorem nonnegUnitsConstMulEquiv_apply_snd_coe (hN : ∀ h : H, N h = 0 → h = 
 theorem nonnegUnitsConstMulEquiv_symm_apply (hN : ∀ h : H, N h = 0 → h = 0)
     (p : Rˣ × (posIdeal R N).principalUnitGroup) :
     (nonnegUnitsConstMulEquiv hN).symm p =
-      Units.map (constNonnegSubring (R := R) (N := N)).toMonoidHom p.1 * p.2.1 := by rfl
+      Units.map (constNonnegSubring (R := R) (N := N)).toMonoidHom p.1 * p.2.val := by rfl
 
 end UnitSplitting
 

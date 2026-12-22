@@ -92,24 +92,24 @@ instance instProjectiveProjSummand : Module.Projective (Γ.BrauerAlgebra K) (Γ.
 
 /-- The **radical submodule** $R(U) := \{x \in P(U) \mid \varepsilon_U(x) = 0\} \le P(U)$. -/
 noncomputable def projRadical : Submodule (Γ.BrauerAlgebra K) (Γ.projSummand K U) where
-  carrier := {x | Γ.augAlgHom K U x.1 = 0}
+  carrier := {x | Γ.augAlgHom K U x.val = 0}
   add_mem' {x y} hx hy := by
-    change Γ.augAlgHom K U (x.1 + y.1) = 0; rw [map_add, hx, hy, add_zero]
+    change Γ.augAlgHom K U (x.val + y.val) = 0; rw [map_add, hx, hy, add_zero]
   zero_mem' := map_zero (Γ.augAlgHom K U)
   smul_mem' a {x} hx := by
-    change Γ.augAlgHom K U (a * x.1) = 0; rw [map_mul, hx, mul_zero]
+    change Γ.augAlgHom K U (a * x.val) = 0; rw [map_mul, hx, mul_zero]
 
 /-- Carrier characterization of `BrauerConfiguration.projRadical`. -/
 lemma projRadical_def : (Γ.projRadical K U : Set (Γ.projSummand K U)) =
-    {x | Γ.augAlgHom K U x.1 = 0} := rfl
+    {x | Γ.augAlgHom K U x.val = 0} := rfl
 
 /-- Membership in $R(U)$: $x \in R(U) \iff \varepsilon_U(x) = 0$. -/
 @[simp, grind =] theorem mem_projRadical_iff {x : Γ.projSummand K U} :
-    x ∈ Γ.projRadical K U ↔ Γ.augAlgHom K U x.1 = 0 := Iff.rfl
+    x ∈ Γ.projRadical K U ↔ Γ.augAlgHom K U x.val = 0 := Iff.rfl
 
 /-- Coordinate characterization: $x \in R(U) \iff \varphi_{\iota_{\mathrm{id}}(U)}(x) = 0$. -/
 theorem mem_projRadical_iff_coordLinear {x : Γ.projSummand K U} :
-    x ∈ Γ.projRadical K U ↔ Γ.coordLinear K (.idem U) x.1 = 0 := Iff.rfl
+    x ∈ Γ.projRadical K U ↔ Γ.coordLinear K (.idem U) x.val = 0 := Iff.rfl
 
 /-- Canonical $K$-linear isomorphism $P(U) / R(U) \simeq_K K$ induced by $\varepsilon_U$. -/
 noncomputable def quotientProjRadicalLinearEquiv :
@@ -121,9 +121,9 @@ noncomputable def quotientProjRadicalLinearEquiv :
   left_inv q := by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     change Submodule.Quotient.mk (p := Γ.projRadical K U)
-        (Γ.augAlgHom K U x.1 • Γ.projIdem K U) = Submodule.Quotient.mk (p := Γ.projRadical K U) x
+        (Γ.augAlgHom K U x.val • Γ.projIdem K U) = Submodule.Quotient.mk (p := Γ.projRadical K U) x
     rw [Submodule.Quotient.eq, Γ.mem_projRadical_iff K U]
-    change Γ.augAlgHom K U (Γ.augAlgHom K U x.1 • Γ.vertexIdem K U - x.1) = 0
+    change Γ.augAlgHom K U (Γ.augAlgHom K U x.val • Γ.vertexIdem K U - x.val) = 0
     rw [map_sub, map_smul, Γ.augAlgHom_vertexIdem_self K U, smul_eq_mul, mul_one, sub_self]
   right_inv c := by
     change Γ.augAlgHom K U (c • Γ.vertexIdem K U) = c
@@ -132,7 +132,7 @@ noncomputable def quotientProjRadicalLinearEquiv :
 /-- Evaluating `BrauerConfiguration.quotientProjRadicalLinearEquiv` on a coset applies
 $\varepsilon_U$. -/
 @[simp, grind =] lemma quotientProjRadicalLinearEquiv_mk (x : Γ.projSummand K U) :
-    Γ.quotientProjRadicalLinearEquiv K U (Submodule.Quotient.mk x) = Γ.augAlgHom K U x.1 := rfl
+    Γ.quotientProjRadicalLinearEquiv K U (Submodule.Quotient.mk x) = Γ.augAlgHom K U x.val := rfl
 
 /-- The inverse of `BrauerConfiguration.quotientProjRadicalLinearEquiv` scales `projIdem`. -/
 @[simp, grind =] lemma quotientProjRadicalLinearEquiv_symm_apply (c : K) :
@@ -495,7 +495,7 @@ theorem le_projRadical_of_ne_top {N : Submodule (Γ.BrauerAlgebra K) (Γ.projSum
   apply hN; rw [eq_top_iff]; intro y _
   cases nonempty_fintype H
   classical
-  set c := Γ.augAlgHom K U x.1; let z : Γ.BrauerAlgebra K := c⁻¹ • x.1
+  set c := Γ.augAlgHom K U x.val; let z : Γ.BrauerAlgebra K := c⁻¹ • x.val
   let r : Γ.BrauerAlgebra K := z - Γ.vertexIdem K U
   let rPath : pathAlgebra K Γ.QuiverVertex :=
     ∑ b : Γ.BasisIndex, Γ.coordLinear K b r • ofPath b.toTotalPath
@@ -510,7 +510,7 @@ theorem le_projRadical_of_ne_top {N : Submodule (Γ.BrauerAlgebra K) (Γ.projSum
         rw [← augAlgHom_apply, map_sub, map_smul, smul_eq_mul]
         by_cases hUV : V = U
         · subst hUV; rw [Γ.augAlgHom_vertexIdem_self K V, inv_mul_cancel₀ hc, sub_self]
-        · rw [← (Γ.mem_projSummand_iff K U).mp x.2, map_mul,
+        · rw [← (Γ.mem_projSummand_iff K U).mp x.property, map_mul,
             Γ.augAlgHom_vertexIdem_of_ne K hUV, mul_zero, mul_zero, sub_self]
       rw [h0, zero_smul]; exact Submodule.zero_mem _
     | properOrbit _ _ hm₁ _ =>
@@ -524,18 +524,18 @@ theorem le_projRadical_of_ne_top {N : Submodule (Γ.BrauerAlgebra K) (Γ.projSum
   obtain ⟨u, hu⟩ := (hr_mk ▸ (Γ.isAdmissibleIdeal_brauerIdeal K).isNilpotent_mk_of_mem_arrowIdeal
     hr_mem : IsNilpotent r).neg.isUnit_one_sub
   have hidem_eq : (c⁻¹ • (↑u⁻¹ : Γ.BrauerAlgebra K)) • x = Γ.projIdem K U := by
-    apply Subtype.ext; change (c⁻¹ • (↑u⁻¹ : Γ.BrauerAlgebra K)) * x.1 = Γ.vertexIdem K U
+    apply Subtype.ext; change (c⁻¹ • (↑u⁻¹ : Γ.BrauerAlgebra K)) * x.val = Γ.vertexIdem K U
     have hz_eq : (1 + r) * Γ.vertexIdem K U = z := by
       dsimp only [r, z]
-      rw [add_mul, one_mul, sub_mul, smul_mul_assoc, (Γ.mem_projSummand_iff K U).mp x.2,
+      rw [add_mul, one_mul, sub_mul, smul_mul_assoc, (Γ.mem_projSummand_iff K U).mp x.property,
         Γ.vertexIdem_mul_self K U, add_sub_cancel]
-    calc (c⁻¹ • (↑u⁻¹ : Γ.BrauerAlgebra K)) * x.1
+    calc (c⁻¹ • (↑u⁻¹ : Γ.BrauerAlgebra K)) * x.val
         = (↑u⁻¹ : Γ.BrauerAlgebra K) * z := by rw [smul_mul_assoc, mul_smul_comm]
       _ = ((↑u⁻¹ : Γ.BrauerAlgebra K) * ↑u) * Γ.vertexIdem K U := by
             rw [← hz_eq, hu, sub_neg_eq_add, mul_assoc]
       _ = Γ.vertexIdem K U := by rw [Units.inv_mul, one_mul]
-  exact (Subtype.ext ((Γ.mem_projSummand_iff K U).mp y.2) : y.1 • Γ.projIdem K U = y) ▸
-    N.smul_mem y.1 (hidem_eq ▸ N.smul_mem _ hx)
+  exact (Subtype.ext ((Γ.mem_projSummand_iff K U).mp y.property) : y.val • Γ.projIdem K U = y) ▸
+    N.smul_mem y.val (hidem_eq ▸ N.smul_mem _ hx)
 
 /-- $R(U)$ is a maximal proper submodule (`IsCoatom`) of $P(U)$. -/
 theorem isCoatom_projRadical : IsCoatom (Γ.projRadical K U) := by
@@ -590,19 +590,19 @@ abbrev OrbitChainIndex {H : Type*} (Γ : BrauerConfiguration H) (h : H) (j : ℕ
 /-- Explicit equivalence `OrbitChainIndex h j ≃ Fin (min j (ℓ h))`. -/
 noncomputable def orbitChainIndexEquiv {H : Type*} [Finite H] (Γ : BrauerConfiguration H)
     (h : H) (j : ℕ) : Γ.OrbitChainIndex h j ≃ Fin (min j (Γ.specialCycleLength h)) where
-  toFun r := ⟨r.1 - (Γ.specialCycleLength h + 1 - min j (Γ.specialCycleLength h)), by
-    have := Γ.specialCycleLength_pos h; have := r.2.1; have := r.2.2; omega⟩
+  toFun r := ⟨r.val - (Γ.specialCycleLength h + 1 - min j (Γ.specialCycleLength h)), by
+    have := Γ.specialCycleLength_pos h; have := r.property.1; have := r.property.2; omega⟩
   invFun i := ⟨(Γ.specialCycleLength h + 1 - min j (Γ.specialCycleLength h)) + (i : ℕ),
     by have := Γ.specialCycleLength_pos h; have := i.isLt; omega,
     by have := Γ.specialCycleLength_pos h; have := i.isLt; omega⟩
-  left_inv r := Subtype.ext (by dsimp only; have := r.2.1; omega)
+  left_inv r := Subtype.ext (by dsimp only; have := r.property.1; omega)
   right_inv i := Fin.ext (by dsimp only; omega)
 
 /-- Underlying integer value of `BrauerConfiguration.orbitChainIndexEquiv`. -/
 @[grind =] lemma orbitChainIndexEquiv_apply_val {H : Type*} [Finite H]
     (Γ : BrauerConfiguration H) (h : H) (j : ℕ) (r : Γ.OrbitChainIndex h j) :
     (Γ.orbitChainIndexEquiv h j r : ℕ) =
-      r.1 - (Γ.specialCycleLength h + 1 - min j (Γ.specialCycleLength h)) := rfl
+      r.val - (Γ.specialCycleLength h + 1 - min j (Γ.specialCycleLength h)) := rfl
 
 /-- Underlying integer value of `(BrauerConfiguration.orbitChainIndexEquiv _ _ _).symm`. -/
 @[grind =] lemma orbitChainIndexEquiv_symm_apply_val {H : Type*} [Finite H]
@@ -622,14 +622,14 @@ abbrev OrbitBranchIndex {H : Type*} (Γ : BrauerConfiguration H) (h : H) : Type 
 /-- Explicit equivalence `OrbitBranchIndex h ≃ Fin (ℓ h)`. -/
 noncomputable def orbitBranchIndexEquiv {H : Type*} (Γ : BrauerConfiguration H) (h : H) :
     Γ.OrbitBranchIndex h ≃ Fin (Γ.specialCycleLength h) where
-  toFun r := ⟨r.1 - 1, by have := r.2.1; have := r.2.2; omega⟩
+  toFun r := ⟨r.val - 1, by have := r.property.1; have := r.property.2; omega⟩
   invFun i := ⟨(i : ℕ) + 1, by omega, by have := i.isLt; omega⟩
-  left_inv r := Subtype.ext (by dsimp only; have := r.2.1; omega)
+  left_inv r := Subtype.ext (by dsimp only; have := r.property.1; omega)
   right_inv i := Fin.ext (by dsimp only; omega)
 
 /-- Underlying integer value of `BrauerConfiguration.orbitBranchIndexEquiv`. -/
 @[grind =] lemma orbitBranchIndexEquiv_apply_val {H : Type*} (Γ : BrauerConfiguration H)
-    (h : H) (r : Γ.OrbitBranchIndex h) : (Γ.orbitBranchIndexEquiv h r : ℕ) = r.1 - 1 := rfl
+    (h : H) (r : Γ.OrbitBranchIndex h) : (Γ.orbitBranchIndexEquiv h r : ℕ) = r.val - 1 := rfl
 
 /-- Underlying integer value of `(BrauerConfiguration.orbitBranchIndexEquiv _ _).symm`. -/
 @[grind =] lemma orbitBranchIndexEquiv_symm_apply_val {H : Type*} (Γ : BrauerConfiguration H)
@@ -647,7 +647,7 @@ variable (K : Type*) [Field K] {H : Type*} [Finite H] (Γ : BrauerConfiguration 
 private lemma projSummand_restrictScalars_eq_span :
     (Γ.projSummand K U).restrictScalars K =
       Submodule.span K (Set.range fun b : {b : Γ.BasisIndex // b.sourcePolygon = U} ↦
-        b.1.toAlgebra K) := by
+        b.val.toAlgebra K) := by
   refine le_antisymm (fun x hx ↦ ?_) (Submodule.span_le.mpr ?_)
   · classical
     cases nonempty_fintype H
@@ -659,7 +659,7 @@ private lemma projSummand_restrictScalars_eq_span :
     · rw [ite_eq_right hU, smul_zero]; exact Submodule.zero_mem _
   · rintro _ ⟨b, rfl⟩
     exact (Γ.mem_projSummand_iff K U).mpr <| by
-      classical rw [Γ.toAlgebra_mul_vertexIdem K, ite_eq_left b.2.symm]
+      classical rw [Γ.toAlgebra_mul_vertexIdem K, ite_eq_left b.property.symm]
 
 /-- **Explicit $K$-basis $\mathcal{B}_{P(U)}$ of $P(U)$** indexed by source-$U$ basis indices. -/
 noncomputable def projSummandBasis :
@@ -667,24 +667,25 @@ noncomputable def projSummandBasis :
   (Module.Basis.span ((Γ.linearIndependent_toAlgebra K).comp
       (Subtype.val : {b : Γ.BasisIndex // b.sourcePolygon = U} → Γ.BasisIndex)
       Subtype.val_injective)).map
-    { toFun := fun x ↦ ⟨x.1, by
-        exact (SetLike.ext_iff.mp (Γ.projSummand_restrictScalars_eq_span K U) x.1).mpr x.2⟩,
-      invFun := fun x ↦ ⟨x.1, by
-        exact (SetLike.ext_iff.mp (Γ.projSummand_restrictScalars_eq_span K U) x.1).mp x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, by
+        exact (SetLike.ext_iff.mp
+            (Γ.projSummand_restrictScalars_eq_span K U) x.val).mpr x.property⟩,
+      invFun := fun x ↦ ⟨x.val, by
+        exact (SetLike.ext_iff.mp (Γ.projSummand_restrictScalars_eq_span K U) x.val).mp x.property⟩,
       map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
 
 /-- The $b$-th basis vector of `BrauerConfiguration.projSummandBasis` is `b.1.toAlgebra K`. -/
 @[simp, grind =] theorem coe_projSummandBasis_apply
     (b : {b : Γ.BasisIndex // b.sourcePolygon = U}) :
-    (Γ.projSummandBasis K U b : Γ.BrauerAlgebra K) = b.1.toAlgebra K := by
+    (Γ.projSummandBasis K U b : Γ.BrauerAlgebra K) = b.val.toAlgebra K := by
   rw [projSummandBasis, Module.Basis.map_apply]
   exact congrArg Subtype.val (Module.Basis.span_apply _ b)
 
 /-- Coordinates of $x \in P(U)$ in $\mathcal{B}_{P(U)}$ agree with $\varphi_\beta(x)$. -/
 @[simp, grind =] theorem projSummandBasis_repr_apply (x : Γ.projSummand K U)
     (b : {b : Γ.BasisIndex // b.sourcePolygon = U}) :
-    (Γ.projSummandBasis K U).repr x b = Γ.coordLinear K b.1 x.1 := by
-  have hx : x.1 = ((Γ.projSummandBasis K U).repr x).sum (fun b' c ↦ c • b'.1.toAlgebra K) := by
+    (Γ.projSummandBasis K U).repr x b = Γ.coordLinear K b.val x.val := by
+  have hx : x.val = ((Γ.projSummandBasis K U).repr x).sum (fun b' c ↦ c • b'.val.toAlgebra K) := by
     simpa [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum,
       coe_projSummandBasis_apply] using
       congrArg Subtype.val ((Γ.projSummandBasis K U).linearCombination_repr x).symm
@@ -699,19 +700,19 @@ private lemma projRadical_restrictScalars_eq_span :
     (Γ.projRadical K U).restrictScalars K =
       Submodule.span K (Set.range fun b :
         {b : Γ.BasisIndex // b.sourcePolygon = U ∧ b ≠ .idem U} ↦
-          Γ.projSummandBasis K U ⟨b.1, b.2.1⟩) := by
+          Γ.projSummandBasis K U ⟨b.val, b.property.1⟩) := by
   refine le_antisymm (fun x hx ↦ ?_) (Submodule.span_le.mpr ?_)
   · rw [← (Γ.projSummandBasis K U).linearCombination_repr x, Finsupp.linearCombination_apply,
       Finsupp.sum]
     refine Submodule.sum_mem _ fun b _ ↦ ?_
-    by_cases hbid : b.1 = .idem U
+    by_cases hbid : b.val = .idem U
     · rw [projSummandBasis_repr_apply, hbid, ← augAlgHom_apply, (Γ.mem_projRadical_iff K U).mp hx,
         zero_smul]; exact Submodule.zero_mem _
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨b.1, b.2, hbid⟩, rfl⟩)
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨b.val, b.property, hbid⟩, rfl⟩)
   · rintro _ ⟨b, rfl⟩
     exact (Γ.mem_projRadical_iff K U).mpr <| by
       rw [coe_projSummandBasis_apply, augAlgHom_apply]
-      exact Γ.coordLinear_toAlgebra_of_ne K b.2.2.symm
+      exact Γ.coordLinear_toAlgebra_of_ne K b.property.2.symm
 
 /-- **Explicit $K$-basis $\mathcal{B}_{P(U)} \setminus \{\overline{e}_U\}$ of $R(U)$**. -/
 noncomputable def projRadicalBasis :
@@ -719,21 +720,22 @@ noncomputable def projRadicalBasis :
       (Γ.projRadical K U) :=
   (Module.Basis.span ((Γ.projSummandBasis K U).linearIndependent.comp
       (fun b : {b : Γ.BasisIndex // b.sourcePolygon = U ∧ b ≠ .idem U} ↦
-        (⟨b.1, b.2.1⟩ : {b : Γ.BasisIndex // b.sourcePolygon = U}))
+        (⟨b.val, b.property.1⟩ : {b : Γ.BasisIndex // b.sourcePolygon = U}))
       (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val :
         {b : Γ.BasisIndex // b.sourcePolygon = U} → Γ.BasisIndex) h)))).map
-    { toFun := fun x ↦ ⟨x.1, by
-        exact (SetLike.ext_iff.mp (Γ.projRadical_restrictScalars_eq_span K U) x.1).mpr x.2⟩,
-      invFun := fun x ↦ ⟨x.1, by
-        exact (SetLike.ext_iff.mp (Γ.projRadical_restrictScalars_eq_span K U) x.1).mp x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, by
+        exact (SetLike.ext_iff.mp
+            (Γ.projRadical_restrictScalars_eq_span K U) x.val).mpr x.property⟩,
+      invFun := fun x ↦ ⟨x.val, by
+        exact (SetLike.ext_iff.mp (Γ.projRadical_restrictScalars_eq_span K U) x.val).mp x.property⟩,
       map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
 
 /-- The $b$-th basis vector of `BrauerConfiguration.projRadicalBasis` is `b.1.toAlgebra K`. -/
 @[simp, grind =] theorem coe_projRadicalBasis_apply
     (b : {b : Γ.BasisIndex // b.sourcePolygon = U ∧ b ≠ .idem U}) :
-    ((Γ.projRadicalBasis K U b : Γ.projSummand K U) : Γ.BrauerAlgebra K) = b.1.toAlgebra K := by
+    ((Γ.projRadicalBasis K U b : Γ.projSummand K U) : Γ.BrauerAlgebra K) = b.val.toAlgebra K := by
   rw [projRadicalBasis, Module.Basis.map_apply]
-  exact (congrArg (fun z : Γ.projSummand K U ↦ z.1)
+  exact (congrArg (fun z : Γ.projSummand K U ↦ z.val)
     (congrArg Subtype.val (Module.Basis.span_apply _ b))).trans
     (Γ.coe_projSummandBasis_apply K U _)
 
@@ -743,8 +745,8 @@ noncomputable def jacobsonProjSummandBasis :
     Module.Basis {b : Γ.BasisIndex // b.sourcePolygon = U ∧ b ≠ .idem U} K
       (Module.jacobson (Γ.BrauerAlgebra K) (Γ.projSummand K U)) :=
   (Γ.projRadicalBasis K U).map
-    { toFun := fun x ↦ ⟨x.1, (Γ.jacobson_projSummand K U).symm ▸ x.2⟩,
-      invFun := fun y ↦ ⟨y.1, Γ.jacobson_projSummand K U ▸ y.2⟩,
+    { toFun := fun x ↦ ⟨x.val, (Γ.jacobson_projSummand K U).symm ▸ x.property⟩,
+      invFun := fun y ↦ ⟨y.val, Γ.jacobson_projSummand K U ▸ y.property⟩,
       map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
 
 /-- The $b$-th basis vector of `BrauerConfiguration.jacobsonProjSummandBasis` is `b.1.toAlgebra K`.
@@ -752,46 +754,47 @@ noncomputable def jacobsonProjSummandBasis :
 @[simp, grind =] theorem coe_jacobsonProjSummandBasis_apply
     (b : {b : Γ.BasisIndex // b.sourcePolygon = U ∧ b ≠ .idem U}) :
     ((Γ.jacobsonProjSummandBasis K U b : Γ.projSummand K U) : Γ.BrauerAlgebra K) =
-      b.1.toAlgebra K := by
+      b.val.toAlgebra K := by
   rw [jacobsonProjSummandBasis, Module.Basis.map_apply]
   exact Γ.coe_projRadicalBasis_apply K U b
 
 /-- Every orbit-chain basis element $u_{h, r}$ lies in $M_{h, j}$. -/
 theorem orbitStepElem_mem_orbitChainSubmodule (h : H) (hp : Γ.polygonOf h = U) (j : ℕ)
     (r : Γ.OrbitChainIndex h j) :
-    Γ.orbitStepElem K U h hp r.1 ∈ Γ.orbitChainSubmodule K U h hp j := by
+    Γ.orbitStepElem K U h hp r.val ∈ Γ.orbitChainSubmodule K U h hp j := by
   have hpos := Γ.specialCycleLength_pos h
   rcases Nat.eq_zero_or_pos j with rfl | hj_pos
-  · exfalso; have := r.2.1; have := r.2.2; omega
+  · exfalso; have := r.property.1; have := r.property.2; omega
   · rw [orbitChainSubmodule, ite_eq_right hj_pos.ne']
     set m₀ := Γ.specialCycleLength h + 1 - min j (Γ.specialCycleLength h)
-    rcases eq_or_lt_of_le r.2.1 with heq | hlt
+    rcases eq_or_lt_of_le r.property.1 with heq | hlt
     · rw [← heq]; exact Submodule.mem_span_singleton_self _
-    · rw [← Γ.properOrbit_smul_orbitStepElem K U h hp (by omega) hlt r.2.2]
+    · rw [← Γ.properOrbit_smul_orbitStepElem K U h hp (by omega) hlt r.property.2]
       exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 
 private lemma linearIndependent_orbitStepElem (h : H) (hp : Γ.polygonOf h = U) (j : ℕ) :
-    LinearIndependent K (fun r : Γ.OrbitChainIndex h j ↦ Γ.orbitStepElem K U h hp r.1) := by
+    LinearIndependent K (fun r : Γ.OrbitChainIndex h j ↦ Γ.orbitStepElem K U h hp r.val) := by
   let emb : Γ.OrbitChainIndex h j → {b : Γ.BasisIndex // b.sourcePolygon = U} := fun r ↦
-    if hr : r.1 < Γ.specialCycleLength h then
-      ⟨.properOrbit h r.1 (by have := r.2.1; omega) hr, hp⟩
+    if hr : r.val < Γ.specialCycleLength h then
+      ⟨.properOrbit h r.val (by have := r.property.1; omega) hr, hp⟩
     else ⟨.specialCycle U, BasisIndex.sourcePolygon_specialCycle U⟩
   have hemb_inj : Function.Injective emb := by
     intro r₁ r₂ he
     have he' := congrArg (Subtype.val :
       {b : Γ.BasisIndex // b.sourcePolygon = U} → Γ.BasisIndex) he
     dsimp only [emb] at he'; apply Subtype.ext
-    by_cases hr₁ : r₁.1 < Γ.specialCycleLength h <;> by_cases hr₂ : r₂.1 < Γ.specialCycleLength h
+    by_cases hr₁ : r₁.val < Γ.specialCycleLength h <;> by_cases hr₂ : r₂.val <
+        Γ.specialCycleLength h
     · rw [dite_eq_left hr₁, dite_eq_left hr₂] at he'; injection he'
     · rw [dite_eq_left hr₁, dite_eq_right hr₂] at he'; cases he'
     · rw [dite_eq_right hr₁, dite_eq_left hr₂] at he'; cases he'
-    · have := r₁.2.2; have := r₂.2.2; omega
-  have hfun : (fun r : Γ.OrbitChainIndex h j ↦ Γ.orbitStepElem K U h hp r.1) =
+    · have := r₁.property.2; have := r₂.property.2; omega
+  have hfun : (fun r : Γ.OrbitChainIndex h j ↦ Γ.orbitStepElem K U h hp r.val) =
       (Γ.projSummandBasis K U) ∘ emb := funext fun r ↦ Subtype.ext <| by
     simp only [Function.comp_apply, coe_projSummandBasis_apply, emb]
-    by_cases hr : r.1 < Γ.specialCycleLength h
-    · rw [dite_eq_left hr, Γ.orbitStepElem_of_lt K U h hp (by have := r.2.1; omega) hr]
-    · have heq : r.1 = Γ.specialCycleLength h := by have := r.2.2; omega
+    by_cases hr : r.val < Γ.specialCycleLength h
+    · rw [dite_eq_left hr, Γ.orbitStepElem_of_lt K U h hp (by have := r.property.1; omega) hr]
+    · have heq : r.val = Γ.specialCycleLength h := by have := r.property.2; omega
       rw [dite_eq_right hr, heq, Γ.orbitStepElem_specialCycleLength K U h hp,
         coe_projSpecialCycle, BasisIndex.toAlgebra_specialCycle]
   rw [hfun]; exact (Γ.projSummandBasis K U).linearIndependent.comp emb hemb_inj
@@ -799,7 +802,7 @@ private lemma linearIndependent_orbitStepElem (h : H) (hp : Γ.polygonOf h = U) 
 private lemma orbitChainSubmodule_restrictScalars_eq_span (h : H) (hp : Γ.polygonOf h = U) (j : ℕ) :
     (Γ.orbitChainSubmodule K U h hp j).restrictScalars K =
       Submodule.span K (Set.range fun r : Γ.OrbitChainIndex h j ↦
-        Γ.orbitStepElem K U h hp r.1) := by
+        Γ.orbitStepElem K U h hp r.val) := by
   refine le_antisymm (fun x hx ↦ ?_) (Submodule.span_le.mpr ?_)
   · rcases Nat.eq_zero_or_pos j with rfl | hj_pos
     · rw [Submodule.restrictScalars_mem, orbitChainSubmodule_zero, Submodule.mem_bot] at hx
@@ -832,21 +835,21 @@ private lemma orbitChainSubmodule_restrictScalars_eq_span (h : H) (hp : Γ.polyg
 /-- **Explicit $K$-basis $\{u_{h, r}\}$ of $M_{h, j}$** for all $h \in U$ and $j \in \mathbb{N}$. -/
 noncomputable def orbitChainBasis (h : H) (hp : Γ.polygonOf h = U) (j : ℕ) :
     Module.Basis (Γ.OrbitChainIndex h j) K (Γ.orbitChainSubmodule K U h hp j) :=
-  (Module.Basis.span (v := fun r : Γ.OrbitChainIndex h j ↦ Γ.orbitStepElem K U h hp r.1)
+  (Module.Basis.span (v := fun r : Γ.OrbitChainIndex h j ↦ Γ.orbitStepElem K U h hp r.val)
       (by exact Γ.linearIndependent_orbitStepElem K U h hp j)).map
-    { toFun := fun x ↦ ⟨x.1, by
+    { toFun := fun x ↦ ⟨x.val, by
         exact (SetLike.ext_iff.mp (Γ.orbitChainSubmodule_restrictScalars_eq_span K U h hp j)
-          x.1).mpr x.2⟩,
-      invFun := fun x ↦ ⟨x.1, by
+          x.val).mpr x.property⟩,
+      invFun := fun x ↦ ⟨x.val, by
         exact (SetLike.ext_iff.mp (Γ.orbitChainSubmodule_restrictScalars_eq_span K U h hp j)
-          x.1).mp x.2⟩,
+          x.val).mp x.property⟩,
       map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
 
 /-- The $r$-th basis vector of `BrauerConfiguration.orbitChainBasis` is
 `orbitStepElem K U h hp r.1`. -/
 @[simp, grind =] theorem coe_orbitChainBasis_apply (h : H) (hp : Γ.polygonOf h = U) (j : ℕ)
     (r : Γ.OrbitChainIndex h j) :
-    (Γ.orbitChainBasis K U h hp j r : Γ.projSummand K U) = Γ.orbitStepElem K U h hp r.1 := by
+    (Γ.orbitChainBasis K U h hp j r : Γ.projSummand K U) = Γ.orbitStepElem K U h hp r.val := by
   rw [orbitChainBasis, Module.Basis.map_apply]
   exact congrArg Subtype.val (Module.Basis.span_apply _ r)
 
@@ -854,16 +857,16 @@ noncomputable def orbitChainBasis (h : H) (hp : Γ.polygonOf h = U) (j : ℕ) :
 noncomputable def orbitBranchBasis (h : H) (hp : Γ.polygonOf h = U) :
     Module.Basis (Γ.OrbitBranchIndex h) K (Γ.orbitBranchSubmodule K U h hp) :=
   ((Γ.orbitChainBasis K U h hp (Γ.specialCycleLength h)).reindex
-    ⟨fun r ↦ ⟨r.1, by have := r.2.1; omega, r.2.2⟩,
-      fun r ↦ ⟨r.1, by have := r.2.1; omega, r.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩).map
-    { toFun := fun x ↦ ⟨x.1, x.2⟩, invFun := fun x ↦ ⟨x.1, x.2⟩,
+    ⟨fun r ↦ ⟨r.val, by have := r.property.1; omega, r.property.2⟩,
+      fun r ↦ ⟨r.val, by have := r.property.1; omega, r.property.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩).map
+    { toFun := fun x ↦ ⟨x.val, x.property⟩, invFun := fun x ↦ ⟨x.val, x.property⟩,
       map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
 
 /-- The $r$-th basis vector of `BrauerConfiguration.orbitBranchBasis` is
 `orbitStepElem K U h hp r.1`. -/
 @[simp, grind =] theorem coe_orbitBranchBasis_apply (h : H) (hp : Γ.polygonOf h = U)
     (r : Γ.OrbitBranchIndex h) :
-    (Γ.orbitBranchBasis K U h hp r : Γ.projSummand K U) = Γ.orbitStepElem K U h hp r.1 := by
+    (Γ.orbitBranchBasis K U h hp r : Γ.projSummand K U) = Γ.orbitStepElem K U h hp r.val := by
   rw [orbitBranchBasis, Module.Basis.map_apply, Module.Basis.reindex_apply]
   exact Γ.coe_orbitChainBasis_apply K U h hp (Γ.specialCycleLength h) _
 
@@ -876,10 +879,12 @@ private lemma projSocle_restrictScalars_eq_span_unit :
 noncomputable def projSocleBasis : Module.Basis Unit K (Γ.projSocle K U) :=
   (Module.Basis.span (v := fun _ : Unit ↦ Γ.projSpecialCycle K U)
     (LinearIndependent.of_subsingleton () (Γ.projSpecialCycle_ne_zero K U))).map
-    { toFun := fun x ↦ ⟨x.1, by
-        exact (SetLike.ext_iff.mp (Γ.projSocle_restrictScalars_eq_span_unit K U) x.1).mpr x.2⟩,
-      invFun := fun x ↦ ⟨x.1, by
-        exact (SetLike.ext_iff.mp (Γ.projSocle_restrictScalars_eq_span_unit K U) x.1).mp x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, by
+        exact (SetLike.ext_iff.mp
+            (Γ.projSocle_restrictScalars_eq_span_unit K U) x.val).mpr x.property⟩,
+      invFun := fun x ↦ ⟨x.val, by
+        exact (SetLike.ext_iff.mp
+            (Γ.projSocle_restrictScalars_eq_span_unit K U) x.val).mp x.property⟩,
       map_add' _ _ := rfl, map_smul' _ _ := rfl, left_inv _ := rfl, right_inv _ := rfl }
 
 /-- The unique basis vector of `BrauerConfiguration.projSocleBasis` is `projSpecialCycle K U`. -/
@@ -896,9 +901,9 @@ section DimensionFormulas
 private lemma sum_card_properOrbitStep_polygonFinset {H : Type*} [Fintype H]
     (Γ : BrauerConfiguration H) (U : Γ.Polygon) [Fintype {h : H // Γ.polygonOf h = U}] :
     ∑ h : {h : H // Γ.polygonOf h = U},
-        Fintype.card {m : Fin (Γ.specialCycleLength h.1) // 0 < (m : ℕ)} =
+        Fintype.card {m : Fin (Γ.specialCycleLength h.val) // 0 < (m : ℕ)} =
       ∑ h ∈ Γ.polygonFinset U, (Γ.specialCycleLength h - 1) := by
-  rw [Finset.sum_congr rfl fun h _ ↦ Γ.card_properOrbitStep h.1]
+  rw [Finset.sum_congr rfl fun h _ ↦ Γ.card_properOrbitStep h.val]
   exact (Finset.sum_subtype (Γ.polygonFinset U) (fun _ ↦ Γ.mem_polygonFinset_iff)
     (fun h ↦ Γ.specialCycleLength h - 1)).symm
 
@@ -909,13 +914,14 @@ variable (K : Type*) [Field K] {H : Type*} [Fintype H] (Γ : BrauerConfiguration
 private def projRadicalIndexEquiv :
     {b : Γ.BasisIndex // b.sourcePolygon = U ∧ b ≠ .idem U} ≃
       (Σ h : {h : H // Γ.polygonOf h = U},
-        {m : Fin (Γ.specialCycleLength h.1) // 0 < (m : ℕ)}) ⊕ Unit where
+        {m : Fin (Γ.specialCycleLength h.val) // 0 < (m : ℕ)}) ⊕ Unit where
   toFun
     | ⟨.idem _, ⟨hs, hne⟩⟩ => False.elim (hne (congrArg BasisIndex.idem hs))
     | ⟨.properOrbit h m hp hl, ⟨hs, _⟩⟩ => .inl ⟨⟨h, hs⟩, ⟨⟨m, hl⟩, hp⟩⟩
     | ⟨.specialCycle _, _⟩ => .inr ()
   invFun
-    | .inl x => ⟨.properOrbit x.1.1 x.2.1.1 x.2.2 x.2.1.2, ⟨x.1.2, fun h ↦ by cases h⟩⟩
+    | .inl x => ⟨.properOrbit x.1.val x.2.val.val x.2.property x.2.val.isLt, ⟨x.1.property, fun h
+        ↦ by cases h⟩⟩
     | .inr () => ⟨.specialCycle U, ⟨rfl, fun h ↦ by cases h⟩⟩
   left_inv := by
     rintro ⟨b, hs, hne⟩; cases b with

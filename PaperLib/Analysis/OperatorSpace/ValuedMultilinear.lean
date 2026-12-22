@@ -47,6 +47,11 @@ field `𝕜` (`ℝ` or `ℂ`):
   `ContinuousMultilinearMap.opCbNorm_comp_le`: operator-valued multilinear completely bounded maps.
 - `ContinuousLinearMap.exists_fin_two_smith_attainment`,
   `ContinuousMultilinearMap.exists_cstarMatrix_opValued_norm_lt_opCbNorm`: concrete witnesses.
+
+## References
+
+* Erik Christensen, *Bilinear forms, Schur multipliers, complete boundedness and duality*,
+  arXiv:2301.05005 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,7 +180,7 @@ variable {𝕜 E H₁ H₂ : Type*} [RCLike 𝕜]
 
 private lemma l2OpNorm_le_one_of_diag_proj {k d : ℕ} (s : ℕ)
     (V : Matrix (Fin k) (Fin d) 𝕜)
-    (hVV : Vᴴ * V = Matrix.diagonal fun q : Fin d ↦ if q.1 < s then (1 : 𝕜) else 0) :
+    (hVV : Vᴴ * V = Matrix.diagonal fun q : Fin d ↦ if q.val < s then (1 : 𝕜) else 0) :
     Matrix.l2OpNorm V ≤ 1 := by
   classical
   have hdiag : Matrix.l2OpNorm (Vᴴ * V) ≤ 1 := by
@@ -186,19 +191,19 @@ private lemma l2OpNorm_le_one_of_diag_proj {k d : ℕ} (s : ℕ)
   have hsq : Matrix.l2OpNorm V * Matrix.l2OpNorm V ≤ 1 := by
     rw [Matrix.l2OpNorm_def]
     open scoped Matrix.Norms.L2Operator in
-    rw [← Matrix.l2_opNorm_def, ← Matrix.l2_opNorm_conjTranspose_mul_self]
-    open scoped Matrix.Norms.L2Operator in
-    simpa only [Matrix.l2OpNorm_def, Matrix.l2_opNorm_def] using hdiag
+    rw [← Matrix.l2_opNorm_def, ← Matrix.l2_opNorm_conjTranspose_mul_self, Matrix.l2_opNorm_def,
+      ← Matrix.l2OpNorm_def]
+    exact hdiag
   nlinarith [Matrix.l2OpNorm_nonneg V]
 
 private lemma sum_univ_of_not_lt {d s : ℕ} (hsd : s ≤ d) {β : Type*} [AddCommMonoid β]
-    (f : Fin d → β) (hf : ∀ q : Fin d, ¬ q.1 < s → f q = 0) :
+    (f : Fin d → β) (hf : ∀ q : Fin d, ¬ q.val < s → f q = 0) :
     ∑ q : Fin d, f q = ∑ l : Fin s, f (Fin.castLE hsd l) := by
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map (Fin.castLEEmb hsd))) ?_,
     Finset.sum_map]
   · rfl
   · intro q _ hq
-    exact hf q fun hlt ↦ hq (Finset.mem_map.mpr ⟨⟨q.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    exact hf q fun hlt ↦ hq (Finset.mem_map.mpr ⟨⟨q.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
 
 private lemma exists_orthonormal_col_factor {k r d : ℕ} (hrd : r ≤ d)
     (M : Matrix (Fin k) (Fin r) 𝕜) :
@@ -219,26 +224,28 @@ private lemma exists_orthonormal_col_factor {k r d : ℕ} (hrd : r ≤ d)
   have hsd : s ≤ d := hs_le_r.trans hrd
   let e := stdOrthonormalBasis 𝕜 S
   let V : Matrix (Fin k) (Fin d) 𝕜 := Matrix.of fun t q ↦
-    if hq : q.1 < s then ((e ⟨q.1, hq⟩ : S) : EuclideanSpace 𝕜 (Fin k)).ofLp t else 0
-  have hVV : Vᴴ * V = Matrix.diagonal fun q : Fin d ↦ if q.1 < s then (1 : 𝕜) else 0 := by
+    if hq : q.val < s then ((e ⟨q.val, hq⟩ : S) : EuclideanSpace 𝕜 (Fin k)).ofLp t else 0
+  have hVV : Vᴴ * V = Matrix.diagonal fun q : Fin d ↦ if q.val < s then (1 : 𝕜) else 0 := by
     ext q₁ q₂
     rw [Matrix.mul_apply, Matrix.diagonal_apply]
-    by_cases h1 : q₁.1 < s <;> by_cases h2 : q₂.1 < s
-    · have hV₁ (t : Fin k) : V t q₁ = ((e ⟨q₁.1, h1⟩ : S) : EuclideanSpace 𝕜 (Fin k)).ofLp t := by
+    by_cases h1 : q₁.val < s <;> by_cases h2 : q₂.val < s
+    · have hV₁ (t : Fin k) :
+          V t q₁ = ((e ⟨q₁.val, h1⟩ : S) : EuclideanSpace 𝕜 (Fin k)).ofLp t := by
         simp [V, h1]
-      have hV₂ (t : Fin k) : V t q₂ = ((e ⟨q₂.1, h2⟩ : S) : EuclideanSpace 𝕜 (Fin k)).ofLp t := by
+      have hV₂ (t : Fin k) :
+          V t q₂ = ((e ⟨q₂.val, h2⟩ : S) : EuclideanSpace 𝕜 (Fin k)).ofLp t := by
         simp [V, h2]
       have hinner :
           (∑ t : Fin k, Vᴴ q₁ t * V t q₂) =
-            ⟪((e ⟨q₁.1, h1⟩ : S) : EuclideanSpace 𝕜 (Fin k)),
-              ((e ⟨q₂.1, h2⟩ : S) : EuclideanSpace 𝕜 (Fin k))⟫_𝕜 := by
+            ⟪((e ⟨q₁.val, h1⟩ : S) : EuclideanSpace 𝕜 (Fin k)),
+              ((e ⟨q₂.val, h2⟩ : S) : EuclideanSpace 𝕜 (Fin k))⟫_𝕜 := by
         rw [PiLp.inner_apply]
         refine Finset.sum_congr rfl fun t _ ↦ ?_
         rw [Matrix.conjTranspose_apply, hV₁, hV₂, RCLike.inner_apply, ← RCLike.star_def, mul_comm]
       rw [hinner, ← Submodule.coe_inner, orthonormal_iff_ite.mp e.orthonormal]
       by_cases hq : q₁ = q₂
       · subst hq; simp [h1]
-      · have hne : (⟨q₁.1, h1⟩ : Fin s) ≠ ⟨q₂.1, h2⟩ := fun h ↦
+      · have hne : (⟨q₁.val, h1⟩ : Fin s) ≠ ⟨q₂.val, h2⟩ := fun h ↦
           hq (Fin.ext (congrArg (Fin.val : Fin s → ℕ) h))
         simp [hq, hne]
     · have hzero (t : Fin k) : V t q₂ = 0 := by simp [V, h2]
@@ -263,7 +270,7 @@ private lemma exists_orthonormal_col_factor {k r d : ℕ} (hrd : r ≤ d)
     simp only [M₀, Matrix.mul_apply, Matrix.conjTranspose_apply]
     refine Finset.sum_congr rfl fun t' _ ↦ ?_
     have hV : V t' (Fin.castLE hsd l) = ((e l : S) : EuclideanSpace 𝕜 (Fin k)).ofLp t' := by
-      simp [V, l.2]
+      simp [V, l.isLt]
     rw [hV, RCLike.inner_apply, ← RCLike.star_def, mul_comm]
   refine ⟨V, M₀, l2OpNorm_le_one_of_diag_proj s V hVV, ?_, ?_⟩
   · ext t a
@@ -281,7 +288,7 @@ private lemma exists_orthonormal_col_factor {k r d : ℕ} (hrd : r ≤ d)
     simp only [WithLp.ofLp_sum, Finset.sum_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     have hV : V t (Fin.castLE hsd l) = ((e l : S) : EuclideanSpace 𝕜 (Fin k)).ofLp t := by
-      simp [V, l.2]
+      simp [V, l.isLt]
     rw [hV, hcoeff a l, mul_comm]
   · rw [Finset.sum_comm]
     nth_rw 2 [Finset.sum_comm]
@@ -725,7 +732,7 @@ noncomputable def opMatrixAmplify (T : ContinuousMultilinearMap 𝕜 E F) (m : �
   MultilinearMap.mkContinuous
     { toFun := fun X ↦ OpMatrix.ofMatrix <| Matrix.of fun i j ↦
         ∑ p : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j },
-          T (fun r ↦ (X r).toMatrix (p.1 r.castSucc) (p.1 r.succ))
+          T (fun r ↦ (X r).toMatrix (p.val r.castSucc) (p.val r.succ))
       map_update_add' := fun X r Y₁ Y₂ ↦ by
         apply OpMatrix.ext; ext i j
         simp only [OpMatrix.toMatrix_ofMatrix, OpMatrix.toMatrix_add, Matrix.of_apply,
@@ -744,7 +751,7 @@ noncomputable def opMatrixAmplify (T : ContinuousMultilinearMap 𝕜 E F) (m : �
       change ‖OpMatrix.ofMatrix (𝕜 := 𝕜) _‖ ≤ _; rw [OpMatrix.norm_ofMatrix]
       let e : (Σ i : Fin m, Σ j : Fin m,
           { q : Fin (t + 1) → Fin m // q 0 = i ∧ q (Fin.last t) = j }) ≃ (Fin (t + 1) → Fin m) :=
-        ⟨fun s ↦ s.2.2.1, fun q ↦ ⟨q 0, q (Fin.last t), ⟨q, rfl, rfl⟩⟩,
+        ⟨fun s ↦ s.2.2.val, fun q ↦ ⟨q 0, q (Fin.last t), ⟨q, rfl, rfl⟩⟩,
          fun ⟨_, _, ⟨_, hi, hj⟩⟩ ↦ by subst hi; subst hj; rfl, fun _ ↦ rfl⟩
       refine (OperatorSpace.matrixNorm_le_sum_norm _).trans <|
         (Finset.sum_le_sum fun _ _ ↦ Finset.sum_le_sum fun _ _ ↦
@@ -762,14 +769,14 @@ lemma opMatrixAmplify_def (T : ContinuousMultilinearMap 𝕜 E F) (m : ℕ)
     (X : ∀ r, OpMatrix 𝕜 m m (E r)) :
     T.opMatrixAmplify m X = OpMatrix.ofMatrix (Matrix.of fun i j ↦
       ∑ p : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j },
-        T (fun r ↦ (X r).toMatrix (p.1 r.castSucc) (p.1 r.succ))) := rfl
+        T (fun r ↦ (X r).toMatrix (p.val r.castSucc) (p.val r.succ))) := rfl
 
 /-- Entrywise evaluation of `T.opMatrixAmplify m X` at `(i, j)`. -/
 @[simp, grind =] lemma opMatrixAmplify_apply (T : ContinuousMultilinearMap 𝕜 E F) (m : ℕ)
     (X : ∀ r, OpMatrix 𝕜 m m (E r)) (i j : Fin m) :
     (T.opMatrixAmplify m X).toMatrix i j =
       ∑ p : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j },
-        T (fun r ↦ (X r).toMatrix (p.1 r.castSucc) (p.1 r.succ)) := rfl
+        T (fun r ↦ (X r).toMatrix (p.val r.castSucc) (p.val r.succ)) := rfl
 
 /-- Explicit Christensen–Sinclair matrix-product formula for `t = 2` on `BilinDom E₀ E₁`:
 `(T.opMatrixAmplify m (BilinDom.pairOpMatrix 𝕜 m A B)).toMatrix i j` equals
@@ -783,10 +790,11 @@ lemma opMatrixAmplify_two_apply {E₀ E₁ : Type u}
       ∑ l : Fin m, T (BilinDom.pair (A.toMatrix i l) (B.toMatrix l j)) := by
   rw [opMatrixAmplify_apply]
   let e : Fin m ≃ { p : Fin 3 → Fin m // p 0 = i ∧ p (Fin.last 2) = j } :=
-    ⟨fun l ↦ ⟨![i, l, j], rfl, rfl⟩, fun p ↦ p.1 1, fun _ ↦ rfl, fun p ↦ Subtype.ext <|
-      funext fun s ↦ by fin_cases s; exacts [p.2.1.symm, rfl, p.2.2.symm]⟩
+    ⟨fun l ↦ ⟨![i, l, j], rfl, rfl⟩, fun p ↦ p.val 1, fun _ ↦ rfl, fun p ↦ Subtype.ext <|
+      funext fun s ↦ by fin_cases s; exacts [p.property.1.symm, rfl, p.property.2.symm]⟩
   refine (Fintype.sum_equiv e (fun l ↦ T (BilinDom.pair (A.toMatrix i l) (B.toMatrix l j)))
-    (fun p ↦ T (fun r ↦ (BilinDom.pairOpMatrix 𝕜 m A B r).toMatrix (p.1 r.castSucc) (p.1 r.succ)))
+    (fun p ↦ T (fun r ↦
+      (BilinDom.pairOpMatrix 𝕜 m A B r).toMatrix (p.val r.castSucc) (p.val r.succ)))
     fun l ↦ ?_).symm
   congr 1; ext r; fin_cases r <;> rfl
 
@@ -801,10 +809,11 @@ lemma matrixAmplify_two_apply {E₀ E₁ : Type u}
       ∑ l : Fin m, T (BilinDom.pair (A.toMatrix i l) (B.toMatrix l j)) := by
   rw [matrixAmplify_apply]
   let e : Fin m ≃ { p : Fin 3 → Fin m // p 0 = i ∧ p (Fin.last 2) = j } :=
-    ⟨fun l ↦ ⟨![i, l, j], rfl, rfl⟩, fun p ↦ p.1 1, fun _ ↦ rfl, fun p ↦ Subtype.ext <|
-      funext fun s ↦ by fin_cases s; exacts [p.2.1.symm, rfl, p.2.2.symm]⟩
+    ⟨fun l ↦ ⟨![i, l, j], rfl, rfl⟩, fun p ↦ p.val 1, fun _ ↦ rfl, fun p ↦ Subtype.ext <|
+      funext fun s ↦ by fin_cases s; exacts [p.property.1.symm, rfl, p.property.2.symm]⟩
   refine (Fintype.sum_equiv e (fun l ↦ T (BilinDom.pair (A.toMatrix i l) (B.toMatrix l j)))
-    (fun p ↦ T (fun r ↦ (BilinDom.pairOpMatrix 𝕜 m A B r).toMatrix (p.1 r.castSucc) (p.1 r.succ)))
+    (fun p ↦ T (fun r ↦
+      (BilinDom.pairOpMatrix 𝕜 m A B r).toMatrix (p.val r.castSucc) (p.val r.succ)))
     fun l ↦ ?_).symm
   congr 1; ext r; fin_cases r <;> rfl
 
@@ -858,7 +867,7 @@ operator space `F`. -/
     simp only [compContinuousLinearMap_apply, opMatrixAmplify_apply]
     rw [Finset.sum_eq_single ⟨fun _ ↦ 0, rfl, rfl⟩]
     · rfl
-    · exact fun p _ hp ↦ absurd (Subtype.ext <| funext fun k ↦ Subsingleton.elim (p.1 k) 0) hp
+    · exact fun p _ hp ↦ absurd (Subtype.ext <| funext fun k ↦ Subsingleton.elim (p.val k) 0) hp
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   rw [← LinearIsometry.norm_compContinuousMultilinearMap
       (opMatrixOneEquiv' (𝕜 := 𝕜) F).toLinearIsometry T,
@@ -876,25 +885,29 @@ theorem norm_opMatrixAmplify_mono (T : ContinuousMultilinearMap 𝕜 E F) {m m' 
     ext i j; simp only [opMatrixAmplify_apply, Matrix.submatrix_apply, Fin.castLEEmb_apply]
     let ι : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j } ↪
         { q : Fin (t + 1) → Fin m' // q 0 = Fin.castLE hm i ∧ q (Fin.last t) = Fin.castLE hm j } :=
-      ⟨fun p ↦ ⟨fun k ↦ Fin.castLE hm (p.1 k), congrArg _ p.2.1, congrArg _ p.2.2⟩,
+      ⟨fun p ↦
+        ⟨fun k ↦ Fin.castLE hm (p.val k), congrArg _ p.property.1, congrArg _ p.property.2⟩,
        fun _ _ h ↦ Subtype.ext <| funext fun k ↦
          Fin.castLE_injective hm (congrFun (congrArg Subtype.val h) k)⟩
     symm
     rw [(Finset.sum_subset (Finset.subset_univ (Finset.univ.map ι))
-      (f := fun q ↦ T (fun r ↦ (X' r).toMatrix (q.1 r.castSucc) (q.1 r.succ))) fun q _ hq ↦ by
-      obtain ⟨k, hk⟩ : ∃ k : Fin (t + 1), ¬ (q.1 k).1 < m := by
+      (f := fun q ↦ T (fun r ↦ (X' r).toMatrix (q.val r.castSucc) (q.val r.succ)))
+      fun q _ hq ↦ by
+      obtain ⟨k, hk⟩ : ∃ k : Fin (t + 1), ¬ (q.val k).val < m := by
         by_contra hall; push Not at hall; exact hq <| Finset.mem_map.mpr
-          ⟨⟨fun k ↦ ⟨(q.1 k).1, hall k⟩, Fin.ext (by simpa using congrArg Fin.val q.2.1),
-            Fin.ext (by simpa using congrArg Fin.val q.2.2)⟩, Finset.mem_univ _, rfl⟩
-      have hk0 : 0 < k.1 := Nat.pos_of_ne_zero fun h0 ↦
-        hk (by rw [show k = 0 from Fin.ext h0, q.2.1]; exact i.2)
-      let r : Fin t := ⟨k.1 - 1, by omega⟩
+          ⟨⟨fun k ↦ ⟨(q.val k).val, hall k⟩,
+            Fin.ext (by simpa using congrArg Fin.val q.property.1),
+            Fin.ext (by simpa using congrArg Fin.val q.property.2)⟩, Finset.mem_univ _, rfl⟩
+      have hk0 : 0 < k.val := Nat.pos_of_ne_zero fun h0 ↦
+        hk (by rw [show k = 0 from Fin.ext h0, q.property.1]; exact i.isLt)
+      let r : Fin t := ⟨k.val - 1, by omega⟩
       refine T.map_coord_zero r ?_
       rw [show r.succ = k from Fin.ext (by dsimp [r]; omega)]
       simp only [X', OpMatrix.toMatrix_ofMatrix, OperatorSpace.padMatrix_apply]
-      by_cases h1 : (q.1 r.castSucc).1 < m <;> simp [h1, hk]).symm, Finset.sum_map]
+      by_cases h1 : (q.val r.castSucc).val < m <;> simp [h1, hk]).symm, Finset.sum_map]
     exact Finset.sum_congr rfl fun p _ ↦ congrArg T <| funext fun r ↦
-      OperatorSpace.padMatrix_castLE_castLE hm hm (X r).toMatrix (p.1 r.castSucc) (p.1 r.succ)
+      OperatorSpace.padMatrix_castLE_castLE hm hm (X r).toMatrix
+        (p.val r.castSucc) (p.val r.succ)
   refine (show ‖T.opMatrixAmplify m X‖ ≤ ‖T.opMatrixAmplify m' X'‖ by
     rw [OpMatrix.norm_def, hsub]
     exact OperatorSpace.matrixNorm_submatrix_embedding_le (Fin.castLEEmb hm) (Fin.castLEEmb hm) _)
@@ -1167,7 +1180,8 @@ theorem exists_cstarMatrix_opValued_norm_lt_opCbNorm :
         (fun _ : Fin 2 ↦ CStarMatrix (Fin 2) (Fin 2) ℂ) (ℂ →L[ℂ] ℂ),
       T.IsOpCompletelyBounded ∧ ‖T‖ = 1 ∧ T.opCbNorm = 2 ∧ ‖T‖ < T.opCbNorm := by
   obtain ⟨B, hB_cb, hB_norm, hB_cbNorm⟩ := exists_cstarMatrix_bilinear_norm_lt_cbNorm
-  let ι : ℂ →L[ℂ] (ℂ →L[ℂ] ℂ) := ContinuousLinearMap.smulRightL ℂ ℂ ℂ (ContinuousLinearMap.id ℂ ℂ)
+  let ι : ℂ →L[ℂ] (ℂ →L[ℂ] ℂ) :=
+    ContinuousLinearMap.smulRightL ℂ ℂ ℂ ℂ ℂ (ContinuousLinearMap.id ℂ ℂ)
   let π : (ℂ →L[ℂ] ℂ) →L[ℂ] ℂ := ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)
   have hι_cb : ∀ m n : ℕ, ‖ι.opAmplify m n‖ ≤ 1 := by
     intro m n

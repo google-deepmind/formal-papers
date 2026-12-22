@@ -8,7 +8,7 @@ public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldRay
 public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldSupport
 import TauCeti.FieldTheory.FunctionField.Frobenius
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
-import TauCeti.NumberTheory.LocalField.UnitsDecomposition
+import TauCeti.NumberTheory.LocalField.Units.Decomposition
 
 /-!
 # Local Characteristic-`p` Power Index and Idele-Class Filtration
@@ -112,8 +112,8 @@ private theorem index_prod_subgroup {G₁ G₂ : Type*} [Group G₁] [Group G₂
       invFun := fun q ↦ Quotient.liftOn₂' q.1 q.2 (fun a b ↦ QuotientGroup.mk (a, b))
         fun a₁ b₁ a₂ b₂ ha hb ↦ QuotientGroup.eq.mpr
           ⟨(QuotientGroup.leftRel_apply).mp ha, (QuotientGroup.leftRel_apply).mp hb⟩
-      left_inv := fun q ↦ Quotient.inductionOn' q fun ⟨_, _⟩ ↦ rfl
-      right_inv := fun ⟨q₁, q₂⟩ ↦ Quotient.inductionOn₂' q₁ q₂ fun _ _ ↦ rfl }
+      left_inv := fun q ↦ Quotient.inductionOn q fun ⟨_, _⟩ ↦ rfl
+      right_inv := fun ⟨q₁, q₂⟩ ↦ Quotient.inductionOn₂ q₁ q₂ fun _ _ ↦ rfl }
   rw [Subgroup.index_eq_card, Subgroup.index_eq_card, Subgroup.index_eq_card,
     Nat.card_congr e, Nat.card_prod]
 
@@ -174,10 +174,10 @@ theorem index_pow_sup_unitFiltration_char (p : ℕ) [Fact p.Prime] [CharP K p] (
         simpa [e, hnv] using this.symm
       exact ⟨hn, hu.symm ▸ hx⟩
     · rintro ⟨rfl, hu⟩
-      refine ⟨u.1, hu, ?_⟩
-      have hnv : TauCeti.normalizedValuation K u.1 = 1 := by
-        have hker : u.1 ∈ (TauCeti.normalizedValuation K).ker := by
-          rw [TauCeti.ker_normalizedValuation]; exact u.2
+      refine ⟨u.val, hu, ?_⟩
+      have hnv : TauCeti.normalizedValuation K u.val = 1 := by
+        have hker : u.val ∈ (TauCeti.normalizedValuation K).ker := by
+          rw [TauCeti.ker_normalizedValuation]; exact u.property
         exact hker
       apply Prod.ext
       · simp [e, hnv]
@@ -257,7 +257,7 @@ theorem index_pow_sup_unitFiltration_char (p : ℕ) [Fact p.Prime] [CharP K p] (
       obtain ⟨u, rfl⟩ := QuotientGroup.mk'_surjective N y
       rw [MonoidHom.mem_ker, powMonoidHom_apply, ← map_pow, QuotientGroup.mk'_apply,
         QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, SubmonoidClass.coe_pow,
-        pow_mem_unitFiltration_succ_iff p r u.2]
+        pow_mem_unitFiltration_succ_iff p r u.property]
       simp only [Subgroup.mem_map, QuotientGroup.mk'_apply, M, Subgroup.mem_subgroupOf]
       constructor
       · intro hu; exact ⟨u, hu, rfl⟩
@@ -269,9 +269,9 @@ theorem index_pow_sup_unitFiltration_char (p : ℕ) [Fact p.Prime] [CharP K p] (
     have hcard_M : Nat.card (M.map q) =
         (TauCeti.unitFiltration K (r + 1)).relIndex (TauCeti.unitFiltration K (r / p + 1)) := by
       let ψ : M →* M.map q :=
-        { toFun := fun x ↦ ⟨q x.1, x.1, x.2, rfl⟩
+        { toFun := fun x ↦ ⟨q x.val, x.val, x.property, rfl⟩
           map_one' := Subtype.ext (map_one q)
-          map_mul' := fun a b ↦ Subtype.ext (map_mul q a.1 b.1) }
+          map_mul' := fun a b ↦ Subtype.ext (map_mul q a.val b.val) }
       have hψ_surj : Function.Surjective ψ := fun ⟨_, u, hu, hq⟩ ↦
         ⟨⟨u, hu⟩, Subtype.ext hq⟩
       have hψ_ker : ψ.ker = N.subgroupOf M := by
@@ -431,7 +431,7 @@ theorem mem_range_frobenius_of_completionEmbedding [Finite k] (hF : IsFunctionFi
     have hzero := eq_zero_of_sum_eq_zero_of_ord_mod_eq P.valuation
       (fun j ↦ (c j : F) * t ^ (j : ℕ)) hsum
       (fun j hj ↦ by
-        obtain ⟨d, hd⟩ := (c j).2
+        obtain ⟨d, hd⟩ := (c j).property
         have hd0 : d ≠ 0 := fun h ↦ hj (by rw [← hd, h, map_zero, zero_mul])
         have hcj : (c j : F) = d ^ p := by simpa [frobenius_def] using hd.symm
         rw [← place_ord_eq_valuation_ord, hcj,
@@ -452,13 +452,13 @@ theorem mem_range_frobenius_of_completionEmbedding [Finite k] (hF : IsFunctionFi
     rw [← h]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hB i]; rfl
-  choose d hd using fun i : Fin p ↦ (coeff i).2
+  choose d hd using fun i : Fin p ↦ (coeff i).property
   have hcoeff (i : Fin p) : (coeff i : F) = d i ^ p := by
     simpa [frobenius_def] using (hd i).symm
   obtain ⟨z, hz⟩ := ha
   let ι := P.completionEmbedding
   let g : Fin p → P.Completion := fun i ↦
-    if i.1 = 0 then (z - ι (d i)) ^ p else -(ι (d i) ^ p * (ι t) ^ (i : ℕ))
+    if i.val = 0 then (z - ι (d i)) ^ p else -(ι (d i) ^ p * (ι t) ^ (i : ℕ))
   have hg_sum : ∑ i : Fin p, g i = 0 := by
     have h0 : (⟨0, hp_pos⟩ : Fin p) ∈ Finset.univ := Finset.mem_univ _
     rw [← Finset.add_sum_erase _ _ h0]
@@ -470,7 +470,7 @@ theorem mem_range_frobenius_of_completionEmbedding [Finite k] (hF : IsFunctionFi
         -(∑ i ∈ Finset.univ.erase ⟨0, hp_pos⟩, ι (d i) ^ p * (ι t) ^ (i : ℕ)) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have hne : i.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+      have hne : i.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
       simp only [g, hne, ↓reduceIte]
     have hιa : ι a = ι (d ⟨0, hp_pos⟩) ^ p +
         ∑ i ∈ Finset.univ.erase ⟨0, hp_pos⟩, ι (d i) ^ p * (ι t) ^ (i : ℕ) := by
@@ -484,7 +484,7 @@ theorem mem_range_frobenius_of_completionEmbedding [Finite k] (hF : IsFunctionFi
     ring
   have hg_zero := eq_zero_of_sum_eq_zero_of_ord_mod_eq P.completionPlace.valuation g hg_sum
     (fun i hi ↦ by
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · have hgi : g i = (z - ι (d i)) ^ p := by simp only [g, hi0, ↓reduceIte]
         have hsub0 : z - ι (d i) ≠ 0 := fun h ↦ hi (by rw [hgi, h, zero_pow hp_prime.ne_zero])
         rw [← place_ord_eq_valuation_ord, hgi, P.completionPlace.ord_pow, Int.mul_emod_right,
@@ -509,7 +509,7 @@ theorem mem_range_frobenius_of_completionEmbedding [Finite k] (hF : IsFunctionFi
   rw [← Finset.add_sum_erase _ _ h0]
   have hrest0 : ∑ i ∈ Finset.univ.erase ⟨0, hp_pos⟩, (coeff i : F) * t ^ (i : ℕ) = 0 := by
     refine Finset.sum_eq_zero fun i hi ↦ ?_
-    have hne : i.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+    have hne : i.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
     have hgi0 := hg_zero i
     simp only [g, hne, ↓reduceIte, neg_eq_zero] at hgi0
     have hιt0 : ι t ≠ 0 := (map_ne_zero_iff ι ι.injective).mpr ht0
@@ -544,29 +544,29 @@ theorem exists_modulus_sUnit_inf_eq_pow [Finite k] (hF : IsFunctionField k F)
   have _ : Finite Q := Subgroup.finite_quotient_of_finiteIndex
   let _ : Fintype Q := Fintype.ofFinite Q
   have hN_ex : ∀ q : {q : Q // q ≠ 1},
-      ∃ (a : ffSUnitSubgroup S) (N : ℕ), QuotientGroup.mk a = q.1 ∧
-        ideleCoordUnit P₀ (functionFieldPrincipalIdeleHom hF a.1) ∉
+      ∃ (a : ffSUnitSubgroup S) (N : ℕ), QuotientGroup.mk a = q.val ∧
+        ideleCoordUnit P₀ (functionFieldPrincipalIdeleHom hF a.val) ∉
           (powMonoidHom (α := P₀.Completionˣ) p).range ⊔
             TauCeti.unitFiltration P₀.Completion N := fun ⟨q, hq⟩ ↦ by
     obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective q
-    have ha_not : a.1 ∉ (ffSUnitSubgroup S).map (powMonoidHom (α := Fˣ) p) := by
+    have ha_not : a.val ∉ (ffSUnitSubgroup S).map (powMonoidHom (α := Fˣ) p) := by
       intro hmem
       apply hq
       rw [← ha, QuotientGroup.eq_one_iff]
       exact hmem
-    have ha_not_loc : ideleCoordUnit P₀ (functionFieldPrincipalIdeleHom hF a.1) ∉
+    have ha_not_loc : ideleCoordUnit P₀ (functionFieldPrincipalIdeleHom hF a.val) ∉
         (powMonoidHom (α := P₀.Completionˣ) p).range := by
       rintro ⟨u, hu⟩
-      have hu_val : (u : P₀.Completion) ^ p = P₀.completionEmbedding (a.1 : F) := by
+      have hu_val : (u : P₀.Completion) ^ p = P₀.completionEmbedding (a.val : F) := by
         have := congrArg Units.val hu
         simpa [ideleCoordUnit_val, functionFieldPrincipalIdeleHom_val_apply] using this
       obtain ⟨b, hb⟩ := mem_range_frobenius_of_completionEmbedding hF p P₀ ⟨u, hu_val⟩
       have hb0 : b ≠ 0 := fun h ↦
-        a.1.ne_zero (by rw [← hb, h, zero_pow (Fact.out : p.Prime).ne_zero])
+        a.val.ne_zero (by rw [← hb, h, zero_pow (Fact.out : p.Prime).ne_zero])
       let bu : Fˣ := Units.mk0 b hb0
       have hbu_mem : bu ∈ ffSUnitSubgroup S := by
         intro P hP
-        have hord := a.2 P hP
+        have hord := a.property P hP
         rw [← hb, P.ord_pow] at hord
         exact (mul_eq_zero.mp hord).resolve_left (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
       exact ha_not ⟨bu, hbu_mem, Units.ext (by simpa [bu] using hb)⟩
@@ -589,10 +589,10 @@ theorem exists_modulus_sUnit_inf_eq_pow [Finite k] (hF : IsFunctionField k F)
     have ha'_not := (hN_ex ⟨q, hq⟩).choose_spec.choose_spec.2
     have hdiff : a'⁻¹ * ⟨a, ha⟩ ∈ Up := QuotientGroup.eq.mp ha'_mk
     obtain ⟨b, hb, hbp⟩ := hdiff
-    have ha'_eq : a'.1 = a * (b⁻¹) ^ p := by
-      have h1 : a'.1⁻¹ * a = b ^ p := by simpa [powMonoidHom_apply] using hbp.symm
+    have ha'_eq : a'.val = a * (b⁻¹) ^ p := by
+      have h1 : a'.val⁻¹ * a = b ^ p := by simpa [powMonoidHom_apply] using hbp.symm
       rw [inv_pow]
-      calc a'.1 = a * (a'.1⁻¹ * a)⁻¹ := by group
+      calc a'.val = a * (a'.val⁻¹ * a)⁻¹ := by group
         _ = a * (b ^ p)⁻¹ := by rw [h1]
     have hloc₀ := hloc P₀ hP₀
     simp only [↓reduceIte] at hloc₀
@@ -605,7 +605,7 @@ theorem exists_modulus_sUnit_inf_eq_pow [Finite k] (hF : IsFunctionField k F)
         (powMonoidHom (α := P₀.Completionˣ) p).range ⊔
           TauCeti.unitFiltration P₀.Completion N :=
       sup_le_sup_left (TauCeti.unitFiltration_antitone hN_le) _
-    have hmem' : ideleCoordUnit P₀ (functionFieldPrincipalIdeleHom hF a'.1) ∈
+    have hmem' : ideleCoordUnit P₀ (functionFieldPrincipalIdeleHom hF a'.val) ∈
         (powMonoidHom (α := P₀.Completionˣ) p).range ⊔
           TauCeti.unitFiltration P₀.Completion N := by
       rw [ha'_eq, map_mul, map_mul, map_pow, map_pow]
@@ -656,12 +656,12 @@ theorem powMulFiltrationIdele_le_of_open_nhd (hF : IsFunctionField Fq F) (p : �
     powMulFiltrationIdele hF p S r ≤ H := by
   classical
   intro x hx
-  have hdecomp : ∀ P : S, ∃ (y u : P.1.Completionˣ),
-      (have _ := isNonarchimedeanLocalField_completion hF P.1;
-        u ∈ TauCeti.unitFiltration P.1.Completion (r P.1 + 1)) ∧
-      y ^ p * u = ideleCoordUnit P.1 x := fun P ↦ by
-    have _ := isNonarchimedeanLocalField_completion hF P.1
-    obtain ⟨a, ha, u, hu, heq⟩ := Subgroup.mem_sup.mp (hx.2 P.1 P.2)
+  have hdecomp : ∀ P : S, ∃ (y u : P.val.Completionˣ),
+      (have _ := isNonarchimedeanLocalField_completion hF P.val;
+        u ∈ TauCeti.unitFiltration P.val.Completion (r P.val + 1)) ∧
+      y ^ p * u = ideleCoordUnit P.val x := fun P ↦ by
+    have _ := isNonarchimedeanLocalField_completion hF P.val
+    obtain ⟨a, ha, u, hu, heq⟩ := Subgroup.mem_sup.mp (hx.2 P.val P.property)
     obtain ⟨y, rfl⟩ := ha
     exact ⟨y, u, hu, heq⟩
   let yP (P : Place Fq F) : P.Completionˣ :=
@@ -724,18 +724,18 @@ theorem relIndex_powMulFiltrationIdele (hF : IsFunctionField Fq F)
     (powMulFiltrationIdele hF p S r).relIndex (ffSIdeleSubgroup S) =
       p ^ S.card * (Nat.card Fq) ^ (∑ P ∈ S, (r P - r P / p) * P.degree) := by
   classical
-  let Hloc (P : S) : Subgroup P.1.Completionˣ :=
-    have _ := isNonarchimedeanLocalField_completion hF P.1
-    (powMonoidHom (α := P.1.Completionˣ) p).range ⊔
-      TauCeti.unitFiltration P.1.Completion (r P.1 + 1)
-  let φ : ffSIdeleSubgroup S →* ∀ P : S, P.1.Completionˣ ⧸ Hloc P :=
-    { toFun := fun x P ↦ QuotientGroup.mk (ideleCoordUnit P.1 x.1)
+  let Hloc (P : S) : Subgroup P.val.Completionˣ :=
+    have _ := isNonarchimedeanLocalField_completion hF P.val
+    (powMonoidHom (α := P.val.Completionˣ) p).range ⊔
+      TauCeti.unitFiltration P.val.Completion (r P.val + 1)
+  let φ : ffSIdeleSubgroup S →* ∀ P : S, P.val.Completionˣ ⧸ Hloc P :=
+    { toFun := fun x P ↦ QuotientGroup.mk (ideleCoordUnit P.val x.val)
       map_one' := funext fun P ↦ by simp
       map_mul' := fun x y ↦ funext fun P ↦ by simp [map_mul] }
   have hsurj : Function.Surjective φ := fun g ↦ by
     choose u hu using fun P : S ↦ QuotientGroup.mk_surjective (g P)
     let x : FunctionFieldIdeleGroup Fq F :=
-      ∏ P ∈ S.attach, ofPlaceCompletionUnits P.1 (u P)
+      ∏ P ∈ S.attach, ofPlaceCompletionUnits P.val (u P)
     have hx_coord (Q : Place Fq F) :
         ideleCoordUnit Q x = if hQ : Q ∈ S then u ⟨Q, hQ⟩ else 1 := by
       rw [map_prod]
@@ -748,32 +748,32 @@ theorem relIndex_powMulFiltrationIdele (hF : IsFunctionField Fq F)
         · intro hnot; exact (hnot (Finset.mem_attach S ⟨Q, hQS⟩)).elim
       · simp only [hQS, ↓reduceDIte]
         exact Finset.prod_eq_one fun P _ ↦
-          ideleCoordUnit_ofPlaceCompletionUnits_of_ne (fun (h : Q = P.1) ↦ hQS (h ▸ P.2)) _
+          ideleCoordUnit_ofPlaceCompletionUnits_of_ne (fun (h : Q = P.val) ↦ hQS (h ▸ P.property)) _
     have hx_mem : x ∈ ffSIdeleSubgroup S := fun Q hQ ↦ by
       have h1 : x.val Q = 1 := by simpa [hQ] using congrArg Units.val (hx_coord Q)
       rw [h1, Q.completionPlace.ord_one]
     refine ⟨⟨x, hx_mem⟩, funext fun P ↦ ?_⟩
-    change QuotientGroup.mk (ideleCoordUnit P.1 x) = g P
-    simp [hx_coord, P.2, hu]
+    change QuotientGroup.mk (ideleCoordUnit P.val x) = g P
+    simp [hx_coord, P.property, hu]
   have hker : φ.ker = (powMulFiltrationIdele hF p S r).subgroupOf (ffSIdeleSubgroup S) := by
     ext x
     rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
     constructor
     · intro h
-      refine ⟨x.2, fun P hP ↦ ?_⟩
+      refine ⟨x.property, fun P hP ↦ ?_⟩
       have hP' := congrFun h ⟨P, hP⟩
       exact (QuotientGroup.eq_one_iff _).mp hP'
     · intro h
-      exact funext fun P ↦ (QuotientGroup.eq_one_iff _).mpr (h.2 P.1 P.2)
-  have hidx_loc (P : S) : Nat.card (P.1.Completionˣ ⧸ Hloc P) =
-      p * (Nat.card Fq) ^ ((r P.1 - r P.1 / p) * P.1.degree) := by
-    have _ : IsNonarchimedeanLocalField P.1.Completion :=
-      isNonarchimedeanLocalField_completion hF P.1
-    have _ : CharP P.1.Completion p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr (by
-      rw [← map_natCast P.1.completionEmbedding, CharP.cast_eq_zero, map_zero])
-    rw [← Subgroup.index_eq_card, index_pow_sup_unitFiltration_char p (r P.1),
-      natCard_residueField_completion hF P.1, ← pow_mul, mul_comm P.1.degree]
-  have hfin_loc (P : S) : Finite (P.1.Completionˣ ⧸ Hloc P) := by
+      exact funext fun P ↦ (QuotientGroup.eq_one_iff _).mpr (h.2 P.val P.property)
+  have hidx_loc (P : S) : Nat.card (P.val.Completionˣ ⧸ Hloc P) =
+      p * (Nat.card Fq) ^ ((r P.val - r P.val / p) * P.val.degree) := by
+    have _ : IsNonarchimedeanLocalField P.val.Completion :=
+      isNonarchimedeanLocalField_completion hF P.val
+    have _ : CharP P.val.Completion p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr (by
+      rw [← map_natCast P.val.completionEmbedding, CharP.cast_eq_zero, map_zero])
+    rw [← Subgroup.index_eq_card, index_pow_sup_unitFiltration_char p (r P.val),
+      natCard_residueField_completion hF P.val, ← pow_mul, mul_comm P.val.degree]
+  have hfin_loc (P : S) : Finite (P.val.Completionˣ ⧸ Hloc P) := by
     refine Nat.finite_of_card_ne_zero ?_
     rw [hidx_loc P]
     exact mul_ne_zero (Fact.out : p.Prime).ne_zero (pow_ne_zero _ Nat.card_pos.ne')

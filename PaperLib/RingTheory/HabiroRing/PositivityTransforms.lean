@@ -29,6 +29,11 @@ transformation theorems, and coefficient-nonnegativity corollaries over ordered 
   positivity preservation for admissible linear combinations.
 - `QAnalogue.polyWTransform_two_one_eq`, `QAnalogue.polyOTransform_three_one_eq`: concrete positive
   evaluations of the transformation kernels.
+
+## References
+
+* Alexander Berkovich, *Bressoud's identities for even moduli. New companions and related
+  positivity results*, arXiv:2111.13994 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

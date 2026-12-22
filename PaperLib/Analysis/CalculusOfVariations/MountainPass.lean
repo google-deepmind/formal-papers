@@ -42,6 +42,11 @@ manifold, and Palais--Smale sequence norm boundedness under $(\mathrm{AR})_\mu$.
   `TauCeti.HasAmbrosettiRabinowitz.isBounded_range_of_isPalaisSmaleSeqAt`,
   `TauCeti.exists_mountainPass_nehari_ambrosettiRabinowitz_witnesses`: $(\mathrm{AR})_\mu$
   coercivity, Palais--Smale norm boundedness, and domain-authentic witnesses.
+
+## References
+
+* Yunyan Yang, *Adams type inequalities and related elliptic partial differential equations in
+  dimension four*, arXiv:1105.1528 (2011) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -303,7 +308,7 @@ theorem exists_pathSupremum_add_smul_le {K E : Type*} [TopologicalSpace K] [Comp
     γ₀.continuous.comp (continuous_fst.comp continuous_snd)
   have hpt : Continuous (fun q : ℝ × P ↦ γ₀ q.2.1 + (q.1 * (q.2.2 : ℝ)) • W q.2.1) :=
     hγ_proj.add ((continuous_fst.mul
-      (continuous_subtype_val.comp (continuous_snd.comp continuous_snd))).smul hW_proj)
+      (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd))).smul hW_proj)
   have hdf : Continuous (fderiv ℝ φ) := hφ.continuous_fderiv one_ne_zero
   have hF_cont : Continuous ↿F :=
     (isBoundedBilinearMap_apply.continuous.comp ((hdf.comp hpt).prodMk hW_proj)).sub
@@ -342,7 +347,7 @@ theorem exists_pathSupremum_add_smul_le {K E : Type*} [TopologicalSpace K] [Comp
   have hstep : φ ((γ₀ + t • W) w) ≤
       φ (γ₀ w) + t * (fderiv ℝ φ (γ₀ w) (W w) + (1 / 4) * δ) := by
     have hg1 : g 1 = φ ((γ₀ + t • W) w) := by
-      simp [g, Function.comp_def, ContinuousMap.add_apply, ContinuousMap.smul_apply]
+      simp [g, Function.comp_def, add_apply, smul_apply]
     have hg0 : g 0 = φ (γ₀ w) := by simp [g, Function.comp_def]
     linarith [hslope, mul_le_mul_of_nonneg_left (hFt_le w τ (Ioo_subset_Icc_self hτ)) ht_pos.le]
   by_cases hnear : pathSupremum φ γ₀ - δ ^ 2 ≤ φ (γ₀ w)
@@ -462,13 +467,13 @@ theorem mountainPassBoundary_def :
 
 /-- The two-point Mountain Pass boundary `TauCeti.mountainPassBoundary` is closed in `[0, 1]`. -/
 theorem isClosed_mountainPassBoundary : IsClosed mountainPassBoundary :=
-  (isClosed_eq continuous_subtype_val continuous_const).union
-    (isClosed_eq continuous_subtype_val continuous_const)
+  (isClosed_eq continuous_subtypeVal continuous_const).union
+    (isClosed_eq continuous_subtypeVal continuous_const)
 
 variable {E : Type*} [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [ContinuousSMul ℝ E]
 /-- The *straight-line path* `t ↦ (t : ℝ) • e` in `C(Set.Icc (0 : ℝ) 1, E)` joining `0` to `e`. -/
 def straightLinePath (e : E) : C(Icc (0 : ℝ) 1, E) :=
-  ⟨fun t ↦ (t : ℝ) • e, continuous_subtype_val.smul continuous_const⟩
+  ⟨fun t ↦ (t : ℝ) • e, continuous_subtypeVal.smul continuous_const⟩
 
 /-- Definitional equality for the underlying function of `TauCeti.straightLinePath`. -/
 theorem straightLinePath_def (e : E) :

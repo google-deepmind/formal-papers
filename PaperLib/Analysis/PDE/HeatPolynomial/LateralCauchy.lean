@@ -71,6 +71,8 @@ This module establishes two foundational qualitative properties of solutions to 
   Mathematics, Springer, 2003, `doi:10.1007/978-3-642-61497-2`, ISBN `9783540006626`.
 * L. C. Evans, *Partial Differential Equations*, Graduate Studies in Mathematics, Amer. Math.
   Soc., 2010, `doi:10.1090/gsm/019`, ISBN `9780821849743`.
+* Orazbek Narbek, Samat A. Kassabek, Targyn Nauryz, *A collocation heat polynomials method for
+  one-dimensional inverse Stefan problems*, arXiv:2410.19397 (2024) (CC BY 4.0).
 -/
 
 public section

@@ -4,7 +4,8 @@ public import PaperLib.NumberTheory.LanglandsTrace.CongruenceVolume
 public import TauCeti.Analysis.Contour.Argument.Rectangle.Basic
 public import TauCeti.Analysis.Meromorphic.Conj
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
-public import TauCeti.NumberTheory.LSeries.RiemannZeta
+public import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import Mathlib.Analysis.Meromorphic.Divisor
 import Mathlib.NumberTheory.LSeries.Nonvanishing

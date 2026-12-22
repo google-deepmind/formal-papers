@@ -54,6 +54,12 @@ central series to `G / γ_{c+1}(G)`) satisfies Property $R_\infty$.
   `Multiplicative.reidemeisterNumber_inv_int`, `Multiplicative.not_hasPropertyRInfty_int`,
   `Multiplicative.rInftyNilpotencyDegree_int_eq_top`, `DihedralGroup.hasPropertyRInfty_zero`,
   `DihedralGroup.not_hasPropertyRInfty_of_ne_zero`: nontrivial finite and infinite group witnesses.
+
+## References
+
+* Wagner C. Sgobbi, Dalton C. Silva, Daniel Vendrúscolo, *The $R_\infty$ property for nilpotent
+  quotients of generalized solvable Baumslag-Solitar groups*, arXiv:2208.02647 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

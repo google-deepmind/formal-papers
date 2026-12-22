@@ -32,6 +32,11 @@ domains $\Omega \subseteq E$ under standard Lean axioms.
   `(0, T]`.
 * `MeasureTheory.eq_zero_of_isPerturbedDirichletHeatOn_terminal_zero`: backward uniqueness from
   `u T = 0`.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -63,7 +68,7 @@ private lemma continuous_memLp_Ioo {F : Type*} [NormedAddCommGroup F] (a b : ℝ
 
 private def w1p0GradientL (Ω : Opens E) :
     TauCeti.W1p0 volume Ω 2 →L[ℝ] Lp E 2 (volume.restrict (Ω : Set E)) :=
-  (TauCeti.W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).comp
+  (TauCeti.W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp
     (TauCeti.w1p0Submodule volume Ω 2).toSubmodule.subtypeL
 
 private lemma w1p0GradientL_apply (Ω : Opens E) (w : TauCeti.W1p0 volume Ω 2) :
@@ -127,7 +132,7 @@ private lemma spec_exp_sum_le {s : Type*} (κ lam : s → ℝ) {C₀ : ℝ}
       B * Real.exp (2 * C₀ * t) * ∑ g ∈ F, c g ^ 2 := by
   have hexp : ∀ g, (Real.exp (-κ g * t)) ^ 2 =
       Real.exp (2 * C₀ * t) * Real.exp (-2 * lam g * t) := fun g ↦ by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; rw [hκ g]; ring
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; rw [hκ g]; ring
   calc ∑ g ∈ F, f g * (Real.exp (-κ g * t) * c g) ^ 2
       = ∑ g ∈ F, Real.exp (2 * C₀ * t) * (f g * Real.exp (-2 * lam g * t)) * c g ^ 2 := by
         refine Finset.sum_congr rfl fun g _ ↦ ?_; rw [mul_pow, hexp g]; ring
@@ -234,7 +239,7 @@ private lemma specUV_integral_norm_sq_le {Ω : Opens E} {s : Type*}
       |>.integrableOn_Icc).mono_set Ioo_subset_Icc_self
   have hexp : ∀ g t, (Real.exp (-κ g * t)) ^ 2 =
       Real.exp (2 * C₀ * t) * Real.exp (-2 * lam g * t) := fun g t ↦ by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; rw [hκ g]; ring
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; rw [hκ g]; ring
   have hpt : ∀ t ∈ Ioo 0 T, ‖specUV κ w F c t‖ ^ 2 ≤ ∑ g ∈ F, G g t := fun t ht ↦ by
     refine (hUV_bd F _).trans ?_
     rw [Finset.mul_sum]
@@ -331,7 +336,7 @@ private lemma spec_strongDual_diff_opNorm_le {Ω : Opens E} {s : Type*}
               TauCeti.W1p0 volume Ω 2) : TauCeti.W1p volume Ω 2),
             TauCeti.W1p.gradient (v : TauCeti.W1p volume Ω 2)⟫_ℝ := by
     simp only [sub_apply, ContinuousLinearMap.gelfandDual_apply, map_sub,
-      Submodule.coe_sub, TauCeti.W1p.gradient_sub, inner_sub_left]
+      Submodule.coe_sub, inner_sub_left]
     linarith [specUV_weak_pde b κ w P hval heig F₁ c t v,
       specUV_weak_pde b κ w P hval heig F₂ c t v]
   rw [Real.norm_eq_abs, hv_eq]

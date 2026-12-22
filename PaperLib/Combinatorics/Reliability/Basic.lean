@@ -55,6 +55,11 @@ trees (building on definitions and isomorphism invariance in
   `SimpleGraph.IsTree.reliabilityPoly`,
   `SimpleGraph.IsTree.reliabilityPoly_eq_one_sub_pow_ncard_edgeSet`,
   `SimpleGraph.IsTree.reliability`: closed-form benchmark computations.
+
+## References
+
+* Pjotr Buys, *Density of reliability roots of simple graphs in the unit disk*, arXiv:2604.07541
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -374,7 +379,7 @@ theorem eval_one_reliabilityPoly_eq_zero {G : Graph α β} [Finite E(G)]
     cases p with
     | nil => exact huv rfl
     | cons _ h _ => exact h
-  have hpos : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hSne)
+  have hpos : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hSne)
   simp [hpos]
 
 /-- For a connected finite-edge multigraph `G` on at most one vertex,
@@ -396,7 +401,7 @@ theorem Connected.eval_one_reliabilityPoly_eq_one_of_subsingleton {G : Graph α 
   rw [Finset.sum_eq_single ∅]
   · simp
   · intro S _ hSne
-    have hpos : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hSne)
+    have hpos : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hSne)
     simp [hpos]
   · intro hnot
     exact False.elim (hnot hmem)
@@ -504,7 +509,7 @@ theorem eval_one_splitReliabilityPoly_eq_one_of_vertexSet_eq {H : Graph α β} [
   rw [Finset.sum_eq_single ∅]
   · simp
   · intro S _ hSne
-    have hpos : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hSne)
+    have hpos : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hSne)
     simp [hpos]
   · intro hnot
     exact False.elim (hnot hmem)
@@ -536,7 +541,7 @@ theorem eval_one_splitReliabilityPoly_eq_zero_of_exists_ne {H : Graph α β} [Fi
     obtain ⟨w, hwV, hwu, hwv⟩ := hw
     rw [hS.2.2.2.2] at hwV
     exact hwV.elim hwu hwv
-  have hpos : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hSne)
+  have hpos : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hSne)
   simp [hpos]
 
 /-- If `3 ≤ V(H).ncard`, then `(H.splitReliabilityPoly u v).eval 1 = 0`. -/
@@ -801,8 +806,8 @@ private def Iso.toGraphIso {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (
         (e : Sym2 V) = s((x : V), (y : V)) := by
       rw [← Sym2.map_mk f (x : V) (y : V)]
       exact (Sym2.map.injective f.injective).eq_iff
-    refine ⟨fun ⟨h1, _⟩ ↦ ⟨hmap.mp h1, e.2⟩, fun ⟨h1, _⟩ ↦ ⟨hmap.mpr h1, ?_⟩⟩
-    exact f.toHom.map_mem_edgeSet e.2
+    refine ⟨fun ⟨h1, _⟩ ↦ ⟨hmap.mp h1, e.property⟩, fun ⟨h1, _⟩ ↦ ⟨hmap.mpr h1, ?_⟩⟩
+    exact f.toHom.map_mem_edgeSet e.property
 
 /-- Simple-graph isomorphisms preserve `SimpleGraph.reliabilityPoly`. -/
 theorem Iso.reliabilityPoly_eq {W : Type*} [Finite V] [Finite W]
@@ -891,7 +896,7 @@ theorem reliabilityPoly_banana {u v : α} (huv : u ≠ v) {F : Set β} [Finite F
       | cons _ h _ => exact h
     · have hS_sub : (S : Set β) ⊆ F := hF₀ ▸ Finset.coe_subset.mpr hSF
       rw [restrict_banana, inter_eq_self_of_subset_right hS_sub, ← componentCount_eq_one_iff]
-      exact componentCount_banana (Finset.coe_nonempty.mpr (Finset.nonempty_iff_ne_empty.mpr hSne))
+      exact componentCount_banana (Finset.coe_nonempty.mpr (Finset.ne_empty_iff_nonempty.mp hSne))
   rw [hfilt]
   have hsum := Finset.sum_pow_mul_eq_add_pow (1 - (Polynomial.X : Polynomial ℤ)) Polynomial.X F₀
   have hadd_erase := Finset.add_sum_erase F₀.powerset
@@ -924,7 +929,7 @@ theorem splitReliabilityPoly_banana {u v : α} (huv : u ≠ v) {F : Set β} [Fin
     · by_contra hSne
       have hS_sub : (S : Set β) ⊆ F := hF₀ ▸ Finset.coe_subset.mpr hSF
       have hSne' : (S : Set β).Nonempty :=
-        Finset.coe_nonempty.mpr (Finset.nonempty_iff_ne_empty.mpr hSne)
+        Finset.coe_nonempty.mpr (Finset.ne_empty_iff_nonempty.mp hSne)
       have hcnt : ((Graph.banana u v F).restrict (S : Set β)).componentCount = 1 := by
         rw [restrict_banana, inter_eq_self_of_subset_right hS_sub]
         exact componentCount_banana hSne'
@@ -1004,15 +1009,15 @@ private def completeGraphTwoIsoBanana :
     Graph.Iso (Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin 2)))
       (Graph.banana (0 : Fin 2) 1 {s((0 : Fin 2), 1)}) where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨x.1, by obtain ⟨a, _⟩ := x; fin_cases a <;> simp⟩
-      invFun := fun x ↦ ⟨x.1, trivial⟩
+    { toFun := fun x ↦ ⟨x.val, by obtain ⟨a, _⟩ := x; fin_cases a <;> simp⟩
+      invFun := fun x ↦ ⟨x.val, trivial⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   edgeEquiv :=
     { toFun := fun _ ↦ ⟨s((0 : Fin 2), 1), Set.mem_singleton _⟩
       invFun := fun _ ↦ ⟨s((0 : Fin 2), 1), by simp⟩
       left_inv := fun ⟨e, he⟩ ↦ Subtype.ext <| by
-        induction e with | h a b =>
+        induction e with | mk a b =>
           simp only [Graph.edgeSet_ofSimpleGraph, mem_edgeSet, top_adj] at he
           fin_cases a <;> fin_cases b <;> simp_all [Sym2.eq_swap]
       right_inv := fun ⟨e, he⟩ ↦ Subtype.ext (by simp at he; exact he.symm) }
@@ -1020,7 +1025,7 @@ private def completeGraphTwoIsoBanana :
     obtain ⟨e, he⟩ := e
     obtain ⟨x, _⟩ := x
     obtain ⟨y, _⟩ := y
-    induction e with | h a b =>
+    induction e with | mk a b =>
       simp only [Graph.edgeSet_ofSimpleGraph, mem_edgeSet, top_adj] at he
       simp only [Graph.banana_isLink, Set.mem_singleton_iff, true_and,
         Graph.ofSimpleGraph_isLink, Equiv.coe_fn_mk]
@@ -1055,7 +1060,7 @@ private lemma pathGraph_three_edgeSet :
     E(Graph.ofSimpleGraph (pathGraph 3)) =
       (({s((0 : Fin 3), 1), s((1 : Fin 3), 2)} : Finset (Sym2 (Fin 3))) : Set (Sym2 (Fin 3))) := by
   ext e
-  induction e with | h a b =>
+  induction e with | mk a b =>
     simp only [Graph.edgeSet_ofSimpleGraph, mem_edgeSet, pathGraph_adj, Finset.coe_insert,
       Finset.coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
     fin_cases a <;> fin_cases b <;> decide
@@ -1248,7 +1253,7 @@ theorem IsTree.reliabilityPoly_eq_one_sub_pow_ncard_edgeSet {V : Type*} [Finite 
     refine ⟨fun ⟨hST, hconn⟩ ↦ ?_, fun hS ↦ ?_⟩
     · by_contra hne
       obtain ⟨e, heT, heS⟩ := Finset.exists_of_ssubset (Finset.ssubset_iff_subset_ne.mpr ⟨hST, hne⟩)
-      induction e with | h u v =>
+      induction e with | mk u v =>
         have huv : T.Adj u v := T.mem_edgeFinset.mp heT
         have hSsub : (S : Set (Sym2 V)) ⊆ T.edgeSet := by
           rw [← coe_edgeFinset]

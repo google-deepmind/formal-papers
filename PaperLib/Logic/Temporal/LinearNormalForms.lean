@@ -55,7 +55,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 section Helpers
 
@@ -339,10 +339,10 @@ theorem minIndicator_opMx {I : Type*} [Fintype I] [Nonempty I] (a b : I → ℚ)
 /-- Coordinate projection $\pi_I(R) = \{t \circ ((\uparrow) : I \to \mathrm{Fin}\,n) \mid t \in R\}$
 for a subset `I : Finset (Fin n)`. -/
 @[expose] def coordProj {n : ℕ} (I : Finset (Fin n)) (R : Set (Fin n → ℚ)) : Set (I → ℚ) :=
-  (fun (t : Fin n → ℚ) (i : I) => t i.1) '' R
+  (fun (t : Fin n → ℚ) (i : I) => t i.val) '' R
 
 theorem mem_coordProj_iff {n : ℕ} {I : Finset (Fin n)} {R : Set (Fin n → ℚ)} {s : I → ℚ} :
-    s ∈ coordProj I R ↔ ∃ t ∈ R, (fun i : I => t i.1) = s := Iff.rfl
+    s ∈ coordProj I R ↔ ∃ t ∈ R, (fun i : I => t i.val) = s := Iff.rfl
 
 /-- If `R` is temporal and preserved by `opMx`, then for every nonempty `I : Finset (Fin n)`,
 `chiZero (coordProj I R)` is a `ZMod 2`-linear subspace (`Submodule (ZMod 2) (I → ZMod 2)`). -/
@@ -373,8 +373,8 @@ theorem exists_submodule_chiZero_of_opMx {n : ℕ} {R : Set (Fin n → ℚ)}
           · exact absurd rfl hu0
           · rcases Set.mem_insert_iff.mp hv with rfl | ⟨_, ⟨b, hbR, rfl⟩, rfl⟩
             · exact absurd rfl hv0
-            · let aI : I → ℚ := fun i => a i.1
-              let bI : I → ℚ := fun i => b i.1
+            · let aI : I → ℚ := fun i => a i.val
+              let bI : I → ℚ := fun i => b i.val
               let αa : ℚ ≃o ℚ := OrderIso.addRight (-minVal aI)
               let αb : ℚ ≃o ℚ := OrderIso.addRight (-minVal bI)
               have ha'R : αa ∘ a ∈ R := hR_temp.map_orderIso αa haR
@@ -383,50 +383,50 @@ theorem exists_submodule_chiZero_of_opMx {n : ℕ} {R : Set (Fin n → ℚ)}
               have hcR : c ∈ R := by
                 convert hR_mx ![αa ∘ a, αb ∘ b] (fun j => by fin_cases j <;> assumption) using 1
                 ext j; exact congrArg opMx (fin2_fun_eq_vec (fun k => ![αa ∘ a, αb ∘ b] k j)).symm
-              have hmin_a' : minVal (fun i : I => (αa ∘ a) i.1) = 0 := by
+              have hmin_a' : minVal (fun i : I => (αa ∘ a) i.val) = 0 := by
                 apply le_antisymm
                 · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal aI
-                  have hle := minVal_le (fun i : I => (αa ∘ a) i.1) i₀
-                  have hval : (αa ∘ a) i₀.1 = 0 := by
+                  have hle := minVal_le (fun i : I => (αa ∘ a) i.val) i₀
+                  have hval : (αa ∘ a) i₀.val = 0 := by
                     change aI i₀ + (-minVal aI) = 0; linarith
                   linarith
                 · refine (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun i _ => ?_
                   change 0 ≤ aI i + (-minVal aI)
                   linarith [minVal_le aI i]
-              have hmin_b' : minVal (fun i : I => (αb ∘ b) i.1) = 0 := by
+              have hmin_b' : minVal (fun i : I => (αb ∘ b) i.val) = 0 := by
                 apply le_antisymm
                 · obtain ⟨i₀, hi₀⟩ := exists_eq_minVal bI
-                  have hle := minVal_le (fun i : I => (αb ∘ b) i.1) i₀
-                  have hval : (αb ∘ b) i₀.1 = 0 := by
+                  have hle := minVal_le (fun i : I => (αb ∘ b) i.val) i₀
+                  have hval : (αb ∘ b) i₀.val = 0 := by
                     change bI i₀ + (-minVal bI) = 0; linarith
                   linarith
                 · refine (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun i _ => ?_
                   change 0 ≤ bI i + (-minVal bI)
                   linarith [minVal_le bI i]
-              have hchi_a' : minIndicator (fun i : I => (αa ∘ a) i.1) = minIndicator aI := by
+              have hchi_a' : minIndicator (fun i : I => (αa ∘ a) i.val) = minIndicator aI := by
                 ext i
-                have heq_iff : (αa ∘ a) i.1 = 0 ↔ aI i = minVal aI := by
+                have heq_iff : (αa ∘ a) i.val = 0 ↔ aI i = minVal aI := by
                   change aI i + (-minVal aI) = 0 ↔ aI i = minVal aI
                   constructor <;> intro h <;> linarith
-                change (if (αa ∘ a) i.1 = minVal (fun j : I => (αa ∘ a) j.1)
+                change (if (αa ∘ a) i.val = minVal (fun j : I => (αa ∘ a) j.val)
                   then (1 : ZMod 2) else 0) = if aI i = minVal aI then 1 else 0
                 rw [hmin_a']
                 exact if_congr heq_iff rfl rfl
-              have hchi_b' : minIndicator (fun i : I => (αb ∘ b) i.1) = minIndicator bI := by
+              have hchi_b' : minIndicator (fun i : I => (αb ∘ b) i.val) = minIndicator bI := by
                 ext i
-                have heq_iff : (αb ∘ b) i.1 = 0 ↔ bI i = minVal bI := by
+                have heq_iff : (αb ∘ b) i.val = 0 ↔ bI i = minVal bI := by
                   change bI i + (-minVal bI) = 0 ↔ bI i = minVal bI
                   constructor <;> intro h <;> linarith
-                change (if (αb ∘ b) i.1 = minVal (fun j : I => (αb ∘ b) j.1)
+                change (if (αb ∘ b) i.val = minVal (fun j : I => (αb ∘ b) j.val)
                   then (1 : ZMod 2) else 0) = if bI i = minVal bI then 1 else 0
                 rw [hmin_b']
                 exact if_congr heq_iff rfl rfl
               have hlaw := (minIndicator_opMx
-                (fun i : I => (αa ∘ a) i.1) (fun i : I => (αb ∘ b) i.1)).2.2.2
+                (fun i : I => (αa ∘ a) i.val) (fun i : I => (αb ∘ b) i.val)).2.2.2
                 (hmin_a'.trans hmin_b'.symm)
                 (by rw [hchi_a', hchi_b']; exact huv)
               rw [hchi_a', hchi_b'] at hlaw
-              exact Set.mem_insert_of_mem 0 ⟨fun i : I => c i.1, ⟨c, hcR, rfl⟩, hlaw⟩
+              exact Set.mem_insert_of_mem 0 ⟨fun i : I => c i.val, ⟨c, hcR, rfl⟩, hlaw⟩
   · intro r u hu
     have hr : r = 0 ∨ r = 1 := by fin_cases r <;> [left; right] <;> rfl
     rcases hr with rfl | rfl
@@ -442,7 +442,7 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
     (IsTemporalRelation R ∧ IsPolymorphism opMx R) ↔
       ∃ W : ∀ (I : Finset (Fin n)), I.Nonempty → Submodule (ZMod 2) (I → ZMod 2),
         R = {t | ∀ (I : Finset (Fin n)) (hI : I.Nonempty),
-          @minIndicator I _ hI.to_subtype (fun i => t i.1) ∈ W I hI} := by
+          @minIndicator I _ hI.to_subtype (fun i => t i.val) ∈ W I hI} := by
   classical
   constructor
   · rintro ⟨hR_temp, hR_mx⟩
@@ -451,15 +451,15 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
     refine ⟨W, Set.Subset.antisymm ?_ ?_⟩
     · intro t ht I hI
       let _ : Nonempty I := hI.to_subtype
-      change minIndicator (fun i : I => t i.1) ∈ (W I hI : Set (I → ZMod 2))
+      change minIndicator (fun i : I => t i.val) ∈ (W I hI : Set (I → ZMod 2))
       rw [hW I hI]
-      exact Set.mem_insert_of_mem 0 ⟨fun i : I => t i.1, ⟨t, ht, rfl⟩, rfl⟩
+      exact Set.mem_insert_of_mem 0 ⟨fun i : I => t i.val, ⟨t, ht, rfl⟩, rfl⟩
     · have hind : ∀ (k : ℕ) (I : Finset (Fin n)) (hI : I.Nonempty), I.card ≤ k →
           ∀ t : Fin n → ℚ,
             (∀ (J : Finset (Fin n)) (hJ : J.Nonempty), J ⊆ I →
-              @minIndicator J _ hJ.to_subtype (fun i => t i.1) ∈
+              @minIndicator J _ hJ.to_subtype (fun i => t i.val) ∈
                 @chiZero J _ hJ.to_subtype (coordProj J R)) →
-            (fun i : I => t i.1) ∈ coordProj I R := by
+            (fun i : I => t i.val) ∈ coordProj I R := by
         intro k
         induction k with
         | zero =>
@@ -471,33 +471,33 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
           have htI := hall I hI Set.Subset.rfl
           rcases Set.mem_insert_iff.mp htI with h0 | ⟨_, ⟨c, hcR, rfl⟩, hchi_eq⟩
           · exact absurd h0 (minIndicator_ne_zero _)
-          · let M : Finset (Fin n) := I.filter fun j => t j = minVal (fun i : I => t i.1)
+          · let M : Finset (Fin n) := I.filter fun j => t j = minVal (fun i : I => t i.val)
             by_cases hMI : M = I
             · obtain ⟨i₀, hi₀⟩ := hI
               let α : ℚ ≃o ℚ := OrderIso.addRight (t i₀ - c i₀)
               refine ⟨α ∘ c, hR_temp.map_orderIso α hcR, ?_⟩
               ext ⟨j, hj⟩
-              have htj : t j = minVal (fun i : I => t i.1) := by
+              have htj : t j = minVal (fun i : I => t i.val) := by
                 have hjM : j ∈ M := hMI ▸ hj
                 exact (Finset.mem_filter.mp hjM).2
-              have hti₀ : t i₀ = minVal (fun i : I => t i.1) := by
+              have hti₀ : t i₀ = minVal (fun i : I => t i.val) := by
                 have hiM : i₀ ∈ M := hMI ▸ hi₀
                 exact (Finset.mem_filter.mp hiM).2
-              have hcj : c j = minVal (fun i : I => c i.1) := by
-                apply (minIndicator_eq_one_iff (fun i : I => c i.1) ⟨j, hj⟩).mp
+              have hcj : c j = minVal (fun i : I => c i.val) := by
+                apply (minIndicator_eq_one_iff (fun i : I => c i.val) ⟨j, hj⟩).mp
                 rw [hchi_eq]
-                exact (minIndicator_eq_one_iff (fun i : I => t i.1) ⟨j, hj⟩).mpr htj
-              have hci₀ : c i₀ = minVal (fun i : I => c i.1) := by
-                apply (minIndicator_eq_one_iff (fun i : I => c i.1) ⟨i₀, hi₀⟩).mp
+                exact (minIndicator_eq_one_iff (fun i : I => t i.val) ⟨j, hj⟩).mpr htj
+              have hci₀ : c i₀ = minVal (fun i : I => c i.val) := by
+                apply (minIndicator_eq_one_iff (fun i : I => c i.val) ⟨i₀, hi₀⟩).mp
                 rw [hchi_eq]
-                exact (minIndicator_eq_one_iff (fun i : I => t i.1) ⟨i₀, hi₀⟩).mpr hti₀
+                exact (minIndicator_eq_one_iff (fun i : I => t i.val) ⟨i₀, hi₀⟩).mpr hti₀
               change c j + (t i₀ - c i₀) = t j
               linarith
             · let J : Finset (Fin n) := I \ M
               have hJ_ne : J.Nonempty := Finset.sdiff_nonempty.mpr fun hsub =>
                 hMI (Finset.Subset.antisymm (Finset.filter_subset _ I) hsub)
               have hM_ne : M.Nonempty := by
-                obtain ⟨⟨i₀, hi₀⟩, heq₀⟩ := exists_eq_minVal (fun i : I => t i.1)
+                obtain ⟨⟨i₀, hi₀⟩, heq₀⟩ := exists_eq_minVal (fun i : I => t i.val)
                 exact ⟨i₀, Finset.mem_filter.mpr ⟨hi₀, heq₀⟩⟩
               have hJ_card : J.card ≤ k := by
                 have hsub : M ⊆ I := Finset.filter_subset _ I
@@ -524,21 +524,21 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
                 intro z
                 dsimp [topR]
                 linarith [Finset.le_sup' r' (Finset.mem_univ z)]
-              let mc := minVal (fun i : I => c i.1)
-              let mJ := minVal (fun j : J => c j.1)
+              let mc := minVal (fun i : I => c i.val)
+              let mJ := minVal (fun j : J => c j.val)
               have hmc_lt_mJ : mc < mJ := by
-                obtain ⟨⟨j₀, hj₀⟩, hj₀_eq⟩ := exists_eq_minVal (fun j : J => c j.1)
-                change mc < minVal (fun j : J => c j.1)
+                obtain ⟨⟨j₀, hj₀⟩, hj₀_eq⟩ := exists_eq_minVal (fun j : J => c j.val)
+                change mc < minVal (fun j : J => c j.val)
                 rw [← hj₀_eq]
                 have hj₀_I : j₀ ∈ I := (Finset.mem_sdiff.mp hj₀).1
                 have hj₀_notM : j₀ ∉ M := (Finset.mem_sdiff.mp hj₀).2
-                have hne_t : t j₀ ≠ minVal (fun i : I => t i.1) := fun h =>
+                have hne_t : t j₀ ≠ minVal (fun i : I => t i.val) := fun h =>
                   hj₀_notM (Finset.mem_filter.mpr ⟨hj₀_I, h⟩)
-                have hchi0 : minIndicator (fun i : I => c i.1) ⟨j₀, hj₀_I⟩ = 0 := by
+                have hchi0 : minIndicator (fun i : I => c i.val) ⟨j₀, hj₀_I⟩ = 0 := by
                   rw [hchi_eq]
-                  exact (minIndicator_eq_zero_iff (fun i : I => t i.1) ⟨j₀, hj₀_I⟩).mpr
-                    (lt_of_le_of_ne (minVal_le (fun i : I => t i.1) ⟨j₀, hj₀_I⟩) (Ne.symm hne_t))
-                exact (minIndicator_eq_zero_iff (fun i : I => c i.1) ⟨j₀, hj₀_I⟩).mp hchi0
+                  exact (minIndicator_eq_zero_iff (fun i : I => t i.val) ⟨j₀, hj₀_I⟩).mpr
+                    (lt_of_le_of_ne (minVal_le (fun i : I => t i.val) ⟨j₀, hj₀_I⟩) (Ne.symm hne_t))
+                exact (minIndicator_eq_zero_iff (fun i : I => c i.val) ⟨j₀, hj₀_I⟩).mp hchi0
               have htopR_pos : 0 < topR := by linarith [hr'_pos 0, htopR_gt 0]
               obtain ⟨αc, hαc⟩ := exists_rat_orderIso_interpolating ![mc, mJ] ![0, topR]
                 (fun a b hab => by fin_cases a <;> fin_cases b <;> simp_all)
@@ -552,17 +552,17 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
               have hc'_M : ∀ z ∈ M, c' z = 0 := by
                 intro z hzM
                 have hzI : z ∈ I := (Finset.mem_filter.mp hzM).1
-                have htz : t z = minVal (fun i : I => t i.1) := (Finset.mem_filter.mp hzM).2
+                have htz : t z = minVal (fun i : I => t i.val) := (Finset.mem_filter.mp hzM).2
                 have hcz : c z = mc := by
-                  apply (minIndicator_eq_one_iff (fun i : I => c i.1) ⟨z, hzI⟩).mp
+                  apply (minIndicator_eq_one_iff (fun i : I => c i.val) ⟨z, hzI⟩).mp
                   rw [hchi_eq]
-                  exact (minIndicator_eq_one_iff (fun i : I => t i.1) ⟨z, hzI⟩).mpr htz
+                  exact (minIndicator_eq_one_iff (fun i : I => t i.val) ⟨z, hzI⟩).mpr htz
                 change αc (c z) = 0
                 rw [hcz]
                 exact hαc 0
               have hc'_J : ∀ z ∈ J, topR ≤ c' z := by
                 intro z hzJ
-                have hmJ_le : mJ ≤ c z := minVal_le (fun j : J => c j.1) ⟨z, hzJ⟩
+                have hmJ_le : mJ ≤ c z := minVal_le (fun j : J => c j.val) ⟨z, hzJ⟩
                 have htop_eq : αc mJ = topR := hαc 1
                 change topR ≤ αc (c z)
                 rw [← htop_eq]
@@ -595,8 +595,8 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
                   obtain ⟨hmx, _⟩ := hw_min_rank_M x hxM
                   obtain ⟨hmy, _⟩ := hw_min_rank_J y hyJ
                   have htx := (Finset.mem_filter.mp hxM).2
-                  have hty_gt : minVal (fun i : I => t i.1) < t y :=
-                    lt_of_le_of_ne (minVal_le (fun i : I => t i.1) ⟨y, hyI⟩)
+                  have hty_gt : minVal (fun i : I => t i.val) < t y :=
+                    lt_of_le_of_ne (minVal_le (fun i : I => t i.val) ⟨y, hyI⟩)
                       (Ne.symm fun h => hyM (Finset.mem_filter.mpr ⟨hyI, h⟩))
                   rw [hmx, hmy, htx]
                   exact iff_of_true (Or.inl (by linarith [hr'_pos y])) hty_gt.le
@@ -604,8 +604,8 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
                   obtain ⟨hmx, _⟩ := hw_min_rank_J x hxJ
                   obtain ⟨hmy, _⟩ := hw_min_rank_M y hyM
                   have hty := (Finset.mem_filter.mp hyM).2
-                  have htx_gt : minVal (fun i : I => t i.1) < t x :=
-                    lt_of_le_of_ne (minVal_le (fun i : I => t i.1) ⟨x, hxI⟩)
+                  have htx_gt : minVal (fun i : I => t i.val) < t x :=
+                    lt_of_le_of_ne (minVal_le (fun i : I => t i.val) ⟨x, hxI⟩)
                       (Ne.symm fun h => hxM (Finset.mem_filter.mpr ⟨hxI, h⟩))
                   rw [hmx, hmy, hty]
                   exact iff_of_false
@@ -663,7 +663,7 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
         fun J hJ _ => by
           have hmem := ht J hJ
           let _ : Nonempty J := hJ.to_subtype
-          change minIndicator (fun i : J => t i.1) ∈ (W J hJ : Set (J → ZMod 2)) at hmem
+          change minIndicator (fun i : J => t i.val) ∈ (W J hJ : Set (J → ZMod 2)) at hmem
           rwa [hW J hJ] at hmem
       rcases huniv with ⟨s, hsR, hst⟩
       have hts : t = s := funext fun i => (congrFun hst ⟨i, Finset.mem_univ i⟩).symm
@@ -673,19 +673,19 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
     · rw [isTemporalRelation_iff_orderInvariant]
       intro a b hab ha I hI
       let _ : Nonempty I := hI.to_subtype
-      have hchi_ab : minIndicator (fun i : I => b i.1) = minIndicator (fun i : I => a i.1) := by
+      have hchi_ab : minIndicator (fun i : I => b i.val) = minIndicator (fun i : I => a i.val) := by
         ext ⟨k, hk⟩
-        have hmin_iff : b k = minVal (fun i : I => b i.1) ↔
-            a k = minVal (fun i : I => a i.1) := by
+        have hmin_iff : b k = minVal (fun i : I => b i.val) ↔
+            a k = minVal (fun i : I => a i.val) := by
           constructor
           · intro hbk
-            apply le_antisymm _ (minVal_le (fun i : I => a i.1) ⟨k, hk⟩)
+            apply le_antisymm _ (minVal_le (fun i : I => a i.val) ⟨k, hk⟩)
             refine (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun ⟨j, hj⟩ _ => ?_
-            exact (hab k j).mpr (hbk ▸ minVal_le (fun i : I => b i.1) ⟨j, hj⟩)
+            exact (hab k j).mpr (hbk ▸ minVal_le (fun i : I => b i.val) ⟨j, hj⟩)
           · intro hak
-            apply le_antisymm _ (minVal_le (fun i : I => b i.1) ⟨k, hk⟩)
+            apply le_antisymm _ (minVal_le (fun i : I => b i.val) ⟨k, hk⟩)
             refine (Finset.le_inf'_iff Finset.univ_nonempty _).mpr fun ⟨j, hj⟩ _ => ?_
-            exact (hab k j).mp (hak ▸ minVal_le (fun i : I => a i.1) ⟨j, hj⟩)
+            exact (hab k j).mp (hak ▸ minVal_le (fun i : I => a i.val) ⟨j, hj⟩)
         simp [minIndicator, hmin_iff]
       rw [hchi_ab]
       exact ha I hI
@@ -693,17 +693,18 @@ theorem isPolymorphism_opMx_iff_chiZero_subspace {n : ℕ} [NeZero n] (R : Set (
       let _ : Nonempty I := hI.to_subtype
       have h0 := hrows 0 I hI
       have h1 := hrows 1 I hI
-      have hfun : (fun i : I => opMx (fun j => rows j i.1)) =
-          fun i : I => opMx ![rows 0 i.1, rows 1 i.1] :=
+      have hfun : (fun i : I => opMx (fun j => rows j i.val)) =
+          fun i : I => opMx ![rows 0 i.val, rows 1 i.val] :=
         funext fun i => congrArg opMx (fin2_fun_eq_vec _)
-      change minIndicator (fun i : I => opMx (fun j => rows j i.1)) ∈ W I hI
+      change minIndicator (fun i : I => opMx (fun j => rows j i.val)) ∈ W I hI
       rw [hfun]
-      have hlaw := minIndicator_opMx (fun i : I => rows 0 i.1) (fun i : I => rows 1 i.1)
+      have hlaw := minIndicator_opMx (fun i : I => rows 0 i.val) (fun i : I => rows 1 i.val)
       rcases lt_trichotomy
-        (minVal (fun i : I => rows 0 i.1)) (minVal (fun i : I => rows 1 i.1)) with hlt | heq | hgt
+        (minVal (fun i : I => rows 0 i.val))
+          (minVal (fun i : I => rows 1 i.val)) with hlt | heq | hgt
       · rw [hlaw.1 hlt]; exact h0
       · by_cases hchi :
-            minIndicator (fun i : I => rows 0 i.1) = minIndicator (fun i : I => rows 1 i.1)
+            minIndicator (fun i : I => rows 0 i.val) = minIndicator (fun i : I => rows 1 i.val)
         · rw [hlaw.2.2.1 heq hchi]; exact h0
         · rw [hlaw.2.2.2 heq hchi]; exact (W I hI).add_mem h0 h1
       · rw [hlaw.2.1 hgt]; exact h1
@@ -951,13 +952,13 @@ theorem isPolymorphism_opLl_iff_llClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
         have hbuild : ∀ m : ℕ, m ≤ vals.length →
             ∃ w ∈ R, (∀ i j, u i = u j → w i = w j) ∧
               ∀ i j : Fin n,
-                (∀ idx : Fin vals.length, vals.length - m ≤ idx.1 →
+                (∀ idx : Fin vals.length, vals.length - m ≤ idx.val →
                   vals.get idx ≤ u i → vals.get idx ≤ u j → (w i ≤ w j ↔ u i ≤ u j)) := by
           intro m
           induction m with
           | zero =>
             intro _
-            exact ⟨w₀, hw₀R, hw₀_eq, fun _ _ idx hle => absurd idx.2 (not_lt_of_ge hle)⟩
+            exact ⟨w₀, hw₀R, hw₀_eq, fun _ _ idx hle => absurd idx.isLt (not_lt_of_ge hle)⟩
           | succ m ih =>
             intro hm_succ
             obtain ⟨w, hwR, hweq, hw_ord⟩ := ih (Nat.le_of_succ_le hm_succ)
@@ -982,7 +983,7 @@ theorem isPolymorphism_opLl_iff_llClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
               dsimp [w', s']; rw [hseq i j hij, hweq i j hij]
             refine ⟨w', hw'R, hw'eq, fun i j idx hidx hvi hvj => ?_⟩
             have hvk_le_idx : vk ≤ vals.get idx :=
-              hvals_mono.monotone (by change vals.length - (m + 1) ≤ idx.1; omega)
+              hvals_mono.monotone (by change vals.length - (m + 1) ≤ idx.val; omega)
             have hui : vk ≤ u i := hvk_le_idx.trans hvi
             have huj : vk ≤ u j := hvk_le_idx.trans hvj
             have hs'_zero : ∀ z : Fin n, u z = vk → s' z = 0 := fun z hz => by
@@ -1017,14 +1018,14 @@ theorem isPolymorphism_opLl_iff_llClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
               let mIdx : Fin vals.length := min ii jj
               have hwij := hw_ord i j mIdx
                 (by have : kIdx < mIdx := lt_min hk_lt_i hk_lt_j
-                    change vals.length - m ≤ mIdx.1
-                    have : kIdx.1 = vals.length - (m + 1) := rfl; omega)
+                    change vals.length - m ≤ mIdx.val
+                    have : kIdx.val = vals.length - (m + 1) := rfl; omega)
                 ((hvals_mono.monotone (min_le_left ii jj)).trans hii.le)
                 ((hvals_mono.monotone (min_le_right ii jj)).trans hjj.le)
               have hwji := hw_ord j i mIdx
                 (by have : kIdx < mIdx := lt_min hk_lt_i hk_lt_j
-                    change vals.length - m ≤ mIdx.1
-                    have : kIdx.1 = vals.length - (m + 1) := rfl; omega)
+                    change vals.length - m ≤ mIdx.val
+                    have : kIdx.val = vals.length - (m + 1) := rfl; omega)
                 ((hvals_mono.monotone (min_le_right ii jj)).trans hjj.le)
                 ((hvals_mono.monotone (min_le_left ii jj)).trans hii.le)
               constructor
@@ -1065,7 +1066,7 @@ theorem isPolymorphism_opLl_iff_llClauses {n : ℕ} [NeZero n] (R : Set (Fin n �
     let Prof := Fin n → Fin n → Bool
     let bad : Finset Prof := Finset.univ.filter fun P =>
       ∃ u : Fin n → ℚ, u ∉ R ∧ ∀ i j, decide (u i ≤ u j) = P i j
-    choose uRep huRep_notR huRep_prof using fun P : bad => (Finset.mem_filter.mp P.2).2
+    choose uRep huRep_notR huRep_prof using fun P : bad => (Finset.mem_filter.mp P.property).2
     choose cSep hcSep_R hcSep_not using fun P : bad => hsep (uRep P) (huRep_notR P)
     let cs : List (LlClause n) := Finset.univ.toList.map cSep
     refine ⟨cs, Set.Subset.antisymm ?_ ?_⟩

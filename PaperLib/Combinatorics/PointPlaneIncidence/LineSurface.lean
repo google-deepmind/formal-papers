@@ -3,7 +3,12 @@ module
 public import PaperLib.Combinatorics.PointPlaneIncidence.KleinProjection
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -15,6 +20,8 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.MvPolynomial.Units
+import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
@@ -55,22 +62,22 @@ variable {K : Type*} [Field K]
 /-- Every projective line in `ℙ³(K)` is spanned by two linearly independent vectors. -/
 theorem ProjLine.exists_basis (L : ProjLine K) :
     ∃ (u v : Fin 4 → K) (h : LinearIndependent K ![u, v]), L = ProjLine.ofBasis h := by
-  let b : Module.Basis (Fin 2) K L.1 := Module.finBasisOfFinrankEq K L.1 L.2
-  let u : Fin 4 → K := (b 0).1
-  let v : Fin 4 → K := (b 1).1
+  let b : Module.Basis (Fin 2) K L.val := Module.finBasisOfFinrankEq K L.val L.property
+  let u : Fin 4 → K := (b 0).val
+  let v : Fin 4 → K := (b 1).val
   have hli : LinearIndependent K ![u, v] := by
-    have h1 : LinearIndependent K (fun i : Fin 2 ↦ (b i).1) :=
-      b.linearIndependent.map' L.1.subtype (Submodule.ker_subtype L.1)
-    have heq : (fun i : Fin 2 ↦ (b i).1) = ![u, v] := by
+    have h1 : LinearIndependent K (fun i : Fin 2 ↦ (b i).val) :=
+      b.linearIndependent.map' L.val.subtype (Submodule.ker_subtype L.val)
+    have heq : (fun i : Fin 2 ↦ (b i).val) = ![u, v] := by
       ext i; fin_cases i <;> rfl
     rwa [heq] at h1
   refine ⟨u, v, hli, Subtype.ext ?_⟩
-  change L.1 = Submodule.span K (Set.range ![u, v])
+  change L.val = Submodule.span K (Set.range ![u, v])
   apply le_antisymm
   · intro x hx
     have hrepr := b.sum_repr ⟨x, hx⟩
     have hx_eq : x = (b.repr ⟨x, hx⟩ 0) • u + (b.repr ⟨x, hx⟩ 1) • v := by
-      have h1 : (∑ i : Fin 2, (b.repr ⟨x, hx⟩ i) • (b i).1) = x := by
+      have h1 : (∑ i : Fin 2, (b.repr ⟨x, hx⟩ i) • (b i).val) = x := by
         simpa only [Submodule.coe_sum, SetLike.val_smul] using congrArg Subtype.val hrepr
       simpa [Fin.sum_univ_two, u, v] using h1.symm
     rw [hx_eq]
@@ -79,19 +86,19 @@ theorem ProjLine.exists_basis (L : ProjLine K) :
   · refine Submodule.span_le.mpr ?_
     rintro _ ⟨i, rfl⟩
     fin_cases i
-    · exact (b 0).2
-    · exact (b 1).2
+    · exact (b 0).property
+    · exact (b 1).property
 
 /-- Action of a linear equivalence `e : (Fin 4 → K) ≃ₗ[K] (Fin 4 → K)` on projective lines. -/
 noncomputable def ProjLine.mapEquiv (e : (Fin 4 → K) ≃ₗ[K] (Fin 4 → K)) (L : ProjLine K) :
     ProjLine K :=
-  ⟨L.1.map e.toLinearMap, by
-    rw [LinearEquiv.finrank_map_eq, L.2]⟩
+  ⟨L.val.map e.toLinearMap, by
+    rw [LinearEquiv.finrank_map_eq, L.property]⟩
 
 @[simp]
 lemma ProjLine.mem_mapEquiv_iff (e : (Fin 4 → K) ≃ₗ[K] (Fin 4 → K)) (L : ProjLine K)
-    {x : Fin 4 → K} : x ∈ (L.mapEquiv e).1 ↔ e.symm x ∈ L.1 := by
-  change x ∈ L.1.map e.toLinearMap ↔ _
+    {x : Fin 4 → K} : x ∈ (L.mapEquiv e).val ↔ e.symm x ∈ L.val := by
+  change x ∈ L.val.map e.toLinearMap ↔ _
   constructor
   · rintro ⟨y, hy, rfl⟩; simpa using hy
   · intro h; exact ⟨e.symm x, h, by simp⟩
@@ -126,10 +133,10 @@ lemma ProjLine.meets_mapEquiv_iff (e : (Fin 4 → K) ≃ₗ[K] (Fin 4 → K)) (L
 /-- A polynomial `f ∈ K[X₀, X₁, X₂, X₃]` vanishes on a projective line `L` if `f(v) = 0` for all
 vectors `v ∈ L.1`. -/
 def VanishesOnLine (f : MvPolynomial (Fin 4) K) (L : ProjLine K) : Prop :=
-  ∀ v ∈ L.1, MvPolynomial.eval v f = 0
+  ∀ v ∈ L.val, MvPolynomial.eval v f = 0
 
 lemma vanishesOnLine_iff {f : MvPolynomial (Fin 4) K} {L : ProjLine K} :
-    VanishesOnLine f L ↔ ∀ v ∈ L.1, MvPolynomial.eval v f = 0 := Iff.rfl
+    VanishesOnLine f L ↔ ∀ v ∈ L.val, MvPolynomial.eval v f = 0 := Iff.rfl
 
 @[simp]
 lemma vanishesOnLine_zero (L : ProjLine K) : VanishesOnLine (0 : MvPolynomial (Fin 4) K) L :=
@@ -163,8 +170,8 @@ lemma vanishesOnLine_linearSubst_symm_iff (e : (Fin 4 → K) ≃ₗ[K] (Fin 4 �
 `{x₀ = x₁ = 0}`. -/
 theorem exists_linearEquiv_skew_lines {L₁ L₂ : ProjLine K} (hskew : ¬ L₁.Meets L₂) :
     ∃ e : (Fin 4 → K) ≃ₗ[K] (Fin 4 → K),
-      (∀ x, x ∈ (L₁.mapEquiv e).1 ↔ x 2 = 0 ∧ x 3 = 0) ∧
-      (∀ x, x ∈ (L₂.mapEquiv e).1 ↔ x 0 = 0 ∧ x 1 = 0) := by
+      (∀ x, x ∈ (L₁.mapEquiv e).val ↔ x 2 = 0 ∧ x 3 = 0) ∧
+      (∀ x, x ∈ (L₂.mapEquiv e).val ↔ x 0 = 0 ∧ x 1 = 0) := by
   obtain ⟨u₁, u₂, hu, rfl⟩ := L₁.exists_basis
   obtain ⟨w₁, w₂, hw, rfl⟩ := L₂.exists_basis
   let vecs : Fin 4 → Fin 4 → K := ![u₁, u₂, w₁, w₂]
@@ -173,9 +180,9 @@ theorem exists_linearEquiv_skew_lines {L₁ L₂ : ProjLine K} (hskew : ¬ L₁.
     intro c hc
     have hsum : (c 0 • u₁ + c 1 • u₂) + (c 2 • w₁ + c 3 • w₂) = 0 := by
       simpa [Fin.sum_univ_four, vecs, add_assoc] using hc
-    have hu_mem : c 0 • u₁ + c 1 • u₂ ∈ (ProjLine.ofBasis hu).1 :=
+    have hu_mem : c 0 • u₁ + c 1 • u₂ ∈ (ProjLine.ofBasis hu).val :=
       (ProjLine.mem_ofBasis_iff hu).mpr ⟨c 0, c 1, rfl⟩
-    have hw_mem : c 0 • u₁ + c 1 • u₂ ∈ (ProjLine.ofBasis hw).1 := by
+    have hw_mem : c 0 • u₁ + c 1 • u₂ ∈ (ProjLine.ofBasis hw).val := by
       have heq : c 0 • u₁ + c 1 • u₂ = (-c 2) • w₁ + (-c 3) • w₂ := by
         rw [neg_smul, neg_smul, ← neg_add]; exact eq_neg_of_add_eq_zero_left hsum
       exact (ProjLine.mem_ofBasis_iff hw).mpr ⟨-c 2, -c 3, heq.symm⟩
@@ -241,16 +248,12 @@ lemma eval_linePoly (u v : Fin 4 → K) (f : MvPolynomial (Fin 4) K) (t : K) :
   rw [linePoly, MvPolynomial.eval_aeval_C_add_C_mul_X]
 
 lemma natDegree_linePoly_le {D : ℕ} {f : MvPolynomial (Fin 4) K} (hf : f.IsHomogeneous D)
-    (u v : Fin 4 → K) : (linePoly u v f).natDegree ≤ D := by
-  have h1 := MvPolynomial.natDegree_eval₂_C_add_C_mul_X_le f (RingHom.id K) u v
-  exact h1.trans hf.totalDegree_le
+    (u v : Fin 4 → K) : (linePoly u v f).natDegree ≤ D :=
+  MvPolynomial.natDegree_aeval_C_add_C_mul_X_le_of_isHomogeneous hf u v
 
 lemma coeff_linePoly_top {D : ℕ} {f : MvPolynomial (Fin 4) K} (hf : f.IsHomogeneous D)
-    (u v : Fin 4 → K) : (linePoly u v f).coeff D = MvPolynomial.eval v f := by
-  have h1 := MvPolynomial.coeff_eval₂_C_add_C_mul_X_of_totalDegree_le f (RingHom.id K) u v
-    hf.totalDegree_le
-  have hcomp : homogeneousComponent D f = f := MvPolynomial.homogeneousComponent_eq_self hf
-  simpa [linePoly, MvPolynomial.aeval_def, MvPolynomial.eval_eq', hcomp] using h1
+    (u v : Fin 4 → K) : (linePoly u v f).coeff D = MvPolynomial.eval v f :=
+  MvPolynomial.coeff_aeval_C_add_C_mul_X_of_isHomogeneous hf u v
 
 lemma vanishesOnLine_iff_linePoly_eq_zero [Infinite K] {D : ℕ} {f : MvPolynomial (Fin 4) K}
     (hf : f.IsHomogeneous D) {u v : Fin 4 → K} (h : LinearIndependent K ![u, v]) :
@@ -272,40 +275,23 @@ lemma vanishesOnLine_iff_linePoly_eq_zero [Infinite K] {D : ℕ} {f : MvPolynomi
         rw [smul_add, smul_smul, mul_inv_cancel_left₀ hs0]
       rw [heq, hf.eval_smul, ← eval_linePoly, hp, Polynomial.eval_zero, mul_zero]
 
-private lemma eq_C_of_isHomogeneous_zero {f : MvPolynomial (Fin 4) K} (hf : f.IsHomogeneous 0) :
-    f = MvPolynomial.C (f.coeff 0) := by
-  apply MvPolynomial.ext
-  intro s
-  rw [MvPolynomial.coeff_C]
-  split_ifs with hs0
-  · subst hs0; rfl
-  · by_contra hne
-    have hdeg := hf hne
-    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)] at hdeg
-    simp only [Pi.one_apply, smul_eq_mul, mul_one] at hdeg
-    apply hs0; ext i
-    have hle : s i ≤ ∑ j : Fin 4, s j :=
-      Finset.single_le_sum (f := fun j : Fin 4 ↦ s j) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-    have hi : s i = 0 := by omega
-    exact hi.symm
-
 private lemma exists_basis_with_right {L : ProjLine K} {v : Fin 4 → K}
-    (hvL : v ∈ L.1) (hv0 : v ≠ 0) :
+    (hvL : v ∈ L.val) (hv0 : v ≠ 0) :
     ∃ (u : Fin 4 → K) (h : LinearIndependent K ![u, v]), L = ProjLine.ofBasis h := by
   obtain ⟨u₀, v₀, h₀, rfl⟩ := L.exists_basis
   obtain ⟨s, t, rfl⟩ := (ProjLine.mem_ofBasis_iff h₀).mp hvL
-  have hspan_eq {u : Fin 4 → K} (hu : u ∈ (ProjLine.ofBasis h₀).1)
+  have hspan_eq {u : Fin 4 → K} (hu : u ∈ (ProjLine.ofBasis h₀).val)
       (hli : LinearIndependent K ![u, s • u₀ + t • v₀]) :
       ProjLine.ofBasis h₀ = ProjLine.ofBasis hli := by
     apply Subtype.ext
-    have hle : (ProjLine.ofBasis hli).1 ≤ (ProjLine.ofBasis h₀).1 := by
+    have hle : (ProjLine.ofBasis hli).val ≤ (ProjLine.ofBasis h₀).val := by
       refine Submodule.span_le.mpr ?_
       rintro _ ⟨i, rfl⟩
       fin_cases i
       · exact hu
       · exact (ProjLine.mem_ofBasis_iff h₀).mpr ⟨s, t, rfl⟩
     exact (Submodule.eq_of_le_of_finrank_eq hle
-      (by rw [(ProjLine.ofBasis hli).2, (ProjLine.ofBasis h₀).2])).symm
+      (by rw [(ProjLine.ofBasis hli).property, (ProjLine.ofBasis h₀).property])).symm
   by_cases hs : s = 0
   · subst hs
     have ht0 : t ≠ 0 := fun ht ↦ hv0 (by simp [ht])
@@ -349,17 +335,17 @@ theorem card_meets_of_not_vanishesOnLine_le {D : ℕ} {f : MvPolynomial (Fin 4) 
     [DecidablePred fun M : ProjLine K ↦ L.Meets M] :
     #{M ∈ ℬ | L.Meets M} ≤ D := by
   classical
-  have hex_ne : ∃ v ∈ L.1, MvPolynomial.eval v f ≠ 0 := by
+  have hex_ne : ∃ v ∈ L.val, MvPolynomial.eval v f ≠ 0 := by
     by_contra hall; push Not at hall; exact hL hall
   obtain ⟨v, hvL, hv_ne⟩ := hex_ne
   rcases Nat.eq_zero_or_pos D with rfl | hDpos
-  · have hfc : f = MvPolynomial.C (f.coeff 0) := eq_C_of_isHomogeneous_zero hf
-    have hc0 : f.coeff 0 ≠ 0 := by rw [hfc] at hv_ne; simpa using hv_ne
+  · have hfc : f = MvPolynomial.C (MvPolynomial.constantCoeff f) := hf.eq_C_constantCoeff
+    have hc0 : MvPolynomial.constantCoeff f ≠ 0 := by rw [hfc] at hv_ne; simpa using hv_ne
     have hempty : {M ∈ ℬ | L.Meets M} = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro M hM
       have hMvan := hℬ_van M (Finset.mem_filter.mp hM).1
-      have h0 := hMvan 0 M.1.zero_mem
+      have h0 := hMvan 0 M.val.zero_mem
       rw [hfc] at h0
       exact hc0 (by simpa using h0)
     simp [hempty]
@@ -372,7 +358,7 @@ theorem card_meets_of_not_vanishesOnLine_le {D : ℕ} {f : MvPolynomial (Fin 4) 
     change p.coeff D = _ at htop
     rw [← htop, hp0, Polynomial.coeff_zero]
   have hroot_exists : ∀ M ∈ {M ∈ ℬ | (ProjLine.ofBasis hli).Meets M},
-      ∃ t : K, u + t • v ∈ M.1 ∧ p.IsRoot t := by
+      ∃ t : K, u + t • v ∈ M.val ∧ p.IsRoot t := by
     intro M hM
     rw [Finset.mem_filter] at hM
     obtain ⟨w, hw0, hwL, hwM⟩ := ProjLine.meets_iff_exists_ne_zero.mp hM.2
@@ -380,31 +366,32 @@ theorem card_meets_of_not_vanishesOnLine_le {D : ℕ} {f : MvPolynomial (Fin 4) 
     have hs0 : s ≠ 0 := by
       rintro rfl
       have ht0 : t ≠ 0 := fun ht ↦ hw0 (by simp [ht])
-      have hvM : v ∈ M.1 := by
-        have h1 : t • v ∈ M.1 := by simpa using hwM
-        simpa [inv_smul_smul₀ ht0] using M.1.smul_mem t⁻¹ h1
+      have hvM : v ∈ M.val := by
+        have h1 : t • v ∈ M.val := by simpa using hwM
+        simpa [inv_smul_smul₀ ht0] using M.val.smul_mem t⁻¹ h1
       exact hv_ne (hℬ_van M hM.1 v hvM)
     refine ⟨s⁻¹ * t, ?_, ?_⟩
     · have h1 : s⁻¹ • (s • u + t • v) = u + (s⁻¹ * t) • v := by
         rw [smul_add, inv_smul_smul₀ hs0, smul_smul]
       rw [← h1]
-      exact M.1.smul_mem s⁻¹ hwM
+      exact M.val.smul_mem s⁻¹ hwM
     · rw [Polynomial.IsRoot.def, eval_linePoly]
       have h1 : s⁻¹ • (s • u + t • v) = u + (s⁻¹ * t) • v := by
         rw [smul_add, inv_smul_smul₀ hs0, smul_smul]
-      exact hℬ_van M hM.1 _ (h1 ▸ M.1.smul_mem s⁻¹ hwM)
+      exact hℬ_van M hM.1 _ (h1 ▸ M.val.smul_mem s⁻¹ hwM)
   let S := {M ∈ ℬ | (ProjLine.ofBasis hli).Meets M}
-  choose tVal htMem htRoot using fun (M : S) ↦ hroot_exists M.1 M.2
+  choose tVal htMem htRoot using fun (M : S) ↦ hroot_exists M.val M.property
   have hinj : Function.Injective tVal := fun M₁ M₂ hEq ↦ by
     apply Subtype.ext
     by_contra hne
-    have hmeet : M₁.1.Meets M₂.1 := by
+    have hmeet : M₁.val.Meets M₂.val := by
       refine ProjLine.meets_iff_exists_ne_zero.mpr ⟨u + tVal M₁ • v, ?_, htMem M₁, hEq ▸ htMem M₂⟩
       intro h0
       have := Fintype.linearIndependent_iff.mp hli ![1, tVal M₁]
         (by simpa [Fin.sum_univ_two] using h0) 0
       exact one_ne_zero this
-    exact hℬ_skew M₁.1 (Finset.mem_filter.mp M₁.2).1 M₂.1 (Finset.mem_filter.mp M₂.2).1 hne hmeet
+    exact hℬ_skew M₁.val (Finset.mem_filter.mp M₁.property).1 M₂.val
+        (Finset.mem_filter.mp M₂.property).1 hne hmeet
   have hmem_roots : ∀ M : S, tVal M ∈ p.roots.toFinset := fun M ↦
     Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hp_ne).mpr (htRoot M))
   have hcard1 : Fintype.card S ≤ p.roots.toFinset.card := by
@@ -426,203 +413,14 @@ section ParameterCounting
 
 variable {K : Type*} [Field K]
 
-private def monomTriples (D : ℕ) : Finset (Fin (D + 1) × Fin (D + 1) × Fin (D + 1)) :=
-  Finset.univ.filter fun t ↦ t.1.1 + t.2.1.1 + t.2.2.1 ≤ D
-
-private lemma card_pairs_sum_eq (m : ℕ) :
-    2 * #(Finset.univ.filter fun p : Fin (m + 1) × Fin (m + 1) ↦ p.1.1 + p.2.1 ≤ m) =
-      (m + 2) * (m + 1) := by
-  induction m with
-  | zero => decide
-  | succ m ih =>
-    let S := Finset.univ.filter fun p : Fin (m + 2) × Fin (m + 2) ↦ p.1.1 + p.2.1 ≤ m + 1
-    let S_lt := S.filter fun p ↦ p.1.1 + p.2.1 ≤ m
-    let S_eq := S.filter fun p ↦ p.1.1 + p.2.1 = m + 1
-    have hdisj : Disjoint S_lt S_eq := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
-    have hunion : S = S_lt ∪ S_eq := by
-      ext p; simp only [S_lt, S_eq, S, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
-        true_and]; omega
-    have hcard_lt : #S_lt =
-        #(Finset.univ.filter fun p : Fin (m + 1) × Fin (m + 1) ↦ p.1.1 + p.2.1 ≤ m) := by
-      refine Finset.card_bij
-        (fun p hp ↦ (⟨p.1.1, by simp [S_lt, S] at hp; omega⟩,
-          ⟨p.2.1, by simp [S_lt, S] at hp; omega⟩)) ?_ ?_ ?_
-      · intro p hp; simp only [S_lt, S, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-        exact hp.2
-      · intro p₁ _ p₂ _ h
-        simp only [Prod.mk.injEq, Fin.mk.injEq] at h
-        exact Prod.ext (Fin.ext h.1) (Fin.ext h.2)
-      · intro q hq
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
-        refine ⟨(q.1.castSucc, q.2.castSucc), ?_, by ext <;> rfl⟩
-        simp only [S_lt, S, Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_castSucc]
-        omega
-    have hcard_eq : #S_eq = m + 2 := by
-      have hbij : #S_eq = #(Finset.univ : Finset (Fin (m + 2))) := by
-        refine Finset.card_bij (fun p _ ↦ p.1) ?_ ?_ ?_
-        · intro _ _; exact Finset.mem_univ _
-        · intro p₁ hp₁ p₂ hp₂ h
-          simp only [S_eq, S, Finset.mem_filter, Finset.mem_univ, true_and] at hp₁ hp₂
-          exact Prod.ext h (Fin.ext (by omega))
-        · intro i _
-          refine ⟨(i, ⟨m + 1 - i.1, by omega⟩), ?_, rfl⟩
-          simp only [S_eq, S, Finset.mem_filter, Finset.mem_univ, true_and]; omega
-      simpa using hbij
-    have hadd : #S = #S_lt + #S_eq := by rw [hunion, Finset.card_union_of_disjoint hdisj]
-    rw [show #(Finset.univ.filter fun p : Fin (m + 2) × Fin (m + 2) ↦ p.1.1 + p.2.1 ≤ m + 1) =
-      #S from rfl, hadd, hcard_lt, hcard_eq]
-    linarith
-
-private lemma six_mul_card_monomTriples (D : ℕ) :
-    6 * #(monomTriples D) = (D + 3) * (D + 2) * (D + 1) := by
-  induction D with
-  | zero => decide
-  | succ D ih =>
-    let S := monomTriples (D + 1)
-    let S_lt := S.filter fun t ↦ t.1.1 + t.2.1.1 + t.2.2.1 ≤ D
-    let S_eq := S.filter fun t ↦ t.1.1 + t.2.1.1 + t.2.2.1 = D + 1
-    have hdisj : Disjoint S_lt S_eq := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
-    have hunion : S = S_lt ∪ S_eq := by
-      ext t; simp only [S_lt, S_eq, S, monomTriples, Finset.mem_union, Finset.mem_filter,
-        Finset.mem_univ, true_and]; omega
-    have hcard_lt : #S_lt = #(monomTriples D) := by
-      refine Finset.card_bij
-        (fun t ht ↦ (⟨t.1.1, by simp [S_lt, S, monomTriples] at ht; omega⟩,
-          ⟨t.2.1.1, by simp [S_lt, S, monomTriples] at ht; omega⟩,
-          ⟨t.2.2.1, by simp [S_lt, S, monomTriples] at ht; omega⟩)) ?_ ?_ ?_
-      · intro t ht; simp only [S_lt, S, monomTriples, Finset.mem_filter, Finset.mem_univ,
-          true_and] at ht ⊢
-        exact ht.2
-      · intro t₁ _ t₂ _ h
-        simp only [Prod.mk.injEq, Fin.mk.injEq] at h
-        exact Prod.ext (Fin.ext h.1) (Prod.ext (Fin.ext h.2.1) (Fin.ext h.2.2))
-      · intro q hq
-        simp only [monomTriples, Finset.mem_filter, Finset.mem_univ, true_and] at hq
-        refine ⟨(q.1.castSucc, q.2.1.castSucc, q.2.2.castSucc), ?_, by ext <;> rfl⟩
-        simp only [S_lt, S, monomTriples, Finset.mem_filter, Finset.mem_univ, true_and,
-          Fin.val_castSucc]
-        omega
-    have hcard_eq : 2 * #S_eq = (D + 3) * (D + 2) := by
-      have hbij : #S_eq =
-          #(Finset.univ.filter fun p : Fin (D + 2) × Fin (D + 2) ↦ p.1.1 + p.2.1 ≤ D + 1) := by
-        refine Finset.card_bij (fun t _ ↦ (t.1, t.2.1)) ?_ ?_ ?_
-        · intro t ht
-          simp only [S_eq, S, monomTriples, Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
-          omega
-        · intro t₁ ht₁ t₂ ht₂ h
-          simp only [S_eq, S, monomTriples, Finset.mem_filter, Finset.mem_univ, true_and] at ht₁ ht₂
-          simp only [Prod.mk.injEq] at h
-          exact Prod.ext h.1 (Prod.ext h.2 (Fin.ext (by omega)))
-        · intro p hp
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-          refine ⟨(p.1, p.2, ⟨D + 1 - p.1.1 - p.2.1, by omega⟩), ?_, rfl⟩
-          simp only [S_eq, S, monomTriples, Finset.mem_filter, Finset.mem_univ, true_and]; omega
-      rw [hbij]
-      exact card_pairs_sum_eq (D + 1)
-    have hadd : #S = #S_lt + #S_eq := by rw [hunion, Finset.card_union_of_disjoint hdisj]
-    have hS : #(monomTriples (D + 1)) = #S := rfl
-    rw [hS, hadd, hcard_lt]
-    linarith
-
-private noncomputable def tripleToFinsupp (D : ℕ) (t : monomTriples D) : Fin 4 →₀ ℕ :=
-  Finsupp.equivFunOnFinite.symm
-    ![t.1.1.1, t.1.2.1.1, t.1.2.2.1, D - t.1.1.1 - t.1.2.1.1 - t.1.2.2.1]
-
-private lemma tripleToFinsupp_apply (D : ℕ) (t : monomTriples D) (i : Fin 4) :
-    tripleToFinsupp D t i =
-      ![t.1.1.1, t.1.2.1.1, t.1.2.2.1, D - t.1.1.1 - t.1.2.1.1 - t.1.2.2.1] i := rfl
-
-private lemma tripleToFinsupp_weight (D : ℕ) (t : monomTriples D) :
-    (Finsupp.weight 1) (tripleToFinsupp D t) = D := by
-  have ht : t.1.1.1 + t.1.2.1.1 + t.1.2.2.1 ≤ D := (Finset.mem_filter.mp t.2).2
-  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_four]
-  simp only [Pi.one_apply, smul_eq_mul, mul_one]
-  change t.1.1.1 + t.1.2.1.1 + t.1.2.2.1 + (D - t.1.1.1 - t.1.2.1.1 - t.1.2.2.1) = D
-  omega
-
-private lemma tripleToFinsupp_injective (D : ℕ) : Function.Injective (tripleToFinsupp D) := by
-  intro t₁ t₂ h
-  apply Subtype.ext
-  have h0 : tripleToFinsupp D t₁ 0 = tripleToFinsupp D t₂ 0 := congrArg (fun f ↦ f 0) h
-  have h1 : tripleToFinsupp D t₁ 1 = tripleToFinsupp D t₂ 1 := congrArg (fun f ↦ f 1) h
-  have h2 : tripleToFinsupp D t₁ 2 = tripleToFinsupp D t₂ 2 := congrArg (fun f ↦ f 2) h
-  simp only [tripleToFinsupp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two] at h0 h1 h2
-  exact Prod.ext (Fin.ext h0) (Prod.ext (Fin.ext h1) (Fin.ext h2))
-
-private lemma exists_triple_of_weight_eq {D : ℕ} {s : Fin 4 →₀ ℕ}
-    (hs : (Finsupp.weight 1) s = D) :
-    ∃ t : monomTriples D, tripleToFinsupp D t = s := by
-  have hsum : s 0 + s 1 + s 2 + s 3 = D := by
-    rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_four] at hs
-    simp only [Pi.one_apply, smul_eq_mul, mul_one] at hs
-    omega
-  let t0 : Fin (D + 1) × Fin (D + 1) × Fin (D + 1) :=
-    (⟨s 0, by omega⟩, ⟨s 1, by omega⟩, ⟨s 2, by omega⟩)
-  have ht0 : t0 ∈ monomTriples D := by
-    simp only [monomTriples, Finset.mem_filter, Finset.mem_univ, true_and, t0]; omega
-  refine ⟨⟨t0, ht0⟩, ?_⟩
-  ext i
-  rw [tripleToFinsupp_apply]
-  fin_cases i
-  · rfl
-  · rfl
-  · rfl
-  · change D - s 0 - s 1 - s 2 = s 3; omega
-
 /-- Dimension of the space of homogeneous degree-`D` polynomials in 4 variables:
 `6 * dim (homogeneousSubmodule (Fin 4) K D) = (D + 3)(D + 2)(D + 1)`. -/
 theorem six_mul_finrank_homogeneousSubmodule_fin4 (D : ℕ) :
     6 * Module.finrank K (MvPolynomial.homogeneousSubmodule (Fin 4) K D) =
       (D + 3) * (D + 2) * (D + 1) := by
-  let v : monomTriples D → MvPolynomial.homogeneousSubmodule (Fin 4) K D :=
-    fun t ↦ ⟨MvPolynomial.monomial (tripleToFinsupp D t) (1 : K),
-      MvPolynomial.isHomogeneous_monomial (1 : K)
-        (by rw [Finsupp.degree_eq_weight_one]; exact tripleToFinsupp_weight D t)⟩
-  have hli : LinearIndependent K v := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc t
-    have h0 := congrArg (fun p : MvPolynomial.homogeneousSubmodule (Fin 4) K D ↦
-      p.1.coeff (tripleToFinsupp D t)) hc
-    simp only [ZeroMemClass.coe_zero, Submodule.coe_sum, SetLike.val_smul,
-      MvPolynomial.coeff_sum, MvPolynomial.coeff_smul, smul_eq_mul, v,
-      MvPolynomial.coeff_monomial] at h0
-    have hzero : (0 : MvPolynomial (Fin 4) K).coeff (tripleToFinsupp D t) = 0 := by
-      simp [AddMonoidAlgebra.coeff_zero]
-    rw [hzero] at h0
-    rw [Finset.sum_eq_single t] at h0
-    · simpa using h0
-    · intro t' _ hne
-      have : tripleToFinsupp D t' ≠ tripleToFinsupp D t := (tripleToFinsupp_injective D).ne hne
-      simp [this]
-    · intro hnot; exact (hnot (Finset.mem_univ t)).elim
-  have hspan : Submodule.span K (Set.range v) = ⊤ := by
-    rw [eq_top_iff]
-    rintro ⟨p, hp⟩ _
-    have hpeq : p = ∑ s ∈ p.support, p.coeff s • MvPolynomial.monomial s (1 : K) := by
-      conv_lhs => rw [p.as_sum]
-      refine Finset.sum_congr rfl fun s _ ↦ ?_
-      rw [smul_monomial, smul_eq_mul, mul_one]
-    have hsub' : (⟨p, hp⟩ : MvPolynomial.homogeneousSubmodule (Fin 4) K D) =
-        ∑ s ∈ p.support.attach, p.coeff s.1 •
-          ⟨MvPolynomial.monomial s.1 (1 : K),
-            MvPolynomial.isHomogeneous_monomial (1 : K)
-              (by rw [Finsupp.degree_eq_weight_one]
-                  exact hp (MvPolynomial.mem_support_iff.mp s.2))⟩ := by
-      apply Subtype.ext
-      rw [Submodule.coe_sum]
-      simp_rw [SetLike.val_smul]
-      rw [Finset.sum_attach p.support (fun s ↦ p.coeff s • MvPolynomial.monomial s (1 : K))]
-      exact hpeq
-    rw [hsub']
-    refine Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _ ?_
-    obtain ⟨t, ht⟩ := exists_triple_of_weight_eq (hp (MvPolynomial.mem_support_iff.mp s.2))
-    refine Submodule.subset_span ⟨t, Subtype.ext ?_⟩
-    simp [v, ht]
-  let B : Module.Basis (monomTriples D) K (MvPolynomial.homogeneousSubmodule (Fin 4) K D) :=
-    Module.Basis.mk hli (by rw [hspan])
-  rw [Module.finrank_eq_card_basis B, Fintype.card_coe]
-  exact six_mul_card_monomTriples D
+  rw [TauCeti.finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_fin, Nat.multichoose_eq,
+    show 4 + D - 1 = D + 3 by omega, Nat.choose_symm_add]
+  exact Nat.six_mul_choose_three D
 
 /-- **Parameter counting for lines in `ℙ³(K)`.** If `ℒ` is a finite set of projective lines and
 `6 * #ℒ < (D + 3) * (D + 2)`, then there exists a nonzero homogeneous polynomial of degree `D`
@@ -633,11 +431,10 @@ theorem exists_homogeneous_vanishesOnLine [Infinite K] (ℒ : Finset (ProjLine K
       f ≠ 0 ∧ f.IsHomogeneous D ∧ ∀ L ∈ ℒ, VanishesOnLine f L := by
   classical
   let V := MvPolynomial.homogeneousSubmodule (Fin 4) K D
-  have hfinV : Module.Finite K V :=
-    Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (σ := Fin 4) (R := K) D)
-  choose uL vL hliL hEqL using fun L : ℒ ↦ L.1.exists_basis
+  have hfinV : Module.Finite K V := TauCeti.homogeneousSubmodule_moduleFinite D
+  choose uL vL hliL hEqL using fun L : ℒ ↦ L.val.exists_basis
   let Φ : V →ₗ[K] (ℒ → Fin (D + 1) → K) :=
-    { toFun := fun f L k ↦ (linePoly (uL L) (vL L) f.1).coeff k.1
+    { toFun := fun f L k ↦ (linePoly (uL L) (vL L) f.val).coeff k.val
       map_add' := fun f g ↦ by ext L k; simp [map_add]
       map_smul' := fun c f ↦ by ext L k; simp [map_smul] }
   have hlt : Module.finrank K (ℒ → Fin (D + 1) → K) < Module.finrank K V := by
@@ -659,15 +456,15 @@ theorem exists_homogeneous_vanishesOnLine [Infinite K] (ℒ : Finset (ProjLine K
       Submodule.finrank_le (LinearMap.range Φ)
     omega
   obtain ⟨f, hfker, hfne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-  refine ⟨f.1, fun h0 ↦ hfne (Subtype.ext h0), f.2, fun L hL ↦ ?_⟩
+  refine ⟨f.val, fun h0 ↦ hfne (Subtype.ext h0), f.property, fun L hL ↦ ?_⟩
   have hLeq : L = ProjLine.ofBasis (hliL ⟨L, hL⟩) := hEqL ⟨L, hL⟩
-  rw [hLeq, vanishesOnLine_iff_linePoly_eq_zero f.2 (hliL ⟨L, hL⟩)]
+  rw [hLeq, vanishesOnLine_iff_linePoly_eq_zero f.property (hliL ⟨L, hL⟩)]
   ext k
   by_cases hk : k < D + 1
   · have := congrFun (congrFun hfker ⟨L, hL⟩) ⟨k, hk⟩
     simpa [Φ] using this
   · rw [Polynomial.coeff_zero, Polynomial.coeff_eq_zero_of_natDegree_lt]
-    exact lt_of_le_of_lt (natDegree_linePoly_le f.2 (uL ⟨L, hL⟩) (vL ⟨L, hL⟩)) (by omega)
+    exact lt_of_le_of_lt (natDegree_linePoly_le f.property (uL ⟨L, hL⟩) (vL ⟨L, hL⟩)) (by omega)
 
 end ParameterCounting
 
@@ -703,9 +500,9 @@ theorem exists_irreducible_factors_of_isHomogeneous [Infinite K] :
     intro f hf0 hf_hom
     rcases Nat.eq_zero_or_pos D with rfl | hDpos
     · refine ⟨∅, by simp, by simp, by simp, fun L hvan ↦ ?_⟩
-      have hfc : f = MvPolynomial.C (f.coeff 0) := eq_C_of_isHomogeneous_zero hf_hom
-      have hc0 : f.coeff 0 ≠ 0 := by rw [hfc] at hf0; simpa using hf0
-      have h0 := hvan 0 L.1.zero_mem
+      have hfc : f = MvPolynomial.C (MvPolynomial.constantCoeff f) := hf_hom.eq_C_constantCoeff
+      have hc0 : MvPolynomial.constantCoeff f ≠ 0 := by rw [hfc] at hf0; simpa using hf0
+      have h0 := hvan 0 L.val.zero_mem
       rw [hfc] at h0
       exact (hc0 (by simpa using h0)).elim
     by_cases hIrr : Irreducible f
@@ -847,16 +644,16 @@ theorem card_meets_deg_one_le {g : MvPolynomial (Fin 4) K} (hg0 : g ≠ 0) (hg1 
   have hmeet_on_plane : ∀ {L₁ L₂ : ProjLine K},
       VanishesOnLine g L₁ → VanishesOnLine g L₂ → L₁.Meets L₂ := by
     intro L₁ L₂ h1 h2
-    have hL₁ : L₁.1 ≤ LinearMap.ker ℓ := fun v hv ↦ by
+    have hL₁ : L₁.val ≤ LinearMap.ker ℓ := fun v hv ↦ by
       rw [LinearMap.mem_ker, hℓ_eval]; exact h1 v hv
-    have hL₂ : L₂.1 ≤ LinearMap.ker ℓ := fun v hv ↦ by
+    have hL₂ : L₂.val ≤ LinearMap.ker ℓ := fun v hv ↦ by
       rw [LinearMap.mem_ker, hℓ_eval]; exact h2 v hv
-    have hsup : Module.finrank K ↥(L₁.1 ⊔ L₂.1) ≤ 3 :=
+    have hsup : Module.finrank K ↥(L₁.val ⊔ L₂.val) ≤ 3 :=
       (Submodule.finrank_mono (sup_le hL₁ hL₂)).trans_eq hker_dim
-    have hsum := Submodule.finrank_sup_add_finrank_inf_eq L₁.1 L₂.1
-    rw [L₁.2, L₂.2] at hsum
-    have hinf_pos : 0 < Module.finrank K ↥(L₁.1 ⊓ L₂.1) := by omega
-    have hinf_ne : L₁.1 ⊓ L₂.1 ≠ ⊥ := fun hbot ↦ by
+    have hsum := Submodule.finrank_sup_add_finrank_inf_eq L₁.val L₂.val
+    rw [L₁.property, L₂.property] at hsum
+    have hinf_pos : 0 < Module.finrank K ↥(L₁.val ⊓ L₂.val) := by omega
+    have hinf_ne : L₁.val ⊓ L₂.val ≠ ⊥ := fun hbot ↦ by
       rw [hbot, finrank_bot] at hinf_pos; omega
     obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hinf_ne
     exact ProjLine.meets_iff_exists_ne_zero.mpr ⟨v, hv0, hv.1, hv.2⟩
@@ -1059,8 +856,7 @@ private lemma bil_form_of_deg_two_vanish_axes {g : MvPolynomial (Fin 4) K}
       · subst hki; simp [hi, hij]
       · by_cases hkj : k = j
         · subst hkj; simp [hj, hij.symm]
-        · simp only [Finsupp.add_apply, Finsupp.single_apply, Ne.symm hki, Ne.symm hkj,
-            ↓reduceIte, add_zero]
+        · simp only [add_apply, Finsupp.single_apply, hki, hkj, ↓reduceIte, add_zero]
           have hle : ∑ m ∈ ({i, j, k} : Finset (Fin 4)), s m ≤ ∑ m : Fin 4, s m :=
             Finset.sum_le_sum_of_subset (Finset.subset_univ _)
           rw [Finset.sum_insert (by simp [hij, Ne.symm hki]),
@@ -1070,7 +866,7 @@ private lemma bil_form_of_deg_two_vanish_axes {g : MvPolynomial (Fin 4) K}
       ext k
       by_cases hki : k = i
       · subst hki; simp [hi]
-      · simp only [Finsupp.single_apply, Ne.symm hki, ↓reduceIte]
+      · simp only [Finsupp.single_apply, hki, ↓reduceIte]
         have hle : ∑ m ∈ ({i, k} : Finset (Fin 4)), s m ≤ ∑ m : Fin 4, s m :=
           Finset.sum_le_sum_of_subset (Finset.subset_univ _)
         rw [Finset.sum_pair (Ne.symm hki), hsum_fin] at hle
@@ -1207,7 +1003,7 @@ theorem card_meets_deg_two_le {g : MvPolynomial (Fin 4) K}
     exact inv_ne_zero hAdet
   have hbilinear : ∀ (L : ProjLine K), VanishesOnLine g L →
       L = M₂ ∨ (L.Meets M₁ ∧ L.Meets M₂) ∨
-      ∃ lam : K, ∀ v : Fin 4 → K, v ∈ (L.mapEquiv e).1 ↔
+      ∃ lam : K, ∀ v : Fin 4 → K, v ∈ (L.mapEquiv e).val ↔
         ![v 2, v 3] = lam • S_mat.mulVec ![v 0, v 1] := by
     intro L hLvan
     have hL'van : VanishesOnLine g' (L.mapEquiv e) :=
@@ -1220,11 +1016,12 @@ theorem card_meets_deg_two_le {g : MvPolynomial (Fin 4) K}
         obtain ⟨w, hw0, hwL, hwM2⟩ := ProjLine.meets_iff_exists_ne_zero.mp
           ((ProjLine.meets_mapEquiv_iff e L M₂).mpr hLM2)
         have ⟨hw0_0, hw0_1⟩ := (he2 w).mp hwM2
-        have hex_not : ∃ v ∈ (L.mapEquiv e).1, ¬ (v 0 = 0 ∧ v 1 = 0) := by
+        have hex_not : ∃ v ∈ (L.mapEquiv e).val, ¬ (v 0 = 0 ∧ v 1 = 0) := by
           by_contra hall; push Not at hall
-          have hle : (L.mapEquiv e).1 ≤ (M₂.mapEquiv e).1 := fun v hv ↦ (he2 v).mpr (hall v hv)
-          have heq' : (L.mapEquiv e).1 = (M₂.mapEquiv e).1 :=
-            Submodule.eq_of_le_of_finrank_eq hle (by rw [(L.mapEquiv e).2, (M₂.mapEquiv e).2])
+          have hle : (L.mapEquiv e).val ≤ (M₂.mapEquiv e).val := fun v hv ↦ (he2 v).mpr (hall v hv)
+          have heq' : (L.mapEquiv e).val = (M₂.mapEquiv e).val :=
+            Submodule.eq_of_le_of_finrank_eq hle (by rw [(L.mapEquiv e).property,
+                (M₂.mapEquiv e).property])
           exact hEq2 (ProjLine.mapEquiv_injective e (Subtype.ext heq'))
         obtain ⟨v, hvL, hv_not⟩ := hex_not
         let y₀ : Fin 2 → K := ![w 2, w 3]
@@ -1242,7 +1039,7 @@ theorem card_meets_deg_two_le {g : MvPolynomial (Fin 4) K}
           rw [hg'eval] at this
           simpa [dotProduct, Matrix.mulVec, Fin.sum_univ_two, x₁, y₁] using this
         have hvw_eval : dotProduct x₁ (A.mulVec y₀) = 0 := by
-          have := hL'van (v + w) ((L.mapEquiv e).1.add_mem hvL hwL)
+          have := hL'van (v + w) ((L.mapEquiv e).val.add_mem hvL hwL)
           rw [hg'eval] at this
           have h0 : (v + w) 0 = v 0 := by simp [hw0_0]
           have h1 : (v + w) 1 = v 1 := by simp [hw0_1]
@@ -1307,7 +1104,7 @@ theorem card_meets_deg_two_le {g : MvPolynomial (Fin 4) K}
         obtain ⟨c, hc⟩ := hprop
         let z : Fin 4 → K := v - c • w
         refine ProjLine.meets_iff_exists_ne_zero.mpr ⟨z, ?_,
-          (L.mapEquiv e).1.sub_mem hvL ((L.mapEquiv e).1.smul_mem c hwL), ?_⟩
+          (L.mapEquiv e).val.sub_mem hvL ((L.mapEquiv e).val.smul_mem c hwL), ?_⟩
         · intro hz0
           apply hv_not
           have h0 := congrFun hz0 0; have h1 := congrFun hz0 1
@@ -1318,8 +1115,8 @@ theorem card_meets_deg_two_le {g : MvPolynomial (Fin 4) K}
           simp [z, show v 2 = y₁ 0 from rfl, show w 2 = y₀ 0 from rfl,
             show v 3 = y₁ 1 from rfl, show w 3 = y₀ 1 from rfl, h2, h3]
     · right; right
-      let π₁ : (L.mapEquiv e).1 →ₗ[K] (Fin 2 → K) :=
-        { toFun := fun v ↦ ![v.1 0, v.1 1]
+      let π₁ : (L.mapEquiv e).val →ₗ[K] (Fin 2 → K) :=
+        { toFun := fun v ↦ ![v.val 0, v.val 1]
           map_add' := fun u v ↦ by ext i; fin_cases i <;> rfl
           map_smul' := fun r v ↦ by ext i; fin_cases i <;> rfl }
       have hπ_inj : Function.Injective π₁ := by
@@ -1334,15 +1131,16 @@ theorem card_meets_deg_two_le {g : MvPolynomial (Fin 4) K}
         exact ProjLine.meets_iff_exists_ne_zero.mpr ⟨v, hv0, hvL, (he2 v).mpr ⟨hv00, hv01⟩⟩
       have hπ_bij : Function.Bijective π₁ :=
         (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-          (by rw [(L.mapEquiv e).2, Module.finrank_fin_fun])).mp hπ_inj |> fun hs ↦ ⟨hπ_inj, hs⟩
-      let πEquiv : (L.mapEquiv e).1 ≃ₗ[K] (Fin 2 → K) := LinearEquiv.ofBijective π₁ hπ_bij
-      let π₂ : (L.mapEquiv e).1 →ₗ[K] (Fin 2 → K) :=
-        { toFun := fun v ↦ ![v.1 2, v.1 3]
+          (by rw [(L.mapEquiv e).property, Module.finrank_fin_fun])).mp hπ_inj |> fun hs ↦
+              ⟨hπ_inj, hs⟩
+      let πEquiv : (L.mapEquiv e).val ≃ₗ[K] (Fin 2 → K) := LinearEquiv.ofBijective π₁ hπ_bij
+      let π₂ : (L.mapEquiv e).val →ₗ[K] (Fin 2 → K) :=
+        { toFun := fun v ↦ ![v.val 2, v.val 3]
           map_add' := fun u v ↦ by ext i; fin_cases i <;> rfl
           map_smul' := fun r v ↦ by ext i; fin_cases i <;> rfl }
       let B : Matrix (Fin 2) (Fin 2) K := LinearMap.toMatrix' (π₂.comp πEquiv.symm.toLinearMap)
       have hL_graph : ∀ v : Fin 4 → K,
-          v ∈ (L.mapEquiv e).1 ↔ ![v 2, v 3] = B.mulVec ![v 0, v 1] := by
+          v ∈ (L.mapEquiv e).val ↔ ![v 2, v 3] = B.mulVec ![v 0, v 1] := by
         intro v
         constructor
         · intro hv
@@ -1351,8 +1149,8 @@ theorem card_meets_deg_two_le {g : MvPolynomial (Fin 4) K}
             LinearMap.toMatrix'_mulVec _ _
           rw [h2, ← h1, πEquiv.symm_apply_apply]; rfl
         · intro hB
-          let w := (πEquiv.symm ![v 0, v 1]).1
-          have hwL : w ∈ (L.mapEquiv e).1 := (πEquiv.symm ![v 0, v 1]).2
+          let w := (πEquiv.symm ![v 0, v 1]).val
+          have hwL : w ∈ (L.mapEquiv e).val := (πEquiv.symm ![v 0, v 1]).property
           have hw01 : ![w 0, w 1] = ![v 0, v 1] := πEquiv.apply_symm_apply ![v 0, v 1]
           have hw23 : ![w 2, w 3] = B.mulVec ![v 0, v 1] :=
             (LinearMap.toMatrix'_mulVec (π₂.comp πEquiv.symm.toLinearMap) ![v 0, v 1]).symm
@@ -1366,7 +1164,7 @@ theorem card_meets_deg_two_le {g : MvPolynomial (Fin 4) K}
       have hquad : ∀ x : Fin 2 → K, dotProduct x ((A * B).mulVec x) = 0 := fun x ↦ by
         let y := B.mulVec x
         let v : Fin 4 → K := ![x 0, x 1, y 0, y 1]
-        have hvL : v ∈ (L.mapEquiv e).1 := (hL_graph v).mpr (by
+        have hvL : v ∈ (L.mapEquiv e).val := (hL_graph v).mpr (by
           ext i; fin_cases i <;> rfl)
         have hv0 := hL'van v hvL
         rw [hg'eval] at hv0

@@ -43,6 +43,11 @@ Lean axioms:
 * `Real.besselJ_natCast_sq_le_two_div_pi_mul_sqrt`,
   `Real.besselJ_natCast_sq_le_two_div_pi_mul_sqrt_sub`,
   `Real.besselJ_natCast_sq_le_two_div_pi_mul_sqrt_sub_all`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -187,14 +187,14 @@ private noncomputable def truncDuhamelRem {T : ℝ} (α a t δ x R : ℝ)
     (ha : 0 < a) (hat : a ≤ t) (ht : t ≤ T)
     (Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) (m : ℕ) (om : Ω) : ℝ :=
   ∑ k : Fin (2 ^ m),
-    ((∫ s in dyadicGrid a t m k.1..dyadicGrid a t m (k.1 + 1), lineSpatialPairing
-        (fun y ↦ Z om ⟨dyadicGrid a t m k.1,
-          ha.trans_le ((dyadicGrid_props hat).2.2.2.1 m k.1 k.2.le).1,
-          ((dyadicGrid_props hat).2.2.2.1 m k.1 k.2.le).2.trans ht⟩ y -
+    ((∫ s in dyadicGrid a t m k.val..dyadicGrid a t m (k.val + 1), lineSpatialPairing
+        (fun y ↦ Z om ⟨dyadicGrid a t m k.val,
+          ha.trans_le ((dyadicGrid_props hat).2.2.2.1 m k.val k.isLt.le).1,
+          ((dyadicGrid_props hat).2.2.2.1 m k.val k.isLt.le).2.trans ht⟩ y -
           (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ y else 0)) (truncHeatDs α t δ x R s)) +
-      (α / 2) * ∫ s in dyadicGrid a t m k.1..dyadicGrid a t m (k.1 + 1), lineSpatialPairing
+      (α / 2) * ∫ s in dyadicGrid a t m k.val..dyadicGrid a t m (k.val + 1), lineSpatialPairing
         (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ else 0)
-        (fun y ↦ truncHeatDyy α t δ x R (dyadicGrid a t m (k.1 + 1)) y -
+        (fun y ↦ truncHeatDyy α t δ x R (dyadicGrid a t m (k.val + 1)) y -
           truncHeatDyy α t δ x R s y))
 
 omit mΩ in
@@ -207,9 +207,9 @@ private lemma step1_trunc_pathwise_tel {T α a t δ x R : ℝ}
       ∫ s in a..t, lineSpatialPairing
         (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ else 0) (truncHeatErr α t δ x R s)) =
     (∑ k : Fin (2 ^ m),
-      shePosLinearMartingale α (dyadicGrid a t m k.1) Z
-        (truncHeatPhi α t δ x R (dyadicGrid a t m (k.1 + 1)))
-        (dyadicGrid a t m (k.1 + 1)) om) +
+      shePosLinearMartingale α (dyadicGrid a t m k.val) Z
+        (truncHeatPhi α t δ x R (dyadicGrid a t m (k.val + 1)))
+        (dyadicGrid a t m (k.val + 1)) om) +
     truncDuhamelRem α a t δ x R ha hat ht Z m om := by
   let grid := dyadicGrid a t
   have hgp := dyadicGrid_props hat
@@ -255,20 +255,20 @@ private lemma step1_trunc_pathwise_tel {T α a t δ x R : ℝ}
       (bound := fun _ ↦ max B 0) (fun s ↦ ?_) (fun s ↦ ?_)
       (integrableOn_const (hs := measure_Icc_lt_top.ne)) (.of_forall fun y ↦ ?_))
     · exact (hFc.comp (continuous_const.prodMk continuous_id).continuousOn
-        (fun y _ ↦ ⟨s.2, mem_univ y⟩)).aestronglyMeasurable measurableSet_Icc
+        (fun y _ ↦ ⟨s.property, mem_univ y⟩)).aestronglyMeasurable measurableSet_Icc
     · filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
-      exact (by simpa [Real.norm_eq_abs] using hB (s.1, y) ⟨s.2, hy⟩ :
-        |F s.1 y| ≤ B).trans (le_max_left B 0)
+      exact (by simpa [Real.norm_eq_abs] using hB (s.val, y) ⟨s.property, hy⟩ :
+        |F s.val y| ≤ B).trans (le_max_left B 0)
     · exact continuousOn_univ.mp
-        (hFc.comp (continuous_subtype_val.prodMk continuous_const).continuousOn
-          fun r _ ↦ ⟨r.2, mem_univ y⟩)
+        (hFc.comp (continuous_subtypeVal.prodMk continuous_const).continuousOn
+          fun r _ ↦ ⟨r.property, mem_univ y⟩)
   have hErr_pair_cont : ContinuousOn (fun s ↦ lineSpatialPairing
       (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ else 0) (truncHeatErr α t δ x R s))
       (Icc a t) :=
     hpair_cont _ (hZ_cont_box.mul hErr_cont) fun s y hy ↦ by
       rw [(hsupp_all s y hy).2.2.2, mul_zero]
   -- Sum of interval integrals of Err = integral from a to t
-  have hsum_err : (∑ k : Fin (2 ^ m), ∫ s in grid m k.1..grid m (k.1 + 1),
+  have hsum_err : (∑ k : Fin (2 ^ m), ∫ s in grid m k.val..grid m (k.val + 1),
       lineSpatialPairing (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ else 0)
         (truncHeatErr α t δ x R s)) =
       ∫ s in a..t, lineSpatialPairing
@@ -285,11 +285,11 @@ private lemma step1_trunc_pathwise_tel {T α a t δ x R : ℝ}
     rwa [hgrid_0 m, hgrid_end m] at h
   -- Telescoping sum of boundary pairings
   have htel_bd : (∑ k : Fin (2 ^ m),
-      (lineSpatialPairing (Z om ⟨grid m (k.1 + 1), ha.trans_le (hgrid_mem m (k.1 + 1) k.2).1,
-          (hgrid_mem m (k.1 + 1) k.2).2.trans ht⟩)
-          (truncHeatPhi α t δ x R (grid m (k.1 + 1))) -
-       lineSpatialPairing (Z om ⟨grid m k.1, ha.trans_le (hgrid_mem m k.1 k.2.le).1,
-          (hgrid_mem m k.1 k.2.le).2.trans ht⟩) (truncHeatPhi α t δ x R (grid m k.1)))) =
+      (lineSpatialPairing (Z om ⟨grid m (k.val + 1), ha.trans_le (hgrid_mem m (k.val + 1) k.isLt).1,
+          (hgrid_mem m (k.val + 1) k.isLt).2.trans ht⟩)
+          (truncHeatPhi α t δ x R (grid m (k.val + 1))) -
+       lineSpatialPairing (Z om ⟨grid m k.val, ha.trans_le (hgrid_mem m k.val k.isLt.le).1,
+          (hgrid_mem m k.val k.isLt.le).2.trans ht⟩) (truncHeatPhi α t δ x R (grid m k.val)))) =
       lineSpatialPairing (Z om ⟨t, ha.trans_le hat, ht⟩) (truncHeatPhi α t δ x R t) -
       lineSpatialPairing (Z om ⟨a, ha, hat.trans ht⟩) (truncHeatPhi α t δ x R a) := by
     let Fb : ℕ → ℝ := fun k ↦ if hk : k ≤ 2 ^ m then
@@ -304,31 +304,32 @@ private lemma step1_trunc_pathwise_tel {T α a t δ x R : ℝ}
       dsimp only [Fb]; rw [dite_eq_left le_rfl]; simp [hgrid_end m]
     rw [← hF0, ← hFn, ← hsub, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    dsimp only [Fb]; rw [dite_eq_left (Nat.succ_le_of_lt k.2), dite_eq_left k.2.le]
+    dsimp only [Fb]; rw [dite_eq_left (Nat.succ_le_of_lt k.isLt), dite_eq_left k.isLt.le]
   -- Per-step exact identity for each k : Fin (2 ^ m)
   have hstep_k : ∀ k : Fin (2 ^ m),
-      (lineSpatialPairing (Z om ⟨grid m (k.1 + 1), ha.trans_le (hgrid_mem m (k.1 + 1) k.2).1,
-          (hgrid_mem m (k.1 + 1) k.2).2.trans ht⟩) (truncHeatPhi α t δ x R (grid m (k.1 + 1))) -
-       lineSpatialPairing (Z om ⟨grid m k.1, ha.trans_le (hgrid_mem m k.1 k.2.le).1,
-          (hgrid_mem m k.1 k.2.le).2.trans ht⟩) (truncHeatPhi α t δ x R (grid m k.1)) -
-       ∫ s in grid m k.1..grid m (k.1 + 1), lineSpatialPairing
+      (lineSpatialPairing (Z om ⟨grid m (k.val + 1), ha.trans_le (hgrid_mem m (k.val + 1) k.isLt).1,
+          (hgrid_mem m (k.val + 1) k.isLt).2.trans ht⟩) (truncHeatPhi α t δ x R (grid m (k.val +
+              1))) -
+       lineSpatialPairing (Z om ⟨grid m k.val, ha.trans_le (hgrid_mem m k.val k.isLt.le).1,
+          (hgrid_mem m k.val k.isLt.le).2.trans ht⟩) (truncHeatPhi α t δ x R (grid m k.val)) -
+       ∫ s in grid m k.val..grid m (k.val + 1), lineSpatialPairing
           (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ else 0) (truncHeatErr α t δ x R s)) =
-      shePosLinearMartingale α (grid m k.1) Z (truncHeatPhi α t δ x R (grid m (k.1 + 1)))
-        (grid m (k.1 + 1)) om +
-      ((∫ s in grid m k.1..grid m (k.1 + 1), lineSpatialPairing
-          (fun y ↦ Z om ⟨grid m k.1, ha.trans_le (hgrid_mem m k.1 k.2.le).1,
-            (hgrid_mem m k.1 k.2.le).2.trans ht⟩ y -
+      shePosLinearMartingale α (grid m k.val) Z (truncHeatPhi α t δ x R (grid m (k.val + 1)))
+        (grid m (k.val + 1)) om +
+      ((∫ s in grid m k.val..grid m (k.val + 1), lineSpatialPairing
+          (fun y ↦ Z om ⟨grid m k.val, ha.trans_le (hgrid_mem m k.val k.isLt.le).1,
+            (hgrid_mem m k.val k.isLt.le).2.trans ht⟩ y -
             (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ y else 0))
           (truncHeatDs α t δ x R s)) +
-        (α / 2) * ∫ s in grid m k.1..grid m (k.1 + 1), lineSpatialPairing
+        (α / 2) * ∫ s in grid m k.val..grid m (k.val + 1), lineSpatialPairing
           (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ else 0)
-          (fun y ↦ truncHeatDyy α t δ x R (grid m (k.1 + 1)) y -
+          (fun y ↦ truncHeatDyy α t δ x R (grid m (k.val + 1)) y -
             truncHeatDyy α t δ x R s y)) := fun k ↦ by
-    let sk := grid m k.1
-    let sk1 := grid m (k.1 + 1)
-    have hsk_mem : sk ∈ Icc a t := hgrid_mem m k.1 k.2.le
-    have hsk1_mem : sk1 ∈ Icc a t := hgrid_mem m (k.1 + 1) k.2
-    have hsk_le : sk ≤ sk1 := hgrid_mono m k.1
+    let sk := grid m k.val
+    let sk1 := grid m (k.val + 1)
+    have hsk_mem : sk ∈ Icc a t := hgrid_mem m k.val k.isLt.le
+    have hsk1_mem : sk1 ∈ Icc a t := hgrid_mem m (k.val + 1) k.isLt
+    have hsk_le : sk ≤ sk1 := hgrid_mono m k.val
     have hpos_k : 0 < sk ∧ sk ≤ sk1 ∧ sk1 ≤ T :=
       ⟨ha.trans_le hsk_mem.1, hsk_le, hsk1_mem.2.trans ht⟩
     rw [shePosLinearMartingale_of_mem α sk Z (truncHeatPhi α t δ x R sk1) hpos_k om]
@@ -581,22 +582,22 @@ private lemma step1_trunc_rem_tendsto {T α a t δ x R : ℝ}
     dsimp only [Rem, truncDuhamelRem]
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     have hsum_le : ∑ k : Fin (2 ^ m),
-        |(∫ s in grid m k.1..grid m (k.1 + 1), lineSpatialPairing
-            (fun y ↦ Z om ⟨grid m k.1, ha.trans_le (hgrid_mem m k.1 k.2.le).1,
-              (hgrid_mem m k.1 k.2.le).2.trans ht⟩ y -
+        |(∫ s in grid m k.val..grid m (k.val + 1), lineSpatialPairing
+            (fun y ↦ Z om ⟨grid m k.val, ha.trans_le (hgrid_mem m k.val k.isLt.le).1,
+              (hgrid_mem m k.val k.isLt.le).2.trans ht⟩ y -
               (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ y else 0))
             (truncHeatDs α t δ x R s)) +
-          (α / 2) * ∫ s in grid m k.1..grid m (k.1 + 1), lineSpatialPairing
+          (α / 2) * ∫ s in grid m k.val..grid m (k.val + 1), lineSpatialPairing
             (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ else 0)
-            (fun y ↦ truncHeatDyy α t δ x R (grid m (k.1 + 1)) y -
+            (fun y ↦ truncHeatDyy α t δ x R (grid m (k.val + 1)) y -
               truncHeatDyy α t δ x R s y)| ≤
         ∑ _k : Fin (2 ^ m), ((t - a) / ((2 ^ m : ℕ) : ℝ)) * ((4 * R) * Mtot * η) := by
           refine Finset.sum_le_sum fun k _ ↦ ?_
-          let sk := grid m k.1
-          let sk1 := grid m (k.1 + 1)
-          have hsk_m : sk ∈ Icc a t := hgrid_mem m k.1 k.2.le
-          have hsk1_m : sk1 ∈ Icc a t := hgrid_mem m (k.1 + 1) k.2
-          have hsk_le : sk ≤ sk1 := hgrid_mono m k.1
+          let sk := grid m k.val
+          let sk1 := grid m (k.val + 1)
+          have hsk_m : sk ∈ Icc a t := hgrid_mem m k.val k.isLt.le
+          have hsk1_m : sk1 ∈ Icc a t := hgrid_mem m (k.val + 1) k.isLt
+          have hsk_le : sk ≤ sk1 := hgrid_mono m k.val
           have h1 : |∫ s in sk..sk1, lineSpatialPairing
               (fun y ↦ Z om ⟨sk, ha.trans_le hsk_m.1, hsk_m.2.trans ht⟩ y -
                 (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ y else 0))
@@ -628,7 +629,7 @@ private lemma step1_trunc_rem_tendsto {T α a t δ x R : ℝ}
                       rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq,
                         abs_of_nonpos (by linarith [hs.1]), neg_sub]
                       calc s - sk ≤ sk1 - sk := by linarith [hs.2]
-                        _ = (t - a) / ((2 ^ m : ℕ) : ℝ) := hgrid_step m k.1
+                        _ = (t - a) / ((2 ^ m : ℕ) : ℝ) := hgrid_step m k.val
                         _ < δu := hstep_lt
                         _ ≤ δ1 := min_le_left _ _
                     have hZ_eta : |Z om ⟨sk, ha.trans_le hsk_m.1, hsk_m.2.trans ht⟩ y -
@@ -681,7 +682,7 @@ private lemma step1_trunc_rem_tendsto {T α a t δ x R : ℝ}
                       rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq,
                         abs_of_nonneg (sub_nonneg.mpr hs.2)]
                       calc sk1 - s ≤ sk1 - sk := by linarith [hs.1]
-                        _ = (t - a) / ((2 ^ m : ℕ) : ℝ) := hgrid_step m k.1
+                        _ = (t - a) / ((2 ^ m : ℕ) : ℝ) := hgrid_step m k.val
                         _ < δu := hstep_lt
                         _ ≤ δ2 := min_le_right _ _
                     have hD_eta : |truncHeatDyy α t δ x R sk1 y -
@@ -710,7 +711,7 @@ private lemma step1_trunc_rem_tendsto {T α a t δ x R : ℝ}
             rw [abs_mul, abs_of_pos (by positivity : 0 < α / 2)]
             exact add_le_add h1 (mul_le_mul_of_nonneg_left h2 (by positivity))
           refine habs.trans ?_
-          rw [hgrid_step m k.1]; dsimp only [Mtot]
+          rw [hgrid_step m k.val]; dsimp only [Mtot]
           have hnn : 0 ≤ (t - a) / ((2 ^ m : ℕ) : ℝ) * (4 * R * η) := by positivity
           nlinarith
     refine hsum_le.trans_eq ?_
@@ -782,20 +783,20 @@ public theorem step1_trunc_duhamel {μ : Measure Ω} {ℱ : Filtration ℝ mΩ} 
   have hgrid_mem : ∀ m k, k ≤ 2 ^ m → grid m k ∈ Icc a t := hgp.2.2.2.1
   have hgrid_step : ∀ m k, grid m (k + 1) - grid m k = (t - a) / ((2 ^ m : ℕ) : ℝ) := hgp.2.2.2.2
   let Hpiece : ∀ m, Fin (2 ^ m) → ℝ × ℝ → Ω → ℝ := fun m k z om ↦
-    if h : z.1 ∈ Ioc (grid m k.1) (grid m (k.1 + 1)) then
-      lam * Z om ⟨z.1, (ha.trans_le (hgrid_mem m k.1 k.2.le).1).trans h.1,
-        h.2.trans ((hgrid_mem m (k.1 + 1) k.2).2.trans ht)⟩ z.2 *
-        truncHeatPhi α t δ x R (grid m (k.1 + 1)) z.2
+    if h : z.1 ∈ Ioc (grid m k.val) (grid m (k.val + 1)) then
+      lam * Z om ⟨z.1, (ha.trans_le (hgrid_mem m k.val k.isLt.le).1).trans h.1,
+        h.2.trans ((hgrid_mem m (k.val + 1) k.isLt).2.trans ht)⟩ z.2 *
+        truncHeatPhi α t δ x R (grid m (k.val + 1)) z.2
     else 0
   let Hm : ℕ → ℝ × ℝ → Ω → ℝ := fun m ↦ ∑ k : Fin (2 ^ m), Hpiece m k
   have hHpiece_rep : ∀ m (k : Fin (2 ^ m)),
       IsLinePredictableWalshIntegrand μ ℱ T (Hpiece m k) ∧
-      shePosLinearMartingale α (grid m k.1) Z (truncHeatPhi α t δ x R (grid m (k.1 + 1)))
-        (grid m (k.1 + 1)) =ᵐ[μ] J (Hpiece m k) := fun m k ↦
-    hRep (grid m k.1) (grid m (k.1 + 1)) (ha.trans_le (hgrid_mem m k.1 k.2.le).1)
-      (hgrid_mono m k.1) ((hgrid_mem m (k.1 + 1) k.2).2.trans ht)
-      (truncHeatPhi α t δ x R (grid m (k.1 + 1)))
-      (truncHeatPhi_contDiff_y hα (by linarith [(hgrid_mem m (k.1 + 1) k.2).2]))
+      shePosLinearMartingale α (grid m k.val) Z (truncHeatPhi α t δ x R (grid m (k.val + 1)))
+        (grid m (k.val + 1)) =ᵐ[μ] J (Hpiece m k) := fun m k ↦
+    hRep (grid m k.val) (grid m (k.val + 1)) (ha.trans_le (hgrid_mem m k.val k.isLt.le).1)
+      (hgrid_mono m k.val) ((hgrid_mem m (k.val + 1) k.isLt).2.trans ht)
+      (truncHeatPhi α t δ x R (grid m (k.val + 1)))
+      (truncHeatPhi_contDiff_y hα (by linarith [(hgrid_mem m (k.val + 1) k.isLt).2]))
       ((cutoffChi_hasCompactSupport hR_pos).mul_right)
   have hHm_pred : ∀ m, IsLinePredictableWalshIntegrand μ ℱ T (Hm m) := fun m ↦
     IsLinePredictableWalshIntegrand.finset_sum Finset.univ fun k _ ↦ (hHpiece_rep m k).1
@@ -937,9 +938,10 @@ public theorem step1_trunc_duhamel {μ : Measure Ω} {ℱ : Filtration ℝ mΩ} 
         rw [← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         dsimp only [Hpiece]
-        by_cases hk : s ∈ Ioc (grid m k.1) (grid m (k.1 + 1))
+        by_cases hk : s ∈ Ioc (grid m k.val) (grid m (k.val + 1))
         · have hs_at : s ∈ Ioc a t :=
-            ⟨(hgrid_mem m k.1 k.2.le).1.trans_lt hk.1, hk.2.trans (hgrid_mem m (k.1 + 1) k.2).2⟩
+            ⟨(hgrid_mem m k.val k.isLt.le).1.trans_lt hk.1, hk.2.trans (hgrid_mem m (k.val +
+                1) k.isLt).2⟩
           rw [dite_eq_left hk, ite_eq_left hk, dite_eq_left hs_at]
         · rw [dite_eq_right hk, ite_eq_right hk]
       rw [hsum_eq]
@@ -1137,8 +1139,8 @@ public theorem step1_trunc_duhamel {μ : Measure Ω} {ℱ : Filtration ℝ mΩ} 
       (if hs : s ∈ Ioc (0 : ℝ) T then Z om ⟨s, hs⟩ else 0) (truncHeatErr α t δ x R s)
   let Rem := truncDuhamelRem α a t δ x R ha hat ht Z
   have htel : ∀ m om, LHS om = (∑ k : Fin (2 ^ m),
-      shePosLinearMartingale α (grid m k.1) Z (truncHeatPhi α t δ x R (grid m (k.1 + 1)))
-        (grid m (k.1 + 1)) om) + Rem m om :=
+      shePosLinearMartingale α (grid m k.val) Z (truncHeatPhi α t δ x R (grid m (k.val + 1)))
+        (grid m (k.val + 1)) om) + Rem m om :=
     step1_trunc_pathwise_tel hα ha hat ht hδ hR
   have hRem_tend : ∀ om, Tendsto (fun m ↦ Rem m om) atTop (𝓝 0) :=
     step1_trunc_rem_tendsto hα ha hat_lt ht hδ hR
@@ -1147,11 +1149,11 @@ public theorem step1_trunc_duhamel {μ : Measure Ω} {ℱ : Filtration ℝ mΩ} 
     rw [ae_all_iff]
     intro m
     have hsum_ae : (fun om ↦ ∑ k : Fin (2 ^ m),
-        shePosLinearMartingale α (grid m k.1) Z (truncHeatPhi α t δ x R (grid m (k.1 + 1)))
-          (grid m (k.1 + 1)) om) =ᵐ[μ] J (Hm m) := by
+        shePosLinearMartingale α (grid m k.val) Z (truncHeatPhi α t δ x R (grid m (k.val + 1)))
+          (grid m (k.val + 1)) om) =ᵐ[μ] J (Hm m) := by
       have h1 : ∀ᵐ om ∂μ, ∀ k : Fin (2 ^ m),
-          shePosLinearMartingale α (grid m k.1) Z (truncHeatPhi α t δ x R (grid m (k.1 + 1)))
-            (grid m (k.1 + 1)) om = J (Hpiece m k) om :=
+          shePosLinearMartingale α (grid m k.val) Z (truncHeatPhi α t δ x R (grid m (k.val + 1)))
+            (grid m (k.val + 1)) om = J (Hpiece m k) om :=
         ae_all_iff.mpr fun k ↦ (hHpiece_rep m k).2
       have h2 := hJ.map_finset_sum Finset.univ fun k _ ↦ (hHpiece_rep m k).1
       filter_upwards [h1, h2] with om h1o h2o

@@ -118,7 +118,7 @@ $\mathcal{D}$ fixing every $\{0, x\}$ fixes every additively idempotent $E \in \
 theorem eq_of_isIdempotentElem_of_mulAut_pair_eq {H : Type*} [Monoid H]
     (𝒟 : Submonoid (PowerSemigroup H))
     (hpair : ∀ x : H, (⟨{1, x}, Set.insert_nonempty 1 {x}⟩ : PowerSemigroup H) ∈ 𝒟)
-    (hone : ∀ E : 𝒟, IsIdempotentElem E → (1 : H) ∈ (E.1 : Set H))
+    (hone : ∀ E : 𝒟, IsIdempotentElem E → (1 : H) ∈ (E.val : Set H))
     (f : MulAut 𝒟)
     (hf : ∀ x : H,
       f ⟨⟨{1, x}, Set.insert_nonempty 1 {x}⟩, hpair x⟩ =
@@ -126,35 +126,35 @@ theorem eq_of_isIdempotentElem_of_mulAut_pair_eq {H : Type*} [Monoid H]
     {E : 𝒟} (hE : IsIdempotentElem E) :
     f E = E := by
   have hfE : IsIdempotentElem (f E) := hE.map f
-  let E₁ : ReducedPowerMonoid H := ⟨(E.1 : Set H), hone E hE⟩
-  let fE₁ : ReducedPowerMonoid H := ⟨((f E).1 : Set H), hone (f E) hfE⟩
+  let E₁ : ReducedPowerMonoid H := ⟨(E.val : Set H), hone E hE⟩
+  let fE₁ : ReducedPowerMonoid H := ⟨((f E).val : Set H), hone (f E) hfE⟩
   have hE₁ : IsIdempotentElem E₁ :=
-    SetLike.coe_injective (congrArg (fun X : 𝒟 ↦ (X.1 : Set H)) hE)
+    SetLike.coe_injective (congrArg (fun X : 𝒟 ↦ (X.val : Set H)) hE)
   have hfE₁ : IsIdempotentElem fE₁ :=
-    SetLike.coe_injective (congrArg (fun X : 𝒟 ↦ (X.1 : Set H)) hfE)
+    SetLike.coe_injective (congrArg (fun X : 𝒟 ↦ (X.val : Set H)) hfE)
   apply Subtype.ext; ext y
   let Py : 𝒟 := ⟨⟨{1, y}, Set.insert_nonempty 1 {y}⟩, hpair y⟩
-  have hpair_eq (A : 𝒟) (A₁ : ReducedPowerMonoid H) (hA : (A₁ : Set H) = (A.1 : Set H)) :
+  have hpair_eq (A : 𝒟) (A₁ : ReducedPowerMonoid H) (hA : (A₁ : Set H) = (A.val : Set H)) :
       Py * A = A ↔ ReducedPowerMonoid.pair y * A₁ = A₁ := by
     constructor
     · intro h
       apply SetLike.coe_injective
       change {1, y} * (A₁ : Set H) = (A₁ : Set H)
       rw [hA]
-      exact congrArg (fun X : 𝒟 ↦ (X.1 : Set H)) h
+      exact congrArg (fun X : 𝒟 ↦ (X.val : Set H)) h
     · intro h
       apply Subtype.ext; apply SetLike.coe_injective
-      change {1, y} * (A.1 : Set H) = (A.1 : Set H)
+      change {1, y} * (A.val : Set H) = (A.val : Set H)
       rw [← hA]
       exact congrArg (SetLike.coe : ReducedPowerMonoid H → Set H) h
   calc
-    y ∈ (f E).1 ↔ ReducedPowerMonoid.pair y * fE₁ = fE₁ :=
+    y ∈ (f E).val ↔ ReducedPowerMonoid.pair y * fE₁ = fE₁ :=
       ReducedPowerMonoid.mem_iff_pair_mul_eq hfE₁ y
     _ ↔ Py * f E = f E := (hpair_eq (f E) fE₁ rfl).symm
     _ ↔ f (Py * E) = f E := by rw [map_mul, hf y]
     _ ↔ Py * E = E := f.injective.eq_iff
     _ ↔ ReducedPowerMonoid.pair y * E₁ = E₁ := hpair_eq E E₁ rfl
-    _ ↔ y ∈ E.1 := (ReducedPowerMonoid.mem_iff_pair_mul_eq hE₁ y).symm
+    _ ↔ y ∈ E.val := (ReducedPowerMonoid.mem_iff_pair_mul_eq hE₁ y).symm
 
 end PowerSemigroup
 

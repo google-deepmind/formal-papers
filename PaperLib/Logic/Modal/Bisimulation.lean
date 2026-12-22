@@ -61,6 +61,11 @@ $(R : I \to \mathrm{SetRel}\, W\, W, V : P \to \mathcal{P}(W))$ over `MultiModal
   `MultiModal.IsBisimulationBetween.satisfies_iff`, `MultiModal.BisimilarBetween.modalEquiv`,
   `MultiModal.GroupBisimilarBetween.groupModalEquiv`: multimodal satisfaction invariance and
   $G$-indistinguishability.
+
+## References
+
+* Marco Maggesi, Cosimo Perini Brogi, *Mechanising G\"odel-L\"ob provability logic in HOL
+  Light*, arXiv:2205.03659 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

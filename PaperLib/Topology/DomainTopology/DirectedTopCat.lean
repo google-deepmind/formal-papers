@@ -29,6 +29,11 @@ and continuous maps together with its directed-space coreflection topology
   coreflection.
 - `TopologicalSpace.DirectedTopCat.pointwiseTopology`, `dExpTopology`, `dExpObj`, `dExpEv`,
   `dExpCurry`, `instMonoidalClosed`: cartesian closedness of $\mathbf{DTop}$ (`Kou--Yu 2015`).
+
+## References
+
+* Z. Lyu, X. Xie, H. Kou, *A Note on the Category of c-spaces*, arXiv:2211.12734 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

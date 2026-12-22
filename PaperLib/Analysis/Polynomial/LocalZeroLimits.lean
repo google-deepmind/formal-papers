@@ -5,11 +5,12 @@ public import Mathlib.Analysis.Analytic.Basic
 
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.Rouche
 
 /-!
@@ -48,6 +49,11 @@ algebraic characteristic equations of linear recurrences (Beraha--Kahane--Weiss 
 - `Polynomial.isLimitOfZeros_one_add_X_pow_iff`,
   `Polynomial.not_isLimitOfZeros_one_add_neg_one_pow`, `Polynomial.isLimitOfZeros_X_pow_zero`:
   circle-locus evaluation and sharpness witnesses under standard Lean axioms.
+
+## References
+
+* Marilena Jianu, Leonard Daus, Vlad-Florin Dragoi, Valeriu Beiu, *Consecutive k-out-of-n:F
+  Systems Have Unbounded Roots*, arXiv:2208.14173 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

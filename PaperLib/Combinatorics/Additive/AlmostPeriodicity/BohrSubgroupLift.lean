@@ -42,6 +42,8 @@ allowed to vanish on some frequencies) with positive-width multi-width Bohr sets
   sparse sets*, Forum Math. Sigma 4 (2016), e5.
 * T. F. Bloom and O. Sisask, *The Kelley–Meka bounds for sets free of three-term arithmetic
   progressions*, Essential Number Theory 2 (2023), no. 1, 15–44.
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +192,8 @@ theorem mem_dilate_toFinset_iff_posMultiBohr [Fintype G] (B : BohrSpec G)
     rw [dilate_freq] at hψ
     rw [dilate_width_of_nonneg B hρ.le]
     rcases eq_or_lt_of_le (B.width_nonneg ψ) with hw0 | hwpos
-    · rw [(mem_zeroWidthSubgroup_iff.mp h.2) ψ hψ hw0.symm, sub_self, norm_zero, ← hw0, mul_zero]
+    · rw [(mem_zeroWidthSubgroup_iff.mp h.property) ψ hψ hw0.symm, sub_self, norm_zero, ← hw0,
+        mul_zero]
     · have hχ : ψ.compAddMonoidHom (zeroWidthSubgroup B).subtype ∈
           ((posMultiBohr B).dilate ρ).freq := by
         rw [MultiBohr.dilate_freq, mem_posMultiBohr_freq_iff]
@@ -261,7 +264,7 @@ private lemma posMultiBohr_dilate_rank_eq (B : BohrSpec G) {ρ : ℝ} (hρ : 0 <
   have hsub : (zeroWidthSubgroup (B.dilate ρ)) = (zeroWidthSubgroup B) :=
     dilate_zeroWidthSubgroup B hρ
   let e : (zeroWidthSubgroup B) →+ (zeroWidthSubgroup (B.dilate ρ)) :=
-    ⟨⟨fun h ↦ ⟨h.1, hsub.symm ▸ h.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+    ⟨⟨fun h ↦ ⟨h.val, hsub.symm ▸ h.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
   refine Finset.card_bij (fun χ _ ↦ χ.compAddMonoidHom e) ?_ ?_ ?_
   · intro χ hχ
     rw [mem_posMultiBohr_freq_iff] at hχ ⊢
@@ -271,7 +274,7 @@ private lemma posMultiBohr_dilate_rank_eq (B : BohrSpec G) {ρ : ℝ} (hρ : 0 <
     exact ⟨ψ, hψ, pos_of_mul_pos_right hw hρ.le, by ext h; rfl⟩
   · intro χ₁ _ χ₂ _ heq
     ext h
-    exact DFunLike.congr_fun heq ⟨h.1, hsub ▸ h.2⟩
+    exact DFunLike.congr_fun heq ⟨h.val, hsub ▸ h.property⟩
   · intro χ hχ
     obtain ⟨ψ, hψ, hw, rfl⟩ := (mem_posMultiBohr_freq_iff B χ).mp hχ
     refine ⟨ψ.compAddMonoidHom (zeroWidthSubgroup (B.dilate ρ)).subtype, ?_, by ext h; rfl⟩
@@ -441,7 +444,7 @@ theorem spectral_chang_of_posMultiBohr (B₀ : BohrSpec G) [Fintype (zeroWidthSu
     · have hΓ₀ : Γ₀.Nonempty := ⟨ext χ, mem_filter.mpr ⟨hψB₀, hw0.symm⟩⟩
       have hχ0 : χ = 0 := by
         ext h; rw [← hext' χ]
-        exact (mem_zeroWidthSubgroup_iff.mp h.2) (ext χ) hψB₀ hw0.symm
+        exact (mem_zeroWidthSubgroup_iff.mp h.property) (ext χ) hψB₀ hw0.symm
       rw [hχ0] at hχS
       simp only [S_new, hΓ₀, ↓reduceIte, mem_erase, ne_eq, not_true_eq_false, false_and] at hχS
     · exact hχ_not ((mem_posMultiBohr_freq_iff B₀ χ).mpr ⟨ext χ, hψB₀, hwpos, hext' χ⟩)
@@ -569,7 +572,7 @@ theorem spectral_chang_of_posMultiBohr (B₀ : BohrSpec G) [Fintype (zeroWidthSu
       rw [dilate_freq] at hψ
       rw [dilate_width_of_nonneg B'' hρ.le]
       by_cases h0 : ψ ∈ B₀.freq ∧ B₀.width ψ = 0
-      · rw [(mem_zeroWidthSubgroup_iff.mp h.2) ψ h0.1 h0.2, sub_self, norm_zero]
+      · rw [(mem_zeroWidthSubgroup_iff.mp h.property) ψ h0.1 h0.2, sub_self, norm_zero]
         exact mul_nonneg hρ.le (B''.width_nonneg ψ)
       · have hnorm := (MultiBohr.mem_toFinset_iff.mp hh) _
           (by rw [MultiBohr.dilate_freq]; exact hres_mem ψ hψ h0)

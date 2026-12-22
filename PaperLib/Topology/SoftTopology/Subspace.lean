@@ -31,6 +31,11 @@ and `SoftTopology Z E ≃o SoftSubtopology (⊤ : SoftSet Z E)` (`SoftTopology.o
   `SoftTopology.subspace_simpleExtension`, `SoftTopology.subspace_subspace`,
   `SoftTopology.isClosed_subspace_iff`, `SoftTopology.closure_subspace`,
   `SoftTopology.orderIsoTopSubtopology`: ambient subspace restriction and compatibility API.
+
+## References
+
+* Samer Al Ghour, Zanyar A. Ameen, *Soft Maximal Topologies*, arXiv:2208.07691 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,11 +217,11 @@ instance instNontrivial [Nontrivial {p : SoftPoint Z E // p ∈ Y}] :
     Nontrivial (SoftSubtopology Y) := by
   obtain ⟨p, q, hpq⟩ := exists_pair_ne {p : SoftPoint Z E // p ∈ Y}
   refine ⟨⊥, ⊤, fun h ↦ ?_⟩
-  have hopen : (⊥ : SoftSubtopology Y).IsOpen (SoftSet.singlePoint p.1.point p.1.param) := by
-    rw [h]; exact top_isOpen_iff.mpr (SoftSet.singlePoint_le_iff.mpr p.2)
+  have hopen : (⊥ : SoftSubtopology Y).IsOpen (SoftSet.singlePoint p.val.point p.val.param) := by
+    rw [h]; exact top_isOpen_iff.mpr (SoftSet.singlePoint_le_iff.mpr p.property)
   rcases bot_isOpen_iff.mp hopen with hbot | htop
-  · exact SoftSet.singlePoint_ne_bot p.1.point p.1.param hbot
-  · exact hpq (Subtype.ext (SoftSet.mem_singlePoint_iff.mp (htop.symm ▸ q.2))).symm
+  · exact SoftSet.singlePoint_ne_bot p.val.point p.val.param hbot
+  · exact hpq (Subtype.ext (SoftSet.mem_singlePoint_iff.mp (htop.symm ▸ q.property))).symm
 
 /-- Smallest soft subtopology on `Y` containing `{U ⊓ Y | U ∈ C}` for `C : Set (SoftSet Z E)`. -/
 def generateFrom (Y : SoftSet Z E) (C : Set (SoftSet Z E)) : SoftSubtopology Y :=
@@ -321,7 +326,7 @@ private def simpleExtensionWitness (σ : SoftSubtopology Y) (B : SoftSet Z E) :
     ext z; simp only [SoftSet.inf_apply, SoftSet.sup_apply, Set.mem_inter_iff, Set.mem_union]; tauto
   isOpen_sSup' := by
     rintro S hS; classical
-    choose U V hUV using fun W : S ↦ hS W.1 W.2
+    choose U V hUV using fun W : S ↦ hS W.val W.property
     refine ⟨⨆ W : S, U W, ⨆ W : S, V W,
       σ.isOpen_iSup fun W ↦ (hUV W).1, σ.isOpen_iSup fun W ↦ (hUV W).2.1, ?_⟩
     rw [sSup_eq_iSup', iSup_congr fun W ↦ (hUV W).2.2, iSup_sup_eq, iSup_inf_eq]
@@ -376,7 +381,7 @@ variable {Z : Type u} {E : Type v} {Y : SoftSet Z E}
 private lemma inf_ofPointSet_image_val (Y : SoftSet Z E) (S : Set {p : SoftPoint Z E // p ∈ Y}) :
     Y ⊓ SoftSet.ofPointSet (Subtype.val '' S) = SoftSet.ofPointSet (Subtype.val '' S) :=
   inf_eq_right.mpr (SoftSet.le_iff_mem.mpr fun _ hp ↦ by
-    rcases SoftSet.mem_ofPointSet_iff.mp hp with ⟨q, -, rfl⟩; exact q.2)
+    rcases SoftSet.mem_ofPointSet_iff.mp hp with ⟨q, -, rfl⟩; exact q.property)
 
 private lemma ofPointSet_image_preimage_val (Y U : SoftSet Z E) :
     SoftSet.ofPointSet (Subtype.val '' (Subtype.val ⁻¹' U.toPointSet :
@@ -389,7 +394,8 @@ private lemma ofPointSet_image_preimage_val (Y U : SoftSet Z E) :
 private lemma preimage_val_inf_ambient (Y A : SoftSet Z E) :
     (Subtype.val : {p : SoftPoint Z E // p ∈ Y} → SoftPoint Z E) ⁻¹' (A ⊓ Y).toPointSet =
       Subtype.val ⁻¹' A.toPointSet := by
-  ext p; simp only [Set.mem_preimage, SoftSet.mem_toPointSet_iff, SoftSet.mem_inf, and_iff_left p.2]
+  ext p; simp only [Set.mem_preimage, SoftSet.mem_toPointSet_iff, SoftSet.mem_inf,
+    and_iff_left p.property]
 
 /-- View a soft subtopology `σ : SoftSubtopology Y` as an ordinary `TopologicalSpace` on the
 subtype `{p : SoftPoint Z E // p ∈ Y}`. -/
@@ -406,12 +412,12 @@ def toTopologicalSpace (σ : SoftSubtopology Y) : TopologicalSpace {p : SoftPoin
     exact σ.isOpen_inter hS hT
   isOpen_sUnion 𝒮 h𝒮 := by
     have hEq : Y ⊓ SoftSet.ofPointSet (Subtype.val '' ⋃₀ 𝒮) =
-        ⨆ S : 𝒮, Y ⊓ SoftSet.ofPointSet (Subtype.val '' S.1) := SoftSet.ext_iff_mem.mpr fun p ↦ by
+        ⨆ S : 𝒮, Y ⊓ SoftSet.ofPointSet (Subtype.val '' S.val) := SoftSet.ext_iff_mem.mpr fun p ↦ by
       simp only [SoftSet.mem_inf, SoftSet.mem_ofPointSet_iff, SoftSet.mem_iSup,
         Set.mem_image, Set.mem_sUnion, Subtype.exists]
       exact ⟨fun ⟨hpY, q, hqY, ⟨S, hS, hqS⟩, hqp⟩ ↦ ⟨S, hS, hpY, q, hqY, hqS, hqp⟩,
         fun ⟨S, hS, hpY, q, hqY, hqS, hqp⟩ ↦ ⟨hpY, q, hqY, ⟨S, hS, hqS⟩, hqp⟩⟩
-    rw [hEq]; exact σ.isOpen_iSup fun S ↦ h𝒮 S.1 S.2
+    rw [hEq]; exact σ.isOpen_iSup fun S ↦ h𝒮 S.val S.property
 
 /-- View an ordinary `TopologicalSpace` on `{p : SoftPoint Z E // p ∈ Y}` as a
 `SoftSubtopology Y`. -/
@@ -422,7 +428,7 @@ def ofTopologicalSpace (t : TopologicalSpace {p : SoftPoint Z E // p ∈ Y}) :
   isOpen_bot' := ⟨bot_le, by simp [@isOpen_empty _ t]⟩
   isOpen_ambient' := ⟨le_rfl, by
     rw [show (Subtype.val : {p : SoftPoint Z E // p ∈ Y} → SoftPoint Z E) ⁻¹' Y.toPointSet =
-      Set.univ from Set.eq_univ_iff_forall.mpr fun p ↦ p.2]; exact @isOpen_univ _ t⟩
+      Set.univ from Set.eq_univ_iff_forall.mpr fun p ↦ p.property]; exact @isOpen_univ _ t⟩
   isOpen_inter' hU hV := ⟨inf_le_left.trans hU.1, by
     simpa [Set.preimage_inter] using @IsOpen.inter _ t _ _ hU.2 hV.2⟩
   isOpen_sSup' hS := ⟨sSup_le fun U hU ↦ (hS U hU).1, by
@@ -578,10 +584,10 @@ theorem isClosed_sInf (σ : SoftSubtopology Y) {S : Set (SoftSet Z E)}
     (hSne : S.Nonempty) (hS : ∀ F ∈ S, σ.IsClosed F) : σ.IsClosed (sInf S) := by
   obtain ⟨F₀, hF₀⟩ := hSne
   refine ⟨(sInf_le hF₀).trans (hS F₀ hF₀).1, ?_⟩
-  have heq : Y \ sInf S = ⨆ F : S, (Y \ F.1) := SoftSet.ext_iff_mem.mpr fun p ↦ by
+  have heq : Y \ sInf S = ⨆ F : S, (Y \ F.val) := SoftSet.ext_iff_mem.mpr fun p ↦ by
     simp only [SoftSet.mem_sdiff, SoftSet.mem_sInf, SoftSet.mem_iSup, Subtype.exists]
     push Not; exact ⟨fun ⟨h, F, hF, h2⟩ ↦ ⟨F, hF, h, h2⟩, fun ⟨F, hF, h, h2⟩ ↦ ⟨h, F, hF, h2⟩⟩
-  rw [heq]; exact σ.isOpen_iSup fun F ↦ (hS F.1 F.2).2
+  rw [heq]; exact σ.isOpen_iSup fun F ↦ (hS F.val F.property).2
 
 theorem isClosed_toTopologicalSpace_iff (σ : SoftSubtopology Y)
     {S : Set {p : SoftPoint Z E // p ∈ Y}} :
@@ -607,7 +613,7 @@ theorem isClosed_toTopologicalSpace_iff (σ : SoftSubtopology Y)
   have hpre : (Subtype.val ⁻¹' (Y \ F).toPointSet : Set {p : SoftPoint Z E // p ∈ Y}) =
       (Subtype.val ⁻¹' F.toPointSet)ᶜ := by
     ext p; simp only [Set.mem_preimage, SoftSet.mem_toPointSet_iff, SoftSet.mem_sdiff,
-      Set.mem_compl_iff, p.2, true_and]
+      Set.mem_compl_iff, p.property, true_and]
   exact and_congr Iff.rfl ⟨fun h ↦ hpre ▸ h.2, fun h ↦ ⟨sdiff_le, hpre ▸ h⟩⟩
 
 theorem isClosed_toTopologicalSpace_preimage_iff (σ : SoftSubtopology Y) {F : SoftSet Z E}
@@ -725,7 +731,7 @@ theorem closure_sdiff_ambient (σ : SoftSubtopology Y) (A : SoftSet Z E) :
   let := σ.toTopologicalSpace
   refine le_antisymm (@_root_.interior_maximal _ σ.toTopologicalSpace _ _ (fun p hp ↦
       SoftSet.mem_toPointSet_iff.mpr
-        (SoftSet.le_iff_mem.mp (σ.interior_le A) p.1 (SoftSet.mem_toPointSet_iff.mp hp)))
+        (SoftSet.le_iff_mem.mp (σ.interior_le A) p.val (SoftSet.mem_toPointSet_iff.mp hp)))
       (by rw [isOpen_toTopologicalSpace_preimage_iff, inf_eq_left.mpr (σ.interior_le_ambient A)]
           exact σ.isOpen_interior A)) fun p hp ↦ ?_
   have hopen := (isOpen_toTopologicalSpace_iff σ).mp (@_root_.isOpen_interior _ σ.toTopologicalSpace
@@ -735,7 +741,7 @@ theorem closure_sdiff_ambient (σ : SoftSubtopology Y) (A : SoftSet Z E) :
     SoftSet.le_iff_mem.mpr fun _ hq ↦ by
       rcases SoftSet.mem_ofPointSet_iff.mp hq with ⟨q, hqint, rfl⟩
       exact SoftSet.mem_toPointSet_iff.mp ((@_root_.interior_subset _ σ.toTopologicalSpace _) hqint)
-  exact SoftSet.mem_toPointSet_iff.mpr (SoftSet.le_iff_mem.mp (interior_maximal hsub hopen) p.1
+  exact SoftSet.mem_toPointSet_iff.mpr (SoftSet.le_iff_mem.mp (interior_maximal hsub hopen) p.val
     (SoftSet.mem_ofPointSet_iff.mpr ⟨p, hp, rfl⟩))
 
 @[simp] theorem preimage_toPointSet_closure (σ : SoftSubtopology Y) (A : SoftSet Z E) :
@@ -744,7 +750,8 @@ theorem closure_sdiff_ambient (σ : SoftSubtopology Y) (A : SoftSet Z E) :
   let := σ.toTopologicalSpace
   refine le_antisymm ?_ (@_root_.closure_minimal _ σ.toTopologicalSpace _ _ (fun p hp ↦
       SoftSet.mem_toPointSet_iff.mpr
-        (SoftSet.le_iff_mem.mp (σ.inf_le_closure A) p.1 ⟨SoftSet.mem_toPointSet_iff.mp hp, p.2⟩))
+        (SoftSet.le_iff_mem.mp (σ.inf_le_closure A) p.val
+          ⟨SoftSet.mem_toPointSet_iff.mp hp, p.property⟩))
       ((isClosed_toTopologicalSpace_preimage_iff σ (σ.closure_le_ambient A)).mpr
         (σ.isClosed_closure A)))
   have hclosed := (isClosed_toTopologicalSpace_iff σ).mp
@@ -754,7 +761,7 @@ theorem closure_sdiff_ambient (σ : SoftSubtopology Y) (A : SoftSet Z E) :
     SoftSet.le_iff_mem.mpr fun p ⟨hpA, hpY⟩ ↦ SoftSet.mem_ofPointSet_iff.mpr
       ⟨⟨p, hpY⟩, _root_.subset_closure (SoftSet.mem_toPointSet_iff.mpr hpA), rfl⟩
   intro p hp
-  rcases SoftSet.mem_ofPointSet_iff.mp (SoftSet.le_iff_mem.mp (closure_minimal hsub hclosed) p.1
+  rcases SoftSet.mem_ofPointSet_iff.mp (SoftSet.le_iff_mem.mp (closure_minimal hsub hclosed) p.val
     (SoftSet.mem_toPointSet_iff.mp hp)) with ⟨q, hqcl, hqp⟩
   exact Subtype.ext hqp ▸ hqcl
 
@@ -799,7 +806,7 @@ theorem isDense_iff_dense_toPointSet (σ : SoftSubtopology Y) {D : SoftSet Z E} 
   rw [isDense_iff, dense_iff_closure_eq, ← preimage_toPointSet_closure]
   refine and_congr Iff.rfl ⟨fun hcl ↦ ?_, fun hcl ↦ le_antisymm (σ.closure_le_ambient D) ?_⟩
   · ext p; simpa only [Set.mem_preimage, SoftSet.mem_toPointSet_iff, Set.mem_univ, iff_true] using
-      hcl.symm ▸ p.2
+      hcl.symm ▸ p.property
   · refine SoftSet.le_iff_mem.mpr fun p hpY ↦ SoftSet.mem_toPointSet_iff.mp ?_
     change (⟨p, hpY⟩ : {q : SoftPoint Z E // q ∈ Y}) ∈ Subtype.val ⁻¹' (σ.closure D).toPointSet
     rw [hcl]; trivial
@@ -820,7 +827,7 @@ def subspace (σ : SoftSubtopology Y) {X : SoftSet Z E} (hXY : X ≤ Y) : SoftSu
     exact ⟨G₁ ⊓ G₂, σ.isOpen_inter hG₁ hG₂, by simp only [inf_assoc, inf_left_comm, inf_idem]⟩
   isOpen_sSup' := by
     rintro S hS; classical
-    choose G hG using fun U : S ↦ hS U.1 U.2
+    choose G hG using fun U : S ↦ hS U.val U.property
     refine ⟨⨆ U : S, G U, σ.isOpen_iSup fun U ↦ (hG U).1, ?_⟩
     rw [sSup_eq_iSup', iSup_inf_eq]; exact iSup_congr fun U ↦ (hG U).2
 
@@ -894,7 +901,8 @@ along `{p // p ∈ X} → {p // p ∈ Y}`. -/
 theorem toTopologicalSpace_subspace (σ : SoftSubtopology Y) {X : SoftSet Z E} (hXY : X ≤ Y) :
     (σ.subspace hXY).toTopologicalSpace =
       σ.toTopologicalSpace.induced
-        (fun p : {p : SoftPoint Z E // p ∈ X} ↦ ⟨p.1, SoftSet.le_iff_mem.mp hXY p.1 p.2⟩) := by
+        (fun p : {p : SoftPoint Z E // p ∈ X} ↦
+          ⟨p.val, SoftSet.le_iff_mem.mp hXY p.val p.property⟩) := by
   ext S; rw [isOpen_toTopologicalSpace_iff, isOpen_subspace_iff,
     @_root_.isOpen_induced_iff _ _ σ.toTopologicalSpace]
   constructor
@@ -903,10 +911,10 @@ theorem toTopologicalSpace_subspace (σ : SoftSubtopology Y) {X : SoftSet Z E} (
       rw [isOpen_toTopologicalSpace_preimage_iff, inf_eq_left.mpr (σ.subset_ambient hG)]
       exact hG, ?_⟩
     ext p
-    have hp : p.1 ∈ SoftSet.ofPointSet (Subtype.val '' S) ↔ p ∈ S := by
+    have hp : p.val ∈ SoftSet.ofPointSet (Subtype.val '' S) ↔ p ∈ S := by
       rw [SoftSet.mem_ofPointSet_iff, Subtype.coe_injective.mem_set_image]
     simp only [Set.mem_preimage, SoftSet.mem_toPointSet_iff]
-    rw [← hp, hEq, SoftSet.mem_inf, and_iff_left p.2]
+    rw [← hp, hEq, SoftSet.mem_inf, and_iff_left p.property]
   · rintro ⟨T, hT, rfl⟩
     refine ⟨SoftSet.ofPointSet (Subtype.val '' T), (isOpen_toTopologicalSpace_iff σ).mp hT,
       SoftSet.ext_iff_mem.mpr fun p ↦ ?_⟩
@@ -951,7 +959,7 @@ def subspace (τ : SoftTopology Z E) (Y : SoftSet Z E) : SoftSubtopology Y where
     exact ⟨G₁ ⊓ G₂, τ.isOpen_inter hG₁ hG₂, by simp only [inf_assoc, inf_left_comm, inf_idem]⟩
   isOpen_sSup' := by
     rintro S hS; classical
-    choose G hG using fun U : S ↦ hS U.1 U.2
+    choose G hG using fun U : S ↦ hS U.val U.property
     refine ⟨⨆ U : S, G U, τ.isOpen_iSup fun U ↦ (hG U).1, ?_⟩
     rw [sSup_eq_iSup', iSup_inf_eq]; exact iSup_congr fun U ↦ (hG U).2
 
@@ -995,10 +1003,10 @@ theorem toTopologicalSpace_subspace (τ : SoftTopology Z E) (Y : SoftSet Z E) :
   constructor
   · rintro ⟨G, hG, hEq⟩
     refine ⟨G.toPointSet, (isOpen_toTopologicalSpace_toPointSet_iff τ).mpr hG, Set.ext fun p ↦ ?_⟩
-    have hp : p.1 ∈ SoftSet.ofPointSet (Subtype.val '' S) ↔ p ∈ S := by
+    have hp : p.val ∈ SoftSet.ofPointSet (Subtype.val '' S) ↔ p ∈ S := by
       rw [SoftSet.mem_ofPointSet_iff, Subtype.coe_injective.mem_set_image]
     simp only [Set.mem_preimage, SoftSet.mem_toPointSet_iff]
-    rw [← hp, hEq, SoftSet.mem_inf, and_iff_left p.2]
+    rw [← hp, hEq, SoftSet.mem_inf, and_iff_left p.property]
   · rintro ⟨T, hT, rfl⟩
     refine ⟨SoftSet.ofPointSet T, (isOpen_toTopologicalSpace_iff τ).mp hT, SoftSet.ext_iff_mem.mpr
       fun p ↦ by simp only [SoftSet.mem_ofPointSet_iff, SoftSet.mem_inf, Set.mem_image,

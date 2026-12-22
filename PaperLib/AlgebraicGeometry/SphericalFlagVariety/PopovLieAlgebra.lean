@@ -40,7 +40,7 @@ group scheme $G_{D, K}$ with the image `lieImage D K` of $K \otimes_{\mathbb{Q}}
 - `ratBasis`, `lieRepRat`, `lieRepMatrix`, `lieRepMatrix_injective`: faithful matrix Lie algebra
   representations of `t.lieAlgebra ht` and `K ⊗[ℚ] t.lieAlgebra ht`.
 - `coe_rootSubgroupPoints_eq_exp`: matrix exponential formula for Chevalley root subgroup points.
-- `lieImage`, `lieImageEquiv`, `toLinLieEquiv`, `lieImageEnd`, `instIsKillingLieImageEnd`:
+- `lieImage`, `lieImageEquiv`, `lieImageEnd`, `instIsKillingLieImageEnd`:
   faithful image of `K ⊗[ℚ] t.lieAlgebra ht` in matrices and endomorphisms, carrying `IsKilling`.
 - `conj_mem_lieImage`, `map_tangentLieEquivMatrix_chevalleyHopfIdeal`: conjugation invariance under
   `D.points K` and identification of `Lie(G_{D, K})` with `lieImage D K`.
@@ -167,7 +167,7 @@ theorem rootCoord_eq_of_root_eq_sum {γ : Fin t.numRoots} {f : Fin t.rank → �
   have hli : LinearIndependent ℚ (fun j : Fin t.rank ↦
       (t.rationalRootSystem ht).root (t.simpleIndex ht j)) := by
     have hcomp : (fun j : Fin t.rank ↦ (t.rationalRootSystem ht).root (t.simpleIndex ht j)) =
-        (fun s : (t.rationalBase ht).support ↦ (t.rationalRootSystem ht).root s.1) ∘
+        (fun s : (t.rationalBase ht).support ↦ (t.rationalRootSystem ht).root s.val) ∘
           (t.simpleSupportEquiv ht) := by
       ext j; simp [coe_simpleSupportEquiv]
     rw [hcomp]
@@ -214,7 +214,7 @@ theorem height_eq_sum_rootCoord (γ : Fin t.numRoots) :
     else 0
   have hg (i : Fin t.rank) : g (t.simpleIndex ht i) = rootCoord t ht γ i := by
     have hmem : t.simpleIndex ht i ∈ (t.rationalBase ht).support :=
-      coe_simpleSupportEquiv t ht i ▸ (t.simpleSupportEquiv ht i).2
+      coe_simpleSupportEquiv t ht i ▸ (t.simpleSupportEquiv ht i).property
     have hsymm : (t.simpleSupportEquiv ht).symm ⟨t.simpleIndex ht i, hmem⟩ = i := by
       rw [show (⟨t.simpleIndex ht i, hmem⟩ : (t.rationalBase ht).support) =
         t.simpleSupportEquiv ht i from Subtype.ext (coe_simpleSupportEquiv t ht i).symm,
@@ -333,7 +333,7 @@ noncomputable def chevalleyLieBasis :
       rintro (_ | γ)
       · exact LieAlgebra.toLieSubmodule_le_rootSpace_zero ℚ (t.lieAlgebra ht)
           (t.cartanSubalgebra ht) (Submodule.sum_mem (t.cartanSubalgebra ht).toSubmodule fun i _ ↦
-            Submodule.smul_mem _ _ (by rw [← coe_cartanBasis]; exact (t.cartanBasis ht i).2))
+            Submodule.smul_mem _ _ (by rw [← coe_cartanBasis]; exact (t.cartanBasis ht i).property))
       · exact (LieModule.genWeightSpace (t.lieAlgebra ht) (w (some γ))).smul_mem _
           (t.chevalleySystem_mem_rootSpace ht γ)
     have hf_sum : ∑ a : Option (Fin t.numRoots), f a = 0 := by
@@ -558,11 +558,11 @@ theorem lieRepMatrix_h (K : Type u) [Field K] [CharZero K] (i : Fin t.rank) :
   ext r s
   rw [Matrix.map_apply, lieRepRat, LieHom.coe_mk, LinearMap.toMatrix_apply, ratBasis_apply,
     (isCartanWeightVector_iff _ _).mp (D.isCartanWeightVector_basis s) i, map_smul,
-    Finsupp.smul_apply, smul_eq_mul, ← ratBasis_apply, (ratBasis D).repr_self,
+    smul_apply, smul_eq_mul, ← ratBasis_apply, (ratBasis D).repr_self,
     Finsupp.single_apply, Matrix.diagonal_apply]
   by_cases hrs : r = s
   · subst hrs; simp
-  · simp [hrs, Ne.symm hrs]
+  · simp [hrs]
 
 /-- If an endomorphism `f` of `D.carrier` restricts to an endomorphism `g` of `D.lattice`, then its
 matrix in `ratBasis D` is the integer matrix of `g` in `D.basis` cast to `ℚ`. -/
@@ -578,11 +578,11 @@ theorem toMatrix_ratBasis_eq_map_int {f : Module.End ℚ D.carrier} {g : Module.
         (g (D.basis s) : D.carrier) := by
     have h := congrArg D.lattice.subtype (D.basis.sum_repr (g (D.basis s)))
     simpa only [map_sum, map_zsmul, AddSubgroup.coe_subtype] using h
-  rw [← hsum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+  rw [← hsum, map_sum, FunLike.coe_sum, Finset.sum_apply]
   have hterm (j : Fin D.dim) :
       (ratBasis D).repr ((D.basis.repr (g (D.basis s)) j : ℤ) • (D.basis j : D.carrier)) r =
-        if j = r then (D.basis.repr (g (D.basis s)) j : ℚ) else 0 := by
-    rw [← Int.cast_smul_eq_zsmul ℚ, map_smul, Finsupp.smul_apply, smul_eq_mul,
+        if r = j then (D.basis.repr (g (D.basis s)) j : ℚ) else 0 := by
+    rw [← Int.cast_smul_eq_zsmul ℚ, map_smul, smul_apply, smul_eq_mul,
       ← ratBasis_apply, (ratBasis D).repr_self, Finsupp.single_apply]
     split_ifs <;> simp
   simp_rw [hterm]; simp
@@ -651,12 +651,12 @@ theorem coe_rootSubgroupPoints_eq_exp (K : Type u) [Field K] [CharZero K]
         Module.Basis.baseChange_apply, LinearMap.baseChange_tmul]
       conv_lhs =>
         rw [(D.basis.sum_repr (T (D.basis s))).symm, TensorProduct.tmul_sum, map_sum,
-          Finsupp.coe_finsetSum, Finset.sum_apply]
+          FunLike.coe_sum, Finset.sum_apply]
       have hterm (j : Fin D.dim) :
           (D.basis.baseChange K).repr
               ((1 : K) ⊗ₜ[ℤ] ((D.basis.repr (T (D.basis s)) j : ℤ) • D.basis j)) r =
-            if j = r then (D.basis.repr (T (D.basis s)) j : K) else 0 := by
-        rw [TensorProduct.tmul_smul, ← Int.cast_smul_eq_zsmul K, map_smul, Finsupp.smul_apply,
+            if r = j then (D.basis.repr (T (D.basis s)) j : K) else 0 := by
+        rw [TensorProduct.tmul_smul, ← Int.cast_smul_eq_zsmul K, map_smul, smul_apply,
           smul_eq_mul, ← Module.Basis.baseChange_apply, (D.basis.baseChange K).repr_self,
           Finsupp.single_apply]
         split_ifs <;> simp
@@ -730,33 +730,27 @@ theorem coe_lieImageEquiv_apply (K : Type u) [Field K] [CharZero K]
     (lieImageEquiv D K x : Matrix (Fin D.dim) (Fin D.dim) K) = lieRepMatrix D K x := by
   rfl
 
-/-- Matrix-to-endomorphism Lie equivalence
-`Matrix (Fin n) (Fin n) K ≃ₗ⁅K⁆ Module.End K (Fin n → K)`. -/
-noncomputable def toLinLieEquiv (K : Type u) [Field K] (n : ℕ) :
-    Matrix (Fin n) (Fin n) K ≃ₗ⁅K⁆ Module.End K (Fin n → K) where
-  __ := (Matrix.toLinAlgEquiv' (R := K) (n := Fin n)).toLinearEquiv
-  map_lie' {A B} := by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
-      AlgEquiv.toLinearEquiv_apply, LieRing.of_associative_ring_bracket, map_sub, map_mul]
-
 /-- The Lie subalgebra image of `K ⊗[ℚ] t.lieAlgebra ht` inside
 `Module.End K (Fin D.dim → K)`. -/
 noncomputable abbrev lieImageEnd (K : Type u) [Field K] [CharZero K] :
     LieSubalgebra K (Module.End K (Fin D.dim → K)) :=
-  (lieImage D K).map (toLinLieEquiv K D.dim).toLieHom
+  (lieImage D K).map (Matrix.toLinAlgEquiv' (R := K) (n := Fin D.dim)).toLieEquiv.toLieHom
 
-/-- `lieImageEnd D K` is a Killing Lie algebra (via `lieImageEquiv D K` and `toLinLieEquiv`). -/
+/-- `lieImageEnd D K` is a Killing Lie algebra (via `lieImageEquiv D K` and
+`Matrix.toLinAlgEquiv'`). -/
 instance instIsKillingLieImageEnd (K : Type u) [Field K] [CharZero K] :
     LieAlgebra.IsKilling K (lieImageEnd D K) := by
+  let eLin : Matrix (Fin D.dim) (Fin D.dim) K ≃ₗ⁅K⁆ Module.End K (Fin D.dim → K) :=
+    (Matrix.toLinAlgEquiv' (R := K) (n := Fin D.dim)).toLieEquiv
   let e1 : (K ⊗[ℚ] t.lieAlgebra ht) ≃ₗ⁅K⁆ lieImage D K := lieImageEquiv D K
   let f2 : lieImage D K →ₗ⁅K⁆ lieImageEnd D K :=
-    { toFun := fun x ↦ ⟨toLinLieEquiv K D.dim x.1, ⟨x.1, x.2, rfl⟩⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add (toLinLieEquiv K D.dim) x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul (toLinLieEquiv K D.dim) r x.1)
-      map_lie' := fun {x y} ↦ Subtype.ext (LieEquiv.map_lie (toLinLieEquiv K D.dim) x.1 y.1) }
+    { toFun := fun x ↦ ⟨eLin x.val, ⟨x.val, x.property, rfl⟩⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add eLin x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul eLin r x.val)
+      map_lie' := fun {x y} ↦ Subtype.ext (LieEquiv.map_lie eLin x.val y.val) }
   let e2 : lieImage D K ≃ₗ⁅K⁆ lieImageEnd D K :=
     LieEquiv.ofBijective f2
-      ⟨fun _ _ h ↦ Subtype.ext ((toLinLieEquiv K D.dim).injective (congrArg Subtype.val h)),
+      ⟨fun _ _ h ↦ Subtype.ext (eLin.injective (congrArg Subtype.val h)),
        fun ⟨_, x, hx, hy⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hy⟩⟩
   have _ : LieAlgebra.IsKilling K (t.lieAlgebraBaseChange ht K) :=
     t.instIsKillingLieAlgebraBaseChange ht K
@@ -1111,7 +1105,7 @@ private theorem differential_corestrictStandardComodule_eq_toLin'
   rw [GeneralLinear.coordinateBialgHom_basisFun, derivationComp_id] at h2
   apply (LinearMap.toMatrix (Pi.basisFun K (Fin D.dim)) (Pi.basisFun K (Fin D.dim))).injective
   rw [← h2]
-  exact (LinearMap.toMatrix'_toLin' _).symm
+  exact (Matrix.toMatrix'_mulVecLin _).symm
 
 /-- The tangent matrix of any derivation of `D.chevalleyHopfAlgebra K` acts with trace zero on
 every invariant `lieImageEnd D K`-submodule. -/
@@ -1289,7 +1283,7 @@ private theorem normalizes_lieImageEnd_of_derivation
   rw [hXeq, LinearEquiv.apply_symm_apply] at hdv
   refine ⟨_, hdv, ?_⟩
   rw [← LieRing.of_associative_ring_bracket]
-  exact (toLinLieEquiv K D.dim).map_lie _ _
+  exact (Matrix.toLinAlgEquiv' (R := K) (n := Fin D.dim)).toLieEquiv.map_lie _ _
 
 /-- **The tangent Lie algebra of `G_{D, K}` is `lieImage D K`.** -/
 theorem map_tangentLieEquivMatrix_chevalleyHopfIdeal :
@@ -1310,7 +1304,7 @@ theorem map_tangentLieEquivMatrix_chevalleyHopfIdeal :
       (GeneralLinear.tangentMatrix D.dim (HopfIdeal.quotientLieHom (D.chevalleyHopfIdeal K) dQ))
     suffices hy : y ∈ lieImageEnd D K by
       obtain ⟨M, hM, hMy⟩ := hy
-      exact ((toLinLieEquiv K D.dim).injective hMy.symm) ▸ hM
+      exact ((Matrix.toLinAlgEquiv' (R := K) (n := Fin D.dim)).toLieEquiv.injective hMy.symm) ▸ hM
     have hinv :
         ∀ W : LieSubmodule K (lieImageEnd D K) (Fin D.dim → K), ∀ w ∈ W, y w ∈ W := by
       intro W w hw
@@ -1345,7 +1339,7 @@ theorem map_tangentLieEquivMatrix_chevalleyHopfIdeal :
       have hd_mem : d ∈ (D.chevalleyHopfIdeal K).lieSubalgebra (B := K) := by
         rw [HopfIdeal.mem_lieSubalgebra_iff]
         intro a ha
-        have hker : (D.chevalleyHopfIdeal K).toIdeal ≤ RingHom.ker f.hom :=
+        have hker : (D.chevalleyHopfIdeal K).toIdeal ≤ RingHom.ker f.hom.toAlgHom.toRingHom :=
           D.chevalleyHopfIdeal_toIdeal_le_ker_rootSubgroup K s
         have hfa : f.hom a = 0 := hker ha
         apply (Bialgebra.CounitAlgebra.algEquivSelf K _ K).injective

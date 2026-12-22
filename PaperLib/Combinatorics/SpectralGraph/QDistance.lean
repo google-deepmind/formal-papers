@@ -33,6 +33,11 @@ proved under standard Lean axioms.
   `det_distanceMatrix_of_subsingleton`, `det_distanceMatrix`.
 - **Concrete witnesses and sharpness (`SimpleGraph`)**: `det_*_pathGraph_{two,three,four}`,
   `det_*_top_fin_three`, and `det_*_top_fin_three_ne`.
+
+## References
+
+* Rakesh Jana, *Inverse Formulae for $q$-analogues of Bipartite Distance Matrix*,
+  arXiv:2309.10320 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,46 +287,46 @@ private lemma IsTree.exists_pendant_adj {V : Type*} [Fintype V] [Nontrivial V]
 private lemma IsTree.dist_induce_compl_singleton {V : Type*} {T : SimpleGraph V}
     (hT : T.IsTree) {x : V} (hx_conn : (T.induce ({x}ᶜ : Set V)).Connected)
     (u v : ({x}ᶜ : Set V)) :
-    (T.induce ({x}ᶜ : Set V)).dist u v = T.dist u.1 v.1 := by
-  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist u.1 v.1
+    (T.induce ({x}ᶜ : Set V)).dist u v = T.dist u.val v.val := by
+  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist u.val v.val
   obtain ⟨q, hq, hqlen⟩ := hx_conn.exists_path_of_dist u v
   let f : T.induce ({x}ᶜ : Set V) →g T := ⟨Subtype.val, fun h ↦ h⟩
-  let qT : T.Walk u.1 v.1 := q.map f
+  let qT : T.Walk u.val v.val := q.map f
   have hqT : qT.IsPath := hq.map Subtype.coe_injective
-  have heq : (⟨p, hp⟩ : T.Path u.1 v.1) = ⟨qT, hqT⟩ :=
-    (hT.isAcyclic.subsingleton_path u.1 v.1).elim _ _
-  have hlen : p.length = qT.length := congrArg (fun r : T.Path u.1 v.1 ↦ r.val.length) heq
+  have heq : (⟨p, hp⟩ : T.Path u.val v.val) = ⟨qT, hqT⟩ :=
+    (hT.isAcyclic.subsingleton_path u.val v.val).elim _ _
+  have hlen : p.length = qT.length := congrArg (fun r : T.Path u.val v.val ↦ r.val.length) heq
   simp only [qT, Walk.length_map] at hlen
   rw [← hplen, hlen, hqlen]
 
 private lemma IsTree.dist_pendant_eq {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     {x y : V} (hxy : T.Adj x y) (hx_conn : (T.induce ({x}ᶜ : Set V)).Connected)
     (u : ({x}ᶜ : Set V)) :
-    T.dist x u.1 = (T.induce ({x}ᶜ : Set V)).dist ⟨y, hxy.symm.ne⟩ u + 1 := by
+    T.dist x u.val = (T.induce ({x}ᶜ : Set V)).dist ⟨y, hxy.symm.ne⟩ u + 1 := by
   let y' : ({x}ᶜ : Set V) := ⟨y, hxy.symm.ne⟩
   obtain ⟨q, hq, hqlen⟩ := hx_conn.exists_path_of_dist y' u
   let f : T.induce ({x}ᶜ : Set V) →g T := ⟨Subtype.val, fun h ↦ h⟩
-  let qT : T.Walk y u.1 := q.map f
+  let qT : T.Walk y u.val := q.map f
   have hqT : qT.IsPath := hq.map Subtype.coe_injective
   have hx_not_mem : x ∉ qT.support := by
     intro hmem
     simp only [qT, Walk.support_map, List.mem_map] at hmem
     obtain ⟨z, _, hz⟩ := hmem
-    exact z.2 hz
-  let w : T.Walk x u.1 := Walk.cons hxy qT
+    exact z.property hz
+  let w : T.Walk x u.val := Walk.cons hxy qT
   have hw : w.IsPath := (Walk.cons_isPath_iff hxy qT).mpr ⟨hqT, hx_not_mem⟩
-  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist x u.1
-  have heq : (⟨p, hp⟩ : T.Path x u.1) = ⟨w, hw⟩ :=
-    (hT.isAcyclic.subsingleton_path x u.1).elim _ _
-  have hlen : p.length = w.length := congrArg (fun r : T.Path x u.1 ↦ r.val.length) heq
+  obtain ⟨p, hp, hplen⟩ := hT.connected.exists_path_of_dist x u.val
+  have heq : (⟨p, hp⟩ : T.Path x u.val) = ⟨w, hw⟩ :=
+    (hT.isAcyclic.subsingleton_path x u.val).elim _ _
+  have hlen : p.length = w.length := congrArg (fun r : T.Path x u.val ↦ r.val.length) heq
   simp only [w, qT, Walk.length_cons, Walk.length_map] at hlen
-  change T.dist x u.1 = (T.induce ({x}ᶜ : Set V)).dist y' u + 1
+  change T.dist x u.val = (T.induce ({x}ᶜ : Set V)).dist y' u + 1
   rw [← hplen, hlen, hqlen]
 
 private lemma card_compl_singleton_eq {V : Type*} [Fintype V] [DecidableEq V] (x : V) :
     Fintype.card ({x}ᶜ : Set V) = Fintype.card V - 1 := by
   have h1 : Fintype.card {v : V // v = x} = 1 :=
-    Fintype.card_eq_one_iff.mpr ⟨⟨x, rfl⟩, fun y ↦ Subtype.ext y.2⟩
+    Fintype.card_eq_one_iff.mpr ⟨⟨x, rfl⟩, fun y ↦ Subtype.ext y.property⟩
   change Fintype.card {v : V // ¬v = x} = Fintype.card V - 1
   rw [Fintype.card_subtype_compl, h1]
 
@@ -366,27 +371,27 @@ private lemma det_expDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
           invFun := fun v ↦ if hv : v = x then Sum.inr () else Sum.inl ⟨v, hv⟩
           left_inv := by
             rintro (u | ⟨⟩)
-            · have hu : u.1 ≠ x := u.2
+            · have hu : u.val ≠ x := u.property
               simp [hu]
             · simp
           right_inv := fun v ↦ by
             by_cases hv : v = x <;> simp [hv] }
       have hsub : M₁.submatrix e e =
-          Matrix.fromBlocks (T'.expDistanceMatrix q) (Matrix.of fun u _ ↦ M₁ u.1 x) 0
+          Matrix.fromBlocks (T'.expDistanceMatrix q) (Matrix.of fun u _ ↦ M₁ u.val x) 0
             (Matrix.of fun _ _ ↦ 1 - q ^ 2) := by
         ext (u | ⟨⟩) (v | ⟨⟩)
-        · have hu : u.1 ≠ x := u.2
+        · have hu : u.val ≠ x := u.property
           simp only [Matrix.submatrix_apply, e, Equiv.coe_fn_mk, Sum.elim_inl]
-          change M₁ u.1 v.1 = T'.expDistanceMatrix q u v
+          change M₁ u.val v.val = T'.expDistanceMatrix q u v
           simp only [M₁, Matrix.updateRow_ne hu, M, expDistanceMatrix_apply]
           rw [hT.dist_induce_compl_singleton hconn' u v]
         · simp [e]
         · simp only [Matrix.submatrix_apply, e, Equiv.coe_fn_mk, Sum.elim_inr, Sum.elim_inl]
-          change M₁ x v.1 = 0
+          change M₁ x v.val = 0
           simp only [M₁, Matrix.updateRow_self, Pi.add_apply, Pi.smul_apply, smul_eq_mul, M,
             expDistanceMatrix_apply]
-          have hd1 : T.dist x v.1 = T'.dist y' v + 1 := hT.dist_pendant_eq hxy hconn' v
-          have hd2 : T.dist y v.1 = T'.dist y' v :=
+          have hd1 : T.dist x v.val = T'.dist y' v + 1 := hT.dist_pendant_eq hxy hconn' v
+          have hd2 : T.dist y v.val = T'.dist y' v :=
             (hT.dist_induce_compl_singleton hconn' y' v).symm
           rw [hd1, hd2, pow_succ']
           ring
@@ -536,17 +541,17 @@ private lemma det_qDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
         omega
       let y' : V' := ⟨y, hne.symm⟩
       have hih := ih hcard' hT'
-      have hdist_sub : ∀ u v : V', T.dist u.1 v.1 = T'.dist u v :=
+      have hdist_sub : ∀ u v : V', T.dist u.val v.val = T'.dist u v :=
         fun u v ↦ (hT.dist_induce_compl_singleton hconn' u v).symm
-      have hdist_xu : ∀ u : V', T.dist x u.1 = T'.dist y' u + 1 :=
+      have hdist_xu : ∀ u : V', T.dist x u.val = T'.dist y' u + 1 :=
         fun u ↦ hT.dist_pendant_eq hxy hconn' u
-      have hdist_ux : ∀ u : V', T.dist u.1 x = T'.dist u y' + 1 := fun u ↦ by
+      have hdist_ux : ∀ u : V', T.dist u.val x = T'.dist u y' + 1 := fun u ↦ by
         rw [T.dist_comm, hdist_xu u, T'.dist_comm]
       have hstep_row : ∀ u : V',
-          qBracket q (T.dist x u.1) + (-q) * qBracket q (T.dist y u.1) = 1 := fun u ↦ by
+          qBracket q (T.dist x u.val) + (-q) * qBracket q (T.dist y u.val) = 1 := fun u ↦ by
         rw [hdist_xu u, hdist_sub y' u, qBracket_succ]; ring
       have hstep_col : ∀ u : V',
-          qBracket q (T.dist u.1 x) + (-q) * qBracket q (T.dist u.1 y) = 1 := fun u ↦ by
+          qBracket q (T.dist u.val x) + (-q) * qBracket q (T.dist u.val y) = 1 := fun u ↦ by
         rw [hdist_ux u, hdist_sub u y', qBracket_succ]; ring
       have hdet_q : (T.qDistanceMatrix q).det = (T'.qBorderedDistanceMatrix q (-2 * q)).det := by
         let M := T.qDistanceMatrix q
@@ -555,24 +560,24 @@ private lemma det_qDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
         have h1 : M₁.det = M.det := Matrix.det_updateRow_add_smul_self M hne (-q)
         have h2 : M₂.det = M₁.det := Matrix.det_updateCol_add_smul_self M₁ hne (-q)
         let e : Option V' ≃ V :=
-          { toFun := fun | none => x | some u => u.1
+          { toFun := fun | none => x | some u => u.val
             invFun := fun v ↦ if hv : v = x then none else some ⟨v, hv⟩
             left_inv := by
               rintro (_ | u)
               · simp
-              · have hu : u.1 ≠ x := u.2; simp [hu]
+              · have hu : u.val ≠ x := u.property; simp [hu]
             right_inv := fun v ↦ by by_cases hv : v = x <;> simp [hv] }
         have hsub : M₂.submatrix e e = T'.qBorderedDistanceMatrix q (-2 * q) := by
           ext (⟨⟩ | u) (⟨⟩ | v)
           · have h1 : T.dist x y = 1 := dist_eq_one_iff_adj.mpr hxy
             have h2 : T.dist y x = 1 := dist_eq_one_iff_adj.mpr hxy.symm
             simp [M₂, M₁, e, M, h1, h2]; ring
-          · have hv : v.1 ≠ x := v.2
+          · have hv : v.val ≠ x := v.property
             simpa [M₂, Matrix.updateCol_ne hv, M₁, Matrix.updateRow_self, e, M] using hstep_row v
-          · have hu : u.1 ≠ x := u.2
+          · have hu : u.val ≠ x := u.property
             simpa [M₂, Matrix.updateCol_self, M₁, Matrix.updateRow_ne hu, e, M] using hstep_col u
-          · have hu : u.1 ≠ x := u.2
-            have hv : v.1 ≠ x := v.2
+          · have hu : u.val ≠ x := u.property
+            have hv : v.val ≠ x := v.property
             simp [M₂, Matrix.updateCol_ne hv, M₁, Matrix.updateRow_ne hu, e, M, hdist_sub u v]
         rw [← h1, ← h2, ← Matrix.det_submatrix_equiv_self e M₂, hsub]
       refine ⟨fun _ ↦ ?_, fun a ↦ ?_⟩
@@ -591,8 +596,9 @@ private lemma det_qDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
         simp only [hne1, ↓reduceIte]
         have hxy_opt : (some x : Option V) ≠ some y := by simp [hne]
         have hnx_opt : (none : Option V) ≠ some x := by simp
-        have hne_x (u : V') : (some u.1 : Option V) ≠ some x := fun h ↦ u.2 (Option.some.inj h)
-        have hne_none (u : V') : (some u.1 : Option V) ≠ none := Option.some_ne_none _
+        have hne_x (u : V') : (some u.val : Option V) ≠ some x :=
+            fun h ↦ u.property (Option.some.inj h)
+        have hne_none (u : V') : (some u.val : Option V) ≠ none := Option.some_ne_none _
         let B := T.qBorderedDistanceMatrix q a
         let B₁ := B.updateRow (some x) (B (some x) + (-q) • B (some y))
         let B₂ := B₁.updateCol (some x) (fun i ↦ B₁ i (some x) + (-q) • B₁ i (some y))
@@ -603,7 +609,7 @@ private lemma det_qDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
         have hd3 : B₃.det = B₂.det := Matrix.det_updateRow_add_smul_self B₂ hnx_opt (-1)
         have hd4 : B₄.det = B₃.det := Matrix.det_updateCol_add_smul_self B₃ hnx_opt (-1)
         let e : Unit ⊕ Option V' ≃ Option V :=
-          { toFun := Sum.elim (fun _ ↦ none) (fun | none => some x | some u => some u.1)
+          { toFun := Sum.elim (fun _ ↦ none) (fun | none => some x | some u => some u.val)
             invFun := fun
               | none => Sum.inl ()
               | some v => if hv : v = x then Sum.inr none else Sum.inr (some ⟨v, hv⟩)
@@ -611,7 +617,7 @@ private lemma det_qDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
               rintro (⟨⟩ | (⟨⟩ | u))
               · rfl
               · simp
-              · have hu : u.1 ≠ x := u.2; simp [hu]
+              · have hu : u.val ≠ x := u.property; simp [hu]
             right_inv := by
               rintro (_ | v)
               · rfl
@@ -619,7 +625,7 @@ private lemma det_qDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
         let N := B₄.submatrix e e
         have he0 : e (Sum.inl ()) = none := rfl
         have he1 : e (Sum.inr none) = some x := rfl
-        have he2 (w : V') : e (Sum.inr (some w)) = some w.1 := rfl
+        have he2 (w : V') : e (Sum.inr (some w)) = some w.val := rfl
         have hB₂_xx : B₂ (some x) (some x) = -2 * q := by
           have h1 : T.dist x y = 1 := dist_eq_one_iff_adj.mpr hxy
           have h2 : T.dist y x = 1 := dist_eq_one_iff_adj.mpr hxy.symm
@@ -633,19 +639,19 @@ private lemma det_qDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
         have hB₂_nonenone : B₂ none none = a := by
           dsimp only [B₂, B₁, B]
           rw [Matrix.updateCol_ne hnx_opt, Matrix.updateRow_ne hnx_opt]; simp
-        have hB₂_noneu (u : V') : B₂ none (some u.1) = 1 := by
+        have hB₂_noneu (u : V') : B₂ none (some u.val) = 1 := by
           dsimp only [B₂, B₁, B]
           rw [Matrix.updateCol_ne (hne_x u), Matrix.updateRow_ne hnx_opt]; simp
-        have hB₂_xu (u : V') : B₂ (some x) (some u.1) = 1 := by
+        have hB₂_xu (u : V') : B₂ (some x) (some u.val) = 1 := by
           dsimp only [B₂, B₁, B]
           rw [Matrix.updateCol_ne (hne_x u), Matrix.updateRow_self]; simpa using hstep_row u
-        have hB₂_unone (u : V') : B₂ (some u.1) none = 1 := by
+        have hB₂_unone (u : V') : B₂ (some u.val) none = 1 := by
           dsimp only [B₂, B₁, B]
           rw [Matrix.updateCol_ne hnx_opt, Matrix.updateRow_ne (hne_x u)]; simp
-        have hB₂_ux (u : V') : B₂ (some u.1) (some x) = 1 := by
+        have hB₂_ux (u : V') : B₂ (some u.val) (some x) = 1 := by
           dsimp only [B₂, B₁, B]
           rw [Matrix.updateCol_self, Matrix.updateRow_ne (hne_x u)]; simpa using hstep_col u
-        have hB₂_uv (u v : V') : B₂ (some u.1) (some v.1) = T'.qDistanceMatrix q u v := by
+        have hB₂_uv (u v : V') : B₂ (some u.val) (some v.val) = T'.qDistanceMatrix q u v := by
           dsimp only [B₂, B₁, B]
           rw [Matrix.updateCol_ne (hne_x v), Matrix.updateRow_ne (hne_x u)]
           simp [hdist_sub u v]
@@ -653,7 +659,7 @@ private lemma det_qDistanceMatrix_aux {R : Type*} [CommRing R] (q : R) :
           simp [B₃, hB₂_nonenone, hB₂_xnone, sub_eq_add_neg]
         have hB₃_nonex : B₃ none (some x) = 1 + q := by
           simp [B₃, hB₂_nonex, hB₂_xx]; ring
-        have hB₃_noneu (u : V') : B₃ none (some u.1) = 0 := by
+        have hB₃_noneu (u : V') : B₃ none (some u.val) = 0 := by
           simp [B₃, hB₂_noneu u, hB₂_xu u]
         have hN_00 : N (Sum.inl ()) (Sum.inl ()) = a - 2 := by
           dsimp only [N, Matrix.submatrix_apply]; rw [he0]

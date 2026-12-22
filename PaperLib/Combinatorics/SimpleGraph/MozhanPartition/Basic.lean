@@ -39,6 +39,11 @@ partitions (`SimpleGraph.MozhanPartition`):
   `SimpleGraph.IsHighVertex`, `SimpleGraph.IsLowVertex`, `SimpleGraph.MozhanPartition.IsProper`.
 - `SimpleGraph.IsVertexCritical.chromaticNumber_sub_one_le_degree`,
   `SimpleGraph.exists_mozhanPartition`, `SimpleGraph.exists_optimal_mozhanPartition`.
+
+## References
+
+* Rachel Galindo, Jessica McDonald, *On graphs with chromatic number and maximum degree both
+  equal to nine*, arXiv:2408.12693 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,11 +91,11 @@ private theorem copy_k3JoinE6_of_isNClique_nine {V : Type*} {G : SimpleGraph V}
     {S : Finset V} (hS : G.IsNClique 9 S) : k3JoinE6 ⊑ G := by
   classical
   have hcard : Fintype.card (Fin 3 ⊕ Fin 6) = Fintype.card S := by
-    simp [hS.2]
+    simp [hS.card_eq]
   let e := Fintype.equivOfCardEq hcard
-  refine ⟨⟨⟨fun x ↦ (e x).1, fun {x y} hxy ↦ ?_⟩,
+  refine ⟨⟨⟨fun x ↦ (e x).val, fun {x y} hxy ↦ ?_⟩,
     Subtype.val_injective.comp e.injective⟩⟩
-  exact hS.1 (e x).2 (e y).2
+  exact hS.isClique (e x).property (e y).property
     (Subtype.val_injective.ne (e.injective.ne (k3JoinE6.ne_of_adj hxy)))
 
 /-- A finite simple graph `G` has the **Cranston–Rabern property** if `G.chromaticNumber = 9` and
@@ -168,15 +173,18 @@ private lemma exists_induce_isVertexCritical_cr {V : Type*} [Finite V] (G : Simp
   obtain ⟨S, hScard, hSch⟩ := Nat.find_spec hP
   refine ⟨S, hSch, hSch.trans (ENat.natCast_toNat hne_top).symm, fun v ↦ ?_⟩
   have iso : (G.induce (S : Set V)).induce ({v}ᶜ : Set (S : Set V)) ≃g
-      G.induce ((S.erase v.1 : Finset V) : Set V) :=
-    ⟨⟨fun x ↦ ⟨x.1.1, Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Subtype.ext h), x.1.2⟩⟩,
-      fun y ↦ ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩, fun h ↦
-        (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
+      G.induce ((S.erase v.val : Finset V) : Set V) :=
+    ⟨⟨fun x ↦ ⟨x.val.val, Finset.mem_erase.mpr ⟨fun h ↦ x.property
+        (Subtype.ext h), x.val.property⟩⟩,
+      fun y ↦ ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩, fun h ↦
+        (Finset.mem_erase.mp y.property).1
+            (congrArg Subtype.val h)⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
   rw [chromaticNumber_congr iso, ENat.natCast_toNat hne_top]
   refine lt_of_le_of_ne (chromaticNumber_mono_of_hom (Embedding.induce _).toHom) fun heq ↦ ?_
-  have hlt : #(S.erase v.1) < Nat.find hP := by
-    rw [Finset.card_erase_of_mem v.2, hScard]; have := Finset.card_pos.mpr ⟨v.1, v.2⟩; omega
-  exact Nat.find_min hP hlt ⟨S.erase v.1, rfl, heq⟩
+  have hlt : #(S.erase v.val) < Nat.find hP := by
+    rw [Finset.card_erase_of_mem v.property, hScard]; have :=
+        Finset.card_pos.mpr ⟨v.val, v.property⟩; omega
+  exact Nat.find_min hP hlt ⟨S.erase v.val, rfl, heq⟩
 
 private lemma maxDegree_induce_le_cr {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {S : Set V} [Fintype S] [DecidableRel (G.induce S).Adj] :
@@ -184,8 +192,8 @@ private lemma maxDegree_induce_le_cr {V : Type*} [Fintype V] {G : SimpleGraph V}
   maxDegree_le_of_forall_degree_le _ _ fun v ↦
     (Finset.card_le_card_of_injOn Subtype.val
       (fun w hw ↦ Finset.mem_coe.mpr
-        ((mem_neighborFinset G v.1 w.1).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
-      (fun _ _ _ _ h ↦ Subtype.ext h)).trans (G.degree_le_maxDegree v.1)
+        ((mem_neighborFinset G v.val w.val).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
+      (fun _ _ _ _ h ↦ Subtype.ext h)).trans (G.degree_le_maxDegree v.val)
 
 /-- `SimpleGraph.CranstonRabernConjecture` holds if and only if every finite `9`-vertex-critical
 graph with maximum degree `9` contains `SimpleGraph.k3JoinE6` as a subgraph. -/
@@ -217,8 +225,9 @@ theorem cranstonRabernConjecture_iff_forall_isVertexCritical :
       have hmax : 9 ≤ max H.cliqueNum H.maxDegree := by exact_mod_cast hbr
       have hω9 : 9 ≤ H.cliqueNum := by omega
       obtain ⟨Q, hQ⟩ := H.exists_isNClique_cliqueNum
-      obtain ⟨Q', hQ'Q, hQ'card⟩ := Finset.exists_subset_card_eq (hQ.2.symm ▸ hω9)
-      exact copy_k3JoinE6_of_isNClique_nine ⟨hQ.1.subset (Finset.coe_subset.mpr hQ'Q), hQ'card⟩
+      obtain ⟨Q', hQ'Q, hQ'card⟩ := Finset.exists_subset_card_eq (hQ.card_eq.symm ▸ hω9)
+      exact copy_k3JoinE6_of_isNClique_nine ⟨hQ.isClique.subset
+          (Finset.coe_subset.mpr hQ'Q), hQ'card⟩
   exact hcopyH.trans ⟨(Embedding.induce (S : Set V)).toCopy⟩
 
 /-- The Borodin–Kostochka conjecture implies the Cranston–Rabern conjecture. -/
@@ -232,8 +241,8 @@ theorem cranstonRabernConjecture_of_borodinKostochka :
   have hmax : 9 ≤ max (9 - 1) G.cliqueNum := by exact_mod_cast hbound
   have hω : 9 ≤ G.cliqueNum := by omega
   obtain ⟨Q, hQ⟩ := G.exists_isNClique_cliqueNum
-  obtain ⟨Q', hQ'Q, hQ'card⟩ := Finset.exists_subset_card_eq (hQ.2.symm ▸ hω)
-  exact copy_k3JoinE6_of_isNClique_nine ⟨hQ.1.subset (Finset.coe_subset.mpr hQ'Q), hQ'card⟩
+  obtain ⟨Q', hQ'Q, hQ'card⟩ := Finset.exists_subset_card_eq (hQ.card_eq.symm ▸ hω)
+  exact copy_k3JoinE6_of_isNClique_nine ⟨hQ.isClique.subset (Finset.coe_subset.mpr hQ'Q), hQ'card⟩
 
 end CranstonRabern
 
@@ -364,10 +373,10 @@ theorem partComp_connected (P : G.MozhanPartition t) (i : Fin p) :
   let c : (G.induce U).ConnectedComponent :=
     (G.induce U).connectedComponentMk ⟨P.special, Set.mem_insert _ _⟩
   let e : (P.partComp i) ≃g (G.induce U).induce c.supp :=
-    { toFun := fun x ↦ ⟨⟨x.1, P.partCompSet_subset_insert i x.2⟩, by
-        obtain ⟨hx_ins, hreach⟩ := (P.mem_partCompSet_iff i).mp x.2
+    { toFun := fun x ↦ ⟨⟨x.val, P.partCompSet_subset_insert i x.property⟩, by
+        obtain ⟨hx_ins, hreach⟩ := (P.mem_partCompSet_iff i).mp x.property
         simpa [c, ConnectedComponent.mem_supp_iff, ConnectedComponent.eq] using hreach.symm⟩
-      invFun := fun y ↦ ⟨y.1.1, ⟨y.1, y.2, rfl⟩⟩
+      invFun := fun y ↦ ⟨y.val.val, ⟨y.val, y.property, rfl⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -566,7 +575,7 @@ theorem IsVertexCritical.chromaticNumber_sub_one_le_ncard_neighborSet [Finite V]
     by_contra hlt; push Not at hlt
     rw [ncard_neighborSet, ← card_neighborFinset_eq_degree] at hlt
     let used : Finset (Fin m) := (G.neighborFinset u).attach.image
-      fun w ↦ c ⟨w.1, ((mem_neighborFinset G u w.1).mp w.2).ne'⟩
+      fun w ↦ c ⟨w.val, ((mem_neighborFinset G u w.val).mp w.property).ne'⟩
     have hused : #used < m := by
       calc #used ≤ #(G.neighborFinset u).attach := Finset.card_image_le
         _ = #(G.neighborFinset u) := Finset.card_attach
@@ -775,7 +784,7 @@ theorem exists_mozhanPartition {k p : ℕ} {t : Fin p → ℕ}
     exact ⟨i, hu, h1, h2⟩
   have hcol_le : ∀ i, (G.induce (part i)).Colorable (t i) := fun i ↦ by
     refine ⟨Coloring.mk (fun u ↦
-      ⟨(c ⟨u.1, u.2.1⟩).val - prefixSum t i, by have := u.2.2; omega⟩) ?_⟩
+      ⟨(c ⟨u.val, u.property.1⟩).val - prefixSum t i, by have := u.property.2; omega⟩) ?_⟩
     rintro ⟨a, ha⟩ ⟨b, hb⟩ hab hEq
     have h1 := ha.2.1; have h2 := hb.2.1
     have hval : (c ⟨a, ha.1⟩).val - prefixSum t i = (c ⟨b, hb.1⟩).val - prefixSum t i :=

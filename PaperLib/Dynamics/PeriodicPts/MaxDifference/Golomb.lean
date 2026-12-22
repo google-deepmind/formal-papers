@@ -42,32 +42,32 @@ and logarithmic conjugacy resolving the $A = 1$ case of the multiplicative Grove
 
 ## Source correspondence
 
-- Section `\label{sec:max-difference-golomb}`:
+- Section:
   `PaperLib.Dynamics.IsMaxDiffSol.periodic_three_mul_sub_one_of_antitone_nonneg`,
   `PaperLib.Dynamics.iterate_five_maxDiffStepEquiv_two`, `PaperLib.Dynamics.maxDiffPeriods_two`,
   `PaperLib.Dynamics.isMaxDiffSol_three_periodic_eight`, `PaperLib.Dynamics.maxDiffPeriods_three`,
   `PaperLib.Dynamics.GolombMaxPeriodConjecture`, `PaperLib.Dynamics.GroveLadasConjecture`
-- Theorem `\label{thm:golomb-3k-minus-1}`:
+- Theorem:
   `PaperLib.Dynamics.IsMaxDiffSol.periodic_three_mul_sub_one_of_antitone_nonneg`,
   `PaperLib.Dynamics.IsMaxDiffSol.seqPeriod_eq_three_mul_sub_one_of_antitone_pos`,
   `PaperLib.Dynamics.IsMaxDiffSol.periodic_three_mul_sub_one_of_monotone_nonneg`,
   `PaperLib.Dynamics.three_mul_sub_one_mem_maxDiffPeriods`
-- Theorem `\label{thm:max-diff-periods-two}`:
+- Theorem:
   `PaperLib.Dynamics.iterate_five_maxDiffStepEquiv_two`,
   `PaperLib.Dynamics.isMaxDiffSol_two_periodic_five`, `PaperLib.Dynamics.maxDiffPeriods_two`
-- Theorem `\label{thm:max-diff-periods-three}`:
+- Theorem:
   `PaperLib.Dynamics.isMaxDiffSol_three_periodic_eight`,
   `PaperLib.Dynamics.iterate_eight_maxDiffStepEquiv_three`,
   `PaperLib.Dynamics.four_notMem_maxDiffPeriods_three`, `PaperLib.Dynamics.maxDiffPeriods_three`
-- Definition `\label{def:golomb-max-period-conjecture}`:
+- Definition:
   `PaperLib.Dynamics.GolombMaxPeriodConjecture`, `PaperLib.Dynamics.golombMaxPeriodConjecture_def`
-- Corollary `\label{cor:golomb-conjecture-low-orders}`:
+- Corollary:
   `PaperLib.Dynamics.golombMaxPeriodConjecture_two`,
   `PaperLib.Dynamics.golombMaxPeriodConjecture_three`
-- Definition `\label{def:grove-ladas-conjecture}`: `PaperLib.Dynamics.IsGroveLadasSol`,
+- Definition: `PaperLib.Dynamics.IsGroveLadasSol`,
   `PaperLib.Dynamics.isGroveLadasSol_iff`, `PaperLib.Dynamics.GroveLadasConjecture`,
   `PaperLib.Dynamics.groveLadasConjecture_def`
-- Theorem `\label{thm:grove-ladas-one}`:
+- Theorem:
   `PaperLib.Dynamics.isGroveLadasSol_one_iff_isMaxDiffSol_three_log`,
   `PaperLib.Dynamics.not_exists_tendsto_of_isGroveLadasSol_one`
 

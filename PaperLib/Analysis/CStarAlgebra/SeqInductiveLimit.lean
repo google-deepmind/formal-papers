@@ -45,6 +45,11 @@ equipped with the asymptotic $C^*$-seminorm `⨅ k ≥ n, ‖seqConnect φ h x�
   `CStarAlgebra.SeqInductiveLimit.nontrivial_of_injective`,
   `CStarAlgebra.nontrivial_seqInductiveLimit_constComplex`,
   `CStarAlgebra.seqInductiveLimit_constComplex_embed_one`.
+
+## References
+
+* Qingfei Pan, Kun Wang, *About the bound of the C* exponential length*, arXiv:1212.6809 (2012)
+  (source licensed under CC-PDDC).
 -/
 
 public section
@@ -171,14 +176,14 @@ abbrev SeqAlgLimit (φ : ∀ n, A n →⋆ₐ[ℂ] A (n + 1)) : Type u :=
 
 /-- Asymptotic $C^*$-seminorm `⨅ k ≥ n, ‖seqConnect φ h x‖` on stage `n`. -/
 def seqStageSeminorm {n : ℕ} (x : A n) : ℝ :=
-  ⨅ k : {k : ℕ // n ≤ k}, ‖seqConnect φ k.2 x‖
+  ⨅ k : {k : ℕ // n ≤ k}, ‖seqConnect φ k.property x‖
 
 /-- Definitional unfolding of `CStarAlgebra.seqStageSeminorm`. -/
 lemma seqStageSeminorm_def {n : ℕ} (x : A n) :
-    seqStageSeminorm φ x = ⨅ k : {k : ℕ // n ≤ k}, ‖seqConnect φ k.2 x‖ := by rfl
+    seqStageSeminorm φ x = ⨅ k : {k : ℕ // n ≤ k}, ‖seqConnect φ k.property x‖ := by rfl
 
 private lemma bddBelow_stageNorm {n : ℕ} (x : A n) :
-    BddBelow (Set.range fun k : {k : ℕ // n ≤ k} ↦ ‖seqConnect φ k.2 x‖) :=
+    BddBelow (Set.range fun k : {k : ℕ // n ≤ k} ↦ ‖seqConnect φ k.property x‖) :=
   ⟨0, by rintro _ ⟨_, rfl⟩; exact norm_nonneg _⟩
 
 /-- The asymptotic seminorm is nonnegative. -/
@@ -228,8 +233,8 @@ stage norm. -/
 theorem seqStageSeminorm_eq_norm_of_injective {φ : ∀ n, A n →⋆ₐ[ℂ] A (n + 1)}
     (hφ : ∀ k, Function.Injective (φ k)) {n : ℕ} (x : A n) :
     seqStageSeminorm φ x = ‖x‖ := by
-  have hconst : ∀ k : {k : ℕ // n ≤ k}, ‖seqConnect φ k.2 x‖ = ‖x‖ := fun k ↦
-    norm_seqConnect_of_injective hφ k.2 x
+  have hconst : ∀ k : {k : ℕ // n ≤ k}, ‖seqConnect φ k.property x‖ = ‖x‖ := fun k ↦
+    norm_seqConnect_of_injective hφ k.property x
   have : Nonempty {k : ℕ // n ≤ k} := ⟨⟨n, le_rfl⟩⟩
   simp [seqStageSeminorm_def, hconst]
 
@@ -416,7 +421,7 @@ lemma embed_seqConnect {m n : ℕ} (hmn : m ≤ n) (x : A m) :
 
 /-- Norm formula for a stage element inside `SeqInductiveLimit φ`. -/
 lemma norm_embed (n : ℕ) (x : A n) :
-    ‖embed φ n x‖ = ⨅ k : {k : ℕ // n ≤ k}, ‖seqConnect φ k.2 x‖ :=
+    ‖embed φ n x‖ = ⨅ k : {k : ℕ // n ≤ k}, ‖seqConnect φ k.property x‖ :=
   Completion.norm_coe (SeqAlgLimit.ofStage φ n x)
 
 /-- Norm of `embed φ n x` expressed via `seqStageSeminorm`. -/
@@ -509,8 +514,8 @@ private lemma lipschitzWith_algLift : LipschitzWith 1 (SeqAlgLimit.lift φ ψ h�
   rw [seqStageSeminorm_def]
   have : Nonempty {k : ℕ // m ≤ k} := ⟨⟨m, le_rfl⟩⟩
   refine le_ciInf fun k ↦ ?_
-  rw [← hψ k.2 (a - b)]
-  exact NonUnitalStarAlgHom.norm_apply_le (ψ k.1).toNonUnitalStarAlgHom _
+  rw [← hψ k.property (a - b)]
+  exact NonUnitalStarAlgHom.norm_apply_le (ψ k.val).toNonUnitalStarAlgHom _
 
 /-- **Universal property of `SeqInductiveLimit φ`**: any compatible family of unital
 $*$-homomorphisms `ψ n : A n →⋆ₐ[ℂ] B` into a unital $C^*$-algebra `B` extends uniquely to a

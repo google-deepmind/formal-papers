@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
@@ -21,10 +22,10 @@ linearizations (including two-sequence difference expansions for bootstrap extre
 and sandwich Gaussian asymptotic normality following Whitney K. Newey and Daniel McFadden (1994,
 *Handbook of Econometrics*, Vol. IV, Ch. 36, Theorem 3.1):
 
-1. **Euclidean gradient and Hessian calculus**: coordinate formula and interior extremum
-   stationarity for Mathlib's Riesz gradient `gradient`, coordinatewise Lagrange mean-value
-   expansion along segments for `ProbabilityTheory.euclidHessianMatrix` without `C²` regularity,
-   and symmetry for twice Fréchet-differentiable criteria.
+1. **Euclidean gradient and Hessian calculus**: interior extremum stationarity for Mathlib's Riesz
+   gradient `gradient`, coordinatewise Lagrange mean-value expansion along segments for
+   `ProbabilityTheory.euclidHessianMatrix` without `C²` regularity, and symmetry for twice
+   Fréchet-differentiable criteria.
 2. **Bahadur representation and sandwich normality**: linear Bahadur representation and two-sequence
    bootstrap difference expansion, and multivariate Gaussian sandwich asymptotic normality
    `(H_lim θ₀)⁻¹ * Σ_mat * ((H_lim θ₀)⁻¹)ᵀ`.
@@ -38,7 +39,6 @@ and sandwich Gaussian asymptotic normality following Whitney K. Newey and Daniel
   `ProbabilityTheory.gradient_eq_zero_of_isLocalMax`,
   `ProbabilityTheory.gradient_eq_zero_of_isMinOn_of_mem_interior`,
   `ProbabilityTheory.gradient_eq_zero_of_isMaxOn_of_mem_interior`,
-  `ProbabilityTheory.gradient_apply`,
   `ProbabilityTheory.exists_euclidHessianMatrix_mvt_segment`,
   `ProbabilityTheory.exists_euclidHessianMatrix_mvt_ball`,
   `ProbabilityTheory.isSymm_euclidHessianMatrix_of_eventually`.
@@ -55,6 +55,12 @@ and sandwich Gaussian asymptotic normality following Whitney K. Newey and Daniel
   `ProbabilityTheory.tendstoInDistribution_mEstimator_isMaxOn_multivariateGaussian`.
 * `ProbabilityTheory.exists_quadratic_mEstimator_normality_witness`,
   `ProbabilityTheory.exists_boundary_mEstimator_nonGaussian_counterexample`.
+
+## References
+
+* Polina Arsenteva, Mohamed Amine Benadjaoud, Hervé Cardot, *Bootstrap inference for linear
+  regression between variables that are never jointly observed: application in in vivo
+  experiments*, arXiv:2403.00140 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,14 +107,6 @@ theorem gradient_eq_zero_of_isMaxOn_of_mem_interior {f : EuclideanSpace ℝ κ �
 section DecidableCoords
 
 variable [DecidableEq κ]
-
-/-- Coordinate evaluation of Mathlib's `gradient` on `EuclideanSpace ℝ κ` along standard basis
-vectors. -/
-theorem gradient_apply (f : EuclideanSpace ℝ κ → ℝ)
-    (θ : EuclideanSpace ℝ κ) (j : κ) :
-    gradient f θ j = fderiv ℝ f θ (EuclideanSpace.single j 1) := by
-  rw [← inner_gradient_left (f := f), PiLp.inner_apply]
-  simp [EuclideanSpace.single]
 
 omit [DecidableEq κ] in
 private lemma differentiableAt_gradient_of_forall_coord {f : EuclideanSpace ℝ κ → ℝ}
@@ -226,7 +224,8 @@ theorem isSymm_euclidHessianMatrix_of_eventually {f : EuclideanSpace ℝ κ → 
   have hcoord (k : κ) : (fun y ↦ gradient f y k) =
       (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k 1)) ∘ fderiv ℝ f := by
     ext y
-    rw [Function.comp_apply, ContinuousLinearMap.apply_apply, gradient_apply]
+    rw [Function.comp_apply, ContinuousLinearMap.apply_apply,
+      TauCeti.gradient_apply_eq_fderiv_apply_single]
   have hgrad_diff (k : κ) : DifferentiableAt ℝ (fun y ↦ gradient f y k) x := by
     rw [hcoord k]
     exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k 1)).differentiableAt.comp
@@ -707,9 +706,9 @@ private lemma tendstoInDistribution_sandwich_of_bahadur
       ext i j
       simp [L, Matrix.mul_apply]
     rw [hcov]
-  have hpm : (⟨P'.map (fun ω' ↦ T (Z ω')), inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ κ)) = ⟨P''.map W, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hmap.trans hW.map_eq.symm)
+  have hpm : (P'.map (fun ω' ↦ T (Z ω'))).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hmap.trans hW.map_eq.symm)
   exact ⟨hlim.forall_aemeasurable, hW.aemeasurable, hpm ▸ hlim.tendsto⟩
 
 /-- **Newey–McFadden asymptotic normality of twice-differentiable Euclidean extremum estimators
@@ -1271,7 +1270,7 @@ theorem exists_boundary_mEstimator_nonGaussian_counterexample :
       exact liminf_const 0
     have hP₀_U_zero : P₀ U = 0 := by
       have hle : P₀ U ≤ 0 := by
-        simpa [ProbabilityMeasure.coe_mk, hliminf_zero] using hliminf
+        simpa [Measure.coe_toProbabilityMeasure, hliminf_zero] using hliminf
       exact le_antisymm hle bot_le
     have hP₀_U_pos : 0 < P₀ U := by
       have hmp := measurePreserving_eval_multivariateGaussian (μ := (0 : EuclideanSpace ℝ (Fin 1)))

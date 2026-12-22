@@ -51,6 +51,11 @@ on binary and finite products:
   `Topology.JohnstoneDcpo`, `Topology.not_coreCompactSpace_withScott_johnstoneDcpo`,
   `Topology.exists_not_prod_scott_le_scott_prod`: `[Nontrivial]` positive and sharpness
   witnesses.
+
+## References
+
+* Zhengmao He, Bin Zhao, *Some problems about co-consonance of topological spaces*,
+  arXiv:2211.10202 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,28 +99,28 @@ section ProductScott
 
 private lemma continuous_fst_withScott {P Q : Type*} [Preorder P] [Preorder Q] :
     Continuous (fun x : WithScott (P × Q) ↦ WithScott.toScott x.1) := by
-  rw [← IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
-    scottContinuousOn_univ]
-  exact ScottContinuous.fst
+  rw [← IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
+    upperScottContinuousOn_univ]
+  exact UpperScottContinuous.fst
 
 private lemma continuous_snd_withScott {P Q : Type*} [Preorder P] [Preorder Q] :
     Continuous (fun x : WithScott (P × Q) ↦ WithScott.toScott x.2) := by
-  rw [← IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
-    scottContinuousOn_univ]
-  exact ScottContinuous.snd
+  rw [← IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
+    upperScottContinuousOn_univ]
+  exact UpperScottContinuous.snd
 
 private lemma scottContinuous_prodMk_left {P Q : Type*} [Preorder P] [Preorder Q] (q : Q) :
-    ScottContinuous (fun p : P ↦ (p, q)) :=
-  ScottContinuous.id.prodMk (ScottContinuous.const q)
+    UpperScottContinuous (fun p : P ↦ (p, q)) :=
+  UpperScottContinuous.id.prodMk (UpperScottContinuous.const q)
 
 private lemma scottContinuous_prodMk_right {P Q : Type*} [Preorder P] [Preorder Q] (p : P) :
-    ScottContinuous (fun q : Q ↦ (p, q)) :=
-  (ScottContinuous.const p).prodMk ScottContinuous.id
+    UpperScottContinuous (fun q : Q ↦ (p, q)) :=
+  (UpperScottContinuous.const p).prodMk UpperScottContinuous.id
 
 private lemma continuous_prodMk_left_withScott {P Q : Type*} [Preorder P] [Preorder Q] (q : Q) :
     Continuous (fun p : WithScott P ↦ WithScott.toScott (WithScott.ofScott p, q)) := by
-  rw [← IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
-    scottContinuousOn_univ]
+  rw [← IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
+    upperScottContinuousOn_univ]
   exact scottContinuous_prodMk_left q
 
 private lemma isUpperSet_of_isOpen_scott {X : Type*} [Preorder X] {W : Set X}
@@ -153,8 +158,8 @@ theorem scott_prod_eq_of_coreCompactSpace (P Q : Type*) [Preorder P] [Preorder Q
     ⟨{p : WithScott P | (WithScott.ofScott p, WithScott.ofScott q) ∈ W},
       hW.preimage (continuous_prodMk_left_withScott (WithScott.ofScott q))⟩
   have hslice_cont : Continuous (fun q : WithScott Q ↦ WithScott.toScott (slice q)) := by
-    rw [← IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
-      scottContinuousOn_univ]
+    rw [← IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
+      upperScottContinuousOn_univ]
     intro D hDne hDdir q hDlub
     have hmono : Monotone slice := fun q₁ q₂ hq₁₂ p hp ↦
       hWup (Prod.mk_le_mk.mpr ⟨le_rfl, hq₁₂⟩) hp
@@ -215,12 +220,12 @@ theorem coreCompactSpace_withScott_of_forall_scott_prod_eq {P : Type u} [Partial
         IsScott.isUpperSet_of_isOpen (D := Set.univ) U₁.isOpen
       exact hU₁₂ (hU₁up hp₁₂ hp₁)
     · rintro D hDne hDdir ⟨p, O⟩ hDlub (hpO : WithScott.toScott p ∈ O)
-      have hLUB₂ : IsLUB (Prod.snd '' D) O := ScottContinuous.snd hDne hDdir hDlub
+      have hLUB₂ : IsLUB (Prod.snd '' D) O := UpperScottContinuous.snd hDne hDdir hDlub
       have hOeq : O = sSup (Prod.snd '' D) := hLUB₂.sSup_eq.symm
       have hpSup : WithScott.toScott p ∈ sSup (Prod.snd '' D) := hOeq ▸ hpO
       obtain ⟨_, ⟨z₁, hz₁D, hz₁V₁⟩, hpV₁⟩ := Opens.mem_sSup.mp hpSup
       rw [← hz₁V₁] at hpV₁
-      have hLUB₁ : IsLUB (Prod.fst '' D) p := ScottContinuous.fst hDne hDdir hDlub
+      have hLUB₁ : IsLUB (Prod.fst '' D) p := UpperScottContinuous.fst hDne hDdir hDlub
       have hdir₁ : DirectedOn (· ≤ ·) (Prod.fst '' D) :=
         directedOn_image.mpr (hDdir.mono fun _ _ h ↦ h.1)
       have hV₁inacc : DirSupInacc (z₁.2 : Set (WithScott P)) :=
@@ -299,17 +304,17 @@ private lemma exists_monotone_seq_in_directed_of_nhds_basis {X : Type*} [Preorde
     exact ⟨nxt, hprev_nxt, hnxtD, hCup hx_nxt hxC⟩
   choose step hstep_le hstep_D hstep_C using hstep
   let seq : ℕ → D := Nat.rec ⟨step 0 d₀ hd₀D, hstep_D 0 d₀ hd₀D⟩ fun n cur ↦
-    ⟨step (n + 1) cur.1 cur.2, hstep_D (n + 1) cur.1 cur.2⟩
-  have hseq_succ : ∀ n, (seq n).1 ≤ (seq (n + 1)).1 :=
-    fun n ↦ hstep_le (n + 1) (seq n).1 (seq n).2
-  have hseq_mono : Monotone (fun n ↦ (seq n).1) := monotone_nat_of_le_succ hseq_succ
-  have hseq_d₀ : ∀ n, d₀ ≤ (seq n).1 :=
+    ⟨step (n + 1) cur.val cur.property, hstep_D (n + 1) cur.val cur.property⟩
+  have hseq_succ : ∀ n, (seq n).val ≤ (seq (n + 1)).val :=
+    fun n ↦ hstep_le (n + 1) (seq n).val (seq n).property
+  have hseq_mono : Monotone (fun n ↦ (seq n).val) := monotone_nat_of_le_succ hseq_succ
+  have hseq_d₀ : ∀ n, d₀ ≤ (seq n).val :=
     fun n ↦ (hstep_le 0 d₀ hd₀D).trans (hseq_mono (Nat.zero_le n))
-  have hseq_C : ∀ n, (seq n).1 ∈ C n := fun n ↦ by
+  have hseq_C : ∀ n, (seq n).val ∈ C n := fun n ↦ by
     cases n with
     | zero => exact hstep_C 0 d₀ hd₀D
-    | succ k => exact hstep_C (k + 1) (seq k).1 (seq k).2
-  exact ⟨fun n ↦ (seq n).1, hseq_mono, hseq_d₀, fun n ↦ (seq n).2, hseq_C⟩
+    | succ k => exact hstep_C (k + 1) (seq k).val (seq k).property
+  exact ⟨fun n ↦ (seq n).val, hseq_mono, hseq_d₀, fun n ↦ (seq n).property, hseq_C⟩
 
 /-- When `Topology.WithScott P` and `Topology.WithScott Q` are both first-countable, the product
 of the Scott topologies on `P` and `Q` coincides with the Scott topology on `P × Q`. -/
@@ -535,13 +540,13 @@ private lemma scott_eq_coinduced_of_orderIso {A B : Type*} [Preorder A] [Preorde
   let : TopologicalSpace B := Topology.scott B Set.univ
   have : IsScott B Set.univ := ⟨rfl⟩
   have hcont : Continuous e := by
-    rw [← IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
-      scottContinuousOn_univ]
+    rw [← IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
+      upperScottContinuousOn_univ]
     intro D _ _ u hu
     exact e.isLUB_image'.mpr hu
   have hcont_symm : Continuous e.symm := by
-    rw [← IsScott.scottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
-      scottContinuousOn_univ]
+    rw [← IsScott.upperScottContinuousOn_iff_continuous (D := Set.univ) (fun _ _ _ ↦ trivial),
+      upperScottContinuousOn_univ]
     intro D _ _ u hu
     exact e.symm.isLUB_image'.mpr hu
   ext U

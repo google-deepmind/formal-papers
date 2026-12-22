@@ -29,6 +29,11 @@ inequality and unitary invariance, and proves the quaternionic singular value de
   `C*`-identities, Palmer's inequality, diagonal norms, and unitary invariance.
 - `Matrix.exists_unitary_mul_diagonal_mul_unitary_quaternion`: quaternionic singular value
   decomposition, with conjugate-transpose, operator-norm, and rank-one dyadic forms.
+
+## References
+
+* Bojan Kuzma, Sushil Singla, *Non-linear classification of finite-dimensional simple
+  C^*-algebras*, arXiv:2407.21582 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -589,25 +594,25 @@ theorem quatL2OpNorm_diagonal_real {n : Type*} [Fintype n] [DecidableEq n] (d : 
 /-- Left multiplication by a quaternionic unitary matrix preserves the `ℓ²` operator norm. -/
 theorem quatL2OpNorm_unitary_mul {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] (U : unitary (Matrix m m ℍ)) (A : Matrix m n ℍ) :
-    ‖U.1 * A‖ = ‖A‖ := by
+    ‖U.val * A‖ = ‖A‖ := by
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
   rw [sq, sq, ← quatL2OpNorm_conjTranspose_mul_self, ← quatL2OpNorm_conjTranspose_mul_self]
-  have h : (U.1 * A)ᴴ * (U.1 * A) = Aᴴ * A := by
-    rw [conjTranspose_mul, Matrix.mul_assoc Aᴴ, ← Matrix.mul_assoc U.1ᴴ,
-      ← star_eq_conjTranspose, U.2.1, Matrix.one_mul]
+  have h : (U.val * A)ᴴ * (U.val * A) = Aᴴ * A := by
+    rw [conjTranspose_mul, Matrix.mul_assoc Aᴴ, ← Matrix.mul_assoc U.valᴴ,
+      ← star_eq_conjTranspose, U.property.1, Matrix.one_mul]
   rw [h]
 
 /-- Right multiplication by a quaternionic unitary matrix preserves the `ℓ²` operator norm. -/
 theorem quatL2OpNorm_mul_unitary {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (A : Matrix m n ℍ) (V : unitary (Matrix n n ℍ)) : ‖A * V.1‖ = ‖A‖ := by
+    (A : Matrix m n ℍ) (V : unitary (Matrix n n ℍ)) : ‖A * V.val‖ = ‖A‖ := by
   classical
-  rw [← quatL2OpNorm_conjTranspose (A * V.1), conjTranspose_mul, ← star_eq_conjTranspose V.1]
-  have hstar : (star V : unitary (Matrix n n ℍ)).1 * Aᴴ = (star V.1) * Aᴴ := rfl
+  rw [← quatL2OpNorm_conjTranspose (A * V.val), conjTranspose_mul, ← star_eq_conjTranspose V.val]
+  have hstar : (star V : unitary (Matrix n n ℍ)).val * Aᴴ = (star V.val) * Aᴴ := rfl
   rw [← hstar, quatL2OpNorm_unitary_mul (star V) Aᴴ, quatL2OpNorm_conjTranspose]
 
 /-- Every unitary matrix in a nonempty quaternionic matrix ring has `ℓ²` operator norm `1`. -/
 theorem quatL2OpNorm_unitary_eq_one {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
-    (U : unitary (Matrix n n ℍ)) : ‖U.1‖ = 1 :=
+    (U : unitary (Matrix n n ℍ)) : ‖U.val‖ = 1 :=
   CStarRing.norm_coe_unitary U
 
 end QuatL2OpNorm
@@ -621,16 +626,18 @@ open scoped Matrix.Norms.QuatL2Operator
 /-- Columns of a unitary matrix are orthonormal under `star u ⬝ᵥ v`. -/
 theorem unitary_col_dotProduct {n α : Type*} [Fintype n] [DecidableEq n]
     [Semiring α] [StarRing α] (U : unitary (Matrix n n α)) (j k : n) :
-    star (U.1.col j) ⬝ᵥ U.1.col k = if j = k then 1 else 0 := by
-  have h : (U.1ᴴ * U.1) j k = (1 : Matrix n n α) j k := by rw [← star_eq_conjTranspose, U.2.1]
+    star (U.val.col j) ⬝ᵥ U.val.col k = if j = k then 1 else 0 := by
+  have h : (U.valᴴ * U.val) j k = (1 : Matrix n n α) j k := by
+    rw [← star_eq_conjTranspose, U.property.1]
   simpa [dotProduct, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.col_apply,
     Matrix.one_apply] using h
 
 /-- Rows of a unitary matrix are orthonormal under `u ⬝ᵥ star v`. -/
 theorem unitary_row_dotProduct {n α : Type*} [Fintype n] [DecidableEq n]
     [Semiring α] [StarRing α] (U : unitary (Matrix n n α)) (i k : n) :
-    U.1.row i ⬝ᵥ star (U.1.row k) = if i = k then 1 else 0 := by
-  have h : (U.1 * U.1ᴴ) i k = (1 : Matrix n n α) i k := by rw [← star_eq_conjTranspose, U.2.2]
+    U.val.row i ⬝ᵥ star (U.val.row k) = if i = k then 1 else 0 := by
+  have h : (U.val * U.valᴴ) i k = (1 : Matrix n n α) i k := by
+    rw [← star_eq_conjTranspose, U.property.2]
   simpa [dotProduct, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.row_apply,
     Matrix.one_apply] using h
 
@@ -689,7 +696,7 @@ antitone and nonnegative. -/
 theorem exists_unitary_mul_diagonal_mul_unitary_quaternion :
     ∀ {n : ℕ} (A : Matrix (Fin n) (Fin n) ℍ),
       ∃ (U V : unitary (Matrix (Fin n) (Fin n) ℍ)) (d : Fin n → ℝ),
-        Antitone d ∧ (∀ i, 0 ≤ d i) ∧ A = U.1 * diagonal (fun i ↦ (d i : ℍ)) * V.1
+        Antitone d ∧ (∀ i, 0 ≤ d i) ∧ A = U.val * diagonal (fun i ↦ (d i : ℍ)) * V.val
   | 0, A =>
       ⟨1, 1, 0, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i, Matrix.ext fun i ↦ Fin.elim0 i⟩
   | n + 1, A => by
@@ -708,24 +715,24 @@ theorem exists_unitary_mul_diagonal_mul_unitary_quaternion :
         TauCeti.exists_quaternionUnitaryIsometry_apply_single_eq (0 : Fin (n + 1)) hu₁
       obtain ⟨U₁, hU₁⟩ :=
         TauCeti.exists_quaternionUnitaryIsometry_apply_single_eq (0 : Fin (n + 1)) hv₁
-      have hV₁_vec : V₁.1 *ᵥ Pi.single 0 1 = u₁.ofLp := by
+      have hV₁_vec : V₁.val *ᵥ Pi.single 0 1 = u₁.ofLp := by
         simpa [TauCeti.quaternionUnitaryIsometry_apply] using congrArg WithLp.ofLp hV₁
-      have hU₁_vec : U₁.1 *ᵥ Pi.single 0 1 = v₁.ofLp := by
+      have hU₁_vec : U₁.val *ᵥ Pi.single 0 1 = v₁.ofLp := by
         simpa [TauCeti.quaternionUnitaryIsometry_apply] using congrArg WithLp.ofLp hU₁
-      set B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ := U₁.1ᴴ * A * V₁.1
+      set B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ := U₁.valᴴ * A * V₁.val
       have hB_norm : ‖B‖ = σ₁ := by
-        have hU₁s : U₁.1ᴴ = (star U₁ : unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ)).1 := rfl
-        rw [show B = (U₁.1ᴴ * A) * V₁.1 from rfl, quatL2OpNorm_mul_unitary, hU₁s,
+        have hU₁s : U₁.valᴴ = (star U₁ : unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ)).val := rfl
+        rw [show B = (U₁.valᴴ * A) * V₁.val from rfl, quatL2OpNorm_mul_unitary, hU₁s,
           quatL2OpNorm_unitary_mul]
       have hB_col0 : B *ᵥ Pi.single 0 1 = σ₁ • Pi.single (0 : Fin (n + 1)) (1 : ℍ) := by
         calc B *ᵥ Pi.single 0 1
-            = U₁.1ᴴ *ᵥ (A *ᵥ (V₁.1 *ᵥ Pi.single 0 1)) := by
-                rw [show B = U₁.1ᴴ * A * V₁.1 from rfl, mulVec_mulVec, mulVec_mulVec]
-          _ = U₁.1ᴴ *ᵥ (σ₁ • (U₁.1 *ᵥ Pi.single 0 1)) := by
+            = U₁.valᴴ *ᵥ (A *ᵥ (V₁.val *ᵥ Pi.single 0 1)) := by
+                rw [show B = U₁.valᴴ * A * V₁.val from rfl, mulVec_mulVec, mulVec_mulVec]
+          _ = U₁.valᴴ *ᵥ (σ₁ • (U₁.val *ᵥ Pi.single 0 1)) := by
                 rw [hV₁_vec, hU₁_vec]; simp [v₁, smul_smul, hσ_pos.ne']
-          _ = σ₁ • (U₁.1ᴴ *ᵥ (U₁.1 *ᵥ Pi.single 0 1)) := mulVec_smul _ _ _
+          _ = σ₁ • (U₁.valᴴ *ᵥ (U₁.val *ᵥ Pi.single 0 1)) := mulVec_smul _ _ _
           _ = σ₁ • Pi.single 0 1 := by
-                rw [mulVec_mulVec, ← star_eq_conjTranspose, U₁.2.1, one_mulVec]
+                rw [mulVec_mulVec, ← star_eq_conjTranspose, U₁.property.1, one_mulVec]
       have hB00 : B 0 0 = (σ₁ : ℍ) := by
         simpa [mulVec_single, Quaternion.coe_mul_eq_smul, Algebra.smul_def] using
           congrFun hB_col0 0
@@ -768,35 +775,35 @@ theorem exists_unitary_mul_diagonal_mul_unitary_quaternion :
       obtain ⟨U', V', d', hanti', hd', hB'eq⟩ :=
         exists_unitary_mul_diagonal_mul_unitary_quaternion B'
       have hd'_le : ∀ i : Fin n, d' i ≤ σ₁ := fun i ↦ by
-        have hdiag : diagonal (fun k ↦ (d' k : ℍ)) = U'.1ᴴ * B' * V'.1ᴴ := by
+        have hdiag : diagonal (fun k ↦ (d' k : ℍ)) = U'.valᴴ * B' * V'.valᴴ := by
           calc diagonal (fun k ↦ (d' k : ℍ))
-              = (U'.1ᴴ * U'.1) * diagonal (fun k ↦ (d' k : ℍ)) * (V'.1 * V'.1ᴴ) := by
-                  rw [← star_eq_conjTranspose U'.1, ← star_eq_conjTranspose V'.1,
-                    U'.2.1, V'.2.2, one_mul, mul_one]
-            _ = U'.1ᴴ * B' * V'.1ᴴ := by simp only [mul_assoc, hB'eq]
-        have hU's : U'.1ᴴ = (star U' : unitary (Matrix (Fin n) (Fin n) ℍ)).1 := rfl
-        have hV's : V'.1ᴴ = (star V' : unitary (Matrix (Fin n) (Fin n) ℍ)).1 := rfl
+              = (U'.valᴴ * U'.val) * diagonal (fun k ↦ (d' k : ℍ)) * (V'.val * V'.valᴴ) := by
+                  rw [← star_eq_conjTranspose U'.val, ← star_eq_conjTranspose V'.val,
+                    U'.property.1, V'.property.2, one_mul, mul_one]
+            _ = U'.valᴴ * B' * V'.valᴴ := by simp only [mul_assoc, hB'eq]
+        have hU's : U'.valᴴ = (star U' : unitary (Matrix (Fin n) (Fin n) ℍ)).val := rfl
+        have hV's : V'.valᴴ = (star V' : unitary (Matrix (Fin n) (Fin n) ℍ)).val := rfl
         have hnorm_d : ‖diagonal (fun k ↦ (d' k : ℍ))‖ ≤ σ₁ := by
           rw [hdiag, hU's, hV's, quatL2OpNorm_mul_unitary, quatL2OpNorm_unitary_mul]; exact hB'_norm
         simpa [abs_of_nonneg (hd' i)] using
           (norm_apply_le_quatL2OpNorm (diagonal (fun k ↦ (d' k : ℍ))) i i).trans hnorm_d
       set d : Fin (n + 1) → ℝ := Fin.cons σ₁ d'
       set U : unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ) :=
-        U₁ * ⟨blockOne U'.1, blockOne_mem_unitary U'.2⟩
+        U₁ * ⟨blockOne U'.val, blockOne_mem_unitary U'.property⟩
       set V : unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ) :=
-        ⟨blockOne V'.1, blockOne_mem_unitary V'.2⟩ * star V₁
+        ⟨blockOne V'.val, blockOne_mem_unitary V'.property⟩ * star V₁
       refine ⟨U, V, d, antitone_cons hanti' hd'_le, Fin.cases hσ_pos.le hd', ?_⟩
-      have hB_eq : B = blockOne U'.1 * diagonal (fun i ↦ (d i : ℍ)) * blockOne V'.1 := by
+      have hB_eq : B = blockOne U'.val * diagonal (fun i ↦ (d i : ℍ)) * blockOne V'.val := by
         have hdiag_cons :
             (fun i : Fin (n + 1) ↦ (d i : ℍ)) = Fin.cons (σ₁ : ℍ) (fun k ↦ (d' k : ℍ)) :=
           funext (Fin.cases (by simp [d]) fun k ↦ by simp [d])
         rw [hdiag_cons, blockOne_mul_diagonal_mul_blockOne, ← hB'eq]
         exact matrix_succ_ext hB00 hB0j hBi0 fun _ _ ↦ rfl
-      calc A = U₁.1 * B * V₁.1ᴴ := by
+      calc A = U₁.val * B * V₁.valᴴ := by
             simp only [B, mul_assoc]
-            rw [← star_eq_conjTranspose V₁.1, V₁.2.2, mul_one, ← mul_assoc U₁.1,
-              ← star_eq_conjTranspose U₁.1, U₁.2.2, one_mul]
-        _ = U.1 * diagonal (fun i ↦ (d i : ℍ)) * V.1 := by
+            rw [← star_eq_conjTranspose V₁.val, V₁.property.2, mul_one, ← mul_assoc U₁.val,
+              ← star_eq_conjTranspose U₁.val, U₁.property.2, one_mul]
+        _ = U.val * diagonal (fun i ↦ (d i : ℍ)) * V.val := by
             rw [hB_eq]; simp only [U, V, Submonoid.coe_mul, mul_assoc, Unitary.coe_star,
               star_eq_conjTranspose]
 
@@ -805,7 +812,7 @@ decomposition. -/
 theorem exists_unitary_mul_diagonal_mul_conjTranspose_unitary_quaternion {n : ℕ}
     (A : Matrix (Fin n) (Fin n) ℍ) :
     ∃ (U V : unitary (Matrix (Fin n) (Fin n) ℍ)) (d : Fin n → ℝ),
-      Antitone d ∧ (∀ i, 0 ≤ d i) ∧ A = U.1 * diagonal (fun i ↦ (d i : ℍ)) * V.1ᴴ := by
+      Antitone d ∧ (∀ i, 0 ≤ d i) ∧ A = U.val * diagonal (fun i ↦ (d i : ℍ)) * V.valᴴ := by
   obtain ⟨U, V, d, hanti, hd, hA⟩ := exists_unitary_mul_diagonal_mul_unitary_quaternion A
   exact ⟨U, star V, d, hanti, hd, by simpa [Matrix.star_eq_conjTranspose] using hA⟩
 
@@ -814,7 +821,7 @@ value `d 0`. -/
 theorem quatL2OpNorm_eq_svd_zero {n : ℕ} [NeZero n] {A : Matrix (Fin n) (Fin n) ℍ}
     {U V : unitary (Matrix (Fin n) (Fin n) ℍ)} {d : Fin n → ℝ}
     (hanti : Antitone d) (hd : ∀ i, 0 ≤ d i)
-    (hA : A = U.1 * diagonal (fun i ↦ (d i : ℍ)) * V.1) : ‖A‖ = d 0 := by
+    (hA : A = U.val * diagonal (fun i ↦ (d i : ℍ)) * V.val) : ‖A‖ = d 0 := by
   rw [hA, quatL2OpNorm_mul_unitary, quatL2OpNorm_unitary_mul, quatL2OpNorm_diagonal_real]
   refine le_antisymm ?_ ?_
   · rw [pi_norm_le_iff_of_nonneg (hd 0)]
@@ -825,8 +832,8 @@ theorem quatL2OpNorm_eq_svd_zero {n : ℕ} [NeZero n] {A : Matrix (Fin n) (Fin n
 the rows of `V`. -/
 theorem eq_sum_vecMulVec_of_unitary_mul_diagonal_mul_unitary {n : ℕ}
     {A : Matrix (Fin n) (Fin n) ℍ} {U V : unitary (Matrix (Fin n) (Fin n) ℍ)} {d : Fin n → ℝ}
-    (hA : A = U.1 * diagonal (fun i ↦ (d i : ℍ)) * V.1) :
-    A = ∑ i : Fin n, (d i : ℍ) • vecMulVec (U.1.col i) (V.1.row i) := by
+    (hA : A = U.val * diagonal (fun i ↦ (d i : ℍ)) * V.val) :
+    A = ∑ i : Fin n, (d i : ℍ) • vecMulVec (U.val.col i) (V.val.row i) := by
   rw [hA]
   refine Matrix.ext fun r s ↦ ?_
   rw [Matrix.mul_apply]
@@ -839,8 +846,8 @@ theorem eq_sum_vecMulVec_of_unitary_mul_diagonal_mul_unitary {n : ℕ}
 and the conjugate columns of `V`. -/
 theorem eq_sum_vecMulVec_of_unitary_mul_diagonal_mul_conjTranspose_unitary {n : ℕ}
     {A : Matrix (Fin n) (Fin n) ℍ} {U V : unitary (Matrix (Fin n) (Fin n) ℍ)} {d : Fin n → ℝ}
-    (hA : A = U.1 * diagonal (fun i ↦ (d i : ℍ)) * V.1ᴴ) :
-    A = ∑ i : Fin n, (d i : ℍ) • vecMulVec (U.1.col i) (star (V.1.col i)) := by
+    (hA : A = U.val * diagonal (fun i ↦ (d i : ℍ)) * V.valᴴ) :
+    A = ∑ i : Fin n, (d i : ℍ) • vecMulVec (U.val.col i) (star (V.val.col i)) := by
   have h := eq_sum_vecMulVec_of_unitary_mul_diagonal_mul_unitary
     (U := U) (V := star V) (d := d) (by simpa [Matrix.star_eq_conjTranspose] using hA)
   refine h.trans (Finset.sum_congr rfl fun i _ ↦ ?_)

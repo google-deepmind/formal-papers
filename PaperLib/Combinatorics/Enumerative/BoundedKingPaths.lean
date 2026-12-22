@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.Enumerative.Motzkin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Fintype.Pi
@@ -20,16 +21,19 @@ import Mathlib.Tactic.Ring
 /-!
 # Motzkin Numbers, Motzkin Meanders, and Bounded King Lattice Paths
 
-This module defines the Motzkin numbers `M_k` (OEIS A001006), proves that they enumerate Motzkin
-lattice paths of length `k` (step sequences in `{-1, 0, 1}` with nonnegative partial sums ending
-at height `0`), establishes the meander recurrence `a_{k+1} + M_k = 3 a_k` and closed-form sum for
-Motzkin meanders (step sequences in `{-1, 0, 1}` with nonnegative partial sums), and proves the
-exact formula for the number of length-`n` bounded king paths in an `n × n` grid
-`c : Fin n → Fin n` satisfying `|c(r + 1) - c(r)| ≤ 1`, all under standard Lean axioms.
+This module reuses the canonical Motzkin numbers `Nat.motzkin` (OEIS A001006) from
+`PaperLib.Combinatorics.Enumerative.Motzkin` (via the reducible abbreviation
+`PaperLib.BoundedKingPath.motzkin`), proves that they enumerate Motzkin lattice paths of length `k`
+(step sequences in `{-1, 0, 1}` with nonnegative partial sums ending at height `0`), establishes the
+meander recurrence `a_{k+1} + M_k = 3 a_k` and closed-form sum for Motzkin meanders (step sequences
+in `{-1, 0, 1}` with nonnegative partial sums), and proves the exact formula for the number of
+length-`n` bounded king paths in an `n × n` grid `c : Fin n → Fin n` satisfying
+`|c(r + 1) - c(r)| ≤ 1`, all under standard Lean axioms.
 
 ## Main definitions
 
-* `PaperLib.BoundedKingPath.motzkin`: the `k`-th Motzkin number `M_k`.
+* `PaperLib.BoundedKingPath.motzkin`: reducible abbreviation for `Nat.motzkin`, the `k`-th Motzkin
+  number `M_k`.
 * `PaperLib.BoundedKingPath.IsMotzkinMeander`: predicate that a step sequence `Fin k → ℤ` uses
   steps in `{-1, 0, 1}` and has nonnegative prefix sums.
 * `PaperLib.BoundedKingPath.IsMotzkinPath`: predicate that a Motzkin meander has total sum `0`.
@@ -54,6 +58,8 @@ exact formula for the number of length-`n` bounded king paths in an `n × n` gri
   **23** (1977), no. 3, 291–301, doi:10.1016/0097-3165(77)90020-6.
 * S. Mertens and C. Moore, "Exact site percolation thresholds using commuting transfer matrices",
   *Physical Review E* **106** (2022), 024110, doi:10.1103/PhysRevE.106.024110.
+* Daniel García Solla, *On the time complexity analysis of numerical percolation threshold
+  estimation*, arXiv:2410.11874 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,38 +68,33 @@ namespace PaperLib.BoundedKingPath
 
 open Finset
 
-/-- The `k`-th Motzkin number `M_k` (OEIS A001006), defined by `M_0 = 1` and the Catalan-like
-first-return recurrence `M_{n+1} = M_n + ∑_{i=0}^{n-1} M_i M_{n-1-i}`. -/
-def motzkin : ℕ → ℕ
-  | 0 => 1
-  | n + 1 =>
-    motzkin n + (range n).attach.sum fun ⟨i, hi⟩ ↦
-      have : i < n + 1 := _root_.Nat.lt_succ_of_lt (mem_range.mp hi)
-      have : n - 1 - i < n + 1 := by omega
-      motzkin i * motzkin (n - 1 - i)
+/-- The `k`-th Motzkin number `M_k` (OEIS A001006), reusing the canonical `Nat.motzkin` from
+`PaperLib.Combinatorics.Enumerative.Motzkin`. -/
+abbrev motzkin : ℕ → ℕ := Nat.motzkin
 
-@[simp]
-theorem motzkin_zero : motzkin 0 = 1 := by rw [motzkin]
+/-- The zeroth Motzkin number is `1`. -/
+theorem motzkin_zero : motzkin 0 = 1 :=
+  Nat.motzkin_zero
 
 /-- First-return recurrence for Motzkin numbers:
 `motzkin (n + 1) = motzkin n + ∑ i ∈ range n, motzkin i * motzkin (n - 1 - i)`. -/
 theorem motzkin_succ (n : ℕ) :
-    motzkin (n + 1) = motzkin n + ∑ i ∈ range n, motzkin i * motzkin (n - 1 - i) := by
-  conv_lhs => rw [motzkin]
-  congr 1
-  exact sum_attach (range n) fun i ↦ motzkin i * motzkin (n - 1 - i)
+    motzkin (n + 1) = motzkin n + ∑ i ∈ range n, motzkin i * motzkin (n - 1 - i) :=
+  Nat.motzkin_succ n
 
-@[simp]
-theorem motzkin_one : motzkin 1 = 1 := by
-  simp [motzkin_succ]
+/-- The first Motzkin number is `1`. -/
+theorem motzkin_one : motzkin 1 = 1 :=
+  Nat.motzkin_one
 
+/-- The second Motzkin number is `2`. -/
 @[simp]
-theorem motzkin_two : motzkin 2 = 2 := by
-  simp [motzkin_succ]
+theorem motzkin_two : motzkin 2 = 2 :=
+  Nat.motzkin_two
 
+/-- The third Motzkin number is `4`. -/
 @[simp]
-theorem motzkin_three : motzkin 3 = 4 := by
-  simp [motzkin_succ, sum_range_succ]
+theorem motzkin_three : motzkin 3 = 4 :=
+  Nat.motzkin_three
 
 /-- Prefix sum of the first `t` steps of a step sequence `d : Fin k → ℤ`. -/
 @[expose]
@@ -148,7 +149,7 @@ def motzkinPaths (k : ℕ) : Finset (Fin k → Icc (-1 : ℤ) 1) :=
 theorem mem_motzkinMeanders {k : ℕ} {d : Fin k → Icc (-1 : ℤ) 1} :
     d ∈ motzkinMeanders k ↔ IsMotzkinMeander (fun i ↦ (d i : ℤ)) := by
   simp only [motzkinMeanders, IsMotzkinMeander, mem_filter, mem_univ, true_and]
-  exact ⟨fun h ↦ ⟨fun i ↦ (d i).2, h⟩, And.right⟩
+  exact ⟨fun h ↦ ⟨fun i ↦ (d i).property, h⟩, And.right⟩
 
 theorem mem_motzkinPaths {k : ℕ} {d : Fin k → Icc (-1 : ℤ) 1} :
     d ∈ motzkinPaths k ↔ IsMotzkinPath (fun i ↦ (d i : ℤ)) := by
@@ -175,7 +176,7 @@ private lemma stepPrefixSum_snoc_self {k : ℕ} (d : Fin k → ℤ) (a : ℤ) :
   rw [hlast, Fin.snoc_last]
 
 private lemma step_val_bounds (s : Icc (-1 : ℤ) 1) : -1 ≤ (s : ℤ) ∧ (s : ℤ) ≤ 1 :=
-  mem_Icc.mp s.2
+  mem_Icc.mp s.property
 
 /-- The number of Motzkin paths of length `k` equals `motzkin k`. -/
 theorem card_motzkinPaths (k : ℕ) : (motzkinPaths k).card = motzkin k := by
@@ -610,8 +611,8 @@ theorem card_boundedKingPaths_eq_motzkin_sum {n : ℕ} (hn : 2 ≤ n) :
       have hr' := congrArg (fun f : Fin n → Fin n ↦ (f ⟨(i : ℕ) + 1, by omega⟩ : ℤ)) heq
       simp only [Int.toNat_of_nonneg hi1.1, Int.toNat_of_nonneg hi1'.1,
         Int.toNat_of_nonneg hi2.1, Int.toNat_of_nonneg hi2'.1] at hr hr'
-      have hs1 := stepPrefixSum_succ (fun j ↦ (d₁ j : ℤ)) i.2
-      have hs2 := stepPrefixSum_succ (fun j ↦ (d₂ j : ℤ)) i.2
+      have hs1 := stepPrefixSum_succ (fun j ↦ (d₁ j : ℤ)) i.isLt
+      have hs2 := stepPrefixSum_succ (fun j ↦ (d₂ j : ℤ)) i.isLt
       simp only [trajPos] at hr hr'
       linarith
     · intro c hc
@@ -632,9 +633,9 @@ theorem card_boundedKingPaths_eq_motzkin_sum {n : ℕ} (hn : 2 ≤ n) :
       refine ⟨(c ⟨0, by omega⟩, d), mem_filter.mpr ⟨mem_univ _, fun t ht ↦ ?_⟩, funext fun r ↦ ?_⟩
       · dsimp only [inRange]
         rw [htraj t (by omega)]
-        exact ⟨Int.natCast_nonneg _, Int.ofNat_lt.mpr (c ⟨t, by omega⟩).2⟩
+        exact ⟨Int.natCast_nonneg _, Int.ofNat_lt.mpr (c ⟨t, by omega⟩).isLt⟩
       · ext
-        simp [htraj (r : ℕ) r.2]
+        simp [htraj (r : ℕ) r.isLt]
   -- Step 2: reflection symmetry `(exitHigh t).card = (exitLow t).card`
   have hsymm : ∀ t < m, (exitHigh t).card = (exitLow t).card := by
     intro t _
@@ -646,7 +647,7 @@ theorem card_boundedKingPaths_eq_motzkin_sum {n : ℕ} (hn : 2 ≤ n) :
         (n - 1 : ℤ) - trajPos (p.1 : ℕ) p.2 s := by
       intro p s
       have hc : (((n - 1 - (p.1 : ℕ) : ℕ) : ℤ)) = (n : ℤ) - 1 - (p.1 : ℕ) := by
-        have := p.1.2; omega
+        have := p.1.isLt; omega
       have hs : stepPrefixSum (fun i ↦ ((flip p).2 i : ℤ)) s =
           -stepPrefixSum (fun i ↦ (p.2 i : ℤ)) s := by
         simp only [stepPrefixSum, flip, ← sum_neg_distrib]
@@ -663,7 +664,7 @@ theorem card_boundedKingPaths_eq_motzkin_sum {n : ℕ} (hn : 2 ≤ n) :
       have hc : c₁ = c₂ := by
         have h1 := congrArg (fun q ↦ (q.1 : ℕ)) heq
         dsimp [flip] at h1
-        have := c₁.2; have := c₂.2; exact Fin.ext (by omega)
+        have := c₁.isLt; have := c₂.isLt; exact Fin.ext (by omega)
       refine Prod.ext hc (funext fun i ↦ Subtype.ext ?_)
       have hi := congrArg (fun q : Fin n × (Fin m → Icc (-1 : ℤ) 1) ↦ (q.2 i : ℤ)) heq
       simp only [flip] at hi; linarith
@@ -673,7 +674,7 @@ theorem card_boundedKingPaths_eq_motzkin_sum {n : ℕ} (hn : 2 ≤ n) :
       · have := hin s hs; simp only [inRange, hflip_traj] at this ⊢; omega
       · rw [hflip_traj]; omega
       · rcases p with ⟨c, d⟩
-        refine Prod.ext (Fin.ext (by dsimp [flip]; have := c.2; omega))
+        refine Prod.ext (Fin.ext (by dsimp [flip]; have := c.isLt; omega))
           (funext fun i ↦ Subtype.ext (by simp [flip]))
   -- Step 3: `(exitLow t).card = (motzkinMeanders t).card * 3 ^ (m - 1 - t)` for `t < m`
   have hexitLow_card : ∀ t < m,
@@ -745,7 +746,7 @@ theorem card_boundedKingPaths_eq_motzkin_sum {n : ℕ} (hn : 2 ≤ n) :
       refine Prod.ext (funext fun a ↦ Subtype.ext ?_) (funext fun b ↦ Subtype.ext ?_)
       · have hj := congrArg (fun p : Fin n × (Fin m → Icc (-1 : ℤ) 1) ↦
             (p.2 ⟨(Fin.rev a : ℕ), by omega⟩ : ℤ)) heq
-        have hlt : (Fin.rev a : ℕ) < t := (Fin.rev a).2
+        have hlt : (Fin.rev a : ℕ) < t := (Fin.rev a).isLt
         simp only [build, hlt, ↓reduceDIte] at hj
         have hrev : Fin.rev (⟨(Fin.rev a : ℕ), hlt⟩ : Fin t) = a := Fin.rev_rev a
         rw [hrev] at hj
@@ -820,7 +821,7 @@ theorem card_boundedKingPaths_eq_motzkin_sum {n : ℕ} (hn : 2 ≤ n) :
       have hr : r ≤ m ∧ ¬ inRange p r := _root_.Nat.find_spec hex
       have hr0 : r ≠ 0 := by
         intro h0; apply hr.2
-        dsimp only [inRange]; rw [h0]; exact ⟨by simp [trajPos], by simp [trajPos, p.1.2]⟩
+        dsimp only [inRange]; rw [h0]; exact ⟨by simp [trajPos], by simp [trajPos, p.1.isLt]⟩
       have hprev : ∀ s ≤ r - 1, inRange p s := fun s hs ↦
         of_not_not fun hn ↦ _root_.Nat.find_min hex (by omega) ⟨by omega, hn⟩
       have hnot : ¬ inRange p ((r - 1) + 1) := by

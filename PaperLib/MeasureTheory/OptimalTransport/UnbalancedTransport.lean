@@ -48,6 +48,11 @@ transport with linear mass-deviation penalty:
   `MeasureTheory.tendsto_probabilityMeasure_iff_tendsto_unbalancedTransportCost_edist`,
   `MeasureTheory.unbalancedTransportCost_edist_eq_zero_iff`,
   `MeasureTheory.exists_unequal_mass_transportCost_top_unbalancedTransportCost_one_real`.
+
+## References
+
+* Bakytzhan Kurmanbek, Elina Robeva, *Multivariate Super-Resolution without Separation*,
+  arXiv:2210.09979 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

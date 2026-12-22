@@ -5,8 +5,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
 import PaperLib.Dynamics.Flow.PoincareSection
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.ODE.Gronwall
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Lyapunov Comparison Principles, Riccati Quotients, LaSalle Invariance, and Switched Flows
@@ -18,7 +21,7 @@ reusing `NormedSpace.normTangentPos`, `TauCeti.flowOfLipschitz`, and
 ## Main declarations
 
 * `ODE.hasDerivWithinAt_norm_sq`, `ODE.hasDerivWithinAt_norm`: norm right-derivative bridge.
-* `ODE.le_mul_exp_of_hasDerivWithinAt_le_neg_mul`, `ODE.quadraticLyapunov_exp_decay`,
+* `ODE.le_mul_exp_of_hasDerivWithinAt_le_neg_mul_Icc`, `ODE.quadraticLyapunov_exp_decay`,
   `ODE.piecewise_le_mul_exp_of_hasDerivWithinAt`: right-derivative and piecewise Lyapunov decay.
 * `ODE.riccatiComparisonPsi`, `ODE.riccatiThresholdTau`, `ODE.norm_le_riccatiComparisonPsi_mul`:
   Riccati scalar and vector norm comparison principles.
@@ -148,15 +151,6 @@ theorem le_mul_exp_of_hasDerivWithinAt_le_neg_mul_Icc {V V' : ℝ → ℝ} {a b 
     (fun s hs ↦ by linarith [hle s hs]) t ht
   simpa only [gronwallBound_ε0, neg_mul] using h
 
-/-- Right-derivative exponential comparison on `[a, ∞)`. -/
-theorem le_mul_exp_of_hasDerivWithinAt_le_neg_mul {V V' : ℝ → ℝ} {a lam : ℝ}
-    (hV : ContinuousOn V (Ici a))
-    (hVd : ∀ s ∈ Ici a, HasDerivWithinAt V (V' s) (Ici s) s)
-    (hle : ∀ s ∈ Ici a, V' s ≤ -lam * V s) {t : ℝ} (ht : a ≤ t) :
-    V t ≤ V a * Real.exp (-lam * (t - a)) := by
-  simpa only [← neg_mul] using le_mul_exp_of_hasDerivWithinAt_le_neg_mul_Icc
-    (hV.mono Icc_subset_Ici_self) (fun s hs ↦ hVd s hs.1) (fun s hs ↦ hle s hs.1) ⟨ht, le_rfl⟩
-
 /-- Affine right-derivative comparison on `[a, T)`: if `V' s ≤ -μ * V s + c` with `0 < μ`, then
 `V t ≤ V a * exp (-μ * (t - a)) + (c / μ) * (1 - exp (-μ * (t - a)))`. -/
 theorem le_affine_exp_of_hasDerivWithinAt_le_Ico {V V' : ℝ → ℝ} {a T μ c : ℝ}
@@ -215,8 +209,8 @@ theorem quadraticLyapunov_exp_decay {E : Type*} [SeminormedAddCommGroup E]
     calc V' s ≤ -c₃ * ‖p s‖ ^ 2 := hdec s hs
       _ ≤ -c₃ * (V s / c₂) := mul_le_mul_of_nonpos_left hdiv (neg_nonpos.mpr hc₃)
       _ = -(c₃ / c₂) * V s := by ring
-  have hVt : V t ≤ V a * Real.exp (-(c₃ / c₂) * (t - a)) :=
-    le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV hVd hle ht
+  have hVt : V t ≤ V a * Real.exp (-(c₃ / c₂) * (t - a)) := by
+    simpa only [neg_mul] using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV hVd hle ht
   refine ⟨hVt, le_of_sq_le_sq ?_ (by positivity)⟩
   have h1 : c₁ * ‖p t‖ ^ 2 ≤ c₂ * ‖p a‖ ^ 2 * Real.exp (-(c₃ / c₂) * (t - a)) :=
     (hlow t ht).trans (hVt.trans (by gcongr; exact hup a le_rfl))
@@ -224,7 +218,7 @@ theorem quadraticLyapunov_exp_decay {E : Type*} [SeminormedAddCommGroup E]
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hc₁]; linarith
   have hsq_exp : (Real.exp (-(c₃ / (2 * c₂)) * (t - a))) ^ 2 =
       Real.exp (-(c₃ / c₂) * (t - a)) := by
-    rw [← Real.exp_nat_mul]; congr 1; field_simp [hc₂.ne']; ring
+    rw [← Real.exp_natCast_mul]; congr 1; field_simp [hc₂.ne']; ring
   calc ‖p t‖ ^ 2 ≤ (c₂ / c₁) * ‖p a‖ ^ 2 * Real.exp (-(c₃ / c₂) * (t - a)) := h2
     _ = (Real.sqrt (c₂ / c₁) * ‖p a‖ * Real.exp (-(c₃ / (2 * c₂)) * (t - a))) ^ 2 := by
         rw [mul_pow, mul_pow, Real.sq_sqrt (div_pos hc₂ hc₁).le, hsq_exp]
@@ -303,8 +297,9 @@ theorem le_of_hasDerivWithinAt_le_neg_below_barrier {V V' : ℝ → ℝ} {a B μ
         have hVa' : V a' < B := by
           linarith [(div_neg_iff.mp hs0).elim (fun h ↦ by linarith [ha't.1, h.2]) (·.1)]
         exact (hlt_case ha't.1.le hVa' u ha't.2.le).le
-  refine ⟨hall_le t ht, le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV hVd
-    (fun s hs ↦ hdec s hs (hall_le s hs)) ht⟩
+  refine ⟨hall_le t ht, by
+    simpa only [neg_mul] using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV hVd
+      (fun s hs ↦ hdec s hs (hall_le s hs)) ht⟩
 
 /-- **Finite-prefix piecewise exponential decay**: across a monotone schedule `t : ℕ → ℝ`
 (`t 0 = t₀`), if `V` is continuous on `[t₀, t K]` and `V' s ≤ -μ * V s` on each `[t k, t (k + 1))`
@@ -748,7 +743,7 @@ private lemma eq_zero_of_rightDeriv_le_neg {E : Type*} [NormedAddCommGroup E]
     (hWcont : ContinuousOn W K) (hWnonneg : ∀ y ∈ K, 0 ≤ W y) {t : ℝ} (ht : 0 ≤ t) :
     W (z_tilde t) = 0 := by
   have hanti : AntitoneOn V (Ici 0) := fun a ha _ _ hab ↦ by
-    simpa using le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
+    simpa using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
       (hVcont.mono (fun _ hs ↦ ha.trans hs)) (fun s hs ↦ hVd s (ha.trans hs))
       (fun s hs ↦ by
         simpa using (hVle s (ha.trans hs)).trans
@@ -818,7 +813,7 @@ private lemma exists_shiftedLimitCurve_subseq {E : Type*} [NormedAddCommGroup E]
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   obtain ⟨L, φ, hφ, hφ_lim⟩ := CompactSpace.tendsto_subseq
     (fun n : ℕ ↦ fun q : {q : ℚ // 0 ≤ (q : ℝ)} ↦
-      (⟨x (s n + (q : ℝ)), hxK _ (add_nonneg (hs0 n) q.2)⟩ : K))
+      (⟨x (s n + (q : ℝ)), hxK _ (add_nonneg (hs0 n) q.property)⟩ : K))
   let τ : ℕ → ℝ := s ∘ φ
   have hτ0 : ∀ k, 0 ≤ τ k := fun k ↦ hs0 (φ k)
   have hM'pos : 0 < max M 1 := lt_of_lt_of_le zero_lt_one (le_max_right M 1)
@@ -838,7 +833,7 @@ private lemma exists_shiftedLimitCurve_subseq {E : Type*} [NormedAddCommGroup E]
             (by rw [abs_sub_comm, abs_of_pos (sub_pos.mpr hqt)]; linarith) hM'pos
         _ = ε / 3 := by field_simp [hM'pos.ne']
     have hrat :=
-      continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) ⟨q, hq0⟩)
+      continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) ⟨q, hq0⟩)
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hrat.cauchySeq (ε / 3) (by positivity)
     refine ⟨N, fun m hm n hn ↦ ?_⟩
     have hq_dist : dist (x (τ m + (q : ℝ))) (x (τ n + (q : ℝ))) < ε / 3 := hN m hm n hn
@@ -863,7 +858,7 @@ private lemma lasalle_trajectory_setup {E : Type*} [NormedAddCommGroup E] [Norme
   have hVx_cont : ContinuousOn (V ∘ x) (Ici 0) :=
     hV.continuousOn.comp (fun t ht ↦ (hx t ht).continuousAt.continuousWithinAt) (mapsTo_univ _ _)
   have hanti : AntitoneOn (V ∘ x) (Ici 0) := fun s hs t _ hst ↦ by
-    simpa using le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
+    simpa using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
       (hVx_cont.mono (fun _ hr ↦ hs.trans hr)) (fun r hr ↦ hVd r (hs.trans hr))
       (fun r hr ↦ by simpa using (hVd_le r (hs.trans hr)).trans (neg_nonpos.mpr (hW_nonneg _)))
       hst

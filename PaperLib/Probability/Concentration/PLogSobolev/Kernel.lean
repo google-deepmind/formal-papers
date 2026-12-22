@@ -104,6 +104,11 @@ governing `p`-log-Sobolev energies of reversible Markov semigroups and birth–d
   `PaperLib.ProbabilityTheory.exists_pLogSobolevKernel_pos_and_eq_zero`,
   `PaperLib.ProbabilityTheory.exists_mem_and_notMem_bartheRobertoSeq`: Barthe–Roberto variational
   cost and `[Nontrivial]` separation witnesses.
+
+## References
+
+* Bartłomiej Polaczyk, *$P$-log-Sobolev inequalities on $\mathbb{N}$*, arXiv:2309.01263 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

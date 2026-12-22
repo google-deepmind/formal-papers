@@ -28,6 +28,8 @@ with `(G.cliqueFinset m).card` and proves Zykov's symmetrization inequality and 
 ## References
 
 - A. A. Zykov, *On some properties of linear complexes*, Mat. Sb. (N.S.) **24(66)** (1949), 163–188.
+* Xiutao Zhu, Yaojun Chen, *Extremal problems for a matching and any other graph*,
+  arXiv:2307.11983 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,20 +102,20 @@ private lemma card_cliqueFinset_comap_top {V : Type*} [Fintype V] [DecidableEq V
   rw [elemSymm, card_eq_sum_card_fiberwise (f := fun s : Finset V ↦ s.image c)
     (t := (univ : Finset (Fin ℓ)).powersetCard m)]
   · refine sum_congr rfl fun I hI ↦ ?_; rw [mem_powersetCard] at hI
-    have hPi_card : Fintype.card ((i : I) → {v : V // c v = i.1}) =
+    have hPi_card : Fintype.card ((i : I) → {v : V // c v = i.val}) =
         ∏ i ∈ I, (univ.filter (fun v ↦ c v = i)).card := by
       rw [Fintype.card_pi, ← prod_attach I (fun i ↦ (univ.filter (fun v ↦ c v = i)).card)]
       exact prod_congr rfl fun i _ ↦ Fintype.card_subtype _
     rw [← hPi_card, ← card_univ]; refine card_bij (fun s hs ↦ fun i : I ↦
-        have hi_mem : i.1 ∈ s.image c := (mem_filter.mp hs).2 ▸ i.2
+        have hi_mem : i.val ∈ s.image c := (mem_filter.mp hs).2 ▸ i.property
         ⟨Classical.choose (mem_image.mp hi_mem), (Classical.choose_spec (mem_image.mp hi_mem)).2⟩)
       (fun _ _ ↦ mem_univ _) ?_ ?_
     · intro s₁ hs₁ s₂ hs₂ hEq
       have hsub {sₐ sᵦ : Finset V} (ha : sₐ ∈ (Gc.cliqueFinset m).filter (fun s ↦ s.image c = I))
           (hb_img : sᵦ.image c = I)
           (hfg : ∀ k : I,
-            (Classical.choose (mem_image.mp (by rw [(mem_filter.mp ha).2]; exact k.2)) : V) =
-            Classical.choose (mem_image.mp (by rw [hb_img]; exact k.2))) : sₐ ⊆ sᵦ := by
+            (Classical.choose (mem_image.mp (by rw [(mem_filter.mp ha).2]; exact k.property)) : V) =
+            Classical.choose (mem_image.mp (by rw [hb_img]; exact k.property))) : sₐ ⊆ sᵦ := by
         rcases mem_filter.mp ha with ⟨ha_cl, ha_img⟩
         intro x hx; have hcx : c x ∈ I := ha_img ▸ mem_image_of_mem c hx
         have hsp := Classical.choose_spec (mem_image.mp (by rw [ha_img]; exact hcx))
@@ -122,19 +124,20 @@ private lemma card_cliqueFinset_comap_top {V : Type*} [Fintype V] [DecidableEq V
       exact le_antisymm
         (hsub hs₁ (mem_filter.mp hs₂).2 fun k ↦ congrArg Subtype.val (congrFun hEq k))
         (hsub hs₂ (mem_filter.mp hs₁).2 fun k ↦ (congrArg Subtype.val (congrFun hEq k)).symm)
-    · intro f _; let s : Finset V := univ.image fun i : I ↦ (f i).1
-      have hg_inj : Function.Injective (fun i : I ↦ (f i).1) := fun i₁ i₂ hEq ↦
-        Subtype.ext ((f i₁).2.symm.trans ((congrArg c hEq).trans (f i₂).2))
+    · intro f _; let s : Finset V := univ.image fun i : I ↦ (f i).val
+      have hg_inj : Function.Injective (fun i : I ↦ (f i).val) := fun i₁ i₂ hEq ↦
+        Subtype.ext ((f i₁).property.symm.trans ((congrArg c hEq).trans (f i₂).property))
       have hs_card : s.card = m := by
         rw [card_image_of_injective _ hg_inj, card_univ, Fintype.card_coe, hI.2]
       have hs_img : s.image c = I := by
         ext k; simp only [s, mem_image, mem_univ, true_and, exists_exists_eq_and]
-        exact ⟨fun ⟨i, hi⟩ ↦ by rw [← hi, (f i).2]; exact i.2, fun hk ↦ ⟨⟨k, hk⟩, (f ⟨k, hk⟩).2⟩⟩
+        exact ⟨fun ⟨i, hi⟩ ↦ by rw [← hi, (f i).property]; exact i.property, fun hk ↦ ⟨⟨k, hk⟩,
+            (f ⟨k, hk⟩).property⟩⟩
       have hs_inj : Set.InjOn c (s : Set V) := by rw [← card_image_iff, hs_img, hs_card, hI.2]
       refine ⟨s, mem_filter.mpr ⟨(hmem_iff s).mpr ⟨hs_card, hs_inj⟩, hs_img⟩, ?_⟩
       funext i; apply Subtype.ext
-      have hspec := Classical.choose_spec (mem_image.mp (by rw [hs_img]; exact i.2))
-      exact hs_inj hspec.1 (mem_image.mpr ⟨i, mem_univ i, rfl⟩) (hspec.2.trans (f i).2.symm)
+      have hspec := Classical.choose_spec (mem_image.mp (by rw [hs_img]; exact i.property))
+      exact hs_inj hspec.1 (mem_image.mpr ⟨i, mem_univ i, rfl⟩) (hspec.2.trans (f i).property.symm)
   · intro s hs; rcases (hmem_iff s).mp (Finset.mem_coe.mp hs) with ⟨hcard, hinj⟩
     rw [Finset.mem_coe, mem_powersetCard]
     exact ⟨subset_univ _, (card_image_of_injOn hinj).trans hcard⟩
@@ -275,30 +278,32 @@ private lemma exists_perm_of_isBalancedTuple {ℓ : ℕ} {a b : Fin ℓ → ℕ}
     let eC : {i : Fin ℓ // i ∉ Sb} ≃ {i : Fin ℓ // i ∉ Sa} :=
       Fintype.equivOfCardEq (by simp [Fintype.card_subtype_compl, hcard_S])
     let σ : Equiv.Perm (Fin ℓ) :=
-      { toFun := fun i ↦ if hi : i ∈ Sb then (eS ⟨i, hi⟩).1 else (eC ⟨i, hi⟩).1
-        invFun := fun i ↦ if hi : i ∈ Sa then (eS.symm ⟨i, hi⟩).1 else (eC.symm ⟨i, hi⟩).1
+      { toFun := fun i ↦ if hi : i ∈ Sb then (eS ⟨i, hi⟩).val else (eC ⟨i, hi⟩).val
+        invFun := fun i ↦ if hi : i ∈ Sa then (eS.symm ⟨i, hi⟩).val else (eC.symm ⟨i, hi⟩).val
         left_inv := fun i ↦ by
           by_cases hi : i ∈ Sb
-          · simp only [hi, ↓reduceDIte, (eS ⟨i, hi⟩).2, Subtype.coe_eta, Equiv.symm_apply_apply]
-          · simp only [hi, (eC ⟨i, hi⟩).2, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
+          · simp only [hi, ↓reduceDIte,
+              (eS ⟨i, hi⟩).property, Subtype.coe_eta, Equiv.symm_apply_apply]
+          · simp only [hi, (eC ⟨i, hi⟩).property, ↓reduceDIte, Subtype.coe_eta,
+              Equiv.symm_apply_apply]
         right_inv := fun i ↦ by
           by_cases hi : i ∈ Sa
-          · simp only [hi, ↓reduceDIte, (eS.symm ⟨i, hi⟩).2, Subtype.coe_eta,
+          · simp only [hi, ↓reduceDIte, (eS.symm ⟨i, hi⟩).property, Subtype.coe_eta,
               Equiv.apply_symm_apply]
-          · simp only [hi, (eC.symm ⟨i, hi⟩).2, ↓reduceDIte, Subtype.coe_eta,
+          · simp only [hi, (eC.symm ⟨i, hi⟩).property, ↓reduceDIte, Subtype.coe_eta,
               Equiv.apply_symm_apply] }
     refine ⟨σ, fun i ↦ ?_⟩
     by_cases hi : i ∈ Sb
     · have hbi : b i = qb + 1 := (mem_filter.mp hi).2
-      have hai : a (σ i) = qa + 1 := by simpa [σ, hi] using (mem_filter.mp (eS ⟨i, hi⟩).2).2
+      have hai : a (σ i) = qa + 1 := by simpa [σ, hi] using (mem_filter.mp (eS ⟨i, hi⟩).property).2
       omega
     · have hbi : b i = qb := (hrb i).resolve_right fun h ↦ hi (mem_filter.mpr ⟨mem_univ i, h⟩)
       have hai : a (σ i) = qa := (hra (σ i)).resolve_right fun h ↦
-        (eC ⟨i, hi⟩).2 (mem_filter.mpr ⟨mem_univ _, by simpa [σ, hi] using h⟩)
+        (eC ⟨i, hi⟩).property (mem_filter.mpr ⟨mem_univ _, by simpa [σ, hi] using h⟩)
       omega
 
 private def turanProfile (n ℓ : ℕ) : Fin ℓ → ℕ :=
-  fun i ↦ (univ.filter (fun v : Fin n ↦ v.1 % ℓ = i.1)).card
+  fun i ↦ (univ.filter (fun v : Fin n ↦ v.val % ℓ = i.val)).card
 
 private lemma card_fiber_color_sum {V : Type*} [Fintype V] {ℓ : ℕ} (c : V → Fin ℓ) :
     ∑ i : Fin ℓ, (univ.filter (fun v ↦ c v = i)).card = Fintype.card V := by
@@ -311,34 +316,35 @@ private lemma card_fiber_color_sum {V : Type*} [Fintype V] {ℓ : ℕ} (c : V �
 
 private lemma turanProfile_sum (n ℓ : ℕ) (hℓ : 0 < ℓ) : ∑ i : Fin ℓ, turanProfile n ℓ i = n := by
   simpa [turanProfile, Fin.ext_iff] using
-    card_fiber_color_sum (fun v : Fin n ↦ (⟨v.1 % ℓ, Nat.mod_lt v.1 hℓ⟩ : Fin ℓ))
+    card_fiber_color_sum (fun v : Fin n ↦ (⟨v.val % ℓ, Nat.mod_lt v.val hℓ⟩ : Fin ℓ))
 
 private lemma turanProfile_isBalanced (n ℓ : ℕ) : IsBalancedTuple (turanProfile n ℓ) := by
   intro i j; have hℓ : 0 < ℓ := Nat.pos_of_ne_zero (fun h ↦ by subst h; exact i.elim0)
   have hlb : n / ℓ ≤ turanProfile n ℓ j := by
     dsimp only [turanProfile]; rw [← Fintype.card_fin (n / ℓ), ← card_univ]
-    refine card_le_card_of_injOn (fun q : Fin (n / ℓ) ↦ ⟨q.1 * ℓ + j.1, by
-        have hq1 : (q.1 + 1) * ℓ ≤ n := (Nat.mul_le_mul_right ℓ q.2).trans (Nat.div_mul_le_self n ℓ)
-        have hq2 : q.1 * ℓ + ℓ ≤ n := by linarith
-        have := j.2; omega⟩)
+    refine card_le_card_of_injOn (fun q : Fin (n / ℓ) ↦ ⟨q.val * ℓ + j.val, by
+        have hq1 : (q.val + 1) * ℓ ≤ n :=
+            (Nat.mul_le_mul_right ℓ q.isLt).trans (Nat.div_mul_le_self n ℓ)
+        have hq2 : q.val * ℓ + ℓ ≤ n := by linarith
+        have := j.isLt; omega⟩)
       (fun _ _ ↦ mem_filter.mpr ⟨mem_univ _, by rw [Nat.mul_add_mod_self_right,
-        Nat.mod_eq_of_lt j.2]⟩)
+        Nat.mod_eq_of_lt j.isLt]⟩)
       (fun q₁ _ q₂ _ hEq ↦ Fin.ext <| Nat.eq_of_mul_eq_mul_right hℓ
         (by have := congrArg Fin.val hEq; dsimp only at this; omega))
   have hub : turanProfile n ℓ i ≤ n / ℓ + 1 := by
     dsimp only [turanProfile]; rw [← Fintype.card_fin (n / ℓ + 1), ← card_univ]
     refine card_le_card_of_injOn (fun v : Fin n ↦
-        ⟨v.1 / ℓ, Nat.lt_succ_of_le (Nat.div_le_div_right (Nat.le_of_lt v.2))⟩)
+        ⟨v.val / ℓ, Nat.lt_succ_of_le (Nat.div_le_div_right (Nat.le_of_lt v.isLt))⟩)
       (fun _ _ ↦ mem_univ _) (fun v₁ hv₁ v₂ hv₂ hEq ↦ Fin.ext <| by
-        have hdiv : v₁.1 / ℓ = v₂.1 / ℓ := congrArg Fin.val hEq
-        rw [← Nat.div_add_mod v₁.1 ℓ, ← Nat.div_add_mod v₂.1 ℓ, hdiv,
+        have hdiv : v₁.val / ℓ = v₂.val / ℓ := congrArg Fin.val hEq
+        rw [← Nat.div_add_mod v₁.val ℓ, ← Nat.div_add_mod v₂.val ℓ, hdiv,
           (mem_filter.mp hv₁).2, (mem_filter.mp hv₂).2])
   omega
 
 private lemma copyCount_top_turanGraph_eq_elemSymm (n ℓ m : ℕ) (hℓ : 0 < ℓ) :
     (turanGraph n ℓ).copyCount (⊤ : SimpleGraph (Fin m)) = elemSymm ℓ m (turanProfile n ℓ) := by
   classical
-  let c : Fin n → Fin ℓ := fun v ↦ ⟨v.1 % ℓ, Nat.mod_lt v.1 hℓ⟩
+  let c : Fin n → Fin ℓ := fun v ↦ ⟨v.val % ℓ, Nat.mod_lt v.val hℓ⟩
   have hT_eq : turanGraph n ℓ = SimpleGraph.comap c (⊤ : SimpleGraph (Fin ℓ)) := by
     ext u v; simp [turanGraph_adj, c, Fin.ext_iff]
   rw [copyCount_top_eq_card_cliqueFinset]; have hcl : (turanGraph n ℓ).cliqueFinset m =
@@ -386,8 +392,8 @@ private lemma elemSymm_lt_turanProfile_of_not_isBalanced {ℓ m : ℕ} (hm : 2 �
         (turanProfile_isBalanced (∑ r, a' r) ℓ) ((turanProfile_sum (∑ r, a' r) ℓ hℓ_pos).symm)
       have hpos_all : ∀ r : Fin ℓ, 1 ≤ a' r := fun r ↦ by
         have h1 := hσ (σ.symm r); rw [Equiv.apply_symm_apply] at h1; rw [h1]
-        dsimp only [turanProfile]; exact card_pos.mpr ⟨⟨(σ.symm r).1, by omega⟩,
-          mem_filter.mpr ⟨mem_univ _, Nat.mod_eq_of_lt (σ.symm r).2⟩⟩
+        dsimp only [turanProfile]; exact card_pos.mpr ⟨⟨(σ.symm r).val, by omega⟩,
+          mem_filter.mpr ⟨mem_univ _, Nat.mod_eq_of_lt (σ.symm r).isLt⟩⟩
       obtain ⟨r₀, hr₀⟩ : ∃ r₀, m = r₀ + 2 := ⟨m - 2, by omega⟩; let U := (univ.erase j).erase i
       have hU_card : r₀ ≤ U.card := by
         rw [card_erase_of_mem (mem_erase.mpr ⟨hij, mem_univ i⟩), card_erase_of_mem (mem_univ j),
@@ -457,7 +463,7 @@ private noncomputable def fiberEquiv {α : Type*} [Fintype α] {ℓ : ℕ}
     ⟨f v, Fintype.equivFinOfCardEq (Fintype.card_coe _) ⟨v, mem_filter.mpr ⟨mem_univ v, rfl⟩⟩⟩
   Equiv.ofBijective toF ((Fintype.bijective_iff_injective_and_card toF).mpr
     ⟨Function.LeftInverse.injective
-      (g := fun p ↦ ((Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm p.2).1)
+      (g := fun p ↦ ((Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm p.2).val)
       (fun v ↦ by simp [toF]), by simp [hsum]⟩)
 
 private lemma nonempty_iso_turanGraph_of_comap_top {V : Type*} [Fintype V] {ℓ : ℕ} (hℓ : 0 < ℓ)
@@ -470,7 +476,7 @@ private lemma nonempty_iso_turanGraph_of_comap_top {V : Type*} [Fintype V] {ℓ 
   have ha_sum : ∑ i : Fin ℓ, a i = n := card_fiber_color_sum c
   obtain ⟨σ, hσ⟩ := exists_perm_of_isBalancedTuple hbal (turanProfile_isBalanced n ℓ)
     (ha_sum.trans (turanProfile_sum n ℓ hℓ).symm)
-  let cT : Fin n → Fin ℓ := fun v ↦ ⟨v.1 % ℓ, Nat.mod_lt v.1 hℓ⟩
+  let cT : Fin n → Fin ℓ := fun v ↦ ⟨v.val % ℓ, Nat.mod_lt v.val hℓ⟩
   let eV := fiberEquiv c (by simpa [a] using ha_sum)
   let eN := fiberEquiv cT (by simpa [cT, turanProfile, Fin.ext_iff] using turanProfile_sum n ℓ hℓ)
   let eMid : (Σ i : Fin ℓ, Fin (turanProfile n ℓ i)) ≃ Σ i : Fin ℓ, Fin (a i) :=
@@ -480,7 +486,7 @@ private lemma nonempty_iso_turanGraph_of_comap_top {V : Type*} [Fintype V] {ℓ 
     (congrArg (fun p ↦ (eMid p).1) (Equiv.apply_symm_apply eN _)).trans
       (congrArg Sigma.fst (Equiv.apply_symm_apply eMid (eV w)))
   simp only [turanGraph_adj, comap_adj, top_adj, ne_eq]
-  rw [show (¬ (e u).1 % ℓ = (e v).1 % ℓ) ↔ ¬ (eN (e u)).1 = (eN (e v)).1 by
+  rw [show (¬ (e u).val % ℓ = (e v).val % ℓ) ↔ ¬ (eN (e u)).1 = (eN (e v)).1 by
     simp [eN, fiberEquiv, cT, Fin.ext_iff], ← hc u, ← hc v]
   exact σ.injective.ne_iff.symm
 
@@ -523,8 +529,8 @@ theorem Colorable.exists_isIso_turanGraph_of_copyCount_top_eq {V : Type*} [Finty
     (ha_sum.trans (turanProfile_sum (Fintype.card V) ℓ hℓ).symm)
   have ha_pos : ∀ i : Fin ℓ, 1 ≤ a i := fun i ↦ by
     have h1 := hσ (σ.symm i); rw [Equiv.apply_symm_apply] at h1; rw [h1]; dsimp only [turanProfile]
-    exact card_pos.mpr ⟨⟨(σ.symm i).1, by omega⟩,
-      mem_filter.mpr ⟨mem_univ _, Nat.mod_eq_of_lt (σ.symm i).2⟩⟩
+    exact card_pos.mpr ⟨⟨(σ.symm i).val, by omega⟩,
+      mem_filter.mpr ⟨mem_univ _, Nat.mod_eq_of_lt (σ.symm i).isLt⟩⟩
   have hG_eq_Gc : G = Gc := by
     refine le_antisymm hle fun u v huv ↦ ?_; have hcuv : c u ≠ c v := huv
     let U := (univ.erase (c u)).erase (c v)
@@ -537,9 +543,9 @@ theorem Colorable.exists_isIso_turanGraph_of_copyCount_top_eq {V : Type*} [Finty
     have hnu {k : Fin ℓ} (hk : k ∈ J) : k ≠ c u := ne_of_mem_erase (mem_of_mem_erase (hJ_sub hk))
     have hnv {k : Fin ℓ} (hk : k ∈ J) : k ≠ c v := ne_of_mem_erase (hJ_sub hk)
     let Cset : Finset (Fin ℓ) := insert (c u) (insert (c v) J)
-    let f : Cset → V := fun k ↦ if h1 : k.1 = c u then u else if h2 : k.1 = c v then v else
-      w k.1 (by have hk := k.2; simp only [Cset, mem_insert] at hk; tauto)
-    have hcf (k : Cset) : c (f k) = k.1 := by
+    let f : Cset → V := fun k ↦ if h1 : k.val = c u then u else if h2 : k.val = c v then v else
+      w k.val (by have hk := k.property; simp only [Cset, mem_insert] at hk; tauto)
+    have hcf (k : Cset) : c (f k) = k.val := by
       dsimp only [f]; split_ifs with h1 h2; exacts [h1.symm, h2.symm, hw _ _]
     have hf_inj : Function.Injective f := fun k₁ k₂ h ↦
       Subtype.ext ((hcf k₁).symm.trans ((congrArg c h).trans (hcf k₂)))
@@ -553,7 +559,7 @@ theorem Colorable.exists_isIso_turanGraph_of_copyCount_top_eq {V : Type*} [Finty
     have hc_inj_S : Set.InjOn c (S : Set V) := by
       rw [← card_image_iff]; have himg : S.image c = Cset := by
         ext k; simp only [S, mem_image, mem_univ, true_and]
-        exact ⟨fun ⟨_, ⟨y, hy⟩, hxk⟩ ↦ hxk ▸ (hy ▸ (hcf y ▸ y.2)),
+        exact ⟨fun ⟨_, ⟨y, hy⟩, hxk⟩ ↦ hxk ▸ (hy ▸ (hcf y ▸ y.property)),
           fun hk ↦ ⟨f ⟨k, hk⟩, ⟨⟨k, hk⟩, rfl⟩, hcf _⟩⟩
       rw [himg, card_image_of_injective _ hf_inj, card_univ, Fintype.card_coe]
     have hS_in_Gc : S ∈ Gc.cliqueFinset m := by
@@ -561,7 +567,8 @@ theorem Colorable.exists_isIso_turanGraph_of_copyCount_top_eq {V : Type*} [Finty
       simp only [Gc, comap_adj, top_adj, ne_eq]; exact fun heq ↦ hne (hc_inj_S hx hy heq)
     have huS : u ∈ S := mem_image.mpr ⟨⟨c u, by simp [Cset]⟩, mem_univ _, by simp [f]⟩
     have hvS : v ∈ S := mem_image.mpr ⟨⟨c v, by simp [Cset]⟩, mem_univ _, by simp [f, hcuv.symm]⟩
-    exact (mem_cliqueFinset_iff.mp (hcliques_eq ▸ hS_in_Gc)).1 huS hvS fun h ↦ hcuv (congrArg c h)
+    exact (mem_cliqueFinset_iff.mp (hcliques_eq ▸ hS_in_Gc)).isClique huS hvS fun h ↦ hcuv
+        (congrArg c h)
   rw [hG_eq_Gc]; exact nonempty_iso_turanGraph_of_comap_top hℓ c hbal
 
 private lemma card_filter_notMem_add_mem {α : Type*} [DecidableEq α]

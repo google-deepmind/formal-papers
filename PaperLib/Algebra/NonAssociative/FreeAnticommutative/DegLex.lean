@@ -7,6 +7,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+public import TauCeti.Algebra.Algebra.CyclicQuotient
 
 /-!
 # Degree-Lexicographic Orders, Regular Non-Associative Words, and Free-Algebra Utilities
@@ -30,18 +31,20 @@ quotients on `FreeAlgebra R X`:
    independence (`PaperLib.Finsupp.linearIndependent_of_leading_isRightRegular`,
    `PaperLib.Finsupp.linearIndependent_of_leading`,
    `PaperLib.Finsupp.linearIndependent_of_leading_one`).
-3. **`FreeAlgebra R X` augmentation, homogeneous grading, unimodularity, and commutators**:
-   `PaperLib.FreeAlgebra.augmentation`, homogeneous word-length projection
+3. **`FreeAlgebra R X` augmentation (`FreeAlgebra.algebraMapInv`), homogeneous grading,
+   unimodularity, and commutators**: homogeneous word-length projection
    `PaperLib.FreeAlgebra.wordLengthProj`, `PaperLib.FreeAlgebra.maxWordLength`,
    augmentation-kernel and left-unimodularity vanishing lemmas
-   (`PaperLib.FreeAlgebra.eq_zero_of_mem_ker_augmentation_of_one_add_mul_eq_one`,
-   `PaperLib.FreeAlgebra.eq_zero_of_mem_ker_augmentation_of_mul_one_add_eq_one`,
+   (`PaperLib.FreeAlgebra.eq_zero_of_mem_ker_algebraMapInv_of_one_add_mul_eq_one`,
+   `PaperLib.FreeAlgebra.eq_zero_of_mem_ker_algebraMapInv_of_mul_one_add_eq_one`,
    `PaperLib.FreeAlgebra.mul_ι_eq_mul_ι_iff`,
-   `PaperLib.FreeAlgebra.eq_zero_of_unimodular_one_add_ι_mul`), and
-   `PaperLib.FreeAlgebra.commutatorSubmodule` / `PaperLib.FreeAlgebra.commutatorQuotientMk` with
-   trace cyclicity and generator non-membership
-   (`PaperLib.FreeAlgebra.ι_notMem_commutatorSubmodule`,
-   `PaperLib.FreeAlgebra.neg_ι_notMem_commutatorSubmodule`).
+   `PaperLib.FreeAlgebra.eq_zero_of_unimodular_one_add_ι_mul`), and generator non-membership
+   and matrix trace cyclicity modulo `TauCeti.commutatorSubmodule`
+   (`PaperLib.FreeAlgebra.wordCoeff_of_eq_of_mem_commutatorSubmodule`,
+   `PaperLib.FreeAlgebra.ι_notMem_commutatorSubmodule`,
+   `PaperLib.FreeAlgebra.neg_ι_notMem_commutatorSubmodule`,
+   `PaperLib.Matrix.trace_mul_sub_trace_mul_mem_commutatorSubmodule`,
+   `PaperLib.Matrix.mkQ_commutatorSubmodule_trace_mul_comm`).
 
 ## Main declarations
 
@@ -57,16 +60,23 @@ quotients on `FreeAlgebra R X`:
   `PaperLib.Finsupp.linearIndependent_of_leading_isRightRegular`,
   `PaperLib.Finsupp.linearIndependent_of_leading`,
   `PaperLib.Finsupp.linearIndependent_of_leading_one`
-- `PaperLib.FreeAlgebra.augmentation`, `PaperLib.FreeAlgebra.wordLengthProj`,
+- `PaperLib.FreeAlgebra.algebraMapInv_eq_wordCoeff_one`,
+  `PaperLib.FreeAlgebra.mem_ker_algebraMapInv_iff`, `PaperLib.FreeAlgebra.wordLengthProj`,
   `PaperLib.FreeAlgebra.maxWordLength`,
-  `PaperLib.FreeAlgebra.eq_zero_of_mem_ker_augmentation_of_one_add_mul_eq_one`,
-  `PaperLib.FreeAlgebra.eq_zero_of_mem_ker_augmentation_of_mul_one_add_eq_one`,
+  `PaperLib.FreeAlgebra.eq_zero_of_mem_ker_algebraMapInv_of_one_add_mul_eq_one`,
+  `PaperLib.FreeAlgebra.eq_zero_of_mem_ker_algebraMapInv_of_mul_one_add_eq_one`,
   `PaperLib.FreeAlgebra.mul_ι_eq_mul_ι_iff`,
   `PaperLib.FreeAlgebra.eq_zero_of_unimodular_one_add_ι_mul`,
-  `PaperLib.FreeAlgebra.commutatorSubmodule`, `PaperLib.FreeAlgebra.commutatorQuotientMk`,
-  `PaperLib.Matrix.trace_mul_comm_commutatorQuotientMk`,
+  `PaperLib.FreeAlgebra.wordCoeff_of_eq_of_mem_commutatorSubmodule`,
   `PaperLib.FreeAlgebra.ι_notMem_commutatorSubmodule`,
-  `PaperLib.FreeAlgebra.neg_ι_notMem_commutatorSubmodule`
+  `PaperLib.FreeAlgebra.neg_ι_notMem_commutatorSubmodule`,
+  `PaperLib.Matrix.trace_mul_sub_trace_mul_mem_commutatorSubmodule`,
+  `PaperLib.Matrix.mkQ_commutatorSubmodule_trace_mul_comm`
+
+## References
+
+* Ruslan Nauryzbaev, Ivan Shestakov, Ualbai Umirbaev, *Chein Automorphisms of Free Metabelian
+  Anticommutative Algebras*, arXiv:2512.11688 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -607,7 +617,7 @@ theorem linearIndependent_of_leading_isRightRegular {ι β R : Type*} [LinearOrd
     induction u using Finset.induction_on with
     | empty => simp
     | insert a u ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, _root_.Finsupp.add_apply, ih]
+      rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
   have haux : ∀ n : ℕ, ∀ t : Finset ι, t.card = n →
       ∀ f g : ι → R, ∑ i ∈ t, f i • v i = ∑ i ∈ t, g i • v i → ∀ i ∈ t, f i = g i := by
     intro n
@@ -625,9 +635,9 @@ theorem linearIndependent_of_leading_isRightRegular {ι β R : Type*} [LinearOrd
           hi₀_lead ▸ Finset.le_max' (t.image lead) (lead j) (Finset.mem_image_of_mem lead hj_mem)
         exact hgt j (lead i₀) (lt_of_le_of_ne hle (fun heq ↦ hj_ne (hinj heq)))
       have heval : ∀ c : ι → R, (∑ j ∈ t, c j • v j) (lead i₀) = c i₀ * v i₀ (lead i₀) := fun c ↦ by
-        rw [← Finset.add_sum_erase t _ hi₀_mem, _root_.Finsupp.add_apply, hfin_apply,
+        rw [← Finset.add_sum_erase t _ hi₀_mem, add_apply, hfin_apply,
           Finset.sum_eq_zero (fun j hj ↦ by simp [hother_zero j hj]), add_zero,
-          _root_.Finsupp.smul_apply, smul_eq_mul]
+          smul_apply, smul_eq_mul]
       have hfi₀ : f i₀ = g i₀ := hreg i₀ <| by
         simpa only [heval] using congrArg (fun u : β →₀ R ↦ u (lead i₀)) hfg
       have _ : IsLeftCancelAdd R := AddCommMagma.IsRightCancelAdd.toIsLeftCancelAdd R
@@ -635,7 +645,7 @@ theorem linearIndependent_of_leading_isRightRegular {ι β R : Type*} [LinearOrd
         rw [← Finset.add_sum_erase t _ hi₀_mem, ← Finset.add_sum_erase t _ hi₀_mem, hfi₀] at hfg
         ext b
         exact add_left_cancel (a := (g i₀ • v i₀) b)
-          (by simpa only [_root_.Finsupp.add_apply] using congrArg (fun u : β →₀ R ↦ u b) hfg)
+          (by simpa only [add_apply] using congrArg (fun u : β →₀ R ↦ u b) hfg)
       have hcard_erase : (t.erase i₀).card = n := by
         have := Finset.card_erase_of_mem hi₀_mem; omega
       intro i hi
@@ -677,26 +687,12 @@ namespace FreeAlgebra
 
 section AugmentationAndGrading
 
-variable (R X : Type*) [CommSemiring R]
+variable {R X : Type*} [CommSemiring R]
 
-/-- The canonical augmentation `FreeAlgebra R X →ₐ[R] R` sending every generator `ι R x` to `0`. -/
-def augmentation : _root_.FreeAlgebra R X →ₐ[R] R :=
-  _root_.FreeAlgebra.lift R 0
-
-/-- Definitional unfolding of `PaperLib.FreeAlgebra.augmentation`. -/
-theorem augmentation_def : augmentation R X = _root_.FreeAlgebra.lift R 0 := by rfl
-
-variable {R X}
-
-/-- The augmentation annihilates every generator `FreeAlgebra.ι R x`. -/
-@[simp, grind =]
-theorem augmentation_ι (x : X) : augmentation R X (_root_.FreeAlgebra.ι R x) = 0 := by
-  simp [augmentation]
-
-/-- On `FreeAlgebra R X`, the augmentation of `f` equals its empty-word coefficient
-`FreeAlgebra.wordCoeff f 1`. -/
-theorem augmentation_eq_wordCoeff_one (f : _root_.FreeAlgebra R X) :
-    augmentation R X f = _root_.FreeAlgebra.wordCoeff f 1 := by
+/-- On `FreeAlgebra R X`, the augmentation `FreeAlgebra.algebraMapInv` of `f` equals its
+empty-word coefficient `FreeAlgebra.wordCoeff f 1`. -/
+theorem algebraMapInv_eq_wordCoeff_one (f : _root_.FreeAlgebra R X) :
+    _root_.FreeAlgebra.algebraMapInv f = _root_.FreeAlgebra.wordCoeff f 1 := by
   classical
   let εMon : MonoidAlgebra R (_root_.FreeMonoid X) →ₐ[R] R :=
     MonoidAlgebra.liftNCAlgHom (AlgHom.id R R)
@@ -715,9 +711,10 @@ theorem augmentation_eq_wordCoeff_one (f : _root_.FreeAlgebra R X) :
             simp [hu, hv, huv] }
       (fun _ _ ↦ Commute.all _ _)
   have hcomp :
-      augmentation R X = εMon.comp _root_.FreeAlgebra.equivMonoidAlgebraFreeMonoid.toAlgHom := by
+      _root_.FreeAlgebra.algebraMapInv (R := R) (X := X) =
+        εMon.comp _root_.FreeAlgebra.equivMonoidAlgebraFreeMonoid.toAlgHom := by
     ext x
-    simp [augmentation, εMon, _root_.FreeAlgebra.equivMonoidAlgebraFreeMonoid,
+    simp [_root_.FreeAlgebra.algebraMapInv, εMon, _root_.FreeAlgebra.equivMonoidAlgebraFreeMonoid,
       MonoidAlgebra.of_apply, MonoidAlgebra.liftNC_single]
   rw [hcomp, AlgHom.comp_apply, _root_.FreeAlgebra.wordCoeff_def]
   refine MonoidAlgebra.induction_linear (_root_.FreeAlgebra.equivMonoidAlgebraFreeMonoid f)
@@ -726,15 +723,17 @@ theorem augmentation_eq_wordCoeff_one (f : _root_.FreeAlgebra R X) :
     MonoidHom.coe_mk, OneHom.coe_mk, MonoidAlgebra.coeff_single, _root_.Finsupp.single_apply]
   by_cases hw : w = 1
   · subst hw; simp
-  · simp [hw]
+  · simp [hw, Ne.symm hw]
 
 /-- A noncommutative polynomial `f : FreeAlgebra R X` lies in the augmentation ideal
-`RingHom.ker (augmentation R X)` if and only if its constant term `wordCoeff f 1` vanishes. -/
+`RingHom.ker FreeAlgebra.algebraMapInv.toRingHom` if and only if its constant term `wordCoeff f 1`
+vanishes. -/
 @[grind =]
-theorem mem_ker_augmentation_iff {f : _root_.FreeAlgebra R X} :
-    f ∈ RingHom.ker (augmentation R X) ↔ _root_.FreeAlgebra.wordCoeff f 1 = 0 := by
+theorem mem_ker_algebraMapInv_iff {f : _root_.FreeAlgebra R X} :
+    f ∈ RingHom.ker (_root_.FreeAlgebra.algebraMapInv (R := R) (X := X)).toRingHom ↔
+      _root_.FreeAlgebra.wordCoeff f 1 = 0 := by
   rw [RingHom.mem_ker]
-  exact (augmentation_eq_wordCoeff_one f).symm ▸ Iff.rfl
+  exact (algebraMapInv_eq_wordCoeff_one f).symm ▸ Iff.rfl
 
 variable (R X) in
 /-- Homogeneous word-length projection on `FreeAlgebra R X` extracting the sum of all word terms of
@@ -875,12 +874,9 @@ theorem maxWordLength_algebraMap (r : R) :
     maxWordLength (algebraMap R (_root_.FreeAlgebra R X) r) = 0 := by
   rw [maxWordLength, AlgEquiv.commutes]
   refine Nat.eq_zero_of_le_zero <| Finset.sup_le fun w hw ↦ ?_
-  have hw_ne := _root_.Finsupp.mem_support_iff.mp hw
-  let _ : DecidableEq (_root_.FreeMonoid X) := Classical.decEq _
   simp only [MonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self,
-    RingHom.id_apply, MonoidAlgebra.coeff_single, _root_.Finsupp.single_apply] at hw_ne
-  have hw1 : (1 : _root_.FreeMonoid X) = w := by by_contra hne; simp [hne] at hw_ne
-  subst hw1; simp
+    RingHom.id_apply, MonoidAlgebra.coeff_single, _root_.Finsupp.mem_support_single] at hw
+  simp [hw.1]
 
 @[simp, grind =]
 theorem maxWordLength_one : maxWordLength (1 : _root_.FreeAlgebra R X) = 0 :=
@@ -1040,15 +1036,16 @@ theorem maxWordLength_mul [NoZeroDivisors R] {f g : _root_.FreeAlgebra R X}
     · rfl
 
 private lemma maxWordLength_one_add_of_mem_ker [Nontrivial R] {f : _root_.FreeAlgebra R X}
-    (hf : f ∈ RingHom.ker (augmentation R X)) (hf0 : f ≠ 0) :
+    (hf : f ∈ RingHom.ker (_root_.FreeAlgebra.algebraMapInv (R := R) (X := X)).toRingHom)
+    (hf0 : f ≠ 0) :
     1 + f ≠ 0 ∧ 0 < maxWordLength f ∧ maxWordLength (1 + f) = maxWordLength f := by
   have h1f_ne : 1 + f ≠ 0 := fun h0 ↦ by
-    have h1 := congrArg (augmentation R X) h0
-    have hf_aug : augmentation R X f = 0 := RingHom.mem_ker.mp hf
+    have h1 := congrArg (_root_.FreeAlgebra.algebraMapInv (R := R) (X := X)) h0
+    have hf_aug : _root_.FreeAlgebra.algebraMapInv f = 0 := RingHom.mem_ker.mp hf
     rw [map_add, map_one, hf_aug, add_zero, map_zero] at h1
     exact one_ne_zero h1
   obtain ⟨w, hw_ne, hw_len⟩ := exists_wordCoeff_ne_zero_length_eq_maxWordLength hf0
-  have hw_ne_one : w ≠ 1 := fun hw1 ↦ hw_ne (hw1 ▸ mem_ker_augmentation_iff.mp hf)
+  have hw_ne_one : w ≠ 1 := fun hw1 ↦ hw_ne (hw1 ▸ mem_ker_algebraMapInv_iff.mp hf)
   have hw_pos : 0 < w.toList.length :=
     Nat.pos_of_ne_zero fun h0 ↦ hw_ne_one (_root_.FreeMonoid.ext (List.length_eq_zero_iff.mp h0))
   have hw_nil : w.toList ≠ [] := fun hnil ↦ by simp [hnil] at hw_pos
@@ -1060,10 +1057,11 @@ private lemma maxWordLength_one_add_of_mem_ker [Nontrivial R] {f : _root_.FreeAl
       simpa [hw_nil] using hw_ne
     exact hw_len ▸ length_le_maxWordLength_of_wordCoeff_ne_zero hw_1f
 
-/-- Over a domain, if `f ∈ RingHom.ker (augmentation R X)` and `1 + f` is right-invertible
-(`(1 + f) * g = 1`), then `f = 0`. -/
-theorem eq_zero_of_mem_ker_augmentation_of_one_add_mul_eq_one [Nontrivial R] [NoZeroDivisors R]
-    {f g : _root_.FreeAlgebra R X} (hf : f ∈ RingHom.ker (augmentation R X))
+/-- Over a domain, if `f ∈ RingHom.ker FreeAlgebra.algebraMapInv.toRingHom` and `1 + f` is
+right-invertible (`(1 + f) * g = 1`), then `f = 0`. -/
+theorem eq_zero_of_mem_ker_algebraMapInv_of_one_add_mul_eq_one [Nontrivial R] [NoZeroDivisors R]
+    {f g : _root_.FreeAlgebra R X}
+    (hf : f ∈ RingHom.ker (_root_.FreeAlgebra.algebraMapInv (R := R) (X := X)).toRingHom)
     (hfg : (1 + f) * g = 1) : f = 0 := by
   by_contra hf0
   obtain ⟨h1f_ne, hf_pos, hlen_1f⟩ := maxWordLength_one_add_of_mem_ker hf hf0
@@ -1073,10 +1071,11 @@ theorem eq_zero_of_mem_ker_augmentation_of_one_add_mul_eq_one [Nontrivial R] [No
   rw [maxWordLength_mul h1f_ne hg_ne, hlen_1f, maxWordLength_one (R := R) (X := X)] at hlen_eq
   omega
 
-/-- Over a domain, if `f ∈ RingHom.ker (augmentation R X)` and `1 + f` is left-invertible
-(`g * (1 + f) = 1`), then `f = 0`. -/
-theorem eq_zero_of_mem_ker_augmentation_of_mul_one_add_eq_one [Nontrivial R] [NoZeroDivisors R]
-    {f g : _root_.FreeAlgebra R X} (hf : f ∈ RingHom.ker (augmentation R X))
+/-- Over a domain, if `f ∈ RingHom.ker FreeAlgebra.algebraMapInv.toRingHom` and `1 + f` is
+left-invertible (`g * (1 + f) = 1`), then `f = 0`. -/
+theorem eq_zero_of_mem_ker_algebraMapInv_of_mul_one_add_eq_one [Nontrivial R] [NoZeroDivisors R]
+    {f g : _root_.FreeAlgebra R X}
+    (hf : f ∈ RingHom.ker (_root_.FreeAlgebra.algebraMapInv (R := R) (X := X)).toRingHom)
     (hgf : g * (1 + f) = 1) : f = 0 := by
   by_contra hf0
   obtain ⟨h1f_ne, hf_pos, hlen_1f⟩ := maxWordLength_one_add_of_mem_ker hf hf0
@@ -1208,57 +1207,16 @@ theorem eq_zero_of_unimodular_one_add_ι_mul [Nontrivial R] [NoZeroDivisors R]
   have hlen_rel : maxWordLength (u₁ - 1) = maxWordLength (d * h) := congrArg maxWordLength hrel
   omega
 
-/-! #### Commutator submodule `[U, U]` and cyclic quotient on `FreeAlgebra R X` -/
-
-variable (R X) in
-/-- The `R`-submodule `[U, U]` of `FreeAlgebra R X` spanned by all additive commutators
-`u * v - v * u`. -/
-def commutatorSubmodule : Submodule R (_root_.FreeAlgebra R X) :=
-  Submodule.span R {c | ∃ u v : _root_.FreeAlgebra R X, c = u * v - v * u}
-
-/-- Definitional unfolding of `PaperLib.FreeAlgebra.commutatorSubmodule`. -/
-theorem commutatorSubmodule_def :
-    commutatorSubmodule R X =
-      Submodule.span R {c | ∃ u v : _root_.FreeAlgebra R X, c = u * v - v * u} := by rfl
-
-/-- Every additive commutator `u * v - v * u` lies in
-`PaperLib.FreeAlgebra.commutatorSubmodule R X`. -/
-theorem mul_sub_mul_mem_commutatorSubmodule (u v : _root_.FreeAlgebra R X) :
-    u * v - v * u ∈ commutatorSubmodule R X :=
-  Submodule.subset_span ⟨u, v, rfl⟩
-
-variable (R X) in
-/-- Canonical `R`-linear projection onto the cyclic quotient
-`FreeAlgebra R X ⧸ commutatorSubmodule R X`. -/
-def commutatorQuotientMk :
-    _root_.FreeAlgebra R X →ₗ[R] _root_.FreeAlgebra R X ⧸ commutatorSubmodule R X :=
-  (commutatorSubmodule R X).mkQ
-
-/-- Definitional unfolding of `PaperLib.FreeAlgebra.commutatorQuotientMk`. -/
-theorem commutatorQuotientMk_def :
-    commutatorQuotientMk R X = (commutatorSubmodule R X).mkQ := by rfl
-
-@[simp]
-theorem ker_commutatorQuotientMk :
-    LinearMap.ker (commutatorQuotientMk R X) = commutatorSubmodule R X :=
-  Submodule.ker_mkQ (commutatorSubmodule R X)
-
-/-- Products commute in the cyclic quotient `FreeAlgebra R X ⧸ commutatorSubmodule R X`. -/
-@[grind =]
-theorem commutatorQuotientMk_mul_comm (u v : _root_.FreeAlgebra R X) :
-    commutatorQuotientMk R X (u * v) = commutatorQuotientMk R X (v * u) := by
-  rw [← sub_eq_zero, ← map_sub, commutatorQuotientMk_def, Submodule.mkQ_apply,
-    Submodule.Quotient.mk_eq_zero]
-  exact mul_sub_mul_mem_commutatorSubmodule u v
+/-! #### Generator non-membership in `TauCeti.commutatorSubmodule` on `FreeAlgebra R X` -/
 
 /-- Every length-`1` word coefficient `wordCoeff c (FreeMonoid.of x)` vanishes on the commutator
-submodule `commutatorSubmodule R X`. -/
+submodule `TauCeti.commutatorSubmodule R (FreeAlgebra R X)`. -/
 theorem wordCoeff_of_eq_of_mem_commutatorSubmodule {c : _root_.FreeAlgebra R X}
-    (hc : c ∈ commutatorSubmodule R X) (x : X) :
+    (hc : c ∈ TauCeti.commutatorSubmodule R (_root_.FreeAlgebra R X)) (x : X) :
     _root_.FreeAlgebra.wordCoeff c (_root_.FreeMonoid.of x) = 0 := by
-  refine Submodule.span_induction ?_ (by simp)
+  refine TauCeti.commutatorSubmodule_induction ?_
     (fun a b _ _ ha hb ↦ by simp [ha, hb]) (fun r a _ ha ↦ by simp [ha]) hc
-  rintro _ ⟨u, v, rfl⟩
+  intro u v
   rw [_root_.FreeAlgebra.wordCoeff_sub, sub_eq_zero]
   classical
   rw [_root_.FreeAlgebra.wordCoeff_def, _root_.FreeAlgebra.wordCoeff_def, map_mul, map_mul,
@@ -1287,17 +1245,17 @@ theorem wordCoeff_of_eq_of_mem_commutatorSubmodule {c : _root_.FreeAlgebra R X}
   · simp [h1, hswap.not.mp h1]
 
 /-- Over a nontrivial commutative ring `R`, no generator `FreeAlgebra.ι R x` belongs to the
-commutator submodule `commutatorSubmodule R X`. -/
+commutator submodule `TauCeti.commutatorSubmodule R (FreeAlgebra R X)`. -/
 theorem ι_notMem_commutatorSubmodule [Nontrivial R] (x : X) :
-    _root_.FreeAlgebra.ι R x ∉ commutatorSubmodule R X := fun hx ↦
+    _root_.FreeAlgebra.ι R x ∉ TauCeti.commutatorSubmodule R (_root_.FreeAlgebra R X) := fun hx ↦
   one_ne_zero
     (_root_.FreeAlgebra.wordCoeff_ι_self (R := R) x ▸
       wordCoeff_of_eq_of_mem_commutatorSubmodule hx x)
 
 /-- Over a nontrivial commutative ring `R`, `- FreeAlgebra.ι R x` never belongs to
-`commutatorSubmodule R X`. -/
+`TauCeti.commutatorSubmodule R (FreeAlgebra R X)`. -/
 theorem neg_ι_notMem_commutatorSubmodule [Nontrivial R] (x : X) :
-    -_root_.FreeAlgebra.ι R x ∉ commutatorSubmodule R X := fun hx ↦
+    -_root_.FreeAlgebra.ι R x ∉ TauCeti.commutatorSubmodule R (_root_.FreeAlgebra R X) := fun hx ↦
   ι_notMem_commutatorSubmodule x (neg_neg (_root_.FreeAlgebra.ι R x) ▸ Submodule.neg_mem _ hx)
 
 end RingAndDomain
@@ -1306,17 +1264,32 @@ end FreeAlgebra
 
 namespace Matrix
 
-/-- Cyclic invariance of matrix traces over `FreeAlgebra R X` modulo `commutatorSubmodule R X`:
-for `A B : Matrix n n (FreeAlgebra R X)` with `[Fintype n]`, `trace (A * B)` and `trace (B * A)`
-have equal images under `PaperLib.FreeAlgebra.commutatorQuotientMk R X`. -/
-theorem trace_mul_comm_commutatorQuotientMk {R X n : Type*} [CommRing R] [Fintype n]
-    (A B : _root_.Matrix n n (_root_.FreeAlgebra R X)) :
-    FreeAlgebra.commutatorQuotientMk R X (_root_.Matrix.trace (A * B)) =
-      FreeAlgebra.commutatorQuotientMk R X (_root_.Matrix.trace (B * A)) := by
-  simp only [_root_.Matrix.trace, _root_.Matrix.diag_apply, _root_.Matrix.mul_apply, map_sum]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-    FreeAlgebra.commutatorQuotientMk_mul_comm (A j i) (B i j)
+/-- Cyclic invariance of matrix traces modulo `TauCeti.commutatorSubmodule`: for matrices
+`A : Matrix m n S` and `B : Matrix n m S` over a `k`-module non-unital non-associative ring `S`,
+`trace (A * B) - trace (B * A)` lies in `TauCeti.commutatorSubmodule k S`. -/
+theorem trace_mul_sub_trace_mul_mem_commutatorSubmodule {k S m n : Type*} [Semiring k]
+    [NonUnitalNonAssocRing S] [Module k S] [Fintype m] [Fintype n]
+    (A : _root_.Matrix m n S) (B : _root_.Matrix n m S) :
+    _root_.Matrix.trace (A * B) - _root_.Matrix.trace (B * A) ∈
+      TauCeti.commutatorSubmodule k S := by
+  simp only [_root_.Matrix.trace, _root_.Matrix.diag_apply, _root_.Matrix.mul_apply]
+  rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ) (f := fun i j ↦ B i j * A j i),
+    ← Finset.sum_sub_distrib]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [← Finset.sum_sub_distrib]
+  exact Submodule.sum_mem _ fun j _ ↦
+    TauCeti.mul_sub_mul_mem_commutatorSubmodule k S (A i j) (B j i)
+
+/-- Cyclic invariance of matrix traces in the cyclic quotient `TauCeti.cyclicQuotient k S`:
+for `A : Matrix m n S` and `B : Matrix n m S`, `trace (A * B)` and `trace (B * A)` have equal
+images under `(TauCeti.commutatorSubmodule k S).mkQ`. -/
+theorem mkQ_commutatorSubmodule_trace_mul_comm {k S m n : Type*} [Ring k]
+    [NonUnitalNonAssocRing S] [Module k S] [Fintype m] [Fintype n]
+    (A : _root_.Matrix m n S) (B : _root_.Matrix n m S) :
+    (TauCeti.commutatorSubmodule k S).mkQ (_root_.Matrix.trace (A * B)) =
+      (TauCeti.commutatorSubmodule k S).mkQ (_root_.Matrix.trace (B * A)) := by
+  rw [← sub_eq_zero, ← map_sub, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  exact trace_mul_sub_trace_mul_mem_commutatorSubmodule A B
 
 end Matrix
 

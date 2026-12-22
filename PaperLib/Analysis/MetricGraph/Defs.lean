@@ -39,6 +39,11 @@ and unbounded half-lines (rays):
 - `MetricGraph.IncidHalfEdge`, `MetricGraph.incidHalfEdgeEquivSum`,
   `MetricGraph.enatVertexDegree`, `MetricGraph.vertexDegree`,
   `MetricGraph.CombIso.incidHalfEdgeEquiv`
+
+## References
+
+* Martin Gugat, Jan Giesselmann, Teresa Kunkel, *On a nodal observer for a semilinear model for
+  the flow in gas networks*, arXiv:2105.00184 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,13 +68,13 @@ variable {V BEdge Ray : Type*}
 section BasicGraph
 variable (G : MetricGraph V BEdge Ray)
 /-- Real length $\ell_e > 0$ of bounded edge $e$ in `G`. -/
-def edgeLen (e : BEdge) : ℝ := (G.edgeLenPos e).1
+def edgeLen (e : BEdge) : ℝ := (G.edgeLenPos e).val
 
 /-- Definitional unfolding of `G.edgeLen e` as the underlying real of `G.edgeLenPos e`. -/
-lemma edgeLen_def (e : BEdge) : G.edgeLen e = (G.edgeLenPos e).1 := rfl
+lemma edgeLen_def (e : BEdge) : G.edgeLen e = (G.edgeLenPos e).val := rfl
 
 /-- Every bounded edge of `G` has strictly positive length $\ell_e > 0$. -/
-theorem edgeLen_pos (e : BEdge) : 0 < G.edgeLen e := (G.edgeLenPos e).2
+theorem edgeLen_pos (e : BEdge) : 0 < G.edgeLen e := (G.edgeLenPos e).property
 
 /-- Every bounded edge of `G` has nonnegative length. -/
 lemma edgeLen_nonneg (e : BEdge) : 0 ≤ G.edgeLen e := (G.edgeLen_pos e).le
@@ -367,7 +372,7 @@ theorem edgeMap_of_mem_Ioo (e : BEdge) {t : ℝ} (ht : t ∈ Set.Ioo 0 (G.edgeLe
 
 /-- Evaluation of `G.edgeMap e` at a subtype coordinate in $(0, \ell_e)$. -/
 @[simp, grind =] lemma edgeMap_coe_Ioo (e : BEdge) (t : Set.Ioo (0 : ℝ) (G.edgeLen e)) :
-    G.edgeMap e t.1 = .edge e t := G.edgeMap_of_mem_Ioo e t.2
+    G.edgeMap e t.val = .edge e t := G.edgeMap_of_mem_Ioo e t.property
 
 /-- Evaluation of `G.edgeMap e` at the midpoint coordinate $\ell_e / 2$. -/
 @[simp, grind =] lemma edgeMap_half_edgeLen (e : BEdge) :
@@ -431,7 +436,7 @@ theorem rayMap_of_pos (r : Ray) {t : ℝ} (ht : 0 < t) : G.rayMap r t = .ray r �
 
 /-- Evaluation of `G.rayMap r` at a subtype coordinate in $(0, +\infty)$. -/
 @[simp, grind =] lemma rayMap_coe_Ioi (r : Ray) (t : Set.Ioi (0 : ℝ)) :
-    G.rayMap r t.1 = .ray r t := G.rayMap_of_pos r t.2
+    G.rayMap r t.val = .ray r t := G.rayMap_of_pos r t.property
 
 /-- Clamping `t` below at `0` leaves `G.rayMap r t` unchanged. -/
 lemma rayMap_max_zero (r : Ray) (t : ℝ) : G.rayMap r (max 0 t) = G.rayMap r t := by
@@ -518,7 +523,7 @@ lemma chainLength_nonneg (c : BEdge → ZMod 2) : 0 ≤ G.chainLength c :=
 /-- Every nonzero binary `1`-chain has strictly positive length. -/
 lemma chainLength_pos_of_ne_zero {c : BEdge → ZMod 2} (hc : c ≠ 0) : 0 < G.chainLength c :=
   Finset.sum_pos (fun e _ ↦ G.edgeLen_pos e)
-    (Finset.nonempty_iff_ne_empty.mpr (mt (chainSupport_eq_empty_iff c).mp hc))
+    (Finset.ne_empty_iff_nonempty.mp (mt (chainSupport_eq_empty_iff c).mp hc))
 
 /-- The length of `singleChain e` equals `G.edgeLen e`. -/
 @[simp, grind =] lemma chainLength_singleChain (e : BEdge) :
@@ -552,11 +557,10 @@ lemma edgeBoundary_def (c : BEdge → ZMod 2) :
 lemma edgeBoundary_apply [DecidableEq V] (c : BEdge → ZMod 2) (v : V) :
     G.edgeBoundary c v =
       ∑ e : BEdge, ((if G.src e = v then c e else 0) + (if G.tgt e = v then c e else 0)) := by
-  rw [edgeBoundary_def, Finsupp.finsetSum_apply]
+  rw [edgeBoundary_def, sum_apply]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  simp only [Finsupp.coe_smul, Finsupp.coe_add, Pi.smul_apply, Pi.add_apply, smul_eq_mul,
-    Finsupp.single_apply, mul_add]
-  congr 1 <;> split_ifs <;> simp
+  simp only [FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply, Pi.add_apply, smul_eq_mul,
+    Finsupp.single_apply, mul_add, mul_ite, mul_one, mul_zero, eq_comm (a := v)]
 
 /-- Action of `G.edgeBoundary` on the elementary indicator `1`-chain `singleChain e`. -/
 @[simp, grind =] lemma edgeBoundary_singleChain (e : BEdge) :
@@ -592,45 +596,46 @@ variable {V₁ BEdge₁ Ray₁ V₂ BEdge₂ Ray₂ : Type*} [Fintype BEdge₁] 
 
 /-- Pushforward of binary cycles across `φ : G₁.CombIso G₂`. -/
 theorem CombIso.comp_bEdgeEquiv_symm_mem_cycleSpace (c₁ : G₁.cycleSpace) :
-    c₁.1 ∘ φ.bEdgeEquiv.symm ∈ G₂.cycleSpace := by
+    c₁.val ∘ φ.bEdgeEquiv.symm ∈ G₂.cycleSpace := by
   classical
   rw [G₂.mem_cycleSpace_iff]; ext v₂
   rw [G₂.edgeBoundary_apply, ← Equiv.sum_comp φ.bEdgeEquiv]
   have hsum : ∑ e₁ : BEdge₁,
-      ((if G₂.src (φ.bEdgeEquiv e₁) = v₂ then (c₁.1 ∘ φ.bEdgeEquiv.symm) (φ.bEdgeEquiv e₁) else 0) +
-       (if G₂.tgt (φ.bEdgeEquiv e₁) = v₂ then (c₁.1 ∘ φ.bEdgeEquiv.symm) (φ.bEdgeEquiv e₁)
-        else 0)) = G₁.edgeBoundary c₁.1 (φ.vEquiv.symm v₂) := by
+      ((if G₂.src (φ.bEdgeEquiv e₁) =
+        v₂ then (c₁.val ∘ φ.bEdgeEquiv.symm) (φ.bEdgeEquiv e₁) else 0) +
+       (if G₂.tgt (φ.bEdgeEquiv e₁) = v₂ then (c₁.val ∘ φ.bEdgeEquiv.symm) (φ.bEdgeEquiv e₁)
+        else 0)) = G₁.edgeBoundary c₁.val (φ.vEquiv.symm v₂) := by
     rw [G₁.edgeBoundary_apply]; refine Finset.sum_congr rfl fun e₁ _ ↦ ?_
     simp only [Function.comp_apply, Equiv.symm_apply_apply]
     rcases φ.endpoints_or e₁ with ⟨hs, ht⟩ | ⟨hs, ht⟩
     · simp only [hs, ht, Equiv.eq_symm_apply]
     · simp only [hs, ht, Equiv.eq_symm_apply, add_comm]
-  rw [hsum, DFunLike.congr_fun ((G₁.mem_cycleSpace_iff c₁.1).mp c₁.2) _]; rfl
+  rw [hsum, DFunLike.congr_fun ((G₁.mem_cycleSpace_iff c₁.val).mp c₁.property) _]; rfl
 
 /-- Canonical length-preserving $\mathbb{F}_2$-linear isomorphism between binary cycle spaces. -/
 noncomputable def CombIso.cycleSpaceEquiv : G₁.cycleSpace ≃ₗ[ZMod 2] G₂.cycleSpace where
-  toFun c₁ := ⟨c₁.1 ∘ φ.bEdgeEquiv.symm, φ.comp_bEdgeEquiv_symm_mem_cycleSpace c₁⟩
+  toFun c₁ := ⟨c₁.val ∘ φ.bEdgeEquiv.symm, φ.comp_bEdgeEquiv_symm_mem_cycleSpace c₁⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
-  invFun c₂ := ⟨c₂.1 ∘ φ.bEdgeEquiv, by simpa using φ.symm.comp_bEdgeEquiv_symm_mem_cycleSpace c₂⟩
+  invFun c₂ := ⟨c₂.val ∘ φ.bEdgeEquiv, by simpa using φ.symm.comp_bEdgeEquiv_symm_mem_cycleSpace c₂⟩
   left_inv c₁ := by ext e₁; simp
   right_inv c₂ := by ext e₂; simp
 
 /-- Underlying binary `1`-chain of `φ.cycleSpaceEquiv c₁`. -/
 lemma CombIso.cycleSpaceEquiv_def (c₁ : G₁.cycleSpace) :
-    (φ.cycleSpaceEquiv c₁).1 = c₁.1 ∘ φ.bEdgeEquiv.symm := rfl
+    (φ.cycleSpaceEquiv c₁).val = c₁.val ∘ φ.bEdgeEquiv.symm := rfl
 
 /-- Edgewise evaluation of `φ.cycleSpaceEquiv c₁`. -/
 @[simp, grind =] lemma CombIso.coe_cycleSpaceEquiv_apply (c₁ : G₁.cycleSpace) (e₂ : BEdge₂) :
-    (φ.cycleSpaceEquiv c₁ : BEdge₂ → ZMod 2) e₂ = c₁.1 (φ.bEdgeEquiv.symm e₂) := rfl
+    (φ.cycleSpaceEquiv c₁ : BEdge₂ → ZMod 2) e₂ = c₁.val (φ.bEdgeEquiv.symm e₂) := rfl
 
 /-- Edgewise evaluation of `φ.cycleSpaceEquiv.symm c₂`. -/
 @[simp, grind =] lemma CombIso.coe_cycleSpaceEquiv_symm_apply (c₂ : G₂.cycleSpace) (e₁ : BEdge₁) :
-    (φ.cycleSpaceEquiv.symm c₂ : BEdge₁ → ZMod 2) e₁ = c₂.1 (φ.bEdgeEquiv e₁) := rfl
+    (φ.cycleSpaceEquiv.symm c₂ : BEdge₁ → ZMod 2) e₁ = c₂.val (φ.bEdgeEquiv e₁) := rfl
 
 /-- `CombIso.cycleSpaceEquiv` preserves `chainLength` on every cycle. -/
 @[simp, grind =] theorem CombIso.chainLength_cycleSpaceEquiv (c₁ : G₁.cycleSpace) :
-    G₂.chainLength (φ.cycleSpaceEquiv c₁).1 = G₁.chainLength c₁.1 := by
+    G₂.chainLength (φ.cycleSpaceEquiv c₁).val = G₁.chainLength c₁.val := by
   rw [chainLength_def, chainSupport_def, Finset.sum_filter, chainLength_def, chainSupport_def,
     Finset.sum_filter, ← Equiv.sum_comp φ.bEdgeEquiv]
   exact Finset.sum_congr rfl fun e₁ _ ↦ by simp [φ.edgeLen_eq e₁]
@@ -724,7 +729,7 @@ theorem closedEdgeSet_eq_insert_union (e : BEdge) :
   · rintro ((rfl | rfl) | ⟨t, rfl⟩)
     · exact ⟨0, ⟨le_rfl, G.edgeLen_nonneg e⟩, G.edgeMap_zero e⟩
     · exact ⟨G.edgeLen e, ⟨G.edgeLen_nonneg e, le_rfl⟩, G.edgeMap_edgeLen e⟩
-    · exact ⟨t.1, ⟨t.2.1.le, t.2.2.le⟩, G.edgeMap_coe_Ioo e t⟩
+    · exact ⟨t.val, ⟨t.property.1.le, t.property.2.le⟩, G.edgeMap_coe_Ioo e t⟩
 
 /-- Every open bounded edge is contained in the corresponding closed bounded edge. -/
 lemma openEdgeSet_subset_closedEdgeSet (e : BEdge) : G.openEdgeSet e ⊆ G.closedEdgeSet e := by
@@ -744,7 +749,7 @@ theorem closedRaySet_eq_insert_union (r : Ray) :
     · rw [G.rayMap_of_pos r ht0]; exact Or.inr ⟨⟨t, ht0⟩, rfl⟩
   · rintro (rfl | ⟨t, rfl⟩)
     · exact ⟨0, le_rfl, G.rayMap_zero r⟩
-    · exact ⟨t.1, t.2.le, G.rayMap_coe_Ioi r t⟩
+    · exact ⟨t.val, t.property.le, G.rayMap_coe_Ioi r t⟩
 
 /-- Every open ray is contained in the corresponding closed ray. -/
 lemma openRaySet_subset_closedRaySet (r : Ray) : G.openRaySet r ⊆ G.closedRaySet r := by
@@ -788,13 +793,13 @@ variable (uV : V → α) (uE : BEdge → ℝ → α) (uR : Ray → ℝ → α)
 /-- Piecewise function assembly on `G.Point` from vertex, bounded-edge, and ray profiles. -/
 def mkFun : G.Point → α
   | .vertex v => uV v
-  | .edge e t => uE e t.1
-  | .ray r t => uR r t.1
+  | .edge e t => uE e t.val
+  | .ray r t => uR r t.val
 
 /-- Definitional unfolding of `G.mkFun uV uE uR` by point constructor. -/
 lemma mkFun_def (x : G.Point) :
     G.mkFun uV uE uR x =
-      match x with | .vertex v => uV v | .edge e t => uE e t.1 | .ray r t => uR r t.1 := by
+      match x with | .vertex v => uV v | .edge e t => uE e t.val | .ray r t => uR r t.val := by
   cases x <;> rfl
 
 /-- Evaluation of `G.mkFun` at a vertex point. -/
@@ -802,11 +807,11 @@ lemma mkFun_def (x : G.Point) :
 
 /-- Evaluation of `G.mkFun` at an interior bounded-edge point. -/
 @[simp, grind =] lemma mkFun_edge (e : BEdge) (t : Set.Ioo (0 : ℝ) (G.edgeLen e)) :
-    G.mkFun uV uE uR (.edge e t) = uE e t.1 := rfl
+    G.mkFun uV uE uR (.edge e t) = uE e t.val := rfl
 
 /-- Evaluation of `G.mkFun` at an interior ray point. -/
 @[simp, grind =] lemma mkFun_ray (r : Ray) (t : Set.Ioi (0 : ℝ)) :
-    G.mkFun uV uE uR (.ray r t) = uR r t.1 := rfl
+    G.mkFun uV uE uR (.ray r t) = uR r t.val := rfl
 
 /-- Endpoint-compatible bounded-edge evaluation of `G.mkFun`. -/
 theorem mkFun_edgeMap (e : BEdge) (h0 : uE e 0 = uV (G.src e))
@@ -828,27 +833,27 @@ end MkFunAPI
 
 /-- Edge restriction $u|_e = u \circ \iota_e : [0, \ell_e] \to \alpha$ of `u : G.Point → α`. -/
 noncomputable def edgeRestriction (u : G.Point → α) (e : BEdge)
-    (t : Set.Icc (0 : ℝ) (G.edgeLen e)) : α := u (G.edgeMap e t.1)
+    (t : Set.Icc (0 : ℝ) (G.edgeLen e)) : α := u (G.edgeMap e t.val)
 
 /-- Definitional unfolding of `G.edgeRestriction u e` as a function on `[0, G.edgeLen e]`. -/
 lemma edgeRestriction_def (u : G.Point → α) (e : BEdge) :
-    G.edgeRestriction u e = fun t ↦ u (G.edgeMap e t.1) := rfl
+    G.edgeRestriction u e = fun t ↦ u (G.edgeMap e t.val) := rfl
 
 /-- Pointwise evaluation of `G.edgeRestriction u e`. -/
 @[simp, grind =] lemma edgeRestriction_apply (u : G.Point → α) (e : BEdge)
-    (t : Set.Icc (0 : ℝ) (G.edgeLen e)) : G.edgeRestriction u e t = u (G.edgeMap e t.1) := rfl
+    (t : Set.Icc (0 : ℝ) (G.edgeLen e)) : G.edgeRestriction u e t = u (G.edgeMap e t.val) := rfl
 
 /-- Ray restriction $u|_r = u \circ \iota_r : [0, +\infty) \to \alpha$ of `u : G.Point → α`. -/
 noncomputable def rayRestriction (u : G.Point → α) (r : Ray) (t : Set.Ici (0 : ℝ)) : α :=
-  u (G.rayMap r t.1)
+  u (G.rayMap r t.val)
 
 /-- Definitional unfolding of `G.rayRestriction u r` as a function on `[0, +∞)`. -/
 lemma rayRestriction_def (u : G.Point → α) (r : Ray) :
-    G.rayRestriction u r = fun t ↦ u (G.rayMap r t.1) := rfl
+    G.rayRestriction u r = fun t ↦ u (G.rayMap r t.val) := rfl
 
 /-- Pointwise evaluation of `G.rayRestriction u r`. -/
 @[simp, grind =] lemma rayRestriction_apply (u : G.Point → α) (r : Ray) (t : Set.Ici (0 : ℝ)) :
-    G.rayRestriction u r t = u (G.rayMap r t.1) := rfl
+    G.rayRestriction u r t = u (G.rayMap r t.val) := rfl
 end SubsetsAndPiecewise
 
 section IncidenceAndDegree
@@ -901,17 +906,17 @@ lemma incidHalfEdgeEquivSum_def (v : V) (h : G.IncidHalfEdge v) :
 
 /-- Evaluation of `(G.incidHalfEdgeEquivSum v).symm` on the outgoing-edge summand. -/
 @[simp, grind =] lemma incidHalfEdgeEquivSum_symm_inl {v : V} (e : { e : BEdge // G.src e = v }) :
-    (G.incidHalfEdgeEquivSum v).symm (.inl e) = .outEdge e.1 e.2 := rfl
+    (G.incidHalfEdgeEquivSum v).symm (.inl e) = .outEdge e.val e.property := rfl
 
 /-- Evaluation of `(G.incidHalfEdgeEquivSum v).symm` on the incoming-edge summand. -/
 @[simp, grind =] lemma incidHalfEdgeEquivSum_symm_inr_inl {v : V}
     (e : { e : BEdge // G.tgt e = v }) :
-    (G.incidHalfEdgeEquivSum v).symm (.inr (.inl e)) = .inEdge e.1 e.2 := rfl
+    (G.incidHalfEdgeEquivSum v).symm (.inr (.inl e)) = .inEdge e.val e.property := rfl
 
 /-- Evaluation of `(G.incidHalfEdgeEquivSum v).symm` on the attached-ray summand. -/
 @[simp, grind =] lemma incidHalfEdgeEquivSum_symm_inr_inr {v : V}
     (r : { r : Ray // G.rayOrigin r = v }) :
-    (G.incidHalfEdgeEquivSum v).symm (.inr (.inr r)) = .ray r.1 r.2 := rfl
+    (G.incidHalfEdgeEquivSum v).symm (.inr (.inr r)) = .ray r.val r.property := rfl
 
 /-- When `BEdge` and `Ray` are finite, `G.IncidHalfEdge v` is finite at every vertex `v`. -/
 instance instFiniteIncidHalfEdge [Finite BEdge] [Finite Ray] (v : V) :

@@ -53,6 +53,11 @@ uniform energy bounds, and corner-angle limits.
   `DiscreteConformal.tendsto_luoTriangleEnergy_of_two_tendsto_and_atTop`: single-triangle
   degeneration exclusion, uniform boundedness of $F_{\overline{l}}$, and limit behavior when two
   corners converge and one diverges to $+\infty$.
+
+## References
+
+* Xu Xu, Chao Zheng, *Prescribing discrete Gaussian curvature on polyhedral surfaces*,
+  arXiv:2110.12326 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,7 +350,7 @@ noncomputable def vertexScalingHomeomorph {l : Fin 3 → ℝ} (hl : ∀ k, 0 < l
   toFun u := ⟨fun k ↦ l k * Real.exp ((u (k + 1) + u (k + 2)) / 2),
     fun k ↦ mul_pos (hl k) (Real.exp_pos _)⟩
   invFun x := fun k ↦
-    Real.log (x.1 (k + 1) * x.1 (k + 2) * l k / (x.1 k * l (k + 1) * l (k + 2)))
+    Real.log (x.val (k + 1) * x.val (k + 2) * l k / (x.val k * l (k + 1) * l (k + 2)))
   left_inv u := by
     ext k
     have hl0 := (hl 0).ne'; have hl1 := (hl 1).ne'; have hl2 := (hl 2).ne'
@@ -385,40 +390,40 @@ noncomputable def vertexScalingHomeomorph {l : Fin 3 → ℝ} (hl : ∀ k, 0 < l
           Real.log_exp]
   right_inv x := by
     apply Subtype.ext; ext k
-    have hx0 := x.2 0; have hx1 := x.2 1; have hx2 := x.2 2
+    have hx0 := x.property 0; have hx1 := x.property 1; have hx2 := x.property 2
     have hl0 := hl 0; have hl1 := hl 1; have hl2 := hl 2
     rcases fin3_eq_zero_or_one_or_two k with rfl | rfl | rfl
-    · change l 0 * Real.exp ((Real.log (x.1 2 * x.1 0 * l 1 / (x.1 1 * l 2 * l 0)) +
-        Real.log (x.1 0 * x.1 1 * l 2 / (x.1 2 * l 0 * l 1))) / 2) = x.1 0
-      have h1 : 0 < x.1 2 * x.1 0 * l 1 / (x.1 1 * l 2 * l 0) := by positivity
-      have h2 : 0 < x.1 0 * x.1 1 * l 2 / (x.1 2 * l 0 * l 1) := by positivity
-      have hprod : x.1 2 * x.1 0 * l 1 / (x.1 1 * l 2 * l 0) *
-          (x.1 0 * x.1 1 * l 2 / (x.1 2 * l 0 * l 1)) = (x.1 0 / l 0) ^ 2 := by
+    · change l 0 * Real.exp ((Real.log (x.val 2 * x.val 0 * l 1 / (x.val 1 * l 2 * l 0)) +
+        Real.log (x.val 0 * x.val 1 * l 2 / (x.val 2 * l 0 * l 1))) / 2) = x.val 0
+      have h1 : 0 < x.val 2 * x.val 0 * l 1 / (x.val 1 * l 2 * l 0) := by positivity
+      have h2 : 0 < x.val 0 * x.val 1 * l 2 / (x.val 2 * l 0 * l 1) := by positivity
+      have hprod : x.val 2 * x.val 0 * l 1 / (x.val 1 * l 2 * l 0) *
+          (x.val 0 * x.val 1 * l 2 / (x.val 2 * l 0 * l 1)) = (x.val 0 / l 0) ^ 2 := by
         field_simp
       rw [← Real.log_mul h1.ne' h2.ne', hprod, Real.log_pow,
-        show ((2 : ℕ) : ℝ) * Real.log (x.1 0 / l 0) / 2 = Real.log (x.1 0 / l 0) by
+        show ((2 : ℕ) : ℝ) * Real.log (x.val 0 / l 0) / 2 = Real.log (x.val 0 / l 0) by
           push_cast; ring,
         Real.exp_log (div_pos hx0 hl0), mul_div_cancel₀ _ hl0.ne']
-    · change l 1 * Real.exp ((Real.log (x.1 0 * x.1 1 * l 2 / (x.1 2 * l 0 * l 1)) +
-        Real.log (x.1 1 * x.1 2 * l 0 / (x.1 0 * l 1 * l 2))) / 2) = x.1 1
-      have h1 : 0 < x.1 0 * x.1 1 * l 2 / (x.1 2 * l 0 * l 1) := by positivity
-      have h2 : 0 < x.1 1 * x.1 2 * l 0 / (x.1 0 * l 1 * l 2) := by positivity
-      have hprod : x.1 0 * x.1 1 * l 2 / (x.1 2 * l 0 * l 1) *
-          (x.1 1 * x.1 2 * l 0 / (x.1 0 * l 1 * l 2)) = (x.1 1 / l 1) ^ 2 := by
+    · change l 1 * Real.exp ((Real.log (x.val 0 * x.val 1 * l 2 / (x.val 2 * l 0 * l 1)) +
+        Real.log (x.val 1 * x.val 2 * l 0 / (x.val 0 * l 1 * l 2))) / 2) = x.val 1
+      have h1 : 0 < x.val 0 * x.val 1 * l 2 / (x.val 2 * l 0 * l 1) := by positivity
+      have h2 : 0 < x.val 1 * x.val 2 * l 0 / (x.val 0 * l 1 * l 2) := by positivity
+      have hprod : x.val 0 * x.val 1 * l 2 / (x.val 2 * l 0 * l 1) *
+          (x.val 1 * x.val 2 * l 0 / (x.val 0 * l 1 * l 2)) = (x.val 1 / l 1) ^ 2 := by
         field_simp
       rw [← Real.log_mul h1.ne' h2.ne', hprod, Real.log_pow,
-        show ((2 : ℕ) : ℝ) * Real.log (x.1 1 / l 1) / 2 = Real.log (x.1 1 / l 1) by
+        show ((2 : ℕ) : ℝ) * Real.log (x.val 1 / l 1) / 2 = Real.log (x.val 1 / l 1) by
           push_cast; ring,
         Real.exp_log (div_pos hx1 hl1), mul_div_cancel₀ _ hl1.ne']
-    · change l 2 * Real.exp ((Real.log (x.1 1 * x.1 2 * l 0 / (x.1 0 * l 1 * l 2)) +
-        Real.log (x.1 2 * x.1 0 * l 1 / (x.1 1 * l 2 * l 0))) / 2) = x.1 2
-      have h1 : 0 < x.1 1 * x.1 2 * l 0 / (x.1 0 * l 1 * l 2) := by positivity
-      have h2 : 0 < x.1 2 * x.1 0 * l 1 / (x.1 1 * l 2 * l 0) := by positivity
-      have hprod : x.1 1 * x.1 2 * l 0 / (x.1 0 * l 1 * l 2) *
-          (x.1 2 * x.1 0 * l 1 / (x.1 1 * l 2 * l 0)) = (x.1 2 / l 2) ^ 2 := by
+    · change l 2 * Real.exp ((Real.log (x.val 1 * x.val 2 * l 0 / (x.val 0 * l 1 * l 2)) +
+        Real.log (x.val 2 * x.val 0 * l 1 / (x.val 1 * l 2 * l 0))) / 2) = x.val 2
+      have h1 : 0 < x.val 1 * x.val 2 * l 0 / (x.val 0 * l 1 * l 2) := by positivity
+      have h2 : 0 < x.val 2 * x.val 0 * l 1 / (x.val 1 * l 2 * l 0) := by positivity
+      have hprod : x.val 1 * x.val 2 * l 0 / (x.val 0 * l 1 * l 2) *
+          (x.val 2 * x.val 0 * l 1 / (x.val 1 * l 2 * l 0)) = (x.val 2 / l 2) ^ 2 := by
         field_simp
       rw [← Real.log_mul h1.ne' h2.ne', hprod, Real.log_pow,
-        show ((2 : ℕ) : ℝ) * Real.log (x.1 2 / l 2) / 2 = Real.log (x.1 2 / l 2) by
+        show ((2 : ℕ) : ℝ) * Real.log (x.val 2 / l 2) / 2 = Real.log (x.val 2 / l 2) by
           push_cast; ring,
         Real.exp_log (div_pos hx2 hl2), mul_div_cancel₀ _ hl2.ne']
   continuous_toFun :=
@@ -430,40 +435,40 @@ noncomputable def vertexScalingHomeomorph {l : Fin 3 → ℝ} (hl : ∀ k, 0 < l
   continuous_invFun := by
     refine continuous_pi fun k ↦ continuous_iff_continuousAt.mpr fun x ↦ ?_
     have hnum_cont : Continuous fun y : {x : Fin 3 → ℝ // ∀ m, 0 < x m} ↦
-        y.1 (k + 1) * y.1 (k + 2) * l k :=
-      (((continuous_apply (k + 1)).comp continuous_subtype_val).mul
-        ((continuous_apply (k + 2)).comp continuous_subtype_val)).mul continuous_const
+        y.val (k + 1) * y.val (k + 2) * l k :=
+      (((continuous_apply (k + 1)).comp continuous_subtypeVal).mul
+        ((continuous_apply (k + 2)).comp continuous_subtypeVal)).mul continuous_const
     have hden_cont : Continuous fun y : {x : Fin 3 → ℝ // ∀ m, 0 < x m} ↦
-        y.1 k * l (k + 1) * l (k + 2) :=
-      (((continuous_apply k).comp continuous_subtype_val).mul continuous_const).mul
+        y.val k * l (k + 1) * l (k + 2) :=
+      (((continuous_apply k).comp continuous_subtypeVal).mul continuous_const).mul
         continuous_const
-    have hden_pos : 0 < x.1 k * l (k + 1) * l (k + 2) :=
-      mul_pos (mul_pos (x.2 k) (hl (k + 1))) (hl (k + 2))
-    have hquo_pos : 0 < x.1 (k + 1) * x.1 (k + 2) * l k / (x.1 k * l (k + 1) * l (k + 2)) :=
-      div_pos (mul_pos (mul_pos (x.2 (k + 1)) (x.2 (k + 2))) (hl k)) hden_pos
+    have hden_pos : 0 < x.val k * l (k + 1) * l (k + 2) :=
+      mul_pos (mul_pos (x.property k) (hl (k + 1))) (hl (k + 2))
+    have hquo_pos : 0 < x.val (k + 1) * x.val (k + 2) * l k / (x.val k * l (k + 1) * l (k + 2)) :=
+      div_pos (mul_pos (mul_pos (x.property (k + 1)) (x.property (k + 2))) (hl k)) hden_pos
     exact (hnum_cont.continuousAt.div hden_cont.continuousAt hden_pos.ne').log hquo_pos.ne'
 
 @[simp]
 lemma vertexScalingHomeomorph_apply_val {l : Fin 3 → ℝ} (hl : ∀ k, 0 < l k)
     (u : Fin 3 → ℝ) (k : Fin 3) :
-    (vertexScalingHomeomorph hl u).1 k =
+    (vertexScalingHomeomorph hl u).val k =
       l k * Real.exp ((u (k + 1) + u (k + 2)) / 2) := by rfl
 
 /-- Restriction of `vertexScalingHomeomorph` to a homeomorphism between the admissible domain
 `{u // IsVertexScalingAdmissible l u}` and `MetricTriangleCone`. -/
 noncomputable def admissibleHomeomorphMetricCone {l : Fin 3 → ℝ} (hl : ∀ k, 0 < l k) :
     {u : Fin 3 → ℝ // IsVertexScalingAdmissible l u} ≃ₜ MetricTriangleCone where
-  toFun u := ⟨(vertexScalingHomeomorph hl u.1).1,
-    ⟨(vertexScalingHomeomorph hl u.1).2, fun k ↦ by
+  toFun u := ⟨(vertexScalingHomeomorph hl u.val).val,
+    ⟨(vertexScalingHomeomorph hl u.val).property, fun k ↦ by
       simp only [vertexScalingHomeomorph_apply_val, fin3_add_one_add_one, fin3_add_one_add_two,
         fin3_add_two_add_one, fin3_add_two_add_two]
-      exact (isVertexScalingAdmissible_iff_tri.mp u.2).2 k⟩⟩
-  invFun x := ⟨(vertexScalingHomeomorph hl).symm ⟨x.1, x.2.1⟩, by
+      exact (isVertexScalingAdmissible_iff_tri.mp u.property).2 k⟩⟩
+  invFun x := ⟨(vertexScalingHomeomorph hl).symm ⟨x.val, x.property.1⟩, by
     rw [isVertexScalingAdmissible_iff_tri]
     refine ⟨hl, fun k ↦ ?_⟩
-    have h := (vertexScalingHomeomorph hl).apply_symm_apply ⟨x.1, x.2.1⟩
+    have h := (vertexScalingHomeomorph hl).apply_symm_apply ⟨x.val, x.property.1⟩
     have hk : ∀ m, (vertexScalingHomeomorph hl
-        ((vertexScalingHomeomorph hl).symm ⟨x.1, x.2.1⟩)).1 m = x.1 m :=
+        ((vertexScalingHomeomorph hl).symm ⟨x.val, x.property.1⟩)).val m = x.val m :=
       fun m ↦ congrFun (congrArg Subtype.val h) m
     have hk0 := hk k
     have hk1 := hk (k + 1)
@@ -472,17 +477,17 @@ noncomputable def admissibleHomeomorphMetricCone {l : Fin 3 → ℝ} (hl : ∀ k
     rw [fin3_add_one_add_one, fin3_add_one_add_two] at hk1
     rw [fin3_add_two_add_one, fin3_add_two_add_two] at hk2
     rw [hk0, hk1, hk2]
-    exact x.2.2 k⟩
-  left_inv u := Subtype.ext ((vertexScalingHomeomorph hl).left_inv u.1)
+    exact x.property.2 k⟩
+  left_inv u := Subtype.ext ((vertexScalingHomeomorph hl).left_inv u.val)
   right_inv x := by
     ext k
     exact congrFun (congrArg Subtype.val
-      ((vertexScalingHomeomorph hl).apply_symm_apply ⟨x.1, x.2.1⟩)) k
+      ((vertexScalingHomeomorph hl).apply_symm_apply ⟨x.val, x.property.1⟩)) k
   continuous_toFun :=
-    (((vertexScalingHomeomorph hl).continuous.comp continuous_subtype_val).subtype_val).subtype_mk _
+    (((vertexScalingHomeomorph hl).continuous.comp continuous_subtypeVal).subtypeVal).subtype_mk _
   continuous_invFun :=
     ((vertexScalingHomeomorph hl).symm.continuous.comp
-      (continuous_subtype_val.subtype_mk _)).subtype_mk _
+      (continuous_subtypeVal.subtype_mk _)).subtype_mk _
 
 /-- For any positive initial side lengths `l`, the admissible vertex-scaling domain
 `{u // IsVertexScalingAdmissible l u}` is contractible. -/

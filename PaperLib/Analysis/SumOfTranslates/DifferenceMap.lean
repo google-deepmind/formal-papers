@@ -37,6 +37,11 @@ Fenton's difference map `SumOfTranslates.intervalDiffMap` on $[0, 1]$, and estab
   `SumOfTranslates.HasPeriodizedMonotonicity.leftDeriv_sub_one_le`,
   `SumOfTranslates.HasPeriodizedMonotonicity.exists_pos_le_rightDeriv_sub_leftDeriv`,
   `SumOfTranslates.mul_sum_abs_le_sum_abs_mulVec`.
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -104,14 +109,14 @@ public theorem isCompact_closedIntervalSimplex (n : ℕ) : IsCompact (closedInte
   have hclosed : IsClosed (closedIntervalSimplex n) := by
     have heq : closedIntervalSimplex n =
         ⋂ p : {p : Fin (n + 2) × Fin (n + 2) // p.1 ≤ p.2},
-          {x : Fin n → ℝ | extendedNode x p.1.1 ≤ extendedNode x p.1.2} := by
+          {x : Fin n → ℝ | extendedNode x p.val.1 ≤ extendedNode x p.val.2} := by
       ext x
       simp only [mem_closedIntervalSimplex_iff, mem_iInter, mem_ofPred_eq, Subtype.forall,
         Prod.forall]
       exact ⟨fun hx i j hij ↦ hx hij, fun hx i j hij ↦ hx i j hij⟩
     rw [heq]
     exact isClosed_iInter fun p ↦
-      isClosed_le (continuous_extendedNode p.1.1) (continuous_extendedNode p.1.2)
+      isClosed_le (continuous_extendedNode p.val.1) (continuous_extendedNode p.val.2)
   exact (isCompact_univ_pi fun _ ↦ isCompact_Icc).of_isClosed_subset hclosed hsub
 
 private theorem isOpen_intervalSimplex (n : ℕ) : IsOpen (intervalSimplex n) := by

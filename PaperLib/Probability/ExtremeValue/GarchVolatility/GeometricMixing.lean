@@ -44,6 +44,11 @@ and volatility $Z_v = \sqrt{Z_v^2}$ under fractional moment contraction $\mathbb
   `ProbabilityTheory.exists_geometric_alphaMixing_garchVol_of_kesten`,
   `ProbabilityTheory.laplaceDensity`,
   `ProbabilityTheory.exists_geometric_alphaMixing_garchVol_laplace`.
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -579,8 +584,8 @@ private lemma continuousOn_garchMinorizationKernel_aux {α₀ β₁ M y₁ y₂ 
         rw [Real.norm_eq_abs, abs_of_nonneg (hh_nn t)]; exact hh_le1 t)
     exact (integrable_indicator_iff measurableSet_Icc).mpr this
   have happrox : ∀ n : ℕ, ∃ ψ : ℝ → ℝ, Continuous ψ ∧ (∀ t, 0 ≤ ψ t) ∧ (∀ t, ψ t ≤ 1) ∧
-      ∀ q : K_box, |(∫ a in I_a, ψ a * ψ ((q.1.2 - α₀) / (α₀ + a * q.1.1)) *
-        (α₀ + a * q.1.1)⁻¹) - F q.1.1 q.1.2| ≤ C_unif / ((n : ℝ) + 1) := by
+      ∀ q : K_box, |(∫ a in I_a, ψ a * ψ ((q.val.2 - α₀) / (α₀ + a * q.val.1)) *
+        (α₀ + a * q.val.1)⁻¹) - F q.val.1 q.val.2| ≤ C_unif / ((n : ℝ) + 1) := by
     intro n
     have hε : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
     obtain ⟨g, _, hg_lint, hg_cont, _⟩ :=
@@ -757,27 +762,28 @@ private lemma continuousOn_garchMinorizationKernel_aux {α₀ β₁ M y₁ y₂ 
     exact habs_le.trans herr_enn
   choose ψ hψ_cont hψ_nn hψ_le1 hψ_unif using happrox
   let Fn : ℕ → K_box → ℝ := fun n q ↦
-    ∫ a in I_a, ψ n a * ψ n ((q.1.2 - α₀) / (α₀ + a * q.1.1)) * (α₀ + a * q.1.1)⁻¹
+    ∫ a in I_a, ψ n a * ψ n ((q.val.2 - α₀) / (α₀ + a * q.val.1)) * (α₀ + a * q.val.1)⁻¹
   have hFn_cont : ∀ n : ℕ, Continuous (Fn n) := fun n ↦ by
     refine MeasureTheory.continuous_of_dominated
       (bound := fun _ ↦ α₀⁻¹) (fun q ↦ ?_) (fun q ↦ ?_) (integrable_const _) ?_
     · exact ((hψ_cont n).measurable.mul
         ((hψ_cont n).measurable.comp (by fun_prop))).mul (by fun_prop) |>.aestronglyMeasurable
     · refine ae_restrict_of_forall_mem measurableSet_Icc fun a ha ↦ ?_
-      have hd_ge : α₀ ≤ α₀ + a * q.1.1 := by nlinarith [ha.1, q.2.1.1]
-      have hinv_nn : 0 ≤ (α₀ + a * q.1.1)⁻¹ := inv_nonneg.mpr (hα₀.le.trans hd_ge)
+      have hd_ge : α₀ ≤ α₀ + a * q.val.1 := by nlinarith [ha.1, q.property.1.1]
+      have hinv_nn : 0 ≤ (α₀ + a * q.val.1)⁻¹ := inv_nonneg.mpr (hα₀.le.trans hd_ge)
       rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (mul_nonneg (hψ_nn n a) (hψ_nn n _)) hinv_nn)]
-      have h1 : ψ n a * ψ n ((q.1.2 - α₀) / (α₀ + a * q.1.1)) ≤ 1 := by
-        nlinarith [hψ_nn n a, hψ_le1 n a, hψ_nn n ((q.1.2 - α₀) / (α₀ + a * q.1.1)),
-          hψ_le1 n ((q.1.2 - α₀) / (α₀ + a * q.1.1))]
+      have h1 : ψ n a * ψ n ((q.val.2 - α₀) / (α₀ + a * q.val.1)) ≤ 1 := by
+        nlinarith [hψ_nn n a, hψ_le1 n a, hψ_nn n ((q.val.2 - α₀) / (α₀ + a * q.val.1)),
+          hψ_le1 n ((q.val.2 - α₀) / (α₀ + a * q.val.1))]
       exact (mul_le_mul h1 (inv_anti₀ hα₀ hd_ge) hinv_nn zero_le_one).trans_eq (one_mul _)
     · refine ae_restrict_of_forall_mem measurableSet_Icc fun a ha ↦ ?_
-      have hden_cont : Continuous (fun q : K_box ↦ α₀ + a * q.1.1) := by fun_prop
-      have hden_ne : ∀ q : K_box, α₀ + a * q.1.1 ≠ 0 := fun q ↦ by nlinarith [ha.1, q.2.1.1]
+      have hden_cont : Continuous (fun q : K_box ↦ α₀ + a * q.val.1) := by fun_prop
+      have hden_ne : ∀ q : K_box, α₀ + a * q.val.1 ≠ 0 :=
+          fun q ↦ by nlinarith [ha.1, q.property.1.1]
       exact (continuous_const.mul ((hψ_cont n).comp
-        ((continuous_snd.comp continuous_subtype_val |>.sub continuous_const).div
+        ((continuous_snd.comp continuous_subtypeVal |>.sub continuous_const).div
           hden_cont hden_ne))).mul (hden_cont.inv₀ hden_ne)
-  have hFn_unif : TendstoUniformly Fn (fun q : K_box ↦ F q.1.1 q.1.2) atTop := by
+  have hFn_unif : TendstoUniformly Fn (fun q : K_box ↦ F q.val.1 q.val.2) atTop := by
     rw [Metric.tendstoUniformly_iff]; intro ε hε
     obtain ⟨N, hN⟩ := exists_nat_gt (C_unif / ε)
     filter_upwards [eventually_ge_atTop N] with n hn q

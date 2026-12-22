@@ -62,6 +62,11 @@ sums of pairwise uncorrelated square-integrable random variables.
 * `MeasureTheory.integral_sq_sum_sub_eq_of_uncorrelated`,
   `MeasureTheory.integral_sq_sum_eq_of_uncorrelated`: variance and second-moment identities for
   pairwise uncorrelated `L²` sums.
+
+## References
+
+* Ivan Matic, *Waiting Times for Ties in Random Competitions*, arXiv:2105.01310 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

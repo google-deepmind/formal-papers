@@ -159,7 +159,7 @@ private lemma exists_commPowerWord {H : Type*} [Group H] {T : Set H} (hT : IsFin
     (k : ℕ) (f : Fin (k + 1) → H) (hf : ∀ i, f i ∈ T) {n m : ℕ} (hn : 1 ≤ n)
     (hm : m < n ^ (k + 1)) :
     ∃ w : ↥(lowerCentralSeriesOne H (k + 1)),
-      w.1 ∈ cayleyBall T ((k + 1) * commLen k * n) ∧
+      w.val ∈ cayleyBall T ((k + 1) * commLen k * n) ∧
       (QuotientGroup.mk w : LowerCentralFactor H (k + 1)) = (simpleCommFactor k f) ^ m := by
   let e : Fin (k + 1) → Fin (k + 1) → ℕ := fun j i ↦
     if i.val < j.val then n else if i.val = j.val then (m / n ^ j.val) % n else 1
@@ -167,10 +167,10 @@ private lemma exists_commPowerWord {H : Type*} [Group H] {T : Set H} (hT : IsFin
     ⟨simpleComm k (fun i ↦ f i ^ e j i), simpleComm_mem k _⟩
   let w : ↥(lowerCentralSeriesOne H (k + 1)) := ((List.finRange (k + 1)).map u).prod
   refine ⟨w, ?_, ?_⟩
-  · have h1 := list_prod_mem_cayleyBall (fun j ↦ (u j).1) (fun _ ↦ commLen k * n)
+  · have h1 := list_prod_mem_cayleyBall (fun j ↦ (u j).val) (fun _ ↦ commLen k * n)
       (List.finRange (k + 1)) fun j _ ↦ simpleComm_pow_mem_cayleyBall hT k f hf (e j) fun i ↦ by
         dsimp only [e]; split_ifs <;> [exact le_rfl; exact (Nat.mod_lt _ hn).le; exact hn]
-    have hcoe : w.1 = ((List.finRange (k + 1)).map fun j ↦ (u j).1).prod := by
+    have hcoe : w.val = ((List.finRange (k + 1)).map fun j ↦ (u j).val).prod := by
       change (lowerCentralSeriesOne H (k + 1)).subtype w = _
       dsimp only [w]; rw [map_list_prod, List.map_map]; rfl
     rw [hcoe]; simpa [List.map_const', mul_assoc] using h1
@@ -186,29 +186,31 @@ private lemma exists_commPowerWord {H : Type*} [Group H] {T : Set H} (hT : IsFin
 private lemma closure_range_simpleCommFactor {H : Type*} [Group H] {T : Set H}
     (hT : Subgroup.closure T = ⊤) :
     ∀ k : ℕ, Subgroup.closure
-      (Set.range fun f : Fin (k + 1) → T ↦ simpleCommFactor k (fun i ↦ (f i).1)) = ⊤
+      (Set.range fun f : Fin (k + 1) → T ↦ simpleCommFactor k (fun i ↦ (f i).val)) = ⊤
   | 0 => by
     let φ : H →* LowerCentralFactor H 1 := (QuotientGroup.mk' _).comp
       { toFun := fun g ↦ ⟨g, mem_lowerCentralSeriesOne_one g⟩
         map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
-    have himg : φ '' T = Set.range fun f : Fin 1 → T ↦ simpleCommFactor 0 (fun i ↦ (f i).1) :=
-      Set.ext fun _ ↦ ⟨fun ⟨t, ht, h⟩ ↦ ⟨fun _ ↦ ⟨t, ht⟩, h⟩, fun ⟨f, h⟩ ↦ ⟨(f 0).1, (f 0).2, h⟩⟩
+    have himg : φ '' T = Set.range fun f : Fin 1 → T ↦ simpleCommFactor 0 (fun i ↦ (f i).val) :=
+      Set.ext fun _ ↦ ⟨fun ⟨t, ht, h⟩ ↦ ⟨fun _ ↦ ⟨t, ht⟩, h⟩, fun ⟨f, h⟩ ↦ ⟨(f 0).val,
+          (f 0).property, h⟩⟩
     rw [← himg, ← MonoidHom.map_closure, hT,
       Subgroup.map_top_of_surjective φ fun q ↦ QuotientGroup.induction_on q fun ⟨g, _⟩ ↦ ⟨g, rfl⟩]
   | k + 1 => by
     let K := Subgroup.closure
-      (Set.range fun f : Fin (k + 2) → T ↦ simpleCommFactor (k + 1) (fun i ↦ (f i).1))
+      (Set.range fun f : Fin (k + 2) → T ↦ simpleCommFactor (k + 1) (fun i ↦ (f i).val))
     refine top_unique ?_
     rw [← closure_range_lowerCentralPairing (Nat.succ_pos k), Subgroup.closure_le]
     rintro _ ⟨u, v, rfl⟩; let B := lowerCentralPairing H (Nat.succ_pos k)
-    have hv_fixed : ∀ t : T, B (QuotientGroup.mk ⟨t.1, mem_lowerCentralSeriesOne_one t.1⟩) v ∈ K :=
+    have hv_fixed : ∀ t : T, B
+        (QuotientGroup.mk ⟨t.val, mem_lowerCentralSeriesOne_one t.val⟩) v ∈ K :=
       fun t ↦ (show (⊤ : Subgroup (LowerCentralFactor H (k + 1))) ≤
-          K.comap (B (QuotientGroup.mk ⟨t.1, mem_lowerCentralSeriesOne_one t.1⟩)) by
+          K.comap (B (QuotientGroup.mk ⟨t.val, mem_lowerCentralSeriesOne_one t.val⟩)) by
         rw [← closure_range_simpleCommFactor hT k, Subgroup.closure_le]
         rintro _ ⟨g, rfl⟩; refine Subgroup.subset_closure ⟨Fin.cons (α := fun _ ↦ T) t g, ?_⟩
         dsimp only; rw [simpleCommFactor_succ]
-        rw [show Fin.tail (fun i : Fin (k + 2) ↦ (Fin.cons (α := fun _ ↦ T) t g i).1) =
-          fun j : Fin (k + 1) ↦ (g j).1 from funext fun j ↦ by simp [Fin.tail]]; rfl) trivial
+        rw [show Fin.tail (fun i : Fin (k + 2) ↦ (Fin.cons (α := fun _ ↦ T) t g i).val) =
+          fun j : Fin (k + 1) ↦ (g j).val from funext fun j ↦ by simp [Fin.tail]]; rfl) trivial
     exact (show (⊤ : Subgroup (LowerCentralFactor H 1)) ≤ K.comap ((MonoidHom.eval v).comp B) by
       rw [← closure_range_simpleCommFactor hT 0, Subgroup.closure_le]
       rintro _ ⟨f, rfl⟩; exact hv_fixed (f 0)) trivial
@@ -231,7 +233,7 @@ private lemma exists_independent_simpleComm {H : Type*} [Group H] {T : Set H}
     induction s using Finset.induction_on with
     | empty => simp [ι]
     | @insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, hι_mul, ih]
-  let E : Set Q := Set.range fun g : Fin (k + 1) → T ↦ simpleCommFactor k (fun j ↦ (g j).1)
+  let E : Set Q := Set.range fun g : Fin (k + 1) → T ↦ simpleCommFactor k (fun j ↦ (g j).val)
   have hspan : Submodule.span ℚ (ι '' E) = ⊤ := eq_top_iff.mpr fun v _ ↦
     TensorProduct.inductionOn v (fun c a ↦ by
       have hmem (q : Q) : ι q ∈ Submodule.span ℚ (ι '' E) :=
@@ -256,12 +258,12 @@ private lemma exists_independent_simpleComm {H : Type*} [Group H] {T : Set H}
   let eqB : Fin r ≃ B :=
     (Fintype.equivFinOfCardEq (by rw [← Module.finrank_eq_card_basis bas]; rfl)).symm
   choose g hg using (fun i : Fin r ↦ by
-    obtain ⟨_, ⟨g, rfl⟩, hq⟩ := hB_sub (eqB i).2; exact ⟨g, hq⟩ :
-    ∀ i : Fin r, ∃ g : Fin (k + 1) → T, ι (simpleCommFactor k fun j ↦ (g j).1) = (eqB i).1)
-  refine ⟨fun i j ↦ (g i j).1, fun i j ↦ (g i j).2, fun a b hab ↦ ?_⟩
+    obtain ⟨_, ⟨g, rfl⟩, hq⟩ := hB_sub (eqB i).property; exact ⟨g, hq⟩ :
+    ∀ i : Fin r, ∃ g : Fin (k + 1) → T, ι (simpleCommFactor k fun j ↦ (g j).val) = (eqB i).val)
+  refine ⟨fun i j ↦ (g i j).val, fun i j ↦ (g i j).property, fun a b hab ↦ ?_⟩
   have hι_eq := congrArg ι hab; dsimp only at hι_eq
   rw [hι_prod, hι_prod] at hι_eq; simp_rw [hι_pow, hg] at hι_eq
-  have hsub0 : ∑ i : Fin r, ((a i : ℚ) - (b i : ℚ)) • (eqB i).1 = 0 := by
+  have hsub0 : ∑ i : Fin r, ((a i : ℚ) - (b i : ℚ)) • (eqB i).val = 0 := by
     simp_rw [sub_smul, Finset.sum_sub_distrib, hι_eq, sub_self]
   exact funext fun i ↦ Nat.cast_injective (R := ℚ) (sub_eq_zero.mp <|
     Fintype.linearIndependent_iff.mp (hB_lin.comp eqB eqB.injective) _ hsub0 i)
@@ -282,16 +284,16 @@ private lemma exists_cayleyGrowth_lower_bound_self {H : Type*} [Group H] {T : Se
         (m : Fin (n ^ (k'.val + 1))) ↦ exists_commPowerWord hT k'.val (f k' i) (hfT k' i) hn m.isLt
     let levelProd (k' : Fin s) (α : Dom) : ↥(lowerCentralSeriesOne H (k'.val + 1)) :=
       ((List.finRange (r (k'.val + 1))).map fun i ↦ word k' i (α k' i)).prod
-    let totalProd (α : Dom) : H := ((List.finRange s).map fun k' ↦ (levelProd k' α).1).prod
+    let totalProd (α : Dom) : H := ((List.finRange s).map fun k' ↦ (levelProd k' α).val).prod
     have htotal_ball (α : Dom) : totalProd α ∈ cayleyBall T (L₀ * n) := by
-      have h1 := list_prod_mem_cayleyBall (fun k' ↦ (levelProd k' α).1)
+      have h1 := list_prod_mem_cayleyBall (fun k' ↦ (levelProd k' α).val)
         (fun k' ↦ r (k'.val + 1) * (k'.val + 1) * commLen k'.val * n) (List.finRange s)
         fun k' _ ↦ by
-          have hb := list_prod_mem_cayleyBall (fun i ↦ (word k' i (α k' i)).1)
+          have hb := list_prod_mem_cayleyBall (fun i ↦ (word k' i (α k' i)).val)
             (fun _ ↦ (k'.val + 1) * commLen k'.val * n) (List.finRange (r (k'.val + 1)))
             fun i _ ↦ hword_ball k' i (α k' i)
-          have hcoe : (levelProd k' α).1 =
-              ((List.finRange (r (k'.val + 1))).map fun i ↦ (word k' i (α k' i)).1).prod := by
+          have hcoe : (levelProd k' α).val =
+              ((List.finRange (r (k'.val + 1))).map fun i ↦ (word k' i (α k' i)).val).prod := by
             change (lowerCentralSeriesOne H (k'.val + 1)).subtype (levelProd k' α) = _
             dsimp only [levelProd]; rw [map_list_prod, List.map_map]; rfl
           rw [hcoe]; simpa [List.map_const', mul_assoc] using hb
@@ -303,18 +305,18 @@ private lemma exists_cayleyGrowth_lower_bound_self {H : Type*} [Group H] {T : Se
         | ind j ih =>
           intro hj; let k₀ : Fin s := ⟨j, hj⟩
           let tailP (γ : Dom) : H :=
-            (((List.finRange s).drop (j + 1)).map fun k' ↦ (levelProd k' γ).1).prod
+            (((List.finRange s).drop (j + 1)).map fun k' ↦ (levelProd k' γ).val).prod
           have hdecomp (γ : Dom) : totalProd γ =
-              (((List.finRange s).take j).map fun k' ↦ (levelProd k' γ).1).prod *
-                ((levelProd k₀ γ).1 * tailP γ) := by
+              (((List.finRange s).take j).map fun k' ↦ (levelProd k' γ).val).prod *
+                ((levelProd k₀ γ).val * tailP γ) := by
             have hsplit : List.finRange s =
                 (List.finRange s).take j ++ k₀ :: (List.finRange s).drop (j + 1) := by
               conv_lhs => rw [← List.take_append_drop j (List.finRange s)]
               rw [List.drop_eq_getElem_cons (by simp [hj]), List.getElem_finRange]; rfl
             dsimp only [totalProd, tailP]; conv_lhs => rw [hsplit]
             rw [List.map_append, List.map_cons, List.prod_append, List.prod_cons]
-          have hpref_eq : ((List.finRange s).take j).map (fun k' ↦ (levelProd k' α).1) =
-              ((List.finRange s).take j).map (fun k' ↦ (levelProd k' β).1) :=
+          have hpref_eq : ((List.finRange s).take j).map (fun k' ↦ (levelProd k' α).val) =
+              ((List.finRange s).take j).map (fun k' ↦ (levelProd k' β).val) :=
             List.map_congr_left fun k' hk' ↦ by
               obtain ⟨t, ht, htk⟩ := List.mem_iff_getElem.mp hk'
               rw [List.getElem_take, List.getElem_finRange] at htk
@@ -324,7 +326,7 @@ private lemma exists_cayleyGrowth_lower_bound_self {H : Type*} [Group H] {T : Se
                 omega
               have hαβ := ih k'.val hlt k'.isLt
               exact congrArg Subtype.val (by dsimp only [levelProd]; rw [hαβ])
-          have hcancel : (levelProd k₀ α).1 * tailP α = (levelProd k₀ β).1 * tailP β := by
+          have hcancel : (levelProd k₀ α).val * tailP α = (levelProd k₀ β).val * tailP β := by
             rw [hdecomp α, hdecomp β, hpref_eq] at hab; exact mul_left_cancel hab
           have hsuff_mem (γ : Dom) : tailP γ ∈ lowerCentralSeriesOne H (j + 2) :=
             Subgroup.list_prod_mem _ fun x hx ↦ by
@@ -332,11 +334,11 @@ private lemma exists_cayleyGrowth_lower_bound_self {H : Type*} [Group H] {T : Se
               obtain ⟨t, _, htk⟩ := List.mem_iff_getElem.mp hk'
               rw [List.getElem_drop, List.getElem_finRange] at htk
               have hval : j + 1 + t = k'.val := by simpa using congrArg Fin.val htk
-              exact lowerCentralSeriesOne_antitone H (by omega) (levelProd k' γ).2
+              exact lowerCentralSeriesOne_antitone H (by omega) (levelProd k' γ).property
           have hq_eq : (QuotientGroup.mk (levelProd k₀ α) : LowerCentralFactor H (j + 1)) =
               QuotientGroup.mk (levelProd k₀ β) := QuotientGroup.eq.mpr <| by
             rw [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv,
-              show (levelProd k₀ α).1⁻¹ * (levelProd k₀ β).1 = tailP α * (tailP β)⁻¹ from
+              show (levelProd k₀ α).val⁻¹ * (levelProd k₀ β).val = tailP α * (tailP β)⁻¹ from
                 inv_mul_eq_iff_eq_mul.mpr <| mul_right_cancel (b := tailP β)
                   (by rw [mul_assoc, inv_mul_cancel_right, hcancel])]
             exact mul_mem (hsuff_mem α) (inv_mem (hsuff_mem β))

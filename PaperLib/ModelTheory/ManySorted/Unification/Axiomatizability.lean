@@ -22,6 +22,11 @@ negative nontrivial witnesses for `IsSortTyped`.
 - `FirstOrder.MSLanguage.exists_nontrivial_isSortTyped`,
   `FirstOrder.MSLanguage.exists_nontrivial_not_isSortTyped`: positive and negative witnesses on
   nontrivial sort and structure carriers.
+
+## References
+
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

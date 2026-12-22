@@ -613,20 +613,20 @@ private lemma block_matrix_mul_eq_one {K' α β : Type*} [CommSemiring K'] [Fint
     (M₁ : α → β → K') (M₂ : β → α → K')
     (h0 : ∀ b a, g b ≠ f a → M₂ b a = 0)
     (hmul : ∀ a₁ a₂, ∑ b : β, M₁ a₁ b * M₂ b a₂ = if a₁ = a₂ then 1 else 0) :
-    (Matrix.of fun (a : {x // f x = k}) (b : {y // g y = k}) ↦ M₁ a.1 b.1) *
-      (Matrix.of fun (b : {y // g y = k}) (a : {x // f x = k}) ↦ M₂ b.1 a.1) = 1 := by
+    (Matrix.of fun (a : {x // f x = k}) (b : {y // g y = k}) ↦ M₁ a.val b.val) *
+      (Matrix.of fun (b : {y // g y = k}) (a : {x // f x = k}) ↦ M₂ b.val a.val) = 1 := by
   refine Matrix.ext fun a₁ a₂ ↦ ?_
   rw [Matrix.mul_apply, Matrix.one_apply]
-  have hsum : ∑ b : {b : β // g b = k}, M₁ a₁.1 b.1 * M₂ b.1 a₂.1 =
-      ∑ b ∈ Finset.univ.filter (fun b ↦ g b = k), M₁ a₁.1 b * M₂ b a₂.1 :=
+  have hsum : ∑ b : {b : β // g b = k}, M₁ a₁.val b.val * M₂ b.val a₂.val =
+      ∑ b ∈ Finset.univ.filter (fun b ↦ g b = k), M₁ a₁.val b * M₂ b a₂.val :=
     (Finset.sum_subtype (Finset.univ.filter fun b ↦ g b = k)
-      (fun _ ↦ by simp) (fun b ↦ M₁ a₁.1 b * M₂ b a₂.1)).symm
-  have hsub : ∑ b ∈ Finset.univ.filter (fun b ↦ g b = k), M₁ a₁.1 b * M₂ b a₂.1 =
-      ∑ b : β, M₁ a₁.1 b * M₂ b a₂.1 :=
+      (fun _ ↦ by simp) (fun b ↦ M₁ a₁.val b * M₂ b a₂.val)).symm
+  have hsub : ∑ b ∈ Finset.univ.filter (fun b ↦ g b = k), M₁ a₁.val b * M₂ b a₂.val =
+      ∑ b : β, M₁ a₁.val b * M₂ b a₂.val :=
     Finset.sum_subset (Finset.filter_subset _ _) fun b _ hb ↦ by
-      rw [h0 b a₂.1 (by rw [a₂.2]; simpa using hb), mul_zero]
-  change ∑ b : {b : β // g b = k}, M₁ a₁.1 b.1 * M₂ b.1 a₂.1 = _
-  rw [hsum, hsub, hmul a₁.1 a₂.1]; simp [Subtype.ext_iff]
+      rw [h0 b a₂.val (by rw [a₂.property]; simpa using hb), mul_zero]
+  change ∑ b : {b : β // g b = k}, M₁ a₁.val b.val * M₂ b.val a₂.val = _
+  rw [hsum, hsub, hmul a₁.val a₂.val]; simp [Subtype.ext_iff]
 
 /-- **Uniqueness of homogeneous basis degrees**: any two homogeneous `MvPolynomial σ K`-bases of
 the same submodule of `Derivation K (MvPolynomial σ K) (MvPolynomial σ K)` share the same degree
@@ -651,18 +651,18 @@ theorem multiset_degrees_eq_of_homogeneous_basis {K' σ' ι₁ ι₂ : Type*} [F
   let B : ι₂ → ι₁ → K' := fun j i ↦ MvPolynomial.eval 0 (P j i)
   refine Multiset.ext.mpr fun k ↦ ?_
   let S₁ := {i : ι₁ // d₁ i = k}; let S₂ := {j : ι₂ // d₂ j = k}
-  have hAB : (Matrix.of fun (i : S₁) (j : S₂) ↦ A i.1 j.1) *
-      (Matrix.of fun (j : S₂) (i : S₁) ↦ B j.1 i.1) = 1 :=
+  have hAB : (Matrix.of fun (i : S₁) (j : S₂) ↦ A i.val j.val) *
+      (Matrix.of fun (j : S₂) (i : S₁) ↦ B j.val i.val) = 1 :=
     block_matrix_mul_eq_one k d₁ d₂ A B hP0 fun i₁ i₂ ↦ by
       have := congrArg (MvPolynomial.eval (0 : σ' → K')) (coeff_matrix_mul_eq_one h₁_li hP hQ i₁ i₂)
       simpa [A, B, map_sum, map_mul, apply_ite] using this
-  have hBA : (Matrix.of fun (j : S₂) (i : S₁) ↦ B j.1 i.1) *
-      (Matrix.of fun (i : S₁) (j : S₂) ↦ A i.1 j.1) = 1 :=
+  have hBA : (Matrix.of fun (j : S₂) (i : S₁) ↦ B j.val i.val) *
+      (Matrix.of fun (i : S₁) (j : S₂) ↦ A i.val j.val) = 1 :=
     block_matrix_mul_eq_one k d₂ d₁ B A hQ0 fun j₁ j₂ ↦ by
       have := congrArg (MvPolynomial.eval (0 : σ' → K')) (coeff_matrix_mul_eq_one h₂_li hQ hP j₁ j₂)
       simpa [A, B, map_sum, map_mul, apply_ite] using this
-  let Amat : Matrix S₁ S₂ K' := Matrix.of fun i j ↦ A i.1 j.1
-  let Bmat : Matrix S₂ S₁ K' := Matrix.of fun j i ↦ B j.1 i.1
+  let Amat : Matrix S₁ S₂ K' := Matrix.of fun i j ↦ A i.val j.val
+  let Bmat : Matrix S₂ S₁ K' := Matrix.of fun j i ↦ B j.val i.val
   have heqv : (S₁ → K') ≃ₗ[K'] (S₂ → K') := LinearEquiv.ofLinearMap Bmat.mulVecLin Amat.mulVecLin
     (LinearMap.ext fun v ↦ by
       simp only [LinearMap.comp_apply, LinearMap.id_apply, Matrix.mulVecLin_apply,

@@ -154,7 +154,7 @@ theorem exists_continuousLinearMap_rightInverse_of_surjective [CompleteSpace V] 
     simp [T, q, hpK]
   let e : Kᗮ ≃L[ℝ] Y := ContinuousLinearEquiv.ofBijective T hT_ker hT_range
   let R : Y →L[ℝ] V := Kᗮ.subtypeL.comp e.symm.toContinuousLinearMap
-  refine ⟨R, ?_, fun y ↦ (e.symm y).2⟩
+  refine ⟨R, ?_, fun y ↦ (e.symm y).property⟩
   ext y
   change T (e.symm y) = y
   exact ContinuousLinearEquiv.ofBijective_apply_symm_apply T hT_ker hT_range y

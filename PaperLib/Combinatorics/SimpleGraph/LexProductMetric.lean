@@ -71,6 +71,11 @@ carriers:
   `SimpleGraph.card_edgeFinset_pathGraph_four_lexProd_bot_fin_two`,
   `SimpleGraph.diam_top_fin_two_lexProd_bot_fin_two`,
   `SimpleGraph.diam_top_fin_two_ne_lexProd_bot_fin_two`
+
+## References
+
+* Yaser Alizadeh, Sandi Klavžar, Javaher Langari, *Extremal results on $k$-stepwise irregular
+  graphs*, arXiv:2411.15765 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,14 +93,14 @@ cross-fiber neighbors `G.neighborSet p.1 × W` and same-fiber neighbors `H.neigh
 noncomputable def neighborSetLexProdEquiv (G : SimpleGraph V) (H : SimpleGraph W) (p : V × W) :
     (G.lexProd H).neighborSet p ≃ (G.neighborSet p.1 × W) ⊕ H.neighborSet p.2 where
   toFun q :=
-    let _ := Classical.dec (p.1 = q.1.1)
-    if h : p.1 = q.1.1 then
-      Sum.inr ⟨q.1.2, ((lexProd_adj.mp q.2).resolve_left fun hG ↦ hG.ne h).2⟩
+    let _ := Classical.dec (p.1 = q.val.1)
+    if h : p.1 = q.val.1 then
+      Sum.inr ⟨q.val.2, ((lexProd_adj.mp q.property).resolve_left fun hG ↦ hG.ne h).2⟩
     else
-      Sum.inl (⟨q.1.1, (lexProd_adj.mp q.2).resolve_right fun ⟨heq, _⟩ ↦ h heq⟩, q.1.2)
+      Sum.inl (⟨q.val.1, (lexProd_adj.mp q.property).resolve_right fun ⟨heq, _⟩ ↦ h heq⟩, q.val.2)
   invFun
-    | Sum.inl (u, w) => ⟨(u.1, w), lexProd_adj.mpr (Or.inl u.2)⟩
-    | Sum.inr w => ⟨(p.1, w.1), lexProd_adj.mpr (Or.inr ⟨rfl, w.2⟩)⟩
+    | Sum.inl (u, w) => ⟨(u.val, w), lexProd_adj.mpr (Or.inl u.property)⟩
+    | Sum.inr w => ⟨(p.1, w.val), lexProd_adj.mpr (Or.inr ⟨rfl, w.property⟩)⟩
   left_inv q := by
     classical
     rcases q with ⟨⟨u, w⟩, hq⟩
@@ -108,7 +113,7 @@ noncomputable def neighborSetLexProdEquiv (G : SimpleGraph V) (H : SimpleGraph W
     rcases x with ⟨u, w⟩ | w
     · dsimp only
       split_ifs with h
-      · exact absurd h u.2.ne
+      · exact absurd h u.property.ne
       · rfl
     · dsimp only
       split_ifs with h
@@ -119,18 +124,18 @@ noncomputable def neighborSetLexProdEquiv (G : SimpleGraph V) (H : SimpleGraph W
 lemma neighborSetLexProdEquiv_symm_apply_inl (G : SimpleGraph V) (H : SimpleGraph W) (p : V × W)
     (u : G.neighborSet p.1) (w : W) :
     (neighborSetLexProdEquiv G H p).symm (Sum.inl (u, w)) =
-      ⟨(u.1, w), lexProd_adj.mpr (Or.inl u.2)⟩ := rfl
+      ⟨(u.val, w), lexProd_adj.mpr (Or.inl u.property)⟩ := rfl
 
 @[simp, grind =]
 lemma neighborSetLexProdEquiv_symm_apply_inr (G : SimpleGraph V) (H : SimpleGraph W) (p : V × W)
     (w : H.neighborSet p.2) :
     (neighborSetLexProdEquiv G H p).symm (Sum.inr w) =
-      ⟨(p.1, w.1), lexProd_adj.mpr (Or.inr ⟨rfl, w.2⟩)⟩ := rfl
+      ⟨(p.1, w.val), lexProd_adj.mpr (Or.inr ⟨rfl, w.property⟩)⟩ := rfl
 
 @[simp]
 lemma neighborSetLexProdEquiv_apply_of_adj (G : SimpleGraph V) (H : SimpleGraph W) (p : V × W)
-    {q : (G.lexProd H).neighborSet p} (h : G.Adj p.1 q.1.1) :
-    neighborSetLexProdEquiv G H p q = Sum.inl (⟨q.1.1, h⟩, q.1.2) := by
+    {q : (G.lexProd H).neighborSet p} (h : G.Adj p.1 q.val.1) :
+    neighborSetLexProdEquiv G H p q = Sum.inl (⟨q.val.1, h⟩, q.val.2) := by
   dsimp [neighborSetLexProdEquiv]
   split_ifs with heq
   · exact absurd heq h.ne
@@ -138,9 +143,9 @@ lemma neighborSetLexProdEquiv_apply_of_adj (G : SimpleGraph V) (H : SimpleGraph 
 
 @[simp]
 lemma neighborSetLexProdEquiv_apply_of_fst_eq (G : SimpleGraph V) (H : SimpleGraph W) (p : V × W)
-    {q : (G.lexProd H).neighborSet p} (h : p.1 = q.1.1) :
+    {q : (G.lexProd H).neighborSet p} (h : p.1 = q.val.1) :
     neighborSetLexProdEquiv G H p q =
-      Sum.inr ⟨q.1.2, ((lexProd_adj.mp q.2).resolve_left fun hG ↦ hG.ne h).2⟩ := by
+      Sum.inr ⟨q.val.2, ((lexProd_adj.mp q.property).resolve_left fun hG ↦ hG.ne h).2⟩ := by
   dsimp [neighborSetLexProdEquiv]
   split_ifs
   rfl

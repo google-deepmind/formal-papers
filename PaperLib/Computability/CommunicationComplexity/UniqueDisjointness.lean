@@ -48,6 +48,8 @@ all disjoint pairs must have size at least `(3 / 2) ^ Fintype.card α`.
 * V. Kaibel and S. Weltge, *A short proof that the extension complexity of the correlation
   polytope grows exponentially*, Discrete & Computational Geometry 53 (2015), 397–401,
   `doi:10.1007/s00454-014-9655-9`.
+* Tomoyuki Yamakami, *Power of Counting by Nonuniform Families of Polynomial-Size Finite
+  Automata*, arXiv:2310.18965 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -67,6 +67,11 @@ algebraically closed fields:
 - `Projectivization.exists_bidegree_one_one_elim_witness`,
   `Projectivization.exists_hyperplane_disjoint_finite_algebraic_witness`,
   `Projectivization.exists_not_isMultiprojClosed_witness`.
+
+## References
+
+* Ivan Frolov, *On triangulations with fixed areas*, arXiv:2311.05775 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -401,12 +406,12 @@ theorem isMultiprojClosed_empty :
 theorem isMultiprojClosed_sInter {𝒞 : Set (Set ((i : ι) → ℙ K (κ i → K)))}
     (h𝒞 : ∀ Z ∈ 𝒞, IsMultiprojClosed Z) : IsMultiprojClosed (⋂₀ 𝒞) := by
   classical
-  choose S hShom hSeq using fun Z : 𝒞 ↦ h𝒞 Z.1 Z.2
+  choose S hShom hSeq using fun Z : 𝒞 ↦ h𝒞 Z.val Z.property
   refine ⟨⋃ Z : 𝒞, S Z, fun p hp ↦ let ⟨Z, hZ⟩ := Set.mem_iUnion.mp hp; hShom Z p hZ, ?_⟩
   ext P
   simp only [Set.mem_sInter, mem_multiprojZeroLocus_iff, Set.mem_iUnion, forall_exists_index]
   refine ⟨fun h p Z hp ↦ ?_, fun h Z hZ ↦ ?_⟩
-  · have hPZ : P ∈ Z.1 := h Z.1 Z.2
+  · have hPZ : P ∈ Z.val := h Z.val Z.property
     rw [hSeq Z, mem_multiprojZeroLocus_iff] at hPZ; exact hPZ p hp
   · have hZeq : Z = multiprojZeroLocus (S ⟨Z, hZ⟩) := hSeq ⟨Z, hZ⟩
     rw [hZeq, mem_multiprojZeroLocus_iff]; exact fun p hp ↦ h p ⟨Z, hZ⟩ hp
@@ -449,7 +454,7 @@ theorem isMultiprojClosed_unit_iff_exists_zeroLocus {τ : Type*} [Fintype τ]
     {Z : Set (ℙ K (τ → K))} :
     IsMultiprojClosed (κ := fun _ : Unit ↦ τ) {P : Unit → ℙ K (τ → K) | P () ∈ Z} ↔
       ∃ (S : Set (MvPolynomial τ K)),
-        (∀ p ∈ S, ∃ d, p.IsHomogeneous d) ∧ Z = zeroLocus (fun p : S ↦ p.1) := by
+        (∀ p ∈ S, ∃ d, p.IsHomogeneous d) ∧ Z = zeroLocus (fun p : S ↦ p.val) := by
   let e : (Σ _ : Unit, τ) ≃ τ := Equiv.uniqueSigma (fun _ : Unit ↦ τ)
   have hhom : ∀ (p : MvPolynomial (Σ _ : Unit, τ) K) (d : ℕ),
       p.IsMultihomogeneous (fun _ ↦ d) ↔ (MvPolynomial.rename e p).IsHomogeneous d := fun p d ↦ by
@@ -629,7 +634,8 @@ private lemma eval_multihomogeneousComponent_eq_zero_of_forall_units {K : Type*}
   · have hc := congrArg (fun q : MvPolynomial ι K ↦ q.coeff d) hP0
     simp only [P, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
       AddMonoidAlgebra.coeff_zero] at hc
-    rw [Finset.sum_eq_single d (fun b _ hbd ↦ by simp [hbd]) (fun hnot ↦ (hnot hd).elim)] at hc
+    rw [Finset.sum_eq_single d (fun b _ hbd ↦ by simp [hbd.symm])
+      (fun hnot ↦ (hnot hd).elim)] at hc
     simpa using hc
   · have h0 : MvPolynomial.multihomogeneousComponent d f = 0 :=
       by_contra fun hne ↦ hd (hs.mem_toFinset.mpr hne)
@@ -659,11 +665,11 @@ theorem isMultiprojClosed_image_comp_some {K : Type*} [Field K] [IsAlgClosed K]
     let 𝒜 := MvPolynomial.homogeneousSubmodule τ A
     let φ := optionIterAlgEquiv K ι τ κ
     have h0int : Algebra.IsIntegral A (𝒜 0) :=
-      Algebra.isIntegral_of_surjective fun x ↦ ⟨x.1.coeff 0, Subtype.ext <| by
+      Algebra.isIntegral_of_surjective fun x ↦ ⟨x.val.coeff 0, Subtype.ext <| by
         rw [SetLike.GradeZero.coe_algebraMap, MvPolynomial.algebraMap_eq]
         exact (MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp
           ((MvPolynomial.totalDegree_zero_iff_isHomogeneous τ).mpr
-            ((MvPolynomial.mem_homogeneousSubmodule 0 x.1).mp x.2))).symm⟩
+            ((MvPolynomial.mem_homogeneousSubmodule 0 x.val).mp x.property))).symm⟩
     let π := Proj.toSpecCoeff 𝒜
     let V : Set (Proj 𝒜) := ProjectiveSpectrum.zeroLocus 𝒜 (φ '' S)
     obtain ⟨J, hJ⟩ := (PrimeSpectrum.isClosed_iff_zeroLocus_ideal (π '' V)).mp
@@ -928,7 +934,7 @@ theorem isMultiprojClosed_image_comp_emb {K : Type*} [Field K] [IsAlgClosed K]
     obtain ⟨a₀, ha₀⟩ := hnot_surj
     let α' := {a : α // a ≠ a₀}
     let eqv : Option α' ≃ α := Equiv.optionSubtypeNe a₀
-    let hκ : ∀ o : Option α', Option.elim o (γ a₀) (fun a : α' ↦ γ a.1) ≃ γ (eqv o)
+    let hκ : ∀ o : Option α', Option.elim o (γ a₀) (fun a : α' ↦ γ a.val) ≃ γ (eqv o)
       | none => Equiv.refl _ | some _ => Equiv.refl _
     let f' : β ↪ α' :=
       ⟨fun b ↦ ⟨f b, fun h ↦ ha₀ b h⟩, fun _ _ h ↦ f.injective (congrArg Subtype.val h)⟩
@@ -936,21 +942,21 @@ theorem isMultiprojClosed_image_comp_emb {K : Type*} [Field K] [IsAlgClosed K]
     have hstep : IsMultiprojClosed (κ := fun b ↦ γ (f b))
         ((fun Q b ↦ Q (f' b)) ''
           (((fun Q a ↦ Q (some a)) :
-            ((o : Option α') → ℙ K (Option.elim o (γ a₀) (fun a : α' ↦ γ a.1) → K)) →
-              (a : α') → ℙ K (γ a.1 → K)) ''
+            ((o : Option α') → ℙ K (Option.elim o (γ a₀) (fun a : α' ↦ γ a.val) → K)) →
+              (a : α') → ℙ K (γ a.val → K)) ''
             ((fun P o ↦ Projectivization.map (LinearEquiv.funCongrLeft K K (hκ o)).toLinearMap
               (LinearEquiv.funCongrLeft K K (hκ o)).injective (P (eqv o))) '' W))) :=
       ih f' _ (isMultiprojClosed_image_comp_some (isMultiprojClosed_image_equiv eqv hκ hW)) hcard'
     have heq_img : (fun P b ↦ P (f b)) '' W =
         (fun Q b ↦ Q (f' b)) ''
           (((fun Q a ↦ Q (some a)) :
-            ((o : Option α') → ℙ K (Option.elim o (γ a₀) (fun a : α' ↦ γ a.1) → K)) →
-              (a : α') → ℙ K (γ a.1 → K)) ''
+            ((o : Option α') → ℙ K (Option.elim o (γ a₀) (fun a : α' ↦ γ a.val) → K)) →
+              (a : α') → ℙ K (γ a.val → K)) ''
             ((fun P o ↦ Projectivization.map (LinearEquiv.funCongrLeft K K (hκ o)).toLinearMap
               (LinearEquiv.funCongrLeft K K (hκ o)).injective (P (eqv o))) '' W)) := by
       ext R; simp only [Set.mem_image]
-      exact ⟨fun ⟨P, hPW, hPR⟩ ↦ ⟨fun a ↦ P a.1,
-          ⟨_, ⟨P, hPW, rfl⟩, funext fun a ↦ hmap_refl (P a.1)⟩, hPR⟩,
+      exact ⟨fun ⟨P, hPW, hPR⟩ ↦ ⟨fun a ↦ P a.val,
+          ⟨_, ⟨P, hPW, rfl⟩, funext fun a ↦ hmap_refl (P a.val)⟩, hPR⟩,
         fun ⟨_, ⟨_, ⟨P, hPW, rfl⟩, rfl⟩, hPR⟩ ↦
           ⟨P, hPW, hPR ▸ funext fun b ↦ (hmap_refl (P (f b))).symm⟩⟩
     rw [heq_img]; exact hstep
@@ -963,7 +969,7 @@ theorem exists_isHomogeneous_zeroLocus_eq_image_eval {K : Type*} [Field K] [IsAl
     (i₀ : ι) {Z : Set ((i : ι) → ℙ K (κ i → K))} (hZ : IsMultiprojClosed Z) :
     ∃ (S : Set (MvPolynomial (κ i₀) K)), (∀ p ∈ S, ∃ d, p.IsHomogeneous d) ∧
       (fun P : (i : ι) → ℙ K (κ i → K) ↦ P i₀) '' Z =
-        Projectivization.zeroLocus (fun p : S ↦ p.1) := by
+        Projectivization.zeroLocus (fun p : S ↦ p.val) := by
   have h1 : IsMultiprojClosed (κ := fun _ : Unit ↦ κ i₀) ((fun P (_ : Unit) ↦ P i₀) '' Z) :=
     isMultiprojClosed_image_comp_emb ⟨fun _ : Unit ↦ i₀, fun _ _ _ ↦ rfl⟩ hZ
   have h2 : {P : Unit → ℙ K (κ i₀ → K) | P () ∈ (fun P ↦ P i₀) '' Z} =
@@ -1217,8 +1223,8 @@ theorem MvPolynomial.isAlgebraic_of_finite_zeroLocus {F K σ : Type*} [Field F] 
   have hmap_lift : ∀ p (hp : p ∈ S), MvPolynomial.map ιE (liftPoly p hp) = p := fun p hp ↦ by
     ext m; simp only [liftPoly, map_sum, MvPolynomial.map_monomial, coeff_sum, coeff_monomial]
     by_cases hm : m ∈ p.support
-    · rw [Finset.sum_eq_single m (fun _ _ h ↦ by simp [h]) (fun h ↦ (h hm).elim)]; simp [ιE]
-    · rw [Finset.sum_eq_zero fun _ hb ↦ by simp [show _ ≠ m from fun h ↦ hm (h ▸ hb)]]
+    · rw [Finset.sum_eq_single m (fun _ _ h ↦ by simp [h.symm]) (fun h ↦ (h hm).elim)]; simp [ιE]
+    · rw [Finset.sum_eq_zero fun _ hb ↦ by simp [show m ≠ _ from fun h ↦ hm (h.symm ▸ hb)]]
       exact (notMem_support_iff.mp hm).symm
   let I_E : Ideal (MvPolynomial σ E) := Ideal.span {q | ∃ p, ∃ hp : p ∈ S, q = liftPoly p hp}
   have hE_fin : (MvPolynomial.zeroLocus E I_E).Finite := by
@@ -1392,7 +1398,7 @@ theorem exists_hyperplane_disjoint_finite_algebraic_witness {F K : Type*} [Field
       split_ifs <;> [exact isAlgebraic_one; exact isAlgebraic_zero]
     have h2 : IsAlgebraic F (2 : K) := by
       simpa only [map_ofNat] using (isAlgebraic_algebraMap (R := F) (A := K) (2 : F))
-    simp only [p, MvPolynomial.coeff_sub, MvPolynomial.coeff_C_mul]
+    simp only [p, AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_C_mul]
     exact mem_algebraicClosure_iff.mp (sub_mem (mem_algebraicClosure_iff.mpr (hX 1))
       (mul_mem (mem_algebraicClosure_iff.mpr h2) (mem_algebraicClosure_iff.mpr (hX 0))))
   exact ⟨p, hp, hsub, hfin, hne, fun q hq ↦ isAlgebraic_affineChart_of_finite_inter_affineOpen
@@ -1406,7 +1412,7 @@ theorem exists_not_isMultiprojClosed_witness {K : Type*} [Field K] [IsAlgClosed 
   refine ⟨{P | P () ∈ U}, fun hclosed ↦ ?_⟩
   obtain ⟨S, hShom, hUeq⟩ := isMultiprojClosed_unit_iff_exists_zeroLocus.mp hclosed
   have hfin : U.Finite := hUeq ▸ finite_zeroLocus_of_subset_affineOpen
-    (fun p : S ↦ hShom p.1 p.2) (by rw [← hUeq])
+    (fun p : S ↦ hShom p.val p.property) (by rw [← hUeq])
   have hinj : Function.Injective (fun t : K ↦ (affineChart (0 : Fin 2)).symm (fun _ ↦ t)) :=
     fun _ _ h ↦ by simpa using congrArg (fun x ↦ affineChart (0 : Fin 2) x (0 : Fin 1)) h
   have hsub : Set.range (fun t : K ↦ (affineChart (0 : Fin 2)).symm (fun _ ↦ t)) ⊆ U := by

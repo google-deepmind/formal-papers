@@ -641,18 +641,19 @@ def induceComplIsoDeleteVertsTop (G : SimpleGraph V) (S : Set V) :
   right_inv := fun _ ↦ rfl
   map_rel_iff' := by
     intro u v
-    change ((⊤ : G.Subgraph).deleteVerts S).Adj u.1 v.1 ↔ G.Adj u.1 v.1
+    change ((⊤ : G.Subgraph).deleteVerts S).Adj u.val v.val ↔ G.Adj u.val v.val
     rw [Subgraph.deleteVerts_adj]
-    exact ⟨fun ⟨_, _, _, _, h⟩ ↦ h, fun h ↦ ⟨Set.mem_univ _, u.2, Set.mem_univ _, v.2, h⟩⟩
+    exact ⟨fun ⟨_, _, _, _, h⟩ ↦ h, fun h ↦ ⟨Set.mem_univ _, u.property, Set.mem_univ _,
+        v.property, h⟩⟩
 
 @[simp, grind =]
 theorem induceComplIsoDeleteVertsTop_apply (G : SimpleGraph V) (S : Set V) (v : (Sᶜ : Set V)) :
-    G.induceComplIsoDeleteVertsTop S v = ⟨v.1, ⟨Set.mem_univ v.1, v.2⟩⟩ := rfl
+    G.induceComplIsoDeleteVertsTop S v = ⟨v.val, ⟨Set.mem_univ v.val, v.property⟩⟩ := rfl
 
 @[simp, grind =]
 theorem induceComplIsoDeleteVertsTop_symm_apply (G : SimpleGraph V) (S : Set V)
     (v : ((⊤ : G.Subgraph).deleteVerts S).verts) :
-    (G.induceComplIsoDeleteVertsTop S).symm v = ⟨v.1, v.2.2⟩ := rfl
+    (G.induceComplIsoDeleteVertsTop S).symm v = ⟨v.val, v.property.2⟩ := rfl
 
 /-- `G.componentsCard S` agrees with the component count of `((⊤ : G.Subgraph).deleteVerts S).coe`.
 -/
@@ -664,7 +665,7 @@ theorem componentsCard_eq_natCard_deleteVerts (G : SimpleGraph V) (S : Set V) :
 @[simp]
 theorem componentsCard_univ (G : SimpleGraph V) : G.componentsCard Set.univ = 0 := by
   have : IsEmpty (G.induce (Set.univ : Set V)ᶜ).ConnectedComponent :=
-    ⟨fun C ↦ C.inductionOn fun v ↦ v.2 (Set.mem_univ v.1)⟩
+    ⟨fun C ↦ C.inductionOn fun v ↦ v.property (Set.mem_univ v.val)⟩
   rw [componentsCard_def]
   exact Nat.card_eq_zero.mpr (Or.inl ‹IsEmpty _›)
 
@@ -723,12 +724,12 @@ variable [Fintype V]
 `((⊤ : G.Subgraph).deleteVerts S).coe`. -/
 noncomputable def compHSum (G : SimpleGraph V) (h : V → ℕ) {S : Set V}
     (C : ((⊤ : G.Subgraph).deleteVerts S).coe.ConnectedComponent) : ℕ := by
-  classical exact ∑ v ∈ C.supp.toFinset, h v.1
+  classical exact ∑ v ∈ C.supp.toFinset, h v.val
 
 /-- Expansion of `SimpleGraph.compHSum` for any `Fintype` instance on `C.supp`. -/
 theorem compHSum_eq_sum (G : SimpleGraph V) (h : V → ℕ) {S : Set V}
     (C : ((⊤ : G.Subgraph).deleteVerts S).coe.ConnectedComponent) [Fintype C.supp] :
-    G.compHSum h C = ∑ v ∈ C.supp.toFinset, h v.1 := by
+    G.compHSum h C = ∑ v ∈ C.supp.toFinset, h v.val := by
   classical
   unfold compHSum
   refine Finset.sum_congr ?_ fun _ _ ↦ rfl

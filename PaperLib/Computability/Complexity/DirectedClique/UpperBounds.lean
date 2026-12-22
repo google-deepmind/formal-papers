@@ -28,6 +28,11 @@ and tournament clique decision problems, building on
 - `Computability.directedCliqueLanguage_inSigma2P`
 - `Computability.tournamentFinDigraphCliqueLanguage_inSigma2P`
 - `Computability.tournamentCliqueLanguage_inSigma2P`
+
+## References
+
+* Grzegorz Gutowski, Mikołaj Rams, *A Note on the Complexity of Directed Clique*,
+  arXiv:2602.11773 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +152,7 @@ private lemma length_encodeLinearOrder (n : ℕ) (l : LinearOrder (Fin n)) :
   Digraph.length_encodeFinDigraph ⟨n, Digraph.ofLinearOrder l⟩
 
 private lemma getD_encodeLinearOrder_eq_true_iff {n : ℕ} (l : LinearOrder (Fin n)) (i j : Fin n) :
-    (encodeLinearOrder n l).getD (i.1 * n + j.1) false = true ↔ @LT.lt (Fin n) l.toLT i j :=
+    (encodeLinearOrder n l).getD (i.val * n + j.val) false = true ↔ @LT.lt (Fin n) l.toLT i j :=
   (Digraph.encodeFinDigraph_getD_eq_true_iff ⟨n, Digraph.ofLinearOrder l⟩ i j).trans
     (Digraph.ofLinearOrder_adj l i j)
 
@@ -182,17 +187,17 @@ private def linearOrderOfBits (n : ℕ) (w : List Bool) (hw : isLinearOrderBits 
   simp only [isLinearOrderBits, Bool.and_eq_true, List.all_eq_true, List.mem_range,
     Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_true_eq] at hspec
   rcases hspec with ⟨⟨hirr, htr⟩, htot⟩
-  let R : Fin n → Fin n → Bool := fun i j ↦ w.getD (i.1 * n + j.1) false
-  have hR_irr : ∀ i : Fin n, R i i = false := fun i ↦ hirr i.1 i.2
+  let R : Fin n → Fin n → Bool := fun i j ↦ w.getD (i.val * n + j.val) false
+  have hR_irr : ∀ i : Fin n, R i i = false := fun i ↦ hirr i.val i.isLt
   have hR_trans : ∀ {i j k : Fin n}, R i j = true → R j k = true → R i k = true := by
     intro i j k hij hjk
-    rcases htr i.1 i.2 j.1 j.2 k.1 k.2 with (h | h) | h
+    rcases htr i.val i.isLt j.val j.isLt k.val k.isLt with (h | h) | h
     · exact absurd hij (Bool.eq_false_iff.mp h)
     · exact absurd hjk (Bool.eq_false_iff.mp h)
     · exact h
   have hR_tot : ∀ {i j : Fin n}, i ≠ j → R i j = true ∨ R j i = true := by
     intro i j hne
-    rcases htot i.1 i.2 j.1 j.2 with (heq | hij) | hji
+    rcases htot i.val i.isLt j.val j.isLt with (heq | hij) | hji
     · exact (hne (Fin.ext heq)).elim
     · exact .inl hij
     · exact .inr hji
@@ -238,7 +243,7 @@ private def linearOrderOfBits (n : ℕ) (w : List Bool) (hw : isLinearOrderBits 
 
 private lemma linearOrderOfBits_lt_iff (n : ℕ) (w : List Bool) (hw : isLinearOrderBits n w = true)
     (i j : Fin n) :
-    @LT.lt (Fin n) (linearOrderOfBits n w hw).toLT i j ↔ w.getD (i.1 * n + j.1) false = true :=
+    @LT.lt (Fin n) (linearOrderOfBits n w hw).toLT i j ↔ w.getD (i.val * n + j.val) false = true :=
   Iff.rfl
 
 private lemma backedgeGraph_congr_lt {V : Type*} (D : Digraph V) (l₁ l₂ : LinearOrder V)
@@ -255,7 +260,7 @@ private noncomputable def backedgeAdjBits (I : Digraph.FinDigraph) (w : List Boo
 
 private lemma backedgeAdjBits_eq_true_iff (I : Digraph.FinDigraph) (w : List Bool)
     (hw : isLinearOrderBits I.1 w = true) (u v : Fin I.1) :
-    backedgeAdjBits I w u.1 v.1 = true ↔
+    backedgeAdjBits I w u.val v.val = true ↔
       (I.2.backedgeGraph (linearOrderOfBits I.1 w hw)).Adj u v := by
   simp only [backedgeAdjBits, Bool.or_eq_true, Bool.and_eq_true, Digraph.backedgeGraph_adj,
     linearOrderOfBits_lt_iff, Digraph.encodeFinDigraph_getD_eq_true_iff]
@@ -301,7 +306,7 @@ private def vecRoot {α : Type} : (m : ℕ) → VecCode α m → α
 
 private def vecGet {α : Type} : {m : ℕ} → VecCode α m → Fin m → ℕ
   | 0, _, i => Fin.elim0 i
-  | m + 1, (u, v), i => if hi : i.1 < m then vecGet u ⟨i.1, hi⟩ else v
+  | m + 1, (u, v), i => if hi : i.val < m then vecGet u ⟨i.val, hi⟩ else v
 
 private def mkVecCode {α : Type} : (m : ℕ) → α → (Fin m → ℕ) → VecCode α m
   | 0, x, _ => x
@@ -317,11 +322,11 @@ private lemma vecGet_mkVecCode {α : Type} (x : α) :
   | 0, _, i => Fin.elim0 i
   | m + 1, f, i => by
     dsimp only [mkVecCode, vecGet]
-    by_cases hi : i.1 < m
+    by_cases hi : i.val < m
     · rw [dite_eq_left hi, vecGet_mkVecCode x m]
       rfl
     · rw [dite_eq_right hi]
-      have hlast : Fin.last m = i := Fin.ext (by simp only [Fin.val_last]; have := i.2; omega)
+      have hlast : Fin.last m = i := Fin.ext (by simp only [Fin.val_last]; have := i.isLt; omega)
       rw [hlast]
 
 private lemma computableInPolyTime_vecRoot {α αΓ : Type} [Finite αΓ] (ea : α → List αΓ) :
@@ -333,8 +338,8 @@ private lemma computableInPolyTime_vecGet {α αΓ : Type} [Finite αΓ] (ea : �
     ∀ {m : ℕ} (i : Fin m), ComputableInPolyTime (encodeVecCode ea m) unaryUnit (fun u ↦ vecGet u i)
   | 0, i => Fin.elim0 i
   | m + 1, i => by
-    by_cases hi : i.1 < m
-    · exact (pfst.comp (computableInPolyTime_vecGet ea ⟨i.1, hi⟩)).of_eq fun ⟨u, v⟩ ↦ by
+    by_cases hi : i.val < m
+    · exact (pfst.comp (computableInPolyTime_vecGet ea ⟨i.val, hi⟩)).of_eq fun ⟨u, v⟩ ↦ by
         simp [vecGet, hi]
     · exact psnd.of_eq fun ⟨u, v⟩ ↦ by simp [vecGet, hi]
 
@@ -391,7 +396,7 @@ private lemma computableInPolyTime_forallVecLT {α αΓ : Type} [Finite αΓ]
 private noncomputable def noCliqueTuple (m : ℕ)
     (u : VecCode (Digraph.FinDigraph × List Bool) m) : Bool :=
   (List.finRange m).any fun i ↦ (List.finRange m).any fun j ↦
-    decide (i.1 < j.1) &&
+    decide (i.val < j.val) &&
       (decide (vecGet u i = vecGet u j) ||
         !(backedgeAdjBits (vecRoot m u).1 (vecRoot m u).2 (vecGet u i) (vecGet u j)))
 
@@ -406,7 +411,7 @@ private lemma computableInPolyTime_noCliqueTuple (m : ℕ) :
   have hi := computableInPolyTime_vecGet ea0 i
   have hj := computableInPolyTime_vecGet ea0 j
   have hback := computableInPolyTime_backedgeAdjBits (hroot.comp pfst) (hroot.comp psnd) hi hj
-  exact (pconst (decide (i.1 < j.1))).and ((peq hi hj).or hback.not)
+  exact (pconst (decide (i.val < j.val))).and ((peq hi hj).or hback.not)
 
 private lemma cliqueFree_iff_forallVecLT_noCliqueTuple (I : Digraph.FinDigraph) (w : List Bool)
     (hw : isLinearOrderBits I.1 w = true) (k : ℕ) :
@@ -447,8 +452,8 @@ private lemma cliqueFree_iff_forallVecLT_noCliqueTuple (I : Digraph.FinDigraph) 
   · intro h s hs
     have hcard : Fintype.card ↥s = k + 2 := by rw [Fintype.card_coe, hs.card_eq]
     let e : Fin (k + 2) ≃ ↥s := (Fintype.equivFinOfCardEq hcard).symm
-    let f : Fin (k + 2) → ℕ := fun i ↦ (e i).1.1
-    have hf : ∀ i, f i < I.1 := fun i ↦ (e i).1.2
+    let f : Fin (k + 2) → ℕ := fun i ↦ (e i).val.val
+    have hf : ∀ i, f i < I.1 := fun i ↦ (e i).val.isLt
     have hok := h f hf
     simp only [noCliqueTuple, List.any_eq_true, List.mem_finRange, Bool.and_eq_true,
       Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq, vecRoot_mkVecCode,
@@ -457,9 +462,9 @@ private lemma cliqueFree_iff_forallVecLT_noCliqueTuple (I : Digraph.FinDigraph) 
     · have hij_ne : i ≠ j := Fin.ext_iff.not.mpr (Nat.ne_of_lt hij)
       exact hij_ne (e.injective (Subtype.ext (Fin.ext heq)))
     · have hij_ne : i ≠ j := Fin.ext_iff.not.mpr (Nat.ne_of_lt hij)
-      have hne : (e i).1 ≠ (e j).1 := fun hval ↦ hij_ne (e.injective (Subtype.ext hval))
-      have hadj : G.Adj (e i).1 (e j).1 := hs.isClique (e i).2 (e j).2 hne
-      have hbit := (backedgeAdjBits_eq_true_iff I w hw (e i).1 (e j).1).mpr hadj
+      have hne : (e i).val ≠ (e j).val := fun hval ↦ hij_ne (e.injective (Subtype.ext hval))
+      have hadj : G.Adj (e i).val (e j).val := hs.isClique (e i).property (e j).property hne
+      have hbit := (backedgeAdjBits_eq_true_iff I w hw (e i).val (e j).val).mpr hadj
       exact Bool.noConfusion (hbit.symm.trans hnotadj)
 
 /-- **Unconditional $\mathrm{NP}$-Membership of Fixed-$t$ Directed Clique**:
@@ -535,14 +540,14 @@ theorem fixedTournamentCliqueLanguage_inNP (t : ℕ) :
       (fixedTournamentCliqueLanguage t) (fixedDirectedCliqueLanguage t) := by
     refine polyTimeManyOneReducible_iff.mpr
       ⟨Subtype.val, computableInPolyTime_tournamentToFinDigraph, fun T ↦ ?_⟩
-    simp [T.2.isLoopless]
+    simp [T.property.isLoopless]
   exact (fixedDirectedCliqueLanguage_inNP t).of_manyOneReducible hred
 
 private lemma filter_range_getD_length_eq_card {n : ℕ} (v : List Bool) :
     ((List.range n).filter fun i ↦ v.getD i false).length =
-      ((Finset.univ : Finset (Fin n)).filter fun i ↦ v.getD i.1 false = true).card := by
-  have hfr : ((List.finRange n).filter fun i ↦ v.getD i.1 false).length =
-      ((Finset.univ : Finset (Fin n)).filter fun i ↦ v.getD i.1 false = true).card := by
+      ((Finset.univ : Finset (Fin n)).filter fun i ↦ v.getD i.val false = true).card := by
+  have hfr : ((List.finRange n).filter fun i ↦ v.getD i.val false).length =
+      ((Finset.univ : Finset (Fin n)).filter fun i ↦ v.getD i.val false = true).card := by
     rw [← List.toFinset_card_of_nodup ((List.nodup_finRange n).filter _)]
     congr 1; ext i; simp
   have hmap : (List.finRange n).map Fin.val = List.range n :=
@@ -632,7 +637,7 @@ theorem directedCliqueLanguage_inSigma2P :
       rw [backedgeGraph_congr_lt I.2 _ l fun a b ↦ by
         rw [linearOrderOfBits_lt_iff, getD_encodeLinearOrder_eq_true_iff]]
       exact hl
-    let s : Finset (Fin I.1) := Finset.univ.filter fun i ↦ v.getD i.1 false = true
+    let s : Finset (Fin I.1) := Finset.univ.filter fun i ↦ v.getD i.val false = true
     have hnot : ¬ (t + 1 ≤ s.card ∧
         (I.2.backedgeGraph (linearOrderOfBits I.1 (encodeLinearOrder I.1 l) hord)).IsClique
           (s : Set (Fin I.1))) :=
@@ -651,12 +656,12 @@ theorem directedCliqueLanguage_inSigma2P :
         simp only [SimpleGraph.IsClique, Set.Pairwise, Finset.mem_coe] at hnc
         push Not at hnc
         rcases hnc with ⟨i, hi, j, hj, hne, hnadj⟩
-        have hi' : v.getD i.1 false = true := (Finset.mem_filter.mp hi).2
-        have hj' : v.getD j.1 false = true := (Finset.mem_filter.mp hj).2
+        have hi' : v.getD i.val false = true := (Finset.mem_filter.mp hi).2
+        have hj' : v.getD j.val false = true := (Finset.mem_filter.mp hj).2
         intro hall
         simp only [List.all_eq_true, List.mem_range, Bool.or_eq_true, Bool.not_eq_true',
           Bool.and_eq_false_iff, decide_eq_false_iff_not] at hall
-        rcases hall i.1 i.2 j.1 j.2 with ((h1 | h2) | h3) | hb
+        rcases hall i.val i.isLt j.val j.isLt with ((h1 | h2) | h3) | hb
         · exact h1 (Fin.ext_iff.not.mp hne)
         · exact Bool.noConfusion (hi'.symm.trans h2)
         · exact Bool.noConfusion (hj'.symm.trans h3)
@@ -684,8 +689,9 @@ theorem directedCliqueLanguage_inSigma2P :
           calc m + 1 = (m + 1) * 1 := (Nat.mul_one _).symm
             _ ≤ (m + 1) * (m + 1) := Nat.mul_le_mul_left _ this
       simpa [v] using hn_le.trans (Nat.le_add_right _ t)
-    have hv_getD (i : Fin I.1) : v.getD i.1 false = decide (i ∈ s) := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [v, i.2]), Option.getD_some]
+    have hv_getD (i : Fin I.1) : v.getD i.val false = decide (i ∈ s) := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem
+          (by simp [v, i.isLt]), Option.getD_some]
       simp [v]
     have hVv := hV v hv_len
     simp only [V, hloopB, decide_eq_true hpos, hord, Bool.and_eq_true, Bool.not_eq_true',
@@ -738,14 +744,14 @@ theorem tournamentFinDigraphCliqueLanguage_inSigma2P :
 theorem tournamentCliqueLanguage_inSigma2P :
     InSigma2P encodeTournamentClique tournamentCliqueLanguage := by
   have hmap : ComputableInPolyTime encodeTournamentClique encodeDirectedClique
-      (fun I : TournamentCliqueInstance ↦ (I.1.1, I.2)) :=
+      (fun I : TournamentCliqueInstance ↦ (I.1.val, I.2)) :=
     (computableInPolyTime_id (id : List (Bool ⊕ Unit) → List (Bool ⊕ Unit))).reencode
       fun ⟨T, t⟩ ↦ by
         simp [Digraph.encodeTournamentFinDigraph_def]
   have hred : PolyTimeManyOneReducible encodeTournamentClique encodeDirectedClique
       tournamentCliqueLanguage tournamentFinDigraphCliqueLanguage := by
-    refine polyTimeManyOneReducible_iff.mpr ⟨fun I ↦ (I.1.1, I.2), hmap, fun I ↦ ?_⟩
-    simp [I.1.2]
+    refine polyTimeManyOneReducible_iff.mpr ⟨fun I ↦ (I.1.val, I.2), hmap, fun I ↦ ?_⟩
+    simp [I.1.property]
   exact tournamentFinDigraphCliqueLanguage_inSigma2P.of_manyOneReducible hred
 
 end Computability

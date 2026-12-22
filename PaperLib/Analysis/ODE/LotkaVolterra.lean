@@ -58,6 +58,12 @@ $$\dot{x}_0 = x_0 (x_1 - \bar{y}), \qquad \dot{x}_1 = x_1 (\bar{x} - x_0).$$
 * `ODE.exists_const_periodic_lotkaVolterra_witness`,
   `ODE.exists_nonconst_periodic_lotkaVolterra_witness`,
   `ODE.exists_unbounded_boundary_lotkaVolterra_witness`.
+
+## References
+
+* P. -Y. Bouchet, C. Audet, L. Bourdin, *A derivative-free approach to optimal control problems
+  with piecewise constant Mayer cost function*, arXiv:2112.00413 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

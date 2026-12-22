@@ -5,9 +5,10 @@ public import PaperLib.Probability.StochasticGeometry.CampbellMecke.Covariance
 public import PaperLib.Probability.StochasticGeometry.CampbellMecke.FactorialMoment
 public import PaperLib.Probability.StochasticGeometry.CampbellMecke.Mecke
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+public import TauCeti.Probability.PointProcess.Poisson.Independence
 
 import TauCeti.Probability.PointProcess.Poisson.Acceptance
-import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
@@ -22,9 +23,8 @@ library and `PaperLib.Probability.StochasticGeometry.CampbellMecke`.
 
 - `MeasureTheory.Measure.map_fst_compProd`,
   `MeasureTheory.Measure.map_snd_compProd`,
-  `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity`,
   `MeasureTheory.Measure.map_add_prod_eq_left`,
-  `MeasureTheory.Measure.map_add_compProd_const_eq_left`: marginal, section-density, and
+  `MeasureTheory.Measure.map_add_compProd_const_eq_left`: marginal and
   right-invariant convolution identities for composition-product and product measures.
 - `TauCeti.Probability.IsPoissonRandomMeasure.map_fst_of_compProd`,
   `TauCeti.Probability.IsPoissonRandomMeasure.map_snd_of_compProd`,
@@ -33,8 +33,7 @@ library and `PaperLib.Probability.StochasticGeometry.CampbellMecke`.
   `TauCeti.Probability.IsPoissonRandomMeasure.identDistrib_map_add_map_fst_of_prod`: ground and
   mark projections of kernel-marked Poisson random measures and Doob's displacement invariance on
   measurable additive groups.
-- `TauCeti.Probability.IsPoissonRandomMeasure.iIndepFun_map_fst_restrict`,
-  `TauCeti.Probability.IsPoissonRandomMeasure.indepFun_map_fst_restrict`,
+- `TauCeti.Probability.IsPoissonRandomMeasure.indepFun_map_fst_restrict`,
   `TauCeti.Probability.IsPoissonRandomMeasure.acceptance_compProd`,
   `TauCeti.Probability.IsPoissonRandomMeasure.colouring_of_compProd`: independent multi-colour
   splitting of kernel-marked Poisson random measures over arbitrary pairwise-disjoint measurable
@@ -58,6 +57,12 @@ library and `PaperLib.Probability.StochasticGeometry.CampbellMecke`.
   `TauCeti.Probability.exists_not_indepFun_overlapping_thinning_real`,
   `TauCeti.Probability.not_poisson_shotNoise_variance_dirac_real`: domain-authentic positive and
   negative witnesses on `ℝ`.
+
+## References
+
+* Howard H. Yang, Ahmed Arafa, Tony Q. S. Quek, H. Vincent Poor, *Spatiotemporal Analysis for
+  Age of Information in Random Access Networks under Last-Come First-Serve with Replacement
+  Protocol*, arXiv:2109.08825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,19 +94,6 @@ theorem map_snd_compProd (Λ : Measure X) [SFinite Λ] (κ : Kernel X E) [IsSFin
     (Λ ⊗ₘ κ).map Prod.snd = κ ∘ₘ Λ := by
   ext s hs
   rw [Measure.map_apply measurable_snd hs, ← Measure.snd_apply hs, Measure.snd_compProd]
-
-/-- Projecting the restriction of `Λ ⊗ₘ κ` to a measurable set `A` onto the first coordinate
-weights `Λ` by the kernel masses `x ↦ κ x (Prod.mk x ⁻¹' A)` of the vertical sections of `A`. -/
-theorem map_fst_restrict_compProd_eq_withDensity (Λ : Measure X) [SFinite Λ]
-    (κ : Kernel X E) [IsSFiniteKernel κ] {A : Set (X × E)} (hA : MeasurableSet A) :
-    ((Λ ⊗ₘ κ).restrict A).map Prod.fst =
-      Λ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A)) := by
-  ext s hs
-  rw [map_apply measurable_fst hs, restrict_apply (measurable_fst hs),
-    compProd_apply ((measurable_fst hs).inter hA), withDensity_apply _ hs,
-    ← lintegral_indicator hs]
-  refine lintegral_congr fun x ↦ ?_
-  by_cases hx : x ∈ s <;> simp [Set.preimage, hx]
 
 end CompProdMarginals
 
@@ -202,15 +194,6 @@ section ColouringAndThinning
 
 variable {Ω X E ι : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [MeasurableSpace E]
   {P : Measure Ω} {Λ : Measure X} {κ : Kernel X E} {M : Ω → Measure (X × E)}
-
-/-- Projecting restrictions of a Poisson random measure on `X × E` to any pairwise-disjoint
-measurable family `(A i)` onto `X` yields mutually independent random measures. -/
-theorem IsPoissonRandomMeasure.iIndepFun_map_fst_restrict {μ : Measure (X × E)}
-    (hM : IsPoissonRandomMeasure P M μ) {A : ι → Set (X × E)}
-    (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A)) :
-    ProbabilityTheory.iIndepFun (fun i ω ↦ ((M ω).restrict (A i)).map Prod.fst) P :=
-  (hM.iIndepFun_restrict hA hd).comp (fun _ ν ↦ ν.map Prod.fst)
-    (fun _ ↦ Measure.measurable_map Prod.fst measurable_fst)
 
 /-- Projecting restrictions of a Poisson random measure on `X × E` to two disjoint measurable
 subsets onto `X` yields independent random measures. -/
@@ -315,27 +298,27 @@ theorem IsPoissonRandomMeasure.thinning_of_prod_unitInterval
       ∀ ω, Nacc ω + Nrej ω = (M ω).map Prod.fst := by
   let Aacc : Set (X × Icc (0 : ℝ) 1) := {q | (q.2 : ℝ) ≤ (p q.1 : ℝ)}
   have hAacc : MeasurableSet Aacc :=
-    measurableSet_le (measurable_subtype_coe.comp measurable_snd)
-      (measurable_subtype_coe.comp (hp.comp measurable_fst))
+    measurableSet_le (measurable_subtypeVal.comp measurable_snd)
+      (measurable_subtypeVal.comp (hp.comp measurable_fst))
   have hdisj : Disjoint Aacc Aaccᶜ := disjoint_compl_right
   have hmap_vol : (volume : Measure (Icc (0 : ℝ) 1)).map Subtype.val =
       (volume : Measure ℝ).restrict (Icc 0 1) :=
-    unitInterval.measurePreserving_coe.map_eq
+    unitInterval.measurePreserving_subtypeVal.map_eq
   refine ⟨hM.indepFun_map_fst_restrict hAacc hAacc.compl hdisj, ?_, ?_, fun ω ↦ ?_⟩
   · have hsec (x : X) :
         (volume : Measure (Icc (0 : ℝ) 1)) (Prod.mk x ⁻¹' Aacc) =
           ENNReal.ofReal (p x : ℝ) := by
       have hpre : Prod.mk x ⁻¹' Aacc = Subtype.val ⁻¹' Iic (p x : ℝ) := rfl
-      rw [hpre, ← Measure.map_apply measurable_subtype_coe measurableSet_Iic, hmap_vol]
-      exact restrict_Icc_zero_one_Iic (p x).2.2
+      rw [hpre, ← Measure.map_apply measurable_subtypeVal measurableSet_Iic, hmap_vol]
+      exact restrict_Icc_zero_one_Iic (p x).property.2
     simpa only [hsec] using hM.acceptance hAacc
   · have hsec (x : X) :
         (volume : Measure (Icc (0 : ℝ) 1)) (Prod.mk x ⁻¹' Aaccᶜ) =
           ENNReal.ofReal (1 - (p x : ℝ)) := by
       have hpre : Prod.mk x ⁻¹' Aaccᶜ = Subtype.val ⁻¹' Ioi (p x : ℝ) := by
         ext u; simp [Aacc]
-      rw [hpre, ← Measure.map_apply measurable_subtype_coe measurableSet_Ioi, hmap_vol]
-      exact restrict_Icc_zero_one_Ioi (p x).2.1
+      rw [hpre, ← Measure.map_apply measurable_subtypeVal measurableSet_Ioi, hmap_vol]
+      exact restrict_Icc_zero_one_Ioi (p x).property.1
     simpa only [hsec] using hM.acceptance hAacc.compl
   · rw [← Measure.map_add _ _ measurable_fst,
       ← Measure.restrict_union hdisj hAacc.compl, union_compl_self, Measure.restrict_univ]

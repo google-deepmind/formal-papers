@@ -27,7 +27,7 @@ This module develops the modular-width invariant of simple graphs (Gajarský–L
 
 ## Source correspondence
 
-* `\label{def:sd_mw_expr}` — `SimpleGraph.ModularExpr`, `SimpleGraph.ModularExpr.Vertex`,
+* — `SimpleGraph.ModularExpr`, `SimpleGraph.ModularExpr.Vertex`,
   `SimpleGraph.instFintypeModularExprVertex`, `SimpleGraph.instDecidableEqModularExprVertex`,
   `SimpleGraph.instNonemptyModularExprVertex`, `SimpleGraph.ModularExpr.graph`,
   `SimpleGraph.ModularExpr.width`, `SimpleGraph.ModularExpr.width_vertex`,
@@ -39,9 +39,9 @@ This module develops the modular-width invariant of simple graphs (Gajarský–L
   `SimpleGraph.ModularExpr.compl`, `SimpleGraph.ModularExpr.compl_vertex`,
   `SimpleGraph.ModularExpr.compl_disjointUnion`, `SimpleGraph.ModularExpr.compl_join`,
   `SimpleGraph.ModularExpr.compl_subst`, `SimpleGraph.ModularExpr.width_compl`.
-* `\label{def:sd_mw_width}` — `SimpleGraph.HasModularWidth`, `SimpleGraph.hasModularWidth_def`,
+* — `SimpleGraph.HasModularWidth`, `SimpleGraph.hasModularWidth_def`,
   `SimpleGraph.hasModularWidth_iff`, `SimpleGraph.modularWidth`, `SimpleGraph.modularWidth_def`.
-* `\label{prop:sd_mw_basic}` — `SimpleGraph.HasModularWidth.mono`,
+* — `SimpleGraph.HasModularWidth.mono`,
   `SimpleGraph.Iso.hasModularWidth_iff`, `SimpleGraph.hasModularWidth_of_subsingleton`,
   `SimpleGraph.hasModularWidth_card`, `SimpleGraph.HasModularWidth.disjointUnion`,
   `SimpleGraph.HasModularWidth.disjointUnion_max`, `SimpleGraph.HasModularWidth.join`,
@@ -55,17 +55,22 @@ This module develops the modular-width invariant of simple graphs (Gajarský–L
   `SimpleGraph.modularWidth_of_subsingleton`, `SimpleGraph.modularWidth_compl`,
   `SimpleGraph.modularWidth_induce_le`, `SimpleGraph.Embedding.modularWidth_le`,
   `SimpleGraph.modularWidth_sum`, `SimpleGraph.modularWidth_join`.
-* `\label{thm:sd_mw_cograph_partition}` — `SimpleGraph.HasModularWidth.isCograph`,
+* — `SimpleGraph.HasModularWidth.isCograph`,
   `SimpleGraph.IsCotree.hasModularWidth_zero`, `SimpleGraph.hasModularWidth_zero_iff_isCograph`,
   `SimpleGraph.modularWidth_eq_zero_iff_isCograph`,
   `SimpleGraph.HasModularWidth.exists_isModularPartition_of_nontrivial`,
   `SimpleGraph.HasModularWidth.exists_isModularPartition_of_connected`.
-* `\label{thm:sd_mw_prime_and_witnesses}` — `SimpleGraph.IsPrimeGraph.modularWidth_eq_card`,
+* — `SimpleGraph.IsPrimeGraph.modularWidth_eq_card`,
   `SimpleGraph.modularWidth_bot`, `SimpleGraph.modularWidth_top`,
   `SimpleGraph.modularWidth_cycleGraph_four`, `SimpleGraph.modularWidth_pathGraph_four`,
   `SimpleGraph.one_le_modularWidth_pathGraph_four`,
   `SimpleGraph.four_le_modularWidth_of_not_isCograph`,
   `SimpleGraph.modularWidth_cycleGraph_of_five_le`.
+
+## References
+
+* Michal Dvořák, Dušan Knop, Michal Opler, Jan Pokorný, Ondřej Suchý, et al., *Density of
+  Traceable Graphs*, arXiv:2506.22269 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,16 +369,16 @@ theorem HasModularWidth.compl {G : SimpleGraph V} {m : ℕ} (hG : G.HasModularWi
 private def induceSumSplitEquiv {V₁ V₂ : Type*} (S : Set (V₁ ⊕ V₂)) :
     S ≃ (Sum.inl ⁻¹' S) ⊕ (Sum.inr ⁻¹' S) :=
   ⟨fun | ⟨.inl u, hu⟩ => .inl ⟨u, hu⟩ | ⟨.inr v, hv⟩ => .inr ⟨v, hv⟩,
-   fun | .inl u => ⟨.inl u.1, u.2⟩ | .inr v => ⟨.inr v.1, v.2⟩,
+   fun | .inl u => ⟨.inl u.val, u.property⟩ | .inr v => ⟨.inr v.val, v.property⟩,
    by rintro ⟨u | v, _⟩ <;> rfl, by rintro (u | v) <;> rfl⟩
 
 private def induceSumSideIso {V₁ V₂ A : Type*} {G₁ : SimpleGraph A} (K : SimpleGraph (V₁ ⊕ V₂))
     {S : Set (V₁ ⊕ V₂)} (ι : A → V₁ ⊕ V₂) (eSide : S ≃ (ι ⁻¹' S))
-    (hK : ∀ u v, K.Adj (ι u) (ι v) ↔ G₁.Adj u v) (hι : ∀ x : S, ι (eSide x).1 = x.1) :
+    (hK : ∀ u v, K.Adj (ι u) (ι v) ↔ G₁.Adj u v) (hι : ∀ x : S, ι (eSide x).val = x.val) :
     K.induce S ≃g G₁.induce (ι ⁻¹' S) :=
   ⟨eSide, fun {x y} ↦ by
-    change G₁.Adj (eSide x).1 (eSide y).1 ↔ K.Adj x.1 y.1
-    rw [← hK (eSide x).1 (eSide y).1, hι x, hι y]⟩
+    change G₁.Adj (eSide x).val (eSide y).val ↔ K.Adj x.val y.val
+    rw [← hK (eSide x).val (eSide y).val, hι x, hι y]⟩
 
 private lemma exists_induce_sum_like {e₁ e₂ : ModularExpr}
     {K : SimpleGraph (e₁.Vertex ⊕ e₂.Vertex)} {S : Set (e₁.Vertex ⊕ e₂.Vertex)} (hS : S.Nonempty)
@@ -391,14 +396,14 @@ private lemma exists_induce_sum_like {e₁ e₂ : ModularExpr}
   · obtain ⟨e₁', hw₁, ⟨ψ₁⟩⟩ := ih₁ h₁
     let eSide : S ≃ (Sum.inl ⁻¹' S) :=
       ⟨fun | ⟨.inl u, hu⟩ => ⟨u, hu⟩ | ⟨.inr v, hv⟩ => (h₂ ⟨v, hv⟩).elim,
-       fun u ↦ ⟨.inl u.1, u.2⟩, by rintro ⟨u | v, hx⟩ <;> [rfl; exact (h₂ ⟨v, hx⟩).elim],
+       fun u ↦ ⟨.inl u.val, u.property⟩, by rintro ⟨u | v, hx⟩ <;> [rfl; exact (h₂ ⟨v, hx⟩).elim],
        fun _ ↦ rfl⟩
     exact ⟨e₁', hw₁.trans (le_max_left _ _), ⟨(induceSumSideIso K Sum.inl eSide hL
       (by rintro ⟨u | v, hx⟩ <;> [rfl; exact (h₂ ⟨v, hx⟩).elim])).trans ψ₁⟩⟩
   · obtain ⟨e₂', hw₂, ⟨ψ₂⟩⟩ := ih₂ h₂
     let eSide : S ≃ (Sum.inr ⁻¹' S) :=
       ⟨fun | ⟨.inl u, hu⟩ => (h₁ ⟨u, hu⟩).elim | ⟨.inr v, hv⟩ => ⟨v, hv⟩,
-       fun v ↦ ⟨.inr v.1, v.2⟩, by rintro ⟨u | v, hx⟩ <;> [exact (h₁ ⟨u, hx⟩).elim; rfl],
+       fun v ↦ ⟨.inr v.val, v.property⟩, by rintro ⟨u | v, hx⟩ <;> [exact (h₁ ⟨u, hx⟩).elim; rfl],
        fun _ ↦ rfl⟩
     exact ⟨e₂', hw₂.trans (le_max_right _ _), ⟨(induceSumSideIso K Sum.inr eSide hR
       (by rintro ⟨u | v, hx⟩ <;> [exact (h₁ ⟨u, hx⟩).elim; rfl])).trans ψ₂⟩⟩
@@ -411,8 +416,8 @@ private lemma ModularExpr.exists_induce (e : ModularExpr) :
   | vertex =>
     intro S hS
     exact ⟨.vertex, le_rfl, ⟨⟨⟨fun _ ↦ (), fun _ ↦ ⟨hS.some, hS.some_mem⟩,
-      fun x ↦ Subtype.ext (Unit.ext x.1 hS.some), fun x ↦ Unit.ext () x⟩, fun {u v} ↦ by
-        have h : u = v := Subtype.ext (Unit.ext u.1 v.1); subst h; simp [ModularExpr.graph]⟩⟩⟩
+      fun x ↦ Subtype.ext (Unit.ext x.val hS.some), fun x ↦ Unit.ext () x⟩, fun {u v} ↦ by
+        have h : u = v := Subtype.ext (Unit.ext u.val v.val); subst h; simp [ModularExpr.graph]⟩⟩⟩
   | disjointUnion e₁ e₂ ih₁ ih₂ =>
     intro S hS
     refine exists_induce_sum_like hS ih₁ ih₂ (fun _ _ ↦ Iff.rfl) (fun _ _ ↦ Iff.rfl) fun h₁ h₂ ↦ ?_
@@ -435,19 +440,19 @@ private lemma ModularExpr.exists_induce (e : ModularExpr) :
     have hT : T.Nonempty := by
       obtain ⟨⟨i₀, v₀⟩, hv₀⟩ := hS; exact ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v₀, hv₀⟩⟩
     let eT : Fin T.card ≃ T := T.equivFin.symm
-    have hsub : ∀ j : Fin T.card, ∃ c' : ModularExpr, c'.width ≤ (children (eT j).1).width ∧
-        Nonempty ((children (eT j).1).graph.induce (Sigma.mk (eT j).1 ⁻¹' S') ≃g c'.graph) :=
-      fun j ↦ ih (eT j).1 (Finset.mem_filter.mp (eT j).2).2
+    have hsub : ∀ j : Fin T.card, ∃ c' : ModularExpr, c'.width ≤ (children (eT j).val).width ∧
+        Nonempty ((children (eT j).val).graph.induce (Sigma.mk (eT j).val ⁻¹' S') ≃g c'.graph) :=
+      fun j ↦ ih (eT j).val (Finset.mem_filter.mp (eT j).property).2
     choose c' hc'w hc'iso using hsub
-    refine ⟨.subst T.card hT.card_pos (Q.comap fun j ↦ (eT j).1) c', ?_, ⟨?_⟩⟩
+    refine ⟨.subst T.card hT.card_pos (Q.comap fun j ↦ (eT j).val) c', ?_, ⟨?_⟩⟩
     · rw [ModularExpr.width_subst, ModularExpr.width_subst]
       exact max_le_max (T.card_le_univ.trans_eq (Fintype.card_fin p))
         (Finset.sup_le fun j _ ↦ (hc'w j).trans
-          (Finset.le_sup (f := fun i ↦ (children i).width) (Finset.mem_univ (eT j).1)))
-    · let F (t : T) := (children t.1).graph.induce (Sigma.mk t.1 ⁻¹' S')
+          (Finset.le_sup (f := fun i ↦ (children i).width) (Finset.mem_univ (eT j).val)))
+    · let F (t : T) := (children t.val).graph.induce (Sigma.mk t.val ⁻¹' S')
       let iso₁ : (Q.subst fun i ↦ (children i).graph).induce S' ≃g (Q.comap Subtype.val).subst F :=
         ⟨⟨fun ⟨⟨i, u⟩, hu⟩ ↦ ⟨⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u, hu⟩⟩, ⟨u, hu⟩⟩,
-          fun ⟨t, ⟨u, hu⟩⟩ ↦ ⟨⟨t.1, u⟩, hu⟩, fun ⟨⟨_, _⟩, _⟩ ↦ rfl,
+          fun ⟨t, ⟨u, hu⟩⟩ ↦ ⟨⟨t.val, u⟩, hu⟩, fun ⟨⟨_, _⟩, _⟩ ↦ rfl,
           by rintro ⟨⟨_, _⟩, ⟨_, _⟩⟩; rfl⟩,
          fun {x y} ↦ by
             rcases x with ⟨⟨i, u⟩, hu⟩; rcases y with ⟨⟨j, v⟩, hv⟩; dsimp only
@@ -469,9 +474,10 @@ theorem HasModularWidth.induce {G : SimpleGraph V} {S : Set V} (hS : S.Nonempty)
     (hG : G.HasModularWidth m) : (G.induce S).HasModularWidth m := by
   obtain ⟨e, hew, ⟨φ⟩⟩ := hG
   let φind : G.induce S ≃g e.graph.induce (φ '' S) :=
-    ⟨⟨fun u ↦ ⟨φ u.1, ⟨u.1, u.2, rfl⟩⟩,
-      fun v ↦ ⟨φ.symm v.1, by obtain ⟨_, hu, heq⟩ := v.2; rwa [← heq, φ.symm_apply_apply]⟩,
-      fun u ↦ Subtype.ext (φ.symm_apply_apply u.1), fun v ↦ Subtype.ext (φ.apply_symm_apply v.1)⟩,
+    ⟨⟨fun u ↦ ⟨φ u.val, ⟨u.val, u.property, rfl⟩⟩,
+      fun v ↦ ⟨φ.symm v.val, by obtain ⟨_, hu, heq⟩ := v.property; rwa [← heq, φ.symm_apply_apply]⟩,
+      fun u ↦ Subtype.ext (φ.symm_apply_apply u.val), fun v ↦ Subtype.ext
+          (φ.apply_symm_apply v.val)⟩,
      fun {_ _} ↦ φ.map_adj_iff⟩
   obtain ⟨e', he'w, ⟨ψ⟩⟩ := e.exists_induce (hS.image φ)
   exact ⟨e', he'w.trans hew, ⟨φind.trans ψ⟩⟩

@@ -8,6 +8,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 
 /-!
@@ -32,14 +34,19 @@ disjointly supported smooth radial bumps on `Ω₂` controlled by star-shaped vo
 * `PaperLib.Spectral.funano_convex_domain_monotonicity_div_le`,
   `PaperLib.Spectral.exists_universal_const_convex_domain_monotonicity`: quotient formulation and
   existence of a universal quadratic-dimension monotonicity constant.
-* `PaperLib.Spectral.eq_intervalOpen1D_of_convex`,
+* `PaperLib.Spectral.eq_intervalDomain_of_convex`,
   `PaperLib.Spectral.neumannEigenvalue_anti_of_convex_dim_one`,
   `PaperLib.Spectral.convex_domain_monotonicity_dim_one`: characterization of nonempty bounded
-  convex open subsets of `ℝ^1` as open intervals `intervalOpen1D a b` (`a < b`) and unconditional
-  exact 1D domain anti-monotonicity under standard Lean axioms.
+  convex open subsets of `ℝ^1` as open intervals `TauCeti.PDE.intervalDomain a b` (`a < b`) and
+  unconditional exact 1D domain anti-monotonicity under standard Lean axioms.
 * `PaperLib.Spectral.exists_nonconvex_not_domain_monotonicity`: failure of domain monotonicity for
   every constant `C : ℝ` when convexity of the smaller open domain `Ω₁` is omitted, proved under
   standard Lean axioms.
+
+## References
+
+* Kei Funano, *A note on the distribution of Neumann eigenvalues of the Laplacian on a Euclidean
+  convex domain*, arXiv:2603.16135 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +261,7 @@ private theorem pow_div_succ_ge_one_third {n : ℕ} (hn : 1 ≤ n) :
         ≤ (Real.exp (1 / (n : ℝ))) ^ n := by
           refine pow_le_pow_left₀ (by positivity) ?_ n
           linarith [Real.add_one_le_exp (1 / (n : ℝ))]
-      _ = Real.exp ((n : ℝ) * (1 / (n : ℝ))) := (Real.exp_nat_mul (1 / (n : ℝ)) n).symm
+      _ = Real.exp ((n : ℝ) * (1 / (n : ℝ))) := (Real.exp_natCast_mul n (1 / (n : ℝ))).symm
       _ = Real.exp 1 := by rw [mul_one_div_cancel hn_pos.ne']
   have hlt3 : (((n : ℝ) + 1) / (n : ℝ)) ^ n ≤ 3 := by
     have heq : ((n : ℝ) + 1) / (n : ℝ) = 1 + 1 / (n : ℝ) := by field_simp [hn_pos.ne']
@@ -542,7 +549,7 @@ private theorem neumannEigenvalue_le_of_separated_points {n k : ℕ} (hn : 1 ≤
     rw [Fintype.linearIndependent_iff]
     intro c hc i
     have hval_sum : ∑ j : Fin (k + 1), c j • W1p.value (u j) = 0 := by
-      have := congrArg (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) hc
+      have := congrArg (W1p.value (mu := volume) (Omega := Ω) (p := 2)) hc
       simpa [map_sum, map_smul] using this
     have hinner : ⟪W1p.value (u i), ∑ j : Fin (k + 1), c j • W1p.value (u j)⟫_ℝ = 0 := by
       rw [hval_sum, inner_zero_right]
@@ -772,9 +779,9 @@ private theorem pi_sq_div_le_neumannEigenvalue_of_no_separated {n k : ℕ} (hn :
       linarith
     exact volume_bisector_eq_zero hne_pq
   have hpart : IsMeasurePartition Ω V := ⟨hm1, hV_ne, hV_sub, hV_disj, hV_rem⟩
-  have hKΩ : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) :=
+  have hKΩ : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) :=
     isCompactOperator_valueL_of_convex hn hconv hb
-  have hKV : ∀ i, IsCompactOperator (W1p.valueL (mu := volume) (Omega := V i) (p := 2)) := fun i ↦
+  have hKV : ∀ i, IsCompactOperator (W1p.value (mu := volume) (Omega := V i) (p := 2)) := fun i ↦
     isCompactOperator_valueL_of_convex hn (hV_conv i) (hb.subset (hV_sub i))
   obtain ⟨i₀, hi₀⟩ := buser_exists_le_neumannEigenvalue hn hmk hne hb.measure_lt_top hKΩ hpart hKV
   have hdiam_le : Metric.diam (V i₀ : Set (EuclideanSpace ℝ (Fin n))) ≤ 4 * R := by
@@ -791,8 +798,9 @@ private theorem pi_sq_div_le_neumannEigenvalue_of_no_separated {n k : ℕ} (hn :
         exact hlt.trans hj
     have htri := dist_triangle_right x y (p i₀)
     linarith [hdist_lt x hx, hdist_lt y hy]
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have hdiam_pos : 0 < Metric.diam (V i₀ : Set (EuclideanSpace ℝ (Fin n))) :=
-    diam_pos_of_nonempty_isBounded hn (hV_ne i₀) (hb.subset (hV_sub i₀))
+    (V i₀).isOpen.diam_pos (hb.subset (hV_sub i₀)) (hV_ne i₀).choose_spec
   have hpw := payne_weinberger_neumannEigenvalue_one_ge hn (hV_ne i₀) (hV_conv i₀)
     (hb.subset (hV_sub i₀))
   have hsq : Metric.diam (V i₀ : Set (EuclideanSpace ℝ (Fin n))) ^ 2 ≤ 16 * R ^ 2 := by
@@ -845,7 +853,7 @@ theorem funano_convex_domain_monotonicity {n : ℕ} (hn : 1 ≤ n)
         have hdist : ‖x i - x₀‖ = (i : ℝ) * δ := by
           dsimp only [x]
           rw [add_sub_cancel_left, norm_smul, he₀, mul_one,
-            Real.norm_of_nonneg (mul_nonneg (Nat.cast_nonneg i.1) hδ.le)]
+            Real.norm_of_nonneg (mul_nonneg (Nat.cast_nonneg i.val) hδ.le)]
         rw [hdist]
         calc (i : ℝ) * δ < ((k : ℝ) + 1) * δ := mul_lt_mul_of_pos_right hi_lt hδ
           _ = ε / 2 := by dsimp only [δ]; field_simp
@@ -953,60 +961,42 @@ theorem exists_universal_const_convex_domain_monotonicity :
 
 /-! ### Section 3: Unconditional One-Dimensional Convex Domain Monotonicity -/
 
-private noncomputable def toEuclid1 (t : ℝ) : EuclideanSpace ℝ (Fin 1) :=
-  WithLp.toLp 2 (fun _ : Fin 1 ↦ t)
-
-private theorem toEuclid1_apply_zero (t : ℝ) : toEuclid1 t 0 = t := rfl
-
-private theorem toEuclid1_zero : toEuclid1 0 = 0 := by
-  ext i; rw [Subsingleton.elim i 0]; rfl
-
-private theorem norm_toEuclid1_sub (s t : ℝ) : ‖toEuclid1 s - toEuclid1 t‖ = |s - t| := by
-  have hsq : ‖toEuclid1 s - toEuclid1 t‖ ^ 2 = |s - t| ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq]
-    simp [toEuclid1, Real.norm_eq_abs]
-  exact (sq_eq_sq₀ (norm_nonneg _) (abs_nonneg _)).mp hsq
-
-/-- Every nonempty bounded convex open subset `Ω` of `ℝ^1` equals `intervalOpen1D a b` for some
+/-- Every nonempty bounded convex open subset `Ω` of `ℝ^1` equals `intervalDomain a b` for some
 real numbers `a < b`. -/
-theorem eq_intervalOpen1D_of_convex {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
+theorem eq_intervalDomain_of_convex {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin 1))).Nonempty)
     (hconv : Convex ℝ (Ω : Set (EuclideanSpace ℝ (Fin 1))))
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 1)))) :
-    ∃ a b : ℝ, a < b ∧ Ω = intervalOpen1D a b := by
-  let S : Set ℝ := toEuclid1 ⁻¹' (Ω : Set (EuclideanSpace ℝ (Fin 1)))
+    ∃ a b : ℝ, a < b ∧ Ω = intervalDomain a b := by
+  let S : Set ℝ := lineEquiv ⁻¹' (Ω : Set (EuclideanSpace ℝ (Fin 1)))
   have hmemS : ∀ x : EuclideanSpace ℝ (Fin 1), x ∈ Ω ↔ x 0 ∈ S := by
     intro x
-    have hx : toEuclid1 (x 0) = x := by ext i; rw [Subsingleton.elim i 0]; rfl
-    change x ∈ Ω ↔ toEuclid1 (x 0) ∈ (Ω : Set _)
-    rw [hx, SetLike.mem_coe]
+    change x ∈ Ω ↔ lineEquiv (x 0) ∈ (Ω : Set _)
+    rw [lineEquiv_ofLp_zero, SetLike.mem_coe]
   obtain ⟨x₀, hx₀⟩ := hne
   have hSne : S.Nonempty := ⟨x₀ 0, (hmemS x₀).mp hx₀⟩
   obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_closedBall 0).mp hb
   have hbound : ∀ t ∈ S, |t| ≤ R := by
     intro t ht
     have ht_ball := hR ht
-    rw [Metric.mem_closedBall, dist_zero_right] at ht_ball
-    have hnorm : |t| = ‖toEuclid1 t‖ := by
-      have hsub0 := (norm_toEuclid1_sub t 0).symm
-      rwa [toEuclid1_zero, sub_zero, sub_zero] at hsub0
-    linarith
+    rw [Metric.mem_closedBall, dist_zero_right, lineEquiv.norm_map, Real.norm_eq_abs] at ht_ball
+    exact ht_ball
   have hBddBelow : BddBelow S := ⟨-R, fun t ht ↦ neg_le_of_abs_le (hbound t ht)⟩
   have hBddAbove : BddAbove S := ⟨R, fun t ht ↦ le_of_abs_le (hbound t ht)⟩
   let a : ℝ := sInf S
   let b : ℝ := sSup S
   have hsub_Ioo : S ⊆ Set.Ioo a b := by
     intro t ht
-    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp Ω.isOpen (toEuclid1 t) ht
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp Ω.isOpen (lineEquiv t) ht
     have hleft : t - r / 2 ∈ S := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, norm_toEuclid1_sub]
-      rw [show t - r / 2 - t = -(r / 2) by ring, abs_neg, abs_of_pos (by linarith)]
+      rw [Metric.mem_ball, lineEquiv.dist_map, Real.dist_eq,
+        show t - r / 2 - t = -(r / 2) by ring, abs_neg, abs_of_pos (by linarith)]
       linarith
     have hright : t + r / 2 ∈ S := by
       apply hball
-      rw [Metric.mem_ball, dist_eq_norm, norm_toEuclid1_sub]
-      rw [show t + r / 2 - t = r / 2 by ring, abs_of_pos (by linarith)]
+      rw [Metric.mem_ball, lineEquiv.dist_map, Real.dist_eq,
+        show t + r / 2 - t = r / 2 by ring, abs_of_pos (by linarith)]
       linarith
     exact ⟨lt_of_le_of_lt (csInf_le hBddBelow hleft) (by linarith),
       lt_of_lt_of_le (by linarith) (le_csSup hBddAbove hright)⟩
@@ -1024,10 +1014,10 @@ theorem eq_intervalOpen1D_of_convex {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
     have hw₂ : 0 ≤ w₂ := div_nonneg (by linarith) huv.le
     have hwsum : w₁ + w₂ = 1 := by dsimp only [w₁, w₂]; field_simp [huv.ne']; ring
     have hcomb := hconv huS hvS hw₁ hw₂ hwsum
-    have heq : w₁ • toEuclid1 u + w₂ • toEuclid1 v = toEuclid1 t := by
-      ext i
-      rw [Subsingleton.elim i 0]
-      simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, toEuclid1_apply_zero, w₁, w₂]
+    have heq : w₁ • lineEquiv u + w₂ • lineEquiv v = lineEquiv t := by
+      rw [← map_smul, ← map_smul, ← map_add]
+      congr 1
+      simp only [smul_eq_mul, w₁, w₂]
       field_simp [huv.ne']
       ring
     rwa [heq] at hcomb
@@ -1035,7 +1025,7 @@ theorem eq_intervalOpen1D_of_convex {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
   refine ⟨a, b, hab, ?_⟩
   apply Opens.ext
   ext x
-  rw [SetLike.mem_coe, SetLike.mem_coe, hmemS, hS_eq, mem_intervalOpen1D_iff, Set.mem_Ioo]
+  rw [SetLike.mem_coe, SetLike.mem_coe, hmemS, hS_eq, mem_intervalDomain]
 
 /-- Unconditional exact domain anti-monotonicity for variational Neumann eigenvalues on nonempty
 bounded convex open subsets of `ℝ^1`: if `Ω₁ ≤ Ω₂` are convex open domains in `ℝ^1` with `Ω₁`
@@ -1051,29 +1041,29 @@ theorem neumannEigenvalue_anti_of_convex_dim_one
     neumannEigenvalue Ω₂ k ≤ neumannEigenvalue Ω₁ k := by
   have hne₂ : (Ω₂ : Set (EuclideanSpace ℝ (Fin 1))).Nonempty := hne₁.mono hsub
   have hb₁ : IsBounded (Ω₁ : Set (EuclideanSpace ℝ (Fin 1))) := hb₂.subset hsub
-  obtain ⟨a₁, b₁, hab₁, rfl⟩ := eq_intervalOpen1D_of_convex hne₁ hconv₁ hb₁
-  obtain ⟨a₂, b₂, hab₂, rfl⟩ := eq_intervalOpen1D_of_convex hne₂ hconv₂ hb₂
+  obtain ⟨a₁, b₁, hab₁, rfl⟩ := eq_intervalDomain_of_convex hne₁ hconv₁ hb₁
+  obtain ⟨a₂, b₂, hab₂, rfl⟩ := eq_intervalDomain_of_convex hne₂ hconv₂ hb₂
   have ha : a₂ ≤ a₁ := by
     by_contra hlt
     push Not at hlt
-    have hm1 : toEuclid1 ((a₁ + min b₁ a₂) / 2) ∈ intervalOpen1D a₁ b₁ := by
-      rw [mem_intervalOpen1D_iff, toEuclid1_apply_zero]
+    have hm1 : lineEquiv ((a₁ + min b₁ a₂) / 2) ∈ intervalDomain a₁ b₁ := by
+      rw [mem_intervalDomain, lineEquiv_apply_zero, Set.mem_Ioo]
       exact ⟨by linarith [lt_min hab₁ hlt], by linarith [min_le_left b₁ a₂]⟩
-    have hm2 : toEuclid1 ((a₁ + min b₁ a₂) / 2) ∈ intervalOpen1D a₂ b₂ := hsub hm1
-    rw [mem_intervalOpen1D_iff, toEuclid1_apply_zero] at hm2
+    have hm2 : lineEquiv ((a₁ + min b₁ a₂) / 2) ∈ intervalDomain a₂ b₂ := hsub hm1
+    rw [mem_intervalDomain, lineEquiv_apply_zero, Set.mem_Ioo] at hm2
     linarith [min_le_right b₁ a₂, hm2.1]
   have hb : b₁ ≤ b₂ := by
     by_contra hlt
     push Not at hlt
-    have hm1 : toEuclid1 ((max a₁ b₂ + b₁) / 2) ∈ intervalOpen1D a₁ b₁ := by
-      rw [mem_intervalOpen1D_iff, toEuclid1_apply_zero]
+    have hm1 : lineEquiv ((max a₁ b₂ + b₁) / 2) ∈ intervalDomain a₁ b₁ := by
+      rw [mem_intervalDomain, lineEquiv_apply_zero, Set.mem_Ioo]
       exact ⟨by linarith [le_max_left a₁ b₂], by linarith [max_lt hab₁ hlt]⟩
-    have hm2 : toEuclid1 ((max a₁ b₂ + b₁) / 2) ∈ intervalOpen1D a₂ b₂ := hsub hm1
-    rw [mem_intervalOpen1D_iff, toEuclid1_apply_zero] at hm2
+    have hm2 : lineEquiv ((max a₁ b₂ + b₁) / 2) ∈ intervalDomain a₂ b₂ := hsub hm1
+    rw [mem_intervalDomain, lineEquiv_apply_zero, Set.mem_Ioo] at hm2
     linarith [le_max_right a₁ b₂, hm2.2]
   have hlen₁ : 0 < b₁ - a₁ := sub_pos.mpr hab₁
   have hlen_le : b₁ - a₁ ≤ b₂ - a₂ := by linarith
-  rw [neumannEigenvalue_intervalOpen1D hab₂ k, neumannEigenvalue_intervalOpen1D hab₁ k]
+  rw [neumannEigenvalue_intervalDomain hab₂ k, neumannEigenvalue_intervalDomain hab₁ k]
   have hdiv : (k : ℝ) * Real.pi / (b₂ - a₂) ≤ (k : ℝ) * Real.pi / (b₁ - a₁) :=
     div_le_div_of_nonneg_left (by positivity) hlen₁ hlen_le
   exact pow_le_pow_left₀ (by positivity) hdiv 2
@@ -1110,58 +1100,58 @@ theorem exists_nonconvex_not_domain_monotonicity :
       Ω₁ ≤ Ω₂ ∧
       ¬ Convex ℝ (Ω₁ : Set (EuclideanSpace ℝ (Fin 1))) ∧
       ∀ C : ℝ, ¬ (neumannEigenvalue Ω₂ 1 ≤ C * neumannEigenvalue Ω₁ 1) := by
-  let U := intervalOpen1D (-2) (-1)
-  let V := intervalOpen1D 1 2
+  let U := intervalDomain (-2) (-1)
+  let V := intervalDomain 1 2
   let Ω₁ := U ⊔ V
-  let Ω₂ := intervalOpen1D (-2) 2
+  let Ω₂ := intervalDomain (-2) 2
   have hneU : (U : Set (EuclideanSpace ℝ (Fin 1))).Nonempty :=
-    nonempty_intervalOpen1D (by norm_num)
+    nonempty_intervalDomain_iff.mpr (by norm_num)
   have hneV : (V : Set (EuclideanSpace ℝ (Fin 1))).Nonempty :=
-    nonempty_intervalOpen1D (by norm_num)
+    nonempty_intervalDomain_iff.mpr (by norm_num)
   have hne₁ : (Ω₁ : Set (EuclideanSpace ℝ (Fin 1))).Nonempty :=
     hneU.mono Set.subset_union_left
-  have hconv₂ : Convex ℝ (Ω₂ : Set (EuclideanSpace ℝ (Fin 1))) := convex_intervalOpen1D (-2) 2
-  have hb₂ : IsBounded (Ω₂ : Set (EuclideanSpace ℝ (Fin 1))) := isBounded_intervalOpen1D (-2) 2
+  have hconv₂ : Convex ℝ (Ω₂ : Set (EuclideanSpace ℝ (Fin 1))) := convex_intervalDomain (-2) 2
+  have hb₂ : IsBounded (Ω₂ : Set (EuclideanSpace ℝ (Fin 1))) := isBounded_intervalDomain
   have hsub : Ω₁ ≤ Ω₂ := by
     refine sup_le ?_ ?_
     · intro x hx
       dsimp only [U, Ω₂] at hx ⊢
-      rw [mem_intervalOpen1D_iff] at hx ⊢
+      rw [mem_intervalDomain, Set.mem_Ioo] at hx ⊢
       exact ⟨hx.1, by linarith [hx.2]⟩
     · intro x hx
       dsimp only [V, Ω₂] at hx ⊢
-      rw [mem_intervalOpen1D_iff] at hx ⊢
+      rw [mem_intervalDomain, Set.mem_Ioo] at hx ⊢
       exact ⟨by linarith [hx.1], hx.2⟩
   have hnotconv₁ : ¬ Convex ℝ (Ω₁ : Set (EuclideanSpace ℝ (Fin 1))) := by
     intro hconv
-    let x := toEuclid1 (-3 / 2)
-    let y := toEuclid1 (3 / 2)
+    let x := lineEquiv (-3 / 2)
+    let y := lineEquiv (3 / 2)
     have hx : x ∈ (Ω₁ : Set (EuclideanSpace ℝ (Fin 1))) :=
-      Or.inl (by simp [U, x, toEuclid1_apply_zero]; norm_num)
+      Or.inl (by simp [U, x, mem_intervalDomain, lineEquiv_apply_zero]; norm_num)
     have hy : y ∈ (Ω₁ : Set (EuclideanSpace ℝ (Fin 1))) :=
-      Or.inr (by simp [V, y, toEuclid1_apply_zero]; norm_num)
+      Or.inr (by simp [V, y, mem_intervalDomain, lineEquiv_apply_zero]; norm_num)
     have hmid := hconv hx hy (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num)
     have h0 : ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) 0 = 0 := by
-      simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, x, y, toEuclid1_apply_zero]
+      simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, x, y, lineEquiv_apply_zero]
       ring
     rcases hmid with hU | hV
-    · rw [SetLike.mem_coe, mem_intervalOpen1D_iff, h0] at hU; linarith
-    · rw [SetLike.mem_coe, mem_intervalOpen1D_iff, h0] at hV; linarith
+    · rw [SetLike.mem_coe, mem_intervalDomain, Set.mem_Ioo, h0] at hU; linarith
+    · rw [SetLike.mem_coe, mem_intervalDomain, Set.mem_Ioo, h0] at hV; linarith
   have hdisj : Disjoint (U : Set (EuclideanSpace ℝ (Fin 1)))
       (V : Set (EuclideanSpace ℝ (Fin 1))) := by
     rw [Set.disjoint_left]
     intro x hxU hxV
-    rw [SetLike.mem_coe, mem_intervalOpen1D_iff] at hxU hxV
+    rw [SetLike.mem_coe, mem_intervalDomain, Set.mem_Ioo] at hxU hxV
     linarith
   have hfinU : volume (U : Set (EuclideanSpace ℝ (Fin 1))) < ⊤ :=
-    (isBounded_intervalOpen1D (-2) (-1)).measure_lt_top
+    isBounded_intervalDomain.measure_lt_top
   have hfinV : volume (V : Set (EuclideanSpace ℝ (Fin 1))) < ⊤ :=
-    (isBounded_intervalOpen1D 1 2).measure_lt_top
+    isBounded_intervalDomain.measure_lt_top
   have hmu₁ : neumannEigenvalue Ω₁ 1 = 0 :=
     neumannEigenvalue_one_sup_eq_zero_of_disjoint hdisj hneU hneV hfinU hfinV
   have hmu₂ : 0 < neumannEigenvalue Ω₂ 1 := by
-    rw [neumannEigenvalue_intervalOpen1D (by norm_num : (-2 : ℝ) < 2) 1]
+    rw [neumannEigenvalue_intervalDomain (by norm_num : (-2 : ℝ) < 2) 1]
     positivity
   refine ⟨Ω₁, Ω₂, hne₁, hconv₂, hb₂, hsub, hnotconv₁, fun C hle ↦ ?_⟩
   rw [hmu₁, mul_zero] at hle

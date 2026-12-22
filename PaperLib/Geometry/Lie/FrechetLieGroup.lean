@@ -46,6 +46,12 @@ witnesses, proved under standard Lean axioms.
   `FrechetLie.isRegularFrechetLieGroup_of_globalLogEquiv`.
 - `FrechetLie.isInfiniteDimRegularFrechetLieGroup_natPi_multiplicative`,
   `FrechetLie.not_isRightEvolutionCurve_shifted_natPi`.
+
+## References
+
+* Philipp J. di Dio, *Linear Operators $T:\mathbb{R}[x_1,\dots,x_n]\to\mathbb{R}[x_1,\dots,x_n]$
+  and $K$-Positivity Preserver: A Short Review*, arXiv:2602.00967 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -94,7 +100,7 @@ private noncomputable def supSeminormCompact {α : Type*} [TopologicalSpace α] 
         (isCompact_range (hq.comp (r • u).continuous)).bddAbove
       refine le_antisymm (csSup_le (range_nonempty _) fun _ ⟨x, hx⟩ ↦ ?_) ?_
       · rw [← hx]; dsimp only
-        rw [ContinuousMap.smul_apply, map_smul_eq_mul q r (u x)]
+        rw [smul_apply, map_smul_eq_mul q r (u x)]
         exact mul_le_mul_of_nonneg_left (le_csSup hbdd_u ⟨x, rfl⟩) (norm_nonneg r)
       · rcases eq_or_lt_of_le (norm_nonneg r) with hr0 | hrpos
         · rw [← hr0, zero_mul]; obtain ⟨x₀⟩ := hα
@@ -196,9 +202,9 @@ theorem isFrechetSpace_continuousMap_compact {α : Type*} [TopologicalSpace α] 
         (fun i hi ↦ ⟨i, hi, fun u hu x ↦ ?_⟩)
       · rw [SetRel.mem_ball, SetRel.mem_inv]
         intro x
-        simpa only [Set.mem_ofPred_eq, ContinuousMap.zero_apply, sub_zero] using hu x
+        simpa only [Set.mem_ofPred_eq, zero_apply, sub_zero] using hu x
       · rw [SetRel.mem_ball, SetRel.mem_inv] at hu
-        simpa only [Set.mem_ofPred_eq, ContinuousMap.zero_apply, sub_zero] using hu x
+        simpa only [Set.mem_ofPred_eq, zero_apply, sub_zero] using hu x
     have hC_q_nhds0 : (⨅ n : ℕ, (𝓝 (0 : ℝ)).comap (q n)).HasBasis (fun i : ℕ × ℝ ↦ 0 < i.2)
         (fun i ↦ {u : C(α, L) | q i.1 u < i.2}) := by
       have hmono_q : Monotone q := fun m n hmn u ↦
@@ -520,7 +526,7 @@ noncomputable def frechetUnitIntegralCLM [IsUniformAddGroup L] : C(I, L) →L[�
       filter_upwards [hmem] with u hu s
       rw [SetRel.mem_ball, SetRel.mem_inv] at hu
       have hs := hu s
-      simpa only [Set.mem_ofPred_eq, ContinuousMap.zero_apply, sub_zero] using hs
+      simpa only [Set.mem_ofPred_eq, zero_apply, sub_zero] using hs
     filter_upwards [hq_unif] with u hu
     rw [Seminorm.mem_ball_zero, ← q.norm_toLocalCompletion]
     change ‖q.toLocalCompletion (frechetIntervalIntegral (extendUnitInterval u) 1)‖ < 1

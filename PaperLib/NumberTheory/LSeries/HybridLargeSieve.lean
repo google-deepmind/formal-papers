@@ -35,6 +35,11 @@ $|\gamma| \le T$.
   Dirichlet
   polynomial with divisor-bounded coefficients via raising to powers $k \in \{1, 2, 3, 4\}$ and
   divisor-tuple $L^2$ bounds.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1037,8 +1042,8 @@ private lemma sum_Ioc_pow_eq_bPow {q M : ℕ} (b : ℕ → ℂ)
         have hb1 : bPow b M 1 p.2 = b p.2 := by
           rw [bPow_one]; exact ite_eq_left_iff.mpr fun h ↦ absurd hp2 h
         have hcpow : ((p.1 * p.2 : ℕ) : ℂ) ^ (-ρ) = (p.1 : ℂ) ^ (-ρ) * (p.2 : ℂ) ^ (-ρ) := by
-          rw [Nat.cast_mul, ← Complex.ofReal_natCast p.1, ← Complex.ofReal_natCast p.2,
-            Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
+          rw [Nat.cast_mul, ← Complex.ofReal_natCast p.1,
+            Complex.ofReal_mul_cpow (Nat.cast_nonneg _)]
         rw [hb1, Nat.cast_mul, map_mul, hcpow]; ring
       rw [sum_congr rfl hterm]
       have hmaps : ∀ p ∈ Ioc (M ^ (j + 1)) ((2 * M) ^ (j + 1)) ×ˢ Ioc M (2 * M),

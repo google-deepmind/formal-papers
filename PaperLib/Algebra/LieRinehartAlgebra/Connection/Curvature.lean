@@ -350,23 +350,24 @@ def flatEquivLieRep :
       {ρ : L →ₗ⁅R⁆ Module.End R M //
         (∀ (a : A) (x : L) (m : M), ρ (a • x) m = a • ρ x m) ∧
           (∀ (x : L) (a : A) (m : M), ρ x (a • m) = ⁅x, a⁆ • m + a • ρ x m)} where
-  toFun conn := ⟨conn.2.toLieHom, ⟨conn.1.map_smul_left, conn.1.leibniz⟩⟩
+  toFun conn := ⟨conn.property.toLieHom, ⟨conn.val.map_smul_left, conn.val.leibniz⟩⟩
   invFun ρ :=
-    ⟨{ toFun := fun x ↦ ρ.1 x, map_add' := fun x y ↦ ρ.1.map_add x y
-       map_smul' := fun r x ↦ ρ.1.map_smul r x, map_smul_left' := ρ.2.1, leibniz' := ρ.2.2 },
-     (isFlat_iff_map_lie _).mpr fun x y m ↦ LinearMap.congr_fun (ρ.1.map_lie (x := x) (y := y)) m⟩
+    ⟨{ toFun := fun x ↦ ρ.val x, map_add' := fun x y ↦ ρ.val.map_add x y
+       map_smul' := fun r x ↦ ρ.val.map_smul r x, map_smul_left' := ρ.property.1, leibniz' :=
+           ρ.property.2 },
+     (isFlat_iff_map_lie _).mpr fun x y m ↦ LinearMap.congr_fun (ρ.val.map_lie (x := x) (y := y)) m⟩
   left_inv _ := by ext x m; rfl
   right_inv _ := by ext x m; rfl
 
 @[simp, grind =] theorem flatEquivLieRep_apply
     (conn : {conn : Connection R A L M // conn.IsFlat}) (x : L) (m : M) :
-    (flatEquivLieRep conn).1 x m = conn.1 x m := rfl
+    (flatEquivLieRep conn).val x m = conn.val x m := rfl
 
 @[simp, grind =] theorem flatEquivLieRep_symm_apply
     (ρ : {ρ : L →ₗ⁅R⁆ Module.End R M //
       (∀ (a : A) (x : L) (m : M), ρ (a • x) m = a • ρ x m) ∧
         (∀ (x : L) (a : A) (m : M), ρ x (a • m) = ⁅x, a⁆ • m + a • ρ x m)})
-    (x : L) (m : M) : (flatEquivLieRep.symm ρ).1 x m = ρ.1 x m := rfl
+    (x : L) (m : M) : (flatEquivLieRep.symm ρ).val x m = ρ.val x m := rfl
 
 /-- Every connection coming from an `(R, A, L)`-module is flat. -/
 theorem isFlat_ofLieRinehartModule [LieRingModule L M] [LieModule R L M]

@@ -65,6 +65,11 @@ identifications.
   `AbstractSimplicialComplex.bettiNumber_two_realization_chessboardComplex_eq_zero`:
   vanishing of $H_2(\lvert \Delta_{m, k} \rvert; R)$ and $\beta_2(\lvert \Delta_{m, k} \rvert;
   \mathbb{F})$ for $m \ge 4$, $k \ge 4$, and $m + k \ge 11$.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,9 +101,9 @@ private lemma singularHomology_map_eq_homologyMap {Y Z : TopCat.{v}} (f : Y ⟶ 
 
 private def rowSummandι (p q : ℕ) (s : {s : Finset ι // #s = p + 1}) :
     ((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).obj
-        ((Opens.toTopCat X).obj (s.1.inf U)) ⟶
+        ((Opens.toTopCat X).obj (s.val.inf U)) ⟶
       (cechRowComplex U R q).X p :=
-  eqToHom (singularHomology_obj_eq R ((Opens.toTopCat X).obj (s.1.inf U)) q) ≫
+  eqToHom (singularHomology_obj_eq R ((Opens.toTopCat X).obj (s.val.inf U)) q) ≫
     HomologicalComplex.homologyMap (cechDoubleComplexι U (ModuleCat.of R R) s) q ≫
     eqToHom (HomologicalComplex₂.rowHomologyComplex_X
       (cechDoubleComplex U (ModuleCat.of R R)) q p).symm
@@ -109,7 +114,7 @@ private def isColimitRowCofan (p q : ℕ) :
     (isColimitCofanMkObjOfIsColimit
       (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (down ℕ) q)
       (fun s : {s : Finset ι // #s = p + 1} ↦
-        (cechSingularChains U (ModuleCat.of R R)).obj (op s.1)) _
+        (cechSingularChains U (ModuleCat.of R R)).obj (op s.val)) _
       (isColimitCechDoubleComplexCofan U (ModuleCat.of R R) p))
     (Cocone.ext (eqToIso (HomologicalComplex₂.rowHomologyComplex_X
       (cechDoubleComplex U (ModuleCat.of R R)) q p).symm) fun j ↦ by
@@ -121,26 +126,31 @@ private def isColimitRowCofan (p q : ℕ) :
 
 private lemma rowSummandι_comp_d (p q : ℕ) (s : {s : Finset ι // #s = p + 1 + 1}) :
     rowSummandι U R (p + 1) q s ≫ (cechRowComplex U R q).d (p + 1) p =
-      ∑ i : s.1, ((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
+      ∑ i : s.val, ((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
         (((singularHomologyFunctor (ModuleCat.{v} R) q).obj (ModuleCat.of R R)).map
-            ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U) (s.1.erase_subset i.1)))) ≫
+            ((Opens.toTopCat X).map
+              (homOfLE (Finset.inf_mono (f := U) (s.val.erase_subset i.val)))) ≫
           rowSummandι U R p q
-            ⟨s.1.erase i, by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩) := by
+            ⟨s.val.erase i,
+              by rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩) := by
   simp only [rowSummandι, HomologicalComplex₂.rowHomologyComplex_d,
     Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   rw [← HomologicalComplex.homologyMap_comp_assoc, ι_cechDoubleComplex_d]
   have hmap :
       HomologicalComplex.homologyMap
-          (∑ i : s.1, ((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
-            (cechSingularChains U (ModuleCat.of R R)).map (homOfLE (s.1.erase_subset i.1)).op ≫
+          (∑ i : s.val, ((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
+            (cechSingularChains U (ModuleCat.of R R)).map (homOfLE (s.val.erase_subset i.val)).op ≫
               cechDoubleComplexι U (ModuleCat.of R R)
-                ⟨s.1.erase i, by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩) q =
-        ∑ i : s.1, ((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
+                ⟨s.val.erase i, by
+                  rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩) q =
+        ∑ i : s.val, ((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
           (HomologicalComplex.homologyMap
               ((cechSingularChains U (ModuleCat.of R R)).map
-                (homOfLE (s.1.erase_subset i.1)).op) q ≫
+                (homOfLE (s.val.erase_subset i.val)).op) q ≫
             HomologicalComplex.homologyMap (cechDoubleComplexι U (ModuleCat.of R R)
-              ⟨s.1.erase i, by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩) q) := by
+              ⟨s.val.erase i, by
+                rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩)
+              q) := by
     change (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (down ℕ) q).map _ = _
     rw [Functor.map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -149,13 +159,13 @@ private lemma rowSummandι_comp_d (p q : ℕ) (s : {s : Finset ι // #s = p + 1 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.assoc, ← Category.assoc (eqToHom _),
     ← singularHomology_map_eq_homologyMap R
-      ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U) (s.1.erase_subset i.1)))) q,
+      ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U) (s.val.erase_subset i.val)))) q,
     Category.assoc]
 
 private lemma section_comp_rowSummandι_congr (p : ℕ) {t₁ t₂ : {t : Finset ι // #t = p + 1}}
-    (ht : t₁ = t₂) (x₁ : (Opens.toTopCat X).obj (t₁.1.inf U))
-    (x₂ : (Opens.toTopCat X).obj (t₂.1.inf U))
-    [PathConnectedSpace ((Opens.toTopCat X).obj (t₂.1.inf U))] :
+    (ht : t₁ = t₂) (x₁ : (Opens.toTopCat X).obj (t₁.val.inf U))
+    (x₂ : (Opens.toTopCat X).obj (t₂.val.inf U))
+    [PathConnectedSpace ((Opens.toTopCat X).obj (t₂.val.inf U))] :
     singularHomology₀Section (ModuleCat.of R R) x₁ ≫ rowSummandι U R p 0 t₁ =
       singularHomology₀Section (ModuleCat.of R R) x₂ ≫ rowSummandι U R p 0 t₂ := by
   subst ht
@@ -200,25 +210,25 @@ theorem isZero_cechRowComplex_zero_homology_succ {n : ℕ} (i₀ : ι) (hi₀ : 
     fun s hs hi ↦ ⟨(hne s hs hi).some, (hne s hs hi).some_mem⟩
   let h₀_comp : ∀ t : {t : Finset ι // #t = n + 1},
       ((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).obj
-          ((Opens.toTopCat X).obj (t.1.inf U)) ⟶
+          ((Opens.toTopCat X).obj (t.val.inf U)) ⟶
         (cechRowComplex U R 0).X (n + 1) := fun t ↦
-    if ht : i₀ ∈ t.1 then 0
+    if ht : i₀ ∈ t.val then 0
     else
-      have hcard : #(insert i₀ t.1) = n + 2 := by rw [Finset.card_insert_of_notMem ht, t.2]
-      ((Opens.toTopCat X).obj (t.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
-        singularHomology₀Section (ModuleCat.of R R) (pt₂ (insert i₀ t.1) hcard) ≫
-        rowSummandι U R (n + 1) 0 ⟨insert i₀ t.1, hcard⟩
+      have hcard : #(insert i₀ t.val) = n + 2 := by rw [Finset.card_insert_of_notMem ht, t.property]
+      ((Opens.toTopCat X).obj (t.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+        singularHomology₀Section (ModuleCat.of R R) (pt₂ (insert i₀ t.val) hcard) ≫
+        rowSummandι U R (n + 1) 0 ⟨insert i₀ t.val, hcard⟩
   let h₁_comp : ∀ s : {s : Finset ι // #s = n + 2},
       ((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).obj
-          ((Opens.toTopCat X).obj (s.1.inf U)) ⟶
+          ((Opens.toTopCat X).obj (s.val.inf U)) ⟶
         (cechRowComplex U R 0).X (n + 2) := fun s ↦
-    if hs : i₀ ∈ s.1 then 0
+    if hs : i₀ ∈ s.val then 0
     else
-      have hcard : #(insert i₀ s.1) = n + 3 := by rw [Finset.card_insert_of_notMem hs, s.2]
-      ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+      have hcard : #(insert i₀ s.val) = n + 3 := by rw [Finset.card_insert_of_notMem hs, s.property]
+      ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
         singularHomology₀Section (ModuleCat.of R R)
-          (pt₃ (insert i₀ s.1) hcard (Finset.mem_insert_self i₀ s.1)) ≫
-        rowSummandι U R (n + 2) 0 ⟨insert i₀ s.1, hcard⟩
+          (pt₃ (insert i₀ s.val) hcard (Finset.mem_insert_self i₀ s.val)) ≫
+        rowSummandι U R (n + 2) 0 ⟨insert i₀ s.val, hcard⟩
   let h₀ : (cechRowComplex U R 0).X n ⟶ (cechRowComplex U R 0).X (n + 1) :=
     Cofan.IsColimit.desc (isColimitRowCofan U R n 0) h₀_comp
   let h₁ : (cechRowComplex U R 0).X (n + 1) ⟶ (cechRowComplex U R 0).X (n + 2) :=
@@ -235,125 +245,126 @@ theorem isZero_cechRowComplex_zero_homology_succ {n : ℕ} (i₀ : ι) (hi₀ : 
   change rowSummandι U R (n + 1) 0 s ≫ _ = rowSummandι U R (n + 1) 0 s ≫ 𝟙 _
   rw [Category.comp_id, Preadditive.comp_add, ← Category.assoc, hh₁ s,
     ← Category.assoc, rowSummandι_comp_d, Preadditive.sum_comp]
-  have : PathConnectedSpace ((Opens.toTopCat X).obj (s.1.inf U)) := hconn s.1 s.2
+  have : PathConnectedSpace ((Opens.toTopCat X).obj (s.val.inf U)) := hconn s.val s.property
   have hlt_i0 : ∀ t : Finset ι, #{j ∈ t | j < i₀} = 0 := fun t ↦ by
     rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     exact fun j _ ↦ not_lt.mpr (hi₀ j)
-  by_cases hs : i₀ ∈ s.1
+  by_cases hs : i₀ ∈ s.val
   · have h1_zero : h₁_comp s = 0 := dite_eq_left hs
     rw [h1_zero, zero_comp, zero_add]
-    let i0s : s.1 := ⟨i₀, hs⟩
+    let i0s : s.val := ⟨i₀, hs⟩
     rw [Finset.sum_eq_single i0s]
-    · rw [hlt_i0 s.1, pow_zero, one_zsmul, Category.assoc, hh₀]
-      have hnot : i₀ ∉ s.1.erase i₀ := Finset.notMem_erase i₀ s.1
+    · rw [hlt_i0 s.val, pow_zero, one_zsmul, Category.assoc, hh₀]
+      have hnot : i₀ ∉ s.val.erase i₀ := Finset.notMem_erase i₀ s.val
       change ((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map _ ≫
-          h₀_comp ⟨s.1.erase i₀, _⟩ = _
+          h₀_comp ⟨s.val.erase i₀, _⟩ = _
       dsimp only [h₀_comp]
       rw [dite_eq_right hnot, ← Category.assoc, singularHomologyMap_singularHomology₀ε]
-      have heq : (⟨insert i₀ (s.1.erase i₀), by
-          rw [Finset.card_insert_of_notMem hnot, Finset.card_erase_of_mem hs, s.2,
+      have heq : (⟨insert i₀ (s.val.erase i₀), by
+          rw [Finset.card_insert_of_notMem hnot, Finset.card_erase_of_mem hs, s.property,
             Nat.add_sub_cancel]⟩ : {t : Finset ι // #t = n + 2}) = s :=
         Subtype.ext (Finset.insert_erase hs)
-      rw [section_comp_rowSummandι_congr U R (n + 1) heq _ (pt₂ s.1 s.2), ← Category.assoc,
+      rw [section_comp_rowSummandι_congr U R (n + 1) heq _ (pt₂ s.val s.property), ← Category.assoc,
         singularHomology₀ε_singularHomology₀Section, Category.id_comp]
     · intro i _ hi
-      have hmem : i₀ ∈ s.1.erase i.1 :=
+      have hmem : i₀ ∈ s.val.erase i.val :=
         Finset.mem_erase.mpr ⟨fun heq ↦ hi (Subtype.ext heq.symm), hs⟩
       rw [Preadditive.zsmul_comp, Category.assoc, hh₀]
-      change _ • (_ ≫ h₀_comp ⟨s.1.erase i.1, _⟩) = 0
+      change _ • (_ ≫ h₀_comp ⟨s.val.erase i.val, _⟩) = 0
       dsimp only [h₀_comp]
       rw [dite_eq_left hmem, comp_zero, smul_zero]
     · intro h; exact absurd (Finset.mem_univ i0s) h
-  · have hcard' : #(insert i₀ s.1) = n + 3 := by rw [Finset.card_insert_of_notMem hs, s.2]
-    let s' : {t : Finset ι // #t = n + 3} := ⟨insert i₀ s.1, hcard'⟩
+  · have hcard' : #(insert i₀ s.val) = n + 3 := by rw [Finset.card_insert_of_notMem hs, s.property]
+    let s' : {t : Finset ι // #t = n + 3} := ⟨insert i₀ s.val, hcard'⟩
     have h1_eq : h₁_comp s =
-        ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+        ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
           singularHomology₀Section (ModuleCat.of R R)
-            (pt₃ s'.1 s'.2 (Finset.mem_insert_self i₀ s.1)) ≫
+            (pt₃ s'.val s'.property (Finset.mem_insert_self i₀ s.val)) ≫
           rowSummandι U R (n + 2) 0 s' := dite_eq_right hs
     rw [h1_eq, Category.assoc, Category.assoc, rowSummandι_comp_d, Preadditive.comp_sum,
       Preadditive.comp_sum]
-    let i0' : s'.1 := ⟨i₀, Finset.mem_insert_self i₀ s.1⟩
+    let i0' : s'.val := ⟨i₀, Finset.mem_insert_self i₀ s.val⟩
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i0')]
     have hlead :
-        ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+        ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
             singularHomology₀Section (ModuleCat.of R R)
-              (pt₃ s'.1 s'.2 (Finset.mem_insert_self i₀ s.1)) ≫
-            (((-1 : ℤ) ^ #{j ∈ s'.1 | j < i0'.1}) •
+              (pt₃ s'.val s'.property (Finset.mem_insert_self i₀ s.val)) ≫
+            (((-1 : ℤ) ^ #{j ∈ s'.val | j < i0'.val}) •
               (((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map
                   ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
-                    (s'.1.erase_subset i0'.1)))) ≫
-                rowSummandι U R (n + 1) 0 ⟨s'.1.erase i0'.1, by
-                  rw [Finset.card_erase_of_mem i0'.2, s'.2]; omega⟩)) =
+                    (s'.val.erase_subset i0'.val)))) ≫
+                rowSummandι U R (n + 1) 0 ⟨s'.val.erase i0'.val, by
+                  rw [Finset.card_erase_of_mem i0'.property, s'.property]; omega⟩)) =
           rowSummandι U R (n + 1) 0 s := by
-      rw [hlt_i0 s'.1, pow_zero, one_zsmul, ← Category.assoc (singularHomology₀Section _ _),
+      rw [hlt_i0 s'.val, pow_zero, one_zsmul, ← Category.assoc (singularHomology₀Section _ _),
         singularHomology₀Section_naturality]
-      have heq : (⟨s'.1.erase i0'.1, by
-          rw [Finset.card_erase_of_mem i0'.2, s'.2]; omega⟩ :
+      have heq : (⟨s'.val.erase i0'.val, by
+          rw [Finset.card_erase_of_mem i0'.property, s'.property]; omega⟩ :
             {t : Finset ι // #t = n + 2}) = s :=
         Subtype.ext (Finset.erase_insert hs)
-      rw [section_comp_rowSummandι_congr U R (n + 1) heq _ (pt₂ s.1 s.2), ← Category.assoc,
+      rw [section_comp_rowSummandι_congr U R (n + 1) heq _ (pt₂ s.val s.property), ← Category.assoc,
         singularHomology₀ε_singularHomology₀Section, Category.id_comp]
     rw [hlead, add_assoc (rowSummandι U R (n + 1) 0 s)]
     suffices hcancel :
         (∑ x ∈ Finset.univ.erase i0',
-          ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+          ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
             singularHomology₀Section (ModuleCat.of R R)
-              (pt₃ s'.1 s'.2 (Finset.mem_insert_self i₀ s.1)) ≫
-            (((-1 : ℤ) ^ #{j ∈ s'.1 | j < x.1}) •
+              (pt₃ s'.val s'.property (Finset.mem_insert_self i₀ s.val)) ≫
+            (((-1 : ℤ) ^ #{j ∈ s'.val | j < x.val}) •
               (((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map
                   ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
-                    (s'.1.erase_subset x.1)))) ≫
-                rowSummandι U R (n + 1) 0 ⟨s'.1.erase x.1, by
-                  rw [Finset.card_erase_of_mem x.2, s'.2]; omega⟩))) +
-        (∑ i : s.1,
-          (((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
+                    (s'.val.erase_subset x.val)))) ≫
+                rowSummandι U R (n + 1) 0 ⟨s'.val.erase x.val, by
+                  rw [Finset.card_erase_of_mem x.property, s'.property]; omega⟩))) +
+        (∑ i : s.val,
+          (((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
             (((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map
                 ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
-                  (s.1.erase_subset i.1)))) ≫
-              rowSummandι U R n 0 ⟨s.1.erase i.1, by
-                rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩)) ≫ h₀) = 0 by
+                  (s.val.erase_subset i.val)))) ≫
+              rowSummandι U R n 0 ⟨s.val.erase i.val, by
+                rw [Finset.card_erase_of_mem i.property, s.property,
+                  Nat.add_sub_cancel]⟩)) ≫ h₀) = 0 by
       rw [hcancel, add_zero]
-    let e : s.1 → s'.1 := fun i ↦ ⟨i.1, Finset.mem_insert_of_mem i.2⟩
+    let e : s.val → s'.val := fun i ↦ ⟨i.val, Finset.mem_insert_of_mem i.property⟩
     have hsum_eq :
         ∑ x ∈ Finset.univ.erase i0',
-          ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+          ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
             singularHomology₀Section (ModuleCat.of R R)
-              (pt₃ s'.1 s'.2 (Finset.mem_insert_self i₀ s.1)) ≫
-            (((-1 : ℤ) ^ #{j ∈ s'.1 | j < x.1}) •
+              (pt₃ s'.val s'.property (Finset.mem_insert_self i₀ s.val)) ≫
+            (((-1 : ℤ) ^ #{j ∈ s'.val | j < x.val}) •
               (((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map
                   ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
-                    (s'.1.erase_subset x.1)))) ≫
-                rowSummandι U R (n + 1) 0 ⟨s'.1.erase x.1, by
-                  rw [Finset.card_erase_of_mem x.2, s'.2]; omega⟩)) =
-        ∑ i : s.1,
-          ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+                    (s'.val.erase_subset x.val)))) ≫
+                rowSummandι U R (n + 1) 0 ⟨s'.val.erase x.val, by
+                  rw [Finset.card_erase_of_mem x.property, s'.property]; omega⟩)) =
+        ∑ i : s.val,
+          ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
             singularHomology₀Section (ModuleCat.of R R)
-              (pt₃ s'.1 s'.2 (Finset.mem_insert_self i₀ s.1)) ≫
-            (((-1 : ℤ) ^ #{j ∈ s'.1 | j < (e i).1}) •
+              (pt₃ s'.val s'.property (Finset.mem_insert_self i₀ s.val)) ≫
+            (((-1 : ℤ) ^ #{j ∈ s'.val | j < (e i).val}) •
               (((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map
                   ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
-                    (s'.1.erase_subset (e i).1)))) ≫
-                rowSummandι U R (n + 1) 0 ⟨s'.1.erase (e i).1, by
-                  rw [Finset.card_erase_of_mem (e i).2, s'.2]; omega⟩)) := by
+                    (s'.val.erase_subset (e i).val)))) ≫
+                rowSummandι U R (n + 1) 0 ⟨s'.val.erase (e i).val, by
+                  rw [Finset.card_erase_of_mem (e i).property, s'.property]; omega⟩)) := by
       symm
       refine Finset.sum_nbij e ?_ ?_ ?_ ?_
       · intro i _
         exact Finset.mem_erase.mpr
-          ⟨fun h ↦ by have h' : i.1 = i₀ := congrArg Subtype.val h; exact hs (h' ▸ i.2),
+          ⟨fun h ↦ by have h' : i.val = i₀ := congrArg Subtype.val h; exact hs (h' ▸ i.property),
             Finset.mem_univ _⟩
       · intro a _ b _ h
-        exact Subtype.ext (congrArg (Subtype.val : s'.1 → ι) h)
+        exact Subtype.ext (congrArg (Subtype.val : s'.val → ι) h)
       · intro x hx
-        have hne_i0 : x.1 ≠ i₀ := fun h ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext h)
-        exact ⟨⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hne_i0⟩, Finset.mem_univ _,
+        have hne_i0 : x.val ≠ i₀ := fun h ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext h)
+        exact ⟨⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hne_i0⟩, Finset.mem_univ _,
           Subtype.ext rfl⟩
       · intro _ _; rfl
     rw [hsum_eq, ← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hi_ne : i.1 ≠ i₀ := fun h ↦ hs (h ▸ i.2)
-    have hi0_lt : i₀ < i.1 := lt_of_le_of_ne (hi₀ i.1) hi_ne.symm
-    have hfilt : {j ∈ s'.1 | j < i.1} = insert i₀ {j ∈ s.1 | j < i.1} := by
+    have hi_ne : i.val ≠ i₀ := fun h ↦ hs (h ▸ i.property)
+    have hi0_lt : i₀ < i.val := lt_of_le_of_ne (hi₀ i.val) hi_ne.symm
+    have hfilt : {j ∈ s'.val | j < i.val} = insert i₀ {j ∈ s.val | j < i.val} := by
       ext j
       simp only [s', Finset.mem_filter, Finset.mem_insert]
       constructor
@@ -363,57 +374,58 @@ theorem isZero_cechRowComplex_zero_homology_succ {n : ℕ} (i₀ : ι) (hi₀ : 
       · rintro (rfl | ⟨hj, hlt⟩)
         · exact ⟨Or.inl rfl, hi0_lt⟩
         · exact ⟨Or.inr hj, hlt⟩
-    have hcard_lt : #{j ∈ s'.1 | j < (e i).1} = #{j ∈ s.1 | j < i.1} + 1 := by
-      change #{j ∈ s'.1 | j < i.1} = _
+    have hcard_lt : #{j ∈ s'.val | j < (e i).val} = #{j ∈ s.val | j < i.val} + 1 := by
+      change #{j ∈ s'.val | j < i.val} = _
       rw [hfilt, Finset.card_insert_of_notMem (by simp [hs])]
-    have hnot : i₀ ∉ s.1.erase i.1 := fun h ↦ hs (Finset.mem_of_mem_erase h)
-    have hcard_t : #(insert i₀ (s.1.erase i.1)) = n + 2 := by
-      rw [Finset.card_insert_of_notMem hnot, Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]
+    have hnot : i₀ ∉ s.val.erase i.val := fun h ↦ hs (Finset.mem_of_mem_erase h)
+    have hcard_t : #(insert i₀ (s.val.erase i.val)) = n + 2 := by
+      rw [Finset.card_insert_of_notMem hnot, Finset.card_erase_of_mem i.property, s.property,
+        Nat.add_sub_cancel]
     have heq_t :
-        (⟨s'.1.erase (e i).1, by
-            rw [Finset.card_erase_of_mem (e i).2, s'.2]; omega⟩ :
+        (⟨s'.val.erase (e i).val, by
+            rw [Finset.card_erase_of_mem (e i).property, s'.property]; omega⟩ :
             {t : Finset ι // #t = n + 2}) =
-          ⟨insert i₀ (s.1.erase i.1), hcard_t⟩ :=
+          ⟨insert i₀ (s.val.erase i.val), hcard_t⟩ :=
       Subtype.ext (Finset.erase_insert_of_ne hi_ne.symm)
-    have : PathConnectedSpace ((Opens.toTopCat X).obj ((insert i₀ (s.1.erase i.1)).inf U)) :=
-      hconn (insert i₀ (s.1.erase i.1)) hcard_t
+    have : PathConnectedSpace ((Opens.toTopCat X).obj ((insert i₀ (s.val.erase i.val)).inf U)) :=
+      hconn (insert i₀ (s.val.erase i.val)) hcard_t
     have hterm1 :
-        ((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+        ((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
             singularHomology₀Section (ModuleCat.of R R)
-              (pt₃ s'.1 s'.2 (Finset.mem_insert_self i₀ s.1)) ≫
-            (((-1 : ℤ) ^ #{j ∈ s'.1 | j < (e i).1}) •
+              (pt₃ s'.val s'.property (Finset.mem_insert_self i₀ s.val)) ≫
+            (((-1 : ℤ) ^ #{j ∈ s'.val | j < (e i).val}) •
               (((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map
                   ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
-                    (s'.1.erase_subset (e i).1)))) ≫
-                rowSummandι U R (n + 1) 0 ⟨s'.1.erase (e i).1, by
-                  rw [Finset.card_erase_of_mem (e i).2, s'.2]; omega⟩)) =
-          - (((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
-            (((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+                    (s'.val.erase_subset (e i).val)))) ≫
+                rowSummandι U R (n + 1) 0 ⟨s'.val.erase (e i).val, by
+                  rw [Finset.card_erase_of_mem (e i).property, s'.property]; omega⟩)) =
+          - (((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
+            (((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
               singularHomology₀Section (ModuleCat.of R R)
-                (pt₂ (insert i₀ (s.1.erase i.1)) hcard_t) ≫
-              rowSummandι U R (n + 1) 0 ⟨insert i₀ (s.1.erase i.1), hcard_t⟩)) := by
+                (pt₂ (insert i₀ (s.val.erase i.val)) hcard_t) ≫
+              rowSummandι U R (n + 1) 0 ⟨insert i₀ (s.val.erase i.val), hcard_t⟩)) := by
       rw [hcard_lt, pow_succ, mul_neg_one, neg_zsmul, Preadditive.comp_neg, Preadditive.comp_neg,
         Preadditive.comp_zsmul, Preadditive.comp_zsmul]
       congr 2
       rw [← Category.assoc (singularHomology₀Section _ _), singularHomology₀Section_naturality,
         section_comp_rowSummandι_congr U R (n + 1) heq_t _
-          (pt₂ (insert i₀ (s.1.erase i.1)) hcard_t)]
+          (pt₂ (insert i₀ (s.val.erase i.val)) hcard_t)]
     have hterm2 :
-        (((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
+        (((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
             (((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map
                 ((Opens.toTopCat X).map (homOfLE (Finset.inf_mono (f := U)
-                  (s.1.erase_subset i.1)))) ≫
-              rowSummandι U R n 0 ⟨s.1.erase i.1, by
-                rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩)) ≫ h₀ =
-          ((-1 : ℤ) ^ #{j ∈ s.1 | j < i.1}) •
-            (((Opens.toTopCat X).obj (s.1.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
+                  (s.val.erase_subset i.val)))) ≫
+              rowSummandι U R n 0 ⟨s.val.erase i.val, by
+                rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩)) ≫ h₀ =
+          ((-1 : ℤ) ^ #{j ∈ s.val | j < i.val}) •
+            (((Opens.toTopCat X).obj (s.val.inf U)).singularHomology₀ε (ModuleCat.of R R) ≫
               singularHomology₀Section (ModuleCat.of R R)
-                (pt₂ (insert i₀ (s.1.erase i.1)) hcard_t) ≫
-              rowSummandι U R (n + 1) 0 ⟨insert i₀ (s.1.erase i.1), hcard_t⟩) := by
+                (pt₂ (insert i₀ (s.val.erase i.val)) hcard_t) ≫
+              rowSummandι U R (n + 1) 0 ⟨insert i₀ (s.val.erase i.val), hcard_t⟩) := by
       rw [Preadditive.zsmul_comp, Category.assoc, hh₀]
       congr 1
       change ((singularHomologyFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)).map _ ≫
-          h₀_comp ⟨s.1.erase i.1, _⟩ = _
+          h₀_comp ⟨s.val.erase i.val, _⟩ = _
       dsimp only [h₀_comp]
       rw [dite_eq_right hnot, ← Category.assoc, singularHomologyMap_singularHomology₀ε]
     rw [hterm1, hterm2, neg_add_cancel]
@@ -520,7 +532,7 @@ theorem nonempty_chessboardStarOpenCover (m k : ℕ) (hm : 2 ≤ m) (j₀ : Fin 
   obtain ⟨x⟩ := (inferInstance :
     Nonempty ↥((chessboardStarCoverSubcomplex m k hm j₀).argmaxOpenNhds
       (chessboardStarVerts m k j₀ i)))
-  exact ⟨x.1, x.2⟩
+  exact ⟨x.val, x.property⟩
 
 /-- **Exact nerve identification for the chessboard star cover.** Whenever `2 ≤ m` and `2 ≤ k`, the
 nerve of `chessboardStarOpenCover m k hm j₀` equals the `(m - 2)`-skeleton of the full simplex

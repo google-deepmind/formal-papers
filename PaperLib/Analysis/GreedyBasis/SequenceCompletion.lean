@@ -35,6 +35,11 @@ sharp democracy witnesses (`2`-super-democratic, not `1`-democratic).
   `GreedyBasis.schreier_isSuperDemocraticWith_two`,
   `GreedyBasis.not_schreier_isDemocraticWith_one`,
   `GreedyBasis.not_schreier_isQuasiGreedyWith_half`
+
+## References
+
+* Hung Viet Chu, *Performance of the Thresholding Greedy Algorithm with Larger Greedy Sums*,
+  arXiv:2205.00268 (2022) (source licensed under CC BY 4.0).
 -/
 public section
 open Filter Finset Function Set
@@ -1022,7 +1027,7 @@ theorem schreier_isSuperDemocraticWith_two :
           (⟨t, Nat.lt_of_succ_lt ht⟩ : Fin B.card) < ⟨t + 1, ht⟩)
         have hle := ih (Nat.lt_of_succ_lt ht); omega
     let I : Finset ℕ := Finset.Ico (B.card / 2) B.card
-    let F : Finset ℕ := I.attach.map ⟨fun x ↦ e ⟨x.1, (Finset.mem_Ico.mp x.2).2⟩,
+    let F : Finset ℕ := I.attach.map ⟨fun x ↦ e ⟨x.val, (Finset.mem_Ico.mp x.property).2⟩,
       fun _ _ hx ↦ Subtype.ext (congrArg Fin.val (e.injective hx))⟩
     have hm : 1 ≤ B.card := Finset.card_pos.mpr hB
     have hFcard : F.card = B.card - B.card / 2 := by simp [F, I]

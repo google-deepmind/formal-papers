@@ -47,6 +47,12 @@ Mertens first constant `E`, and the exact closed-form identification
 - `EulerProduct.mertensFirstSum_sub_log_sub_mertensFirstConstant_isBigO`
 - `EulerProduct.mertensFirstConstant_eq_neg_eulerMascheroni_sub_primePowerLogDefect`
 - `EulerProduct.sum_primesLE_div_mul_log_sub_asymptotic`
+
+## References
+
+* Mehdi Hassani, Mohammadreza Esfandiari, *On the geometric mean of the values of positive
+  multiplicative arithmetical functions*, arXiv:2210.04605 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

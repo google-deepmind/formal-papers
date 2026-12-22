@@ -26,6 +26,12 @@ zeros in `[0, L)`.
   `HillOperator.hillEigenfunction_zero_ne_zero`, `HillOperator.hillEigenvalue_zero_lt_one`.
 * **Two-zero periodic kernel dichotomy**:
   `HillOperator.one_le_hillNegIndex_of_two_zeros`, `HillOperator.hillNegIndex_le_two_of_two_zeros`.
+
+## References
+
+* Giovana Alves, Fábio Natali, *Monotonicity of the period map for the equation
+  $-\varphi''+\varphi-\varphi^{k}=0$*, arXiv:2212.07561 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -183,7 +189,7 @@ private theorem ground_eigenspace_ne_zero (u : AddCircle.PeriodicH L 2) (hu_ne :
         AddCircle.coeFn_mulContL2 L Q u₂.val,
         Lp.coeFn_sub (AddCircle.mulContL2 L Q u₂.val) (hillEigenvalue L Q 0 • u₂.val),
         Lp.coeFn_smul (hillEigenvalue L Q 0) u₂.val] with z h1 h2 h3 h4
-      rw [h1, h3, Pi.sub_apply, h2, h4, Pi.smul_apply, smul_eq_mul, ContinuousMap.sub_apply,
+      rw [h1, h3, Pi.sub_apply, h2, h4, Pi.smul_apply, smul_eq_mul, sub_apply,
         ContinuousMap.const_apply]; ring
     have heq2 : -(u₂.deriv 2) + AddCircle.mulContL2 L Q u₂.val =
         hillEigenvalue L Q 0 • u₂.val := by
@@ -201,7 +207,7 @@ private theorem ground_eigenspace_ne_zero (u : AddCircle.PeriodicH L 2) (hu_ne :
     rw [AddCircle.PeriodicH.toContinuousMap_abs]
     have h2 : w₁.toContinuousMap L le_rfl z = c * u.toContinuousMap L (by decide) z := by
       change (c • u₁).toContinuousMap L le_rfl z = _
-      rw [map_smul, ContinuousMap.smul_apply, smul_eq_mul,
+      rw [map_smul, smul_apply, smul_eq_mul,
         AddCircle.PeriodicH.toContinuousMap_toLower]
     rw [h2, abs_mul, abs_of_pos (inv_pos.2 hnorm_pos)]
   obtain ⟨t₀, rfl⟩ := QuotientAddGroup.mk_surjective x
@@ -251,7 +257,7 @@ theorem hillEigenvalue_zero_lt_one :
       hillEigenvalue L Q 0 • (e₁.val - c • e₀.val)
     rw [smul_sub, smul_smul, mul_comm c, ← smul_smul]
   have hw_zero : w.toContinuousMap L (by decide) 0 = 0 := by
-    dsimp [w, c]; rw [map_sub, map_smul, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
+    dsimp [w, c]; rw [map_sub, map_smul, sub_apply, smul_apply,
       smul_eq_mul, div_mul_cancel₀ _ he₀_0, sub_self]
   exact ground_eigenspace_ne_zero L Q w hw_ne hw_eig 0 hw_zero
 
@@ -665,7 +671,7 @@ private theorem hillForm_nonneg_of_vanish_two {L a : ℝ} [hL : Fact (0 < L)] {Q
     rw [tendsto_iff_norm_sub_tendsto_zero]
     have hle : ∀ N : ℕ, ‖(s N).toContinuousMap L le_rfl z - v.toContinuousMap L le_rfl z‖ ≤
         ‖(AddCircle.PeriodicH.toContinuousMap L le_rfl) (s N - v)‖ := fun N ↦ by
-      rw [← ContinuousMap.sub_apply, ← map_sub]
+      rw [← sub_apply, ← map_sub]
       exact ContinuousMap.norm_coe_le_norm _ z
     have hmap_lim : Tendsto (fun N : ℕ ↦
         ‖(AddCircle.PeriodicH.toContinuousMap L le_rfl) (s N - v)‖) atTop (𝓝 0) := by
@@ -693,10 +699,9 @@ private theorem hillForm_nonneg_of_vanish_two {L a : ℝ} [hL : Fact (0 < L)] {Q
             coeff n * (hillEigenfunction L Q n).toContinuousMap L (by decide) x) -
             c₀ N * η₀ x - c₁ N * η₁ x := by
         ext x; dsimp [u_fn, u₂, s₂]
-        rw [map_sub, map_sub, map_smul, map_smul, map_sum, ContinuousMap.sub_apply,
-          ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.smul_apply,
-          ContinuousMap.coe_sum]
-        simp only [Finset.sum_apply, map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+        rw [map_sub, map_sub, map_smul, map_smul, map_sum, sub_apply,
+          sub_apply, smul_apply, smul_apply, FunLike.coe_sum]
+        simp only [Finset.sum_apply, map_smul, smul_apply, smul_eq_mul]
         rw [AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo L hη₀_cd hη₀_per x,
           AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo L hη₁_cd hη₁_per x]
       rw [hfn]
@@ -720,15 +725,15 @@ private theorem hillForm_nonneg_of_vanish_two {L a : ℝ} [hL : Fact (0 < L)] {Q
       AddCircle.PeriodicH.toContinuousMap_ofContDiffTwo L hη₁_cd hη₁_per a
     have hu_0 : u_fn 0 = 0 := by
       rw [ht_val 0]; dsimp [t, ξ₀_1, ξ₁_1]
-      rw [map_sub, map_sub, map_smul, map_smul, ContinuousMap.sub_apply, ContinuousMap.sub_apply,
-        ContinuousMap.smul_apply, ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul,
+      rw [map_sub, map_sub, map_smul, map_smul, sub_apply, sub_apply,
+        smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
         AddCircle.PeriodicH.toContinuousMap_toLower, AddCircle.PeriodicH.toContinuousMap_toLower,
         hξ₀_0, hξ₁_0, hη₀_0, hη₁_0]
       dsimp [c₀]; ring
     have hu_a : u_fn a = 0 := by
       rw [ht_val a]; dsimp [t, ξ₀_1, ξ₁_1]
-      rw [map_sub, map_sub, map_smul, map_smul, ContinuousMap.sub_apply, ContinuousMap.sub_apply,
-        ContinuousMap.smul_apply, ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul,
+      rw [map_sub, map_sub, map_smul, map_smul, sub_apply, sub_apply,
+        smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
         AddCircle.PeriodicH.toContinuousMap_toLower, AddCircle.PeriodicH.toContinuousMap_toLower,
         hξ₀_a, hξ₁_a, hη₀_a, hη₁_a]
       dsimp [c₁]; ring
@@ -772,9 +777,9 @@ theorem hillNegIndex_le_two_of_two_zeros {L a : ℝ} [hL : Fact (0 < L)] {Q_r p 
     { toFun := fun v i ↦
         if i = 0 then v.toContinuousMap L le_rfl (0 : AddCircle L)
         else v.toContinuousMap L le_rfl (a : AddCircle L)
-      map_add' := fun v w ↦ by ext i; fin_cases i <;> simp [map_add, ContinuousMap.add_apply]
+      map_add' := fun v w ↦ by ext i; fin_cases i <;> simp [map_add]
       map_smul' := fun c v ↦ by
-        ext i; fin_cases i <;> simp [map_smul, ContinuousMap.smul_apply, smul_eq_mul] }
+        ext i; fin_cases i <;> simp [map_smul, smul_eq_mul] }
   refine hillNegIndex_le_of_nonneg_on_ker L (AddCircle.liftContinuous L hQr hpQr) f fun v hv ↦ ?_
   exact hillForm_nonneg_of_vanish_two hQr hpQr hp hperp hp0 hdp0 ha0 haL hzeros v
     (by simpa [f] using congrFun (LinearMap.mem_ker.1 hv) 0)

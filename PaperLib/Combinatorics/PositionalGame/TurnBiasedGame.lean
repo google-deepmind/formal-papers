@@ -52,6 +52,11 @@ otherwise.
 - `Combinatorics.exists_turnMakerWins_fin_two`, `Combinatorics.exists_not_turnMakerWins_fin_two`,
   `Combinatorics.exists_turnBreakerWins_fin_two`,
   `Combinatorics.exists_not_turnBreakerWins_fin_two`
+
+## References
+
+* Csilla Bujtás, Pakanun Dokyeesun, Sandi Klav zar, *Thresholds for the monochromatic clique
+  transversal game*, arXiv:2207.03203 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -337,7 +342,7 @@ private lemma turnBreakerWinsFrom_iff_not_makerWinsFrom_aux [DecidableEq X] {p q
     by_cases hEmpty : Finset.univ \ (M ∪ B) = ∅
     · rw [turnBreakerWinsFrom_terminal_iff hEmpty,
       turnMakerWinsFrom_terminal_iff hEmpty]; push Not; rfl
-    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       cases isMakerTurn
       · rw [turnBreakerWinsFrom_false_iff hp hq hNe,
         turnMakerWinsFrom_false_iff hp hq hNe]; push Not
@@ -394,7 +399,7 @@ private lemma turnMakerWinsFrom_of_mem_aux [DecidableEq X] {p q : ℕ} (hp : 0 <
     intro turn M B hCard hWin
     by_cases hEmpty : Finset.univ \ (M ∪ B) = ∅
     · exact TurnMakerWinsFrom.terminal hEmpty hWin
-    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       cases turn
       · refine TurnMakerWinsFrom.breakerStep hp hq hNe fun Q hSub hQCard ↦
           ih _ (hCard ▸ card_sdiff_union_right_lt hSub (nonempty_of_card_eq_min hq hNe hQCard))
@@ -437,7 +442,7 @@ theorem turnMakerWinsFrom_of_invariant [DecidableEq X] {p q : ℕ} (hp : 0 < p) 
     · obtain ⟨S, hS, hSM⟩ := hWin; exact TurnMakerWinsFrom.of_mem hp hq hS hSM
     · by_cases hEmpty : Finset.univ \ (M ∪ B) = ∅
       · exact absurd (hTerm turn M B hInv hDisj hEmpty) hWin
-      · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+      · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
         cases turn
         · refine TurnMakerWinsFrom.breakerStep hp hq hNe fun Q hSub hQCard ↦
             ih _ (hCard ▸ card_sdiff_union_right_lt hSub (nonempty_of_card_eq_min hq hNe hQCard))
@@ -486,7 +491,7 @@ theorem turnBreakerWinsFrom_of_invariant [DecidableEq X] {p q : ℕ} (hp : 0 < p
     intro turn M B hCard hInv hDisj
     by_cases hEmpty : Finset.univ \ (M ∪ B) = ∅
     · exact TurnBreakerWinsFrom.terminal hEmpty (hSafe turn M B hInv hDisj)
-    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       cases turn
       · obtain ⟨Q, hSub, hQCard, hInvNext⟩ := hBreaker M B hInv hDisj hNe
         exact TurnBreakerWinsFrom.breakerStep hp hq hNe hSub hQCard
@@ -548,7 +553,7 @@ private lemma turnMakerWinsFrom_of_embedding_mono_aux {Y : Type*} [Fintype Y]
     · obtain ⟨S, hS, hSM⟩ := (turnMakerWinsFrom_terminal_iff hEmpty₁).mp hWin
       exact TurnMakerWinsFrom.of_mem hp₂ hq₂ (hℱ S hS) ((Finset.map_subset_map.mpr hSM).trans hM)
     · have hNe₁ : (Finset.univ \ (M₁ ∪ B₁)).Nonempty :=
-        Finset.nonempty_iff_ne_empty.mpr hEmpty₁
+        Finset.ne_empty_iff_nonempty.mp hEmpty₁
       by_cases hEmpty₂ : Finset.univ \ (M₂ ∪ B₂) = ∅
       · have hFlip : TurnMakerWinsFrom p₂ q₂ ℱ₂ (!turn) M₂ B₂ := by
           cases turn
@@ -582,7 +587,7 @@ private lemma turnMakerWinsFrom_of_embedding_mono_aux {Y : Type*} [Fintype Y]
               (disjoint_union_left_of_subset_sdiff hDisj₁ hQ₁Sub) hDisj₂ hMQ₁ hB hNext₁
         exact TurnMakerWinsFrom.terminal hEmpty₂ ((turnMakerWinsFrom_terminal_iff hEmpty₂).mp hFlip)
       · have hNe₂ : (Finset.univ \ (M₂ ∪ B₂)).Nonempty :=
-          Finset.nonempty_iff_ne_empty.mpr hEmpty₂
+          Finset.ne_empty_iff_nonempty.mp hEmpty₂
         cases turn
         · refine TurnMakerWinsFrom.breakerStep hp₂ hq₂ hNe₂ fun Q₂ hQ₂Sub hQ₂Card ↦ ?_
           let A := (Finset.univ \ (M₁ ∪ B₁)).filter (fun x ↦ e x ∈ Q₂)
@@ -871,7 +876,7 @@ theorem turnMakerWinsFrom_map_iff [DecidableEq X] [DecidableEq Y] (e : X ≃ Y) 
         rw [map_sdiff_union_equiv, hEmpty, Finset.map_empty]
       rw [turnMakerWinsFrom_terminal_iff hEmpty', turnMakerWinsFrom_terminal_iff hEmpty]
       exact exists_subset_map_iff e hℱ M
-    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       have hNe' : (Finset.univ \ (M.map e.toEmbedding ∪ B.map e.toEmbedding)).Nonempty := by
         rw [map_sdiff_union_equiv]; exact hNe.map
       rcases Nat.eq_zero_or_pos p with rfl | hp
@@ -899,7 +904,7 @@ theorem turnBreakerWinsFrom_map_iff [DecidableEq X] [DecidableEq Y] (e : X ≃ Y
         rw [map_sdiff_union_equiv, hEmpty, Finset.map_empty]
       rw [turnBreakerWinsFrom_terminal_iff hEmpty', turnBreakerWinsFrom_terminal_iff hEmpty]
       exact not_exists_subset_map_iff e hℱ M
-    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hNe : (Finset.univ \ (M ∪ B)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       have hNe' : (Finset.univ \ (M.map e.toEmbedding ∪ B.map e.toEmbedding)).Nonempty := by
         rw [map_sdiff_union_equiv]; exact hNe.map
       rcases Nat.eq_zero_or_pos p with rfl | hp
@@ -971,7 +976,7 @@ private lemma turnMakerWinsFrom_transversalDual_iff_aux (p q : ℕ) (ℱ : Finse
         obtain ⟨T, hTA, hTMin⟩ := Finset.exists_isMinimalTransversal_subset_of_isTransversal
           (Finset.isTransversal_iff_isIndepFamily_compl.mpr hIndep)
         exact ⟨T, Finset.mem_coe.mpr (Finset.mem_transversalDual_iff.mpr hTMin), hTA⟩
-    · have hNe : (Finset.univ \ (A ∪ B)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hNe : (Finset.univ \ (A ∪ B)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       have hNe' : (Finset.univ \ (B ∪ A)).Nonempty := by rwa [Finset.union_comm]
       rcases Nat.eq_zero_or_pos p with rfl | hp
       · simp [not_turnMakerWinsFrom_zero_left q _ isTurnA hNe,
@@ -1046,7 +1051,7 @@ private lemma turnBreakerWinsFrom_one_of_two_le_card_aux {q : ℕ} (hq : 1 ≤ q
         · obtain ⟨x, hxE, hxB⟩ := Finset.not_disjoint_iff.mp heB
           exact Finset.disjoint_left.mp hDisj (heM hxE) hxB
     · have hNe : (Finset.univ \ (M ∪ B)).Nonempty :=
-        Finset.nonempty_iff_ne_empty.mpr hEmpty
+        Finset.ne_empty_iff_nonempty.mp hEmpty
       have hqPos : 0 < q := by omega
       have hTwoAdd : ∀ Q : Finset X, ∀ e ∈ ℱ,
           Disjoint e (B ∪ Q) → 2 ≤ (e ∩ (Finset.univ \ (M ∪ (B ∪ Q)))).card := by
@@ -1073,7 +1078,7 @@ private lemma turnBreakerWinsFrom_one_of_two_le_card_aux {q : ℕ} (hq : 1 ≤ q
           obtain ⟨x, hxE, hxB⟩ := Finset.not_disjoint_iff.mp hNotDisj
           exact Finset.disjoint_left.mp hDisj' (heM hxE) hxB
         · have hNe' : (Finset.univ \ ((M ∪ {v}) ∪ B)).Nonempty :=
-            Finset.nonempty_iff_ne_empty.mpr hEmpty'
+            Finset.ne_empty_iff_nonempty.mp hEmpty'
           let U' := Finset.univ \ ((M ∪ {v}) ∪ B)
           let ℱv := ℱ.filter fun e ↦ Disjoint e B ∧ v ∈ e
           have hWitness : ∀ e ∈ ℱv, (e ∩ U').Nonempty := fun e he ↦ by

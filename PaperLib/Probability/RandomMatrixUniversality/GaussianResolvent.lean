@@ -9,7 +9,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Poincare
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
@@ -1085,7 +1087,7 @@ theorem integral_prod_gaussianProfileMatrix_eq_sum_pairings {N : ℕ} {α : Type
       have hp : pairingPerms (∅ : Finset α) = {1} := by
         ext π; simp [mem_pairingPerms, isPairingPerm_def, Equiv.ext_iff]
       simp [hp]
-    · obtain ⟨t₀, ht₀⟩ := Finset.nonempty_iff_ne_empty.mpr hs
+    · obtain ⟨t₀, ht₀⟩ := Finset.ne_empty_iff_nonempty.mp hs
       let s' : Finset α := s.erase t₀
       simp_rw [← Finset.mul_prod_erase s (fun t ↦ gaussianProfileMatrix a _ (u t) (v t)) ht₀]
       have hdiff_entry (t : α) :

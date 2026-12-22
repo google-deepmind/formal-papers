@@ -70,6 +70,12 @@ its explicit action on monomial products $z^p \bar{z}^q$.
   `Complex.harmonicBergmanProj_pow_mul_star_pow`:
   $L^2$ orthogonal harmonic projection, $L^1$ integral harmonic projection, compact-open
   continuity, agreement on $L^2$, relation to $P$, and monomial product projection formula.
+
+## References
+
+* Xianchi Tian, Jiawei Wang, Xianfeng Zhao, *Commuting analytic and co-analytic Toeplitz
+  operators on the harmonic Bergman space*, arXiv:2609.14635 (2026) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -988,7 +994,7 @@ compact-open topology. -/
 def harmonicBergmanProjL1 :
     Lp ℂ 1 diskAreaMeasure →ₗ[ℂ] C(↥(ball (0 : ℂ) 1), ℂ) where
   toFun f :=
-    { toFun := fun z ↦ harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.1
+    { toFun := fun z ↦ harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.val
       continuous_toFun :=
         (continuousOn_iff_continuous_domRestrict.mp
           (harmonicOnNhd_harmonicBergmanProjL1Fun (L1.integrable_coeFn f)).continuousOn) }
@@ -1001,16 +1007,16 @@ def harmonicBergmanProjL1 :
       filter_upwards [Lp.coeFn_add f g] with w hw
       rw [hw, Pi.add_apply]
     have hcongr_star :
-        bergmanProjL1Fun (fun w ↦ star (((f + g : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) w)) z.1 =
-          bergmanProjL1Fun (fun w ↦ star (((f : ℂ → ℂ) + (g : ℂ → ℂ)) w)) z.1 := by
+        bergmanProjL1Fun (fun w ↦ star (((f + g : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) w)) z.val =
+          bergmanProjL1Fun (fun w ↦ star (((f : ℂ → ℂ) + (g : ℂ → ℂ)) w)) z.val := by
       refine integral_congr_ae ?_
       filter_upwards [Lp.coeFn_add f g] with w hw
       rw [hw, Pi.add_apply]
-    change harmonicBergmanProjL1Fun ((f + g : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) z.1 =
-      harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.1 + harmonicBergmanProjL1Fun (g : ℂ → ℂ) z.1
-    rw [harmonicBergmanProjL1Fun_def, hcongr z.1 z.2, hcongr 0 (mem_ball_self zero_lt_one),
+    change harmonicBergmanProjL1Fun ((f + g : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) z.val =
+      harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.val + harmonicBergmanProjL1Fun (g : ℂ → ℂ) z.val
+    rw [harmonicBergmanProjL1Fun_def, hcongr z.val z.property, hcongr 0 (mem_ball_self zero_lt_one),
       hcongr_star, ← harmonicBergmanProjL1Fun_def,
-      harmonicBergmanProjL1Fun_add (L1.integrable_coeFn f) (L1.integrable_coeFn g) z.2]
+      harmonicBergmanProjL1Fun_add (L1.integrable_coeFn f) (L1.integrable_coeFn g) z.property]
   map_smul' c f := by
     ext z
     have hcongr : ∀ u ∈ ball (0 : ℂ) 1,
@@ -1020,24 +1026,24 @@ def harmonicBergmanProjL1 :
       filter_upwards [Lp.coeFn_smul c f] with w hw
       rw [hw, Pi.smul_apply, smul_eq_mul]
     have hcongr_star :
-        bergmanProjL1Fun (fun w ↦ star (((c • f : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) w)) z.1 =
-          bergmanProjL1Fun (fun w ↦ star (c * (f : ℂ → ℂ) w)) z.1 := by
+        bergmanProjL1Fun (fun w ↦ star (((c • f : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) w)) z.val =
+          bergmanProjL1Fun (fun w ↦ star (c * (f : ℂ → ℂ) w)) z.val := by
       refine integral_congr_ae ?_
       filter_upwards [Lp.coeFn_smul c f] with w hw
       rw [hw, Pi.smul_apply, smul_eq_mul]
-    change harmonicBergmanProjL1Fun ((c • f : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) z.1 =
-      c * harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.1
-    rw [harmonicBergmanProjL1Fun_def, hcongr z.1 z.2, hcongr 0 (mem_ball_self zero_lt_one),
+    change harmonicBergmanProjL1Fun ((c • f : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) z.val =
+      c * harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.val
+    rw [harmonicBergmanProjL1Fun_def, hcongr z.val z.property, hcongr 0 (mem_ball_self zero_lt_one),
       hcongr_star, ← harmonicBergmanProjL1Fun_def, harmonicBergmanProjL1Fun_const_mul]
 
 /-- Definitional expansion of `Complex.harmonicBergmanProjL1`. -/
 theorem harmonicBergmanProjL1_def (f : Lp ℂ 1 diskAreaMeasure) (z : ↥(ball (0 : ℂ) 1)) :
-    harmonicBergmanProjL1 f z = harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.1 :=
+    harmonicBergmanProjL1 f z = harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.val :=
   rfl
 
 @[simp, grind =]
 theorem harmonicBergmanProjL1_apply (f : Lp ℂ 1 diskAreaMeasure) (z : ↥(ball (0 : ℂ) 1)) :
-    harmonicBergmanProjL1 f z = harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.1 :=
+    harmonicBergmanProjL1 f z = harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.val :=
   rfl
 
 private lemma L1_dist_eq_integral_norm' (g f : Lp ℂ 1 diskAreaMeasure) :
@@ -1062,14 +1068,14 @@ theorem continuous_harmonicBergmanProjL1 :
   rw [ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn]
   intro K hK
   by_cases hne : K.Nonempty
-  · have hK_val : IsCompact (Subtype.val '' K) := hK.image continuous_subtype_val
+  · have hK_val : IsCompact (Subtype.val '' K) := hK.image continuous_subtypeVal
     obtain ⟨z₀, hz₀_mem, hmax⟩ := hK_val.exists_isMaxOn (hne.image _) continuous_norm.continuousOn
     obtain ⟨w₀, _, rfl⟩ := hz₀_mem
-    have hρ : ‖w₀.1‖ < 1 := mem_ball_zero_iff.mp w₀.2
-    have h1ρ : 0 < 1 - ‖w₀.1‖ := sub_pos.mpr hρ
-    let M : ℝ := 2 * (1 - ‖w₀.1‖)⁻¹ ^ 2 + 1
+    have hρ : ‖w₀.val‖ < 1 := mem_ball_zero_iff.mp w₀.property
+    have h1ρ : 0 < 1 - ‖w₀.val‖ := sub_pos.mpr hρ
+    let M : ℝ := 2 * (1 - ‖w₀.val‖)⁻¹ ^ 2 + 1
     have hM : 0 < M := by positivity
-    have hK_sub : Subtype.val '' K ⊆ closedBall (0 : ℂ) ‖w₀.1‖ := fun z hz ↦
+    have hK_sub : Subtype.val '' K ⊆ closedBall (0 : ℂ) ‖w₀.val‖ := fun z hz ↦
       mem_closedBall_zero_iff.mpr (hmax hz)
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
@@ -1082,8 +1088,8 @@ theorem continuous_harmonicBergmanProjL1 :
     have hle := norm_harmonicBergmanProjL1Fun_sub_le (L1.integrable_coeFn g)
       (L1.integrable_coeFn f) hK_sub hρ (mem_image_of_mem Subtype.val hz)
     rw [dist_eq_norm, norm_sub_rev, harmonicBergmanProjL1_apply, harmonicBergmanProjL1_apply]
-    calc ‖harmonicBergmanProjL1Fun (g : ℂ → ℂ) z.1 -
-          harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.1‖
+    calc ‖harmonicBergmanProjL1Fun (g : ℂ → ℂ) z.val -
+          harmonicBergmanProjL1Fun (f : ℂ → ℂ) z.val‖
         ≤ M * ∫ w, ‖g w - f w‖ ∂diskAreaMeasure := hle
       _ < M * δ := mul_lt_mul_of_pos_left hdist_lt hM
       _ = ε := mul_div_cancel₀ ε hM.ne'

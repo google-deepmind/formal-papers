@@ -29,6 +29,11 @@ Halmos orthogonal dilation in `PaperLib.Analysis.Fourier.Summability.HalmosHilbe
 * `MeasureTheory.exists_orthonormal_limsup_fourierPartialSum_eq_top`,
   `MeasureTheory.exists_orthonormal_ereal_limsup_fourierPartialSum_eq_top`:
   Banach's theorem in unbounded-range and `EReal` `Filter.limsup` forms.
+
+## References
+
+* L-E. Persson, V. Tsagareishvili, G. Tutberidze, *Properties of sequence of linear functionals
+  on $BV$ with applications*, arXiv:2308.04403 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,8 +293,8 @@ private noncomputable def buildDyadicOscBlock (e : ℕ) : DyadicOscBlock e := by
     fun k ↦ if k.val < 2 * N ∧ Odd k.val then 1 / Real.sqrt (N : ℝ) else 0
   let S : Finset (Fin (2 ^ (2 ^ (2 * e) + 6))) :=
     (Finset.Ico (2 * M) (3 * M)).attach.biUnion fun r₀ ↦
-      have hr₀ := (Finset.mem_Ico.mp r₀.2).2
-      {⟨4 * r₀.1, by omega⟩, ⟨4 * r₀.1 + 1, by omega⟩}
+      have hr₀ := (Finset.mem_Ico.mp r₀.property).2
+      {⟨4 * r₀.val, by omega⟩, ⟨4 * r₀.val + 1, by omega⟩}
   have hr_le : ∀ x, |rademacherSign D x| ≤ (2 : ℝ) ^ D := fun x ↦ by
     dsimp [rademacherSign]; refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     calc ∑ q ∈ Finset.range (2 ^ D),

@@ -57,6 +57,11 @@ This module develops the binary XOR product `SimpleGraph.xorProd`, the finite in
   `SimpleGraph.cliqueNum_top_fin_two_xorPow_two`,
   `SimpleGraph.cliqueNum_top_fin_two_xorProd_empty_eq_zero`,
   `SimpleGraph.cliqueNum_empty_xorPow_zero_gt_one`.
+
+## References
+
+* Zoltán Füredi, András Imolay, Ádám Schweitzer, *Clique number of xor-powers of Kneser graphs*,
+  arXiv:2510.01509 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

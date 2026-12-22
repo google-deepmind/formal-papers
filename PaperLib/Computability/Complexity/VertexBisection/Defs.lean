@@ -43,6 +43,12 @@ axioms.
   `Computability.yesWitnessVertexBisection_mem`, `Computability.noWitnessVertexBisection_not_mem`,
   `Computability.exists_mem_and_not_mem_vertexBisectionLanguage`,
   `Computability.vertexBisectionLanguage_inNP`.
+
+## References
+
+* Walid Ben-Ameur, Harmender Gahlawat, Alessandro Maddaloni, *Hunting a rabbit: complexity,
+  approximability and some characterizations*, arXiv:2502.15982 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -212,13 +218,13 @@ theorem Iso.vertexBisectionNum_eq [Finite V] [Finite W] {G : SimpleGraph V} {H :
 theorem vertexBisectionNum_bot [Finite V] : (⊥ : SimpleGraph V).vertexBisectionNum = 0 := by
   let n := Nat.card V
   let e : V ≃ Fin n := Finite.equivFin V
-  let fA : Fin (n / 2) → V := fun i ↦ e.symm ⟨i.1, by omega⟩
-  let fB : Fin (n - n / 2) → V := fun i ↦ e.symm ⟨n / 2 + i.1, by omega⟩
+  let fA : Fin (n / 2) → V := fun i ↦ e.symm ⟨i.val, by omega⟩
+  let fB : Fin (n - n / 2) → V := fun i ↦ e.symm ⟨n / 2 + i.val, by omega⟩
   have hfA : Function.Injective fA := fun i j hij ↦ Fin.ext (by
-    have := congrArg (fun v ↦ (e v).1) hij
+    have := congrArg (fun v ↦ (e v).val) hij
     simpa [fA] using this)
   have hfB : Function.Injective fB := fun i j hij ↦ Fin.ext (by
-    have := congrArg (fun v ↦ (e v).1) hij
+    have := congrArg (fun v ↦ (e v).val) hij
     simp only [fB, Equiv.apply_symm_apply] at this
     omega)
   let A := Set.range fA
@@ -226,18 +232,18 @@ theorem vertexBisectionNum_bot [Finite V] : (⊥ : SimpleGraph V).vertexBisectio
   have hAB : Disjoint A B := by
     rw [Set.disjoint_iff]
     rintro v ⟨⟨i, rfl⟩, ⟨j, hj⟩⟩
-    have := congrArg (fun w ↦ (e w).1) hj
+    have := congrArg (fun w ↦ (e w).val) hj
     simp only [fA, fB, Equiv.apply_symm_apply] at this
     omega
   have huniv : A ∪ B ∪ ∅ = Set.univ := by
     ext v
     simp only [Set.union_empty, Set.mem_union, Set.mem_univ, iff_true]
-    by_cases hv : (e v).1 < n / 2
+    by_cases hv : (e v).val < n / 2
     · left
-      refine ⟨⟨(e v).1, hv⟩, ?_⟩
+      refine ⟨⟨(e v).val, hv⟩, ?_⟩
       simp [fA]
     · right
-      refine ⟨⟨(e v).1 - n / 2, by omega⟩, ?_⟩
+      refine ⟨⟨(e v).val - n / 2, by omega⟩, ?_⟩
       apply e.injective
       ext
       simp [fB]
@@ -278,7 +284,7 @@ theorem vertexBisectionNum_top [Finite V] :
       · have h1 := hsep.2.2.2.2.2.1
         rw [hA, Set.ncard_empty] at h1 ⊢
         omega
-      · obtain ⟨u, hu⟩ := Set.nonempty_iff_ne_empty.mpr hA
+      · obtain ⟨u, hu⟩ := Set.ne_empty_iff_nonempty.mp hA
         have hB : B = ∅ := by
           rw [Set.eq_empty_iff_forall_notMem]
           intro v hv
@@ -470,11 +476,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
       let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma encodeFinGraph_getD_linear (G : SimpleGraph.FinGraph) {p : ℕ} (hp : p < G.1 * G.1) :
     (SimpleGraph.encodeFinGraph G).getD p false =
@@ -504,7 +510,7 @@ private lemma count_range_set_ncard (n : ℕ) (p : Fin n → Bool) (S : Set (Fin
       ((fun u ↦ if h : u < n then p ⟨u, h⟩ else false) ∘ Fin.val) =
       (List.finRange n).filter p := by
     refine List.filter_congr fun u _ ↦ ?_
-    simp [u.2]
+    simp [u.isLt]
   rw [hflt, hlen, ← Set.ncard_coe_finset]
   congr 1
   ext u
@@ -630,32 +636,33 @@ theorem vertexBisectionLanguage_inNP :
       · left; left; exact Bool.eq_false_iff.mpr hadj
   · rintro ⟨w, _, ⟨⟨⟨_, hdisj⟩, ⟨hbal1, hbal2⟩, hcut⟩, hadj⟩⟩
     classical
-    let A : Set (Fin I.1.1) := {u | w.getD u.1 false = true}
-    let B : Set (Fin I.1.1) := {u | w.getD (I.1.1 + u.1) false = true}
+    let A : Set (Fin I.1.1) := {u | w.getD u.val false = true}
+    let B : Set (Fin I.1.1) := {u | w.getD (I.1.1 + u.val) false = true}
     let C : Set (Fin I.1.1) := (A ∪ B)ᶜ
     have hAB : Disjoint A B := by
       rw [Set.disjoint_left]
       intro u huA huB
-      rcases hdisj u.1 u.2 with h | h
+      rcases hdisj u.val u.isLt with h | h
       · exact Bool.noConfusion (h.symm.trans huA)
       · exact Bool.noConfusion (h.symm.trans huB)
     have hcntA_eq :
         ((List.range I.1.1).filter (fun idx ↦ w.getD idx false)).length = A.ncard := by
       have hflt : (List.range I.1.1).filter (fun idx ↦ w.getD idx false) =
           (List.range I.1.1).filter
-            (fun idx ↦ if h : idx < I.1.1 then w.getD (⟨idx, h⟩ : Fin I.1.1).1 false else false) :=
+            (fun idx ↦ if h : idx < I.1.1 then w.getD
+                (⟨idx, h⟩ : Fin I.1.1).val false else false) :=
         List.filter_congr fun idx hidx ↦ by simp [List.mem_range.mp hidx]
       rw [hflt]
-      exact count_range_set_ncard I.1.1 (fun u ↦ w.getD u.1 false) A (fun _ ↦ Iff.rfl)
+      exact count_range_set_ncard I.1.1 (fun u ↦ w.getD u.val false) A (fun _ ↦ Iff.rfl)
     have hcntB_eq :
         ((List.range I.1.1).filter (fun idx ↦ w.getD (I.1.1 + idx) false)).length = B.ncard := by
       have hflt : (List.range I.1.1).filter (fun idx ↦ w.getD (I.1.1 + idx) false) =
           (List.range I.1.1).filter
-            (fun idx ↦ if h : idx < I.1.1 then w.getD (I.1.1 + (⟨idx, h⟩ : Fin I.1.1).1) false
+            (fun idx ↦ if h : idx < I.1.1 then w.getD (I.1.1 + (⟨idx, h⟩ : Fin I.1.1).val) false
               else false) :=
         List.filter_congr fun idx hidx ↦ by simp [List.mem_range.mp hidx]
       rw [hflt]
-      exact count_range_set_ncard I.1.1 (fun u ↦ w.getD (I.1.1 + u.1) false) B
+      exact count_range_set_ncard I.1.1 (fun u ↦ w.getD (I.1.1 + u.val) false) B
         (fun _ ↦ Iff.rfl)
     rw [hcntA_eq, hcntB_eq] at hbal1 hbal2 hcut
     have hsep : I.1.2.IsBalancedVertexSeparator A B C := by
@@ -663,11 +670,11 @@ theorem vertexBisectionLanguage_inNP :
         disjoint_compl_right.mono_left Set.subset_union_right, ?_, hbal1, hbal2, ?_⟩
       · exact Set.union_compl_self (A ∪ B)
       · intro u hu v hv hadjG
-        have hbit : (SimpleGraph.encodeFinGraph I.1).getD (u.1 * I.1.1 + v.1) false = true := by
+        have hbit : (SimpleGraph.encodeFinGraph I.1).getD (u.val * I.1.1 + v.val) false = true := by
           rw [encodeFinGraph_getD_entry I.1 u v]
           let _ := Classical.decRel I.1.2.Adj
           exact decide_eq_true hadjG
-        rcases hadj u.1 u.2 v.1 v.2 with (h | h) | h
+        rcases hadj u.val u.isLt v.val v.isLt with (h | h) | h
         · exact Bool.noConfusion (h.symm.trans hbit)
         · exact Bool.noConfusion (h.symm.trans hu)
         · exact Bool.noConfusion (h.symm.trans hv)

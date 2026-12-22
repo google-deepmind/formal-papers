@@ -42,6 +42,11 @@ power-prefix proliferation criterion, and concrete separation witnesses (`thueMo
 - `Computability.isKPurelyMorphic_thueMorse`, `Computability.isPurelyMorphic_thueMorse`,
   `Computability.isKUniformlyMorphic_decide_eq_one`,
   `Computability.not_isPurelyMorphic_decide_eq_one`.
+
+## References
+
+* Antoine Abram, Yining Hu, Shuo Li, *Block-counting sequences are not purely morphic*,
+  arXiv:2304.14595 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -709,12 +714,12 @@ end UniformBridge
 /-- Reconstruct a `UniformMorphism k α` from a `k`-uniform `WordMorphism α`. -/
 def IsUniform.toUniformMorphism {k : ℕ} {α : Type u} {φ : WordMorphism α} (hφ : φ.IsUniform k) :
     UniformMorphism k α where
-  block a d := (φ.letterImage a)[d.1]'(by rw [hφ a]; exact d.2)
+  block a d := (φ.letterImage a)[d.val]'(by rw [hφ a]; exact d.isLt)
 
 @[simp, grind =]
 theorem IsUniform.toUniformMorphism_block {k : ℕ} {α : Type u} {φ : WordMorphism α}
     (hφ : φ.IsUniform k) (a : α) (d : Fin k) :
-    hφ.toUniformMorphism.block a d = (φ.letterImage a)[d.1]'(by rw [hφ a]; exact d.2) := (rfl)
+    hφ.toUniformMorphism.block a d = (φ.letterImage a)[d.val]'(by rw [hφ a]; exact d.isLt) := (rfl)
 
 /-- Embedding `hφ.toUniformMorphism` back as a `WordMorphism α` recovers `φ`. -/
 @[simp, grind =]

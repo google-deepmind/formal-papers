@@ -51,6 +51,7 @@ subalgebras $\Gamma_q(K)$ are in
 
 * Bożejko–Kümmerer–Speicher (1997), *$q$-Gaussian processes: non-commutative and classical
   aspects*, Comm. Math. Phys. 185, Section 2 (Proposition 2.7, Theorem 2.10, Theorem 2.13).
+* arXiv:math_0009023 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +82,7 @@ private lemma inner_toLp_ofReal {H : Type u} [NormedAddCommGroup H] [InnerProduc
     ⟪WithLp.toLp 2 (TauCeti.Complexification.ofReal f),
       WithLp.toLp 2 (TauCeti.Complexification.ofReal g)⟫_ℂ = (⟪f, g⟫_ℝ : ℂ) := by
   apply Complex.ext <;>
-    simp [WithLp.complexification_re_inner, WithLp.complexification_im_inner]
+    simp
 
 /-- Tensor reversal commutes with `qSymmOp q n`. -/
 private lemma permTensorAction_revPerm_qSymmOp {E : Type u} [NormedAddCommGroup E]
@@ -204,7 +205,7 @@ private lemma single_qTensorTuple_cast_len {q : ℝ} {H : Type u} [NormedAddComm
     [InnerProductSpace ℝ H] {m k : ℕ} (h : m = k)
     (u : Fin m → WithLp 2 (TauCeti.Complexification H))
     (v : Fin k → WithLp 2 (TauCeti.Complexification H))
-    (huv : ∀ i : Fin m, u i = v ⟨i.1, h ▸ i.2⟩) :
+    (huv : ∀ i : Fin m, u i = v ⟨i.val, h ▸ i.isLt⟩) :
     QFockPre.single q m (qTensorTuple u) = QFockPre.single q k (qTensorTuple v) := by
   subst h; congr 2; funext i; exact huv i
 
@@ -220,13 +221,13 @@ private lemma list_getElem_eq_of_eq {α : Type*} (l : List α) {i j : ℕ}
     qListTensor_eq_qTensorTuple]
   congr 1
   refine single_qTensorTuple_cast_len List.length_reverse.symm _ _ fun j ↦ ?_
-  have hj_lt : j.1 < fs.reverse.length := List.length_reverse.symm ▸ j.2
+  have hj_lt : j.val < fs.reverse.length := List.length_reverse.symm ▸ j.isLt
   change WithLp.toLp 2 (TauCeti.Complexification.ofReal fs[j.rev]) =
     WithLp.toLp 2
-      (TauCeti.Complexification.ofReal fs.reverse[(⟨j.1, hj_lt⟩ : Fin fs.reverse.length)])
+      (TauCeti.Complexification.ofReal fs.reverse[(⟨j.val, hj_lt⟩ : Fin fs.reverse.length)])
   congr 2
-  have hrev : fs.reverse[(⟨j.1, hj_lt⟩ : Fin fs.reverse.length)] =
-      fs[fs.length - 1 - j.1]'(by omega) := List.getElem_reverse (by omega)
+  have hrev : fs.reverse[(⟨j.val, hj_lt⟩ : Fin fs.reverse.length)] =
+      fs[fs.length - 1 - j.val]'(by omega) := List.getElem_reverse (by omega)
   rw [hrev]
   exact list_getElem_eq_of_eq fs _ _ (by simp [Fin.val_rev]; omega)
 
@@ -283,7 +284,7 @@ lemma qRightAnnih_qPureTensor {q : ℝ} (hq1 : -1 ≤ q) (hq2 : q < 1)
   change ((q : ℂ) ^ (j : ℕ) * (⟪f, fs.reverse[j]⟫_ℝ : ℂ)) •
       qReverseOp q H (qPureTensor q (fs.reverse.eraseIdx j)) = _
   rw [qReverseOp_qPureTensor]
-  have hj_r : (j : ℕ) < fs.reverse.length := j.2
+  have hj_r : (j : ℕ) < fs.reverse.length := j.isLt
   have hlen_r : fs.reverse.length = fs.length := List.length_reverse
   have hget : fs[(⟨fs.length - 1 - (j : ℕ), by omega⟩ : Fin fs.length)] = fs.reverse[j] :=
     (List.getElem_reverse (l := fs) (i := (j : ℕ)) (by omega)).symm
@@ -936,55 +937,56 @@ private lemma qTensorTuple_tmul_prepend_mem_span {q : ℝ} {H : Type u} [NormedA
               (fun i : Fin fs'.length ↦
                 WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[i])) w')) := by
         refine single_qTensorTuple_cast_len hlen _ _ fun j ↦ ?_
-        rcases lt_trichotomy j.1 fs.length with hlt | heq | hgt
+        rcases lt_trichotomy j.val fs.length with hlt | heq | hgt
         · have hjne : j ≠ k0 := Fin.ne_of_val_ne hlt.ne
           rw [Function.update_of_ne hjne]
-          have h1 : v0 j = WithLp.toLp 2 (TauCeti.Complexification.ofReal fs[j.1]) :=
-            Fin.append_left _ _ ⟨j.1, hlt⟩
+          have h1 : v0 j = WithLp.toLp 2 (TauCeti.Complexification.ofReal fs[j.val]) :=
+            Fin.append_left _ _ ⟨j.val, hlt⟩
           have h2 : Fin.append
               (fun i : Fin fs'.length ↦
                 WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[i])) w'
-              ⟨j.1, hlen ▸ j.2⟩ =
-              WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[j.1]) :=
-            Fin.append_left _ _ ⟨j.1, by simp [fs']; omega⟩
+              ⟨j.val, hlen ▸ j.isLt⟩ =
+              WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[j.val]) :=
+            Fin.append_left _ _ ⟨j.val, by simp [fs']; omega⟩
           rw [h1, h2, List.getElem_append_left hlt]
         · have hj : j = k0 := Fin.ext heq
           subst hj; rw [Function.update_self]
           have h2 : Fin.append
               (fun i : Fin fs'.length ↦
                 WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[i])) w'
-              ⟨k0.1, hlen ▸ k0.2⟩ =
+              ⟨k0.val, hlen ▸ k0.isLt⟩ =
               WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[fs.length]) :=
             Fin.append_left _ _ ⟨fs.length, by simp [fs']⟩
           rw [h2]; simp [fs']
         · have hjne : j ≠ k0 := Fin.ne_of_val_ne hgt.ne'
           rw [Function.update_of_ne hjne]
-          have h1 : v0 j = w ⟨j.1 - fs.length, by omega⟩ := by
-            have hnat : j = Fin.natAdd fs.length ⟨j.1 - fs.length, by omega⟩ := by
+          have h1 : v0 j = w ⟨j.val - fs.length, by omega⟩ := by
+            have hnat : j = Fin.natAdd fs.length ⟨j.val - fs.length, by omega⟩ := by
               ext; simp; omega
-            have hj_eq : v0 j = v0 (Fin.natAdd fs.length ⟨j.1 - fs.length, by omega⟩) :=
+            have hj_eq : v0 j = v0 (Fin.natAdd fs.length ⟨j.val - fs.length, by omega⟩) :=
               congrArg v0 hnat
             rw [hj_eq]; exact Fin.append_right _ _ _
           have h2 : Fin.append
               (fun i : Fin fs'.length ↦
                 WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[i])) w'
-              ⟨j.1, hlen ▸ j.2⟩ = w' ⟨j.1 - fs.length - 1, by simp [fs'] at hlen ⊢; omega⟩ := by
-            have hidx : (⟨j.1, hlen ▸ j.2⟩ : Fin (fs'.length + m)) =
-                Fin.natAdd fs'.length ⟨j.1 - fs.length - 1, by simp [fs'] at hlen ⊢; omega⟩ := by
+              ⟨j.val, hlen ▸ j.isLt⟩ =
+                  w' ⟨j.val - fs.length - 1, by simp [fs'] at hlen ⊢; omega⟩ := by
+            have hidx : (⟨j.val, hlen ▸ j.isLt⟩ : Fin (fs'.length + m)) =
+                Fin.natAdd fs'.length ⟨j.val - fs.length - 1, by simp [fs'] at hlen ⊢; omega⟩ := by
               ext; simp [fs']; omega
             have h2_eq : Fin.append
                   (fun i : Fin fs'.length ↦
                     WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[i])) w'
-                  ⟨j.1, hlen ▸ j.2⟩ =
+                  ⟨j.val, hlen ▸ j.isLt⟩ =
                 Fin.append
                   (fun i : Fin fs'.length ↦
                     WithLp.toLp 2 (TauCeti.Complexification.ofReal fs'[i])) w'
                   (Fin.natAdd fs'.length
-                    ⟨j.1 - fs.length - 1, by simp [fs'] at hlen ⊢; omega⟩) :=
+                    ⟨j.val - fs.length - 1, by simp [fs'] at hlen ⊢; omega⟩) :=
               congrArg _ hidx
             rw [h2_eq]; exact Fin.append_right _ _ _
           rw [h1, h2]
-          change w ⟨j.1 - fs.length, _⟩ = w (⟨j.1 - fs.length - 1, _⟩ : Fin m).succ
+          change w ⟨j.val - fs.length, _⟩ = w (⟨j.val - fs.length - 1, _⟩ : Fin m).succ
           congr 1; ext; simp; omega
       rw [hcast]
       exact qTensorTuple_tmul_prepend_mem_span m fs' w'
@@ -1002,7 +1004,7 @@ private lemma qTensorTuple_mem_span_qPureTensor {q : ℝ} {H : Type u} [NormedAd
           WithLp.toLp 2 (TauCeti.Complexification.ofReal ([] : List H)[i])) v)) =
       QFockPre.single q n (qTensorTuple v) := by
     refine single_qTensorTuple_cast_len (Nat.zero_add n) _ _ fun j ↦ ?_
-    let k : Fin n := ⟨j.1, by simpa using j.2⟩
+    let k : Fin n := ⟨j.val, by simpa using j.isLt⟩
     have hj : j = Fin.natAdd 0 k := by ext; simp [k]
     have hj_eq : Fin.append (fun i : Fin ([] : List H).length ↦
           WithLp.toLp 2 (TauCeti.Complexification.ofReal ([] : List H)[i])) v j =

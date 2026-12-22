@@ -40,6 +40,8 @@ Every declaration in this module is proved unconditionally under standard Lean a
   Press, 2008, `doi:10.1093/oso/9780199219858.001.0001`.
 - R. K. Guy, *Unsolved Problems in Number Theory*, Problem Books in Mathematics, Springer, 2004,
   `doi:10.1007/978-0-387-26677-0`.
+* Hung Viet Chu, *A Threshold for the Best Two-term Underapproximation by Egyptian Fractions*,
+  arXiv:2306.12564 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

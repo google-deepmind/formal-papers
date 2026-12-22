@@ -59,6 +59,11 @@ subspaces in finite dimensions:
   contraction and Neumann series.
 - `Submodule.complexAxisZero`, `Submodule.complexDiagonal`: nontrivial complex two-dimensional
   positive and negative witnesses.
+
+## References
+
+* Akihiko Inoue, *Explicit formulas for the inverses of Toeplitz matrices, with applications*,
+  arXiv:2105.01165 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

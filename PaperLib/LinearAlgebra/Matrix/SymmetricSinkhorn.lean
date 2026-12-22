@@ -57,6 +57,8 @@ marginals (`Matrix.IsSymmetricDiagonalScaling.eq_of_hasMarginals`).
   SIAM J. Matrix Anal. Appl. 30 (2008), 261--275.
 * G. Peyré and M. Cuturi, *Computational Optimal Transport*,
   Found. Trends Mach. Learn. 11 (2019), Section 4.2.
+* Georg A. Gottwald, Sebastian Reich, *Localized Schr\"odinger Bridge Sampler*, arXiv:2409.07968
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

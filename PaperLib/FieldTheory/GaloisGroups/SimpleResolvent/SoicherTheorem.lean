@@ -43,6 +43,11 @@ the permutation image of `G` on `𝒪` via `Polynomial.HasPermGaloisGroup`.
   `Polynomial.range_galActionHom_galoisResolventSimpleFactor`,
   `Polynomial.hasPermGaloisGroup_galoisResolventSimpleFactor`,
   `Polynomial.splits_galoisResolventSimpleFactor`.
+
+## References
+
+* Malcolm Hoong Wai Chen, *Elementary characterization of the Galois groups of $x^{12}+ax^6+b$*,
+  arXiv:2410.00870 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,9 +129,9 @@ private theorem map_prod_galoisResolventCosetVal {E E' : Type*} [Field E] [Algeb
   have hmem : ∀ z : f.rootSet E, ψ (z : E) ∈ f.rootSet E' := by
     intro z
     rw [mem_rootSet]
-    refine ⟨ne_zero_of_mem_rootSet z.2, ?_⟩
-    rw [aeval_algHom_apply, aeval_eq_zero_of_mem_rootSet z.2, map_zero]
-  let rMap : f.rootSet E → f.rootSet E' := fun z ↦ ⟨ψ z.1, hmem z⟩
+    refine ⟨ne_zero_of_mem_rootSet z.property, ?_⟩
+    rw [aeval_algHom_apply, aeval_eq_zero_of_mem_rootSet z.property, map_zero]
+  let rMap : f.rootSet E → f.rootSet E' := fun z ↦ ⟨ψ z.val, hmem z⟩
   have hrInj : Function.Injective rMap := fun z₁ z₂ h ↦
     Subtype.ext (ψ.injective (congrArg Subtype.val h))
   have hrCard : Fintype.card (f.rootSet E) = Fintype.card (f.rootSet E') :=
@@ -393,7 +398,7 @@ theorem mem_galoisResolventSimpleFactor_iff {Φ : MvPolynomial (Fin n) K} {q : K
     (q.Monic ∧ Irreducible q ∧ q.Separable ∧
         q ∣ f.galoisResolvent Φ ∧ ¬ q ^ 2 ∣ f.galoisResolvent Φ) ↔
       ∃ q' : GaloisResolventSimpleFactor f Φ, (q' : K[X]) = q :=
-  ⟨fun h ↦ ⟨⟨q, h⟩, rfl⟩, fun ⟨q', hq'⟩ ↦ hq' ▸ q'.2⟩
+  ⟨fun h ↦ ⟨⟨q, h⟩, rfl⟩, fun ⟨q', hq'⟩ ↦ hq' ▸ q'.property⟩
 
 /-- Over a field of characteristic zero, any monic irreducible multiplicity-one factor of
 `f.galoisResolvent Φ` is automatically separable and hence defines an element of
@@ -412,19 +417,20 @@ theorem GaloisResolventSimpleFactor.coe_ofCharZero [CharZero K] {Φ : MvPolynomi
   rfl
 
 theorem GaloisResolventSimpleFactor.monic {Φ : MvPolynomial (Fin n) K}
-    (q : GaloisResolventSimpleFactor f Φ) : (q : K[X]).Monic := q.2.1
+    (q : GaloisResolventSimpleFactor f Φ) : (q : K[X]).Monic := q.property.1
 
 theorem GaloisResolventSimpleFactor.irreducible {Φ : MvPolynomial (Fin n) K}
-    (q : GaloisResolventSimpleFactor f Φ) : Irreducible (q : K[X]) := q.2.2.1
+    (q : GaloisResolventSimpleFactor f Φ) : Irreducible (q : K[X]) := q.property.2.1
 
 theorem GaloisResolventSimpleFactor.separable {Φ : MvPolynomial (Fin n) K}
-    (q : GaloisResolventSimpleFactor f Φ) : (q : K[X]).Separable := q.2.2.2.1
+    (q : GaloisResolventSimpleFactor f Φ) : (q : K[X]).Separable := q.property.2.2.1
 
 theorem GaloisResolventSimpleFactor.dvd {Φ : MvPolynomial (Fin n) K}
-    (q : GaloisResolventSimpleFactor f Φ) : (q : K[X]) ∣ f.galoisResolvent Φ := q.2.2.2.2.1
+    (q : GaloisResolventSimpleFactor f Φ) : (q : K[X]) ∣ f.galoisResolvent Φ := q.property.2.2.2.1
 
 theorem GaloisResolventSimpleFactor.not_sq_dvd {Φ : MvPolynomial (Fin n) K}
-    (q : GaloisResolventSimpleFactor f Φ) : ¬ (q : K[X]) ^ 2 ∣ f.galoisResolvent Φ := q.2.2.2.2.2
+    (q : GaloisResolventSimpleFactor f Φ) : ¬ (q : K[X]) ^ 2 ∣ f.galoisResolvent Φ :=
+      q.property.2.2.2.2
 
 theorem GaloisResolventSimpleFactor.ne_zero {Φ : MvPolynomial (Fin n) K}
     (q : GaloisResolventSimpleFactor f Φ) : (q : K[X]) ≠ 0 := q.monic.ne_zero
@@ -718,10 +724,10 @@ restricts to a bijection from the `G`-orbit of `q` onto `(q : K[X]).rootSet E`. 
     MulAction.orbitRel.Quotient.orbit (galoisResolventSimpleFactorOrbit hsep hdeg e Φ q) ≃
       (q : K[X]).rootSet E :=
   Equiv.ofBijective
-    (fun c ↦ ⟨galoisResolventCosetVal e Φ c.1, mem_rootSet.mpr ⟨q.ne_zero, by
-      have hc : c.1 ∈ {d | aeval (galoisResolventCosetVal e Φ d) (q : K[X]) = 0} := by
+    (fun c ↦ ⟨galoisResolventCosetVal e Φ c.val, mem_rootSet.mpr ⟨q.ne_zero, by
+      have hc : c.val ∈ {d | aeval (galoisResolventCosetVal e Φ d) (q : K[X]) = 0} := by
         rw [← orbit_galoisResolventSimpleFactorOrbit_eq hsep hdeg e Φ q]
-        exact c.2
+        exact c.property
       exact hc⟩⟩)
     ⟨by
       rintro ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ h
@@ -744,7 +750,7 @@ theorem coe_galoisResolventSimpleOrbitEquiv_apply [IsGalois K E] (hsep : f.Separ
     (q : GaloisResolventSimpleFactor f Φ)
     (c : MulAction.orbitRel.Quotient.orbit (galoisResolventSimpleFactorOrbit hsep hdeg e Φ q)) :
     ((galoisResolventSimpleOrbitEquiv hsep hdeg e Φ q c : (q : K[X]).rootSet E) : E) =
-      galoisResolventCosetVal e Φ c.1 :=
+      galoisResolventCosetVal e Φ c.val :=
   rfl
 
 /-- **Soicher's orbit degree equality**: the cardinality of the `G`-orbit attached to a simple
@@ -792,10 +798,10 @@ theorem range_galActionHom_galoisResolventSimpleFactor [IsGalois K E] (hsep : f.
         (eqv c) : (q : K[X]).rootSet E) : E)
     simp only [Gal.galActionHom_restrict, Equiv.permCongrHom_coe, Equiv.permCongr_apply,
       Equiv.symm_apply_apply, MulAction.toPermHom_apply, MulAction.toPerm_apply]
-    change ϕ (galoisResolventCosetVal e Φ c.1) =
+    change ϕ (galoisResolventCosetVal e Φ c.val) =
       galoisResolventCosetVal e Φ
-        (e.permCongrHom (Gal.galActionHom f E (Gal.restrict f E ϕ)) • c.1)
-    exact algEquiv_galoisResolventCosetVal e Φ ϕ c.1
+        (e.permCongrHom (Gal.galActionHom f E (Gal.restrict f E ϕ)) • c.val)
+    exact algEquiv_galoisResolventCosetVal e Φ ϕ c.val
   ext σ
   simp only [Subgroup.mem_map, MonoidHom.mem_range, MulEquiv.coe_toMonoidHom]
   constructor

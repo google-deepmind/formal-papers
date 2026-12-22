@@ -49,9 +49,14 @@ Finally, we construct the stationary-on-objects linear transpose involution
   `CategoryTheory.IsDiffLinear.isIso_linearDagger`, `CategoryTheory.inv_linearDagger`: linear
   dagger transpose and its stationary-on-objects contravariant involution on differential-linear
   morphisms.
+
+## References
+
+* Dan Shiebler, *Generalized Optimization: A First Step Towards Category Theoretic Learning
+  Theory*, arXiv:2109.10262 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 universe v u
 
@@ -67,6 +72,7 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
 /-- Middle-four Cartesian product interchange `(A ⊗ B) ⊗ (D ⊗ E) ⟶ (A ⊗ D) ⊗ (B ⊗ E)` swapping the
 two inner factors. -/
+@[expose]
 def prodInterchange (A B D E : C) : (A ⊗ B) ⊗ (D ⊗ E) ⟶ (A ⊗ D) ⊗ (B ⊗ E) :=
   lift (fst A B ⊗ₘ fst D E) (snd A B ⊗ₘ snd D E)
 
@@ -509,6 +515,58 @@ instance instCartesianDifferentialCategoryOfReverseDerivative :
 theorem cartDeriv_eq_revDeriv {A B : C} (f : A ⟶ B) :
     cartDeriv f = (inlCart A B ⊗ₘ 𝟙 A) ≫ revDeriv (revDeriv f) ≫ snd A B := rfl
 
+/-- Second-component formula for the reverse derivative of `(A ◁ h) ≫ k`. -/
+theorem revDeriv_whiskerLeft_comp_snd {A W B D : C} (h : W ⟶ B) (k : A ⊗ B ⟶ D) :
+    revDeriv ((A ◁ h) ≫ k) ≫ snd A W =
+      lift (fst (A ⊗ W) D ≫ snd A W) (((A ◁ h) ⊗ₘ 𝟙 D) ≫ revDeriv k ≫ snd A B) ≫
+        revDeriv h := by
+  have hwh : A ◁ h = lift (fst A W) (snd A W ≫ h) := by ext <;> simp
+  have hrev_wh :
+      revDeriv (A ◁ h) ≫ snd A W = (snd A W ⊗ₘ snd A B) ≫ revDeriv h := by
+    rw [hwh, revDeriv_lift, add_snd, revDeriv_fst, revDeriv_comp, revDeriv_snd]
+    simp only [Category.assoc, inlCart_snd, comp_zero, zero_add, inrCart_snd, Category.comp_id,
+      tensorHom_snd, lift_snd_assoc]
+    rw [← Category.assoc, comp_lift, tensorHom_fst_assoc, Category.id_comp, tensorHom_snd,
+      lift_fst_comp_snd_comp]
+  have hpre :
+      lift (fst (A ⊗ W) D) (lift (fst (A ⊗ W) D ≫ (A ◁ h)) (snd (A ⊗ W) D) ≫ revDeriv k) ≫
+          (snd A W ⊗ₘ snd A B) =
+        lift (fst (A ⊗ W) D ≫ snd A W) (((A ◁ h) ⊗ₘ 𝟙 D) ≫ revDeriv k ≫ snd A B) := by
+    rw [lift_map, Category.assoc, ← Category.comp_id (snd (A ⊗ W) D), lift_fst_comp_snd_comp]
+  rw [revDeriv_comp, Category.assoc, Category.assoc, hrev_wh]
+  simp only [← Category.assoc]
+  rw [lift_map, Category.comp_id, hpre]; simp only [Category.assoc]
+
+/-- Lemma 15 of Cockett et al. (2019): the second component `revDeriv (revDeriv f) ≫ snd A B` is
+independent of the cotangent coordinate `B` and factors through `cartDeriv f`. -/
+theorem revDeriv_revDeriv_snd {A B : C} (f : A ⟶ B) :
+    revDeriv (revDeriv f) ≫ snd A B = (fst A B ⊗ₘ 𝟙 A) ≫ cartDeriv f := by
+  let μ : B ⊗ B ⟶ B := fst B B + snd B B
+  have hμ_rev : revDeriv μ ≫ fst B B = snd (B ⊗ B) B := by simp [μ]
+  have h_add :
+      (A ◁ μ) ≫ revDeriv f = (A ◁ fst B B) ≫ revDeriv f + (A ◁ snd B B) ≫ revDeriv f := by
+    have h₁ : A ◁ μ = lift (fst A (B ⊗ B)) (snd A (B ⊗ B) ≫ fst B B + snd A (B ⊗ B) ≫ snd B B) := by
+      ext <;> simp [μ]
+    have h₂ : A ◁ fst B B = lift (fst A (B ⊗ B)) (snd A (B ⊗ B) ≫ fst B B) := by ext <;> simp
+    have h₃ : A ◁ snd B B = lift (fst A (B ⊗ B)) (snd A (B ⊗ B) ≫ snd B B) := by ext <;> simp
+    rw [h₁, h₂, h₃, lift_add_revDeriv]
+  have h_diff := congrArg (fun m ↦ revDeriv m ≫ snd A (B ⊗ B) ≫ fst B B) h_add
+  rw [revDeriv_add, add_snd_assoc, add_fst,
+    ← Category.assoc (revDeriv ((A ◁ μ) ≫ revDeriv f)), revDeriv_whiskerLeft_comp_snd,
+    Category.assoc, hμ_rev, lift_snd,
+    revDeriv_whiskerLeft_comp_snd, revDeriv_whiskerLeft_comp_snd] at h_diff
+  simp only [revDeriv_fst, revDeriv_snd, Category.assoc, inlCart_fst, Category.comp_id,
+    inrCart_fst, comp_zero, add_zero, lift_snd] at h_diff
+  have h_eval := congrArg (fun m ↦ ((A ◁ inrCart B B) ⊗ₘ 𝟙 A) ≫ m) h_diff
+  have hinr_μ : (A ◁ inrCart B B) ≫ (A ◁ μ) = 𝟙 (A ⊗ B) := by ext <;> simp [μ, inrCart_def]
+  have hinr_fst : (A ◁ inrCart B B) ≫ (A ◁ fst B B) = fst A B ≫ inlCart A B := by
+    ext <;> simp [inlCart_def, inrCart_def]
+  rw [tensorHom_comp_tensorHom_assoc, hinr_μ, Category.comp_id, id_tensorHom_id, Category.id_comp,
+    tensorHom_comp_tensorHom_assoc, hinr_fst, Category.comp_id,
+    show (fst A B ≫ inlCart A B) ⊗ₘ 𝟙 A = (fst A B ⊗ₘ 𝟙 A) ≫ (inlCart A B ⊗ₘ 𝟙 A) by ext <;> simp,
+    Category.assoc, ← cartDeriv_eq_revDeriv] at h_eval
+  exact h_eval
+
 private theorem lift_lift_zero_zero_cartDeriv_revDeriv {X A B : C}
     (a : X ⟶ A) (y₁ : X ⟶ B) (f : A ⟶ B) :
     lift (lift a 0) (lift 0 y₁) ≫ cartDeriv (revDeriv f) = lift a y₁ ≫ revDeriv f := by
@@ -567,6 +625,7 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
 /-- The *linear dagger* (transpose) `f^† : B ⟶ A` of `f : A ⟶ B`, defined by evaluating
 `revDeriv f` at zero primal basepoint via `inrCart A B = ⟨0, 𝟙 B⟩`. -/
+@[expose]
 def linearDagger {A B : C} (f : A ⟶ B) : B ⟶ A :=
   inrCart A B ≫ revDeriv f
 
@@ -639,6 +698,22 @@ theorem linearDagger_linearDagger {A B : C} {f : A ⟶ B} (hf : IsDiffLinear f) 
   rw [hf.cartDeriv_eq] at hcd
   simpa using (congrArg (inrCart A A ≫ ·) hcd).symm
 
+/-- Characterization of differential-linearity via the reverse derivative and linear dagger:
+`IsDiffLinear f` holds if and only if `revDeriv f = snd A B ≫ linearDagger f` and
+`linearDagger (linearDagger f) = f`. -/
+theorem isDiffLinear_iff_revDeriv_and_linearDagger {A B : C} (f : A ⟶ B) :
+    IsDiffLinear f ↔
+      revDeriv f = snd A B ≫ linearDagger f ∧ linearDagger (linearDagger f) = f := by
+  constructor
+  · intro hf
+    exact ⟨revDeriv_eq_snd_linearDagger hf, linearDagger_linearDagger hf⟩
+  · rintro ⟨hrev, hdag⟩
+    rw [isDiffLinear_iff, cartDeriv_eq_revDeriv, hrev, revDeriv_snd_comp]
+    have hl : (inlCart A B ⊗ₘ 𝟙 A) ≫ (snd A B ⊗ₘ 𝟙 A) = snd A A ≫ inrCart B A := by
+      ext <;> simp [inlCart_def, inrCart_def]
+    simp only [Category.assoc, inrCart_snd, Category.comp_id]
+    rw [← Category.assoc (inlCart A B ⊗ₘ 𝟙 A), hl, Category.assoc, ← linearDagger_def, hdag]
+
 /-- The linear dagger of the identity morphism is the identity morphism. -/
 @[simp]
 theorem linearDagger_id (A : C) : linearDagger (𝟙 A) = 𝟙 A := by
@@ -662,6 +737,40 @@ theorem linearDagger_comp {A B D : C} {f : A ⟶ B} {g : B ⟶ D}
   rw [linearDagger_def, revDeriv_comp, revDeriv_eq_snd_linearDagger hg,
     revDeriv_eq_snd_linearDagger hf]
   simp [inrCart_def]
+
+/-- The linear dagger of the first projection `fst A B` is the first injection `inlCart A B`. -/
+@[simp]
+theorem linearDagger_fst (A B : C) : linearDagger (fst A B) = inlCart A B := by
+  simp [linearDagger_def]
+
+/-- The linear dagger of the second projection `snd A B` is the second injection `inrCart A B`. -/
+@[simp]
+theorem linearDagger_snd (A B : C) : linearDagger (snd A B) = inrCart A B := by
+  simp [linearDagger_def]
+
+/-- The linear dagger of the first injection `inlCart A B` is the first projection `fst A B`. -/
+@[simp]
+theorem linearDagger_inlCart (A B : C) : linearDagger (inlCart A B) = fst A B := by
+  simp [linearDagger_def]
+
+/-- The linear dagger of the second injection `inrCart A B` is the second projection `snd A B`. -/
+@[simp]
+theorem linearDagger_inrCart (A B : C) : linearDagger (inrCart A B) = snd A B := by
+  simp [linearDagger_def]
+
+/-- The linear dagger of `toUnit A` is zero. -/
+@[simp]
+theorem linearDagger_toUnit (A : C) : linearDagger (toUnit A) = 0 := by
+  simp [linearDagger_def]
+
+/-- Linear dagger of a binary product pairing `lift f g` of differential-linear morphisms. -/
+theorem linearDagger_lift {X A B : C} {f : X ⟶ A} {g : X ⟶ B}
+    (hf : IsDiffLinear f) (hg : IsDiffLinear g) :
+    linearDagger (lift f g) = fst A B ≫ linearDagger f + snd A B ≫ linearDagger g := by
+  rw [← comp_inlCart_add_comp_inrCart f g, linearDagger_add,
+    linearDagger_comp hf (IsDiffLinear.inlCart A B),
+    linearDagger_comp hg (IsDiffLinear.inrCart A B),
+    linearDagger_inlCart, linearDagger_inrCart]
 
 /-- Postcomposing `revDeriv` with a differential-linear morphism `g` pulls cotangents back along
 `linearDagger g`. -/
@@ -704,6 +813,50 @@ theorem linearDagger_homPow {A B : C} (f : A ⟶ B) :
   | 1 => rfl
   | k + 2 => by simp [homPow_succ_succ, linearDagger_homPow f (k + 1)]
 
+/-- Unitarity of the left unitor: `linearDagger (λ_ A).hom = (λ_ A).inv`. -/
+@[simp]
+theorem linearDagger_leftUnitor_hom (A : C) : linearDagger (λ_ A).hom = (λ_ A).inv := by
+  rw [CartesianMonoidalCategory.leftUnitor_hom, linearDagger_snd, inrCart_def, ← toUnit_eq_zero]
+  ext; simp
+
+/-- Unitarity of the right unitor: `linearDagger (ρ_ A).hom = (ρ_ A).inv`. -/
+@[simp]
+theorem linearDagger_rightUnitor_hom (A : C) : linearDagger (ρ_ A).hom = (ρ_ A).inv := by
+  rw [CartesianMonoidalCategory.rightUnitor_hom, linearDagger_fst, inlCart_def, ← toUnit_eq_zero]
+  ext; simp
+
+/-- Unitarity of the Cartesian braiding: `linearDagger (β_ A B).hom = (β_ A B).inv`. -/
+@[simp]
+theorem linearDagger_braiding_hom [BraidedCategory C] (A B : C) :
+    linearDagger (β_ A B).hom = (β_ A B).inv := by
+  rw [← CartesianMonoidalCategory.lift_snd_fst,
+    linearDagger_lift (IsDiffLinear.snd A B) (IsDiffLinear.fst A B),
+    linearDagger_snd, linearDagger_fst]
+  ext <;> simp
+
+/-- Unitarity of the Cartesian associator: `linearDagger (α_ A B D).hom = (α_ A B D).inv`. -/
+@[simp]
+theorem linearDagger_associator_hom (A B D : C) :
+    linearDagger (α_ A B D).hom = (α_ A B D).inv := by
+  have h : (α_ A B D).hom =
+      lift (fst (A ⊗ B) D ≫ fst A B) (lift (fst (A ⊗ B) D ≫ snd A B) (snd (A ⊗ B) D)) := by
+    ext <;> simp
+  rw [h,
+    linearDagger_lift ((IsDiffLinear.fst (A ⊗ B) D).comp (IsDiffLinear.fst A B))
+      (((IsDiffLinear.fst (A ⊗ B) D).comp (IsDiffLinear.snd A B)).lift
+        (IsDiffLinear.snd (A ⊗ B) D)),
+    linearDagger_comp (IsDiffLinear.fst (A ⊗ B) D) (IsDiffLinear.fst A B),
+    linearDagger_lift ((IsDiffLinear.fst (A ⊗ B) D).comp (IsDiffLinear.snd A B))
+      (IsDiffLinear.snd (A ⊗ B) D),
+    linearDagger_comp (IsDiffLinear.fst (A ⊗ B) D) (IsDiffLinear.snd A B)]
+  ext <;> simp
+
+/-- The linear dagger of the diagonal morphism `lift (𝟙 A) (𝟙 A)` is `fst A A + snd A A`. -/
+theorem linearDagger_diag (A : C) :
+    linearDagger (lift (𝟙 A) (𝟙 A)) = fst A A + snd A A := by
+  rw [linearDagger_lift (IsDiffLinear.id A) (IsDiffLinear.id A), linearDagger_id,
+    Category.comp_id, Category.comp_id]
+
 /-- If `f : A ⟶ B` is a differential-linear isomorphism, then `linearDagger f : B ⟶ A` is also an
 isomorphism with inverse `linearDagger (inv f)`. -/
 theorem IsDiffLinear.isIso_linearDagger {A B : C} {f : A ⟶ B} [IsIso f] (hf : IsDiffLinear f) :
@@ -714,6 +867,7 @@ theorem IsDiffLinear.isIso_linearDagger {A B : C} {f : A ⟶ B} [IsIso f] (hf : 
 
 /-- Bundled isomorphism `B ≅ A` induced by `linearDagger` on a differential-linear isomorphism
 `f : A ⟶ B`. -/
+@[expose]
 noncomputable def IsDiffLinear.linearDaggerIso {A B : C} {f : A ⟶ B} [IsIso f]
     (hf : IsDiffLinear f) : B ≅ A where
   hom := CategoryTheory.linearDagger f

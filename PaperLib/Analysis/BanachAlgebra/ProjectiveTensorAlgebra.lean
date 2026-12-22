@@ -35,6 +35,11 @@ functorial algebra-equivalence lift of continuous algebra isomorphisms `A ≃L[�
   `TauCeti.CompletedProjectiveTensor.mapIsometryEquiv`: functorial continuous linear / isometric
   equivalences on completed projective tensor products, preserving the tensor algebra product
   whenever the factor maps are multiplicative.
+
+## References
+
+* Ved Prakash Gupta, Lav Kumar Singh, *On strong Arens irregularity of projective tensor product
+  of Hilbert-Schmidt space*, arXiv:2108.13946 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -281,25 +286,17 @@ variable {𝕜 E E' F F' : Type*} [NontriviallyNormedField 𝕜]
 linear equivalences `e₁ : E ≃L[𝕜] E'` and `e₂ : F ≃L[𝕜] F'`. -/
 def mapEquiv (e₁ : E ≃L[𝕜] E') (e₂ : F ≃L[𝕜] F') :
     CompletedProjectiveTensor 𝕜 E F ≃L[𝕜] CompletedProjectiveTensor 𝕜 E' F' :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (mapL (e₁ : E →L[𝕜] E') (e₂ : F →L[𝕜] F'))
     (mapL (e₁.symm : E' →L[𝕜] E) (e₂.symm : F' →L[𝕜] F))
-    (fun u ↦ by
-      have h : mapL (e₁.symm : E' →L[𝕜] E) (e₂.symm : F' →L[𝕜] F) ∘L
-          mapL (e₁ : E →L[𝕜] E') (e₂ : F →L[𝕜] F') =
-          ContinuousLinearMap.id 𝕜 (CompletedProjectiveTensor 𝕜 E F) := by
-        rw [← mapL_comp]
-        refine continuousLinearMap_ext fun x y ↦ ?_
-        simp
-      exact congr($h u))
-    (fun v ↦ by
-      have h : mapL (e₁ : E →L[𝕜] E') (e₂ : F →L[𝕜] F') ∘L
-          mapL (e₁.symm : E' →L[𝕜] E) (e₂.symm : F' →L[𝕜] F) =
-          ContinuousLinearMap.id 𝕜 (CompletedProjectiveTensor 𝕜 E' F') := by
-        rw [← mapL_comp]
-        refine continuousLinearMap_ext fun x y ↦ ?_
-        simp
-      exact congr($h v))
+    (by
+      rw [← mapL_comp]
+      refine continuousLinearMap_ext fun x y ↦ ?_
+      simp)
+    (by
+      rw [← mapL_comp]
+      refine continuousLinearMap_ext fun x y ↦ ?_
+      simp)
 
 @[simp, grind =]
 theorem mapEquiv_coe_tmul (e₁ : E ≃L[𝕜] E') (e₂ : F ≃L[𝕜] F') (x : E) (y : F) :

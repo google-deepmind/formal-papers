@@ -8,6 +8,7 @@ module
 public import PaperLib.Statistics.Nonparametric.Regression
 
 import PaperLib.Statistics.TimeSeries.WeightedLLN
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Asymptotic Kernel Regression Error, Optimal Bandwidth Scaling, and Gaussian Smoothers
@@ -74,6 +75,9 @@ kernel $K(u) = \exp(-u^2)$. All results are proved unconditionally under standar
   New York, 2006, `doi:10.1007/0-387-30623-4`, ISBN `0-387-25145-6`.
 * A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer Series in Statistics,
   Springer, New York, 2008, `doi:10.1007/b13794`, ISBN `9780387790510`.
+* Ning Qi, Yousuf Baker, Bolun Xu, *Online Convex Optimization for Coordinated Long-Term and
+  Short-Term Isolated Microgrid Dispatch*, arXiv:2507.02636 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -515,8 +519,11 @@ section ProbabilityL1L2Bridge
 squared error. -/
 theorem integral_abs_sub_le_sqrt_mse {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : Ω → ℝ} (hf : MemLp f 2 μ) (c : ℝ) :
-    ∫ ω, |f ω - c| ∂μ ≤ Real.sqrt (∫ ω, (f ω - c) ^ 2 ∂μ) :=
-  integral_abs_le_sqrt_integral_sq_of_memLp (hf.sub (memLp_const c))
+    ∫ ω, |f ω - c| ∂μ ≤ Real.sqrt (∫ ω, (f ω - c) ^ 2 ∂μ) := by
+  have hmem : MemLp (fun ω ↦ f ω - c) 2 μ := hf.sub (memLp_const c)
+  simpa only [pow_one, mul_one, Real.norm_eq_abs, sq_abs] using
+    (hmem.integrable_norm_pow two_ne_zero).integral_norm_pow_le_sqrt_integral_norm_pow_two_mul
+      (k := 1) (by simp)
 
 /-- Absolute bias $|\mathbb{E}[f - c]|$ is bounded above by the mean absolute error and hence by
 the root mean squared error $\sqrt{\mathbb{E}[(f - c)^2]}$. -/

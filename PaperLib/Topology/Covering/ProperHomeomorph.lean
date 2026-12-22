@@ -105,6 +105,11 @@ principles on top of `Mathlib`, `TauCeti.Topology.Covering.Proper`,
   `IsOpen.image_piecewise_eq_of_eqOn_sdiff_isCompact`,
   `IsOpen.isOpenEmbedding_domRestrict_piecewise_of_eqOn_sdiff_isCompact`: invariance-of-domain
   homeomorphism gluing.
+
+## References
+
+* Amedeo Altavilla, Samuele Mongodi, *Slice regular functions as covering maps and global
+  $\star$-roots*, arXiv:2109.06920 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,10 +268,10 @@ private def sphereScaleHomeomorph {n : ℕ} (c : EuclideanSpace ℝ (Fin n)) {r 
     sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ≃ₜ sphere c r where
   toFun x := ⟨c + r • (x : EuclideanSpace ℝ (Fin n)), by
     simp only [mem_sphere_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-      abs_of_pos hr, mem_sphere_zero_iff_norm.mp x.2, mul_one]⟩
+      abs_of_pos hr, mem_sphere_zero_iff_norm.mp x.property, mul_one]⟩
   invFun y := ⟨r⁻¹ • ((y : EuclideanSpace ℝ (Fin n)) - c), by
     simp only [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hr,
-      ← dist_eq_norm, mem_sphere.mp y.2, inv_mul_cancel₀ hr.ne']⟩
+      ← dist_eq_norm, mem_sphere.mp y.property, inv_mul_cancel₀ hr.ne']⟩
   left_inv x := Subtype.ext <| by simp [smul_smul, hr.ne']
   right_inv y := Subtype.ext <| by simp [smul_smul, hr.ne']
   continuous_toFun := by fun_prop
@@ -307,7 +312,7 @@ private lemma exists_closedBall_compl_open_sphere {n : ℕ} (hn : 1 ≤ n)
   refine ⟨k, ?_, ?_, ?_, ?_⟩
   · have hsm : Continuous (fun u : closedBall (0 : EuclideanSpace ℝ (Fin (n - 1))) 1 ↦
         R' • (u : EuclideanSpace ℝ (Fin (n - 1)))) :=
-      (continuous_const_smul R').comp continuous_subtype_val
+      (continuous_const_smul R').comp continuous_subtypeVal
     exact χ.continuous.comp (OnePoint.continuous_coe.comp (lp.continuous.comp hsm))
   · intro u v huv
     have h1 := OnePoint.coe_injective (χ.injective huv)
@@ -348,8 +353,8 @@ private lemma range_sphere_subset_closure_component {n : ℕ} {c : EuclideanSpac
   by_cases hn : n = 0
   · subst hn
     have : IsEmpty (sphere c r) := ⟨fun x ↦ by
-      have hx := mem_sphere.mp x.2
-      rw [Subsingleton.elim x.1 c, dist_self] at hx
+      have hx := mem_sphere.mp x.property
+      rw [Subsingleton.elim x.val c, dist_self] at hx
       exact hr.ne hx⟩
     simp [range_eq_empty]
   · have hn1 : 1 ≤ n := Nat.pos_of_ne_zero hn
@@ -737,8 +742,8 @@ private lemma continuous_inj_sphere_restrict {n : ℕ} {c : EuclideanSpace ℝ (
     (hf_cont : ContinuousOn f (closedBall c r)) (hf_sphere : InjOn f (sphere c r)) :
     Continuous (fun x : sphere c r ↦ f x) ∧ Injective (fun x : sphere c r ↦ f x) ∧
       range (fun x : sphere c r ↦ f x) = f '' sphere c r :=
-  ⟨hf_cont.comp_continuous continuous_subtype_val (fun x ↦ sphere_subset_closedBall x.2),
-   fun x y hxy ↦ Subtype.ext (hf_sphere x.2 y.2 hxy),
+  ⟨hf_cont.comp_continuous continuous_subtypeVal (fun x ↦ sphere_subset_closedBall x.property),
+   fun x y hxy ↦ Subtype.ext (hf_sphere x.property y.property hxy),
    (image_eq_range f (sphere c r)).symm⟩
 
 private lemma isOpen_of_compl_sphere_component {n : ℕ} {c : EuclideanSpace ℝ (Fin n)} {r : ℝ}
@@ -819,13 +824,13 @@ private lemma isProperMap_ball_restrict_of_disjoint_sphere {n : ℕ} {c : Euclid
     (hD_disj : Disjoint D (f '' sphere c r))
     (hf_cont : ContinuousOn f (closedBall c r))
     (hsub : f '' ball c r ⊆ D)
-    (hg_cont : Continuous (fun x : ball c r ↦ (⟨f x, hsub ⟨x.1, x.2, rfl⟩⟩ : D))) :
-    IsProperMap (fun x : ball c r ↦ (⟨f x, hsub ⟨x.1, x.2, rfl⟩⟩ : D)) := by
-  let g : ball c r → D := fun x ↦ ⟨f x, hsub ⟨x.1, x.2, rfl⟩⟩
+    (hg_cont : Continuous (fun x : ball c r ↦ (⟨f x, hsub ⟨x.val, x.property, rfl⟩⟩ : D))) :
+    IsProperMap (fun x : ball c r ↦ (⟨f x, hsub ⟨x.val, x.property, rfl⟩⟩ : D)) := by
+  let g : ball c r → D := fun x ↦ ⟨f x, hsub ⟨x.val, x.property, rfl⟩⟩
   have : LocallyCompactSpace D := hD_open.locallyCompactSpace
   refine isProperMap_iff_isCompact_preimage.mpr ⟨hg_cont, fun K hK ↦ ?_⟩
   let K' : Set (EuclideanSpace ℝ (Fin n)) := Subtype.val '' K
-  have hK'_closed : IsClosed K' := (hK.image continuous_subtype_val).isClosed
+  have hK'_closed : IsClosed K' := (hK.image continuous_subtypeVal).isClosed
   let C : Set (EuclideanSpace ℝ (Fin n)) := closedBall c r ∩ f ⁻¹' K'
   have hC_comp : IsCompact C := (isCompact_closedBall c r).of_isClosed_subset
     (hf_cont.preimage_isClosed_of_isClosed isClosed_closedBall hK'_closed) inter_subset_left
@@ -835,7 +840,7 @@ private lemma isProperMap_ball_restrict_of_disjoint_sphere {n : ℕ} {c : Euclid
     have hx_s : x ∈ sphere c r := by
       rw [← closedBall_sdiff_ball]
       exact ⟨hx_cb, hx_nb⟩
-    exact hD_disj.notMem_of_mem_left y.2 ⟨x, hx_s, hy.symm⟩
+    exact hD_disj.notMem_of_mem_left y.property ⟨x, hx_s, hy.symm⟩
   have himg : Subtype.val '' (g ⁻¹' K) = C := by
     ext x
     constructor
@@ -856,11 +861,11 @@ private lemma bijective_ball_to_comp {n : ℕ} {c : EuclideanSpace ℝ (Fin n)} 
     {D : Set (EuclideanSpace ℝ (Fin n))} (hD_open : IsOpen D)
     (hD_disj : Disjoint D (f '' sphere c r)) (hsub : f '' ball c r ⊆ D)
     [SimplyConnectedSpace D] :
-    IsLocalHomeomorph (fun x : ball c r ↦ (⟨f x, hsub ⟨x.1, x.2, rfl⟩⟩ : D)) ∧
-      Bijective (fun x : ball c r ↦ (⟨f x, hsub ⟨x.1, x.2, rfl⟩⟩ : D)) := by
-  let g : ball c r → D := fun x ↦ ⟨f x, hsub ⟨x.1, x.2, rfl⟩⟩
+    IsLocalHomeomorph (fun x : ball c r ↦ (⟨f x, hsub ⟨x.val, x.property, rfl⟩⟩ : D)) ∧
+      Bijective (fun x : ball c r ↦ (⟨f x, hsub ⟨x.val, x.property, rfl⟩⟩ : D)) := by
+  let g : ball c r → D := fun x ↦ ⟨f x, hsub ⟨x.val, x.property, rfl⟩⟩
   have hg_cont : Continuous g :=
-    (hf_loc.continuous).subtype_mk (fun x ↦ hsub ⟨x.1, x.2, rfl⟩)
+    (hf_loc.continuous).subtype_mk (fun x ↦ hsub ⟨x.val, x.property, rfl⟩)
   have hg_loc : IsLocalHomeomorph g :=
     IsLocalHomeomorph.of_comp (g := Subtype.val) hf_loc
       hD_open.isOpenEmbedding_subtypeVal.isLocalHomeomorph hg_cont
@@ -976,26 +981,27 @@ hypotheses of Munkres' criterion, `f` restricts to a homeomorphism `Metric.ball 
   let hinj := injOn_closedBall_of_isLocalHomeomorph_of_injOn_sphere hr hf_cont hf_sphere hf_loc hD
     hDbdd
   let e : ball c r ≃ D :=
-    Equiv.ofBijective (fun x ↦ ⟨f x, himg ▸ ⟨x.1, x.2, rfl⟩⟩)
-      ⟨fun x y h ↦ Subtype.ext (hinj (ball_subset_closedBall x.2) (ball_subset_closedBall y.2)
+    Equiv.ofBijective (fun x ↦ ⟨f x, himg ▸ ⟨x.val, x.property, rfl⟩⟩)
+      ⟨fun x y h ↦
+        Subtype.ext (hinj (ball_subset_closedBall x.property) (ball_subset_closedBall y.property)
         (congrArg Subtype.val h)),
       fun ⟨y, hy⟩ ↦ by
         obtain ⟨x, hx, rfl⟩ := himg ▸ hy
         exact ⟨⟨x, hx⟩, rfl⟩⟩
   have hD_open : IsOpen D := by
     let h : sphere c r → EuclideanSpace ℝ (Fin n) := fun x ↦ f x
-    have hc : Continuous h := hf_cont.comp_continuous continuous_subtype_val
-      (fun x ↦ sphere_subset_closedBall x.2)
-    have hi : Injective h := fun x y hxy ↦ Subtype.ext (hf_sphere x.2 y.2 hxy)
+    have hc : Continuous h := hf_cont.comp_continuous continuous_subtypeVal
+      (fun x ↦ sphere_subset_closedBall x.property)
+    have hi : Injective h := fun x y hxy ↦ Subtype.ext (hf_sphere x.property y.property hxy)
     have hrange : range h = f '' sphere c r := (image_eq_range f (sphere c r)).symm
     have hD_eq := connectedComponentIn_compl_range_sphere_eq_filledHull_sdiff hr hc hi
       (hrange ▸ hD) hDbdd
     rw [hD_eq, hrange]
     have ho := isOpen_filledHull_sdiff_range_sphere hc
     rwa [hrange] at ho
-  let g : ball c r → D := fun x ↦ ⟨f x, himg ▸ ⟨x.1, x.2, rfl⟩⟩
+  let g : ball c r → D := fun x ↦ ⟨f x, himg ▸ ⟨x.val, x.property, rfl⟩⟩
   have hg_cont : Continuous g :=
-    (hf_loc.continuous).subtype_mk (fun x ↦ himg ▸ ⟨x.1, x.2, rfl⟩)
+    (hf_loc.continuous).subtype_mk (fun x ↦ himg ▸ ⟨x.val, x.property, rfl⟩)
   have hg_loc : IsLocalHomeomorph g :=
     IsLocalHomeomorph.of_comp (g := Subtype.val) hf_loc
       hD_open.isOpenEmbedding_subtypeVal.isLocalHomeomorph hg_cont
@@ -1030,11 +1036,12 @@ hypotheses of Munkres' criterion, `f` restricts to a homeomorphism
   have hinj := injOn_closedBall_of_isLocalHomeomorph_of_injOn_sphere hr hf_cont hf_sphere hf_loc hD
     hDbdd
   have : CompactSpace (closedBall c r) := isCompact_iff_compactSpace.mp (isCompact_closedBall c r)
-  let g : closedBall c r → f '' closedBall c r := fun x ↦ ⟨f x, ⟨x.1, x.2, rfl⟩⟩
+  let g : closedBall c r → f '' closedBall c r := fun x ↦ ⟨f x, ⟨x.val, x.property, rfl⟩⟩
   have hg_cont : Continuous g :=
-    (continuousOn_iff_continuous_domRestrict.mp hf_cont).subtype_mk (fun x ↦ ⟨x.1, x.2, rfl⟩)
+    (continuousOn_iff_continuous_domRestrict.mp hf_cont).subtype_mk (fun x ↦ ⟨x.val, x.property,
+      rfl⟩)
   have hg_bij : Bijective g :=
-    ⟨fun x y h ↦ Subtype.ext (hinj x.2 y.2 (congrArg Subtype.val h)),
+    ⟨fun x y h ↦ Subtype.ext (hinj x.property y.property (congrArg Subtype.val h)),
      fun ⟨y, hy⟩ ↦ by obtain ⟨x, hx, rfl⟩ := hy; exact ⟨⟨x, hx⟩, rfl⟩⟩
   (isHomeomorph_iff_continuous_bijective.mpr ⟨hg_cont, hg_bij⟩).homeomorph g
 

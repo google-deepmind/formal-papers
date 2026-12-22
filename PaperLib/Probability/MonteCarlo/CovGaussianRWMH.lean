@@ -40,6 +40,12 @@ minorization for covariance-adapted Gaussian random-walk Metropolis–Hastings (
 6. **Non-vacuity and sharpness witnesses**:
    `ProbabilityTheory.exists_covGaussianRWMHKernel_doeblin_witness` and
    `ProbabilityTheory.exists_tvDist_covGaussian_unbounded_without_lower_bound`.
+
+## References
+
+* Isambi S. Mbalawata, Simo Särkkä, Matti Vihola, Heikki Haario, *Adaptive Metropolis Algorithm
+  Using Variational Bayesian Adaptive Kalman Filter*, arXiv:1308.5875 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -1034,7 +1040,7 @@ theorem exists_tvDist_covGaussian_unbounded_without_lower_bound :
   have hg_pos : ∀ u ∈ Set.Icc (-1 : ℝ) 1, 0 < g₁ u - g₂ u := fun u hu ↦ by
     have hu2 : u ^ 2 ≤ 1 := by nlinarith [hu.1, hu.2]
     have h4 : (Real.exp (1 / 4 : ℝ)) ^ 4 < 2 ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; exact Real.exp_one_lt_d9.trans (by norm_num)
+      rw [← Real.exp_natCast_mul]; norm_num; exact Real.exp_one_lt_d9.trans (by norm_num)
     have he14 : Real.exp (1 / 4 : ℝ) < Real.sqrt 2 := by
       have hsq2 : (Real.exp (1 / 4 : ℝ)) ^ 2 < 2 := by nlinarith [Real.exp_pos (1 / 4 : ℝ)]
       have h2eq : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)

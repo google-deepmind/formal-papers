@@ -46,6 +46,12 @@ Birkhoff–James orthogonality criterion on finite `PiLp p (fun _ : ι ↦ ℝ)`
   `NormedSpace.exists_linearEquiv_not_preserves_birkhoffOrthogonal_pi_fin_two`,
   `NormedSpace.exists_linearEquiv_not_preserves_birkhoffOrthogonal_euclideanFinTwo`: positive
   scaled/unscaled inner-product witnesses and diagonal non-preserver sharpness witnesses.
+
+## References
+
+* Ljiljana Arambašić, Alexander Guterman, Bojan Kuzma, Rajna Rajić, Svetlana Zhilina, *What does
+  Birkhoff-James orthogonality know about the norm?*, arXiv:2109.09414 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

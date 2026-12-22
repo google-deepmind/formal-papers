@@ -289,7 +289,7 @@ private theorem exists_disjoint_fin_approx_hilbertCube {X : Type*} [MetricSpace 
     have hsep : ∃ δ₀ : ℝ, 0 < δ₀ ∧
         ∀ i j : Fin n, i ≠ j → ∀ a b : HilbertCube, δ₀ ≤ dist (g₀ i a) (g₀ j b) := by
       have hpair : ∀ p : {p : Fin n × Fin n // p.1 ≠ p.2},
-          ∃ r : ℝ, 0 < r ∧ ∀ a b : HilbertCube, r ≤ dist (g₀ p.1.1 a) (g₀ p.1.2 b) := by
+          ∃ r : ℝ, 0 < r ∧ ∀ a b : HilbertCube, r ≤ dist (g₀ p.val.1 a) (g₀ p.val.2 b) := by
         rintro ⟨⟨i, j⟩, hij⟩
         have hcont : Continuous (fun q : HilbertCube × HilbertCube ↦
             dist (g₀ i q.1) (g₀ j q.2)) :=
@@ -397,7 +397,7 @@ theorem hasTorunczykClosedDiscreteCellsProperty_of_compact_ar_disjointMaps {X : 
   have : Finite ι := finite_of_hasClosedDiscreteEmbedding_of_compactSpace hEmb
   obtain ⟨n, ⟨eι⟩⟩ := Finite.exists_equiv_fin ι
   obtain ⟨δ, hδ_pos, hδ⟩ := lebesgue_number_lemma_of_metric (c := fun U : 𝒰 ↦ (U : Set X))
-    isCompact_univ (fun U ↦ h𝒰_open U.1 U.2) fun x _ ↦ by
+    isCompact_univ (fun U ↦ h𝒰_open U.val U.property) fun x _ ↦ by
       have hx : x ∈ ⋃₀ 𝒰 := h𝒰_cov.symm ▸ Set.mem_univ x
       obtain ⟨U, hU, hxU⟩ := Set.mem_sUnion.mp hx
       exact Set.mem_iUnion.mpr ⟨⟨U, hU⟩, hxU⟩
@@ -457,55 +457,58 @@ private theorem exists_closedEmbedding_nat_of_metrizable_not_compact {X : Type*}
     exact ⟨k, hkM, hkF⟩
   let seq : ∀ n : ℕ, {a : Fin n → ℕ // StrictMono a ∧ Function.Injective (u ∘ a)} :=
     Nat.rec ⟨Fin.elim0, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩ fun n ih ↦ by
-      have hex := hnext (Set.range (u ∘ ih.1)) (Set.finite_range _) (Finset.univ.sup ih.1 + 1)
+      have hex := hnext (Set.range (u ∘ ih.val)) (Set.finite_range _) (Finset.univ.sup ih.val + 1)
       let k : ℕ := Classical.choose hex
-      have hkM : Finset.univ.sup ih.1 + 1 ≤ k := (Classical.choose_spec hex).1
-      have hkF : u k ∉ Set.range (u ∘ ih.1) := (Classical.choose_spec hex).2
-      have hlt_k : ∀ i : Fin n, ih.1 i < k := fun i ↦
-        lt_of_le_of_lt (Finset.le_sup (f := ih.1) (Finset.mem_univ i)) (Nat.lt_of_succ_le hkM)
-      refine ⟨Fin.snoc ih.1 k, ?_, ?_⟩
+      have hkM : Finset.univ.sup ih.val + 1 ≤ k := (Classical.choose_spec hex).1
+      have hkF : u k ∉ Set.range (u ∘ ih.val) := (Classical.choose_spec hex).2
+      have hlt_k : ∀ i : Fin n, ih.val i < k := fun i ↦
+        lt_of_le_of_lt (Finset.le_sup (f := ih.val) (Finset.mem_univ i)) (Nat.lt_of_succ_le hkM)
+      refine ⟨Fin.snoc ih.val k, ?_, ?_⟩
       · intro i j hij
         refine Fin.lastCases (fun hij' ↦ absurd hij' (not_lt.mpr (Fin.le_last j)))
           (fun i' hij' ↦ Fin.lastCases
             (fun _ ↦ by simpa only [Fin.snoc_castSucc, Fin.snoc_last] using hlt_k i')
             (fun j' hij'' ↦ by
-              simpa only [Fin.snoc_castSucc] using ih.2.1 (Fin.castSucc_lt_castSucc_iff.mp hij''))
+              simpa only [Fin.snoc_castSucc] using ih.property.1
+                  (Fin.castSucc_lt_castSucc_iff.mp hij''))
             j hij') i hij
       · intro i j hij
         refine Fin.lastCases
           (fun hij' ↦ Fin.lastCases (fun _ ↦ rfl) (fun j' hij'' ↦ by
-            have : u k = u (ih.1 j') := by
+            have : u k = u (ih.val j') := by
               simpa only [Function.comp_apply, Fin.snoc_last, Fin.snoc_castSucc] using hij''
             exact absurd ⟨j', this.symm⟩ hkF) j hij')
           (fun i' hij' ↦ Fin.lastCases (fun hij'' ↦ by
-            have : u (ih.1 i') = u k := by
+            have : u (ih.val i') = u k := by
               simpa only [Function.comp_apply, Fin.snoc_last, Fin.snoc_castSucc] using hij''
             exact absurd ⟨i', this⟩ hkF) (fun j' hij'' ↦ by
-              have hEq : u (ih.1 i') = u (ih.1 j') := by
+              have hEq : u (ih.val i') = u (ih.val j') := by
                 simpa only [Function.comp_apply, Fin.snoc_castSucc] using hij''
-              exact congr_arg Fin.castSucc (ih.2.2 hEq)) j hij') i hij
-  have hseq_ext : ∀ (n : ℕ) (i : Fin n), (seq (n + 1)).1 i.castSucc = (seq n).1 i := fun n i ↦ by
+              exact congr_arg Fin.castSucc (ih.property.2 hEq)) j hij') i hij
+  have hseq_ext : ∀ (n : ℕ) (i : Fin n), (seq (n + 1)).val i.castSucc = (seq n).val i :=
+      fun n i ↦ by
     dsimp only [seq]
     exact Fin.snoc_castSucc _ _ i
   have hseq_agree : ∀ (m n : ℕ) (h : m ≤ n),
-      (seq (n + 1)).1 ⟨m, Nat.lt_succ_of_le h⟩ = (seq (m + 1)).1 (Fin.last m) := by
+      (seq (n + 1)).val ⟨m, Nat.lt_succ_of_le h⟩ = (seq (m + 1)).val (Fin.last m) := by
     intro m n h
     refine Nat.le_induction rfl (fun k hk ih ↦ ?_) n h
     have h1 : (⟨m, Nat.lt_succ_of_le (Nat.le_succ_of_le hk)⟩ : Fin (k + 1 + 1)) =
         Fin.castSucc (⟨m, Nat.lt_succ_of_le hk⟩ : Fin (k + 1)) := rfl
     rw [h1, hseq_ext (k + 1), ih]
-  let β : ℕ → ℕ := fun m ↦ (seq (m + 1)).1 (Fin.last m)
+  let β : ℕ → ℕ := fun m ↦ (seq (m + 1)).val (Fin.last m)
   have hβ_mono : StrictMono β := fun m n hmn ↦ by
-    rw [show β m = (seq (n + 1)).1 ⟨m, Nat.lt_succ_of_le hmn.le⟩ from (hseq_agree m n hmn.le).symm]
-    exact (seq (n + 1)).2.1
+    rw [show β m =
+        (seq (n + 1)).val ⟨m, Nat.lt_succ_of_le hmn.le⟩ from (hseq_agree m n hmn.le).symm]
+    exact (seq (n + 1)).property.1
       (show (⟨m, Nat.lt_succ_of_le hmn.le⟩ : Fin (n + 1)) < Fin.last n from hmn)
   let e₀ : ℕ → X := u ∘ β
   have he₀_lt_ne : ∀ m n : ℕ, m < n → e₀ m ≠ e₀ n := fun m n hmn heq ↦ by
-    have hm_eq : (seq (n + 1)).1 ⟨m, Nat.lt_succ_of_le hmn.le⟩ = β m := hseq_agree m n hmn.le
-    have hcomp : (u ∘ (seq (n + 1)).1) ⟨m, Nat.lt_succ_of_le hmn.le⟩ =
-        (u ∘ (seq (n + 1)).1) (Fin.last n) := by
+    have hm_eq : (seq (n + 1)).val ⟨m, Nat.lt_succ_of_le hmn.le⟩ = β m := hseq_agree m n hmn.le
+    have hcomp : (u ∘ (seq (n + 1)).val) ⟨m, Nat.lt_succ_of_le hmn.le⟩ =
+        (u ∘ (seq (n + 1)).val) (Fin.last n) := by
       simpa only [Function.comp_apply, e₀, β, hm_eq] using heq
-    exact (Nat.ne_of_lt hmn) (congr_arg Fin.val ((seq (n + 1)).2.2 hcomp))
+    exact (Nat.ne_of_lt hmn) (congr_arg Fin.val ((seq (n + 1)).property.2 hcomp))
   have he₀_inj : Function.Injective e₀ := fun m n heq ↦ by
     by_contra hne
     rcases lt_or_gt_of_ne hne with hmn | hnm
@@ -521,16 +524,16 @@ private theorem exists_closedEmbedding_nat_of_metrizable_not_compact {X : Type*}
   by_cases hbdd : ∃ B : ℕ, ∀ k : ℕ, m k ≤ B
   · obtain ⟨B, hB⟩ := hbdd
     obtain ⟨n₀, hn₀_inf⟩ := Finite.exists_infinite_fiber (fun k ↦ (⟨m k, hB k⟩ : Set.Iic B))
-    have hset_inf : {k : ℕ | m k = n₀.1}.Infinite := by
+    have hset_inf : {k : ℕ | m k = n₀.val}.Infinite := by
       simpa [Set.preimage, Subtype.ext_iff] using Set.infinite_coe_iff.mp hn₀_inf
     obtain ⟨k₀, hk₀⟩ := hset_inf.nonempty
     obtain ⟨ψ, hψ_mono, hψ_mem⟩ := exists_strictMono_mem_of_infinite hset_inf
-    have hconst : y ∘ ψ = fun _ ↦ e₀ n₀.1 := funext fun r ↦ by
-      have hr : m (ψ r) = n₀.1 := hψ_mem r
+    have hconst : y ∘ ψ = fun _ ↦ e₀ n₀.val := funext fun r ↦ by
+      have hr : m (ψ r) = n₀.val := hψ_mem r
       simp only [Function.comp_apply, ← hmy (ψ r), hr]
-    have hx_eq : x = e₀ n₀.1 := tendsto_nhds_unique (hlim.comp hψ_mono.tendsto_atTop)
+    have hx_eq : x = e₀ n₀.val := tendsto_nhds_unique (hlim.comp hψ_mono.tendsto_atTop)
       (by rw [hconst]; exact tendsto_const_nhds)
-    exact ⟨n₀.1, hk₀ ▸ hmS k₀, hx_eq.symm⟩
+    exact ⟨n₀.val, hk₀ ▸ hmS k₀, hx_eq.symm⟩
   · push Not at hbdd
     have hstep : ∀ K B : ℕ, ∃ k : ℕ, K < k ∧ B < m k := fun K B ↦ by
       let B' : ℕ := max B ((Finset.range (K + 1)).sup m)

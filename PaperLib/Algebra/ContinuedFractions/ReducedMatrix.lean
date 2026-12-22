@@ -38,6 +38,11 @@ fractions, and the semigroup and intrinsic entry characterization of reduced `GL
 - **Witnesses**: `GenContFract.cfMatrixProd_one_two_witness`,
   `GenContFract.not_isReducedMatrix_one_witness`,
   `GenContFract.oddRegularCF_seven_fifths_witness`.
+
+## References
+
+* Vladimir V. Kisil, *Remark on Continued Fractions, Moebius Transformations and Cycles*,
+  arXiv:1412.1457 (2014) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

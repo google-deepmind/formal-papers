@@ -71,6 +71,11 @@ two-sample permutation tests:
   `ProbabilityTheory.tendsto_graphMaxDegreeRatio_starGraphWeightMatrix_atTop`,
   `ProbabilityTheory.graphDoubleCenteredMatrix_starGraphWeightMatrix`.
 - `ProbabilityTheory.map_norm_sq_multivariateGaussian_one`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

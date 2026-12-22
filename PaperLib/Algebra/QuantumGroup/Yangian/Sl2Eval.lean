@@ -32,6 +32,12 @@ and verifies that `(sl2H 0, sl2E 0, sl2F 0)` forms a canonical `IsSl2Triple` ins
   `Yangian.Sl2EvalModule.sl2H_one_basis_zero`, `Yangian.Sl2EvalModule.sl2H_one_basis_one`:
   specialized $m = 1$ actions on $W_1(a)$.
 * `Yangian.isSl2Triple_sl2`: `IsSl2Triple (sl2H 0) (sl2E 0) (sl2F 0)` inside `YangianSl2`.
+
+## References
+
+* Yikun Zhou, Yilan Tan, Limeng Xia, *Simple weight modules for Yangian
+  $\operatorname{Y}(\mathfrak{sl}_{2})$*, arXiv:2207.04432 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -116,18 +122,18 @@ instance : Nontrivial (Sl2EvalModule m a) :=
   ⟨⟨basis m a 0, 0, basis_ne_zero 0⟩⟩
 
 private noncomputable def xpOnBasis (k : ℕ) (s : Fin (m + 1)) : Sl2EvalModule m a :=
-  if hs : s.1 + 1 < m + 1 then
-    (((s.1 : ℂ) + a) ^ k * ((s.1 : ℂ) + 1)) • basis m a ⟨s.1 + 1, hs⟩
+  if hs : s.val + 1 < m + 1 then
+    (((s.val : ℂ) + a) ^ k * ((s.val : ℂ) + 1)) • basis m a ⟨s.val + 1, hs⟩
   else 0
 
 private noncomputable def xmOnBasis (k : ℕ) (s : Fin (m + 1)) : Sl2EvalModule m a :=
-  if hs : 0 < s.1 then
-    (((s.1 : ℂ) + a - 1) ^ k * ((m : ℂ) - (s.1 : ℂ) + 1)) • basis m a ⟨s.1 - 1, by omega⟩
+  if hs : 0 < s.val then
+    (((s.val : ℂ) + a - 1) ^ k * ((m : ℂ) - (s.val : ℂ) + 1)) • basis m a ⟨s.val - 1, by omega⟩
   else 0
 
 private def hCoeff (m : ℕ) (a : ℂ) (k : ℕ) (s : Fin (m + 1)) : ℂ :=
-  ((s.1 : ℂ) + a - 1) ^ k * (s.1 : ℂ) * ((m : ℂ) - (s.1 : ℂ) + 1) -
-    ((s.1 : ℂ) + a) ^ k * ((s.1 : ℂ) + 1) * ((m : ℂ) - (s.1 : ℂ))
+  ((s.val : ℂ) + a - 1) ^ k * (s.val : ℂ) * ((m : ℂ) - (s.val : ℂ) + 1) -
+    ((s.val : ℂ) + a) ^ k * ((s.val : ℂ) + 1) * ((m : ℂ) - (s.val : ℂ))
 
 private noncomputable def hOnBasis (k : ℕ) (s : Fin (m + 1)) : Sl2EvalModule m a :=
   hCoeff m a k s • basis m a s
@@ -157,19 +163,19 @@ private lemma basis_ext {f g : Module.End ℂ (Sl2EvalModule m a)}
   rw [stdBasis_apply]
   exact h s
 
-private lemma hCoeff_zero (s : Fin (m + 1)) : hCoeff m a 0 s = 2 * (s.1 : ℂ) - (m : ℂ) := by
+private lemma hCoeff_zero (s : Fin (m + 1)) : hCoeff m a 0 s = 2 * (s.val : ℂ) - (m : ℂ) := by
   simp only [hCoeff, pow_zero, one_mul]
   ring
 
 private lemma hCoeff_succ_sub (k : ℕ) (s : Fin (m + 1)) :
-    hCoeff m a (k + 1) s - ((s.1 : ℂ) + a) * hCoeff m a k s =
-      -((s.1 : ℂ) + a - 1) ^ k * (s.1 : ℂ) * ((m : ℂ) - (s.1 : ℂ) + 1) := by
+    hCoeff m a (k + 1) s - ((s.val : ℂ) + a) * hCoeff m a k s =
+      -((s.val : ℂ) + a - 1) ^ k * (s.val : ℂ) * ((m : ℂ) - (s.val : ℂ) + 1) := by
   simp only [hCoeff, pow_succ']
   ring
 
 private lemma hCoeff_succ_sub_prev (k : ℕ) (s : Fin (m + 1)) :
-    hCoeff m a (k + 1) s - ((s.1 : ℂ) + a - 1) * hCoeff m a k s =
-      -((s.1 : ℂ) + a) ^ k * ((s.1 : ℂ) + 1) * ((m : ℂ) - (s.1 : ℂ)) := by
+    hCoeff m a (k + 1) s - ((s.val : ℂ) + a - 1) * hCoeff m a k s =
+      -((s.val : ℂ) + a) ^ k * ((s.val : ℂ) + 1) * ((m : ℂ) - (s.val : ℂ)) := by
   simp only [hCoeff, pow_succ']
   ring
 
@@ -194,7 +200,7 @@ noncomputable def evalAlgHom : YangianSl2 →ₐ[ℂ] Module.End ℂ (Sl2EvalMod
       simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
         hEnd_basis, xmEnd_basis, hOnBasis, xmOnBasis]
       split_ifs with hs
-      · have hs1 : ((s.1 - 1 : ℕ) : ℂ) = (s.1 : ℂ) - 1 := by
+      · have hs1 : ((s.val - 1 : ℕ) : ℂ) = (s.val : ℂ) - 1 := by
           rw [Nat.cast_sub (by omega), Nat.cast_one]
         simp only [map_smul, hEnd_basis, xmEnd_basis, hOnBasis, xmOnBasis, hs, ↓reduceDIte,
           smul_smul, hCoeff_zero, hs1]
@@ -207,132 +213,132 @@ noncomputable def evalAlgHom : YangianSl2 →ₐ[ℂ] Module.End ℂ (Sl2EvalMod
       simp only [LinearMap.sub_apply, LinearMap.add_apply, mul_apply_eq_comp,
         hEnd_basis, xpEnd_basis, hOnBasis, xpOnBasis]
       split_ifs with hs
-      · have hc : ((j.1 + 1 : ℕ) : ℂ) = (j.1 : ℂ) + 1 := by simp
+      · have hc : ((j.val + 1 : ℕ) : ℂ) = (j.val : ℂ) + 1 := by simp
         simp only [map_smul, hEnd_basis, xpEnd_basis, hOnBasis, xpOnBasis, hs, ↓reduceDIte,
           smul_smul]
         rw [← sub_smul, ← sub_smul, ← sub_smul, ← add_smul]
         congr 1
-        have hs1 := hCoeff_succ_sub (m := m) (a := a) r ⟨j.1 + 1, hs⟩
+        have hs1 := hCoeff_succ_sub (m := m) (a := a) r ⟨j.val + 1, hs⟩
         have hs0 := hCoeff_succ_sub (m := m) (a := a) r j
         dsimp only at hs1
         rw [hc] at hs1
-        have hlin : (hCoeff m a (r + 1) ⟨j.1 + 1, hs⟩ - ((j.1 : ℂ) + a) *
-              hCoeff m a r ⟨j.1 + 1, hs⟩) -
-            (hCoeff m a (r + 1) j - ((j.1 : ℂ) + a) * hCoeff m a r j) =
-            (hCoeff m a r ⟨j.1 + 1, hs⟩ + hCoeff m a r j) := by
-          have h1' : hCoeff m a (r + 1) ⟨j.1 + 1, hs⟩ - ((j.1 : ℂ) + a) *
-              hCoeff m a r ⟨j.1 + 1, hs⟩ =
-              hCoeff m a r ⟨j.1 + 1, hs⟩ -
-                ((j.1 : ℂ) + 1 + a - 1) ^ r * ((j.1 : ℂ) + 1) *
-                  ((m : ℂ) - ((j.1 : ℂ) + 1) + 1) := by
+        have hlin : (hCoeff m a (r + 1) ⟨j.val + 1, hs⟩ - ((j.val : ℂ) + a) *
+              hCoeff m a r ⟨j.val + 1, hs⟩) -
+            (hCoeff m a (r + 1) j - ((j.val : ℂ) + a) * hCoeff m a r j) =
+            (hCoeff m a r ⟨j.val + 1, hs⟩ + hCoeff m a r j) := by
+          have h1' : hCoeff m a (r + 1) ⟨j.val + 1, hs⟩ - ((j.val : ℂ) + a) *
+              hCoeff m a r ⟨j.val + 1, hs⟩ =
+              hCoeff m a r ⟨j.val + 1, hs⟩ -
+                ((j.val : ℂ) + 1 + a - 1) ^ r * ((j.val : ℂ) + 1) *
+                  ((m : ℂ) - ((j.val : ℂ) + 1) + 1) := by
             linear_combination hs1
           rw [h1', hs0]
           simp only [hCoeff, hc]
           ring
-        calc ((j.1 : ℂ) + a) ^ s * ((j.1 : ℂ) + 1) * hCoeff m a (r + 1) ⟨j.1 + 1, hs⟩ -
-              hCoeff m a (r + 1) j * (((j.1 : ℂ) + a) ^ s * ((j.1 : ℂ) + 1)) -
-            (((j.1 : ℂ) + a) ^ (s + 1) * ((j.1 : ℂ) + 1) * hCoeff m a r ⟨j.1 + 1, hs⟩ -
-              hCoeff m a r j * (((j.1 : ℂ) + a) ^ (s + 1) * ((j.1 : ℂ) + 1)))
-          _ = ((j.1 : ℂ) + a) ^ s * ((j.1 : ℂ) + 1) *
-                ((hCoeff m a (r + 1) ⟨j.1 + 1, hs⟩ - ((j.1 : ℂ) + a) *
-                  hCoeff m a r ⟨j.1 + 1, hs⟩) -
-                (hCoeff m a (r + 1) j - ((j.1 : ℂ) + a) * hCoeff m a r j)) := by
+        calc ((j.val : ℂ) + a) ^ s * ((j.val : ℂ) + 1) * hCoeff m a (r + 1) ⟨j.val + 1, hs⟩ -
+              hCoeff m a (r + 1) j * (((j.val : ℂ) + a) ^ s * ((j.val : ℂ) + 1)) -
+            (((j.val : ℂ) + a) ^ (s + 1) * ((j.val : ℂ) + 1) * hCoeff m a r ⟨j.val + 1, hs⟩ -
+              hCoeff m a r j * (((j.val : ℂ) + a) ^ (s + 1) * ((j.val : ℂ) + 1)))
+          _ = ((j.val : ℂ) + a) ^ s * ((j.val : ℂ) + 1) *
+                ((hCoeff m a (r + 1) ⟨j.val + 1, hs⟩ - ((j.val : ℂ) + a) *
+                  hCoeff m a r ⟨j.val + 1, hs⟩) -
+                (hCoeff m a (r + 1) j - ((j.val : ℂ) + a) * hCoeff m a r j)) := by
               rw [pow_succ']; ring
-          _ = ((j.1 : ℂ) + a) ^ s * ((j.1 : ℂ) + 1) *
-                (hCoeff m a r ⟨j.1 + 1, hs⟩ + hCoeff m a r j) := by rw [hlin]
-          _ = ((j.1 : ℂ) + a) ^ s * ((j.1 : ℂ) + 1) * hCoeff m a r ⟨j.1 + 1, hs⟩ +
-                hCoeff m a r j * (((j.1 : ℂ) + a) ^ s * ((j.1 : ℂ) + 1)) := by ring
+          _ = ((j.val : ℂ) + a) ^ s * ((j.val : ℂ) + 1) *
+                (hCoeff m a r ⟨j.val + 1, hs⟩ + hCoeff m a r j) := by rw [hlin]
+          _ = ((j.val : ℂ) + a) ^ s * ((j.val : ℂ) + 1) * hCoeff m a r ⟨j.val + 1, hs⟩ +
+                hCoeff m a r j * (((j.val : ℂ) + a) ^ s * ((j.val : ℂ) + 1)) := by ring
       · simp [xpEnd_basis, xpOnBasis, hs])
     (fun r s ↦ basis_ext fun j ↦ by
       simp only [LinearMap.sub_apply, LinearMap.add_apply, mul_apply_eq_comp,
         LinearMap.neg_apply, hEnd_basis, xmEnd_basis, hOnBasis, xmOnBasis]
       split_ifs with hs
-      · have hc : ((j.1 - 1 : ℕ) : ℂ) = (j.1 : ℂ) - 1 := by
+      · have hc : ((j.val - 1 : ℕ) : ℂ) = (j.val : ℂ) - 1 := by
           rw [Nat.cast_sub (by omega), Nat.cast_one]
         simp only [map_smul, hEnd_basis, xmEnd_basis, hOnBasis, xmOnBasis, hs, ↓reduceDIte,
           smul_smul]
         rw [← sub_smul, ← sub_smul, ← sub_smul, ← add_smul, ← neg_smul]
         congr 1
-        have hs1 := hCoeff_succ_sub_prev (m := m) (a := a) r ⟨j.1 - 1, by omega⟩
+        have hs1 := hCoeff_succ_sub_prev (m := m) (a := a) r ⟨j.val - 1, by omega⟩
         have hs0 := hCoeff_succ_sub_prev (m := m) (a := a) r j
         dsimp only at hs1
         rw [hc] at hs1
-        have hlin : hCoeff m a (r + 1) ⟨j.1 - 1, by omega⟩ - ((j.1 : ℂ) + a - 1) *
-              hCoeff m a r ⟨j.1 - 1, by omega⟩ -
-            (hCoeff m a (r + 1) j - ((j.1 : ℂ) + a - 1) * hCoeff m a r j) =
-            -(hCoeff m a r ⟨j.1 - 1, by omega⟩ + hCoeff m a r j) := by
-          have h1' : hCoeff m a (r + 1) ⟨j.1 - 1, by omega⟩ - ((j.1 : ℂ) + a - 1) *
-              hCoeff m a r ⟨j.1 - 1, by omega⟩ =
-              -hCoeff m a r ⟨j.1 - 1, by omega⟩ -
-                ((j.1 : ℂ) - 1 + a) ^ r * ((j.1 : ℂ) - 1 + 1) *
-                  ((m : ℂ) - ((j.1 : ℂ) - 1)) := by
+        have hlin : hCoeff m a (r + 1) ⟨j.val - 1, by omega⟩ - ((j.val : ℂ) + a - 1) *
+              hCoeff m a r ⟨j.val - 1, by omega⟩ -
+            (hCoeff m a (r + 1) j - ((j.val : ℂ) + a - 1) * hCoeff m a r j) =
+            -(hCoeff m a r ⟨j.val - 1, by omega⟩ + hCoeff m a r j) := by
+          have h1' : hCoeff m a (r + 1) ⟨j.val - 1, by omega⟩ - ((j.val : ℂ) + a - 1) *
+              hCoeff m a r ⟨j.val - 1, by omega⟩ =
+              -hCoeff m a r ⟨j.val - 1, by omega⟩ -
+                ((j.val : ℂ) - 1 + a) ^ r * ((j.val : ℂ) - 1 + 1) *
+                  ((m : ℂ) - ((j.val : ℂ) - 1)) := by
             linear_combination hs1
           rw [h1', hs0]
           simp only [hCoeff, hc]
           ring
-        calc ((j.1 : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.1 : ℂ) + 1) *
-                hCoeff m a (r + 1) ⟨j.1 - 1, by omega⟩ -
-              hCoeff m a (r + 1) j * (((j.1 : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.1 : ℂ) + 1)) -
-            (((j.1 : ℂ) + a - 1) ^ (s + 1) * ((m : ℂ) - (j.1 : ℂ) + 1) *
-                hCoeff m a r ⟨j.1 - 1, by omega⟩ -
-              hCoeff m a r j * (((j.1 : ℂ) + a - 1) ^ (s + 1) * ((m : ℂ) - (j.1 : ℂ) + 1)))
-          _ = ((j.1 : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.1 : ℂ) + 1) *
-                (hCoeff m a (r + 1) ⟨j.1 - 1, by omega⟩ - ((j.1 : ℂ) + a - 1) *
-                  hCoeff m a r ⟨j.1 - 1, by omega⟩ -
-                (hCoeff m a (r + 1) j - ((j.1 : ℂ) + a - 1) * hCoeff m a r j)) := by
+        calc ((j.val : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.val : ℂ) + 1) *
+                hCoeff m a (r + 1) ⟨j.val - 1, by omega⟩ -
+              hCoeff m a (r + 1) j * (((j.val : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.val : ℂ) + 1)) -
+            (((j.val : ℂ) + a - 1) ^ (s + 1) * ((m : ℂ) - (j.val : ℂ) + 1) *
+                hCoeff m a r ⟨j.val - 1, by omega⟩ -
+              hCoeff m a r j * (((j.val : ℂ) + a - 1) ^ (s + 1) * ((m : ℂ) - (j.val : ℂ) + 1)))
+          _ = ((j.val : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.val : ℂ) + 1) *
+                (hCoeff m a (r + 1) ⟨j.val - 1, by omega⟩ - ((j.val : ℂ) + a - 1) *
+                  hCoeff m a r ⟨j.val - 1, by omega⟩ -
+                (hCoeff m a (r + 1) j - ((j.val : ℂ) + a - 1) * hCoeff m a r j)) := by
               rw [pow_succ']; ring
-          _ = ((j.1 : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.1 : ℂ) + 1) *
-                (-(hCoeff m a r ⟨j.1 - 1, by omega⟩ + hCoeff m a r j)) := by rw [hlin]
-          _ = -(((j.1 : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.1 : ℂ) + 1) *
-                  hCoeff m a r ⟨j.1 - 1, by omega⟩ +
-                hCoeff m a r j * (((j.1 : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.1 : ℂ) + 1))) := by
+          _ = ((j.val : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.val : ℂ) + 1) *
+                (-(hCoeff m a r ⟨j.val - 1, by omega⟩ + hCoeff m a r j)) := by rw [hlin]
+          _ = -(((j.val : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.val : ℂ) + 1) *
+                  hCoeff m a r ⟨j.val - 1, by omega⟩ +
+                hCoeff m a r j * (((j.val : ℂ) + a - 1) ^ s * ((m : ℂ) - (j.val : ℂ) + 1))) := by
               ring
       · simp [xmEnd_basis, xmOnBasis, hs])
     (fun k l ↦ basis_ext fun s ↦ by
       simp only [LinearMap.sub_apply, mul_apply_eq_comp, xpEnd_basis, xmEnd_basis,
         hEnd_basis, xpOnBasis, xmOnBasis, hOnBasis]
-      by_cases hs0 : 0 < s.1 <;> by_cases hsm : s.1 + 1 < m + 1
-      · have h1 : s.1 - 1 + 1 < m + 1 := by omega
-        have h2 : 0 < s.1 + 1 := by omega
-        have hb1 : (⟨s.1 - 1 + 1, h1⟩ : Fin (m + 1)) = s := Fin.ext (by dsimp; omega)
-        have hb2 : (⟨s.1 + 1 - 1, by omega⟩ : Fin (m + 1)) = s := Fin.ext (by dsimp)
-        have hc1 : ((s.1 - 1 : ℕ) : ℂ) = (s.1 : ℂ) - 1 := by
+      by_cases hs0 : 0 < s.val <;> by_cases hsm : s.val + 1 < m + 1
+      · have h1 : s.val - 1 + 1 < m + 1 := by omega
+        have h2 : 0 < s.val + 1 := by omega
+        have hb1 : (⟨s.val - 1 + 1, h1⟩ : Fin (m + 1)) = s := Fin.ext (by dsimp; omega)
+        have hb2 : (⟨s.val + 1 - 1, by omega⟩ : Fin (m + 1)) = s := Fin.ext (by dsimp)
+        have hc1 : ((s.val - 1 : ℕ) : ℂ) = (s.val : ℂ) - 1 := by
           rw [Nat.cast_sub (by omega), Nat.cast_one]
-        have hc2 : ((s.1 + 1 : ℕ) : ℂ) = (s.1 : ℂ) + 1 := by simp
+        have hc2 : ((s.val + 1 : ℕ) : ℂ) = (s.val : ℂ) + 1 := by simp
         simp only [hs0, hsm, h1, h2, ↓reduceDIte, xpEnd_basis, xmEnd_basis, xpOnBasis, xmOnBasis,
           map_smul, smul_smul, hc1, hc2, hb1, hb2]
         rw [← sub_smul]
         congr 1
         simp only [hCoeff, pow_add]
         ring
-      · have hm_eq : s.1 = m := by omega
-        have h1 : s.1 - 1 + 1 < m + 1 := by omega
-        have hb1 : (⟨s.1 - 1 + 1, h1⟩ : Fin (m + 1)) = s := Fin.ext (by dsimp; omega)
-        have hc1 : ((s.1 - 1 : ℕ) : ℂ) = (s.1 : ℂ) - 1 := by
+      · have hm_eq : s.val = m := by omega
+        have h1 : s.val - 1 + 1 < m + 1 := by omega
+        have hb1 : (⟨s.val - 1 + 1, h1⟩ : Fin (m + 1)) = s := Fin.ext (by dsimp; omega)
+        have hc1 : ((s.val - 1 : ℕ) : ℂ) = (s.val : ℂ) - 1 := by
           rw [Nat.cast_sub (by omega), Nat.cast_one]
         simp only [hs0, hsm, h1, ↓reduceDIte, xpEnd_basis, xpOnBasis,
           map_smul, map_zero, sub_zero, smul_smul, hc1, hb1]
         congr 1
         simp only [hCoeff, hm_eq, pow_add]
         ring
-      · have hs_eq : s.1 = 0 := by omega
-        have h2 : 0 < s.1 + 1 := by omega
-        have hb2 : (⟨s.1 + 1 - 1, by omega⟩ : Fin (m + 1)) = s := Fin.ext (by dsimp)
-        have hc2 : ((s.1 + 1 : ℕ) : ℂ) = (s.1 : ℂ) + 1 := by simp
+      · have hs_eq : s.val = 0 := by omega
+        have h2 : 0 < s.val + 1 := by omega
+        have hb2 : (⟨s.val + 1 - 1, by omega⟩ : Fin (m + 1)) = s := Fin.ext (by dsimp)
+        have hc2 : ((s.val + 1 : ℕ) : ℂ) = (s.val : ℂ) + 1 := by simp
         simp only [hs0, hsm, h2, ↓reduceDIte, xmEnd_basis, xmOnBasis,
           map_smul, map_zero, zero_sub, smul_smul, hc2, hb2, ← neg_smul]
         congr 1
         simp only [hCoeff, hs_eq, pow_add]
         ring
       · have hm0 : m = 0 := by omega
-        have hs0' : s.1 = 0 := by omega
+        have hs0' : s.val = 0 := by omega
         simp [hCoeff, hm0, hs0'])
     (fun k l ↦ basis_ext fun s ↦ by
       simp only [LinearMap.sub_apply, LinearMap.add_apply, mul_apply_eq_comp,
         xpEnd_basis, xpOnBasis]
-      by_cases hs1 : s.1 + 1 < m + 1
-      · by_cases hs2 : s.1 + 1 + 1 < m + 1
-        · have hc : ((s.1 + 1 : ℕ) : ℂ) = (s.1 : ℂ) + 1 := by simp
+      by_cases hs1 : s.val + 1 < m + 1
+      · by_cases hs2 : s.val + 1 + 1 < m + 1
+        · have hc : ((s.val + 1 : ℕ) : ℂ) = (s.val : ℂ) + 1 := by simp
           simp only [hs1, hs2, ↓reduceDIte, map_smul, xpEnd_basis, xpOnBasis, smul_smul, hc]
           rw [← sub_smul, ← sub_smul, ← sub_smul, ← add_smul]
           congr 1
@@ -343,9 +349,9 @@ noncomputable def evalAlgHom : YangianSl2 →ₐ[ℂ] Module.End ℂ (Sl2EvalMod
     (fun k l ↦ basis_ext fun s ↦ by
       simp only [LinearMap.sub_apply, LinearMap.add_apply, mul_apply_eq_comp,
         LinearMap.neg_apply, xmEnd_basis, xmOnBasis]
-      by_cases hs1 : 0 < s.1
-      · by_cases hs2 : 0 < s.1 - 1
-        · have hc : ((s.1 - 1 : ℕ) : ℂ) = (s.1 : ℂ) - 1 := by
+      by_cases hs1 : 0 < s.val
+      · by_cases hs2 : 0 < s.val - 1
+        · have hc : ((s.val - 1 : ℕ) : ℂ) = (s.val : ℂ) - 1 := by
             rw [Nat.cast_sub (by omega), Nat.cast_one]
           simp only [hs1, hs2, ↓reduceDIte, map_smul, xmEnd_basis, xmOnBasis, smul_smul, hc]
           rw [← sub_smul, ← sub_smul, ← sub_smul, ← add_smul, ← neg_smul]
@@ -366,24 +372,24 @@ instance : IsScalarTower ℂ YangianSl2 (Sl2EvalModule m a) where
 
 theorem sl2E_smul_basis (k : ℕ) (s : Fin (m + 1)) :
     sl2E k • basis m a s =
-      if hs : s.1 + 1 < m + 1 then
-        (((s.1 : ℂ) + a) ^ k * ((s.1 : ℂ) + 1)) • basis m a ⟨s.1 + 1, hs⟩
+      if hs : s.val + 1 < m + 1 then
+        (((s.val : ℂ) + a) ^ k * ((s.val : ℂ) + 1)) • basis m a ⟨s.val + 1, hs⟩
       else 0 := by
   change (evalAlgHom (m := m) (a := a) (sl2E k)) (basis m a s) = _
   simp [evalAlgHom, xpEnd_basis, xpOnBasis]
 
 theorem sl2F_smul_basis (k : ℕ) (s : Fin (m + 1)) :
     sl2F k • basis m a s =
-      if hs : 0 < s.1 then
-        (((s.1 : ℂ) + a - 1) ^ k * ((m : ℂ) - (s.1 : ℂ) + 1)) • basis m a ⟨s.1 - 1, by omega⟩
+      if hs : 0 < s.val then
+        (((s.val : ℂ) + a - 1) ^ k * ((m : ℂ) - (s.val : ℂ) + 1)) • basis m a ⟨s.val - 1, by omega⟩
       else 0 := by
   change (evalAlgHom (m := m) (a := a) (sl2F k)) (basis m a s) = _
   simp [evalAlgHom, xmEnd_basis, xmOnBasis]
 
 theorem sl2H_smul_basis (k : ℕ) (s : Fin (m + 1)) :
     sl2H k • basis m a s =
-      (((s.1 : ℂ) + a - 1) ^ k * (s.1 : ℂ) * ((m : ℂ) - (s.1 : ℂ) + 1) -
-        ((s.1 : ℂ) + a) ^ k * ((s.1 : ℂ) + 1) * ((m : ℂ) - (s.1 : ℂ))) • basis m a s := by
+      (((s.val : ℂ) + a - 1) ^ k * (s.val : ℂ) * ((m : ℂ) - (s.val : ℂ) + 1) -
+        ((s.val : ℂ) + a) ^ k * ((s.val : ℂ) + 1) * ((m : ℂ) - (s.val : ℂ))) • basis m a s := by
   change (evalAlgHom (m := m) (a := a) (sl2H k)) (basis m a s) = _
   simp [evalAlgHom, hEnd_basis, hOnBasis, hCoeff]
 

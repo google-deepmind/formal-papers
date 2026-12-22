@@ -70,6 +70,11 @@ This module develops the structural, nonsingularity, and rank theory of Moore ma
   `FiniteField.rank_mooreMatrix_three_two_zmod_two`, and
   `FiniteField.exists_quadratic_extension_mooreMatrix_witness`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Manik Dhar, Sivakanth Gopi, *A construction of Maximally Recoverable LRCs for small number of
+  local groups*, arXiv:2212.12123 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,7 +272,7 @@ theorem isUnit_mooreMatrix_of_linearIndependent {K L : Type*} [Field K] [Fintype
     · simp
     · intro r' _ hr'
       rw [coeff_monomial_apply, ite_eq_right]
-      exact fun h ↦ hr' (Fin.ext h)
+      exact fun h ↦ hr' (Fin.ext h.symm)
     · intro hnot
       exact False.elim (hnot (Finset.mem_univ r))
   have hf_ne : f ≠ 0 := by
@@ -469,7 +474,7 @@ if $\beta$ is $K$-linearly independent. -/
 theorem rank_mooreMatrix_eq_iff {K L : Type*} [Field K] [Fintype K]
     [Field L] [Algebra K L] {r k : ℕ} (hkr : k ≤ r) (β : Fin k → L) :
     (mooreMatrix K L r β).rank = k ↔ LinearIndependent K β := by
-  rw [Matrix.rank_eq_finrank_span_cols, ← linearIndependent_col_mooreMatrix_iff hkr β,
+  rw [← Matrix.finrank_span_range_col, ← linearIndependent_col_mooreMatrix_iff hkr β,
     linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin]
   exact eq_comm
 
@@ -502,7 +507,7 @@ theorem rank_mooreMatrix_eq_min_finrank_span {K L : Type*} [Field K] [Fintype K]
     exact (hβ_eq j).symm
   have hγ_mem : ∀ t : Fin d, ∃ c : Fin k → K, ∑ j : Fin k, c j • β j = γ t := by
     intro t
-    exact (Submodule.mem_span_range_iff_exists_fun K).mp (b t).2
+    exact (Submodule.mem_span_range_iff_exists_fun K).mp (b t).property
   let B : Matrix (Fin k) (Fin d) K := Matrix.of fun j t ↦ (hγ_mem t).choose j
   have hMγ : mooreMatrix K L r γ = mooreMatrix K L r β * B.map (algebraMap K L) := by
     rw [mooreMatrix_mul_map]

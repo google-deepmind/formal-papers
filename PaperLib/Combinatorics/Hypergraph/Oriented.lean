@@ -27,6 +27,11 @@ sign-vector characterizations, degrees and connectivity, finite pair adjacency c
 - `SimpleGraph.toAllInputOrientedHypergraph`, `SimpleGraph.toAllOutputOrientedHypergraph`,
   `SimpleGraph.toOrientedHypergraph`, `hyperflower`, `completePartiteUniform`,
   `completeEquipartiteUniform`, and separation witnesses.
+
+## References
+
+* Lies Beers, Raffaella Mulas, *Coloring outside the lines: Spectral bounds for generalized
+  hypergraph colorings*, arXiv:2506.17659 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -544,7 +549,7 @@ theorem IsConnected.incEdges_nonempty {Γ : OrientedHypergraph V} (hc : Γ.IsCon
   rw [vertReachable_def, Hypergraph.vertReachable_def] at hreach
   rcases hreach.2.2.cases_tail with rfl | ⟨u, -, hadj⟩
   · exact ⟨e₀, mem_incEdges_iff.mpr ⟨he₀, hw⟩⟩
-  · obtain ⟨e, he, -, hv⟩ := hadj; exact ⟨e, mem_incEdges_iff.mpr ⟨he, hv⟩⟩
+  · obtain ⟨-, e, he, -, hv⟩ := hadj; exact ⟨e, mem_incEdges_iff.mpr ⟨he, hv⟩⟩
 
 /-- In a connected oriented hypergraph on a finite type with a nonempty edge, every vertex has
 positive degree. -/
@@ -1232,14 +1237,14 @@ private lemma card_fiber_equipartite {c k s : ℕ} (hc : 1 ≤ c) (v : Σ _ : Fi
   have hcard : #(Finset.univ : Finset (↥T → Fin s)) = s ^ (c - 1) := by
     rw [Finset.card_univ, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin, hTcard]
   have hvnot : ∀ (g : ↥T → Fin s),
-      v ∉ T.attach.image fun i ↦ (⟨i.1, g i⟩ : Σ _ : Fin k, Fin s) := fun g h ↦ by
+      v ∉ T.attach.image fun i ↦ (⟨i.val, g i⟩ : Σ _ : Fin k, Fin s) := fun g h ↦ by
     obtain ⟨⟨i, hi⟩, _, heq⟩ := Finset.mem_image.mp h
     exact (Finset.mem_erase.mp (hTsub ((congrArg Sigma.fst heq : i = v.1) ▸ hi))).1 rfl
   rw [← hcard]
   refine Eq.symm (Finset.card_bij
-    (fun (g : ↥T → Fin s) _ ↦ insert v (T.attach.image fun i ↦ ⟨i.1, g i⟩))
+    (fun (g : ↥T → Fin s) _ ↦ insert v (T.attach.image fun i ↦ ⟨i.val, g i⟩))
     (fun g _ ↦ ?_) (fun g₁ _ g₂ _ hEq ↦ ?_) (fun e he ↦ ?_))
-  · have hefinj : Function.Injective (fun i : ↥T ↦ (⟨i.1, g i⟩ : Σ _ : Fin k, Fin s)) :=
+  · have hefinj : Function.Injective (fun i : ↥T ↦ (⟨i.val, g i⟩ : Σ _ : Fin k, Fin s)) :=
       fun _ _ h ↦ Subtype.ext (congrArg Sigma.fst h)
     rw [Finset.mem_filter, mem_incEdgeFinset, completeEquipartiteUniform_def,
       mem_completePartiteUniform_edges_iff, Set.ncard_coe_finset]
@@ -1263,7 +1268,7 @@ private lemma card_fiber_equipartite {c k s : ℕ} (hc : 1 ≤ c) (v : Σ _ : Fi
   · have hImg := congrArg (·.erase v) hEq
     rw [Finset.erase_insert (hvnot g₁), Finset.erase_insert (hvnot g₂)] at hImg
     funext ⟨i, hi⟩
-    have hmem : (⟨i, g₁ ⟨i, hi⟩⟩ : Σ _ : Fin k, Fin s) ∈ T.attach.image fun j ↦ ⟨j.1, g₂ j⟩ :=
+    have hmem : (⟨i, g₁ ⟨i, hi⟩⟩ : Σ _ : Fin k, Fin s) ∈ T.attach.image fun j ↦ ⟨j.val, g₂ j⟩ :=
       hImg ▸ Finset.mem_image.mpr ⟨⟨i, hi⟩, Finset.mem_attach _ _, rfl⟩
     rcases Finset.mem_image.mp hmem with ⟨⟨j, hj⟩, _, hjeq⟩
     have hji : j = i := congrArg Sigma.fst hjeq; subst hji
@@ -1273,7 +1278,7 @@ private lemma card_fiber_equipartite {c k s : ℕ} (hc : 1 ≤ c) (v : Σ _ : Fi
       mem_completePartiteUniform_edges_iff] at heInc
     rcases heInc with ⟨⟨_, heinj⟩, hve⟩
     have hex : ∀ i : ↥((e.erase v).image Sigma.fst),
-        ∃ a : Fin s, (⟨i.1, a⟩ : Σ _ : Fin k, Fin s) ∈ e.erase v := fun ⟨i, hi⟩ ↦ by
+        ∃ a : Fin s, (⟨i.val, a⟩ : Σ _ : Fin k, Fin s) ∈ e.erase v := fun ⟨i, hi⟩ ↦ by
       rcases Finset.mem_image.mp hi with ⟨⟨i', a⟩, hx, hxi⟩; subst hxi; exact ⟨a, hx⟩
     refine ⟨fun i ↦ Classical.choose (hex i), Finset.mem_univ _, ?_⟩
     ext ⟨i, a⟩; rw [Finset.mem_insert, Finset.mem_image]; constructor
@@ -1399,7 +1404,7 @@ theorem exists_isConnected_and_not_isConnected :
         x ∈ ({0, 1} : Set (Fin 3)) → y ∈ ({0, 1} : Set (Fin 3)) := by
       intro x y hr hx; induction hr with
       | refl => exact hx
-      | tail _ hadj _ => obtain ⟨e, he, -, hy⟩ := hadj; exact (he : e = {0, 1}) ▸ hy
+      | tail _ hadj _ => obtain ⟨-, e, he, -, hy⟩ := hadj; exact (he : e = {0, 1}) ▸ hy
     have h2 : (2 : Fin 3) ∈ ({0, 1} : Set (Fin 3)) := hmem hreach.2.2 (by simp)
     simp at h2
 

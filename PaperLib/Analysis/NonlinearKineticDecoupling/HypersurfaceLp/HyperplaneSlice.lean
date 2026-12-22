@@ -43,15 +43,15 @@ lemma grid_card_le_of_dist {m L : ℕ} (hL : 1 ≤ L) {R : ℝ}
   · simp
   have hLr : (0 : ℝ) < (L : ℝ) := by exact_mod_cast (by omega : 0 < L)
   set N : ℕ := ⌈R⌉₊
-  let ψ : (Fin m → Fin (2 * L)) → (Fin m → ℤ) := fun τ i ↦ ((τ i).1 : ℤ)
+  let ψ : (Fin m → Fin (2 * L)) → (Fin m → ℤ) := fun τ i ↦ ((τ i).val : ℤ)
   have hψ_inj : Function.Injective ψ := by
     intro a b hab
     ext i
-    have hi : ((a i).1 : ℤ) = ((b i).1 : ℤ) := congrArg (fun f : Fin m → ℤ ↦ f i) hab
+    have hi : ((a i).val : ℤ) = ((b i).val : ℤ) := congrArg (fun f : Fin m → ℤ ↦ f i) hab
     exact Int.ofNat.inj hi
   let box : Finset (Fin m → ℤ) :=
     Fintype.piFinset fun i : Fin m ↦
-      Finset.Icc (((τ₀ i).1 : ℤ) - (N : ℤ)) (((τ₀ i).1 : ℤ) + (N : ℤ))
+      Finset.Icc (((τ₀ i).val : ℤ) - (N : ℤ)) (((τ₀ i).val : ℤ) + (N : ℤ))
   have hsub : 𝒯.image ψ ⊆ box := by
     intro z hz
     rcases Finset.mem_image.mp hz with ⟨τ, hτ, rfl⟩
@@ -61,30 +61,30 @@ lemma grid_card_le_of_dist {m L : ℕ} (hL : 1 ≤ L) {R : ℝ}
     have hd : |gridCenter m L τ i - gridCenter m L τ₀ i| ≤ R * (L : ℝ)⁻¹ :=
       (PiLp.norm_apply_le (gridCenter m L τ - gridCenter m L τ₀) i).trans (hdist τ hτ τ₀ hτ₀)
     have hdiff : gridCenter m L τ i - gridCenter m L τ₀ i =
-        (((τ i).1 : ℝ) - ((τ₀ i).1 : ℝ)) * (L : ℝ)⁻¹ := by
+        (((τ i).val : ℝ) - ((τ₀ i).val : ℝ)) * (L : ℝ)⁻¹ := by
       simp only [gridCenter_apply]; field_simp [hLr.ne']; ring
     rw [hdiff, abs_mul, abs_of_pos (inv_pos.mpr hLr)] at hd
-    have h1 : |((τ i).1 : ℝ) - ((τ₀ i).1 : ℝ)| ≤ (N : ℝ) := by
+    have h1 : |((τ i).val : ℝ) - ((τ₀ i).val : ℝ)| ≤ (N : ℝ) := by
       have hmul := mul_le_mul_of_nonneg_right hd hLr.le
       rw [mul_assoc, inv_mul_cancel₀ hLr.ne', mul_one, mul_assoc, inv_mul_cancel₀ hLr.ne',
         mul_one] at hmul
       exact hmul.trans (Nat.le_ceil R)
     rcases abs_le.mp h1 with ⟨hlo, hhi⟩
     constructor
-    · change ((τ₀ i).1 : ℤ) - (N : ℤ) ≤ ((τ i).1 : ℤ)
+    · change ((τ₀ i).val : ℤ) - (N : ℤ) ≤ ((τ i).val : ℤ)
       exact Int.cast_le (R := ℝ).mp (by push_cast; linarith)
-    · change ((τ i).1 : ℤ) ≤ ((τ₀ i).1 : ℤ) + (N : ℤ)
+    · change ((τ i).val : ℤ) ≤ ((τ₀ i).val : ℤ) + (N : ℤ)
       exact Int.cast_le (R := ℝ).mp (by push_cast; linarith)
   calc 𝒯.card = (𝒯.image ψ).card := (Finset.card_image_of_injective 𝒯 hψ_inj).symm
     _ ≤ box.card := Finset.card_le_card hsub
-    _ = ∏ i : Fin m, (Finset.Icc (((τ₀ i).1 : ℤ) - (N : ℤ)) (((τ₀ i).1 : ℤ) + (N : ℤ))).card :=
+    _ = ∏ i : Fin m, (Finset.Icc (((τ₀ i).val : ℤ) - (N : ℤ)) (((τ₀ i).val : ℤ) + (N : ℤ))).card :=
         Fintype.card_piFinset _
     _ = (2 * N + 1) ^ m := by
         have hcard : ∀ i : Fin m,
-            (Finset.Icc (((τ₀ i).1 : ℤ) - (N : ℤ)) (((τ₀ i).1 : ℤ) + (N : ℤ))).card =
+            (Finset.Icc (((τ₀ i).val : ℤ) - (N : ℤ)) (((τ₀ i).val : ℤ) + (N : ℤ))).card =
               2 * N + 1 := fun i ↦ by
           rw [Int.card_Icc]
-          have h : (((τ₀ i).1 : ℤ) + (N : ℤ) + 1 - (((τ₀ i).1 : ℤ) - (N : ℤ))) =
+          have h : (((τ₀ i).val : ℤ) + (N : ℤ) + 1 - (((τ₀ i).val : ℤ) - (N : ℤ))) =
               ((2 * N + 1 : ℕ) : ℤ) := by push_cast; ring
           rw [h, Int.toNat_natCast]
         simp [hcard]

@@ -61,6 +61,13 @@ Boykin–Roychowdhury Quantum One-Time Pad (QOTP) on the canonical $n$-qubit Hil
   `QuantumInformation.qotp_information_theoretic_security`,
   `QuantumInformation.qotp_indistinguishable_of_isDensityOperator`:
   Boykin–Roychowdhury twirling and information-theoretic security of the Quantum One-Time Pad.
+
+## References
+
+* Tapaswini Mohanty, Vikas Srivastava, Sumit Kumar Debnath, Debasish Roy, Kouichi Sakurai, et
+  al., *An Experimentally Validated Feasible Quantum Protocol for Identity-Based Signature with
+  Application to Secure Email Communication*, arXiv:2403.18247 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

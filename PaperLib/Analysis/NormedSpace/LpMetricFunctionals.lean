@@ -57,6 +57,11 @@ functional closures of the real sequence spaces `lp (fun _ : ℕ ↦ ℝ) p` bas
   `lp.lpRadialMetricFunctional_apply`, `lp.lpRadialMetricFunctional_apply_zero`,
   `lp.continuous_lpRadialMetricFunctional`, `lp.isSubinvariant_lpRadialMetricFunctional_iff`.
 - `lp.mem_metricFunctionalSpace_of_one_lt`, `lp.mem_subsetMetricFunctionalSpace_of_isBounded`.
+
+## References
+
+* Armando W. Gutiérrez, Olavi Nevanlinna, *Subinvariant metric functionals for nonexpansive
+  mappings*, arXiv:2407.04234 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Bornology Filter Metric Set Topology
@@ -173,26 +178,26 @@ private lemma tendsto_tsum_of_dominated {ι : Type*} {F : ℕ → ι → ℝ} {g
     Real.dist_eq]
   have h1 : |∑ i ∈ s, F n i - ∑ i ∈ s, g i| < ε / 3 := by
     simpa only [Real.dist_eq] using hN n hn
-  have h2 : |∑' i : {x : ι // x ∉ s}, F n i.1| ≤ ∑' i : {x : ι // x ∉ s}, u i.1 := by
+  have h2 : |∑' i : {x : ι // x ∉ s}, F n i.val| ≤ ∑' i : {x : ι // x ∉ s}, u i.val := by
     simpa only [Real.norm_eq_abs, Function.comp_def] using
-      tsum_of_norm_bounded (f := fun i : {x : ι // x ∉ s} ↦ F n i.1)
+      tsum_of_norm_bounded (f := fun i : {x : ι // x ∉ s} ↦ F n i.val)
         (hu.comp_injective Subtype.coe_injective).hasSum
-        fun i ↦ by dsimp only [Function.comp_def]; exact hbound n i.1
-  have h3 : |∑' i : {x : ι // x ∉ s}, g i.1| ≤ ∑' i : {x : ι // x ∉ s}, u i.1 := by
+        fun i ↦ by dsimp only [Function.comp_def]; exact hbound n i.val
+  have h3 : |∑' i : {x : ι // x ∉ s}, g i.val| ≤ ∑' i : {x : ι // x ∉ s}, u i.val := by
     simpa only [Real.norm_eq_abs, Function.comp_def] using
-      tsum_of_norm_bounded (f := fun i : {x : ι // x ∉ s} ↦ g i.1)
+      tsum_of_norm_bounded (f := fun i : {x : ι // x ∉ s} ↦ g i.val)
         (hu.comp_injective Subtype.coe_injective).hasSum
-        fun i ↦ by dsimp only [Function.comp_def]; exact hg_bound i.1
+        fun i ↦ by dsimp only [Function.comp_def]; exact hg_bound i.val
   have hdiff :
-      (∑ i ∈ s, F n i + ∑' i : {x : ι // x ∉ s}, F n i.1) -
-        (∑ i ∈ s, g i + ∑' i : {x : ι // x ∉ s}, g i.1) =
+      (∑ i ∈ s, F n i + ∑' i : {x : ι // x ∉ s}, F n i.val) -
+        (∑ i ∈ s, g i + ∑' i : {x : ι // x ∉ s}, g i.val) =
       (∑ i ∈ s, F n i - ∑ i ∈ s, g i) +
-        (∑' i : {x : ι // x ∉ s}, F n i.1 - ∑' i : {x : ι // x ∉ s}, g i.1) := by
+        (∑' i : {x : ι // x ∉ s}, F n i.val - ∑' i : {x : ι // x ∉ s}, g i.val) := by
     ring
   rw [hdiff]
   have htri1 := abs_add_le (∑ i ∈ s, F n i - ∑ i ∈ s, g i)
-    (∑' i : {x : ι // x ∉ s}, F n i.1 - ∑' i : {x : ι // x ∉ s}, g i.1)
-  have htri2 := abs_sub (∑' i : {x : ι // x ∉ s}, F n i.1) (∑' i : {x : ι // x ∉ s}, g i.1)
+    (∑' i : {x : ι // x ∉ s}, F n i.val - ∑' i : {x : ι // x ∉ s}, g i.val)
+  have htri2 := abs_sub (∑' i : {x : ι // x ∉ s}, F n i.val) (∑' i : {x : ι // x ∉ s}, g i.val)
   linarith
 
 private lemma exists_strictMono_of_step (P : ℕ → ℕ → Prop)
@@ -267,18 +272,18 @@ public theorem summable_l1MetricFunctional_snd (I : Set ℕ) (z : ↥Iᶜ → �
   dsimp only [Function.comp_def]
   rw [Real.norm_eq_abs]
   simpa only [abs_neg, sub_neg_eq_add, sub_add_cancel] using
-    abs_abs_sub_abs_le_abs_sub (x i.1 - z i) (-z i)
+    abs_abs_sub_abs_le_abs_sub (x i.val - z i) (-z i)
 
 private lemma summable_abs_sub_abs_lp_one (y w : lp (fun _ : ℕ ↦ ℝ) 1) :
     Summable (fun i : ℕ ↦ |y i - w i| - |w i|) := by
-  simpa only [lp.coeFn_sub, Pi.sub_apply] using
+  simpa only [FunLike.coe_sub, Pi.sub_apply] using
     (summable_abs_lp_one (y - w)).sub (summable_abs_lp_one w)
 
 private lemma metricFunctional_zero_lp_one_eq_tsum (w x : lp (fun _ : ℕ ↦ ℝ) 1) :
     Metric.metricFunctional 0 w x = ∑' i : ℕ, (|x i - w i| - |w i|) := by
   rw [Metric.metricFunctional_apply, dist_eq_norm, dist_eq_norm, zero_sub, norm_neg]
   have h1 : HasSum (fun i : ℕ ↦ |x i - w i|) ‖x - w‖ := by
-    simpa only [lp.coeFn_sub, Pi.sub_apply] using hasSum_abs_lp_one (x - w)
+    simpa only [FunLike.coe_sub, Pi.sub_apply] using hasSum_abs_lp_one (x - w)
   rw [← h1.tsum_eq, ← (hasSum_abs_lp_one w).tsum_eq,
     ← h1.summable.tsum_sub (hasSum_abs_lp_one w).summable]
 
@@ -299,7 +304,7 @@ private lemma metricFunctional_zero_lp_one_sum_single (w x : lp (fun _ : ℕ ↦
     rw [Finset.sum_insert has, Finset.sum_insert has, ← ih]
     set y : lp (fun _ : ℕ ↦ ℝ) 1 := ∑ i ∈ s, lp.single 1 i (x i)
     have hy_a : y a = 0 := by
-      simp only [y, lp.coeFn_sum, Finset.sum_apply]
+      simp only [y, FunLike.coe_sum, Finset.sum_apply]
       exact Finset.sum_eq_zero fun i hi ↦
         lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) 1 i (x i) (ne_of_mem_of_not_mem hi has).symm
     rw [metricFunctional_zero_lp_one_eq_tsum, metricFunctional_zero_lp_one_eq_tsum,
@@ -308,7 +313,7 @@ private lemma metricFunctional_zero_lp_one_sum_single (w x : lp (fun _ : ℕ ↦
     have hsum3 := summable_abs_sub_abs_lp_one y w
     rw [← hsum2.tsum_add hsum3]
     refine tsum_congr fun i ↦ ?_
-    rw [lp.coeFn_add, Pi.add_apply]
+    rw [FunLike.coe_add, Pi.add_apply]
     by_cases hia : i = a
     · subst hia
       rw [hy_a, add_zero, zero_sub, abs_neg, sub_self, add_zero]
@@ -477,27 +482,27 @@ private lemma l1MetricFunctional_mem_metricFunctionalSpace (I : Set ℕ) (ε : I
       · intro N i
         dsimp only [Function.comp_def]
         simpa only [abs_neg, sub_neg_eq_add, sub_add_cancel] using
-          abs_abs_sub_abs_le_abs_sub (x i.1 - w N i.1) (-w N i.1)
+          abs_abs_sub_abs_le_abs_sub (x i.val - w N i.val) (-w N i.val)
       · intro i
         obtain ⟨N₀, hN₀⟩ := exists_nat_gt |x i|
         refine tendsto_const_nhds.congr'
-          (eventually_atTop.mpr ⟨max (i.1 + 1) N₀, fun N hN ↦ ?_⟩)
-        have hiN : i.1 < N :=
-          Nat.lt_of_lt_of_le (Nat.lt_succ_self i.1) ((le_max_left _ _).trans hN)
+          (eventually_atTop.mpr ⟨max (i.val + 1) N₀, fun N hN ↦ ?_⟩)
+        have hiN : i.val < N :=
+          Nat.lt_of_lt_of_le (Nat.lt_succ_self i.val) ((le_max_left _ _).trans hN)
         have hxN : |x i| ≤ N :=
           hN₀.le.trans (Nat.cast_le.mpr ((le_max_right _ _).trans hN))
-        have hwi : (w N : ℕ → ℝ) i.1 = -(N : ℝ) * ε i := by
-          dsimp only [w, w_fn]
-          rw [dite_eq_left hiN, dite_eq_left i.2]
+        have hwi : (w N : ℕ → ℝ) i.val = -(N : ℝ) * ε i := by
+          dsimp only [w, lp.coe_mk, w_fn]
+          rw [dite_eq_left hiN, dite_eq_left i.property]
         dsimp only
         rw [hwi]
         rcases hε i with h1 | h1
         · rw [h1, one_mul, mul_one, sub_neg_eq_add, abs_neg,
-            abs_of_nonneg (by linarith [neg_le_abs (x i.1)]),
+            abs_of_nonneg (by linarith [neg_le_abs (x i.val)]),
             abs_of_nonneg (Nat.cast_nonneg N)]
           ring
         · rw [h1, neg_one_mul, mul_neg_one, neg_neg, sub_eq_add_neg,
-            abs_of_nonpos (by linarith [le_abs_self (x i.1)]),
+            abs_of_nonpos (by linarith [le_abs_self (x i.val)]),
             abs_of_nonneg (Nat.cast_nonneg N)]
           ring
     have hlim2 : Tendsto (fun N : ℕ ↦ ∑' i : ↥Iᶜ, (|x i - w N i| - |w N i|)) atTop
@@ -506,13 +511,13 @@ private lemma l1MetricFunctional_mem_metricFunctionalSpace (I : Set ℕ) (ε : I
       · intro N i
         dsimp only [Function.comp_def]
         simpa only [abs_neg, sub_neg_eq_add, sub_add_cancel] using
-          abs_abs_sub_abs_le_abs_sub (x i.1 - w N i.1) (-w N i.1)
+          abs_abs_sub_abs_le_abs_sub (x i.val - w N i.val) (-w N i.val)
       · intro i
-        refine tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨i.1 + 1, fun N hN ↦ ?_⟩)
-        have hiN : i.1 < N := Nat.lt_of_lt_of_le (Nat.lt_succ_self i.1) hN
-        have hwi : (w N : ℕ → ℝ) i.1 = z i := by
-          dsimp only [w, w_fn]
-          rw [dite_eq_left hiN, dite_eq_right i.2]
+        refine tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨i.val + 1, fun N hN ↦ ?_⟩)
+        have hiN : i.val < N := Nat.lt_of_lt_of_le (Nat.lt_succ_self i.val) hN
+        have hwi : (w N : ℕ → ℝ) i.val = z i := by
+          dsimp only [w, lp.coe_mk, w_fn]
+          rw [dite_eq_left hiN, dite_eq_right i.property]
         dsimp only
         rw [hwi]
     exact hlim1.add hlim2
@@ -539,25 +544,25 @@ public theorem mem_metricFunctionalSpace_one_iff {h : lp (fun _ : ℕ ↦ ℝ) 1
     have hcoord := fun i ↦ exists_limit_single_of_seq hw i
     let I : Set ℕ := {i : ℕ |
       (∀ t : ℝ, h (lp.single 1 i t) = t) ∨ (∀ t : ℝ, h (lp.single 1 i t) = -t)}
-    let ε : I → ℝ := fun i ↦ if ∀ t : ℝ, h (lp.single 1 i.1 t) = t then 1 else -1
+    let ε : I → ℝ := fun i ↦ if ∀ t : ℝ, h (lp.single 1 i.val t) = t then 1 else -1
     have hε : ∀ i, ε i = 1 ∨ ε i = -1 := fun i ↦ by
       dsimp only [ε]
       split_ifs
       · exact Or.inl rfl
       · exact Or.inr rfl
-    have hε_eq : ∀ (i : I) (t : ℝ), h (lp.single 1 i.1 t) = ε i * t := by
+    have hε_eq : ∀ (i : I) (t : ℝ), h (lp.single 1 i.val t) = ε i * t := by
       intro i t
       dsimp only [ε]
       split_ifs with hp
       · rw [one_mul, hp t]
-      · rcases i.2 with hp' | hn
+      · rcases i.property with hp' | hn
         · exact absurd hp' hp
         · rw [neg_one_mul, hn t]
-    have hz_ex : ∀ i : ↥Iᶜ, ∃ z_i : ℝ, ∀ t : ℝ, h (lp.single 1 i.1 t) = |t - z_i| - |z_i| := by
+    have hz_ex : ∀ i : ↥Iᶜ, ∃ z_i : ℝ, ∀ t : ℝ, h (lp.single 1 i.val t) = |t - z_i| - |z_i| := by
       intro i
-      rcases hcoord i.1 with hp | hn | hz
-      · exact absurd (Or.inl hp) i.2
-      · exact absurd (Or.inr hn) i.2
+      rcases hcoord i.val with hp | hn | hz
+      · exact absurd (Or.inl hp) i.property
+      · exact absurd (Or.inr hn) i.property
       · exact hz
     choose z hz_eq using hz_ex
     refine ⟨I, ε, z, hε, funext fun x ↦ ?_⟩
@@ -597,8 +602,8 @@ public theorem mem_metricFunctionalSpace_one_iff {h : lp (fun _ : ℕ ↦ ℝ) 1
     rw [tendsto_nhds_unique h_lhs' h_rhs, ← hf_sum.tsum_subtype_add_tsum_subtype_compl I,
       l1MetricFunctional_apply]
     congr 1
-    · exact tsum_congr fun i ↦ hε_eq i (x i.1)
-    · exact tsum_congr fun i ↦ hz_eq i (x i.1)
+    · exact tsum_congr fun i ↦ hε_eq i (x i.val)
+    · exact tsum_congr fun i ↦ hz_eq i (x i.val)
   · rintro ⟨I, ε, z, hε, rfl⟩
     exact l1MetricFunctional_mem_metricFunctionalSpace I ε hε z
 
@@ -685,7 +690,8 @@ public theorem exists_eq_metricFunctional_of_mem_subsetMetricFunctionalSpace_one
     have hb : Tendsto (fun n ↦ ∑ i ∈ s, Metric.metricFunctional 0 (w_seq n) (lp.single 1 i (x i)))
         atTop (𝓝 (∑ i ∈ s, Metric.metricFunctional 0 w (lp.single 1 i (x i)))) := by
       refine tendsto_finsetSum s fun i _ ↦ ?_
-      simpa only [metricFunctional_zero_lp_one_single, hz i (x i)] using hw (lp.single 1 i (x i))
+      simpa only [metricFunctional_zero_lp_one_single, hz i (x i), w, lp.coe_mk] using
+        hw (lp.single 1 i (x i))
     simp_rw [metricFunctional_zero_lp_one_sum_single] at ha
     exact tendsto_nhds_unique ha hb
   simp_rw [hfin] at h1
@@ -700,15 +706,15 @@ public theorem hasZeroFreeProperty_one : Metric.HasZeroFreeProperty (lp (fun _ :
   · let x : lp (fun _ : ℕ ↦ ℝ) 1 := lp.single 1 0 1
     refine ⟨x, ?_⟩
     rw [l1MetricFunctional_apply]
-    have hfst : ∑' i : I, ε i * x i.1 = ε ⟨0, h0⟩ := by
+    have hfst : ∑' i : I, ε i * x i.val = ε ⟨0, h0⟩ := by
       rw [tsum_eq_single (⟨0, h0⟩ : I)]
       · simp only [x, lp.single_apply_self, mul_one]
       · intro i hi
-        have hi0 : i.1 ≠ 0 := fun heq ↦ hi (Subtype.ext heq)
+        have hi0 : i.val ≠ 0 := fun heq ↦ hi (Subtype.ext heq)
         simp only [x, lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) 1 0 1 hi0, mul_zero]
-    have hsnd : ∑' i : ↥Iᶜ, (|x i.1 - z i| - |z i|) = 0 := by
-      have hzero : ∀ i : ↥Iᶜ, |x i.1 - z i| - |z i| = 0 := fun i ↦ by
-        have hi0 : i.1 ≠ 0 := fun heq ↦ i.2 (heq ▸ h0)
+    have hsnd : ∑' i : ↥Iᶜ, (|x i.val - z i| - |z i|) = 0 := by
+      have hzero : ∀ i : ↥Iᶜ, |x i.val - z i| - |z i| = 0 := fun i ↦ by
+        have hi0 : i.val ≠ 0 := fun heq ↦ i.property (heq ▸ h0)
         simp only [x, lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) 1 0 1 hi0,
           zero_sub, abs_neg, sub_self]
       simp_rw [hzero]
@@ -719,13 +725,13 @@ public theorem hasZeroFreeProperty_one : Metric.HasZeroFreeProperty (lp (fun _ :
     let x : lp (fun _ : ℕ ↦ ℝ) 1 := lp.single 1 0 t
     refine ⟨x, ?_⟩
     rw [l1MetricFunctional_apply]
-    have hfst : ∑' i : I, ε i * x i.1 = 0 := by
-      have hzero : ∀ i : I, ε i * x i.1 = 0 := fun i ↦ by
-        have hi0 : i.1 ≠ 0 := fun heq ↦ h0 (heq ▸ i.2)
+    have hfst : ∑' i : I, ε i * x i.val = 0 := by
+      have hzero : ∀ i : I, ε i * x i.val = 0 := fun i ↦ by
+        have hi0 : i.val ≠ 0 := fun heq ↦ h0 (heq ▸ i.property)
         simp only [x, lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) 1 0 t hi0, mul_zero]
       simp_rw [hzero]
       exact tsum_zero
-    have hsnd : ∑' i : ↥Iᶜ, (|x i.1 - z i| - |z i|) = 1 := by
+    have hsnd : ∑' i : ↥Iᶜ, (|x i.val - z i| - |z i|) = 1 := by
       rw [tsum_eq_single (⟨0, h0⟩ : ↥Iᶜ)]
       · simp only [x, lp.single_apply_self]
         dsimp only [t]
@@ -736,7 +742,7 @@ public theorem hasZeroFreeProperty_one : Metric.HasZeroFreeProperty (lp (fun _ :
           rw [abs_of_nonneg (by linarith), abs_of_neg hz0]
           ring
       · intro i hi
-        have hi0 : i.1 ≠ 0 := fun heq ↦ hi (Subtype.ext heq)
+        have hi0 : i.val ≠ 0 := fun heq ↦ hi (Subtype.ext heq)
         simp only [x, lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) 1 0 t hi0,
           zero_sub, abs_neg, sub_self]
     rw [hfst, hsnd, zero_add]
@@ -824,14 +830,14 @@ private lemma norm_sub_rpow_eq_of_support_subset {p : ℝ≥0∞} (hp1 : 1 < p) 
       ‖w‖ ^ p.toReal + ∑ i ∈ s, (|y i - w i| ^ p.toReal - |w i| ^ p.toReal) := by
   have hq : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans hp1).ne' hp_top
   have hsum_yw : Summable (fun i : ℕ ↦ |y i - w i| ^ p.toReal) := by
-    simpa only [Real.norm_eq_abs, lp.coeFn_sub, Pi.sub_apply] using
+    simpa only [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply] using
       (lp.hasSum_norm hq (y - w)).summable
   have hsum_w : Summable (fun i : ℕ ↦ |w i| ^ p.toReal) := by
     simpa only [Real.norm_eq_abs] using (lp.hasSum_norm hq w).summable
   have hnorm_yw : ‖y - w‖ ^ p.toReal =
       (∑ i ∈ s, |y i - w i| ^ p.toReal) + ∑' i : ↥(s : Set ℕ)ᶜ, |y i - w i| ^ p.toReal := by
     rw [lp.norm_rpow_eq_tsum hq (y - w)]
-    simpa only [Real.norm_eq_abs, lp.coeFn_sub, Pi.sub_apply] using
+    simpa only [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply] using
       (hsum_yw.sum_add_tsum_compl (s := s)).symm
   have hnorm_w : ‖w‖ ^ p.toReal =
       (∑ i ∈ s, |w i| ^ p.toReal) + ∑' i : ↥(s : Set ℕ)ᶜ, |w i| ^ p.toReal := by
@@ -840,7 +846,7 @@ private lemma norm_sub_rpow_eq_of_support_subset {p : ℝ≥0∞} (hp1 : 1 < p) 
   have htail : ∑' i : ↥(s : Set ℕ)ᶜ, |y i - w i| ^ p.toReal =
       ∑' i : ↥(s : Set ℕ)ᶜ, |w i| ^ p.toReal := by
     refine tsum_congr fun i ↦ ?_
-    rw [hy i.1 i.2, zero_sub, abs_neg]
+    rw [hy i.val i.property, zero_sub, abs_neg]
   rw [hnorm_yw, htail, hnorm_w, Finset.sum_sub_distrib]
   ring
 
@@ -988,7 +994,7 @@ private lemma eq_lpRadialMetricFunctional_of_weak_and_norm_tendsto {p : ℝ≥0�
     set y : lp (fun _ : ℕ ↦ ℝ) p := ∑ i ∈ s, lp.single p i (x i)
     have hy_supp : ∀ i ∉ s, y i = 0 := by
       intro i hi
-      simp only [y, lp.coeFn_sum, Finset.sum_apply]
+      simp only [y, FunLike.coe_sum, Finset.sum_apply]
       exact Finset.sum_eq_zero fun j hj ↦
         lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) p j (x j) (ne_of_mem_of_not_mem hj hi).symm
     have hsum_lim : Tendsto
@@ -1137,14 +1143,14 @@ private lemma eq_dual_of_norm_tendsto_atTop {p : ℝ≥0∞} [Fact (1 ≤ p)]
   refine ⟨u, hu_le, funext fun x ↦ ?_⟩
   have hu_eval : ∀ y : lp (fun _ : ℕ ↦ ℝ) p,
       Tendsto (fun m ↦ u_seq (ψ m) y) atTop (𝓝 (u y)) := fun y ↦
-    (WeakDual.eval_continuous y).continuousAt.tendsto.comp hψ_lim
+    (WeakDual.continuous_eval continuous_id y).continuousAt.tendsto.comp hψ_lim
   have hfin : ∀ s : Finset ℕ,
       h (∑ i ∈ s, lp.single p i (x i)) = u (∑ i ∈ s, lp.single p i (x i)) := by
     intro s
     set y : lp (fun _ : ℕ ↦ ℝ) p := ∑ i ∈ s, lp.single p i (x i)
     have hy_supp : ∀ i ∉ s, y i = 0 := by
       intro i hi
-      simp only [y, lp.coeFn_sum, Finset.sum_apply]
+      simp only [y, FunLike.coe_sum, Finset.sum_apply]
       exact Finset.sum_eq_zero fun j hj ↦
         lp.single_apply_ne (E := fun _ : ℕ ↦ ℝ) p j (x j) (ne_of_mem_of_not_mem hj hi).symm
     let w' : ℕ → lp (fun _ : ℕ ↦ ℝ) p := fun m ↦ w (ψ m)

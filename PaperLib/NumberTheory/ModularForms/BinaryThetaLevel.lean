@@ -62,6 +62,11 @@ $J = \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$.
   `TauCeti.IntegralLattice.level_binaryFormLattice_one_zero_one`,
   `TauCeti.IntegralLattice.representationNumber_binaryFormLattice_one_zero_one_two`,
   `TauCeti.IntegralLattice.level_binaryFormLattice_two_zero_two_ne_discriminant`.
+
+## References
+
+* Frits Beukers, Wei-Lun Tsai, Dongxi Ye, *Lucas congruences using modular forms*,
+  arXiv:2408.16616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ theorem thetaSeries_map (L : Submodule ℤ F) (e : F ≃ₗᵢ[ℝ] E) :
     thetaSeries (L.map (e.toLinearEquiv.restrictScalars ℤ).toLinearMap) = thetaSeries L := by
   have hcomap : ZLattice.comap ℝ (L.map (e.toLinearEquiv.restrictScalars ℤ).toLinearMap)
       e.toLinearEquiv.toLinearMap = L := by
-    ext x; simp only [mem_comap, Submodule.mem_map, LinearEquiv.coe_coe,
+    ext x; simp only [mem_comap, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
       LinearEquiv.restrictScalars_apply]
     exact ⟨fun ⟨y, hy, hye⟩ ↦ e.injective hye ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
   ext τ; rw [← thetaSeries_comap _ e τ, hcomap]
@@ -605,23 +610,15 @@ theorem binaryThetaSeries_slash_Gamma0 (a b c : ℤ) (ha : 0 < a)
   set Lℝ := (binaryFormLattice a b c).realModel hPos
   have hEven := isEven_realModel_binaryFormLattice a b c hPos
   have hk := finrank_realModelSpace_binaryFormLattice a b c hPos
-  have hE : Even (Module.finrank ℝ ((binaryFormLattice a b c).RealModelSpace hPos)) := ⟨1, hk⟩
   have hdvd : (ZLattice.level Lℝ : ℤ) ∣ ((4 * a * c - b ^ 2).natAbs : ℤ) :=
     Int.natCast_dvd_natCast.mpr (level_realModel_binaryFormLattice_dvd a b c hPos)
   have hA_lvl : A ∈ CongruenceSubgroup.Gamma0 (ZLattice.level Lℝ) :=
     CongruenceSubgroup.mem_Gamma0_iff_dvd.mpr
       (hdvd.trans (CongruenceSubgroup.mem_Gamma0_iff_dvd.mp hA))
-  have hcop : IsCoprime (A 1 1 : ℤ) (ZLattice.level Lℝ) := by
-    obtain ⟨q, hq⟩ := CongruenceSubgroup.mem_Gamma0_iff_dvd.mp hA_lvl
-    have hdet : A 0 0 * A 1 1 - A 0 1 * A 1 0 = 1 := by
-      have hd := _root_.Matrix.SpecialLinearGroup.det_coe A
-      rwa [_root_.Matrix.det_fin_two] at hd
-    exact ⟨A 0 0, -(A 0 1 * q), by linear_combination hdet + A 0 1 * hq⟩
-  have hslash : ZLattice.thetaSeries Lℝ ∣[(1 : ℤ)] A =
-      hEven.thetaCharacter hE (A 1 1 : ℤ) • ZLattice.thetaSeries Lℝ := by
-    simpa using hEven.thetaSeries_slash_of_mem_Gamma0 hk hA_lvl
-  rw [binaryThetaSeries_def, hslash, hEven.thetaCharacter_intCast hE hcop,
-    signedDiscr_binaryFormLattice_realModel]
+  have hslash := hEven.thetaSeries_slash_eq_kroneckerSym_smul_of_mem_Gamma0 hk hA_lvl
+  rw [Nat.cast_one, signedDiscr_binaryFormLattice_realModel] at hslash
+  rw [binaryThetaSeries_def]
+  exact hslash
 
 /-- **Fourier / `q`-expansion coefficients.** The `m`-th coefficient of the `q`-expansion of
 `binaryThetaSeries a b c ha hdisc` (in `q = exp (2 π i τ)`) is the representation number
@@ -828,7 +825,7 @@ theorem map_sqrt_smul_dual_binaryFormDualRealModelIsometry (a b c : ℤ) (ha : 0
       (binaryFormLattice a b c).realModel (isPosDef_binaryFormLattice ha hdisc) := by
   set hPos := isPosDef_binaryFormLattice ha hdisc; set L := binaryFormLattice a b c
   ext y
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
     LinearIsometryEquiv.coe_toLinearEquiv, Submodule.mem_smul_pointwise_iff_exists]
   constructor
   · rintro ⟨w, ⟨u, hu, rfl⟩, rfl⟩

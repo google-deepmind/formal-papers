@@ -52,6 +52,11 @@ essential.
   oscillatory scalar witness with `V(x) = sin x`.
 - `ODE.puncturedPlane_rotation_sharpness_witness`: sharpness counterexample on
   `ℝ × ℝ \ {(0, 0)}` showing that simple connectedness of `U` cannot be omitted.
+
+## References
+
+* Naghmeh Akhavan, James A. Yorke, *Extinction of multiple populations and a team of Die-out
+  Lyapunov functions*, arXiv:2203.01432 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,19 +191,19 @@ theorem exists_ball_subset_connectedComponentIn_zeroLocus {U : Set E} {g : E →
   have hr_half : ball p r ⊆ ball p (r₁ / 2) := fun x hx ↦ (hr_prop hx).1
   have hr_sub : ball p r ⊆ U :=
     hr_half.trans ((ball_subset_ball (half_lt_self hr₁_pos).le).trans hr₁_sub)
-  have hroot_exists : ∀ x : ↥(ball p r), ∃ s ∈ Ioo (-δ) δ, g (x.1 + s • v₀) = 0 := by
+  have hroot_exists : ∀ x : ↥(ball p r), ∃ s ∈ Ioo (-δ) δ, g (x.val + s • v₀) = 0 := by
     intro x
-    have hneg_x : g (x.1 + (-δ) • v₀) < 0 := (hr_prop x.2).2.1
-    have hpos_x : 0 < g (x.1 + δ • v₀) := (hr_prop x.2).2.2
+    have hneg_x : g (x.val + (-δ) • v₀) < 0 := (hr_prop x.property).2.1
+    have hpos_x : 0 < g (x.val + δ • v₀) := (hr_prop x.property).2.2
     obtain ⟨s, hs_Icc, hs_eq⟩ := intermediate_value_Icc (by linarith : -δ ≤ δ)
-      (hray_cont x.1 (hr_half x.2)) ⟨hneg_x.le, hpos_x.le⟩
+      (hray_cont x.val (hr_half x.property)) ⟨hneg_x.le, hpos_x.le⟩
     dsimp only at hs_eq
     refine ⟨s, ⟨lt_of_le_of_ne hs_Icc.1 ?_, lt_of_le_of_ne hs_Icc.2 ?_⟩, hs_eq⟩
     · intro heq; rw [← heq] at hs_eq; linarith
     · intro heq; rw [heq] at hs_eq; linarith
   let τ : ↥(ball p r) → ℝ := fun x ↦ (hroot_exists x).choose
   have hτ_mem : ∀ x : ↥(ball p r), τ x ∈ Ioo (-δ) δ := fun x ↦ (hroot_exists x).choose_spec.1
-  have hτ_zero : ∀ x : ↥(ball p r), g (x.1 + τ x • v₀) = 0 :=
+  have hτ_zero : ∀ x : ↥(ball p r), g (x.val + τ x • v₀) = 0 :=
     fun x ↦ (hroot_exists x).choose_spec.2
   have hτ_cont : Continuous τ := by
     rw [continuous_iff_continuousAt]
@@ -215,43 +220,46 @@ theorem exists_ball_subset_connectedComponentIn_zeroLocus {U : Set E} {g : E →
     have hhi_Icc : τ x₀ + ε' ∈ Icc (-δ) δ :=
       ⟨by linarith [(hτ_mem x₀).1],
        by linarith [((min_le_right _ _).trans (min_le_right _ _) : ε' ≤ δ - τ x₀)]⟩
-    have hlo_neg : g (x₀.1 + (τ x₀ - ε') • v₀) < 0 := by
+    have hlo_neg : g (x₀.val + (τ x₀ - ε') • v₀) < 0 := by
       rw [← hτ_zero x₀]
-      exact hray_mono x₀.1 (hr_half x₀.2) hlo_Icc (Ioo_subset_Icc_self (hτ_mem x₀)) (by linarith)
-    have hhi_pos : 0 < g (x₀.1 + (τ x₀ + ε') • v₀) := by
+      exact hray_mono x₀.val (hr_half x₀.property) hlo_Icc
+        (Ioo_subset_Icc_self (hτ_mem x₀)) (by linarith)
+    have hhi_pos : 0 < g (x₀.val + (τ x₀ + ε') • v₀) := by
       rw [← hτ_zero x₀]
-      exact hray_mono x₀.1 (hr_half x₀.2) (Ioo_subset_Icc_self (hτ_mem x₀)) hhi_Icc (by linarith)
+      exact hray_mono x₀.val (hr_half x₀.property)
+        (Ioo_subset_Icc_self (hτ_mem x₀)) hhi_Icc (by linarith)
     have hcont_at : ∀ s ∈ Icc (-δ) δ,
-        ContinuousAt (fun x : ↥(ball p r) ↦ g (x.1 + s • v₀)) x₀ := fun s hs ↦
-      ContinuousAt.comp (f := fun x : ↥(ball p r) ↦ x.1 + s • v₀)
-        (hg.continuousOn.continuousAt (hU.mem_nhds (hr₁_sub (hray_in x₀.1 (hr_half x₀.2) s hs))))
-        (continuous_subtype_val.add continuous_const).continuousAt
+        ContinuousAt (fun x : ↥(ball p r) ↦ g (x.val + s • v₀)) x₀ := fun s hs ↦
+      ContinuousAt.comp (f := fun x : ↥(ball p r) ↦ x.val + s • v₀)
+        (hg.continuousOn.continuousAt
+          (hU.mem_nhds (hr₁_sub (hray_in x₀.val (hr_half x₀.property) s hs))))
+        (continuous_subtypeVal.add continuous_const).continuousAt
     obtain ⟨η, hη_pos, hη_prop⟩ := Metric.mem_nhds_iff.mp
       (inter_mem ((hcont_at _ hlo_Icc).preimage_mem_nhds (Iio_mem_nhds hlo_neg))
         ((hcont_at _ hhi_Icc).preimage_mem_nhds (Ioi_mem_nhds hhi_pos)))
     refine ⟨η, hη_pos, fun x hx ↦ ?_⟩
-    have hx_lo : g (x.1 + (τ x₀ - ε') • v₀) < g (x.1 + τ x • v₀) := by
+    have hx_lo : g (x.val + (τ x₀ - ε') • v₀) < g (x.val + τ x • v₀) := by
       rw [hτ_zero x]
       exact (hη_prop hx).1
-    have hx_hi : g (x.1 + τ x • v₀) < g (x.1 + (τ x₀ + ε') • v₀) := by
+    have hx_hi : g (x.val + τ x • v₀) < g (x.val + (τ x₀ + ε') • v₀) := by
       rw [hτ_zero x]
       exact (hη_prop hx).2
-    have hmono_x := hray_mono x.1 (hr_half x.2)
+    have hmono_x := hray_mono x.val (hr_half x.property)
     have hlt1 : τ x₀ - ε' < τ x :=
       hmono_x.lt_iff_lt hlo_Icc (Ioo_subset_Icc_self (hτ_mem x)) |>.mp hx_lo
     have hlt2 : τ x < τ x₀ + ε' :=
       hmono_x.lt_iff_lt (Ioo_subset_Icc_self (hτ_mem x)) hhi_Icc |>.mp hx_hi
     rw [Real.dist_eq, abs_lt]
     exact ⟨by linarith, by linarith⟩
-  let ρ : ↥(ball p r) → E := fun x ↦ x.1 + τ x • v₀
-  have hρ_cont : Continuous ρ := continuous_subtype_val.add (hτ_cont.smul continuous_const)
+  let ρ : ↥(ball p r) → E := fun x ↦ x.val + τ x • v₀
+  have hρ_cont : Continuous ρ := continuous_subtypeVal.add (hτ_cont.smul continuous_const)
   have hρ_mem_Z : ∀ x : ↥(ball p r), ρ x ∈ Z := fun x ↦
-    ⟨hr₁_sub (hray_in x.1 (hr_half x.2) (τ x) (Ioo_subset_Icc_self (hτ_mem x))), hτ_zero x⟩
-  have hρ_fix : ∀ x : ↥(ball p r), g x.1 = 0 → ρ x = x.1 := by
+    ⟨hr₁_sub (hray_in x.val (hr_half x.property) (τ x) (Ioo_subset_Icc_self (hτ_mem x))), hτ_zero x⟩
+  have hρ_fix : ∀ x : ↥(ball p r), g x.val = 0 → ρ x = x.val := by
     intro x hgx
     have h0_Icc : (0 : ℝ) ∈ Icc (-δ) δ := ⟨by linarith, by linarith⟩
     have hτ0 : τ x = 0 := by
-      have hinj := (hray_mono x.1 (hr_half x.2)).injOn
+      have hinj := (hray_mono x.val (hr_half x.property)).injOn
       exact hinj (Ioo_subset_Icc_self (hτ_mem x)) h0_Icc (by simp [hτ_zero x, hgx])
     simp [ρ, hτ0]
   have hball_preconn : PreconnectedSpace ↥(ball p r) :=
@@ -275,12 +283,12 @@ theorem isClosed_connectedComponentIn_zeroLocus_and_sdiff {U : Set E} {g : E →
     (hF : ∀ x ∈ U, g x = 0 → fderiv ℝ g x (F x) ≠ 0)
     (hp : p ∈ {x ∈ U | g x = 0}) :
     IsClosed (((↑) : ↥U → E) ⁻¹' connectedComponentIn {x ∈ U | g x = 0} p) ∧
-    IsClosed ({x : ↥U | g x.1 = 0} \
+    IsClosed ({x : ↥U | g x.val = 0} \
       (((↑) : ↥U → E) ⁻¹' connectedComponentIn {x ∈ U | g x = 0} p)) ∧
     IsPreconnected (((↑) : ↥U → E) ⁻¹' connectedComponentIn {x ∈ U | g x = 0} p) := by
   let Z : Set E := {x ∈ U | g x = 0}
   let Q : Set E := connectedComponentIn Z p
-  let Z_U : Set ↥U := {x : ↥U | g x.1 = 0}
+  let Z_U : Set ↥U := {x : ↥U | g x.val = 0}
   let Q_U : Set ↥U := ((↑) : ↥U → E) ⁻¹' Q
   have hQ_sub_Z : Q ⊆ Z := connectedComponentIn_subset Z p
   have hQ_U_sub_Z_U : Q_U ⊆ Z_U := fun x hx ↦ (hQ_sub_Z hx).2
@@ -294,17 +302,17 @@ theorem isClosed_connectedComponentIn_zeroLocus_and_sdiff {U : Set E} {g : E →
   have hQ_U_preconn : IsPreconnected Q_U := by
     rw [← Topology.IsInducing.subtypeVal.isPreconnected_image, hval_img]
     exact isPreconnected_connectedComponentIn
-  have hg_U_cont : Continuous (fun x : ↥U ↦ g x.1) :=
-    hg.continuousOn.comp_continuous continuous_subtype_val Subtype.coe_prop
+  have hg_U_cont : Continuous (fun x : ↥U ↦ g x.val) :=
+    hg.continuousOn.comp_continuous continuous_subtypeVal Subtype.coe_prop
   have hZ_U_closed : IsClosed Z_U := isClosed_singleton.preimage hg_U_cont
   have hQ_U_closed : IsClosed Q_U := by
     rw [← closure_subset_iff_isClosed]
     have hcl_sub_Z_U : closure Q_U ⊆ Z_U := closure_minimal hQ_U_sub_Z_U hZ_U_closed
     have himg_preconn : IsPreconnected (((↑) : ↥U → E) '' closure Q_U) :=
-      hQ_U_preconn.closure.image Subtype.val continuous_subtype_val.continuousOn
+      hQ_U_preconn.closure.image Subtype.val continuous_subtypeVal.continuousOn
     have himg_sub_Z : ((↑) : ↥U → E) '' closure Q_U ⊆ Z := by
       rintro _ ⟨x, hx, rfl⟩
-      exact ⟨x.2, hcl_sub_Z_U hx⟩
+      exact ⟨x.property, hcl_sub_Z_U hx⟩
     have hp_mem : p ∈ ((↑) : ↥U → E) '' closure Q_U :=
       ⟨⟨p, hp.1⟩, subset_closure (mem_connectedComponentIn hp), rfl⟩
     have himg_sub_Q : ((↑) : ↥U → E) '' closure Q_U ⊆ Q :=
@@ -318,13 +326,13 @@ theorem isClosed_connectedComponentIn_zeroLocus_and_sdiff {U : Set E} {g : E →
     · have hxQ : x ∈ Q_U := by
         by_contra hnot
         exact hx ⟨hxZ, hnot⟩
-      have hcomp_eq : connectedComponentIn Z x.1 = Q := (connectedComponentIn_eq hxQ).symm
+      have hcomp_eq : connectedComponentIn Z x.val = Q := (connectedComponentIn_eq hxQ).symm
       obtain ⟨r, hr_pos, -, hr_sub⟩ :=
-        exists_ball_subset_connectedComponentIn_zeroLocus hU hg hF ⟨x.2, hxZ⟩
+        exists_ball_subset_connectedComponentIn_zeroLocus hU hg hF ⟨x.property, hxZ⟩
       refine Filter.mem_of_superset
-        ((isOpen_ball.preimage continuous_subtype_val).mem_nhds (mem_ball_self hr_pos)) ?_
+        ((isOpen_ball.preimage continuous_subtypeVal).mem_nhds (mem_ball_self hr_pos)) ?_
       intro y hy hy_sdiff
-      have hyQ : y.1 ∈ Q := hcomp_eq ▸ hr_sub ⟨hy, y.2, hy_sdiff.1⟩
+      have hyQ : y.val ∈ Q := hcomp_eq ▸ hr_sub ⟨hy, y.property, hy_sdiff.1⟩
       exact hy_sdiff.2 hyQ
     · exact Filter.mem_of_superset (hZ_U_closed.isOpen_compl.mem_nhds hxZ) fun y hy hy_sdiff ↦
         hy hy_sdiff.1
@@ -370,12 +378,12 @@ private theorem exists_lifted_trajectory_pos_deriv {U : Set E} {F : E → E} {V 
     (hV : ContDiffOn ℝ 2 V U) (hγ : IsForwardTrajectoryOn F U a γ) (hx : xStar ∈ U)
     (hpos : ∀ y ∈ Q, 0 < secondOrbitalDeriv V F y) :
     ∃ γ_U : ℝ → ↥U,
-      (∀ {t : ℝ}, a ≤ t → (γ_U t).1 = γ t) ∧
+      (∀ {t : ℝ}, a ≤ t → (γ_U t).val = γ t) ∧
       ContinuousOn γ_U (Ioi a) ∧
       (∀ t > a, γ_U t ∈ ((↑) : ↥U → E) ⁻¹' Q →
-        ∃ d > 0, HasDerivAt ((fun x : ↥U ↦ orbitalDeriv V F x.1) ∘ γ_U) d t) := by
+        ∃ d > 0, HasDerivAt ((fun x : ↥U ↦ orbitalDeriv V F x.val) ∘ γ_U) d t) := by
   let γ_U : ℝ → ↥U := fun t ↦ if ht : a ≤ t then ⟨γ t, hγ.mem ht⟩ else ⟨xStar, hx⟩
-  have hval : ∀ {t : ℝ}, a ≤ t → (γ_U t).1 = γ t := fun ht ↦ by simp [γ_U, ht]
+  have hval : ∀ {t : ℝ}, a ≤ t → (γ_U t).val = γ t := fun ht ↦ by simp [γ_U, ht]
   refine ⟨γ_U, hval, ?_, ?_⟩
   · rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
     exact (hγ.continuousOn.mono Ioi_subset_Ici_self).congr fun t ht ↦ hval (mem_Ioi.mp ht).le
@@ -405,7 +413,7 @@ private theorem not_mapClusterPt_atTop_case_zero_pos {U : Set E} {F : E → E} {
   let g : E → ℝ := orbitalDeriv V F
   let Z : Set E := {x ∈ U | g x = 0}
   let Q : Set E := connectedComponentIn Z xStar
-  let g_U : ↥U → ℝ := fun x ↦ g x.1
+  let g_U : ↥U → ℝ := fun x ↦ g x.val
   let Q_U : Set ↥U := ((↑) : ↥U → E) ⁻¹' Q
   have hg : ContDiffOn ℝ 1 g U := contDiffOn_orbitalDeriv hU hF hV
   have htrans := fderiv_orbitalDeriv_ne_zero_of_eq_zero hnd
@@ -413,7 +421,7 @@ private theorem not_mapClusterPt_atTop_case_zero_pos {U : Set E} {F : E → E} {
   obtain ⟨hQ_U_closed, hZc_closed, hQ_U_preconn⟩ :=
     isClosed_connectedComponentIn_zeroLocus_and_sdiff hU hg htrans hxZ
   have hg_U_cont : Continuous g_U :=
-    hg.continuousOn.comp_continuous continuous_subtype_val Subtype.coe_prop
+    hg.continuousOn.comp_continuous continuous_subtypeVal Subtype.coe_prop
   have hQ_U_sub : Q_U ⊆ {x : ↥U | g_U x = 0} :=
     fun x hxQ ↦ (connectedComponentIn_subset Z xStar hxQ).2
   obtain ⟨γ_U, hγ_U_val, hγ_U_cont, hγ_U_pos⟩ :=
@@ -572,7 +580,7 @@ private theorem not_mapClusterPt_atTop_case_nonzero_recurrent_pos {U : Set E} {F
   let Z : Set E := {x ∈ U | g x = 0}
   let p : E := γ τ
   let Q : Set E := connectedComponentIn Z p
-  let g_U : ↥U → ℝ := fun x ↦ g x.1
+  let g_U : ↥U → ℝ := fun x ↦ g x.val
   let Q_U : Set ↥U := ((↑) : ↥U → E) ⁻¹' Q
   have hg : ContDiffOn ℝ 1 g U := contDiffOn_orbitalDeriv hU hF hV
   have htrans := fderiv_orbitalDeriv_ne_zero_of_eq_zero hnd
@@ -581,7 +589,7 @@ private theorem not_mapClusterPt_atTop_case_nonzero_recurrent_pos {U : Set E} {F
   obtain ⟨hQ_U_closed, hZc_closed, -⟩ :=
     isClosed_connectedComponentIn_zeroLocus_and_sdiff hU hg htrans hpZ
   have hg_U_cont : Continuous g_U :=
-    hg.continuousOn.comp_continuous continuous_subtype_val Subtype.coe_prop
+    hg.continuousOn.comp_continuous continuous_subtypeVal Subtype.coe_prop
   have hQ_U_sub : Q_U ⊆ {x : ↥U | g_U x = 0} :=
     fun x hxQ ↦ (connectedComponentIn_subset Z p hxQ).2
   obtain ⟨γ_U, hγ_U_val, hγ_U_cont, hγ_U_pos⟩ :=
@@ -598,7 +606,7 @@ private theorem not_mapClusterPt_atTop_case_nonzero_recurrent_pos {U : Set E} {F
   have hB_disj : Disjoint B_U Q_U := by
     rw [Set.disjoint_left]
     intro y hyB hyQ
-    exact hr_ne y.1 hyB (hQ_U_sub hyQ)
+    exact hr_ne y.val hyB (hQ_U_sub hyQ)
   have hfreq := mapClusterPt_iff_frequently.mp hcl _ (ball_mem_nhds xStar hr_pos)
   obtain ⟨t₂, ht₂_ge, ht₂_ball⟩ := frequently_atTop.mp hfreq (τ + 1)
   have hτ_lt_t₂ : τ < t₂ := by linarith

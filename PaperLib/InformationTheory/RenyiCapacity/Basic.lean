@@ -56,6 +56,12 @@ $\alpha \in [0, \infty]$.
   `InformationTheory.renyiCapacity_mono`,
   `InformationTheory.exists_isMaxOn_channelSibsonMutualInfo_of_pos`: extended-order Rényi channel
   capacity $R_\alpha(W)$ across $\alpha \in [0, \infty]$.
+
+## References
+
+* Tina Shariat, Matt Hoogsteder-Riera, Marco Tomamichel, *Monotonicity of the Rényi channel
+  capacity under non-signaling assisted channel simulation*, arXiv:2609.34213 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

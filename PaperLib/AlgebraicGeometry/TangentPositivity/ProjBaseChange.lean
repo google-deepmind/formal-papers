@@ -1,14 +1,13 @@
 module
 
-public import PaperLib.AlgebraicGeometry.LineBundle.VeryAmple.Basic
-public import PaperLib.AlgebraicGeometry.LineBundle.VeryAmple.Permanence
-public import PaperLib.AlgebraicGeometry.LineBundle.VeryAmple.Segre
+public import PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.PolynomialQuotient
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 public import TauCeti.RingTheory.MvPolynomial.Homogenization
 
-import all PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
 import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
@@ -128,14 +127,14 @@ private lemma proj_awayToSection_overlap {A : Type u} [CommRing A]
         (Proj.awayToSection 𝒜 xk (Away.mk 𝒜 hxk d q hqd)) := by
   refine Subtype.ext (funext fun x ↦ ?_)
   apply HomogeneousLocalization.val_injective
-  let xℓ' : Proj.basicOpen 𝒜 xℓ := ⟨x.1, hWℓ x.2⟩
-  let xk' : Proj.basicOpen 𝒜 xk := ⟨x.1, hWk x.2⟩
+  let xℓ' : Proj.basicOpen 𝒜 xℓ := ⟨x.val, hWℓ x.property⟩
+  let xk' : Proj.basicOpen 𝒜 xk := ⟨x.val, hWk x.property⟩
   have h1 := Proj.val_awayToSection_mk_apply hxℓ d q hqd xℓ'
   have h2 := Proj.val_awayToSection_mk_apply hxℓ 1 xk hxk1 xℓ'
   have h3 := Proj.val_awayToSection_mk_apply hxk d q hqd xk'
-  change ((Proj.awayToSection 𝒜 xℓ (Away.mk 𝒜 hxℓ d q hqd)).1 xℓ').val =
-    (((Proj.awayToSection 𝒜 xℓ (Away.mk 𝒜 hxℓ 1 xk hxk1)).1 xℓ') ^ d *
-      ((Proj.awayToSection 𝒜 xk (Away.mk 𝒜 hxk d q hqd)).1 xk')).val
+  change ((Proj.awayToSection 𝒜 xℓ (Away.mk 𝒜 hxℓ d q hqd)).val xℓ').val =
+    (((Proj.awayToSection 𝒜 xℓ (Away.mk 𝒜 hxℓ 1 xk hxk1)).val xℓ') ^ d *
+      ((Proj.awayToSection 𝒜 xk (Away.mk 𝒜 hxk d q hqd)).val xk')).val
   rw [HomogeneousLocalization.val_mul, HomogeneousLocalization.val_pow, h1, h2, h3,
     Localization.mk_pow, Localization.mk_mul, Localization.mk_eq_mk_iff, Localization.r_iff_exists]
   refine ⟨1, ?_⟩
@@ -217,7 +216,9 @@ def projectiveSpaceAwayEquiv (R : Type u) [CommRing R] (M : ℕ) (k : Fin (M + 1
       MvPolynomial (Fin M) R :=
   ((botHom R M).awayEquivDehomogenize k).trans
     ((Ideal.quotientEquivAlgOfEq R
-      (show (botHom R M).toIdeal.map (TauCeti.dehomogenize k) = ⊥ from Ideal.map_bot)).trans
+      (show (botHom R M).toIdeal.map
+          (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k)) = ⊥ from
+        Ideal.map_bot)).trans
       (AlgEquiv.quotientBot R (MvPolynomial (Fin M) R)))
 
 theorem projectiveSpaceAwayEquiv_mk (R : Type u) [CommRing R] (M : ℕ) (k : Fin (M + 1))
@@ -347,7 +348,8 @@ variable {R : Type u} [CommRing R] {M : ℕ}
 `D₊(X_k)` with the dehomogenized quotient `R[Y₀, …, Y_{M-1}] ⧸ I|_{X_k = 1}`. -/
 def projChartRingEquiv (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) R))
     (k : Fin (M + 1)) :
-    (MvPolynomial (Fin M) R ⧸ I.toIdeal.map (TauCeti.dehomogenize k)) ≃+*
+    (MvPolynomial (Fin M) R ⧸
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) ≃+*
       Γ(Proj I.quotientGrading,
         Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X k))) :=
   (I.awayEquivDehomogenize k).symm.toRingEquiv.trans
@@ -357,7 +359,9 @@ def projChartRingEquiv (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule 
 @[simp]
 theorem projChartRingEquiv_apply
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) R))
-    (k : Fin (M + 1)) (q : MvPolynomial (Fin M) R ⧸ I.toIdeal.map (TauCeti.dehomogenize k)) :
+    (k : Fin (M + 1))
+    (q : MvPolynomial (Fin M) R ⧸
+      I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) :
     projChartRingEquiv I k q =
       Proj.awayToSection I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X k))
         ((I.awayEquivDehomogenize k).symm q) := by
@@ -368,7 +372,9 @@ theorem projChartRingEquiv_dehomogenize
     (k : Fin (M + 1)) {m : ℕ} {r : MvPolynomial (Fin (M + 1)) R}
     (hr : Ideal.Quotient.mk I.toIdeal r ∈ I.quotientGrading (m • 1)) :
     projChartRingEquiv I k
-        (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k)) (TauCeti.dehomogenize k r)) =
+        (Ideal.Quotient.mk
+          (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k)))
+          (TauCeti.dehomogenize k r)) =
       Proj.awayToSection I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X k))
         (Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading k) m
           (Ideal.Quotient.mk I.toIdeal r) hr) := by
@@ -384,7 +390,9 @@ theorem projClosedImmersion_appLE_chartRingEquiv
         (Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X k)))
         (projClosedImmersion_preimage_basicOpen I k).ge
         (projectiveSpaceChartRingEquiv R M k p) =
-      projChartRingEquiv I k (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k)) p) := by
+      projChartRingEquiv I k
+        (Ideal.Quotient.mk
+          (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) p) := by
   obtain ⟨m, q, hq, hqeq⟩ := Away.mk_surjective (botHom R M).quotientGrading
     ((botHom R M).mk_X_mem_quotientGrading k) ((projectiveSpaceAwayEquiv R M k).symm p)
   obtain ⟨r, hr, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp hq
@@ -416,11 +424,13 @@ theorem projClosedImmersion_appLE_chartRingEquiv
           (I.mk_X_mem_quotientGrading k) (projClosedImmersion_preimage_basicOpen I k).ge hq
           (quotientMapBot_mk I r) hrI
     _ = projChartRingEquiv I k
-          (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k))
+          (Ideal.Quotient.mk
+            (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k)))
             (TauCeti.dehomogenize k r)) :=
         (projChartRingEquiv_dehomogenize I k hrI).symm
     _ = projChartRingEquiv I k
-          (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k)) p) := by
+          (Ideal.Quotient.mk
+            (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) p) := by
         rw [hp_eq]
 
 /-- On the `k`-th standard chart `D₊(Z_k)`, the kernel ideal of `projClosedImmersion I` corresponds
@@ -429,9 +439,10 @@ theorem comap_ker_projClosedImmersion
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) R))
     (k : Fin (M + 1)) :
     ((projClosedImmersion I).ker.ideal
-        ⟨projectiveSpaceBasicOpen R M k, isAffineOpen_projectiveSpaceBasicOpen R M k⟩).comap
+        ⟨projectiveSpaceBasicOpen R M k,
+          IsAffine.of_isIso (projectiveSpaceChartIsoSpec R M k).hom⟩).comap
         (projectiveSpaceChartRingEquiv R M k).toRingHom =
-      I.toIdeal.map (TauCeti.dehomogenize k) := by
+      I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k)) := by
   ext p
   rw [Ideal.mem_comap, Scheme.Hom.ker_apply, RingHom.mem_ker, RingEquiv.toRingHom_eq_coe,
     RingHom.coe_coe]
@@ -462,7 +473,8 @@ def projChartIsoSpec (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (F
     (k : Fin (M + 1)) :
     (Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X k)) :
         Scheme.{u}) ≅
-      Spec (.of (MvPolynomial (Fin M) R ⧸ I.toIdeal.map (TauCeti.dehomogenize k))) :=
+      Spec (.of (MvPolynomial (Fin M) R ⧸
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k)))) :=
   Proj.basicOpenIsoSpec I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X k))
     (I.mk_X_mem_quotientGrading k) Nat.one_pos ≪≫
     Scheme.Spec.mapIso (I.awayEquivDehomogenize k).symm.toRingEquiv.toCommRingCatIso.op
@@ -550,12 +562,14 @@ theorem closedImmersion_projectiveSpace_iso_proj {X : Scheme.{u}}
     ∃ (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) R)),
       ∃ e : X ≅ Proj I.quotientGrading, e.hom ≫ projClosedImmersion I = j := by
   let U : Fin (M + 1) → (projectiveSpace R M).affineOpens :=
-    fun k ↦ ⟨projectiveSpaceBasicOpen R M k, isAffineOpen_projectiveSpaceBasicOpen R M k⟩
+    fun k ↦ ⟨projectiveSpaceBasicOpen R M k,
+      IsAffine.of_isIso (projectiveSpaceChartIsoSpec R M k).hom⟩
   let J : Fin (M + 1) → Ideal (MvPolynomial (Fin M) R) :=
     fun k ↦ (j.ker.ideal (U k)).comap (projectiveSpaceChartRingEquiv R M k).toRingHom
   let I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) R) :=
     ⨅ k : Fin (M + 1), (J k).homogenization k
-  have hmap : ∀ k : Fin (M + 1), I.toIdeal.map (TauCeti.dehomogenize k) = J k := by
+  have hmap : ∀ k : Fin (M + 1),
+      I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k)) = J k := by
     intro k
     refine le_antisymm ?_ ?_
     · exact Ideal.le_homogenization_iff.mp (iInf_le (fun i ↦ (J i).homogenization i) k)
@@ -569,11 +583,11 @@ theorem closedImmersion_projectiveSpace_iso_proj {X : Scheme.{u}}
         let sℓ := projectiveSpaceChartRingEquiv R M ℓ (TauCeti.dehomogenize ℓ (MvPolynomial.X k))
         let gℓ := projectiveSpaceChartRingEquiv R M ℓ (TauCeti.dehomogenize ℓ q)
         let gk := projectiveSpaceChartRingEquiv R M k (TauCeti.dehomogenize k q)
-        have hbo : (projectiveSpace R M).basicOpen sℓ = (U ℓ).1 ⊓ (U k).1 :=
+        have hbo : (projectiveSpace R M).basicOpen sℓ = (U ℓ).val ⊓ (U k).val :=
           basicOpen_projectiveSpaceChartRingEquiv_X R M k ℓ
         have hrel := val_eq_of_chart_overlap R M k ℓ q hq
         let W : (projectiveSpace R M).affineOpens :=
-          ⟨(projectiveSpace R M).basicOpen sℓ, (U ℓ).2.basicOpen sℓ⟩
+          ⟨(projectiveSpace R M).basicOpen sℓ, (U ℓ).property.basicOpen sℓ⟩
         have hWℓ : W ≤ U ℓ := hbo.le.trans inf_le_left
         have hWk : W ≤ U k := hbo.le.trans inf_le_right
         have hgk_mem : gk ∈ j.ker.ideal (U k) := hp
@@ -586,13 +600,13 @@ theorem closedImmersion_projectiveSpace_iso_proj {X : Scheme.{u}}
           rw [heq]
           exact Ideal.mul_mem_left _ _ hgk_W
         rw [← j.ker.map_ideal hWℓ] at hgℓ_W
-        have _ := (U ℓ).2.isLocalization_basicOpen sℓ
+        have _ := (U ℓ).property.isLocalization_basicOpen sℓ
         let fℓ := ((projectiveSpace R M).presheaf.map (homOfLE ((projectiveSpace R M).basicOpen_le
           sℓ)).op).hom
         have hgℓ_map : fℓ gℓ ∈ (j.ker.ideal (U ℓ)).map fℓ := hgℓ_W
         obtain ⟨⟨⟨a, ha⟩, ⟨_, N₁, rfl⟩⟩, hNg⟩ := (IsLocalization.mem_map_algebraMap_iff
           (.powers sℓ) Γ(projectiveSpace R M, (projectiveSpace R M).basicOpen sℓ)).mp hgℓ_map
-        have hsub0 : algebraMap Γ(projectiveSpace R M, (U ℓ).1)
+        have hsub0 : algebraMap Γ(projectiveSpace R M, (U ℓ).val)
             Γ(projectiveSpace R M, (projectiveSpace R M).basicOpen sℓ) (gℓ * sℓ ^ N₁ - a) = 0 := by
           rw [map_sub, map_mul, sub_eq_zero]
           exact hNg
@@ -714,12 +728,14 @@ theorem quotientMapBaseChange_algebraMap {S : Type u} [CommRing S] [Algebra R S]
 theorem isBaseChange_quotientMapBaseChange {S : Type u} [CommRing S] [Algebra R S]
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) R)) :
     IsBaseChange S
-      (AlgHom.mk (quotientMapBaseChange S I).toRingHom
-        (quotientMapBaseChange_algebraMap (S := S) I)).toLinearMap := by
+      ({ toRingHom := (quotientMapBaseChange S I).toRingHom
+         commutes' := quotientMapBaseChange_algebraMap (S := S) I } :
+        _ →ₐ[R] _).toLinearMap := by
   let A := MvPolynomial (Fin (M + 1)) R ⧸ I.toIdeal
   let B := MvPolynomial (Fin (M + 1)) S ⧸ (mapHomogeneousIdeal S I).toIdeal
   let fAlg : A →ₐ[R] B :=
-    AlgHom.mk (quotientMapBaseChange S I).toRingHom (quotientMapBaseChange_algebraMap (S := S) I)
+    { toRingHom := (quotientMapBaseChange S I).toRingHom
+      commutes' := quotientMapBaseChange_algebraMap (S := S) I }
   let fwd : S ⊗[R] A →ₐ[S] B :=
     Algebra.TensorProduct.lift (Algebra.ofId S B) fAlg (fun _ _ ↦ Commute.all _ _)
   let bwd0 : MvPolynomial (Fin (M + 1)) S →ₐ[S] S ⊗[R] A :=
@@ -851,8 +867,9 @@ private theorem quotientMapBaseChangeBot_algebraMap (R S : Type u) [CommRing R] 
 private theorem isBaseChange_quotientMapBaseChangeBot (R S : Type u) [CommRing R] [CommRing S]
     [Algebra R S] (M : ℕ) :
     IsBaseChange S
-      (AlgHom.mk (quotientMapBaseChangeBot R S M).toRingHom
-        (quotientMapBaseChangeBot_algebraMap R S M)).toLinearMap := by
+      ({ toRingHom := (quotientMapBaseChangeBot R S M).toRingHom
+         commutes' := quotientMapBaseChangeBot_algebraMap R S M } :
+        _ →ₐ[R] _).toLinearMap := by
   have hbot : (mapHomogeneousIdeal S (botHom R M)).toIdeal = (botHom S M).toIdeal := Ideal.map_bot
   let e : (MvPolynomial (Fin (M + 1)) S ⧸ (mapHomogeneousIdeal S (botHom R M)).toIdeal) ≃ₗ[S]
       (MvPolynomial (Fin (M + 1)) S ⧸ (botHom S M).toIdeal) :=
@@ -951,18 +968,20 @@ private lemma map_mem_dehomogenize_mapHomogeneousIdeal {R S : Type u} [CommRing 
     [Algebra R S] {M : ℕ}
     (I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) R))
     (k : Fin (M + 1)) {q : MvPolynomial (Fin M) R}
-    (hq : q ∈ I.toIdeal.map (TauCeti.dehomogenize k)) :
+    (hq : q ∈ I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) :
     MvPolynomial.map (algebraMap R S) q ∈
-      (mapHomogeneousIdeal S I).toIdeal.map (TauCeti.dehomogenize k) := by
-  have h1 : (I.toIdeal.map (TauCeti.dehomogenize k).toRingHom).map
+      (mapHomogeneousIdeal S I).toIdeal.map
+        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := S) k)) := by
+  have h1 : (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))).map
       (MvPolynomial.map (algebraMap R S)) =
       (I.toIdeal.map (MvPolynomial.map (algebraMap R S))).map
-        (TauCeti.dehomogenize k).toRingHom := by
+        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := S) k)) := by
     rw [Ideal.map_map, Ideal.map_map]
     congr 1
     exact RingHom.ext fun t ↦ map_dehomogenize k t
   have hmem : MvPolynomial.map (algebraMap R S) q ∈
-      (I.toIdeal.map (TauCeti.dehomogenize k).toRingHom).map (MvPolynomial.map (algebraMap R S)) :=
+      (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))).map
+        (MvPolynomial.map (algebraMap R S)) :=
     Ideal.mem_map_of_mem _ hq
   rw [h1] at hmem
   exact hmem
@@ -978,24 +997,35 @@ theorem projBaseChangeMap_appLE_chartRingEquiv {R S : Type u} [CommRing R] [Comm
         (Proj.basicOpen (mapHomogeneousIdeal S I).quotientGrading
           (Ideal.Quotient.mk (mapHomogeneousIdeal S I).toIdeal (MvPolynomial.X k)))
         (projBaseChangeMap_preimage_basicOpen S I k).ge
-        (projChartRingEquiv I k (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k)) p)) =
+        (projChartRingEquiv I k
+          (Ideal.Quotient.mk
+            (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) p)) =
       projChartRingEquiv (mapHomogeneousIdeal S I) k
-        (Ideal.Quotient.mk ((mapHomogeneousIdeal S I).toIdeal.map (TauCeti.dehomogenize k))
+        (Ideal.Quotient.mk
+          ((mapHomogeneousIdeal S I).toIdeal.map
+            (RingHomClass.toRingHom (TauCeti.dehomogenize (R := S) k)))
           (MvPolynomial.map (algebraMap R S) p)) := by
   obtain ⟨m, q, hq, hqeq⟩ := Away.mk_surjective I.quotientGrading
     (I.mk_X_mem_quotientGrading k)
     ((I.awayEquivDehomogenize k).symm
-      (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k)) p))
+      (Ideal.Quotient.mk
+        (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) p))
   obtain ⟨r, hr, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp hq
-  have hp_eq : Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k)) p =
-      Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k)) (TauCeti.dehomogenize k r) := by
+  have hp_eq : Ideal.Quotient.mk
+        (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) p =
+      Ideal.Quotient.mk
+        (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k)))
+        (TauCeti.dehomogenize k r) := by
     have h1 := congrArg (I.awayEquivDehomogenize k) hqeq
     rw [AlgEquiv.apply_symm_apply, HomogeneousIdeal.awayEquivDehomogenize_mk] at h1
     exact h1.symm
   have hmap_eq : Ideal.Quotient.mk
-        ((mapHomogeneousIdeal S I).toIdeal.map (TauCeti.dehomogenize k))
+        ((mapHomogeneousIdeal S I).toIdeal.map
+          (RingHomClass.toRingHom (TauCeti.dehomogenize (R := S) k)))
         (MvPolynomial.map (algebraMap R S) p) =
-      Ideal.Quotient.mk ((mapHomogeneousIdeal S I).toIdeal.map (TauCeti.dehomogenize k))
+      Ideal.Quotient.mk
+        ((mapHomogeneousIdeal S I).toIdeal.map
+          (RingHomClass.toRingHom (TauCeti.dehomogenize (R := S) k)))
         (TauCeti.dehomogenize k (MvPolynomial.map (algebraMap R S) r)) := by
     rw [← map_dehomogenize k r]
     apply Ideal.Quotient.eq.mpr
@@ -1010,7 +1040,8 @@ theorem projBaseChangeMap_appLE_chartRingEquiv {R S : Type u} [CommRing R] [Comm
       Ideal.Quotient.mk (mapHomogeneousIdeal S I).toIdeal (MvPolynomial.X k) := by
     rw [quotientMapBaseChange_mk, MvPolynomial.map_X]
   have harg : projChartRingEquiv I k
-      (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize k)) p) =
+      (Ideal.Quotient.mk
+        (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) k))) p) =
       Proj.awayToSection I.quotientGrading (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X k))
         (Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading k) m _ hq) :=
     (projChartRingEquiv_apply I k _).trans
@@ -1032,50 +1063,32 @@ theorem projBaseChangeMap_appLE_chartRingEquiv {R S : Type u} [CommRing R] [Comm
   have hstep4 := congrArg (projChartRingEquiv (mapHomogeneousIdeal S I) k) hmap_eq.symm
   exact hstep1.trans (hstep2.trans (hstep3.trans hstep4))
 
-private def quotientBotSymGradedHom {K : Type u} [CommRing K] {M : ℕ}
-    (b : Module.Basis (Fin (M + 1)) K (Fin (M + 1) → K)) :
-    (botHom K M).quotientGrading →+*ᵍ
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule K (Fin (M + 1) → K) where
-  toRingHom := ((AlgEquiv.quotientBot K (MvPolynomial (Fin (M + 1)) K)).trans
-    (SymmetricAlgebra.equivMvPolynomial b).symm).toRingHom
-  map_mem {d x} hx := by
-    obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp hx
-    refine (SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff K _ b d _).mp ?_
-    simp [(MvPolynomial.mem_homogeneousSubmodule d p).mp hp]
-
-private def symToQuotientBotGradedHom {K : Type u} [CommRing K] {M : ℕ}
-    (b : Module.Basis (Fin (M + 1)) K (Fin (M + 1) → K)) :
-    TauCeti.SymmetricAlgebra.homogeneousSubmodule K (Fin (M + 1) → K) →+*ᵍ
-      (botHom K M).quotientGrading where
-  toRingHom := ((AlgEquiv.quotientBot K (MvPolynomial (Fin (M + 1)) K)).trans
-    (SymmetricAlgebra.equivMvPolynomial b).symm).symm.toRingHom
-  map_mem {d x} hx := by
-    have hmem : SymmetricAlgebra.equivMvPolynomial b x ∈
-        MvPolynomial.homogeneousSubmodule (Fin (M + 1)) K d :=
-      (MvPolynomial.mem_homogeneousSubmodule d _).mpr
-        ((SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff K _ b d x).mpr hx)
-    simpa using TauCeti.GradedAlgebra.mk_mem_quotientPiece _ ⊥ hmem
-
 /-- Pulling back `𝒪_{ℙ^M_R}(1)` along `projectiveSpaceBaseChangeMap R S M` yields
 `𝒪_{ℙ^M_S}(1)`. -/
 theorem pullback_projectiveSpaceBaseChangeMap_twistingOne (R S : Type u) [CommRing R] [CommRing S]
     [Algebra R S] (M : ℕ) :
     Nonempty (((InvertibleSheaf.pullback (projectiveSpaceBaseChangeMap R S M)).obj
-      (projectiveSpaceTwistingOne R M)) ≅ projectiveSpaceTwistingOne S M) := by
+      ((InvertibleSheaf.pullback
+        (projSymmetricAlgebraIsoProjectiveSpace (Pi.basisFun R (Fin (M + 1)))).inv).obj
+        ⟨Proj.twistingSheaf
+          (TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin (M + 1) → R)) 1,
+          inferInstance⟩)) ≅
+      (InvertibleSheaf.pullback
+        (projSymmetricAlgebraIsoProjectiveSpace (Pi.basisFun S (Fin (M + 1)))).inv).obj
+        ⟨Proj.twistingSheaf
+          (TauCeti.SymmetricAlgebra.homogeneousSubmodule S (Fin (M + 1) → S)) 1,
+          inferInstance⟩) := by
   let bR := Pi.basisFun R (Fin (M + 1))
   let bS := Pi.basisFun S (Fin (M + 1))
   let eR := projSymmetricAlgebraIsoProjectiveSpace bR
   let eS := projSymmetricAlgebraIsoProjectiveSpace bS
-  let φR := quotientBotSymGradedHom bR
-  let ψR := symToQuotientBotGradedHom bR
-  let φS := quotientBotSymGradedHom bS
-  let ψS := symToQuotientBotGradedHom bS
-  have hψφR : Function.LeftInverse ψR φR :=
-    ((AlgEquiv.quotientBot R _).trans (SymmetricAlgebra.equivMvPolynomial bR).symm).symm_apply_apply
-  have hφψR : Function.RightInverse ψR φR :=
-    ((AlgEquiv.quotientBot R _).trans (SymmetricAlgebra.equivMvPolynomial bR).symm).apply_symm_apply
-  have hφψS : Function.RightInverse ψS φS :=
-    ((AlgEquiv.quotientBot S _).trans (SymmetricAlgebra.equivMvPolynomial bS).symm).apply_symm_apply
+  let φR := quotientBotToSymmetricGradedHom bR
+  let ψR := symmetricToQuotientBotGradedHom bR
+  let φS := quotientBotToSymmetricGradedHom bS
+  let ψS := symmetricToQuotientBotGradedHom bS
+  have hψφR : Function.LeftInverse ψR φR := quotientBotGradedHom_leftInverse bR
+  have hφψR : Function.RightInverse ψR φR := quotientBotGradedHom_rightInverse bR
+  have hφψS : Function.RightInverse ψS φS := quotientBotGradedHom_rightInverse bS
   let qBC := quotientMapBaseChangeBot R S M
   let F := φS.comp (qBC.comp ψR)
   have hqBC := HomogeneousIdeal.irrelevant_le_map_of_isBaseChange (botHom R M).quotientGrading
@@ -1101,18 +1114,22 @@ theorem pullback_projectiveSpaceBaseChangeMap_twistingOne (R S : Type u) [CommRi
     exact hπ_comm
   have hisoF : IsIso (Proj.pullbackTwistingSheafMap F hF 1) :=
     TauCeti.SymmetricAlgebra.isIso_pullbackTwistingSheafMap F hF 1
-  have htwist : LineBundleClass.pullback (Proj.map F hF)
-      (LineBundleClass.mk (symTwistingOne R (Fin (M + 1) → R))) =
-      LineBundleClass.mk (symTwistingOne S (Fin (M + 1) → S)) := by
+  let symO1R : InvertibleSheaf
+      (Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin (M + 1) → R))) :=
+    ⟨Proj.twistingSheaf _ 1, inferInstance⟩
+  let symO1S : InvertibleSheaf
+      (Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule S (Fin (M + 1) → S))) :=
+    ⟨Proj.twistingSheaf _ 1, inferInstance⟩
+  have htwist : LineBundleClass.pullback (Proj.map F hF) (LineBundleClass.mk symO1R) =
+      LineBundleClass.mk symO1S := by
     rw [LineBundleClass.pullback_mk]
     exact LineBundleClass.mk_eq_mk_iff.mpr
       ⟨@asIso _ _ _ _ (Proj.pullbackTwistingSheafMap F hF 1) hisoF⟩
   have hclass : LineBundleClass.mk
       ((InvertibleSheaf.pullback (projectiveSpaceBaseChangeMap R S M)).obj
-        (projectiveSpaceTwistingOne R M)) =
-      LineBundleClass.mk (projectiveSpaceTwistingOne S M) := by
-    rw [← LineBundleClass.pullback_mk, projectiveSpaceTwistingOne_def,
-      projectiveSpaceTwistingOne_def, ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
+        ((InvertibleSheaf.pullback eR.inv).obj symO1R)) =
+      LineBundleClass.mk ((InvertibleSheaf.pullback eS.inv).obj symO1S) := by
+    rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
       LineBundleClass.pullback_comp, hπ_inv, ← LineBundleClass.pullback_comp, htwist]
   obtain ⟨eObj⟩ := LineBundleClass.mk_eq_mk_iff.mp hclass
   exact ⟨ObjectProperty.isoMk _ eObj⟩

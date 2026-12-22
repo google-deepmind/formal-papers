@@ -29,6 +29,12 @@ encodings, including `id`). All results are proved strictly under standard Lean 
 - **Hardness transfer**: `Computability.isUniversalPPHard_isPHHardTuring`,
   `Computability.isPPHard_isPHHardTuring`, `Computability.isPPHard_id_isPHHardTuring`.
 - **Non-vacuity witness**: `Computability.exists_toda_witness`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

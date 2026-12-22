@@ -8,7 +8,8 @@ public import Mathlib.Data.ZMod.Basic
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.GroupTheory.Coxeter.Dihedral
 import TauCeti.GroupTheory.Coxeter.Matsumoto
-import TauCeti.GroupTheory.Coxeter.Parabolic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 import TauCeti.GroupTheory.Coxeter.StrongExchange
 
 /-!
@@ -287,11 +288,11 @@ def cliqueParabolicEquiv {S : Finset V} (hS : Γ.IsClique (S : Set V)) :
     Γ.rightAngledCoxeterSystem.parabolic (S : Set V) ≃ (S → Bool) := by
   classical
   refine Equiv.ofBijective
-    (fun x v ↦ decide (Multiplicative.toAdd (Γ.racgAbelianization x.1) v.1 = 1)) ⟨?_, ?_⟩
+    (fun x v ↦ decide (Multiplicative.toAdd (Γ.racgAbelianization x.val) v.val = 1)) ⟨?_, ?_⟩
   · intro x y hxy
-    obtain ⟨Tx, hxS, hTx, hxeq⟩ := exists_finset_prod_of_mem_parabolic Γ hS x.2
-    obtain ⟨Ty, hyS, hTy, hyeq⟩ := exists_finset_prod_of_mem_parabolic Γ hS y.2
-    have hxy' : Γ.racgAbelianization x.1 = Γ.racgAbelianization y.1 := by
+    obtain ⟨Tx, hxS, hTx, hxeq⟩ := exists_finset_prod_of_mem_parabolic Γ hS x.property
+    obtain ⟨Ty, hyS, hTy, hyeq⟩ := exists_finset_prod_of_mem_parabolic Γ hS y.property
+    have hxy' : Γ.racgAbelianization x.val = Γ.racgAbelianization y.val := by
       apply Multiplicative.toAdd.injective
       ext v
       by_cases hv : v ∈ S
@@ -305,7 +306,7 @@ def cliqueParabolicEquiv {S : Finset V} (hS : Γ.IsClique (S : Set V)) :
         rw [← hxeq] at hax; rw [← hyeq] at hay
         rw [hax, hay]
         simp [h1, h2]
-    exact Subtype.ext (Γ.injOn_racgAbelianization_parabolic hS x.2 y.2 hxy')
+    exact Subtype.ext (Γ.injOn_racgAbelianization_parabolic hS x.property y.property hxy')
   · intro f
     let T : Finset V := S.filter (fun v ↦ ∃ h : v ∈ S, f ⟨v, h⟩ = true)
     have hTS : (T : Set V) ⊆ S := fun v hv ↦ (Finset.mem_filter.mp (Finset.mem_coe.mp hv)).1
@@ -332,23 +333,23 @@ variable {V : Type*} (Γ : SimpleGraph V)
 `W(Γ)` as a median cube set. -/
 @[expose] def racgInversionBool (w : Γ.RightAngledCoxeterGroup) :
     {t : Γ.RightAngledCoxeterGroup // Γ.rightAngledCoxeterSystem.IsReflection t} → Bool :=
-  fun t ↦ @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion w t.1) (Classical.propDecidable _)
+  fun t ↦ @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion w t.val) (Classical.propDecidable _)
 
 /-- Definitional evaluation of `Γ.racgInversionBool`. -/
 theorem racgInversionBool_apply (w : Γ.RightAngledCoxeterGroup)
     (t : {t : Γ.RightAngledCoxeterGroup // Γ.rightAngledCoxeterSystem.IsReflection t}) :
     Γ.racgInversionBool w t =
-      @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion w t.1) (Classical.propDecidable _) :=
+      @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion w t.val) (Classical.propDecidable _) :=
   rfl
 
 @[simp] theorem racgInversionBool_eq_true_iff (w : Γ.RightAngledCoxeterGroup)
     (t : {t : Γ.RightAngledCoxeterGroup // Γ.rightAngledCoxeterSystem.IsReflection t}) :
-    Γ.racgInversionBool w t = true ↔ Γ.rightAngledCoxeterSystem.IsLeftInversion w t.1 := by
+    Γ.racgInversionBool w t = true ↔ Γ.rightAngledCoxeterSystem.IsLeftInversion w t.val := by
   simp [racgInversionBool_apply]
 
 @[simp] theorem racgInversionBool_eq_false_iff (w : Γ.RightAngledCoxeterGroup)
     (t : {t : Γ.RightAngledCoxeterGroup // Γ.rightAngledCoxeterSystem.IsReflection t}) :
-    Γ.racgInversionBool w t = false ↔ ¬ Γ.rightAngledCoxeterSystem.IsLeftInversion w t.1 := by
+    Γ.racgInversionBool w t = false ↔ ¬ Γ.rightAngledCoxeterSystem.IsLeftInversion w t.val := by
   simp [racgInversionBool_apply]
 
 private lemma isLeftInversion_simple_mul_iff (i : V) (z t : Γ.RightAngledCoxeterGroup) :
@@ -424,7 +425,7 @@ theorem racgInversionBool_mul (u z : Γ.RightAngledCoxeterGroup)
     (t : {t : Γ.RightAngledCoxeterGroup // Γ.rightAngledCoxeterSystem.IsReflection t}) :
     Γ.racgInversionBool (u * z) t =
       xor (Γ.racgInversionBool u t)
-        (Γ.racgInversionBool z ⟨u⁻¹ * t.1 * u, Γ.isReflection_conj_inv t.2⟩) := by
+        (Γ.racgInversionBool z ⟨u⁻¹ * t.val * u, Γ.isReflection_conj_inv t.property⟩) := by
   classical
   induction u using Γ.rightAngledCoxeterSystem.simple_induction generalizing z t with
   | one =>
@@ -432,14 +433,14 @@ theorem racgInversionBool_mul (u z : Γ.RightAngledCoxeterGroup)
   | simple i =>
     rw [← Γ.racgSimple_def]
     simp only [racgInversionBool_apply, Γ.isLeftInversion_simple_mul_iff, Γ.racgSimple_inv]
-    by_cases hti : t.1 = Γ.racgSimple i
+    by_cases hti : t.val = Γ.racgSimple i
     · simp [hti, CoxeterSystem.isLeftInversion_simple_iff_isLeftDescent, Γ.racgSimple_def,
         Γ.rightAngledCoxeterSystem.isLeftDescent_iff]
-    · have hnin : ¬ Γ.rightAngledCoxeterSystem.IsLeftInversion (Γ.racgSimple i) t.1 := by
+    · have hnin : ¬ Γ.rightAngledCoxeterSystem.IsLeftInversion (Γ.racgSimple i) t.val := by
         intro hinv
         have hlen := hinv.2
         rw [Γ.racgSimple_def, CoxeterSystem.length_simple] at hlen
-        have h0 : Γ.rightAngledCoxeterSystem.length (t.1 * Γ.racgSimple i) = 0 := by
+        have h0 : Γ.rightAngledCoxeterSystem.length (t.val * Γ.racgSimple i) = 0 := by
           rw [Γ.racgSimple_def]
           omega
         rw [CoxeterSystem.length_eq_zero_iff] at h0
@@ -873,11 +874,11 @@ theorem isMedianCubeSet_range_racgInversionBool :
       show b = a * (a⁻¹ * b) by group, show c = a * (a⁻¹ * c) by group,
       Γ.racgInversionBool_mul a (a⁻¹ * b) t, Γ.racgInversionBool_mul a (a⁻¹ * c) t]
     simp only [racgInversionBool_apply, hm₀]
-    cases h1 : @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion a t.1)
+    cases h1 : @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion a t.val)
         (Classical.propDecidable _) <;>
-      cases h2 : @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion (a⁻¹ * b) (a⁻¹ * t.1 * a))
+      cases h2 : @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion (a⁻¹ * b) (a⁻¹ * t.val * a))
         (Classical.propDecidable _) <;>
-      cases h3 : @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion (a⁻¹ * c) (a⁻¹ * t.1 * a))
+      cases h3 : @decide (Γ.rightAngledCoxeterSystem.IsLeftInversion (a⁻¹ * c) (a⁻¹ * t.val * a))
         (Classical.propDecidable _) <;>
       simp [h2, h3]
   · intro _ _ hu hv
@@ -885,7 +886,7 @@ theorem isMedianCubeSet_range_racgInversionBool :
     rcases hv with ⟨v, rfl⟩
     obtain ⟨ω, hω, hprod⟩ := Γ.rightAngledCoxeterSystem.exists_isReduced (u⁻¹ * v)
     let f : {t : Γ.RightAngledCoxeterGroup // Γ.rightAngledCoxeterSystem.IsReflection t} →
-        Γ.RightAngledCoxeterGroup := fun t ↦ u⁻¹ * t.1 * u
+        Γ.RightAngledCoxeterGroup := fun t ↦ u⁻¹ * t.val * u
     have hf : Function.Injective f := fun t₁ t₂ h ↦ Subtype.ext (by
       have := congrArg (fun x ↦ u * x * u⁻¹) h
       simpa [f, mul_assoc] using this)
@@ -894,11 +895,12 @@ theorem isMedianCubeSet_range_racgInversionBool :
     intro t ht
     change Γ.racgInversionBool u t ≠ Γ.racgInversionBool v t at ht
     rw [show v = u * (u⁻¹ * v) by group, Γ.racgInversionBool_mul] at ht
-    have hinv : Γ.rightAngledCoxeterSystem.IsLeftInversion (u⁻¹ * v) (u⁻¹ * t.1 * u) := by
+    have hinv : Γ.rightAngledCoxeterSystem.IsLeftInversion (u⁻¹ * v) (u⁻¹ * t.val * u) := by
       have htrue : Γ.racgInversionBool (u⁻¹ * v)
-          ⟨u⁻¹ * t.1 * u, Γ.isReflection_conj_inv t.2⟩ = true := by
+          ⟨u⁻¹ * t.val * u, Γ.isReflection_conj_inv t.property⟩ = true := by
         cases h1 : Γ.racgInversionBool u t <;>
-          cases h2 : Γ.racgInversionBool (u⁻¹ * v) ⟨u⁻¹ * t.1 * u, Γ.isReflection_conj_inv t.2⟩ <;>
+          cases h2 : Γ.racgInversionBool
+              (u⁻¹ * v) ⟨u⁻¹ * t.val * u, Γ.isReflection_conj_inv t.property⟩ <;>
           simp_all
       simpa [racgInversionBool_apply] using htrue
     rw [Set.mem_preimage, Finset.mem_coe, List.mem_toFinset,
@@ -913,11 +915,11 @@ theorem isMedianCubeSet_range_racgInversionBool :
       ⟨u * Γ.racgSimple s * u⁻¹, by
         rw [Γ.racgSimple_def]
         exact (Γ.rightAngledCoxeterSystem.isReflection_simple s).conj u⟩
-    have hconj : u⁻¹ * t.1 * u = Γ.racgSimple s := by simp [t, mul_assoc]
+    have hconj : u⁻¹ * t.val * u = Γ.racgSimple s := by simp [t, mul_assoc]
     refine ⟨t, ?_, ⟨u * Γ.racgSimple s, funext fun r ↦ ?_⟩⟩
     · rw [show v = u * (u⁻¹ * v) by group, Γ.racgInversionBool_mul]
       have htrue : Γ.racgInversionBool (u⁻¹ * v)
-          ⟨u⁻¹ * t.1 * u, Γ.isReflection_conj_inv t.2⟩ = true := by
+          ⟨u⁻¹ * t.val * u, Γ.isReflection_conj_inv t.property⟩ = true := by
         rw [racgInversionBool_apply, decide_eq_true_eq]
         dsimp only
         rw [hconj, Γ.racgSimple_def, CoxeterSystem.isLeftInversion_simple_iff_isLeftDescent]
@@ -927,22 +929,22 @@ theorem isMedianCubeSet_range_racgInversionBool :
       by_cases hrt : r = t
       · subst r
         have htrue : Γ.racgInversionBool (Γ.racgSimple s)
-            ⟨u⁻¹ * t.1 * u, Γ.isReflection_conj_inv t.2⟩ = true := by
+            ⟨u⁻¹ * t.val * u, Γ.isReflection_conj_inv t.property⟩ = true := by
           simp [racgInversionBool_apply, hconj, Γ.racgSimple_def,
             CoxeterSystem.isLeftInversion_simple_iff_isLeftDescent,
             Γ.rightAngledCoxeterSystem.isLeftDescent_iff]
         rw [htrue, PaperLib.CubicalComplex.flipCoord_self]
         cases h1 : Γ.racgInversionBool u t <;> simp
-      · have hne : u⁻¹ * r.1 * u ≠ Γ.racgSimple s := fun heq ↦ hrt (Subtype.ext (by
+      · have hne : u⁻¹ * r.val * u ≠ Γ.racgSimple s := fun heq ↦ hrt (Subtype.ext (by
           have := congrArg (fun x ↦ u * x * u⁻¹) heq
           simpa [t, mul_assoc] using this))
         have hfalse : Γ.racgInversionBool (Γ.racgSimple s)
-            ⟨u⁻¹ * r.1 * u, Γ.isReflection_conj_inv r.2⟩ = false := by
+            ⟨u⁻¹ * r.val * u, Γ.isReflection_conj_inv r.property⟩ = false := by
           simp only [racgInversionBool_apply, decide_eq_false_iff_not]
           intro hinv
           have hlen := hinv.2
           rw [Γ.racgSimple_def, CoxeterSystem.length_simple] at hlen
-          have h0 : Γ.rightAngledCoxeterSystem.length ((u⁻¹ * r.1 * u) * Γ.racgSimple s) = 0 := by
+          have h0 : Γ.rightAngledCoxeterSystem.length ((u⁻¹ * r.val * u) * Γ.racgSimple s) = 0 := by
             rw [Γ.racgSimple_def]
             omega
           rw [CoxeterSystem.length_eq_zero_iff] at h0

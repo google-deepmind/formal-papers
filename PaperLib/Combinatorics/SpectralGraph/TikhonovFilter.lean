@@ -82,6 +82,12 @@ decoupling for positive semidefinite matrices $0 \preceq P \preceq I$ and $0 \pr
   `Matrix.not_bddBelow_smoothnessObj_neg_one_fin1`,
   `Matrix.not_bddBelow_smoothnessObj_of_lt_neg_one_fin1`,
   `Matrix.posSemidef_and_one_sub_nonDiag_fin2`
+
+## References
+
+* Chae-Hyun Kim, Yoon-Ryung Choi, Jin-Duk Park, Won-Yong Shin, *Leveraging Member-Group
+  Relations via Multi-View Graph Filtering for Effective Group Recommendation*, arXiv:2502.09050
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

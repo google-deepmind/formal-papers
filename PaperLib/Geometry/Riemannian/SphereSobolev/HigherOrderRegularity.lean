@@ -16,7 +16,10 @@ import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.Geometry.Manifold.ContMDiff.RPow
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 
 /-!
@@ -53,6 +56,11 @@ regularity theory of the `2m`-th order spherical GJMS operator `P_{2m}` on the u
    pointwise everywhere on `Sⁿ`.
 
 All declarations live in `namespace ConformalGeometry` and rely strictly on standard Lean axioms.
+
+## References
+
+* Ali Hyder, Quôc Anh Ngô, *On the Hang-Yang conjecture for GJMS equations on $\mathbb S^n$*,
+  arXiv:2307.05401 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,8 +308,8 @@ private lemma sphereHarmonicCoeff_gjms_shifted {m n : ℕ} (hodd : Odd n) (ε : 
   let ff : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, ℝ) := ⟨f, hf⟩
   have hcf : ff = fPv - (ε * gjmsSpectralWeight m n 0) • fv := by
     ext x
-    simp only [ff, fPv, fv, ContinuousMap.coe_mk, ContinuousMap.sub_apply,
-      ContinuousMap.smul_apply, smul_eq_mul,
+    simp only [ff, fPv, fv, ContinuousMap.coe_mk, sub_apply,
+      smul_apply, smul_eq_mul,
       gjmsSpectralWeight_zero_eq_half_sub_mul_gjmsQCurvature m hodd]
     linarith [heq x]
   change (gjmsSpectralWeight m n idx.1 - ε * gjmsSpectralWeight m n 0) *
@@ -516,7 +524,7 @@ theorem l2_sub_mean_le_of_gjms_shifted_eq {m n : ℕ} (hodd : Odd n)
           hcg⟩ : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, ℝ)) =
           gjmsSpectralWeight m n 0 • fg := by
         ext x
-        simp only [fg, ContinuousMap.coe_mk, ContinuousMap.smul_apply, smul_eq_mul,
+        simp only [fg, ContinuousMap.coe_mk, smul_apply, smul_eq_mul,
           gjmsSpectralWeight_zero_eq_half_sub_mul_gjmsQCurvature m hodd]
       rw [hsmul, map_smul, sphereHarmonicCoeff_smul]
     dsimp only [σ_n] at hrhs_eq
@@ -613,10 +621,9 @@ private lemma norm_mgradient_sphereEval_sq {n d : ℕ} {p : MvPolynomial (Fin (n
     rw [MvPolynomial.fderiv_eval_euclidean_apply p (x : E) v, PiLp.inner_apply]
     exact Finset.sum_congr rfl fun j _ ↦ by simp [g, mul_comm]
   have hgx : ⟪g, (x : E)⟫ = (d : ℝ) * F (x : E) := by
-    rw [← hfderiv (x : E)]
-    refine TauCeti.fderiv_apply_self_of_homogeneous hF_diff fun t _ ↦ ?_
-    change MvPolynomial.eval (t • fun j ↦ (x : E) j) p = t ^ d * F (x : E)
-    exact hp.eval_smul t (fun j ↦ (x : E) j)
+    rw [← hfderiv (x : E), ← nsmul_eq_mul]
+    exact hF_diff.hasFDerivAt.apply_self_eq_nsmul_of_homogeneous fun t y ↦
+      hp.eval_smul t (fun j ↦ y j)
   have hx1 : ⟪(x : E), (x : E)⟫ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere x, one_pow]
   have ht : g - ⟪g, (x : E)⟫ • (x : E) ∈ (ℝ ∙ (x : E))ᗮ := by
@@ -625,7 +632,7 @@ private lemma norm_mgradient_sphereEval_sq {n d : ℕ} {p : MvPolynomial (Fin (n
     ring
   let u : TangentSpace (𝓡 n) x := (TauCeti.sphereTangentEquiv x).symm ⟨_, ht⟩
   have hu : mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u = g - ⟪g, (x : E)⟫ • (x : E) := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← TauCeti.coe_sphereTangentEquiv_apply,
+    rw [TauCeti.mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
       LinearIsometryEquiv.apply_symm_apply]
   have hcomp : (MvPolynomial.sphereEval p : sphere (0 : E) 1 → ℝ) = F ∘ Subtype.val := by
     ext q; exact MvPolynomial.sphereEval_apply p q
@@ -695,7 +702,7 @@ theorem integral_pderiv_sq_le_of_mem_harmonicSubmodule {n d : ℕ}
     have h1 : Continuous fun x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
         (d : ℝ) ^ 2 * (MvPolynomial.sphereEval p x) ^ 2 :=
       continuous_const.mul ((MvPolynomial.sphereEval p).continuous.pow 2)
-    simpa only [MvPolynomial.sphereEval_apply] using h1
+    simpa only [MvPolynomial.sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply] using h1
   have hgrad_intble := hcont_grad.integrable_of_hasCompactSupport (.of_compactSpace _) (μ := σ_n)
   have hp_intble := hcont_p.integrable_of_hasCompactSupport (.of_compactSpace _) (μ := σ_n)
   have hsum_int :
@@ -711,7 +718,8 @@ theorem integral_pderiv_sq_le_of_mem_harmonicSubmodule {n d : ℕ}
         (MvPolynomial.sphereEval p x) ^ 2) =
       fun x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
         (MvPolynomial.eval (fun j ↦ (x : EuclideanSpace ℝ (Fin (n + 1))) j) p) ^ 2 :=
-      funext fun x ↦ by rw [MvPolynomial.sphereEval_apply]
+      funext fun x ↦ by
+        simp only [MvPolynomial.sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
     rw [hcoe]; ring
   have hcont_i : Continuous fun x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
       (MvPolynomial.eval (fun j ↦ (x : EuclideanSpace ℝ (Fin (n + 1))) j)
@@ -719,7 +727,7 @@ theorem integral_pderiv_sq_le_of_mem_harmonicSubmodule {n d : ℕ}
     have h1 : Continuous fun x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
         (MvPolynomial.sphereEval (MvPolynomial.pderiv i p) x) ^ 2 :=
       (MvPolynomial.sphereEval (MvPolynomial.pderiv i p)).continuous.pow 2
-    simpa only [MvPolynomial.sphereEval_apply] using h1
+    simpa only [MvPolynomial.sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply] using h1
   rw [← hsum_int]
   refine integral_mono (hcont_i.integrable_of_hasCompactSupport (.of_compactSpace _))
     (hpt.symm ▸ hgrad_intble.add hp_intble) fun x ↦ ?_
@@ -868,7 +876,8 @@ private lemma abs_eval_le_norm_sphereEval_of_mem_closedBall {n d : ℕ}
     rw [hy_eq, hp.eval_smul, abs_mul, abs_pow, abs_of_pos hpos]
     have hu_le : |MvPolynomial.eval (fun r ↦ (u : EuclideanSpace ℝ (Fin (n + 1))) r) p| ≤
         ‖MvPolynomial.sphereEval p‖ := by
-      simpa only [Real.norm_eq_abs, MvPolynomial.sphereEval_apply] using
+      simpa only [Real.norm_eq_abs, MvPolynomial.sphereEval_apply, Algebra.algebraMap_self,
+        RingHom.id_apply] using
         ContinuousMap.norm_coe_le_norm (MvPolynomial.sphereEval p) u
     exact (mul_le_mul (pow_le_one₀ hpos.le hy_norm) hu_le (abs_nonneg _) zero_le_one).trans_eq
       (one_mul _)
@@ -943,7 +952,8 @@ theorem exists_norm_iteratedFDeriv_eval_le_of_mem_harmonicSubmodule {n : ℕ} (h
         (MvPolynomial.sphereEval p x) ^ 2) =
         fun x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦
           (MvPolynomial.eval (fun r ↦ (x : EuclideanSpace ℝ (Fin (n + 1))) r) p) ^ 2 :=
-      funext fun x ↦ by rw [MvPolynomial.sphereEval_apply]
+      funext fun x ↦ by
+        simp only [MvPolynomial.sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
     rw [← h2, ← h1, Real.sqrt_sq (norm_nonneg _)]
   have hterm_le (α : Fin j → Fin (n + 1)) :
       ‖MvPolynomial.sphereEval (multiPderiv α p)‖ ≤
@@ -1156,7 +1166,7 @@ private def degBasisHarm (n : ℕ) (idx : SphereHarmonicIdx n) :
 
 private lemma toLp_degBasisHarm (n : ℕ) (idx : SphereHarmonicIdx n) :
     ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ
-        (degBasisHarm n idx).1 =
+        (degBasisHarm n idx).val =
       MvPolynomial.sphericalHarmonicToSphereHilbertBasis (σ := Fin (n + 1)) idx :=
   (MvPolynomial.sphericalHarmonicToSphereHilbertBasis_mem (σ := Fin (n + 1)) idx).choose_spec.2
 
@@ -1170,7 +1180,7 @@ private def degProjHarm (n d : ℕ)
 private lemma toLp_degProjHarm (n d : ℕ)
     (f : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere) :
     ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ
-        (degProjHarm n d f).1 =
+        (degProjHarm n d f).val =
       ∑ j : Fin (Module.finrank ℝ
           (MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin (n + 1)) d)),
         sphereHarmonicCoeff n f ⟨d, j⟩ •
@@ -1181,7 +1191,7 @@ private lemma toLp_degProjHarm (n d : ℕ)
 private lemma norm_toLp_degProjHarm_sq (n d : ℕ)
     (f : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere) :
     ‖ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ
-        (degProjHarm n d f).1‖ ^ 2 =
+        (degProjHarm n d f).val‖ ^ 2 =
       ∑ j : Fin (Module.finrank ℝ
           (MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin (n + 1)) d)),
         (sphereHarmonicCoeff n f ⟨d, j⟩) ^ 2 := by
@@ -1201,11 +1211,13 @@ theorem contMDiff_toContinuous_of_sphereSobolevH {n k s : ℕ} (hn : 2 ≤ n)
   let E := EuclideanSpace ℝ (Fin (n + 1))
   let σ_n := (volume : Measure E).toSphere
   let poly : ℕ → MvPolynomial (Fin (n + 1)) ℝ := fun d ↦
-    (MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp (degProjHarm n d u.toLp).2).choose
+    (MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp (degProjHarm n d u.toLp).property).choose
   have hpoly_mem (d : ℕ) : poly d ∈ MvPolynomial.harmonicSubmodule (Fin (n + 1)) ℝ d :=
-    (MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp (degProjHarm n d u.toLp).2).choose_spec.1
-  have hpoly_eval (d : ℕ) : MvPolynomial.sphereEval (poly d) = (degProjHarm n d u.toLp).1 :=
-    (MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp (degProjHarm n d u.toLp).2).choose_spec.2
+    (MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp
+        (degProjHarm n d u.toLp).property).choose_spec.1
+  have hpoly_eval (d : ℕ) : MvPolynomial.sphereEval (poly d) = (degProjHarm n d u.toLp).val :=
+    (MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp
+        (degProjHarm n d u.toLp).property).choose_spec.2
   let f : ℕ → E → ℝ := fun d x ↦ MvPolynomial.eval (fun r ↦ sphereRadialCutoff n x r) (poly d)
   obtain ⟨C, hC, hpoly_bound⟩ := exists_norm_iteratedFDeriv_eval_le_of_mem_harmonicSubmodule hn k
   obtain ⟨D, hD1, hD⟩ := exists_bound_iteratedFDeriv_sphereRadialCutoff n k
@@ -1214,7 +1226,7 @@ theorem contMDiff_toContinuous_of_sphereSobolevH {n k s : ℕ} (hn : 2 ≤ n)
   let bound : ℕ → ℝ := fun d ↦
     K * ((((d : ℝ) + 1) ^ (2 * k + n - 1) / sphereSobolevWeight s n d) +
       sphereSobolevWeight s n d *
-        ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖ ^ 2)
+        ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖ ^ 2)
   have hbound_summ : Summable bound := by
     have h1 : Summable (fun d : ℕ ↦ ((d : ℝ) + 1) ^ (2 * k + n - 1) /
         sphereSobolevWeight s n d) := by
@@ -1239,7 +1251,7 @@ theorem contMDiff_toContinuous_of_sphereSobolevH {n k s : ℕ} (hn : 2 ≤ n)
               mul_le_mul_of_nonneg_left (hpow_ge.trans hw) (by positivity)
         _ = (2 : ℝ) ^ s * (1 / ((d : ℝ) + 1) ^ 2) * sphereSobolevWeight s n d := by ring
     have h2 : Summable (fun d : ℕ ↦ sphereSobolevWeight s n d *
-        ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖ ^ 2) :=
+        ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖ ^ 2) :=
       (u.summable_weight.sigma' fun _ ↦ (hasSum_fintype _).summable).congr fun d ↦ by
         rw [tsum_fintype]; dsimp only
         rw [← Finset.mul_sum, norm_toLp_degProjHarm_sq]
@@ -1249,7 +1261,7 @@ theorem contMDiff_toContinuous_of_sphereSobolevH {n k s : ℕ} (hn : 2 ≤ n)
     have hjk : j ≤ k := WithTop.coe_le_coe.mp hj
     let g : E → ℝ := fun y ↦ MvPolynomial.eval (fun r ↦ y r) (poly d)
     let C_d : ℝ := C * Real.sqrt (((d : ℝ) + 1) ^ (2 * k + n - 1)) *
-      ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖
+      ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖
     have hg_bound : ∀ i ≤ j, ‖iteratedFDeriv ℝ i g (sphereRadialCutoff n x)‖ ≤ C_d := fun i hi ↦ by
       simpa only [g, C_d, hpoly_eval d] using
         hpoly_bound d (hpoly_mem d) i (hi.trans hjk) (sphereRadialCutoff n x)
@@ -1260,7 +1272,7 @@ theorem contMDiff_toContinuous_of_sphereSobolevH {n k s : ℕ} (hn : 2 ≤ n)
       hg_bound (fun i _ hi ↦ hD i (hi.trans hjk) x)
     have hstep1 : (Nat.factorial j : ℝ) * C_d * D ^ j ≤ K *
         (Real.sqrt (((d : ℝ) + 1) ^ (2 * k + n - 1)) *
-          ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖) := by
+          ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖) := by
       have h1 := mul_le_mul
         (mul_le_mul_of_nonneg_right
           (show (Nat.factorial j : ℝ) ≤ (Nat.factorial k : ℝ) by
@@ -1269,23 +1281,23 @@ theorem contMDiff_toContinuous_of_sphereSobolevH {n k s : ℕ} (hn : 2 ≤ n)
         (pow_le_pow_right₀ hD1 hjk) (by positivity) (by positivity)
       exact h1.trans_eq (by dsimp [K, C_d]; ring)
     have hamgm : Real.sqrt (((d : ℝ) + 1) ^ (2 * k + n - 1)) *
-          ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖ ≤
+          ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖ ≤
         (((d : ℝ) + 1) ^ (2 * k + n - 1) / sphereSobolevWeight s n d) +
           sphereSobolevWeight s n d *
-            ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖ ^ 2 := by
+            ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖ ^ 2 := by
       set a : ℝ := Real.sqrt (((d : ℝ) + 1) ^ (2 * k + n - 1) / sphereSobolevWeight s n d)
       set b : ℝ := Real.sqrt (sphereSobolevWeight s n d) *
-        ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖
+        ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖
       have hw_pos := sphereSobolevWeight_pos s n d
       have hab : Real.sqrt (((d : ℝ) + 1) ^ (2 * k + n - 1)) *
-          ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖ = a * b := by
+          ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖ = a * b := by
         dsimp only [a, b]
         rw [Real.sqrt_div (by positivity), ← mul_assoc,
           div_mul_cancel₀ _ (Real.sqrt_pos.mpr hw_pos).ne']
       have ha_sq : a ^ 2 = ((d : ℝ) + 1) ^ (2 * k + n - 1) / sphereSobolevWeight s n d :=
         Real.sq_sqrt (div_nonneg (by positivity) hw_pos.le)
       have hb_sq : b ^ 2 = sphereSobolevWeight s n d *
-          ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).1‖ ^ 2 := by
+          ‖ContinuousMap.toLp 2 σ_n ℝ (degProjHarm n d u.toLp).val‖ ^ 2 := by
         dsimp only [b]; rw [mul_pow, Real.sq_sqrt hw_pos.le]
       rw [hab, ← ha_sq, ← hb_sq]
       nlinarith [sq_nonneg (a - b), sq_nonneg a, sq_nonneg b]
@@ -1296,27 +1308,29 @@ theorem contMDiff_toContinuous_of_sphereSobolevH {n k s : ℕ} (hn : 2 ≤ n)
         (contDiff_sphereRadialCutoff n)).of_le (by simp))
       (fun _ _ ↦ hbound_summ) hcomp_bound
   let gCont : C(sphere (0 : E) 1, ℝ) := ⟨fun x ↦ ∑' d : ℕ, f d (x : E),
-    hF_smooth.continuous.comp continuous_subtype_val⟩
-  have hnorm_le (d : ℕ) : ‖(degProjHarm n d u.toLp).1‖ ≤ bound d := by
+    hF_smooth.continuous.comp continuous_subtypeVal⟩
+  have hnorm_le (d : ℕ) : ‖(degProjHarm n d u.toLp).val‖ ≤ bound d := by
     refine ContinuousMap.norm_le _ ((norm_nonneg _).trans (hcomp_bound 0 d 0 (by simp))) |>.mpr
       fun x ↦ ?_
     have h0 := hcomp_bound 0 d (x : E) (by simp)
     rw [norm_iteratedFDeriv_zero] at h0
-    have hfx : f d (x : E) = (degProjHarm n d u.toLp).1 x := by
+    have hfx : f d (x : E) = (degProjHarm n d u.toLp).val x := by
       dsimp only [f]
-      rw [sphereRadialCutoff_of_mem_sphere, ← MvPolynomial.sphereEval_apply, hpoly_eval d]
+      rw [sphereRadialCutoff_of_mem_sphere, ← hpoly_eval d, MvPolynomial.sphereEval_apply]
+      simp only [Algebra.algebraMap_self, RingHom.id_apply]
     simpa [hfx] using h0
-  have hsumm_C : Summable (fun d : ℕ ↦ (degProjHarm n d u.toLp).1) :=
+  have hsumm_C : Summable (fun d : ℕ ↦ (degProjHarm n d u.toLp).val) :=
     Summable.of_norm_bounded hbound_summ hnorm_le
-  have hgCont_eq : gCont = ∑' d : ℕ, (degProjHarm n d u.toLp).1 := by
+  have hgCont_eq : gCont = ∑' d : ℕ, (degProjHarm n d u.toLp).val := by
     ext x
-    have heval : HasSum (fun d : ℕ ↦ (degProjHarm n d u.toLp).1 x)
-        ((∑' d : ℕ, (degProjHarm n d u.toLp).1) x) :=
+    have heval : HasSum (fun d : ℕ ↦ (degProjHarm n d u.toLp).val x)
+        ((∑' d : ℕ, (degProjHarm n d u.toLp).val) x) :=
       hsumm_C.hasSum.map (ContinuousMap.evalCLM ℝ x) (ContinuousMap.evalCLM ℝ x).continuous
     rw [← heval.tsum_eq]
     refine tsum_congr fun d ↦ ?_
     dsimp only [gCont, f]
-    rw [sphereRadialCutoff_of_mem_sphere, ← MvPolynomial.sphereEval_apply, hpoly_eval d]
+    rw [sphereRadialCutoff_of_mem_sphere, ← hpoly_eval d, MvPolynomial.sphereEval_apply]
+    simp only [Algebra.algebraMap_self, RingHom.id_apply]
   have htoLp_eq : ContinuousMap.toLp 2 σ_n ℝ gCont = u.toLp := by
     let b := MvPolynomial.sphericalHarmonicToSphereHilbertBasis (σ := Fin (n + 1))
     have h1 : HasSum (fun d : ℕ ↦
@@ -1441,8 +1455,8 @@ theorem contMDiff_infty_and_gjmsEq_of_spectral_power_eq {m n : ℕ}
     open MvPolynomial in
     exact ContinuousMap.toLp_injective (p := 2) (𝕜 := ℝ) σ_n (hw_lp.trans (map_zero _).symm)
   have hwx := congrArg (fun f : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, ℝ) ↦ f x) hw_zero
-  simp only [w, fPv, fCont, ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.coe_mk,
-    ContinuousMap.zero_apply, smul_eq_mul,
+  simp only [w, fPv, fCont, sub_apply, smul_apply, ContinuousMap.coe_mk,
+    zero_apply, smul_eq_mul,
     gjmsSpectralWeight_zero_eq_half_sub_mul_gjmsQCurvature m hodd] at hwx
   dsimp only [v] at hwx
   linarith

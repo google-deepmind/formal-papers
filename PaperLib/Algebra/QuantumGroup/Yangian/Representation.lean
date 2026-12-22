@@ -33,6 +33,12 @@ of irreducible highest-weight modules $L_{\lambda(u)}$.
   `Yangian.isHighestWeightModule_sl2CyclicSubmodule`.
 * `Yangian.vermaLeftIdeal`, `Yangian.VermaModule`, `Yangian.vermaGen`, `Yangian.vermaLift`,
   `Yangian.maxProperSubmodule`, `Yangian.IrreducibleQuot`, `Yangian.irreducibleHighestWeightEquiv`.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -344,9 +350,9 @@ theorem exists_isPrimitiveVector_of_finiteDimensional
   have _ : Nontrivial (vacuumSubspace A d V) :=
     nontrivial_vacuumSubspace_of_finiteDimensional hdet hd
   let T : ι × ℕ → Module.End ℂ (vacuumSubspace A d V) := fun p ↦
-    { toFun := fun v ↦ ⟨hGen A d p.1 p.2 • v.1, hGen_smul_mem_vacuumSubspace v.2 p.1 p.2⟩
-      map_add' := fun u v ↦ Subtype.ext (smul_add _ u.1 v.1)
-      map_smul' := fun c v ↦ Subtype.ext (yangian_smul_complex_smul _ c v.1) }
+    { toFun := fun v ↦ ⟨hGen A d p.1 p.2 • v.val, hGen_smul_mem_vacuumSubspace v.property p.1 p.2⟩
+      map_add' := fun u v ↦ Subtype.ext (smul_add _ u.val v.val)
+      map_smul' := fun c v ↦ Subtype.ext (yangian_smul_complex_smul _ c v.val) }
   have hTcomm : ∀ α β, T α ∘ₗ T β = T β ∘ₗ T α := fun α β ↦ LinearMap.ext fun ⟨v, _⟩ ↦
     Subtype.ext <| by simp only [LinearMap.comp_apply, T, LinearMap.coe_mk, AddHom.coe_mk,
       ← mul_smul, hGen_mul_hGen]
@@ -587,7 +593,7 @@ theorem hGen_smul_mem_hwWeightPiece {μ : ι → ℕ → ℂ} {v : V}
   | zero =>
     intro η hη i s w hw
     have hη0 : η = 0 := by
-      ext j; simp only [Finsupp.coe_zero, Pi.zero_apply]; by_contra hj
+      ext j; simp only [FunLike.coe_zero, Pi.zero_apply]; by_contra hj
       have hpos : 0 < η j := Nat.pos_of_ne_zero hj
       have hle : η j ≤ η.sum (fun _ k ↦ k) := Finset.single_le_sum (f := fun j ↦ η j)
         (fun _ _ ↦ Nat.zero_le _) (Finsupp.mem_support_iff.mpr hj)
@@ -717,7 +723,7 @@ private theorem xPos_smul_isNegWord {μ : ι → ℕ → ℂ} {v : V}
     · have hact := congrArg (· • (z' • v)) (xPos_comm_xNeg_ne (A := A) (d := d) hij r t)
       rw [sub_smul, mul_smul, mul_smul, zero_smul] at hact; have heq := sub_eq_zero.mp hact
       have hval : (η' + Finsupp.single j 1 : ι →₀ ℕ) i = η' i := by
-        rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hij, add_zero]
+        rw [add_apply, Finsupp.single_eq_of_ne hij, add_zero]
       refine ⟨fun h0 ↦ by rw [mul_smul, heq, (ih r).1 (hval ▸ h0), smul_zero], fun h1 ↦ ?_⟩
       rw [mul_smul, heq]
       have hmem := xNeg_smul_mem_hwWeightPiece ((ih r).2 (hval ▸ h1)) j t
@@ -926,33 +932,33 @@ theorem sl2CyclicSubmodule_def (v : V) :
 /-- The canonical `YangianSl2`-module structure on `sl2CyclicSubmodule A d i hAii hdi v`. -/
 noncomputable instance instModuleYangianSl2Cyclic (v : V) :
     Module YangianSl2 (sl2CyclicSubmodule A d i hAii hdi v) where
-  smul y w := ⟨embedSl2 A d i hAii hdi y • w.1, by
-    obtain ⟨y', hy'⟩ := w.2; exact ⟨y * y', by rw [map_mul, mul_smul, hy']⟩⟩
-  one_smul w := Subtype.ext (by change embedSl2 A d i hAii hdi 1 • w.1 = w.1; simp)
+  smul y w := ⟨embedSl2 A d i hAii hdi y • w.val, by
+    obtain ⟨y', hy'⟩ := w.property; exact ⟨y * y', by rw [map_mul, mul_smul, hy']⟩⟩
+  one_smul w := Subtype.ext (by change embedSl2 A d i hAii hdi 1 • w.val = w.val; simp)
   mul_smul y₁ y₂ w := Subtype.ext (by
-    change embedSl2 A d i hAii hdi (y₁ * y₂) • w.1 = _; rw [map_mul, mul_smul]; rfl)
+    change embedSl2 A d i hAii hdi (y₁ * y₂) • w.val = _; rw [map_mul, mul_smul]; rfl)
   smul_zero y := Subtype.ext (by change embedSl2 A d i hAii hdi y • (0 : V) = 0; simp)
   smul_add y w₁ w₂ := Subtype.ext (by
-    change embedSl2 A d i hAii hdi y • (w₁.1 + w₂.1) = _; rw [smul_add]; rfl)
+    change embedSl2 A d i hAii hdi y • (w₁.val + w₂.val) = _; rw [smul_add]; rfl)
   add_smul y₁ y₂ w := Subtype.ext (by
-    change embedSl2 A d i hAii hdi (y₁ + y₂) • w.1 = _; rw [map_add, add_smul]; rfl)
-  zero_smul w := Subtype.ext (by change embedSl2 A d i hAii hdi 0 • w.1 = 0; simp)
+    change embedSl2 A d i hAii hdi (y₁ + y₂) • w.val = _; rw [map_add, add_smul]; rfl)
+  zero_smul w := Subtype.ext (by change embedSl2 A d i hAii hdi 0 • w.val = 0; simp)
 
 /-- Scalar-tower compatibility between `ℂ` and `YangianSl2` on `sl2CyclicSubmodule`. -/
 instance instIsScalarTowerYangianSl2Cyclic (v : V) :
     IsScalarTower ℂ YangianSl2 (sl2CyclicSubmodule A d i hAii hdi v) where
   smul_assoc c y w := Subtype.ext (by
-    change embedSl2 A d i hAii hdi (c • y) • w.1 = c • (embedSl2 A d i hAii hdi y • w.1)
+    change embedSl2 A d i hAii hdi (c • y) • w.val = c • (embedSl2 A d i hAii hdi y • w.val)
     rw [map_smul, smul_assoc])
 
 @[simp] theorem coe_smul_sl2CyclicSubmodule {v : V} (y : YangianSl2)
     (w : sl2CyclicSubmodule A d i hAii hdi v) :
-    (y • w).1 = embedSl2 A d i hAii hdi y • w.1 := rfl
+    (y • w).val = embedSl2 A d i hAii hdi y • w.val := rfl
 
 /-- The canonical cyclic generator `v` viewed in `sl2CyclicSubmodule A d i hAii hdi v`. -/
 noncomputable def sl2CyclicGen (v : V) : sl2CyclicSubmodule A d i hAii hdi v := ⟨v, ⟨1, by simp⟩⟩
 
-@[simp] theorem coe_sl2CyclicGen (v : V) : (sl2CyclicGen A d i hAii hdi v).1 = v := by rfl
+@[simp] theorem coe_sl2CyclicGen (v : V) : (sl2CyclicGen A d i hAii hdi v).val = v := by rfl
 
 /-- `sl2CyclicGen A d i hAii hdi v` is a highest-weight vector for `YangianSl2` of rescaled
 weight `r ↦ (d i)⁻¹ ^ (r + 1) * μ i r`. -/
@@ -982,7 +988,7 @@ private theorem embedSl2_smul_mem_hwWeightPiece_of_isNegWord {v : V}
     embedSl2 A d i hAii hdi x • v ∈ hwWeightPiece A d v (Finsupp.single i (η ())) := by
   induction hx with
   | one =>
-    simp only [map_one, one_smul, Finsupp.coe_zero, Pi.zero_apply, Finsupp.single_zero]
+    simp only [map_one, one_smul, FunLike.coe_zero, Pi.zero_apply, Finsupp.single_zero]
     exact mem_hwWeightPiece_zero v
   | @cons u r η' z' _ ih =>
     cases u
@@ -990,13 +996,13 @@ private theorem embedSl2_smul_mem_hwWeightPiece_of_isNegWord {v : V}
         ((d i)⁻¹ ^ r * (Complex.sqrt (d i))⁻¹) •
           (xNeg A d i r • (embedSl2 A d i hAii hdi z' • v)) := by
       rw [← sl2F_def, map_mul, mul_smul, embedSl2_sl2F, smul_assoc]
-    rw [hmul, Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_add]
+    rw [hmul, add_apply, Finsupp.single_eq_same, Finsupp.single_add]
     exact Submodule.smul_mem _ _ (xNeg_smul_mem_hwWeightPiece ih i r)
 
 private theorem coe_mem_hwWeightPiece_of_sl2_mem_hwWeightPiece {v : V} {k : ℕ}
     {u : sl2CyclicSubmodule A d i hAii hdi v}
     (hu : u ∈ hwWeightPiece sl2Cartan sl2Symm (sl2CyclicGen A d i hAii hdi v)
-      (Finsupp.single () k)) : u.1 ∈ hwWeightPiece A d v (Finsupp.single i k) := by
+      (Finsupp.single () k)) : u.val ∈ hwWeightPiece A d v (Finsupp.single i k) := by
   rw [mem_hwWeightPiece_iff] at hu; obtain ⟨y, hy, rfl⟩ := hu
   rw [coe_smul_sl2CyclicSubmodule, coe_sl2CyclicGen]; rw [negWeightSpan_def] at hy
   exact Submodule.span_induction (p := fun x _ ↦
@@ -1040,7 +1046,7 @@ theorem isSimpleModule_sl2CyclicSubmodule [Fintype ι] [DecidableEq ι]
       exact (Submodule.mem_bot YangianSl2).mpr ((Submodule.mem_bot ℂ).mp (hle_bot hu'))
     obtain ⟨u, hu_ne, hu_N, hu_piece⟩ := Nat.find_spec hex_k
     have hu_val_piece := coe_mem_hwWeightPiece_of_sl2_mem_hwWeightPiece A d i hAii hdi hu_piece
-    have hu_val_vac : ∀ j r, xPos A d j r • u.1 = 0 := fun j r ↦ by
+    have hu_val_vac : ∀ j r, xPos A d j r • u.val = 0 := fun j r ↦ by
       by_cases hji : j = i
       · subst hji
         have hcoeff_ne : (d j)⁻¹ ^ r * (Complex.sqrt (d j))⁻¹ ≠ 0 :=
@@ -1061,7 +1067,7 @@ theorem isSimpleModule_sl2CyclicSubmodule [Fintype ι] [DecidableEq ι]
             exact Nat.find_min hex_k (by omega : k' < Nat.find hex_k)
               ⟨sl2E r • u, hne0, N.smul_mem (sl2E r) hu_N, hsub ▸ hmem⟩
         have hval := congrArg Subtype.val hsl2_zero
-        change embedSl2 A d j hAii hdi (sl2E r) • u.1 = 0 at hval
+        change embedSl2 A d j hAii hdi (sl2E r) • u.val = 0 at hval
         rw [embedSl2_sl2E, smul_assoc] at hval
         have hinv := congrArg (((d j)⁻¹ ^ r * (Complex.sqrt (d j))⁻¹)⁻¹ • ·) hval
         simpa only [smul_smul, inv_mul_cancel₀ hcoeff_ne, one_smul, smul_zero] using hinv
@@ -1073,7 +1079,7 @@ theorem isSimpleModule_sl2CyclicSubmodule [Fintype ι] [DecidableEq ι]
     have hα_ne : α ≠ 0 := fun h0 ↦ hu_ne (Subtype.ext (by rw [h0, zero_smul] at hα; exact hα.symm))
     have hg_eq : sl2CyclicGen A d i hAii hdi v = algebraMap ℂ YangianSl2 α⁻¹ • u :=
       Subtype.ext <| by
-        rw [algebraMap_smul]; change v = α⁻¹ • u.1
+        rw [algebraMap_smul]; change v = α⁻¹ • u.val
         rw [← hα, smul_smul, inv_mul_cancel₀ hα_ne, one_smul]
     rw [eq_top_iff, ← hg.2, Submodule.span_singleton_le_iff_mem, hg_eq]
     exact N.smul_mem _ hu_N

@@ -25,6 +25,12 @@ witness comparing correlated versus independent side information.
 - `InformationTheory.exists_bool_siRateDistortion_witness`: concrete binary-source witness under
   Hamming distortion showing $R_{\mathrm{SI}} = 0 < 1$ when comparing correlated versus
   independent uniform side information.
+
+## References
+
+* Sravan Kumar Ankireddy, S. Ashwin Hebbar, Yihan Jiang, Hyeji Kim, Pramod Viswanath,
+  *Compressed Error HARQ: Feedback Communication on Noise-Asymmetric Channels*, arXiv:2302.10170
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -255,7 +261,7 @@ private def prefixSuccMeasurableEquiv (U : Type*) [MeasurableSpace U]
     ({j : Fin K // j.val < m + 1} → U) ≃ᵐ U × ({j : Fin K // j.val < m} → U) :=
   { toEquiv :=
       { toFun := fun f ↦ (f ⟨⟨m, hm⟩, Nat.lt_succ_self m⟩,
-          fun j ↦ f ⟨j.1, Nat.lt_succ_of_lt j.2⟩)
+          fun j ↦ f ⟨j.val, Nat.lt_succ_of_lt j.property⟩)
         invFun := fun ⟨x, g⟩ ⟨j, hj⟩ ↦
           if hjm : j.val = m then x
           else g ⟨j, lt_of_le_of_ne (Nat.lt_succ_iff.mp hj) hjm⟩
@@ -280,7 +286,7 @@ private def piSplitCoordMeasurableEquiv {ι : Type*} [DecidableEq ι] (α : Type
     [MeasurableSpace α] (i₀ : ι) :
     (ι → α) ≃ᵐ α × ({j : ι // j ≠ i₀} → α) :=
   { toEquiv :=
-      { toFun := fun f ↦ (f i₀, fun j ↦ f j.1)
+      { toFun := fun f ↦ (f i₀, fun j ↦ f j.val)
         invFun := fun ⟨x, g⟩ j ↦ if hj : j = i₀ then x else g ⟨j, hj⟩
         left_inv := fun f ↦ by ext j; dsimp; split_ifs with h <;> simp [h]
         right_inv := fun ⟨x, g⟩ ↦
@@ -297,7 +303,7 @@ private def prefixSMeasurableEquiv (U S : Type*) [MeasurableSpace U] [Measurable
     (({j : Fin K // j.val < m} → U) × (Fin K → S)) ≃ᵐ
       ((({j : Fin K // j.val < m} → U) × ({j : Fin K // j ≠ i₀} → S)) × S) :=
   { toEquiv :=
-      { toFun := fun ⟨u, s⟩ ↦ ((u, fun j ↦ s j.1), s i₀)
+      { toFun := fun ⟨u, s⟩ ↦ ((u, fun j ↦ s j.val), s i₀)
         invFun := fun ⟨⟨u, g⟩, x⟩ ↦ (u, fun j ↦ if hj : j = i₀ then x else g ⟨j, hj⟩)
         left_inv := fun ⟨u, s⟩ ↦
           Prod.ext rfl (funext fun j ↦ by dsimp; split_ifs with h <;> simp [h])
@@ -338,7 +344,7 @@ theorem condMutualInfoRVReal_ge_mul_siRateDistortionNat
   have hchain : ∀ m : ℕ, m ≤ K →
       (∑ i ∈ Finset.univ.filter (fun j : Fin K ↦ j.val < m),
         condMutualInfoRVReal (U_rv i) (fun ω ↦ V_rv ω i) (S_rv i) P) ≤
-      condMutualInfoRVReal (fun ω (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω)
+      condMutualInfoRVReal (fun ω (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω)
         V_rv Sfull P := by
     intro m hm
     induction m with
@@ -346,30 +352,30 @@ theorem condMutualInfoRVReal_ge_mul_siRateDistortionNat
       have hemp : (Finset.univ.filter fun j : Fin K ↦ j.val < 0) = ∅ := by ext j; simp
       rw [hemp, Finset.sum_empty]
       exact condMutualInfoRVReal_nonneg
-        (measurable_pi_iff.mpr fun (j : {j : Fin K // j.val < 0}) ↦ hU j.1).aemeasurable
+        (measurable_pi_iff.mpr fun (j : {j : Fin K // j.val < 0}) ↦ hU j.val).aemeasurable
         hV_full hS_full
     | succ m ih =>
       have hm_le : m ≤ K := Nat.le_of_succ_le hm
       let i₀ : Fin K := ⟨m, hm⟩
-      have hU_succ : AEMeasurable (fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.1 ω) P :=
-        (measurable_pi_iff.mpr fun (j : {j : Fin K // j.val < m + 1}) ↦ hU j.1).aemeasurable
-      have hU_pref : AEMeasurable (fun ω (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω) P :=
-        (measurable_pi_iff.mpr fun (j : {j : Fin K // j.val < m}) ↦ hU j.1).aemeasurable
+      have hU_succ : AEMeasurable (fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.val ω) P :=
+        (measurable_pi_iff.mpr fun (j : {j : Fin K // j.val < m + 1}) ↦ hU j.val).aemeasurable
+      have hU_pref : AEMeasurable (fun ω (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω) P :=
+        (measurable_pi_iff.mpr fun (j : {j : Fin K // j.val < m}) ↦ hU j.val).aemeasurable
       have hcomp_U : (prefixSuccMeasurableEquiv U hm) ∘
-          (fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.1 ω) =
-          fun ω ↦ (U_rv i₀ ω, fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω) := rfl
+          (fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.val ω) =
+          fun ω ↦ (U_rv i₀ ω, fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω) := rfl
       have hcomm_left :
-          condMutualInfoRVReal (fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.1 ω)
+          condMutualInfoRVReal (fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.val ω)
               V_rv Sfull P =
             condMutualInfoRVReal V_rv
-              (fun ω ↦ (U_rv i₀ ω, fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω))
+              (fun ω ↦ (U_rv i₀ ω, fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω))
               Sfull P := by
         rw [condMutualInfoRVReal_comm hU_succ hV_full hS_full]
         have hcomp_swap :
-            condMutualInfoRVReal V_rv (fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.1 ω)
+            condMutualInfoRVReal V_rv (fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.val ω)
                 Sfull P =
               condMutualInfoRVReal V_rv ((prefixSuccMeasurableEquiv U hm) ∘
-                fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.1 ω) Sfull P := by
+                fun ω (j : {j : Fin K // j.val < m + 1}) ↦ U_rv j.val ω) Sfull P := by
           rw [condMutualInfoRVReal_def, condMutualInfoRVReal_def]
           have h1 := (condEntropyRVReal_comp_equiv_left
             (prefixSuccMeasurableEquiv U hm) hU_succ hS_full).symm
@@ -381,17 +387,17 @@ theorem condMutualInfoRVReal_ge_mul_siRateDistortionNat
       have htriple :=
         condMutualInfoRVReal_triple_eq_add hV_full hU_pref (hU i₀).aemeasurable hS_full
       have hfirst :
-          condMutualInfoRVReal V_rv (fun ω (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω)
+          condMutualInfoRVReal V_rv (fun ω (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω)
               Sfull P =
-            condMutualInfoRVReal (fun ω (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω)
+            condMutualInfoRVReal (fun ω (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω)
               V_rv Sfull P :=
         condMutualInfoRVReal_comm hV_full hU_pref hS_full
       have hswap_pair :
           condMutualInfoRVReal V_rv
-              (fun ω ↦ (U_rv i₀ ω, fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω))
+              (fun ω ↦ (U_rv i₀ ω, fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω))
               Sfull P =
             condMutualInfoRVReal V_rv
-              (fun ω ↦ (fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω, U_rv i₀ ω))
+              (fun ω ↦ (fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω, U_rv i₀ ω))
               Sfull P := by
         rw [condMutualInfoRVReal_def, condMutualInfoRVReal_def]
         have ha := (condEntropyRVReal_comp_equiv_left MeasurableEquiv.prodComm
@@ -400,34 +406,34 @@ theorem condMutualInfoRVReal_ge_mul_siRateDistortionNat
           ((MeasurableEquiv.refl (Fin K → V)).prodCongr MeasurableEquiv.prodComm)
           (hV_full.prodMk ((hU i₀).aemeasurable.prodMk hU_pref)) hS_full).symm
         have hcp : MeasurableEquiv.prodComm ∘
-            (fun ω ↦ (U_rv i₀ ω, fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω)) =
-            fun ω ↦ (fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω, U_rv i₀ ω) := rfl
+            (fun ω ↦ (U_rv i₀ ω, fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω)) =
+            fun ω ↦ (fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω, U_rv i₀ ω) := rfl
         rw [ha, hb, hcp]; rfl
       have hsecond_comm :
           condMutualInfoRVReal V_rv (U_rv i₀)
-              (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω), Sfull ω)) P =
+              (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω), Sfull ω)) P =
             condMutualInfoRVReal (U_rv i₀) V_rv
-              (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω), Sfull ω)) P :=
+              (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω), Sfull ω)) P :=
         condMutualInfoRVReal_comm hV_full (hU i₀).aemeasurable (hU_pref.prodMk hS_full)
       have hsecond_indep :
           (fun ω ↦ (U_rv i₀ ω, S_rv i₀ ω)) ⟂ᵢ[P]
-            fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω),
-              (fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.1 ω)) := by
+            fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω),
+              (fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.val ω)) := by
         have hind_set := hind.indepFun_set {i₀} ({i₀}ᶜ : Set (Fin K))
           (Set.disjoint_singleton_left.mpr (by simp)) (fun j ↦ (hU j).prodMk (hS j))
         exact hind_set.comp
           (φ := fun (z : ∀ r : ({i₀} : Set (Fin K)), U × S) ↦ z ⟨i₀, Set.mem_singleton i₀⟩)
           (ψ := fun (z : ∀ r : ({i₀}ᶜ : Set (Fin K)), U × S) ↦
             (fun (j : {j : Fin K // j.val < m}) ↦
-              (z ⟨j.1, by simp [i₀, Fin.ext_iff, ne_of_lt j.2]⟩).1,
-             fun (j : {j : Fin K // j ≠ i₀}) ↦ (z ⟨j.1, by simpa using j.2⟩).2))
+              (z ⟨j.val, by simp [i₀, Fin.ext_iff, ne_of_lt j.property]⟩).1,
+             fun (j : {j : Fin K // j ≠ i₀}) ↦ (z ⟨j.val, by simpa using j.property⟩).2))
           (measurable_pi_apply _) Measurable.of_discrete
       have heS_eq :
           condMutualInfoRVReal (U_rv i₀) V_rv
-              (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω), Sfull ω)) P =
+              (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω), Sfull ω)) P =
             condMutualInfoRVReal (U_rv i₀) V_rv
-              (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω,
-                fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.1 ω), S_rv i₀ ω)) P := by
+              (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω,
+                fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.val ω), S_rv i₀ ω)) P := by
         rw [condMutualInfoRVReal_def, condMutualInfoRVReal_def]
         have ha := (condEntropyRVReal_comp_equiv_right
           (prefixSMeasurableEquiv U S i₀) (hU i₀).aemeasurable (hU_pref.prodMk hS_full)).symm
@@ -437,26 +443,26 @@ theorem condMutualInfoRVReal_ge_mul_siRateDistortionNat
           (prefixSMeasurableEquiv U S i₀)
           ((hU i₀).aemeasurable.prodMk hV_full) (hU_pref.prodMk hS_full)).symm
         have hcompZ : (prefixSMeasurableEquiv U S i₀) ∘
-            (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω), Sfull ω)) =
-            fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω,
-              fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.1 ω), S_rv i₀ ω) := rfl
+            (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω), Sfull ω)) =
+            fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω,
+              fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.val ω), S_rv i₀ ω) := rfl
         rw [ha, hb, hc, hcompZ]
       have hS_other_meas : AEMeasurable
-          (fun ω ↦ (fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω,
-            fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.1 ω)) P :=
+          (fun ω ↦ (fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω,
+            fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.val ω)) P :=
         hU_pref.prodMk
-          (measurable_pi_iff.mpr fun (j : {j : Fin K // j ≠ i₀}) ↦ hS j.1).aemeasurable
+          (measurable_pi_iff.mpr fun (j : {j : Fin K // j ≠ i₀}) ↦ hS j.val).aemeasurable
       have hind_step : condMutualInfoRVReal (U_rv i₀) V_rv (S_rv i₀) P ≤
           condMutualInfoRVReal (U_rv i₀) V_rv
-            (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.1 ω,
-              fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.1 ω), S_rv i₀ ω)) P :=
+            (fun ω ↦ ((fun (j : {j : Fin K // j.val < m}) ↦ U_rv j.val ω,
+              fun (j : {j : Fin K // j ≠ i₀}) ↦ S_rv j.val ω), S_rv i₀ ω)) P :=
         condMutualInfoRVReal_le_of_indepFun_pair (hU i₀).aemeasurable hV_full
           hS_other_meas (hS i₀).aemeasurable hsecond_indep
       have hproj_v : condMutualInfoRVReal (U_rv i₀) (fun ω ↦ V_rv ω i₀) (S_rv i₀) P ≤
           condMutualInfoRVReal (U_rv i₀) V_rv (S_rv i₀) P := by
         have hV_split : condMutualInfoRVReal (U_rv i₀) V_rv (S_rv i₀) P =
             condMutualInfoRVReal (U_rv i₀)
-              (fun ω ↦ (V_rv ω i₀, fun (j : {j : Fin K // j ≠ i₀}) ↦ V_rv ω j.1))
+              (fun ω ↦ (V_rv ω i₀, fun (j : {j : Fin K // j ≠ i₀}) ↦ V_rv ω j.val))
               (S_rv i₀) P := by
           rw [condMutualInfoRVReal_def, condMutualInfoRVReal_def]
           have ha := (condEntropyRVReal_comp_equiv_left
@@ -465,13 +471,13 @@ theorem condMutualInfoRVReal_ge_mul_siRateDistortionNat
             ((MeasurableEquiv.refl U).prodCongr (piSplitCoordMeasurableEquiv V i₀))
             ((hU i₀).aemeasurable.prodMk hV_full) (hS i₀).aemeasurable).symm
           have hcompV : (piSplitCoordMeasurableEquiv V i₀) ∘ V_rv =
-              fun ω ↦ (V_rv ω i₀, fun (j : {j : Fin K // j ≠ i₀}) ↦ V_rv ω j.1) := rfl
+              fun ω ↦ (V_rv ω i₀, fun (j : {j : Fin K // j ≠ i₀}) ↦ V_rv ω j.val) := rfl
           rw [ha, hb, hcompV]; rfl
         rw [hV_split]
         exact condMutualInfoRVReal_le_prod_right (hU i₀).aemeasurable
           ((measurable_pi_apply i₀).comp hV).aemeasurable
           (measurable_pi_iff.mpr fun (j : {j : Fin K // j ≠ i₀}) ↦
-            (measurable_pi_apply j.1).comp hV).aemeasurable
+            (measurable_pi_apply j.val).comp hV).aemeasurable
           (hS i₀).aemeasurable
       have hfil : Finset.univ.filter (fun j : Fin K ↦ j.val < m + 1) =
           insert i₀ (Finset.univ.filter (fun j : Fin K ↦ j.val < m)) := by
@@ -485,20 +491,20 @@ theorem condMutualInfoRVReal_ge_mul_siRateDistortionNat
   have hfilK : Finset.univ.filter (fun j : Fin K ↦ j.val < K) = Finset.univ := by
     ext j; simp
   rw [hfilK] at hchainK
-  have hfull_eq : condMutualInfoRVReal (fun ω (j : {j : Fin K // j.val < K}) ↦ U_rv j.1 ω)
+  have hfull_eq : condMutualInfoRVReal (fun ω (j : {j : Fin K // j.val < K}) ↦ U_rv j.val ω)
       V_rv Sfull P = condMutualInfoRVReal (fun ω i ↦ U_rv i ω) V_rv (fun ω i ↦ S_rv i ω) P := by
     let eK : {j : Fin K // j.val < K} ≃ Fin K :=
-      { toFun := fun j ↦ j.1, invFun := fun j ↦ ⟨j, j.isLt⟩,
+      { toFun := fun j ↦ j.val, invFun := fun j ↦ ⟨j, j.isLt⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     let eUK : ({j : Fin K // j.val < K} → U) ≃ᵐ (Fin K → U) :=
       { toEquiv := Equiv.piCongrLeft' (fun _ ↦ U) eK
         measurable_toFun := Measurable.of_discrete, measurable_invFun := Measurable.of_discrete }
     rw [condMutualInfoRVReal_def, condMutualInfoRVReal_def]
     have ha := (condEntropyRVReal_comp_equiv_left eUK
-      (measurable_pi_iff.mpr fun j ↦ hU j.1).aemeasurable hS_full).symm
+      (measurable_pi_iff.mpr fun j ↦ hU j.val).aemeasurable hS_full).symm
     have hb := (condEntropyRVReal_comp_equiv_left
       (eUK.prodCongr (MeasurableEquiv.refl (Fin K → V)))
-      ((measurable_pi_iff.mpr fun j ↦ hU j.1).aemeasurable.prodMk hV_full) hS_full).symm
+      ((measurable_pi_iff.mpr fun j ↦ hU j.val).aemeasurable.prodMk hV_full) hS_full).symm
     rw [ha, hb]; rfl
   rw [hfull_eq] at hchainK
   let D_i : Fin K → ℝ := fun i ↦ ∫ ω, d (U_rv i ω) (V_rv ω i) ∂P

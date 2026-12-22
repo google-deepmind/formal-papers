@@ -52,6 +52,11 @@ of finite abstract simplicial complexes via colexicographic initial segments and
   `PaperLib.AbstractSimplicialComplex.kruskalKatona_fPolynomial_iff_of_pos`,
   `PaperLib.AbstractSimplicialComplex.exists_fPolynomial_one_add_four_X_add_four_X_sq`,
   `PaperLib.AbstractSimplicialComplex.not_exists_fPolynomial_one_add_two_X_add_two_X_sq`.
+
+## References
+
+* Feihu Liu, Ying Wang, Zihao Zhang, *Counterexamples to the Mu--Welker recursive decomposition
+  in every degree*, arXiv:2609.23694 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -600,10 +605,10 @@ theorem macaulayShadow_augFaceCount_le {ι : Type*} {K : PreAbstractSimplicialCo
       obtain ⟨σ', hσ', a', ha', rfl⟩ := Finset.mem_shadow_iff.mp hτ'
       obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.mp hσ'
       obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp ha'
-      have hbσ : b.1 ∈ σ := Finset.mem_subtype.mp hb
+      have hbσ : b.val ∈ σ := Finset.mem_subtype.mp hb
       have hσf := Finset.mem_filter.mp hσ
       have hσK : σ ∈ K := hK.mem_toFinset.mp hσf.1
-      let τ := σ.erase b.1
+      let τ := σ.erase b.val
       have hτcard : τ.card = j + 1 := by
         rw [Finset.card_erase_of_mem hbσ, hσf.2]; omega
       have hτne : τ.Nonempty := Finset.card_pos.mp (by omega)

@@ -7,6 +7,8 @@ public import PaperLib.Analysis.Variational.WeakStarCompactness
 import PaperLib.Analysis.ODE.PeriodicPoincare
 import PaperLib.Analysis.ODE.PerturbedInclusion
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Admissible Measurable Controls, Weak-`L²` Limit Passage, and Filippov–Cesari Existence
@@ -42,6 +44,12 @@ compact intervals `[a, b]` in real normed and Hilbert spaces:
   `ODE.exists_subseq_tendstoUniformlyOn_controlAffine_of_tendsto_toWeakSpace_Lp`.
 * `ODE.existsUnique_controlAffine_sol_of_compact_invariance`,
   `ODE.exists_optimal_controlAffine_on_Icc`.
+
+## References
+
+* Alissen Peterson, Jhoana P. Romero-Leiton, Pablo Aguirre, Kamal R. Acharya, Bouchra Nasri,
+  *Assessing the Impact of Mutations and Horizontal Gene Transfer on the AMR Control: A
+  Mathematical Model*, arXiv:2302.02280 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,8 +254,9 @@ theorem convex_setOf_ae_mem_Lp [NormedAddCommGroup W] [NormedSpace ℝ W] {U : S
 `{v : Lp W 2 μ | ∀ᵐ t ∂μ, v t ∈ U}` is sequentially weakly closed in `Lp W 2 μ`. -/
 theorem isWeakSeqClosed_setOf_ae_mem_Lp [NormedAddCommGroup W] [NormedSpace ℝ W] {U : Set W}
     (hU_closed : IsClosed U) (hU_conv : Convex ℝ U) :
-    TauCeti.IsWeakSeqClosed {v : Lp W 2 μ | ∀ᵐ t ∂μ, v t ∈ U} :=
-  (isClosed_setOf_ae_mem_Lp hU_closed).isWeakSeqClosed_of_convex (convex_setOf_ae_mem_Lp hU_conv)
+    IsSeqClosed (toWeakSpace ℝ (Lp W 2 μ) '' {v : Lp W 2 μ | ∀ᵐ t ∂μ, v t ∈ U}) :=
+  ((convex_setOf_ae_mem_Lp hU_conv).isClosed_toWeakSpace_image ℝ
+    (isClosed_setOf_ae_mem_Lp hU_closed)).isSeqClosed
 
 end LpConstraintSet
 
@@ -317,7 +326,7 @@ theorem continuousOn_integral_setOf_ae_mem_Lp {U : Set W} (hU_closed : IsClosed 
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_iff_seqContinuous.mpr fun u v₀ hlim ↦ ?_
   have hlim_val : Tendsto (fun n ↦ (u n : Lp W 2 μ)) atTop (𝓝 (v₀ : Lp W 2 μ)) :=
-    continuous_subtype_val.tendsto v₀ |>.comp hlim
+    continuous_subtypeVal.tendsto v₀ |>.comp hlim
   refine tendsto_of_subseq_tendsto fun ν hν ↦ ?_
   obtain ⟨σ, -, hνσ⟩ := strictMono_subseq_of_tendsto_atTop hν
   have hsub_Lp : Tendsto (fun k ↦ (u (ν (σ k)) : Lp W 2 μ)) atTop (𝓝 (v₀ : Lp W 2 μ)) :=
@@ -328,12 +337,13 @@ theorem continuousOn_integral_setOf_ae_mem_Lp {U : Set W} (hU_closed : IsClosed 
     (𝓝 (∫ t, Ψ ((v₀ : Lp W 2 μ) t) ∂μ))
   refine tendsto_integral_of_dominated_convergence (fun _ ↦ max M 0)
     (fun j ↦ (integrable_comp_of_ae_mem_Lp hU_closed hU_bdd hΨ_cont
-      (u (ν (σ (τ j)))).2).aestronglyMeasurable)
+      (u (ν (σ (τ j)))).property).aestronglyMeasurable)
     (integrable_const (max M 0))
     (fun j ↦ ?_) ?_
-  · filter_upwards [(u (ν (σ (τ j)))).2] with t ht
+  · filter_upwards [(u (ν (σ (τ j)))).property] with t ht
     exact (hM _ ht).trans (le_max_left M 0)
-  · filter_upwards [ae_all_iff.mpr fun j ↦ (u (ν (σ (τ j)))).2, v₀.2, hae] with t htu ht0 htlim
+  · filter_upwards [ae_all_iff.mpr fun j ↦ (u (ν (σ
+      (τ j)))).property, v₀.property, hae] with t htu ht0 htlim
     exact (hΨ_cont _ ht0).tendsto.comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ htlim
         (Eventually.of_forall htu))
@@ -364,12 +374,16 @@ theorem convexOn_integral_setOf_ae_mem_Lp {U : Set W} (hU_closed : IsClosed U)
 theorem isWeakSeqLowerSemicontinuousOn_integral_Lp {U : Set W} (hU_closed : IsClosed U)
     (hU_bdd : IsBounded U) {Ψ : W → ℝ} (hΨ_cont : ContinuousOn Ψ U)
     (hΨ_conv : ConvexOn ℝ U Ψ) :
-    TauCeti.IsWeakSeqLowerSemicontinuousOn
-      (fun v : Lp W 2 μ ↦ ((∫ t, Ψ (v t) ∂μ : ℝ) : EReal))
-      {v : Lp W 2 μ | ∀ᵐ t ∂μ, v t ∈ U} :=
-  (convexOn_integral_setOf_ae_mem_Lp hU_closed hU_bdd hΨ_cont
-    hΨ_conv).isWeakSeqLowerSemicontinuousOn_coe (isClosed_setOf_ae_mem_Lp hU_closed)
-    (continuousOn_integral_setOf_ae_mem_Lp hU_closed hU_bdd hΨ_cont).lowerSemicontinuousOn
+    TauCeti.SeqLowerSemicontinuousOn
+      (fun w : WeakSpace ℝ (Lp W 2 μ) ↦
+        ((∫ t, Ψ (((toWeakSpace ℝ (Lp W 2 μ)).symm w) t) ∂μ : ℝ) : EReal))
+      (toWeakSpace ℝ (Lp W 2 μ) '' {v : Lp W 2 μ | ∀ᵐ t ∂μ, v t ∈ U}) :=
+  continuous_coe_real_ereal.comp_seqLowerSemicontinuousOn
+    ((convexOn_integral_setOf_ae_mem_Lp hU_closed hU_bdd hΨ_cont
+      hΨ_conv).quasiconvexOn.lowerSemicontinuousOn_comp_toWeakSpace_symm (𝕜 := ℝ)
+      (continuousOn_integral_setOf_ae_mem_Lp hU_closed hU_bdd
+        hΨ_cont).lowerSemicontinuousOn).seqLowerSemicontinuousOn
+    EReal.coe_strictMono.monotone
 
 /-- **Integral convex weak lower semicontinuity (`liminf` form on `[a, b]`).** If `v_n ⇀ v₀`
 weakly in `Lp W 2 (volume.restrict (Icc a b))` with `v_n t ∈ U` a.e. for a closed bounded convex
@@ -386,8 +400,8 @@ theorem integral_le_liminf_of_tendsto_toWeakSpace_Lp {a b : ℝ} (hab : a ≤ b)
       (∫ t in a..b, Ψ (v₀ t)) ≤ liminf (fun n ↦ ∫ t in a..b, Ψ (v n t)) atTop := by
   let μ := volume.restrict (Icc a b)
   have hv₀_mem : ∀ᵐ t ∂μ, v₀ t ∈ U :=
-    (TauCeti.isWeakSeqClosed_iff.mp (isWeakSeqClosed_setOf_ae_mem_Lp hU_closed hΨ_conv.1))
-      hv_mem hlim
+    (TauCeti.isSeqClosed_toWeakSpace_image_iff.mp
+      (isWeakSeqClosed_setOf_ae_mem_Lp hU_closed hΨ_conv.1)) hv_mem hlim
   have hU_comp : IsCompact U := Metric.isCompact_of_isClosed_isBounded hU_closed hU_bdd
   obtain ⟨M, hM⟩ := hU_comp.exists_bound_of_continuousOn hΨ_cont
   have hconv_I := convexOn_integral_setOf_ae_mem_Lp (μ := μ) hU_closed hU_bdd hΨ_cont hΨ_conv
@@ -405,8 +419,7 @@ theorem integral_le_liminf_of_tendsto_toWeakSpace_Lp {a b : ℝ} (hab : a ≤ b)
           rw [integral_const, Measure.real_def, Measure.restrict_apply_univ, Real.volume_Icc,
             ENNReal.toReal_ofReal (sub_nonneg.mpr hab), smul_eq_mul]
   have hle_boch : (∫ t, Ψ (v₀ t) ∂μ) ≤ liminf (fun n ↦ ∫ t, Ψ (v n t) ∂μ) atTop :=
-    hconv_I.le_liminf_of_tendsto_toWeakSpace (isClosed_setOf_ae_mem_Lp hU_closed) hlsc_I
-      hv₀_mem hv_mem hlim hcobdd
+    hconv_I.le_liminf_of_tendsto_toWeakSpace hlsc_I hv₀_mem hv_mem hlim hcobdd
   have heq_iv (w : Lp W 2 μ) : (∫ t in a..b, Ψ (w t)) = ∫ t, Ψ (w t) ∂μ := by
     rw [intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc]
   simpa only [heq_iv] using And.intro hv₀_mem hle_boch
@@ -573,8 +586,8 @@ theorem exists_subseq_tendstoUniformlyOn_controlAffine_of_tendsto_toWeakSpace_Lp
     filter_upwards [(hm n).coeFn_toLp, ae_restrict_mem measurableSet_Icc] with t heq ht
     rw [heq]; exact (hu n).2 t ht
   have hv₀_mem_U : ∀ᵐ t ∂μ, v₀ t ∈ U :=
-    (TauCeti.isWeakSeqClosed_iff.mp (isWeakSeqClosed_setOf_ae_mem_Lp hU_closed hU_conv))
-      hv_mem_U hweak
+    (TauCeti.isSeqClosed_toWeakSpace_image_iff.mp
+      (isWeakSeqClosed_setOf_ae_mem_Lp hU_closed hU_conv)) hv_mem_U hweak
   obtain ⟨w₀, hw₀⟩ := hU_ne
   let v₀_mk : ℝ → W := (Lp.aestronglyMeasurable v₀).mk v₀
   have hv₀_mk_meas : Measurable v₀_mk := (Lp.aestronglyMeasurable v₀).measurable_mk
@@ -854,7 +867,7 @@ theorem existsUnique_controlAffine_sol_of_compact_invariance
             add_le_add hf_diff ((G p₁ - G p₂).le_opNorm _)
         _ ≤ (L_f : ℝ) * ‖p₁ - p₂‖ + ((L_G : ℝ) * ‖p₁ - p₂‖) * R₁ :=
             add_le_add le_rfl (mul_le_mul hG_diff (hu.norm_le hU_norm ht)
-              (norm_nonneg _) (mul_nonneg L_G.2 (norm_nonneg _)))
+              (norm_nonneg _) (mul_nonneg L_G.val_nonneg (norm_nonneg _)))
         _ = L_tot * ‖p₁ - p₂‖ := by ring
         _ ≤ L_tot * ‖z₁ - z₂‖ := mul_le_mul_of_nonneg_left hp_lip hL_tot0
   let x := hCara.forwardSol x₀

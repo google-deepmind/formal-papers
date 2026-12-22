@@ -65,6 +65,11 @@ with real regular coefficients $p \in C^1([0, \infty))$, $p(x) > 0$, and $q \in 
   `SturmLiouville.regTheta_one_one_dirichlet_zero_eq`,
   `SturmLiouville.wronskian_regPhi_regTheta_one_one`:
   explicit constant-coefficient example for $p \equiv 1$, $q \equiv 1$ at $z = 0$.
+
+## References
+
+* D. R. Yafaev, *Semiclassical analysis in the limit circle case*, arXiv:2106.04196 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

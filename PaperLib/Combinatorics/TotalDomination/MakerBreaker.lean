@@ -54,6 +54,11 @@ $\gamma_{\mathrm{MBT}}'(G)$, and the game outcome $o(G) \in \{\mathcal{D}, \math
   `SimpleGraph.mbtdOutcome_cycleGraph_four`, `SimpleGraph.mbtdNumber_top_fin_three`,
   `SimpleGraph.mbtdSecondNumber_top_fin_three`, `SimpleGraph.mbtdOutcome_top_fin_three`,
   `SimpleGraph.mbtdOutcome_top_fin_two`.
+
+## References
+
+* Athira Divakaran, Tijo James, Sandi Klavžar, Latha S Nair, *Maker-Breaker total domination
+  number*, arXiv:2507.17341 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -569,7 +574,7 @@ theorem mbtdNumber_eq_two_of_mbdNumber_eq_one [Fintype V] {G : SimpleGraph V}
         exact ⟨v, by simp [hvu]⟩
       · intro s hs
         have hrem : (Finset.univ \ (({u} : Finset V) ∪ {s})).Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hempty
           have hsub : (Finset.univ : Finset V) ⊆ {u, s} := fun x _ ↦ by
             by_contra hx
@@ -629,7 +634,7 @@ theorem mbtdSecondNumber_eq_two_of_mbdSecondNumber_eq_one [Fintype V] {G : Simpl
         exact hadj.symm
       refine Combinatorics.MakerWins.step u (by simp [hus])
         (Combinatorics.makerWinsAfterBreaker_iff.mpr (Or.inr ⟨?_, ?_⟩))
-      · rw [Finset.nonempty_iff_ne_empty]
+      · rw [← Finset.ne_empty_iff_nonempty]
         intro he
         have hsub : (Finset.univ : Finset V) ⊆ {u, s} := fun x _ ↦ by
           by_contra hx
@@ -639,7 +644,7 @@ theorem mbtdSecondNumber_eq_two_of_mbdSecondNumber_eq_one [Fintype V] {G : Simpl
         omega
       · intro s' _
         have hrem : (Finset.univ \ ({u} ∪ insert s' {s})).Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hempty
           have hsub : (Finset.univ : Finset V) ⊆ {u, s', s} := fun x _ ↦ by
             by_contra hx

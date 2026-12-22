@@ -586,11 +586,11 @@ theorem comp_subtype_mem_multiPaletteVectors {L : ι → Finset α} {k : ι → 
       (v ∘ Subtype.val : I → α) ∈ multiPaletteVectors I L k' := by
   obtain ⟨hmem, hcard⟩ := mem_multiPaletteVectors.mp hv
   refine ⟨fun i ↦ (I.filter fun a ↦ v a ∈ L i).card, fun i ↦ ?_,
-    mem_multiPaletteVectors.mpr ⟨fun a ↦ hmem a.1, fun i ↦ ?_⟩⟩
+    mem_multiPaletteVectors.mpr ⟨fun a ↦ hmem a.val, fun i ↦ ?_⟩⟩
   · rw [← hcard i]
     exact Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ I))
-  · refine Finset.card_nbij (fun a : I ↦ a.1)
-      (fun a ha ↦ Finset.mem_filter.mpr ⟨a.2, (Finset.mem_filter.mp ha).2⟩)
+  · refine Finset.card_nbij (fun a : I ↦ a.val)
+      (fun a ha ↦ Finset.mem_filter.mpr ⟨a.property, (Finset.mem_filter.mp ha).2⟩)
       (fun _ _ _ _ hab ↦ Subtype.ext hab) fun a ha ↦ ?_
     obtain ⟨haI, hav⟩ := Finset.mem_filter.mp ha
     exact ⟨⟨a, haI⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hav⟩), rfl⟩

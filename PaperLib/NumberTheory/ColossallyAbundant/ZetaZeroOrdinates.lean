@@ -53,6 +53,12 @@ the unconditional tail asymptotic `E_K ~ (log K)^2 / (2 π^2 K)`.
   envelope bounds.
 * `Complex.tendsto_zetaZeroTail_div`: unconditional tail asymptotic
   `E_K ~ (log K)^2 / (2 π^2 K)`.
+
+## References
+
+* Daniel A. Goldston, Timothy S. Trudgian, Caroline L. Turnage-Butterbaugh, *On the
+  Montgomery-Odlyzko method regarding gaps between zeros of the zeta-function*, arXiv:2201.10676
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,35 +160,35 @@ theorem infinite_upperHalfZetaZeroIdx : Infinite UpperHalfZetaZeroIdx := by
   have hle : zetaZeroCount T ≤ Fintype.card UpperHalfZetaZeroIdx := by
     rw [zetaZeroCount_eq_card]
     let f : (finite_zetaZeroIdx_im_mem_Ioo 0 T).toFinset → UpperHalfZetaZeroIdx :=
-      fun x ↦ ⟨x.1, ((finite_zetaZeroIdx_im_mem_Ioo 0 T).mem_toFinset.mp x.2).1⟩
+      fun x ↦ ⟨x.val, ((finite_zetaZeroIdx_im_mem_Ioo 0 T).mem_toFinset.mp x.property).1⟩
     have hf : Function.Injective f := fun x y hxy ↦
-      Subtype.ext (congrArg (fun u : UpperHalfZetaZeroIdx ↦ u.1) hxy)
+      Subtype.ext (congrArg (fun u : UpperHalfZetaZeroIdx ↦ u.val) hxy)
     simpa [Fintype.card_coe] using Fintype.card_le_of_injective f hf
   linarith [hT T le_rfl]
 
 private lemma finite_upperHalf_im_le (T : ℝ) :
-    {u : UpperHalfZetaZeroIdx | (zetaZeroVal u.1).im ≤ T}.Finite := by
+    {u : UpperHalfZetaZeroIdx | (zetaZeroVal u.val).im ≤ T}.Finite := by
   have hpre : ((Subtype.val : UpperHalfZetaZeroIdx → ZetaZeroIdx) ⁻¹'
       {i : ZetaZeroIdx | (zetaZeroVal i).im ∈ Ioo 0 (T + 1)}).Finite :=
     (finite_zetaZeroIdx_im_mem_Ioo 0 (T + 1)).preimage Subtype.val_injective.injOn
-  exact hpre.subset fun u hu ↦ ⟨u.2, lt_of_le_of_lt hu (lt_add_one T)⟩
+  exact hpre.subset fun u hu ↦ ⟨u.property, lt_of_le_of_lt hu (lt_add_one T)⟩
 
 private lemma exists_upperHalf_with_min_im (s : Set UpperHalfZetaZeroIdx) (hs : s.Nonempty) :
-    ∃ u ∈ s, ∀ v ∈ s, (zetaZeroVal u.1).im ≤ (zetaZeroVal v.1).im := by
+    ∃ u ∈ s, ∀ v ∈ s, (zetaZeroVal u.val).im ≤ (zetaZeroVal v.val).im := by
   classical
   obtain ⟨u₀, hu₀⟩ := hs
-  let F : Finset UpperHalfZetaZeroIdx := (finite_upperHalf_im_le (zetaZeroVal u₀.1).im).toFinset
+  let F : Finset UpperHalfZetaZeroIdx := (finite_upperHalf_im_le (zetaZeroVal u₀.val).im).toFinset
   have hu₀F : u₀ ∈ F := by
-    change u₀ ∈ (finite_upperHalf_im_le (zetaZeroVal u₀.1).im).toFinset
+    change u₀ ∈ (finite_upperHalf_im_le (zetaZeroVal u₀.val).im).toFinset
     rw [Set.Finite.mem_toFinset]
-    exact le_refl (zetaZeroVal u₀.1).im
+    exact le_refl (zetaZeroVal u₀.val).im
   obtain ⟨u, huF, humin⟩ :=
-    Finset.exists_min_image (F.filter (· ∈ s)) (fun w ↦ (zetaZeroVal w.1).im)
+    Finset.exists_min_image (F.filter (· ∈ s)) (fun w ↦ (zetaZeroVal w.val).im)
       ⟨u₀, Finset.mem_filter.mpr ⟨hu₀F, hu₀⟩⟩
-  have hu_le : (zetaZeroVal u.1).im ≤ (zetaZeroVal u₀.1).im :=
+  have hu_le : (zetaZeroVal u.val).im ≤ (zetaZeroVal u₀.val).im :=
     (finite_upperHalf_im_le _).mem_toFinset.mp (Finset.mem_filter.mp huF).1
   refine ⟨u, (Finset.mem_filter.mp huF).2, fun v hv ↦ ?_⟩
-  by_cases hvle : (zetaZeroVal v.1).im ≤ (zetaZeroVal u₀.1).im
+  by_cases hvle : (zetaZeroVal v.val).im ≤ (zetaZeroVal u₀.val).im
   · exact humin v (Finset.mem_filter.mpr ⟨(finite_upperHalf_im_le _).mem_toFinset.mpr hvle, hv⟩)
   · linarith
 
@@ -195,30 +201,30 @@ private lemma exists_upperHalf_compl_nonempty (F : Finset UpperHalfZetaZeroIdx) 
 /-- Existence of a bijection `ℕ ≃ UpperHalfZetaZeroIdx` ordering upper-half-plane nontrivial zeros
 by nondecreasing imaginary part. -/
 theorem exists_upperHalfZetaZeroEquivNat :
-    ∃ e : ℕ ≃ UpperHalfZetaZeroIdx, Monotone (fun k : ℕ ↦ (zetaZeroVal (e k).1).im) := by
+    ∃ e : ℕ ≃ UpperHalfZetaZeroIdx, Monotone (fun k : ℕ ↦ (zetaZeroVal (e k).val).im) := by
   classical
   let seq : ℕ → UpperHalfZetaZeroIdx := Nat.strongRec fun n rec ↦
-    let used : Finset UpperHalfZetaZeroIdx := Finset.univ.image fun j : Fin n ↦ rec j.1 j.2
+    let used : Finset UpperHalfZetaZeroIdx := Finset.univ.image fun j : Fin n ↦ rec j.val j.isLt
     Classical.choose (exists_upperHalf_with_min_im (used : Set UpperHalfZetaZeroIdx)ᶜ
       (exists_upperHalf_compl_nonempty used))
   have hspec : ∀ n : ℕ,
-      let used : Finset UpperHalfZetaZeroIdx := Finset.univ.image fun j : Fin n ↦ seq j.1
+      let used : Finset UpperHalfZetaZeroIdx := Finset.univ.image fun j : Fin n ↦ seq j.val
       seq n ∉ used ∧
         ∀ v : UpperHalfZetaZeroIdx, v ∉ used →
-          (zetaZeroVal (seq n).1).im ≤ (zetaZeroVal v.1).im := by
+          (zetaZeroVal (seq n).val).im ≤ (zetaZeroVal v.val).im := by
     intro n; dsimp only []
     have hstep : seq n = Classical.choose
         (exists_upperHalf_with_min_im
-          ((Finset.univ.image fun j : Fin n ↦ seq j.1 : Finset UpperHalfZetaZeroIdx) :
+          ((Finset.univ.image fun j : Fin n ↦ seq j.val : Finset UpperHalfZetaZeroIdx) :
             Set UpperHalfZetaZeroIdx)ᶜ
           (exists_upperHalf_compl_nonempty _)) := by
       conv_lhs => rw [show seq n = Nat.strongRec (fun n rec ↦
-        let used : Finset UpperHalfZetaZeroIdx := Finset.univ.image fun j : Fin n ↦ rec j.1 j.2
+        let used : Finset UpperHalfZetaZeroIdx := Finset.univ.image fun j : Fin n ↦ rec j.val j.isLt
         Classical.choose (exists_upperHalf_with_min_im (used : Set UpperHalfZetaZeroIdx)ᶜ
           (exists_upperHalf_compl_nonempty used))) n from rfl, Nat.strongRec]
     have hc := Classical.choose_spec
       (exists_upperHalf_with_min_im
-        ((Finset.univ.image fun j : Fin n ↦ seq j.1 : Finset UpperHalfZetaZeroIdx) :
+        ((Finset.univ.image fun j : Fin n ↦ seq j.val : Finset UpperHalfZetaZeroIdx) :
           Set UpperHalfZetaZeroIdx)ᶜ
         (exists_upperHalf_compl_nonempty _))
     rw [← hstep] at hc
@@ -229,17 +235,17 @@ theorem exists_upperHalfZetaZeroEquivNat :
     · exact ((hspec n).1 (Finset.mem_image.mpr ⟨⟨m, hlt⟩, Finset.mem_univ _, hmn⟩)).elim
     · rfl
     · exact ((hspec m).1 (Finset.mem_image.mpr ⟨⟨n, hgt⟩, Finset.mem_univ _, hmn.symm⟩)).elim
-  have hmono : Monotone (fun n : ℕ ↦ (zetaZeroVal (seq n).1).im) := by
+  have hmono : Monotone (fun n : ℕ ↦ (zetaZeroVal (seq n).val).im) := by
     refine monotone_nat_of_le_succ fun n ↦ (hspec n).2 (seq (n + 1)) fun hmem ↦ ?_
     rcases Finset.mem_image.mp hmem with ⟨⟨j, hj⟩, _, heq⟩
     have := hinj heq; omega
   have hsurj : Function.Surjective seq := by
     intro v; by_contra hnot; push Not at hnot
-    have hle : ∀ n : ℕ, (zetaZeroVal (seq n).1).im ≤ (zetaZeroVal v.1).im := fun n ↦
+    have hle : ∀ n : ℕ, (zetaZeroVal (seq n).val).im ≤ (zetaZeroVal v.val).im := fun n ↦
       (hspec n).2 v fun hmem ↦ by
         rcases Finset.mem_image.mp hmem with ⟨⟨j, _⟩, _, heq⟩; exact hnot j heq
     exact (Set.infinite_of_injective_forall_mem hinj hle)
-      (finite_upperHalf_im_le (zetaZeroVal v.1).im)
+      (finite_upperHalf_im_le (zetaZeroVal v.val).im)
   exact ⟨Equiv.ofBijective seq ⟨hinj, hsurj⟩, hmono⟩
 
 /-- Canonical bijection `ℕ ≃ UpperHalfZetaZeroIdx` enumerating the upper-half-plane nontrivial
@@ -250,15 +256,15 @@ noncomputable def upperHalfZetaZeroEquivNat : ℕ ≃ UpperHalfZetaZeroIdx :=
 /-- The `k`-th positive ordinate `t_k = Im ρ_k` of the nontrivial zeros of `riemannZeta`
 (0-indexed, counted with multiplicity, in nondecreasing order). -/
 noncomputable def zetaZeroPosOrd (k : ℕ) : ℝ :=
-  (zetaZeroVal (upperHalfZetaZeroEquivNat k).1).im
+  (zetaZeroVal (upperHalfZetaZeroEquivNat k).val).im
 
 /-- Definitional formula for `zetaZeroPosOrd`. -/
 theorem zetaZeroPosOrd_def (k : ℕ) :
-    zetaZeroPosOrd k = (zetaZeroVal (upperHalfZetaZeroEquivNat k).1).im := rfl
+    zetaZeroPosOrd k = (zetaZeroVal (upperHalfZetaZeroEquivNat k).val).im := rfl
 
 /-- Every positive ordinate `t_k` is strictly positive. -/
 theorem zetaZeroPosOrd_pos (k : ℕ) : 0 < zetaZeroPosOrd k :=
-  (upperHalfZetaZeroEquivNat k).2
+  (upperHalfZetaZeroEquivNat k).property
 
 /-- The sequence of positive ordinates `k ↦ t_k` is nondecreasing. -/
 theorem zetaZeroPosOrd_mono : Monotone zetaZeroPosOrd := by
@@ -305,18 +311,18 @@ theorem le_zetaZeroCount_zetaZeroPosOrd_add (k : ℕ) {ε : ℝ} (hε : 0 < ε) 
   classical
   rw [zetaZeroCount_eq_card]
   have hsub :
-      (Finset.range (k + 1)).image (fun j : ℕ ↦ (upperHalfZetaZeroEquivNat j).1) ⊆
+      (Finset.range (k + 1)).image (fun j : ℕ ↦ (upperHalfZetaZeroEquivNat j).val) ⊆
         (finite_zetaZeroIdx_im_mem_Ioo 0 (zetaZeroPosOrd k + ε)).toFinset := by
     intro i hi
     rcases Finset.mem_image.mp hi with ⟨j, hj, rfl⟩
     rw [Set.Finite.mem_toFinset]
-    exact ⟨(upperHalfZetaZeroEquivNat j).2,
+    exact ⟨(upperHalfZetaZeroEquivNat j).property,
       (zetaZeroPosOrd_mono (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))).trans_lt
         (lt_add_of_pos_right _ hε)⟩
-  have hinj : Function.Injective (fun j : ℕ ↦ (upperHalfZetaZeroEquivNat j).1) :=
+  have hinj : Function.Injective (fun j : ℕ ↦ (upperHalfZetaZeroEquivNat j).val) :=
     fun _ _ hab ↦ upperHalfZetaZeroEquivNat.injective (Subtype.ext hab)
   calc k + 1 = (Finset.range (k + 1)).card := (Finset.card_range (k + 1)).symm
-    _ = ((Finset.range (k + 1)).image (fun j : ℕ ↦ (upperHalfZetaZeroEquivNat j).1)).card :=
+    _ = ((Finset.range (k + 1)).image (fun j : ℕ ↦ (upperHalfZetaZeroEquivNat j).val)).card :=
         (Finset.card_image_of_injective _ hinj).symm
     _ ≤ (finite_zetaZeroIdx_im_mem_Ioo 0 (zetaZeroPosOrd k + ε)).toFinset.card :=
         Finset.card_le_card hsub
@@ -702,13 +708,13 @@ theorem ramanujanOscRTrunc_def (K : ℕ) (u : ℝ) :
 theorem summable_inv_quarter_add_zetaZeroPosOrd_sq :
     Summable (fun k : ℕ ↦ (1 : ℝ) / (1 / 4 + (zetaZeroPosOrd k) ^ 2)) := by
   have hnorm_sum :
-      Summable (fun k : ℕ ↦ 4 * (‖zetaZeroVal (upperHalfZetaZeroEquivNat k).1‖ ^ (2 : ℕ))⁻¹) := by
+      Summable (fun k : ℕ ↦ 4 * (‖zetaZeroVal (upperHalfZetaZeroEquivNat k).val‖ ^ (2 : ℕ))⁻¹) := by
     have hsub :=
       summable_zetaZeroVal_inv_norm_sq.subtype (fun i : ZetaZeroIdx ↦ 0 < (zetaZeroVal i).im)
     exact ((Equiv.summable_iff upperHalfZetaZeroEquivNat).mpr hsub).mul_left 4
   refine hnorm_sum.of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦ ?_
-  set z := zetaZeroVal (upperHalfZetaZeroEquivNat k).1
-  have hz_strip := zetaZeroVal_mem_criticalStrip (upperHalfZetaZeroEquivNat k).1
+  set z := zetaZeroVal (upperHalfZetaZeroEquivNat k).val
+  have hz_strip := zetaZeroVal_mem_criticalStrip (upperHalfZetaZeroEquivNat k).val
   have hnorm_sq : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
     rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
   have hle : ‖z‖ ^ 2 ≤ 4 * (1 / 4 + z.im ^ 2) := by
@@ -835,15 +841,15 @@ theorem tsum_two_div_quarter_add_zetaZeroPosOrd_sq_eq_tau (hRH : RiemannHypothes
     simp only [sub_re, add_re, one_re, div_ofNat_re, ofReal_re]; ring
   have hre_lhs :
       (∑' i : UpperHalfZetaZeroIdx,
-          ((zetaZeroVal i.1)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.1))⁻¹)).re =
+          ((zetaZeroVal i.val)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.val))⁻¹)).re =
         ∑' i : UpperHalfZetaZeroIdx,
-          (((zetaZeroVal i.1)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.1))⁻¹)).re :=
+          (((zetaZeroVal i.val)⁻¹ + (starRingEnd ℂ (zetaZeroVal i.val))⁻¹)).re :=
     Complex.reCLM.map_tsum summable_upperHalf_zetaZero_inv_add_conj
   rw [hre_rhs, hre_lhs] at hre
   have hreindex : (∑' k : ℕ, 1 / (1 / 4 + (zetaZeroPosOrd k) ^ 2)) = ramanujanTau / 2 := by
     rw [← hre, ← upperHalfZetaZeroEquivNat.tsum_eq]
     congr 1; ext k
-    set z := zetaZeroVal (upperHalfZetaZeroEquivNat k).1
+    set z := zetaZeroVal (upperHalfZetaZeroEquivNat k).val
     have hre_z : z.re = 1 / 2 := zetaZeroVal_re_eq_half_of_rh hRH _
     have hns : Complex.normSq z = 1 / 4 + (zetaZeroPosOrd k) ^ 2 := by
       rw [Complex.normSq_apply, hre_z, zetaZeroPosOrd_def]; ring
@@ -889,9 +895,9 @@ equals the real oscillatory sum `zetaZeroOscSum (log x)`. -/
 theorem sqrt_mul_tsum_S1_eq_zetaZeroOscSum_of_rh (hRH : RiemannHypothesis) {x : ℝ} (hx : 0 < x) :
     (Real.sqrt x : ℂ) *
         (∑' i : UpperHalfZetaZeroIdx,
-          ((x : ℂ) ^ (zetaZeroVal i.1 - 1) / (zetaZeroVal i.1 * (1 - zetaZeroVal i.1)) +
-            (x : ℂ) ^ (starRingEnd ℂ (zetaZeroVal i.1) - 1) /
-              (starRingEnd ℂ (zetaZeroVal i.1) * (1 - starRingEnd ℂ (zetaZeroVal i.1))))) =
+          ((x : ℂ) ^ (zetaZeroVal i.val - 1) / (zetaZeroVal i.val * (1 - zetaZeroVal i.val)) +
+            (x : ℂ) ^ (starRingEnd ℂ (zetaZeroVal i.val) - 1) /
+              (starRingEnd ℂ (zetaZeroVal i.val) * (1 - starRingEnd ℂ (zetaZeroVal i.val))))) =
       (zetaZeroOscSum (Real.log x) : ℂ) := by
   have hrhs : (zetaZeroOscSum (Real.log x) : ℂ) =
       ∑' k : ℕ, (zetaZeroOscTerm (Real.log x) k : ℂ) := by
@@ -899,7 +905,7 @@ theorem sqrt_mul_tsum_S1_eq_zetaZeroOscSum_of_rh (hRH : RiemannHypothesis) {x : 
     exact Complex.ofRealCLM.map_tsum (summable_zetaZeroOscTerm (Real.log x))
   rw [← upperHalfZetaZeroEquivNat.tsum_eq, hrhs, ← tsum_mul_left]
   congr 1; ext k
-  set z := zetaZeroVal (upperHalfZetaZeroEquivNat k).1
+  set z := zetaZeroVal (upperHalfZetaZeroEquivNat k).val
   set t := zetaZeroPosOrd k
   have hre_z : z.re = 1 / 2 := zetaZeroVal_re_eq_half_of_rh hRH _
   have him_z : z.im = t := rfl

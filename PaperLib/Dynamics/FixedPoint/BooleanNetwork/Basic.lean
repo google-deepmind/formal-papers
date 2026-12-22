@@ -74,6 +74,8 @@ and finite node types `V`:
 - J. Aracena, *Maximum Number of Fixed Points in Regulatory Boolean Networks*,
   Bulletin of Mathematical Biology 70 (2008), no. 5, 1398–1409.
   DOI: `10.1007/s11538-008-9304-7`.
+* Jacques Demongeot, Sylvain Sené, *About block-parallel Boolean networks: a position paper*,
+  arXiv:2204.10712 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

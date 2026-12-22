@@ -65,6 +65,8 @@ are proved unconditionally under standard Lean axioms.
   Springer, 1995, `doi:10.1007/978-1-4612-5350-1`.
 * A. Küronya and N. Pintye, *Castelnuovo–Mumford Regularity and Log-canonical Thresholds*,
   `arXiv:1312.7778` (2013).
+* Amir Mafi, Rando Rasul Qadir, *On the Regularity of Dominant and Almost Complete Intersection
+  Monomial Ideals*, arXiv:2606.08009 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -94,11 +96,11 @@ private lemma coeff_mul_single_zero {M A : Type*} [AddMonoid M] [Semiring A]
         AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single]
       simp only [Finsupp.single_apply, ite_mul, one_mul, zero_mul]
   | add x y hx hy =>
-      rw [add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hx, hy,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_mul]
+      rw [add_mul, AddMonoidAlgebra.coeff_add, add_apply, hx, hy,
+        AddMonoidAlgebra.coeff_add, add_apply, add_mul]
   | smul r x hx =>
-      rw [smul_mul_assoc, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, hx,
-        AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc]
+      rw [smul_mul_assoc, AddMonoidAlgebra.coeff_smul, smul_apply, hx,
+        AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc]
 
 private lemma coeff_mapRingHom_C_coaction {M σ R : Type*} [DecidableEq M] [AddMonoid M]
     [CommRing R] [SetLike σ R] [AddSubmonoidClass σ R] (ℬ : M → σ) [GradedRing ℬ]
@@ -121,7 +123,7 @@ private lemma coeff_coeff_evalCoaction {M σ R : Type*} [DecidableEq M] [AddComm
     ((evalCoaction ℬ f).coeff m).coeff n = GradedRing.proj ℬ m (f.coeff n) := by
   induction f using Polynomial.induction_on' with
   | add p q hp hq =>
-      rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Polynomial.coeff_add,
+      rw [map_add, AddMonoidAlgebra.coeff_add, add_apply, Polynomial.coeff_add,
         Polynomial.coeff_add, map_add, hp, hq]
   | monomial k r =>
       conv_lhs => rw [← Polynomial.C_mul_X_pow_eq_monomial]
@@ -141,7 +143,7 @@ private lemma coeff_evalCoaction_mem_reesAlgebra {M σ R : Type*} [DecidableEq M
   intro n
   change ((evalCoaction ℬ (f : R[X])).coeff m).coeff n ∈ I ^ n
   rw [coeff_coeff_evalCoaction, GradedRing.proj_apply]
-  exact hI.pow n m (f.2 n)
+  exact hI.pow n m (f.property n)
 
 private noncomputable def evalCoactionRees {M σ R : Type*} [DecidableEq M] [AddCommMonoid M]
     [CommRing R] [SetLike σ R] [AddSubmonoidClass σ R] (ℬ : M → σ) [GradedRing ℬ]
@@ -315,7 +317,7 @@ theorem polyBetti_ofIdealObj_zero_ne_zero_of_notMem_mul {V k : Type u} [Field k]
         · intro j _ hne
           rw [DirectSum.of_eq_of_ne (β := fun _ ↦ MvPolynomial V k) i j a hne, zero_smul]
         · intro hi; exact absurd (Finset.mem_univ i) hi
-  have hf_eq : f = ∑ j : J 0, y j * (φ.hom (TauCeti.GradedModuleCat.freeGenerator j)).1 := by
+  have hf_eq : f = ∑ j : J 0, y j * (φ.hom (TauCeti.GradedModuleCat.freeGenerator j)).val := by
     have h1 := congrArg Subtype.val hy
     rw [hy_sum, map_sum] at h1
     change ((∑ j : J 0, φ.hom (y j • TauCeti.GradedModuleCat.freeGenerator j) : I) :
@@ -333,7 +335,7 @@ theorem polyBetti_ofIdealObj_zero_ne_zero_of_notMem_mul {V k : Type u} [Field k]
       Finset.card_pos.mpr ⟨j, hmem⟩
     omega
   have hg_mem : ∀ j : J 0,
-      (φ.hom (TauCeti.GradedModuleCat.freeGenerator j)).1 ∈
+      (φ.hom (TauCeti.GradedModuleCat.freeGenerator j)).val ∈
         TauCeti.mvPolynomialGrade V k (deg 0 j) := fun j ↦
     (TauCeti.GradedModuleCat.mem_ofIdeal_piece_iff hI).mp
       (TauCeti.GradedModuleCat.map_mem φ
@@ -343,7 +345,7 @@ theorem polyBetti_ofIdealObj_zero_ne_zero_of_notMem_mul {V k : Type u} [Field k]
   have hdec_sum : f = ∑ j : J 0,
       (DirectSum.decompose (TauCeti.mvPolynomialGrade V k) (y j) (d - deg 0 j) :
         MvPolynomial V k) *
-        (φ.hom (TauCeti.GradedModuleCat.freeGenerator j)).1 := by
+        (φ.hom (TauCeti.GradedModuleCat.freeGenerator j)).val := by
     conv_lhs =>
       rw [← hdec_f, hf_eq, ← DirectSum.decomposeAddEquiv_apply, map_sum, DirectSum.sum_apply,
         Submodule.coe_sum]
@@ -371,7 +373,7 @@ theorem polyBetti_ofIdealObj_zero_ne_zero_of_notMem_mul {V k : Type u} [Field k]
       exact hsup (eq_sub_of_add_eq heq ▸ hp)
   -- Step 3: Conclude every coefficient lies in `idealOfVars V k`, contradicting `hf_not`.
   refine hf_not (hdec_sum ▸ Submodule.sum_mem _ fun j _ ↦ Ideal.mul_mem_mul ?_
-    (φ.hom (TauCeti.GradedModuleCat.freeGenerator j)).2)
+    (φ.hom (TauCeti.GradedModuleCat.freeGenerator j)).property)
   set c := (DirectSum.decompose (TauCeti.mvPolynomialGrade V k) (y j) (d - deg 0 j) :
     MvPolynomial V k)
   have hc_mem : c ∈ TauCeti.mvPolynomialGrade V k (d - deg 0 j) := SetLike.coe_mem _
@@ -613,8 +615,8 @@ theorem kuronyaPintyeConjecture_zero : KuronyaPintyeConjecture.{u} 0 := by
   intro V k _ _ hcard I
   have : IsEmpty V := Fintype.card_eq_zero_iff.mp hcard
   let e : MvPolynomial V k ≃+* k := (MvPolynomial.isEmptyAlgEquiv k V).toRingEquiv
-  have hIC_map : (I.map e).IsIntegrallyClosedIdeal :=
-    isIntegrallyClosedIdeal_of_isPrincipalIdealRing (I.map e)
+  have hIC_map : (I.map (e : MvPolynomial V k →+* k)).IsIntegrallyClosedIdeal :=
+    isIntegrallyClosedIdeal_of_isPrincipalIdealRing _
   exact hasKuronyaPintyeProperty_of_isIntegrallyClosedIdeal
     ((isIntegrallyClosedIdeal_map_iff e I).mp hIC_map)
 
@@ -626,8 +628,8 @@ theorem kuronyaPintyeConjecture_one : KuronyaPintyeConjecture.{u} 1 := by
   obtain ⟨v₀, hv₀⟩ := Fintype.card_eq_one_iff.mp hcard
   let _ : Unique V := ⟨⟨v₀⟩, hv₀⟩
   let e : MvPolynomial V k ≃+* k[X] := (MvPolynomial.uniqueAlgEquiv k V).toRingEquiv
-  have hIC_map : (I.map e).IsIntegrallyClosedIdeal :=
-    isIntegrallyClosedIdeal_of_isPrincipalIdealRing (I.map e)
+  have hIC_map : (I.map (e : MvPolynomial V k →+* k[X])).IsIntegrallyClosedIdeal :=
+    isIntegrallyClosedIdeal_of_isPrincipalIdealRing _
   exact hasKuronyaPintyeProperty_of_isIntegrallyClosedIdeal
     ((isIntegrallyClosedIdeal_map_iff e I).mp hIC_map)
 

@@ -30,6 +30,11 @@ axioms.
   `x ↦ Q (x - x₀)`, and global `L¹(ℝ)` integrability.
 - `ODE.faddeevTailRight`, `ODE.faddeevMomentRight`, nonnegativity, monotonicity, `atTop` decay,
   continuity, `d/dx faddeevMomentRight Q x = -faddeevTailRight Q x`, and tail integrability.
+
+## References
+
+* Vladislav V. Kravchenko, *Spectral parameter power series for Zakharov-Shabat direct and
+  inverse scattering problems*, arXiv:2505.02169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

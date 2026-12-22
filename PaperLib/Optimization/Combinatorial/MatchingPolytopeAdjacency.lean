@@ -41,6 +41,8 @@ adjacency in Edmonds' matching polytope $P(G)$ of a finite simple graph $G$:
   (1975), 138–154.
 - A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*, Vol. A, Section 25.3
   (Theorem 25.3), Springer, 2003.
+* Aleksey Bolotnikov, *On a matching arrangement of a graph and LP-orientations of a matching
+  polyhedron*, arXiv:2212.13749 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,16 +79,16 @@ $v_0, \dots, v_{k-1}$ with $G.\mathrm{Adj}\ v_i\ v_{(i+1) \bmod k}$ for all $i <
 def IsSimpleEvenEdgeCycle {k : ℕ} (r : Fin k → Sym2 V) : Prop :=
   4 ≤ k ∧ Even k ∧ ∃ v : Fin k ↪ V,
     ∀ i : Fin k,
-      G.Adj (v i) (v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) ∧
-      r i = s(v i, v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)
+      G.Adj (v i) (v ⟨(i.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) ∧
+      r i = s(v i, v ⟨(i.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)
 
 /-- Definitional unfolding of `SimpleGraph.IsSimpleEvenEdgeCycle`. -/
 theorem isSimpleEvenEdgeCycle_def {k : ℕ} (r : Fin k → Sym2 V) :
     G.IsSimpleEvenEdgeCycle r =
       (4 ≤ k ∧ Even k ∧ ∃ v : Fin k ↪ V,
         ∀ i : Fin k,
-          G.Adj (v i) (v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) ∧
-          r i = s(v i, v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)) := by rfl
+          G.Adj (v i) (v ⟨(i.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) ∧
+          r i = s(v i, v ⟨(i.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)) := by rfl
 
 /-- Characterization of `SimpleGraph.IsSimpleEvenEdgeCycle`. -/
 @[simp, grind =]
@@ -94,8 +96,8 @@ theorem isSimpleEvenEdgeCycle_iff {G : SimpleGraph V} {k : ℕ} {r : Fin k → S
     G.IsSimpleEvenEdgeCycle r ↔
       4 ≤ k ∧ Even k ∧ ∃ v : Fin k ↪ V,
         ∀ i : Fin k,
-          G.Adj (v i) (v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) ∧
-          r i = s(v i, v ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) := by rfl
+          G.Adj (v i) (v ⟨(i.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) ∧
+          r i = s(v i, v ⟨(i.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) := by rfl
 
 /-- An edge finset `S` is a **matching-difference component** of `G` if it is the edge set of a
 simple edge path or a simple even edge cycle in `G`. -/
@@ -175,15 +177,15 @@ odd-indexed edges; the two matchings are disjoint and their symmetric difference
 image of `r`. -/
 theorem even_odd_matchings_of_path_or_cycle [Fintype V] [DecidableEq V] {k : ℕ}
     {r : Fin k → Sym2 V} (hr : G.IsSimpleEdgePath r ∨ G.IsSimpleEvenEdgeCycle r) :
-    let evenM : Finset (Sym2 V) := (Finset.univ.filter fun i : Fin k ↦ Even i.1).image r
-    let oddM : Finset (Sym2 V) := (Finset.univ.filter fun i : Fin k ↦ Odd i.1).image r
+    let evenM : Finset (Sym2 V) := (Finset.univ.filter fun i : Fin k ↦ Even i.val).image r
+    let oddM : Finset (Sym2 V) := (Finset.univ.filter fun i : Fin k ↦ Odd i.val).image r
     evenM ∈ G.matchingFinsets ∧ oddM ∈ G.matchingFinsets ∧
     Disjoint evenM oddM ∧ symmDiff evenM oddM = Finset.univ.image r := by
   classical
   intro evenM oddM
   have hinj : Function.Injective r := hr.elim (·.injective) (·.injective)
   have hmem : ∀ i : Fin k, r i ∈ G.edgeSet := hr.elim (·.mem_edgeSet) (·.mem_edgeSet)
-  have hdisj_same_parity : ∀ (i j : Fin k), i ≠ j → (Even i.1 ↔ Even j.1) →
+  have hdisj_same_parity : ∀ (i j : Fin k), i ≠ j → (Even i.val ↔ Even j.val) →
       Disjoint (r i : Set V) (r j : Set V) := by
     intro i j hne hpar
     rw [Set.disjoint_left]
@@ -229,8 +231,8 @@ theorem even_odd_matchings_of_path_or_cycle [Fintype V] [DecidableEq V] {k : ℕ
     · intro e₁ he₁ e₂ he₂ hne
       obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp he₁)
       obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp he₂)
-      have hi' : ¬Even i.1 := Nat.not_even_iff_odd.mpr (Finset.mem_filter.mp hi).2
-      have hj' : ¬Even j.1 := Nat.not_even_iff_odd.mpr (Finset.mem_filter.mp hj).2
+      have hi' : ¬Even i.val := Nat.not_even_iff_odd.mpr (Finset.mem_filter.mp hi).2
+      have hj' : ¬Even j.val := Nat.not_even_iff_odd.mpr (Finset.mem_filter.mp hj).2
       exact hdisj_same_parity i j (fun h ↦ hne (congrArg r h)) (iff_of_false hi' hj')
   have hdisj : Disjoint evenM oddM := by
     rw [Finset.disjoint_left]
@@ -246,7 +248,7 @@ theorem even_odd_matchings_of_path_or_cycle [Fintype V] [DecidableEq V] {k : ℕ
     constructor
     · rintro (⟨⟨i, _, rfl⟩, _⟩ | ⟨⟨i, _, rfl⟩, _⟩) <;> exact ⟨i, rfl⟩
     · rintro ⟨i, rfl⟩
-      rcases Nat.even_or_odd i.1 with he | ho
+      rcases Nat.even_or_odd i.val with he | ho
       · left; refine ⟨⟨i, he, rfl⟩, ?_⟩
         rintro ⟨j, hj, hEq⟩
         have := hinj hEq; subst this
@@ -264,8 +266,8 @@ theorem alternating_sdiff_of_symmDiff_eq_image [Fintype V] [DecidableEq V] {k : 
     {r : Fin k → Sym2 V} (hr : G.IsSimpleEdgePath r ∨ G.IsSimpleEvenEdgeCycle r)
     {M₁ M₂ : Finset (Sym2 V)} (hM₁ : M₁ ∈ G.matchingFinsets) (hM₂ : M₂ ∈ G.matchingFinsets)
     (hsymm : symmDiff M₁ M₂ = Finset.univ.image r) :
-    (∀ i : Fin k, (r i ∈ M₁ \ M₂ ↔ Even i.1) ∧ (r i ∈ M₂ \ M₁ ↔ Odd i.1)) ∨
-    (∀ i : Fin k, (r i ∈ M₁ \ M₂ ↔ Odd i.1) ∧ (r i ∈ M₂ \ M₁ ↔ Even i.1)) := by
+    (∀ i : Fin k, (r i ∈ M₁ \ M₂ ↔ Even i.val) ∧ (r i ∈ M₂ \ M₁ ↔ Odd i.val)) ∨
+    (∀ i : Fin k, (r i ∈ M₁ \ M₂ ↔ Odd i.val) ∧ (r i ∈ M₂ \ M₁ ↔ Even i.val)) := by
   classical
   have hk_pos : 0 < k := hr.elim (fun h ↦ (isSimpleEdgePath_iff.mp h).1)
     (fun h ↦ by have := (isSimpleEvenEdgeCycle_iff.mp h).1; omega)
@@ -324,16 +326,16 @@ theorem alternating_sdiff_of_symmDiff_eq_image [Fintype V] [DecidableEq V] {k : 
   by_cases h0 : r ⟨0, hk_pos⟩ ∈ M₁ \ M₂
   · left
     intro i
-    have h1 : r i ∈ M₁ \ M₂ ↔ Even i.1 := by
-      simpa [h0] using halt i.1 i.isLt
+    have h1 : r i ∈ M₁ \ M₂ ↔ Even i.val := by
+      simpa [h0] using halt i.val i.isLt
     refine ⟨h1, ?_⟩
     rcases hmem_xor i with ⟨ha, hb⟩ | ⟨ha, hb⟩
     · exact iff_of_false hb (Nat.not_odd_iff_even.mpr (h1.mp ha))
     · exact iff_of_true ha (Nat.not_even_iff_odd.mp (fun he ↦ hb (h1.mpr he)))
   · right
     intro i
-    have h1 : r i ∈ M₁ \ M₂ ↔ Odd i.1 := by
-      have := halt i.1 i.isLt
+    have h1 : r i ∈ M₁ \ M₂ ↔ Odd i.val := by
+      have := halt i.val i.isLt
       rw [← Nat.not_even_iff_odd]; tauto
     refine ⟨h1, ?_⟩
     rcases hmem_xor i with ⟨ha, hb⟩ | ⟨ha, hb⟩
@@ -349,10 +351,10 @@ theorem sum_mul_matchingIndicator_sub_of_symmDiff_eq_image [Fintype V] [Decidabl
     {M₁ M₂ : Finset (Sym2 V)} (hM₁ : M₁ ∈ G.matchingFinsets) (hM₂ : M₂ ∈ G.matchingFinsets)
     (hsymm : symmDiff M₁ M₂ = Finset.univ.image r) (α : G.edgeSet → ℝ) :
     (∑ e : G.edgeSet, α e * (G.matchingIndicator M₁ e - G.matchingIndicator M₂ e) =
-      ∑ i : Fin k, (-1 : ℝ) ^ i.1 *
+      ∑ i : Fin k, (-1 : ℝ) ^ i.val *
         α ⟨r i, hr.elim (·.mem_edgeSet i) (·.mem_edgeSet i)⟩) ∨
     (∑ e : G.edgeSet, α e * (G.matchingIndicator M₁ e - G.matchingIndicator M₂ e) =
-      -(∑ i : Fin k, (-1 : ℝ) ^ i.1 *
+      -(∑ i : Fin k, (-1 : ℝ) ^ i.val *
         α ⟨r i, hr.elim (·.mem_edgeSet i) (·.mem_edgeSet i)⟩)) := by
   classical
   have hinj : Function.Injective r := hr.elim (·.injective) (·.injective)
@@ -368,20 +370,20 @@ theorem sum_mul_matchingIndicator_sub_of_symmDiff_eq_image [Fintype V] [Decidabl
       (fun a _ b _ h ↦ hrE_inj h)]
     symm
     refine Finset.sum_subset (Finset.subset_univ _) fun e _ he ↦ ?_
-    have hnot : e.1 ∉ symmDiff M₁ M₂ := by
+    have hnot : e.val ∉ symmDiff M₁ M₂ := by
       rw [hsymm, Finset.mem_image]
       rintro ⟨i, _, hi⟩
       exact he (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, Subtype.ext hi⟩)
     rw [Finset.mem_symmDiff] at hnot
     simp only [matchingIndicator_apply]
-    by_cases h1 : e.1 ∈ M₁ <;> by_cases h2 : e.1 ∈ M₂ <;> simp_all
+    by_cases h1 : e.val ∈ M₁ <;> by_cases h2 : e.val ∈ M₂ <;> simp_all
   rw [hsum_eq]
   rcases alternating_sdiff_of_symmDiff_eq_image hr hM₁ hM₂ hsymm with hpos | hneg
   · left
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     obtain ⟨h1, h2⟩ := hpos i
     simp only [matchingIndicator_apply, rE]
-    rcases Nat.even_or_odd i.1 with he | ho
+    rcases Nat.even_or_odd i.val with he | ho
     · have ha := Finset.mem_sdiff.mp (h1.mpr he)
       rw [he.neg_one_pow]; simp [ha.1, ha.2]
     · have ha := Finset.mem_sdiff.mp (h2.mpr ho)
@@ -391,7 +393,7 @@ theorem sum_mul_matchingIndicator_sub_of_symmDiff_eq_image [Fintype V] [Decidabl
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     obtain ⟨h1, h2⟩ := hneg i
     simp only [matchingIndicator_apply, rE]
-    rcases Nat.even_or_odd i.1 with he | ho
+    rcases Nat.even_or_odd i.val with he | ho
     · have ha := Finset.mem_sdiff.mp (h2.mpr he)
       rw [he.neg_one_pow]; simp [ha.1, ha.2]
     · have ha := Finset.mem_sdiff.mp (h1.mpr ho)
@@ -485,7 +487,7 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
   have hUne : U.Nonempty := by
     obtain ⟨e₀, he₀⟩ := hne
     cases h : e₀ with
-    | h a b =>
+    | mk a b =>
       exact ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, e₀, he₀, h ▸ Sym2.mem_mk_left _ _⟩⟩
   have hdeg2 : ∀ v : V, (Finset.univ.filter fun w : V ↦ H.Adj v w).card ≤ 2 := fun v ↦ by
     simpa only [H, symmDiffGraph_adj] using card_adj_symmDiff_le_two hM₁ hM₂ v
@@ -524,72 +526,72 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, s(a, b), hab, Sym2.mem_mk_right _ _⟩
   have hlast_closed : ∀ w : V, H.Adj (v (Fin.last k)) w → w ∈ Set.range v := by
     intro w hw; by_contra hnot; apply hnotPsucc
-    let v' : Fin (k + 2) → V := fun i ↦ if h : i.1 < k + 1 then v ⟨i.1, h⟩ else w
+    let v' : Fin (k + 2) → V := fun i ↦ if h : i.val < k + 1 then v ⟨i.val, h⟩ else w
     have hv'_inj : Function.Injective v' := by
       intro i j hij; dsimp only [v'] at hij
       split_ifs at hij with hi hj hj
       · have hEq := congrArg Fin.val (v.injective hij); exact Fin.ext hEq
-      · exact False.elim (hnot ⟨⟨i.1, hi⟩, hij⟩)
-      · exact False.elim (hnot ⟨⟨j.1, hj⟩, hij.symm⟩)
+      · exact False.elim (hnot ⟨⟨i.val, hi⟩, hij⟩)
+      · exact False.elim (hnot ⟨⟨j.val, hj⟩, hij.symm⟩)
       · exact Fin.ext (by omega)
     refine ⟨⟨v', hv'_inj⟩, fun i ↦ ?_, fun i ↦ ?_⟩
     · simp only [Function.Embedding.coeFn_mk, v']; split_ifs with hi
-      · exact hvU ⟨i.1, hi⟩
+      · exact hvU ⟨i.val, hi⟩
       · exact hU_of_adj hw
     · simp only [Function.Embedding.coeFn_mk, v', Fin.val_castSucc, Fin.val_succ]
       split_ifs with h1 h2 h2
-      · exact hvAdj ⟨i.1, by omega⟩
-      · have hik : i.1 = k := by omega
+      · exact hvAdj ⟨i.val, by omega⟩
+      · have hik : i.val = k := by omega
         convert hw using 2; exact Fin.ext (by simp [hik])
       · omega
       · omega
   have hzero_closed : ∀ w : V, H.Adj (v 0) w → w ∈ Set.range v := by
     intro w hw; by_contra hnot; apply hnotPsucc
-    let v' : Fin (k + 2) → V := fun i ↦ if h : i.1 = 0 then w else v ⟨i.1 - 1, by omega⟩
+    let v' : Fin (k + 2) → V := fun i ↦ if h : i.val = 0 then w else v ⟨i.val - 1, by omega⟩
     have hv'_inj : Function.Injective v' := by
       intro i j hij; dsimp only [v'] at hij
       split_ifs at hij with hi hj hj
       · exact Fin.ext (by omega)
-      · exact False.elim (hnot ⟨⟨j.1 - 1, by omega⟩, hij.symm⟩)
-      · exact False.elim (hnot ⟨⟨i.1 - 1, by omega⟩, hij⟩)
+      · exact False.elim (hnot ⟨⟨j.val - 1, by omega⟩, hij.symm⟩)
+      · exact False.elim (hnot ⟨⟨i.val - 1, by omega⟩, hij⟩)
       · have hEq := congrArg Fin.val (v.injective hij); dsimp only at hEq
         exact Fin.ext (by omega)
     refine ⟨⟨v', hv'_inj⟩, fun i ↦ ?_, fun i ↦ ?_⟩
     · simp only [Function.Embedding.coeFn_mk, v']; split_ifs with hi
       · exact hU_of_adj hw
-      · exact hvU ⟨i.1 - 1, by omega⟩
+      · exact hvU ⟨i.val - 1, by omega⟩
     · simp only [Function.Embedding.coeFn_mk, v', Fin.val_castSucc, Fin.val_succ,
         Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceDIte]
       split_ifs with h1
-      · have h0 : (⟨i.1 + 1 - 1, by omega⟩ : Fin (k + 1)) = 0 := Fin.ext (by simp [h1])
+      · have h0 : (⟨i.val + 1 - 1, by omega⟩ : Fin (k + 1)) = 0 := Fin.ext (by simp [h1])
         rw [h0]; exact H.symm.symm _ _ hw
-      · have hi1 : i.1 - 1 < k := by have := i.isLt; omega
-        have hc : (⟨i.1 - 1, by omega⟩ : Fin (k + 1)) = (⟨i.1 - 1, hi1⟩ : Fin k).castSucc :=
+      · have hi1 : i.val - 1 < k := by have := i.isLt; omega
+        have hc : (⟨i.val - 1, by omega⟩ : Fin (k + 1)) = (⟨i.val - 1, hi1⟩ : Fin k).castSucc :=
           Fin.ext rfl
-        have hs : (⟨i.1 + 1 - 1, by omega⟩ : Fin (k + 1)) = (⟨i.1 - 1, hi1⟩ : Fin k).succ :=
+        have hs : (⟨i.val + 1 - 1, by omega⟩ : Fin (k + 1)) = (⟨i.val - 1, hi1⟩ : Fin k).succ :=
           Fin.ext (by simp; omega)
-        rw [hc, hs]; exact hvAdj ⟨i.1 - 1, hi1⟩
-  have hint_adj : ∀ (j : Fin (k + 1)) (_ : 0 < j.1) (hjk : j.1 < k) (w : V), H.Adj (v j) w →
-      w = v ⟨j.1 - 1, by omega⟩ ∨ w = v ⟨j.1 + 1, by omega⟩ := by
+        rw [hc, hs]; exact hvAdj ⟨i.val - 1, hi1⟩
+  have hint_adj : ∀ (j : Fin (k + 1)) (_ : 0 < j.val) (hjk : j.val < k) (w : V), H.Adj (v j) w →
+      w = v ⟨j.val - 1, by omega⟩ ∨ w = v ⟨j.val + 1, by omega⟩ := by
     intro j hj0 hjk w hw
-    have hadj1 : H.Adj (v j) (v ⟨j.1 - 1, by omega⟩) := by
-      have h' := H.symm.symm _ _ (hvAdj ⟨j.1 - 1, by omega⟩)
-      have h1 : (⟨j.1 - 1, by omega⟩ : Fin k).succ = j := Fin.ext (by simp; omega)
-      have h2 : (⟨j.1 - 1, by omega⟩ : Fin k).castSucc = ⟨j.1 - 1, by omega⟩ := Fin.ext rfl
+    have hadj1 : H.Adj (v j) (v ⟨j.val - 1, by omega⟩) := by
+      have h' := H.symm.symm _ _ (hvAdj ⟨j.val - 1, by omega⟩)
+      have h1 : (⟨j.val - 1, by omega⟩ : Fin k).succ = j := Fin.ext (by simp; omega)
+      have h2 : (⟨j.val - 1, by omega⟩ : Fin k).castSucc = ⟨j.val - 1, by omega⟩ := Fin.ext rfl
       rwa [h1, h2] at h'
-    have hadj2 : H.Adj (v j) (v ⟨j.1 + 1, by omega⟩) := by
-      have h' := hvAdj ⟨j.1, hjk⟩
+    have hadj2 : H.Adj (v j) (v ⟨j.val + 1, by omega⟩) := by
+      have h' := hvAdj ⟨j.val, hjk⟩
       convert h' using 2
       · exact Fin.ext rfl
       · exact Fin.ext rfl
-    have hne12 : v ⟨j.1 - 1, by omega⟩ ≠ v ⟨j.1 + 1, by omega⟩ := fun h ↦ by
+    have hne12 : v ⟨j.val - 1, by omega⟩ ≠ v ⟨j.val + 1, by omega⟩ := fun h ↦ by
       have := congrArg Fin.val (v.injective h); dsimp only at this; omega
     exact hdeg2_mem hadj1 hadj2 hne12 hw
   have hrange_closed : ∀ u ∈ Set.range v, ∀ w : V, H.Adj u w → w ∈ Set.range v := by
     rintro _ ⟨j, rfl⟩ w hw
-    by_cases hj0 : j.1 = 0
+    by_cases hj0 : j.val = 0
     · have hj : j = 0 := Fin.ext hj0; subst hj; exact hzero_closed w hw
-    · by_cases hjk : j.1 = k
+    · by_cases hjk : j.val = k
       · have hj : j = Fin.last k := Fin.ext hjk; subst hj; exact hlast_closed w hw
       · rcases hint_adj j (by omega) (by omega) w hw with rfl | rfl <;> exact ⟨_, rfl⟩
   have hU_sub : ∀ u ∈ U, u ∈ Set.range v := by
@@ -604,7 +606,7 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
     by_contra hk0
     obtain ⟨e, he, hv0e⟩ := (Finset.mem_filter.mp (hvU 0)).2
     cases h : e with
-    | h a b =>
+    | mk a b =>
       rw [h, Sym2.mem_iff] at hv0e
       rcases hv0e with rfl | rfl
       · have hadj : H.Adj (v 0) b := (symmDiffGraph_adj hM₁ hM₂).mpr (h ▸ he)
@@ -620,21 +622,21 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
       (∃ t : Fin k, s(v i, v j) = s(v t.castSucc, v t.succ)) ∨
       s(v i, v j) = s(v 0, v (Fin.last k)) := by
     intro i j hij
-    by_cases hi : 0 < i.1 ∧ i.1 < k
+    by_cases hi : 0 < i.val ∧ i.val < k
     · rcases hint_adj i hi.1 hi.2 (v j) hij with h1 | h2
-      · left; refine ⟨⟨i.1 - 1, by omega⟩, ?_⟩
+      · left; refine ⟨⟨i.val - 1, by omega⟩, ?_⟩
         rw [h1, Sym2.eq_swap]; congr 2; exact Fin.ext (by simp; omega)
-      · left; exact ⟨⟨i.1, hi.2⟩, by rw [h2]; rfl⟩
-    · by_cases hj : 0 < j.1 ∧ j.1 < k
+      · left; exact ⟨⟨i.val, hi.2⟩, by rw [h2]; rfl⟩
+    · by_cases hj : 0 < j.val ∧ j.val < k
       · rcases hint_adj j hj.1 hj.2 (v i) (H.symm.symm _ _ hij) with h1 | h2
-        · left; refine ⟨⟨j.1 - 1, by omega⟩, ?_⟩
+        · left; refine ⟨⟨j.val - 1, by omega⟩, ?_⟩
           rw [h1]; congr 2; exact Fin.ext (by simp; omega)
-        · left; exact ⟨⟨j.1, hj.2⟩, by rw [h2, Sym2.eq_swap]; rfl⟩
+        · left; exact ⟨⟨j.val, hj.2⟩, by rw [h2, Sym2.eq_swap]; rfl⟩
       · have hne : i ≠ j := fun h ↦ H.loopless.irrefl (v i) (h ▸ hij)
         have hi' : i = 0 ∨ i = Fin.last k :=
-          (Nat.eq_zero_or_pos i.1).imp Fin.ext (fun _ ↦ Fin.ext (by simp [Fin.val_last]; omega))
+          (Nat.eq_zero_or_pos i.val).imp Fin.ext (fun _ ↦ Fin.ext (by simp [Fin.val_last]; omega))
         have hj' : j = 0 ∨ j = Fin.last k :=
-          (Nat.eq_zero_or_pos j.1).imp Fin.ext (fun _ ↦ Fin.ext (by simp [Fin.val_last]; omega))
+          (Nat.eq_zero_or_pos j.val).imp Fin.ext (fun _ ↦ Fin.ext (by simp [Fin.val_last]; omega))
         right; rcases hi' with rfl | rfl <;> rcases hj' with rfl | rfl
         · exact False.elim (hne rfl)
         · rfl
@@ -642,22 +644,22 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
         · exact False.elim (hne rfl)
   by_cases hcyc : 2 ≤ k ∧ H.Adj (v 0) (v (Fin.last k))
   · let r : Fin (k + 1) → Sym2 V :=
-      fun i ↦ s(v i, v ⟨(i.1 + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩)
+      fun i ↦ s(v i, v ⟨(i.val + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩)
     have hrange : Set.range r = ((symmDiff M₁ M₂ : Finset (Sym2 V)) : Set (Sym2 V)) := by
       ext e; simp only [Set.mem_range, Finset.mem_coe, r]
       constructor
       · rintro ⟨i, rfl⟩
-        by_cases hi : i.1 < k
-        · have hmod : (i.1 + 1) % (k + 1) = i.1 + 1 := Nat.mod_eq_of_lt (by omega)
-          have h1 : (⟨(i.1 + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩ : Fin (k + 1)) =
-              (⟨i.1, hi⟩ : Fin k).succ := Fin.ext hmod
-          rw [h1]; exact hvAdj ⟨i.1, hi⟩
+        by_cases hi : i.val < k
+        · have hmod : (i.val + 1) % (k + 1) = i.val + 1 := Nat.mod_eq_of_lt (by omega)
+          have h1 : (⟨(i.val + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩ : Fin (k + 1)) =
+              (⟨i.val, hi⟩ : Fin k).succ := Fin.ext hmod
+          rw [h1]; exact hvAdj ⟨i.val, hi⟩
         · have hik : i = Fin.last k := Fin.ext (by simp [Fin.val_last]; omega); subst hik
-          have h1 : (⟨((Fin.last k).1 + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩ : Fin (k + 1)) =
+          have h1 : (⟨((Fin.last k).val + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩ : Fin (k + 1)) =
               0 := Fin.ext (by simp [Fin.val_last, Nat.mod_self])
           rw [h1]; exact H.symm.symm _ _ hcyc.2
       · intro he; cases h : e with
-        | h a b =>
+        | mk a b =>
           have hab : H.Adj a b := (symmDiffGraph_adj hM₁ hM₂).mpr (h ▸ he)
           obtain ⟨i, rfl⟩ := hU_sub a (Finset.mem_filter.mpr
             ⟨Finset.mem_univ _, e, he, h ▸ Sym2.mem_mk_left _ _⟩)
@@ -665,7 +667,7 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
             ⟨Finset.mem_univ _, e, he, h ▸ Sym2.mem_mk_right _ _⟩)
           rcases hedge_indices i j hab with ⟨t, ht⟩ | ht
           · refine ⟨t.castSucc, ?_⟩; rw [ht]
-            congr 2; exact Fin.ext (by simp [Nat.mod_eq_of_lt (show t.1 + 1 < k + 1 by omega)])
+            congr 2; exact Fin.ext (by simp [Nat.mod_eq_of_lt (show t.val + 1 < k + 1 by omega)])
           · refine ⟨Fin.last k, ?_⟩; rw [ht, Sym2.eq_swap]
             congr 2; exact Fin.ext (by simp [Fin.val_last, Nat.mod_self])
     have hr_inj : Function.Injective r := by
@@ -680,9 +682,9 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
     have hM₁_set := (G.mem_matchingFinsets M₁).mp hM₁
     have hM₂_set := (G.mem_matchingFinsets M₂).mp hM₂
     have hconsec_cyc : ∀ i : Fin (k + 1),
-        r i ∈ M₁ \ M₂ ↔ r ⟨(i.1 + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩ ∉ M₁ \ M₂ := by
+        r i ∈ M₁ \ M₂ ↔ r ⟨(i.val + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩ ∉ M₁ \ M₂ := by
       intro i
-      let i' : Fin (k + 1) := ⟨(i.1 + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩
+      let i' : Fin (k + 1) := ⟨(i.val + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩
       have hne : r i ≠ r i' := fun h ↦ by
         have hval := congrArg Fin.val (hr_inj h); dsimp only [i'] at hval
         rcases succ_mod_cases i.isLt with ⟨_, hi⟩ | ⟨_, hi⟩ <;> omega
@@ -718,7 +720,7 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
         have ihm := ih (by omega); rw [Nat.even_add_one]; tauto
     have hwrap : r (Fin.last k) ∈ M₁ \ M₂ ↔ r 0 ∉ M₁ \ M₂ := by
       have hw := hconsec_cyc (Fin.last k)
-      have hidx : (⟨((Fin.last k).1 + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩ : Fin (k + 1)) =
+      have hidx : (⟨((Fin.last k).val + 1) % (k + 1), Nat.mod_lt _ (by omega)⟩ : Fin (k + 1)) =
           0 := Fin.ext (by simp [Fin.val_last, Nat.mod_self])
       rwa [hidx] at hw
     have hnot_even_k : ¬Even k := by
@@ -737,7 +739,7 @@ private lemma isMatchingDiffComponent_of_connected {M₁ M₂ : Finset (Sym2 V)}
       constructor
       · rintro ⟨i, rfl⟩; exact hvAdj i
       · intro he; cases h : e with
-        | h a b =>
+        | mk a b =>
           have hab : H.Adj a b := (symmDiffGraph_adj hM₁ hM₂).mpr (h ▸ he)
           obtain ⟨i, rfl⟩ := hU_sub a (Finset.mem_filter.mpr
             ⟨Finset.mem_univ _, e, he, h ▸ Sym2.mem_mk_left _ _⟩)
@@ -800,8 +802,8 @@ private lemma exists_strict_max_functional_of_component
     rcases Finset.mem_symmDiff.mp heS with ⟨_, hn⟩ | ⟨_, hn⟩
     · exact hn h2
     · exact hn h1
-  let evenM : Finset (Sym2 V) := (Finset.univ.filter fun i : Fin k ↦ Even i.1).image r
-  let oddM : Finset (Sym2 V) := (Finset.univ.filter fun i : Fin k ↦ Odd i.1).image r
+  let evenM : Finset (Sym2 V) := (Finset.univ.filter fun i : Fin k ↦ Even i.val).image r
+  let oddM : Finset (Sym2 V) := (Finset.univ.filter fun i : Fin k ↦ Odd i.val).image r
   have hM12_eq : (M₁ = I ∪ evenM ∧ M₂ = I ∪ oddM) ∨ (M₁ = I ∪ oddM ∧ M₂ = I ∪ evenM) := by
     have hsplit : ∀ (M' : Finset (Sym2 V)), M' = M₁ ∨ M' = M₂ → M' = I ∪ (M' ∩ S) :=
       fun M' hM' ↦ by
@@ -812,8 +814,8 @@ private lemma exists_strict_max_functional_of_component
     have hs2 : M₂ ∩ S = M₂ \ M₁ := by
       ext e; simp only [Finset.mem_inter, Finset.mem_symmDiff, Finset.mem_sdiff, S]; tauto
     have hfilt : ∀ (A : Finset (Sym2 V)) (P : ℕ → Prop) [DecidablePred P],
-        A ⊆ S → (∀ i : Fin k, r i ∈ A ↔ P i.1) →
-        A = (Finset.univ.filter fun i : Fin k ↦ P i.1).image r := fun A P _ hsub hiff ↦ by
+        A ⊆ S → (∀ i : Fin k, r i ∈ A ↔ P i.val) →
+        A = (Finset.univ.filter fun i : Fin k ↦ P i.val).image r := fun A P _ hsub hiff ↦ by
       ext e; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro he; obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (hS_img ▸ hsub he)
@@ -837,32 +839,32 @@ private lemma exists_strict_max_functional_of_component
         ∀ (i : ℕ) (hi : i + 1 < k), r ⟨i, by omega⟩ ∈ M' ↔ r ⟨i + 1, hi⟩ ∉ M' := by
     rcases hr with hp | hc
     · obtain ⟨_, v, hv⟩ := isSimpleEdgePath_iff.mp hp
-      let W : Finset V := (Finset.univ.filter fun j : Fin (k + 1) ↦ 0 < j.1 ∧ j.1 < k).image v
+      let W : Finset V := (Finset.univ.filter fun j : Fin (k + 1) ↦ 0 < j.val ∧ j.val < k).image v
       refine ⟨W, ?_, ?_, ?_⟩
       · intro u hu; obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hu
         obtain ⟨hj0, hjk⟩ := (Finset.mem_filter.mp hj).2
-        rcases Nat.even_or_odd j.1 with he | ho
-        · exact ⟨r ⟨j.1, hjk⟩, Finset.mem_image.mpr
-            ⟨⟨j.1, hjk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩, rfl⟩,
-            by rw [(hv ⟨j.1, hjk⟩).2]; exact Sym2.mem_mk_left _ _⟩
-        · have he' : Even (j.1 - 1) := by obtain ⟨m, hm⟩ := ho; exact ⟨m, by omega⟩
-          refine ⟨r ⟨j.1 - 1, by omega⟩, Finset.mem_image.mpr
-            ⟨⟨j.1 - 1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he'⟩, rfl⟩, ?_⟩
-          rw [(hv ⟨j.1 - 1, by omega⟩).2]
-          have hjeq : (⟨j.1 - 1, by omega⟩ : Fin k).succ = j := Fin.ext (by simp; omega)
+        rcases Nat.even_or_odd j.val with he | ho
+        · exact ⟨r ⟨j.val, hjk⟩, Finset.mem_image.mpr
+            ⟨⟨j.val, hjk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩, rfl⟩,
+            by rw [(hv ⟨j.val, hjk⟩).2]; exact Sym2.mem_mk_left _ _⟩
+        · have he' : Even (j.val - 1) := by obtain ⟨m, hm⟩ := ho; exact ⟨m, by omega⟩
+          refine ⟨r ⟨j.val - 1, by omega⟩, Finset.mem_image.mpr
+            ⟨⟨j.val - 1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he'⟩, rfl⟩, ?_⟩
+          rw [(hv ⟨j.val - 1, by omega⟩).2]
+          have hjeq : (⟨j.val - 1, by omega⟩ : Fin k).succ = j := Fin.ext (by simp; omega)
           rw [hjeq]; exact Sym2.mem_mk_right _ _
       · intro u hu; obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hu
         obtain ⟨hj0, hjk⟩ := (Finset.mem_filter.mp hj).2
-        rcases Nat.even_or_odd j.1 with he | ho
-        · have ho' : Odd (j.1 - 1) := by obtain ⟨m, hm⟩ := he; exact ⟨m - 1, by omega⟩
-          refine ⟨r ⟨j.1 - 1, by omega⟩, Finset.mem_image.mpr
-            ⟨⟨j.1 - 1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ho'⟩, rfl⟩, ?_⟩
-          rw [(hv ⟨j.1 - 1, by omega⟩).2]
-          have hjeq : (⟨j.1 - 1, by omega⟩ : Fin k).succ = j := Fin.ext (by simp; omega)
+        rcases Nat.even_or_odd j.val with he | ho
+        · have ho' : Odd (j.val - 1) := by obtain ⟨m, hm⟩ := he; exact ⟨m - 1, by omega⟩
+          refine ⟨r ⟨j.val - 1, by omega⟩, Finset.mem_image.mpr
+            ⟨⟨j.val - 1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ho'⟩, rfl⟩, ?_⟩
+          rw [(hv ⟨j.val - 1, by omega⟩).2]
+          have hjeq : (⟨j.val - 1, by omega⟩ : Fin k).succ = j := Fin.ext (by simp; omega)
           rw [hjeq]; exact Sym2.mem_mk_right _ _
-        · exact ⟨r ⟨j.1, hjk⟩, Finset.mem_image.mpr
-            ⟨⟨j.1, hjk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ho⟩, rfl⟩,
-            by rw [(hv ⟨j.1, hjk⟩).2]; exact Sym2.mem_mk_left _ _⟩
+        · exact ⟨r ⟨j.val, hjk⟩, Finset.mem_image.mpr
+            ⟨⟨j.val, hjk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ho⟩, rfl⟩,
+            by rw [(hv ⟨j.val, hjk⟩).2]; exact Sym2.mem_mk_left _ _⟩
       · intro M' hM' hM'_sub hall i hi
         have hM'_set := (G.mem_matchingFinsets M').mp hM'
         have hne : r ⟨i, by omega⟩ ≠ r ⟨i + 1, hi⟩ := fun h ↦ by
@@ -894,36 +896,36 @@ private lemma exists_strict_max_functional_of_component
       let W : Finset V := Finset.univ.image v
       refine ⟨W, ?_, ?_, ?_⟩
       · intro u hu; obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hu
-        rcases Nat.even_or_odd j.1 with he | ho
+        rcases Nat.even_or_odd j.val with he | ho
         · exact ⟨r j, Finset.mem_image.mpr
             ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩, rfl⟩,
             by rw [(hv j).2]; exact Sym2.mem_mk_left _ _⟩
-        · have he' : Even (j.1 - 1) := by obtain ⟨m, hm⟩ := ho; exact ⟨m, by omega⟩
-          let jprev : Fin k := ⟨j.1 - 1, by omega⟩
+        · have he' : Even (j.val - 1) := by obtain ⟨m, hm⟩ := ho; exact ⟨m, by omega⟩
+          let jprev : Fin k := ⟨j.val - 1, by omega⟩
           refine ⟨r jprev, Finset.mem_image.mpr
             ⟨jprev, Finset.mem_filter.mpr ⟨Finset.mem_univ _, he'⟩, rfl⟩, ?_⟩
           rw [(hv jprev).2]
-          have hmod : (jprev.1 + 1) % k = j.1 := by
+          have hmod : (jprev.val + 1) % k = j.val := by
             have := j.isLt; obtain ⟨m, hm⟩ := ho; dsimp only [jprev]
             rw [Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt this]
           convert Sym2.mem_mk_right (v jprev) (v j) using 2; exact congrArg v (Fin.ext hmod)
       · intro u hu; obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hu
-        rcases Nat.even_or_odd j.1 with he | ho
-        · by_cases hj0 : j.1 = 0
+        rcases Nat.even_or_odd j.val with he | ho
+        · by_cases hj0 : j.val = 0
           · have ho' : Odd (k - 1) := by obtain ⟨m, hm⟩ := hkeven; exact ⟨m - 1, by omega⟩
             let jlast : Fin k := ⟨k - 1, by omega⟩
             refine ⟨r jlast, Finset.mem_image.mpr
               ⟨jlast, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ho'⟩, rfl⟩, ?_⟩
             rw [(hv jlast).2]
-            have hmod : (jlast.1 + 1) % k = j.1 := by
+            have hmod : (jlast.val + 1) % k = j.val := by
               dsimp only [jlast]; rw [Nat.sub_add_cancel (by omega), Nat.mod_self, hj0]
             convert Sym2.mem_mk_right (v jlast) (v j) using 2; exact congrArg v (Fin.ext hmod)
-          · have ho' : Odd (j.1 - 1) := by obtain ⟨m, hm⟩ := he; exact ⟨m - 1, by omega⟩
-            let jprev : Fin k := ⟨j.1 - 1, by omega⟩
+          · have ho' : Odd (j.val - 1) := by obtain ⟨m, hm⟩ := he; exact ⟨m - 1, by omega⟩
+            let jprev : Fin k := ⟨j.val - 1, by omega⟩
             refine ⟨r jprev, Finset.mem_image.mpr
               ⟨jprev, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ho'⟩, rfl⟩, ?_⟩
             rw [(hv jprev).2]
-            have hmod : (jprev.1 + 1) % k = j.1 := by
+            have hmod : (jprev.val + 1) % k = j.val := by
               have := j.isLt; dsimp only [jprev]
               rw [Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt this]
             convert Sym2.mem_mk_right (v jprev) (v j) using 2; exact congrArg v (Fin.ext hmod)
@@ -994,18 +996,18 @@ private lemma exists_strict_max_functional_of_component
       simp only [evenM, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro he; obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (hS_img ▸ hM'_sub he)
-        exact ⟨i, ((halt' i.1 i.isLt).mp he).mpr h0, rfl⟩
-      · rintro ⟨i, hi, rfl⟩; exact (halt' i.1 i.isLt).mpr (iff_of_true hi h0)
+        exact ⟨i, ((halt' i.val i.isLt).mp he).mpr h0, rfl⟩
+      · rintro ⟨i, hi, rfl⟩; exact (halt' i.val i.isLt).mpr (iff_of_true hi h0)
     · right; ext e
       simp only [oddM, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
       constructor
       · intro he; obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (hS_img ▸ hM'_sub he)
-        exact ⟨i, Nat.not_even_iff_odd.mp fun hEv ↦ h0 (((halt' i.1 i.isLt).mp he).mp hEv), rfl⟩
+        exact ⟨i, Nat.not_even_iff_odd.mp fun hEv ↦ h0 (((halt' i.val i.isLt).mp he).mp hEv), rfl⟩
       · rintro ⟨i, hi, rfl⟩
-        exact (halt' i.1 i.isLt).mpr (iff_of_false (Nat.not_even_iff_odd.mpr hi) h0)
+        exact (halt' i.val i.isLt).mpr (iff_of_false (Nat.not_even_iff_odd.mpr hi) h0)
   let w : Sym2 V → ℝ := fun e ↦ if e ∈ I then 2 else if e ∈ S then wS e else -1
   let lLin : (G.edgeSet → ℝ) →ₗ[ℝ] ℝ :=
-    { toFun := fun x ↦ ∑ e : G.edgeSet, w e.1 * x e
+    { toFun := fun x ↦ ∑ e : G.edgeSet, w e.val * x e
       map_add' := fun x y ↦ by simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun r x ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
@@ -1015,9 +1017,9 @@ private lemma exists_strict_max_functional_of_component
     intro M hM
     have hMsub : M ⊆ G.edgeFinset := fun e he ↦
       mem_edgeFinset.mpr (((G.mem_matchingFinsets M).mp hM).1 (Finset.mem_coe.mpr he))
-    change ∑ e : G.edgeSet, w e.1 * G.matchingIndicator M e = ∑ e ∈ M, w e
+    change ∑ e : G.edgeSet, w e.val * G.matchingIndicator M e = ∑ e ∈ M, w e
     simp only [matchingIndicator_apply, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
-    refine Finset.sum_bij (fun e _ ↦ e.1) (fun e he ↦ (Finset.mem_filter.mp he).2)
+    refine Finset.sum_bij (fun e _ ↦ e.val) (fun e he ↦ (Finset.mem_filter.mp he).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun e he ↦ ⟨⟨e, mem_edgeFinset.mp (hMsub he)⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩, rfl⟩)
@@ -1149,7 +1151,7 @@ theorem isAdjacentVertex_matchingPolytope_iff [DecidableRel G.Adj]
     obtain ⟨_, _, hne_ind, hedge⟩ := Convex.isAdjacentVertex_iff.mp hadj
     have hM_ne : M₁ ≠ M₂ := fun h ↦ hne_ind (by rw [h])
     have hsymm_ne : (symmDiff M₁ M₂).Nonempty :=
-      Finset.nonempty_iff_ne_empty.mpr fun h ↦ hM_ne (symmDiff_eq_bot.mp h)
+      Finset.ne_empty_iff_nonempty.mp fun h ↦ hM_ne (symmDiff_eq_bot.mp h)
     let H := symmDiffGraph hM₁ hM₂
     refine isMatchingDiffComponent_of_connected hM₁ hM₂ hsymm_ne fun u w hu hw ↦ ?_
     by_contra hnot_reach
@@ -1159,7 +1161,7 @@ theorem isAdjacentVertex_matchingPolytope_iff [DecidableRel G.Adj]
       obtain ⟨e, he, hue⟩ := hu
       refine ⟨e, Finset.mem_filter.mpr ⟨he, fun a ha ↦ ?_⟩⟩
       cases h : e with
-      | h x y =>
+      | mk x y =>
         rw [h, Sym2.mem_iff] at hue ha
         have hxy : H.Adj x y := (symmDiffGraph_adj hM₁ hM₂).mpr (h ▸ he)
         rcases hue with rfl | rfl <;> rcases ha with rfl | rfl
@@ -1181,7 +1183,7 @@ theorem isAdjacentVertex_matchingPolytope_iff [DecidableRel G.Adj]
       · apply he₂_notC
         refine Finset.mem_filter.mpr ⟨he₂S, fun a ha ↦ ?_⟩
         cases h : e₂ with
-        | h x y =>
+        | mk x y =>
           have hxy : H.Adj x y := (symmDiffGraph_adj hM₁ hM₂).mpr (h ▸ he₂S)
           rw [SetLike.mem_coe, h, Sym2.mem_iff] at hz2
           rw [h, Sym2.mem_iff] at ha
@@ -1221,7 +1223,7 @@ theorem isAdjacentVertex_matchingPolytope_iff [DecidableRel G.Adj]
         (1 / 2 : ℝ) • G.matchingIndicator M₂ := by
       ext e
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, matchingIndicator_apply, M₃, M₄]
-      by_cases heC : e.1 ∈ C
+      by_cases heC : e.val ∈ C
       · rcases Finset.mem_symmDiff.mp (hC_sub heC) with ⟨h1, h2⟩ | ⟨h2, h1⟩ <;>
           · simp [Finset.mem_symmDiff, heC, h1, h2]; norm_num
       · simp [Finset.mem_symmDiff, heC]

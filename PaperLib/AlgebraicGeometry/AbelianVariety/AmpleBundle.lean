@@ -9,23 +9,36 @@ public import PaperLib.AlgebraicGeometry.ProjectiveEmbeddings.VeryAmple
 
 import PaperLib.AlgebraicGeometry.AbelianVariety.Torsion
 import PaperLib.AlgebraicGeometry.EffectiveCartierDivisor.LineBundle
-import PaperLib.AlgebraicGeometry.LineBundle.SerreGrothendieck
-import PaperLib.RingTheory.RegularLocalRing.UniqueFactorization
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Embedding
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.DominantPart
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
+import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Existence of Very Ample Symmetric Line Bundles after Finite Base Change
@@ -218,7 +231,7 @@ private lemma exists_codimOne_notMem_specializes_of_isAffineOpen {K : Type u} [F
     hV.isLocalization_stalk ⟨x, hxV⟩
   have hgen_frac (g : Γ(X, W)) :
       ∃ (r : Γ(X, V)) (t : (hV.primeIdealOf ⟨x, hxV⟩).asIdeal.primeCompl),
-        X.germToFunctionField W g * X.germToFunctionField V t.1 = X.germToFunctionField V r := by
+        X.germToFunctionField W g * X.germToFunctionField V t.val = X.germToFunctionField V r := by
     obtain ⟨α, hα⟩ := hgen_stalk g
     obtain ⟨⟨r, t⟩, hrt⟩ := IsLocalization.surj (hV.primeIdealOf ⟨x, hxV⟩).asIdeal.primeCompl α
     refine ⟨r, t, ?_⟩
@@ -226,13 +239,13 @@ private lemma exists_codimOne_notMem_specializes_of_isAffineOpen {K : Type u} [F
         algebraMap (X.presheaf.stalk x) X.functionField (algebraMap Γ(X, V) _ u) =
           X.germToFunctionField V u :=
       X.algebraMap_germ_eq_germToFunctionField (U := V) (x := x) hxV u
-    rw [← hα, ← hmap_V t.1, ← map_mul, hrt, hmap_V r]
+    rw [← hα, ← hmap_V t.val, ← map_mul, hrt, hmap_V r]
   choose r_fn t_fn hrt_fn using hgen_frac
-  let s : Γ(X, V) := ∏ g ∈ Sgen, (t_fn g).1
+  let s : Γ(X, V) := ∏ g ∈ Sgen, (t_fn g).val
   have hs_notMem : s ∉ (hV.primeIdealOf ⟨x, hxV⟩).asIdeal := by
     classical
     have hprod_not : ∀ T : Finset Γ(X, W),
-        (∏ g ∈ T, (t_fn g).1) ∉ (hV.primeIdealOf ⟨x, hxV⟩).asIdeal := fun T ↦ by
+        (∏ g ∈ T, (t_fn g).val) ∉ (hV.primeIdealOf ⟨x, hxV⟩).asIdeal := fun T ↦ by
       induction T using Finset.induction_on with
       | empty =>
         rw [Finset.prod_empty]
@@ -241,7 +254,7 @@ private lemma exists_codimOne_notMem_specializes_of_isAffineOpen {K : Type u} [F
         rw [Finset.prod_insert ha]
         intro hmem
         rcases (hV.primeIdealOf ⟨x, hxV⟩).isPrime.mem_or_mem hmem with h1 | h2
-        · exact (t_fn a).2 h1
+        · exact (t_fn a).property h1
         · exact ih h2
     exact hprod_not Sgen
   have hxs : x ∈ X.basicOpen s := by
@@ -277,7 +290,7 @@ private lemma exists_codimOne_notMem_specializes_of_isAffineOpen {K : Type u} [F
       rw [← hSgen, AlgHom.map_adjoin]
       refine Algebra.adjoin_le ?_
       rintro _ ⟨g', hg', rfl⟩
-      have htg_dvd : (t_fn g').1 ∣ s := Finset.dvd_prod_of_mem (fun u ↦ (t_fn u).1) hg'
+      have htg_dvd : (t_fn g').val ∣ s := Finset.dvd_prod_of_mem (fun u ↦ (t_fn u).val) hg'
       obtain ⟨q, hq⟩ := htg_dvd
       let _ := (X.presheaf.map (homOfLE hBs_le).op).hom.toAlgebra
       have hloc_s : IsLocalization.Away s Γ(X, X.basicOpen s) := hV.isLocalization_basicOpen s
@@ -301,7 +314,7 @@ private lemma exists_codimOne_notMem_specializes_of_isAffineOpen {K : Type u} [F
         _ = X.germToFunctionField V (r_fn g' * q) := by
             rw [mul_assoc, Units.inv_mul, mul_one, hmap_Bs]
         _ = X.germToFunctionField V (r_fn g') * X.germToFunctionField V q := map_mul _ _ _
-        _ = (X.germToFunctionField W g' * X.germToFunctionField V (t_fn g').1) *
+        _ = (X.germToFunctionField W g' * X.germToFunctionField V (t_fn g').val) *
               X.germToFunctionField V q := by rw [hrt_fn g']
         _ = X.germToFunctionField W g' * X.germToFunctionField V s := by
             rw [mul_assoc, ← map_mul, ← hq]
@@ -400,8 +413,8 @@ private lemma exists_symmetric_lineBundle_with_affine_nonvanishingLocus
   have _ : IsNoetherian A.toScheme := isNoetherian_of_finiteType A.toOver.hom
   have _ : ∀ x : A.toScheme, IsRegularLocalRing (A.toScheme.presheaf.stalk x) := fun x ↦
     isRegularLocalRing_stalk_of_smooth A.toOver.hom x
-  have _ : ∀ x : A.toScheme, UniqueFactorizationMonoid (A.toScheme.presheaf.stalk x) := fun x ↦
-    IsRegularLocalRing.uniqueFactorizationMonoid (A.toScheme.presheaf.stalk x)
+  have _ : ∀ x : A.toScheme, UniqueFactorizationMonoid (A.toScheme.presheaf.stalk x) := fun _ ↦
+    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
   -- Step 3: Finite set of codimension-1 points outside `U₀` and product Cartier ideal `I`.
   have hS₁_fin : {η : CodimensionOnePoint A.toScheme | (η : A.toScheme) ∉ U₀}.Finite :=
     CodimensionOnePoint.finite_setOfPred_notMem U₀
@@ -409,7 +422,7 @@ private lemma exists_symmetric_lineBundle_with_affine_nonvanishingLocus
   let primeIdeal (η : CodimensionOnePoint A.toScheme) : A.toScheme.IdealSheafData :=
     Scheme.IdealSheafData.vanishingIdeal ⟨closure {(η : A.toScheme)}, isClosed_closure⟩
   have hprime_ec (η : CodimensionOnePoint A.toScheme) : (primeIdeal η).IsEffectiveCartier :=
-    Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton η.2
+    Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton η.property
   let I : A.toScheme.IdealSheafData := ∏ η ∈ S₁, primeIdeal η
   have hI : I.IsEffectiveCartier := TauCeti.isEffectiveCartier_prod fun η _ ↦ hprime_ec η
   -- Support of `I` is exactly `U₀ᶜ`.
@@ -448,13 +461,13 @@ private lemma exists_symmetric_lineBundle_with_affine_nonvanishingLocus
         ← specializes_iff_mem_closure] at hxη
       exact hηU₀ (hxη.mem_open U₀.isOpen hxU₀)
   -- `I` is invariant under `negA`.
-  have hneg_coh (η : CodimensionOnePoint A.toScheme) : coheight (negA η.1) = 1 := by
-    rw [coheight_eq_of_isOpenImmersion negA, η.2]
+  have hneg_coh (η : CodimensionOnePoint A.toScheme) : coheight (negA η.val) = 1 := by
+    rw [coheight_eq_of_isOpenImmersion negA, η.property]
   have hneg_invol (z : A.toScheme) : negA (negA z) = z := by
     rw [← Scheme.Hom.comp_apply, hneg_sq]; rfl
   have hI_sym : I.comap negA = I := by
     rw [Scheme.IdealSheafData.comap_prod]
-    refine Finset.prod_bij (fun η _ ↦ ⟨negA η.1, hneg_coh η⟩) ?_ ?_ ?_ ?_
+    refine Finset.prod_bij (fun η _ ↦ ⟨negA η.val, hneg_coh η⟩) ?_ ?_ ?_ ?_
     · intro η hη
       rw [Set.Finite.mem_toFinset] at hη ⊢
       intro hmem
@@ -463,11 +476,11 @@ private lemma exists_symmetric_lineBundle_with_affine_nonvanishingLocus
       exact hη this
     · intro η₁ _ η₂ _ heq
       apply Subtype.ext
-      have h1 : negA η₁.1 = negA η₂.1 := congrArg Subtype.val heq
+      have h1 : negA η₁.val = negA η₂.val := congrArg Subtype.val heq
       have h2 := congrArg negA h1
       rwa [hneg_invol, hneg_invol] at h2
     · intro η hη
-      refine ⟨⟨negA η.1, hneg_coh η⟩, ?_, Subtype.ext (hneg_invol η.1)⟩
+      refine ⟨⟨negA η.val, hneg_coh η⟩, ?_, Subtype.ext (hneg_invol η.val)⟩
       rw [Set.Finite.mem_toFinset] at hη ⊢
       intro hmem
       have : (η : A.toScheme) ∈ negA ⁻¹ᵁ U₀ := hmem
@@ -1128,24 +1141,60 @@ private lemma exists_finiteExtension_descend_points (A : AbelianVariety K)
 
 end GeometricTranslationCover
 
-/-! ### Section 4: Ampleness, Serre–Grothendieck upgrade, and main theorem -/
+/-! ### Section 4: Ampleness, projective embedding upgrade, and main theorem -/
 
 section MainTheorem
 
-/-- On a proper `L`-scheme `X`, `LineBundleClass.IsVeryAmple L` implies
-`LineBundleClass.IsVeryAmpleOver L`. -/
-private lemma isVeryAmpleOver_of_isVeryAmple {L : Type u} [Field L] {X : Scheme.{u}}
+attribute [local instance] MvPolynomial.gradedAlgebra in
+/-- On a proper `L`-scheme `X`, an ample line-bundle class `a` admits a positive power `a ^ N`
+that is very ample over `L`. -/
+private lemma exists_pow_isVeryAmpleOver_of_isAmple {L : Type u} [Field L] {X : Scheme.{u}}
     [Scheme.Over X (Spec (.of L))] [IsProper (X ↘ Spec (.of L))]
-    {a : LineBundleClass X} (ha : a.IsVeryAmple L) : a.IsVeryAmpleOver L := by
-  obtain ⟨n, i, _, _, rfl⟩ := (LineBundleClass.isVeryAmple_iff_exists_isClosedImmersion L).mp ha
-  let e := projSymmetricAlgebraIsoProjectiveSpace (Pi.basisFun L (Fin (n + 1)))
-  have _ : IsClosedImmersion (i ≫ e.inv) := inferInstance
-  have _ : (i ≫ e.inv).IsOver (Spec (.of L)) := inferInstance
-  rw [LineBundleClass.isVeryAmpleOver_iff_exists_fin]
-  refine ⟨n + 1, i ≫ e.inv, inferInstance, inferInstance, ?_⟩
-  rw [projectiveSpaceTwistingOne_def, ← LineBundleClass.pullback_mk,
-    ← LineBundleClass.pullback_comp]
-  rfl
+    {a : LineBundleClass X} (ha : a.IsAmple) :
+    ∃ (N : ℕ), 0 < N ∧ (a ^ N).IsVeryAmpleOver L := by
+  classical
+  obtain ⟨E, rfl⟩ := LineBundleClass.mk_surjective a
+  obtain ⟨D, hD, ht⟩ := E.exists_common_power_nonvanishing_cover ha
+  choose t hxt hta using ht
+  have _ : CompactSpace X := ha.compactSpace
+  obtain ⟨T, hcover⟩ := (E.objTensorPow D).obj.exists_finset_iSup_nonvanishingLocus_eq_top t hxt
+  let s (x : T) : Γ((E.objTensorPow D).obj, ⊤) := t x
+  let f : X ⟶ Spec (.of L) := X ↘ Spec (.of L)
+  let c : L →+* Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of L)).inv ≫ f.appTop).hom
+  have hc : X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c) = f := by
+    change X.toSpecΓ ≫ Spec.map ((Scheme.ΓSpecIso (.of L)).inv ≫ f.appTop) = f
+    rw [Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality,
+      Category.assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
+  have _ : LocallyOfFiniteType (X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c)) := hc ▸ inferInstance
+  obtain ⟨N, hN, K, hK, ext, hu, _⟩ :=
+    (E.objTensorPow D).exists_isImmersion_of_isAffineOpen s c (fun x ↦ hta x) hcover
+  let M : InvertibleSheaf X := (E.objTensorPow D).objTensorPow N
+  let J : Type u := T ⊕ Σ i : T, K i
+  have _ : Finite J := inferInstance
+  let u : J → Γ(M.obj, ⊤) := (E.objTensorPow D).augmentedTensorPowSections s N ext
+  let p := M.projectiveMap u c hu
+  let j := Proj.polynomialProjectiveEmbedding L J
+  have _ : IsImmersion (p ≫ j) := inferInstance
+  have hp : p ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule J L) = f :=
+    M.projectiveMap_appTop_toSpecCoeff u hu f
+  have _ : (p ≫ j).IsOver (Spec (.of L)) := ⟨by
+    rw [TauCeti.SymmetricAlgebra.over_eq_projToSpec, Category.assoc,
+      Proj.polynomialProjectiveEmbedding_projToSpec, hp]⟩
+  have hiso : (Scheme.Modules.pullback (p ≫ j)).obj
+      (Proj.twistingSheaf (TauCeti.SymmetricAlgebra.homogeneousSubmodule L (J →₀ L)) 1) ≅ M.obj :=
+    (Scheme.Modules.pullbackComp p j).symm.app _ ≪≫
+      (Scheme.Modules.pullback p).mapIso (by
+        dsimp only [j]
+        rw [Proj.polynomialProjectiveEmbedding_def]
+        exact asIso (Proj.pullbackTwistingSheafMap _ _ 1)) ≪≫
+      M.projectiveMapPullbackTwistingSheafIso u c hu
+  refine ⟨D * N, Nat.mul_pos hD hN, (LineBundleClass.isVeryAmpleOver_iff L).mpr
+    ⟨J →₀ L, inferInstance, inferInstance, inferInstance,
+      p ≫ j, inferInstance, inferInstance, ?_⟩⟩
+  have hcls : LineBundleClass.mk M = LineBundleClass.mk E ^ (D * N) := by
+    rw [LineBundleClass.mk_objTensorPow, LineBundleClass.mk_objTensorPow, ← pow_mul]
+  rw [← hcls, LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  exact ⟨hiso.symm⟩
 
 /-- **Existence of a very ample, symmetric line-bundle class after a finite field extension.**
 Over any field `K`, if an abelian variety `A` satisfies the Theorem of the Cube over all field
@@ -1195,7 +1244,7 @@ theorem exists_finiteExtension_veryAmple_symmetric
   have _ : AL.toScheme.IsSeparated := Scheme.IsSeparated.of_isSeparated AL.toOver.hom
   -- Step 4: Pull back `(L₁, s₁)` to `AL` and prove ampleness via Theorem of the Square.
   let L₁L : InvertibleSheaf AL.toScheme := (InvertibleSheaf.pullback pL).obj L₁
-  let s₁L : Γ(L₁L.obj, ⊤) := InvertibleSheaf.pullbackGlobalSection pL L₁ s₁
+  let s₁L : Γ(L₁L.obj, ⊤) := pL.pullbackSectionsLE L₁.obj ⊤ ⊤ pL.preimage_top.ge s₁
   let M₁L : LineBundleClass AL.toScheme := LineBundleClass.mk L₁L
   have hM₁L_eq : M₁L = LineBundleClass.pullback pL (LineBundleClass.mk L₁) :=
     (LineBundleClass.pullback_mk pL L₁).symm
@@ -1203,7 +1252,9 @@ theorem exists_finiteExtension_veryAmple_symmetric
     rw [hM₁L_eq]
     exact isSymmetricLineBundle_pullback_baseChangeProj A L hL₁_sym
   have hs₁L_loc : L₁L.obj.nonvanishingLocus s₁L = U₀L := by
-    rw [InvertibleSheaf.nonvanishingLocus_pullbackGlobalSection, hs₁_loc]
+    change ((Scheme.Modules.pullback pL).obj L₁.obj).nonvanishingLocus
+      (pL.pullbackSectionsLE L₁.obj ⊤ ⊤ pL.preimage_top.ge s₁) = U₀L
+    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq, hs₁_loc]
   have hM₁L_cube : SatisfiesCubeIdentity AL M₁L := hCube L M₁L
   have hM₁L_ample : M₁L.IsAmple := by
     have _ : CompactSpace AL.toScheme :=
@@ -1230,14 +1281,15 @@ theorem exists_finiteExtension_veryAmple_symmetric
     have hx_neg : x ∈ transHom (-a') ⁻¹ᵁ U₀L := by
       rw [← hy]; exact (SetLike.ext_iff.mp hpre_neg y).mpr hy_neg
     -- Build the global section of `T_{a'}^* L₁L ⊗ T_{-a'}^* L₁L` (of class `M₁L ^ 2`).
+    let s_pos : Γ(((InvertibleSheaf.pullback (transHom a')).obj L₁L).obj, ⊤) :=
+      (transHom a').pullbackSectionsLE L₁L.obj ⊤ ⊤ (transHom a').preimage_top.ge s₁L
+    let s_neg : Γ(((InvertibleSheaf.pullback (transHom (-a'))).obj L₁L).obj, ⊤) :=
+      (transHom (-a')).pullbackSectionsLE L₁L.obj ⊤ ⊤ (transHom (-a')).preimage_top.ge s₁L
     let Ea : InvertibleSheaf AL.toScheme :=
       InvertibleSheaf.tensorProduct
         ((InvertibleSheaf.pullback (transHom a')).obj L₁L)
         ((InvertibleSheaf.pullback (transHom (-a'))).obj L₁L)
-    let ua : Γ(Ea.obj, ⊤) :=
-      InvertibleSheaf.tmulSection _ _ ⊤
-        (InvertibleSheaf.pullbackGlobalSection (transHom a') L₁L s₁L)
-        (InvertibleSheaf.pullbackGlobalSection (transHom (-a')) L₁L s₁L)
+    let ua : Γ(Ea.obj, ⊤) := InvertibleSheaf.tmulSection _ _ ⊤ s_pos s_neg
     have hEa_cls : LineBundleClass.mk Ea = M₁L ^ 2 := by
       have h1 : LineBundleClass.mk ((InvertibleSheaf.pullback (transHom a')).obj L₁L) =
           LineBundleClass.pullback (transHom a') M₁L :=
@@ -1248,14 +1300,17 @@ theorem exists_finiteExtension_veryAmple_symmetric
       rw [LineBundleClass.mk_tensorProduct, h1, h2]
       exact pullback_transHom_mul_neg hM₁L_cube a'
     have hua_loc : Ea.obj.nonvanishingLocus ua = transHom a' ⁻¹ᵁ U₀L ⊓ transHom (-a') ⁻¹ᵁ U₀L := by
-      have h1 : ((InvertibleSheaf.pullback (transHom a')).obj L₁L).obj.nonvanishingLocus
-            (InvertibleSheaf.pullbackGlobalSection (transHom a') L₁L s₁L) =
+      have h1 : ((InvertibleSheaf.pullback (transHom a')).obj L₁L).obj.nonvanishingLocus s_pos =
           transHom a' ⁻¹ᵁ U₀L := by
-        rw [InvertibleSheaf.nonvanishingLocus_pullbackGlobalSection, hs₁L_loc]
-      have h2 : ((InvertibleSheaf.pullback (transHom (-a'))).obj L₁L).obj.nonvanishingLocus
-            (InvertibleSheaf.pullbackGlobalSection (transHom (-a')) L₁L s₁L) =
+        change ((Scheme.Modules.pullback (transHom a')).obj L₁L.obj).nonvanishingLocus
+          ((transHom a').pullbackSectionsLE L₁L.obj ⊤ ⊤ (transHom a').preimage_top.ge s₁L) = _
+        rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq, hs₁L_loc]
+      have h2 : ((InvertibleSheaf.pullback (transHom (-a'))).obj L₁L).obj.nonvanishingLocus s_neg =
           transHom (-a') ⁻¹ᵁ U₀L := by
-        rw [InvertibleSheaf.nonvanishingLocus_pullbackGlobalSection, hs₁L_loc]
+        change ((Scheme.Modules.pullback (transHom (-a'))).obj L₁L.obj).nonvanishingLocus
+          ((transHom (-a')).pullbackSectionsLE L₁L.obj ⊤ ⊤ (transHom (-a')).preimage_top.ge s₁L) = _
+        rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq, hs₁L_loc]
+      dsimp only [Ea, ua]
       rw [InvertibleSheaf.nonvanishingLocus_tmulSection, h1, h2]
     have _ : IsIso (transHom a') := isIso_transHom a'
     have _ : IsIso (transHom (-a')) := isIso_transHom (-a')
@@ -1263,12 +1318,11 @@ theorem exists_finiteExtension_veryAmple_symmetric
       rw [hua_loc]
       exact (hU₀L_aff.preimage (transHom a')).inf (hU₀L_aff.preimage (transHom (-a')))
     exact ⟨2, by norm_num, Ea, hEa_cls, ua, hua_loc.symm ▸ ⟨hx_pos, hx_neg⟩, hua_aff⟩
-  -- Step 5: Serre–Grothendieck gives `N ≥ 1` with `M₁L ^ N` very ample over `L` and symmetric.
+  -- Step 5: Upgrade ampleness on proper `AL` to a very ample symmetric positive power `M₁L ^ N`.
   let _ : Scheme.Over AL.toScheme (Spec (.of L)) := ⟨AL.toOver.hom⟩
   have _ : IsProper (AL.toScheme ↘ Spec (.of L)) := AL.isProper
-  obtain ⟨N, -, hN_va⟩ := hM₁L_ample.exists_forall_ge_pow_isVeryAmple L
-  refine ⟨L, inferInstance, inferInstance, hL_fin, M₁L ^ N,
-    isVeryAmpleOver_of_isVeryAmple (hN_va N le_rfl), hM₁L_sym.pow N⟩
+  obtain ⟨N, -, hN_va⟩ := exists_pow_isVeryAmpleOver_of_isAmple (L := L) hM₁L_ample
+  exact ⟨L, inferInstance, inferInstance, hL_fin, M₁L ^ N, hN_va, hM₁L_sym.pow N⟩
 
 end MainTheorem
 

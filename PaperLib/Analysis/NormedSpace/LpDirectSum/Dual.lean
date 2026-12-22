@@ -34,6 +34,11 @@ $g_i(x_i) = \|g_i\|\,\|x_i\|$ and $\|x_i\|^p = \|g_i\|^q$ for every $i$).
 * `lp.apply_eq_norm_mul_and_norm_rpow_eq_of_unit_pairing` and
   `lp.apply_eq_norm_mul_and_norm_rpow_eq_of_dual_unit_pairing`: Hölder equality characterization
   of unit duality pairs on `lp E p`.
+
+## References
+
+* Deepak Gothwal, *More on the (Uniform) Mazur Intersection Property*, arXiv:2404.11970 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +291,7 @@ def sumDualEquiv (hq : q ≠ ∞) :
         (lp.single q i v j)) (dualPairing p q _ hid g (lp.single q i v))
       have hmem : Memℓp (fun j ↦ (g j) (lp.single q i v j)) 1 :=
         (lp.holder 1 (fun j ↦ ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 (E j))) hid g
-          (lp.single q i v)).2
+          (lp.single q i v)).memℓp
       exact hmem.summable_of_one.hasSum
     have hsingle : ∀ j ≠ i, (g j) (lp.single q i v j) = 0 := by
       intro j hj
@@ -401,7 +406,7 @@ theorem apply_eq_norm_mul_and_norm_rpow_eq_of_unit_pairing (hp : p ≠ ∞) (hq 
     have hid (j : ι) : ‖ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 (E j))‖ ≤ 1 :=
       ContinuousLinearMap.norm_id_le
     exact (lp.holder (E := fun j ↦ StrongDual 𝕜 (E j)) (F := E) (p := q) (q := p) 1
-      (fun j ↦ ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 (E j))) hid g x).2
+      (fun j ↦ ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 (E j))) hid g x).memℓp
   have hpair_sum : Summable (fun j ↦ g j (x j)) := hmem_pair.summable_of_one
   have hre_sum : Summable (fun j ↦ RCLike.re (g j (x j))) :=
     RCLike.reCLM.summable hpair_sum

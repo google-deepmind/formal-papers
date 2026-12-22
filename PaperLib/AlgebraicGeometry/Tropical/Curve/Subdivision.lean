@@ -38,6 +38,11 @@ injective local lattice isometries:
 - `TropicalCurve.exists_loopless_subdivision_containing`, `TropicalCurve.isMorphism_id`,
   `TropicalCurve.isIso_id`
 - `TropicalCurve.isMorphism_of_comp_localLatticeIsometry`
+
+## References
+
+* JuAe Song, *Congruences on tropical rational function semifields and tropical curves*,
+  arXiv:2305.04204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,9 +186,11 @@ private noncomputable def subdivideRayFun (G : MetricGraph V BEdge Ray) (r₀ : 
     (hR : 0 < R) : (subdivideRayGraph G r₀ R hR).Point → G.Point
   | .vertex none => .ray r₀ ⟨R, hR⟩
   | .vertex (some v) => .vertex v
-  | .edge none s => .ray r₀ ⟨s.1, s.2.1⟩
+  | .edge none s => .ray r₀ ⟨s.val, s.property.1⟩
   | .edge (some e) s => .edge e s
-  | .ray r s => by classical exact if r = r₀ then .ray r₀ ⟨R + s.1, add_pos hR s.2⟩ else .ray r s
+  | .ray r s => by
+    classical
+    exact if r = r₀ then .ray r₀ ⟨R + s.val, add_pos hR s.property⟩ else .ray r s
 
 private noncomputable def subdivideRayInv (G : MetricGraph V BEdge Ray) (r₀ : Ray) (R : ℝ)
     (hR : 0 < R) : G.Point → (subdivideRayGraph G r₀ R hR).Point
@@ -192,8 +199,8 @@ private noncomputable def subdivideRayInv (G : MetricGraph V BEdge Ray) (r₀ : 
   | .ray r s => by
     classical
     exact if r = r₀ then
-      if hlt : s.1 < R then .edge none ⟨s.1, s.2, hlt⟩
-      else if hgt : R < s.1 then .ray r₀ ⟨s.1 - R, sub_pos.mpr hgt⟩
+      if hlt : s.val < R then .edge none ⟨s.val, s.property, hlt⟩
+      else if hgt : R < s.val then .ray r₀ ⟨s.val - R, sub_pos.mpr hgt⟩
       else .vertex none
     else .ray r s
 
@@ -205,12 +212,12 @@ private lemma subdivideRayInv_left_inv (G : MetricGraph V BEdge Ray) (r₀ : Ray
   | vertex o => cases o with | none => simp [subdivideRayFun, subdivideRayInv] | some _ => rfl
   | edge e s =>
     cases e with
-    | none => have hs : s.1 < R := s.2.2; simp [subdivideRayFun, subdivideRayInv, hs]
+    | none => have hs : s.val < R := s.property.2; simp [subdivideRayFun, subdivideRayInv, hs]
     | some _ => rfl
   | ray r s =>
     by_cases hr : r = r₀
-    · subst r; have hs0 : (0 : ℝ) < s.1 := s.2; have hgt : R < R + s.1 := by linarith
-      have hnot : ¬ R + s.1 < R := not_lt.mpr hgt.le
+    · subst r; have hs0 : (0 : ℝ) < s.val := s.property; have hgt : R < R + s.val := by linarith
+      have hnot : ¬ R + s.val < R := not_lt.mpr hgt.le
       simp only [subdivideRayFun, subdivideRayInv, ↓reduceIte, hnot, ↓reduceDIte, hgt]
       exact congrArg _ (Subtype.ext (by ring))
     · simp [subdivideRayFun, subdivideRayInv, hr]
@@ -223,9 +230,9 @@ private lemma subdivideRayInv_right_inv (G : MetricGraph V BEdge Ray) (r₀ : Ra
   | vertex _ | edge _ _ => rfl
   | ray r s =>
     by_cases hr : r = r₀
-    · subst r; by_cases hlt : s.1 < R
+    · subst r; by_cases hlt : s.val < R
       · simp [subdivideRayInv, subdivideRayFun, hlt]
-      · by_cases hgt : R < s.1
+      · by_cases hgt : R < s.val
         · simp only [subdivideRayInv, ↓reduceIte, hlt, ↓reduceDIte, hgt, subdivideRayFun]
           exact congrArg _ (Subtype.ext (by ring))
         · simp only [subdivideRayInv, ↓reduceIte, hlt, ↓reduceDIte, hgt, subdivideRayFun]
@@ -477,7 +484,7 @@ private lemma exists_loopless_fin_model_aux :
         have hle := Finset.card_le_card_of_injOn (s := Finset.univ.filter fun
             b : MetricGraph.SubdivideEdgeIdx b₀ ↦ Γ₁.graph.src b = Γ₁.graph.tgt b)
           (t := (Finset.univ.filter fun b : Fin nE ↦ Γ.graph.src b = Γ.graph.tgt b).erase b₀)
-          (fun b ↦ match b with | .inl e => e.1 | .inr _ => b₀)
+          (fun b ↦ match b with | .inl e => e.val | .inr _ => b₀)
           (fun b hb ↦ by
             simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hb
             rcases b with ⟨e, he⟩ | (false | true)
@@ -530,12 +537,16 @@ private lemma exists_subdivision_of_isLoopless {nV nE nR : ℕ}
           (Finset.mem_insert.mp hx).elim (fun h ↦ ⟨v₁, by rw [h, ← hy, f₁.apply_symm_apply]⟩)
             (hS₁ x), hv₁, fun v' ↦ (hnew₁ v').imp id (Finset.mem_insert_of_mem ·)⟩
       | edge b₀ t₀ =>
-        exact this (Γ₁.subdivideEdgeModel b₀ t₀.1 t₀.2) (Γ₁.subdivideEdgeHomeomorph b₀ t₀.1 t₀.2)
-          (subdivideEdgeIso Γ₁ b₀ t₀.1 t₀.2) (Γ₁.isLoopless_subdivideEdgeModel b₀ t₀.1 t₀.2 hL₁)
+        exact this (Γ₁.subdivideEdgeModel b₀ t₀.val t₀.property)
+            (Γ₁.subdivideEdgeHomeomorph b₀ t₀.val t₀.property)
+          (subdivideEdgeIso Γ₁ b₀ t₀.val t₀.property)
+              (Γ₁.isLoopless_subdivideEdgeModel b₀ t₀.val t₀.property hL₁)
           (fun _ ↦ rfl) (by change .edge b₀ t₀ = f₁.symm x₀; exact hy.symm) (fun _ ↦ rfl)
       | ray r₀ t₀ =>
-        exact this (Γ₁.subdivideRayModel r₀ t₀.1 t₀.2) (Γ₁.subdivideRayHomeomorph r₀ t₀.1 t₀.2)
-          (subdivideRayIso Γ₁ r₀ t₀.1 t₀.2) (Γ₁.isLoopless_subdivideRayModel r₀ t₀.1 t₀.2 hL₁)
+        exact this (Γ₁.subdivideRayModel r₀ t₀.val t₀.property)
+            (Γ₁.subdivideRayHomeomorph r₀ t₀.val t₀.property)
+          (subdivideRayIso Γ₁ r₀ t₀.val t₀.property)
+              (Γ₁.isLoopless_subdivideRayModel r₀ t₀.val t₀.property hL₁)
           (fun _ ↦ rfl) (by change .ray r₀ t₀ = f₁.symm x₀; exact hy.symm) (fun _ ↦ rfl)
     intro B₂ Γ₂ eS fS hL₂ heS hnone hsome
     obtain ⟨nV₂, nE₂, nR₂, Γ₂', e₂, f₂, hf₂, hL₂_imp, hv₂, hv₂_back, _⟩ := exists_fin_model Γ₂
@@ -603,12 +614,12 @@ section SubdivisionGeometry
 
 private lemma openEdgeSet_eq_image {V B R : Type*} (G : MetricGraph V B R) (b : B) :
     G.openEdgeSet b = G.edgeMap b '' Set.Ioo 0 (G.edgeLen b) :=
-  Set.ext fun _ ↦ ⟨fun ⟨t, h⟩ ↦ ⟨t.1, t.2, h ▸ G.edgeMap_coe_Ioo b t⟩,
+  Set.ext fun _ ↦ ⟨fun ⟨t, h⟩ ↦ ⟨t.val, t.property, h ▸ G.edgeMap_coe_Ioo b t⟩,
     fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, by rw [← h, G.edgeMap_of_mem_Ioo b ht]⟩⟩
 
 private lemma openRaySet_eq_image {V B R : Type*} (G : MetricGraph V B R) (r : R) :
     G.openRaySet r = G.rayMap r '' Set.Ioi 0 :=
-  Set.ext fun _ ↦ ⟨fun ⟨t, h⟩ ↦ ⟨t.1, t.2, h ▸ G.rayMap_coe_Ioi r t⟩,
+  Set.ext fun _ ↦ ⟨fun ⟨t, h⟩ ↦ ⟨t.val, t.property, h ▸ G.rayMap_coe_Ioi r t⟩,
     fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, by rw [← h, G.rayMap_of_pos r ht]⟩⟩
 
 private lemma connected_subset_openEdge_or_openRay {V B R : Type*} {G : MetricGraph V B R}
@@ -807,7 +818,7 @@ private lemma isometry_edge_structure {V B R V' B' R' : Type*}
       fun t ht ↦
         let ⟨s, hs⟩ := (G.mem_openEdgeSet_iff e).mp
           (he ⟨G'.edgeMap b' t, by rw [openEdgeSet_eq_image]; exact ⟨t, ht, rfl⟩, rfl⟩)
-        ⟨s.1, s.2, by rw [← hs, G.edgeMap_coe_Ioo e s]⟩
+        ⟨s.val, s.property, by rw [← hs, G.edgeMap_coe_Ioo e s]⟩
     let g : ℝ → ℝ := fun t ↦ if ht : t ∈ Set.Ioo 0 L' then Classical.choose (hex t ht) else 0
     have hg : ∀ t ∈ Set.Ioo 0 L', g t ∈ Set.Ioo 0 L ∧ f (G'.edgeMap b' t) = G.edgeMap e (g t) :=
       fun t ht ↦ by simp only [g, ht, ↓reduceDIte]; exact Classical.choose_spec (hex t ht)
@@ -862,7 +873,7 @@ private lemma isometry_edge_structure {V B R V' B' R' : Type*}
     have hex : ∀ t ∈ Set.Ioo 0 L', ∃ s > 0, f (G'.edgeMap b' t) = G.rayMap r s := fun t ht ↦
       let ⟨s, hs⟩ := (G.mem_openRaySet_iff r).mp
         (hr ⟨G'.edgeMap b' t, by rw [openEdgeSet_eq_image]; exact ⟨t, ht, rfl⟩, rfl⟩)
-      ⟨s.1, s.2, by rw [← hs, G.rayMap_coe_Ioi r s]⟩
+      ⟨s.val, s.property, by rw [← hs, G.rayMap_coe_Ioi r s]⟩
     let g : ℝ → ℝ := fun t ↦ if ht : t ∈ Set.Ioo 0 L' then Classical.choose (hex t ht) else 0
     have hg : ∀ t ∈ Set.Ioo 0 L', 0 < g t ∧ f (G'.edgeMap b' t) = G.rayMap r (g t) :=
       fun t ht ↦ by simp only [g, ht, ↓reduceDIte]; exact Classical.choose_spec (hex t ht)
@@ -909,14 +920,14 @@ private lemma isometry_ray_structure {V B R V' B' R' : Type*}
     have hdist_le : dist (f (G'.rayMap r' 1)) (f (G'.rayMap r' (G.edgeLen e + 2))) ≤
         G.edgeLen e := by
       rw [← hs₁, ← hs₂, ← G.edgeMap_coe_Ioo e s₁, ← G.edgeMap_coe_Ioo e s₂]
-      exact (G.dist_edgeMap_le e s₁.1 s₂.1).trans (abs_le.mpr
-        ⟨by linarith [s₁.2.1, s₁.2.2, s₂.2.1, s₂.2.2],
-         by linarith [s₁.2.1, s₁.2.2, s₂.2.1, s₂.2.2]⟩)
+      exact (G.dist_edgeMap_le e s₁.val s₂.val).trans (abs_le.mpr
+        ⟨by linarith [s₁.property.1, s₁.property.2, s₂.property.1, s₂.property.2],
+         by linarith [s₁.property.1, s₁.property.2, s₂.property.1, s₂.property.2]⟩)
     linarith
   · have hex : ∀ t ∈ Set.Ioi (0 : ℝ), ∃ s > 0, f (G'.rayMap r' t) = G.rayMap r s := fun t ht ↦
       let ⟨s, hs⟩ := (G.mem_openRaySet_iff r).mp
         (hr ⟨G'.rayMap r' t, by rw [openRaySet_eq_image]; exact ⟨t, ht, rfl⟩, rfl⟩)
-      ⟨s.1, s.2, by rw [← hs, G.rayMap_coe_Ioi r s]⟩
+      ⟨s.val, s.property, by rw [← hs, G.rayMap_coe_Ioi r s]⟩
     let g : ℝ → ℝ := fun t ↦ if ht : t ∈ Set.Ioi (0 : ℝ) then Classical.choose (hex t ht) else 0
     have hg : ∀ t ∈ Set.Ioi (0 : ℝ), 0 < g t ∧ f (G'.rayMap r' t) = G.rayMap r (g t) :=
       fun t ht ↦ by simp only [g, ht, ↓reduceDIte]; exact Classical.choose_spec (hex t ht)
@@ -1282,21 +1293,21 @@ theorem isMorphism_of_comp_localLatticeIsometry
         change θ₁ (f₁ (ψ₀ (f₂' (Γ₂'.graph.edgeMap b t)))) i = _
         rw [hfeq t ht, hw₀ (c + σ * t) hsI i, Int.cast_mul, hσZ]; ring
       · rintro _ ⟨_, ⟨t, rfl⟩, rfl⟩ ⟨w₁, hw₁⟩
-        have hmem_Ioo : c + σ * t.1 ∈ Set.Ioo 0 (Γ₂₀.graph.edgeLen b₀) := by
+        have hmem_Ioo : c + σ * t.val ∈ Set.Ioo 0 (Γ₂₀.graph.edgeLen b₀) := by
           rcases hσ with rfl | rfl <;> constructor <;>
-            linarith [hc.1, hc.2, hcL.1, hcL.2, t.2.1, t.2.2]
-        have hg_eq : ψ₀ (Γ₂₀.graph.edgeMap b₀ (c + σ * t.1)) = .vertex w₁ := by
-          have := hfeq t.1 ⟨t.2.1.le, t.2.2.le⟩
+            linarith [hc.1, hc.2, hcL.1, hcL.2, t.property.1, t.property.2]
+        have hg_eq : ψ₀ (Γ₂₀.graph.edgeMap b₀ (c + σ * t.val)) = .vertex w₁ := by
+          have := hfeq t.val ⟨t.property.1.le, t.property.2.le⟩
           rw [Γ₂'.graph.edgeMap_coe_Ioo b t] at this; simpa [ψ, this] using hw₁.symm
         have hex : ∃ s ∈ Set.Ioo 0 (Γ₂₀.graph.edgeLen b₀),
-            ψ₀ (Γ₂₀.graph.edgeMap b₀ s) = .vertex w₁ := ⟨c + σ * t.1, hmem_Ioo, hg_eq⟩
+            ψ₀ (Γ₂₀.graph.edgeMap b₀ s) = .vertex w₁ := ⟨c + σ * t.val, hmem_Ioo, hg_eq⟩
         have hs_eq := choose_eq_of_affine_inj (Set.Ioo 0 (Γ₂₀.graph.edgeLen b₀))
           (F := fun x ↦ θ₁ (f₁ x)) (hne_mul hne) (fun s hs ↦ hw₀ s ⟨hs.1.le, hs.2.le⟩)
           hex hmem_Ioo hg_eq
-        exact hno_extra t.1 t.2 _ (Finset.mem_union_left _ (Finset.mem_biUnion.mpr
+        exact hno_extra t.val t.property _ (Finset.mem_union_left _ (Finset.mem_biUnion.mpr
           ⟨b₀, Finset.mem_univ _, Finset.mem_biUnion.mpr ⟨w₁, Finset.mem_univ _, by
             simp only [hex, ↓reduceDIte, hs_eq, Finset.mem_singleton]⟩⟩))
-          (hfeq t.1 ⟨t.2.1.le, t.2.2.le⟩)
+          (hfeq t.val ⟨t.property.1.le, t.property.2.le⟩)
     · obtain ⟨a₀, w₀, hw₀⟩ := hψ₀_ray_aff r₀; let σZ : ℤ := if σ = 1 then 1 else -1
       have hσZ : (σZ : ℝ) = σ := by rcases hσ with rfl | rfl <;> norm_num [σZ]
       refine ⟨fun i ↦ a₀ i + (w₀ i : ℝ) * c, fun i ↦ σZ * w₀ i, fun t ht i ↦ ?_, fun hne ↦ ?_⟩
@@ -1304,13 +1315,13 @@ theorem isMorphism_of_comp_localLatticeIsometry
         change θ₁ (f₁ (ψ₀ (f₂' (Γ₂'.graph.edgeMap b t)))) i = _
         rw [hfeq t ht, hw₀ (c + σ * t) hs0 i, Int.cast_mul, hσZ]; ring
       · rintro _ ⟨_, ⟨t, rfl⟩, rfl⟩ ⟨w₁, hw₁⟩
-        have hpos : 0 < c + σ * t.1 := by
-          rcases hσ with rfl | rfl <;> linarith [hc, hcL, t.2.1, t.2.2]
-        have hg_eq : ψ₀ (Γ₂₀.graph.rayMap r₀ (c + σ * t.1)) = .vertex w₁ := by
-          have := hfeq t.1 ⟨t.2.1.le, t.2.2.le⟩
+        have hpos : 0 < c + σ * t.val := by
+          rcases hσ with rfl | rfl <;> linarith [hc, hcL, t.property.1, t.property.2]
+        have hg_eq : ψ₀ (Γ₂₀.graph.rayMap r₀ (c + σ * t.val)) = .vertex w₁ := by
+          have := hfeq t.val ⟨t.property.1.le, t.property.2.le⟩
           rw [Γ₂'.graph.edgeMap_coe_Ioo b t] at this; simpa [ψ, this] using hw₁.symm
-        exact hno_extra t.1 t.2 _ (hray_in_extra r₀ (hne_mul hne) hw₀ hpos hg_eq)
-          (hfeq t.1 ⟨t.2.1.le, t.2.2.le⟩)
+        exact hno_extra t.val t.property _ (hray_in_extra r₀ (hne_mul hne) hw₀ hpos hg_eq)
+          (hfeq t.val ⟨t.property.1.le, t.property.2.le⟩)
   have hray_aff_and_avoid : ∀ r : Fin nR₂,
       ∃ (a : Fin n → ℝ) (w : Fin n → ℤ),
         (∀ t ≥ 0, ∀ i, θ₁ (f₁ (ψ (Γ₂'.graph.rayMap r t))) i = a i + (w i : ℝ) * t) ∧
@@ -1321,12 +1332,12 @@ theorem isMorphism_of_comp_localLatticeIsometry
     · change θ₁ (f₁ (ψ₀ (f₂' (Γ₂'.graph.rayMap r t)))) i = _
       rw [hfeq t ht, hw₀ (c + t) (by linarith) i]; ring
     · rintro _ ⟨_, ⟨t, rfl⟩, rfl⟩ ⟨w₁, hw₁⟩
-      have ht0 : (0 : ℝ) < t.1 := t.2
-      have hg_eq : ψ₀ (Γ₂₀.graph.rayMap r₀ (c + t.1)) = .vertex w₁ := by
-        have := hfeq t.1 ht0.le
+      have ht0 : (0 : ℝ) < t.val := t.property
+      have hg_eq : ψ₀ (Γ₂₀.graph.rayMap r₀ (c + t.val)) = .vertex w₁ := by
+        have := hfeq t.val ht0.le
         rw [Γ₂'.graph.rayMap_coe_Ioi r t] at this; simpa [ψ, this] using hw₁.symm
       obtain ⟨v', hv'⟩ := hS₂' _ (hray_in_extra r₀ hne hw₀ (by linarith) hg_eq)
-      have h1 := hfeq t.1 ht0.le; rw [Γ₂'.graph.rayMap_of_pos r ht0] at h1
+      have h1 := hfeq t.val ht0.le; rw [Γ₂'.graph.rayMap_of_pos r ht0] at h1
       have hinj := f₂'.injective (h1.trans hv'.symm); cases hinj
   -- Step 5: Verify `IsModelMorphism`.
   have hnot_lin : ∀ {d : ℝ} (M : ℝ), 0 < d → ¬ ∀ t > 0, d * t < M := fun {d} M hd h ↦ by
@@ -1338,11 +1349,11 @@ theorem isMorphism_of_comp_localLatticeIsometry
   have hmem_edge : ∀ (b' : Fin nE₁) {x}, x ∈ Γ₁'.graph.openEdgeSet b' →
       ∃ s ∈ Set.Ioo 0 (Γ₁'.graph.edgeLen b'), x = Γ₁'.graph.edgeMap b' s := fun b' _ hx ↦
     let ⟨s, hs⟩ := (Γ₁'.graph.mem_openEdgeSet_iff b').mp hx
-    ⟨s.1, s.2, by rw [← hs, Γ₁'.graph.edgeMap_coe_Ioo b' s]⟩
+    ⟨s.val, s.property, by rw [← hs, Γ₁'.graph.edgeMap_coe_Ioo b' s]⟩
   have hmem_ray : ∀ (r' : Fin nR₁) {x}, x ∈ Γ₁'.graph.openRaySet r' →
       ∃ s ∈ Set.Ioi (0 : ℝ), x = Γ₁'.graph.rayMap r' s := fun r' _ hx ↦
     let ⟨s, hs⟩ := (Γ₁'.graph.mem_openRaySet_iff r').mp hx
-    ⟨s.1, s.2, by rw [← hs, Γ₁'.graph.rayMap_coe_Ioi r' s]⟩
+    ⟨s.val, s.property, by rw [← hs, Γ₁'.graph.rayMap_coe_Ioi r' s]⟩
   have hconst_zero : ∀ {p : ℝ → Γ₂'.graph.Point} {v : Fin nV₂} {a : Fin n → ℝ} {w : Fin n → ℤ}
       {t : ℝ}, p 0 = .vertex v → (fun i ↦ (w i : ℝ)) = 0 →
       (∀ i, θ₁ (f₁ (ψ (p t))) i = a i + (w i : ℝ) * t) →

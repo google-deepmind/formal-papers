@@ -34,6 +34,11 @@ canonical isomorphism classes $G_1, \dots, G_{16}$: the six presented families `
   `natCard_iiamsG6`, `natCard_iiamsG10`.
 - `PresentedGroup.classify_group_four_mul_prime_sq`: classification of finite groups of order
   $4p^2$ ($p \ge 5$ prime) into $G_1, \dots, G_{16}$.
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,14 +286,14 @@ private lemma sylow_semidirect_four_mul_prime_sq {p : ℕ} (hp : p.Prime) (hp5 :
   have h2p : ¬ 2 ∣ p := fun h ↦ by rcases (hp.dvd_iff_eq (by decide)).mp h with rfl; omega
   have hPcard : Nat.card P = p ^ 2 := by
     rw [P.card_eq_multiplicity, hGcard,
-      Nat.factorization_mul (by decide) (pow_ne_zero 2 hp.ne_zero), Finsupp.add_apply,
-      Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hp.factorization_self, mul_one,
+      Nat.factorization_mul (by decide) (pow_ne_zero 2 hp.ne_zero), add_apply,
+      Nat.factorization_pow, smul_apply, smul_eq_mul, hp.factorization_self, mul_one,
       Nat.factorization_eq_zero_of_not_dvd hp4, zero_add]
   have hQcard : Nat.card Q = 4 := by
     rw [Q.card_eq_multiplicity, hGcard,
-      Nat.factorization_mul (by decide) (pow_ne_zero 2 hp.ne_zero), Finsupp.add_apply,
+      Nat.factorization_mul (by decide) (pow_ne_zero 2 hp.ne_zero), add_apply,
       Nat.factorization_eq_zero_of_not_dvd (fun h ↦ h2p (Nat.prime_two.dvd_of_dvd_pow h)),
-      add_zero, show (4 : ℕ) = 2 ^ 2 by decide, Nat.factorization_pow, Finsupp.smul_apply,
+      add_zero, show (4 : ℕ) = 2 ^ 2 by decide, Nat.factorization_pow, smul_apply,
       smul_eq_mul, Nat.prime_two.factorization_self, mul_one]
   have hPidx : P.toSubgroup.index = 4 := by
     have hmul := Subgroup.index_mul_card P.toSubgroup
@@ -309,8 +314,8 @@ private lemma sylow_semidirect_four_mul_prime_sq {p : ℕ} (hp : p.Prime) (hp5 :
   have hPnorm : P.toSubgroup.Normal := P.normal_of_subsingleton
   let φ : Q.toSubgroup →* MulAut P.toSubgroup :=
     { toFun := fun q ↦
-        ⟨⟨fun x ↦ ⟨(q : G) * x * (q : G)⁻¹, hPnorm.conj_mem _ x.2 _⟩,
-          fun x ↦ ⟨(q : G)⁻¹ * x * (q : G), by simpa using hPnorm.conj_mem _ x.2 (q : G)⁻¹⟩,
+        ⟨⟨fun x ↦ ⟨(q : G) * x * (q : G)⁻¹, hPnorm.conj_mem _ x.property _⟩,
+          fun x ↦ ⟨(q : G)⁻¹ * x * (q : G), by simpa using hPnorm.conj_mem _ x.property (q : G)⁻¹⟩,
           fun _ ↦ Subtype.ext (by group), fun _ ↦ Subtype.ext (by group)⟩,
           fun _ _ ↦ Subtype.ext (by simp only [Subgroup.coe_mul]; group)⟩
       map_one' := by ext; simp

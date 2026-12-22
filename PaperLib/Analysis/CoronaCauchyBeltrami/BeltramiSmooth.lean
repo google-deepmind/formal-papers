@@ -338,7 +338,7 @@ theorem memWkpLoc_one_of_diffQuot_eLpNorm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (
       have hint_t : Integrable (fun z ↦ (φ : ℂ → ℝ) z • (t⁻¹ • (u (z + t • v) - u z))) volume := by
         let _ : ENNReal.HolderTriple q p 1 := ⟨by
           rw [add_comm, hconj.inv_add_inv_eq_one, inv_one]⟩
-        rw [← memLp_one_iff_integrable]
+        rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_pos one_pos]
         have hle' : eLpNorm (fun z ↦ (φ : ℂ → ℝ) z • (t⁻¹ • (u (z + t • v) - u z))) 1 volume ≤
             eLpNorm (φ : ℂ → ℝ) q volume *
               eLpNorm (fun z ↦ t⁻¹ • (u (z + t • v) - u z)) p volume := by
@@ -395,7 +395,7 @@ theorem memWkpLoc_one_of_diffQuot_eLpNorm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (
   -- Step 2: Represent the weak directional derivatives in `L^p(ℂ)` and glue to `HasWeakFDerivOn`.
   obtain ⟨C₀, hC₀⟩ :=
     TauCeti.exists_eLpNorm_le_hasWeakLineDerivOn_of_enorm_integral_lineDeriv_smul_le
-      (μ := volume) (Ω := (⊤ : Opens ℂ)) (G := ℂ) (p := p) (q := q) hq1 hq_top
+      (μ := volume) (Ω := (⊤ : Opens ℂ)) (G := ℂ) (p := p) (q := q) hq_top
   obtain ⟨C₁, _, hC₁⟩ := hdist_bound 1
   obtain ⟨CI, _, hCI⟩ := hdist_bound I
   obtain ⟨g₁, hg₁, hg₁n⟩ := hC₀ u hloc 1 (ENNReal.ofReal C₁) ENNReal.ofReal_ne_top hC₁
@@ -410,17 +410,19 @@ theorem memWkpLoc_one_of_diffQuot_eLpNorm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (
   have hg₁_p : MemLp g₁ p volume := by
     have : eLpNorm g₁ p (volume.restrict ((⊤ : Opens ℂ) : Set ℂ)) < ⊤ :=
       hg₁n.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top)
-    simpa [memLp_iff] using this
+    simpa [memLp_iff_eLpNorm_of_pos hp1.bot_lt] using this
   have hgI_p : MemLp gI p volume := by
     have : eLpNorm gI p (volume.restrict ((⊤ : Opens ℂ) : Set ℂ)) < ⊤ :=
       hgIn.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top)
-    simpa [memLp_iff] using this
+    simpa [memLp_iff_eLpNorm_of_pos hp1.bot_lt] using this
   have hD_p : MemLp D p volume := by
     have hmD : AEStronglyMeasurable D volume :=
-      ((ContinuousLinearMap.smulRightL ℝ ℂ ℂ Complex.reCLM).continuous.comp_aestronglyMeasurable
-        hg₁_p.aestronglyMeasurable).add
-        ((ContinuousLinearMap.smulRightL ℝ ℂ ℂ Complex.imCLM).continuous.comp_aestronglyMeasurable
-          hgI_p.aestronglyMeasurable)
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ ℂ
+        Complex.reCLM).continuous.comp_aestronglyMeasurable
+          hg₁_p.aestronglyMeasurable).add
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ ℂ
+          Complex.imCLM).continuous.comp_aestronglyMeasurable
+            hgI_p.aestronglyMeasurable)
     refine (hg₁_p.norm.add hgI_p.norm).mono' hmD (ae_of_all _ fun z ↦ ?_)
     have hre_le : ‖Complex.reCLM‖ ≤ 1 :=
       ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ by

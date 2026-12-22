@@ -37,6 +37,11 @@ witness on $\{-2, -1, 0, 1, 2\}$.
   Dobiński formula for $B_n^B$.
 - `Finpartition.exists_signed_and_typeD_witness`: concrete non-vacuity and separation witness on
   $\{-2, -1, 0, 1, 2\}$.
+
+## References
+
+* Hasan Arslan, Nazmiye Alemdar, Mariam Zaarour, Hüseyin Altındiş, *On Bell numbers of type
+  $D$*, arXiv:2504.16522 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

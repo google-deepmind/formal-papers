@@ -31,6 +31,8 @@ of the Standard Optimal Algorithm (SOA).
 
 - Nick Littlestone (1988), *Learning Quickly When Irrelevant Attributes Abound: A New
   Linear-Threshold Algorithm*, Machine Learning 2(4), 285–318.
+* Jacob Fox, Janos Pach, Andrew Suk, *Sunflowers in set systems of bounded dimension*,
+  arXiv:2103.10497 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,8 +246,8 @@ theorem mistakeCount_eq_card_filter_fin {X : Type*} (algo : List (X × Bool) →
   | cons xy rest ih =>
     rw [mistakeCount_cons, ih]
     let p : Fin (rest.length + 1) → Prop := fun t ↦
-      algo ((xy :: rest).take t) ((xy :: rest)[t.1]'(by simp [t.2])).1 ≠
-        ((xy :: rest)[t.1]'(by simp [t.2])).2
+      algo ((xy :: rest).take t) ((xy :: rest)[t.val]'(by simp [t.isLt])).1 ≠
+        ((xy :: rest)[t.val]'(by simp [t.isLt])).2
     have hcard := Fin.card_filter_univ_succ' (p := p)
     have hgoal_rhs :
         (Finset.univ.filter fun t : Fin (xy :: rest).length ↦

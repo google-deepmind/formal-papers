@@ -72,6 +72,11 @@ operations (`Finset.nsmul`, `IsSelfNeg`):
   `AddMonoidHom.norm_le_of_norm_add_sub_le_of_finite`,
   `AddMonoidHom.abs_le_of_abs_add_sub_le_of_finite`: Hyers–Ulam–Ruzsa stability and finite-group
   averaging bounds.
+
+## References
+
+* Alexander P. Mangerel, *Large Sums of High Order Characters*, arXiv:2207.14377 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -58,6 +58,11 @@ first-order stochastic dominance calculus (`PaperLib.Probability.Coupling.Monoto
 - **Strict-separation and hypothesis-sharpness witnesses**:
   `ProbabilityTheory.slepian_strict_fin_two_witness`,
   `ProbabilityTheory.slepian_not_without_diag_eq_witness`.
+
+## References
+
+* Mihailo Stojnic, *RDT based upper bounds on the largest average submatrix values*,
+  arXiv:2609.18312 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

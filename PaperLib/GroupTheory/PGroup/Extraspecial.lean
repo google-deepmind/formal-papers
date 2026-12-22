@@ -12,8 +12,17 @@ import PaperLib.GroupTheory.PGroup.NormalAbelian
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finiteness
-import TauCeti.GroupTheory.Commutator
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
@@ -79,6 +88,11 @@ criterion, central products, and positive/negative witnesses.
   `isPGroup_multiplicative_zmod_prime_cube`, `not_isSpecialPGroup_multiplicative_zmod_prime_cube`,
   `not_isExtraspecialPGroup_multiplicative_zmod_prime_cube`, `isPGroup_two_dihedralGroup_eight`,
   `not_isMulCommutative_dihedralGroup_eight`, `not_isExtraspecialPGroup_two_dihedralGroup_eight`.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *On the tensor degree of finite groups*, arXiv:1303.1364
+  (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -542,8 +556,8 @@ theorem even_rank (hG : IsExtraspecialPGroup p G) : Even (Group.rank G) := by
     Finite.one_lt_card_iff_nontrivial.mp (hG.2.2.2.symm ▸ hp.one_lt)
   obtain ⟨z₀, hz₀⟩ := exists_ne (1 : Subgroup.center G)
   have hz1 : (z₀ : G) ≠ 1 := fun h ↦ hz₀ (Subtype.ext h)
-  have heven := (hG.isAlt_commutatorForm z₀.2 hz1).even_finrank
-    (hG.nondegenerate_commutatorForm z₀.2 hz1)
+  have heven := (hG.isAlt_commutatorForm z₀.property hz1).even_finrank
+    (hG.nondegenerate_commutatorForm z₀.property hz1)
   have hcardQ : Nat.card (G ⧸ Subgroup.center G) = p ^ Group.rank G :=
     (Nat.card_congr (QuotientGroup.quotientMulEquivOfEq (hG.2.1.trans hG.2.2.1)).symm.toEquiv).trans
       hG.1.natCard_quotient_frattini_eq_pow_rank
@@ -640,7 +654,7 @@ private def centralProductDiagHom (hZ₁ : Z₁ ≤ Subgroup.center G₁) (hZ₂
     { toFun := Inv.inv, map_one' := inv_one
       map_mul' := fun a b ↦ Subtype.ext <| by
         rw [Subgroup.coe_inv, Subgroup.coe_mul, mul_inv_rev, Subgroup.coe_mul, Subgroup.coe_inv,
-          Subgroup.coe_inv, ← Subgroup.mem_center_iff.mp (inv_mem b.2) (a : G₂)⁻¹] }
+          Subgroup.coe_inv, ← Subgroup.mem_center_iff.mp (inv_mem b.property) (a : G₂)⁻¹] }
   ((Subgroup.center G₁).subtype.comp (Subgroup.inclusion hZ₁)).prod
     (((Subgroup.center G₂).subtype.comp invCenter₂).comp
       ((Subgroup.inclusion hZ₂).comp θ.toMonoidHom))
@@ -667,8 +681,8 @@ theorem centralProductDiag_le_center (hZ₁ : Z₁ ≤ Subgroup.center G₁)
     (hZ₂ : Z₂ ≤ Subgroup.center G₂) (θ : Z₁ ≃* Z₂) :
     centralProductDiag hZ₁ hZ₂ θ ≤ Subgroup.center (G₁ × G₂) := by
   rintro _ ⟨z, rfl⟩; rw [Subgroup.mem_center_iff]; rintro ⟨g₁, g₂⟩
-  exact Prod.ext (Subgroup.mem_center_iff.mp (hZ₁ z.2) g₁)
-    (Subgroup.mem_center_iff.mp (inv_mem (hZ₂ (θ z).2)) g₂)
+  exact Prod.ext (Subgroup.mem_center_iff.mp (hZ₁ z.property) g₁)
+    (Subgroup.mem_center_iff.mp (inv_mem (hZ₂ (θ z).property)) g₂)
 
 /-- `Subgroup.centralProductDiag` is normal in $G_1 \times G_2$. -/
 instance normal_centralProductDiag (hZ₁ : Z₁ ≤ Subgroup.center G₁)
@@ -797,7 +811,7 @@ theorem inl_range_inf_inr_range :
             rw [inl_apply, inr_apply, ← map_inv, ← map_mul]; simp
       _ = 1 := by rw [hg₂, mul_inv_cancel]
   obtain ⟨z, hz⟩ := Subgroup.mem_centralProductDiag_iff.mp hker
-  exact ⟨z, z.2, congrArg (inl hZ₁ hZ₂ θ) (congrArg Prod.fst hz)⟩
+  exact ⟨z, z.property, congrArg (inl hZ₁ hZ₂ θ) (congrArg Prod.fst hz)⟩
 
 /-- Unconditional cardinality identity $|G_1 \circ_\theta G_2| \cdot |Z_1| = |G_1| \cdot |G_2|$. -/
 theorem natCard_centralProduct_mul_natCard :
@@ -862,7 +876,7 @@ theorem isExtraspecialPGroup (hG₁ : IsExtraspecialPGroup p G₁)
     change mkHom _ _ θ (z₁, z₂) ∈ C; rw [mkHom_prod]
     have hι₂ : ι₂ z₂ = ι₁ (θ.symm ⟨z₂, hz₂⟩ : G₁) := by
       simpa [ι₁, ι₂] using (inl_coe_eq_inr_theta (le_refl _) (le_refl _) θ (θ.symm ⟨z₂, hz₂⟩)).symm
-    exact hι₂ ▸ mul_mem ⟨z₁, hz₁, rfl⟩ ⟨_, (θ.symm ⟨z₂, hz₂⟩).2, rfl⟩
+    exact hι₂ ▸ mul_mem ⟨z₁, hz₁, rfl⟩ ⟨_, (θ.symm ⟨z₂, hz₂⟩).property, rfl⟩
   have hcenter_eq : Subgroup.center (CentralProduct (le_refl _) (le_refl _) θ) = C := by
     refine le_antisymm ?_ ?_
     · intro q hq; obtain ⟨⟨g₁, g₂⟩, rfl⟩ := hπ q

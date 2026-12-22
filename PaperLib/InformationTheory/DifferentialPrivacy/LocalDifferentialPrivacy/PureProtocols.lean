@@ -113,6 +113,8 @@ This module formalizes the Wang--Blocki--Li--Jha abstraction of pure local diffe
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling **99**, Springer, 2021, ISBN `978-3-030-61871-1`,
   `doi:10.1007/978-3-030-61871-1`.
+* Thomas Carette, *A normal approximation for joint frequency estimatation under Local
+  Differential Privacy*, arXiv:2205.11121 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -381,7 +383,7 @@ theorem BasisPureLDPProtocol.hasLaw_supportIndicator [MeasurableSpace Y]
   have hcoe_symm :
       1 - ENNReal.ofReal (r : ℝ) = ((unitInterval.toNNReal (σ r) : ℝ≥0) : ℝ≥0∞) := by
     rw [← @ENNReal.ofReal_coe_nnreal (unitInterval.toNNReal (σ r)), unitInterval.coe_toNNReal,
-      unitInterval.coe_symm_eq, ENNReal.ofReal_sub 1 r.2.1, ENNReal.ofReal_one]
+      unitInterval.coe_symm_eq, ENNReal.ofReal_sub 1 r.property.1, ENNReal.ofReal_one]
   refine Measure.ext fun s hs ↦ ?_
   rw [Measure.map_apply (measurable_of_finite (P.supportIndicator b)) hs]
   by_cases h1 : (1 : ℝ) ∈ s <;> by_cases h0 : (0 : ℝ) ∈ s
@@ -1298,17 +1300,17 @@ theorem indepFun_freqEstimator_productPureLDPProtocol {f : ℕ} {Xk Uk Yk : Fin 
     rcases Finset.mem_image.mp hq2_mem with ⟨i₂, _, hEq⟩
     exact hk (Prod.ext_iff.mp hEq).2.symm
   have hfin := hpi.indepFun_finset S₁ S₂ hdisj (fun q ↦ measurable_pi_apply q)
-  let φ₁ : ((q : S₁) → Yk q.1.2) → ℝ := fun w ↦
+  let φ₁ : ((q : S₁) → Yk q.val.2) → ℝ := fun w ↦
     ((∑ i : Fin n, (P k₁).supportIndicator v₁
       (w ⟨(i, k₁), Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩)) - (n : ℝ) * p) / (q - p)
-  let φ₂ : ((q : S₂) → Yk q.1.2) → ℝ := fun w ↦
+  let φ₂ : ((q : S₂) → Yk q.val.2) → ℝ := fun w ↦
     ((∑ i : Fin n, (P k₂).supportIndicator v₂
       (w ⟨(i, k₂), Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩)) - (n : ℝ) * p) / (q - p)
   have hcomp := hfin.comp (measurable_of_finite φ₁) (measurable_of_finite φ₂)
-  have hφ₁_eq : (φ₁ ∘ fun z (q : S₁) ↦ z q.1) = (Pprod.freqEstimator ⟨k₁, v₁⟩) ∘ uncurry := by
+  have hφ₁_eq : (φ₁ ∘ fun z (q : S₁) ↦ z q.val) = (Pprod.freqEstimator ⟨k₁, v₁⟩) ∘ uncurry := by
     ext z; dsimp [φ₁, Pprod, uncurry, BasisPureLDPProtocol.freqEstimator]
     simp only [supportIndicator_productPureLDPProtocol]; rfl
-  have hφ₂_eq : (φ₂ ∘ fun z (q : S₂) ↦ z q.1) = (Pprod.freqEstimator ⟨k₂, v₂⟩) ∘ uncurry := by
+  have hφ₂_eq : (φ₂ ∘ fun z (q : S₂) ↦ z q.val) = (Pprod.freqEstimator ⟨k₂, v₂⟩) ∘ uncurry := by
     ext z; dsimp [φ₂, Pprod, uncurry, BasisPureLDPProtocol.freqEstimator]
     simp only [supportIndicator_productPureLDPProtocol]; rfl
   rw [hφ₁_eq, hφ₂_eq] at hcomp

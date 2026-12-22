@@ -266,49 +266,53 @@ private noncomputable def homAlgebraCyclesComp (X Y Z : 𝒞.CohomologyQuiver) :
       (𝒞.homAlgebra X.obj Y.obj).cycles →ₗ[R] (𝒞.homAlgebra X.obj Z.obj).Cohomology :=
   let dXZ := 𝒞.homAlgebra X.obj Z.obj
   LinearMap.mk₂ R
-    (fun g f ↦ dXZ.cohomologyClass (𝒞.comp_mem_homAlgebra_cycles g.2 f.2))
+    (fun g f ↦ dXZ.cohomologyClass (𝒞.comp_mem_homAlgebra_cycles g.property f.property))
     (fun g g' f ↦ by
-      have h := dXZ.cohomologyClass_add (𝒞.comp_mem_homAlgebra_cycles g.2 f.2)
-        (𝒞.comp_mem_homAlgebra_cycles g'.2 f.2)
+      have h := dXZ.cohomologyClass_add (𝒞.comp_mem_homAlgebra_cycles g.property f.property)
+        (𝒞.comp_mem_homAlgebra_cycles g'.property f.property)
       rw [← h]
       exact dXZ.cohomologyClass_congr _ _
-        (LinearMap.map_add₂ (𝒞.comp X.obj Y.obj Z.obj) g.1 g'.1 f.1))
+        (LinearMap.map_add₂ (𝒞.comp X.obj Y.obj Z.obj) g.val g'.val f.val))
     (fun r g f ↦ by
-      have h := dXZ.cohomologyClass_smul r (𝒞.comp_mem_homAlgebra_cycles g.2 f.2)
+      have h := dXZ.cohomologyClass_smul r (𝒞.comp_mem_homAlgebra_cycles g.property f.property)
       rw [← h]
       exact dXZ.cohomologyClass_congr _ _
-        (LinearMap.map_smul₂ (𝒞.comp X.obj Y.obj Z.obj) r g.1 f.1))
+        (LinearMap.map_smul₂ (𝒞.comp X.obj Y.obj Z.obj) r g.val f.val))
     (fun g f f' ↦ by
-      have h := dXZ.cohomologyClass_add (𝒞.comp_mem_homAlgebra_cycles g.2 f.2)
-        (𝒞.comp_mem_homAlgebra_cycles g.2 f'.2)
+      have h := dXZ.cohomologyClass_add (𝒞.comp_mem_homAlgebra_cycles g.property f.property)
+        (𝒞.comp_mem_homAlgebra_cycles g.property f'.property)
       rw [← h]
-      exact dXZ.cohomologyClass_congr _ _ (map_add (𝒞.comp X.obj Y.obj Z.obj g.1) f.1 f'.1))
+      exact dXZ.cohomologyClass_congr _ _
+        (map_add (𝒞.comp X.obj Y.obj Z.obj g.val) f.val f'.val))
     (fun r g f ↦ by
-      have h := dXZ.cohomologyClass_smul r (𝒞.comp_mem_homAlgebra_cycles g.2 f.2)
+      have h := dXZ.cohomologyClass_smul r (𝒞.comp_mem_homAlgebra_cycles g.property f.property)
       rw [← h]
-      exact dXZ.cohomologyClass_congr _ _ (map_smul (𝒞.comp X.obj Y.obj Z.obj g.1) r f.1))
+      exact dXZ.cohomologyClass_congr _ _
+        (map_smul (𝒞.comp X.obj Y.obj Z.obj g.val) r f.val))
 
 private theorem homAlgebraCyclesComp_boundaries_left (X Y Z : 𝒞.CohomologyQuiver) :
     (𝒞.homAlgebra Y.obj Z.obj).boundariesInCycles ≤
       LinearMap.ker (𝒞.homAlgebraCyclesComp X Y Z) :=
   fun g hg ↦ LinearMap.mem_ker.2 <| LinearMap.ext fun f ↦ by
-    change (𝒞.homAlgebra X.obj Z.obj).cohomologyClass (𝒞.comp_mem_homAlgebra_cycles g.2 f.2) = 0
+    change (𝒞.homAlgebra X.obj Z.obj).cohomologyClass
+      (𝒞.comp_mem_homAlgebra_cycles g.property f.property) = 0
     rw [(𝒞.homAlgebra X.obj Z.obj).cohomologyClass_eq_zero_iff, 𝒞.homAlgebra_boundaries]
     have hg' : (g : homModule (R := R) Y.obj Z.obj) ∈
         LinearMap.range (𝒞.homDifferential Y.obj Z.obj) := by
       rwa [(𝒞.homAlgebra Y.obj Z.obj).mem_boundariesInCycles, 𝒞.homAlgebra_boundaries] at hg
-    exact 𝒞.comp_mem_range_homDifferential_of_left hg' (𝒞.mem_homAlgebra_cycles.1 f.2)
+    exact 𝒞.comp_mem_range_homDifferential_of_left hg' (𝒞.mem_homAlgebra_cycles.1 f.property)
 
 private theorem homAlgebraCyclesComp_boundaries_right (X Y Z : 𝒞.CohomologyQuiver) :
     (𝒞.homAlgebra X.obj Y.obj).boundariesInCycles ≤
       LinearMap.ker (𝒞.homAlgebraCyclesComp X Y Z).flip :=
   fun f hf ↦ LinearMap.mem_ker.2 <| LinearMap.ext fun g ↦ by
-    change (𝒞.homAlgebra X.obj Z.obj).cohomologyClass (𝒞.comp_mem_homAlgebra_cycles g.2 f.2) = 0
+    change (𝒞.homAlgebra X.obj Z.obj).cohomologyClass
+      (𝒞.comp_mem_homAlgebra_cycles g.property f.property) = 0
     rw [(𝒞.homAlgebra X.obj Z.obj).cohomologyClass_eq_zero_iff, 𝒞.homAlgebra_boundaries]
     have hf' : (f : homModule (R := R) X.obj Y.obj) ∈
         LinearMap.range (𝒞.homDifferential X.obj Y.obj) := by
       rwa [(𝒞.homAlgebra X.obj Y.obj).mem_boundariesInCycles, 𝒞.homAlgebra_boundaries] at hf
-    exact 𝒞.comp_mem_range_homDifferential_of_right (𝒞.mem_homAlgebra_cycles.1 g.2) hf'
+    exact 𝒞.comp_mem_range_homDifferential_of_right (𝒞.mem_homAlgebra_cycles.1 g.property) hf'
 
 /-- Bilinear binary composition on Hom cohomology modules of `𝒞`: sends `[g] ∈ H*(Y, Z)` and
 `[f] ∈ H*(X, Y)` to `[g ∘ f] ∈ H*(X, Z)`. -/

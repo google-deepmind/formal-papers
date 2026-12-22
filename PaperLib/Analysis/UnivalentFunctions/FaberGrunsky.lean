@@ -27,6 +27,11 @@ $f \in \mathcal{S}$ (`Complex.IsSchlicht`) on `Metric.ball (0 : ℂ) 1`:
   `Complex.invSchlichtLaurentCoeff_zero`, `Complex.invSchlichtLaurentCoeff_one`,
   `Complex.hasSum_inv_schlicht`, `Complex.invSchlichtLaurentCoeff_eq_neg_grunskyCoeff`,
   `Complex.faberPoly_inv_schlicht_hasSum`, `Complex.grunskyCoeff_faberPoly_inv_schlicht`.
+
+## References
+
+* Milutin Obradović, Nikola Tuneski, *Improvements of certain results of the class $\mathcal{S}$
+  of univalent functions*, arXiv:2411.13102 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -40,6 +40,11 @@ concrete positive and sharpness witnesses.
   `HasDerivAt.lhopital_zero_right_sharpness_drop_numerator_tendsto`,
   `Filter.stolz_cesaro_converse_sharpness_ratio_one`: positive oscillating witness and hypothesis
   sharpness counterexamples.
+
+## References
+
+* Mohammed Alyaseen, Nikolay Atanasov, Jorge Cortés, *Continuity and Boundedness of Minimum-Norm
+  CBF-Safe Controllers*, arXiv:2306.07398 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

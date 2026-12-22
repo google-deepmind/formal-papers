@@ -76,6 +76,8 @@ prime-cutoff independence, and the `2k`-th moment bound for prime linear combina
 - A. J. Harper, *Moments of random multiplicative functions, I: Low moments, better than
   squareroot cancellation, and critical multiplicative chaos*, Forum Math. Pi 8 (2020), e1,
   `doi:10.1017/fmp.2019.7`.
+* Seth Hardy, *Bounds for Exponential Sums With Random Multiplicative Coefficients*,
+  arXiv:2401.16256 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -633,10 +635,10 @@ theorem iIndepFun_primes_indepFun_finset {Ω : Type*} [MeasurableSpace Ω] {P : 
     (hmeas : ∀ p : Nat.Primes, AEMeasurable (f p.val) P)
     {S₁ S₂ : Finset ℕ} (hS₁ : ∀ p ∈ S₁, p.Prime) (hS₂ : ∀ p ∈ S₂, p.Prime)
     (hdisj : Disjoint S₁ S₂) :
-    IndepFun (fun ω (p : S₁) ↦ f p.1 ω) (fun ω (p : S₂) ↦ f p.1 ω) P := by
+    IndepFun (fun ω (p : S₁) ↦ f p.val ω) (fun ω (p : S₂) ↦ f p.val ω) P := by
   classical
-  let emb₁ : S₁ → Nat.Primes := fun p ↦ ⟨p.1, hS₁ p.1 p.2⟩
-  let emb₂ : S₂ → Nat.Primes := fun p ↦ ⟨p.1, hS₂ p.1 p.2⟩
+  let emb₁ : S₁ → Nat.Primes := fun p ↦ ⟨p.val, hS₁ p.val p.property⟩
+  let emb₂ : S₂ → Nat.Primes := fun p ↦ ⟨p.val, hS₂ p.val p.property⟩
   let T₁ : Finset Nat.Primes := S₁.attach.image emb₁
   let T₂ : Finset Nat.Primes := S₂.attach.image emb₂
   have hdisjT : Disjoint T₁ T₂ := by
@@ -646,8 +648,8 @@ theorem iIndepFun_primes_indepFun_finset {Ω : Type*} [MeasurableSpace Ω] {P : 
     rw [Finset.mem_image] at hp₁ hp₂
     rcases hp₁ with ⟨a, _, rfl⟩
     rcases hp₂ with ⟨b, _, hba⟩
-    have hab : b.1 = a.1 := congrArg (fun x : Nat.Primes ↦ x.val) hba
-    exact Finset.disjoint_left.mp hdisj a.2 (hab ▸ b.2)
+    have hab : b.val = a.val := congrArg (fun x : Nat.Primes ↦ x.val) hba
+    exact Finset.disjoint_left.mp hdisj a.property (hab ▸ b.property)
   have hindT := hindep.indepFun_finset₀ T₁ T₂ hdisjT hmeas
   let φ₁ : (T₁ → ℂ) → (S₁ → ℂ) := fun g p ↦
     g ⟨emb₁ p, Finset.mem_image.mpr ⟨p, Finset.mem_attach _ _, rfl⟩⟩
@@ -662,12 +664,12 @@ private lemma iIndepFun_primes_hasLaw_finset {Ω : Type*} [MeasurableSpace Ω] {
     (hindep : iIndepFun (fun p : Nat.Primes ↦ f p.val) P)
     (hlaw : ∀ p : Nat.Primes, HasLaw (f p.val) μ P)
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
-    HasLaw (fun ω (p : S) ↦ f p.1 ω) (Measure.pi fun _ : S ↦ μ) P := by
-  let emb : S → Nat.Primes := fun p ↦ ⟨p.1, hS p.1 p.2⟩
+    HasLaw (fun ω (p : S) ↦ f p.val ω) (Measure.pi fun _ : S ↦ μ) P := by
+  let emb : S → Nat.Primes := fun p ↦ ⟨p.val, hS p.val p.property⟩
   have hemb : Function.Injective emb := fun p q h ↦
     Subtype.ext (congrArg (fun x : Nat.Primes ↦ x.val) h)
-  have hind : iIndepFun (fun p : S ↦ f p.1) P := hindep.precomp hemb
-  have hmeas : ∀ p : S, AEMeasurable (f p.1) P := fun p ↦ (hlaw (emb p)).aemeasurable
+  have hind : iIndepFun (fun p : S ↦ f p.val) P := hindep.precomp hemb
+  have hmeas : ∀ p : S, AEMeasurable (f p.val) P := fun p ↦ (hlaw (emb p)).aemeasurable
   refine ⟨AEMeasurable.of_eval hmeas, ?_⟩
   rw [(iIndepFun_iff_map_fun_eq_pi_map hmeas).mp hind]
   congr 1
@@ -698,7 +700,7 @@ theorem IsSteinhausRMF.map_mul (hf : IsSteinhausRMF f P) (ω : Ω) {m n : ℕ}
       ∏ p ∈ m.primeFactors ∪ n.primeFactors,
         ((f p ω) ^ (m.factorization p) * (f p ω) ^ (n.factorization p)) := by
     refine Finset.prod_congr rfl fun p _ ↦ ?_
-    rw [Nat.factorization_mul hm0 hn0, Finsupp.add_apply, pow_add]
+    rw [Nat.factorization_mul hm0 hn0, add_apply, pow_add]
   rw [h1, Finset.prod_mul_distrib]
   congr 1
   · refine (Finset.prod_subset Finset.subset_union_left ?_).symm
@@ -770,14 +772,14 @@ theorem IsSteinhausRMF.conj (hf : IsSteinhausRMF f P) :
 theorem IsSteinhausRMF.indepFun_finset_primes (hf : IsSteinhausRMF f P)
     {S₁ S₂ : Finset ℕ} (hS₁ : ∀ p ∈ S₁, p.Prime) (hS₂ : ∀ p ∈ S₂, p.Prime)
     (hdisj : Disjoint S₁ S₂) :
-    IndepFun (fun ω (p : S₁) ↦ f p.1 ω) (fun ω (p : S₂) ↦ f p.1 ω) P :=
+    IndepFun (fun ω (p : S₁) ↦ f p.val ω) (fun ω (p : S₂) ↦ f p.val ω) P :=
   iIndepFun_primes_indepFun_finset hf.iIndepFun_primes
     (fun p ↦ (hf.hasLaw_prime p).aemeasurable) hS₁ hS₂ hdisj
 
 /-- Joint product law of a Steinhaus RMF restricted to any finite set of primes. -/
 theorem IsSteinhausRMF.hasLaw_finset_primes (hf : IsSteinhausRMF f P) [IsProbabilityMeasure P]
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
-    HasLaw (fun ω (p : S) ↦ f p.1 ω) (Measure.pi fun _ : S ↦ steinhausMeasure) P :=
+    HasLaw (fun ω (p : S) ↦ f p.val ω) (Measure.pi fun _ : S ↦ steinhausMeasure) P :=
   iIndepFun_primes_hasLaw_finset hf.iIndepFun_primes hf.hasLaw_prime hS
 
 /-- Mutual independence of an injectively indexed family of prime values of a Steinhaus RMF. -/
@@ -825,11 +827,11 @@ private lemma IsSteinhausRMF.integral_prod_prime_pow_mul_conj_pow
       if ∀ p ∈ S, a p = b p then 1 else 0 := by
   classical
   let ι := S
-  let emb : ι → Nat.Primes := fun p ↦ ⟨p.1, hS p.1 p.2⟩
+  let emb : ι → Nat.Primes := fun p ↦ ⟨p.val, hS p.val p.property⟩
   have hemb : Function.Injective emb := fun p q h ↦
     Subtype.ext (congrArg (fun x : Nat.Primes ↦ x.val) h)
   have hind : iIndepFun (fun p : ι ↦ f (emb p).val) P := hf.iIndepFun_primes.precomp hemb
-  let g : ι → ℂ → ℂ := fun p z ↦ z ^ (a p.1) * (starRingEnd ℂ z) ^ (b p.1)
+  let g : ι → ℂ → ℂ := fun p z ↦ z ^ (a p.val) * (starRingEnd ℂ z) ^ (b p.val)
   have hprod_eq : ∀ ω,
       (∏ p ∈ S, (f p ω) ^ (a p) * (starRingEnd ℂ (f p ω)) ^ (b p)) =
         ∏ p : ι, g p (f (emb p).val ω) := fun ω ↦ by
@@ -839,7 +841,7 @@ private lemma IsSteinhausRMF.integral_prod_prime_pow_mul_conj_pow
     (fun p ↦ (hf.hasLaw_prime (emb p)).aemeasurable)
     (fun p ↦ (by fun_prop : Continuous (g p)).aestronglyMeasurable)]
   have hfactor : ∀ p : ι,
-      ∫ ω, g p (f (emb p).val ω) ∂P = if a p.1 = b p.1 then 1 else 0 := fun p ↦ by
+      ∫ ω, g p (f (emb p).val ω) ∂P = if a p.val = b p.val then 1 else 0 := fun p ↦ by
     have hlaw := hf.hasLaw_prime (emb p)
     have hcomp := hlaw.integral_comp (by fun_prop : Continuous (g p)).aestronglyMeasurable
     simpa [g, Function.comp_def] using hcomp.trans (integral_pow_mul_conj_pow_steinhausMeasure _ _)
@@ -847,7 +849,7 @@ private lemma IsSteinhausRMF.integral_prod_prime_pow_mul_conj_pow
   by_cases hall : ∀ p ∈ S, a p = b p
   · rw [ite_eq_left hall]
     refine Finset.prod_eq_one fun p _ ↦ ?_
-    rw [ite_eq_left (hall p.1 p.2)]
+    rw [ite_eq_left (hall p.val p.property)]
   · rw [ite_eq_right hall]
     push Not at hall
     rcases hall with ⟨p, hp, hne⟩
@@ -1287,14 +1289,14 @@ theorem IsRademacherRMF.ae_norm_le_one (hf : IsRademacherRMF f P) (n : ℕ) :
 theorem IsRademacherRMF.indepFun_finset_primes (hf : IsRademacherRMF f P)
     {S₁ S₂ : Finset ℕ} (hS₁ : ∀ p ∈ S₁, p.Prime) (hS₂ : ∀ p ∈ S₂, p.Prime)
     (hdisj : Disjoint S₁ S₂) :
-    IndepFun (fun ω (p : S₁) ↦ f p.1 ω) (fun ω (p : S₂) ↦ f p.1 ω) P :=
+    IndepFun (fun ω (p : S₁) ↦ f p.val ω) (fun ω (p : S₂) ↦ f p.val ω) P :=
   iIndepFun_primes_indepFun_finset hf.iIndepFun_primes
     (fun p ↦ (hf.hasLaw_prime p).aemeasurable) hS₁ hS₂ hdisj
 
 /-- Joint product law of a Rademacher RMF restricted to any finite set of primes. -/
 theorem IsRademacherRMF.hasLaw_finset_primes (hf : IsRademacherRMF f P) [IsProbabilityMeasure P]
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
-    HasLaw (fun ω (p : S) ↦ f p.1 ω)
+    HasLaw (fun ω (p : S) ↦ f p.val ω)
       (Measure.pi fun _ : S ↦ TauCeti.Probability.rademacherMeasure.map (Complex.ofReal : ℝ → ℂ))
       P :=
   iIndepFun_primes_hasLaw_finset hf.iIndepFun_primes hf.hasLaw_prime hS
@@ -1379,11 +1381,11 @@ theorem IsRademacherRMF.integral_mul_conj
       rw [h1, h2, ← Finset.prod_mul_distrib]
     simp_rw [hrew]
     let ι := S
-    let emb : ι → Nat.Primes := fun p ↦ ⟨p.1, hS p.1 p.2⟩
+    let emb : ι → Nat.Primes := fun p ↦ ⟨p.val, hS p.val p.property⟩
     have hemb : Function.Injective emb := fun p q h ↦
       Subtype.ext (congrArg (fun x : Nat.Primes ↦ x.val) h)
     have hind : iIndepFun (fun p : ι ↦ f (emb p).val) P := hf.iIndepFun_primes.precomp hemb
-    let g : ι → ℂ → ℂ := fun p z ↦ z ^ (a p.1) * (starRingEnd ℂ z) ^ (b p.1)
+    let g : ι → ℂ → ℂ := fun p z ↦ z ^ (a p.val) * (starRingEnd ℂ z) ^ (b p.val)
     have hcoe : ∀ ω,
         (∏ p ∈ S, (f p ω) ^ (a p) * (starRingEnd ℂ (f p ω)) ^ (b p)) =
           ∏ p : ι, g p (f (emb p).val ω) := fun ω ↦ by
@@ -1393,13 +1395,13 @@ theorem IsRademacherRMF.integral_mul_conj
       (fun p ↦ (hf.hasLaw_prime (emb p)).aemeasurable)
       (fun p ↦ (by fun_prop : Continuous (g p)).aestronglyMeasurable)]
     have hfactor : ∀ p : ι,
-        ∫ ω, g p (f (emb p).val ω) ∂P = if Even (a p.1 + b p.1) then 1 else 0 := fun p ↦ by
+        ∫ ω, g p (f (emb p).val ω) ∂P = if Even (a p.val + b p.val) then 1 else 0 := fun p ↦ by
       have hlaw := hf.hasLaw_prime (emb p)
       have hcomp := hlaw.integral_comp (by fun_prop : Continuous (g p)).aestronglyMeasurable
       simpa [g, Function.comp_def] using
         hcomp.trans (integral_pow_mul_conj_pow_rademacherComplex _ _)
     simp_rw [hfactor]
-    have hmn_iff : m = n ↔ ∀ p : ι, Even (a p.1 + b p.1) := by
+    have hmn_iff : m = n ↔ ∀ p : ι, Even (a p.val + b p.val) := by
       constructor
       · rintro rfl p
         dsimp [a, b]
@@ -1422,7 +1424,7 @@ theorem IsRademacherRMF.integral_mul_conj
       refine Finset.prod_eq_one fun p _ ↦ ?_
       rw [ite_eq_left (hmn_iff.mp hmn p)]
     · rw [ite_eq_right (fun h ↦ hmn h.1)]
-      have hnot : ∃ p : ι, ¬ Even (a p.1 + b p.1) := by
+      have hnot : ∃ p : ι, ¬ Even (a p.val + b p.val) := by
         by_contra hall
         push Not at hall
         exact hmn (hmn_iff.mpr hall)

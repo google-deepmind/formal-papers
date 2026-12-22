@@ -27,6 +27,12 @@ subspace embeddings of `PiLp p (fun _ : Fin (n + 1) ↦ 𝕜)` and `C₀(ℕ, �
   `C₀(ℕ, 𝕜)` into `c0SumLp 𝕜 p`.
 - `NormedSpace.nonempty_c0SumLp_stabilize`: Pełczyński stabilization
   `c0SumLp 𝕜 p ≃L[𝕜] C0DirectSum 𝕜 (fun _ : ℕ ↦ c0SumLp 𝕜 p)`.
+
+## References
+
+* Sanne ter Horst, Niels Jakob Laustsen, *Equivalence after extension and Schur coupling for
+  Fredholm operators on Banach spaces*, arXiv:2210.16926 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

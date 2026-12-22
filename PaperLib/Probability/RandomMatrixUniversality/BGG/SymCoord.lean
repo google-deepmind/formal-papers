@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import PaperLib.Probability.RandomMatrixUniversality.DysonAiryEdge
 public import PaperLib.Probability.RandomMatrixUniversality.BGG.MomentMatching
+public import PaperLib.Probability.RandomMatrixUniversality.BGG.WignerReduction
 
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -33,6 +34,100 @@ open scoped ENNReal NNReal Matrix
 
 namespace ProbabilityTheory
 
+/-! ### Measure-preserving split between `Upper N → ℝ` and `SymCoord N` -/
+
+/-- Measurable equivalence splitting upper-triangular coordinates into diagonal and strict-upper
+coordinates. -/
+def upperEquivSymCoord (N : ℕ) :
+    ({ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) ≃ᵐ
+      (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ) :=
+  (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ)
+      (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1 = p.val.2)).trans
+    (MeasurableEquiv.prodCongr
+      (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ)
+        { toFun := fun p ↦ p.val.val.1
+          invFun := fun i ↦ ⟨⟨(i, i), le_rfl⟩, rfl⟩
+          left_inv := fun ⟨⟨⟨i, j⟩, hij⟩, heq⟩ ↦ by
+            dsimp at heq; subst heq; rfl
+          right_inv := fun _ ↦ rfl })
+      (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ)
+        { toFun := fun p ↦ ⟨p.val.val, lt_of_le_of_ne p.val.property p.property⟩
+          invFun := fun q ↦ ⟨⟨q.val, q.property.le⟩, q.property.ne⟩
+          left_inv := fun _ ↦ rfl
+          right_inv := fun _ ↦ rfl }))
+
+/-- Definitional expansion of `ProbabilityTheory.upperEquivSymCoord`. -/
+theorem upperEquivSymCoord_def (N : ℕ) :
+    upperEquivSymCoord N =
+      (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ)
+          (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1 = p.val.2)).trans
+        (MeasurableEquiv.prodCongr
+          (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ)
+            { toFun := fun p ↦ p.val.val.1
+              invFun := fun i ↦ ⟨⟨(i, i), le_rfl⟩, rfl⟩
+              left_inv := fun ⟨⟨⟨i, j⟩, hij⟩, heq⟩ ↦ by
+                dsimp at heq; subst heq; rfl
+              right_inv := fun _ ↦ rfl })
+          (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ)
+            { toFun := fun p ↦ ⟨p.val.val, lt_of_le_of_ne p.val.property p.property⟩
+              invFun := fun q ↦ ⟨⟨q.val, q.property.le⟩, q.property.ne⟩
+              left_inv := fun _ ↦ rfl
+              right_inv := fun _ ↦ rfl })) := (rfl)
+
+/-- Action of `upperEquivSymCoord` on an upper-triangular coordinate vector. -/
+theorem upperEquivSymCoord_apply {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    upperEquivSymCoord N x = (fun i ↦ x ⟨(i, i), le_rfl⟩, fun p ↦ x ⟨p.val, p.property.le⟩) := by
+  rfl
+
+private lemma upperEquivSymCoord_symm_diag {N : ℕ}
+    (c : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) (i : Fin N) :
+    (upperEquivSymCoord N).symm c ⟨(i, i), le_rfl⟩ = c.1 i := by
+  have h := congr_fun (congr_arg Prod.fst ((upperEquivSymCoord N).apply_symm_apply c)) i
+  rwa [upperEquivSymCoord_apply] at h
+
+private lemma upperEquivSymCoord_symm_lt {N : ℕ}
+    (c : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ))
+    (p : {ij : Fin N × Fin N // ij.1 < ij.2}) :
+    (upperEquivSymCoord N).symm c ⟨p.val, p.property.le⟩ = c.2 p := by
+  have h := congr_fun (congr_arg Prod.snd ((upperEquivSymCoord N).apply_symm_apply c)) p
+  rwa [upperEquivSymCoord_apply] at h
+
+private lemma upperEquivSymCoord_symm_add {N : ℕ}
+    (a b : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
+    (upperEquivSymCoord N).symm (a + b) =
+      (upperEquivSymCoord N).symm a + (upperEquivSymCoord N).symm b := by
+  apply (upperEquivSymCoord N).injective
+  rw [MeasurableEquiv.apply_symm_apply, upperEquivSymCoord_apply]
+  ext i <;> simp [upperEquivSymCoord_symm_diag, upperEquivSymCoord_symm_lt]
+
+private lemma upperEquivSymCoord_symm_smul {N : ℕ} (r : ℝ)
+    (a : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
+    (upperEquivSymCoord N).symm (r • a) = r • (upperEquivSymCoord N).symm a := by
+  apply (upperEquivSymCoord N).injective
+  rw [MeasurableEquiv.apply_symm_apply, upperEquivSymCoord_apply]
+  ext i <;> simp [upperEquivSymCoord_symm_diag, upperEquivSymCoord_symm_lt]
+
+/-- `upperEquivSymCoord N` preserves Lebesgue volume. -/
+theorem measurePreserving_upperEquivSymCoord_volume (N : ℕ) :
+    MeasurePreserving (upperEquivSymCoord N) volume volume := by
+  rw [upperEquivSymCoord_def]
+  have h1 := measurePreserving_piEquivPiSubtypeProd
+    (fun _ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ (volume : Measure ℝ))
+    (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1 = p.val.2)
+  have h2 := measurePreserving_piCongrLeft (fun _ : Fin N ↦ (volume : Measure ℝ))
+    { toFun := fun p : {p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // p.val.1 = p.val.2} ↦ p.val.val.1
+      invFun := fun i ↦ ⟨⟨(i, i), le_rfl⟩, rfl⟩
+      left_inv := fun ⟨⟨⟨i, j⟩, hij⟩, heq⟩ ↦ by dsimp at heq; subst heq; rfl
+      right_inv := fun _ ↦ rfl }
+  have h3 := measurePreserving_piCongrLeft
+    (fun _ : {ij : Fin N × Fin N // ij.1 < ij.2} ↦ (volume : Measure ℝ))
+    { toFun := fun p : {p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // ¬p.val.1 = p.val.2} ↦
+        ⟨p.val.val, lt_of_le_of_ne p.val.property p.property⟩
+      invFun := fun q ↦ ⟨⟨q.val, q.property.le⟩, q.property.ne⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  exact (h2.prod h3).comp h1
+
 /-! ### Real symmetric coordinate space and trace identities -/
 
 /-- Reconstruct a real symmetric `N × N` matrix from its diagonal coordinates `c.1 : Fin N → ℝ`
@@ -40,10 +135,7 @@ and strict-upper coordinates `c.2 : {ij : Fin N × Fin N // ij.1 < ij.2} → ℝ
 def realSymOfCoord {N : ℕ}
     (c : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
     Matrix (Fin N) (Fin N) ℝ :=
-  Matrix.of fun i j ↦
-    if h : i = j then c.1 i
-    else if hlt : i < j then c.2 ⟨(i, j), hlt⟩
-    else c.2 ⟨(j, i), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩
+  realSymMatrixOfUpper ((upperEquivSymCoord N).symm c)
 
 /-- Definitional expansion of `ProbabilityTheory.realSymOfCoord`. -/
 theorem realSymOfCoord_def {N : ℕ}
@@ -52,74 +144,64 @@ theorem realSymOfCoord_def {N : ℕ}
       Matrix.of fun i j ↦
         if h : i = j then c.1 i
         else if hlt : i < j then c.2 ⟨(i, j), hlt⟩
-        else c.2 ⟨(j, i), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩ := (rfl)
+        else c.2 ⟨(j, i), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩ := by
+  ext i j
+  rw [realSymOfCoord, Matrix.of_apply]
+  rcases lt_trichotomy i j with hlt | rfl | hgt
+  · simp only [hlt.ne, hlt, ↓reduceDIte]
+    rw [realSymMatrixOfUpper_apply_of_le _ hlt.le, upperEquivSymCoord_symm_lt c ⟨(i, j), hlt⟩]
+  · simp only [↓reduceDIte]
+    rw [realSymMatrixOfUpper_apply_of_le _ le_rfl, upperEquivSymCoord_symm_diag]
+  · simp only [hgt.ne', not_lt.mpr hgt.le, ↓reduceDIte]
+    rw [realSymMatrixOfUpper_apply_of_gt _ hgt, upperEquivSymCoord_symm_lt c ⟨(j, i), hgt⟩]
 
 /-- Extract diagonal and strict-upper coordinates of a real `N × N` matrix. -/
 def symCoordOfReal {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) :
     (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ) :=
-  (fun i ↦ A i i, fun p ↦ A p.1.1 p.1.2)
+  upperEquivSymCoord N (realUpperCoordOfReal A)
 
 /-- Definitional expansion of `ProbabilityTheory.symCoordOfReal`. -/
 theorem symCoordOfReal_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) :
-    symCoordOfReal A = (fun i ↦ A i i, fun p ↦ A p.1.1 p.1.2) := (rfl)
+    symCoordOfReal A = (fun i ↦ A i i, fun p ↦ A p.val.1 p.val.2) := by
+  rw [symCoordOfReal, upperEquivSymCoord_apply, realUpperCoordOfReal_def]
 
 /-- Every matrix constructed by `realSymOfCoord` is symmetric (`IsHermitian` over `ℝ`). -/
 theorem isHermitian_realSymOfCoord {N : ℕ}
     (c : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
-    (realSymOfCoord c).IsHermitian := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, star_trivial, realSymOfCoord_def, Matrix.of_apply]
-  rcases lt_trichotomy i j with hlt | rfl | hgt
-  · have hne1 : j ≠ i := hlt.ne'
-    have hne2 : i ≠ j := hlt.ne
-    have hnot : ¬j < i := not_lt.mpr hlt.le
-    simp only [hne1, hne2, hlt, hnot, ↓reduceDIte]
-  · simp only [↓reduceDIte]
-  · have hne1 : j ≠ i := hgt.ne
-    have hne2 : i ≠ j := hgt.ne'
-    have hnot : ¬i < j := not_lt.mpr hgt.le
-    simp only [hne1, hne2, hgt, hnot, ↓reduceDIte]
+    (realSymOfCoord c).IsHermitian :=
+  isHermitian_realSymMatrixOfUpper ((upperEquivSymCoord N).symm c)
 
 /-- `symCoordOfReal` is a left inverse of `realSymOfCoord`. -/
 @[simp] theorem symCoordOfReal_realSymOfCoord {N : ℕ}
     (c : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
     symCoordOfReal (realSymOfCoord c) = c := by
-  ext i
-  · simp [symCoordOfReal_def, realSymOfCoord_def]
-  · simp only [symCoordOfReal_def, realSymOfCoord_def, Matrix.of_apply]
-    have hne : i.1.1 ≠ i.1.2 := i.2.ne
-    simp only [hne, i.2, ↓reduceDIte]
+  simp [symCoordOfReal, realSymOfCoord]
 
 /-- `realSymOfCoord` is a left inverse of `symCoordOfReal` on symmetric matrices. -/
 theorem realSymOfCoord_symCoordOfReal {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ}
     (hA : A.IsHermitian) :
     realSymOfCoord (symCoordOfReal A) = A := by
-  ext i j
-  simp only [realSymOfCoord_def, symCoordOfReal_def, Matrix.of_apply]
-  rcases lt_trichotomy i j with hlt | rfl | hgt
-  · simp only [hlt.ne, hlt, ↓reduceDIte]
-  · simp only [↓reduceDIte]
-  · simp only [hgt.ne', not_lt.mpr hgt.le, ↓reduceDIte]
-    have := congr_fun (congr_fun hA i) j
-    simpa [Matrix.conjTranspose_apply] using this
+  simp [realSymOfCoord, symCoordOfReal, realSymMatrixOfUpper_realUpperCoordOfReal hA]
 
 /-- `realSymOfCoord` is linear. -/
 theorem realSymOfCoord_add {N : ℕ}
     (a b : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
     realSymOfCoord (a + b) = realSymOfCoord a + realSymOfCoord b := by
-  ext i j
-  simp only [realSymOfCoord_def, Matrix.of_apply, Matrix.add_apply, Prod.fst_add, Prod.snd_add,
-    Pi.add_apply]
-  split_ifs <;> rfl
+  rw [realSymOfCoord, upperEquivSymCoord_symm_add, realSymMatrixOfUpper_add]
+  rfl
 
 /-- `realSymOfCoord` commutes with scalar multiplication. -/
 theorem realSymOfCoord_smul {N : ℕ} (r : ℝ)
     (a : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
     realSymOfCoord (r • a) = r • realSymOfCoord a := by
-  ext i j
-  simp only [realSymOfCoord_def, Matrix.of_apply, Matrix.smul_apply, Prod.smul_fst, Prod.smul_snd,
-    Pi.smul_apply, smul_eq_mul]
-  split_ifs <;> rfl
+  rw [realSymOfCoord, upperEquivSymCoord_symm_smul, realSymMatrixOfUpper_smul]
+  rfl
+
+/-- `symMatrixOfUpper x` is the complexification of `realSymOfCoord (upperEquivSymCoord N x)`. -/
+theorem symMatrixOfUpper_eq_map_realSymOfCoord {N : ℕ}
+    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
+    symMatrixOfUpper x = (realSymOfCoord (upperEquivSymCoord N x)).map Complex.ofReal := by
+  rw [realSymOfCoord, MeasurableEquiv.symm_apply_apply, map_ofReal_realSymMatrixOfUpper]
 
 /-- Exact trace of the product of two real symmetric matrices in coordinates. -/
 theorem trace_mul_realSymOfCoord {N : ℕ}
@@ -127,86 +209,8 @@ theorem trace_mul_realSymOfCoord {N : ℕ}
     (realSymOfCoord a * realSymOfCoord b).trace =
       (∑ i : Fin N, a.1 i * b.1 i) +
       2 * ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, a.2 p * b.2 p := by
-  have hsym (i j : Fin N) :
-      realSymOfCoord a i j * realSymOfCoord b j i =
-        if h : i = j then a.1 i * b.1 i
-        else if hlt : i < j then a.2 ⟨(i, j), hlt⟩ * b.2 ⟨(i, j), hlt⟩
-        else a.2 ⟨(j, i), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩ *
-          b.2 ⟨(j, i), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩ := by
-    simp only [realSymOfCoord_def, Matrix.of_apply]
-    rcases lt_trichotomy i j with hlt | rfl | hgt
-    · simp only [hlt.ne, hlt.ne', hlt, not_lt.mpr hlt.le, ↓reduceDIte]
-    · simp only [↓reduceDIte]
-    · simp only [hgt.ne, hgt.ne', hgt, not_lt.mpr hgt.le, ↓reduceDIte]
-  rw [Matrix.trace]
-  simp_rw [Matrix.diag_apply, Matrix.mul_apply, hsym]
-  rw [← Finset.sum_product', Finset.univ_product_univ]
-  have hpart : (Finset.univ : Finset (Fin N × Fin N)) =
-      (Finset.univ.filter fun x : Fin N × Fin N ↦ x.1 = x.2) ∪
-      ((Finset.univ.filter fun x : Fin N × Fin N ↦ x.1 < x.2) ∪
-       (Finset.univ.filter fun x : Fin N × Fin N ↦ x.2 < x.1)) := by
-    ext ⟨i, j⟩
-    simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and, true_iff]
-    rcases lt_trichotomy i j with h | h | h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inl h
-    · exact Or.inr (Or.inr h)
-  have hd1 : Disjoint (Finset.univ.filter fun x : Fin N × Fin N ↦ x.1 = x.2)
-      ((Finset.univ.filter fun x : Fin N × Fin N ↦ x.1 < x.2) ∪
-       (Finset.univ.filter fun x : Fin N × Fin N ↦ x.2 < x.1)) := by
-    rw [Finset.disjoint_left]
-    intro ⟨i, j⟩ h1 h2
-    simp only [Finset.mem_filter, Finset.mem_union, Finset.mem_univ, true_and] at h1 h2
-    rcases h2 with h | h <;> exact (h.ne (by omega))
-  have hd2 : Disjoint (Finset.univ.filter fun x : Fin N × Fin N ↦ x.1 < x.2)
-      (Finset.univ.filter fun x : Fin N × Fin N ↦ x.2 < x.1) := by
-    rw [Finset.disjoint_left]
-    intro ⟨i, j⟩ h1 h2
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
-    exact lt_asymm h1 h2
-  conv_lhs => rw [hpart]
-  rw [Finset.sum_union hd1, Finset.sum_union hd2]
-  have hdiag : (∑ x ∈ Finset.univ.filter (fun x : Fin N × Fin N ↦ x.1 = x.2),
-      if h : x.1 = x.2 then a.1 x.1 * b.1 x.1
-      else if hlt : x.1 < x.2 then a.2 ⟨x, hlt⟩ * b.2 ⟨x, hlt⟩
-      else a.2 ⟨(x.2, x.1), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩ *
-        b.2 ⟨(x.2, x.1), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩) =
-      ∑ i : Fin N, a.1 i * b.1 i := by
-    refine Finset.sum_nbij' (fun x ↦ x.1) (fun i ↦ (i, i))
-      (fun _ _ ↦ Finset.mem_univ _) (fun _ _ ↦ by simp)
-      (fun x hx ↦ Prod.ext rfl (Finset.mem_filter.mp hx).2)
-      (fun _ _ ↦ rfl) (fun x hx ↦ ?_)
-    have heq : x.1 = x.2 := (Finset.mem_filter.mp hx).2
-    simp only [heq, ↓reduceDIte]
-  have hlt_sum : (∑ x ∈ Finset.univ.filter (fun x : Fin N × Fin N ↦ x.1 < x.2),
-      if h : x.1 = x.2 then a.1 x.1 * b.1 x.1
-      else if hlt : x.1 < x.2 then a.2 ⟨x, hlt⟩ * b.2 ⟨x, hlt⟩
-      else a.2 ⟨(x.2, x.1), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩ *
-        b.2 ⟨(x.2, x.1), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩) =
-      ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, a.2 p * b.2 p := by
-    refine Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_filter.mp hx).2⟩)
-      (fun _ _ ↦ Finset.mem_univ _)
-      (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-      (fun p _ ↦ ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2⟩, rfl⟩)
-      (fun x hx ↦ ?_)
-    have hlt : x.1 < x.2 := (Finset.mem_filter.mp hx).2
-    simp only [hlt.ne, hlt, ↓reduceDIte]
-  have hgt_sum : (∑ x ∈ Finset.univ.filter (fun x : Fin N × Fin N ↦ x.2 < x.1),
-      if h : x.1 = x.2 then a.1 x.1 * b.1 x.1
-      else if hlt : x.1 < x.2 then a.2 ⟨x, hlt⟩ * b.2 ⟨x, hlt⟩
-      else a.2 ⟨(x.2, x.1), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩ *
-        b.2 ⟨(x.2, x.1), lt_of_le_of_ne (le_of_not_gt hlt) (Ne.symm h)⟩) =
-      ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, a.2 p * b.2 p := by
-    refine Finset.sum_bij (fun x hx ↦ ⟨(x.2, x.1), (Finset.mem_filter.mp hx).2⟩)
-      (fun _ _ ↦ Finset.mem_univ _)
-      (fun x₁ _ x₂ _ h ↦ by
-        have h' := congr_arg Subtype.val h
-        exact Prod.ext (congr_arg Prod.snd h') (congr_arg Prod.fst h'))
-      (fun p _ ↦ ⟨(p.1.2, p.1.1), by simp [p.2], by ext <;> rfl⟩)
-      (fun x hx ↦ ?_)
-    have hgt : x.2 < x.1 := (Finset.mem_filter.mp hx).2
-    simp only [hgt.ne', not_lt.mpr hgt.le, ↓reduceDIte]
-  rw [hdiag, hlt_sum, hgt_sum, two_mul]
+  rw [realSymOfCoord, realSymOfCoord, trace_mul_realSymMatrixOfUpper]
+  simp only [upperEquivSymCoord_symm_diag, upperEquivSymCoord_symm_lt]
 
 /-- Exact Frobenius norm squared `Tr(A²)` of a real symmetric matrix in coordinates. -/
 theorem trace_sq_realSymOfCoord {N : ℕ}
@@ -216,83 +220,7 @@ theorem trace_sq_realSymOfCoord {N : ℕ}
       2 * ∑ p : {ij : Fin N × Fin N // ij.1 < ij.2}, (c.2 p) ^ 2 := by
   simpa only [sq] using trace_mul_realSymOfCoord c c
 
-/-! ### Measure-preserving split between `Upper N → ℝ` and `SymCoord N`, and `GOE` density -/
-
-/-- Measurable equivalence splitting upper-triangular coordinates into diagonal and strict-upper
-coordinates. -/
-def upperEquivSymCoord (N : ℕ) :
-    ({ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) ≃ᵐ
-      (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ) :=
-  (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ)
-      (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1 = p.1.2)).trans
-    (MeasurableEquiv.prodCongr
-      (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ)
-        { toFun := fun p ↦ p.1.1.1
-          invFun := fun i ↦ ⟨⟨(i, i), le_rfl⟩, rfl⟩
-          left_inv := fun ⟨⟨⟨i, j⟩, hij⟩, heq⟩ ↦ by
-            dsimp at heq; subst heq; rfl
-          right_inv := fun _ ↦ rfl })
-      (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ)
-        { toFun := fun p ↦ ⟨p.1.1, lt_of_le_of_ne p.1.2 p.2⟩
-          invFun := fun q ↦ ⟨⟨q.1, q.2.le⟩, q.2.ne⟩
-          left_inv := fun _ ↦ rfl
-          right_inv := fun _ ↦ rfl }))
-
-/-- Definitional expansion of `ProbabilityTheory.upperEquivSymCoord`. -/
-theorem upperEquivSymCoord_def (N : ℕ) :
-    upperEquivSymCoord N =
-      (MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ)
-          (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1 = p.1.2)).trans
-        (MeasurableEquiv.prodCongr
-          (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ)
-            { toFun := fun p ↦ p.1.1.1
-              invFun := fun i ↦ ⟨⟨(i, i), le_rfl⟩, rfl⟩
-              left_inv := fun ⟨⟨⟨i, j⟩, hij⟩, heq⟩ ↦ by
-                dsimp at heq; subst heq; rfl
-              right_inv := fun _ ↦ rfl })
-          (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ)
-            { toFun := fun p ↦ ⟨p.1.1, lt_of_le_of_ne p.1.2 p.2⟩
-              invFun := fun q ↦ ⟨⟨q.1, q.2.le⟩, q.2.ne⟩
-              left_inv := fun _ ↦ rfl
-              right_inv := fun _ ↦ rfl })) := (rfl)
-
-/-- Action of `upperEquivSymCoord` on an upper-triangular coordinate vector. -/
-theorem upperEquivSymCoord_apply {N : ℕ} (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
-    upperEquivSymCoord N x = (fun i ↦ x ⟨(i, i), le_rfl⟩, fun p ↦ x ⟨p.1, p.2.le⟩) := by
-  rfl
-
-/-- `symMatrixOfUpper x` is the complexification of `realSymOfCoord (upperEquivSymCoord N x)`. -/
-theorem symMatrixOfUpper_eq_map_realSymOfCoord {N : ℕ}
-    (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
-    symMatrixOfUpper x = (realSymOfCoord (upperEquivSymCoord N x)).map Complex.ofReal := by
-  ext i j
-  rw [symMatrixOfUpper_def, Matrix.map_apply, realSymOfCoord_def, Matrix.of_apply, Matrix.of_apply,
-    upperEquivSymCoord_apply]
-  rcases lt_trichotomy i j with hlt | rfl | hgt
-  · simp only [hlt.le, hlt.ne, hlt, ↓reduceDIte]
-  · simp only [le_rfl, ↓reduceDIte]
-  · simp only [not_le.mpr hgt, hgt.ne', not_lt.mpr hgt.le, ↓reduceDIte]
-
-/-- `upperEquivSymCoord N` preserves Lebesgue volume. -/
-theorem measurePreserving_upperEquivSymCoord_volume (N : ℕ) :
-    MeasurePreserving (upperEquivSymCoord N) volume volume := by
-  rw [upperEquivSymCoord_def]
-  have h1 := measurePreserving_piEquivPiSubtypeProd
-    (fun _ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ (volume : Measure ℝ))
-    (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1 = p.1.2)
-  have h2 := measurePreserving_piCongrLeft (fun _ : Fin N ↦ (volume : Measure ℝ))
-    { toFun := fun p : {p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // p.1.1 = p.1.2} ↦ p.1.1.1
-      invFun := fun i ↦ ⟨⟨(i, i), le_rfl⟩, rfl⟩
-      left_inv := fun ⟨⟨⟨i, j⟩, hij⟩, heq⟩ ↦ by dsimp at heq; subst heq; rfl
-      right_inv := fun _ ↦ rfl }
-  have h3 := measurePreserving_piCongrLeft
-    (fun _ : {ij : Fin N × Fin N // ij.1 < ij.2} ↦ (volume : Measure ℝ))
-    { toFun := fun p : {p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} // ¬p.1.1 = p.1.2} ↦
-        ⟨p.1.1, lt_of_le_of_ne p.1.2 p.2⟩
-      invFun := fun q ↦ ⟨⟨q.1, q.2.le⟩, q.2.ne⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  exact (h2.prod h3).comp h1
+/-! ### `GOE` density on `SymCoord N` -/
 
 /-- Normalizing constant of the `GOE(N)` Lebesgue density on `SymCoord N`. -/
 def goeMatrixDensityConst (N : ℕ) : ℝ :=
@@ -484,23 +412,23 @@ theorem goeCoordMeasure_eq_withDensity {N : ℕ} (hN : 1 ≤ N) :
   have hgoe_dens : Measure.pi (goeEntryMeasure N) =
       (volume : Measure ({ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ)).withDensity
         (fun x ↦ ∏ p,
-          if p.1.1 = p.1.2 then gaussianPDF 0 vd (x p) else gaussianPDF 0 vo (x p)) := by
+          if p.val.1 = p.val.2 then gaussianPDF 0 vd (x p) else gaussianPDF 0 vo (x p)) := by
     have hfun : goeEntryMeasure N = fun p ↦ volume.withDensity
-        (if p.1.1 = p.1.2 then gaussianPDF 0 vd else gaussianPDF 0 vo) := by
+        (if p.val.1 = p.val.2 then gaussianPDF 0 vd else gaussianPDF 0 vo) := by
       funext p; rw [goeEntryMeasure_def]; split_ifs
       · exact gaussianReal_of_var_ne_zero 0 hvd_ne
       · exact gaussianReal_of_var_ne_zero 0 hvo_ne
     have hinst : ∀ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
         IsProbabilityMeasure (volume.withDensity
-          (if p.1.1 = p.1.2 then gaussianPDF 0 vd else gaussianPDF 0 vo)) := fun p ↦ by
+          (if p.val.1 = p.val.2 then gaussianPDF 0 vd else gaussianPDF 0 vo)) := fun p ↦ by
       rw [← congr_fun hfun p]; infer_instance
     have hmeas : ∀ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-        Measurable (if p.1.1 = p.1.2 then gaussianPDF 0 vd else gaussianPDF 0 vo) := fun p ↦ by
+        Measurable (if p.val.1 = p.val.2 then gaussianPDF 0 vd else gaussianPDF 0 vo) := fun p ↦ by
       split_ifs <;> exact measurable_gaussianPDF _ _
     rw [hfun]
     have h := measure_pi_withDensity_eq
       (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-        if p.1.1 = p.1.2 then gaussianPDF 0 vd else gaussianPDF 0 vo) hmeas
+        if p.val.1 = p.val.2 then gaussianPDF 0 vd else gaussianPDF 0 vo) hmeas
     refine h.trans ?_
     congr 1; funext x; refine Finset.prod_congr rfl fun p _ ↦ ?_; split_ifs <;> rfl
   rw [goeCoordMeasure_def, hgoe_dens]
@@ -508,10 +436,10 @@ theorem goeCoordMeasure_eq_withDensity {N : ℕ} (hN : 1 ≤ N) :
   set e := upperEquivSymCoord N
   have hmap_wd :
       (volume.withDensity (fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
-        ∏ p, if p.1.1 = p.1.2 then gaussianPDF 0 vd (x p) else gaussianPDF 0 vo (x p))).map e =
+        ∏ p, if p.val.1 = p.val.2 then gaussianPDF 0 vd (x p) else gaussianPDF 0 vo (x p))).map e =
       volume.withDensity (fun c ↦
         ∏ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-          if p.1.1 = p.1.2 then gaussianPDF 0 vd (e.symm c p)
+          if p.val.1 = p.val.2 then gaussianPDF 0 vd (e.symm c p)
           else gaussianPDF 0 vo (e.symm c p)) := by
     ext s hs
     rw [Measure.map_apply e.measurable hs, withDensity_apply _ (e.measurable hs),
@@ -519,7 +447,7 @@ theorem goeCoordMeasure_eq_withDensity {N : ℕ} (hN : 1 ≤ N) :
     rw [← lintegral_indicator (e.measurable hs), ← lintegral_indicator hs]
     have h1 := hmp.lintegral_comp_emb e.measurableEmbedding
       (s.indicator fun c ↦ ∏ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-        if p.1.1 = p.1.2 then gaussianPDF 0 vd (e.symm c p) else gaussianPDF 0 vo (e.symm c p))
+        if p.val.1 = p.val.2 then gaussianPDF 0 vd (e.symm c p) else gaussianPDF 0 vo (e.symm c p))
     rw [← h1]
     refine lintegral_congr fun x ↦ ?_
     by_cases hx : e x ∈ s
@@ -531,50 +459,50 @@ theorem goeCoordMeasure_eq_withDensity {N : ℕ} (hN : 1 ≤ N) :
   congr 1; funext c
   have hprod_split :
       (∏ p : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-        if p.1.1 = p.1.2 then gaussianPDF 0 vd (e.symm c p)
+        if p.val.1 = p.val.2 then gaussianPDF 0 vd (e.symm c p)
         else gaussianPDF 0 vo (e.symm c p)) =
       (∏ i : Fin N, gaussianPDF 0 vd (c.1 i)) *
       (∏ p : {ij : Fin N × Fin N // ij.1 < ij.2}, gaussianPDF 0 vo (c.2 p)) := by
     have hdisj : Disjoint
-        (Finset.univ.filter fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1 = p.1.2)
-        (Finset.univ.filter fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.1.1 ≠ p.1.2) :=
+        (Finset.univ.filter fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1 = p.val.2)
+        (Finset.univ.filter fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ p.val.1 ≠ p.val.2) :=
       Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1
     have hunion : (Finset.univ : Finset {ij : Fin N × Fin N // ij.1 ≤ ij.2}) =
-        (Finset.univ.filter fun p ↦ p.1.1 = p.1.2) ∪
-        (Finset.univ.filter fun p ↦ p.1.1 ≠ p.1.2) := by
+        (Finset.univ.filter fun p ↦ p.val.1 = p.val.2) ∪
+        (Finset.univ.filter fun p ↦ p.val.1 ≠ p.val.2) := by
       ext p; simp [em]
     conv_lhs => rw [hunion]
     rw [Finset.prod_union hdisj]
     congr 1
-    · refine Finset.prod_nbij' (fun p ↦ p.1.1) (fun i ↦ ⟨(i, i), le_rfl⟩)
+    · refine Finset.prod_nbij' (fun p ↦ p.val.1) (fun i ↦ ⟨(i, i), le_rfl⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ ↦ by simp)
         (fun p hp ↦ by
           rcases p with ⟨⟨i, j⟩, hij⟩
           have heq : i = j := (Finset.mem_filter.mp hp).2
           subst heq; rfl)
         (fun _ _ ↦ rfl) (fun p hp ↦ ?_)
-      have heq : p.1.1 = p.1.2 := (Finset.mem_filter.mp hp).2
-      have hval : e.symm c p = c.1 p.1.1 := by
-        have hce := congr_arg (fun y ↦ y.1 p.1.1) (e.apply_symm_apply c)
+      have heq : p.val.1 = p.val.2 := (Finset.mem_filter.mp hp).2
+      have hval : e.symm c p = c.1 p.val.1 := by
+        have hce := congr_arg (fun y ↦ y.1 p.val.1) (e.apply_symm_apply c)
         rw [upperEquivSymCoord_apply] at hce
-        have hp_eq : p = ⟨(p.1.1, p.1.1), le_rfl⟩ := by
+        have hp_eq : p = ⟨(p.val.1, p.val.1), le_rfl⟩ := by
           rcases p with ⟨⟨i, j⟩, hij⟩; dsimp at heq; subst heq; rfl
         rw [hp_eq]; exact hce
       simp only [heq, ↓reduceIte]
       rw [hval, heq]
     · refine Finset.prod_bij
-        (fun p hp ↦ ⟨p.1, lt_of_le_of_ne p.2 (Finset.mem_filter.mp hp).2⟩)
+        (fun p hp ↦ ⟨p.val, lt_of_le_of_ne p.property (Finset.mem_filter.mp hp).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun p₁ _ p₂ _ h ↦ Subtype.ext
-          (congr_arg (fun q : {ij : Fin N × Fin N // ij.1 < ij.2} ↦ q.1) h))
+          (congr_arg (fun q : {ij : Fin N × Fin N // ij.1 < ij.2} ↦ q.val) h))
         (fun q _ ↦
-          ⟨⟨q.1, q.2.le⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.2.ne⟩, rfl⟩)
+          ⟨⟨q.val, q.property.le⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, q.property.ne⟩, rfl⟩)
         (fun p hp ↦ ?_)
-      have hne : p.1.1 ≠ p.1.2 := (Finset.mem_filter.mp hp).2
-      have hlt : p.1.1 < p.1.2 := lt_of_le_of_ne p.2 hne
+      have hne : p.val.1 ≠ p.val.2 := (Finset.mem_filter.mp hp).2
+      have hlt : p.val.1 < p.val.2 := lt_of_le_of_ne p.property hne
       simp only [hne, ↓reduceIte]
-      have hval : e.symm c p = c.2 ⟨p.1, hlt⟩ := by
-        have hce := congr_arg (fun y ↦ y.2 ⟨p.1, hlt⟩) (e.apply_symm_apply c)
+      have hval : e.symm c p = c.2 ⟨p.val, hlt⟩ := by
+        have hce := congr_arg (fun y ↦ y.2 ⟨p.val, hlt⟩) (e.apply_symm_apply c)
         rw [upperEquivSymCoord_apply] at hce
         exact hce
       rw [hval]
@@ -687,7 +615,7 @@ theorem realIncreasingEigenvalues_eq_complex {N : ℕ} (A : Matrix (Fin N) (Fin 
 /-- Conjugating a real symmetric matrix by an orthogonal matrix preserves symmetry. -/
 theorem bgg_isHerm_conj_unitary {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ} (hA : A.IsHermitian)
     (U : Matrix.unitaryGroup (Fin N) ℝ) :
-    (U.1 * A * U.1ᵀ).IsHermitian := by
+    (U.val * A * U.valᵀ).IsHermitian := by
   rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul]
   simp_rw [Matrix.conjTranspose_eq_transpose_of_trivial]
   rw [Matrix.transpose_transpose, Matrix.mul_assoc]
@@ -698,12 +626,12 @@ theorem bgg_isHerm_conj_unitary {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ} (hA :
 eigenvalues. -/
 theorem realIncreasingEigenvalues_conj {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ}
     (hA : A.IsHermitian) (U : Matrix.unitaryGroup (Fin N) ℝ) :
-    realIncreasingEigenvalues (U.1 * A * U.1ᵀ) (bgg_isHerm_conj_unitary hA U) =
+    realIncreasingEigenvalues (U.val * A * U.valᵀ) (bgg_isHerm_conj_unitary hA U) =
       realIncreasingEigenvalues A hA := by
-  have hUtU : U.1ᵀ * U.1 = 1 := by
-    have h := Matrix.mem_unitaryGroup_iff'.mp U.2
+  have hUtU : U.valᵀ * U.val = 1 := by
+    have h := Matrix.mem_unitaryGroup_iff'.mp U.property
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  have hchar : (U.1 * A * U.1ᵀ).charpoly = A.charpoly := by
+  have hchar : (U.val * A * U.valᵀ).charpoly = A.charpoly := by
     rw [Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, hUtU, one_mul]
   have heig : (bgg_isHerm_conj_unitary hA U).eigenvalues₀ = hA.eigenvalues₀ := by
     refine List.ofFn_inj.mp ?_
@@ -752,23 +680,23 @@ def adSymCLM {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℝ) :
     ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) →L[ℝ]
       ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun c ↦ symCoordOfReal (U.1 * realSymOfCoord c * U.1ᵀ)
+    { toFun := fun c ↦ symCoordOfReal (U.val * realSymOfCoord c * U.valᵀ)
       map_add' := fun a b ↦ by
         rw [realSymOfCoord_add, Matrix.mul_add, Matrix.add_mul]
-        rfl
+        ext <;> simp [symCoordOfReal_def]
       map_smul' := fun r a ↦ by
         rw [realSymOfCoord_smul, Matrix.mul_smul, Matrix.smul_mul]
-        rfl }
+        ext <;> simp [symCoordOfReal_def] }
 
 /-- Definitional expansion of `ProbabilityTheory.adSymCLM`. -/
 theorem adSymCLM_def {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℝ)
     (c : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
-    adSymCLM U c = symCoordOfReal (U.1 * realSymOfCoord c * U.1ᵀ) := (rfl)
+    adSymCLM U c = symCoordOfReal (U.val * realSymOfCoord c * U.valᵀ) := (rfl)
 
 /-- Reconstructing the matrix of `adSymCLM U c` yields `U * realSymOfCoord c * Uᵀ`. -/
 @[simp] theorem realSymOfCoord_adSymCLM {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℝ)
     (c : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
-    realSymOfCoord (adSymCLM U c) = U.1 * realSymOfCoord c * U.1ᵀ :=
+    realSymOfCoord (adSymCLM U c) = U.val * realSymOfCoord c * U.valᵀ :=
   realSymOfCoord_symCoordOfReal (bgg_isHerm_conj_unitary (isHermitian_realSymOfCoord c) U)
 
 /-- `adSymCLM` is a group action of `O(N)`. -/
@@ -776,7 +704,7 @@ theorem adSymCLM_mul {N : ℕ} (U V : Matrix.unitaryGroup (Fin N) ℝ)
     (c : (Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) :
     adSymCLM (U * V) c = adSymCLM U (adSymCLM V c) := by
   rw [adSymCLM_def, adSymCLM_def, realSymOfCoord_adSymCLM]
-  change symCoordOfReal (U.1 * V.1 * realSymOfCoord c * (U.1 * V.1)ᵀ) = _
+  change symCoordOfReal (U.val * V.val * realSymOfCoord c * (U.val * V.val)ᵀ) = _
   rw [Matrix.transpose_mul]
   simp only [Matrix.mul_assoc]
 
@@ -840,8 +768,8 @@ theorem symCoordBasis_repr_apply {N : ℕ}
 /-- The Jacobian determinant of orthogonal conjugation on `SymCoord N` has absolute value `1`. -/
 theorem abs_det_adSymCLM {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℝ) :
     |(adSymCLM U).det| = 1 := by
-  have hUtU : U.1ᵀ * U.1 = 1 := by
-    have h := Matrix.mem_unitaryGroup_iff'.mp U.2
+  have hUtU : U.valᵀ * U.val = 1 := by
+    have h := Matrix.mem_unitaryGroup_iff'.mp U.property
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
   let e := scaleSymEquiv N
   let T : ((Fin N → ℝ) × ({ij : Fin N × Fin N // ij.1 < ij.2} → ℝ)) →ₗ[ℝ]
@@ -872,14 +800,14 @@ theorem abs_det_adSymCLM {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℝ) :
     change (∑ i : Fin N, (e (adSymCLM U (e.symm a))).1 i * (e (adSymCLM U (e.symm b))).1 i) +
         (∑ p, (e (adSymCLM U (e.symm a))).2 p * (e (adSymCLM U (e.symm b))).2 p) = _
     rw [h1, h2, realSymOfCoord_adSymCLM, realSymOfCoord_adSymCLM]
-    calc (U.1 * realSymOfCoord (e.symm a) * U.1ᵀ *
-            (U.1 * realSymOfCoord (e.symm b) * U.1ᵀ)).trace
-        = (U.1 * realSymOfCoord (e.symm a) * (U.1ᵀ * U.1) *
-            realSymOfCoord (e.symm b) * U.1ᵀ).trace := by
+    calc (U.val * realSymOfCoord (e.symm a) * U.valᵀ *
+            (U.val * realSymOfCoord (e.symm b) * U.valᵀ)).trace
+        = (U.val * realSymOfCoord (e.symm a) * (U.valᵀ * U.val) *
+            realSymOfCoord (e.symm b) * U.valᵀ).trace := by
           simp only [Matrix.mul_assoc]
-      _ = (U.1 * realSymOfCoord (e.symm a) * realSymOfCoord (e.symm b) * U.1ᵀ).trace := by
+      _ = (U.val * realSymOfCoord (e.symm a) * realSymOfCoord (e.symm b) * U.valᵀ).trace := by
           rw [hUtU, Matrix.mul_one]
-      _ = (U.1ᵀ * U.1 * realSymOfCoord (e.symm a) * realSymOfCoord (e.symm b)).trace := by
+      _ = (U.valᵀ * U.val * realSymOfCoord (e.symm a) * realSymOfCoord (e.symm b)).trace := by
           rw [Matrix.trace_mul_comm]; simp only [Matrix.mul_assoc]
       _ = (realSymOfCoord (e.symm a) * realSymOfCoord (e.symm b)).trace := by
           rw [hUtU, one_mul]
@@ -942,8 +870,8 @@ theorem measurePreserving_adSymCLM_volume {N : ℕ} (U : Matrix.unitaryGroup (Fi
 theorem measurePreserving_adSymCLM_goe {N : ℕ} (hN : 1 ≤ N)
     (U : Matrix.unitaryGroup (Fin N) ℝ) :
     MeasurePreserving (adSymCLM U) (goeCoordMeasure N) (goeCoordMeasure N) := by
-  have hUtU : U.1ᵀ * U.1 = 1 := by
-    have h := Matrix.mem_unitaryGroup_iff'.mp U.2
+  have hUtU : U.valᵀ * U.val = 1 := by
+    have h := Matrix.mem_unitaryGroup_iff'.mp U.property
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
   refine ⟨(adSymCLM U).continuous.measurable, ?_⟩
   rw [goeCoordMeasure_eq_withDensity hN]
@@ -969,12 +897,12 @@ theorem measurePreserving_adSymCLM_goe {N : ℕ} (hN : 1 ≤ N)
   refine lintegral_congr fun c ↦ ?_
   have htr : (realSymOfCoord (adSymCLM U c) ^ 2).trace = (realSymOfCoord c ^ 2).trace := by
     rw [sq, sq, realSymOfCoord_adSymCLM]
-    calc (U.1 * realSymOfCoord c * U.1ᵀ * (U.1 * realSymOfCoord c * U.1ᵀ)).trace
-        = (U.1 * realSymOfCoord c * (U.1ᵀ * U.1) * realSymOfCoord c * U.1ᵀ).trace := by
+    calc (U.val * realSymOfCoord c * U.valᵀ * (U.val * realSymOfCoord c * U.valᵀ)).trace
+        = (U.val * realSymOfCoord c * (U.valᵀ * U.val) * realSymOfCoord c * U.valᵀ).trace := by
           simp only [Matrix.mul_assoc]
-      _ = (U.1 * realSymOfCoord c * realSymOfCoord c * U.1ᵀ).trace := by
+      _ = (U.val * realSymOfCoord c * realSymOfCoord c * U.valᵀ).trace := by
           rw [hUtU, Matrix.mul_one]
-      _ = (U.1ᵀ * U.1 * realSymOfCoord c * realSymOfCoord c).trace := by
+      _ = (U.valᵀ * U.val * realSymOfCoord c * realSymOfCoord c).trace := by
           rw [Matrix.trace_mul_comm]; simp only [Matrix.mul_assoc]
       _ = (realSymOfCoord c * realSymOfCoord c).trace := by
           rw [hUtU, one_mul]

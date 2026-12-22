@@ -81,31 +81,31 @@ theorem shrinkGraph_isMConnected_of_twoSep_deleteEdge {G : SimpleGraph V} {a b :
         · exact Or.inr (Or.inr (Or.inl (Finset.mem_singleton.mp hq')))
       · exact Or.inl huB
   have hiso : (K.addEdge p q).induce (A : Set V) ≃g Gt.induce {u : ↥(S : Set V) | u ≠ b'} :=
-    { toFun := fun x ↦ ⟨⟨x.1, ((hSA x.1).mpr (Finset.mem_coe.mp x.2)).1⟩,
-        fun heq ↦ ((hSA x.1).mpr (Finset.mem_coe.mp x.2)).2 (congrArg Subtype.val heq)⟩
-      invFun := fun y ↦ ⟨y.1.1, Finset.mem_coe.mpr ((hSA y.1.1).mp
-        ⟨Finset.mem_coe.mp y.1.2, fun heq ↦ y.2 (Subtype.ext heq)⟩)⟩
+    { toFun := fun x ↦ ⟨⟨x.val, ((hSA x.val).mpr (Finset.mem_coe.mp x.property)).1⟩,
+        fun heq ↦ ((hSA x.val).mpr (Finset.mem_coe.mp x.property)).2 (congrArg Subtype.val heq)⟩
+      invFun := fun y ↦ ⟨y.val.val, Finset.mem_coe.mpr ((hSA y.val.val).mp
+        ⟨Finset.mem_coe.mp y.val.property, fun heq ↦ y.property (Subtype.ext heq)⟩)⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       map_rel_iff' := by
         intro x y
-        change Gt.Adj ⟨x.1, _⟩ ⟨y.1, _⟩ ↔ (K.addEdge p q).Adj x.1 y.1
-        have hxb : x.1 ≠ b := ((hSA x.1).mpr (Finset.mem_coe.mp x.2)).2
-        have hyb : y.1 ≠ b := ((hSA y.1).mpr (Finset.mem_coe.mp y.2)).2
-        have hne_ab : s(x.1, y.1) ≠ s(a, b) := fun h ↦ by
+        change Gt.Adj ⟨x.val, _⟩ ⟨y.val, _⟩ ↔ (K.addEdge p q).Adj x.val y.val
+        have hxb : x.val ≠ b := ((hSA x.val).mpr (Finset.mem_coe.mp x.property)).2
+        have hyb : y.val ≠ b := ((hSA y.val).mpr (Finset.mem_coe.mp y.property)).2
+        have hne_ab : s(x.val, y.val) ≠ s(a, b) := fun h ↦ by
           rcases Sym2.eq_iff.mp h with ⟨_, h2⟩ | ⟨h1, _⟩
           · exact hyb h2
           · exact hxb h1
-        by_cases hxB : x.1 ∈ B
-        · by_cases hyB : y.1 ∈ B
-          · have hx_pq : x.1 ∈ ({p, q} : Finset V) :=
-              hsep.2.1 ▸ Finset.mem_inter.mpr ⟨Finset.mem_coe.mp x.2, hxB⟩
-            have hy_pq : y.1 ∈ ({p, q} : Finset V) :=
-              hsep.2.1 ▸ Finset.mem_inter.mpr ⟨Finset.mem_coe.mp y.2, hyB⟩
+        by_cases hxB : x.val ∈ B
+        · by_cases hyB : y.val ∈ B
+          · have hx_pq : x.val ∈ ({p, q} : Finset V) :=
+              hsep.2.1 ▸ Finset.mem_inter.mpr ⟨Finset.mem_coe.mp x.property, hxB⟩
+            have hy_pq : y.val ∈ ({p, q} : Finset V) :=
+              hsep.2.1 ▸ Finset.mem_inter.mpr ⟨Finset.mem_coe.mp y.property, hyB⟩
             constructor
             · intro hGt
-              have hxy : x.1 ≠ y.1 := fun h ↦ hGt.ne (Subtype.ext h)
-              refine (K.addEdge_adj p q x.1 y.1).mpr (Or.inr ⟨hxy, ?_⟩)
+              have hxy : x.val ≠ y.val := fun h ↦ hGt.ne (Subtype.ext h)
+              refine (K.addEdge_adj p q x.val y.val).mpr (Or.inr ⟨hxy, ?_⟩)
               simp only [Finset.mem_insert, Finset.mem_singleton] at hx_pq hy_pq
               rcases hx_pq with hxp | hxq <;> rcases hy_pq with hyp | hyq
               · exact (hxy (hxp.trans hyp.symm)).elim
@@ -117,7 +117,7 @@ theorem shrinkGraph_isMConnected_of_twoSep_deleteEdge {G : SimpleGraph V} {a b :
                 (by simp only [Finset.mem_insert, Finset.mem_singleton] at hx_pq ⊢; tauto)
                 (by simp only [Finset.mem_insert, Finset.mem_singleton] at hy_pq ⊢; tauto)
                 (fun heq ↦ hK.ne (congrArg (Subtype.val : ↥(S : Set V) → V) heq))
-          · have hyc : y.1 ∈ Bᶜ := Finset.mem_compl.mpr hyB
+          · have hyc : y.val ∈ Bᶜ := Finset.mem_compl.mpr hyB
             rw [Gt.adj_comm,
               shrinkGraph_adj_of_mem_compl hpB hqB hbB' hyc, G.adj_comm, addEdge_adj,
               deleteEdges_adj]
@@ -128,7 +128,7 @@ theorem shrinkGraph_isMConnected_of_twoSep_deleteEdge {G : SimpleGraph V} {a b :
               · exfalso; rcases Sym2.eq_iff.mp hpair with ⟨_, h2⟩ | ⟨_, h2⟩
                 · exact hyB (h2 ▸ hqB)
                 · exact hyB (h2 ▸ hpB)
-        · have hxc : x.1 ∈ Bᶜ := Finset.mem_compl.mpr hxB
+        · have hxc : x.val ∈ Bᶜ := Finset.mem_compl.mpr hxB
           rw [shrinkGraph_adj_of_mem_compl hpB hqB hbB' hxc, addEdge_adj, deleteEdges_adj]
           constructor
           · intro hG; exact Or.inl ⟨hG, hne_ab⟩
@@ -142,27 +142,27 @@ theorem shrinkGraph_isMConnected_of_twoSep_deleteEdge {G : SimpleGraph V} {a b :
 private lemma shrinkGraph_adj_iff_addEdge_of_not_sdiff {G : SimpleGraph V}
     {B : Finset V} {p q z : V} (hpB : p ∈ B) (hqB : q ∈ B) (hzB : z ∈ B)
     {u w : ↥((shrinkSet B p q z : Finset V) : Set V)}
-    (hu : u.1 ∉ B \ {p, q}) (hw : w.1 ∉ B \ {p, q}) :
-    (shrinkGraph G B p q z).Adj u w ↔ (G.addEdge p q).Adj u.1 w.1 := by
-  by_cases huB : u.1 ∈ B
-  · by_cases hwB : w.1 ∈ B
-    · have hupq : u.1 = p ∨ u.1 = q := by
+    (hu : u.val ∉ B \ {p, q}) (hw : w.val ∉ B \ {p, q}) :
+    (shrinkGraph G B p q z).Adj u w ↔ (G.addEdge p q).Adj u.val w.val := by
+  by_cases huB : u.val ∈ B
+  · by_cases hwB : w.val ∈ B
+    · have hupq : u.val = p ∨ u.val = q := by
         by_contra h'; exact hu (Finset.mem_sdiff.mpr ⟨huB, by simp [h']⟩)
-      have hwpq : w.1 = p ∨ w.1 = q := by
+      have hwpq : w.val = p ∨ w.val = q := by
         by_contra h'; exact hw (Finset.mem_sdiff.mpr ⟨hwB, by simp [h']⟩)
       constructor
       · intro hGt
-        have hne : u.1 ≠ w.1 := fun h' ↦ hGt.ne (Subtype.ext h')
-        refine (G.addEdge_adj p q u.1 w.1).mpr (Or.inr ⟨hne, ?_⟩)
+        have hne : u.val ≠ w.val := fun h' ↦ hGt.ne (Subtype.ext h')
+        refine (G.addEdge_adj p q u.val w.val).mpr (Or.inr ⟨hne, ?_⟩)
         rcases hupq with h1 | h1 <;> rcases hwpq with h2 | h2
         · exact (hne (h1.trans h2.symm)).elim
         · rw [h1, h2]
         · rw [h1, h2, Sym2.eq_swap]
         · exact (hne (h1.trans h2.symm)).elim
       · intro hadd
-        have hu_t : u.1 ∈ ({p, q, z} : Finset V) :=
+        have hu_t : u.val ∈ ({p, q, z} : Finset V) :=
           hupq.elim (fun h1 ↦ by simp [h1]) (fun h1 ↦ by simp [h1])
-        have hw_t : w.1 ∈ ({p, q, z} : Finset V) :=
+        have hw_t : w.val ∈ ({p, q, z} : Finset V) :=
           hwpq.elim (fun h1 ↦ by simp [h1]) (fun h1 ↦ by simp [h1])
         exact shrinkGraph_adj_of_mem_triple hu_t hw_t (fun heq ↦ hadd.ne (congrArg Subtype.val heq))
     · rw [SimpleGraph.adj_comm (shrinkGraph G _ _ _ _),
@@ -195,8 +195,8 @@ theorem IsMPendant.shrinkGraph_isMConnected_of_isMAdmAt {G : SimpleGraph V}
   have ⟨hB4, hB2, hpB, hqB, hzB, hpq, hpz, hqz, hvB, hzv, _, hcr⟩ := h
   obtain ⟨_, hvx, hvy, hxy, _, hG₁M⟩ := hadm
   let G₁ := G.oneReduce v x y
-  let A' : Finset {u : V // u ≠ v} := Finset.univ.filter fun u ↦ u.1 ∉ B \ {p, q}
-  let B' : Finset {u : V // u ≠ v} := Finset.univ.filter fun u ↦ u.1 ∈ B
+  let A' : Finset {u : V // u ≠ v} := Finset.univ.filter fun u ↦ u.val ∉ B \ {p, q}
+  let B' : Finset {u : V // u ≠ v} := Finset.univ.filter fun u ↦ u.val ∈ B
   have hpv : p ≠ v := fun heq ↦ hvB (heq ▸ hpB)
   have hqv : q ≠ v := fun heq ↦ hvB (heq ▸ hqB)
   let p' : {u : V // u ≠ v} := ⟨p, hpv⟩
@@ -225,10 +225,10 @@ theorem IsMPendant.shrinkGraph_isMConnected_of_isMAdmAt {G : SimpleGraph V}
           Finset.mem_insert, Finset.mem_singleton, Function.Embedding.coeFn_mk]
         constructor
         · rintro ⟨r, hr, rfl⟩
-          by_cases hrB : r.1 ∈ B
+          by_cases hrB : r.val ∈ B
           · right
             by_contra hnpq; exact hr ⟨hrB, hnpq⟩
-          · exact Or.inl ⟨r.2, hrB⟩
+          · exact Or.inl ⟨r.property, hrB⟩
         · rintro (⟨huv, huB⟩ | hup | huq)
           · exact ⟨⟨u, huv⟩, fun h' ↦ huB h'.1, rfl⟩
           · exact ⟨⟨p, hpv⟩, fun h' ↦ h'.2 (Or.inl rfl), hup.symm⟩
@@ -258,9 +258,9 @@ theorem IsMPendant.shrinkGraph_isMConnected_of_isMAdmAt {G : SimpleGraph V}
       omega
     · intro a haA haB b hbB hbA hadj
       simp only [A', B', Finset.mem_filter, Finset.mem_univ, true_and] at haA haB hbB hbA
-      have hb_sd : b.1 ∈ B \ {p, q} := by by_contra h'; exact hbA h'
+      have hb_sd : b.val ∈ B \ {p, q} := by by_contra h'; exact hbA h'
       rcases (G.oneReduce_adj v x y a b).mp hadj with hG | ⟨_, hpair⟩
-      · exact a.2 (hcr b.1 hb_sd a.1 (Finset.mem_compl.mpr haB) hG.symm).2
+      · exact a.property (hcr b.val hb_sd a.val (Finset.mem_compl.mpr haB) hG.symm).2
       · rcases Sym2.eq_iff.mp hpair with ⟨_, hby⟩ | ⟨_, hbx⟩
         · exact hy (hby ▸ hb_sd)
         · exact hx (hbx ▸ hb_sd)
@@ -354,11 +354,11 @@ theorem IsMPendant.shrinkGraph_isMConnected_of_isMAdmAt {G : SimpleGraph V}
       rcases hu with rfl | rfl | rfl <;> assumption
     have h3 : ({x₁, y₁, r₁} : Finset _).card = 3 := by
       have hxy₁ : x₁ ≠ y₁ := fun h' ↦
-        hxy (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.1.1) h')
+        hxy (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.val.val) h')
       have hxr₁ : x₁ ≠ r₁ := fun h' ↦
-        hrx (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.1.1) h').symm
+        hrx (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.val.val) h').symm
       have hyr₁ : y₁ ≠ r₁ := fun h' ↦
-        hry (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.1.1) h').symm
+        hry (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.val.val) h').symm
       rw [Finset.card_insert_of_notMem, Finset.card_pair hyr₁]
       simp [hxy₁, hxr₁]
     exact h3 ▸ Finset.card_le_card hsub
@@ -381,29 +381,33 @@ theorem IsMPendant.shrinkGraph_isMConnected_of_isMAdmAt {G : SimpleGraph V}
       · exact Or.inl huB
   have hiso : (G₁.addEdge p' q').induce (A' : Set _) ≃g Gt₁.oneReduce v₁ x₁ y₁ :=
     { toFun := fun a ↦
-        have h1 := (hSA' a.1.1).mpr ⟨a.1.2, (Finset.mem_filter.mp (Finset.mem_coe.mp a.2)).2⟩
-        ⟨⟨⟨a.1.1, h1.1⟩, fun heq ↦ h1.2.1 (congrArg Subtype.val heq)⟩,
-          fun heq ↦ h1.2.2 (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.1.1) heq)⟩
+        have h1 := (hSA' a.val.val).mpr ⟨a.val.property, (Finset.mem_filter.mp
+            (Finset.mem_coe.mp a.property)).2⟩
+        ⟨⟨⟨a.val.val, h1.1⟩, fun heq ↦ h1.2.1 (congrArg Subtype.val heq)⟩,
+          fun heq ↦ h1.2.2 (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.val.val) heq)⟩
       invFun := fun b ↦
-        have h1 := (hSA' b.1.1.1).mp ⟨Finset.mem_coe.mp b.1.1.2,
-          fun heq ↦ b.1.2 (Subtype.ext heq), fun heq ↦ b.2 (Subtype.ext (Subtype.ext heq))⟩
-        ⟨⟨b.1.1.1, h1.1⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1.2⟩)⟩
+        have h1 := (hSA' b.val.val.val).mp ⟨Finset.mem_coe.mp b.val.val.property,
+          fun heq ↦ b.val.property (Subtype.ext heq), fun heq ↦ b.property (Subtype.ext
+              (Subtype.ext heq))⟩
+        ⟨⟨b.val.val.val, h1.1⟩, Finset.mem_coe.mpr
+            (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1.2⟩)⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext (Subtype.ext rfl))
       map_rel_iff' := by
         intro a b
-        change (Gt₁.oneReduce v₁ x₁ y₁).Adj _ _ ↔ (G₁.addEdge p' q').Adj a.1 b.1
-        have hav : a.1.1 ≠ v := a.1.2
-        have hbv : b.1.1 ≠ v := b.1.2
-        have haA : a.1.1 ∉ B \ {p, q} := (Finset.mem_filter.mp (Finset.mem_coe.mp a.2)).2
-        have hbA : b.1.1 ∉ B \ {p, q} := (Finset.mem_filter.mp (Finset.mem_coe.mp b.2)).2
-        have hnot_vr : s((⟨a.1.1, ((hSA' a.1.1).mpr ⟨hav, haA⟩).1⟩ : ↥(S : Set V)),
-            ⟨b.1.1, ((hSA' b.1.1).mpr ⟨hbv, hbA⟩).1⟩) ≠ s(vS, rS) := fun heq ↦ by
+        change (Gt₁.oneReduce v₁ x₁ y₁).Adj _ _ ↔ (G₁.addEdge p' q').Adj a.val b.val
+        have hav : a.val.val ≠ v := a.val.property
+        have hbv : b.val.val ≠ v := b.val.property
+        have haA : a.val.val ∉ B \ {p, q} := (Finset.mem_filter.mp (Finset.mem_coe.mp a.property)).2
+        have hbA : b.val.val ∉ B \ {p, q} := (Finset.mem_filter.mp (Finset.mem_coe.mp b.property)).2
+        have hnot_vr : s((⟨a.val.val, ((hSA' a.val.val).mpr ⟨hav, haA⟩).1⟩ : ↥(S : Set V)),
+            ⟨b.val.val, ((hSA' b.val.val).mpr ⟨hbv, hbA⟩).1⟩) ≠ s(vS, rS) := fun heq ↦ by
           rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨_, h2⟩
           · exact hav (congrArg Subtype.val h1)
           · exact hbv (congrArg Subtype.val h2)
-        have hGt_iff : Gt.Adj ⟨a.1.1, ((hSA' a.1.1).mpr ⟨hav, haA⟩).1⟩
-            ⟨b.1.1, ((hSA' b.1.1).mpr ⟨hbv, hbA⟩).1⟩ ↔ (G.addEdge p q).Adj a.1.1 b.1.1 :=
+        have hGt_iff : Gt.Adj ⟨a.val.val, ((hSA' a.val.val).mpr ⟨hav, haA⟩).1⟩
+            ⟨b.val.val, ((hSA' b.val.val).mpr ⟨hbv, hbA⟩).1⟩ ↔
+                (G.addEdge p q).Adj a.val.val b.val.val :=
           shrinkGraph_adj_iff_addEdge_of_not_sdiff hpB hqB hzB haA hbA
         dsimp only [Equiv.coe_fn_mk]
         simp only [oneReduce_adj, Gt₁, G₁, addEdge_adj]
@@ -419,13 +423,13 @@ theorem IsMPendant.shrinkGraph_isMConnected_of_isMAdmAt {G : SimpleGraph V}
           · refine Or.inl (Or.inr ⟨fun heq ↦ hne (Subtype.ext (Subtype.ext heq)), ?_⟩)
             rcases Sym2.eq_iff.mp hxy' with ⟨h1, h2⟩ | ⟨h1, h2⟩
             · exact Sym2.eq_iff.mpr (Or.inl ⟨congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦
-                t.1.1) h1, congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.1.1) h2⟩)
+                t.val.val) h1, congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.val.val) h2⟩)
             · exact Sym2.eq_iff.mpr (Or.inr ⟨congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦
-                t.1.1) h1, congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.1.1) h2⟩)
+                t.val.val) h1, congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.val.val) h2⟩)
         · rintro ((hG | ⟨hne, hxy'⟩) | ⟨hne, hpq'⟩)
           · exact Or.inl (Or.inl (Or.inl hG))
           · refine Or.inr ⟨fun heq ↦ hne (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦
-              t.1.1) heq), ?_⟩
+              t.val.val) heq), ?_⟩
             rcases Sym2.eq_iff.mp hxy' with ⟨h1, h2⟩ | ⟨h1, h2⟩
             · exact Sym2.eq_iff.mpr (Or.inl ⟨Subtype.ext (Subtype.ext h1),
                 Subtype.ext (Subtype.ext h2)⟩)
@@ -437,7 +441,7 @@ theorem IsMPendant.shrinkGraph_isMConnected_of_isMAdmAt {G : SimpleGraph V}
             · exact Sym2.eq_iff.mpr (Or.inr ⟨congrArg Subtype.val h1, congrArg Subtype.val h2⟩) }
   have hGt₁_red : (Gt₁.oneReduce v₁ x₁ y₁).IsMConnected := (Iso.isMConnected_iff hiso).mp hH₁M
   have hGt₁_M : Gt₁.IsMConnected := isMConnected_of_oneReduce hdeg_v₁ hGt₁_vx hGt₁_vy
-    (fun heq ↦ hxy (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.1.1) heq)) hGt₁_red
+    (fun heq ↦ hxy (congrArg (fun t : {u : ↥(S : Set V) // u ≠ zS} ↦ t.val.val) heq)) hGt₁_red
   exact isMConnected_of_oneReduce hdeg_z hGt_zv hGt_zr
     (fun heq ↦ hrv (congrArg Subtype.val heq).symm) hGt₁_M
 
@@ -460,13 +464,13 @@ private lemma shrinkGraph_z_adj_mem_triple {G : SimpleGraph V} {B : Finset V} {p
   · simp [hup, p']
   · by_cases huq : u = q'
     · simp [huq, q']
-    · have huc : u.1 ∈ Bᶜ := by
-        rcases mem_shrinkSet.mp (Finset.mem_coe.mp u.2) with h1 | h1 | h1 | h1
+    · have huc : u.val ∈ Bᶜ := by
+        rcases mem_shrinkSet.mp (Finset.mem_coe.mp u.property) with h1 | h1 | h1 | h1
         · exact Finset.mem_compl.mpr h1
         · exact (hup (Subtype.ext h1)).elim
         · exact (huq (Subtype.ext h1)).elim
         · exact (hadj.ne' (Subtype.ext h1)).elim
-      have hGzu : G.Adj z u.1 :=
+      have hGzu : G.Adj z u.val :=
         ((shrinkGraph_adj_of_mem_compl hpB hqB hzB huc).mp hadj.symm).symm
       have hz_sd : z ∈ B \ {p, q} :=
         Finset.mem_sdiff.mpr ⟨hzB, by simp [hpz.symm, hqz.symm]⟩
@@ -546,7 +550,7 @@ theorem IsMPendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V}
   have hzb' : z' ≠ b' := fun heq ↦ by rw [heq] at hdeg_z; omega
   let AV : Finset V := A'.map ⟨Subtype.val, Subtype.val_injective⟩
   let BV : Finset V := B'.map ⟨Subtype.val, Subtype.val_injective⟩ ∪ B
-  have hGsep : IsTwoSep G AV BV a'.1 b'.1 := by
+  have hGsep : IsTwoSep G AV BV a'.val b'.val := by
     refine ⟨?_, ?_, fun heq ↦ hsep.2.2.1 (Subtype.ext heq), ?_, ?_, ?_⟩
     · ext u; simp only [AV, BV, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk,
         Finset.mem_univ, iff_true]
@@ -566,7 +570,7 @@ theorem IsMPendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V}
           · exact Or.inl rfl
           · exact Or.inr (congrArg Subtype.val (Finset.mem_singleton.mp hb))
         · have hxB' : x ∈ B' := by
-            rcases mem_shrinkSet.mp (Finset.mem_coe.mp x.2) with h1 | h1 | h1 | h1
+            rcases mem_shrinkSet.mp (Finset.mem_coe.mp x.property) with h1 | h1 | h1 | h1
             · exact (h1 hxB).elim
             · exact (Subtype.ext h1 : x = p') ▸ hpB'
             · exact (Subtype.ext h1 : x = q') ▸ hqB'
@@ -587,7 +591,7 @@ theorem IsMPendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V}
       obtain ⟨u', hu'A, rfl⟩ := Finset.mem_map.mp huAV
       have hu'B : u' ∉ B' := fun h' ↦
         huBV (Finset.mem_union_left _ (Finset.mem_map.mpr ⟨u', h', rfl⟩))
-      have hu_compl : u'.1 ∈ Bᶜ := Finset.mem_compl.mpr fun h' ↦
+      have hu_compl : u'.val ∈ Bᶜ := Finset.mem_compl.mpr fun h' ↦
         huBV (Finset.mem_union_right _ h')
       rcases Finset.mem_union.mp hwBV with hwB' | hwB
       · obtain ⟨w', hw'B, rfl⟩ := Finset.mem_map.mp hwB'
@@ -701,20 +705,20 @@ theorem IsMPendant.isMinMConnExcept_induce {G : SimpleGraph V} {B : Finset V} {p
   refine ⟨hHB, fun e he hne hdel ↦ ?_⟩
   induction e using Sym2.inductionOn with
   | _ x y =>
-    have hxy_add : (G.addEdge p q).Adj x.1 y.1 := he
-    have hxy_ne_pq : s(x.1, y.1) ≠ s(p, q) := fun heq ↦ hne (by
+    have hxy_add : (G.addEdge p q).Adj x.val y.val := he
+    have hxy_ne_pq : s(x.val, y.val) ≠ s(p, q) := fun heq ↦ hne (by
       rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact Sym2.eq_iff.mpr (Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩)
       · exact Sym2.eq_iff.mpr (Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩))
-    have hxyG : G.Adj x.1 y.1 := ((G.addEdge_adj p q x.1 y.1).mp hxy_add).resolve_right
+    have hxyG : G.Adj x.val y.val := ((G.addEdge_adj p q x.val y.val).mp hxy_add).resolve_right
       fun ⟨_, hp⟩ ↦ hxy_ne_pq hp
-    have hxy_ne_ab : s(x.1, y.1) ≠ s(a, b) := fun heq ↦ by
+    have hxy_ne_ab : s(x.val, y.val) ≠ s(a, b) := fun heq ↦ by
       rcases hab_out with hout | hab_pq
       · rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · exact hout ⟨Finset.mem_coe.mp x.2, Finset.mem_coe.mp y.2⟩
-        · exact hout ⟨Finset.mem_coe.mp y.2, Finset.mem_coe.mp x.2⟩
+        · exact hout ⟨Finset.mem_coe.mp x.property, Finset.mem_coe.mp y.property⟩
+        · exact hout ⟨Finset.mem_coe.mp y.property, Finset.mem_coe.mp x.property⟩
       · exact hxy_ne_pq (heq.trans hab_pq)
-    let G' := G.deleteEdges {s(x.1, y.1)}
+    let G' := G.deleteEdges {s(x.val, y.val)}
     have hH1_eq : (G'.addEdge p q).induce (B : Set V) =
         ((G.addEdge p q).induce (B : Set V)).deleteEdges {s(x, y)} := by
       ext u w; simp only [SimpleGraph.induce_adj, G', addEdge_adj, deleteEdges_adj,
@@ -740,16 +744,16 @@ theorem IsMPendant.isMinMConnExcept_induce {G : SimpleGraph V} {B : Finset V} {p
         · exact Or.inr ⟨hne', hpair⟩
     have hGt_eq : shrinkGraph G' B p q z = shrinkGraph G B p q z := by
       ext u w
-      by_cases huB : u.1 ∈ B
-      · by_cases hwB : w.1 ∈ B
-        · have hu_t : u.1 ∈ ({p, q, z} : Finset V) := by
-            rcases mem_shrinkSet.mp (Finset.mem_coe.mp u.2) with h1 | h1 | h1 | h1
+      by_cases huB : u.val ∈ B
+      · by_cases hwB : w.val ∈ B
+        · have hu_t : u.val ∈ ({p, q, z} : Finset V) := by
+            rcases mem_shrinkSet.mp (Finset.mem_coe.mp u.property) with h1 | h1 | h1 | h1
             · exact (h1 huB).elim
             · simp [h1]
             · simp [h1]
             · simp [h1]
-          have hw_t : w.1 ∈ ({p, q, z} : Finset V) := by
-            rcases mem_shrinkSet.mp (Finset.mem_coe.mp w.2) with h1 | h1 | h1 | h1
+          have hw_t : w.val ∈ ({p, q, z} : Finset V) := by
+            rcases mem_shrinkSet.mp (Finset.mem_coe.mp w.property) with h1 | h1 | h1 | h1
             · exact (h1 hwB).elim
             · simp [h1]
             · simp [h1]
@@ -757,32 +761,32 @@ theorem IsMPendant.isMinMConnExcept_induce {G : SimpleGraph V} {B : Finset V} {p
           constructor <;> intro hadj
           · exact shrinkGraph_adj_of_mem_triple hu_t hw_t hadj.ne
           · exact shrinkGraph_adj_of_mem_triple hu_t hw_t hadj.ne
-        · have hwc : w.1 ∈ Bᶜ := Finset.mem_compl.mpr hwB
+        · have hwc : w.val ∈ Bᶜ := Finset.mem_compl.mpr hwB
           rw [adj_comm (shrinkGraph G' _ _ _ _), adj_comm (shrinkGraph G _ _ _ _),
             shrinkGraph_adj_of_mem_compl hpB hqB hzB hwc,
             shrinkGraph_adj_of_mem_compl hpB hqB hzB hwc]
-          have hne_w : s(w.1, u.1) ≠ s(x.1, y.1) := fun heq ↦ by
+          have hne_w : s(w.val, u.val) ≠ s(x.val, y.val) := fun heq ↦ by
             rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, _⟩
-            · exact hwB (h1 ▸ Finset.mem_coe.mp x.2)
-            · exact hwB (h1 ▸ Finset.mem_coe.mp y.2)
+            · exact hwB (h1 ▸ Finset.mem_coe.mp x.property)
+            · exact hwB (h1 ▸ Finset.mem_coe.mp y.property)
           simp [G', deleteEdges_adj, hne_w]
-      · have huc : u.1 ∈ Bᶜ := Finset.mem_compl.mpr huB
+      · have huc : u.val ∈ Bᶜ := Finset.mem_compl.mpr huB
         rw [shrinkGraph_adj_of_mem_compl hpB hqB hzB huc,
           shrinkGraph_adj_of_mem_compl hpB hqB hzB huc]
-        have hne_u : s(u.1, w.1) ≠ s(x.1, y.1) := fun heq ↦ by
+        have hne_u : s(u.val, w.val) ≠ s(x.val, y.val) := fun heq ↦ by
           rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, _⟩
-          · exact huB (h1 ▸ Finset.mem_coe.mp x.2)
-          · exact huB (h1 ▸ Finset.mem_coe.mp y.2)
+          · exact huB (h1 ▸ Finset.mem_coe.mp x.property)
+          · exact huB (h1 ▸ Finset.mem_coe.mp y.property)
         simp [G', deleteEdges_adj, hne_u]
     have hzv' : G'.Adj z v := deleteEdges_adj.mpr ⟨hzv, fun heq ↦ by
       simp only [Set.mem_singleton_iff, Sym2.eq_iff] at heq
       rcases heq with ⟨_, h2⟩ | ⟨_, h2⟩
-      · exact hvB (h2 ▸ Finset.mem_coe.mp y.2)
-      · exact hvB (h2 ▸ Finset.mem_coe.mp x.2)⟩
+      · exact hvB (h2 ▸ Finset.mem_coe.mp y.property)
+      · exact hvB (h2 ▸ Finset.mem_coe.mp x.property)⟩
     have hG'M : G'.IsMConnected := isMConnected_of_shrink_gluing hpB hqB hzB hpq hpz hqz hvB hzv'
       (fun u hu w hw hadj ↦ hcr u hu w hw (G.deleteEdges_le _ hadj))
       (hH1_eq.symm ▸ hdel) (hGt_eq.symm ▸ hGt)
-    exact hmin.2 s(x.1, y.1) (G.mem_edgeSet.mpr hxyG) hxy_ne_ab hG'M
+    exact hmin.2 s(x.val, y.val) (G.mem_edgeSet.mpr hxyG) hxy_ne_ab hG'M
 
 /-- Minimality inheritance on `shrinkGraph G B p q z`: if `G.IsMinMConnected` and
 `shrinkGraph G B p q z` is `IsMConnected`, then `(shrinkGraph G B p q z).IsMinMConnExcept p' q'`. -/
@@ -838,16 +842,16 @@ theorem IsMPendant.isMinMConnExcept_shrinkGraph {G : SimpleGraph V} {B : Finset 
       omega
     · push Not at hxz
       -- Neither `x` nor `y` is `z'`, and `s(x, y) ≠ s(p', q')`, so at least one lies in `Bᶜ`!
-      have hnot_both_B : ¬ (x.1 ∈ B ∧ y.1 ∈ B) := by
+      have hnot_both_B : ¬ (x.val ∈ B ∧ y.val ∈ B) := by
         rintro ⟨hxB, hyB⟩
         have hxt : x = p' ∨ x = q' := by
-          rcases mem_shrinkSet.mp (Finset.mem_coe.mp x.2) with h1 | h1 | h1 | h1
+          rcases mem_shrinkSet.mp (Finset.mem_coe.mp x.property) with h1 | h1 | h1 | h1
           · exact (h1 hxB).elim
           · exact Or.inl (Subtype.ext h1)
           · exact Or.inr (Subtype.ext h1)
           · exact (hxz.1 (Subtype.ext h1)).elim
         have hyt : y = p' ∨ y = q' := by
-          rcases mem_shrinkSet.mp (Finset.mem_coe.mp y.2) with h1 | h1 | h1 | h1
+          rcases mem_shrinkSet.mp (Finset.mem_coe.mp y.property) with h1 | h1 | h1 | h1
           · exact (h1 hyB).elim
           · exact Or.inl (Subtype.ext h1)
           · exact Or.inr (Subtype.ext h1)
@@ -857,32 +861,32 @@ theorem IsMPendant.isMinMConnExcept_shrinkGraph {G : SimpleGraph V} {B : Finset 
         · exact hne rfl
         · exact hne Sym2.eq_swap
         · exact hxy_Gt.ne rfl
-      have hxyG : G.Adj x.1 y.1 := by
-        by_cases hxB : x.1 ∈ B
-        · have hyc : y.1 ∈ Bᶜ := Finset.mem_compl.mpr fun hyB ↦ hnot_both_B ⟨hxB, hyB⟩
+      have hxyG : G.Adj x.val y.val := by
+        by_cases hxB : x.val ∈ B
+        · have hyc : y.val ∈ Bᶜ := Finset.mem_compl.mpr fun hyB ↦ hnot_both_B ⟨hxB, hyB⟩
           exact ((shrinkGraph_adj_of_mem_compl hpB hqB hzB hyc).mp hxy_Gt.symm).symm
         · exact (shrinkGraph_adj_of_mem_compl hpB hqB hzB (Finset.mem_compl.mpr hxB)).mp hxy_Gt
-      let G' := G.deleteEdges {s(x.1, y.1)}
+      let G' := G.deleteEdges {s(x.val, y.val)}
       have hH1_eq : (G'.addEdge p q).induce (B : Set V) = (G.addEdge p q).induce (B : Set V) := by
         ext u w; simp only [SimpleGraph.induce_adj, G', addEdge_adj, deleteEdges_adj,
           Set.mem_singleton_iff]
-        have hne_uw : s(u.1, w.1) ≠ s(x.1, y.1) := fun heq ↦ by
+        have hne_uw : s(u.val, w.val) ≠ s(x.val, y.val) := fun heq ↦ by
           rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · exact hnot_both_B ⟨h1 ▸ Finset.mem_coe.mp u.2, h2 ▸ Finset.mem_coe.mp w.2⟩
-          · exact hnot_both_B ⟨h2 ▸ Finset.mem_coe.mp w.2, h1 ▸ Finset.mem_coe.mp u.2⟩
+          · exact hnot_both_B ⟨h1 ▸ Finset.mem_coe.mp u.property, h2 ▸ Finset.mem_coe.mp w.property⟩
+          · exact hnot_both_B ⟨h2 ▸ Finset.mem_coe.mp w.property, h1 ▸ Finset.mem_coe.mp u.property⟩
         simp [hne_uw]
       have hGt_eq : shrinkGraph G' B p q z = Gt.deleteEdges {s(x, y)} := by
         ext u w
-        by_cases huB : u.1 ∈ B
-        · by_cases hwB : w.1 ∈ B
-          · have hu_t : u.1 ∈ ({p, q, z} : Finset V) := by
-              rcases mem_shrinkSet.mp (Finset.mem_coe.mp u.2) with h1 | h1 | h1 | h1
+        by_cases huB : u.val ∈ B
+        · by_cases hwB : w.val ∈ B
+          · have hu_t : u.val ∈ ({p, q, z} : Finset V) := by
+              rcases mem_shrinkSet.mp (Finset.mem_coe.mp u.property) with h1 | h1 | h1 | h1
               · exact (h1 huB).elim
               · simp [h1]
               · simp [h1]
               · simp [h1]
-            have hw_t : w.1 ∈ ({p, q, z} : Finset V) := by
-              rcases mem_shrinkSet.mp (Finset.mem_coe.mp w.2) with h1 | h1 | h1 | h1
+            have hw_t : w.val ∈ ({p, q, z} : Finset V) := by
+              rcases mem_shrinkSet.mp (Finset.mem_coe.mp w.property) with h1 | h1 | h1 | h1
               · exact (h1 hwB).elim
               · simp [h1]
               · simp [h1]
@@ -895,7 +899,7 @@ theorem IsMPendant.isMinMConnExcept_shrinkGraph {G : SimpleGraph V} {B : Finset 
             constructor <;> intro hadj
             · exact shrinkGraph_adj_of_mem_triple hu_t hw_t hadj.ne
             · exact shrinkGraph_adj_of_mem_triple hu_t hw_t hadj.ne
-          · have hwc : w.1 ∈ Bᶜ := Finset.mem_compl.mpr hwB
+          · have hwc : w.val ∈ Bᶜ := Finset.mem_compl.mpr hwB
             rw [deleteEdges_adj, adj_comm (shrinkGraph G' _ _ _ _), adj_comm Gt,
               shrinkGraph_adj_of_mem_compl hpB hqB hzB hwc,
               shrinkGraph_adj_of_mem_compl hpB hqB hzB hwc]
@@ -912,7 +916,7 @@ theorem IsMPendant.isMinMConnExcept_shrinkGraph {G : SimpleGraph V} {B : Finset 
                 rcases Sym2.eq_iff.mp heq with ⟨h3, h4⟩ | ⟨h3, h4⟩
                 · exact Sym2.eq_iff.mpr (Or.inr ⟨Subtype.ext h4, Subtype.ext h3⟩)
                 · exact Sym2.eq_iff.mpr (Or.inl ⟨Subtype.ext h4, Subtype.ext h3⟩))⟩
-        · have huc : u.1 ∈ Bᶜ := Finset.mem_compl.mpr huB
+        · have huc : u.val ∈ Bᶜ := Finset.mem_compl.mpr huB
           rw [deleteEdges_adj, shrinkGraph_adj_of_mem_compl hpB hqB hzB huc,
             shrinkGraph_adj_of_mem_compl hpB hqB hzB huc]
           simp only [G', deleteEdges_adj, Set.mem_singleton_iff]
@@ -935,7 +939,7 @@ theorem IsMPendant.isMinMConnExcept_shrinkGraph {G : SimpleGraph V} {B : Finset 
       have hG'M : G'.IsMConnected := isMConnected_of_shrink_gluing hpB hqB hzB hpq hpz hqz hvB hzv'
         (fun u hu w hw hadj ↦ hcr u hu w hw (G.deleteEdges_le _ hadj))
         (hH1_eq.symm ▸ hHB) (hGt_eq.symm ▸ hdel)
-      exact hmin.2 s(x.1, y.1) (G.mem_edgeSet.mpr hxyG) hG'M
+      exact hmin.2 s(x.val, y.val) (G.mem_edgeSet.mpr hxyG) hG'M
 
 end ShrinkMConn
 

@@ -42,6 +42,11 @@ bounds, a finitary conditional Kochen–Stone jump theorem, and a witness on `Bo
   `sq_max_sub_mul_condSetProb_compl_biUnion_le_var_ae`, `mul_condSetProb_compl_biUnion_le_var_ae`,
   `condSetProb_compl_biUnion_le_div_ae`, `ae_exists_condSetProb_biUnion_add_ge_ratio`,
   `exists_prod_bernoulli_condSetProb_separation`.
+
+## References
+
+* B. L. S. Prakasa Rao, *Remarks on some conditional generalized Borel-Cantelli lemmas*,
+  arXiv:2211.15964 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -665,8 +670,8 @@ theorem one_sub_exp_neg_le_condSetProb_biUnion_ae (hm : m ≤ m₀) {μ : Measur
     ∀ᵐ ω ∂μ, 1 - Real.exp (-∑ i ∈ s, condSetProb m μ (A i) ω) ≤
       condSetProb m μ (⋃ i ∈ s, A i) ω := by
   have h_compl := (h_ind.comp_injective Subtype.val_injective).compl hm
-    (fun i ↦ hA i.1 i.2) Finset.univ
-  rw [show (⋂ i ∈ (Finset.univ : Finset s), (A i.1)ᶜ) = (⋃ i ∈ s, A i)ᶜ by ext ω; simp] at h_compl
+    (fun i ↦ hA i.val i.property) Finset.univ
+  rw [show (⋂ i ∈ (Finset.univ : Finset s), (A i.val)ᶜ) = (⋃ i ∈ s, A i)ᶜ by ext ω; simp] at h_compl
   have h_each : ∀ᵐ ω ∂μ, ∀ i ∈ s, condSetProb m μ (A i)ᶜ ω = 1 - condSetProb m μ (A i) ω ∧
       0 ≤ condSetProb m μ (A i) ω ∧ condSetProb m μ (A i) ω ≤ 1 :=
     (ae_ball_iff (Finset.countable_toSet s)).mpr fun i hi ↦ by
@@ -678,8 +683,8 @@ theorem one_sub_exp_neg_le_condSetProb_biUnion_ae (hm : m ≤ m₀) {μ : Measur
   have hprod' : (∏ i ∈ s, (1 - condSetProb m μ (A i) ω)) = condSetProb m μ (⋃ i ∈ s, A i)ᶜ ω :=
     calc ∏ i ∈ s, (1 - condSetProb m μ (A i) ω)
         = ∏ i ∈ s, condSetProb m μ (A i)ᶜ ω := Finset.prod_congr rfl fun i hi ↦ (heach i hi).1.symm
-      _ = ∏ i ∈ s.attach, condSetProb m μ (A i.1)ᶜ ω := (Finset.prod_attach s _).symm
-      _ = ∏ i : s, condSetProb m μ (A i.1)ᶜ ω := by simp
+      _ = ∏ i ∈ s.attach, condSetProb m μ (A i.val)ᶜ ω := (Finset.prod_attach s _).symm
+      _ = ∏ i : s, condSetProb m μ (A i.val)ᶜ ω := by simp
       _ = condSetProb m μ (⋃ i ∈ s, A i)ᶜ ω := hprod.symm
   have hle : ∏ i ∈ s, (1 - condSetProb m μ (A i) ω) ≤
       Real.exp (-∑ i ∈ s, condSetProb m μ (A i) ω) := by
@@ -1088,7 +1093,7 @@ theorem exists_prod_bernoulli_condSetProb_separation (p q : unitInterval)
   have h_ind : IsCondIndepEventFamily (MeasurableSpace.comap Prod.fst inferInstance) μ A := by
     intro S; by_cases hS : S = ∅
     · subst hS; simpa using EventuallyEq.of_eq (condSetProb_univ (μ := μ) measurable_fst.comap_le)
-    · obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+    · obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hS
       have h_lhs := condSetProb_comap_fst_prod_singleton μ_fst μ_snd
         (MeasurableSet.pi (Finset.countable_toSet S) fun _ _ ↦ measurableSet_singleton true)
       rw [← show (⋂ i ∈ S, A i) = ({true} : Set Bool) ×ˢ Set.pi (S : Set ℕ) (fun _ ↦ {true}) by

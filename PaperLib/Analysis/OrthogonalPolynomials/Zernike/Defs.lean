@@ -2,9 +2,8 @@ module
 
 public import PaperLib.Analysis.OrthogonalPolynomials.Jacobi
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Kummer
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Generalized Zernike (Disk) Polynomials and Radial Zernike Polynomials
@@ -12,8 +11,8 @@ import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Kummer
 Defines the generalized two-variable Zernike (disk) polynomials `Complex.zernikePoly γ m n z`,
 Wünsche's normalized disk polynomials `Complex.wunscheDiskPoly γ m n z`, and the classical optical
 radial Zernike polynomials `Real.radialZernikePoly k ν r`, together with their algebraic and
-phase symmetries, `C^∞` smoothness, Gauss hypergeometric `₂F₁` representations (Wünsche and Dunkl
-forms via Pfaff's terminating transformation), and global Jacobi polynomial bridges.
+phase symmetries, `C^∞` smoothness, Gauss hypergeometric `₂F₁` representations (Wünsche and
+Dunkl forms via Pfaff's terminating transformation), and global Jacobi polynomial bridges.
 
 ## Main declarations
 
@@ -40,9 +39,15 @@ forms via Pfaff's terminating transformation), and global Jacobi polynomial brid
   `Complex.zernikePoly_eq_jacobiPoly_arg`, `Complex.zernikePoly_eq_jacobiPoly_arg_of_le`,
   `Complex.zernikePoly_zero_eq_radialZernikePoly`,
   `Complex.zernikePoly_zero_eq_radialZernikePoly_all`, `Complex.zernikePoly_one_one`.
+
+## References
+
+* A. El Hamyani, A. Ghanmi, A. Intissar, *Generalized Zernike polynomials: Integral
+  representation and Cauchy transform*, arXiv:1605.00281 (2016) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -53,17 +58,9 @@ open scoped Nat ComplexConjugate ContDiff
 
 section Helpers
 
-private lemma ascPochhammer_eval_pos_of_pos {n : ℕ} {a : ℝ} (ha : 0 < a) :
-    0 < (ascPochhammer ℝ n).eval a := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [ascPochhammer_succ_eval]
-    exact mul_pos ih (by linarith [Nat.cast_nonneg (α := ℝ) k])
-
 private lemma ascPochhammer_eval_ne_zero_of_gt_neg_one {γ : ℝ} (hγ : -1 < γ) (n : ℕ) :
     (ascPochhammer ℝ n).eval (γ + 1) ≠ 0 :=
-  (ascPochhammer_eval_pos_of_pos (by linarith)).ne'
+  (ascPochhammer_pos n (γ + 1) (by linarith)).ne'
 
 private lemma ascPochhammer_eval_neg_shift_ne_zero_of_gt_neg_one {γ : ℝ} (hγ : -1 < γ)
     (m n : ℕ) :
@@ -107,10 +104,9 @@ private lemma ascPochhammer_eval_one_sub_sub_nat_mul {R : Type*} [CommRing R]
     {j m : ℕ} (hjm : j ≤ m) (w : R) :
     (ascPochhammer R j).eval (1 - w - m) * (ascPochhammer R (m - j)).eval w =
       (-1 : R) ^ j * (ascPochhammer R m).eval w := by
-  have h1 := Hypergeometric.ascPochhammer_eval_one_sub_sub_nat j (w + ((m - j : ℕ) : R))
-  rw [show 1 - (w + ((m - j : ℕ) : R)) - (j : R) = 1 - w - m by rw [Nat.cast_sub hjm]; ring] at h1
-  rw [h1, mul_comm _ ((ascPochhammer R (m - j)).eval w), ← mul_assoc, mul_comm _ ((-1 : R) ^ j),
-    mul_assoc, ← Hypergeometric.ascPochhammer_eval_add (m - j) j w, Nat.sub_add_cancel hjm]
+  have h1 := TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub w (Nat.sub_le m j)
+  rw [Nat.sub_sub_self hjm, mul_comm, show 1 - (m : R) - w = 1 - w - m by ring] at h1
+  exact h1
 
 private lemma ascPochhammer_eval_one_sub_sub_nat_ne_zero {K : Type*} [Field K]
     {j m : ℕ} {w : K} (hjm : j ≤ m) (hw : (ascPochhammer K m).eval w ≠ 0) :
@@ -178,15 +174,15 @@ private lemma sum_choose_pfaff_one_sub_poly {R : Type*} [CommRing R]
         refine sum_congr rfl fun j hj ↦ ?_
         have hjm : j ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hj)
         rw [sum_Ico_eq_sum_range, show m + 1 - j = (m - j) + 1 by omega]
-        have hinner := sum_choose_neg_one_pow_ascPochhammer (c - b) (c + j) (m - j)
-        rw [show c + (j : R) - (c - b) = b + j by ring] at hinner
+        have hinner := TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer (m - j) (b + j) (c + j)
+        rw [show c + (j : R) - (b + j) = c - b by ring] at hinner
         calc _ = ((m.choose j : R) * (ascPochhammer R j).eval b * u ^ j) *
-              ∑ l ∈ range (m - j + 1), ((m - j).choose l : R) * (-1 : R) ^ l *
+              ∑ l ∈ range (m - j + 1), (-1 : R) ^ l * ((m - j).choose l : R) *
                 (ascPochhammer R l).eval (b + j) *
                 (ascPochhammer R (m - j - l)).eval (c + j + l) := by
               rw [mul_sum]; refine sum_congr rfl fun l _ ↦ ?_
               rw [Nat.add_sub_cancel_left, show m - (j + l) = m - j - l by omega, pow_add,
-                ascPochhammer_eval_add j l b, Nat.cast_add,
+                TauCeti.ascPochhammer_add_eval b j l, Nat.cast_add,
                 show c + ((j : R) + l) = c + j + l by ring]
               have h1 : (-1 : R) ^ j * ((-1 : R) ^ j * (-1 : R) ^ l) = (-1 : R) ^ l := by
                 rw [← mul_assoc, ← sq, neg_one_pow_sq, one_mul]
@@ -213,8 +209,9 @@ theorem ordinaryHypergeometric_neg_natCast_pfaff_one_sub {K : Type*} [Field K] [
     rw [ordinaryHypergeometric_eq_tsum]; dsimp only
     rw [tsum_eq_sum (s := range (m + 1))]
     · refine sum_congr rfl fun k _ ↦ ?_
-      have hneg := ascPochhammer_eval_neg_natCast_div_factorial (K := K) m k
-      simp only [smul_eq_mul]; rw [← hneg]; ring
+      have hk : (k ! : K) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
+      simp only [smul_eq_mul, TauCeti.ascPochhammer_eval_neg_natCast]
+      field_simp [hk]
     · intro k hk
       have hlt : m < k := by rw [mem_range, not_lt] at hk; omega
       simp [ascPochhammer_eval_neg_natCast_of_lt hlt]
@@ -223,10 +220,11 @@ theorem ordinaryHypergeometric_neg_natCast_pfaff_one_sub {K : Type*} [Field K] [
           (ascPochhammer K k).eval b * (ascPochhammer K (m - k)).eval (c + k) * (1 - u) ^ k := by
         refine sum_congr rfl fun k hk ↦ ?_
         have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
-        have hck : (ascPochhammer K k).eval c ≠ 0 := ascPochhammer_eval_ne_zero_of_le hkm hc
+        have hck : (ascPochhammer K k).eval c ≠ 0 :=
+          TauCeti.ascPochhammer_eval_ne_zero_of_le hkm hc
         have hsplit : (ascPochhammer K m).eval c =
             (ascPochhammer K k).eval c * (ascPochhammer K (m - k)).eval (c + k) := by
-          conv_lhs => rw [← Nat.add_sub_of_le hkm, ascPochhammer_eval_add]
+          conv_lhs => rw [← Nat.add_sub_of_le hkm, TauCeti.ascPochhammer_add_eval]
         rw [hsplit]; field_simp [hck]
     _ = ∑ j ∈ range (m + 1), (m.choose j : K) * (ascPochhammer K j).eval b *
           (ascPochhammer K (m - j)).eval (c - b) * u ^ j :=
@@ -254,7 +252,7 @@ namespace Real
 
 /-- The classical optical radial Zernike polynomial $R_k^\nu(r)$ for radial degree `k` and
 azimuthal order `ν`, defined by its explicit factorial sum. -/
-noncomputable def radialZernikePoly (k ν : ℕ) (r : ℝ) : ℝ :=
+@[expose] noncomputable def radialZernikePoly (k ν : ℕ) (r : ℝ) : ℝ :=
   ∑ j ∈ range ((k - ν) / 2 + 1),
     (-1 : ℝ) ^ j * ((k - j)! : ℝ) /
       ((j ! : ℝ) * (((k + ν) / 2 - j)! : ℝ) * (((k - ν) / 2 - j)! : ℝ)) * r ^ (k - 2 * j)
@@ -345,7 +343,7 @@ namespace Complex
 
 /-- The generalized two-variable Zernike (disk) polynomial $\mathcal{Z}_{m,n}^\gamma(z, \bar z)$,
 defined pole-freely for all real parameters `γ : ℝ`, bidegrees `m, n : ℕ`, and `z : ℂ`. -/
-noncomputable def zernikePoly (γ : ℝ) (m n : ℕ) (z : ℂ) : ℂ :=
+@[expose] noncomputable def zernikePoly (γ : ℝ) (m n : ℕ) (z : ℂ) : ℂ :=
   (m ! : ℂ) * (n ! : ℂ) * ∑ j ∈ range (min m n + 1),
     ((-1 : ℂ) ^ j * (((ascPochhammer ℝ (m + n - j)).eval (γ + 1 + j) : ℝ) : ℂ) /
       ((j ! : ℂ) * ((m - j)! : ℂ) * ((n - j)! : ℂ))) *
@@ -386,8 +384,8 @@ theorem zernikePoly_zero_left (γ : ℝ) (n : ℕ) (z : ℂ) :
     Nat.sub_zero, Nat.cast_zero, add_zero, ofReal_one]
   field_simp [hn_ne]
 
-/-- Explicit quotient-sum representation of `Complex.zernikePoly` whenever `(γ + 1)_{min m n} ≠ 0`.
--/
+/-- Explicit quotient-sum representation of `Complex.zernikePoly` whenever
+`(γ + 1)_{min m n} ≠ 0`. -/
 theorem zernikePoly_eq_ascPochhammer_sum {γ : ℝ} {m n : ℕ}
     (hγ : (ascPochhammer ℝ (min m n)).eval (γ + 1) ≠ 0) (z : ℂ) :
     zernikePoly γ m n z =
@@ -402,22 +400,23 @@ theorem zernikePoly_eq_ascPochhammer_sum {γ : ℝ} {m n : ℕ}
   have hj_mn : j ≤ m + n := hj_min.trans ((Nat.min_le_left m n).trans (Nat.le_add_right m n))
   have hsplit_real : (ascPochhammer ℝ (m + n)).eval (γ + 1) =
       (ascPochhammer ℝ j).eval (γ + 1) * (ascPochhammer ℝ (m + n - j)).eval (γ + 1 + j) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hj_mn, Hypergeometric.ascPochhammer_eval_add]
+    conv_lhs => rw [← Nat.add_sub_of_le hj_mn, TauCeti.ascPochhammer_add_eval]
   have hsplit : (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) =
       (((ascPochhammer ℝ j).eval (γ + 1) : ℝ) : ℂ) *
         (((ascPochhammer ℝ (m + n - j)).eval (γ + 1 + j) : ℝ) : ℂ) := by
     exact_mod_cast hsplit_real
   have hpoch_ne : (((ascPochhammer ℝ j).eval (γ + 1) : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.mpr (Hypergeometric.ascPochhammer_eval_ne_zero_of_le hj_min hγ)
+    ofReal_ne_zero.mpr (TauCeti.ascPochhammer_eval_ne_zero_of_le hj_min hγ)
   have hj_ne : (j ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
   have hmj_ne : ((m - j)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (m - j).factorial_ne_zero
   have hnj_ne : ((n - j)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (n - j).factorial_ne_zero
   rw [hsplit]
   field_simp [hpoch_ne, hj_ne, hmj_ne, hnj_ne]
 
-/-- Explicit quotient-sum representation of `Complex.zernikePoly` in the integrable weight regime
-`-1 < γ`. -/
-theorem zernikePoly_eq_ascPochhammer_sum_of_gt_neg_one {γ : ℝ} (hγ : -1 < γ) (m n : ℕ) (z : ℂ) :
+/-- Explicit quotient-sum representation of `Complex.zernikePoly` in the integrable weight
+regime `-1 < γ`. -/
+theorem zernikePoly_eq_ascPochhammer_sum_of_gt_neg_one {γ : ℝ} (hγ : -1 < γ)
+    (m n : ℕ) (z : ℂ) :
     zernikePoly γ m n z =
       (m ! : ℂ) * (n ! : ℂ) * (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) *
         ∑ j ∈ range (min m n + 1),
@@ -429,7 +428,7 @@ theorem zernikePoly_eq_ascPochhammer_sum_of_gt_neg_one {γ : ℝ} (hγ : -1 < γ
 /-- Wünsche's disk polynomial $P_{m,n}^\gamma(z, \bar z)$, normalized so that
 $P_{m,n}^\gamma(1) = 1$ whenever $(\gamma + 1)_{m+n} \ne 0$, satisfying
 $\mathcal{Z}_{m,n}^\gamma(z, \bar z) = (\gamma + 1)_{m+n} \overline{P_{m,n}^\gamma(z, \bar z)}$. -/
-noncomputable def wunscheDiskPoly (γ : ℝ) (m n : ℕ) (z : ℂ) : ℂ :=
+@[expose] noncomputable def wunscheDiskPoly (γ : ℝ) (m n : ℕ) (z : ℂ) : ℂ :=
   conj (zernikePoly γ m n z) / (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ)
 
 /-- Definitional expansion of `Complex.wunscheDiskPoly`. -/
@@ -448,15 +447,17 @@ whenever $(\gamma + 1)_{m+n} \ne 0$. -/
 theorem zernikePoly_eq_ascPochhammer_mul_conj_wunscheDiskPoly {γ : ℝ} {m n : ℕ}
     (hγ : (ascPochhammer ℝ (m + n)).eval (γ + 1) ≠ 0) (z : ℂ) :
     zernikePoly γ m n z =
-      (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) * conj (wunscheDiskPoly γ m n z) := by
-  have hne : (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hγ
+      (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) *
+        conj (wunscheDiskPoly γ m n z) := by
+  have hne : (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.mpr hγ
   rw [wunscheDiskPoly_def, map_div₀, conj_conj, conj_ofReal, mul_div_cancel₀ _ hne]
 
 /-- Relation
 $\mathcal{Z}_{m,n}^\gamma(z, \bar z) = (\gamma + 1)_{m+n} \overline{P_{m,n}^\gamma(z, \bar z)}$
 for `-1 < γ`. -/
-theorem zernikePoly_eq_ascPochhammer_mul_conj_wunscheDiskPoly_of_gt_neg_one {γ : ℝ} (hγ : -1 < γ)
-    (m n : ℕ) (z : ℂ) :
+theorem zernikePoly_eq_ascPochhammer_mul_conj_wunscheDiskPoly_of_gt_neg_one {γ : ℝ}
+    (hγ : -1 < γ) (m n : ℕ) (z : ℂ) :
     zernikePoly γ m n z =
       (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) * conj (wunscheDiskPoly γ m n z) :=
   zernikePoly_eq_ascPochhammer_mul_conj_wunscheDiskPoly
@@ -469,7 +470,8 @@ theorem zernikePoly_eq_ascPochhammer_mul_conj_wunscheDiskPoly_of_gt_neg_one {γ 
 theorem zernikePoly_apply_zero (γ : ℝ) (m n : ℕ) :
     zernikePoly γ m n 0 =
       if m = n then
-        (-1 : ℂ) ^ m * (((ascPochhammer ℝ m).eval (γ + (m : ℝ) + 1) : ℝ) : ℂ) * (m ! : ℂ)
+        (-1 : ℂ) ^ m *
+          (((ascPochhammer ℝ m).eval (γ + (m : ℝ) + 1) : ℝ) : ℂ) * (m ! : ℂ)
       else 0 := by
   rw [zernikePoly_def]
   simp only [norm_zero, zero_pow two_ne_zero, sub_zero, one_pow, ofReal_one, mul_one, map_zero]
@@ -535,7 +537,8 @@ theorem wunscheDiskPoly_conj (γ : ℝ) (m n : ℕ) (z : ℂ) :
 `Z_{m,n}^γ(e^{i θ} z) = e^{i (n - m) θ} Z_{m,n}^γ(z)`. -/
 theorem zernikePoly_mul_exp_I (γ : ℝ) (m n : ℕ) (θ : ℝ) (z : ℂ) :
     zernikePoly γ m n (Complex.exp ((θ : ℂ) * Complex.I) * z) =
-      Complex.exp ((((n : ℤ) - (m : ℤ) : ℤ) : ℂ) * (θ : ℂ) * Complex.I) * zernikePoly γ m n z := by
+      Complex.exp ((((n : ℤ) - (m : ℤ) : ℤ) : ℂ) * (θ : ℂ) * Complex.I) *
+        zernikePoly γ m n z := by
   rw [zernikePoly_def, zernikePoly_def, norm_mul, norm_exp_ofReal_mul_I, one_mul,
     mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun j hj ↦ ?_
@@ -545,7 +548,7 @@ theorem zernikePoly_mul_exp_I (γ : ℝ) (m n : ℕ) (θ : ℝ) (z : ℂ) :
   have hconj_exp : conj (Complex.exp ((θ : ℂ) * Complex.I)) =
       Complex.exp (-((θ : ℂ) * Complex.I)) := by
     rw [← Complex.exp_conj, map_mul, conj_ofReal, conj_I, mul_neg]
-  rw [map_mul, hconj_exp, mul_pow, mul_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+  rw [map_mul, hconj_exp, mul_pow, mul_pow, ← exp_natCast_mul, ← exp_natCast_mul]
   have hexp : Complex.exp (((m - j : ℕ) : ℂ) * -((θ : ℂ) * Complex.I)) *
       Complex.exp (((n - j : ℕ) : ℂ) * ((θ : ℂ) * Complex.I)) =
       Complex.exp ((((n : ℤ) - (m : ℤ) : ℤ) : ℂ) * (θ : ℂ) * Complex.I) := by
@@ -580,7 +583,8 @@ theorem zernikePoly_of_norm_eq_one (γ : ℝ) (m n : ℕ) {z : ℂ} (hz : ‖z�
 theorem wunscheDiskPoly_one {γ : ℝ} {m n : ℕ}
     (hγ : (ascPochhammer ℝ (m + n)).eval (γ + 1) ≠ 0) :
     wunscheDiskPoly γ m n 1 = 1 := by
-  have hne : (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hγ
+  have hne : (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.mpr hγ
   rw [wunscheDiskPoly_def, zernikePoly_of_norm_eq_one γ m n norm_one]
   simp only [map_one, one_pow, mul_one, conj_ofReal, div_self hne]
 
@@ -631,25 +635,24 @@ theorem zernikePoly_eq_ordinaryHypergeometric_one_sub_inv_norm_sq {γ : ℝ} {m 
         (((ascPochhammer ℝ j).eval (γ + 1) : ℝ) : ℂ) := by
       simpa [ofReal_add, ofReal_one] using (map_eval_ascPochhammer_real_complex j (γ + 1)).symm
     have hpoch_ne : (((ascPochhammer ℝ j).eval (γ + 1) : ℝ) : ℂ) ≠ 0 :=
-      ofReal_ne_zero.mpr (Hypergeometric.ascPochhammer_eval_ne_zero_of_le hj_min hγ)
+      ofReal_ne_zero.mpr (TauCeti.ascPochhammer_eval_ne_zero_of_le hj_min hγ)
     have hneg_m : (ascPochhammer ℂ j).eval (-(m : ℂ)) =
         (-1 : ℂ) ^ j * (m ! : ℂ) / ((m - j)! : ℂ) := by
-      have h1 := Hypergeometric.ascPochhammer_eval_neg_natCast_div_factorial (K := ℂ) m j
       have hch := choose_nat_eq_factorial_div (K := ℂ) hjm
       rw [Ring.choose_natCast] at hch
-      rw [(div_eq_iff hj_ne).mp h1, hch]
+      rw [TauCeti.ascPochhammer_eval_neg_natCast, hch]
       field_simp [hj_ne, hmj_ne]
     have hneg_n : (ascPochhammer ℂ j).eval (-(n : ℂ)) =
         (-1 : ℂ) ^ j * (n ! : ℂ) / ((n - j)! : ℂ) := by
-      have h1 := Hypergeometric.ascPochhammer_eval_neg_natCast_div_factorial (K := ℂ) n j
       have hch := choose_nat_eq_factorial_div (K := ℂ) hjn
       rw [Ring.choose_natCast] at hch
-      rw [(div_eq_iff hj_ne).mp h1, hch]
+      rw [TauCeti.ascPochhammer_eval_neg_natCast, hch]
       field_simp [hj_ne, hnj_ne]
     have hnorm_ne : ((‖z‖ ^ 2 : ℝ) : ℂ) ≠ 0 :=
       ofReal_ne_zero.mpr (pow_ne_zero 2 (norm_ne_zero_iff.mpr hz))
     have hpow_z : conj z ^ m * z ^ n * (1 - ((‖z‖ ^ 2 : ℝ) : ℂ)⁻¹) ^ j =
-        (-1 : ℂ) ^ j * (((1 - ‖z‖ ^ 2) ^ j : ℝ) : ℂ) * conj z ^ (m - j) * z ^ (n - j) := by
+        (-1 : ℂ) ^ j * (((1 - ‖z‖ ^ 2) ^ j : ℝ) : ℂ) *
+          conj z ^ (m - j) * z ^ (n - j) := by
       have h1 : (1 - ((‖z‖ ^ 2 : ℝ) : ℂ)⁻¹) =
           (-1 : ℂ) * ((1 - ‖z‖ ^ 2 : ℝ) : ℂ) * ((‖z‖ ^ 2 : ℝ) : ℂ)⁻¹ := by
         rw [ofReal_sub, ofReal_one]; field_simp [hnorm_ne]; ring
@@ -716,33 +719,38 @@ private theorem zernikePoly_eq_ordinaryHypergeometric_inv_norm_sq_of_le {γ : �
     rw [← ofReal_one, ← ofReal_add, ← map_eval_ascPochhammer_real_complex]
     exact ofReal_ne_zero.mpr hγ_m
   have hcb_real : (ascPochhammer ℝ m).eval (γ + 1 + (n : ℝ)) ≠ 0 := by
-    have hrefl := Hypergeometric.ascPochhammer_eval_one_sub_sub_nat m (-γ - (m : ℝ) - (n : ℝ))
-    rw [show 1 - (-γ - (m : ℝ) - (n : ℝ)) - (m : ℝ) = γ + 1 + (n : ℝ) by ring] at hrefl
+    have hrefl := TauCeti.ascPochhammer_eval_neg_sub_add_one (-γ - (m : ℝ) - (n : ℝ)) m
+    rw [show -(-γ - (m : ℝ) - (n : ℝ)) - (m : ℝ) + 1 = γ + 1 + (n : ℝ) by ring] at hrefl
     rw [hrefl]
     exact mul_ne_zero (pow_ne_zero m (by norm_num)) hγ_neg
   have hcb_ne : (ascPochhammer ℂ m).eval (((γ : ℂ) + 1) - (-(n : ℂ))) ≠ 0 := by
-    rw [show ((γ : ℂ) + 1) - (-(n : ℂ)) = ((γ + 1 + (n : ℝ) : ℝ) : ℂ) by push_cast; ring,
+    rw [show ((γ : ℂ) + 1) - (-(n : ℂ)) = ((γ + 1 + (n : ℝ) : ℝ) : ℂ) by
+        push_cast; ring,
       ← map_eval_ascPochhammer_real_complex]
     exact ofReal_ne_zero.mpr hcb_real
   have hpfaff := Hypergeometric.ordinaryHypergeometric_neg_natCast_pfaff_one_sub (K := ℂ)
     m (-(n : ℂ)) ((γ : ℂ) + 1) (((‖z‖ ^ 2 : ℝ) : ℂ)⁻¹) hc_ne hcb_ne
-  rw [show -(n : ℂ) - ((γ : ℂ) + 1) - (m : ℂ) + 1 = -(γ : ℂ) - (m : ℂ) - (n : ℂ) by ring]
-    at hpfaff
+  rw [show -(n : ℂ) - ((γ : ℂ) + 1) - (m : ℂ) + 1 =
+      -(γ : ℂ) - (m : ℂ) - (n : ℂ) by ring] at hpfaff
   rw [hpfaff]
   have hsplit : (ascPochhammer ℝ (m + n)).eval (γ + 1) =
       (ascPochhammer ℝ n).eval (γ + 1) * (ascPochhammer ℝ m).eval (γ + 1 + (n : ℝ)) := by
-    rw [Nat.add_comm m n, Hypergeometric.ascPochhammer_eval_add]
+    rw [Nat.add_comm m n, TauCeti.ascPochhammer_add_eval]
   have hratio : (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) *
       ((ascPochhammer ℂ m).eval (((γ : ℂ) + 1) - (-(n : ℂ))) /
         (ascPochhammer ℂ m).eval ((γ : ℂ) + 1)) =
       ((((ascPochhammer ℝ (m + n)).eval (γ + 1)) ^ 2 /
-        ((ascPochhammer ℝ m).eval (γ + 1) * (ascPochhammer ℝ n).eval (γ + 1)) : ℝ) : ℂ) := by
-    rw [show ((γ : ℂ) + 1) - (-(n : ℂ)) = ((γ + 1 + (n : ℝ) : ℝ) : ℂ) by push_cast; ring,
+        ((ascPochhammer ℝ m).eval (γ + 1) *
+          (ascPochhammer ℝ n).eval (γ + 1)) : ℝ) : ℂ) := by
+    rw [show ((γ : ℂ) + 1) - (-(n : ℂ)) = ((γ + 1 + (n : ℝ) : ℝ) : ℂ) by
+        push_cast; ring,
       show ((γ : ℂ) + 1) = ((γ + 1 : ℝ) : ℂ) by push_cast; ring,
       ← map_eval_ascPochhammer_real_complex, ← map_eval_ascPochhammer_real_complex]
     push_cast
-    have hm_c : (((ascPochhammer ℝ m).eval (γ + 1) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hγ_m
-    have hn_c : (((ascPochhammer ℝ n).eval (γ + 1) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr hγ_n
+    have hm_c : (((ascPochhammer ℝ m).eval (γ + 1) : ℝ) : ℂ) ≠ 0 :=
+      ofReal_ne_zero.mpr hγ_m
+    have hn_c : (((ascPochhammer ℝ n).eval (γ + 1) : ℝ) : ℂ) ≠ 0 :=
+      ofReal_ne_zero.mpr hγ_n
     have hsplit_c : (((ascPochhammer ℝ (m + n)).eval (γ + 1) : ℝ) : ℂ) =
         (((ascPochhammer ℝ n).eval (γ + 1) : ℝ) : ℂ) *
           (((ascPochhammer ℝ m).eval (γ + 1 + (n : ℝ)) : ℝ) : ℂ) := by
@@ -771,13 +779,14 @@ theorem zernikePoly_eq_ordinaryHypergeometric_inv_norm_sq {γ : ℝ} {m n : ℕ}
   rcases le_total m n with hmn | hnm
   · rw [min_eq_left hmn] at hγ_neg
     exact zernikePoly_eq_ordinaryHypergeometric_inv_norm_sq_of_le hmn hγ_m hγ_n hγ_neg hz
-  · rw [min_eq_right hnm, show -γ - (m : ℝ) - (n : ℝ) = -γ - (n : ℝ) - (m : ℝ) by ring] at hγ_neg
+  · rw [min_eq_right hnm,
+      show -γ - (m : ℝ) - (n : ℝ) = -γ - (n : ℝ) - (m : ℝ) by ring] at hγ_neg
     rw [← zernikePoly_conj γ n m z,
       zernikePoly_eq_ordinaryHypergeometric_inv_norm_sq_of_le hnm hγ_n hγ_m hγ_neg
         (fun h ↦ hz (by rw [← conj_conj z, h, map_zero])),
       conj_conj, norm_conj, Nat.add_comm n m,
       mul_comm ((ascPochhammer ℝ n).eval (γ + 1)) ((ascPochhammer ℝ m).eval (γ + 1)),
-      ordinaryHypergeometric_symm (-(n : ℂ)) (-(m : ℂ)),
+      TauCeti.ordinaryHypergeometric_symm (-(n : ℂ)) (-(m : ℂ)),
       show -(γ : ℂ) - (n : ℂ) - (m : ℂ) = -(γ : ℂ) - (m : ℂ) - (n : ℂ) by ring]
     ring
 
@@ -803,9 +812,10 @@ valid globally for all `γ : ℝ` and `z : ℂ`,
 `Z_{m,n}^γ(z) = (-1)^m m! (γ + m + 1)_n z^{n - m} P_m^{(n - m, γ)}(1 - 2 ‖z‖²)`. -/
 theorem zernikePoly_eq_jacobiPoly_of_le (γ : ℝ) {m n : ℕ} (hmn : m ≤ n) (z : ℂ) :
     zernikePoly γ m n z =
-      (-1 : ℂ) ^ m * (m ! : ℂ) * (((ascPochhammer ℝ n).eval (γ + (m : ℝ) + 1) : ℝ) : ℂ) *
-        z ^ (n - m) *
-        (((Polynomial.jacobiPoly ℝ ((n - m : ℕ) : ℝ) γ m).eval (1 - 2 * ‖z‖ ^ 2) : ℝ) : ℂ) := by
+      (-1 : ℂ) ^ m * (m ! : ℂ) *
+        (((ascPochhammer ℝ n).eval (γ + (m : ℝ) + 1) : ℝ) : ℂ) * z ^ (n - m) *
+        (((Polynomial.jacobiPoly ℝ ((n - m : ℕ) : ℝ) γ m).eval
+          (1 - 2 * ‖z‖ ^ 2) : ℝ) : ℂ) := by
   have hjac : (Polynomial.jacobiPoly ℝ ((n - m : ℕ) : ℝ) γ m).eval (1 - 2 * ‖z‖ ^ 2) =
       (-1 : ℝ) ^ m * ∑ j ∈ range (m + 1),
         Ring.choose (γ + (m : ℝ)) (m - j) * Ring.choose (n : ℝ) j *
@@ -825,10 +835,11 @@ theorem zernikePoly_eq_jacobiPoly_of_le (γ : ℝ) {m n : ℕ} (hmn : m ≤ n) (
     ring
   rw [hjac, zernikePoly_def, min_eq_left hmn]
   simp only [ofReal_mul, ofReal_pow, ofReal_neg, ofReal_one, ofReal_sum]
-  have hneg_cancel : ∀ a b : ℂ, (-1 : ℂ) ^ m * (a * ((-1 : ℂ) ^ m * b)) = a * b := fun a b ↦ by
+  have hneg_cancel : ∀ a b : ℂ,
+      (-1 : ℂ) ^ m * (a * ((-1 : ℂ) ^ m * b)) = a * b := fun a b ↦ by
     linear_combination (a * b) * neg_one_pow_sq (R := ℂ) m
-  rw [mul_assoc ((-1 : ℂ) ^ m), mul_assoc ((-1 : ℂ) ^ m), mul_assoc ((-1 : ℂ) ^ m), hneg_cancel,
-    mul_sum, mul_sum]
+  rw [mul_assoc ((-1 : ℂ) ^ m), mul_assoc ((-1 : ℂ) ^ m),
+    mul_assoc ((-1 : ℂ) ^ m), hneg_cancel, mul_sum, mul_sum]
   refine sum_congr rfl fun j hj ↦ ?_
   have hjm : j ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hj)
   have hjn : j ≤ n := hjm.trans hmn
@@ -842,7 +853,7 @@ theorem zernikePoly_eq_jacobiPoly_of_le (γ : ℝ) {m n : ℕ} (hmn : m ≤ n) (
         (ascPochhammer ℝ (m - j)).eval (γ + 1 + (j : ℝ)) := by
       rw [← factorial_mul_choose_eq_ascPochhammer_real (γ + 1 + (j : ℝ)) (m - j)]
       congr 2; rw [Nat.cast_sub hjm]; ring
-    have hadd := Hypergeometric.ascPochhammer_eval_add (m - j) n (γ + 1 + (j : ℝ))
+    have hadd := TauCeti.ascPochhammer_add_eval (γ + 1 + (j : ℝ)) (m - j) n
     rw [show m - j + n = m + n - j by omega,
       show γ + 1 + (j : ℝ) + ((m - j : ℕ) : ℝ) = γ + (m : ℝ) + 1 by
         rw [Nat.cast_sub hjm]; ring] at hadd
@@ -870,9 +881,10 @@ valid globally for all `γ : ℝ` and `z : ℂ`,
 `Z_{m,n}^γ(z) = (-1)^n n! (γ + n + 1)_m (conj z)^{m - n} P_n^{(m - n, γ)}(1 - 2 ‖z‖²)`. -/
 theorem zernikePoly_eq_jacobiPoly_of_ge (γ : ℝ) {m n : ℕ} (hnm : n ≤ m) (z : ℂ) :
     zernikePoly γ m n z =
-      (-1 : ℂ) ^ n * (n ! : ℂ) * (((ascPochhammer ℝ m).eval (γ + (n : ℝ) + 1) : ℝ) : ℂ) *
-        conj z ^ (m - n) *
-        (((Polynomial.jacobiPoly ℝ ((m - n : ℕ) : ℝ) γ n).eval (1 - 2 * ‖z‖ ^ 2) : ℝ) : ℂ) := by
+      (-1 : ℂ) ^ n * (n ! : ℂ) *
+        (((ascPochhammer ℝ m).eval (γ + (n : ℝ) + 1) : ℝ) : ℂ) * conj z ^ (m - n) *
+        (((Polynomial.jacobiPoly ℝ ((m - n : ℕ) : ℝ) γ n).eval
+          (1 - 2 * ‖z‖ ^ 2) : ℝ) : ℂ) := by
   rw [← conj_zernikePoly γ n m z, zernikePoly_eq_jacobiPoly_of_le γ hnm z]
   simp only [map_mul, map_pow, map_neg, map_one, map_natCast, conj_ofReal]
 
@@ -907,10 +919,12 @@ theorem zernikePoly_eq_jacobiPoly_arg (γ : ℝ) (m n : ℕ) {z : ℂ} (hz : z �
 theorem zernikePoly_eq_jacobiPoly_arg_of_le (γ : ℝ) {m n : ℕ} (hmn : m ≤ n) {z : ℂ}
     (hz : z ≠ 0) :
     zernikePoly γ m n z =
-      (-1 : ℂ) ^ m * (m ! : ℂ) * (((ascPochhammer ℝ n).eval (γ + (m : ℝ) + 1) : ℝ) : ℂ) *
+      (-1 : ℂ) ^ m * (m ! : ℂ) *
+        (((ascPochhammer ℝ n).eval (γ + (m : ℝ) + 1) : ℝ) : ℂ) *
         ((‖z‖ ^ (n - m) : ℝ) : ℂ) *
         Complex.exp ((((n : ℤ) - (m : ℤ) : ℤ) : ℂ) * (Complex.arg z : ℂ) * Complex.I) *
-        (((Polynomial.jacobiPoly ℝ ((n - m : ℕ) : ℝ) γ m).eval (1 - 2 * ‖z‖ ^ 2) : ℝ) : ℂ) := by
+        (((Polynomial.jacobiPoly ℝ ((n - m : ℕ) : ℝ) γ m).eval
+          (1 - 2 * ‖z‖ ^ 2) : ℝ) : ℂ) := by
   rw [zernikePoly_eq_jacobiPoly_arg γ m n hz, min_eq_left hmn, max_eq_right hmn,
     min_eq_left (Nat.cast_le.mpr hmn)]
 
@@ -925,7 +939,7 @@ theorem zernikePoly_zero_eq_radialZernikePoly {m n : ℕ} (hmn : m ≤ n) {z : �
     Real.radialZernikePoly_eq_jacobiPoly hmn ‖z‖]
   have hpoch : (m ! : ℝ) * (ascPochhammer ℝ n).eval (0 + (m : ℝ) + 1) = ((m + n)! : ℝ) := by
     have h1 : (ascPochhammer ℝ m).eval 1 = (m ! : ℝ) := by simp
-    have hadd := Hypergeometric.ascPochhammer_eval_add m n (1 : ℝ)
+    have hadd := TauCeti.ascPochhammer_add_eval (1 : ℝ) m n
     have hmn1 : (ascPochhammer ℝ (m + n)).eval 1 = ((m + n)! : ℝ) := by simp
     rw [h1, hmn1, show (1 : ℝ) + (m : ℝ) = 0 + (m : ℝ) + 1 by ring] at hadd
     exact hadd.symm
@@ -949,15 +963,17 @@ theorem zernikePoly_zero_eq_radialZernikePoly_all {m n : ℕ} (hmn : m ≤ n) (z
     rw [zernikePoly_eq_jacobiPoly_of_le 0 hmn 0, complex_sqrt_re_mul_conj_eq_norm 0, norm_zero,
       Complex.arg_zero, ofReal_zero, mul_zero, zero_mul, Complex.exp_zero, mul_one,
       Real.radialZernikePoly_eq_jacobiPoly hmn 0]
-    have hpoch : (m ! : ℝ) * (ascPochhammer ℝ n).eval (0 + (m : ℝ) + 1) = ((m + n)! : ℝ) := by
-      have hadd := Hypergeometric.ascPochhammer_eval_add m n (1 : ℝ)
+    have hpoch :
+        (m ! : ℝ) * (ascPochhammer ℝ n).eval (0 + (m : ℝ) + 1) = ((m + n)! : ℝ) := by
+      have hadd := TauCeti.ascPochhammer_add_eval (1 : ℝ) m n
       simp only [ascPochhammer_eval_one] at hadd
       rwa [show (1 : ℝ) + (m : ℝ) = 0 + (m : ℝ) + 1 by ring, eq_comm] at hadd
     have hpoch_c : (m ! : ℂ) * (((ascPochhammer ℝ n).eval (0 + (m : ℝ) + 1) : ℝ) : ℂ) =
         ((m + n)! : ℂ) := by exact_mod_cast hpoch
     simp only [ofReal_mul, ofReal_pow, ofReal_neg, ofReal_one, ofReal_zero]
     linear_combination ((-1 : ℂ) ^ m * (0 : ℂ) ^ (n - m) *
-      (((Polynomial.jacobiPoly ℝ ((n - m : ℕ) : ℝ) 0 m).eval (1 - 2 * 0 ^ 2) : ℝ) : ℂ)) * hpoch_c
+      (((Polynomial.jacobiPoly ℝ ((n - m : ℕ) : ℝ) 0 m).eval
+        (1 - 2 * 0 ^ 2) : ℝ) : ℂ)) * hpoch_c
   · exact zernikePoly_zero_eq_radialZernikePoly hmn hz
 
 /-- Concrete radial benchmark `Z_{1,1}^γ(z) = (γ + 2) ((γ + 2) ‖z‖² - 1)`. -/

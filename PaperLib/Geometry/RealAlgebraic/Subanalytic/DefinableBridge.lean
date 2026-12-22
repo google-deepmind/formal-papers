@@ -35,6 +35,11 @@ complement and closure/interior/frontier stability on finite-dimensional real no
   `PaperLib.Subanalytic.SubanalyticAt.frontier`, `PaperLib.Subanalytic.IsSubanalytic.frontier`:
   Gabrielov's theorem of the complement and topological operations in finite-dimensional real
   normed spaces.
+
+## References
+
+* Louis Shuo Wang, *Introduction to Exact Penalization for Mathematical Programming with
+  Equilibrium Constraints*, arXiv:2605.00387 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

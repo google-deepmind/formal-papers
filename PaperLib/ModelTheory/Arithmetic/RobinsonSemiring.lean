@@ -764,7 +764,7 @@ abbrev NonnegIntPoly : Type := nonnegIntPolySubsemiring
 namespace NonnegIntPoly
 
 /-- Underlying integer polynomial of an element of `NonnegIntPoly`. -/
-def val (p : NonnegIntPoly) : Polynomial ℤ := p.1
+def val (p : NonnegIntPoly) : Polynomial ℤ := Subtype.val p
 
 /-- `NonnegIntPoly.val p` coincides with the subtype coercion `(p : Polynomial ℤ)`. -/
 @[simp, grind =] theorem val_eq_coe (p : NonnegIntPoly) : p.val = (p : Polynomial ℤ) := rfl
@@ -815,28 +815,30 @@ noncomputable instance instDecidablePredMem : DecidablePred (· ∈ nonnegIntPol
   fun p ↦ inferInstanceAs (Decidable (p = 0 ∨ 0 < p.leadingCoeff))
 
 /-- Lexicographic leading-coefficient `LinearOrder` on `NonnegIntPoly`, given by
-`p ≤ q ↔ q.1 - p.1 ∈ nonnegIntPolySubsemiring`. -/
+`p ≤ q ↔ (q : Polynomial ℤ) - (p : Polynomial ℤ) ∈ nonnegIntPolySubsemiring`. -/
 noncomputable instance instLinearOrder : LinearOrder NonnegIntPoly where
-  le p q := q.1 - p.1 ∈ nonnegIntPolySubsemiring
+  le p q := (q : Polynomial ℤ) - (p : Polynomial ℤ) ∈ nonnegIntPolySubsemiring
   le_refl p := by simp
   le_trans p q r hpq hqr := by
-    have heq : r.1 - p.1 = (r.1 - q.1) + (q.1 - p.1) := by ring
+    have heq : (r : Polynomial ℤ) - p = ((r : Polynomial ℤ) - q) + ((q : Polynomial ℤ) - p) := by
+      ring
     rw [heq]; exact nonnegIntPolySubsemiring.add_mem hqr hpq
   le_antisymm p q hpq hqp := by
     exact Subtype.ext <| sub_eq_zero.mp <|
       eq_zero_of_mem_of_neg_mem hqp (by simpa only [neg_sub] using hpq)
   le_total p q := by
-    exact (mem_or_neg_mem (q.1 - p.1)).imp_right (by simpa only [neg_sub] using ·)
-  toDecidableLE p q := instDecidablePredMem (q.1 - p.1)
+    exact (mem_or_neg_mem ((q : Polynomial ℤ) - p)).imp_right (by simpa only [neg_sub] using ·)
+  toDecidableLE p q := instDecidablePredMem ((q : Polynomial ℤ) - p)
 
 /-- Order characterization on `NonnegIntPoly`: `p ≤ q` iff
-`q.1 - p.1 ∈ nonnegIntPolySubsemiring`. -/
+`(q : Polynomial ℤ) - (p : Polynomial ℤ) ∈ nonnegIntPolySubsemiring`. -/
 theorem le_iff {p q : NonnegIntPoly} :
-    p ≤ q ↔ q.1 - p.1 ∈ nonnegIntPolySubsemiring := Iff.rfl
+    p ≤ q ↔ (q : Polynomial ℤ) - (p : Polynomial ℤ) ∈ nonnegIntPolySubsemiring := Iff.rfl
 
 /-- Strict order characterization on `NonnegIntPoly`: `p < q` iff
-`0 < (q.1 - p.1).leadingCoeff`. -/
-theorem lt_iff {p q : NonnegIntPoly} : p < q ↔ 0 < (q.1 - p.1).leadingCoeff := by
+`0 < ((q : Polynomial ℤ) - (p : Polynomial ℤ)).leadingCoeff`. -/
+theorem lt_iff {p q : NonnegIntPoly} :
+    p < q ↔ 0 < ((q : Polynomial ℤ) - (p : Polynomial ℤ)).leadingCoeff := by
   rw [lt_iff_le_and_ne, le_iff, mem_nonnegIntPolySubsemiring_iff]
   refine ⟨fun ⟨hor, hne⟩ ↦ hor.elim (fun h0 ↦ absurd (Subtype.ext (sub_eq_zero.mp h0).symm) hne) id,
     fun hpos ↦ ⟨Or.inr hpos, fun heq ↦ by subst heq; simp at hpos⟩⟩
@@ -844,11 +846,11 @@ theorem lt_iff {p q : NonnegIntPoly} : p < q ↔ 0 < (q.1 - p.1).leadingCoeff :=
 /-- `NonnegIntPoly` is canonically ordered with respect to addition (`p ≤ q ↔ ∃ r, q = p + r`). -/
 instance instCanonicallyOrderedAdd : CanonicallyOrderedAdd NonnegIntPoly where
   exists_add_of_le {p q} hpq :=
-    ⟨⟨q.1 - p.1, hpq⟩, Subtype.ext (add_sub_cancel p.1 q.1).symm⟩
+    ⟨⟨(q : Polynomial ℤ) - p, hpq⟩, Subtype.ext (add_sub_cancel (p : Polynomial ℤ) q).symm⟩
   le_add_self p q := by
-    rw [le_iff]; simpa only [Subsemiring.coe_add, add_sub_cancel_right] using q.2
+    rw [le_iff]; simpa only [Subsemiring.coe_add, add_sub_cancel_right] using q.property
   le_self_add p q := by
-    rw [le_iff]; simpa only [Subsemiring.coe_add, add_sub_cancel_left] using q.2
+    rw [le_iff]; simpa only [Subsemiring.coe_add, add_sub_cancel_left] using q.property
 
 /-- `NonnegIntPoly` is a nontrivial strictly ordered commutative semiring. -/
 instance instIsStrictOrderedRing : IsStrictOrderedRing NonnegIntPoly :=
@@ -858,12 +860,14 @@ instance instIsStrictOrderedRing : IsStrictOrderedRing NonnegIntPoly :=
     exists_pair_ne := ⟨0, 1, fun h ↦ by have h1 := congr_arg Subtype.val h; simp at h1⟩
     mul_lt_mul_of_pos_left := fun a ha b c hbc ↦ by
       rw [lt_iff] at ha hbc ⊢; simp only [Subsemiring.coe_zero, sub_zero] at ha
-      rw [show (a * c).1 - (a * b).1 = a.1 * (c.1 - b.1) by simp [mul_sub],
+      rw [show ((a * c : NonnegIntPoly) : Polynomial ℤ) - ((a * b : NonnegIntPoly) : Polynomial ℤ) =
+          (a : Polynomial ℤ) * ((c : Polynomial ℤ) - b) by simp [mul_sub],
         Polynomial.leadingCoeff_mul]
       exact mul_pos ha hbc
     mul_lt_mul_of_pos_right := fun a ha b c hbc ↦ by
       rw [lt_iff] at ha hbc ⊢; simp only [Subsemiring.coe_zero, sub_zero] at ha
-      rw [show (c * a).1 - (b * a).1 = (c.1 - b.1) * a.1 by simp [sub_mul],
+      rw [show ((c * a : NonnegIntPoly) : Polynomial ℤ) - ((b * a : NonnegIntPoly) : Polynomial ℤ) =
+          ((c : Polynomial ℤ) - b) * (a : Polynomial ℤ) by simp [sub_mul],
         Polynomial.leadingCoeff_mul]
       exact mul_pos hbc ha }
 
@@ -938,11 +942,11 @@ theorem isProperEndExtension_standardEmbedding :
 theorem not_exists_even_or_odd_X :
     ¬ ∃ q : NonnegIntPoly, X = 2 * q ∨ X = 2 * q + 1 := by
   rintro ⟨q, hq | hq⟩
-  · have h1 := congr_arg (fun p : NonnegIntPoly ↦ p.1.coeff 1) hq
+  · have h1 := congr_arg (fun p : NonnegIntPoly ↦ (p : Polynomial ℤ).coeff 1) hq
     simp only [val_X, Polynomial.coeff_X_one, Subsemiring.coe_mul,
       show ((2 : NonnegIntPoly) : Polynomial ℤ) = 2 from rfl, Polynomial.coeff_ofNat_mul] at h1
     omega
-  · have h1 := congr_arg (fun p : NonnegIntPoly ↦ p.1.coeff 1) hq
+  · have h1 := congr_arg (fun p : NonnegIntPoly ↦ (p : Polynomial ℤ).coeff 1) hq
     simp only [val_X, Polynomial.coeff_X_one, Subsemiring.coe_add, Subsemiring.coe_mul,
       Subsemiring.coe_one, show ((2 : NonnegIntPoly) : Polynomial ℤ) = 2 from rfl,
       Polynomial.coeff_add, Polynomial.coeff_one, one_ne_zero, ↓reduceIte, add_zero,

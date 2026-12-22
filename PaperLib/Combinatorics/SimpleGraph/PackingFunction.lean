@@ -43,6 +43,11 @@ theorem.
   `SimpleGraph.three_mul_subsetDominationNumber_le_add_kPackingNumber`.
 - **Benchmark witnesses**: `SimpleGraph.kPackingNumber_top`, `SimpleGraph.kPackingNumber_bot`,
   `SimpleGraph.kPackingNumber_cycleGraph_four_two`.
+
+## References
+
+* Mohsen Aliabadi, Elliot Krop, *A $2/3$ Bound for Vizing's Conjecture*, arXiv:2607.01109 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -547,7 +552,7 @@ theorem two_mul_subsetDominationNumber_le_add_subsetPackingNumber [Fintype V]
     rw [Finset.mem_coe, Finset.mem_filter] at hu hv
     rw [Set.disjoint_iff_inter_eq_empty]
     by_contra hne_inter
-    have hadj : B.Adj u v := ⟨hne, Set.nonempty_iff_ne_empty.mpr hne_inter⟩
+    have hadj : B.Adj u v := ⟨hne, Set.ne_empty_iff_nonempty.mp hne_inter⟩
     let m' : V → Option V := fun x ↦ if x = u then some v else if x = v then some u else m x
     have hm' : B.IsMatchOn S m' := by
       rw [isMatchOn_def]

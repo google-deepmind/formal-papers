@@ -70,6 +70,9 @@ length `d`.
   `doi:10.1016/0012-365x(94)00063-o`.
 * S. Brandt, *On the Structure of Dense Triangle-Free Graphs*, Combin. Probab. Comput. **8**
   (1999), 237–245, `doi:10.1017/s0963548399003831`.
+* Fábio Botler, Cristina G. Fernandes, Carla N. Lintzmayer, Rui A. Lopes, Suchismita Mishra, et
+  al., *Immersions of large cliques in graphs with independence number 2 and bounded maximum
+  degree*, arXiv:2506.09768 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

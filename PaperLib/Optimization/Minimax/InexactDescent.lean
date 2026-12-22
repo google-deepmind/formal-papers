@@ -58,6 +58,12 @@ Coordinate-free first-order descent and ascent theory on real inner product spac
     gradient error exceeds `‖g x‖`.
   * `Optimization.not_pow_mul_le_of_zero_ratio_zero_steps`: sharpness witness showing why
     `0 < r` (or `1 ≤ T` when `r = 0`) cannot be omitted in the logarithmic complexity bound.
+
+## References
+
+* Ilya Kuruzov, Mohammad Alkousa, Fedor Stonyakin, Alexander Gasnikov, *Gradient-Type Methods
+  For Decentralized Optimization Problems With Polyak-{\L}ojasiewicz Condition Over Time-Varying
+  Networks*, arXiv:2210.03810 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

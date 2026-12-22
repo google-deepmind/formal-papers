@@ -90,7 +90,7 @@ private theorem multHaar_Ioo_ae_eq_Ioc :
   have h1null : TauCeti.multHaar ({(1 : ℝ)} : Set ℝ) = 0 := by
     rw [← Set.Icc_self, TauCeti.multHaar_Icc zero_lt_one le_rfl, sub_self, ENNReal.ofReal_zero]
   have hae : ∀ᵐ t : ℝ ∂TauCeti.multHaar, t ≠ 1 := by
-    rw [ae_iff]; simpa using h1null
+    rw [ae_iff]; simp
   refine Filter.Eventually.mono hae fun t ht ↦ ?_
   simp [Set.mem_Ioo, Set.mem_Ioc, le_iff_lt_or_eq, ht]
 

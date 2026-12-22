@@ -45,6 +45,11 @@ coherency of finite monoids and groups (`Monoid.isLeftCoherent_of_finite`,
   `Monoid.AdjoinNilZero.not_isRightCoherent_of_not_fg`,
   `Monoid.not_isRightCoherent_adjoinNilZero_multiplicative_rat`,
   `Monoid.exists_commMonoid_not_isRightCoherent`.
+
+## References
+
+* Yang Dandan, Victoria Gould, *Coherency for monoids and purity for their acts*,
+  arXiv:2209.01915 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,8 +202,8 @@ theorem FinitePresentation.quotient_of_fg {S : Type u} {P : Type v} [Monoid S] [
     finitePresentation_iff_exists_finite_surjective.{u, v, 0}.mp hP
   rcases hσ with ⟨K, hK, hσ_eq⟩
   have _instK : Finite K := hK.to_subtype
-  choose u hu using fun p : K ↦ hπ p.1.1
-  choose v hv using fun p : K ↦ hπ p.1.2
+  choose u hu using fun p : K ↦ hπ p.val.1
+  choose v hv using fun p : K ↦ hπ p.val.2
   let K' : Set (FreeAct S X × FreeAct S X) := Set.range fun p : K ↦ (u p, v p)
   let c : SMulCon S (FreeAct S X) :=
     SMulCon.ker π ⊔ SMulCon.smulConGen fun w₁ w₂ ↦ (w₁, w₂) ∈ K'
@@ -228,7 +233,7 @@ theorem FinitePresentation.quotient_of_fg {S : Type u} {P : Type v} [Monoid S] [
     · refine SMulCon.smulConGen_le.mpr fun _ _ ⟨p, hp⟩ ↦ ?_
       injection hp with hw₁ hw₂; subst hw₁ hw₂
       change σ.mk' (π (u p)) = σ.mk' (π (v p))
-      rw [hu p, hv p, σ.eq_iff, hσ_eq]; exact SMulCon.rel_smulConGen_of p.2
+      rw [hu p, hv p, σ.eq_iff, hσ_eq]; exact SMulCon.rel_smulConGen_of p.property
   refine finitePresentation_iff_exists_finite_surjective.{u, v, 0}.mpr
     ⟨X, hX, σ.mk'.comp π, σ.mk'_surjective.comp hπ, ?_⟩
   rwa [hc_eq]
@@ -263,22 +268,22 @@ variable {S M : Type*}
 
 /-- Canonical equivariant inclusion `(p ⊓ q : SubMulAction S M) →[S] p`. -/
 def infInclLeft [SMul S M] (p q : SubMulAction S M) : (p ⊓ q : SubMulAction S M) →[S] p :=
-  ⟨fun x ↦ ⟨x.1, x.2.1⟩, fun _ _ ↦ rfl⟩
+  ⟨fun x ↦ ⟨x.val, x.property.1⟩, fun _ _ ↦ rfl⟩
 /-- Definitional unfolding of `SubMulAction.infInclLeft`. -/
 theorem infInclLeft_def [SMul S M] (p q : SubMulAction S M) :
-    infInclLeft p q = ⟨fun x ↦ ⟨x.1, x.2.1⟩, fun _ _ ↦ rfl⟩ := rfl
+    infInclLeft p q = ⟨fun x ↦ ⟨x.val, x.property.1⟩, fun _ _ ↦ rfl⟩ := rfl
 /-- Coercing `infInclLeft p q x` to `M` yields `x.1`. -/
 @[simp, grind =] theorem coe_infInclLeft_apply [SMul S M] (p q : SubMulAction S M)
-    (x : (p ⊓ q : SubMulAction S M)) : (infInclLeft p q x : M) = x.1 := rfl
+    (x : (p ⊓ q : SubMulAction S M)) : (infInclLeft p q x : M) = x.val := rfl
 /-- Canonical equivariant inclusion `(p ⊓ q : SubMulAction S M) →[S] q`. -/
 def infInclRight [SMul S M] (p q : SubMulAction S M) : (p ⊓ q : SubMulAction S M) →[S] q :=
-  ⟨fun x ↦ ⟨x.1, x.2.2⟩, fun _ _ ↦ rfl⟩
+  ⟨fun x ↦ ⟨x.val, x.property.2⟩, fun _ _ ↦ rfl⟩
 /-- Definitional unfolding of `SubMulAction.infInclRight`. -/
 theorem infInclRight_def [SMul S M] (p q : SubMulAction S M) :
-    infInclRight p q = ⟨fun x ↦ ⟨x.1, x.2.2⟩, fun _ _ ↦ rfl⟩ := rfl
+    infInclRight p q = ⟨fun x ↦ ⟨x.val, x.property.2⟩, fun _ _ ↦ rfl⟩ := rfl
 /-- Coercing `infInclRight p q x` to `M` yields `x.1`. -/
 @[simp, grind =] theorem coe_infInclRight_apply [SMul S M] (p q : SubMulAction S M)
-    (x : (p ⊓ q : SubMulAction S M)) : (infInclRight p q x : M) = x.1 := rfl
+    (x : (p ⊓ q : SubMulAction S M)) : (infInclRight p q x : M) = x.val := rfl
 /-- **Mayer-Vietoris Pushout Equivalence for Sub-Acts**: for any two sub-acts `p, q` of `M`, the
 amalgamated coproduct of `p` and `q` over their intersection `p ⊓ q` is `S`-equivariantly
 isomorphic to their union `p ⊔ q`. -/
@@ -286,22 +291,22 @@ noncomputable def amalgamInfEquivSup [SMul S M] (p q : SubMulAction S M) :
     MulAction.Amalgam (infInclLeft p q) (infInclRight p q) ≃[S] (p ⊔ q : SubMulAction S M) :=
   MulActionEquiv.ofBijective
     (MulAction.Amalgam.desc
-      ⟨fun x ↦ ⟨x.1, Or.inl x.2⟩, fun _ _ ↦ rfl⟩
-      ⟨fun y ↦ ⟨y.1, Or.inr y.2⟩, fun _ _ ↦ rfl⟩ rfl)
+      ⟨fun x ↦ ⟨x.val, Or.inl x.property⟩, fun _ _ ↦ rfl⟩
+      ⟨fun y ↦ ⟨y.val, Or.inr y.property⟩, fun _ _ ↦ rfl⟩ rfl)
     ⟨fun w₁ w₂ ↦ w₁.inductionOn
         (fun a₁ ↦ w₂.inductionOn
           (fun a₂ h ↦
             congrArg _ (Subtype.ext (congrArg (Subtype.val : (p ⊔ q : SubMulAction S M) → M) h)))
           (fun b₂ h ↦ by
-            have heq : a₁.1 = b₂.1 := congrArg (Subtype.val : (p ⊔ q : SubMulAction S M) → M) h
-            let u : (p ⊓ q : SubMulAction S M) := ⟨a₁.1, a₁.2, heq ▸ b₂.2⟩
+            have heq : a₁.val = b₂.val := congrArg (Subtype.val : (p ⊔ q : SubMulAction S M) → M) h
+            let u : (p ⊓ q : SubMulAction S M) := ⟨a₁.val, a₁.property, heq ▸ b₂.property⟩
             exact (congrArg _ (rfl : infInclLeft p q u = a₁)).symm.trans
               ((MulAction.Amalgam.inl_apply_eq_inr_apply _ _ u).trans
                 (congrArg _ (Subtype.ext heq : infInclRight p q u = b₂)))))
         (fun b₁ ↦ w₂.inductionOn
           (fun a₂ h ↦ by
-            have heq : b₁.1 = a₂.1 := congrArg (Subtype.val : (p ⊔ q : SubMulAction S M) → M) h
-            let u : (p ⊓ q : SubMulAction S M) := ⟨a₂.1, a₂.2, heq.symm ▸ b₁.2⟩
+            have heq : b₁.val = a₂.val := congrArg (Subtype.val : (p ⊔ q : SubMulAction S M) → M) h
+            let u : (p ⊓ q : SubMulAction S M) := ⟨a₂.val, a₂.property, heq.symm ▸ b₁.property⟩
             exact (congrArg _ (Subtype.ext heq.symm : infInclRight p q u = b₁)).symm.trans
               ((MulAction.Amalgam.inl_apply_eq_inr_apply _ _ u).symm.trans
                 (congrArg _ (rfl : infInclLeft p q u = a₂))))
@@ -313,14 +318,15 @@ noncomputable def amalgamInfEquivSup [SMul S M] (p q : SubMulAction S M) :
 /-- Definitional unfolding of `SubMulAction.amalgamInfEquivSup`. -/
 theorem amalgamInfEquivSup_def [SMul S M] (p q : SubMulAction S M) :
     (amalgamInfEquivSup p q).toMulActionHom = MulAction.Amalgam.desc
-      ⟨fun x ↦ ⟨x.1, Or.inl x.2⟩, fun _ _ ↦ rfl⟩ ⟨fun y ↦ ⟨y.1, Or.inr y.2⟩, fun _ _ ↦ rfl⟩ rfl :=
+      ⟨fun x ↦ ⟨x.val, Or.inl x.property⟩, fun _ _ ↦ rfl⟩ ⟨fun y ↦ ⟨y.val, Or.inr y.property⟩, fun
+          _ _ ↦ rfl⟩ rfl :=
   rfl
 /-- Evaluating `amalgamInfEquivSup p q` on the left pushout leg yields the underlying element. -/
 @[simp, grind =] theorem coe_amalgamInfEquivSup_inl [SMul S M] (p q : SubMulAction S M) (x : p) :
-    (amalgamInfEquivSup p q (MulAction.Amalgam.inl _ _ x) : M) = x.1 := rfl
+    (amalgamInfEquivSup p q (MulAction.Amalgam.inl _ _ x) : M) = x.val := rfl
 /-- Evaluating `amalgamInfEquivSup p q` on the right pushout leg yields the underlying element. -/
 @[simp, grind =] theorem coe_amalgamInfEquivSup_inr [SMul S M] (p q : SubMulAction S M) (y : q) :
-    (amalgamInfEquivSup p q (MulAction.Amalgam.inr _ _ y) : M) = y.1 := rfl
+    (amalgamInfEquivSup p q (MulAction.Amalgam.inr _ _ y) : M) = y.val := rfl
 /-- If two sub-acts `p, q : SubMulAction S M` are finitely presented and their intersection `p ⊓ q`
 is finitely generated, then their union `p ⊔ q` is finitely presented. -/
 theorem finitePresentation_sup_of_fg_inf [Monoid S] [MulAction S M] {p q : SubMulAction S M}
@@ -337,14 +343,14 @@ end SubMulAction
 private def subMulActionMapEquiv {S M N : Type*} [SMul S M] [SMul S N]
     (f : N ≃[S] M) (B : SubMulAction S N) :
     B.map f.toMulActionHom ≃[S] B where
-  toFun x := ⟨f.symm x.1, by
-    rcases x.2 with ⟨b, hb, hbx⟩
-    have hex : f.symm x.1 = b := by rw [← hbx]; exact f.symm_apply_apply b
+  toFun x := ⟨f.symm x.val, by
+    rcases x.property with ⟨b, hb, hbx⟩
+    have hex : f.symm x.val = b := by rw [← hbx]; exact f.symm_apply_apply b
     exact hex ▸ hb⟩
-  invFun y := ⟨f y.1, y.1, y.2, rfl⟩
-  left_inv x := Subtype.ext (f.apply_symm_apply x.1)
-  right_inv y := Subtype.ext (f.symm_apply_apply y.1)
-  map_smul' s x := Subtype.ext (map_smul f.symm s x.1)
+  invFun y := ⟨f y.val, y.val, y.property, rfl⟩
+  left_inv x := Subtype.ext (f.apply_symm_apply x.val)
+  right_inv y := Subtype.ext (f.symm_apply_apply y.val)
+  map_smul' s x := Subtype.ext (map_smul f.symm s x.val)
 
 namespace Monoid
 
@@ -532,14 +538,14 @@ theorem forall_fg_subact_finitePresentation_iff {S M : Type*} [Monoid S] [MulAct
           (fun i ↦ hHsym_ker (c i, d i) ((hrel i).elim Or.inl fun hr ↦ Or.inr ⟨_, hr, rfl⟩))
           hstep r
         rw [← hw₁, π.map_smul] at hconst
-        have hval : t r • ((c r).scalar • (g (c r).var).1) = u • m₁ :=
+        have hval : t r • ((c r).scalar • (g (c r).var).val) = u • m₁ :=
           congrArg Subtype.val hconst
         rw [hcr] at hval
         exact SubMulAction.mem_closure_iff.mpr
           ⟨(c r).scalar • m₁, ⟨(c r, d r), hcr_mem, rfl⟩, t r, hval⟩
     · refine SubMulAction.closure_le.mpr ?_
       rintro _ ⟨⟨u, v⟩, ⟨huv_sym, hu_var, hv_var⟩, rfl⟩
-      have heq_val : u.scalar • (g u.var).1 = v.scalar • (g v.var).1 :=
+      have heq_val : u.scalar • (g u.var).val = v.scalar • (g v.var).val :=
         congrArg Subtype.val (hHsym_ker (u, v) huv_sym)
       rw [hu_var, hv_var] at heq_val
       exact ⟨SubMulAction.mem_closure_singleton_iff.mpr ⟨u.scalar, rfl⟩,
@@ -551,7 +557,7 @@ theorem forall_fg_subact_finitePresentation_iff {S M : Type*} [Monoid S] [MulAct
     induction s using Finset.induction_on with
     | empty =>
       rw [Finset.coe_empty, SubMulAction.closure_empty]
-      have _instEmpty : IsEmpty (⊥ : SubMulAction S M) := ⟨fun x ↦ x.2⟩
+      have _instEmpty : IsEmpty (⊥ : SubMulAction S M) := ⟨fun x ↦ x.property⟩
       exact FinitePresentation.of_isEmpty
     | insert a s₀ _ ih =>
       rw [Finset.coe_insert, Set.insert_eq, SubMulAction.closure_union]
@@ -666,20 +672,20 @@ private theorem singlePairQuotient_inf_eq {S N : Type u} [Monoid S] [MulAction S
         SubMulAction.closure S ({σ.mk' b} : Set σ.Quotient) =
       (SubMulAction.closure S ({a} : Set N) ⊓ SubMulAction.closure S ({b} : Set N)).map σ.mk' ⊔
         (SubMulAction.range
-            (⟨fun d ↦ ⟨σ.mk' d.1, d.1, d.2.2, rfl⟩, fun _ _ ↦ rfl⟩ :
+            (⟨fun d ↦ ⟨σ.mk' d.val, d.val, d.property.2, rfl⟩, fun _ _ ↦ rfl⟩ :
               ↥(SubMulAction.closure S ({a} : Set N) ⊓ C) →[S] C.map σ.mk') ⊓
           SubMulAction.range
-            (⟨fun d ↦ ⟨σ.mk' d.1, d.1, d.2.2, rfl⟩, fun _ _ ↦ rfl⟩ :
+            (⟨fun d ↦ ⟨σ.mk' d.val, d.val, d.property.2, rfl⟩, fun _ _ ↦ rfl⟩ :
               ↥(SubMulAction.closure S ({b} : Set N) ⊓ C) →[S] C.map σ.mk')).map
           (C.map σ.mk').subtype := by
   ext z
   change (z ∈ SubMulAction.closure S {σ.mk' a} ∧ z ∈ SubMulAction.closure S {σ.mk' b}) ↔
     (z ∈ (SubMulAction.closure S {a} ⊓ SubMulAction.closure S {b}).map σ.mk' ∨
       z ∈ (SubMulAction.range
-          (⟨fun d ↦ ⟨σ.mk' d.1, d.1, d.2.2, rfl⟩, fun _ _ ↦ rfl⟩ :
+          (⟨fun d ↦ ⟨σ.mk' d.val, d.val, d.property.2, rfl⟩, fun _ _ ↦ rfl⟩ :
             ↥(SubMulAction.closure S {a} ⊓ C) →[S] C.map σ.mk') ⊓
         SubMulAction.range
-          (⟨fun d ↦ ⟨σ.mk' d.1, d.1, d.2.2, rfl⟩, fun _ _ ↦ rfl⟩ :
+          (⟨fun d ↦ ⟨σ.mk' d.val, d.val, d.property.2, rfl⟩, fun _ _ ↦ rfl⟩ :
             ↥(SubMulAction.closure S {b} ⊓ C) →[S] C.map σ.mk')).map
         (C.map σ.mk').subtype)
   simp only [SubMulAction.mem_closure_singleton_iff, SubMulAction.mem_map]
@@ -699,8 +705,8 @@ private theorem singlePairQuotient_inf_eq {S N : Type u} [Monoid S] [MulAction S
     · obtain ⟨u, rfl⟩ := SubMulAction.mem_closure_singleton_iff.mp hmemAB.1
       obtain ⟨v, hvw⟩ := SubMulAction.mem_closure_singleton_iff.mp hmemAB.2
       exact ⟨⟨u, map_smul σ.mk' u a⟩, ⟨v, by rw [← map_smul, hvw]⟩⟩
-    · obtain ⟨u, hu⟩ := SubMulAction.mem_closure_singleton_iff.mp dA.2.1
-      obtain ⟨v, hv⟩ := SubMulAction.mem_closure_singleton_iff.mp dB.2.1
+    · obtain ⟨u, hu⟩ := SubMulAction.mem_closure_singleton_iff.mp dA.property.1
+      obtain ⟨v, hv⟩ := SubMulAction.mem_closure_singleton_iff.mp dB.property.1
       exact ⟨⟨u, by rw [← map_smul, hu]; exact congrArg Subtype.val hdA⟩,
         ⟨v, by rw [← map_smul, hv]; exact congrArg Subtype.val hdB⟩⟩
 
@@ -756,7 +762,7 @@ private theorem hasCoherentOrbits_singlePairQuotient {S N : Type u} [Monoid S] [
   have hOrbC_fg (x : N) : (orbC x).FG :=
     MulAction.fg_inf_of_orbit_inf_fg (fun u v ↦ (hN u v).1) (SubMulAction.fg_singleton x) hC_fg
   let toCbar (x : N) : orbC x →[S] Cbar :=
-    ⟨fun d ↦ ⟨σ.mk' d.1, d.1, d.2.2, rfl⟩, fun _ _ ↦ rfl⟩
+    ⟨fun d ↦ ⟨σ.mk' d.val, d.val, d.property.2, rfl⟩, fun _ _ ↦ rfl⟩
   have hRange_fg (x : N) : (SubMulAction.range (toCbar x)).FG :=
     SubMulAction.map_top (toCbar x) ▸
       (SubMulAction.fg_iff_mulAction_fg.mp (hOrbC_fg x)).map (toCbar x)
@@ -769,28 +775,28 @@ private theorem hasCoherentOrbits_singlePairQuotient {S N : Type u} [Monoid S] [
   · rw [← MulAction.finitePresentation_closure_singleton_iff]
     let A₁ := SubMulAction.closure S ({a} : Set N)
     let KD := SubMulAction.range (toCbar a)
-    let f : orbC a →[S] A₁ := ⟨fun d ↦ ⟨d.1, d.2.1⟩, fun _ _ ↦ rfl⟩
+    let f : orbC a →[S] A₁ := ⟨fun d ↦ ⟨d.val, d.property.1⟩, fun _ _ ↦ rfl⟩
     let g : orbC a →[S] KD := SubMulAction.rangeRestrict (toCbar a)
     have hAmalg_fp := MulAction.Amalgam.finitePresentation
       (hN_fp (SubMulAction.fg_singleton a)) (hCbar_sub_fp (hRange_fg a))
       (SubMulAction.fg_iff_mulAction_fg.mp (hOrbC_fg a)) f g
     let target := SubMulAction.closure S ({σ.mk' a} : Set σ.Quotient)
     let φ : A₁ →[S] target :=
-      ⟨fun x ↦ ⟨σ.mk' x.1, by
-        obtain ⟨s, hs⟩ := SubMulAction.mem_closure_singleton_iff.mp x.2
+      ⟨fun x ↦ ⟨σ.mk' x.val, by
+        obtain ⟨s, hs⟩ := SubMulAction.mem_closure_singleton_iff.mp x.property
         exact SubMulAction.mem_closure_singleton_iff.mpr ⟨s, by rw [← map_smul, hs]⟩⟩,
-       fun s x ↦ Subtype.ext (map_smul σ.mk' s x.1)⟩
+       fun s x ↦ Subtype.ext (map_smul σ.mk' s x.val)⟩
     let ψ : KD →[S] target :=
-      ⟨fun y ↦ ⟨y.1.1, by
-        obtain ⟨d, hd⟩ := y.2
-        obtain ⟨s, hs⟩ := SubMulAction.mem_closure_singleton_iff.mp d.2.1
-        have hy : σ.mk' d.1 = y.1.1 := congrArg Subtype.val hd
+      ⟨fun y ↦ ⟨y.val.val, by
+        obtain ⟨d, hd⟩ := y.property
+        obtain ⟨s, hs⟩ := SubMulAction.mem_closure_singleton_iff.mp d.property.1
+        have hy : σ.mk' d.val = y.val.val := congrArg Subtype.val hd
         exact SubMulAction.mem_closure_singleton_iff.mpr ⟨s, by rw [← map_smul, hs, hy]⟩⟩,
        fun _ _ ↦ rfl⟩
     let Φ : MulAction.Amalgam f g →[S] target := MulAction.Amalgam.desc φ ψ rfl
-    have hcross : ∀ (x : A₁) (y : KD), σ.mk' x.1 = y.1.1 →
+    have hcross : ∀ (x : A₁) (y : KD), σ.mk' x.val = y.val.val →
         MulAction.Amalgam.inl f g x = MulAction.Amalgam.inr f g y := fun x y hmk ↦ by
-      let d : orbC a := ⟨x.1, x.2, (hsat_mem x.1).mp (hmk ▸ y.1.2)⟩
+      let d : orbC a := ⟨x.val, x.property, (hsat_mem x.val).mp (hmk ▸ y.val.property)⟩
       have hf : f d = x := rfl
       have hg : g d = y := Subtype.ext (Subtype.ext hmk)
       rw [← hf, ← hg]; exact MulAction.Amalgam.inl_apply_eq_inr_apply f g d
@@ -801,10 +807,11 @@ private theorem hasCoherentOrbits_singlePairQuotient {S N : Type u} [Monoid S] [
           induction w₂ with
           | hinl x₂ =>
             intro h
-            have hmk : σ.mk' x₁.1 = σ.mk' x₂.1 := congrArg (Subtype.val : target → _) h
-            by_cases hx₁C : x₁.1 ∈ C
-            · let d₁ : orbC a := ⟨x₁.1, x₁.2, hx₁C⟩
-              let d₂ : orbC a := ⟨x₂.1, x₂.2, (hsat_mem x₂.1).mp (hmk ▸ (hsat_mem x₁.1).mpr hx₁C)⟩
+            have hmk : σ.mk' x₁.val = σ.mk' x₂.val := congrArg (Subtype.val : target → _) h
+            by_cases hx₁C : x₁.val ∈ C
+            · let d₁ : orbC a := ⟨x₁.val, x₁.property, hx₁C⟩
+              let d₂ : orbC a :=
+                  ⟨x₂.val, x₂.property, (hsat_mem x₂.val).mp (hmk ▸ (hsat_mem x₁.val).mpr hx₁C)⟩
               have hf₁ : f d₁ = x₁ := rfl
               have hf₂ : f d₂ = x₂ := rfl
               have hg₁₂ : g d₁ = g d₂ := Subtype.ext (Subtype.ext hmk)

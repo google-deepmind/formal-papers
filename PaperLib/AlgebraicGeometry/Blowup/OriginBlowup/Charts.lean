@@ -8,7 +8,12 @@ import PaperLib.AlgebraicGeometry.Blowup.UniversalProperty
 import PaperLib.AlgebraicGeometry.IdealSheaf.FiniteType
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.AlgebraicGeometry.Blowup.BaseChange
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # The Origin Blowup of Affine Space: Radial Projection, Incidence, and Charts
@@ -37,6 +42,11 @@ into `𝔸^{n+1}_R ×_{Spec R} ℙⁿ_R`, and its explicit polynomial coordinate
   `AlgebraicGeometry.originBlowupChartι_toSpec`,
   `AlgebraicGeometry.iSup_opensRange_originBlowupChartι`: polynomial coordinate chart isomorphism
   and open-immersion cover over `Spec R`.
+
+## References
+
+* Yoshinori Watanabe, *Log canonical threshold of du Val singularities*, arXiv:2312.16187 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,7 +129,7 @@ theorem quotientOriginIdealAlgEquiv_def (q : MvPolynomial (Fin (n + 1)) R ⧸ or
     quotientOriginIdealAlgEquiv R n q =
       Ideal.Quotient.lift (originIdeal R n) MvPolynomial.constantCoeff
         (fun _ hf ↦ (mem_originIdeal_iff R n).mp hf) q := by
-  induction q using Quotient.inductionOn' with | _ f => exact quotientOriginIdealAlgEquiv_mk R n f
+  induction q using Quotient.inductionOn with | _ f => exact quotientOriginIdealAlgEquiv_mk R n f
 
 /-- The inverse of `quotientOriginIdealAlgEquiv` sends a scalar to the class of its constant
 polynomial. -/
@@ -251,18 +261,18 @@ theorem irrelevant_le_map_originBlowupRadialHom :
     HomogeneousIdeal.irrelevant (reesAlgebra.grade (originIdeal R n)) ≤
       (HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)).map
         (originBlowupRadialHom R n) := by
-  have hgen : Ideal.span (Set.range (MvPolynomial.X : Fin (n + 1) → MvPolynomial (Fin (n + 1)) R)) =
-      originIdeal R n := rfl
   rw [← toIdeal_le_toIdeal_iff, HomogeneousIdeal.toIdeal_map,
-    reesAlgebra.irrelevant_eq_span_monomialDegreeOne hgen, Ideal.span_le]
+    reesAlgebra.irrelevant_eq_span_monomialDegreeOne (originIdeal_def R n).symm, Ideal.span_le]
   rintro _ ⟨i, rfl⟩
   have hX : (MvPolynomial.X i : MvPolynomial (Fin (n + 1)) R) ∈
       HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R) :=
     HomogeneousIdeal.mem_irrelevant_of_mem _ Nat.one_pos
       ((MvPolynomial.mem_homogeneousSubmodule 1 _).mpr (MvPolynomial.isHomogeneous_X R i))
-  change reesAlgebra.monomialDegreeOne (X_mem_originIdeal R n i) ∈
-    Ideal.map (originBlowupRadialHom R n) _
-  exact (originBlowupRadialHom_X R n i) ▸ Ideal.mem_map_of_mem _ hX
+  have hmem := Ideal.mem_map_of_mem (originBlowupRadialHom R n).toRingHom hX
+  rw [show (originBlowupRadialHom R n).toRingHom (MvPolynomial.X i) =
+      reesAlgebra.monomialDegreeOne (X_mem_originIdeal R n i) from
+    originBlowupRadialHom_X R n i] at hmem
+  exact hmem
 
 /-- The everywhere-defined radial projection
 `originBlowup R n ⟶ Proj (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)` resolving the
@@ -376,7 +386,7 @@ private lemma surjective_baseChangeLift_radial :
   have hsum (d : ℕ) : (DirectSum.decompose (reesAlgebra.grade (originIdeal R n)) y d :
       reesAlgebra (originIdeal R n)) ∈ Set.range L := by
     obtain ⟨c, hc, hmon⟩ := reesAlgebra.mem_grade_iff.mp
-      (DirectSum.decompose (reesAlgebra.grade (originIdeal R n)) y d).2
+      (DirectSum.decompose (reesAlgebra.grade (originIdeal R n)) y d).property
     obtain ⟨z, hz⟩ := hdeg d c hc; exact ⟨z, hz.trans (Subtype.ext hmon)⟩
   choose z hz using hsum
   exact ⟨∑ d ∈ (DirectSum.decompose (reesAlgebra.grade (originIdeal R n)) y).support, z d,
@@ -481,7 +491,7 @@ private lemma originBlowupChartAlgEquiv_bijective (i : Fin (n + 1)) :
     IsLocalization.injective S (M := Submonoid.powers x₀)
       (Submonoid.powers_le.mpr (mvPolynomial_X_mem_nonZeroDivisors i))
       ((RingHom.congr_fun hcomp_id a₁).symm.trans
-        ((congrArg (fun b : B ↦ liftS b.1) h).trans (RingHom.congr_fun hcomp_id a₂)))
+        ((congrArg (fun b : B ↦ liftS b.val) h).trans (RingHom.congr_fun hcomp_id a₂)))
   let R_sub : Subalgebra R S := ((B.val.restrictScalars R).comp fwd).range
   let R_algA : Subalgebra A S :=
     { carrier := R_sub, mul_mem' := R_sub.mul_mem', one_mem' := R_sub.one_mem',
@@ -498,7 +508,7 @@ private lemma originBlowupChartAlgEquiv_bijective (i : Fin (n + 1)) :
       rw [show fwd (MvPolynomial.X j) = originBlowupForwardGen R n i j from
         MvPolynomial.aeval_X _ _]
       simp [originBlowupForwardGen, hj, x₀]
-  exact ⟨hinj, fun b ↦ let ⟨a, ha⟩ := hB_le b.2; ⟨a, Subtype.ext ha⟩⟩
+  exact ⟨hinj, fun b ↦ let ⟨a, ha⟩ := hB_le b.property; ⟨a, Subtype.ext ha⟩⟩
 
 /-- **Polynomial coordinate chart `R`-algebra isomorphism of the origin blowup**: over any
 commutative ring `R`, the `i`-th affine blowup algebra `R[X₀, …, Xₙ][I / Xᵢ]` is isomorphic as an

@@ -78,6 +78,11 @@ Reusable positive-operator trace-class theory on real and complex Hilbert spaces
 - `ContinuousLinearMap.exists_pos_traceClass_diagonal_witness`,
   `ContinuousLinearMap.nuclearENorm_one_lp_nat_eq_top`: concrete `ℓ²(ℕ, ℂ)` non-vacuity and
   sharpness witnesses.
+
+## References
+
+* James Tian, *Random Frame Decompositions from Weighted Residual Flows*, arXiv:2601.00349
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -578,52 +583,52 @@ theorem exists_countable_orthonormal_hasSum_rankOne_of_isCompact_nonneg
     have h0 : RCLike.re (nu i) = 0 := le_antisymm (not_lt.mp hnot) (hnu_re_nonneg i)
     exact hi (by simp [h0])
   have hhasSum_J :
-      HasSum (fun r : J ↦ (RCLike.re (nu r.1) : 𝕜) • rankOne 𝕜 (b r.1) (b r.1)) T :=
+      HasSum (fun r : J ↦ (RCLike.re (nu r.val) : 𝕜) • rankOne 𝕜 (b r.val) (b r.val)) T :=
     (hasSum_subtype_iff_of_support_subset hsupp).mpr hhasSum_full
-  refine ⟨J, fun r ↦ b r.1, fun r ↦ RCLike.re (nu r.1), hJ_count.to_subtype,
-    b.orthonormal.comp _ Subtype.val_injective, fun r ↦ r.2, ?_, ?_, ?_, hhasSum_J, ?_, ?_⟩
+  refine ⟨J, fun r ↦ b r.val, fun r ↦ RCLike.re (nu r.val), hJ_count.to_subtype,
+    b.orthonormal.comp _ Subtype.val_injective, fun r ↦ r.property, ?_, ?_, ?_, hhasSum_J, ?_, ?_⟩
   · have hnull' : Tendsto (fun i : s ↦ RCLike.re (nu i)) cofinite (𝓝 0) := by
       simpa only [hnorm_Tb] using hnull
     exact hnull'.comp Subtype.val_injective.tendsto_cofinite
   · intro r
-    rw [hTb r.1, hnu_eq_re r.1]
+    rw [hTb r.val, hnu_eq_re r.val]
   · intro r
-    refine ⟨(RCLike.re (nu r.1) : 𝕜)⁻¹ • b r.1, ?_⟩
-    have hr_ne : (RCLike.re (nu r.1) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (r.2).ne'
-    calc T ((RCLike.re (nu r.1) : 𝕜)⁻¹ • b r.1)
-        = (RCLike.re (nu r.1) : 𝕜)⁻¹ • T (b r.1) := map_smul T _ _
-      _ = (RCLike.re (nu r.1) : 𝕜)⁻¹ • (RCLike.re (nu r.1) : 𝕜) • b r.1 := by
-            rw [hTb r.1]
-            exact congrArg (fun c : 𝕜 ↦ (RCLike.re (nu r.1) : 𝕜)⁻¹ • c • b r.1)
-              (hnu_eq_re r.1).symm
-      _ = b r.1 := by rw [smul_smul, inv_mul_cancel₀ hr_ne, one_smul]
+    refine ⟨(RCLike.re (nu r.val) : 𝕜)⁻¹ • b r.val, ?_⟩
+    have hr_ne : (RCLike.re (nu r.val) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (r.property).ne'
+    calc T ((RCLike.re (nu r.val) : 𝕜)⁻¹ • b r.val)
+        = (RCLike.re (nu r.val) : 𝕜)⁻¹ • T (b r.val) := map_smul T _ _
+      _ = (RCLike.re (nu r.val) : 𝕜)⁻¹ • (RCLike.re (nu r.val) : 𝕜) • b r.val := by
+            rw [hTb r.val]
+            exact congrArg (fun c : 𝕜 ↦ (RCLike.re (nu r.val) : 𝕜)⁻¹ • c • b r.val)
+              (hnu_eq_re r.val).symm
+      _ = b r.val := by rw [smul_smul, inv_mul_cancel₀ hr_ne, one_smul]
   · intro x
     have hx_inner :
-        HasSum (fun r : J ↦ ((RCLike.re (nu r.1) * ‖⟪x, b r.1⟫_𝕜‖ ^ 2 : ℝ) : 𝕜))
+        HasSum (fun r : J ↦ ((RCLike.re (nu r.val) * ‖⟪x, b r.val⟫_𝕜‖ ^ 2 : ℝ) : 𝕜))
           ⟪x, T x⟫_𝕜 := by
       have h1 := ((hhasSum_J.mapL (ContinuousLinearMap.apply 𝕜 H x)).mapL (innerSL 𝕜 x))
       refine h1.congr_fun fun r ↦ ?_
-      change ((RCLike.re (nu r.1) * ‖⟪x, b r.1⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) =
-        ⟪x, ((RCLike.re (nu r.1) : 𝕜) • rankOne 𝕜 (b r.1) (b r.1)) x⟫_𝕜
+      change ((RCLike.re (nu r.val) * ‖⟪x, b r.val⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) =
+        ⟪x, ((RCLike.re (nu r.val) : 𝕜) • rankOne 𝕜 (b r.val) (b r.val)) x⟫_𝕜
       rw [smul_apply, rankOne_apply, inner_smul_right, inner_smul_right,
-        ← inner_conj_symm x (b r.1), RCLike.mul_conj, RCLike.norm_conj]
+        ← inner_conj_symm x (b r.val), RCLike.mul_conj, RCLike.norm_conj]
       push_cast
       ring
     have hre := hx_inner.mapL (RCLike.reCLM (K := 𝕜))
     refine hre.congr_fun fun r ↦ ?_
-    change ‖⟪x, (√(RCLike.re (nu r.1)) : 𝕜) • b r.1⟫_𝕜‖ ^ 2 =
-      RCLike.re ((RCLike.re (nu r.1) * ‖⟪x, b r.1⟫_𝕜‖ ^ 2 : ℝ) : 𝕜)
+    change ‖⟪x, (√(RCLike.re (nu r.val)) : 𝕜) • b r.val⟫_𝕜‖ ^ 2 =
+      RCLike.re ((RCLike.re (nu r.val) * ‖⟪x, b r.val⟫_𝕜‖ ^ 2 : ℝ) : 𝕜)
     rw [RCLike.ofReal_re, inner_smul_right, norm_mul, RCLike.norm_ofReal,
-      abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt (r.2).le]
+      abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt (r.property).le]
   · intro x
     refine (hhasSum_J.mapL (ContinuousLinearMap.apply 𝕜 H x)).congr_fun fun r ↦ ?_
-    change ⟪(√(RCLike.re (nu r.1)) : 𝕜) • b r.1, x⟫_𝕜 •
-        ((√(RCLike.re (nu r.1)) : 𝕜) • b r.1) =
-      ((RCLike.re (nu r.1) : 𝕜) • rankOne 𝕜 (b r.1) (b r.1)) x
-    have hsq : (√(RCLike.re (nu r.1)) : 𝕜) * (√(RCLike.re (nu r.1)) : 𝕜) =
-        (RCLike.re (nu r.1) : 𝕜) := by
+    change ⟪(√(RCLike.re (nu r.val)) : 𝕜) • b r.val, x⟫_𝕜 •
+        ((√(RCLike.re (nu r.val)) : 𝕜) • b r.val) =
+      ((RCLike.re (nu r.val) : 𝕜) • rankOne 𝕜 (b r.val) (b r.val)) x
+    have hsq : (√(RCLike.re (nu r.val)) : 𝕜) * (√(RCLike.re (nu r.val)) : 𝕜) =
+        (RCLike.re (nu r.val) : 𝕜) := by
       norm_cast
-      exact Real.mul_self_sqrt (r.2).le
+      exact Real.mul_self_sqrt (r.property).le
     rw [inner_smul_left, RCLike.conj_ofReal, smul_smul, smul_apply, rankOne_apply, smul_smul,
       mul_right_comm, hsq]
 
@@ -733,7 +738,7 @@ end CompactPositiveSpectral
 section Witnesses
 
 private theorem geomHalfNNSeq_antitone : Antitone (fun n : ℕ ↦ (2⁻¹ : ℝ≥0) ^ n) :=
-  fun _ _ h ↦ pow_le_pow_of_le_one (by positivity) (by norm_num) h
+  fun _ _ h ↦ _root_.pow_le_pow_of_le_one (by positivity) (by norm_num) h
 
 /-- **Non-vacuity witness on `ℓ²(ℕ, ℂ)`:** the geometric diagonal operator `D` with eigenvalues
 `2⁻ⁿ` is positive and trace class with `D.operatorTrace = 2` (`D.nuclearENorm = 2`), strictly
@@ -801,7 +806,7 @@ theorem exists_pos_traceClass_diagonal_witness :
     norm_num
   have hS_eq_diag : S = lp.diagonalCLM (p := 2) (lp.single ∞ 0 (1 : ℂ)) := by
     ext x n
-    simp only [S, u, rankOne_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [S, u, rankOne_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       lp.inner_single_left, lp.single_apply, Pi.single_apply,
       lp.diagonalCLM_apply, lp.coeFn_single]
     split_ifs with hn
@@ -832,8 +837,7 @@ theorem exists_pos_traceClass_diagonal_witness :
     ext x k
     rw [lp.diagonalTruncation_apply_eq_sum_single]
     simp only [sum_apply, smul_apply, rankOne_apply, u, lp.inner_single_left,
-      lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
-      Pi.single_apply]
+      smul_eq_mul, lp.single_apply, Pi.single_apply]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
     simp [d]
   have hd_null : Tendsto (fun n : ℕ ↦ ‖d n‖) cofinite (𝓝 0) := by

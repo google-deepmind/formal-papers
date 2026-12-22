@@ -86,6 +86,8 @@ Lafforgue's Banach $*$-subalgebra inequality:
   Amer. Math. Soc., Providence, RI, 2017, `doi:10.1090/conm/691/13893`.
 * N. P. Brown and N. Ozawa, *$C^*$-Algebras and Finite-Dimensional Approximations*, Graduate
   Studies in Mathematics, vol. 88, Amer. Math. Soc., Providence, RI, 2008, `doi:10.1090/gsm/088`.
+* Isaac Goldbring, *Computable presentations of reduced group C*-algebras of groups with the
+  rapid decay property*, arXiv:2610.05990 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,11 +128,11 @@ variable {G : Type*} [Group G]
 /-- Canonical $\ell^2(G, \mathbb{C})$ vector $x(\delta_1)$ attached to an element
 $x \in C^*_r(G)$. -/
 noncomputable def toEll2 (x : PaperLib.ReducedGroupCStar G) : lp (fun _ : G ↦ ℂ) 2 :=
-  x.1 (PaperLib.ell2Basis G 1)
+  x.val (PaperLib.ell2Basis G 1)
 
 /-- Definitional unfolding of `ReducedGroupCStar.toEll2`. -/
 theorem toEll2_def (x : PaperLib.ReducedGroupCStar G) :
-    toEll2 x = x.1 (PaperLib.ell2Basis G 1) := by rw [toEll2]
+    toEll2 x = x.val (PaperLib.ell2Basis G 1) := by rw [toEll2]
 
 @[simp, grind =]
 theorem toEll2_zero : toEll2 (0 : PaperLib.ReducedGroupCStar G) = 0 := by
@@ -171,7 +173,7 @@ theorem toEll2_groupAlgebraToReducedGroupCStar (f : MonoidAlgebra ℂ G) (g : G)
 
 /-- Faithfulness of the $\ell^2(G)$-vector map $x \mapsto x(\delta_1)$ on $C^*_r(G)$. -/
 theorem toEll2_injective : Function.Injective (toEll2 (G := G)) := fun x y hxy ↦ by
-  have hz : (x - y).1 (PaperLib.ell2Basis G 1) = 0 := by
+  have hz : (x - y).val (PaperLib.ell2Basis G 1) = 0 := by
     rw [← toEll2_def, toEll2_sub]; exact sub_eq_zero.mpr hxy
   have htr : PaperLib.canonicalGroupTrace G (star (x - y) * (x - y)) = 0 := by
     rw [PaperLib.canonicalGroupTrace_star_mul_self, hz, norm_zero]; simp
@@ -180,7 +182,7 @@ theorem toEll2_injective : Function.Injective (toEll2 (G := G)) := fun x y hxy �
 /-- Evaluation of $x \in C^*_r(G)$ on a standard basis vector $\delta_h$ via right-regular
 translation of $x(\delta_1)$. -/
 theorem apply_ell2Basis_eq_rightRegular_toEll2 (x : PaperLib.ReducedGroupCStar G) (h : G) :
-    x.1 (PaperLib.ell2Basis G h) = PaperLib.rightRegularCLM G h⁻¹ (toEll2 x) := by
+    x.val (PaperLib.ell2Basis G h) = PaperLib.rightRegularCLM G h⁻¹ (toEll2 x) := by
   have hr : PaperLib.rightRegularCLM G h⁻¹ (PaperLib.ell2Basis G 1) = PaperLib.ell2Basis G h := by
     simp
   have hcomm := DFunLike.congr_fun
@@ -193,30 +195,30 @@ commutation with the right regular representation. -/
 theorem toEll2_star (x : PaperLib.ReducedGroupCStar G) (g : G) :
     toEll2 (star x) g = star (toEll2 x g⁻¹) := by
   rw [← PaperLib.inner_ell2Basis_left g (toEll2 (star x)), toEll2_def]
-  change ⟪PaperLib.ell2Basis G g, (star x.1) (PaperLib.ell2Basis G 1)⟫_ℂ = star (toEll2 x g⁻¹)
+  change ⟪PaperLib.ell2Basis G g, (star x.val) (PaperLib.ell2Basis G 1)⟫_ℂ = star (toEll2 x g⁻¹)
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,
     ← inner_conj_symm, PaperLib.inner_ell2Basis_left, apply_ell2Basis_eq_rightRegular_toEll2,
     PaperLib.rightRegularCLM_apply, one_mul]; rfl
 
 /-- The $\ell^2(G)$-norm of `toEll2 x` is bounded by the $C^*_r(G)$ operator norm `‖x‖`. -/
 theorem norm_toEll2_le (x : PaperLib.ReducedGroupCStar G) : ‖toEll2 x‖ ≤ ‖x‖ := by
-  calc ‖toEll2 x‖ = ‖x.1 (PaperLib.ell2Basis G 1)‖ := by rw [toEll2_def]
-    _ ≤ ‖x.1‖ * ‖PaperLib.ell2Basis G 1‖ := x.1.le_opNorm (PaperLib.ell2Basis G 1)
+  calc ‖toEll2 x‖ = ‖x.val (PaperLib.ell2Basis G 1)‖ := by rw [toEll2_def]
+    _ ≤ ‖x.val‖ * ‖PaperLib.ell2Basis G 1‖ := x.val.le_opNorm (PaperLib.ell2Basis G 1)
     _ = ‖x‖ := by rw [PaperLib.norm_ell2Basis, mul_one]; rfl
 
 /-- Pointwise left-convolution action of $x \in C^*_r(G)$ on $\xi \in \ell^2(G, \mathbb{C})$:
 $(x \xi)(g) = \sum'_{a \in G} x(\delta_1)(a) \, \xi(a^{-1} g)$. -/
 theorem apply_eq_tsum_toEll2 (x : PaperLib.ReducedGroupCStar G)
     (ξ : lp (fun _ : G ↦ ℂ) 2) (g : G) :
-    x.1 ξ g = ∑' a : G, toEll2 x a * ξ (a⁻¹ * g) := by
+    x.val ξ g = ∑' a : G, toEll2 x a * ξ (a⁻¹ * g) := by
   have : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
-  rw [← PaperLib.inner_ell2Basis_left g (x.1 ξ), ← ContinuousLinearMap.adjoint_inner_left,
+  rw [← PaperLib.inner_ell2Basis_left g (x.val ξ), ← ContinuousLinearMap.adjoint_inner_left,
     ← ContinuousLinearMap.star_eq_adjoint]
-  change ⟪(star x).1 (PaperLib.ell2Basis G g), ξ⟫_ℂ = _
+  change ⟪(star x).val (PaperLib.ell2Basis G g), ξ⟫_ℂ = _
   rw [lp.inner_eq_tsum]
-  have hterm : ∀ h : G, ⟪((star x).1 (PaperLib.ell2Basis G g)) h, ξ h⟫_ℂ =
+  have hterm : ∀ h : G, ⟪((star x).val (PaperLib.ell2Basis G g)) h, ξ h⟫_ℂ =
       toEll2 x (g * h⁻¹) * ξ h := fun h ↦ by
-    have h1 : ((star x).1 (PaperLib.ell2Basis G g)) h = star (toEll2 x (g * h⁻¹)) := by
+    have h1 : ((star x).val (PaperLib.ell2Basis G g)) h = star (toEll2 x (g * h⁻¹)) := by
       rw [apply_ell2Basis_eq_rightRegular_toEll2 (star x) g, PaperLib.rightRegularCLM_apply,
         toEll2_star, mul_inv_rev, inv_inv]
     rw [h1, RCLike.inner_apply, show (starRingEnd ℂ) (star (toEll2 x (g * h⁻¹))) =
@@ -321,7 +323,7 @@ theorem MemSobolevRD.smul {S : Set G} {s : ℝ} {x : PaperLib.ReducedGroupCStar 
     (hx : MemSobolevRD S s x) (c : ℂ) : MemSobolevRD S s (c • x) := by
   rw [memSobolevRD_iff] at hx ⊢
   refine (hx.mul_left (‖c‖ ^ 2)).congr fun g ↦ ?_
-  rw [toEll2_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, mul_assoc]
+  rw [toEll2_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, mul_assoc]
 
 /-- Complex-scalar homogeneity of `sobolevRDNorm`. -/
 theorem sobolevRDNorm_smul (S : Set G) (s : ℝ) (c : ℂ)
@@ -330,7 +332,7 @@ theorem sobolevRDNorm_smul (S : Set G) (s : ℝ) (c : ℂ)
   have htsum : (∑' g : G, ‖toEll2 (c • x) g‖ ^ 2 * (1 + (Group.wordLength S g : ℝ)) ^ (2 * s)) =
       ‖c‖ ^ 2 * ∑' g : G, ‖toEll2 x g‖ ^ 2 * (1 + (Group.wordLength S g : ℝ)) ^ (2 * s) := by
     rw [← tsum_mul_left]; refine tsum_congr fun g ↦ ?_
-    rw [toEll2_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, mul_assoc]
+    rw [toEll2_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, mul_assoc]
   rw [htsum, Real.sqrt_mul (sq_nonneg ‖c‖), Real.sqrt_sq (norm_nonneg c)]
 
 /-- Negation closure of `MemSobolevRD`. -/
@@ -443,8 +445,8 @@ theorem sobolevRDNorm_add_le {S : Set G} {s : ℝ} {x y : PaperLib.ReducedGroupC
   have heq : sobolevWeightToLp S s (x + y) (hx.add hy) =
       sobolevWeightToLp S s x hx + sobolevWeightToLp S s y hy := by
     ext g
-    rw [lp.coeFn_add, Pi.add_apply, sobolevWeightToLp_apply, sobolevWeightToLp_apply,
-      sobolevWeightToLp_apply, toEll2_add, lp.coeFn_add, Pi.add_apply, mul_add]
+    rw [FunLike.coe_add, Pi.add_apply, sobolevWeightToLp_apply, sobolevWeightToLp_apply,
+      sobolevWeightToLp_apply, toEll2_add, FunLike.coe_add, Pi.add_apply, mul_add]
   rw [heq]; exact norm_add_le _ _
 
 /-- Under `Group.IsRapidDecayConstantPair S C s₀`, any coefficient family $c : G \to \mathbb{C}$
@@ -468,7 +470,7 @@ theorem exists_reducedGroupCStar_of_summable_sobolev {S : Set G} {C s₀ : ℝ}
         ∑ g ∈ t, c g • PaperLib.leftRegular G g := by
       simp [f, map_sum]
     have hcoeff : ∀ g : G, f.coeff g = if g ∈ t then c g else 0 := fun g ↦ by
-      simp [f, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.coeff_single,
+      simp [f, MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.coeff_single,
         Finsupp.single_apply]
     have hsupp : f.coeff.support ⊆ t := fun g hg ↦ by
       by_contra hgt; exact Finsupp.mem_support_iff.mp hg (by rw [hcoeff]; simp [hgt])
@@ -497,14 +499,14 @@ theorem exists_reducedGroupCStar_of_summable_sobolev {S : Set G} {C s₀ : ℝ}
         (ContinuousLinearMap.apply ℂ _ (PaperLib.ell2Basis G 1))).comp
         (PaperLib.reducedGroupCStarSubalgebra G).toSubmodule.subtypeL
     have heval_apply : ∀ z : PaperLib.ReducedGroupCStar G, evalH z = toEll2 z h := fun z ↦ by
-      change ⟪PaperLib.ell2Basis G h, z.1 (PaperLib.ell2Basis G 1)⟫_ℂ = toEll2 z h
+      change ⟪PaperLib.ell2Basis G h, z.val (PaperLib.ell2Basis G 1)⟫_ℂ = toEll2 z h
       rw [PaperLib.inner_ell2Basis_left, toEll2_def]
     have hmap := hhas.map evalH evalH.continuous
     rw [heval_apply] at hmap
     have hsingle : (evalH ∘ fun g : G ↦ c g • PaperLib.leftRegular G g) = Pi.single h (c h) := by
       ext g
       rw [Function.comp_apply, heval_apply, toEll2_smul,
-        toEll2_leftRegular, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        toEll2_leftRegular, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       by_cases hgh : h = g
       · subst hgh; simp
       · rw [PaperLib.ell2Basis_apply_of_ne hgh, mul_zero, Pi.single_eq_of_ne (Ne.symm hgh)]
@@ -545,8 +547,8 @@ theorem exists_memSobolevRD_limit_of_cauchy {S : Set G} {C s₀ s : ℝ}
     rw [Metric.cauchySeq_iff]; intro ε hε; obtain ⟨N, hN⟩ := hcauchy ε hε
     refine ⟨N, fun m hm n hn ↦ ?_⟩
     have hsub : v m - v n = sobolevWeightToLp S s (u m - u n) ((hu m).sub (hu n)) := by
-      ext g; rw [lp.coeFn_sub, Pi.sub_apply, sobolevWeightToLp_apply, sobolevWeightToLp_apply,
-        sobolevWeightToLp_apply, toEll2_sub, lp.coeFn_sub, Pi.sub_apply, mul_sub]
+      ext g; rw [FunLike.coe_sub, Pi.sub_apply, sobolevWeightToLp_apply, sobolevWeightToLp_apply,
+        sobolevWeightToLp_apply, toEll2_sub, FunLike.coe_sub, Pi.sub_apply, mul_sub]
     rw [dist_eq_norm, hsub, norm_sobolevWeightToLp]; exact hN m hm n hn
   obtain ⟨η, hη⟩ := cauchySeq_tendsto_of_complete hv_cauchy
   let c : G → ℂ := fun g ↦ (((1 + (Group.wordLength S g : ℝ)) ^ (-s) : ℝ) : ℂ) * η g
@@ -574,8 +576,8 @@ theorem exists_memSobolevRD_limit_of_cauchy {S : Set G} {C s₀ s : ℝ}
       Real.rpow_zero, Complex.ofReal_one, one_mul]
   refine ⟨x, hx_mem, (tendsto_iff_norm_sub_tendsto_zero.mp hη).congr fun n ↦ ?_⟩
   have hdiff : v n - η = sobolevWeightToLp S s (u n - x) ((hu n).sub hx_mem) := by
-    rw [← hx_lp]; ext g; rw [lp.coeFn_sub, Pi.sub_apply, sobolevWeightToLp_apply,
-      sobolevWeightToLp_apply, sobolevWeightToLp_apply, toEll2_sub, lp.coeFn_sub, Pi.sub_apply,
+    rw [← hx_lp]; ext g; rw [FunLike.coe_sub, Pi.sub_apply, sobolevWeightToLp_apply,
+      sobolevWeightToLp_apply, sobolevWeightToLp_apply, toEll2_sub, FunLike.coe_sub, Pi.sub_apply,
       mul_sub]
   rw [hdiff, norm_sobolevWeightToLp]
 
@@ -600,8 +602,8 @@ theorem coeff_ballTruncateAlg (S : Set G) (hSfin : S.Finite)
     (ballTruncateAlg S hSfin hSsymm n x).coeff g =
       if Group.wordLength S g ≤ n then toEll2 x g else 0 := by
   classical
-  rw [ballTruncateAlg_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
-  simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq',
+  rw [ballTruncateAlg_def, MonoidAlgebra.coeff_sum, sum_apply]
+  simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq,
     Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
 
 /-- Quantitative Sobolev tail estimate for ball truncation:
@@ -622,7 +624,7 @@ theorem sobolevRDNorm_sub_ballTruncateAlg_le {S : Set G}
     refine (memSobolevRD_iff.mp hy_mem).tsum_le_tsum (fun g ↦ ?_)
       ((memSobolevRD_iff.mp hx).mul_left (((1 + (n : ℝ))⁻¹) ^ 2))
     have hyg : toEll2 y g = if Group.wordLength S g ≤ n then 0 else toEll2 x g := by
-      rw [toEll2_sub, lp.coeFn_sub, Pi.sub_apply, toEll2_groupAlgebraToReducedGroupCStar,
+      rw [toEll2_sub, FunLike.coe_sub, Pi.sub_apply, toEll2_groupAlgebraToReducedGroupCStar,
         coeff_ballTruncateAlg]; split_ifs <;> simp
     rw [hyg]; split_ifs with hle
     · rw [norm_zero, zero_pow two_ne_zero, zero_mul]
@@ -715,26 +717,26 @@ private lemma lafforgue_product_bound_aux {S : Set G} (hS : Subgroup.closure S =
     (lp.norm_mono (by norm_num) fun a ↦ (hξX_eq a).le).trans_eq
       ((norm_sobolevWeightToLp S s (star x) hx.star).trans
         (sobolevRDNorm_star S s x))
-  let ζ₁ : lp (fun _ : G ↦ ℂ) 2 := PaperLib.lpPermCLM (Equiv.inv G) (Ypos.1 ξX)
-  let ζ₂ : lp (fun _ : G ↦ ℂ) 2 := Xpos.1 ηY
+  let ζ₁ : lp (fun _ : G ↦ ℂ) 2 := PaperLib.lpPermCLM (Equiv.inv G) (Ypos.val ξX)
+  let ζ₂ : lp (fun _ : G ↦ ℂ) 2 := Xpos.val ηY
   let ζ : lp (fun _ : G ↦ ℂ) 2 := ((2 ^ s : ℝ) : ℂ) • (ζ₁ + ζ₂)
   have hζ₁_norm : ‖ζ₁‖ ≤ C * sobolevRDNorm S s x * sobolevRDNorm S s y := by
-    have hperm : ‖ζ₁‖ ≤ ‖Ypos.1 ξX‖ := by
-      simpa only [one_mul] using (PaperLib.lpPermCLM (Equiv.inv G)).le_opNorm (Ypos.1 ξX) |>.trans
+    have hperm : ‖ζ₁‖ ≤ ‖Ypos.val ξX‖ := by
+      simpa only [one_mul] using (PaperLib.lpPermCLM (Equiv.inv G)).le_opNorm (Ypos.val ξX) |>.trans
         (mul_le_of_le_one_left (norm_nonneg _)
           (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
             rw [one_mul, lp.norm_eq_tsum_rpow (by norm_num), lp.norm_eq_tsum_rpow (by norm_num)]
             exact le_of_eq (congrArg (· ^ (1 / (2 : ℝ≥0∞).toReal))
               ((Equiv.inv G).tsum_eq fun k ↦ ‖f k‖ ^ (2 : ℝ≥0∞).toReal))))
-    calc ‖ζ₁‖ ≤ ‖Ypos.1 ξX‖ := hperm
-      _ ≤ ‖Ypos‖ * ‖ξX‖ := Ypos.1.le_opNorm ξX
+    calc ‖ζ₁‖ ≤ ‖Ypos.val ξX‖ := hperm
+      _ ≤ ‖Ypos‖ * ‖ξX‖ := Ypos.val.le_opNorm ξX
       _ ≤ (C * sobolevRDNorm S s y) * sobolevRDNorm S s x :=
           mul_le_mul hYpos_le hξX_norm (norm_nonneg _)
             (mul_nonneg hC_pos.le (sobolevRDNorm_nonneg S s y))
       _ = C * sobolevRDNorm S s x * sobolevRDNorm S s y := by
           ring
   have hζ₂_norm : ‖ζ₂‖ ≤ C * sobolevRDNorm S s x * sobolevRDNorm S s y :=
-    (Xpos.1.le_opNorm ηY).trans <| mul_le_mul hXpos_le hηY_norm (norm_nonneg _)
+    (Xpos.val.le_opNorm ηY).trans <| mul_le_mul hXpos_le hηY_norm (norm_nonneg _)
       (mul_nonneg hC_pos.le (sobolevRDNorm_nonneg S s x))
   have hζ_norm : ‖ζ‖ ≤ 2 ^ (s + 1) * C * sobolevRDNorm S s x * sobolevRDNorm S s y := by
     rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg zero_le_two s)]
@@ -751,7 +753,7 @@ private lemma lafforgue_product_bound_aux {S : Set G} (hS : Subgroup.closure S =
   have : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
   have hζ₂_val : ζ₂ g = (((∑' a : G, ‖toEll2 x a‖ *
       (‖toEll2 y (a⁻¹ * g)‖ * (1 + (Group.wordLength S (a⁻¹ * g) : ℝ)) ^ s)) : ℝ) : ℂ) := by
-    change Xpos.1 ηY g = _; rw [apply_eq_tsum_toEll2]
+    change Xpos.val ηY g = _; rw [apply_eq_tsum_toEll2]
     have hterm : ∀ a : G, toEll2 Xpos a * ηY (a⁻¹ * g) =
         (((‖toEll2 x a‖ *
           (‖toEll2 y (a⁻¹ * g)‖ * (1 + (Group.wordLength S (a⁻¹ * g) : ℝ)) ^ s)) : ℝ) : ℂ) :=
@@ -759,14 +761,14 @@ private lemma lafforgue_product_bound_aux {S : Set G} (hS : Subgroup.closure S =
     simp_rw [hterm, Complex.ofReal_tsum]
   have hsum₂ : Summable fun a : G ↦ ‖toEll2 x a‖ *
       (‖toEll2 y (a⁻¹ * g)‖ * (1 + (Group.wordLength S (a⁻¹ * g) : ℝ)) ^ s) := by
-    have hinner := lp.summable_inner (𝕜 := ℂ) ((star Xpos).1 (PaperLib.ell2Basis G g)) ηY
+    have hinner := lp.summable_inner (𝕜 := ℂ) ((star Xpos).val (PaperLib.ell2Basis G g)) ηY
     let e : G ≃ G := (Equiv.inv G).trans (Equiv.mulRight g)
     refine (e.summable_iff.mpr hinner.norm).congr fun a ↦ ?_
     have hea : e a = a⁻¹ * g := rfl
-    change ‖⟪((star Xpos).1 (PaperLib.ell2Basis G g)) (e a), ηY (e a)⟫_ℂ‖ = _
+    change ‖⟪((star Xpos).val (PaperLib.ell2Basis G g)) (e a), ηY (e a)⟫_ℂ‖ = _
     have hgrp : (e a * g⁻¹)⁻¹ = a := by
       rw [hea, mul_assoc, mul_inv_cancel, mul_one, inv_inv]
-    have hst : ((star Xpos).1 (PaperLib.ell2Basis G g)) (e a) = (‖toEll2 x a‖ : ℂ) := by
+    have hst : ((star Xpos).val (PaperLib.ell2Basis G g)) (e a) = (‖toEll2 x a‖ : ℂ) := by
       rw [apply_ell2Basis_eq_rightRegular_toEll2 (star Xpos) g, PaperLib.rightRegularCLM_apply,
         toEll2_star, hgrp, hXpos_coeff a]; simp [cX]
     rw [hst, RCLike.inner_apply, hηY_apply, hea, norm_mul, RCLike.norm_conj,
@@ -775,7 +777,7 @@ private lemma lafforgue_product_bound_aux {S : Set G} (hS : Subgroup.closure S =
       mul_comm]
   have hζ₁_val : ζ₁ g = (((∑' a : G, (‖toEll2 x a‖ * (1 + (Group.wordLength S a : ℝ)) ^ s) *
       ‖toEll2 y (a⁻¹ * g)‖) : ℝ) : ℂ) := by
-    change Ypos.1 ξX g⁻¹ = _; rw [apply_eq_tsum_toEll2]
+    change Ypos.val ξX g⁻¹ = _; rw [apply_eq_tsum_toEll2]
     let e : G ≃ G := Equiv.mulLeft g⁻¹
     rw [← e.tsum_eq]
     have hterm : ∀ a : G, toEll2 Ypos (e a) * ξX ((e a)⁻¹ * g⁻¹) =
@@ -790,12 +792,12 @@ private lemma lafforgue_product_bound_aux {S : Set G} (hS : Subgroup.closure S =
     simp_rw [hterm, Complex.ofReal_tsum]
   have hsum₁ : Summable fun a : G ↦ (‖toEll2 x a‖ * (1 + (Group.wordLength S a : ℝ)) ^ s) *
       ‖toEll2 y (a⁻¹ * g)‖ := by
-    have hinner := lp.summable_inner (𝕜 := ℂ) ((star Ypos).1 (PaperLib.ell2Basis G g⁻¹)) ξX
+    have hinner := lp.summable_inner (𝕜 := ℂ) ((star Ypos).val (PaperLib.ell2Basis G g⁻¹)) ξX
     let e : G ≃ G := Equiv.inv G
     refine (e.summable_iff.mpr hinner.norm).congr fun a ↦ ?_
     have hea : e a = a⁻¹ := rfl
-    change ‖⟪((star Ypos).1 (PaperLib.ell2Basis G g⁻¹)) (e a), ξX (e a)⟫_ℂ‖ = _
-    have hst : ((star Ypos).1 (PaperLib.ell2Basis G g⁻¹)) (e a) = (‖toEll2 y (a⁻¹ * g)‖ : ℂ) := by
+    change ‖⟪((star Ypos).val (PaperLib.ell2Basis G g⁻¹)) (e a), ξX (e a)⟫_ℂ‖ = _
+    have hst : ((star Ypos).val (PaperLib.ell2Basis G g⁻¹)) (e a) = (‖toEll2 y (a⁻¹ * g)‖ : ℂ) := by
       rw [apply_ell2Basis_eq_rightRegular_toEll2 (star Ypos) g⁻¹, PaperLib.rightRegularCLM_apply,
         toEll2_star, hea, inv_inv, mul_inv_rev, inv_inv, hYpos_coeff (g⁻¹ * a)]
       dsimp only [cY]; rw [mul_inv_rev, inv_inv]; simp
@@ -887,7 +889,7 @@ private lemma lafforgue_product_bound_aux {S : Set G} (hS : Subgroup.closure S =
       tsum_nonneg fun _ ↦ mul_nonneg (norm_nonneg _) (mul_nonneg (norm_nonneg _)
         (Real.rpow_nonneg (by positivity) s))
     change ‖(((2 ^ s : ℝ) : ℂ) • (ζ₁ + ζ₂)) g‖ = _
-    rw [lp.coeFn_smul, Pi.smul_apply, lp.coeFn_add, Pi.add_apply, hζ₁_val, hζ₂_val,
+    rw [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_add, Pi.add_apply, hζ₁_val, hζ₂_val,
       ← Complex.ofReal_add, smul_eq_mul, ← Complex.ofReal_mul, Complex.norm_real,
       Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg zero_le_two s) (add_nonneg hnn₁ hnn₂))]
   exact hpt.trans_eq hζg_eq.symm

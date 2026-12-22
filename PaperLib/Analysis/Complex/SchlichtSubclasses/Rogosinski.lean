@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.UnivalentFunctions.LogarithmicCoeff
 
 import PaperLib.Analysis.Complex.UnivalentDistortion.Koebe
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.Conformal.Moebius
 
@@ -63,6 +64,8 @@ This module develops two foundational tools in geometric function theory on the 
   Birkhäuser, 1994, doi:10.1007/978-3-0348-8520-1.
 - Glenn Schober, *Univalent Functions-Selected Topics*, Springer, 1975,
   doi:10.1007/bfb0077279.
+* Hesam Mahzoon, Rahim Kargar, *Further results for a subclass of univalent functions related
+  with differential equation*, arXiv:1901.02408 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,7 +238,7 @@ private lemma norm_rootOfUnityExp (n j : ℕ) : ‖rootOfUnityExp n j‖ = 1 := 
 
 private lemma rootOfUnityExp_eq_pow (n j : ℕ) :
     rootOfUnityExp n j = rootOfUnityExp n 1 ^ j := by
-  rw [rootOfUnityExp, rootOfUnityExp, ← Complex.exp_nat_mul]
+  rw [rootOfUnityExp, rootOfUnityExp, ← exp_natCast_mul]
   congr 1
   ring
 
@@ -317,7 +320,7 @@ private lemma exists_mem_ball_pow_eq {n : ℕ} (hn : 1 ≤ n) {w : ℂ}
       exact div_neg_of_neg_of_pos
         (Real.log_neg (norm_pos_iff.mpr hw0) (mem_ball_zero_iff.mp hw)) hnr_pos
     · dsimp only [z]
-      rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hnc, Complex.exp_log hw0]
+      rw [← exp_natCast_mul, mul_div_cancel₀ _ hnc, Complex.exp_log hw0]
 
 private lemma differentiableOn_of_hasSum_on_ball {f : ℂ → ℂ} {a : ℕ → ℂ}
     (hsum : ∀ z ∈ Metric.ball (0 : ℂ) 1, HasSum (fun k : ℕ ↦ a k * z ^ k) (f z)) :

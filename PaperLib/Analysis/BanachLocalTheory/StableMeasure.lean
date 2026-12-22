@@ -796,13 +796,13 @@ theorem laplace_posStableMeasure {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1) {t :
       rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall hf_nn)
         hf_meas.aestronglyMeasurable]
       congr 1
-      let restrictN : (ℕ → ℝ) → (Fin N → ℝ) := fun ω i ↦ ω i.1
+      let restrictN : (ℕ → ℝ) → (Fin N → ℝ) := fun ω i ↦ ω i.val
       have : ∀ _ : ℕ, IsProbabilityMeasure (expMeasure 1) :=
         fun _ ↦ isProbabilityMeasure_expMeasure zero_lt_one
       have hmap : expSeqMeasure.map restrictN = Measure.pi fun _ : Fin N ↦ expMeasure 1 := by
         let e : Fin N ≃ (range N : Finset ℕ) :=
-          { toFun := fun i ↦ ⟨i.1, mem_range.2 i.2⟩
-            invFun := fun i ↦ ⟨i.1, mem_range.1 i.2⟩
+          { toFun := fun i ↦ ⟨i.val, mem_range.2 i.isLt⟩
+            invFun := fun i ↦ ⟨i.val, mem_range.1 i.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
         have hcomp : restrictN =
@@ -827,29 +827,29 @@ theorem laplace_posStableMeasure {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1) {t :
         refine Finset.prod_congr rfl fun k _ ↦ ?_
         rw [zero_add]
         congr 1
-        have hsum_eq : ∑ j ∈ range (k.1 + 1), ω j = ∑ j ∈ Iic k, ω j.1 := by
+        have hsum_eq : ∑ j ∈ range (k.val + 1), ω j = ∑ j ∈ Iic k, ω j.val := by
           refine Finset.sum_nbij' (fun m ↦ if hm : m < N then ⟨m, hm⟩ else k)
-            (fun j ↦ j.1) ?_ ?_ ?_ ?_ ?_
+            (fun j ↦ j.val) ?_ ?_ ?_ ?_ ?_
           · intro m hm
-            have hm' : m < k.1 + 1 := mem_range.1 hm
-            have hmN : m < N := lt_of_lt_of_le hm' k.2
+            have hm' : m < k.val + 1 := mem_range.1 hm
+            have hmN : m < N := lt_of_lt_of_le hm' k.isLt
             simp [hmN, Fin.le_def]; omega
           · intro j hj
             simp only [Finset.mem_Iic, Fin.le_def] at hj
             exact mem_range.2 (by omega)
           · intro m hm
-            have hm' : m < k.1 + 1 := mem_range.1 hm
-            have hmN : m < N := lt_of_lt_of_le hm' k.2
+            have hm' : m < k.val + 1 := mem_range.1 hm
+            have hmN : m < N := lt_of_lt_of_le hm' k.isLt
             simp [hmN]
           · intro j _
-            simp [j.2]
+            simp [j.isLt]
           · intro m hm
-            have hm' : m < k.1 + 1 := mem_range.1 hm
-            have hmN : m < N := lt_of_lt_of_le hm' k.2
+            have hm' : m < k.val + 1 := mem_range.1 hm
+            have hmN : m < N := lt_of_lt_of_le hm' k.isLt
             simp [hmN]
         exact hsum_eq
       have hmeas_res : Measurable restrictN :=
-        measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1
+        measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val
       rw [hcomp_eq, ← lintegral_map hφ_meas hmeas_res, hmap]
       simpa [φ] using lintegral_arrival_prod_eq hh_cont hh0 N 0
     have hf_lim : ∀ᵐ ω ∂expSeqMeasure, Tendsto (fun N ↦ f N ω) atTop (𝓝 (g ω)) := by

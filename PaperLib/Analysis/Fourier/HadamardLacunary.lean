@@ -58,6 +58,8 @@ standard Lean axioms:
 
 * A. Zygmund, *Trigonometric Series*, Vol. I, 3rd ed., Cambridge University Press (2002),
   Chapter V, Section 6 and Chapter VI, Section 6.
+* Gaétan Leclerc, Mostafa Sabri, Tuomas Sahlsten, *Arbitrarily Fast Quantum Dispersion in
+  Long-Range Crystals*, arXiv:2608.27326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

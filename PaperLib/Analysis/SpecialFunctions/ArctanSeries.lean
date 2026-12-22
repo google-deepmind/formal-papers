@@ -67,6 +67,12 @@ $(\arctan x)^2$, $(\arctan x)^3$, and $(\arctan x)/(1 + x^2)$:
   `Real.hasSum_arctan_div_one_add_sq`, `Real.not_tendsto_arctan_sq_series_of_one_lt`,
   `Real.not_tendsto_arctan_cube_series_of_one_lt`: odd-harmonic arctangent series expansions and
   divergence outside $[-1, 1]$.
+
+## References
+
+* Xiaoyu Liu, Xinhua Xiong, *Values and recurrence relations for integrals of powers of arctan
+  and logarithm and associated Euler-like sums*, arXiv:2308.01583 (2023) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section

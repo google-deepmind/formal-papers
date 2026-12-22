@@ -1,13 +1,18 @@
 module
 
-public import CslibFrontier.Foundations.Geometry.Polyhedra.Polytope
+public import Mathlib.Analysis.Convex.Extreme
+public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
-import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Analysis.Convex.Caratheodory
+import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 
 /-!
 # Zero-One Polytopes and Linear Inequality Systems
@@ -20,7 +25,7 @@ precisely its binary points $P \cap \{0, 1\}^\iota$, in bijection with Boolean v
 $b : \iota \to \mathrm{Bool}$ whose 0/1 embedding belongs to $P$.
 
 We also link bounded rational linear inequality systems $\{x \in \mathbb{R}^n \mid A x \le b\}$
-to `Cslib.Polyhedra.IsHPolytope` and `Cslib.Polyhedra.IsPolytope` via the Weyl–Minkowski theorem.
+to `TauCeti.IsConvexPolyhedron` and finite convex hulls via the Minkowski–Weyl theorem.
 
 ## Main definitions
 
@@ -28,7 +33,7 @@ to `Cslib.Polyhedra.IsHPolytope` and `Cslib.Polyhedra.IsPolytope` via the Weyl�
 * `PaperLib.zeroOnePoint`: embedding $(\iota \to \mathrm{Bool}) \to (\iota \to \mathbb{R})$ mapping
   `false` to $0$ and `true` to $1$.
 * `PaperLib.unitCube`: the unit hypercube $[0, 1]^\iota \subseteq \mathbb{R}^\iota$.
-* `PaperLib.IsZeroOnePolytope`: a compact convex polytope (`Cslib.Polyhedra.IsPolytope`) all of
+* `PaperLib.IsZeroOnePolytope`: a compact convex polytope (convex hull of a finite set) all of
   whose extreme points satisfy `IsZeroOneVec`.
 * `PaperLib.linearPolyhedron`: the solution set $\{x \in \mathbb{R}^n \mid A x \le b\}$ of a
   rational linear inequality system.
@@ -44,7 +49,7 @@ to `Cslib.Polyhedra.IsHPolytope` and `Cslib.Polyhedra.IsPolytope` via the Weyl�
   `Nat.card (P.extremePoints ℝ)` of a 0/1 polytope equals the number of Boolean vectors whose
   `zeroOnePoint` lies in $P$.
 * `PaperLib.isPolytope_linearPolyhedron_of_isBounded`: every bounded rational linear polyhedron
-  in $\mathbb{R}^n$ is a compact convex polytope (`Cslib.Polyhedra.IsPolytope`).
+  in $\mathbb{R}^n$ is a compact convex polytope (convex hull of a finite set).
 
 ## References
 
@@ -146,24 +151,36 @@ end UnitCube
 
 section ZeroOnePolytope
 
-variable {ι : Type*} [Fintype ι]
+variable {ι : Type*}
 
 /-- A set `P ⊆ (ι → ℝ)` is a **0/1 polytope** if it is a compact convex polytope
-(`Cslib.Polyhedra.IsPolytope`) and every extreme point of `P` is a 0/1 vector. -/
+(convex hull of a finite set) and every extreme point of `P` is a 0/1 vector. -/
 @[expose] def IsZeroOnePolytope (P : Set (ι → ℝ)) : Prop :=
-  Cslib.Polyhedra.IsPolytope P ∧ ∀ x ∈ P.extremePoints ℝ, IsZeroOneVec x
+  (∃ S : Finset (ι → ℝ), P = convexHull ℝ (S : Set (ι → ℝ))) ∧
+    ∀ x ∈ P.extremePoints ℝ, IsZeroOneVec x
 
 theorem isZeroOnePolytope_empty : IsZeroOnePolytope (∅ : Set (ι → ℝ)) :=
-  ⟨Cslib.Polyhedra.isPolytope_empty, by simp⟩
+  ⟨⟨∅, by simp⟩, by simp⟩
 
 /-- Every 0/1 polytope is contained in the unit hypercube `[0, 1]^ι`. -/
-theorem IsZeroOnePolytope.subset_unitCube {P : Set (ι → ℝ)} (hP : IsZeroOnePolytope P) :
+theorem IsZeroOnePolytope.subset_unitCube [Finite ι] {P : Set (ι → ℝ)} (hP : IsZeroOnePolytope P) :
     P ⊆ unitCube ι := by
-  rw [hP.1.eq_convexHull_extremePoints]
-  exact convexHull_min (fun x hx => isZeroOneVec_mem_unitCube (hP.2 x hx)) (convex_unitCube ι)
+  obtain ⟨S, rfl⟩ := hP.1
+  have hK : IsCompact (convexHull ℝ (S : Set (ι → ℝ))) :=
+    S.finite_toSet.isCompact_convexHull (𝕜 := ℝ)
+  have hcl : IsClosed (unitCube ι) := by
+    have hEq : unitCube ι = ⋂ i : ι, {x : ι → ℝ | 0 ≤ x i} ∩ {x : ι → ℝ | x i ≤ 1} := by
+      ext x; simp [unitCube]
+    rw [hEq]
+    exact isClosed_iInter fun i =>
+      (isClosed_le continuous_const (continuous_apply i)).inter
+        (isClosed_le (continuous_apply i) continuous_const)
+  rw [← closure_convexHull_extremePoints hK (convex_convexHull ℝ _)]
+  exact closure_minimal
+    (convexHull_min (fun x hx => isZeroOneVec_mem_unitCube (hP.2 x hx)) (convex_unitCube ι)) hcl
 
 /-- The extreme points of a 0/1 polytope `P` are precisely the 0/1 vectors lying in `P`. -/
-theorem IsZeroOnePolytope.extremePoints_eq {P : Set (ι → ℝ)} (hP : IsZeroOnePolytope P) :
+theorem IsZeroOnePolytope.extremePoints_eq [Finite ι] {P : Set (ι → ℝ)} (hP : IsZeroOnePolytope P) :
     P.extremePoints ℝ = {x ∈ P | IsZeroOneVec x} := by
   ext x
   refine ⟨fun hx => ⟨mem_extremePoints.1 hx |>.1, hP.2 x hx⟩, fun ⟨hxP, hx01⟩ => ?_⟩
@@ -171,7 +188,7 @@ theorem IsZeroOnePolytope.extremePoints_eq {P : Set (ι → ℝ)} (hP : IsZeroOn
 
 /-- The extreme points of a 0/1 polytope `P` are the images under `zeroOnePoint` of Boolean
 assignments whose `zeroOnePoint` lies in `P`. -/
-theorem IsZeroOnePolytope.extremePoints_eq_image_zeroOnePoint {P : Set (ι → ℝ)}
+theorem IsZeroOnePolytope.extremePoints_eq_image_zeroOnePoint [Finite ι] {P : Set (ι → ℝ)}
     (hP : IsZeroOnePolytope P) :
     P.extremePoints ℝ = zeroOnePoint '' {b : ι → Bool | zeroOnePoint b ∈ P} := by
   rw [hP.extremePoints_eq]
@@ -185,7 +202,8 @@ theorem IsZeroOnePolytope.extremePoints_eq_image_zeroOnePoint {P : Set (ι → �
 
 /-- The vertex count `Nat.card (P.extremePoints ℝ)` of a 0/1 polytope `P` equals the number of
 Boolean vectors `b : ι → Bool` with `zeroOnePoint b ∈ P`. -/
-theorem IsZeroOnePolytope.ncard_extremePoints_eq_card_filter [DecidableEq ι] {P : Set (ι → ℝ)}
+theorem IsZeroOnePolytope.ncard_extremePoints_eq_card_filter [Fintype ι] [DecidableEq ι]
+    {P : Set (ι → ℝ)}
     (hP : IsZeroOnePolytope P) [DecidablePred fun b : ι → Bool => zeroOnePoint b ∈ P] :
     Nat.card (P.extremePoints ℝ) =
       (Finset.univ.filter fun b : ι → Bool => zeroOnePoint b ∈ P).card := by
@@ -231,32 +249,38 @@ theorem convex_linearPolyhedron {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b 
     _ = (b i : ℝ) := by rw [huv, one_mul]
 
 /-- Every bounded rational linear polyhedron $\{x \in \mathbb{R}^n \mid A x \le b\}$ is a bounded
-H-polytope (`Cslib.Polyhedra.IsHPolytope`). -/
+convex polyhedron (`TauCeti.IsConvexPolyhedron`). -/
 theorem isHPolytope_linearPolyhedron_of_isBounded {m n : ℕ}
     (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ)
     (hbdd : Bornology.IsBounded (linearPolyhedron A b)) :
-    Cslib.Polyhedra.IsHPolytope (linearPolyhedron A b) := by
+    TauCeti.IsConvexPolyhedron (linearPolyhedron A b) ∧
+      Bornology.IsBounded (linearPolyhedron A b) := by
   let rowLin (i : Fin m) : (Fin n → ℝ) →ₗ[ℝ] ℝ :=
     ∑ j : Fin n, (A i j : ℝ) • LinearMap.proj j
-  let rowAff (i : Fin m) : (Fin n → ℝ) →ᵃ[ℝ] ℝ :=
+  let rowAff (i : Fin m) : (Fin n → ℝ) →ᴬ[ℝ] ℝ :=
     { toFun := fun x => (∑ j : Fin n, (A i j : ℝ) * x j) - (b i : ℝ)
       linear := rowLin i
       map_vadd' := fun p v => by
         simp only [vadd_eq_add, Pi.add_apply, rowLin, LinearMap.sum_apply, LinearMap.smul_apply,
           LinearMap.proj_apply, smul_eq_mul, mul_add, Finset.sum_add_distrib]
-        ring }
-  refine ⟨hbdd, Set.range rowAff, Set.finite_range rowAff, ?_⟩
-  ext x
-  simp only [linearPolyhedron, Set.mem_ofPred_eq, Set.mem_range, forall_exists_index,
-    forall_apply_eq_imp_iff, rowAff, AffineMap.coe_mk, sub_nonpos]
+        ring
+      cont := by fun_prop }
+  refine ⟨?_, hbdd⟩
+  have heq : linearPolyhedron A b = {x | ∀ i : Fin m, rowAff i x ≤ 0} := by
+    ext x
+    simp only [linearPolyhedron, Set.mem_ofPred_eq, rowAff, ContinuousAffineMap.coe_mk,
+      AffineMap.coe_mk, sub_nonpos]
+  rw [heq]
+  exact TauCeti.isConvexPolyhedron_setOf_forall rowAff
 
-/-- By the Weyl–Minkowski theorem, every bounded rational linear polyhedron in $\mathbb{R}^n$ is a
-compact convex polytope (`Cslib.Polyhedra.IsPolytope`). -/
+/-- By the Minkowski–Weyl theorem, every bounded rational linear polyhedron in $\mathbb{R}^n$ is a
+compact convex polytope (the convex hull of a finite set). -/
 theorem isPolytope_linearPolyhedron_of_isBounded {m n : ℕ}
     (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ)
     (hbdd : Bornology.IsBounded (linearPolyhedron A b)) :
-    Cslib.Polyhedra.IsPolytope (linearPolyhedron A b) :=
-  Cslib.Polyhedra.isPolytope_iff_isHPolytope.2 (isHPolytope_linearPolyhedron_of_isBounded A b hbdd)
+    ∃ S : Finset (Fin n → ℝ), linearPolyhedron A b = convexHull ℝ (S : Set (Fin n → ℝ)) :=
+  TauCeti.isConvexPolyhedron_and_isBounded_iff_convexHull.mp
+    (isHPolytope_linearPolyhedron_of_isBounded A b hbdd)
 
 /-- A rational linear polyhedron $\{x \in \mathbb{R}^n \mid A x \le b\}$ is a 0/1 polytope if and
 only if it is bounded and all of its extreme points are 0/1 vectors. -/
@@ -265,7 +289,7 @@ theorem isZeroOnePolytope_linearPolyhedron_iff {m n : ℕ}
     IsZeroOnePolytope (linearPolyhedron A b) ↔
       Bornology.IsBounded (linearPolyhedron A b) ∧
         ∀ x ∈ (linearPolyhedron A b).extremePoints ℝ, IsZeroOneVec x :=
-  ⟨fun ⟨hP, h01⟩ => ⟨hP.isBounded, h01⟩,
+  ⟨fun ⟨⟨S, hS⟩, h01⟩ => ⟨hS ▸ (S.finite_toSet.isCompact_convexHull (𝕜 := ℝ)).isBounded, h01⟩,
     fun ⟨hbdd, h01⟩ => ⟨isPolytope_linearPolyhedron_of_isBounded A b hbdd, h01⟩⟩
 
 -- Non-vacuity check: the 1-dimensional unit interval `[0, 1]` cut out by `-x₀ ≤ 0` and `x₀ ≤ 1`

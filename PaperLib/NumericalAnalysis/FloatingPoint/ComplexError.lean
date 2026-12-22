@@ -54,6 +54,11 @@ multiplication (following Higham, *Accuracy and Stability of Numerical Algorithm
   `FloatingPoint.norm_complexMul_sub_flComplexMul_le`,
   `FloatingPoint.exists_flComplexMul_error_witness`,
   `FloatingPoint.exists_not_norm_complexMul_bound`.
+
+## References
+
+* Weslley da Silva Pereira, *An algorithm for scaling vectors by the reciprocal of a complex
+  number*, arXiv:2311.05736 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

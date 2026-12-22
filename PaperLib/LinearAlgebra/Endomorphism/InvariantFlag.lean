@@ -537,7 +537,7 @@ theorem aeval_prod_X_sub_C_eq_zero_of_sub_smul_mem {f : End R M} {n : ℕ}
     LinearMap.smul_apply, _root_.one_apply_eq_self, filtrationStepEnd_mk,
     ← Submodule.Quotient.mk_smul,
     ← Submodule.Quotient.mk_sub, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-  exact hμ i y.1 y.2
+  exact hμ i y.val y.property
 
 end CommRing
 
@@ -570,8 +570,8 @@ private noncomputable def restrictInitSubmoduleEquiv {n : ℕ}
       F i.succ.castSucc :=
   have hle : F i.succ.castSucc ≤ F (Fin.castSucc (Fin.last n)) :=
     hF.monotone (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i.succ))
-  { toFun := fun z ↦ ⟨z.1.1, z.2⟩
-    invFun := fun y ↦ ⟨⟨y.1, hle y.2⟩, y.2⟩
+  { toFun := fun z ↦ ⟨z.val.val, z.property⟩
+    invFun := fun y ↦ ⟨⟨y.val, hle y.property⟩, y.property⟩
     left_inv := fun _ ↦ rfl
     right_inv := fun _ ↦ rfl
     map_add' := fun _ _ ↦ rfl
@@ -595,7 +595,7 @@ private noncomputable def restrictInitStepEquiv {n : ℕ}
       · rintro ⟨z, hz, rfl⟩
         exact hz
       · intro hy
-        exact ⟨⟨⟨y.1, hle y.2⟩, y.2⟩, hy, rfl⟩
+        exact ⟨⟨⟨y.val, hle y.property⟩, y.property⟩, hy, rfl⟩
 
 private lemma conjRingEquiv_restrictInitStepEquiv {n : ℕ}
     {F : Fin (n + 2) → Submodule R M} (hF : IsExhaustiveFiltration F)
@@ -609,7 +609,7 @@ private lemma conjRingEquiv_restrictInitStepEquiv {n : ℕ}
   have hle : F i.succ.castSucc ≤ F (Fin.castSucc (Fin.last n)) :=
     hF.monotone (Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i.succ))
   have hsymm : (restrictInitStepEquiv hF i).symm (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk ⟨⟨y.1, hle y.2⟩, y.2⟩ := by
+      Submodule.Quotient.mk ⟨⟨y.val, hle y.property⟩, y.property⟩ := by
     apply (restrictInitStepEquiv hF i).injective
     rw [LinearEquiv.apply_symm_apply]
     rfl
@@ -701,7 +701,7 @@ theorem trace_eq_sum_filtrationStepEnd {n : ℕ} :
     let W := F (Fin.castSucc (Fin.last n))
     have hexact : Function.Exact W.subtype W.mkQ := fun x ↦ by
       rw [← LinearMap.mem_ker, Submodule.ker_mkQ]
-      exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+      exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
     have hstep : LinearMap.trace K V f =
         LinearMap.trace K W (f.restrict (hf (Fin.castSucc (Fin.last n)))) +
           LinearMap.trace K (V ⧸ W) (W.mapQ W f (hf (Fin.castSucc (Fin.last n)))) :=

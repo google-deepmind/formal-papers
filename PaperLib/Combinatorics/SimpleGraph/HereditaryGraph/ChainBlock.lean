@@ -20,6 +20,12 @@ target set.
 - `PaperLib.SimpleGraph.exists_minNbr_pair_of_order_law`
 - `PaperLib.SimpleGraph.exists_maxNbr_pair_of_order_law`
 - `PaperLib.SimpleGraph.exists_fullNbr_pair_of_order_law`
+
+## References
+
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +75,7 @@ theorem IsBipartitePrime.symm {G : SimpleGraph V} {A B : Set V}
 theorem IsBipartitePrime.bipartiteComplOn {G : SimpleGraph V} {A B : Set V}
     (hbip : G.IsBipartiteWith A B) (h : IsBipartitePrime G A B) :
     IsBipartitePrime (G.bipartiteComplOn A B) A B := fun U hU hmod ↦ by
-  have hmod' := hmod.bipartiteComplOn hbip.1
+  have hmod' := hmod.bipartiteComplOn hbip.disjoint
   rw [bipartiteComplOn_bipartiteComplOn hbip] at hmod'
   exact h U hU hmod'
 
@@ -147,7 +153,7 @@ private lemma chain_block_core [DecidableEq V] {G : SimpleGraph V}
       #Q_inf ≤ 1 ∧
       #(Q_lay ⟨0, by omega⟩) + #(Q_lay ⟨1, by omega⟩) ≤ 1 ∧
       #(Q_lay ⟨k - 1, by omega⟩) + #Q_inf ≤ 1 := by
-  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.1
+  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.disjoint
   let nbrR : V → Finset V := fun x ↦ R.filter (G.Adj x)
   let nbrQ : V → Finset V := fun x ↦ Q.filter (G.Adj x)
   let S : Finset (Finset V) := P.image nbrR
@@ -173,9 +179,9 @@ private lemma chain_block_core [DecidableEq V] {G : SimpleGraph V}
       rw [(List.mergeSort_perm S.toList _).length_eq, Finset.length_toList]
     omega
   let k : ℕ := L.length
-  let blk : Fin k → Finset V := fun i ↦ P.filter (fun x ↦ nbrR x = L[i.1]'i.2)
+  let blk : Fin k → Finset V := fun i ↦ P.filter (fun x ↦ nbrR x = L[i.val]'i.isLt)
   have hblk_ne : ∀ i : Fin k, (blk i).Nonempty := fun i ↦ by
-    have hmemS : L[i.1]'i.2 ∈ S := (hL_mem _).mp (List.getElem_mem i.2)
+    have hmemS : L[i.val]'i.isLt ∈ S := (hL_mem _).mp (List.getElem_mem i.isLt)
     obtain ⟨x, hxP, hxEq⟩ := Finset.mem_image.mp hmemS
     exact ⟨x, Finset.mem_filter.mpr ⟨hxP, hxEq⟩⟩
   have hblk_sub : ∀ i : Fin k, blk i ⊆ P := fun i ↦ Finset.filter_subset _ P
@@ -184,13 +190,13 @@ private lemma chain_block_core [DecidableEq V] {G : SimpleGraph V}
     intro i j hij x hx y hy q hq
     have hxP : x ∈ P := (Finset.mem_filter.mp hx).1
     have hyP : y ∈ P := (Finset.mem_filter.mp hy).1
-    have hrx : nbrR x = L[i.1]'i.2 := (Finset.mem_filter.mp hx).2
-    have hry : nbrR y = L[j.1]'j.2 := (Finset.mem_filter.mp hy).2
-    have hcard : #(L[i.1]'i.2) ≤ #(L[j.1]'j.2) :=
-      List.pairwise_iff_getElem.mp hL_sorted i.1 j.1 i.2 j.2 hij
-    have hneq : L[i.1]'i.2 ≠ L[j.1]'j.2 := fun hEq ↦
+    have hrx : nbrR x = L[i.val]'i.isLt := (Finset.mem_filter.mp hx).2
+    have hry : nbrR y = L[j.val]'j.isLt := (Finset.mem_filter.mp hy).2
+    have hcard : #(L[i.val]'i.isLt) ≤ #(L[j.val]'j.isLt) :=
+      List.pairwise_iff_getElem.mp hL_sorted i.val j.val i.isLt j.isLt hij
+    have hneq : L[i.val]'i.isLt ≠ L[j.val]'j.isLt := fun hEq ↦
       ne_of_lt hij (Fin.ext (List.Nodup.getElem_inj_iff hL_nd |>.mp hEq))
-    have hnot_sub : ¬ (L[j.1]'j.2 ⊆ L[i.1]'i.2) := fun hsub ↦
+    have hnot_sub : ¬ (L[j.val]'j.isLt ⊆ L[i.val]'i.isLt) := fun hsub ↦
       hneq (Finset.eq_of_subset_of_card_le hsub hcard).symm
     obtain ⟨r, hrj, hri⟩ := Finset.not_subset.mp hnot_sub
     rw [← hry] at hrj; rw [← hrx] at hri
@@ -234,7 +240,7 @@ private lemma chain_block_core [DecidableEq V] {G : SimpleGraph V}
       · have hP : ∀ x, x ∈ A ∧ x ∈ U ↔ x ∈ blk i := fun x ↦ by
           rw [← Finset.mem_inter, hAU]
         by_cases hbR : b ∈ R
-        · by_cases hbL : b ∈ L[i.1]'i.2
+        · by_cases hbL : b ∈ L[i.val]'i.isLt
           · left; intro a haA haU
             have hab : a ∈ blk i := (hP a).mp ⟨haA, haU⟩
             have : b ∈ nbrR a := by rw [(Finset.mem_filter.mp hab).2]; exact hbL
@@ -299,8 +305,8 @@ private lemma chain_block_core [DecidableEq V] {G : SimpleGraph V}
   have hN_eq : ∀ i : Fin k, N i = nbrQ (p i) := fun i ↦ by
     simp only [N, hblk_eq i, Finset.singleton_biUnion]
   have hp_inj : Function.Injective p := fun i j hEq ↦ by
-    have h1 : nbrR (p i) = L[i.1]'i.2 := (Finset.mem_filter.mp (hp_mem i)).2
-    have h2 : nbrR (p j) = L[j.1]'j.2 := (Finset.mem_filter.mp (hp_mem j)).2
+    have h1 : nbrR (p i) = L[i.val]'i.isLt := (Finset.mem_filter.mp (hp_mem i)).2
+    have h2 : nbrR (p j) = L[j.val]'j.isLt := (Finset.mem_filter.mp (hp_mem j)).2
     rw [hEq] at h1
     exact Fin.ext (List.Nodup.getElem_inj_iff hL_nd |>.mp (h1.symm.trans h2))
   have hp_memP : ∀ i, p i ∈ P := fun i ↦ hblk_sub i (hp_mem i)
@@ -321,7 +327,7 @@ private lemma chain_block_core [DecidableEq V] {G : SimpleGraph V}
       by_cases hi : i = ⟨k - 1, by omega⟩
       · rwa [← hi]
       · exact hp_mono i ⟨k - 1, by omega⟩ (lt_of_le_of_ne (by
-          change i.1 ≤ k - 1; omega) hi) hq_ni
+          change i.val ≤ k - 1; omega) hi) hq_ni
     exact (Finset.mem_sdiff.mp hq).2 hq_last
   have hQinf_card : #Q_inf ≤ 1 := by
     have hUsub : Q_inf ⊆ P ∪ Q := hQinf_sub.trans Finset.subset_union_right
@@ -372,16 +378,16 @@ private lemma chain_block_core [DecidableEq V] {G : SimpleGraph V}
           rcases Finset.mem_union.mp hb01 with hb0 | hb1
           · have hbi0 : b ∈ nbrQ (p i0) := by
               rw [← hN_eq i0]; exact (Finset.mem_sdiff.mp hb0).1
-            have h0lt : i0 < j := lt_of_le_of_ne (Nat.zero_le j.1) hj0.symm
+            have h0lt : i0 < j := lt_of_le_of_ne (Nat.zero_le j.val) hj0.symm
             exact (Finset.mem_filter.mp (hp_mono i0 j h0lt hbi0)).2
           · have hbi1 : b ∈ nbrQ (p i1) := by
               rw [← hN_eq i1]; exact (Finset.mem_sdiff.mp hb1).1
             by_cases hj1 : j = i1
             · rw [hj1]; exact (Finset.mem_filter.mp hbi1).2
             · have h1lt : i1 < j := by
-                change 1 < j.1
-                have hjne0 : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
-                have hjne1 : j.1 ≠ 1 := fun h ↦ hj1 (Fin.ext h)
+                change 1 < j.val
+                have hjne0 : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+                have hjne1 : j.val ≠ 1 := fun h ↦ hj1 (Fin.ext h)
                 omega
               exact (Finset.mem_filter.mp (hp_mono i1 j h1lt hbi1)).2
         · rcases hUnifQ a haA haP with hall | hnone
@@ -423,7 +429,7 @@ private lemma chain_block_core [DecidableEq V] {G : SimpleGraph V}
         by_cases haP : a ∈ P
         · obtain ⟨j, rfl⟩ := hp_surj a haP
           have hjl : j ≠ il := fun h ↦ haU (Finset.mem_union_left _ (by simp [h]))
-          have hjlt : j < il := lt_of_le_of_ne (by change j.1 ≤ k - 1; omega) hjl
+          have hjlt : j < il := lt_of_le_of_ne (by change j.val ≤ k - 1; omega) hjl
           right; intro b hbB hbU hadj
           have hbl : b ∈ Qlast := (hQ b).mp ⟨hbB, hbU⟩
           rcases Finset.mem_union.mp hbl with hbl1 | hbl2
@@ -474,7 +480,7 @@ theorem exists_minNbr_pair_of_order_law [DecidableEq V] {G : SimpleGraph V}
     rw [hQlay_eq i0]
     have hemp : Finset.univ.filter (fun r : Fin k ↦ r < i0) = ∅ := by
       ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
-        iff_false, not_lt]; exact Nat.zero_le r.1
+        iff_false, not_lt]; exact Nat.zero_le r.val
     simp [hemp]
   obtain ⟨q₀, hq₀Q, hq₀Adj⟩ := hHitQ (p i0) (hp_memP i0)
   have hq₀_mem : q₀ ∈ Q_lay i0 := by
@@ -496,7 +502,7 @@ theorem exists_minNbr_pair_of_order_law [DecidableEq V] {G : SimpleGraph V}
         refine ⟨hq, fun hu ↦ ?_⟩
         obtain ⟨r, hr, hqr⟩ := Finset.mem_biUnion.mp hu
         have hr0 : r = i0 := Fin.ext (by
-          have : r.1 < i1.1 := (Finset.mem_filter.mp hr).2; dsimp [i0, i1] at this ⊢; omega)
+          have : r.val < i1.val := (Finset.mem_filter.mp hr).2; dsimp [i0, i1] at this ⊢; omega)
         exact hnot (hr0 ▸ hqr)
       rw [hQ1_emp] at hmem
       exact Finset.notMem_empty q hmem
@@ -505,11 +511,11 @@ theorem exists_minNbr_pair_of_order_law [DecidableEq V] {G : SimpleGraph V}
   · obtain ⟨j, rfl⟩ := hp_surj x hxP
     by_cases hj : j = i0
     · rw [hj]; exact hq₀Adj
-    · have h0lt : i0 < j := lt_of_le_of_ne (Nat.zero_le j.1) (Ne.symm hj)
+    · have h0lt : i0 < j := lt_of_le_of_ne (Nat.zero_le j.val) (Ne.symm hj)
       have : q₀ ∈ Q.filter (G.Adj (p j)) := hp_mono i0 j h0lt (by rw [hNbr0]; simp)
       exact (Finset.mem_filter.mp this).2
   · have hne : p i0 ≠ p i1 := fun h ↦ by
-      have hval : i0.1 = i1.1 := congrArg Fin.val (hp_inj h)
+      have hval : i0.val = i1.val := congrArg Fin.val (hp_inj h)
       dsimp [i0, i1] at hval; omega
     have hsub : ({p i0, p i1} : Finset V) ⊆ P.filter (fun x ↦ Q.filter (G.Adj x) = {q₀}) := by
       intro x hx
@@ -560,8 +566,8 @@ theorem exists_maxNbr_pair_of_order_law [DecidableEq V] {G : SimpleGraph V}
         by_contra hnu; exact hnot_lay ⟨hq, hnu⟩
       obtain ⟨r, hr, hqr⟩ := Finset.mem_biUnion.mp hmem_uni
       have hr_le : r ≤ il2 := by
-        change r.1 ≤ k - 2
-        have : r.1 < k - 1 := (Finset.mem_filter.mp hr).2
+        change r.val ≤ k - 2
+        have : r.val < k - 1 := (Finset.mem_filter.mp hr).2
         omega
       rcases eq_or_lt_of_le hr_le with rfl | hlt
       · exact hqr
@@ -573,9 +579,9 @@ theorem exists_maxNbr_pair_of_order_law [DecidableEq V] {G : SimpleGraph V}
   · obtain ⟨j, rfl⟩ := hp_surj x hxP
     by_cases hj : j = il
     · rw [hj]
-    · exact hp_mono j il (lt_of_le_of_ne (by change j.1 ≤ k - 1; omega) hj)
+    · exact hp_mono j il (lt_of_le_of_ne (by change j.val ≤ k - 1; omega) hj)
   · have hne : p il2 ≠ p il := fun h ↦ by
-      have hval : il2.1 = il.1 := congrArg Fin.val (hp_inj h)
+      have hval : il2.val = il.val := congrArg Fin.val (hp_inj h)
       dsimp [il2, il] at hval; omega
     have hsub : ({p il2, p il} : Finset V) ⊆ P.filter (fun x ↦ Q.filter (G.Adj x) = Q_top) := by
       intro x hx
@@ -616,7 +622,7 @@ theorem exists_fullNbr_pair_of_order_law [DecidableEq V] {G : SimpleGraph V}
     by_cases hj : j = il
     · rw [← hj]; exact (Finset.mem_filter.mp hq_j).2
     · exact (Finset.mem_filter.mp
-        (hp_mono j il (lt_of_le_of_ne (by change j.1 ≤ k - 1; omega) hj) hq_j)).2
+        (hp_mono j il (lt_of_le_of_ne (by change j.val ≤ k - 1; omega) hj) hq_j)).2
   have hfull_il2 : Q.filter (G.Adj (p il2)) = Q := by
     ext q
     simp only [Finset.mem_filter, and_iff_left_iff_imp]
@@ -633,15 +639,15 @@ theorem exists_fullNbr_pair_of_order_law [DecidableEq V] {G : SimpleGraph V}
     obtain ⟨j, rfl⟩ := hp_surj z hzP
     have hjl : j ≠ il := fun h ↦ hzne (congrArg p h)
     have hj_le : j ≤ il2 := by
-      change j.1 ≤ k - 2
-      have : j.1 ≠ k - 1 := fun h ↦ hjl (Fin.ext h)
+      change j.val ≤ k - 2
+      have : j.val ≠ k - 1 := fun h ↦ hjl (Fin.ext h)
       omega
     have hq_j : q ∈ Q.filter (G.Adj (p j)) := Finset.mem_filter.mpr ⟨hqQ, hzq⟩
     rcases eq_or_lt_of_le hj_le with rfl | hlt
     · exact hzq
     · exact (Finset.mem_filter.mp (hp_mono j il2 hlt hq_j)).2
   have hne : p il2 ≠ p il := fun h ↦ by
-    have hval : il2.1 = il.1 := congrArg Fin.val (hp_inj h)
+    have hval : il2.val = il.val := congrArg Fin.val (hp_inj h)
     dsimp [il2, il] at hval; omega
   have hsub : ({p il2, p il} : Finset V) ⊆ P.filter (fun x ↦ Q.filter (G.Adj x) = Q) := by
     intro x hx

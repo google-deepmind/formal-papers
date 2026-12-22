@@ -40,6 +40,11 @@ KL chain rule for finite-horizon Markov chains.
   `InformationTheory.klDiv_markovPathMeasure_eq_sum`,
   `InformationTheory.klDiv_markovPathMeasure_same_invariant`: finite-horizon Markov path law and its
   $H$-step KL chain rule.
+
+## References
+
+* Yusuke Hayashi, *Lost and Found in Translation: Variational Diagnostics for Neural Codebook
+  Channels*, arXiv:2605.18846 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

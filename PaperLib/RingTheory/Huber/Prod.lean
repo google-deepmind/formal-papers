@@ -55,6 +55,11 @@ rings, adic ring homomorphisms, rings of integral elements, Huber pairs, and can
   `TauCeti.Huber.isHuberRing_padic_two_prod_padicInt_three`,
   `TauCeti.Huber.isTateRing_padic_two_prod_three`: nontrivial `p`-adic product witnesses separating
   `IsHuberRing (A × B)` from `IsTateRing (A × B)`.
+
+## References
+
+* Violeta Leoreanu-Fotea, Ece Yetkin Celikel, Tarik Arabaci, Unsal Tekir, *Quasi sdf-absorbing
+  ideals in commutative rings*, arXiv:2605.05279 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,10 +132,10 @@ private theorem fg_prod_bot {I : Ideal R} (hI : I.FG) : (I.prod (⊥ : Ideal S))
 /-- The product of two finitely generated ideals in `R × S` is finitely generated. -/
 theorem FG.prod {I : Ideal R} {J : Ideal S} (hI : I.FG) (hJ : J.FG) : (I.prod J).FG := by
   have hsup : I.prod (⊥ : Ideal S) ⊔
-      Ideal.map ((RingEquiv.prodComm : S × R ≃+* R × S) : S × R →+* R × S)
+      Ideal.map (RingEquiv.prodComm : S × R ≃+* R × S).toRingHom
         (J.prod (⊥ : Ideal R)) =
       I.prod J := by
-    rw [map_prodComm_prod]
+    rw [map_swap_prod]
     refine le_antisymm (sup_le (prod_mono le_rfl bot_le) (prod_mono bot_le le_rfl)) ?_
     rintro ⟨r, s⟩ hp
     obtain ⟨hr, hs⟩ := (mem_prod _ _).mp hp
@@ -301,7 +306,7 @@ private theorem isIntegrallyClosedIn_of_prod_left {S : Subring A} {T : Subring B
     exact ha0 ▸ S.zero_mem
   · let q : Polynomial (S.prod T) := Polynomial.X ^ p.natDegree +
       ∑ i ∈ Finset.range p.natDegree,
-        Polynomial.C (⟨((p.coeff i : A), (0 : B)), (p.coeff i).2, T.zero_mem⟩ : S.prod T) *
+        Polynomial.C (⟨((p.coeff i : A), (0 : B)), (p.coeff i).property, T.zero_mem⟩ : S.prod T) *
           Polynomial.X ^ i
     have hq_monic : q.Monic := by
       refine Polynomial.monic_X_pow_add ?_
@@ -353,8 +358,10 @@ theorem isIntegrallyClosedIn_prod_iff {S : Subring A} {T : Subring B} :
   refine ⟨fun hST ↦ ⟨isIntegrallyClosedIn_of_prod_left (hST := hST), ?_⟩,
     fun ⟨_, _⟩ ↦ inferInstance⟩
   let σ : S.prod T ≃+* T.prod S :=
-    { toFun := fun x ↦ ⟨(x.1.2, x.1.1), (Subring.mem_prod.mp x.2).2, (Subring.mem_prod.mp x.2).1⟩
-      invFun := fun y ↦ ⟨(y.1.2, y.1.1), (Subring.mem_prod.mp y.2).2, (Subring.mem_prod.mp y.2).1⟩
+    { toFun := fun x ↦ ⟨(x.val.2, x.val.1), (Subring.mem_prod.mp x.property).2,
+      (Subring.mem_prod.mp x.property).1⟩
+      invFun := fun y ↦ ⟨(y.val.2, y.val.1), (Subring.mem_prod.mp y.property).2,
+        (Subring.mem_prod.mp y.property).1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
@@ -393,12 +400,13 @@ def prod (P : PairOfDefinition A) (Q : PairOfDefinition B) : PairOfDefinition (A
     rw [← Ideal.map_symm]
     exact (P.fg_idealOfDefinition.prod Q.fg_idealOfDefinition).map
       (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition).symm.toRingHom
-  isAdic_idealOfDefinition :=
-    (P.isAdic_idealOfDefinition.prod Q.isAdic_idealOfDefinition).comap
-      (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition)
-      (((IsInducing.subtypeVal : IsInducing (Subtype.val : P.ringOfDefinition → A)).prodMap
+  isAdic_idealOfDefinition := by
+    have hind : IsInducing (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition) :=
+      ((IsInducing.subtypeVal : IsInducing (Subtype.val : P.ringOfDefinition → A)).prodMap
         (IsInducing.subtypeVal : IsInducing (Subtype.val : Q.ringOfDefinition → B))).of_comp_iff.mp
-        IsInducing.subtypeVal)
+        IsInducing.subtypeVal
+    exact (P.isAdic_idealOfDefinition.prod Q.isAdic_idealOfDefinition).comap
+      (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition) hind
 
 /-- Unfolding equation for `TauCeti.Huber.PairOfDefinition.prod`. -/
 theorem prod_def (P : PairOfDefinition A) (Q : PairOfDefinition B) :
@@ -414,14 +422,15 @@ theorem prod_def (P : PairOfDefinition A) (Q : PairOfDefinition B) :
           rw [← Ideal.map_symm]
           exact (P.fg_idealOfDefinition.prod Q.fg_idealOfDefinition).map
             (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition).symm.toRingHom
-        isAdic_idealOfDefinition :=
-          (P.isAdic_idealOfDefinition.prod Q.isAdic_idealOfDefinition).comap
-            (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition)
-            (((IsInducing.subtypeVal :
+        isAdic_idealOfDefinition := by
+          have hind : IsInducing (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition) :=
+            ((IsInducing.subtypeVal :
                 IsInducing (Subtype.val : P.ringOfDefinition → A)).prodMap
               (IsInducing.subtypeVal :
                 IsInducing (Subtype.val : Q.ringOfDefinition → B))).of_comp_iff.mp
-              IsInducing.subtypeVal) } :=
+              IsInducing.subtypeVal
+          exact (P.isAdic_idealOfDefinition.prod Q.isAdic_idealOfDefinition).comap
+            (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition) hind } :=
   rfl
 
 /-- The ring of definition of `P.prod Q` is the product subring
@@ -437,7 +446,9 @@ theorem prod_ringOfDefinition (P : PairOfDefinition A) (Q : PairOfDefinition B) 
 theorem prod_idealOfDefinition (P : PairOfDefinition A) (Q : PairOfDefinition B) :
     (P.prod Q).idealOfDefinition =
       (P.idealOfDefinition.prod Q.idealOfDefinition).comap
-        (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition) :=
+        (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition :
+          P.ringOfDefinition.prod Q.ringOfDefinition →+*
+            P.ringOfDefinition × Q.ringOfDefinition) :=
   rfl
 
 /-- The `n`-th basic open additive subgroup of `P.prod Q` in `A × B` is the product of the `n`-th
@@ -445,16 +456,17 @@ basic open additive subgroups of `P` and `Q`. -/
 @[simp, grind =]
 theorem prod_idealImage (P : PairOfDefinition A) (Q : PairOfDefinition B) (n : ℕ) :
     (P.prod Q).idealImage n = (P.idealImage n).prod (Q.idealImage n) := by
+  let f : P.ringOfDefinition.prod Q.ringOfDefinition →+*
+      P.ringOfDefinition × Q.ringOfDefinition :=
+    Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition
   have hpow :
-      ((P.idealOfDefinition.prod Q.idealOfDefinition).comap
-        (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition)) ^ n =
-      ((P.idealOfDefinition ^ n).prod (Q.idealOfDefinition ^ n)).comap
-        (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition) := by
+      ((P.idealOfDefinition.prod Q.idealOfDefinition).comap f) ^ n =
+      ((P.idealOfDefinition ^ n).prod (Q.idealOfDefinition ^ n)).comap f := by
     rw [← Ideal.prod_pow, Ideal.comap_pow_of_ringEquiv]
   ext ⟨a, b⟩
   rw [mem_idealImage, AddSubgroup.mem_prod, mem_idealImage, mem_idealImage]
-  change (∃ z ∈ ((P.idealOfDefinition.prod Q.idealOfDefinition).comap
-      (Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition)) ^ n, (z : A × B) = (a, b)) ↔ _
+  change (∃ z ∈ ((P.idealOfDefinition.prod Q.idealOfDefinition).comap f) ^ n,
+    (z : A × B) = (a, b)) ↔ _
   rw [hpow]
   constructor
   · rintro ⟨z, hz, hz_eq⟩
@@ -466,7 +478,7 @@ theorem prod_idealImage (P : PairOfDefinition A) (Q : PairOfDefinition B) (n : �
     exact ⟨⟨_, hz.1, hfst⟩, ⟨_, hz.2, hsnd⟩⟩
   · rintro ⟨⟨x, hx, rfl⟩, ⟨y, hy, rfl⟩⟩
     refine ⟨(Subring.prodEquiv P.ringOfDefinition Q.ringOfDefinition).symm (x, y), ?_, rfl⟩
-    rw [Ideal.mem_comap, RingEquiv.apply_symm_apply, Ideal.mem_prod]
+    rw [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.apply_symm_apply, Ideal.mem_prod]
     exact ⟨hx, hy⟩
 
 /-- Underlying set equality for the `n`-th ideal image of `P.prod Q`. -/
@@ -847,7 +859,7 @@ theorem map_powerBoundedSubringProdEquiv_topologicallyNilpotentIdeal :
   constructor
   · rintro ⟨x, hx, rfl⟩
     rw [mem_topologicallyNilpotentIdeal, Prod.isTopologicallyNilpotent_iff] at hx
-    rwa [RingEquiv.coe_toRingHom, coe_powerBoundedSubringProdEquiv_fst,
+    rwa [RingHom.coe_coe, coe_powerBoundedSubringProdEquiv_fst,
       coe_powerBoundedSubringProdEquiv_snd]
   · intro hy
     refine ⟨(powerBoundedSubringProdEquiv A B).symm y, ?_,

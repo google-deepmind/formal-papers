@@ -29,9 +29,14 @@ specializes it to Slepian's comparison inequality (`|I| = 1`).
   `ProbabilityTheory.slepian_sup'_measureReal_lt_le`,
   `ProbabilityTheory.slepian_sup'_measureReal_le_le`,
   `ProbabilityTheory.slepian_sup'_integral_le`: specialization to Slepian's inequality.
+
+## References
+
+* Mihailo Stojnic, *Exact objectives of random linear programs and mean widths of random
+  polyhedrons*, arXiv:2403.03637 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 

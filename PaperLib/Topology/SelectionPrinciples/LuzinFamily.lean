@@ -46,6 +46,12 @@ cofinality-preserving disjoint clopen separation of disjoint closed subsets.
   `TopologicalSpace.exists_clopen_disjoint_superset_bddAbove_iff_firstUncountableOrdinal`:
   club intersection, zero-dimensionality, and cofinality-preserving clopen separation on
   `FirstUncountableOrdinal`.
+
+## References
+
+* Javier Casas-de la Rosa, William Chen-Mertens, Sergio Garcia-Balan, *Iterations and unions of
+  star selection properties on topological spaces*, arXiv:2210.16638 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +123,7 @@ theorem denseRange_psiSpace_nat {𝒜 : Set (Set ℕ)} (h𝒜 : ∀ A ∈ 𝒜, 
   rcases PsiSpace.eq_nat_or_rem x with ⟨n, rfl⟩ | ⟨A, rfl⟩
   · exact ⟨PsiSpace.nat n, hxU, n, rfl⟩
   · have hfin := isOpen_psiSpace_iff.mp hUo A hxU
-    obtain ⟨n, hnA, hnot⟩ := ((h𝒜 A.1 A.2).sdiff hfin).nonempty
+    obtain ⟨n, hnA, hnot⟩ := ((h𝒜 A.val A.property).sdiff hfin).nonempty
     have hnU : PsiSpace.nat n ∈ U := by
       by_contra hnU
       exact hnot ⟨hnA, hnU⟩
@@ -288,7 +294,7 @@ theorem not_isLuzinFamily_of_countable {𝒜 : Set (Set ℕ)} (h : 𝒜.Countabl
 
 private lemma countable_Iio_firstUncountableOrdinal
     (α : TopologicalSpace.FirstUncountableOrdinal) : (Set.Iio α).Countable := by
-  have hα : α.1 < ω₁ := by simpa [Cardinal.ord_aleph] using α.2
+  have hα : α.val < ω₁ := by simpa [Cardinal.ord_aleph] using α.property
   refine ((Cardinal.countable_Iio_of_lt_omega_one hα).preimage Subtype.val_injective).mono ?_
   intro β hβ
   exact Set.mem_preimage.mpr (Set.mem_Iio.mpr (Subtype.coe_lt_coe.mpr (Set.mem_Iio.mp hβ)))
@@ -303,7 +309,7 @@ private noncomputable def enumIioFirstUncountable
 private noncomputable def luzinCand (α : TopologicalSpace.FirstUncountableOrdinal)
     (rec : ∀ β < α, Set ℕ) (hinf : ¬ (Set.Iio α).Finite) (m : ℕ) : Set ℕ :=
   let e := enumIioFirstUncountable α hinf
-  (rec (e m).1 (e m).2 \ ⋃ j < m, rec (e j).1 (e j).2) ∩ Set.Ici m
+  (rec (e m).val (e m).property \ ⋃ j < m, rec (e j).val (e j).property) ∩ Set.Ici m
 
 private noncomputable def luzinStep (α : TopologicalSpace.FirstUncountableOrdinal)
     (rec : ∀ β < α, Set ℕ) : Set ℕ := by
@@ -340,16 +346,16 @@ private lemma luzinCand_nonempty_of_ih {α : TopologicalSpace.FirstUncountableOr
     (ih : ∀ γ < α, (luzinSeqAux γ).Infinite ∧ ∀ δ < γ, (luzinSeqAux δ ∩ luzinSeqAux γ).Finite)
     (m : ℕ) : (luzinCand α (fun β _ ↦ luzinSeqAux β) hinf m).Nonempty := by
   let e := enumIioFirstUncountable α hinf
-  have hpair_fin : ∀ j < m, (luzinSeqAux (e m).1 ∩ luzinSeqAux (e j).1).Finite := fun j hj ↦ by
-    have hne : (e m).1 ≠ (e j).1 := fun h ↦
+  have hpair_fin : ∀ j < m, (luzinSeqAux (e m).val ∩ luzinSeqAux (e j).val).Finite := fun j hj ↦ by
+    have hne : (e m).val ≠ (e j).val := fun h ↦
       hj.ne' (e.injective (Subtype.ext h))
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact (ih (e j).1 (e j).2).2 (e m).1 hlt
-    · simpa [Set.inter_comm] using (ih (e m).1 (e m).2).2 (e j).1 hgt
+    · exact (ih (e j).val (e j).property).2 (e m).val hlt
+    · simpa [Set.inter_comm] using (ih (e m).val (e m).property).2 (e j).val hgt
   have hbad_fin :
-      ((⋃ j < m, luzinSeqAux (e m).1 ∩ luzinSeqAux (e j).1) ∪ Set.Iio m).Finite :=
+      ((⋃ j < m, luzinSeqAux (e m).val ∩ luzinSeqAux (e j).val) ∪ Set.Iio m).Finite :=
     ((Set.finite_Iio m).biUnion fun j hj ↦ hpair_fin j hj).union (Set.finite_Iio m)
-  obtain ⟨y, hyA, hynot⟩ := ((ih (e m).1 (e m).2).1.sdiff hbad_fin).nonempty
+  obtain ⟨y, hyA, hynot⟩ := ((ih (e m).val (e m).property).1.sdiff hbad_fin).nonempty
   refine ⟨y, ⟨hyA, fun hyU ↦ ?_⟩, ?_⟩
   · obtain ⟨j, hj, hyj⟩ := Set.mem_iUnion₂.mp hyU
     exact hynot (Or.inl (Set.mem_iUnion₂.mpr ⟨j, hj, hyA, hyj⟩))
@@ -388,7 +394,7 @@ private lemma luzinSeqAux_invariant (α : TopologicalSpace.FirstUncountableOrdin
         rw [luzinSeqAux_eq, luzinStep]; simp [hfin, hcand, x]
       let e := enumIioFirstUncountable α hfin
       have hx_spec : ∀ m : ℕ,
-          (x m ∈ luzinSeqAux (e m).1 ∧ ∀ j < m, x m ∉ luzinSeqAux (e j).1) ∧ m ≤ x m := by
+          (x m ∈ luzinSeqAux (e m).val ∧ ∀ j < m, x m ∉ luzinSeqAux (e j).val) ∧ m ≤ x m := by
         intro m
         have hm := (hcand m).choose_spec
         refine ⟨⟨hm.1.1, fun j hj hmem ↦ hm.1.2 (Set.mem_iUnion₂.mpr ⟨j, hj, hmem⟩)⟩,
@@ -402,17 +408,17 @@ private lemma luzinSeqAux_invariant (α : TopologicalSpace.FirstUncountableOrdin
         omega
       · rw [haα]
         let j₀ : ℕ := e.symm ⟨β, hβα⟩
-        have hej₀ : (e j₀).1 = β := congr_arg Subtype.val (e.apply_symm_apply ⟨β, hβα⟩)
+        have hej₀ : (e j₀).val = β := congr_arg Subtype.val (e.apply_symm_apply ⟨β, hβα⟩)
         refine ((Set.finite_Iic j₀).image x).subset ?_
         rintro z ⟨hzβ, m, rfl⟩
         refine ⟨m, ?_, rfl⟩
         by_contra hgt
         exact (hx_spec m).1.2 j₀ (Nat.lt_of_not_ge hgt) (hej₀.symm ▸ hzβ)
       · rw [haα]
-        refine ((Set.finite_Iio n).image (fun m ↦ (e m).1)).subset ?_
+        refine ((Set.finite_Iio n).image (fun m ↦ (e m).val)).subset ?_
         rintro β ⟨hβα, hsub⟩
         let m : ℕ := e.symm ⟨β, hβα⟩
-        have hem : (e m).1 = β := congr_arg Subtype.val (e.apply_symm_apply ⟨β, hβα⟩)
+        have hem : (e m).val = β := congr_arg Subtype.val (e.apply_symm_apply ⟨β, hβα⟩)
         have hxm_mem : x m ∈ luzinSeqAux β ∩ Set.range x :=
           ⟨hem ▸ (hx_spec m).1.1, Set.mem_range_self m⟩
         have hxm_lt : x m < n := hsub hxm_mem
@@ -517,15 +523,15 @@ private lemma succ_lt_ord_aleph_one {o : Ordinal.{0}}
 theorem bddAbove_of_countable_firstUncountableOrdinal {S : Set FirstUncountableOrdinal}
     (hS : S.Countable) : BddAbove S := by
   obtain ⟨β, hβ_lt, hβ⟩ := hS.exists_lt_omega_one_forall_lt (r := Subtype.val)
-    (fun x _ ↦ by simpa [Cardinal.ord_aleph] using x.2)
+    (fun x _ ↦ by simpa [Cardinal.ord_aleph] using x.property)
   exact ⟨⟨β, by rwa [Cardinal.ord_aleph]⟩, fun x hx ↦ (hβ x hx).le⟩
 
 /-- A subset of `FirstUncountableOrdinal` is countable if and only if it is bounded above. -/
 theorem countable_iff_bddAbove_firstUncountableOrdinal {S : Set FirstUncountableOrdinal} :
     S.Countable ↔ BddAbove S := by
   refine ⟨bddAbove_of_countable_firstUncountableOrdinal, fun ⟨b, hb⟩ ↦ ?_⟩
-  have hb' : Order.succ b.1 < ω₁ := by
-    simpa [Cardinal.ord_aleph] using succ_lt_ord_aleph_one b.2
+  have hb' : Order.succ b.val < ω₁ := by
+    simpa [Cardinal.ord_aleph] using succ_lt_ord_aleph_one b.property
   refine ((Cardinal.countable_Iio_of_lt_omega_one hb').preimage Subtype.val_injective).mono ?_
   intro x hx
   exact Set.mem_preimage.mpr (Set.mem_Iio.mpr (Order.lt_succ_of_le (hb hx)))
@@ -581,11 +587,11 @@ theorem not_disjoint_of_isClosed_not_bddAbove_firstUncountableOrdinal
 theorem isClopen_Iic_firstUncountableOrdinal (γ : FirstUncountableOrdinal) :
     IsClopen (Set.Iic γ) := by
   refine ⟨isClosed_Iic, ?_⟩
-  let γ' : FirstUncountableOrdinal := ⟨Order.succ γ.1, succ_lt_ord_aleph_one γ.2⟩
+  let γ' : FirstUncountableOrdinal := ⟨Order.succ γ.val, succ_lt_ord_aleph_one γ.property⟩
   have heq : Set.Iic γ = Set.Iio γ' := by
     ext x
     rw [Set.mem_Iic, Set.mem_Iio, ← Subtype.coe_le_coe, ← Subtype.coe_lt_coe]
-    exact (Order.lt_succ_iff (a := x.1) (b := γ.1)).symm
+    exact (Order.lt_succ_iff (a := x.val) (b := γ.val)).symm
   rw [heq]
   exact isOpen_Iio
 
@@ -593,10 +599,10 @@ theorem isClopen_Iic_firstUncountableOrdinal (γ : FirstUncountableOrdinal) :
 theorem isCompact_Iic_firstUncountableOrdinal (γ : FirstUncountableOrdinal) :
     IsCompact (Set.Iic γ) := by
   rw [Topology.IsInducing.subtypeVal.isCompact_iff]
-  have heq : Subtype.val '' (Set.Iic γ) = Set.Icc (0 : Ordinal.{0}) γ.1 := by
+  have heq : Subtype.val '' (Set.Iic γ) = Set.Icc (0 : Ordinal.{0}) γ.val := by
     ext o
     simp only [Set.mem_image, Set.mem_Iic, Set.mem_Icc]
-    refine ⟨?_, fun ⟨_, hle⟩ ↦ ⟨⟨o, lt_of_le_of_lt hle γ.2⟩, hle, rfl⟩⟩
+    refine ⟨?_, fun ⟨_, hle⟩ ↦ ⟨⟨o, lt_of_le_of_lt hle γ.property⟩, hle, rfl⟩⟩
     rintro ⟨x, hx, rfl⟩
     exact ⟨zero_le, hx⟩
   rw [heq]
@@ -619,8 +625,8 @@ theorem zeroDimensionalSpace_firstUncountableOrdinal :
     exact ⟨Set.Iic x₀, ⟨isClopen_Iic_firstUncountableOrdinal x₀, Set.mem_Iic.mpr le_rfl⟩,
       hsing ▸ Set.singleton_subset_iff.mpr (mem_of_mem_nhds hU)⟩
   · have hpos : x₀ < x := lt_of_le_of_ne (Subtype.coe_le_coe.mp zero_le) (Ne.symm hx0)
-    let x' : FirstUncountableOrdinal := ⟨Order.succ x.1, succ_lt_ord_aleph_one x.2⟩
-    have hlt_succ : x < x' := Subtype.coe_lt_coe.mp (Order.lt_succ x.1)
+    let x' : FirstUncountableOrdinal := ⟨Order.succ x.val, succ_lt_ord_aleph_one x.property⟩
+    have hlt_succ : x < x' := Subtype.coe_lt_coe.mp (Order.lt_succ x.val)
     obtain ⟨l, u, ⟨hlx, hxu⟩, hluU⟩ :=
       (mem_nhds_iff_exists_Ioo_subset' ⟨x₀, hpos⟩ ⟨x', hlt_succ⟩).mp hU
     refine ⟨(Set.Iic l)ᶜ ∩ Set.Iic x,
@@ -638,7 +644,7 @@ private lemma exists_isClopen_of_isCompact_disjoint_isClosed_firstUncountableOrd
   have := zeroDimensionalSpace_firstUncountableOrdinal
   have hsub : K ⊆ Cᶜ := Set.disjoint_left.mp hKC
   choose V hVc hxV hVC using fun x : K ↦
-    exists_isClopen_mem_of_isOpen hC.isOpen_compl (hsub x.2)
+    exists_isClopen_mem_of_isOpen hC.isOpen_compl (hsub x.property)
   have hcov : K ⊆ ⋃ x : K, V x := fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxV ⟨x, hx⟩⟩
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover V (fun x ↦ (hVc x).isOpen) hcov
   refine ⟨⋃ x ∈ t, V x, t.finite_toSet.isClopen_biUnion (fun x _ ↦ hVc x), ht,

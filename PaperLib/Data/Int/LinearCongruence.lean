@@ -41,6 +41,11 @@ affine congruences `(a * x + b) % k = c % k`:
   `Int.existsUnique_nonneg_lt_and_dvd_mul_sub`,
   `Int.add_minLinearCongruenceSol_add_one_eq_of_modEq`: coprime uniqueness in `[0, k)` and
   complementary shift identities
+
+## References
+
+* Andres M. Salazar, *Exact Formulas for Coprime Representations of Even Integers Avoiding a
+  Prime*, arXiv:2604.02386 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

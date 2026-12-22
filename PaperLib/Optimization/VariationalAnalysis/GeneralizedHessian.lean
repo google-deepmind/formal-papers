@@ -4,6 +4,7 @@ public import PaperLib.Optimization.NonlinearProgramming.SecondOrder
 public import PaperLib.Optimization.VariationalAnalysis.ClarkeInverse
 public import PaperLib.Optimization.VariationalAnalysis.PolyhedralOptimality
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.Topology.Semicontinuity.Defs
 
 import PaperLib.Optimization.NonlinearProgramming.CRCQ
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -31,13 +32,13 @@ Second-order nonsmooth analysis on Hilbert and finite-dimensional Euclidean spac
    `HasGradientAt (fun z ↦ (1 / 2) * ‖K.proj (-z)‖ ^ 2) (-(K.proj (-z))) z`,
    `HasGradientAt (fun z ↦ (1 / 2) * ‖K.proj z‖ ^ 2) (K.proj z) z`, and `1`-Lipschitz
    continuity for any self-dual proper cone `K`.
-5. **Inner Semicontinuity and Kernel–Constant-Rank Equivalence**: `IsInnerSemicontinuousAt`,
-   metric/infimum-distance characterizations, direct sequential approximation without passing to
-   subsequences, and the equivalence between inner semicontinuity of `y ↦ ker (A y)` and local
+5. **Lower Hemicontinuity (Inner Semicontinuity) and Kernel–Constant-Rank Equivalence**:
+   metric/infimum-distance characterizations of Mathlib's `LowerHemicontinuousAt` and the
+   equivalence between lower hemicontinuity (inner semicontinuity) of `y ↦ ker (A y)` and local
    rank constancy of `y ↦ A y`.
 6. **Concrete `Fin` / Euclidean witnesses**: a non-singleton piecewise-quadratic $C^{1,1}$ minimizer
    exhibiting Hiriart-Urruty–Strodiot–Nguyen positivity and a `Fin 1 × Fin 1` rank-drop failure of
-   kernel inner semicontinuity.
+   kernel lower hemicontinuity.
 
 ## Main declarations
 
@@ -52,11 +53,15 @@ Second-order nonsmooth analysis on Hilbert and finite-dimensional Euclidean spac
 - `VariationalAnalysis.hasGradientAt_halfNormProjSq_neg`,
   `VariationalAnalysis.hasGradientAt_halfNormProjSq`,
   `VariationalAnalysis.lipschitzWith_one_grad_halfNormProjSq_neg`.
-- `VariationalAnalysis.IsInnerSemicontinuousAt`,
-  `VariationalAnalysis.isInnerSemicontinuousAt_iff_tendsto_infEDist`,
-  `VariationalAnalysis.isInnerSemicontinuousAt_iff_tendsto_infDist`,
-  `VariationalAnalysis.IsInnerSemicontinuousAt.exists_tendsto_mem`,
-  `VariationalAnalysis.isInnerSemicontinuousAt_ker_iff_constantRank`.
+- `VariationalAnalysis.lowerHemicontinuousAt_iff_tendsto_infEDist`,
+  `VariationalAnalysis.lowerHemicontinuousAt_iff_tendsto_infDist`,
+  `VariationalAnalysis.lowerHemicontinuousAt_ker_iff_constantRank`.
+
+## References
+
+* Ellen H. Fukuda, Kosuke Okabe, *A second-order sequential optimality condition for nonlinear
+  second-order cone programming problems*, arXiv:2310.01971 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -662,35 +667,18 @@ theorem lipschitzWith_one_grad_halfNormProjSq_neg {H : Type*} [NormedAddCommGrou
 
 end SelfDualProjSq
 
-/-! ### 5. Inner Semicontinuity and Kernel–Constant-Rank Equivalence (`[EL20]` Lemma 1) -/
+/-! ### 5. Lower Hemicontinuity and Kernel–Constant-Rank Equivalence (`[EL20]` Lemma 1) -/
 
 section InnerSemicontinuity
 
-/-- A set-valued map `F : X → Set Y` is **inner semicontinuous at `x`** (Michael lower
-semicontinuous) if every open set `U ⊆ Y` meeting `F x` also meets `F y` for all `y` sufficiently
-near `x`. -/
-def IsInnerSemicontinuousAt {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (F : X → Set Y) (x : X) : Prop :=
-  ∀ U : Set Y, IsOpen U → (F x ∩ U).Nonempty → ∀ᶠ y in 𝓝 x, (F y ∩ U).Nonempty
-
-/-- Definitional unfolding of `VariationalAnalysis.IsInnerSemicontinuousAt`. -/
-theorem isInnerSemicontinuousAt_def {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (F : X → Set Y) (x : X) :
-    IsInnerSemicontinuousAt F x =
-      (∀ U : Set Y, IsOpen U → (F x ∩ U).Nonempty → ∀ᶠ y in 𝓝 x, (F y ∩ U).Nonempty) := rfl
-
-/-- Logical characterization of `VariationalAnalysis.IsInnerSemicontinuousAt`. -/
-@[simp, grind =] theorem isInnerSemicontinuousAt_iff {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] (F : X → Set Y) (x : X) :
-    IsInnerSemicontinuousAt F x ↔
-      ∀ U : Set Y, IsOpen U → (F x ∩ U).Nonempty → ∀ᶠ y in 𝓝 x, (F y ∩ U).Nonempty := Iff.rfl
-
-/-- Extended-metric characterization of inner semicontinuity: `F` is inner semicontinuous at `x` if
-and only if `Metric.infEDist d (F y) → 0` as `y → x` for every `d ∈ F x`. -/
-theorem isInnerSemicontinuousAt_iff_tendsto_infEDist {X Y : Type*} [TopologicalSpace X]
+/-- Extended-metric characterization of lower hemicontinuity (inner semicontinuity): `F` is lower
+hemicontinuous at `x` if and only if `Metric.infEDist d (F y) → 0` as `y → x` for every
+`d ∈ F x`. -/
+theorem lowerHemicontinuousAt_iff_tendsto_infEDist {X Y : Type*} [TopologicalSpace X]
     [PseudoEMetricSpace Y] {F : X → Set Y} {x : X} :
-    IsInnerSemicontinuousAt F x ↔
+    LowerHemicontinuousAt F x ↔
       ∀ d ∈ F x, Tendsto (fun y ↦ Metric.infEDist d (F y)) (𝓝 x) (𝓝 0) := by
+  rw [lowerHemicontinuousAt_iff]
   refine ⟨fun h d hd ↦ ?_, fun h U hU ⟨d, hdF, hdU⟩ ↦ ?_⟩
   · rw [ENNReal.tendsto_nhds_zero]
     intro ε hε
@@ -712,13 +700,13 @@ theorem isInnerSemicontinuousAt_iff_tendsto_infEDist {X Y : Type*} [TopologicalS
     rw [edist_comm] at hw_lt
     exact ⟨w, hwF, hball (Metric.mem_eball.mpr hw_lt)⟩
 
-/-- Real-metric characterization of inner semicontinuity when `F y` is eventually nonempty near
-`x`: guards Mathlib's convention `Metric.infDist d ∅ = 0`. -/
-theorem isInnerSemicontinuousAt_iff_tendsto_infDist {X Y : Type*} [TopologicalSpace X]
+/-- Real-metric characterization of lower hemicontinuity (inner semicontinuity) when `F y` is
+eventually nonempty near `x`: guards Mathlib's convention `Metric.infDist d ∅ = 0`. -/
+theorem lowerHemicontinuousAt_iff_tendsto_infDist {X Y : Type*} [TopologicalSpace X]
     [PseudoMetricSpace Y] {F : X → Set Y} {x : X} (hne : ∀ᶠ y in 𝓝 x, (F y).Nonempty) :
-    IsInnerSemicontinuousAt F x ↔
+    LowerHemicontinuousAt F x ↔
       ∀ d ∈ F x, Tendsto (fun y ↦ Metric.infDist d (F y)) (𝓝 x) (𝓝 0) := by
-  rw [isInnerSemicontinuousAt_iff_tendsto_infEDist]
+  rw [lowerHemicontinuousAt_iff_tendsto_infEDist]
   refine forall₂_congr fun d _ ↦ ?_
   rw [ENNReal.tendsto_nhds_zero, Metric.tendsto_nhds]
   constructor
@@ -745,36 +733,6 @@ theorem isInnerSemicontinuousAt_iff_tendsto_infDist {X Y : Type*} [TopologicalSp
       (ENNReal.ofReal_lt_ofReal_iff hδ0).mpr hy
     rw [ENNReal.ofReal_toReal hne_top] at hlt_real
     exact hlt_real.le.trans hδ_lt
-
-/-- **Direct sequential selection under inner semicontinuity** (Lemma 4.2): if `F` is inner
-semicontinuous at `x`, `F y` is eventually nonempty near `x`, `u k → x`, and `d ∈ F x`, then
-there exists an approximating sequence `seq k` with `seq k ∈ F (u k)` eventually (or everywhere
-if `(F (u k)).Nonempty` for all `k`) and `seq k → d`. -/
-theorem IsInnerSemicontinuousAt.exists_tendsto_mem {X Y : Type*} [TopologicalSpace X]
-    [PseudoMetricSpace Y] {F : X → Set Y} {x : X}
-    (hF : IsInnerSemicontinuousAt F x) (hne : ∀ᶠ y in 𝓝 x, (F y).Nonempty)
-    {u : ℕ → X} (hu : Tendsto u atTop (𝓝 x)) {d : Y} (hd : d ∈ F x) :
-    ∃ seq : ℕ → Y, (∀ᶠ k in atTop, seq k ∈ F (u k)) ∧ Tendsto seq atTop (𝓝 d) := by
-  classical
-  have hdist : Tendsto (fun k ↦ Metric.infDist d (F (u k))) atTop (𝓝 0) :=
-    ((isInnerSemicontinuousAt_iff_tendsto_infDist hne).mp hF d hd).comp hu
-  have hex : ∀ k : ℕ, ∃ w : Y, ((F (u k)).Nonempty →
-      w ∈ F (u k) ∧ dist d w < Metric.infDist d (F (u k)) + ((k : ℝ) + 1)⁻¹) := fun k ↦ by
-    by_cases hk : (F (u k)).Nonempty
-    · obtain ⟨w, hwF, hw_lt⟩ := (Metric.infDist_lt_iff hk).mp
-        (lt_add_of_pos_right _ (by positivity : (0 : ℝ) < ((k : ℝ) + 1)⁻¹))
-      exact ⟨w, fun _ ↦ ⟨hwF, hw_lt⟩⟩
-    · exact ⟨d, fun h ↦ absurd h hk⟩
-  choose seq hseq using hex
-  refine ⟨seq, ?_, ?_⟩
-  · filter_upwards [hu.eventually hne] with k hk
-    exact (hseq k hk).1
-  · refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
-    have hsum : Tendsto (fun k : ℕ ↦ Metric.infDist d (F (u k)) + ((k : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
-      by simpa using hdist.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-    filter_upwards [hu.eventually hne, hsum.eventually (gt_mem_nhds hε)] with k hk hlt
-    rw [dist_comm]
-    exact (hseq k hk).2.trans hlt
 
 end InnerSemicontinuity
 
@@ -823,22 +781,23 @@ private lemma linearIndependent_of_det_gram_ne_zero {d n : ℕ}
 
 /-- **Ekeland–Ferreira–Fukuda / Andreani et al. `[EL20]` Lemma 1**: for a continuous matrix-valued
 map `A : X → Matrix (Fin m) (Fin n) ℝ`, the kernel map
-`y ↦ {d : EuclideanSpace ℝ (Fin n) | A y *ᵥ d.ofLp = 0}` is inner semicontinuous at `x` if and
-only if `(A y).rank = (A x).rank` on a neighborhood of `x`. -/
-theorem isInnerSemicontinuousAt_ker_iff_constantRank {X : Type*} [TopologicalSpace X]
+`y ↦ {d : EuclideanSpace ℝ (Fin n) | A y *ᵥ d.ofLp = 0}` is lower hemicontinuous (inner
+semicontinuous) at `x` if and only if `(A y).rank = (A x).rank` on a neighborhood of `x`. -/
+theorem lowerHemicontinuousAt_ker_iff_constantRank {X : Type*} [TopologicalSpace X]
     {m n : ℕ} {A : X → Matrix (Fin m) (Fin n) ℝ} {x : X} (hA : ContinuousAt A x) :
-    IsInnerSemicontinuousAt (fun y ↦ {d : EuclideanSpace ℝ (Fin n) | A y *ᵥ d.ofLp = 0}) x ↔
+    LowerHemicontinuousAt (fun y ↦ {d : EuclideanSpace ℝ (Fin n) | A y *ᵥ d.ofLp = 0}) x ↔
       ∀ᶠ y in 𝓝 x, Matrix.rank (A y) = Matrix.rank (A x) := by
   let K : X → Set (EuclideanSpace ℝ (Fin n)) :=
     fun y ↦ {d : EuclideanSpace ℝ (Fin n) | A y *ᵥ d.ofLp = 0}
+  rw [lowerHemicontinuousAt_iff]
   refine ⟨fun hIsc ↦ ?_, fun hConst ↦ ?_⟩
   · let Lx : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] (Fin m → ℝ) :=
       (A x).mulVecLin.comp (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).toLinearMap
     let Kx : Submodule ℝ (EuclideanSpace ℝ (Fin n)) := LinearMap.ker Lx
     let d := Module.finrank ℝ Kx
     let b := stdOrthonormalBasis ℝ Kx
-    let u : Fin d → EuclideanSpace ℝ (Fin n) := fun i ↦ (b i).1
-    have hu_mem : ∀ i, u i ∈ K x := fun i ↦ (b i).2
+    let u : Fin d → EuclideanSpace ℝ (Fin n) := fun i ↦ (b i).val
+    have hu_mem : ∀ i, u i ∈ K x := fun i ↦ (b i).property
     have hu_ortho : Orthonormal ℝ u := by
       refine ⟨fun i ↦ ?_, fun {i j} hij ↦ ?_⟩
       · exact b.orthonormal.1 i
@@ -904,8 +863,10 @@ theorem isInnerSemicontinuousAt_ker_iff_constantRank {X : Type*} [TopologicalSpa
             map_smul' := fun _ _ ↦ rfl }
         exact e.symm.finrank_eq
       rwa [hker_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
-    have hrank_x : Matrix.rank (A x) = Module.finrank ℝ (LinearMap.range (A x).mulVecLin) := rfl
-    have hrank_y : Matrix.rank (A y) = Module.finrank ℝ (LinearMap.range (A y).mulVecLin) := rfl
+    have hrank_x : Matrix.rank (A x) = Module.finrank ℝ (LinearMap.range (A x).mulVecLin) :=
+      (Matrix.finrank_range_mulVecLin (A x)).symm
+    have hrank_y : Matrix.rank (A y) = Module.finrank ℝ (LinearMap.range (A y).mulVecLin) :=
+      (Matrix.finrank_range_mulVecLin (A y)).symm
     rw [hrank_x, hrank_y] at hy_ge ⊢
     omega
   · let r := Matrix.rank (A x)
@@ -1000,9 +961,9 @@ theorem isInnerSemicontinuousAt_ker_iff_constantRank {X : Type*} [TopologicalSpa
       have h1 := (A y).mulVecLin.finrank_range_add_finrank_ker
       have h2 := Ar.mulVecLin.finrank_range_add_finrank_ker
       have h_rng1 : Module.finrank ℝ (LinearMap.range (A y).mulVecLin) = r := by
-        change Matrix.rank (A y) = r; exact hy_rank
+        rw [Matrix.finrank_range_mulVecLin]; exact hy_rank
       have h_rng2 : Module.finrank ℝ (LinearMap.range Ar.mulVecLin) = r := by
-        change Matrix.rank Ar = r; simpa using hAr_li.rank_matrix
+        rw [Matrix.finrank_range_mulVecLin]; simpa using hAr_li.rank_matrix
       omega
     have hker_eq := Submodule.eq_of_le_of_finrank_eq hker_le hfin_eq
     have hv_mem : (dcorr y).ofLp ∈ LinearMap.ker (A y).mulVecLin := by
@@ -1011,14 +972,14 @@ theorem isInnerSemicontinuousAt_ker_iff_constantRank {X : Type*} [TopologicalSpa
     exact hv_mem
 
 /-- Row-span rank form of `[EL20]` Lemma 1 matching WCR formulations. -/
-theorem isInnerSemicontinuousAt_ker_iff_constantRowSpanRank {X : Type*} [TopologicalSpace X]
+theorem lowerHemicontinuousAt_ker_iff_constantRowSpanRank {X : Type*} [TopologicalSpace X]
     {m n : ℕ} {A : X → Matrix (Fin m) (Fin n) ℝ} {x : X} (hA : ContinuousAt A x) :
-    IsInnerSemicontinuousAt (fun y ↦ {d : EuclideanSpace ℝ (Fin n) | A y *ᵥ d.ofLp = 0}) x ↔
+    LowerHemicontinuousAt (fun y ↦ {d : EuclideanSpace ℝ (Fin n) | A y *ᵥ d.ofLp = 0}) x ↔
       ∀ᶠ y in 𝓝 x,
         Module.finrank ℝ (Submodule.span ℝ (Set.range (A y).row)) =
         Module.finrank ℝ (Submodule.span ℝ (Set.range (A x).row)) := by
-  simp only [← Matrix.rank_eq_finrank_span_row]
-  exact isInnerSemicontinuousAt_ker_iff_constantRank hA
+  simp only [Matrix.finrank_span_range_row]
+  exact lowerHemicontinuousAt_ker_iff_constantRank hA
 
 end ConstantRankKernel
 
@@ -1235,15 +1196,15 @@ theorem exists_piecewise_quadratic_clarkeHessian_fin2 :
   norm_num at h1
 
 /-- Rank-drop counterexample for `[EL20]` Lemma 1: `y ↦ Matrix.of (fun _ _ : Fin 1 ↦ y)` has
-rank `0` at `y = 0` and rank `1` for `y ≠ 0`, so its kernel map fails inner semicontinuity at
-`0`. -/
-theorem not_isInnerSemicontinuousAt_ker_rank_drop :
+rank `0` at `y = 0` and rank `1` for `y ≠ 0`, so its kernel map fails lower hemicontinuity (inner
+semicontinuity) at `0`. -/
+theorem not_lowerHemicontinuousAt_ker_rank_drop :
     let A : ℝ → Matrix (Fin 1) (Fin 1) ℝ := fun y _ _ ↦ y
-    ¬ IsInnerSemicontinuousAt
+    ¬ LowerHemicontinuousAt
       (fun y ↦ {d : EuclideanSpace ℝ (Fin 1) | A y *ᵥ d.ofLp = 0}) 0 := by
   intro A hIsc
   have hcont : ContinuousAt A 0 := (continuous_matrix fun _ _ ↦ continuous_id).continuousAt
-  rw [isInnerSemicontinuousAt_ker_iff_constantRank hcont] at hIsc
+  rw [lowerHemicontinuousAt_ker_iff_constantRank hcont] at hIsc
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.mp hIsc
   have hmem : r / 2 ∈ Metric.ball (0 : ℝ) r := by
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos (half_pos hr)]

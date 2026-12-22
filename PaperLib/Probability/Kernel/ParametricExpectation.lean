@@ -428,7 +428,7 @@ theorem exists_nontrivial_hasDominatedLipschitzFDeriv :
     ae_of_all _ fun y β ↦ (hderiv y β).differentiableAt,
     ae_of_all _ fun y β ↦ ?_, ae_of_all _ fun y β β' ↦ ?_⟩
   · have hcont : Continuous (fun y : ℝ ↦
-        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ))
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ))
           (y * Real.cos β)) := by fun_prop
     refine hcont.aestronglyMeasurable.congr (ae_of_all _ fun y ↦ ?_)
     dsimp only

@@ -110,10 +110,10 @@ theorem isQuasiconformalDiffeoOn_of_harmonic {K : ℝ} {f : ℂ → ℂ} {U V : 
   obtain ⟨hqr, e, he⟩ := hf
   have hbij : Set.BijOn f U V := by
     refine ⟨fun z hz ↦ ?_, fun z₁ hz₁ z₂ hz₂ hEq ↦ ?_, fun w hw ↦ ?_⟩
-    · simpa [he ⟨z, hz⟩] using (e ⟨z, hz⟩).2
+    · simpa [he ⟨z, hz⟩] using (e ⟨z, hz⟩).property
     · have hsub : e ⟨z₁, hz₁⟩ = e ⟨z₂, hz₂⟩ := Subtype.ext (by rw [he, he]; exact hEq)
       exact congrArg Subtype.val (e.injective hsub)
-    · refine ⟨(e.symm ⟨w, hw⟩).1, (e.symm ⟨w, hw⟩).2, ?_⟩
+    · refine ⟨(e.symm ⟨w, hw⟩).val, (e.symm ⟨w, hw⟩).property, ?_⟩
       rw [← he (e.symm ⟨w, hw⟩)]
       exact congrArg Subtype.val (e.apply_symm_apply ⟨w, hw⟩)
   have hdiffeo := Complex.isHarmonicDiffeomorphOn_of_bijOn hU hV hqr.2.2.1 hbij
@@ -385,8 +385,8 @@ theorem isPreconnected_ball_diff_closedBall (w₀ : ℂ) {δ : ℝ} (hδ : δ < 
           source' := by simp
           target' := by simp [p] }
       refine ⟨γ, fun t ↦ ?_⟩
-      have ht0 : 0 ≤ (t : ℝ) := t.2.1
-      have ht1 : (t : ℝ) ≤ 1 := t.2.2
+      have ht0 : 0 ≤ (t : ℝ) := t.property.1
+      have ht1 : (t : ℝ) ≤ 1 := t.property.2
       set s : ℝ := (1 - (t : ℝ)) * r + (t : ℝ) * (1 / 2)
       have hs0 : 0 ≤ s := by positivity
       have hs1 : s < 1 := by
@@ -461,8 +461,8 @@ theorem isPreconnected_ball_diff_closedBall (w₀ : ℂ) {δ : ℝ} (hδ : δ < 
         refine ⟨γ₁, fun t ↦ ?_⟩
         set θ : ℝ := (1 - (t : ℝ)) * α + (t : ℝ) * β
         have hcos : Real.cos θ ≤ Real.cos α := by
-          have ht0 : 0 ≤ (t : ℝ) := t.2.1
-          have ht1 : (t : ℝ) ≤ 1 := t.2.2
+          have ht0 : 0 ≤ (t : ℝ) := t.property.1
+          have ht1 : (t : ℝ) ≤ 1 := t.property.2
           by_cases hα : 0 ≤ α
           · have hθ_eq : θ = (1 - (t : ℝ)) * α + (t : ℝ) * π := by simp [θ, β, hα]
             have hαπ : α ≤ π := Complex.arg_le_pi w
@@ -661,7 +661,7 @@ private lemma exists_continuousOn_closedBall_of_isQuasiconformalDiffeoOn {K : �
     have hU_conn : IsPreconnected U := isPreconnected_ball_diff_closedBall w₀ (by linarith)
     have hUA_empty : U ∩ A = ∅ := by
       by_contra hne
-      have hUA_ne : (U ∩ A).Nonempty := Set.nonempty_iff_ne_empty.mpr hne
+      have hUA_ne : (U ∩ A).Nonempty := Set.ne_empty_iff_nonempty.mp hne
       obtain ⟨w, _, hwA, hwB⟩ := hU_conn A B hA_open hB_open hU_sub hUA_ne hUB_nonempty
       exact Set.disjoint_left.mp hAB_disj hwA hwB
     have hA_sub : A ⊆ closedBall w₀ δ := by
@@ -700,7 +700,7 @@ theorem exists_boundaryHomeomorph_of_isQuasiconformalDiffeoOn_unitBall {K : ℝ}
       Set.MapsTo G (closedBall (0 : ℂ) 1) (closedBall (0 : ℂ) 1) ∧
       (∀ z ∈ closedBall (0 : ℂ) 1, G (F z) = z) ∧
       (∀ w ∈ closedBall (0 : ℂ) 1, F (G w) = w) ∧
-      (∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.1) := by
+      (∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.val) := by
   obtain ⟨F, hFc, hFeq⟩ := exists_continuousOn_closedBall_of_isQuasiconformalDiffeoOn hf
   obtain ⟨G, hGc, hGeq⟩ := exists_continuousOn_closedBall_of_isQuasiconformalDiffeoOn hf.symm
   have hbij := hf.2.2.2.1
@@ -781,16 +781,16 @@ theorem exists_boundaryHomeomorph_of_isQuasiconformalDiffeoOn_unitBall {K : ℝ}
     · rw [mem_sphere]
       exact le_antisymm (mem_closedBall.mp hcl_mem) (not_lt.mp (by simpa [mem_ball] using hball))
   let e : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1 :=
-    { toFun := fun ζ ↦ ⟨F ζ.1, hFsph ζ.2⟩
-      invFun := fun η ↦ ⟨G η.1, hGsph η.2⟩
-      left_inv := fun ζ ↦ Subtype.ext (hGF ζ.1 (sphere_subset_closedBall ζ.2))
-      right_inv := fun η ↦ Subtype.ext (hFG η.1 (sphere_subset_closedBall η.2))
+    { toFun := fun ζ ↦ ⟨F ζ.val, hFsph ζ.property⟩
+      invFun := fun η ↦ ⟨G η.val, hGsph η.property⟩
+      left_inv := fun ζ ↦ Subtype.ext (hGF ζ.val (sphere_subset_closedBall ζ.property))
+      right_inv := fun η ↦ Subtype.ext (hFG η.val (sphere_subset_closedBall η.property))
       continuous_toFun :=
-        ((hFc.mono sphere_subset_closedBall).comp_continuous continuous_subtype_val
-          fun ζ ↦ ζ.2).subtype_mk _
+        ((hFc.mono sphere_subset_closedBall).comp_continuous continuous_subtypeVal
+          fun ζ ↦ ζ.property).subtype_mk _
       continuous_invFun :=
-        ((hGc.mono sphere_subset_closedBall).comp_continuous continuous_subtype_val
-          fun η ↦ η.2).subtype_mk _ }
+        ((hGc.mono sphere_subset_closedBall).comp_continuous continuous_subtypeVal
+          fun η ↦ η.property).subtype_mk _ }
   exact ⟨F, G, e, hFc, hGc, hFeq, hGeq, hFmaps, hGmaps, hGF, hFG, fun _ ↦ rfl⟩
 
 /-- **Boundary homeomorphism extension and Poisson representation for $K$-quasiconformal harmonic
@@ -809,7 +809,7 @@ theorem exists_boundaryHomeomorph_of_isQuasiconformalHarmonicOn_unitBall {K : �
       Set.MapsTo G (closedBall (0 : ℂ) 1) (closedBall (0 : ℂ) 1) ∧
       (∀ z ∈ closedBall (0 : ℂ) 1, G (F z) = z) ∧
       (∀ w ∈ closedBall (0 : ℂ) 1, F (G w) = w) ∧
-      (∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.1) ∧
+      (∀ ζ : sphere (0 : ℂ) 1, (e ζ : ℂ) = F ζ.val) ∧
       (∀ z ∈ closedBall (0 : ℂ) 1, F z = Complex.complexPoissonIntegral F z) := by
   have hdiffeo := isQuasiconformalDiffeoOn_of_harmonic isOpen_ball isOpen_ball hf
   obtain ⟨F, G, e, hFc, hGc, hFeq, hGeq, hFmaps, hGmaps, hGF, hFG, he⟩ :=

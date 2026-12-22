@@ -33,6 +33,11 @@ boundary radial values, $H^2$ norm and reproducing property, and norm-density of
   identity $\langle k_w^*, f^* \rangle_{L^2} = f(w)$.
 - `Complex.DiskHardySpace.dense_span_cauchyKernel`: norm-density of the linear span of
   Cauchy kernels in `DiskHardySpace p` ($1 \le p < \infty$).
+
+## References
+
+* Javad Mashreghi, William Verreault, *Nonlinear expansions in reproducing kernel Hilbert
+  spaces*, arXiv:2310.01269 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,13 +180,13 @@ theorem taylorCoeffCLM_cauchyKernel (p : ℝ) [Fact (1 ≤ p)] (n : ℕ) {w : �
 $L^p(\mathbb{T})$. -/
 theorem hasSum_boundaryLp_cauchyKernel (p : ℝ) [Fact (1 ≤ p)] {w : ℂ}
     (hw : w ∈ Metric.ball (0 : ℂ) 1) :
-    HasSum (fun n : ℕ ↦ (star w) ^ n • fourierLp (T := 1) (ENNReal.ofReal p) (n : ℤ))
+    HasSum (fun n : ℕ ↦ (star w) ^ n • AddCircle.fourierLp (T := 1) (ENNReal.ofReal p) (n : ℤ))
       (boundaryLp p (cauchyKernel p w hw)) := by
   have h := (hasSum_cauchyKernel p hw).map (boundaryLp p).toContinuousLinearMap
     (boundaryLp p).continuous
   refine h.congr_fun fun n ↦ Eq.symm ?_
   change (boundaryLp p) ((star w) ^ n • monomial p n) =
-    (star w) ^ n • fourierLp (T := 1) (ENNReal.ofReal p) (n : ℤ)
+    (star w) ^ n • AddCircle.fourierLp (T := 1) (ENNReal.ofReal p) (n : ℤ)
   rw [map_smul, boundaryLp_monomial]; rfl
 
 /-- Almost-everywhere radial boundary value of `cauchyKernel p w hw` on $\mathbb{T}$. -/
@@ -351,11 +356,12 @@ theorem integral_star_boundaryLp_cauchyKernel_two {w : ℂ} (hw : w ∈ Metric.b
       rw [MeasureTheory.L2.inner_def, boundaryLp_monomial, ← integral_boundaryLp_mul_star_fourier,
         Complex.star_def, ← integral_conj]
       refine integral_congr_ae ?_
-      have hfour : (fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
-          unitCircleMeasure] ⇑(fourier (T := 1) (n : ℤ)) := by
+      have hfour : (AddCircle.fourierLp (T :=
+          1) (ENNReal.ofReal 2) (n : ℤ) : AddCircle (1 : ℝ) → ℂ) =ᵐ[
+          unitCircleMeasure] ⇑(AddCircle.fourier (T := 1) (n : ℤ)) := by
         rw [unitCircleMeasure_def]
-        exact coeFn_fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ)
-      have hmem_four : MemLp ((fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ) :
+        exact AddCircle.coeFn_fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ)
+      have hmem_four : MemLp ((AddCircle.fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ) :
           Lp ℂ (ENNReal.ofReal 2) unitCircleMeasure) : AddCircle (1 : ℝ) → ℂ) 2
           unitCircleMeasure :=
         (Lp.memLp _).mono_exponent heq_p.le
@@ -363,9 +369,9 @@ theorem integral_star_boundaryLp_cauchyKernel_two {w : ℂ} (hw : w ∈ Metric.b
         MemLp.coeFn_toLp hmem_four, hfour] with θ h1 h2 h3
       have h1' : (toL2 (boundaryLp 2 f) : AddCircle (1 : ℝ) → ℂ) θ =
           (boundaryLp 2 f : AddCircle (1 : ℝ) → ℂ) θ := h1
-      have h2' : (toL2 (fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ)) :
+      have h2' : (toL2 (AddCircle.fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ)) :
           AddCircle (1 : ℝ) → ℂ) θ =
-          (fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ) : AddCircle (1 : ℝ) → ℂ) θ := h2
+          (AddCircle.fourierLp (T := 1) (ENNReal.ofReal 2) (n : ℤ) : AddCircle (1 : ℝ) → ℂ) θ := h2
       rw [h1', h2', h3, RCLike.inner_apply, starRingEnd_apply]
       simp only [Complex.star_def, map_mul, starRingEnd_self_apply, mul_comm]
     rw [hLn, star_mul, star_pow, mul_comm]
@@ -376,39 +382,41 @@ theorem integral_star_boundaryLp_cauchyKernel_two {w : ℂ} (hw : w ∈ Metric.b
   exact star_injective heq_star
 
 private lemma fourier_pow_nat (m : ℤ) (k : ℕ) (θ : AddCircle (1 : ℝ)) :
-    (fourier (T := 1) m θ : ℂ) ^ k = (fourier (T := 1) ((k : ℤ) * m) θ : ℂ) := by
+    (AddCircle.fourier (T := 1) m θ : ℂ) ^ k = (AddCircle.fourier (T :=
+        1) ((k : ℤ) * m) θ : ℂ) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ, ih, ← fourier_add]
+    rw [pow_succ, ih, ← AddCircle.fourier_add]
     congr 2; push_cast; ring
 
 private lemma circleChar_pow_mul_half_star_pow (m k : ℕ) (θ : AddCircle (1 : ℝ)) :
-    (1 / 2 : ℂ) ^ k * (fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) =
+    (1 / 2 : ℂ) ^ k * (AddCircle.fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) =
       circleChar θ ^ m * (star (((1 / 2 : ℝ) : ℂ) * circleChar θ)) ^ k := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   have hsc : star (((1 / 2 : ℝ) : ℂ)) = (1 / 2 : ℂ) := by simp
-  have hfc : star (circleChar θ) = (fourier (T := 1) (-1 : ℤ) θ : ℂ) := by
-    rw [circleChar_def, Complex.star_def, ← fourier_neg]
+  have hfc : star (circleChar θ) = (AddCircle.fourier (T := 1) (-1 : ℤ) θ : ℂ) := by
+    rw [circleChar_def, Complex.star_def, ← AddCircle.fourier_neg]
   rw [star_mul, hsc, hfc, mul_pow, circleChar_pow, fourier_pow_nat]
-  have hadd : (fourier (T := 1) (m : ℤ) θ : ℂ) *
-      (fourier (T := 1) ((k : ℤ) * (-1)) θ : ℂ) =
-      (fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) := by
-    rw [← fourier_add]; congr 2; omega
+  have hadd : (AddCircle.fourier (T := 1) (m : ℤ) θ : ℂ) *
+      (AddCircle.fourier (T := 1) ((k : ℤ) * (-1)) θ : ℂ) =
+      (AddCircle.fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) := by
+    rw [← AddCircle.fourier_add]; congr 2; omega
   rw [← hadd]; ring
 
 private lemma integral_fourier_nat_sub_eq (m k : ℕ) :
-    ∫ θ : AddCircle (1 : ℝ), (fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) ∂unitCircleMeasure =
+    ∫ θ : AddCircle (1 : ℝ), (AddCircle.fourier (T :=
+        1) ((m : ℤ) - (k : ℤ)) θ : ℂ) ∂unitCircleMeasure =
       if k = m then 1 else 0 := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   rw [unitCircleMeasure_def]
   by_cases hkm : k = m
-  · subst hkm; simp [MeasureTheory.probReal_univ]
-  · have hc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-((m : ℤ) - (k : ℤ)))
+  · subst hkm; simp
+  · have hc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-((m : ℤ) - (k : ℤ)))
     rw [Pi.single_eq_of_ne (by omega)] at hc
-    have h0 : ∫ θ : AddCircle (1 : ℝ), (fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ)
+    have h0 : ∫ θ : AddCircle (1 : ℝ), (AddCircle.fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ)
         ∂AddCircle.haarAddCircle = 0 := by
-      simpa [fourierCoeff, fourier_neg, smul_eq_mul] using hc
+      simpa [AddCircle.fourierCoeff, AddCircle.fourier_neg, smul_eq_mul] using hc
     rw [ite_eq_right_iff.mpr fun h ↦ absurd h hkm, h0]
 
 /-- **Norm-density of Cauchy kernels**: the complex linear span of `{k_w : w ∈ ball 0 1}` is
@@ -439,21 +447,21 @@ theorem dense_span_cauchyKernel (p : ℝ) [Fact (1 ≤ p)] :
       norm_num
     let term : ℕ → AddCircle (1 : ℝ) → ℂ := fun k θ ↦
       ((1 / 2 : ℂ) ^ k * Λ (monomial p k)) *
-        (fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ)
+        (AddCircle.fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ)
     have htsum_zero : ∀ θ : AddCircle (1 : ℝ), ∑' k : ℕ, term k θ = 0 := fun θ ↦ by
       have hterm_eq : (fun k : ℕ ↦ term k θ) =
           fun k : ℕ ↦ (circleChar θ ^ m) * ((star (w θ)) ^ k * Λ (monomial p k)) :=
         funext fun k ↦ by
           change (1 / 2 : ℂ) ^ k * Λ (monomial p k) *
-              (fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) = _
+              (AddCircle.fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) = _
           rw [mul_right_comm ((1 / 2 : ℂ) ^ k), circleChar_pow_mul_half_star_pow]
           dsimp [w]; ring
       rw [hterm_eq, tsum_mul_left, hΛ_sum (hw_mem θ), mul_zero]
     have hnorm_le : ∀ k θ, ‖term k θ‖ ≤ (1 / 2 : ℝ) ^ k := fun k θ ↦ by
       change ‖(1 / 2 : ℂ) ^ k * Λ (monomial p k) *
-          (fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ)‖ ≤ _
-      have hfnorm : ‖(fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ)‖ = 1 := by
-        rw [fourier_apply, Circle.norm_coe]
+          (AddCircle.fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ)‖ ≤ _
+      have hfnorm : ‖(AddCircle.fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ)‖ = 1 := by
+        rw [AddCircle.fourier_apply, Circle.norm_coe]
       rw [norm_mul, norm_mul, norm_pow, show ‖(1 / 2 : ℂ)‖ = (1 / 2 : ℝ) by norm_num,
         hfnorm, mul_one]
       have hΛm : ‖Λ (monomial p k)‖ ≤ 1 := by
@@ -478,7 +486,8 @@ theorem dense_span_cauchyKernel (p : ℝ) [Fact (1 ≤ p)] :
     have hint_tsum : ∫ θ : AddCircle (1 : ℝ), (∑' k : ℕ, term k θ) ∂unitCircleMeasure =
         ∑' k : ℕ, ∫ θ : AddCircle (1 : ℝ), term k θ ∂unitCircleMeasure :=
       integral_tsum
-        (fun k ↦ (continuous_const.mul (fourier (T := 1) _).continuous).aestronglyMeasurable)
+        (fun k ↦ (continuous_const.mul (AddCircle.fourier (T :=
+            1) _).continuous).aestronglyMeasurable)
         hsum_enorm
     have h0_sum : ∑' k : ℕ, ∫ θ : AddCircle (1 : ℝ), term k θ ∂unitCircleMeasure = 0 := by
       rw [← hint_tsum]
@@ -486,7 +495,7 @@ theorem dense_span_cauchyKernel (p : ℝ) [Fact (1 ≤ p)] :
     have hsingle : ∀ k : ℕ, ∫ θ : AddCircle (1 : ℝ), term k θ ∂unitCircleMeasure =
         if k = m then (1 / 2 : ℂ) ^ m * Λ (monomial p m) else 0 := fun k ↦ by
       change ∫ θ : AddCircle (1 : ℝ), ((1 / 2 : ℂ) ^ k * Λ (monomial p k)) *
-          (fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) ∂unitCircleMeasure = _
+          (AddCircle.fourier (T := 1) ((m : ℤ) - (k : ℤ)) θ : ℂ) ∂unitCircleMeasure = _
       rw [integral_const_mul, integral_fourier_nat_sub_eq]
       split_ifs with hkm
       · subst hkm; rw [mul_one]

@@ -40,6 +40,11 @@ symmetry for the sum of two orthogonal projections:
 * `ContinuousLinearMap.eq_zero_of_isSelfAdjoint_of_spectrum_subset_zero`
 * `ContinuousLinearMap.mem_spectrum_add_of_isStarProjection`
 * `ContinuousLinearMap.two_sub_mem_spectrum_add_of_isStarProjection`
+
+## References
+
+* Minbo Gao, Zhengfeng Ji, Chenghua Liu, *Quantum Behaviors Are Not Semialgebraic*,
+  arXiv:2609.18865 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

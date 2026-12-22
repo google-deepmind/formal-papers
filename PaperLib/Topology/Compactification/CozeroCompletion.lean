@@ -53,6 +53,8 @@ subsets of a topological space `X` and proves Bezhanishvili's characterization o
 * P. T. Johnstone, *Stone Spaces*, Cambridge University Press, 1982 (ISBN `0-521-23893-5`).
 
 All proofs use only standard Lean axioms.
+* Klaas Pieter Hart, *An Infinite Library*, arXiv:2508.13325 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -88,7 +90,7 @@ theorem cozeroOpens_def :
   rfl
 
 instance instCoeOutCozeroOpens : CoeOut (CozeroOpens X) (Opens X) where
-  coe U := U.1
+  coe U := U.val
 
 @[ext]
 theorem CozeroOpens.ext {U V : CozeroOpens X} (h : (U : Opens X) = V) : U = V :=
@@ -101,11 +103,11 @@ instance instDistribLatticeCozeroOpens : DistribLattice (CozeroOpens X) where
   le_trans _ _ _ h₁ h₂ := h₁.trans h₂
   lt_iff_le_not_ge _ _ := lt_iff_le_not_ge
   le_antisymm _ _ h₁ h₂ := CozeroOpens.ext (le_antisymm h₁ h₂)
-  sup U V := ⟨(U : Opens X) ⊔ V, union_mem_cozeroSets U.2 V.2⟩
+  sup U V := ⟨(U : Opens X) ⊔ V, union_mem_cozeroSets U.property V.property⟩
   le_sup_left _ _ := le_sup_left
   le_sup_right _ _ := le_sup_right
   sup_le _ _ _ h₁ h₂ := sup_le h₁ h₂
-  inf U V := ⟨(U : Opens X) ⊓ V, inter_mem_cozeroSets U.2 V.2⟩
+  inf U V := ⟨(U : Opens X) ⊓ V, inter_mem_cozeroSets U.property V.property⟩
   inf_le_left _ _ := inf_le_left
   inf_le_right _ _ := inf_le_right
   le_inf _ _ _ h₁ h₂ := le_inf h₁ h₂
@@ -113,9 +115,9 @@ instance instDistribLatticeCozeroOpens : DistribLattice (CozeroOpens X) where
 
 instance instBoundedOrderCozeroOpens : BoundedOrder (CozeroOpens X) where
   bot := ⟨⊥, mem_cozeroSets_of_isClopen isClopen_empty⟩
-  bot_le U := @bot_le (Opens X) _ _ U.1
+  bot_le U := @bot_le (Opens X) _ _ U.val
   top := ⟨⊤, mem_cozeroSets_of_isClopen isClopen_univ⟩
-  le_top U := @le_top (Opens X) _ _ U.1
+  le_top U := @le_top (Opens X) _ _ U.val
 
 instance instInhabitedCozeroOpens : Inhabited (CozeroOpens X) :=
   ⟨⊥⟩
@@ -388,7 +390,7 @@ theorem cozeroOpens_supDense_iff_completelyRegularSpace :
       exact hxK
     rw [Opens.coe_sSup, Set.mem_iUnion₂] at hxU
     rcases hxU with ⟨V, ⟨C, rfl, hCU⟩, hxC⟩
-    rcases mem_cozeroSets_iff_exists_unitInterval.mp C.2 with ⟨g, hg⟩
+    rcases mem_cozeroSets_iff_exists_unitInterval.mp C.property with ⟨g, hg⟩
     have hgx : g x ≠ 0 := show x ∈ {y | g y ≠ 0} from hg ▸ hxC
     have hgx_pos : (0 : ℝ) < (g x : ℝ) :=
       lt_of_le_of_ne (unitInterval.nonneg (g x)) (Ne.symm (Subtype.coe_ne_coe.mpr hgx))
@@ -398,7 +400,7 @@ theorem cozeroOpens_supDense_iff_completelyRegularSpace :
         max_le zero_le_one (sub_le_self 1 (div_nonneg (unitInterval.nonneg _) hgx_pos.le))⟩
     refine ⟨f, Continuous.subtype_mk
       (continuous_const.max (continuous_const.sub
-        ((continuous_subtype_val.comp g.continuous).div_const _))) _, ?_, fun y hyK ↦ ?_⟩
+        ((continuous_subtypeVal.comp g.continuous).div_const _))) _, ?_, fun y hyK ↦ ?_⟩
     · ext
       simp [f, div_self hgx_pos.ne']
     · have hyC : y ∉ ((C : Opens X) : Set X) := fun hyC ↦ hCU hyC hyK
@@ -486,7 +488,7 @@ theorem singleton_mem_zeroSets_of_cozeroOpens_infDense [T1Space X]
       intro hEq
       apply hxZero
       rw [← hEq, ← compl_mem_cozeroSets_iff, compl_compl]
-      exact C.2
+      exact C.property
     have hEmpty : ((C : Opens X) : Set X)ᶜ = ∅ :=
       (Set.subset_singleton_iff_eq.mp hSub).resolve_right hNe
     ext y
@@ -547,7 +549,7 @@ theorem isCanonicalDMCompletionOfCozero_iff_closure_singleton_zeroSets :
         have hEq : ((C : Opens X) : Set X)ᶜ = closure ({x} : Set X) :=
           Set.Subset.antisymm hSub hClosSub
         rw [← hEq, ← compl_mem_cozeroSets_iff, compl_compl]
-        exact C.2
+        exact C.property
       have hxC : x ∈ ((C : Opens X) : Set X) := not_not.mp hxNotMem
       have hClosSubC : closure ({x} : Set X) ⊆ ((C : Opens X) : Set X) :=
         closure_singleton_subset_of_isOpen (C : Opens X).isOpen hxC

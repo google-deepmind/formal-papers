@@ -47,6 +47,12 @@ skew-Hermitian witness.
   `NumericalAnalysis.norm_exp_sub_strangThreeStep_le_of_skew`,
   `NumericalAnalysis.norm_exp_sub_yoshidaThreeStep_le_of_skew`.
 * `NumericalAnalysis.trotterThreeStep_noncomm_witness`.
+
+## References
+
+* Guannan Chen, Mohammadali Foroozandeh, Chris Budd, Pranav Singh, *Quantum simulation of
+  highly-oscillatory many-body Hamiltonians for near-term devices*, arXiv:2312.08310 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -401,13 +407,13 @@ private lemma sum_antidiagonal_pow_div_factorial (r s : ℝ) (n : ℕ) :
 
 private lemma exp_three_lt_25 : Real.exp 3 < 25 := by
   have h1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
-  have h3 : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+  have h3 : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [h3]
   exact (pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by norm_num)).trans (by norm_num)
 
 private lemma exp_fourteen_lt : Real.exp 14 < 1250000 := by
   have h1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
-  have h14 : Real.exp 14 = (Real.exp 1) ^ 14 := by rw [← Real.exp_nat_mul]; norm_num
+  have h14 : Real.exp 14 = (Real.exp 1) ^ 14 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [h14]
   exact (pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by norm_num)).trans (by norm_num)
 

@@ -43,6 +43,11 @@ one-dimensional leaves.
   `AlgebraValuation.ncard_gradedLevel_seriesSemigroup_eq_finrank`,
   `AlgebraValuation.finite_and_ncard_gradedLevel_seriesSemigroup_eq_finrank`,
   `AlgebraValuation.seriesSemigroup_mono`.
+
+## References
+
+* Alexey Yashunsky, Dmitrii Tabalin, *Value distributions for read-once polynomials on finite
+  fields*, arXiv:2608.00081 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

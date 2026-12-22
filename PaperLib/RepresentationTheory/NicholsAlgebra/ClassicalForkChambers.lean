@@ -34,6 +34,8 @@ root bases whose permutation orbits close under Lusztig–Heckenberger reflectio
   Invent. Math. **164** (2006), 175–188.
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124, Table C, Rows 7–10.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,18 +64,18 @@ private def evenSumSubgroup (m : ℕ) : AddSubgroup (Fin m → ℤ) where
   neg_mem' {x} hx := by
     change Even (∑ a : Fin m, -x a); rw [Finset.sum_neg_distrib]; exact hx.neg
 
-private def halfSum {m : ℕ} (x : evenSumSubgroup m) : ℤ := (∑ a : Fin m, x.1 a) / 2
+private def halfSum {m : ℕ} (x : evenSumSubgroup m) : ℤ := (∑ a : Fin m, x.val a) / 2
 
 private lemma two_mul_halfSum {m : ℕ} (x : evenSumSubgroup m) :
-    2 * halfSum x = ∑ a : Fin m, x.1 a := by
-  rcases x.2 with ⟨k, hk⟩; have hsum : ∑ a : Fin m, x.1 a = 2 * k := by omega
+    2 * halfSum x = ∑ a : Fin m, x.val a := by
+  rcases x.property with ⟨k, hk⟩; have hsum : ∑ a : Fin m, x.val a = 2 * k := by omega
   simp only [halfSum, hsum]; omega
 
 private lemma halfSum_add {m : ℕ} (x y : evenSumSubgroup m) :
     halfSum (x + y) = halfSum x + halfSum y := by
   have h1 := two_mul_halfSum (x + y); have h2 := two_mul_halfSum x; have h3 := two_mul_halfSum y
-  have h4 : ∑ a : Fin m, (x + y).1 a = (∑ a : Fin m, x.1 a) + ∑ a : Fin m, y.1 a := by
-    simpa using Finset.sum_add_distrib (f := x.1) (g := y.1)
+  have h4 : ∑ a : Fin m, (x + y).val a = (∑ a : Fin m, x.val a) + ∑ a : Fin m, y.val a := by
+    simpa using Finset.sum_add_distrib (f := x.val) (g := y.val)
   omega
 
 private def evenBox (m : ℕ) : Set (evenSumSubgroup m) :=
@@ -83,9 +85,9 @@ private lemma evenBox_finite (m : ℕ) : (evenBox m).Finite :=
   (Set.Finite.pi fun _ ↦ by simp).preimage Subtype.val_injective.injOn
 
 private lemma mem_evenBox_of_bounds {m : ℕ} {x : evenSumSubgroup m}
-    (hx : ∀ a : Fin m, -2 ≤ x.1 a ∧ x.1 a ≤ 2) : x ∈ evenBox m := by
+    (hx : ∀ a : Fin m, -2 ≤ x.val a ∧ x.val a ≤ 2) : x ∈ evenBox m := by
   intro a _; have ⟨h1, h2⟩ := hx a
-  change x.1 a = -2 ∨ x.1 a = -1 ∨ x.1 a = 0 ∨ x.1 a = 1 ∨ x.1 a = 2; omega
+  change x.val a = -2 ∨ x.val a = -1 ∨ x.val a = 0 ∨ x.val a = 1 ∨ x.val a = 2; omega
 
 private def signInt (b : Bool) : ℤ := if b then -1 else 1
 
@@ -98,14 +100,14 @@ private lemma signInt_not (b : Bool) : signInt (!b) = -signInt b := by cases b <
 private lemma signInt_mul_self (b : Bool) : signInt b * signInt b = 1 := by cases b <;> rfl
 
 private def cdForm {m : ℕ} (s : Fin m → Bool) (x y : evenSumSubgroup m) : ℤ :=
-  -(∑ a : Fin m, if s a then x.1 a * y.1 a else 0) + 2 * halfSum x * halfSum y -
-    ∑ a : Fin m, ∑ b : Fin m, if a < b then x.1 a * y.1 b else 0
+  -(∑ a : Fin m, if s a then x.val a * y.val a else 0) + 2 * halfSum x * halfSum y -
+    ∑ a : Fin m, ∑ b : Fin m, if a < b then x.val a * y.val b else 0
 
 private def cdSign {m : ℕ} (s : Fin m → Bool) (x y : evenSumSubgroup m) : ℤ :=
-  (∑ a : Fin m, if s a then x.1 a else 0) * (∑ b : Fin m, if s b then y.1 b else 0)
+  (∑ a : Fin m, if s a then x.val a else 0) * (∑ b : Fin m, if s b then y.val b else 0)
 
 private def cdDot {m : ℕ} (s : Fin m → Bool) (x y : evenSumSubgroup m) : ℤ :=
-  ∑ a : Fin m, signInt (s a) * (x.1 a * y.1 a)
+  ∑ a : Fin m, signInt (s a) * (x.val a * y.val a)
 
 private lemma sum_ite_add {ι : Type*} [Fintype ι] (p : ι → Prop) [DecidablePred p] (f g : ι → ℤ) :
     (∑ a, if p a then f a + g a else 0) =
@@ -114,24 +116,26 @@ private lemma sum_ite_add {ι : Type*} [Fintype ι] (p : ι → Prop) [Decidable
 
 private lemma cdForm_add_left {m : ℕ} (s : Fin m → Bool) (x y z : evenSumSubgroup m) :
     cdForm s (x + y) z = cdForm s x z + cdForm s y z := by
-  have h1 : (∑ a : Fin m, if s a then (x.1 a + y.1 a) * z.1 a else 0) =
-      (∑ a : Fin m, if s a then x.1 a * z.1 a else 0) +
-      (∑ a : Fin m, if s a then y.1 a * z.1 a else 0) := by simp_rw [add_mul]; exact sum_ite_add ..
-  have h2 : (∑ a : Fin m, ∑ b : Fin m, if a < b then (x.1 a + y.1 a) * z.1 b else 0) =
-      (∑ a : Fin m, ∑ b : Fin m, if a < b then x.1 a * z.1 b else 0) +
-      (∑ a : Fin m, ∑ b : Fin m, if a < b then y.1 a * z.1 b else 0) := by
+  have h1 : (∑ a : Fin m, if s a then (x.val a + y.val a) * z.val a else 0) =
+      (∑ a : Fin m, if s a then x.val a * z.val a else 0) +
+      (∑ a : Fin m, if s a then y.val a * z.val a else 0) := by
+          simp_rw [add_mul]; exact sum_ite_add ..
+  have h2 : (∑ a : Fin m, ∑ b : Fin m, if a < b then (x.val a + y.val a) * z.val b else 0) =
+      (∑ a : Fin m, ∑ b : Fin m, if a < b then x.val a * z.val b else 0) +
+      (∑ a : Fin m, ∑ b : Fin m, if a < b then y.val a * z.val b else 0) := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun a _ ↦ by simp_rw [add_mul]; exact sum_ite_add ..
   simp only [cdForm, AddSubgroup.coe_add, Pi.add_apply, halfSum_add, h1, h2]; ring
 
 private lemma cdForm_add_right {m : ℕ} (s : Fin m → Bool) (x y z : evenSumSubgroup m) :
     cdForm s x (y + z) = cdForm s x y + cdForm s x z := by
-  have h1 : (∑ a : Fin m, if s a then x.1 a * (y.1 a + z.1 a) else 0) =
-      (∑ a : Fin m, if s a then x.1 a * y.1 a else 0) +
-      (∑ a : Fin m, if s a then x.1 a * z.1 a else 0) := by simp_rw [mul_add]; exact sum_ite_add ..
-  have h2 : (∑ a : Fin m, ∑ b : Fin m, if a < b then x.1 a * (y.1 b + z.1 b) else 0) =
-      (∑ a : Fin m, ∑ b : Fin m, if a < b then x.1 a * y.1 b else 0) +
-      (∑ a : Fin m, ∑ b : Fin m, if a < b then x.1 a * z.1 b else 0) := by
+  have h1 : (∑ a : Fin m, if s a then x.val a * (y.val a + z.val a) else 0) =
+      (∑ a : Fin m, if s a then x.val a * y.val a else 0) +
+      (∑ a : Fin m, if s a then x.val a * z.val a else 0) := by
+          simp_rw [mul_add]; exact sum_ite_add ..
+  have h2 : (∑ a : Fin m, ∑ b : Fin m, if a < b then x.val a * (y.val b + z.val b) else 0) =
+      (∑ a : Fin m, ∑ b : Fin m, if a < b then x.val a * y.val b else 0) +
+      (∑ a : Fin m, ∑ b : Fin m, if a < b then x.val a * z.val b else 0) := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun a _ ↦ by simp_rw [mul_add]; exact sum_ite_add ..
   simp only [cdForm, AddSubgroup.coe_add, Pi.add_apply, halfSum_add, h1, h2]; ring
@@ -146,30 +150,31 @@ private lemma cdSign_add_right {m : ℕ} (s : Fin m → Bool) (x y z : evenSumSu
 
 private lemma cdForm_add_symm {m : ℕ} (s : Fin m → Bool) (x y : evenSumSubgroup m) :
     cdForm s x y + cdForm s y x = cdDot s x y := by
-  have hprod : 4 * halfSum x * halfSum y = ∑ a : Fin m, ∑ b : Fin m, x.1 a * y.1 b := by
+  have hprod : 4 * halfSum x * halfSum y = ∑ a : Fin m, ∑ b : Fin m, x.val a * y.val b := by
     calc 4 * halfSum x * halfSum y = (2 * halfSum x) * (2 * halfSum y) := by ring
-      _ = (∑ a : Fin m, x.1 a) * (∑ b : Fin m, y.1 b) := by rw [two_mul_halfSum, two_mul_halfSum]
-      _ = ∑ a : Fin m, ∑ b : Fin m, x.1 a * y.1 b := by
+      _ = (∑ a : Fin m, x.val a) * (∑ b : Fin m, y.val b) := by
+          rw [two_mul_halfSum, two_mul_halfSum]
+      _ = ∑ a : Fin m, ∑ b : Fin m, x.val a * y.val b := by
           rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun a _ ↦ by rw [Finset.mul_sum]
-  have hswap : (∑ a : Fin m, ∑ b : Fin m, if a < b then y.1 a * x.1 b else 0) =
-      ∑ a : Fin m, ∑ b : Fin m, if b < a then x.1 a * y.1 b else 0 := by
+  have hswap : (∑ a : Fin m, ∑ b : Fin m, if a < b then y.val a * x.val b else 0) =
+      ∑ a : Fin m, ∑ b : Fin m, if b < a then x.val a * y.val b else 0 := by
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by split_ifs <;> ring
-  have hdiag : (∑ a : Fin m, ∑ b : Fin m, x.1 a * y.1 b) -
-      (∑ a : Fin m, ∑ b : Fin m, if a < b then x.1 a * y.1 b else 0) -
-      (∑ a : Fin m, ∑ b : Fin m, if b < a then x.1 a * y.1 b else 0) =
-      ∑ a : Fin m, x.1 a * y.1 a := by
+  have hdiag : (∑ a : Fin m, ∑ b : Fin m, x.val a * y.val b) -
+      (∑ a : Fin m, ∑ b : Fin m, if a < b then x.val a * y.val b else 0) -
+      (∑ a : Fin m, ∑ b : Fin m, if b < a then x.val a * y.val b else 0) =
+      ∑ a : Fin m, x.val a * y.val a := by
     rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.sum_eq_single a]
     · simp
     · intro b _ hba; rcases lt_or_gt_of_ne hba with h | h <;> simp [h, not_lt.mpr h.le]
     · intro ha; exact absurd (Finset.mem_univ a) ha
-  have hcomm : (∑ a : Fin m, if s a then y.1 a * x.1 a else 0) =
-      ∑ a : Fin m, if s a then x.1 a * y.1 a else 0 :=
+  have hcomm : (∑ a : Fin m, if s a then y.val a * x.val a else 0) =
+      ∑ a : Fin m, if s a then x.val a * y.val a else 0 :=
     Finset.sum_congr rfl fun a _ ↦ by split_ifs <;> ring
-  have hdot : (∑ a : Fin m, x.1 a * y.1 a) -
-      2 * (∑ a : Fin m, if s a then x.1 a * y.1 a else 0) = cdDot s x y := by
+  have hdot : (∑ a : Fin m, x.val a * y.val a) -
+      2 * (∑ a : Fin m, if s a then x.val a * y.val a else 0) = cdDot s x y := by
     rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun a _ ↦ ?_; cases s a; · simp [signInt]
     · simp [signInt]; ring
@@ -229,11 +234,11 @@ private def rootDouble {m : ℕ} (a : Fin m) (sa : Bool) : evenSumSubgroup m :=
 section RootAlgebra
 variable {m : ℕ}
 private lemma rootPair_apply (a b : Fin m) (sa sb : Bool) (k : Fin m) :
-    (rootPair a b sa sb).1 k =
+    (rootPair a b sa sb).val k =
       (if k = a then signInt sa else 0) + (if k = b then signInt sb else 0) := rfl
 
 private lemma rootDouble_apply (a : Fin m) (sa : Bool) (k : Fin m) :
-    (rootDouble a sa).1 k = if k = a then 2 * signInt sa else 0 := rfl
+    (rootDouble a sa).val k = if k = a then 2 * signInt sa else 0 := rfl
 
 private lemma rootPair_mem_evenBox (a b : Fin m) (sa sb : Bool) :
     rootPair a b sa sb ∈ evenBox m := mem_evenBox_of_bounds fun k ↦ by
@@ -302,7 +307,7 @@ private lemma cdDot_rootPair_rootPair {m : ℕ} (s : Fin m → Bool)
       (if b = d then signInt (s b) * (signInt sb * signInt sd) else 0) := by
   unfold cdDot
   have hrew : ∀ k : Fin m,
-      signInt (s k) * ((rootPair a b sa sb).1 k * (rootPair c d sc sd).1 k) =
+      signInt (s k) * ((rootPair a b sa sb).val k * (rootPair c d sc sd).val k) =
       signInt (s k) * ((if k = a then signInt sa else 0) * (if k = c then signInt sc else 0)) +
       signInt (s k) * ((if k = a then signInt sa else 0) * (if k = d then signInt sd else 0)) +
       signInt (s k) * ((if k = b then signInt sb else 0) * (if k = c then signInt sc else 0)) +
@@ -317,7 +322,7 @@ private lemma cdDot_rootPair_rootDouble {m : ℕ} (s : Fin m → Bool)
       (if b = c then signInt (s b) * (signInt sb * (2 * signInt sc)) else 0) := by
   unfold cdDot
   have hrew : ∀ k : Fin m,
-      signInt (s k) * ((rootPair a b sa sb).1 k * (rootDouble c sc).1 k) =
+      signInt (s k) * ((rootPair a b sa sb).val k * (rootDouble c sc).val k) =
       signInt (s k) * ((if k = a then signInt sa else 0) * (if k = c then 2 * signInt sc else 0)) +
       signInt (s k) * ((if k = b then signInt sb else 0) * (if k = c then 2 * signInt sc else 0)) :=
     fun k ↦ by rw [rootPair_apply, rootDouble_apply]; ring
@@ -362,9 +367,9 @@ private lemma cdBichar_rootPair_self {K : Type*} [CommRing K] {m : ℕ} (q : Kˣ
   have h2f : 2 * cdForm s (rootPair a b sa sb) (rootPair a b sa sb) =
       signInt (s a) + signInt (s b) := by
     have := cdForm_add_symm s (rootPair a b sa sb) (rootPair a b sa sb); omega
-  have hsum : (∑ k : Fin m, if s k then (rootPair a b sa sb).1 k else 0) =
+  have hsum : (∑ k : Fin m, if s k then (rootPair a b sa sb).val k else 0) =
       (if s a then signInt sa else 0) + (if s b then signInt sb else 0) := by
-    have hsplit : ∀ k : Fin m, (if s k then (rootPair a b sa sb).1 k else 0) =
+    have hsplit : ∀ k : Fin m, (if s k then (rootPair a b sa sb).val k else 0) =
         (if k = a then (if s a then signInt sa else 0) else 0) +
         (if k = b then (if s b then signInt sb else 0) else 0) := fun k ↦ by
       rw [rootPair_apply]; by_cases hka : k = a
@@ -400,7 +405,7 @@ private lemma cdBichar_rootDouble_self {K : Type*} [CommRing K] {m : ℕ} (q : K
     · intro ha; exact absurd (Finset.mem_univ a) ha
   have hf : cdForm s (rootDouble a sa) (rootDouble a sa) = 2 * signInt (s a) := by
     have := cdForm_add_symm s (rootDouble a sa) (rootDouble a sa); omega
-  have hsum : (∑ k : Fin m, if s k then (rootDouble a sa).1 k else 0) =
+  have hsum : (∑ k : Fin m, if s k then (rootDouble a sa).val k else 0) =
       if s a then 2 * signInt sa else 0 := by
     rw [Finset.sum_eq_single a]; · rw [rootDouble_apply]; simp
     · intro k _ hka; rw [rootDouble_apply]; simp [hka]
@@ -433,31 +438,31 @@ private def idxPen {m : ℕ} (hm : 3 ≤ m) : Fin m := ⟨m - 2, by omega⟩
 
 private def idxBr {m : ℕ} (hm : 3 ≤ m) : Fin m := ⟨m - 3, by omega⟩
 
-@[simp] private lemma idxLast_val {m : ℕ} (hm : 3 ≤ m) : (idxLast hm).1 = m - 1 := rfl
+@[simp] private lemma idxLast_val {m : ℕ} (hm : 3 ≤ m) : (idxLast hm).val = m - 1 := rfl
 
-@[simp] private lemma idxPen_val {m : ℕ} (hm : 3 ≤ m) : (idxPen hm).1 = m - 2 := rfl
+@[simp] private lemma idxPen_val {m : ℕ} (hm : 3 ≤ m) : (idxPen hm).val = m - 2 := rfl
 
-@[simp] private lemma idxBr_val {m : ℕ} (hm : 3 ≤ m) : (idxBr hm).1 = m - 3 := rfl
+@[simp] private lemma idxBr_val {m : ℕ} (hm : 3 ≤ m) : (idxBr hm).val = m - 3 := rfl
 
 private lemma idxPen_ne_idxLast {m : ℕ} (hm : 3 ≤ m) : idxPen hm ≠ idxLast hm := by
   simp [Fin.ext_iff]; omega
 
 private def cdChainBasis {m : ℕ} (hm : 3 ≤ m) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) :
     Fin m → evenSumSubgroup m := fun k ↦
-  if hk : k.1 < m - 1 then
-    rootPair (π k) (π ⟨k.1 + 1, by omega⟩) (τ k) (!(τ ⟨k.1 + 1, by omega⟩))
+  if hk : k.val < m - 1 then
+    rootPair (π k) (π ⟨k.val + 1, by omega⟩) (τ k) (!(τ ⟨k.val + 1, by omega⟩))
   else rootDouble (π (idxLast hm)) (τ (idxLast hm))
 
 private def cdForkBasis {m : ℕ} (hm : 3 ≤ m) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) :
     Fin m → evenSumSubgroup m := fun k ↦
-  if hk : k.1 < m - 1 then
-    rootPair (π k) (π ⟨k.1 + 1, by omega⟩) (τ k) (!(τ ⟨k.1 + 1, by omega⟩))
+  if hk : k.val < m - 1 then
+    rootPair (π k) (π ⟨k.val + 1, by omega⟩) (τ k) (!(τ ⟨k.val + 1, by omega⟩))
   else rootPair (π (idxPen hm)) (π (idxLast hm)) (τ (idxPen hm)) (τ (idxLast hm))
 
 section BasisAccessors
 variable {m : ℕ} (hm : 3 ≤ m) (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
-private lemma cdChainBasis_lt {k : Fin m} (hk : k.1 < m - 1) : cdChainBasis hm π τ k =
-    rootPair (π k) (π ⟨k.1 + 1, by omega⟩) (τ k) (!(τ ⟨k.1 + 1, by omega⟩)) := by
+private lemma cdChainBasis_lt {k : Fin m} (hk : k.val < m - 1) : cdChainBasis hm π τ k =
+    rootPair (π k) (π ⟨k.val + 1, by omega⟩) (τ k) (!(τ ⟨k.val + 1, by omega⟩)) := by
   simp [cdChainBasis, hk]
 
 private lemma cdChainBasis_last :
@@ -467,10 +472,10 @@ private lemma cdChainBasis_last :
 private lemma cdChainBasis_pen : cdChainBasis hm π τ (idxPen hm) =
     rootPair (π (idxPen hm)) (π (idxLast hm)) (τ (idxPen hm)) (!(τ (idxLast hm))) := by
   rw [cdChainBasis_lt hm π τ (by simp; omega),
-    show (⟨(idxPen hm).1 + 1, by simp; omega⟩ : Fin m) = idxLast hm from Fin.ext (by simp; omega)]
+    show (⟨(idxPen hm).val + 1, by simp; omega⟩ : Fin m) = idxLast hm from Fin.ext (by simp; omega)]
 
-private lemma cdForkBasis_lt {k : Fin m} (hk : k.1 < m - 1) : cdForkBasis hm π τ k =
-    rootPair (π k) (π ⟨k.1 + 1, by omega⟩) (τ k) (!(τ ⟨k.1 + 1, by omega⟩)) := by
+private lemma cdForkBasis_lt {k : Fin m} (hk : k.val < m - 1) : cdForkBasis hm π τ k =
+    rootPair (π k) (π ⟨k.val + 1, by omega⟩) (τ k) (!(τ ⟨k.val + 1, by omega⟩)) := by
   simp [cdForkBasis, hk]
 
 private lemma cdForkBasis_last : cdForkBasis hm π τ (idxLast hm) =
@@ -480,12 +485,12 @@ private lemma cdForkBasis_last : cdForkBasis hm π τ (idxLast hm) =
 private lemma cdForkBasis_pen : cdForkBasis hm π τ (idxPen hm) =
     rootPair (π (idxPen hm)) (π (idxLast hm)) (τ (idxPen hm)) (!(τ (idxLast hm))) := by
   rw [cdForkBasis_lt hm π τ (by simp; omega),
-    show (⟨(idxPen hm).1 + 1, by simp; omega⟩ : Fin m) = idxLast hm from Fin.ext (by simp; omega)]
+    show (⟨(idxPen hm).val + 1, by simp; omega⟩ : Fin m) = idxLast hm from Fin.ext (by simp; omega)]
 
 private lemma cdForkBasis_br : cdForkBasis hm π τ (idxBr hm) =
     rootPair (π (idxBr hm)) (π (idxPen hm)) (τ (idxBr hm)) (!(τ (idxPen hm))) := by
   rw [cdForkBasis_lt hm π τ (by simp; omega),
-    show (⟨(idxBr hm).1 + 1, by simp; omega⟩ : Fin m) = idxPen hm from Fin.ext (by simp; omega)]
+    show (⟨(idxBr hm).val + 1, by simp; omega⟩ : Fin m) = idxPen hm from Fin.ext (by simp; omega)]
 end BasisAccessors
 
 private lemma cdForkBasis_update_last {m : ℕ} (hm : 3 ≤ m) (π : Equiv.Perm (Fin m))
@@ -493,18 +498,18 @@ private lemma cdForkBasis_update_last {m : ℕ} (hm : 3 ≤ m) (π : Equiv.Perm 
     cdForkBasis hm π (Function.update τ (idxLast hm) (!(τ (idxLast hm)))) =
       cdForkBasis hm π τ ∘ Equiv.swap (idxPen hm) (idxLast hm) := by
   funext k; have hab := idxPen_ne_idxLast hm
-  by_cases hk : k.1 < m - 2
+  by_cases hk : k.val < m - 2
   · have hka : k ≠ idxPen hm := by simp [Fin.ext_iff]; omega
     have hkb : k ≠ idxLast hm := by simp [Fin.ext_iff]; omega
-    have hkn : (⟨k.1 + 1, by omega⟩ : Fin m) ≠ idxLast hm := by simp [Fin.ext_iff]; omega
+    have hkn : (⟨k.val + 1, by omega⟩ : Fin m) ≠ idxLast hm := by simp [Fin.ext_iff]; omega
     simp only [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne hka hkb,
-      cdForkBasis_lt hm _ _ (by omega : k.1 < m - 1), Function.update_of_ne hkb,
+      cdForkBasis_lt hm _ _ (by omega : k.val < m - 1), Function.update_of_ne hkb,
       Function.update_of_ne hkn]
   · by_cases hkeq : k = idxPen hm
     · subst hkeq; rw [Function.comp_apply, Equiv.swap_apply_left, cdForkBasis_pen, cdForkBasis_last]
       simp [Function.update_of_ne hab]
-    · have hkval : k.1 ≠ m - 2 := fun h ↦ hkeq (Fin.ext h)
-      have hkb : k = idxLast hm := Fin.ext (by have := k.2; simp; omega); subst hkb
+    · have hkval : k.val ≠ m - 2 := fun h ↦ hkeq (Fin.ext h)
+      have hkb : k = idxLast hm := Fin.ext (by have := k.isLt; simp; omega); subst hkb
       rw [Function.comp_apply, Equiv.swap_apply_right, cdForkBasis_last, cdForkBasis_pen]
       simp [Function.update_of_ne hab]
 
@@ -557,32 +562,32 @@ private lemma cartan_zero_of_dot_zero (q : Kˣ) (s : Fin m → Bool) (B : Fin m 
 
 private lemma prefix_cartan_of_lt {q : Kˣ} (hq : q ≠ 1) (s : Fin m → Bool) (π : Equiv.Perm (Fin m))
     (τ : Fin m → Bool) (B : Fin m → evenSumSubgroup m)
-    (hB_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      B k = rootPair (π k) (π ⟨k.1 + 1, by omega⟩) (τ k) (!(τ ⟨k.1 + 1, by omega⟩)))
-    {i j : Fin m} (hi : i.1 < m - 1) (hj : j.1 < m - 1) (hij : i ≠ j) :
+    (hB_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      B k = rootPair (π k) (π ⟨k.val + 1, by omega⟩) (τ k) (!(τ ⟨k.val + 1, by omega⟩)))
+    {i j : Fin m} (hi : i.val < m - 1) (hj : j.val < m - 1) (hij : i ≠ j) :
     IsAdmissibleAt (valMatrix (bicharMatrix (cdBichar q s) B)) i j ∧
       braidedCartanInt (valMatrix (bicharMatrix (cdBichar q s) B)) i j =
-        if j.1 = i.1 + 1 ∨ i.1 = j.1 + 1 then -1 else 0 := by
+        if j.val = i.val + 1 ∨ i.val = j.val + 1 then -1 else 0 := by
   have hBi := hB_lt i hi
-  have hab : π i ≠ π ⟨i.1 + 1, by omega⟩ := by simp [π.injective.eq_iff, Fin.ext_iff]
+  have hab : π i ≠ π ⟨i.val + 1, by omega⟩ := by simp [π.injective.eq_iff, Fin.ext_iff]
   have hdi : bicharMatrix (cdBichar q s) B i i ≠ 1 := by
     rw [bicharMatrix_eq, hBi, cdBichar_rootPair_self q s hab]
     split_ifs <;> [exact inv_ne_one.mpr hq; exact hq; exact neg_one_ne_one_units]
-  by_cases h1 : j.1 = i.1 + 1
+  by_cases h1 : j.val = i.val + 1
   · simp only [h1, true_or, ↓reduceIte]
     refine cartan_neg_one_of_rootPair hq s B hij hab _ _ hBi (Or.inr ?_)
-    rw [hBi, hB_lt j hj, show (⟨i.1 + 1, by omega⟩ : Fin m) = j from Fin.ext h1.symm]
+    rw [hBi, hB_lt j hj, show (⟨i.val + 1, by omega⟩ : Fin m) = j from Fin.ext h1.symm]
     exact cdDot_pair_adj s (π.injective.ne hij) (by simp [π.injective.eq_iff, Fin.ext_iff])
       (by simp [π.injective.eq_iff, Fin.ext_iff]; omega) _ _ _
-  · by_cases h2 : i.1 = j.1 + 1
+  · by_cases h2 : i.val = j.val + 1
     · simp only [h2, or_true, ↓reduceIte]
       refine cartan_neg_one_of_rootPair hq s B hij hab _ _ hBi (Or.inl ?_)
       rw [cdDot_comm, hBi, hB_lt j hj,
-        show (⟨j.1 + 1, by omega⟩ : Fin m) = i from Fin.ext h2.symm]
+        show (⟨j.val + 1, by omega⟩ : Fin m) = i from Fin.ext h2.symm]
       exact cdDot_pair_adj s (π.injective.ne (Ne.symm hij)) hab
         (by simp [π.injective.eq_iff, Fin.ext_iff]; omega) _ _ _
     · simp only [h1, h2, or_self, ↓reduceIte]
-      have hij' : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+      have hij' : i.val ≠ j.val := Fin.val_ne_of_ne hij
       refine cartan_zero_of_dot_zero q s B hij hdi ?_
       rw [hBi, hB_lt j hj]
       exact cdDot_pair_disj s (π.injective.ne hij)
@@ -592,44 +597,44 @@ private lemma prefix_cartan_of_lt {q : Kˣ} (hq : q ≠ 1) (s : Fin m → Bool) 
 
 private lemma prefix_reflect_of_lt {q : Kˣ} (hq : q ≠ 1) (s : Fin m → Bool)
     (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (B B' : Fin m → evenSumSubgroup m)
-    {i j : Fin m} (hi : i.1 < m - 1) (hj : j.1 < m - 1)
-    (hB_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      B k = rootPair (π k) (π ⟨k.1 + 1, by omega⟩) (τ k) (!(τ ⟨k.1 + 1, by omega⟩)))
-    (hB'_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      B' k = rootPair ((π * Equiv.swap i ⟨i.1 + 1, by omega⟩) k)
-        ((π * Equiv.swap i ⟨i.1 + 1, by omega⟩) ⟨k.1 + 1, by omega⟩)
-        ((τ ∘ Equiv.swap i ⟨i.1 + 1, by omega⟩) k)
-        (!((τ ∘ Equiv.swap i ⟨i.1 + 1, by omega⟩) ⟨k.1 + 1, by omega⟩))) :
+    {i j : Fin m} (hi : i.val < m - 1) (hj : j.val < m - 1)
+    (hB_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      B k = rootPair (π k) (π ⟨k.val + 1, by omega⟩) (τ k) (!(τ ⟨k.val + 1, by omega⟩)))
+    (hB'_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      B' k = rootPair ((π * Equiv.swap i ⟨i.val + 1, by omega⟩) k)
+        ((π * Equiv.swap i ⟨i.val + 1, by omega⟩) ⟨k.val + 1, by omega⟩)
+        ((τ ∘ Equiv.swap i ⟨i.val + 1, by omega⟩) k)
+        (!((τ ∘ Equiv.swap i ⟨i.val + 1, by omega⟩) ⟨k.val + 1, by omega⟩))) :
     reflectBasis (cdBichar q s) B i j = B' j := by
   rw [reflectBasis_eq]
   by_cases hji : j = i
   · subst hji; rw [braidedCartanInt_self, hB_lt j hi, hB'_lt j hi]
     simp only [Equiv.Perm.mul_apply, Function.comp_apply,
       Equiv.swap_apply_left, Equiv.swap_apply_right]
-    simpa [Bool.not_not] using rootPair_sub_two_smul (π j) (π ⟨j.1 + 1, by omega⟩)
-      (τ j) (!(τ ⟨j.1 + 1, by omega⟩))
+    simpa [Bool.not_not] using rootPair_sub_two_smul (π j) (π ⟨j.val + 1, by omega⟩)
+      (τ j) (!(τ ⟨j.val + 1, by omega⟩))
   · rw [(prefix_cartan_of_lt hq s π τ B hB_lt hi hj (Ne.symm hji)).2]
-    by_cases h1 : j.1 = i.1 + 1
-    · have hjeq : (⟨i.1 + 1, by omega⟩ : Fin m) = j := Fin.ext h1.symm
-      have hjn1 : (⟨j.1 + 1, by omega⟩ : Fin m) ≠ i := by simp [Fin.ext_iff]; omega
-      have hjn2 : (⟨j.1 + 1, by omega⟩ : Fin m) ≠ j := by simp [Fin.ext_iff]
+    by_cases h1 : j.val = i.val + 1
+    · have hjeq : (⟨i.val + 1, by omega⟩ : Fin m) = j := Fin.ext h1.symm
+      have hjn1 : (⟨j.val + 1, by omega⟩ : Fin m) ≠ i := by simp [Fin.ext_iff]; omega
+      have hjn2 : (⟨j.val + 1, by omega⟩ : Fin m) ≠ j := by simp [Fin.ext_iff]
       simp only [h1, true_or, ↓reduceIte, neg_smul, one_smul, sub_neg_eq_add]
       rw [hB_lt j hj, hB_lt i hi, hB'_lt j hj]
       simp only [Equiv.Perm.mul_apply, Function.comp_apply, hjeq, Equiv.swap_apply_right,
         Equiv.swap_apply_of_ne_of_ne hjn1 hjn2]
       exact rootPair_add_cancel _ _ _ _ _ _
-    · by_cases h2 : i.1 = j.1 + 1
-      · have hjn : (⟨j.1 + 1, by omega⟩ : Fin m) = i := Fin.ext h2.symm
-        have hj2 : j ≠ ⟨i.1 + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
+    · by_cases h2 : i.val = j.val + 1
+      · have hjn : (⟨j.val + 1, by omega⟩ : Fin m) = i := Fin.ext h2.symm
+        have hj2 : j ≠ ⟨i.val + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
         simp only [h2, or_true, ↓reduceIte, neg_smul, one_smul, sub_neg_eq_add]
         rw [hB_lt j hj, hB_lt i hi, hB'_lt j hj]
         simp only [Equiv.Perm.mul_apply, Function.comp_apply,
           Equiv.swap_apply_of_ne_of_ne hji hj2, hjn, Equiv.swap_apply_left]
         exact rootPair_add_cancel_left _ _ _ _ _ _
-      · have hne_ij : j.1 ≠ i.1 := fun h ↦ hji (Fin.ext h)
-        have hj2 : j ≠ ⟨i.1 + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
-        have hjn1 : (⟨j.1 + 1, by omega⟩ : Fin m) ≠ i := by simp [Fin.ext_iff]; omega
-        have hjn2 : (⟨j.1 + 1, by omega⟩ : Fin m) ≠ ⟨i.1 + 1, by omega⟩ := by
+      · have hne_ij : j.val ≠ i.val := fun h ↦ hji (Fin.ext h)
+        have hj2 : j ≠ ⟨i.val + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
+        have hjn1 : (⟨j.val + 1, by omega⟩ : Fin m) ≠ i := by simp [Fin.ext_iff]; omega
+        have hjn2 : (⟨j.val + 1, by omega⟩ : Fin m) ≠ ⟨i.val + 1, by omega⟩ := by
           simp [Fin.ext_iff]; omega
         simp only [h1, h2, or_self, ↓reduceIte, zero_smul, sub_zero]
         rw [hB_lt j hj, hB'_lt j hj]
@@ -672,18 +677,18 @@ private lemma cdChainBasis_cartan_last {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (s : 
     IsAdmissibleAt (valMatrix (bicharMatrix (cdBichar q s) (cdChainBasis hm π τ)))
       (idxLast hm) j ∧
     braidedCartanInt (valMatrix (bicharMatrix (cdBichar q s) (cdChainBasis hm π τ)))
-      (idxLast hm) j = if j.1 = m - 2 then -1 else 0 := by
+      (idxLast hm) j = if j.val = m - 2 then -1 else 0 := by
   have hq2u := sq_ne_one_units hq2
   have hdi : bicharMatrix (cdBichar q s) (cdChainBasis hm π τ) (idxLast hm) (idxLast hm) ≠ 1 :=
     cdChainBasis_diag_ne_one hm hq2 s π τ (idxLast hm)
-  have hj_lt : j.1 < m - 1 := by
-    have := j.2; have : j.1 ≠ m - 1 := fun h ↦ hij (Fin.ext h.symm); omega
-  by_cases hj : j.1 = m - 2
+  have hj_lt : j.val < m - 1 := by
+    have := j.isLt; have : j.val ≠ m - 1 := fun h ↦ hij (Fin.ext h.symm); omega
+  by_cases hj : j.val = m - 2
   · simp only [hj, ↓reduceIte]
     have hdot : cdDot s (cdChainBasis hm π τ (idxLast hm)) (cdChainBasis hm π τ j) =
         -2 * signInt (s (π (idxLast hm))) := by
       rw [cdDot_comm, cdChainBasis_lt hm π τ hj_lt, cdChainBasis_last,
-        show (⟨j.1 + 1, by omega⟩ : Fin m) = idxLast hm from Fin.ext (by simp; omega)]
+        show (⟨j.val + 1, by omega⟩ : Fin m) = idxLast hm from Fin.ext (by simp; omega)]
       exact cdDot_pair_double_hit s (π.injective.ne (Ne.symm hij)) _ _
     have hdi_eq : bicharMatrix (cdBichar q s) (cdChainBasis hm π τ) (idxLast hm) (idxLast hm) =
         if s (π (idxLast hm)) then q⁻¹ ^ 2 else q ^ 2 := by
@@ -801,15 +806,15 @@ private lemma cdChainBasis_reflect_last {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (s :
   · subst hji; rw [braidedCartanInt_self, cdChainBasis_last, cdChainBasis_last,
       Function.update_self]; exact rootDouble_sub_two_smul _ _
   · rw [(cdChainBasis_cartan_last hm hq2 s π τ j (Ne.symm hji)).2]
-    have hj_lt : j.1 < m - 1 := by
-      have := j.2; have : j.1 ≠ m - 1 := fun h ↦ hji (Fin.ext h); omega
-    by_cases hj2 : j.1 = m - 2
+    have hj_lt : j.val < m - 1 := by
+      have := j.isLt; have : j.val ≠ m - 1 := fun h ↦ hji (Fin.ext h); omega
+    by_cases hj2 : j.val = m - 2
     · have hjeq : j = idxPen hm := Fin.ext hj2; subst hjeq
       simp only [idxPen_val, ↓reduceIte, neg_smul, one_smul, sub_neg_eq_add]
       rw [cdChainBasis_pen, cdChainBasis_last, cdChainBasis_pen]
       simp only [Function.update_of_ne (idxPen_ne_idxLast hm), Function.update_self, Bool.not_not]
       exact rootPair_add_double _ _ _ _
-    · have hjn : (⟨j.1 + 1, by omega⟩ : Fin m) ≠ idxLast hm := by simp [Fin.ext_iff]; omega
+    · have hjn : (⟨j.val + 1, by omega⟩ : Fin m) ≠ idxLast hm := by simp [Fin.ext_iff]; omega
       simp only [hj2, ↓reduceIte, zero_smul, sub_zero, cdChainBasis_lt hm _ _ hj_lt,
         Function.update_of_ne hji, Function.update_of_ne hjn]
 
@@ -820,13 +825,13 @@ private lemma cdChainBasis_reflect_penult {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (s
       if s (π (idxPen hm)) = s (π (idxLast hm)) then cdChainBasis hm (π * sw) (τ ∘ sw)
       else cdForkBasis hm (π * sw) (τ ∘ sw) := by
   have hq := ne_one_of_sq_ne_one hq2
-  have hpen_next : (⟨(idxPen hm).1 + 1, by simp; omega⟩ : Fin m) = idxLast hm :=
+  have hpen_next : (⟨(idxPen hm).val + 1, by simp; omega⟩ : Fin m) = idxLast hm :=
     Fin.ext (by simp; omega)
-  dsimp only; split_ifs with hseq <;> (funext j; by_cases hj : j.1 < m - 1)
+  dsimp only; split_ifs with hseq <;> (funext j; by_cases hj : j.val < m - 1)
   · exact prefix_reflect_of_lt hq s π τ _ _ (by simp; omega) hj
       (fun _ hk ↦ cdChainBasis_lt hm π τ hk)
       (fun _ hk ↦ by rw [cdChainBasis_lt hm _ _ hk, hpen_next])
-  · have hjeq : j = idxLast hm := Fin.ext (by have := j.2; simp; omega); subst hjeq
+  · have hjeq : j = idxLast hm := Fin.ext (by have := j.isLt; simp; omega); subst hjeq
     rw [reflectBasis_eq, (cdChainBasis_cartan_penult_last hm hq2 s π τ).2, cdChainBasis_last,
       cdChainBasis_pen, cdChainBasis_last]
     simp only [hseq, ↓reduceIte, neg_smul, sub_neg_eq_add, Equiv.Perm.mul_apply,
@@ -834,7 +839,7 @@ private lemma cdChainBasis_reflect_penult {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (s
   · exact prefix_reflect_of_lt hq s π τ _ _ (by simp; omega) hj
       (fun _ hk ↦ cdChainBasis_lt hm π τ hk)
       (fun _ hk ↦ by rw [cdForkBasis_lt hm _ _ hk, hpen_next])
-  · have hjeq : j = idxLast hm := Fin.ext (by have := j.2; simp; omega); subst hjeq
+  · have hjeq : j = idxLast hm := Fin.ext (by have := j.isLt; simp; omega); subst hjeq
     rw [reflectBasis_eq, (cdChainBasis_cartan_penult_last hm hq2 s π τ).2, cdChainBasis_last,
       cdChainBasis_pen, cdForkBasis_last]
     simp only [hseq, ↓reduceIte, neg_smul, one_smul, sub_neg_eq_add, Equiv.Perm.mul_apply,
@@ -847,14 +852,14 @@ private lemma cdForkBasis_reflect_branch {q : Kˣ} (hq : q ≠ 1) (s : Fin m →
     reflectBasis (cdBichar q s) (cdForkBasis hm π τ) (idxBr hm) =
       cdForkBasis hm (π * sw) (τ ∘ sw) := by
   dsimp only
-  have hbr_next : (⟨(idxBr hm).1 + 1, by simp; omega⟩ : Fin m) = idxPen hm :=
+  have hbr_next : (⟨(idxBr hm).val + 1, by simp; omega⟩ : Fin m) = idxPen hm :=
     Fin.ext (by simp; omega)
   have hl1 : idxLast hm ≠ idxBr hm := by simp [Fin.ext_iff]; omega
   have hl2 : idxLast hm ≠ idxPen hm := Ne.symm (idxPen_ne_idxLast hm)
-  funext j; by_cases hj : j.1 < m - 1
+  funext j; by_cases hj : j.val < m - 1
   · exact prefix_reflect_of_lt hq s π τ _ _ (by simp; omega) hj
       (fun _ hk ↦ cdForkBasis_lt hm π τ hk) (fun _ hk ↦ by rw [cdForkBasis_lt hm _ _ hk, hbr_next])
-  · have hjeq : j = idxLast hm := Fin.ext (by have := j.2; simp; omega); subst hjeq
+  · have hjeq : j = idxLast hm := Fin.ext (by have := j.isLt; simp; omega); subst hjeq
     rw [reflectBasis_eq, (cdForkBasis_cartan_branch_last hm hq s π τ).2, cdForkBasis_last,
       cdForkBasis_br, cdForkBasis_last]
     simp only [neg_smul, one_smul, sub_neg_eq_add, Equiv.Perm.mul_apply, Function.comp_apply,
@@ -868,12 +873,12 @@ private lemma cdForkBasis_reflect_penult {q : Kˣ} (hq : q ≠ 1) (s : Fin m →
     reflectBasis (cdBichar q s) (cdForkBasis hm π τ) (idxPen hm) =
       if s (π (idxPen hm)) = s (π (idxLast hm)) then cdForkBasis hm (π * sw) (τ ∘ sw)
       else cdChainBasis hm (π * sw) (τ ∘ sw) := by
-  have hpen_next : (⟨(idxPen hm).1 + 1, by simp; omega⟩ : Fin m) = idxLast hm :=
+  have hpen_next : (⟨(idxPen hm).val + 1, by simp; omega⟩ : Fin m) = idxLast hm :=
     Fin.ext (by simp; omega)
-  dsimp only; split_ifs with hseq <;> (funext j; by_cases hj : j.1 < m - 1)
+  dsimp only; split_ifs with hseq <;> (funext j; by_cases hj : j.val < m - 1)
   · exact prefix_reflect_of_lt hq s π τ _ _ (by simp; omega) hj
       (fun _ hk ↦ cdForkBasis_lt hm π τ hk) (fun _ hk ↦ by rw [cdForkBasis_lt hm _ _ hk, hpen_next])
-  · have hjeq : j = idxLast hm := Fin.ext (by have := j.2; simp; omega); subst hjeq
+  · have hjeq : j = idxLast hm := Fin.ext (by have := j.isLt; simp; omega); subst hjeq
     rw [reflectBasis_eq, (cdForkBasis_cartan_penult_last hm hq s π τ hs2).2, cdForkBasis_last,
       cdForkBasis_last]
     simp only [hseq, ↓reduceIte, zero_smul, sub_zero, Equiv.Perm.mul_apply, Function.comp_apply,
@@ -881,7 +886,7 @@ private lemma cdForkBasis_reflect_penult {q : Kˣ} (hq : q ≠ 1) (s : Fin m →
   · exact prefix_reflect_of_lt hq s π τ _ _ (by simp; omega) hj
       (fun _ hk ↦ cdForkBasis_lt hm π τ hk)
       (fun _ hk ↦ by rw [cdChainBasis_lt hm _ _ hk, hpen_next])
-  · have hjeq : j = idxLast hm := Fin.ext (by have := j.2; simp; omega); subst hjeq
+  · have hjeq : j = idxLast hm := Fin.ext (by have := j.isLt; simp; omega); subst hjeq
     rw [reflectBasis_eq, (cdForkBasis_cartan_penult_last hm hq s π τ hs2).2, cdForkBasis_last,
       cdForkBasis_pen, cdChainBasis_last]
     simp only [hseq, ↓reduceIte, neg_smul, one_smul, sub_neg_eq_add, Equiv.Perm.mul_apply,
@@ -891,12 +896,12 @@ private lemma cdChainBasis_admissible {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (s : F
     (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool) (i j : Fin m) :
     IsAdmissibleAt (valMatrix (bicharMatrix (cdBichar q s) (cdChainBasis hm π τ))) i j := by
   by_cases hij : i = j; · subst hij; exact isAdmissibleAt_self _ _
-  · by_cases hi : i.1 < m - 1
-    · by_cases hj : j.1 < m - 1
+  · by_cases hi : i.val < m - 1
+    · by_cases hj : j.val < m - 1
       · exact (prefix_cartan_of_lt (ne_one_of_sq_ne_one hq2) s π τ _
           (fun _ hk ↦ cdChainBasis_lt hm π τ hk) hi hj hij).1
-      · have hjeq : j = idxLast hm := Fin.ext (by have := j.2; simp; omega); subst hjeq
-        by_cases hi2 : i.1 = m - 2
+      · have hjeq : j = idxLast hm := Fin.ext (by have := j.isLt; simp; omega); subst hjeq
+        by_cases hi2 : i.val = m - 2
         · have hieq : i = idxPen hm := Fin.ext hi2; subst hieq
           exact (cdChainBasis_cartan_penult_last hm hq2 s π τ).1
         · refine (cartan_zero_of_dot_zero q s _ hij
@@ -904,22 +909,22 @@ private lemma cdChainBasis_admissible {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (s : F
           rw [cdChainBasis_lt hm π τ hi, cdChainBasis_last]
           exact cdDot_pair_double_disj s (by simp [π.injective.eq_iff, Fin.ext_iff]; omega)
             (by simp [π.injective.eq_iff, Fin.ext_iff]; omega) _ _ _
-    · have hieq : i = idxLast hm := Fin.ext (by have := i.2; simp; omega); subst hieq
+    · have hieq : i = idxLast hm := Fin.ext (by have := i.isLt; simp; omega); subst hieq
       exact (cdChainBasis_cartan_last hm hq2 s π τ j hij).1
 
 private lemma cdForkBasis_admissible_lt {q : Kˣ} (hq : q ≠ 1) (s : Fin m → Bool)
     (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
     (hs2 : s (π (idxPen hm)) ≠ s (π (idxLast hm)) → (q : K) ^ 2 ≠ 1)
-    {i : Fin m} (hi : i.1 < m - 1) (j : Fin m) :
+    {i : Fin m} (hi : i.val < m - 1) (j : Fin m) :
     IsAdmissibleAt (valMatrix (bicharMatrix (cdBichar q s) (cdForkBasis hm π τ))) i j := by
   by_cases hij : i = j; · subst hij; exact isAdmissibleAt_self _ _
-  · by_cases hj : j.1 < m - 1
+  · by_cases hj : j.val < m - 1
     · exact (prefix_cartan_of_lt hq s π τ _ (fun _ hk ↦ cdForkBasis_lt hm π τ hk) hi hj hij).1
-    · have hjeq : j = idxLast hm := Fin.ext (by have := j.2; simp; omega); subst hjeq
-      by_cases hi2 : i.1 = m - 2
+    · have hjeq : j = idxLast hm := Fin.ext (by have := j.isLt; simp; omega); subst hjeq
+      by_cases hi2 : i.val = m - 2
       · have hieq : i = idxPen hm := Fin.ext hi2; subst hieq
         exact (cdForkBasis_cartan_penult_last hm hq s π τ hs2).1
-      · by_cases hi3 : i.1 = m - 3
+      · by_cases hi3 : i.val = m - 3
         · have hieq : i = idxBr hm := Fin.ext hi3; subst hieq
           exact (cdForkBasis_cartan_branch_last hm hq s π τ).1
         · refine (cartan_zero_of_dot_zero q s _ hij
@@ -934,9 +939,9 @@ private lemma cdForkBasis_admissible {q : Kˣ} (hq : q ≠ 1) (s : Fin m → Boo
     (π : Equiv.Perm (Fin m)) (τ : Fin m → Bool)
     (hs2 : s (π (idxPen hm)) ≠ s (π (idxLast hm)) → (q : K) ^ 2 ≠ 1) (i j : Fin m) :
     IsAdmissibleAt (valMatrix (bicharMatrix (cdBichar q s) (cdForkBasis hm π τ))) i j := by
-  by_cases hi : i.1 < m - 1
+  by_cases hi : i.val < m - 1
   · exact cdForkBasis_admissible_lt hm hq s π τ hs2 hi j
-  · have hieq : i = idxLast hm := Fin.ext (by have := i.2; simp; omega); subst hieq
+  · have hieq : i = idxLast hm := Fin.ext (by have := i.isLt; simp; omega); subst hieq
     rw [cdForkBasis_comp_swap_last hm π τ, isAdmissibleAt_bicharMatrix_comp,
       Equiv.swap_apply_right]
     exact cdForkBasis_admissible_lt hm hq s π _ hs2 (by simp; omega) _
@@ -947,9 +952,10 @@ end ChamberProps
 
 private lemma partialSum_linearComb {m : ℕ} (B : Fin m → evenSumSubgroup m) (v : Fin m →₀ ℤ)
     (k : Fin m) :
-    (∑ a : Fin m, if a.1 ≤ k.1 then (Finsupp.linearCombination ℤ B v).1 a else 0) =
-      ∑ j : Fin m, v j * ∑ a : Fin m, if a.1 ≤ k.1 then (B j).1 a else 0 := by
-  have hcoord : ∀ a : Fin m, (Finsupp.linearCombination ℤ B v).1 a = ∑ j : Fin m, v j * (B j).1 a :=
+    (∑ a : Fin m, if a.val ≤ k.val then (Finsupp.linearCombination ℤ B v).val a else 0) =
+      ∑ j : Fin m, v j * ∑ a : Fin m, if a.val ≤ k.val then (B j).val a else 0 := by
+  have hcoord : ∀ a : Fin m, (Finsupp.linearCombination ℤ B v).val a =
+      ∑ j : Fin m, v j * (B j).val a :=
     fun a ↦ by
       rw [Finsupp.linearCombination_apply,
         show (v.sum fun i r ↦ r • B i) = ∑ j : Fin m, v j • B j from
@@ -957,67 +963,67 @@ private lemma partialSum_linearComb {m : ℕ} (B : Fin m → evenSumSubgroup m) 
       change ((evenSumSubgroup m).subtype (∑ j : Fin m, v j • B j)) a = _
       rw [map_sum, Finset.sum_apply]; simp
   have hstep : ∀ a : Fin m,
-      (if a.1 ≤ k.1 then (Finsupp.linearCombination ℤ B v).1 a else 0) =
-        ∑ j : Fin m, if a.1 ≤ k.1 then v j * (B j).1 a else 0 := fun a ↦ by
+      (if a.val ≤ k.val then (Finsupp.linearCombination ℤ B v).val a else 0) =
+        ∑ j : Fin m, if a.val ≤ k.val then v j * (B j).val a else 0 := fun a ↦ by
     rw [hcoord a]; split_ifs <;> simp
   simp_rw [hstep]; rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun a _ ↦ by split_ifs <;> ring
 
 private lemma partialSum_rootPair {m : ℕ} (a b k : Fin m) (sa sb : Bool) :
-    (∑ c : Fin m, if c.1 ≤ k.1 then (rootPair a b sa sb).1 c else 0) =
-      (if a.1 ≤ k.1 then signInt sa else 0) + (if b.1 ≤ k.1 then signInt sb else 0) := by
-  have hsplit : ∀ c : Fin m, (if c.1 ≤ k.1 then (rootPair a b sa sb).1 c else 0) =
-      (if c = a then (if a.1 ≤ k.1 then signInt sa else 0) else 0) +
-      (if c = b then (if b.1 ≤ k.1 then signInt sb else 0) else 0) := fun c ↦ by
+    (∑ c : Fin m, if c.val ≤ k.val then (rootPair a b sa sb).val c else 0) =
+      (if a.val ≤ k.val then signInt sa else 0) + (if b.val ≤ k.val then signInt sb else 0) := by
+  have hsplit : ∀ c : Fin m, (if c.val ≤ k.val then (rootPair a b sa sb).val c else 0) =
+      (if c = a then (if a.val ≤ k.val then signInt sa else 0) else 0) +
+      (if c = b then (if b.val ≤ k.val then signInt sb else 0) else 0) := fun c ↦ by
     rw [rootPair_apply]; by_cases h1 : c = a <;> by_cases h2 : c = b <;> subst_vars <;>
       split_ifs <;> ring
   simp_rw [hsplit, Finset.sum_add_distrib]; simp
 
 private lemma partialSum_rootDouble {m : ℕ} (a k : Fin m) (sa : Bool) :
-    (∑ c : Fin m, if c.1 ≤ k.1 then (rootDouble a sa).1 c else 0) =
-      if a.1 ≤ k.1 then 2 * signInt sa else 0 := by
-  have hsplit : ∀ c : Fin m, (if c.1 ≤ k.1 then (rootDouble a sa).1 c else 0) =
-      if c = a then (if a.1 ≤ k.1 then 2 * signInt sa else 0) else 0 := fun c ↦ by
+    (∑ c : Fin m, if c.val ≤ k.val then (rootDouble a sa).val c else 0) =
+      if a.val ≤ k.val then 2 * signInt sa else 0 := by
+  have hsplit : ∀ c : Fin m, (if c.val ≤ k.val then (rootDouble a sa).val c else 0) =
+      if c = a then (if a.val ≤ k.val then 2 * signInt sa else 0) else 0 := fun c ↦ by
     rw [rootDouble_apply]; by_cases h1 : c = a <;> subst_vars <;> split_ifs <;> ring
   simp_rw [hsplit]; simp
 
-private lemma partialSum_stepPair {m : ℕ} (j k : Fin m) (hj : j.1 < m - 1) :
-    (∑ a : Fin m, if a.1 ≤ k.1 then
-      (rootPair j ⟨j.1 + 1, by omega⟩ false (!false)).1 a else 0) =
+private lemma partialSum_stepPair {m : ℕ} (j k : Fin m) (hj : j.val < m - 1) :
+    (∑ a : Fin m, if a.val ≤ k.val then
+      (rootPair j ⟨j.val + 1, by omega⟩ false (!false)).val a else 0) =
       if j = k then 1 else 0 := by
   rw [partialSum_rootPair]; simp only [signInt_false, Bool.not_false, signInt_true, Fin.ext_iff]
   split_ifs <;> omega
 
 private lemma cdBasis_id_injective {m : ℕ} (hm : 3 ≤ m) (B : Fin m → evenSumSubgroup m)
-    (hB_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      B k = rootPair k ⟨k.1 + 1, by omega⟩ false (!false))
-    (hB_last : ∑ a : Fin m, (if a.1 ≤ (idxLast hm).1 then (B (idxLast hm)).1 a else 0) = 2) :
+    (hB_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      B k = rootPair k ⟨k.val + 1, by omega⟩ false (!false))
+    (hB_last : ∑ a : Fin m, (if a.val ≤ (idxLast hm).val then (B (idxLast hm)).val a else 0) = 2) :
     Function.Injective (Finsupp.linearCombination ℤ B) := by
   rw [injective_iff_map_eq_zero]; intro v hv
   have hps : ∀ k : Fin m,
-      ∑ j : Fin m, v j * ∑ a : Fin m, (if a.1 ≤ k.1 then (B j).1 a else 0) = 0 := fun k ↦ by
+      ∑ j : Fin m, v j * ∑ a : Fin m, (if a.val ≤ k.val then (B j).val a else 0) = 0 := fun k ↦ by
     rw [← partialSum_linearComb, hv]; simp
   have hlast : v (idxLast hm) = 0 := by
     have hk := hps (idxLast hm)
     rw [Finset.sum_eq_single (idxLast hm)] at hk
     · rw [hB_last] at hk; omega
     · intro j _ hjl
-      have hj_lt : j.1 < m - 1 := by
-        have := j.2; have : j.1 ≠ m - 1 := fun h ↦ hjl (Fin.ext h); omega
+      have hj_lt : j.val < m - 1 := by
+        have := j.isLt; have : j.val ≠ m - 1 := fun h ↦ hjl (Fin.ext h); omega
       rw [hB_lt j hj_lt, partialSum_stepPair j (idxLast hm) hj_lt]; simp [hjl]
     · intro h; exact absurd (Finset.mem_univ _) h
-  ext k; simp only [Finsupp.coe_zero, Pi.zero_apply]
-  by_cases hkl : k.1 < m - 1
+  ext k; simp only [FunLike.coe_zero, Pi.zero_apply]
+  by_cases hkl : k.val < m - 1
   · have hk := hps k
     rw [Finset.sum_eq_single k] at hk
     · rw [hB_lt k hkl, partialSum_stepPair k k hkl] at hk; simpa using hk
     · intro j _ hjk
-      by_cases hjl : j.1 < m - 1
+      by_cases hjl : j.val < m - 1
       · rw [hB_lt j hjl, partialSum_stepPair j k hjl]; simp [hjk]
-      · rw [show j = idxLast hm from Fin.ext (by have := j.2; simp; omega), hlast, zero_mul]
+      · rw [show j = idxLast hm from Fin.ext (by have := j.isLt; simp; omega), hlast, zero_mul]
     · intro h; exact absurd (Finset.mem_univ k) h
-  · rw [show k = idxLast hm from Fin.ext (by have := k.2; simp; omega)]; exact hlast
+  · rw [show k = idxLast hm from Fin.ext (by have := k.isLt; simp; omega)]; exact hlast
 
 private lemma cdChainBasis_id_injective {m : ℕ} (hm : 3 ≤ m) :
     Function.Injective (Finsupp.linearCombination ℤ (cdChainBasis hm 1 (fun _ ↦ false))) :=
@@ -1042,13 +1048,13 @@ private lemma cdForkBasis_reflect_step {K : Type*} [Field K] [CharZero K] {m : �
     (s (π (idxPen hm)) ≠ s (π (idxLast hm)) ∧
       ∃ (σ' π' : Equiv.Perm (Fin m)) (τ' : Fin m → Bool),
         reflectBasis (cdBichar q s) (cdForkBasis hm π τ) k = cdChainBasis hm π' τ' ∘ σ') := by
-  by_cases hk1 : k.1 < m - 3
-  · let sw := Equiv.swap k ⟨k.1 + 1, by omega⟩
+  by_cases hk1 : k.val < m - 3
+  · let sw := Equiv.swap k ⟨k.val + 1, by omega⟩
     refine Or.inl ⟨1, π * sw, τ ∘ sw, funext fun j ↦ ?_⟩
-    by_cases hj : j.1 < m - 1
+    by_cases hj : j.val < m - 1
     · exact prefix_reflect_of_lt hq s π τ _ _ (by omega) hj
         (fun _ h ↦ cdForkBasis_lt hm π τ h) (fun _ h ↦ cdForkBasis_lt hm _ _ h)
-    · have hjeq : j = idxLast hm := Fin.ext (by have := j.2; simp; omega); subst hjeq
+    · have hjeq : j = idxLast hm := Fin.ext (by have := j.isLt; simp; omega); subst hjeq
       have hcz := (cartan_zero_of_dot_zero q s _ (show k ≠ idxLast hm by simp [Fin.ext_iff]; omega)
         (cdForkBasis_diag_ne_one hm hq s π τ k) (by
           rw [cdForkBasis_lt hm π τ (by omega), cdForkBasis_last]
@@ -1058,20 +1064,20 @@ private lemma cdForkBasis_reflect_step {K : Type*} [Field K] [CharZero K] {m : �
             (by simp [π.injective.eq_iff, Fin.ext_iff]; omega) _ _ _ _)).2
       rw [reflectBasis_eq, hcz, zero_smul, sub_zero]
       have hp1 : idxPen hm ≠ k := by simp [Fin.ext_iff]; omega
-      have hp2 : idxPen hm ≠ ⟨k.1 + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
+      have hp2 : idxPen hm ≠ ⟨k.val + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
       have hl1 : idxLast hm ≠ k := by simp [Fin.ext_iff]; omega
-      have hl2 : idxLast hm ≠ ⟨k.1 + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
+      have hl2 : idxLast hm ≠ ⟨k.val + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
       simp only [Function.comp_apply, Equiv.Perm.one_apply, cdForkBasis_last, Equiv.Perm.mul_apply,
         sw, Equiv.swap_apply_of_ne_of_ne hp1 hp2, Equiv.swap_apply_of_ne_of_ne hl1 hl2]
-  · by_cases hk2 : k.1 = m - 3
+  · by_cases hk2 : k.val = m - 3
     · have hkeq : k = idxBr hm := Fin.ext hk2; subst hkeq
       rw [cdForkBasis_reflect_branch hm hq s π τ]; exact Or.inl ⟨1, _, _, rfl⟩
-    · by_cases hk3 : k.1 = m - 2
+    · by_cases hk3 : k.val = m - 2
       · have hkeq : k = idxPen hm := Fin.ext hk3; subst hkeq
         rw [cdForkBasis_reflect_penult hm hq s π τ hs2]
         split_ifs with hseq; · exact Or.inl ⟨1, _, _, rfl⟩
         · exact Or.inr ⟨hseq, 1, _, _, rfl⟩
-      · have hkeq : k = idxLast hm := Fin.ext (by have := k.2; simp; omega); subst hkeq
+      · have hkeq : k = idxLast hm := Fin.ext (by have := k.isLt; simp; omega); subst hkeq
         let swl := Equiv.swap (idxPen hm) (idxLast hm)
         rw [cdForkBasis_comp_swap_last hm π τ, reflectBasis_comp_equiv,
           show swl (idxLast hm) = idxPen hm from Equiv.swap_apply_right _ _,
@@ -1099,14 +1105,14 @@ private lemma isArithmeticBraiding_cdMixed {K : Type*} [Field K] [CharZero K] {m
       exact cdForkBasis_admissible hm hq s π τ (fun _ ↦ hq2) (σ i) (σ j)
   · rintro _ ⟨σ, π, τ, rfl | rfl⟩ i
     · rw [reflectBasis_comp_equiv]; set k := σ i
-      by_cases hk1 : k.1 < m - 2
-      · let sw := Equiv.swap k ⟨k.1 + 1, by omega⟩
+      by_cases hk1 : k.val < m - 2
+      · let sw := Equiv.swap k ⟨k.val + 1, by omega⟩
         refine ⟨σ, π * sw, τ ∘ sw, Or.inl (funext fun x ↦ ?_)⟩
         simp only [Function.comp_apply]
-        by_cases hj : (σ x).1 < m - 1
+        by_cases hj : (σ x).val < m - 1
         · exact prefix_reflect_of_lt hq s π τ _ _ (by omega) hj
             (fun _ h ↦ cdChainBasis_lt hm π τ h) (fun _ h ↦ cdChainBasis_lt hm _ _ h)
-        · rw [show σ x = idxLast hm from Fin.ext (by have := (σ x).2; simp; omega)]
+        · rw [show σ x = idxLast hm from Fin.ext (by have := (σ x).isLt; simp; omega)]
           have hcz := (cartan_zero_of_dot_zero q s _
             (show k ≠ idxLast hm by simp [Fin.ext_iff]; omega)
             (cdChainBasis_diag_ne_one hm hq2 s π τ k) (by
@@ -1115,13 +1121,13 @@ private lemma isArithmeticBraiding_cdMixed {K : Type*} [Field K] [CharZero K] {m
                 (by simp [π.injective.eq_iff, Fin.ext_iff]; omega) _ _ _)).2
           rw [reflectBasis_eq, hcz, zero_smul, sub_zero]
           have hl1 : idxLast hm ≠ k := by simp [Fin.ext_iff]; omega
-          have hl2 : idxLast hm ≠ ⟨k.1 + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
+          have hl2 : idxLast hm ≠ ⟨k.val + 1, by omega⟩ := by simp [Fin.ext_iff]; omega
           simp only [cdChainBasis_last, Equiv.Perm.mul_apply, Function.comp_apply, sw,
             Equiv.swap_apply_of_ne_of_ne hl1 hl2]
-      · by_cases hk2 : k.1 = m - 2
+      · by_cases hk2 : k.val = m - 2
         · rw [show k = idxPen hm from Fin.ext hk2, cdChainBasis_reflect_penult hm hq2 s π τ]
           split_ifs <;> [exact ⟨σ, _, _, Or.inl rfl⟩; exact ⟨σ, _, _, Or.inr rfl⟩]
-        · rw [show k = idxLast hm from Fin.ext (by have := k.2; simp; omega),
+        · rw [show k = idxLast hm from Fin.ext (by have := k.isLt; simp; omega),
             cdChainBasis_reflect_last hm hq2 s π τ]
           exact ⟨σ, _, _, Or.inl rfl⟩
     · rw [reflectBasis_comp_equiv]
@@ -1160,48 +1166,48 @@ section Realization
 
 private lemma cdBichar_pair_eq_simpleChain_vertex {K : Type*} [Field K] {m n : ℕ} (hn : n < m)
     {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (S : Finset (Fin n)) (s : Fin m → Bool)
-    (hs_lt : ∀ a : Fin m, (ha : a.1 < n) → s a = decide ((⟨a.1, ha⟩ : Fin n) ∈ S))
-    (hs_n : s ⟨n, hn⟩ = false) {k : Fin m} (hk : k.1 < n) :
-    cdBichar q s (rootPair k ⟨k.1 + 1, by omega⟩ false true)
-      (rootPair k ⟨k.1 + 1, by omega⟩ false true) =
-      (simpleChainGDD n q S).vertexLabel ⟨k.1, hk⟩ := by
+    (hs_lt : ∀ a : Fin m, (ha : a.val < n) → s a = decide ((⟨a.val, ha⟩ : Fin n) ∈ S))
+    (hs_n : s ⟨n, hn⟩ = false) {k : Fin m} (hk : k.val < n) :
+    cdBichar q s (rootPair k ⟨k.val + 1, by omega⟩ false true)
+      (rootPair k ⟨k.val + 1, by omega⟩ false true) =
+      (simpleChainGDD n q S).vertexLabel ⟨k.val, hk⟩ := by
   classical
   have hqinv := ne_inv_of_sq_ne_one hq2
   rw [cdBichar_rootPair_self q s (by simp [Fin.ext_iff])]
-  by_cases hkn : k.1 + 1 < n
+  by_cases hkn : k.val + 1 < n
   · rw [simpleChainGDD_vertexLabel_of_lt q S hkn]
-    have h1 := hs_lt k hk; have h2 := hs_lt ⟨k.1 + 1, by omega⟩ hkn
-    by_cases hm1 : (⟨k.1, hk⟩ : Fin n) ∈ S <;> by_cases hm2 : (⟨k.1 + 1, hkn⟩ : Fin n) ∈ S <;>
+    have h1 := hs_lt k hk; have h2 := hs_lt ⟨k.val + 1, by omega⟩ hkn
+    by_cases hm1 : (⟨k.val, hk⟩ : Fin n) ∈ S <;> by_cases hm2 : (⟨k.val + 1, hkn⟩ : Fin n) ∈ S <;>
       simp [h1, h2, hm1, hm2, hqinv, Ne.symm hqinv]
   · rw [simpleChainGDD_vertexLabel_of_not_lt q S hkn]
     have h1 := hs_lt k hk
-    rw [show (⟨k.1 + 1, by omega⟩ : Fin m) = ⟨n, hn⟩ from Fin.ext (by dsimp; omega), hs_n]
-    by_cases hm1 : (⟨k.1, hk⟩ : Fin n) ∈ S <;> simp [h1, hm1]
+    rw [show (⟨k.val + 1, by omega⟩ : Fin m) = ⟨n, hn⟩ from Fin.ext (by dsimp; omega), hs_n]
+    by_cases hm1 : (⟨k.val, hk⟩ : Fin n) ∈ S <;> simp [h1, hm1]
 
 private lemma cdBichar_pair_eq_simpleChain_edge {K : Type*} [Field K] {m n : ℕ} (hn : n < m)
     (q : Kˣ) (S : Finset (Fin n)) (s : Fin m → Bool)
-    (hs_lt : ∀ a : Fin m, (ha : a.1 < n) → s a = decide ((⟨a.1, ha⟩ : Fin n) ∈ S))
-    {i j : Fin m} (hij : i ≠ j) (hi : i.1 < n) (hj : j.1 < n) :
-    cdBichar q s (rootPair i ⟨i.1 + 1, by omega⟩ false (!false))
-      (rootPair j ⟨j.1 + 1, by omega⟩ false (!false)) *
-    cdBichar q s (rootPair j ⟨j.1 + 1, by omega⟩ false (!false))
-      (rootPair i ⟨i.1 + 1, by omega⟩ false (!false)) =
-      (simpleChainGDD n q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩ := by
+    (hs_lt : ∀ a : Fin m, (ha : a.val < n) → s a = decide ((⟨a.val, ha⟩ : Fin n) ∈ S))
+    {i j : Fin m} (hij : i ≠ j) (hi : i.val < n) (hj : j.val < n) :
+    cdBichar q s (rootPair i ⟨i.val + 1, by omega⟩ false (!false))
+      (rootPair j ⟨j.val + 1, by omega⟩ false (!false)) *
+    cdBichar q s (rootPair j ⟨j.val + 1, by omega⟩ false (!false))
+      (rootPair i ⟨i.val + 1, by omega⟩ false (!false)) =
+      (simpleChainGDD n q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩ := by
   classical
   rw [cdBichar_symm]
-  by_cases h1 : j.1 = i.1 + 1
+  by_cases h1 : j.val = i.val + 1
   · rw [simpleChainGDD_edgeLabel_succ q S (by dsimp; exact h1),
-      show (⟨i.1 + 1, by omega⟩ : Fin m) = j from Fin.ext h1.symm,
+      show (⟨i.val + 1, by omega⟩ : Fin m) = j from Fin.ext h1.symm,
       cdDot_pair_adj s hij (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]; omega), hs_lt j hj]
-    by_cases hjm : (⟨j.1, hj⟩ : Fin n) ∈ S <;> simp [hjm]
-  · by_cases h2 : i.1 = j.1 + 1
+    by_cases hjm : (⟨j.val, hj⟩ : Fin n) ∈ S <;> simp [hjm]
+  · by_cases h2 : i.val = j.val + 1
     · rw [(simpleChainGDD n q S).edgeLabel_symm,
         simpleChainGDD_edgeLabel_succ q S (by dsimp; exact h2), cdDot_comm,
-        show (⟨j.1 + 1, by omega⟩ : Fin m) = i from Fin.ext h2.symm,
+        show (⟨j.val + 1, by omega⟩ : Fin m) = i from Fin.ext h2.symm,
         cdDot_pair_adj s (Ne.symm hij) (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]; omega),
         hs_lt i hi]
-      by_cases him : (⟨i.1, hi⟩ : Fin n) ∈ S <;> simp [him]
-    · have hne_ij : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+      by_cases him : (⟨i.val, hi⟩ : Fin n) ∈ S <;> simp [him]
+    · have hne_ij : i.val ≠ j.val := Fin.val_ne_of_ne hij
       rw [simpleChainGDD_edgeLabel_of_not_adj q S (by dsimp; exact h1) (by dsimp; exact h2),
         cdDot_pair_disj s hij (by simp [Fin.ext_iff]; omega)
           (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega), zpow_zero]
@@ -1209,7 +1215,7 @@ private lemma cdBichar_pair_eq_simpleChain_edge {K : Type*} [Field K] {m n : ℕ
 private lemma simpleChainGDD_neg_one_vertexLabel {K : Type*} [CommRing K] (n : ℕ)
     (S : Finset (Fin n)) (k : Fin n) : (simpleChainGDD n (-1 : Kˣ) S).vertexLabel k = -1 := by
   classical
-  by_cases hk : k.1 + 1 < n
+  by_cases hk : k.val + 1 < n
   · simp [simpleChainGDD_vertexLabel_of_lt _ _ hk]
   · simp [simpleChainGDD_vertexLabel_of_not_lt _ _ hk]
 
@@ -1218,8 +1224,8 @@ private lemma simpleChainGDD_neg_one_edgeLabel {K : Type*} [CommRing K] (n : ℕ
     (simpleChainGDD n (-1 : Kˣ) S).edgeLabel i j =
       (simpleChainGDD n (-1 : Kˣ) ∅).edgeLabel i j := by
   classical
-  by_cases h1 : j.1 = i.1 + 1; · simp [simpleChainGDD_edgeLabel_succ _ _ h1]
-  · by_cases h2 : i.1 = j.1 + 1
+  by_cases h1 : j.val = i.val + 1; · simp [simpleChainGDD_edgeLabel_succ _ _ h1]
+  · by_cases h2 : i.val = j.val + 1
     · rw [(simpleChainGDD n (-1 : Kˣ) S).edgeLabel_symm,
         (simpleChainGDD n (-1 : Kˣ) ∅).edgeLabel_symm]
       simp [simpleChainGDD_edgeLabel_succ _ _ h2]
@@ -1231,34 +1237,34 @@ over a field of characteristic zero, under standard Lean axioms. -/
 theorem isArithmetic_typeC_super {K : Type*} [Field K] [CharZero K] {m : ℕ} (hm : 3 ≤ m)
     {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (S : Finset (Fin (m - 1)))
     (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 1) →
-      D.vertexLabel k = (simpleChainGDD (m - 1) q S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 1) →
+      D.vertexLabel k = (simpleChainGDD (m - 1) q S).vertexLabel ⟨k.val, hk⟩)
     (hv_last : D.vertexLabel ⟨m - 1, by omega⟩ = q ^ 2)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 1) → (hj : j.1 < m - 1) →
-      D.edgeLabel i j = (simpleChainGDD (m - 1) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 1) → (hj : j.val < m - 1) →
+      D.edgeLabel i j = (simpleChainGDD (m - 1) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_attach : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = q⁻¹ ^ 2)
-    (he_other : ∀ i : Fin m, i.1 < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
+    (he_other : ∀ i : Fin m, i.val < m - 2 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
     D.IsArithmetic := by
   classical
   let s : Fin m → Bool := fun a ↦
-    if ha : a.1 < m - 1 then decide ((⟨a.1, ha⟩ : Fin (m - 1)) ∈ S) else false
+    if ha : a.val < m - 1 then decide ((⟨a.val, ha⟩ : Fin (m - 1)) ∈ S) else false
   let B₀ := cdChainBasis hm 1 (fun _ ↦ false)
   have harith : IsArithmeticBraiding (bicharMatrix (cdBichar q s) B₀) :=
     isArithmeticBraiding_cdMixed hm hq2 s B₀ ⟨1, 1, fun _ ↦ false, Or.inl rfl⟩
       (cdChainBasis_id_injective hm)
-  have hedge_lt : ∀ a b : Fin m, a ≠ b → a.1 < b.1 →
+  have hedge_lt : ∀ a b : Fin m, a ≠ b → a.val < b.val →
       cdBichar q s (B₀ a) (B₀ b) * cdBichar q s (B₀ b) (B₀ a) = D.edgeLabel a b := by
     intro a b hab hlt
-    by_cases hb : b.1 < m - 1
-    · have ha : a.1 < m - 1 := by omega
+    by_cases hb : b.val < m - 1
+    · have ha : a.val < m - 1 := by omega
       rw [he_lt a b ha hb]
       simpa [B₀, cdChainBasis_lt hm 1 _ ha, cdChainBasis_lt hm 1 _ hb] using
         cdBichar_pair_eq_simpleChain_edge (by omega : m - 1 < m) q S s
           (fun c hc ↦ by simp [s, hc]) hab ha hb
-    · have hbeq : b = idxLast hm := Fin.ext (by have := b.2; simp; omega); subst hbeq
-      have ha : a.1 < m - 1 := by simp at hlt; omega
+    · have hbeq : b = idxLast hm := Fin.ext (by have := b.isLt; simp; omega); subst hbeq
+      have ha : a.val < m - 1 := by simp at hlt; omega
       rw [cdBichar_symm]
-      by_cases ha2 : a.1 = m - 2
+      by_cases ha2 : a.val = m - 2
       · have haeq : a = idxPen hm := Fin.ext ha2; subst haeq
         rw [show D.edgeLabel (idxPen hm) (idxLast hm) = q⁻¹ ^ 2 from he_attach]
         simp only [B₀, cdChainBasis_pen, cdChainBasis_last, Equiv.Perm.one_apply,
@@ -1271,12 +1277,12 @@ theorem isArithmetic_typeC_super {K : Type*} [Field K] [CharZero K] {m : ℕ} (h
   have hdiag : ofBraiding (bicharMatrix (cdBichar q s) B₀) = D := by
     refine GeneralizedDynkinDiagram.ext (funext fun k ↦ ?_) (funext₂ fun i j ↦ ?_)
     · rw [ofBraiding_vertexLabel, bicharMatrix_eq]
-      by_cases hk : k.1 < m - 1
+      by_cases hk : k.val < m - 1
       · rw [hv_lt k hk]
         simpa [B₀, cdChainBasis_lt hm 1 _ hk] using
           cdBichar_pair_eq_simpleChain_vertex (m := m) (n := m - 1) (by omega) hq2 S s
             (fun a ha ↦ by simp [s, ha]) (by simp [s]) hk
-      · have hkeq : k = idxLast hm := Fin.ext (by have := k.2; simp; omega); subst hkeq
+      · have hkeq : k = idxLast hm := Fin.ext (by have := k.isLt; simp; omega); subst hkeq
         rw [show D.vertexLabel (idxLast hm) = q ^ 2 from hv_last]
         simp [B₀, cdChainBasis_last, cdBichar_rootDouble_self, s]
     · by_cases hij : i = j; · subst hij; simp
@@ -1289,36 +1295,36 @@ theorem isArithmetic_typeC_super {K : Type*} [Field K] [CharZero K] {m : ℕ} (h
 
 private lemma fork_edge_realize {K : Type*} [Field K] {m : ℕ} (hm : 3 ≤ m)
     (q : Kˣ) (S : Finset (Fin (m - 2))) (s : Fin m → Bool)
-    (hs_lt : ∀ a : Fin m, (ha : a.1 < m - 2) → s a = decide ((⟨a.1, ha⟩ : Fin (m - 2)) ∈ S))
+    (hs_lt : ∀ a : Fin m, (ha : a.val < m - 2) → s a = decide ((⟨a.val, ha⟩ : Fin (m - 2)) ∈ S))
     (hs_pen : s (idxPen hm) = false) (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 2) → (hj : j.1 < m - 2) →
-      D.edgeLabel i j = (simpleChainGDD (m - 2) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 2) → (hj : j.val < m - 2) →
+      D.edgeLabel i j = (simpleChainGDD (m - 2) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_f1 : D.edgeLabel (idxBr hm) (idxPen hm) = q⁻¹)
     (he_f2 : D.edgeLabel (idxBr hm) (idxLast hm) = q⁻¹)
     (he_leaves : D.edgeLabel (idxPen hm) (idxLast hm) = q ^ (1 - signInt (s (idxLast hm))))
-    (he_other1 : ∀ i : Fin m, i.1 < m - 3 → D.edgeLabel i (idxPen hm) = 1)
-    (he_other2 : ∀ i : Fin m, i.1 < m - 3 → D.edgeLabel i (idxLast hm) = 1)
+    (he_other1 : ∀ i : Fin m, i.val < m - 3 → D.edgeLabel i (idxPen hm) = 1)
+    (he_other2 : ∀ i : Fin m, i.val < m - 3 → D.edgeLabel i (idxLast hm) = 1)
     (i j : Fin m) (hij : i ≠ j) :
     cdBichar q s (cdForkBasis hm 1 (fun _ ↦ false) i) (cdForkBasis hm 1 (fun _ ↦ false) j) *
     cdBichar q s (cdForkBasis hm 1 (fun _ ↦ false) j) (cdForkBasis hm 1 (fun _ ↦ false) i) =
       D.edgeLabel i j := by
   let B₀ := cdForkBasis hm 1 (fun _ ↦ false)
-  suffices hlt_or : ∀ a b : Fin m, a ≠ b → a.1 < b.1 →
+  suffices hlt_or : ∀ a b : Fin m, a ≠ b → a.val < b.val →
       cdBichar q s (B₀ a) (B₀ b) * cdBichar q s (B₀ b) (B₀ a) = D.edgeLabel a b by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
     · exact hlt_or i j hij hlt
     · rw [mul_comm, D.edgeLabel_symm]; exact hlt_or j i (Ne.symm hij) hgt
   intro a b hab hlt
-  by_cases hb : b.1 < m - 2
-  · have ha : a.1 < m - 2 := by omega
+  by_cases hb : b.val < m - 2
+  · have ha : a.val < m - 2 := by omega
     rw [he_lt a b ha hb]
-    simpa [B₀, cdForkBasis_lt hm 1 _ (by omega : a.1 < m - 1),
-      cdForkBasis_lt hm 1 _ (by omega : b.1 < m - 1)] using
+    simpa [B₀, cdForkBasis_lt hm 1 _ (by omega : a.val < m - 1),
+      cdForkBasis_lt hm 1 _ (by omega : b.val < m - 1)] using
       cdBichar_pair_eq_simpleChain_edge (by omega : m - 2 < m) q S s hs_lt hab ha hb
-  · by_cases hb2 : b.1 = m - 2
+  · by_cases hb2 : b.val = m - 2
     · have hbeq : b = idxPen hm := Fin.ext hb2; subst hbeq; rw [cdBichar_symm]
-      have ha_lt : a.1 < m - 1 := by simp at hlt; omega
-      by_cases ha3 : a.1 = m - 3
+      have ha_lt : a.val < m - 1 := by simp at hlt; omega
+      by_cases ha3 : a.val = m - 3
       · have haeq : a = idxBr hm := Fin.ext ha3; subst haeq; rw [he_f1]
         simp only [B₀, cdForkBasis_br, cdForkBasis_pen, Equiv.Perm.one_apply]
         rw [cdDot_pair_adj s (by simp [Fin.ext_iff]; omega) (idxPen_ne_idxLast hm)
@@ -1330,13 +1336,13 @@ private lemma fork_edge_realize {K : Type*} [Field K] {m : ℕ} (hm : 3 ≤ m)
         rw [cdDot_pair_disj s hab (by simp [Fin.ext_iff] at hlt ⊢; omega)
           (by simp [Fin.ext_iff] at hlt ⊢; omega) (by simp [Fin.ext_iff] at hlt ⊢; omega),
           zpow_zero]
-    · have hbeq : b = idxLast hm := Fin.ext (by have := b.2; simp; omega); subst hbeq
-      rw [cdBichar_symm]; have ha_lt : a.1 < m - 1 := by simp at hlt; omega
-      by_cases ha2 : a.1 = m - 2
+    · have hbeq : b = idxLast hm := Fin.ext (by have := b.isLt; simp; omega); subst hbeq
+      rw [cdBichar_symm]; have ha_lt : a.val < m - 1 := by simp at hlt; omega
+      by_cases ha2 : a.val = m - 2
       · have haeq : a = idxPen hm := Fin.ext ha2; subst haeq; rw [he_leaves]
         simp only [B₀, cdForkBasis_pen, cdForkBasis_last, Equiv.Perm.one_apply,
           cdDot_pair_same s (idxPen_ne_idxLast hm), hs_pen, signInt_false]
-      · by_cases ha3 : a.1 = m - 3
+      · by_cases ha3 : a.val = m - 3
         · have haeq : a = idxBr hm := Fin.ext ha3; subst haeq; rw [he_f2]
           simp only [B₀, cdForkBasis_br, cdForkBasis_last, Equiv.Perm.one_apply]
           rw [cdDot_pair_adj s (by simp [Fin.ext_iff]; omega) (idxPen_ne_idxLast hm)
@@ -1352,22 +1358,22 @@ private lemma fork_edge_realize {K : Type*} [Field K] {m : ℕ} (hm : 3 ≤ m)
 private lemma isArithmetic_typeD_fork_of_sq_ne_one {K : Type*} [Field K] [CharZero K] {m : ℕ}
     (hm : 3 ≤ m) {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (S : Finset (Fin (m - 2))) (bLast : Bool)
     (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 2) →
-      D.vertexLabel k = (simpleChainGDD (m - 2) q S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 2) →
+      D.vertexLabel k = (simpleChainGDD (m - 2) q S).vertexLabel ⟨k.val, hk⟩)
     (hv_f1 : D.vertexLabel (idxPen hm) = if bLast then -1 else q)
     (hv_f2 : D.vertexLabel (idxLast hm) = if bLast then -1 else q)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 2) → (hj : j.1 < m - 2) →
-      D.edgeLabel i j = (simpleChainGDD (m - 2) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 2) → (hj : j.val < m - 2) →
+      D.edgeLabel i j = (simpleChainGDD (m - 2) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_f1 : D.edgeLabel (idxBr hm) (idxPen hm) = q⁻¹)
     (he_f2 : D.edgeLabel (idxBr hm) (idxLast hm) = q⁻¹)
     (he_leaves : D.edgeLabel (idxPen hm) (idxLast hm) = q ^ (1 - signInt bLast))
-    (he_other1 : ∀ i : Fin m, i.1 < m - 3 → D.edgeLabel i (idxPen hm) = 1)
-    (he_other2 : ∀ i : Fin m, i.1 < m - 3 → D.edgeLabel i (idxLast hm) = 1) :
+    (he_other1 : ∀ i : Fin m, i.val < m - 3 → D.edgeLabel i (idxPen hm) = 1)
+    (he_other2 : ∀ i : Fin m, i.val < m - 3 → D.edgeLabel i (idxLast hm) = 1) :
     D.IsArithmetic := by
   classical
   let s : Fin m → Bool := fun a ↦
-    if ha : a.1 < m - 2 then decide ((⟨a.1, ha⟩ : Fin (m - 2)) ∈ S)
-    else if a.1 = m - 2 then false else bLast
+    if ha : a.val < m - 2 then decide ((⟨a.val, ha⟩ : Fin (m - 2)) ∈ S)
+    else if a.val = m - 2 then false else bLast
   let B₀ := cdForkBasis hm 1 (fun _ ↦ false)
   have harith : IsArithmeticBraiding (bicharMatrix (cdBichar q s) B₀) :=
     isArithmeticBraiding_cdMixed hm hq2 s B₀ ⟨1, 1, fun _ ↦ false, Or.inr rfl⟩
@@ -1379,17 +1385,17 @@ private lemma isArithmetic_typeD_fork_of_sq_ne_one {K : Type*} [Field K] [CharZe
   have hdiag : ofBraiding (bicharMatrix (cdBichar q s) B₀) = D := by
     refine GeneralizedDynkinDiagram.ext (funext fun k ↦ ?_) (funext₂ fun i j ↦ ?_)
     · rw [ofBraiding_vertexLabel, bicharMatrix_eq]
-      by_cases hk : k.1 < m - 2
+      by_cases hk : k.val < m - 2
       · rw [hv_lt k hk]
-        simpa [B₀, cdForkBasis_lt hm 1 _ (by omega : k.1 < m - 1)] using
+        simpa [B₀, cdForkBasis_lt hm 1 _ (by omega : k.val < m - 1)] using
           cdBichar_pair_eq_simpleChain_vertex (m := m) (n := m - 2) (by omega) hq2 S s
             (fun a ha ↦ by simp [s, ha]) (by simpa [idxPen] using hs_pen) hk
-      · by_cases hk2 : k.1 = m - 2
+      · by_cases hk2 : k.val = m - 2
         · have hkeq : k = idxPen hm := Fin.ext hk2; subst hkeq; rw [hv_f1]
           simp only [B₀, cdForkBasis_pen, Equiv.Perm.one_apply,
             cdBichar_rootPair_self q s (idxPen_ne_idxLast hm), hs_pen, hs_last]
           cases bLast <;> simp
-        · have hkeq : k = idxLast hm := Fin.ext (by have := k.2; simp; omega)
+        · have hkeq : k = idxLast hm := Fin.ext (by have := k.isLt; simp; omega)
           subst hkeq; rw [hv_f2]
           simp only [B₀, cdForkBasis_last, Equiv.Perm.one_apply,
             cdBichar_rootPair_self q s (idxPen_ne_idxLast hm), hs_pen, hs_last]
@@ -1406,17 +1412,17 @@ field of characteristic zero, under standard Lean axioms. -/
 theorem isArithmetic_typeD_fork_even {K : Type*} [Field K] [CharZero K] {m : ℕ} (hm : 3 ≤ m)
     {q : Kˣ} (hq : q ≠ 1) (S : Finset (Fin (m - 2)))
     (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 2) →
-      D.vertexLabel k = (simpleChainGDD (m - 2) q S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 2) →
+      D.vertexLabel k = (simpleChainGDD (m - 2) q S).vertexLabel ⟨k.val, hk⟩)
     (hv_f1 : D.vertexLabel ⟨m - 2, by omega⟩ = q)
     (hv_f2 : D.vertexLabel ⟨m - 1, by omega⟩ = q)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 2) → (hj : j.1 < m - 2) →
-      D.edgeLabel i j = (simpleChainGDD (m - 2) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 2) → (hj : j.val < m - 2) →
+      D.edgeLabel i j = (simpleChainGDD (m - 2) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_f1 : D.edgeLabel ⟨m - 3, by omega⟩ ⟨m - 2, by omega⟩ = q⁻¹)
     (he_f2 : D.edgeLabel ⟨m - 3, by omega⟩ ⟨m - 1, by omega⟩ = q⁻¹)
     (he_leaves : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = 1)
-    (he_other1 : ∀ i : Fin m, i.1 < m - 3 → D.edgeLabel i ⟨m - 2, by omega⟩ = 1)
-    (he_other2 : ∀ i : Fin m, i.1 < m - 3 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
+    (he_other1 : ∀ i : Fin m, i.val < m - 3 → D.edgeLabel i ⟨m - 2, by omega⟩ = 1)
+    (he_other2 : ∀ i : Fin m, i.val < m - 3 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
     D.IsArithmetic := by
   by_cases hq2 : (q : K) ^ 2 = 1
   · have hqm1 : q = -1 := by
@@ -1433,16 +1439,16 @@ theorem isArithmetic_typeD_fork_even {K : Type*} [Field K] [CharZero K] {m : ℕ
           dsimp only [B₀]; unfold cdForkBasis; split_ifs with hk
           · rw [Equiv.Perm.one_apply, Equiv.Perm.one_apply,
               cdBichar_rootPair_self (-1 : Kˣ) s
-                (show k ≠ ⟨k.1 + 1, by omega⟩ by simp [Fin.ext_iff])]
+                (show k ≠ ⟨k.val + 1, by omega⟩ by simp [Fin.ext_iff])]
             simp [s]
           · rw [Equiv.Perm.one_apply, Equiv.Perm.one_apply,
               cdBichar_rootPair_self (-1 : Kˣ) s (idxPen_ne_idxLast hm)]; simp [s]
         rw [hlhs]
-        by_cases hk : k.1 < m - 2
+        by_cases hk : k.val < m - 2
         · rw [hv_lt k hk, simpleChainGDD_neg_one_vertexLabel]
-        · by_cases hk2 : k.1 = m - 2
+        · by_cases hk2 : k.val = m - 2
           · rw [show k = idxPen hm from Fin.ext hk2]; exact hv_f1.symm
-          · rw [show k = idxLast hm from Fin.ext (by have := k.2; simp; omega)]; exact hv_f2.symm
+          · rw [show k = idxLast hm from Fin.ext (by have := k.isLt; simp; omega)]; exact hv_f2.symm
       · by_cases hij : i = j; · subst hij; simp
         · rw [ofBraiding_edgeLabel_of_ne _ hij]
           exact fork_edge_realize hm (-1 : Kˣ) ∅ s (fun _ _ ↦ by simp [s]) rfl D
@@ -1460,17 +1466,17 @@ a field of characteristic zero, under standard Lean axioms. -/
 theorem isArithmetic_typeD_fork_odd {K : Type*} [Field K] [CharZero K] {m : ℕ} (hm : 3 ≤ m)
     {q : Kˣ} (hq2 : (q : K) ^ 2 ≠ 1) (S : Finset (Fin (m - 2)))
     (D : GeneralizedDynkinDiagram (Fin m) Kˣ)
-    (hv_lt : ∀ k : Fin m, (hk : k.1 < m - 2) →
-      D.vertexLabel k = (simpleChainGDD (m - 2) q S).vertexLabel ⟨k.1, hk⟩)
+    (hv_lt : ∀ k : Fin m, (hk : k.val < m - 2) →
+      D.vertexLabel k = (simpleChainGDD (m - 2) q S).vertexLabel ⟨k.val, hk⟩)
     (hv_f1 : D.vertexLabel ⟨m - 2, by omega⟩ = -1)
     (hv_f2 : D.vertexLabel ⟨m - 1, by omega⟩ = -1)
-    (he_lt : ∀ i j : Fin m, (hi : i.1 < m - 2) → (hj : j.1 < m - 2) →
-      D.edgeLabel i j = (simpleChainGDD (m - 2) q S).edgeLabel ⟨i.1, hi⟩ ⟨j.1, hj⟩)
+    (he_lt : ∀ i j : Fin m, (hi : i.val < m - 2) → (hj : j.val < m - 2) →
+      D.edgeLabel i j = (simpleChainGDD (m - 2) q S).edgeLabel ⟨i.val, hi⟩ ⟨j.val, hj⟩)
     (he_f1 : D.edgeLabel ⟨m - 3, by omega⟩ ⟨m - 2, by omega⟩ = q⁻¹)
     (he_f2 : D.edgeLabel ⟨m - 3, by omega⟩ ⟨m - 1, by omega⟩ = q⁻¹)
     (he_leaves : D.edgeLabel ⟨m - 2, by omega⟩ ⟨m - 1, by omega⟩ = q ^ 2)
-    (he_other1 : ∀ i : Fin m, i.1 < m - 3 → D.edgeLabel i ⟨m - 2, by omega⟩ = 1)
-    (he_other2 : ∀ i : Fin m, i.1 < m - 3 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
+    (he_other1 : ∀ i : Fin m, i.val < m - 3 → D.edgeLabel i ⟨m - 2, by omega⟩ = 1)
+    (he_other2 : ∀ i : Fin m, i.val < m - 3 → D.edgeLabel i ⟨m - 1, by omega⟩ = 1) :
     D.IsArithmetic :=
   isArithmetic_typeD_fork_of_sq_ne_one hm hq2 S true D hv_lt hv_f1 hv_f2 he_lt he_f1 he_f2
     (by simpa [zpow_ofNat] using (show D.edgeLabel (idxPen hm) (idxLast hm) = q ^ 2 from he_leaves))

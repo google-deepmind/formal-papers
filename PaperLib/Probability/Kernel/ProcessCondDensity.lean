@@ -7,7 +7,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 
 import Mathlib.Probability.ConditionalExpectation
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gamma.PDF
 
 /-!
@@ -144,8 +145,9 @@ theorem IsMarginalDensity.map_eq_withDensity {P : Measure[m₀] Ω} {X : Ω → 
     have hmap_ind : (P.map X).real s = ∫ y, s.indicator (fun _ ↦ (1 : ℝ)) y ∂(P.map X) := by
       rw [integral_indicator hs, setIntegral_const, smul_eq_mul, mul_one]
     rw [hmap_ind, integral_map hX (measurable_const.indicator hs).aestronglyMeasurable,
-      TauCeti.Probability.measureReal_withDensity_ofReal (.of_forall h.nonneg) hs
-        h.integrable.aestronglyMeasurable.aemeasurable.restrict, ← integral_indicator hs]
+      TauCeti.MeasureTheory.measureReal_withDensity_ofReal (.of_forall h.nonneg)
+        hs.nullMeasurableSet h.integrable.aestronglyMeasurable.aemeasurable.restrict,
+      ← integral_indicator hs]
     convert h.integral_comp_eq (measurable_const.indicator hs) hcomp_int using 2
     ext y; by_cases hy : y ∈ s <;> simp [hy]
   rw [← ofReal_measureReal (measure_ne_top (P.map X) s),
@@ -171,17 +173,17 @@ theorem isMarginalDensity_iff_map_eq_withDensity {P : Measure[m₀] Ω} {X : Ω 
     rw [← hmap, Measure.map_apply_of_aemeasurable hX MeasurableSet.univ,
       preimage_univ, measure_univ]⟩
   have hf_int : Integrable f volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity rfl hf_meas (.of_forall hf_nn)
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity rfl hf_meas (.of_forall hf_nn)
   have hf_one : ∫ y, f y = 1 := by
-    have hu := TauCeti.Probability.measureReal_withDensity_ofReal
-      (μ := volume) (.of_forall hf_nn) MeasurableSet.univ hf_meas.restrict
+    have hu := TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (μ := volume) (.of_forall hf_nn) MeasurableSet.univ.nullMeasurableSet hf_meas.restrict
     simpa [probReal_univ] using hu.symm
   refine ⟨hf_nn, hf_int, hf_one, fun g hg ↦ ?_, fun g hg _ ↦ ?_⟩
   · rw [← integrable_map_measure hg.aestronglyMeasurable hX, hmap,
-      TauCeti.Probability.integrable_withDensity_ofReal_iff hf_meas (.of_forall hf_nn)]
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hf_meas (.of_forall hf_nn)]
     exact integrable_congr (.of_forall fun y ↦ mul_comm (f y) (g y))
   · rw [← integral_map hX hg.aestronglyMeasurable, hmap,
-      TauCeti.Probability.integral_withDensity_ofReal hf_meas (.of_forall hf_nn)]
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hf_meas (.of_forall hf_nn)]
     exact integral_congr_ae (.of_forall fun y ↦ mul_comm (f y) (g y))
 
 /-- Pushforward `ProbabilityTheory.HasLaw` from `ProbabilityTheory.IsMarginalDensity`. -/
@@ -193,14 +195,12 @@ theorem IsMarginalDensity.hasLaw {P : Measure[m₀] Ω} {X : Ω → ℝ} {f : �
 /-- Radon–Nikodym `MeasureTheory.HasPDF` from `ProbabilityTheory.IsMarginalDensity`. -/
 theorem IsMarginalDensity.hasPDF {P : Measure[m₀] Ω} {X : Ω → ℝ} {f : ℝ → ℝ}
     (h : IsMarginalDensity P X f) : HasPDF X P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    h.integrable.aestronglyMeasurable.aemeasurable.ennreal_ofReal h.hasLaw
+  h.hasLaw.hasPDF h.integrable.aestronglyMeasurable.aemeasurable.ennreal_ofReal
 
 /-- Radon–Nikodym `MeasureTheory.pdf` identity under `ProbabilityTheory.IsMarginalDensity`. -/
 theorem IsMarginalDensity.pdf_ae_eq {P : Measure[m₀] Ω} {X : Ω → ℝ} {f : ℝ → ℝ}
     (h : IsMarginalDensity P X f) : pdf X P =ᵐ[volume] fun y ↦ ENNReal.ofReal (f y) :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    h.integrable.aestronglyMeasurable.aemeasurable.ennreal_ofReal h.hasLaw
+  h.hasLaw.pdf_eq h.integrable.aestronglyMeasurable.aemeasurable.ennreal_ofReal
 
 /-- A Gamma-distributed random variable with positive shape and rate has `gammaPDFReal a r`. -/
 theorem HasLaw.isMarginalDensity_gammaPDFReal {P : Measure[m₀] Ω} [IsProbabilityMeasure P]
@@ -333,7 +333,7 @@ theorem HasBivariatePDF.isCondDensity {P : Measure[m₀] Ω} [IsFiniteMeasure P]
     have hwd : P.map (fun ω ↦ (U ω, V ω)) =
         volume.withDensity (fun p : ℝ × ℝ ↦ ENNReal.ofReal (Function.uncurry g p)) :=
       h.map_eq_withDensity
-    rw [hwd, TauCeti.Probability.integrable_withDensity_ofReal_iff
+    rw [hwd, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       h.measurable_uncurry.aemeasurable (.of_forall fun p ↦ h.nonneg p.1 p.2)] at hprod_int
     have hprod_mul : Integrable (fun p : ℝ × ℝ ↦ g p.1 p.2 * φ p.2) (volume.prod volume) := by
       rw [Measure.volume_eq_prod] at hprod_int
@@ -579,17 +579,17 @@ theorem integral_sq_integral_mul_le {Ω : Type*} [MeasurableSpace Ω] {P : Measu
       rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hK_nn y) (sq_nonneg _))]
       exact hpt_le y
     have hsq_int : Integrable (fun y ↦ (F y * H ω y) ^ 2) ν := by
-      rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hK_ae (.of_forall hK_nn)]
+      rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hK_ae (.of_forall hK_nn)]
       simpa only [smul_eq_mul] using h_int_left
-    have hcs := TauCeti.MeasureTheory.sq_setIntegral_le_measureReal_mul_setIntegral_sq
+    have hcs := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
       (fun y ↦ F y * H ω y) Set.univ (by rw [hν_univ]; exact ENNReal.one_ne_top)
       (integrableOn_univ.mpr hsq_int)
     simp only [setIntegral_univ, hν_real, one_mul] at hcs
     have h1 : ∫ y, F y * H ω y ∂ν = ∫ y, K y * F y * H ω y := by
-      rw [TauCeti.Probability.integral_withDensity_ofReal hK_ae (.of_forall hK_nn)]
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hK_ae (.of_forall hK_nn)]
       simp only [smul_eq_mul, mul_assoc]
     have h2 : ∫ y, (F y * H ω y) ^ 2 ∂ν = ∫ y, K y * (F y * H ω y) ^ 2 :=
-      TauCeti.Probability.integral_withDensity_ofReal hK_ae (.of_forall hK_nn) _
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hK_ae (.of_forall hK_nn) _
     rw [h1, h2] at hcs
     exact hcs.trans ((integral_mono h_int_left (hω_int'.const_mul (M ^ 2)) hpt_le).trans_eq
       (integral_const_mul _ _))

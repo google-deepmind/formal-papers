@@ -38,6 +38,8 @@ This module develops local spider replacements for weighted perfect matching gen
 * J. Propp, *Enumeration of matchings: problems and progress*, New Perspectives in Algebraic
   Combinatorics, MSRI Publ. 38 (1999), 255–291.
 * J. Propp, *Generalized domino-shuffling*, Theoret. Comput. Sci. 303 (2003), 267–301.
+* Aidan Dunkelberg, *One and Seven-Eighths Divisibility Problems of Propp*, arXiv:2609.38493
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -347,15 +349,15 @@ private lemma matchingGenFun_fin_four {R : Type*} [CommSemiring R] (w : EdgeWeig
 
 private def restrictFin4Compl {R : Type*} [CommSemiring R]
     (w : EdgeWeight (Fin 4) R) (S : Finset (Fin 4)) : EdgeWeight {i : Fin 4 // i ∉ S} R where
-  weight u v := w.weight u.1 v.1
-  symm u v := w.symm u.1 v.1
-  diag v := w.diag v.1
+  weight u v := w.weight u.val v.val
+  symm u v := w.symm u.val v.val
+  diag v := w.diag v.val
 
 private def restrictFin4Mem {R : Type*} [CommSemiring R]
     (w : EdgeWeight (Fin 4) R) (S : Finset (Fin 4)) : EdgeWeight S R where
-  weight u v := w.weight u.1 v.1
-  symm u v := w.symm u.1 v.1
-  diag v := w.diag v.1
+  weight u v := w.weight u.val v.val
+  symm u v := w.symm u.val v.val
+  diag v := w.diag v.val
 
 private def spiderInnerWeight {R : Type*} [Field R] (wK : EdgeWeight (Fin 4) R) (Δ : R) :
     EdgeWeight (Fin 4) R where
@@ -416,9 +418,9 @@ private lemma spider_inner_balance {R : Type*} [Field R] (wK : EdgeWeight (Fin 4
   · have : S = ∅ := by ext x; fin_cases x <;> simp_all
     subst this
     rw [matchingGenFun_of_isEmpty (restrictFin4Mem (spiderInnerWeight wK Δ) ∅)
-      ⟨fun x ↦ Finset.notMem_empty x.1 x.2⟩, mul_one]
+      ⟨fun x ↦ Finset.notMem_empty x.val x.property⟩, mul_one]
     let e0 : Fin 4 ≃ {i : Fin 4 // i ∉ (∅ : Finset (Fin 4))} :=
-      ⟨fun i ↦ ⟨i, Finset.notMem_empty i⟩, fun x ↦ x.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun i ↦ ⟨i, Finset.notMem_empty i⟩, fun x ↦ x.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     have hw : (restrictFin4Compl wK ∅).comap e0 = wK := by ext i j; rfl
     rw [← matchingGenFun_congr e0.symm, Equiv.symm_symm, hw, matchingGenFun_fin_four, hΔ_eq]
   · exact spider_inner_odd wK Δ (by ext x; fin_cases x <;> simp_all : S = {3}) (by decide)
@@ -443,9 +445,9 @@ private lemma spider_inner_balance {R : Type*} [Field R] (wK : EdgeWeight (Fin 4
   · exact spider_inner_odd wK Δ (by ext x; fin_cases x <;> simp_all : S = {0, 1, 2}) (by decide)
   · have : S = Finset.univ := by ext x; fin_cases x <;> simp_all
     subst this
-    rw [matchingGenFun_of_isEmpty _ ⟨fun x ↦ x.2 (Finset.mem_univ x.1)⟩]
+    rw [matchingGenFun_of_isEmpty _ ⟨fun x ↦ x.property (Finset.mem_univ x.val)⟩]
     let e1 : Fin 4 ≃ (Finset.univ : Finset (Fin 4)) :=
-      ⟨fun i ↦ ⟨i, Finset.mem_univ i⟩, fun x ↦ x.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun i ↦ ⟨i, Finset.mem_univ i⟩, fun x ↦ x.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     have hw : (restrictFin4Mem (spiderInnerWeight wK Δ) Finset.univ).comap e1 =
         spiderInnerWeight wK Δ := by ext i j; rfl
     rw [← matchingGenFun_congr e1.symm, Equiv.symm_symm, hw, matchingGenFun_fin_four]
@@ -455,16 +457,16 @@ private def outsideWeight {W R : Type*} [CommSemiring R]
     (w : EdgeWeight (Fin 4 ⊕ Fin 4 ⊕ W) R) (S : Finset (Fin 4)) :
     EdgeWeight ({i : Fin 4 // i ∉ S} ⊕ W) R where
   weight
-    | .inl i, .inl j => w.weight (.inr (.inl i.1)) (.inr (.inl j.1))
-    | .inl i, .inr x => w.weight (.inr (.inl i.1)) (.inr (.inr x))
-    | .inr x, .inl j => w.weight (.inr (.inr x)) (.inr (.inl j.1))
+    | .inl i, .inl j => w.weight (.inr (.inl i.val)) (.inr (.inl j.val))
+    | .inl i, .inr x => w.weight (.inr (.inl i.val)) (.inr (.inr x))
+    | .inr x, .inl j => w.weight (.inr (.inr x)) (.inr (.inl j.val))
     | .inr x, .inr y => w.weight (.inr (.inr x)) (.inr (.inr y))
   symm u v := by rcases u with i | x <;> rcases v with j | y <;> exact w.weight_symm _ _
   diag u := by rcases u with i | x <;> exact w.diag _
 
 private def rightSplitTo (S : Finset (Fin 4)) (W : Type*) :
     S ⊕ ({i : Fin 4 // i ∉ S} ⊕ W) → Fin 4 ⊕ W
-  | .inl i => .inl i.1 | .inr (.inl i) => .inl i.1 | .inr (.inr y) => .inr y
+  | .inl i => .inl i.val | .inr (.inl i) => .inl i.val | .inr (.inr y) => .inr y
 
 private def rightSplitInv (S : Finset (Fin 4)) (W : Type*) :
     Fin 4 ⊕ W → S ⊕ ({i : Fin 4 // i ∉ S} ⊕ W)
@@ -503,7 +505,7 @@ private def rightEmbOut (S : Finset (Fin 4)) (W : Type*) :
   Function.Embedding.inr.trans (rightSplitEquiv S W).toEmbedding
 
 @[simp] private lemma rightEmbS_apply (S : Finset (Fin 4)) (W : Type*) (i : S) :
-    rightEmbS S W i = .inl i.1 := rfl
+    rightEmbS S W i = .inl i.val := rfl
 
 private lemma rightEmbOut_apply (S : Finset (Fin 4)) (W : Type*)
     (x : {i : Fin 4 // i ∉ S} ⊕ W) :
@@ -511,7 +513,7 @@ private lemma rightEmbOut_apply (S : Finset (Fin 4)) (W : Type*)
 
 private lemma sigmaPowerset_ext {α β : Type*} {f : α → Finset β}
     {a₁ a₂ : α} {s₁ : (f a₁).powerset} {s₂ : (f a₂).powerset}
-    (ha : a₁ = a₂) (hs : s₁.1 = s₂.1) :
+    (ha : a₁ = a₂) (hs : s₁.val = s₂.val) :
     (⟨a₁, s₁⟩ : Σ a, (f a).powerset) = ⟨a₂, s₂⟩ := by
   subst ha; exact congrArg (Sigma.mk a₁) (Subtype.ext hs)
 
@@ -519,7 +521,7 @@ private def rightPairJoin {W : Type*} [Fintype W] [DecidableEq W]
     (p : Σ S : Finset (Fin 4),
       TauCeti.PerfectMatching S × TauCeti.PerfectMatching ({i : Fin 4 // i ∉ S} ⊕ W)) :
     {q : Σ μ' : TauCeti.PerfectMatching (Fin 4 ⊕ W), μ'.edgeFinset.powerset //
-      ∀ e ∈ q.2.1, IsInlEdge e} :=
+      ∀ e ∈ q.2.val, IsInlEdge e} :=
   let μ' := TauCeti.PerfectMatching.congr (rightSplitEquiv p.1 W)
     (TauCeti.PerfectMatching.sum p.2.1 p.2.2)
   let A := p.2.1.edgeFinset.map (rightEmbS p.1 W).sym2Map
@@ -532,7 +534,7 @@ private def rightPairJoin {W : Type*} [Fintype W] [DecidableEq W]
   ⟨⟨μ', ⟨A, Finset.mem_powerset.mpr hsub⟩⟩, fun e he ↦ by
     obtain ⟨e₀, _, rfl⟩ := Finset.mem_map.mp he
     induction e₀ using Sym2.ind with | _ a b =>
-    exact ⟨a.1, b.1, rfl⟩⟩
+    exact ⟨a.val, b.val, rfl⟩⟩
 
 private lemma rightPairJoin_bijective (W : Type*) [Fintype W] [DecidableEq W] :
     Function.Bijective (rightPairJoin (W := W)) := by
@@ -543,7 +545,7 @@ private lemma rightPairJoin_bijective (W : Type*) [Fintype W] [DecidableEq W] :
     have hA : μ_S1.edgeFinset.map (rightEmbS S₁ W).sym2Map =
         μ_S2.edgeFinset.map (rightEmbS S₂ W).sym2Map :=
       congrArg (fun q : Σ μ' : TauCeti.PerfectMatching (Fin 4 ⊕ W),
-        μ'.edgeFinset.powerset ↦ q.2.1) hq
+        μ'.edgeFinset.powerset ↦ q.2.val) hq
     have hS : S₁ = S₂ := by
       ext i
       have hmem (S : Finset (Fin 4)) (μ_S : TauCeti.PerfectMatching S) :
@@ -604,7 +606,7 @@ private lemma rightPairJoin_bijective (W : Type*) [Fintype W] [DecidableEq W] :
       rw [sum_restrictInl_cutRestrictInr μ_split hB]
       exact congr_congr_symm (rightSplitEquiv S W) μ'
     have hval_S (i : Fin 4) (hi : i ∈ S) :
-        Sum.inl (μ_S.val ⟨i, hi⟩).1 = μ'.val (.inl i) := by
+        Sum.inl (μ_S.val ⟨i, hi⟩).val = μ'.val (.inl i) := by
       have h1 : Sum.inl (μ_S.val ⟨i, hi⟩) = μ_split.val (.inl ⟨i, hi⟩) :=
         μ_split.inl_restrictInl_val hB ⟨i, hi⟩
       have h2 := congrArg (rightSplitEquiv S W) h1
@@ -664,9 +666,9 @@ private lemma prod_rightPairJoin {W R : Type*} [Field R] [Fintype W] [DecidableE
     (wK : EdgeWeight (Fin 4) R) (Δ : R) (w : EdgeWeight (Fin 4 ⊕ Fin 4 ⊕ W) R)
     (S : Finset (Fin 4)) (μ_S : TauCeti.PerfectMatching S)
     (μ_out : TauCeti.PerfectMatching ({i : Fin 4 // i ∉ S} ⊕ W)) :
-    let q := (rightPairJoin ⟨S, (μ_S, μ_out)⟩).1
-    (∏ e ∈ q.2.1, (spiderAddWeight wK Δ).evalSym2 e) *
-        (∏ e ∈ q.1.edgeFinset \ q.2.1, w.restrictInr.evalSym2 e) =
+    let q := (rightPairJoin ⟨S, (μ_S, μ_out)⟩).val
+    (∏ e ∈ q.2.val, (spiderAddWeight wK Δ).evalSym2 e) *
+        (∏ e ∈ q.1.edgeFinset \ q.2.val, w.restrictInr.evalSym2 e) =
       (restrictFin4Mem (spiderInnerWeight wK Δ) S).matchingWeight μ_S *
         (outsideWeight w S).matchingWeight μ_out := by
   classical
@@ -726,8 +728,9 @@ private def diagMatch (α : Type*) : TauCeti.PerfectMatching (α ⊕ α) :=
 
 private def fullSplitTo (S : Finset (Fin 4)) (W : Type*) :
     ((S ⊕ S) ⊕ {i : Fin 4 // i ∉ S}) ⊕ ({i : Fin 4 // i ∉ S} ⊕ W) → Fin 4 ⊕ Fin 4 ⊕ W
-  | .inl (.inl (.inl i)) => .inl i.1 | .inl (.inl (.inr i)) => .inr (.inl i.1)
-  | .inl (.inr i) => .inl i.1 | .inr (.inl i) => .inr (.inl i.1) | .inr (.inr y) => .inr (.inr y)
+  | .inl (.inl (.inl i)) => .inl i.val | .inl (.inl (.inr i)) => .inr (.inl i.val)
+  | .inl (.inr i) => .inl i.val | .inr (.inl i) => .inr (.inl i.val) | .inr (.inr y) => .inr
+      (.inr y)
 
 private def fullSplitInv (S : Finset (Fin 4)) (W : Type*) :
     Fin 4 ⊕ Fin 4 ⊕ W → ((S ⊕ S) ⊕ {i : Fin 4 // i ∉ S}) ⊕ ({i : Fin 4 // i ∉ S} ⊕ W)
@@ -774,8 +777,8 @@ private def fullJoin {W : Type*}
 private lemma fullJoin_val_inl {W : Type*} (S : Finset (Fin 4))
     (μ_K : TauCeti.PerfectMatching {i : Fin 4 // i ∉ S})
     (μ_out : TauCeti.PerfectMatching ({i : Fin 4 // i ∉ S} ⊕ W)) (i : Fin 4) :
-    (fullJoin ⟨S, (μ_K, μ_out)⟩).1.val (.inl i) =
-      if hi : i ∈ S then .inr (.inl i) else .inl (μ_K.val ⟨i, hi⟩).1 := by
+    (fullJoin ⟨S, (μ_K, μ_out)⟩).val.val (.inl i) =
+      if hi : i ∈ S then .inr (.inl i) else .inl (μ_K.val ⟨i, hi⟩).val := by
   rw [fullJoin, TauCeti.PerfectMatching.congr_val_apply]
   change fullSplitTo S W
     ((((diagMatch S).sum μ_K).sum μ_out).val (fullSplitInv S W (.inl i))) = _
@@ -789,7 +792,7 @@ private lemma fullJoin_val_inl {W : Type*} (S : Finset (Fin 4))
 private lemma fullJoin_val_inr_inl {W : Type*} (S : Finset (Fin 4))
     (μ_K : TauCeti.PerfectMatching {i : Fin 4 // i ∉ S})
     (μ_out : TauCeti.PerfectMatching ({i : Fin 4 // i ∉ S} ⊕ W)) (i : Fin 4) :
-    (fullJoin ⟨S, (μ_K, μ_out)⟩).1.val (.inr (.inl i)) = if hi : i ∈ S then .inl i
+    (fullJoin ⟨S, (μ_K, μ_out)⟩).val.val (.inr (.inl i)) = if hi : i ∈ S then .inl i
       else Sum.inr ((μ_out.val (.inl ⟨i, hi⟩)).map Subtype.val id) := by
   rw [fullJoin, TauCeti.PerfectMatching.congr_val_apply]
   change fullSplitTo S W ((((diagMatch S).sum μ_K).sum μ_out).val
@@ -804,7 +807,7 @@ private lemma fullJoin_val_inr_inl {W : Type*} (S : Finset (Fin 4))
 private lemma fullJoin_val_inr_inr {W : Type*} (S : Finset (Fin 4))
     (μ_K : TauCeti.PerfectMatching {i : Fin 4 // i ∉ S})
     (μ_out : TauCeti.PerfectMatching ({i : Fin 4 // i ∉ S} ⊕ W)) (y : W) :
-    (fullJoin ⟨S, (μ_K, μ_out)⟩).1.val (.inr (.inr y)) =
+    (fullJoin ⟨S, (μ_K, μ_out)⟩).val.val (.inr (.inr y)) =
       Sum.inr ((μ_out.val (.inr y)).map Subtype.val id) := by
   rw [fullJoin, TauCeti.PerfectMatching.congr_val_apply]
   change fullSplitTo S W ((((diagMatch S).sum μ_K).sum μ_out).val
@@ -896,7 +899,7 @@ private lemma matchingWeight_fullJoin {W R : Type*} [CommSemiring R] [Fintype W]
     (hKN : ∀ i j : Fin 4, w.weight (.inl i) (.inr (.inl j)) = if i = j then 1 else 0)
     (S : Finset (Fin 4)) (μ_K : TauCeti.PerfectMatching {i : Fin 4 // i ∉ S})
     (μ_out : TauCeti.PerfectMatching ({i : Fin 4 // i ∉ S} ⊕ W)) :
-    w.matchingWeight (fullJoin ⟨S, (μ_K, μ_out)⟩).1 =
+    w.matchingWeight (fullJoin ⟨S, (μ_K, μ_out)⟩).val =
       (restrictFin4Compl wK S).matchingWeight μ_K *
         (outsideWeight w S).matchingWeight μ_out := by
   classical
@@ -906,8 +909,8 @@ private lemma matchingWeight_fullJoin {W R : Type*} [CommSemiring R] [Fintype W]
     rw [matchingWeight_def]; refine Finset.prod_eq_one fun e he ↦ ?_
     obtain ⟨u, rfl⟩ := ((diagMatch S).mem_edgeFinset_iff e).mp he
     rcases u with i | i
-    · simp [diagMatch_val, fullSplitEquiv, fullSplitTo, hKN i.1 i.1]
-    · simp [diagMatch_val, fullSplitEquiv, fullSplitTo, w.weight_symm, hKN i.1 i.1]
+    · simp [diagMatch_val, fullSplitEquiv, fullSplitTo, hKN i.val i.val]
+    · simp [diagMatch_val, fullSplitEquiv, fullSplitTo, w.weight_symm, hKN i.val i.val]
   have hK : ((w.comap (fullSplitEquiv S W)).restrictInl.restrictInr).matchingWeight μ_K =
       (restrictFin4Compl wK S).matchingWeight μ_K := by
     rw [matchingWeight_def, matchingWeight_def]; refine Finset.prod_congr rfl fun e _ ↦ ?_
@@ -945,9 +948,9 @@ theorem tetrahedralSpider_matchingGenFun {W R : Type*} [Field R] [Fintype W] [De
     rw [matchingGenFun_def, ← Fintype.sum_subtype_add_sum_subtype
       (fun μ : TauCeti.PerfectMatching (Fin 4 ⊕ Fin 4 ⊕ W) ↦ IsLocalKMatch μ)]
     have hzero : ∑ μ : {μ : TauCeti.PerfectMatching (Fin 4 ⊕ Fin 4 ⊕ W) // ¬ IsLocalKMatch μ},
-        w.matchingWeight μ.1 = 0 :=
+        w.matchingWeight μ.val = 0 :=
       Fintype.sum_eq_zero _ fun μ ↦
-        matchingWeight_eq_zero_of_not_isLocalKMatch w hKN hKW μ.1 μ.2
+        matchingWeight_eq_zero_of_not_isLocalKMatch w hKN hKW μ.val μ.property
     rw [hzero, add_zero, ← Fintype.sum_bijective fullJoin (fullJoin_bijective W) _ _ (fun _ ↦ rfl),
       Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun S _ ↦ ?_
@@ -972,18 +975,18 @@ theorem tetrahedralSpider_matchingGenFun {W R : Type*} [Field R] [Fintype W] [De
           (∏ e ∈ A, (spiderAddWeight wK Δ).evalSym2 e) *
             (∏ e ∈ μ'.edgeFinset \ A, w.restrictInr.evalSym2 e)) =
         ∑ q : Σ μ' : TauCeti.PerfectMatching (Fin 4 ⊕ W), μ'.edgeFinset.powerset,
-          (∏ e ∈ q.2.1, (spiderAddWeight wK Δ).evalSym2 e) *
-            (∏ e ∈ q.1.edgeFinset \ q.2.1, w.restrictInr.evalSym2 e) := by
+          (∏ e ∈ q.2.val, (spiderAddWeight wK Δ).evalSym2 e) *
+            (∏ e ∈ q.1.edgeFinset \ q.2.val, w.restrictInr.evalSym2 e) := by
       rw [Fintype.sum_sigma]
       exact Fintype.sum_congr _ _ fun μ' ↦ (Finset.sum_coe_sort μ'.edgeFinset.powerset _).symm
     rw [hsig]
     rw [← Fintype.sum_subtype_add_sum_subtype
       (fun q : Σ μ' : TauCeti.PerfectMatching (Fin 4 ⊕ W), μ'.edgeFinset.powerset ↦
-        ∀ e ∈ q.2.1, IsInlEdge e)]
+        ∀ e ∈ q.2.val, IsInlEdge e)]
     have hzero : ∑ q : {q : Σ μ' : TauCeti.PerfectMatching (Fin 4 ⊕ W), μ'.edgeFinset.powerset //
-          ¬ ∀ e ∈ q.2.1, IsInlEdge e},
-        (∏ e ∈ q.1.2.1, (spiderAddWeight wK Δ).evalSym2 e) *
-          (∏ e ∈ q.1.1.edgeFinset \ q.1.2.1, w.restrictInr.evalSym2 e) = 0 := by
+          ¬ ∀ e ∈ q.2.val, IsInlEdge e},
+        (∏ e ∈ q.val.2.val, (spiderAddWeight wK Δ).evalSym2 e) *
+          (∏ e ∈ q.val.1.edgeFinset \ q.val.2.val, w.restrictInr.evalSym2 e) = 0 := by
       refine Fintype.sum_eq_zero _ fun ⟨q, hnot⟩ ↦ ?_
       push Not at hnot
       obtain ⟨e, he, hnot_inl⟩ := hnot
@@ -1140,7 +1143,7 @@ private lemma matchingGenFun_pendant {V R : Type*} [Fintype V] [DecidableEq V] [
       dsimp only [join]; rw [← hdiag, sum_restrictInl_cutRestrictInr μ hB]
   rw [hw, matchingGenFun_def, ← Fintype.sum_subtype_add_sum_subtype P]
   have hzero : ∑ μ : {μ : TauCeti.PerfectMatching ((Unit ⊕ Unit) ⊕ V) // ¬ P μ},
-      w'.matchingWeight μ.1 = 0 := by
+      w'.matchingWeight μ.val = 0 := by
     refine Fintype.sum_eq_zero _ fun ⟨μ, hnot⟩ ↦ ?_
     rcases hx : μ.val (.inl (.inr ())) with (⟨⟩ | ⟨⟩) | v
     · exact False.elim (hnot hx)

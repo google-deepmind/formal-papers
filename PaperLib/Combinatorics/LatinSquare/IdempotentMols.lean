@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Configuration.MOLS
+public import PaperLib.Combinatorics.Configuration.Net
 public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Data.Nat.Factorization.Basic
 
@@ -8,8 +9,9 @@ public import Mathlib.Data.Nat.Factorization.Basic
 # Idempotent MOLS and MacNeish Lower Bounds
 
 This module develops idempotent Latin squares, the existence predicates `LatinSquare.ExistsMols`
-and `LatinSquare.ExistsIdempotentMols`, Lindner--Rodger idempotent reduction, and MacNeish's
-prime-power product lower bound:
+(an alias for the canonical `Configuration.ExistsMOLS` from
+`PaperLib.Combinatorics.Configuration.Net`) and `LatinSquare.ExistsIdempotentMols`,
+Lindner--Rodger idempotent reduction, and MacNeish's prime-power product lower bound:
 
 1. **Idempotent Latin squares and `LatinSquare.congr` transport (`LatinSquare.congr_refl`,
    `LatinSquare.orthogonal_congr_iff`, `LatinSquare.areMutuallyOrthogonal_congr_iff`,
@@ -18,8 +20,9 @@ prime-power product lower bound:
    diagonal fixation `L x x = x`, preservation under direct products and `LatinSquare.congr`,
    and two-way transport of `Orthogonal` and `AreMutuallyOrthogonal`.
 2. **Existence predicates (`LatinSquare.ExistsMols`, `LatinSquare.ExistsIdempotentMols`)**:
-   `Fin r`-indexed families of mutually orthogonal (idempotent) Latin squares on `Fin n`,
-   `Equiv` and `Fintype.card` transport lemmas, monotonicity in `r`, and orders `0` and `1`.
+   `Fin r`-indexed families of mutually orthogonal (idempotent) Latin squares on `Fin n`
+   (consolidating `LatinSquare.ExistsMols` onto `Configuration.ExistsMOLS`), `Equiv` and
+   `Fintype.card` transport lemmas, monotonicity in `r`, and orders `0` and `1`.
 3. **Idempotent reduction and MacNeish bounds
    (`LatinSquare.existsIdempotentMols_of_existsMols_succ`, `LatinSquare.existsMols_prime_pow`,
    `LatinSquare.existsMols_prod`, `LatinSquare.existsIdempotentMols_prod`,
@@ -57,6 +60,11 @@ prime-power product lower bound:
 - `LatinSquare.exists_isIdempotent_and_not_finThree`, `LatinSquare.not_existsMols_two_two`,
   `LatinSquare.not_existsIdempotentMols_one_two`, `LatinSquare.existsIdempotentMols_two_four`:
   non-vacuity and obstruction witnesses.
+
+## References
+
+* Behrooz Bagheri Gh., Diane Donovan, E. S. Mahmoodian, *On the existence of 3-way k-homogeneous
+  Latin trades*, arXiv:1207.1969 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -158,9 +166,10 @@ end Idempotent
 
 section ExistencePredicates
 
-/-- Existence of `r` mutually orthogonal Latin squares of order `n`. -/
-@[expose] def ExistsMols (r n : ℕ) : Prop :=
-  ∃ L : Fin r → LatinSquare (Fin n), AreMutuallyOrthogonal L
+/-- Existence of `r` mutually orthogonal Latin squares of order `n`, consolidated onto the
+canonical predicate `Configuration.ExistsMOLS`. -/
+abbrev ExistsMols (r n : ℕ) : Prop :=
+  Configuration.ExistsMOLS r n
 
 /-- Definitional unfolding of `LatinSquare.ExistsMols`. -/
 lemma existsMols_def (r n : ℕ) :
@@ -168,7 +177,7 @@ lemma existsMols_def (r n : ℕ) :
 
 /-- Characterization of `ExistsMols r n` as existence of a `Fin r`-indexed MOLS family on
 `Fin n`. -/
-@[simp, grind =]
+@[grind =]
 lemma existsMols_iff {r n : ℕ} :
     ExistsMols r n ↔ ∃ L : Fin r → LatinSquare (Fin n), AreMutuallyOrthogonal L :=
   Iff.rfl

@@ -31,6 +31,11 @@ loopless models, tropical curve morphisms, and isomorphisms.
    `TropicalCurve.IsMorphism`, `TropicalCurve.IsIso`, `TropicalCurve.isMorphism_id_of_isLoopless`,
    `TropicalCurve.isIso_id_of_isLoopless`, `isLoopless_unitSegmentCurve`,
    `isLoopless_realLineCurve`.
+
+## References
+
+* JuAe Song, *Congruences on tropical rational function semifields and tropical curves*,
+  arXiv:2305.04204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,20 +240,20 @@ theorem isPiecewiseIntegralAffine_dist (Γ : TropicalCurve V BEdge Ray) (x₀ : 
         (.vertex (Γ.graph.tgt e))
       have hcongr : ∀ t ∈ Set.Icc 0 L,
           dist (MetricGraph.Point.edge e t₀) (Γ.graph.edgeMap e t) =
-            min |t - t₀.1| (L + d - |t - t₀.1|) := fun t ht ↦ by
+            min |t - t₀.val| (L + d - |t - t₀.val|) := fun t ht ↦ by
         rw [← Γ.graph.edgeMap_coe_Ioo e t₀,
-          Γ.graph.dist_edgeMap_eq_min e ⟨t₀.2.1.le, t₀.2.2.le⟩ ht]
+          Γ.graph.dist_edgeMap_eq_min e ⟨t₀.property.1.le, t₀.property.2.le⟩ ht]
         congr 1; dsimp only [L, d]; ring
-      obtain ⟨habs_pa, habs_int⟩ := isPA_and_intSlope_abs_sub_Icc 0 L t₀.1
-      have h2_pa : MetricGraph.IsPiecewiseAffineOnIcc 0 L (fun t ↦ L + d - |t - t₀.1|) :=
+      obtain ⟨habs_pa, habs_int⟩ := isPA_and_intSlope_abs_sub_Icc 0 L t₀.val
+      have h2_pa : MetricGraph.IsPiecewiseAffineOnIcc 0 L (fun t ↦ L + d - |t - t₀.val|) :=
         (MetricGraph.isPiecewiseAffineOnIcc_const 0 L (L + d)).sub habs_pa
       refine ⟨(habs_pa.min h2_pa).congr hcongr, fun t ht ↦ ?_⟩
       rw [MetricGraph.rightSlopeOnIcc_congr (habs_pa.min h2_pa) hcongr ht.1 ht.2]
       rcases rightSlopeOnIcc_min_mem habs_pa h2_pa ht.1 ht.2 with h | h <;> rw [h]
       · exact habs_int t ht
       · obtain ⟨k, hk⟩ := habs_int t ht
-        have hsub : (fun s : ℝ ↦ L + d - |s - t₀.1|) =
-            fun s ↦ (L + d) + (-1 : ℝ) * |s - t₀.1| := by ext s; ring
+        have hsub : (fun s : ℝ ↦ L + d - |s - t₀.val|) =
+            fun s ↦ (L + d) + (-1 : ℝ) * |s - t₀.val| := by ext s; ring
         refine ⟨-k, ?_⟩
         rw [hsub, MetricGraph.rightSlopeOnIcc_add
             (MetricGraph.isPiecewiseAffineOnIcc_const 0 L (L + d)) (habs_pa.smul (-1)) ht.1 ht.2,
@@ -277,19 +282,20 @@ theorem isPiecewiseIntegralAffine_dist (Γ : TropicalCurve V BEdge Ray) (x₀ : 
     by_cases hx₀ : x₀ ∈ Γ.graph.openRaySet r
     · obtain ⟨t₀, rfl⟩ := (Γ.graph.mem_openRaySet_iff r).mp hx₀
       have hcongr : ∀ t ≥ 0,
-          dist (MetricGraph.Point.ray r t₀) (Γ.graph.rayMap r t) = |t - t₀.1| :=
+          dist (MetricGraph.Point.ray r t₀) (Γ.graph.rayMap r t) = |t - t₀.val| :=
         fun t ht ↦ by
-          rw [← Γ.graph.rayMap_coe_Ioi r t₀, Γ.graph.dist_rayMap_eq_abs_sub r t₀.2.le ht]
-      have hpa_abs : MetricGraph.IsPiecewiseAffineOnIci (fun t ↦ |t - t₀.1|) := by
+          rw [← Γ.graph.rayMap_coe_Ioi r t₀, Γ.graph.dist_rayMap_eq_abs_sub r t₀.property.le ht]
+      have hpa_abs : MetricGraph.IsPiecewiseAffineOnIci (fun t ↦ |t - t₀.val|) := by
         rw [MetricGraph.isPiecewiseAffineOnIci_iff]
-        exact ⟨t₀.1, t₀.2.le, (isPA_and_intSlope_abs_sub_Icc 0 t₀.1 t₀.1).1, 1, -t₀.1,
+        exact ⟨t₀.val, t₀.property.le,
+            (isPA_and_intSlope_abs_sub_Icc 0 t₀.val t₀.val).1, 1, -t₀.val,
           fun t ht ↦ by rw [abs_of_nonneg (sub_nonneg.mpr ht)]; ring⟩
       refine ⟨hpa_abs.congr hcongr, fun t ht ↦ ?_⟩
       rw [MetricGraph.rightSlopeOnIci_def]
       have hlt : t < max 1 (t + 1) := lt_of_lt_of_le (lt_add_one t) (le_max_right 1 (t + 1))
-      rw [MetricGraph.rightSlopeOnIcc_congr (isPA_and_intSlope_abs_sub_Icc 0 _ t₀.1).1
+      rw [MetricGraph.rightSlopeOnIcc_congr (isPA_and_intSlope_abs_sub_Icc 0 _ t₀.val).1
         (fun s hs ↦ hcongr s hs.1) ht hlt]
-      exact (isPA_and_intSlope_abs_sub_Icc 0 _ t₀.1).2 t ⟨ht, hlt⟩
+      exact (isPA_and_intSlope_abs_sub_Icc 0 _ t₀.val).2 t ⟨ht, hlt⟩
     · set dr := dist x₀ (.vertex (Γ.graph.rayOrigin r))
       have hcongr : ∀ t ≥ 0, dist x₀ (Γ.graph.rayMap r t) = (1 : ℝ) * t + dr := fun t ht ↦ by
         rw [Γ.dist_rayMap_eq_add_of_notMem_openRaySet x₀ r hx₀ ht]; ring
@@ -337,9 +343,9 @@ theorem chipFiringPointInf_evalExt_infty (Γ : TropicalCurve V BEdge Ray) (x₀ 
   have hev : ∃ R c : ℝ, ∀ t ≥ R, -dist x₀ (Γ.graph.rayMap r t) = (-1 : ℝ) * t + c := by
     by_cases hx₀ : x₀ ∈ Γ.graph.openRaySet r
     · obtain ⟨t₀, rfl⟩ := (Γ.graph.mem_openRaySet_iff r).mp hx₀
-      refine ⟨t₀.1, t₀.1, fun t ht ↦ ?_⟩
+      refine ⟨t₀.val, t₀.val, fun t ht ↦ ?_⟩
       rw [← Γ.graph.rayMap_coe_Ioi r t₀,
-        Γ.graph.dist_rayMap_eq_abs_sub r t₀.2.le (le_trans t₀.2.le ht),
+        Γ.graph.dist_rayMap_eq_abs_sub r t₀.property.le (le_trans t₀.property.le ht),
         abs_of_nonneg (sub_nonneg.mpr ht)]; ring
     · refine ⟨0, -dist x₀ (.vertex (Γ.graph.rayOrigin r)), fun t ht ↦ ?_⟩
       rw [Γ.dist_rayMap_eq_add_of_notMem_openRaySet x₀ r hx₀ ht]; ring
@@ -380,8 +386,8 @@ theorem chipFiringPoint_evalExt_infty (Γ : TropicalCurve V BEdge Ray) (x₀ : �
   have hev : ∃ R : ℝ, ∀ t ≥ R, max (-dist x₀ (Γ.graph.rayMap r t)) (-L) = -L := by
     by_cases hx₀ : x₀ ∈ Γ.graph.openRaySet r
     · obtain ⟨t₀, rfl⟩ := (Γ.graph.mem_openRaySet_iff r).mp hx₀
-      have ht₀ : 0 < t₀.1 := t₀.2
-      refine ⟨t₀.1 + L, fun t ht ↦ max_eq_right ?_⟩
+      have ht₀ : 0 < t₀.val := t₀.property
+      refine ⟨t₀.val + L, fun t ht ↦ max_eq_right ?_⟩
       rw [← Γ.graph.rayMap_coe_Ioi r t₀,
         Γ.graph.dist_rayMap_eq_abs_sub r ht₀.le (by linarith), abs_of_nonneg (by linarith)]
       linarith

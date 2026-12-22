@@ -45,6 +45,11 @@ for balanced lattice paths by flaw count (`Fintype.card (FlawSlice n k) = catala
   `Combinatorics.card_mountainFlawSlice`, `Combinatorics.isEmpty_flawSlice_of_lt`,
   `Combinatorics.exists_callanEquiv_ne_chenEquiv`, `Combinatorics.card_flawSlice_three_one`,
   `Combinatorics.card_mountainStepSlice_three_two`, `Combinatorics.isEmpty_flawSlice_three_four`.
+
+## References
+
+* Muhammad Adam Dombrowski, *Mirror Variations on Catalan Multijections*, arXiv:2608.00431
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -514,57 +519,57 @@ theorem callanUpList_callanDownList {l : List DyckStep} (hl : dyckHeight l = 0)
   obtain ⟨hcat, hB, hA, _, _, _⟩ := firstPosExcursion_spec hl hpos
   rw [callanDownList_def, callanUpList_of_decomp hB hA, hcat]
 
-private theorem dyckHeight_balanced {n : ℕ} (l : BalancedStepList n) : dyckHeight l.1 = 0 := by
-  rw [dyckHeight_def, l.2.1, l.2.2, sub_self]
+private theorem dyckHeight_balanced {n : ℕ} (l : BalancedStepList n) : dyckHeight l.val = 0 := by
+  rw [dyckHeight_def, l.property.1, l.property.2, sub_self]
 
 private theorem negUpCount_pos_of_posUpCount_lt {n k : ℕ} (hk : k < n) {l : BalancedStepList n}
-    (hl : posUpCount 0 l.1 = k) : 0 < negUpCount 0 l.1 := by
-  have h := posUpCount_add_negUpCount 0 l.1
-  rw [hl, l.2.1] at h; omega
+    (hl : posUpCount 0 l.val = k) : 0 < negUpCount 0 l.val := by
+  have h := posUpCount_add_negUpCount 0 l.val
+  rw [hl, l.property.1] at h; omega
 
 /-- Callan's bijection between balanced step lists of semilength `n` with `k` and `k + 1`
 up-steps at height `≥ 0` (`k < n`). -/
 def callanBalancedEquiv (n k : ℕ) (hk : k < n) :
-    {l : BalancedStepList n // posUpCount 0 l.1 = k} ≃
-      {l : BalancedStepList n // posUpCount 0 l.1 = k + 1} where
+    {l : BalancedStepList n // posUpCount 0 l.val = k} ≃
+      {l : BalancedStepList n // posUpCount 0 l.val = k + 1} where
   toFun l :=
-    ⟨⟨callanUpList l.1.1,
+    ⟨⟨callanUpList l.val.val,
       (by
-        exact (count_U_callanUpList (dyckHeight_balanced l.1)
-          (negUpCount_pos_of_posUpCount_lt hk l.2)).trans l.1.2.1),
+        exact (count_U_callanUpList (dyckHeight_balanced l.val)
+          (negUpCount_pos_of_posUpCount_lt hk l.property)).trans l.val.property.1),
       (by
-        exact (count_D_callanUpList (dyckHeight_balanced l.1)
-          (negUpCount_pos_of_posUpCount_lt hk l.2)).trans l.1.2.2)⟩,
+        exact (count_D_callanUpList (dyckHeight_balanced l.val)
+          (negUpCount_pos_of_posUpCount_lt hk l.property)).trans l.val.property.2)⟩,
       (by
-        exact (posUpCount_callanUpList (dyckHeight_balanced l.1)
-          (negUpCount_pos_of_posUpCount_lt hk l.2)).trans (congrArg (· + 1) l.2))⟩
+        exact (posUpCount_callanUpList (dyckHeight_balanced l.val)
+          (negUpCount_pos_of_posUpCount_lt hk l.property)).trans (congrArg (· + 1) l.property))⟩
   invFun l :=
-    ⟨⟨callanDownList l.1.1,
+    ⟨⟨callanDownList l.val.val,
       (by
-        exact (count_U_callanDownList (dyckHeight_balanced l.1)
-          (by rw [l.2]; omega)).trans l.1.2.1),
+        exact (count_U_callanDownList (dyckHeight_balanced l.val)
+          (by rw [l.property]; omega)).trans l.val.property.1),
       (by
-        exact (count_D_callanDownList (dyckHeight_balanced l.1)
-          (by rw [l.2]; omega)).trans l.1.2.2)⟩,
+        exact (count_D_callanDownList (dyckHeight_balanced l.val)
+          (by rw [l.property]; omega)).trans l.val.property.2)⟩,
       (by
-        exact (posUpCount_callanDownList (dyckHeight_balanced l.1)
-          (by rw [l.2]; omega)).trans (by rw [l.2]; omega))⟩
+        exact (posUpCount_callanDownList (dyckHeight_balanced l.val)
+          (by rw [l.property]; omega)).trans (by rw [l.property]; omega))⟩
   left_inv l := by
     exact Subtype.ext (Subtype.ext (callanDownList_callanUpList
-      (dyckHeight_balanced l.1) (negUpCount_pos_of_posUpCount_lt hk l.2)))
+      (dyckHeight_balanced l.val) (negUpCount_pos_of_posUpCount_lt hk l.property)))
   right_inv l := by
     exact Subtype.ext (Subtype.ext (callanUpList_callanDownList
-      (dyckHeight_balanced l.1) (by rw [l.2]; omega)))
+      (dyckHeight_balanced l.val) (by rw [l.property]; omega)))
 
 /-- Underlying step list formula for `callanBalancedEquiv`. -/
 @[simp, grind =] theorem coe_callanBalancedEquiv_apply (n k : ℕ) (hk : k < n)
-    (l : {l : BalancedStepList n // posUpCount 0 l.1 = k}) :
-    (callanBalancedEquiv n k hk l).1.1 = callanUpList l.1.1 := rfl
+    (l : {l : BalancedStepList n // posUpCount 0 l.val = k}) :
+    (callanBalancedEquiv n k hk l).val.val = callanUpList l.val.val := rfl
 
 /-- Underlying step list formula for `(callanBalancedEquiv n k hk).symm`. -/
 @[simp, grind =] theorem coe_callanBalancedEquiv_symm_apply (n k : ℕ) (hk : k < n)
-    (l : {l : BalancedStepList n // posUpCount 0 l.1 = k + 1}) :
-    ((callanBalancedEquiv n k hk).symm l).1.1 = callanDownList l.1.1 := rfl
+    (l : {l : BalancedStepList n // posUpCount 0 l.val = k + 1}) :
+    ((callanBalancedEquiv n k hk).symm l).val.val = callanDownList l.val.val := rfl
 
 /-- Callan's bijection `FlawSlice n k ≃ FlawSlice n (k + 1)` on balanced East–North lattice
 paths from `(0, 0)` to `(n, n)` (`k < n`). -/
@@ -586,24 +591,24 @@ theorem callanEquiv_def (n k : ℕ) (hk : k < n) :
 
 /-- Forward step-list formula for `callanEquiv`. -/
 @[simp, grind =] theorem callanEquiv_apply_steps (n k : ℕ) (hk : k < n) (P : FlawSlice n k) :
-    (callanEquiv n k hk P).1.steps =
-      (callanUpList (P.1.steps.map staircaseToDyckStep)).map dyckToStaircaseStep := rfl
+    (callanEquiv n k hk P).val.steps =
+      (callanUpList (P.val.steps.map staircaseToDyckStep)).map dyckToStaircaseStep := rfl
 
 /-- Inverse step-list formula for `callanEquiv`. -/
 @[simp, grind =] theorem callanEquiv_symm_apply_steps (n k : ℕ) (hk : k < n)
     (P : FlawSlice n (k + 1)) :
-    ((callanEquiv n k hk).symm P).1.steps =
-      (callanDownList (P.1.steps.map staircaseToDyckStep)).map dyckToStaircaseStep := rfl
+    ((callanEquiv n k hk).symm P).val.steps =
+      (callanDownList (P.val.steps.map staircaseToDyckStep)).map dyckToStaircaseStep := rfl
 
 /-! ### Chen's (2008) Two-Step Path-Swapping Bijection -/
 
 /-- Slice of balanced step lists of semilength `n` having `negDownCount 0 l.1 = k`. -/
 abbrev MountainStepSlice (n k : ℕ) : Type :=
-  {l : BalancedStepList n // negDownCount 0 l.1 = k}
+  {l : BalancedStepList n // negDownCount 0 l.val = k}
 
 /-- Slice of balanced mountain paths of semilength `n` having `k` negative down-steps. -/
 abbrev MountainFlawSlice (n k : ℕ) : Type :=
-  {γ : MountainGridPath n // negDownCount 0 (mountainGridEquivBalancedStepList n γ).1 = k}
+  {γ : MountainGridPath n // negDownCount 0 (mountainGridEquivBalancedStepList n γ).val = k}
 
 /-- Chen's transformation `B ++ [U] ++ A ++ [D] ++ C ↦ A ++ [D] ++ B ++ [U] ++ C` where
 `(B, A, C) = firstPosExcursion l`, increasing `negDownCount 0` by `1` (and decreasing
@@ -743,52 +748,52 @@ theorem chenUpList_chenDownList {l : List DyckStep} (hl : dyckHeight l = 0)
   rw [chenDownList_of_decomp hA hB, chenUpList_of_decomp hB hA]
 
 private theorem posUpCount_pos_of_negDownCount_lt {n k : ℕ} (hk : k < n) {l : BalancedStepList n}
-    (hl : negDownCount 0 l.1 = k) : 0 < posUpCount 0 l.1 := by
-  have h1 := posDownCount_add_negDownCount 0 l.1
+    (hl : negDownCount 0 l.val = k) : 0 < posUpCount 0 l.val := by
+  have h1 := posDownCount_add_negDownCount 0 l.val
   have h2 := posUpCount_eq_posDownCount_of_dyckHeight_eq_zero (h₀ := 0) (dyckHeight_balanced l)
-  rw [hl, l.2.2] at h1; omega
+  rw [hl, l.property.2] at h1; omega
 
 /-- Chen's bijection between `MountainStepSlice n k` and `MountainStepSlice n (k + 1)` (`k < n`). -/
 def chenMountainStepEquiv (n k : ℕ) (hk : k < n) :
     MountainStepSlice n k ≃ MountainStepSlice n (k + 1) where
   toFun l :=
-    ⟨⟨chenUpList l.1.1,
+    ⟨⟨chenUpList l.val.val,
       (by
-        exact (count_U_chenUpList (dyckHeight_balanced l.1)
-          (posUpCount_pos_of_negDownCount_lt hk l.2)).trans l.1.2.1),
+        exact (count_U_chenUpList (dyckHeight_balanced l.val)
+          (posUpCount_pos_of_negDownCount_lt hk l.property)).trans l.val.property.1),
       (by
-        exact (count_D_chenUpList (dyckHeight_balanced l.1)
-          (posUpCount_pos_of_negDownCount_lt hk l.2)).trans l.1.2.2)⟩,
+        exact (count_D_chenUpList (dyckHeight_balanced l.val)
+          (posUpCount_pos_of_negDownCount_lt hk l.property)).trans l.val.property.2)⟩,
       (by
-        exact (negDownCount_chenUpList (dyckHeight_balanced l.1)
-          (posUpCount_pos_of_negDownCount_lt hk l.2)).trans (congrArg (· + 1) l.2))⟩
+        exact (negDownCount_chenUpList (dyckHeight_balanced l.val)
+          (posUpCount_pos_of_negDownCount_lt hk l.property)).trans (congrArg (· + 1) l.property))⟩
   invFun l :=
-    ⟨⟨chenDownList l.1.1,
+    ⟨⟨chenDownList l.val.val,
       (by
-        exact (count_U_chenDownList (dyckHeight_balanced l.1)
-          (by rw [l.2]; omega)).trans l.1.2.1),
+        exact (count_U_chenDownList (dyckHeight_balanced l.val)
+          (by rw [l.property]; omega)).trans l.val.property.1),
       (by
-        exact (count_D_chenDownList (dyckHeight_balanced l.1)
-          (by rw [l.2]; omega)).trans l.1.2.2)⟩,
+        exact (count_D_chenDownList (dyckHeight_balanced l.val)
+          (by rw [l.property]; omega)).trans l.val.property.2)⟩,
       (by
-        exact (negDownCount_chenDownList (dyckHeight_balanced l.1)
-          (by rw [l.2]; omega)).trans (by rw [l.2]; omega))⟩
+        exact (negDownCount_chenDownList (dyckHeight_balanced l.val)
+          (by rw [l.property]; omega)).trans (by rw [l.property]; omega))⟩
   left_inv l := by
     exact Subtype.ext (Subtype.ext (chenDownList_chenUpList
-      (dyckHeight_balanced l.1) (posUpCount_pos_of_negDownCount_lt hk l.2)))
+      (dyckHeight_balanced l.val) (posUpCount_pos_of_negDownCount_lt hk l.property)))
   right_inv l := by
     exact Subtype.ext (Subtype.ext (chenUpList_chenDownList
-      (dyckHeight_balanced l.1) (by rw [l.2]; omega)))
+      (dyckHeight_balanced l.val) (by rw [l.property]; omega)))
 
 /-- Underlying step list formula for `chenMountainStepEquiv`. -/
 @[simp, grind =] theorem coe_chenMountainStepEquiv_apply (n k : ℕ) (hk : k < n)
     (l : MountainStepSlice n k) :
-    (chenMountainStepEquiv n k hk l).1.1 = chenUpList l.1.1 := rfl
+    (chenMountainStepEquiv n k hk l).val.val = chenUpList l.val.val := rfl
 
 /-- Underlying step list formula for `(chenMountainStepEquiv n k hk).symm`. -/
 @[simp, grind =] theorem coe_chenMountainStepEquiv_symm_apply (n k : ℕ) (hk : k < n)
     (l : MountainStepSlice n (k + 1)) :
-    ((chenMountainStepEquiv n k hk).symm l).1.1 = chenDownList l.1.1 := rfl
+    ((chenMountainStepEquiv n k hk).symm l).val.val = chenDownList l.val.val := rfl
 
 /-- Chen's bijection `MountainFlawSlice n k ≃ MountainFlawSlice n (k + 1)` on balanced mountain
 grid paths of semilength `n` (`k < n`). -/
@@ -808,20 +813,21 @@ theorem chenMountainEquiv_def (n k : ℕ) (hk : k < n) :
 /-- Step-list formula for `chenMountainEquiv`. -/
 theorem chenMountainEquiv_apply_list (n k : ℕ) (hk : k < n)
     (γ : MountainFlawSlice n k) :
-    (mountainGridEquivBalancedStepList n (chenMountainEquiv n k hk γ).1).1 =
-      chenUpList (mountainGridEquivBalancedStepList n γ.1).1 := by
+    (mountainGridEquivBalancedStepList n (chenMountainEquiv n k hk γ).val).val =
+      chenUpList (mountainGridEquivBalancedStepList n γ.val).val := by
   change (mountainGridEquivBalancedStepList n ((mountainGridEquivBalancedStepList n).symm
-    (chenMountainStepEquiv n k hk ⟨mountainGridEquivBalancedStepList n γ.1, γ.2⟩).1)).1 = _
+    (chenMountainStepEquiv n k hk ⟨mountainGridEquivBalancedStepList n γ.val,
+        γ.property⟩).val)).val = _
   rw [Equiv.apply_symm_apply, coe_chenMountainStepEquiv_apply]
 
 /-- Step-list formula for `(chenMountainEquiv n k hk).symm`. -/
 theorem chenMountainEquiv_symm_apply_list (n k : ℕ) (hk : k < n)
     (γ : MountainFlawSlice n (k + 1)) :
-    (mountainGridEquivBalancedStepList n ((chenMountainEquiv n k hk).symm γ).1).1 =
-      chenDownList (mountainGridEquivBalancedStepList n γ.1).1 := by
+    (mountainGridEquivBalancedStepList n ((chenMountainEquiv n k hk).symm γ).val).val =
+      chenDownList (mountainGridEquivBalancedStepList n γ.val).val := by
   change (mountainGridEquivBalancedStepList n ((mountainGridEquivBalancedStepList n).symm
     ((chenMountainStepEquiv n k hk).symm
-      ⟨mountainGridEquivBalancedStepList n γ.1, γ.2⟩).1)).1 = _
+      ⟨mountainGridEquivBalancedStepList n γ.val, γ.property⟩).val)).val = _
   rw [Equiv.apply_symm_apply, coe_chenMountainStepEquiv_symm_apply]
 
 /-- Canonical equivalence `MountainStepSlice n k ≃ FlawSlice n k` induced by
@@ -829,16 +835,16 @@ theorem chenMountainEquiv_symm_apply_list (n k : ℕ) (hk : k < n)
 def mountainStepSliceEquivFlawSlice (n k : ℕ) : MountainStepSlice n k ≃ FlawSlice n k where
   toFun l :=
     ⟨(latticePathEquivBalancedStepList n).symm
-      ⟨l.1.1.map PaperLib.DyckStep.flip, by rw [count_U_map_flip, l.1.2.2],
-        by rw [count_D_map_flip, l.1.2.1]⟩,
+      ⟨l.val.val.map PaperLib.DyckStep.flip, by rw [count_U_map_flip, l.val.property.2],
+        by rw [count_D_map_flip, l.val.property.1]⟩,
       by rw [staircaseFlaws_def, latticePathEquivBalancedStepList_symm_apply_steps]
          simp only [List.map_map, Function.comp_def, staircaseToDyckStep_dyckToStaircaseStep,
-           posUpCount_map_flip, neg_zero, l.2]⟩
+           posUpCount_map_flip, neg_zero, l.property]⟩
   invFun P :=
-    ⟨⟨(P.1.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip,
-      by rw [count_U_map_flip, count_D_map_staircaseToDyckStep]; have := P.1.count_false; omega,
-      by rw [count_D_map_flip, count_U_map_staircaseToDyckStep]; have := P.1.count_true; omega⟩,
-      by rw [negDownCount_map_flip, neg_zero, ← staircaseFlaws_def]; exact P.2⟩
+    ⟨⟨(P.val.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip,
+      by rw [count_U_map_flip, count_D_map_staircaseToDyckStep]; have := P.val.count_false; omega,
+      by rw [count_D_map_flip, count_U_map_staircaseToDyckStep]; have := P.val.count_true; omega⟩,
+      by rw [negDownCount_map_flip, neg_zero, ← staircaseFlaws_def]; exact P.property⟩
   left_inv l := Subtype.ext (Subtype.ext (by
     simp only [latticePathEquivBalancedStepList_symm_apply_steps, List.map_map,
       Function.comp_def, staircaseToDyckStep_dyckToStaircaseStep, PaperLib.DyckStep.flip_flip,
@@ -851,14 +857,14 @@ def mountainStepSliceEquivFlawSlice (n k : ℕ) : MountainStepSlice n k ≃ Flaw
 /-- Forward step-list formula for `mountainStepSliceEquivFlawSlice`. -/
 @[simp, grind =] theorem mountainStepSliceEquivFlawSlice_apply_steps (n k : ℕ)
     (l : MountainStepSlice n k) :
-    (mountainStepSliceEquivFlawSlice n k l).1.steps =
-      (l.1.1.map PaperLib.DyckStep.flip).map dyckToStaircaseStep := rfl
+    (mountainStepSliceEquivFlawSlice n k l).val.steps =
+      (l.val.val.map PaperLib.DyckStep.flip).map dyckToStaircaseStep := rfl
 
 /-- Inverse step-list formula for `mountainStepSliceEquivFlawSlice`. -/
 @[simp, grind =] theorem mountainStepSliceEquivFlawSlice_symm_apply_val (n k : ℕ)
     (P : FlawSlice n k) :
-    ((mountainStepSliceEquivFlawSlice n k).symm P).1.1 =
-      (P.1.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip := rfl
+    ((mountainStepSliceEquivFlawSlice n k).symm P).val.val =
+      (P.val.steps.map staircaseToDyckStep).map PaperLib.DyckStep.flip := rfl
 
 /-- Chen's bijection `FlawSlice n k ≃ FlawSlice n (k + 1)` on balanced East–North lattice paths
 from `(0, 0)` to `(n, n)` (`k < n`), obtained by conjugating `chenMountainStepEquiv` by
@@ -875,14 +881,14 @@ theorem chenEquiv_def (n k : ℕ) (hk : k < n) :
 
 /-- Forward step-list formula for `chenEquiv`: sends `P` via `chenDownList`. -/
 @[simp, grind =] theorem chenEquiv_apply_steps (n k : ℕ) (hk : k < n) (P : FlawSlice n k) :
-    (chenEquiv n k hk P).1.steps =
-      (chenDownList (P.1.steps.map staircaseToDyckStep)).map dyckToStaircaseStep := rfl
+    (chenEquiv n k hk P).val.steps =
+      (chenDownList (P.val.steps.map staircaseToDyckStep)).map dyckToStaircaseStep := rfl
 
 /-- Inverse step-list formula for `chenEquiv`: sends `P` via `chenUpList`. -/
 @[simp, grind =] theorem chenEquiv_symm_apply_steps (n k : ℕ) (hk : k < n)
     (P : FlawSlice n (k + 1)) :
-    ((chenEquiv n k hk).symm P).1.steps =
-      (chenUpList (P.1.steps.map staircaseToDyckStep)).map dyckToStaircaseStep := by
+    ((chenEquiv n k hk).symm P).val.steps =
+      (chenUpList (P.val.steps.map staircaseToDyckStep)).map dyckToStaircaseStep := by
   simp [chenEquiv_def, chenDownList_def, List.map_map, Function.comp_def]
 
 /-! ### The Chung–Feller Theorem and Witnesses -/
@@ -941,24 +947,24 @@ theorem card_mountainFlawSlice (n k : ℕ) (hk : k ≤ n) :
 
 /-- Sharpness of `k ≤ n`: `FlawSlice n k` is empty whenever `n < k`. -/
 theorem isEmpty_flawSlice_of_lt {n k : ℕ} (hk : n < k) : IsEmpty (FlawSlice n k) :=
-  ⟨fun P ↦ by have := staircaseFlaws_le P.1; omega⟩
+  ⟨fun P ↦ by have := staircaseFlaws_le P.val; omega⟩
 
 /-- Separation witness on `n = 3`: Callan's bijection `callanEquiv 3 0` and Chen's bijection
 `chenEquiv 3 0` disagree on the `0`-flaw path `[false, true, false, false, true, true]`. -/
 theorem exists_callanEquiv_ne_chenEquiv :
     ∃ (P : FlawSlice 3 0),
-      P.1.steps = [false, true, false, false, true, true] ∧
-      (callanEquiv 3 0 (by omega) P).1.steps = [false, true, true, false, false, true] ∧
-      (chenEquiv 3 0 (by omega) P).1.steps = [true, false, false, false, true, true] ∧
+      P.val.steps = [false, true, false, false, true, true] ∧
+      (callanEquiv 3 0 (by omega) P).val.steps = [false, true, true, false, false, true] ∧
+      (chenEquiv 3 0 (by omega) P).val.steps = [true, false, false, false, true, true] ∧
       callanEquiv 3 0 (by omega) P ≠ chenEquiv 3 0 (by omega) P := by
   let P : FlawSlice 3 0 :=
     ⟨⟨[false, true, false, false, true, true], by decide⟩, by rw [staircaseFlaws_def]; decide⟩
-  have h1 : (callanEquiv 3 0 (by omega) P).1.steps = [false, true, true, false, false, true] := by
+  have h1 : (callanEquiv 3 0 (by omega) P).val.steps = [false, true, true, false, false, true] := by
     rw [callanEquiv_apply_steps]; decide
-  have h2 : (chenEquiv 3 0 (by omega) P).1.steps = [true, false, false, false, true, true] := by
+  have h2 : (chenEquiv 3 0 (by omega) P).val.steps = [true, false, false, false, true, true] := by
     simp [P, chenEquiv_apply_steps, chenDownList_def, chenUpList_def, firstPosExcursion_def]
   refine ⟨P, rfl, h1, h2, fun h ↦ ?_⟩
-  have hs := congrArg (fun Q : FlawSlice 3 1 ↦ Q.1.steps) h
+  have hs := congrArg (fun Q : FlawSlice 3 1 ↦ Q.val.steps) h
   rw [h1, h2] at hs
   cases hs
 

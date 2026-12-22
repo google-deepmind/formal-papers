@@ -6,7 +6,7 @@ module
 
 public import PaperLib.Optimization.PiecewiseLinear.Epigraph
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -58,6 +58,12 @@ congestion latencies and their `μ → 0⁺` asymptotic limits.
   `halfLineLatencyInv_affine_one`, `halfLineAntiderivConj_affine_one`,
   `not_isHalfLineCoerciveLatency_const_one`, `two_notMem_halfLineAntiderivConjDom_const_one`,
   `fenchelConjugate_halfLineAntiderivExt_const_one_two`.
+
+## References
+
+* Ekaterina Kotliarova, Alexander Gasnikov, Evgenia Gasnikova, Demyan Yarmoshik, *Finding
+  equilibrium in two-stage traffic assignment model*, arXiv:2012.04516 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

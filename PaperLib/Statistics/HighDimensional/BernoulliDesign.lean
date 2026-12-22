@@ -56,6 +56,12 @@ with explicit sub-gamma and sub-Gaussian tail bounds for Bernoulli sums and cros
   `Matrix.abs_surrogateBernoulliGramError_mulVec_le`.
 * `ProbabilityTheory.bernoulli_surrogateGramError_tail`,
   `ProbabilityTheory.bernoulli_surrogateGramError_tail_const`.
+
+## References
+
+* Richeek Das, Aaron Jerry Ninan, Adithya Bhaskar, Ajit Rajwade, *Performance Bounds for LASSO
+  under Multiplicative Noise: Applications to Pooled RT-PCR Testing*, arXiv:2305.17429 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,8 +212,8 @@ lemma centered_bernoulli_properties {X : Ω → ℝ} {q : unitInterval}
     ring
   have hae : ∀ᵐ ω ∂μ, |X ω - (q : ℝ)| ≤ max (q : ℝ) (1 - (q : ℝ)) := by
     filter_upwards [ae_eq_zero_or_one_of_hasLaw_bernoulliMeasure hX] with ω hω
-    have hq0 : (0 : ℝ) ≤ (q : ℝ) := q.2.1
-    have hq1 : (0 : ℝ) ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.2.2
+    have hq0 : (0 : ℝ) ≤ (q : ℝ) := q.property.1
+    have hq1 : (0 : ℝ) ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.property.2
     rcases hω with h0 | h1
     · rw [h0, zero_sub, abs_neg, abs_of_nonneg hq0]
       exact le_max_left _ _
@@ -220,31 +226,31 @@ lemma centered_bernoulli_properties {X : Ω → ℝ} {q : unitInterval}
 lemma hasTwoSidedSubGammaMGF_sub_bernoulli {X : Ω → ℝ} {q : unitInterval}
     (hX : HasLaw X Ber((1 : ℝ), 0, q) μ) :
     HasTwoSidedSubGammaMGF (fun ω ↦ X ω - (q : ℝ))
-      ⟨(q : ℝ) * (1 - (q : ℝ)), mul_nonneg q.2.1 (sub_nonneg.mpr q.2.2)⟩
+      ⟨(q : ℝ) * (1 - (q : ℝ)), mul_nonneg q.property.1 (sub_nonneg.mpr q.property.2)⟩
       ⟨max (q : ℝ) (1 - (q : ℝ)) / 3,
-        div_nonneg (le_max_of_le_left q.2.1) (by norm_num)⟩ μ := by
+        div_nonneg (le_max_of_le_left q.property.1) (by norm_num)⟩ μ := by
   have : IsProbabilityMeasure μ := hX.isProbabilityMeasure
   obtain ⟨hmean0, hsq, hae⟩ := centered_bernoulli_properties hX
-  let b₀ : ℝ≥0 := ⟨max (q : ℝ) (1 - (q : ℝ)), le_max_of_le_left q.2.1⟩
+  let b₀ : ℝ≥0 := ⟨max (q : ℝ) (1 - (q : ℝ)), le_max_of_le_left q.property.1⟩
   have hsg := hasTwoSidedSubGammaMGF_of_ae_abs_le (b := b₀)
     (hX.aemeasurable.sub measurable_const.aemeasurable) hmean0 hae
   have hv : Real.toNNReal (∫ ω, (X ω - (q : ℝ)) ^ 2 ∂μ) =
-      ⟨(q : ℝ) * (1 - (q : ℝ)), mul_nonneg q.2.1 (sub_nonneg.mpr q.2.2)⟩ := by
+      ⟨(q : ℝ) * (1 - (q : ℝ)), mul_nonneg q.property.1 (sub_nonneg.mpr q.property.2)⟩ := by
     ext
     rw [Real.coe_toNNReal _ (integral_nonneg fun _ ↦ sq_nonneg _), hsq]; rfl
   have hc : b₀ / 3 =
       ⟨max (q : ℝ) (1 - (q : ℝ)) / 3,
-        div_nonneg (le_max_of_le_left q.2.1) (by norm_num)⟩ := by
+        div_nonneg (le_max_of_le_left q.property.1) (by norm_num)⟩ := by
     ext; rw [NNReal.coe_div, NNReal.coe_ofNat]; rfl
   change HasTwoSidedSubGammaMGF (fun ω ↦ X ω - (q : ℝ))
     (Real.toNNReal (∫ ω, (X ω - (q : ℝ)) ^ 2 ∂μ)) (b₀ / 3) μ at hsg
   rwa [hv, hc] at hsg
 
 private def bernoulliVarNN (q : unitInterval) : ℝ≥0 :=
-  ⟨(q : ℝ) * (1 - (q : ℝ)), mul_nonneg q.2.1 (sub_nonneg.mpr q.2.2)⟩
+  ⟨(q : ℝ) * (1 - (q : ℝ)), mul_nonneg q.property.1 (sub_nonneg.mpr q.property.2)⟩
 
 private def bernoulliScaleNN (q : unitInterval) : ℝ≥0 :=
-  ⟨max (q : ℝ) (1 - (q : ℝ)) / 3, div_nonneg (le_max_of_le_left q.2.1) (by norm_num)⟩
+  ⟨max (q : ℝ) (1 - (q : ℝ)) / 3, div_nonneg (le_max_of_le_left q.property.1) (by norm_num)⟩
 
 private lemma hasTwoSidedSubGammaMGF_sum_sub_bernoulli {m : Type*} [Fintype m]
     {X : m → Ω → ℝ} {q : unitInterval} (h_indep : iIndepFun X μ)
@@ -616,8 +622,8 @@ private lemma centered_bernoulli_prod_properties {Ω : Type*} [MeasurableSpace �
             hsq_ind.integral_fun_mul_eq_mul_integral hXsq_int hYsq_int
     _ = ((q : ℝ) * (1 - (q : ℝ))) ^ 2 := by rw [hsqX, hsqY, sq]
   have hmax_sq : (max (q : ℝ) (1 - (q : ℝ))) ^ 2 = max ((q : ℝ) ^ 2) ((1 - (q : ℝ)) ^ 2) := by
-    have hq0 : (0 : ℝ) ≤ q := q.2.1
-    have hq1 : (0 : ℝ) ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.2.2
+    have hq0 : (0 : ℝ) ≤ q := q.property.1
+    have hq1 : (0 : ℝ) ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.property.2
     rcases le_total (q : ℝ) (1 - (q : ℝ)) with h | h
     · rw [max_eq_right h, max_eq_right (pow_le_pow_left₀ hq0 h 2)]
     · rw [max_eq_left h, max_eq_left (pow_le_pow_left₀ hq1 h 2)]
@@ -625,7 +631,7 @@ private lemma centered_bernoulli_prod_properties {Ω : Type*} [MeasurableSpace �
       max ((q : ℝ) ^ 2) ((1 - (q : ℝ)) ^ 2) := by
     filter_upwards [haeX, haeY] with ω h1 h2
     rw [abs_mul, ← hmax_sq, sq]
-    exact mul_le_mul h1 h2 (abs_nonneg _) (le_max_of_le_left q.2.1)
+    exact mul_le_mul h1 h2 (abs_nonneg _) (le_max_of_le_left q.property.1)
   exact ⟨hmean0, hsq, hae⟩
 
 private lemma centered_bernoulli_sq_sub_var_properties {Ω : Type*} [MeasurableSpace Ω]
@@ -637,8 +643,8 @@ private lemma centered_bernoulli_sq_sub_var_properties {Ω : Type*} [MeasurableS
       max ((q : ℝ) ^ 2) ((1 - (q : ℝ)) ^ 2) := by
   have : IsProbabilityMeasure μ := hX.isProbabilityMeasure
   obtain ⟨_, hsq, _⟩ := centered_bernoulli_properties hX
-  have hq0 : (0 : ℝ) ≤ q := q.2.1
-  have hq1 : (0 : ℝ) ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.2.2
+  have hq0 : (0 : ℝ) ≤ q := q.property.1
+  have hq1 : (0 : ℝ) ≤ 1 - (q : ℝ) := sub_nonneg.mpr q.property.2
   have hae_val : ∀ᵐ ω ∂μ,
       0 ≤ (X ω - (q : ℝ)) ^ 2 ∧
       (X ω - (q : ℝ)) ^ 2 ≤ max ((q : ℝ) ^ 2) ((1 - (q : ℝ)) ^ 2) := by
@@ -758,7 +764,8 @@ private lemma two_sided_sq_sub_var_bernoulli_tail {Ω m : Type*} [MeasurableSpac
       2 * Real.exp (-θ) := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   let v₃ : ℝ≥0 := ⟨(q : ℝ) * (1 - (q : ℝ)) * max ((q : ℝ) ^ 2) ((1 - (q : ℝ)) ^ 2),
-    mul_nonneg (mul_nonneg q.2.1 (sub_nonneg.mpr q.2.2)) (le_max_of_le_left (sq_nonneg _))⟩
+    mul_nonneg (mul_nonneg q.property.1 (sub_nonneg.mpr q.property.2)) (le_max_of_le_left
+        (sq_nonneg _))⟩
   let b_raw : ℝ≥0 := ⟨max ((q : ℝ) ^ 2) ((1 - (q : ℝ)) ^ 2), le_max_of_le_left (sq_nonneg _)⟩
   let b₃ : ℝ≥0 := b_raw / 3
   let Z : m → Ω → ℝ := fun i ω ↦ (X i ω - (q : ℝ)) ^ 2 - (q : ℝ) * (1 - (q : ℝ))

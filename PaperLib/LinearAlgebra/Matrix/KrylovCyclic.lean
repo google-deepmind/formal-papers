@@ -294,7 +294,7 @@ private lemma listDot_ofFn_aux {n : ℕ} (u v : Fin n → ℤ) :
     ∀ (m : ℕ) (hm : m ≤ n),
       (List.range m).foldl
         (fun acc j ↦ acc + (List.ofFn u).getD j 0 * (List.ofFn v).getD j 0) 0 =
-      ∑ j : Fin m, u ⟨j.1, lt_of_lt_of_le j.2 hm⟩ * v ⟨j.1, lt_of_lt_of_le j.2 hm⟩
+      ∑ j : Fin m, u ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ * v ⟨j.val, lt_of_lt_of_le j.isLt hm⟩
   | 0, _ => by simp
   | m + 1, hm => by
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil,

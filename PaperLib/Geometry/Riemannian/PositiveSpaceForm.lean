@@ -13,7 +13,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
 import PaperLib.Geometry.GeometricFlowsMinMax.SphericalSpaceForm
 import PaperLib.Geometry.Riemannian.BonnetMyers
-import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Equivalence
 import TauCeti.Geometry.Manifold.Instances.UniversalCover
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Compact
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -49,6 +50,11 @@ classification of complete simply connected positive-curvature space forms:
 - `TauCeti.Manifold.exists_riemannianIsometry_sphereRoundMetricOfRadius_of_geodesicallyComplete`,
   `TauCeti.Manifold.exists_riemannianIsometry_sphereRoundMetricOfRadius`:
   classification of complete simply connected space forms of constant positive sectional curvature.
+
+## References
+
+* Valter Borges, *Rigidity of bach-flat gradient schouten solitons*, arXiv:2103.12796 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -160,7 +166,6 @@ theorem exists_universalCover_localRiemannianIsometry_of_topological
     have htm := tangentMap_curveVelocityLiftWithin (I := I) (J := I) (u := univ)
       (hloc.mdifferentiableAt (γU 0))
       (hγU_smooth.mdifferentiableAt (by simp)).mdifferentiableWithinAt
-      uniqueDiffWithinAt_univ.uniqueMDiffWithinAt
     rw [hγU_proj, hγ_coe, curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply,
       curveVelocityWithin_univ, hγM.initial_eq] at htm
     have htm_v : tangentMap I I TauCeti.UniversalCover.proj (TotalSpace.mk' E x₀ v) =
@@ -296,7 +301,7 @@ theorem exists_riemannianIsometry_sphereRoundMetricOfRadius_of_geodesicallyCompl
     exact hp_isom.isInvertible_mfderiv
   have hp_loc : IsLocalDiffeomorph (𝓡 (d + 1)) I ∞ p :=
     isLocalDiffeomorph_of_mfderiv_eq hp_sm (WithTop.coe_le_coe.mpr le_top) hp_inv
-  have _ : ConnectedSpace S := TauCeti.connectedSpace_euclideanSphere (by omega)
+  have _ : ConnectedSpace S := TauCeti.connectedSpace_euclideanSphere (by simp)
   have hbij : Bijective p := IsLocalDiffeomorph.bijective_of_compactSpace hp_loc
   let φ : S ≃ₘ^∞⟮𝓡 (d + 1), I⟯ M := hp_loc.diffeomorphOfBijective hbij
   have hφ_coe : ⇑φ = p := IsLocalDiffeomorph.coe_diffeomorphOfBijective hp_loc hbij

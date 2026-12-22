@@ -2,6 +2,8 @@ module
 
 public import PaperLib.NumberTheory.Analytic.WeylSum.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+
 /-!
 # Major-Arc Local Approximation and Oscillatory Integral Decay
 
@@ -16,6 +18,12 @@ van der Corput $O(\min(P, |\beta|^{-1/k}))$ decay bound on $v_k(\beta; P)$ for $
   bound $|f_k(a/q + \beta; P) - q^{-1} S_k(q, a)\, v_k(\beta; P)| \le q(2 + 2\pi k |\beta| P^k)$.
 - `CircleMethod.norm_weylOscIntegral_le`: van der Corput decay bound
   $|v_k(\beta; P)| \le \min(P, 2|\beta|^{-1/k})$ for $k \ge 2$ and $\beta \ne 0$.
+
+## References
+
+* Jarosław Mirek, Wojciech Słomian, Błażej Wróbel, *On the solution of Waring Problem with a
+  multiplicative error term: dimension free estimates*, arXiv:2203.09273 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

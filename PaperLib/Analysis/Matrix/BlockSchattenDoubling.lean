@@ -9,6 +9,7 @@ import TauCeti.Analysis.InnerProductSpace.Polar.Unitary
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
@@ -31,6 +32,8 @@ standard Lean axioms:
 * K. M. R. Audenaert, *A norm compression inequality for block partitioned positive semidefinite
   matrices*, Linear Algebra Appl. 413(1):155–176, 2006.
 * R. Bhatia, *Matrix Analysis*, Springer, 1997.
+* Xing Li, Bin Zhou, *A negative exponent range for Audenaert's complementary McCarthy trace
+  inequality*, arXiv:2608.20937 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,7 +146,7 @@ private lemma l2_opNorm_cfc_sqrt_add_smul_one_sub_le {𝕜 n : Type*} [RCLike �
     ‖CFC.sqrt (M + ε • (1 : Matrix n n 𝕜)) - CFC.sqrt M‖ ≤ Real.sqrt ε := by
   let U : Matrix n n 𝕜 := (hM.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)
   let ev : n → ℝ := hM.isHermitian.eigenvalues
-  have hU : U ∈ unitaryGroup n 𝕜 := hM.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ unitaryGroup n 𝕜 := hM.isHermitian.eigenvectorUnitary.property
   have hspec : M = U * diagonal (fun i ↦ (ev i : 𝕜)) * Uᴴ := by
     have h0 := hM.isHermitian.spectral_theorem; rwa [Unitary.conjStarAlgAut_apply] at h0
   have hUU' : U * Uᴴ = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hU
@@ -616,7 +619,7 @@ private lemma posSemidef_l2_opNorm_compoundMatrix {𝕜 : Type*} [RCLike 𝕜] {
       hA.isHermitian.eigenvalues₀ ⟨j, j.isLt.trans_le (hk.trans_eq (Fintype.card_fin d).symm)⟩ := by
   let U : Matrix (Fin d) (Fin d) 𝕜 := (hA.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) 𝕜)
   let ev := hA.isHermitian.eigenvalues; let ev₀ := hA.isHermitian.eigenvalues₀
-  have hU : U ∈ unitaryGroup (Fin d) 𝕜 := hA.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ unitaryGroup (Fin d) 𝕜 := hA.isHermitian.eigenvectorUnitary.property
   have hspec : A = U * diagonal (fun i ↦ (ev i : 𝕜)) * Uᴴ := by
     have h0 := hA.isHermitian.spectral_theorem; rwa [Unitary.conjStarAlgAut_apply] at h0
   have hUU : U * Uᴴ = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hU
@@ -712,10 +715,10 @@ private lemma sum_rpow_le_of_prod_le {d : ℕ} {a b : Fin d → ℝ}
     by_contra hnot
     have hsub : s ⊆ Finset.Iio j := fun i hi ↦ Finset.mem_Iio.mpr <| by
       by_contra hji; exact hnot (lt_of_lt_of_le (Finset.mem_filter.mp hi).2 (ha (not_lt.mp hji)))
-    have hcard : m ≤ j.1 := (Finset.card_le_card hsub).trans_eq (Fin.card_Iio j)
+    have hcard : m ≤ j.val := (Finset.card_le_card hsub).trans_eq (Fin.card_Iio j)
     exact absurd (lt_of_lt_of_le hj hcard) (lt_irrefl _),
     fun hpos ↦ by
-      have hcard : j.1 + 1 ≤ m := by
+      have hcard : j.val + 1 ≤ m := by
         simpa [Fin.card_Iic] using Finset.card_le_card (fun i hi ↦ Finset.mem_filter.mpr
           ⟨Finset.mem_univ i, lt_of_lt_of_le hpos (ha (Finset.mem_Iic.mp hi))⟩ : Finset.Iic j ⊆ s)
       exact Nat.lt_of_succ_le hcard⟩
@@ -1025,7 +1028,7 @@ private lemma exists_unitary_mul_abs_eq {𝕜 d : Type*} [RCLike 𝕜] [Fintype 
         toEuclideanLin_conjTranspose_eq_adjoint]
   obtain ⟨U_iso, hU_eq⟩ :=
     LinearMap.exists_linearIsometryEquiv_comp_operatorAbs_eq Q.toEuclideanLin rfl
-  obtain ⟨U, rfl⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective U_iso
+  obtain ⟨U, rfl⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective U_iso
   refine ⟨U, toEuclideanLin.injective ?_⟩
   rw [toEuclideanLin_mul, hops, show (U : Matrix d d 𝕜).toEuclideanLin =
     (UnitaryGroup.toLinearIsometryEquiv U : EuclideanSpace 𝕜 d →ₗ[𝕜] EuclideanSpace 𝕜 d) from

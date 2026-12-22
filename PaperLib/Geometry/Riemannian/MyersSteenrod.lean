@@ -68,6 +68,8 @@ Everything is proved under standard Lean axioms.
   Ann. of Math. (2) 40 (1939), 400–416.
 * R. S. Palais, *On the differentiability of isometries*, Proc. Amer. Math. Soc. 8 (1957),
   805–807.
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

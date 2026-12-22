@@ -32,6 +32,12 @@ local lattice bases, and finiteness and vanishing of $H^0(L, m)$.
   `RatFunc.ProjectiveLatticePair.IsFullLattice.exists_globalSection_eq_bot`: diagonal section
   isomorphism and dimension formulas, free local bases, constant-slope diagonal bounds, and
   finiteness and vanishing of $H^0(L, m)$.
+
+## References
+
+* Ernst-Ulrich Gekeler, *Modular forms for \(\mathrm{GL}(r, \mathbb{F}_{q}[T])\): Hecke
+  operators and growth of expansion coefficients*, arXiv:2511.01712 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -208,7 +214,7 @@ private lemma mem_map_unit_smul_iff {R F V : Type*} [Field F] [Semiring R]
     (M : Submodule R V) (u : Fˣ) (v : V) :
     v ∈ M.map ((DistribMulAction.toLinearEquiv F V u).toLinearMap.restrictScalars R) ↔
       (↑u⁻¹ : F) • v ∈ M := by
-  simp only [Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+  simp only [Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
     DistribMulAction.toLinearEquiv_apply, Units.smul_def]
   exact ⟨by rintro ⟨w, hw, rfl⟩; rwa [smul_smul, Units.inv_mul, one_smul],
     fun hv ↦ ⟨(↑u⁻¹ : F) • v, hv, by rw [smul_smul, Units.mul_inv, one_smul]⟩⟩
@@ -467,7 +473,7 @@ lemma mem_ofBasis_neg_iff {ι : Type*} [Finite ι] (b : Module.Basis ι (RatFunc
       Finset.sum_congr rfl fun j _ ↦ smul_inftyValuationSubring_smul (c j) _ _
     rw [hsmul, b.repr_finset_sum_smul, mul_comm, mul_assoc,
       ← zpow_add₀ (RatFunc.X_ne_zero (K := F)), add_neg_cancel, zpow_zero, mul_one]
-    exact (c i).2
+    exact (c i).property
   · conv_rhs => rw [← b.sum_repr v]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [smul_inftyValuationSubring_smul]; dsimp only
@@ -536,7 +542,7 @@ $f^{-1}(w) \in L^+$. -/
 @[simp, grind =]
 lemma mem_map_pos_iff (f : V ≃ₗ[RatFunc F] W) (L : ProjectiveLatticePair F V) (w : W) :
     w ∈ (L.map f).pos ↔ f.symm w ∈ L.pos := by
-  simp only [map, Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe]
+  simp only [map, Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap]
   exact ⟨by rintro ⟨v, hv, rfl⟩; simpa using hv, fun hw ↦ ⟨f.symm w, hw, f.apply_symm_apply w⟩⟩
 
 /-- Membership criterion in the infinite-place submodule of `L.map f`: $w \in f(L)^-$ iff
@@ -544,7 +550,7 @@ $f^{-1}(w) \in L^-$. -/
 @[simp, grind =]
 lemma mem_map_neg_iff (f : V ≃ₗ[RatFunc F] W) (L : ProjectiveLatticePair F V) (w : W) :
     w ∈ (L.map f).neg ↔ f.symm w ∈ L.neg := by
-  simp only [map, Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe]
+  simp only [map, Submodule.mem_map, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap]
   exact ⟨by rintro ⟨v, hv, rfl⟩; simpa using hv, fun hw ↦ ⟨f.symm w, hw, f.apply_symm_apply w⟩⟩
 
 /-- Transporting a projective lattice pair along the identity isomorphism leaves it unchanged. -/
@@ -741,13 +747,13 @@ noncomputable def globalSectionMapEquiv [IsScalarTower F[X] (RatFunc F) V]
     (L : ProjectiveLatticePair F V) (m : ℤ) :
     L.globalSection m ≃ₗ[F] (L.map f).globalSection m where
   toFun x := ⟨f x, by simpa only [mem_globalSection_iff, mem_map_pos_iff, mem_map_neg_iff,
-    LinearEquiv.symm_apply_apply, ← map_smul] using x.2⟩
+    LinearEquiv.symm_apply_apply, ← map_smul] using x.property⟩
   invFun y := ⟨f.symm y, by simpa only [mem_globalSection_iff, mem_map_pos_iff, mem_map_neg_iff,
-    ← map_smul] using y.2⟩
-  map_add' x y := Subtype.ext (map_add f x.1 y.1)
-  map_smul' c x := Subtype.ext (f.toLinearMap.map_smul_of_tower c x.1)
-  left_inv x := Subtype.ext (f.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (f.apply_symm_apply y.1)
+    ← map_smul] using y.property⟩
+  map_add' x y := Subtype.ext (map_add f x.val y.val)
+  map_smul' c x := Subtype.ext (f.toLinearMap.map_smul_of_tower c x.val)
+  left_inv x := Subtype.ext (f.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (f.apply_symm_apply y.val)
 
 /-- Underlying vector value of the transport isomorphism $H^0(L, m) \xrightarrow{\sim}
 H^0(f(L), m)$. -/
@@ -906,10 +912,10 @@ noncomputable def ofBasisGlobalSectionOfPi {ι : Type*} [Fintype ι]
   toFun f := ⟨∑ i : ι, (algebraMap F[X] (RatFunc F) (f i : F[X])) • b i, by
     rw [mem_globalSection_iff, mem_ofBasis_pos_iff, mem_ofBasis_neg_iff]
     refine ⟨fun i ↦ ⟨(f i : F[X]), b.repr_finset_sum_smul _ i⟩, fun i ↦ ?_⟩
-    rw [map_smul, Finsupp.smul_apply, b.repr_finset_sum_smul, smul_eq_mul, ← mul_assoc,
+    rw [map_smul, smul_apply, b.repr_finset_sum_smul, smul_eq_mul, ← mul_assoc,
       ← zpow_add₀ (RatFunc.X_ne_zero (K := F))]
     have heq : -k i + -m = -(m + k i) := by omega
-    exact (heq ▸ (polynomial_mem_inftySubring_iff_mem_degreeLT _ _).mpr (f i).2)⟩
+    exact (heq ▸ (polynomial_mem_inftySubring_iff_mem_degreeLT _ _).mpr (f i).property)⟩
   map_add' f g := Subtype.ext <| by
     simp only [Submodule.coe_add, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [Pi.add_apply, Submodule.coe_add, map_add, add_smul]
@@ -944,7 +950,7 @@ noncomputable def ofBasisGlobalSectionEquiv {ι : Type*} [Fintype ι]
       refine ⟨fun i ↦ ⟨p i, ?_⟩, Subtype.ext ?_⟩
       · rw [← polynomial_mem_inftySubring_iff_mem_degreeLT]
         have hneg := hv.2 i
-        rw [map_smul, Finsupp.smul_apply, hp i, smul_eq_mul, ← mul_assoc,
+        rw [map_smul, smul_apply, hp i, smul_eq_mul, ← mul_assoc,
           ← zpow_add₀ (RatFunc.X_ne_zero (K := F))] at hneg
         have heq : -k i + -m = -(m + k i) := by omega
         rwa [heq] at hneg
@@ -1023,7 +1029,8 @@ theorem IsFullLattice.exists_globalSection_eq_bot
   let e := ofBasisGlobalSectionEquiv b (fun _ ↦ c) (-c - 1)
   have hzero : e ⟨v, hv⟩ = 0 := funext fun i ↦ Subtype.ext <| by
     let p : F[X] := (e ⟨v, hv⟩ i : F[X])
-    have hmem : p.degree < ↑((-c - 1 + c + 1).toNat) := Polynomial.mem_degreeLT.mp (e ⟨v, hv⟩ i).2
+    have hmem : p.degree < ↑((-c - 1 + c + 1).toNat) :=
+      Polynomial.mem_degreeLT.mp (e ⟨v, hv⟩ i).property
     have h0 : (-c - 1 + c + 1).toNat = 0 := by omega
     rw [h0, Nat.cast_zero] at hmem
     by_contra hp; exact not_le_of_gt hmem (Polynomial.zero_le_degree_iff.mpr hp)

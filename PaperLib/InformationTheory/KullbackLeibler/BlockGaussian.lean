@@ -60,6 +60,11 @@ complementary coordinate blocks of a multivariate Gaussian vector.
   `InformationTheory.toReal_klDiv_fischerSeparationMatrix_blockDiagOfPartition`,
   `InformationTheory.exists_klDiv_blockDiagOfPartition_pos_and_zero`:
   concrete `Fin 3` separation and zero-divergence witnesses.
+
+## References
+
+* G. Marrelec, A. Giron, *Inferring the finest pattern of mutual independence from data*,
+  arXiv:2306.12984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,8 +144,8 @@ fiber principal submatrices. -/
 theorem det_blockDiagOfPartition {R n ι : Type*} [CommRing R] [Fintype n] [DecidableEq n]
     [Fintype ι] [DecidableEq ι] (f : n → ι) (S : Matrix n n R) :
     (blockDiagOfPartition f S).det =
-      ∏ k : ι, (S.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-        (fun x : {i : n // f i = k} ↦ x.1)).det := by
+      ∏ k : ι, (S.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+        (fun x : {i : n // f i = k} ↦ x.val)).det := by
   rw [blockDiagOfPartition_eq_hadamard_blockIndicatorMatrix, det_hadamard_blockIndicatorMatrix]
 
 /-- Block-diagonal restriction preserves positive semidefiniteness. -/
@@ -180,7 +185,7 @@ private lemma blockDiagOfPartition_submatrix_sigmaFiberEquiv {R n ι : Type*} [Z
     [DecidableEq ι] (f : n → ι) (S : Matrix n n R) :
     (blockDiagOfPartition f S).submatrix (Equiv.sigmaFiberEquiv f) (Equiv.sigmaFiberEquiv f) =
       blockDiagonal' fun k : ι ↦
-        S.submatrix (fun x : {i : n // f i = k} ↦ x.1) (fun x : {i : n // f i = k} ↦ x.1) := by
+        S.submatrix (fun x : {i : n // f i = k} ↦ x.val) (fun x : {i : n // f i = k} ↦ x.val) := by
   ext ⟨k₁, ⟨i₁, hi₁⟩⟩ ⟨k₂, ⟨i₂, hi₂⟩⟩
   simp only [submatrix_apply, blockDiagOfPartition_apply, Equiv.sigmaFiberEquiv_apply,
     blockDiagonal'_apply]
@@ -209,7 +214,7 @@ theorem trace_inv_blockDiagOfPartition_mul {n ι : Type*} [Fintype n] [Decidable
   let e : (k : ι) × {i : n // f i = k} ≃ n := Equiv.sigmaFiberEquiv f
   let B := blockDiagOfPartition f S
   let S_blk : ∀ k : ι, Matrix {i : n // f i = k} {i : n // f i = k} ℝ := fun k ↦
-    S.submatrix (fun x : {i : n // f i = k} ↦ x.1) (fun x : {i : n // f i = k} ↦ x.1)
+    S.submatrix (fun x : {i : n // f i = k} ↦ x.val) (fun x : {i : n // f i = k} ↦ x.val)
   have hB_sub : B.submatrix e e = blockDiagonal' S_blk :=
     blockDiagOfPartition_submatrix_sigmaFiberEquiv f S
   have hS_blk_unit : ∀ k : ι, IsUnit (S_blk k) := fun k ↦
@@ -372,13 +377,13 @@ theorem PosDef.det_fromBlocks_eq_iff {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m
 private lemma prod_submatrix_det_eq_ofReal_bg {𝕜 n ι : Type*} [RCLike 𝕜] [Fintype n]
     [DecidableEq n] [Fintype ι] [DecidableEq ι] (f : n → ι) {A : Matrix n n 𝕜}
     (hA : A.PosSemidef) :
-    (∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-      (fun x : {i : n // f i = k} ↦ x.1)).det) =
-      ((∏ k : ι, RCLike.re (A.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-        (fun x : {i : n // f i = k} ↦ x.1)).det : ℝ) : 𝕜) := by
+    (∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+      (fun x : {i : n // f i = k} ↦ x.val)).det) =
+      ((∏ k : ι, RCLike.re (A.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+        (fun x : {i : n // f i = k} ↦ x.val)).det : ℝ) : 𝕜) := by
   rw [RCLike.ofReal_prod]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  exact ((hA.submatrix (fun x : {i : n // f i = k} ↦ x.1)).isHermitian.ofReal_re_det).symm
+  exact ((hA.submatrix (fun x : {i : n // f i = k} ↦ x.val)).isHermitian.ofReal_re_det).symm
 
 /-- **Equality case in the general Hadamard–Fischer block partition inequality**: for a
 positive-definite matrix $S \in M_{n \times n}(\mathbb{K})$ and partition $f : n \to \iota$,
@@ -386,8 +391,8 @@ $\det(S) = \prod_{k \in \iota} \det(S[f^{-1}(k)])$ holds if and only if $S$ is b
 along $f$ (`∀ i j, f i ≠ f j → S i j = 0`). -/
 theorem PosDef.det_eq_prod_submatrix_iff {𝕜 n ι : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
     [Fintype ι] [DecidableEq ι] (f : n → ι) {S : Matrix n n 𝕜} (hS : S.PosDef) :
-    S.det = ∏ k : ι, (S.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-      (fun x : {i : n // f i = k} ↦ x.1)).det ↔ ∀ i j, f i ≠ f j → S i j = 0 := by
+    S.det = ∏ k : ι, (S.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+      (fun x : {i : n // f i = k} ↦ x.val)).det ↔ ∀ i j, f i ≠ f j → S i j = 0 := by
   refine ⟨fun hdet i₀ j₀ hne ↦ ?_, fun hzero ↦ ?_⟩
   · let k₀ := f i₀
     let p : n → Prop := fun i ↦ f i = k₀
@@ -400,37 +405,38 @@ theorem PosDef.det_eq_prod_submatrix_iff {𝕜 n ι : Type*} [RCLike 𝕜] [Fint
       simpa only [← h21] using (fromBlocks_toBlocks M).symm
     have hM_fb : (fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₁₂ᴴ M.toBlocks₂₂).PosDef :=
       hM_blk ▸ hM
-    let f₂ : {i : n // ¬p i} → {k : ι // k ≠ k₀} := fun x ↦ ⟨f x.1, x.2⟩
+    let f₂ : {i : n // ¬p i} → {k : ι // k ≠ k₀} := fun x ↦ ⟨f x.val, x.property⟩
     have hM11 : M.toBlocks₁₁.PosDef := hM.submatrix Sum.inl_injective
     have hM22 : M.toBlocks₂₂.PosDef := hM.submatrix Sum.inr_injective
     have hprod_split :
-        (∏ k : ι, (S.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-          (fun x : {i : n // f i = k} ↦ x.1)).det) =
+        (∏ k : ι, (S.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+          (fun x : {i : n // f i = k} ↦ x.val)).det) =
           M.toBlocks₁₁.det *
-            ∏ k : {k : ι // k ≠ k₀}, (M.toBlocks₂₂.submatrix (fun x : {y // f₂ y = k} ↦ x.1)
-              (fun x : {y // f₂ y = k} ↦ x.1)).det := by
+            ∏ k : {k : ι // k ≠ k₀}, (M.toBlocks₂₂.submatrix (fun x : {y // f₂ y = k} ↦ x.val)
+              (fun x : {y // f₂ y = k} ↦ x.val)).det := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k₀)]
       congr 1
       rw [← Finset.prod_coe_sort (Finset.univ.erase k₀)]
       let ek : {k : ι // k ≠ k₀} ≃ {k // k ∈ Finset.univ.erase k₀} :=
-        { toFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
-          invFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
+        { toFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
+          invFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
           left_inv := fun _ ↦ Subtype.ext rfl
           right_inv := fun _ ↦ Subtype.ext rfl }
       rw [← ek.prod_comp (fun x : {k // k ∈ Finset.univ.erase k₀} ↦
-        (S.submatrix (fun i : {i : n // f i = x.1} ↦ i.1)
-          (fun i : {i : n // f i = x.1} ↦ i.1)).det)]
+        (S.submatrix (fun i : {i : n // f i = x.val} ↦ i.val)
+          (fun i : {i : n // f i = x.val} ↦ i.val)).det)]
       refine Finset.prod_congr rfl fun k _ ↦ ?_
-      let ex : {y : {i : n // ¬p i} // f₂ y = k} ≃ {i : n // f i = k.1} :=
-        { toFun := fun y ↦ ⟨y.1.1, congrArg Subtype.val y.2⟩
-          invFun := fun i ↦ ⟨⟨i.1, by dsimp only [p]; rw [i.2]; exact k.2⟩, Subtype.ext i.2⟩
+      let ex : {y : {i : n // ¬p i} // f₂ y = k} ≃ {i : n // f i = k.val} :=
+        { toFun := fun y ↦ ⟨y.val.val, congrArg Subtype.val y.property⟩
+          invFun := fun i ↦ ⟨⟨i.val, by dsimp only [p]; rw [i.property]; exact k.property⟩,
+              Subtype.ext i.property⟩
           left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
           right_inv := fun _ ↦ Subtype.ext rfl }
       have hsub :
-          (M.toBlocks₂₂.submatrix (fun x : {y // f₂ y = k} ↦ x.1)
-            (fun x : {y // f₂ y = k} ↦ x.1)) =
-            (S.submatrix (fun i : {i : n // f i = k.1} ↦ i.1)
-              (fun i : {i : n // f i = k.1} ↦ i.1)).submatrix ex ex := by
+          (M.toBlocks₂₂.submatrix (fun x : {y // f₂ y = k} ↦ x.val)
+            (fun x : {y // f₂ y = k} ↦ x.val)) =
+            (S.submatrix (fun i : {i : n // f i = k.val} ↦ i.val)
+              (fun i : {i : n // f i = k.val} ↦ i.val)).submatrix ex ex := by
         ext a b; rfl
       rw [hsub, det_submatrix_equiv_self]
       rfl
@@ -439,17 +445,17 @@ theorem PosDef.det_eq_prod_submatrix_iff {𝕜 n ι : Type*} [RCLike 𝕜] [Fint
       RCLike.ofReal_pos.mp (by rw [hM11.isHermitian.ofReal_re_det]; exact hM11.det_pos)
     have hM22_le : RCLike.re M.toBlocks₂₂.det ≤
         RCLike.re (∏ k : {k : ι // k ≠ k₀}, (M.toBlocks₂₂.submatrix
-          (fun x : {y // f₂ y = k} ↦ x.1) (fun x : {y // f₂ y = k} ↦ x.1)).det) := by
+          (fun x : {y // f₂ y = k} ↦ x.val) (fun x : {y // f₂ y = k} ↦ x.val)).det) := by
       rw [prod_submatrix_det_eq_ofReal_bg f₂ hM22.posSemidef, RCLike.ofReal_re]
       exact hM22.posSemidef.re_det_le_prod_re_submatrix f₂
     have hM_le : RCLike.re M.det ≤ RCLike.re M.toBlocks₁₁.det * RCLike.re M.toBlocks₂₂.det :=
       hM.posSemidef.re_det_le_re_det_toBlocks₁₁_mul_re_det_toBlocks₂₂
     have hprod_re : RCLike.re (M.toBlocks₁₁.det *
         ∏ k : {k : ι // k ≠ k₀}, (M.toBlocks₂₂.submatrix
-          (fun x : {y // f₂ y = k} ↦ x.1) (fun x : {y // f₂ y = k} ↦ x.1)).det) =
+          (fun x : {y // f₂ y = k} ↦ x.val) (fun x : {y // f₂ y = k} ↦ x.val)).det) =
         RCLike.re M.toBlocks₁₁.det *
           RCLike.re (∏ k : {k : ι // k ≠ k₀}, (M.toBlocks₂₂.submatrix
-            (fun x : {y // f₂ y = k} ↦ x.1) (fun x : {y // f₂ y = k} ↦ x.1)).det) := by
+            (fun x : {y // f₂ y = k} ↦ x.val) (fun x : {y // f₂ y = k} ↦ x.val)).det) := by
       nth_rw 1 [← hM11.isHermitian.ofReal_re_det]
       rw [prod_submatrix_det_eq_ofReal_bg f₂ hM22.posSemidef, ← RCLike.ofReal_mul,
         RCLike.ofReal_re, RCLike.ofReal_re]
@@ -457,7 +463,7 @@ theorem PosDef.det_eq_prod_submatrix_iff {𝕜 n ι : Type*} [RCLike 𝕜] [Fint
       have htop : RCLike.re M.det =
           RCLike.re M.toBlocks₁₁.det *
             RCLike.re (∏ k : {k : ι // k ≠ k₀}, (M.toBlocks₂₂.submatrix
-              (fun x : {y // f₂ y = k} ↦ x.1) (fun x : {y // f₂ y = k} ↦ x.1)).det) := by
+              (fun x : {y // f₂ y = k} ↦ x.val) (fun x : {y // f₂ y = k} ↦ x.val)).det) := by
         rw [hM_det, hdet, hprod_split, hprod_re]
       exact le_antisymm hM_le
         (htop ▸ mul_le_mul_of_nonneg_left hM22_le hM11_pos.le)
@@ -531,8 +537,8 @@ theorem toReal_klDiv_multivariateGaussian_blockDiagOfPartition_eq_prod [Fintype 
     (m : EuclideanSpace ℝ n) {S : Matrix n n ℝ} (hS : S.PosDef) (f : n → ι) :
     (klDiv (multivariateGaussian m S)
         (multivariateGaussian m (Matrix.blockDiagOfPartition f S))).toReal =
-      2⁻¹ * Real.log ((∏ k : ι, (S.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-        (fun x : {i : n // f i = k} ↦ x.1)).det) / S.det) := by
+      2⁻¹ * Real.log ((∏ k : ι, (S.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+        (fun x : {i : n // f i = k} ↦ x.val)).det) / S.det) := by
   rw [toReal_klDiv_multivariateGaussian_blockDiagOfPartition m hS f,
     Matrix.det_blockDiagOfPartition]
 
@@ -672,7 +678,7 @@ private lemma map_sumComplEquivProd_multivariateGaussian_blockDiag {n : Type*} [
   have hind : IndepFun π₁ π₂ (multivariateGaussian (L m) (B.submatrix σ σ)) := by
     refine (indepFun_sumEquivProd_multivariateGaussian_iff (L m) (hB_psd.submatrix σ)).mpr ?_
     ext a b
-    simp [B, σ, Matrix.blockDiagOfPartition_apply, a.2, b.2]
+    simp [B, σ, Matrix.blockDiagOfPartition_apply, a.property, b.property]
   have hprod_B : (multivariateGaussian m B).map e =
       ((multivariateGaussian m B).map (fun x ↦ (e x).1)).prod
         ((multivariateGaussian m B).map (fun x ↦ (e x).2)) := by
@@ -705,7 +711,7 @@ private lemma map_sumComplEquivProd_multivariateGaussian_blockDiag {n : Type*} [
             fun y ↦ y (Sum.inl a) := fun a ↦ by ext y; simp [π₁, PiLp.inner_apply]
         simp_rw [hcoord, covariance_eval_multivariateGaussian (hB_psd.submatrix σ),
           covariance_eval_multivariateGaussian (hS.submatrix σ)]
-        simp [B, σ, Matrix.blockDiagOfPartition_apply, i.2, j.2]
+        simp [B, σ, Matrix.blockDiagOfPartition_apply, i.property, j.property]
       any_goals exact Continuous.aestronglyMeasurable (by fun_prop)
       any_goals exact π₁.continuous.aemeasurable
       all_goals exact IsGaussian.memLp_two_id
@@ -731,7 +737,7 @@ private lemma map_sumComplEquivProd_multivariateGaussian_blockDiag {n : Type*} [
             fun y ↦ y (Sum.inr a) := fun a ↦ by ext y; simp [π₂, PiLp.inner_apply]
         simp_rw [hcoord, covariance_eval_multivariateGaussian (hB_psd.submatrix σ),
           covariance_eval_multivariateGaussian (hS.submatrix σ)]
-        simp [B, σ, Matrix.blockDiagOfPartition_apply, i.2, j.2]
+        simp [B, σ, Matrix.blockDiagOfPartition_apply, i.property, j.property]
       any_goals exact Continuous.aestronglyMeasurable (by fun_prop)
       any_goals exact π₂.continuous.aemeasurable
       all_goals exact IsGaussian.memLp_two_id
@@ -787,16 +793,16 @@ theorem mutualInfoRV_block_multivariateGaussian {n : Type*} [Fintype n] [Decidab
       klDiv (multivariateGaussian m S)
         (multivariateGaussian m
           (Matrix.blockDiagOfPartition
-            (fun i : ↥(Finset.univ : Finset n) ↦ decide (i.1 ∈ s)) S)) := by
-  let p : ↥(Finset.univ : Finset n) → Prop := fun i ↦ i.1 ∈ s
+            (fun i : ↥(Finset.univ : Finset n) ↦ decide (i.val ∈ s)) S)) := by
+  let p : ↥(Finset.univ : Finset n) → Prop := fun i ↦ i.val ∈ s
   let σ₁ : {i : ↥(Finset.univ : Finset n) // p i} ≃ ↥s :=
-    { toFun := fun i ↦ ⟨i.1.1, i.2⟩
-      invFun := fun i ↦ ⟨⟨i.1, Finset.mem_univ _⟩, i.2⟩
+    { toFun := fun i ↦ ⟨i.val.val, i.property⟩
+      invFun := fun i ↦ ⟨⟨i.val, Finset.mem_univ _⟩, i.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
   let σ₂ : {i : ↥(Finset.univ : Finset n) // ¬p i} ≃ ↥sᶜ :=
-    { toFun := fun i ↦ ⟨i.1.1, Finset.mem_compl.mpr i.2⟩
-      invFun := fun i ↦ ⟨⟨i.1, Finset.mem_univ _⟩, Finset.mem_compl.mp i.2⟩
+    { toFun := fun i ↦ ⟨i.val.val, Finset.mem_compl.mpr i.property⟩
+      invFun := fun i ↦ ⟨⟨i.val, Finset.mem_univ _⟩, Finset.mem_compl.mp i.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
   let e₁ : EuclideanSpace ℝ {i : ↥(Finset.univ : Finset n) // p i} ≃ᵐ EuclideanSpace ℝ ↥s :=
@@ -841,7 +847,7 @@ theorem toReal_mutualInfoRV_block_multivariateGaussian {n : Type*} [Fintype n] [
         (multivariateGaussian m S)).toReal =
       2⁻¹ * Real.log
         ((Matrix.blockDiagOfPartition
-          (fun i : ↥(Finset.univ : Finset n) ↦ decide (i.1 ∈ s)) S).det / S.det) := by
+          (fun i : ↥(Finset.univ : Finset n) ↦ decide (i.val ∈ s)) S).det / S.det) := by
   rw [mutualInfoRV_block_multivariateGaussian m hS.posSemidef s,
     toReal_klDiv_multivariateGaussian_blockDiagOfPartition m hS]
 
@@ -858,18 +864,18 @@ theorem mutualInfoRV_block_multivariateGaussian_eq_zero_iff_indepFun {n : Type*}
         (fun x : EuclideanSpace ℝ ↥(Finset.univ : Finset n) ↦
           EuclideanSpace.restrict₂ (Finset.subset_univ sᶜ) x)
         (multivariateGaussian m S)) ↔
-      ∀ i : ↥(Finset.univ : Finset n), i.1 ∈ s →
-        ∀ j : ↥(Finset.univ : Finset n), j.1 ∉ s → S i j = 0 := by
+      ∀ i : ↥(Finset.univ : Finset n), i.val ∈ s →
+        ∀ j : ↥(Finset.univ : Finset n), j.val ∉ s → S i j = 0 := by
   rw [← mutualInfoRV_eq_zero_iff_indepFun (by fun_prop) (by fun_prop),
     mutualInfoRV_block_multivariateGaussian m hS.posSemidef s,
     klDiv_multivariateGaussian_blockDiagOfPartition_eq_zero_iff m hS]
   refine ⟨fun h i hi j hj ↦ h i j (by simp [hi, hj]), fun h i j hij ↦ ?_⟩
-  by_cases hi : i.1 ∈ s
-  · have hj : j.1 ∉ s := by
+  by_cases hi : i.val ∈ s
+  · have hj : j.val ∉ s := by
       intro hjs
       exact hij (by simp [hi, hjs])
     exact h i hi j hj
-  · have hj : j.1 ∈ s := by
+  · have hj : j.val ∈ s := by
       by_contra hjs
       exact hij (by simp [hi, hjs])
     rw [← hS.isHermitian.apply i j, star_trivial]

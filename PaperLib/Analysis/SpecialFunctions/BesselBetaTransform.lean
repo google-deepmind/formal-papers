@@ -50,6 +50,12 @@ Bessel form (`Real.besselJ`):
   `Real.integral_sq_sub_sq_rpow_mul_cexp_complex_neg_one_eq`,
   `Real.integral_sq_sub_sq_rpow_mul_cexp_complex_neg_one_ne`: concrete evaluations and real/complex
   frequency-hypothesis sharpness witnesses.
+
+## References
+
+* S. M. Nagiyev, A. M. Jafarova, E. I. Jafarov, *The Wigner function of a semiconfined harmonic
+  oscillator model with a position-dependent effective mass*, arXiv:2302.12673 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

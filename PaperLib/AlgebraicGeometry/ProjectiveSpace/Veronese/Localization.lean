@@ -77,17 +77,17 @@ private def toVeroneseAwayNumDen {d : ℕ} {g : veroneseSubalgebra 𝒜 d}
     (c : NumDenSameDeg (veroneseGrading 𝒜 d) (Submonoid.powers g)) :
     NumDenSameDeg 𝒜 (Submonoid.powers (g : A)) where
   deg := c.deg * d
-  num := ⟨(c.num.1 : A), mem_veroneseGrading_iff.mp c.num.2⟩
-  den := ⟨(c.den.1 : A), mem_veroneseGrading_iff.mp c.den.2⟩
+  num := ⟨(c.num.val : A), mem_veroneseGrading_iff.mp c.num.property⟩
+  den := ⟨(c.den.val : A), mem_veroneseGrading_iff.mp c.den.property⟩
   den_mem := let ⟨n, hn⟩ := c.den_mem; ⟨n, by simpa using congrArg Subtype.val hn⟩
 
 private noncomputable def toVeroneseAwayFun {d : ℕ} (g : veroneseSubalgebra 𝒜 d) :
     Away (veroneseGrading 𝒜 d) g → Away 𝒜 (g : A) :=
   Quotient.map' toVeroneseAwayNumDen fun c₁ c₂ h ↦ by
-    change Localization.mk (c₁.num.1 : A) ⟨(c₁.den.1 : A), _⟩ =
-      Localization.mk (c₂.num.1 : A) ⟨(c₂.den.1 : A), _⟩
-    change Localization.mk c₁.num.1 ⟨c₁.den.1, c₁.den_mem⟩ =
-      Localization.mk c₂.num.1 ⟨c₂.den.1, c₂.den_mem⟩ at h
+    change Localization.mk (c₁.num.val : A) ⟨(c₁.den.val : A), _⟩ =
+      Localization.mk (c₂.num.val : A) ⟨(c₂.den.val : A), _⟩
+    change Localization.mk c₁.num.val ⟨c₁.den.val, c₁.den_mem⟩ =
+      Localization.mk c₂.num.val ⟨c₂.den.val, c₂.den_mem⟩ at h
     rw [Localization.mk_eq_mk_iff, Localization.r_iff_exists] at h ⊢
     obtain ⟨⟨_, m, rfl⟩, hu⟩ := h
     exact ⟨⟨(g : A) ^ m, m, rfl⟩, by simpa using congrArg Subtype.val hu⟩
@@ -95,7 +95,7 @@ private noncomputable def toVeroneseAwayFun {d : ℕ} (g : veroneseSubalgebra �
 private lemma val_toVeroneseAwayFun_mk {d : ℕ} (g : veroneseSubalgebra 𝒜 d)
     (c : NumDenSameDeg (veroneseGrading 𝒜 d) (Submonoid.powers g)) :
     (toVeroneseAwayFun g (HomogeneousLocalization.mk c)).val =
-      Localization.mk (c.num.1 : A) ⟨(c.den.1 : A), (toVeroneseAwayNumDen c).den_mem⟩ := (rfl)
+      Localization.mk (c.num.val : A) ⟨(c.den.val : A), (toVeroneseAwayNumDen c).den_mem⟩ := (rfl)
 
 /-- Inclusion homomorphism `Away (veroneseGrading 𝒜 d) g →ₐ[R] Away 𝒜 (g : A)` on homogeneous
 localizations away from `g : veroneseSubalgebra 𝒜 d`. -/
@@ -105,13 +105,13 @@ noncomputable def veroneseAwayAlgHom (d : ℕ) [NeZero d] (g : veroneseSubalgebr
   map_one' := val_injective _ <| by
     rw [← mk_one (𝒜 := veroneseGrading 𝒜 d), val_toVeroneseAwayFun_mk, val_one]
     exact Localization.mk_one
-  map_mul' := Quotient.ind₂' fun _ _ ↦ val_injective _ <| by
+  map_mul' := Quotient.ind₂ fun _ _ ↦ val_injective _ <| by
     rw [← mk_mul, val_toVeroneseAwayFun_mk, val_mul, val_toVeroneseAwayFun_mk,
       val_toVeroneseAwayFun_mk, Localization.mk_mul]; rfl
   map_zero' := val_injective _ <| by
     rw [← mk_zero (𝒜 := veroneseGrading 𝒜 d), val_toVeroneseAwayFun_mk, val_zero]
     exact Localization.mk_zero _
-  map_add' := Quotient.ind₂' fun _ _ ↦ val_injective _ <| by
+  map_add' := Quotient.ind₂ fun _ _ ↦ val_injective _ <| by
     rw [← mk_add, val_toVeroneseAwayFun_mk, val_add, val_toVeroneseAwayFun_mk,
       val_toVeroneseAwayFun_mk, Localization.add_mk]; rfl
   commutes' r := val_injective _ <| by

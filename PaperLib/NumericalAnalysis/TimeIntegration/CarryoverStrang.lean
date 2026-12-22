@@ -92,7 +92,7 @@ theorem shuOsherStages_preserves_linear (I : E →ₗ[ℝ] ℝ) {α β : ℕ →
               (dt * β (m + 1) k) • f (shuOsherStages α β f dt u₀ k)) =
             α (m + 1) k * I u₀ := fun k ↦ by
         rw [map_add, map_smul, map_smul, hf, smul_zero, add_zero, smul_eq_mul,
-          ih k k.2 ((Nat.le_of_lt_succ k.2).trans (Nat.le_of_succ_le hi))]
+          ih k k.isLt ((Nat.le_of_lt_succ k.isLt).trans (Nat.le_of_succ_le hi))]
       simp_rw [hterm, ← Finset.sum_mul, hα_sum (m + 1) (Nat.succ_pos m) hi, one_mul]
 
 /-- The optimal 3-stage, 3rd-order Shu–Osher SSP-RK3 scheme (`shuOsherStages shuOsherRK3Alpha

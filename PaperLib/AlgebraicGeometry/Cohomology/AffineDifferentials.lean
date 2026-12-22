@@ -5,6 +5,7 @@ public import PaperLib.RingTheory.Kaehler.DeRham
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Restriction
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
+import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
 /-!
 # Affine Exterior Differentials, Local Trivializations, and Exactness Transfer
@@ -23,15 +24,14 @@ differential sheaves.
 * `exteriorDifferentialsSectionsEquiv`, `exteriorDifferentialsSectionsEquiv_naturality`:
   `Γ(X, U)`-linear identification `⋀[Γ(X, U)]^b Ω[Γ(X, U)⁄R] ≃ₗ[Γ(X, U)] Γ(Ω^b_{X/R}, U)` on
   affine opens and its naturality with respect to affine open inclusions `V ≤ U`.
-* `bijective_sectionsFunctor_μ_of_nonvanishingLocus_eq`, `tensorSectionsEquivOfNonvanishing`,
-  `tensorSectionsEquivOfNonvanishing_apply`, `npowSection_smul`: local trivialization of sections
-  of `M ⊗ N` via a nowhere-vanishing section of an invertible sheaf `N` and scaling of
-  tensor-power sections.
+* `tensorSectionsEquivOfNonvanishing`, `tensorSectionsEquivOfNonvanishing_apply`,
+  `npowSection_smul`: local trivialization of sections of `M ⊗ N` via a nowhere-vanishing section
+  of an invertible sheaf `N` and scaling of tensor-power sections.
 * `subsingleton_homology_iff_of_addEquiv`: degreewise additive equivalences commuting with
   differentials preserve cohomology vanishing in every degree.
-* `isZero_of_forall_rank_eq_zero`, `isZero_extDiff_of_lt`, `isQuasicoherent_extDiff`,
-  `isZero_tensor_of_isZero_left`, `subsingleton_cohomology_of_isZero`: vanishing above the
-  relative dimension and quasi-coherence of `Ω^b_{X/R}` for smooth morphisms.
+* `isZero_extDiff_of_lt`, `isQuasicoherent_extDiff`, `isZero_tensor_of_isZero_left`,
+  `subsingleton_cohomology_of_isZero`: vanishing above the relative dimension and quasi-coherence
+  of `Ω^b_{X/R}` for smooth morphisms.
 -/
 
 public section
@@ -74,155 +74,138 @@ of opens on a scheme `X` over `Spec R`. -/
         Functor.const_obj_map, Category.id_comp, CommRingCat.hom_comp, RingHom.comp_apply] using
         hn.symm }
 
-/-- The sheafified wedge section `m₀ ∧ ⋯ ∧ m_{b-1} ∈ Γ(⋀^b M, W)` of a tuple of sections
-`m : Fin b → Γ(M, W)`. -/
-private noncomputable def sheafWedge {Y : Scheme.{u}} (M : Y.Modules) (b : ℕ) (W : Y.Opens)
-    (m : Fin b → Γ(M, W)) :
-    Γ(((SheafOfModules.exteriorPower Y.sheaf b).obj M : Y.Modules), W) :=
-  (SheafOfModules.exteriorPowerIso b M).inv.val.app (.op W)
-    (((PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.app
-      ((PresheafOfModulesOfCommRing.exteriorPower (R := Y.presheaf) b).obj M.val)).app (.op W)
-        (ModuleCat.exteriorPower.mk
-          (M := PresheafOfModulesOfCommRing.obj (R := Y.presheaf) M.val (.op W)) m))
-
-private lemma sheafWedge_map {Y : Scheme.{u}} (M : Y.Modules) (b : ℕ) {U V : Y.Opens}
-    (j : V ⟶ U) (m : Fin b → Γ(M, U)) :
-    (Scheme.Modules.presheaf ((SheafOfModules.exteriorPower Y.sheaf b).obj M)).map j.op
-        (sheafWedge M b U m) =
-      sheafWedge M b V (fun i ↦ M.presheaf.map j.op (m i)) := by
-  let ε :=
-    (PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.app
-        ((PresheafOfModulesOfCommRing.exteriorPower (R := Y.presheaf) b).obj M.val) ≫
-      (SheafOfModules.forget _).map (SheafOfModules.exteriorPowerIso b M).inv
-  have hnat := PresheafOfModules.naturality_apply ε j.op
-    (ModuleCat.exteriorPower.mk
-      (M := PresheafOfModulesOfCommRing.obj (R := Y.presheaf) M.val (.op U)) m)
-  refine hnat.symm.trans ?_
-  exact congrArg (fun y ↦ ε.app (.op V) y)
-    (PresheafOfModulesOfCommRing.exteriorPower_obj_map_mk b M.val j.op m)
-
 /-- Over an affine open `U`, the `Γ(X, U)`-linear isomorphism identifying the `b`-th exterior
 power of the Kähler differentials `⋀^b Ω[Γ(X, U)⁄R]` with `Γ(Ω^b_{X/R}, U)`. -/
 noncomputable def exteriorDifferentialsSectionsEquiv (R : Type u) [CommRing R] (X : Scheme.{u})
     [X.Over (Spec (.of R))] (b : ℕ) (U : X.affineOpens) :
-    let _ : Algebra R Γ(X, U.1) :=
-      ((X.baseRingToStructurePresheaf R).app (op U.1)).hom.toAlgebra
-    ↥(⋀[Γ(X, U.1)]^b Ω[Γ(X, U.1)⁄R]) ≃ₗ[Γ(X, U.1)] Γ(extDiff R X b, U.1) :=
-  let _ : Algebra R Γ(X, U.1) :=
-    ((X.baseRingToStructurePresheaf R).app (op U.1)).hom.toAlgebra
+    let _ : Algebra R Γ(X, U.val) :=
+      ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    ↥(⋀[Γ(X, U.val)]^b Ω[Γ(X, U.val)⁄R]) ≃ₗ[Γ(X, U.val)] Γ(extDiff R X b, U.val) :=
+  let _ : Algebra R Γ(X, U.val) :=
+    ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
   let _ : U.property.fromSpec.IsOver (Spec (.of R)) := isOver_fromSpec R X U
   let _ : IsOpenImmersion U.property.fromSpec :=
     IsAffineOpen.isOpenImmersion_fromSpec U.property
-  let M : ModuleCat.{u} Γ(X, U.1) := ModuleCat.of Γ(X, U.1) Ω[Γ(X, U.1)⁄R]
+  let M : ModuleCat.{u} Γ(X, U.val) := ModuleCat.of Γ(X, U.val) Ω[Γ(X, U.val)⁄R]
   let e1 : M.exteriorPower b ≅ moduleSpecΓFunctor.obj (tilde (M.exteriorPower b)) :=
     tilde.isoTop (M.exteriorPower b)
   let e2 : tilde (M.exteriorPower b) ≅
-      (SheafOfModules.exteriorPower (Spec Γ(X, U.1)).sheaf b).obj (tilde M) :=
+      (SheafOfModules.exteriorPower (Spec Γ(X, U.val)).sheaf b).obj (tilde M) :=
     tildeExteriorPowerIso b M
-  let e3 : (SheafOfModules.exteriorPower (Spec Γ(X, U.1)).sheaf b).obj (tilde M) ≅
-      (SheafOfModules.exteriorPower (Spec Γ(X, U.1)).sheaf b).obj
+  let e3 : (SheafOfModules.exteriorPower (Spec Γ(X, U.val)).sheaf b).obj (tilde M) ≅
+      (SheafOfModules.exteriorPower (Spec Γ(X, U.val)).sheaf b).obj
         ((X.relativeDifferentials R).restrict U.property.fromSpec) :=
-    (SheafOfModules.exteriorPower (Spec Γ(X, U.1)).sheaf b).mapIso
-      ((relativeDifferentialsSpecIso R Γ(X, U.1)).symm ≪≫
+    (SheafOfModules.exteriorPower (Spec Γ(X, U.val)).sheaf b).mapIso
+      ((relativeDifferentialsSpecIso R Γ(X, U.val)).symm ≪≫
         (relativeDifferentialsRestrictIso R U.property.fromSpec).symm)
-  let e4 : (SheafOfModules.exteriorPower (Spec Γ(X, U.1)).sheaf b).obj
+  let e4 : (SheafOfModules.exteriorPower (Spec Γ(X, U.val)).sheaf b).obj
         ((X.relativeDifferentials R).restrict U.property.fromSpec) ≅
       (extDiff R X b).restrict U.property.fromSpec :=
     (restrictExteriorPowerIso U.property.fromSpec b).app (X.relativeDifferentials R)
   (e1 ≪≫ moduleSpecΓFunctor.mapIso (e2 ≪≫ e3 ≪≫ e4)).toLinearEquiv.trans
     ((extDiff R X b).fromSpecSectionsEquiv U.property).symm
 
-private lemma restrictExteriorPowerIso_hom_app_sheafWedge {Y X : Scheme.{u}} (f : Y ⟶ X)
+private lemma restrictExteriorPowerIso_hom_app_exteriorPowerMk {Y X : Scheme.{u}} (f : Y ⟶ X)
     [IsOpenImmersion f] (M : X.Modules) (b : ℕ) (W : Y.Opens)
     (m : Fin b → Γ(M.restrict f, W)) :
     ((restrictExteriorPowerIso f b).hom.app M).val.app (.op W)
-        (sheafWedge (M.restrict f) b W m) =
-      sheafWedge M b (f ''ᵁ W) m := by
+        ((M.restrict f).exteriorPowerMk (R := Y.sheaf) (.op W) m) =
+      M.exteriorPowerMk (R := X.sheaf) (.op (f ''ᵁ W)) m := by
   rw [restrictExteriorPowerIso_hom_app]
   exact SheafOfModules.pushforwardExteriorPowerComparison_app_val_app_mk
     (S := Y.sheaf) (R := X.sheaf) (Scheme.Modules.restrictRingCatSheafHom f) b M (.op W) m
 
 private lemma exteriorDifferentialsSectionsEquiv_ιMulti_D (R : Type u) [CommRing R]
     (X : Scheme.{u}) [X.Over (Spec (.of R))] (b : ℕ) (U : X.affineOpens)
-    (a : Fin b → Γ(X, U.1)) :
-    let _ : Algebra R Γ(X, U.1) :=
-      ((X.baseRingToStructurePresheaf R).app (op U.1)).hom.toAlgebra
+    (a : Fin b → Γ(X, U.val)) :
+    let _ : Algebra R Γ(X, U.val) :=
+      ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
     exteriorDifferentialsSectionsEquiv R X b U
-        (exteriorPower.ιMulti Γ(X, U.1) b (fun i ↦ KaehlerDifferential.D R Γ(X, U.1) (a i))) =
-      sheafWedge (X.relativeDifferentials R) b U.1
-        (fun i ↦ (X.universalDerivation R).d (X := op U.1) (a i)) := by
-  let _ : Algebra R Γ(X, U.1) :=
-    ((X.baseRingToStructurePresheaf R).app (op U.1)).hom.toAlgebra
+        (exteriorPower.ιMulti Γ(X, U.val) b (fun i ↦ KaehlerDifferential.D R Γ(X, U.val) (a i))) =
+      (X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf) (.op U.val)
+        (fun i ↦ (X.universalDerivation R).d (X := op U.val) (a i)) := by
+  let _ : Algebra R Γ(X, U.val) :=
+    ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
   let _ : U.property.fromSpec.IsOver (Spec (.of R)) := isOver_fromSpec R X U
   have _ : IsOpenImmersion U.property.fromSpec :=
     IsAffineOpen.isOpenImmersion_fromSpec U.property
-  let M : ModuleCat.{u} Γ(X, U.1) := ModuleCat.of Γ(X, U.1) Ω[Γ(X, U.1)⁄R]
+  let M : ModuleCat.{u} Γ(X, U.val) := ModuleCat.of Γ(X, U.val) Ω[Γ(X, U.val)⁄R]
   let φ : tilde M ⟶ (X.relativeDifferentials R).restrict U.property.fromSpec :=
-    (relativeDifferentialsSpecIso R Γ(X, U.1)).inv ≫
+    (relativeDifferentialsSpecIso R Γ(X, U.val)).inv ≫
       (relativeDifferentialsRestrictIso R U.property.fromSpec).inv
-  have hImg : U.property.fromSpec ''ᵁ ⊤ = U.1 := by
+  have hImg : U.property.fromSpec ''ᵁ ⊤ = U.val := by
     rw [Scheme.Hom.image_top_eq_opensRange, U.property.opensRange_fromSpec]
   have ha (i : Fin b) :
-      (U.property.fromSpec.appIso ⊤).inv (algebraMap Γ(X, U.1) Γ(Spec Γ(X, U.1), ⊤) (a i)) =
+      (U.property.fromSpec.appIso ⊤).inv (algebraMap Γ(X, U.val) Γ(Spec Γ(X, U.val), ⊤) (a i)) =
         X.presheaf.map (homOfLE hImg.le).op (a i) := by
     have h0 := ConcreteCategory.congr_hom (U.property.presheaf_map_fromSpec_appIso_hom ⊤) (a i)
     simp only [ConcreteCategory.comp_apply] at h0
     exact (congrArg (U.property.fromSpec.appIso ⊤).inv h0.symm).trans
       (Iso.hom_inv_id_apply _ _)
   have hφ (i : Fin b) :
-      φ.val.app (.op ⊤) (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i))) =
+      φ.val.app (.op ⊤) (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i))) =
         (X.relativeDifferentials R).presheaf.map (homOfLE hImg.le).op
-          ((X.universalDerivation R).d (X := op U.1) (a i)) := by
+          ((X.universalDerivation R).d (X := op U.val) (a i)) := by
     change (relativeDifferentialsRestrictIso R U.property.fromSpec).inv.app ⊤
-        ((relativeDifferentialsSpecIso R Γ(X, U.1)).inv.val.app (.op ⊤)
-          (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i)))) = _
+        ((relativeDifferentialsSpecIso R Γ(X, U.val)).inv.val.app (.op ⊤)
+          (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i)))) = _
     rw [relativeDifferentialsSpecIso_inv_app_toOpen, relativeDifferentialsRestrictIso_inv_app_d, ha]
     exact (X.universalDerivation R).d_map (homOfLE hImg.le).op (a i)
   dsimp only [exteriorDifferentialsSectionsEquiv]
   refine (LinearEquiv.trans_apply ..).trans ((LinearEquiv.symm_apply_eq _).mpr ?_)
   refine Eq.trans ?_ (Scheme.Modules.fromSpecSectionsEquiv_apply _ _ _).symm
   let f2 := (tildeExteriorPowerIso b M).hom.val.app (.op ⊤)
-  let f3 := ((SheafOfModules.exteriorPower (Spec Γ(X, U.1)).sheaf b).map φ).val.app (.op ⊤)
+  let f3 := ((SheafOfModules.exteriorPower (Spec Γ(X, U.val)).sheaf b).map φ).val.app (.op ⊤)
   let f4 := ((restrictExteriorPowerIso U.property.fromSpec b).hom.app
     (X.relativeDifferentials R)).val.app (.op ⊤)
   have hstep1 :
       f2 (tilde.toOpen (M.exteriorPower b) ⊤
-            (ModuleCat.exteriorPower.mk (fun i ↦ KaehlerDifferential.D R Γ(X, U.1) (a i)))) =
-        sheafWedge (tilde M) b ⊤
-          (fun i ↦ tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i))) :=
-    tildeExteriorPowerIso_hom_toOpen_mk b M ⊤ (fun i ↦ KaehlerDifferential.D R Γ(X, U.1) (a i))
+            (ModuleCat.exteriorPower.mk (fun i ↦ KaehlerDifferential.D R Γ(X, U.val) (a i)))) =
+        (tilde M).exteriorPowerMk (R := (Spec Γ(X, U.val)).sheaf) (.op ⊤)
+          (fun i ↦ tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i))) :=
+    tildeExteriorPowerIso_hom_toOpen_mk b M ⊤ (fun i ↦ KaehlerDifferential.D R Γ(X, U.val) (a i))
   have hstep2 :
-      f3 (sheafWedge (tilde M) b ⊤
-            (fun i ↦ tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i)))) =
-        sheafWedge ((X.relativeDifferentials R).restrict U.property.fromSpec) b ⊤
+      f3 ((tilde M).exteriorPowerMk (R := (Spec Γ(X, U.val)).sheaf) (.op ⊤)
+            (fun i ↦ tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i)))) =
+        ((X.relativeDifferentials R).restrict U.property.fromSpec).exteriorPowerMk
+          (R := (Spec Γ(X, U.val)).sheaf) (.op ⊤)
           (fun i ↦ φ.val.app (.op ⊤)
-            (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i)))) :=
+            (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i)))) :=
     SheafOfModules.exteriorPower_map_val_app_mk b φ (.op ⊤) _
   have hstep3 :
-      f4 (sheafWedge ((X.relativeDifferentials R).restrict U.property.fromSpec) b ⊤
+      f4 (((X.relativeDifferentials R).restrict U.property.fromSpec).exteriorPowerMk
+            (R := (Spec Γ(X, U.val)).sheaf) (.op ⊤)
             (fun i ↦ φ.val.app (.op ⊤)
-              (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i))))) =
-        sheafWedge (X.relativeDifferentials R) b (U.property.fromSpec ''ᵁ ⊤)
+              (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i))))) =
+        (X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf)
+          (.op (U.property.fromSpec ''ᵁ ⊤))
           (fun i ↦ φ.val.app (.op ⊤)
-            (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i)))) :=
-    restrictExteriorPowerIso_hom_app_sheafWedge U.property.fromSpec (X.relativeDifferentials R) b ⊤
-      (fun i ↦ φ.val.app (.op ⊤) (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i))))
+            (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i)))) :=
+    restrictExteriorPowerIso_hom_app_exteriorPowerMk U.property.fromSpec
+      (X.relativeDifferentials R) b ⊤
+      (fun i ↦ φ.val.app (.op ⊤) (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i))))
   have hstep4 :
-      sheafWedge (X.relativeDifferentials R) b (U.property.fromSpec ''ᵁ ⊤)
+      (X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf)
+          (.op (U.property.fromSpec ''ᵁ ⊤))
           (fun i ↦ φ.val.app (.op ⊤)
-            (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.1) (a i)))) =
-        sheafWedge (X.relativeDifferentials R) b (U.property.fromSpec ''ᵁ ⊤)
+            (tilde.toOpen M ⊤ (KaehlerDifferential.D R Γ(X, U.val) (a i)))) =
+        (X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf)
+          (.op (U.property.fromSpec ''ᵁ ⊤))
           (fun i ↦ (X.relativeDifferentials R).presheaf.map (homOfLE hImg.le).op
-            ((X.universalDerivation R).d (X := op U.1) (a i))) :=
-    congrArg (sheafWedge (X.relativeDifferentials R) b (U.property.fromSpec ''ᵁ ⊤)) (funext hφ)
-  have hrhs := sheafWedge_map (X.relativeDifferentials R) b (homOfLE hImg.le)
-    (fun i ↦ (X.universalDerivation R).d (X := op U.1) (a i))
+            ((X.universalDerivation R).d (X := op U.val) (a i))) :=
+    congrArg
+      ((X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf)
+        (.op (U.property.fromSpec ''ᵁ ⊤)))
+      (funext hφ)
+  have hrhs := SheafOfModules.exteriorPower_obj_map_mk (R := X.sheaf)
+    (X.relativeDifferentials R) (n := b) (homOfLE hImg.le).op
+    (fun i ↦ (X.universalDerivation R).d (X := op U.val) (a i))
   have hchain :
       f4 (f3 (f2 (tilde.toOpen (M.exteriorPower b) ⊤
-        (ModuleCat.exteriorPower.mk (fun i ↦ KaehlerDifferential.D R Γ(X, U.1) (a i)))))) =
+        (ModuleCat.exteriorPower.mk (fun i ↦ KaehlerDifferential.D R Γ(X, U.val) (a i)))))) =
       (extDiff R X b).presheaf.map (homOfLE hImg.le).op
-        (sheafWedge (X.relativeDifferentials R) b U.1
-          (fun i ↦ (X.universalDerivation R).d (X := op U.1) (a i))) :=
+        ((X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf) (.op U.val)
+          (fun i ↦ (X.universalDerivation R).d (X := op U.val) (a i))) :=
     (((congrArg f4 ((congrArg f3 hstep1).trans hstep2)).trans hstep3).trans hstep4).trans hrhs.symm
   exact hchain
 
@@ -238,7 +221,7 @@ private lemma span_ιMulti_D_eq_top {R S : Type u} [CommRing R] [CommRing S] [Al
   rw [eq_top_iff, ← exteriorPower.ιMulti_span (R := S) (M := Ω[S⁄R]) (n := b), Submodule.span_le]
   rintro _ ⟨v, rfl⟩
   have haux : ∀ (k : ℕ) (hk : k ≤ b) (w : Fin b → Ω[S⁄R]),
-      (∀ i : Fin b, k ≤ i.1 → ∃ a : S, w i = KaehlerDifferential.D R S a) →
+      (∀ i : Fin b, k ≤ i.val → ∃ a : S, w i = KaehlerDifferential.D R S a) →
       exteriorPower.ιMulti S b w ∈ T := by
     intro k
     induction k with
@@ -262,8 +245,8 @@ private lemma span_ιMulti_D_eq_top {R S : Type u} [CommRing R] [CommRing S] [Al
           by_cases heq : i = idx
           · subst heq; exact ⟨a, by simp⟩
           · rw [Function.update_of_ne heq]
-            have hlt : k + 1 ≤ i.1 := by
-              have hne : i.1 ≠ k := fun h ↦ heq (Fin.ext h)
+            have hlt : k + 1 ≤ i.val := by
+              have hne : i.val ≠ k := fun h ↦ heq (Fin.ext h)
               omega
             exact hw i hlt
         · rw [AlternatingMap.map_update_zero]; exact T.zero_mem
@@ -272,7 +255,7 @@ private lemma span_ιMulti_D_eq_top {R S : Type u} [CommRing R] [CommRing S] [Al
         · intro r x _ hx
           rw [AlternatingMap.map_update_smul]; exact T.smul_mem r hx
       simpa only [Function.update_eq_self] using hrec (w idx) hwk
-  exact haux b le_rfl v (fun i hi ↦ absurd hi (not_le_of_gt i.2))
+  exact haux b le_rfl v (fun i hi ↦ absurd hi (not_le_of_gt i.isLt))
 
 private lemma mapExteriorGraded_ιMulti_D {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
     [Algebra R S] [Algebra R T] (f : S →ₐ[R] T) (b : ℕ) (a : Fin b → S) :
@@ -315,28 +298,28 @@ private lemma eq_on_exteriorPower_of_ιMulti_D {R S T : Type u} [CommRing R] [Co
 /-- Restriction naturality for `exteriorDifferentialsSectionsEquiv` along any inclusion `V ≤ U` of
 affine opens. -/
 theorem exteriorDifferentialsSectionsEquiv_naturality (R : Type u) [CommRing R] (X : Scheme.{u})
-    [X.Over (Spec (.of R))] (b : ℕ) (U V : X.affineOpens) (hVU : V.1 ≤ U.1)
-    (ω : let _ : Algebra R Γ(X, U.1) :=
-        ((X.baseRingToStructurePresheaf R).app (op U.1)).hom.toAlgebra
-      ↥(⋀[Γ(X, U.1)]^b Ω[Γ(X, U.1)⁄R])) :
-    let _ : Algebra R Γ(X, U.1) :=
-      ((X.baseRingToStructurePresheaf R).app (op U.1)).hom.toAlgebra
-    let _ : Algebra R Γ(X, V.1) :=
-      ((X.baseRingToStructurePresheaf R).app (op V.1)).hom.toAlgebra
+    [X.Over (Spec (.of R))] (b : ℕ) (U V : X.affineOpens) (hVU : V.val ≤ U.val)
+    (ω : let _ : Algebra R Γ(X, U.val) :=
+        ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+      ↥(⋀[Γ(X, U.val)]^b Ω[Γ(X, U.val)⁄R])) :
+    let _ : Algebra R Γ(X, U.val) :=
+      ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+    let _ : Algebra R Γ(X, V.val) :=
+      ((X.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
     (extDiff R X b).presheaf.map (homOfLE hVU).op
         (exteriorDifferentialsSectionsEquiv R X b U ω) =
       exteriorDifferentialsSectionsEquiv R X b V
-        (mapExteriorGraded (resAlgHom R X U.1 V.1 hVU) b ω) := by
-  let _ : Algebra R Γ(X, U.1) :=
-    ((X.baseRingToStructurePresheaf R).app (op U.1)).hom.toAlgebra
-  let _ : Algebra R Γ(X, V.1) :=
-    ((X.baseRingToStructurePresheaf R).app (op V.1)).hom.toAlgebra
-  let res : Γ(X, U.1) →ₐ[R] Γ(X, V.1) := resAlgHom R X U.1 V.1 hVU
-  let eU : ↥(⋀[Γ(X, U.1)]^b Ω[Γ(X, U.1)⁄R]) ≃ₗ[Γ(X, U.1)] Γ(extDiff R X b, U.1) :=
+        (mapExteriorGraded (resAlgHom R X U.val V.val hVU) b ω) := by
+  let _ : Algebra R Γ(X, U.val) :=
+    ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  let _ : Algebra R Γ(X, V.val) :=
+    ((X.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
+  let res : Γ(X, U.val) →ₐ[R] Γ(X, V.val) := resAlgHom R X U.val V.val hVU
+  let eU : ↥(⋀[Γ(X, U.val)]^b Ω[Γ(X, U.val)⁄R]) ≃ₗ[Γ(X, U.val)] Γ(extDiff R X b, U.val) :=
     exteriorDifferentialsSectionsEquiv R X b U
-  let eV : ↥(⋀[Γ(X, V.1)]^b Ω[Γ(X, V.1)⁄R]) ≃ₗ[Γ(X, V.1)] Γ(extDiff R X b, V.1) :=
+  let eV : ↥(⋀[Γ(X, V.val)]^b Ω[Γ(X, V.val)⁄R]) ≃ₗ[Γ(X, V.val)] Γ(extDiff R X b, V.val) :=
     exteriorDifferentialsSectionsEquiv R X b V
-  let ρ : Γ(extDiff R X b, U.1) →+ Γ(extDiff R X b, V.1) :=
+  let ρ : Γ(extDiff R X b, U.val) →+ Γ(extDiff R X b, V.val) :=
     ((extDiff R X b).presheaf.map (homOfLE hVU).op).hom
   refine eq_on_exteriorPower_of_ιMulti_D res b
     (fun x ↦ ρ (eU x)) (fun x ↦ eV (mapExteriorGraded res b x))
@@ -349,20 +332,21 @@ theorem exteriorDifferentialsSectionsEquiv_naturality (R : Type u) [CommRing R] 
       exact (extDiff R X b).map_smul (homOfLE hVU) r (eU x))
     (fun r x ↦ by
       have hres : mapExteriorGraded res b (r • x) = res r • mapExteriorGraded res b x :=
-        Subtype.ext (mapExterior_smul res r x.1)
+        Subtype.ext (mapExterior_smul res r x.val)
       rw [hres, eV.map_smul])
     (fun a ↦ ?_) ω
   have h1 := exteriorDifferentialsSectionsEquiv_ιMulti_D R X b U a
   have h2 := exteriorDifferentialsSectionsEquiv_ιMulti_D R X b V (fun i ↦ res (a i))
   have h3 := mapExteriorGraded_ιMulti_D res b a
-  have h4 := sheafWedge_map (X.relativeDifferentials R) b (homOfLE hVU)
-    (fun i ↦ (X.universalDerivation R).d (X := op U.1) (a i))
-  have h5 : sheafWedge (X.relativeDifferentials R) b V.1
+  have h4 := SheafOfModules.exteriorPower_obj_map_mk (R := X.sheaf)
+    (X.relativeDifferentials R) (n := b) (homOfLE hVU).op
+    (fun i ↦ (X.universalDerivation R).d (X := op U.val) (a i))
+  have h5 : (X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf) (.op V.val)
         (fun i ↦ (X.relativeDifferentials R).presheaf.map (homOfLE hVU).op
-          ((X.universalDerivation R).d (X := op U.1) (a i))) =
-      sheafWedge (X.relativeDifferentials R) b V.1
-        (fun i ↦ (X.universalDerivation R).d (X := op V.1) (res (a i))) :=
-    congrArg (sheafWedge (X.relativeDifferentials R) b V.1)
+          ((X.universalDerivation R).d (X := op U.val) (a i))) =
+      (X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf) (.op V.val)
+        (fun i ↦ (X.universalDerivation R).d (X := op V.val) (res (a i))) :=
+    congrArg ((X.relativeDifferentials R).exteriorPowerMk (R := X.sheaf) (.op V.val))
       (funext fun i ↦ ((X.universalDerivation R).d_map (homOfLE hVU).op (a i)).symm)
   exact ((congrArg ρ h1).trans (h4.trans h5)).trans ((congrArg eV h3).trans h2).symm
 
@@ -372,101 +356,6 @@ end AffineExteriorDifferentials
 
 section LocalTrivializationAndExactness
 
-private lemma bijective_sectionsFunctor_μ_top_of_nonvanishing {Y : Scheme.{u}}
-    (P N : Y.Modules) [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Y N]
-    (e : Γ(N, ⊤)) (he : N.nonvanishingLocus e = ⊤) :
-    Function.Bijective (fun m : Γ(P, ⊤) ↦
-      Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor (⊤ : Y.Opens)) P N
-        (TensorProduct.tmul Γ(Y, ⊤) m e)) := by
-  let F := Scheme.Modules.sectionsFunctor (⊤ : Y.Opens)
-  let ψ₀ := N.unitIsoEquivNonvanishingSection.symm ⟨e, he⟩
-  let ψ : 𝟙_ Y.Modules ≅ N := eqToIso (TauCeti.SheafOfModules.tensorUnit_eq Y.sheaf) ≪≫ ψ₀
-  have hψ1 : ψ.hom.app (⊤ : Y.Opens) (1 : Γ(Y, ⊤)) = e := by
-    change ψ₀.hom.val.app (op (⊤ : Y.Opens)) (1 : Γ(Y, ⊤)) = e
-    rw [Scheme.Modules.unitIsoEquivNonvanishingSection_symm_apply_hom,
-      Scheme.Modules.unitHomEquivTop_symm_val_app,
-      Subsingleton.elim (⊤ : Y.Opens).leTop (𝟙 ⊤), op_id, N.presheaf.map_id,
-      ConcreteCategory.id_apply, one_smul]
-  let α : P ≅ P ⊗ N := (ρ_ P).symm ≪≫ whiskerLeftIso P ψ
-  have hmor : F.map α.hom = (ρ_ (F.obj P)).inv ≫
-      (𝟙 (F.obj P) ⊗ₘ (Functor.LaxMonoidal.ε F ≫ F.map ψ.hom)) ≫
-      Functor.LaxMonoidal.μ F P N := by
-    have hinv : F.map (ρ_ P).inv = (ρ_ (F.obj P)).inv ≫
-        (𝟙 (F.obj P) ⊗ₘ Functor.LaxMonoidal.ε F) ≫ Functor.LaxMonoidal.μ F P (𝟙_ Y.Modules) := by
-      rw [MonoidalCategory.id_tensorHom, ← cancel_mono (F.map (ρ_ P).hom), ← F.map_comp,
-        Iso.inv_hom_id, F.map_id, Category.assoc, Category.assoc,
-        ← Functor.LaxMonoidal.right_unitality F P, Iso.inv_hom_id]
-    have hcomp : α.hom = (ρ_ P).inv ≫ (𝟙 P ⊗ₘ ψ.hom) := by
-      change (ρ_ P).inv ≫ (P ◁ ψ.hom) = _; rw [MonoidalCategory.id_tensorHom]
-    rw [hcomp, F.map_comp, hinv, Category.assoc, Category.assoc,
-      ← Functor.LaxMonoidal.μ_natural, F.map_id,
-      MonoidalCategory.tensorHom_comp_tensorHom_assoc, Category.id_comp]
-  have h1 : (Functor.LaxMonoidal.ε F ≫ F.map ψ.hom)
-      ((1 : Γ(Y, ⊤)) : 𝟙_ (ModuleCat.{u} Γ(Y, ⊤))) = e := by
-    rw [ConcreteCategory.comp_apply]
-    have hε : Functor.LaxMonoidal.ε F ((1 : Γ(Y, ⊤)) : 𝟙_ (ModuleCat.{u} Γ(Y, ⊤))) =
-        ((1 : Γ(Y, ⊤)) : F.obj (𝟙_ Y.Modules)) := by
-      rw [Scheme.Modules.sectionsFunctor_ε]; rfl
-    exact (congrArg (F.map ψ.hom) hε).trans hψ1
-  have hfun : (fun m : Γ(P, ⊤) ↦ Functor.LaxMonoidal.μ F P N
-      (TensorProduct.tmul Γ(Y, ⊤) m e)) = ⇑(F.map α.hom) := by
-    funext m; symm
-    have hm0 : F.map α.hom (m : F.obj P) =
-        Functor.LaxMonoidal.μ F P N
-          ((𝟙 (F.obj P) ⊗ₘ (Functor.LaxMonoidal.ε F ≫ F.map ψ.hom))
-            ((ρ_ (F.obj P)).inv (m : F.obj P))) :=
-      (ConcreteCategory.congr_hom hmor (m : F.obj P)).trans
-        ((ConcreteCategory.comp_apply _ _ _).trans (ConcreteCategory.comp_apply _ _ _))
-    exact hm0.trans (congrArg (Functor.LaxMonoidal.μ F P N) <|
-      (ModuleCat.MonoidalCategory.tensorHom_tmul (𝟙 (F.obj P))
-        (Functor.LaxMonoidal.ε F ≫ F.map ψ.hom) (m : F.obj P)
-        ((1 : Γ(Y, ⊤)) : 𝟙_ (ModuleCat.{u} Γ(Y, ⊤)))).trans
-        (congrArg (TensorProduct.tmul Γ(Y, ⊤) (m : F.obj P)) h1))
-  rw [hfun]; exact (ConcreteCategory.isIso_iff_bijective (F.map α.hom)).mp inferInstance
-
-/-- Over an open `U` where a section `e ∈ Γ(N, U)` of an invertible sheaf `N` is nowhere
-vanishing, tensoring with `e` via the lax monoidal structure map `μ` of `sectionsFunctor U` is
-bijective on sections of any quasi-coherent module `M`. -/
-lemma bijective_sectionsFunctor_μ_of_nonvanishingLocus_eq {X : Scheme.{u}}
-    (M N : X.Modules) [M.IsQuasicoherent]
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
-    {U : X.Opens} (e : Γ(N, U)) (he : N.nonvanishingLocus e = U) :
-    Function.Bijective (fun m : Γ(M, U) ↦
-      Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) M N
-        (TensorProduct.tmul Γ(X, U) m e)) := by
-  let PM := (Scheme.Modules.pullback U.ι).obj M
-  let PN := (Scheme.Modules.pullback U.ι).obj N
-  let PMN := (Scheme.Modules.pullback U.ι).obj (M ⊗ N)
-  have hle : (⊤ : U.toScheme.Opens) ≤ U.ι ⁻¹ᵁ U := by simp
-  let eTop : Γ(PN, ⊤) := U.ι.pullbackSectionsLE N U ⊤ hle e
-  have hbijTop := bijective_sectionsFunctor_μ_top_of_nonvanishing PM PN eTop <| by
-    rw [Scheme.Modules.nonvanishingLocus_pullbackSectionsLE, he]; ext; simp
-  let δMor : PMN ⟶ PM ⊗ PN := Functor.OplaxMonoidal.δ (Scheme.Modules.pullback U.ι) M N
-  have hbM := Scheme.Modules.bijective_pullbackSectionsLE_ι M U ⊤ rfl
-  have hbMN := Scheme.Modules.bijective_pullbackSectionsLE_ι (M ⊗ N) U ⊤ rfl
-  have hδ : Function.Bijective
-      ((Scheme.Modules.sectionsFunctor (⊤ : U.toScheme.Opens)).map δMor) :=
-    (ConcreteCategory.isIso_iff_bijective _).mp inferInstance
-  let f : Γ(M, U) → Γ(M ⊗ N, U) := fun m ↦
-    Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) M N (TensorProduct.tmul Γ(X, U) m e)
-  have hg : (((Scheme.Modules.sectionsFunctor (⊤ : U.toScheme.Opens)).map δMor) ∘
-        U.ι.pullbackSectionsLE (M ⊗ N) U ⊤ hle) ∘ f =
-      (fun m ↦ Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor (⊤ : U.toScheme.Opens))
-        PM PN (TensorProduct.tmul Γ(U.toScheme, ⊤) m eTop)) ∘
-        U.ι.pullbackSectionsLE M U ⊤ hle := by
-    funext m
-    have hnat := ConcreteCategory.congr_hom (δMor.val.naturality (homOfLE hle).op)
-      (U.ι.pullbackSections (M ⊗ N) U (f m))
-    change δMor.val.app (op ⊤) (U.ι.pullbackSectionsLE (M ⊗ N) U ⊤ hle (f m)) = _
-    rw [Scheme.Hom.pullbackSectionsLE_apply]; refine hnat.trans ?_
-    change ((PM ⊗ PN).presheaf.map (homOfLE hle).op)
-      (δMor.app (U.ι ⁻¹ᵁ U) (U.ι.pullbackSections (M ⊗ N) U (f m))) = _
-    rw [U.ι.δ_app_pullbackSections_μ M U N m e,
-      Scheme.Modules.presheaf_map_sectionsFunctor_μ_tmul PM PN (homOfLE hle),
-      ← Scheme.Hom.pullbackSectionsLE_apply U.ι M U ⊤ hle m,
-      ← Scheme.Hom.pullbackSectionsLE_apply U.ι N U ⊤ hle e]; rfl
-  exact (Function.Bijective.of_comp_iff' (hδ.comp hbMN) f).mp (hg.symm ▸ hbijTop.comp hbM)
-
 /-- Tensoring sections over `U` with a nowhere-vanishing section `e ∈ Γ(N, U)` gives a
 `Γ(X, U)`-linear isomorphism `Γ(M, U) ≃ₗ[Γ(X, U)] Γ(M ⊗ N, U)`. -/
 noncomputable def tensorSectionsEquivOfNonvanishing {X : Scheme.{u}}
@@ -474,13 +363,10 @@ noncomputable def tensorSectionsEquivOfNonvanishing {X : Scheme.{u}}
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
     {U : X.Opens} (e : Γ(N, U)) (he : N.nonvanishingLocus e = U) :
     Γ(M, U) ≃ₗ[Γ(X, U)] Γ(M ⊗ N, U) :=
-  let F := Scheme.Modules.sectionsFunctor U
-  let e' : F.obj N := e
-  let lin : Γ(M, U) →ₗ[Γ(X, U)] Γ(M ⊗ N, U) :=
-    (LinearMap.compr₂ (TensorProduct.mk Γ(X, U) (F.obj M) (F.obj N))
-      (Functor.LaxMonoidal.μ F M N).hom).flip e'
-  LinearEquiv.ofBijective lin
-    (bijective_sectionsFunctor_μ_of_nonvanishingLocus_eq M N e he)
+  LinearEquiv.ofBijective (Scheme.Modules.tmulRight M e)
+    (Scheme.Modules.bijective_tmulRight M e fun W i ↦ by
+      simpa only [Category.comp_id] using
+        (Scheme.Modules.le_nonvanishingLocus_iff e (𝟙 U)).mp he.ge W i)
 
 /-- Evaluation formula for `tensorSectionsEquivOfNonvanishing`. -/
 @[simp]
@@ -490,9 +376,8 @@ theorem tensorSectionsEquivOfNonvanishing_apply {X : Scheme.{u}}
     {U : X.Opens} (e : Γ(N, U)) (he : N.nonvanishingLocus e = U) (m : Γ(M, U)) :
     tensorSectionsEquivOfNonvanishing M N e he m =
       Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) M N
-        (TensorProduct.tmul Γ(X, U) m e) := by
-  dsimp only [tensorSectionsEquivOfNonvanishing]
-  rfl
+        (TensorProduct.tmul Γ(X, U) m e) :=
+  Scheme.Modules.tmulRight_apply M e m
 
 /-- Scaling a section `s` of an invertible sheaf `L` by `r ∈ Γ(X, U)` scales its `k`-th
 tensor-power section `L.npowSection k U s` by `r ^ k`. -/
@@ -550,7 +435,8 @@ private lemma subsingleton_homology_iff_exact {R : Type u} [CommRing R]
       obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ b
       congr 1
       apply Subtype.ext
-      exact (hinj x.1 ((hg_iff x.1).mp x.2)).trans (hinj y.1 ((hg_iff y.1).mp y.2)).symm
+      exact (hinj x.val ((hg_iff x.val).mp x.property)).trans (hinj y.val
+          ((hg_iff y.val).mp y.property)).symm
   | succ m =>
     have hprev : (ComplexShape.up ℕ).prev (m + 1) = m := (ComplexShape.up ℕ).prev_eq' rfl
     let e1 : C.X m ≅ S.X₁ := C.XIsoOfEq hprev.symm
@@ -578,9 +464,9 @@ private lemma subsingleton_homology_iff_exact {R : Type u} [CommRing R]
       have hmk0 (z : LinearMap.ker S.g.hom) :
           Submodule.Quotient.mk (p := LinearMap.range S.moduleCatToCycles) z = 0 := by
         rw [Submodule.Quotient.mk_eq_zero]
-        obtain ⟨u, hu⟩ := hex z.1 ((hg_iff z.1).mp z.2)
+        obtain ⟨u, hu⟩ := hex z.val ((hg_iff z.val).mp z.property)
         refine ⟨e1.hom.hom u, Subtype.ext ?_⟩
-        change S.f.hom (e1.hom.hom u) = z.1
+        change S.f.hom (e1.hom.hom u) = z.val
         have h2 : S.f.hom (e1.hom.hom u) = (C.d m (m + 1)).hom u :=
           congrArg (fun f ↦ f.hom u) hf
         exact h2.trans hu
@@ -630,39 +516,6 @@ end LocalTrivializationAndExactness
 
 section ExteriorDifferentialsProperties
 
-/-- A finite locally free sheaf whose rank vanishes at every point of `X` is a zero
-`𝒪_X`-module. -/
-theorem isZero_of_forall_rank_eq_zero {X : Scheme.{u}} (E : FiniteLocallyFreeSheaf X)
-    (hE : ∀ x : X, E.rank x = 0) : IsZero E.obj := by
-  rw [IsZero.iff_id_eq_zero]
-  refine Scheme.Modules.hom_ext _ _ fun W ↦ ?_
-  ext s
-  simp only [Scheme.Modules.Hom.id_app, Scheme.Modules.Hom.zero_app, AddCommGrpCat.hom_id,
-    AddCommGrpCat.hom_zero, AddMonoidHom.id_apply, AddMonoidHom.zero_apply]
-  have hloc : ∀ x : W, ∃ (U : X.Opens), x.1 ∈ U ∧
-      ∀ (V : X.Opens) (hV : V ≤ U), Subsingleton Γ(E.obj, V) := by
-    intro x
-    obtain ⟨U, hxU, σ, _, hfin⟩ := E.exists_generatingSections x.1
-    have hcard : Nat.card σ.I = 0 := by
-      rw [← E.rank_apply_eq_natCard hxU σ, hE x.1]
-    have _ : IsEmpty σ.I :=
-      (Nat.card_eq_zero.mp hcard).resolve_right (not_infinite_iff_finite.mpr hfin)
-    have hfree : IsZero (SheafOfModules.free (R := X.ringCatSheaf.over U) σ.I) :=
-      TauCeti.SheafOfModules.isZero_free σ.I
-    have hover : IsZero (E.obj.over U) := hfree.of_iso (asIso σ.π).symm
-    refine ⟨U, hxU, fun V hV ↦ ?_⟩
-    have hzV : IsZero ((E.obj.over U).val.obj (op (Over.mk (homOfLE hV)))) :=
-      (SheafOfModules.forget _ ⋙
-        PresheafOfModules.evaluation _ (op (Over.mk (homOfLE hV)))).map_isZero hover
-    exact ModuleCat.subsingleton_of_isZero hzV
-  choose U hxU hsub using hloc
-  refine TopCat.Sheaf.eq_of_locally_eq'
-    (⟨E.obj.presheaf, E.obj.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-    (fun x : W ↦ W ⊓ U x) W (fun _ ↦ homOfLE inf_le_left) ?_ s 0 fun x ↦ ?_
-  · intro y hy
-    exact Opens.mem_iSup.mpr ⟨⟨y, hy⟩, hy, hxU ⟨y, hy⟩⟩
-  · exact (hsub x (W ⊓ U x) inf_le_right).elim _ _
-
 /-- For a smooth morphism `X ⟶ Spec R` of relative dimension `d`, the sheaf of relative exterior
 `b`-forms `Ω^b_{X/R}` is zero whenever `d < b`. -/
 theorem isZero_extDiff_of_lt (R : Type u) [CommRing R] (X : Scheme.{u})
@@ -676,7 +529,7 @@ theorem isZero_extDiff_of_lt (R : Type u) [CommRing R] (X : Scheme.{u})
     rw [FiniteLocallyFreeSheaf.exteriorPower_obj_obj,
       FiniteLocallyFreeSheaf.relativeDifferentials_obj]
   rw [← hobj]
-  refine isZero_of_forall_rank_eq_zero E fun x ↦ ?_
+  refine (FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero E).mpr fun x ↦ ?_
   rw [FiniteLocallyFreeSheaf.rank_exteriorPower_apply,
     FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R d x, Nat.choose_eq_zero_of_lt hdb]
 
@@ -684,15 +537,8 @@ theorem isZero_extDiff_of_lt (R : Type u) [CommRing R] (X : Scheme.{u})
 quasi-coherent. -/
 theorem isQuasicoherent_extDiff (R : Type u) [CommRing R] (X : Scheme.{u})
     [X.Over (Spec (.of R))] [Smooth (X ↘ Spec (.of R))] (b : ℕ) :
-    (extDiff R X b).IsQuasicoherent := by
-  let E : FiniteLocallyFreeSheaf X :=
-    (FiniteLocallyFreeSheaf.exteriorPower X b).obj
-      (FiniteLocallyFreeSheaf.relativeDifferentials R X)
-  have hobj : E.obj = extDiff R X b := by
-    rw [FiniteLocallyFreeSheaf.exteriorPower_obj_obj,
-      FiniteLocallyFreeSheaf.relativeDifferentials_obj]
-  rw [← hobj]
-  infer_instance
+    (extDiff R X b).IsQuasicoherent :=
+  inferInstance
 
 /-- Tensoring a zero `𝒪_X`-module on the left with any `𝒪_X`-module yields a zero
 `𝒪_X`-module. -/
@@ -705,7 +551,7 @@ theorem isZero_tensor_of_isZero_left {X : Scheme.{u}} {M N : X.Modules} (hM : Is
 /-- Every cohomology group of a zero `𝒪_X`-module is subsingleton. -/
 theorem subsingleton_cohomology_of_isZero {X : Scheme.{u}} {M : X.Modules} (hM : IsZero M)
     (q : ℕ) : Subsingleton (Scheme.Modules.Cohomology M q) :=
-  AddCommGrpCat.subsingleton_of_isZero ((Scheme.Modules.cohomologyFunctor X q).map_isZero hM)
+  TauCeti.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_isZero hM q
 
 end ExteriorDifferentialsProperties
 

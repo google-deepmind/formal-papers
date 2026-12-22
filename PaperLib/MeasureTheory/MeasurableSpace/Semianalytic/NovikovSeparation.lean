@@ -65,6 +65,11 @@ and supplies domain-authentic positive and negative witnesses on $\mathbb{R}$.
   `PaperLib.MeasureTheory.not_exists_superset_iInter_eq_empty_Icc_real`:
   continuum cardinality upper bound, existence of subsets of $\mathbb{R}$ neither analytic nor
   coanalytic, and positive and negative interval witnesses on $\mathbb{R}$.
+
+## References
+
+* Eugenio Clerico, *Borel selection of dominating hyperplanes*, arXiv:2603.19973 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,12 +181,12 @@ private lemma exists_baire_branches_not_areCountablyBorelSeparated {X : Type*}
   let state₀ : State := ⟨(fun _ _ ↦ 0, fun _ ↦ 0), h0⟩
   let step (t : ℕ) (p : State) : State :=
     let k := (Nat.unpair t).1
-    let hex := exists_cylinder_update_not_areCountablyBorelSeparated f p.1.1 p.1.2 k p.2
-    ⟨(Function.update p.1.1 k (Function.update (p.1.1 k) (p.1.2 k) (Classical.choose hex)),
-      Function.update p.1.2 k (p.1.2 k + 1)), Classical.choose_spec hex⟩
+    let hex := exists_cylinder_update_not_areCountablyBorelSeparated f p.val.1 p.val.2 k p.property
+    ⟨(Function.update p.val.1 k (Function.update (p.val.1 k) (p.val.2 k) (Classical.choose hex)),
+      Function.update p.val.2 k (p.val.2 k + 1)), Classical.choose_spec hex⟩
   let state : ℕ → State := fun t ↦ Nat.rec state₀ step t
-  let α : ℕ → ℕ → ℕ → ℕ := fun t ↦ (state t).1.1
-  let L : ℕ → ℕ → ℕ := fun t ↦ (state t).1.2
+  let α : ℕ → ℕ → ℕ → ℕ := fun t ↦ (state t).val.1
+  let L : ℕ → ℕ → ℕ := fun t ↦ (state t).val.2
   have hL_mono : ∀ n, Monotone (fun t ↦ L t n) := fun n ↦
     monotone_nat_of_le_succ fun t ↦ by
       change L t n ≤ Function.update (L t) (Nat.unpair t).1 (L t (Nat.unpair t).1 + 1) n
@@ -226,7 +231,7 @@ private lemma exists_baire_branches_not_areCountablyBorelSeparated {X : Type*}
   have heq : (fun n ↦ f n '' PiNat.cylinder (x n) (L t n)) =
       fun n ↦ f n '' PiNat.cylinder (α t n) (L t n) :=
     funext fun n ↦ by rw [PiNat.mem_cylinder_iff_eq.mp (hx_mem t n)]
-  exact heq ▸ (state t).2
+  exact heq ▸ (state t).property
 
 private lemma exists_measurableSet_nat_iInter_eq_empty {X : Type*} [TopologicalSpace X]
     [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] {E : ℕ → Set X}
@@ -298,8 +303,8 @@ theorem AnalyticSet.exists_measurableSet_iInter_eq_empty
     have hempty' : (⋂ n : ℕ, E (g n)) = ∅ := by rwa [hg.iInter_comp]
     obtain ⟨D₀, hD₀_meas, hD₀_sub, hD₀_empty⟩ :=
       exists_measurableSet_nat_iInter_eq_empty (fun n ↦ hE (g n)) hempty'
-    refine ⟨fun i ↦ ⋂ n : {n : ℕ // g n = i}, D₀ n.1, ?_, ?_, ?_⟩
-    · exact fun i ↦ MeasurableSet.iInter fun n ↦ hD₀_meas n.1
+    refine ⟨fun i ↦ ⋂ n : {n : ℕ // g n = i}, D₀ n.val, ?_, ?_, ?_⟩
+    · exact fun i ↦ MeasurableSet.iInter fun n ↦ hD₀_meas n.val
     · exact fun i ↦ subset_iInter fun ⟨n, hn⟩ ↦ hn ▸ hD₀_sub n
     · refine subset_empty_iff.mp ?_
       rw [← hD₀_empty]
@@ -808,7 +813,7 @@ private lemma card_isBorelAnalytic_real_le_continuum :
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense (ℕ → ℕ)
   have hD_cnt : Countable D := hD_count.to_subtype
   obtain ⟨eD, heD⟩ := exists_injective_nat D
-  have hres_inj : Function.Injective (fun (f : C(ℕ → ℕ, ℝ)) (d : D) ↦ f d.1) := by
+  have hres_inj : Function.Injective (fun (f : C(ℕ → ℕ, ℝ)) (d : D) ↦ f d.val) := by
     intro f g hfg; ext x
     have hsub : D ⊆ {y : ℕ → ℕ | f y = g y} := fun y hy ↦ congr_fun hfg ⟨y, hy⟩
     have hcl : closure D ⊆ {y : ℕ → ℕ | f y = g y} :=
@@ -847,7 +852,7 @@ theorem exists_not_isBorelAnalytic_and_not_isBorelCoanalytic_real :
     exact hall ⟨S, fun h1 ↦ h (Or.inl h1), fun h2 ↦ h (Or.inr h2)⟩
   have hco_inj : Function.Injective
       (fun C : {C : Set ℝ | IsBorelCoanalytic C} ↦
-        (⟨C.1ᶜ, C.2.isBorelAnalytic_compl⟩ : {A : Set ℝ | IsBorelAnalytic A})) :=
+        (⟨C.valᶜ, C.property.isBorelAnalytic_compl⟩ : {A : Set ℝ | IsBorelAnalytic A})) :=
     fun _ _ h ↦ Subtype.ext (compl_injective (congr_arg Subtype.val h))
   have hco_le : #{C : Set ℝ | IsBorelCoanalytic C} ≤ 𝔠 :=
     (Cardinal.mk_le_of_injective hco_inj).trans card_isBorelAnalytic_real_le_continuum

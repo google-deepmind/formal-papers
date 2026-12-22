@@ -55,6 +55,11 @@ finite-dimensional real inner product space `E`:
   `PointedCone.Face.smul_mem_relintInSpan_iff`,
   `PointedCone.Face.zero_mem_relintInSpan_iff_spanSubmodule_eq_bot`,
   `PointedCone.Face.smul_mem_normalConeInOrth`.
+
+## References
+
+* Houshan Fu, Suijie Wang, *Log-Concavity of Conic Intrinsic Volumes*, arXiv:2607.17278 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,7 +252,7 @@ lemma relint_def (F : P.Face) : F.relint = (↑) '' F.relintInSpan := rfl
 /-- Subtype membership characterization of `PointedCone.Face.relint`. -/
 theorem mem_relint_iff_subtype {F : P.Face} {p : E} :
     p ∈ F.relint ↔ ∃ hp : p ∈ F.spanSubmodule, (⟨p, hp⟩ : F.spanSubmodule) ∈ F.relintInSpan :=
-  ⟨fun ⟨x, hx, hxp⟩ ↦ hxp ▸ ⟨x.2, hx⟩, fun ⟨hp, hxp⟩ ↦ ⟨⟨p, hp⟩, hxp, rfl⟩⟩
+  ⟨fun ⟨x, hx, hxp⟩ ↦ hxp ▸ ⟨x.property, hx⟩, fun ⟨hp, hxp⟩ ↦ ⟨⟨p, hp⟩, hxp, rfl⟩⟩
 
 /-- Coercion of an element of `F.relintInSpan` belongs to `F.relint`. -/
 theorem mem_relint_of_mem_relintInSpan {F : P.Face} {x : F.spanSubmodule}
@@ -262,7 +267,7 @@ theorem relint_subset (F : P.Face) : F.relint ⊆ (F : Set E) := by
 /-- The relative interior `F.relint` is contained in `F.spanSubmodule`. -/
 theorem relint_subset_spanSubmodule (F : P.Face) : F.relint ⊆ (F.spanSubmodule : Set E) := by
   rintro p ⟨x, _, rfl⟩
-  exact x.2
+  exact x.property
 
 section InSpan
 variable [FiniteDimensional ℝ E]
@@ -380,7 +385,7 @@ lemma normalConeInOrth_def (hP : P.FG) (F : P.Face) :
 theorem mem_normalConeInOrth_iff_mem_normalCone (hP : P.FG) {F : P.Face}
     {y : F.spanSubmoduleᗮ} :
     y ∈ F.normalConeInOrth hP ↔ (y : E) ∈ ProperCone.normalCone P hP F :=
-  ⟨fun hy ↦ ⟨hy, y.2⟩, fun hy ↦ hy.1⟩
+  ⟨fun hy ↦ ⟨hy, y.property⟩, fun hy ↦ hy.1⟩
 
 /-- Inner-product characterization of `PointedCone.Face.normalConeInOrth`. -/
 theorem mem_normalConeInOrth_iff_forall (hP : P.FG) {F : P.Face} {y : F.spanSubmoduleᗮ} :
@@ -392,7 +397,7 @@ theorem coe_image_normalConeInOrth (hP : P.FG) (F : P.Face) :
     ((↑) : F.spanSubmoduleᗮ → E) '' F.normalConeInOrth hP = ProperCone.normalCone P hP F := by
   ext y
   simp only [mem_image, mem_normalConeInOrth_iff, ProperCone.mem_normalCone_iff]
-  exact ⟨fun ⟨w, hw, hwy⟩ ↦ hwy ▸ ⟨hw, w.2⟩, fun ⟨hw, hy⟩ ↦ ⟨⟨y, hy⟩, hw, rfl⟩⟩
+  exact ⟨fun ⟨w, hw, hwy⟩ ↦ hwy ▸ ⟨hw, w.property⟩, fun ⟨hw, hy⟩ ↦ ⟨⟨y, hy⟩, hw, rfl⟩⟩
 
 /-- `F.normalConeInOrth hP` is closed in `F.spanSubmoduleᗮ`. -/
 theorem isClosed_normalConeInOrth (hP : P.FG) (F : P.Face) : IsClosed (F.normalConeInOrth hP) :=
@@ -529,7 +534,7 @@ theorem existsUnique_face_mem_relint {P : PointedCone ℝ E} (hP : P.FG) {p : E}
       | add a b _ _ ha hb => rw [inner_add_right, ha, hb, add_zero]
       | smul c a _ ha => rw [inner_smul_right, ha, mul_zero]
     have hy₀_zero : (y₀ : E) = 0 :=
-      Submodule.disjoint_def.mp F.spanSubmodule.orthogonal_disjoint _ y₀.2 hy₀_orth
+      Submodule.disjoint_def.mp F.spanSubmodule.orthogonal_disjoint _ y₀.property hy₀_orth
     exact hy₀_ne (Subtype.ext hy₀_zero)
   refine ⟨F, hFrel, fun F' hF' ↦ ?_⟩
   by_contra hne
@@ -689,7 +694,7 @@ theorem measurableSet_relint [FiniteDimensional ℝ E] [MeasurableSpace E] [Bore
     constructor
     · rintro ⟨x, hx, rfl⟩
       have hxU : x ∈ F.spanSubmodule.subtype ⁻¹' U := hUeq ▸ hx
-      exact ⟨x.2, hxU⟩
+      exact ⟨x.property, hxU⟩
     · rintro ⟨hp, hpU⟩
       exact ⟨⟨p, hp⟩, hUeq ▸ hpU, rfl⟩
   rw [himg]
@@ -740,7 +745,7 @@ theorem zero_mem_relintInSpan_iff_eq_spanSubmodule (F : P.Face) :
       ext x
       simp only [mem_preimage, Submodule.coe_subtype, SetLike.mem_coe, mem_univ, iff_true]
       rw [← SetLike.mem_coe, hEq]
-      exact x.2
+      exact x.property
     rw [relintInSpan_def, hpre, interior_univ]
     trivial
 
@@ -1026,7 +1031,7 @@ theorem moreau_face_partition_nonnegOrthantFin2_faceX :
     refine mem_interior.mpr ⟨nonnegOrthantFin2FaceX.spanSubmodule.subtype ⁻¹' {x | 0 < x.ofLp 0},
       fun w hw ↦ mem_nonnegOrthantFin2FaceX_iff.mpr
         ⟨(mem_preimage.mp hw : 0 < (w : EuclideanSpace ℝ (Fin 2)).ofLp 0).le,
-          mem_span_nonnegOrthantFin2FaceX_iff.mp w.2⟩,
+          mem_span_nonnegOrthantFin2FaceX_iff.mp w.property⟩,
       isOpen_Ioi.preimage ((PiLp.continuous_apply 2 _ 0).comp
         nonnegOrthantFin2FaceX.spanSubmodule.subtypeL.continuous), ?_⟩
     change (nonnegOrthantFin2FaceX.spanSubmodule.starProjection z).ofLp 0 > 0
@@ -1071,7 +1076,7 @@ theorem moreau_face_partition_nonnegOrthantFin2_bot :
   have hp_zero : (F.spanSubmodule.orthogonalProjectionOnto z : EuclideanSpace ℝ (Fin 2)) = 0 := by
     have hmem : (F.spanSubmodule.orthogonalProjectionOnto z : EuclideanSpace ℝ (Fin 2)) ∈
         (⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin 2))) :=
-      hspan_bot ▸ (F.spanSubmodule.orthogonalProjectionOnto z).2
+      hspan_bot ▸ (F.spanSubmodule.orthogonalProjectionOnto z).property
     rwa [Submodule.mem_bot] at hmem
   have hp_rel : F.spanSubmodule.orthogonalProjectionOnto z ∈ F.relintInSpan := by
     have heq : F.spanSubmodule.orthogonalProjectionOnto z = 0 := Subtype.ext hp_zero

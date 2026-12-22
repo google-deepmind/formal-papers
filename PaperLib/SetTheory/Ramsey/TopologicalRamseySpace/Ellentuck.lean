@@ -89,6 +89,8 @@ on top of `PaperLib.SetTheory.Ramsey.TopologicalRamseySpace.Basic`:
   (1974), 163–165 (`doi:10.2307/2272356`).
 - Adrian R. D. Mathias, *Happy families*, Annals of Mathematical Logic 12 (1977), 59–111
   (`doi:10.1016/0003-4843(77)90006-7`).
+* Balázs Bursics, Zoltán Vidnyánszky, *Hyperfiniteness on Topological Ramsey Spaces*,
+  arXiv:2412.01315 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,8 +393,8 @@ private lemma exists_fusionSeq_of_depth_step
       ∀ (k : ℕ) (b : AR), k₀ ≤ k → depth (A k) b = (k : ℕ∞) → Q k b (A (k + 1)) := by
   classical
   have hnext_ex : ∀ (k : ℕ) (p : {B : R // B ≤ B₀}), k₀ ≤ k →
-      ∃ B' : {B' : R // B' ≤ B₀}, B'.1 ∈ approxSet k p.1 ∧
-        ∀ b : AR, depth p.1 b = (k : ℕ∞) → Q k b B'.1 := by
+      ∃ B' : {B' : R // B' ≤ B₀}, B'.val ∈ approxSet k p.val ∧
+        ∀ b : AR, depth p.val b = (k : ℕ∞) → Q k b B'.val := by
     intro k ⟨B, hBB₀⟩ hk
     have hfin : {b : AR | depth B b = (k : ℕ∞)}.Finite :=
       (finite_le_fin (R := R) (approx k B)).subset fun _ hb ↦ (depth_eq_coe_iff.mp hb).1
@@ -406,7 +408,7 @@ private lemma exists_fusionSeq_of_depth_step
   choose nextB hnextB_mem hnextB_Q using hnext_ex
   let state : ℕ → {B : R // B ≤ B₀} :=
     Nat.rec ⟨B₀, le_rfl⟩ fun k p ↦ if hk : k₀ ≤ k then nextB k p hk else ⟨B₀, le_rfl⟩
-  let A : ℕ → R := fun k ↦ (state k).1
+  let A : ℕ → R := fun k ↦ (state k).val
   have hA_le_k₀ : ∀ k ≤ k₀, A k = B₀ := by
     intro k hk
     cases k with
@@ -910,8 +912,8 @@ theorem exists_approxSet_color_monochromatic_of_depth_eq [MeasurableSpace R] [Bo
     (hsn : depth A s = (n : ℕ∞)) :
     ∃ B ∈ approxSet n A, ∃ i : Fin k, ∀ C ∈ matSet s B, c C = i := by
   have hstep : ∀ m : ℕ, ∃ B ∈ approxSet n A,
-      (∃ i : Fin k, i.1 < m ∧ ∀ C ∈ matSet s B, c C = i) ∨
-        ∀ i : Fin k, i.1 < m → Disjoint (matSet s B) (c ⁻¹' {i}) := by
+      (∃ i : Fin k, i.val < m ∧ ∀ C ∈ matSet s B, c C = i) ∨
+        ∀ i : Fin k, i.val < m → Disjoint (matSet s B) (c ⁻¹' {i}) := by
     intro m
     induction m with
     | zero => exact ⟨A, self_mem_approxSet n A, Or.inr fun _ hi ↦ False.elim (Nat.not_lt_zero _ hi)⟩

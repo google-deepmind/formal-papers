@@ -50,6 +50,11 @@ multiplicative abelian Cayley digraphs (`Digraph.addCayley`, `AddCommGroup.cayle
 - **Concrete witnesses**: `Digraph.directedCycle_zmod_three_witness`,
   `Digraph.directedCycle_zmod_four_witness`, `Digraph.mixedCayley_zmod_three_sq_witness`,
   `Digraph.fin_two_witnesses`.
+
+## References
+
+* Monu Kadyan, Bikash Bhattacharjya, *HS-integral and Eisenstein integral mixed Cayley graphs
+  over abelian groups*, arXiv:2112.15438 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,7 +143,7 @@ theorem omegaSix_eq_exp : omegaSix = Complex.exp (2 * Real.pi * Complex.I / 6) :
 theorem omegaThree_eq_exp : omegaThree = Complex.exp (2 * Real.pi * Complex.I / 3) := by
   have h : (2 * Real.pi * Complex.I / 3 : ℂ) =
       ((2 : ℕ) : ℂ) * (2 * Real.pi * Complex.I / 6) := by norm_num; ring
-  rw [h, Complex.exp_nat_mul, ← omegaSix_eq_exp, omegaSix_sq]
+  rw [h, exp_natCast_mul, ← omegaSix_eq_exp, omegaSix_sq]
 
 /-- `Complex.omegaSix` is a primitive `6`-th root of unity. -/
 theorem isPrimitiveRoot_omegaSix : IsPrimitiveRoot omegaSix 6 := by
@@ -853,13 +858,13 @@ theorem charpoly_cayleyColorMatrix [DecidableEq G] (f : G → ℂ) :
       Matrix.diagonal (fun ψ : AddChar G ℂ ↦ ∑ y : G, f y * ψ y) := by
     ext χ ψ
     rw [LinearMap.toMatrix_apply, Matrix.mulVecLin_apply, AddChar.complexBasis_apply,
-      cayleyColorMatrix_mulVec_addChar, map_smul, Finsupp.smul_apply, smul_eq_mul]
+      cayleyColorMatrix_mulVec_addChar, map_smul, smul_apply, smul_eq_mul]
     have hrepr : b.repr (AddChar.complexBasis G ψ) = Finsupp.single ψ (1 : ℂ) :=
       Module.Basis.repr_self b ψ
     rw [AddChar.complexBasis_apply] at hrepr
     rw [hrepr, Finsupp.single_apply, Matrix.diagonal_apply]
     by_cases h1 : ψ = χ <;> simp [h1, Ne.symm]
-  rw [← Matrix.charpoly_toLin', Matrix.toLin'_apply', ← LinearMap.charpoly_toMatrix _ b, hmat,
+  rw [← Matrix.charpoly_mulVecLin, ← LinearMap.charpoly_toMatrix _ b, hmat,
     Matrix.charpoly_diagonal]
 
 /-- The multiset of roots of `(cayleyColorMatrix G f).charpoly`. -/

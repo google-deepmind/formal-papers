@@ -55,6 +55,12 @@ sequences, bridged to `BSpline.basis` in `PaperLib.NumericalAnalysis.Approximati
   `BSpline.eq_zero_of_sum_zBasis_eq_zero_on_Ioo`, `BSpline.eq_zero_of_sum_zBasis_eq_zero_on_Ico`,
   `BSpline.linearIndependent_zBasis_active`, `BSpline.exists_active_span_of_lt_endpoints`,
   `BSpline.eq_zero_of_sum_zBasis_clamped_eq_zero`, `BSpline.linearIndependent_zBasis_clamped`
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -898,7 +904,7 @@ private lemma linearIndependent_zBasis_of_Icc_eq_zero {t : ℤ → ℝ} {p : ℕ
     (huniq : ∀ c : ℤ → ℝ,
       (∀ x ∈ S, ∑ i ∈ Finset.Icc l u, c i * zBasis t p i x = 0) →
       ∀ i ∈ Finset.Icc l u, c i = 0) :
-    LinearIndependent ℝ (fun i : Finset.Icc l u ↦ zBasis t p i.1) := by
+    LinearIndependent ℝ (fun i : Finset.Icc l u ↦ zBasis t p i.val) := by
   rw [Fintype.linearIndependent_iff]
   intro g hg
   let c : ℤ → ℝ := fun i ↦ if hi : i ∈ Finset.Icc l u then g ⟨i, hi⟩ else 0
@@ -906,14 +912,14 @@ private lemma linearIndependent_zBasis_of_Icc_eq_zero {t : ℤ → ℝ} {p : ℕ
     have hx := congr_fun hg x
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hx
     rw [← hx, ← Finset.sum_attach (Finset.Icc l u)]
-    exact Finset.sum_congr rfl fun i _ ↦ by dsimp [c]; rw [ite_eq_left i.2]
-  intro i; have hi := hzero i.1 i.2; dsimp [c] at hi; rwa [ite_eq_left i.2] at hi
+    exact Finset.sum_congr rfl fun i _ ↦ by dsimp [c]; rw [ite_eq_left i.property]
+  intro i; have hi := hzero i.val i.property; dsimp [c] at hi; rwa [ite_eq_left i.property] at hi
 
 /-- The `p + 1` active B-splines `{zBasis t p i : i ∈ Finset.Icc (m - p) m}` on any nondegenerate
 knot span `t (m - 1) < t m` are `ℝ`-linearly independent. -/
 theorem linearIndependent_zBasis_active {t : ℤ → ℝ} (ht : Monotone t) (p : ℕ) (m : ℤ)
     (hlt : t (m - 1) < t m) :
-    LinearIndependent ℝ (fun i : Finset.Icc (m - (p : ℤ)) m ↦ zBasis t p i.1) :=
+    LinearIndependent ℝ (fun i : Finset.Icc (m - (p : ℤ)) m ↦ zBasis t p i.val) :=
   linearIndependent_zBasis_of_Icc_eq_zero (S := Set.Ioo (t (m - 1)) (t m))
     (eq_zero_of_sum_zBasis_eq_zero_on_Ioo ht p m hlt)
 
@@ -966,7 +972,7 @@ theorem linearIndependent_zBasis_clamped {t : ℤ → ℝ} {p N : ℕ} {a b : �
     (ht : IsClampedKnotVector t p N a b)
     (hsupp : ∀ i ∈ Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)), t (i - 1) < t (i + (p : ℤ))) :
     LinearIndependent ℝ
-      (fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ zBasis t p i.1) :=
+      (fun i : Finset.Icc (1 - (p : ℤ)) ((N : ℤ) - (p : ℤ)) ↦ zBasis t p i.val) :=
   linearIndependent_zBasis_of_Icc_eq_zero (S := Set.Ico a b)
     (eq_zero_of_sum_zBasis_clamped_eq_zero ht hsupp)
 

@@ -28,6 +28,12 @@ partial `k`-trees, and provides concrete positive and negative witnesses.
 * **Concrete witnesses**: `SimpleGraph.isPartialKTree_bot`,
   `SimpleGraph.not_isPartialKTree_empty`, `SimpleGraph.isPartialKTree_top_fin_four`,
   `SimpleGraph.not_isPartialKTree_top_fin_four`.
+
+## References
+
+* Mehul Bafna, Shaghik Amirian, *Computation of Graph Polynomials via Tree Decomposition:
+  Theory, Algorithms, and Python Implementation*, arXiv:2509.16816 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

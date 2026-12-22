@@ -33,6 +33,11 @@ energy estimate for interior parabolic De Giorgi regularity.
 * `PDE.smoothPosPart`, `PDE.smoothPosPartDeriv`, `PDE.smoothPosPartPrim`
 * `PDE.caccioppoliSpatialCutoff`, `PDE.caccioppoliTimeCutoff`, `PDE.caccioppoliCutoffConst`,
   `PDE.caccioppoli_energy_truncation`
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -563,48 +568,13 @@ lemma setIntegral_inner_gradient_eq_neg_mul_laplacian_ball {N : ℕ} {R : ℝ}
     (hu : ContDiffOn ℝ 2 u (ball 0 R)) (hψ : ContDiff ℝ 1 ψ)
     (hψ_supp : tsupport ψ ⊆ ball 0 R) (hψ_cpt : HasCompactSupport ψ) :
     ∫ x in ball 0 R, ⟪∇ u x, ∇ ψ x⟫_ℝ = -∫ x in ball 0 R, ψ x * Δ u x := by
-  classical
-  have hR_open : IsOpen (ball (0 : EuclideanSpace ℝ (Fin N)) R) := isOpen_ball
-  obtain ⟨χ, _, hχ_cd, _, hχ_one_nhds, _, hχ_ts, _, _, _⟩ :=
-    hψ_cpt.exists_contDiff_cutoff_with_bounds hR_open hψ_supp
-  let uExt : EuclideanSpace ℝ (Fin N) → ℝ := fun x ↦ if x ∈ ball 0 R then χ x * u x else 0
-  have huExt_c2 : ContDiff ℝ 2 uExt := by
-    rw [contDiff_iff_contDiffAt]
-    intro x
-    by_cases hx : x ∈ tsupport χ
-    · have hxB : x ∈ ball (0 : EuclideanSpace ℝ (Fin N)) R := hχ_ts hx
-      have hev : uExt =ᶠ[𝓝 x] fun y ↦ χ y * u y :=
-        Filter.eventually_of_mem (hR_open.mem_nhds hxB) fun y hy ↦ ite_eq_left hy
-      exact (((hχ_cd.of_le (by simp)).contDiffAt).mul
-        (hu.contDiffAt (hR_open.mem_nhds hxB))).congr_of_eventuallyEq hev
-    · have hev : uExt =ᶠ[𝓝 x] 0 := (notMem_tsupport_iff_eventuallyEq.mp hx).mono fun y hy ↦ by
-        simp only [uExt, Pi.zero_apply] at hy ⊢; split_ifs <;> simp [hy]
-      exact contDiffAt_const.congr_of_eventuallyEq hev
-  have huExt_eq_nhds : ∀ x ∈ tsupport ψ, uExt =ᶠ[𝓝 x] u := fun x hx ↦ by
-    have h1 : χ =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := mem_interior_iff_mem_nhds.mp (hχ_one_nhds hx)
-    filter_upwards [h1, hR_open.mem_nhds (hψ_supp hx)] with y hy1 hyB
-    simp only [uExt, ite_eq_left hyB, hy1, one_mul]
   have hgreen := TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := volume)
-    huExt_c2 hψ hψ_cpt
-  have hlhs : ∫ x in ball 0 R, ⟪∇ u x, ∇ ψ x⟫_ℝ = ∫ x, ⟪∇ uExt x, ∇ ψ x⟫_ℝ := by
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
-      rw [TauCeti.gradient_of_notMem_tsupport fun h ↦ hx (hψ_supp h), inner_zero_right]]
-    refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    dsimp only
-    by_cases hxp : x ∈ tsupport ψ
-    · rw [show ∇ uExt x = ∇ u x from by simp only [gradient, (huExt_eq_nhds x hxp).fderiv_eq]]
-    · rw [TauCeti.gradient_of_notMem_tsupport hxp, inner_zero_right, inner_zero_right]
-  have hrhs : ∫ x in ball 0 R, ψ x * Δ u x = ∫ x, ψ x * Δ uExt x := by
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
-      rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψ_supp h), zero_mul]]
-    refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    dsimp only
-    by_cases hxp : x ∈ tsupport ψ
-    · rw [show Δ uExt x = Δ u x from by
-        rw [TauCeti.laplacian_eq_traceL, TauCeti.laplacian_eq_traceL,
-          ((huExt_eq_nhds x hxp).fderiv).fderiv_eq]]
-    · rw [image_eq_zero_of_notMem_tsupport hxp, zero_mul, zero_mul]
-  rw [hlhs, hrhs, hgreen]
+    (fun x hx ↦ hu.contDiffAt (isOpen_ball.mem_nhds (hψ_supp hx))) hψ hψ_cpt
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+      rw [TauCeti.gradient_of_notMem_tsupport fun h ↦ hx (hψ_supp h), inner_zero_right],
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+      rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψ_supp h), zero_mul],
+    hgreen]
 
 private lemma integrableOn_ball_of_continuousOn_closedBall {N : ℕ} {r₂ R : ℝ} (hr₂R : r₂ < R)
     {f : EuclideanSpace ℝ (Fin N) → ℝ} (hf : ContinuousOn f (closedBall 0 r₂))

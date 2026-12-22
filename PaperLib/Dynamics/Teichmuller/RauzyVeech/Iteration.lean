@@ -31,6 +31,11 @@ outside a countable union of proper linear hyperplanes in `ℝ^𝒜`.
 * `Dynamics.exists_countable_hyperplanes_not_isInfinitelyRauzyInducible`,
   `Dynamics.ae_isInfinitelyRauzyInducible`: generic infinite inducibility outside a countable
   union of proper linear hyperplanes of Lebesgue measure zero.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -410,13 +415,13 @@ theorem exists_countable_hyperplanes_not_isInfinitelyRauzyInducible {π : PermPa
   have : Nonempty ι := ⟨⟨(1, π), Matrix.det_one, hπ⟩⟩
   obtain ⟨f, hf_surj⟩ := exists_surjective_nat ι
   let H₀ : ι → Submodule ℝ (𝒜 → ℝ) :=
-    fun i ↦ rauzyTieHyperplane i.1.1⁻¹ (topRightLabel i.1.2) (botRightLabel i.1.2)
+    fun i ↦ rauzyTieHyperplane i.val.1⁻¹ (topRightLabel i.val.2) (botRightLabel i.val.2)
   let H : ℕ → Submodule ℝ (𝒜 → ℝ) := fun k ↦ H₀ (f k)
   have hproper₀ : ∀ i : ι, H₀ i ≠ ⊤ := fun i htop ↦ by
-    have hne := i.2.2.topRightLabel_ne_botRightLabel hm
-    let w : 𝒜 → ℝ := fun γ ↦ if γ = topRightLabel i.1.2 then 1 else 0
-    have hmem : i.1.1.map (Int.cast : ℤ → ℝ) *ᵥ w ∈ H₀ i := by rw [htop]; trivial
-    rw [mem_rauzyTieHyperplane_iff, int_matrix_inv_mulVec i.2.1] at hmem
+    have hne := i.property.2.topRightLabel_ne_botRightLabel hm
+    let w : 𝒜 → ℝ := fun γ ↦ if γ = topRightLabel i.val.2 then 1 else 0
+    have hmem : i.val.1.map (Int.cast : ℤ → ℝ) *ᵥ w ∈ H₀ i := by rw [htop]; trivial
+    rw [mem_rauzyTieHyperplane_iff, int_matrix_inv_mulVec i.property.1] at hmem
     simp [w, hne.symm] at hmem
   have hproper : ∀ k : ℕ, H k ≠ ⊤ := fun k ↦ hproper₀ (f k)
   have hnull : volume (⋃ k : ℕ, (H k : Set (𝒜 → ℝ))) = 0 :=

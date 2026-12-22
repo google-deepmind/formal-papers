@@ -54,6 +54,11 @@ vertex and incidence model of the Bruhat–Tits building of `GL (Fin n) K`:
   `BruhatTits.isAdjacent_two_stdLattice_diagTwoOne`,
   `BruhatTits.not_isAdjacent_two_stdLattice_diagFourOne`: `[Nontrivial]` separation witnesses over
   `(ℤ, ℚ)` at `n = 2`, `π = 2`.
+
+## References
+
+* Matthew Stover, *Algebraic fundamental groups of fake projective planes*, arXiv:2205.13991
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,13 +230,13 @@ theorem mem_smul_fullRankLattice_iff_exists {g : GL (Fin n) K} {L : FullRankLatt
 @[simp, grind =]
 theorem mem_smul_fullRankLattice_iff {g : GL (Fin n) K} {L : FullRankLattice 𝒪 K n}
     {v : Fin n → K} :
-    v ∈ g • L ↔ (g⁻¹ : GL (Fin n) K).1 *ᵥ v ∈ L := by
+    v ∈ g • L ↔ (g⁻¹ : GL (Fin n) K).val *ᵥ v ∈ L := by
   rw [mem_smul_fullRankLattice_iff_exists]
   constructor
   · rintro ⟨u, hu, rfl⟩
     simpa [Matrix.mulVec_mulVec] using hu
   · intro hv
-    exact ⟨(g⁻¹ : GL (Fin n) K).1 *ᵥ v, hv, by simp [Matrix.mulVec_mulVec]⟩
+    exact ⟨(g⁻¹ : GL (Fin n) K).val *ᵥ v, hv, by simp [Matrix.mulVec_mulVec]⟩
 
 theorem exists_smul_stdLattice (L : FullRankLattice 𝒪 K n) :
     ∃ g : GL (Fin n) K, g • stdLattice 𝒪 K n = L := by
@@ -312,7 +317,7 @@ theorem smul_stdLattice_le_stdLattice_iff {g : GL (Fin n) K} :
 theorem mem_stabilizer_stdLattice_iff {g : GL (Fin n) K} :
     g ∈ MulAction.stabilizer (GL (Fin n) K) (stdLattice 𝒪 K n) ↔
       (∀ i j, (g : Matrix (Fin n) (Fin n) K) i j ∈ Set.range (algebraMap 𝒪 K)) ∧
-        (∀ i j, (g⁻¹ : GL (Fin n) K).1 i j ∈ Set.range (algebraMap 𝒪 K)) := by
+        (∀ i j, (g⁻¹ : GL (Fin n) K).val i j ∈ Set.range (algebraMap 𝒪 K)) := by
   rw [MulAction.mem_stabilizer_iff, le_antisymm_iff, smul_stdLattice_le_stdLattice_iff]
   have hinv :
       stdLattice 𝒪 K n ≤ g • stdLattice 𝒪 K n ↔ g⁻¹ • stdLattice 𝒪 K n ≤ stdLattice 𝒪 K n := by
@@ -333,14 +338,14 @@ theorem mem_stabilizer_stdLattice_iff_exists_gl [FaithfulSMul 𝒪 K] {g : GL (F
     have hAB : Matrix.of A * Matrix.of B = 1 := by
       ext i j
       apply hinj
-      have hmul : ((g : Matrix (Fin n) (Fin n) K) * (g⁻¹ : GL (Fin n) K).1) i j =
+      have hmul : ((g : Matrix (Fin n) (Fin n) K) * (g⁻¹ : GL (Fin n) K).val) i j =
           (1 : Matrix (Fin n) (Fin n) K) i j := by
         rw [Units.mul_inv]
       simpa [Matrix.mul_apply, hA, hB, Matrix.one_apply, apply_ite (algebraMap 𝒪 K)] using hmul
     have hBA : Matrix.of B * Matrix.of A = 1 := by
       ext i j
       apply hinj
-      have hmul : ((g⁻¹ : GL (Fin n) K).1 * (g : Matrix (Fin n) (Fin n) K)) i j =
+      have hmul : ((g⁻¹ : GL (Fin n) K).val * (g : Matrix (Fin n) (Fin n) K)) i j =
           (1 : Matrix (Fin n) (Fin n) K) i j := by
         rw [Units.inv_mul]
       simpa [Matrix.mul_apply, hA, hB, Matrix.one_apply, apply_ite (algebraMap 𝒪 K)] using hmul
@@ -465,8 +470,8 @@ theorem LatticeVertex.mk_scalar_smul (c : Kˣ) (L : FullRankLattice 𝒪 K n) :
 /-- Descended `GL (Fin n) K`-action on `LatticeVertex 𝒪 K n`. -/
 instance instMulActionGLLatticeVertex : MulAction (GL (Fin n) K) (LatticeVertex 𝒪 K n) where
   smul g := Quotient.map' (g • ·) fun _ _ h ↦ (homothetic_smul_iff g).2 h
-  one_smul v := Quotient.inductionOn' v fun L ↦ congrArg LatticeVertex.mk (one_smul _ L)
-  mul_smul g₁ g₂ v := Quotient.inductionOn' v fun L ↦ congrArg LatticeVertex.mk (mul_smul g₁ g₂ L)
+  one_smul v := Quotient.inductionOn v fun L ↦ congrArg LatticeVertex.mk (one_smul _ L)
+  mul_smul g₁ g₂ v := Quotient.inductionOn v fun L ↦ congrArg LatticeVertex.mk (mul_smul g₁ g₂ L)
 
 @[simp, grind =]
 theorem LatticeVertex.smul_mk (g : GL (Fin n) K) (L : FullRankLattice 𝒪 K n) :

@@ -63,6 +63,11 @@ sharp `[Nontrivial S]` witnesses for both contracting and non-contracting kernel
   `ProbabilityTheory.Kernel.exists_forall_maxHittingTail_eq_one`,
   `ProbabilityTheory.Kernel.exists_pair_maxCoverTail_three_eq_zero`: `[Nontrivial S]` witnesses
   exhibiting both strict multi-step contraction and persistent non-contraction.
+
+## References
+
+* Mark Gluzman, *Processing Network Controls via Deep Reinforcement Learning*, arXiv:2205.02119
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,10 +86,10 @@ variable {S : Type*} [MeasurableSpace S] (κ : Kernel S S) [IsMarkovKernel κ]
 /-- The **worst-case hitting survival tail** of a Markov kernel `κ` for a target set `A : Set S` at
 horizon `n : ℕ`, defined as the supremum over all starting states `x : S` of the probability under
 `markovChainLaw (Measure.dirac x) κ` that the coordinate process has not yet entered `A` before time
-`n` (`(n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω`), taking value `0` when `S` is empty. -/
+`n` (`(n : WithTop ℕ) ≤ Function.hittingAfter ω A 0`), taking value `0` when `S` is empty. -/
 noncomputable def maxHittingTail (A : Set S) (n : ℕ) : ℝ≥0∞ :=
   ⨆ x : S, markovChainLaw (Measure.dirac x) κ
-    {ω | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω}
+    {ω | (n : WithTop ℕ) ≤ Function.hittingAfter ω A 0}
 
 /-- The **worst-case covering survival tail** of a Markov kernel `κ` for a target set `A : Set S` at
 horizon `n : ℕ`, defined as the supremum over all starting states `x : S` of the probability under
@@ -98,7 +103,7 @@ noncomputable def maxCoverTail (A : Set S) (n : ℕ) : ℝ≥0∞ :=
 theorem maxHittingTail_def (A : Set S) (n : ℕ) :
     κ.maxHittingTail A n =
       ⨆ x : S, markovChainLaw (Measure.dirac x) κ
-        {ω | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} := by
+        {ω | (n : WithTop ℕ) ≤ Function.hittingAfter ω A 0} := by
   rfl
 
 /-- Definitional expansion of `Kernel.maxCoverTail`. -/
@@ -112,12 +117,12 @@ theorem maxCoverTail_def (A : Set S) (n : ℕ) :
 above by `κ.maxHittingTail A n`. -/
 theorem le_maxHittingTail (A : Set S) (n : ℕ) (x : S) :
     markovChainLaw (Measure.dirac x) κ
-        {ω | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} ≤
+        {ω | (n : WithTop ℕ) ≤ Function.hittingAfter ω A 0} ≤
       κ.maxHittingTail A n := by
   rw [maxHittingTail_def]
   exact le_iSup
     (fun y ↦ markovChainLaw (Measure.dirac y) κ
-      {ω | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω}) x
+      {ω | (n : WithTop ℕ) ≤ Function.hittingAfter ω A 0}) x
 
 /-- For every starting state `x : S`, the `n`-step covering survival probability from `x` is bounded
 above by `κ.maxCoverTail A n`. -/
@@ -182,7 +187,7 @@ theorem maxHittingTail_anti_set (n : ℕ) : Antitone (fun A ↦ κ.maxHittingTai
   dsimp only
   rw [maxHittingTail_def, maxHittingTail_def]
   exact iSup_mono fun _ ↦ measure_mono fun ω hω ↦
-    hω.trans (hittingAfter_apply_anti (fun k w ↦ w k) 0 ω hAB)
+    hω.trans (Function.hittingAfter_set_antitone ω 0 hAB)
 
 /-- Enlarging the target set `A` can only increase `κ.maxCoverTail A n`. -/
 theorem maxCoverTail_mono_set (n : ℕ) : Monotone (fun A ↦ κ.maxCoverTail A n) := by
@@ -219,9 +224,9 @@ every strictly positive horizon `n > 0`. -/
 theorem maxHittingTail_univ (n : ℕ) (hn : 0 < n) : κ.maxHittingTail Set.univ n = 0 := by
   rw [maxHittingTail_def]
   have hempty :
-      {ω : ℕ → S | (n : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) Set.univ 0 ω} = ∅ := by
+      {ω : ℕ → S | (n : WithTop ℕ) ≤ Function.hittingAfter ω Set.univ 0} = ∅ := by
     ext ω
-    simp only [Set.mem_ofPred_eq, hittingAfter_univ, Set.mem_empty_iff_false, iff_false]
+    simp only [Set.mem_ofPred_eq, Function.hittingAfter_univ, Set.mem_empty_iff_false, iff_false]
     intro hle
     have h0 : n ≤ 0 := WithTop.coe_le_coe.mp (by simpa only [Nat.cast_withTop] using hle)
     omega
@@ -325,15 +330,16 @@ private lemma submultiplicative_mul_le {q : ℕ → ℝ≥0∞} (hq0 : q 0 ≤ 1
       _ ≤ q m ^ k * q m := mul_le_mul_left ih (q m)
       _ = q m ^ (k + 1) := (pow_succ (q m) k).symm
 
-/-- **Markov shift-survival inequality for `hittingAfter`.** For any initial measure `ν` (finite or
-not), any measurable target set `A`, and any horizons `m, n : ℕ`, the measure of surviving `m + n`
-steps without hitting `A` is at most the `m`-step survival measure times `κ.maxHittingTail A n`. -/
+/-- **Markov shift-survival inequality for `Function.hittingAfter`.** For any initial measure `ν`
+(finite or not), any measurable target set `A`, and any horizons `m, n : ℕ`, the measure of
+surviving `m + n` steps without hitting `A` is at most the `m`-step survival measure times
+`κ.maxHittingTail A n`. -/
 theorem markovChainLaw_hittingAfter_ge_add_le (ν : Measure S) {A : Set S}
     (hA : MeasurableSet A) (m n : ℕ) :
     markovChainLaw ν κ
-        {ω | ((m + n : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} ≤
+        {ω | ((m + n : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω A 0} ≤
       markovChainLaw ν κ
-        {ω | (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} *
+        {ω | (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0} *
         κ.maxHittingTail A n := by
   rw [maxHittingTail_def]
   exact κ.markovChainLaw_stoppingTime_ge_add_le ν
@@ -482,7 +488,7 @@ from `x` is at most `κ.meanSetHittingTime A x`. -/
 theorem mul_markovChainLaw_hittingAfter_ge_le_meanSetHittingTime {A : Set S}
     (hA : MeasurableSet A) (m : ℕ) (x : S) :
     (m : ℝ≥0∞) * markovChainLaw (Measure.dirac x) κ
-        {ω | (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} ≤
+        {ω | (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0} ≤
       κ.meanSetHittingTime A x := by
   rw [meanSetHittingTime_def]
   exact κ.mul_measure_stoppingTime_ge_le_lintegral
@@ -590,14 +596,14 @@ theorem exists_maxHittingTail_lt_one_of_finite [Finite S] {A : Set S} (hA : Meas
     refine ⟨m, hm, ?_⟩
     let f : S → ℝ≥0∞ := fun x ↦
       markovChainLaw (Measure.dirac x) κ
-        {ω | (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω}
+        {ω | (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0}
     have hf_lt : ∀ x : S, f x < 1 := fun x ↦ by
       have hnx_le : n x ≤ Finset.univ.sup n := Finset.le_sup (Finset.mem_univ x)
       have hnx_lt : n x < m := by omega
-      have hsub : {ω : ℕ → S | (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) A 0 ω} ⊆
+      have hsub : {ω : ℕ → S | (m : WithTop ℕ) ≤ Function.hittingAfter ω A 0} ⊆
           (fun ω : ℕ → S ↦ ω (n x)) ⁻¹' Aᶜ := fun ω hω hmem ↦ by
-        have hhit : hittingAfter (fun k ω ↦ ω k) A 0 ω ≤ ((n x : ℕ) : WithTop ℕ) :=
-          hittingAfter_le_of_mem (Nat.zero_le (n x)) hmem
+        have hhit : Function.hittingAfter ω A 0 ≤ ((n x : ℕ) : WithTop ℕ) :=
+          Function.hittingAfter_le_of_mem (Nat.zero_le (n x)) hmem
         have hle : m ≤ n x := WithTop.coe_le_coe.mp (hω.trans hhit)
         omega
       calc f x
@@ -691,11 +697,11 @@ theorem exists_maxHittingTail_one_and_two_eq_zero (S : Type*) [MeasurableSpace S
     refine le_antisymm (κ.maxHittingTail_le_one {b} 1) ?_
     refine le_trans ?_ (κ.le_maxHittingTail {b} 1 a)
     have hsub : (fun ω : ℕ → S ↦ ω 0) ⁻¹' ({b} : Set S)ᶜ ⊆
-        {ω : ℕ → S | ((1 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {b} 0 ω} := by
+        {ω : ℕ → S | ((1 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω {b} 0} := by
       intro ω hω0
-      change ((1 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {b} 0 ω
+      change ((1 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω {b} 0
       by_contra! hlt
-      rw [Nat.cast_withTop, hittingAfter_lt_iff] at hlt
+      rw [Nat.cast_withTop, Function.hittingAfter_lt_iff] at hlt
       obtain ⟨j, ⟨_, hj1⟩, hjb⟩ := hlt
       have hj0 : j = 0 := by omega
       subst hj0
@@ -709,20 +715,20 @@ theorem exists_maxHittingTail_one_and_two_eq_zero (S : Type*) [MeasurableSpace S
       _ = markovChainLaw (Measure.dirac a) κ ((fun ω : ℕ → S ↦ ω 0) ⁻¹' ({b} : Set S)ᶜ) :=
           Measure.map_apply (measurable_pi_apply 0) (measurableSet_singleton b).compl
       _ ≤ markovChainLaw (Measure.dirac a) κ
-            {ω | ((1 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {b} 0 ω} :=
+            {ω | ((1 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω {b} 0} :=
           measure_mono hsub
   have h2 : κ.maxHittingTail {b} 2 = 0 := by
     refine le_antisymm ?_ zero_le
     rw [maxHittingTail_def]
     refine iSup_le fun x ↦ ?_
-    have hsub : {ω : ℕ → S | ((2 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {b} 0 ω} ⊆
+    have hsub : {ω : ℕ → S | ((2 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω {b} 0} ⊆
         (fun ω : ℕ → S ↦ ω 1) ⁻¹' ({b} : Set S)ᶜ := fun ω hω hmem ↦ by
-      have hhit : hittingAfter (fun k ω ↦ ω k) {b} 0 ω ≤ ((1 : ℕ) : WithTop ℕ) :=
-        hittingAfter_le_of_mem (Nat.zero_le 1) hmem
+      have hhit : Function.hittingAfter ω {b} 0 ≤ ((1 : ℕ) : WithTop ℕ) :=
+        Function.hittingAfter_le_of_mem (Nat.zero_le 1) hmem
       have hle : (2 : ℕ) ≤ 1 := WithTop.coe_le_coe.mp (hω.trans hhit)
       omega
     calc markovChainLaw (Measure.dirac x) κ
-          {ω | ((2 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {b} 0 ω}
+          {ω | ((2 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω {b} 0}
         ≤ markovChainLaw (Measure.dirac x) κ ((fun ω : ℕ → S ↦ ω 1) ⁻¹' ({b} : Set S)ᶜ) :=
           measure_mono hsub
       _ = ((markovChainLaw (Measure.dirac x) κ).map fun ω ↦ ω 1) ({b} : Set S)ᶜ :=
@@ -764,10 +770,10 @@ theorem exists_forall_maxHittingTail_eq_one (S : Type*) [MeasurableSpace S]
     refine le_antisymm (κ.maxHittingTail_le_one {b} m) ?_
     refine le_trans ?_ (κ.le_maxHittingTail {b} m a)
     have hae_top : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ,
-        (m : WithTop ℕ) ≤ hittingAfter (fun k ω ↦ ω k) {b} 0 ω := by
+        (m : WithTop ℕ) ≤ Function.hittingAfter ω {b} 0 := by
       filter_upwards [hae] with ω hω
-      have htop : hittingAfter (fun k ω ↦ ω k) {b} 0 ω = ⊤ :=
-        hittingAfter_eq_top_iff.mpr fun k _ hk ↦ hω k (Set.mem_singleton_iff.mp hk)
+      have htop : Function.hittingAfter ω {b} 0 = ⊤ :=
+        Function.hittingAfter_eq_top_iff.mpr fun k _ hk ↦ hω k (Set.mem_singleton_iff.mp hk)
       rw [htop]
       exact le_top
     rw [measure_congr (ae_eq_univ.mpr hae_top), measure_univ]

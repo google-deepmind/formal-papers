@@ -30,6 +30,11 @@ probability spaces $(\Omega, P)$ when $\delta > 0$ and $1 \in \mathrm{int}(\math
 
 * `ProbabilityTheory.fDivRisk_eq_iSup_density_of_pos_delta`
 * `ProbabilityTheory.fDivRisk_eq_iSup_density_of_pos_delta_integrable`
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +201,7 @@ private lemma mem_fDivDensityBall_of_forall_bdd_le_fDivRisk {P : Measure Ω}
     · simpa using id_le_divConjugate h1₀ 0
   have hψ_mono : Monotone ψ := monotone_divConjugate hneg₀
   have hbiconj_rat : ∀ z : ℝ, φ₀ z = ⨆ q : {q : ℚ // ψ (q : ℝ) ≠ ⊤},
-      (((q.1 : ℝ) * z : ℝ) : EReal) - ψ (q.1 : ℝ) := by
+      (((q.val : ℝ) * z : ℝ) : EReal) - ψ (q.val : ℝ) := by
     have hB : ∀ ℓ : ℝ →L[ℝ] ℝ, ∃ y : ℝ, ∀ x : ℝ, (LinearMap.mul ℝ ℝ) x y = ℓ x := fun ℓ ↦
       ⟨ℓ 1, fun x ↦ by
         change x * ℓ 1 = ℓ x
@@ -204,12 +209,12 @@ private lemma mem_fDivDensityBall_of_forall_bdd_le_fDivRisk {P : Measure Ω}
     have hbic := congrFun (TauCeti.fenchelConjugate_flip_fenchelConjugate_eq hB hconv₀ hlsc₀ hbot₀)
     intro z
     rw [← hbic z, TauCeti.fenchelConjugate_apply]
-    refine le_antisymm (iSup_le fun y ↦ ?_) (iSup_le fun q ↦ le_iSup_of_le (q.1 : ℝ) (by
+    refine le_antisymm (iSup_le fun y ↦ ?_) (iSup_le fun q ↦ le_iSup_of_le (q.val : ℝ) (by
       simp only [LinearMap.flip_apply, LinearMap.mul_apply', mul_comm, ← divConjugate_def]
       rfl))
     simp only [LinearMap.flip_apply, LinearMap.mul_apply', mul_comm z y, ← divConjugate_def]
     set S : EReal := ⨆ q : {q : ℚ // ψ (q : ℝ) ≠ ⊤},
-      (((q.1 : ℝ) * z : ℝ) : EReal) - ψ (q.1 : ℝ)
+      (((q.val : ℝ) * z : ℝ) : EReal) - ψ (q.val : ℝ)
     by_cases hy_top : ψ y = ⊤
     · change ((y * z : ℝ) : EReal) - ψ y ≤ S
       rw [hy_top, EReal.sub_top]; exact bot_le
@@ -341,9 +346,10 @@ private lemma mem_fDivDensityBall_of_forall_bdd_le_fDivRisk {P : Measure Ω}
   have hφ_eq : ∀ ω, φ₀ (Z₀ ω) = ⨆ n : ℕ, ((g n ω : ℝ) : EReal) := fun ω ↦ by
     rw [hbiconj_rat (Z₀ ω)]
     refine le_antisymm (iSup_le fun q ↦ ?_) (iSup_le fun n ↦ ?_)
-    · obtain ⟨n, hn⟩ := hF_surj q.1 q.2
-      have hle := (argmaxRat_spec hZ₀_meas ψr 0 (F n)).2.2.2 q.1 hn ω
-      have hq_coe : ψ (q.1 : ℝ) = (ψr q.1 : EReal) := (EReal.coe_toReal q.2 (hψ_bot _)).symm
+    · obtain ⟨n, hn⟩ := hF_surj q.val q.property
+      have hle := (argmaxRat_spec hZ₀_meas ψr 0 (F n)).2.2.2 q.val hn ω
+      have hq_coe : ψ (q.val : ℝ) = (ψr q.val : EReal) :=
+          (EReal.coe_toReal q.property (hψ_bot _)).symm
       rw [hq_coe, ← EReal.coe_sub]
       exact (EReal.coe_le_coe_iff.mpr hle).trans (le_iSup (fun m ↦ ((g m ω : ℝ) : EReal)) n)
     · have hmem := (argmaxRat_spec hZ₀_meas ψr 0 (F n)).1 ω

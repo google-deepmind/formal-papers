@@ -47,6 +47,11 @@ pseudo-forests of a signed bidirected graph `SignedBidirectedGraph V E` under st
   `SignedGraph.SignedBidirectedGraph.isSignedPseudoTree_minorGcd_transpose`.
 - **Signed pseudo-forest minor GCD and column independence**:
   `SignedGraph.SignedBidirectedGraph.pseudoForest_minorGcd_natAbs`.
+
+## References
+
+* Eleon Bach, Matthias Beck, Sophie Rehberg, *Acyclotopes and Tocyclotopes*, arXiv:2409.15227
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ private def splitSingletonEquiv {α : Type*} [DecidableEq α] (u : α) :
     Unit ⊕ {x : α // x ≠ u} ≃ α where
   toFun
     | .inl () => u
-    | .inr x => x.1
+    | .inr x => x.val
   invFun x := if h : x = u then .inl () else .inr ⟨x, h⟩
   left_inv
     | .inl () => by simp
@@ -117,13 +122,13 @@ private lemma natAbs_det_submatrix_of_row_unique {V E : Type*}
     rw [hsub, Matrix.det_permute', Int.natAbs_mul]
     rcases Int.units_eq_one_or (Equiv.Perm.sign π) with h | h <;> simp [h]
   let g : {x : V // x ≠ u} ≃ {e : E // e ≠ e₀} :=
-    { toFun := fun x ↦ ⟨f₁ x.1, fun heq ↦ x.2 (f₁.injective (heq.trans hf₁u.symm))⟩
-      invFun := fun e ↦ ⟨f₁.symm e.1, fun heq ↦ e.2 <| by
-        calc e.1 = f₁ (f₁.symm e.1) := (f₁.apply_symm_apply e.1).symm
+    { toFun := fun x ↦ ⟨f₁ x.val, fun heq ↦ x.property (f₁.injective (heq.trans hf₁u.symm))⟩
+      invFun := fun e ↦ ⟨f₁.symm e.val, fun heq ↦ e.property <| by
+        calc e.val = f₁ (f₁.symm e.val) := (f₁.apply_symm_apply e.val).symm
           _ = f₁ u := congrArg f₁ heq
           _ = e₀ := hf₁u⟩
-      left_inv := fun x ↦ Subtype.ext (f₁.symm_apply_apply x.1)
-      right_inv := fun e ↦ Subtype.ext (f₁.apply_symm_apply e.1) }
+      left_inv := fun x ↦ Subtype.ext (f₁.symm_apply_apply x.val)
+      right_inv := fun e ↦ Subtype.ext (f₁.apply_symm_apply e.val) }
   refine ⟨g, ?_⟩
   rw [← hperm]
   let r := splitSingletonEquiv u
@@ -131,14 +136,14 @@ private lemma natAbs_det_submatrix_of_row_unique {V E : Type*}
     (Matrix.det_reindex_self r.symm (A.submatrix id f₁)).symm
   have hblk : (A.submatrix id f₁).submatrix r r =
       Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ A u e₀) 0
-        (Matrix.of fun (x : {x : V // x ≠ u}) (_ : Unit) ↦ A x.1 e₀)
+        (Matrix.of fun (x : {x : V // x ≠ u}) (_ : Unit) ↦ A x.val e₀)
         ((A.submatrix Subtype.val Subtype.val).submatrix id g) := by
     ext i j
     rcases i with ⟨⟩ | x <;> rcases j with ⟨⟩ | y
     · simp [r, splitSingletonEquiv, hf₁u]
     · simp only [Matrix.submatrix_apply, id_eq, r, splitSingletonEquiv,
         Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
-      exact hrow (g y).1 (g y).2
+      exact hrow (g y).val (g y).property
     · simp [r, splitSingletonEquiv, hf₁u]
     · rfl
   rw [hreind, hblk, Matrix.det_fromBlocks_zero₁₂, Matrix.det_unique, Int.natAbs_mul]
@@ -176,25 +181,25 @@ private def peelLeafGraph {V E : Type*} (Γ : SignedBidirectedGraph V E) (u : V)
     (hinc : ∀ e : E, (Γ.edge e).IsIncident u → e = e₀) :
     SignedBidirectedGraph {x : V // x ≠ u} {e : E // e ≠ e₀} where
   edge e :=
-    match h : Γ.edge e.1 with
+    match h : Γ.edge e.val with
     | .posLink a b =>
-      .posLink ⟨a, fun hau ↦ e.2 (hinc e.1 (by rw [h, hau]; exact Or.inl rfl))⟩
-        ⟨b, fun hbu ↦ e.2 (hinc e.1 (by rw [h, hbu]; exact Or.inr rfl))⟩
+      .posLink ⟨a, fun hau ↦ e.property (hinc e.val (by rw [h, hau]; exact Or.inl rfl))⟩
+        ⟨b, fun hbu ↦ e.property (hinc e.val (by rw [h, hbu]; exact Or.inr rfl))⟩
     | .negLink a b =>
-      .negLink ⟨a, fun hau ↦ e.2 (hinc e.1 (by rw [h, hau]; exact Or.inl rfl))⟩
-        ⟨b, fun hbu ↦ e.2 (hinc e.1 (by rw [h, hbu]; exact Or.inr rfl))⟩
+      .negLink ⟨a, fun hau ↦ e.property (hinc e.val (by rw [h, hau]; exact Or.inl rfl))⟩
+        ⟨b, fun hbu ↦ e.property (hinc e.val (by rw [h, hbu]; exact Or.inr rfl))⟩
     | .negLoop a =>
-      .negLoop ⟨a, fun hau ↦ e.2 (hinc e.1 (by rw [h, hau]; rfl))⟩
+      .negLoop ⟨a, fun hau ↦ e.property (hinc e.val (by rw [h, hau]; rfl))⟩
     | .halfedge a =>
-      .halfedge ⟨a, fun hau ↦ e.2 (hinc e.1 (by rw [h, hau]; rfl))⟩
+      .halfedge ⟨a, fun hau ↦ e.property (hinc e.val (by rw [h, hau]; rfl))⟩
 
 private lemma peelLeafGraph_edge_spec {V E : Type*} (Γ : SignedBidirectedGraph V E)
     (u : V) (e₀ : E) (hinc : ∀ e : E, (Γ.edge e).IsIncident u → e = e₀)
     (e : {e : E // e ≠ e₀}) :
-    ((peelLeafGraph Γ u e₀ hinc).edge e).isHalfedge = (Γ.edge e.1).isHalfedge ∧
-      ((peelLeafGraph Γ u e₀ hinc).edge e).isNegLoop = (Γ.edge e.1).isNegLoop ∧
-      ((peelLeafGraph Γ u e₀ hinc).edge e).isNegLink = (Γ.edge e.1).isNegLink ∧
-      ((peelLeafGraph Γ u e₀ hinc).edge e).isLink = (Γ.edge e.1).isLink := by
+    ((peelLeafGraph Γ u e₀ hinc).edge e).isHalfedge = (Γ.edge e.val).isHalfedge ∧
+      ((peelLeafGraph Γ u e₀ hinc).edge e).isNegLoop = (Γ.edge e.val).isNegLoop ∧
+      ((peelLeafGraph Γ u e₀ hinc).edge e).isNegLink = (Γ.edge e.val).isNegLink ∧
+      ((peelLeafGraph Γ u e₀ hinc).edge e).isLink = (Γ.edge e.val).isLink := by
   dsimp [peelLeafGraph]
   split <;> rename_i h <;> exact ⟨(congrArg SignedEdgeSpec.isHalfedge h).symm,
     (congrArg SignedEdgeSpec.isNegLoop h).symm,
@@ -205,19 +210,20 @@ private lemma peelLeafGraph_incidenceCol {V E : Type*} [DecidableEq V]
     (Γ : SignedBidirectedGraph V E) (u : V) (e₀ : E)
     (hinc : ∀ e : E, (Γ.edge e).IsIncident u → e = e₀) (τ : E → Bool)
     (e : {e : E // e ≠ e₀}) (x : {x : V // x ≠ u}) :
-    (peelLeafGraph Γ u e₀ hinc).incidenceCol (fun f ↦ τ f.1) e x = Γ.incidenceCol τ e.1 x.1 := by
+    (peelLeafGraph Γ u e₀ hinc).incidenceCol (fun f ↦ τ f.val) e x =
+        Γ.incidenceCol τ e.val x.val := by
   have hed : (peelLeafGraph Γ u e₀ hinc).edge e =
-      match h : Γ.edge e.1 with
+      match h : Γ.edge e.val with
       | .posLink a b =>
-        .posLink ⟨a, fun hau ↦ e.2 (hinc e.1 (by rw [h, hau]; exact Or.inl rfl))⟩
-          ⟨b, fun hbu ↦ e.2 (hinc e.1 (by rw [h, hbu]; exact Or.inr rfl))⟩
+        .posLink ⟨a, fun hau ↦ e.property (hinc e.val (by rw [h, hau]; exact Or.inl rfl))⟩
+          ⟨b, fun hbu ↦ e.property (hinc e.val (by rw [h, hbu]; exact Or.inr rfl))⟩
       | .negLink a b =>
-        .negLink ⟨a, fun hau ↦ e.2 (hinc e.1 (by rw [h, hau]; exact Or.inl rfl))⟩
-          ⟨b, fun hbu ↦ e.2 (hinc e.1 (by rw [h, hbu]; exact Or.inr rfl))⟩
+        .negLink ⟨a, fun hau ↦ e.property (hinc e.val (by rw [h, hau]; exact Or.inl rfl))⟩
+          ⟨b, fun hbu ↦ e.property (hinc e.val (by rw [h, hbu]; exact Or.inr rfl))⟩
       | .negLoop a =>
-        .negLoop ⟨a, fun hau ↦ e.2 (hinc e.1 (by rw [h, hau]; rfl))⟩
+        .negLoop ⟨a, fun hau ↦ e.property (hinc e.val (by rw [h, hau]; rfl))⟩
       | .halfedge a =>
-        .halfedge ⟨a, fun hau ↦ e.2 (hinc e.1 (by rw [h, hau]; rfl))⟩ := rfl
+        .halfedge ⟨a, fun hau ↦ e.property (hinc e.val (by rw [h, hau]; rfl))⟩ := rfl
   split at hed <;> rename_i h
   · rw [incidenceCol_posLink _ _ hed, incidenceCol_posLink _ _ h]; simp [Subtype.ext_iff]
   · rw [incidenceCol_negLink _ _ hed, incidenceCol_negLink _ _ h]; simp [Subtype.ext_iff]
@@ -227,7 +233,8 @@ private lemma peelLeafGraph_incidenceCol {V E : Type*} [DecidableEq V]
 private lemma peelLeafGraph_isLink_iff {V E : Type*} (Γ : SignedBidirectedGraph V E)
     (u : V) (e₀ : E) (hinc : ∀ e : E, (Γ.edge e).IsIncident u → e = e₀)
     (e : {e : E // e ≠ e₀}) (x y : {x : V // x ≠ u}) :
-    (peelLeafGraph Γ u e₀ hinc).toLinkGraph.IsLink e x y ↔ Γ.toLinkGraph.IsLink e.1 x.1 y.1 := by
+    (peelLeafGraph Γ u e₀ hinc).toLinkGraph.IsLink e x y ↔
+        Γ.toLinkGraph.IsLink e.val x.val y.val := by
   simp only [toLinkGraph_isLink]
   dsimp [peelLeafGraph]
   split <;> simp_all [Subtype.ext_iff]
@@ -243,25 +250,25 @@ private lemma peelLeafGraph_isTree {V E : Type*} (Γ : SignedBidirectedGraph V E
       (let ⟨v, hvu⟩ := hne; ⟨v, Set.mem_univ v, hvu⟩)
   obtain ⟨w₀, hw₀⟩ := he₀
   have hdel_link : ∀ (e : E) (x y : {x : V // x ≠ u}),
-      (Γ.toLinkGraph.deleteVerts {u}).IsLink e x.1 y.1 ↔
+      (Γ.toLinkGraph.deleteVerts {u}).IsLink e x.val y.val ↔
         ∃ hne_e : e ≠ e₀, Γ'.toLinkGraph.IsLink ⟨e, hne_e⟩ x y := by
     intro e x y
     rw [Graph.deleteVerts_isLink]
-    simp only [Set.mem_singleton_iff, x.2, y.2, not_false_eq_true, and_true]
+    simp only [Set.mem_singleton_iff, x.property, y.property, not_false_eq_true, and_true]
     refine ⟨fun h ↦ ?_, fun ⟨hne_e, h⟩ ↦ (peelLeafGraph_isLink_iff Γ u e₀ hinc _ x y).mp h⟩
     have hne_e : e ≠ e₀ := by
       rintro rfl
       rcases Γ.toLinkGraph.eq_or_eq_of_isLink_of_isLink hw₀ h with hx | hy
-      · exact x.2 hx.symm
-      · exact y.2 hy.symm
+      · exact x.property hx.symm
+      · exact y.property hy.symm
     exact ⟨hne_e, (peelLeafGraph_isLink_iff Γ u e₀ hinc ⟨e, hne_e⟩ x y).mpr h⟩
   refine (Graph.isTree_def _).mpr ⟨?_, Graph.isForest_def.mpr fun a p hp ↦ ?_⟩
   · rw [toLinkGraph_connected_iff]
     obtain ⟨v₀, hv₀⟩ := hne
     refine ⟨⟨⟨v₀, hv₀⟩⟩, fun x y ↦ ?_⟩
     have hr := hdel.connected.reachable
-      (show x.1 ∈ V(Γ.toLinkGraph.deleteVerts {u}) by simp [x.2])
-      (show y.1 ∈ V(Γ.toLinkGraph.deleteVerts {u}) by simp [y.2])
+      (show x.val ∈ V(Γ.toLinkGraph.deleteVerts {u}) by simp [x.property])
+      (show y.val ∈ V(Γ.toLinkGraph.deleteVerts {u}) by simp [y.property])
     obtain ⟨_, ⟨q⟩⟩ := Graph.reachable_def.mp hr
     have hwalk : ∀ {a b : V} (q : (Γ.toLinkGraph.deleteVerts {u}).Walk a b)
         (ha : a ≠ u) (hb : b ≠ u), Γ'.toLinkGraph.Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
@@ -276,14 +283,14 @@ private lemma peelLeafGraph_isTree {V E : Type*} (Γ : SignedBidirectedGraph V E
           exact hcmem.2
         obtain ⟨hne_f, hf'⟩ := (hdel_link f ⟨a, ha⟩ ⟨c, hc⟩).mp hfc
         exact hf'.reachable.trans (ih hc hb)
-    exact hwalk q x.2 y.2
+    exact hwalk q x.property y.property
   · let liftW : ∀ {x y : {x : V // x ≠ u}}, Γ'.toLinkGraph.Walk x y →
-        (Γ.toLinkGraph.deleteVerts {u}).Walk x.1 y.1 := by
+        (Γ.toLinkGraph.deleteVerts {u}).Walk x.val y.val := by
       intro x y w
       induction w with
       | nil => exact .nil
       | @cons x z y f hxz w' ih =>
-        exact .cons f.1 ((hdel_link f.1 x z).mpr ⟨f.2, hxz⟩) ih
+        exact .cons f.val ((hdel_link f.val x z).mpr ⟨f.property, hxz⟩) ih
     have hed : ∀ {x y : {x : V // x ≠ u}} (w : Γ'.toLinkGraph.Walk x y),
         (liftW w).edges = w.edges.map Subtype.val := by
       intro x y w; induction w <;> simp [liftW, *]
@@ -384,7 +391,7 @@ private lemma isHalfedgeTree_natAbs_det_aux :
       obtain ⟨g, hg⟩ := natAbs_det_submatrix_of_row_unique (Γ.incidenceMatrix τ) u e₀ hrow f
       let Γ' := peelLeafGraph Γ u e₀ hinc
       have hmat : (Γ.incidenceMatrix τ).submatrix Subtype.val Subtype.val =
-          Γ'.incidenceMatrix (fun e ↦ τ e.1) := by
+          Γ'.incidenceMatrix (fun e ↦ τ e.val) := by
         ext x e; exact (peelLeafGraph_incidenceCol Γ u e₀ hinc τ e x).symm
       have he_h_ne : e_h ≠ e₀ := by
         rintro rfl
@@ -405,7 +412,7 @@ private lemma isHalfedgeTree_natAbs_det_aux :
       have hcard' : Fintype.card {x : V // x ≠ u} = n + 1 := by
         have hc := card_subtype_ne_add_one u; omega
       rw [hg, hentry, one_mul, hmat]
-      exact isHalfedgeTree_natAbs_det_aux (n + 1) hcard' hH' (fun e ↦ τ e.1) g
+      exact isHalfedgeTree_natAbs_det_aux (n + 1) hcard' hH' (fun e ↦ τ e.val) g
 
 /-- Every square reindexing of the incidence matrix of a finite halfedge tree has determinant
 `±1` (`natAbs = 1`). -/
@@ -523,11 +530,11 @@ theorem isSignedTree_minorGcd_transpose {V E : Type*} [Fintype V] [DecidableEq V
   let g₀ : {x : V // x ≠ v₀} ≃ E := Fintype.equivOfCardEq hcard_sub
   let f' : V ≃ Option E :=
     { toFun := fun v ↦ if h : v = v₀ then none else some (g₀ ⟨v, h⟩)
-      invFun := fun o ↦ Option.casesOn o v₀ (fun e ↦ (g₀.symm e).1)
+      invFun := fun o ↦ Option.casesOn o v₀ (fun e ↦ (g₀.symm e).val)
       left_inv := fun v ↦ by by_cases h : v = v₀ <;> simp [h]
       right_inv := fun o ↦ by cases o with
         | none => simp
-        | some e => simp [(g₀.symm e).2] }
+        | some e => simp [(g₀.symm e).property] }
   have hdet_h := isHalfedgeTree_natAbs_det hH τ' f'
   let r := splitSingletonEquiv v₀
   have hreind : ((Γ_h.incidenceMatrix τ').submatrix id f').det =
@@ -543,18 +550,18 @@ theorem isSignedTree_minorGcd_transpose {V E : Type*} [Fintype V] [DecidableEq V
     rcases i with ⟨⟩ | x <;> rcases j with ⟨⟩ | y
     · simp [r, splitSingletonEquiv, f', τ', incidenceCol_halfedge _ _ hnone_ed]
     · have hr_inl : r (Sum.inl ()) = v₀ := rfl
-      have hr_inr : r (Sum.inr y) = y.1 := rfl
-      have hf'y : f' y.1 = some (g₀ y) := by simp [f', y.2]
+      have hr_inr : r (Sum.inr y) = y.val := rfl
+      have hf'y : f' y.val = some (g₀ y) := by simp [f', y.property]
       simp only [Matrix.submatrix_apply, id_eq, hr_inl, hr_inr,
         incidenceMatrix_apply, Matrix.fromBlocks_apply₁₂, Matrix.of_apply, hf'y]
       exact incidenceCol_eq_of_edge_eq (Γ₁ := Γ_h) (Γ₂ := Γ) rfl rfl v₀
-    · simp [r, splitSingletonEquiv, f', x.2, τ', incidenceCol_halfedge _ _ hnone_ed]
-    · have hr_x : r (Sum.inr x) = x.1 := rfl
-      have hr_y : r (Sum.inr y) = y.1 := rfl
-      have hf'y : f' y.1 = some (g₀ y) := by simp [f', y.2]
+    · simp [r, splitSingletonEquiv, f', x.property, τ', incidenceCol_halfedge _ _ hnone_ed]
+    · have hr_x : r (Sum.inr x) = x.val := rfl
+      have hr_y : r (Sum.inr y) = y.val := rfl
+      have hf'y : f' y.val = some (g₀ y) := by simp [f', y.property]
       simp only [Matrix.submatrix_apply, id_eq, hr_x, hr_y,
         incidenceMatrix_apply, Matrix.fromBlocks_apply₂₂, hf'y]
-      exact incidenceCol_eq_of_edge_eq (Γ₁ := Γ_h) (Γ₂ := Γ) rfl rfl x.1
+      exact incidenceCol_eq_of_edge_eq (Γ₁ := Γ_h) (Γ₂ := Γ) rfl rfl x.val
   have hdet_u : (Matrix.of fun (_ _ : Unit) ↦ (1 : ℤ)).det = 1 := by
     rw [Matrix.det_unique]; rfl
   rw [hreind, hblk, Matrix.det_fromBlocks_zero₂₁, hdet_u, one_mul] at hdet_h
@@ -752,7 +759,7 @@ private lemma exists_posLink_walk_comb {V E : Type*} [DecidableEq V] [Fintype E]
     (hpos : ∀ e : E, e ≠ e₀ → (Γ'.edge e).isPosLink = true) :
     ∀ {a b : V}, (Γ'.toLinkGraph.deleteEdges {e₀}).Walk a b →
       ∃ c : {e : E // e ≠ e₀} → ℤ, ∀ x : V,
-        ∑ g : {e : E // e ≠ e₀}, c g * Γ'.incidenceCol (fun _ ↦ true) g.1 x =
+        ∑ g : {e : E // e ≠ e₀}, c g * Γ'.incidenceCol (fun _ ↦ true) g.val x =
           (if x = b then 1 else 0) - (if x = a then 1 else 0)
   | _, _, .nil => ⟨0, fun x ↦ by simp⟩
   | a, b, @Graph.Walk.cons _ _ _ _ y _ f hf w' => by
@@ -788,7 +795,7 @@ theorem isSignedPseudoTree_natAbs_det {V E : Type*} [Fintype V] [DecidableEq V]
   have hT₀ : Γ₀.toLinkGraph.IsTree := htree e₀ he₀C
   have hbal₀ : Γ₀.IsBalanced := by
     rw [isBalanced_def]
-    refine ⟨fun ⟨f, hf⟩ ↦ hnoH ⟨f.1, hf⟩, fun ⟨f, hf⟩ ↦ hnoL ⟨f.1, hf⟩, fun C' hC' ↦ ?_⟩
+    refine ⟨fun ⟨f, hf⟩ ↦ hnoH ⟨f.val, hf⟩, fun ⟨f, hf⟩ ↦ hnoL ⟨f.val, hf⟩, fun C' hC' ↦ ?_⟩
     obtain ⟨u, _, p, hp, _⟩ := Graph.isCircle_iff_exists_isCycle.mp hC'
     exact False.elim (Graph.isForest_def.mp hT₀.isForest p hp)
   obtain ⟨S, hS⟩ := (isBalanced_iff_exists_switchVertices_isPosLink Γ₀).mp hbal₀
@@ -851,13 +858,13 @@ theorem isSignedPseudoTree_natAbs_det {V E : Type*} [Fintype V] [DecidableEq V]
     let u_col : V := e.symm e₀
     have he_u : e u_col = e₀ := e.apply_symm_apply e₀
     let g_sub : {w : V // w ≠ u_col} ≃ {f : E // f ≠ e₀} :=
-      { toFun := fun w ↦ ⟨e w.1, fun h ↦ w.2 (e.injective (h.trans he_u.symm))⟩
-        invFun := fun f ↦ ⟨e.symm f.1, fun h ↦ f.2 <| by
-          calc f.1 = e (e.symm f.1) := (e.apply_symm_apply f.1).symm
+      { toFun := fun w ↦ ⟨e w.val, fun h ↦ w.property (e.injective (h.trans he_u.symm))⟩
+        invFun := fun f ↦ ⟨e.symm f.val, fun h ↦ f.property <| by
+          calc f.val = e (e.symm f.val) := (e.apply_symm_apply f.val).symm
             _ = e u_col := congrArg e h
             _ = e₀ := he_u⟩
-        left_inv := fun w ↦ Subtype.ext (e.symm_apply_apply w.1)
-        right_inv := fun f ↦ Subtype.ext (e.apply_symm_apply f.1) }
+        left_inv := fun w ↦ Subtype.ext (e.symm_apply_apply w.val)
+        right_inv := fun f ↦ Subtype.ext (e.apply_symm_apply f.val) }
     let U : Matrix V V ℤ := Matrix.of fun w y ↦
       (if w = y then 1 else 0) +
         if y = u_col then (if hw : w ≠ u_col then c (g_sub ⟨w, hw⟩) else 0) else 0
@@ -874,8 +881,8 @@ theorem isSignedPseudoTree_natAbs_det {V E : Type*} [Fintype V] [DecidableEq V]
               ((if x = v₀ then 1 else 0) - (if x = u₀ then 1 else 0)) := by
           simp only [τ₁, orientSign_true, mul_one]; split_ifs <;> omega
         rw [hlhs, ← hc x]
-        have hsum_eq : (∑ g : {f : E // f ≠ e₀}, c g * Γ'.incidenceCol τ₁ g.1 x) =
-            ∑ w : {w : V // w ≠ u_col}, c (g_sub w) * Γ'.incidenceCol τ₁ (e w.1) x := by
+        have hsum_eq : (∑ g : {f : E // f ≠ e₀}, c g * Γ'.incidenceCol τ₁ g.val x) =
+            ∑ w : {w : V // w ≠ u_col}, c (g_sub w) * Γ'.incidenceCol τ₁ (e w.val) x := by
           rw [← Equiv.sum_comp g_sub]
           rfl
         rw [hsum_eq]
@@ -891,8 +898,8 @@ theorem isSignedPseudoTree_natAbs_det {V E : Type*} [Fintype V] [DecidableEq V]
           Matrix.of_apply, hr0, ne_eq, not_true_eq_false, ↓reduceDIte, ↓reduceIte, add_zero,
           mul_one]
         refine congrArg (Γ'.incidenceCol τ₁ (e u_col) x + ·) (Finset.sum_congr rfl fun w _ ↦ ?_)
-        have hrw : r (Sum.inr w) = w.1 := rfl
-        simp only [hrw, w.2, not_false_eq_true, ↓reduceDIte, ↓reduceIte, zero_add]
+        have hrw : r (Sum.inr w) = w.val := rfl
+        simp only [hrw, w.property, not_false_eq_true, ↓reduceDIte, ↓reduceIte, zero_add]
         ring
       · have he_ne : e y ≠ e₀ := fun h ↦ hy (e.injective (h.trans he_u.symm))
         have hsum : (∑ w : V, ((Γ'.incidenceMatrix τ₁).submatrix id e) x w * U w y) =
@@ -913,9 +920,9 @@ theorem isSignedPseudoTree_natAbs_det {V E : Type*} [Fintype V] [DecidableEq V]
         ext i j
         rcases i with ⟨⟩ | x <;> rcases j with ⟨⟩ | y
         · simp [r, splitSingletonEquiv, U]
-        · simp [r, splitSingletonEquiv, U, y.2, y.2.symm]
-        · simp [r, splitSingletonEquiv, U, x.2]
-        · simp [r, splitSingletonEquiv, U, y.2, Subtype.ext_iff, Matrix.one_apply]
+        · simp [r, splitSingletonEquiv, U, y.property, y.property.symm]
+        · simp [r, splitSingletonEquiv, U, x.property]
+        · simp [r, splitSingletonEquiv, U, y.property, Subtype.ext_iff, Matrix.one_apply]
       rw [hreindU, hblk, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, Matrix.det_one, mul_one]
     have hdet_loop := isLoopTree_natAbs_det hLoop τ₁ e
     rw [hmat_mul, Matrix.det_mul, hdetU, mul_one] at hdet_loop
@@ -940,8 +947,8 @@ theorem isSignedPseudoTree_minorGcd_transpose {V E : Type*} [Fintype V] [Decidab
     simp only [edgeSet_toLinkGraph, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     cases hf : (Γ.restrictEdges ({e₀}ᶜ : Set E)).edge f with
     | posLink _ _ | negLink _ _ => rfl
-    | negLoop _ => exact False.elim (hnoL ⟨f.1, by rw [← restrictEdges_edge, hf]; rfl⟩)
-    | halfedge _ => exact False.elim (hnoH ⟨f.1, by rw [← restrictEdges_edge, hf]; rfl⟩)
+    | negLoop _ => exact False.elim (hnoL ⟨f.val, by rw [← restrictEdges_edge, hf]; rfl⟩)
+    | halfedge _ => exact False.elim (hnoH ⟨f.val, by rw [← restrictEdges_edge, hf]; rfl⟩)
   rw [vertexSet_toLinkGraph, hE₀, Set.ncard_univ, Set.ncard_univ, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card] at hcard_link
   have hEpos : 0 < Fintype.card E := Fintype.card_pos_iff.mpr ⟨e₀⟩
@@ -962,16 +969,16 @@ theorem isSignedPseudoTree_minorGcd_transpose {V E : Type*} [Fintype V] [Decidab
 
 private lemma induceComponent_incidenceCol {V E : Type*} [DecidableEq V]
     (Γ : SignedBidirectedGraph V E) (K : Γ.toLinkGraph.ConnectedComponent)
-    (τ : E → Bool) (e : Γ.compEdges K) (x : V(K.1)) :
-    (Γ.induceComponent K).incidenceCol (fun f ↦ τ f.1) e x = Γ.incidenceCol τ e.1 x.1 := by
+    (τ : E → Bool) (e : Γ.compEdges K) (x : V(K.val)) :
+    (Γ.induceComponent K).incidenceCol (fun f ↦ τ f.val) e x = Γ.incidenceCol τ e.val x.val := by
   have hed : (Γ.induceComponent K).edge e =
-      match h : Γ.edge e.1 with
-      | .posLink u v => .posLink ⟨u, e.2 u (by rw [h]; exact Or.inl rfl)⟩
-          ⟨v, e.2 v (by rw [h]; exact Or.inr rfl)⟩
-      | .negLink u v => .negLink ⟨u, e.2 u (by rw [h]; exact Or.inl rfl)⟩
-          ⟨v, e.2 v (by rw [h]; exact Or.inr rfl)⟩
-      | .negLoop v => .negLoop ⟨v, e.2 v (by rw [h]; rfl)⟩
-      | .halfedge v => .halfedge ⟨v, e.2 v (by rw [h]; rfl)⟩ := rfl
+      match h : Γ.edge e.val with
+      | .posLink u v => .posLink ⟨u, e.property u (by rw [h]; exact Or.inl rfl)⟩
+          ⟨v, e.property v (by rw [h]; exact Or.inr rfl)⟩
+      | .negLink u v => .negLink ⟨u, e.property u (by rw [h]; exact Or.inl rfl)⟩
+          ⟨v, e.property v (by rw [h]; exact Or.inr rfl)⟩
+      | .negLoop v => .negLoop ⟨v, e.property v (by rw [h]; rfl)⟩
+      | .halfedge v => .halfedge ⟨v, e.property v (by rw [h]; rfl)⟩ := rfl
   split at hed <;> rename_i h
   · rw [incidenceCol_posLink _ _ hed, incidenceCol_posLink _ _ h]; simp [Subtype.ext_iff]
   · rw [incidenceCol_negLink _ _ hed, incidenceCol_negLink _ _ h]; simp [Subtype.ext_iff]
@@ -986,38 +993,38 @@ incidence columns of `F` are linearly independent over both `ℚ` and `ℝ`. -/
 theorem pseudoForest_minorGcd_natAbs {V E : Type*} [Fintype V] [DecidableEq V] [DecidableEq E]
     {Γ : SignedBidirectedGraph V E} [IsLooplessLinks Γ] (F : Finset E)
     (hPF : (Γ.restrictEdges (F : Set E)).IsSignedPseudoForest) (τ : E → Bool) :
-    (((Γ.restrictEdges (F : Set E)).incidenceMatrix (fun e ↦ τ e.1))ᵀ).minorGcd.natAbs =
+    (((Γ.restrictEdges (F : Set E)).incidenceMatrix (fun e ↦ τ e.val))ᵀ).minorGcd.natAbs =
       2 ^ (pseudoTreeCompCount (Γ.restrictEdges (F : Set E)) +
         loopTreeCompCount (Γ.restrictEdges (F : Set E))) ∧
-      LinearIndependent ℚ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℚ)) ∧
-      LinearIndependent ℝ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℝ)) := by
+      LinearIndependent ℚ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℚ)) ∧
+      LinearIndependent ℝ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℝ)) := by
   classical
   let Γ' := Γ.restrictEdges (F : Set E)
-  let τ' : ↥(F : Set E) → Bool := fun e ↦ τ e.1
+  let τ' : ↥(F : Set E) → Bool := fun e ↦ τ e.val
   let _ : Fintype Γ'.toLinkGraph.ConnectedComponent := Fintype.ofFinite _
   let M : Matrix (Σ K : Γ'.toLinkGraph.ConnectedComponent, Γ'.compEdges K)
-      (Σ K : Γ'.toLinkGraph.ConnectedComponent, V(K.1)) ℤ :=
+      (Σ K : Γ'.toLinkGraph.ConnectedComponent, V(K.val)) ℤ :=
     ((Γ'.incidenceMatrix τ')ᵀ).submatrix Γ'.compEdgeSigmaEquiv Γ'.compVertexSigmaEquiv
   have hM_eq : (((Γ'.incidenceMatrix τ')ᵀ).minorGcd).natAbs = M.minorGcd.natAbs := by
     rw [Matrix.minorGcd_submatrix_equiv]
   have hblock : ∀ ⦃K₁ K₂ : Γ'.toLinkGraph.ConnectedComponent⦄
-      (a : Γ'.compEdges K₁) (b : V(K₂.1)), K₁ ≠ K₂ → M ⟨K₁, a⟩ ⟨K₂, b⟩ = 0 := by
+      (a : Γ'.compEdges K₁) (b : V(K₂.val)), K₁ ≠ K₂ → M ⟨K₁, a⟩ ⟨K₂, b⟩ = 0 := by
     intro K₁ K₂ a b hne
-    change Γ'.incidenceCol τ' a.1 b.1 = 0
+    change Γ'.incidenceCol τ' a.val b.val = 0
     refine Γ'.incidenceCol_eq_zero_of_not_isIncident τ' fun hinc ↦ hne ?_
-    exact Graph.ConnectedComponent.eq_of_mem_of_mem (a.2 b.1 hinc) b.2
+    exact Graph.ConnectedComponent.eq_of_mem_of_mem (a.property b.val hinc) b.property
   have hprod := Matrix.natAbs_minorGcd_sigma_block M hblock
   have hdiag : ∀ K : Γ'.toLinkGraph.ConnectedComponent,
       (M.submatrix (fun a ↦ ⟨K, a⟩) (fun b ↦ ⟨K, b⟩)).minorGcd.natAbs =
         2 ^ ((if (Γ'.induceComponent K).IsSignedPseudoTree then 1 else 0) +
           (if (Γ'.induceComponent K).IsLoopTree then 1 else 0)) := fun K ↦ by
     have hsubK : M.submatrix (fun a ↦ ⟨K, a⟩) (fun b ↦ ⟨K, b⟩) =
-        ((Γ'.induceComponent K).incidenceMatrix (fun a ↦ τ' a.1))ᵀ := by
+        ((Γ'.induceComponent K).incidenceMatrix (fun a ↦ τ' a.val))ᵀ := by
       ext a b
       exact (induceComponent_incidenceCol Γ' K τ' a b).symm
     rw [hsubK]
     rcases (isSignedPseudoForest_def Γ').mp hPF K with hT | hH | hL | hP
-    · have hm := (isSignedTree_minorGcd_transpose hT (fun a ↦ τ' a.1)).1
+    · have hm := (isSignedTree_minorGcd_transpose hT (fun a ↦ τ' a.val)).1
       have hnP : ¬ (Γ'.induceComponent K).IsSignedPseudoTree := fun hp ↦ by
         obtain ⟨C, hC, _⟩ := hp.2.2.2.1
         obtain ⟨u, _, p, hpC, _⟩ := Graph.isCircle_iff_exists_isCycle.mp hC
@@ -1026,7 +1033,7 @@ theorem pseudoForest_minorGcd_natAbs {V E : Type*} [Fintype V] [DecidableEq V] [
         obtain ⟨e₀, he₀, _⟩ := hl.2.2.2
         exact hT.2.2.2 ⟨e₀, he₀⟩
       simp [hm, hnP, hnL]
-    · have hm := (isHalfedgeTree_minorGcd_transpose hH (fun a ↦ τ' a.1)).2
+    · have hm := (isHalfedgeTree_minorGcd_transpose hH (fun a ↦ τ' a.val)).2
       have hnP : ¬ (Γ'.induceComponent K).IsSignedPseudoTree := fun hp ↦ by
         obtain ⟨e₀, he₀, _⟩ := hH.2.2.1
         exact hp.2.1 ⟨e₀, he₀⟩
@@ -1034,12 +1041,12 @@ theorem pseudoForest_minorGcd_natAbs {V E : Type*} [Fintype V] [DecidableEq V] [
         obtain ⟨e₀, he₀, _⟩ := hl.2.2.2
         exact hH.2.2.2 ⟨e₀, he₀⟩
       simp [hm, hnP, hnL]
-    · have hm := (isLoopTree_minorGcd_transpose hL (fun a ↦ τ' a.1)).2
+    · have hm := (isLoopTree_minorGcd_transpose hL (fun a ↦ τ' a.val)).2
       have hnP : ¬ (Γ'.induceComponent K).IsSignedPseudoTree := fun hp ↦ by
         obtain ⟨e₀, he₀, _⟩ := hL.2.2.2
         exact hp.2.2.1 ⟨e₀, he₀⟩
       simp [hm, hL, hnP]
-    · have hm := (isSignedPseudoTree_minorGcd_transpose hP (fun a ↦ τ' a.1)).2.1
+    · have hm := (isSignedPseudoTree_minorGcd_transpose hP (fun a ↦ τ' a.val)).2.1
       have hnL : ¬ (Γ'.induceComponent K).IsLoopTree := fun hl ↦ by
         obtain ⟨e₀, he₀, _⟩ := hl.2.2.2
         exact hP.2.2.1 ⟨e₀, he₀⟩
@@ -1068,7 +1075,7 @@ theorem pseudoForest_minorGcd_natAbs {V E : Type*} [Fintype V] [DecidableEq V] [
   have hnn := Matrix.minorGcd_nonneg (Γ'.incidenceMatrix τ')ᵀ
   have hliZ : LinearIndependent ℤ (Γ'.incidenceMatrix τ')ᵀ.row :=
     Matrix.minorGcd_pos_iff.mp (by omega)
-  have hcol_eq : ∀ (e : ↥(F : Set E)) (v : V), Γ'.incidenceCol τ' e v = Γ.incidenceCol τ e.1 v :=
+  have hcol_eq : ∀ (e : ↥(F : Set E)) (v : V), Γ'.incidenceCol τ' e v = Γ.incidenceCol τ e.val v :=
     fun e v ↦ incidenceCol_eq_of_edge_eq (Γ₁ := Γ') (Γ₂ := Γ) rfl rfl v
   have hliQ : LinearIndependent ℚ (((Γ'.incidenceMatrix τ')ᵀ).map (algebraMap ℤ ℚ)).row :=
     Matrix.linearIndependent_map_algebraMap_row_iff.mpr hliZ
@@ -1077,10 +1084,10 @@ theorem pseudoForest_minorGcd_natAbs {V E : Type*} [Fintype V] [DecidableEq V] [
   refine ⟨hmgcd, ?_, ?_⟩
   · convert hliQ using 1
     ext e v
-    exact (hcol_eq e v ▸ rfl : (Γ.incidenceCol τ e.1 v : ℚ) = (Γ'.incidenceCol τ' e v : ℚ))
+    exact (hcol_eq e v ▸ rfl : (Γ.incidenceCol τ e.val v : ℚ) = (Γ'.incidenceCol τ' e v : ℚ))
   · convert hliR using 1
     ext e v
-    exact (hcol_eq e v ▸ rfl : (Γ.incidenceCol τ e.1 v : ℝ) = (Γ'.incidenceCol τ' e v : ℝ))
+    exact (hcol_eq e v ▸ rfl : (Γ.incidenceCol τ e.val v : ℝ) = (Γ'.incidenceCol τ' e v : ℝ))
 
 end ComponentDeterminants
 

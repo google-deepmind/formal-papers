@@ -30,6 +30,11 @@ idyll not arising from any commutative Krasner hyperring.
   `Band.isEmpty_signSubbandRat_bandEquiv_hyperringBand`,
   `Band.isEmpty_signSubbandRat_bandEquiv_hyperfieldBand`,
   `Band.exists_idyll_not_bandEquiv_hyperringBand`
+
+## References
+
+* Toshiro Hiranouchi, *Krasner Completions of Filtered Bands*, arXiv:2609.00820 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 universe u v w
@@ -688,7 +693,7 @@ theorem isEmpty_bandEquiv_hyperringBand_of_add_notMem (S : Subband R) {a b : S}
 theorem isEmpty_bandEquiv_hyperringBand_of_add_notMem' (S : Subband R) {a b : S}
     (hab : (a : R) + (b : R) ∉ S) (H : Type w) [CommKrasnerHyperring H] :
     IsEmpty (S ≃ᵇ HyperringBand H) :=
-  isEmpty_bandEquiv_hyperringBand_of_add_notMem S (fun c hc ↦ hab (hc ▸ c.2)) H
+  isEmpty_bandEquiv_hyperringBand_of_add_notMem S (fun c hc ↦ hab (hc ▸ c.property)) H
 
 /-- Over any commutative ring `R` in which `(2 : R) ≠ 0` and `(3 : R) ≠ 0`, the three-element
 idyll `Band.pmOneSubband R = {0, 1, -1}` is not isomorphic as a band to `HyperringBand H` for any

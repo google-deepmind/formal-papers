@@ -64,6 +64,12 @@ classification of linear congruential generators (LCGs) on $\mathbb{Z}/m\mathbb{
   `ZMod.unitOfCoprime_inv_eq_pow_sub_two_of_prime`, `ZMod.isFullPeriodLCG_two_pow_iff`,
   `ZMod.isFullPeriodLCG_two_pow_64_pcg`, `ZMod.pow_sub_two_ne_inv_eight`: totient inverse
   formulas, power-of-two criterion, 64-bit PCG witness, and sharpness counterexamples.
+
+## References
+
+* Emil Løvbak, Frédéric Blondeel, Adam Lee, Lander Vanroye, Andreas Van Barel, et al.,
+  *Reversible random number generation for adjoint Monte Carlo simulation of the heat equation*,
+  arXiv:2302.02778 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

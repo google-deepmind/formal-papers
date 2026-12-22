@@ -37,6 +37,12 @@ associated Volterra uniqueness corollaries:
 * `MeasureTheory.eqOn_zero_of_smul_add_posConvolution_eq_zero`
 * `MeasureTheory.eqOn_zero_of_mul_add_posConvolution_eq_zero`
 * `MeasureTheory.ae_eq_zero_of_posConvolution_ae_eq_zero_of_contDiffOn`
+
+## References
+
+* Domingos Djinja, Sergei Silvestrov, Alex Behakanira Tumwesigye, *Volterra integral operators
+  and general linear integral operators representing polynomial covariance type commutation
+  relations on $L_p$ spaces*, arXiv:2305.13603 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,10 +95,10 @@ private lemma conv_four_reassoc {F G F₁ G₁ : ℝ → ℝ} {MG MG₁ : ℝ}
   have hassoc : ∀ x y z : ℝ, (mul ℝ ℝ) ((mul ℝ ℝ) x y) z = (mul ℝ ℝ) x ((mul ℝ ℝ) y z) := mul_assoc
   rw [convolution_assoc_of_integrable_of_ae_norm_le (mul ℝ ℝ) (mul ℝ ℝ) (mul ℝ ℝ) (mul ℝ ℝ) hassoc
       hF₁ hG (hF.integrable_convolution (mul ℝ ℝ) hG₁).aestronglyMeasurable
-      (.of_forall fun x ↦ TauCeti.norm_integral_kernel_smul_sub_le hF hbG₁ x),
+      (.of_forall fun x ↦ TauCeti.norm_integral_kernel_smul_sub_le hF (.of_forall fun _ ↦ hbG₁ _)),
     convolution_assoc_of_integrable_of_ae_norm_le (mul ℝ ℝ) (mul ℝ ℝ) (mul ℝ ℝ) (mul ℝ ℝ) hassoc
       hF₁ hG₁ (hF.integrable_convolution (mul ℝ ℝ) hG).aestronglyMeasurable
-      (.of_forall fun x ↦ TauCeti.norm_integral_kernel_smul_sub_le hF hbG x),
+      (.of_forall fun x ↦ TauCeti.norm_integral_kernel_smul_sub_le hF (.of_forall fun _ ↦ hbG _)),
     ← convolution_assoc_of_integrable_of_ae_norm_le (mul ℝ ℝ) (mul ℝ ℝ) (mul ℝ ℝ) (mul ℝ ℝ) hassoc
       hG hF hG₁.aestronglyMeasurable (.of_forall hbG₁),
     convolution_symm (mul ℝ ℝ) flip_mul (f := G) (f' := F),
@@ -392,7 +398,7 @@ private lemma continuousOn_and_posConv_primitives_eq_zero {T : ℝ} {f g : ℝ �
       hJB (t - s) ⟨sub_nonneg.mpr hs_u.2, (sub_le_self t hs_u.1).trans ht.2⟩]
   have hJB_bdd : ∀ x, ‖(J ⋆[mul ℝ ℝ, volume] B) x‖ ≤ (∫ u, ‖B u‖) * 1 := fun x ↦ by
     rw [convolution_symm (mul ℝ ℝ) flip_mul]
-    exact TauCeti.norm_integral_kernel_smul_sub_le hB_int hJ_bdd x
+    exact TauCeti.norm_integral_kernel_smul_sub_le hB_int (.of_forall fun _ ↦ hJ_bdd _)
   have h_assoc : (J ⋆[mul ℝ ℝ, volume] A) ⋆[mul ℝ ℝ, volume] (J ⋆[mul ℝ ℝ, volume] B) =
       J ⋆[mul ℝ ℝ, volume] (J ⋆[mul ℝ ℝ, volume] (A ⋆[mul ℝ ℝ, volume] B)) := by
     have hassoc : ∀ x y z : ℝ, (mul ℝ ℝ) ((mul ℝ ℝ) x y) z = (mul ℝ ℝ) x ((mul ℝ ℝ) y z) :=

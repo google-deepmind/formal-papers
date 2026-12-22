@@ -38,6 +38,8 @@ polynomial inequalities:
 * G. Mastroianni and G. V. Milovanović, *Interpolation Processes: Basic Theory and Applications*,
   Springer, 2008.
 * A. Zygmund, *Trigonometric Series*, 3rd ed., Cambridge University Press, 2002.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,8 +309,8 @@ theorem eval_cos_mem_trigPolySubspace (P : ℝ[X]) :
   refine ⟨Q, Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
     (AddCircle.trigPolySubspace_mono (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)) (hpow_mem i)),
     fun θ ↦ ?_⟩
-  simp only [Q, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-    ContinuousMap.coe_pow, Pi.pow_apply, smul_eq_mul]
+  simp only [Q, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
+    FunLike.coe_pow, Pi.pow_apply, smul_eq_mul]
   have hcos1 : ∀ i : ℕ, (AddCircle.trigCosine (2 * Real.pi) 1 (θ : AddCircle (2 * Real.pi))) ^ i =
       ((Real.cos θ ^ i : ℝ) : ℂ) := fun i ↦ by
     rw [AddCircle.trigCosine_coe, Nat.cast_one, mul_one,
@@ -330,11 +332,11 @@ theorem trigPolySubspace_comp_add (N : ℕ) (c : ℝ) {Q : C(AddCircle (2 * Real
   induction hQ using Submodule.span_induction with
   | mem f hf =>
     rcases hf with ⟨k, hk, rfl⟩; rw [Finset.mem_coe, Finset.mem_Icc] at hk
-    have hcomp : (fourier (T := 2 * Real.pi) k).comp shift =
-        fourier (T := 2 * Real.pi) k (c : AddCircle (2 * Real.pi)) •
-          fourier (T := 2 * Real.pi) k := by
+    have hcomp : (AddCircle.fourier (T := 2 * Real.pi) k).comp shift =
+        AddCircle.fourier (T := 2 * Real.pi) k (c : AddCircle (2 * Real.pi)) •
+          AddCircle.fourier (T := 2 * Real.pi) k := by
       ext x
-      simp only [ContinuousMap.comp_apply, shift, ContinuousMap.coe_mk, ContinuousMap.smul_apply,
+      simp only [ContinuousMap.comp_apply, shift, ContinuousMap.coe_mk, smul_apply,
         smul_eq_mul]
       rw [← TauCeti.fourierAddChar_apply, AddChar.map_add_eq_mul,
         TauCeti.fourierAddChar_apply, TauCeti.fourierAddChar_apply, mul_comm]

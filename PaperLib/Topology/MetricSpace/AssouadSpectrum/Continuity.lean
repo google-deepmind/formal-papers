@@ -63,7 +63,7 @@ private lemma externalCoveringNumber_union_le' {X : Type*} [PseudoMetricSpace X]
     have : Nonempty { s : Set X // IsCover r W s } := ⟨C', hC'_cov⟩
     obtain ⟨C, hC⟩ :=
       ENat.exists_eq_iInf (fun C : { s : Set X // IsCover r W s } ↦ (C : Set X).encard)
-    exact ⟨C, C.2, by rw [hC]; simp_rw [iInf_subtype]; rfl⟩
+    exact ⟨C, C.property, by rw [hC]; simp_rw [iInf_subtype]; rfl⟩
   obtain ⟨C₁, hC₁, hc₁⟩ := hex hU; obtain ⟨C₂, hC₂, hc₂⟩ := hex hV
   have hcov : IsCover r (U ∪ V) (C₁ ∪ C₂) := by
     rw [isCover_iff_subset_iUnion_closedBall] at hC₁ hC₂ ⊢
@@ -604,8 +604,8 @@ theorem upperAssouadSpectrum_eq_iSup_assouadSpectrum [IsDoubling X] {θ : ℝ}
     have hex_k : ∀ k : Fin m, ∃ C : ℝ≥0, HasAssouadSpectrumScaling C (ψ k) t A := fun k ↦ by
       obtain ⟨s', hs', C', hC'⟩ := exists_hasAssouadSpectrumScaling_of_assouadSpectrum_lt <|
         (le_iSup₂ (f := fun φ (_ : φ ∈ Ioc 0 θ) ↦ assouadSpectrum φ A) (ψ k)
-          (hψ_mem k k.2)).trans_lt hSt
-      exact ⟨C', hC'.mono_exp ⟨(hψ_mem k k.2).1, (hψ_mem k k.2).2.trans_lt hθ.2⟩
+          (hψ_mem k k.isLt)).trans_lt hSt
+      exact ⟨C', hC'.mono_exp ⟨(hψ_mem k k.isLt).1, (hψ_mem k k.isLt).2.trans_lt hθ.2⟩
         (by exact_mod_cast hs'.le)⟩
     classical
     choose C_k hC_k using hex_k
@@ -664,9 +664,9 @@ theorem upperAssouadSpectrum_eq_iSup_assouadSpectrum [IsDoubling X] {θ : ℝ}
     have hr_ge_ψ : R ^ (ψ k)⁻¹ ≤ r := by
       rw [← hR_φ, ← NNReal.coe_le_coe, NNReal.coe_rpow, NNReal.coe_rpow]
       exact Real.rpow_le_rpow_of_exponent_ge (NNReal.coe_pos.mpr hR0) hR1
-        (inv_anti₀ (hψ_mem k k.2).1 hψk_le)
+        (inv_anti₀ (hψ_mem k k.isLt).1 hψk_le)
     have hpow_le : (R / R ^ (ψ k)⁻¹ : ℝ≥0) ^ (t : ℝ) ≤ (R / r : ℝ≥0) ^ (u : ℝ) := by
-      have hψ_mem' : ψ k ∈ Ioo (0 : ℝ) 1 := ⟨(hψ_mem k k.2).1, (hψ_mem k k.2).2.trans_lt hθ.2⟩
+      have hψ_mem' : ψ k ∈ Ioo (0 : ℝ) 1 := ⟨(hψ_mem k k.isLt).1, (hψ_mem k k.isLt).2.trans_lt hθ.2⟩
       have hφ_mem' : φ ∈ Ioo (0 : ℝ) 1 := ⟨hφ₀_pos.trans hφ_gt, hφ_le.trans_lt hθ.2⟩
       rw [← hR_φ, rpow_scale_ratio_eq hψ_mem' hφ_mem' hR0, ← NNReal.rpow_mul]
       refine NNReal.rpow_le_rpow_of_exponent_le
@@ -729,7 +729,7 @@ private lemma exists_iter_cover_of_internal_scaling {A : Set X} {C s : ℝ≥0} 
     have hstep : ∀ a : hD₀_fin.toFinset, ∃ E : Set X, E ⊆ A ∧ E.Finite ∧
         IsCover (R₁ ^ (θ⁻¹ ^ m)) (A ∩ closedBall (a : X) R₁) E ∧
         (E.encard : ℝ≥0∞) ≤ ↑(C ^ m * (R₁ / R₁ ^ (θ⁻¹ ^ m)) ^ (s : ℝ)) :=
-      fun a ↦ ih (hD₀_sub (hD₀_fin.mem_toFinset.mp a.2)).1 hR₁0 hR₁1
+      fun a ↦ ih (hD₀_sub (hD₀_fin.mem_toFinset.mp a.property)).1 hR₁0 hR₁1
     classical
     choose E hE_sub hE_fin hE_cov hE_card using hstep
     have hrad_eq : R₁ ^ (θ⁻¹ ^ m) = R ^ (θ⁻¹ ^ (m + 1)) := by
@@ -976,7 +976,7 @@ theorem exists_scale_uniform_upperAssouadSpectrum_closedBall_bound [IsDoubling X
   let θi : ℕ → ℝ := fun i ↦ ((i + 1 : ℕ) : ℝ) * step
   have hθi_Icc : ∀ i : Fin m, θi i ∈ Icc (0 : ℝ) β := fun i ↦ ⟨by dsimp [θi]; positivity, by
     dsimp [θi, step]
-    have hi : ((i + 1 : ℕ) : ℝ) ≤ m := by exact_mod_cast Nat.succ_le_of_lt i.2
+    have hi : ((i + 1 : ℕ) : ℝ) ≤ m := by exact_mod_cast Nat.succ_le_of_lt i.isLt
     rw [mul_div_assoc', div_le_iff₀ (Nat.cast_pos.mpr hm_pos)]
     exact (mul_le_mul_of_nonneg_right hi hβ.1.le).trans_eq (mul_comm _ _)⟩
   have hθi_mem : ∀ i : Fin m, θi i ∈ Ioo (0 : ℝ) 1 := fun i ↦

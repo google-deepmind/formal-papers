@@ -57,6 +57,12 @@ evaluates $\widetilde{\pi}$ only on proposals accepted by $K_1$:
 * `ProbabilityTheory.continuumWitnessTargetDensity`,
   `ProbabilityTheory.continuum_delayedAcceptanceKernel_witness`,
   `ProbabilityTheory.not_isReversible_delayedAcceptanceKernel_dirac_zero_density`.
+
+## References
+
+* Sohail Reddy, *Hierarchical Gaussian Random Fields for Multilevel Markov Chain Monte Carlo:
+  Coupling Stochastic Partial Differential Equation and The Karhunen-Loève Decomposition*,
+  arXiv:2503.13830 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

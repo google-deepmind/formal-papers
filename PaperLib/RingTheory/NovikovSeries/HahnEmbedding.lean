@@ -1,7 +1,7 @@
 module
 
-public import PaperLib.RingTheory.HahnSeries.Closure
 public import PaperLib.RingTheory.HahnSeries.PClosed
+public import PaperLib.RingTheory.HahnSeries.SlopeNormalization
 public import PaperLib.RingTheory.NovikovSeries.Henselian
 public import PaperLib.RingTheory.NovikovSeries.ValuationRing
 public import TauCeti.RingTheory.NovikovSeries.Field
@@ -59,6 +59,11 @@ degree, and Krasner topological incompleteness of `AlgebraicClosure (minNovikovF
   `HahnSeries.isAlgClosed_of_isAlgClosed_of_divisibleBy`,
   `HahnSeries.isAlgClosed_iff_isAlgClosed_and_divisibleBy`,
   `TauCeti.NovikovSeries.isAlgClosed_maxNovikovField_iff`
+
+## References
+
+* Mohammed Abouzaid, Yohsuke Imagi, *Nearby Special Lagrangians*, arXiv:2112.10385 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -504,17 +509,17 @@ private theorem exists_finset_pow_coeff_eq {x : R⟦Γ⟧} (n : ℕ) :
 coefficients under `frobenius R p` and the order-embedding `p • · : Γ →+ Γ`. -/
 theorem pow_char_eq_embDomain_map {p : ℕ} [hp : Fact p.Prime] [CharP R p] (x : R⟦Γ⟧) :
     x ^ p = embDomainRingHom (nsmulAddMonoidHom (α := Γ) p)
-      (fun _ _ h ↦ nsmul_injective_of_ne_zero hp.out.ne_zero h)
-      (fun _ _ ↦ (nsmul_strictMono_of_pos hp.out.pos).le_iff_le)
+      (nsmul_right_strictMono hp.out.ne_zero).injective
+      (fun _ _ ↦ (nsmul_right_strictMono hp.out.ne_zero).le_iff_le)
       (x.map (frobenius R p)) := by
   classical
   have hC_inj : Function.Injective (C : R →+* R⟦Γ⟧) := fun r s hrs ↦ by
     simpa using congrArg (fun z : R⟦Γ⟧ ↦ z.coeff 0) hrs
   have : CharP R⟦Γ⟧ p := charP_of_injective_ringHom hC_inj p
   have hinj : Function.Injective (nsmulAddMonoidHom (α := Γ) p) :=
-    fun _ _ h ↦ nsmul_injective_of_ne_zero hp.out.ne_zero h
+    (nsmul_right_strictMono hp.out.ne_zero).injective
   have hrel : ∀ a b : Γ, nsmulAddMonoidHom p a ≤ nsmulAddMonoidHom p b ↔ a ≤ b :=
-    fun _ _ ↦ (nsmul_strictMono_of_pos hp.out.pos).le_iff_le
+    fun _ _ ↦ (nsmul_right_strictMono hp.out.ne_zero).le_iff_le
   let e : Γ ↪o Γ := ⟨⟨nsmulAddMonoidHom (α := Γ) p, hinj⟩, hrel _ _⟩
   let f : R⟦Γ⟧ →+* R⟦Γ⟧ := embDomainRingHom (nsmulAddMonoidHom (α := Γ) p) hinj hrel
   have hf_apply : ∀ z : R⟦Γ⟧, f z = embDomain e z := fun _ ↦ rfl
@@ -561,8 +566,8 @@ theorem pow_char_eq_embDomain_map {p : ℕ} [hp : Fact p.Prime] [CharP R p] (x :
 theorem coeff_pow_char_nsmul {p : ℕ} [hp : Fact p.Prime] [CharP R p] (x : R⟦Γ⟧) (γ : Γ) :
     (x ^ p).coeff (p • γ) = (x.coeff γ) ^ p := by
   let e : Γ ↪o Γ := ⟨⟨nsmulAddMonoidHom (α := Γ) p,
-    fun _ _ h ↦ nsmul_injective_of_ne_zero hp.out.ne_zero h⟩,
-    (nsmul_strictMono_of_pos hp.out.pos).le_iff_le⟩
+    (nsmul_right_strictMono hp.out.ne_zero).injective⟩,
+    (nsmul_right_strictMono hp.out.ne_zero).le_iff_le⟩
   rw [pow_char_eq_embDomain_map]
   change (embDomain e (x.map (frobenius R p))).coeff (e γ) = (x.coeff γ) ^ p
   rw [embDomain_coeff, map_coeff, frobenius_def]
@@ -583,7 +588,7 @@ variable {Γ K : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid �
 /-- **Perfectness of Hahn series fields in arbitrary characteristic.** If `K` is a perfect field and
 `Γ` is a `ℕ`-divisible linearly ordered additive commutative group, then `K⟦Γ⟧` is a perfect
 field. -/
-instance instPerfectField [PerfectField K] [DivisibleBy Γ ℕ] : PerfectField K⟦Γ⟧ := by
+instance instPerfectField [PerfectField K] [IsDivisibleBy Γ ℕ] : PerfectField K⟦Γ⟧ := by
   obtain ⟨p, hchar⟩ := ExpChar.exists K
   rcases hchar with _ | hp_prime
   · have : CharZero K⟦Γ⟧ := charZero_of_injective_algebraMap (algebraMap K K⟦Γ⟧).injective
@@ -603,10 +608,11 @@ instance instPerfectField [PerfectField K] [DivisibleBy Γ ℕ] : PerfectField K
               rwa [Function.mem_support, map_ne_zero_iff _ (frobeniusEquiv K p).symm.injective,
                 ← mem_support] at hn
             obtain ⟨φ, hφ⟩ := x.isPWO_support.exists_monotone_subseq hmem
-            exact ⟨φ, fun i j hij ↦ (nsmul_strictMono_of_pos hp_prime.pos).le_iff_le.mp (hφ hij)⟩ }
+            exact ⟨φ, fun i j hij ↦
+              (nsmul_right_strictMono hp_prime.ne_zero).le_iff_le.mp (hφ hij)⟩ }
       refine ⟨y, ?_⟩
       ext g
-      obtain ⟨γ, rfl⟩ := DivisibleBy.surjective_smul Γ ℕ hp_prime.ne_zero g
+      obtain ⟨γ, rfl⟩ := IsDivisibleBy.surjective_smul Γ ℕ hp_prime.ne_zero g
       change (y ^ p).coeff (p • γ) = x.coeff (p • γ)
       rw [coeff_pow_char_nsmul]
       exact (frobeniusEquiv K p).apply_symm_apply (x.coeff (p • γ))
@@ -639,7 +645,7 @@ theorem finrank_eq_one_of_immediate {L : Type*} [Field L] [Algebra K⟦Γ⟧ L]
 
 /-- Over an algebraically closed field `K` and a `ℕ`-divisible linearly ordered abelian group `Γ`,
 every finite field extension `L / K⟦Γ⟧` (in any characteristic) has degree `1`. -/
-theorem finrank_eq_one_of_isAlgClosed_of_divisibleBy [IsAlgClosed K] [DivisibleBy Γ ℕ]
+theorem finrank_eq_one_of_isAlgClosed_of_divisibleBy [IsAlgClosed K] [IsDivisibleBy Γ ℕ]
     (L : Type*) [Field L] [Algebra K⟦Γ⟧ L] [FiniteDimensional K⟦Γ⟧ L] :
     Module.finrank K⟦Γ⟧ L = 1 := by
   let O_L := (HahnSeries.valuation Γ K).valuationSubring.algebraicExtension L
@@ -658,9 +664,9 @@ theorem finrank_eq_one_of_isAlgClosed_of_divisibleBy [IsAlgClosed K] [DivisibleB
       (Algebra.linearMap K (IsLocalRing.ResidueField O_L)) hbij).symm).trans (Module.finrank_self K)
   have he : H.index = 1 := by
     have hcop : ∀ n : ℕ, n.Coprime 2 → ∀ g : Γ, ∃ h : Γ, n • h = g := fun n hn g ↦
-      DivisibleBy.surjective_smul Γ ℕ (by rintro rfl; simp at hn) g
+      IsDivisibleBy.surjective_smul Γ ℕ (by rintro rfl; simp at hn) g
     have hcop3 : ∀ n : ℕ, n.Coprime 3 → ∀ g : Γ, ∃ h : Γ, n • h = g := fun n hn g ↦
-      DivisibleBy.surjective_smul Γ ℕ (by rintro rfl; simp at hn) g
+      IsDivisibleBy.surjective_smul Γ ℕ (by rintro rfl; simp at hn) g
     have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
     obtain ⟨k₂, hk₂⟩ := exists_ramification_eq_pow (Γ := Γ) (K := K) (L := L) (p := 2) hcop
@@ -675,7 +681,7 @@ theorem finrank_eq_one_of_isAlgClosed_of_divisibleBy [IsAlgClosed K] [DivisibleB
 /-- **Mac Lane--Ostrowski--Kaplansky algebraic closure theorem in arbitrary characteristic
 (upward direction).** If `K` is algebraically closed (of any characteristic) and `Γ` is a
 `ℕ`-divisible linearly ordered abelian group, then `K⟦Γ⟧` is algebraically closed. -/
-theorem isAlgClosed_of_isAlgClosed_of_divisibleBy [IsAlgClosed K] [DivisibleBy Γ ℕ] :
+theorem isAlgClosed_of_isAlgClosed_of_divisibleBy [IsAlgClosed K] [IsDivisibleBy Γ ℕ] :
     IsAlgClosed K⟦Γ⟧ := by
   refine IsAlgClosed.of_finiteDimensional_imp_finrank_eq_one (k := K⟦Γ⟧) ?_
   intro L _ _ _
@@ -686,10 +692,10 @@ characteristic.** For any field `K` (of characteristic `0` or prime characterist
 linearly ordered additive commutative group `Γ`, `K⟦Γ⟧` is algebraically closed if and only if
 `K` is algebraically closed and `Γ` is divisible by `ℕ`. -/
 theorem isAlgClosed_iff_isAlgClosed_and_divisibleBy :
-    IsAlgClosed K⟦Γ⟧ ↔ IsAlgClosed K ∧ Nonempty (DivisibleBy Γ ℕ) :=
+    IsAlgClosed K⟦Γ⟧ ↔ IsAlgClosed K ∧ IsDivisibleBy Γ ℕ :=
   ⟨fun _ ↦ ⟨isAlgClosed_of_isAlgClosed_hahnSeries (Γ := Γ) (K := K),
-      nonempty_divisibleBy_of_isAlgClosed_hahnSeries (Γ := Γ) (K := K)⟩,
-   fun ⟨_, ⟨_⟩⟩ ↦ isAlgClosed_of_isAlgClosed_of_divisibleBy⟩
+      isDivisibleBy_of_isAlgClosed_hahnSeries (Γ := Γ) (K := K)⟩,
+   fun ⟨_, _⟩ ↦ isAlgClosed_of_isAlgClosed_of_divisibleBy⟩
 
 end ImmediateAndAlgClosed
 
@@ -703,7 +709,7 @@ section NovikovPerfectAndMaxClosure
 `H` is a `ℕ`-divisible abelian group, and `N : H →+ ℝ` is injective, then `NovikovSeries K H N`
 (equipped with `fieldOfInjective hN`) is a perfect field. -/
 theorem perfectField_of_injective {K H : Type*} [Field K] [PerfectField K] [AddCommGroup H]
-    [DivisibleBy H ℕ] {N : H →+ ℝ} (hN : Function.Injective N) :
+    [IsDivisibleBy H ℕ] {N : H →+ ℝ} (hN : Function.Injective N) :
     @PerfectField (NovikovSeries K H N) (fieldOfInjective hN) := by
   let _ : Field (NovikovSeries K H N) := fieldOfInjective hN
   obtain ⟨p, hchar⟩ := ExpChar.exists K
@@ -722,7 +728,7 @@ theorem perfectField_of_injective {K H : Type*} [Field K] [PerfectField K] [AddC
       simp only [nsmulAddMonoidHom_apply, map_nsmul, nsmul_eq_mul] at hN_eq
       exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hp_prime.ne_zero) hN_eq
     have hsurj_smul : Function.Surjective (nsmulAddMonoidHom (α := H) p) :=
-      DivisibleBy.surjective_smul H ℕ hp_prime.ne_zero
+      IsDivisibleBy.surjective_smul H ℕ hp_prime.ne_zero
     have hresc : ∃ c > 0, ∀ h : H, N (nsmulAddMonoidHom p h) = c * N h :=
       ⟨p, Nat.cast_pos.mpr hp_prime.pos, fun h ↦ by simp [nsmul_eq_mul]⟩
     let φ : NovikovSeries K H N →+* NovikovSeries K H N :=
@@ -756,25 +762,16 @@ theorem perfectField_of_injective {K H : Type*} [Field K] [PerfectField K] [AddC
       exact ⟨y, hpow_eq y⟩
     exact PerfectRing.toPerfectField (NovikovSeries K H N) p
 
-/-- Standard `ℕ`-divisibility of `ℝ` under `(· / ↑n)`. -/
-@[instance_reducible]
-def realDivisibleByNat : DivisibleBy ℝ ℕ where
-  div x n := x / (n : ℝ)
-  div_zero _ := by simp
-  div_cancel _ {n} hn := by rw [nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn)]
-
 /-- Over any perfect field `K`, the minimal Novikov field `minNovikovField K` is perfect. -/
 instance instPerfectFieldMinNovikovField (K : Type*) [Field K] [PerfectField K] :
-    PerfectField (minNovikovField K) := by
-  let _ : DivisibleBy ℝ ℕ := realDivisibleByNat
-  exact perfectField_of_injective Function.injective_id
+    PerfectField (minNovikovField K) :=
+  perfectField_of_injective Function.injective_id
 
 /-- Over any perfect field `K`, the maximal Novikov field `maxNovikovField K = HahnSeries ℝ K` is
 perfect. -/
 instance instPerfectFieldMaxNovikovField (K : Type*) [Field K] [PerfectField K] :
-    PerfectField (maxNovikovField K) := by
-  let _ : DivisibleBy ℝ ℕ := realDivisibleByNat
-  exact HahnSeries.instPerfectField
+    PerfectField (maxNovikovField K) :=
+  HahnSeries.instPerfectField
 
 /-- **Arbitrary-characteristic algebraic closure criterion for `maxNovikovField K`.** For any field
 `K` (of characteristic `0` or prime characteristic `p`), `maxNovikovField K` (`Λ^max_K = K⟦ℝ⟧`) is
@@ -782,8 +779,7 @@ algebraically closed if and only if `K` is algebraically closed. -/
 @[simp, grind =]
 theorem isAlgClosed_maxNovikovField_iff (K : Type*) [Field K] :
     IsAlgClosed (maxNovikovField K) ↔ IsAlgClosed K :=
-  HahnSeries.isAlgClosed_iff_isAlgClosed_and_divisibleBy.trans
-    (and_iff_left ⟨realDivisibleByNat⟩)
+  HahnSeries.isAlgClosed_iff_isAlgClosed_and_divisibleBy.trans (and_iff_left inferInstance)
 
 /-- Nontrivial witness: `maxNovikovField (AlgebraicClosure (ZMod 2))` is algebraically closed in
 characteristic `2`. -/

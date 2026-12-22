@@ -31,6 +31,11 @@ trees.
 - **Conjugate binary generating-function parameters**: `ProbabilityTheory.conjBinaryProb`,
   `ProbabilityTheory.conjBinaryProb_mul_one_sub`, `ProbabilityTheory.markedGenParam`,
   `ProbabilityTheory.markedGenParam_mem_Ioo`.
+
+## References
+
+* Céline Bonnet, Hélène Leman, *Site frequency spectrum of a rescued population under rare
+  resistant mutations*, arXiv:2303.04069 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

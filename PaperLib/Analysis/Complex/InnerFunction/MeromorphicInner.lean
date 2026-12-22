@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Complex.InnerFunction.Conservativity
 public import PaperLib.Analysis.Complex.WolffDenjoy
 
 import PaperLib.Analysis.Complex.Fuchsian.FunnelAnnulus
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 import Mathlib.Analysis.PSeries

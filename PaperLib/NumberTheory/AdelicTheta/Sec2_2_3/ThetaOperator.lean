@@ -13,7 +13,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.Algebra.Module.ZLattice.Summable
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Pi
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 
 /-!
@@ -86,20 +87,21 @@ variable (K : Type*) [Field K] [NumberField K]
 bijectively onto `mixedEmbedding.idealLattice K I`. -/
 def idealEquivIdealLattice (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     (I : FractionalIdeal (𝓞 K)⁰ K) ≃ idealLattice K I where
-  toFun x := ⟨mixedEmbedding K x.1, (mixedEmbedding.mem_idealLattice K I).mpr ⟨x.1, x.2, rfl⟩⟩
+  toFun x := ⟨mixedEmbedding K x.val,
+      (mixedEmbedding.mem_idealLattice K I).mpr ⟨x.val, x.property, rfl⟩⟩
   invFun y :=
-    ⟨((mixedEmbedding.mem_idealLattice K I).mp y.2).choose,
-      ((mixedEmbedding.mem_idealLattice K I).mp y.2).choose_spec.1⟩
+    ⟨((mixedEmbedding.mem_idealLattice K I).mp y.property).choose,
+      ((mixedEmbedding.mem_idealLattice K I).mp y.property).choose_spec.1⟩
   left_inv x := Subtype.ext <| mixedEmbedding_injective K
     ((mixedEmbedding.mem_idealLattice K I).mp
-      ((mixedEmbedding.mem_idealLattice K I).mpr ⟨x.1, x.2, rfl⟩)).choose_spec.2
-  right_inv y := Subtype.ext ((mixedEmbedding.mem_idealLattice K I).mp y.2).choose_spec.2
+      ((mixedEmbedding.mem_idealLattice K I).mpr ⟨x.val, x.property, rfl⟩)).choose_spec.2
+  right_inv y := Subtype.ext ((mixedEmbedding.mem_idealLattice K I).mp y.property).choose_spec.2
 
 @[simp]
 theorem coe_idealEquivIdealLattice (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     (x : (I : FractionalIdeal (𝓞 K)⁰ K)) :
     ((idealEquivIdealLattice K I x : idealLattice K I) : mixedSpace K) =
-      mixedEmbedding K x.1 := by
+      mixedEmbedding K x.val := by
   unfold idealEquivIdealLattice
   rfl
 
@@ -216,22 +218,22 @@ theorem tsum_field_eq_zero_add_tsum_units {E : Type*} [NormedAddCommGroup E]
   have h1 := hφ.tsum_eq_add_tsum_ite 0
   rw [h1]
   congr 1
-  have hsub : (∑' n : K, if n = 0 then 0 else φ n) = ∑' ξ : {x : K // x ≠ 0}, φ ξ.1 := by
+  have hsub : (∑' n : K, if n = 0 then 0 else φ n) = ∑' ξ : {x : K // x ≠ 0}, φ ξ.val := by
     rw [← tsum_subtype_eq_of_support_subset (s := {x : K | x ≠ 0})
       (f := fun x ↦ if x = 0 then 0 else φ x)]
     · refine tsum_congr fun x ↦ ?_
-      exact ite_eq_right_iff.mpr fun h0 ↦ (x.2 h0).elim
+      exact ite_eq_right_iff.mpr fun h0 ↦ (x.property h0).elim
     · intro x hx
       simp only [Function.mem_support, ne_eq] at hx
       intro h0
       exact hx (by simp [h0])
   rw [hsub]
   let eU : Kˣ ≃ {x : K // x ≠ 0} :=
-    { toFun := fun u ↦ ⟨u.1, u.ne_zero⟩
-      invFun := fun x ↦ Units.mk0 x.1 x.2
+    { toFun := fun u ↦ ⟨u.val, u.ne_zero⟩
+      invFun := fun x ↦ Units.mk0 x.val x.property
       left_inv := fun u ↦ Units.ext rfl
       right_inv := fun x ↦ Subtype.ext rfl }
-  exact (eU.tsum_eq fun x ↦ φ x.1).symm
+  exact (eU.tsum_eq fun x ↦ φ x.val).symm
 
 /-! ### Part 2: Continuity of `Ψ_K(f)(g, x)` and definition of `Φ_K : 𝒮(𝔸_K) → C(C_K, ℂ)` -/
 
@@ -286,8 +288,8 @@ private lemma continuousAt_tsum_pureTensor_indicator_coset (f_inf : 𝓢(mixedSp
     (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp
       (continuous_fst.comp Units.continuous_coe_inv)
   let Wf : Set (IdeleGroup (𝓞 K) K) :=
-    {g | (g₀⁻¹ * g : IdeleGroup (𝓞 K) K).1.2 ∈ integralAdeles (𝓞 K) K ∧
-      ((g₀⁻¹ * g)⁻¹ : IdeleGroup (𝓞 K) K).1.2 ∈ integralAdeles (𝓞 K) K}
+    {g | (g₀⁻¹ * g : IdeleGroup (𝓞 K) K).val.2 ∈ integralAdeles (𝓞 K) K ∧
+      ((g₀⁻¹ * g)⁻¹ : IdeleGroup (𝓞 K) K).val.2 ∈ integralAdeles (𝓞 K) K}
   have hWf_open : IsOpen Wf := by
     have h1 : Continuous fun g : IdeleGroup (𝓞 K) K ↦ ((g₀⁻¹ * g : IdeleGroup (𝓞 K) K) : 𝔸[K]).2 :=
       continuous_snd.comp (Units.continuous_val.comp (continuous_const.mul continuous_id))
@@ -554,7 +556,7 @@ theorem continuous_adelicThetaLift {f : 𝔸[K] → ℂ} (hf : f ∈ adelicSchwa
 /-- **Global adelic `θ`-function** `Φ_K(f) ∈ C(C_K, ℂ)` for `f ∈ adelicSchwartz K`, obtained by
 descending `g' ↦ ∑' ξ : Kˣ, f (ξ * g')` along the quotient `𝕀_K → C_K = 𝕀_K / Kˣ`. -/
 def adelicTheta (f : adelicSchwartz K) : C(IdeleClassGroup (𝓞 K) K, ℂ) where
-  toFun := Quotient.lift (adelicThetaLift K f.1) fun g₁ g₂ hrel ↦ by
+  toFun := Quotient.lift (adelicThetaLift K f.val) fun g₁ g₂ hrel ↦ by
     have hmem : g₁⁻¹ * g₂ ∈ IdeleGroup.principalSubgroup (𝓞 K) K :=
       (QuotientGroup.leftRel_apply).mp hrel
     obtain ⟨u, hu⟩ := hmem
@@ -563,24 +565,24 @@ def adelicTheta (f : adelicSchwartz K) : C(IdeleClassGroup (𝓞 K) K, ℂ) wher
     rw [hg₂, adelicThetaLift_mul_unitEmbedding]
   continuous_toFun := by
     refine (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr ?_
-    exact continuous_adelicThetaLift K f.2
+    exact continuous_adelicThetaLift K f.property
 
 /-- Evaluation of `adelicTheta K f` on the idele class of an idele `g : 𝕀_K`. -/
 @[simp]
 theorem adelicTheta_mk (f : adelicSchwartz K) (g : IdeleGroup (𝓞 K) K) :
     adelicTheta K f (g : IdeleClassGroup (𝓞 K) K) =
-      ∑' ξ : Kˣ, f.1 (algebraMap K 𝔸[K] (ξ : K) * (g : 𝔸[K])) := by
-  change adelicThetaLift K f.1 g = _
-  exact adelicThetaLift_eq_tsum K f.1 g
+      ∑' ξ : Kˣ, f.val (algebraMap K 𝔸[K] (ξ : K) * (g : 𝔸[K])) := by
+  change adelicThetaLift K f.val g = _
+  exact adelicThetaLift_eq_tsum K f.val g
 
 /-- Additivity of `adelicTheta K`. -/
 theorem adelicTheta_add (f₁ f₂ : adelicSchwartz K) :
     adelicTheta K (f₁ + f₂) = adelicTheta K f₁ + adelicTheta K f₂ := by
   ext c
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
-  simp only [adelicTheta_mk, ContinuousMap.add_apply, Submodule.coe_add, Pi.add_apply]
-  have h1 := summable_adelicSchwartz_units_mul_add K f₁.2 g 0
-  have h2 := summable_adelicSchwartz_units_mul_add K f₂.2 g 0
+  simp only [adelicTheta_mk, _root_.add_apply, Submodule.coe_add, Pi.add_apply]
+  have h1 := summable_adelicSchwartz_units_mul_add K f₁.property g 0
+  have h2 := summable_adelicSchwartz_units_mul_add K f₂.property g 0
   simp only [add_zero] at h1 h2
   exact h1.tsum_add h2
 
@@ -589,7 +591,7 @@ theorem adelicTheta_smul (c : ℂ) (f : adelicSchwartz K) :
     adelicTheta K (c • f) = c • adelicTheta K f := by
   ext x
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  simp only [adelicTheta_mk, ContinuousMap.smul_apply, Submodule.coe_smul, Pi.smul_apply,
+  simp only [adelicTheta_mk, _root_.smul_apply, Submodule.coe_smul, Pi.smul_apply,
     smul_eq_mul]
   exact tsum_mul_left
 
@@ -608,12 +610,12 @@ theorem adelicThetaLinearMap_apply (f : adelicSchwartz K) :
 /-- The full global adelic `Θ`-function `Θ_K(f)(g) = ∑' ξ : K, f (ξ * g') = f 0 + Φ_K(f)(g)`
 as a continuous function on `C_K`. -/
 def adelicThetaFull (f : adelicSchwartz K) : C(IdeleClassGroup (𝓞 K) K, ℂ) :=
-  ContinuousMap.const _ (f.1 0) + adelicTheta K f
+  ContinuousMap.const _ (f.val 0) + adelicTheta K f
 
 /-- `Θ_K(f)(g) = f 0 + Φ_K(f)(g)` on `C_K`. -/
 theorem adelicThetaFull_eq_add_adelicTheta (f : adelicSchwartz K)
     (c : IdeleClassGroup (𝓞 K) K) :
-    adelicThetaFull K f c = f.1 0 + adelicTheta K f c := by
+    adelicThetaFull K f c = f.val 0 + adelicTheta K f c := by
   unfold adelicThetaFull
   rfl
 
@@ -621,9 +623,9 @@ theorem adelicThetaFull_eq_add_adelicTheta (f : adelicSchwartz K)
 `Θ_K(f)([g]) = ∑' ξ : K, f (ξ * g)`. -/
 theorem adelicThetaFull_mk (f : adelicSchwartz K) (g : IdeleGroup (𝓞 K) K) :
     adelicThetaFull K f (g : IdeleClassGroup (𝓞 K) K) =
-      ∑' ξ : K, f.1 (algebraMap K 𝔸[K] ξ * (g : 𝔸[K])) := by
+      ∑' ξ : K, f.val (algebraMap K 𝔸[K] ξ * (g : 𝔸[K])) := by
   rw [adelicThetaFull_eq_add_adelicTheta, adelicTheta_mk]
-  have hsum := summable_adelicSchwartz_mul_add K f.2 g 0
+  have hsum := summable_adelicSchwartz_mul_add K f.property g 0
   simp only [add_zero] at hsum
   have hsplit := tsum_field_eq_zero_add_tsum_units K hsum
   simpa using hsplit.symm
@@ -675,7 +677,7 @@ private lemma adelicPoissonSummation_pureTensor_indicator_coset
     rw [← tsum_subtype_eq_of_support_subset (s := (I : Set K))]
     · rw [← (idealEquivIdealLattice K I).tsum_eq]
       refine tsum_congr fun x ↦ ?_
-      rw [Set.indicator_of_mem x.2, coe_idealEquivIdealLattice]
+      rw [Set.indicator_of_mem x.property, coe_idealEquivIdealLattice]
     · intro x hx
       by_contra hnot
       exact hx (Set.indicator_of_notMem hnot _)
@@ -691,10 +693,10 @@ private lemma adelicPoissonSummation_pureTensor_indicator_coset
       simp [ZLattice.mem_comap]
     rwa [this] at hm'
   let eDual : (J : FractionalIdeal (𝓞 K)⁰ K) ≃ mixedDual K (idealLattice K I) :=
-    { toFun := fun η ↦ ⟨traceToEuclidean K (mixedEmbedding K η.1), by
+    { toFun := fun η ↦ ⟨traceToEuclidean K (mixedEmbedding K η.val), by
         rw [mixedDual_idealLattice hJ]
-        exact ⟨mixedEmbedding K η.1,
-          (mixedEmbedding.mem_idealLattice K J).mpr ⟨η.1, η.2, rfl⟩, rfl⟩⟩
+        exact ⟨mixedEmbedding K η.val,
+          (mixedEmbedding.mem_idealLattice K J).mpr ⟨η.val, η.property, rfl⟩, rfl⟩⟩
       invFun := fun m ↦ (idealEquivIdealLattice K J).symm ⟨_, hinv_mem m⟩
       left_inv := fun η ↦ by
         apply (idealEquivIdealLattice K J).injective
@@ -705,7 +707,7 @@ private lemma adelicPoissonSummation_pureTensor_indicator_coset
         apply Subtype.ext
         change traceToEuclidean K (mixedEmbedding K _) = (m : mixedSpace K)
         have h1 : mixedEmbedding K ((idealEquivIdealLattice K J).symm
-            ⟨(traceToEuclidean K).symm (m : mixedSpace K), hinv_mem m⟩).1 =
+            ⟨(traceToEuclidean K).symm (m : mixedSpace K), hinv_mem m⟩).val =
             (traceToEuclidean K).symm (m : mixedSpace K) := by
           rw [← coe_idealEquivIdealLattice K J, Equiv.apply_symm_apply]
         rw [h1, ContinuousLinearEquiv.apply_symm_apply] }
@@ -718,7 +720,7 @@ private lemma adelicPoissonSummation_pureTensor_indicator_coset
     rw [h1, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
     have hIpos : (0 : ℝ) < FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) := by
       have hne := FractionalIdeal.absNorm_eq_zero_iff.not.mpr I.ne_zero
-      exact_mod_cast lt_of_le_of_ne (FractionalIdeal.absNorm_nonneg I.1) (Ne.symm hne)
+      exact_mod_cast lt_of_le_of_ne (FractionalIdeal.absNorm_nonneg I.val) (Ne.symm hne)
     have hDpos : (0 : ℝ) < Real.sqrt ((discr K).natAbs : ℝ) :=
       Real.sqrt_pos.mpr (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero K)))
     have hreal : ((FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
@@ -768,7 +770,7 @@ private lemma adelicPoissonSummation_pureTensor_indicator_coset
   simp_rw [hrhs_term]
   rw [← tsum_subtype_eq_of_support_subset (s := (J : Set K))]
   · refine tsum_congr fun η ↦ ?_
-    rw [Set.indicator_of_mem η.2]
+    rw [Set.indicator_of_mem η.property]
     rfl
   · intro x hx
     by_contra hnot
@@ -858,12 +860,12 @@ theorem adelicRiemannRoch_full (f : adelicSchwartz K) (c : IdeleClassGroup (𝓞
       (((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * adelicThetaFull K (adelicFourier K f) c⁻¹ := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
   rw [← QuotientGroup.mk_inv, adelicThetaFull_mk, adelicThetaFull_mk, ideleClassNorm_mk]
-  have hpois := adelicPoissonSummation K (dilate_mem_adelicSchwartz K f.2 g)
-  have hlhs : (∑' ξ : K, f.1 (algebraMap K 𝔸[K] ξ * (g : 𝔸[K]))) =
-      ∑' ξ : K, f.1 ((g : 𝔸[K]) * algebraMap K 𝔸[K] ξ) :=
+  have hpois := adelicPoissonSummation K (dilate_mem_adelicSchwartz K f.property g)
+  have hlhs : (∑' ξ : K, f.val (algebraMap K 𝔸[K] ξ * (g : 𝔸[K]))) =
+      ∑' ξ : K, f.val ((g : 𝔸[K]) * algebraMap K 𝔸[K] ξ) :=
     tsum_congr fun ξ ↦ by rw [mul_comm]
   rw [hlhs, hpois]
-  simp_rw [adelicFourierFun_dilate K f.2 g, tsum_mul_left, coe_adelicFourier]
+  simp_rw [adelicFourierFun_dilate K f.property g, tsum_mul_left, coe_adelicFourier]
   congr 1
   refine tsum_congr fun η ↦ ?_
   rw [mul_comm]
@@ -874,7 +876,7 @@ for every `f ∈ adelicSchwartz K` and every idele class `c ∈ C_K`,
 theorem adelicRiemannRoch (f : adelicSchwartz K) (c : IdeleClassGroup (𝓞 K) K) :
     adelicTheta K f c =
       (((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * adelicTheta K (adelicFourier K f) c⁻¹ +
-      (((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).1 0 - f.1 0 := by
+      (((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).val 0 - f.val 0 := by
   have h := adelicRiemannRoch_full K f c
   rw [adelicThetaFull_eq_add_adelicTheta, adelicThetaFull_eq_add_adelicTheta] at h
   linear_combination h

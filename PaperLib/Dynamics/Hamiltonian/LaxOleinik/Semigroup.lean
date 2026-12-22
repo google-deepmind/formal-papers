@@ -661,15 +661,15 @@ theorem contractingWith_discountedLaxOleinikLp {L : ((ι → ℝ) × (ι → ℝ
     (hL_per : ∀ v : ι → ℝ, IsZPeriodic (fun q ↦ L (q, v)))
     (δ : ℝ) {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ < 1) :
     ContractingWith ⟨θ, hθ0⟩ (discountedLaxOleinikLp hL_cont hL_bdd hL_per δ θ) := by
-  refine ⟨Subtype.mk_lt_mk.mpr hθ1, LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_⟩
+  refine ⟨Nonneg.mk_lt_mk.mpr hθ1, LipschitzWith.of_dist_le_mul fun w₁ w₂ ↦ ?_⟩
   rw [dist_eq_norm, dist_eq_norm]
   refine lp.norm_le_of_forall_le (mul_nonneg hθ0 (norm_nonneg _)) fun x ↦ ?_
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, discountedLaxOleinikLp_apply,
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, discountedLaxOleinikLp_apply,
     discountedLaxOleinikLp_apply]
   refine abs_backwardLaxOleinik_sub_le hL_cont hL_bdd
     (bddBelow_range_mul_lp hθ0 w₁) (fun y ↦ ?_) x
   have hy : |w₁ y - w₂ y| ≤ ‖w₁ - w₂‖ := by
-    simpa only [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs] using
+    simpa only [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs] using
       lp.norm_apply_le_norm ENNReal.top_ne_zero (w₁ - w₂) y
   calc
     |θ * w₁ y - θ * w₂ y| = θ * |w₁ y - w₂ y| := by rw [← mul_sub, abs_mul, abs_of_nonneg hθ0]

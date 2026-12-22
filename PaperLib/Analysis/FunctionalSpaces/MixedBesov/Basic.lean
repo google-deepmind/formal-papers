@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 public import TauCeti.Analysis.Fourier.Torus.Smooth
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -13,8 +13,10 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.Fourier.Fejer
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Periodic Mixed Besov Spaces on the Unit Torus
@@ -33,6 +35,11 @@ Periodic Besov spaces with dominating mixed smoothness $S^r_{p,q} B(\mathbb{T}^d
    C(\mathbb{T}^d)$
    for $r > 1/p$ (`mixedBesov_continuous_embedding`), smooth/constant witnesses, and the lacunary
    cosine counterexample (`lacunaryCosine`, `not_memMixedBesov_lacunaryCosine`).
+
+## References
+
+* Bernd Käßemodel, Tino Ullrich, *Quantum integration in Besov spaces with mixed smoothness*,
+  arXiv:2610.17204 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,8 +268,8 @@ theorem mixedDyadicBlock_zero (φ : ℕ → ℝ → ℝ) (j : Fin d → ℕ) :
 theorem mixedDyadicBlock_add (φ : ℕ → ℝ → ℝ) (j : Fin d → ℕ)
     {f g : UnitAddTorus (Fin d) → ℂ} (hf : Integrable f volume) (hg : Integrable g volume) :
     mixedDyadicBlock φ j (f + g) = mixedDyadicBlock φ j f + mixedDyadicBlock φ j g := by
-  ext x; simp only [mixedDyadicBlock_apply, Pi.add_apply, mFourierCoeff_add hf hg, add_mul,
-    Finset.sum_add_distrib]
+  ext x; simp only [mixedDyadicBlock_apply, Pi.add_apply, mFourierCoeff_add hf hg,
+    add_mul, Finset.sum_add_distrib]
 
 @[simp]
 theorem mixedDyadicBlock_smul (φ : ℕ → ℝ → ℝ) (j : Fin d → ℕ) (c : ℂ)
@@ -467,12 +474,13 @@ section Bernstein
 
 /-- 1D Fejér kernel on `UnitAddCircle`: `F_N(t) = N⁻¹ * ‖∑_{m < N} e_m(t)‖²` (`0` at `N = 0`). -/
 def unitFejerKernel (N : ℕ) (t : UnitAddCircle) : ℝ :=
-  if N = 0 then 0 else (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, fourier (m : ℤ) t‖ ^ 2
+  if N = 0 then 0 else (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) t‖ ^ 2
 
 /-- Definitional unfolding of `UnitAddTorus.unitFejerKernel`. -/
 theorem unitFejerKernel_def (N : ℕ) (t : UnitAddCircle) :
     unitFejerKernel N t =
-      if N = 0 then 0 else (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, fourier (m : ℤ) t‖ ^ 2 := by rfl
+      if N = 0 then 0 else (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) t‖ ^ 2 := by
+        rfl
 
 /-- Nonnegativity of `unitFejerKernel`. -/
 theorem unitFejerKernel_nonneg (N : ℕ) (t : UnitAddCircle) : 0 ≤ unitFejerKernel N t := by
@@ -482,9 +490,10 @@ theorem unitFejerKernel_nonneg (N : ℕ) (t : UnitAddCircle) : 0 ≤ unitFejerKe
 theorem unitFejerKernel_le (N : ℕ) (t : UnitAddCircle) : unitFejerKernel N t ≤ N := by
   rw [unitFejerKernel_def]; split_ifs with hN
   · simp [hN]
-  · have hsum : ‖∑ m ∈ Finset.range N, fourier (m : ℤ) t‖ ≤ N := (norm_sum_le _ _).trans (by simp)
-    have hsq : ‖∑ m ∈ Finset.range N, fourier (m : ℤ) t‖ ^ 2 ≤ (N : ℝ) ^ 2 := by
-      nlinarith [norm_nonneg (∑ m ∈ Finset.range N, fourier (m : ℤ) t)]
+  · have hsum : ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) t‖ ≤ N :=
+    (norm_sum_le _ _).trans (by simp)
+    have hsq : ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) t‖ ^ 2 ≤ (N : ℝ) ^ 2 := by
+      nlinarith [norm_nonneg (∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) t)]
     have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
     exact (mul_le_mul_of_nonneg_left hsq (by positivity)).trans_eq (by field_simp [hNp.ne'])
 
@@ -492,98 +501,42 @@ theorem unitFejerKernel_le (N : ℕ) (t : UnitAddCircle) : unitFejerKernel N t �
 @[fun_prop]
 theorem continuous_unitFejerKernel (N : ℕ) : Continuous (unitFejerKernel N) := by
   rw [show unitFejerKernel N = fun t ↦
-    if N = 0 then 0 else (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, fourier (m : ℤ) t‖ ^ 2 from
+    if N = 0 then 0 else (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) t‖ ^ 2 from
     funext (unitFejerKernel_def N)]; split_ifs <;> fun_prop
+
+private lemma unitFejerKernel_eq_fejerKernel (N : ℕ) (t : UnitAddCircle) :
+    unitFejerKernel N t = TauCeti.fejerKernel N t := by
+  rw [unitFejerKernel_def, TauCeti.fejerKernel_def]
+  split_ifs with hN
+  · simp [hN]
+  · rfl
 
 /-- Exact Fourier coefficients of `unitFejerKernel N` for `1 ≤ N`. -/
 theorem fourierCoeff_unitFejerKernel {N : ℕ} (hN : 1 ≤ N) (k : ℤ) :
-    fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel N t : ℂ)) k =
+    AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel N t : ℂ)) k =
       ((max (1 - |(k : ℝ)| / N) 0 : ℝ) : ℂ) := by
+  simp_rw [unitFejerKernel_eq_fejerKernel]
+  rw [TauCeti.fourierCoeff_fejerKernel N k]
   have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr (by omega)
-  have hexp (t : UnitAddCircle) : (unitFejerKernel N t : ℂ) =
-      ((N : ℂ)⁻¹) * ∑ m ∈ Finset.range N, ∑ l ∈ Finset.range N, fourier ((m : ℤ) - l) t := by
-    rw [unitFejerKernel_def, ite_eq_right (by omega : N ≠ 0), Complex.ofReal_mul,
-      Complex.ofReal_inv, Complex.ofReal_natCast, Complex.ofReal_pow, ← Complex.mul_conj',
-      map_sum, Finset.sum_mul]
-    congr 1; refine Finset.sum_congr rfl fun m _ ↦ ?_; rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun l _ ↦ by rw [← fourier_neg, sub_eq_add_neg, fourier_add]
-  have hortho (r : ℤ) :
-      ∫ t : UnitAddCircle, fourier (-k) t • fourier r t ∂AddCircle.haarAddCircle =
-        if r = k then (1 : ℂ) else 0 := by
-    have h := orthonormal_iff_ite.mp (orthonormal_fourier (T := 1)) k r
-    rw [ContinuousMap.inner_toLp] at h
-    have h' : ∫ x : UnitAddCircle, fourier r x * conj (fourier k x) ∂AddCircle.haarAddCircle =
-        if k = r then (1 : ℂ) else 0 := by simpa [RCLike.inner_apply] using h
-    rw [show (fun t : UnitAddCircle ↦ fourier r t * conj (fourier k t)) =
-      fun t ↦ fourier (-k) t • fourier r t from
-      funext fun t ↦ by rw [← fourier_neg, smul_eq_mul, mul_comm]] at h'
-    rw [h']; by_cases hkr : k = r <;> simp [hkr, Ne.symm]
-  have hfc : fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel N t : ℂ)) k =
-      ((N : ℂ)⁻¹) * ∑ m ∈ Finset.range N, ∑ l ∈ Finset.range N,
-        if (m : ℤ) - l = k then (1 : ℂ) else 0 := by
-    simp only [fourierCoeff, hexp, smul_eq_mul]
-    rw [show (fun t : UnitAddCircle ↦ fourier (-k) t * ((N : ℂ)⁻¹ *
-          ∑ m ∈ Finset.range N, ∑ l ∈ Finset.range N, fourier ((m : ℤ) - l) t)) =
-        fun t ↦ (N : ℂ)⁻¹ * ∑ m ∈ Finset.range N,
-          fourier (-k) t • ∑ l ∈ Finset.range N, fourier ((m : ℤ) - l) t from
-      funext fun t ↦ by simp only [smul_eq_mul, ← Finset.mul_sum]; ring, integral_const_mul,
-      integral_finsetSum (s := Finset.range N) (f := fun (m : ℕ) (t : UnitAddCircle) ↦
-        fourier (-k) t • ∑ l ∈ Finset.range N, fourier ((m : ℤ) - l) t)
-        (fun _ _ ↦ cont_int (by fun_prop))]
-    congr 1; refine Finset.sum_congr rfl fun m _ ↦ ?_; simp_rw [Finset.smul_sum]
-    rw [integral_finsetSum (s := Finset.range N) (f := fun (l : ℕ) (t : UnitAddCircle) ↦
-        fourier (-k) t • fourier ((m : ℤ) - l) t) (fun _ _ ↦ cont_int (by fun_prop))]
-    exact Finset.sum_congr rfl fun l _ ↦ hortho ((m : ℤ) - l)
-  rw [hfc]
-  have hcount :
-      (∑ m ∈ Finset.range N, ∑ l ∈ Finset.range N, if (m : ℤ) - l = k then (1 : ℂ) else 0) =
-        ((if k.natAbs < N then N - k.natAbs else 0 : ℕ) : ℂ) := by
-    split_ifs with hk
-    · have hinner (m : ℕ) (_ : m ∈ Finset.range N) :
-          (∑ l ∈ Finset.range N, if (m : ℤ) - l = k then (1 : ℂ) else 0) =
-            if 0 ≤ (m : ℤ) - k ∧ (m : ℤ) - k < N then 1 else 0 := by
-        split_ifs with hcond
-        · rw [Finset.sum_eq_single ((m : ℤ) - k).toNat]
-          · simp [Int.toNat_of_nonneg hcond.1]
-          · intro l _ hne; exact ite_eq_right fun heq ↦ hne (by omega)
-          · intro hnot; exact absurd (Finset.mem_range.2 (by omega)) hnot
-        · exact Finset.sum_eq_zero fun l hl ↦ ite_eq_right fun heq ↦ hcond
-            ⟨by have := Finset.mem_range.1 hl; omega, by have := Finset.mem_range.1 hl; omega⟩
-      rw [Finset.sum_congr rfl hinner, Finset.sum_boole]; congr 1
-      by_cases hk0 : 0 ≤ k
-      · rw [show (Finset.range N).filter (fun m : ℕ ↦ 0 ≤ (m : ℤ) - k ∧ (m : ℤ) - k < N) =
-            Finset.Ico k.natAbs N by
-          ext m; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega,
-          Nat.card_Ico]
-      · rw [show (Finset.range N).filter (fun m : ℕ ↦ 0 ≤ (m : ℤ) - k ∧ (m : ℤ) - k < N) =
-            Finset.range (N - k.natAbs) by
-          ext m; simp only [Finset.mem_filter, Finset.mem_range]; omega, Finset.card_range]
-    · simp only [Nat.cast_zero]
-      exact Finset.sum_eq_zero fun m hm ↦ Finset.sum_eq_zero fun l hl ↦
-        ite_eq_right (by have := Finset.mem_range.1 hm; have := Finset.mem_range.1 hl; omega)
-  rw [hcount]; split_ifs with hk
-  · have hreal : (N : ℝ)⁻¹ * ((N - k.natAbs : ℕ) : ℝ) = max (1 - |(k : ℝ)| / N) 0 := by
-      have hle : |(k : ℝ)| / N ≤ 1 := by
-        rw [div_le_one hNp, ← Int.cast_abs, ← Nat.cast_natAbs]; exact_mod_cast hk.le
-      rw [max_eq_left (sub_nonneg.mpr hle), Nat.cast_sub hk.le, Nat.cast_natAbs, Int.cast_abs]
-      field_simp [hNp.ne']
-    rw [← hreal]; push_cast; rfl
+  suffices h : ((N - k.natAbs : ℕ) : ℝ) / (N : ℝ) = max (1 - |(k : ℝ)| / N) 0 by
+    simpa using congrArg Complex.ofReal h
+  by_cases hk : k.natAbs < N
+  · have hle : |(k : ℝ)| / N ≤ 1 := by
+      rw [div_le_one hNp, ← Int.cast_abs, ← Nat.cast_natAbs]; exact_mod_cast hk.le
+    rw [max_eq_left (sub_nonneg.mpr hle), Nat.cast_sub hk.le, Nat.cast_natAbs, Int.cast_abs]
+    field_simp [hNp.ne']
   · have hge : 1 ≤ |(k : ℝ)| / N := by
       rw [one_le_div hNp, ← Int.cast_abs, ← Nat.cast_natAbs]; exact_mod_cast (not_lt.mp hk)
-    rw [max_eq_right (sub_nonpos.mpr hge)]; simp
+    rw [max_eq_right (sub_nonpos.mpr hge), Nat.sub_eq_zero_of_le (not_lt.mp hk)]
+    simp
 
 /-- The Fejér kernel has unit integral over `UnitAddCircle` for `1 ≤ N`. -/
 theorem integral_unitFejerKernel {N : ℕ} (hN : 1 ≤ N) :
     ∫ t : UnitAddCircle, unitFejerKernel N t = 1 := by
-  have h0 := fourierCoeff_unitFejerKernel hN 0
-  simp only [Int.cast_zero, abs_zero, zero_div, sub_zero, max_eq_left zero_le_one,
-    Complex.ofReal_one, fourierCoeff, neg_zero, fourier_zero, one_smul] at h0
-  rw [show AddCircle.haarAddCircle = (volume : Measure UnitAddCircle) by
-    simp [AddCircle.volume_eq_smul_haarAddCircle]] at h0
-  have hcomm := Complex.ofRealCLM.integral_comp_comm
-    (cont_int (μ := volume) (continuous_unitFejerKernel N))
-  simp only [Complex.ofRealCLM_apply] at hcomm
-  exact Complex.ofReal_injective (hcomm.symm.trans h0)
+  simp_rw [unitFejerKernel_eq_fejerKernel]
+  rw [show (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle by
+    simp [AddCircle.volume_eq_smul_haarAddCircle]]
+  exact TauCeti.integral_fejerKernel N (by omega)
 
 /-- 1D de la Vallée Poussin kernel on `UnitAddCircle`: `V_N = 2 F_{2(N+1)} - F_{N+1}`. -/
 def unitVPKernel (N : ℕ) (t : UnitAddCircle) : ℝ :=
@@ -602,17 +555,17 @@ theorem continuous_unitVPKernel (N : ℕ) : Continuous (unitVPKernel N) := by
 
 /-- The de la Vallée Poussin kernel reproduces all Fourier modes with `|k| ≤ N + 1`. -/
 theorem fourierCoeff_unitVPKernel_eq_one {N : ℕ} {k : ℤ} (hk : |(k : ℝ)| ≤ (N + 1 : ℝ)) :
-    fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) k = 1 := by
-  have hfc : fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) k =
-      2 * fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel (2 * (N + 1)) t : ℂ)) k -
-      fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel (N + 1) t : ℂ)) k := by
-    simp only [fourierCoeff, unitVPKernel_def, Complex.ofReal_sub, Complex.ofReal_mul,
-      Complex.ofReal_ofNat, smul_sub]
-    rw [integral_sub (cont_int (by fun_prop)) (cont_int (by fun_prop))]; congr 1
-    rw [show (fun t : UnitAddCircle ↦
-        fourier (-k) t • ((2 : ℂ) * (unitFejerKernel (2 * (N + 1)) t : ℂ))) =
-        fun t ↦ (2 : ℂ) * (fourier (-k) t • (unitFejerKernel (2 * (N + 1)) t : ℂ)) from
-      funext fun t ↦ by simp [smul_eq_mul]; ring, integral_const_mul]
+    AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) k = 1 := by
+  have hfc : AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) k =
+      2 * AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel (2 * (N + 1)) t : ℂ)) k -
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitFejerKernel (N + 1) t : ℂ)) k := by
+    have h1 : (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) =
+        (fun t ↦ (2 : ℂ) * (unitFejerKernel (2 * (N + 1)) t : ℂ)) +
+          fun t ↦ (-1 : ℂ) * (unitFejerKernel (N + 1) t : ℂ) := by
+      ext t; simp [unitVPKernel_def]; ring
+    rw [h1, AddCircle.fourierCoeff_add (cont_int (by fun_prop)) (cont_int (by fun_prop)),
+      Pi.add_apply, AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_const_mul]
+    ring
   rw [hfc, fourierCoeff_unitFejerKernel (by omega), fourierCoeff_unitFejerKernel (by omega)]
   have hNp : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hle1 : |(k : ℝ)| / ((N : ℝ) + 1) ≤ 1 := (div_le_one hNp).2 hk
@@ -669,30 +622,32 @@ private lemma trigPoly_eq_integral_prodVPKernel {d : ℕ} (j : Fin d → ℕ)
   rw [show (fun y : UnitAddTorus (Fin d) ↦
       (∏ i : Fin d, (unitVPKernel (2 ^ (j i + 1)) (x i - y i) : ℂ)) * (c k * mFourier k y)) =
       fun y ↦ c k * ∏ i : Fin d,
-        ((unitVPKernel (2 ^ (j i + 1)) (x i - y i) : ℂ) * fourier (k i) (y i)) from
+        ((unitVPKernel (2 ^ (j i + 1)) (x i - y i) : ℂ) * AddCircle.fourier (k i) (y i)) from
     funext fun y ↦ by rw [Finset.prod_mul_distrib]; change _ = c k * (_ * mFourier k y); ring,
     integral_const_mul]; congr 1
-  change ∏ i : Fin d, fourier (k i) (x i) = ∫ y : Fin d → UnitAddCircle,
-      ∏ i : Fin d, ((unitVPKernel (2 ^ (j i + 1)) (x i - y i) : ℂ) * fourier (k i) (y i))
+  change ∏ i : Fin d, AddCircle.fourier (k i) (x i) = ∫ y : Fin d → UnitAddCircle,
+      ∏ i : Fin d, ((unitVPKernel (2 ^ (j i + 1)) (x i - y i) : ℂ) * AddCircle.fourier (k i) (y i))
   rw [MeasureTheory.integral_fintype_prod_volume_eq_prod
     (f := fun (i : Fin d) (t : UnitAddCircle) ↦
-      (unitVPKernel (2 ^ (j i + 1)) (x i - t) : ℂ) * fourier (k i) t)]
+      (unitVPKernel (2 ^ (j i + 1)) (x i - t) : ℂ) * AddCircle.fourier (k i) t)]
   refine Finset.prod_congr rfl fun i _ ↦ ?_; symm
   rw [← integral_sub_left_eq_self
-    (fun t : UnitAddCircle ↦ (unitVPKernel (2 ^ (j i + 1)) (x i - t) : ℂ) * fourier (k i) t)
+    (fun t : UnitAddCircle ↦ (unitVPKernel (2 ^ (j i +
+      1)) (x i - t) : ℂ) * AddCircle.fourier (k i) t)
     volume (x i),
     show (fun u : UnitAddCircle ↦
-      (unitVPKernel (2 ^ (j i + 1)) (x i - (x i - u)) : ℂ) * fourier (k i) (x i - u)) =
-      fun u ↦ fourier (k i) (x i) *
-        (fourier (-(k i)) u • (unitVPKernel (2 ^ (j i + 1)) u : ℂ)) from funext fun u ↦ by
-      rw [sub_sub_cancel, fourier_apply, sub_eq_add_neg, zsmul_add, zsmul_neg,
-        AddCircle.toCircle_add, ← neg_zsmul, Circle.coe_mul, ← fourier_apply,
-        ← fourier_apply, smul_eq_mul]; ring,
+      (unitVPKernel (2 ^ (j i + 1)) (x i - (x i - u)) : ℂ) * AddCircle.fourier (k i) (x i - u)) =
+      fun u ↦ AddCircle.fourier (k i) (x i) *
+        (AddCircle.fourier (-(k i)) u • (unitVPKernel (2 ^ (j i + 1)) u : ℂ)) from funext fun u ↦ by
+      rw [sub_sub_cancel, AddCircle.fourier_apply, sub_eq_add_neg, zsmul_add, zsmul_neg,
+        AddCircle.toCircle_add, ← neg_zsmul, Circle.coe_mul, ← AddCircle.fourier_apply,
+        ← AddCircle.fourier_apply, smul_eq_mul]; ring,
     integral_const_mul,
     show (volume : Measure UnitAddCircle) = AddCircle.haarAddCircle by
       simp [AddCircle.volume_eq_smul_haarAddCircle]]
-  change fourier (k i) (x i) *
-      fourierCoeff (fun u : UnitAddCircle ↦ (unitVPKernel (2 ^ (j i + 1)) u : ℂ)) (k i) = _
+  change AddCircle.fourier (k i) (x i) *
+      AddCircle.fourierCoeff (fun u : UnitAddCircle ↦ (unitVPKernel (2 ^ (j i + 1)) u : ℂ)) (k i) =
+        _
   have hki := (mem_mixedFreqBox.1 hk) i
   have h1 : |(k i : ℝ)| ≤ ((2 ^ (j i + 1) : ℕ) : ℝ) :=
     abs_le.2 ⟨by exact_mod_cast hki.1, by exact_mod_cast hki.2⟩
@@ -1348,11 +1303,12 @@ theorem memMixedBesov_of_smooth {φ : ℕ → ℝ → ℝ} (hφ : IsDyadicUnityD
 /-- Lacunary cosine series `∑_{m=0}^∞ 2^{-(m+1)} cos(2π · 2^{m+1} x)` on `UnitAddTorus (Fin 1)`,
 giving a continuous function outside `S^2_{2,2} B(𝕋)` and `H^2_mix(𝕋)`. -/
 def lacunaryCosine (x : UnitAddTorus (Fin 1)) : ℝ :=
-  ∑' m : ℕ, (2 : ℝ) ^ (-(m + 1 : ℤ)) * (fourier ((2 ^ (m + 1) : ℕ) : ℤ) (x 0)).re
+  ∑' m : ℕ, (2 : ℝ) ^ (-(m + 1 : ℤ)) * (AddCircle.fourier ((2 ^ (m + 1) : ℕ) : ℤ) (x 0)).re
 
 /-- Definitional unfolding of `UnitAddTorus.lacunaryCosine`. -/
 theorem lacunaryCosine_def (x : UnitAddTorus (Fin 1)) : lacunaryCosine x =
-    ∑' m : ℕ, (2 : ℝ) ^ (-(m + 1 : ℤ)) * (fourier ((2 ^ (m + 1) : ℕ) : ℤ) (x 0)).re := by rfl
+    ∑' m : ℕ, (2 : ℝ) ^ (-(m + 1 : ℤ)) * (AddCircle.fourier ((2 ^ (m + 1) : ℕ) : ℤ) (x 0)).re := by
+      rfl
 
 private lemma summable_two_zpow_neg_succ : Summable (fun m : ℕ ↦ (2 : ℝ) ^ (-(m + 1 : ℤ))) := by
   have h : (fun m : ℕ ↦ (2 : ℝ) ^ (-(m + 1 : ℤ))) =
@@ -1366,8 +1322,8 @@ private lemma summable_two_zpow_neg_succ : Summable (fun m : ℕ ↦ (2 : ℝ) ^
 theorem continuous_lacunaryCosine : Continuous lacunaryCosine := by
   refine continuous_tsum (fun m ↦ by fun_prop) summable_two_zpow_neg_succ fun m x ↦ ?_
   rw [Real.norm_eq_abs, abs_mul, abs_of_pos (zpow_pos two_pos _)]
-  have hre : |(fourier ((2 ^ (m + 1) : ℕ) : ℤ) (x 0)).re| ≤ 1 :=
-    (Complex.abs_re_le_norm _).trans_eq (by rw [fourier_apply, Circle.norm_coe])
+  have hre : |(AddCircle.fourier ((2 ^ (m + 1) : ℕ) : ℤ) (x 0)).re| ≤ 1 :=
+    (Complex.abs_re_le_norm _).trans_eq (by rw [AddCircle.fourier_apply, Circle.norm_coe])
   nlinarith [zpow_pos (by norm_num : (0 : ℝ) < 2) (-(m + 1 : ℤ))]
 
 /-- `lacunaryCosine` is integrable on `UnitAddTorus (Fin 1)`. -/
@@ -1379,13 +1335,13 @@ theorem mFourierCoeff_lacunaryCosine_pow_two (m : ℕ) :
     mFourierCoeff (fun x : UnitAddTorus (Fin 1) ↦ (lacunaryCosine x : ℂ))
       (fun _ ↦ ((2 ^ (m + 1) : ℕ) : ℤ)) = ((2 : ℝ) ^ (-(m + 2 : ℤ)) : ℂ) := by
   let term : ℕ → C(UnitAddTorus (Fin 1), ℂ) := fun n ↦ ⟨fun x ↦ (((2 : ℝ) ^ (-(n + 1 : ℤ)) *
-    (fourier ((2 ^ (n + 1) : ℕ) : ℤ) (x 0)).re : ℝ) : ℂ), by fun_prop⟩
+    (AddCircle.fourier ((2 ^ (n + 1) : ℕ) : ℤ) (x 0)).re : ℝ) : ℂ), by fun_prop⟩
   have hpt (n : ℕ) (x : UnitAddTorus (Fin 1)) :
-      |(2 : ℝ) ^ (-(n + 1 : ℤ)) * (fourier ((2 ^ (n + 1) : ℕ) : ℤ) (x 0)).re| ≤
+      |(2 : ℝ) ^ (-(n + 1 : ℤ)) * (AddCircle.fourier ((2 ^ (n + 1) : ℕ) : ℤ) (x 0)).re| ≤
         (2 : ℝ) ^ (-(n + 1 : ℤ)) := by
     rw [abs_mul, abs_of_pos (zpow_pos two_pos _)]
-    have hre := (Complex.abs_re_le_norm (fourier ((2 ^ (n + 1) : ℕ) : ℤ) (x 0))).trans_eq
-      (by rw [fourier_apply, Circle.norm_coe])
+    have hre := (Complex.abs_re_le_norm (AddCircle.fourier ((2 ^ (n + 1) : ℕ) : ℤ) (x 0))).trans_eq
+      (by rw [AddCircle.fourier_apply, Circle.norm_coe])
     nlinarith [zpow_pos (by norm_num : (0 : ℝ) < 2) (-(n + 1 : ℤ))]
   have hsum_term : Summable term := Summable.of_norm_bounded summable_two_zpow_neg_succ fun n ↦
     (ContinuousMap.norm_le _ (zpow_pos two_pos _).le).2 fun x ↦ by
@@ -1394,7 +1350,7 @@ theorem mFourierCoeff_lacunaryCosine_pow_two (m : ℕ) :
       ∑' n, term n := by
     ext x
     have hre_has : HasSum (fun n : ℕ ↦ (2 : ℝ) ^ (-(n + 1 : ℤ)) *
-        (fourier ((2 ^ (n + 1) : ℕ) : ℤ) (x 0)).re) (lacunaryCosine x) :=
+        (AddCircle.fourier ((2 ^ (n + 1) : ℕ) : ℤ) (x 0)).re) (lacunaryCosine x) :=
       (Summable.of_norm_bounded summable_two_zpow_neg_succ fun n ↦ hpt n x).hasSum
     exact (Complex.ofRealCLM.hasSum hre_has).unique
       ((ContinuousMap.evalCLM ℂ x).hasSum hsum_term.hasSum)
@@ -1409,7 +1365,7 @@ theorem mFourierCoeff_lacunaryCosine_pow_two (m : ℕ) :
           ⇑(mFourier (fun _ : Fin 1 ↦ -((2 ^ (n + 1) : ℕ) : ℤ)))) := by
       ext x
       simp only [term, ContinuousMap.coe_mk, Pi.smul_apply, Pi.add_apply, smul_eq_mul,
-        mFourier, Fin.prod_univ_one, fourier_neg, Complex.ofReal_mul]
+        mFourier, Fin.prod_univ_one, AddCircle.fourier_neg, Complex.ofReal_mul]
       rw [show ∀ z : ℂ, (z.re : ℂ) = (z + conj z) / 2 from fun z ↦ by
         rw [Complex.add_conj]; push_cast; ring]; push_cast; ring
     rw [hfun, mFourierCoeff_smul,

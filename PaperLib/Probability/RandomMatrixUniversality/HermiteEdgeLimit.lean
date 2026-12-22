@@ -18,7 +18,9 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.MemLp
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Complex
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Seminorm
 
 /-!
 # Soft-Edge Airy Limit of the GUE Hermite Correlation Kernel
@@ -184,7 +186,7 @@ private lemma one_sub_I_mul_pow (n : ℕ) (θ : ℝ) :
       Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       Real.cos_neg, Real.sin_neg, Real.cos_arctan, Real.sin_arctan]
     apply Complex.ext <;> simp [mul_inv_cancel₀ hsp.ne', mul_div_cancel₀ _ hsp.ne']
-  rw [← h1, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+  rw [← h1, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
 
 private lemma integrable_abs_pow_mul_exp_neg_mul_sq (m : ℕ) {b : ℝ} (hb : 0 < b) :
     Integrable (fun t : ℝ ↦ |t| ^ m * Real.exp (-b * t ^ 2)) :=
@@ -728,7 +730,7 @@ private lemma stirling_prefactor_eq {N : ℕ} (hN : 1 ≤ N) :
           Real.exp 1 ^ N by ring,
       Real.sqrt_div (by positivity),
       show Real.sqrt ((Real.exp 1) ^ N) = Real.exp ((N : ℝ) / 2) by
-        rw [← Real.exp_nat_mul, mul_one, Real.sqrt_eq_rpow, ← Real.exp_mul]; congr 1; ring,
+        rw [← Real.exp_natCast_mul, mul_one, Real.sqrt_eq_rpow, ← Real.exp_mul]; congr 1; ring,
       Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
       show Real.sqrt ((N : ℝ) ^ N) = (Real.sqrt (N : ℝ)) ^ N by
         rw [Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_natCast,
@@ -824,7 +826,7 @@ private lemma rescaledHermiteFunc_shifted_eq {N n : ℕ} (hN : 1 ≤ N) (hn : n 
         (c ^ N / (Real.sqrt (N : ℝ)) ^ N) := by
     rw [show shiftExponent N u c = y ^ 2 / 4 + (c ^ 2 / 2 - c * y) + (N : ℝ) / 2 +
         (N : ℝ) * Real.log (c / Real.sqrt (N : ℝ)) by simp only [shiftExponent, y]; ring,
-      Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_nat_mul,
+      Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_natCast_mul,
       Real.exp_log (div_pos hc hsqrtN_pos), div_pow]
   have hpi_ne : Real.sqrt (2 * Real.pi) ≠ 0 := by positivity
   calc _ = ((2 : ℝ) ^ (-(1 : ℝ) / 4) * (N : ℝ) ^ ((1 : ℝ) / 12) *
@@ -978,7 +980,7 @@ theorem exists_exp_bound_rescaledHermiteFunc (a : ℝ) :
           have h2 : u ^ 2 / (4 * (rSixth N) ^ 2) ≤ a ^ 2 / 4 := by
             rw [div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith [sq_nonneg a]
           linarith only [h2, hu, hu0, neg_le_abs a]
-      rw [shiftExponent, halg, hcr]; linarith only [log_rSixth_le hN, hu2]
+      dsimp only [shiftExponent]; rw [halg, hcr]; linarith only [log_rSixth_le hN, hu2]
     calc |rescaledHermiteFunc N n u|
         ≤ (1 / (2 * Real.pi)) * Real.sqrt (2 * 4 * Real.pi) *
             Real.exp (1 / 3 + a ^ 2 / 4 + 7 / 8 * |a| - (1 / 8) * u) := hm.trans (by gcongr)
@@ -1023,7 +1025,7 @@ theorem exists_exp_bound_rescaledHermiteFunc (a : ℝ) :
         rw [← hr6]; simp only [t]; field_simp [hr_pos.ne']; ring
       have hu2 : (1 / 8) * u ≤ u ^ 2 / (8 * (rSixth N) ^ 2) := by
         rw [le_div_iff₀ (by positivity)]; nlinarith [pow_pos hr_pos 2]
-      rw [shiftExponent, halg, hcr]; linarith only [hstep, ht2, hu2]
+      dsimp only [shiftExponent]; rw [halg, hcr]; linarith only [hstep, ht2, hu2]
     have hC_ge : Real.sqrt (2 / Real.pi) ≤ C :=
       le_mul_of_one_le_right (Real.sqrt_nonneg _) (Real.one_le_exp (by positivity))
     calc |rescaledHermiteFunc N n u|

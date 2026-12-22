@@ -27,9 +27,8 @@ spaces.
   homology under binary products over a field.
 - `TauCeti.bettiNumber_prod_eq_sum_antidiagonal`, `TauCeti.bettiNumber_prod`: Künneth Betti-number
   convolution over a field.
-- `TauCeti.bettiNumber_topCatSphere`, `TauCeti.bettiNumber_sphere_of_finrank_eq_succ`,
-  `TauCeti.bettiNumber_sphere`, `TauCeti.bettiNumber_complexProjectiveSpace`: explicit Betti
-  numbers of spheres and complex projective spaces.
+- `TauCeti.bettiNumber_topCatSphere`, `TauCeti.bettiNumber_complexProjectiveSpace`: explicit Betti
+  numbers of `TopCat.sphere` and complex projective spaces.
 -/
 
 @[expose] public section
@@ -353,24 +352,6 @@ theorem bettiNumber_topCatSphere (k : Type u) [DivisionRing k] {d : ℕ} (hd : 0
     bettiNumber k (TopCat.sphere.{u} d) j = if j = 0 ∨ j = d then 1 else 0 := by
   rw [bettiNumber_def, ModuleCat.finrank_singularHomology_sphere, Module.finrank_self]
   by_cases hj0 : j = 0 <;> by_cases hjd : j = d <;> simp_all
-
-/-- Explicit Betti numbers of the unit sphere in a real normed space of dimension $d + 1$ ($d \ge
-1$) over a division ring $k$: $b_j(S(E); k) = 1$ if $j = 0$ or $j = d$, and $0$ otherwise. -/
-theorem bettiNumber_sphere_of_finrank_eq_succ (k : Type u) [DivisionRing k]
-    {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {d : ℕ} (hE : Module.finrank ℝ E = d + 1) (hd : 0 < d) (j : ℕ) :
-    bettiNumber k (Metric.sphere (0 : E) 1) j = if j = 0 ∨ j = d then 1 else 0 := by
-  rw [bettiNumber_def, ModuleCat.finrank_singularHomology_sphere_of_finrank_eq_succ
-    (ModuleCat.of k k) hE j, Module.finrank_self]
-  by_cases hj0 : j = 0 <;> by_cases hjd : j = d <;> simp_all
-
-/-- Explicit rational (and general division-ring) Betti numbers of the standard Euclidean sphere
-$S^d \subset \mathbb{R}^{d+1}$ for $d \ge 1$: $b_j(S^d; k) = 1$ if $j = 0$ or $j = d$, and $0$
-otherwise. -/
-theorem bettiNumber_sphere (k : Type) [DivisionRing k] {d : ℕ} (hd : 0 < d) (j : ℕ) :
-    bettiNumber k (Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1) j =
-      if j = 0 ∨ j = d then 1 else 0 :=
-  bettiNumber_sphere_of_finrank_eq_succ k (by simp) hd j
 
 /-- Explicit Betti numbers of complex projective space $\mathbb{CP}^m$ over a division ring $k$:
 $b_j(\mathbb{CP}^m; k) = 1$ if $j$ is even and $j \le 2m$, and $0$ otherwise. -/

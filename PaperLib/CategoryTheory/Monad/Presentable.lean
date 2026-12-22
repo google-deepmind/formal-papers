@@ -8,7 +8,7 @@ public import Mathlib.CategoryTheory.Presentable.Presheaf
 public import Mathlib.CategoryTheory.Presentable.Type
 public import Mathlib.CategoryTheory.SmallObject.TransfiniteIteration
 
-import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
+import PaperLib.CategoryTheory.Presentable.DiagramCategories
 
 /-!
 # Locally Presentable Eilenberg–Moore Categories and Covariant Functor Categories
@@ -38,11 +38,18 @@ presentability of covariant functor categories `J ⥤ A`.
   `CategoryTheory.isLocallyPresentable_of_monadicRightAdjoint`: transfer of local presentability
   along an accessible `MonadicRightAdjoint`.
 - `CategoryTheory.isCardinalLocallyPresentable_functor`,
-  `CategoryTheory.isLocallyPresentable_functor`: covariant functor categories `J ⥤ A` are locally
-  presentable when `A` is locally presentable with pullbacks and `J` is `w`-small.
+  `CategoryTheory.isLocallyPresentable_functor`: pullback-hypothesis compatibility wrappers for
+  local presentability of covariant functor categories `J ⥤ A`, delegating to the unconditional
+  `isCardinalLocallyPresentable_functor_of_small` and `isLocallyPresentable_functor_of_small` in
+  `PaperLib.CategoryTheory.Presentable.DiagramCategories`.
+
+## References
+
+* Leonid Positselski, *The categories of corings and coalgebras over a ring are locally
+  countably presentable*, arXiv:2401.02928 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory
 
@@ -117,7 +124,7 @@ lemma hom_ext {T : Monad C} {P Q : PreAlg T} {f g : P ⟶ Q} (hu : f.u = g.u) (h
   Hom.ext hu hv
 
 /-- Construct an isomorphism in `PreAlg T` from componentwise isomorphisms in `C`. -/
-@[simps!]
+@[expose, simps!]
 def isoMk {T : Monad C} {P Q : PreAlg T} (eu : P.X ≅ Q.X) (ev : P.Y ≅ Q.Y)
     (hi : P.i ≫ ev.hom = eu.hom ≫ Q.i := by cat_disch)
     (ha : P.a ≫ ev.hom = (T : C ⥤ C).map eu.hom ≫ Q.a := by cat_disch) : P ≅ Q where
@@ -135,36 +142,37 @@ def isoMk {T : Monad C} {P Q : PreAlg T} (eu : P.X ≅ Q.X) (ev : P.Y ≅ Q.Y)
   inv_hom_id := by ext <;> simp
 
 /-- First-projection functor `PreAlg T ⥤ C` sending `P ↦ P.X`. -/
-@[simps, implicit_reducible]
+@[expose, simps, implicit_reducible]
 def fst (T : Monad C) : PreAlg T ⥤ C where
   obj P := P.X
   map f := f.u
 
 /-- Second-projection functor `PreAlg T ⥤ C` sending `P ↦ P.Y`. -/
-@[simps, implicit_reducible]
+@[expose, simps, implicit_reducible]
 def snd (T : Monad C) : PreAlg T ⥤ C where
   obj P := P.Y
   map f := f.v
 
 /-- Natural transformation `fst T ⟶ snd T` given at `P` by `P.i : P.X ⟶ P.Y`. -/
-@[simps]
+@[expose, simps]
 def natTransI (T : Monad C) : fst T ⟶ snd T where
   app P := P.i
   naturality _ _ f := f.comm_i.symm
 
 /-- Natural transformation `fst T ⋙ T ⟶ snd T` given at `P` by `P.a : T.obj P.X ⟶ P.Y`. -/
-@[simps]
+@[expose, simps]
 def natTransA (T : Monad C) : fst T ⋙ (T : C ⥤ C) ⟶ snd T where
   app P := P.a
   naturality _ _ f := f.comm_a.symm
 
 /-- Canonical embedding `T.Algebra ⥤ PreAlg T` sending `A ↦ (A.A, A.A, 𝟙 A.A, A.a)`. -/
-@[simps, implicit_reducible]
+@[expose, simps, implicit_reducible]
 def ofAlgebra (T : Monad C) : T.Algebra ⥤ PreAlg T where
   obj A := { X := A.A, Y := A.A, i := 𝟙 A.A, a := A.a, unit := A.unit }
   map f := { u := f.f, v := f.f, comm_i := by simp, comm_a := f.h.symm }
 
 /-- `PreAlg.ofAlgebra T` is fully faithful. -/
+@[expose]
 def fullyFaithfulOfAlgebra (T : Monad C) : (ofAlgebra T).FullyFaithful where
   preimage {A B} g :=
     { f := g.u
@@ -194,17 +202,19 @@ variable {T : Monad C} [HasColimitsOfSize.{w, w} C] {J : Type w} [SmallCategory 
   (D : J ⥤ PreAlg T)
 
 /-- Left leg `(∐ j, T.obj (D.obj j).X) ⟶ T.obj (colimit (D ⋙ fst T))` of the colimit pushout. -/
+@[expose]
 noncomputable def colimitLeftMap :
     (∐ fun j : J ↦ (T : C ⥤ C).obj (D.obj j).X) ⟶ (T : C ⥤ C).obj (colimit (D ⋙ fst T)) :=
   Sigma.desc fun j ↦ (T : C ⥤ C).map (colimit.ι (D ⋙ fst T) j)
 
 /-- Right leg `(∐ j, T.obj (D.obj j).X) ⟶ colimit (D ⋙ snd T)` of the colimit pushout. -/
+@[expose]
 noncomputable def colimitRightMap :
     (∐ fun j : J ↦ (T : C ⥤ C).obj (D.obj j).X) ⟶ colimit (D ⋙ snd T) :=
   Sigma.desc fun j ↦ (D.obj j).a ≫ colimit.ι (D ⋙ snd T) j
 
 /-- Apex of the colimit cocone of `D : J ⥤ PreAlg T`. -/
-@[simps!, implicit_reducible]
+@[expose, simps!, implicit_reducible]
 noncomputable def colimitPt : PreAlg T :=
   let _ := hasFiniteColimits_of_hasColimitsOfSize C
   { X := colimit (D ⋙ fst T)
@@ -214,6 +224,7 @@ noncomputable def colimitPt : PreAlg T :=
     unit := rfl }
 
 /-- Canonical morphism `colimit (D ⋙ snd T) ⟶ (colimitPt D).Y`. -/
+@[expose]
 noncomputable def colimitInr : colimit (D ⋙ snd T) ⟶ (colimitPt D).Y :=
   let _ := hasFiniteColimits_of_hasColimitsOfSize C
   pushout.inr (colimitLeftMap D) (colimitRightMap D)
@@ -229,7 +240,7 @@ lemma map_ι_fst_comp_colimitPt_a (j : J) :
   rwa [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc, Category.assoc] at hcond
 
 /-- Colimit cocone for any diagram `D : J ⥤ PreAlg T`. -/
-@[simps!, implicit_reducible]
+@[expose, simps!, implicit_reducible]
 noncomputable def colimitCocone : Cocone D where
   pt := colimitPt D
   ι :=
@@ -253,6 +264,7 @@ noncomputable def colimitCocone : Cocone D where
           rw [Category.comp_id, reassoc_of% hw] }
 
 /-- `colimitCocone D` is a colimit cocone in `PreAlg T`. -/
+@[expose]
 noncomputable def isColimitColimitCocone : IsColimit (colimitCocone D) :=
   let _ := hasFiniteColimits_of_hasColimitsOfSize C
   { desc s :=
@@ -326,7 +338,7 @@ variable {T : Monad C} [HasCoequalizers C]
 
 /-- One-step successor of `P : PreAlg T`, coequalizing `T.map P.a` and
 `T.μ.app P.X ≫ P.a ≫ T.η.app P.Y` so as to enforce one step of Eilenberg–Moore associativity. -/
-@[simps!, implicit_reducible]
+@[expose, simps!, implicit_reducible]
 noncomputable def succObj (P : PreAlg T) : PreAlg T :=
   let π := coequalizer.π ((T : C ⥤ C).map P.a) (T.μ.app P.X ≫ P.a ≫ T.η.app P.Y)
   { X := P.Y
@@ -344,7 +356,7 @@ lemma succObj_condition (P : PreAlg T) :
     coequalizer.condition ((T : C ⥤ C).map P.a) (T.μ.app P.X ≫ P.a ≫ T.η.app P.Y)
 
 /-- Canonical successor morphism `P ⟶ succObj P` in `PreAlg T`. -/
-@[simps]
+@[expose, simps]
 noncomputable def toSuccHom (P : PreAlg T) : P ⟶ succObj P where
   u := P.i
   v := (succObj P).i
@@ -399,6 +411,7 @@ lemma isLocal_ofAlgebra_toSuccHom (P : PreAlg T) :
     · exact hiq
 
 /-- Successor structure on `PreAlg T` seeded at `P₀` with successor map `toSuccHom`. -/
+@[expose]
 noncomputable def succStruct (P₀ : PreAlg T) : SuccStruct (PreAlg T) where
   X₀ := P₀
   succ := succObj
@@ -781,13 +794,15 @@ end ChainLemmas
 @[instance_reducible]
 private noncomputable def reflectiveOfAlgebra {T : Monad C} [HasColimitsOfSize.{w, w} C]
     (κ : Cardinal.{w}) [Fact κ.IsRegular] [(T : C ⥤ C).IsCardinalAccessible κ] :
-    Reflective (ofAlgebra T) := by
-  have hR : (ofAlgebra T).IsRightAdjoint := by
-    rw [Functor.isRightAdjoint_iff_leftAdjointObjIsDefined_eq_top]
-    ext P₀
-    simp only [Functor.leftAdjointObjIsDefined_iff, Pi.top_apply, Prop.top_eq_true, iff_true]
-    exact (corepresentableByReflectAlgebra κ P₀).isCorepresentable
-  exact { L := (ofAlgebra T).leftAdjoint, adj := Adjunction.ofIsRightAdjoint (ofAlgebra T) }
+    Reflective (ofAlgebra T) :=
+  let e (P₀ : PreAlg T) (W : T.Algebra) :
+      (reflectAlgebra κ P₀ ⟶ W) ≃ (P₀ ⟶ (ofAlgebra T).obj W) :=
+    (corepresentableByReflectAlgebra κ P₀).homEquiv
+  have he (P₀ : PreAlg T) (W₁ W₂ : T.Algebra) (g : W₁ ⟶ W₂) (h : reflectAlgebra κ P₀ ⟶ W₁) :
+      e P₀ W₂ (h ≫ g) = e P₀ W₁ h ≫ (ofAlgebra T).map g :=
+    (corepresentableByReflectAlgebra κ P₀).homEquiv_comp g h
+  { L := Adjunction.leftAdjointOfEquiv e he
+    adj := Adjunction.adjunctionOfEquivLeft e he }
 
 end Reflection
 
@@ -900,22 +915,24 @@ theorem isLocallyPresentable_of_monadicRightAdjoint
   exact ⟨κ₁ ⊔ κ₂, inferInstance, isCardinalLocallyPresentable_of_monadicRightAdjoint R (κ₁ ⊔ κ₂)⟩
 
 /-- For any locally `κ`-presentable category `A` with pullbacks and any `w`-small category `J`,
-the covariant functor category `J ⥤ A` is locally `κ`-presentable. -/
+the covariant functor category `J ⥤ A` is locally `κ`-presentable.
+Delegates to the unconditional `isCardinalLocallyPresentable_functor_of_small`. -/
 theorem isCardinalLocallyPresentable_functor
     {A : Type u} [Category.{v} A] (κ : Cardinal.{w}) [Fact κ.IsRegular]
-    [IsCardinalLocallyPresentable A κ] [HasPullbacks A]
+    [IsCardinalLocallyPresentable A κ] [_hP : HasPullbacks A]
     (J : Type w) [SmallCategory J] :
     IsCardinalLocallyPresentable (J ⥤ A) κ :=
-  ((opOpEquivalence J).congrLeft (E := A)).isCardinalLocallyPresentable κ
+  isCardinalLocallyPresentable_functor_of_small κ J
 
 /-- For any locally `w`-presentable category `A` with pullbacks and any `w`-small category `J`,
-the covariant functor category `J ⥤ A` is locally `w`-presentable. -/
+the covariant functor category `J ⥤ A` is locally `w`-presentable.
+Delegates to the unconditional `isLocallyPresentable_functor_of_small`. -/
 theorem isLocallyPresentable_functor
     {A : Type u} [Category.{v} A]
-    [IsLocallyPresentable.{w} A] [HasPullbacks A]
+    [IsLocallyPresentable.{w} A] [_hP : HasPullbacks A]
     (J : Type w) [SmallCategory J] :
     IsLocallyPresentable.{w} (J ⥤ A) :=
-  ((opOpEquivalence J).congrLeft (E := A)).isLocallyPresentable
+  isLocallyPresentable_functor_of_small J
 
 end MonadicAndFunctor
 

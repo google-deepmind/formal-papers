@@ -36,6 +36,11 @@ Meister–Telle forbidden semicomplete subdigraphs on `Digraph V`.
   `Digraph.IsInducedAsymCycle.not_isChordal`, `Digraph.IsChordal.not_exists_isInducedAsymCycle`
 - `Digraph.forbiddenSemA`, `Digraph.forbiddenSemB`, `Digraph.forbiddenSemC`,
   `Digraph.IsForbiddenSemicompleteFree`, `Digraph.IsChordal.isForbiddenSemicompleteFree`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -283,7 +288,7 @@ lemma isChordal_def (D : Digraph V) :
 theorem IsChordal.exists_isDiSimplicial [Nonempty V] (hD : D.IsChordal) :
     ∃ v : V, D.IsDiSimplicial v :=
   let ⟨v, hv⟩ := hD Set.univ Set.univ_nonempty
-  ⟨v.1, fun u w huv hvw hne ↦ induce_adj.mp (hv (u := ⟨u, trivial⟩) (induce_adj.mpr huv)
+  ⟨v.val, fun u w huv hvw hne ↦ induce_adj.mp (hv (u := ⟨u, trivial⟩) (induce_adj.mpr huv)
     (w := ⟨w, trivial⟩) (induce_adj.mpr hvw) (Subtype.coe_ne_coe.mp hne))⟩
 
 /-- A nonempty digraph with no di-simplicial vertex is not chordal. -/
@@ -308,8 +313,10 @@ theorem IsChordal.reverse (hD : D.IsChordal) : D.reverse.IsChordal := fun S hS �
 theorem Embedding.isChordal (f : D.Embedding E) (hE : E.IsChordal) : D.IsChordal := fun S hS ↦ by
   obtain ⟨⟨_, x, hx, rfl⟩, hy⟩ := hE (f '' S) (hS.image f)
   exact ⟨⟨x, hx⟩, fun u w huv hvw huw ↦ induce_adj.mpr (f.map_rel_iff.mp (induce_adj.mp
-    (hy (u := ⟨f u.1, u.1, u.2, rfl⟩) (induce_adj.mpr (f.map_rel_iff.mpr (induce_adj.mp huv)))
-      (w := ⟨f w.1, w.1, w.2, rfl⟩) (induce_adj.mpr (f.map_rel_iff.mpr (induce_adj.mp hvw)))
+    (hy (u := ⟨f u.val, u.val, u.property, rfl⟩) (induce_adj.mpr (f.map_rel_iff.mpr
+        (induce_adj.mp huv)))
+      (w := ⟨f w.val, w.val, w.property, rfl⟩) (induce_adj.mpr (f.map_rel_iff.mpr
+          (induce_adj.mp hvw)))
       fun heq ↦ huw (Subtype.ext (f.injective (Subtype.mk.inj heq))))))⟩
 
 /-- Chordality of digraphs is hereditary under taking induced subdigraphs. -/
@@ -379,7 +386,7 @@ theorem IsPerfectElimination.isChordal {n : ℕ} {σ : Fin n ≃ V}
   let A : Finset (Fin n) := univ.filter fun i ↦ σ i ∈ S
   let i₀ := A.min' ⟨σ.symm s₀, mem_filter.mpr ⟨mem_univ _, by simpa⟩⟩
   refine ⟨⟨σ i₀, (mem_filter.mp (A.min'_mem _)).2⟩, fun u w huv hvw huw ↦ induce_adj.mpr ?_⟩
-  have hmin (x : S) : i₀ ≤ σ.symm x.1 := A.min'_le _ (mem_filter.mpr ⟨mem_univ _, by simp⟩)
+  have hmin (x : S) : i₀ ≤ σ.symm x.val := A.min'_le _ (mem_filter.mpr ⟨mem_univ _, by simp⟩)
   rcases eq_or_lt_of_le (hmin u) with hji | hij; · simpa [hji] using induce_adj.mp hvw
   rcases eq_or_lt_of_le (hmin w) with hki | hik; · simpa [hki] using induce_adj.mp huv
   simpa using hσ hij hik (fun heq ↦ huw (Subtype.ext (σ.symm.injective heq)))
@@ -402,7 +409,7 @@ private lemma exists_isPerfectElimination_aux :
     let eOpt : Option U ≃ W :=
       { toFun := fun o ↦ o.elim v₀ Subtype.val
         invFun := fun w ↦ if hw : w = v₀ then none else some ⟨w, hw⟩
-        left_inv := fun | none => by simp | some u => by simp [show u.1 ≠ v₀ from u.2]
+        left_inv := fun | none => by simp | some u => by simp [show u.val ≠ v₀ from u.property]
         right_inv := fun w ↦ by by_cases hw : w = v₀ <;> simp [hw] }
     let σ : Fin (m + 1) ≃ W := (finSuccEquiv m).trans ((Equiv.optionCongr τ).trans eOpt)
     refine ⟨σ, fun i j k hij hik hjk hji hik' ↦ ?_⟩
@@ -413,7 +420,7 @@ private lemma exists_isPerfectElimination_aux :
     | succ i' =>
       obtain ⟨j', rfl⟩ := Fin.eq_succ_of_ne_zero (i := j) fun h ↦ Fin.not_lt_zero _ (h ▸ hij)
       obtain ⟨k', rfl⟩ := Fin.eq_succ_of_ne_zero (i := k) fun h ↦ Fin.not_lt_zero _ (h ▸ hik)
-      simp_rw [show ∀ r : Fin m, σ r.succ = (τ r).1 by intro r; simp [σ, eOpt]] at hji hik' ⊢
+      simp_rw [show ∀ r : Fin m, σ r.succ = (τ r).val by intro r; simp [σ, eOpt]] at hji hik' ⊢
       exact induce_adj.mp (hτ (Fin.succ_lt_succ_iff.mp hij) (Fin.succ_lt_succ_iff.mp hik)
         (fun h ↦ hjk (congrArg Fin.succ h)) (induce_adj.mpr hji) (induce_adj.mpr hik'))
 
@@ -502,12 +509,13 @@ private lemma isDirectedCycle_reverse {C : List V} (hC : D.IsDirectedCycle C) :
 
 /-- Every cyclic step along a directed cycle `C` is an arc of `D`. -/
 theorem IsDirectedCycle.adj_mod_succ {C : List V} (hC : D.IsDirectedCycle C) (i : Fin C.length) :
-    D.Adj (C[i.1]'i.2)
-      (C[(i.1 + 1) % C.length]'(Nat.mod_lt _ (List.length_pos_iff.mpr hC.ne_nil))) := by
-  by_cases hlt : i.1 + 1 < C.length
-  · simp_rw [Nat.mod_eq_of_lt hlt]; exact List.isChain_iff_getElem.mp hC.isChain i.1 hlt
-  · simp_rw [show (i.1 + 1) % C.length = 0 by rw [show i.1 + 1 = C.length by omega, Nat.mod_self]]
-    rw [show C[i.1]'i.2 = C.getLast hC.ne_nil by rw [List.getLast_eq_getElem]; congr 1; omega,
+    D.Adj (C[i.val]'i.isLt)
+      (C[(i.val + 1) % C.length]'(Nat.mod_lt _ (List.length_pos_iff.mpr hC.ne_nil))) := by
+  by_cases hlt : i.val + 1 < C.length
+  · simp_rw [Nat.mod_eq_of_lt hlt]; exact List.isChain_iff_getElem.mp hC.isChain i.val hlt
+  · simp_rw [show (i.val + 1) % C.length = 0 by rw [show i.val + 1 =
+      C.length by omega, Nat.mod_self]]
+    rw [show C[i.val]'i.isLt = C.getLast hC.ne_nil by rw [List.getLast_eq_getElem]; congr 1; omega,
       ← List.head_eq_getElem_zero]; exact hC.adj_getLast_head
 
 /-- Every directed cycle in an oriented digraph has length at least `3`. -/
@@ -520,16 +528,16 @@ theorem IsDirectedCycle.three_le_length_of_isOriented {C : List V} (hC : D.IsDir
 
 /-- A directed cycle `C` is *induced* if `D.toSimpleGraphInclusive` has no non-cycle chords. -/
 def IsInducedDirectedCycle (D : Digraph V) (C : List V) : Prop :=
-  D.IsDirectedCycle C ∧ ∀ ⦃i j : Fin C.length⦄, D.toSimpleGraphInclusive.Adj C[i.1] C[j.1] →
-    (i.1 + 1) % C.length = j.1 ∨ (j.1 + 1) % C.length = i.1
+  D.IsDirectedCycle C ∧ ∀ ⦃i j : Fin C.length⦄, D.toSimpleGraphInclusive.Adj C[i.val] C[j.val] →
+    (i.val + 1) % C.length = j.val ∨ (j.val + 1) % C.length = i.val
 
 lemma isInducedDirectedCycle_def (D : Digraph V) (C : List V) : D.IsInducedDirectedCycle C =
-    (D.IsDirectedCycle C ∧ ∀ ⦃i j : Fin C.length⦄, D.toSimpleGraphInclusive.Adj C[i.1] C[j.1] →
-      (i.1 + 1) % C.length = j.1 ∨ (j.1 + 1) % C.length = i.1) := rfl
+    (D.IsDirectedCycle C ∧ ∀ ⦃i j : Fin C.length⦄, D.toSimpleGraphInclusive.Adj C[i.val] C[j.val] →
+      (i.val + 1) % C.length = j.val ∨ (j.val + 1) % C.length = i.val) := rfl
 
 @[grind =] theorem isInducedDirectedCycle_iff {C : List V} : D.IsInducedDirectedCycle C ↔
-    D.IsDirectedCycle C ∧ ∀ ⦃i j : Fin C.length⦄, D.toSimpleGraphInclusive.Adj C[i.1] C[j.1] →
-      (i.1 + 1) % C.length = j.1 ∨ (j.1 + 1) % C.length = i.1 := .rfl
+    D.IsDirectedCycle C ∧ ∀ ⦃i j : Fin C.length⦄, D.toSimpleGraphInclusive.Adj C[i.val] C[j.val] →
+      (i.val + 1) % C.length = j.val ∨ (j.val + 1) % C.length = i.val := .rfl
 
 /-- Every induced directed cycle is a directed cycle of `D`. -/
 theorem IsInducedDirectedCycle.isDirectedCycle {C : List V} (hC : D.IsInducedDirectedCycle C) :
@@ -540,15 +548,16 @@ theorem IsInducedDirectedCycle.reverse {C : List V} (hC : D.IsInducedDirectedCyc
     D.reverse.IsInducedDirectedCycle C.reverse := by
   refine ⟨isDirectedCycle_reverse hC.1, fun i j hadj ↦ ?_⟩
   rw [toSimpleGraphInclusive_reverse] at hadj; simp only [List.getElem_reverse] at hadj
-  have hi := Nat.lt_of_lt_of_eq i.2 List.length_reverse
-  have hj := Nat.lt_of_lt_of_eq j.2 List.length_reverse
+  have hi := Nat.lt_of_lt_of_eq i.isLt List.length_reverse
+  have hj := Nat.lt_of_lt_of_eq j.isLt List.length_reverse
   have step (a b : ℕ) (ha : a < C.length) (hb : b < C.length)
       (h : (C.length - 1 - a + 1) % C.length = C.length - 1 - b) : (b + 1) % C.length = a := by
     rw [mod_add_one_eq_ite (by omega : C.length - 1 - a < C.length)] at h
     rw [mod_add_one_eq_ite hb]; split_ifs at h ⊢ <;> omega
-  rw [congrArg ((i.1 + 1) % ·) List.length_reverse, congrArg ((j.1 + 1) % ·) List.length_reverse]
-  exact (hC.2 (i := ⟨C.length - 1 - i.1, by omega⟩) (j := ⟨C.length - 1 - j.1, by omega⟩)
-    hadj).elim (fun h ↦ .inr (step i.1 j.1 hi hj h)) (fun h ↦ .inl (step j.1 i.1 hj hi h))
+  rw [congrArg ((i.val + 1) % ·) List.length_reverse, congrArg ((j.val +
+      1) % ·) List.length_reverse]
+  exact (hC.2 (i := ⟨C.length - 1 - i.val, by omega⟩) (j := ⟨C.length - 1 - j.val, by omega⟩)
+    hadj).elim (fun h ↦ .inr (step i.val j.val hi hj h)) (fun h ↦ .inl (step j.val i.val hj hi h))
 
 @[simp] theorem isInducedDirectedCycle_reverse_iff {C : List V} :
     D.reverse.IsInducedDirectedCycle C.reverse ↔ D.IsInducedDirectedCycle C :=
@@ -559,8 +568,8 @@ theorem IsInducedDirectedCycle.rotate {C : List V} (hC : D.IsInducedDirectedCycl
     D.IsInducedDirectedCycle (C.rotate k) := by
   refine ⟨hC.1.rotate k, fun i j hadj ↦ ?_⟩
   rw [List.getElem_rotate, List.getElem_rotate] at hadj
-  have hi := Nat.lt_of_lt_of_eq i.2 (List.length_rotate C k)
-  have hj := Nat.lt_of_lt_of_eq j.2 (List.length_rotate C k)
+  have hi := Nat.lt_of_lt_of_eq i.isLt (List.length_rotate C k)
+  have hj := Nat.lt_of_lt_of_eq j.isLt (List.length_rotate C k)
   have step (a b : ℕ) (hb : b < C.length)
       (h : ((a + k) % C.length + 1) % C.length = (b + k) % C.length) :
       (a + 1) % C.length = b := by
@@ -568,11 +577,11 @@ theorem IsInducedDirectedCycle.rotate {C : List V} (hC : D.IsInducedDirectedCycl
       change _ % _ = _; rwa [Nat.add_mod_mod, show k + (a + 1) = a + k + 1 by omega,
         ← Nat.mod_add_mod, Nat.add_comm k b]
     simpa [Nat.ModEq, Nat.mod_eq_of_lt hb] using hm.add_left_cancel' k
-  rw [congrArg ((i.1 + 1) % ·) (List.length_rotate C k),
-    congrArg ((j.1 + 1) % ·) (List.length_rotate C k)]
-  exact (hC.2 (i := ⟨(i.1 + k) % C.length, Nat.mod_lt _ (by omega)⟩)
-      (j := ⟨(j.1 + k) % C.length, Nat.mod_lt _ (by omega)⟩) hadj).elim
-    (fun h ↦ .inl (step i.1 j.1 hj h)) (fun h ↦ .inr (step j.1 i.1 hi h))
+  rw [congrArg ((i.val + 1) % ·) (List.length_rotate C k),
+    congrArg ((j.val + 1) % ·) (List.length_rotate C k)]
+  exact (hC.2 (i := ⟨(i.val + k) % C.length, Nat.mod_lt _ (by omega)⟩)
+      (j := ⟨(j.val + k) % C.length, Nat.mod_lt _ (by omega)⟩) hadj).elim
+    (fun h ↦ .inl (step i.val j.val hj h)) (fun h ↦ .inr (step j.val i.val hi h))
 
 /-- Cyclic list equivalence preserves induced directed cycles. -/
 theorem IsInducedDirectedCycle.of_isRotated {C C' : List V} (hC : D.IsInducedDirectedCycle C)
@@ -585,9 +594,10 @@ theorem IsInducedDirectedCycle.map_embedding (f : D.Embedding E) {C : List V}
   · rw [List.isChain_map]; exact hC.1.isChain.imp fun _ _ h ↦ f.map_rel_iff.mpr h
   · rw [List.getLast_map, List.head_map]; exact f.map_rel_iff.mpr hC.1.adj_getLast_head
   · intro i j hadj; simp only [List.getElem_map] at hadj
-    rw [congrArg ((i.1 + 1) % ·) (List.length_map f), congrArg ((j.1 + 1) % ·) (List.length_map f)]
-    exact hC.2 (i := ⟨i.1, Nat.lt_of_lt_of_eq i.2 (List.length_map f)⟩)
-      (j := ⟨j.1, Nat.lt_of_lt_of_eq j.2 (List.length_map f)⟩)
+    rw [congrArg ((i.val + 1) % ·) (List.length_map f), congrArg ((j.val +
+        1) % ·) (List.length_map f)]
+    exact hC.2 (i := ⟨i.val, Nat.lt_of_lt_of_eq i.isLt (List.length_map f)⟩)
+      (j := ⟨j.val, Nat.lt_of_lt_of_eq j.isLt (List.length_map f)⟩)
       (f.toSimpleGraphInclusive.map_adj_iff.mp hadj)
 
 private lemma exists_cycle_prev_next {L i : ℕ} (h3 : 3 ≤ L) (hi : i < L) :
@@ -605,11 +615,11 @@ private lemma exists_cycle_prev_next {L i : ℕ} (h3 : 3 ≤ L) (hi : i < L) :
 
 private lemma exists_chord_of_isChordal_isDirectedCycle {C : List V} (hC : D.IsDirectedCycle C)
     (h3 : 3 ≤ C.length) (hD : D.IsChordal) :
-    ∃ p q : Fin C.length, C[p.1] ≠ C[q.1] ∧ D.Adj C[p.1] C[q.1] ∧
-      (C.length = 3 → (q.1 + 1) % C.length = p.1) ∧
-      (4 ≤ C.length → (p.1 + 1) % C.length ≠ q.1 ∧ (q.1 + 1) % C.length ≠ p.1) := by
+    ∃ p q : Fin C.length, C[p.val] ≠ C[q.val] ∧ D.Adj C[p.val] C[q.val] ∧
+      (C.length = 3 → (q.val + 1) % C.length = p.val) ∧
+      (4 ≤ C.length → (p.val + 1) % C.length ≠ q.val ∧ (q.val + 1) % C.length ≠ p.val) := by
   obtain ⟨v, hv⟩ := hD {x | x ∈ C} (List.exists_mem_of_ne_nil C hC.ne_nil)
-  obtain ⟨i, hi, hiv⟩ := List.getElem_of_mem v.2
+  obtain ⟨i, hi, hiv⟩ := List.getElem_of_mem v.property
   obtain ⟨p, q, hp_lt, hq_lt, hp_succ, hq_succ, hpq_idx, h3c, h4c⟩ := exists_cycle_prev_next h3 hi
   have hpq_ne : C[p] ≠ C[q] := fun heq ↦ hpq_idx (Fin.mk.inj
     ((List.nodup_iff_injective_getElem.mp hC.nodup) (a₁ := ⟨p, hp_lt⟩) (a₂ := ⟨q, hq_lt⟩) heq))
@@ -639,7 +649,7 @@ private lemma cycleGraph_to_isInducedDirectedCycle {H : Digraph V} (hsymm : H.Is
   have hstep (k : Fin (d + 4)) : H.Adj (f k) (f (k + 1)) :=
     ((isSymmetric_toSimpleGraphInclusive_adj hsymm).mp
       (f.map_adj_iff.2 (TauCeti.cycleGraph_adj_add_one (by omega) k))).2
-  have add1_val (x : Fin (d + 4)) : (x + 1).1 = (x.1 + 1) % (d + 4) := by
+  have add1_val (x : Fin (d + 4)) : (x + 1).val = (x.val + 1) % (d + 4) := by
     rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < d + 4)]
   refine ⟨⟨⟨by rw [List.ne_nil_iff_length_pos, hClen]; omega, (List.nodup_ofFn).mpr f.injective,
     ?_, ?_⟩, fun i j hadj ↦ ?_⟩, hClen⟩
@@ -733,7 +743,7 @@ lemma isInducedAsymCycle_def (D : Digraph V) (C : List V) :
 theorem isInducedAsymCycle_iff_isInducedDirectedCycle_and_not_reverse_adj {C : List V} :
     D.IsInducedAsymCycle C ↔ D.IsInducedDirectedCycle C ∧
       ∀ i : Fin C.length,
-        ¬ D.Adj (C[(i.1 + 1) % C.length]'(Nat.mod_lt _ (Fin.pos i))) (C[i.1]'i.2) := by
+        ¬ D.Adj (C[(i.val + 1) % C.length]'(Nat.mod_lt _ (Fin.pos i))) (C[i.val]'i.isLt) := by
   refine ⟨fun ⟨hA, hI⟩ ↦ ⟨hI, fun i ↦ (hA.adj_mod_succ i).2⟩, fun ⟨hI, hrev⟩ ↦ ⟨?_, hI⟩⟩
   refine ⟨hI.1.ne_nil, hI.1.nodup, ?_, ⟨hI.1.adj_getLast_head, ?_⟩⟩
   · rw [List.isChain_iff_getElem]; intro i hi
@@ -774,7 +784,7 @@ theorem IsInducedAsymCycle.not_isChordal {C : List V} (hC : D.IsInducedAsymCycle
   · obtain ⟨p, q, _, hadj, h3c, _⟩ :=
       exists_chord_of_isChordal_isDirectedCycle hC.2.1 hC.three_le_length hD
     exact (by simpa only [h3c (by have := hC.three_le_length; omega)] using
-      hC.1.adj_mod_succ q : D.asymPart.Adj C[q.1] C[p.1]).2 hadj
+      hC.1.adj_mod_succ q : D.asymPart.Adj C[q.val] C[p.val]).2 hadj
 
 /-- Every chordal digraph is free of induced asymmetric directed cycles. -/
 theorem IsChordal.not_exists_isInducedAsymCycle (hD : D.IsChordal) :

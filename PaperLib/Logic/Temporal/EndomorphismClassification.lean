@@ -52,7 +52,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 universe u v
 
@@ -76,7 +76,7 @@ private instance (L : Language.{u, v}) [L.Structure ℚ] :
 private def temporalQuotStructure (L : Language.{u, v}) [L.Structure ℚ] :
     (TemporalQuotLang L).Structure ℚ where
   funMap f := isEmptyElim f
-  RelMap S x := tupleProfile x ∈ S.1
+  RelMap S x := tupleProfile x ∈ S.val
 
 private theorem isTemporalStructure_temporalQuot (L : Language.{u, v}) [L.Structure ℚ] :
     @IsTemporalStructure (TemporalQuotLang L) inferInstance (temporalQuotStructure L) := by
@@ -85,7 +85,7 @@ private theorem isTemporalStructure_temporalQuot (L : Language.{u, v}) [L.Struct
   rw [isTemporalRelation_iff_orderInvariant]
   intro a b hab ha
   have hprof : tupleProfile a = tupleProfile b := by ext i j; simp [tupleProfile, hab i j]
-  change tupleProfile b ∈ S.1
+  change tupleProfile b ∈ S.val
   rwa [← hprof]
 
 private theorem rel_has_profileSet (L : Language.{u, v}) [L.IsRelational] [L.Structure ℚ]
@@ -114,7 +114,7 @@ private theorem isStructurePolymorphism_quot_iff (L : Language.{u, v}) [L.IsRela
     intro rows hrows
     exact (hS _).mpr (h ⟨S, r, hS⟩ rows fun j => (hS (rows j)).mp (hrows j))
   · intro h k S
-    obtain ⟨r, hr⟩ := S.2
+    obtain ⟨r, hr⟩ := S.property
     intro rows hrows
     exact (hr _).mp (h r rows fun j => (hr (rows j)).mpr (hrows j))
 
@@ -122,7 +122,7 @@ private noncomputable def liftPPAtomFromQuot (L : Language.{u, v}) [L.Structure 
     PPAtom (TemporalQuotLang L) V → PPAtom L V
   | .falsum => .falsum
   | .varEq x y => .varEq x y
-  | .rel S xs => .rel S.2.choose xs
+  | .rel S xs => .rel S.property.choose xs
 
 private theorem realize_liftPPAtomFromQuot (L : Language.{u, v}) [L.Structure ℚ]
     {V : Type*} (a : PPAtom (TemporalQuotLang L) V) (v : V → ℚ) :
@@ -131,7 +131,7 @@ private theorem realize_liftPPAtomFromQuot (L : Language.{u, v}) [L.Structure �
   cases a with
   | falsum => rfl
   | varEq _ _ => rfl
-  | rel S xs => exact S.2.choose_spec (v ∘ xs)
+  | rel S xs => exact S.property.choose_spec (v ∘ xs)
 
 /-- **Signature-free Bodirsky–Nešetřil theorem for temporal structures.** Over any relational
 temporal structure `(L, ℚ)` (without assuming `L` is countable), a finitary relation is
@@ -424,25 +424,25 @@ private noncomputable def cutOrderIso : LowerCut ≃o UpperCut :=
 
 private noncomputable def cycSwap (x : ℚ) : ℚ :=
   let _ := Classical.propDecidable
-  if h : CutPred x then (cutOrderIso ⟨x, h⟩).1 else (cutOrderIso.symm ⟨x, h⟩).1
+  if h : CutPred x then (cutOrderIso ⟨x, h⟩).val else (cutOrderIso.symm ⟨x, h⟩).val
 
 private theorem cycSwap_of_pos {x : ℚ} (h : CutPred x) :
-    cycSwap x = (cutOrderIso ⟨x, h⟩).1 := by
+    cycSwap x = (cutOrderIso ⟨x, h⟩).val := by
   unfold cycSwap; split_ifs; rfl
 
 private theorem cycSwap_of_neg {x : ℚ} (h : ¬CutPred x) :
-    cycSwap x = (cutOrderIso.symm ⟨x, h⟩).1 := by
+    cycSwap x = (cutOrderIso.symm ⟨x, h⟩).val := by
   unfold cycSwap; split_ifs; rfl
 
 private theorem cycSwap_involutive (x : ℚ) : cycSwap (cycSwap x) = x := by
   by_cases h : CutPred x
-  · have h1 : cycSwap x = (cutOrderIso ⟨x, h⟩).1 := cycSwap_of_pos h
-    have h2 : ¬CutPred (cycSwap x) := h1 ▸ (cutOrderIso ⟨x, h⟩).2
+  · have h1 : cycSwap x = (cutOrderIso ⟨x, h⟩).val := cycSwap_of_pos h
+    have h2 : ¬CutPred (cycSwap x) := h1 ▸ (cutOrderIso ⟨x, h⟩).property
     rw [cycSwap_of_neg h2]
     have hsub : (⟨cycSwap x, h2⟩ : UpperCut) = cutOrderIso ⟨x, h⟩ := Subtype.ext h1
     rw [hsub, cutOrderIso.symm_apply_apply]
-  · have h1 : cycSwap x = (cutOrderIso.symm ⟨x, h⟩).1 := cycSwap_of_neg h
-    have h2 : CutPred (cycSwap x) := h1 ▸ (cutOrderIso.symm ⟨x, h⟩).2
+  · have h1 : cycSwap x = (cutOrderIso.symm ⟨x, h⟩).val := cycSwap_of_neg h
+    have h2 : CutPred (cycSwap x) := h1 ▸ (cutOrderIso.symm ⟨x, h⟩).property
     rw [cycSwap_of_pos h2]
     have hsub : (⟨cycSwap x, h2⟩ : LowerCut) = cutOrderIso.symm ⟨x, h⟩ := Subtype.ext h1
     rw [hsub, cutOrderIso.apply_symm_apply]
@@ -464,13 +464,13 @@ private theorem cycSwap_lt_iff (x y : ℚ) :
     exact cutOrderIso.lt_iff_lt
   · rw [cycSwap_of_pos hx, cycSwap_of_neg hy]
     simp only [hx, hy, false_and, not_true_eq_false, or_false, and_false]
-    have hgt : (cutOrderIso.symm ⟨y, hy⟩).1 < (cutOrderIso ⟨x, hx⟩).1 :=
-      cutPred_lt_not_cutPred (cutOrderIso.symm ⟨y, hy⟩).2 (cutOrderIso ⟨x, hx⟩).2
+    have hgt : (cutOrderIso.symm ⟨y, hy⟩).val < (cutOrderIso ⟨x, hx⟩).val :=
+      cutPred_lt_not_cutPred (cutOrderIso.symm ⟨y, hy⟩).property (cutOrderIso ⟨x, hx⟩).property
     exact iff_of_false hgt.not_gt id
   · rw [cycSwap_of_neg hx, cycSwap_of_pos hy]
     simp only [hx, hy, not_false_eq_true, true_and, and_true, false_and, or_true]
     exact iff_true_intro
-      (cutPred_lt_not_cutPred (cutOrderIso.symm ⟨x, hx⟩).2 (cutOrderIso ⟨y, hy⟩).2)
+      (cutPred_lt_not_cutPred (cutOrderIso.symm ⟨x, hx⟩).property (cutOrderIso ⟨y, hy⟩).property)
   · rw [cycSwap_of_neg hx, cycSwap_of_neg hy]
     simp only [hx, hy, false_and, false_or, not_false_eq_true, true_and, and_false, or_false]
     exact cutOrderIso.symm.lt_iff_lt
@@ -510,11 +510,11 @@ private theorem isEnd_cycSwap_of_split {L : Language.{u, v}} [L.IsRelational] [L
     lt_of_le_of_ne (List.Pairwise.rel_get_of_lt (S.pairwise_sort (· ≤ ·)) hij)
       ((List.nodup_iff_injective_get.mp (S.sort_nodup (· ≤ ·))).ne hij.ne)
   let dst : Fin r → ℚ := fun i =>
-    if CutPred (src i) then a - ((r : ℚ) - (i.1 : ℚ)) else b + (i.1 : ℚ)
+    if CutPred (src i) then a - ((r : ℚ) - (i.val : ℚ)) else b + (i.val : ℚ)
   have hdst : StrictMono dst := fun i j hij => by
-    have hij_q : (i.1 : ℚ) < (j.1 : ℚ) := Nat.cast_lt.mpr hij
-    have hi_le : (i.1 : ℚ) < (r : ℚ) := Nat.cast_lt.mpr i.2
-    have hj_le : (j.1 : ℚ) < (r : ℚ) := Nat.cast_lt.mpr j.2
+    have hij_q : (i.val : ℚ) < (j.val : ℚ) := Nat.cast_lt.mpr hij
+    have hi_le : (i.val : ℚ) < (r : ℚ) := Nat.cast_lt.mpr i.isLt
+    have hj_le : (j.val : ℚ) < (r : ℚ) := Nat.cast_lt.mpr j.isLt
     have hsi_lt : src i < src j := hsrc hij
     dsimp only [dst]
     by_cases hi : CutPred (src i) <;> by_cases hj : CutPred (src j)
@@ -528,13 +528,13 @@ private theorem isEnd_cycSwap_of_split {L : Language.{u, v}} [L.IsRelational] [L
       ((S.mem_sort (· ≤ ·)).mpr (Finset.mem_image_of_mem x (Finset.mem_univ i)))
     have hs : src idx = x i := hidx
     rw [← hs, hα idx]; simp only [dst, hs ▸ hci, ↓reduceIte]
-    have : (idx.1 : ℚ) < (r : ℚ) := Nat.cast_lt.mpr idx.2; linarith
+    have : (idx.val : ℚ) < (r : ℚ) := Nat.cast_lt.mpr idx.isLt; linarith
   have hα_ge : ∀ i : Fin k, ¬CutPred (x i) → b ≤ α (x i) := fun i hci => by
     obtain ⟨idx, hidx⟩ := List.mem_iff_get.mp
       ((S.mem_sort (· ≤ ·)).mpr (Finset.mem_image_of_mem x (Finset.mem_univ i)))
     have hs : src idx = x i := hidx
     rw [← hs, hα idx]; simp only [dst, hs ▸ hci, ↓reduceIte]
-    have : (0 : ℚ) ≤ (idx.1 : ℚ) := Nat.cast_nonneg _; linarith
+    have : (0 : ℚ) ≤ (idx.val : ℚ) := Nat.cast_nonneg _; linarith
   refine ⟨e ∘ α, isEnd_comp he (isEnd_orderIso L α), fun i j => ?_⟩
   simp only [Function.comp_apply]
   suffices hlt : ∀ u v : Fin k, e (α (x u)) < e (α (x v)) ↔ cycSwap (x u) < cycSwap (x v) by

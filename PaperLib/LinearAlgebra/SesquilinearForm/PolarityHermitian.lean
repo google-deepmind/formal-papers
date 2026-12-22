@@ -43,6 +43,8 @@ produce a `StarRing K` structure and an orthomodular `*`-Hermitian form `h` with
 * F. Maeda and S. Maeda, *Theory of Symmetric Lattices*, Grundlehren der mathematischen
   Wissenschaften, vol. 173, Springer-Verlag, Berlin, 1970, Theorem 34.5.
   DOI: `10.1007/978-3-642-46248-1`.
+* Bert Lindenhovius, Thomas Vetterlein, *A characterisation of orthomodular spaces by Sasaki
+  maps*, arXiv:2207.09148 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -524,17 +526,17 @@ private noncomputable def polarityEquiv :
       exact Φ.symm.injective (AtomOrthoset.ext hval),
      fun P ↦ by
       induction P using Projectivization.ind with | h g hg =>
-      have hg1_ne : g.1 ≠ 0 := fun h0 ↦ hg (Subtype.ext h0)
-      rcases g.2 with hg0 | ⟨q, hq⟩
+      have hg1_ne : g.val ≠ 0 := fun h0 ↦ hg (Subtype.ext h0)
+      rcases g.property with hg0 | ⟨q, hq⟩
       · exact False.elim (hg1_ne hg0)
       · refine ⟨q, (Projectivization.mk_eq_mk_iff' K _ _
           (dualPointElem_ne_zero Φ hΦ q) hg).mpr ?_⟩
-        let c : K := g.1 q.rep
-        have hfg : g.1 = c • canonicalFunctional Φ hΦ q :=
+        let c : K := g.val q.rep
+        have hfg : g.val = c • canonicalFunctional Φ hΦ q :=
           eq_smul_canonicalFunctional_of_annihilates Φ hΦ q hq
         have hc0 : c ≠ 0 := fun h0 ↦ hg1_ne (by rw [hfg, h0, zero_smul])
         refine ⟨c⁻¹, Subtype.ext ?_⟩
-        change c⁻¹ • g.1 = canonicalFunctional Φ hΦ q
+        change c⁻¹ • g.val = canonicalFunctional Φ hΦ q
         rw [hfg, inv_smul_smul₀ hc0]⟩
 
 private lemma polarityEquiv_apply (q : ℙ Kᵐᵒᵖ H) :
@@ -689,23 +691,24 @@ theorem exists_starHermitianForm_of_coordinatization.{u} {L K H : Type u}
         rw [op_unop, hσσ'.comp_apply_eq₂, op_unop]
       map_mul' := fun a b ↦ by rw [op_mul, map_mul, ← op_mul]
       map_add' := fun a b ↦ by rw [op_add, map_add, op_add] }
-  let B : H → H → K := fun u v ↦ (E u).1 v
+  let B : H → H → K := fun u v ↦ (E u).val v
   have hB_add_left : ∀ u₁ u₂ v : H, B (u₁ + u₂) v = B u₁ v + B u₂ v := fun u₁ u₂ v ↦ by
-    change (E (u₁ + u₂)).1 v = (E u₁).1 v + (E u₂).1 v
+    change (E (u₁ + u₂)).val v = (E u₁).val v + (E u₂).val v
     rw [map_add]; rfl
   have hB_add_right : ∀ u v₁ v₂ : H, B u (v₁ + v₂) = B u v₁ + B u v₂ := fun u v₁ v₂ ↦
-    map_add (E u).1 v₁ v₂
+    map_add (E u).val v₁ v₂
   have hB_zero_left : ∀ v : H, B 0 v = 0 := fun v ↦ by
-    change (E 0).1 v = 0; rw [map_zero]; rfl
-  have hB_zero_right : ∀ u : H, B u 0 = 0 := fun u ↦ map_zero (E u).1
+    change (E 0).val v = 0; rw [map_zero]; rfl
+  have hB_zero_right : ∀ u : H, B u 0 = 0 := fun u ↦ map_zero (E u).val
   have hB_smul_right : ∀ (u v : H) (a : K), B u (op a • v) = B u v * a := fun u v a ↦ by
-    change (E u).1 (op a • v) = (E u).1 v * a
+    change (E u).val (op a • v) = (E u).val v * a
     rw [map_smul, MulOpposite.smul_eq_mul_unop, unop_op]
   have hB_smul_left : ∀ (u v : H) (a : K), B (op a • u) v = (τ a).unop * B u v := fun u v a ↦ by
-    change (E (op a • u)).1 v = σ (op a) * (E u).1 v
+    change (E (op a • u)).val v = σ (op a) * (E u).val v
     rw [map_smulₛₗ]; rfl
   have hEu_scale : ∀ {u : H} (hu : u ≠ 0),
-      ∃ a : K, a ≠ 0 ∧ (E u).1 = a • canonicalFunctional Φ hΦ (Projectivization.mk Kᵐᵒᵖ u hu) := by
+      ∃ a : K, a ≠ 0 ∧
+        (E u).val = a • canonicalFunctional Φ hΦ (Projectivization.mk Kᵐᵒᵖ u hu) := by
     intro u hu
     let q := Projectivization.mk Kᵐᵒᵖ u hu
     have hmem : E u ∈ (polarityEquiv Φ hΦ q).submodule := by
@@ -720,7 +723,7 @@ theorem exists_starHermitianForm_of_coordinatization.{u} {L K H : Type u}
       B u v = 0 ↔ v ∈ polarityHyperplane Φ hΦ (Projectivization.mk Kᵐᵒᵖ u hu) := by
     intro u hu v
     obtain ⟨a, ha0, hEu⟩ := hEu_scale hu
-    change (E u).1 v = 0 ↔ _
+    change (E u).val v = 0 ↔ _
     rw [hEu, LinearMap.smul_apply, smul_eq_mul, mul_eq_zero, ← canonicalFunctional_eq_zero_iff]
     exact ⟨fun h ↦ h.resolve_left ha0, fun h ↦ Or.inr h⟩
   have hB_perp_iff : ∀ {u v : H} (hu : u ≠ 0) (hv : v ≠ 0),
@@ -762,7 +765,7 @@ theorem exists_starHermitianForm_of_coordinatization.{u} {L K H : Type u}
       have h1 := LinearMap.congr_fun hgx_eq y
       have h2 := LinearMap.congr_fun hEx y
       simp only [LinearMap.smul_apply, smul_eq_mul] at h1 h2
-      change gx y = c₀ * (E x).1 y
+      change gx y = c₀ * (E x).val y
       rw [h1, h2, ← mul_assoc, mul_assoc _ a⁻¹ a, inv_mul_cancel₀ ha0, mul_one]
     let d : K := (τ c₀).unop
     have hd_spec : ∀ y : H, B y x = (τ (B x y)).unop * d := fun y ↦ by

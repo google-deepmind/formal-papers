@@ -28,6 +28,11 @@ read channels on `Fin n → α`:
    `TauCeti.maxBSymbolCodeCard_le_bSymbolLPBound`, `TauCeti.IsBSymbolLPTruncatedFeasible`,
    `TauCeti.maxBSymbolCodeCard_le_bSymbolLPTruncatedBound`.
 5. **Concrete `[Nontrivial]` witnesses**: sharp evaluations and separation counterexamples.
+
+## References
+
+* Gyanendra K. Verma, Nupur Patanker, Abhay Kumar Singh, *Code size constraints in b-symbol read
+  channels: A bound analysis*, arXiv:2504.10088 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -41,30 +46,30 @@ open Finset
 section ExtensionEmbedding
 
 /-- $F$-linear map sending `x : Fin n → F` to
-`i ↦ ∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.1`. -/
+`i ↦ ∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.val`. -/
 def bSymbolExtensionEmbed {F E : Type*} [Field F] [Ring E] [Algebra F E]
     (b n : ℕ) (γ : E) : (Fin n → F) →ₗ[F] (Fin n → E) where
-  toFun x i := ∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.1
+  toFun x i := ∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.val
   map_add' x y := by ext i; simp [add_smul, Finset.sum_add_distrib]
   map_smul' c x := by ext i; simp [smul_eq_mul, mul_smul, Finset.smul_sum]
 /-- Definitional expansion of `TauCeti.bSymbolExtensionEmbed`. -/
 theorem bSymbolExtensionEmbed_def {F E : Type*} [Field F] [Ring E] [Algebra F E]
     (b n : ℕ) (γ : E) (x : Fin n → F) :
-    bSymbolExtensionEmbed b n γ x = fun i ↦ ∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.1 := rfl
+    bSymbolExtensionEmbed b n γ x = fun i ↦ ∑ j : Fin b, bSymbolRead b n x i j • γ ^ j.val := rfl
 /-- Coordinate evaluation of `TauCeti.bSymbolExtensionEmbed`. -/
 @[simp, grind =]
 theorem bSymbolExtensionEmbed_apply {F E : Type*} [Field F] [Ring E] [Algebra F E]
     (b n : ℕ) (γ : E) (x : Fin n → F) (i : Fin n) :
-    bSymbolExtensionEmbed b n γ x i = ∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.1 := rfl
+    bSymbolExtensionEmbed b n γ x i = ∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.val := rfl
 /-- Isometric weight preservation of `bSymbolExtensionEmbed` under $F$-linear independence. -/
 theorem hammingNorm_bSymbolExtensionEmbed {F E : Type*} [Field F] [Ring E] [Algebra F E]
     [DecidableEq F] [DecidableEq E] {b n : ℕ} {γ : E}
-    (hγ : LinearIndependent F (fun j : Fin b ↦ γ ^ j.1)) (x : Fin n → F) :
+    (hγ : LinearIndependent F (fun j : Fin b ↦ γ ^ j.val)) (x : Fin n → F) :
     hammingNorm (bSymbolExtensionEmbed b n γ x) = bSymbolWeight b x := by
   rw [bSymbolWeight_def, hammingNorm, hammingNorm]; congr 1; ext i
   rw [Finset.mem_filter, Finset.mem_filter]
   simp only [Finset.mem_univ, true_and, ne_eq, bSymbolExtensionEmbed_apply]
-  have hiff : (∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.1 = 0) ↔
+  have hiff : (∑ j : Fin b, (bSymbolRead b n x i j) • γ ^ j.val = 0) ↔
       bSymbolRead b n x i = 0 :=
     ⟨fun h ↦ funext fun j ↦ Fintype.linearIndependent_iff.mp hγ (bSymbolRead b n x i) h j,
       fun h ↦ by rw [h]; simp⟩
@@ -72,7 +77,7 @@ theorem hammingNorm_bSymbolExtensionEmbed {F E : Type*} [Field F] [Ring E] [Alge
 /-- Isometric distance preservation of `bSymbolExtensionEmbed` under $F$-linear independence. -/
 theorem hammingDist_bSymbolExtensionEmbed {F E : Type*} [Field F] [Ring E] [Algebra F E]
     [DecidableEq F] [DecidableEq E] {b n : ℕ} {γ : E}
-    (hγ : LinearIndependent F (fun j : Fin b ↦ γ ^ j.1)) (x y : Fin n → F) :
+    (hγ : LinearIndependent F (fun j : Fin b ↦ γ ^ j.val)) (x y : Fin n → F) :
     hammingDist (bSymbolExtensionEmbed b n γ x) (bSymbolExtensionEmbed b n γ y) =
       bSymbolDist b x y := by
   rw [hammingDist_eq_hammingNorm_sub, ← map_sub, hammingNorm_bSymbolExtensionEmbed hγ,
@@ -80,7 +85,7 @@ theorem hammingDist_bSymbolExtensionEmbed {F E : Type*} [Field F] [Ring E] [Alge
 /-- Injectivity of `bSymbolExtensionEmbed` when `1 ≤ b` and powers of `γ` are independent. -/
 theorem bSymbolExtensionEmbed_injective {F E : Type*} [Field F] [Ring E] [Algebra F E]
     {b : ℕ} (hb : 1 ≤ b) (n : ℕ) {γ : E}
-    (hγ : LinearIndependent F (fun j : Fin b ↦ γ ^ j.1)) :
+    (hγ : LinearIndependent F (fun j : Fin b ↦ γ ^ j.val)) :
     Function.Injective (bSymbolExtensionEmbed (F := F) b n γ) := by
   classical
   intro x y hxy; exact (bSymbolDist_eq_zero_iff hb).mp
@@ -90,7 +95,7 @@ theorem exists_bSymbolFieldExtension (F : Type*) [Field F] [Fintype F] {b : ℕ}
     ∃ (E : Type) (_ : Field E) (_ : Algebra F E) (_ : Fintype E) (γ : E) (f : Polynomial F),
       f.Monic ∧ Irreducible f ∧ f.natDegree = b ∧ Polynomial.aeval γ f = 0 ∧
         Algebra.adjoin F ({γ} : Set E) = ⊤ ∧ Fintype.card E = Fintype.card F ^ b ∧
-        Module.finrank F E = b ∧ LinearIndependent F (fun j : Fin b ↦ γ ^ j.1) := by
+        Module.finrank F E = b ∧ LinearIndependent F (fun j : Fin b ↦ γ ^ j.val) := by
   obtain ⟨p, _⟩ := CharP.exists F; have : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
   have : NeZero b := ⟨by omega⟩; let E := FiniteField.Extension F p b
   have : Fintype E := Fintype.ofFinite E; let pb := Field.powerBasisOfFiniteOfSeparable F E
@@ -182,36 +187,36 @@ section RecurrenceBound
 def bSymbolCrossWindowWeight {α : Type*} [Zero α] [DecidableEq α] {b : ℕ}
     (u v : Fin (b - 1) → α) : ℕ :=
   (Finset.univ.filter fun t : Fin (b - 1) ↦
-    (∃ i : Fin (b - 1), t.1 ≤ i.1 ∧ u i ≠ 0) ∨
-    (∃ j : Fin (b - 1), j.1 ≤ t.1 ∧ v j ≠ 0)).card
+    (∃ i : Fin (b - 1), t.val ≤ i.val ∧ u i ≠ 0) ∨
+    (∃ j : Fin (b - 1), j.val ≤ t.val ∧ v j ≠ 0)).card
 /-- Definitional expansion of `TauCeti.bSymbolCrossWindowWeight`. -/
 theorem bSymbolCrossWindowWeight_def {α : Type*} [Zero α] [DecidableEq α] {b : ℕ}
     (u v : Fin (b - 1) → α) :
     bSymbolCrossWindowWeight u v = (Finset.univ.filter fun t : Fin (b - 1) ↦
-      (∃ i : Fin (b - 1), t.1 ≤ i.1 ∧ u i ≠ 0) ∨
-      (∃ j : Fin (b - 1), j.1 ≤ t.1 ∧ v j ≠ 0)).card := rfl
+      (∃ i : Fin (b - 1), t.val ≤ i.val ∧ u i ≠ 0) ∨
+      (∃ j : Fin (b - 1), j.val ≤ t.val ∧ v j ≠ 0)).card := rfl
 @[simp]
 theorem bSymbolCrossWindowWeight_zero_zero {α : Type*} [Zero α] [DecidableEq α] (b : ℕ) :
     bSymbolCrossWindowWeight (0 : Fin (b - 1) → α) 0 = 0 := by simp [bSymbolCrossWindowWeight_def]
 private lemma card_filter_lt_val {k m : ℕ} (hm : m ≤ k) :
-    (Finset.univ.filter fun s : Fin k ↦ s.1 < m).card = m := by
-  have h : (Finset.univ.filter fun s : Fin k ↦ s.1 < m).card =
+    (Finset.univ.filter fun s : Fin k ↦ s.val < m).card = m := by
+  have h : (Finset.univ.filter fun s : Fin k ↦ s.val < m).card =
       (Finset.univ : Finset (Fin m)).card :=
-    Finset.card_bij (fun s hs ↦ ⟨s.1, (Finset.mem_filter.mp hs).2⟩) (fun _ _ ↦ Finset.mem_univ _)
+    Finset.card_bij (fun s hs ↦ ⟨s.val, (Finset.mem_filter.mp hs).2⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Fin.ext (congrArg (Fin.val (n := m)) h))
-      (fun t _ ↦ ⟨⟨t.1, t.2.trans_le hm⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, t.2⟩, rfl⟩)
+      (fun t _ ↦ ⟨⟨t.val, t.isLt.trans_le hm⟩, by simp [t.isLt], rfl⟩)
   simpa using h
 private lemma card_filter_le_val {k m : ℕ} (hm : m ≤ k) :
-    (Finset.univ.filter fun s : Fin k ↦ m ≤ s.1).card = k - m := by
-  have h : (Finset.univ.filter fun s : Fin k ↦ m ≤ s.1).card =
+    (Finset.univ.filter fun s : Fin k ↦ m ≤ s.val).card = k - m := by
+  have h : (Finset.univ.filter fun s : Fin k ↦ m ≤ s.val).card =
       (Finset.univ : Finset (Fin (k - m))).card :=
-    Finset.card_bij (fun s hs ↦ ⟨s.1 - m, by
-        have := (Finset.mem_filter.mp hs).2; have := s.2; omega⟩)
+    Finset.card_bij (fun s hs ↦ ⟨s.val - m, by
+        have := (Finset.mem_filter.mp hs).2; have := s.isLt; omega⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun s₁ hs₁ s₂ hs₂ h ↦ Fin.ext (by
         have := (Finset.mem_filter.mp hs₁).2; have := (Finset.mem_filter.mp hs₂).2
         have hv := congrArg (Fin.val (n := k - m)) h; dsimp only at hv; omega))
-      (fun t _ ↦ ⟨⟨m + t.1, by have := t.2; omega⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_add_right m t.1⟩, Fin.ext (by simp)⟩)
+      (fun t _ ↦ ⟨⟨m + t.val, by have := t.isLt; omega⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_add_right m t.val⟩, Fin.ext (by simp)⟩)
   simpa using h
 /-- **Closed formula for cross-window weight**:
 `bSymbolCrossWindowWeight u v =
@@ -219,41 +224,41 @@ private lemma card_filter_le_val {k m : ℕ} (hm : m ≤ k) :
 theorem bSymbolCrossWindowWeight_eq_min {α : Type*} [Zero α] [DecidableEq α] {b : ℕ}
     (u v : Fin (b - 1) → α) : bSymbolCrossWindowWeight u v =
       min (b - 1) (bSymbolCrossWindowWeight u 0 + bSymbolCrossWindowWeight 0 v) := by
-  let L := Finset.univ.filter fun t : Fin (b - 1) ↦ ∃ i : Fin (b - 1), t.1 ≤ i.1 ∧ u i ≠ 0
-  let R := Finset.univ.filter fun t : Fin (b - 1) ↦ ∃ j : Fin (b - 1), j.1 ≤ t.1 ∧ v j ≠ 0
-  have hLm (t : Fin (b - 1)) : t ∈ L ↔ t.1 < L.card := ⟨fun ht ↦ by
+  let L := Finset.univ.filter fun t : Fin (b - 1) ↦ ∃ i : Fin (b - 1), t.val ≤ i.val ∧ u i ≠ 0
+  let R := Finset.univ.filter fun t : Fin (b - 1) ↦ ∃ j : Fin (b - 1), j.val ≤ t.val ∧ v j ≠ 0
+  have hLm (t : Fin (b - 1)) : t ∈ L ↔ t.val < L.card := ⟨fun ht ↦ by
     obtain ⟨i, hti, hui⟩ := (Finset.mem_filter.mp ht).2
-    have h := (card_filter_lt_val (by omega : t.1 + 1 ≤ b - 1)).symm.trans_le (Finset.card_le_card
-      (fun s hs ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i,
+    have h := (card_filter_lt_val (by omega : t.val + 1 ≤ b - 1)).symm.trans_le
+      (Finset.card_le_card (fun s hs ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i,
         by have := (Finset.mem_filter.mp hs).2; omega, hui⟩ :
-        (Finset.univ.filter fun s : Fin (b - 1) ↦ s.1 < t.1 + 1) ⊆ L))
-    change t.1 + 1 ≤ L.card at h; omega, fun hlt ↦ by_contra fun ht ↦ by
+        (Finset.univ.filter fun s : Fin (b - 1) ↦ s.val < t.val + 1) ⊆ L))
+    change t.val + 1 ≤ L.card at h; omega, fun hlt ↦ by_contra fun ht ↦ by
     have h := (Finset.card_le_card (fun s hs ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
       by_contra hge; obtain ⟨i, hsi, hui⟩ := (Finset.mem_filter.mp hs).2
       exact ht (Finset.mem_filter.mpr ⟨Finset.mem_univ _, i, by omega, hui⟩)⟩ :
-      L ⊆ Finset.univ.filter fun s : Fin (b - 1) ↦ s.1 < t.1)).trans_eq (card_filter_lt_val t.2.le)
-    change L.card ≤ t.1 at h; omega⟩
-  have hR_le : R.card ≤ b - 1 := by
-    simpa using Finset.card_filter_le (Finset.univ : Finset (Fin (b - 1))) _
-  have hRm (t : Fin (b - 1)) : t ∈ R ↔ (b - 1) - R.card ≤ t.1 := ⟨fun ht ↦ by
+      L ⊆ Finset.univ.filter fun s : Fin (b - 1) ↦ s.val < t.val)).trans_eq
+      (card_filter_lt_val t.isLt.le)
+    change L.card ≤ t.val at h; omega⟩
+  have hR_le : R.card ≤ b - 1 := (Finset.card_filter_le _ _).trans_eq (by simp)
+  have hRm (t : Fin (b - 1)) : t ∈ R ↔ (b - 1) - R.card ≤ t.val := ⟨fun ht ↦ by
     obtain ⟨j, hjt, hvj⟩ := (Finset.mem_filter.mp ht).2
-    have h := (card_filter_le_val t.2.le).symm.trans_le (Finset.card_le_card (fun s hs ↦
+    have h := (card_filter_le_val t.isLt.le).symm.trans_le (Finset.card_le_card (fun s hs ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, j,
         by have := (Finset.mem_filter.mp hs).2; omega, hvj⟩ :
-      (Finset.univ.filter fun s : Fin (b - 1) ↦ t.1 ≤ s.1) ⊆ R))
-    change (b - 1) - t.1 ≤ R.card at h; omega, fun hge ↦ by_contra fun ht ↦ by
+      (Finset.univ.filter fun s : Fin (b - 1) ↦ t.val ≤ s.val) ⊆ R))
+    change (b - 1) - t.val ≤ R.card at h; omega, fun hge ↦ by_contra fun ht ↦ by
     have h := (Finset.card_le_card (fun s hs ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
       by_contra hlt; obtain ⟨j, hjs, hvj⟩ := (Finset.mem_filter.mp hs).2
       exact ht (Finset.mem_filter.mpr ⟨Finset.mem_univ _, j, by omega, hvj⟩)⟩ :
-      R ⊆ Finset.univ.filter fun s : Fin (b - 1) ↦ t.1 + 1 ≤ s.1)).trans_eq
-      (card_filter_le_val (by omega : t.1 + 1 ≤ b - 1))
-    change R.card ≤ (b - 1) - (t.1 + 1) at h; omega⟩
+      R ⊆ Finset.univ.filter fun s : Fin (b - 1) ↦ t.val + 1 ≤ s.val)).trans_eq
+      (card_filter_le_val (by omega : t.val + 1 ≤ b - 1))
+    change R.card ≤ (b - 1) - (t.val + 1) at h; omega⟩
   rw [show bSymbolCrossWindowWeight u v = (L ∪ R).card by
       rw [bSymbolCrossWindowWeight_def]; congr 1; ext t; simp [L, R],
     show bSymbolCrossWindowWeight u 0 = L.card by simp [bSymbolCrossWindowWeight_def, L],
     show bSymbolCrossWindowWeight 0 v = R.card by simp [bSymbolCrossWindowWeight_def, R]]
   by_cases hsum : b - 1 ≤ L.card + R.card
-  · rw [Finset.eq_univ_iff_forall.mpr (fun t ↦ Finset.mem_union.mpr (if h : t.1 < L.card
+  · rw [Finset.eq_univ_iff_forall.mpr (fun t ↦ Finset.mem_union.mpr (if h : t.val < L.card
       then Or.inl ((hLm t).mpr h) else Or.inr ((hRm t).mpr (by omega)))),
       Finset.card_univ, Fintype.card_fin]; omega
   · rw [Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun t h1 h2 ↦ by
@@ -281,51 +286,51 @@ private lemma fin_append_mod {α : Type*} {l m : ℕ} (u : Fin l → α) (v : Fi
   · rw [show (⟨k, hk⟩ : Fin (l + m)) = Fin.natAdd l ⟨k - l, by omega⟩ from
       Fin.ext (by simp; omega), Fin.append_right]
 private def leftCrossBlock {α : Type*} (b : ℕ) {m : ℕ} (hbm : b - 1 ≤ m) (v : Fin m → α) :
-    Fin (b - 1) → α := fun t ↦ v ⟨t.1, t.2.trans_le hbm⟩
+    Fin (b - 1) → α := fun t ↦ v ⟨t.val, t.isLt.trans_le hbm⟩
 private def rightCrossBlock {α : Type*} (b : ℕ) {l : ℕ} (hbl : b - 1 ≤ l) (u : Fin l → α) :
-    Fin (b - 1) → α := fun t ↦ u ⟨l - (b - 1) + t.1, by have := t.2; omega⟩
+    Fin (b - 1) → α := fun t ↦ u ⟨l - (b - 1) + t.val, by have := t.isLt; omega⟩
 private def interiorWindowWeight (b : ℕ) {l : ℕ} {α : Type*} [Zero α] [DecidableEq α]
     (u : Fin l → α) : ℕ :=
-  (Finset.univ.filter fun i : Fin l ↦ i.1 < l - (b - 1) ∧ bSymbolRead b l u i ≠ 0).card
+  (Finset.univ.filter fun i : Fin l ↦ i.val < l - (b - 1) ∧ bSymbolRead b l u i ≠ 0).card
 private lemma bSymbolWeight_eq_sum_ind {α : Type*} [Zero α] [DecidableEq α] {b n : ℕ}
     (x : Fin n → α) :
     bSymbolWeight b x = ∑ i : Fin n, if bSymbolRead b n x i ≠ 0 then 1 else 0 := by
   rw [bSymbolWeight_def, hammingNorm, Finset.card_filter]
 private lemma bSymbolRead_append_castAdd_interior {α : Type*} {b l m : ℕ} (u : Fin l → α)
-    (v : Fin m → α) {i : Fin l} (hi : i.1 < l - (b - 1)) :
+    (v : Fin m → α) {i : Fin l} (hi : i.val < l - (b - 1)) :
     bSymbolRead b (l + m) (Fin.append u v) (Fin.castAdd m i) = bSymbolRead b l u i := by
-  have : NeZero l := ⟨by have := i.2; omega⟩; have : NeZero (l + m) := ⟨by have := i.2; omega⟩
+  have := i.isLt; have : NeZero l := ⟨by omega⟩; have : NeZero (l + m) := ⟨by omega⟩
   ext s; rw [bSymbolRead_apply_val, bSymbolRead_apply_val, Fin.val_castAdd]
-  have hlt : i.1 + s.1 < l := by have := s.2; omega
+  have hlt : i.val + s.val < l := by have := s.isLt; omega
   rw [fin_append_mod u v (by omega)]; split_ifs
   congr 1; exact Fin.ext (by simp [Nat.mod_eq_of_lt hlt])
 private lemma cross_window_iff_append_castAdd {α : Type*} [Zero α] {b l m : ℕ} (hb : 2 ≤ b)
     (hbl : b ≤ l) (hbm : b ≤ m) (u : Fin l → α) (v : Fin m → α) (t : Fin (b - 1)) :
     bSymbolRead b (l + m) (Fin.append u v)
-        (Fin.castAdd m ⟨l - (b - 1) + t.1, by have := t.2; omega⟩) ≠ 0 ↔
-      (∃ i : Fin (b - 1), t.1 ≤ i.1 ∧ rightCrossBlock b (by omega) u i ≠ 0) ∨
-      (∃ j : Fin (b - 1), j.1 ≤ t.1 ∧ leftCrossBlock b (by omega) v j ≠ 0) := by
+        (Fin.castAdd m ⟨l - (b - 1) + t.val, by have := t.isLt; omega⟩) ≠ 0 ↔
+      (∃ i : Fin (b - 1), t.val ≤ i.val ∧ rightCrossBlock b (by omega) u i ≠ 0) ∨
+      (∃ j : Fin (b - 1), j.val ≤ t.val ∧ leftCrossBlock b (by omega) v j ≠ 0) := by
   have : NeZero (l + m) := ⟨by omega⟩; constructor
   · intro hne; obtain ⟨s, hs⟩ := Function.ne_iff.mp hne
     rw [bSymbolRead_apply_val, Fin.val_castAdd] at hs; dsimp only at hs
-    rw [fin_append_mod u v (by have := t.2; have := s.2; omega)] at hs; split_ifs at hs with hsl
-    · exact Or.inl ⟨⟨t.1 + s.1, by omega⟩, by dsimp; omega,
+    have := t.isLt; have := s.isLt; rw [fin_append_mod u v (by omega)] at hs; split_ifs at hs
+    · exact Or.inl ⟨⟨t.val + s.val, by omega⟩, by dsimp; omega,
         by simpa [rightCrossBlock, Nat.add_assoc] using hs⟩
-    · exact Or.inr ⟨⟨l - (b - 1) + t.1 + s.1 - l, by have := t.2; have := s.2; omega⟩,
-        by dsimp; have := s.2; omega, by simpa [leftCrossBlock] using hs⟩
+    · exact Or.inr ⟨⟨l - (b - 1) + t.val + s.val - l, by omega⟩,
+        by dsimp; omega, by simpa [leftCrossBlock] using hs⟩
   · rintro (⟨r, htr, hr⟩ | ⟨r, hrt, hr⟩) hz
-    · have hs0 := congrFun hz ⟨r.1 - t.1, by have := r.2; omega⟩
+    · have hs0 := congrFun hz ⟨r.val - t.val, by have := r.isLt; omega⟩
       rw [bSymbolRead_apply_val, Fin.val_castAdd] at hs0; dsimp only at hs0
-      rw [fin_append_mod u v (by have := r.2; omega)] at hs0; split_ifs at hs0 with h
+      rw [fin_append_mod u v (by have := r.isLt; omega)] at hs0; split_ifs at hs0 with h
       · exact hr (by simpa [rightCrossBlock,
-          show l - (b - 1) + t.1 + (r.1 - t.1) = l - (b - 1) + r.1 by omega] using hs0)
-      · exfalso; have := r.2; omega
-    · have hs0 := congrFun hz ⟨(b - 1) - t.1 + r.1, by have := t.2; omega⟩
+          show l - (b - 1) + t.val + (r.val - t.val) = l - (b - 1) + r.val by omega] using hs0)
+      · exfalso; have := r.isLt; omega
+    · have := t.isLt; have hs0 := congrFun hz ⟨(b - 1) - t.val + r.val, by omega⟩
       rw [bSymbolRead_apply_val, Fin.val_castAdd] at hs0; dsimp only at hs0
-      rw [fin_append_mod u v (by have := t.2; have := r.2; omega)] at hs0; split_ifs at hs0 with h
-      · exfalso; have := t.2; omega
+      rw [fin_append_mod u v (by have := r.isLt; omega)] at hs0; split_ifs at hs0 with h
+      · exfalso; omega
       · exact hr (by simpa [leftCrossBlock,
-          show l - (b - 1) + t.1 + ((b - 1) - t.1 + r.1) - l = r.1 by have := t.2; omega] using hs0)
+          show l - (b - 1) + t.val + ((b - 1) - t.val + r.val) - l = r.val by omega] using hs0)
 private lemma card_filter_castAdd_append {α : Type*} [Zero α] [DecidableEq α] {b l m : ℕ}
     (hb : 2 ≤ b) (hbl : b ≤ l) (hbm : b ≤ m) (u : Fin l → α) (v : Fin m → α) :
     (Finset.univ.filter fun i : Fin l ↦
@@ -334,31 +339,31 @@ private lemma card_filter_castAdd_append {α : Type*} [Zero α] [DecidableEq α]
         (leftCrossBlock b (by omega) v) := by
   let S := Finset.univ.filter fun i : Fin l ↦
     bSymbolRead b (l + m) (Fin.append u v) (Fin.castAdd m i) ≠ 0
-  have hS : S = S.filter (fun i : Fin l ↦ i.1 < l - (b - 1)) ∪
-      S.filter (fun i : Fin l ↦ l - (b - 1) ≤ i.1) := by
+  have hS : S = S.filter (fun i : Fin l ↦ i.val < l - (b - 1)) ∪
+      S.filter (fun i : Fin l ↦ l - (b - 1) ≤ i.val) := by
     ext i; simp only [Finset.mem_filter, Finset.mem_union]
-    exact ⟨fun h ↦ if hi : i.1 < l - (b - 1) then Or.inl ⟨h, hi⟩ else Or.inr ⟨h, by omega⟩,
+    exact ⟨fun h ↦ if hi : i.val < l - (b - 1) then Or.inl ⟨h, hi⟩ else Or.inr ⟨h, by omega⟩,
       by rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h⟩
-  have hA : (S.filter fun i : Fin l ↦ i.1 < l - (b - 1)).card = interiorWindowWeight b u := by
+  have hA : (S.filter fun i : Fin l ↦ i.val < l - (b - 1)).card = interiorWindowWeight b u := by
     rw [interiorWindowWeight]; congr 1; ext i
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, and_comm]
     exact and_congr_right fun hi ↦ by rw [bSymbolRead_append_castAdd_interior u v hi]
-  have hB : (S.filter fun i : Fin l ↦ l - (b - 1) ≤ i.1).card = bSymbolCrossWindowWeight
+  have hB : (S.filter fun i : Fin l ↦ l - (b - 1) ≤ i.val).card = bSymbolCrossWindowWeight
       (rightCrossBlock b (by omega) u) (leftCrossBlock b (by omega) v) := by
     rw [bSymbolCrossWindowWeight_def]
-    refine Finset.card_bij (fun i hi ↦ ⟨i.1 - (l - (b - 1)), by
-        have := i.2; have := (Finset.mem_filter.mp hi).2; omega⟩)
+    refine Finset.card_bij (fun i hi ↦ ⟨i.val - (l - (b - 1)), by
+        have := i.isLt; have := (Finset.mem_filter.mp hi).2; omega⟩)
       (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
         have := (Finset.mem_filter.mp hi).2
         have hc := (cross_window_iff_append_castAdd hb hbl hbm u v
-          ⟨i.1 - (l - (b - 1)), by have := i.2; omega⟩).mp
-        rw [show (⟨l - (b - 1) + (i.1 - (l - (b - 1))), by have := i.2; omega⟩ : Fin l) = i from
-          Fin.ext (by dsimp; omega)] at hc
+          ⟨i.val - (l - (b - 1)), by have := i.isLt; omega⟩).mp
+        rw [show (⟨l - (b - 1) + (i.val - (l - (b - 1))), by have := i.isLt; omega⟩ : Fin l) = i
+          from Fin.ext (by dsimp; omega)] at hc
         exact hc (Finset.mem_filter.mp (Finset.mem_filter.mp hi).1).2⟩)
       (fun i₁ hi₁ i₂ hi₂ h ↦ Fin.ext (by
         have := (Finset.mem_filter.mp hi₁).2; have := (Finset.mem_filter.mp hi₂).2
         have hv := congrArg (Fin.val (n := b - 1)) h; dsimp only at hv; omega))
-      (fun t ht ↦ ⟨⟨l - (b - 1) + t.1, by have := t.2; omega⟩, Finset.mem_filter.mpr
+      (fun t ht ↦ ⟨⟨l - (b - 1) + t.val, by have := t.isLt; omega⟩, Finset.mem_filter.mpr
         ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (cross_window_iff_append_castAdd hb hbl hbm
           u v t).mpr (Finset.mem_filter.mp ht).2⟩, by dsimp; omega⟩, Fin.ext (by simp)⟩)
   change S.card = _; rw [hS, Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun i h1 h2 ↦
@@ -373,11 +378,11 @@ private lemma bSymbolWeight_eq_interior_add_cross {α : Type*} [Zero α] [Decida
   congr 1; ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq]
   rw [show bSymbolRead b (l + l) (Fin.append u u) (Fin.castAdd l i) = bSymbolRead b l u i from by
     ext s; rw [bSymbolRead_apply_val, bSymbolRead_apply_val, Fin.val_castAdd,
-      fin_append_mod u u (by have := i.2; have := s.2; omega)]; split_ifs with hsl
+      fin_append_mod u u (by have := i.isLt; have := s.isLt; omega)]; split_ifs with hsl
     · congr 1; exact Fin.ext (by simp [Nat.mod_eq_of_lt hsl])
-    · have hsub : i.1 + s.1 - l < l := by have := s.2; omega
-      have hm : (i.1 + s.1) % l = i.1 + s.1 - l := by
-        conv_lhs => rw [show i.1 + s.1 = l + (i.1 + s.1 - l) by omega]
+    · have hsub : i.val + s.val - l < l := by have := s.isLt; omega
+      have hm : (i.val + s.val) % l = i.val + s.val - l := by
+        conv_lhs => rw [show i.val + s.val = l + (i.val + s.val - l) by omega]
         rw [Nat.add_mod_left, Nat.mod_eq_of_lt hsub]
       congr 1; exact Fin.ext hm.symm]
 private lemma card_filter_natAdd_append_eq {α : Type*} [Zero α] [DecidableEq α] {b l m : ℕ}
@@ -391,11 +396,12 @@ private lemma card_filter_natAdd_append_eq {α : Type*} [Zero α] [DecidableEq �
   rw [show bSymbolRead b (l + m) (Fin.append u v) (Fin.natAdd l j) =
       bSymbolRead b (m + l) (Fin.append v u) (Fin.castAdd l j) from by
     ext s; rw [bSymbolRead_apply_val, bSymbolRead_apply_val, Fin.val_natAdd, Fin.val_castAdd]
-    set k := (j.1 + s.1) % (m + l)
+    set k := (j.val + s.val) % (m + l)
     have hk : k < l + m := by rw [Nat.add_comm]; exact Nat.mod_lt _ (by omega)
-    have hmod : (l + j.1 + s.1) % (l + m) = (l + k) % (l + m) := by
-      rw [Nat.add_assoc, ← Nat.add_mod_mod, show (j.1 + s.1) % (l + m) = k by rw [Nat.add_comm l m]]
-    rw [show (⟨(l + j.1 + s.1) % (l + m), Nat.mod_lt _ (NeZero.pos (l + m))⟩ : Fin (l + m)) =
+    have hmod : (l + j.val + s.val) % (l + m) = (l + k) % (l + m) := by
+      rw [Nat.add_assoc, ← Nat.add_mod_mod,
+        show (j.val + s.val) % (l + m) = k by rw [Nat.add_comm l m]]
+    rw [show (⟨(l + j.val + s.val) % (l + m), Nat.mod_lt _ (NeZero.pos (l + m))⟩ : Fin (l + m)) =
         ⟨(l + k) % (l + m), Nat.mod_lt _ (by omega)⟩ from Fin.ext hmod]
     by_cases hkm : k < m
     · rw [fin_append_mod u v (by omega)]; split_ifs
@@ -423,10 +429,10 @@ private lemma bSymbolWeight_eq_card_of_lt {α : Type*} [Zero α] [DecidableEq α
     (hm0 : 1 ≤ m) (hmb : m < b) {v : Fin m → α} (hv : v ≠ 0) : bSymbolWeight b v = m := by
   obtain ⟨k₀, hk₀⟩ := Function.ne_iff.mp hv; have : NeZero m := ⟨by omega⟩
   have hfull : ∀ i : Fin m, bSymbolRead b m v i ≠ 0 := fun i h0 ↦ by
-    have hmod : (i.1 + (k₀.1 + m - i.1) % m) % m = k₀.1 := by
-      rw [Nat.add_mod_mod, Nat.add_sub_of_le (by have := i.2; omega : i.1 ≤ k₀.1 + m),
-        Nat.add_mod_right, Nat.mod_eq_of_lt k₀.2]
-    have hs := congrFun h0 ⟨(k₀.1 + m - i.1) % m, (Nat.mod_lt _ (NeZero.pos m)).trans hmb⟩
+    have hmod : (i.val + (k₀.val + m - i.val) % m) % m = k₀.val := by
+      rw [Nat.add_mod_mod, Nat.add_sub_of_le (by have := i.isLt; omega : i.val ≤ k₀.val + m),
+        Nat.add_mod_right, Nat.mod_eq_of_lt k₀.isLt]
+    have hs := congrFun h0 ⟨(k₀.val + m - i.val) % m, (Nat.mod_lt _ (NeZero.pos m)).trans hmb⟩
     rw [bSymbolRead_apply_val, show (⟨_, Nat.mod_lt _ (NeZero.pos m)⟩ : Fin m) = k₀ from
       Fin.ext hmod] at hs
     exact hk₀ hs
@@ -444,13 +450,13 @@ private lemma bSymbolWeight_append_lt_of_ne_zero {α : Type*} [Zero α] [Decidab
     let P := Finset.univ.filter fun i : Fin l ↦
       bSymbolRead b (l + m) (Fin.append u v) (Fin.castAdd m i) ≠ 0
     have hsub : P ⊆ (Finset.univ.filter fun i : Fin l ↦ bSymbolRead b l u i ≠ 0) ∪
-        (Finset.univ.filter fun i : Fin l ↦ l - (b - 1) ≤ i.1) := fun i hi ↦
-      Finset.mem_union.mpr (if h : i.1 < l - (b - 1) then Or.inl (Finset.mem_filter.mpr
+        (Finset.univ.filter fun i : Fin l ↦ l - (b - 1) ≤ i.val) := fun i hi ↦
+      Finset.mem_union.mpr (if h : i.val < l - (b - 1) then Or.inl (Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, by rw [← bSymbolRead_append_castAdd_interior u v h]
                                exact (Finset.mem_filter.mp hi).2⟩)
         else Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩))
     have hle := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-    have ht : (Finset.univ.filter fun i : Fin l ↦ l - (b - 1) ≤ i.1).card ≤ b - 1 := by
+    have ht : (Finset.univ.filter fun i : Fin l ↦ l - (b - 1) ≤ i.val).card ≤ b - 1 := by
       rw [card_filter_le_val (Nat.sub_le l _)]; omega
     rw [← Finset.card_filter]; change P.card ≤ _; rw [bSymbolWeight_def, hammingNorm]; omega
   omega
@@ -461,8 +467,7 @@ theorem bSymbolWeight_append_le {α : Type*} [Zero α] [DecidableEq α] {b l m :
     bSymbolWeight b (Fin.append u v) ≤ bSymbolWeight b u + bSymbolWeight b v + (b - 1) := by
   rcases Nat.eq_zero_or_pos m with rfl | hm_pos
   · have heq : Fin.append u v = u ∘ ⇑(finCongr (Nat.add_zero l)).symm := by
-      ext i; conv_lhs => rw [show i = Fin.castAdd 0 ⟨i.1, i.2.trans_le (Nat.add_zero l).symm.le⟩
-        from Fin.ext rfl]
+      ext i; conv_lhs => rw [show i = Fin.castAdd 0 ⟨i.val, by omega⟩ from Fin.ext rfl]
       rw [Fin.append_left]; rfl
     rw [heq]; simp; omega
   · by_cases hbm : b ≤ m
@@ -484,25 +489,22 @@ theorem bSymbolWeight_append_le {α : Type*} [Zero α] [DecidableEq α] {b l m :
           · exact le_rfl
           · exfalso; apply h1; have : NeZero l := ⟨by omega⟩; have : NeZero (l + m) := ⟨by omega⟩
             have hu0 := of_not_not h2; ext s; rw [bSymbolRead_apply_val, Fin.val_castAdd]
-            have : i.1 + s.1 < l + b := by have := i.2; have := s.2; omega
-            by_cases hlt1 : i.1 + s.1 < l
+            have : i.val + s.val < l + b := by have := i.isLt; have := s.isLt; omega
+            by_cases hlt1 : i.val + s.val < l
             · rw [fin_append_mod u (0 : Fin m → α) (by omega)]; split_ifs
               have hsu := congrFun hu0 s; rw [bSymbolRead_apply_val] at hsu
               exact (hsu.symm.trans (congrArg u (Fin.ext (by simp [Nat.mod_eq_of_lt hlt1])))).symm
-            · by_cases hlt2 : i.1 + s.1 < l + m
+            · by_cases hlt2 : i.val + s.val < l + m
               · rw [fin_append_mod u (0 : Fin m → α) hlt2]; split_ifs; rfl
-              · have hm_lm : (i.1 + s.1) % (l + m) = (i.1 + s.1 - (l + m)) % (l + m) := by
-                  conv_lhs => rw [show i.1 + s.1 = (l + m) + (i.1 + s.1 - (l + m)) by omega]
-                  rw [Nat.add_mod_left]
-                rw [show (⟨(i.1 + s.1) % (l + m), Nat.mod_lt _ (NeZero.pos (l + m))⟩ :
-                    Fin (l + m)) = ⟨(i.1 + s.1 - (l + m)) % (l + m), Nat.mod_lt _ (by omega)⟩ from
-                  Fin.ext hm_lm, fin_append_mod u (0 : Fin m → α) (by omega)]
+              · have hm_lm : (i.val + s.val) % (l + m) = (i.val + s.val - (l + m)) % (l + m) :=
+                  Nat.mod_eq_sub_mod (by omega)
+                rw [show (⟨_, Nat.mod_lt _ (NeZero.pos (l + m))⟩ : Fin (l + m)) =
+                  ⟨_, Nat.mod_lt _ (by omega)⟩ from Fin.ext hm_lm, fin_append_mod u 0 (by omega)]
                 split_ifs with hlt3
-                · have hsu := congrFun hu0 ⟨s.1 - m, by have := s.2; omega⟩
+                · have hsu := congrFun hu0 ⟨s.val - m, by have := s.isLt; omega⟩
                   rw [bSymbolRead_apply_val] at hsu
-                  have hm_l : (i.1 + (s.1 - m)) % l = i.1 + s.1 - (l + m) := by
-                    conv_lhs => rw [show i.1 + (s.1 - m) = l + (i.1 + s.1 - (l + m)) by omega]
-                    rw [Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
+                  have hm_l : (i.val + (s.val - m)) % l = i.val + s.val - (l + m) := by
+                    rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
                   exact (hsu.symm.trans (congrArg u (Fin.ext hm_l))).symm
                 · exfalso; omega
           · exact Nat.zero_le _
@@ -529,11 +531,11 @@ private lemma bSymbolDist_eq_bSymbolWeight_diffInd {b n : ℕ} {α : Type*} [Dec
 private lemma diffInd_append {l m : ℕ} {α : Type*} [DecidableEq α] (u₁ u₂ : Fin l → α)
     (v₁ v₂ : Fin m → α) : diffInd (Fin.append u₁ v₁) (Fin.append u₂ v₂) =
       Fin.append (diffInd u₁ u₂) (diffInd v₁ v₂) := by
-  ext p; by_cases hp : p.1 < l
-  · rw [show p = Fin.castAdd m ⟨p.1, hp⟩ from Fin.ext rfl, Fin.append_left, diffInd, diffInd,
+  ext p; by_cases hp : p.val < l
+  · rw [show p = Fin.castAdd m ⟨p.val, hp⟩ from Fin.ext rfl, Fin.append_left, diffInd, diffInd,
       Fin.append_left, Fin.append_left]
-  · have hsub : p.1 - l < m := by have := p.2; omega
-    rw [show p = Fin.natAdd l ⟨p.1 - l, hsub⟩ from Fin.ext (by simp; omega), Fin.append_right,
+  · have hsub : p.val - l < m := by have := p.isLt; omega
+    rw [show p = Fin.natAdd l ⟨p.val - l, hsub⟩ from Fin.ext (by simp; omega), Fin.append_right,
       diffInd, diffInd, Fin.append_right, Fin.append_right]
 private lemma bSymbolDist_comp_finCongr {α : Type*} [DecidableEq α] {b l m : ℕ} (h : l = m)
     (x y : Fin l → α) :
@@ -580,10 +582,10 @@ theorem maxBSymbolCodeCard_recurrence_mul_le {b q n d m r : ℕ}
       _ ≤ ∑ _a : Fin m → Fin q, C'.card := Finset.sum_le_sum ha₀
       _ = q ^ m * C'.card := by simp [Finset.card_univ, Fintype.card_pi]
   have happ (x : Fin (l + m) → Fin q) : Fin.append (ρ' x) (ρ x) = x := by
-    ext p; by_cases hp : p.1 < l
-    · rw [show p = Fin.castAdd m ⟨p.1, hp⟩ from Fin.ext rfl, Fin.append_left]
-    · rw [show p = Fin.natAdd l ⟨p.1 - l, by have := p.2; omega⟩ from Fin.ext (by simp; omega),
-        Fin.append_right]
+    ext p; by_cases hp : p.val < l
+    · rw [show p = Fin.castAdd m ⟨p.val, hp⟩ from Fin.ext rfl, Fin.append_left]
+    · rw [show p = Fin.natAdd l ⟨p.val - l, by have := p.isLt; omega⟩
+        from Fin.ext (by simp; omega), Fin.append_right]
   have hρ : ∀ x ∈ C', ∀ y ∈ C', bSymbolDist b (ρ x) (ρ y) ≤ 2 * r := fun x hx y hy ↦ by
     have := mem_bSymbolBall.mp (Finset.mem_filter.mp hx).2
     have := mem_bSymbolBall.mp (Finset.mem_filter.mp hy).2
@@ -632,8 +634,8 @@ private lemma bSymbolDist_piCongrRight {b n : ℕ} {α β : Type*} [DecidableEq 
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq]
   refine not_congr ⟨fun heq ↦ funext fun j ↦ ?_, fun heq ↦ funext fun j ↦ ?_⟩
   · have hj := congrFun heq j; simp only [bSymbolRead_apply, Equiv.piCongrRight_apply,
-      Pi.map_apply] at hj; exact (τ (((cyclicShiftPerm n) ^ j.1) i)).injective hj
-  · exact congrArg (τ (((cyclicShiftPerm n) ^ j.1) i)) (congrFun heq j)
+      Pi.map_apply] at hj; exact (τ (((cyclicShiftPerm n) ^ j.val) i)).injective hj
+  · exact congrArg (τ (((cyclicShiftPerm n) ^ j.val) i)) (congrFun heq j)
 private lemma pairwiseDisjoint_bSymbolBall_of_dist {b n t d : ℕ} {α : Type*} [Fintype α]
     [DecidableEq α] {C : Finset (Fin n → α)} (hd : 2 * t + 1 ≤ d)
     (hsep : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → d ≤ bSymbolDist b x y) :
@@ -701,7 +703,7 @@ theorem maxBSymbolCodeCard_even_johnson_mul_le (b q n t : ℕ) :
   have hP_right : ((C ×ˢ R).filter fun p ↦ bSymbolDist b p.1 p.2 = t + 1).card ≤ R.card * A := by
     rw [Finset.card_filter, Finset.sum_product_right]
     refine (Finset.sum_le_sum (g := fun _ ↦ A) fun y _ ↦ ?_).trans_eq
-      (by simp [Finset.sum_const, smul_eq_mul])
+      (by simp [Finset.sum_const])
     rw [← Finset.card_filter]
     let Φ : (Fin n → Fin q) ≃ (Fin n → Fin q) := Equiv.piCongrRight fun i ↦ Equiv.swap (y i) 0
     have hΦy : Φ y = 0 := by ext i; simp [Φ]
@@ -929,7 +931,7 @@ theorem hammingNorm_bSymbolSimplexConcat {F : Type*} [Field F] [Fintype F] [Deci
   by_cases hi : bSymbolRead b n c i = 0
   · simp [hi, bSymbolSimplexConcat_apply]
   · have : Nontrivial (Fin b → F) := ⟨⟨bSymbolRead b n c i, 0, hi⟩⟩
-    have hnorm := hammingNorm_eq_of_mem_simplexCode (simplexEncode F b (bSymbolRead b n c i)).2
+    have hnorm := hammingNorm_eq_of_mem_simplexCode (simplexEncode F b _).property
       (fun h0 ↦ hi <| (simplexEncode F b).injective (Subtype.ext (by simpa using h0)))
     rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hnorm
     simp only [hi, ne_eq, not_false_eq_true, ↓reduceIte, one_mul]
@@ -1007,11 +1009,11 @@ theorem coeff_bSymbolWeightPolynomial (b : ℕ) {n : ℕ} {α : Type*} [Zero α]
     (C : Set (Fin n → α)) (w : ℕ) :
     (bSymbolWeightPolynomial b C).coeff w = bSymbolWeightDistribution b C w := by
   rw [bSymbolWeightPolynomial_def, Polynomial.finsetSum_coeff]
-  simp_rw [Polynomial.coeff_monomial_apply]; rw [Finset.sum_ite_eq', ite_eq_left_iff]; intro hw
+  simp_rw [Polynomial.coeff_monomial_apply]; rw [Finset.sum_ite_eq, ite_eq_left_iff]; intro hw
   simp [show bSymbolWeightDistribution b C w = 0 from by
     rw [bSymbolWeightDistribution_def, Nat.card_eq_zero]
-    exact .inl ⟨fun x ↦ ((bSymbolWeight_le b x.1).trans_lt
-      (by simpa [Nat.lt_succ_iff] using hw)).ne x.2.2⟩]
+    exact .inl ⟨fun x ↦ ((bSymbolWeight_le b x.val).trans_lt
+      (by simpa [Nat.lt_succ_iff] using hw)).ne x.property.2⟩]
 /-- **Distance-count bridge under simplex concatenation**. -/
 theorem codeDistCount_image_bSymbolSimplexConcat {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     {b n : ℕ} (hb : 1 ≤ b) [Fintype (Projectivization F (Fin b → F))]
@@ -1047,24 +1049,24 @@ theorem weightPolynomial_image_bSymbolSimplexConcat {F : Type*} [Field F] [Finty
   by_cases hk : ∃ w ∈ Finset.range (n + 1), w * Fintype.card F ^ (b - 1) = k
   · obtain ⟨w, hw, rfl⟩ := hk
     have huniq : ∀ x ∈ Finset.range (n + 1),
-        (if x * Fintype.card F ^ (b - 1) = w * Fintype.card F ^ (b - 1) then
+        (if w * Fintype.card F ^ (b - 1) = x * Fintype.card F ^ (b - 1) then
           (bSymbolWeightDistribution b C x : ℤ) else 0) =
           if x = w then (bSymbolWeightDistribution b C w : ℤ) else 0 := fun x _ ↦ by
       by_cases hxw : x = w
       · subst hxw; simp
-      · simp [hxw, show x * Fintype.card F ^ (b - 1) ≠ w * Fintype.card F ^ (b - 1) from
-          fun h ↦ hxw (Nat.eq_of_mul_eq_mul_right hpow h)]
+      · simp [hxw, show w * Fintype.card F ^ (b - 1) ≠ x * Fintype.card F ^ (b - 1) from
+          fun h ↦ hxw (Nat.eq_of_mul_eq_mul_right hpow h.symm)]
     rw [Finset.sum_congr rfl huniq, Finset.sum_ite_eq', ite_eq_left_iff.mpr (fun h ↦ absurd hw h),
       Set.weightDistribution_def, bSymbolWeightDistribution_def]
     let f : {x // x ∈ C ∧ bSymbolWeight b x = w} → {y // y ∈ bSymbolSimplexConcat F b n '' C ∧
         hammingNorm y = w * Fintype.card F ^ (b - 1)} := fun x ↦
-      ⟨bSymbolSimplexConcat F b n x.1, Set.mem_image_of_mem _ x.2.1,
-        (hammingNorm_bSymbolSimplexConcat x.1).trans (by rw [x.2.2, mul_comm])⟩
+      ⟨bSymbolSimplexConcat F b n x.val, Set.mem_image_of_mem _ x.property.1,
+        (hammingNorm_bSymbolSimplexConcat x.val).trans (by rw [x.property.2, mul_comm])⟩
     exact congrArg Nat.cast (Nat.card_congr (Equiv.ofBijective f
       ⟨fun _ _ h ↦ Subtype.ext (hinj (congrArg Subtype.val h)), fun ⟨y, ⟨x, hx, hy⟩, hn⟩ ↦ by
         subst hy; rw [hammingNorm_bSymbolSimplexConcat, mul_comm (Fintype.card F ^ (b - 1))] at hn
         exact ⟨⟨x, hx, Nat.eq_of_mul_eq_mul_right hpow hn⟩, rfl⟩⟩)).symm
-  · rw [Finset.sum_eq_zero fun w hw ↦ ite_eq_right_iff.mpr fun h ↦ absurd ⟨w, hw, h⟩ hk]
+  · rw [Finset.sum_eq_zero fun w hw ↦ ite_eq_right_iff.mpr fun h ↦ absurd ⟨w, hw, h.symm⟩ hk]
     have hwd0 : (bSymbolSimplexConcat F b n '' C).weightDistribution k = 0 := by
       rw [Set.weightDistribution_def, Nat.card_eq_zero]
       refine .inl ⟨fun ⟨_, ⟨x, _, rfl⟩, hn⟩ ↦ hk ⟨bSymbolWeight b x,
@@ -1133,22 +1135,24 @@ theorem sum_bSymbolDistDist_mul_krawtchouk_nonneg {F : Type*} [Field F] [Fintype
       (by exact_mod_cast sum_bSymbolDistCount_mul_krawtchouk_nonneg hb C k)
 /-- Feasibility predicate for the $b$-symbol Delsarte linear program. -/
 def IsBSymbolLPFeasible (b q n d : ℕ) (B : Fin (n + 1) → ℝ) : Prop :=
-  B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧ (∀ i : Fin (n + 1), 0 ≤ B i) ∧
+  B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧ (∀ i : Fin (n + 1), 0 ≤ B i) ∧
     (∀ k ∈ Finset.range (((q ^ b - 1) / (q - 1)) * n + 1), 0 ≤ ∑ i : Fin (n + 1), B i *
-      (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k (i.1 * q ^ (b - 1)) : ℝ))
+      (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k (i.val * q ^ (b - 1)) : ℝ))
 /-- Definitional expansion of `TauCeti.IsBSymbolLPFeasible`. -/
 theorem isBSymbolLPFeasible_def (b q n d : ℕ) (B : Fin (n + 1) → ℝ) :
-    IsBSymbolLPFeasible b q n d B = (B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧
-      (∀ i : Fin (n + 1), 0 ≤ B i) ∧ (∀ k ∈ Finset.range (((q ^ b - 1) / (q - 1)) * n + 1),
-        0 ≤ ∑ i : Fin (n + 1), B i *
-          (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k (i.1 * q ^ (b - 1)) : ℝ))) := rfl
+    IsBSymbolLPFeasible b q n d B =
+      (B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧
+        (∀ i : Fin (n + 1), 0 ≤ B i) ∧ (∀ k ∈ Finset.range (((q ^ b - 1) / (q - 1)) * n + 1),
+          0 ≤ ∑ i : Fin (n + 1), B i *
+            (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k (i.val * q ^ (b - 1)) : ℝ))) := rfl
 /-- Equivalence characterization of `TauCeti.IsBSymbolLPFeasible`. -/
 @[simp, grind =]
 theorem isBSymbolLPFeasible_iff {b q n d : ℕ} {B : Fin (n + 1) → ℝ} :
-    IsBSymbolLPFeasible b q n d B ↔ B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧
-      (∀ i : Fin (n + 1), 0 ≤ B i) ∧ (∀ k ∈ Finset.range (((q ^ b - 1) / (q - 1)) * n + 1),
-        0 ≤ ∑ i : Fin (n + 1), B i *
-          (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k (i.1 * q ^ (b - 1)) : ℝ)) := Iff.rfl
+    IsBSymbolLPFeasible b q n d B ↔
+      B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧
+        (∀ i : Fin (n + 1), 0 ≤ B i) ∧ (∀ k ∈ Finset.range (((q ^ b - 1) / (q - 1)) * n + 1),
+          0 ≤ ∑ i : Fin (n + 1), B i *
+            (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k (i.val * q ^ (b - 1)) : ℝ)) := Iff.rfl
 /-- Every feasible vector for `IsBSymbolLPFeasible` (`1 ≤ b`, `2 ≤ q`) has sum at most `q ^ N`. -/
 theorem sum_le_pow_of_isBSymbolLPFeasible {b q n d : ℕ} (hb : 1 ≤ b) (hq : 2 ≤ q)
     {B : Fin (n + 1) → ℝ} (hB : IsBSymbolLPFeasible b q n d B) :
@@ -1156,21 +1160,22 @@ theorem sum_le_pow_of_isBSymbolLPFeasible {b q n d : ℕ} (hb : 1 ≤ b) (hq : 2
   let N := ((q ^ b - 1) / (q - 1)) * n; obtain ⟨h0, -, -, hdual⟩ := isBSymbolLPFeasible_iff.mp hB
   have hqpow : 0 < q ^ (b - 1) := pow_pos (by omega) _; have hgeom := pow_sub_one_le_geom_div hq hb
   calc ∑ i : Fin (n + 1), B i
-      = ∑ i : Fin (n + 1), B i * (krawtchouk q N 0 (i.1 * q ^ (b - 1)) : ℝ) := by
+      = ∑ i : Fin (n + 1), B i * (krawtchouk q N 0 (i.val * q ^ (b - 1)) : ℝ) := by
         simp [krawtchouk_zero]
     _ ≤ ∑ k ∈ Finset.range (N + 1), ∑ i : Fin (n + 1),
-          B i * (krawtchouk q N k (i.1 * q ^ (b - 1)) : ℝ) :=
+          B i * (krawtchouk q N k (i.val * q ^ (b - 1)) : ℝ) :=
         Finset.single_le_sum hdual (Finset.mem_range.mpr (Nat.zero_lt_succ N))
     _ = ∑ i : Fin (n + 1), B i * ∑ k ∈ Finset.range (N + 1),
-          (krawtchouk q N k (i.1 * q ^ (b - 1)) : ℝ) := by
+          (krawtchouk q N k (i.val * q ^ (b - 1)) : ℝ) := by
         rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun i _ ↦ by rw [Finset.mul_sum]
-    _ = ∑ i : Fin (n + 1), B i * (if i.1 * q ^ (b - 1) = 0 then (q : ℝ) ^ N else 0) :=
+    _ = ∑ i : Fin (n + 1), B i * (if i.val * q ^ (b - 1) = 0 then (q : ℝ) ^ N else 0) :=
         Finset.sum_congr rfl fun i _ ↦ congrArg (B i * ·) (by
           exact_mod_cast sum_krawtchouk_eq_pow_ite q N (by
             rw [show N = n * ((q ^ b - 1) / (q - 1)) from mul_comm _ n]
-            exact Nat.mul_le_mul (Nat.lt_succ_iff.mp i.2) hgeom))
+            exact Nat.mul_le_mul (Nat.lt_succ_iff.mp i.isLt) hgeom))
     _ = (q : ℝ) ^ N := by
-        simp_rw [show ∀ i : Fin (n + 1), B i * (if i.1 * q ^ (b - 1) = 0 then (q : ℝ) ^ N else 0) =
+        simp_rw [show ∀ i : Fin (n + 1),
+            B i * (if i.val * q ^ (b - 1) = 0 then (q : ℝ) ^ N else 0) =
             if i = 0 then (q : ℝ) ^ N else 0 from fun i ↦
           if hi : i = 0 then (by subst hi; simp [h0])
           else (by simp [hi, mul_ne_zero (Fin.val_ne_zero_iff.mpr hi) hqpow.ne'])]
@@ -1184,10 +1189,10 @@ theorem exists_isGreatest_bSymbolLPObjective {b q : ℕ} (hb : 1 ≤ b) (hq : 2 
   let S : Set (Fin (n + 1) → ℝ) := {B | IsBSymbolLPFeasible b q n d B}
   have hS_closed : IsClosed S := by
     rw [show S = {B : Fin (n + 1) → ℝ | B 0 = 1} ∩
-        {B : Fin (n + 1) → ℝ | ∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0} ∩
+        {B : Fin (n + 1) → ℝ | ∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0} ∩
         {B : Fin (n + 1) → ℝ | ∀ i : Fin (n + 1), 0 ≤ B i} ∩
         {B : Fin (n + 1) → ℝ | ∀ k ∈ Finset.range (N + 1),
-          0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q N k (i.1 * q ^ (b - 1)) : ℝ)} from by
+          0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q N k (i.val * q ^ (b - 1)) : ℝ)} from by
       ext B; simp only [S, Set.mem_inter_iff, Set.mem_ofPred_eq, isBSymbolLPFeasible_iff]; tauto]
     simp only [Set.ofPred_forall]
     refine (((isClosed_singleton.preimage (continuous_apply 0)).inter
@@ -1196,7 +1201,7 @@ theorem exists_isGreatest_bSymbolLPObjective {b q : ℕ} (hb : 1 ≤ b) (hq : 2 
       (isClosed_iInter fun i ↦ isClosed_Ici.preimage (continuous_apply i))).inter
       (isClosed_iInter fun k ↦ isClosed_iInter fun _ ↦
         isClosed_Ici.preimage (by fun_prop : Continuous fun B : Fin (n + 1) → ℝ ↦
-          ∑ i : Fin (n + 1), B i * (krawtchouk q N k (i.1 * q ^ (b - 1)) : ℝ)))
+          ∑ i : Fin (n + 1), B i * (krawtchouk q N k (i.val * q ^ (b - 1)) : ℝ)))
   obtain ⟨B, hBS, hBmax⟩ := ((isCompact_univ_pi fun _ ↦ isCompact_Icc).of_isClosed_subset hS_closed
     fun B hB i _ ↦ ⟨hB.2.2.1 i, (Finset.single_le_sum (fun j _ ↦ hB.2.2.1 j)
       (Finset.mem_univ i)).trans (sum_le_pow_of_isBSymbolLPFeasible hb hq hB)⟩).exists_isMaxOn
@@ -1209,9 +1214,7 @@ theorem exists_isGreatest_bSymbolLPObjective {b q : ℕ} (hb : 1 ≤ b) (hq : 2 
       rw [krawtchouk_def, Finset.sum_eq_single 0]
       · simp only [pow_zero, one_mul, Nat.choose_zero_right, Nat.sub_zero, Nat.cast_one, mul_one,
           Int.cast_mul, Int.cast_pow, Int.cast_sub, Int.cast_natCast, Int.cast_one]
-        have : (0 : ℝ) ≤ (q : ℝ) - 1 := by
-          have : (1 : ℝ) ≤ q := by exact_mod_cast (by omega : 1 ≤ q)
-          linarith
+        have : (0 : ℝ) ≤ (q : ℝ) - 1 := sub_nonneg.mpr (by exact_mod_cast (by omega : 1 ≤ q))
         positivity
       · intro a _ ha0; rw [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero ha0)]; simp
       · intro hm; exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ k)) hm⟩
@@ -1248,7 +1251,8 @@ theorem isBSymbolLPFeasible_one_iff {q : ℕ} (hq : 2 ≤ q) (n d : ℕ) (B : Fi
   rw [isBSymbolLPFeasible_iff, isHammingLPFeasible_iff, hdiv, one_mul]
   simp only [Nat.sub_self, pow_zero, mul_one]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
-  exact ⟨fun h k ↦ h k.1 (Finset.mem_range.mpr k.2), fun h k hk ↦ h ⟨k, Finset.mem_range.mp hk⟩⟩
+  exact ⟨fun h k ↦ h k.val (Finset.mem_range.mpr k.isLt),
+    fun h k hk ↦ h ⟨k, Finset.mem_range.mp hk⟩⟩
 /-- At `b = 1` and `2 ≤ q`, `bSymbolLPBound 1 q n d = hammingLPBound q n d`. -/
 theorem bSymbolLPBound_one_eq_hammingLPBound {q : ℕ} (hq : 2 ≤ q) (n d : ℕ) :
     bSymbolLPBound 1 q n d = hammingLPBound q n d := by
@@ -1265,11 +1269,11 @@ private lemma exists_bSymbolDistDist_isBSymbolLPFeasible_of_field (F : Type*) [F
     Equiv.piCongrRight fun _ ↦ (Fintype.equivFin F).symm
   let C : Finset (Fin n → F) := C₀.image Φ; have hne : C.Nonempty := hne₀.image Φ
   have hC_pos : (0 : ℝ) < C.card := by exact_mod_cast Finset.card_pos.mpr hne
-  let B : Fin (n + 1) → ℝ := fun i ↦ bSymbolDistDist b C i.1
+  let B : Fin (n + 1) → ℝ := fun i ↦ bSymbolDistDist b C i.val
   have hsum : ∑ i : Fin (n + 1), B i = (maxBSymbolCodeCard b (Fintype.card F) n d : ℝ) := by
     have hsq : ∑ i ∈ Finset.range (n + 1), (bSymbolDistCount b C i : ℝ) = (C.card : ℝ) ^ 2 := by
       exact_mod_cast sum_bSymbolDistCount_eq_sq b C
-    calc ∑ i : Fin (n + 1), bSymbolDistDist b C i.1
+    calc ∑ i : Fin (n + 1), bSymbolDistDist b C i.val
         = (∑ i ∈ Finset.range (n + 1), (bSymbolDistCount b C i : ℝ)) / C.card := by
           rw [Fin.sum_univ_eq_sum_range (fun i ↦ bSymbolDistDist b C i) (n + 1)]
           simp_rw [bSymbolDistDist_def, Finset.sum_div]
@@ -1282,13 +1286,13 @@ private lemma exists_bSymbolDistDist_isBSymbolLPFeasible_of_field (F : Type*) [F
         (krawtchouk (Fintype.card F) (((Fintype.card F ^ b - 1) / (Fintype.card F - 1)) * n)
           k (i * Fintype.card F ^ (b - 1)) : ℝ)) (n + 1)]
       exact sum_bSymbolDistDist_mul_krawtchouk_nonneg hb C k⟩, hsum⟩
-  · have h0 : bSymbolDistCount b C i.1 = 0 := by
+  · have h0 : bSymbolDistCount b C i.val = 0 := by
       rw [bSymbolDistCount_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       rintro ⟨x, y⟩ hxy hdist; rcases Finset.mem_product.mp hxy with ⟨hx, hy⟩
       rcases Finset.mem_image.mp hx with ⟨x₀, hx₀, rfl⟩
       rcases Finset.mem_image.mp hy with ⟨y₀, hy₀, rfl⟩; rw [bSymbolDist_piCongrRight] at hdist
       have hne_xy : x₀ ≠ y₀ := fun heq ↦ by rw [heq, bSymbolDist_self] at hdist; omega
-      have := hsep₀ x₀ hx₀ y₀ hy₀ hne_xy; change bSymbolDist b x₀ y₀ = i.1 at hdist; omega
+      have := hsep₀ x₀ hx₀ y₀ hy₀ hne_xy; change bSymbolDist b x₀ y₀ = i.val at hdist; omega
     simp [B, bSymbolDistDist_def, h0]
 /-- **Delsarte $b$-Symbol Linear Programming Bound** over any finite field `F`. -/
 theorem maxBSymbolCodeCard_le_bSymbolLPBound_of_field (F : Type*) [Field F] [Fintype F]
@@ -1306,22 +1310,22 @@ theorem maxBSymbolCodeCard_le_bSymbolLPBound {b q : ℕ} (hb : 1 ≤ b) (hq : Is
   simpa only [hcard] using maxBSymbolCodeCard_le_bSymbolLPBound_of_field F hb n d
 /-- Truncated (`0 ≤ k ≤ n`) $b$-symbol linear programming feasibility predicate. -/
 def IsBSymbolLPTruncatedFeasible (b q n d : ℕ) (B : Fin (n + 1) → ℝ) : Prop :=
-  B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧ (∀ i : Fin (n + 1), 0 ≤ B i) ∧
+  B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧ (∀ i : Fin (n + 1), 0 ≤ B i) ∧
     (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i *
-      (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k.1 (i.1 * q ^ (b - 1)) : ℝ))
+      (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k.val (i.val * q ^ (b - 1)) : ℝ))
 /-- Definitional expansion of `TauCeti.IsBSymbolLPTruncatedFeasible`. -/
 theorem isBSymbolLPTruncatedFeasible_def (b q n d : ℕ) (B : Fin (n + 1) → ℝ) :
     IsBSymbolLPTruncatedFeasible b q n d B =
-      (B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧
+      (B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧
         (∀ i : Fin (n + 1), 0 ≤ B i) ∧ (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i *
-          (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k.1 (i.1 * q ^ (b - 1)) : ℝ))) := rfl
+          (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k.val (i.val * q ^ (b - 1)) : ℝ))) := rfl
 /-- Equivalence characterization of `TauCeti.IsBSymbolLPTruncatedFeasible`. -/
 @[simp, grind =]
 theorem isBSymbolLPTruncatedFeasible_iff {b q n d : ℕ} {B : Fin (n + 1) → ℝ} :
     IsBSymbolLPTruncatedFeasible b q n d B ↔
-      B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧
+      B 0 = 1 ∧ (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧
         (∀ i : Fin (n + 1), 0 ≤ B i) ∧ (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i *
-          (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k.1 (i.1 * q ^ (b - 1)) : ℝ)) := Iff.rfl
+          (krawtchouk q (((q ^ b - 1) / (q - 1)) * n) k.val (i.val * q ^ (b - 1)) : ℝ)) := Iff.rfl
 /-- **Truncated $b$-Symbol Linear Programming Bound** over any finite field `F`. -/
 theorem maxBSymbolCodeCard_le_bSymbolLPTruncatedBound_of_field (F : Type*) [Field F] [Fintype F]
     {b : ℕ} (hb : 1 ≤ b) (n d : ℕ) (hbdd : BddAbove ((fun B : Fin (n + 1) → ℝ ↦ ∑ i, B i) ''
@@ -1333,8 +1337,8 @@ theorem maxBSymbolCodeCard_le_bSymbolLPTruncatedBound_of_field (F : Type*) [Fiel
   have hn_le : n ≤ ((Fintype.card F ^ b - 1) / (Fintype.card F - 1)) * n :=
     Nat.le_mul_of_pos_left n ((Nat.one_le_pow (b - 1) (Fintype.card F) Fintype.card_pos).trans
       (pow_sub_one_le_geom_div Fintype.one_lt_card hb))
-  exact hsum ▸ le_csSup hbdd ⟨B, ⟨hB.1, hB.2.1, hB.2.2.1, fun k ↦ hB.2.2.2 k.1
-    (Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.le_trans (Nat.lt_succ_iff.mp k.2) hn_le)))⟩, rfl⟩
+  exact hsum ▸ le_csSup hbdd ⟨B, ⟨hB.1, hB.2.1, hB.2.2.1, fun k ↦ hB.2.2.2 k.val
+    (Finset.mem_range.mpr (by have := k.isLt; omega))⟩, rfl⟩
 /-- **Truncated $b$-Symbol Linear Programming Bound** for any prime power `q`. -/
 theorem maxBSymbolCodeCard_le_bSymbolLPTruncatedBound {b q : ℕ} (hb : 1 ≤ b) (hq : IsPrimePow q)
     (n d : ℕ) (hbdd : BddAbove ((fun B : Fin (n + 1) → ℝ ↦ ∑ i, B i) ''
@@ -1382,8 +1386,8 @@ theorem bSymbol_recurrence_witness_three_two :
   refine ⟨?_, ?_⟩
   · rw [bSymbolCrossWindowWeight_def]
     have hu : (Finset.univ.filter fun t : Fin (3 - 1) ↦
-        (∃ i : Fin (3 - 1), t.1 ≤ i.1 ∧ (![1, 0] : Fin 2 → Fin 2) i ≠ 0) ∨
-        (∃ j : Fin (3 - 1), j.1 ≤ t.1 ∧ (![0, 1] : Fin 2 → Fin 2) j ≠ 0)) = Finset.univ := by
+        (∃ i : Fin (3 - 1), t.val ≤ i.val ∧ (![1, 0] : Fin 2 → Fin 2) i ≠ 0) ∨
+        (∃ j : Fin (3 - 1), j.val ≤ t.val ∧ (![0, 1] : Fin 2 → Fin 2) j ≠ 0)) = Finset.univ := by
       refine Finset.eq_univ_iff_forall.mpr fun t ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
       fin_cases t
       · exact Or.inl ⟨0, by simp, by simp⟩
@@ -1450,13 +1454,13 @@ theorem bSymbolLPBound_witness_two_two_eleven_ten :
         (fun i _ hi ↦ hz i hi), Finset.sum_insert (by decide), Finset.sum_pair (by decide), h0]
       ring
     have hk1_eq : ∑ i : Fin 12, B i * (krawtchouk 2 (((2 ^ 2 - 1) / (2 - 1)) * 11) 1
-        (i.1 * 2 ^ (2 - 1)) : ℝ) = 33 - 7 * B 10 - 11 * B 11 := by
+        (i.val * 2 ^ (2 - 1)) : ℝ) = 33 - 7 * B 10 - 11 * B 11 := by
       rw [show ((2 ^ 2 - 1) / (2 - 1)) * 11 = 33 from by decide, ← Finset.sum_subset
           (Finset.subset_univ ({0, 10, 11} : Finset (Fin 12))) (fun i _ hi ↦ by simp [hz i hi]),
         Finset.sum_insert (by decide), Finset.sum_pair (by decide), h0, Fin.val_zero, zero_mul,
         show krawtchouk 2 33 1 0 = 33 from by rw [krawtchouk_def]; decide,
-        show (10 : Fin 12).1 * 2 ^ (2 - 1) = 20 from by decide,
-        show (11 : Fin 12).1 * 2 ^ (2 - 1) = 22 from by decide,
+        show (10 : Fin 12).val * 2 ^ (2 - 1) = 20 from by decide,
+        show (11 : Fin 12).val * 2 ^ (2 - 1) = 22 from by decide,
         show krawtchouk 2 33 1 20 = -7 from by rw [krawtchouk_def]; decide,
         show krawtchouk 2 33 1 22 = -11 from by rw [krawtchouk_def]; decide]; norm_num; ring
     have := hnn 11; rw [← hsum, hsum_B]; linarith
@@ -1469,14 +1473,14 @@ theorem bSymbolLPBound_witness_two_two_eleven_ten :
 violates `IsBSymbolLPFeasible 2 2 11 10` at `k = 1`. -/
 theorem not_isBSymbolLPFeasible_witness_two_two_eleven_ten :
     ¬ IsBSymbolLPFeasible 2 2 11 10
-      (fun i : Fin 12 ↦ if i.1 = 0 then (1 : ℝ) else if i.1 = 10 then 5 else 0) := by
+      (fun i : Fin 12 ↦ if i.val = 0 then (1 : ℝ) else if i.val = 10 then 5 else 0) := by
   intro h; have hk1 := (isBSymbolLPFeasible_iff.mp h).2.2.2 1 (by decide)
   rw [show ((2 ^ 2 - 1) / (2 - 1)) * 11 = 33 from by decide,
     ← (Finset.sum_subset (Finset.subset_univ ({0, 10} : Finset (Fin 12))) fun i _ hi ↦ by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-      simp [Fin.val_ne_zero_iff.mpr hi.1, show i.1 ≠ 10 from fun heq ↦ hi.2 (Fin.ext heq)]),
-    Finset.sum_pair (by decide), show (0 : Fin 12).1 * 2 ^ (2 - 1) = 0 from by decide,
-    show (10 : Fin 12).1 * 2 ^ (2 - 1) = 20 from by decide,
+      simp [Fin.val_ne_zero_iff.mpr hi.1, show i.val ≠ 10 from fun heq ↦ hi.2 (Fin.ext heq)]),
+    Finset.sum_pair (by decide), show (0 : Fin 12).val * 2 ^ (2 - 1) = 0 from by decide,
+    show (10 : Fin 12).val * 2 ^ (2 - 1) = 20 from by decide,
     show krawtchouk 2 33 1 0 = 33 from by rw [krawtchouk_def]; decide,
     show krawtchouk 2 33 1 20 = -7 from by rw [krawtchouk_def]; decide] at hk1
   norm_num at hk1

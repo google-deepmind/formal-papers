@@ -48,6 +48,8 @@ invariant Hausdorff vector topology (`quasiTwoNormTopology`) and additive unifor
 * A. G. White, Jr., *2-Banach spaces*, Math. Nachr. **42** (1969), 43–60.
 * N. J. Kalton, N. T. Peck, and J. W. Roberts, *An F-space Sampler*, London Math. Soc. Lecture
   Note Ser., vol. 89, Cambridge University Press, 1984.
+* Mehmet Kir, Mehmet Acikgoz, *A study involving the completion of quasi 2-normed space*,
+  arXiv:1201.1319 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section

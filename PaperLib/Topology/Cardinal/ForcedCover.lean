@@ -79,32 +79,32 @@ theorem mem_open_omegaOne_cases {W : Set (Ordinal.omega 1 : Ordinal.{u}).ToType}
         hhomeo x = Ordinal.ToType.mk x := fun _ ↦ rfl
     let δ₀ := Ordinal.ToType.toOrd δ
     let β₀' := Ordinal.ToType.toOrd β₀
-    have hlt_ord : β₀'.1 < δ₀.1 :=
+    have hlt_ord : β₀'.val < δ₀.val :=
       Subtype.mk_lt_mk.mp (Ordinal.ToType.mk.symm.lt_iff_lt.mpr hβ₀_lt)
     have hδ_pre : δ₀ ∈ hhomeo ⁻¹' W := by
       change hhomeo δ₀ ∈ W
       rw [hEq_homeo]
       exact (Ordinal.ToType.mk.apply_symm_apply δ).symm ▸ hδ
     obtain ⟨O, hOo, hOpre⟩ := isOpen_induced_iff.mp (hWo.preimage hhomeo.continuous)
-    have hδO : δ₀.1 ∈ O := by
+    have hδO : δ₀.val ∈ O := by
       have : δ₀ ∈ (Subtype.val : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → _) ⁻¹' O :=
         hOpre ▸ hδ_pre
       exact this
     obtain ⟨l, u, ⟨hlδ, hδu⟩, hIoo⟩ :=
-      (mem_nhds_iff_exists_Ioo_subset' ⟨β₀'.1, hlt_ord⟩
-        ⟨Order.succ δ₀.1, Order.lt_succ δ₀.1⟩).mp (hOo.mem_nhds hδO)
+      (mem_nhds_iff_exists_Ioo_subset' ⟨β₀'.val, hlt_ord⟩
+        ⟨Order.succ δ₀.val, Order.lt_succ δ₀.val⟩).mp (hOo.mem_nhds hδO)
     let γ : (Ordinal.omega 1 : Ordinal.{u}).ToType :=
-      Ordinal.ToType.mk ⟨l, hlδ.trans δ₀.2⟩
+      Ordinal.ToType.mk ⟨l, hlδ.trans δ₀.property⟩
     have hγ_lt : γ < δ := by
       rw [← Ordinal.ToType.mk.symm.lt_iff_lt, OrderIso.symm_apply_apply]
       exact Subtype.mk_lt_mk.mpr hlδ
     refine Or.inr ⟨γ, hγ_lt, fun β ⟨hγβ, hβδ⟩ ↦ ?_⟩
     let β' := Ordinal.ToType.toOrd β
-    have hlβ : l < β'.1 := by
+    have hlβ : l < β'.val := by
       have h1 := Ordinal.ToType.mk.symm.lt_iff_lt.mpr hγβ
       rw [OrderIso.symm_apply_apply] at h1
       exact Subtype.mk_lt_mk.mp h1
-    have hβu : β'.1 < u :=
+    have hβu : β'.val < u :=
       (Subtype.mk_le_mk.mp (Ordinal.ToType.mk.symm.le_iff_le.mpr hβδ)).trans_lt hδu
     have hβO : β' ∈ (Subtype.val : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → _) ⁻¹' O :=
       hIoo ⟨hlβ, hβu⟩
@@ -125,7 +125,7 @@ theorem bvCompact_Icc_omegaOne {B : Type*} [CompleteBooleanAlgebra B]
     (hcont : ∀ U : Set X, IsOpen U → ∀ y : (Ordinal.omega 1 : Ordinal.{u}).ToType,
       sSup ((e y) '' U) ≤
         sSup ((fun V : {V : Set (Ordinal.omega 1 : Ordinal.{u}).ToType // IsOpen V} ↦
-          sInf ((fun y' ↦ sSup ((e y') '' U)) '' V.1)) '' {V | y ∈ V.1}))
+          sInf ((fun y' ↦ sSup ((e y') '' U)) '' V.val)) '' {V | y ∈ V.val}))
     {ι : Type*} (U_of : ι → Set X) (hUo : ∀ i, IsOpen (U_of i)) (u : ι → B)
     (a δ : (Ordinal.omega 1 : Ordinal.{u}).ToType) :
     sInf ((fun β ↦ sSup (Set.range fun i : ι ↦ u i ⊓ sSup ((e β) '' U_of i))) '' Set.Icc a δ) ≤
@@ -162,11 +162,11 @@ theorem bvCompact_Icc_omegaOne {B : Type*} [CompleteBooleanAlgebra B]
     rw [inf_sSup_eq]
     refine iSup₂_le ?_
     rintro _ ⟨W, hδW, rfl⟩
-    let d := (b ⊓ u i) ⊓ sInf ((fun y' : Ω ↦ sSup ((e y') '' U_of i)) '' W.1)
-    have hd_W : ∀ β ∈ W.1, d ≤ u i ⊓ sSup ((e β) '' U_of i) := fun β hβW ↦
+    let d := (b ⊓ u i) ⊓ sInf ((fun y' : Ω ↦ sSup ((e y') '' U_of i)) '' W.val)
+    have hd_W : ∀ β ∈ W.val, d ≤ u i ⊓ sSup ((e β) '' U_of i) := fun β hβW ↦
       le_inf (inf_le_left.trans inf_le_right)
         (inf_le_right.trans (sInf_le (Set.mem_image_of_mem _ hβW)))
-    rcases mem_open_omegaOne_cases W.2 hδW with hmin | ⟨γ, hγδ, hIoc⟩
+    rcases mem_open_omegaOne_cases W.property hδW with hmin | ⟨γ, hγδ, hIoc⟩
     · refine le_trans ?_ (le_sSup (Set.mem_range_self ({i} : Finset ι)))
       refine le_sInf ?_
       rintro _ ⟨β, ⟨_, hβδ⟩, rfl⟩
@@ -212,7 +212,7 @@ theorem bvCompact_Iic_omegaOne {B : Type*} [CompleteBooleanAlgebra B]
     (hcont : ∀ U : Set X, IsOpen U → ∀ y : (Ordinal.omega 1 : Ordinal.{u}).ToType,
       sSup ((e y) '' U) ≤
         sSup ((fun V : {V : Set (Ordinal.omega 1 : Ordinal.{u}).ToType // IsOpen V} ↦
-          sInf ((fun y' ↦ sSup ((e y') '' U)) '' V.1)) '' {V | y ∈ V.1}))
+          sInf ((fun y' ↦ sSup ((e y') '' U)) '' V.val)) '' {V | y ∈ V.val}))
     {ι : Type*} (U_of : ι → Set X) (hUo : ∀ i, IsOpen (U_of i)) (u : ι → B)
     (δ : (Ordinal.omega 1 : Ordinal.{u}).ToType) :
     sInf ((fun β ↦ sSup (Set.range fun i : ι ↦ u i ⊓ sSup ((e β) '' U_of i))) '' Set.Iic δ) ≤
@@ -316,16 +316,16 @@ theorem exists_open_cover_of_bvCompact_eq_bot {B : Type*} [CompleteBooleanAlgebr
       · exact hA𝒜.2 x hxA y hyA hxy
     have hsub := hAmax hA' (Set.subset_insert a A)
     exact ha_notMem (hsub (Set.mem_insert a A))
-  choose u_of hcov_of hfin_of using fun a : A ↦ (hA𝒜.1 a.2).2
-  let u : Set X → B := fun U ↦ ⨆ a : A, a.1 ⊓ u_of a U
-  have ha_inf : ∀ (a : A) (U : Set X), a.1 ⊓ u U = a.1 ⊓ u_of a U := fun a U ↦ by
+  choose u_of hcov_of hfin_of using fun a : A ↦ (hA𝒜.1 a.property).2
+  let u : Set X → B := fun U ↦ ⨆ a : A, a.val ⊓ u_of a U
+  have ha_inf : ∀ (a : A) (U : Set X), a.val ⊓ u U = a.val ⊓ u_of a U := fun a U ↦ by
     dsimp only [u]
     rw [inf_iSup_eq]
     refine le_antisymm (iSup_le fun b ↦ ?_) (le_iSup_of_le a (by rw [← inf_assoc, inf_idem]))
     by_cases hab : a = b
     · subst hab; rw [← inf_assoc, inf_idem]
-    · have hne : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
-      rw [← inf_assoc, hA𝒜.2 a.1 a.2 b.1 b.2 hne, bot_inf_eq]
+    · have hne : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
+      rw [← inf_assoc, hA𝒜.2 a.val a.property b.val b.property hne, bot_inf_eq]
       exact bot_le
   refine ⟨u, ?_, ?_⟩
   · refine top_le_iff.mp (hsSupA ▸ sSup_le fun a haA ↦ ?_)
@@ -334,37 +334,37 @@ theorem exists_open_cover_of_bvCompact_eq_bot {B : Type*} [CompleteBooleanAlgebr
     · rintro _ ⟨U, hUno, rfl⟩
       refine le_compl_of_inf_eq_bot ?_
       rw [ha_inf a' U]
-      have hle : a'.1 ≤ (u_of a' U)ᶜ :=
+      have hle : a'.val ≤ (u_of a' U)ᶜ :=
         (hcov_of a').trans (inf_le_left.trans (sInf_le ⟨U, hUno, rfl⟩))
       exact le_bot_iff.mp ((inf_le_inf_right _ hle).trans_eq compl_inf_eq_bot)
     · rintro _ ⟨x, rfl⟩
-      have hle : a'.1 ≤ sSup (u_of a' '' {U : Set X | IsOpen U ∧ x ∈ U}) :=
+      have hle : a'.val ≤ sSup (u_of a' '' {U : Set X | IsOpen U ∧ x ∈ U}) :=
         (hcov_of a').trans (inf_le_right.trans (sInf_le ⟨x, rfl⟩))
       calc
-        a'.1 = a'.1 ⊓ sSup (u_of a' '' {U : Set X | IsOpen U ∧ x ∈ U}) :=
+        a'.val = a'.val ⊓ sSup (u_of a' '' {U : Set X | IsOpen U ∧ x ∈ U}) :=
           (inf_of_le_left hle).symm
-        _ = ⨆ U ∈ {U : Set X | IsOpen U ∧ x ∈ U}, a'.1 ⊓ u_of a' U := by
+        _ = ⨆ U ∈ {U : Set X | IsOpen U ∧ x ∈ U}, a'.val ⊓ u_of a' U := by
           rw [sSup_image, inf_iSup_eq]
           refine iSup_congr fun U ↦ ?_
           rw [inf_iSup_eq]
-        _ = ⨆ U ∈ {U : Set X | IsOpen U ∧ x ∈ U}, a'.1 ⊓ u U := by
+        _ = ⨆ U ∈ {U : Set X | IsOpen U ∧ x ∈ U}, a'.val ⊓ u U := by
           refine iSup_congr fun U ↦ iSup_congr fun _ ↦ (ha_inf a' U).symm
         _ ≤ sSup (u '' {U : Set X | IsOpen U ∧ x ∈ U}) := by
           refine iSup₂_le fun U hU ↦ inf_le_right.trans (le_sSup ⟨U, hU, rfl⟩)
-  · have hstep : ∀ a : A, a.1 ⊓ fin u = ⊥ := fun a ↦ by
+  · have hstep : ∀ a : A, a.val ⊓ fin u = ⊥ := fun a ↦ by
       dsimp only [fin]
       rw [sSup_image, inf_iSup_eq, iSup_eq_bot]
       intro ℱ
       rw [inf_iSup_eq, iSup_eq_bot]
       intro hℱcov
-      have hle_sInf : a.1 ⊓ sInf (u '' (ℱ : Set (Set X))) ≤
-          a.1 ⊓ sInf (u_of a '' (ℱ : Set (Set X))) := by
+      have hle_sInf : a.val ⊓ sInf (u '' (ℱ : Set (Set X))) ≤
+          a.val ⊓ sInf (u_of a '' (ℱ : Set (Set X))) := by
         refine le_inf inf_le_left (le_sInf ?_)
         rintro _ ⟨U, hUℱ, rfl⟩
         calc
-          a.1 ⊓ sInf (u '' (ℱ : Set (Set X))) ≤ a.1 ⊓ u U :=
+          a.val ⊓ sInf (u '' (ℱ : Set (Set X))) ≤ a.val ⊓ u U :=
             inf_le_inf_left _ (sInf_le ⟨U, hUℱ, rfl⟩)
-          _ = a.1 ⊓ u_of a U := ha_inf a U
+          _ = a.val ⊓ u_of a U := ha_inf a U
           _ ≤ u_of a U := inf_le_right
       have hmem : sInf (u_of a '' (ℱ : Set (Set X))) ≤ fin (u_of a) :=
         le_sSup (Set.mem_image_of_mem
@@ -414,20 +414,20 @@ private lemma bvSep_Icc_of_t2 {B : Type*} [CompleteBooleanAlgebra B]
     (hcont : ∀ U : Set X, IsOpen U → ∀ y : (Ordinal.omega 1 : Ordinal.{u}).ToType,
       sSup ((e y) '' U) ≤
         sSup ((fun V : {V : Set (Ordinal.omega 1 : Ordinal.{u}).ToType // IsOpen V} ↦
-          sInf ((fun y' ↦ sSup ((e y') '' U)) '' V.1)) '' {V | y ∈ V.1}))
+          sInf ((fun y' ↦ sSup ((e y') '' U)) '' V.val)) '' {V | y ∈ V.val}))
     {y₀ a b : (Ordinal.omega 1 : Ordinal.{u}).ToType} (hy₀ : y₀ ∉ Set.Icc a b) :
     (⊤ : B) ≤
       ⨆ (U : {U : Set X // IsOpen U}),
-        (⨅ y ∈ Set.Icc a b, (sSup ((e y) '' U.1))ᶜ) ⊓ sSup ((e y₀) '' U.1) := by
+        (⨅ y ∈ Set.Icc a b, (sSup ((e y) '' U.val))ᶜ) ⊓ sSup ((e y₀) '' U.val) := by
   let Ω := (Ordinal.omega 1 : Ordinal.{u}).ToType
   let RHS : B :=
     ⨆ (U : {U : Set X // IsOpen U}),
-      (⨅ y ∈ Set.Icc a b, (sSup ((e y) '' U.1))ᶜ) ⊓ sSup ((e y₀) '' U.1)
+      (⨅ y ∈ Set.Icc a b, (sSup ((e y) '' U.val))ᶜ) ⊓ sSup ((e y₀) '' U.val)
   rw [← htot y₀, sSup_range]
   refine iSup_le fun x₀ ↦ ?_
   let ι := {p : Set X × Set X // IsOpen p.1 ∧ IsOpen p.2 ∧ x₀ ∈ p.1 ∧ Disjoint p.1 p.2}
   have hcov_Icc : e y₀ x₀ ≤
-      sInf ((fun y : Ω ↦ sSup (Set.range fun p : ι ↦ (⊤ : B) ⊓ sSup ((e y) '' p.1.2))) ''
+      sInf ((fun y : Ω ↦ sSup (Set.range fun p : ι ↦ (⊤ : B) ⊓ sSup ((e y) '' p.val.2))) ''
         Set.Icc a b) := by
     refine le_sInf ?_
     rintro _ ⟨y, hyIcc, rfl⟩
@@ -435,36 +435,37 @@ private lemma bvSep_Icc_of_t2 {B : Type*} [CompleteBooleanAlgebra B]
     calc
       e y₀ x₀ = e y₀ x₀ ⊓ sSup (Set.range (e y)) := by rw [htot y, inf_top_eq]
       _ = ⨆ x : X, e y₀ x₀ ⊓ e y x := by rw [sSup_range, inf_iSup_eq]
-      _ ≤ sSup (Set.range fun p : ι ↦ (⊤ : B) ⊓ sSup ((e y) '' p.1.2)) := by
+      _ ≤ sSup (Set.range fun p : ι ↦ (⊤ : B) ⊓ sSup ((e y) '' p.val.2)) := by
         refine iSup_le fun x ↦ ?_
         by_cases hx : x = x₀
         · rw [hx]
           exact (hinj x₀ hy_ne).le.trans bot_le
         · obtain ⟨U₁, U₂, hU₁o, hU₂o, hx₀U₁, hxU₂, hdisj⟩ := t2_separation (Ne.symm hx)
           let p : ι := ⟨(U₁, U₂), hU₁o, hU₂o, hx₀U₁, hdisj⟩
-          have hx_le : e y x ≤ sSup ((e y) '' p.1.2) :=
+          have hx_le : e y x ≤ sSup ((e y) '' p.val.2) :=
             le_sSup (Set.mem_image_of_mem (e y) hxU₂)
-          have hp_le : (⊤ : B) ⊓ sSup ((e y) '' p.1.2) ≤
-              sSup (Set.range fun q : ι ↦ (⊤ : B) ⊓ sSup ((e y) '' q.1.2)) :=
+          have hp_le : (⊤ : B) ⊓ sSup ((e y) '' p.val.2) ≤
+              sSup (Set.range fun q : ι ↦ (⊤ : B) ⊓ sSup ((e y) '' q.val.2)) :=
             le_sSup ⟨p, rfl⟩
           rw [top_inf_eq] at hp_le
           exact (inf_le_right.trans hx_le).trans hp_le
   have hcomp := hcov_Icc.trans
-    (bvCompact_Icc_omegaOne hcont (fun p : ι ↦ p.1.2) (fun p ↦ p.2.2.1) (fun _ ↦ (⊤ : B)) a b)
+    (bvCompact_Icc_omegaOne hcont (fun p : ι ↦ p.val.2) (fun p ↦ p.property.2.1) (fun _ ↦
+        (⊤ : B)) a b)
   calc
     e y₀ x₀ = e y₀ x₀ ⊓
         sSup (Set.range fun ℱ : Finset ι ↦
-          sInf ((fun y : Ω ↦ ⨆ p ∈ ℱ, (⊤ : B) ⊓ sSup ((e y) '' p.1.2)) '' Set.Icc a b)) :=
+          sInf ((fun y : Ω ↦ ⨆ p ∈ ℱ, (⊤ : B) ⊓ sSup ((e y) '' p.val.2)) '' Set.Icc a b)) :=
       (inf_of_le_left hcomp).symm
     _ = ⨆ ℱ : Finset ι,
           e y₀ x₀ ⊓
-            sInf ((fun y : Ω ↦ ⨆ p ∈ ℱ, (⊤ : B) ⊓ sSup ((e y) '' p.1.2)) '' Set.Icc a b) := by
+            sInf ((fun y : Ω ↦ ⨆ p ∈ ℱ, (⊤ : B) ⊓ sSup ((e y) '' p.val.2)) '' Set.Icc a b) := by
       rw [sSup_range, inf_iSup_eq]
     _ ≤ RHS := by
       refine iSup_le fun ℱ ↦ ?_
-      let U : Set X := ⋂ p ∈ ℱ, p.1.1
-      have hUo : IsOpen U := isOpen_biInter_finset fun p _ ↦ p.2.1
-      have hx₀U : x₀ ∈ U := Set.mem_iInter₂.mpr fun p _ ↦ p.2.2.2.1
+      let U : Set X := ⋂ p ∈ ℱ, p.val.1
+      have hUo : IsOpen U := isOpen_biInter_finset fun p _ ↦ p.property.1
+      have hx₀U : x₀ ∈ U := Set.mem_iInter₂.mpr fun p _ ↦ p.property.2.2.1
       refine le_trans ?_ (le_iSup_of_le ⟨U, hUo⟩ le_rfl)
       refine le_inf (le_iInf₂ fun y hyIcc ↦ ?_) (inf_le_left.trans (le_sSup ⟨x₀, hx₀U, rfl⟩))
       refine inf_le_right.trans ((sInf_le (Set.mem_image_of_mem _ hyIcc)).trans ?_)
@@ -472,9 +473,9 @@ private lemma bvSep_Icc_of_t2 {B : Type*} [CompleteBooleanAlgebra B]
       rw [top_inf_eq]
       refine le_compl_of_inf_eq_bot ?_
       rw [inf_sSup_image_eq_sSup_inter (hsingle y)]
-      have hdisj : p.1.2 ∩ U = ∅ := by
+      have hdisj : p.val.2 ∩ U = ∅ := by
         refine Set.eq_empty_iff_forall_notMem.mpr fun z ⟨hz₂, hzU⟩ ↦ ?_
-        exact Set.disjoint_left.mp p.2.2.2.2 (Set.mem_iInter₂.mp hzU p hpℱ) hz₂
+        exact Set.disjoint_left.mp p.property.2.2.2 (Set.mem_iInter₂.mp hzU p hpℱ) hz₂
       simp [hdisj]
 
 /-- **Automatic Subspace-Openness of Cover-Escaping Forced Injections into Hausdorff Spaces**:
@@ -497,7 +498,7 @@ theorem exists_subspace_open_of_continuousInj_escaping {B : Type*} [CompleteBool
     (hcont : ∀ U : Set X, IsOpen U → ∀ y : (Ordinal.omega 1 : Ordinal.{u}).ToType,
       sSup ((e y) '' U) ≤
         sSup ((fun V : {V : Set (Ordinal.omega 1 : Ordinal.{u}).ToType // IsOpen V} ↦
-          sInf ((fun y' ↦ sSup ((e y') '' U)) '' V.1)) '' {V | y ∈ V.1}))
+          sInf ((fun y' ↦ sSup ((e y') '' U)) '' V.val)) '' {V | y ∈ V.val}))
     (hesc : ∀ U : Set X, u U ≤
       ⨆ β : (Ordinal.omega 1 : Ordinal.{u}).ToType,
         ⨅ (α : (Ordinal.omega 1 : Ordinal.{u}).ToType) (_ : β < α),
@@ -505,22 +506,22 @@ theorem exists_subspace_open_of_continuousInj_escaping {B : Type*} [CompleteBool
     (V : Set (Ordinal.omega 1 : Ordinal.{u}).ToType) (hVo : IsOpen V) :
     ∃ w : {U : Set X // IsOpen U} → B, ∀ y : (Ordinal.omega 1 : Ordinal.{u}).ToType,
       @ite B (y ∈ V) (Classical.propDecidable (y ∈ V)) ⊤ ⊥ =
-        sSup (Set.range fun U : {U : Set X // IsOpen U} ↦ w U ⊓ sSup ((e y) '' U.1)) := by
+        sSup (Set.range fun U : {U : Set X // IsOpen U} ↦ w U ⊓ sSup ((e y) '' U.val)) := by
   let Ω := (Ordinal.omega 1 : Ordinal.{u}).ToType
   let w : {U : Set X // IsOpen U} → B := fun U ↦
-    ⨅ (y : Ω) (_ : y ∉ V), (sSup ((e y) '' U.1))ᶜ
+    ⨅ (y : Ω) (_ : y ∉ V), (sSup ((e y) '' U.val))ᶜ
   refine ⟨w, fun y₀ ↦ ?_⟩
   by_cases hy₀ : y₀ ∈ V
   · simp only [hy₀, ↓reduceIte]
     refine le_antisymm ?_ le_top
     have hfuture : (⊤ : B) ≤
         ⨆ (U₂ : {U : Set X // IsOpen U}),
-          (⨅ (y : Ω) (_ : y₀ < y), (sSup ((e y) '' U₂.1))ᶜ) ⊓ sSup ((e y₀) '' U₂.1) := by
+          (⨅ (y : Ω) (_ : y₀ < y), (sSup ((e y) '' U₂.val))ᶜ) ⊓ sSup ((e y₀) '' U₂.val) := by
       let LHS₂ : B :=
         ⨆ (U₂ : {U : Set X // IsOpen U}),
-          (⨅ (y : Ω) (_ : y₀ < y), (sSup ((e y) '' U₂.1))ᶜ) ⊓ sSup ((e y₀) '' U₂.1)
+          (⨅ (y : Ω) (_ : y₀ < y), (sSup ((e y) '' U₂.val))ᶜ) ⊓ sSup ((e y₀) '' U₂.val)
       have hcov_W : (⊤ : B) ≤
-          ⨆ (W : {U : Set X // IsOpen U}), u W.1 ⊓ sSup ((e y₀) '' W.1) := by
+          ⨆ (W : {U : Set X // IsOpen U}), u W.val ⊓ sSup ((e y₀) '' W.val) := by
         rw [← htot y₀, sSup_range]
         refine iSup_le fun x₀ ↦ ?_
         have hx₀_cov : (⊤ : B) ≤ sSup (u '' {W : Set X | IsOpen W ∧ x₀ ∈ W}) := by
@@ -533,18 +534,18 @@ theorem exists_subspace_open_of_continuousInj_escaping {B : Type*} [CompleteBool
             rw [sSup_image, inf_iSup_eq]
             refine iSup_congr fun W ↦ ?_
             rw [inf_iSup_eq]
-          _ ≤ ⨆ (W : {U : Set X // IsOpen U}), u W.1 ⊓ sSup ((e y₀) '' W.1) := by
+          _ ≤ ⨆ (W : {U : Set X // IsOpen U}), u W.val ⊓ sSup ((e y₀) '' W.val) := by
             refine iSup₂_le fun W ⟨hWo, hx₀W⟩ ↦ ?_
             exact (le_inf inf_le_right
               (inf_le_left.trans (le_sSup (Set.mem_image_of_mem (e y₀) hx₀W)))).trans
               (le_iSup_of_le ⟨W, hWo⟩ le_rfl)
       refine hcov_W.trans (iSup_le fun W ↦ ?_)
-      have h1 : u W.1 ⊓ sSup ((e y₀) '' W.1) ≤
-          ⨆ γ : Ω, (⨅ (α : Ω) (_ : γ < α), (sSup ((e α) '' W.1))ᶜ) ⊓ sSup ((e y₀) '' W.1) := by
+      have h1 : u W.val ⊓ sSup ((e y₀) '' W.val) ≤
+          ⨆ γ : Ω, (⨅ (α : Ω) (_ : γ < α), (sSup ((e α) '' W.val))ᶜ) ⊓ sSup ((e y₀) '' W.val) := by
         rw [← iSup_inf_eq]
-        exact inf_le_inf_right _ (hesc W.1)
+        exact inf_le_inf_right _ (hesc W.val)
       refine h1.trans (iSup_le fun γ ↦ ?_)
-      let bW := (⨅ (α : Ω) (_ : γ < α), (sSup ((e α) '' W.1))ᶜ) ⊓ sSup ((e y₀) '' W.1)
+      let bW := (⨅ (α : Ω) (_ : γ < α), (sSup ((e α) '' W.val))ᶜ) ⊓ sSup ((e y₀) '' W.val)
       by_cases hγ : γ ≤ y₀
       · refine le_trans ?_ (le_iSup_of_le W le_rfl)
         refine le_inf (le_iInf₂ fun y hy ↦ ?_) inf_le_right
@@ -557,14 +558,15 @@ theorem exists_subspace_open_of_continuousInj_escaping {B : Type*} [CompleteBool
         calc
           bW = bW ⊓
               ⨆ (U' : {U : Set X // IsOpen U}),
-                (⨅ y ∈ Set.Icc a γ, (sSup ((e y) '' U'.1))ᶜ) ⊓ sSup ((e y₀) '' U'.1) := by
+                (⨅ y ∈ Set.Icc a γ, (sSup ((e y) '' U'.val))ᶜ) ⊓ sSup ((e y₀) '' U'.val) := by
             rw [top_le_iff.mp hsep, inf_top_eq]
           _ = ⨆ (U' : {U : Set X // IsOpen U}),
-                bW ⊓ ((⨅ y ∈ Set.Icc a γ, (sSup ((e y) '' U'.1))ᶜ) ⊓ sSup ((e y₀) '' U'.1)) := by
+                bW ⊓ ((⨅ y ∈ Set.Icc a γ, (sSup ((e y) '' U'.val))ᶜ) ⊓ sSup
+                    ((e y₀) '' U'.val)) := by
             rw [inf_iSup_eq]
           _ ≤ LHS₂ := by
             refine iSup_le fun U' ↦ ?_
-            let U₂ : {U : Set X // IsOpen U} := ⟨W.1 ∩ U'.1, W.2.inter U'.2⟩
+            let U₂ : {U : Set X // IsOpen U} := ⟨W.val ∩ U'.val, W.property.inter U'.property⟩
             refine le_trans ?_ (le_iSup_of_le U₂ le_rfl)
             refine le_inf (le_iInf₂ fun y hy ↦ ?_) ?_
             · rcases le_or_gt y γ with hyγ | hγy
@@ -586,16 +588,16 @@ theorem exists_subspace_open_of_continuousInj_escaping {B : Type*} [CompleteBool
       have hpast := bvSep_Icc_of_t2 hsingle htot hinj hcont hy₀_notPast
       have hboth : (⊤ : B) ≤
           (⨆ (U₁ : {U : Set X // IsOpen U}),
-            (⨅ y ∈ Set.Icc a₀ γ₀, (sSup ((e y) '' U₁.1))ᶜ) ⊓ sSup ((e y₀) '' U₁.1)) ⊓
+            (⨅ y ∈ Set.Icc a₀ γ₀, (sSup ((e y) '' U₁.val))ᶜ) ⊓ sSup ((e y₀) '' U₁.val)) ⊓
           (⨆ (U₂ : {U : Set X // IsOpen U}),
-            (⨅ (y : Ω) (_ : y₀ < y), (sSup ((e y) '' U₂.1))ᶜ) ⊓ sSup ((e y₀) '' U₂.1)) :=
+            (⨅ (y : Ω) (_ : y₀ < y), (sSup ((e y) '' U₂.val))ᶜ) ⊓ sSup ((e y₀) '' U₂.val)) :=
         le_inf hpast hfuture
       refine hboth.trans ?_
       rw [iSup_inf_eq]
       refine iSup_le fun U₁ ↦ ?_
       rw [inf_iSup_eq]
       refine iSup_le fun U₂ ↦ ?_
-      let U : {U : Set X // IsOpen U} := ⟨U₁.1 ∩ U₂.1, U₁.2.inter U₂.2⟩
+      let U : {U : Set X // IsOpen U} := ⟨U₁.val ∩ U₂.val, U₁.property.inter U₂.property⟩
       refine le_trans ?_ (le_sSup (Set.mem_range_self U))
       refine le_inf (le_iInf₂ fun y hyV ↦ ?_) ?_
       · rcases le_or_gt y γ₀ with hyγ₀ | hγ₀y
@@ -681,7 +683,7 @@ def IsForcedGroundContinuousInj (B : Type*) [CompleteBooleanAlgebra B]
   (∀ U : Set X, IsOpen U → ∀ y : Y,
     sSup ((e y) '' U) ≤
       sSup ((fun V : {V : Set Y // IsOpen V} ↦
-        sInf ((fun y' : Y ↦ sSup ((e y') '' U)) '' V.1)) '' {V | y ∈ V.1}))
+        sInf ((fun y' : Y ↦ sSup ((e y') '' U)) '' V.val)) '' {V | y ∈ V.val}))
 
 lemma isForcedGroundContinuousInj_def (B : Type*) [CompleteBooleanAlgebra B]
     (Y X : Type*) [TopologicalSpace Y] [TopologicalSpace X] (e : Y → X → B) :
@@ -692,7 +694,7 @@ lemma isForcedGroundContinuousInj_def (B : Type*) [CompleteBooleanAlgebra B]
       (∀ U : Set X, IsOpen U → ∀ y : Y,
         sSup ((e y) '' U) ≤
           sSup ((fun V : {V : Set Y // IsOpen V} ↦
-            sInf ((fun y' : Y ↦ sSup ((e y') '' U)) '' V.1)) '' {V | y ∈ V.1}))) := by
+            sInf ((fun y' : Y ↦ sSup ((e y') '' U)) '' V.val)) '' {V | y ∈ V.val}))) := by
   rfl
 
 @[grind =]
@@ -705,7 +707,7 @@ lemma isForcedGroundContinuousInj_iff {B : Type*} [CompleteBooleanAlgebra B]
       (∀ U : Set X, IsOpen U → ∀ y : Y,
         sSup ((e y) '' U) ≤
           sSup ((fun V : {V : Set Y // IsOpen V} ↦
-            sInf ((fun y' : Y ↦ sSup ((e y') '' U)) '' V.1)) '' {V | y ∈ V.1})) := by
+            sInf ((fun y' : Y ↦ sSup ((e y') '' U)) '' V.val)) '' {V | y ∈ V.val})) := by
   rfl
 
 /-- Boolean-valued cover-escaping property for `e : ω₁ → X → B` with respect to a `B`-valued family

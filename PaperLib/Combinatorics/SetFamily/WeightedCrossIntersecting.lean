@@ -45,6 +45,11 @@ sharp weighted two-family cross-intersecting sum bound and endpoint rigidity the
 * `Finset.card_add_mul_card_le_of_crossIntersecting`
 * `Finset.card_eq_one_or_choose_pred_of_card_add_mul_card_eq`
 * `Finset.exists_weighted_crossIntersecting_attainment_fin_five`
+
+## References
+
+* Mingyang Guo, Hongliang Lu, *A stability result for almost perfect matchings*,
+  arXiv:2404.09720 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

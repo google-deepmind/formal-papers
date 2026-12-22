@@ -9,7 +9,7 @@ import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.Approx
 import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.VectorIto
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.Process.Patching
 import TauCeti.Probability.Process.Progressive
@@ -27,6 +27,11 @@ Grönwall moment bound for any strong solution stopped at a ball-bounded stoppin
 * `ProbabilityTheory.HasKhasminskiiDelayGrowth`,
   `ProbabilityTheory.hasKhasminskiiDelayGrowth_iff`
 * `ProbabilityTheory.stopped_isMultiBrownianDelaySDESolution_integral_sq_le_of_khasminskii`
+
+## References
+
+* Guangqiang Lan, Qi Liu, *Mean square exponential stability of numerical methods for stochastic
+  differential delay equations*, arXiv:2306.12116 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -193,7 +198,7 @@ theorem stopped_isMultiBrownianDelaySDESolution_integral_sq_le_of_khasminskii
   classical
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
-  have hle : ℱ ≤ 𝒢 := ℱ.le_ambientNullAugmentation P
+  have hle : ℱ ≤ 𝒢 := (Filtration.ambientNullAugmentation P).le_closure ℱ
   let hB' : IsFilteredIndepPreBrownian 𝒢 B P := hB.ambientNullAugmentation
   have hξ_meas' : StronglyMeasurable[𝒢 0] ξ := hξ_meas.mono (hle 0)
   let U : ℝ≥0 → Ω → EuclideanSpace ℝ d := MeasureTheory.stoppedProcess X' τR
@@ -309,7 +314,7 @@ theorem stopped_isMultiBrownianDelaySDESolution_integral_sq_le_of_khasminskii
       rw [heq]
       exact hcomp.ite_Ioc (isStoppingTime_const 𝒢 0) hτR_st
     refine ⟨hite, fun S ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     refine MemLp.of_bound (hite.mono 𝒢.predictable_le_prod).aestronglyMeasurable
       M_R (.of_forall fun p ↦ ?_)
     dsimp only [β_vec, Function.uncurry]
@@ -337,7 +342,7 @@ theorem stopped_isMultiBrownianDelaySDESolution_integral_sq_le_of_khasminskii
       rw [heq]
       exact hcomp.ite_Ioc (isStoppingTime_const 𝒢 0) hτR_st
     refine ⟨hite, fun S ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     refine MemLp.of_bound (hite.mono 𝒢.predictable_le_prod).aestronglyMeasurable
       M_R (.of_forall fun p ↦ ?_)
     dsimp only [γ_vec, Function.uncurry]
@@ -522,7 +527,7 @@ theorem stopped_isMultiBrownianDelaySDESolution_integral_sq_le_of_khasminskii
       exact ((PiLp.continuous_apply 2 (fun _ : d ↦ ℝ) j).comp_stronglyMeasurable hpred_U).mul
         (hγ_bi k j).isStronglyPredictable
     refine ⟨hsm, fun S ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     refine MemLp.of_bound (hsm.mono 𝒢.predictable_le_prod).aestronglyMeasurable
       (2 * R * M_R) (.of_forall fun p ↦ ?_)
     dsimp only [H_ito, Function.uncurry]
@@ -869,11 +874,13 @@ theorem stopped_isMultiBrownianDelaySDESolution_integral_sq_le_of_khasminskii
     change φ u ≤ _
     dsimp only [φ]
     linarith [hU0_sq, hstep1, hstep2, hstep3, hcoe_map, hstep4, hstep5, hKt_le]
-  have hgr_all := TauCeti.le_mul_exp_of_le_add_mul_integral hψ_cont (by linarith [hkh.1]) hgronwall
   have hT_mem : (T : ℝ) ∈ Set.Icc (0 : ℝ) (T : ℝ) := ⟨T.coe_nonneg, le_rfl⟩
+  have hgr_T := TauCeti.le_mul_exp_of_le_add_mul_integral hψ_cont.integrableOn_Icc
+    (by linarith [hkh.1]) ((ae_restrict_mem measurableSet_Icc).mono hgronwall) hT_mem
+    (hgronwall (T : ℝ) hT_mem)
   have hφ_le_ψ : φ (T : ℝ) ≤ ψ (T : ℝ) :=
     le_csSup (hψ_bdd (T : ℝ)) ⟨(T : ℝ), hT_mem, rfl⟩
-  have hres := hφ_le_ψ.trans (hgr_all (T : ℝ) hT_mem)
+  have hres := hφ_le_ψ.trans hgr_T
   simpa only [φ, Real.toNNReal_coe, sub_zero] using hres
 
 

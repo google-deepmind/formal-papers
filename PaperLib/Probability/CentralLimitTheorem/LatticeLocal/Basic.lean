@@ -53,6 +53,11 @@ and the lattice local central limit theorem on `ℤ`:
 * `ProbabilityTheory.not_satisfiesLatticeLocalCLT_zero`,
   `ProbabilityTheory.exists_satisfiesLatticeLocalCLTWith_nontrivial`: negative and nontrivial
   positive witnesses.
+
+## References
+
+* Aldo Procacci, Benedetto Scoppola, *On the local central limit theorem for interacting spin
+  systems*, arXiv:2308.06178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -949,7 +954,7 @@ theorem exists_satisfiesLatticeLocalCLTWith_nontrivial :
           ≤ (Real.exp (-((Real.pi ^ 2)⁻¹ * (s / Real.sqrt (n : ℝ)) ^ 2))) ^ n :=
             pow_le_pow_left₀ hcos_nonneg hcos_le n
         _ = Real.exp ((n : ℝ) * -((Real.pi ^ 2)⁻¹ * (s / Real.sqrt (n : ℝ)) ^ 2)) := by
-            rw [← Real.exp_nat_mul]
+            rw [← exp_natCast_mul]
         _ = Real.exp (-((Real.pi ^ 2)⁻¹ * s ^ 2)) := by
             congr 1; rw [div_pow, Real.sq_sqrt hn_pos.le]; field_simp [hn_pos.ne']
     have hmono1 := setIntegral_mono_on hB_int_lhs hB_int_rhs hB_meas hpt

@@ -34,6 +34,12 @@ summability conditions in asynchronous stochastic approximation and reinforcemen
   filtered Bernoulli-masked nonnegative series under uniform conditional probability lower bounds.
 * `ProbabilityTheory.ae_not_summable_indep_bernoulli_mul`: second-moment divergence of
   independently Bernoulli-masked nonnegative series.
+
+## References
+
+* Zhizuo Chen, Theodore T. Allen, *Non-stationary and Varying-discounting Markov Decision
+  Processes for Reinforcement Learning*, arXiv:2511.17598 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

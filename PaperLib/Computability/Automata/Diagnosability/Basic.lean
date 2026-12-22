@@ -61,6 +61,11 @@ axioms:
   `Diagnosability.FinCoDiagInstance.IsDeadlockFreeAndDivergenceFree`,
   `Diagnosability.coDiagnosableLanguage`,
   `Diagnosability.deadlockDivergenceFreeCoDiagnosableLanguage`.
+
+## References
+
+* Kuize Zhang, *A remark on diagnosability verification*, arXiv:2606.07701 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

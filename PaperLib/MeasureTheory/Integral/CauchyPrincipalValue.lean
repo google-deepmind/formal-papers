@@ -75,6 +75,11 @@ intervals $(-R, R)$, and concrete non-vacuity and sharpness witnesses.
   `MeasureTheory.not_exists_hasIntervalCauchyPV_heaviside`,
   `MeasureTheory.not_exists_hasIntervalCauchyPV_even_off_pole`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* R B Paris, *An extension of an asymptotic result of Tricomi concerning a definite integral*,
+  arXiv:2201.02399 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

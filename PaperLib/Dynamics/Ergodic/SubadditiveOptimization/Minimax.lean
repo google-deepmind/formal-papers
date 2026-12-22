@@ -275,12 +275,10 @@ theorem mem_invariantProbMeasures_and_limsup_le_subadditiveLimit {T : X → X} (
         Measure X)) atTop (𝓝 (∫ x, g (T x) ∂(μ_lim : Measure X))) := by
       let gT : X →ᵇ ℝ :=
         BoundedContinuousFunction.mkOfCompact ⟨fun x ↦ g (T x), g.continuous.comp hT⟩
-      exact (ProbabilityMeasure.continuous_integral_boundedContinuousFunction gT).tendsto μ_lim
-        |>.comp hμ_tend
+      exact (ProbabilityMeasure.continuous_integral gT).tendsto μ_lim |>.comp hμ_tend
     have ht2 : Tendsto (fun i ↦ ∫ x, g x ∂(cesaroPushforward T hT.measurable (ν (φ i)) (φ i) :
         Measure X)) atTop (𝓝 (∫ x, g x ∂(μ_lim : Measure X))) :=
-      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction g).tendsto μ_lim
-        |>.comp hμ_tend
+      (ProbabilityMeasure.continuous_integral g).tendsto μ_lim |>.comp hμ_tend
     have hdiff : Tendsto (fun i ↦
         ∫ x, g (T x) ∂(cesaroPushforward T hT.measurable (ν (φ i)) (φ i) : Measure X) -
         ∫ x, g x ∂(cesaroPushforward T hT.measurable (ν (φ i)) (φ i) : Measure X))
@@ -464,7 +462,7 @@ theorem mem_invariantProbMeasures_and_limsup_le_subadditiveLimit {T : X → X} (
         atTop (𝓝 ((((k : ℕ) : ℝ) : EReal)⁻¹ * ((∫ x, g x ∂(μ_lim : Measure X) : ℝ) : EReal))) := by
       have hg_tend : Tendsto (fun i ↦ ∫ x, g x ∂(cesaroPushforward T hT.measurable (ν (φ i)) (φ i) :
           Measure X)) atTop (𝓝 (∫ x, g x ∂(μ_lim : Measure X))) :=
-        (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+        (ProbabilityMeasure.continuous_integral
           (BoundedContinuousFunction.mkOfCompact g)).tendsto μ_lim |>.comp hμ_tend
       have herr_tend : Tendsto (fun i ↦ E / (((k : ℕ) : ℝ) * (φ i : ℝ))) atTop (𝓝 0) :=
         tendsto_const_nhds.div_atTop
@@ -929,7 +927,7 @@ theorem extremePoints_maximizingMeasures_eq_inter_ergodic {T : X → X} {f : ℕ
       exact hcf
     have ha' : 0 < a' := ha
     have hb' : 0 < b' := hb
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := NNReal.eq hab
     have h12 := maximizingMeasures_isExtreme_step hν₁ hν₂ ha' hb' hab'
       hmeas.symm hf_sub hf_usc hμ_max
     exact hext ν₁.toWeakDualBCF ⟨ν₁, h12.1, rfl⟩ ν₂.toWeakDualBCF ⟨ν₂, h12.2, rfl⟩

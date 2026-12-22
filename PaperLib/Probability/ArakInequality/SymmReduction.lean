@@ -29,6 +29,11 @@ Götze--Zaitsev for weighted sums of i.i.d. random variables, strictly in Lean w
   $\lambda = \lambda_d(\tau/\varkappa) > 0$ (Götze--Zaitsev).
 * `ProbabilityTheory.concFunc_weightedSumLawReal_le_companion_tail`,
   `ProbabilityTheory.concFunc_weightedSumLawReal_le_companion_lambda`: 1D specializations.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

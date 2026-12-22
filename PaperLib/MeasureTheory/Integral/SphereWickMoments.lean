@@ -64,6 +64,11 @@ polar surface measure `volume.toSphere`.
   `MeasureTheory.integral_toSphere_four_coord_zero_pow_four`,
   `MeasureTheory.integral_toSphere_four_coord_zero_sq_mul_coord_one_sq`: quartic Wick moment
   witnesses on $S^3 \subset \mathbb{R}^4$.
+
+## References
+
+* Arkadiusz Bochniak, *Towards modified bimetric theories within non-product spectral geometry*,
+  arXiv:2202.03765 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -442,10 +447,11 @@ private lemma involutionOfCanonical_canonicalOfInvolution {m : ℕ}
 private noncomputable def canonicalPairingEquivFpf (m : ℕ) :
     {T : Fin m → Fin (2 * m) × Fin (2 * m) // IsCanonicalPairingArray T} ≃
       {σ : Fin (2 * m) → Fin (2 * m) // IsFpfInvolution σ} where
-  toFun T := ⟨involutionOfCanonical T.2, isFpfInvolution_involutionOfCanonical T.2⟩
-  invFun σ := ⟨canonicalOfInvolution σ.2, isCanonicalPairingArray_canonicalOfInvolution σ.2⟩
-  left_inv T := Subtype.ext (canonicalOfInvolution_involutionOfCanonical T.2)
-  right_inv σ := Subtype.ext (involutionOfCanonical_canonicalOfInvolution σ.2)
+  toFun T := ⟨involutionOfCanonical T.property, isFpfInvolution_involutionOfCanonical T.property⟩
+  invFun σ := ⟨canonicalOfInvolution σ.property, isCanonicalPairingArray_canonicalOfInvolution
+      σ.property⟩
+  left_inv T := Subtype.ext (canonicalOfInvolution_involutionOfCanonical T.property)
+  right_inv σ := Subtype.ext (involutionOfCanonical_canonicalOfInvolution σ.property)
 
 private lemma card_canonicalPairingArrays_eq_card_fpfInvolutions (m : ℕ) :
     (canonicalPairingArrays m).card = (fpfInvolutions (Fin (2 * m))).card := by
@@ -593,12 +599,12 @@ theorem card_canonicalPairingArrays_one : (canonicalPairingArrays 1).card = 1 :=
 private def glueFiberMaps {m n : ℕ} {γ : Fin (2 * m) → Fin n}
     (τ : ∀ i : Fin n, {r : Fin (2 * m) // γ r = i} → {r : Fin (2 * m) // γ r = i})
     (r : Fin (2 * m)) : Fin (2 * m) :=
-  (τ (γ r) ⟨r, rfl⟩).1
+  (τ (γ r) ⟨r, rfl⟩).val
 
 private lemma glueFiberMaps_apply {m n : ℕ} {γ : Fin (2 * m) → Fin n}
     (τ : ∀ i : Fin n, {r : Fin (2 * m) // γ r = i} → {r : Fin (2 * m) // γ r = i})
     (i : Fin n) (r : Fin (2 * m)) (hr : γ r = i) :
-    glueFiberMaps τ r = (τ i ⟨r, hr⟩).1 := by
+    glueFiberMaps τ r = (τ i ⟨r, hr⟩).val := by
   subst hr; rfl
 
 private lemma kroneckerPairingSum_eq_prod_card_fpfInvolutions {m n : ℕ}
@@ -632,23 +638,23 @@ private lemma kroneckerPairingSum_eq_prod_card_fpfInvolutions {m n : ℕ}
         right_inv := fun ⟨_, hσ, _⟩ ↦ Subtype.ext (involutionOfCanonical_canonicalOfInvolution hσ) }
   have hequiv : GlobalFpf ≃ ∀ i : Fin n, FiberFpf i :=
     { toFun := fun σ i ↦
-        ⟨fun u ↦ ⟨σ.1 u.1, (σ.2.2 u.1).trans u.2⟩,
-          ⟨fun u ↦ Subtype.ext (σ.2.1.1 u.1),
-            fun u hu ↦ σ.2.1.2 u.1 (congrArg Subtype.val hu)⟩⟩
+        ⟨fun u ↦ ⟨σ.val u.val, (σ.property.2 u.val).trans u.property⟩,
+          ⟨fun u ↦ Subtype.ext (σ.property.1.1 u.val),
+            fun u hu ↦ σ.property.1.2 u.val (congrArg Subtype.val hu)⟩⟩
       invFun := fun τ ↦
-        ⟨glueFiberMaps (fun i ↦ (τ i).1),
+        ⟨glueFiberMaps (fun i ↦ (τ i).val),
           ⟨⟨fun r ↦ by
               set i := γ r
-              set v := (τ i).1 ⟨r, rfl⟩
-              rw [glueFiberMaps_apply (fun j ↦ (τ j).1) i r rfl,
-                glueFiberMaps_apply (fun j ↦ (τ j).1) i v.1 v.2]
-              exact congrArg Subtype.val ((τ i).2.1 ⟨r, rfl⟩),
-            fun r hr ↦ (τ (γ r)).2.2 ⟨r, rfl⟩ (Subtype.ext hr)⟩,
-            fun r ↦ ((τ (γ r)).1 ⟨r, rfl⟩).2⟩⟩
+              set v := (τ i).val ⟨r, rfl⟩
+              rw [glueFiberMaps_apply (fun j ↦ (τ j).val) i r rfl,
+                glueFiberMaps_apply (fun j ↦ (τ j).val) i v.val v.property]
+              exact congrArg Subtype.val ((τ i).property.1 ⟨r, rfl⟩),
+            fun r hr ↦ (τ (γ r)).property.2 ⟨r, rfl⟩ (Subtype.ext hr)⟩,
+            fun r ↦ ((τ (γ r)).val ⟨r, rfl⟩).property⟩⟩
       left_inv := fun _ ↦ by ext r; rfl
       right_inv := fun τ ↦ by
         ext i ⟨r, hr⟩
-        exact congrArg Fin.val (glueFiberMaps_apply (fun j ↦ (τ j).1) i r hr) }
+        exact congrArg Fin.val (glueFiberMaps_apply (fun j ↦ (τ j).val) i r hr) }
   rw [hglobal, Fintype.card_congr hequiv, Fintype.card_pi]
   exact Finset.prod_congr rfl fun i _ ↦ Fintype.card_subtype _
 

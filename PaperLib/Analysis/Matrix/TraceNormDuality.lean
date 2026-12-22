@@ -41,6 +41,11 @@ matrices over `RCLike` scalar fields `𝕜` (`ℝ` or `ℂ`).
   `Matrix.IsHermitian.sInf_sum_re_trace_eq_traceNorm`.
 * **Concrete `Fin 2` witness**:
   `Matrix.pauliZ_traceNorm_duality_witness_fin_two`.
+
+## References
+
+* Yu-Ao Chen, Chengkai Zhu, Keming He, Mingrui Jing, Xin Wang, *Virtual Quantum Markov Chains*,
+  arXiv:2312.02031 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

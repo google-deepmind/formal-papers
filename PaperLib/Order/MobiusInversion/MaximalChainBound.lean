@@ -200,13 +200,13 @@ namespace IncidenceAlgebra
 
 private lemma strictMono_id_le_fin {m : ℕ} {f : Fin m → Fin m} (hf : StrictMono f) (i : Fin m) :
     i ≤ f i := by
-  induction hn : i.1 generalizing i with
+  induction hn : i.val generalizing i with
   | zero => exact Fin.le_def.2 (by omega)
   | succ k ih =>
     let j : Fin m := ⟨k, by omega⟩
     have hj : j < i := Fin.lt_def.2 (by dsimp [j]; omega)
-    have h1 : k ≤ (f j).1 := ih j rfl
-    have h2 : (f j).1 < (f i).1 := hf hj
+    have h1 : k ≤ (f j).val := ih j rfl
+    have h2 : (f j).val < (f i).val := hf hj
     exact Fin.le_def.2 (by omega)
 
 private lemma strictMono_eq_of_image_eq {α : Type*} [PartialOrder α] [DecidableEq α] {m : ℕ}
@@ -302,10 +302,10 @@ private lemma card_strictChainFinsetsIcc_filter_card {α : Type*} [PartialOrder 
     let _ : LinearOrder ↥C' := hC'_chain.linearOrder
     let e : Fin (k - 1) ≃o ↥C' :=
       Fintype.orderIsoFinOfCardEq (α := ↥C') (by rw [Fintype.card_coe, hC'_card])
-    let x : Fin (k - 1) → α := fun i ↦ (e i).1
+    let x : Fin (k - 1) → α := fun i ↦ (e i).val
     have hx_mono : StrictMono x := fun _ _ hij ↦ e.strictMono hij
     have hx_mem : ∀ i, x i ∈ Ioo a b := fun i ↦ by
-      have hi : x i ∈ C' := (e i).2
+      have hi : x i ∈ C' := (e i).property
       have hIcc := mem_Icc.1 (hsub (hC'_sub hi))
       exact mem_Ioo.2 ⟨lt_of_le_of_ne hIcc.1 (mem_erase.1 (mem_erase.1 hi).2).1.symm,
         lt_of_le_of_ne hIcc.2 (mem_erase.1 hi).1⟩
@@ -316,7 +316,7 @@ private lemma card_strictChainFinsetsIcc_filter_card {α : Type*} [PartialOrder 
     · rintro (rfl | rfl | ⟨i, rfl⟩)
       · exact haC
       · exact hbC
-      · exact hC'_sub (e i).2
+      · exact hC'_sub (e i).property
     · intro hz
       by_cases hza : z = a
       · exact Or.inl hza
@@ -814,7 +814,7 @@ private lemma natAbs_sum_upperIdeal_le {b : α} (U : Finset α)
         split_ifs with hmb
         · subst hmb; simp
         · simp
-      · obtain ⟨a, ha_min⟩ := nonempty_iff_ne_empty.2 hmin_empty
+      · obtain ⟨a, ha_min⟩ := ne_empty_iff_nonempty.1 hmin_empty
         have haU : a ∈ U := (mem_filter.1 ha_min).1
         have ha_minimal : ∀ u ∈ U, ¬ u < a := (mem_filter.1 ha_min).2
         have hab_ne : a ≠ b := by

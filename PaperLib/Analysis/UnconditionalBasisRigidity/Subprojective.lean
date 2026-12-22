@@ -93,13 +93,13 @@ theorem IsSubprojective.of_continuousLinearEquiv (hX : IsSubprojective 𝕜 X)
     hN₀_inf (Module.Finite.equiv (N₀.equivMapOfInjective e.toLinearMap e.injective).symm)
   have hN_compl : N.ClosedComplemented := by
     let eN : N₀ →L[𝕜] N :=
-      (e.toContinuousLinearMap.comp N₀.subtypeL).codRestrict N fun x ↦ ⟨x.1, x.2, rfl⟩
+      (e.toContinuousLinearMap.comp N₀.subtypeL).codRestrict N fun x ↦ ⟨x.val, x.property, rfl⟩
     refine ⟨eN.comp (P.comp e.symm.toContinuousLinearMap), fun y ↦ ?_⟩
     rcases y with ⟨_, ⟨x, hx, rfl⟩⟩
     apply Subtype.ext
     change e (P (e.symm (e x))) = e x
     rw [e.symm_apply_apply]
-    exact congrArg (fun z : N₀ ↦ e z.1) (hP ⟨x, hx⟩)
+    exact congrArg (fun z : N₀ ↦ e z.val) (hP ⟨x, hx⟩)
   exact ⟨N, hNM, hN_compl.isClosed, hN_inf, hN_compl⟩
 
 /-- Continuous linear equivalences preserve subprojectivity in both directions. -/
@@ -164,8 +164,8 @@ private lemma not_finite_inf_ker {𝕜 X Y : Type*} [DivisionRing 𝕜]
     ¬ Module.Finite 𝕜 (M ⊓ LinearMap.ker f : Submodule 𝕜 X) := fun _ ↦ by
   let g : M →ₗ[𝕜] Y := f.comp M.subtype
   have hker_eq : LinearMap.ker g ≃ₗ[𝕜] (M ⊓ LinearMap.ker f : Submodule 𝕜 X) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
-      invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
+      invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -441,7 +441,7 @@ private lemma exists_gliding_block_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0�
       n < m ∧ u ∈ M ∧ ‖u‖ = 1 ∧ (∀ i ∉ Finset.Ico n m, b i = 0) ∧
       ‖u - b‖ < ε ∧ 1 / 2 ≤ ‖b‖ ∧ ‖b‖ ≤ 1 := by
   let f : lp (fun _ : ℕ ↦ 𝕜) p →ₗ[𝕜] (Fin n → 𝕜) :=
-    { toFun := fun x i ↦ x i.1
+    { toFun := fun x i ↦ x i.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   obtain ⟨u, huM, hunorm, hfu⟩ := exists_unit_mem_ker_of_not_finite hM_inf f
@@ -456,7 +456,7 @@ private lemma exists_gliding_block_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0�
   have hb_eq : b = (lp.unconditionalBasis hp).proj (Finset.Ico n m) u := by
     ext i
     rw [lp.unconditionalBasis_proj_apply]
-    simp only [b, lp.coeFn_sum, Finset.sum_apply, lp.single_apply, Pi.single_apply]
+    simp only [b, FunLike.coe_sum, Finset.sum_apply, lp.single_apply, Pi.single_apply]
     rw [Finset.sum_ite_eq (Finset.range m) i (fun j ↦ u j)]
     by_cases hi : i < m
     · by_cases hin : n ≤ i <;> simp [Finset.mem_range, Finset.mem_Ico, hi, hin,
@@ -553,7 +553,7 @@ private lemma exists_blockProjection_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥
           ∑ i ∈ Finset.Ico (m k) (m (k + 1)), ‖y i‖ ^ p.toReal := by
         have hPsum : Pblk k y = ∑ i ∈ Finset.Ico (m k) (m (k + 1)), lp.single p i (y i) := by
           ext i
-          rw [lp.unconditionalBasis_proj_apply, lp.coeFn_sum, Finset.sum_apply]
+          rw [lp.unconditionalBasis_proj_apply, FunLike.coe_sum, Finset.sum_apply]
           simp [lp.single_apply, Pi.single_apply]
         rw [hPsum, lp.norm_sum_single hp0]
       rw [heq]
@@ -618,8 +618,8 @@ private lemma exists_blockProjection_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥
     have hsum_eq : ∑ i ∈ Finset.range (m K), lp.single p i ((Q y) i) =
         ∑ k ∈ Finset.range K, φ k y • b k := by
       ext i
-      rw [lp.coeFn_sum, lp.coeFn_sum, Finset.sum_apply, Finset.sum_apply]
-      simp only [lp.single_apply, Pi.single_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [FunLike.coe_sum, FunLike.coe_sum, Finset.sum_apply, Finset.sum_apply]
+      simp only [lp.single_apply, Pi.single_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       rw [Finset.sum_ite_eq (Finset.range (m K)) i (fun j ↦ (Q y) j),
         sum_block_eq_ite hm0 hm hb_supp (fun k ↦ φ k y) (Finset.range K) i]
       simp only [Finset.mem_range, blockOf_lt_iff hm0 hm i K, hQ_apply, Qraw]
@@ -642,16 +642,17 @@ theorem lp.isSubprojective {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞}
     have hex := exists_gliding_block_lp hp hM_inf n (by positivity) hε2
     exact ⟨(hex.choose, hex.choose_spec.choose, hex.choose_spec.choose_spec.choose),
       hex.choose_spec.choose_spec.choose_spec⟩
-  let m : ℕ → ℕ := Nat.rec 0 fun k mk ↦ (step k mk).1.1
-  let x : ℕ → lp (fun _ : ℕ ↦ 𝕜) p := fun k ↦ (step k (m k)).1.2.1
-  let b : ℕ → lp (fun _ : ℕ ↦ 𝕜) p := fun k ↦ (step k (m k)).1.2.2
+  let m : ℕ → ℕ := Nat.rec 0 fun k mk ↦ (step k mk).val.1
+  let x : ℕ → lp (fun _ : ℕ ↦ 𝕜) p := fun k ↦ (step k (m k)).val.2.1
+  let b : ℕ → lp (fun _ : ℕ ↦ 𝕜) p := fun k ↦ (step k (m k)).val.2.2
   obtain ⟨Q, φ, hQ_idem, hQb, hQ_mem, hφb, hφ_norm⟩ :=
-    exists_blockProjection_lp hp (m := m) rfl (fun k ↦ (step k (m k)).2.1)
-      (fun k ↦ (step k (m k)).2.2.2.2.1) (fun k ↦ (step k (m k)).2.2.2.2.2.2.1)
-      (fun k ↦ (step k (m k)).2.2.2.2.2.2.2)
-  obtain ⟨hs, hsum⟩ := perturbation_summable_lt_one hφ_norm (fun k ↦ (step k (m k)).2.2.2.2.2.1)
+    exists_blockProjection_lp hp (m := m) rfl (fun k ↦ (step k (m k)).property.1)
+      (fun k ↦ (step k (m k)).property.2.2.2.1) (fun k ↦ (step k (m k)).property.2.2.2.2.2.1)
+      (fun k ↦ (step k (m k)).property.2.2.2.2.2.2)
+  obtain ⟨hs, hsum⟩ :=
+    perturbation_summable_lt_one hφ_norm (fun k ↦ (step k (m k)).property.2.2.2.2.1)
   exact exists_closedComplemented_of_perturbation hM_closed Q hQ_idem b x φ hQb hQ_mem hφb
-    (fun k ↦ (step k (m k)).2.2.1) hs hsum
+    (fun k ↦ (step k (m k)).property.2.1) hs hsum
 
 /-! #### Gliding-Hump Block Extraction in `C₀(ℕ, 𝕜)` (Shared with Whitley's Theorem) -/
 
@@ -662,7 +663,7 @@ private lemma exists_gliding_block_c0 {𝕜 : Type*} [RCLike 𝕜]
       n < m ∧ u ∈ M ∧ ‖u‖ = 1 ∧ (∀ i ∉ Finset.Ico n m, b i = 0) ∧
       ‖u - b‖ < ε ∧ 1 / 2 ≤ ‖b‖ ∧ ‖b‖ ≤ 1 ∧ idx ∈ Finset.Ico n m ∧ ‖b idx‖ = ‖b‖ := by
   let f : C₀(ℕ, 𝕜) →ₗ[𝕜] (Fin n → 𝕜) :=
-    { toFun := fun x i ↦ x i.1
+    { toFun := fun x i ↦ x i.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   obtain ⟨u, huM, hunorm, hfu⟩ := exists_unit_mem_ker_of_not_finite hM_inf f
@@ -710,13 +711,14 @@ private lemma exists_gliding_blocks_c0 {𝕜 : Type*} [RCLike 𝕜]
     exact ⟨(hex.choose, hex.choose_spec.choose, hex.choose_spec.choose_spec.choose,
       hex.choose_spec.choose_spec.choose_spec.choose),
       hex.choose_spec.choose_spec.choose_spec.choose_spec⟩
-  let m : ℕ → ℕ := Nat.rec 0 fun k mk ↦ (step k mk).1.1
-  exact ⟨m, fun k ↦ (step k (m k)).1.2.1, fun k ↦ (step k (m k)).1.2.2.1,
-    fun k ↦ (step k (m k)).1.2.2.2, rfl, fun k ↦ (step k (m k)).2.1,
-    fun k ↦ (step k (m k)).2.2.1, fun k ↦ (step k (m k)).2.2.2.1,
-    fun k ↦ (step k (m k)).2.2.2.2.1, fun k ↦ (step k (m k)).2.2.2.2.2.1,
-    fun k ↦ (step k (m k)).2.2.2.2.2.2.1, fun k ↦ (step k (m k)).2.2.2.2.2.2.2.1,
-    fun k ↦ (step k (m k)).2.2.2.2.2.2.2.2.1, fun k ↦ (step k (m k)).2.2.2.2.2.2.2.2.2⟩
+  let m : ℕ → ℕ := Nat.rec 0 fun k mk ↦ (step k mk).val.1
+  exact ⟨m, fun k ↦ (step k (m k)).val.2.1, fun k ↦ (step k (m k)).val.2.2.1,
+    fun k ↦ (step k (m k)).val.2.2.2, rfl, fun k ↦ (step k (m k)).property.1,
+    fun k ↦ (step k (m k)).property.2.1, fun k ↦ (step k (m k)).property.2.2.1,
+    fun k ↦ (step k (m k)).property.2.2.2.1, fun k ↦ (step k (m k)).property.2.2.2.2.1,
+    fun k ↦ (step k (m k)).property.2.2.2.2.2.1, fun k ↦ (step k (m k)).property.2.2.2.2.2.2.1,
+    fun k ↦ (step k (m k)).property.2.2.2.2.2.2.2.1,
+      fun k ↦ (step k (m k)).property.2.2.2.2.2.2.2.2⟩
 
 /-- **Pełczyński's theorem (1960) for `C₀(ℕ, 𝕜)`**: the space `C₀(ℕ, 𝕜)` of scalar sequences
 vanishing at infinity over `ℝ` or `ℂ` is subprojective. -/
@@ -810,9 +812,10 @@ theorem ZeroAtInftyContinuousMap.isSubprojective {𝕜 : Type*} [RCLike 𝕜] :
     have hsum_eq : ZeroAtInftyContinuousMap.indicatorCLM 𝕜 (Finset.range (m K) : Set ℕ) (Q y) =
         ∑ k ∈ Finset.range K, φ k y • b k := by
       ext i
+      rw [← ZeroAtInftyContinuousMap.evalCLM_apply 𝕜 i (∑ k ∈ Finset.range K, φ k y • b k),
+        map_sum]
       simp only [ZeroAtInftyContinuousMap.coe_indicatorCLM, Set.indicator_apply, Finset.mem_coe,
-        ZeroAtInftyContinuousMap.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
-        smul_eq_mul]
+        map_smul, ZeroAtInftyContinuousMap.evalCLM_apply, smul_eq_mul]
       rw [sum_block_eq_ite hm0 hm hb_supp (fun k ↦ φ k y) (Finset.range K) i]
       simp only [Finset.mem_range, blockOf_lt_iff hm0 hm i K, hQ_apply, Qraw]
     rw [hsum_eq]
@@ -857,12 +860,14 @@ private lemma exists_mazur_step {𝕜 X Y : Type*} [RCLike 𝕜]
   classical
   have hcomp : IsCompact (Metric.sphere (0 : F) 1) := isCompact_sphere (0 : F) 1
   obtain ⟨t, ht_cov⟩ := hcomp.elim_finite_subcover
-    (fun v : Metric.sphere (0 : F) 1 ↦ Metric.ball v.1 δ) (fun _ ↦ Metric.isOpen_ball)
+    (fun v : Metric.sphere (0 : F) 1 ↦ Metric.ball v.val δ) (fun _ ↦ Metric.isOpen_ball)
     (fun v hv ↦ Set.mem_iUnion.2 ⟨⟨v, hv⟩, Metric.mem_ball_self hδ⟩)
-  have hdual : ∀ v : t, ∃ φ : StrongDual 𝕜 X, ‖φ‖ = 1 ∧ φ v.1.1.1 = ‖(v.1.1.1 : X)‖ := fun v ↦
-    exists_dual_vector 𝕜 v.1.1.1 (by
-      have hv1 : ‖v.1.1‖ = 1 := (dist_zero_right _).symm.trans (Metric.mem_sphere.1 v.1.2)
-      have hv1' : ‖(v.1.1.1 : X)‖ = 1 := hv1
+  have hdual : ∀ v : t, ∃ φ : StrongDual 𝕜 X, ‖φ‖ = 1 ∧ φ v.val.val.val = ‖(v.val.val.val : X)‖ :=
+    fun v ↦
+    exists_dual_vector 𝕜 v.val.val.val (by
+      have hv1 : ‖v.val.val‖ = 1 :=
+        (dist_zero_right _).symm.trans (Metric.mem_sphere.1 v.val.property)
+      have hv1' : ‖(v.val.val.val : X)‖ = 1 := hv1
       linarith)
   let e := Fintype.equivFin t
   let ψ : Fin (Fintype.card t) → StrongDual 𝕜 (X × Y) :=
@@ -878,24 +883,25 @@ private lemma exists_mazur_step {𝕜 X Y : Type*} [RCLike 𝕜]
     change ‖((‖u‖ : ℝ) : 𝕜)⁻¹ • u‖ = 1
     rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_nonneg hnu.le, inv_mul_cancel₀ hnu.ne']
   obtain ⟨v, hv_mem, huv⟩ := Set.mem_iUnion₂.1 (ht_cov hu'1)
-  have hv1 : ‖(v.1.1 : X)‖ = 1 := (dist_zero_right v.1).symm.trans (Metric.mem_sphere.1 v.2)
-  have huv_norm : ‖(v.1.1 : X) - u'.1‖ < δ := by
+  have hv1 : ‖(v.val.val : X)‖ = 1 :=
+    (dist_zero_right v.val).symm.trans (Metric.mem_sphere.1 v.property)
+  have huv_norm : ‖(v.val.val : X) - u'.val‖ < δ := by
     simpa [Metric.mem_ball, dist_comm, dist_eq_norm] using huv
   let φ := (hdual ⟨v, hv_mem⟩).choose
-  have hφv : φ v.1.1 = 1 := by rw [(hdual ⟨v, hv_mem⟩).choose_spec.2, hv1]; simp
+  have hφv : φ v.val.val = 1 := by rw [(hdual ⟨v, hv_mem⟩).choose_spec.2, hv1]; simp
   have hφz : φ z.1 = 0 := by simpa [ψ, e.symm_apply_apply] using hψz (e ⟨v, hv_mem⟩)
   let a' : 𝕜 := ((‖u‖ : ℝ) : 𝕜)⁻¹ * a
-  have h1 : (1 : ℝ) ≤ ‖v.1.1 + a' • z.1‖ := by
+  have h1 : (1 : ℝ) ≤ ‖v.val.val + a' • z.1‖ := by
     calc (1 : ℝ) = ‖(1 : 𝕜)‖ := by simp
-      _ = ‖φ (v.1.1 + a' • z.1)‖ := by rw [map_add, map_smul, hφv, hφz, smul_zero, add_zero]
-      _ ≤ ‖φ‖ * ‖v.1.1 + a' • z.1‖ := φ.le_opNorm _
-      _ = ‖v.1.1 + a' • z.1‖ := by rw [(hdual ⟨v, hv_mem⟩).choose_spec.1, one_mul]
-  have htri : ‖v.1.1 + a' • z.1‖ ≤ ‖v.1.1 - u'.1‖ + ‖u'.1 + a' • z.1‖ := by
-    calc ‖v.1.1 + a' • z.1‖ = ‖(v.1.1 - u'.1) + (u'.1 + a' • z.1)‖ := by abel_nf
-      _ ≤ ‖v.1.1 - u'.1‖ + ‖u'.1 + a' • z.1‖ := norm_add_le _ _
-  have hunit : 1 - δ ≤ ‖u'.1 + a' • z.1‖ := by linarith
-  have hscale : ‖u'.1 + a' • z.1‖ = ‖u‖⁻¹ * ‖u + a • z.1‖ := by
-    have heq : u'.1 + a' • z.1 = ((‖u‖ : ℝ) : 𝕜)⁻¹ • (u + a • z.1) := by
+      _ = ‖φ (v.val.val + a' • z.1)‖ := by rw [map_add, map_smul, hφv, hφz, smul_zero, add_zero]
+      _ ≤ ‖φ‖ * ‖v.val.val + a' • z.1‖ := φ.le_opNorm _
+      _ = ‖v.val.val + a' • z.1‖ := by rw [(hdual ⟨v, hv_mem⟩).choose_spec.1, one_mul]
+  have htri : ‖v.val.val + a' • z.1‖ ≤ ‖v.val.val - u'.val‖ + ‖u'.val + a' • z.1‖ := by
+    calc ‖v.val.val + a' • z.1‖ = ‖(v.val.val - u'.val) + (u'.val + a' • z.1)‖ := by abel_nf
+      _ ≤ ‖v.val.val - u'.val‖ + ‖u'.val + a' • z.1‖ := norm_add_le _ _
+  have hunit : 1 - δ ≤ ‖u'.val + a' • z.1‖ := by linarith
+  have hscale : ‖u'.val + a' • z.1‖ = ‖u‖⁻¹ * ‖u + a • z.1‖ := by
+    have heq : u'.val + a' • z.1 = ((‖u‖ : ℝ) : 𝕜)⁻¹ • (u + a • z.1) := by
       simp [u', a', smul_add, mul_smul]
     rw [heq, norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_nonneg hnu.le]
   rw [hscale] at hunit
@@ -926,7 +932,8 @@ private lemma prod_case_boundedBelow {𝕜 X Y : Type*} [RCLike 𝕜]
   let π₂ : M'' →L[𝕜] Y := (ContinuousLinearMap.snd 𝕜 X Y).comp M''.subtypeL
   have hπ₂_anti : AntilipschitzWith ⟨c⁻¹, inv_nonneg.2 hc.le⟩ π₂ :=
     ContinuousLinearMap.antilipschitz_of_bound π₂ fun z ↦
-      (le_inv_mul_iff₀ hc).2 (hbound z.1 z.2.1 fun j ↦ congrFun (LinearMap.mem_ker.1 z.2.2) j)
+      (le_inv_mul_iff₀ hc).2 (hbound z.val z.property.1 fun j ↦
+        congrFun (LinearMap.mem_ker.1 z.property.2) j)
   have hR_closed : IsClosed (π₂.range : Set Y) :=
     (hπ₂_anti.isUniformInducing π₂.uniformContinuous).isComplete_range.isClosed
   let e : M'' ≃L[𝕜] π₂.range := by
@@ -940,8 +947,8 @@ private lemma prod_case_boundedBelow {𝕜 X Y : Type*} [RCLike 𝕜]
   let incl : N₂ →L[𝕜] X × Y :=
     M''.subtypeL.comp ((e.symm : π₂.range →L[𝕜] M'').comp
       ((Submodule.inclusion hN₂R).mkContinuous 1 fun y ↦ by simp))
-  have hincl_snd : ∀ y : N₂, (incl y).2 = y.1 := fun y ↦
-    congrArg Subtype.val (e.apply_symm_apply ⟨y.1, hN₂R y.2⟩)
+  have hincl_snd : ∀ y : N₂, (incl y).2 = y.val := fun y ↦
+    congrArg Subtype.val (e.apply_symm_apply ⟨y.val, hN₂R y.property⟩)
   have hincl_inj : Function.Injective incl := fun y₁ y₂ h ↦
     Subtype.ext (by rw [← hincl_snd y₁, ← hincl_snd y₂, h])
   let N : Submodule 𝕜 (X × Y) := LinearMap.range (incl : N₂ →ₗ[𝕜] X × Y)
@@ -953,7 +960,7 @@ private lemma prod_case_boundedBelow {𝕜 X Y : Type*} [RCLike 𝕜]
     apply Subtype.ext
     change incl (P₂ (incl y).2) = incl y
     rw [hincl_snd y, hP₂ y]
-  exact ⟨N, fun _ ⟨y, hy⟩ ↦ hy ▸ (e.symm ⟨y.1, hN₂R y.2⟩).2.1, hN_compl.isClosed,
+  exact ⟨N, fun _ ⟨y, hy⟩ ↦ hy ▸ (e.symm ⟨y.val, hN₂R y.property⟩).property.1, hN_compl.isClosed,
     fun _ ↦ hN₂_inf (Module.Finite.equiv (LinearEquiv.ofInjective (incl : N₂ →ₗ[𝕜] X × Y)
       hincl_inj).symm), hN_compl⟩
 
@@ -981,9 +988,9 @@ private lemma exists_mazur_basic_sequence {𝕜 X Y : Type*} [RCLike 𝕜]
       (by positivity) (by positivity) hc1
     exact ⟨hex.choose, hex.choose_spec⟩
   let pref : ∀ n : ℕ, Fin n → X × Y := Nat.rec Fin.elim0 fun n prev ↦
-    Fin.snoc prev (nextStep n (fun i ↦ (prev i).1)).1
-  let z : ℕ → X × Y := fun n ↦ (nextStep n (fun i ↦ (pref n i).1)).1
-  have hpref_eq : ∀ n (i : Fin n), pref n i = z i.1 := by
+    Fin.snoc prev (nextStep n (fun i ↦ (prev i).1)).val
+  let z : ℕ → X × Y := fun n ↦ (nextStep n (fun i ↦ (pref n i).1)).val
+  have hpref_eq : ∀ n (i : Fin n), pref n i = z i.val := by
     intro n; induction n with
     | zero => intro i; exact i.elim0
     | succ n ih =>
@@ -994,7 +1001,7 @@ private lemma exists_mazur_basic_sequence {𝕜 X Y : Type*} [RCLike 𝕜]
           Fin.snoc_castSucc (α := fun _ ↦ X × Y) (z n) (pref n) j
         rw [hstep, ih j]
   let x : ℕ → X := fun n ↦ (z n).1
-  have hx_norm : ∀ n, ‖x n‖ = 1 := fun n ↦ (nextStep n _).2.2.1
+  have hx_norm : ∀ n, ‖x n‖ = 1 := fun n ↦ (nextStep n _).property.2.1
   have hmazur_one : ∀ (n : ℕ) (a : ℕ → 𝕜),
       (1 - (1 / 2 : ℝ) ^ (n + 3)) * ‖∑ k ∈ Finset.range n, a k • x k‖ ≤
         ‖∑ k ∈ Finset.range (n + 1), a k • x k‖ := fun n a ↦ by
@@ -1003,7 +1010,7 @@ private lemma exists_mazur_basic_sequence {𝕜 X Y : Type*} [RCLike 𝕜]
         Submodule.span 𝕜 (Set.range fun i : Fin n ↦ (pref n i).1) :=
       Submodule.sum_mem _ fun k hk ↦ Submodule.smul_mem _ _
         (Submodule.subset_span ⟨⟨k, Finset.mem_range.1 hk⟩, by simp [x, hpref_eq]⟩)
-    exact (nextStep n _).2.2.2.2 _ hmem (a n)
+    exact (nextStep n _).property.2.2.2 _ hmem (a n)
   have hmazur : ∀ {n m : ℕ}, n ≤ m → ∀ a : ℕ → 𝕜,
       ‖∑ k ∈ Finset.range n, a k • x k‖ ≤ 2 * ‖∑ k ∈ Finset.range m, a k • x k‖ := by
     intro n m hnm a
@@ -1055,7 +1062,7 @@ private lemma exists_mazur_basic_sequence {𝕜 X Y : Type*} [RCLike 𝕜]
     have h0 := hcoeff m a (Finset.mem_range.1 (hsm hk))
     rw [hsum0, norm_zero, mul_zero] at h0
     simpa [a, hk] using norm_eq_zero.1 (le_antisymm h0 (norm_nonneg _))
-  exact ⟨z, fun n ↦ (nextStep n _).2.1, fun n ↦ (nextStep n _).2.2.2.1, hcoeff, hli⟩
+  exact ⟨z, fun n ↦ (nextStep n _).property.1, fun n ↦ (nextStep n _).property.2.2.1, hcoeff, hli⟩
 
 private lemma prod_case_mazurGraph {𝕜 X Y : Type*} [RCLike 𝕜]
     [NormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -1115,16 +1122,16 @@ private lemma prod_case_mazurGraph {𝕜 X Y : Type*} [RCLike 𝕜]
   let inclVW : V →L[𝕜] W := (Submodule.inclusion V.le_topologicalClosure).mkContinuous 1
     fun _ ↦ by simp
   have hdVW : DenseRange inclVW := fun w ↦ Metric.mem_closure_iff.2 fun ε hε ↦ by
-    obtain ⟨u, huV, hwu⟩ := Metric.mem_closure_iff.1 w.2 ε hε
+    obtain ⟨u, huV, hwu⟩ := Metric.mem_closure_iff.1 w.property ε hε
     exact ⟨inclVW ⟨u, huV⟩, ⟨⟨u, huV⟩, rfl⟩, hwu⟩
   have huiVW : IsUniformInducing inclVW :=
     (AddMonoidHomClass.isometry_of_norm inclVW fun _ ↦ rfl).isUniformInducing
   let S : W →L[𝕜] Y := S₀.extend inclVW
-  have hgraph_mem : ∀ w : W, (w.1, S w) ∈ M := fun w ↦
-    hdVW.induction_on w (hM_closed.preimage (continuous_subtype_val.prodMk S.continuous)) fun v ↦ by
-      change (v.1, S (inclVW v)) ∈ M
+  have hgraph_mem : ∀ w : W, (w.val, S w) ∈ M := fun w ↦
+    hdVW.induction_on w (hM_closed.preimage (continuous_subtypeVal.prodMk S.continuous)) fun v ↦ by
+      change (v.val, S (inclVW v)) ∈ M
       rw [ContinuousLinearMap.extend_eq S₀ hdVW huiVW v]
-      have hpair : (v.1, S₀ v) = ∑ k ∈ (B.repr v).support, B.repr v k • z k := by
+      have hpair : (v.val, S₀ v) = ∑ k ∈ (B.repr v).support, B.repr v k • z k := by
         apply Prod.ext
         · change V.subtype v = (∑ k ∈ (B.repr v).support, B.repr v k • z k).1
           conv_lhs => rw [← hrepr v]
@@ -1154,9 +1161,9 @@ private lemma prod_case_mazurGraph {𝕜 X Y : Type*} [RCLike 𝕜]
     rintro ⟨_, ⟨w, rfl⟩⟩
     apply Subtype.ext
     change G (P₁ (G w).1) = G w
-    have hGw1 : (G w).1 = w.1 := rfl
+    have hGw1 : (G w).1 = w.val := rfl
     rw [hGw1, hP₁ w]
-  exact ⟨N, fun _ ⟨w, hw⟩ ↦ hw ▸ hgraph_mem ⟨w.1, hN₁W w.2⟩, hN_compl.isClosed,
+  exact ⟨N, fun _ ⟨w, hw⟩ ↦ hw ▸ hgraph_mem ⟨w.val, hN₁W w.property⟩, hN_compl.isClosed,
     fun _ ↦ hN₁_inf (Module.Finite.equiv (LinearEquiv.ofInjective (G : N₁ →ₗ[𝕜] X × Y)
       hG_inj).symm), hN_compl⟩
 
@@ -1246,24 +1253,25 @@ private lemma whitley_contradiction {𝕜 : Type*} [RCLike 𝕜] {m : ℕ → �
         · exact (lp.norm_apply_le_norm (by simp) _ i).trans (hb_le _)
         · simp⟩⟩
   have hw_union : ∀ {A B : Set ℕ}, Disjoint A B → w (A ∪ B) = w A + w B := fun {A B} hAB ↦ by
-    ext i; simp only [w, lp.coeFn_add, Pi.add_apply, Set.mem_union]
+    ext i; simp only [w, FunLike.coe_add, Pi.add_apply, Set.mem_union]
     by_cases hA : blockOf hm0 hm i ∈ A
     · simp [hA, Set.disjoint_left.1 hAB hA]
     · by_cases hB : blockOf hm0 hm i ∈ B <;> simp [hA, hB]
   have hw_single : ∀ n, w {n} = b n := fun n ↦ by
-    ext i; simp only [w, Set.mem_singleton_iff]
+    ext i; simp only [w, lp.coe_mk, Set.mem_singleton_iff]
     split_ifs with h
     · rw [h]
     · exact (hb_supp n i fun hi ↦ h (blockOf_eq_of_mem_Ico hm0 hm hi)).symm
   have hw_finset : ∀ s : Finset ℕ, w (s : Set ℕ) = ∑ n ∈ s, b n := fun s ↦ by
     ext i
-    simp only [w, Finset.mem_coe, lp.coeFn_sum, Finset.sum_apply]
+    simp only [w, Finset.mem_coe, FunLike.coe_sum, Finset.sum_apply]
     simpa using (sum_block_eq_ite hm0 hm hb_supp (fun _ ↦ (1 : 𝕜)) s i).symm
   have hnorm_sum_w : ∀ (s : Finset (ℕ → Bool)) (B : (ℕ → Bool) → Set ℕ) (θ : (ℕ → Bool) → 𝕜),
       (s : Set (ℕ → Bool)).PairwiseDisjoint B → (∀ r ∈ s, ‖θ r‖ ≤ 1) →
       ‖∑ r ∈ s, θ r • w (B r)‖ ≤ 1 := fun s B θ hdisj hθ ↦
     lp.norm_le_of_forall_le zero_le_one fun i ↦ by
-      simp only [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, w]
+      simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        w, lp.coe_mk]
       by_cases hex : ∃ r ∈ s, blockOf hm0 hm i ∈ B r
       · obtain ⟨r₀, hr₀, hBr₀⟩ := hex
         rw [Finset.sum_eq_single r₀ (fun r hr hne ↦ by
@@ -1445,6 +1453,6 @@ theorem lp.not_isSubprojective_top (𝕜 : Type*) [RCLike 𝕜] :
       have hPu : Pamb (u n) = u n := congrArg Subtype.val (hP ⟨u n, hu₀N₀ n⟩)
       simp only [f, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hTb n, hPu]
       rw [← hTb n, T.symm_apply_apply, hφb k n])
-    (fun y ↦ hφ_tendsto_M _ (hT_symm_M _ (hNM (P (T y)).2)))
+    (fun y ↦ hφ_tendsto_M _ (hT_symm_M _ (hNM (P (T y)).property)))
 
 end WhitleyPhillips

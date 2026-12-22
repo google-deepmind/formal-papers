@@ -66,6 +66,11 @@ sets (`LowerSet.facetNeighborSet`), maximal facet-independent sets
   `MvPolynomial.facetIdeal_twoSingletonsFin3`,
   `MvPolynomial.twoSingletonsFin3_sInf_deg_colon_eq_zero`: rational `Fin 3` non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Wenjie Huo, Guangjun Zhu, Jiaxin Li, *The $\mathrm{v}$-number of powers of ideals associated
+  with chessboard complexes*, arXiv:2609.37112 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,7 +105,7 @@ theorem IsVertexCover.mono {F : LowerSet (Set ι)} {C D : Set ι}
 theorem isVertexCover_univ {F : LowerSet (Set ι)} (h0 : (∅ : Set ι) ∉ F.facets) :
     F.IsVertexCover Set.univ := fun G hG ↦ by
   have hne : G ≠ ∅ := fun hemp ↦ h0 (mem_facets_iff.mpr (hemp ▸ hG))
-  simpa using Set.nonempty_iff_ne_empty.mpr hne
+  simpa using Set.ne_empty_iff_nonempty.mp hne
 
 /-- A vertex subset `C : Set ι` is a minimal vertex cover of `F` if it is inclusion-minimal
 among vertex covers of `F`. -/
@@ -169,7 +174,7 @@ theorem IsFacetIndep.mono {F : LowerSet (Set ι)} {A B : Set ι}
 `F` iff `Cᶜ` is facet-independent in `F`. -/
 theorem isVertexCover_iff_isFacetIndep_compl {F : LowerSet (Set ι)} {C : Set ι} :
     F.IsVertexCover C ↔ F.IsFacetIndep Cᶜ := by
-  simp only [isVertexCover_iff, isFacetIndep_iff, Set.nonempty_iff_ne_empty, ne_eq]
+  simp only [isVertexCover_iff, isFacetIndep_iff, ← Set.ne_empty_iff_nonempty, ne_eq]
   refine forall₂_congr fun G _ ↦ ⟨fun hne hsub ↦ hne ?_, fun hnot hemp ↦ hnot ?_⟩
   · ext x; simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
     exact fun hxC hxG ↦ hsub hxG hxC
@@ -484,7 +489,7 @@ theorem facetIdeal_eq_bot_iff [Finite ι] {F : LowerSet (Set ι)} :
     rw [hbot, Ideal.mem_bot] at hmem
     have hsupp := congrArg MvPolynomial.support hmem
     rw [support_squarefreeMonomial, support_zero] at hsupp
-    exact Finset.singleton_ne_empty _ hsupp
+    exact (Finset.singleton_nonempty _).ne_empty hsupp
   · rw [hF, facetIdeal_def]
     have hemp : {σ : Finset ι | (⊥ : LowerSet (Set ι)).IsFacet (σ : Set ι)} = ∅ := by
       ext σ; simp
@@ -671,7 +676,7 @@ theorem IsSquarefreeMonomialIdeal.colon_singleton_monomial_eq_squarefreeMonomial
     exact exists_congr fun σ ↦ and_congr_right fun _ ↦
       by rw [finset_sum_single_one_le_iff, Finset.coe_subset]
   have hsupp_eq (δ : ι →₀ ℕ) : (δ + m).support = (δ + exponentRadical m).support := by
-    ext i; simp only [Finsupp.mem_support_iff, Finsupp.add_apply, exponentRadical_apply]; omega
+    ext i; simp only [Finsupp.mem_support_iff, add_apply, exponentRadical_apply]; omega
   refine (hcol₁.ext_iff hcol₂).mpr fun δ ↦ ?_
   rw [hrad_eq, Submodule.mem_colon_singleton, Submodule.mem_colon_singleton, smul_eq_mul,
     smul_eq_mul, monomial_mul_monomial, monomial_mul_monomial, one_mul, hmem_iff, hmem_iff,
@@ -705,7 +710,7 @@ theorem facetIdeal_colon_squarefreeMonomial (R : Type*) [CommSemiring R] {F : Lo
     have hx_notA : x ∉ (A : Set ι) :=
       LowerSet.facetNeighborSet_subset_compl_of_isFacetIndep hIndep hxN
     have hx_supp := hσsub (Finset.mem_coe.mp hxσ)
-    rw [Finsupp.mem_support_iff, Finsupp.add_apply] at hx_supp
+    rw [Finsupp.mem_support_iff, add_apply] at hx_supp
     have hsum0 : (A.sum fun i ↦ Finsupp.single i (1 : ℕ)) x = 0 := by
       rw [← Finsupp.notMem_support_iff, support_finset_sum_single_one]
       exact fun hxA ↦ hx_notA (Finset.mem_coe.mpr hxA)
@@ -828,19 +833,20 @@ theorem IsMonomialIdeal.exists_mem_support_colon_monomial_eq_coordVarIdeal
     rw [(hI.isMonomialIdeal_colon_singleton_monomial m).eq_span_monomial, Ideal.span_le]
     rintro _ ⟨β, hβ, rfl⟩; exact hall β hβ
   choose β hβ_col hβ_notP using hex_mon
-  let h : MvPolynomial ι R := ∏ m ∈ f.support.attach, monomial (β m.1 m.2) (1 : R)
+  let h : MvPolynomial ι R := ∏ m ∈ f.support.attach, monomial (β m.val m.property) (1 : R)
   have hh_notP : h ∉ coordVarIdeal R C := by
-    intro hhP; obtain ⟨m, _, hmP⟩ := hPprime.prod_mem_iff.mp hhP; exact hβ_notP m.1 m.2 hmP
+    intro hhP; obtain ⟨m, _, hmP⟩ := hPprime.prod_mem_iff.mp hhP; exact hβ_notP m.val m.property hmP
   have hhf_I : h * f ∈ I := by
     rw [f.as_sum, Finset.mul_sum]
     refine Ideal.sum_mem I fun m hm ↦ ?_
     obtain ⟨q, hq⟩ := Finset.dvd_prod_of_mem
-      (fun x : f.support ↦ monomial (β x.1 x.2) (1 : R)) (Finset.mem_attach _ ⟨m, hm⟩)
+      (fun x : f.support ↦ monomial (β x.val x.property) (1 : R)) (Finset.mem_attach _ ⟨m, hm⟩)
     have hterm : monomial (β m hm) (1 : R) * monomial m (1 : R) ∈ I :=
       Submodule.mem_colon_singleton.mp (hβ_col m hm)
     have hmul : h * monomial m (f.coeff m) = (q * MvPolynomial.C (f.coeff m)) *
         (monomial (β m hm) (1 : R) * monomial m (1 : R)) := by
-      change (∏ x ∈ f.support.attach, monomial (β x.1 x.2) (1 : R)) * monomial m (f.coeff m) = _
+      change (∏ x ∈ f.support.attach, monomial (β x.val x.property) (1 : R)) * monomial m
+          (f.coeff m) = _
       rw [hq, show monomial m (f.coeff m) = MvPolynomial.C (f.coeff m) * monomial m (1 : R) from
         by rw [C_mul_monomial, mul_one]]
       ring
@@ -905,7 +911,7 @@ theorem exists_finset_facetNeighborSet_eq_of_colon_eq_coordVarIdeal
       obtain ⟨σ, hσ, hσsub⟩ := hX_col
       refine ⟨(σ : Set ι), hσ, fun y hy ↦ ?_⟩
       have hy_supp := hσsub (Finset.mem_coe.mp hy)
-      rw [Finsupp.mem_support_iff, Finsupp.add_apply] at hy_supp
+      rw [Finsupp.mem_support_iff, add_apply] at hy_supp
       rw [Set.mem_insert_iff, Finset.mem_coe]
       by_cases hyx : y = x
       · exact Or.inl hyx
@@ -1126,7 +1132,7 @@ theorem empty_notMem_pathFin3_assocFacetIndepSets :
   have hmin := hmem.2
   rw [hN, pathFin3_isMinimalVertexCover_iff] at hmin
   rcases hmin with hemp | hemp
-  · exact Set.singleton_ne_empty (1 : Fin 3) hemp.symm
+  · exact (Set.singleton_nonempty (1 : Fin 3)).ne_empty hemp.symm
   · exact (hemp ▸ Set.mem_insert (0 : Fin 3) {2} : (0 : Fin 3) ∈ (∅ : Set (Fin 3)))
 
 /-- Non-vacuity witness on `pathFin3`: `{0}` belongs to `assocFacetIndepSets` (strictly contained

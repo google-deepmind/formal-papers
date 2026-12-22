@@ -66,6 +66,8 @@ and sharpness / zero-dimensional Takens embedding results, entirely under standa
 * F. Takens, *Detecting strange attractors in turbulence*, in Dynamical Systems and Turbulence,
   Warwick 1980, Lecture Notes in Math. 898, Springer, 1981, pp. 366–381.
 * M. W. Hirsch, *Differential Topology*, Graduate Texts in Mathematics 33, Springer, 1976.
+* Yiting Duan, Yi Guo, Jack Yang, Ming Yin, *Causal Discovery in Symmetric Dynamic Systems with
+  Convergent Cross Mapping*, arXiv:2505.04815 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -229,13 +231,13 @@ field `X` and smooth scalar observable `h`, sending `x ∈ M` to
 noncomputable def differentialReconstruction
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M) : EuclideanSpace ℝ (Fin m) :=
-  WithLp.toLp 2 (fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.1 x)
+  WithLp.toLp 2 (fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.val x)
 
 /-- Unapplied definitional characterization of `differentialReconstruction`. -/
 theorem differentialReconstruction_def
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) :
     differentialReconstruction X h m =
-      fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.1 x) := by
+      fun x ↦ WithLp.toLp 2 (fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.val x) := by
   rfl
 
 /-- Pointwise evaluation of `differentialReconstruction`. -/
@@ -243,7 +245,7 @@ theorem differentialReconstruction_def
 theorem differentialReconstruction_apply
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M) :
     differentialReconstruction X h m x =
-      WithLp.toLp 2 (fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.1 x) := by
+      WithLp.toLp 2 (fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.val x) := by
   rfl
 
 /-- The `k`-th coordinate of the differential reconstruction map is the `k`-th iterated Lie
@@ -251,7 +253,7 @@ derivative of `h` along `X`. -/
 theorem differentialReconstruction_ofLp
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M)
     (k : Fin m) :
-    (differentialReconstruction X h m x).ofLp k = iteratedSmoothLieDeriv X h k.1 x := by
+    (differentialReconstruction X h m x).ofLp k = iteratedSmoothLieDeriv X h k.val x := by
   rfl
 
 /-- The differential reconstruction map is `C^∞` smooth. -/
@@ -259,10 +261,10 @@ theorem contMDiff_differentialReconstruction
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) :
     ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) ∞ (differentialReconstruction X h m) := by
   have hpi : ContMDiff I 𝓘(ℝ, Fin m → ℝ) ∞
-      (fun x : M ↦ fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.1 x) :=
-    contMDiff_pi_module_iff.mpr fun k ↦ (iteratedSmoothLieDeriv X h k.1).contMDiff
+      (fun x : M ↦ fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.val x) :=
+    contMDiff_pi_module_iff.mpr fun k ↦ (iteratedSmoothLieDeriv X h k.val).contMDiff
   have heq : ((EuclideanSpace.equiv (Fin m) ℝ).symm : (Fin m → ℝ) → EuclideanSpace ℝ (Fin m)) ∘
-      (fun x : M ↦ fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.1 x) =
+      (fun x : M ↦ fun k : Fin m ↦ iteratedSmoothLieDeriv X h k.val x) =
       differentialReconstruction X h m := by
     funext x
     rfl
@@ -278,7 +280,7 @@ theorem differentialReconstruction_apply_of_parity
     (hhg : ∀ x, h (g x) = ε * h x) (x : M) :
     differentialReconstruction X h m (g x) = ε • differentialReconstruction X h m x := by
   ext k
-  simp [iteratedSmoothLieDeriv_comp_diffeomorph X h g ε hXg hhg k.1 x]
+  simp [iteratedSmoothLieDeriv_comp_diffeomorph X h g ε hXg hhg k.val x]
 
 /-- A nontrivial symmetry diffeomorphism preserving `X` and leaving `h` invariant (`ε = 1`, even
 parity) prevents the differential reconstruction map from being injective in any embedding
@@ -324,7 +326,7 @@ theorem not_injective_differentialReconstruction_const [Nontrivial M]
   apply hinj
   ext k
   simp only [differentialReconstruction_apply, WithLp.ofLp_toLp]
-  cases hk : k.1 with
+  cases hk : k.val with
   | zero => exact hc x y
   | succ j =>
     rw [hconst, iteratedSmoothLieDeriv_const_zero X (h x) (Nat.succ_le_succ (Nat.zero_le j))]
@@ -405,8 +407,8 @@ theorem iteratedDeriv_comp_flowOf_zero_eq_differentialReconstruction
     (hX : TauCeti.IsCompleteVectorField (I := I) X)
     (h : C^∞⟮I, M; ℝ⟯) (m : ℕ) (x : M) (k : Fin m) :
     (differentialReconstruction X h m x).ofLp k =
-      iteratedDeriv k.1 (fun t ↦ h (TauCeti.flowOf (I := I) X t x)) 0 := by
-  rw [iteratedDeriv_comp_flowOf_eq_iteratedSmoothLieDeriv X hX h k.1 x 0,
+      iteratedDeriv k.val (fun t ↦ h (TauCeti.flowOf (I := I) X t x)) 0 := by
+  rw [iteratedDeriv_comp_flowOf_eq_iteratedSmoothLieDeriv X hX h k.val x 0,
     TauCeti.flowOf_zero, differentialReconstruction_ofLp]
 
 end FlowDerivatives
@@ -571,7 +573,7 @@ theorem takens_differential_embedding_zeroDim
       · intro hf x y hxy
         apply hf
         ext k
-        have hk0 : k.1 = 0 := by omega
+        have hk0 : k.val = 0 := by omega
         simp [differentialReconstruction_apply, hk0, hxy]
       · intro hh x y hxy
         have h0 : (differentialReconstruction p.1 p.2 (2 * Module.finrank ℝ E + 1) x).ofLp
@@ -605,7 +607,7 @@ theorem takens_differential_embedding_zeroDim
   · -- Openness: finite intersection of open non-equality loci on `M × M`.
     have hopen_inj : IsOpen {h : C^∞⟮I, M; ℝ⟯ | Function.Injective h} := by
       have heq : {h : C^∞⟮I, M; ℝ⟯ | Function.Injective h} =
-          ⋂ (q : {q : M × M // q.1 ≠ q.2}), {h : C^∞⟮I, M; ℝ⟯ | h q.1.1 ≠ h q.1.2} := by
+          ⋂ (q : {q : M × M // q.1 ≠ q.2}), {h : C^∞⟮I, M; ℝ⟯ | h q.val.1 ≠ h q.val.2} := by
         ext h
         simp only [mem_ofPred_eq, mem_iInter, Subtype.forall, Prod.forall]
         constructor
@@ -617,18 +619,18 @@ theorem takens_differential_embedding_zeroDim
       rw [heq]
       refine isOpen_iInter_of_finite fun q ↦ ?_
       exact isOpen_ne_fun
-        (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney q.1.1)
-        (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney q.1.2)
+        (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney q.val.1)
+        (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney q.val.2)
     exact isOpen_univ.prod hopen_inj
   · -- Density: perturb any smooth observable `h₀` by `t • u` for an injective observable `u`.
     refine dense_univ.prod ?_
     intro h₀
     obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin M
-    have hu_smooth : ContMDiff I 𝓘(ℝ, ℝ) ∞ (fun x : M ↦ ((e x).1 : ℝ)) := fun x ↦
+    have hu_smooth : ContMDiff I 𝓘(ℝ, ℝ) ∞ (fun x : M ↦ ((e x).val : ℝ)) := fun x ↦
       contMDiffAt_const.congr_of_eventuallyEq
         (Filter.eventually_of_mem (isOpen_discrete {x} |>.mem_nhds rfl) fun y hy ↦ by
           rw [mem_singleton_iff.mp hy])
-    let u : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ ((e x).1 : ℝ), hu_smooth⟩
+    let u : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ ((e x).val : ℝ), hu_smooth⟩
     have hu_inj : Function.Injective u := fun x y hxy ↦
       e.injective (Fin.ext (Nat.cast_injective hxy))
     let bad : Set ℝ :=

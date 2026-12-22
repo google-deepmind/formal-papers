@@ -1320,8 +1320,8 @@ theorem firstHarmonicOne_apply (x : UnitAddTorus (Fin 1)) :
 theorem torusLift_firstHarmonicOne (y : Fin 1 → ℝ) :
     torusLift firstHarmonicOne y = Real.cos (2 * π * y 0) := by
   rw [torusLift_apply, firstHarmonicOne_apply]
-  have h := fourier_coe_apply (T := (1 : ℝ)) (n := (1 : ℤ)) (x := y 0)
-  rw [fourier_one] at h
+  have h := AddCircle.fourier_coe_apply (T := (1 : ℝ)) (n := (1 : ℤ)) (x := y 0)
+  rw [AddCircle.fourier_one] at h
   rw [show (AddCircle.toCircle (y 0 : UnitAddCircle) : ℂ) =
       Complex.exp ((2 * π * y 0 : ℝ) * Complex.I) by rw [h]; congr 1; push_cast; ring,
     Complex.exp_ofReal_mul_I_re]
@@ -1482,7 +1482,7 @@ theorem pos_integral_channelGaussian_sq :
     0 < ∫ p : ℝ × UnitAddCircle, channelGaussian p ^ 2 := by
   rw [show (fun p : ℝ × UnitAddCircle ↦ channelGaussian p ^ 2) =
       fun p ↦ Real.exp (-2 * p.1 ^ 2) * (1 : ℝ) from funext fun p ↦ by
-    rw [channelGaussian_apply, mul_one, ← Real.exp_nat_mul]; congr 1; push_cast; ring]
+    rw [channelGaussian_apply, mul_one, ← Real.exp_natCast_mul]; congr 1; push_cast; ring]
   change 0 < ∫ p : ℝ × UnitAddCircle, Real.exp (-2 * p.1 ^ 2) * (1 : ℝ) ∂(volume.prod volume)
   rw [integral_prod_mul (f := fun x : ℝ ↦ Real.exp (-2 * x ^ 2))
     (g := fun _ : UnitAddCircle ↦ (1 : ℝ)), integral_gaussian, integral_const]

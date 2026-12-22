@@ -16,6 +16,12 @@ polynomials, and Gauss–Legendre collocation Butcher tableaus under stage rever
 reflection-symmetric and backward collocation tableaus; forward and backward collocation steps
 on real normed and Banach spaces; exact forward–backward reversibility; Banach contraction
 solvability; and single-cell stage and superconvergent endpoint error bounds (standard Lean axioms).
+
+## References
+
+* Ernesto Pimentel-García, Lucas O. Müller, Carlos Parés, *High-order fully well-balanced
+  numerical methods for one-dimensional blood flow with discontinuous properties, friction and
+  gravity*, arXiv:2508.20638 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -53,6 +53,11 @@ Vijayakumar (1999), together with the classical fuzzy degree-based topological i
   `SimpleGraph.FuzzyGraph.fuzzyRandicIndex`, `SimpleGraph.FuzzyGraph.fuzzyNirmalaIndex`.
 - `SimpleGraph.fuzzySomborIndex_toFuzzyGraph`,
   `SimpleGraph.FuzzyGraph.fuzzySomborIndex_eq_edgeWeightSum`.
+
+## References
+
+* Jasem Hamoud, *Sharp Bounds and Extremal Fuzzy Graphs for the Fuzzy Sombor Index*,
+  arXiv:2605.06695 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

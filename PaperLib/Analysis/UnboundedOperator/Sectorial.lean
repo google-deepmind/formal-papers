@@ -151,7 +151,7 @@ theorem IsFormalAdjoint.isDissipativeIm {E : Type*} [NormedAddCommGroup E]
 theorem IsDissipativeIm.of_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     {T S : E →ₗ.[ℂ] E} (hS : S.IsDissipativeIm) (hTS : T ≤ S) :
     T.IsDissipativeIm := fun x ↦ by
-  rw [hTS.2 (y := ⟨x, hTS.1 x.2⟩) rfl]; exact hS ⟨x, hTS.1 x.2⟩
+  rw [hTS.2 (y := ⟨x, hTS.1 x.property⟩) rfl]; exact hS ⟨x, hTS.1 x.property⟩
 
 /-- A partial linear map `T` is *sectorial with semi-angle* `β ∈ (0, π / 2)` if
 `Real.cot β * |RCLike.im ⟪(x : H), T x⟫_𝕜| ≤ RCLike.re ⟪(x : H), T x⟫_𝕜` for every `x ∈ T.domain`
@@ -211,7 +211,7 @@ theorem isSectorialWithAngle_iff_abs_im_le_tan_mul_re (T : H →ₗ.[𝕜] H) (�
 /-- Sectoriality with semi-angle `β` is inherited by restrictions to smaller operators. -/
 theorem IsSectorialWithAngle.of_le {T S : H →ₗ.[𝕜] H} {β : ℝ}
     (hS : S.IsSectorialWithAngle β) (hTS : T ≤ S) : T.IsSectorialWithAngle β :=
-  ⟨hS.1, fun x ↦ by rw [hTS.2 (y := ⟨x, hTS.1 x.2⟩) rfl]; exact hS.2 ⟨x, hTS.1 x.2⟩⟩
+  ⟨hS.1, fun x ↦ by rw [hTS.2 (y := ⟨x, hTS.1 x.property⟩) rfl]; exact hS.2 ⟨x, hTS.1 x.property⟩⟩
 
 /-- A partial linear map `T` is *sectorial* if it is sectorial with some semi-angle
 `β ∈ (0, π / 2)`. -/
@@ -385,8 +385,8 @@ theorem IsQuasiSelfAdjointExtension.dense_domain [CompleteSpace H] {A T : H →�
 theorem IsQuasiSelfAdjointExtension.le_adjoint_and_adjoint_le [CompleteSpace H]
     {A T : H →ₗ.[𝕜] H} (h : IsQuasiSelfAdjointExtension A T) : A ≤ T† ∧ T† ≤ A† := by
   obtain ⟨hd, hcl, _, hAT, hTadj, _⟩ := h
-  exact ⟨(hcl.adjoint_adjoint hd).symm.trans_le (adjoint_antitone (hd.mono hAT.1) hTadj),
-    adjoint_antitone hd hAT⟩
+  exact ⟨(adjoint_adjoint hcl hd).symm.trans_le (adjoint_anti hTadj (hd.mono hAT.1)),
+    adjoint_anti hAT hd⟩
 
 /-- A complex Hilbert-space operator `A` has *deficiency indices* `(nPos, nNeg)` if
 `Module.rank ℂ (A.deficiencySubspace Complex.I) = nPos` and
@@ -448,19 +448,19 @@ section KreinVonNeumann
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
 
-/-- Every strictly negative real scalar `-c` (`c > 0`) lies in the resolvent set of a nonnegative
-self-adjoint operator `B`. -/
+/-- Every strictly negative real scalar `-c` (`c > 0`) lies in the continuous resolvent set of a
+nonnegative self-adjoint operator `B`. -/
 theorem _root_.IsSelfAdjoint.neg_ofReal_mem_resolventSet_of_isNonnegative {B : H →ₗ.[𝕜] H}
     (hB : IsSelfAdjoint B) (hpos : B.IsNonnegative) {c : ℝ} (hc : 0 < c) :
-    (-(c : 𝕜)) ∈ B.resolventSet :=
-  hB.mem_resolventSet_of_norm_le hc fun x ↦ by
+    (-(c : 𝕜)) ∈ B.continuousResolventSet :=
+  hB.mem_continuousResolventSet_of_norm_le hc fun x ↦ by
     have h1 : c * ‖(x : H)‖ ≤ ‖B x - ((-c : ℝ) : 𝕜) • (x : H)‖ := by
       simpa only [zero_sub, neg_neg] using hpos.mul_norm_le_norm_sub_smul (-c) x
     simpa only [RCLike.ofReal_neg, norm_sub_rev] using h1
 
 omit [CompleteSpace H] in
 private theorem apply_add_smul_neg_resolvent {B : H →ₗ.[𝕜] H} {c : ℝ}
-    (hmem : -(c : 𝕜) ∈ B.resolventSet) (x : H) :
+    (hmem : -(c : 𝕜) ∈ B.continuousResolventSet) (x : H) :
     let u : B.domain := -⟨B.resolvent (-(c : 𝕜)) x, resolvent_mem_domain hmem x⟩
     B u + (c : 𝕜) • (u : H) = x := by
   intro u
@@ -468,7 +468,7 @@ private theorem apply_add_smul_neg_resolvent {B : H →ₗ.[𝕜] H} {c : ℝ}
   have h0 : -(c : 𝕜) • (r : H) - B r = x := smul_sub_apply_resolvent hmem x
   have hBu : B u = -B r := map_neg B r
   have hcoe : (u : H) = -(r : H) := rfl
-  rw [hBu, hcoe, smul_neg, ← neg_smul, ← h0]; abel
+  rw [hBu, hcoe, _root_.smul_neg, ← _root_.neg_smul, ← h0]; abel
 
 /-- In `TauCeti`, `B.resolvent z` inverts `z • I - B`, so `- B.resolvent (-c : 𝕜)` inverts
 `B + c • I`. For a nonnegative self-adjoint operator `B` and `c > 0`, `- B.resolvent (-c : 𝕜)` has
@@ -476,7 +476,8 @@ nonnegative real quadratic form `0 ≤ RCLike.re ⟪x, - B.resolvent (-c : 𝕜)
 theorem _root_.IsSelfAdjoint.re_inner_neg_resolvent_nonneg {B : H →ₗ.[𝕜] H}
     (hB : IsSelfAdjoint B) (hpos : B.IsNonnegative) {c : ℝ} (hc : 0 < c) (x : H) :
     0 ≤ RCLike.re ⟪x, -(B.resolvent (-(c : 𝕜)) x)⟫_𝕜 := by
-  have hmem : -(c : 𝕜) ∈ B.resolventSet := hB.neg_ofReal_mem_resolventSet_of_isNonnegative hpos hc
+  have hmem : -(c : 𝕜) ∈ B.continuousResolventSet :=
+    hB.neg_ofReal_mem_resolventSet_of_isNonnegative hpos hc
   let y : B.domain := -⟨B.resolvent (-(c : 𝕜)) x, resolvent_mem_domain hmem x⟩
   have hx : B y + (c : 𝕜) • (y : H) = x := apply_add_smul_neg_resolvent hmem x
   have hy_val : (y : H) = -(B.resolvent (-(c : 𝕜)) x) := rfl
@@ -515,7 +516,7 @@ private theorem eq_of_re_inner_eq_of_isSelfAdjoint {R₁ R₂ : H →L[𝕜] H}
 
 omit [CompleteSpace H] in
 private theorem eq_of_resolvent_eq {B₁ B₂ : H →ₗ.[𝕜] H} {z : 𝕜}
-    (h₁ : z ∈ B₁.resolventSet) (h₂ : z ∈ B₂.resolventSet)
+    (h₁ : z ∈ B₁.continuousResolventSet) (h₂ : z ∈ B₂.continuousResolventSet)
     (heq : B₁.resolvent z = B₂.resolvent z) : B₁ = B₂ := by
   refine LinearPMap.ext ?_ ?_
   · ext x
@@ -575,10 +576,10 @@ Krein–von Neumann resolvent maximality property for `A`, then `AK₁ = AK₂`.
 theorem IsKreinVonNeumannExtension.unique {A AK₁ AK₂ : H →ₗ.[𝕜] H}
     (h₁ : A.IsKreinVonNeumannExtension AK₁) (h₂ : A.IsKreinVonNeumannExtension AK₂) :
     AK₁ = AK₂ := by
-  have hmem₁ : -(1 : 𝕜) ∈ AK₁.resolventSet := by
+  have hmem₁ : -(1 : 𝕜) ∈ AK₁.continuousResolventSet := by
     simpa only [map_one] using
       h₁.2.1.neg_ofReal_mem_resolventSet_of_isNonnegative h₁.2.2.1 zero_lt_one
-  have hmem₂ : -(1 : 𝕜) ∈ AK₂.resolventSet := by
+  have hmem₂ : -(1 : 𝕜) ∈ AK₂.continuousResolventSet := by
     simpa only [map_one] using
       h₂.2.1.neg_ofReal_mem_resolventSet_of_isNonnegative h₂.2.2.1 zero_lt_one
   have hquad : ∀ x : H,
@@ -607,12 +608,12 @@ theorem re_inner_neg_resolvent_friedrichsExtension_le {A B : H →ₗ.[𝕜] H} 
   have hAF_sa : IsSelfAdjoint AF := isSelfAdjoint_friedrichsExtension A hd hsym hbound
   have hAF_bound : AF.HasLowerBound γ := hasLowerBound_friedrichsExtension A hd hsym hbound
   have hpos_shift : 0 < γ + c := by linarith
-  have hmemF : -(c : 𝕜) ∈ AF.resolventSet :=
-    hAF_sa.mem_resolventSet_of_norm_le hpos_shift fun u ↦ by
+  have hmemF : -(c : 𝕜) ∈ AF.continuousResolventSet :=
+    hAF_sa.mem_continuousResolventSet_of_norm_le hpos_shift fun u ↦ by
       simpa only [sub_neg_eq_add, RCLike.ofReal_neg, norm_sub_rev] using
         hAF_bound.mul_norm_le_norm_sub_smul (-c) u
-  have hmemB : -(c : 𝕜) ∈ B.resolventSet :=
-    hBsa.mem_resolventSet_of_norm_le hpos_shift fun u ↦ by
+  have hmemB : -(c : 𝕜) ∈ B.continuousResolventSet :=
+    hBsa.mem_continuousResolventSet_of_norm_le hpos_shift fun u ↦ by
       simpa only [sub_neg_eq_add, RCLike.ofReal_neg, norm_sub_rev] using
         hBbound.mul_norm_le_norm_sub_smul (-c) u
   let uF : AF.domain := -⟨AF.resolvent (-(c : 𝕜)) x, resolvent_mem_domain hmemF x⟩
@@ -622,7 +623,7 @@ theorem re_inner_neg_resolvent_friedrichsExtension_le {A B : H →ₗ.[𝕜] H} 
   have hvar : ∀ u : A.domain,
       2 * RCLike.re ⟪(u : H), x⟫_𝕜 - (RCLike.re ⟪(u : H), A u⟫_𝕜 + c * ‖(u : H)‖ ^ 2) ≤
         RCLike.re ⟪x, (uB : H)⟫_𝕜 := fun u ↦ by
-    let u' : B.domain := ⟨(u : H), hAB.1 u.2⟩
+    let u' : B.domain := ⟨(u : H), hAB.1 u.property⟩
     have hBu' : B u' = A u := (hAB.2 (x := u) (y := u') rfl).symm
     let w : B.domain := u' - uB
     have hw_nonneg : 0 ≤ RCLike.re ⟪(w : H), B w + (c : 𝕜) • (w : H)⟫_𝕜 := by
@@ -696,10 +697,10 @@ theorem IsKreinVonNeumannExtension.eq_friedrichsExtension_iff_unique_nonnegative
         RCLike.re ⟪x, -(B.resolvent (-(1 : 𝕜)) x)⟫_𝕜 := fun x ↦ by
       simpa only [RCLike.ofReal_one] using re_inner_neg_resolvent_friedrichsExtension_le (c := 1)
         hd hsym hpos0 hAB hBsa ((isNonnegative_def B).mp hBpos) (by norm_num) x
-    have hmemF : -(1 : 𝕜) ∈ AF.resolventSet := by
+    have hmemF : -(1 : 𝕜) ∈ AF.continuousResolventSet := by
       simpa only [map_one] using
         hAF_sa.neg_ofReal_mem_resolventSet_of_isNonnegative hAF_pos zero_lt_one
-    have hmemB : -(1 : 𝕜) ∈ B.resolventSet := by
+    have hmemB : -(1 : 𝕜) ∈ B.continuousResolventSet := by
       simpa only [map_one] using
         hBsa.neg_ofReal_mem_resolventSet_of_isNonnegative hBpos zero_lt_one
     have hquad : ∀ x : H, RCLike.re ⟪x, B.resolvent (-(1 : 𝕜)) x⟫_𝕜 =

@@ -4,9 +4,13 @@ public import PaperLib.Analysis.FractionalSobolev.Embedding
 public import PaperLib.Analysis.FractionalSobolev.Gagliardo
 
 import PaperLib.Analysis.Variational.DirectMethod
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Weighted Fractional Sobolev Hilbert Spaces and Zero-Outside Subspaces
@@ -941,21 +945,21 @@ def ofZeroOutside {s : ℝ} (hs : 0 < s) (hN : 2 * s < Module.finrank ℝ E)
     {lam : ℝ} (hlam : 0 < lam) {Ω : Set E} (hV_Ω : ∀ x ∈ Ω, V x = 0) :
     zeroOutsideSubmodule E s Ω →L[ℝ] WeightedFracSobolev hs hN hV_meas hV_nn hlam :=
   LinearMap.mkContinuous
-    { toFun := fun u ↦ ⟨u.1, by exact integrable_potential_of_mem_zeroOutside hV_Ω u.2⟩
+    { toFun := fun u ↦ ⟨u.val, by exact integrable_potential_of_mem_zeroOutside hV_Ω u.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     1
     (fun u ↦ by
       let w : WeightedFracSobolev hs hN hV_meas hV_nn hlam :=
-        ⟨u.1, integrable_potential_of_mem_zeroOutside hV_Ω u.2⟩
+        ⟨u.val, integrable_potential_of_mem_zeroOutside hV_Ω u.property⟩
       change ‖w‖ ≤ 1 * ‖u‖
-      have hpot0 : ∫ x : E, V x * (u.1.toLp x) ^ 2 = 0 := by
+      have hpot0 : ∫ x : E, V x * (u.val.toLp x) ^ 2 = 0 := by
         refine integral_eq_zero_of_ae ?_
-        filter_upwards [ae_potential_mul_eq_zero hV_Ω u.2 u.1.toLp] with x hx
+        filter_upwards [ae_potential_mul_eq_zero hV_Ω u.property u.val.toLp] with x hx
         simpa only [Pi.zero_apply, sq, mul_assoc] using hx
       have hsq : ‖w‖ ^ 2 ≤ (1 * ‖u‖) ^ 2 := by
         rw [WeightedFracSobolev.norm_sq_eq, hpot0, mul_zero, add_zero, one_mul]
-        exact RealFracSobolev.fracSeminormSq_le_norm_sq u.1
+        exact RealFracSobolev.fracSeminormSq_le_norm_sq u.val
       exact le_of_sq_le_sq hsq (by positivity))
 
 section OfZeroOutside
@@ -966,7 +970,7 @@ variable {s : ℝ} {hs : 0 < s} {hN : 2 * s < Module.finrank ℝ E}
 
 @[simp]
 theorem toFracSobolev_ofZeroOutside (u : zeroOutsideSubmodule E s Ω) :
-    (ofZeroOutside hs hN hV_meas hV_nn hlam hV_Ω u).toFracSobolev = u.1 := by rfl
+    (ofZeroOutside hs hN hV_meas hV_nn hlam hV_Ω u).toFracSobolev = u.val := by rfl
 
 /-- The weighted potential bilinear form vanishes whenever its left argument comes from
 `ofZeroOutside` on the zero-locus `Ω` of `V`. -/
@@ -976,7 +980,7 @@ theorem weightedPotentialForm_ofZeroOutside_eq_zero (u : zeroOutsideSubmodule E 
     WeightedFracSobolev.weightedPotentialForm
       (ofZeroOutside hs hN hV_meas hV_nn hlam hV_Ω u) v = 0 := by
   rw [WeightedFracSobolev.weightedPotentialForm_def, toFracSobolev_ofZeroOutside]
-  exact integral_eq_zero_of_ae (ae_potential_mul_eq_zero hV_Ω u.2 v.toFracSobolev.toLp)
+  exact integral_eq_zero_of_ae (ae_potential_mul_eq_zero hV_Ω u.property v.toFracSobolev.toLp)
 
 /-- The weighted potential bilinear form vanishes whenever its right argument comes from
 `ofZeroOutside` on the zero-locus `Ω` of `V`. -/
@@ -992,7 +996,7 @@ fractional Dirichlet form `u.1.fracDirichletForm v.toFracSobolev`. -/
 theorem inner_ofZeroOutside_left (u : zeroOutsideSubmodule E s Ω)
     (v : WeightedFracSobolev hs hN hV_meas hV_nn hlam) :
     ⟪ofZeroOutside hs hN hV_meas hV_nn hlam hV_Ω u, v⟫_ℝ =
-      u.1.fracDirichletForm v.toFracSobolev := by
+      u.val.fracDirichletForm v.toFracSobolev := by
   rw [WeightedFracSobolev.inner_eq, weightedPotentialForm_ofZeroOutside_eq_zero,
     mul_zero, add_zero, toFracSobolev_ofZeroOutside]
 
@@ -1000,7 +1004,7 @@ theorem inner_ofZeroOutside_left (u : zeroOutsideSubmodule E s Ω)
 equals the homogeneous fractional seminorm squared `u.1.fracSeminormSq`. -/
 @[simp]
 theorem norm_sq_ofZeroOutside (u : zeroOutsideSubmodule E s Ω) :
-    ‖ofZeroOutside hs hN hV_meas hV_nn hlam hV_Ω u‖ ^ 2 = u.1.fracSeminormSq := by
+    ‖ofZeroOutside hs hN hV_meas hV_nn hlam hV_Ω u‖ ^ 2 = u.val.fracSeminormSq := by
   rw [WeightedFracSobolev.norm_sq_eq_weightedPotentialForm,
     weightedPotentialForm_ofZeroOutside_eq_zero, mul_zero, add_zero, toFracSobolev_ofZeroOutside]
 

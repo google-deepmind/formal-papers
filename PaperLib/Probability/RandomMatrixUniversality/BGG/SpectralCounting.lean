@@ -526,8 +526,7 @@ theorem abs_cdf_spectralMeasure_sub_semicircle_le {N : ℕ} [Nonempty (Fin N)] (
       have hz_im : z.im ≠ 0 := (lt_of_lt_of_le hη₀ hlo).ne'
       have hres := Matrix.resolventTransform_spectralMeasure A hA
         (hA.notMem_spectrum_of_im_ne_zero (by simpa using hz_im))
-      simp only [Fintype.card_fin] at hres
-      rw [hres]
+      rw [hres, Matrix.normalizedResolventTrace_def, Fintype.card_fin]
       simpa [Matrix.trace, Matrix.diag] using hlaw z hre hlo hhi
   let f_ind : ℝ → ℝ := (Iic E).indicator (1 : ℝ → ℝ)
   let f_sm : ℝ → ℝ := fun t ↦ (Real.arctan ((E - t) / η₀) + Real.pi / 2) / Real.pi

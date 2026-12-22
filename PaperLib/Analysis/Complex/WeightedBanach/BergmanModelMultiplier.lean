@@ -11,6 +11,7 @@ public import PaperLib.Analysis.Complex.WeightedBanach.Bergman
 
 import PaperLib.Analysis.SpecialFunctions.GaussHypergeomSum
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
@@ -32,6 +33,11 @@ hypergeometric summation theorem.
 * `Complex.bergmanModelMultiplierExponent`, `Complex.bergmanModelMultiplierExponent_def`.
 * `Complex.isBergmanMultiplier_one_sub_sq_cpow`.
 * `Complex.bergmanMultiplierNorm_one_sub_sq_cpow_sq_le`.
+
+## References
+
+* Jianjun Jin, *Sharp multiplier estimates for the higher-order Schwarzian derivatives of the
+  Koebe function*, arXiv:2604.20326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

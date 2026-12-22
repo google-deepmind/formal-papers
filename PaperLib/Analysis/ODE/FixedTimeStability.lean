@@ -39,6 +39,12 @@ locally Lipschitz away from equilibrium, and active/sharpness witnesses:
    `ODE.isPredefinedTimeStable_zhengUnitField`,
    `ODE.not_isGloballyFixedTimeStableWithin_neg_id`, `ODE.sublinearDampingField`, and
    `ODE.not_isGloballyFixedTimeStableWithin_sublinearDampingField`.
+
+## References
+
+* Nam Van Tran, *A novel neural network with predefined-time stability for solving generalized
+  monotone inclusion problems with applications*, arXiv:2601.20338 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1118,11 +1124,13 @@ theorem exists_globalAutoODESol_of_continuous_dissipative [ProperSpace H]
         (hα_deriv u (Ioo_subset_Icc_self hu)).hasDerivAt (Icc_mem_nhds hu.1 hu.2)) hs).trans
       (by rwa [hα0]), hα_deriv⟩
   let step : ℕ → { x : H // ‖x - zStar‖ ≤ R } := Nat.rec ⟨z₀, le_rfl⟩ fun _ p ↦
-    ⟨(mkSeg p.1 p.2).choose δ, (mkSeg p.1 p.2).choose_spec.2.2.1 δ ⟨hδ_pos.le, le_rfl⟩⟩
-  obtain ⟨z, hz, hz0⟩ := glue_globalAutoODESol hδ_pos (fun n ↦ (mkSeg (step n).1 (step n).2).choose)
-    (fun n ↦ (mkSeg (step (n + 1)).1 (step (n + 1)).2).choose_spec.2.1)
-    (fun n ↦ (mkSeg (step n).1 (step n).2).choose_spec.2.2.2)
-  exact ⟨z, hz, hz0.trans (mkSeg (step 0).1 (step 0).2).choose_spec.2.1⟩
+    ⟨(mkSeg p.val p.property).choose δ,
+        (mkSeg p.val p.property).choose_spec.2.2.1 δ ⟨hδ_pos.le, le_rfl⟩⟩
+  obtain ⟨z, hz, hz0⟩ :=
+      glue_globalAutoODESol hδ_pos (fun n ↦ (mkSeg (step n).val (step n).property).choose)
+    (fun n ↦ (mkSeg (step (n + 1)).val (step (n + 1)).property).choose_spec.2.1)
+    (fun n ↦ (mkSeg (step n).val (step n).property).choose_spec.2.2.2)
+  exact ⟨z, hz, hz0.trans (mkSeg (step 0).val (step 0).property).choose_spec.2.1⟩
 
 /-- **Forward uniqueness for dissipative vector fields locally Lipschitz away from `zStar`**:
 if `f : H → H` is dissipative at `zStar` (`⟪z - zStar, f z⟫ ≤ 0`) and locally Lipschitz on

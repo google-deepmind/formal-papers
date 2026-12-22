@@ -2,8 +2,8 @@ module
 
 public import PaperLib.Analysis.BanachLocalTheory.Kahane
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import TauCeti.Analysis.Normed.Lp.Basic
 
-import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -22,8 +22,6 @@ moment bounds in `PaperLib.Analysis.BanachLocalTheory.Kahane`, this module estab
 
 ## Main declarations
 
-- `lp.instNontrivial`: every sequence space `lp E p` (`1 ≤ p`) over a nonempty index type with
-  nontrivial fibers is `[Nontrivial]`.
 - `TauCeti.HasType.mono_exponent`, `TauCeti.HasCotype.mono_exponent`: monotonicity of Rademacher
   type and cotype in the exponent.
 - `TauCeti.HasType.piLp`, `TauCeti.hasType_piLp`, `TauCeti.hasType_lp`: Rademacher type `r`
@@ -46,22 +44,6 @@ noncomputable section
 open Filter Finset
 open PaperLib.BanachLocalTheory
 open scoped BigOperators ENNReal NNReal Topology
-
-namespace lp
-
-/-- Any sequence space `lp E p` (`1 ≤ p`) over a nonempty index type with nontrivial fibers is
-nontrivial, witnessed by a nonzero coordinate vector `lp.single p i x`. -/
-instance instNontrivial {ι : Type*} [Nonempty ι] {E : ι → Type*}
-    [∀ i, NormedAddCommGroup (E i)] [∀ i, Nontrivial (E i)] {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    Nontrivial (lp E p) := by
-  classical
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  obtain ⟨x, hx⟩ := exists_ne (0 : E i)
-  refine ⟨⟨lp.single p i x, 0, fun h ↦ hx ?_⟩⟩
-  have hnorm := congrArg norm h
-  rwa [lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ p)), norm_zero, norm_eq_zero] at hnorm
-
-end lp
 
 namespace TauCeti
 
@@ -236,8 +218,8 @@ theorem hasType_piLp {𝕜 κ : Type*} [RCLike 𝕜] [Fintype κ] {r : ℝ≥0�
   HasType.piLp hr fun _ ↦ (hasType_two_of_innerProductSpace 𝕜 𝕜).mono_exponent Fact.out hr
 
 private def lpTruncAddHom {κ : Type*} {G : κ → Type*} [∀ k, NormedAddCommGroup (G k)]
-    {r : ℝ≥0∞} (s : Finset κ) : lp G r →+ PiLp r (fun j : s ↦ G j.1) where
-  toFun x := WithLp.toLp r (fun j : s ↦ x j.1)
+    {r : ℝ≥0∞} (s : Finset κ) : lp G r →+ PiLp r (fun j : s ↦ G j.val) where
+  toFun x := WithLp.toLp r (fun j : s ↦ x j.val)
   map_zero' := rfl
   map_add' _ _ := rfl
 

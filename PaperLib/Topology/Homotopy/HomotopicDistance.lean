@@ -45,6 +45,11 @@ $f \colon \iota \to C(X, Y)$, unifying Lusternik--Schnirelmann category (`TauCet
   `TauCeti.binaryHomotopicDistanceCount_id_const_circle`,
   `TauCeti.binaryHomotopicDistance_id_const_circle`: concrete values and sharpness witnesses on
   $\mathbb{R}$, $\mathrm{Bool}$, and $S^1$.
+
+## References
+
+* Melih Is, Ismet Karaca, *Higher Topological Complexity For Fibrations*, arXiv:2107.04465
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -136,7 +141,7 @@ def pad (c : HigherHomotopicCover f A m) (h : m ≤ n) : HigherHomotopicCover f 
       rcases hU with rfl | ⟨j', rfl⟩
       · have heq : ((f i₁).comp (subtypeVal (⊥ : Set X))) =
             ((f i₂).comp (subtypeVal (⊥ : Set X))) :=
-          ContinuousMap.ext fun x ↦ False.elim x.2
+          ContinuousMap.ext fun x ↦ False.elim x.property
         exact heq ▸ Homotopic.refl _
       · exact c.pairwise_homotopic j' i₁ i₂
     apply key
@@ -150,7 +155,7 @@ def ofCompRight (c : HigherHomotopicCover f A n) (k : C(X', X)) :
   opens j := Opens.comap k (c.opens j)
   subset_iUnion x' hx' := by simpa using c.subset_iUnion hx'
   pairwise_homotopic j i₁ i₂ := by
-    let kU : C(Opens.comap k (c.opens j), c.opens j) := ⟨fun u ↦ ⟨k u.1, u.2⟩, by fun_prop⟩
+    let kU : C(Opens.comap k (c.opens j), c.opens j) := ⟨fun u ↦ ⟨k u.val, u.property⟩, by fun_prop⟩
     exact (c.pairwise_homotopic j i₁ i₂).comp (Homotopic.refl kU)
 
 /-- The open sets of `c.ofCompRight k` are `Opens.comap k (c.opens j)`. -/
@@ -230,7 +235,7 @@ theorem nonempty_higherHomotopicCover_of_homotopicDistanceCount_eq {f : ι → C
   | inl _ => simp at h
   | inr _ =>
     obtain ⟨⟨k, hk⟩, hk'⟩ :=
-      ENat.exists_eq_iInf fun k : {k // Nonempty (HigherHomotopicCover f A k)} ↦ (k.1 : ℕ∞)
+      ENat.exists_eq_iInf fun k : {k // Nonempty (HigherHomotopicCover f A k)} ↦ (k.val : ℕ∞)
     rwa [← Nat.cast_inj.mp (hk'.trans h)]
 
 /-- `homotopicDistanceCount f A ≤ n` holds if and only if `A` admits a higher homotopic cover of
@@ -265,7 +270,7 @@ theorem homotopicDistanceCount_le_iff {f : ι → C(X, Y)} {A : Set X} {n : ℕ}
 /-- `homotopicDistanceCount f A` is strictly positive if and only if `A` is nonempty. -/
 theorem homotopicDistanceCount_pos_iff {f : ι → C(X, Y)} {A : Set X} :
     0 < homotopicDistanceCount f A ↔ A.Nonempty := by
-  rw [pos_iff_ne_zero, Ne, homotopicDistanceCount_eq_zero_iff, nonempty_iff_ne_empty]
+  rw [pos_iff_ne_zero, Ne, homotopicDistanceCount_eq_zero_iff, ← ne_empty_iff_nonempty]
 
 /-- `homotopicDistanceCount f A = ⊤` holds if and only if `A` admits no finite higher homotopic
 cover. -/
@@ -515,7 +520,8 @@ namespace BinaryPathPullback
 variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y] {f g : C(X, Y)}
 
 /-- Extensionality for points of `BinaryPathPullback f g`. -/
-@[ext] theorem ext {p q : BinaryPathPullback f g} (h₁ : p.1.1 = q.1.1) (h₂ : p.1.2 = q.1.2) :
+@[ext] theorem ext {p q : BinaryPathPullback f g} (h₁ : p.val.1 = q.val.1) (h₂ : p.val.2 =
+    q.val.2) :
     p = q :=
   Subtype.ext (Prod.ext h₁ h₂)
 
@@ -523,20 +529,20 @@ variable (f g)
 
 /-- Canonical projection `BinaryPathPullback f g → X` sending `(x, γ) ↦ x`. -/
 def proj : C(BinaryPathPullback f g, X) :=
-  ⟨fun p ↦ p.1.1, continuous_fst.comp continuous_subtype_val⟩
+  ⟨fun p ↦ p.val.1, continuous_fst.comp continuous_subtypeVal⟩
 
 /-- Evaluation of `BinaryPathPullback.proj f g`. -/
-@[simp, grind =] theorem proj_apply (p : BinaryPathPullback f g) : proj f g p = p.1.1 := rfl
+@[simp, grind =] theorem proj_apply (p : BinaryPathPullback f g) : proj f g p = p.val.1 := rfl
 
 private def homeomorphEndpointPullback :
     BinaryPathPullback f g ≃ₜ
       {q : X × C(I, Y) // (f.prodMk g) q.1 = freePathEndpoints Y q.2} where
-  toFun p := ⟨p.1, Prod.ext p.2.1.symm p.2.2.symm⟩
-  invFun q := ⟨q.1, (congrArg Prod.fst q.2).symm, (congrArg Prod.snd q.2).symm⟩
+  toFun p := ⟨p.val, Prod.ext p.property.1.symm p.property.2.symm⟩
+  invFun q := ⟨q.val, (congrArg Prod.fst q.property).symm, (congrArg Prod.snd q.property).symm⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 /-- **Macías-Virgós--Mosquera-Lois fibration theorem**: the projection
 `BinaryPathPullback.proj f g : BinaryPathPullback f g → X` is a Hurewicz fibration for every pair
@@ -545,7 +551,7 @@ theorem isHurewiczFibration_proj : IsHurewiczFibration.{w} (proj f g) := by
   have hpb := (isHurewiczFibration_freePathEndpoints.{w} Y).pullback (f.prodMk g)
   have hcomp := hpb.comp_homeomorph (homeomorphEndpointPullback f g)
   have hfun : ⇑(proj f g) =
-      (fun q : {q : X × C(I, Y) // (f.prodMk g) q.1 = freePathEndpoints Y q.2} ↦ q.1.1) ∘
+      (fun q : {q : X × C(I, Y) // (f.prodMk g) q.1 = freePathEndpoints Y q.2} ↦ q.val.1) ∘
         ⇑(homeomorphEndpointPullback f g) := funext fun _ ↦ rfl
   rwa [← hfun] at hcomp
 end BinaryPathPullback
@@ -560,21 +566,21 @@ theorem hasHomotopySectionOn_binaryPathPullback_iff (f g : C(X, Y)) (U : Set X) 
       ((f.comp (subtypeVal U)).Homotopic (g.comp (subtypeVal U))) := by
   rw [(BinaryPathPullback.isHurewiczFibration_proj.{u} f g).hasHomotopySectionOn_iff U]
   refine ⟨fun ⟨s, hs⟩ ↦ ⟨{
-    toFun := fun q : I × U ↦ (s q.2).1.2 q.1
+    toFun := fun q : I × U ↦ (s q.2).val.2 q.1
     continuous_toFun :=
       continuous_eval.comp
-        (((continuous_snd.comp continuous_subtype_val).comp
+        (((continuous_snd.comp continuous_subtypeVal).comp
           (s.continuous.comp continuous_snd)).prodMk continuous_fst)
     map_zero_left := fun u ↦ by
-      rw [(s u).2.1]
+      rw [(s u).property.1]
       exact congrArg f (ContinuousMap.congr_fun hs u)
     map_one_left := fun u ↦ by
-      rw [(s u).2.2]
+      rw [(s u).property.2]
       exact congrArg g (ContinuousMap.congr_fun hs u) }⟩, fun ⟨H⟩ ↦ ?_⟩
   let s : C(U, BinaryPathPullback f g) :=
-    ⟨fun u ↦ ⟨(u.1, (H.toContinuousMap.comp ContinuousMap.prodSwap).curry u),
+    ⟨fun u ↦ ⟨(u.val, (H.toContinuousMap.comp ContinuousMap.prodSwap).curry u),
       H.apply_zero u, H.apply_one u⟩,
-      (continuous_subtype_val.prodMk
+      (continuous_subtypeVal.prodMk
         (H.toContinuousMap.comp ContinuousMap.prodSwap).curry.continuous).subtype_mk _⟩
   exact ⟨s, ContinuousMap.ext fun _ ↦ rfl⟩
 
@@ -618,21 +624,21 @@ abbrev MultiPathSpace (Y : Type v) [TopologicalSpace Y] (ι : Type z) : Type (ma
 
 /-- Extensionality for points of `MultiPathSpace Y ι`. -/
 @[ext] theorem MultiPathSpace.ext {Y : Type v} [TopologicalSpace Y] {ι : Type z}
-    {β₁ β₂ : MultiPathSpace Y ι} (h : ∀ i, β₁.1 i = β₂.1 i) : β₁ = β₂ :=
+    {β₁ β₂ : MultiPathSpace Y ι} (h : ∀ i, β₁.val i = β₂.val i) : β₁ = β₂ :=
   Subtype.ext (funext h)
 
 variable (Y : Type v) [TopologicalSpace Y] (ι : Type z) in
 /-- Terminal endpoint evaluation `multiPathEndpoints Y ι : MultiPathSpace Y ι → (ι → Y)` sending
 `β ↦ fun i ↦ β.1 i 1`. -/
 def multiPathEndpoints : C(MultiPathSpace Y ι, ι → Y) where
-  toFun β i := β.1 i 1
+  toFun β i := β.val i 1
   continuous_toFun :=
     continuous_pi fun i ↦ (continuous_eval_const 1).comp ((continuous_apply i).comp
-      continuous_subtype_val)
+      continuous_subtypeVal)
 
 /-- Evaluation of `multiPathEndpoints Y ι β`. -/
 @[simp, grind =] theorem multiPathEndpoints_apply {Y : Type v} [TopologicalSpace Y] {ι : Type z}
-    (β : MultiPathSpace Y ι) : multiPathEndpoints Y ι β = fun i ↦ β.1 i 1 := rfl
+    (β : MultiPathSpace Y ι) : multiPathEndpoints Y ι β = fun i ↦ β.val i 1 := rfl
 
 private def diagIdProdMap (Y : Type v) [TopologicalSpace Y] (ι : Type z) :
     C(Y × (ι → Y), (ι → Y) × (ι → Y)) :=
@@ -645,36 +651,36 @@ private def multiPathSpaceHomeomorphPullback (Y : Type v) [TopologicalSpace Y] (
       {q : (Y × (ι → Y)) × C(I, ι → Y) //
         diagIdProdMap Y ι q.1 = freePathEndpoints (ι → Y) q.2} where
   toFun β :=
-    ⟨((β.1 i₀ 0, fun i ↦ β.1 i 1),
-      ⟨fun t i ↦ β.1 i t, continuous_pi fun i ↦ (β.1 i).continuous⟩),
-      Prod.ext (funext fun i ↦ (β.2 i i₀).symm) rfl⟩
+    ⟨((β.val i₀ 0, fun i ↦ β.val i 1),
+      ⟨fun t i ↦ β.val i t, continuous_pi fun i ↦ (β.val i).continuous⟩),
+      Prod.ext (funext fun i ↦ (β.property i i₀).symm) rfl⟩
   invFun q :=
-    ⟨fun i ↦ (ContinuousMap.eval i).comp q.1.2, fun i j ↦ by
-      have hi : q.1.1.1 = q.1.2 0 i := congrFun (congrArg Prod.fst q.2) i
-      have hj : q.1.1.1 = q.1.2 0 j := congrFun (congrArg Prod.fst q.2) j
+    ⟨fun i ↦ (ContinuousMap.eval i).comp q.val.2, fun i j ↦ by
+      have hi : q.val.1.1 = q.val.2 0 i := congrFun (congrArg Prod.fst q.property) i
+      have hj : q.val.1.1 = q.val.2 0 j := congrFun (congrArg Prod.fst q.property) j
       exact hi.symm.trans hj⟩
   left_inv β := MultiPathSpace.ext fun _ ↦ ContinuousMap.ext fun _ ↦ rfl
   right_inv q := by
     apply Subtype.ext
     refine Prod.ext (Prod.ext ?_ ?_) (ContinuousMap.ext fun _ ↦ funext fun _ ↦ rfl)
-    · exact (congrFun (congrArg Prod.fst q.2) i₀).symm
+    · exact (congrFun (congrArg Prod.fst q.property) i₀).symm
     · funext i
-      exact (congrFun (congrArg Prod.snd q.2) i).symm
+      exact (congrFun (congrArg Prod.snd q.property) i).symm
   continuous_toFun := by
     refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _
     · exact ((continuous_eval_const 0).comp
-        ((continuous_apply i₀).comp continuous_subtype_val)).prodMk
+        ((continuous_apply i₀).comp continuous_subtypeVal)).prodMk
         (continuous_pi fun i ↦ (continuous_eval_const 1).comp
-          ((continuous_apply i).comp continuous_subtype_val))
+          ((continuous_apply i).comp continuous_subtypeVal))
     · refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-      change Continuous fun p : MultiPathSpace Y ι × I ↦ fun i : ι ↦ p.1.1 i p.2
+      change Continuous fun p : MultiPathSpace Y ι × I ↦ fun i : ι ↦ p.1.val i p.2
       refine continuous_pi fun i ↦ ?_
       exact continuous_eval.comp (((continuous_apply i).comp
-        (continuous_subtype_val.comp continuous_fst)).prodMk continuous_snd)
+        (continuous_subtypeVal.comp continuous_fst)).prodMk continuous_snd)
   continuous_invFun := by
     refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
     exact (continuous_postcomp (ContinuousMap.eval i)).comp
-      (continuous_snd.comp continuous_subtype_val)
+      (continuous_snd.comp continuous_subtypeVal)
 
 variable (Y : Type v) [TopologicalSpace Y] (ι : Type z) in
 /-- **Multi-path endpoint Hurewicz fibration**:
@@ -691,7 +697,7 @@ theorem isHurewiczFibration_multiPathEndpoints :
     have hcomp := (hsnd.comp hpb).comp_homeomorph (multiPathSpaceHomeomorphPullback Y ι i₀)
     have hfun : ⇑(multiPathEndpoints Y ι) =
         (Prod.snd ∘ fun q : {q : (Y × (ι → Y)) × C(I, ι → Y) //
-          diagIdProdMap Y ι q.1 = freePathEndpoints (ι → Y) q.2} ↦ q.1.1) ∘
+          diagIdProdMap Y ι q.1 = freePathEndpoints (ι → Y) q.2} ↦ q.val.1) ∘
           ⇑(multiPathSpaceHomeomorphPullback Y ι i₀) := funext fun _ ↦ rfl
     rwa [← hfun] at hcomp
 
@@ -699,14 +705,14 @@ theorem isHurewiczFibration_multiPathEndpoints :
 family `f : ι → C(X, Y)`. -/
 abbrev MultiPathPullback {ι : Type z} {X : Type u} {Y : Type v}
     [TopologicalSpace X] [TopologicalSpace Y] (f : ι → C(X, Y)) : Type (max u v z) :=
-  {p : X × MultiPathSpace Y ι // ∀ i, p.2.1 i 1 = f i p.1}
+  {p : X × MultiPathSpace Y ι // ∀ i, p.2.val i 1 = f i p.1}
 
 namespace MultiPathPullback
 variable {ι : Type z} {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
   {f : ι → C(X, Y)}
 
 /-- Extensionality for points of `MultiPathPullback f`. -/
-@[ext] theorem ext {p q : MultiPathPullback f} (h₁ : p.1.1 = q.1.1) (h₂ : p.1.2 = q.1.2) :
+@[ext] theorem ext {p q : MultiPathPullback f} (h₁ : p.val.1 = q.val.1) (h₂ : p.val.2 = q.val.2) :
     p = q :=
   Subtype.ext (Prod.ext h₁ h₂)
 
@@ -714,10 +720,10 @@ variable (f)
 
 /-- Canonical projection `MultiPathPullback f → X` sending `(x, β) ↦ x`. -/
 def proj : C(MultiPathPullback f, X) :=
-  ⟨fun p ↦ p.1.1, continuous_fst.comp continuous_subtype_val⟩
+  ⟨fun p ↦ p.val.1, continuous_fst.comp continuous_subtypeVal⟩
 
 /-- Evaluation of `MultiPathPullback.proj f`. -/
-@[simp, grind =] theorem proj_apply (p : MultiPathPullback f) : proj f p = p.1.1 := rfl
+@[simp, grind =] theorem proj_apply (p : MultiPathPullback f) : proj f p = p.val.1 := rfl
 
 private def tupleMap : C(X, ι → Y) :=
   ⟨fun x i ↦ f i x, continuous_pi fun i ↦ (f i).continuous⟩
@@ -725,12 +731,12 @@ private def tupleMap : C(X, ι → Y) :=
 private def homeomorphEndpointPullback :
     MultiPathPullback f ≃ₜ
       {q : X × MultiPathSpace Y ι // tupleMap f q.1 = multiPathEndpoints Y ι q.2} where
-  toFun p := ⟨p.1, funext fun i ↦ (p.2 i).symm⟩
-  invFun q := ⟨q.1, fun i ↦ (congrFun q.2 i).symm⟩
+  toFun p := ⟨p.val, funext fun i ↦ (p.property i).symm⟩
+  invFun q := ⟨q.val, fun i ↦ (congrFun q.property i).symm⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 /-- **Higher pullback Hurewicz fibration**: `MultiPathPullback.proj f : MultiPathPullback f → X` is
 a Hurewicz fibration for every family `f : ι → C(X, Y)`. -/
@@ -739,7 +745,7 @@ theorem isHurewiczFibration_proj : IsHurewiczFibration.{w} (proj f) := by
   have hcomp := hpb.comp_homeomorph (homeomorphEndpointPullback f)
   have hfun : ⇑(proj f) =
       (fun q : {q : X × MultiPathSpace Y ι // tupleMap f q.1 = multiPathEndpoints Y ι q.2} ↦
-        q.1.1) ∘ ⇑(homeomorphEndpointPullback f) := funext fun _ ↦ rfl
+        q.val.1) ∘ ⇑(homeomorphEndpointPullback f) := funext fun _ ↦ rfl
   rwa [← hfun] at hcomp
 end MultiPathPullback
 
@@ -755,49 +761,49 @@ theorem hasHomotopySectionOn_multiPathPullback_iff (f : ι → C(X, Y)) (U : Set
   rw [(MultiPathPullback.isHurewiczFibration_proj.{u} f).hasHomotopySectionOn_iff U]
   refine ⟨fun ⟨s, hs⟩ i₁ i₂ ↦ ?_, fun hhom ↦ ?_⟩
   · let g₀ : C(U, Y) :=
-      ⟨fun u ↦ (s u).1.2.1 i₁ 0,
+      ⟨fun u ↦ (s u).val.2.val i₁ 0,
         (continuous_eval_const 0).comp
           ((continuous_apply i₁).comp
-            (continuous_subtype_val.comp (continuous_snd.comp
-              (continuous_subtype_val.comp s.continuous))))⟩
+            (continuous_subtypeVal.comp (continuous_snd.comp
+              (continuous_subtypeVal.comp s.continuous))))⟩
     have h1 : g₀.Homotopic ((f i₁).comp (subtypeVal U)) := ⟨{
-      toFun := fun q : I × U ↦ (s q.2).1.2.1 i₁ q.1
+      toFun := fun q : I × U ↦ (s q.2).val.2.val i₁ q.1
       continuous_toFun :=
         continuous_eval.comp (((continuous_apply i₁).comp
-          (continuous_subtype_val.comp (continuous_snd.comp
-            (continuous_subtype_val.comp (s.continuous.comp continuous_snd))))).prodMk
+          (continuous_subtypeVal.comp (continuous_snd.comp
+            (continuous_subtypeVal.comp (s.continuous.comp continuous_snd))))).prodMk
           continuous_fst)
       map_zero_left := fun _ ↦ rfl
       map_one_left := fun u ↦ by
-        rw [(s u).2 i₁]
+        rw [(s u).property i₁]
         exact congrArg (f i₁) (ContinuousMap.congr_fun hs u) }⟩
     have h2 : g₀.Homotopic ((f i₂).comp (subtypeVal U)) := ⟨{
-      toFun := fun q : I × U ↦ (s q.2).1.2.1 i₂ q.1
+      toFun := fun q : I × U ↦ (s q.2).val.2.val i₂ q.1
       continuous_toFun :=
         continuous_eval.comp (((continuous_apply i₂).comp
-          (continuous_subtype_val.comp (continuous_snd.comp
-            (continuous_subtype_val.comp (s.continuous.comp continuous_snd))))).prodMk
+          (continuous_subtypeVal.comp (continuous_snd.comp
+            (continuous_subtypeVal.comp (s.continuous.comp continuous_snd))))).prodMk
           continuous_fst)
-      map_zero_left := fun u ↦ ((s u).1.2.2 i₁ i₂).symm
+      map_zero_left := fun u ↦ ((s u).val.2.property i₁ i₂).symm
       map_one_left := fun u ↦ by
-        rw [(s u).2 i₂]
+        rw [(s u).property i₂]
         exact congrArg (f i₂) (ContinuousMap.congr_fun hs u) }⟩
     exact h1.symm.trans h2
   · rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
     · let s : C(U, MultiPathPullback f) :=
-        ⟨fun u ↦ ⟨(u.1, ⟨fun i ↦ IsEmpty.elim hι i, fun i ↦ IsEmpty.elim hι i⟩),
+        ⟨fun u ↦ ⟨(u.val, ⟨fun i ↦ IsEmpty.elim hι i, fun i ↦ IsEmpty.elim hι i⟩),
           fun i ↦ IsEmpty.elim hι i⟩,
-          (continuous_subtype_val.prodMk
+          (continuous_subtypeVal.prodMk
             ((continuous_pi fun i ↦ IsEmpty.elim hι i).subtype_mk _)).subtype_mk _⟩
       exact ⟨s, ContinuousMap.ext fun _ ↦ rfl⟩
     · let H : ∀ i : ι, ((f i₀).comp (subtypeVal U)).Homotopy ((f i).comp (subtypeVal U)) :=
         fun i ↦ Classical.choice (hhom i₀ i)
       let s : C(U, MultiPathPullback f) :=
         ⟨fun u ↦
-          ⟨(u.1, ⟨fun i ↦ ((H i).toContinuousMap.comp ContinuousMap.prodSwap).curry u,
+          ⟨(u.val, ⟨fun i ↦ ((H i).toContinuousMap.comp ContinuousMap.prodSwap).curry u,
             fun i j ↦ ((H i).apply_zero u).trans ((H j).apply_zero u).symm⟩),
             fun i ↦ (H i).apply_one u⟩,
-          (continuous_subtype_val.prodMk
+          (continuous_subtypeVal.prodMk
             ((continuous_pi fun i ↦
               ((H i).toContinuousMap.comp ContinuousMap.prodSwap).curry.continuous).subtype_mk
               _)).subtype_mk _⟩
@@ -1033,16 +1039,16 @@ private theorem exists_normal_bipartite_level_cover {Z : Type*} [TopologicalSpac
     {R : Finset (Fin m ⊕ Fin n) //
       R.card = (k : ℕ) + 1 ∧ (∃ i : Fin m, Sum.inl i ∈ R) ∧ (∃ j : Fin n, Sum.inr j ∈ R)}
   let pieceSet : ∀ (k : Fin (m + n)), P k → Set Z := fun _ R ↦
-    (⋂ a ∈ R.1, {z : Z | θ a z < 1}) ∩
-      (⋂ a ∈ R.1, ⋂ b ∈ (Finset.univ \ R.1), {z : Z | θ a z < θ b z})
+    (⋂ a ∈ R.val, {z : Z | θ a z < 1}) ∩
+      (⋂ a ∈ R.val, ⋂ b ∈ (Finset.univ \ R.val), {z : Z | θ a z < θ b z})
   have hpieceOpen : ∀ (k : Fin (m + n)) (R : P k), IsOpen (pieceSet k R) := fun _ R ↦
     (isOpen_biInter_finset fun a _ ↦ isOpen_lt (θ a).continuous continuous_const).inter
       (isOpen_biInter_finset fun a _ ↦ isOpen_biInter_finset fun b _ ↦
         isOpen_lt (θ a).continuous (θ b).continuous)
   let Wpiece : ∀ k : Fin (m + n), P k → Opens Z := fun k R ↦ ⟨pieceSet k R, hpieceOpen k R⟩
   let W : Fin (m + n) → Opens Z := fun k ↦ ⟨⋃ R : P k, pieceSet k R, isOpen_iUnion (hpieceOpen k)⟩
-  let idxL : ∀ k : Fin (m + n), P k → Fin m := fun _ R ↦ Classical.choose R.2.2.1
-  let idxR : ∀ k : Fin (m + n), P k → Fin n := fun _ R ↦ Classical.choose R.2.2.2
+  let idxL : ∀ k : Fin (m + n), P k → Fin m := fun _ R ↦ Classical.choose R.property.2.1
+  let idxR : ∀ k : Fin (m + n), P k → Fin n := fun _ R ↦ Classical.choose R.property.2.2
   refine ⟨W, P, Wpiece, idxL, idxR, ?_, fun _ ↦ rfl, ?_, ?_⟩
   · intro z _
     let Rz : Finset (Fin m ⊕ Fin n) := Finset.univ.filter fun a ↦ θ a z < 1
@@ -1072,11 +1078,11 @@ private theorem exists_normal_bipartite_level_cover {Z : Type*} [TopologicalSpac
     linarith
   · intro k R₁ R₂ hne
     refine disjoint_left.mpr fun z hz₁ hz₂ ↦ ?_
-    have hcard : R₁.1.card = R₂.1.card := R₁.2.1.trans R₂.2.1.symm
-    have hsub : ¬ (R₁.1 ⊆ R₂.1) := fun hsub ↦
+    have hcard : R₁.val.card = R₂.val.card := R₁.property.1.trans R₂.property.1.symm
+    have hsub : ¬ (R₁.val ⊆ R₂.val) := fun hsub ↦
       hne (Subtype.ext (Finset.eq_of_subset_of_card_le hsub hcard.ge))
     obtain ⟨a₁, ha₁R₁, ha₁R₂⟩ := Finset.not_subset.mp hsub
-    have hsub' : ¬ (R₂.1 ⊆ R₁.1) := fun hsub' ↦
+    have hsub' : ¬ (R₂.val ⊆ R₁.val) := fun hsub' ↦
       hne (Subtype.ext (Finset.eq_of_subset_of_card_le hsub' hcard.le)).symm
     obtain ⟨a₂, ha₂R₂, ha₂R₁⟩ := Finset.not_subset.mp hsub'
     have hlt1 : θ a₁ z < θ a₂ z :=
@@ -1087,8 +1093,8 @@ private theorem exists_normal_bipartite_level_cover {Z : Type*} [TopologicalSpac
         (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ha₁R₂⟩)
     exact lt_asymm hlt1 hlt2
   · intro k R z hz
-    have hiL : Sum.inl (idxL k R) ∈ R.1 := Classical.choose_spec R.2.2.1
-    have hjR : Sum.inr (idxR k R) ∈ R.1 := Classical.choose_spec R.2.2.2
+    have hiL : Sum.inl (idxL k R) ∈ R.val := Classical.choose_spec R.property.2.1
+    have hjR : Sum.inr (idxR k R) ∈ R.val := Classical.choose_spec R.property.2.2
     have hφlt : φ (idxL k R) z < 1 := mem_iInter₂.mp hz.1 (Sum.inl (idxL k R)) hiL
     have hψlt : ψ (idxR k R) z < 1 := mem_iInter₂.mp hz.1 (Sum.inr (idxR k R)) hjR
     refine ⟨?_, ?_⟩
@@ -1124,9 +1130,9 @@ private lemma homotopic_of_pairwise_disjoint_open_cover {Z W : Type*} [Topologic
       have hSopen : IsOpen S := isOpen_univ.prod (O i₀).isOpen
       have hp₀S : p₀ ∈ S := ⟨mem_univ _, hidx p₀.2⟩
       let toOi₀ : C(S, I × O i₀) :=
-        ⟨fun q ↦ (q.1.1, ⟨q.1.2, q.2.2⟩),
-          (continuous_fst.comp continuous_subtype_val).prodMk
-            ((continuous_snd.comp continuous_subtype_val).subtype_mk _)⟩
+        ⟨fun q ↦ (q.val.1, ⟨q.val.2, q.property.2⟩),
+          (continuous_fst.comp continuous_subtypeVal).prodMk
+            ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)⟩
       let localFn : I × Z → W := fun p ↦
         if hp : p.2 ∈ (O i₀ : Set Z) then H i₀ (p.1, ⟨p.2, hp⟩) else F₀ p.2
       have hdom : S.domRestrict localFn = ⇑((H i₀).toContinuousMap.comp toOi₀) := by
@@ -1135,7 +1141,7 @@ private lemma homotopic_of_pairwise_disjoint_open_cover {Z W : Type*} [Topologic
           ContinuousMap.coe_mk]
         split_ifs with hmem
         · rfl
-        · exact False.elim (hmem q.2.2)
+        · exact False.elim (hmem q.property.2)
       have hcont : ContinuousAt localFn p₀ :=
         (continuousOn_iff_continuous_domRestrict.mpr
           (hdom ▸ ((H i₀).continuous.comp toOi₀.continuous))).continuousAt
@@ -1176,9 +1182,9 @@ theorem binaryHomotopicDistanceCount_comp_le {Z : Type*} [TopologicalSpace Z] [N
             (((g'.comp f').comp (subtypeVal (Wpiece k p : Set X)))) := by
         intro k p
         let toU : C(Wpiece k p, cf.opens (idxL k p)) :=
-          ⟨fun w ↦ ⟨w.1, (hWsub k p w.2).1⟩, by fun_prop⟩
+          ⟨fun w ↦ ⟨w.val, (hWsub k p w.property).1⟩, by fun_prop⟩
         let toV : C(Wpiece k p, cg.opens (idxR k p)) :=
-          ⟨fun w ↦ ⟨f w.1, (hWsub k p w.2).2⟩, by fun_prop⟩
+          ⟨fun w ↦ ⟨f w.val, (hWsub k p w.property).2⟩, by fun_prop⟩
         have hstep1 : ((g.comp f).comp (subtypeVal (Wpiece k p : Set X))).Homotopic
             ((g'.comp f).comp (subtypeVal (Wpiece k p : Set X))) :=
           (cg.pairwise_homotopic (idxR k p) false true).comp (Homotopic.refl toV)
@@ -1192,16 +1198,16 @@ theorem binaryHomotopicDistanceCount_comp_le {Z : Type*} [TopologicalSpace Z] [N
             (((g'.comp f').comp (subtypeVal (W k : Set X)))) := by
         intro k
         let O : P k → Opens (W k) := fun p ↦
-          ⟨{w : W k | w.1 ∈ (Wpiece k p : Set X)},
-            (Wpiece k p).isOpen.preimage continuous_subtype_val⟩
+          ⟨{w : W k | w.val ∈ (Wpiece k p : Set X)},
+            (Wpiece k p).isOpen.preimage continuous_subtypeVal⟩
         refine homotopic_of_pairwise_disjoint_open_cover O
           (fun w _ ↦ by
-            obtain ⟨p, hp⟩ := mem_iUnion.mp ((Set.ext_iff.mp (hWunion k) w.1).mp w.2)
+            obtain ⟨p, hp⟩ := mem_iUnion.mp ((Set.ext_iff.mp (hWunion k) w.val).mp w.property)
             exact mem_iUnion.mpr ⟨p, hp⟩)
           (fun p₁ p₂ hne ↦ disjoint_left.mpr fun w hw₁ hw₂ ↦
             disjoint_left.mp (hWdisj k hne) hw₁ hw₂)
           (fun p ↦ ?_)
-        let toPiece : C(O p, Wpiece k p) := ⟨fun w ↦ ⟨w.1.1, w.2⟩, by fun_prop⟩
+        let toPiece : C(O p, Wpiece k p) := ⟨fun w ↦ ⟨w.val.val, w.property⟩, by fun_prop⟩
         exact (hpieceHom k p).comp (Homotopic.refl toPiece)
       have hcover : HigherHomotopicCover
           (fun b : Bool ↦ cond b (g'.comp f') (g.comp f)) univ (m + n) :=
@@ -1242,9 +1248,9 @@ theorem homotopicDistanceCount_prodMap_le [NormalSpace (X × X')]
             (((f i₂).prodMap (g i₂)).comp (subtypeVal (Wpiece k p : Set (X × X')))) := by
         intro k p i₁ i₂
         let toU : C(Wpiece k p, cf.opens (idxL k p)) :=
-          ⟨fun w ↦ ⟨w.1.1, (hWsub k p w.2).1⟩, by fun_prop⟩
+          ⟨fun w ↦ ⟨w.val.1, (hWsub k p w.property).1⟩, by fun_prop⟩
         let toV : C(Wpiece k p, cg.opens (idxR k p)) :=
-          ⟨fun w ↦ ⟨w.1.2, (hWsub k p w.2).2⟩, by fun_prop⟩
+          ⟨fun w ↦ ⟨w.val.2, (hWsub k p w.property).2⟩, by fun_prop⟩
         obtain ⟨Hf⟩ := cf.pairwise_homotopic (idxL k p) i₁ i₂
         obtain ⟨Hg⟩ := cg.pairwise_homotopic (idxR k p) i₁ i₂
         refine ⟨{
@@ -1259,16 +1265,16 @@ theorem homotopicDistanceCount_prodMap_le [NormalSpace (X × X')]
             (((f i₂).prodMap (g i₂)).comp (subtypeVal (W k : Set (X × X')))) := by
         intro k i₁ i₂
         let O : P k → Opens (W k) := fun p ↦
-          ⟨{w : W k | w.1 ∈ (Wpiece k p : Set (X × X'))},
-            (Wpiece k p).isOpen.preimage continuous_subtype_val⟩
+          ⟨{w : W k | w.val ∈ (Wpiece k p : Set (X × X'))},
+            (Wpiece k p).isOpen.preimage continuous_subtypeVal⟩
         refine homotopic_of_pairwise_disjoint_open_cover O
           (fun w _ ↦ by
-            obtain ⟨p, hp⟩ := mem_iUnion.mp ((Set.ext_iff.mp (hWunion k) w.1).mp w.2)
+            obtain ⟨p, hp⟩ := mem_iUnion.mp ((Set.ext_iff.mp (hWunion k) w.val).mp w.property)
             exact mem_iUnion.mpr ⟨p, hp⟩)
           (fun p₁ p₂ hne ↦ disjoint_left.mpr fun w hw₁ hw₂ ↦
             disjoint_left.mp (hWdisj k hne) hw₁ hw₂)
           (fun p ↦ ?_)
-        let toPiece : C(O p, Wpiece k p) := ⟨fun w ↦ ⟨w.1.1, w.2⟩, by fun_prop⟩
+        let toPiece : C(O p, Wpiece k p) := ⟨fun w ↦ ⟨w.val.val, w.property⟩, by fun_prop⟩
         exact (hpieceHom k p i₁ i₂).comp (Homotopic.refl toPiece)
       have hcover : HigherHomotopicCover (fun i ↦ (f i).prodMap (g i)) univ (m + n) :=
         { opens := W

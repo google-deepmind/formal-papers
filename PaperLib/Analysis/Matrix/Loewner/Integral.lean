@@ -51,6 +51,12 @@ semidefiniteness, Loewner order, matrix congruence integrals, and sorted eigenva
   `Matrix.eigenvalues₀_intervalIntegral_le_of_le`,
   `Matrix.congruence_intervalIntegral_fin_two`,
   `Matrix.not_posSemidef_intervalIntegral_rev_fin_two`.
+
+## References
+
+* Shingyu Leung, *A Moment-Based Eulerian Method for Variance-Based Finite-Time Lyapunov
+  Exponent Computation in Stochastic Flows*, arXiv:2606.19681 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -379,31 +385,8 @@ section Witnesses
 
 private lemma eigenvalues₀_zero_diagonal_fin_two {a b : ℝ} (hba : b ≤ a) :
     (isHermitian_diagonal ![a, b]).eigenvalues₀ 0 = a := by
-  set D : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![a, b]
-  set hD : D.IsHermitian := isHermitian_diagonal ![a, b]
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin 2)))
-  have hmem : ∀ k : Fin (Fintype.card (Fin 2)), hD.eigenvalues₀ k ∈ ({a, b} : Set ℝ) := fun k ↦ by
-    have hspec : hD.eigenvalues (e k) ∈ spectrum ℝ D :=
-      hD.spectrum_real_eq_range_eigenvalues ▸ mem_range_self (e k)
-    rw [IsHermitian.eigenvalues_apply_equivOfCardEq, spectrum_diagonal] at hspec
-    rcases hspec with ⟨i, hi⟩; fin_cases i <;> simp [← hi]
-  have hsum : hD.eigenvalues₀ 0 + hD.eigenvalues₀ 1 = a + b := by
-    have htr : D.trace = a + b := by simp [D, Matrix.trace, Fin.sum_univ_two]
-    have heq_sum : ∑ k : Fin (Fintype.card (Fin 2)), hD.eigenvalues₀ k =
-        ∑ i : Fin 2, hD.eigenvalues i :=
-      Fintype.sum_equiv e (fun k ↦ hD.eigenvalues₀ k) hD.eigenvalues
-        fun k ↦ (hD.eigenvalues_apply_equivOfCardEq k).symm
-    have hfin2 : ∑ k : Fin (Fintype.card (Fin 2)), hD.eigenvalues₀ k =
-        hD.eigenvalues₀ 0 + hD.eigenvalues₀ 1 := Fin.sum_univ_two hD.eigenvalues₀
-    have htr_eig : D.trace = ∑ i : Fin 2, hD.eigenvalues i := by
-      simpa using hD.trace_eq_sum_eigenvalues
-    linarith
-  have hanti : hD.eigenvalues₀ 1 ≤ hD.eigenvalues₀ 0 :=
-    hD.eigenvalues₀_antitone (by decide : (0 : Fin 2) ≤ 1)
-  rcases (by simpa only [mem_insert_iff, mem_singleton_iff] using hmem 0 :
-      hD.eigenvalues₀ 0 = a ∨ hD.eigenvalues₀ 0 = b) with h0 | h0
-  · exact h0
-  · linarith
+  simpa using congrFun
+    (Matrix.IsHermitian.eigenvalues₀_diagonal_two (𝕜 := ℝ) hba (isHermitian_diagonal ![a, b])) 0
 
 /-- Explicit `2 × 2` time-varying congruence integral witness on `[0, 1]`: for `F(t) = diag(1, t)`
 and `M(t) = diag(1 + t, 2)` on `[0, 1]`, one has `1 • 1 ≤ M(t) ≤ 2 • 1`, exact congruence integrals

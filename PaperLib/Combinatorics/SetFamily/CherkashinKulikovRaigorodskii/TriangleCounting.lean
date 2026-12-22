@@ -495,7 +495,7 @@ theorem bound_B_of_small (hV : IsCKRFamily V) (hNoCore : ∀ A, ¬ IsThreeCore V
       cases hk : litKind V l with
       | empty =>
         exact absurd ((litKind_empty_iff hV).mp hk)
-          (nonempty_iff_ne_empty.mp ⟨v, (mem_vecLits_iff hV hvV).mp hl⟩)
+          (ne_empty_iff_nonempty.mpr ⟨v, (mem_vecLits_iff hV hvV).mp hl⟩)
       | star c => exact Or.inr ⟨hl, mem_starLits.mpr ⟨c, hk⟩⟩
       | triangle T => exact Or.inl ⟨hl, mem_triLits.mpr ⟨T, hk⟩⟩
     rw [hu, card_vecLits_eq_three hV hvV]
@@ -955,7 +955,7 @@ private theorem y3OfCyc_case_star (hV : IsCKRFamily V) (hNoPair : ¬ HasPairedCo
     have htri_of : ∀ (p : Fin n) (sp : Bool), (litVecs V (p, !sp)).Nonempty →
         (p, !sp) ∉ starLits V → (p, !sp) ∈ triLits V := fun p sp hne hns ↦ by
       cases hk : litKind V (p, !sp) with
-      | empty => exact absurd ((litKind_empty_iff hV).mp hk) (nonempty_iff_ne_empty.mp hne)
+      | empty => exact absurd ((litKind_empty_iff hV).mp hk) (ne_empty_iff_nonempty.mpr hne)
       | star z => exact absurd (mem_starLits.mpr ⟨z, hk⟩) hns
       | triangle T => exact mem_triLits.mpr ⟨T, hk⟩
     have htri_one : ∃ l : Lit n, (l = (a, !sa) ∨ l = (b, !sb)) ∧ l ∈ triLits V := by

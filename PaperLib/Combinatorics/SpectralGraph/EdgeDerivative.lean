@@ -55,6 +55,12 @@ canonical open extremal conjecture `SimpleGraph.MaxNormLapEdgeDerivConjecture` f
   `SimpleGraph.MaxNormLapEdgeDerivConjecture`, `SimpleGraph.maxNormLapEdgeDerivConjecture_def`,
   `SimpleGraph.maxNormLapEdgeDerivConjecture_iff`,
   `SimpleGraph.MaxNormLapEdgeDerivConjecture.normLapEdgeDeriv_le_one`.
+
+## References
+
+* Connor Albright, Kimberly P. Hadaway, Ari Holcombe Pomerance, Joel Jeffries, Kate J. Lorenzen,
+  et al., *On the Edge Derivative of the Normalized Laplacian with Applications to Kemeny's
+  Constant*, arXiv:2211.01495 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -639,7 +645,7 @@ theorem normLapEdgeDeriv_eq_orthonormalBasis (G : SimpleGraph V) [DecidableRel G
   rw [hfin, htr]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hmem : (b i : EuclideanSpace ℝ V) ∈ E_μ := (b i).2
+  have hmem : (b i : EuclideanSpace ℝ V) ∈ E_μ := (b i).property
   rw [Module.End.mem_eigenspace_iff] at hmem
   exact inner_normLapDeriv_sum_eq G E_C hEC hmem
 
@@ -737,13 +743,13 @@ private def isoEigenspaceLinearIsometryEquiv {W : Type*} [Fintype W] [DecidableE
     have happ : U (U.symm v) = v := U.apply_symm_apply v
     rw [← hUL (U.symm v), happ, hv, U.map_smul, happ]
   exact
-    { toFun := fun v ↦ ⟨U v.1, hmapG v.1 v.2⟩
-      invFun := fun v ↦ ⟨U.symm v.1, hmapH v.1 v.2⟩
-      map_add' := fun a b ↦ Subtype.ext (U.map_add a.1 b.1)
-      map_smul' := fun c a ↦ Subtype.ext (U.map_smul c a.1)
-      left_inv := fun a ↦ Subtype.ext (U.left_inv a.1)
-      right_inv := fun a ↦ Subtype.ext (U.right_inv a.1)
-      norm_map' := fun a ↦ U.norm_map a.1 }
+    { toFun := fun v ↦ ⟨U v.val, hmapG v.val v.property⟩
+      invFun := fun v ↦ ⟨U.symm v.val, hmapH v.val v.property⟩
+      map_add' := fun a b ↦ Subtype.ext (U.map_add a.val b.val)
+      map_smul' := fun c a ↦ Subtype.ext (U.map_smul c a.val)
+      left_inv := fun a ↦ Subtype.ext (U.left_inv a.val)
+      right_inv := fun a ↦ Subtype.ext (U.right_inv a.val)
+      norm_map' := fun a ↦ U.norm_map a.val }
 
 /-- Graph isomorphisms preserve the singleton normalized Laplacian edge derivative:
 `H.normLapEdgeDeriv {s(e x, e y)} μ = G.normLapEdgeDeriv {s(x, y)} μ`. -/
@@ -1041,9 +1047,9 @@ theorem MaxNormLapEdgeDerivConjecture.normLapEdgeDeriv_le_one
     obtain ⟨v, hv_mem, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot heig
     let equivE := isoEigenspaceLinearIsometryEquiv iso μ
     intro hbot
-    have hmem0 : (equivE ⟨v, hv_mem⟩).1 ∈
+    have hmem0 : (equivE ⟨v, hv_mem⟩).val ∈
         (⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin (Fintype.card V)))) :=
-      hbot ▸ (equivE ⟨v, hv_mem⟩).2
+      hbot ▸ (equivE ⟨v, hv_mem⟩).property
     rw [Submodule.mem_bot] at hmem0
     have hzero : equivE ⟨v, hv_mem⟩ = 0 := Subtype.ext hmem0
     exact hv_ne (congrArg Subtype.val (equivE.injective (hzero.trans (map_zero equivE).symm)))

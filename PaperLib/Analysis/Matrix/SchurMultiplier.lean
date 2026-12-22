@@ -39,6 +39,11 @@ entrywise sup norm.
 - `Matrix.schurMultiplierNorm_one_fin_two`,
   `Matrix.schurMultiplierNorm_of_const_one_lt_l2_opNorm`,
   `Matrix.one_lt_schurMultiplierNorm_lowerTriangular_fin_two`.
+
+## References
+
+* Marcel K. Goh, Hamed Hatami, *Block complexity and idempotent Schur multipliers*,
+  arXiv:2506.21752 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

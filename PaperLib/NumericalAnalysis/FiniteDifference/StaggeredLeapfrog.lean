@@ -83,6 +83,8 @@ unconditionally under standard Lean axioms:
   `doi:10.1007/978-3-662-04823-8`.
 * Ernst Hairer, Christian Lubich, and Gerhard Wanner, *Geometric Numerical Integration*, Springer,
   2002, `doi:10.1007/978-3-662-05018-7`.
+* Longfei Gao, Kevin Harms, *Half precision wave simulation*, arXiv:2310.00236 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

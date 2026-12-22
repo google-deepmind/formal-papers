@@ -30,6 +30,12 @@ ranks), together with the rank `≤ 2` collineation criterion
   `Projectivization.not_exists_semilinearMapEquiv_swapFinTwoRat`,
   `Projectivization.not_exists_semilinearEquiv_swapFinTwoRat`:
   point-swap collineation on `ℙ ℚ (Fin 2 → ℚ)` not induced by any semilinear equivalence.
+
+## References
+
+* Ljiljana Arambašić, Alexander Guterman, Bojan Kuzma, Rajna Rajić, Svetlana Zhilina, *What does
+  Birkhoff-James orthogonality know about the norm?*, arXiv:2109.09414 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -4,11 +4,13 @@ public import
 PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.SpatialBootstrapCommon
 public import
   PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.TimeBootstrapHelpers
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Translation
 
 import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Space-Time PDE Hierarchy and Commutation for the Spatial Bootstrap
@@ -106,10 +108,11 @@ abbrev BootJet4 (n : ℕ) :=
       hessianMatrix (fun y ↦ w (slabMk y t)) x) :=
   rfl
 
-/-- Evaluates the full 2-jet `(x, w(x, t), ∇w(x, t), D²w(x, t)) : BootJetSpace n` of `w`. -/
+/-- Evaluates the full 2-jet `(x, w(x, t), ∇w(x, t), D²w(x, t))` of `w`. -/
 @[expose] def bootJetOf {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) : BootJetSpace n :=
+    (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
+    EuclideanSpace ℝ (Fin n) × BootJet4 n :=
   (x, jet4Of w x t)
 
 /-- Tuple expansion of `bootJetOf w x t`. -/
@@ -193,47 +196,40 @@ lemma jet4Of_sub {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
     jet4Of (w₁ - w₂) x t = jet4Of w₁ x t - jet4Of w₂ x t := by
   rw [sub_eq_add_neg, ← neg_one_smul ℝ w₂, jet4Of_add, jet4Of_smul, neg_one_smul, ← sub_eq_add_neg]
 
-/-- Spatial translation covariance `jet4Of (translateSpatialL v w) x t = jet4Of w (x + v) t`. -/
-lemma jet4Of_translateSpatialL {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
+/-- Spatial translation covariance
+`jet4Of (translateLIE α ℝ hτ v w) x t = jet4Of w (x + v) t`. -/
+lemma jet4Of_translateLIE {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
     (v : EuclideanSpace ℝ (Fin n))
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
-    jet4Of (translateSpatialL v w) x t = jet4Of w (x + v) t := by
-  have h1 : (fun y ↦ translateSpatialL v w (slabMk y t)) =
-      fun y ↦ w (slabMk (y + v) t) := by
-    ext y; rw [translateSpatialL_apply]; simp
-  have hfd_fn : ∀ y, fderiv ℝ (fun z ↦ translateSpatialL v w (slabMk z t)) y =
+    jet4Of (translateLIE α ℝ hτ v w) x t = jet4Of w (x + v) t := by
+  have hval : ∀ y, translateLIE α ℝ hτ v w (slabMk y t) = w (slabMk (y + v) t) := fun y ↦ by
+    change valueL (translateLIE α ℝ hτ v w) (slabMk y t) = valueL w (slabMk (y + v) t)
+    rw [translateLIE_apply, slabSpaceMap_slabMk]
+    rfl
+  have hfd_fn : ∀ y, fderiv ℝ (fun z ↦ translateLIE α ℝ hτ v w (slabMk z t)) y =
       fderiv ℝ (fun z ↦ w (slabMk z t)) (y + v) := fun y ↦ by
-    rw [h1]
-    have hl : HasFDerivAt (fun z ↦ z + v) (ContinuousLinearMap.id ℝ _) y :=
-      (hasFDerivAt_id y).add_const v
-    have hcomp : HasFDerivAt ((fun z ↦ w (slabMk z t)) ∘ (fun z ↦ z + v))
-        (spatialFDerivL w (slabMk (y + v) t)) y := by
-      simpa using (w.hasSpatialFDerivAt t (y + v)).comp y hl
-    have hcomp' : HasFDerivAt (fun z ↦ w (slabMk (z + v) t))
-        (spatialFDerivL w (slabMk (y + v) t)) y := hcomp
-    rw [hcomp'.fderiv, (w.hasSpatialFDerivAt t (y + v)).fderiv]
-  have h2 : gradient (fun y ↦ translateSpatialL v w (slabMk y t)) x =
+    rw [((translateLIE α ℝ hτ v w).hasSpatialFDerivAt t y).fderiv,
+      spatialFDerivL_translateLIE, slabSpaceMap_slabMk, (w.hasSpatialFDerivAt t (y + v)).fderiv]
+    rfl
+  have h2 : gradient (fun y ↦ translateLIE α ℝ hτ v w (slabMk y t)) x =
       gradient (fun y ↦ w (slabMk y t)) (x + v) := by
     rw [← gradOfCLM_fderiv, ← gradOfCLM_fderiv, hfd_fn x]
-  have h3 : hessianMatrix (fun y ↦ translateSpatialL v w (slabMk y t)) x =
+  have h3 : hessianMatrix (fun y ↦ translateLIE α ℝ hτ v w (slabMk y t)) x =
       hessianMatrix (fun y ↦ w (slabMk y t)) (x + v) := by
     ext i j
-    rw [hessianMatrix_apply, hessianMatrix_apply, funext hfd_fn]
-    have hl : HasFDerivAt (fun z ↦ z + v) (ContinuousLinearMap.id ℝ _) x :=
-      (hasFDerivAt_id x).add_const v
+    have hfd_tr : fderiv ℝ (fun z ↦ translateLIE α ℝ hτ v w (slabMk z t)) =
+        fun y ↦ spatialFDerivL (translateLIE α ℝ hτ v w) (slabMk y t) :=
+      funext fun y ↦ ((translateLIE α ℝ hτ v w).hasSpatialFDerivAt t y).fderiv
     have hfd_w : fderiv ℝ (fun z ↦ w (slabMk z t)) =
-        fun y ↦ spatialFDerivL w (slabMk y t) := funext fun y ↦ (w.hasSpatialFDerivAt t y).fderiv
-    have hd2 : fderiv ℝ (fun y ↦ spatialFDerivL w (slabMk (y + v) t)) x =
-        spatialSecondFDerivL w (slabMk (x + v) t) := by
-      have h2' : HasFDerivAt ((fun z ↦ spatialFDerivL w (slabMk z t)) ∘ (fun z ↦ z + v))
-          (spatialSecondFDerivL w (slabMk (x + v) t)) x := by
-        simpa using (w.hasSpatialSecondFDerivAt t (x + v)).comp x hl
-      have h2'' : HasFDerivAt (fun y ↦ spatialFDerivL w (slabMk (y + v) t))
-          (spatialSecondFDerivL w (slabMk (x + v) t)) x := h2'
-      exact h2''.fderiv
-    rw [hfd_w, hd2, (w.hasSpatialSecondFDerivAt t (x + v)).fderiv]
-  rw [jet4Of, jet4Of, translateSpatialL_apply, space_slabMk, slabTime_slabMk, h2, h3]
+        fun y ↦ spatialFDerivL w (slabMk y t) :=
+      funext fun y ↦ (w.hasSpatialFDerivAt t y).fderiv
+    rw [hessianMatrix_apply, hessianMatrix_apply, hfd_tr, hfd_w,
+      ((translateLIE α ℝ hτ v w).hasSpatialSecondFDerivAt t x).fderiv,
+      spatialSecondFDerivL_translateLIE, slabSpaceMap_slabMk,
+      (w.hasSpatialSecondFDerivAt t (x + v)).fderiv]
+    rfl
+  rw [jet4Of, jet4Of, hval x, h2, h3]
 
 /-- Pointwise bound `‖jet4Of w x t‖ ≤ (n + 2) * ‖w‖` for
 `w ∈ ParabolicC2HolderSpace (1 / 2)`. -/
@@ -282,7 +278,7 @@ private lemma val_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
     (w : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (x₁ x₂ : EuclideanSpace ℝ (Fin n)) (t₁ t₂ : Icc (0 : ℝ) τ) :
     |w (slabMk x₁ t₁) - w (slabMk x₂ t₂)| ≤
-      2 * ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) := by
+      2 * ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) := by
   have hnorm_v : ‖valueL w‖ ≤ ‖w‖ := norm_valueL_le w
   have hnorm_dx : ‖spatialFDerivL w‖ ≤ ‖w‖ := by
     rw [ParabolicC2HolderSpace.norm_eq]
@@ -296,7 +292,7 @@ private lemma val_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
         ((spatialSecondFDerivL w).toBoundedContinuousFunction : _ → _)),
       NNReal.coe_nonneg (nnHolderNorm (1 / 2 : ℝ≥0)
         ((timeDerivL w).toBoundedContinuousFunction : _ → _))]
-  by_cases h1 : 1 ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1)
+  by_cases h1 : 1 ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val)
   · have htr : |w (slabMk x₁ t₁) - w (slabMk x₂ t₂)| ≤ 2 * ‖w‖ := by
       have h1' : |w (slabMk x₁ t₁)| ≤ ‖w‖ :=
         ((valueL w).norm_coe_le_norm (slabMk x₁ t₁)).trans hnorm_v
@@ -305,7 +301,7 @@ private lemma val_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
       exact (abs_sub _ _).trans (by linarith)
     exact htr.trans (le_mul_of_one_le_right (by positivity) (Real.one_le_rpow h1 (by norm_num)))
   · push Not at h1
-    have hd_nn : 0 ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) := parabolicDist_nonneg _ _
+    have hd_nn : 0 ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) := parabolicDist_nonneg _ _
     have hsp : |w (slabMk x₁ t₁) - w (slabMk x₂ t₁)| ≤ ‖spatialFDerivL w‖ * ‖x₁ - x₂‖ := by
       simpa [Real.norm_eq_abs, dist_eq_norm] using
         Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le
@@ -315,7 +311,7 @@ private lemma val_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
           (fun y _ ↦ (spatialFDerivL w).norm_coe_le_norm _)
           convex_univ (mem_univ x₂) (mem_univ x₁)
     have htm : |w (slabMk x₂ t₁) - w (slabMk x₂ t₂)| ≤
-        ‖(timeDerivL w).toBoundedContinuousFunction‖ * |t₁.1 - t₂.1| := by
+        ‖(timeDerivL w).toBoundedContinuousFunction‖ * |t₁.val - t₂.val| := by
       have hm := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
         (f := timeExtension hτ.le w x₂) (f' := timeExtension hτ.le (timeDerivL w) x₂)
         (s := Icc 0 τ) (C := ‖(timeDerivL w).toBoundedContinuousFunction‖)
@@ -325,34 +321,37 @@ private lemma val_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
         (fun s _ ↦ by
           simpa [timeExtension_def, HolderSpace.toBoundedContinuousFunction_apply] using
             (timeDerivL w).toBoundedContinuousFunction.norm_coe_le_norm _)
-        (convex_Icc 0 τ) t₂.2 t₁.2
-      simpa [timeExtension_def, projIcc_of_mem hτ.le t₁.2, projIcc_of_mem hτ.le t₂.2,
+        (convex_Icc 0 τ) t₂.property t₁.property
+      simpa [timeExtension_def, projIcc_of_mem hτ.le t₁.property, projIcc_of_mem hτ.le t₂.property,
         Real.norm_eq_abs] using hm
-    have hdx_le : ‖x₁ - x₂‖ ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) := by
+    have hdx_le : ‖x₁ - x₂‖ ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) := by
       rw [parabolicDist_def, ← dist_eq_norm]
       exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
-    have hsqrt_le : √|t₁.1 - t₂.1| ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) := by
+    have hsqrt_le : √|t₁.val - t₂.val| ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) := by
       rw [parabolicDist_def]
       exact le_add_of_nonneg_left (norm_nonneg _)
-    have hdt_le : |t₁.1 - t₂.1| ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ 2 := by
-      calc |t₁.1 - t₂.1| = (√|t₁.1 - t₂.1|) ^ 2 := (Real.sq_sqrt (abs_nonneg _)).symm
-        _ ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ 2 :=
-            sq_le_sq' (by linarith [Real.sqrt_nonneg |t₁.1 - t₂.1|]) hsqrt_le
-    have hsq_le : parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ 2 ≤
-        parabolicDist (x₁, t₁.1) (x₂, t₂.1) := by
+    have hdt_le : |t₁.val - t₂.val| ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ 2 := by
+      calc |t₁.val - t₂.val| = (√|t₁.val - t₂.val|) ^ 2 := (Real.sq_sqrt (abs_nonneg _)).symm
+        _ ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ 2 :=
+            sq_le_sq' (by linarith [Real.sqrt_nonneg |t₁.val - t₂.val|]) hsqrt_le
+    have hsq_le : parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ 2 ≤
+        parabolicDist (x₁, t₁.val) (x₂, t₂.val) := by
       nlinarith [hd_nn, h1]
-    have hd_rpow : parabolicDist (x₁, t₁.1) (x₂, t₂.1) ≤
-        parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) := by
-      calc parabolicDist (x₁, t₁.1) (x₂, t₂.1) = parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 : ℝ) :=
+    have hd_rpow : parabolicDist (x₁, t₁.val) (x₂, t₂.val) ≤
+        parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) := by
+      calc parabolicDist (x₁, t₁.val) (x₂, t₂.val)
+            = parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 : ℝ) :=
             (Real.rpow_one _).symm
-        _ ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) :=
+        _ ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) :=
             Real.rpow_le_rpow_of_exponent_ge' hd_nn h1.le (by norm_num) (by norm_num)
-    have hsp' : |w (slabMk x₁ t₁) - w (slabMk x₂ t₁)| ≤ ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) :=
+    have hsp' : |w (slabMk x₁ t₁) - w (slabMk x₂ t₁)| ≤
+        ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) :=
       hsp.trans (mul_le_mul hnorm_dx hdx_le (norm_nonneg _) (norm_nonneg _))
-    have htm' : |w (slabMk x₂ t₁) - w (slabMk x₂ t₂)| ≤ ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) :=
+    have htm' : |w (slabMk x₂ t₁) - w (slabMk x₂ t₂)| ≤
+        ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) :=
       htm.trans (mul_le_mul hnorm_dt (hdt_le.trans hsq_le) (abs_nonneg _) (norm_nonneg _))
     have hsum : |w (slabMk x₁ t₁) - w (slabMk x₂ t₂)| ≤
-        2 * ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) :=
+        2 * ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) :=
       (abs_sub_le _ (w (slabMk x₂ t₁)) _).trans (by linarith)
     exact hsum.trans (mul_le_mul_of_nonneg_left hd_rpow (by positivity))
 
@@ -360,7 +359,7 @@ private lemma grad_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
     (w : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (x₁ x₂ : EuclideanSpace ℝ (Fin n)) (t₁ t₂ : Icc (0 : ℝ) τ) :
     ‖gradient (fun y ↦ w (slabMk y t₁)) x₁ - gradient (fun y ↦ w (slabMk y t₂)) x₂‖ ≤
-      2 * ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) := by
+      2 * ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) := by
   have hnorm_dx : ‖spatialFDerivL w‖ ≤ ‖w‖ := by
     rw [ParabolicC2HolderSpace.norm_eq]
     linarith [norm_nonneg (valueL w), norm_nonneg (spatialSecondFDerivL w),
@@ -376,7 +375,7 @@ private lemma grad_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
   rw [← gradOfCLM_fderiv, ← gradOfCLM_fderiv, ← map_sub,
     (w.hasSpatialFDerivAt t₁ x₁).fderiv, (w.hasSpatialFDerivAt t₂ x₂).fderiv]
   refine (norm_gradOfCLM_le _).trans ?_
-  by_cases h1 : 1 ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1)
+  by_cases h1 : 1 ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val)
   · have htr : ‖spatialFDerivL w (slabMk x₁ t₁) - spatialFDerivL w (slabMk x₂ t₂)‖ ≤
         2 * ‖w‖ :=
       (norm_sub_le _ _).trans (by
@@ -384,7 +383,7 @@ private lemma grad_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
           ((spatialFDerivL w).norm_coe_le_norm (slabMk x₂ t₂)).trans hnorm_dx])
     exact htr.trans (le_mul_of_one_le_right (by positivity) (Real.one_le_rpow h1 (by norm_num)))
   · push Not at h1
-    have hd_nn : 0 ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) := parabolicDist_nonneg _ _
+    have hd_nn : 0 ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) := parabolicDist_nonneg _ _
     have hsp : ‖spatialFDerivL w (slabMk x₁ t₁) - spatialFDerivL w (slabMk x₂ t₁)‖ ≤
         ‖(spatialSecondFDerivL w).toBoundedContinuousFunction‖ * ‖x₁ - x₂‖ := by
       simpa [dist_eq_norm] using Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le
@@ -402,7 +401,7 @@ private lemma grad_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
       ((timeDerivL w).toBoundedContinuousFunction : _ → _)
     have hK_time : timeEHolderNorm (((1 : ℝ≥0) + (1 / 2 : ℝ≥0)) / 2)
         (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦
-          timeExtension hτ.le (spatialFDerivL w) p.1.space (slabTime p)) ≤
+          timeExtension hτ.le (spatialFDerivL w) p.val.space (slabTime p)) ≤
         ((H₂ + Hₜ : ℝ≥0) : ℝ≥0∞) := by
       rw [ENNReal.coe_add]
       have ht_le := timeEHolderNorm_le_eHolderNorm_add_eHolderNorm (1 / 2 : ℝ≥0)
@@ -426,14 +425,14 @@ private lemma grad_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
       · rw [timeExtension_space_slabTime, ← HolderSpace.coe_toBoundedContinuousFunction,
           (timeDerivL w).memHolder.coe_nnHolderNorm_eq_eHolderNorm]
     have htm : ‖spatialFDerivL w (slabMk x₂ t₁) - spatialFDerivL w (slabMk x₂ t₂)‖ ≤
-        ((H₂ + Hₜ : ℝ≥0) : ℝ) * |t₁.1 - t₂.1| ^ (3 / 4 : ℝ) := by
+        ((H₂ + Hₜ : ℝ≥0) : ℝ) * |t₁.val - t₂.val| ^ (3 / 4 : ℝ) := by
       have h_est := timeEHolderNorm_le_iff.mp hK_time x₂ t₁ t₂
       simp only [timeExtension_of_mem, space_slabMk, slabTime_slabMk] at h_est
       have h_ed : edist (spatialFDerivL w (slabMk x₂ t₁)) (spatialFDerivL w (slabMk x₂ t₂)) ≤ _ :=
         h_est
       rw [edist_dist, dist_eq_norm] at h_ed
       have hrhs : (↑(H₂ + Hₜ) : ℝ≥0∞) * edist t₁ t₂ ^ ((((1 : ℝ≥0) + 1 / 2) / 2 : ℝ≥0) : ℝ) =
-          ENNReal.ofReal (((H₂ + Hₜ : ℝ≥0) : ℝ) * |t₁.1 - t₂.1| ^ (3 / 4 : ℝ)) := by
+          ENNReal.ofReal (((H₂ + Hₜ : ℝ≥0) : ℝ) * |t₁.val - t₂.val| ^ (3 / 4 : ℝ)) := by
         rw [ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal,
           Subtype.edist_eq, edist_dist, Real.dist_eq,
           ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (by norm_num)]
@@ -446,35 +445,36 @@ private lemma grad_holder_le_two_mul {n : ℕ} {τ : ℝ} {hτ : 0 < τ}
       linarith [norm_nonneg (valueL w), norm_nonneg (spatialFDerivL w),
         norm_nonneg (spatialSecondFDerivL w).toBoundedContinuousFunction,
         norm_nonneg (timeDerivL w).toBoundedContinuousFunction]
-    have hdx_le : ‖x₁ - x₂‖ ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) := by
+    have hdx_le : ‖x₁ - x₂‖ ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) := by
       rw [parabolicDist_def, ← dist_eq_norm]
       exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
-    have hsqrt_le : √|t₁.1 - t₂.1| ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) := by
+    have hsqrt_le : √|t₁.val - t₂.val| ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) := by
       rw [parabolicDist_def]; exact le_add_of_nonneg_left (norm_nonneg _)
-    have hdt_34 : |t₁.1 - t₂.1| ^ (3 / 4 : ℝ) ≤
-        parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) := by
-      have h_abs_le1 : |t₁.1 - t₂.1| ≤ 1 := by
-        have hsq1 : (√|t₁.1 - t₂.1|) ^ 2 ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ 2 :=
-          sq_le_sq' (by linarith [Real.sqrt_nonneg |t₁.1 - t₂.1|]) hsqrt_le
+    have hdt_34 : |t₁.val - t₂.val| ^ (3 / 4 : ℝ) ≤
+        parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) := by
+      have h_abs_le1 : |t₁.val - t₂.val| ≤ 1 := by
+        have hsq1 : (√|t₁.val - t₂.val|) ^ 2 ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ 2 :=
+          sq_le_sq' (by linarith [Real.sqrt_nonneg |t₁.val - t₂.val|]) hsqrt_le
         rw [Real.sq_sqrt (abs_nonneg _)] at hsq1
         exact hsq1.trans (by nlinarith [hd_nn, h1])
-      have h_14 : |t₁.1 - t₂.1| ^ (3 / 4 : ℝ) ≤ |t₁.1 - t₂.1| ^ (1 / 4 : ℝ) :=
+      have h_14 : |t₁.val - t₂.val| ^ (3 / 4 : ℝ) ≤ |t₁.val - t₂.val| ^ (1 / 4 : ℝ) :=
         Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg _) h_abs_le1 (by norm_num) (by norm_num)
-      have h_eq14 : |t₁.1 - t₂.1| ^ (1 / 4 : ℝ) = (√|t₁.1 - t₂.1|) ^ (1 / 2 : ℝ) := by
+      have h_eq14 : |t₁.val - t₂.val| ^ (1 / 4 : ℝ) = (√|t₁.val - t₂.val|) ^ (1 / 2 : ℝ) := by
         rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (abs_nonneg _)]; norm_num
       rw [h_eq14] at h_14
       exact h_14.trans (Real.rpow_le_rpow (Real.sqrt_nonneg _) hsqrt_le (by norm_num))
-    have hd_rpow : parabolicDist (x₁, t₁.1) (x₂, t₂.1) ≤
-        parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) := by
-      calc parabolicDist (x₁, t₁.1) (x₂, t₂.1) = parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 : ℝ) :=
+    have hd_rpow : parabolicDist (x₁, t₁.val) (x₂, t₂.val) ≤
+        parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) := by
+      calc parabolicDist (x₁, t₁.val) (x₂, t₂.val)
+            = parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 : ℝ) :=
             (Real.rpow_one _).symm
-        _ ≤ parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) :=
+        _ ≤ parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) :=
             Real.rpow_le_rpow_of_exponent_ge' hd_nn h1.le (by norm_num) (by norm_num)
     have hsp' : ‖spatialFDerivL w (slabMk x₁ t₁) - spatialFDerivL w (slabMk x₂ t₁)‖ ≤
-        ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) :=
+        ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) :=
       hsp.trans (mul_le_mul hnorm_dxx (hdx_le.trans hd_rpow) (norm_nonneg _) (norm_nonneg _))
     have htm' : ‖spatialFDerivL w (slabMk x₂ t₁) - spatialFDerivL w (slabMk x₂ t₂)‖ ≤
-        ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) :=
+        ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) :=
       htm.trans (mul_le_mul hH_le hdt_34 (Real.rpow_nonneg (abs_nonneg _) _) (norm_nonneg _))
     exact (norm_sub_le_norm_sub_add_norm_sub _ (spatialFDerivL w (slabMk x₂ t₁)) _).trans
       (by linarith)
@@ -485,14 +485,14 @@ lemma holder_jet4Of_le_of_parabolicC2 {τ : ℝ} {hτ : 0 < τ}
     (w : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (x₁ x₂ : EuclideanSpace ℝ (Fin n)) (t₁ t₂ : Icc (0 : ℝ) τ) :
     ‖jet4Of w x₁ t₁ - jet4Of w x₂ t₂‖ ≤
-      ((n : ℝ) + 6) * ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) := by
-  have hdist : dist (slabMk x₁ t₁) (slabMk x₂ t₂) = parabolicDist (x₁, t₁.1) (x₂, t₂.1) := by
+      ((n : ℝ) + 6) * ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) := by
+  have hdist : dist (slabMk x₁ t₁) (slabMk x₂ t₂) = parabolicDist (x₁, t₁.val) (x₂, t₂.val) := by
     simp [dist_slab_eq_parabolicDist]
   have hval := val_holder_le_two_mul w x₁ x₂ t₁ t₂
   have hgrad := grad_holder_le_two_mul w x₁ x₂ t₁ t₂
   have hhess : ‖hessianMatrix (fun y ↦ w (slabMk y t₁)) x₁ -
       hessianMatrix (fun y ↦ w (slabMk y t₂)) x₂‖ ≤
-      ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) := by
+      ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) := by
     have hfd_eq : ∀ t, fderiv ℝ (fun y ↦ w (slabMk y t)) = fun y ↦ spatialFDerivL w (slabMk y t) :=
       fun t ↦ funext fun y ↦ (w.hasSpatialFDerivAt t y).fderiv
     have h1 := holderSpace_norm_sub_le (spatialSecondFDerivL w) (slabMk x₁ t₁) (slabMk x₂ t₂)
@@ -516,12 +516,12 @@ lemma holder_jet4Of_le_of_parabolicC2 {τ : ℝ} {hτ : 0 < τ}
     exact hsub.trans (h1.trans (mul_le_mul_of_nonneg_right (norm_spatialSecondFDerivL_le w)
       (Real.rpow_nonneg (parabolicDist_nonneg _ _) _)))
   rw [jet4Of, jet4Of, Prod.norm_def, Prod.norm_def]
-  have h2_le : 2 * ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) ≤
-      ((n : ℝ) + 6) * ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) :=
+  have h2_le : 2 * ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) ≤
+      ((n : ℝ) + 6) * ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) :=
     mul_le_mul_of_nonneg_right (by nlinarith [norm_nonneg w])
       (Real.rpow_nonneg (parabolicDist_nonneg _ _) _)
-  have h1_le : ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) ≤
-      ((n : ℝ) + 6) * ‖w‖ * parabolicDist (x₁, t₁.1) (x₂, t₂.1) ^ (1 / 2 : ℝ) :=
+  have h1_le : ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) ≤
+      ((n : ℝ) + 6) * ‖w‖ * parabolicDist (x₁, t₁.val) (x₂, t₂.val) ^ (1 / 2 : ℝ) :=
     mul_le_mul_of_nonneg_right (by nlinarith [norm_nonneg w])
       (Real.rpow_nonneg (parabolicDist_nonneg _ _) _)
   exact max_le (by simpa [Real.norm_eq_abs] using hval.trans h2_le)
@@ -534,11 +534,11 @@ theorem timeDeriv_jet_comm_open
     {w w₁ : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ}
     (hw₁ : ∀ x ∈ U_op, ∀ t : Icc (0 : ℝ) τ, w₁ (slabMk x t) = timeDerivL w (slabMk x t)) :
     ∀ x ∈ U_op, ∀ t : Icc (0 : ℝ) τ,
-      HasDerivWithinAt (timeExtension hτ.le w x) (w₁ (slabMk x t)) (Icc 0 τ) t.1 ∧
+      HasDerivWithinAt (timeExtension hτ.le w x) (w₁ (slabMk x t)) (Icc 0 τ) t.val ∧
       HasDerivWithinAt (timeExtension hτ.le (spatialFDerivL w) x)
-        (spatialFDerivL w₁ (slabMk x t)) (Icc 0 τ) t.1 ∧
+        (spatialFDerivL w₁ (slabMk x t)) (Icc 0 τ) t.val ∧
       HasDerivWithinAt (timeExtension hτ.le (spatialSecondFDerivL w) x)
-        (spatialSecondFDerivL w₁ (slabMk x t)) (Icc 0 τ) t.1 := fun x hx t ↦ by
+        (spatialSecondFDerivL w₁ (slabMk x t)) (Icc 0 τ) t.val := fun x hx t ↦ by
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x hx
   have hcl_sub : closure (ball x (r / 2)) ⊆ U_op :=
     (closure_ball_subset_closedBall.trans (closedBall_subset_ball (by linarith))).trans hball
@@ -552,25 +552,25 @@ lemma hasDerivWithinAt_jet4Of_of_timeDerivL_eq
     (hw₁ : ∀ x ∈ U_op, ∀ t : Icc (0 : ℝ) τ, w₁ (slabMk x t) = timeDerivL w (slabMk x t))
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ U_op) (t : Icc (0 : ℝ) τ) :
     HasDerivWithinAt (fun s : ℝ ↦ jet4Of w x (projIcc 0 τ hτ.le s))
-      (jet4Of w₁ x t) (Icc 0 τ) t.1 := by
+      (jet4Of w₁ x t) (Icc 0 τ) t.val := by
   obtain ⟨hd_v, hd_dx, hd_dxx⟩ := timeDeriv_jet_comm_open hU hw₁ x hx t
   have h1 : HasDerivWithinAt (fun s : ℝ ↦ w (slabMk x (projIcc 0 τ hτ.le s)))
-      (w₁ (slabMk x t)) (Icc 0 τ) t.1 := by
+      (w₁ (slabMk x t)) (Icc 0 τ) t.val := by
     simpa [timeExtension_def] using hd_v
   have h2 : HasDerivWithinAt
       (fun s : ℝ ↦ gradient (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le s))) x)
-      (gradient (fun y ↦ w₁ (slabMk y t)) x) (Icc 0 τ) t.1 := by
+      (gradient (fun y ↦ w₁ (slabMk y t)) x) (Icc 0 τ) t.val := by
     have heq : (fun s : ℝ ↦
           gradient (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le s))) x) =
         fun s ↦ gradOfCLM (timeExtension hτ.le (spatialFDerivL w) x s) := by
       ext s i
       rw [← gradOfCLM_fderiv, timeExtension_def, (w.hasSpatialFDerivAt _ x).fderiv]
     rw [heq, ← gradOfCLM_fderiv, (w₁.hasSpatialFDerivAt t x).fderiv]
-    exact (gradOfCLM (n := n)).hasFDerivAt.comp_hasDerivWithinAt t.1 hd_dx
+    exact (gradOfCLM (n := n)).hasFDerivAt.comp_hasDerivWithinAt t.val hd_dx
   have h3 : HasDerivWithinAt
       (fun s : ℝ ↦
         hessianMatrix (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le s))) x)
-      (hessianMatrix (fun y ↦ w₁ (slabMk y t)) x) (Icc 0 τ) t.1 := by
+      (hessianMatrix (fun y ↦ w₁ (slabMk y t)) x) (Icc 0 τ) t.val := by
     have hfd_w : ∀ s : ℝ, fderiv ℝ (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le s))) =
         fun y ↦ spatialFDerivL w (slabMk y (projIcc 0 τ hτ.le s)) := fun s ↦
       funext fun y ↦ (w.hasSpatialFDerivAt _ y).fderiv
@@ -580,7 +580,7 @@ lemma hasDerivWithinAt_jet4Of_of_timeDerivL_eq
     have hij : ∀ i j : Fin n,
         HasDerivWithinAt (fun s : ℝ ↦
             hessianMatrix (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le s))) x i j)
-          (hessianMatrix (fun y ↦ w₁ (slabMk y t)) x i j) (Icc 0 τ) t.1 := fun i j ↦ by
+          (hessianMatrix (fun y ↦ w₁ (slabMk y t)) x i j) (Icc 0 τ) t.val := fun i j ↦ by
       have heq_ij : (fun s : ℝ ↦
             hessianMatrix (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le s))) x i j) =
           fun s ↦ (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j 1))
@@ -598,12 +598,12 @@ lemma hasDerivWithinAt_jet4Of_of_timeDerivL_eq
       rw [heq_ij, hrhs_ij]
       have hd1 : HasDerivWithinAt (fun s : ℝ ↦
             timeExtension hτ.le (spatialSecondFDerivL w) x s (EuclideanSpace.single i 1))
-          (spatialSecondFDerivL w₁ (slabMk x t) (EuclideanSpace.single i 1)) (Icc 0 τ) t.1 := by
+          (spatialSecondFDerivL w₁ (slabMk x t) (EuclideanSpace.single i 1)) (Icc 0 τ) t.val := by
         simpa using (hd_dxx.hasFDerivWithinAt.clm_apply
-          (hasDerivWithinAt_const t.1 (Icc 0 τ)
+          (hasDerivWithinAt_const t.val (Icc 0 τ)
             (EuclideanSpace.single i (1 : ℝ))).hasFDerivWithinAt).hasDerivWithinAt
       simpa using (hd1.hasFDerivWithinAt.clm_apply
-        (hasDerivWithinAt_const t.1 (Icc 0 τ)
+        (hasDerivWithinAt_const t.val (Icc 0 τ)
           (EuclideanSpace.single j (1 : ℝ))).hasFDerivWithinAt).hasDerivWithinAt
     let ofL : (Fin n → Fin n → ℝ) →L[ℝ] Matrix (Fin n) (Fin n) ℝ :=
       { toFun := Matrix.of
@@ -611,7 +611,7 @@ lemma hasDerivWithinAt_jet4Of_of_timeDerivL_eq
         map_smul' := fun _ _ ↦ rfl
         cont := continuous_pi fun i ↦ continuous_pi fun j ↦
           (continuous_apply j).comp (continuous_apply i) }
-    exact ofL.hasFDerivAt.comp_hasDerivWithinAt t.1
+    exact ofL.hasFDerivAt.comp_hasDerivWithinAt t.val
       (hasDerivWithinAt_pi.mpr fun i ↦ hasDerivWithinAt_pi.mpr fun j ↦ hij i j)
   exact h1.prodMk (h2.prodMk h3)
 
@@ -630,15 +630,15 @@ PDE satisfied by `∂_x^L ∂_t^k u`:
 - `B l σ = jet4Of (∂_x^σ ∂_t^k u)` for `l < d`. -/
 abbrev LowerGrid (n d k : ℕ) :=
   EuclideanSpace ℝ (Fin n) ×
-  ((l : Fin (d + 1)) → (Fin l.1 → Fin n) → Fin k → BootJet4 n) ×
-  ((l : Fin d) → (Fin l.1 → Fin n) → BootJet4 n)
+  ((l : Fin (d + 1)) → (Fin l.val → Fin n) → Fin k → BootJet4 n) ×
+  ((l : Fin d) → (Fin l.val → Fin n) → BootJet4 n)
 
 /-- Evaluates a family `W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2)` into
 `LowerGrid n d k` at `(x, t)`. -/
 @[expose] def evalLowerGrid {τ : ℝ} {hτ : 0 < τ}
     (W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (d k : ℕ) (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) : LowerGrid n d k :=
-  (x, fun _l σ j ↦ jet4Of (W (List.ofFn σ) j.1) x t,
+  (x, fun _l σ j ↦ jet4Of (W (List.ofFn σ) j.val) x t,
     fun _l σ ↦ jet4Of (W (List.ofFn σ) k) x t)
 
 /-- Coordinate evaluation of `evalLowerGrid W d k x t`. -/
@@ -646,7 +646,7 @@ abbrev LowerGrid (n d k : ℕ) :=
     (W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (d k : ℕ) (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
     evalLowerGrid W d k x t =
-      (x, fun _l σ j ↦ jet4Of (W (List.ofFn σ) j.1) x t,
+      (x, fun _l σ j ↦ jet4Of (W (List.ofFn σ) j.val) x t,
         fun _l σ ↦ jet4Of (W (List.ofFn σ) k) x t) := rfl
 
 /-- Continuous linear restriction map from `LowerGrid n (d + 1) k` to `LowerGrid n d k`. -/
@@ -657,13 +657,13 @@ abbrev LowerGrid (n d k : ℕ) :=
          map_add' := fun _ _ ↦ rfl
          map_smul' := fun _ _ ↦ rfl } :
         LowerGrid n (d + 1) k →ₗ[ℝ]
-          ((l : Fin (d + 1)) → (Fin l.1 → Fin n) → Fin k → BootJet4 n))).prod
+          ((l : Fin (d + 1)) → (Fin l.val → Fin n) → Fin k → BootJet4 n))).prod
       (LinearMap.toContinuousLinearMap
         ({ toFun := fun g (l : Fin d) σ ↦ g.2.2 l.castSucc σ
            map_add' := fun _ _ ↦ rfl
            map_smul' := fun _ _ ↦ rfl } :
           LowerGrid n (d + 1) k →ₗ[ℝ]
-            ((l : Fin d) → (Fin l.1 → Fin n) → BootJet4 n)))))
+            ((l : Fin d) → (Fin l.val → Fin n) → BootJet4 n)))))
 
 /-- Coordinate evaluation of the restriction map `lowerRestrictL`. -/
 @[simp] lemma lowerRestrictL_apply (n d k : ℕ) (g : LowerGrid n (d + 1) k) :
@@ -679,13 +679,13 @@ abbrev LowerGrid (n d k : ℕ) :=
          map_add' := fun _ _ ↦ rfl
          map_smul' := fun _ _ ↦ rfl } :
         LowerGrid n (d + 1) k →ₗ[ℝ]
-          ((l : Fin (d + 1)) → (Fin l.1 → Fin n) → Fin k → BootJet4 n))).prod
+          ((l : Fin (d + 1)) → (Fin l.val → Fin n) → Fin k → BootJet4 n))).prod
       (LinearMap.toContinuousLinearMap
         ({ toFun := fun g (l : Fin d) σ ↦ g.2.2 l.succ (Fin.cons i σ)
            map_add' := fun _ _ ↦ rfl
            map_smul' := fun _ _ ↦ rfl } :
           LowerGrid n (d + 1) k →ₗ[ℝ]
-            ((l : Fin d) → (Fin l.1 → Fin n) → BootJet4 n)))))
+            ((l : Fin d) → (Fin l.val → Fin n) → BootJet4 n)))))
 
 /-- Basis vector in the spatial slot of `LowerGrid n d k` corresponding to coordinate `i`. -/
 @[expose] def lowerShiftVec (n d k : ℕ) (i : Fin n) : LowerGrid n d k :=
@@ -694,7 +694,7 @@ abbrev LowerGrid (n d k : ℕ) :=
 /-- Smooth lower-order forcing polynomial `lowerPDEForcing F_ext k L hk` on `LowerGrid n L.length k`
 such that `∂_x^L ∂_t^{k+1} u = fderiv F_ext J₀ (0, J_{L,k}) + lowerPDEForcing ... (evalLowerGrid)`
 whenever `(k, L) ≠ (0, [])`. -/
-@[expose] def lowerPDEForcing (F_ext : BootJetSpace n → ℝ) :
+@[expose] def lowerPDEForcing (F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ) :
     (k : ℕ) → (L : List (Fin n)) → (k = 0 → 0 < L.length) → LowerGrid n L.length k → ℝ
   | 0, [], hk => False.elim (Nat.lt_irrefl 0 (hk rfl))
   | 0, [i], _ => fun g ↦
@@ -704,23 +704,24 @@ whenever `(k, L) ≠ (0, [])`. -/
       fderiv ℝ (fderiv ℝ F_ext)
         (g.1, g.2.2 ⟨0, by simp⟩ Fin.elim0)
         (EuclideanSpace.single i 1, g.2.2 ⟨1, by simp⟩ (fun _ ↦ i))
-        (0, g.2.2 ⟨(i' :: L').length, by simp⟩ (fun r ↦ (i' :: L').get ⟨r.1, r.2⟩)) +
+        (0, g.2.2 ⟨(i' :: L').length, by simp⟩ (fun r ↦ (i' :: L').get ⟨r.val, r.isLt⟩)) +
       fderiv ℝ G' (lowerRestrictL n (i' :: L').length 0 g)
         (lowerShiftVec n (i' :: L').length 0 i + lowerShiftCLM n (i' :: L').length 0 i g)
   | k' + 1, [], _ => fun g ↦
       ΦStep F_ext (k' + 1)
-        (fun j : Fin (k' + 1) ↦ (if j.1 = 0 then g.1 else 0, g.2.1 0 Fin.elim0 j))
+        (fun j : Fin (k' + 1) ↦ (if j.val = 0 then g.1 else 0, g.2.1 0 Fin.elim0 j))
   | k' + 1, i :: L', _ => fun g ↦
       let G' := lowerPDEForcing F_ext (k' + 1) L' (by simp)
       fderiv ℝ (fderiv ℝ F_ext)
         (g.1, g.2.1 0 Fin.elim0 0)
         (EuclideanSpace.single i 1, g.2.1 ⟨1, by simp⟩ (fun _ ↦ i) 0)
-        (0, g.2.2 ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.1, r.2⟩)) +
+        (0, g.2.2 ⟨L'.length, by simp⟩ (fun r ↦ L'.get ⟨r.val, r.isLt⟩)) +
       fderiv ℝ G' (lowerRestrictL n L'.length (k' + 1) g)
         (lowerShiftVec n L'.length (k' + 1) i + lowerShiftCLM n L'.length (k' + 1) i g)
 
 /-- Global `C^∞` smoothness of `lowerPDEForcing` for `k = 0 → 0 < L.length`. -/
-lemma contDiff_lowerPDEForcing {F_ext : BootJetSpace n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
+lemma contDiff_lowerPDEForcing {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
+    (hF : ContDiff ℝ ∞ F_ext)
     (k : ℕ) (L : List (Fin n)) (hk : k = 0 → 0 < L.length) :
     ContDiff ℝ ∞ (lowerPDEForcing F_ext k L hk) := by
   have hfd1 := hF.fderiv_right (m := ∞) (by simp)
@@ -766,12 +767,12 @@ lemma contDiff_lowerPDEForcing {F_ext : BootJetSpace n → ℝ} (hF : ContDiff �
         have hv2 : ContDiff ℝ ∞ (fun g : LowerGrid n (d' + 1) 0 ↦
             ((0 : EuclideanSpace ℝ (Fin n)),
               g.2.2 (⟨d', Nat.lt_succ_self d'⟩ : Fin (d' + 1))
-                (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩))) :=
+                (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩))) :=
           contDiff_const.prodMk
             (LinearMap.toContinuousLinearMap
               ({ toFun := fun g : LowerGrid n (d' + 1) 0 ↦
                     g.2.2 (⟨d', Nat.lt_succ_self d'⟩ : Fin (d' + 1))
-                      (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩)
+                      (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩)
                  map_add' := fun _ _ ↦ rfl
                  map_smul' := fun _ _ ↦ rfl } :
                 LowerGrid n (d' + 1) 0 →ₗ[ℝ] BootJet4 n)).contDiff
@@ -779,13 +780,13 @@ lemma contDiff_lowerPDEForcing {F_ext : BootJetSpace n → ℝ} (hF : ContDiff �
             fderiv ℝ (fderiv ℝ F_ext)
               (g.1, g.2.2 ⟨0, by simp⟩ Fin.elim0)
               (EuclideanSpace.single i 1, g.2.2 ⟨1, by simp [d']⟩ (fun _ ↦ i))
-              (0, g.2.2 ⟨d', by simp [d']⟩ (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩))) := by
+              (0, g.2.2 ⟨d', by simp [d']⟩ (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩))) := by
           change ContDiff ℝ ∞ (fun g : LowerGrid n (d' + 1) 0 ↦
             fderiv ℝ (fderiv ℝ F_ext)
               (g.1, g.2.2 (⟨0, Nat.zero_lt_succ d'⟩ : Fin (d' + 1)) Fin.elim0)
               (EuclideanSpace.single i 1, g.2.2 (⟨1, by simp [d']⟩ : Fin (d' + 1)) (fun _ ↦ i))
               (0, g.2.2 (⟨d', Nat.lt_succ_self d'⟩ : Fin (d' + 1))
-                (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩)))
+                (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩)))
           exact ((hfd2.comp hx).clm_apply hv1).clm_apply hv2
         have h2 : ContDiff ℝ ∞ (fun g : LowerGrid n (d' + 1) 0 ↦
             fderiv ℝ (lowerPDEForcing F_ext 0 (i' :: L'') (by simp))
@@ -798,11 +799,11 @@ lemma contDiff_lowerPDEForcing {F_ext : BootJetSpace n → ℝ} (hF : ContDiff �
     induction L with
     | nil =>
       have harg : ContDiff ℝ ∞ (fun g : LowerGrid n ([] : List (Fin n)).length (k' + 1) ↦
-          fun j : Fin (k' + 1) ↦ (if j.1 = 0 then g.1 else 0, g.2.1 0 Fin.elim0 j)) := by
+          fun j : Fin (k' + 1) ↦ (if j.val = 0 then g.1 else 0, g.2.1 0 Fin.elim0 j)) := by
         refine contDiff_pi.mpr fun j ↦ ?_
         have h_fst : ContDiff ℝ ∞ (fun g : LowerGrid n ([] : List (Fin n)).length (k' + 1) ↦
-            if j.1 = 0 then g.1 else 0) := by
-          by_cases hj : j.1 = 0
+            if j.val = 0 then g.1 else 0) := by
+          by_cases hj : j.val = 0
           · simpa [hj] using contDiff_fst
           · simpa [hj] using contDiff_const
         refine h_fst.prodMk ?_
@@ -837,12 +838,12 @@ lemma contDiff_lowerPDEForcing {F_ext : BootJetSpace n → ℝ} (hF : ContDiff �
       have hv2 : ContDiff ℝ ∞ (fun g : LowerGrid n (d' + 1) (k' + 1) ↦
           ((0 : EuclideanSpace ℝ (Fin n)),
             g.2.2 (⟨d', Nat.lt_succ_self d'⟩ : Fin (d' + 1))
-              (fun r ↦ L'.get ⟨r.1, r.2⟩))) :=
+              (fun r ↦ L'.get ⟨r.val, r.isLt⟩))) :=
         contDiff_const.prodMk
           (LinearMap.toContinuousLinearMap
             ({ toFun := fun g : LowerGrid n (d' + 1) (k' + 1) ↦
                   g.2.2 (⟨d', Nat.lt_succ_self d'⟩ : Fin (d' + 1))
-                    (fun r ↦ L'.get ⟨r.1, r.2⟩)
+                    (fun r ↦ L'.get ⟨r.val, r.isLt⟩)
                map_add' := fun _ _ ↦ rfl
                map_smul' := fun _ _ ↦ rfl } :
               LowerGrid n (d' + 1) (k' + 1) →ₗ[ℝ] BootJet4 n)).contDiff
@@ -850,7 +851,7 @@ lemma contDiff_lowerPDEForcing {F_ext : BootJetSpace n → ℝ} (hF : ContDiff �
           fderiv ℝ (fderiv ℝ F_ext)
             (g.1, g.2.1 0 Fin.elim0 0)
             (EuclideanSpace.single i 1, g.2.1 ⟨1, by simp⟩ (fun _ ↦ i) 0)
-            (0, g.2.2 ⟨d', by simp [d']⟩ (fun r ↦ L'.get ⟨r.1, r.2⟩))) :=
+            (0, g.2.2 ⟨d', by simp [d']⟩ (fun r ↦ L'.get ⟨r.val, r.isLt⟩))) :=
         ((hfd2.comp hx).clm_apply hv1).clm_apply hv2
       have h2 : ContDiff ℝ ∞ (fun g : LowerGrid n (d' + 1) (k' + 1) ↦
           fderiv ℝ (lowerPDEForcing F_ext (k' + 1) L' (by simp))
@@ -987,7 +988,7 @@ lemma hasDerivAt_jet4Of_of_coordDerivs
 
 private lemma lowerPDEForcing_base_k
     {U_op : Set (EuclideanSpace ℝ (Fin n))} (hU : IsOpen U_op) {τ : ℝ} {hτ : 0 < τ}
-    {F_ext : BootJetSpace n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
     (W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     {M K : ℕ}
     (hW_dt : ∀ L, L.length ≤ M → ∀ j, L.length + j ≤ M + K →
@@ -1000,59 +1001,59 @@ private lemma lowerPDEForcing_base_k
         if k = 0 then F_ext (bootJetOf (W [] 0) x t)
         else fderiv ℝ F_ext (bootJetOf (W [] 0) x t) (0, jet4Of (W [] k) x t) +
           ΦStep F_ext k (fun j : Fin k ↦
-            (if j.1 = 0 then x else 0, jet4Of (W [] j.1) x t)) := by
+            (if j.val = 0 then x else 0, jet4Of (W [] j.val) x t)) := by
   intro k hk x hx t
   induction k generalizing t with
   | zero => simpa using hW_base x hx t
   | succ k' ih =>
-    have hpr : projIcc 0 τ hτ.le t.1 = t := projIcc_of_mem hτ.le t.2
+    have hpr : projIcc 0 τ hτ.le t.val = t := projIcc_of_mem hτ.le t.property
     rcases k' with _ | k''
     · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
       have hd_lhs : HasDerivWithinAt (fun s : ℝ ↦
           W [] 1 (slabMk x (projIcc 0 τ hτ.le s)))
-          (W [] 2 (slabMk x t)) (Icc 0 τ) t.1 := by
+          (W [] 2 (slabMk x t)) (Icc 0 τ) t.val := by
         have := (timeDeriv_jet_comm_open hU (hW_dt [] (Nat.zero_le M) 1 (by simpa using hk))
-          x hx t).1
+          x hx t).left
         simpa [timeExtension_def] using this
       have hd_jet0 : HasDerivWithinAt (fun s : ℝ ↦
           bootJetOf (W [] 0) x (projIcc 0 τ hτ.le s))
-          (0, jet4Of (W [] 1) x t) (Icc 0 τ) t.1 :=
-        (hasDerivWithinAt_const t.1 (Icc 0 τ) x).prodMk
+          (0, jet4Of (W [] 1) x t) (Icc 0 τ) t.val :=
+        (hasDerivWithinAt_const t.val (Icc 0 τ) x).prodMk
           (hasDerivWithinAt_jet4Of_of_timeDerivL_eq hU
             (hW_dt [] (Nat.zero_le M) 0 (by simp)) hx t)
-      have hd_rhs := ((hF.differentiable (by simp) _).hasFDerivAt.comp_hasDerivWithinAt t.1
+      have hd_rhs := ((hF.differentiable (by simp) _).hasFDerivAt.comp_hasDerivWithinAt t.val
         hd_jet0)
       have heq_on : EqOn (fun s ↦ W [] 1 (slabMk x (projIcc 0 τ hτ.le s)))
           (fun s ↦ F_ext (bootJetOf (W [] 0) x (projIcc 0 τ hτ.le s)))
           (Icc 0 τ) := fun s _ ↦ hW_base x hx (projIcc 0 τ hτ.le s)
       have hd_rhs' : HasDerivWithinAt (fun s ↦ W [] 1 (slabMk x (projIcc 0 τ hτ.le s)))
           ((fderiv ℝ F_ext (bootJetOf (W [] 0) x t)) (0, jet4Of (W [] 1) x t))
-          (Icc 0 τ) t.1 := by
-        have hd_rhs'' := (hd_rhs.congr heq_on (heq_on t.2)).congr_deriv (by rw [hpr])
+          (Icc 0 τ) t.val := by
+        have hd_rhs'' := (hd_rhs.congr heq_on (heq_on t.property)).congr_deriv (by rw [hpr])
         exact hd_rhs''
-      simpa using (uniqueDiffOn_Icc hτ _ t.2).eq_deriv (Icc 0 τ) hd_lhs hd_rhs'
+      simpa using (uniqueDiffOn_Icc hτ _ t.property).eq_deriv (Icc 0 τ) hd_lhs hd_rhs'
     · have ih' := ih (by omega)
       simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte] at ih' ⊢
       have hd_lhs : HasDerivWithinAt (fun s : ℝ ↦
           W [] (k'' + 2) (slabMk x (projIcc 0 τ hτ.le s)))
-          (W [] (k'' + 3) (slabMk x t)) (Icc 0 τ) t.1 := by
+          (W [] (k'' + 3) (slabMk x t)) (Icc 0 τ) t.val := by
         have := (timeDeriv_jet_comm_open hU
           (hW_dt [] (Nat.zero_le M) (k'' + 2) (by simp only [List.length_nil, zero_add]; omega))
-          x hx t).1
+          x hx t).left
         simpa [timeExtension_def] using this
       have hd_jet : ∀ j ≤ k'' + 1, HasDerivWithinAt (fun s : ℝ ↦
           ((if j = 0 then x else 0,
-            jet4Of (W [] j) x (projIcc 0 τ hτ.le s)) : BootJetSpace n))
-          (0, jet4Of (W [] (j + 1)) x t) (Icc 0 τ) t.1 := fun j hj ↦
-        (hasDerivWithinAt_const t.1 (Icc 0 τ) (if j = 0 then x else 0)).prodMk
+            jet4Of (W [] j) x (projIcc 0 τ hτ.le s)) : EuclideanSpace ℝ (Fin n) × BootJet4 n))
+          (0, jet4Of (W [] (j + 1)) x t) (Icc 0 τ) t.val := fun j hj ↦
+        (hasDerivWithinAt_const t.val (Icc 0 τ) (if j = 0 then x else 0)).prodMk
           (hasDerivWithinAt_jet4Of_of_timeDerivL_eq hU
             (hW_dt [] (Nat.zero_le M) j (by simp only [List.length_nil, zero_add]; omega)) hx t)
       have hfd1_d : HasDerivWithinAt (fun s : ℝ ↦
           fderiv ℝ F_ext (bootJetOf (W [] 0) x (projIcc 0 τ hτ.le s)))
           (fderiv ℝ (fderiv ℝ F_ext) (bootJetOf (W [] 0) x t) (0, jet4Of (W [] 1) x t))
-          (Icc 0 τ) t.1 := by
+          (Icc 0 τ) t.val := by
         have h1 := (((hF.fderiv_right (m := ∞) le_rfl).differentiable
-          (by decide) _).hasFDerivAt).comp_hasDerivWithinAt t.1 (hd_jet 0 (Nat.zero_le _))
+          (by decide) _).hasFDerivAt).comp_hasDerivWithinAt t.val (hd_jet 0 (Nat.zero_le _))
         exact h1.congr_deriv (by rw [bootJetOf_apply, hpr]; rfl)
       have hterm1 : HasDerivWithinAt
           (fun s : ℝ ↦
@@ -1061,33 +1062,36 @@ private lemma lowerPDEForcing_base_k
           (fderiv ℝ (fderiv ℝ F_ext) (bootJetOf (W [] 0) x t) (0, jet4Of (W [] 1) x t)
               (0, jet4Of (W [] (k'' + 1)) x t) +
             fderiv ℝ F_ext (bootJetOf (W [] 0) x t) (0, jet4Of (W [] (k'' + 2)) x t))
-          (Icc 0 τ) t.1 := by
+          (Icc 0 τ) t.val := by
         have hif0 : (if k'' + 1 = 0 then x else (0 : EuclideanSpace ℝ (Fin n))) = 0 :=
           ite_eq_right fun h ↦ absurd h (Nat.succ_ne_zero k'')
         have hd_jet_k : HasDerivWithinAt (fun s : ℝ ↦
-            ((0, jet4Of (W [] (k'' + 1)) x (projIcc 0 τ hτ.le s)) : BootJetSpace n))
-            (0, jet4Of (W [] (k'' + 2)) x t) (Icc 0 τ) t.1 := by
+            ((0, jet4Of (W [] (k'' + 1)) x (projIcc 0 τ hτ.le s)) :
+              EuclideanSpace ℝ (Fin n) × BootJet4 n))
+            (0, jet4Of (W [] (k'' + 2)) x t) (Icc 0 τ) t.val := by
           simpa only [hif0] using hd_jet (k'' + 1) (le_refl _)
         have hc := hfd1_d.clm_apply hd_jet_k
         refine hc.congr_deriv ?_
         simp only [hpr]; rfl
       have hterm2 : HasDerivWithinAt
           (fun s : ℝ ↦ ΦStep F_ext (k'' + 1) (fun j : Fin (k'' + 1) ↦
-            ((if j.1 = 0 then x else 0,
-              jet4Of (W [] j.1) x (projIcc 0 τ hτ.le s)) : BootJetSpace n)))
+            ((if j.val = 0 then x else 0,
+              jet4Of (W [] j.val) x (projIcc 0 τ hτ.le s)) :
+                EuclideanSpace ℝ (Fin n) × BootJet4 n)))
           (fderiv ℝ (ΦStep F_ext (k'' + 1))
-            (fun j : Fin (k'' + 1) ↦ (if j.1 = 0 then x else 0, jet4Of (W [] j.1) x t))
-            (fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.1 + 1)) x t)))
-          (Icc 0 τ) t.1 := by
+            (fun j : Fin (k'' + 1) ↦ (if j.val = 0 then x else 0, jet4Of (W [] j.val) x t))
+            (fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.val + 1)) x t)))
+          (Icc 0 τ) t.val := by
         have hpi : HasDerivWithinAt
             (fun s : ℝ ↦ fun j : Fin (k'' + 1) ↦
-              ((if j.1 = 0 then x else 0,
-                jet4Of (W [] j.1) x (projIcc 0 τ hτ.le s)) : BootJetSpace n))
-            (fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.1 + 1)) x t))
-            (Icc 0 τ) t.1 :=
-          hasDerivWithinAt_pi.mpr fun j : Fin (k'' + 1) ↦ hd_jet j.1 (by omega)
+              ((if j.val = 0 then x else 0,
+                jet4Of (W [] j.val) x (projIcc 0 τ hτ.le s)) :
+                  EuclideanSpace ℝ (Fin n) × BootJet4 n))
+            (fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.val + 1)) x t))
+            (Icc 0 τ) t.val :=
+          hasDerivWithinAt_pi.mpr fun j : Fin (k'' + 1) ↦ hd_jet j.val (by omega)
         have hc := ((contDiff_ΦStep hF (k'' + 1)).differentiable (by decide) _).hasFDerivAt
-          |>.comp_hasDerivWithinAt t.1 hpi
+          |>.comp_hasDerivWithinAt t.val hpi
         refine hc.congr_deriv ?_
         simp only [hpr]; rfl
       have heq_on : EqOn (fun s ↦
@@ -1096,30 +1100,31 @@ private lemma lowerPDEForcing_base_k
               (bootJetOf (W [] 0) x (projIcc 0 τ hτ.le s))
               (0, jet4Of (W [] (k'' + 1)) x (projIcc 0 τ hτ.le s)) +
             ΦStep F_ext (k'' + 1) (fun j : Fin (k'' + 1) ↦
-              ((if j.1 = 0 then x else 0,
-                jet4Of (W [] j.1) x (projIcc 0 τ hτ.le s)) : BootJetSpace n)))
+              ((if j.val = 0 then x else 0,
+                jet4Of (W [] j.val) x (projIcc 0 τ hτ.le s)) :
+                  EuclideanSpace ℝ (Fin n) × BootJet4 n)))
           (Icc 0 τ) := fun s _ ↦ by
         simpa [bootJetOf_apply, Nat.add_assoc] using ih' (projIcc 0 τ hτ.le s)
-      have hsum := (hterm1.add hterm2).congr heq_on (heq_on t.2)
-      have heq_val := (uniqueDiffOn_Icc hτ _ t.2).eq_deriv (Icc 0 τ) hd_lhs hsum
+      have hsum := (hterm1.add hterm2).congr heq_on (heq_on t.property)
+      have heq_val := (uniqueDiffOn_Icc hτ _ t.property).eq_deriv (Icc 0 τ) hd_lhs hsum
       rw [heq_val, ΦStep_add_two]
-      have h_rhs0 : (if (0 : Fin (k'' + 2)).1 = 0 then x else 0,
-          jet4Of (W [] (0 : Fin (k'' + 2)).1) x t) = bootJetOf (W [] 0) x t := rfl
-      have h_rhs1 : (if (⟨1, by omega⟩ : Fin (k'' + 2)).1 = 0 then x else 0,
-          jet4Of (W [] (⟨1, by omega⟩ : Fin (k'' + 2)).1) x t) =
+      have h_rhs0 : (if (0 : Fin (k'' + 2)).val = 0 then x else 0,
+          jet4Of (W [] (0 : Fin (k'' + 2)).val) x t) = bootJetOf (W [] 0) x t := rfl
+      have h_rhs1 : (if (⟨1, by omega⟩ : Fin (k'' + 2)).val = 0 then x else 0,
+          jet4Of (W [] (⟨1, by omega⟩ : Fin (k'' + 2)).val) x t) =
           (0, jet4Of (W [] 1) x t) := rfl
-      have h_rhsk : (if (⟨k'' + 1, by omega⟩ : Fin (k'' + 2)).1 = 0 then x else 0,
-          jet4Of (W [] (⟨k'' + 1, by omega⟩ : Fin (k'' + 2)).1) x t) =
+      have h_rhsk : (if (⟨k'' + 1, by omega⟩ : Fin (k'' + 2)).val = 0 then x else 0,
+          jet4Of (W [] (⟨k'' + 1, by omega⟩ : Fin (k'' + 2)).val) x t) =
           (0, jet4Of (W [] (k'' + 1)) x t) :=
         Prod.ext (by simp) rfl
       have h_lam0 : (fun j : Fin (k'' + 1) ↦
-          (if (⟨j.1, by omega⟩ : Fin (k'' + 2)).1 = 0 then x else 0,
-            jet4Of (W [] (⟨j.1, by omega⟩ : Fin (k'' + 2)).1) x t)) =
-          fun j : Fin (k'' + 1) ↦ (if j.1 = 0 then x else 0, jet4Of (W [] j.1) x t) := rfl
+          (if (⟨j.val, by omega⟩ : Fin (k'' + 2)).val = 0 then x else 0,
+            jet4Of (W [] (⟨j.val, by omega⟩ : Fin (k'' + 2)).val) x t)) =
+          fun j : Fin (k'' + 1) ↦ (if j.val = 0 then x else 0, jet4Of (W [] j.val) x t) := rfl
       have h_lam1 : (fun j : Fin (k'' + 1) ↦
-          (if (⟨j.1 + 1, by omega⟩ : Fin (k'' + 2)).1 = 0 then x else 0,
-            jet4Of (W [] (⟨j.1 + 1, by omega⟩ : Fin (k'' + 2)).1) x t)) =
-          fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.1 + 1)) x t) :=
+          (if (⟨j.val + 1, by omega⟩ : Fin (k'' + 2)).val = 0 then x else 0,
+            jet4Of (W [] (⟨j.val + 1, by omega⟩ : Fin (k'' + 2)).val) x t)) =
+          fun j : Fin (k'' + 1) ↦ (0, jet4Of (W [] (j.val + 1)) x t) :=
         funext fun j ↦ Prod.ext (by simp) rfl
       rw [h_rhs0, h_rhs1, h_rhsk, h_lam0, h_lam1, show k'' + 1 + 1 = k'' + 2 from rfl]
       simp only [add_assoc]
@@ -1143,20 +1148,20 @@ private lemma hasFDerivAt_evalLowerGrid
       (EuclideanSpace.single i (1 : ℝ)) 0 := by
     simpa using
       ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single i (1 : ℝ))).const_add x
-  have hA_d : HasDerivAt (fun s : ℝ ↦ fun (l : Fin (d' + 1)) (σ : Fin l.1 → Fin n)
-        (j : Fin k') ↦ jet4Of (W (List.ofFn σ) j.1) (x + s • EuclideanSpace.single i 1) t)
-      (fun l σ j ↦ jet4Of (W (i :: List.ofFn σ) j.1) x t) 0 :=
+  have hA_d : HasDerivAt (fun s : ℝ ↦ fun (l : Fin (d' + 1)) (σ : Fin l.val → Fin n)
+        (j : Fin k') ↦ jet4Of (W (List.ofFn σ) j.val) (x + s • EuclideanSpace.single i 1) t)
+      (fun l σ j ↦ jet4Of (W (i :: List.ofFn σ) j.val) x t) 0 :=
     hasDerivAt_pi.mpr fun (l : Fin (d' + 1)) ↦
-      hasDerivAt_pi.mpr fun (σ : Fin l.1 → Fin n) ↦
+      hasDerivAt_pi.mpr fun (σ : Fin l.val → Fin n) ↦
       hasDerivAt_pi.mpr fun (j : Fin k') ↦
         hasDerivAt_jet4Of_of_coordDerivs hU
-          (fun p ↦ hW_dx (List.ofFn σ) (by simp; omega) j.1 (by simp; omega) p) hx t
+          (fun p ↦ hW_dx (List.ofFn σ) (by simp; omega) j.val (by simp; omega) p) hx t
           (i := i)
-  have hB_d : HasDerivAt (fun s : ℝ ↦ fun (l : Fin d') (σ : Fin l.1 → Fin n) ↦
+  have hB_d : HasDerivAt (fun s : ℝ ↦ fun (l : Fin d') (σ : Fin l.val → Fin n) ↦
         jet4Of (W (List.ofFn σ) k') (x + s • EuclideanSpace.single i 1) t)
       (fun l σ ↦ jet4Of (W (i :: List.ofFn σ) k') x t) 0 :=
     hasDerivAt_pi.mpr fun (l : Fin d') ↦
-      hasDerivAt_pi.mpr fun (σ : Fin l.1 → Fin n) ↦
+      hasDerivAt_pi.mpr fun (σ : Fin l.val → Fin n) ↦
         hasDerivAt_jet4Of_of_coordDerivs hU
           (fun p ↦ hW_dx (List.ofFn σ) (by simp; omega) k' (by simp; omega) p) hx t
           (i := i)
@@ -1170,8 +1175,8 @@ private lemma hasFDerivAt_evalLowerGrid
     · apply Prod.ext
       · funext l σ j
         simp only [Prod.snd_add, lowerShiftVec, lowerShiftCLM, evalLowerGrid]
-        change jet4Of (W (i :: List.ofFn σ) j.1) x t =
-          0 + jet4Of (W (List.ofFn (Fin.cons i σ)) j.1) x t
+        change jet4Of (W (i :: List.ofFn σ) j.val) x t =
+          0 + jet4Of (W (List.ofFn (Fin.cons i σ)) j.val) x t
         rw [zero_add, List.ofFn_succ]; rfl
       · funext l σ
         simp only [Prod.snd_add, lowerShiftVec, lowerShiftCLM, evalLowerGrid]
@@ -1183,7 +1188,7 @@ private lemma hasFDerivAt_evalLowerGrid
 /-- Recursive space-time PDE identity for `W L (k + 1)` on an open set `U_op`. -/
 lemma lowerPDEForcing_eq_on_open
     {U_op : Set (EuclideanSpace ℝ (Fin n))} (hU : IsOpen U_op) {τ : ℝ} {hτ : 0 < τ}
-    {F_ext : BootJetSpace n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF : ContDiff ℝ ∞ F_ext)
     (W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     {M K : ℕ}
     (hW_dt : ∀ L, L.length ≤ M → ∀ j, L.length + j ≤ M + K →
@@ -1323,12 +1328,12 @@ lemma lowerPDEForcing_eq_on_open
         have hg2 : ((0 : EuclideanSpace ℝ (Fin n)),
             (evalLowerGrid W (i :: i' :: L'').length 0 x t).2.2
               ⟨(i' :: L'').length, Nat.lt_succ_self (i' :: L'').length⟩
-              (fun r ↦ (i' :: L'').get ⟨r.1, r.2⟩)) =
+              (fun r ↦ (i' :: L'').get ⟨r.val, r.isLt⟩)) =
             (0, jet4Of (W (i' :: L'') 0) x t) := by
           dsimp only [evalLowerGrid]
           congr 1
           change jet4Of (W (List.ofFn fun r : Fin (i' :: L'').length ↦
-              (i' :: L'').get ⟨r.1, r.2⟩) 0) x t =
+              (i' :: L'').get ⟨r.val, r.isLt⟩) 0) x t =
             jet4Of (W (i' :: L'') 0) x t
           rw [List.ofFn_get]
         simp only [zero_smul, add_zero, Function.comp_apply, ContinuousLinearMap.smulRight_apply,
@@ -1418,11 +1423,11 @@ lemma lowerPDEForcing_eq_on_open
           (EuclideanSpace.single i 1, jet4Of (W [i] 0) x t) := rfl
       have hg2 : ((0 : EuclideanSpace ℝ (Fin n)),
           (evalLowerGrid W (i :: L').length (k' + 1) x t).2.2
-            ⟨L'.length, Nat.lt_succ_self L'.length⟩ (fun r ↦ L'.get ⟨r.1, r.2⟩)) =
+            ⟨L'.length, Nat.lt_succ_self L'.length⟩ (fun r ↦ L'.get ⟨r.val, r.isLt⟩)) =
           (0, jet4Of (W L' (k' + 1)) x t) := by
         dsimp only [evalLowerGrid]
         congr 1
-        change jet4Of (W (List.ofFn fun r : Fin L'.length ↦ L'.get ⟨r.1, r.2⟩) (k' + 1)) x t =
+        change jet4Of (W (List.ofFn fun r : Fin L'.length ↦ L'.get ⟨r.val, r.isLt⟩) (k' + 1)) x t =
           jet4Of (W L' (k' + 1)) x t
         rw [List.ofFn_get]
       simp only [zero_smul, add_zero, Function.comp_apply, ContinuousLinearMap.smulRight_apply,

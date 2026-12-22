@@ -126,12 +126,12 @@ private def liftBundle {K : Type*} [AddGroup K] [TopologicalSpace K] [IsTopologi
   have _ : IsRaikovComplete H := .of_compactSpace H
   let f₀ : G →ₜ+ H := ⟨⟨⟨fun g ↦ ⟨f g, AddSubgroup.le_topologicalClosure _ ⟨g, rfl⟩⟩,
     Subtype.ext (map_zero f)⟩, fun x y ↦ Subtype.ext (map_add f x y)⟩, f.continuous.subtype_mk _⟩
-  let gHom := (ContinuousAddMonoidHom.toContinuousAddMonoidHom (comfortRossAddEquiv H).symm).comp
+  let gHom := (ContinuousAddMonoidHom.ofClass (comfortRossAddEquiv H).symm).comp
     (PointwiseAddCharacterGroup.precomp (PointwiseAddCharacterGroup.precomp f₀))
-  ⟨(⟨H.subtype, continuous_subtype_val⟩ : H →ₜ+ K).comp (AddRaikovCompletion.extend gHom),
+  ⟨(⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ+ K).comp (AddRaikovCompletion.extend gHom),
     fun g ↦ by
       change (AddRaikovCompletion.extend gHom
-        (AddRaikovCompletion.coeHom _ (evalAddCharacterHom G g))).1 = f g
+        (AddRaikovCompletion.coeHom _ (evalAddCharacterHom G g))).val = f g
       rw [AddRaikovCompletion.extend_coeHom]
       let w := PointwiseAddCharacterGroup.precomp (PointwiseAddCharacterGroup.precomp f₀)
         (evalAddCharacterHom G g)
@@ -142,10 +142,11 @@ private def liftBundle {K : Type*} [AddGroup K] [TopologicalSpace K] [IsTopologi
 
 /-- Universal lift of `f : G →ₜ+ K` into an arbitrary compact Hausdorff additive group `K`. -/
 def lift {K : Type*} [AddGroup K] [TopologicalSpace K] [IsTopologicalAddGroup K] [CompactSpace K]
-    [T2Space K] (f : G →ₜ+ K) : AddBohrCompactification G →ₜ+ K := (liftBundle f).1
+    [T2Space K] (f : G →ₜ+ K) : AddBohrCompactification G →ₜ+ K := (liftBundle f).val
 
 @[simp] theorem lift_of {K : Type*} [AddGroup K] [TopologicalSpace K] [IsTopologicalAddGroup K]
-    [CompactSpace K] [T2Space K] (f : G →ₜ+ K) (g : G) : lift f (of G g) = f g := (liftBundle f).2 g
+    [CompactSpace K] [T2Space K] (f : G →ₜ+ K) (g : G) : lift f (of G g) = f g :=
+      (liftBundle f).property g
 
 variable (G) [IsTopologicalAddGroup G] [T2Space G] in
 /-- For a Hausdorff commutative topological additive group `G`, `of G` embeds iff `G` is
@@ -252,11 +253,11 @@ private def liftBundle (f : G →ₜ* K) :
   have _ : IsRaikovComplete H := .of_compactSpace H
   let f₀ : G →ₜ* H := ⟨⟨⟨fun g ↦ ⟨f g, Subgroup.le_topologicalClosure _ ⟨g, rfl⟩⟩,
     Subtype.ext (map_one f)⟩, fun x y ↦ Subtype.ext (map_mul f x y)⟩, f.continuous.subtype_mk _⟩
-  let gHom := (ContinuousMonoidHom.toContinuousMonoidHom (comfortRossEquiv H).symm).comp
+  let gHom := (ContinuousMonoidHom.ofClass (comfortRossEquiv H).symm).comp
     (PointwiseCharacterGroup.precomp (PointwiseCharacterGroup.precomp f₀))
-  ⟨(⟨H.subtype, continuous_subtype_val⟩ : H →ₜ* K).comp (RaikovCompletion.extend gHom), fun g ↦ by
+  ⟨(⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* K).comp (RaikovCompletion.extend gHom), fun g ↦ by
     change (RaikovCompletion.extend gHom
-      (RaikovCompletion.coeHom _ (evalCharacterHom G g))).1 = f g
+      (RaikovCompletion.coeHom _ (evalCharacterHom G g))).val = f g
     rw [RaikovCompletion.extend_coeHom]
     let w := PointwiseCharacterGroup.precomp (PointwiseCharacterGroup.precomp f₀)
       (evalCharacterHom G g)
@@ -267,11 +268,11 @@ private def liftBundle (f : G →ₜ* K) :
 
 /-- Universal lift of a continuous homomorphism `f : G →ₜ* K` into an arbitrary (not necessarily
 commutative) compact Hausdorff topological group `K`. -/
-@[to_additive existing] def lift (f : G →ₜ* K) : BohrCompactification G →ₜ* K := (liftBundle f).1
+@[to_additive existing] def lift (f : G →ₜ* K) : BohrCompactification G →ₜ* K := (liftBundle f).val
 
 /-- Evaluating `BohrCompactification.lift f` on `of G g` recovers `f g`. -/
 @[to_additive existing (attr := simp)]
-theorem lift_of (f : G →ₜ* K) (g : G) : lift f (of G g) = f g := (liftBundle f).2 g
+theorem lift_of (f : G →ₜ* K) (g : G) : lift f (of G g) = f g := (liftBundle f).property g
 
 @[to_additive (attr := simp)]
 theorem lift_comp_of (f : G →ₜ* K) : (lift f).comp (of G) = f := ContinuousMonoidHom.ext (lift_of f)
@@ -326,18 +327,20 @@ theorem map_of (f : G →ₜ* H) (g : G) : map f (of G g) = of H (f g) := lift_o
 @[to_additive /-- Functorial isomorphism
 `AddBohrCompactification G ≃ₜ+ AddBohrCompactification H` induced by `e`. -/]
 def congr (e : G ≃ₜ* H) : BohrCompactification G ≃ₜ* BohrCompactification H where
-  toFun := map (e : G →ₜ* H); invFun := map (e.symm : H →ₜ* G)
-  left_inv x := DFunLike.congr_fun (hom_ext (φ := (map (e.symm : H →ₜ* G)).comp (map (e : G →ₜ* H)))
-    (ψ := .id _) (ContinuousMonoidHom.ext fun g ↦ by simp)) x
+  toFun := map e.toContinuousMonoidHom; invFun := map e.symm.toContinuousMonoidHom
+  left_inv x := DFunLike.congr_fun
+    (hom_ext (φ := (map e.symm.toContinuousMonoidHom).comp (map e.toContinuousMonoidHom))
+      (ψ := .id _) (ContinuousMonoidHom.ext fun g ↦ by simp)) x
   right_inv y := DFunLike.congr_fun
-    (hom_ext (φ := (map (e : G →ₜ* H)).comp (map (e.symm : H →ₜ* G)))
+    (hom_ext (φ := (map e.toContinuousMonoidHom).comp (map e.symm.toContinuousMonoidHom))
       (ψ := .id _) (ContinuousMonoidHom.ext fun h ↦ by simp)) y
-  map_mul' := map_mul (map (e : G →ₜ* H))
-  continuous_toFun := (map (e : G →ₜ* H)).continuous
-  continuous_invFun := (map (e.symm : H →ₜ* G)).continuous
+  map_mul' := map_mul (map e.toContinuousMonoidHom)
+  continuous_toFun := (map e.toContinuousMonoidHom).continuous
+  continuous_invFun := (map e.symm.toContinuousMonoidHom).continuous
 
 @[to_additive (attr := simp)]
-theorem congr_of (e : G ≃ₜ* H) (g : G) : congr e (of G g) = of H (e g) := map_of (e : G →ₜ* H) g
+theorem congr_of (e : G ≃ₜ* H) (g : G) : congr e (of G g) = of H (e g) :=
+  map_of e.toContinuousMonoidHom g
 
 /-- Canonical topological group isomorphism between `BohrCompactification (Multiplicative A)` and
 `Multiplicative (AddBohrCompactification A)`. -/
@@ -542,8 +545,8 @@ def charEquiv (G : Type*) [AddCommGroup G] [TopologicalSpace G] :
   let e := BohrCompactification.multiplicativeEquiv G
   let eDual : PontryaginDual (Multiplicative (AddBohrCompactification G)) ≃*
       PontryaginDual (BohrCompactification (Multiplicative G)) :=
-    { toFun := PontryaginDual.map (e : BohrCompactification (Multiplicative G) →ₜ* _)
-      invFun := PontryaginDual.map (e.symm : _ →ₜ* BohrCompactification (Multiplicative G))
+    { toFun := PontryaginDual.map e.toContinuousMonoidHom
+      invFun := PontryaginDual.map e.symm.toContinuousMonoidHom
       left_inv := fun _ ↦ PontryaginDual.ext fun _ ↦ by simp
       right_inv := fun _ ↦ PontryaginDual.ext fun _ ↦ by simp
       map_mul' := map_mul _ }
@@ -653,7 +656,7 @@ def ofCompactContinuous : C(K, ℝ) ≃ₐ[ℝ] UCB K where
   invFun f := (f : K →ᵇ ℝ).toContinuousMap
   left_inv _ := ContinuousMap.ext fun _ ↦ rfl
   right_inv _ := Subtype.ext (BoundedContinuousFunction.ext fun _ ↦ rfl)
-  map_mul' _ _ := rfl; map_add' _ _ := rfl; commutes' _ := rfl
+  map_mul' _ _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 @[simp] theorem ofCompactContinuous_apply (h : C(K, ℝ)) (z : K) :
     (ofCompactContinuous h : K →ᵇ ℝ) z = h z := (rfl)
@@ -713,7 +716,7 @@ def compAddDenseHom {G K : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologic
     [IsTopologicalAddGroup G] [AddGroup K] [TopologicalSpace K] [IsTopologicalAddGroup K]
     [CompactSpace K] (τ : G →ₜ+ K) (h : C(K, ℝ)) (x : Multiplicative G) :
     (compAddDenseHom τ h : Multiplicative G →ᵇ ℝ) x = h (τ x.toAdd) := by
-  simp [compAddDenseHom, ContinuousAddMonoidHom.toMultiplicativeHom]
+  simp [compAddDenseHom, ContinuousAddMonoidHom.toMultiplicativeHom]; rfl
 end TauCeti.UCB
 
 namespace TauCeti.Mean
@@ -728,7 +731,7 @@ left-invariant mean on `UCB K` coincides with integration against `TauCeti.haarP
 theorem IsLeftInvariant.eq_integral_haarProb {m : Mean K} (hm : m.IsLeftInvariant) :
     m = Mean.integral (haarProb K) := by
   let L : C(K, ℝ) →ₗ[ℝ] ℝ :=
-    m.toPositiveLinearMap.toLinearMap.comp UCB.ofCompactContinuous.toLinearEquiv.toLinearMap
+    m.toPositiveLinearMap.toLinearMap.comp (UCB.ofCompactContinuous (K := K)).toLinearMap
   obtain ⟨μ, hreg, hμ⟩ := LinearMap.exists_regular_integral_eq L
     fun h hh ↦ map_nonneg m (UCB.le_def.mpr fun z ↦ hh z)
   have _ : μ.Regular := hreg
@@ -752,7 +755,7 @@ theorem IsLeftInvariant.eq_integral_haarProb {m : Mean K} (hm : m.IsLeftInvarian
   refine Mean.ext fun φ ↦ ?_
   have hφ := hμ (UCB.ofCompactContinuous.symm φ)
   have hlhs : L (UCB.ofCompactContinuous.symm φ) = m φ := by
-    simp [L, UCB.ofCompactContinuous.apply_symm_apply]
+    simp [L]
   rw [← hlhs, ← hφ, hμ_eq, Mean.integral_apply]; rfl
 
 variable (K) in
@@ -1001,12 +1004,12 @@ theorem not_injective_of_indiscrete_zmod_two : ¬ Injective (@of (ZMod 2) _ ⊤)
   have heval : TopologicalAddGroup.evalAddCharacterHom (ZMod 2) 1 =
       TopologicalAddGroup.evalAddCharacterHom (ZMod 2) 0 := by
     refine Subtype.ext <| PointwiseContinuousMap.ext fun χ ↦ ?_
-    change χ.1 1 = χ.1 0; by_contra hne
+    change χ.val 1 = χ.val 0; by_contra hne
     obtain ⟨U, _, hU, _, h1, h0, hdisj⟩ := t2_separation hne
-    rcases (TopologicalSpace.isOpen_top_iff (χ.1 ⁻¹' U)).mp (hU.preimage χ.1.continuous) with
+    rcases (TopologicalSpace.isOpen_top_iff (χ.val ⁻¹' U)).mp (hU.preimage χ.val.continuous) with
       heq | heq
-    · have h1' : (1 : ZMod 2) ∈ χ.1 ⁻¹' U := h1; rw [heq] at h1'; exact h1'
-    · exact Set.disjoint_left.mp hdisj (show (0 : ZMod 2) ∈ χ.1 ⁻¹' U from heq.symm ▸ trivial) h0
+    · have h1' : (1 : ZMod 2) ∈ χ.val ⁻¹' U := h1; rw [heq] at h1'; exact h1'
+    · exact Set.disjoint_left.mp hdisj (show (0 : ZMod 2) ∈ χ.val ⁻¹' U from heq.symm ▸ trivial) h0
   exact one_ne_zero (hinj (congrArg (AddRaikovCompletion.coeHom _) heval))
 end AddBohrCompactification
 end

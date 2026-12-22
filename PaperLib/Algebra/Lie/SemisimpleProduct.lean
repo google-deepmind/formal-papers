@@ -4,13 +4,16 @@ public import Mathlib.Algebra.DirectSum.Basic
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Algebra.Lie.Killing
 public import Mathlib.Algebra.Lie.Prod
-public import TauCeti.Algebra.Lie.Pi
+public import TauCeti.Algebra.Lie.Pi.Basic
+public import TauCeti.Algebra.Lie.Pi.Ideals
+public import TauCeti.Algebra.Lie.Pi.Subdirect
 
 import Mathlib.Algebra.DirectSum.Module
 import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.GeneralLinear.Radical
 import TauCeti.Algebra.Lie.Killing.Prod
 import TauCeti.Algebra.Lie.Sl2.Basic
+public import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Semisimple Lie Algebras as Finite Products of Simple Ideals
@@ -45,7 +48,7 @@ and a `Fin m`-indexed decomposition `LieAlgebra.IsSemisimple.exists_equivPi_isSi
   `LieAlgebra.IsSemisimple.finiteDimensional_of_isAtom`,
   `LieAlgebra.IsSemisimple.isKilling_of_isAtom`: simplicity, finite-dimensionality, Killing
   nondegeneracy, and perfectness of simple ideals of a semisimple Lie algebra.
-* `LieIdeal.lie_eq_zero_of_disjoint`, `LieIdeal.lie_eq_zero_of_isAtom_ne`: disjoint (in particular,
+* `LieIdeal.lie_eq_zero_of_isAtom_ne`: disjoint (in particular,
   distinct atomic) Lie ideals commute.
 * `LieAlgebra.IsSemisimple.instFiniteSimpleIdeals`,
   `LieAlgebra.IsSemisimple.isInternal_simpleIdeals`,
@@ -57,6 +60,11 @@ and a `Fin m`-indexed decomposition `LieAlgebra.IsSemisimple.exists_equivPi_isSi
   `LieAlgebra.not_isSimple_sl_fin_two_prod`, `LieAlgebra.card_simpleIdeals_sl_fin_two_prod`,
   `LieAlgebra.not_isSemisimple_gl_fin_two`, `LieAlgebra.not_isKilling_gl_fin_two`: non-vacuity
   and sharpness witnesses on `sl₂(ℚ)`, `sl₂(ℚ) × sl₂(ℚ)`, and `gl₂(ℚ)`.
+
+## References
+
+* Arezoo Zohrabi, Pasha Zusmanovich, *A $\delta$-first Whitehead Lemma*, arXiv:2211.06645 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -432,13 +440,6 @@ section DisjointIdeals
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
-/-- Elements of disjoint Lie ideals have zero Lie bracket. -/
-theorem LieIdeal.lie_eq_zero_of_disjoint {I J : LieIdeal R L} (hIJ : Disjoint I J)
-    {x y : L} (hx : x ∈ I) (hy : y ∈ J) :
-    ⁅x, y⁆ = 0 := by
-  have hmem : ⁅x, y⁆ ∈ I ⊓ J := ⟨lie_mem_left R L I x y hx, lie_mem_right R L J x y hy⟩
-  exact (LieSubmodule.mem_bot _).mp (hIJ.le_bot hmem)
-
 /-- Elements of distinct atomic Lie ideals have zero Lie bracket. -/
 theorem LieIdeal.lie_eq_zero_of_isAtom_ne {I J : LieIdeal R L} (hI : IsAtom I) (hJ : IsAtom J)
     (hne : I ≠ J) {x y : L} (hx : x ∈ I) (hy : y ∈ J) :
@@ -456,7 +457,7 @@ variable (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] [IsSemisimple R
 /-- In a semisimple Lie algebra, the family of underlying submodules of all simple (atomic) ideals
 forms an internal direct sum. -/
 theorem isInternal_simpleIdeals [DecidableEq {I : LieIdeal R L // IsAtom I}] :
-    DirectSum.IsInternal (fun I : {I : LieIdeal R L // IsAtom I} ↦ I.1.toSubmodule) := by
+    DirectSum.IsInternal (fun I : {I : LieIdeal R L // IsAtom I} ↦ I.val.toSubmodule) := by
   refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ ?_
   · rw [LieSubmodule.iSupIndep_toSubmodule]
     exact (sSupIndep_iff {I : LieIdeal R L | IsAtom I}).mp
@@ -482,7 +483,7 @@ variable (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
   [IsNoetherian R L] [IsSemisimple R L]
 
 private noncomputable def sumSimpleIdealsHom :
-    (∀ I : {I : LieIdeal R L // IsAtom I}, I.1) →ₗ⁅R⁆ L :=
+    (∀ I : {I : LieIdeal R L // IsAtom I}, I.val) →ₗ⁅R⁆ L :=
   let _ : Fintype {I : LieIdeal R L // IsAtom I} := Fintype.ofFinite _
   { toFun := fun f ↦ ∑ I, (f I : L)
     map_add' := fun f g ↦ by simp [Finset.sum_add_distrib]
@@ -494,8 +495,9 @@ private noncomputable def sumSimpleIdealsHom :
       rw [Finset.sum_eq_single I]
       · rfl
       · intro J _ hJI
-        exact LieIdeal.lie_eq_zero_of_isAtom_ne I.2 J.2 (fun h ↦ hJI (Subtype.ext h).symm)
-          (f I).2 (g J).2
+        exact LieIdeal.lie_eq_zero_of_isAtom_ne I.property J.property (fun h ↦
+          hJI (Subtype.ext h).symm)
+          (f I).property (g J).property
       · intro hI
         exact absurd (Finset.mem_univ I) hI }
 
@@ -504,22 +506,22 @@ private theorem bijective_sumSimpleIdealsHom :
   classical
   let S := {I : LieIdeal R L // IsAtom I}
   let _ : Fintype S := Fintype.ofFinite S
-  have hInt : DirectSum.IsInternal (fun I : S ↦ I.1.toSubmodule) :=
+  have hInt : DirectSum.IsInternal (fun I : S ↦ I.val.toSubmodule) :=
     isInternal_simpleIdeals R L
-  let M : S → Type _ := fun I ↦ ↥I.1.toSubmodule
+  let M : S → Type _ := fun I ↦ ↥I.val.toSubmodule
   let eDF : (⨁ I : S, M I) ≃ₗ[R] (∀ I : S, M I) :=
     DirectSum.linearEquivFunOnFintype R S M
-  let eSub : (∀ I : S, I.1) ≃ (∀ I : S, M I) :=
-    { toFun := fun f I ↦ ⟨(f I : L), (f I).2⟩
-      invFun := fun g I ↦ ⟨(g I : L), (g I).2⟩
+  let eSub : (∀ I : S, I.val) ≃ (∀ I : S, M I) :=
+    { toFun := fun f I ↦ ⟨(f I : L), (f I).property⟩
+      invFun := fun g I ↦ ⟨(g I : L), (g I).property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hcomp :
-      (sumSimpleIdealsHom R L : (∀ I : S, I.1) → L) =
-        (DirectSum.coeLinearMap fun I : S ↦ I.1.toSubmodule) ∘ eDF.symm ∘ eSub := by
+      (sumSimpleIdealsHom R L : (∀ I : S, I.val) → L) =
+        (DirectSum.coeLinearMap fun I : S ↦ I.val.toSubmodule) ∘ eDF.symm ∘ eSub := by
     funext f
     change ∑ I : S, (f I : L) =
-      DirectSum.coeLinearMap (fun I : S ↦ I.1.toSubmodule) (eDF.symm (eSub f))
+      DirectSum.coeLinearMap (fun I : S ↦ I.val.toSubmodule) (eDF.symm (eSub f))
     have hg : eSub f = ∑ I : S, Pi.single (M := M) I (eSub f I) :=
       (Finset.univ_sum_single (eSub f)).symm
     conv_rhs => rw [hg]
@@ -535,13 +537,13 @@ private theorem bijective_sumSimpleIdealsHom :
 /-- The canonical Lie algebra isomorphism from a Noetherian (in particular, finite-dimensional)
 semisimple Lie algebra to the product of its simple ideals. -/
 noncomputable def equivPiSimpleIdeals :
-    L ≃ₗ⁅R⁆ (∀ I : {I : LieIdeal R L // IsAtom I}, I.1) :=
+    L ≃ₗ⁅R⁆ (∀ I : {I : LieIdeal R L // IsAtom I}, I.val) :=
   (LieEquiv.ofBijective (sumSimpleIdealsHom R L) (bijective_sumSimpleIdealsHom R L)).symm
 
 /-- The inverse of `equivPiSimpleIdeals` sums the components in `L`. -/
 @[simp, grind =]
 theorem equivPiSimpleIdeals_symm_apply [Fintype {I : LieIdeal R L // IsAtom I}]
-    (f : ∀ I : {I : LieIdeal R L // IsAtom I}, I.1) :
+    (f : ∀ I : {I : LieIdeal R L // IsAtom I}, I.val) :
     (equivPiSimpleIdeals R L).symm f = ∑ I, (f I : L) := by
   change (sumSimpleIdealsHom R L) f = ∑ I, (f I : L)
   dsimp only [sumSimpleIdealsHom, LieHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
@@ -550,7 +552,7 @@ theorem equivPiSimpleIdeals_symm_apply [Fintype {I : LieIdeal R L // IsAtom I}]
 /-- Characterization of `equivPiSimpleIdeals`: `equivPiSimpleIdeals R L x = f` iff the components
 of `f` sum to `x` in `L`. -/
 theorem equivPiSimpleIdeals_apply_eq_iff [Fintype {I : LieIdeal R L // IsAtom I}]
-    (x : L) (f : ∀ I : {I : LieIdeal R L // IsAtom I}, I.1) :
+    (x : L) (f : ∀ I : {I : LieIdeal R L // IsAtom I}, I.val) :
     equivPiSimpleIdeals R L x = f ↔ ∑ I, (f I : L) = x := by
   rw [← LieEquiv.eq_symm_apply, equivPiSimpleIdeals_symm_apply, eq_comm]
 
@@ -558,7 +560,7 @@ theorem equivPiSimpleIdeals_apply_eq_iff [Fintype {I : LieIdeal R L // IsAtom I}
 embedded element of that simple ideal. -/
 @[simp, grind =]
 theorem equivPiSimpleIdeals_symm_single [DecidableEq {I : LieIdeal R L // IsAtom I}]
-    (I : {I : LieIdeal R L // IsAtom I}) (x : I.1) :
+    (I : {I : LieIdeal R L // IsAtom I}) (x : I.val) :
     (equivPiSimpleIdeals R L).symm (Pi.single I x) = (x : L) := by
   let _ : Fintype {I : LieIdeal R L // IsAtom I} := Fintype.ofFinite _
   rw [equivPiSimpleIdeals_symm_apply, Finset.sum_eq_single I]
@@ -571,10 +573,10 @@ theorem equivPiSimpleIdeals_symm_single [DecidableEq {I : LieIdeal R L // IsAtom
 /-- Every element of a simple ideal `I` projects to itself in the `I`-coordinate under
 `equivPiSimpleIdeals`. -/
 @[simp, grind =]
-theorem equivPiSimpleIdeals_apply_self (I : {I : LieIdeal R L // IsAtom I}) (x : I.1) :
+theorem equivPiSimpleIdeals_apply_self (I : {I : LieIdeal R L // IsAtom I}) (x : I.val) :
     equivPiSimpleIdeals R L (x : L) I = x := by
   classical
-  have h := congrArg (fun f : ∀ J : {J : LieIdeal R L // IsAtom J}, J.1 ↦ f I)
+  have h := congrArg (fun f : ∀ J : {J : LieIdeal R L // IsAtom J}, J.val ↦ f I)
     ((equivPiSimpleIdeals R L).apply_symm_apply (Pi.single I x))
   rw [equivPiSimpleIdeals_symm_single, Pi.single_eq_same] at h
   exact h
@@ -582,10 +584,10 @@ theorem equivPiSimpleIdeals_apply_self (I : {I : LieIdeal R L // IsAtom I}) (x :
 /-- Every element of a simple ideal `I` projects to `0` in every distinct simple ideal `J ≠ I`. -/
 @[simp, grind =]
 theorem equivPiSimpleIdeals_apply_ne {I J : {I : LieIdeal R L // IsAtom I}}
-    (hIJ : I ≠ J) (x : I.1) :
+    (hIJ : I ≠ J) (x : I.val) :
     equivPiSimpleIdeals R L (x : L) J = 0 := by
   classical
-  have h := congrArg (fun f : ∀ K : {K : LieIdeal R L // IsAtom K}, K.1 ↦ f J)
+  have h := congrArg (fun f : ∀ K : {K : LieIdeal R L // IsAtom K}, K.val ↦ f J)
     ((equivPiSimpleIdeals R L).apply_symm_apply (Pi.single I x))
   rw [equivPiSimpleIdeals_symm_single, Pi.single_eq_of_ne hIJ.symm] at h
   exact h
@@ -593,7 +595,7 @@ theorem equivPiSimpleIdeals_apply_ne {I J : {I : LieIdeal R L // IsAtom I}}
 /-- Under `equivPiSimpleIdeals`, an element of a simple ideal `I` maps to the corresponding
 single-coordinate tuple. -/
 theorem equivPiSimpleIdeals_apply_coe [DecidableEq {I : LieIdeal R L // IsAtom I}]
-    (I : {I : LieIdeal R L // IsAtom I}) (x : I.1) :
+    (I : {I : LieIdeal R L // IsAtom I}) (x : I.val) :
     equivPiSimpleIdeals R L (x : L) = Pi.single I x := by
   ext J
   by_cases hJI : J = I
@@ -611,8 +613,8 @@ theorem sum_equivPiSimpleIdeals [Fintype {I : LieIdeal R L // IsAtom I}] (x : L)
 inclusion into the product. -/
 theorem equivPiSimpleIdeals_comp_incl [DecidableEq {I : LieIdeal R L // IsAtom I}]
     (I : {I : LieIdeal R L // IsAtom I}) :
-    (equivPiSimpleIdeals R L).toLieHom.comp I.1.incl =
-      LieHom.single R (fun J : {J : LieIdeal R L // IsAtom J} ↦ ↥J.1) I := by
+    (equivPiSimpleIdeals R L).toLieHom.comp I.val.incl =
+      LieHom.single R (fun J : {J : LieIdeal R L // IsAtom J} ↦ ↥J.val) I := by
   ext x
   simp [LieHom.single_apply, equivPiSimpleIdeals_apply_coe]
 
@@ -621,14 +623,14 @@ ideal inclusion into `L`. -/
 theorem equivPiSimpleIdeals_symm_comp_single [DecidableEq {I : LieIdeal R L // IsAtom I}]
     (I : {I : LieIdeal R L // IsAtom I}) :
     (equivPiSimpleIdeals R L).symm.toLieHom.comp
-        (LieHom.single R (fun J : {J : LieIdeal R L // IsAtom J} ↦ ↥J.1) I) =
-      I.1.incl := by
+        (LieHom.single R (fun J : {J : LieIdeal R L // IsAtom J} ↦ ↥J.val) I) =
+      I.val.incl := by
   ext x
   simp [LieHom.single_apply]
 
 /-- The canonical Lie algebra projection from a Noetherian semisimple Lie algebra onto one of its
 simple ideals. -/
-noncomputable def projSimpleIdeal (I : {I : LieIdeal R L // IsAtom I}) : L →ₗ⁅R⁆ I.1 :=
+noncomputable def projSimpleIdeal (I : {I : LieIdeal R L // IsAtom I}) : L →ₗ⁅R⁆ I.val :=
   (LieHom.proj I).comp (equivPiSimpleIdeals R L).toLieHom
 
 /-- Definitional characterization of `projSimpleIdeal`. -/
@@ -643,13 +645,13 @@ theorem projSimpleIdeal_apply (I : {I : LieIdeal R L // IsAtom I}) (x : L) :
 
 @[simp, grind =]
 theorem projSimpleIdeal_comp_incl_self (I : {I : LieIdeal R L // IsAtom I}) :
-    (projSimpleIdeal R L I).comp I.1.incl = LieHom.id := by
+    (projSimpleIdeal R L I).comp I.val.incl = LieHom.id := by
   ext x
   simp
 
 @[simp, grind =]
 theorem projSimpleIdeal_comp_incl_ne {I J : {I : LieIdeal R L // IsAtom I}} (hIJ : I ≠ J) :
-    (projSimpleIdeal R L J).comp I.1.incl = 0 := by
+    (projSimpleIdeal R L J).comp I.val.incl = 0 := by
   ext x
   simp [equivPiSimpleIdeals_apply_ne R L hIJ]
 
@@ -672,10 +674,10 @@ theorem exists_equivPi_isSimple :
       Nonempty (L ≃ₗ⁅R⁆ (∀ i : Fin m, S i)) := by
   let m := Nat.card {I : LieIdeal R L // IsAtom I}
   let eFin : Fin m ≃ {I : LieIdeal R L // IsAtom I} := (Finite.equivFin _).symm
-  refine ⟨m, fun i ↦ (eFin i).1, fun i ↦ (eFin i).2,
-    fun i ↦ isSimple_of_isAtom (eFin i).1 (eFin i).2,
+  refine ⟨m, fun i ↦ (eFin i).val, fun i ↦ (eFin i).property,
+    fun i ↦ isSimple_of_isAtom (eFin i).val (eFin i).property,
     ⟨(equivPiSimpleIdeals R L).trans
-      (LieEquiv.piCongrLeft R (fun I : {I : LieIdeal R L // IsAtom I} ↦ ↥I.1) eFin).symm⟩⟩
+      (LieEquiv.piCongrLeft R (fun I : {I : LieIdeal R L // IsAtom I} ↦ ↥I.val) eFin).symm⟩⟩
 
 end ProductIso
 
@@ -707,7 +709,7 @@ theorem isSimple_sl_fin_two : IsSimple ℚ (SpecialLinear.sl (Fin 2) ℚ) where
         obtain ⟨X, r, rfl⟩ :=
           TauCeti.exists_sl_add_smul_one_eq (R := ℚ) (n := Fin 2)
             (fun _ ↦ isUnit_iff_ne_zero.mpr (by norm_num)) A
-        refine ⟨⟨⁅X, (y : SpecialLinear.sl (Fin 2) ℚ)⁆, J.lie_mem y.2⟩, ?_⟩
+        refine ⟨⟨⁅X, (y : SpecialLinear.sl (Fin 2) ℚ)⁆, J.lie_mem y.property⟩, ?_⟩
         simp [f, LieRing.of_associative_ring_bracket, add_mul, mul_add]
       have hx_not_center :
           (x : Matrix (Fin 2) (Fin 2) ℚ) ∉ center ℚ (Matrix (Fin 2) (Fin 2) ℚ) := by
@@ -717,7 +719,7 @@ theorem isSimple_sl_fin_two : IsSimple ℚ (SpecialLinear.sl (Fin 2) ℚ) where
             (derivedSeries ℚ (Matrix (Fin 2) (Fin 2) ℚ) 1).toSubmodule := by
           rw [TauCeti.derivedSeries_one_eq_slIdeal ℚ (Fin 2), LieSubmodule.mem_toSubmodule,
             TauCeti.mem_slIdeal_iff]
-          exact x.2
+          exact x.property
         have hz : (x : Matrix (Fin 2) (Fin 2) ℚ) = 0 :=
           (TauCeti.isCompl_center_derivedSeries_one_matrix ℚ (Fin 2)).disjoint.le_bot ⟨hc, hder⟩
         exact hx0 (Subtype.ext hz)
@@ -728,11 +730,11 @@ theorem isSimple_sl_fin_two : IsSimple ℚ (SpecialLinear.sl (Fin 2) ℚ) where
       rw [eq_top_iff]
       intro y _
       have hy_mem : (y : Matrix (Fin 2) (Fin 2) ℚ) ∈ f.idealRange :=
-        hsl_le ((TauCeti.mem_slIdeal_iff (R := ℚ) (n := Fin 2)).mpr y.2)
+        hsl_le ((TauCeti.mem_slIdeal_iff (R := ℚ) (n := Fin 2)).mpr y.property)
       rw [← LieIdeal.mem_toLieSubalgebra, hIde.eq] at hy_mem
       obtain ⟨z, hz⟩ := hy_mem
-      have hyz : (z.1 : SpecialLinear.sl (Fin 2) ℚ) = y := Subtype.ext hz
-      exact hyz ▸ z.2
+      have hyz : (z.val : SpecialLinear.sl (Fin 2) ℚ) = y := Subtype.ext hz
+      exact hyz ▸ z.property
   non_abelian h := by
     have ht := TauCeti.isSl2Triple_single (R := ℚ) (n := Fin 2) (i := (0 : Fin 2)) (j := 1)
       (by decide)
@@ -871,10 +873,10 @@ theorem card_simpleIdeals_sl_fin_two_prod :
     exact hJ.1 hbot
   let e : Bool ≃ {I : LieIdeal ℚ (L × L) // IsAtom I} :=
     { toFun := fun b ↦ if b then ⟨I₁, hI₁⟩ else ⟨I₂, hI₂⟩
-      invFun := fun I ↦ decide (I.1 = I₁)
+      invFun := fun I ↦ decide (I.val = I₁)
       left_inv := fun b ↦ by cases b <;> simp [hne.symm]
       right_inv := fun I ↦ by
-        rcases hmem_pair I.1 I.2 with h1 | h2
+        rcases hmem_pair I.val I.property with h1 | h2
         · apply Subtype.ext; simp [h1]
         · apply Subtype.ext; simp [h2, hne.symm] }
   rw [← Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_bool]

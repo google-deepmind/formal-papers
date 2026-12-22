@@ -408,7 +408,7 @@ theorem HasLaw.measureReal_eq_zero_le_exp_of_binomial (hX : HasLaw X Bin(n, p) P
       binomial_real_zero n p]
   refine (pow_le_pow_left₀ (sub_nonneg.mpr (unitInterval.le_one p))
     (Real.one_sub_le_exp_neg (p : ℝ)) n).trans_eq ?_
-  rw [← Real.exp_nat_mul]; congr 1; ring
+  rw [← exp_natCast_mul]; congr 1; ring
 
 /-- Real nonpositivity zero-count boundary bound for `HasLaw X Bin(n, p) P`. -/
 theorem HasLaw.measureReal_le_zero_le_exp_of_binomial (hX : HasLaw X Bin(n, p) P) :
@@ -855,7 +855,7 @@ theorem exists_nontrivial_penrose_chernoff_witness :
     have hsq := sq_lt_sq' (by linarith [Real.exp_pos (-1 / 2 : ℝ)])
       (by linarith [Real.add_one_lt_exp (by norm_num : (-1 / 2 : ℝ) ≠ 0)] :
         (1 / 2 : ℝ) < Real.exp (-1 / 2 : ℝ))
-    rw [← Real.exp_nat_mul] at hsq; norm_num at hsq; exact hsq
+    rw [← exp_natCast_mul] at hsq; norm_num at hsq; exact hsq
   exact ⟨p, inferInstance, inferInstance,
     one_lt_binomialUpperRoot (by norm_num), binomialRate_binomialUpperRoot (by norm_num),
     ⟨binomialLowerRoot_pos (by norm_num) (by norm_num),

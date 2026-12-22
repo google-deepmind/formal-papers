@@ -327,7 +327,7 @@ theorem waveFundSolMeasure_def (r : ℝ) :
 private theorem measurable_scaleUnitSphere (r : ℝ) :
     Measurable fun u : _root_.Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
       r • (u : EuclideanSpace ℝ (Fin 3)) :=
-  ((continuous_const_smul r).comp continuous_subtype_val).measurable
+  ((continuous_const_smul r).comp continuous_subtypeVal).measurable
 
 /-- For `r ≤ 0`, `waveFundSolMeasure r` is the zero measure. -/
 theorem waveFundSolMeasure_of_nonpos {r : ℝ} (hr : r ≤ 0) : waveFundSolMeasure r = 0 := by
@@ -689,7 +689,7 @@ theorem integral_cexp_waveFundSolMeasure {t : ℝ} (ht : 0 ≤ t)
     have hmeas1 : AEMeasurable
         (fun u : _root_.Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
           ⟪ξ, (u : EuclideanSpace ℝ (Fin 3))⟫_ℝ) σ :=
-      (continuous_const.inner continuous_subtype_val).measurable.aemeasurable
+      (continuous_const.inner continuous_subtypeVal).measurable.aemeasurable
     have hmeas2 : AEMeasurable (fun x : ℝ ↦ ‖ξ‖ * (-1 + 2 * x))
         (TauCeti.Probability.uniformMeasure (0 : ℝ) 1) := by fun_prop
     have hsph :

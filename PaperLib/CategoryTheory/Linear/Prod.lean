@@ -314,7 +314,7 @@ object `X : C × D`, the endomorphism `R`-algebra `End X` is canonically isomorp
 `R`-algebra to `End X.1 × End X.2`. -/
 def prodEndAlgEquiv (X : C × D) : End X ≃ₐ[R] End X.1 × End X.2 where
   __ := prodEndRingEquiv X
-  commutes' r := by
+  map_smul' r u := by
     ext <;> simp
 
 /-- Explicit coordinate formula for `prodEndAlgEquiv R X`. -/
@@ -393,13 +393,7 @@ def prodSelfEndAlgEquiv :
       nth_rw 1 [← mul_one (v.asHom.2.hom 1), ← smul_eq_mul, u.asHom.2.hom.map_smul, smul_eq_mul,
         mul_comm]
   map_add' _ _ := rfl
-  commutes' r := by
-    rw [End.algebraMap_asHom]
-    ext
-    · change (r • LinearMap.id : R →ₗ[R] R) 1 = r
-      simp
-    · change (r • LinearMap.id : R →ₗ[R] R) 1 = r
-      simp
+  map_smul' _ _ := rfl
 
 /-- Explicit coordinate evaluation formula for `ModuleCat.prodSelfEndAlgEquiv R`. -/
 theorem prodSelfEndAlgEquiv_def (u : End (ModuleCat.of R R, ModuleCat.of R R)) :

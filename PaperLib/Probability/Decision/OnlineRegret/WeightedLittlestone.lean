@@ -13,7 +13,7 @@ import Mathlib.Tactic.Linarith
 
 This module develops real-valued weighted mistake trees and the $\alpha$-weighted (threshold)
 Littlestone dimension for classes of real-valued functions $F \subseteq \mathbb{R}^X$ and real
-matrices $A : X \times Y \to \mathbb{R}$. It proves path-realization equivalence, weight-bound
+matrices $A: X \times Y \to \mathbb{R}$. It proves path-realization equivalence, weight-bound
 and monotonicity properties, the exponential cardinality lower bound $2^d \le |F|$ for positive
 margins $\alpha > 0$, submatrix monotonicity, and the exact equivalence with classical binary
 Littlestone shattering for $\{-1, 1\}$-valued functions at $\alpha = 2$.
@@ -47,31 +47,36 @@ Littlestone shattering for $\{-1, 1\}$-valued functions at $\alpha = 2$.
 
 ## Source correspondence
 
-- Section `\label{sec:dec-weighted-littlestone}`, Definition
-  `\label{def:dec-weighted-mistake-tree}`: `ProbabilityTheory.WeightedMistakeTree`,
+- Section Definition
+: `ProbabilityTheory.WeightedMistakeTree`,
   `ProbabilityTheory.WeightedMistakeTree.queryAt`,
   `ProbabilityTheory.WeightedMistakeTree.weightAt`,
   `ProbabilityTheory.WeightedMistakeTree.toMistakeTree`,
   `ProbabilityTheory.WeightedMistakeTree.AlphaShatteredBy`,
   `ProbabilityTheory.HasWeightedLittlestoneDimGe`, `ProbabilityTheory.weightedLittlestoneDim`,
   `ProbabilityTheory.matrixWeightedLittlestoneDim`.
-- Proposition `\label{prop:dec-weighted-shattering}`:
+- Proposition:
   `ProbabilityTheory.WeightedMistakeTree.alphaShatteredBy_iff_forall_path`,
   `ProbabilityTheory.WeightedMistakeTree.AlphaShatteredBy.anti_alpha`,
   `ProbabilityTheory.WeightedMistakeTree.AlphaShatteredBy.abs_weight_le`,
   `ProbabilityTheory.HasWeightedLittlestoneDimGe.anti_depth`,
   `ProbabilityTheory.HasWeightedLittlestoneDimGe.anti_alpha`.
-- Theorem `\label{thm:dec-weighted-littlestone-card}`:
+- Theorem:
   `ProbabilityTheory.two_pow_le_ncard_of_alphaShatteredBy`,
   `ProbabilityTheory.two_pow_le_card_of_alphaShatteredBy`,
   `ProbabilityTheory.matrixWeightedLittlestoneDim_submatrix_le`,
   `ProbabilityTheory.hasWeightedLittlestoneDimGe_of_le_matrixWeightedLittlestoneDim`.
-- Theorem `\label{thm:dec-weighted-littlestone-bridge}`:
+- Theorem:
   `ProbabilityTheory.MistakeTree.toWeightedMistakeTree`,
   `ProbabilityTheory.MistakeTree.toWeightedMistakeTree_alphaShatteredBy_iff`,
   `ProbabilityTheory.hasWeightedLittlestoneDimGe_boolToSign_iff`,
   `ProbabilityTheory.exists_nontrivial_hasWeightedLittlestoneDimGe`,
   `ProbabilityTheory.exists_nontrivial_not_hasWeightedLittlestoneDimGe`.
+
+## References
+
+* Marcel K. Goh, Hamed Hatami, *Block complexity and idempotent Schur multipliers*,
+  arXiv:2506.21752 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -554,7 +559,7 @@ lemma weightedLittlestoneDim_le_iff {X : Type*} {F : Set (X → ℝ)} {α : ℝ}
   · have hemp : { k : ℕ | HasWeightedLittlestoneDimGe F α k } = ∅ := by
       ext k; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       intro hk; exact hne hk.nonempty
-    rw [weightedLittlestoneDim_def, hemp, csSup_empty]
+    rw [weightedLittlestoneDim_def, hemp, sSup_empty]
     exact ⟨fun _ h ↦ hne h.nonempty, fun _ ↦ Nat.zero_le d⟩
 
 /-- `ProbabilityTheory.weightedLittlestoneDim` is monotone with respect to class inclusion when
@@ -569,7 +574,7 @@ lemma weightedLittlestoneDim_mono_set {X : Type*} {F₁ F₂ : Set (X → ℝ)} 
   · have hemp : { d : ℕ | HasWeightedLittlestoneDimGe F₁ α d } = ∅ := by
       ext d; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       intro hd; exact hne hd.nonempty
-    rw [weightedLittlestoneDim_def, hemp, csSup_empty]
+    rw [weightedLittlestoneDim_def, hemp, sSup_empty]
     exact Nat.zero_le _
 
 /-- `ProbabilityTheory.weightedLittlestoneDim` is antitone in the margin parameter $\alpha$ when
@@ -584,7 +589,7 @@ lemma weightedLittlestoneDim_anti_alpha {X : Type*} {F : Set (X → ℝ)} {α₁
   · have hemp : { d : ℕ | HasWeightedLittlestoneDimGe F α₂ d } = ∅ := by
       ext d; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       intro hd; exact hne hd.nonempty
-    rw [weightedLittlestoneDim_def, hemp, csSup_empty]
+    rw [weightedLittlestoneDim_def, hemp, sSup_empty]
     exact Nat.zero_le _
 
 /-- Exponential upper bound $2^{\mathrm{WLdim}_\alpha(F)} \le |F|$ for a nonempty finite class
@@ -641,7 +646,7 @@ theorem matrixWeightedLittlestoneDim_submatrix_le {X Y X' Y' : Type*} [Finite Y]
         (Set.range fun y' x' ↦ (A.submatrix r c) x' y') α d } = ∅ := by
       ext d; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       intro hd; obtain ⟨_, y', _⟩ := hd.nonempty; exact hY' ⟨y'⟩
-    rw [matrixWeightedLittlestoneDim_def, weightedLittlestoneDim_def, hemp, csSup_empty]
+    rw [matrixWeightedLittlestoneDim_def, weightedLittlestoneDim_def, hemp, sSup_empty]
     exact Nat.zero_le _
 
 /-- Any depth $d \le \mathrm{WLdim}_\alpha(A)$ for a nonempty finite column index $Y$ and

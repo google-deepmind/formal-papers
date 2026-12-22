@@ -41,6 +41,11 @@ sub-Gaussian upper-tail bound for `TauCeti.Probability.hypergeometricMeasure`:
 - `TauCeti.Probability.exists_nontrivial_hypergeometric_hoeffding_witness`,
   `TauCeti.Probability.exists_hypergeometric_hoeffding_sharpness`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Anne-Marie George, *Hypergeometric Distribution Revisited: Tail Inequalities, Confidence
+  Bounds and Sample Sizes*, arXiv:2405.06722 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,7 +138,7 @@ private lemma chvatal_binomial_mgf_bound {p q : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
       ring
     rw [hs_eq, hlog_inv, Real.log_exp]
     ring
-  rw [show -s * (q * (n : ℝ)) = (n : ℝ) * (-s * q) by ring, Real.exp_nat_mul,
+  rw [show -s * (q * (n : ℝ)) = (n : ℝ) * (-s * q) by ring, Real.exp_natCast_mul,
     hbase, ← mul_pow, hstep]
 
 /-- **Chvátal's Kullback–Leibler upper-tail inequality for `hypergeometricMeasure`**: for
@@ -161,7 +166,7 @@ theorem hypergeometricMeasure_real_ge_le_exp_neg_mul_binaryKLDiv
   have hkl_eq : ((p / q) ^ q * ((1 - p) / (1 - q)) ^ (1 - q)) ^ n =
       Real.exp (-(n : ℝ) * InformationTheory.binaryKLDiv q p) := by
     rw [← InformationTheory.exp_neg_binaryKLDiv_eq_rpow ⟨hq0, hq1⟩ ⟨hp0, hp1⟩,
-      ← Real.exp_nat_mul]
+      ← Real.exp_natCast_mul]
     congr 1
     ring
   refine ⟨?_, ?_⟩

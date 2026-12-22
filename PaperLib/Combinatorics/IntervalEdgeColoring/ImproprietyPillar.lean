@@ -35,6 +35,9 @@ corollaries on canonical `SimpleGraph` carriers.
 
 * C. J. Casselgren and P. A. Petrosyan, *Improper interval edge colorings of graphs*,
   Discrete Applied Mathematics 305 (2021), 164--178, Theorem 1.
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -53,7 +56,7 @@ private lemma card_filter_color_le_two_top_fin_five
   let S : Finset (completeGraph (Fin 5)).edgeSet :=
     Finset.univ.filter fun e : (completeGraph (Fin 5)).edgeSet ↦ C e = c
   have hdisj : (S : Set (completeGraph (Fin 5)).edgeSet).PairwiseDisjoint
-      (fun e ↦ e.1.toFinset) := by
+      (fun e ↦ e.val.toFinset) := by
     intro e₁ he₁ e₂ he₂ hne
     dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
@@ -63,16 +66,16 @@ private lemma card_filter_color_le_two_top_fin_five
     have hadj : (completeGraph (Fin 5)).lineGraph.Adj e₁ e₂ :=
       lineGraph_adj_iff_exists.mpr ⟨hne, v, Sym2.mem_toFinset.mp hv₁, Sym2.mem_toFinset.mp hv₂⟩
     exact hC hadj (h₁.trans h₂.symm)
-  have hcard2 : ∀ e ∈ S, e.1.toFinset.card = 2 := by
+  have hcard2 : ∀ e ∈ S, e.val.toFinset.card = 2 := by
     intro e _
     rcases e with ⟨s, hs⟩
     induction s using Sym2.ind with | _ a b =>
     have hne : a ≠ b := (completeGraph (Fin 5)).ne_of_adj hs
     rw [Sym2.toFinset_mk_eq, Finset.card_pair hne]
-  have hbi : (S.biUnion fun e ↦ e.1.toFinset).card = 2 * S.card := by
+  have hbi : (S.biUnion fun e ↦ e.val.toFinset).card = 2 * S.card := by
     rw [Finset.card_biUnion (fun x hx y hy hxy ↦ hdisj hx hy hxy)]
     rw [Finset.sum_congr rfl hcard2, Finset.sum_const, smul_eq_mul, mul_comm]
-  have hle5 : (S.biUnion fun e ↦ e.1.toFinset).card ≤ 5 :=
+  have hle5 : (S.biUnion fun e ↦ e.val.toFinset).card ≤ 5 :=
     (Finset.card_le_univ _).trans_eq (Fintype.card_fin 5)
   change S.card ≤ 2
   omega
@@ -138,7 +141,7 @@ private lemma edge_color_diff_le_degree_sub_one {V : Type*} [Fintype V] {G : Sim
   have hne : (C.incidentColorSet x).Nonempty := ⟨C.get x y₁ h₁, C.mem_incidentColorSet_of_adj h₁⟩
   have hsub : C.incidentColorSet x ⊆
       ((G.neighborFinset x).attach.image
-        fun u ↦ C.get x u.1 ((G.mem_neighborFinset x u.1).mp u.2) : Finset ℕ) := by
+        fun u ↦ C.get x u.val ((G.mem_neighborFinset x u.val).mp u.property) : Finset ℕ) := by
     intro c hc
     obtain ⟨u, hu, rfl⟩ := EdgeLabeling.mem_incidentColorSet_iff.mp hc
     simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_attach, true_and,
@@ -151,11 +154,11 @@ private lemma edge_color_diff_le_degree_sub_one {V : Type*} [Fintype V] {G : Sim
   have hncard_le : (C.incidentColorSet x).ncard ≤ G.degree x := by
     calc
       (C.incidentColorSet x).ncard
-          ≤ (((G.neighborFinset x).attach.image
-              fun u ↦ C.get x u.1 ((G.mem_neighborFinset x u.1).mp u.2) : Finset ℕ) :
+          ≤ (((G.neighborFinset x).attach.image fun u ↦
+              C.get x u.val ((G.mem_neighborFinset x u.val).mp u.property) : Finset ℕ) :
               Set ℕ).ncard := Set.ncard_le_ncard hsub (Finset.finite_toSet _)
       _ = ((G.neighborFinset x).attach.image
-            fun u ↦ C.get x u.1 ((G.mem_neighborFinset x u.1).mp u.2)).card :=
+            fun u ↦ C.get x u.val ((G.mem_neighborFinset x u.val).mp u.property)).card :=
           Set.ncard_coe_finset _
       _ ≤ (G.neighborFinset x).attach.card := Finset.card_image_le
       _ = G.degree x := by rw [Finset.card_attach, G.card_neighborFinset_eq_degree]
@@ -280,7 +283,7 @@ theorem not_intervalColoringImpropriety_le_two_of_drop_maxDegree_le_five :
   have hS_sub : (C.incidentColorSet u).Finite := by
     have hsub : C.incidentColorSet u ⊆
         ((G.neighborFinset u).attach.image
-          fun y ↦ C.get u y.1 ((G.mem_neighborFinset u y.1).mp y.2) : Finset ℕ) := by
+          fun y ↦ C.get u y.val ((G.mem_neighborFinset u y.val).mp y.property) : Finset ℕ) := by
       intro c hc
       obtain ⟨y, hy, rfl⟩ := EdgeLabeling.mem_incidentColorSet_iff.mp hc
       simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_attach, true_and,

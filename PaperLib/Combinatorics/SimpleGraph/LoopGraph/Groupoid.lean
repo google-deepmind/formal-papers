@@ -81,6 +81,8 @@ allowed (`PaperLib.LoopGraph V`):
 - J.-P. Serre, *Trees*, Springer, 1980, doi:10.1007/978-3-642-61856-7.
 - J. Stillwell, *Classical Topology and Combinatorial Group Theory*, Springer, 1993,
   doi:10.1007/978-1-4612-4372-4.
+* Marcin Wrochna, *Homomorphism Reconfiguration via Homotopy*, arXiv:1408.2812 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -504,10 +506,11 @@ namespace ReducedWalk
     ReducedWalk H u v := ⟨p, hp⟩
 
 /-- Underlying walk of a `ReducedWalk`. -/
-@[expose] def walk {H : LoopGraph V} {u v : V} (a : ReducedWalk H u v) : H.Walk u v := a.1
+@[expose] def walk {H : LoopGraph V} {u v : V} (a : ReducedWalk H u v) : H.Walk u v := a.val
 
 /-- Reducedness proof carried by a `ReducedWalk`. -/
-theorem isReduced {H : LoopGraph V} {u v : V} (a : ReducedWalk H u v) : a.walk.IsReduced := a.2
+theorem isReduced {H : LoopGraph V} {u v : V} (a : ReducedWalk H u v) : a.walk.IsReduced :=
+    a.property
 
 @[simp, grind =] theorem walk_mk {H : LoopGraph V} {u v : V} {p : H.Walk u v}
     (hp : p.IsReduced) : (mk hp).walk = p := by rfl
@@ -1181,22 +1184,22 @@ theorem Walk.toLoopGraph_homotopic_stepLoops {G : _root_.SimpleGraph V} {q : V}
 based at `q`. -/
 @[expose] noncomputable def rootedFundamentalCycle {G T : _root_.SimpleGraph V} (hTG : T ≤ G)
     (hT : T.IsTree) (q : V) (e : (_root_.SimpleGraph.coTree G T).edgeSet) : G.Walk q q :=
-  have he : G.Adj e.1.out.1 e.1.out.2 := by
+  have he : G.Adj e.val.out.1 e.val.out.2 := by
     apply _root_.SimpleGraph.coTree_le G T
-    rw [← _root_.SimpleGraph.mem_edgeSet, Sym2.mk_fst_out_snd_out]; exact e.2
-  ((hT.uniquePath q e.1.out.1).mapLe hTG).append
-    (.cons he ((hT.uniquePath q e.1.out.2).mapLe hTG).reverse)
+    rw [← _root_.SimpleGraph.mem_edgeSet, Sym2.mk_fst_out_snd_out]; exact e.property
+  ((hT.uniquePath q e.val.out.1).mapLe hTG).append
+    (.cons he ((hT.uniquePath q e.val.out.2).mapLe hTG).reverse)
 
 private lemma stepLoop_eq_rootedFundamentalCycle {G T : _root_.SimpleGraph V} (hTG : T ≤ G)
     (hT : T.IsTree) (q : V) (e : (_root_.SimpleGraph.coTree G T).edgeSet) :
-    ∀ {a b : V} (hab : G.Adj a b), e.1.out.1 = a → e.1.out.2 = b →
+    ∀ {a b : V} (hab : G.Adj a b), e.val.out.1 = a → e.val.out.2 = b →
       ((hT.uniquePath q a).mapLe hTG).append (.cons hab ((hT.uniquePath q b).mapLe hTG).reverse) =
         rootedFundamentalCycle hTG hT q e := by
   rintro _ _ _ rfl rfl; rfl
 
 private lemma stepLoop_eq_rootedFundamentalCycle_rev {G T : _root_.SimpleGraph V} (hTG : T ≤ G)
     (hT : T.IsTree) (q : V) (e : (_root_.SimpleGraph.coTree G T).edgeSet) :
-    ∀ {a b : V} (hab : G.Adj a b), e.1.out.1 = b → e.1.out.2 = a →
+    ∀ {a b : V} (hab : G.Adj a b), e.val.out.1 = b → e.val.out.2 = a →
       ((hT.uniquePath q a).mapLe hTG).append (.cons hab ((hT.uniquePath q b).mapLe hTG).reverse) =
         (rootedFundamentalCycle hTG hT q e).reverse := by
   rintro _ _ _ rfl rfl
@@ -1239,7 +1242,7 @@ theorem toLoopGraph_reduce_eq_prod_fundamentalCycles {G T : _root_.SimpleGraph V
         _root_.SimpleGraph.Walk.reverse_mapLe] using hnil
     · let e : (_root_.SimpleGraph.coTree G T).edgeSet :=
         ⟨s(u, v), (_root_.SimpleGraph.coTree_adj G T u v).mpr ⟨hadj, hTadj⟩⟩
-      rcases Sym2.eq_iff.mp (Sym2.mk_fst_out_snd_out e.1) with ⟨hu, hv⟩ | ⟨hu, hv⟩
+      rcases Sym2.eq_iff.mp (Sym2.mk_fst_out_snd_out e.val) with ⟨hu, hv⟩ | ⟨hu, hv⟩
       · refine ⟨[(e, true)], ?_⟩
         simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, ↓reduceIte]
         exact congrArg (fun w ↦ LoopGraph.ReducedWalk.ofWalk (Walk.toLoopGraph w))
@@ -1309,9 +1312,9 @@ example :
 
 -- Nontrivial cyclically reduced core and co-tree fundamental-cycle witness on `K₃`.
 example :
-    let h01 : completeThree.Adj 0 1 := show (0 : Fin 3) ≠ 1 by decide
-    let h12 : completeThree.Adj 1 2 := show (1 : Fin 3) ≠ 2 by decide
-    let h20 : completeThree.Adj 2 0 := show (2 : Fin 3) ≠ 0 by decide
+    let h01 : completeThree.Adj 0 1 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
+    let h12 : completeThree.Adj 1 2 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
+    let h20 : completeThree.Adj 2 0 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
     let c : completeThree.Walk 0 0 := .cons h01 (.cons h12 (.cons h20 .nil))
     c.IsCyclicallyReduced ∧ (c.pow 3).IsReduced ∧
       _root_.SimpleGraph.pathGraph 3 ≤ (⊤ : _root_.SimpleGraph (Fin 3)) ∧

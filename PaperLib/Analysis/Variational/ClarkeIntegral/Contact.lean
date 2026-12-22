@@ -62,6 +62,12 @@ contact integrands, and exact Clarke directional-derivative formulas under relax
   `TauCeti.clarkeDirDeriv_integralFunctional_abs_Icc_le`,
   `TauCeti.norm_le_of_mem_clarkeSubdiff_integralFunctional_abs_Icc`,
   `TauCeti.relaxedMonotone_clarkeSubdiff_integralFunctional_neg_half_sq`.
+
+## References
+
+* Yun-hua Weng, Tao Chen, Nan-jing Huang, Donal O'Regan, *A new class of fractional impulsive
+  differential hemivariational inequalities with an application*, arXiv:2011.07789 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -12,11 +12,13 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 
 import PaperLib.Geometry.Riemannian.HeatKernel.DomainRellich
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.Order.Northcott.Enumeration
 
@@ -28,6 +30,12 @@ chart `W^{1,2}` representation `DomainH10.exists_w1p_on_chartBall`, establishes 
 Dirichlet resolvent `isCompactOperator_dirichletResolventL2`, and proves the existence of a
 complete orthonormal Dirichlet eigenbasis `exists_dirichlet_eigenbasis_of_isCompact_closure` on
 nonempty precompact open domains, under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,13 +322,11 @@ private lemma mgradient_eq_sum_gradient_smul_coord {n : ℕ} (p : M)
   have hev : ((fun z ↦ h (φc.symm (e.symm z))) ∘ fun w ↦ e (φc w)) =ᶠ[𝓝 x] h := by
     filter_upwards [(isOpen_extChartAt_source p).mem_nhds hx_src] with w hw
     simp only [Function.comp_apply, e.symm_apply_apply, φc.left_inv hw]
-  have hcomp := mfderiv_comp x (g := fun z ↦ h (φc.symm (e.symm z)))
-    (f := fun w ↦ e (φc w)) (by rw [hcoord_eq]; exact hhc_diff.mdifferentiableAt) hΦ_mdiff
-  have h1 : mvfderiv I h x v =
-      mfderiv I 𝓘(ℝ) ((fun z ↦ h (φc.symm (e.symm z))) ∘ fun w ↦ e (φc w)) x v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
-    exact congrArg (fun L ↦ L v) (hev.mfderiv_eq (I := I) (I' := 𝓘(ℝ))).symm
-  rw [h1, hcomp, ContinuousLinearMap.comp_apply, hcoord_eq, mfderiv_eq_fderiv]
+  have hev_mv : mvfderiv I h x v =
+      mvfderiv I ((fun z ↦ h (φc.symm (e.symm z))) ∘ fun w ↦ e (φc w)) x v :=
+    congrArg (fun L ↦ L v) (hev.mvfderiv_eq (I := I)).symm
+  rw [hev_mv, mvfderiv_comp_apply x (by rw [hcoord_eq]; exact hhc_diff.mdifferentiableAt)
+    hΦ_mdiff v, hcoord_eq, mvfderiv_eq_fderiv_apply]
   rfl
 
 omit [T2Space M] in
@@ -611,18 +617,15 @@ private lemma exists_chartBall_w1p_of_precomp
   let fT : DomainSmoothCompact I Ω →ₗ[ℝ] W1p (volume : Measure F) B 2 :=
     { toFun := T0
       map_add' := fun u₁ u₂ ↦ W1p.ext_value <| by
-        rw [W1p.value_add, hval0 (u₁ + u₂), hval0 u₁, hval0 u₂, map_add, map_add, map_add]
+        rw [map_add, hval0 (u₁ + u₂), hval0 u₁, hval0 u₂, map_add, map_add, map_add]
       map_smul' := fun a u ↦ W1p.ext_value <| by
-        rw [RingHom.id_apply, W1p.value_smul, hval0 (a • u), hval0 u, map_smul, map_smul,
+        rw [RingHom.id_apply, map_smul, hval0 (a • u), hval0 u, map_smul, map_smul,
           map_smul] }
   obtain ⟨T, hTu⟩ := DomainH10.exists_fromCompletion fT fun u ↦
     norm_w1p_chartBall_le p e hC₁ hB_sub hcmp P hP_ae u (T0 u) (hval0 u) (hT0g u)
   refine ⟨T, fun z ↦ ?_, fun u ↦ by rw [hTu u]; exact hT0g u⟩
-  have hval_cont : Continuous fun w : DomainH10 I Ω ↦ W1p.value (T w) := by
-    have hEq : (fun w : DomainH10 I Ω ↦ W1p.value (T w)) = W1p.valueL ∘ T :=
-      funext fun w ↦ (W1p.valueL_apply (T w)).symm
-    rw [hEq]
-    exact W1p.valueL.continuous.comp T.continuous
+  have hval_cont : Continuous fun w : DomainH10 I Ω ↦ W1p.value (T w) :=
+    W1p.value.continuous.comp T.continuous
   refine DomainH10.induction_on z
     (isClosed_eq hval_cont (P.continuous.comp (DomainH10.toLp (I := I) (Ω := Ω)).continuous))
     fun u ↦ ?_
@@ -651,13 +654,13 @@ private lemma exists_chartBall_w1p_operator
     map_ball_symm_le_smul_riemannianVolume (I := I) e p (U := B)
       (fun y hy ↦ hB_tgt (hB_sub hy)) hmρ (fun y hy ↦ hmρ_le y (hB_sub hy))
   let P : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] Lp ℝ 2 (volume.restrict (B : Set F)) :=
-    Lp.compOfMapLeSmul ℝ hfInv_meas hCInv_ne hfInv_map
+    Lp.compOfMapLeSmul ℝ hfInv_meas.aemeasurable hCInv_ne hfInv_map
   have hP_ae : ∀ {g : Lp ℝ 2 (riemannianVolume I M)} {G : M → ℝ},
       g =ᵐ[riemannianVolume I M] G →
       P g =ᵐ[volume.restrict (B : Set F)] fun y ↦ G ((extChartAt I p).symm (e.symm y)) := by
     intro g G hg
-    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hfInv_meas hCInv_ne hfInv_map g,
-      (QuasiMeasurePreserving.of_map_le_smul hfInv_meas hfInv_map).ae_eq_comp hg,
+    filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hfInv_meas.aemeasurable hCInv_ne hfInv_map g,
+      (QuasiMeasurePreserving.of_map_le_smul hfInv_meas.aemeasurable hfInv_map).ae_eq_comp hg,
       ae_restrict_mem B.isOpen.measurableSet] with y h1 h2 hy
     simp only [Function.comp_apply] at h1 h2
     rw [h1, h2, hfInv_eq y hy]
@@ -671,7 +674,7 @@ private lemma exists_chartBall_w1p_operator
     exact (ae_restrict_iff' Ω.isOpen.measurableSet).mp
       (LpToLpRestrictCLM_coeFn ℝ (Ω : Set M) (DomainH10.toLp w))
   filter_upwards [hP_ae EventuallyEq.rfl,
-    (QuasiMeasurePreserving.of_map_le_smul hfInv_meas hfInv_map).ae hres_ae',
+    (QuasiMeasurePreserving.of_map_le_smul hfInv_meas.aemeasurable hfInv_map).ae hres_ae',
     ae_restrict_mem B.isOpen.measurableSet] with y hy1 hy2 hyB
   rw [hy1]
   have hmemΩ : fInv y ∈ (Ω : Set M) := by
@@ -906,8 +909,8 @@ private lemma not_finiteDimensional_Lp_restrict (hdim : 1 ≤ Module.finrank ℝ
       ⟨φ x, hballK_cb k hx.2, φ.left_inv hx.1⟩
     exact ((Measure.restrict_le_self (A k)).trans_lt
       ((measure_mono hsub).trans_lt hK.measure_lt_top)).ne
-  refine L2.not_finiteDimensional_of_pairwise_disjoint (fun k ↦ (hA_open k).measurableSet)
-    (fun k ↦ ?_) hA_fin hA_disj
+  refine TauCeti.not_finiteDimensional_Lp_of_pairwise_disjoint (fun k ↦ (hA_open k).measurableSet)
+    hA_fin (fun k ↦ ?_) hA_disj
   rw [Measure.restrict_apply (hA_open k).measurableSet, inter_eq_left.mpr (hA_sub k)]
   exact ((hA_open k).measure_pos (riemannianVolume I M) (hA_ne k)).ne'
 
@@ -955,9 +958,9 @@ theorem exists_dirichlet_eigenbasis_of_isCompact_closure
     by_contra hinf
     have _ : Infinite {x : s | kappa x ≤ R} := Set.infinite_coe_iff.mpr hinf
     let emb : ℕ ↪ {x : s | kappa x ≤ R} := Infinite.natEmbedding _
-    let seq : ℕ → s := fun k ↦ (emb k).1
+    let seq : ℕ → s := fun k ↦ (emb k).val
     have hseq_inj : Function.Injective seq := fun j k hjk ↦ emb.injective (Subtype.ext hjk)
-    have hseq_le : ∀ k, kappa (seq k) ≤ R := fun k ↦ (emb k).2
+    have hseq_le : ∀ k, kappa (seq k) ≤ R := fun k ↦ (emb k).property
     let S := hB1.formSolutionOperator J
     have hS_comp : IsCompactOperator S := hB1.isCompactOperator_formSolutionOperator hComp
     have hK : IsCompact (closure (S '' closedBall (0 : H') 1)) :=

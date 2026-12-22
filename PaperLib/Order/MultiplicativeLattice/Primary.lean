@@ -46,6 +46,11 @@ commutative ideal theory, building on `PaperLib.Order.MultiplicativeLattice.Basi
   `MultiplicativeLattice.instIdealIsPrincipalElemGenerated`,
   `MultiplicativeLattice.instIdealIsRLattice`: canonical instances and bridge for `Ideal R`, plus
   concrete witnesses on `Ideal ℤ` and `Ideal (ZMod 6)`.
+
+## References
+
+* Sachin Sarode, Chetan Patil, Vinayak Joshi, *On $S$-prime and $S$-primary elements in
+  multiplicative lattices*, arXiv:2606.11932 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -552,7 +557,8 @@ class IsRLattice (L : Type*) [CommMonoid L] [CompleteLattice L] : Prop
 lemma isRLattice_iff (L : Type*) [CommMonoid L] [CompleteLattice L] :
     IsRLattice L ↔ IsModularLattice L ∧ IsPrincipalElemGenerated L ∧
       IsCompactlyGenerated L ∧ IsCompactElement (⊤ : L) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ @IsRLattice.mk L _ _ h1 h2 h3 h4⟩
+  ⟨fun h ↦ ⟨h.toIsModularLattice, h.toIsPrincipalElemGenerated, h.toIsCompactlyGenerated,
+      h.isCompactElement_top⟩, fun ⟨h1, h2, h3, h4⟩ ↦ @IsRLattice.mk L _ _ h1 h2 h3 h4⟩
 
 section AndersonTheorem
 
@@ -695,7 +701,7 @@ lemma isPrime_ideal_iff {P : Ideal R} : IsPrime P ↔ P.IsPrime := by
       rw [Ideal.span_singleton_mul_span_singleton, Ideal.span_singleton_le_iff_mem]; exact hxy
     simpa [Ideal.span_singleton_le_iff_mem] using h (Ideal.span {x}) (Ideal.span {y}) hle
   · rw [or_iff_not_imp_left]; intro hI
-    obtain ⟨x, hxI, hxP⟩ := IsConcreteLE.not_le_iff_exists.mp hI
+    obtain ⟨x, hxI, hxP⟩ := not_le_iff_exists_mem_notMem.mp hI
     exact fun y hyJ ↦ (h (hIJ (Ideal.mul_mem_mul hxI hyJ))).resolve_left hxP
 
 /-- An ideal `Q : Ideal R` is primary in `Ideal R` as a multiplicative lattice iff `Q.IsPrimary`. -/
@@ -706,7 +712,7 @@ lemma isPrimary_ideal_iff {Q : Ideal R} : IsPrimary Q ↔ Q.IsPrimary := by
       rw [Ideal.span_singleton_mul_span_singleton, Ideal.span_singleton_le_iff_mem]; exact hxy
     simpa [Ideal.span_singleton_le_iff_mem] using h (Ideal.span {x}) (Ideal.span {y}) hle
   · rw [or_iff_not_imp_left]; intro hI
-    obtain ⟨x, hxI, hxQ⟩ := IsConcreteLE.not_le_iff_exists.mp hI
+    obtain ⟨x, hxI, hxQ⟩ := not_le_iff_exists_mem_notMem.mp hI
     exact fun y hyJ ↦ (h (hIJ (Ideal.mul_mem_mul hxI hyJ))).resolve_left hxQ
 
 /-- The ideal lattice `Ideal R` is reduced as a multiplicative lattice iff `_root_.IsReduced R`. -/

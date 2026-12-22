@@ -40,6 +40,11 @@ unique $\mathbb{Q}$-algebra structure.
   structure on $\mathcal{A}$.
 - `MultipleZeta.algebraMap_rat_div_kanekoZagierRing`: primewise representation of rational scalars
   $a / b \in \mathbb{Q}$ in $\mathcal{A}$.
+
+## References
+
+* Zhonghua Li, Zhenlu Wang, Lihui Zhang, *A proof of a weighted sum conjecture for finite
+  multiple zeta values of level two*, arXiv:2608.10675 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -237,36 +242,36 @@ $\mathcal{A} = (\prod_{p \in \mathcal{P}} \mathbb{Z}/p\mathbb{Z}) /
 (\bigoplus_{p \in \mathcal{P}} \mathbb{Z}/p\mathbb{Z})$, defined as the reduced product of the
 prime residue fields $\mathbb{Z}/p\mathbb{Z}$ over all prime numbers $p \in \mathbb{N}$. -/
 def KanekoZagierRing : Type :=
-  ReducedPi (fun p : Nat.Primes ↦ ZMod p.1)
+  ReducedPi (fun p : Nat.Primes ↦ ZMod p.val)
 
 /-- Commutative ring structure on the Kontsevich--Kaneko--Zagier ring $\mathcal{A}$. -/
 instance instCommRingKanekoZagierRing : CommRing KanekoZagierRing :=
-  inferInstanceAs (CommRing (ReducedPi (fun p : Nat.Primes ↦ ZMod p.1)))
+  inferInstanceAs (CommRing (ReducedPi (fun p : Nat.Primes ↦ ZMod p.val)))
 
 /-- The canonical quotient ring homomorphism
 $\pi_{\mathcal{A}} : (\prod_{p \in \mathcal{P}} \mathbb{Z}/p\mathbb{Z}) \to \mathcal{A}$ onto the
 Kontsevich--Kaneko--Zagier ring. -/
-def mkKanekoZagier : (Π p : Nat.Primes, ZMod p.1) →+* KanekoZagierRing :=
-  mkReducedPi (fun p : Nat.Primes ↦ ZMod p.1)
+def mkKanekoZagier : (Π p : Nat.Primes, ZMod p.val) →+* KanekoZagierRing :=
+  mkReducedPi (fun p : Nat.Primes ↦ ZMod p.val)
 
 /-- Definitional identity equating `mkKanekoZagier` with `mkReducedPi` on prime residue fields. -/
 lemma mkKanekoZagier_def :
-    mkKanekoZagier = mkReducedPi (fun p : Nat.Primes ↦ ZMod p.1) :=
+    mkKanekoZagier = mkReducedPi (fun p : Nat.Primes ↦ ZMod p.val) :=
   rfl
 
 /-- Pointwise evaluation of `mkKanekoZagier` via `mkReducedPi` on prime residue fields. -/
-lemma mkKanekoZagier_apply (f : Π p : Nat.Primes, ZMod p.1) :
-    mkKanekoZagier f = mkReducedPi (fun p : Nat.Primes ↦ ZMod p.1) f :=
+lemma mkKanekoZagier_apply (f : Π p : Nat.Primes, ZMod p.val) :
+    mkKanekoZagier f = mkReducedPi (fun p : Nat.Primes ↦ ZMod p.val) f :=
   rfl
 
 /-- Surjectivity of the canonical projection `mkKanekoZagier` onto `KanekoZagierRing`. -/
 lemma mkKanekoZagier_surjective : Function.Surjective mkKanekoZagier :=
-  mkReducedPi_surjective (fun p : Nat.Primes ↦ ZMod p.1)
+  mkReducedPi_surjective (fun p : Nat.Primes ↦ ZMod p.val)
 
 /-- An element $\pi_{\mathcal{A}}(f) \in \mathcal{A}$ vanishes if and only if $f(p) \ne 0$ for
 only finitely many primes $p$. -/
 @[simp, grind =]
-lemma mkKanekoZagier_eq_zero_iff {f : Π p : Nat.Primes, ZMod p.1} :
+lemma mkKanekoZagier_eq_zero_iff {f : Π p : Nat.Primes, ZMod p.val} :
     mkKanekoZagier f = 0 ↔ {p : Nat.Primes | f p ≠ 0}.Finite :=
   mkReducedPi_eq_zero_iff
 
@@ -274,23 +279,23 @@ lemma mkKanekoZagier_eq_zero_iff {f : Π p : Nat.Primes, ZMod p.1} :
 the same element of $\mathcal{A}$ if and only if $\{p \in \mathcal{P} \mid f(p) \ne g(p)\}$ is
 finite. -/
 @[simp, grind =]
-lemma mkKanekoZagier_eq_iff {f g : Π p : Nat.Primes, ZMod p.1} :
+lemma mkKanekoZagier_eq_iff {f g : Π p : Nat.Primes, ZMod p.val} :
     mkKanekoZagier f = mkKanekoZagier g ↔ {p : Nat.Primes | f p ≠ g p}.Finite :=
   mkReducedPi_eq_iff
 
 /-- Two prime-indexed families define the same element of $\mathcal{A}$ if and only if they agree
 eventually along `Filter.cofinite` on `Nat.Primes`. -/
-lemma mkKanekoZagier_eq_iff_eventuallyEq_cofinite {f g : Π p : Nat.Primes, ZMod p.1} :
+lemma mkKanekoZagier_eq_iff_eventuallyEq_cofinite {f g : Π p : Nat.Primes, ZMod p.val} :
     mkKanekoZagier f = mkKanekoZagier g ↔ ∀ᶠ p in Filter.cofinite, f p = g p :=
   mkReducedPi_eq_iff_eventuallyEq_cofinite
 
 /-- If two prime-indexed families $f, g$ agree for all primes $p > B$, then
 $\pi_{\mathcal{A}}(f) = \pi_{\mathcal{A}}(g)$ in $\mathcal{A}$. -/
-lemma mkKanekoZagier_eq_of_forall_gt {f g : Π p : Nat.Primes, ZMod p.1} (B : ℕ)
-    (h : ∀ p : Nat.Primes, B < p.1 → f p = g p) :
+lemma mkKanekoZagier_eq_of_forall_gt {f g : Π p : Nat.Primes, ZMod p.val} (B : ℕ)
+    (h : ∀ p : Nat.Primes, B < p.val → f p = g p) :
     mkKanekoZagier f = mkKanekoZagier g := by
   rw [mkKanekoZagier_eq_iff]
-  have hfin : {p : Nat.Primes | p.1 ≤ B}.Finite :=
+  have hfin : {p : Nat.Primes | p.val ≤ B}.Finite :=
     (Set.finite_Iic B).preimage Nat.Primes.coe_nat_injective.injOn
   refine hfin.subset fun p hp ↦ ?_
   simp only [Set.mem_ofPred_eq] at hp ⊢
@@ -298,23 +303,23 @@ lemma mkKanekoZagier_eq_of_forall_gt {f g : Π p : Nat.Primes, ZMod p.1} (B : �
   exact hp (h p (Nat.lt_of_not_ge hlt))
 
 /-- If $f(p) = 0$ for all primes $p > B$, then $\pi_{\mathcal{A}}(f) = 0$ in $\mathcal{A}$. -/
-lemma mkKanekoZagier_eq_zero_of_forall_gt {f : Π p : Nat.Primes, ZMod p.1} (B : ℕ)
-    (h : ∀ p : Nat.Primes, B < p.1 → f p = 0) :
+lemma mkKanekoZagier_eq_zero_of_forall_gt {f : Π p : Nat.Primes, ZMod p.val} (B : ℕ)
+    (h : ∀ p : Nat.Primes, B < p.val → f p = 0) :
     mkKanekoZagier f = 0 := by
   rw [← map_zero mkKanekoZagier]
   exact mkKanekoZagier_eq_of_forall_gt B fun p hp ↦ h p hp
 
 /-- If two prime-indexed families $f, g$ agree at every odd prime ($p \ne 2$), then
 $\pi_{\mathcal{A}}(f) = \pi_{\mathcal{A}}(g)$ in $\mathcal{A}$. -/
-lemma mkKanekoZagier_eq_of_forall_odd_prime {f g : Π p : Nat.Primes, ZMod p.1}
-    (h : ∀ p : Nat.Primes, p.1 ≠ 2 → f p = g p) :
+lemma mkKanekoZagier_eq_of_forall_odd_prime {f g : Π p : Nat.Primes, ZMod p.val}
+    (h : ∀ p : Nat.Primes, p.val ≠ 2 → f p = g p) :
     mkKanekoZagier f = mkKanekoZagier g :=
   mkKanekoZagier_eq_of_forall_gt 2 fun p hp ↦ h p (ne_of_gt hp)
 
 /-- If a prime-indexed family $f$ vanishes at every odd prime ($p \ne 2$), then
 $\pi_{\mathcal{A}}(f) = 0$ in $\mathcal{A}$. -/
-lemma mkKanekoZagier_eq_zero_of_forall_odd_prime {f : Π p : Nat.Primes, ZMod p.1}
-    (h : ∀ p : Nat.Primes, p.1 ≠ 2 → f p = 0) :
+lemma mkKanekoZagier_eq_zero_of_forall_odd_prime {f : Π p : Nat.Primes, ZMod p.val}
+    (h : ∀ p : Nat.Primes, p.val ≠ 2 → f p = 0) :
     mkKanekoZagier f = 0 := by
   rw [← map_zero mkKanekoZagier]
   exact mkKanekoZagier_eq_of_forall_odd_prime fun p hp ↦ h p hp
@@ -322,20 +327,20 @@ lemma mkKanekoZagier_eq_zero_of_forall_odd_prime {f : Π p : Nat.Primes, ZMod p.
 /-- Primewise representation of the natural-number cast $(n : \mathcal{A})$ in
 `KanekoZagierRing`. -/
 lemma natCast_kanekoZagierRing (n : ℕ) :
-    (n : KanekoZagierRing) = mkKanekoZagier (fun p ↦ (n : ZMod p.1)) := by
+    (n : KanekoZagierRing) = mkKanekoZagier (fun p ↦ (n : ZMod p.val)) := by
   rw [← map_natCast mkKanekoZagier]
   rfl
 
 /-- Primewise representation of the integer cast $(z : \mathcal{A})$ in `KanekoZagierRing`. -/
 lemma intCast_kanekoZagierRing (z : ℤ) :
-    (z : KanekoZagierRing) = mkKanekoZagier (fun p ↦ (z : ZMod p.1)) := by
+    (z : KanekoZagierRing) = mkKanekoZagier (fun p ↦ (z : ZMod p.val)) := by
   rw [← map_intCast mkKanekoZagier]
   rfl
 
 /-- Primewise representation of a numeric literal `(OfNat.ofNat n : KanekoZagierRing)` for
 $n \ge 2$. -/
 lemma ofNat_kanekoZagierRing (n : ℕ) [n.AtLeastTwo] :
-    (OfNat.ofNat n : KanekoZagierRing) = mkKanekoZagier (fun p ↦ (OfNat.ofNat n : ZMod p.1)) := by
+    (OfNat.ofNat n : KanekoZagierRing) = mkKanekoZagier (fun p ↦ (OfNat.ofNat n : ZMod p.val)) := by
   rw [← map_ofNat mkKanekoZagier]
   rfl
 
@@ -343,9 +348,9 @@ lemma ofNat_kanekoZagierRing (n : ℕ) [n.AtLeastTwo] :
 is nontrivial for every prime $p$ and there are infinitely many primes. -/
 instance instNontrivialKanekoZagierRing : Nontrivial KanekoZagierRing := by
   apply nontrivial_reducedPi_of_infinite
-  have huniv : {p : Nat.Primes | Nontrivial (ZMod p.1)} = Set.univ := by
+  have huniv : {p : Nat.Primes | Nontrivial (ZMod p.val)} = Set.univ := by
     ext p
-    have : Fact p.1.Prime := ⟨p.2⟩
+    have : Fact p.val.Prime := ⟨p.property⟩
     simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     exact inferInstance
   rw [huniv]
@@ -355,16 +360,16 @@ instance instNontrivialKanekoZagierRing : Nontrivial KanekoZagierRing := by
 Kontsevich--Kaneko--Zagier ring $\mathcal{A}$. -/
 theorem isUnit_intCast_kanekoZagierRing {n : ℤ} (hn : n ≠ 0) :
     IsUnit (n : KanekoZagierRing) := by
-  let invFam : Π p : Nat.Primes, ZMod p.1 := fun p ↦ (n : ZMod p.1)⁻¹
+  let invFam : Π p : Nat.Primes, ZMod p.val := fun p ↦ (n : ZMod p.val)⁻¹
   refine IsUnit.of_mul_eq_one (mkKanekoZagier invFam) ?_
   rw [intCast_kanekoZagierRing, ← map_mul, ← map_one mkKanekoZagier]
   refine mkKanekoZagier_eq_of_forall_gt n.natAbs fun p hp ↦ ?_
-  have : Fact p.1.Prime := ⟨p.2⟩
+  have : Fact p.val.Prime := ⟨p.property⟩
   simp only [Pi.mul_apply, Pi.one_apply, invFam]
   apply mul_inv_cancel₀
   intro hzero
   rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hzero
-  have hdvd : p.1 ∣ n.natAbs := Int.natCast_dvd.mp hzero
+  have hdvd : p.val ∣ n.natAbs := Int.natCast_dvd.mp hzero
   have hpos : 0 < n.natAbs := Int.natAbs_pos.mpr hn
   exact absurd (Nat.le_of_dvd hpos hdvd) (not_le_of_gt hp)
 
@@ -381,14 +386,14 @@ instance instCharZeroKanekoZagierRing : CharZero KanekoZagierRing := by
 at $\mathbb{Z} \setminus \{0\}$. -/
 noncomputable def ratToKanekoZagierRingHom : ℚ →+* KanekoZagierRing :=
   IsLocalization.lift (M := nonZeroDivisors ℤ) (S := ℚ) (g := Int.castRingHom KanekoZagierRing)
-    fun y ↦ isUnit_intCast_kanekoZagierRing (mem_nonZeroDivisors_iff_ne_zero.mp y.2)
+    fun y ↦ isUnit_intCast_kanekoZagierRing (mem_nonZeroDivisors_iff_ne_zero.mp y.property)
 
 /-- Explicit localization-lift characterization of `ratToKanekoZagierRingHom`. -/
 lemma ratToKanekoZagierRingHom_def :
     ratToKanekoZagierRingHom =
       IsLocalization.lift (M := nonZeroDivisors ℤ) (S := ℚ)
         (g := Int.castRingHom KanekoZagierRing)
-        (fun y ↦ isUnit_intCast_kanekoZagierRing (mem_nonZeroDivisors_iff_ne_zero.mp y.2)) :=
+        (fun y ↦ isUnit_intCast_kanekoZagierRing (mem_nonZeroDivisors_iff_ne_zero.mp y.property)) :=
   rfl
 
 /-- Canonical $\mathbb{Q}$-algebra structure on the Kontsevich--Kaneko--Zagier ring
@@ -411,12 +416,12 @@ lemma algebraMap_rat_eq_ratToKanekoZagierRingHom :
 
 /-- Primewise representation of the rational algebra map on an integer $(z : \mathbb{Q})$. -/
 lemma algebraMap_rat_intCast_kanekoZagierRing (z : ℤ) :
-    algebraMap ℚ KanekoZagierRing (z : ℚ) = mkKanekoZagier (fun p ↦ (z : ZMod p.1)) := by
+    algebraMap ℚ KanekoZagierRing (z : ℚ) = mkKanekoZagier (fun p ↦ (z : ZMod p.val)) := by
   rw [map_intCast, intCast_kanekoZagierRing]
 
 /-- Primewise representation of the rational algebra map on a natural number $(n : \mathbb{Q})$. -/
 lemma algebraMap_rat_natCast_kanekoZagierRing (n : ℕ) :
-    algebraMap ℚ KanekoZagierRing (n : ℚ) = mkKanekoZagier (fun p ↦ (n : ZMod p.1)) := by
+    algebraMap ℚ KanekoZagierRing (n : ℚ) = mkKanekoZagier (fun p ↦ (n : ZMod p.val)) := by
   rw [map_natCast, natCast_kanekoZagierRing]
 
 /-- For $a \in \mathbb{Z}$ and a nonzero $b \in \mathbb{N}$, the image of $(a : \mathbb{Q}) / b$ in
@@ -424,7 +429,7 @@ $\mathcal{A}$ is represented primewise by
 $(a : \mathbb{Z}/p\mathbb{Z}) \cdot (b : \mathbb{Z}/p\mathbb{Z})^{-1}$. -/
 theorem algebraMap_rat_div_kanekoZagierRing (a : ℤ) {b : ℕ} (hb : b ≠ 0) :
     algebraMap ℚ KanekoZagierRing ((a : ℚ) / (b : ℚ)) =
-      mkKanekoZagier (fun p ↦ (a : ZMod p.1) * (b : ZMod p.1)⁻¹) := by
+      mkKanekoZagier (fun p ↦ (a : ZMod p.val) * (b : ZMod p.val)⁻¹) := by
   have hb_unit : IsUnit ((b : ℤ) : KanekoZagierRing) :=
     isUnit_intCast_kanekoZagierRing (Int.natCast_ne_zero.mpr hb)
   apply hb_unit.mul_left_cancel
@@ -436,18 +441,18 @@ theorem algebraMap_rat_div_kanekoZagierRing (a : ℤ) {b : ℕ} (hb : b ≠ 0) :
       mul_div_cancel₀ _ hbQ, map_intCast]
   rw [h_lhs, intCast_kanekoZagierRing (b : ℤ), intCast_kanekoZagierRing a, ← map_mul]
   refine (mkKanekoZagier_eq_of_forall_gt b fun p hp ↦ ?_).symm
-  have : Fact p.1.Prime := ⟨p.2⟩
+  have : Fact p.val.Prime := ⟨p.property⟩
   simp only [Pi.mul_apply, Int.cast_natCast]
-  have hbp : (b : ZMod p.1) ≠ 0 := by
+  have hbp : (b : ZMod p.val) ≠ 0 := by
     intro hzero
     rw [ZMod.natCast_eq_zero_iff] at hzero
     exact absurd (Nat.le_of_dvd (Nat.pos_of_ne_zero hb) hzero) (not_le_of_gt hp)
-  rw [mul_comm (b : ZMod p.1), mul_assoc, inv_mul_cancel₀ hbp, mul_one]
+  rw [mul_comm (b : ZMod p.val), mul_assoc, inv_mul_cancel₀ hbp, mul_one]
 
 /-- For a nonzero $b \in \mathbb{N}$, the image of $(b : \mathbb{Q})^{-1}$ in $\mathcal{A}$ is
 represented primewise by $(b : \mathbb{Z}/p\mathbb{Z})^{-1}$. -/
 theorem algebraMap_rat_inv_natCast_kanekoZagierRing {b : ℕ} (hb : b ≠ 0) :
-    algebraMap ℚ KanekoZagierRing (b : ℚ)⁻¹ = mkKanekoZagier (fun p ↦ (b : ZMod p.1)⁻¹) := by
+    algebraMap ℚ KanekoZagierRing (b : ℚ)⁻¹ = mkKanekoZagier (fun p ↦ (b : ZMod p.val)⁻¹) := by
   have h := algebraMap_rat_div_kanekoZagierRing 1 hb
   simp only [Int.cast_one, one_div, one_mul] at h
   exact h

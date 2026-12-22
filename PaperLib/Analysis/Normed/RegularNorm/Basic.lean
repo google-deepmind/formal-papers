@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Hessian
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
@@ -54,6 +55,11 @@ open-dense/coordinate variants).
   `PaperLib.NormedSpace.dualSeminorm_gradient_sub_le_of_local_quad_nonzero_blocks`,
   `PaperLib.NormedSpace.dualSeminorm_gradient_sub_le_of_local_quad_nonzero_coords`: local-to-global
   Lipschitz-gradient criteria on open convex and open dense domains.
+
+## References
+
+* Anatoli Juditsky, Arkadi Nemirovski, *Aggregating regular norms*, arXiv:2210.16664 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -959,7 +965,7 @@ private theorem dualSeminorm_gradient_sub_le_on_Icc {p : Seminorm ℝ E} (hp : I
   set φ : ℝ → E := fun t ↦ x + t • (y - x)
   have hφ_cont : Continuous φ := by fun_prop
   choose r hr_pos hr_sub hr_quad using hloc
-  let Vc : U → Set ℝ := fun z ↦ φ ⁻¹' p.ball z.1 (r z.1 z.2)
+  let Vc : U → Set ℝ := fun z ↦ φ ⁻¹' p.ball z.val (r z.val z.property)
   have hVc_open : ∀ z : U, IsOpen (Vc z) := fun z ↦
     (isOpen_lt (hp.continuous.comp (continuous_id.sub continuous_const))
       continuous_const).preimage hφ_cont
@@ -990,16 +996,16 @@ private theorem dualSeminorm_gradient_sub_le_on_Icc {p : Seminorm ℝ E} (hp : I
           _ = b := by
             dsimp [step]; rw [mul_div_cancel₀ _ (by positivity : ((N : ℝ) + 1) ≠ 0)]; ring⟩
     obtain ⟨z, hz⟩ := hδ (t k) htk_mem
-    have hbk : φ (t k) ∈ p.ball z.1 (r z.1 z.2) := hz (Metric.mem_ball_self hδ_pos)
-    have hbk1 : φ (t (k + 1)) ∈ p.ball z.1 (r z.1 z.2) := hz (by
+    have hbk : φ (t k) ∈ p.ball z.val (r z.val z.property) := hz (Metric.mem_ball_self hδ_pos)
+    have hbk1 : φ (t (k + 1)) ∈ p.ball z.val (r z.val z.property) := hz (by
       rw [Metric.mem_ball, Real.dist_eq,
         show t (k + 1) - t k = step by simp only [t, Nat.cast_add, Nat.cast_one]; ring,
         abs_of_pos hstep_pos]
       exact hstep_lt)
     have hlip := dualSeminorm_gradient_sub_le_on_ball hp hγ
-      (hg_c1 z.1 z.2 _ (hr_pos z.1 z.2) (hr_sub z.1 z.2))
-      (hg_conv z.1 z.2 _ (hr_pos z.1 z.2) (hr_sub z.1 z.2))
-      (hr_quad z.1 z.2) hbk hbk1
+      (hg_c1 z.val z.property _ (hr_pos z.val z.property) (hr_sub z.val z.property))
+      (hg_conv z.val z.property _ (hr_pos z.val z.property) (hr_sub z.val z.property))
+      (hr_quad z.val z.property) hbk hbk1
     have hφ_sub : φ (t (k + 1)) - φ (t k) = step • (y - x) := by
       simp only [φ, t, Nat.cast_add, Nat.cast_one]
       rw [add_sub_add_left_eq_sub, ← sub_smul]; congr 1; ring

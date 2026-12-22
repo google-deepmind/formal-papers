@@ -263,7 +263,7 @@ theorem det_diagonal_add_eq_prod_iff_forall_principalMinor_eq_zero [Fintype ι] 
     · simp
     · intro s _ hne
       have hs : sᶜ.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro heq
         exact hne (by simpa using congrArg Compl.compl heq)
       rw [h sᶜ hs, mul_zero]
@@ -285,7 +285,7 @@ theorem forall_det_diagonal_add_eq_prod_iff_forall_principalMinor_eq_zero [Finty
     · simp
     · intro s _ hne
       have hs : sᶜ.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro heq
         exact hne (by simpa using congrArg Compl.compl heq)
       rw [h sᶜ hs, mul_zero]
@@ -378,7 +378,7 @@ section VanishingPrincipalMinor
 variable {ι R : Type*} [CommRing R]
 
 private lemma finRotate_val_eq {k : ℕ} (i : Fin k) :
-    (finRotate k i).1 = (i.1 + 1) % k := by
+    (finRotate k i).val = (i.val + 1) % k := by
   cases k with
   | zero => exact Fin.elim0 i
   | succ n =>
@@ -388,7 +388,7 @@ private lemma finRotate_val_eq {k : ℕ} (i : Fin k) :
         Nat.mod_eq_of_lt (by have := Fin.val_lt_last hlast; omega)]
 
 private lemma finRotate_pow_val_eq {k : ℕ} (m : ℕ) (i : Fin k) :
-    (((finRotate k ^ m) i) : ℕ) = (i.1 + m) % k := by
+    (((finRotate k ^ m) i) : ℕ) = (i.val + m) % k := by
   induction m with
   | zero =>
     simp [Nat.mod_eq_of_lt i.isLt]
@@ -414,17 +414,17 @@ theorem exists_row_eq_zero_of_forall_principalMinor_eq_zero [Finite ι] [Decidab
       Finite.exists_ne_map_eq_of_infinite (fun m : ℕ ↦ f^[m] i₀)
     wlog hlt : m₁ < m₂ generalizing m₁ m₂
     · exact this m₂ m₁ hne.symm heq.symm (lt_of_le_of_ne (not_lt.mp hlt) hne.symm)
-    refine ⟨m₂ - m₁, by omega, fun t ↦ f^[m₁ + t.1] i₀, fun t ↦ ?_⟩
+    refine ⟨m₂ - m₁, by omega, fun t ↦ f^[m₁ + t.val] i₀, fun t ↦ ?_⟩
     dsimp only
-    have hrot : f^[m₁ + (finRotate (m₂ - m₁) t).1] i₀ = f (f^[m₁ + t.1] i₀) := by
-      by_cases htop : t.1 + 1 < m₂ - m₁
+    have hrot : f^[m₁ + (finRotate (m₂ - m₁) t).val] i₀ = f (f^[m₁ + t.val] i₀) := by
+      by_cases htop : t.val + 1 < m₂ - m₁
       · rw [finRotate_val_eq, Nat.mod_eq_of_lt htop, ← add_assoc, Function.iterate_succ_apply']
-      · have htop' : t.1 + 1 = m₂ - m₁ := by omega
-        calc f^[m₁ + (finRotate (m₂ - m₁) t).1] i₀
+      · have htop' : t.val + 1 = m₂ - m₁ := by omega
+        calc f^[m₁ + (finRotate (m₂ - m₁) t).val] i₀
           _ = f^[m₁] i₀ := by rw [finRotate_val_eq, htop', Nat.mod_self, add_zero]
           _ = f^[m₂] i₀ := heq
-          _ = f^[(m₁ + t.1) + 1] i₀ := congrArg (fun n ↦ f^[n] i₀) (by omega)
-          _ = f (f^[m₁ + t.1] i₀) := Function.iterate_succ_apply' f _ i₀
+          _ = f^[(m₁ + t.val) + 1] i₀ := congrArg (fun n ↦ f^[n] i₀) (by omega)
+          _ = f (f^[m₁ + t.val] i₀) := Function.iterate_succ_apply' f _ i₀
     rw [hrot]
     exact hf _
   let k : ℕ := Nat.find hP
@@ -433,17 +433,17 @@ theorem exists_row_eq_zero_of_forall_principalMinor_eq_zero [Finite ι] [Decidab
   have hv_inj : Function.Injective v := by
     intro i j hij
     by_contra hne
-    wlog hlt : i.1 < j.1 generalizing i j
+    wlog hlt : i.val < j.val generalizing i j
     · exact this hij.symm (Ne.symm hne)
         (lt_of_le_of_ne (not_lt.mp hlt) (fun h ↦ hne (Fin.ext h.symm)))
-    let d := j.1 - i.1
+    let d := j.val - i.val
     have hd_pos : 1 ≤ d := by omega
     have hd_lt : d < k := by omega
-    refine hmin d hd_lt ⟨hd_pos, fun t ↦ v ⟨i.1 + t.1, by omega⟩, fun t ↦ ?_⟩
+    refine hmin d hd_lt ⟨hd_pos, fun t ↦ v ⟨i.val + t.val, by omega⟩, fun t ↦ ?_⟩
     dsimp only
-    have hstep : v ⟨i.1 + (finRotate d t).1, by omega⟩ =
-        v (finRotate k ⟨i.1 + t.1, by omega⟩) := by
-      by_cases htop : t.1 + 1 < d
+    have hstep : v ⟨i.val + (finRotate d t).val, by omega⟩ =
+        v (finRotate k ⟨i.val + t.val, by omega⟩) := by
+      by_cases htop : t.val + 1 < d
       · congr 1
         apply Fin.ext
         dsimp only
@@ -451,12 +451,12 @@ theorem exists_row_eq_zero_of_forall_principalMinor_eq_zero [Finite ι] [Decidab
         dsimp only
         rw [Nat.mod_eq_of_lt htop, Nat.mod_eq_of_lt (by omega)]
         omega
-      · have htop' : t.1 + 1 = d := by omega
-        have hl : (⟨i.1 + (finRotate d t).1, by omega⟩ : Fin k) = i := by
+      · have htop' : t.val + 1 = d := by omega
+        have hl : (⟨i.val + (finRotate d t).val, by omega⟩ : Fin k) = i := by
           apply Fin.ext
           dsimp only
           rw [finRotate_val_eq, htop', Nat.mod_self, add_zero]
-        have hr : finRotate k ⟨i.1 + t.1, by omega⟩ = j := by
+        have hr : finRotate k ⟨i.val + t.val, by omega⟩ = j := by
           apply Fin.ext
           rw [finRotate_val_eq]
           dsimp only
@@ -464,18 +464,18 @@ theorem exists_row_eq_zero_of_forall_principalMinor_eq_zero [Finite ι] [Decidab
           omega
         rw [hl, hr, hij]
     rw [hstep]
-    exact hv ⟨i.1 + t.1, by omega⟩
+    exact hv ⟨i.val + t.val, by omega⟩
   have hnochord : ∀ i j : Fin k, j ≠ finRotate k i → A (v i) (v j) = 0 := by
     intro i j hne
     by_contra hnz
-    let m : ℕ := (i.1 + k - j.1) % k
+    let m : ℕ := (i.val + k - j.val) % k
     have hm_lt : m < k := Nat.mod_lt _ (by omega)
     have hpow_m : (finRotate k ^ m) j = i := by
       apply Fin.ext
       rw [finRotate_pow_val_eq]
       dsimp only [m]
       rw [Nat.add_mod_mod]
-      have heq : j.1 + (i.1 + k - j.1) = i.1 + k := by omega
+      have heq : j.val + (i.val + k - j.val) = i.val + k := by omega
       rw [heq, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
     have hm_lt_pred : m + 1 < k := by
       by_contra hge
@@ -487,16 +487,16 @@ theorem exists_row_eq_zero_of_forall_principalMinor_eq_zero [Finite ι] [Decidab
           Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
       exact hne hji.symm
     let d := m + 1
-    refine hmin d hm_lt_pred ⟨by omega, fun t ↦ v ((finRotate k ^ t.1) j), fun t ↦ ?_⟩
+    refine hmin d hm_lt_pred ⟨by omega, fun t ↦ v ((finRotate k ^ t.val) j), fun t ↦ ?_⟩
     dsimp only
-    by_cases htop : t.1 + 1 < d
-    · have hrot : (finRotate d t).1 = t.1 + 1 := by
+    by_cases htop : t.val + 1 < d
+    · have hrot : (finRotate d t).val = t.val + 1 := by
         rw [finRotate_val_eq, Nat.mod_eq_of_lt htop]
       rw [hrot, pow_succ', Equiv.Perm.mul_apply]
-      exact hv ((finRotate k ^ t.1) j)
-    · have hteq : t.1 = m := by omega
-      have hrot : (finRotate d t).1 = 0 := by
-        rw [finRotate_val_eq, show t.1 + 1 = d by omega, Nat.mod_self]
+      exact hv ((finRotate k ^ t.val) j)
+    · have hteq : t.val = m := by omega
+      have hrot : (finRotate d t).val = 0 := by
+        rw [finRotate_val_eq, show t.val + 1 = d by omega, Nat.mod_self]
       rw [hteq, hrot, pow_zero, Equiv.Perm.coe_one, id_eq, hpow_m]
       exact hnz
   let e : Fin k ↪ ι := ⟨v, hv_inj⟩

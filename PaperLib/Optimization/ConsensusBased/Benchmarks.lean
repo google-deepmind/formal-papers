@@ -71,6 +71,11 @@ consensus-based and metaheuristic global optimization:
   `Optimization.multimodalMin_ackleyStandard_eq_zero_iff`,
   `Optimization.isMinOn_multimodalMin_ackleyStandard_iff`,
   `Optimization.ncard_globalMin_multimodalMin_ackleyStandard`.
+
+## References
+
+* Federica Ferrarese, Claudia Totzeck, *Localized KBO with genetic dynamics for multi-modal
+  optimization*, arXiv:2411.04840 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -522,7 +527,7 @@ theorem not_convexOn_ackleyStandard :
     have hpow : (5 / 4 : ℝ) ^ 4 ≤ Real.exp (1 / 4) ^ 4 :=
       pow_le_pow_left₀ (by norm_num) hexp_quarter 4
     have h4 : Real.exp (1 / 4) ^ 4 = Real.exp 1 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
     norm_num at hpow
     linarith

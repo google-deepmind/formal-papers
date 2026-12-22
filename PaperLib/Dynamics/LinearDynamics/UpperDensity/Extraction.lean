@@ -25,6 +25,11 @@ real sequence converges to `0` or `+∞`, and intermediate/extremal `[Nontrivial
 - `Dynamics.upperNaturalDensity_even`, `Dynamics.exists_upperNaturalDensity_eq_one`,
   `Dynamics.exists_upperNaturalDensity_ne_one`: intermediate and extremal `[Nontrivial]` density
   witnesses.
+
+## References
+
+* Luke Hetzel, Ronnie Pavlov, *Periodic structure and Schrodinger operators for codings of
+  circle rotations*, arXiv:2609.00301 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

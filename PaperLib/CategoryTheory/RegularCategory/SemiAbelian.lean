@@ -219,9 +219,10 @@ lemma isBarrExact_of_abelian [Abelian C] : IsBarrExact C := by
     exact (sub_eq_zero.mp (by rwa [sub_comp] at hdiff)).symm
   let lsub (s : PullbackCone nm.g nm.g) := KernelFork.IsLimit.lift' nm.isLimit (s.snd - s.fst)
     (by rw [sub_comp, s.condition, sub_self])
-  have hfac (s : PullbackCone nm.g nm.g) : (lsub s).1 ≫ (k ≫ r₂) = s.snd - s.fst := (lsub s).2
+  have hfac (s : PullbackCone nm.g nm.g) : (lsub s).val ≫ (k ≫ r₂) = s.snd - s.fst :=
+      (lsub s).property
   refine ⟨nm.Z, nm.g, ⟨⟨hw_eq⟩, ⟨PullbackCone.IsLimit.mk hw_eq
-    (fun s ↦ s.fst ≫ δ + (lsub s).1 ≫ k)
+    (fun s ↦ s.fst ≫ δ + (lsub s).val ≫ k)
     (fun s ↦ by rw [add_comp, assoc, hδ₁, comp_id, assoc, kernel.condition, comp_zero, add_zero])
     (fun s ↦ by rw [add_comp, assoc, hδ₂, comp_id, assoc, hfac s, add_sub_cancel])
     (fun s m hm₁ hm₂ ↦ hr.hom_ext
@@ -288,11 +289,11 @@ noncomputable abbrev IsPullback.isLimitKernelForkLift [HasZeroMorphisms C] {K₀
     IsLimit (KernelFork.ofι (hp.lift k₀ 0 (by simp [w₀])) (hp.lift_snd k₀ 0 (by simp [w₀]))) := by
   let l {W : C} (x : W ⟶ P) (hx : x ≫ p₂ = 0) :=
     KernelFork.IsLimit.lift' hk₀ (x ≫ p₁) (by rw [assoc, hp.w, ← assoc, hx, zero_comp])
-  exact KernelFork.IsLimit.ofι _ _ (fun x hx ↦ (l x hx).1)
-    (fun x hx ↦ hp.hom_ext (by rw [assoc, hp.lift_fst]; exact (l x hx).2)
+  exact KernelFork.IsLimit.ofι _ _ (fun x hx ↦ (l x hx).val)
+    (fun x hx ↦ hp.hom_ext (by rw [assoc, hp.lift_fst]; exact (l x hx).property)
       (by rw [assoc, hp.lift_snd, comp_zero, hx]))
     (fun x hx m hm ↦ Fork.IsLimit.hom_ext hk₀
-      ((by simpa using hm =≫ p₁ : m ≫ k₀ = x ≫ p₁).trans (l x hx).2.symm))
+      ((by simpa using hm =≫ p₁ : m ≫ k₀ = x ≫ p₁).trans (l x hx).property.symm))
 
 /-- Pulling back a short exact sequence `(k₀, f₀)` along `b` in a regular category yields a short
 exact sequence with kernel `K₀`. -/
@@ -317,10 +318,10 @@ lemma isPullback_kernel_of_isPullback [HasZeroMorphisms C] {K₁ A₁ B₁ K₀ 
     hp.hom_ext (by simp [comm_k]) (by simp [w₁])
   let l (s : PullbackCone (hp.lift a f₁ comm_f) (hp.lift k₀ 0 (by simp [w₀]))) :=
     KernelFork.IsLimit.lift' hk₁ s.fst (by simpa using s.condition =≫ p₂)
-  refine ⟨⟨hcomm⟩, ⟨PullbackCone.IsLimit.mk hcomm (fun s ↦ (l s).1) (fun s ↦ (l s).2)
+  refine ⟨⟨hcomm⟩, ⟨PullbackCone.IsLimit.mk hcomm (fun s ↦ (l s).val) (fun s ↦ (l s).property)
     (fun s ↦ by rw [← cancel_mono k₀, assoc, comm_k, ← assoc]
-                exact ((l s).2 =≫ a).trans (by simpa using s.condition =≫ p₁))
-    (fun s m hm₁ _ ↦ Fork.IsLimit.hom_ext hk₁ (hm₁.trans (l s).2.symm))⟩⟩
+                exact ((l s).property =≫ a).trans (by simpa using s.condition =≫ p₁))
+    (fun s m hm₁ _ ↦ Fork.IsLimit.hom_ext hk₁ (hm₁.trans (l s).property.symm))⟩⟩
 
 /-- In a regular category, if `hp.lift a f₁ comm_f : A₁ ⟶ P` in a commutative diagram with kernel
 rows `k₁ = ker(f₁)` and `k₀ = ker(f₀)` is a regular epimorphism, then `k : K₁ ⟶ K₀` is a regular
@@ -579,13 +580,15 @@ theorem IsShortExact.top_of_three_by_three_of_isProtomodular (hC : IsProtomodula
   let u₂ {W : C} (x : W ⟶ A₁) (hx : x ≫ φ₁ = 0) :=
     KernelFork.IsLimit.lift' hRowMid.isLimitKernelFork (x ≫ iA)
       (by rw [assoc, ← comm_tr, ← assoc, hx, zero_comp])
-  have hu₂ {W : C} (x : W ⟶ A₁) (hx : x ≫ φ₁ = 0) : (u₂ x hx).1 ≫ κ₂ = x ≫ iA := (u₂ x hx).2
+  have hu₂ {W : C} (x : W ⟶ A₁) (hx : x ≫ φ₁ = 0) : (u₂ x hx).val ≫ κ₂ = x ≫ iA :=
+      (u₂ x hx).property
   let u₁ {W : C} (x : W ⟶ A₁) (hx : x ≫ φ₁ = 0) :=
-    KernelFork.IsLimit.lift' hColK.isLimitKernelFork (u₂ x hx).1
+    KernelFork.IsLimit.lift' hColK.isLimitKernelFork (u₂ x hx).val
       (by rw [← cancel_mono k₀, assoc, comm_bl, ← assoc, hu₂ x hx, assoc, hColA.w, comp_zero,
             zero_comp])
-  have hu₁ {W : C} (x : W ⟶ A₁) (hx : x ≫ φ₁ = 0) : (u₁ x hx).1 ≫ iK = (u₂ x hx).1 := (u₁ x hx).2
-  refine ⟨w_top, ⟨KernelFork.IsLimit.ofι _ _ (fun x hx ↦ (u₁ x hx).1)
+  have hu₁ {W : C} (x : W ⟶ A₁) (hx : x ≫ φ₁ = 0) : (u₁ x hx).val ≫ iK = (u₂ x hx).val :=
+      (u₁ x hx).property
+  refine ⟨w_top, ⟨KernelFork.IsLimit.ofι _ _ (fun x hx ↦ (u₁ x hx).val)
     (fun x hx ↦ by rw [← cancel_mono iA, assoc, comm_tl, ← assoc, hu₁ x hx, hu₂ x hx])
     (fun x hx m hm ↦ by rw [← cancel_mono iK, ← cancel_mono κ₂, assoc, ← comm_tl, ← assoc, hm,
       hu₁ x hx, hu₂ x hx])⟩, inferInstance⟩

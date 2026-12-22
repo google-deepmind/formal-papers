@@ -6,7 +6,6 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 import PaperLib.Analysis.BooleanFunction.Hypercontractivity
 import Mathlib.MeasureTheory.Measure.LevyConvergence
-import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
 /-!
 # Asymptotics of Elementary Symmetric Walsh Chaos and Optimal Hypercontractive Constants
@@ -320,9 +319,7 @@ private lemma hermiteℝ_add_two (d : ℕ) :
     TauCeti.hermiteℝ (d + 2) = Polynomial.X * TauCeti.hermiteℝ (d + 1) -
       Polynomial.C ((d + 1 : ℕ) : ℝ) * TauCeti.hermiteℝ d :=
   Polynomial.funext fun _ ↦ by
-    rw [TauCeti.eval_hermiteℝ, Polynomial.hermite_add_two, map_sub, map_mul, Polynomial.aeval_X,
-      map_nsmul, nsmul_eq_mul, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X,
-      Polynomial.eval_mul, Polynomial.eval_C, TauCeti.eval_hermiteℝ, TauCeti.eval_hermiteℝ]
+    rw [TauCeti.eval_hermiteℝ, Polynomial.hermite_add_two]; simp
 
 /-- Coefficientwise convergence of `elemSymmPoly n d` to `TauCeti.hermiteℝ d` as $n \to \infty$. -/
 theorem tendsto_coeff_elemSymmPoly (d k : ℕ) :
@@ -484,7 +481,7 @@ theorem tendsto_cos_div_sqrt_pow (t : ℝ) :
   refine ((Real.continuous_exp.tendsto _).comp harg).congr' ?_
   filter_upwards [hcos.eventually (Ioi_mem_nhds zero_lt_one)] with n hpos
   change Real.exp ((n : ℝ) * Real.log (Real.cos (t / Real.sqrt n))) = _
-  rw [Real.exp_nat_mul, Real.exp_log hpos]
+  rw [Real.exp_natCast_mul, Real.exp_log hpos]
 
 /-- **Central limit theorem for normalized Rademacher sums** (weak convergence in
 `ProbabilityMeasure ℝ`): the law of $S_n / \sqrt{n}$ converges weakly to `gaussianReal 0 1`. -/

@@ -31,6 +31,11 @@ functions (`lintegral_finiteBox_record_pgf_zero` and `lintegral_finiteBox_record
 - `ProbabilityTheory.lintegral_finiteBox_record_pgf_zero`,
   `ProbabilityTheory.lintegral_finiteBox_record_pgf_gt`: finite-box Poisson record-count PGF
   formulas with and without an initial void sub-box `(0, x) × (a, b]`.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ private lemma recordValueMeasure_finset_sum_dirac_of_injective {k : ℕ}
     let ξ : Measure (Set.Ioi (0 : ℝ) × ℝ) := ∑ i : Fin k, Measure.dirac (t i, z i)
     recordValueMeasure ξ univ =
       ∑ j : Fin k, (recordIndicator (fun m ↦ if hm : m < k then z (Tuple.sort t ⟨m, hm⟩) else 0)
-        j.1 : ℝ≥0∞) := by
+        j.val : ℝ≥0∞) := by
   classical
   intro ξ
   let σ : Equiv.Perm (Fin k) := Tuple.sort t
@@ -95,16 +100,16 @@ private lemma recordValueMeasure_finset_sum_dirac_of_injective {k : ℕ}
     | empty => simp
     | cons a S ha ih => simp
   have hrec_iff (j : Fin k) :
-      ξ (blockingQuadrant (t (σ j), z (σ j))) = 0 ↔ IsStrictRecord Z j.1 := by
+      ξ (blockingQuadrant (t (σ j), z (σ j))) = 0 ↔ IsStrictRecord Z j.val := by
     rw [hξ_eq, hsum_apply, Finset.sum_eq_zero_iff, isStrictRecord_def]
     constructor
     · intro h m hm
-      have hmk : m < k := lt_trans hm j.2
+      have hmk : m < k := lt_trans hm j.isLt
       have h0 := h ⟨m, hmk⟩ (Finset.mem_univ _)
       rw [Measure.dirac_apply' _ (measurableSet_blockingQuadrant _)] at h0
       have hnot : (t (σ ⟨m, hmk⟩), z (σ ⟨m, hmk⟩)) ∉ blockingQuadrant (t (σ j), z (σ j)) := by
         intro hmem; simp [hmem] at h0
-      simp only [Z, hmk, j.2, ↓reduceDIte]
+      simp only [Z, hmk, j.isLt, ↓reduceDIte]
       by_contra hnotlt
       exact hnot ((mem_blockingQuadrant (p := (t (σ j), z (σ j)))
         (q := (t (σ ⟨m, hmk⟩), z (σ ⟨m, hmk⟩)))).mpr
@@ -116,8 +121,8 @@ private lemma recordValueMeasure_finset_sum_dirac_of_injective {k : ℕ}
         obtain ⟨hlt_t, hle_z⟩ := (mem_blockingQuadrant (p := (t (σ j), z (σ j)))
           (q := (t (σ m), z (σ m)))).mp hmem
         have hmj : m < j := hst.lt_iff_lt.mp hlt_t
-        have hlt_z : Z m.1 < Z j.1 := h m.1 hmj
-        simp only [Z, m.2, j.2, ↓reduceDIte] at hlt_z
+        have hlt_z : Z m.val < Z j.val := h m.val hmj
+        simp only [Z, m.isLt, j.isLt, ↓reduceDIte] at hlt_z
         exact hlt_z.not_ge hle_z
       simp [hnot]
   rw [recordValueMeasure_def, Measure.map_apply measurable_snd MeasurableSet.univ, preimage_univ,
@@ -127,13 +132,13 @@ private lemma recordValueMeasure_finset_sum_dirac_of_injective {k : ℕ}
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Measure.dirac_apply' _ (measurableSet_blockingQuadrant_eq_zero _)]
   rw [← hξ_eq]
-  by_cases hj : IsStrictRecord Z j.1
+  by_cases hj : IsStrictRecord Z j.val
   · have hmem : (t (σ j), z (σ j)) ∈ {p | ξ (blockingQuadrant p) = 0} := (hrec_iff j).mpr hj
-    rw [Set.indicator_of_mem hmem, Pi.one_apply, (recordIndicator_eq_one_iff Z j.1).mpr hj,
+    rw [Set.indicator_of_mem hmem, Pi.one_apply, (recordIndicator_eq_one_iff Z j.val).mpr hj,
       Nat.cast_one]
   · have hnot : (t (σ j), z (σ j)) ∉ {p | ξ (blockingQuadrant p) = 0} := fun h ↦
       hj ((hrec_iff j).mp h)
-    rw [Set.indicator_of_notMem hnot, (recordIndicator_eq_zero_iff Z j.1).mpr hj, Nat.cast_zero]
+    rw [Set.indicator_of_notMem hnot, (recordIndicator_eq_zero_iff Z j.val).mpr hj, Nat.cast_zero]
 
 /-- If `firstExceedTime b ξ = ENNReal.ofReal s` and `ξ` puts no mass on `{s} × (a, b]`, then the
 record values in `(a, b]` coincide with all record values of `ξ` restricted to `(0, s) × (a, b]`. -/
@@ -151,7 +156,7 @@ theorem recordValueMeasure_Ioc_eq_of_firstExceedTime {a b : ℝ} {s : Set.Ioi (0
     have h0' : ξ (Iio t ×ˢ Ioi b) = 0 := le_antisymm (not_lt.mp h0) zero_le
     have hge := (firstExceedTime_ge_iff b ξ t).mpr h0'
     rw [hs] at hge
-    exact ((ENNReal.ofReal_lt_ofReal_iff t.2).mpr hst).not_ge hge
+    exact ((ENNReal.ofReal_lt_ofReal_iff t.property).mpr hst).not_ge hge
   have hrec_lt : ∀ p ∈ Iio s ×ˢ Ioc a b,
       ξ (blockingQuadrant p) = 0 ↔
         (ξ.restrict (Iio s ×ˢ Ioc a b)) (blockingQuadrant p) = 0 := by
@@ -324,15 +329,16 @@ lemma firstExceedTime_strip_gt_iff {a b : ℝ} (ξ : Measure (Set.Ioi (0 : ℝ) 
     by_contra hne
     have hcov_r : ∃ r : Set.Ioi (0 : ℝ), r < x ∧ 0 < ξ (Iio r ×ˢ Ioc a b) := by
       have hcov : Iio x ×ˢ Ioc a b =
-          ⋃ (q : {q : ℚ // 0 < q}) (_ : (q.1 : ℝ) < (x : ℝ)),
-            Iio ⟨(q.1 : ℝ), show (0 : ℝ) < (q.1 : ℝ) by exact_mod_cast q.2⟩ ×ˢ Ioc a b := by
+          ⋃ (q : {q : ℚ // 0 < q}) (_ : (q.val : ℝ) < (x : ℝ)),
+            Iio ⟨(q.val : ℝ), show (0 : ℝ) <
+                (q.val : ℝ) by exact_mod_cast q.property⟩ ×ˢ Ioc a b := by
         ext ⟨s, z⟩
         simp only [mem_prod, mem_Iio, mem_Ioc, mem_iUnion]
         constructor
         · rintro ⟨hsx, hzu⟩
           obtain ⟨q, hsq, hqx⟩ := exists_rat_btwn (show (s : ℝ) < x from hsx)
           have hqpos : (0 : ℚ) < q := by
-            have : (0 : ℝ) < (q : ℝ) := lt_trans s.2 hsq
+            have : (0 : ℝ) < (q : ℝ) := lt_trans s.property hsq
             exact_mod_cast this
           exact ⟨⟨q, hqpos⟩, hqx, hsq, hzu⟩
         · rintro ⟨q, hqx, hsq, hzu⟩
@@ -344,7 +350,8 @@ lemma firstExceedTime_strip_gt_iff {a b : ℝ} (ξ : Measure (Set.Ioi (0 : ℝ) 
       intro q
       rw [measure_iUnion_null_iff]
       intro hqx
-      exact le_antisymm (hall ⟨(q.1 : ℝ), show (0 : ℝ) < (q.1 : ℝ) by exact_mod_cast q.2⟩ hqx)
+      exact le_antisymm (hall ⟨(q.val : ℝ), show (0 : ℝ) <
+          (q.val : ℝ) by exact_mod_cast q.property⟩ hqx)
         zero_le
     obtain ⟨r, hrx, hrpos⟩ := hcov_r
     have hsub_r : {s : Set.Ioi (0 : ℝ) | ξ (Iio s ×ˢ Ioc a b) = 0} ⊆ Iio r := by
@@ -355,7 +362,7 @@ lemma firstExceedTime_strip_gt_iff {a b : ℝ} (ξ : Measure (Set.Ioi (0 : ℝ) 
         {t | ξ (Iio t ×ˢ Ioc a b) = 0}.indicator 1 t ∂timeLebesgue) ≤ ENNReal.ofReal (r : ℝ) := by
       rw [lintegral_indicator_one hmeas_set, ← timeLebesgue_Iio r]
       exact measure_mono hsub_r
-    exact (lt_of_le_of_lt (hge.trans hle) ((ENNReal.ofReal_lt_ofReal_iff x.2).mpr hrx)).false
+    exact (lt_of_le_of_lt (hge.trans hle) ((ENNReal.ofReal_lt_ofReal_iff x.property).mpr hrx)).false
   · intro h0
     have hsub : Iic x ⊆ {s : Set.Ioi (0 : ℝ) | ξ (Iio s ×ˢ Ioc a b) = 0} :=
       fun s hs ↦ hmono s x hs h0
@@ -376,7 +383,7 @@ lemma lintegral_finiteBox_record_pgf_zero {a b : ℝ} (hab : a < b)
           Ring.multichoose u k) := by
   intro Λ_box Δ
   have hΔ : 0 < Δ := sub_pos.mpr (Real.exp_lt_exp.mpr (neg_lt_neg hab))
-  have hsΔ : 0 < (s : ℝ) * Δ := mul_pos s.2 hΔ
+  have hsΔ : 0 < (s : ℝ) * Δ := mul_pos s.property hΔ
   let r : ℝ≥0 := ⟨(s : ℝ) * Δ, hsΔ.le⟩
   let Q₁ : Measure (Set.Ioi (0 : ℝ)) :=
     (ENNReal.ofReal (s : ℝ))⁻¹ • timeLebesgue.restrict (Iio s)
@@ -384,7 +391,7 @@ lemma lintegral_finiteBox_record_pgf_zero {a b : ℝ} (hab : a < b)
   have hQ₁_prob : IsProbabilityMeasure Q₁ := by
     refine ⟨?_⟩
     simp only [Q₁, smul_apply, smul_eq_mul, Measure.restrict_apply_univ, timeLebesgue_Iio]
-    exact ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr s.2).ne' ENNReal.ofReal_ne_top
+    exact ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.mpr s.property).ne' ENNReal.ofReal_ne_top
   have hQ₂_prob : IsProbabilityMeasure Q₂ := by
     refine ⟨?_⟩
     simp only [Q₂, smul_apply, smul_eq_mul, Measure.restrict_apply_univ,
@@ -405,15 +412,15 @@ lemma lintegral_finiteBox_record_pgf_zero {a b : ℝ} (hab : a < b)
   have hΛ_univ : Λ_box univ = (r : ℝ≥0∞) := by
     rw [← univ_prod_univ, Measure.prod_prod, Measure.restrict_apply_univ,
       Measure.restrict_apply_univ, timeLebesgue_Iio, expValueMeasure_Ioc hab.le,
-      ← ENNReal.ofReal_mul s.2.le]
+      ← ENNReal.ofReal_mul s.property.le]
     exact ENNReal.ofReal_eq_coe_nnreal hsΔ.le
   have hΛ_norm : (Λ_box univ)⁻¹ • Λ_box = Q₁.prod Q₂ := by
     rw [hΛ_univ]
     have hcoe : ((r : ℝ≥0∞))⁻¹ = (ENNReal.ofReal (s : ℝ))⁻¹ * (ENNReal.ofReal Δ)⁻¹ := by
       have : (r : ℝ≥0∞) = ENNReal.ofReal (s : ℝ) * ENNReal.ofReal Δ := by
-        rw [← ENNReal.ofReal_mul s.2.le]
+        rw [← ENNReal.ofReal_mul s.property.le]
         exact (ENNReal.ofReal_eq_coe_nnreal hsΔ.le).symm
-      rw [this, ENNReal.mul_inv (Or.inl (ENNReal.ofReal_pos.mpr s.2).ne')
+      rw [this, ENNReal.mul_inv (Or.inl (ENNReal.ofReal_pos.mpr s.property).ne')
         (Or.inl ENNReal.ofReal_ne_top)]
     rw [hcoe, Measure.prod_smul_left, Measure.prod_smul_right, smul_smul]
   have hlaw_eq : Λ_box.finitePoissonLawOf = finitePoissonLaw r (Q₁.prod Q₂) := by
@@ -436,14 +443,14 @@ lemma lintegral_finiteBox_record_pgf_zero {a b : ℝ} (hab : a < b)
         ∂Measure.infinitePi (fun _ : ℕ ↦ Q₁.prod Q₂) =
         ENNReal.ofReal (Ring.multichoose u k) := by
     let restrictFin : (ℕ → Set.Ioi (0 : ℝ) × ℝ) → (Fin k → Set.Ioi (0 : ℝ) × ℝ) :=
-      fun x i ↦ x i.1
+      fun x i ↦ x i.val
     have hrest_meas : Measurable restrictFin :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     have hrest_map : (Measure.infinitePi (fun _ : ℕ ↦ Q₁.prod Q₂)).map restrictFin =
         Measure.pi (fun _ : Fin k ↦ Q₁.prod Q₂) := by
       let emb : Fin k ≃ (Finset.range k) :=
-        { toFun := fun i ↦ ⟨i.1, Finset.mem_range.mpr i.2⟩
-          invFun := fun i ↦ ⟨i.1, Finset.mem_range.mp i.2⟩
+        { toFun := fun i ↦ ⟨i.val, Finset.mem_range.mpr i.isLt⟩
+          invFun := fun i ↦ ⟨i.val, Finset.mem_range.mp i.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       have hdecomp : restrictFin =
@@ -552,14 +559,14 @@ lemma lintegral_finiteBox_record_pgf_zero {a b : ℝ} (hab : a < b)
         exact hmp_perm.map_eq
       let Y : ℕ → (ℕ → ℝ) → ℝ := fun m w ↦ w m
       have hinf_map :
-          (Measure.infinitePi fun _ : ℕ ↦ Q₂).map (fun (w : ℕ → ℝ) (j : Fin k) ↦ w j.1) =
+          (Measure.infinitePi fun _ : ℕ ↦ Q₂).map (fun (w : ℕ → ℝ) (j : Fin k) ↦ w j.val) =
             Measure.pi fun _ : Fin k ↦ Q₂ := by
         let emb : Fin k ≃ Finset.range k :=
-          { toFun := fun i ↦ ⟨i.1, Finset.mem_range.mpr i.2⟩
-            invFun := fun i ↦ ⟨i.1, Finset.mem_range.mp i.2⟩
+          { toFun := fun i ↦ ⟨i.val, Finset.mem_range.mpr i.isLt⟩
+            invFun := fun i ↦ ⟨i.val, Finset.mem_range.mp i.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
-        have hdecomp : (fun (w : ℕ → ℝ) (j : Fin k) ↦ w j.1) =
+        have hdecomp : (fun (w : ℕ → ℝ) (j : Fin k) ↦ w j.val) =
             (MeasurableEquiv.piCongrLeft (fun _ : Fin k ↦ ℝ) emb.symm) ∘
               (Finset.range k).restrict := by
           funext w j; rfl
@@ -581,7 +588,7 @@ lemma lintegral_finiteBox_record_pgf_zero {a b : ℝ} (hab : a < b)
             have heq : {v : Fin k → ℝ |
                 IsStrictRecord (fun m ↦ if hm : m < k then v ⟨m, hm⟩ else 0) j} =
                 ⋂ m : {m : ℕ // m < j},
-                  {v : Fin k → ℝ | v ⟨m.1, lt_trans m.2 hj⟩ < v ⟨j, hj⟩} := by
+                  {v : Fin k → ℝ | v ⟨m.val, lt_trans m.property hj⟩ < v ⟨j, hj⟩} := by
               ext v
               simp only [mem_ofPred_eq, isStrictRecord_def, mem_iInter, Subtype.forall]
               constructor
@@ -614,9 +621,9 @@ lemma lintegral_finiteBox_record_pgf_zero {a b : ℝ} (hab : a < b)
       let permMap : (Fin k → ℝ) → (Fin k → ℝ) := fun z j ↦ z (σ j)
       have hperm_meas : Measurable permMap :=
         measurable_pi_iff.mpr fun j ↦ measurable_pi_apply (σ j)
-      let truncMap : (ℕ → ℝ) → (Fin k → ℝ) := fun w j ↦ w j.1
+      let truncMap : (ℕ → ℝ) → (Fin k → ℝ) := fun w j ↦ w j.val
       have htrunc_meas : Measurable truncMap :=
-        measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+        measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
       have hstep1 :
           (∫⁻ z : Fin k → ℝ, F (permMap z) ∂Measure.pi (fun _ : Fin k ↦ Q₂)) =
             ∫⁻ v : Fin k → ℝ, F v ∂Measure.pi (fun _ : Fin k ↦ Q₂) := by
@@ -836,7 +843,7 @@ lemma lintegral_finiteBox_record_pgf_gt {a b : ℝ} (hab : a < b)
       rw [show A₁ = Iio x ×ˢ Ioc a b from rfl, Measure.prod_prod,
         Measure.restrict_apply measurableSet_Iio, Measure.restrict_apply measurableSet_Ioc,
         inter_eq_left.mpr (Iio_subset_Iio hxs.le), inter_self,
-        timeLebesgue_Iio, expValueMeasure_Ioc hab.le, ← ENNReal.ofReal_mul x.2.le]
+        timeLebesgue_Iio, expValueMeasure_Ioc hab.le, ← ENNReal.ofReal_mul x.property.le]
     have hlaw := hP_box.hasLaw hA₁ (by rw [hΛ₁]; exact ENNReal.ofReal_lt_top)
     have h1 := hlaw.measure_eq (p := fun y : ℝ≥0∞ ↦ y = 0) (measurableSet_singleton 0)
     rw [show ({y : ℝ≥0∞ | y = 0} : Set ℝ≥0∞) = {0} from rfl,
@@ -845,17 +852,17 @@ lemma lintegral_finiteBox_record_pgf_gt {a b : ℝ} (hab : a < b)
     rw [hpre, poissonMeasure_singleton] at h1
     have hrate : ((Λ_box A₁).toNNReal : ℝ) = (x : ℝ) * Δ := by
       change (Λ_box A₁).toReal = (x : ℝ) * Δ
-      rw [hΛ₁, ENNReal.toReal_ofReal (mul_nonneg x.2.le hΔ.le)]
+      rw [hΛ₁, ENNReal.toReal_ofReal (mul_nonneg x.property.le hΔ.le)]
     rw [hrate, pow_zero, mul_one, Nat.factorial_zero, Nat.cast_one, div_one] at h1
     exact h1
   have hfactor2 : ∫⁻ ξ, f₂ (ξ.restrict A₂) ∂Λ_box.finitePoissonLawOf =
       ∑' k : ℕ, ENNReal.ofReal (Real.exp (-(((s : ℝ) - (x : ℝ)) * Δ)) *
         (((s : ℝ) - (x : ℝ)) * Δ) ^ k / (k ! : ℝ) * Ring.multichoose u k) := by
     let shift : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) :=
-      fun t ↦ ⟨(t : ℝ) + (x : ℝ), add_pos t.2 x.2⟩
+      fun t ↦ ⟨(t : ℝ) + (x : ℝ), add_pos t.property x.property⟩
     have hshift_strict : StrictMono shift := fun t₁ t₂ h ↦ by
       change (t₁ : ℝ) + (x : ℝ) < (t₂ : ℝ) + (x : ℝ); linarith [show (t₁ : ℝ) < t₂ from h]
-    have hshift_meas : Measurable shift := (measurable_subtype_coe.add measurable_const).subtype_mk
+    have hshift_meas : Measurable shift := (measurable_subtypeVal.add measurable_const).subtype_mk
     let s' : Set.Ioi (0 : ℝ) := ⟨(s : ℝ) - (x : ℝ), hsx⟩
     let Λ' : Measure (Set.Ioi (0 : ℝ) × ℝ) :=
       (timeLebesgue.restrict (Iio s')).prod (expValueMeasure.restrict (Ioc a b))
@@ -876,7 +883,7 @@ lemma lintegral_finiteBox_record_pgf_gt {a b : ℝ} (hab : a < b)
         constructor
         · rintro ⟨t, ht, ⟨htE, hts'⟩, rfl⟩
           have ht0 : 0 < t := ht
-          refine ⟨t + (x : ℝ), add_pos ht0 x.2, ⟨htE, ?_, ?_⟩, rfl⟩
+          refine ⟨t + (x : ℝ), add_pos ht0 x.property, ⟨htE, ?_, ?_⟩, rfl⟩
           · change (x : ℝ) < t + (x : ℝ); linarith
           · change t + (x : ℝ) < (s : ℝ); linarith [show t < (s : ℝ) - (x : ℝ) from hts']
         · rintro ⟨w, hw, ⟨hwE, hxw, hws⟩, hwy⟩

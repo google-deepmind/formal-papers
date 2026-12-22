@@ -40,6 +40,11 @@ integration.
   `MeasureTheory.Measure.measurable_indicator_lt_top_setLIntegral_param`,
   `MeasureTheory.Measure.measurable_indicator_lt_top_setLIntegral`: Giry-measurability of measure
   addition, Dirac insertion, and truncated kernel integration.
+
+## References
+
+* Yuri Kondratiev, *Random zeros entire functions*, arXiv:2208.00515 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

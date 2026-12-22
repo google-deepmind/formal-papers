@@ -38,6 +38,11 @@ This module develops the finite combinatorial infrastructure for Ulam–Harris r
   `ProbabilityTheory.orderedTreeWeight_treeBranch`.
 - `ProbabilityTheory.preOrderLe`, `ProbabilityTheory.treePreOrder`,
   `ProbabilityTheory.treePreOrder_treeBranch`.
+
+## References
+
+* Víctor J. Maciá, *Galton-Watson processes, simple varieties of trees and Khinchin families*,
+  arXiv:2506.18370 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

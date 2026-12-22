@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.Complex.BiUnivalent.Basic
 public import PaperLib.Analysis.Complex.BiUnivalent.Symmetry
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -80,6 +82,10 @@ Develops the $m$-fold symmetric bi-univalent class $\Sigma_m = \mathcal{A}_m \ca
   DOI: `10.1016/b978-0-08-031636-9.50012-7`.
 - G. Ş. Sălăgean, *Subclasses of univalent functions*, in Lecture Notes in Mathematics, Springer
   (1983), 362–372, DOI: `10.1007/bfb0066543`.
+* Hari Mohan Srivastava, Pishtiwan Othman Sabir, Sevtap Sümer Eker, Abbas Kareem Wanas, Pshtiwan
+  Othman Mohammed, et al., *Some $m$-Fold Symmetric Bi-Univalent Function Classes and Their
+  Associated Taylor-Maclaurin Coefficient Bounds*, arXiv:2304.11571 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -289,7 +295,7 @@ private lemma exists_pow_eq_of_mem_ball {m : ℕ} (hm : 1 ≤ m) {δ : ℝ} (hδ
   · let w : ℂ := _root_.Complex.exp (_root_.Complex.log v / (m : ℂ))
     have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hwm : w ^ m = v := by
-      rw [← _root_.Complex.exp_nat_mul,
+      rw [← _root_.Complex.exp_natCast_mul,
         show (m : ℂ) * (_root_.Complex.log v / (m : ℂ)) = _root_.Complex.log v by
           field_simp [hm_ne],
         _root_.Complex.exp_log hv0]
@@ -587,7 +593,7 @@ private lemma eqOn_mFoldPullback_of_dslope_slitPlane {m : ℕ} (hm : 1 ≤ m) {f
       _root_.Complex.slitPlane_ne_zero (hslit (z ^ m) (pow_mem_ball_zero_one hm hz))
     have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     dsimp only [g]
-    rw [mul_pow, _root_.Complex.cpow_def_of_ne_zero hne, ← _root_.Complex.exp_nat_mul,
+    rw [mul_pow, _root_.Complex.cpow_def_of_ne_zero hne, ← _root_.Complex.exp_natCast_mul,
       show (m : ℂ) * (_root_.Complex.log (dslope f 0 (z ^ m)) * (1 / (m : ℂ))) =
           _root_.Complex.log (dslope f 0 (z ^ m)) by field_simp [hm_ne],
       _root_.Complex.exp_log hne, ← hf.isNormalizedAnalytic.eq_mul_dslope (z ^ m)]
@@ -791,11 +797,11 @@ theorem mFoldKoebe_pow {m : ℕ} (hm : 1 ≤ m) {z : ℂ} (hz : z ∈ Metric.bal
   have h1sub_ne : 1 - z ^ m ≠ 0 :=
     (isUnit_one_sub_of_norm_lt_one (mem_ball_zero_iff.mp (pow_mem_ball_zero_one hm hz))).ne_zero
   rw [mFoldKoebe_apply, koebeFun_apply, mul_pow, _root_.Complex.cpow_def_of_ne_zero h1sub_ne,
-    ← _root_.Complex.exp_nat_mul,
+    ← _root_.Complex.exp_natCast_mul,
     show (m : ℂ) * (_root_.Complex.log (1 - z ^ m) * -(2 / (m : ℂ))) =
         -(((2 : ℕ) : ℂ) * _root_.Complex.log (1 - z ^ m)) by
       push_cast; field_simp [hm_ne],
-    _root_.Complex.exp_neg, _root_.Complex.exp_nat_mul, _root_.Complex.exp_log h1sub_ne,
+    _root_.Complex.exp_neg, _root_.Complex.exp_natCast_mul, _root_.Complex.exp_log h1sub_ne,
     div_eq_mul_inv]
 
 /-- Agreement on `Metric.ball (0 : ℂ) 1` between `mFoldKoebe m` and `mFoldPullback m koebeFun`
@@ -807,7 +813,7 @@ theorem mFoldKoebe_eqOn_mFoldPullback {m : ℕ} (hm : 1 ≤ m) :
         z * ((-(2 / (m : ℂ))) * (1 - z ^ m) ^ (-(2 / (m : ℂ)) - 1) *
           (-(m : ℂ) * z ^ (m - 1)))) z := fun z hz ↦ by
     have hslit : 1 - z ^ m ∈ _root_.Complex.slitPlane :=
-      one_sub_mem_slitPlane_iff.mpr
+      one_sub_mem_slitPlane_iff_slitPlaneOne.mpr
         (ball_zero_one_subset_slitPlaneOne (pow_mem_ball_zero_one hm hz))
     have hsub : HasDerivAt (fun w : ℂ ↦ 1 - w ^ m) (-(m : ℂ) * z ^ (m - 1)) z :=
       ((hasDerivAt_pow m z).const_sub 1).congr_deriv (by ring)

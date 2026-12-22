@@ -46,6 +46,11 @@ topology on `G.EdgeIntervals`.
   `SimpleGraph.vertexStar`, `SimpleGraph.halfOpenStar`, `SimpleGraph.subcomplex`,
   `SimpleGraph.walkSubcomplex`: incident edges, open and half-open vertex stars, induced
   subcomplexes, and walk subcomplexes.
+
+## References
+
+* Anqi Dong, Amirhossein Taghvaei, Tryphon T. Georgiou, *Lasso formulation of the shortest path
+  problem*, arXiv:2005.09152 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,7 +74,7 @@ structure EdgeOrientation (G : SimpleGraph V) where
   /-- The target endpoint of an edge (corresponding to `1 ∈ unitInterval`). -/
   dst : G.edgeSet → V
   /-- The unordered pair of `src e` and `dst e` recovers the underlying edge `e`. -/
-  mk_eq : ∀ e : G.edgeSet, s(src e, dst e) = e.1
+  mk_eq : ∀ e : G.edgeSet, s(src e, dst e) = e.val
 
 namespace EdgeOrientation
 
@@ -77,18 +82,18 @@ variable {G : SimpleGraph V} (orient : G.EdgeOrientation)
 
 /-- The source and target of any edge are adjacent in `G`. -/
 theorem adj_src_dst (e : G.edgeSet) : G.Adj (orient.src e) (orient.dst e) := by
-  rw [← G.mem_edgeSet, orient.mk_eq]; exact e.2
+  rw [← G.mem_edgeSet, orient.mk_eq]; exact e.property
 
 /-- The source and target of any edge are distinct. -/
 theorem src_ne_dst (e : G.edgeSet) : orient.src e ≠ orient.dst e := (orient.adj_src_dst e).ne
 
-@[simp] theorem src_mem (e : G.edgeSet) : orient.src e ∈ e.1 := by
+@[simp] theorem src_mem (e : G.edgeSet) : orient.src e ∈ e.val := by
   rw [← orient.mk_eq e]; exact Sym2.mem_mk_left _ _
 
-@[simp] theorem dst_mem (e : G.edgeSet) : orient.dst e ∈ e.1 := by
+@[simp] theorem dst_mem (e : G.edgeSet) : orient.dst e ∈ e.val := by
   rw [← orient.mk_eq e]; exact Sym2.mem_mk_right _ _
 
-theorem mem_iff {e : G.edgeSet} {v : V} : v ∈ e.1 ↔ v = orient.src e ∨ v = orient.dst e := by
+theorem mem_iff {e : G.edgeSet} {v : V} : v ∈ e.val ↔ v = orient.src e ∨ v = orient.dst e := by
   rw [← orient.mk_eq e, Sym2.mem_iff]
 
 theorem dst_eq_of_src_eq {orient₁ orient₂ : G.EdgeOrientation} {e : G.edgeSet}
@@ -122,29 +127,30 @@ end EdgeOrientation
 
 /-- A canonical orientation of `G` obtained from the quotient representatives of `Sym2 V`. -/
 def defaultOrientation (G : SimpleGraph V) : G.EdgeOrientation where
-  src e := e.1.out.1
-  dst e := e.1.out.2
-  mk_eq e := Sym2.mk_fst_out_snd_out e.1
+  src e := e.val.out.1
+  dst e := e.val.out.2
+  mk_eq e := Sym2.mk_fst_out_snd_out e.val
 
 /-- An orientation of `G` directing every edge incident with `v` away from `v` (`src e = v`
 whenever `v ∈ e.1`), agreeing with `G.defaultOrientation` on all other edges. -/
 def orientAt (G : SimpleGraph V) (v : V) : G.EdgeOrientation where
-  src e := by classical exact if v ∈ e.1 then v else G.defaultOrientation.src e
-  dst e := by classical exact if hv : v ∈ e.1 then Sym2.Mem.other hv else G.defaultOrientation.dst e
+  src e := by classical exact if v ∈ e.val then v else G.defaultOrientation.src e
+  dst e :=
+    by classical exact if hv : v ∈ e.val then Sym2.Mem.other hv else G.defaultOrientation.dst e
   mk_eq e := by
     classical
-    by_cases hv : v ∈ e.1
+    by_cases hv : v ∈ e.val
     · simp only [hv, ↓reduceDIte, ↓reduceIte, Sym2.other_spec]
     · simp only [hv, ↓reduceDIte, ↓reduceIte, G.defaultOrientation.mk_eq]
 
-@[simp] theorem orientAt_src_of_mem {G : SimpleGraph V} {v : V} {e : G.edgeSet} (hv : v ∈ e.1) :
+@[simp] theorem orientAt_src_of_mem {G : SimpleGraph V} {v : V} {e : G.edgeSet} (hv : v ∈ e.val) :
     (G.orientAt v).src e = v := by classical simp [orientAt, hv]
 
 @[simp] theorem orientAt_src_eq_iff {G : SimpleGraph V} {v : V} {e : G.edgeSet} :
-    (G.orientAt v).src e = v ↔ v ∈ e.1 :=
+    (G.orientAt v).src e = v ↔ v ∈ e.val :=
   ⟨fun h ↦ h ▸ (G.orientAt v).src_mem e, orientAt_src_of_mem⟩
 
-theorem orientAt_dst_of_mem {G : SimpleGraph V} {v : V} {e : G.edgeSet} (hv : v ∈ e.1) :
+theorem orientAt_dst_of_mem {G : SimpleGraph V} {v : V} {e : G.edgeSet} (hv : v ∈ e.val) :
     (G.orientAt v).dst e = Sym2.Mem.other hv := by classical simp [orientAt, hv]
 
 end EdgeOrientation
@@ -720,7 +726,7 @@ theorem innerEdge_subset_topologicalEdge (e : G.edgeSet) : G.innerEdge e ⊆ G.t
   Set.image_subset_range _ _
 
 @[simp] theorem vertexMap_mem_topologicalEdge_iff {e : G.edgeSet} {v : V} :
-    G.vertexMap v ∈ G.topologicalEdge e ↔ v ∈ e.1 := by
+    G.vertexMap v ∈ G.topologicalEdge e ↔ v ∈ e.val := by
   refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun hv ↦ ?_⟩
   · rcases (G.edgeMap_eq_vertexMap_iff).mp ht with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact G.defaultOrientation.src_mem e
@@ -787,7 +793,7 @@ def oneComplexEquiv :
         else Sum.inr (e, ⟨t, unitInterval.pos_iff_ne_zero.mpr h0,
           unitInterval.lt_one_iff_ne_one.mpr h1⟩))
     (fun _ ↦ by simp) (fun _ ↦ by simp [one_ne_zero])
-  invFun := Sum.elim G.vertexMap (fun p ↦ G.edgeMap p.1 p.2.1)
+  invFun := Sum.elim G.vertexMap (fun p ↦ G.edgeMap p.1 p.2.val)
   left_inv x := by
     induction x using G.oneComplex_ind with
     | hv _ => rfl
@@ -811,27 +817,27 @@ def oneComplexEquiv :
     G.oneComplexEquiv.symm (Sum.inl v) = G.vertexMap v := rfl
 
 @[simp] theorem oneComplexEquiv_symm_inr (e : G.edgeSet) (t : Set.Ioo (0 : unitInterval) 1) :
-    G.oneComplexEquiv.symm (Sum.inr (e, t)) = G.edgeMap e t.1 := rfl
+    G.oneComplexEquiv.symm (Sum.inr (e, t)) = G.edgeMap e t.val := rfl
 
 /-! ### 5. Incident Edges, Vertex Stars, Subcomplexes, and Walk Subcomplexes -/
 
 /-- The set `E(v)` of edges of `G` incident with vertex `v`. -/
-def incidentEdges (v : V) : Set G.edgeSet := {e | v ∈ e.1}
+def incidentEdges (v : V) : Set G.edgeSet := {e | v ∈ e.val}
 
 @[simp] theorem mem_incidentEdges_iff {v : V} {e : G.edgeSet} :
-    e ∈ G.incidentEdges v ↔ v ∈ e.1 := Iff.rfl
+    e ∈ G.incidentEdges v ↔ v ∈ e.val := Iff.rfl
 
 /-- Canonical bijection between the edges incident with `v` and the neighbors of `v`. -/
 def incidentEdgesEquivNeighborSet (v : V) : G.incidentEdges v ≃ G.neighborSet v where
-  toFun e := ⟨Sym2.Mem.other e.2, by
-    rw [mem_neighborSet, ← G.mem_edgeSet, Sym2.other_spec e.2]; exact e.1.2⟩
-  invFun w := ⟨⟨s(v, w.1), G.mem_edgeSet.mpr w.2⟩, Sym2.mem_mk_left v w.1⟩
-  left_inv e := Subtype.ext (Subtype.ext (Sym2.other_spec e.2))
+  toFun e := ⟨Sym2.Mem.other e.property, by
+    rw [mem_neighborSet, ← G.mem_edgeSet, Sym2.other_spec e.property]; exact e.val.property⟩
+  invFun w := ⟨⟨s(v, w.val), G.mem_edgeSet.mpr w.property⟩, Sym2.mem_mk_left v w.val⟩
+  left_inv e := Subtype.ext (Subtype.ext (Sym2.other_spec e.property))
   right_inv w := by
     ext1
-    have hspec := Sym2.other_spec (Sym2.mem_mk_left v w.1)
+    have hspec := Sym2.other_spec (Sym2.mem_mk_left v w.val)
     rw [Sym2.eq_iff] at hspec
-    exact hspec.elim And.right fun ⟨h, _⟩ ↦ absurd h w.2.ne
+    exact hspec.elim And.right fun ⟨h, _⟩ ↦ absurd h w.property.ne
 
 /-- If a vertex `v` has infinitely many neighbors, there exists a free ultrafilter on `G.edgeSet`
 containing `G.incidentEdges v`. -/
@@ -851,31 +857,33 @@ theorem exists_free_ultrafilter_incidentEdges_mem {v : V} (hv : (G.neighborSet v
 /-- Parametrization of an edge `e` incident with `v` starting at `G.vertexMap v` (at `t = 0`) and
 ending at the opposite endpoint (at `t = 1`). -/
 def edgeMapFrom (v : V) (e : G.incidentEdges v) (t : unitInterval) : G.OneComplex :=
-  G.edgeMap e.1 (G.orientParam (G.orientAt v) G.defaultOrientation e.1 t)
+  G.edgeMap e.val (G.orientParam (G.orientAt v) G.defaultOrientation e.val t)
 
 theorem edgeMapFrom_def (v : V) (e : G.incidentEdges v) (t : unitInterval) :
-    G.edgeMapFrom v e t = G.edgeMap e.1 (G.orientParam (G.orientAt v) G.defaultOrientation e.1 t) :=
+    G.edgeMapFrom v e t =
+      G.edgeMap e.val (G.orientParam (G.orientAt v) G.defaultOrientation e.val t) :=
   rfl
 
 @[simp] theorem edgeMapFrom_zero (v : V) (e : G.incidentEdges v) :
     G.edgeMapFrom v e 0 = G.vertexMap v := by
   rw [edgeMapFrom, edgeMap_def, G.edgeMapWith_orientParam_zero (G.orientAt v) G.defaultOrientation,
-    orientAt_src_of_mem e.2, vertexMap_def]
+    orientAt_src_of_mem e.property, vertexMap_def]
 
 @[simp] theorem edgeMapFrom_one (v : V) (e : G.incidentEdges v) :
-    G.edgeMapFrom v e 1 = G.vertexMap (Sym2.Mem.other e.2) := by
+    G.edgeMapFrom v e 1 = G.vertexMap (Sym2.Mem.other e.property) := by
   rw [edgeMapFrom, edgeMap_def, G.edgeMapWith_orientParam_one (G.orientAt v) G.defaultOrientation,
-    orientAt_dst_of_mem e.2, vertexMap_def]
+    orientAt_dst_of_mem e.property, vertexMap_def]
 
 theorem injective_edgeMapFrom (v : V) (e : G.incidentEdges v) :
     Function.Injective (G.edgeMapFrom v e) := fun _ _ h ↦ by
-  simpa using congrArg (G.orientParam G.defaultOrientation (G.orientAt v) e.1)
-    (G.injective_edgeMap e.1 h)
+  simpa using congrArg (G.orientParam G.defaultOrientation (G.orientAt v) e.val)
+    (G.injective_edgeMap e.val h)
 
 @[continuity, fun_prop]
 theorem continuous_edgeMapFrom (v : V) (e : G.incidentEdges v) :
     Continuous (G.edgeMapFrom v e) :=
-  (G.continuous_edgeMap e.1).comp (G.continuous_orientParam (G.orientAt v) G.defaultOrientation e.1)
+  (G.continuous_edgeMap e.val).comp (G.continuous_orientParam
+    (G.orientAt v) G.defaultOrientation e.val)
 
 /-- The open star `O(v) = {v} ∪ E̊(v)` around vertex `v` in `G.OneComplex`. -/
 def vertexStar (v : V) : Set G.OneComplex := {G.vertexMap v} ∪ G.innerEdges (G.incidentEdges v)
@@ -890,17 +898,17 @@ theorem vertexStar_def (v : V) :
     G.edgeMap e t ∈ G.vertexStar v ↔
       (t = 0 ∧ G.defaultOrientation.src e = v) ∨
       (t = 1 ∧ G.defaultOrientation.dst e = v) ∨
-      (v ∈ e.1 ∧ t ∈ Set.Ioo (0 : unitInterval) 1) := by simp [vertexStar, or_assoc]
+      (v ∈ e.val ∧ t ∈ Set.Ioo (0 : unitInterval) 1) := by simp [vertexStar, or_assoc]
 
 /-- The half-open star neighborhood `⋃_{e ∈ E(v)} [v, r(e))` around vertex `v`, where each radius
 `r e ∈ (0, 1)` specifies an inner point along the incident edge `e`. -/
 def halfOpenStar (v : V) (r : G.incidentEdges v → Set.Ioo (0 : unitInterval) 1) :
     Set G.OneComplex :=
-  {G.vertexMap v} ∪ ⋃ e : G.incidentEdges v, G.edgeMapFrom v e '' Set.Iio (r e).1
+  {G.vertexMap v} ∪ ⋃ e : G.incidentEdges v, G.edgeMapFrom v e '' Set.Iio (r e).val
 
 theorem halfOpenStar_def (v : V) (r : G.incidentEdges v → Set.Ioo (0 : unitInterval) 1) :
     G.halfOpenStar v r =
-      {G.vertexMap v} ∪ ⋃ e : G.incidentEdges v, G.edgeMapFrom v e '' Set.Iio (r e).1 := rfl
+      {G.vertexMap v} ∪ ⋃ e : G.incidentEdges v, G.edgeMapFrom v e '' Set.Iio (r e).val := rfl
 
 theorem halfOpenStar_subset_vertexStar (v : V)
     (r : G.incidentEdges v → Set.Ioo (0 : unitInterval) 1) :
@@ -912,8 +920,8 @@ theorem halfOpenStar_subset_vertexStar (v : V)
     by_cases h0 : t = 0
     · subst h0; rw [G.edgeMapFrom_zero]; exact Or.inl rfl
     · exact Or.inr <| G.edgeMap_mem_innerEdges_iff.mpr
-        ⟨e.2, G.orientParam_mem_Ioo (G.orientAt v) G.defaultOrientation e.1
-          ⟨unitInterval.pos_iff_ne_zero.mpr h0, lt_trans ht (r e).2.2⟩⟩
+        ⟨e.property, G.orientParam_mem_Ioo (G.orientAt v) G.defaultOrientation e.val
+          ⟨unitInterval.pos_iff_ne_zero.mpr h0, lt_trans ht (r e).property.2⟩⟩
 
 @[simp] theorem vertexMap_mem_halfOpenStar_iff {u v : V}
     {r : G.incidentEdges v → Set.Ioo (0 : unitInterval) 1} :
@@ -924,31 +932,31 @@ theorem halfOpenStar_subset_vertexStar (v : V)
 @[simp] theorem edgeMapFrom_mem_halfOpenStar_iff {v : V}
     {r : G.incidentEdges v → Set.Ioo (0 : unitInterval) 1}
     (e : G.incidentEdges v) {t : unitInterval} :
-    G.edgeMapFrom v e t ∈ G.halfOpenStar v r ↔ t < (r e).1 := by
+    G.edgeMapFrom v e t ∈ G.halfOpenStar v r ↔ t < (r e).val := by
   refine ⟨?_, fun ht ↦ Or.inr (Set.mem_iUnion.mpr ⟨e, t, ht, rfl⟩)⟩
   rintro (hv | hx)
-  · exact (G.injective_edgeMapFrom v e (hv.trans (G.edgeMapFrom_zero v e).symm)) ▸ (r e).2.1
+  · exact (G.injective_edgeMapFrom v e (hv.trans (G.edgeMapFrom_zero v e).symm)) ▸ (r e).property.1
   · simp only [Set.mem_iUnion, Set.mem_image, Set.mem_Iio] at hx
     rcases hx with ⟨e', s, hs, hseq⟩
     by_cases hs0 : s = 0
     · subst hs0; rw [G.edgeMapFrom_zero] at hseq
       exact (G.injective_edgeMapFrom v e (hseq.symm.trans (G.edgeMapFrom_zero v e).symm)) ▸
-        (r e).2.1
-    · have hsIoo' := G.orientParam_mem_Ioo (G.orientAt v) G.defaultOrientation e'.1
-        ⟨unitInterval.pos_iff_ne_zero.mpr hs0, lt_trans hs (r e').2.2⟩
-      have hmem : G.edgeMap e.1 (G.orientParam (G.orientAt v) G.defaultOrientation e.1 t) ∈
-          G.innerEdge e'.1 := ⟨_, hsIoo', hseq⟩
+        (r e).property.1
+    · have hsIoo' := G.orientParam_mem_Ioo (G.orientAt v) G.defaultOrientation e'.val
+        ⟨unitInterval.pos_iff_ne_zero.mpr hs0, lt_trans hs (r e').property.2⟩
+      have hmem : G.edgeMap e.val (G.orientParam (G.orientAt v) G.defaultOrientation e.val t) ∈
+          G.innerEdge e'.val := ⟨_, hsIoo', hseq⟩
       have he' : e = e' := Subtype.ext (G.edgeMap_mem_innerEdge_iff.mp hmem).1
       subst he'; exact (G.injective_edgeMapFrom v e hseq) ▸ hs
 
 /-- The induced subcomplex `G[W]` of `G.OneComplex` on a vertex subset `W : Set V`, consisting of
 all vertices in `W` together with all topological edges whose endpoints both lie in `W`. -/
 def subcomplex (W : Set V) : Set G.OneComplex :=
-  G.vertexMap '' W ∪ ⋃ (e : G.edgeSet) (_ : ∀ v ∈ e.1, v ∈ W), G.topologicalEdge e
+  G.vertexMap '' W ∪ ⋃ (e : G.edgeSet) (_ : ∀ v ∈ e.val, v ∈ W), G.topologicalEdge e
 
 theorem subcomplex_def (W : Set V) :
     G.subcomplex W =
-      G.vertexMap '' W ∪ ⋃ (e : G.edgeSet) (_ : ∀ v ∈ e.1, v ∈ W), G.topologicalEdge e := rfl
+      G.vertexMap '' W ∪ ⋃ (e : G.edgeSet) (_ : ∀ v ∈ e.val, v ∈ W), G.topologicalEdge e := rfl
 
 @[simp] theorem vertexMap_mem_subcomplex_iff {W : Set V} {v : V} :
     G.vertexMap v ∈ G.subcomplex W ↔ v ∈ W := by
@@ -960,7 +968,7 @@ theorem subcomplex_def (W : Set V) :
 
 @[simp] theorem edgeMap_mem_subcomplex_of_mem_Ioo_iff {W : Set V} {e : G.edgeSet} {t : unitInterval}
     (ht : t ∈ Set.Ioo (0 : unitInterval) 1) :
-    G.edgeMap e t ∈ G.subcomplex W ↔ ∀ v ∈ e.1, v ∈ W := by
+    G.edgeMap e t ∈ G.subcomplex W ↔ ∀ v ∈ e.val, v ∈ W := by
   refine ⟨?_, fun he ↦ Or.inr (Set.mem_iUnion₂.mpr ⟨e, he, ⟨t, rfl⟩⟩)⟩
   rintro (⟨u, _, hu⟩ | hx)
   · exact (G.edgeMap_mem_iff.mp ⟨u, hu⟩).elim
@@ -970,7 +978,7 @@ theorem subcomplex_def (W : Set V) :
     exact (G.edgeMap_mem_innerEdge_iff.mp ⟨t, ht, hs.symm⟩).1 ▸ he'
 
 theorem topologicalEdge_subset_subcomplex_iff {W : Set V} {e : G.edgeSet} :
-    G.topologicalEdge e ⊆ G.subcomplex W ↔ ∀ v ∈ e.1, v ∈ W := by
+    G.topologicalEdge e ⊆ G.subcomplex W ↔ ∀ v ∈ e.val, v ∈ W := by
   refine ⟨fun h ↦ ?_, fun he _ hx ↦ Or.inr (Set.mem_iUnion₂.mpr ⟨e, he, hx⟩)⟩
   have hmid : (⟨(1 : ℝ) / 2, by norm_num, by norm_num⟩ : unitInterval) ∈
       Set.Ioo (0 : unitInterval) 1 := by
@@ -1001,12 +1009,12 @@ theorem subcomplex_mono {W₁ W₂ : Set V} (h : W₁ ⊆ W₂) : G.subcomplex W
 /-- The 1-complex subspace traced by a graph walk `p : G.Walk u v`, consisting of its support
 vertices and the topological edges traversed by `p`. -/
 def walkSubcomplex {u v : V} (p : G.Walk u v) : Set G.OneComplex :=
-  G.vertexMap '' {w | w ∈ p.support} ∪ ⋃ (e : G.edgeSet) (_ : e.1 ∈ p.edges), G.topologicalEdge e
+  G.vertexMap '' {w | w ∈ p.support} ∪ ⋃ (e : G.edgeSet) (_ : e.val ∈ p.edges), G.topologicalEdge e
 
 theorem walkSubcomplex_def {u v : V} (p : G.Walk u v) :
     G.walkSubcomplex p =
       G.vertexMap '' {w | w ∈ p.support} ∪
-        ⋃ (e : G.edgeSet) (_ : e.1 ∈ p.edges), G.topologicalEdge e := rfl
+        ⋃ (e : G.edgeSet) (_ : e.val ∈ p.edges), G.topologicalEdge e := rfl
 
 @[simp] theorem walkSubcomplex_nil (v : V) :
     G.walkSubcomplex (Walk.nil : G.Walk v v) = {G.vertexMap v} := by ext x; simp [walkSubcomplex]
@@ -1039,7 +1047,7 @@ theorem walkSubcomplex_def {u v : V} (p : G.Walk u v) :
 
 @[simp] theorem edgeMap_mem_walkSubcomplex_of_mem_Ioo_iff {u v : V} {p : G.Walk u v}
     {e : G.edgeSet} {t : unitInterval} (ht : t ∈ Set.Ioo (0 : unitInterval) 1) :
-    G.edgeMap e t ∈ G.walkSubcomplex p ↔ e.1 ∈ p.edges := by
+    G.edgeMap e t ∈ G.walkSubcomplex p ↔ e.val ∈ p.edges := by
   refine ⟨?_, fun he ↦ Or.inr (Set.mem_iUnion₂.mpr ⟨e, he, ⟨t, rfl⟩⟩)⟩
   rintro (⟨y, _, hy⟩ | hx)
   · exact (G.edgeMap_mem_iff.mp ⟨y, hy⟩).elim

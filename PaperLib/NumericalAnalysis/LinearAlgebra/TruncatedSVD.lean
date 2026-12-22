@@ -6,8 +6,10 @@ public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.LinearAlgebra.Matrix.TensorProduct
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Tolerance-Truncated Singular Value Decomposition, Kronecker Factorization, and Block Decoupling
@@ -127,7 +129,7 @@ theorem truncSvdPinv_zero (tol : ℝ) : (0 : Matrix m n 𝕜).truncSvdPinv tol =
 theorem posSingularValueSet_zero : (0 : Matrix m n 𝕜).posSingularValueSet = ∅ := by
   ext s
   simp only [posSingularValueSet_def, Set.mem_ofPred_eq, map_zero, LinearMap.singularValues_zero,
-    Finsupp.coe_zero, Pi.zero_apply, Set.mem_empty_iff_false, iff_false]
+    FunLike.coe_zero, Pi.zero_apply, Set.mem_empty_iff_false, iff_false]
   rintro ⟨hs, _, h0⟩
   exact hs.ne h0
 
@@ -166,7 +168,7 @@ theorem mem_posSingularValueSet_iff_sq_mem_spectrum (A : Matrix m n 𝕜) {s : �
   · rintro ⟨x, hx0, hmul⟩
     exact ⟨⟨WithLp.toLp 2 x, Module.End.mem_eigenspace_iff.mpr ((WithLp.ofLp_injective 2) hmul)⟩,
       fun h0 ↦ hx0 (congrArg (fun v : Module.End.eigenspace (toEuclideanLin (Aᴴ * A))
-        ((s ^ 2 : ℝ) : 𝕜) ↦ v.1.ofLp) h0)⟩
+        ((s ^ 2 : ℝ) : 𝕜) ↦ v.val.ofLp) h0)⟩
 
 end Defs
 
@@ -425,10 +427,6 @@ end CoreProperties
 /-! ### 3. Decomposition-independent SVD agreement and rank-`k` bridge -/
 
 section SVDAgreement
-
-private lemma isHermitian_diagonal_ofReal {𝕜 r : Type*} [RCLike 𝕜] [DecidableEq r] (d : r → ℝ) :
-    (diagonal (fun k : r ↦ (d k : 𝕜))).IsHermitian := by
-  rw [IsHermitian, diagonal_conjTranspose]; congr 1; funext k; simp
 
 private lemma gram_eq_of_svd {𝕜 m n r : Type*} [RCLike 𝕜] [Fintype m] [Fintype r] [DecidableEq r]
     {A : Matrix m n 𝕜} {U : Matrix m r 𝕜} {V : Matrix n r 𝕜} {σ : r → ℝ}
@@ -690,13 +688,23 @@ private lemma gram_one_kronecker {𝕜 m n p : Type*} [RCLike 𝕜] [Fintype m] 
     ((1 : Matrix p p 𝕜) ⊗ₖ D)ᴴ * ((1 : Matrix p p 𝕜) ⊗ₖ D) = (1 : Matrix p p 𝕜) ⊗ₖ (Dᴴ * D) := by
   rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.one_mul]
 
+private lemma cfc_one_kronecker {𝕜 n p : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
+    [Fintype p] [DecidableEq p] (f : ℝ → ℝ) {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
+    cfc f ((1 : Matrix p p 𝕜) ⊗ₖ A) = (1 : Matrix p p 𝕜) ⊗ₖ cfc f A := by
+  have h := (oneKroneckerStarAlgHom ℝ (α := 𝕜) (m := p) n).map_cfc f A
+    (A.finite_real_spectrum.continuousOn f)
+    (continuous_oneKroneckerStarAlgHom (R := ℝ) (α := 𝕜) (m := p) (n := n))
+    hA.isSelfAdjoint (hA.isSelfAdjoint.map _)
+  simpa [oneKroneckerStarAlgHom_apply] using h.symm
+
 variable {𝕜 m n p : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
   [Fintype p] [DecidableEq p]
 
 /-- **Kronecker left-identity lift of `Matrix.truncSvdProj`.** -/
 theorem truncSvdProj_one_kronecker (D : Matrix m n 𝕜) (tol : ℝ) :
     ((1 : Matrix p p 𝕜) ⊗ₖ D).truncSvdProj tol = (1 : Matrix p p 𝕜) ⊗ₖ D.truncSvdProj tol := by
-  rw [truncSvdProj_def, truncSvdProj_def, gram_one_kronecker, cfc_one_kronecker]
+  rw [truncSvdProj_def, truncSvdProj_def, gram_one_kronecker,
+    cfc_one_kronecker _ (isHermitian_conjTranspose_mul_self D)]
 
 /-- **Kronecker left-identity lift of `Matrix.truncSvdTol`.** -/
 theorem truncSvdTol_one_kronecker (D : Matrix m n 𝕜) (tol : ℝ) :
@@ -707,7 +715,8 @@ theorem truncSvdTol_one_kronecker (D : Matrix m n 𝕜) (tol : ℝ) :
 /-- **Kronecker left-identity lift of `Matrix.truncSvdPinv`.** -/
 theorem truncSvdPinv_one_kronecker (D : Matrix m n 𝕜) (tol : ℝ) :
     ((1 : Matrix p p 𝕜) ⊗ₖ D).truncSvdPinv tol = (1 : Matrix p p 𝕜) ⊗ₖ D.truncSvdPinv tol := by
-  rw [truncSvdPinv_def, truncSvdPinv_def, gram_one_kronecker, cfc_one_kronecker,
+  rw [truncSvdPinv_def, truncSvdPinv_def, gram_one_kronecker,
+    cfc_one_kronecker _ (isHermitian_conjTranspose_mul_self D),
     conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.one_mul]
 
 /-- **Vectorized Kronecker TSVD pseudoinverse action.**
@@ -719,15 +728,10 @@ theorem truncSvdPinv_one_kronecker_mulVec_vec (D : Matrix m n 𝕜) (tol : ℝ) 
 /-- Unvectorized `Matrix.vecLinearEquiv` form of the Kronecker identity-lift TSVD solver. -/
 theorem vecLinearEquiv_symm_truncSvdPinv_one_kronecker_mulVec (D : Matrix m n 𝕜) (tol : ℝ)
     (F : Matrix m p 𝕜) :
-    (vecLinearEquiv 𝕜 n p).symm
-        (((1 : Matrix p p 𝕜) ⊗ₖ D).truncSvdPinv tol *ᵥ vecLinearEquiv 𝕜 m p F) =
+    (vecLinearEquiv 𝕜).symm
+        (((1 : Matrix p p 𝕜) ⊗ₖ D).truncSvdPinv tol *ᵥ vecLinearEquiv 𝕜 F) =
       D.truncSvdPinv tol * F := by
-  rw [coe_vecLinearEquiv, truncSvdPinv_one_kronecker_mulVec_vec, vecLinearEquiv_symm_vec]
-
-omit [DecidableEq n] in
-private lemma one_kronecker_mulVec_apply (M : Matrix n n 𝕜) (v : p × n → 𝕜) (i : p) (j : n) :
-    (((1 : Matrix p p 𝕜) ⊗ₖ M) *ᵥ v) (i, j) = ∑ y : n, M j y * v (i, y) := by
-  simp [mulVec, dotProduct, Fintype.sum_prod_type, Matrix.one_apply]
+  rw [vecLinearEquiv_apply, truncSvdPinv_one_kronecker_mulVec_vec, vecLinearEquiv_symm_vec]
 
 private lemma spectrum_real_one_kronecker [Nonempty p] (M : Matrix n n 𝕜) :
     spectrum ℝ ((1 : Matrix p p 𝕜) ⊗ₖ M) = spectrum ℝ M := by
@@ -780,30 +784,12 @@ private lemma gram_fromBlocks_zero (A : Matrix m₁ n₁ 𝕜) (B : Matrix m₂ 
 
 variable [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
 
-private lemma cfc_fromBlocks_zero {M₁ : Matrix n₁ n₁ 𝕜} {M₂ : Matrix n₂ n₂ 𝕜}
-    (hM₁ : M₁.IsHermitian) (hM₂ : M₂.IsHermitian) (f : ℝ → ℝ) :
-    cfc f (fromBlocks M₁ 0 0 M₂) = fromBlocks (cfc f M₁) 0 0 (cfc f M₂) := by
-  have hM : (fromBlocks M₁ 0 0 M₂).IsHermitian := by
-    rw [IsHermitian, fromBlocks_conjTranspose, conjTranspose_zero, conjTranspose_zero, hM₁.eq,
-      hM₂.eq]
-  let J₁ : Matrix (n₁ ⊕ n₂) n₁ 𝕜 := Matrix.of fun i j ↦ if i = Sum.inl j then 1 else 0
-  let J₂ : Matrix (n₁ ⊕ n₂) n₂ 𝕜 := Matrix.of fun i j ↦ if i = Sum.inr j then 1 else 0
-  have hcfc₁ := hM.cfc_mul_eq_mul_cfc hM₁ (show fromBlocks M₁ 0 0 M₂ * J₁ = J₁ * M₁ by
-    ext (i | i) j <;> simp [J₁, Matrix.mul_apply, fromBlocks]) f
-  have hcfc₂ := hM.cfc_mul_eq_mul_cfc hM₂ (show fromBlocks M₁ 0 0 M₂ * J₂ = J₂ * M₂ by
-    ext (i | i) j <;> simp [J₂, Matrix.mul_apply, fromBlocks]) f
-  ext (i | i) (j | j)
-  · simpa [J₁, Matrix.mul_apply, fromBlocks] using congr_fun₂ hcfc₁ (Sum.inl i) j
-  · simpa [J₂, Matrix.mul_apply, fromBlocks] using congr_fun₂ hcfc₂ (Sum.inl i) j
-  · simpa [J₁, Matrix.mul_apply, fromBlocks] using congr_fun₂ hcfc₁ (Sum.inr i) j
-  · simpa [J₂, Matrix.mul_apply, fromBlocks] using congr_fun₂ hcfc₂ (Sum.inr i) j
-
 /-- **Two-block decoupling of `Matrix.truncSvdProj`.** -/
 theorem truncSvdProj_fromBlocks_zero (A : Matrix m₁ n₁ 𝕜) (B : Matrix m₂ n₂ 𝕜) (tol : ℝ) :
     (fromBlocks A 0 0 B).truncSvdProj tol =
       fromBlocks (A.truncSvdProj tol) 0 0 (B.truncSvdProj tol) := by
   rw [truncSvdProj_def, truncSvdProj_def, truncSvdProj_def, gram_fromBlocks_zero,
-    cfc_fromBlocks_zero (isHermitian_conjTranspose_mul_self A)
+    cfc_fromBlocks_zero₁₂_zero₂₁ (isHermitian_conjTranspose_mul_self A)
       (isHermitian_conjTranspose_mul_self B)]
 
 /-- **Two-block decoupling of `Matrix.truncSvdTol`.** -/
@@ -818,7 +804,7 @@ theorem truncSvdPinv_fromBlocks_zero (A : Matrix m₁ n₁ 𝕜) (B : Matrix m�
     (fromBlocks A 0 0 B).truncSvdPinv tol =
       fromBlocks (A.truncSvdPinv tol) 0 0 (B.truncSvdPinv tol) := by
   rw [truncSvdPinv_def, truncSvdPinv_def, truncSvdPinv_def, gram_fromBlocks_zero,
-    cfc_fromBlocks_zero (isHermitian_conjTranspose_mul_self A)
+    cfc_fromBlocks_zero₁₂_zero₂₁ (isHermitian_conjTranspose_mul_self A)
       (isHermitian_conjTranspose_mul_self B),
     fromBlocks_conjTranspose, conjTranspose_zero, conjTranspose_zero, fromBlocks_multiply]; simp
 

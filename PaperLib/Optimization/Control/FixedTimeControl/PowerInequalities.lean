@@ -86,6 +86,9 @@ bounds, and sharpness witnesses:
   Theory*, Springer, New York, 1998. DOI: `10.1007/b97650`.
 - A. C. J. Luo, *Discontinuous Dynamical Systems*, Springer-Verlag, Berlin, 2012.
   DOI: `10.1007/978-3-642-22461-4`.
+* Chaoqun Guo, Jiangping Hu, Jiasheng Hao, Sergej Celikovsky, Xiaoming Hu, *Fixed-time safe
+  tracking control of uncertain high-order nonlinear pure-feedback systems via unified
+  transformation functions*, arXiv:2305.00505 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

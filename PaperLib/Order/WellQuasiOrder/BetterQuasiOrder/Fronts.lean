@@ -207,9 +207,9 @@ theorem agree_of_initSeg_eq {X Y : InfSeq} {k : ℕ} (h : initSeg X k = initSeg 
     ∀ i < k, X i = Y i := by
   intro i hi
   have h1 := Finset.orderEmbOfFin_unique (card_initSeg X k) (f := fun j : Fin k ↦ X j)
-    (fun j ↦ apply_mem_initSeg.2 j.2) (fun a b hab ↦ X.strictMono hab)
+    (fun j ↦ apply_mem_initSeg.2 j.isLt) (fun a b hab ↦ X.strictMono hab)
   have h2 := Finset.orderEmbOfFin_unique (card_initSeg X k) (f := fun j : Fin k ↦ Y j)
-    (fun j ↦ h ▸ apply_mem_initSeg.2 j.2) (fun a b hab ↦ Y.strictMono hab)
+    (fun j ↦ h ▸ apply_mem_initSeg.2 j.isLt) (fun a b hab ↦ Y.strictMono hab)
   exact congrFun (h1.trans h2.symm) ⟨i, hi⟩
 
 /-- Agreement below `k` gives equal initial segments of length `k`. -/

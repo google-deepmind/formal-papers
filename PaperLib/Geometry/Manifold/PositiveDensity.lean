@@ -52,6 +52,12 @@ manifold $(M, o)$, built on `TauCeti.SmoothForm` and `TauCeti.integralTopForm`:
   `Manifold.smoothTopFormRatio`, `Manifold.smoothTopFormRatioLinearEquiv`,
   `Manifold.PositiveDensity.equivPosSmoothFun`, `Manifold.ProbabilityDensity.equivPosProbFun`.
 - `Manifold.addCirclePosDensity`, `Manifold.addCircleProbDensity`.
+
+## References
+
+* Martin Bauer, Alice Le Brigant, Cy Maor, *A Riemannian viewpoint on the Amari-Cencov
+  $α$-connections and Proudman-Johnson equations*, arXiv:2508.00371 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -207,19 +213,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private lemma funSMulₗ_apply (f : C^∞⟮I, M; ℝ⟯) (μ : SmoothForm I M ℝ k) (x : M)
     (v : Fin k → TangentSpace I x) :
-    (SmoothForm.funSMulₗ f μ).1 x v = f x * μ.1 x v := by
-  rw [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    (SmoothForm.funSMulₗ f μ).val x v = f x * μ.val x v := by
+  rw [SmoothForm.coe_funSMulₗ, smul_apply, smul_eq_mul]
 
 private lemma funSMulₗ_add_left (f g : C^∞⟮I, M; ℝ⟯) (μ : SmoothForm I M ℝ k) :
     SmoothForm.funSMulₗ (f + g) μ = SmoothForm.funSMulₗ f μ + SmoothForm.funSMulₗ g μ := by
   ext x v
-  rw [SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  rw [SmoothForm.add_toRoughForm, Pi.add_apply, add_apply,
     funSMulₗ_apply, funSMulₗ_apply, funSMulₗ_apply, ContMDiffMap.coe_add, Pi.add_apply, add_mul]
 
 private lemma funSMulₗ_smul_left (c : ℝ) (f : C^∞⟮I, M; ℝ⟯) (μ : SmoothForm I M ℝ k) :
     SmoothForm.funSMulₗ (c • f) μ = c • SmoothForm.funSMulₗ f μ := by
   ext x v
-  change (SmoothForm.funSMulₗ (c • f) μ).1 x v = c * (SmoothForm.funSMulₗ f μ).1 x v
+  change (SmoothForm.funSMulₗ (c • f) μ).val x v = c * (SmoothForm.funSMulₗ f μ).val x v
   rw [funSMulₗ_apply, funSMulₗ_apply, ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul,
     mul_assoc]
 
@@ -254,43 +260,43 @@ evaluates strictly positively on every positively oriented tangent basis at ever
 def IsPositiveTopForm (o : TauCeti.Manifold.Orientation I M (Fin k))
     (μ : SmoothForm I M ℝ k) : Prop :=
   ∀ (x : M) (b : Module.Basis (Fin k) ℝ (TangentSpace I x)),
-    b.orientation = o.orientationAt x → 0 < μ.1 x b
+    b.orientation = o.orientationAt x → 0 < μ.val x b
 
 /-- Definitional characterization of `IsPositiveTopForm`. -/
 theorem isPositiveTopForm_def (o : TauCeti.Manifold.Orientation I M (Fin k))
     (μ : SmoothForm I M ℝ k) :
     IsPositiveTopForm o μ =
       ∀ (x : M) (b : Module.Basis (Fin k) ℝ (TangentSpace I x)),
-        b.orientation = o.orientationAt x → 0 < μ.1 x b := (rfl)
+        b.orientation = o.orientationAt x → 0 < μ.val x b := (rfl)
 
 @[simp, grind =]
 theorem isPositiveTopForm_iff (o : TauCeti.Manifold.Orientation I M (Fin k))
     (μ : SmoothForm I M ℝ k) :
     IsPositiveTopForm o μ ↔ ∀ (x : M) (b : Module.Basis (Fin k) ℝ (TangentSpace I x)),
-      b.orientation = o.orientationAt x → 0 < μ.1 x b := Iff.rfl
+      b.orientation = o.orientationAt x → 0 < μ.val x b := Iff.rfl
 
 /-- A positive smooth top form vanishes nowhere on `M` (in positive dimension). -/
 theorem IsPositiveTopForm.ne_zero [NeZero k] {o : TauCeti.Manifold.Orientation I M (Fin k)}
-    {μ : SmoothForm I M ℝ k} (hμ : IsPositiveTopForm o μ) (x : M) : μ.1 x ≠ 0 := by
+    {μ : SmoothForm I M ℝ k} (hμ : IsPositiveTopForm o μ) (x : M) : μ.val x ≠ 0 := by
   have hcard : Module.finrank ℝ (TangentSpace I x) = k := by
     simpa [Fintype.card_fin] using o.card_eq.symm
   let b₀ := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hcard
   let b := b₀.adjustToOrientation (o.orientationAt x)
-  have hpos : 0 < μ.1 x b := hμ x b (b₀.orientation_adjustToOrientation _)
+  have hpos : 0 < μ.val x b := hμ x b (b₀.orientation_adjustToOrientation _)
   exact fun hz ↦ lt_irrefl 0 (hz ▸ hpos)
 
 /-- The sum of two positive smooth top forms is positive. -/
 theorem IsPositiveTopForm.add {o : TauCeti.Manifold.Orientation I M (Fin k)}
     {μ ν : SmoothForm I M ℝ k} (hμ : IsPositiveTopForm o μ) (hν : IsPositiveTopForm o ν) :
     IsPositiveTopForm o (μ + ν) := fun x b hb ↦ by
-  rw [SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+  rw [SmoothForm.add_toRoughForm, Pi.add_apply, add_apply]
   exact add_pos (hμ x b hb) (hν x b hb)
 
 /-- Scaling a positive smooth top form by a positive real constant preserves positivity. -/
 theorem IsPositiveTopForm.smul {o : TauCeti.Manifold.Orientation I M (Fin k)}
     {μ : SmoothForm I M ℝ k} (hμ : IsPositiveTopForm o μ) {c : ℝ} (hc : 0 < c) :
     IsPositiveTopForm o (c • μ) := fun x b hb ↦ by
-  rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, smul_apply,
     smul_eq_mul]
   exact mul_pos hc (hμ x b hb)
 
@@ -307,7 +313,7 @@ real number. -/
 theorem integralTopForm_funSMulₗ_nonneg [NeZero k] {o : TauCeti.Manifold.Orientation I M (Fin k)}
     {μ : SmoothForm I M ℝ k} (hμ : IsPositiveTopForm o μ) {f : C^∞⟮I, M; ℝ⟯}
     (hf : ∀ x, 0 ≤ f x) :
-    0 ≤ integralTopForm o (SmoothForm.funSMulₗ f μ).1 :=
+    0 ≤ integralTopForm o (SmoothForm.funSMulₗ f μ).val :=
   integralTopForm_nonneg o fun x b hb ↦ by
     rw [funSMulₗ_apply]; exact mul_nonneg (hf x) (hμ x b hb).le
 
@@ -318,7 +324,7 @@ theorem integralTopForm_funSMulₗ_pos [NeZero k] [CompactSpace M]
     {o : TauCeti.Manifold.Orientation I M (Fin k)} {μ : SmoothForm I M ℝ k}
     (hμ : IsPositiveTopForm o μ) {f : C^∞⟮I, M; ℝ⟯} (hf : ∀ x, 0 ≤ f x) {x₀ : M}
     (hx₀ : 0 < f x₀) :
-    0 < integralTopForm o (SmoothForm.funSMulₗ f μ).1 := by
+    0 < integralTopForm o (SmoothForm.funSMulₗ f μ).val := by
   have hcard : Module.finrank ℝ (TangentSpace I x₀) = k := by
     simpa [Fintype.card_fin] using o.card_eq.symm
   let b₀ := Module.finBasisOfFinrankEq ℝ (TangentSpace I x₀) hcard
@@ -333,7 +339,7 @@ theorem integralTopForm_funSMulₗ_pos [NeZero k] [CompactSpace M]
 has strictly positive integral. -/
 theorem IsPositiveTopForm.integralTopForm_pos [NeZero k] [CompactSpace M] [Nonempty M]
     {o : TauCeti.Manifold.Orientation I M (Fin k)} {μ : SmoothForm I M ℝ k}
-    (hμ : IsPositiveTopForm o μ) : 0 < integralTopForm o μ.1 := by
+    (hμ : IsPositiveTopForm o μ) : 0 < integralTopForm o μ.val := by
   obtain ⟨x₀⟩ := ‹Nonempty M›
   have h : SmoothForm.funSMulₗ 1 μ = μ := by
     ext x v; rw [funSMulₗ_apply, ContMDiffMap.coe_one, Pi.one_apply, one_mul]
@@ -354,14 +360,14 @@ $\mathrm{Prob}(M) = \{\mu \in \mathrm{Dens}_+(M) : \int_M \mu = 1\}$. -/
 structure ProbabilityDensity (o : TauCeti.Manifold.Orientation I M (Fin k))
     extends PositiveDensity o where
   /-- Normalization to unit total integral. -/
-  integral_eq_one : integralTopForm o toSmoothForm.1 = 1
+  integral_eq_one : integralTopForm o toSmoothForm.val = 1
 
 /-- Normalizing any smooth positive density on a nonempty compact oriented manifold of positive
 dimension by its total integral produces a smooth probability density. -/
 def PositiveDensity.normalize [NeZero k] [CompactSpace M] [Nonempty M]
     {o : TauCeti.Manifold.Orientation I M (Fin k)} (μ : PositiveDensity o) :
     ProbabilityDensity o where
-  toSmoothForm := (integralTopForm o μ.toSmoothForm.1)⁻¹ • μ.toSmoothForm
+  toSmoothForm := (integralTopForm o μ.toSmoothForm.val)⁻¹ • μ.toSmoothForm
   isPositive := μ.isPositive.smul (inv_pos.mpr μ.isPositive.integralTopForm_pos)
   integral_eq_one := by
     rw [SmoothForm.smul_toRoughForm, integralTopForm_smul,
@@ -371,7 +377,7 @@ def PositiveDensity.normalize [NeZero k] [CompactSpace M] [Nonempty M]
 @[simp, grind =]
 theorem PositiveDensity.toSmoothForm_normalize [NeZero k] [CompactSpace M] [Nonempty M]
     {o : TauCeti.Manifold.Orientation I M (Fin k)} (μ : PositiveDensity o) :
-    μ.normalize.toSmoothForm = (integralTopForm o μ.toSmoothForm.1)⁻¹ • μ.toSmoothForm := (rfl)
+    μ.normalize.toSmoothForm = (integralTopForm o μ.toSmoothForm.val)⁻¹ • μ.toSmoothForm := (rfl)
 
 /-- Normalizing a probability density viewed as a positive density returns it unchanged. -/
 @[simp, grind =]
@@ -385,17 +391,17 @@ theorem ProbabilityDensity.normalize_toPositiveDensity [NeZero k] [CompactSpace 
 /-- Tangent vector predicate for $\mathrm{Prob}(M)$: smooth top forms with zero total integral. -/
 def IsProbTangent (o : TauCeti.Manifold.Orientation I M (Fin k))
     (a : SmoothForm I M ℝ k) : Prop :=
-  integralTopForm o a.1 = 0
+  integralTopForm o a.val = 0
 
 /-- Definitional characterization of `IsProbTangent`. -/
 theorem isProbTangent_def (o : TauCeti.Manifold.Orientation I M (Fin k))
     (a : SmoothForm I M ℝ k) :
-    IsProbTangent o a = (integralTopForm o a.1 = 0) := (rfl)
+    IsProbTangent o a = (integralTopForm o a.val = 0) := (rfl)
 
 @[simp, grind =]
 theorem isProbTangent_iff (o : TauCeti.Manifold.Orientation I M (Fin k))
     (a : SmoothForm I M ℝ k) :
-    IsProbTangent o a ↔ integralTopForm o a.1 = 0 := Iff.rfl
+    IsProbTangent o a ↔ integralTopForm o a.val = 0 := Iff.rfl
 
 /-- The linear subspace $T_\mu\mathrm{Prob}(M) = \{a \in \Omega^k(M) : \int_M a = 0\}$ on a
 compact oriented smooth manifold. -/
@@ -409,7 +415,7 @@ def probTangentSubmodule [CompactSpace M] (o : TauCeti.Manifold.Orientation I M 
         (b.isSmoothForm.of_le (by simp)), ha, hb, add_zero]
   smul_mem' c {a} ha := by
     rw [mem_ofPred_eq, isProbTangent_iff]
-    change integralTopForm o (c • a.1) = 0
+    change integralTopForm o (c • a.val) = 0
     rw [integralTopForm_smul, ha, mul_zero]
 
 @[simp, grind =]
@@ -422,17 +428,17 @@ theorem mem_probTangentSubmodule [CompactSpace M]
 /-- Pointwise congruence for top-form integrals of `SmoothForm.funSMulₗ f μ`. -/
 theorem integralTopForm_funSMulₗ_congr (o : TauCeti.Manifold.Orientation I M (Fin k))
     {f g : C^∞⟮I, M; ℝ⟯} (μ : SmoothForm I M ℝ k) (h : ∀ x, f x = g x) :
-    integralTopForm o (SmoothForm.funSMulₗ f μ).1 =
-      integralTopForm o (SmoothForm.funSMulₗ g μ).1 := by
+    integralTopForm o (SmoothForm.funSMulₗ f μ).val =
+      integralTopForm o (SmoothForm.funSMulₗ g μ).val := by
   rw [ContMDiffMap.ext h]
 
 /-- Additivity of `f ↦ ∫_M f • μ` on a compact oriented manifold. -/
 theorem integralTopForm_funSMulₗ_add [CompactSpace M]
     (o : TauCeti.Manifold.Orientation I M (Fin k)) (f g : C^∞⟮I, M; ℝ⟯)
     (μ : SmoothForm I M ℝ k) :
-    integralTopForm o (SmoothForm.funSMulₗ (f + g) μ).1 =
-      integralTopForm o (SmoothForm.funSMulₗ f μ).1 +
-        integralTopForm o (SmoothForm.funSMulₗ g μ).1 := by
+    integralTopForm o (SmoothForm.funSMulₗ (f + g) μ).val =
+      integralTopForm o (SmoothForm.funSMulₗ f μ).val +
+        integralTopForm o (SmoothForm.funSMulₗ g μ).val := by
   rw [funSMulₗ_add_left, SmoothForm.add_toRoughForm]
   exact integralTopForm_add_of_compactSpace o
     ((SmoothForm.funSMulₗ f μ).isSmoothForm.of_le (by simp))
@@ -441,17 +447,17 @@ theorem integralTopForm_funSMulₗ_add [CompactSpace M]
 /-- Scalar homogeneity of `f ↦ ∫_M f • μ`. -/
 theorem integralTopForm_funSMulₗ_smul (o : TauCeti.Manifold.Orientation I M (Fin k))
     (c : ℝ) (f : C^∞⟮I, M; ℝ⟯) (μ : SmoothForm I M ℝ k) :
-    integralTopForm o (SmoothForm.funSMulₗ (c • f) μ).1 =
-      c * integralTopForm o (SmoothForm.funSMulₗ f μ).1 := by
+    integralTopForm o (SmoothForm.funSMulₗ (c • f) μ).val =
+      c * integralTopForm o (SmoothForm.funSMulₗ f μ).val := by
   rw [funSMulₗ_smul_left]; exact integralTopForm_smul o c _
 
 /-- Linearity of `f ↦ ∫_M f • μ` under subtraction on a compact oriented manifold. -/
 theorem integralTopForm_funSMulₗ_sub [CompactSpace M]
     (o : TauCeti.Manifold.Orientation I M (Fin k)) (f g : C^∞⟮I, M; ℝ⟯)
     (μ : SmoothForm I M ℝ k) :
-    integralTopForm o (SmoothForm.funSMulₗ (f - g) μ).1 =
-      integralTopForm o (SmoothForm.funSMulₗ f μ).1 -
-        integralTopForm o (SmoothForm.funSMulₗ g μ).1 := by
+    integralTopForm o (SmoothForm.funSMulₗ (f - g) μ).val =
+      integralTopForm o (SmoothForm.funSMulₗ f μ).val -
+        integralTopForm o (SmoothForm.funSMulₗ g μ).val := by
   rw [sub_eq_add_neg, integralTopForm_funSMulₗ_add, ← neg_one_smul ℝ g,
     integralTopForm_funSMulₗ_smul]
   ring
@@ -461,14 +467,14 @@ oriented manifold: if `|f x| ≤ C` everywhere on `M`, then `|∫_M f • μ| �
 theorem abs_integralTopForm_funSMulₗ_le [NeZero k] [CompactSpace M]
     (o : TauCeti.Manifold.Orientation I M (Fin k)) (μ : PositiveDensity o) (f : C^∞⟮I, M; ℝ⟯)
     {C : ℝ} (hf : ∀ x, |f x| ≤ C) :
-    |integralTopForm o (SmoothForm.funSMulₗ f μ.toSmoothForm).1| ≤
-      C * integralTopForm o μ.toSmoothForm.1 := by
+    |integralTopForm o (SmoothForm.funSMulₗ f μ.toSmoothForm).val| ≤
+      C * integralTopForm o μ.toSmoothForm.val := by
   let cMap : C^∞⟮I, M; ℝ⟯ := ContMDiffMap.const C
-  have hcInt : integralTopForm o (SmoothForm.funSMulₗ cMap μ.toSmoothForm).1 =
-      C * integralTopForm o μ.toSmoothForm.1 := by
+  have hcInt : integralTopForm o (SmoothForm.funSMulₗ cMap μ.toSmoothForm).val =
+      C * integralTopForm o μ.toSmoothForm.val := by
     have h1 : SmoothForm.funSMulₗ cMap μ.toSmoothForm = C • μ.toSmoothForm := by
       ext x v; rw [funSMulₗ_apply]; rfl
-    rw [h1]; exact integralTopForm_smul o C μ.toSmoothForm.1
+    rw [h1]; exact integralTopForm_smul o C μ.toSmoothForm.val
   have h1 := integralTopForm_funSMulₗ_nonneg μ.isPositive (f := cMap + f) fun x ↦ by
     have hfx := (abs_le.mp (hf x)).1; change 0 ≤ C + f x; linarith
   have h2 := integralTopForm_funSMulₗ_nonneg μ.isPositive (f := cMap - f) fun x ↦ by
@@ -486,9 +492,9 @@ theorem hasDerivAt_integralTopForm_funSMulₗ [NeZero k] [CompactSpace M]
     {F F' : ℝ → C^∞⟮I, M; ℝ⟯} {U : Set ℝ} {t₀ : ℝ} (hU : U ∈ 𝓝 t₀)
     (hderiv : ∀ t ∈ U, ∀ x, HasDerivAt (fun s ↦ F s x) (F' t x) t)
     (hcont : ContinuousOn (fun p : ℝ × M ↦ F' p.1 p.2) (U ×ˢ univ)) :
-    HasDerivAt (fun t ↦ integralTopForm o (SmoothForm.funSMulₗ (F t) μ.toSmoothForm).1)
-      (integralTopForm o (SmoothForm.funSMulₗ (F' t₀) μ.toSmoothForm).1) t₀ := by
-  set V := integralTopForm o μ.toSmoothForm.1
+    HasDerivAt (fun t ↦ integralTopForm o (SmoothForm.funSMulₗ (F t) μ.toSmoothForm).val)
+      (integralTopForm o (SmoothForm.funSMulₗ (F' t₀) μ.toSmoothForm).val) t₀ := by
+  set V := integralTopForm o μ.toSmoothForm.val
   have hV : 0 ≤ V := integralTopForm_nonneg o fun x c hc ↦ (μ.isPositive x c hc).le
   refine HasDerivAt.of_isLittleO (Asymptotics.isLittleO_iff.mpr fun c hc ↦ ?_)
   set η : ℝ := c / (V + 1)
@@ -516,14 +522,14 @@ theorem hasDerivAt_integralTopForm_funSMulₗ [NeZero k] [CompactSpace M]
         F t x - F t₀ x - (t - t₀) * F' t₀ x := by ring
     rwa [halg, Real.norm_eq_abs] at hmvt
   let Δ : C^∞⟮I, M; ℝ⟯ := F t - F t₀ - (t - t₀) • F' t₀
-  have hlin : integralTopForm o (SmoothForm.funSMulₗ (F t) μ.toSmoothForm).1 -
-      integralTopForm o (SmoothForm.funSMulₗ (F t₀) μ.toSmoothForm).1 -
-      (t - t₀) • integralTopForm o (SmoothForm.funSMulₗ (F' t₀) μ.toSmoothForm).1 =
-      integralTopForm o (SmoothForm.funSMulₗ Δ μ.toSmoothForm).1 := by
+  have hlin : integralTopForm o (SmoothForm.funSMulₗ (F t) μ.toSmoothForm).val -
+      integralTopForm o (SmoothForm.funSMulₗ (F t₀) μ.toSmoothForm).val -
+      (t - t₀) • integralTopForm o (SmoothForm.funSMulₗ (F' t₀) μ.toSmoothForm).val =
+      integralTopForm o (SmoothForm.funSMulₗ Δ μ.toSmoothForm).val := by
     rw [integralTopForm_funSMulₗ_sub, integralTopForm_funSMulₗ_sub,
       integralTopForm_funSMulₗ_smul, smul_eq_mul]
   rw [hlin, Real.norm_eq_abs]
-  calc |integralTopForm o (SmoothForm.funSMulₗ Δ μ.toSmoothForm).1|
+  calc |integralTopForm o (SmoothForm.funSMulₗ Δ μ.toSmoothForm).val|
     _ ≤ (η * ‖t - t₀‖) * V := abs_integralTopForm_funSMulₗ_le o μ Δ hrem_le
     _ = (c * (V / (V + 1))) * ‖t - t₀‖ := by dsimp only [η]; ring
     _ ≤ (c * 1) * ‖t - t₀‖ := by gcongr; exact (div_le_one (by linarith)).mpr (by linarith)
@@ -535,7 +541,8 @@ contained in `U`. -/
 theorem exists_pos_smoothBump_tsupport_subset [BoundarylessManifold I M] [T2Space M]
     {U : Set M} (hU : IsOpen U) {p : M} (hp : p ∈ U) :
     ∃ η : C^∞⟮I, M; ℝ⟯, (∀ x, 0 ≤ η x) ∧ 0 < η p ∧ _root_.tsupport (η : M → ℝ) ⊆ U := by
-  obtain ⟨b, hb_t, hb_U⟩ := exists_contDiffBump_extChartAt_subset (I := I) hU hp
+  obtain ⟨b, hb_t, hb_U⟩ := exists_contDiffBump_extChartAt_subset
+    (I := I) BoundarylessManifold.isInteriorPoint (hU.mem_nhds hp)
   have hbt : _root_.tsupport (b : E → ℝ) ⊆ (extChartAt I p).target :=
     b.tsupport_eq.trans_subset hb_t
   obtain ⟨u, hu_smooth, _, hu_supp, hu_eq⟩ :=
@@ -615,40 +622,40 @@ theorem exists_disjoint_pos_smoothBumps [BoundarylessManifold I M] [T2Space M] [
 multiple of a positive top form `μ`. -/
 theorem existsUnique_topForm_scalar [NeZero k] (o : TauCeti.Manifold.Orientation I M (Fin k))
     (a : SmoothForm I M ℝ k) (μ : PositiveDensity o) (x : M) :
-    ∃! c : ℝ, a.1 x = c • μ.toSmoothForm.1 x := by
+    ∃! c : ℝ, a.val x = c • μ.toSmoothForm.val x := by
   have hcard : Module.finrank ℝ (TangentSpace I x) = k := by
     simpa [Fintype.card_fin] using o.card_eq.symm
   let b := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hcard
-  have hbne : μ.toSmoothForm.1 x b ≠ 0 :=
-    ((μ.toSmoothForm.1 x).map_basis_ne_zero_iff b).mpr (μ.isPositive.ne_zero x)
-  refine ⟨a.1 x b / μ.toSmoothForm.1 x b, ?_, fun c hc ↦ ?_⟩
+  have hbne : μ.toSmoothForm.val x b ≠ 0 :=
+    ((μ.toSmoothForm.val x).map_basis_ne_zero_iff b).mpr (μ.isPositive.ne_zero x)
+  refine ⟨a.val x b / μ.toSmoothForm.val x b, ?_, fun c hc ↦ ?_⟩
   · ext v
-    have ha := ContinuousAlternatingMap.apply_eq_det_mul (a.1 x) b v
-    have hμ := ContinuousAlternatingMap.apply_eq_det_mul (μ.toSmoothForm.1 x) b v
-    simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, ha, hμ]; field_simp [hbne]
+    have ha := ContinuousAlternatingMap.apply_eq_det_mul (a.val x) b v
+    have hμ := ContinuousAlternatingMap.apply_eq_det_mul (μ.toSmoothForm.val x) b v
+    simp only [smul_apply, smul_eq_mul, ha, hμ]; field_simp [hbne]
   · have hev := DFunLike.congr_fun hc (b : Fin k → _)
-    simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hev
+    simp only [smul_apply, smul_eq_mul] at hev
     exact eq_div_of_mul_eq hbne hev.symm
 
 /-- A pointwise scalar ratio of two smooth top forms with positive denominator is smooth. -/
 theorem contMDiff_of_topForm_eq_fun_smul [NeZero k] (o : TauCeti.Manifold.Orientation I M (Fin k))
     {a μ : SmoothForm I M ℝ k} (hμ : IsPositiveTopForm o μ) {f : M → ℝ}
-    (hf : ∀ x, a.1 x = f x • μ.1 x) : ContMDiff I 𝓘(ℝ) ∞ f := by
+    (hf : ∀ x, a.val x = f x • μ.val x) : ContMDiff I 𝓘(ℝ) ∞ f := by
   intro x
   have hcard : Module.finrank ℝ E = k := by simpa [Fintype.card_fin] using o.card_eq.symm
   let B := Module.finBasisOfFinrankEq ℝ E hcard
   let e := trivializationAt E (TangentSpace I) x
   have heval (γ : SmoothForm I M ℝ k) :
-      ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ γ.1 y (e.symmL ℝ y ∘ B)) x :=
+      ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ γ.val y (e.symmL ℝ y ∘ B)) x :=
     (isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply.mp γ.isSmoothForm) x B
   have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  have hne : μ.1 x (e.symmL ℝ x ∘ B) ≠ 0 := by
+  have hne : μ.val x (e.symmL ℝ x ∘ B) ≠ 0 := by
     have hframe : e.symmL ℝ x ∘ B = (e.basisAt B hx : Fin k → TangentSpace I x) := by
       ext i; simp [Trivialization.basisAt, e.symmL_apply hx]
-    rw [hframe]; exact ((μ.1 x).map_basis_ne_zero_iff (e.basisAt B hx)).mpr (hμ.ne_zero x)
+    rw [hframe]; exact ((μ.val x).map_basis_ne_zero_iff (e.basisAt B hx)).mpr (hμ.ne_zero x)
   refine ((heval a).div₀ (heval μ) hne).congr_of_eventuallyEq ?_
   filter_upwards [(heval μ).continuousAt.eventually_ne hne] with y hy
-  simp only [Pi.div_apply, hf y, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [Pi.div_apply, hf y, smul_apply, smul_eq_mul]
   exact (mul_div_cancel_right₀ (f y) hy).symm
 
 /-- The smooth Radon–Nikodym derivative `a / μ ∈ C^∞(M, ℝ)` of a smooth top form `a` with respect
@@ -665,16 +672,16 @@ theorem funSMulₗ_smoothTopFormRatio [NeZero k] (o : TauCeti.Manifold.Orientati
     SmoothForm.funSMulₗ (smoothTopFormRatio o a μ) μ.toSmoothForm = a := by
   ext x v; rw [funSMulₗ_apply]
   have hv := DFunLike.congr_fun (existsUnique_topForm_scalar o a μ x).exists.choose_spec v
-  simpa [smoothTopFormRatio, ContinuousAlternatingMap.smul_apply, smul_eq_mul] using hv.symm
+  simpa [smoothTopFormRatio, smul_apply, smul_eq_mul] using hv.symm
 
 /-- Pointwise evaluation of `a` in terms of `smoothTopFormRatio o a μ`. -/
 theorem smoothTopFormRatio_smul_apply [NeZero k] (o : TauCeti.Manifold.Orientation I M (Fin k))
     (a : SmoothForm I M ℝ k) (μ : PositiveDensity o) (x : M) :
-    smoothTopFormRatio o a μ x • μ.toSmoothForm.1 x = a.1 x := by
+    smoothTopFormRatio o a μ x • μ.toSmoothForm.val x = a.val x := by
   ext v
-  have h := congrArg (fun γ : SmoothForm I M ℝ k ↦ γ.1 x v) (funSMulₗ_smoothTopFormRatio o a μ)
+  have h := congrArg (fun γ : SmoothForm I M ℝ k ↦ γ.val x v) (funSMulₗ_smoothTopFormRatio o a μ)
   rw [funSMulₗ_apply] at h
-  simpa [ContinuousAlternatingMap.smul_apply, smul_eq_mul] using h
+  simpa [smul_apply, smul_eq_mul] using h
 
 /-- Uniqueness characterization of `smoothTopFormRatio`: if `f • μ = a`, then `a / μ = f`. -/
 theorem smoothTopFormRatio_eq_of_funSMulₗ [NeZero k]
@@ -683,13 +690,13 @@ theorem smoothTopFormRatio_eq_of_funSMulₗ [NeZero k]
     (hf : SmoothForm.funSMulₗ f μ.toSmoothForm = a) :
     smoothTopFormRatio o a μ = f := by
   ext x
-  have h1 : a.1 x = smoothTopFormRatio o a μ x • μ.toSmoothForm.1 x :=
+  have h1 : a.val x = smoothTopFormRatio o a μ x • μ.toSmoothForm.val x :=
     (smoothTopFormRatio_smul_apply o a μ x).symm
-  have h2 : a.1 x = f x • μ.toSmoothForm.1 x := by
+  have h2 : a.val x = f x • μ.toSmoothForm.val x := by
     ext v
-    have hv := congrArg (fun γ : SmoothForm I M ℝ k ↦ γ.1 x v) hf
+    have hv := congrArg (fun γ : SmoothForm I M ℝ k ↦ γ.val x v) hf
     rw [funSMulₗ_apply] at hv
-    simpa [ContinuousAlternatingMap.smul_apply, smul_eq_mul] using hv.symm
+    simpa [smul_apply, smul_eq_mul] using hv.symm
   exact smul_left_injective ℝ (μ.isPositive.ne_zero x) (h1.symm.trans h2)
 
 @[simp, grind =]
@@ -707,7 +714,7 @@ theorem smoothTopFormRatio_funSMulₗ_left [NeZero k]
   ext x v
   rw [funSMulₗ_apply, funSMulₗ_apply, ContMDiffMap.coe_mul, Pi.mul_apply, mul_assoc]
   have ha := DFunLike.congr_fun (smoothTopFormRatio_smul_apply o a μ x) v
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at ha
+  simp only [smul_apply, smul_eq_mul] at ha
   rw [ha]
 
 @[simp, grind =]
@@ -756,10 +763,10 @@ theorem smoothTopFormRatio_pos [NeZero k] (o : TauCeti.Manifold.Orientation I M 
   let b₀ := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hcard
   let b := b₀.adjustToOrientation (o.orientationAt x)
   have hb : b.orientation = o.orientationAt x := b₀.orientation_adjustToOrientation _
-  have hν : 0 < ν.toSmoothForm.1 x b := ν.isPositive x b hb
+  have hν : 0 < ν.toSmoothForm.val x b := ν.isPositive x b hb
   have heq :=
     DFunLike.congr_fun (smoothTopFormRatio_smul_apply o ν.toSmoothForm μ x) (b : Fin k → _)
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at heq
+  simp only [smul_apply, smul_eq_mul] at heq
   rw [← heq] at hν
   exact (mul_pos_iff_of_pos_right (μ.isPositive x b hb)).mp hν
 
@@ -783,7 +790,7 @@ theorem smoothTopFormRatio_mul_ratio [NeZero k] (o : TauCeti.Manifold.Orientatio
   rw [funSMulₗ_apply, ContMDiffMap.coe_mul, Pi.mul_apply, mul_assoc]
   have hμν := DFunLike.congr_fun (smoothTopFormRatio_smul_apply o μ.toSmoothForm ν x) v
   have haμ := DFunLike.congr_fun (smoothTopFormRatio_smul_apply o a μ x) v
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at hμν haμ
+  simp only [smul_apply, smul_eq_mul] at hμν haμ
   rw [hμν, haμ]
 
 /-- Inversion law for Radon–Nikodym ratios of positive densities: `(ν / μ)(x)⁻¹ = (μ / ν)(x)`. -/
@@ -816,7 +823,7 @@ theorem smoothTopFormRatio_eq_zero_iff [NeZero k] (o : TauCeti.Manifold.Orientat
 theorem smoothTopFormRatio_apply_eq_zero_iff [NeZero k]
     (o : TauCeti.Manifold.Orientation I M (Fin k)) (a : SmoothForm I M ℝ k)
     (μ : PositiveDensity o) (x : M) :
-    smoothTopFormRatio o a μ x = 0 ↔ a.1 x = 0 := by
+    smoothTopFormRatio o a μ x = 0 ↔ a.val x = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [← smoothTopFormRatio_smul_apply o a μ x, h, zero_smul]
   · have h1 := smoothTopFormRatio_smul_apply o a μ x
@@ -850,9 +857,9 @@ density `lam`, sending `μ ↦ μ / lam` and `f ↦ f • lam`. -/
 def PositiveDensity.equivPosSmoothFun [NeZero k] {o : TauCeti.Manifold.Orientation I M (Fin k)}
     (lam : PositiveDensity o) : PositiveDensity o ≃ {f : C^∞⟮I, M; ℝ⟯ // ∀ x, 0 < f x} where
   toFun μ := ⟨smoothTopFormRatio o μ.toSmoothForm lam, smoothTopFormRatio_pos o μ lam⟩
-  invFun f := ⟨SmoothForm.funSMulₗ f.1 lam.toSmoothForm, lam.isPositive.funSMulₗ f.2⟩
+  invFun f := ⟨SmoothForm.funSMulₗ f.val lam.toSmoothForm, lam.isPositive.funSMulₗ f.property⟩
   left_inv μ := PositiveDensity.ext (funSMulₗ_smoothTopFormRatio o μ.toSmoothForm lam)
-  right_inv f := Subtype.ext (smoothTopFormRatio_funSMulₗ o f.1 lam)
+  right_inv f := Subtype.ext (smoothTopFormRatio_funSMulₗ o f.val lam)
 
 @[simp, grind =]
 theorem PositiveDensity.coe_equivPosSmoothFun_apply [NeZero k]
@@ -865,7 +872,7 @@ theorem PositiveDensity.toSmoothForm_equivPosSmoothFun_symm_apply [NeZero k]
     {o : TauCeti.Manifold.Orientation I M (Fin k)} (lam : PositiveDensity o)
     (f : {f : C^∞⟮I, M; ℝ⟯ // ∀ x, 0 < f x}) :
     ((PositiveDensity.equivPosSmoothFun lam).symm f).toSmoothForm =
-      SmoothForm.funSMulₗ f.1 lam.toSmoothForm := (rfl)
+      SmoothForm.funSMulₗ f.val lam.toSmoothForm := (rfl)
 
 /-- Identification of `ProbabilityDensity o` with strictly positive smooth functions whose
 product with `lam` integrates to `1`. -/
@@ -873,13 +880,14 @@ def ProbabilityDensity.equivPosProbFun [NeZero k] {o : TauCeti.Manifold.Orientat
     (lam : PositiveDensity o) :
     ProbabilityDensity o ≃
       {f : C^∞⟮I, M; ℝ⟯ //
-        (∀ x, 0 < f x) ∧ integralTopForm o (SmoothForm.funSMulₗ f lam.toSmoothForm).1 = 1} where
+        (∀ x, 0 < f x) ∧ integralTopForm o (SmoothForm.funSMulₗ f lam.toSmoothForm).val = 1} where
   toFun μ := ⟨smoothTopFormRatio o μ.toSmoothForm lam,
     ⟨smoothTopFormRatio_pos o μ.toPositiveDensity lam, by
       rw [funSMulₗ_smoothTopFormRatio]; exact μ.integral_eq_one⟩⟩
-  invFun f := ⟨⟨SmoothForm.funSMulₗ f.1 lam.toSmoothForm, lam.isPositive.funSMulₗ f.2.1⟩, f.2.2⟩
+  invFun f := ⟨⟨SmoothForm.funSMulₗ f.val lam.toSmoothForm, lam.isPositive.funSMulₗ f.property.1⟩,
+    f.property.2⟩
   left_inv μ := ProbabilityDensity.ext (funSMulₗ_smoothTopFormRatio o μ.toSmoothForm lam)
-  right_inv f := Subtype.ext (smoothTopFormRatio_funSMulₗ o f.1 lam)
+  right_inv f := Subtype.ext (smoothTopFormRatio_funSMulₗ o f.val lam)
 
 @[simp, grind =]
 theorem ProbabilityDensity.coe_equivPosProbFun_apply [NeZero k]
@@ -892,9 +900,9 @@ theorem ProbabilityDensity.coe_equivPosProbFun_apply [NeZero k]
 theorem ProbabilityDensity.toSmoothForm_equivPosProbFun_symm_apply [NeZero k]
     {o : TauCeti.Manifold.Orientation I M (Fin k)} (lam : PositiveDensity o)
     (f : {f : C^∞⟮I, M; ℝ⟯ //
-      (∀ x, 0 < f x) ∧ integralTopForm o (SmoothForm.funSMulₗ f lam.toSmoothForm).1 = 1}) :
+      (∀ x, 0 < f x) ∧ integralTopForm o (SmoothForm.funSMulₗ f lam.toSmoothForm).val = 1}) :
     ((ProbabilityDensity.equivPosProbFun lam).symm f).toSmoothForm =
-      SmoothForm.funSMulₗ f.1 lam.toSmoothForm := (rfl)
+      SmoothForm.funSMulₗ f.val lam.toSmoothForm := (rfl)
 
 end PositiveAndProbabilityDensities
 
@@ -927,7 +935,7 @@ theorem toSmoothForm_addCirclePosDensity (p : ℝ) [Fact (0 < p)] :
 period `p`. -/
 @[grind =]
 theorem integralTopForm_addCirclePosDensity (p : ℝ) [Fact (0 < p)] :
-    integralTopForm (AddCircle.orientation p) (addCirclePosDensity p).toSmoothForm.1 = p := by
+    integralTopForm (AddCircle.orientation p) (addCirclePosDensity p).toSmoothForm.val = p := by
   rw [toSmoothForm_addCirclePosDensity]
   exact AddCircle.integralTopForm_timeForm p
 

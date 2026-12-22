@@ -56,6 +56,11 @@ yields two-term presilting, indecomposable, and silting complexes directly from 
 * `HomotopyCategory.exists_nontrivial_twoTerm_silting_mutation`,
   `CategoryTheory.Triangulated.exists_nontrivial_right_silting_mutation`: domain-authentic
   non-vacuity witnesses on `ModuleCat.{0} (ZMod 4)`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -579,7 +584,7 @@ private lemma isPresilting_singleFunctor_biprod (P₀ Q : C) :
   let e : F.obj P₀ ⊞ F.obj Q ≅ F.obj (P₀ ⊞ Q) :=
     { hom := biprod.desc (F.map biprod.inl) (F.map biprod.inr)
       inv := biprod.lift (F.map biprod.fst) (F.map biprod.snd)
-      hom_inv_id := by apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [← F.map_comp]
+      hom_inv_id := by apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp
       inv_hom_id := by
         rw [biprod.lift_desc, ← F.map_comp, ← F.map_comp, ← F.map_add, biprod.total, F.map_id] }
   exact (isPresilting_iff_of_iso e.symm).mp (isPresilting_singleFunctor_obj (P₀ ⊞ Q) 0)
@@ -666,8 +671,9 @@ private lemma not_isZero_spanTwo_mod :
   exact (by decide : (2 : ZMod 4) ≠ 0) (congrArg Subtype.val h2)
 
 private lemma two_smul_spanTwo_eq_zero (x : ModuleCat.spanTwoZModFour) : (2 : ZMod 4) • x = 0 := by
-  rcases Ideal.mem_span_singleton.mp ((ModuleCat.mem_spanTwoZModFour_iff x.1).mp x.2) with ⟨r, hr⟩
-  exact Subtype.ext ((by decide : ∀ y r : ZMod 4, y = 2 * r → 2 * y = 0) x.1 r hr)
+  rcases Ideal.mem_span_singleton.mp
+      ((ModuleCat.mem_spanTwoZModFour_iff x.val).mp x.property) with ⟨r, hr⟩
+  exact Subtype.ext ((by decide : ∀ y r : ZMod 4, y = 2 * r → 2 * y = 0) x.val r hr)
 
 private lemma hom_comp_zmod_four_spanTwo_eq_zero
     (g : ModuleCat.of (ZMod 4) ModuleCat.spanTwoZModFour ⟶ ModuleCat.of (ZMod 4) (ZMod 4))
@@ -704,9 +710,9 @@ private local instance instIsLocalRingEndSpanTwo :
   refine IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun u ↦ ?_
   let gen : ModuleCat.spanTwoZModFour :=
     ⟨2, (ModuleCat.mem_spanTwoZModFour_iff 2).mpr (Ideal.mem_span_singleton_self 2)⟩
-  have hval : (u.asHom.hom gen).1 = 0 ∨ (u.asHom.hom gen).1 = 2 := by
+  have hval : (u.asHom.hom gen).val = 0 ∨ (u.asHom.hom gen).val = 2 := by
     rcases Ideal.mem_span_singleton.mp
-      ((ModuleCat.mem_spanTwoZModFour_iff _).mp (u.asHom.hom gen).2) with ⟨r, hr⟩
+      ((ModuleCat.mem_spanTwoZModFour_iff _).mp (u.asHom.hom gen).property) with ⟨r, hr⟩
     exact (by decide : ∀ y r : ZMod 4, y = 2 * r → y = 0 ∨ y = 2) _ r hr
   rcases hval with h0 | h2
   · right

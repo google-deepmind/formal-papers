@@ -28,6 +28,11 @@ fixed-size Young wreath parabolic representations.
   `RepresentationTheory.WreathProduct.character_spechtKerberFDRepOfSize_eq_ind`:
   factorization of the fixed-size parabolic character into Specht and cycle-word products and
   identification of `spechtKerberFDRepOfSize` with induction from `sizedYoungParabolic`.
+
+## References
+
+* Ron M. Adin, Yuval Roichman, *On characters of wreath products*, arXiv:2107.11899 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -38,7 +43,7 @@ open scoped BigOperators TensorProduct
 namespace RepresentationTheory.WreathProduct
 
 private def finCastOfEq {m n : ℕ} (h : m = n) (k : Fin m) : Fin n :=
-  ⟨k.1, h ▸ k.2⟩
+  ⟨k.val, h ▸ k.isLt⟩
 
 private lemma sigmaMk_finCastOfEq {r : ℕ} (f : Fin r → ℕ) (p : Σ i : Fin r, Fin (f i))
     {j : Fin r} (hp : p.1 = j) :
@@ -157,7 +162,7 @@ private noncomputable def orbitPointEquiv {n : ℕ} (σ : Equiv.Perm (Fin n))
         rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le hab.le]
         exact (congrArg Subtype.val h).symm)
     have hm_le := hper.minimalPeriod_le (Nat.sub_pos_of_lt hab)
-    have hb := b.2; omega
+    have hb := b.isLt; omega
   have hinj : Function.Injective f := fun a b h ↦ by
     rcases lt_trichotomy (a : ℕ) (b : ℕ) with hab | hab | hab
     · exact (hinj_lt hab h).elim
@@ -175,7 +180,7 @@ private lemma cycleWord_orbitBase_eq_orbitCycleWord {G : Type*} [Group G] {n : �
     (f : Fin n → G) (σ : Equiv.Perm (Fin n))
     (O : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) (Fin n)) :
     TauCeti.WreathProduct.cycleWord (⟨f, σ⟩ : TauCeti.WreathProduct G (Fin n)) (orbitBase σ O) =
-      orbitCycleWord σ O (fun x ↦ f x.1) := by
+      orbitCycleWord σ O (fun x ↦ f x.val) := by
   rw [TauCeti.WreathProduct.cycleWord_def, orbitCycleWord]
   congr 1
   have hcard : Nat.card (MulAction.orbit (Subgroup.zpowers σ) (orbitBase σ O)) =
@@ -300,10 +305,10 @@ theorem avg_prod_orbit_char_cycleWord {G : Type*} [Group G] [Fintype G] {n r : �
         (E (ψ (orbitBase σ O))).character ((orbitCycleWord σ O (F O))⁻¹) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun O _ ↦ ?_
-    have hF (x : O.orbit) : eFun F x.1 = F O x := by
+    have hF (x : O.orbit) : eFun F x.val = F O x := by
       have hx : eOrb.symm (⟨O, x⟩ :
-          Σ ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) (Fin n), ω.orbit) = x.1 := rfl
-      change Sigma.uncurry F (eOrb x.1) = F O x
+          Σ ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) (Fin n), ω.orbit) = x.val := rfl
+      change Sigma.uncurry F (eOrb x.val) = F O x
       rw [← hx, eOrb.apply_symm_apply]
       rfl
     simp_rw [cycleWord_orbitBase_eq_orbitCycleWord, hF]
@@ -400,13 +405,13 @@ theorem avg_prod_orbit_char_cycleWord {G : Type*} [Group G] [Fintype G] {n r : �
 
 private noncomputable def sizedWreathEquiv (G : Type*) [Group G] {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
-    TauCeti.WreathProduct G (Fin (MultiPartition.size lam.1)) ≃*
+    TauCeti.WreathProduct G (Fin (MultiPartition.size lam.val)) ≃*
       TauCeti.WreathProduct G (Fin n) :=
-  TauCeti.WreathProduct.congr (finCongr lam.2)
+  TauCeti.WreathProduct.congr (finCongr lam.property)
 
 private lemma sizedWreathEquiv_symm_eq (G : Type*) [Group G] {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
-    (sizedWreathEquiv G lam).symm = TauCeti.WreathProduct.congr (finCongr lam.2.symm) := by
+    (sizedWreathEquiv G lam).symm = TauCeti.WreathProduct.congr (finCongr lam.property.symm) := by
   apply MulEquiv.ext fun x ↦ (sizedWreathEquiv G lam).injective ?_
   rw [MulEquiv.apply_symm_apply]
   apply SemidirectProduct.ext
@@ -420,18 +425,18 @@ private lemma sizedWreathEquiv_symm_eq (G : Type*) [Group G] {r n : ℕ}
 /-- Block index in `Fin r` of `x : Fin n` for a fixed-size multipartition `lam`. -/
 def sizedBlockLabel {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) (x : Fin n) : Fin r :=
-  blockLabel lam.1 (finCongr lam.2.symm x)
+  blockLabel lam.val (finCongr lam.property.symm x)
 
 /-- Definitional unfolding of `RepresentationTheory.WreathProduct.sizedBlockLabel`. -/
 theorem sizedBlockLabel_def {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) (x : Fin n) :
-    sizedBlockLabel lam x = blockLabel lam.1 (finCongr lam.2.symm x) := (rfl)
+    sizedBlockLabel lam x = blockLabel lam.val (finCongr lam.property.symm x) := (rfl)
 
 /-- Fixed-size Young permutation subgroup in `Equiv.Perm (Fin n)`. -/
 def sizedYoungPermSubgroup {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
     Subgroup (Equiv.Perm (Fin n)) :=
-  (youngPermSubgroup lam.1).comap (Equiv.permCongrHom (finCongr lam.2.symm)).toMonoidHom
+  (youngPermSubgroup lam.val).comap (Equiv.permCongrHom (finCongr lam.property.symm)).toMonoidHom
 
 /-- Membership in `sizedYoungPermSubgroup lam` is invariance of `sizedBlockLabel lam`. -/
 @[simp]
@@ -440,60 +445,63 @@ theorem mem_sizedYoungPermSubgroup_iff {r n : ℕ}
     σ ∈ sizedYoungPermSubgroup lam ↔
       ∀ x : Fin n, sizedBlockLabel lam (σ x) = sizedBlockLabel lam x := by
   have hmem : σ ∈ sizedYoungPermSubgroup lam ↔
-      ∀ y, blockLabel lam.1 ((finCongr lam.2.symm) (σ ((finCongr lam.2) y))) = blockLabel lam.1 y :=
-    (Subgroup.mem_comap).trans (mem_youngPermSubgroup_iff lam.1 _)
+      ∀ y, blockLabel lam.val ((finCongr lam.property.symm) (σ ((finCongr lam.property) y))) =
+          blockLabel lam.val y :=
+    (Subgroup.mem_comap).trans (mem_youngPermSubgroup_iff lam.val _)
   rw [hmem]
   refine ⟨fun h x ↦ ?_, fun h y ↦ ?_⟩
-  · simpa [sizedBlockLabel] using h (finCongr lam.2.symm x)
-  · simpa [sizedBlockLabel] using h (finCongr lam.2 y)
+  · simpa [sizedBlockLabel] using h (finCongr lam.property.symm x)
+  · simpa [sizedBlockLabel] using h (finCongr lam.property y)
 
 /-- Canonical product decomposition of `sizedYoungPermSubgroup lam`. -/
 def sizedYoungPermMulEquiv {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
-    sizedYoungPermSubgroup lam ≃* ∀ j : Fin r, Equiv.Perm (Fin (lam.1 j).card) where
-  toFun σ := youngPermSubgroupMulEquiv lam.1
-    ⟨Equiv.permCongrHom (finCongr lam.2.symm) σ.1, σ.2⟩
+    sizedYoungPermSubgroup lam ≃* ∀ j : Fin r, Equiv.Perm (Fin (lam.val j).card) where
+  toFun σ := youngPermSubgroupMulEquiv lam.val
+    ⟨Equiv.permCongrHom (finCongr lam.property.symm) σ.val, σ.property⟩
   invFun φ :=
-    ⟨Equiv.permCongrHom (finCongr lam.2) ((youngPermSubgroupMulEquiv lam.1).symm φ), by
-      have hperm : Equiv.permCongrHom (finCongr lam.2.symm)
-          (Equiv.permCongrHom (finCongr lam.2) ((youngPermSubgroupMulEquiv lam.1).symm φ)) =
-          ((youngPermSubgroupMulEquiv lam.1).symm φ :
-            Equiv.Perm (Fin (MultiPartition.size lam.1))) := by
+    ⟨Equiv.permCongrHom (finCongr lam.property) ((youngPermSubgroupMulEquiv lam.val).symm φ), by
+      have hperm : Equiv.permCongrHom (finCongr lam.property.symm)
+          (Equiv.permCongrHom (finCongr lam.property)
+              ((youngPermSubgroupMulEquiv lam.val).symm φ)) =
+          ((youngPermSubgroupMulEquiv lam.val).symm φ :
+            Equiv.Perm (Fin (MultiPartition.size lam.val))) := by
         ext x; simp
-      change Equiv.permCongrHom (finCongr lam.2.symm)
-          (Equiv.permCongrHom (finCongr lam.2) ((youngPermSubgroupMulEquiv lam.1).symm φ)) ∈
-        youngPermSubgroup lam.1
+      change Equiv.permCongrHom (finCongr lam.property.symm)
+          (Equiv.permCongrHom (finCongr lam.property)
+              ((youngPermSubgroupMulEquiv lam.val).symm φ)) ∈
+        youngPermSubgroup lam.val
       rw [hperm]
-      exact ((youngPermSubgroupMulEquiv lam.1).symm φ).2⟩
+      exact ((youngPermSubgroupMulEquiv lam.val).symm φ).property⟩
   left_inv σ := by
     apply Subtype.ext; ext x
-    simp [(youngPermSubgroupMulEquiv lam.1).symm_apply_apply]
+    simp [(youngPermSubgroupMulEquiv lam.val).symm_apply_apply]
   right_inv φ := by
-    have hperm : Equiv.permCongrHom (finCongr lam.2.symm)
-        (Equiv.permCongrHom (finCongr lam.2) ((youngPermSubgroupMulEquiv lam.1).symm φ)) =
-        ((youngPermSubgroupMulEquiv lam.1).symm φ :
-          Equiv.Perm (Fin (MultiPartition.size lam.1))) := by
+    have hperm : Equiv.permCongrHom (finCongr lam.property.symm)
+        (Equiv.permCongrHom (finCongr lam.property) ((youngPermSubgroupMulEquiv lam.val).symm φ)) =
+        ((youngPermSubgroupMulEquiv lam.val).symm φ :
+          Equiv.Perm (Fin (MultiPartition.size lam.val))) := by
       ext x; simp
-    have hsub : (⟨Equiv.permCongrHom (finCongr lam.2.symm)
-        (Equiv.permCongrHom (finCongr lam.2) ((youngPermSubgroupMulEquiv lam.1).symm φ)),
-        by rw [hperm]; exact ((youngPermSubgroupMulEquiv lam.1).symm φ).2⟩ :
-        youngPermSubgroup lam.1) = (youngPermSubgroupMulEquiv lam.1).symm φ :=
+    have hsub : (⟨Equiv.permCongrHom (finCongr lam.property.symm)
+        (Equiv.permCongrHom (finCongr lam.property) ((youngPermSubgroupMulEquiv lam.val).symm φ)),
+        by rw [hperm]; exact ((youngPermSubgroupMulEquiv lam.val).symm φ).property⟩ :
+        youngPermSubgroup lam.val) = (youngPermSubgroupMulEquiv lam.val).symm φ :=
       Subtype.ext hperm
     dsimp only
-    rw [hsub, (youngPermSubgroupMulEquiv lam.1).apply_symm_apply]
+    rw [hsub, (youngPermSubgroupMulEquiv lam.val).apply_symm_apply]
   map_mul' σ τ := by
-    rw [← map_mul (youngPermSubgroupMulEquiv lam.1)]
+    rw [← map_mul (youngPermSubgroupMulEquiv lam.val)]
     congr 1
 
 /-- Block action of `sizedYoungPermMulEquiv lam σ j` on
 `finCongr lam.2 (blockSigmaEquiv lam.1 ⟨j, k⟩)`. -/
 theorem blockSigmaEquiv_sizedYoungPermMulEquiv {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n})
-    (σ : sizedYoungPermSubgroup lam) (j : Fin r) (k : Fin (lam.1 j).card) :
-    finCongr lam.2 (blockSigmaEquiv lam.1 ⟨j, sizedYoungPermMulEquiv lam σ j k⟩) =
-      σ.1 (finCongr lam.2 (blockSigmaEquiv lam.1 ⟨j, k⟩)) := by
-  change finCongr lam.2 (blockSigmaEquiv lam.1 ⟨j, youngPermSubgroupMulEquiv lam.1
-      ⟨Equiv.permCongrHom (finCongr lam.2.symm) σ.1, σ.2⟩ j k⟩) = _
+    (σ : sizedYoungPermSubgroup lam) (j : Fin r) (k : Fin (lam.val j).card) :
+    finCongr lam.property (blockSigmaEquiv lam.val ⟨j, sizedYoungPermMulEquiv lam σ j k⟩) =
+      σ.val (finCongr lam.property (blockSigmaEquiv lam.val ⟨j, k⟩)) := by
+  change finCongr lam.property (blockSigmaEquiv lam.val ⟨j, youngPermSubgroupMulEquiv lam.val
+      ⟨Equiv.permCongrHom (finCongr lam.property.symm) σ.val, σ.property⟩ j k⟩) = _
   rw [blockSigmaEquiv_youngPermSubgroupMulEquiv]
   simp
 
@@ -513,31 +521,32 @@ theorem mem_sizedYoungParabolic_iff {G : Type*} [Group G] {r n : ℕ}
 
 private noncomputable def sizedYoungParabolicEquiv (G : Type*) [Group G] {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
-    sizedYoungParabolic G lam ≃* youngParabolic G lam.1 where
-  toFun π := ⟨(sizedWreathEquiv G lam).symm π.1, by
+    sizedYoungParabolic G lam ≃* youngParabolic G lam.val where
+  toFun π := ⟨(sizedWreathEquiv G lam).symm π.val, by
     rw [mem_youngParabolic_iff, sizedWreathEquiv_symm_eq, TauCeti.WreathProduct.congr_right]
-    exact π.2⟩
-  invFun π := ⟨sizedWreathEquiv G lam π.1, by
+    exact π.property⟩
+  invFun π := ⟨sizedWreathEquiv G lam π.val, by
     rw [mem_sizedYoungParabolic_iff]
-    change Equiv.permCongrHom (finCongr lam.2.symm) (sizedWreathEquiv G lam π.1).right ∈
-      youngPermSubgroup lam.1
-    have hr : (sizedWreathEquiv G lam π.1).right =
-        Equiv.permCongrHom (finCongr lam.2) π.1.right := TauCeti.WreathProduct.congr_right _ _
-    have hperm : Equiv.permCongrHom (finCongr lam.2.symm)
-        (Equiv.permCongrHom (finCongr lam.2) π.1.right) = π.1.right := by
+    change Equiv.permCongrHom (finCongr lam.property.symm) (sizedWreathEquiv G lam π.val).right ∈
+      youngPermSubgroup lam.val
+    have hr : (sizedWreathEquiv G lam π.val).right =
+        Equiv.permCongrHom (finCongr lam.property) π.val.right :=
+            TauCeti.WreathProduct.congr_right _ _
+    have hperm : Equiv.permCongrHom (finCongr lam.property.symm)
+        (Equiv.permCongrHom (finCongr lam.property) π.val.right) = π.val.right := by
       ext x; simp
     rw [hr, hperm]
-    exact (mem_youngParabolic_iff lam.1 π.1).mp π.2⟩
-  left_inv π := Subtype.ext ((sizedWreathEquiv G lam).apply_symm_apply π.1)
-  right_inv π := Subtype.ext ((sizedWreathEquiv G lam).symm_apply_apply π.1)
-  map_mul' π₁ π₂ := Subtype.ext (map_mul (sizedWreathEquiv G lam).symm π₁.1 π₂.1)
+    exact (mem_youngParabolic_iff lam.val π.val).mp π.property⟩
+  left_inv π := Subtype.ext ((sizedWreathEquiv G lam).apply_symm_apply π.val)
+  right_inv π := Subtype.ext ((sizedWreathEquiv G lam).symm_apply_apply π.val)
+  map_mul' π₁ π₂ := Subtype.ext (map_mul (sizedWreathEquiv G lam).symm π₁.val π₂.val)
 
 /-- Fixed-size Young parabolic representation on `sizedYoungParabolic G lam`. -/
 noncomputable def sizedParabolicFDRep {G : Type*} [Group G] {r n : ℕ}
     (E : Fin r → FDRep ℂ G) (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
     FDRep ℂ (sizedYoungParabolic G lam) :=
   (Action.res (FGModuleCat ℂ) (sizedYoungParabolicEquiv G lam).toMonoidHom).obj
-    (spechtKerberParabolicFDRep E lam.1)
+    (spechtKerberParabolicFDRep E lam.val)
 
 /-- Cardinality of `sizedYoungParabolic G lam`. -/
 theorem natCard_sizedYoungParabolic (G : Type*) [Group G] {r n : ℕ}
@@ -545,8 +554,8 @@ theorem natCard_sizedYoungParabolic (G : Type*) [Group G] {r n : ℕ}
     Nat.card (sizedYoungParabolic G lam) =
       Nat.card G ^ n * Nat.card (sizedYoungPermSubgroup lam) := by
   let e : ((Fin n → G) × sizedYoungPermSubgroup lam) ≃ sizedYoungParabolic G lam :=
-    { toFun := fun p ↦ ⟨⟨p.1, p.2.1⟩, p.2.2⟩
-      invFun := fun π ↦ ⟨π.1.left, ⟨π.1.right, π.2⟩⟩
+    { toFun := fun p ↦ ⟨⟨p.1, p.2.val⟩, p.2.property⟩
+      invFun := fun π ↦ ⟨π.val.left, ⟨π.val.right, π.property⟩⟩
       left_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
   rw [← Nat.card_congr e, Nat.card_prod, Nat.card_fun, Nat.card_fin]
@@ -554,25 +563,26 @@ theorem natCard_sizedYoungParabolic (G : Type*) [Group G] {r n : ℕ}
 /-- Fiber cardinality of `sizedBlockLabel lam` over `j : Fin r`. -/
 theorem card_blockLabel_fiber {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) (j : Fin r) :
-    Nat.card {x : Fin n | sizedBlockLabel lam x = j} = (lam.1 j).card := by
+    Nat.card {x : Fin n | sizedBlockLabel lam x = j} = (lam.val j).card := by
   have hx_lbl (x : {x : Fin n | sizedBlockLabel lam x = j}) :
-      ((blockSigmaEquiv lam.1).symm (finCongr lam.2.symm x.1)).1 = j :=
-    (blockLabel_def lam.1 _).symm.trans x.2
-  let e : Fin (lam.1 j).card ≃ {x : Fin n | sizedBlockLabel lam x = j} :=
-    { toFun := fun k ↦ ⟨finCongr lam.2 (blockSigmaEquiv lam.1 ⟨j, k⟩), by
+      ((blockSigmaEquiv lam.val).symm (finCongr lam.property.symm x.val)).1 = j :=
+    (blockLabel_def lam.val _).symm.trans x.property
+  let e : Fin (lam.val j).card ≃ {x : Fin n | sizedBlockLabel lam x = j} :=
+    { toFun := fun k ↦ ⟨finCongr lam.property (blockSigmaEquiv lam.val ⟨j, k⟩), by
         simp [sizedBlockLabel]⟩
       invFun := fun x ↦
-        finCastOfEq (congrArg (fun i ↦ (lam.1 i).card) (hx_lbl x))
-          ((blockSigmaEquiv lam.1).symm (finCongr lam.2.symm x.1)).2
+        finCastOfEq (congrArg (fun i ↦ (lam.val i).card) (hx_lbl x))
+          ((blockSigmaEquiv lam.val).symm (finCongr lam.property.symm x.val)).2
       left_inv := fun k ↦ by
         apply Fin.ext
-        have hk : (blockSigmaEquiv lam.1).symm
-            (finCongr lam.2.symm (finCongr lam.2 (blockSigmaEquiv lam.1 ⟨j, k⟩))) = ⟨j, k⟩ := by
+        have hk : (blockSigmaEquiv lam.val).symm
+            (finCongr lam.property.symm (finCongr lam.property
+                (blockSigmaEquiv lam.val ⟨j, k⟩))) = ⟨j, k⟩ := by
           simp
-        exact congrArg (fun p : Σ i : Fin r, Fin (lam.1 i).card ↦ (p.2 : ℕ)) hk
+        exact congrArg (fun p : Σ i : Fin r, Fin (lam.val i).card ↦ (p.2 : ℕ)) hk
       right_inv := fun x ↦ Subtype.ext
-        ((finCongr lam.2).eq_symm_apply.mp
-          (blockSigmaEquiv_mk_finCastOfEq lam.1 (finCongr lam.2.symm x.1) (hx_lbl x))) }
+        ((finCongr lam.property).eq_symm_apply.mp
+          (blockSigmaEquiv_mk_finCastOfEq lam.val (finCongr lam.property.symm x.val) (hx_lbl x))) }
   rw [← Nat.card_congr e, Nat.card_fin]
 
 /-- Character identification of `spechtKerberFDRepOfSize` with induction from
@@ -586,20 +596,20 @@ theorem character_spechtKerberFDRepOfSize_eq_ind {G : Type*} [Group G] [Finite G
   classical
   let _ : Fintype G := Fintype.ofFinite G
   let _ : Fintype (TauCeti.WreathProduct G (Fin n)) := Fintype.ofFinite _
-  let _ : Fintype (TauCeti.WreathProduct G (Fin (MultiPartition.size lam.1))) :=
-    Fintype.ofEquiv ((Fin (MultiPartition.size lam.1) → G) ×
-        Equiv.Perm (Fin (MultiPartition.size lam.1)))
+  let _ : Fintype (TauCeti.WreathProduct G (Fin (MultiPartition.size lam.val))) :=
+    Fintype.ofEquiv ((Fin (MultiPartition.size lam.val) → G) ×
+        Equiv.Perm (Fin (MultiPartition.size lam.val)))
       { toFun := fun p ↦ ⟨p.1, p.2⟩, invFun := fun x ↦ ⟨x.left, x.right⟩,
         left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun _ ↦ SemidirectProduct.ext rfl rfl }
   have hres : (spechtKerberFDRepOfSize E n lam).character π =
-      (TauCeti.indFDRep (spechtKerberParabolicFDRep E lam.1)).character
+      (TauCeti.indFDRep (spechtKerberParabolicFDRep E lam.val)).character
         ((sizedWreathEquiv G lam).symm π) := by
     rw [spechtKerberFDRepOfSize_def, spechtKerberFDRep_def, FDRep.character_actionRes,
       sizedWreathEquiv_symm_eq]
     rfl
   rw [hres, TauCeti.character_ind (IsUnit.mk0 _ (Invertible.ne_zero _)),
     TauCeti.character_ind (IsUnit.mk0 _ (Invertible.ne_zero _))]
-  have hcard : Nat.card (youngParabolic G lam.1) = Nat.card (sizedYoungParabolic G lam) :=
+  have hcard : Nat.card (youngParabolic G lam.val) = Nat.card (sizedYoungParabolic G lam) :=
     Nat.card_congr (sizedYoungParabolicEquiv G lam).toEquiv.symm
   rw [hcard]
   congr 1
@@ -613,12 +623,12 @@ theorem character_spechtKerberFDRepOfSize_eq_ind {G : Type*} [Group G] [Finite G
       (sizedWreathEquiv G lam).symm
         ((sizedWreathEquiv G lam x)⁻¹ * π * sizedWreathEquiv G lam x) := by
     rw [map_mul, map_mul, map_inv, MulEquiv.symm_apply_apply]
-  have hmem_iff : x⁻¹ * ((sizedWreathEquiv G lam).symm π) * x ∈ youngParabolic G lam.1 ↔
+  have hmem_iff : x⁻¹ * ((sizedWreathEquiv G lam).symm π) * x ∈ youngParabolic G lam.val ↔
       (sizedWreathEquiv G lam x)⁻¹ * π * sizedWreathEquiv G lam x ∈ sizedYoungParabolic G lam := by
     rw [hconj, mem_youngParabolic_iff, mem_sizedYoungParabolic_iff]
     have hr : ((sizedWreathEquiv G lam).symm
         ((sizedWreathEquiv G lam x)⁻¹ * π * sizedWreathEquiv G lam x)).right =
-        Equiv.permCongrHom (finCongr lam.2.symm)
+        Equiv.permCongrHom (finCongr lam.property.symm)
           (((sizedWreathEquiv G lam x)⁻¹ * π * sizedWreathEquiv G lam x).right) := by
       rw [sizedWreathEquiv_symm_eq, TauCeti.WreathProduct.congr_right]
       rfl
@@ -626,17 +636,17 @@ theorem character_spechtKerberFDRepOfSize_eq_ind {G : Type*} [Group G] [Finite G
     rfl
   by_cases hx : (sizedWreathEquiv G lam x)⁻¹ * π * sizedWreathEquiv G lam x ∈
       sizedYoungParabolic G lam
-  · have hx' : x⁻¹ * ((sizedWreathEquiv G lam).symm π) * x ∈ youngParabolic G lam.1 :=
+  · have hx' : x⁻¹ * ((sizedWreathEquiv G lam).symm π) * x ∈ youngParabolic G lam.val :=
       hmem_iff.mpr hx
     rw [dite_eq_left hx', dite_eq_left hx]
-    change (spechtKerberParabolicFDRep E lam.1).character
+    change (spechtKerberParabolicFDRep E lam.val).character
         ⟨x⁻¹ * ((sizedWreathEquiv G lam).symm π) * x, hx'⟩ =
-      (spechtKerberParabolicFDRep E lam.1).character
+      (spechtKerberParabolicFDRep E lam.val).character
         ⟨(sizedWreathEquiv G lam).symm
           ((sizedWreathEquiv G lam x)⁻¹ * π * sizedWreathEquiv G lam x), hconj ▸ hx'⟩
     congr 1
     exact Subtype.ext hconj
-  · have hx' : x⁻¹ * ((sizedWreathEquiv G lam).symm π) * x ∉ youngParabolic G lam.1 :=
+  · have hx' : x⁻¹ * ((sizedWreathEquiv G lam).symm π) * x ∉ youngParabolic G lam.val :=
       fun h ↦ hx (hmem_iff.mp h)
     rw [dite_eq_right hx', dite_eq_right hx]
 
@@ -644,21 +654,21 @@ private noncomputable def sizedOrbitSigmaEquiv {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n})
     (σ : sizedYoungPermSubgroup lam) :
     (Σ j : Fin r, MulAction.orbitRel.Quotient
-        (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.1 j).card)) ≃
-      MulAction.orbitRel.Quotient (Subgroup.zpowers σ.1) (Fin n) := by
-  let e : (Σ j : Fin r, Fin (lam.1 j).card) ≃ Fin n :=
-    (blockSigmaEquiv lam.1).trans (finCongr lam.2)
-  have he_conj (j : Fin r) (k : Fin (lam.1 j).card) :
-      e ⟨j, sizedYoungPermMulEquiv lam σ j k⟩ = σ.1 (e ⟨j, k⟩) := by
-    change (finCongr lam.2) (blockSigmaEquiv lam.1 ⟨j, youngPermSubgroupMulEquiv lam.1
-        ⟨Equiv.permCongrHom (finCongr lam.2.symm) σ.1, σ.2⟩ j k⟩) =
-      σ.1 ((finCongr lam.2) (blockSigmaEquiv lam.1 ⟨j, k⟩))
+        (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.val j).card)) ≃
+      MulAction.orbitRel.Quotient (Subgroup.zpowers σ.val) (Fin n) := by
+  let e : (Σ j : Fin r, Fin (lam.val j).card) ≃ Fin n :=
+    (blockSigmaEquiv lam.val).trans (finCongr lam.property)
+  have he_conj (j : Fin r) (k : Fin (lam.val j).card) :
+      e ⟨j, sizedYoungPermMulEquiv lam σ j k⟩ = σ.val (e ⟨j, k⟩) := by
+    change (finCongr lam.property) (blockSigmaEquiv lam.val ⟨j, youngPermSubgroupMulEquiv lam.val
+        ⟨Equiv.permCongrHom (finCongr lam.property.symm) σ.val, σ.property⟩ j k⟩) =
+      σ.val ((finCongr lam.property) (blockSigmaEquiv lam.val ⟨j, k⟩))
     rw [blockSigmaEquiv_youngPermSubgroupMulEquiv]
     simp
-  have he_zpow (j : Fin r) (z : ℤ) (k : Fin (lam.1 j).card) :
-      e ⟨j, ((sizedYoungPermMulEquiv lam σ j) ^ z) k⟩ = (σ.1 ^ z) (e ⟨j, k⟩) := by
-    have hpow (m : ℕ) (k : Fin (lam.1 j).card) :
-        e ⟨j, ((sizedYoungPermMulEquiv lam σ j) ^ m) k⟩ = (σ.1 ^ m) (e ⟨j, k⟩) := by
+  have he_zpow (j : Fin r) (z : ℤ) (k : Fin (lam.val j).card) :
+      e ⟨j, ((sizedYoungPermMulEquiv lam σ j) ^ z) k⟩ = (σ.val ^ z) (e ⟨j, k⟩) := by
+    have hpow (m : ℕ) (k : Fin (lam.val j).card) :
+        e ⟨j, ((sizedYoungPermMulEquiv lam σ j) ^ m) k⟩ = (σ.val ^ m) (e ⟨j, k⟩) := by
       induction m with
       | zero => rfl
       | succ m ih =>
@@ -666,9 +676,9 @@ private noncomputable def sizedOrbitSigmaEquiv {r n : ℕ}
     cases z with
     | ofNat m => exact hpow m k
     | negSucc m =>
-      apply (σ.1 ^ (m + 1)).injective
-      change (σ.1 ^ (m + 1)) (e ⟨j, ((sizedYoungPermMulEquiv lam σ j) ^ Int.negSucc m) k⟩) =
-        (σ.1 ^ (m + 1)) ((σ.1 ^ Int.negSucc m) (e ⟨j, k⟩))
+      apply (σ.val ^ (m + 1)).injective
+      change (σ.val ^ (m + 1)) (e ⟨j, ((sizedYoungPermMulEquiv lam σ j) ^ Int.negSucc m) k⟩) =
+        (σ.val ^ (m + 1)) ((σ.val ^ Int.negSucc m) (e ⟨j, k⟩))
       rw [← hpow (m + 1), ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
         ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add]
       have h0 : ((m + 1 : ℕ) : ℤ) + Int.negSucc m = 0 := by omega
@@ -694,7 +704,7 @@ private noncomputable def sizedOrbitSigmaEquiv {r n : ℕ}
   · intro O
     rcases hjk : e.symm (orbitBase σ O) with ⟨j, k⟩
     let O_j : MulAction.orbitRel.Quotient
-        (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.1 j).card) :=
+        (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.val j).card) :=
       Quotient.mk'' k
     refine ⟨⟨j, O_j⟩, ?_⟩
     have hmem_base : orbitBase (sizedYoungPermMulEquiv lam σ j) O_j ∈
@@ -705,10 +715,10 @@ private noncomputable def sizedOrbitSigmaEquiv {r n : ℕ}
     simp only [Subgroup.smul_def, Equiv.Perm.smul_def] at hz
     have h1 : Quotient.mk'' (e ⟨j, orbitBase (sizedYoungPermMulEquiv lam σ j) O_j⟩) =
         (Quotient.mk'' (e ⟨j, k⟩) :
-          MulAction.orbitRel.Quotient (Subgroup.zpowers σ.1) (Fin n)) := by
+          MulAction.orbitRel.Quotient (Subgroup.zpowers σ.val) (Fin n)) := by
       apply Quotient.sound
       exact MulAction.orbitRel_apply.mpr
-        ⟨⟨σ.1 ^ z, Subgroup.zpow_mem _ (Subgroup.mem_zpowers _) z⟩, by
+        ⟨⟨σ.val ^ z, Subgroup.zpow_mem _ (Subgroup.mem_zpowers _) z⟩, by
           simp only [Subgroup.smul_def, Equiv.Perm.smul_def]
           rw [← he_zpow, hz]⟩
     dsimp only
@@ -724,7 +734,7 @@ noncomputable def spechtProdChar {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n})
     (σ : sizedYoungPermSubgroup lam) : ℂ :=
   ∏ j : Fin r,
-    (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.1 j))).character
+    (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.val j))).character
       (sizedYoungPermMulEquiv lam σ j)
 
 /-- Definitional unfolding of `RepresentationTheory.WreathProduct.spechtProdChar`. -/
@@ -733,7 +743,7 @@ theorem spechtProdChar_def {r n : ℕ}
     (σ : sizedYoungPermSubgroup lam) :
     spechtProdChar lam σ =
       ∏ j : Fin r,
-        (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.1 j))).character
+        (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.val j))).character
           (sizedYoungPermMulEquiv lam σ j) := (rfl)
 
 /-- Product of base-group characters evaluated on cycle words over all `σ`-orbits. -/
@@ -766,93 +776,94 @@ theorem character_sizedParabolicFDRep {G : Type*} [Group G] {r n : ℕ}
     (E : Fin r → FDRep ℂ G) (lam : {lam : MultiPartition r // MultiPartition.size lam = n})
     (f : Fin n → G) (σ : sizedYoungPermSubgroup lam) :
     (sizedParabolicFDRep E lam).character
-        ⟨⟨f, σ.1⟩, (mem_sizedYoungParabolic_iff lam ⟨f, σ.1⟩).mpr σ.2⟩ =
-      spechtProdChar lam σ * orbitProdChar E (sizedBlockLabel lam) f σ.1 := by
+        ⟨⟨f, σ.val⟩, (mem_sizedYoungParabolic_iff lam ⟨f, σ.val⟩).mpr σ.property⟩ =
+      spechtProdChar lam σ * orbitProdChar E (sizedBlockLabel lam) f σ.val := by
   classical
   let _ : ∀ j : Fin r, Fintype (MulAction.orbitRel.Quotient
-      (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.1 j).card)) :=
+      (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.val j).card)) :=
     fun _ ↦ Fintype.ofFinite _
-  let _ : Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers σ.1) (Fin n)) :=
+  let _ : Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers σ.val) (Fin n)) :=
     Fintype.ofFinite _
   let a : sizedYoungParabolic G lam :=
-    ⟨⟨f, σ.1⟩, (mem_sizedYoungParabolic_iff lam ⟨f, σ.1⟩).mpr σ.2⟩
+    ⟨⟨f, σ.val⟩, (mem_sizedYoungParabolic_iff lam ⟨f, σ.val⟩).mpr σ.property⟩
   have h1 : (sizedParabolicFDRep E lam).character a =
-      ∏ j : Fin r, (homogeneousSpechtFDRep (E j) (lam.1 j)).character
-        (youngParabolicMulEquiv G lam.1 (sizedYoungParabolicEquiv G lam a) j) := by
+      ∏ j : Fin r, (homogeneousSpechtFDRep (E j) (lam.val j)).character
+        (youngParabolicMulEquiv G lam.val (sizedYoungParabolicEquiv G lam a) j) := by
     rw [sizedParabolicFDRep, FDRep.character_actionRes, spechtKerberParabolicFDRep_def,
       FDRep.character_actionRes, character_piExternalTensorFDRep]
     rfl
-  have ha_r : ((sizedYoungParabolicEquiv G lam a).1).right =
-      Equiv.permCongrHom (finCongr lam.2.symm) σ.1 := by
-    change ((sizedWreathEquiv G lam).symm a.1).right = _
+  have ha_r : ((sizedYoungParabolicEquiv G lam a).val).right =
+      Equiv.permCongrHom (finCongr lam.property.symm) σ.val := by
+    change ((sizedWreathEquiv G lam).symm a.val).right = _
     rw [sizedWreathEquiv_symm_eq, TauCeti.WreathProduct.congr_right]
     rfl
   have hhom :
-      (∏ j : Fin r, (homogeneousSpechtFDRep (E j) (lam.1 j)).character
-        (youngParabolicMulEquiv G lam.1 (sizedYoungParabolicEquiv G lam a) j)) =
+      (∏ j : Fin r, (homogeneousSpechtFDRep (E j) (lam.val j)).character
+        (youngParabolicMulEquiv G lam.val (sizedYoungParabolicEquiv G lam a) j)) =
       ∏ j : Fin r,
-        ((Representation.wreathTensor (E j).ρ (Fin (lam.1 j).card)).character
-            (youngParabolicMulEquiv G lam.1 (sizedYoungParabolicEquiv G lam a) j) *
-          (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.1 j))).character
-            (youngPermSubgroupMulEquiv lam.1
-              ⟨((sizedYoungParabolicEquiv G lam a).1).right,
-                (mem_youngParabolic_iff lam.1 ((sizedYoungParabolicEquiv G lam a).1)).mp
-                  (sizedYoungParabolicEquiv G lam a).2⟩ j)) := by
+        ((Representation.wreathTensor (E j).ρ (Fin (lam.val j).card)).character
+            (youngParabolicMulEquiv G lam.val (sizedYoungParabolicEquiv G lam a) j) *
+          (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.val j))).character
+            (youngPermSubgroupMulEquiv lam.val
+              ⟨((sizedYoungParabolicEquiv G lam a).val).right,
+                (mem_youngParabolic_iff lam.val ((sizedYoungParabolicEquiv G lam a).val)).mp
+                  (sizedYoungParabolicEquiv G lam a).property⟩ j)) := by
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [character_homogeneousSpechtFDRep, youngParabolicMulEquiv_apply_right]
   change (sizedParabolicFDRep E lam).character a = _
   rw [h1, hhom, Finset.prod_mul_distrib, mul_comm]
   congr 1
   · refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hsub_eq : (⟨((sizedYoungParabolicEquiv G lam a).1).right,
-        (mem_youngParabolic_iff lam.1 ((sizedYoungParabolicEquiv G lam a).1)).mp
-          (sizedYoungParabolicEquiv G lam a).2⟩ : youngPermSubgroup lam.1) =
-        ⟨Equiv.permCongrHom (finCongr lam.2.symm) σ.1, σ.2⟩ :=
+    have hsub_eq : (⟨((sizedYoungParabolicEquiv G lam a).val).right,
+        (mem_youngParabolic_iff lam.val ((sizedYoungParabolicEquiv G lam a).val)).mp
+          (sizedYoungParabolicEquiv G lam a).property⟩ : youngPermSubgroup lam.val) =
+        ⟨Equiv.permCongrHom (finCongr lam.property.symm) σ.val, σ.property⟩ :=
       Subtype.ext ha_r
-    change (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.1 j))).character
-        (youngPermSubgroupMulEquiv lam.1 ⟨((sizedYoungParabolicEquiv G lam a).1).right,
-          (mem_youngParabolic_iff lam.1 ((sizedYoungParabolicEquiv G lam a).1)).mp
-            (sizedYoungParabolicEquiv G lam a).2⟩ j) =
-      (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.1 j))).character
-        (youngPermSubgroupMulEquiv lam.1
-          ⟨Equiv.permCongrHom (finCongr lam.2.symm) σ.1, σ.2⟩ j)
+    change (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.val j))).character
+        (youngPermSubgroupMulEquiv lam.val ⟨((sizedYoungParabolicEquiv G lam a).val).right,
+          (mem_youngParabolic_iff lam.val ((sizedYoungParabolicEquiv G lam a).val)).mp
+            (sizedYoungParabolicEquiv G lam a).property⟩ j) =
+      (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.val j))).character
+        (youngPermSubgroupMulEquiv lam.val
+          ⟨Equiv.permCongrHom (finCongr lam.property.symm) σ.val, σ.property⟩ j)
     rw [hsub_eq]
   · have hfactor_j (j : Fin r) :
-        (Representation.wreathTensor (E j).ρ (Fin (lam.1 j).card)).character
-          (youngParabolicMulEquiv G lam.1 (sizedYoungParabolicEquiv G lam a) j) =
+        (Representation.wreathTensor (E j).ρ (Fin (lam.val j).card)).character
+          (youngParabolicMulEquiv G lam.val (sizedYoungParabolicEquiv G lam a) j) =
         ∏ O_j : MulAction.orbitRel.Quotient
-            (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.1 j).card),
-          (E (sizedBlockLabel lam (orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)))).character
+            (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.val j).card),
+          (E (sizedBlockLabel lam (orbitBase σ.val
+              (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)))).character
             (TauCeti.WreathProduct.cycleWord
-              (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n))
-              (orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩))) := by
-      let a_j := youngParabolicMulEquiv G lam.1 (sizedYoungParabolicEquiv G lam a) j
+              (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n))
+              (orbitBase σ.val (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩))) := by
+      let a_j := youngParabolicMulEquiv G lam.val (sizedYoungParabolicEquiv G lam a) j
       have ha_right : a_j.right = sizedYoungPermMulEquiv lam σ j := by
-        have hsub_eq : (⟨((sizedYoungParabolicEquiv G lam a).1).right,
-            (mem_youngParabolic_iff lam.1 ((sizedYoungParabolicEquiv G lam a).1)).mp
-              (sizedYoungParabolicEquiv G lam a).2⟩ : youngPermSubgroup lam.1) =
-            ⟨Equiv.permCongrHom (finCongr lam.2.symm) σ.1, σ.2⟩ :=
+        have hsub_eq : (⟨((sizedYoungParabolicEquiv G lam a).val).right,
+            (mem_youngParabolic_iff lam.val ((sizedYoungParabolicEquiv G lam a).val)).mp
+              (sizedYoungParabolicEquiv G lam a).property⟩ : youngPermSubgroup lam.val) =
+            ⟨Equiv.permCongrHom (finCongr lam.property.symm) σ.val, σ.property⟩ :=
           Subtype.ext ha_r
         dsimp only [a_j]
         rw [youngParabolicMulEquiv_apply_right]
-        change youngPermSubgroupMulEquiv lam.1 ⟨((sizedYoungParabolicEquiv G lam a).1).right,
-            (mem_youngParabolic_iff lam.1 ((sizedYoungParabolicEquiv G lam a).1)).mp
-              (sizedYoungParabolicEquiv G lam a).2⟩ j =
-          youngPermSubgroupMulEquiv lam.1
-            ⟨Equiv.permCongrHom (finCongr lam.2.symm) σ.1, σ.2⟩ j
+        change youngPermSubgroupMulEquiv lam.val ⟨((sizedYoungParabolicEquiv G lam a).val).right,
+            (mem_youngParabolic_iff lam.val ((sizedYoungParabolicEquiv G lam a).val)).mp
+              (sizedYoungParabolicEquiv G lam a).property⟩ j =
+          youngPermSubgroupMulEquiv lam.val
+            ⟨Equiv.permCongrHom (finCongr lam.property.symm) σ.val, σ.property⟩ j
         rw [hsub_eq]
       let _ : Fintype (MulAction.orbitRel.Quotient
-          (Subgroup.zpowers a_j.right) (Fin (lam.1 j).card)) :=
+          (Subgroup.zpowers a_j.right) (Fin (lam.val j).card)) :=
         Fintype.ofFinite _
-      change (Representation.wreathTensor (E j).ρ (Fin (lam.1 j).card)).character a_j = _
+      change (Representation.wreathTensor (E j).ρ (Fin (lam.val j).card)).character a_j = _
       rw [Representation.char_wreathTensor_eq_prod_rep _ _ a_j
         (fun O_j ↦ orbitBase a_j.right O_j) (fun O_j ↦ orbitBase_mem a_j.right O_j)]
       let eCast : MulAction.orbitRel.Quotient
-            (Subgroup.zpowers a_j.right) (Fin (lam.1 j).card) ≃
+            (Subgroup.zpowers a_j.right) (Fin (lam.val j).card) ≃
           MulAction.orbitRel.Quotient
-            (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.1 j).card) :=
+            (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.val j).card) :=
         Equiv.cast (congrArg (fun τ ↦ MulAction.orbitRel.Quotient
-          (Subgroup.zpowers τ) (Fin (lam.1 j).card)) ha_right)
+          (Subgroup.zpowers τ) (Fin (lam.val j).card)) ha_right)
       refine (Fintype.prod_equiv eCast _
         (fun O_j ↦ (E j).character
           (TauCeti.WreathProduct.cycleWord a_j (orbitBase a_j.right (eCast.symm O_j))))
@@ -863,101 +874,102 @@ theorem character_sizedParabolicFDRep {G : Type*} [Group G] {r n : ℕ}
       have heCast_symm :
           orbitBase a_j.right (eCast.symm O_j) =
             orbitBase (sizedYoungPermMulEquiv lam σ j) O_j := by
-        have h1 : ∀ (τ₁ τ₂ : Equiv.Perm (Fin (lam.1 j).card)) (hτ : τ₁ = τ₂)
-            (O : MulAction.orbitRel.Quotient (Subgroup.zpowers τ₂) (Fin (lam.1 j).card)),
+        have h1 : ∀ (τ₁ τ₂ : Equiv.Perm (Fin (lam.val j).card)) (hτ : τ₁ = τ₂)
+            (O : MulAction.orbitRel.Quotient (Subgroup.zpowers τ₂) (Fin (lam.val j).card)),
             orbitBase τ₁ ((Equiv.cast (congrArg (fun τ ↦ MulAction.orbitRel.Quotient
-              (Subgroup.zpowers τ) (Fin (lam.1 j).card)) hτ)).symm O) = orbitBase τ₂ O := by
+              (Subgroup.zpowers τ) (Fin (lam.val j).card)) hτ)).symm O) = orbitBase τ₂ O := by
           rintro τ _ rfl O; rfl
         exact h1 a_j.right (sizedYoungPermMulEquiv lam σ j) ha_right O_j
       rw [heCast_symm]
-      set x₀ := finCongr lam.2 (blockSigmaEquiv lam.1
+      set x₀ := finCongr lam.property (blockSigmaEquiv lam.val
         ⟨j, orbitBase (sizedYoungPermMulEquiv lam σ j) O_j⟩)
       have hlbl :
-          sizedBlockLabel lam (orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)) = j := by
-        have hmem := orbitBase_mem σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)
+          sizedBlockLabel lam (orbitBase σ.val (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)) = j := by
+        have hmem := orbitBase_mem σ.val (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)
         obtain ⟨⟨_, z, rfl⟩, hz⟩ := MulAction.orbitRel_apply.mp
           (Quotient.exact (MulAction.orbitRel.Quotient.mem_orbit.mp hmem))
         have hinv : ∀ (w : ℤ) (y : Fin n),
-            sizedBlockLabel lam ((σ.1 ^ w) y) = sizedBlockLabel lam y := by
+            sizedBlockLabel lam ((σ.val ^ w) y) = sizedBlockLabel lam y := by
           intro w y
           have hnat (m : ℕ) (y : Fin n) :
-              sizedBlockLabel lam ((σ.1 ^ m) y) = sizedBlockLabel lam y := by
+              sizedBlockLabel lam ((σ.val ^ m) y) = sizedBlockLabel lam y := by
             induction m with
             | zero => rfl
             | succ m ih =>
-              rw [pow_succ', Equiv.Perm.mul_apply, (mem_sizedYoungPermSubgroup_iff lam σ.1).mp σ.2,
+              rw [pow_succ', Equiv.Perm.mul_apply,
+                  (mem_sizedYoungPermSubgroup_iff lam σ.val).mp σ.property,
                 ih]
           cases w with
           | ofNat m => exact hnat m y
           | negSucc m =>
-            have hc := hnat (m + 1) ((σ.1 ^ Int.negSucc m) y)
-            have hcancel : (σ.1 ^ (m + 1)) ((σ.1 ^ Int.negSucc m) y) = y := by
+            have hc := hnat (m + 1) ((σ.val ^ Int.negSucc m) y)
+            have hcancel : (σ.val ^ (m + 1)) ((σ.val ^ Int.negSucc m) y) = y := by
               rw [← zpow_natCast, ← Equiv.Perm.mul_apply, ← zpow_add]
               have h0 : ((m + 1 : ℕ) : ℤ) + Int.negSucc m = 0 := by omega
               rw [h0, zpow_zero, Equiv.Perm.coe_one, id_eq]
             rwa [hcancel, eq_comm] at hc
-        have hz' : (σ.1 ^ z) x₀ = orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩) := hz
+        have hz' : (σ.val ^ z) x₀ = orbitBase σ.val (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩) := hz
         rw [← hz', hinv z x₀]
         simp [x₀, sizedBlockLabel]
       rw [hlbl]
-      let e0 : (Σ i : Fin r, Fin (lam.1 i).card) ≃ Fin n :=
-        (blockSigmaEquiv lam.1).trans (finCongr lam.2)
-      have hiter (m : ℕ) (k : Fin (lam.1 j).card) :
-          (σ.1 ^ m) (e0 ⟨j, k⟩) = e0 ⟨j, (a_j.right ^ m) k⟩ := by
+      let e0 : (Σ i : Fin r, Fin (lam.val i).card) ≃ Fin n :=
+        (blockSigmaEquiv lam.val).trans (finCongr lam.property)
+      have hiter (m : ℕ) (k : Fin (lam.val j).card) :
+          (σ.val ^ m) (e0 ⟨j, k⟩) = e0 ⟨j, (a_j.right ^ m) k⟩ := by
         induction m with
         | zero => rfl
         | succ m ih =>
           rw [pow_succ', Equiv.Perm.mul_apply, ih, pow_succ', Equiv.Perm.mul_apply]
           have hstep_m :
-              σ.1 (e0 ⟨j, (a_j.right ^ m) k⟩) = e0 ⟨j, a_j.right ((a_j.right ^ m) k)⟩ := by
+              σ.val (e0 ⟨j, (a_j.right ^ m) k⟩) = e0 ⟨j, a_j.right ((a_j.right ^ m) k)⟩ := by
             rw [ha_right]
-            change σ.1 ((finCongr lam.2) (blockSigmaEquiv lam.1
+            change σ.val ((finCongr lam.property) (blockSigmaEquiv lam.val
                 ⟨j, ((sizedYoungPermMulEquiv lam σ j) ^ m) k⟩)) =
-              (finCongr lam.2) (blockSigmaEquiv lam.1
-                ⟨j, youngPermSubgroupMulEquiv lam.1
-                  ⟨Equiv.permCongrHom (finCongr lam.2.symm) σ.1, σ.2⟩ j
+              (finCongr lam.property) (blockSigmaEquiv lam.val
+                ⟨j, youngPermSubgroupMulEquiv lam.val
+                  ⟨Equiv.permCongrHom (finCongr lam.property.symm) σ.val, σ.property⟩ j
                   (((sizedYoungPermMulEquiv lam σ j) ^ m) k)⟩)
             rw [blockSigmaEquiv_youngPermSubgroupMulEquiv]
             simp
           exact hstep_m
       have hcw_conj : ConjClasses.mk
-          (TauCeti.WreathProduct.cycleWord (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n))
-            (orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩))) =
+          (TauCeti.WreathProduct.cycleWord (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n))
+            (orbitBase σ.val (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩))) =
           ConjClasses.mk
             (TauCeti.WreathProduct.cycleWord a_j
               (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j)) := by
-        have hmem := orbitBase_mem σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)
-        change orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩) ∈
+        have hmem := orbitBase_mem σ.val (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)
+        change orbitBase σ.val (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩) ∈
           MulAction.orbit
-            (Subgroup.zpowers (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n)).right) x₀ at hmem
-        rw [mk_cycleWord_eq_of_mem_orbit (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n)) hmem]
+            (Subgroup.zpowers (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n)).right) x₀ at hmem
+        rw [mk_cycleWord_eq_of_mem_orbit (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n)) hmem]
         congr 1
         rw [TauCeti.WreathProduct.cycleWord_def, TauCeti.WreathProduct.cycleWord_def]
         have hcard_orb :
             Nat.card (MulAction.orbit
-              (Subgroup.zpowers (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n)).right) x₀) =
+              (Subgroup.zpowers (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n)).right) x₀) =
             Nat.card (MulAction.orbit (Subgroup.zpowers a_j.right)
               (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j)) := by
           have hx₀ : x₀ = e0 ⟨j, orbitBase (sizedYoungPermMulEquiv lam σ j) O_j⟩ := rfl
           have hy_fst (y : MulAction.orbit
-              (Subgroup.zpowers (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n)).right) x₀) :
-              (e0.symm y.1).1 = j := by
-            obtain ⟨⟨_, z, rfl⟩, hy⟩ := y.2
-            have hnat (m : ℕ) : (e0.symm ((σ.1 ^ m) x₀)).1 = j := by
+              (Subgroup.zpowers (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n)).right) x₀) :
+              (e0.symm y.val).1 = j := by
+            obtain ⟨⟨_, z, rfl⟩, hy⟩ := y.property
+            have hnat (m : ℕ) : (e0.symm ((σ.val ^ m) x₀)).1 = j := by
               rw [hx₀, hiter, e0.symm_apply_apply]
             cases z with
             | ofNat m =>
               exact (congrArg (fun u ↦ (e0.symm u).1) hy).symm.trans (hnat m)
             | negSucc m =>
-              have hc : (e0.symm ((σ.1 ^ (m + 1)) ((σ.1 ^ Int.negSucc m) x₀))).1 = j := by
+              have hc : (e0.symm ((σ.val ^ (m + 1)) ((σ.val ^ Int.negSucc m) x₀))).1 = j := by
                 rw [← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
                   show ((m + 1 : ℕ) : ℤ) + Int.negSucc m = 0 by omega, zpow_zero,
                   Equiv.Perm.coe_one, id_eq, hx₀, e0.symm_apply_apply]
-              have hstep (u : Fin n) : (e0.symm (σ.1 u)).1 = (e0.symm u).1 := by
-                have hlbl := (mem_sizedYoungPermSubgroup_iff lam σ.1).mp σ.2 u
+              have hstep (u : Fin n) : (e0.symm (σ.val u)).1 = (e0.symm u).1 := by
+                have hlbl := (mem_sizedYoungPermSubgroup_iff lam σ.val).mp σ.property u
                 simpa [sizedBlockLabel, blockLabel_def, e0] using hlbl
               have hsteps (m : ℕ) (u : Fin n) :
-                  (e0.symm ((σ.1 ^ m) u)).1 = (e0.symm u).1 := by
+                  (e0.symm ((σ.val ^ m) u)).1 = (e0.symm u).1 := by
                 induction m with
                 | zero => rfl
                 | succ m ih => rw [pow_succ', Equiv.Perm.mul_apply, hstep, ih]
@@ -966,39 +978,41 @@ theorem character_sizedParabolicFDRep {G : Type*} [Group G] {r n : ℕ}
           let eOrb : MulAction.orbit (Subgroup.zpowers a_j.right)
                 (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j) ≃
               MulAction.orbit
-                (Subgroup.zpowers (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n)).right) x₀ :=
-            { toFun := fun y ↦ ⟨e0 ⟨j, y.1⟩, by
-                obtain ⟨⟨_, z, rfl⟩, hy⟩ := y.2
+                (Subgroup.zpowers (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n)).right) x₀ :=
+            { toFun := fun y ↦ ⟨e0 ⟨j, y.val⟩, by
+                obtain ⟨⟨_, z, rfl⟩, hy⟩ := y.property
                 cases z with
                 | ofNat m =>
-                  refine ⟨⟨σ.1 ^ m, Subgroup.pow_mem _ (Subgroup.mem_zpowers _) m⟩, ?_⟩
+                  refine ⟨⟨σ.val ^ m, Subgroup.pow_mem _ (Subgroup.mem_zpowers _) m⟩, ?_⟩
                   have hy' :
-                      (a_j.right ^ m) (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j) = y.1 := hy
-                  change (σ.1 ^ m) x₀ = e0 ⟨j, y.1⟩
+                      (a_j.right ^ m) (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j) = y.val := hy
+                  change (σ.val ^ m) x₀ = e0 ⟨j, y.val⟩
                   rw [hx₀, hiter, hy']
                 | negSucc m =>
-                  refine ⟨⟨σ.1 ^ Int.negSucc m, Subgroup.zpow_mem _ (Subgroup.mem_zpowers _) _⟩, ?_⟩
-                  apply (σ.1 ^ (m + 1)).injective
+                  refine ⟨⟨σ.val ^ Int.negSucc m, Subgroup.zpow_mem _
+                      (Subgroup.mem_zpowers _) _⟩, ?_⟩
+                  apply (σ.val ^ (m + 1)).injective
                   have hy' : (a_j.right ^ Int.negSucc m)
-                      (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j) = y.1 := hy
-                  change (σ.1 ^ (m + 1)) ((σ.1 ^ Int.negSucc m) x₀) = (σ.1 ^ (m + 1)) (e0 ⟨j, y.1⟩)
+                      (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j) = y.val := hy
+                  change (σ.val ^ (m + 1)) ((σ.val ^ Int.negSucc m) x₀) =
+                      (σ.val ^ (m + 1)) (e0 ⟨j, y.val⟩)
                   rw [hx₀, hiter, ← hy', ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
                     show ((m + 1 : ℕ) : ℤ) + Int.negSucc m = 0 by omega, zpow_zero,
                     Equiv.Perm.coe_one, id_eq, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
                     show ((m + 1 : ℕ) : ℤ) + Int.negSucc m = 0 by omega, zpow_zero,
                     Equiv.Perm.coe_one, id_eq]⟩
               invFun := fun y ↦
-                ⟨finCastOfEq (congrArg (fun i ↦ (lam.1 i).card) (hy_fst y)) (e0.symm y.1).2, by
-                  obtain ⟨⟨_, z, rfl⟩, hy⟩ := y.2
+                ⟨finCastOfEq (congrArg (fun i ↦ (lam.val i).card) (hy_fst y)) (e0.symm y.val).2, by
+                  obtain ⟨⟨_, z, rfl⟩, hy⟩ := y.property
                   cases z with
                   | ofNat m =>
                     refine ⟨⟨a_j.right ^ m, Subgroup.pow_mem _ (Subgroup.mem_zpowers _) m⟩, ?_⟩
                     apply Fin.ext
                     change ((a_j.right ^ m)
-                        (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j)).1 =
-                      (finCastOfEq _ (e0.symm y.1).2).1
+                        (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j)).val =
+                      (finCastOfEq _ (e0.symm y.val).2).val
                     simp only [finCastOfEq]
-                    have hy' : y.1 = e0 ⟨j, (a_j.right ^ m)
+                    have hy' : y.val = e0 ⟨j, (a_j.right ^ m)
                         (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j)⟩ :=
                       hy.symm.trans (hx₀ ▸ hiter m _)
                     rw [hy', e0.symm_apply_apply]
@@ -1013,38 +1027,38 @@ theorem character_sizedParabolicFDRep {G : Type*} [Group G] {r n : ℕ}
                     rw [← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
                       show ((m + 1 : ℕ) : ℤ) + Int.negSucc m = 0 by omega, zpow_zero,
                       Equiv.Perm.coe_one, id_eq]
-                    have hy0 : (σ.1 ^ Int.negSucc m) x₀ = y.1 := hy
-                    have hy' : (σ.1 ^ (m + 1)) y.1 = x₀ := by
+                    have hy0 : (σ.val ^ Int.negSucc m) x₀ = y.val := hy
+                    have hy' : (σ.val ^ (m + 1)) y.val = x₀ := by
                       rw [← hy0, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
                         show ((m + 1 : ℕ) : ℤ) + Int.negSucc m = 0 by omega, zpow_zero,
                         Equiv.Perm.coe_one, id_eq]
                     have hkey : e0 ⟨j, (a_j.right ^ (m + 1))
-                        (finCastOfEq (congrArg (fun i ↦ (lam.1 i).card) (hy_fst y))
-                          (e0.symm y.1).2)⟩ = (σ.1 ^ (m + 1)) y.1 := by
-                      rw [← hiter, sigmaMk_finCastOfEq (fun i ↦ (lam.1 i).card)
-                        (e0.symm y.1) (hy_fst y), e0.apply_symm_apply]
+                        (finCastOfEq (congrArg (fun i ↦ (lam.val i).card) (hy_fst y))
+                          (e0.symm y.val).2)⟩ = (σ.val ^ (m + 1)) y.val := by
+                      rw [← hiter, sigmaMk_finCastOfEq (fun i ↦ (lam.val i).card)
+                        (e0.symm y.val) (hy_fst y), e0.apply_symm_apply]
                     exact eq_of_heq
                       (Sigma.mk.inj_iff.mp (e0.injective (hkey.trans hy').symm)).2⟩
               left_inv := fun k ↦ Subtype.ext (Fin.ext (by
                 dsimp only [finCastOfEq]
-                exact congrArg (fun p : Σ i : Fin r, Fin (lam.1 i).card ↦ (p.2 : ℕ))
-                  (e0.symm_apply_apply ⟨j, k.1⟩)))
+                exact congrArg (fun p : Σ i : Fin r, Fin (lam.val i).card ↦ (p.2 : ℕ))
+                  (e0.symm_apply_apply ⟨j, k.val⟩)))
               right_inv := fun y ↦ Subtype.ext (by
                 dsimp only
-                rw [sigmaMk_finCastOfEq (fun i ↦ (lam.1 i).card) (e0.symm y.1) (hy_fst y),
+                rw [sigmaMk_finCastOfEq (fun i ↦ (lam.val i).card) (e0.symm y.val) (hy_fst y),
                   e0.apply_symm_apply]) }
           exact Nat.card_congr eOrb.symm
         rw [hcard_orb]
         congr 2
         ext m
-        change f ((σ.1 ^ m) (e0 ⟨j, orbitBase (sizedYoungPermMulEquiv lam σ j) O_j⟩)) =
+        change f ((σ.val ^ m) (e0 ⟨j, orbitBase (sizedYoungPermMulEquiv lam σ j) O_j⟩)) =
           a_j.left ((a_j.right ^ m) (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j))
         rw [hiter]
         dsimp only [a_j]
         rw [youngParabolicMulEquiv_apply_left]
-        change f (finCongr lam.2 (blockSigmaEquiv lam.1
+        change f (finCongr lam.property (blockSigmaEquiv lam.val
             ⟨j, (a_j.right ^ m) (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j)⟩)) =
-          ((sizedWreathEquiv G lam).symm a.1).left (blockSigmaEquiv lam.1
+          ((sizedWreathEquiv G lam).symm a.val).left (blockSigmaEquiv lam.val
             ⟨j, (a_j.right ^ m) (orbitBase (sizedYoungPermMulEquiv lam σ j) O_j)⟩)
         rw [sizedWreathEquiv_symm_eq, TauCeti.WreathProduct.congr_left]
         rfl
@@ -1052,21 +1066,22 @@ theorem character_sizedParabolicFDRep {G : Type*} [Group G] {r n : ℕ}
       rw [← hc]
       exact (E j).char_conj _ c
     have hprod_eq :
-        (∏ j : Fin r, (Representation.wreathTensor (E j).ρ (Fin (lam.1 j).card)).character
-          (youngParabolicMulEquiv G lam.1 (sizedYoungParabolicEquiv G lam a) j)) =
+        (∏ j : Fin r, (Representation.wreathTensor (E j).ρ (Fin (lam.val j).card)).character
+          (youngParabolicMulEquiv G lam.val (sizedYoungParabolicEquiv G lam a) j)) =
         ∏ j : Fin r, ∏ O_j : MulAction.orbitRel.Quotient
-            (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.1 j).card),
-          (E (sizedBlockLabel lam (orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)))).character
+            (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.val j).card),
+          (E (sizedBlockLabel lam (orbitBase σ.val
+              (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩)))).character
             (TauCeti.WreathProduct.cycleWord
-              (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n))
-              (orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩))) :=
+              (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n))
+              (orbitBase σ.val (sizedOrbitSigmaEquiv lam σ ⟨j, O_j⟩))) :=
       Finset.prod_congr rfl fun j _ ↦ hfactor_j j
     rw [hprod_eq, ← Fintype.prod_sigma (fun p : Σ j : Fin r, MulAction.orbitRel.Quotient
-        (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.1 j).card) ↦
-      (E (sizedBlockLabel lam (orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ p)))).character
+        (Subgroup.zpowers (sizedYoungPermMulEquiv lam σ j)) (Fin (lam.val j).card) ↦
+      (E (sizedBlockLabel lam (orbitBase σ.val (sizedOrbitSigmaEquiv lam σ p)))).character
         (TauCeti.WreathProduct.cycleWord
-          (⟨f, σ.1⟩ : TauCeti.WreathProduct G (Fin n))
-          (orbitBase σ.1 (sizedOrbitSigmaEquiv lam σ p))))]
+          (⟨f, σ.val⟩ : TauCeti.WreathProduct G (Fin n))
+          (orbitBase σ.val (sizedOrbitSigmaEquiv lam σ p))))]
     exact Fintype.prod_equiv (sizedOrbitSigmaEquiv lam σ) _ _ fun _ ↦ rfl
 
 end Orthogonality
@@ -1119,7 +1134,7 @@ alias mem_sizedYoungPermSubgroup_iff :=
 /-- Compat shim for `RepresentationTheory.WreathProduct.sizedYoungPermMulEquiv`. -/
 abbrev sizedYoungPermMulEquiv {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
-    sizedYoungPermSubgroup lam ≃* ∀ j : Fin r, Equiv.Perm (Fin (lam.1 j).card) :=
+    sizedYoungPermSubgroup lam ≃* ∀ j : Fin r, Equiv.Perm (Fin (lam.val j).card) :=
   RepresentationTheory.WreathProduct.sizedYoungPermMulEquiv lam
 
 /-- Compat shim for

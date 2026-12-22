@@ -67,6 +67,12 @@ coupled oscillator networks on real inner-product spaces:
   `Dynamics.periodic_basisPhaseCoupling`, `Dynamics.pairwisePhaseCoupling_sum_basis`,
   `Dynamics.pairwisePhaseCoupling_harmonic_diffusive`:
   coupled oscillator network phase reduction, heterogeneous shifts, and basis dictionary expansions.
+
+## References
+
+* Stephen Coombes, Mustafa Sayli, Rüdiger Thul, Rachel Nicks, Mason A Porter, et al.,
+  *Oscillatory networks: Insights from piecewise-linear modeling*, arXiv:2308.09655 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

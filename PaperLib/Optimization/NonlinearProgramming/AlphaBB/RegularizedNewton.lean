@@ -56,6 +56,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Optimization and Its Applications **37**, Kluwer Academic Publishers, 2000.
 * J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer Series in Operations
   Research and Financial Engineering, Springer, 2006, Chapter 3.
+* Krishan Kumar, Ashutosh Sharma, Gauransh Dingwani, Nikhil Gupta, Vaishnavi Gupta, et al.,
+  *INTHOP: A Second-Order Globally Convergent Method for Nonconvex Optimization*,
+  arXiv:2510.22342 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

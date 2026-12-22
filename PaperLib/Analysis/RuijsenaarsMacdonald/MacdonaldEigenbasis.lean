@@ -41,6 +41,12 @@ $\mathrm{Frac}(\mathbb{Q}[X_0, X_1])$, and a concrete two-variable rational non-
 * `RuijsenaarsMacdonald.macdonaldHigherSymmOp_fin_two_witness_rat`: concrete rational witness at $n
   = 2$,
   $d = 2$, $(q, t) = (1/2, 1/3)$ exhibiting a nonzero lower-dominance off-diagonal term.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,11 +62,11 @@ private theorem card_Ioi_fin_aux (n : ℕ) (k : Fin n) :
     (Finset.Ioi k : Finset (Fin n)).card = n - 1 - (k : ℕ) := by
   have heq : (Finset.Ioi k : Finset (Fin n)) =
       (Finset.Ico ((k : ℕ) + 1) n).attach.map
-        ⟨fun m ↦ ⟨m.1, (Finset.mem_Ico.mp m.2).2⟩,
+        ⟨fun m ↦ ⟨m.val, (Finset.mem_Ico.mp m.property).2⟩,
           fun a b h ↦ Subtype.ext (congrArg Fin.val h)⟩ := by
     ext l
     simp only [mem_Ioi, mem_map, mem_attach, true_and, Subtype.exists, mem_Ico]
-    exact ⟨fun hl ↦ ⟨l.1, ⟨hl, l.isLt⟩, Fin.ext rfl⟩,
+    exact ⟨fun hl ↦ ⟨l.val, ⟨hl, l.isLt⟩, Fin.ext rfl⟩,
       fun ⟨m, hm, hm'⟩ ↦ by rw [← hm']; exact hm.1⟩
   rw [heq, card_map, card_attach, Nat.card_Ico]
   have hk := k.isLt; omega
@@ -120,7 +126,10 @@ private theorem eta_sum_lt_eq {n : ℕ} (T : Finset (Fin n × Fin n)) (m : ℕ) 
         (A.filter fun p ↦ (proj p : ℕ) < m).card := fun A proj ↦ by
     have hsum : ∀ j : Fin n, (∑ p ∈ A, Finsupp.single (proj p) (1 : ℕ)) j =
         ∑ p ∈ A, if proj p = j then (1 : ℕ) else 0 := fun j ↦ by
-      rw [← Finsupp.applyAddHom_apply, map_sum]; simp [Finsupp.single_apply]
+      rw [← FunLike.evalAddMonoidHom_apply, map_sum]
+      refine sum_congr rfl fun p _ ↦ ?_
+      rw [FunLike.evalAddMonoidHom_apply, Finsupp.single_apply]
+      exact if_congr eq_comm rfl rfl
     simp_rw [hsum]
     rw [Finset.sum_comm, Finset.card_filter]
     refine sum_congr rfl fun p _ ↦ ?_
@@ -245,19 +254,19 @@ private theorem sum_lt_rowLen_le_of_perm {n d : ℕ} (μ : d.Partition) {γ : Fi
         f.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self m))
       have hih := ih hm0; dsimp only at hih ⊢; omega
   have hJ_eq : J = (Finset.range (min m n)).attach.map
-      ⟨fun x ↦ ⟨x.1, lt_of_lt_of_le (mem_range.mp x.2) (min_le_right m n)⟩,
+      ⟨fun x ↦ ⟨x.val, lt_of_lt_of_le (mem_range.mp x.property) (min_le_right m n)⟩,
         fun a b h ↦ Subtype.ext (congrArg Fin.val h)⟩ := by
     ext j
     simp only [J, mem_filter, mem_univ, true_and, mem_map, mem_attach, mem_range,
       Subtype.exists, Fin.ext_iff]
-    exact ⟨fun h ↦ ⟨j.1, lt_min h j.isLt, rfl⟩,
+    exact ⟨fun h ↦ ⟨j.val, lt_min h j.isLt, rfl⟩,
       fun ⟨x, hx, hx'⟩ ↦ hx' ▸ (lt_min_iff.mp hx).1⟩
   have hJcard : K.card = min m n := by rw [card_map, hJ_eq, card_map, card_attach, card_range]
   have hsum_J : ∑ j ∈ J, (_root_.YoungDiagram.ofPartition μ).rowLen j =
       ∑ i : Fin K.card, (_root_.YoungDiagram.ofPartition μ).rowLen (i : ℕ) := by
     rw [hJ_eq, sum_map]
     change ∑ x ∈ (Finset.range (min m n)).attach,
-        (_root_.YoungDiagram.ofPartition μ).rowLen x.1 = _
+        (_root_.YoungDiagram.ofPartition μ).rowLen x.val = _
     rw [sum_attach _ (fun x ↦ (_root_.YoungDiagram.ofPartition μ).rowLen x),
       ← Fin.sum_univ_eq_sum_range (fun x ↦ (_root_.YoungDiagram.ofPartition μ).rowLen x) (min m n)]
     exact (Equiv.sum_comp (Fin.castOrderIso hJcard).toEquiv
@@ -399,15 +408,15 @@ private theorem coeff_macdonaldClearedHigherOp_msymm_betaWeight {n r d : ℕ} {K
     intro ξ m hmn
     have h1 : Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < m) =
         (Finset.range m).attach.map
-          ⟨fun x ↦ ⟨x.1, lt_of_lt_of_le (mem_range.mp x.2) hmn⟩,
+          ⟨fun x ↦ ⟨x.val, lt_of_lt_of_le (mem_range.mp x.property) hmn⟩,
             fun a b h ↦ Subtype.ext (congrArg Fin.val h)⟩ := by
       ext j
       simp only [mem_filter, mem_univ, true_and, mem_map, mem_attach, mem_range,
         Subtype.exists, Fin.ext_iff]
-      exact ⟨fun h ↦ ⟨j.1, h, rfl⟩, fun ⟨x, hx, hx'⟩ ↦ hx' ▸ hx⟩
+      exact ⟨fun h ↦ ⟨j.val, h, rfl⟩, fun ⟨x, hx, hx'⟩ ↦ hx' ▸ hx⟩
     rw [h1, sum_map]
     change ∑ x ∈ (Finset.range m).attach,
-        (_root_.YoungDiagram.ofPartition ξ).rowLen x.1 = _
+        (_root_.YoungDiagram.ofPartition ξ).rowLen x.val = _
     rw [sum_attach _ (fun x ↦ (_root_.YoungDiagram.ofPartition ξ).rowLen x),
       ← _root_.YoungDiagram.rowLens_ofPartition_eq_sort_parts, hlist m]
     exact sum_congr rfl fun x _ ↦ (_root_.YoungDiagram.getD_rowLens _ _).symm
@@ -432,11 +441,11 @@ private theorem coeff_macdonaldClearedHigherOp_msymm_betaWeight {n r d : ℕ} {K
       have hle : (∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < m), (γ + η T) j) ≤
           ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < m),
             (_root_.YoungDiagram.ofPartition μ).betaNumber n j := by
-        simp only [Finsupp.coe_add, Pi.add_apply, sum_add_distrib,
+        simp only [FunLike.coe_add, Pi.add_apply, sum_add_distrib,
           _root_.YoungDiagram.betaNumber_def]
         exact Nat.add_le_add (sum_lt_rowLen_le_of_perm μ hdeg hpart m)
           (eta_sum_lt_le_staircase T (mem_powerset.mp hT) m)
-      rw [hγ_eq] at hle
+      rw [← hγ_eq] at hle
       simp_rw [betaWeight_apply, _root_.YoungDiagram.betaNumber_def, sum_add_distrib] at hle
       have hle' : ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < m),
             (_root_.YoungDiagram.ofPartition ν).rowLen j ≤
@@ -481,7 +490,7 @@ private theorem coeff_macdonaldClearedHigherOp_msymm_betaWeight {n r d : ℕ} {K
       rw [coeff_msymm K μ hdeg0, ite_eq_left hpart0]; exact one_ne_zero
     have hterm_eq : ∀ I ∈ (Finset.univ : Finset (Fin n)).powersetCard r,
         ∀ T ∈ S.powerset, ∀ γ ∈ (msymm (Fin n) K μ).support,
-        (γ + η T = betaWeight n (_root_.YoungDiagram.ofPartition μ)) ↔ (T = S ∧ γ = γ₀) := by
+        (betaWeight n (_root_.YoungDiagram.ofPartition μ) = γ + η T) ↔ (T = S ∧ γ = γ₀) := by
       intro I hI T hT γ hγ
       constructor
       · intro hadd
@@ -496,8 +505,8 @@ private theorem coeff_macdonaldClearedHigherOp_msymm_betaWeight {n r d : ℕ} {K
             have ha : ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < m), (γ + η T) j =
                 ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < m),
                   (_root_.YoungDiagram.ofPartition μ).betaNumber n j := by
-              rw [hadd]; simp [betaWeight_apply]
-            simpa only [Finsupp.coe_add, Pi.add_apply, sum_add_distrib,
+              rw [← hadd]; simp [betaWeight_apply]
+            simpa only [FunLike.coe_add, Pi.add_apply, sum_add_distrib,
               _root_.YoungDiagram.betaNumber_def] using ha
         have heq1 : ∀ m ≤ n, (∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < m), γ j) =
             ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ (j : ℕ) < m),
@@ -531,14 +540,18 @@ private theorem coeff_macdonaldClearedHigherOp_msymm_betaWeight {n r d : ℕ} {K
           at h2
         rw [rowLenWeight_apply]; exact Nat.add_right_cancel h2
       · rintro ⟨rfl, rfl⟩
+        symm
         ext j
-        simp only [Finsupp.coe_add, Pi.add_apply, γ₀, rowLenWeight_apply, betaWeight_apply,
+        simp only [FunLike.coe_add, Pi.add_apply, γ₀, rowLenWeight_apply, betaWeight_apply,
           _root_.YoungDiagram.betaNumber_def]
         congr 1
         simp only [η, sdiff_self, Finset.bot_eq_empty, sum_empty, add_zero]
         have hsum_single : (∑ p ∈ S, Finsupp.single p.1 (1 : ℕ)) j =
             ∑ p ∈ S, if p.1 = j then (1 : ℕ) else 0 := by
-          rw [← Finsupp.applyAddHom_apply, map_sum]; simp [Finsupp.single_apply]
+          rw [← FunLike.evalAddMonoidHom_apply, map_sum]
+          refine sum_congr rfl fun p _ ↦ ?_
+          rw [FunLike.evalAddMonoidHom_apply, Finsupp.single_apply]
+          exact if_congr eq_comm rfl rfl
         rw [hsum_single, ← Finset.card_filter]
         have hmap : S.filter (fun x ↦ x.1 = j) =
             (Ioi j).map ⟨fun l ↦ (j, l), fun a b h ↦ (Prod.ext_iff.mp h).2⟩ := by
@@ -550,7 +563,7 @@ private theorem coeff_macdonaldClearedHigherOp_msymm_betaWeight {n r d : ℕ} {K
     have hS_mem : S ∈ S.powerset := mem_powerset.mpr Subset.rfl
     have hsum_simp : ∑ I ∈ (Finset.univ : Finset (Fin n)).powersetCard r, ∑ T ∈ S.powerset,
         ∑ γ ∈ (msymm (Fin n) K μ).support,
-          (if γ + η T = betaWeight n (_root_.YoungDiagram.ofPartition μ) then
+          (if betaWeight n (_root_.YoungDiagram.ofPartition μ) = γ + η T then
             (∏ p ∈ T, if p.1 ∈ I ∧ p.2 ∉ I then t else 1) *
               (∏ p ∈ S \ T, if p.2 ∈ I ∧ p.1 ∉ I then -t else -1) * q ^ ∑ i ∈ I, γ i
           else 0) =
@@ -603,27 +616,28 @@ private theorem macdonaldHigherSymmOp_eq_sum_schur
     (μ : {μ : d.Partition // μ.parts.card ≤ Fintype.card (Fin n)}) :
     macdonaldHigherSymmOp n r d q t (msymmBasis (Fin n) K d μ) =
       ∑ ν : {ν : d.Partition // ν.parts.card ≤ Fintype.card (Fin n)},
-        (macdonaldClearedHigherOp n r q t (msymm (Fin n) K μ.1)).coeff
-            (betaWeight n (_root_.YoungDiagram.ofPartition ν.1)) •
-          ⟨schurPoly (Fin n) K ν.1, schurPoly_mem_symmetricHomogeneousSubmodule ν.1⟩ := by
+        (macdonaldClearedHigherOp n r q t (msymm (Fin n) K μ.val)).coeff
+            (betaWeight n (_root_.YoungDiagram.ofPartition ν.val)) •
+          ⟨schurPoly (Fin n) K ν.val, schurPoly_mem_symmetricHomogeneousSubmodule ν.val⟩ := by
   have hvan_ne : vandermondeProd n K ≠ 0 := by
     rw [vandermondeProd_eq_alternant]
     exact alternant_ne_zero_of_injective (injective_staircase n)
   have hg_ant := antisymmetric_eq_sum_alternant
-    (isHomogeneous_macdonaldClearedHigherOp (r := r) q t (isHomogeneous_msymm K μ.1))
-    (rename_macdonaldClearedHigherOp_of_isSymmetric (r := r) q t (msymm_isSymmetric (Fin n) K μ.1))
+    (isHomogeneous_macdonaldClearedHigherOp (r := r) q t (isHomogeneous_msymm K μ.val))
+    (rename_macdonaldClearedHigherOp_of_isSymmetric (r :=
+        r) q t (msymm_isSymmetric (Fin n) K μ.val))
   apply Subtype.ext
   refine mul_right_cancel₀ hvan_ne ?_
   rw [macdonaldHigherSymmOp_mul_vandermondeProd, coe_msymmBasis]
   conv_lhs => rw [hg_ant]
   have hsum_eq : (∑ ν : {ν : d.Partition // ν.parts.card ≤ n},
-      (macdonaldClearedHigherOp n r q t (msymm (Fin n) K μ.1)).coeff
-          (betaWeight n (_root_.YoungDiagram.ofPartition ν.1)) •
-        alternant (Fin n) K (fun j ↦ (_root_.YoungDiagram.ofPartition ν.1).betaNumber n j)) =
+      (macdonaldClearedHigherOp n r q t (msymm (Fin n) K μ.val)).coeff
+          (betaWeight n (_root_.YoungDiagram.ofPartition ν.val)) •
+        alternant (Fin n) K (fun j ↦ (_root_.YoungDiagram.ofPartition ν.val).betaNumber n j)) =
       ∑ ν : {ν : d.Partition // ν.parts.card ≤ Fintype.card (Fin n)},
-        (macdonaldClearedHigherOp n r q t (msymm (Fin n) K μ.1)).coeff
-            (betaWeight n (_root_.YoungDiagram.ofPartition ν.1)) •
-          alternant (Fin n) K (fun j ↦ (_root_.YoungDiagram.ofPartition ν.1).betaNumber n j) :=
+        (macdonaldClearedHigherOp n r q t (msymm (Fin n) K μ.val)).coeff
+            (betaWeight n (_root_.YoungDiagram.ofPartition ν.val)) •
+          alternant (Fin n) K (fun j ↦ (_root_.YoungDiagram.ofPartition ν.val).betaNumber n j) :=
     Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ by rw [Fintype.card_fin]) _ _
       fun _ ↦ rfl
   rw [hsum_eq]
@@ -631,9 +645,9 @@ private theorem macdonaldHigherSymmOp_eq_sum_schur
   refine sum_congr rfl fun ν _ ↦ ?_
   rw [smul_mul_assoc, vandermondeProd_eq_alternant, schurPoly_eq_rename]
   congr 1
-  have hν : ν.1.parts.card ≤ n := by simpa [Fintype.card_fin] using ν.2
+  have hν : ν.val.parts.card ≤ n := by simpa [Fintype.card_fin] using ν.property
   exact (rename_cast_diagramSchurPoly_mul_alternant (Fintype.card_fin n)
-    (Fintype.equivFin (Fin n)) (K := K) ν.1 hν).symm
+    (Fintype.equivFin (Fin n)) (K := K) ν.val hν).symm
 
 /-- **Dominance upper-triangularity with exact diagonal eigenvalue**: in the monomial symmetric
 basis `msymmBasis (Fin n) K d`, the higher Macdonald operator `macdonaldHigherSymmOp n r d q t`
@@ -643,47 +657,47 @@ theorem macdonaldHigherSymmOp_msymmBasis_sub_mem_span
     (n r d : ℕ) {K : Type*} [Field K] [CharZero K] (q t : K)
     (μ : {μ : d.Partition // μ.parts.card ≤ Fintype.card (Fin n)}) :
     macdonaldHigherSymmOp n r d q t (msymmBasis (Fin n) K d μ) -
-        macdonaldHigherEigenvalue n r q t (_root_.YoungDiagram.ofPartition μ.1) •
+        macdonaldHigherEigenvalue n r q t (_root_.YoungDiagram.ofPartition μ.val) •
           msymmBasis (Fin n) K d μ ∈
       Submodule.span K (msymmBasis (Fin n) K d '' {ν | ν < μ}) := by
   classical
-  have hμ_le : μ.1.parts.card ≤ n := by simpa [Fintype.card_fin] using μ.2
+  have hμ_le : μ.val.parts.card ≤ n := by simpa [Fintype.card_fin] using μ.property
   let P := macdonaldHigherSymmOp n r d q t (msymmBasis (Fin n) K d μ)
   let dCoeff : {ν : d.Partition // ν.parts.card ≤ Fintype.card (Fin n)} → K := fun ν ↦
-    (macdonaldClearedHigherOp n r q t (msymm (Fin n) K μ.1)).coeff
-      (betaWeight n (_root_.YoungDiagram.ofPartition ν.1))
+    (macdonaldClearedHigherOp n r q t (msymm (Fin n) K μ.val)).coeff
+      (betaWeight n (_root_.YoungDiagram.ofPartition ν.val))
   have hP_schur : P = ∑ ν : {ν : d.Partition // ν.parts.card ≤ Fintype.card (Fin n)},
-      dCoeff ν • ⟨schurPoly (Fin n) K ν.1, schurPoly_mem_symmetricHomogeneousSubmodule ν.1⟩ :=
+      dCoeff ν • ⟨schurPoly (Fin n) K ν.val, schurPoly_mem_symmetricHomogeneousSubmodule ν.val⟩ :=
     macdonaldHigherSymmOp_eq_sum_schur n r d q t μ
   have hd_zero : ∀ ν : {ν : d.Partition // ν.parts.card ≤ Fintype.card (Fin n)},
-      ¬ μ.1.Dominates ν.1 → dCoeff ν = 0 := fun ν hndom ↦
-    (coeff_macdonaldClearedHigherOp_msymm_betaWeight q t μ.1 ν.1 hμ_le
-      (by simpa [Fintype.card_fin] using ν.2)).1 hndom
+      ¬ μ.val.Dominates ν.val → dCoeff ν = 0 := fun ν hndom ↦
+    (coeff_macdonaldClearedHigherOp_msymm_betaWeight q t μ.val ν.val hμ_le
+      (by simpa [Fintype.card_fin] using ν.property)).1 hndom
   have hd_self : dCoeff μ =
-      macdonaldHigherEigenvalue n r q t (_root_.YoungDiagram.ofPartition μ.1) :=
-    (coeff_macdonaldClearedHigherOp_msymm_betaWeight q t μ.1 μ.1 hμ_le hμ_le).2
+      macdonaldHigherEigenvalue n r q t (_root_.YoungDiagram.ofPartition μ.val) :=
+    (coeff_macdonaldClearedHigherOp_msymm_betaWeight q t μ.val μ.val hμ_le hμ_le).2
   have hrepr : ∀ ξ : {ξ : d.Partition // ξ.parts.card ≤ Fintype.card (Fin n)},
       (msymmBasis (Fin n) K d).repr P ξ =
         ∑ ν : {ν : d.Partition // ν.parts.card ≤ Fintype.card (Fin n)},
-          dCoeff ν * (kostkaNumber ν.1 ξ.1 : K) := fun ξ ↦ by
-    rw [hP_schur, map_sum, ← Finsupp.applyAddHom_apply, map_sum]
+          dCoeff ν * (kostkaNumber ν.val ξ.val : K) := fun ξ ↦ by
+    rw [hP_schur, map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum]
     refine sum_congr rfl fun ν _ ↦ ?_
-    rw [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    rw [FunLike.evalAddMonoidHom_apply, map_smul, smul_apply, smul_eq_mul,
       msymmBasis_repr_schurPoly]
-  have hrepr_zero : ∀ ξ, ¬ μ.1.Dominates ξ.1 → (msymmBasis (Fin n) K d).repr P ξ = 0 :=
+  have hrepr_zero : ∀ ξ, ¬ μ.val.Dominates ξ.val → (msymmBasis (Fin n) K d).repr P ξ = 0 :=
     fun ξ hndom ↦ by
       rw [hrepr ξ]; refine sum_eq_zero fun ν _ ↦ ?_
-      by_cases hμν : μ.1.Dominates ν.1
+      by_cases hμν : μ.val.Dominates ν.val
       · rw [kostkaNumber_eq_zero_of_not_dominates (fun h ↦ hndom (hμν.trans h)), Nat.cast_zero,
           mul_zero]
       · rw [hd_zero ν hμν, zero_mul]
   have hrepr_self : (msymmBasis (Fin n) K d).repr P μ =
-      macdonaldHigherEigenvalue n r q t (_root_.YoungDiagram.ofPartition μ.1) := by
+      macdonaldHigherEigenvalue n r q t (_root_.YoungDiagram.ofPartition μ.val) := by
     rw [hrepr μ, Finset.sum_eq_single μ]
     · rw [hd_self, kostkaNumber_self, Nat.cast_one, mul_one]
     · intro ν _ hνμ
-      by_cases hμν : μ.1.Dominates ν.1
-      · by_cases hνμ' : ν.1.Dominates μ.1
+      by_cases hμν : μ.val.Dominates ν.val
+      · by_cases hνμ' : ν.val.Dominates μ.val
         · exact absurd (Subtype.ext (hνμ'.antisymm hμν)) hνμ
         · rw [kostkaNumber_eq_zero_of_not_dominates hνμ', Nat.cast_zero, mul_zero]
       · rw [hd_zero ν hμν, zero_mul]
@@ -691,12 +705,12 @@ theorem macdonaldHigherSymmOp_msymmBasis_sub_mem_span
   have hsum_P : P = ∑ ξ : {ξ : d.Partition // ξ.parts.card ≤ Fintype.card (Fin n)},
       (msymmBasis (Fin n) K d).repr P ξ • msymmBasis (Fin n) K d ξ :=
     ((msymmBasis (Fin n) K d).sum_repr P).symm
-  change P - macdonaldHigherEigenvalue n r q t (_root_.YoungDiagram.ofPartition μ.1) •
+  change P - macdonaldHigherEigenvalue n r q t (_root_.YoungDiagram.ofPartition μ.val) •
     msymmBasis (Fin n) K d μ ∈ _
   rw [hsum_P, ← Finset.add_sum_erase _ _ (mem_univ μ), hrepr_self, add_sub_cancel_left]
   refine Submodule.sum_mem _ fun ξ hξ ↦ ?_
   have hne : ξ ≠ μ := (mem_erase.mp hξ).1
-  by_cases hdom : μ.1.Dominates ξ.1
+  by_cases hdom : μ.val.Dominates ξ.val
   · refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨ξ, ?_, rfl⟩)
     change (ξ : d.Partition) < μ
     rw [TauCeti.DominanceOrder.partition_lt_iff]
@@ -868,10 +882,10 @@ theorem macdonaldHigherEigenvalue_one_injOn_fractionRing_youngDiagram {n : ℕ}
     refine if_congr ⟨fun h ↦ ?_, fun ⟨ha, hb⟩ ↦ ?_⟩ rfl rfl
     · have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
       have h1 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h
-      simp only [m, Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply,
+      simp only [m, FunLike.coe_add, Pi.add_apply, Finsupp.single_apply,
         show (0 : Fin 2) ≠ 1 from by decide, show (1 : Fin 2) ≠ 0 from by decide,
         ite_true, ite_false, add_zero, zero_add] at h0 h1
-      exact ⟨h0, h1⟩
+      exact ⟨h0.symm, h1.symm⟩
     · ext k; fin_cases k <;> simp [m, ha, hb]
   have hlhs : (∑ j : Fin n, (X 0 : R) ^ μ.rowLen j * (X 1 : R) ^ (n - 1 - (j : ℕ))).coeff m =
       1 := by
@@ -942,16 +956,16 @@ theorem existsUnique_macdonaldPoly_fractionRing (n d : ℕ) :
         (P μ - msymmBasis (Fin n) K d μ ∈
             Submodule.span K (msymmBasis (Fin n) K d '' {ν | ν < μ})) ∧
           macdonaldHigherSymmOp n 1 d q t (P μ) =
-            macdonaldHigherEigenvalue n 1 q t (_root_.YoungDiagram.ofPartition μ.1) • P μ := by
+            macdonaldHigherEigenvalue n 1 q t (_root_.YoungDiagram.ofPartition μ.val) • P μ := by
   intro K q t
   refine LinearMap.existsUnique_triangular_eigenvector (msymmBasis (Fin n) K d)
     (fun _ : Unit ↦ macdonaldHigherSymmOp n 1 d q t)
-    (fun _ μ ↦ macdonaldHigherEigenvalue n 1 q t (_root_.YoungDiagram.ofPartition μ.1))
+    (fun _ μ ↦ macdonaldHigherEigenvalue n 1 q t (_root_.YoungDiagram.ofPartition μ.val))
     (fun _ _ ↦ rfl)
     (fun _ μ ↦ macdonaldHigherSymmOp_msymmBasis_sub_mem_span n 1 d q t μ)
     (fun μ ν h ↦ Subtype.ext (macdonaldHigherEigenvalue_one_injOn_fractionRing
-      (by simpa [Fintype.card_fin] using μ.2)
-      (by simpa [Fintype.card_fin] using ν.2) (h ()))) |>.imp fun P ⟨hP1, hP2⟩ ↦
+      (by simpa [Fintype.card_fin] using μ.property)
+      (by simpa [Fintype.card_fin] using ν.property) (h ()))) |>.imp fun P ⟨hP1, hP2⟩ ↦
     ⟨fun μ ↦ ⟨(hP1 μ).1, (hP1 μ).2 ()⟩, fun Q hQ ↦ hP2 Q fun μ ↦ ⟨(hQ μ).1, fun _ ↦ (hQ μ).2⟩⟩
 
 end GenericMacdonaldBasis
@@ -968,7 +982,7 @@ private theorem msymm_fin2_two_zero :
     Finset.sum_range_zero, zero_add, macdonaldCoeffFinTwo_zero_right, map_one,
     macdonaldCoeffFinTwo_self]
   rw [macdonaldCoeffFinTwo_of_pos_of_lt (0 : ℚ) 1 Nat.zero_lt_one (by decide),
-    qPochhammer_one_left_succ]
+    qPochhammer_one_left]
   simp
 
 private theorem msymm_fin2_one_one :

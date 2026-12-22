@@ -11,9 +11,8 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Lie.AffineLine
 
 import PaperLib.Algebra.Lie.Reductive
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Algebra.Lie.InvariantForm.Positive
+import TauCeti.Geometry.Lie.Exponential.OneParameter
 
 /-!
 # Compact Lie Algebras, Centralizers, and Orthogonal Splittings
@@ -27,9 +26,9 @@ Bourbaki's `(1) ↔ (3)` characterization, perfect subalgebras in the derived id
 
 * `LieSubalgebra.genSubspace`, `LieSubalgebra.iSup_genSubspace_eq_lieSpan`,
   `LieAlgebra.centralizer`, `LieAlgebra.endCentralizer`, `LieAlgebra.adCommutant`
-* `ContinuousLinearMap.commute_iff_forall_commute_exp`, `LieAlgebra.endExp`,
+* `LieAlgebra.endExp`, `LieAlgebra.commute_iff_forall_commute_endExp`,
   `LieAlgebra.adCommutant_eq_endCentralizer_exp`
-* `LieIdeal.center_le_killingCompl_top`, `LieIdeal.killingCompl_top_le_radical`,
+* `LieIdeal.center_le_killingCompl_top`,
   `LinearMap.BilinForm.orthogonal_inf_orthogonal_of_isCompl`,
   `LinearMap.BilinForm.isCompl_orthogonal_iff_disjoint_orthogonal_top`
 * `LieAlgebra.IsCompact`, `LieAlgebra.isCompact_iff_hasCentralRadical_and_killingForm_nonpos`,
@@ -37,6 +36,11 @@ Bourbaki's `(1) ↔ (3)` characterization, perfect subalgebras in the derived id
   `LieAlgebra.isCompl_centralizer_inf_orthogonal_derivedSeries`
 * `LieAlgebra.perfect_le_derivedSeries_one`, `LieAlgebra.Unitary.derivedSeries_one_u_le_su`,
   `LieAlgebra.Unitary.le_su_of_le_u_of_perfect`
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,30 +286,6 @@ end LieAlgebra
 
 section ExponentialCommute
 
-/-- In a complete normed real algebra `𝔸`, `a` and `b` commute if and only if `a` commutes with
-`NormedSpace.exp (t • b)` for all `t : ℝ`. -/
-theorem NormedSpace.commute_iff_forall_commute_exp {𝔸 : Type*} [NormedRing 𝔸]
-    [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸] (a b : 𝔸) :
-    Commute a b ↔ ∀ t : ℝ, Commute a (NormedSpace.exp (t • b)) := by
-  refine ⟨fun h t ↦ (h.smul_right t).exp_right, fun h ↦ ?_⟩
-  have hb0 : HasDerivAt (fun t : ℝ ↦ NormedSpace.exp (t • b)) b 0 := by
-    have h0 := hasDerivAt_exp_smul_const b (0 : ℝ)
-    rwa [zero_smul, NormedSpace.exp_zero, one_mul] at h0
-  have h1 : HasDerivAt (fun t : ℝ ↦ a * NormedSpace.exp (t • b)) (a * b) 0 :=
-    HasDerivAt.const_mul a hb0
-  have h2 : HasDerivAt (fun t : ℝ ↦ NormedSpace.exp (t • b) * a) (b * a) 0 :=
-    HasDerivAt.mul_const hb0 a
-  have heq : (fun t : ℝ ↦ a * NormedSpace.exp (t • b)) =
-      fun t : ℝ ↦ NormedSpace.exp (t • b) * a := funext fun t ↦ (h t).eq
-  exact h1.unique (heq ▸ h2)
-
-/-- For continuous linear endomorphisms `A, B : V →L[ℝ] V` on a real Banach space, `A` and `B`
-commute if and only if `A` commutes with `NormedSpace.exp (t • B)` for all `t : ℝ`. -/
-theorem ContinuousLinearMap.commute_iff_forall_commute_exp {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] (A B : V →L[ℝ] V) :
-    Commute A B ↔ ∀ t : ℝ, Commute A (NormedSpace.exp (t • B)) :=
-  NormedSpace.commute_iff_forall_commute_exp A B
-
 section FiniteEndExp
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -318,7 +298,6 @@ private noncomputable def modelConjAlgEquiv {E V : Type*} [AddCommGroup E] [Modu
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     (e : E ≃ₗ[ℝ] V) : Module.End ℝ E ≃ₐ[ℝ] (V →L[ℝ] V) :=
   AlgEquiv.ofLinearEquiv (e.conj.trans (Module.End.toContinuousLinearMap V).toLinearEquiv)
-    (by ext x; simp [coe_toContinuousLinearMap_end, Module.End.one_eq_id])
     (fun f g ↦ by ext x; simp [coe_toContinuousLinearMap_end, Module.End.mul_eq_comp])
 
 /-- The canonical exponential `endExp A : Module.End ℝ E` of an endomorphism of a
@@ -380,7 +359,7 @@ theorem LieAlgebra.commute_iff_forall_commute_endExp {E : Type*} [AddCommGroup E
     ⟨fun h ↦ h.map φ, fun h ↦ by simpa using h.map φ.symm⟩
   have hφ_exp (X : Module.End ℝ E) : φ (LieAlgebra.endExp X) = NormedSpace.exp (φ X) := by
     ext v; simp [φ, modelConjAlgEquiv, LieAlgebra.endExp, coe_toContinuousLinearMap_end]
-  rw [hcomm A B, ContinuousLinearMap.commute_iff_forall_commute_exp]
+  rw [hcomm A B, ← TauCeti.forall_commute_exp_smul_iff]
   refine forall_congr' fun t ↦ ?_
   rw [hcomm A (LieAlgebra.endExp (t • B)), hφ_exp, map_smul]
 
@@ -414,13 +393,6 @@ theorem LieIdeal.center_le_killingCompl_top (R L : Type*) [CommRing R] [LieRing 
     ext w; rw [LieAlgebra.ad_apply, ← lie_skew,
       (LieModule.mem_maxTrivSubmodule R L L z).mp hz w, neg_zero, LinearMap.zero_apply]
   rw [LieModule.traceForm_comm, killingForm_apply_apply, had, LinearMap.zero_comp, map_zero]
-
-/-- Over a characteristic-zero integral domain, the Killing radical of a finite-free Lie algebra
-is contained in its solvable radical. -/
-theorem LieIdeal.killingCompl_top_le_radical (R L : Type*) [CommRing R] [CharZero R] [IsDomain R]
-    [LieRing L] [LieAlgebra R L] [IsNoetherian R L] [Module.Free R L] :
-    LieIdeal.killingCompl R L ⊤ ≤ LieAlgebra.radical R L :=
-  LieAlgebra.killingCompl_top_le_radical R L
 
 namespace LinearMap.BilinForm
 
@@ -589,7 +561,7 @@ theorem isCompact_iff_hasCentralRadical_and_killingForm_nonpos [FiniteDimensiona
     · exact add_pos_of_pos_of_nonneg (hBD_pos _ hd) (hBZ_pos.nonneg _)
   · intro x y z; rw [hB_apply, hB_apply]
     have hZ_abel : ∀ a b : Z, ⁅a, b⁆ = 0 := fun a b ↦
-      Subtype.ext ((LieModule.mem_maxTrivSubmodule ℝ L L (b : L)).mp b.2 (a : L))
+      Subtype.ext ((LieModule.mem_maxTrivSubmodule ℝ L L (b : L)).mp b.property (a : L))
     simp only [LieHom.map_lie, hZ_abel, map_zero, LinearMap.zero_apply, add_zero]
     rw [hBD_inv (πD x) (πD y) (πD z)]
 
@@ -688,7 +660,7 @@ theorem derivedSeries_one_u_le_su {N : Type*} [Fintype N] [DecidableEq N] :
   rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq,
     Submodule.map_span_le]
   rintro _ ⟨a, b, rfl⟩
-  exact bracket_mem_su_of_mem_u a.2 b.2
+  exact bracket_mem_su_of_mem_u a.property b.property
 
 /-- Every perfect real Lie subalgebra of `u(N)` is contained in `su(N)`. -/
 theorem le_su_of_le_u_of_perfect {N : Type*} [Fintype N] [DecidableEq N]
@@ -728,12 +700,12 @@ theorem lieSpan_diagI_offDiagReal_eq_top_su :
   have hmem : a • x + b • y + (c / 2) • ⁅x, y⁆ ∈ S :=
     S.add_mem (S.add_mem (S.smul_mem a hx) (S.smul_mem b hy)) (S.smul_mem (c / 2) (S.lie_mem hx hy))
   have heq : A = a • x + b • y + (c / 2) • ⁅x, y⁆ := by
-    have hre00 := diag_re_eq_zero_of_mem_u (su_le_u (Fin 2) A.2) 0
+    have hre00 := diag_re_eq_zero_of_mem_u (su_le_u (Fin 2) A.property) 0
     have h11 : (A : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = -(A : Matrix (Fin 2) (Fin 2) ℂ) 0 0 :=
       eq_neg_of_add_eq_zero_right (by
-        simpa [Matrix.trace, Fin.sum_univ_two] using trace_eq_zero_of_mem_su A.2)
+        simpa [Matrix.trace, Fin.sum_univ_two] using trace_eq_zero_of_mem_su A.property)
     have h10 : (A : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = -star ((A : Matrix (Fin 2) (Fin 2) ℂ) 0 1) :=
-      neg_eq_iff_eq_neg.mp (mem_u_iff_entry.mp (su_le_u (Fin 2) A.2) 1 0).symm
+      neg_eq_iff_eq_neg.mp (mem_u_iff_entry.mp (su_le_u (Fin 2) A.property) 1 0).symm
     apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
       simp [x, y, a, b, c, h11, h10, hre00, LieRing.of_associative_ring_bracket,
@@ -756,11 +728,12 @@ theorem lieSpan_centralUnit_diagI_offDiagReal_eq_top_u :
     · exact LieSubalgebra.subset_lieSpan (Or.inr (Or.inl rfl))
     · exact LieSubalgebra.subset_lieSpan (Or.inr (Or.inr rfl))
   refine top_unique fun A _ ↦ ?_
-  let A₀ : su (Fin 2) := ⟨tracelessProj (A : Matrix (Fin 2) (Fin 2) ℂ), tracelessProj_mem_su A.2⟩
+  let A₀ : su (Fin 2) :=
+      ⟨tracelessProj (A : Matrix (Fin 2) (Fin 2) ℂ), tracelessProj_mem_su A.property⟩
   let r : ℝ := (Matrix.trace (A : Matrix (Fin 2) (Fin 2) ℂ)).im / 2
   have hsplit : A = ι A₀ + r • z := by
     apply Subtype.ext
-    have htr := trace_eq_im_mul_I_of_mem_u A.2
+    have htr := trace_eq_im_mul_I_of_mem_u A.property
     rw [show (A : Matrix (Fin 2) (Fin 2) ℂ) = tracelessProj (A : Matrix (Fin 2) (Fin 2) ℂ) +
       (Matrix.trace (A : Matrix (Fin 2) (Fin 2) ℂ) / (Fintype.card (Fin 2) : ℂ)) •
         (1 : Matrix (Fin 2) (Fin 2) ℂ) from (tracelessProj_add_scalar _).symm]
@@ -790,12 +763,13 @@ private lemma center_u_fin_two_eq_span :
       linear_combination -h'
     exact (mul_eq_zero.mp hmul).resolve_right (mul_ne_zero (by norm_num) Complex.I_ne_zero)
   have h10 : (M : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = 0 := by
-    have h := mem_u_iff_entry.mp M.2 1 0; rw [h01, star_zero, eq_comm, neg_eq_zero] at h; exact h
+    have h := mem_u_iff_entry.mp M.property 1 0; rw [h01, star_zero, eq_comm, neg_eq_zero] at h;
+        exact h
   have h11 : (M : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = (M : Matrix (Fin 2) (Fin 2) ℂ) 0 0 := by
     have h' := congrArg (fun A : Matrix (Fin 2) (Fin 2) ℂ ↦ A 0 1)
       (hcomm ⟨offDiagReal, su_le_u (Fin 2) offDiagReal_mem_su⟩)
     simp only [Matrix.mul_apply, Fin.sum_univ_two, offDiagReal_apply] at h'; simpa using h'.symm
-  have hre00 := diag_re_eq_zero_of_mem_u M.2 0
+  have hre00 := diag_re_eq_zero_of_mem_u M.property 0
   have hMeq : M = (((M : Matrix (Fin 2) (Fin 2) ℂ) 0 0).im : ℝ) • centralUnit (Fin 2) := by
     apply Subtype.ext; ext i j
     fin_cases i <;> fin_cases j <;> apply Complex.ext <;>

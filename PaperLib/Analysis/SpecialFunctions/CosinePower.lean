@@ -1,8 +1,7 @@
 module
 
 public import Mathlib.Probability.Distributions.Beta
-
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
 # Real Cosine-Power Beta Integrals, Fourier Orthogonality, and Linear Independence
@@ -27,10 +26,10 @@ $\theta \mapsto (\cos \theta)^\alpha$ on $(-\pi/2, \pi/2)$:
 
 ## Main declarations
 
-* `ProbabilityTheory.beta_one_half_one_half`, `ProbabilityTheory.beta_three_halves_one_half`,
+* `ProbabilityTheory.beta_three_halves_one_half`,
   `ProbabilityTheory.beta_one_one_half`, `ProbabilityTheory.beta_five_halves_one_half`,
   `ProbabilityTheory.beta_seven_halves_one_half`: concrete evaluations of
-  `ProbabilityTheory.beta` at $(1/2, 1/2)$, $(3/2, 1/2)$, $(1, 1/2)$, $(5/2, 1/2)$, and
+  `ProbabilityTheory.beta` at $(3/2, 1/2)$, $(1, 1/2)$, $(5/2, 1/2)$, and
   $(7/2, 1/2)$.
 * `Real.integrableOn_cos_rpow_Ioo`, `Real.intervalIntegrable_cos_rpow`,
   `Real.integral_cos_rpow_neg_pi_div_two_pi_div_two`, `Real.integral_cos_rpow_zero_pi_div_two`,
@@ -50,6 +49,11 @@ $\theta \mapsto (\cos \theta)^\alpha$ on $(-\pi/2, \pi/2)$:
   `Real.eq_zero_of_sum_two_cos_rpow_eq_zero`, `Real.eq_zero_of_sum_three_cos_rpow_eq_zero`:
   first and second derivatives of $(\cos \theta)^\gamma$ and linear independence of distinct
   cosine powers on $(-\pi/2, \pi/2)$.
+
+## References
+
+* Saulius Norvidas, *On large sieve inequalities involving pth powers of trigonometric
+  polynomials*, arXiv:2209.12294 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -59,11 +63,6 @@ open scoped Topology
 
 namespace ProbabilityTheory
 
-/-- Euler's beta function at `(1 / 2, 1 / 2)` equals `π`. -/
-theorem beta_one_half_one_half : beta (1 / 2) (1 / 2) = Real.pi := by
-  rw [beta, show (1 / 2 : ℝ) + 1 / 2 = 1 by norm_num, Real.Gamma_one, div_one,
-    Real.Gamma_one_half_eq, Real.mul_self_sqrt Real.pi_pos.le]
-
 /-- Euler's beta function at `(3 / 2, 1 / 2)` equals `π / 2`. -/
 theorem beta_three_halves_one_half : beta (3 / 2) (1 / 2) = Real.pi / 2 := by
   have h := beta_add_one_left (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num)
@@ -71,7 +70,7 @@ theorem beta_three_halves_one_half : beta (3 / 2) (1 / 2) = Real.pi / 2 := by
 
 /-- Euler's beta function at `(1, 1 / 2)` equals `2`. -/
 theorem beta_one_one_half : beta 1 (1 / 2) = 2 := by
-  rw [beta_one_left (by norm_num : (0 : ℝ) < 1 / 2)]; norm_num
+  rw [beta_one_left (by norm_num : (0 : ℝ) ≤ 1 / 2)]; norm_num
 
 /-- Euler's beta function at `(5 / 2, 1 / 2)` equals `3 * π / 8`. -/
 theorem beta_five_halves_one_half : beta (5 / 2) (1 / 2) = 3 * Real.pi / 8 := by

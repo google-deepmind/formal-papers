@@ -43,6 +43,12 @@ Sobolev embedding on `unitPeriodicBox 3`, rescaled cube Morrey–`L^q` estimates
   `PeriodicBox.exists_unitSupNorm_three_le_h2_l4_of_zeroMean`.
 * `PeriodicBox.exists_unitLpNorm_two_mul_three_le_h2_l4_of_zeroMean`,
   `PeriodicBox.exists_unitLpNorm_two_mul_three_le_h2_l4`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

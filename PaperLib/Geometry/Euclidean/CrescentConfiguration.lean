@@ -364,7 +364,7 @@ private lemma exists_finset_preimage {α β : Type*} {f : α → β} {S : Set α
     (hT : (T : Set β) ⊆ f '' S) :
     ∃ U : Finset α, (U : Set α) ⊆ S ∧ #U = #T ∧ ∀ x ∈ U, f x ∈ T := by
   classical
-  have hmem : ∀ y : T, ∃ x ∈ S, f x = y := fun y ↦ hT (Finset.mem_coe.mpr y.2)
+  have hmem : ∀ y : T, ∃ x ∈ S, f x = y := fun y ↦ hT (Finset.mem_coe.mpr y.property)
   choose g hgS hgf using hmem
   have hginj : Function.Injective g := fun y₁ y₂ h ↦ Subtype.ext (by rw [← hgf y₁, ← hgf y₂, h])
   refine ⟨Finset.univ.image g, ?_, ?_, ?_⟩
@@ -375,7 +375,7 @@ private lemma exists_finset_preimage {α β : Type*} {f : α → β} {S : Set α
   · intro x hx
     rcases Finset.mem_image.mp hx with ⟨y, _, rfl⟩
     rw [hgf y]
-    exact y.2
+    exact y.property
 
 private lemma iff_of_invol {α : Type*} {P : Set α → Prop} {f g : α → α}
     (hgf : ∀ x, g (f x) = x) (hf : ∀ A, P A → P (f '' A)) (hg : ∀ A, P A → P (g '' A))
@@ -792,8 +792,8 @@ theorem distMultiplicity_of_gap_dist [DecidableEq E] {n : ℕ} {p : Fin n → E}
       have hy : p j = y := congrArg Prod.snd hmap
       rw [← hx, ← hy]
       exact ⟨⟨⟨i, rfl⟩, ⟨j, rfl⟩, hp.ne hij⟩, by rw [hdist i j hij, hgap]⟩
-  let fPos : Fin (n - k) → Fin n × Fin n := fun i ↦ (⟨i.1, by omega⟩, ⟨i.1 + k, by omega⟩)
-  let fNeg : Fin (n - k) → Fin n × Fin n := fun j ↦ (⟨j.1 + k, by omega⟩, ⟨j.1, by omega⟩)
+  let fPos : Fin (n - k) → Fin n × Fin n := fun i ↦ (⟨i.val, by omega⟩, ⟨i.val + k, by omega⟩)
+  let fNeg : Fin (n - k) → Fin n × Fin n := fun j ↦ (⟨j.val + k, by omega⟩, ⟨j.val, by omega⟩)
   have hfPos : Function.Injective fPos := fun a b h ↦
     Fin.ext (by simpa [fPos] using congrArg (fun q : Fin n × Fin n ↦ (q.1 : ℕ)) h)
   have hfNeg : Function.Injective fNeg := fun a b h ↦
@@ -806,9 +806,9 @@ theorem distMultiplicity_of_gap_dist [DecidableEq E] {n : ℕ} {p : Fin n → E}
     · rintro ⟨_, hgap⟩
       by_cases hle : (i : ℕ) ≤ (j : ℕ)
       · have hj : (i : ℕ) + k = (j : ℕ) := by omega
-        exact Or.inl ⟨⟨i.1, by omega⟩, rfl, hj⟩
+        exact Or.inl ⟨⟨i.val, by omega⟩, rfl, hj⟩
       · have hi : (j : ℕ) + k = (i : ℕ) := by omega
-        exact Or.inr ⟨⟨j.1, by omega⟩, hi, rfl⟩
+        exact Or.inr ⟨⟨j.val, by omega⟩, hi, rfl⟩
     · rintro (⟨a, ha1, ha2⟩ | ⟨b, hb1, hb2⟩) <;>
         exact ⟨by intro h; simp [Fin.ext_iff] at h; omega, by omega⟩
   have hdisj : Disjoint (Finset.univ.image fPos) (Finset.univ.image fNeg) := by

@@ -37,6 +37,12 @@ invariance on complex electrical networks under standard Lean axioms.
   `ElectricalNetwork.twoBus_phaseShifter_witness`,
   `ElectricalNetwork.triangle_admittance_witness`: concrete two-bus, phase-shifting, and three-bus
   triangle power-flow witnesses.
+
+## References
+
+* Samuel Talkington, Daniel Turizo, Sergio A. Dorado-Rojas, Rahul K. Gupta, Daniel K. Molzahn,
+  *Differentiating Through Power Flow Solutions for Admittance and Topology Control*,
+  arXiv:2510.17071 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

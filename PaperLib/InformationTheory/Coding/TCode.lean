@@ -55,6 +55,11 @@ This module formalizes T-codes and T-prescriptions over finite alphabets, follow
   identities.
 * `InformationTheory.IsTPrescriptionFrom.nodup_map_fst`,
   `InformationTheory.IsTPrescription.nodup_map_fst`: copy-pattern non-recycling.
+
+## References
+
+* Thomas Schürmann, *Non-Simple T-Prescriptions Yield T-Complexity Gains Infinitely Often*,
+  arXiv:2606.13766 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

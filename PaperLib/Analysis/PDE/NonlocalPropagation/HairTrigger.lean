@@ -52,6 +52,12 @@ under standard Lean axioms.
 * `NonlocalPropagation.exists_pos_lower_bound_travelingWave_speed`: uniform strictly positive
   lower bound $c_0 > 0$ on the wave speed $c$ of every $(1 \to 0)$ traveling-wave viscosity
   solution $(t, x) \mapsto \varphi(x - c t)$.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

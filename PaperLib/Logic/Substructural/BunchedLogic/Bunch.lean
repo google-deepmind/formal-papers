@@ -59,6 +59,11 @@ Implications (`BI`) over an arbitrary universe-polymorphic carrier `α : Type u`
 - Pym, *The Semantics and Proof Theory of the Logic of Bunched Implications*, Applied Logic Series
   26, Springer, 2002.
 - Brünnler, *Deep Sequent Systems for Modal Logic*, Arch. Math. Logic 48:551–577, 2009.
+* Dan Frumin, *Semantic Cut Elimination for the Logic of Bunched Implications, Formalized in
+  Coq*, CPP 2022, doi:10.1145/3497775.3503690 (arXiv:2112.05515; CC BY 4.0; Coq mechanization:
+  https://github.com/co-dan/BI-cutelim).
+* Alexander V. Gheorghiu, Tao Gu, David J. Pym, *Inferentialist Resource Semantics*,
+  arXiv:2402.09217 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -687,19 +692,19 @@ variable {α : Type u}
 @[expose] def bunchContextEquivSingleHole :
     BunchContext α ≃ { b : Bunch (Option α) // b.holeCount = 1 } where
   toFun C := ⟨(C.map some).fill (.leaf none), by simp⟩
-  invFun b := BunchContext.ofSingleHole b.1 b.2
+  invFun b := BunchContext.ofSingleHole b.val b.property
   left_inv C := BunchContext.ofSingleHole_fill_map_some C _
-  right_inv b := Subtype.ext (BunchContext.fill_map_some_ofSingleHole b.1 b.2)
+  right_inv b := Subtype.ext (BunchContext.fill_map_some_ofSingleHole b.val b.property)
 
 /-- Underlying `Bunch (Option α)` of `bunchContextEquivSingleHole C`. -/
 @[simp, grind =] theorem bunchContextEquivSingleHole_apply (C : BunchContext α) :
-    (bunchContextEquivSingleHole C).1 = (C.map some).fill (.leaf none) := rfl
+    (bunchContextEquivSingleHole C).val = (C.map some).fill (.leaf none) := rfl
 
 /-- Inverse application `bunchContextEquivSingleHole.symm b` equals
 `BunchContext.ofSingleHole b.1 b.2`. -/
 @[simp, grind =] theorem bunchContextEquivSingleHole_symm_apply
     (b : { b : Bunch (Option α) // b.holeCount = 1 }) :
-    bunchContextEquivSingleHole.symm b = BunchContext.ofSingleHole b.1 b.2 := rfl
+    bunchContextEquivSingleHole.symm b = BunchContext.ofSingleHole b.val b.property := rfl
 
 /-- Substituting `Θ` into `(C.map some).fill (.leaf none)` equals `C.fill Θ`. -/
 @[simp, grind =] theorem substHole_fill_map_some (C : BunchContext α) (Θ : Bunch α) :
@@ -709,13 +714,13 @@ variable {α : Type u}
 /-- Substituting `Θ` into the single-hole bunch corresponding to `C` equals `C.fill Θ`. -/
 theorem substHole_bunchContextEquivSingleHole
     (C : BunchContext α) (Θ : Bunch α) :
-    (bunchContextEquivSingleHole C).1.substHole Θ = C.fill Θ :=
+    (bunchContextEquivSingleHole C).val.substHole Θ = C.fill Θ :=
   substHole_fill_map_some C Θ
 
 /-- Filling `bunchContextEquivSingleHole.symm b` with `Θ` equals `b.1.substHole Θ`. -/
 theorem fill_bunchContextEquivSingleHole_symm
     (b : { b : Bunch (Option α) // b.holeCount = 1 }) (Θ : Bunch α) :
-    (bunchContextEquivSingleHole.symm b).fill Θ = b.1.substHole Θ := by
+    (bunchContextEquivSingleHole.symm b).fill Θ = b.val.substHole Θ := by
   simp
 
 private lemma bind_map_some (Γ : Bunch α) (b : Bunch (Option α)) :
@@ -730,9 +735,9 @@ private lemma fill_map_some_comp (C₁ C₂ : BunchContext α) :
 
 /-- Context composition corresponds to hole substitution on single-hole bunches. -/
 theorem bunchContextEquivSingleHole_comp (C₁ C₂ : BunchContext α) :
-    (bunchContextEquivSingleHole (C₁.comp C₂)).1 =
-      (bunchContextEquivSingleHole C₁).1.bind
-        (fun x ↦ Option.elim x (bunchContextEquivSingleHole C₂).1 (Bunch.leaf ∘ some)) :=
+    (bunchContextEquivSingleHole (C₁.comp C₂)).val =
+      (bunchContextEquivSingleHole C₁).val.bind
+        (fun x ↦ Option.elim x (bunchContextEquivSingleHole C₂).val (Bunch.leaf ∘ some)) :=
   fill_map_some_comp C₁ C₂
 
 end SingleHoleEquiv

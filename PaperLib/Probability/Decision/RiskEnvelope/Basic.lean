@@ -8,7 +8,7 @@ public import PaperLib.Analysis.Variational.MoreauDecomposition
 public import PaperLib.Probability.Decision.RiskMeasure
 public import PaperLib.Probability.ProbabilityMassFunction.Basic
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Risk-Envelope Generators, Ambiguity Sets, and Induced Coherent Risk Measures
@@ -74,6 +74,9 @@ extended-real risk measures `PaperLib.ProbabilityTheory.RiskEnvelope.riskMeasure
   Operations Research **31** (2006), no. 3, 433–452, doi:10.1287/moor.1050.0186.
 * A. Shapiro, D. Dentcheva, and A. Ruszczyński, *Lectures on Stochastic Programming*, SIAM, 2009,
   doi:10.1137/1.9780898718751.
+* Yue Yu, Zhenyu Gao, Sarah H. Q. Li, Qinshuang Wei, John-Paul Clarke, et al., *Alpha-Fair
+  Routing in Urban Air Mobility with Risk-Aware Constraints*, arXiv:2310.00135 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

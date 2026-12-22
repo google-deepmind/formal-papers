@@ -536,7 +536,7 @@ theorem sphericalSurfaceLIntegral_eq_setLIntegral_euclideanHausdorffMeasure {n :
         TauCeti.euclideanHausdorffMeasure_restrict_sphere (E := EuclideanSpace ℝ (Fin (m + 1)))
     rw [sphericalSurfaceLIntegral_of_pos f x₀ hr, Nat.add_sub_cancel,
       TauCeti.setLIntegral_sphere_eq_mul_setLIntegral_sphere_zero_one m x₀ hr f, hrest,
-      (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).lintegral_map,
+      (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).lintegral_map,
       ENNReal.ofReal_pow hr.le]
 
 /-- Normalized $(n - 1)$-dimensional Hausdorff measure of $S(x_0, r) \subset \mathbb{R}^n$
@@ -604,7 +604,7 @@ theorem setLIntegral_sphericalRing_radial {n : ℕ} (hn : 0 < n)
       Φ r * ENNReal.ofReal (unitSphereArea n) := by
     have hpt : ∀ ω : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         Φ ‖x₀ + r • (ω : EuclideanSpace ℝ (Fin n)) - x₀‖ = Φ r := fun ω ↦ by
-      rw [add_sub_cancel_left, norm_smul, mem_sphere_zero_iff_norm.mp ω.2, mul_one,
+      rw [add_sub_cancel_left, norm_smul, mem_sphere_zero_iff_norm.mp ω.property, mul_one,
         Real.norm_of_nonneg hr_pos.le]
     simp_rw [hpt]; rw [lintegral_const, toSphere_volume_univ_eq_unitSphereArea]
   rw [hcongr]; ac_rfl
@@ -728,7 +728,7 @@ private lemma radialRay_props {n : ℕ} (x₀ : EuclideanSpace ℝ (Fin n))
         (affineSubcurve (fun r : ℝ ↦ x₀ + r • (ω : EuclideanSpace ℝ (Fin n))) r₁ r₂) =
         ∫⁻ r in Ioo r₁ r₂, ρ (x₀ + r • (ω : EuclideanSpace ℝ (Fin n))) := by
   let ψ : ℝ → EuclideanSpace ℝ (Fin n) := fun r ↦ x₀ + r • (ω : EuclideanSpace ℝ (Fin n))
-  have hω : ‖(ω : EuclideanSpace ℝ (Fin n))‖ = 1 := mem_sphere_zero_iff_norm.mp ω.2
+  have hω : ‖(ω : EuclideanSpace ℝ (Fin n))‖ = 1 := mem_sphere_zero_iff_norm.mp ω.property
   have hderiv : ∀ r : ℝ, HasDerivAt ψ (ω : EuclideanSpace ℝ (Fin n)) r := fun r ↦ by
     simpa [ψ, one_smul] using
       ((hasDerivAt_id r).smul_const (ω : EuclideanSpace ℝ (Fin n))).const_add x₀
@@ -892,7 +892,7 @@ theorem conformalModulusExt_sphericalRing {n : ℕ} (hn : 2 ≤ n)
         ((measurable_snd.pow_const (n - 1)).ennreal_ofReal).mul
           ((hρ_meas.comp (continuous_const.add
             (continuous_snd.smul
-              (continuous_subtype_val.comp continuous_fst))).measurable).pow_const _)
+              (continuous_subtypeVal.comp continuous_fst))).measurable).pow_const _)
       rw [lintegral_lintegral_swap hjoint.aemeasurable,
         setLIntegral_sphericalRing_eq_lintegral_sphericalSurfaceLIntegral hn_pos x₀ hr₁.le r₂
           (hρ_meas.pow_const _)]

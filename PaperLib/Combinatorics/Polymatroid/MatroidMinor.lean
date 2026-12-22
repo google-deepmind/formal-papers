@@ -89,22 +89,22 @@ private noncomputable def swapDisjointEquiv {α : Type*} {A B : Set α} (hAB : D
     (e : A ≃ B) : Equiv.Perm α := by
   classical
   let g : α → α := fun x ↦
-    if hx : x ∈ A then (e ⟨x, hx⟩).1 else if hy : x ∈ B then (e.symm ⟨x, hy⟩).1 else x
+    if hx : x ∈ A then (e ⟨x, hx⟩).val else if hy : x ∈ B then (e.symm ⟨x, hy⟩).val else x
   have hinv : Function.Involutive g := fun x ↦ by
     dsimp only [g]
     by_cases hx : x ∈ A
-    · simp [hx, hAB.notMem_of_mem_right (e ⟨x, hx⟩).2, (e ⟨x, hx⟩).2]
+    · simp [hx, hAB.notMem_of_mem_right (e ⟨x, hx⟩).property, (e ⟨x, hx⟩).property]
     · by_cases hy : x ∈ B
-      · simp [hx, hy, (e.symm ⟨x, hy⟩).2]
+      · simp [hx, hy, (e.symm ⟨x, hy⟩).property]
       · simp [hx, hy]
   exact ⟨g, g, hinv, hinv⟩
 
 private lemma swapDisjointEquiv_apply_left {α : Type*} {A B : Set α} (hAB : Disjoint A B)
-    (e : A ≃ B) {x : α} (hx : x ∈ A) : swapDisjointEquiv hAB e x = (e ⟨x, hx⟩).1 := by
+    (e : A ≃ B) {x : α} (hx : x ∈ A) : swapDisjointEquiv hAB e x = (e ⟨x, hx⟩).val := by
   classical simp [swapDisjointEquiv, hx]
 
 private lemma swapDisjointEquiv_apply_right {α : Type*} {A B : Set α} (hAB : Disjoint A B)
-    (e : A ≃ B) {y : α} (hy : y ∈ B) : swapDisjointEquiv hAB e y = (e.symm ⟨y, hy⟩).1 := by
+    (e : A ≃ B) {y : α} (hy : y ∈ B) : swapDisjointEquiv hAB e y = (e.symm ⟨y, hy⟩).val := by
   classical simp [swapDisjointEquiv, hAB.notMem_of_mem_right hy, hy]
 
 private lemma swapDisjointEquiv_apply_of_notMem {α : Type*} {A B : Set α} (hAB : Disjoint A B)
@@ -115,7 +115,7 @@ private lemma Iso.image_singleton_eq {α β : Type*} {M : Matroid α} {N : Matro
     {x : α} (hx : x ∈ M.E) : e.image {x} = {(e.toEquiv ⟨x, hx⟩ : β)} := by
   ext y; simp only [Iso.image_def, mem_image, mem_preimage, mem_singleton_iff, Subtype.exists]
   exact ⟨fun ⟨_, _, ⟨_, _, rfl, h⟩, rfl⟩ ↦ congr_arg Subtype.val h.symm,
-    fun h ↦ h ▸ ⟨_, (e.toEquiv ⟨x, hx⟩).2, ⟨x, hx, rfl, rfl⟩, rfl⟩⟩
+    fun h ↦ h ▸ ⟨_, (e.toEquiv ⟨x, hx⟩).property, ⟨x, hx, rfl, rfl⟩, rfl⟩⟩
 
 end Helpers
 
@@ -398,30 +398,32 @@ theorem simplify_isIso_of_simple_subset {T : Set α} (hTE : T ⊆ M.E) (hTsimple
   have hTnl : ∀ t ∈ T, M.IsNonloop t := fun t ht ↦ ((M ↾ T).isNonloop_of_loopless ht).of_restrict
   have hTuniq : ∀ ⦃t₁ t₂⦄, t₁ ∈ T → t₂ ∈ T → M.Parallel t₁ t₂ → t₁ = t₂ := fun _ _ h₁ h₂ hp ↦
     ((restrict_parallel_iff hTE).mpr ⟨h₁, h₂, hp⟩).eq_of_simple
-  let toS (t : (M ↾ T).E) : M.simplify.E := ⟨M.simplifyRep t.1, M.simplifyRep_mem (hTnl t.1 t.2)⟩
+  let toS (t : (M ↾ T).E) : M.simplify.E :=
+      ⟨M.simplifyRep t.val, M.simplifyRep_mem (hTnl t.val t.property)⟩
   let toT (s : M.simplify.E) : (M ↾ T).E :=
-    ⟨(hTcover s.1 (isNonloop_of_mem_simplifyGround s.2)).choose,
-     (hTcover s.1 (isNonloop_of_mem_simplifyGround s.2)).choose_spec.1⟩
-  have htoT (s : M.simplify.E) : M.Parallel s.1 (toT s).1 :=
-    (hTcover s.1 (isNonloop_of_mem_simplifyGround s.2)).choose_spec.2
+    ⟨(hTcover s.val (isNonloop_of_mem_simplifyGround s.property)).choose,
+     (hTcover s.val (isNonloop_of_mem_simplifyGround s.property)).choose_spec.1⟩
+  have htoT (s : M.simplify.E) : M.Parallel s.val (toT s).val :=
+    (hTcover s.val (isNonloop_of_mem_simplifyGround s.property)).choose_spec.2
   let f : (M ↾ T).E ≃ M.simplify.E :=
     { toFun := toS, invFun := toT
-      left_inv := fun t ↦ Subtype.ext (hTuniq (toT (toS t)).2 t.2
-        ((M.simplifyRep_parallel (hTnl t.1 t.2)).trans (htoT (toS t))).symm)
-      right_inv := fun s ↦ Subtype.ext (eq_of_mem_simplifyGround_of_parallel (toS (toT s)).2 s.2
-        ((htoT s).trans (M.simplifyRep_parallel (hTnl (toT s).1 (toT s).2))).symm) }
+      left_inv := fun t ↦ Subtype.ext (hTuniq (toT (toS t)).property t.property
+        ((M.simplifyRep_parallel (hTnl t.val t.property)).trans (htoT (toS t))).symm)
+      right_inv := fun s ↦ Subtype.ext (eq_of_mem_simplifyGround_of_parallel (toS
+          (toT s)).property s.property
+        ((htoT s).trans (M.simplifyRep_parallel (hTnl (toT s).val (toT s).property))).symm) }
   refine ⟨Iso.ofForallIndep f fun I ↦ ?_⟩
   have hIT : ((↑) '' I : Set α) ⊆ T := by rintro _ ⟨⟨_, hx⟩, _, rfl⟩; exact hx
   have hfIS : ((↑) '' (f '' I) : Set α) ⊆ M.simplify.E := by rintro _ ⟨⟨_, hx⟩, _, rfl⟩; exact hx
   rw [restrict_indep_iff, M.simplify_isRestriction.indep_iff, and_iff_left hIT, and_iff_left hfIS]
   refine ⟨fun hI ↦ hI.of_parallel
       (by rintro _ ⟨_, ⟨x, hxI, rfl⟩, rfl⟩
-          exact ⟨x.1, mem_image_of_mem _ hxI, M.simplifyRep_parallel (hTnl x.1 x.2)⟩)
+          exact ⟨x.val, mem_image_of_mem _ hxI, M.simplifyRep_parallel (hTnl x.val x.property)⟩)
       (fun _ _ h₁ h₂ hp ↦ eq_of_mem_simplifyGround_of_parallel (hfIS h₁) (hfIS h₂) hp),
     fun hI ↦ hI.of_parallel
       (by rintro _ ⟨x, hxI, rfl⟩
-          exact ⟨(f x).1, ⟨f x, mem_image_of_mem f hxI, rfl⟩,
-            (M.simplifyRep_parallel (hTnl x.1 x.2)).symm⟩)
+          exact ⟨(f x).val, ⟨f x, mem_image_of_mem f hxI, rfl⟩,
+            (M.simplifyRep_parallel (hTnl x.val x.property)).symm⟩)
       (fun _ _ h₁ h₂ hp ↦ hTuniq (hIT h₁) (hIT h₂) hp)⟩
 
 private lemma Iso.simple_of_iso {γ δ : Type*} {K : Matroid γ} {L : Matroid δ}
@@ -442,11 +444,12 @@ theorem Iso.simplify_isIso (e : M.Iso N) : M.simplify.IsIso N.simplify := by
     intro y hy
     let x : M.E := e.toEquiv.symm ⟨y, hy.mem_ground⟩
     have hx_eq : (e.toEquiv x : β) = y := congr_arg Subtype.val (e.toEquiv.apply_symm_apply _)
-    have hxnl : M.IsNonloop x.1 := parallel_self_iff.mp
-      ((e.parallel_iff x.2 x.2).mp (hx_eq ▸ hy.parallel_refl))
-    refine ⟨(e.toEquiv ⟨M.simplifyRep x.1, hS (M.simplifyRep_mem hxnl)⟩ : β),
-      ⟨_, ⟨⟨M.simplifyRep x.1, hS (M.simplifyRep_mem hxnl)⟩, M.simplifyRep_mem hxnl, rfl⟩, rfl⟩, ?_⟩
-    rw [← hx_eq]; exact (e.parallel_iff x.2 _).mpr (M.simplifyRep_parallel hxnl)
+    have hxnl : M.IsNonloop x.val := parallel_self_iff.mp
+      ((e.parallel_iff x.property x.property).mp (hx_eq ▸ hy.parallel_refl))
+    refine ⟨(e.toEquiv ⟨M.simplifyRep x.val, hS (M.simplifyRep_mem hxnl)⟩ : β),
+      ⟨_, ⟨⟨M.simplifyRep x.val, hS
+          (M.simplifyRep_mem hxnl)⟩, M.simplifyRep_mem hxnl, rfl⟩, rfl⟩, ?_⟩
+    rw [← hx_eq]; exact (e.parallel_iff x.property _).mpr (M.simplifyRep_parallel hxnl)
   exact IsIso.trans ⟨eR⟩ (simplify_isIso_of_simple_subset (e.image_subset_ground _)
     (eR.simple_iff.mp M.simplify_simple) hTcover)
 
@@ -462,17 +465,18 @@ theorem hasIsoMinor_simplify_iff_of_simple [N.Simple] :
     by_contra fun hne ↦ (((parallel_iff_isCircuit_of_ne hne).mp hp).dep.of_isMinor
       (pair_subset hx hy) hM').not_indep (pair_indep hx hy)
   let A : Set α := {x ∈ M'.E | x ∉ M.simplifyGround}
-  let B : Set α := {b | ∃ x : A, M.simplifyRep x.1 = b}
+  let B : Set α := {b | ∃ x : A, M.simplifyRep x.val = b}
   have hBA : Disjoint A B :=
-    disjoint_left.mpr fun _ hxA ⟨y, hEq⟩ ↦ hxA.2 (hEq ▸ M.simplifyRep_mem (hM'nl y.1 y.2.1))
-  have hBM' : Disjoint M'.E B := disjoint_left.mpr fun _ hxM' ⟨y, hEq⟩ ↦ y.2.2
-    ((hM'uniq y.2.1 (hEq ▸ hxM') (M.simplifyRep_parallel (hM'nl y.1 y.2.1))) ▸
-      M.simplifyRep_mem (hM'nl y.1 y.2.1))
-  let eAB : A ≃ B := Equiv.ofBijective (fun x : A ↦ ⟨M.simplifyRep x.1, x, rfl⟩)
-    ⟨fun x₁ x₂ h ↦ Subtype.ext (hM'uniq x₁.2.1 x₂.2.1
-        ((M.simplifyRep_parallel (hM'nl x₁.1 x₁.2.1)).trans
-          ((Subtype.mk.inj h : M.simplifyRep x₁.1 = M.simplifyRep x₂.1) ▸
-            (M.simplifyRep_parallel (hM'nl x₂.1 x₂.2.1)).symm))),
+    disjoint_left.mpr fun _ hxA ⟨y, hEq⟩ ↦ hxA.2 (hEq ▸ M.simplifyRep_mem
+        (hM'nl y.val y.property.1))
+  have hBM' : Disjoint M'.E B := disjoint_left.mpr fun _ hxM' ⟨y, hEq⟩ ↦ y.property.2
+    ((hM'uniq y.property.1 (hEq ▸ hxM') (M.simplifyRep_parallel (hM'nl y.val y.property.1))) ▸
+      M.simplifyRep_mem (hM'nl y.val y.property.1))
+  let eAB : A ≃ B := Equiv.ofBijective (fun x : A ↦ ⟨M.simplifyRep x.val, x, rfl⟩)
+    ⟨fun x₁ x₂ h ↦ Subtype.ext (hM'uniq x₁.property.1 x₂.property.1
+        ((M.simplifyRep_parallel (hM'nl x₁.val x₁.property.1)).trans
+          ((Subtype.mk.inj h : M.simplifyRep x₁.val = M.simplifyRep x₂.val) ▸
+            (M.simplifyRep_parallel (hM'nl x₂.val x₂.property.1)).symm))),
      fun ⟨_, x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩⟩
   let σ : Equiv.Perm α := swapDisjointEquiv hBA eAB
   have hσ_par : ∀ a : α, σ a = a ∨ M.Parallel a (σ a) := fun a ↦ by
@@ -484,7 +488,7 @@ theorem hasIsoMinor_simplify_iff_of_simple [N.Simple] :
         have hsymm : eAB.symm ⟨a, x, hx⟩ = x :=
           eAB.injective (by rw [Equiv.apply_symm_apply]; exact Subtype.ext hx.symm)
         exact Or.inr (by rw [swapDisjointEquiv_apply_right hBA eAB ⟨x, hx⟩, hsymm]
-                         exact (hx ▸ M.simplifyRep_parallel (hM'nl x.1 x.2.1)).symm)
+                         exact (hx ▸ M.simplifyRep_parallel (hM'nl x.val x.property.1)).symm)
       · exact Or.inl (swapDisjointEquiv_apply_of_notMem hBA eAB haA haB)
   let M'' : Matroid α := M'.mapEquiv σ
   have hM''M : M'' ≤m M := mapEquiv_eq_self_of_parallel hσ_par ▸ mapEquiv_isMinor hM' σ
@@ -735,19 +739,20 @@ private lemma Iso.isClone_of_iso {γ δ : Type*} {K : Matroid γ} {L : Matroid �
     (g : K.Iso L) {a b : γ} (ha : a ∈ K.E) (hb : b ∈ K.E) (hcl : K.IsClone a b) :
     L.IsClone (g.toEquiv ⟨a, ha⟩ : δ) (g.toEquiv ⟨b, hb⟩ : δ) := by
   classical
-  let a' : δ := (g.toEquiv ⟨a, ha⟩).1; let b' : δ := (g.toEquiv ⟨b, hb⟩).1
-  have ha' : a' ∈ L.E := (g.toEquiv ⟨a, ha⟩).2; have hb' : b' ∈ L.E := (g.toEquiv ⟨b, hb⟩).2
+  let a' : δ := (g.toEquiv ⟨a, ha⟩).val; let b' : δ := (g.toEquiv ⟨b, hb⟩).val
+  have ha' : a' ∈ L.E := (g.toEquiv ⟨a, ha⟩).property; have hb' : b' ∈ L.E :=
+      (g.toEquiv ⟨b, hb⟩).property
   have hground : (L.mapEquiv (Equiv.swap a' b')).E = L.E := by
     rw [mapEquiv_ground_eq, swap_image_eq_self_of_mem ha' hb']
   let φ : L.Iso L := g.symm.trans ((Iso.ofEquiv hcl.mapEquiv_swap).trans g)
-  have hφ_val : ∀ w : L.E, (φ.toEquiv w : δ) = Equiv.swap a' b' w.1 := fun w ↦ by
-    change (g.toEquiv ⟨Equiv.swap a b (g.toEquiv.symm w).1, _⟩ : δ) = Equiv.swap a' b' w.1
+  have hφ_val : ∀ w : L.E, (φ.toEquiv w : δ) = Equiv.swap a' b' w.val := fun w ↦ by
+    change (g.toEquiv ⟨Equiv.swap a b (g.toEquiv.symm w).val, _⟩ : δ) = Equiv.swap a' b' w.val
     by_cases hw1 : w = g.toEquiv ⟨a, ha⟩
     · subst hw1; simp [a', b']
     · by_cases hw2 : w = g.toEquiv ⟨b, hb⟩
       · subst hw2; simp [a', b']
-      · have hsub : (⟨Equiv.swap a b (g.toEquiv.symm w).1,
-            ((Iso.ofEquiv hcl.mapEquiv_swap).toEquiv (g.symm.toEquiv w)).2⟩ : K.E) =
+      · have hsub : (⟨Equiv.swap a b (g.toEquiv.symm w).val,
+            ((Iso.ofEquiv hcl.mapEquiv_swap).toEquiv (g.symm.toEquiv w)).property⟩ : K.E) =
             g.toEquiv.symm w := Subtype.ext (Equiv.swap_apply_of_ne_of_ne
           (fun h ↦ hw1 (by rw [← g.toEquiv.apply_symm_apply w]; exact congr_arg _ (Subtype.ext h)))
           (fun h ↦ hw2 (by rw [← g.toEquiv.apply_symm_apply w]; exact congr_arg _ (Subtype.ext h))))
@@ -758,7 +763,7 @@ private lemma Iso.isClone_of_iso {γ δ : Type*} {K : Matroid γ} {L : Matroid �
     ext y; simp only [Iso.image_def, mem_image, mem_preimage, Subtype.exists]
     exact ⟨fun ⟨_, _, ⟨w, hwL, hwJ, hw⟩, hy⟩ ↦
         ⟨w, hwJ, (hφ_val ⟨w, hwL⟩).symm.trans ((congr_arg Subtype.val hw).trans hy)⟩,
-      fun ⟨w, hwJ, hwy⟩ ↦ ⟨_, (φ.toEquiv ⟨w, hJL hwJ⟩).2,
+      fun ⟨w, hwJ, hwy⟩ ↦ ⟨_, (φ.toEquiv ⟨w, hJL hwJ⟩).property,
         ⟨w, hJL hwJ, hwJ, rfl⟩, (hφ_val ⟨w, hJL hwJ⟩).trans hwy⟩⟩
   rw [isClone_def]
   refine ⟨ha', hb', ext_indep hground fun J hJL' ↦ ?_⟩
@@ -768,7 +773,9 @@ private lemma Iso.isClone_of_iso {γ δ : Type*} {K : Matroid γ} {L : Matroid �
 /-- Bundled matroid isomorphisms preserve clones. -/
 theorem Iso.isClone_iff (e : M.Iso N) (hx : x ∈ M.E) (hy : y ∈ M.E) :
     N.IsClone (e.toEquiv ⟨x, hx⟩ : β) (e.toEquiv ⟨y, hy⟩ : β) ↔ M.IsClone x y :=
-  ⟨fun h ↦ by simpa using e.symm.isClone_of_iso (e.toEquiv ⟨x, hx⟩).2 (e.toEquiv ⟨y, hy⟩).2 h,
+  ⟨fun h ↦ by
+      simpa using e.symm.isClone_of_iso (e.toEquiv ⟨x, hx⟩).property
+        (e.toEquiv ⟨y, hy⟩).property h,
    e.isClone_of_iso hx hy⟩
 
 /-- A subset `S ⊆ M.E` is a *clone set* of `M` if every pair in `S` are clones in `M`. -/
@@ -875,10 +882,11 @@ theorem IsCloneSet.rk_union_eq_of_ncard_eq (hS : M.IsCloneSet S) (hXS : Disjoint
       Or.inr ?_, σ.symm_apply_apply y⟩⟩
     · by_cases hxB : x ∈ B
       · rwa [swapDisjointEquiv_apply_of_notMem hdisj e (fun h ↦ h.2 hxB) (fun h ↦ h.2 hxA)]
-      · rw [swapDisjointEquiv_apply_left hdisj e ⟨hxA, hxB⟩]; exact (e ⟨x, hxA, hxB⟩).2.1
+      · rw [swapDisjointEquiv_apply_left hdisj e ⟨hxA, hxB⟩]; exact (e ⟨x, hxA, hxB⟩).property.1
     · by_cases hyA : y ∈ A
       · rwa [swapDisjointEquiv_apply_of_notMem hdisj e (fun h ↦ h.2 hyB) (fun h ↦ h.2 hyA)]
-      · rw [swapDisjointEquiv_apply_right hdisj e ⟨hyB, hyA⟩]; exact (e.symm ⟨y, hyB, hyA⟩).2.1
+      · rw [swapDisjointEquiv_apply_right hdisj e ⟨hyB, hyA⟩]; exact
+          (e.symm ⟨y, hyB, hyA⟩).property.1
   have h1 := mapEquiv_eRk_image M σ (X ∪ A); rw [hMσ, himg] at h1; rw [rk_def, rk_def, h1]
 
 end Clones

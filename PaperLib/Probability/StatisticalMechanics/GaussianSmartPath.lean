@@ -15,7 +15,9 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -46,6 +48,11 @@ under standard Lean axioms.
   `ProbabilityTheory.deriv_integral_gaussianSmartPath_eq_zero_of_cov_eq`,
   `ProbabilityTheory.deriv_integral_quadratic_gaussianSmartPath`: base-case and covariance
   stationarity identities.
+
+## References
+
+* Qiang Wu, *Thouless-Anderson-Palmer equations for the Multi-species Sherrington-Kirkpatrick
+  model*, arXiv:2308.09099 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

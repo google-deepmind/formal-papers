@@ -51,6 +51,9 @@ entry $s_i \ge 2$, proved unconditionally under standard Lean axioms:
   Series on Number Theory and Its Applications, World Scientific (2015), `doi:10.1142/9634`.
 - George E. Andrews, Richard Askey, and Ranjan Roy, *Special Functions*, Cambridge University
   Press (1999), `doi:10.1017/cbo9781107325937`.
+* Khodabakhsh Hessami Pilehrood, Tatiana Hessami Pilehrood, Roberto Tauraso, *On $3-2-1$ values
+  of finite multiple harmonic $q$-series at roots of unity*, arXiv:2101.03576 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -116,8 +119,8 @@ private lemma seqHarmonicSum_split_at {R : Type*} [CommRing R] {N M : ℕ} (hMN 
 
 private noncomputable def cyclotomicSplitTerm (L : List ℕ) (M : ℕ) (fn : ℕ → ℕ → ℂ)
     (a : {a : Fin L.length → ℕ // StrictAnti a}) : ℂ :=
-  if ∀ i : Fin L.length, a.1 i + 1 ≤ M then
-    ∏ i : Fin L.length, fn L[i] (a.1 i + 1)
+  if ∀ i : Fin L.length, a.val i + 1 ≤ M then
+    ∏ i : Fin L.length, fn L[i] (a.val i + 1)
   else 0
 
 private lemma tsum_cyclotomicSplitTerm (L : List ℕ) (M : ℕ) (fn : ℕ → ℕ → ℂ) :
@@ -125,7 +128,7 @@ private lemma tsum_cyclotomicSplitTerm (L : List ℕ) (M : ℕ) (fn : ℕ → �
       seqHarmonicSum M (L.map fn) := by
   let emb : {u : Fin L.length → Fin M // StrictAnti u} ↪
       {a : Fin L.length → ℕ // StrictAnti a} :=
-    ⟨fun u ↦ ⟨fun i ↦ (u.1 i : ℕ), fun _ _ hij ↦ u.2 hij⟩,
+    ⟨fun u ↦ ⟨fun i ↦ (u.val i : ℕ), fun _ _ hij ↦ u.property hij⟩,
       fun _ _ h ↦ Subtype.ext (funext fun i ↦ Fin.ext (congrFun (Subtype.mk.inj h) i))⟩
   have hsupp : ∀ a : {a : Fin L.length → ℕ // StrictAnti a},
       a ∉ Finset.univ.map emb → cyclotomicSplitTerm L M fn a = 0 := by
@@ -133,26 +136,26 @@ private lemma tsum_cyclotomicSplitTerm (L : List ℕ) (M : ℕ) (fn : ℕ → �
     dsimp only [cyclotomicSplitTerm]
     split_ifs with hle
     · exact False.elim (ha (Finset.mem_map.mpr
-        ⟨⟨fun i ↦ ⟨a.1 i, hle i⟩, fun _ _ hij ↦ a.2 hij⟩, Finset.mem_univ _, rfl⟩))
+        ⟨⟨fun i ↦ ⟨a.val i, hle i⟩, fun _ _ hij ↦ a.property hij⟩, Finset.mem_univ _, rfl⟩))
     · rfl
   rw [tsum_eq_sum hsupp, Finset.sum_map, seqHarmonicSum_eq_sum_strictAnti]
   let fcong : Fin (L.map fn).length ≃ Fin L.length := finCongr (List.length_map _)
   let eFin : {u : Fin (L.map fn).length → Fin M // StrictAnti u} ≃
       {u : Fin L.length → Fin M // StrictAnti u} :=
-    { toFun := fun u ↦ ⟨fun i ↦ u.1 (fcong.symm i), fun _ _ hij ↦ u.2 hij⟩
-      invFun := fun u ↦ ⟨fun i ↦ u.1 (fcong i), fun _ _ hij ↦ u.2 hij⟩
+    { toFun := fun u ↦ ⟨fun i ↦ u.val (fcong.symm i), fun _ _ hij ↦ u.property hij⟩
+      invFun := fun u ↦ ⟨fun i ↦ u.val (fcong i), fun _ _ hij ↦ u.property hij⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← eFin.sum_comp]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  change (if ∀ i : Fin L.length, (u.1 (fcong.symm i) : ℕ) + 1 ≤ M then
-      ∏ i : Fin L.length, fn L[i] ((u.1 (fcong.symm i) : ℕ) + 1) else 0) = _
+  change (if ∀ i : Fin L.length, (u.val (fcong.symm i) : ℕ) + 1 ≤ M then
+      ∏ i : Fin L.length, fn L[i] ((u.val (fcong.symm i) : ℕ) + 1) else 0) = _
   split_ifs with hle
   · rw [← fcong.prod_comp]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     simp only [Fin.getElem_fin, List.getElem_map, fcong, finCongr_apply, Fin.val_cast]
     rfl
-  · exact absurd (fun i ↦ (u.1 (fcong.symm i)).2) hle
+  · exact absurd (fun i ↦ (u.val (fcong.symm i)).isLt) hle
 
 private lemma cyclotomicQHarmonic_split_eq_sum (s : List ℕ) (n : ℕ) (hn : 2 ≤ n) :
     let ζ := Complex.exp (2 * Real.pi * Complex.I / n)
@@ -207,8 +210,8 @@ private lemma cyclotomicQHarmonic_split_eq_sum (s : List ℕ) (n : ℕ) (hn : 2 
       seqHarmonicSum_eq_sum_strictAnti]
     let e' : {v : Fin gs.length → Fin (n - 1 - n / 2) // StrictAnti v} ≃
         {v : Fin ((s.drop j).map fnR).length → Fin (n - 1 - n / 2) // StrictAnti v} :=
-      { toFun := fun v ↦ ⟨fun l ↦ v.1 (l.cast (by simp [gs])), fun _ _ hij ↦ v.2 hij⟩
-        invFun := fun v ↦ ⟨fun l ↦ v.1 (l.cast (by simp [gs])), fun _ _ hij ↦ v.2 hij⟩
+      { toFun := fun v ↦ ⟨fun l ↦ v.val (l.cast (by simp [gs])), fun _ _ hij ↦ v.property hij⟩
+        invFun := fun v ↦ ⟨fun l ↦ v.val (l.cast (by simp [gs])), fun _ _ hij ↦ v.property hij⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [← e'.sum_comp, Finset.mul_sum]
@@ -237,25 +240,25 @@ private lemma tendsto_cyclotomicSplitTerm_piece {L : List ℕ} (hL : ∀ c ∈ L
         ∑' a : {a : Fin L.length → ℕ // StrictAnti a}, cyclotomicSplitTerm L (M n) (fn n) a)
       Filter.atTop (nhds (multipleZeta L : ℂ)) := by
   let gL : {a : Fin L.length → ℕ // StrictAnti a} → ℂ :=
-    fun a ↦ ∏ i : Fin L.length, 1 / ((a.1 i + 1 : ℂ) ^ L[i])
+    fun a ↦ ∏ i : Fin L.length, 1 / ((a.val i + 1 : ℂ) ^ L[i])
   let bL : {a : Fin L.length → ℕ // StrictAnti a} → ℝ :=
-    fun a ↦ (Real.pi / 2) ^ L.sum * ∏ i : Fin L.length, 1 / ((a.1 i + 1 : ℝ) ^ L[i])
+    fun a ↦ (Real.pi / 2) ^ L.sum * ∏ i : Fin L.length, 1 / ((a.val i + 1 : ℝ) ^ L[i])
   have hsumL : Summable bL :=
     (summable_multipleZeta (fun c hc ↦ by have := hL c hc; omega)
       (fun hne ↦ hL (L.head hne) (List.head_mem hne))).mul_left _
   have hlimL : ∀ a, Filter.Tendsto (fun n ↦ cyclotomicSplitTerm L (M n) (fn n) a)
       Filter.atTop (nhds (gL a)) := fun a ↦ by
-    obtain ⟨N, hN⟩ := hM (Finset.univ.sup (fun i : Fin L.length ↦ a.1 i + 1))
-    have hpt : Filter.Tendsto (fun n : ℕ ↦ ∏ i : Fin L.length, fn n L[i] (a.1 i + 1))
+    obtain ⟨N, hN⟩ := hM (Finset.univ.sup (fun i : Fin L.length ↦ a.val i + 1))
+    have hpt : Filter.Tendsto (fun n : ℕ ↦ ∏ i : Fin L.length, fn n L[i] (a.val i + 1))
         Filter.atTop (nhds (gL a)) :=
       tendsto_finsetProd Finset.univ fun i _ ↦ by
-        simpa only [Nat.cast_add, Nat.cast_one] using hpt_fn L[i] (a.1 i + 1) (Nat.succ_pos _)
+        simpa only [Nat.cast_add, Nat.cast_one] using hpt_fn L[i] (a.val i + 1) (Nat.succ_pos _)
     refine hpt.congr' ?_
     filter_upwards [eventually_ge_atTop N] with n hn
     dsimp only [cyclotomicSplitTerm]
     split_ifs with hle
     · rfl
-    · exact absurd (fun i ↦ le_trans (Finset.le_sup (f := fun j : Fin L.length ↦ a.1 j + 1)
+    · exact absurd (fun i ↦ le_trans (Finset.le_sup (f := fun j : Fin L.length ↦ a.val j + 1)
         (Finset.mem_univ i)) (hN n hn)) hle
   have hdomL : ∀ᶠ n in Filter.atTop, ∀ a, ‖cyclotomicSplitTerm L (M n) (fn n) a‖ ≤ bL a := by
     filter_upwards [hbd_fn] with n hbd a
@@ -264,10 +267,10 @@ private lemma tendsto_cyclotomicSplitTerm_piece {L : List ℕ} (hL : ∀ c ∈ L
     · rw [norm_prod, ← Fin.sum_univ_getElem L, ← Finset.prod_pow_eq_pow_sum,
         ← Finset.prod_mul_distrib]
       refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
-      calc ‖fn n L[i] (a.1 i + 1)‖
-        _ ≤ (Real.pi / (2 * ((a.1 i + 1 : ℕ) : ℝ))) ^ L[i] :=
-              hbd L[i] (a.1 i + 1) (Nat.succ_pos _) (hle i)
-        _ = (Real.pi / 2) ^ L[i] * (1 / ((a.1 i + 1 : ℝ) ^ L[i])) := by
+      calc ‖fn n L[i] (a.val i + 1)‖
+        _ ≤ (Real.pi / (2 * ((a.val i + 1 : ℕ) : ℝ))) ^ L[i] :=
+              hbd L[i] (a.val i + 1) (Nat.succ_pos _) (hle i)
+        _ = (Real.pi / 2) ^ L[i] * (1 / ((a.val i + 1 : ℝ) ^ L[i])) := by
               rw [div_pow, div_pow, mul_pow, one_div, ← inv_pow]; push_cast; ring
     · rw [norm_zero]
       exact mul_nonneg (by positivity) (Finset.prod_nonneg fun _ _ ↦ by positivity)

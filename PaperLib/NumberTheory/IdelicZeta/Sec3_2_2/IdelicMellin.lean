@@ -450,7 +450,8 @@ theorem idelicZetaUpper_eq_mellin (τ : IdeleNormSection K)
       funext u
       have hnorm : ideleClassNormReal K
           ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) = t := by
-        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp u.2,
+        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp
+            u.property,
           Units.val_one, NNReal.coe_one, one_mul, ideleClassNormReal_def,
           IdeleNormSection.ideleClassNorm_toClassHom, coe_realToNNRealUnits ht]
       have hmemS : ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) ∈ S := by
@@ -469,7 +470,8 @@ theorem idelicZetaUpper_eq_mellin (τ : IdeleNormSection K)
       funext u
       have hnorm : ideleClassNormReal K
           ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) = t := by
-        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp u.2,
+        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp
+            u.property,
           Units.val_one, NNReal.coe_one, one_mul, ideleClassNormReal_def,
           IdeleNormSection.ideleClassNorm_toClassHom, coe_realToNNRealUnits ht]
       have hnotS : ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) ∉ S := by
@@ -582,7 +584,8 @@ theorem idelicZetaTruncated_eq_isotypicMellinTruncated (τ : IdeleNormSection K)
       funext u
       have hnorm : ideleClassNormReal K
           ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) = t := by
-        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp u.2,
+        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp
+            u.property,
           Units.val_one, NNReal.coe_one, one_mul, ideleClassNormReal_def,
           IdeleNormSection.ideleClassNorm_toClassHom, coe_realToNNRealUnits ht]
       have hmem : ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) ∈
@@ -602,7 +605,8 @@ theorem idelicZetaTruncated_eq_isotypicMellinTruncated (τ : IdeleNormSection K)
       funext u
       have hnorm : ideleClassNormReal K
           ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) = t := by
-        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp u.2,
+        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp
+            u.property,
           Units.val_one, NNReal.coe_one, one_mul, ideleClassNormReal_def,
           IdeleNormSection.ideleClassNorm_toClassHom, coe_realToNNRealUnits ht]
       have hnot : ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) ∉

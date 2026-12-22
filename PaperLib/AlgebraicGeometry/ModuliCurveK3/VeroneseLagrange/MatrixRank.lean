@@ -12,16 +12,14 @@ import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
-# Linear-Algebraic Avoidance and Matrix Rank Lower Semicontinuity
+# Polynomial Nonvanishing and Matrix Rank Lower Semicontinuity
 
-Provides linear-algebraic avoidance over infinite fields and matrix rank lower semicontinuity
+Provides polynomial nonvanishing over infinite fields and matrix rank lower semicontinuity
 via maximal nonsingular square submatrices, used in Horace degenerations for rational combs of
 maximal quadric rank.
 
 ## Main declarations
 
-* `AlgebraicGeometry.exists_notMem_biUnion_proper_submodule`: over an infinite field, a finite
-  union of proper subspaces does not cover the ambient vector space.
 * `AlgebraicGeometry.exists_eval_ne_zero_of_poly_ne_zero`: a nonzero univariate polynomial over
   an infinite field admits a nonvanishing point.
 * `AlgebraicGeometry.exists_eval_ne_zero_of_mvPoly_ne_zero`: a nonzero multivariate polynomial
@@ -43,62 +41,6 @@ namespace AlgebraicGeometry
 section MatrixRank
 
 variable {k : Type*} [Field k]
-
-/-- Over an infinite field, a finite union of proper subspaces cannot cover the ambient space. -/
-theorem exists_notMem_biUnion_proper_submodule [Infinite k]
-    {V : Type*} [AddCommGroup V] [Module k V]
-    {ι : Type*} (s : Finset ι) (S : ι → Submodule k V) (hS : ∀ i ∈ s, S i ≠ ⊤) :
-    ∃ v : V, ∀ i ∈ s, v ∉ S i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert a t hat ih =>
-    obtain ⟨v, hv⟩ := ih (fun i hi ↦ hS i (Finset.mem_insert_of_mem hi))
-    by_cases hva : v ∈ S a
-    · have ha_ne : S a ≠ ⊤ := hS a (Finset.mem_insert_self a t)
-      have ⟨w, hw⟩ : ∃ w : V, w ∉ S a := by
-        by_contra h
-        push Not at h
-        exact ha_ne (eq_top_iff.mpr fun x _ ↦ h x)
-      have hbad : ∀ i ∈ t, ∃ B : Finset k, ∀ c : k, v + c • w ∈ S i → c ∈ B := by
-        intro i hi
-        by_cases hwi : ∃ c₀ : k, v + c₀ • w ∈ S i
-        · obtain ⟨c₀, hc₀⟩ := hwi
-          refine ⟨{c₀}, fun c hc ↦ Finset.mem_singleton.mpr ?_⟩
-          by_contra hne
-          have hsub : (c - c₀) • w ∈ S i := by
-            have := Submodule.sub_mem (S i) hc hc₀
-            simpa [sub_smul] using this
-          have hwm : w ∈ S i := by
-            have := Submodule.smul_mem (S i) (c - c₀)⁻¹ hsub
-            rwa [inv_smul_smul₀ (sub_ne_zero.mpr hne)] at this
-          have hvm : v ∈ S i := by
-            have := Submodule.sub_mem (S i) hc₀ (Submodule.smul_mem (S i) c₀ hwm)
-            simpa using this
-          exact hv i hi hvm
-        · push Not at hwi
-          exact ⟨∅, fun c hc ↦ absurd hc (hwi c)⟩
-      choose B hB using hbad
-      let bad : Finset k := insert 0 (t.attach.biUnion fun i ↦ B i.1 i.2)
-      obtain ⟨c, hc⟩ := Infinite.exists_notMem_finset bad
-      refine ⟨v + c • w, fun i hi ↦ ?_⟩
-      rcases Finset.mem_insert.mp hi with rfl | hit
-      · intro hmem
-        have hcw : c • w ∈ S i := by
-          have := Submodule.sub_mem (S i) hmem hva
-          simpa using this
-        have hc0 : c ≠ 0 := fun h0 ↦ hc (h0 ▸ Finset.mem_insert_self 0 _)
-        have hwm : w ∈ S i := by
-          have := Submodule.smul_mem (S i) c⁻¹ hcw
-          rwa [inv_smul_smul₀ hc0] at this
-        exact hw hwm
-      · intro hmem
-        exact hc (Finset.mem_insert_of_mem
-          (Finset.mem_biUnion.mpr ⟨⟨i, hit⟩, Finset.mem_attach _ _, hB i hit c hmem⟩))
-    · exact ⟨v, fun i hi ↦ by
-        rcases Finset.mem_insert.mp hi with rfl | hit
-        · exact hva
-        · exact hv i hit⟩
 
 /-- A nonzero univariate polynomial over an infinite field has a nonvanishing point. -/
 theorem exists_eval_ne_zero_of_poly_ne_zero [Infinite k] {p : k[X]} (hp : p ≠ 0) :
@@ -137,7 +79,8 @@ private theorem exists_fin_linearIndependent_of_span {V ι : Type*} [AddCommGrou
     rw [h2] at h1
     exact h1.symm
   let e : Fin (Module.finrank k W) ≃ I := (Fintype.equivFinOfCardEq hcard).symm
-  have hmem : ∀ a : Fin (Module.finrank k W), ∃ i : ι, f i = (e a).1 := fun a ↦ hI_sub (e a).2
+  have hmem : ∀ a : Fin (Module.finrank k W), ∃ i : ι, f i = (e a).val :=
+    fun a ↦ hI_sub (e a).property
   choose idx hidx using hmem
   refine ⟨idx, ?_⟩
   have hcomp : f ∘ idx = ((↑) : I → V) ∘ e := funext hidx
@@ -206,7 +149,7 @@ theorem exists_submatrix_det_ne_zero {ι κ : Type*} [Finite ι] [Fintype κ]
     rw [hBt_span]
     have hr : Module.finrank k (LinearMap.range B.transpose.mulVecLin) =
         Module.finrank k (LinearMap.range B.mulVecLin) := by
-      simpa [Matrix.rank] using Matrix.rank_transpose B
+      rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
     rw [hr, hB_range]
   obtain ⟨rowIdx0, hrow_ind0⟩ :=
     exists_fin_linearIndependent_of_span (k := k) (fun i : ι ↦ B.row i)
@@ -223,7 +166,10 @@ theorem exists_submatrix_det_ne_zero {ι κ : Type*} [Finite ι] [Fintype κ]
   have hsum : ∑ a : Fin c, v a • (A.submatrix rowIdx colIdx).row a = 0 := by
     ext b
     have hvb := congrFun hv b
-    simpa [Matrix.vecMul, dotProduct, Matrix.row] using hvb
+    simp only [Matrix.vecMul, dotProduct, Matrix.submatrix_apply] at hvb
+    rw [Finset.sum_apply]
+    simp only [Pi.smul_apply, smul_eq_mul]
+    exact hvb
   exact hv0 (funext fun a ↦ (Fintype.linearIndependent_iff.mp hrow_ind v hsum) a)
 
 /-- A nonsingular `c × c` submatrix bounds the kernel dimension by `card κ - c`. -/

@@ -97,6 +97,9 @@ negative nontrivial witnesses on `Fin 2 × Fin 2`, `cycleGraph 4`, and `cycleGra
   *Spectra of Graphs*,
   Universitext, Springer, 2012,
   DOI `10.1007/978-1-4614-1939-6`, ISBN `978-1-4614-1938-9`.
+* Alexander L. Gavrilyuk, Vladislav V. Kabanov, *Strongly regular graphs decomposable into a
+  divisible design graph and a Hoffman coclique*, arXiv:2306.08369 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -173,7 +176,8 @@ with equivalences `e i : P i ≃ W`, `G` is isomorphic to `(G.modularQuotient P)
   (hP.substIso.symm.trans
     (Iso.substCongrFiber (G.modularQuotient P) fun i ↦
       { toEquiv := e i
-        map_rel_iff' := fun {x y} ↦ by simp [comap_adj, hInd i x.1 x.2 y.1 y.2] })).trans
+        map_rel_iff' :=
+            fun {x y} ↦ by simp [comap_adj, hInd i x.val x.property y.val y.property] })).trans
     (lexProdIsoSubst (G.modularQuotient P) (⊥ : SimpleGraph W)).symm
 
 /-- Every vertex `v` is mapped into the fiber indexed by its part under
@@ -189,7 +193,7 @@ theorem Iso.mem_lexProdBotOfModularPartition_fst {G : SimpleGraph V} {P : ι →
 theorem Iso.lexProdBotOfModularPartition_symm_apply {G : SimpleGraph V} {P : ι → Set V}
     (hP : G.IsModularPartition P) (hInd : ∀ i : ι, ∀ u ∈ P i, ∀ w ∈ P i, ¬ G.Adj u w)
     (e : ∀ i : ι, P i ≃ W) (p : ι × W) :
-    (Iso.lexProdBotOfModularPartition hP hInd e).symm p = ((e p.1).symm p.2).1 :=
+    (Iso.lexProdBotOfModularPartition hP hInd e).symm p = ((e p.1).symm p.2).val :=
   rfl
 
 /-- Open neighborhood of a vertex `p` in `G.lexProd (⊥ : SimpleGraph W)`. -/
@@ -533,9 +537,9 @@ private lemma modularPartition_srg_of_uniform_fibers {V ι : Type*} [Fintype V] 
     let pi : ι × Fin n := (i, ⟨0, hn⟩)
     let pj : ι × Fin n := (j, ⟨0, hn⟩)
     have hfu : φ.symm pi ∈ P i := by
-      rw [Iso.lexProdBotOfModularPartition_symm_apply]; exact ((eFib i).symm ⟨0, hn⟩).2
+      rw [Iso.lexProdBotOfModularPartition_symm_apply]; exact ((eFib i).symm ⟨0, hn⟩).property
     have hfw : φ.symm pj ∈ P j := by
-      rw [Iso.lexProdBotOfModularPartition_symm_apply]; exact ((eFib j).symm ⟨0, hn⟩).2
+      rw [Iso.lexProdBotOfModularPartition_symm_apply]; exact ((eFib j).symm ⟨0, hn⟩).property
     have hlam_uw := hdiff i j hij _ hfu _ hfw
     rw [← hlam_uw, ← iso_card_commonNeighbors φ pi pj, card_commonNeighbors_lexProd_bot,
       Fintype.card_fin]
@@ -899,8 +903,8 @@ theorem isDivisibleDesignGraphWith_top_fin_two_lexProd_bot :
 `(⊤ : SimpleGraph (Fin 2)).lexProd (⊥ : SimpleGraph (Fin 2))`. -/
 @[expose] def cycleGraphFourIsoTopLexProdBot :
     cycleGraph 4 ≃g (⊤ : SimpleGraph (Fin 2)).lexProd (⊥ : SimpleGraph (Fin 2)) where
-  toFun i := (⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩, ⟨i.1 / 2, by omega⟩)
-  invFun p := ⟨p.1.1 + 2 * p.2.1, by omega⟩
+  toFun i := (⟨i.val % 2, Nat.mod_lt _ (by decide)⟩, ⟨i.val / 2, by omega⟩)
+  invFun p := ⟨p.1.val + 2 * p.2.val, by omega⟩
   left_inv i := by fin_cases i <;> rfl
   right_inv p := by rcases p with ⟨a, b⟩; fin_cases a <;> fin_cases b <;> rfl
   map_rel_iff' {i j} := by fin_cases i <;> fin_cases j <;> decide
@@ -909,13 +913,13 @@ theorem isDivisibleDesignGraphWith_top_fin_two_lexProd_bot :
 @[simp]
 theorem cycleGraphFourIsoTopLexProdBot_apply (i : Fin 4) :
     cycleGraphFourIsoTopLexProdBot i =
-      (⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩, ⟨i.1 / 2, by omega⟩) :=
+      (⟨i.val % 2, Nat.mod_lt _ (by decide)⟩, ⟨i.val / 2, by omega⟩) :=
   rfl
 
 /-- Evaluation of `PaperLib.SimpleGraph.cycleGraphFourIsoTopLexProdBot.symm`. -/
 @[simp]
 theorem cycleGraphFourIsoTopLexProdBot_symm_apply (p : Fin 2 × Fin 2) :
-    cycleGraphFourIsoTopLexProdBot.symm p = ⟨p.1.1 + 2 * p.2.1, by omega⟩ :=
+    cycleGraphFourIsoTopLexProdBot.symm p = ⟨p.1.val + 2 * p.2.val, by omega⟩ :=
   rfl
 
 /-- Positive witness: `cycleGraph 4` is a `(4, 2, 2, 0)` Deza graph (`b = k = 2`). -/
@@ -927,10 +931,10 @@ theorem isDezaGraphWith_cycleGraph_four : IsDezaGraphWith (cycleGraph 4) 4 2 2 0
 respect to vertex parity. -/
 theorem isDivisibleDesignGraphWith_cycleGraph_four :
     IsDivisibleDesignGraphWith (cycleGraph 4)
-      (fun i : Fin 4 ↦ (⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)) 4 2 2 0 2 2 := by
+      (fun i : Fin 4 ↦ (⟨i.val % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)) 4 2 2 0 2 2 := by
   have hcomp :
       (Prod.fst ∘ cycleGraphFourIsoTopLexProdBot : Fin 4 → Fin 2) =
-        (fun i : Fin 4 ↦ (⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)) := rfl
+        (fun i : Fin 4 ↦ (⟨i.val % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)) := rfl
   rw [← hcomp]
   exact (Iso.isDivisibleDesignGraphWith_iff cycleGraphFourIsoTopLexProdBot Prod.fst).mpr
     isDivisibleDesignGraphWith_top_fin_two_lexProd_bot

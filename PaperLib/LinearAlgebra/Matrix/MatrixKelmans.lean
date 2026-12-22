@@ -54,6 +54,8 @@ non-symmetric witness showing strict increase of the Perron root.
   `doi:10.1007/978-1-4614-1939-6`, `ISBN 978-1-4614-1938-9`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139020411`, `ISBN 978-0-521-83940-2`.
+* Yen-Jen Cheng, Louis Kao, Chih-Wen Weng, *Sharp bounds of the $A_\alpha$-spectral radii of
+  mixed trees*, arXiv:2112.01721 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -636,7 +638,7 @@ theorem exists_not_isSymm_kelmans_perronRoot_lt :
       perronRoot C = 6 ∧ perronRoot (C.kelmans a b t s k) = 8 ∧
       perronRoot C < perronRoot (C.kelmans a b t s k) := by
   let C : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 1 => 2
     | 1, 0 => 2
     | 1, 1 => 1
@@ -668,7 +670,7 @@ theorem exists_not_isSymm_kelmans_perronRoot_lt :
     · exact absurd rfl hj0
     · exact absurd rfl hj1
     · norm_num [C, s]
-  let u : Fin 3 → ℝ := fun i ↦ match i.1 with | 0 => 1 | 1 => 3 | _ => 1
+  let u : Fin 3 → ℝ := fun i ↦ match i.val with | 0 => 1 | 1 => 3 | _ => 1
   have hu_pos : ∀ i : Fin 3, 0 < u i := fun i ↦ by fin_cases i <;> norm_num [u]
   have hCu : C *ᵥ u = (6 : ℝ) • u := by
     ext i
@@ -681,7 +683,7 @@ theorem exists_not_isSymm_kelmans_perronRoot_lt :
       (fun i hi0 hi1 ↦ (ht_cond i hi0 hi1).2)
       (fun j hj0 hj1 ↦ le_trans (le_max_left _ _) (hs_cond j hj0 hj1).1)
       (fun j hj0 hj1 ↦ (hs_cond j hj0 hj1).2)
-  let v : Fin 3 → ℝ := fun i ↦ match i.1 with | 0 => 4 | 1 => 1 | _ => 2
+  let v : Fin 3 → ℝ := fun i ↦ match i.val with | 0 => 4 | 1 => 1 | _ => 2
   have hv_pos : ∀ i : Fin 3, 0 < v i := fun i ↦ by fin_cases i <;> norm_num [v]
   have hC'v : C.kelmans 0 1 t s k *ᵥ v = (8 : ℝ) • v := by
     ext i

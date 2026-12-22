@@ -30,6 +30,12 @@ minorization inheritance for the consecutive-pair lifted chain `B_n = (X_{n-1}, 
    `Kernel.glynnOrmoneit_hoeffding_ge_le`, `Kernel.glynnOrmoneit_hoeffding_le_le`,
    `Kernel.glynnOrmoneit_hoeffding_abs_ge_le`.
 4. **Non-vacuity witness**: `exists_nontrivial_doeblinHoeffding_bool`.
+
+## References
+
+* Wuxia Chen, Taposh Banerjee, Vahid Tarokh, *Conditional Score Learning for Quickest Change
+  Detection in Markov Transition Kernels*, arXiv:2511.03953 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

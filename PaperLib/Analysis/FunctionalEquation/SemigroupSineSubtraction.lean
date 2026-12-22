@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.FunctionalEquation.SemigroupCharacter
 public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Analysis.Complex.Basic
@@ -7,8 +8,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.Topology.Algebra.Monoid.Defs
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.Finset.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.Topology.ContinuousOn
@@ -61,6 +61,11 @@ $$F(x\,\sigma(y)) = F(x)\,G(y) - F(y)\,G(x) \qquad (x, y \in S).$$
   involutive automorphism*, Aequationes Math. **91** (2017), 1115–1146, Lemma 4.4.
 * Y. Aserrar, A. Chahbi, and E. Elqorachi, *A variant of Wilson's functional equation on
   semigroups*, Commun. Korean Math. Soc. **38** (2023), no. 4, 1063–1074, Lemma 3.2.
+
+## References
+
+* Ahmed Jafar, Omar Ajebbar, Elhoucien Elqorachi, *A Kannappan-sine subtraction law on
+  semigroups*, arXiv:2401.06147 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,8 +77,8 @@ section SetsAndMaps
 variable {S : Type*}
 
 /-- A multiplicative map `χ : S →ₙ* ℂ` is an *exponential* if it does not vanish identically. -/
-def IsExponential [Mul S] (χ : S →ₙ* ℂ) : Prop :=
-  ∃ x : S, χ x ≠ 0
+@[expose] def IsExponential [Mul S] (χ : S →ₙ* ℂ) : Prop :=
+  MulHom.IsExponential χ
 
 /-- Characterization of `IsExponential`. -/
 theorem isExponential_iff [Mul S] (χ : S →ₙ* ℂ) :
@@ -81,23 +86,21 @@ theorem isExponential_iff [Mul S] (χ : S →ₙ* ℂ) :
 
 /-- Precomposing an exponential map with a multiplicative equivalence yields an exponential map. -/
 theorem IsExponential.comp_mulEquiv [Mul S] {χ : S →ₙ* ℂ} (hχ : IsExponential χ)
-    (σ : S ≃* S) : IsExponential (χ.comp σ.toMulHom) := by
-  obtain ⟨x, hx⟩ := hχ
-  refine ⟨σ.symm x, ?_⟩
-  simpa using hx
+    (σ : S ≃* S) : IsExponential (χ.comp σ.toMulHom) :=
+  MulHom.IsExponential.comp_mulEquiv hχ σ
 
 /-- A function `A : S → ℂ` is *additive* on a subset `T : Set S` if `A (x * y) = A x + A y` for
 all `x, y ∈ T`. -/
-def IsAddHomOn [Mul S] (T : Set S) (A : S → ℂ) : Prop :=
-  ∀ x ∈ T, ∀ y ∈ T, A (x * y) = A x + A y
+@[expose] def IsAddHomOn [Mul S] (T : Set S) (A : S → ℂ) : Prop :=
+  Semigroup.IsAdditiveOn T A
 
 /-- Characterization of `IsAddHomOn`. -/
 theorem isAddHomOn_iff [Mul S] (T : Set S) (A : S → ℂ) :
     IsAddHomOn T A ↔ ∀ x ∈ T, ∀ y ∈ T, A (x * y) = A x + A y := Iff.rfl
 
 /-- The null space `I_χ = {x ∈ S | χ x = 0}` of a multiplicative function `χ : S →ₙ* ℂ`. -/
-def nullSpace [Mul S] (χ : S →ₙ* ℂ) : Set S :=
-  {x : S | χ x = 0}
+@[expose] def nullSpace [Mul S] (χ : S →ₙ* ℂ) : Set S :=
+  χ.nullIdeal
 
 /-- Membership in `nullSpace χ`. -/
 @[simp]
@@ -115,30 +118,29 @@ theorem IsExponential.compl_nullSpace_nonempty [Mul S] {χ : S →ₙ* ℂ} (hχ
 /-- If `χ` is multiplicative, `(nullSpace χ)ᶜ` is closed under multiplication. -/
 theorem mul_mem_compl_nullSpace [Mul S] (χ : S →ₙ* ℂ) {x y : S}
     (hx : x ∈ (nullSpace χ)ᶜ) (hy : y ∈ (nullSpace χ)ᶜ) :
-    x * y ∈ (nullSpace χ)ᶜ := by
-  simp only [mem_compl_nullSpace_iff, map_mul] at hx hy ⊢
-  exact mul_ne_zero hx hy
+    x * y ∈ (nullSpace χ)ᶜ :=
+  χ.nonNullSubsemigroup.mul_mem hx hy
 
 /-- If `χ` is multiplicative, `nullSpace χ` is a two-sided ideal (closed under left/right
 multiplication by arbitrary elements of `S`). -/
 theorem mul_mem_nullSpace_left [Mul S] (χ : S →ₙ* ℂ) (x : S) {y : S} (hy : y ∈ nullSpace χ) :
-    x * y ∈ nullSpace χ := by
-  simp only [mem_nullSpace_iff, map_mul] at hy ⊢
-  rw [hy, mul_zero]
+    x * y ∈ nullSpace χ :=
+  χ.mul_mem_nullIdeal_left x hy
 
 /-- Right multiplication preserves `nullSpace χ`. -/
 theorem mul_mem_nullSpace_right [Mul S] (χ : S →ₙ* ℂ) {x : S} (hx : x ∈ nullSpace χ) (y : S) :
-    x * y ∈ nullSpace χ := by
-  simp only [mem_nullSpace_iff, map_mul] at hx ⊢
-  rw [hx, zero_mul]
+    x * y ∈ nullSpace χ :=
+  χ.mul_mem_nullIdeal_right y hx
 
 /-- The product square `T² = {x * y | x ∈ T, y ∈ T}` of a subset `T : Set S`. -/
-def mulSq [Mul S] (T : Set S) : Set S :=
-  {z : S | ∃ x ∈ T, ∃ y ∈ T, z = x * y}
+@[expose] def mulSq [Mul S] (T : Set S) : Set S :=
+  Semigroup.sqSet T
 
 /-- Membership in `mulSq T`. -/
 theorem mem_mulSq_iff [Mul S] (T : Set S) (z : S) :
-    z ∈ mulSq T ↔ ∃ x ∈ T, ∃ y ∈ T, z = x * y := Iff.rfl
+    z ∈ mulSq T ↔ ∃ x ∈ T, ∃ y ∈ T, z = x * y :=
+  ⟨fun ⟨x, hx, y, hy, h⟩ ↦ ⟨x, hx, y, hy, h.symm⟩,
+   fun ⟨x, hx, y, hy, h⟩ ↦ ⟨x, hx, y, hy, h.symm⟩⟩
 
 /-- The square `(nullSpace χ)²` is contained in `nullSpace χ`. -/
 theorem mulSq_nullSpace_subset [Mul S] (χ : S →ₙ* ℂ) :
@@ -150,22 +152,18 @@ theorem mulSq_nullSpace_subset [Mul S] (χ : S →ₙ* ℂ) :
 theorem mul_mem_mulSq_nullSpace_left [Semigroup S] (χ : S →ₙ* ℂ) (u : S) {z : S}
     (hz : z ∈ mulSq (nullSpace χ)) : u * z ∈ mulSq (nullSpace χ) := by
   obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  exact ⟨u * x, mul_mem_nullSpace_left χ u hx, y, hy, (mul_assoc u x y).symm⟩
+  exact ⟨u * x, mul_mem_nullSpace_left χ u hx, y, hy, mul_assoc u x y⟩
 
 /-- Right multiplication by any element of `S` preserves `(nullSpace χ)²`. -/
 theorem mul_mem_mulSq_nullSpace_right [Semigroup S] (χ : S →ₙ* ℂ) {z : S}
     (hz : z ∈ mulSq (nullSpace χ)) (v : S) : z * v ∈ mulSq (nullSpace χ) := by
   obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  exact ⟨x, hx, y * v, mul_mem_nullSpace_right χ hy v, mul_assoc x y v⟩
+  exact ⟨x, hx, y * v, mul_mem_nullSpace_right χ hy v, (mul_assoc x y v).symm⟩
 
 /-- Ebanks's prime-like subset `P_χ` of `I_χ \ I_χ²`, consisting of elements `p ∈ I_χ \ I_χ²`
 such that `u * p`, `p * v`, and `u * p * v` all remain in `I_χ \ I_χ²` for all `u, v ∈ S \ I_χ`. -/
-def ebanksPrimeSet [Semigroup S] (χ : S →ₙ* ℂ) : Set S :=
-  {p : S | p ∈ nullSpace χ \ mulSq (nullSpace χ) ∧
-    ∀ u ∈ (nullSpace χ)ᶜ, ∀ v ∈ (nullSpace χ)ᶜ,
-      u * p ∈ nullSpace χ \ mulSq (nullSpace χ) ∧
-      p * v ∈ nullSpace χ \ mulSq (nullSpace χ) ∧
-      u * p * v ∈ nullSpace χ \ mulSq (nullSpace χ)}
+@[expose] def ebanksPrimeSet [Semigroup S] (χ : S →ₙ* ℂ) : Set S :=
+  χ.primeLayer
 
 /-- Membership in `ebanksPrimeSet χ`. -/
 theorem mem_ebanksPrimeSet_iff [Semigroup S] (χ : S →ₙ* ℂ) (p : S) :
@@ -177,46 +175,32 @@ theorem mem_ebanksPrimeSet_iff [Semigroup S] (χ : S →ₙ* ℂ) (p : S) :
 
 /-- `ebanksPrimeSet χ` is a subset of `nullSpace χ`. -/
 theorem ebanksPrimeSet_subset_nullSpace [Semigroup S] (χ : S →ₙ* ℂ) :
-    ebanksPrimeSet χ ⊆ nullSpace χ := fun _ hp ↦ hp.1.1
+    ebanksPrimeSet χ ⊆ nullSpace χ := χ.primeLayer_subset_nullIdeal
 
 /-- `ebanksPrimeSet χ` is disjoint from `mulSq (nullSpace χ)`. -/
 theorem ebanksPrimeSet_disjoint_mulSq [Semigroup S] (χ : S →ₙ* ℂ) :
     Disjoint (ebanksPrimeSet χ) (mulSq (nullSpace χ)) :=
-  Set.disjoint_left.mpr fun _ hp hsq ↦ hp.1.2 hsq
+  χ.disjoint_primeLayer_sqSet_nullIdeal
 
 /-- Left multiplication by an element of `(nullSpace χ)ᶜ` preserves `ebanksPrimeSet χ`. -/
 theorem mul_mem_ebanksPrimeSet_left [Semigroup S] (χ : S →ₙ* ℂ) {p : S}
     (hp : p ∈ ebanksPrimeSet χ) {u : S} (hu : u ∈ (nullSpace χ)ᶜ) :
-    u * p ∈ ebanksPrimeSet χ := by
-  refine ⟨(hp.2 u hu u hu).1, fun u' hu' v' hv' ↦ ?_⟩
-  have hu'u : u' * u ∈ (nullSpace χ)ᶜ := mul_mem_compl_nullSpace χ hu' hu
-  refine ⟨?_, ?_, ?_⟩
-  · rw [← mul_assoc]
-    exact (hp.2 (u' * u) hu'u v' hv').1
-  · exact (hp.2 u hu v' hv').2.2
-  · rw [← mul_assoc u' u p]
-    exact (hp.2 (u' * u) hu'u v' hv').2.2
+    u * p ∈ ebanksPrimeSet χ :=
+  χ.mul_left_mem_primeLayer hp hu
 
 /-- Right multiplication by an element of `(nullSpace χ)ᶜ` preserves `ebanksPrimeSet χ`. -/
 theorem mul_mem_ebanksPrimeSet_right [Semigroup S] (χ : S →ₙ* ℂ) {p : S}
     (hp : p ∈ ebanksPrimeSet χ) {v : S} (hv : v ∈ (nullSpace χ)ᶜ) :
-    p * v ∈ ebanksPrimeSet χ := by
-  refine ⟨(hp.2 v hv v hv).2.1, fun u' hu' v' hv' ↦ ?_⟩
-  have hvv' : v * v' ∈ (nullSpace χ)ᶜ := mul_mem_compl_nullSpace χ hv hv'
-  refine ⟨?_, ?_, ?_⟩
-  · rw [← mul_assoc]
-    exact (hp.2 u' hu' v hv).2.2
-  · rw [mul_assoc]
-    exact (hp.2 u' hu' (v * v') hvv').2.1
-  · simpa only [mul_assoc] using (hp.2 u' hu' (v * v') hvv').2.2
+    p * v ∈ ebanksPrimeSet χ :=
+  χ.mul_right_mem_primeLayer hp hv
 
 /-- Two-sided multiplication by elements of `(nullSpace χ)ᶜ` preserves `ebanksPrimeSet χ`. -/
 theorem ebanksPrimeSet_mul_mem [Semigroup S] (χ : S →ₙ* ℂ) {p : S}
     (hp : p ∈ ebanksPrimeSet χ) {u v : S}
     (hu : u ∈ (nullSpace χ)ᶜ) (hv : v ∈ (nullSpace χ)ᶜ) :
     u * p ∈ ebanksPrimeSet χ ∧ p * v ∈ ebanksPrimeSet χ ∧ u * p * v ∈ ebanksPrimeSet χ :=
-  ⟨mul_mem_ebanksPrimeSet_left χ hp hu, mul_mem_ebanksPrimeSet_right χ hp hv,
-    mul_mem_ebanksPrimeSet_right χ (mul_mem_ebanksPrimeSet_left χ hp hu) hv⟩
+  ⟨χ.mul_left_mem_primeLayer hp hu, χ.mul_right_mem_primeLayer hp hv,
+    χ.mul_lr_mem_primeLayer hp hu hv⟩
 
 end SetsAndMaps
 
@@ -227,40 +211,30 @@ variable {S : Type*} [Semigroup S]
 /-- If `σ` is an automorphism of `S` with `χ ∘ σ = χ`, then `σ` preserves `nullSpace χ`. -/
 theorem mulEquiv_mem_nullSpace {σ : S ≃* S} {χ : S →ₙ* ℂ}
     (hχσ : ∀ x : S, χ (σ x) = χ x) {x : S} (hx : x ∈ nullSpace χ) :
-    σ x ∈ nullSpace χ := by
-  simpa [nullSpace, hχσ x] using hx
+    σ x ∈ nullSpace χ :=
+  (MulHom.mem_nullIdeal_apply_iff (MulHom.ext hχσ)).mpr hx
 
 /-- If `σ` is an automorphism of `S` with `χ ∘ σ = χ`, then `σ` preserves `mulSq (nullSpace χ)`. -/
 theorem mulEquiv_mem_mulSq_nullSpace {σ : S ≃* S} {χ : S →ₙ* ℂ}
     (hχσ : ∀ x : S, χ (σ x) = χ x) {x : S} (hx : x ∈ mulSq (nullSpace χ)) :
     σ x ∈ mulSq (nullSpace χ) := by
   obtain ⟨a, ha, b, hb, rfl⟩ := hx
-  exact ⟨σ a, mulEquiv_mem_nullSpace hχσ ha, σ b, mulEquiv_mem_nullSpace hχσ hb, map_mul σ a b⟩
+  exact ⟨σ a, mulEquiv_mem_nullSpace hχσ ha, σ b, mulEquiv_mem_nullSpace hχσ hb,
+    (map_mul σ a b).symm⟩
 
 /-- If `σ` is an automorphism of `S` with `χ ∘ σ = χ`, then `σ` preserves `(nullSpace χ)ᶜ`. -/
 theorem mulEquiv_mem_compl_nullSpace {σ : S ≃* S} {χ : S →ₙ* ℂ}
     (hχσ : ∀ x : S, χ (σ x) = χ x) {x : S} (hx : x ∈ (nullSpace χ)ᶜ) :
-    σ x ∈ (nullSpace χ)ᶜ := by
-  simpa [nullSpace, hχσ x] using hx
+    σ x ∈ (nullSpace χ)ᶜ :=
+  (MulHom.mem_nullIdeal_apply_iff (MulHom.ext hχσ)).not.mpr hx
 
 /-- If `σ` is an involutive automorphism of `S` with `χ ∘ σ = χ`, then `σ` preserves
 `ebanksPrimeSet χ`. -/
 theorem mulEquiv_mem_ebanksPrimeSet {σ : S ≃* S} (hσ : Function.Involutive σ) {χ : S →ₙ* ℂ}
     (hχσ : ∀ x : S, χ (σ x) = χ x) {x : S} (hx : x ∈ ebanksPrimeSet χ) :
     σ x ∈ ebanksPrimeSet χ := by
-  have hdiff : ∀ {y : S}, y ∈ nullSpace χ \ mulSq (nullSpace χ) →
-      σ y ∈ nullSpace χ \ mulSq (nullSpace χ) := by
-    intro y hy
-    refine ⟨mulEquiv_mem_nullSpace hχσ hy.1, fun hsq ↦ hy.2 ?_⟩
-    simpa [hσ y] using mulEquiv_mem_mulSq_nullSpace hχσ hsq
-  refine ⟨hdiff hx.1, fun u hu v hv ↦ ?_⟩
-  have hu' : σ u ∈ (nullSpace χ)ᶜ := mulEquiv_mem_compl_nullSpace hχσ hu
-  have hv' : σ v ∈ (nullSpace χ)ᶜ := mulEquiv_mem_compl_nullSpace hχσ hv
-  obtain ⟨h1, h2, h3⟩ := hx.2 (σ u) hu' (σ v) hv'
-  refine ⟨?_, ?_, ?_⟩
-  · simpa [map_mul, hσ u] using hdiff h1
-  · simpa [map_mul, hσ v] using hdiff h2
-  · simpa [map_mul, hσ u, hσ v] using hdiff h3
+  have _ := hσ
+  exact (MulHom.mem_primeLayer_apply_iff (MulHom.ext hχσ)).mpr hx
 
 /-- If `σ` is an involutive automorphism of `S` with `χ ∘ σ = χ`, then `σ` preserves
 `nullSpace χ \ ebanksPrimeSet χ`. -/
@@ -268,8 +242,9 @@ theorem mulEquiv_mem_nullSpace_diff_ebanksPrimeSet {σ : S ≃* S} (hσ : Functi
     {χ : S →ₙ* ℂ} (hχσ : ∀ x : S, χ (σ x) = χ x) {x : S}
     (hx : x ∈ nullSpace χ \ ebanksPrimeSet χ) :
     σ x ∈ nullSpace χ \ ebanksPrimeSet χ := by
-  refine ⟨mulEquiv_mem_nullSpace hχσ hx.1, fun hp ↦ hx.2 ?_⟩
-  simpa [hσ x] using mulEquiv_mem_ebanksPrimeSet hσ hχσ hp
+  have _ := hσ
+  exact ⟨mulEquiv_mem_nullSpace hχσ hx.1,
+    fun hp ↦ hx.2 ((MulHom.mem_primeLayer_apply_iff (MulHom.ext hχσ)).mp hp)⟩
 
 end InvolutiveAutomorphism
 
@@ -281,60 +256,9 @@ variable {S : Type*} [Semigroup S]
 semigroup `S`. -/
 theorem linearIndependent_exponentials {ι : Type*} (χ : ι → S →ₙ* ℂ)
     (hχ : ∀ i, IsExponential (χ i)) (hinj : Function.Injective χ) :
-    LinearIndependent ℂ (fun i x ↦ χ i x) := by
-  classical
-  rw [linearIndependent_iff']
-  intro s g hg
-  induction s using Finset.induction_on generalizing g with
-  | empty => intro i hi; exact False.elim (Finset.notMem_empty i hi)
-  | @insert a s has ih =>
-    have h1 : ∀ i ∈ s, ∀ x : S, g i * χ i x = g i * χ a x := by
-      intro i his x
-      rw [← sub_eq_zero]
-      have hsum : ∑ j ∈ s, (g j * χ j x - g j * χ a x) • (fun y ↦ χ j y) = 0 := by
-        ext y
-        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-        have hxy : ∑ j ∈ insert a s, g j * χ j (x * y) = 0 := by
-          simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congr_fun hg (x * y)
-        have hy : ∑ j ∈ insert a s, g j * χ j y = 0 := by
-          simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congr_fun hg y
-        calc
-          ∑ j ∈ s, (g j * χ j x - g j * χ a x) * χ j y
-              = (∑ j ∈ s, g j * χ j x * χ j y) - ∑ j ∈ s, g j * χ a x * χ j y := by
-                simp [sub_mul, Finset.sum_sub_distrib]
-          _ = (∑ j ∈ insert a s, g j * χ j x * χ j y) -
-                ∑ j ∈ insert a s, g j * χ a x * χ j y := by
-                simp [Finset.sum_insert has]
-          _ = (∑ j ∈ insert a s, g j * χ j (x * y)) -
-                χ a x * (∑ j ∈ insert a s, g j * χ j y) := by
-                congr 1
-                · refine Finset.sum_congr rfl fun j _ ↦ ?_
-                  rw [map_mul, mul_assoc]
-                · rw [Finset.mul_sum]
-                  refine Finset.sum_congr rfl fun j _ ↦ ?_
-                  ring
-          _ = 0 := by rw [hxy, hy, mul_zero, sub_zero]
-      exact ih (fun j ↦ g j * χ j x - g j * χ a x) hsum i his
-    have h3 : ∀ i ∈ s, g i = 0 := by
-      intro i his
-      have hne : χ i ≠ χ a := fun h ↦ has (hinj h ▸ his)
-      obtain ⟨y, hy⟩ : ∃ y : S, χ i y ≠ χ a y := by
-        by_contra! hall
-        exact hne (DFunLike.ext _ _ hall)
-      have hmul : g i * (χ i y - χ a y) = 0 := by
-        linear_combination h1 i his y
-      exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr hy)
-    have h4 : g a = 0 := by
-      obtain ⟨x₀, hx₀⟩ := hχ a
-      have hx₀_sum : ∑ j ∈ insert a s, g j * χ j x₀ = 0 := by
-        simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congr_fun hg x₀
-      rw [Finset.sum_insert has, Finset.sum_eq_zero (fun i his ↦ by simp [h3 i his]), add_zero]
-        at hx₀_sum
-      exact (mul_eq_zero.mp hx₀_sum).resolve_right hx₀
-    intro i hi
-    rcases Finset.mem_insert.mp hi with rfl | his
-    · exact h4
-    · exact h3 i his
+    LinearIndependent ℂ (fun i x ↦ χ i x) :=
+  MulHom.linearIndependent_of_ne_zero hinj
+    (fun i ↦ (MulHom.isExponential_iff_ne_zero (χ i)).mp (hχ i))
 
 /-- For an exponential `χ : S →ₙ* ℂ` and a nonzero additive function `A : S → ℂ` on
 `(nullSpace χ)ᶜ`, the functions `x ↦ χ x * A x` and `x ↦ χ x` are `ℂ`-linearly independent on
@@ -342,7 +266,7 @@ theorem linearIndependent_exponentials {ι : Type*} (χ : ι → S →ₙ* ℂ)
 theorem linearIndependent_mul_addHom_on_compl_nullSpace {χ : S →ₙ* ℂ} (hχ : IsExponential χ)
     {A : S → ℂ} (hA : IsAddHomOn (nullSpace χ)ᶜ A) (hAne : ∃ x ∈ (nullSpace χ)ᶜ, A x ≠ 0) :
     LinearIndependent ℂ (fun i : Fin 2 ↦ fun x : {y : S // y ∈ (nullSpace χ)ᶜ} ↦
-      if i = 0 then χ x.1 * A x.1 else χ x.1) := by
+      if i = 0 then χ x.val * A x.val else χ x.val) := by
   have _ := hχ
   rw [Fintype.linearIndependent_iff]
   intro c hc
@@ -377,7 +301,7 @@ variable {S : Type*} [Semigroup S]
 
 /-- Structural conditions ensuring that Ebanks's piecewise extension `ebanksPsi χ A ρ` solves
 the sine addition law `Ψ(x * y) = Ψ(x) * χ(y) + χ(x) * Ψ(y)` on all of `S`. -/
-def IsEbanksExtension (χ : S →ₙ* ℂ) (A : S → ℂ) (ρ : S → ℂ) : Prop :=
+@[expose] def IsEbanksExtension (χ : S →ₙ* ℂ) (A : S → ℂ) (ρ : S → ℂ) : Prop :=
   IsExponential χ ∧
   IsAddHomOn (nullSpace χ)ᶜ A ∧
   (∀ x ∈ nullSpace χ \ ebanksPrimeSet χ, ∀ y ∈ (nullSpace χ)ᶜ,
@@ -398,81 +322,49 @@ theorem isEbanksExtension_iff (χ : S →ₙ* ℂ) (A : S → ℂ) (ρ : S → �
 
 /-- Ebanks's piecewise sine-addition extension `Ψ_{Aχ, ρ} : S → ℂ` defined by `A x * χ x` on
 `S \ I_χ`, `ρ x` on `P_χ`, and `0` on `I_χ \ P_χ`. -/
-noncomputable def ebanksPsi (χ : S →ₙ* ℂ) (A : S → ℂ) (ρ : S → ℂ) (x : S) : ℂ := by
-  classical
-  exact if x ∉ nullSpace χ then A x * χ x
-    else if x ∈ ebanksPrimeSet χ then ρ x
-    else 0
+@[expose] noncomputable def ebanksPsi (χ : S →ₙ* ℂ) (A : S → ℂ) (ρ : S → ℂ) (x : S) : ℂ :=
+  χ.idealLayerExt (fun u ↦ A u.val) (fun p ↦ ρ p.val) x
 
 /-- Value of `ebanksPsi χ A ρ` on `S \ I_χ`. -/
 @[simp]
 theorem ebanksPsi_of_not_mem_nullSpace {χ : S →ₙ* ℂ} {A ρ : S → ℂ} {x : S}
     (hx : x ∉ nullSpace χ) :
     ebanksPsi χ A ρ x = A x * χ x := by
-  classical
-  simp [ebanksPsi, hx]
+  rw [ebanksPsi, χ.idealLayerExt_of_not_mem_nullIdeal _ _ hx, mul_comm]
 
 /-- Value of `ebanksPsi χ A ρ` on `P_χ`. -/
 @[simp]
 theorem ebanksPsi_of_mem_ebanksPrimeSet {χ : S →ₙ* ℂ} {A ρ : S → ℂ} {x : S}
     (hx : x ∈ ebanksPrimeSet χ) :
-    ebanksPsi χ A ρ x = ρ x := by
-  classical
-  have hnull : x ∈ nullSpace χ := ebanksPrimeSet_subset_nullSpace χ hx
-  simp [ebanksPsi, hnull, hx]
+    ebanksPsi χ A ρ x = ρ x :=
+  χ.idealLayerExt_of_mem_primeLayer _ _ hx
 
 /-- Value of `ebanksPsi χ A ρ` on `I_χ \ P_χ`. -/
 @[simp]
 theorem ebanksPsi_of_mem_nullSpace_diff {χ : S →ₙ* ℂ} {A ρ : S → ℂ} {x : S}
     (hx : x ∈ nullSpace χ \ ebanksPrimeSet χ) :
-    ebanksPsi χ A ρ x = 0 := by
-  classical
-  simp [ebanksPsi, hx.1, hx.2]
+    ebanksPsi χ A ρ x = 0 :=
+  χ.idealLayerExt_of_mem_nullIdeal_diff_primeLayer _ _ hx
 
 /-- `ebanksPsi χ A ρ` satisfies the sine addition law `Ψ(x * y) = Ψ(x) * χ(y) + χ(x) * Ψ(y)`
 for all `x, y ∈ S`. -/
 theorem ebanksPsi_mul {χ : S →ₙ* ℂ} {A ρ : S → ℂ} (hdata : IsEbanksExtension χ A ρ)
     (x y : S) :
     ebanksPsi χ A ρ (x * y) = ebanksPsi χ A ρ x * χ y + χ x * ebanksPsi χ A ρ y := by
-  by_cases hx : x ∈ nullSpace χ <;> by_cases hy : y ∈ nullSpace χ
-  · have hx0 : χ x = 0 := hx
-    have hy0 : χ y = 0 := hy
-    have hsq : x * y ∈ mulSq (nullSpace χ) := ⟨x, hx, y, hy, rfl⟩
-    have hdiff : x * y ∈ nullSpace χ \ ebanksPrimeSet χ :=
-      ⟨mulSq_nullSpace_subset χ hsq, fun hp ↦ hp.1.2 hsq⟩
-    simp [ebanksPsi_of_mem_nullSpace_diff hdiff, hx0, hy0]
-  · have hx0 : χ x = 0 := hx
-    by_cases hpx : x ∈ ebanksPrimeSet χ
-    · have hpxy : x * y ∈ ebanksPrimeSet χ := mul_mem_ebanksPrimeSet_right χ hpx hy
-      rw [ebanksPsi_of_mem_ebanksPrimeSet hpxy, ebanksPsi_of_mem_ebanksPrimeSet hpx,
-        ebanksPsi_of_not_mem_nullSpace hy, hx0, zero_mul, add_zero]
-      exact (hdata.2.2.2 x hpx y hy).1
-    · have hxdiff : x ∈ nullSpace χ \ ebanksPrimeSet χ := ⟨hx, hpx⟩
-      have hxy_null : x * y ∈ nullSpace χ := mul_mem_nullSpace_right χ hx y
-      rw [ebanksPsi_of_mem_nullSpace_diff hxdiff, ebanksPsi_of_not_mem_nullSpace hy, hx0,
-        zero_mul, zero_mul, add_zero]
-      by_cases hpxy : x * y ∈ ebanksPrimeSet χ
-      · rw [ebanksPsi_of_mem_ebanksPrimeSet hpxy]
-        exact (hdata.2.2.1 x hxdiff y hy).1 hpxy
-      · exact ebanksPsi_of_mem_nullSpace_diff ⟨hxy_null, hpxy⟩
-  · have hy0 : χ y = 0 := hy
-    by_cases hpy : y ∈ ebanksPrimeSet χ
-    · have hpxy : x * y ∈ ebanksPrimeSet χ := mul_mem_ebanksPrimeSet_left χ hpy hx
-      rw [ebanksPsi_of_mem_ebanksPrimeSet hpxy, ebanksPsi_of_not_mem_nullSpace hx,
-        ebanksPsi_of_mem_ebanksPrimeSet hpy, hy0, mul_zero, zero_add]
-      exact (hdata.2.2.2 y hpy x hx).2
-    · have hydiff : y ∈ nullSpace χ \ ebanksPrimeSet χ := ⟨hy, hpy⟩
-      have hxy_null : x * y ∈ nullSpace χ := mul_mem_nullSpace_left χ x hy
-      rw [ebanksPsi_of_not_mem_nullSpace hx, ebanksPsi_of_mem_nullSpace_diff hydiff, hy0,
-        mul_zero, mul_zero, add_zero]
-      by_cases hpxy : x * y ∈ ebanksPrimeSet χ
-      · rw [ebanksPsi_of_mem_ebanksPrimeSet hpxy]
-        exact (hdata.2.2.1 y hydiff x hx).2 hpxy
-      · exact ebanksPsi_of_mem_nullSpace_diff ⟨hxy_null, hpxy⟩
-  · have hxy : x * y ∉ nullSpace χ := mul_mem_compl_nullSpace χ hx hy
-    rw [ebanksPsi_of_not_mem_nullSpace hxy, ebanksPsi_of_not_mem_nullSpace hx,
-      ebanksPsi_of_not_mem_nullSpace hy, hdata.2.1 x hx y hy, map_mul]
-    ring
+  have hmul : ∀ a b : S, χ.idealLayerExt (fun u ↦ A u.val) (fun p ↦ ρ p.val) (a * b) =
+      χ.idealLayerExt (fun u ↦ A u.val) (fun p ↦ ρ p.val) a * χ b +
+        χ.idealLayerExt (fun u ↦ A u.val) (fun p ↦ ρ p.val) b * χ a := by
+    refine MulHom.idealLayerExt_mul_eq_iff.mpr
+      ⟨(χ.isAdditiveOn_compl_nullIdeal_iff A).mp hdata.2.1, fun p u v ↦ ?_, fun a ha b hb ↦ ?_⟩
+    · have hup := (hdata.2.2.2 p.val p.property u.val u.property).2
+      have hpv := (hdata.2.2.2 p.val p.property v.val v.property).1
+      have hupv := (hdata.2.2.2 (u.val * p.val)
+        (χ.mul_left_mem_primeLayer p.property u.property) v.val v.property).1
+      dsimp only
+      refine ⟨by rw [hup, mul_comm], hpv, ?_⟩
+      rw [hupv, hup, map_mul]; ring
+    · exact ⟨fun hxy ↦ (hdata.2.2.1 a ha b hb).1 hxy, fun hyx ↦ (hdata.2.2.1 a ha b hb).2 hyx⟩
+  simpa only [ebanksPsi, mul_comm (χ x)] using hmul x y
 
 /-- Under `χ ∘ σ = χ`, `A ∘ σ = -A` on `S \ I_χ`, and `ρ ∘ σ = -ρ` on `P_χ`, the extension
 `ebanksPsi χ A ρ` is odd with respect to `σ`. -/
@@ -509,23 +401,11 @@ on `P_χ`. -/
 theorem ebanksPsi_ne_zero_iff {χ : S →ₙ* ℂ} {A ρ : S → ℂ} :
     ebanksPsi χ A ρ ≠ 0 ↔
       (∃ x ∈ (nullSpace χ)ᶜ, A x ≠ 0) ∨ (∃ x ∈ ebanksPrimeSet χ, ρ x ≠ 0) := by
-  constructor
-  · intro hne
-    by_contra! hall
-    apply hne
-    ext x
-    by_cases hx : x ∈ nullSpace χ
-    · by_cases hpx : x ∈ ebanksPrimeSet χ
-      · rw [ebanksPsi_of_mem_ebanksPrimeSet hpx, hall.2 x hpx, Pi.zero_apply]
-      · rw [ebanksPsi_of_mem_nullSpace_diff ⟨hx, hpx⟩, Pi.zero_apply]
-    · rw [ebanksPsi_of_not_mem_nullSpace hx, hall.1 x hx, zero_mul, Pi.zero_apply]
-  · rintro (⟨x, hx, hAx⟩ | ⟨x, hpx, hρx⟩) heq
-    · have h0 := congr_fun heq x
-      rw [ebanksPsi_of_not_mem_nullSpace hx, Pi.zero_apply, mul_eq_zero] at h0
-      exact h0.elim hAx hx
-    · have h0 := congr_fun heq x
-      rw [ebanksPsi_of_mem_ebanksPrimeSet hpx, Pi.zero_apply] at h0
-      exact hρx h0
+  change χ.idealLayerExt (fun u ↦ A u.val) (fun p ↦ ρ p.val) ≠ 0 ↔ _
+  rw [χ.idealLayerExt_ne_zero_iff]
+  simp only [Function.ne_iff, Pi.zero_apply, Subtype.exists, MulHom.mem_nonNullSubsemigroup_iff,
+    mem_compl_nullSpace_iff, ebanksPrimeSet]
+  exact or_congr (exists_congr fun _ ↦ exists_prop) (exists_congr fun _ ↦ exists_prop)
 
 end EbanksPsi
 
@@ -536,18 +416,8 @@ variable {S : Type*} [Semigroup S]
 private lemma complex_exists_quad_root (c₁ d : ℂ) :
     ∃ μ₁ μ₂ : ℂ, μ₁ + μ₂ = c₁ ∧ μ₁ * μ₂ = -d ∧
       (∀ μ ∈ ({μ₁, μ₂} : Set ℂ), μ ^ 2 - c₁ * μ - d = 0) := by
-  set disc := c₁ ^ 2 + 4 * d
-  obtain ⟨r, hr⟩ : ∃ r : ℂ, r ^ 2 = disc := by
-    by_cases hd : disc = 0
-    · exact ⟨0, by simp [hd]⟩
-    · refine ⟨Complex.exp (Complex.log disc / 2), ?_⟩
-      rw [← Complex.exp_nat_mul]
-      have htwo : (2 : ℕ) * (Complex.log disc / 2) = Complex.log disc := by
-        push_cast
-        ring
-      rw [htwo, Complex.exp_log hd]
-  refine ⟨(c₁ + r) / 2, (c₁ - r) / 2, ?_, ?_, ?_⟩
-  · ring
+  obtain ⟨r, hr⟩ := IsAlgClosed.exists_pow_nat_eq (c₁ ^ 2 + 4 * d) (n := 2) Nat.zero_lt_two
+  refine ⟨(c₁ + r) / 2, (c₁ - r) / 2, by ring, ?_, ?_⟩
   · calc
       (c₁ + r) / 2 * ((c₁ - r) / 2) = (c₁ ^ 2 - r ^ 2) / 4 := by ring
       _ = (c₁ ^ 2 - (c₁ ^ 2 + 4 * d)) / 4 := by rw [hr]
@@ -566,70 +436,37 @@ private lemma complex_exists_quad_root (c₁ d : ℂ) :
 private lemma ebanksPsi_of_sineAddition {χ : S →ₙ* ℂ} (hχ : IsExponential χ) {F : S → ℂ}
     (hF : ∀ x y : S, F (x * y) = F x * χ y + χ x * F y) :
     ∃ A ρ : S → ℂ, IsEbanksExtension χ A ρ ∧ F = ebanksPsi χ A ρ := by
-  let A : S → ℂ := fun x ↦ F x / χ x
-  let ρ : S → ℂ := F
-  have hA_add : IsAddHomOn (nullSpace χ)ᶜ A := by
-    intro x hx y hy
-    have hχx : χ x ≠ 0 := hx
-    have hχy : χ y ≠ 0 := hy
-    dsimp [A]
-    rw [hF x y, map_mul]
-    field_simp [hχx, hχy]
-  have hF_sq : ∀ z ∈ mulSq (nullSpace χ), F z = 0 := by
-    rintro _ ⟨a, ha, b, hb, rfl⟩
-    rw [hF a b, ha, hb, mul_zero, zero_mul, add_zero]
-  have hF_diff : ∀ x ∈ nullSpace χ \ ebanksPrimeSet χ, F x = 0 := by
-    intro x hx
-    by_cases hsq : x ∈ mulSq (nullSpace χ)
-    · exact hF_sq x hsq
-    · have hnotall : ¬ ∀ u ∈ (nullSpace χ)ᶜ, ∀ v ∈ (nullSpace χ)ᶜ,
-          u * x ∈ nullSpace χ \ mulSq (nullSpace χ) ∧
-          x * v ∈ nullSpace χ \ mulSq (nullSpace χ) ∧
-          u * x * v ∈ nullSpace χ \ mulSq (nullSpace χ) :=
-        fun hall ↦ hx.2 ⟨⟨hx.1, hsq⟩, hall⟩
-      push Not at hnotall
-      obtain ⟨u, hu, v, hv, hfail⟩ := hnotall
-      have hux_null : u * x ∈ nullSpace χ := mul_mem_nullSpace_left χ u hx.1
-      have hxv_null : x * v ∈ nullSpace χ := mul_mem_nullSpace_right χ hx.1 v
-      have huxv_null : u * x * v ∈ nullSpace χ := mul_mem_nullSpace_right χ hux_null v
-      by_cases h1 : u * x ∈ mulSq (nullSpace χ)
-      · have h0 := hF_sq (u * x) h1
-        rw [hF u x, hx.1, mul_zero, zero_add, mul_eq_zero] at h0
-        exact h0.resolve_left hu
-      · by_cases h2 : x * v ∈ mulSq (nullSpace χ)
-        · have h0 := hF_sq (x * v) h2
-          rw [hF x v, hx.1, zero_mul, add_zero, mul_eq_zero] at h0
-          exact h0.resolve_right hv
-        · have h3 : u * x * v ∈ mulSq (nullSpace χ) := by
-            by_contra h3
-            exact hfail ⟨hux_null, h1⟩ ⟨hxv_null, h2⟩ ⟨huxv_null, h3⟩
-          have h0 := hF_sq (u * x * v) h3
-          rw [hF (u * x) v, hF u x, map_mul, hx.1] at h0
-          simp only [mul_zero, zero_mul, add_zero] at h0
-          have hmul : (χ u * χ v) * F x = 0 := by linear_combination h0
-          exact (mul_eq_zero.mp hmul).resolve_left (mul_ne_zero hu hv)
-  refine ⟨A, ρ, ⟨hχ, hA_add, ?_, ?_⟩, ?_⟩
-  · intro x hx y hy
-    refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
-    · dsimp [ρ]
-      rw [hF x y, hF_diff x hx, hx.1, zero_mul, zero_mul, add_zero]
-    · dsimp [ρ]
-      rw [hF y x, hF_diff x hx, hx.1, mul_zero, mul_zero, add_zero]
-  · intro x hx y hy
-    have hx0 : χ x = 0 := ebanksPrimeSet_subset_nullSpace χ hx
-    refine ⟨?_, ?_⟩
-    · dsimp [ρ]
-      rw [hF x y, hx0, zero_mul, add_zero]
-    · dsimp [ρ]
-      rw [hF y x, hx0, mul_zero, zero_add]
-  · ext x
-    by_cases hx : x ∈ nullSpace χ
-    · by_cases hpx : x ∈ ebanksPrimeSet χ
-      · rw [ebanksPsi_of_mem_ebanksPrimeSet hpx]
-      · rw [ebanksPsi_of_mem_nullSpace_diff ⟨hx, hpx⟩, hF_diff x ⟨hx, hpx⟩]
-    · rw [ebanksPsi_of_not_mem_nullSpace hx]
-      dsimp [A]
-      exact (div_mul_cancel₀ (F x) hx).symm
+  classical
+  obtain ⟨A₀, ρ₀, hA₀, hρ₀, hII₀, rfl⟩ := MulHom.exists_idealLayerExt_of_mul_eq_add_mul
+    (χ := χ) (f := F) (fun x y ↦ by rw [hF x y, mul_comm (χ x)])
+  let A : S → ℂ := fun x ↦ if hx : x ∈ χ.nonNullSubsemigroup then A₀ ⟨x, hx⟩ else 0
+  let ρ : S → ℂ := fun x ↦ if hx : x ∈ χ.primeLayer then ρ₀ ⟨x, hx⟩ else 0
+  have hA_val : ∀ u : ↥χ.nonNullSubsemigroup, A u.val = A₀ u := fun u ↦ by
+    have hu : u.val ∈ χ.nonNullSubsemigroup := u.property
+    dsimp only [A]; split_ifs; rfl
+  have hρ_val : ∀ {x : S} (hx : x ∈ χ.primeLayer), ρ x = ρ₀ ⟨x, hx⟩ := fun hx ↦ by
+    dsimp only [ρ]; split_ifs; rfl
+  have hext : χ.idealLayerExt A₀ ρ₀ = ebanksPsi χ A ρ := by
+    ext x
+    by_cases hx : x ∈ χ.nonNullSubsemigroup
+    · rw [MulHom.idealLayerExt_of_mem_nonNull _ _ _ hx, ebanksPsi_of_not_mem_nullSpace hx,
+        hA_val ⟨x, hx⟩, mul_comm]
+    · have hx_null : x ∈ nullSpace χ := by simpa [nullSpace] using hx
+      by_cases hp : x ∈ χ.primeLayer
+      · rw [MulHom.idealLayerExt_of_mem_primeLayer _ _ _ hp, ebanksPsi_of_mem_ebanksPrimeSet hp,
+          hρ_val hp]
+      · simp only [MulHom.idealLayerExt_of_mem_nullIdeal_diff_primeLayer _ _ _ ⟨hx_null, hp⟩,
+          ebanksPsi_of_mem_nullSpace_diff ⟨hx_null, hp⟩]
+  refine ⟨A, ρ, ⟨hχ, (χ.isAdditiveOn_compl_nullIdeal_iff A).mpr fun u v ↦ ?_,
+    fun x hx y hy ↦ ⟨fun hxy ↦ ?_, fun hyx ↦ ?_⟩,
+    fun x hx y hy ↦ ⟨?_, ?_⟩⟩, hext⟩
+  · dsimp only; rw [hA_val (u * v), hA_val u, hA_val v]; exact hA₀ u v
+  · rw [hρ_val hxy]; exact (hII₀ x hx y hy).1 hxy
+  · rw [hρ_val hyx]; exact (hII₀ x hx y hy).2 hyx
+  · rw [hρ_val (χ.mul_right_mem_primeLayer hx hy), hρ_val hx]
+    exact (hρ₀ ⟨x, hx⟩ ⟨y, hy⟩ ⟨y, hy⟩).2.1
+  · rw [hρ_val (χ.mul_left_mem_primeLayer hx hy), hρ_val hx,
+      (hρ₀ ⟨x, hx⟩ ⟨y, hy⟩ ⟨y, hy⟩).1, mul_comm]
 
 /-- **Ebanks's Sine Subtraction Law on Semigroups** (Ebanks 2023, Theorem 4.2):
 Let `S` be a semigroup, `σ : S ≃* S` an involutive automorphism, and `F, G : S → ℂ` linearly

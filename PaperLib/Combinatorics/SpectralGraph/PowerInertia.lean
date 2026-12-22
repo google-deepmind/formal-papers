@@ -2,13 +2,14 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.DistancePower
 public import PaperLib.Combinatorics.SimpleGraph.Spectrum
-public import PaperLib.Combinatorics.SpectralGraph.FourCycleTrace
+public import PaperLib.Combinatorics.SpectralGraph.PartiallyWalkRegular
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 import PaperLib.Analysis.Matrix.HermitianSpectralCount
 import PaperLib.Combinatorics.GraphImmersion.Clique
 import PaperLib.Combinatorics.SimpleGraph.GraphBurning
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
@@ -17,7 +18,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 This module develops the foundational spectral and combinatorial machinery for distance powers of
 finite simple graphs on top of `PaperLib.Combinatorics.SimpleGraph.DistancePower`,
 `PaperLib.Combinatorics.SimpleGraph.Spectrum`,
-`PaperLib.Combinatorics.SpectralGraph.FourCycleTrace`,
+`PaperLib.Combinatorics.SpectralGraph.PartiallyWalkRegular`,
+`TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`,
 `PaperLib.Analysis.Matrix.HermitianSpectralCount`, and
 `PaperLib.Combinatorics.GraphImmersion.Clique`:
 
@@ -28,29 +30,31 @@ finite simple graphs on top of `PaperLib.Combinatorics.SimpleGraph.DistancePower
    `ceilDiv_distIndepNum_le_toNat_distChromaticNum`,
    `card_div_distIndepNum_le_toNat_distChromaticNum`).
 2. **Elementary adjacency-power diagonal identities**: diagonal entries of $(A_G)^0$, $A_G$,
-   and (reusing `SimpleGraph.adjMatrix_sq_apply_self` from `FourCycleTrace`) $(A_G)^2$, the local
+   and (reusing `SimpleGraph.adjMatrix_sq_apply` from `TauCeti`) $(A_G)^2$, the local
    triangle finset `SimpleGraph.trianglesAt`, the length-$3$ closed-walk identity
    $((A_G)^3)_{vv} = 2 \cdot |G.\mathrm{trianglesAt}\;v|$, and the polynomial trace identity
-   $\mathrm{tr}(p(A_G)) = \sum_i p(\lambda_i(G))$.
-3. **`k`-partially walk-regular graphs**: `SimpleGraph.IsPartiallyWalkRegular` requiring
-   $((A_G)^l)_{uu} = ((A_G)^l)_{vv}$ for all $l \le k$ and $u, v \in V$, closed-walk
-   cardinality equivalence, universal $0$- and $1$-partial walk-regularity, $2$-partial
-   walk-regularity for regular graphs, isomorphism invariance, vertex-transitivity sufficiency,
-   and the constant-diagonal spectral average formula for polynomials of degree at most $k$.
+   $\mathrm{tr}(p(A_G)) = \sum_i p(\lambda_i(G))$ (delegated to
+   `SimpleGraph.aeval_adjMatrix_trace_eq_sum_eval_adjEigenvalues`).
+3. **`k`-partially walk-regular graphs**: `SimpleGraph.IsPartiallyWalkRegular` delegates directly to
+   the canonical `SimpleGraph.IsWalkRegularUpTo` from
+   `PaperLib.Combinatorics.SpectralGraph.PartiallyWalkRegular`, preserving the adjacency-power
+   diagonal constancy, closed-walk cardinality equivalence, universal $0$- and $1$-partial
+   walk-regularity, $2$-partial walk-regularity for regular graphs, isomorphism invariance,
+   vertex-transitivity sufficiency, and constant-diagonal spectral average formulas.
 4. **Extremal polynomial diagonal bounds**: `SimpleGraph.diagMin` ($w(p)$) and
    `SimpleGraph.diagMax` ($W(p)$), attainment by vertices, and collapse to the spectral average for
-   $k$-partially walk-regular graphs.
+   $k$-partially walk-regular graphs (`SimpleGraph.IsWalkRegularUpTo` and
+   `SimpleGraph.IsPartiallyWalkRegular`).
 5. **Abiad–Coutinho–Fiol (2019) polynomial inertia-type bounds**:
    `SimpleGraph.distIndepNum_le_inertia_poly` bounding $\alpha_k(G)$ by
    $\min\{|\{i : w(p) \le p(\lambda_i)\}|, |\{i : p(\lambda_i) \le W(p)\}|\}$ for every real
-   polynomial $p$ of degree at most $k$, its specialization
+   polynomial $p$ of degree at most $k$, its specializations
+   `SimpleGraph.IsWalkRegularUpTo.distIndepNum_le_inertia_poly` and
    `SimpleGraph.IsPartiallyWalkRegular.distIndepNum_le_inertia_poly`, and the induced first lower
-   bounds on $\chi_k(G)$ (`SimpleGraph.card_le_inertia_poly_mul_toNat_distChromaticNum`,
-   `SimpleGraph.le_distChromaticNum_of_inertia_poly`).
+   bounds on $\chi_k(G)$.
 6. **Concrete `[Nontrivial]` witnesses and separations**: exact computations and sharpness
    witnesses on `cycleGraph 4` ($C_4$), `pathGraph 4` ($P_4$), `completeGraph (Fin 3)` ($K_3$),
-   and separation between `pathGraph 3` ($P_3$) and `cycleGraph 4` ($C_4$) for
-   `SimpleGraph.IsPartiallyWalkRegular`.
+   and separation between `pathGraph 3` ($P_3$) and `cycleGraph 4` ($C_4$).
 
 ## Main declarations
 
@@ -70,6 +74,7 @@ finite simple graphs on top of `PaperLib.Combinatorics.SimpleGraph.DistancePower
   `SimpleGraph.mem_trianglesAt_iff_exists`, `SimpleGraph.adjMatrix_cube_apply_self`,
   `SimpleGraph.trace_aeval_adjMatrix_eq_sum_eval_adjEigenvalues`.
 * **`k`-partially walk-regular graphs**: `SimpleGraph.IsPartiallyWalkRegular`,
+  `SimpleGraph.isPartiallyWalkRegular_iff_isWalkRegularUpTo`,
   `SimpleGraph.isPartiallyWalkRegular_def`, `SimpleGraph.isPartiallyWalkRegular_iff_card_walk`,
   `SimpleGraph.IsPartiallyWalkRegular.anti`, `SimpleGraph.isPartiallyWalkRegular_zero`,
   `SimpleGraph.isPartiallyWalkRegular_one`,
@@ -81,17 +86,25 @@ finite simple graphs on top of `PaperLib.Combinatorics.SimpleGraph.DistancePower
 * **Diagonal extrema**: `SimpleGraph.diagMin`, `SimpleGraph.diagMax`, `SimpleGraph.diagMin_def`,
   `SimpleGraph.diagMax_def`, `SimpleGraph.diagMin_le`, `SimpleGraph.le_diagMax`,
   `SimpleGraph.diagMin_le_diagMax`, `SimpleGraph.exists_eq_diagMin`,
-  `SimpleGraph.exists_eq_diagMax`, `SimpleGraph.IsPartiallyWalkRegular.diagMin_eq_apply`,
+  `SimpleGraph.exists_eq_diagMax`, `SimpleGraph.IsWalkRegularUpTo.diagMin_eq_apply`,
+  `SimpleGraph.IsWalkRegularUpTo.diagMax_eq_apply`,
+  `SimpleGraph.IsWalkRegularUpTo.diagMin_eq_diagMax`,
+  `SimpleGraph.IsWalkRegularUpTo.diagMin_eq_sum_eval_div`,
+  `SimpleGraph.IsWalkRegularUpTo.diagMax_eq_sum_eval_div`,
+  `SimpleGraph.IsPartiallyWalkRegular.diagMin_eq_apply`,
   `SimpleGraph.IsPartiallyWalkRegular.diagMax_eq_apply`,
   `SimpleGraph.IsPartiallyWalkRegular.diagMin_eq_diagMax`,
   `SimpleGraph.IsPartiallyWalkRegular.diagMin_eq_sum_eval_div`,
   `SimpleGraph.IsPartiallyWalkRegular.diagMax_eq_sum_eval_div`.
 * **Abiad–Coutinho–Fiol (2019) inertia-type bounds**:
   `SimpleGraph.distIndepNum_le_inertia_poly`, `SimpleGraph.inertia_poly_pos`,
+  `SimpleGraph.IsWalkRegularUpTo.distIndepNum_le_inertia_poly`,
   `SimpleGraph.IsPartiallyWalkRegular.distIndepNum_le_inertia_poly`,
   `SimpleGraph.card_le_inertia_poly_mul_toNat_distChromaticNum`,
   `SimpleGraph.le_distChromaticNum_of_inertia_poly`,
   `SimpleGraph.ceilDiv_inertia_poly_le_toNat_distChromaticNum`,
+  `SimpleGraph.IsWalkRegularUpTo.card_le_inertia_poly_mul_toNat_distChromaticNum`,
+  `SimpleGraph.IsWalkRegularUpTo.le_distChromaticNum_of_inertia_poly`,
   `SimpleGraph.IsPartiallyWalkRegular.card_le_inertia_poly_mul_toNat_distChromaticNum`,
   `SimpleGraph.IsPartiallyWalkRegular.le_distChromaticNum_of_inertia_poly`.
 * **Concrete witnesses**: `SimpleGraph.isPartiallyWalkRegular_cycleGraph`,
@@ -115,9 +128,15 @@ finite simple graphs on top of `PaperLib.Combinatorics.SimpleGraph.DistancePower
   `SimpleGraph.not_isPartiallyWalkRegular_pathGraph_three_two`,
   `SimpleGraph.card_trianglesAt_pathGraph_three`,
   `SimpleGraph.adjMatrix_cube_apply_self_pathGraph_three`.
+
+## References
+
+* Aida Abiad, Stan van Hoesel, Valentin Michaux, *Optimization and complexity of inertia-type
+  bounds on the independence and chromatic numbers of graph powers*, arXiv:2605.00524 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Finset Matrix Polynomial
 
@@ -131,7 +150,7 @@ variable {V W : Type*}
 
 /-- The distance-$k$ chromatic number $\chi_k(G)$ of a simple graph $G$, defined as the
 chromatic number of its $k$-th distance power $G^{(k)}$. -/
-noncomputable def distChromaticNum (G : SimpleGraph V) (k : ℕ) : ℕ∞ :=
+@[expose] noncomputable def distChromaticNum (G : SimpleGraph V) (k : ℕ) : ℕ∞ :=
   (G.graphPower k).chromaticNumber
 
 /-- Definitional unfolding of `SimpleGraph.distChromaticNum`. -/
@@ -256,7 +275,7 @@ theorem adjMatrix_apply_self {R : Type*} [Zero R] [One R] (G : SimpleGraph V)
 
 /-- The finset of $2$-element subsets $\{u, w\} \subseteq N_G(v)$ whose vertices are adjacent in
 $G$, representing the triangles of $G$ containing $v$. -/
-def trianglesAt (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj] (v : V)
+@[expose] def trianglesAt (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj] (v : V)
     [Fintype (G.neighborSet v)] : Finset (Finset V) :=
   ((G.neighborFinset v).powersetCard 2).filter fun s : Finset V ↦
     ∀ u ∈ s, ∀ w ∈ s, u ≠ w → G.Adj u w
@@ -370,19 +389,8 @@ $\mathrm{tr}(p(A_G)) = \sum_i p(\lambda_i(G))$. -/
 theorem trace_aeval_adjMatrix_eq_sum_eval_adjEigenvalues [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (p : ℝ[X]) :
     (Polynomial.aeval (G.adjMatrix ℝ) p).trace =
-      ∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i) := by
-  have hA := G.isHermitian_adjMatrix_real
-  rw [hA.aeval_eq_conj_diagonal p, Matrix.trace_mul_cycle]
-  have hunit : (hA.eigenvectorUnitary : Matrix V V ℝ)ᴴ *
-      (hA.eigenvectorUnitary : Matrix V V ℝ) = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using Unitary.coe_star_mul_self hA.eigenvectorUnitary
-  rw [hunit, Matrix.one_mul, Matrix.trace_diagonal]
-  simp only [RCLike.ofReal_real_eq_id, id_eq]
-  let e : V ≃ Fin (Fintype.card V) := (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
-  rw [← Fintype.sum_equiv e (fun v ↦ p.eval (hA.eigenvalues v))
-    (fun i ↦ p.eval (G.adjEigenvalues i))]
-  intro v
-  simp only [e, adjEigenvalues_def, Matrix.IsHermitian.eigenvalues]
+      ∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i) :=
+  G.aeval_adjMatrix_trace_eq_sum_eval_adjEigenvalues p
 
 end DiagonalIdentities
 
@@ -394,17 +402,26 @@ variable {V W : Type*}
 
 /-- A finite simple graph $G$ is *$k$-partially walk-regular* if for every $l \le k$, all vertices
 have the same diagonal entry $((A_G)^l)_{uu}$, i.e., the same number of closed walks of length $l$.
--/
-def IsPartiallyWalkRegular [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+This delegates to the canonical `SimpleGraph.IsWalkRegularUpTo`. -/
+@[expose] def IsPartiallyWalkRegular [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (k : ℕ) : Prop :=
-  ∀ l ≤ k, ∀ u v : V, ((G.adjMatrix ℝ) ^ l) u u = ((G.adjMatrix ℝ) ^ l) v v
+  let _ := ‹DecidableEq V›
+  let _ := ‹DecidableRel G.Adj›
+  G.IsWalkRegularUpTo k
+
+/-- Equivalence between `SimpleGraph.IsPartiallyWalkRegular` and the canonical
+`SimpleGraph.IsWalkRegularUpTo`. -/
+theorem isPartiallyWalkRegular_iff_isWalkRegularUpTo [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℕ) :
+    G.IsPartiallyWalkRegular k ↔ G.IsWalkRegularUpTo k :=
+  Iff.rfl
 
 /-- Definitional characterization of `SimpleGraph.IsPartiallyWalkRegular`. -/
 theorem isPartiallyWalkRegular_def [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (k : ℕ) :
     G.IsPartiallyWalkRegular k ↔
       ∀ l ≤ k, ∀ u v : V, ((G.adjMatrix ℝ) ^ l) u u = ((G.adjMatrix ℝ) ^ l) v v :=
-  Iff.rfl
+  G.isWalkRegularUpTo_iff_adjMatrix_real_pow_diag_eq k
 
 /-- Closed-walk cardinality characterization of `SimpleGraph.IsPartiallyWalkRegular`. -/
 theorem isPartiallyWalkRegular_iff_card_walk [Fintype V] [DecidableEq V]
@@ -423,36 +440,27 @@ theorem isPartiallyWalkRegular_iff_card_walk [Fintype V] [DecidableEq V]
 theorem IsPartiallyWalkRegular.anti [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) (h : G.IsPartiallyWalkRegular k₂) :
     G.IsPartiallyWalkRegular k₁ :=
-  fun l hl u v ↦ h l (hl.trans hk) u v
+  IsWalkRegularUpTo.mono h hk
 
 /-- Every finite simple graph is $0$-partially walk-regular. -/
 @[simp]
 theorem isPartiallyWalkRegular_zero [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] :
-    G.IsPartiallyWalkRegular 0 := by
-  intro l hl u v
-  obtain rfl : l = 0 := Nat.le_zero.mp hl
-  rw [G.adjMatrix_pow_zero_apply_self u, G.adjMatrix_pow_zero_apply_self v]
+    G.IsPartiallyWalkRegular 0 :=
+  isWalkRegularUpTo_zero G
 
 /-- Every finite simple graph is $1$-partially walk-regular. -/
 @[simp]
 theorem isPartiallyWalkRegular_one [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] :
-    G.IsPartiallyWalkRegular 1 := by
-  intro l hl u v
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hl with rfl | rfl
-  · rw [G.adjMatrix_pow_zero_apply_self u, G.adjMatrix_pow_zero_apply_self v]
-  · rw [pow_one, G.adjMatrix_apply_self u, G.adjMatrix_apply_self v]
+    G.IsPartiallyWalkRegular 1 :=
+  isWalkRegularUpTo_one G
 
 /-- Every finite regular simple graph is $2$-partially walk-regular. -/
 theorem IsRegularOfDegree.isPartiallyWalkRegular_two [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hreg : G.IsRegularOfDegree d) :
-    G.IsPartiallyWalkRegular 2 := by
-  intro l hl u v
-  have hcases : l ≤ 1 ∨ l = 2 := by omega
-  rcases hcases with h1 | rfl
-  · exact G.isPartiallyWalkRegular_one l h1 u v
-  · rw [G.adjMatrix_sq_apply_self u, G.adjMatrix_sq_apply_self v, hreg u, hreg v]
+    G.IsPartiallyWalkRegular 2 :=
+  hreg.isWalkRegularUpTo_two
 
 /-- Graph isomorphisms preserve entries of adjacency matrix powers over any semiring. -/
 theorem Iso.adjMatrix_pow_apply {R : Type*} [Semiring R] [Fintype V] [DecidableEq V]
@@ -486,47 +494,23 @@ theorem Iso.adjMatrix_pow_apply {R : Type*} [Semiring R] [Fintype V] [DecidableE
 theorem Iso.isPartiallyWalkRegular_iff [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
     (e : G ≃g H) (k : ℕ) :
-    G.IsPartiallyWalkRegular k ↔ H.IsPartiallyWalkRegular k := by
-  simp only [isPartiallyWalkRegular_def]
-  constructor
-  · intro h l hl u' v'
-    rw [← e.apply_symm_apply u', ← e.apply_symm_apply v', ← e.adjMatrix_pow_apply,
-      ← e.adjMatrix_pow_apply]
-    exact h l hl (e.symm u') (e.symm v')
-  · intro h l hl u v
-    rw [e.adjMatrix_pow_apply, e.adjMatrix_pow_apply]
-    exact h l hl (e u) (e v)
+    G.IsPartiallyWalkRegular k ↔ H.IsPartiallyWalkRegular k :=
+  e.isWalkRegularUpTo_iff k
 
 /-- Every finite vertex-transitive simple graph is $k$-partially walk-regular for every $k$. -/
 theorem isPartiallyWalkRegular_of_forall_exists_iso [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (htrans : ∀ u v : V, ∃ e : G ≃g G, e u = v) (k : ℕ) :
-    G.IsPartiallyWalkRegular k := by
-  intro l _ u v
-  obtain ⟨e, he⟩ := htrans u v
-  rw [e.adjMatrix_pow_apply (R := ℝ) l u u, he]
-
-private lemma aeval_adjMatrix_apply {F : Type*} [CommSemiring F] [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (p : F[X]) (u v : V) :
-    (Polynomial.aeval (G.adjMatrix F) p) u v =
-      ∑ l ∈ Finset.range (p.natDegree + 1), p.coeff l * ((G.adjMatrix F) ^ l) u v := by
-  conv_lhs => rw [p.as_sum_range_C_mul_X_pow]
-  rw [map_sum, Matrix.sum_apply]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X,
-    Algebra.algebraMap_eq_smul_one, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply,
-    smul_eq_mul]
+    G.IsPartiallyWalkRegular k :=
+  isWalkRegularUpTo_of_forall_exists_aut htrans k
 
 /-- For a $k$-partially walk-regular graph $G$ and a polynomial $p$ of degree at most $k$, the
 diagonal entries of $p(A_G)$ are constant across all vertices. -/
 theorem IsPartiallyWalkRegular.aeval_apply_diag_eq [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (hG : G.IsPartiallyWalkRegular k)
     {p : ℝ[X]} (hp : p.natDegree ≤ k) (u v : V) :
-    (Polynomial.aeval (G.adjMatrix ℝ) p) u u = (Polynomial.aeval (G.adjMatrix ℝ) p) v v := by
-  rw [aeval_adjMatrix_apply, aeval_adjMatrix_apply]
-  refine Finset.sum_congr rfl fun l hl ↦ ?_
-  have hlk : l ≤ k := (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)).trans hp
-  rw [hG l hlk u v]
+    (Polynomial.aeval (G.adjMatrix ℝ) p) u u = (Polynomial.aeval (G.adjMatrix ℝ) p) v v :=
+  IsWalkRegularUpTo.aeval_adjMatrix_diag_eq hG hp u v
 
 /-- Constant-diagonal spectral formula: for a nonempty $k$-partially walk-regular graph $G$ and a
 real polynomial $p$ of degree at most $k$, every diagonal entry of $p(A_G)$ equals the spectral
@@ -535,16 +519,8 @@ theorem IsPartiallyWalkRegular.aeval_apply_diag_eq_sum_eval_div [Fintype V] [Dec
     [Nonempty V] {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
     (hG : G.IsPartiallyWalkRegular k) {p : ℝ[X]} (hp : p.natDegree ≤ k) (u : V) :
     (Polynomial.aeval (G.adjMatrix ℝ) p) u u =
-      (∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i)) / (Fintype.card V : ℝ) := by
-  have htr : (Polynomial.aeval (G.adjMatrix ℝ) p).trace =
-      (Fintype.card V : ℝ) * (Polynomial.aeval (G.adjMatrix ℝ) p) u u := by
-    simp only [Matrix.trace, Matrix.diag_apply]
-    have hdiag : ∀ v ∈ Finset.univ,
-        (Polynomial.aeval (G.adjMatrix ℝ) p) v v = (Polynomial.aeval (G.adjMatrix ℝ) p) u u :=
-      fun v _ ↦ hG.aeval_apply_diag_eq hp v u
-    rw [Finset.sum_congr rfl hdiag, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  have hpos : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  rw [eq_div_iff hpos, mul_comm, ← htr, G.trace_aeval_adjMatrix_eq_sum_eval_adjEigenvalues p]
+      (∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i)) / (Fintype.card V : ℝ) :=
+  IsWalkRegularUpTo.aeval_adjMatrix_diag_eq_sum_adjEigenvalues_div hG hp u
 
 end PartiallyWalkRegular
 
@@ -556,13 +532,13 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- The minimum diagonal entry $w(p) = \min_{u \in V} p(A_G)_{uu}$ of $p(A_G)$ on a nonempty
 finite graph. -/
-noncomputable def diagMin (G : SimpleGraph V) [DecidableRel G.Adj] [Nonempty V]
+@[expose] noncomputable def diagMin (G : SimpleGraph V) [DecidableRel G.Adj] [Nonempty V]
     (p : ℝ[X]) : ℝ :=
   Finset.univ.inf' Finset.univ_nonempty fun u ↦ (Polynomial.aeval (G.adjMatrix ℝ) p) u u
 
 /-- The maximum diagonal entry $W(p) = \max_{u \in V} p(A_G)_{uu}$ of $p(A_G)$ on a nonempty
 finite graph. -/
-noncomputable def diagMax (G : SimpleGraph V) [DecidableRel G.Adj] [Nonempty V]
+@[expose] noncomputable def diagMax (G : SimpleGraph V) [DecidableRel G.Adj] [Nonempty V]
     (p : ℝ[X]) : ℝ :=
   Finset.univ.sup' Finset.univ_nonempty fun u ↦ (Polynomial.aeval (G.adjMatrix ℝ) p) u u
 
@@ -642,31 +618,73 @@ theorem diagMax_C (G : SimpleGraph V) [DecidableRel G.Adj] [Nonempty V] (c : ℝ
   obtain ⟨u⟩ := ‹Nonempty V›
   simpa [Algebra.algebraMap_eq_smul_one] using G.le_diagMax (Polynomial.C c) u
 
+/-- Under `G.IsWalkRegularUpTo k` and `p.natDegree ≤ k`, `G.diagMin p` equals every diagonal
+entry of `p(A_G)`. -/
+theorem IsWalkRegularUpTo.diagMin_eq_apply [Nonempty V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsWalkRegularUpTo k) {p : ℝ[X]}
+    (hp : p.natDegree ≤ k) (u : V) :
+    G.diagMin p = (Polynomial.aeval (G.adjMatrix ℝ) p) u u := by
+  refine le_antisymm (G.diagMin_le p u) (le_diagMin_iff.mpr fun v ↦ ?_)
+  rw [hG.aeval_adjMatrix_diag_eq hp u v]
+
+/-- Under `G.IsWalkRegularUpTo k` and `p.natDegree ≤ k`, `G.diagMax p` equals every diagonal
+entry of `p(A_G)`. -/
+theorem IsWalkRegularUpTo.diagMax_eq_apply [Nonempty V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsWalkRegularUpTo k) {p : ℝ[X]}
+    (hp : p.natDegree ≤ k) (u : V) :
+    G.diagMax p = (Polynomial.aeval (G.adjMatrix ℝ) p) u u := by
+  refine le_antisymm (diagMax_le_iff.mpr fun v ↦ ?_) (G.le_diagMax p u)
+  rw [hG.aeval_adjMatrix_diag_eq hp v u]
+
+/-- Under `G.IsWalkRegularUpTo k` and `p.natDegree ≤ k`, `G.diagMin p = G.diagMax p`. -/
+theorem IsWalkRegularUpTo.diagMin_eq_diagMax [Nonempty V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsWalkRegularUpTo k) {p : ℝ[X]}
+    (hp : p.natDegree ≤ k) :
+    G.diagMin p = G.diagMax p := by
+  obtain ⟨u⟩ := ‹Nonempty V›
+  rw [hG.diagMin_eq_apply hp u, hG.diagMax_eq_apply hp u]
+
+/-- Under `G.IsWalkRegularUpTo k` and `p.natDegree ≤ k`, `G.diagMin p` equals the spectral
+average `(∑ i, p.eval (G.adjEigenvalues i)) / Fintype.card V`. -/
+theorem IsWalkRegularUpTo.diagMin_eq_sum_eval_div [Nonempty V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsWalkRegularUpTo k) {p : ℝ[X]}
+    (hp : p.natDegree ≤ k) :
+    G.diagMin p =
+      (∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i)) / (Fintype.card V : ℝ) := by
+  obtain ⟨u⟩ := ‹Nonempty V›
+  rw [hG.diagMin_eq_apply hp u, hG.aeval_adjMatrix_diag_eq_sum_adjEigenvalues_div hp u]
+
+/-- Under `G.IsWalkRegularUpTo k` and `p.natDegree ≤ k`, `G.diagMax p` equals the spectral
+average `(∑ i, p.eval (G.adjEigenvalues i)) / Fintype.card V`. -/
+theorem IsWalkRegularUpTo.diagMax_eq_sum_eval_div [Nonempty V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsWalkRegularUpTo k) {p : ℝ[X]}
+    (hp : p.natDegree ≤ k) :
+    G.diagMax p =
+      (∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i)) / (Fintype.card V : ℝ) := by
+  rw [← hG.diagMin_eq_diagMax hp, hG.diagMin_eq_sum_eval_div hp]
+
 /-- Under $k$-partial walk-regularity and $\deg p \le k$, `G.diagMin p` equals every diagonal
 entry of $p(A_G)$. -/
 theorem IsPartiallyWalkRegular.diagMin_eq_apply [Nonempty V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {k : ℕ} (hG : G.IsPartiallyWalkRegular k) {p : ℝ[X]}
     (hp : p.natDegree ≤ k) (u : V) :
-    G.diagMin p = (Polynomial.aeval (G.adjMatrix ℝ) p) u u := by
-  refine le_antisymm (G.diagMin_le p u) (le_diagMin_iff.mpr fun v ↦ ?_)
-  rw [hG.aeval_apply_diag_eq hp u v]
+    G.diagMin p = (Polynomial.aeval (G.adjMatrix ℝ) p) u u :=
+  IsWalkRegularUpTo.diagMin_eq_apply hG hp u
 
 /-- Under $k$-partial walk-regularity and $\deg p \le k$, `G.diagMax p` equals every diagonal
 entry of $p(A_G)$. -/
 theorem IsPartiallyWalkRegular.diagMax_eq_apply [Nonempty V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {k : ℕ} (hG : G.IsPartiallyWalkRegular k) {p : ℝ[X]}
     (hp : p.natDegree ≤ k) (u : V) :
-    G.diagMax p = (Polynomial.aeval (G.adjMatrix ℝ) p) u u := by
-  refine le_antisymm (diagMax_le_iff.mpr fun v ↦ ?_) (G.le_diagMax p u)
-  rw [hG.aeval_apply_diag_eq hp v u]
+    G.diagMax p = (Polynomial.aeval (G.adjMatrix ℝ) p) u u :=
+  IsWalkRegularUpTo.diagMax_eq_apply hG hp u
 
 /-- Under $k$-partial walk-regularity and $\deg p \le k$, `G.diagMin p = G.diagMax p`. -/
 theorem IsPartiallyWalkRegular.diagMin_eq_diagMax [Nonempty V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {k : ℕ} (hG : G.IsPartiallyWalkRegular k) {p : ℝ[X]}
     (hp : p.natDegree ≤ k) :
-    G.diagMin p = G.diagMax p := by
-  obtain ⟨u⟩ := ‹Nonempty V›
-  rw [hG.diagMin_eq_apply hp u, hG.diagMax_eq_apply hp u]
+    G.diagMin p = G.diagMax p :=
+  IsWalkRegularUpTo.diagMin_eq_diagMax hG hp
 
 /-- Under $k$-partial walk-regularity and $\deg p \le k$, `G.diagMin p` equals the spectral
 average $\frac{1}{|V|}\sum_i p(\lambda_i(G))$. -/
@@ -674,9 +692,8 @@ theorem IsPartiallyWalkRegular.diagMin_eq_sum_eval_div [Nonempty V] {G : SimpleG
     [DecidableRel G.Adj] {k : ℕ} (hG : G.IsPartiallyWalkRegular k) {p : ℝ[X]}
     (hp : p.natDegree ≤ k) :
     G.diagMin p =
-      (∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i)) / (Fintype.card V : ℝ) := by
-  obtain ⟨u⟩ := ‹Nonempty V›
-  rw [hG.diagMin_eq_apply hp u, hG.aeval_apply_diag_eq_sum_eval_div hp u]
+      (∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i)) / (Fintype.card V : ℝ) :=
+  IsWalkRegularUpTo.diagMin_eq_sum_eval_div hG hp
 
 /-- Under $k$-partial walk-regularity and $\deg p \le k$, `G.diagMax p` equals the spectral
 average $\frac{1}{|V|}\sum_i p(\lambda_i(G))$. -/
@@ -684,8 +701,8 @@ theorem IsPartiallyWalkRegular.diagMax_eq_sum_eval_div [Nonempty V] {G : SimpleG
     [DecidableRel G.Adj] {k : ℕ} (hG : G.IsPartiallyWalkRegular k) {p : ℝ[X]}
     (hp : p.natDegree ≤ k) :
     G.diagMax p =
-      (∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i)) / (Fintype.card V : ℝ) := by
-  rw [← hG.diagMin_eq_diagMax hp, hG.diagMin_eq_sum_eval_div hp]
+      (∑ i : Fin (Fintype.card V), p.eval (G.adjEigenvalues i)) / (Fintype.card V : ℝ) :=
+  IsWalkRegularUpTo.diagMax_eq_sum_eval_div hG hp
 
 end DiagonalExtrema
 
@@ -699,16 +716,16 @@ private lemma card_eigenvalues_aeval_ge_eq (G : SimpleGraph V) [DecidableRel G.A
     (p : ℝ[X]) (c : ℝ) :
     #{v : V | c ≤ (G.isHermitian_adjMatrix_real.aeval p).eigenvalues v} =
       #{i : Fin (Fintype.card V) | c ≤ p.eval (G.adjEigenvalues i)} := by
-  rw [G.isHermitian_adjMatrix_real.card_eigenvalues_aeval_ge p c,
-    G.isHermitian_adjMatrix_real.card_eigenvalues_eq_card_eigenvalues₀ (P := fun x ↦ c ≤ p.eval x)]
+  rw [G.isHermitian_adjMatrix_real.card_eigenvalues_aeval_ge p c, ← Fintype.card_subtype,
+    G.isHermitian_adjMatrix_real.card_eigenvalues_eq_card_eigenvalues₀ (p := fun x ↦ c ≤ p.eval x)]
   simp only [adjEigenvalues_def]
 
 private lemma card_eigenvalues_aeval_le_eq (G : SimpleGraph V) [DecidableRel G.Adj]
     (p : ℝ[X]) (c : ℝ) :
     #{v : V | (G.isHermitian_adjMatrix_real.aeval p).eigenvalues v ≤ c} =
       #{i : Fin (Fintype.card V) | p.eval (G.adjEigenvalues i) ≤ c} := by
-  rw [G.isHermitian_adjMatrix_real.card_eigenvalues_aeval_le p c,
-    G.isHermitian_adjMatrix_real.card_eigenvalues_eq_card_eigenvalues₀ (P := fun x ↦ p.eval x ≤ c)]
+  rw [G.isHermitian_adjMatrix_real.card_eigenvalues_aeval_le p c, ← Fintype.card_subtype,
+    G.isHermitian_adjMatrix_real.card_eigenvalues_eq_card_eigenvalues₀ (p := fun x ↦ p.eval x ≤ c)]
   simp only [adjEigenvalues_def]
 
 private lemma mem_diagonal_eigenvalues_iff {m : Type*} [Fintype m] [DecidableEq m]
@@ -744,23 +761,23 @@ theorem distIndepNum_le_inertia_poly [Nonempty V] (G : SimpleGraph V) [Decidable
   let f : ↥(s : Set V) ↪ V := Function.Embedding.subtype (· ∈ s)
   let B : Matrix ↥(s : Set V) ↥(s : Set V) ℝ := M.submatrix f f
   have hB : B.IsHermitian := hM.submatrix f
-  let d : ↥(s : Set V) → ℝ := fun u ↦ M u.1 u.1
+  let d : ↥(s : Set V) → ℝ := fun u ↦ M u.val u.val
   have hBd : B = Matrix.diagonal d := by
     ext u v
     by_cases huv : u = v
     · subst huv; simp [B, d, f]
-    · have hne : u.1 ≠ v.1 := Subtype.coe_ne_coe.mpr huv
-      have hlt : (k : ℕ∞) < G.edist u.1 v.1 :=
-        isDistIndepSet_iff.mp hs_indep u.2 v.2 hne
-      have hzero : M u.1 v.1 = 0 := aeval_adjMatrix_apply_eq_zero_of_lt_edist hp hlt
+    · have hne : u.val ≠ v.val := Subtype.coe_ne_coe.mpr huv
+      have hlt : (k : ℕ∞) < G.edist u.val v.val :=
+        isDistIndepSet_iff.mp hs_indep u.property v.property hne
+      have hzero : M u.val v.val = 0 := aeval_adjMatrix_apply_eq_zero_of_lt_edist hp hlt
       simp [B, f, huv, hzero]
   have hinter : Matrix.Interlaces hB hM := Matrix.Interlaces.submatrix hM f
   have hge_B : ∀ j : ↥(s : Set V), G.diagMin p ≤ hB.eigenvalues j := fun j ↦ by
     obtain ⟨u, hu⟩ := mem_diagonal_eigenvalues_iff hBd hB j
-    exact hu ▸ G.diagMin_le p u.1
+    exact hu ▸ G.diagMin_le p u.val
   have hle_B : ∀ j : ↥(s : Set V), hB.eigenvalues j ≤ G.diagMax p := fun j ↦ by
     obtain ⟨u, hu⟩ := mem_diagonal_eigenvalues_iff hBd hB j
-    exact hu ▸ G.le_diagMax p u.1
+    exact hu ▸ G.le_diagMax p u.val
   have hcard_ge : s.card ≤
       #{i : Fin (Fintype.card V) | G.diagMin p ≤ p.eval (G.adjEigenvalues i)} := by
     rw [← card_eigenvalues_aeval_ge_eq G p (G.diagMin p), ← Fintype.card_coe s]
@@ -779,9 +796,9 @@ theorem inertia_poly_pos [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] (
             #{i : Fin (Fintype.card V) | p.eval (G.adjEigenvalues i) ≤ G.diagMax p} :=
   lt_of_lt_of_le (G.distIndepNum_pos p.natDegree) (G.distIndepNum_le_inertia_poly le_rfl)
 
-/-- Inertia-type upper bound on $\alpha_k(G)$ specialized to $k$-partially walk-regular graphs. -/
-theorem IsPartiallyWalkRegular.distIndepNum_le_inertia_poly [Nonempty V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsPartiallyWalkRegular k) {p : ℝ[X]}
+/-- Inertia-type upper bound on $\alpha_k(G)$ specialized to `G.IsWalkRegularUpTo k`. -/
+theorem IsWalkRegularUpTo.distIndepNum_le_inertia_poly [Nonempty V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsWalkRegularUpTo k) {p : ℝ[X]}
     (hp : p.natDegree ≤ k) :
     G.distIndepNum k ≤
       min #{i : Fin (Fintype.card V) |
@@ -793,6 +810,20 @@ theorem IsPartiallyWalkRegular.distIndepNum_le_inertia_poly [Nonempty V] {G : Si
                 (Fintype.card V : ℝ)} := by
   have h := G.distIndepNum_le_inertia_poly hp
   rwa [hG.diagMin_eq_sum_eval_div hp, hG.diagMax_eq_sum_eval_div hp] at h
+
+/-- Inertia-type upper bound on $\alpha_k(G)$ specialized to $k$-partially walk-regular graphs. -/
+theorem IsPartiallyWalkRegular.distIndepNum_le_inertia_poly [Nonempty V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsPartiallyWalkRegular k) {p : ℝ[X]}
+    (hp : p.natDegree ≤ k) :
+    G.distIndepNum k ≤
+      min #{i : Fin (Fintype.card V) |
+            (∑ j : Fin (Fintype.card V), p.eval (G.adjEigenvalues j)) / (Fintype.card V : ℝ) ≤
+              p.eval (G.adjEigenvalues i)}
+          #{i : Fin (Fintype.card V) |
+            p.eval (G.adjEigenvalues i) ≤
+              (∑ j : Fin (Fintype.card V), p.eval (G.adjEigenvalues j)) /
+                (Fintype.card V : ℝ)} :=
+  IsWalkRegularUpTo.distIndepNum_le_inertia_poly hG hp
 
 /-- Multiplicative form of the first inertia-type lower bound on $\chi_k(G)$. -/
 theorem card_le_inertia_poly_mul_toNat_distChromaticNum [Nonempty V] (G : SimpleGraph V)
@@ -844,6 +875,40 @@ theorem le_distChromaticNum_of_inertia_poly [Nonempty V] (G : SimpleGraph V)
   exact_mod_cast (G.card_le_inertia_poly_mul_toNat_distChromaticNum hp).trans_eq
     (Nat.mul_comm _ _)
 
+/-- Multiplicative form of the first inertia-type lower bound on $\chi_k(G)$ for
+`G.IsWalkRegularUpTo k`. -/
+theorem IsWalkRegularUpTo.card_le_inertia_poly_mul_toNat_distChromaticNum [Nonempty V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (hG : G.IsWalkRegularUpTo k)
+    {p : ℝ[X]} (hp : p.natDegree ≤ k) :
+    Fintype.card V ≤
+      min #{i : Fin (Fintype.card V) |
+            (∑ j : Fin (Fintype.card V), p.eval (G.adjEigenvalues j)) / (Fintype.card V : ℝ) ≤
+              p.eval (G.adjEigenvalues i)}
+          #{i : Fin (Fintype.card V) |
+            p.eval (G.adjEigenvalues i) ≤
+              (∑ j : Fin (Fintype.card V), p.eval (G.adjEigenvalues j)) /
+                (Fintype.card V : ℝ)} *
+        (G.distChromaticNum k).toNat := by
+  have h := G.card_le_inertia_poly_mul_toNat_distChromaticNum hp
+  rwa [hG.diagMin_eq_sum_eval_div hp, hG.diagMax_eq_sum_eval_div hp] at h
+
+/-- Real division form of the first inertia-type lower bound on $\chi_k(G)$ for
+`G.IsWalkRegularUpTo k`. -/
+theorem IsWalkRegularUpTo.le_distChromaticNum_of_inertia_poly [Nonempty V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (hG : G.IsWalkRegularUpTo k)
+    {p : ℝ[X]} (hp : p.natDegree ≤ k) :
+    (Fintype.card V : ℝ) /
+      ((min #{i : Fin (Fintype.card V) |
+              (∑ j : Fin (Fintype.card V), p.eval (G.adjEigenvalues j)) / (Fintype.card V : ℝ) ≤
+                p.eval (G.adjEigenvalues i)}
+            #{i : Fin (Fintype.card V) |
+              p.eval (G.adjEigenvalues i) ≤
+                (∑ j : Fin (Fintype.card V), p.eval (G.adjEigenvalues j)) /
+                  (Fintype.card V : ℝ)} : ℕ) : ℝ) ≤
+      ((G.distChromaticNum k).toNat : ℝ) := by
+  have h := G.le_distChromaticNum_of_inertia_poly hp
+  rwa [hG.diagMin_eq_sum_eval_div hp, hG.diagMax_eq_sum_eval_div hp] at h
+
 /-- Multiplicative form of the first inertia-type lower bound on $\chi_k(G)$ for $k$-partially
 walk-regular graphs. -/
 theorem IsPartiallyWalkRegular.card_le_inertia_poly_mul_toNat_distChromaticNum [Nonempty V]
@@ -857,9 +922,8 @@ theorem IsPartiallyWalkRegular.card_le_inertia_poly_mul_toNat_distChromaticNum [
             p.eval (G.adjEigenvalues i) ≤
               (∑ j : Fin (Fintype.card V), p.eval (G.adjEigenvalues j)) /
                 (Fintype.card V : ℝ)} *
-        (G.distChromaticNum k).toNat := by
-  have h := G.card_le_inertia_poly_mul_toNat_distChromaticNum hp
-  rwa [hG.diagMin_eq_sum_eval_div hp, hG.diagMax_eq_sum_eval_div hp] at h
+        (G.distChromaticNum k).toNat :=
+  IsWalkRegularUpTo.card_le_inertia_poly_mul_toNat_distChromaticNum hG hp
 
 /-- Real division form of the first inertia-type lower bound on $\chi_k(G)$ for $k$-partially
 walk-regular graphs. -/
@@ -874,9 +938,8 @@ theorem IsPartiallyWalkRegular.le_distChromaticNum_of_inertia_poly [Nonempty V]
               p.eval (G.adjEigenvalues i) ≤
                 (∑ j : Fin (Fintype.card V), p.eval (G.adjEigenvalues j)) /
                   (Fintype.card V : ℝ)} : ℕ) : ℝ) ≤
-      ((G.distChromaticNum k).toNat : ℝ) := by
-  have h := G.le_distChromaticNum_of_inertia_poly hp
-  rwa [hG.diagMin_eq_sum_eval_div hp, hG.diagMax_eq_sum_eval_div hp] at h
+      ((G.distChromaticNum k).toNat : ℝ) :=
+  IsWalkRegularUpTo.le_distChromaticNum_of_inertia_poly hG hp
 
 end PowerInertiaBound
 
@@ -884,24 +947,16 @@ end PowerInertiaBound
 
 section Witnesses
 
+private lemma adjMatrix_sq_apply_self {V R : Type*} [Semiring R] [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
+    ((G.adjMatrix R) ^ 2) v v = (G.degree v : R) := by
+  rw [adjMatrix_sq_apply]
+  simp only [commonNeighbors_eq, Set.inter_self, card_neighborSet_eq_degree]
+
 /-- Every cycle graph `cycleGraph m` is $k$-partially walk-regular for every $k \in \mathbb{N}$. -/
 theorem isPartiallyWalkRegular_cycleGraph (m k : ℕ) :
-    (cycleGraph m).IsPartiallyWalkRegular k := by
-  refine isPartiallyWalkRegular_of_forall_exists_iso (cycleGraph m) (fun u v ↦ ?_) k
-  match m with
-  | 0 => exact u.elim0
-  | 1 => exact ⟨Iso.refl, Subsingleton.elim u v⟩
-  | n + 2 =>
-    refine ⟨⟨{
-      toFun := fun x ↦ x + (v - u)
-      invFun := fun x ↦ x - (v - u)
-      left_inv := fun x ↦ add_sub_cancel_right x _
-      right_inv := fun x ↦ sub_add_cancel x _ }, ?_⟩, add_sub_cancel u v⟩
-    intro x y
-    simp only [Equiv.coe_fn_mk, cycleGraph_adj]
-    have h1 : x + (v - u) - (y + (v - u)) = x - y := add_sub_add_right_eq_sub x y (v - u)
-    have h2 : y + (v - u) - (x + (v - u)) = y - x := add_sub_add_right_eq_sub y x (v - u)
-    rw [h1, h2]
+    (cycleGraph m).IsPartiallyWalkRegular k :=
+  isWalkRegularUpTo_cycleGraph m k
 
 private lemma graphPower_cycleGraph_four_two :
     (cycleGraph 4).graphPower 2 = ⊤ := by
@@ -1136,12 +1191,10 @@ theorem diagMax_pathGraph_four_X_sq :
 theorem not_isPartiallyWalkRegular_pathGraph_four_two :
     ¬ (pathGraph 4).IsPartiallyWalkRegular 2 := by
   intro h
-  have h01 := h 2 le_rfl 0 1
-  rw [adjMatrix_sq_apply_self, adjMatrix_sq_apply_self] at h01
+  have h01 := IsWalkRegularUpTo.degree_eq h le_rfl 0 1
   have hdeg0 : (pathGraph 4).degree 0 = 1 := by decide
   have hdeg1 : (pathGraph 4).degree 1 = 2 := by decide
-  rw [hdeg0, hdeg1] at h01
-  norm_num at h01
+  omega
 
 /-- Sharpness of the non-regular Abiad–Coutinho–Fiol inertia-type bound on $P_4$ at $k = 2$ with
 $p(X) = X^2$: the bound equals $2 = \alpha_2(P_4)$. -/
@@ -1243,10 +1296,8 @@ theorem inertia_poly_pathGraph_four_X_sq_eq_two :
 /-- Every complete graph `completeGraph V` on a finite vertex type is $k$-partially walk-regular
 for every $k \in \mathbb{N}$. -/
 theorem isPartiallyWalkRegular_completeGraph (V : Type*) [Fintype V] [DecidableEq V] (k : ℕ) :
-    (completeGraph V).IsPartiallyWalkRegular k := by
-  refine isPartiallyWalkRegular_of_forall_exists_iso (completeGraph V) (fun u v ↦ ?_) k
-  refine ⟨⟨Equiv.swap u v, fun {_ _} ↦ ?_⟩, Equiv.swap_apply_left u v⟩
-  simp
+    (completeGraph V).IsPartiallyWalkRegular k :=
+  isWalkRegularUpTo_top k
 
 /-- At every vertex of $K_3$, there is a unique local triangle (`trianglesAt`). -/
 theorem card_trianglesAt_completeGraph_fin_three (v : Fin 3) :
@@ -1268,18 +1319,12 @@ theorem distChromaticNum_completeGraph_fin_three_one :
 /-- Separation witness (positive side): $P_3$ is $1$-partially walk-regular. -/
 theorem isPartiallyWalkRegular_pathGraph_three_one :
     (pathGraph 3).IsPartiallyWalkRegular 1 :=
-  isPartiallyWalkRegular_one (pathGraph 3)
+  isWalkRegularUpTo_one_pathGraph_three
 
 /-- Separation witness (negative side): $P_3$ is not $2$-partially walk-regular (unlike $C_4$). -/
 theorem not_isPartiallyWalkRegular_pathGraph_three_two :
-    ¬ (pathGraph 3).IsPartiallyWalkRegular 2 := by
-  intro h
-  have h01 := h 2 le_rfl 0 1
-  rw [adjMatrix_sq_apply_self, adjMatrix_sq_apply_self] at h01
-  have hdeg0 : (pathGraph 3).degree 0 = 1 := by decide
-  have hdeg1 : (pathGraph 3).degree 1 = 2 := by decide
-  rw [hdeg0, hdeg1] at h01
-  norm_num at h01
+    ¬ (pathGraph 3).IsPartiallyWalkRegular 2 :=
+  not_isWalkRegularUpTo_two_pathGraph_three
 
 /-- At every vertex of $P_3$, there are $0$ local triangles (`trianglesAt`). -/
 theorem card_trianglesAt_pathGraph_three (v : Fin 3) :

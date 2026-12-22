@@ -9,6 +9,7 @@ public import TauCeti.Order.Lattice.Submodular
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Set.Card
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Bimatrix Submatrix Submodularity and Symmetric Submodularity of Graph Cut-Rank
@@ -54,13 +55,13 @@ This module develops Oum and Seymour's matrix cut-rank theory on canonical `Matr
 
 ## Source correspondence
 
-* `\label{def:sd_cutrank_rankwidth}` (part 1) — `SimpleGraph.cutMatrix`,
+* (part 1) — `SimpleGraph.cutMatrix`,
   `SimpleGraph.cutMatrix_def`, `SimpleGraph.cutMatrix_apply`,
   `SimpleGraph.cutMatrix_eq_submatrix_adjMatrix`, `SimpleGraph.cutRankOver`,
   `SimpleGraph.cutRankOver_def`, `SimpleGraph.cutRankOver_eq_matrix_rank`,
   `SimpleGraph.cutRankOver_eq_submatrixRank_adjMatrix`, `SimpleGraph.cutRank`,
   `SimpleGraph.cutRank_def`.
-* `\label{thm:sd_cutrank_submodular_and_rankwidth}` (parts 1–2 and `C₅` cut-rank) —
+* (parts 1–2 and `C₅` cut-rank) —
   `Matrix.submatrixRank`, `Matrix.submatrixRank_def`, `Matrix.submatrixRank_eq_finrank`,
   `Matrix.submatrixRank_eq_rank`, `Matrix.submatrixRank_union_add_inter_le`,
   `Matrix.rank_submatrix_union_add_inter_le`, `SimpleGraph.Iso.cutRankOver_image`,
@@ -82,6 +83,11 @@ This module develops Oum and Seymour's matrix cut-rank theory on canonical `Matr
   `SimpleGraph.isSymmSubmodular_cutRank`, `SimpleGraph.cutRankOver_sum_inl`,
   `SimpleGraph.cutRank_sum_inl`, `SimpleGraph.cutRankOver_cycleGraph_five_of_ncard_eq_two`,
   `SimpleGraph.cutRank_cycleGraph_five_of_ncard_eq_two`.
+
+## References
+
+* C. Ramya, Pratik Shastri, *On the Hardness of Order Finding and Equivalence Testing for
+  ROABPs*, arXiv:2509.13238 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,10 +117,9 @@ theorem submatrixRank_eq_finrank [Semiring K] (A : Matrix R C K) (S : Set R) (T 
       Module.finrank K (Submodule.span K
         (Set.range (A.submatrix (Subtype.val : S → R) (Subtype.val : T → C)).col)) := rfl
 
-/-- Whenever `T` carries a `Fintype` instance, `A.submatrixRank S T` agrees with `Matrix.rank`. -/
+/-- `A.submatrixRank S T` agrees with `Matrix.rank` of the `(S, T)` submatrix. -/
 @[simp]
-theorem submatrixRank_eq_rank [CommSemiring K] (A : Matrix R C K) (S : Set R) (T : Set C)
-    [Fintype T] :
+theorem submatrixRank_eq_rank [CommSemiring K] (A : Matrix R C K) (S : Set R) (T : Set C) :
     A.submatrixRank S T = (A.submatrix (Subtype.val : S → R) (Subtype.val : T → C)).rank := by
   rw [submatrixRank_def, Matrix.cRank_toNat_eq_rank]
 
@@ -206,7 +211,7 @@ private lemma finrank_bimatrixSubspace [Field K] [Finite R] [DecidableEq R]
       exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨x, hx, hxy⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨x, hx, hxy⟩⟩
     have hmap_ker : Submodule.map π (coordKerSpan S) = ⊥ :=
       (Submodule.map_le_iff_le_comap.mpr hker_π.symm.le).antisymm bot_le
-    have hπ_col : ∀ j : T, π (A.col j.1) =
+    have hπ_col : ∀ j : T, π (A.col j.val) =
         (A.submatrix (Subtype.val : S → R) (Subtype.val : T → C)).col j := fun _ ↦ rfl
     have hmap_col : Submodule.map π (colSetSpan A T) =
         Submodule.span K
@@ -261,11 +266,10 @@ theorem submatrixRank_union_add_inter_le [Field K] [Finite R]
   rw [finrank_bimatrixSubspace] at hle_inf
   omega
 
-/-- `Matrix.rank` formulation of the bimatrix submatrix rank inequality on finite index types with
-decidable column-set membership. -/
-theorem rank_submatrix_union_add_inter_le [Field K] [Finite R] [Fintype C] [DecidableEq C]
-    (A : Matrix R C K) (R₁ R₂ : Set R) (C₁ C₂ : Set C)
-    [DecidablePred (fun j ↦ j ∈ C₁)] [DecidablePred (fun j ↦ j ∈ C₂)] :
+/-- `Matrix.rank` formulation of the bimatrix submatrix rank inequality on finite row index
+types. -/
+theorem rank_submatrix_union_add_inter_le [Field K] [Finite R]
+    (A : Matrix R C K) (R₁ R₂ : Set R) (C₁ C₂ : Set C) :
     (A.submatrix (Subtype.val : (R₁ ∪ R₂ : Set R) → R)
         (Subtype.val : (C₁ ∩ C₂ : Set C) → C)).rank +
       (A.submatrix (Subtype.val : (R₁ ∩ R₂ : Set R) → R)
@@ -293,20 +297,20 @@ in `G : SimpleGraph V`, with entry `1` if `G.Adj u.1 v.1` and `0` otherwise. -/
 noncomputable def cutMatrix (K : Type*) [Zero K] [One K] (G : SimpleGraph V) (S : Set V) :
     Matrix S (Sᶜ : Set V) K :=
   let _ := Classical.decRel G.Adj
-  Matrix.of fun u v ↦ if G.Adj u.1 v.1 then 1 else 0
+  Matrix.of fun u v ↦ if G.Adj u.val v.val then 1 else 0
 
 /-- Definitional unfolding of `SimpleGraph.cutMatrix`. -/
 lemma cutMatrix_def (K : Type*) [Zero K] [One K] (G : SimpleGraph V) (S : Set V) :
     G.cutMatrix K S =
       (let _ := Classical.decRel G.Adj
-       Matrix.of fun (u : S) (v : (Sᶜ : Set V)) ↦ if G.Adj u.1 v.1 then 1 else 0) := rfl
+       Matrix.of fun (u : S) (v : (Sᶜ : Set V)) ↦ if G.Adj u.val v.val then 1 else 0) := rfl
 
 /-- Entry evaluation of `SimpleGraph.cutMatrix` under any decidability instance for `G.Adj u.1 v.1`.
 -/
 @[simp, grind =]
 theorem cutMatrix_apply (K : Type*) [Zero K] [One K] (G : SimpleGraph V) (S : Set V)
-    (u : S) (v : (Sᶜ : Set V)) [Decidable (G.Adj u.1 v.1)] :
-    G.cutMatrix K S u v = if G.Adj u.1 v.1 then 1 else 0 := by
+    (u : S) (v : (Sᶜ : Set V)) [Decidable (G.Adj u.val v.val)] :
+    G.cutMatrix K S u v = if G.Adj u.val v.val then 1 else 0 := by
   rw [cutMatrix_def, Matrix.of_apply]
   congr
 
@@ -328,10 +332,9 @@ noncomputable def cutRankOver (K : Type*) [Semiring K] (G : SimpleGraph V) (S : 
 lemma cutRankOver_def (K : Type*) [Semiring K] (G : SimpleGraph V) (S : Set V) :
     G.cutRankOver K S = (G.cutMatrix K S).cRank.toNat := rfl
 
-/-- Whenever `Sᶜ` carries a `Fintype` instance, `G.cutRankOver K S` equals
-`(G.cutMatrix K S).rank`. -/
+/-- `G.cutRankOver K S` equals `(G.cutMatrix K S).rank`. -/
 theorem cutRankOver_eq_matrix_rank (K : Type*) [CommSemiring K] (G : SimpleGraph V)
-    (S : Set V) [Fintype (Sᶜ : Set V)] :
+    (S : Set V) :
     G.cutRankOver K S = (G.cutMatrix K S).rank := by
   rw [cutRankOver_def, Matrix.cRank_toNat_eq_rank]
 
@@ -357,37 +360,6 @@ end CutRankDefs
 
 section CutRankField
 
-private lemma matrix_rank_add_le {R C K : Type*} [Field K] [Fintype C] (A B : Matrix R C K) :
-    (A + B).rank ≤ A.rank + B.rank := by
-  let _ : Module.Finite K (Submodule.span K (Set.range A.col)) :=
-    Module.Finite.span_of_finite K (Set.finite_range A.col)
-  let _ : Module.Finite K (Submodule.span K (Set.range B.col)) :=
-    Module.Finite.span_of_finite K (Set.finite_range B.col)
-  rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols,
-    Matrix.rank_eq_finrank_span_cols]
-  have hle : Submodule.span K (Set.range (A + B).col) ≤
-      Submodule.span K (Set.range A.col) ⊔ Submodule.span K (Set.range B.col) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨j, rfl⟩
-    change A.col j + B.col j ∈ _
-    exact Submodule.add_mem_sup (Submodule.subset_span ⟨j, rfl⟩) (Submodule.subset_span ⟨j, rfl⟩)
-  have hgrass := Submodule.finrank_sup_add_finrank_inf_eq
-    (Submodule.span K (Set.range A.col)) (Submodule.span K (Set.range B.col))
-  have hm := Submodule.finrank_mono hle
-  omega
-
-private lemma matrix_rank_eq_zero_iff {R C K : Type*} [Field K] [Fintype C] {A : Matrix R C K} :
-    A.rank = 0 ↔ A = 0 := by
-  let _ : Module.Finite K (Submodule.span K (Set.range A.col)) :=
-    Module.Finite.span_of_finite K (Set.finite_range A.col)
-  rw [Matrix.rank_eq_finrank_span_cols, Submodule.finrank_eq_zero, Submodule.span_eq_bot]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · ext i j
-    exact congrFun (h (A.col j) ⟨j, rfl⟩) i
-  · subst h
-    rintro _ ⟨j, rfl⟩
-    rfl
-
 variable {V W : Type*}
 
 /-- Graph isomorphisms preserve `cutRankOver` under direct image. -/
@@ -396,17 +368,18 @@ theorem Iso.cutRankOver_image {K : Type*} [Semiring K] {G : SimpleGraph V} {H : 
     H.cutRankOver K (e '' S) = G.cutRankOver K S := by
   rw [cutRankOver_def, cutRankOver_def]
   let er : S ≃ (e '' S : Set W) :=
-    { toFun := fun u ↦ ⟨e u.1, u.1, u.2, rfl⟩
-      invFun := fun w ↦ ⟨e.symm w.1, by
-        rcases w.2 with ⟨u, hu, heq⟩
+    { toFun := fun u ↦ ⟨e u.val, u.val, u.property, rfl⟩
+      invFun := fun w ↦ ⟨e.symm w.val, by
+        rcases w.property with ⟨u, hu, heq⟩
         exact (e.symm_apply_apply u ▸ congrArg e.symm heq) ▸ hu⟩
-      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) }
+      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val) }
   let ec : (Sᶜ : Set V) ≃ ((e '' S)ᶜ : Set W) :=
-    { toFun := fun v ↦ ⟨e v.1, fun ⟨u, hu, heq⟩ ↦ v.2 (e.injective heq ▸ hu)⟩
-      invFun := fun w ↦ ⟨e.symm w.1, fun hs ↦ w.2 ⟨e.symm w.1, hs, e.apply_symm_apply w.1⟩⟩
-      left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) }
+    { toFun := fun v ↦ ⟨e v.val, fun ⟨u, hu, heq⟩ ↦ v.property (e.injective heq ▸ hu)⟩
+      invFun := fun w ↦ ⟨e.symm w.val, fun hs ↦ w.property ⟨e.symm w.val, hs, e.apply_symm_apply
+          w.val⟩⟩
+      left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val) }
   have hsub : (H.cutMatrix K (e '' S)).submatrix er ec = G.cutMatrix K S := by
     classical
     ext u v
@@ -427,7 +400,7 @@ variable (K : Type*) [Field K] [Finite V] (G : SimpleGraph V)
 @[simp]
 theorem cutRankOver_empty : G.cutRankOver K ∅ = 0 := by
   let _ : Fintype ((∅ : Set V)ᶜ : Set V) := Fintype.ofFinite _
-  rw [cutRankOver_eq_matrix_rank, matrix_rank_eq_zero_iff]
+  rw [cutRankOver_eq_matrix_rank, Matrix.rank_eq_zero_iff]
   ext ⟨_, hu⟩ _
   exact hu.elim
 
@@ -435,7 +408,7 @@ theorem cutRankOver_empty : G.cutRankOver K ∅ = 0 := by
 @[simp]
 theorem cutRankOver_univ : G.cutRankOver K Set.univ = 0 := by
   let _ : Fintype ((Set.univ : Set V)ᶜ : Set V) := Fintype.ofFinite _
-  rw [cutRankOver_eq_matrix_rank, matrix_rank_eq_zero_iff]
+  rw [cutRankOver_eq_matrix_rank, Matrix.rank_eq_zero_iff]
   ext _ ⟨_, hv⟩
   exact (hv trivial).elim
 
@@ -447,8 +420,8 @@ theorem cutRankOver_compl_set (S : Set V) : G.cutRankOver K Sᶜ = G.cutRankOver
   let _ : Fintype ((Sᶜ : Set V)ᶜ : Set V) := Fintype.ofFinite _
   rw [cutRankOver_eq_matrix_rank, cutRankOver_eq_matrix_rank]
   let e : ((Sᶜ : Set V)ᶜ : Set V) ≃ S :=
-    { toFun := fun x ↦ ⟨x.1, not_not.mp x.2⟩
-      invFun := fun x ↦ ⟨x.1, not_not.mpr x.2⟩
+    { toFun := fun x ↦ ⟨x.val, not_not.mp x.property⟩
+      invFun := fun x ↦ ⟨x.val, not_not.mpr x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsub : (G.cutMatrix K Sᶜ).submatrix (Equiv.refl _) e.symm = (G.cutMatrix K S)ᵀ := by
@@ -481,7 +454,7 @@ theorem cutRankOver_eq_zero_iff {S : Set V} :
     G.cutRankOver K S = 0 ↔ ∀ u ∈ S, ∀ v ∉ S, ¬ G.Adj u v := by
   classical
   let _ : Fintype (Sᶜ : Set V) := Fintype.ofFinite _
-  rw [cutRankOver_eq_matrix_rank, matrix_rank_eq_zero_iff]
+  rw [cutRankOver_eq_matrix_rank, Matrix.rank_eq_zero_iff]
   refine ⟨fun h u hu v hv hadj ↦ ?_, fun h ↦ ?_⟩
   · have h1 := congrFun (congrFun h ⟨u, hu⟩) ⟨v, hv⟩
     simp [hadj] at h1
@@ -496,8 +469,8 @@ theorem Embedding.cutRankOver_preimage_le [Finite W] {H : SimpleGraph W}
   let _ : Fintype ((f ⁻¹' S)ᶜ : Set W) := Fintype.ofFinite _
   let _ : Fintype (Sᶜ : Set V) := Fintype.ofFinite _
   rw [cutRankOver_eq_matrix_rank, cutRankOver_eq_matrix_rank]
-  let r : (f ⁻¹' S : Set W) → S := fun u ↦ ⟨f u.1, u.2⟩
-  let c : ((f ⁻¹' S)ᶜ : Set W) → (Sᶜ : Set V) := fun v ↦ ⟨f v.1, v.2⟩
+  let r : (f ⁻¹' S : Set W) → S := fun u ↦ ⟨f u.val, u.property⟩
+  let c : ((f ⁻¹' S)ᶜ : Set W) → (Sᶜ : Set V) := fun v ↦ ⟨f v.val, v.property⟩
   have hsub : H.cutMatrix K (f ⁻¹' S) = (G.cutMatrix K S).submatrix r c := by
     classical
     ext u v
@@ -526,7 +499,7 @@ theorem IsModule.cutRankOver_le_one {M : Set V} (hM : G.IsModule M) :
   let _ : Fintype (Mᶜ : Set V) := Fintype.ofFinite _
   let _ : Module.Finite K (Submodule.span K {(fun _ : M ↦ (1 : K))}) :=
     Module.Finite.span_of_finite K (Set.finite_singleton _)
-  rw [cutRankOver_eq_matrix_rank, Matrix.rank_eq_finrank_span_cols]
+  rw [cutRankOver_eq_matrix_rank, ← Matrix.finrank_span_range_col]
   have hle : Submodule.span K (Set.range (G.cutMatrix K M).col) ≤
       Submodule.span K {(fun _ : M ↦ (1 : K))} := by
     rw [Submodule.span_le]
@@ -568,14 +541,14 @@ theorem cutRankOver_compl_le_add_one (S : Set V) :
     by_cases hadj : G.Adj u v <;>
       simp [J, Matrix.vecMulVec_apply, SimpleGraph.compl_adj, huv, hadj]
   have hsmul : ((-1 : K) • G.cutMatrix K S).rank ≤ (G.cutMatrix K S).rank := by
-    rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
+    rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col]
     refine Submodule.finrank_mono (Submodule.span_le.mpr ?_)
     rintro _ ⟨j, rfl⟩
     change (-1 : K) • (G.cutMatrix K S).col j ∈ _
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
   calc
     (Gᶜ.cutMatrix K S).rank = (J + (-1 : K) • G.cutMatrix K S).rank := by rw [hdecomp]
-    _ ≤ J.rank + ((-1 : K) • G.cutMatrix K S).rank := matrix_rank_add_le _ _
+    _ ≤ J.rank + ((-1 : K) • G.cutMatrix K S).rank := Matrix.rank_add_le _ _
     _ ≤ 1 + (G.cutMatrix K S).rank := Nat.add_le_add (Matrix.rank_vecMulVec_le _ _) hsmul
     _ = (G.cutMatrix K S).rank + 1 := add_comm _ _
 
@@ -610,7 +583,7 @@ theorem cutRankOver_sum_inl [Finite W] (H : SimpleGraph W) (S : Set V) :
   let _ : Fintype (Sᶜ : Set V) := Fintype.ofFinite _
   let _ : Fintype ((Sum.inl '' S : Set (V ⊕ W))ᶜ : Set (V ⊕ W)) := Fintype.ofFinite _
   rw [cutRankOver_eq_matrix_rank, cutRankOver_eq_matrix_rank,
-    Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
+    ← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col]
   let eS : S ≃ (Sum.inl '' S : Set (V ⊕ W)) :=
     Equiv.Set.image (Sum.inl : V → V ⊕ W) S Sum.inl_injective
   let lin : (S → K) ≃ₗ[K] ((Sum.inl '' S : Set (V ⊕ W)) → K) :=

@@ -58,6 +58,12 @@ arbitrary measurable spaces.
   `InformationTheory.neg_log_gibbsPartition_lt_klDiv_add_integral_gaussianReal_std_half_sq`:
   concrete Gaussian witnesses for the quadratic potential $c(x) = x^2 / 2$ under
   $\mathcal{N}(0, 1)$.
+
+## References
+
+* Anant A. Joshi, Amirhossein Taghvaei, Prashant G. Mehta, *Error Analysis of Sampling
+  Algorithms for Approximating Stochastic Optimal Control*, arXiv:2504.02198 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

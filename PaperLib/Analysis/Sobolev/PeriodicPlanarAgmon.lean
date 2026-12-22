@@ -37,6 +37,12 @@ subcritical higher-order `L^{2m}` Sobolev derivative interpolation
   `PeriodicBox.exists_unitLpNorm_two_mul_le_h2_l4_of_zeroMean`,
   `PeriodicBox.exists_unitLpNorm_two_mul_le_h2_l4`.
 * `PeriodicBox.exists_unitLpNorm_iteratedGradHSNorm_le_of_zeroMean`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

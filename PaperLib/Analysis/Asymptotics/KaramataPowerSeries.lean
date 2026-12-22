@@ -38,6 +38,8 @@ varying at `+∞`. All results are proved unconditionally under standard Lean ax
   Springer-Verlag, Berlin, 1976, doi:10.1007/bfb0079658.
 - R. Bojanic and E. Seneta, *A unified theory of regularly varying sequences*, Math. Z. **134**
   (1973), 91–106, doi:10.1007/bf01214468.
+* Maha Daoud, Hichem Hajaiej, *Lower and Upper Bounds for Sums of Eigenvalues of the
+  Fractional-Logarithmic Laplacian*, arXiv:2603.14250 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

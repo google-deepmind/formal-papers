@@ -66,6 +66,8 @@ transformation groups under standard Lean axioms:
 * J.-L. Koszul, *Sur certains groupes de transformations de Lie*, Colloque de Géométrie
   Différentielle (Strasbourg, 1953), CNRS, 1953, 137–141.
 * D. Montgomery and L. Zippin, *Topological Transformation Groups*, Interscience, 1955.
+* Anton Ayzenberg, Dmitry Gugnin, *On actions of tori and quaternionic tori on products of
+  spheres*, arXiv:2309.05611 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,12 +106,12 @@ theorem secondCountableTopology_of_compact_chartedSpace
     refine ⟨f '' B₀, hB₀_cnt.image f, ?_, ?_⟩
     · rintro _ ⟨W, hW, rfl⟩
       exact ⟨e.continuousOn_toFun.isOpen_inter_preimage e.open_source
-        (e.open_target.isOpenMap_subtype_val W (hB₀_basis.isOpen hW)), inter_subset_left⟩
+        (e.open_target.isOpenMap_subtypeVal W (hB₀_basis.isOpen hW)), inter_subset_left⟩
     · intro U hU y ⟨hyU, hysrc⟩
       let U' : Set e.target := Subtype.val ⁻¹' (e.target ∩ e.symm ⁻¹' U)
       have hU'_open : IsOpen U' :=
         (e.continuousOn_invFun.isOpen_inter_preimage e.open_target hU).preimage
-          continuous_subtype_val
+          continuous_subtypeVal
       have hey_tgt : e y ∈ e.target := e.map_source hysrc
       obtain ⟨W, hWB₀, heyW, hWU'⟩ := hB₀_basis.isOpen_iff.mp hU'_open ⟨e y, hey_tgt⟩
         ⟨hey_tgt, by change e.symm (e y) ∈ U; rwa [e.left_inv hysrc]⟩
@@ -311,7 +313,7 @@ theorem exists_smooth_closedSubgroup
   let _ := csK
   have _ : LieGroup (𝓡 dK) ∞ K := hLieK
   exact ⟨dK, csK, hLieK,
-    TauCeti.Lie.contMDiff_of_continuous_monoidHom K.subtype continuous_subtype_val⟩
+    TauCeti.Lie.contMDiff_of_continuous_monoidHom K.subtype continuous_subtypeVal⟩
 
 /-- A continuous linear representation `ρ : K →* (W →L[ℝ] W)` of a finite-dimensional smooth real
 Lie group on a finite-dimensional real normed space yields a smooth map `K × W → W`. -/
@@ -362,12 +364,12 @@ theorem exists_smooth_orthogonal_sphere_action
       ContMDiffSMul (𝓡 dK) (𝓡 m) ∞ K (ULift.{v} (Metric.sphere (0 : W) 1)) := by
   have _ : Fact (Module.finrank ℝ W = m + 1) := ⟨hdim⟩
   let actS : MulAction K (Metric.sphere (0 : W) 1) :=
-    { smul := fun k u ↦ ⟨ρ k u.1, by
+    { smul := fun k u ↦ ⟨ρ k u.val, by
         rw [Metric.mem_sphere, dist_zero_right, hρ_norm]
-        exact mem_sphere_zero_iff_norm.mp u.2⟩
-      one_smul := fun u ↦ Subtype.ext <| by change ρ 1 u.1 = u.1; simp
+        exact mem_sphere_zero_iff_norm.mp u.property⟩
+      one_smul := fun u ↦ Subtype.ext <| by change ρ 1 u.val = u.val; simp
       mul_smul := fun k₁ k₂ u ↦ Subtype.ext <| by
-        change ρ (k₁ * k₂) u.1 = ρ k₁ (ρ k₂ u.1); simp }
+        change ρ (k₁ * k₂) u.val = ρ k₁ (ρ k₂ u.val); simp }
   let actU : MulAction K (ULift.{v} (Metric.sphere (0 : W) 1)) :=
     @ULift.mulAction' K (Metric.sphere (0 : W) 1) _ actS
   let f : ULift.{v} (Metric.sphere (0 : W) 1) ≃ₜ Metric.sphere (0 : W) 1 := Homeomorph.ulift
@@ -391,7 +393,7 @@ theorem exists_smooth_orthogonal_sphere_action
       (hfst.prodMk ((contMDiff_coe_sphere (E := W) (n := m)).comp hsnd))
     exact hlin.codRestrict_sphere (fun p ↦ by
       simp only [Function.comp_apply, Metric.mem_sphere, dist_zero_right, hρ_norm]
-      exact mem_sphere_zero_iff_norm.mp p.2.2)
+      exact mem_sphere_zero_iff_norm.mp p.2.property)
   have hsmulU : ContMDiffSMul (𝓡 dK) (𝓡 m) ∞ K (ULift.{v} (Metric.sphere (0 : W) 1)) :=
     ⟨(contMDiff_homeomorph_symm_pullbackChartedSpace (I := 𝓡 m) f).comp
       (hsmulS.comp (contMDiff_fst.prodMk
@@ -419,13 +421,13 @@ theorem exists_smooth_orthogonal_ball_action
       ContMDiffSMul (𝓡 dK) (𝓡 m) ∞ K (ULift.{v} (Metric.ball (0 : W) ε)) := by
   let U : TopologicalSpace.Opens W := ⟨Metric.ball (0 : W) ε, Metric.isOpen_ball⟩
   let actB : MulAction K U :=
-    { smul := fun k u ↦ ⟨ρ k u.1, by
-        change ρ k u.1 ∈ Metric.ball (0 : W) ε
+    { smul := fun k u ↦ ⟨ρ k u.val, by
+        change ρ k u.val ∈ Metric.ball (0 : W) ε
         rw [Metric.mem_ball, dist_zero_right, hρ_norm]
-        exact mem_ball_zero_iff.mp u.2⟩
-      one_smul := fun u ↦ Subtype.ext <| by change ρ 1 u.1 = u.1; simp
+        exact mem_ball_zero_iff.mp u.property⟩
+      one_smul := fun u ↦ Subtype.ext <| by change ρ 1 u.val = u.val; simp
       mul_smul := fun k₁ k₂ u ↦ Subtype.ext <| by
-        change ρ (k₁ * k₂) u.1 = ρ k₁ (ρ k₂ u.1); simp }
+        change ρ (k₁ * k₂) u.val = ρ k₁ (ρ k₂ u.val); simp }
   let eW : W ≃L[ℝ] EuclideanSpace ℝ (Fin m) :=
     (LinearEquiv.ofFinrankEq W (EuclideanSpace ℝ (Fin m))
       (hdim.trans finrank_euclideanSpace_fin.symm)).toContinuousLinearEquiv
@@ -437,7 +439,7 @@ theorem exists_smooth_orthogonal_ball_action
     have hfst : ContMDiff ((𝓡 dK).prod 𝓘(ℝ, W)) (𝓡 dK) ∞ (Prod.fst : K × U → K) := contMDiff_fst
     have hsnd : ContMDiff ((𝓡 dK).prod 𝓘(ℝ, W)) 𝓘(ℝ, W) ∞ (Prod.snd : K × U → U) := contMDiff_snd
     have hlin := (contMDiff_linearRep_apply ρ hρ_cont).comp
-      (hfst.prodMk ((contMDiff_subtype_val (I := 𝓘(ℝ, W)) (U := U)).comp hsnd))
+      (hfst.prodMk ((contMDiff_subtypeVal (I := 𝓘(ℝ, W)) (U := U)).comp hsnd))
     exact (ContMDiff.subtypeVal_comp_iff U
       (fun p : K × U ↦ @SMul.smul K U actB.toSMul p.1 p.2)).mp hlin
   let csB_Euc : ChartedSpace (EuclideanSpace ℝ (Fin m)) U :=
@@ -574,7 +576,7 @@ theorem eq_of_conj_le_closed_subgroup
   have _ : LieGroup 𝓘(ℝ, E') ∞ K := data.lieGroup
   have _ : IsTopologicalGroup K := topologicalGroup_of_lieGroup 𝓘(ℝ, E') ∞
   let c : K →* K :=
-    { toFun := fun k ↦ ⟨g * (k : G) * g⁻¹, hle ⟨k, k.2, rfl⟩⟩
+    { toFun := fun k ↦ ⟨g * (k : G) * g⁻¹, hle ⟨k, k.property, rfl⟩⟩
       map_one' := Subtype.ext <| by simp
       map_mul' := fun k₁ k₂ ↦ Subtype.ext <| by
         change g * ((k₁ : G) * (k₂ : G)) * g⁻¹ = (g * (k₁ : G) * g⁻¹) * (g * (k₂ : G) * g⁻¹)
@@ -582,7 +584,7 @@ theorem eq_of_conj_le_closed_subgroup
   have hc_inj : Injective c := fun k₁ k₂ h ↦
     Subtype.ext (mul_left_cancel (mul_right_cancel (congrArg Subtype.val h)))
   have hc_cont : Continuous c := Continuous.subtype_mk
-    ((continuous_const.mul continuous_subtype_val).mul continuous_const) _
+    ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
   have hc_smooth : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ c :=
     TauCeti.Lie.contMDiff_of_continuous_monoidHom c hc_cont
   have hconjG_smooth : ContMDiff (𝓡 d) (𝓡 d) ∞ (fun x : G ↦ g * x * g⁻¹) :=
@@ -651,8 +653,8 @@ theorem eq_of_conj_le_closed_subgroup
     have hHimg_open : IsOpen (Himg : Set K) :=
       Himg.isOpen_of_mem_nhds (mem_of_superset (hθV_open.mem_nhds h1_θV) hθV_sub)
     have hclopen : IsClopen (((↑) : K0 → K) ⁻¹' (Himg : Set K)) :=
-      ⟨(Himg.isClosed_of_isOpen hHimg_open).preimage continuous_subtype_val,
-        hHimg_open.preimage continuous_subtype_val⟩
+      ⟨(Himg.isClosed_of_isOpen hHimg_open).preimage continuous_subtypeVal,
+        hHimg_open.preimage continuous_subtypeVal⟩
     have _ : PreconnectedSpace K0 :=
       Subtype.preconnectedSpace isConnected_connectedComponent.isPreconnected
     have huniv : ((↑) : K0 → K) ⁻¹' (Himg : Set K) = Set.univ := hclopen.eq_univ ⟨1, Himg.one_mem⟩
@@ -683,7 +685,7 @@ theorem eq_of_conj_le_closed_subgroup
     exact ⟨k' * u, by rw [map_mul, hcu, mul_inv_cancel_left]⟩
   refine le_antisymm hle fun x hx ↦ ?_
   obtain ⟨k, hk⟩ := hc_surj ⟨x, hx⟩
-  exact ⟨(k : G), k.2, congrArg Subtype.val hk⟩
+  exact ⟨(k : G), k.property, congrArg Subtype.val hk⟩
 
 /-- Convenience variant of `eq_of_conj_le_closed_subgroup` taking a `LieGroup (𝓡 d) ∞ G`
 directly. -/
@@ -787,7 +789,7 @@ theorem locallyConstant_slice_orbitType
           (fun k : K ↦ k • x₀) ⁻¹' {x₀} := by ext k; exact MulAction.mem_stabilizer_iff
       rw [hset]
       exact isClosed_singleton.preimage (continuous_id.smul continuous_const)
-    exact (hst_closed.isCompact.image continuous_subtype_val).isClosed
+    exact (hst_closed.isCompact.image continuous_subtypeVal).isClosed
   obtain ⟨g, hg⟩ := Subgroup.isConjugate_trans (hA x₀ hq₀A) (Subgroup.isConjugate_symm (hA w hwA))
   have hmap_conj :
       MulAut.conj (k₀⁻¹ : G) • ((MulAction.stabilizer K w).map K.subtype) =
@@ -941,7 +943,7 @@ private theorem exists_finset_orbitTypes_in_slice_tube
     rcases Finset.mem_insert.mp hK with rfl | hKimg
     · exact hGx_closed
     · rcases Finset.mem_image.mp hKimg with ⟨L, hLt, rfl⟩
-      exact ((ht_closed L hLt).isCompact.image continuous_subtype_val).isClosed
+      exact ((ht_closed L hLt).isCompact.image continuous_subtypeVal).isClosed
   · rintro y ⟨⟨g, v⟩, rfl⟩
     dsimp only
     by_cases hv0 : (v : W) = 0
@@ -1101,7 +1103,8 @@ theorem finite_orbitTypes_of_compact_smooth_action
   obtain ⟨s, hs_closed, hs_cov⟩ :=
     exists_finset_orbitTypes_of_compact_smooth_action n G d M
   let e : s ≃ Fin s.card := s.equivFin
-  refine ⟨s.card, fun j ↦ (e.symm j : Subgroup G), fun j ↦ hs_closed _ (e.symm j).2, fun x ↦ ?_⟩
+  refine ⟨s.card, fun j ↦ (e.symm j : Subgroup G), fun j ↦ hs_closed _
+      (e.symm j).property, fun x ↦ ?_⟩
   obtain ⟨K, hKs, hconj⟩ := hs_cov x
   exact ⟨e ⟨K, hKs⟩, by simpa [e.symm_apply_apply] using hconj⟩
 
@@ -1169,13 +1172,13 @@ theorem orthogonalProjectionOnto_fixedSubspace_smul {K W : Type*} [Group K]
   have hkw : k • w = ((fixedSubspace K W).orthogonalProjectionOnto w : W) +
       k • ((fixedSubspace K W)ᗮ.orthogonalProjectionOnto w : W) := by
     conv_lhs => rw [hdecomp]
-    rw [smul_add, ((fixedSubspace K W).orthogonalProjectionOnto w).2 k]
+    rw [smul_add, ((fixedSubspace K W).orthogonalProjectionOnto w).property k]
   rw [hkw, map_add,
     Submodule.orthogonalProjectionOnto_mem_subspace_eq_self
       ((fixedSubspace K W).orthogonalProjectionOnto w),
     Submodule.orthogonalProjectionOnto_eq_zero_iff.mpr
       (smul_mem_fixedSubspace_orthogonal hnorm k
-        ((fixedSubspace K W)ᗮ.orthogonalProjectionOnto w).2),
+        ((fixedSubspace K W)ᗮ.orthogonalProjectionOnto w).property),
     add_zero]
 
 /-- Orthogonal projection onto `(fixedSubspace K W)ᗮ` is `K`-equivariant. -/
@@ -1194,7 +1197,7 @@ theorem orthogonalProjectionOnto_fixedSubspace_orthogonal_smul {K W : Type*} [Gr
   have hkw : k • w = ((fixedSubspace K W).orthogonalProjectionOnto w : W) +
       k • ((fixedSubspace K W)ᗮ.orthogonalProjectionOnto w : W) := by
     conv_lhs => rw [← h2]
-    rw [smul_add, ((fixedSubspace K W).orthogonalProjectionOnto w).2 k]
+    rw [smul_add, ((fixedSubspace K W).orthogonalProjectionOnto w).property k]
   have h1' : ((fixedSubspace K W).orthogonalProjectionOnto w : W) +
       ((fixedSubspace K W)ᗮ.orthogonalProjectionOnto (k • w) : W) =
       ((fixedSubspace K W).orthogonalProjectionOnto w : W) +
@@ -1215,7 +1218,7 @@ action. -/
     MulAction K (Metric.ball (0 : W) ε) where
   smul k u := ⟨k • (u : W), by
     rw [Metric.mem_ball, dist_zero_right, hnorm]
-    exact mem_ball_zero_iff.mp u.2⟩
+    exact mem_ball_zero_iff.mp u.property⟩
   one_smul u := Subtype.ext (one_smul K (u : W))
   mul_smul k₁ k₂ u := Subtype.ext (mul_smul k₁ k₂ (u : W))
 
@@ -1233,13 +1236,13 @@ theorem coe_ballMulAction_smul {K W : Type*} [Group K] [NormedAddCommGroup W]
     [DistribMulAction K W] [SMulCommClass ℝ K W]
     (hnorm : ∀ (k : K) (w : W), ‖k • w‖ = ‖w‖) :
     MulAction K (Metric.sphere (0 : (fixedSubspace K W)ᗮ) 1) where
-  smul k u := ⟨⟨k • (u.1 : W), smul_mem_fixedSubspace_orthogonal hnorm k u.1.2⟩, by
+  smul k u := ⟨⟨k • (u.val : W), smul_mem_fixedSubspace_orthogonal hnorm k u.val.property⟩, by
     rw [Metric.mem_sphere, dist_zero_right]
-    change ‖k • (u.1 : W)‖ = 1
+    change ‖k • (u.val : W)‖ = 1
     rw [hnorm]
-    exact mem_sphere_zero_iff_norm.mp u.2⟩
-  one_smul u := Subtype.ext (Subtype.ext (one_smul K (u.1 : W)))
-  mul_smul k₁ k₂ u := Subtype.ext (Subtype.ext (mul_smul k₁ k₂ (u.1 : W)))
+    exact mem_sphere_zero_iff_norm.mp u.property⟩
+  one_smul u := Subtype.ext (Subtype.ext (one_smul K (u.val : W)))
+  mul_smul k₁ k₂ u := Subtype.ext (Subtype.ext (mul_smul k₁ k₂ (u.val : W)))
 
 @[simp]
 theorem coe_orthogonalSphereMulAction_smul {K W : Type*} [Group K]
@@ -1249,7 +1252,7 @@ theorem coe_orthogonalSphereMulAction_smul {K W : Type*} [Group K]
     (k : K) (u : Metric.sphere (0 : (fixedSubspace K W)ᗮ) 1) :
     (((@SMul.smul K _ (orthogonalSphereMulAction hnorm).toSMul k u :
       Metric.sphere (0 : (fixedSubspace K W)ᗮ) 1) : (fixedSubspace K W)ᗮ) : W) =
-      k • (u.1 : W) :=
+      k • (u.val : W) :=
   rfl
 
 /-- The stabilizer in `ballMulAction` coincides with the ambient stabilizer in `W`. -/
@@ -1338,7 +1341,7 @@ def sliceOrbitRadialDecomp {K W : Type*} [Group K]
     SliceOrbitRadialDecomp K W hnorm ε := by
   let _ : MulAction K (Metric.ball (0 : W) ε) := ballMulAction hnorm ε
   let _ : ContinuousConstSMul K (Metric.ball (0 : W) ε) :=
-    ⟨fun k ↦ Continuous.subtype_mk ((continuous_const_smul k).comp continuous_subtype_val) _⟩
+    ⟨fun k ↦ Continuous.subtype_mk ((continuous_const_smul k).comp continuous_subtypeVal) _⟩
   let relB := @MulAction.orbitRel K (Metric.ball (0 : W) ε) _ (ballMulAction hnorm ε)
   let relS := @MulAction.orbitRel K (Metric.sphere (0 : (fixedSubspace K W)ᗮ) 1) _
     (orthogonalSphereMulAction hnorm)
@@ -1351,7 +1354,7 @@ def sliceOrbitRadialDecomp {K W : Type*} [Group K]
       rw [← hk', orthogonalProjectionOnto_fixedSubspace_smul hnorm k (w₂ : W)]
   have ha_cont : Continuous aFun :=
     continuous_quot_lift _
-      ((fixedSubspace K W).orthogonalProjectionOnto.continuous.comp continuous_subtype_val)
+      ((fixedSubspace K W).orthogonalProjectionOnto.continuous.comp continuous_subtypeVal)
   let rFun : Quotient relB → ℝ :=
     Quotient.lift (fun w : Metric.ball (0 : W) ε ↦
       ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w : W)‖) fun w₁ w₂ ⟨k, hk⟩ ↦ by
@@ -1363,19 +1366,19 @@ def sliceOrbitRadialDecomp {K W : Type*} [Group K]
   have hr_cont : Continuous rFun :=
     continuous_quot_lift _
       (continuous_norm.comp
-        ((fixedSubspace K W)ᗮ.orthogonalProjectionOnto.continuous.comp continuous_subtype_val))
+        ((fixedSubspace K W)ᗮ.orthogonalProjectionOnto.continuous.comp continuous_subtypeVal))
   let U : Set (Quotient relB) := {q | 0 < rFun q}
   have hV_open : IsOpen (πB ⁻¹' U) :=
     (isOpen_lt continuous_const hr_cont).preimage continuous_quotient_mk'
-  let fRestr : (πB ⁻¹' U) → U := fun w ↦ ⟨πB w.1, w.2⟩
+  let fRestr : (πB ⁻¹' U) → U := fun w ↦ ⟨πB w.val, w.property⟩
   have hfRestr_openQuot : IsOpenQuotientMap fRestr := by
-    refine ⟨?_, Continuous.subtype_mk (continuous_quotient_mk'.comp continuous_subtype_val) _, ?_⟩
+    refine ⟨?_, Continuous.subtype_mk (continuous_quotient_mk'.comp continuous_subtypeVal) _, ?_⟩
     · rintro ⟨q, hq⟩
       obtain ⟨w, rfl⟩ := Quotient.exists_rep q
       exact ⟨⟨w, hq⟩, rfl⟩
     · intro O hO
       have himg_Q : IsOpen (πB '' (Subtype.val '' O)) :=
-        MulAction.isOpenQuotientMap_quotientMk.isOpenMap _ (hV_open.isOpenMap_subtype_val O hO)
+        MulAction.isOpenQuotientMap_quotientMk.isOpenMap _ (hV_open.isOpenMap_subtypeVal O hO)
       have heq : fRestr '' O = Subtype.val ⁻¹' (πB '' (Subtype.val '' O)) := by
         ext ⟨q, hq⟩
         simp only [mem_image, mem_preimage, fRestr]
@@ -1384,41 +1387,41 @@ def sliceOrbitRadialDecomp {K W : Type*} [Group K]
           exact ⟨w, ⟨⟨w, hwV⟩, hwO, rfl⟩, congrArg Subtype.val hqw⟩
         · rintro ⟨_, ⟨⟨w', hw'V⟩, hw'O, rfl⟩, hqw⟩
           exact ⟨⟨w', hw'V⟩, hw'O, Subtype.ext hqw⟩
-      exact heq ▸ himg_Q.preimage continuous_subtype_val
+      exact heq ▸ himg_Q.preimage continuous_subtypeVal
   let dirV : (πB ⁻¹' U) → Quotient relS := fun w ↦
-    πS ⟨‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.1 : W)‖⁻¹ •
-        (fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.1 : W),
+    πS ⟨‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.val : W)‖⁻¹ •
+        (fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.val : W),
       inv_norm_smul_mem_sphere
-        (show 0 < ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.1 : W)‖ from w.2).ne'⟩
+        (show 0 < ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.val : W)‖ from w.property).ne'⟩
   have hdirV_cont : Continuous dirV := by
     have hproj : Continuous (fun w : (πB ⁻¹' U) ↦
-        (fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.1 : W)) :=
+        (fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.val : W)) :=
       (fixedSubspace K W)ᗮ.orthogonalProjectionOnto.continuous.comp
-        (continuous_subtype_val.comp continuous_subtype_val)
+        (continuous_subtypeVal.comp continuous_subtypeVal)
     have hinv : Continuous (fun w : (πB ⁻¹' U) ↦
-        ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.1 : W)‖⁻¹) :=
+        ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.val : W)‖⁻¹) :=
       (continuous_norm.comp hproj).inv₀ fun w ↦
-        (show 0 < ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.1 : W)‖ from w.2).ne'
+        (show 0 < ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w.val : W)‖ from w.property).ne'
     exact continuous_quotient_mk'.comp (Continuous.subtype_mk (hinv.smul hproj) _)
   have hdirV_inv : ∀ w₁ w₂ : (πB ⁻¹' U), fRestr w₁ = fRestr w₂ → dirV w₁ = dirV w₂ := by
     intro w₁ w₂ h
     obtain ⟨k, hk⟩ := Quotient.exact (congrArg Subtype.val h)
-    have hk' : k • (w₂.1 : W) = (w₁.1 : W) := congrArg Subtype.val hk
+    have hk' : k • (w₂.val : W) = (w₁.val : W) := congrArg Subtype.val hk
     apply Quotient.sound
     refine ⟨k, Subtype.ext (Subtype.ext ?_)⟩
-    change k • ((‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₂.1 : W)‖⁻¹ •
-        (fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₂.1 : W) : (fixedSubspace K W)ᗮ) : W) =
-      ((‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₁.1 : W)‖⁻¹ •
-        (fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₁.1 : W) : (fixedSubspace K W)ᗮ) : W)
+    change k • ((‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₂.val : W)‖⁻¹ •
+        (fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₂.val : W) : (fixedSubspace K W)ᗮ) : W) =
+      ((‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₁.val : W)‖⁻¹ •
+        (fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₁.val : W) : (fixedSubspace K W)ᗮ) : W)
     have hnorm_eq :
-        ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₁.1 : W)‖ =
-          ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₂.1 : W)‖ := by
+        ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₁.val : W)‖ =
+          ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₂.val : W)‖ := by
       rw [← hk']
-      change ‖((fixedSubspace K W)ᗮ.orthogonalProjectionOnto (k • (w₂.1 : W)) : W)‖ =
-        ‖((fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₂.1 : W) : W)‖
-      rw [orthogonalProjectionOnto_fixedSubspace_orthogonal_smul hnorm k (w₂.1 : W), hnorm]
+      change ‖((fixedSubspace K W)ᗮ.orthogonalProjectionOnto (k • (w₂.val : W)) : W)‖ =
+        ‖((fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w₂.val : W) : W)‖
+      rw [orthogonalProjectionOnto_fixedSubspace_orthogonal_smul hnorm k (w₂.val : W), hnorm]
     rw [Submodule.coe_smul, Submodule.coe_smul, ← smul_comm, hnorm_eq, ← hk',
-      orthogonalProjectionOnto_fixedSubspace_orthogonal_smul hnorm k (w₂.1 : W)]
+      orthogonalProjectionOnto_fixedSubspace_orthogonal_smul hnorm k (w₂.val : W)]
   let pHat : U → Quotient relS := fun q ↦ dirV (hfRestr_openQuot.surjective q).choose
   have hpHat_comp : ∀ w : (πB ⁻¹' U), pHat (fRestr w) = dirV w := fun w ↦
     hdirV_inv _ w (hfRestr_openQuot.surjective (fRestr w)).choose_spec
@@ -1437,8 +1440,8 @@ def sliceOrbitRadialDecomp {K W : Type*} [Group K]
     change ‖((fixedSubspace K W).orthogonalProjectionOnto (w : W) : W)‖ ^ 2 +
       ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w : W)‖ ^ 2 < ε ^ 2
     rw [Submodule.norm_coe, ← hpyth]
-    exact sq_lt_sq' (by linarith [norm_nonneg (w : W), mem_ball_zero_iff.mp w.2])
-      (mem_ball_zero_iff.mp w.2)
+    exact sq_lt_sq' (by linarith [norm_nonneg (w : W), mem_ball_zero_iff.mp w.property])
+      (mem_ball_zero_iff.mp w.property)
   · change ‖(fixedSubspace K W)ᗮ.orthogonalProjectionOnto (w : W)‖ = 0 ↔
       MulAction.stabilizer K (w : W) = ⊤
     rw [norm_eq_zero, Submodule.orthogonalProjectionOnto_eq_zero_iff,
@@ -1468,7 +1471,8 @@ def sliceOrbitRadialDecomp {K W : Type*} [Group K]
         (K := fixedSubspace K W) (w : W)).symm
     exact ⟨fun hk ↦ by
         conv_lhs => rw [hdecomp]
-        rw [smul_add, ((fixedSubspace K W).orthogonalProjectionOnto (w : W)).2 k, hk, ← hdecomp],
+        rw [smul_add, ((fixedSubspace K W).orthogonalProjectionOnto
+            (w : W)).property k, hk, ← hdecomp],
       fun hk ↦ by
         rw [← orthogonalProjectionOnto_fixedSubspace_orthogonal_smul hnorm k (w : W), hk]⟩
 

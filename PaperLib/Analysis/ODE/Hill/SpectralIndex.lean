@@ -31,6 +31,12 @@ spatial translation invariance for the periodic Hill operator `L_Q u := -u'' + Q
   `HillOperator.hillNegIndex_eq_zero_and_hillNullity_eq_zero_of_pos`.
 * **Spatial translation invariance**:
   `HillOperator.hillNegIndex_translate`, `HillOperator.hillNullity_translate`.
+
+## References
+
+* Giovana Alves, Fábio Natali, *Monotonicity of the period map for the equation
+  $-\varphi''+\varphi-\varphi^{k}=0$*, arXiv:2212.07561 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -78,7 +84,7 @@ theorem courant_lower_of_finrank (n : ℕ) (W : Submodule ℝ (AddCircle.Periodi
     ∃ w ∈ W, w ≠ 0 ∧ hillEigenvalue L Q n * ‖w.val‖ ^ 2 ≤ hillForm L Q w w := by
   have hfinW : Module.Finite ℝ W := Module.finite_of_finrank_pos (lt_of_le_of_lt (Nat.zero_le n) hW)
   let P : W →ₗ[ℝ] (Fin n → ℝ) :=
-    { toFun := fun w j ↦ ⟪w.1.val, (hillEigenfunction L Q j.val).val⟫_ℝ
+    { toFun := fun w j ↦ ⟪w.val.val, (hillEigenfunction L Q j.val).val⟫_ℝ
       map_add' := fun w₁ w₂ ↦ by ext j; simp [inner_add_left]
       map_smul' := fun c w ↦ by ext j; simp [inner_smul_left] }
   have hker : LinearMap.ker P ≠ ⊥ := by
@@ -359,11 +365,11 @@ theorem finrank_ker_hillOp_eq_hillNullity :
       ext1; apply AddCircle.PeriodicH.val_injective
       have hp_sum : p.val = ∑ j : Fin m, ⟪(hillEigenbasis L Q) (a + j.val), p.val⟫_ℝ •
           (hillEigenfunction L Q (a + j.val)).val := hsum.unique hfin
-      have hval_rhs : (∑ j : Fin m, ⟪(hillEigenbasis L Q) (a + j.val), p.val⟫_ℝ • u j).1.val =
+      have hval_rhs : (∑ j : Fin m, ⟪(hillEigenbasis L Q) (a + j.val), p.val⟫_ℝ • u j).val.val =
           ∑ j : Fin m, ⟪(hillEigenbasis L Q) (a + j.val), p.val⟫_ℝ •
             (hillEigenfunction L Q (a + j.val)).val := by
         have hsub : ∀ x : LinearMap.ker (hillOp L Q).toLinearMap,
-            x.1.val = ((AddCircle.PeriodicH.toL2 L 2).toLinearMap.comp
+            x.val.val = ((AddCircle.PeriodicH.toL2 L 2).toLinearMap.comp
               (LinearMap.ker (hillOp L Q).toLinearMap).subtype) x := fun x ↦ by
           simp [AddCircle.PeriodicH.toL2_apply]
         rw [hsub, map_sum]
@@ -385,36 +391,36 @@ theorem hillNullity_le_two : hillNullity L Q ≤ 2 := by
     ext x; obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective x
     simp [AddCircle.liftContinuous_coe, Q_r]
   have hsol : ∀ p : LinearMap.ker (hillOp L Q).toLinearMap,
-      IsHillSol Q_r (fun x : ℝ ↦ p.1.toContinuousMap L (by decide) x) := fun ⟨p, hp⟩ ↦ by
+      IsHillSol Q_r (fun x : ℝ ↦ p.val.toContinuousMap L (by decide) x) := fun ⟨p, hp⟩ ↦ by
     rw [← hillOp_eq_zero_iff_isHillSol L hQr hpQr, hQl]; exact hp
   have hdiff : ∀ p : LinearMap.ker (hillOp L Q).toLinearMap,
-      DifferentiableAt ℝ (fun x : ℝ ↦ p.1.toContinuousMap L (by decide) x) 0 := fun p ↦
+      DifferentiableAt ℝ (fun x : ℝ ↦ p.val.toContinuousMap L (by decide) x) 0 := fun p ↦
     ((isHillSol_iff _ _).1 (hsol p)).1.differentiable (by norm_num) 0
   let ev : LinearMap.ker (hillOp L Q).toLinearMap →ₗ[ℝ] (ℝ × ℝ) :=
-    { toFun := fun p ↦ (p.1.toContinuousMap L (by decide) (0 : ℝ),
-        _root_.deriv (fun x : ℝ ↦ p.1.toContinuousMap L (by decide) x) 0)
+    { toFun := fun p ↦ (p.val.toContinuousMap L (by decide) (0 : ℝ),
+        _root_.deriv (fun x : ℝ ↦ p.val.toContinuousMap L (by decide) x) 0)
       map_add' := fun p q ↦ by
-        have hsum : (fun x : ℝ ↦ (p + q).1.toContinuousMap L (by decide) x) =
-            (fun x : ℝ ↦ p.1.toContinuousMap L (by decide) x) +
-              (fun x : ℝ ↦ q.1.toContinuousMap L (by decide) x) := by
-          ext x; simp [ContinuousMap.add_apply]
+        have hsum : (fun x : ℝ ↦ (p + q).val.toContinuousMap L (by decide) x) =
+            (fun x : ℝ ↦ p.val.toContinuousMap L (by decide) x) +
+              (fun x : ℝ ↦ q.val.toContinuousMap L (by decide) x) := by
+          ext x; simp
         ext
-        · simp [ContinuousMap.add_apply]
-        · change _root_.deriv (fun x : ℝ ↦ (p + q).1.toContinuousMap L (by decide) x) 0 = _
+        · simp
+        · change _root_.deriv (fun x : ℝ ↦ (p + q).val.toContinuousMap L (by decide) x) 0 = _
           rw [hsum, deriv_add (hdiff p) (hdiff q)]; rfl
       map_smul' := fun c p ↦ by
-        have hsmul : (fun x : ℝ ↦ (c • p).1.toContinuousMap L (by decide) x) =
-            (fun x : ℝ ↦ c * p.1.toContinuousMap L (by decide) x) := by
-          ext x; simp [ContinuousMap.smul_apply, smul_eq_mul]
+        have hsmul : (fun x : ℝ ↦ (c • p).val.toContinuousMap L (by decide) x) =
+            (fun x : ℝ ↦ c * p.val.toContinuousMap L (by decide) x) := by
+          ext x; simp [smul_eq_mul]
         ext
-        · simp [ContinuousMap.smul_apply, smul_eq_mul]
-        · change _root_.deriv (fun x : ℝ ↦ (c • p).1.toContinuousMap L (by decide) x) 0 = _
+        · simp [smul_eq_mul]
+        · change _root_.deriv (fun x : ℝ ↦ (c • p).val.toContinuousMap L (by decide) x) 0 = _
           rw [hsmul, deriv_const_mul c (hdiff p)]; rfl }
   have hev_inj : Function.Injective ev := fun p q hpq ↦ by
     have hpq0 := sub_eq_zero.2 hpq; rw [← map_sub] at hpq0
     have hz := (hsol (p - q)).eq_zero_of_init_zero hQr (congrArg Prod.fst hpq0)
       (congrArg Prod.snd hpq0)
-    have hcmap : (p - q).1.toContinuousMap L (by decide) = 0 := by
+    have hcmap : (p - q).val.toContinuousMap L (by decide) = 0 := by
       ext x; obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective x; exact hz y
     exact sub_eq_zero.1 (Subtype.ext (AddCircle.PeriodicH.toContinuousMap_injective L (by decide)
       (hcmap.trans (map_zero _).symm)))
@@ -492,9 +498,10 @@ private theorem coeff_translateRealL2 {L : ℝ} [hL : Fact (0 < L)] (r : ℝ)
     ‖(AddCircle.realL2ToCircleSobolev0 L (AddCircle.translateRealL2 L r u)).coeff n‖ =
       ‖(AddCircle.realL2ToCircleSobolev0 L u).coeff n‖ := by
   rw [AddCircle.coeff_realL2ToCircleSobolev0, AddCircle.coeff_realL2ToCircleSobolev0]
-  have hae : fourierCoeff (fun x : AddCircle L ↦ (AddCircle.translateRealL2 L r u x : ℂ)) n =
-      fourierCoeff (fun x : AddCircle L ↦ (u (x - (r : AddCircle L)) : ℂ)) n := by
-    refine congrFun (fourierCoeff_congr_ae ?_) n
+  have hae : AddCircle.fourierCoeff
+      (fun x : AddCircle L ↦ (AddCircle.translateRealL2 L r u x : ℂ)) n =
+      AddCircle.fourierCoeff (fun x : AddCircle L ↦ (u (x - (r : AddCircle L)) : ℂ)) n := by
+    refine congrFun (AddCircle.fourierCoeff_congr_ae ?_) n
     have h0 : (AddCircle.translateRealL2 L r u : AddCircle L → ℝ)
         =ᵐ[ENNReal.ofReal L • AddCircle.haarAddCircle]
         fun x ↦ u (x - (r : AddCircle L)) := by
@@ -504,38 +511,42 @@ private theorem coeff_translateRealL2 {L : ℝ} [hL : Fact (0 < L)] (r : ℝ)
       (p := fun x ↦ (AddCircle.translateRealL2 L r u x) = u (x - (r : AddCircle L)))
       (ENNReal.ofReal_pos.2 hL.out).ne').1 h0).mono fun x hx ↦ congrArg Complex.ofReal hx
   rw [hae]
-  have hshift : fourierCoeff (fun x : AddCircle L ↦ (u (x - (r : AddCircle L)) : ℂ)) n =
-      fourier (-n) (r : AddCircle L) * fourierCoeff (fun x : AddCircle L ↦ (u x : ℂ)) n := by
-    simp only [fourierCoeff_eq_intervalIntegral (T := L) _ n 0, zero_add]
-    have hinv : (∫ x in (0 : ℝ)..L, fourier (-n) (x : AddCircle L) *
+  have hshift : AddCircle.fourierCoeff
+      (fun x : AddCircle L ↦ (u (x - (r : AddCircle L)) : ℂ)) n =
+      AddCircle.fourier (-n) (r : AddCircle L) *
+        AddCircle.fourierCoeff (fun x : AddCircle L ↦ (u x : ℂ)) n := by
+    simp only [AddCircle.fourierCoeff_eq_intervalIntegral (T := L) _ n 0, zero_add]
+    have hinv : (∫ x in (0 : ℝ)..L, AddCircle.fourier (-n) (x : AddCircle L) *
           (u ((x : AddCircle L) - (r : AddCircle L)) : ℂ)) =
-        ∫ y in (-r)..(L - r), fourier (-n) ((y + r : ℝ) : AddCircle L) *
+        ∫ y in (-r)..(L - r), AddCircle.fourier (-n) ((y + r : ℝ) : AddCircle L) *
           (u (y : AddCircle L) : ℂ) := by
       have h1 := intervalIntegral.integral_comp_sub_right
-        (fun x : ℝ ↦ fourier (-n) ((x + r : ℝ) : AddCircle L) *
+        (fun x : ℝ ↦ AddCircle.fourier (-n) ((x + r : ℝ) : AddCircle L) *
           (u (x : AddCircle L) : ℂ)) r (a := 0) (b := L)
       simp only [zero_sub] at h1
       rw [← h1]
       refine intervalIntegral.integral_congr fun x _ ↦ ?_
       rw [sub_add_cancel, AddCircle.coe_sub]
     have hper : Function.Periodic
-        (fun y : ℝ ↦ fourier (-n) ((y + r : ℝ) : AddCircle L) * (u (y : AddCircle L) : ℂ)) L := by
+        (fun y : ℝ ↦ AddCircle.fourier (-n) ((y + r : ℝ) : AddCircle L) *
+          (u (y : AddCircle L) : ℂ)) L := by
       intro y; simp
     have hper_int := hper.intervalIntegral_add_eq (-r) 0
     rw [show (-r) + L = L - r by ring, zero_add] at hper_int
-    have hpull : (∫ y in (0 : ℝ)..L, fourier (-n) ((y + r : ℝ) : AddCircle L) *
+    have hpull : (∫ y in (0 : ℝ)..L, AddCircle.fourier (-n) ((y + r : ℝ) : AddCircle L) *
           (u (y : AddCircle L) : ℂ)) =
-        fourier (-n) (r : AddCircle L) *
-          ∫ y in (0 : ℝ)..L, fourier (-n) (y : AddCircle L) * (u (y : AddCircle L) : ℂ) := by
+        AddCircle.fourier (-n) (r : AddCircle L) *
+          ∫ y in (0 : ℝ)..L, AddCircle.fourier (-n) (y : AddCircle L) *
+            (u (y : AddCircle L) : ℂ) := by
       rw [← intervalIntegral.integral_const_mul]
       refine intervalIntegral.integral_congr fun y _ ↦ ?_
-      rw [AddCircle.coe_add, fourier_apply, fourier_apply, fourier_apply, smul_add,
-        AddCircle.toCircle_add, Circle.coe_mul]
+      rw [AddCircle.coe_add, AddCircle.fourier_apply, AddCircle.fourier_apply,
+        AddCircle.fourier_apply, smul_add, AddCircle.toCircle_add, Circle.coe_mul]
       ring
     simp only [Complex.real_smul, Complex.ofReal_inv, one_div, smul_eq_mul]
     rw [hinv, hper_int, hpull]; ring
-  have hnf : ‖fourier (-n) (r : AddCircle L)‖ = 1 := by
-    rw [fourier_apply, Circle.norm_coe]
+  have hnf : ‖AddCircle.fourier (-n) (r : AddCircle L)‖ = 1 := by
+    rw [AddCircle.fourier_apply, Circle.norm_coe]
   rw [hshift, norm_mul, hnf, one_mul]
 
 private theorem norm_periodicIterDeriv_translateRealL2 {L : ℝ} [hL : Fact (0 < L)] (r : ℝ)

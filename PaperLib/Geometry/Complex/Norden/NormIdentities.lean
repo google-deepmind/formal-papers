@@ -29,6 +29,11 @@ quasi-Kähler (`𝒲₃`) manifolds (Mekerov–Manev 2005).
   on any `𝒲₃`-manifold, `‖∇J‖² = -2 * (τ + τ**)`.
 - `Manifold.NordenStructure.IsW2.normSqCovDerivJ_eq_two_mul`:
   on any `𝒲₂`-manifold, `‖∇J‖² = 2 * (τ + τ**)`.
+
+## References
+
+* Marta Teofilova, *Lie groups as four-dimensional special complex manifolds with Norden
+  metric*, arXiv:1104.5349 (2011) (source licensed under CC-PDDC).
 -/
 
 public section

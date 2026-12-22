@@ -1,18 +1,18 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Matrix.Spectrum
-import TauCeti.Analysis.Convex.EffectiveDomain
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Nonsmooth Convex Directional Derivatives, Subgradient Armijo Line Search, and Coercivity
@@ -54,6 +54,13 @@ normed spaces:
 * `Optimization.bddBelow_of_strongConvexOn`, `Optimization.isCompact_sublevel_of_strongConvexOn`.
 * `Optimization.exists_nontrivial_subgradientArmijo_witness`,
   `Optimization.exists_armijo_unbounded_below_witness`.
+
+## References
+
+* Natasa Krejic, Natasa Krklec Jerinkic, Tijana Ostojic, *An inexact restoration-nonsmooth
+  algorithm with variable accuracy for stochastic nonsmooth convex optimization problems in
+  machine learning and stochastic linear complementarity problems*, arXiv:2103.13651 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,10 +266,8 @@ theorem nonempty_subdifferential_of_convexOn {f : E → ℝ} (hf : ConvexOn ℝ 
     have h := convexOn_iff_convex_epigraph.1 hf
     simpa only [mem_univ, true_and, EReal.coe_le_coe_iff] using h
   have hbot : ∀ z : E, (f z : EReal) ≠ ⊥ := fun _ ↦ EReal.coe_ne_bot _
-  have hx : x ∈ interior {z : E | (f z : EReal) ≠ ⊤} := by
-    have : {z : E | (f z : EReal) ≠ ⊤} = Set.univ := by ext z; simp
-    rw [this, interior_univ]; exact mem_univ x
-  exact TauCeti.nonempty_subdifferential_of_mem_interior hep hbot hx
+  exact (TauCeti.eventually_nonempty_subdifferential hep hbot
+    (Filter.Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)).self_of_nhds
 
 /-- For a finite convex function `f : E → ℝ` on a finite-dimensional real inner product space,
 `{inner ℝ g v | g ∈ ∂f(x)}` is bounded above and attains its supremum. -/

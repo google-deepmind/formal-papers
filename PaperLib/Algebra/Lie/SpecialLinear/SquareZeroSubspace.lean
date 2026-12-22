@@ -37,6 +37,11 @@ standard Lean axioms.
   of rank-at-most-one matrices in `sl (Fin n) K`.
 * `LieAlgebra.SpecialLinear.semrl_squareZero_preserver_sl_of_three_le`: classification of
   rank-one square-zero preserving linear automorphisms of `sl (Fin n) K` for `3 ≤ n`.
+
+## References
+
+* Shavkat Ayupov, Karimbergen Kudaybergenov, *Local automorphisms on finite-dimensional Lie and
+  Leibniz algebras*, arXiv:1803.03142 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -59,7 +64,7 @@ private lemma vecMulVec_zero_right {K m n : Type*} [MulZeroClass K] (u : m → K
 `Matrix.vecMulVec u w` for `w : Fin n → K` (all columns lie in the line spanned by `u`). -/
 def colSlSubmodule (K : Type*) [Field K] {n : ℕ} (u : Fin n → K) :
     Submodule K (sl (Fin n) K) where
-  carrier := {x : sl (Fin n) K | ∃ w : Fin n → K, x.1 = Matrix.vecMulVec u w}
+  carrier := {x : sl (Fin n) K | ∃ w : Fin n → K, x.val = Matrix.vecMulVec u w}
   add_mem' := fun ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ ↦
     ⟨w₁ + w₂, by change _ + _ = _; rw [hw₁, hw₂, Matrix.vecMulVec_add]⟩
   zero_mem' := ⟨0, by change (0 : Matrix (Fin n) (Fin n) K) = _; rw [vecMulVec_zero_right]⟩
@@ -69,21 +74,21 @@ def colSlSubmodule (K : Type*) [Field K] {n : ℕ} (u : Fin n → K) :
 /-- Definitional carrier equation for `LieAlgebra.SpecialLinear.colSlSubmodule`. -/
 theorem colSlSubmodule_def (K : Type*) [Field K] {n : ℕ} (u : Fin n → K) :
     (colSlSubmodule K u : Set (sl (Fin n) K)) =
-      {x : sl (Fin n) K | ∃ w : Fin n → K, x.1 = Matrix.vecMulVec u w} := by
+      {x : sl (Fin n) K | ∃ w : Fin n → K, x.val = Matrix.vecMulVec u w} := by
   rw [colSlSubmodule]; rfl
 
 /-- Membership characterization for `LieAlgebra.SpecialLinear.colSlSubmodule`. -/
 @[simp]
 theorem mem_colSlSubmodule_iff {K : Type*} [Field K] {n : ℕ} {u : Fin n → K}
     {x : sl (Fin n) K} :
-    x ∈ colSlSubmodule K u ↔ ∃ w : Fin n → K, x.1 = Matrix.vecMulVec u w := by
+    x ∈ colSlSubmodule K u ↔ ∃ w : Fin n → K, x.val = Matrix.vecMulVec u w := by
   rw [← SetLike.mem_coe, colSlSubmodule_def]; rfl
 
 /-- The `K`-subspace of `sl (Fin n) K` consisting of traceless matrices of the form
 `Matrix.vecMulVec w v` for `w : Fin n → K` (all rows lie in the line spanned by `v`). -/
 def rowSlSubmodule (K : Type*) [Field K] {n : ℕ} (v : Fin n → K) :
     Submodule K (sl (Fin n) K) where
-  carrier := {x : sl (Fin n) K | ∃ w : Fin n → K, x.1 = Matrix.vecMulVec w v}
+  carrier := {x : sl (Fin n) K | ∃ w : Fin n → K, x.val = Matrix.vecMulVec w v}
   add_mem' := fun ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ ↦
     ⟨w₁ + w₂, by change _ + _ = _; rw [hw₁, hw₂, Matrix.add_vecMulVec]⟩
   zero_mem' := ⟨0, by change (0 : Matrix (Fin n) (Fin n) K) = _; rw [zero_vecMulVec_left]⟩
@@ -93,14 +98,14 @@ def rowSlSubmodule (K : Type*) [Field K] {n : ℕ} (v : Fin n → K) :
 /-- Definitional carrier equation for `LieAlgebra.SpecialLinear.rowSlSubmodule`. -/
 theorem rowSlSubmodule_def (K : Type*) [Field K] {n : ℕ} (v : Fin n → K) :
     (rowSlSubmodule K v : Set (sl (Fin n) K)) =
-      {x : sl (Fin n) K | ∃ w : Fin n → K, x.1 = Matrix.vecMulVec w v} := by
+      {x : sl (Fin n) K | ∃ w : Fin n → K, x.val = Matrix.vecMulVec w v} := by
   rw [rowSlSubmodule]; rfl
 
 /-- Membership characterization for `LieAlgebra.SpecialLinear.rowSlSubmodule`. -/
 @[simp]
 theorem mem_rowSlSubmodule_iff {K : Type*} [Field K] {n : ℕ} {v : Fin n → K}
     {x : sl (Fin n) K} :
-    x ∈ rowSlSubmodule K v ↔ ∃ w : Fin n → K, x.1 = Matrix.vecMulVec w v := by
+    x ∈ rowSlSubmodule K v ↔ ∃ w : Fin n → K, x.val = Matrix.vecMulVec w v := by
   rw [← SetLike.mem_coe, rowSlSubmodule_def]; rfl
 
 private lemma colSlSubmodule_zero (K : Type*) [Field K] {n : ℕ} :
@@ -111,39 +116,41 @@ private lemma rowSlSubmodule_zero (K : Type*) [Field K] {n : ℕ} :
 
 private def transposeSlEquiv (K : Type*) [Field K] {n : ℕ} :
     sl (Fin n) K ≃ₗ[K] sl (Fin n) K where
-  toFun x := ⟨x.1ᵀ, by change Matrix.trace x.1ᵀ = 0; rw [Matrix.trace_transpose]; exact x.2⟩
-  invFun x := ⟨x.1ᵀ, by change Matrix.trace x.1ᵀ = 0; rw [Matrix.trace_transpose]; exact x.2⟩
+  toFun x := ⟨x.valᵀ, by
+    change Matrix.trace x.valᵀ = 0; rw [Matrix.trace_transpose]; exact x.property⟩
+  invFun x := ⟨x.valᵀ, by
+    change Matrix.trace x.valᵀ = 0; rw [Matrix.trace_transpose]; exact x.property⟩
   map_add' _ _ := by ext i j; simp
   map_smul' _ _ := by ext i j; simp
   left_inv _ := by ext i j; simp
   right_inv _ := by ext i j; simp
 
 private lemma val_transposeSlEquiv {K : Type*} [Field K] {n : ℕ} (x : sl (Fin n) K) :
-    (transposeSlEquiv K x).1 = x.1ᵀ := rfl
+    (transposeSlEquiv K x).val = x.valᵀ := rfl
 
 private lemma map_colSlSubmodule_transpose (K : Type*) [Field K] {n : ℕ} (u : Fin n → K) :
     (colSlSubmodule K u).map (transposeSlEquiv K).toLinearMap = rowSlSubmodule K u := by
   ext x
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, mem_colSlSubmodule_iff,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, mem_colSlSubmodule_iff,
     mem_rowSlSubmodule_iff]
   constructor
   · rintro ⟨y, ⟨w, hw⟩, rfl⟩; exact ⟨w, by rw [val_transposeSlEquiv, hw,
     Matrix.transpose_vecMulVec]⟩
   · rintro ⟨w, hw⟩
     exact ⟨transposeSlEquiv K x, ⟨w, by rw [val_transposeSlEquiv, hw, Matrix.transpose_vecMulVec]⟩,
-      (transposeSlEquiv K).left_inv x⟩
+      Subtype.ext (Matrix.transpose_transpose x.val)⟩
 
 private lemma map_rowSlSubmodule_transpose (K : Type*) [Field K] {n : ℕ} (v : Fin n → K) :
     (rowSlSubmodule K v).map (transposeSlEquiv K).toLinearMap = colSlSubmodule K v := by
   ext x
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, mem_rowSlSubmodule_iff,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, mem_rowSlSubmodule_iff,
     mem_colSlSubmodule_iff]
   constructor
   · rintro ⟨y, ⟨w, hw⟩, rfl⟩; exact ⟨w, by rw [val_transposeSlEquiv, hw,
     Matrix.transpose_vecMulVec]⟩
   · rintro ⟨w, hw⟩
     exact ⟨transposeSlEquiv K x, ⟨w, by rw [val_transposeSlEquiv, hw, Matrix.transpose_vecMulVec]⟩,
-      (transposeSlEquiv K).left_inv x⟩
+      Subtype.ext (Matrix.transpose_transpose x.val)⟩
 
 end Subspaces
 
@@ -175,34 +182,34 @@ theorem finrank_colSlSubmodule {K : Type*} [Field K] {n : ℕ}
       Fintype.card_fin] at hrk
     omega
   let ψ : LinearMap.ker f →ₗ[K] colSlSubmodule K u :=
-    { toFun := fun w ↦ ⟨⟨Matrix.vecMulVec u w.1, by
-        change Matrix.trace (Matrix.vecMulVec u w.1) = 0
+    { toFun := fun w ↦ ⟨⟨Matrix.vecMulVec u w.val, by
+        change Matrix.trace (Matrix.vecMulVec u w.val) = 0
         rw [Matrix.trace_vecMulVec]
-        exact w.2⟩, ⟨w.1, rfl⟩⟩
+        exact w.property⟩, ⟨w.val, rfl⟩⟩
       map_add' := fun w₁ w₂ ↦ by
         ext i j
-        change Matrix.vecMulVec u (w₁.1 + w₂.1) i j =
-          Matrix.vecMulVec u w₁.1 i j + Matrix.vecMulVec u w₂.1 i j
+        change Matrix.vecMulVec u (w₁.val + w₂.val) i j =
+          Matrix.vecMulVec u w₁.val i j + Matrix.vecMulVec u w₂.val i j
         rw [Matrix.vecMulVec_add, Matrix.add_apply]
       map_smul' := fun c w ↦ by
         ext i j
-        change Matrix.vecMulVec u (c • w.1) i j = c * Matrix.vecMulVec u w.1 i j
+        change Matrix.vecMulVec u (c • w.val) i j = c * Matrix.vecMulVec u w.val i j
         rw [Matrix.vecMulVec_smul, Matrix.smul_apply, smul_eq_mul] }
   have hψ_inj : Function.Injective ψ := by
     intro w₁ w₂ h
     ext j
-    have hj := congrArg (fun z : colSlSubmodule K u ↦ z.1.1 i₀ j) h
+    have hj := congrArg (fun z : colSlSubmodule K u ↦ z.val.val i₀ j) h
     simp only [ψ] at hj
     exact mul_left_cancel₀ hi₀ hj
   have hψ_surj : Function.Surjective ψ := by
     rintro ⟨x, hx⟩
     obtain ⟨w, hw⟩ := mem_colSlSubmodule_iff.mp hx
     have htr : u ⬝ᵥ w = 0 := by
-      have htx : Matrix.trace x.1 = 0 := x.2
+      have htx : Matrix.trace x.val = 0 := x.property
       rwa [hw, Matrix.trace_vecMulVec] at htx
     refine ⟨⟨w, htr⟩, ?_⟩
     ext i j
-    change Matrix.vecMulVec u w i j = x.1 i j
+    change Matrix.vecMulVec u w i j = x.val i j
     rw [hw]
   rw [← (LinearEquiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩).finrank_eq, hker_dim]
 
@@ -294,7 +301,7 @@ theorem finrank_rowSlSubmodule_inf_rowSlSubmodule {K : Type*} [Field K] {n : ℕ
 private lemma mem_colSlSubmodule_inf_rowSlSubmodule {K : Type*} [Field K] {n : ℕ}
     {u v : Fin n → K} (hu : u ≠ 0) {x : sl (Fin n) K}
     (hx : x ∈ colSlSubmodule K u ⊓ rowSlSubmodule K v) :
-    ∃ c : K, x.1 = c • Matrix.vecMulVec u v := by
+    ∃ c : K, x.val = c • Matrix.vecMulVec u v := by
   rw [Submodule.mem_inf, mem_colSlSubmodule_iff, mem_rowSlSubmodule_iff] at hx
   rcases hx with ⟨⟨w₁, hw₁⟩, ⟨w₂, hw₂⟩⟩
   by_cases hw₁0 : w₁ = 0
@@ -358,7 +365,7 @@ theorem finrank_colSlSubmodule_inf_rowSlSubmodule {K : Type*} [Field K] {n : ℕ
       intro x hx
       obtain ⟨c, hc⟩ := mem_colSlSubmodule_inf_rowSlSubmodule hu hx
       have htr : c * (v ⬝ᵥ u) = 0 := by
-        have htx : Matrix.trace x.1 = 0 := x.2
+        have htx : Matrix.trace x.val = 0 := x.property
         rw [hc, Matrix.trace_smul, Matrix.trace_vecMulVec, smul_eq_mul, dotProduct_comm] at htx
         exact htx
       have hc0 : c = 0 := (mul_eq_zero.mp htr).resolve_right hdot
@@ -372,17 +379,19 @@ end Dimensions
 
 section Dichotomy
 
-private lemma rank_le_one_iff_exists_vecMulVec {K m n : Type*} [Field K] [Fintype n]
+private lemma rank_le_one_iff_exists_vecMulVec {K m n : Type*} [Field K] [Finite n]
     (A : Matrix m n K) :
     A.rank ≤ 1 ↔ ∃ (u : m → K) (v : n → K), A = Matrix.vecMulVec u v := by
+  let _ := Fintype.ofFinite n
   refine ⟨fun h ↦ ?_, fun ⟨u, v, hA⟩ ↦ hA ▸ Matrix.rank_vecMulVec_le u v⟩
   obtain ⟨L, R, rfl⟩ := (Matrix.rank_le_iff_exists_eq_mul A 1).mp h
   refine ⟨fun i ↦ L i 0, fun j ↦ R 0 j, ?_⟩
   ext i j; simp [Matrix.mul_apply, Matrix.vecMulVec_apply]
 
-private lemma rank_vecMulVec_eq_one_iff {K m n : Type*} [Field K] [Fintype n]
+private lemma rank_vecMulVec_eq_one_iff {K m n : Type*} [Field K] [Finite n]
     (u : m → K) (v : n → K) :
     (Matrix.vecMulVec u v).rank = 1 ↔ u ≠ 0 ∧ v ≠ 0 := by
+  let _ := Fintype.ofFinite n
   refine ⟨fun h ↦ ?_, fun ⟨hu, hv⟩ ↦ ?_⟩
   · have hne : Matrix.vecMulVec u v ≠ 0 := fun h0 ↦ by simp [h0] at h
     simpa [not_or] using Matrix.vecMulVec_eq_zero.not.mp hne
@@ -394,11 +403,12 @@ private lemma rank_vecMulVec_eq_one_iff {K m n : Type*} [Field K] [Fintype n]
       exact Matrix.vecMulVec_ne_zero hu hv h0
     omega
 
-private lemma rank_vecMulVec_add_le_one_iff {K m n : Type*} [Field K] [Fintype n]
+private lemma rank_vecMulVec_add_le_one_iff {K m n : Type*} [Field K] [Finite n]
     {u₁ u₂ : m → K} {v₁ v₂ : n → K}
     (hu₁ : u₁ ≠ 0) (hu₂ : u₂ ≠ 0) (hv₁ : v₁ ≠ 0) (hv₂ : v₂ ≠ 0) :
     (Matrix.vecMulVec u₁ v₁ + Matrix.vecMulVec u₂ v₂).rank ≤ 1 ↔
       ¬ LinearIndependent K ![u₁, u₂] ∨ ¬ LinearIndependent K ![v₁, v₂] := by
+  let _ := Fintype.ofFinite n
   constructor
   · intro hr
     by_cases h0 : Matrix.vecMulVec u₁ v₁ + Matrix.vecMulVec u₂ v₂ = 0
@@ -433,14 +443,19 @@ private lemma rank_vecMulVec_add_le_one_iff {K m n : Type*} [Field K] [Fintype n
         ⟨x₁, by rw [Matrix.mulVecLin_apply, Matrix.add_mulVec, Matrix.vecMulVec_mulVec,
           Matrix.vecMulVec_mulVec, hx₁_v₁, hx₁_v₂]; simp⟩
       have hspan_le : Submodule.span K (Set.range ![u₁, u₂]) ≤
-          LinearMap.range (Matrix.vecMulVec u₁ v₁ + Matrix.vecMulVec u₂ v₂).mulVecLin := by
+          Submodule.span K (Set.range (Matrix.vecMulVec u₁ v₁ + Matrix.vecMulVec u₂ v₂).col) := by
+        rw [← Matrix.range_mulVecLin]
         refine Submodule.span_le.mpr ?_; rintro y ⟨k, rfl⟩; fin_cases k
         · exact hu₁_mem
         · exact hu₂_mem
       have hfin_span : Module.finrank K (Submodule.span K (Set.range ![u₁, u₂])) = 2 := by
         simpa [Set.finrank] using (linearIndependent_iff_card_eq_finrank_span.mp hu_li).symm
+      have : Module.Finite K
+          (Submodule.span K (Set.range (Matrix.vecMulVec u₁ v₁ + Matrix.vecMulVec u₂ v₂).col)) :=
+        Module.Finite.span_of_finite K (Set.finite_range _)
       have hle_rank : 2 ≤ (Matrix.vecMulVec u₁ v₁ + Matrix.vecMulVec u₂ v₂).rank := by
-        rw [← hfin_span]; exact Submodule.finrank_mono hspan_le
+        rw [← hfin_span, ← Matrix.finrank_span_range_col]
+        exact Submodule.finrank_mono hspan_le
       omega
   · rintro (hu_dep | hv_dep)
     · rw [linearIndependent_fin2] at hu_dep; push Not at hu_dep; obtain ⟨c, hc⟩ := hu_dep hu₂
@@ -452,7 +467,7 @@ private lemma rank_vecMulVec_add_le_one_iff {K m n : Type*} [Field K] [Fintype n
       rw [← hc, Matrix.vecMulVec_smul, ← Matrix.smul_vecMulVec, ← Matrix.add_vecMulVec]
       exact Matrix.rank_vecMulVec_le (c • u₁ + u₂) v₂
 
-private theorem rank_le_one_matrix_subspace_dichotomy {K m n : Type*} [Field K] [Fintype n]
+private theorem rank_le_one_matrix_subspace_dichotomy {K m n : Type*} [Field K] [Finite n]
     (S : Submodule K (Matrix m n K)) (hS : ∀ M ∈ S, M.rank ≤ 1) :
     (∃ u : m → K, ∀ M ∈ S, ∃ v : n → K, M = Matrix.vecMulVec u v) ∨
       (∃ v : n → K, ∀ M ∈ S, ∃ u : m → K, M = Matrix.vecMulVec u v) := by
@@ -535,13 +550,13 @@ private theorem rank_le_one_matrix_subspace_dichotomy {K m n : Type*} [Field K] 
 `sl (Fin n) K` whose elements all have rank at most `1` is contained either in some column-line
 subspace `colSlSubmodule K u` or in some row-line subspace `rowSlSubmodule K v`. -/
 theorem rank_le_one_sl_submodule_dichotomy {K : Type*} [Field K] {n : ℕ}
-    (S : Submodule K (sl (Fin n) K)) (hS : ∀ x ∈ S, x.1.rank ≤ 1) :
+    (S : Submodule K (sl (Fin n) K)) (hS : ∀ x ∈ S, x.val.rank ≤ 1) :
     (∃ u : Fin n → K, S ≤ colSlSubmodule K u) ∨ (∃ v : Fin n → K, S ≤ rowSlSubmodule K v) := by
   let S' : Submodule K (Matrix (Fin n) (Fin n) K) := S.map (sl (Fin n) K).subtype
   have hS' : ∀ M ∈ S', M.rank ≤ 1 := by rintro M ⟨x, hx, rfl⟩; exact hS x hx
   rcases rank_le_one_matrix_subspace_dichotomy S' hS' with ⟨u, hu⟩ | ⟨v, hv⟩
-  · exact Or.inl ⟨u, fun x hx ↦ mem_colSlSubmodule_iff.mpr (hu x.1 ⟨x, hx, rfl⟩)⟩
-  · exact Or.inr ⟨v, fun x hx ↦ mem_rowSlSubmodule_iff.mpr (hv x.1 ⟨x, hx, rfl⟩)⟩
+  · exact Or.inl ⟨u, fun x hx ↦ mem_colSlSubmodule_iff.mpr (hu x.val ⟨x, hx, rfl⟩)⟩
+  · exact Or.inr ⟨v, fun x hx ↦ mem_rowSlSubmodule_iff.mpr (hv x.val ⟨x, hx, rfl⟩)⟩
 
 end Dichotomy
 
@@ -551,38 +566,38 @@ section Classification
 
 private lemma sq_eq_zero_of_mem_colSlSubmodule {K : Type*} [Field K] {n : ℕ}
     {u : Fin n → K} {x : sl (Fin n) K} (hx : x ∈ colSlSubmodule K u) :
-    x.1 ^ 2 = 0 := by
+    x.val ^ 2 = 0 := by
   obtain ⟨w, hw⟩ := mem_colSlSubmodule_iff.mp hx
   have hdot : w ⬝ᵥ u = 0 := by
-    have htx : Matrix.trace x.1 = 0 := x.2
+    have htx : Matrix.trace x.val = 0 := x.property
     rw [hw, Matrix.trace_vecMulVec, dotProduct_comm] at htx
     exact htx
   rw [sq, hw, Matrix.vecMulVec_mul_vecMulVec, hdot, zero_smul, vecMulVec_zero_right]
 
 private lemma rank_le_one_map_of_mem_colSlSubmodule {K : Type*} [Field K] {n : ℕ}
     (Φ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hrank1 : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Φ x).1.rank = 1)
+    (hrank1 : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Φ x).val.rank = 1)
     {u : Fin n → K} {x : sl (Fin n) K} (hx : x ∈ colSlSubmodule K u) :
-    (Φ x).1.rank ≤ 1 := by
+    (Φ x).val.rank ≤ 1 := by
   by_cases hx0 : x = 0
   · simp [hx0]
   · obtain ⟨w, hw⟩ := mem_colSlSubmodule_iff.mp hx
     have hu : u ≠ 0 := fun h ↦ hx0 (Subtype.ext (by rw [hw, h, zero_vecMulVec_left]; rfl))
     have hw0 : w ≠ 0 := fun h ↦ hx0 (Subtype.ext (by rw [hw, h, vecMulVec_zero_right]; rfl))
-    have hr : x.1.rank = 1 := by
+    have hr : x.val.rank = 1 := by
       rw [hw]
       exact (rank_vecMulVec_eq_one_iff u w).mpr ⟨hu, hw0⟩
     exact (hrank1 x (sq_eq_zero_of_mem_colSlSubmodule hx) hr).le
 
 private lemma colSlSubmodule_map_dichotomy {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
     (Φ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hrank1 : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Φ x).1.rank = 1)
+    (hrank1 : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Φ x).val.rank = 1)
     {u : Fin n → K} (hu : u ≠ 0) :
     (∃ u' : Fin n → K, u' ≠ 0 ∧
       (colSlSubmodule K u).map Φ.toLinearMap = colSlSubmodule K u') ∨
     (∃ v' : Fin n → K, v' ≠ 0 ∧
       (colSlSubmodule K u).map Φ.toLinearMap = rowSlSubmodule K v') := by
-  have hS_rank : ∀ y ∈ (colSlSubmodule K u).map Φ.toLinearMap, y.1.rank ≤ 1 := by
+  have hS_rank : ∀ y ∈ (colSlSubmodule K u).map Φ.toLinearMap, y.val.rank ≤ 1 := by
     rintro _ ⟨x, hx, rfl⟩
     exact rank_le_one_map_of_mem_colSlSubmodule Φ hrank1 hx
   have hdim : Module.finrank K ↥((colSlSubmodule K u).map Φ.toLinearMap) = n - 1 := by
@@ -610,14 +625,14 @@ private lemma colSlSubmodule_map_dichotomy {K : Type*} [Field K] {n : ℕ} (hn :
 
 private lemma rowSlSubmodule_map_dichotomy {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
     (Φ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hrank1 : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Φ x).1.rank = 1)
+    (hrank1 : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Φ x).val.rank = 1)
     {v : Fin n → K} (hv : v ≠ 0) :
     (∃ u' : Fin n → K, u' ≠ 0 ∧
       (rowSlSubmodule K v).map Φ.toLinearMap = colSlSubmodule K u') ∨
     (∃ v' : Fin n → K, v' ≠ 0 ∧
       (rowSlSubmodule K v).map Φ.toLinearMap = rowSlSubmodule K v') := by
   let Φ' : sl (Fin n) K ≃ₗ[K] sl (Fin n) K := (transposeSlEquiv K).trans Φ
-  have hrank1' : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Φ' x).1.rank = 1 := by
+  have hrank1' : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Φ' x).val.rank = 1 := by
     intro x hx_sq hx_rk
     apply hrank1 (transposeSlEquiv K x)
     · rw [val_transposeSlEquiv, sq, ← Matrix.transpose_mul, ← sq, hx_sq, Matrix.transpose_zero]
@@ -657,7 +672,7 @@ private lemma exists_nonzero_ker_two_dotProduct {K : Type*} [Field K] {n : ℕ} 
 
 private lemma preserves_col_row_of_row_single {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
     (Φ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hrank1 : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Φ x).1.rank = 1)
+    (hrank1 : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Φ x).val.rank = 1)
     {v₀ u₀ : Fin n → K} (hv₀ : v₀ ≠ 0) (hu₀ : u₀ ≠ 0)
     (hrow₀ : (rowSlSubmodule K v₀).map Φ.toLinearMap = rowSlSubmodule K u₀) :
     (∀ u : Fin n → K, u ≠ 0 → ∃ u' : Fin n → K, u' ≠ 0 ∧
@@ -708,7 +723,7 @@ private lemma preserves_col_row_of_row_single {K : Type*} [Field K] {n : ℕ} (h
 
 private lemma dichotomy_map_col_row {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ n)
     (Φ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hrank1 : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Φ x).1.rank = 1) :
+    (hrank1 : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Φ x).val.rank = 1) :
     ((∀ u : Fin n → K, u ≠ 0 → ∃ u' : Fin n → K, u' ≠ 0 ∧
         (colSlSubmodule K u).map Φ.toLinearMap = colSlSubmodule K u') ∧
       (∀ v : Fin n → K, v ≠ 0 → ∃ v' : Fin n → K, v' ≠ 0 ∧
@@ -733,9 +748,9 @@ private lemma dichotomy_map_col_row {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ 
       change (rowSlSubmodule K e₀).map
         ((transposeSlEquiv K).toLinearMap.comp Φ.toLinearMap) = _
       rw [Submodule.map_comp, hu₀_eq, map_colSlSubmodule_transpose]
-    have hrank1'' : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Φ'' x).1.rank = 1 := by
+    have hrank1'' : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Φ'' x).val.rank = 1 := by
       intro x hx_sq hx_rk
-      change ((Φ x).1ᵀ).rank = 1
+      change ((Φ x).valᵀ).rank = 1
       rw [Matrix.rank_transpose]
       exact hrank1 x hx_sq hx_rk
     obtain ⟨hCol'', hRow''⟩ :=
@@ -763,39 +778,40 @@ private lemma dichotomy_map_col_row {K : Type*} [Field K] {n : ℕ} (hn : 3 ≤ 
 private def conjSlEquivUnit {K : Type*} [Field K] {n : ℕ}
     (a : Matrix.GeneralLinearGroup (Fin n) K) :
     sl (Fin n) K ≃ₗ[K] sl (Fin n) K where
-  toFun x := ⟨a.val * x.1 * (a⁻¹).val, by
-    change Matrix.trace (a.val * x.1 * (a⁻¹).val) = 0
-    rw [Matrix.trace_mul_comm (a.val * x.1) (a⁻¹).val, ← Matrix.mul_assoc,
+  toFun x := ⟨a.val * x.val * (a⁻¹).val, by
+    change Matrix.trace (a.val * x.val * (a⁻¹).val) = 0
+    rw [Matrix.trace_mul_comm (a.val * x.val) (a⁻¹).val, ← Matrix.mul_assoc,
       ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
-    exact x.2⟩
-  invFun x := ⟨(a⁻¹).val * x.1 * a.val, by
-    change Matrix.trace ((a⁻¹).val * x.1 * a.val) = 0
-    rw [Matrix.trace_mul_comm ((a⁻¹).val * x.1) a.val, ← Matrix.mul_assoc,
+    exact x.property⟩
+  invFun x := ⟨(a⁻¹).val * x.val * a.val, by
+    change Matrix.trace ((a⁻¹).val * x.val * a.val) = 0
+    rw [Matrix.trace_mul_comm ((a⁻¹).val * x.val) a.val, ← Matrix.mul_assoc,
       ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul]
-    exact x.2⟩
+    exact x.property⟩
   map_add' x y := by
     apply Subtype.ext
-    change a.val * (x.1 + y.1) * (a⁻¹).val = a.val * x.1 * (a⁻¹).val + a.val * y.1 * (a⁻¹).val
+    change a.val * (x.val + y.val) * (a⁻¹).val =
+      a.val * x.val * (a⁻¹).val + a.val * y.val * (a⁻¹).val
     rw [Matrix.mul_add, Matrix.add_mul]
   map_smul' c x := by
     apply Subtype.ext
-    change a.val * (c • x.1) * (a⁻¹).val = c • (a.val * x.1 * (a⁻¹).val)
+    change a.val * (c • x.val) * (a⁻¹).val = c • (a.val * x.val * (a⁻¹).val)
     rw [Matrix.mul_smul, Matrix.smul_mul]
   left_inv x := by
     apply Subtype.ext
-    change (a⁻¹).val * (a.val * x.1 * (a⁻¹).val) * a.val = x.1
+    change (a⁻¹).val * (a.val * x.val * (a⁻¹).val) * a.val = x.val
     calc
-      (a⁻¹).val * (a.val * x.1 * (a⁻¹).val) * a.val
-          = ((a⁻¹).val * a.val) * x.1 * ((a⁻¹).val * a.val) := by simp only [Matrix.mul_assoc]
-      _ = x.1 := by
+      (a⁻¹).val * (a.val * x.val * (a⁻¹).val) * a.val
+          = ((a⁻¹).val * a.val) * x.val * ((a⁻¹).val * a.val) := by simp only [Matrix.mul_assoc]
+      _ = x.val := by
           rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul, Matrix.mul_one]
   right_inv x := by
     apply Subtype.ext
-    change a.val * ((a⁻¹).val * x.1 * a.val) * (a⁻¹).val = x.1
+    change a.val * ((a⁻¹).val * x.val * a.val) * (a⁻¹).val = x.val
     calc
-      a.val * ((a⁻¹).val * x.1 * a.val) * (a⁻¹).val
-          = (a.val * (a⁻¹).val) * x.1 * (a.val * (a⁻¹).val) := by simp only [Matrix.mul_assoc]
-      _ = x.1 := by
+      a.val * ((a⁻¹).val * x.val * a.val) * (a⁻¹).val
+          = (a.val * (a⁻¹).val) * x.val * (a.val * (a⁻¹).val) := by simp only [Matrix.mul_assoc]
+      _ = x.val := by
           rw [← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul, Matrix.mul_one]
 
 private lemma map_colSlSubmodule_conjSlEquivUnit {K : Type*} [Field K] {n : ℕ}
@@ -811,7 +827,7 @@ private lemma map_colSlSubmodule_conjSlEquivUnit {K : Type*} [Field K] {n : ℕ}
   · rintro _ ⟨x, hx, rfl⟩
     obtain ⟨w, hw⟩ := mem_colSlSubmodule_iff.mp hx
     refine mem_colSlSubmodule_iff.mpr ⟨w ᵥ* (a⁻¹).val, ?_⟩
-    change a.val * x.1 * (a⁻¹).val = _
+    change a.val * x.val * (a⁻¹).val = _
     rw [hw, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul]
   · rw [(conjSlEquivUnit a).finrank_map_eq (colSlSubmodule K u)]
     rw [finrank_colSlSubmodule hu, finrank_colSlSubmodule hau]
@@ -830,7 +846,7 @@ private lemma map_rowSlSubmodule_conjSlEquivUnit {K : Type*} [Field K] {n : ℕ}
   · rintro _ ⟨x, hx, rfl⟩
     obtain ⟨w, hw⟩ := mem_rowSlSubmodule_iff.mp hx
     refine mem_rowSlSubmodule_iff.mpr ⟨a.val *ᵥ w, ?_⟩
-    change a.val * x.1 * (a⁻¹).val = _
+    change a.val * x.val * (a⁻¹).val = _
     rw [hw, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul]
   · rw [(conjSlEquivUnit a).finrank_map_eq (rowSlSubmodule K v)]
     rw [finrank_rowSlSubmodule hv, finrank_rowSlSubmodule hva]
@@ -854,11 +870,11 @@ private lemma sl_eval_t_pair {K : Type*} [Field K] {n : ℕ}
     (hΨ_row : ∀ w : Fin n → K, w ≠ 0 → ∃ z : Fin n → K, z ≠ 0 ∧
       (rowSlSubmodule K w).map Ψ.toLinearMap = rowSlSubmodule K z)
     (α : Fin n → Fin n → K) (hα_ne : ∀ i j, i ≠ j → α i j ≠ 0)
-    (hα_eq : ∀ i j (hij : i ≠ j), (Ψ (single i j hij 1)).1 = α i j • Matrix.single i j 1)
+    (hα_eq : ∀ i j (hij : i ≠ j), (Ψ (single i j hij 1)).val = α i j • Matrix.single i j 1)
     {i j k : Fin n} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (t : K) :
     ∃ μ : K,
       (Ψ (t • singleSubSingle i j (1 : K) - (t ^ 2) • single i j hij 1 +
-          single j i hij.symm 1)).1 =
+          single j i hij.symm 1)).val =
         μ • Matrix.vecMulVec ((t * α i k) • Pi.single i 1 + α j k • Pi.single j 1)
           (α k i • Pi.single i 1 - (t * α k j) • Pi.single j 1) := by
   let e (r : Fin n) : Fin n → K := Pi.single r 1
@@ -872,21 +888,22 @@ private lemma sl_eval_t_pair {K : Type*} [Field K] {n : ℕ}
     simpa [u'_t, e, hij.symm] using congrFun h j)
   let x_t : sl (Fin n) K :=
     t • singleSubSingle i j (1 : K) - (t ^ 2) • single i j hij 1 + single j i hij.symm 1
-  have hx_t_mat : x_t.1 = Matrix.vecMulVec u_t v_t := by
-    change t • (singleSubSingle i j (1 : K)).1 - (t ^ 2) • (single i j hij (1 : K)).1 +
-      (single j i hij.symm (1 : K)).1 = Matrix.vecMulVec u_t v_t
+  have hx_t_mat : x_t.val = Matrix.vecMulVec u_t v_t := by
+    change t • (singleSubSingle i j (1 : K)).val - (t ^ 2) • (single i j hij (1 : K)).val +
+      (single j i hij.symm (1 : K)).val = Matrix.vecMulVec u_t v_t
     rw [val_singleSubSingle, val_single, val_single, vecMulVec_t_pair i j t]
   obtain ⟨z₁, _, hz₁_eq⟩ := hΨ_col u_t hu_t
   obtain ⟨z₂, _, hz₂_eq⟩ := hΨ_row v_t hv_t
   have hy₁_mem : t • single i k hik (1 : K) + single j k hjk 1 ∈ colSlSubmodule K u_t := by
     refine mem_colSlSubmodule_iff.mpr ⟨e k, ?_⟩
-    change t • (single i k hik (1 : K)).1 + (single j k hjk (1 : K)).1 = Matrix.vecMulVec u_t (e k)
+    change t • (single i k hik (1 : K)).val + (single j k hjk (1 : K)).val =
+      Matrix.vecMulVec u_t (e k)
     rw [val_single, val_single, Matrix.add_vecMulVec, Matrix.smul_vecMulVec,
       ← Matrix.single_eq_single_vecMulVec_single, ← Matrix.single_eq_single_vecMulVec_single]
-  have hΨy₁_col : (Ψ (t • single i k hik (1 : K) + single j k hjk 1)).1 =
+  have hΨy₁_col : (Ψ (t • single i k hik (1 : K) + single j k hjk 1)).val =
       Matrix.vecMulVec u'_t (e k) := by
     rw [map_add, map_smul]
-    change t • (Ψ (single i k hik (1 : K))).1 + (Ψ (single j k hjk (1 : K))).1 = _
+    change t • (Ψ (single i k hik (1 : K))).val + (Ψ (single j k hjk (1 : K))).val = _
     rw [hα_eq i k hik, hα_eq j k hjk, Matrix.add_vecMulVec, Matrix.smul_vecMulVec,
       Matrix.smul_vecMulVec, ← Matrix.single_eq_single_vecMulVec_single,
       ← Matrix.single_eq_single_vecMulVec_single, smul_smul]
@@ -904,14 +921,14 @@ private lemma sl_eval_t_pair {K : Type*} [Field K] {n : ℕ}
   have hy₂_mem :
       single k i hik.symm (1 : K) - t • single k j hjk.symm 1 ∈ rowSlSubmodule K v_t := by
     refine mem_rowSlSubmodule_iff.mpr ⟨e k, ?_⟩
-    change (single k i hik.symm (1 : K)).1 - t • (single k j hjk.symm (1 : K)).1 =
+    change (single k i hik.symm (1 : K)).val - t • (single k j hjk.symm (1 : K)).val =
       Matrix.vecMulVec (e k) v_t
     rw [val_single, val_single, Matrix.vecMulVec_sub, Matrix.vecMulVec_smul,
       ← Matrix.single_eq_single_vecMulVec_single, ← Matrix.single_eq_single_vecMulVec_single]
-  have hΨy₂_row : (Ψ (single k i hik.symm (1 : K) - t • single k j hjk.symm 1)).1 =
+  have hΨy₂_row : (Ψ (single k i hik.symm (1 : K) - t • single k j hjk.symm 1)).val =
       Matrix.vecMulVec (e k) v'_t := by
     rw [map_sub, map_smul]
-    change (Ψ (single k i hik.symm (1 : K))).1 - t • (Ψ (single k j hjk.symm (1 : K))).1 = _
+    change (Ψ (single k i hik.symm (1 : K))).val - t • (Ψ (single k j hjk.symm (1 : K))).val = _
     rw [hα_eq k i hik.symm, hα_eq k j hjk.symm, Matrix.vecMulVec_sub, Matrix.vecMulVec_smul,
       Matrix.vecMulVec_smul, ← Matrix.single_eq_single_vecMulVec_single,
       ← Matrix.single_eq_single_vecMulVec_single, smul_smul]
@@ -941,22 +958,22 @@ private lemma sl_diag_triple {K : Type*} [Field K] [CharZero K] {n : ℕ}
     (hΨ_row : ∀ w : Fin n → K, w ≠ 0 → ∃ z : Fin n → K, z ≠ 0 ∧
       (rowSlSubmodule K w).map Ψ.toLinearMap = rowSlSubmodule K z)
     (α : Fin n → Fin n → K) (hα_ne : ∀ i j, i ≠ j → α i j ≠ 0)
-    (hα_eq : ∀ i j (hij : i ≠ j), (Ψ (single i j hij 1)).1 = α i j • Matrix.single i j 1)
+    (hα_eq : ∀ i j (hij : i ≠ j), (Ψ (single i j hij 1)).val = α i j • Matrix.single i j 1)
     {i j k : Fin n} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
     ∃ c_ij μ : K, c_ij ≠ 0 ∧ μ ≠ 0 ∧
-      (Ψ (singleSubSingle i j (1 : K))).1 = c_ij • (singleSubSingle i j (1 : K)).1 ∧
+      (Ψ (singleSubSingle i j (1 : K))).val = c_ij • (singleSubSingle i j (1 : K)).val ∧
       α i j = μ * α i k * α k j ∧ α j i = μ * α j k * α k i ∧
       c_ij = μ * α i k * α k i ∧ c_ij = μ * α j k * α k j := by
   obtain ⟨μ₁, hμ₁⟩ := sl_eval_t_pair Ψ hΨ_col hΨ_row α hα_ne hα_eq hij hik hjk 1
   obtain ⟨μ₂, hμ₂⟩ := sl_eval_t_pair Ψ hΨ_col hΨ_row α hα_ne hα_eq hij hik hjk (-1)
-  let H : Matrix (Fin n) (Fin n) K := (Ψ (singleSubSingle i j (1 : K))).1
+  let H : Matrix (Fin n) (Fin n) K := (Ψ (singleSubSingle i j (1 : K))).val
   have hL (t : K) :
       (Ψ (t • singleSubSingle i j (1 : K) - (t ^ 2) • single i j hij 1 +
-        single j i hij.symm 1)).1 =
+        single j i hij.symm 1)).val =
       t • H - (t ^ 2 * α i j) • Matrix.single i j 1 + α j i • Matrix.single j i 1 := by
     rw [map_add, map_sub, map_smul, map_smul]
-    change t • H - t ^ 2 • (Ψ (single i j hij (1 : K))).1 +
-      (Ψ (single j i hij.symm (1 : K))).1 = _
+    change t • H - t ^ 2 • (Ψ (single i j hij (1 : K))).val +
+      (Ψ (single j i hij.symm (1 : K))).val = _
     rw [hα_eq i j hij, hα_eq j i hij.symm, smul_smul]
   rw [hL 1] at hμ₁; rw [hL (-1)] at hμ₂
   have hii₁ : H i i = μ₁ * α i k * α k i := by
@@ -1033,7 +1050,7 @@ private lemma sl_diag_triple {K : Type*} [Field K] [CharZero K] {n : ℕ}
       have hri : r ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp hr).2).1
       exact hH_off r r (fun h ↦ hri h.1) (fun h ↦ hrj h.1) (fun h ↦ hri h.1) (fun h ↦ hrj h.1)
     rw [← h1, ← h2, h3, add_zero]
-  have htr0 : Matrix.trace H = 0 := (Ψ (singleSubSingle i j (1 : K))).2
+  have htr0 : Matrix.trace H = 0 := (Ψ (singleSubSingle i j (1 : K))).property
   have hHjj_neg : H j j = -H i i := by
     rw [htr] at htr0; exact eq_neg_of_add_eq_zero_right htr0
   have hμ₁_ne : μ₁ ≠ 0 := fun h0 ↦
@@ -1042,7 +1059,7 @@ private lemma sl_diag_triple {K : Type*} [Field K] [CharZero K] {n : ℕ}
     rw [hii₁]; exact mul_ne_zero (mul_ne_zero hμ₁_ne (hα_ne i k hik)) (hα_ne k i hik.symm)
   refine ⟨H i i, μ₁, hc_ne, hμ₁_ne, ?_, hαij, hαji, hii₁,
     by rw [← neg_inj, ← hHjj_neg, hHjj]⟩
-  ext r s; change H r s = (H i i • (singleSubSingle i j (1 : K)).1) r s
+  ext r s; change H r s = (H i i • (singleSubSingle i j (1 : K)).val) r s
   rw [val_singleSubSingle]; simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.single_apply,
     smul_eq_mul]
   by_cases hri : r = i ∧ s = i
@@ -1065,10 +1082,10 @@ private lemma sl_diag_and_cocycle_of_fixes_single {K : Type*} [Field K] [CharZer
     (hΨ_row : ∀ w : Fin n → K, w ≠ 0 → ∃ z : Fin n → K, z ≠ 0 ∧
       (rowSlSubmodule K w).map Ψ.toLinearMap = rowSlSubmodule K z)
     (α : Fin n → Fin n → K) (hα_ne : ∀ i j, i ≠ j → α i j ≠ 0)
-    (hα_eq : ∀ i j (hij : i ≠ j), (Ψ (single i j hij 1)).1 = α i j • Matrix.single i j 1) :
+    (hα_eq : ∀ i j (hij : i ≠ j), (Ψ (single i j hij 1)).val = α i j • Matrix.single i j 1) :
     ∃ c : K, c ≠ 0 ∧
-      (∀ i j : Fin n, i ≠ j → (Ψ (singleSubSingle i j (1 : K))).1 =
-        c • (singleSubSingle i j (1 : K)).1) ∧
+      (∀ i j : Fin n, i ≠ j → (Ψ (singleSubSingle i j (1 : K))).val =
+        c • (singleSubSingle i j (1 : K)).val) ∧
       (∀ i j : Fin n, i ≠ j → α i j * α j i = c ^ 2) ∧
       (∀ i j k : Fin n, i ≠ j → i ≠ k → j ≠ k → α i j * α j k = c * α i k) := by
   have exists_third : ∀ a b : Fin n, ∃ k : Fin n, a ≠ k ∧ b ≠ k := fun a b ↦ by
@@ -1080,7 +1097,7 @@ private lemma sl_diag_and_cocycle_of_fixes_single {K : Type*} [Field K] [CharZer
     exact ⟨k, Ne.symm hk.1, Ne.symm hk.2⟩
   have hpair : ∀ i j : Fin n, i ≠ j →
       ∃ c_ij : K, c_ij ≠ 0 ∧
-        (Ψ (singleSubSingle i j (1 : K))).1 = c_ij • (singleSubSingle i j (1 : K)).1 ∧
+        (Ψ (singleSubSingle i j (1 : K))).val = c_ij • (singleSubSingle i j (1 : K)).val ∧
         α i j * α j i = c_ij ^ 2 := fun i j hij ↦ by
     obtain ⟨k, hik, hjk⟩ := exists_third i j
     obtain ⟨c_ij, μ, hc_ne, _, hc_eq, hαij, hαji, hμi, hμj⟩ :=
@@ -1096,16 +1113,16 @@ private lemma sl_diag_and_cocycle_of_fixes_single {K : Type*} [Field K] [CharZer
   obtain ⟨c, hc_ne, hc₀₁_eq, _⟩ := hpair i₀ i₁ hi₀₁
   have hconst_triple : ∀ i j k : Fin n, i ≠ j → i ≠ k → j ≠ k →
       ∀ c_ij c_jk c_ik : K,
-        (Ψ (singleSubSingle i j (1 : K))).1 = c_ij • (singleSubSingle i j (1 : K)).1 →
-        (Ψ (singleSubSingle j k (1 : K))).1 = c_jk • (singleSubSingle j k (1 : K)).1 →
-        (Ψ (singleSubSingle i k (1 : K))).1 = c_ik • (singleSubSingle i k (1 : K)).1 →
+        (Ψ (singleSubSingle i j (1 : K))).val = c_ij • (singleSubSingle i j (1 : K)).val →
+        (Ψ (singleSubSingle j k (1 : K))).val = c_jk • (singleSubSingle j k (1 : K)).val →
+        (Ψ (singleSubSingle i k (1 : K))).val = c_ik • (singleSubSingle i k (1 : K)).val →
         c_ij = c_ik ∧ c_jk = c_ik := by
     intro i j k hij hik hjk c_ij c_jk c_ik h1 h2 h3
     have hsum : Ψ (singleSubSingle i j (1 : K)) + Ψ (singleSubSingle j k 1) =
         Ψ (singleSubSingle i k 1) := by
       rw [← map_add, singleSubSingle_add_singleSubSingle]
-    have hmat : c_ij • (singleSubSingle i j (1 : K)).1 +
-        c_jk • (singleSubSingle j k (1 : K)).1 = c_ik • (singleSubSingle i k (1 : K)).1 := by
+    have hmat : c_ij • (singleSubSingle i j (1 : K)).val +
+        c_jk • (singleSubSingle j k (1 : K)).val = c_ik • (singleSubSingle i k (1 : K)).val := by
       rw [← h1, ← h2, ← h3]; exact congrArg Subtype.val hsum
     have hi_eval : c_ij = c_ik := by
       simpa [val_singleSubSingle, hij.symm, hik.symm] using congrFun (congrFun hmat i) i
@@ -1113,7 +1130,7 @@ private lemma sl_diag_and_cocycle_of_fixes_single {K : Type*} [Field K] [CharZer
       simpa [val_singleSubSingle, hik, hjk] using congrFun (congrFun hmat k) k
     exact ⟨hi_eval, neg_inj.mp hk_eval⟩
   have hconst_zero_left : ∀ j : Fin n, j ≠ i₀ →
-      (Ψ (singleSubSingle i₀ j (1 : K))).1 = c • (singleSubSingle i₀ j (1 : K)).1 := by
+      (Ψ (singleSubSingle i₀ j (1 : K))).val = c • (singleSubSingle i₀ j (1 : K)).val := by
     intro j hj0
     by_cases hj1 : j = i₁
     · subst hj1; exact hc₀₁_eq
@@ -1123,7 +1140,7 @@ private lemma sl_diag_and_cocycle_of_fixes_single {K : Type*} [Field K] [CharZer
         hc₀₁_eq h1j_eq h0j_eq
       rwa [hce]
   have hconst_all : ∀ i j : Fin n, i ≠ j →
-      (Ψ (singleSubSingle i j (1 : K))).1 = c • (singleSubSingle i j (1 : K)).1 := by
+      (Ψ (singleSubSingle i j (1 : K))).val = c • (singleSubSingle i j (1 : K)).val := by
     intro i j hij
     by_cases hi0 : i = i₀
     · subst hi0; exact hconst_zero_left j hij.symm
@@ -1131,10 +1148,10 @@ private lemma sl_diag_and_cocycle_of_fixes_single {K : Type*} [Field K] [CharZer
       · subst hj0
         have hneg : singleSubSingle i i₀ (1 : K) = -singleSubSingle i₀ i 1 := by
           apply Subtype.ext
-          change (singleSubSingle i i₀ (1 : K)).1 = -(singleSubSingle i₀ i (1 : K)).1
+          change (singleSubSingle i i₀ (1 : K)).val = -(singleSubSingle i₀ i (1 : K)).val
           simp [val_singleSubSingle]
         rw [hneg, map_neg]
-        change -(Ψ (singleSubSingle i₀ i (1 : K))).1 = c • -(singleSubSingle i₀ i (1 : K)).1
+        change -(Ψ (singleSubSingle i₀ i (1 : K))).val = c • -(singleSubSingle i₀ i (1 : K)).val
         rw [hconst_zero_left i hi0, smul_neg]
       · obtain ⟨c_ij, _, hij_eq, _⟩ := hpair i j hij
         have ⟨_, hce⟩ := hconst_triple i₀ i j (Ne.symm hi0) (Ne.symm hj0) hij c c_ij c
@@ -1169,25 +1186,25 @@ private lemma sl_diag_and_cocycle_of_fixes_single {K : Type*} [Field K] [CharZer
 private lemma sl_eq_sum_generators {K : Type*} [Field K] {n : ℕ} (hn : 1 ≤ n)
     (x : sl (Fin n) K) :
     let i₀ : Fin n := ⟨0, by omega⟩
-    x = (∑ i : Fin n, ∑ j : Fin n, if h : i = j then 0 else x.1 i j • single i j h 1) +
-      ∑ i : Fin n, x.1 i i • singleSubSingle i i₀ 1 := by
+    x = (∑ i : Fin n, ∑ j : Fin n, if h : i = j then 0 else x.val i j • single i j h 1) +
+      ∑ i : Fin n, x.val i i • singleSubSingle i i₀ 1 := by
   intro i₀; apply Subtype.ext; ext r s
-  have htr : Matrix.trace x.1 = 0 := x.2
+  have htr : Matrix.trace x.val = 0 := x.property
   have hcoe :
       ((∑ i : Fin n, ∑ j : Fin n, if h : i = j then (0 : sl (Fin n) K) else
-          x.1 i j • single i j h 1) +
-        ∑ i : Fin n, x.1 i i • singleSubSingle i i₀ 1).1 =
+          x.val i j • single i j h 1) +
+        ∑ i : Fin n, x.val i i • singleSubSingle i i₀ 1).val =
       (∑ i : Fin n, ∑ j : Fin n, if h : i = j then (0 : Matrix (Fin n) (Fin n) K) else
-          x.1 i j • Matrix.single i j 1) +
-        ∑ i : Fin n, x.1 i i • (Matrix.single i i 1 - Matrix.single i₀ i₀ 1) := by
+          x.val i j • Matrix.single i j 1) +
+        ∑ i : Fin n, x.val i i • (Matrix.single i i 1 - Matrix.single i₀ i₀ 1) := by
     simp only [AddMemClass.coe_add, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
       val_singleSubSingle]
     congr 1; refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     split_ifs <;> simp [val_single]
   rw [hcoe, Matrix.add_apply, Matrix.sum_apply, Matrix.sum_apply]
   have hterm1 (i j : Fin n) :
-      (if h : i = j then (0 : Matrix (Fin n) (Fin n) K) else x.1 i j • Matrix.single i j 1) r s =
-        if i = r ∧ j = s ∧ i ≠ j then x.1 r s else 0 := by
+      (if h : i = j then (0 : Matrix (Fin n) (Fin n) K) else x.val i j • Matrix.single i j 1) r s =
+        if i = r ∧ j = s ∧ i ≠ j then x.val r s else 0 := by
     by_cases hij : i = j
     · simp [hij]
     · simp only [hij, ↓reduceDIte, Matrix.smul_apply, Matrix.single_apply, smul_eq_mul]
@@ -1197,7 +1214,7 @@ private lemma sl_eq_sum_generators {K : Type*} [Field K] {n : ℕ} (hn : 1 ≤ n
         simp [h, h']
   have hsum1 :
       (∑ i : Fin n, (∑ j : Fin n, if h : i = j then (0 : Matrix (Fin n) (Fin n) K) else
-          x.1 i j • Matrix.single i j 1) r s) = if r = s then 0 else x.1 r s := by
+          x.val i j • Matrix.single i j 1) r s) = if r = s then 0 else x.val r s := by
     simp_rw [Matrix.sum_apply, hterm1]
     rw [Finset.sum_eq_single r]
     · rw [Finset.sum_eq_single s]
@@ -1207,19 +1224,19 @@ private lemma sl_eq_sum_generators {K : Type*} [Field K] {n : ℕ} (hn : 1 ≤ n
     · intro i _ hir; refine Finset.sum_eq_zero fun j _ ↦ ?_; simp [hir]
     · simp
   have hsum2 :
-      (∑ i : Fin n, ((x.1 i i • (Matrix.single i i (1 : K) - Matrix.single i₀ i₀ 1) :
+      (∑ i : Fin n, ((x.val i i • (Matrix.single i i (1 : K) - Matrix.single i₀ i₀ 1) :
           Matrix (Fin n) (Fin n) K) r s)) =
-        if r = s then x.1 r r else 0 := by
+        if r = s then x.val r r else 0 := by
     simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.single_apply, smul_eq_mul]
     by_cases hrs : r = s
     · subst hrs; simp only [and_self, ↓reduceIte]
       by_cases hr0 : r = i₀
       · rw [hr0]; simp only [↓reduceIte]
-        have hterm : ∀ i : Fin n, x.1 i i * ((if i = i₀ then (1 : K) else 0) - 1) =
-            (if i = i₀ then x.1 i i else 0) - x.1 i i := fun i ↦ by split_ifs <;> ring
+        have hterm : ∀ i : Fin n, x.val i i * ((if i = i₀ then (1 : K) else 0) - 1) =
+            (if i = i₀ then x.val i i else 0) - x.val i i := fun i ↦ by split_ifs <;> ring
         simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ]
         simp only [↓reduceIte]
-        have htr' : ∑ i : Fin n, x.1 i i = 0 := htr
+        have htr' : ∑ i : Fin n, x.val i i = 0 := htr
         rw [htr', sub_zero]
       · simp only [Ne.symm hr0, ↓reduceIte, sub_zero]
         rw [Finset.sum_eq_single r]
@@ -1248,7 +1265,7 @@ private theorem semrl_squareZero_preserver_sl_of_preserves_col_row {K : Type*} [
     (hRow : ∀ v : Fin n → K, v ≠ 0 → ∃ v' : Fin n → K, v' ≠ 0 ∧
       (rowSlSubmodule K v).map Φ.toLinearMap = rowSlSubmodule K v') :
     ∃ (c : K) (a : Matrix.GeneralLinearGroup (Fin n) K), c ≠ 0 ∧
-      ∀ x : sl (Fin n) K, (Φ x).1 = c • (a.val * x.1 * (a⁻¹).val) := by
+      ∀ x : sl (Fin n) K, (Φ x).val = c • (a.val * x.val * (a⁻¹).val) := by
   let e (i : Fin n) : Fin n → K := Pi.single i 1
   have he_ne : ∀ i : Fin n, e i ≠ 0 := fun i h ↦ by simpa [e] using congrFun h i
   choose u hu_ne hΦ_row using fun i ↦ hRow (e i) (he_ne i)
@@ -1334,14 +1351,14 @@ private theorem semrl_squareZero_preserver_sl_of_preserves_col_row {K : Type*} [
         rw [val_single, Matrix.single_eq_single_vecMulVec_single]⟩)
   have hα_exists : ∀ i j : Fin n, i ≠ j →
       ∃ c_ij : K, c_ij ≠ 0 ∧
-        ∀ hij : i ≠ j, (Ψ (single i j hij 1)).1 = c_ij • Matrix.single i j 1 := by
+        ∀ hij : i ≠ j, (Ψ (single i j hij 1)).val = c_ij • Matrix.single i j 1 := by
     intro i j hij
     obtain ⟨c_ij, hc_eq⟩ := mem_colSlSubmodule_inf_rowSlSubmodule (he_ne i) (hΨ_single_mem i j hij)
     rw [← Matrix.single_eq_single_vecMulVec_single] at hc_eq
     have hc_ne : c_ij ≠ 0 := fun hc0 ↦ by
       rw [hc0, zero_smul] at hc_eq
       have h0 : single i j hij (1 : K) = 0 := Ψ.injective (Subtype.ext (by simpa using hc_eq))
-      simpa [val_single] using congrArg (fun m : sl (Fin n) K ↦ m.1 i j) h0
+      simpa [val_single] using congrArg (fun m : sl (Fin n) K ↦ m.val i j) h0
     exact ⟨c_ij, hc_ne, fun _ ↦ hc_eq⟩
   let α : Fin n → Fin n → K := fun i j ↦
     if hij : i = j then 1 else Classical.choose (hα_exists i j hij)
@@ -1349,7 +1366,7 @@ private theorem semrl_squareZero_preserver_sl_of_preserves_col_row {K : Type*} [
     dsimp only [α]; split_ifs with h
     · exact (hij h).elim
     · exact (Classical.choose_spec (hα_exists i j hij)).1
-  have hα_eq : ∀ i j (hij : i ≠ j), (Ψ (single i j hij 1)).1 = α i j • Matrix.single i j 1 :=
+  have hα_eq : ∀ i j (hij : i ≠ j), (Ψ (single i j hij 1)).val = α i j • Matrix.single i j 1 :=
     fun i j hij ↦ by
       dsimp only [α]; split_ifs with h
       · exact (hij h).elim
@@ -1369,9 +1386,9 @@ private theorem semrl_squareZero_preserver_sl_of_preserves_col_row {K : Type*} [
     ext i j; by_cases hij : i = j <;> simp [D, Dinv, dInv, Matrix.one_apply, hij, hd_ne]
   let D_gl : Matrix.GeneralLinearGroup (Fin n) K := ⟨D, Dinv, hDDinv, hDinvD⟩
   have hconj_single : ∀ i j (hij : i ≠ j),
-      (Ψ (single i j hij 1)).1 = c • (D_gl.val * (single i j hij 1).1 * (D_gl⁻¹).val) := by
+      (Ψ (single i j hij 1)).val = c • (D_gl.val * (single i j hij 1).val * (D_gl⁻¹).val) := by
     intro i j hij; rw [hα_eq i j hij]
-    change _ = c • (D * (single i j hij (1 : K)).1 * Dinv)
+    change _ = c • (D * (single i j hij (1 : K)).val * Dinv)
     rw [val_single, diagonal_mul_single_mul_diagonal d dInv i j, smul_smul]; congr 1
     by_cases hi0 : i = i₀
     · subst hi0; have hj0 : j ≠ i₀ := hij.symm
@@ -1386,22 +1403,23 @@ private theorem semrl_squareZero_preserver_sl_of_preserves_col_row {K : Type*} [
         rw [hprod, ← hcocycle i j i₀ hij hi0 hj0, mul_assoc, mul_inv_cancel₀ (hα_ne j i₀ hj0),
           mul_one]
   have hconj_diag : ∀ i : Fin n,
-      (Ψ (singleSubSingle i i₀ 1)).1 =
-        c • (D_gl.val * (singleSubSingle i i₀ 1).1 * (D_gl⁻¹).val) := by
+      (Ψ (singleSubSingle i i₀ 1)).val =
+        c • (D_gl.val * (singleSubSingle i i₀ 1).val * (D_gl⁻¹).val) := by
     intro i; by_cases hi0 : i = i₀
     · subst hi0
       have h0 : singleSubSingle i₀ i₀ (1 : K) = 0 := by
-        apply Subtype.ext; change (singleSubSingle i₀ i₀ (1 : K)).1 = 0; simp [val_singleSubSingle]
+        apply Subtype.ext; change (singleSubSingle i₀ i₀ (1 : K)).val =
+          0; simp [val_singleSubSingle]
       simp [h0]
     · rw [hdiag i i₀ hi0]; congr 1
-      change (singleSubSingle i i₀ (1 : K)).1 = D * (singleSubSingle i i₀ (1 : K)).1 * Dinv
+      change (singleSubSingle i i₀ (1 : K)).val = D * (singleSubSingle i i₀ (1 : K)).val * Dinv
       rw [val_singleSubSingle, Matrix.mul_sub, Matrix.sub_mul,
         diagonal_mul_single_mul_diagonal d dInv i i,
         diagonal_mul_single_mul_diagonal d dInv i₀ i₀]
       simp [dInv, mul_inv_cancel₀ (hd_ne i), mul_inv_cancel₀ (hd_ne i₀)]
-  have hΨ_eq : ∀ x : sl (Fin n) K, (Ψ x).1 = c • (D_gl.val * x.1 * (D_gl⁻¹).val) := by
+  have hΨ_eq : ∀ x : sl (Fin n) K, (Ψ x).val = c • (D_gl.val * x.val * (D_gl⁻¹).val) := by
     intro x; have hdecomp := sl_eq_sum_generators (by omega : 1 ≤ n) x
-    change _ = c • (D_gl.val * x.1 * (D_gl⁻¹).val)
+    change _ = c • (D_gl.val * x.val * (D_gl⁻¹).val)
     conv_lhs => rw [hdecomp]
     conv_rhs => rw [hdecomp]
     rw [map_add, map_sum, map_sum]; simp only [AddMemClass.coe_add, AddSubmonoidClass.coe_finsetSum]
@@ -1415,13 +1433,13 @@ private theorem semrl_squareZero_preserver_sl_of_preserves_col_row {K : Type*} [
       split_ifs with hij
       · simp
       · rw [map_smul, SetLike.val_smul, SetLike.val_smul, hconj_single i j hij,
-          Matrix.mul_smul, Matrix.smul_mul, smul_comm c (x.1 i j)]
+          Matrix.mul_smul, Matrix.smul_mul, smul_comm c (x.val i j)]
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [map_smul, SetLike.val_smul, SetLike.val_smul, hconj_diag i,
-        Matrix.mul_smul, Matrix.smul_mul, smul_comm c (x.1 i i)]
+        Matrix.mul_smul, Matrix.smul_mul, smul_comm c (x.val i i)]
   refine ⟨c, a * D_gl, hc_ne, fun x ↦ ?_⟩
-  have hΦ_from_Ψ : (Φ x).1 = a.val * (Ψ x).1 * (a⁻¹).val := by
-    change (Φ x).1 = (conjSlEquivUnit a (conjSlEquivUnit a⁻¹ (Φ x))).1
+  have hΦ_from_Ψ : (Φ x).val = a.val * (Ψ x).val * (a⁻¹).val := by
+    change (Φ x).val = (conjSlEquivUnit a (conjSlEquivUnit a⁻¹ (Φ x))).val
     exact (congrArg Subtype.val ((conjSlEquivUnit a).apply_symm_apply (Φ x))).symm
   rw [hΦ_from_Ψ, hΨ_eq x]; simp only [Units.val_mul, mul_inv_rev, Matrix.mul_smul, Matrix.smul_mul]
   congr 1; simp only [Matrix.mul_assoc]
@@ -1434,10 +1452,10 @@ multiple of either matrix conjugation `x ↦ a * x * a⁻¹` or transpose conjug
 theorem semrl_squareZero_preserver_sl_of_three_le
     {K : Type*} [Field K] [CharZero K] {n : ℕ} (hn : 3 ≤ n)
     (Φ : sl (Fin n) K ≃ₗ[K] sl (Fin n) K)
-    (hrank1 : ∀ x : sl (Fin n) K, x.1 ^ 2 = 0 → x.1.rank = 1 → (Φ x).1.rank = 1) :
+    (hrank1 : ∀ x : sl (Fin n) K, x.val ^ 2 = 0 → x.val.rank = 1 → (Φ x).val.rank = 1) :
     ∃ (c : K) (a : Matrix.GeneralLinearGroup (Fin n) K), c ≠ 0 ∧
-      ((∀ x : sl (Fin n) K, (Φ x).1 = c • (a.val * x.1 * (a⁻¹).val)) ∨
-        (∀ x : sl (Fin n) K, (Φ x).1 = c • (a.val * x.1ᵀ * (a⁻¹).val))) := by
+      ((∀ x : sl (Fin n) K, (Φ x).val = c • (a.val * x.val * (a⁻¹).val)) ∨
+        (∀ x : sl (Fin n) K, (Φ x).val = c • (a.val * x.valᵀ * (a⁻¹).val))) := by
   rcases dichotomy_map_col_row hn Φ hrank1 with ⟨hCol, hRow⟩ | ⟨hCol, hRow⟩
   · obtain ⟨c, a, hc, hform⟩ := semrl_squareZero_preserver_sl_of_preserves_col_row hn Φ hCol hRow
     exact ⟨c, a, hc, Or.inl hform⟩

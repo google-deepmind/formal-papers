@@ -44,6 +44,11 @@ derived relations (`mixed_detour_rev` and centrality of $\zeta^n$), canonical ho
   `KnotTheory.VirtualCylindricalBraidGroup.zeta_ne_one`,
   `KnotTheory.VirtualCylindricalBraidGroup.sigma_ne_one`,
   `KnotTheory.VirtualCylindricalBraidGroup.tau_ne_one`.
+
+## References
+
+* Yangzhou Liu, *The nontrivial kernel of Manturov-Nikonov map from classical braids to virtual
+  braids*, arXiv:2603.26851 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,30 +81,30 @@ def relSet (n : ℕ) : Set (FreeGroup (VirtualCylindricalBraidGen n)) :=
   let s : Fin (n - 1) → FreeGroup (VirtualCylindricalBraidGen n) := fun i ↦ FreeGroup.of (.sigma i)
   let t : Fin (n - 1) → FreeGroup (VirtualCylindricalBraidGen n) := fun i ↦ FreeGroup.of (.tau i)
   let z : FreeGroup (VirtualCylindricalBraidGen n) := FreeGroup.of .zeta
-  { x | (∃ i j : Fin (n - 1), i.1 + 1 < j.1 ∧ x = s i * s j * (s j * s i)⁻¹) ∨
-        (∃ i j : Fin (n - 1), i.1 + 1 = j.1 ∧ x = s i * s j * s i * (s j * s i * s j)⁻¹) ∨
-        (∃ i j : Fin (n - 1), i.1 + 1 = j.1 ∧ x = z * s j * z⁻¹ * (s i)⁻¹) ∨
+  { x | (∃ i j : Fin (n - 1), i.val + 1 < j.val ∧ x = s i * s j * (s j * s i)⁻¹) ∨
+        (∃ i j : Fin (n - 1), i.val + 1 = j.val ∧ x = s i * s j * s i * (s j * s i * s j)⁻¹) ∨
+        (∃ i j : Fin (n - 1), i.val + 1 = j.val ∧ x = z * s j * z⁻¹ * (s i)⁻¹) ∨
         (∃ h : 0 < n - 1, x = z ^ 2 * s ⟨0, h⟩ * (z ^ 2)⁻¹ * (s ⟨n - 2, by omega⟩)⁻¹) ∨
         (∃ h : 1 < n - 1,
           let sl := z * s ⟨0, by omega⟩ * z⁻¹
           x = sl * s ⟨0, by omega⟩ * sl * (s ⟨0, by omega⟩ * sl * s ⟨0, by omega⟩)⁻¹) ∨
-        (∃ (h : 2 < n - 1) (j : Fin (n - 1)), 1 ≤ j.1 ∧ j.1 ≤ n - 3 ∧
+        (∃ (h : 2 < n - 1) (j : Fin (n - 1)), 1 ≤ j.val ∧ j.val ≤ n - 3 ∧
           let sl := z * s ⟨0, by omega⟩ * z⁻¹
           x = sl * s j * (s j * sl)⁻¹) ∨
         (∃ i : Fin (n - 1), x = t i * t i) ∨
-        (∃ i j : Fin (n - 1), i.1 + 1 < j.1 ∧ x = t i * t j * (t j * t i)⁻¹) ∨
-        (∃ i j : Fin (n - 1), i.1 + 1 = j.1 ∧ x = t i * t j * t i * (t j * t i * t j)⁻¹) ∨
-        (∃ i j : Fin (n - 1), i.1 + 1 = j.1 ∧ x = z * t j * z⁻¹ * (t i)⁻¹) ∨
+        (∃ i j : Fin (n - 1), i.val + 1 < j.val ∧ x = t i * t j * (t j * t i)⁻¹) ∨
+        (∃ i j : Fin (n - 1), i.val + 1 = j.val ∧ x = t i * t j * t i * (t j * t i * t j)⁻¹) ∨
+        (∃ i j : Fin (n - 1), i.val + 1 = j.val ∧ x = z * t j * z⁻¹ * (t i)⁻¹) ∨
         (∃ h : 0 < n - 1, x = z ^ 2 * t ⟨0, h⟩ * (z ^ 2)⁻¹ * (t ⟨n - 2, by omega⟩)⁻¹) ∨
         (∃ h : 1 < n - 1,
           let tl := z * t ⟨0, by omega⟩ * z⁻¹
           x = tl * t ⟨0, by omega⟩ * tl * (t ⟨0, by omega⟩ * tl * t ⟨0, by omega⟩)⁻¹) ∨
-        (∃ (h : 2 < n - 1) (j : Fin (n - 1)), 1 ≤ j.1 ∧ j.1 ≤ n - 3 ∧
+        (∃ (h : 2 < n - 1) (j : Fin (n - 1)), 1 ≤ j.val ∧ j.val ≤ n - 3 ∧
           let tl := z * t ⟨0, by omega⟩ * z⁻¹
           x = tl * t j * (t j * tl)⁻¹) ∨
-        (∃ i j : Fin (n - 1), (i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) ∧
+        (∃ i j : Fin (n - 1), (i.val + 1 < j.val ∨ j.val + 1 < i.val) ∧
           x = s i * t j * (t j * s i)⁻¹) ∨
-        (∃ i j : Fin (n - 1), i.1 + 1 = j.1 ∧ x = t i * t j * s i * (s j * t i * t j)⁻¹) }
+        (∃ i j : Fin (n - 1), i.val + 1 = j.val ∧ x = t i * t j * s i * (s j * t i * t j)⁻¹) }
 
 /-- Normal closure of `relSet n` in `FreeGroup (VirtualCylindricalBraidGen n)`. -/
 def relNormal (n : ℕ) : Subgroup (FreeGroup (VirtualCylindricalBraidGen n)) :=
@@ -141,7 +146,7 @@ theorem mk_eq_one_iff {n : ℕ} {x : FreeGroup (VirtualCylindricalBraidGen n)} :
 theorem induction_on {n : ℕ} {P : VirtualCylindricalBraidGroup n → Prop}
     (w : VirtualCylindricalBraidGroup n)
     (h : ∀ x : FreeGroup (VirtualCylindricalBraidGen n), P (mk n x)) : P w :=
-  Quotient.inductionOn' w h
+  Quotient.inductionOn w h
 
 /-- The `i`-th classical Artin crossing generator $\sigma_i \in VCB_n$. -/
 def sigma {n : ℕ} (i : Fin (n - 1)) : VirtualCylindricalBraidGroup n :=
@@ -197,25 +202,26 @@ theorem gen_induction_on {n : ℕ} {P : VirtualCylindricalBraidGroup n → Prop}
 /-- Universal property of `VirtualCylindricalBraidGroup n`: families `fs ft : Fin (n - 1) → G` and
 `fz : G` satisfying the fifteen defining relation families induce `VCB_n →* G`. -/
 def lift {n : ℕ} {G : Type*} [Group G] (fs ft : Fin (n - 1) → G) (fz : G)
-    (hss_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 → fs i * fs j = fs j * fs i)
-    (hss_braid : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fs i * fs j * fs i = fs j * fs i * fs j)
-    (hzs_shift : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fz * fs j * fz⁻¹ = fs i)
+    (hss_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val → fs i * fs j = fs j * fs i)
+    (hss_braid : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fs i * fs j * fs i = fs j * fs i * fs j)
+    (hzs_shift : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fz * fs j * fz⁻¹ = fs i)
     (hzs_wrap : ∀ h : 0 < n - 1, fz ^ 2 * fs ⟨0, h⟩ * (fz ^ 2)⁻¹ = fs ⟨n - 2, by omega⟩)
     (hsl_braid : ∀ h : 1 < n - 1, let sl := fz * fs ⟨0, by omega⟩ * fz⁻¹
       sl * fs ⟨0, by omega⟩ * sl = fs ⟨0, by omega⟩ * sl * fs ⟨0, by omega⟩)
-    (hsl_comm : ∀ (h : 2 < n - 1) {j : Fin (n - 1)}, 1 ≤ j.1 ∧ j.1 ≤ n - 3 →
+    (hsl_comm : ∀ (h : 2 < n - 1) {j : Fin (n - 1)}, 1 ≤ j.val ∧ j.val ≤ n - 3 →
       let sl := fz * fs ⟨0, by omega⟩ * fz⁻¹; sl * fs j = fs j * sl)
     (htt_inv : ∀ i : Fin (n - 1), ft i * ft i = 1)
-    (htt_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 → ft i * ft j = ft j * ft i)
-    (htt_braid : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → ft i * ft j * ft i = ft j * ft i * ft j)
-    (hzt_shift : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → fz * ft j * fz⁻¹ = ft i)
+    (htt_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val → ft i * ft j = ft j * ft i)
+    (htt_braid : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → ft i * ft j * ft i = ft j * ft i * ft j)
+    (hzt_shift : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → fz * ft j * fz⁻¹ = ft i)
     (hzt_wrap : ∀ h : 0 < n - 1, fz ^ 2 * ft ⟨0, h⟩ * (fz ^ 2)⁻¹ = ft ⟨n - 2, by omega⟩)
     (htl_braid : ∀ h : 1 < n - 1, let tl := fz * ft ⟨0, by omega⟩ * fz⁻¹
       tl * ft ⟨0, by omega⟩ * tl = ft ⟨0, by omega⟩ * tl * ft ⟨0, by omega⟩)
-    (htl_comm : ∀ (h : 2 < n - 1) {j : Fin (n - 1)}, 1 ≤ j.1 ∧ j.1 ≤ n - 3 →
+    (htl_comm : ∀ (h : 2 < n - 1) {j : Fin (n - 1)}, 1 ≤ j.val ∧ j.val ≤ n - 3 →
       let tl := fz * ft ⟨0, by omega⟩ * fz⁻¹; tl * ft j = ft j * tl)
-    (hst_comm : ∀ {i j : Fin (n - 1)}, i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 → fs i * ft j = ft j * fs i)
-    (hmixed : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → ft i * ft j * fs i = fs j * ft i * ft j) :
+    (hst_comm : ∀ {i j : Fin (n - 1)}, i.val + 1 < j.val ∨ j.val + 1 < i.val →
+        fs i * ft j = ft j * fs i)
+    (hmixed : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → ft i * ft j * fs i = fs j * ft i * ft j) :
     VirtualCylindricalBraidGroup n →* G :=
   let φ : FreeGroup (VirtualCylindricalBraidGen n) →* G :=
     FreeGroup.lift fun g ↦ match g with | .sigma i => fs i | .tau i => ft i | .zeta => fz
@@ -288,13 +294,13 @@ theorem sigma_braid {n : ℕ} {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j 
     (fun hji ↦ (eq_of_mul_inv_mem_relSet (.inr (.inl ⟨j, i, hji, rfl⟩))).symm)
 
 /-- Classical interior shift relation $\zeta \sigma_j \zeta^{-1} = \sigma_i$ (`i.1 + 1 = j.1`). -/
-theorem zeta_mul_sigma_mul_zeta_inv {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem zeta_mul_sigma_mul_zeta_inv {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     zeta * sigma j * zeta⁻¹ = sigma i := by
   simpa only [map_mul, map_inv, ← sigma_def, ← zeta_def] using
     eq_of_mul_inv_mem_relSet (.inr (.inr (.inl ⟨i, j, h, rfl⟩)))
 
 /-- Inverse classical interior shift relation $\zeta^{-1} \sigma_i \zeta = \sigma_j$. -/
-theorem zeta_inv_mul_sigma_mul_zeta {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem zeta_inv_mul_sigma_mul_zeta {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     zeta⁻¹ * sigma i * zeta = sigma j := by rw [← zeta_mul_sigma_mul_zeta_inv h]; group
 
 /-- Classical wrap-around shift relation $\zeta^2 \sigma_0 \zeta^{-2} = \sigma_{n-2}$. -/
@@ -313,7 +319,7 @@ theorem sigmaLast_braid {n : ℕ} (hn : 3 ≤ n) :
 
 /-- Circular distant commutation between `sigmaLast` and `sigma j` (`1 ≤ j.1 ≤ n - 3`). -/
 theorem sigmaLast_mul_sigma_comm {n : ℕ} (hn : 4 ≤ n) {j : Fin (n - 1)}
-    (hj : 1 ≤ j.1 ∧ j.1 ≤ n - 3) :
+    (hj : 1 ≤ j.val ∧ j.val ≤ n - 3) :
     sigmaLast (n := n) (by omega) * sigma j = sigma j * sigmaLast (n := n) (by omega) := by
   simpa only [map_mul, map_inv, ← sigma_def, ← zeta_def,
     ← sigmaLast_def (n := n) (by omega : 2 ≤ n)] using eq_of_mul_inv_mem_relSet (n := n)
@@ -347,13 +353,13 @@ theorem tau_braid {n : ℕ} {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j : 
       (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨j, i, hji, rfl⟩)))))))))).symm)
 
 /-- Virtual interior shift relation $\zeta \tau_j \zeta^{-1} = \tau_i$ (`i.1 + 1 = j.1`). -/
-theorem zeta_mul_tau_mul_zeta_inv {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem zeta_mul_tau_mul_zeta_inv {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     zeta * tau j * zeta⁻¹ = tau i := by
   simpa only [map_mul, map_inv, ← tau_def, ← zeta_def] using eq_of_mul_inv_mem_relSet
     (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨i, j, h, rfl⟩))))))))))
 
 /-- Inverse virtual interior shift relation $\zeta^{-1} \tau_i \zeta = \tau_j$. -/
-theorem zeta_inv_mul_tau_mul_zeta {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem zeta_inv_mul_tau_mul_zeta {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     zeta⁻¹ * tau i * zeta = tau j := by rw [← zeta_mul_tau_mul_zeta_inv h]; group
 
 /-- Virtual wrap-around shift relation $\zeta^2 \tau_0 \zeta^{-2} = \tau_{n-2}$. -/
@@ -381,7 +387,7 @@ theorem tauLast_braid {n : ℕ} (hn : 3 ≤ n) :
 
 /-- Circular distant virtual commutation between `tauLast` and `tau j` (`1 ≤ j.1 ≤ n - 3`). -/
 theorem tauLast_mul_tau_comm {n : ℕ} (hn : 4 ≤ n) {j : Fin (n - 1)}
-    (hj : 1 ≤ j.1 ∧ j.1 ≤ n - 3) :
+    (hj : 1 ≤ j.val ∧ j.val ≤ n - 3) :
     tauLast (n := n) (by omega) * tau j = tau j * tauLast (n := n) (by omega) := by
   simpa only [map_mul, map_inv, ← tau_def, ← zeta_def,
     ← tauLast_def (n := n) (by omega : 2 ≤ n)] using eq_of_mul_inv_mem_relSet (n := n)
@@ -400,13 +406,13 @@ theorem tau_mul_sigma_comm {n : ℕ} {i j : Fin (n - 1)}
   (sigma_mul_tau_comm h.symm).symm
 
 /-- Interior mixed detour relation `tau i * tau j * sigma i = sigma j * tau i * tau j`. -/
-theorem mixed_detour {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem mixed_detour {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     tau i * tau j * sigma i = sigma j * tau i * tau j :=
   eq_of_mul_inv_mem_relSet (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
     (.inr (.inr (.inr ⟨i, j, h, rfl⟩))))))))))))))
 
 /-- Reverse interior mixed detour relation `tau j * tau i * sigma j = sigma i * tau j * tau i`. -/
-theorem mixed_detour_rev {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+theorem mixed_detour_rev {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     tau j * tau i * sigma j = sigma i * tau j * tau i := by
   have hm : (tau (n := n) i)⁻¹ * (tau j)⁻¹ * sigma i = sigma j * (tau i)⁻¹ * (tau j)⁻¹ := by
     simpa only [tau_inv] using mixed_detour (n := n) h
@@ -418,7 +424,7 @@ theorem mixed_detour_rev {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
 
 private lemma zeta_pow_mul_gen_mul_zeta_pow_inv {n : ℕ}
     (f : Fin (n - 1) → VirtualCylindricalBraidGroup n)
-    (hshift : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → zeta * f j * zeta⁻¹ = f i)
+    (hshift : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → zeta * f j * zeta⁻¹ = f i)
     (r k : ℕ) (hk : k < n - 1) (hr : r ≤ k) :
     zeta ^ r * f ⟨k, hk⟩ * (zeta ^ r)⁻¹ = f ⟨k - r, by omega⟩ := by
   induction r generalizing k with
@@ -433,25 +439,25 @@ private lemma zeta_pow_mul_gen_mul_zeta_pow_inv {n : ℕ}
 
 private lemma zeta_pow_commute_of_shift {n : ℕ}
     (f : Fin (n - 1) → VirtualCylindricalBraidGroup n)
-    (hshift : ∀ {i j : Fin (n - 1)}, i.1 + 1 = j.1 → zeta * f j * zeta⁻¹ = f i)
+    (hshift : ∀ {i j : Fin (n - 1)}, i.val + 1 = j.val → zeta * f j * zeta⁻¹ = f i)
     (hwrap : ∀ h : 0 < n - 1, zeta ^ 2 * f ⟨0, h⟩ * (zeta ^ 2)⁻¹ = f ⟨n - 2, by omega⟩)
     (i : Fin (n - 1)) : Commute (zeta ^ n) (f i) := by
-  have hi : i.1 < n - 1 := i.isLt
+  have hi : i.val < n - 1 := i.isLt
   have hn0 : 0 < n - 1 := by omega
-  have h1 : (zeta (n := n)) ^ i.1 * f i * (zeta ^ i.1)⁻¹ = f ⟨0, hn0⟩ := by
-    simpa [Fin.ext_iff] using zeta_pow_mul_gen_mul_zeta_pow_inv f hshift i.1 i.1 hi le_rfl
-  have h3 : (zeta (n := n)) ^ (n - 2 - i.1) * f ⟨n - 2, by omega⟩ *
-      (zeta ^ (n - 2 - i.1))⁻¹ = f i := by
-    convert zeta_pow_mul_gen_mul_zeta_pow_inv f hshift (n - 2 - i.1) (n - 2) (by omega)
+  have h1 : (zeta (n := n)) ^ i.val * f i * (zeta ^ i.val)⁻¹ = f ⟨0, hn0⟩ := by
+    simpa [Fin.ext_iff] using zeta_pow_mul_gen_mul_zeta_pow_inv f hshift i.val i.val hi le_rfl
+  have h3 : (zeta (n := n)) ^ (n - 2 - i.val) * f ⟨n - 2, by omega⟩ *
+      (zeta ^ (n - 2 - i.val))⁻¹ = f i := by
+    convert zeta_pow_mul_gen_mul_zeta_pow_inv f hshift (n - 2 - i.val) (n - 2) (by omega)
       (by omega) using 2
     exact Fin.ext (by dsimp; omega)
-  have hzpow : (zeta (n := n)) ^ n = zeta ^ (n - 2 - i.1) * zeta ^ 2 * zeta ^ i.1 := by
-    rw [congrArg ((zeta (n := n)) ^ ·) (by omega : n = n - 2 - i.1 + 2 + i.1), pow_add, pow_add]
+  have hzpow : (zeta (n := n)) ^ n = zeta ^ (n - 2 - i.val) * zeta ^ 2 * zeta ^ i.val := by
+    rw [congrArg ((zeta (n := n)) ^ ·) (by omega : n = n - 2 - i.val + 2 + i.val), pow_add, pow_add]
   refine mul_inv_eq_iff_eq_mul.mp ?_
   calc
     zeta ^ n * f i * (zeta ^ n)⁻¹
-        = zeta ^ (n - 2 - i.1) * (zeta ^ 2 * (zeta ^ i.1 * f i * (zeta ^ i.1)⁻¹) *
-            (zeta ^ 2)⁻¹) * (zeta ^ (n - 2 - i.1))⁻¹ := by rw [hzpow]; group
+        = zeta ^ (n - 2 - i.val) * (zeta ^ 2 * (zeta ^ i.val * f i * (zeta ^ i.val)⁻¹) *
+            (zeta ^ 2)⁻¹) * (zeta ^ (n - 2 - i.val))⁻¹ := by rw [hzpow]; group
     _ = f i := by rw [h1, hwrap hn0, h3]
 
 /-- The `n`-th power `zeta ^ n` commutes with every classical generator `sigma i`. -/
@@ -560,7 +566,7 @@ lemma deltaV_def (n : ℕ) : deltaV n = tauAscSweep n 0 (n - 1) := (rfl)
 
 private abbrev csInv (n : ℕ) : Equiv.Perm (Fin n) := (BraidGroup.cyclicShiftPerm n)⁻¹
 
-private lemma perm_z_shift {n : ℕ} {i j : Fin (n - 1)} (h : i.1 + 1 = j.1) :
+private lemma perm_z_shift {n : ℕ} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
     csInv n * BraidGroup.transposition j * (csInv n)⁻¹ = BraidGroup.transposition i := by
   simpa only [map_mul, map_inv, CylindricalBraidGroup.permHom_zeta,
     CylindricalBraidGroup.permHom_sigma] using
@@ -583,7 +589,8 @@ private lemma perm_sl_braid {n : ℕ} (h : 1 < n - 1) :
     CylindricalBraidGroup.permHom_zeta, CylindricalBraidGroup.permHom_sigma] using
     congrArg (CylindricalBraidGroup.permHom n) (CylindricalBraidGroup.sigmaLast_braid (by omega))
 
-private lemma perm_sl_comm {n : ℕ} (h : 2 < n - 1) {j : Fin (n - 1)} (hj : 1 ≤ j.1 ∧ j.1 ≤ n - 3) :
+private lemma perm_sl_comm {n : ℕ} (h : 2 < n - 1) {j : Fin (n - 1)} (hj : 1 ≤ j.val ∧
+    j.val ≤ n - 3) :
     let sl := csInv n * BraidGroup.transposition ⟨0, by omega⟩ * (csInv n)⁻¹
     sl * BraidGroup.transposition j = BraidGroup.transposition j * sl := by
   simpa only [CylindricalBraidGroup.sigmaLast_def, map_mul, map_inv,

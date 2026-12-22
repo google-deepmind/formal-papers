@@ -343,18 +343,19 @@ def bdgSpaceCount (n : ℕ) : ℕ := 2 * (n + 2) ^ 2
 /-- Source averaging cell $(t_k, t_{k+1}] \times (x_j, x_{j+1}]$. -/
 noncomputable def bdgAvgCell (T : ℝ) (n : ℕ) (k : Fin (n + 1)) (j : Fin (bdgSpaceCount n)) :
     Set (ℝ × ℝ) :=
-  Ioc (bdgTPt T n k.1) (bdgTPt T n (k.1 + 1)) ×ˢ Ioc (bdgXPt n j.1) (bdgXPt n (j.1 + 1))
+  Ioc (bdgTPt T n k.val) (bdgTPt T n (k.val + 1)) ×ˢ Ioc (bdgXPt n j.val) (bdgXPt n (j.val + 1))
 
 /-- Shifted output cell $(t_{k+1}, t_{k+2}] \times (x_j, x_{j+1}]$. -/
 noncomputable def bdgOutCell (T : ℝ) (n : ℕ) (k : Fin (n + 1)) (j : Fin (bdgSpaceCount n)) :
     Set (ℝ × ℝ) :=
-  Ioc (bdgTPt T n (k.1 + 1)) (bdgTPt T n (k.1 + 2)) ×ˢ Ioc (bdgXPt n j.1) (bdgXPt n (j.1 + 1))
+  Ioc (bdgTPt T n (k.val + 1)) (bdgTPt T n (k.val +
+      2)) ×ˢ Ioc (bdgXPt n j.val) (bdgXPt n (j.val + 1))
 
 /-- Shifted cell-average operator on deterministic space-time functions. -/
 noncomputable def shiftAvgDet (T : ℝ) (n : ℕ) (ψ : ℝ × ℝ → ℝ) (z : ℝ × ℝ) : ℝ :=
   ∑ k : Fin (n + 1), ∑ j : Fin (bdgSpaceCount n),
-    if bdgTPt T n (k.1 + 1) < z.1 ∧ z.1 ≤ bdgTPt T n (k.1 + 2) then
-      (Ioc (bdgXPt n j.1) (bdgXPt n (j.1 + 1))).indicator (fun _ ↦ (1 : ℝ)) z.2 *
+    if bdgTPt T n (k.val + 1) < z.1 ∧ z.1 ≤ bdgTPt T n (k.val + 2) then
+      (Ioc (bdgXPt n j.val) (bdgXPt n (j.val + 1))).indicator (fun _ ↦ (1 : ℝ)) z.2 *
         ((bdgDt T n * bdgDx n)⁻¹ * ∫ w in bdgAvgCell T n k j, ψ w ∂posHalfLineSpaceTimeMeasure)
     else 0
 
@@ -374,7 +375,7 @@ lemma bdgCell_vol {T : ℝ} (hT : 0 < T) (n : ℕ) (k : Fin (n + 1))
   have hdx : 0 < bdgDx n := by dsimp only [bdgDx]; positivity
   have hvol : ∀ m : ℕ,
       posHalfLineSpaceTimeMeasure
-        (Ioc (bdgTPt T n m) (bdgTPt T n (m + 1)) ×ˢ Ioc (bdgXPt n j.1) (bdgXPt n (j.1 + 1))) =
+        (Ioc (bdgTPt T n m) (bdgTPt T n (m + 1)) ×ˢ Ioc (bdgXPt n j.val) (bdgXPt n (j.val + 1))) =
       ENNReal.ofReal (bdgDt T n * bdgDx n) := fun m ↦ by
     have hm_nn : 0 ≤ bdgTPt T n m := mul_nonneg (Nat.cast_nonneg m) hdt.le
     rw [posHalfLineSpaceTimeMeasure_def, Measure.prod_prod,
@@ -383,7 +384,7 @@ lemma bdgCell_vol {T : ℝ} (hT : 0 < T) (n : ℕ) (k : Fin (n + 1))
         (show Ioc (bdgTPt T n m) (bdgTPt T n (m + 1)) ⊆ Ioi 0 from
           fun x hx ↦ lt_of_le_of_lt hm_nn hx.1),
       Real.volume_Ioc, Real.volume_Ioc, bdgTPt_sub, bdgXPt_sub, ENNReal.ofReal_mul hdt.le]
-  exact ⟨hvol k.1, hvol (k.1 + 1)⟩
+  exact ⟨hvol k.val, hvol (k.val + 1)⟩
 
 lemma bdgAvgCell_pairwiseDisjoint {T : ℝ} (hT : 0 < T) (n : ℕ) :
     Pairwise (Function.onFun Disjoint fun p : Fin (n + 1) × Fin (bdgSpaceCount n) ↦
@@ -396,22 +397,22 @@ lemma bdgAvgCell_pairwiseDisjoint {T : ℝ} (hT : 0 < T) (n : ℕ) :
   apply hpq; refine Prod.ext ?_ ?_
   · apply Fin.ext; by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hle : bdgTPt T n (p.1.1 + 1) ≤ bdgTPt T n q.1.1 := by
+    · have hle : bdgTPt T n (p.1.val + 1) ≤ bdgTPt T n q.1.val := by
         dsimp only [bdgTPt]
         exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.succ_le_of_lt hlt)) hdt.le
       linarith [hp.1.2, hq.1.1]
-    · have hle : bdgTPt T n (q.1.1 + 1) ≤ bdgTPt T n p.1.1 := by
+    · have hle : bdgTPt T n (q.1.val + 1) ≤ bdgTPt T n p.1.val := by
         dsimp only [bdgTPt]
         exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.succ_le_of_lt hgt)) hdt.le
       linarith [hq.1.2, hp.1.1]
   · apply Fin.ext; by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hle : bdgXPt n (p.2.1 + 1) ≤ bdgXPt n q.2.1 := by
+    · have hle : bdgXPt n (p.2.val + 1) ≤ bdgXPt n q.2.val := by
         dsimp only [bdgXPt]
         have := mul_le_mul_of_nonneg_right (Nat.cast_le (α := ℝ).mpr (Nat.succ_le_of_lt hlt)) hdx.le
         linarith
       linarith [hp.2.2, hq.2.1]
-    · have hle : bdgXPt n (q.2.1 + 1) ≤ bdgXPt n p.2.1 := by
+    · have hle : bdgXPt n (q.2.val + 1) ≤ bdgXPt n p.2.val := by
         dsimp only [bdgXPt]
         have := mul_le_mul_of_nonneg_right (Nat.cast_le (α := ℝ).mpr (Nat.succ_le_of_lt hgt)) hdx.le
         linarith
@@ -428,22 +429,22 @@ lemma bdgOutCell_pairwiseDisjoint {T : ℝ} (hT : 0 < T) (n : ℕ) :
   apply hpq; refine Prod.ext ?_ ?_
   · apply Fin.ext; by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hle : bdgTPt T n (p.1.1 + 2) ≤ bdgTPt T n (q.1.1 + 1) := by
+    · have hle : bdgTPt T n (p.1.val + 2) ≤ bdgTPt T n (q.1.val + 1) := by
         dsimp only [bdgTPt]
         exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (by omega)) hdt.le
       linarith [hp.1.2, hq.1.1]
-    · have hle : bdgTPt T n (q.1.1 + 2) ≤ bdgTPt T n (p.1.1 + 1) := by
+    · have hle : bdgTPt T n (q.1.val + 2) ≤ bdgTPt T n (p.1.val + 1) := by
         dsimp only [bdgTPt]
         exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (by omega)) hdt.le
       linarith [hq.1.2, hp.1.1]
   · apply Fin.ext; by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hle : bdgXPt n (p.2.1 + 1) ≤ bdgXPt n q.2.1 := by
+    · have hle : bdgXPt n (p.2.val + 1) ≤ bdgXPt n q.2.val := by
         dsimp only [bdgXPt]
         have := mul_le_mul_of_nonneg_right (Nat.cast_le (α := ℝ).mpr (Nat.succ_le_of_lt hlt)) hdx.le
         linarith
       linarith [hp.2.2, hq.2.1]
-    · have hle : bdgXPt n (q.2.1 + 1) ≤ bdgXPt n p.2.1 := by
+    · have hle : bdgXPt n (q.2.val + 1) ≤ bdgXPt n p.2.val := by
         dsimp only [bdgXPt]
         have := mul_le_mul_of_nonneg_right (Nat.cast_le (α := ℝ).mpr (Nat.succ_le_of_lt hgt)) hdx.le
         linarith
@@ -458,13 +459,13 @@ lemma shiftAvgDet_eq_sum_indicator (T : ℝ) (n : ℕ) (ψ : ℝ × ℝ → ℝ)
   dsimp only [shiftAvgDet]
   rw [← Fintype.sum_prod_type']
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  by_cases h1 : bdgTPt T n (p.1.1 + 1) < z.1 ∧ z.1 ≤ bdgTPt T n (p.1.1 + 2)
-  · by_cases h2 : bdgXPt n p.2.1 < z.2 ∧ z.2 ≤ bdgXPt n (p.2.1 + 1)
+  by_cases h1 : bdgTPt T n (p.1.val + 1) < z.1 ∧ z.1 ≤ bdgTPt T n (p.1.val + 2)
+  · by_cases h2 : bdgXPt n p.2.val < z.2 ∧ z.2 ≤ bdgXPt n (p.2.val + 1)
     · have hm : z ∈ bdgOutCell T n p.1 p.2 := ⟨h1, h2⟩
-      have hm2 : z.2 ∈ Ioc (bdgXPt n p.2.1) (bdgXPt n (p.2.1 + 1)) := h2
+      have hm2 : z.2 ∈ Ioc (bdgXPt n p.2.val) (bdgXPt n (p.2.val + 1)) := h2
       simp [h1, hm, hm2]
     · have hm : z ∉ bdgOutCell T n p.1 p.2 := fun h ↦ h2 h.2
-      have hm2 : z.2 ∉ Ioc (bdgXPt n p.2.1) (bdgXPt n (p.2.1 + 1)) := h2
+      have hm2 : z.2 ∉ Ioc (bdgXPt n p.2.val) (bdgXPt n (p.2.val + 1)) := h2
       simp [h1, hm, hm2]
   · have hm : z ∉ bdgOutCell T n p.1 p.2 := fun h ↦ h1 h.1
     simp [h1, hm]
@@ -591,8 +592,8 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
           have hzt : z.1 ∈ Ioc 0 T := by
             refine ⟨lt_trans (by dsimp only [bdgTPt]; positivity) hp.1.1, hp.1.2.trans ?_⟩
             dsimp only [bdgTPt, bdgDt]
-            have hle : ((p.1.1 + 2 : ℕ) : ℝ) ≤ (n + 2 : ℝ) := by
-              have : p.1.1 + 2 ≤ n + 2 := by omega
+            have hle : ((p.1.val + 2 : ℕ) : ℝ) ≤ (n + 2 : ℝ) := by
+              have : p.1.val + 2 ≤ n + 2 := by omega
               exact_mod_cast this
             rw [mul_div_assoc', div_le_iff₀ (by positivity)]
             exact (mul_le_mul_of_nonneg_right hle hT.le).trans_eq (mul_comm _ _)
@@ -630,7 +631,7 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
             have hint0 : ∫ w in bdgAvgCell T n p.1 p.2, gT w ∂ν = 0 := by
               refine setIntegral_eq_zero_of_forall_eq_zero fun w hw ↦ ?_
               have hdiff : |w.2 - z.2| ≤ bdgDx n := by
-                have hsub := bdgXPt_sub n p.2.1
+                have hsub := bdgXPt_sub n p.2.val
                 rw [abs_le]
                 exact ⟨by linarith [hw.2.1, hp.2.2], by linarith [hw.2.2, hp.2.1]⟩
               have hRw : R < |w.2| := by
@@ -741,12 +742,12 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
               dsimp only [bdgDt]; push_cast; field_simp
             linarith
           let k : Fin (n + 1) := ⟨mt - 2, by omega⟩
-          have hk_mem : bdgTPt T n (k.1 + 1) < z.1 ∧ z.1 ≤ bdgTPt T n (k.1 + 2) := by
-            have hk2 : k.1 + 2 = mt := by dsimp only [k]; omega
-            have hk1 : k.1 + 1 < mt := by dsimp only [k]; omega
+          have hk_mem : bdgTPt T n (k.val + 1) < z.1 ∧ z.1 ≤ bdgTPt T n (k.val + 2) := by
+            have hk2 : k.val + 2 = mt := by dsimp only [k]; omega
+            have hk1 : k.val + 1 < mt := by dsimp only [k]; omega
             dsimp only [bdgTPt]
             constructor
-            · have hlt' : ((k.1 + 1 : ℕ) : ℝ) < z.1 / bdgDt T n := Nat.lt_ceil.mp hk1
+            · have hlt' : ((k.val + 1 : ℕ) : ℝ) < z.1 / bdgDt T n := Nat.lt_ceil.mp hk1
               exact (lt_div_iff₀ hdt).mp hlt'
             · rw [hk2]
               exact (div_le_iff₀ hdt).mp (Nat.le_ceil _)
@@ -763,12 +764,12 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
               dsimp only [bdgSpaceCount, bdgDx]; push_cast; field_simp
             linarith [(abs_lt.mp hz2_lt).2]
           let j : Fin (bdgSpaceCount n) := ⟨mj - 1, by omega⟩
-          have hj_mem : bdgXPt n j.1 < z.2 ∧ z.2 ≤ bdgXPt n (j.1 + 1) := by
-            have hj1 : j.1 + 1 = mj := by dsimp only [j]; omega
-            have hj0 : j.1 < mj := by dsimp only [j]; omega
+          have hj_mem : bdgXPt n j.val < z.2 ∧ z.2 ≤ bdgXPt n (j.val + 1) := by
+            have hj1 : j.val + 1 = mj := by dsimp only [j]; omega
+            have hj0 : j.val < mj := by dsimp only [j]; omega
             dsimp only [bdgXPt]
             constructor
-            · have hlt' : (j.1 : ℝ) < (z.2 + (n + 2 : ℝ)) / bdgDx n := Nat.lt_ceil.mp hj0
+            · have hlt' : (j.val : ℝ) < (z.2 + (n + 2 : ℝ)) / bdgDx n := Nat.lt_ceil.mp hj0
               have h1 := (lt_div_iff₀ hdx).mp hlt'
               push_cast; linarith
             · rw [hj1]
@@ -802,8 +803,8 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
             have hwI : w.1 ∈ Ioc 0 T := by
               refine ⟨lt_of_le_of_lt (by dsimp only [bdgTPt]; positivity) hw.1.1, hw.1.2.trans ?_⟩
               dsimp only [bdgTPt, bdgDt]
-              have hle : ((k.1 + 1 : ℕ) : ℝ) ≤ (n + 2 : ℝ) := by
-                have : k.1 + 1 ≤ n + 2 := by omega
+              have hle : ((k.val + 1 : ℕ) : ℝ) ≤ (n + 2 : ℝ) := by
+                have : k.val + 1 ≤ n + 2 := by omega
                 exact_mod_cast this
               rw [mul_div_assoc', div_le_iff₀ (by positivity)]
               exact (mul_le_mul_of_nonneg_right hle hT.le).trans_eq (mul_comm _ _)
@@ -811,12 +812,12 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
             have hdist : dist w z < δ := by
               rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq]
               constructor
-              · have h1 := bdgTPt_sub T n k.1
-                have h2 := bdgTPt_sub T n (k.1 + 1)
+              · have h1 := bdgTPt_sub T n k.val
+                have h2 := bdgTPt_sub T n (k.val + 1)
                 rw [abs_lt]
                 exact ⟨by linarith [hw.1.1, hk_mem.2, h1, h2],
                   by linarith [hw.1.2, hk_mem.1, h1, h2]⟩
-              · have h1 := bdgXPt_sub n j.1
+              · have h1 := bdgXPt_sub n j.val
                 rw [abs_lt]
                 exact ⟨by linarith [hw.2.1, hj_mem.2, h1], by linarith [hw.2.2, hj_mem.1, h1]⟩
             exact (by simpa [Real.dist_eq] using hcontδ w hdist : |g w - g z| < ε / 2).le
@@ -840,10 +841,10 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
           have heq0 : ∀ n, shiftAvgDet T n gT z = gT z := fun n ↦ by
             dsimp only [gT]; rw [ite_eq_right hnot, shiftAvgDet_eq_sum_indicator]
             refine Finset.sum_eq_zero fun p _ ↦ indicator_of_notMem (fun hp ↦ ?_) _
-            have hle : bdgTPt T n (p.1.1 + 2) ≤ T := by
+            have hle : bdgTPt T n (p.1.val + 2) ≤ T := by
               dsimp only [bdgTPt, bdgDt]
-              have h1 : ((p.1.1 + 2 : ℕ) : ℝ) ≤ (n + 2 : ℝ) := by
-                have : p.1.1 + 2 ≤ n + 2 := by omega
+              have h1 : ((p.1.val + 2 : ℕ) : ℝ) ≤ (n + 2 : ℝ) := by
+                have : p.1.val + 2 ≤ n + 2 := by omega
                 exact_mod_cast this
               rw [mul_div_assoc', div_le_iff₀ (by positivity)]
               exact (mul_le_mul_of_nonneg_right h1 hT.le).trans_eq (mul_comm _ _)
@@ -889,9 +890,8 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
   have hψ_vol : MemLp ψ 2 (volume : Measure (ℝ × ℝ)) := by
     have hmeas_set : MeasurableSet (Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)) :=
       measurableSet_Ioi.prod MeasurableSet.univ
-    rw [memLp_iff, ← hψ_ind, eLpNorm_indicator_eq_eLpNorm_restrict hmeas_set.nullMeasurableSet,
-      ← hν_eq]
-    exact hψ.eLpNorm_lt_top
+    rw [← hψ_ind, memLp_indicator_iff_restrict hmeas_set.nullMeasurableSet, ← hν_eq]
+    exact hψ
   obtain ⟨g, hg_supp, hψg_dist, hg_cont, hg_vol⟩ :=
     hψ_vol.exists_hasCompactSupport_eLpNorm_sub_le (by norm_num)
       (ENNReal.ofReal_pos.mpr hη_pos).ne'
@@ -1017,13 +1017,13 @@ lemma shiftAvgDet_tendsto_L2 {T : ℝ} (hT : 0 < T) {ψ : ℝ × ℝ → ℝ}
 
 @[simp] lemma bdgAvgCell_def (T : ℝ) (n : ℕ) (k : Fin (n + 1)) (j : Fin (bdgSpaceCount n)) :
     bdgAvgCell T n k j =
-      Ioc (bdgTPt T n k.1) (bdgTPt T n (k.1 + 1)) ×ˢ
-        Ioc (bdgXPt n j.1) (bdgXPt n (j.1 + 1)) := rfl
+      Ioc (bdgTPt T n k.val) (bdgTPt T n (k.val + 1)) ×ˢ
+        Ioc (bdgXPt n j.val) (bdgXPt n (j.val + 1)) := rfl
 
 @[simp] lemma bdgOutCell_def (T : ℝ) (n : ℕ) (k : Fin (n + 1)) (j : Fin (bdgSpaceCount n)) :
     bdgOutCell T n k j =
-      Ioc (bdgTPt T n (k.1 + 1)) (bdgTPt T n (k.1 + 2)) ×ˢ
-        Ioc (bdgXPt n j.1) (bdgXPt n (j.1 + 1)) := rfl
+      Ioc (bdgTPt T n (k.val + 1)) (bdgTPt T n (k.val + 2)) ×ˢ
+        Ioc (bdgXPt n j.val) (bdgXPt n (j.val + 1)) := rfl
 
 lemma bdgDt_pos {T : ℝ} (hT : 0 < T) (n : ℕ) : 0 < bdgDt T n := div_pos hT (by positivity)
 
@@ -1042,19 +1042,19 @@ lemma bdgTPt_last {T : ℝ} (n : ℕ) : bdgTPt T n (n + 2) = T := by
   rw [bdgTPt_def, bdgDt_def]; push_cast; field_simp
 
 lemma bdgXPt_Ioc_disjoint (n : ℕ) {i j : Fin (bdgSpaceCount n)} (hij : i ≠ j) :
-    Disjoint (Ioc (bdgXPt n i.1) (bdgXPt n (i.1 + 1)))
-      (Ioc (bdgXPt n j.1) (bdgXPt n (j.1 + 1))) := by
+    Disjoint (Ioc (bdgXPt n i.val) (bdgXPt n (i.val + 1)))
+      (Ioc (bdgXPt n j.val) (bdgXPt n (j.val + 1))) := by
   rw [Set.disjoint_left]; intro y hi hj
   apply hij; apply Fin.ext; by_contra hne
   have hdx := bdgDx_pos n
   rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hle : bdgXPt n (i.1 + 1) ≤ bdgXPt n j.1 := by
+  · have hle : bdgXPt n (i.val + 1) ≤ bdgXPt n j.val := by
       rw [bdgXPt_def, bdgXPt_def]
       have := mul_le_mul_of_nonneg_right
         (Nat.cast_le (α := ℝ).mpr (Nat.succ_le_of_lt hlt)) hdx.le
       linarith
     linarith [hi.2, hj.1]
-  · have hle : bdgXPt n (j.1 + 1) ≤ bdgXPt n i.1 := by
+  · have hle : bdgXPt n (j.val + 1) ≤ bdgXPt n i.val := by
       rw [bdgXPt_def, bdgXPt_def]
       have := mul_le_mul_of_nonneg_right
         (Nat.cast_le (α := ℝ).mpr (Nat.succ_le_of_lt hgt)) hdx.le

@@ -79,6 +79,11 @@ and Banach spaces `E`:
   `ODE.not_isConstantDelaySolOn_zero_of_ne_zero`,
   `ODE.not_exists_isConstantDelaySolOn_of_discontinuous_history`,
   `ODE.exists_isGlobalConstantDelaySol_not_isGlobalRetardedSol_of_discontinuous`.
+
+## References
+
+* Stone Yao, Vipin Kumar, Roberto Guglielmi, *Physics Informed Neural Networks for Nonlinear
+  Delay Differential Equations*, arXiv:2607.00380 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

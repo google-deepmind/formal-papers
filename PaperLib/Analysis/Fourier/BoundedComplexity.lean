@@ -50,6 +50,11 @@ complex-exponential real-part corollaries, and base-case and hypothesis-sharpnes
   `Fourier.not_sahasrabudhe_boundedComplexity_without_root_bound`: hypothesis-sharpness
   counterexamples under standard Lean axioms showing necessity of both the finite coefficient
   alphabet $R$ and the root bound $d$.
+
+## References
+
+* Benjamin Bedert, *On the zeros of reciprocal Littlewood polynomials*, arXiv:2312.04454 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

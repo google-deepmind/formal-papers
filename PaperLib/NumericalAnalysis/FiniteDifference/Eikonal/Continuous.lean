@@ -92,6 +92,8 @@ under standard Lean axioms:
   Cambridge University Press, 1999.
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., Graduate Studies in Mathematics, Vol. 19,
   American Mathematical Society, 2010, DOI `10.1090/gsm/019`.
+* Yuhao Huang, *Improved Fast Iterative Algorithm for Eikonal Equation for GPU Computing*,
+  arXiv:2106.15869 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

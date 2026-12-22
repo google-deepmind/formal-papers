@@ -51,6 +51,11 @@ functions on compact boundaryless Riemannian manifolds:
   `RiemannianGeometry.hessian_sqrt_le_mul_hessian_log`:
   Riemannian Hessian comparison inequality with explicit dimension-dependent constant
   $\frac{1}{4} + \frac{(\sqrt{n} + 2)(\sqrt{n} + 1)}{4}$ and existential positive constant $C > 0$.
+
+## References
+
+* Tomasz Cieślak, Michał Gaczkowski, Wojciech Kryński, *A functional inequality between Hessians
+  in spaces with non-zero curvature*, arXiv:2506.07292 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

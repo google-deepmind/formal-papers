@@ -42,6 +42,12 @@ spaces, built on `PaperLib.Dynamics.DifferenceEquation.LinearInstability`,
    (requiring no invertibility on the linearization).
 5. **Non-vacuity and sharpness witnesses (`Fin 2` and `ℝ`)**: nonlinear Schur-stable planar map,
    unstable saddle map with a zero eigenvalue, and non-hyperbolic boundary map `x ↦ x - x ^ 3`.
+
+## References
+
+* Manh Tuan Hoang, *A generalized nonstandard finite difference method for a class of autonomous
+  dynamical systems and its applications*, arXiv:2311.15641 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -59,6 +59,11 @@ constant `2` on line graphs of complete graphs `L(K_n) ≃g J(n, 2)`.
   `SimpleGraph.lineGraph_top_fin_four_invariants`, `SimpleGraph.lineGraph_top_fin_six_invariants`,
   `SimpleGraph.exists_lineGraph_top_ratio_gt_nat`,
   `SimpleGraph.exists_lineGraph_top_ratio_gt_real`.
+
+## References
+
+* Dror Chawin, Ishay Haviv, *Improved Approximation Algorithms for Index Coding*,
+  arXiv:2408.08382 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,7 +147,7 @@ theorem isQuasiLine_iff_exists_isCliquePartition_induce_neighborSet :
       · exact hdisj.symm.preimage Subtype.val
       · exact absurd rfl hij
     · ext x
-      have hx : x.1 ∈ C₁ ∪ C₂ := hu.symm ▸ x.2
+      have hx : x.val ∈ C₁ ∪ C₂ := hu.symm ▸ x.property
       simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
       rcases hx with h1 | h2
       · exact ⟨0, h1⟩
@@ -155,7 +160,7 @@ theorem isQuasiLine_iff_exists_isCliquePartition_induce_neighborSet :
     · exact Set.disjoint_image_of_injective Subtype.val_injective (hP.2.1 0 1 (by decide))
     · ext w
       constructor
-      · rintro (⟨x, _, rfl⟩ | ⟨x, _, rfl⟩) <;> exact x.2
+      · rintro (⟨x, _, rfl⟩ | ⟨x, _, rfl⟩) <;> exact x.property
       · intro hw
         have hmem : (⟨w, hw⟩ : G.neighborSet v) ∈ ⋃ i : Fin 2, P i := by
           rw [hP.2.2]; exact Set.mem_univ _
@@ -274,7 +279,7 @@ theorem isQuasiLine_cycleGraph (n : ℕ) : (cycleGraph n).IsQuasiLine := by
 theorem isQuasiLine_pathGraph (n : ℕ) : (pathGraph n).IsQuasiLine := by
   rw [isQuasiLine_iff_exists_union]
   intro v
-  refine ⟨{w : Fin n | w.1 + 1 = v.1}, {w : Fin n | v.1 + 1 = w.1}, ?_, ?_, ?_⟩
+  refine ⟨{w : Fin n | w.val + 1 = v.val}, {w : Fin n | v.val + 1 = w.val}, ?_, ?_, ?_⟩
   · exact IsClique.of_subsingleton fun a ha b hb ↦
       Fin.ext (by simp only [Set.mem_ofPred_eq] at ha hb; omega)
   · exact IsClique.of_subsingleton fun a ha b hb ↦
@@ -300,8 +305,8 @@ theorem IsBipartite.isQuasiLine_compl {G : SimpleGraph V} (hG : G.IsBipartite) :
 theorem isQuasiLine_lineGraph (H : SimpleGraph W) : H.lineGraph.IsQuasiLine := by
   intro e
   obtain ⟨u, v, he⟩ : ∃ u v : W, (e : Sym2 W) = s(u, v) :=
-    Sym2.ind (fun x y ↦ ⟨x, y, rfl⟩) e.1
-  have hadj : H.Adj u v := by simpa [he] using e.2
+    Sym2.ind (fun x y ↦ ⟨x, y, rfl⟩) e.val
+  have hadj : H.Adj u v := by simpa [he] using e.property
   have huv : u ≠ v := hadj.ne
   refine ⟨{e' : H.edgeSet | e' ≠ e ∧ u ∈ (e' : Sym2 W)},
     {e' : H.edgeSet | e' ≠ e ∧ v ∈ (e' : Sym2 W)}, ?_, ?_, ?_, ?_⟩
@@ -329,20 +334,22 @@ noncomputable def lineGraphInduceIso (H : SimpleGraph W) (S : Set H.edgeSet) :
     fun {z} ↦ by
       rw [edgeSet_fromEdgeSet, Set.mem_sdiff]
       exact ⟨fun h ↦ h.1, fun ⟨e, he, hze⟩ ↦
-        ⟨⟨e, he, hze⟩, hze ▸ H.not_isDiag_of_mem_edgeSet e.2⟩⟩
-  { toFun := fun e ↦ ⟨(hmem.mp e.2).choose, (hmem.mp e.2).choose_spec.1⟩
-    invFun := fun e ↦ ⟨e.1.1, hmem.mpr ⟨e.1, e.2, rfl⟩⟩
-    left_inv := fun e ↦ Subtype.ext ((hmem.mp e.2).choose_spec.2)
+        ⟨⟨e, he, hze⟩, hze ▸ H.not_isDiag_of_mem_edgeSet e.property⟩⟩
+  { toFun := fun e ↦ ⟨(hmem.mp e.property).choose, (hmem.mp e.property).choose_spec.1⟩
+    invFun := fun e ↦ ⟨e.val.val, hmem.mpr ⟨e.val, e.property, rfl⟩⟩
+    left_inv := fun e ↦ Subtype.ext ((hmem.mp e.property).choose_spec.2)
     right_inv := fun e ↦ by
       apply Subtype.ext; apply Subtype.ext
-      exact (hmem.mp (hmem.mpr ⟨e.1, e.2, rfl⟩)).choose_spec.2
+      exact (hmem.mp (hmem.mpr ⟨e.val, e.property, rfl⟩)).choose_spec.2
     map_rel_iff' := fun {e₁ e₂} ↦ by
       change (H.lineGraph.induce S).Adj
-          ⟨(hmem.mp e₁.2).choose, _⟩ ⟨(hmem.mp e₂.2).choose, _⟩ ↔
+          ⟨(hmem.mp e₁.property).choose, _⟩ ⟨(hmem.mp e₂.property).choose, _⟩ ↔
         (fromEdgeSet (Subtype.val '' S)).lineGraph.Adj e₁ e₂
       rw [induce_adj, lineGraph_adj_iff_exists, lineGraph_adj_iff_exists]
-      have hc₁ : ((hmem.mp e₁.2).choose : Sym2 W) = e₁.1 := (hmem.mp e₁.2).choose_spec.2
-      have hc₂ : ((hmem.mp e₂.2).choose : Sym2 W) = e₂.1 := (hmem.mp e₂.2).choose_spec.2
+      have hc₁ : ((hmem.mp e₁.property).choose : Sym2 W) = e₁.val :=
+          (hmem.mp e₁.property).choose_spec.2
+      have hc₂ : ((hmem.mp e₂.property).choose : Sym2 W) = e₂.val :=
+          (hmem.mp e₂.property).choose_spec.2
       constructor <;> rintro ⟨hne, w, hw1, hw2⟩
       · refine ⟨fun he' ↦ hne (Subtype.ext ?_), w, hc₁ ▸ hw1, hc₂ ▸ hw2⟩
         exact hc₁.trans ((congrArg Subtype.val he').trans hc₂.symm)
@@ -353,16 +360,16 @@ noncomputable def lineGraphInduceIso (H : SimpleGraph W) (S : Set H.edgeSet) :
 @[simp]
 theorem lineGraphInduceIso_apply_coe (H : SimpleGraph W) (S : Set H.edgeSet)
     (e : (fromEdgeSet (Subtype.val '' S)).edgeSet) :
-    ((lineGraphInduceIso H S e).1 : Sym2 W) = e.1 := by
+    ((lineGraphInduceIso H S e).val : Sym2 W) = e.val := by
   dsimp only [lineGraphInduceIso]
-  have he : e.1 ∈ Subtype.val '' S :=
-    ((Set.ext_iff.mp (edgeSet_fromEdgeSet (Subtype.val '' S)) e.1).mp e.2).1
+  have he : e.val ∈ Subtype.val '' S :=
+    ((Set.ext_iff.mp (edgeSet_fromEdgeSet (Subtype.val '' S)) e.val).mp e.property).1
   exact (Exists.choose_spec he).2
 
 /-- Evaluation of the inverse of `SimpleGraph.lineGraphInduceIso` on underlying pairs. -/
 @[simp]
 theorem lineGraphInduceIso_symm_apply_coe (H : SimpleGraph W) (S : Set H.edgeSet) (e : S) :
-    ((lineGraphInduceIso H S).symm e).1 = e.1.1 := rfl
+    ((lineGraphInduceIso H S).symm e).val = e.val.val := rfl
 
 end HereditaryAndFamilies
 
@@ -433,8 +440,8 @@ theorem lineGraph_four_adj_exists_mem {H : SimpleGraph W} {e₀ e₁ e₂ e₃ :
   let y : W := hv1.other
   have hx0 : s(v, x) = (e₀ : Sym2 W) := Sym2.other_spec hv0
   have hy1 : s(v, y) = (e₁ : Sym2 W) := Sym2.other_spec hv1
-  have hxv : x ≠ v := Sym2.other_ne (H.not_isDiag_of_mem_edgeSet e₀.2) hv0
-  have hyv : y ≠ v := Sym2.other_ne (H.not_isDiag_of_mem_edgeSet e₁.2) hv1
+  have hxv : x ≠ v := Sym2.other_ne (H.not_isDiag_of_mem_edgeSet e₀.property) hv0
+  have hyv : y ≠ v := Sym2.other_ne (H.not_isDiag_of_mem_edgeSet e₁.property) hv1
   have hxy : x ≠ y := fun h ↦ hne01 (Subtype.ext (hx0.symm.trans ((h ▸ hy1))))
   by_cases hv2 : v ∈ (e₂ : Sym2 W)
   · let z : W := hv2.other
@@ -543,14 +550,14 @@ theorem isClawFree_wheelGraph_five : (wheelGraph 5).IsClawFree := by
       | none => simp [s, hnone]
       | some j => simp [s]
     have hscard : s.card = 3 := by
-      rw [← Finset.card_map ⟨some, Option.some_injective _⟩, hsmap, hnt.2]
+      rw [← Finset.card_map ⟨some, Option.some_injective _⟩, hsmap, hnt.card_eq]
     obtain ⟨a, b, c, hab, hac, hbc, hs_eq⟩ := Finset.card_eq_three.mp hscard
     have hadj : ∀ u v : Fin 5, u ∈ ({a, b, c} : Finset (Fin 5)) →
         v ∈ ({a, b, c} : Finset (Fin 5)) → u ≠ v → ¬ (cycleGraph 5).Adj u v := by
       intro u v hu hv huv hadj
       have hu' : some u ∈ t := by rw [← hsmap]; exact Finset.mem_map_of_mem _ (hs_eq ▸ hu)
       have hv' : some v ∈ t := by rw [← hsmap]; exact Finset.mem_map_of_mem _ (hs_eq ▸ hv)
-      exact hnt.1 hu' hv' (fun h ↦ huv (Option.some.inj h))
+      exact hnt.isIndepSet hu' hv' (fun h ↦ huv (Option.some.inj h))
         ((wheelGraph_adj_some_some 5 u v).mpr hadj)
     rcases htri a b c hab hbc hac with h | h | h
     · exact hadj a b (by simp) (by simp) hab h
@@ -570,10 +577,10 @@ theorem isClawFree_wheelGraph_five : (wheelGraph 5).IsClawFree := by
     have hcard_le : ({none, some (i - 1), some (i + 1)} : Finset (Option (Fin 5))).card ≤ 3 :=
       (Finset.card_insert_le _ _).trans (Nat.succ_le_succ Finset.card_le_two)
     have heq : t = {none, some (i - 1), some (i + 1)} :=
-      Finset.eq_of_subset_of_card_le hsub (hnt.2.symm ▸ hcard_le)
+      Finset.eq_of_subset_of_card_le hsub (hnt.card_eq.symm ▸ hcard_le)
     have hnone_mem : none ∈ t := by rw [heq]; simp
     have hsucc_mem : some (i + 1) ∈ t := by rw [heq]; simp
-    exact hnt.1 hnone_mem hsucc_mem (by simp) (wheelGraph_adj_none_some 5 (i + 1))
+    exact hnt.isIndepSet hnone_mem hsucc_mem (by simp) (wheelGraph_adj_none_some 5 (i + 1))
 
 /-- The `5`-wheel graph `W₆ = wheelGraph 5` is not quasi-line. -/
 theorem not_isQuasiLine_wheelGraph_five : ¬ (wheelGraph 5).IsQuasiLine := by
@@ -654,7 +661,7 @@ private lemma exists_indepSet_cliqueList_of_isQuasiLine {V : Type*}
     · subst hs
       exact ⟨∅, [], by simp, Set.Subset.rfl, fun _ h ↦ by simp at h, fun _ h ↦ by simp at h,
         List.Pairwise.nil, by simp, by simp⟩
-    · obtain ⟨u, hu⟩ := Finset.nonempty_iff_ne_empty.mpr hs
+    · obtain ⟨u, hu⟩ := Finset.ne_empty_iff_nonempty.mp hs
       obtain ⟨C₁, C₂, hC₁, hC₂, hdisj, hcov⟩ := hG.exists_closedNeighborSet_eq_union u
       let s' : Finset V := s.filter fun x ↦ x ∉ C₁ ∧ x ∉ C₂
       have hu_cov : u ∈ C₁ ∪ C₂ := hcov.symm ▸ G.self_mem_closedNeighborSet u
@@ -751,7 +758,7 @@ theorem IsQuasiLine.exists_isIndepSet_isCliquePartition [Finite V] (hG : G.IsQua
   have : Fintype V := Fintype.ofFinite V
   obtain ⟨I, L, hIind, _, hLcl, _, hLpair, hLcov, hLlen⟩ :=
     exists_indepSet_cliqueList_of_isQuasiLine hG Finset.univ
-  let P : Fin (2 * I.card) → Set V := fun i ↦ if hi : i.1 < L.length then L[i.1] else ∅
+  let P : Fin (2 * I.card) → Set V := fun i ↦ if hi : i.val < L.length then L[i.val] else ∅
   refine ⟨I, P, hIind, ?_⟩
   rw [isCliquePartition_iff]
   refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_, ?_⟩
@@ -762,8 +769,8 @@ theorem IsQuasiLine.exists_isIndepSet_isCliquePartition [Finite V] (hG : G.IsQua
   · dsimp only [P]
     split_ifs with hi hj
     · rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hlt
-      · exact (List.pairwise_iff_getElem.mp hLpair) i.1 j.1 hi hj hlt
-      · exact ((List.pairwise_iff_getElem.mp hLpair) j.1 i.1 hj hi hlt).symm
+      · exact (List.pairwise_iff_getElem.mp hLpair) i.val j.val hi hj hlt
+      · exact ((List.pairwise_iff_getElem.mp hLpair) j.val i.val hj hi hlt).symm
     · simp
     · simp
     · simp
@@ -826,55 +833,56 @@ section Tightness
 graph `J(V, 2)`. -/
 noncomputable def lineGraphTopIsoJohnsonGraph (V : Type*) [DecidableEq V] :
     (⊤ : SimpleGraph V).lineGraph ≃g johnsonGraph V 2 where
-  toFun e := ⟨e.1.toFinset,
-    Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e.2)⟩
+  toFun e := ⟨e.val.toFinset,
+    Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e.property)⟩
   invFun s :=
-    let h := Finset.card_eq_two.mp s.2
+    let h := Finset.card_eq_two.mp s.property
     ⟨s(h.choose, h.choose_spec.choose), by
       rw [mem_edgeSet, top_adj]
       exact h.choose_spec.choose_spec.1⟩
   left_inv e := by
     apply Subtype.ext
-    let s : Finset V := e.1.toFinset
+    let s : Finset V := e.val.toFinset
     have hs : s.card = 2 :=
-      Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e.2)
+      Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e.property)
     have h := Finset.card_eq_two.mp hs
     set a := h.choose
     set b := h.choose_spec.choose
     have hab : a ≠ b := h.choose_spec.choose_spec.1
     have hs_eq : s = {a, b} := h.choose_spec.choose_spec.2
-    have ha : a ∈ e.1 := Sym2.mem_toFinset.mp (by change a ∈ s; rw [hs_eq]; simp)
-    have hb : b ∈ e.1 := Sym2.mem_toFinset.mp (by change b ∈ s; rw [hs_eq]; simp)
+    have ha : a ∈ e.val := Sym2.mem_toFinset.mp (by change a ∈ s; rw [hs_eq]; simp)
+    have hb : b ∈ e.val := Sym2.mem_toFinset.mp (by change b ∈ s; rw [hs_eq]; simp)
     exact ((Sym2.mem_and_mem_iff hab).mp ⟨ha, hb⟩).symm
   right_inv s := by
     apply Subtype.ext
     dsimp only
-    have h := Finset.card_eq_two.mp s.2
+    have h := Finset.card_eq_two.mp s.property
     rw [Sym2.toFinset_mk_eq]
     exact h.choose_spec.choose_spec.2.symm
   map_rel_iff' {e₁ e₂} := by
-    change (e₁.1.toFinset ∩ e₂.1.toFinset).card + 1 = 2 ↔ (⊤ : SimpleGraph V).lineGraph.Adj e₁ e₂
+    change (e₁.val.toFinset ∩ e₂.val.toFinset).card + 1 = 2 ↔
+        (⊤ : SimpleGraph V).lineGraph.Adj e₁ e₂
     rw [lineGraph_adj_iff_exists]
-    have hcard1 : e₁.1.toFinset.card = 2 :=
-      Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e₁.2)
-    have hcard2 : e₂.1.toFinset.card = 2 :=
-      Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e₂.2)
+    have hcard1 : e₁.val.toFinset.card = 2 :=
+      Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e₁.property)
+    have hcard2 : e₂.val.toFinset.card = 2 :=
+      Sym2.card_toFinset_of_not_isDiag _ ((⊤ : SimpleGraph V).not_isDiag_of_mem_edgeSet e₂.property)
     constructor
     · intro hinter
       have hne : e₁ ≠ e₂ := fun heq ↦ by
         subst heq; rw [Finset.inter_self, hcard1] at hinter; omega
-      obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < (e₁.1.toFinset ∩ e₂.1.toFinset).card)
+      obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < (e₁.val.toFinset ∩ e₂.val.toFinset).card)
       rw [Finset.mem_inter, Sym2.mem_toFinset, Sym2.mem_toFinset] at hv
       exact ⟨hne, v, hv.1, hv.2⟩
     · rintro ⟨hne, v, hv1, hv2⟩
-      have hpos : 1 ≤ (e₁.1.toFinset ∩ e₂.1.toFinset).card :=
+      have hpos : 1 ≤ (e₁.val.toFinset ∩ e₂.val.toFinset).card :=
         Finset.card_pos.mpr ⟨v, Finset.mem_inter.mpr
           ⟨Sym2.mem_toFinset.mpr hv1, Sym2.mem_toFinset.mpr hv2⟩⟩
-      have hlt : (e₁.1.toFinset ∩ e₂.1.toFinset).card < 2 := by
-        have hne_fin : e₁.1.toFinset ≠ e₂.1.toFinset := fun hfin ↦ hne <| Subtype.ext <|
+      have hlt : (e₁.val.toFinset ∩ e₂.val.toFinset).card < 2 := by
+        have hne_fin : e₁.val.toFinset ≠ e₂.val.toFinset := fun hfin ↦ hne <| Subtype.ext <|
           Sym2.ext fun z ↦ by
             simpa only [← Sym2.mem_toFinset] using iff_of_eq (congrArg (z ∈ ·) hfin)
-        have hss : e₁.1.toFinset ∩ e₂.1.toFinset ⊂ e₁.1.toFinset :=
+        have hss : e₁.val.toFinset ∩ e₂.val.toFinset ⊂ e₁.val.toFinset :=
           Finset.ssubset_iff_subset_ne.mpr ⟨Finset.inter_subset_left, fun heq ↦
             hne_fin (Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right)
               (hcard2.trans hcard1.symm).le)⟩
@@ -885,16 +893,17 @@ noncomputable def lineGraphTopIsoJohnsonGraph (V : Type*) [DecidableEq V] :
 @[simp]
 theorem lineGraphTopIsoJohnsonGraph_apply_coe (V : Type*) [DecidableEq V]
     (e : (⊤ : SimpleGraph V).edgeSet) :
-    (lineGraphTopIsoJohnsonGraph V e).1 = e.1.toFinset := rfl
+    (lineGraphTopIsoJohnsonGraph V e).val = e.val.toFinset := rfl
 
 /-- Evaluation of the inverse of `SimpleGraph.lineGraphTopIsoJohnsonGraph`. -/
 @[simp]
 theorem lineGraphTopIsoJohnsonGraph_symm_apply (V : Type*) [DecidableEq V]
     (s : {s : Finset V // s.card = 2}) :
     (lineGraphTopIsoJohnsonGraph V).symm s =
-      ⟨s((Finset.card_eq_two.mp s.2).choose, (Finset.card_eq_two.mp s.2).choose_spec.choose), by
+      ⟨s((Finset.card_eq_two.mp s.property).choose,
+          (Finset.card_eq_two.mp s.property).choose_spec.choose), by
         rw [mem_edgeSet, top_adj]
-        exact (Finset.card_eq_two.mp s.2).choose_spec.choose_spec.1⟩ := rfl
+        exact (Finset.card_eq_two.mp s.property).choose_spec.choose_spec.1⟩ := rfl
 
 /-- Exact independence number of `L(K_V)`: `((⊤ : SimpleGraph V).lineGraph).indepNum =
 Fintype.card V / 2`. -/

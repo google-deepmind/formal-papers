@@ -55,6 +55,11 @@ Euclidean spaces `EuclideanSpace ℝ ι`.
   `C²` Hessian chain rules.
 - `CalculusMatrix.euclideanHessianMat`: dual-carrier Hessian matrix on `EuclideanSpace ℝ ι`,
   linked to `hessianMat` and Mathlib's `gradient`.
+
+## References
+
+* Alberto De Marchi, *Regularized Interior Point Methods for Constrained Optimization and
+  Control*, arXiv:2210.15825 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,11 +174,11 @@ theorem jacobianMat_affine {ι κ : Type*} [Fintype ι] [Finite κ] [DecidableEq
     (A : Matrix κ ι ℝ) (b : κ → ℝ) (x : ι → ℝ) :
     jacobianMat (fun y : ι → ℝ ↦ A *ᵥ y + b) x = A := by
   have : Fintype κ := Fintype.ofFinite κ
-  let L : (ι → ℝ) →L[ℝ] (κ → ℝ) := (Matrix.toLin' A).toContinuousLinearMap
+  let L : (ι → ℝ) →L[ℝ] (κ → ℝ) := A.mulVecLin.toContinuousLinearMap
   have hL : HasFDerivAt (fun y : ι → ℝ ↦ A *ᵥ y + b) L x := by
-    simpa [L, Matrix.toLin'_apply] using L.hasFDerivAt.add_const b
+    simpa [L] using L.hasFDerivAt.add_const b
   ext i j
-  simp [hL.fderiv, L, Matrix.toLin'_apply, Matrix.mulVec_single]
+  simp [hL.fderiv, L, Matrix.mulVec_single]
 
 /-- Local congruence: if two maps agree on a neighborhood of `x`, they share the same Jacobian
 matrix at `x`. -/
@@ -815,7 +820,7 @@ theorem hessianMat_comp_affine {ι κ : Type*} [Fintype ι] [Fintype κ]
       Aᵀ * hessianMat f (A *ᵥ x + b) * A := by
   let L : (ι → ℝ) →L[ℝ] (κ → ℝ) := (Matrix.toLin' A).toContinuousLinearMap
   let φ : (ι → ℝ) → (κ → ℝ) := fun y ↦ L y + b
-  have hφ_eq : ∀ y, φ y = A *ᵥ y + b := fun y ↦ by simp [φ, L, Matrix.toLin'_apply]
+  have hφ_eq : ∀ y, φ y = A *ᵥ y + b := fun y ↦ by simp [φ, L]
   have hφ_fd : ∀ y, HasFDerivAt φ L y := fun y ↦ L.hasFDerivAt.add_const b
   have hφ_cont : Continuous φ := L.continuous.add continuous_const
   have hf_ev : ∀ᶠ z in 𝓝 (φ x), DifferentiableAt ℝ f z := by
@@ -845,8 +850,8 @@ theorem hessianMat_comp_affine {ι κ : Type*} [Fintype ι] [Fintype κ]
     ext y
     simp [hφ_eq]
   rw [hfun, hessianMat_apply_eq_fderiv_fderiv, hfd2]
-  have hLi : L (Pi.single i 1) = A *ᵥ Pi.single i 1 := by simp [L, Matrix.toLin'_apply]
-  have hLj : L (Pi.single j 1) = A *ᵥ Pi.single j 1 := by simp [L, Matrix.toLin'_apply]
+  have hLi : L (Pi.single i 1) = A *ᵥ Pi.single i 1 := by simp [L]
+  have hLj : L (Pi.single j 1) = A *ᵥ Pi.single j 1 := by simp [L]
   have heval :
       (post.comp ((fderiv ℝ (fderiv ℝ f) (φ x)).comp L)) (Pi.single j 1) (Pi.single i 1) =
         iteratedFDeriv ℝ 2 f (φ x) ![L (Pi.single j 1), L (Pi.single i 1)] := by

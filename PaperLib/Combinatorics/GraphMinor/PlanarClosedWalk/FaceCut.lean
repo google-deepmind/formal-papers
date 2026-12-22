@@ -115,19 +115,19 @@ private lemma extract_arc_jump_path {W : Type*} {H : SimpleGraph W}
   induction hlen : p.length using Nat.strong_induction_on generalizing a b p with
   | _ n ih =>
     let q := p.toPath
-    have hq_path : q.1.IsPath := q.2
-    have hq_sub : ∀ x ∈ q.1.support, x ∈ p.support := fun x hx ↦
+    have hq_path : q.val.IsPath := q.property
+    have hq_sub : ∀ x ∈ q.val.support, x ∈ p.support := fun x hx ↦
       Walk.support_toPath_subset_support p hx
-    have hq_le : q.1.length ≤ n := hlen ▸ Walk.length_bypass_le_length p
-    by_cases hhit : ∃ x ∈ q.1.support.tail.dropLast, x ∈ L
+    have hq_le : q.val.length ≤ n := hlen ▸ Walk.length_bypass_le_length p
+    by_cases hhit : ∃ x ∈ q.val.support.tail.dropLast, x ∈ L
     · obtain ⟨x, hxint, hxL⟩ := hhit
-      have hxsupp : x ∈ q.1.support :=
+      have hxsupp : x ∈ q.val.support :=
         List.mem_of_mem_tail (List.mem_of_mem_dropLast hxint)
       have hne_a : x ≠ a := (ne_endpoints_of_mem_path_int hq_path hxint).1
       have hne_b : x ≠ b := (ne_endpoints_of_mem_path_int hq_path hxint).2
-      let q₁ := q.1.takeUntil x hxsupp
-      let q₂ := q.1.dropUntil x hxsupp
-      have hsum : q₁.length + q₂.length = q.1.length := by
+      let q₁ := q.val.takeUntil x hxsupp
+      let q₂ := q.val.dropUntil x hxsupp
+      have hsum : q₁.length + q₂.length = q.val.length := by
         rw [← Walk.length_append, Walk.take_spec]
       have hpos1 : 0 < q₁.length := by
         cases hq1 : q₁ with
@@ -142,22 +142,22 @@ private lemma extract_arc_jump_path {W : Type*} {H : SimpleGraph W}
         obtain ⟨a', b', ha', hb', r, hr_path, hr_sub, hr_int⟩ :=
           ih q₂.length hlt2 q₂ hxJ1 hb
             (fun y hy hyL ↦
-              hmeet y (hq_sub y (Walk.support_dropUntil_subset_support q.1 hxsupp hy)) hyL)
+              hmeet y (hq_sub y (Walk.support_dropUntil_subset_support q.val hxsupp hy)) hyL)
             rfl
         exact ⟨a', b', ha', hb', r, hr_path,
-          fun y hy ↦ hq_sub y (Walk.support_dropUntil_subset_support q.1 hxsupp (hr_sub y hy)),
+          fun y hy ↦ hq_sub y (Walk.support_dropUntil_subset_support q.val hxsupp (hr_sub y hy)),
           hr_int⟩
       · have hlt1 : q₁.length < n := by omega
         obtain ⟨a', b', ha', hb', r, hr_path, hr_sub, hr_int⟩ :=
           ih q₁.length hlt1 q₁ ha hxJ2
             (fun y hy hyL ↦
-              hmeet y (hq_sub y (Walk.support_takeUntil_subset_support q.1 hxsupp hy)) hyL)
+              hmeet y (hq_sub y (Walk.support_takeUntil_subset_support q.val hxsupp hy)) hyL)
             rfl
         exact ⟨a', b', ha', hb', r, hr_path,
-          fun y hy ↦ hq_sub y (Walk.support_takeUntil_subset_support q.1 hxsupp (hr_sub y hy)),
+          fun y hy ↦ hq_sub y (Walk.support_takeUntil_subset_support q.val hxsupp (hr_sub y hy)),
           hr_int⟩
     · push Not at hhit
-      exact ⟨a, b, ha, hb, q.1, hq_path, hq_sub, hhit⟩
+      exact ⟨a, b, ha, hb, q.val, hq_path, hq_sub, hhit⟩
 
 /-- Helper: in a finite 3-connected planar map `(H, R)`, no two vertex-disjoint off-face paths can
 connect an alternating quadruple `F[a₁], F[a₂], F[a₃], F[a₄]` on a facial cycle
@@ -265,12 +265,12 @@ theorem face_cut_no_alternating_four {G : SimpleGraph V} [G.LocallyFinite]
     intro x hx
     rw [Walk.support_map] at hx
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
-    exact y.2
+    exact y.property
   have hQ_in_Ac : ∀ x ∈ Q.support, x ∉ A := by
     intro x hx
     rw [Walk.support_map] at hx
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
-    exact y.2
+    exact y.property
   let S : Set V := {v | v ∈ F} ∪ {v | v ∈ P.support} ∪ {v | v ∈ Q.support}
   have hSfin : S.Finite :=
     ((List.finite_toSet F).union (List.finite_toSet P.support)).union (List.finite_toSet Q.support)
@@ -316,23 +316,23 @@ theorem face_cut_no_alternating_four {G : SimpleGraph V} [G.LocallyFinite]
     intro w hw
     rw [Walk.support_copy, Walk.support_map] at hw
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
-    have hxP : x.1 ∈ P.support := by
+    have hxP : x.val ∈ P.support := by
       have : x ∈ P_ind.support := hx
       have hmap := Walk.support_induce P (fun y hy ↦ (hSB y (Or.inl (Or.inr hy))).1)
-      have h1 : x.1 ∈ P_ind.support.map Subtype.val := List.mem_map.mpr ⟨x, this, rfl⟩
+      have h1 : x.val ∈ P_ind.support.map Subtype.val := List.mem_map.mpr ⟨x, this, rfl⟩
       have h2 : P_ind.support.map Subtype.val = P.support := by simp [P_ind, hmap]
       exact h2 ▸ h1
-    exact ⟨x.1, hP_in_A x.1 hxP, x.2, rfl⟩
+    exact ⟨x.val, hP_in_A x.val hxP, x.property, rfl⟩
   have hQB_Ac : ∀ w ∈ Q_B.support, ∃ v ∉ A, ∃ hvB : v ∈ B, w = .inl ⟨v, hvB⟩ := by
     intro w hw
     rw [Walk.support_copy, Walk.support_map] at hw
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
-    have hxQ : x.1 ∈ Q.support := by
+    have hxQ : x.val ∈ Q.support := by
       have hmap := Walk.support_induce Q (fun y hy ↦ (hSB y (Or.inr hy)).1)
-      have h1 : x.1 ∈ Q_ind.support.map Subtype.val := List.mem_map.mpr ⟨x, hx, rfl⟩
+      have h1 : x.val ∈ Q_ind.support.map Subtype.val := List.mem_map.mpr ⟨x, hx, rfl⟩
       have h2 : Q_ind.support.map Subtype.val = Q.support := by simp [Q_ind, hmap]
       exact h2 ▸ h1
-    exact ⟨x.1, hQ_in_Ac x.1 hxQ, x.2, rfl⟩
+    exact ⟨x.val, hQ_in_Ac x.val hxQ, x.property, rfl⟩
   -- Extract an off-face subpath `P'` of `P_B` jumping between the two arcs separated by `i₂, i₄`.
   let J₁ : Set (CompContractV G B) :=
     {w | ∃ (k : ℕ) (hk : k < FB.length), (k < i₂ ∨ i₄ < k) ∧ w = FB[k]'hk}

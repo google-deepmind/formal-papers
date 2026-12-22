@@ -41,6 +41,11 @@ groups.
 - `PaperLib.Nat.rStirlingSecond_add_eq_sum_monotone_prod`,
   `PaperLib.Nat.sum_monotone_prod_sub_eq_rStirlingSecond`: Broder's monotone-tuple product
   formulas.
+
+## References
+
+* Takao Komatsu, *Recurrence relations of poly-Cauchy numbers by the $r$-Stirling transform*,
+  arXiv:2103.15291 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

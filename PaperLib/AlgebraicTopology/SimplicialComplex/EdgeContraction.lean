@@ -52,6 +52,11 @@ contractions (`PaperLib.PreAbstractSimplicialComplex.stellarEquivalentUpToRelabe
   preservation under interior valid edge contractions.
 - Concrete positive and negative witnesses on `Fin 4` (empty triangle / missing simplex vs.
   valid edge contraction).
+
+## References
+
+* Karim Adiprasito, Zuzana Patáková, *A higher-dimensional version of Fáry's theorem*,
+  arXiv:2404.12265 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,7 +304,7 @@ section StronglyInducedOperations
 
 variable {ι : Type*} [DecidableEq ι] {Γ Δ : PreAbstractSimplicialComplex ι}
 
-/-- **Validity transfer (Lemma 4, part 1, Adiprasito--Patáková, `\label{lem:edge_contr}`)**:
+/-- **Validity transfer (Lemma 4, part 1, Adiprasito--Patáková, )**:
 if `Γ` is a strongly induced subcomplex of `Δ` and `{u, v}` is a valid edge of `Γ`, then `{u, v}`
 is also a valid edge of `Δ`. -/
 theorem IsStronglyInduced.isContractibleEdge_ambient
@@ -1093,7 +1098,7 @@ theorem stellarEquivalentUpToRelabeling_edgeContract {ι : Type*} [DecidableEq �
     StellarEquivalentUpToRelabeling (edgeContract Δ u v) Δ := by
   let f : ι ↪ ι ⊕ ℕ := ⟨Sum.inl, Sum.inl_injective⟩
   have hΔ'fin : (Δ.map f).faces.Finite :=
-    (finite_faces_map_iff_of_injective f f.injective).mpr hΔfin
+    (finite_faces_map_iff_of_injOn f f.injective.injOn).mpr hΔfin
   have hvalid' : IsContractibleEdge (Δ.map f) (f u) (f v) := hvalid.map f f.injective
   have hv_sph' : IsCombinatorialSphere (link (Δ.map f) {f v}) n := by
     have hlk : link (Δ.map f) {f v} = (link Δ {v}).map f := by

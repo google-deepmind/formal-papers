@@ -3,10 +3,9 @@ module
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Geometry.Manifold.Instances.Comap
 public import TauCeti.Geometry.Manifold.SMulGroupoid
+public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
-
-import all TauCeti.Geometry.Manifold.Instances.Comap
 
 /-!
 # Analytical Group Actions, Local Rigidity, and `(G, X)`-Maps
@@ -24,16 +23,16 @@ rigidity of `(G, X)`-maps between `(G, X)`-manifolds.
   `TauCeti.not_isAnalyticalSMul_zpowers_piecewiseScaleHomeomorph`,
   `TauCeti.not_isAnalyticalSMul_homeomorph_real`,
   `TauCeti.not_isAnalyticalVAdd_additive_homeomorph_real`
-- `AffineEquiv.applyMulAction`, `ContinuousAffineEquiv.instGroup`,
-  `ContinuousAffineEquiv.applyMulAction`, `ContinuousLinearEquiv.applyMulAction`,
-  `LinearIsometryEquiv.applyMulAction`
+- `ContinuousAffineEquiv.instGroup`, `ContinuousAffineEquiv.applyMulAction`,
+  `ContinuousLinearEquiv.applyMulAction`, `LinearIsometryEquiv.applyMulAction`
 - `TauCeti.existsUnique_smul_eventuallyEq`, `TauCeti.localSMulElem`,
   `TauCeti.isLocallyConstant_localSMulElem`, `TauCeti.existsUnique_smul_eqOn_of_isConnected`,
   `TauCeti.existsUnique_eventuallyEq_nhds_connectedComponentIn`,
   `TauCeti.existsUnique_smul_eqOn_of_isOpen_connectedComponentIn`,
   `TauCeti.existsUnique_smul_eqOn_connectedComponentIn`,
   `TauCeti.existsUnique_smul_eqOn_source_of_mem_smulGroupoid`
-- `IsLocalHomeomorph.hasGroupoid_chartedSpaceComap`,
+- `IsLocalHomeomorph.compatible_chartAt_chartedSpaceComap`,
+  `IsLocalHomeomorph.hasGroupoid_of_mem_atlas_eq_chartAt_chartedSpaceComap`,
   `IsLocalHomeomorph.isSMulChartedMap_chartedSpaceComap`,
   `IsLocalHomeomorph.isSMulChartedMap_of_comp`
 - `TauCeti.IsSMulChartedMapAt`, `TauCeti.IsSMulChartedMap`,
@@ -42,6 +41,11 @@ rigidity of `(G, X)`-maps between `(G, X)`-manifolds.
   `TauCeti.existsUnique_smul_comp_of_isSMulChartedMap`, `TauCeti.developingHolonomyHom`,
   `TauCeti.developingHolonomyHom_const_smul`, `TauCeti.not_isSMulChartedMapAt_const_zero_real`,
   `TauCeti.not_isSMulChartedMap_const_zero_real`
+
+## References
+
+* Zhengyu Zou, *Vertex-minimal hyperbolic origami 2-torus*, arXiv:2509.18668 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,19 +55,6 @@ open scoped Manifold
 /-! ### Canonical Evaluation Actions of Affine and Linear Automorphism Groups -/
 
 section EvaluationActions
-namespace AffineEquiv
-variable {k P V : Type*} [Ring k] [AddCommGroup V] [Module k V] [AddTorsor V P]
-/-- The group `P ≃ᵃ[k] P` of affine automorphisms acts on `P` by evaluation. -/
-instance applyMulAction : MulAction (P ≃ᵃ[k] P) P where
-  smul e x := e x; one_smul _ := rfl; mul_smul _ _ _ := rfl
-
-/-- Scalar action of `P ≃ᵃ[k] P` on `P` is function evaluation. -/
-@[simp, grind =] theorem smul_def (e : P ≃ᵃ[k] P) (x : P) : e • x = e x := rfl
-
-/-- The evaluation action of `P ≃ᵃ[k] P` on `P` is faithful. -/
-instance applyFaithfulSMul : FaithfulSMul (P ≃ᵃ[k] P) P := ⟨fun h ↦ AffineEquiv.ext h⟩
-end AffineEquiv
-
 namespace ContinuousAffineEquiv
 variable {k P V : Type*} [Ring k] [AddCommGroup V] [Module k V] [AddTorsor V P]
   [TopologicalSpace P]
@@ -141,16 +132,16 @@ end EvaluationActions
 namespace IsLocalHomeomorph
 variable {H M B : Type*} [TopologicalSpace H] [TopologicalSpace M] [TopologicalSpace B]
   [ChartedSpace H B] {p : M → B} (hp : IsLocalHomeomorph p)
-/-- Pulling charts back along a local homeomorphism `p : M → B` preserves any structure groupoid `𝒢`
-on `H` that is closed under restriction, since the coordinate changes of `hp.chartedSpaceComap` are
-restrictions of coordinate changes of `B` to open subsets. -/
-theorem hasGroupoid_chartedSpaceComap (𝒢 : StructureGroupoid H) [ClosedUnderRestriction 𝒢]
-    [HasGroupoid B 𝒢] :
+/-- For a local homeomorphism `p : M → B` into a `𝒢`-structured charted space `B` (where `𝒢` is
+closed under restriction), the coordinate change between any two preferred charts of
+`hp.chartedSpaceComap` lies in `𝒢`, since it is a restriction of a coordinate change of `B` to an
+open subset. -/
+theorem compatible_chartAt_chartedSpaceComap (𝒢 : StructureGroupoid H) [ClosedUnderRestriction 𝒢]
+    [HasGroupoid B 𝒢] (x y : M) :
     let := hp.chartedSpaceComap (H := H)
-    HasGroupoid M 𝒢 := by
-  let := hp.chartedSpaceComap (H := H)
-  refine ⟨?_⟩
-  rintro _ _ ⟨x, rfl⟩ ⟨y, rfl⟩
+    (chartAt H x).symm.trans (chartAt H y) ∈ 𝒢 := by
+  dsimp only
+  rw [hp.chartAt_chartedSpaceComap x, hp.chartAt_chartedSpaceComap y]
   set Lx := hp.localInverseAt x; set Ly := hp.localInverseAt y
   set cx := chartAt H (p x); set cy := chartAt H (p y)
   let V : Set B := Lx.source ∩ Lx ⁻¹' Ly.target
@@ -178,6 +169,17 @@ theorem hasGroupoid_chartedSpaceComap (𝒢 : StructureGroupoid H) [ClosedUnderR
     simp only [OpenPartialHomeomorph.restr_apply, OpenPartialHomeomorph.trans_apply,
       OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.symm_symm, cx, cy]
     rw [hp.localInverseAt_symm y, hp.apply_localInverseAt_of_mem hz.1.2]
+
+/-- Any charted-space structure on `M` whose atlas consists of preferred charts of
+`hp.chartedSpaceComap` inherits any structure groupoid `𝒢` closed under restriction from `B`. -/
+theorem hasGroupoid_of_mem_atlas_eq_chartAt_chartedSpaceComap [ChartedSpace H M]
+    (𝒢 : StructureGroupoid H) [ClosedUnderRestriction 𝒢] [HasGroupoid B 𝒢]
+    (hatlas : ∀ e ∈ atlas H M, ∃ x : M, e = @chartAt H _ M _ hp.chartedSpaceComap x) :
+    HasGroupoid M 𝒢 := by
+  refine ⟨fun {e e'} he he' ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := hatlas e he
+  obtain ⟨y, rfl⟩ := hatlas e' he'
+  exact hp.compatible_chartAt_chartedSpaceComap 𝒢 x y
 end IsLocalHomeomorph
 
 namespace TauCeti
@@ -440,7 +442,7 @@ theorem not_isAnalyticalSMul_zpowers_piecewiseScaleHomeomorph :
     FaithfulSMul (_root_.Subgroup.zpowers piecewiseScaleHomeomorph) ℝ ∧
       ContinuousConstSMul (_root_.Subgroup.zpowers piecewiseScaleHomeomorph) ℝ ∧
       ¬ IsAnalyticalSMul (_root_.Subgroup.zpowers piecewiseScaleHomeomorph) ℝ := by
-  refine ⟨⟨fun hall ↦ Subtype.ext (Homeomorph.ext hall)⟩, ⟨fun h ↦ h.1.continuous⟩, fun h ↦ ?_⟩
+  refine ⟨⟨fun hall ↦ Subtype.ext (Homeomorph.ext hall)⟩, ⟨fun h ↦ h.val.continuous⟩, fun h ↦ ?_⟩
   let σ : _root_.Subgroup.zpowers piecewiseScaleHomeomorph :=
     ⟨piecewiseScaleHomeomorph, _root_.Subgroup.mem_zpowers _⟩
   have heq : σ = 1 := (isAnalyticalSMul_iff_eq_one_of_eqOn_isOpen.mp h) isOpen_Ioo
@@ -499,7 +501,7 @@ each `x : U` there is a *unique* element `g : G` whose action agrees with `f` ne
 theorem existsUnique_smul_eventuallyEq {f : X → X} {U : Set X}
     (hf : (smulPregroupoid G X).property f U) (x : U) :
     ∃! g : G, f =ᶠ[𝓝 (x : X)] (g • ·) :=
-  let ⟨g, hg⟩ := smulPregroupoid_property.mp hf x.1 x.2
+  let ⟨g, hg⟩ := smulPregroupoid_property.mp hf x.val x.property
   ⟨g, hg, fun _ hg' ↦ eq_of_smul_eventuallyEq_nhds (hg'.symm.trans hg)⟩
 
 /-- The unique group element `g : G` representing the germ of `f` at `x : U` when `f` satisfies
@@ -536,7 +538,7 @@ theorem isLocallyConstant_localSMulElem {f : X → X} {U : Set X}
     (hf : (smulPregroupoid G X).property f U) : IsLocallyConstant (localSMulElem hf) :=
   (IsLocallyConstant.iff_exists_open _).mpr fun x ↦
     let ⟨V, hV_eq, hV_open, hxV⟩ := eventually_nhds_iff.mp (localSMulElem_spec hf x)
-    ⟨Subtype.val ⁻¹' V, hV_open.preimage continuous_subtype_val, hxV, fun _ hyV ↦
+    ⟨Subtype.val ⁻¹' V, hV_open.preimage continuous_subtypeVal, hxV, fun _ hyV ↦
       (localSMulElem_eq_iff hf).mpr (Filter.eventuallyEq_of_mem (hV_open.mem_nhds hyV) hV_eq)⟩
 
 /-- **Connected Extension Uniqueness**: on a connected open set `U ⊆ X`, any map `f : X → X` that is
@@ -713,9 +715,9 @@ theorem isSMulChartedMap_id : IsSMulChartedMap G X (id : M → M) := fun p ↦
 /-- The inclusion of an open subspace `U : Opens M` into `M` is a `(G, X)`-map. -/
 theorem isSMulChartedMap_subtypeVal (U : TopologicalSpace.Opens M) :
     IsSMulChartedMap G X (Subtype.val : U → M) := fun x ↦ by
-  refine ⟨continuous_subtype_val.continuousAt, 1, ?_⟩
+  refine ⟨continuous_subtypeVal.continuousAt, 1, ?_⟩
   change _ =ᶠ[𝓝 (chartAt X x.val x.val)] _
-  filter_upwards [(U.chartAt_subtype_val_symm_eventuallyEq (H := X) (x := x)).symm,
+  filter_upwards [(U.chartAt_subtypeVal_symm_eventuallyEq (H := X) (x := x)).symm,
     (chartAt X x.val).eventually_right_inverse' (mem_chart_source X x.val)] with z hz hzt
   simp only [Function.comp_apply, one_smul]
   have hz' : Subtype.val ((chartAt X x).symm z) = (chartAt X x.val).symm z := hz
@@ -741,7 +743,7 @@ theorem _root_.IsLocalHomeomorph.isSMulChartedMap_chartedSpaceComap
       (c.open_target.mem_nhds (c.map_source (mem_chart_source X (p x))))
   filter_upwards [h1] with z ⟨hzL, hzt⟩
   simp only [Function.comp_apply, one_smul]
-  change c (p ((L.symm ≫ₕ c).symm z)) = z
+  rw [hp.chartAt_chartedSpaceComap x]
   simp only [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.symm_symm,
     OpenPartialHomeomorph.trans_apply]
   rw [hp.apply_localInverseAt_of_mem hzL, c.right_inv hzt]
@@ -867,8 +869,8 @@ theorem isSMulChartedMapAt_of_mem_atlas [HasGroupoid M (smulGroupoid G X)]
 theorem isSMulChartedMap_restrict_of_mem_atlas [HasGroupoid M (smulGroupoid G X)]
     {e : OpenPartialHomeomorph M X} (he : e ∈ atlas X M) :
     let U : TopologicalSpace.Opens M := ⟨e.source, e.open_source⟩
-    IsSMulChartedMap G X (fun p : U ↦ e p.1) :=
-  fun p ↦ (isSMulChartedMapAt_of_mem_atlas he p.2).comp (isSMulChartedMap_subtypeVal _ p)
+    IsSMulChartedMap G X (fun p : U ↦ e p.val) :=
+  fun p ↦ (isSMulChartedMapAt_of_mem_atlas he p.property).comp (isSMulChartedMap_subtypeVal _ p)
 
 /-- A homeomorphism `e : M ≃ₜ N` between `(G, X)`-manifolds that is a `(G, X)`-map upgrades to a
 `Structomorph (smulGroupoid G X) M N`. -/

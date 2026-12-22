@@ -33,6 +33,11 @@ All results are proved for an arbitrary real Banach space `F : Type*` under stan
   predicates and embedding from `W^{2,1}_{loc}((0, ∞); F)`.
 * `MeasureTheory.exists_isHalfLineW21Loc_not_isW2InfOn`, `MeasureTheory.not_isW2InfOn_step`:
   sharpness witnesses separating `W^{2,1}_{loc}` from `W^{2,∞}` and excluding jump steps.
+
+## References
+
+* Edoardo Mainini, Danilo Percivale, *Newton's second law as limit of variational problems*,
+  arXiv:2304.15007 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

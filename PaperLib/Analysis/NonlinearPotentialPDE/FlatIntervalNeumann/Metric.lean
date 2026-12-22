@@ -199,7 +199,8 @@ private lemma mgradient_comp_flatIccCoord {h : ℝ → ℝ}
   symm; rw [eq_mgradient_iff]; intro v
   rw [inner_flatIcc_eq,
     TauCeti.mvfderiv_scalar_comp (contMDiff_flatIccCoord.mdifferentiableAt one_ne_zero) hh,
-    smul_apply, smul_eq_mul, mvfderiv_apply_eq_mfderiv_apply, mfderiv_flatIccCoord_apply]
+    smul_apply, smul_eq_mul, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, mfderiv_flatIccCoord_apply]
   change ((if flatIccCoord a b x < b then (1 : ℝ) else -1) * deriv h (flatIccCoord a b x) * 1) *
       EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 1) 0 v = _
   ring
@@ -254,9 +255,7 @@ theorem laplaceBeltrami_comp_flatIccCoord {h : ℝ → ℝ}
   have hvec : NormedSpace.fromTangentSpace (flatIccCoord a b x)
       (mfderiv (𝓡∂ 1) 𝓘(ℝ) (flatIccCoord a b) x (flatIccUnit x)) =
       if flatIccCoord a b x < b then (1 : ℝ) else -1 := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply]
-    change mfderiv (𝓡∂ 1) 𝓘(ℝ) (flatIccCoord a b) x (flatIccUnit x) = _
-    rw [mfderiv_flatIccCoord_apply,
+    rw [NormedSpace.fromTangentSpace_apply, mfderiv_flatIccCoord_apply,
       show EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 1) 0 (flatIccUnit x) = 1 by simp [flatIccUnit],
       mul_one]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hvec]
@@ -333,7 +332,7 @@ theorem map_flatIccCoord_riemannianVolume :
   have hrestrict_s :
       (TauCeti.riemannianVolume (𝓡∂ 1) M).restrict s = TauCeti.riemannianVolume (𝓡∂ 1) M :=
     Measure.restrict_eq_self_of_ae_mem (by
-      rw [ae_iff]; change (TauCeti.riemannianVolume (𝓡∂ 1) M) sᶜ = 0
+      rw [MeasureTheory.ae_iff]; change (TauCeti.riemannianVolume (𝓡∂ 1) M) sᶜ = 0
       rw [show sᶜ = {topPt} from by
         ext x; rw [mem_compl_iff, hs_eq, mem_ofPred_eq, not_lt, mem_singleton_iff]
         exact ⟨fun h ↦ WithMetric.ext (Subtype.ext (le_antisymm x.ofWithMetric.property.2 h)),
@@ -509,7 +508,9 @@ theorem hasDerivAt_comp_flatIccClamp {φ : WithMetric (flatIccMetric a b) → �
       ContinuousLinearMap.toSpanSingleton ℝ (mvfderiv (𝓡∂ 1) φ x (flatIccUnit x)) := by
     apply ContinuousLinearMap.ext; intro s
     change mfderiv (𝓡∂ 1) 𝓘(ℝ) φ x (s • flatIccUnit x) = s • mvfderiv (𝓡∂ 1) φ x (flatIccUnit x)
-    rw [map_smul, mvfderiv_apply_eq_mfderiv_apply]; rfl
+    rw [map_smul, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply]
+    rfl
   exact hf_eq ▸ hcomp.hasFDerivAt
 
 end FlatInterval

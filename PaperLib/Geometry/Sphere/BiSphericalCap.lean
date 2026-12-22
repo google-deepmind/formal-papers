@@ -39,6 +39,11 @@ and the exact constant-`1` cap measure upper bound `η ^ d`.
   `uniformSphereMeasure_real_biSphericalCap_le`, `uniformSphereMeasure_biSphericalCap_le`,
   `haarProbMeasure_real_sineDist_actSphere_lt_le`, `haarProbMeasure_sineDist_actSphere_lt_le`,
   `haarProbMeasure_real_sineDist_actSphere_fin_three_le`.
+
+## References
+
+* Victor Shirandami, *Dense Forests Constructed from Grids*, arXiv:2303.14719 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,10 +120,10 @@ noncomputable def sineDist (x y : ℙ ℝ V) : ℝ :=
     (fun u ↦ Projectivization.lift
       (fun v ↦ Real.sin (InnerProductGeometry.angle (u : V) (v : V)))
       (fun v₁ _ t hv ↦ by
-        have ht : t ≠ 0 := by rintro rfl; exact v₁.2 (by simpa using hv)
+        have ht : t ≠ 0 := by rintro rfl; exact v₁.property (by simpa using hv)
         rw [hv, sin_angle_smul_right ht]) y)
     (fun u₁ _ t hu ↦ by
-      have ht : t ≠ 0 := by rintro rfl; exact u₁.2 (by simpa using hu)
+      have ht : t ≠ 0 := by rintro rfl; exact u₁.property (by simpa using hu)
       induction y using Projectivization.ind with | h v hv =>
       simp only [Projectivization.lift_mk, hu, sin_angle_smul_left ht]) x
 

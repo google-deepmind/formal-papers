@@ -27,7 +27,10 @@ import TauCeti.Geometry.Manifold.Riemannian.Scaling
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -71,6 +74,11 @@ bounds, and the strong parabolic minimum principle, see
   `Manifold.metricAverageScalarCurvature_surface_eq`
 * `Manifold.IsSmoothNormalizedRicciFlowOn.exists_ricciFlow_reparam_on_Ico`,
   `Manifold.ricciFlow_exists_normalizedRicciFlow_reparam_on_Ico`
+
+## References
+
+* Jia-Yong Wu, Er-Min Wang, Yu Zheng, *First eigenvalue of the $p$-Laplace operator along the
+  Ricci flow*, arXiv:0912.4775 (2010) (source licensed under CC BY 3.0).
 -/
 
 public noncomputable section
@@ -158,7 +166,7 @@ theorem metricBilinTrace_smul_inner
       ContinuousLinearMap.id ℝ (TangentSpace I x) := by
     ext v
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, hgx]
-    exact (g.toNondegenerateMetric.isInvertible x).inverse_apply_self v
+    exact (g.toNondegenerateMetric.isStrong.isInvertible x).inverse_apply_self v
   rw [hid]
   change f x * LinearMap.trace ℝ (TangentSpace I x) LinearMap.id = _
   rw [LinearMap.trace_id, finrank_tangentSpace, mul_comm]
@@ -173,18 +181,19 @@ theorem metricBilinTrace_inner
 
 omit [T2Space M] in
 /-- When `g` matches an installed `RiemannianBundle`, `metricBilinTrace g h x` agrees with
-`TauCeti.bilinFormTrace (h x).toLinearMap₁₂`. -/
+`LinearMap.BilinMap.metricTrace (h x).toLinearMap₁₂`. -/
 theorem metricBilinTrace_eq_bilinFormTrace [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (hg : ∀ y (v w : TangentSpace I y), g.inner y v w = inner ℝ v w)
     (h : Π x : M, TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (x : M) :
     metricBilinTrace g h x =
-      TauCeti.bilinFormTrace (ContinuousLinearMap.toLinearMap₁₂ (h x)) := by
+      LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (h x)) := by
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [metricBilinTrace_def, LinearMap.trace_eq_sum_inner _ b, TauCeti.bilinFormTrace_eq_sum _ b]
+  rw [metricBilinTrace_def, LinearMap.trace_eq_sum_inner _ b,
+    LinearMap.BilinMap.metricTrace_eq_sum _ b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have happ := congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L (b i))
-    ((g.toNondegenerateMetric.isInvertible x).self_apply_inverse (h x (b i)))
+    ((g.toNondegenerateMetric.isStrong.isInvertible x).self_apply_inverse (h x (b i)))
   change (g.toNondegenerateMetric x) ((g.toNondegenerateMetric x).inverse (h x (b i))) (b i) =
     h x (b i) (b i) at happ
   rw [g.toNondegenerateMetric_apply, hg, real_inner_comm] at happ; exact happ
@@ -311,14 +320,14 @@ theorem contDiffOn_integral_metricFamily [I.Boundaryless] [MeasurableSpace M] [B
     let _ : CompactSpace k := isCompact_iff_compactSpace.mp hk_comp
     let μk : Measure k := ((Module.finBasis ℝ E).addHaar.restrict k).comap Subtype.val
     have hμk_fin : IsFiniteMeasure μk := ⟨by
-      rw [(MeasurableEmbedding.subtype_coe hk_comp.measurableSet).comap_apply,
+      rw [(MeasurableEmbedding.subtypeVal hk_comp.measurableSet).comap_apply,
         Set.image_univ, Subtype.range_coe_subtype]
       change ((Module.finBasis ℝ E).addHaar.restrict k) k < ⊤
       rw [Measure.restrict_apply hk_comp.measurableSet, Set.inter_self]
       exact hk_comp.measure_lt_top⟩
     refine (TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := μk)
-      (g := fun _ : k ↦ (1 : ℝ)) (integrable_const (1 : ℝ)) continuous_subtype_val hW_open
-      (hρ_sm.mul (hdens_sm.mul hF_sm)) (fun τ hτ y ↦ ⟨hτ, hk_target y.2⟩)).congr fun τ _ ↦ ?_
+      (g := fun _ : k ↦ (1 : ℝ)) (integrable_const (1 : ℝ)) continuous_subtypeVal hW_open
+      (hρ_sm.mul (hdens_sm.mul hF_sm)) (fun τ hτ y ↦ ⟨hτ, hk_target y.property⟩)).congr fun τ _ ↦ ?_
     have hcoord : ∫ x, ρ α x * F τ x ∂metricRiemannianVolume I M (g τ) =
         ∫ z in k, Φ (τ, z) ∂(Module.finBasis ℝ E).addHaar := by
       rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K) fun x hx ↦ by
@@ -772,16 +781,16 @@ private theorem hodge_theorem_model_local {m : ℕ} {N : Type*} [TopologicalSpac
         (1 : ℝ) * ‖HodgeSobolev.toL2 o hkl w‖ ^ 2 := fun w ↦ by
     rw [one_mul, one_mul, HodgeSobolev.norm_sq_eq_dirichletForm_add]
   let ι : harmonicForms o hkl →ₗ[ℝ] (HodgeSobolev.dirichletForm o hkl).ker :=
-    { toFun := fun α ↦ ⟨HodgeSobolev.ofSmoothH1 o hkl α.1, by
+    { toFun := fun α ↦ ⟨HodgeSobolev.ofSmoothH1 o hkl α.val, by
         rw [LinearMap.mem_ker]; ext v; rw [zero_apply]
-        change HodgeSobolev.dirichletForm o hkl (HodgeSobolev.ofSmoothH1 o hkl α.1) v = 0
+        change HodgeSobolev.dirichletForm o hkl (HodgeSobolev.ofSmoothH1 o hkl α.val) v = 0
         rw [HodgeSobolev.dirichletForm_comm, HodgeSobolev.dirichletForm_ofSmoothH1_right,
-          (mem_harmonicForms o hkl α.1).mp α.2, map_zero, inner_zero_right]⟩
-      map_add' := fun a b ↦ Subtype.ext (map_add _ a.1 b.1)
-      map_smul' := fun r a ↦ Subtype.ext (map_smul _ r a.1) }
+          (mem_harmonicForms o hkl α.val).mp α.property, map_zero, inner_zero_right]⟩
+      map_add' := fun a b ↦ Subtype.ext (map_add _ a.val b.val)
+      map_smul' := fun r a ↦ Subtype.ext (map_smul _ r a.val) }
   have hι_inj : Function.Injective ι := fun α β h ↦ Subtype.ext <|
     HodgeSobolev.ofSmoothL2_injective o hkl <| by
-      rw [← HodgeSobolev.toL2_ofSmoothH1 o hkl α.1, ← HodgeSobolev.toL2_ofSmoothH1 o hkl β.1]
+      rw [← HodgeSobolev.toL2_ofSmoothH1 o hkl α.val, ← HodgeSobolev.toL2_ofSmoothH1 o hkl β.val]
       exact congrArg (HodgeSobolev.toL2 o hkl ∘ Subtype.val) h
   let _ := (HodgeSobolev.isCompactOperator_toL2 o hkl).finiteDimensional_ker_of_garding
     zero_lt_one hG
@@ -791,9 +800,9 @@ private theorem hodge_theorem_model_local {m : ℕ} {N : Type*} [TopologicalSpac
   let H_L2 : Submodule ℝ (HodgeSobolev.FormL2 o hkl) :=
     (harmonicForms o hkl).map (HodgeSobolev.ofSmoothL2 o hkl)
   let ιH : harmonicForms o hkl →ₗ[ℝ] H_L2 :=
-    { toFun := fun γ ↦ ⟨HodgeSobolev.ofSmoothL2 o hkl γ.1, Submodule.mem_map_of_mem γ.2⟩
-      map_add' := fun a b ↦ Subtype.ext (map_add _ a.1 b.1)
-      map_smul' := fun r a ↦ Subtype.ext (map_smul _ r a.1) }
+    { toFun := fun γ ↦ ⟨HodgeSobolev.ofSmoothL2 o hkl γ.val, Submodule.mem_map_of_mem γ.property⟩
+      map_add' := fun a b ↦ Subtype.ext (map_add _ a.val b.val)
+      map_smul' := fun r a ↦ Subtype.ext (map_smul _ r a.val) }
   let _ : FiniteDimensional ℝ H_L2 := Module.Finite.of_surjective ιH fun ⟨y, hy⟩ ↦ by
     obtain ⟨γ, hγ, rfl⟩ := Submodule.mem_map.mp hy; exact ⟨⟨γ, hγ⟩, rfl⟩
   let _ : CompleteSpace H_L2 := FiniteDimensional.completeSpace ℝ H_L2
@@ -1036,7 +1045,7 @@ private theorem primitive_props_on_Ico {f : ℝ → ℝ} {T : ℝ} (hT : 0 < T)
       rw [Nat.cast_add, Nat.cast_one, contDiffOn_succ_iff_fderiv_of_isOpen isOpen_Ioo]
       refine ⟨fun τ hτ ↦ (hderiv τ hτ).differentiableAt.differentiableWithinAt,
         fun h ↦ absurd h (by simp), ?_⟩
-      exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)).contDiff
+      exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)).contDiff
         |>.comp_contDiffOn (hf_sm.of_le (by simp))).congr fun τ hτ ↦ by
         rw [(hderiv τ hτ).hasFDerivAt.fderiv]; ext; simp
   exact ⟨by simp [F], hcont, hsm, hderiv⟩

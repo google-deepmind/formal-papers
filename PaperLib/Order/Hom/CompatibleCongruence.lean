@@ -73,6 +73,11 @@ and Wille (2024):
   `Order.CompatibleCongruence.exists_atomicQuotientChain`,
   `Order.isCompatibleCongruence_of_atomicQuotientChain`,
   `Order.isCompatibleCongruence_iff_atomicQuotientChain`
+
+## References
+
+* Tein van der Lugt, *An order-theoretic circuit syntax and characterisation of the concept
+  lattice*, arXiv:2507.05428 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

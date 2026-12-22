@@ -58,6 +58,11 @@ Goddard--Henning bipartite prism theorem, and exact evaluations on complete grap
   `SimpleGraph.kLimitedDominationNumber_pathGraph_one`,
   `SimpleGraph.isKLimitedDominatingSet_pathGraph_three_pair`,
   `SimpleGraph.not_isKLimitedDominatingSet_pathGraph_three_singleton`.
+
+## References
+
+* Aleksandra Tepeh, *On $k$-limited domination: complexity and Cartesian products*,
+  arXiv:2606.22428 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -706,7 +711,7 @@ theorem kLimitedDominationNumber_top [Fintype V] {k : ℕ} (hk : k < Fintype.car
       (⊤ : SimpleGraph V).exists_isKLimitedDominatingSet_card_eq_kLimitedDominationNumber k
     rw [isKLimitedDominatingSet_coe_iff] at hD
     have hDne : D.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       rintro rfl
       have hemp := hD.1
       rw [Finset.coe_empty, isDominatingSet_empty_iff] at hemp
@@ -738,43 +743,43 @@ theorem kLimitedDominationNumber_pathGraph_one (n : ℕ) :
       omega
   refine le_antisymm ?_ ?_
   · let D : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦
-      i.1 % 4 = 1 ∨ i.1 % 4 = 2 ∨ (i.1 = n - 1 ∧ (n - 1) % 4 = 0)
+      i.val % 4 = 1 ∨ i.val % 4 = 2 ∨ (i.val = n - 1 ∧ (n - 1) % 4 = 0)
     have hlim : (pathGraph n).IsKLimitedDominatingSet 1 (D : Set (Fin n)) := by
       rw [isKLimitedDominatingSet_coe_iff, isDominatingSet_iff]
       refine ⟨fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
         fun u hu ↦ Finset.card_le_one.mpr fun a ha b hb ↦ ?_⟩
-      · have hnot : ¬ (u.1 % 4 = 1 ∨ u.1 % 4 = 2 ∨ (u.1 = n - 1 ∧ (n - 1) % 4 = 0)) := by
+      · have hnot : ¬ (u.val % 4 = 1 ∨ u.val % 4 = 2 ∨ (u.val = n - 1 ∧ (n - 1) % 4 = 0)) := by
           simpa [D] using hu
-        have hlt := u.2
-        by_cases hmod : u.1 % 4 = 0
-        · have hne : u.1 ≠ n - 1 := fun heq ↦ hnot (Or.inr (Or.inr ⟨heq, heq ▸ hmod⟩))
-          refine ⟨⟨u.1 + 1, by omega⟩, Finset.mem_coe.mpr
+        have hlt := u.isLt
+        by_cases hmod : u.val % 4 = 0
+        · have hne : u.val ≠ n - 1 := fun heq ↦ hnot (Or.inr (Or.inr ⟨heq, heq ▸ hmod⟩))
+          refine ⟨⟨u.val + 1, by omega⟩, Finset.mem_coe.mpr
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl (by dsimp; omega)⟩),
             pathGraph_adj.mpr (Or.inl rfl)⟩
-        · have hm3 : u.1 % 4 = 3 := by omega
-          refine ⟨⟨u.1 - 1, by omega⟩, Finset.mem_coe.mpr
+        · have hm3 : u.val % 4 = 3 := by omega
+          refine ⟨⟨u.val - 1, by omega⟩, Finset.mem_coe.mpr
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr (Or.inl (by dsimp; omega))⟩),
             pathGraph_adj.mpr (Or.inr (by dsimp; omega))⟩
       · obtain ⟨haN, haD⟩ := Finset.mem_sdiff.mp ha
         obtain ⟨hbN, hbD⟩ := Finset.mem_sdiff.mp hb
-        have _huP : u.1 % 4 = 1 ∨ u.1 % 4 = 2 ∨ (u.1 = n - 1 ∧ (n - 1) % 4 = 0) :=
+        have _huP : u.val % 4 = 1 ∨ u.val % 4 = 2 ∨ (u.val = n - 1 ∧ (n - 1) % 4 = 0) :=
           (Finset.mem_filter.mp hu).2
-        have haP : ¬ (a.1 % 4 = 1 ∨ a.1 % 4 = 2 ∨ (a.1 = n - 1 ∧ (n - 1) % 4 = 0)) := by
+        have haP : ¬ (a.val % 4 = 1 ∨ a.val % 4 = 2 ∨ (a.val = n - 1 ∧ (n - 1) % 4 = 0)) := by
           simpa [D] using haD
-        have hbP : ¬ (b.1 % 4 = 1 ∨ b.1 % 4 = 2 ∨ (b.1 = n - 1 ∧ (n - 1) % 4 = 0)) := by
+        have hbP : ¬ (b.val % 4 = 1 ∨ b.val % 4 = 2 ∨ (b.val = n - 1 ∧ (n - 1) % 4 = 0)) := by
           simpa [D] using hbD
         have haAdj := pathGraph_adj.mp ((mem_neighborFinset _ _ _).mp haN)
         have hbAdj := pathGraph_adj.mp ((mem_neighborFinset _ _ _).mp hbN)
-        have := u.2; have := a.2; have := b.2
+        have := u.isLt; have := a.isLt; have := b.isLt
         exact Fin.ext (by omega)
     have hcardD : D.card ≤ (n + 1) / 2 := by
-      let f : Fin n → Fin ((n + 1) / 2) := fun i ↦ ⟨i.1 / 2, by have := i.2; omega⟩
+      let f : Fin n → Fin ((n + 1) / 2) := fun i ↦ ⟨i.val / 2, by have := i.isLt; omega⟩
       have hinj : Set.InjOn f (D : Set (Fin n)) := by
         intro i hi j hj hij
-        have hval : i.1 / 2 = j.1 / 2 := congrArg Fin.val hij
+        have hval : i.val / 2 = j.val / 2 := congrArg Fin.val hij
         have hiP := (Finset.mem_filter.mp hi).2
         have hjP := (Finset.mem_filter.mp hj).2
-        have := i.2; have := j.2
+        have := i.isLt; have := j.isLt
         exact Fin.ext (by omega)
       calc
         D.card = (D.image f).card := (Finset.card_image_of_injOn hinj).symm

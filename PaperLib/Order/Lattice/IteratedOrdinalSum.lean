@@ -36,6 +36,11 @@ five-element pentagon counterexample `PentagonN5`. It also re-exports
 - `PentagonN5`, `PentagonN5.not_hasPrimeIffCoatom`, `LatticeCon.exists_hasPrimeIffCoatom`,
   `LatticeCon.exists_not_hasPrimeIffCoatom`: the five-element non-modular pentagon lattice
   $\mathcal{N}_5$ and nontrivial witnesses for `LatticeCon.HasPrimeIffCoatom`.
+
+## References
+
+* Adriana Balan, Alexander Kurz, *An equational approach to enriched distributivity*,
+  arXiv:2112.13290 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

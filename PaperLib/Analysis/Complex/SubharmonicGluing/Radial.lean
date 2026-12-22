@@ -48,6 +48,11 @@ criteria on annuli, discs, and `ℂ`, and logarithmic convexity criteria for fun
   `Complex.isPlurisubharmonicOn_comp_log_norm_of_convexOn_univ`,
   `Complex.isPlurisubharmonicOn_comp_log_norm_of_convexOn_univ_tendsto_bot`: convex and monotone
   functions of `Real.log ‖z‖`.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

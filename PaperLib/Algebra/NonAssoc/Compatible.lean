@@ -40,6 +40,11 @@ structures on associative algebras.
   `IsAnnihilatorValuedStructure`, `isTotallyCompatibleStructure_centroidMul_add_iff`,
   `IsProperTotallyCompatibleStructure`, `isProperTotallyCompatibleStructure_of_unital`,
   `isProperTotallyCompatibleStructure_of_squareSubmodule_eq_bot`.
+
+## References
+
+* Mykola Khrypchenko, *Totally compatible structures on the radical of an incidence algebra*,
+  arXiv:2512.24881 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -864,11 +869,11 @@ variable (A B) in
 /-- Equivalence between anti-isomorphisms `A ≃ₗ[R] B` and algebra equivalences `A ≃ₙₐ[R] Bᵐᵒᵖ`. -/
 def antiAutEquivMulOpposite : {ϕ : A ≃ₗ[R] B // IsAntiAut R ϕ} ≃ (A ≃ₙₐ[R] Bᵐᵒᵖ) where
   toFun ϕ :=
-    { toFun := fun a ↦ MulOpposite.op (ϕ.1 a), invFun := fun y ↦ ϕ.1.symm (MulOpposite.unop y)
-      left_inv := fun a ↦ ϕ.1.symm_apply_apply a
-      right_inv := fun y ↦ by simp [ϕ.1.apply_symm_apply]
+    { toFun := fun a ↦ MulOpposite.op (ϕ.val a), invFun := fun y ↦ ϕ.val.symm (MulOpposite.unop y)
+      left_inv := fun a ↦ ϕ.val.symm_apply_apply a
+      right_inv := fun y ↦ by simp [ϕ.val.apply_symm_apply]
       map_add' := fun a b ↦ by simp [map_add], map_smul' := fun r a ↦ by simp [map_smul]
-      map_mul' := fun a b ↦ by simp [ϕ.2 a b] }
+      map_mul' := fun a b ↦ by simp [ϕ.property a b] }
   invFun e :=
     ⟨{ toFun := fun a ↦ MulOpposite.unop (e a), invFun := fun b ↦ e.symm (MulOpposite.op b)
        left_inv := fun a ↦ by simp [e.symm_apply_apply]
@@ -881,11 +886,11 @@ def antiAutEquivMulOpposite : {ϕ : A ≃ₗ[R] B // IsAntiAut R ϕ} ≃ (A ≃�
 variable {R} in
 @[simp, grind =] theorem antiAutEquivMulOpposite_apply_apply
     (ϕ : {ϕ : A ≃ₗ[R] B // IsAntiAut R ϕ}) (a : A) :
-    antiAutEquivMulOpposite R A B ϕ a = MulOpposite.op (ϕ.1 a) := rfl
+    antiAutEquivMulOpposite R A B ϕ a = MulOpposite.op (ϕ.val a) := rfl
 
 variable {R} in
 @[simp, grind =] theorem antiAutEquivMulOpposite_symm_apply_apply (e : A ≃ₙₐ[R] Bᵐᵒᵖ) (a : A) :
-    ((antiAutEquivMulOpposite R A B).symm e).1 a = MulOpposite.unop (e a) := rfl
+    ((antiAutEquivMulOpposite R A B).symm e).val a = MulOpposite.unop (e a) := rfl
 end AntiAut
 
 section BilinPushforward
@@ -1264,15 +1269,15 @@ theorem isAnnihilatorValuedBilin_iff_exists_compl_bilin {V : Submodule R A}
   constructor
   · intro hbl
     obtain ⟨hmul, hsq⟩ := isAnnihilatorValuedBilin_iff_submodules.mp hbl
-    refine ⟨{ toFun := fun u ↦ ((bl u.1).comp V.subtype).codRestrict (annihilator R A) fun v ↦
-                hmul (LinearMap.mul_mem_mulSpan bl u.1 v.1)
+    refine ⟨{ toFun := fun u ↦ ((bl u.val).comp V.subtype).codRestrict (annihilator R A) fun v ↦
+                hmul (LinearMap.mul_mem_mulSpan bl u.val v.val)
               map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp)
               map_smul' := fun _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp) },
       fun a₁ b₁ ha₁ hb₁ a₂ b₂ ↦ ?_⟩
     have ha₁_ann := LinearMap.mem_bilinAnnihilator_iff.mp (hsq ha₁)
     have hb₁_ann := LinearMap.mem_bilinAnnihilator_iff.mp (hsq hb₁)
-    simp only [map_add, LinearMap.add_apply, (ha₁_ann b₁).1, (ha₁_ann b₂.1).1,
-      (hb₁_ann a₂.1).2, zero_add]; rfl
+    simp only [map_add, LinearMap.add_apply, (ha₁_ann b₁).1, (ha₁_ann b₂.val).1,
+      (hb₁_ann a₂.val).2, zero_add]; rfl
   · rintro ⟨μ, hμ⟩
     have heq : bl = annihilatorValuedBilinOfCompl hV μ := LinearMap.ext₂ fun x y ↦ by
       let q := (squareSubmodule R A).projectionOnto V hV
@@ -1429,14 +1434,15 @@ theorem IsProperTotallyCompatibleStructure.mapBilin (e : A ≃ₙₐ[R] B)
   obtain ⟨φ, bl, hφ, hbl, rfl⟩ := h
   let ψ : B →ₗ[R] B := (toLinearEquiv e).toLinearMap ∘ₗ φ ∘ₗ (toLinearEquiv e).symm.toLinearMap
   have hψ : NonAssocRing.IsCentroidMap ψ := NonAssocRing.isCentroidMap_iff.mpr fun a b ↦ by
-    simp only [ψ, LinearMap.comp_apply, LinearEquiv.coe_coe, toLinearEquiv_apply,
+    simp only [ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toLinearEquiv_apply,
       toLinearEquiv_symm_apply, map_mul e.symm]
     exact ⟨by rw [hφ.map_mul_right, map_mul e, e.apply_symm_apply],
       by rw [hφ.map_mul_left, map_mul e, e.apply_symm_apply]⟩
   have hcent_eq :
       NonAssocAlgebra.mapBilin (toLinearEquiv e) (centroidMul R φ) = centroidMul R ψ := by
     ext a b
-    simp only [mapBilin_apply, centroidMul_apply, ψ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [mapBilin_apply, centroidMul_apply, ψ, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       toLinearEquiv_apply, toLinearEquiv_symm_apply, map_mul e.symm]
   exact ⟨ψ, NonAssocAlgebra.mapBilin (toLinearEquiv e) bl, hψ, hbl.mapBilin e,
     by rw [mapBilin_add, hcent_eq]⟩
@@ -1449,13 +1455,13 @@ theorem IsProperTotallyCompatibleStructure.antiMapBilin {ϕ : A ≃ₗ[R] B} (h�
   obtain ⟨φ, bl, hφ, hbl, rfl⟩ := h
   let ψ : B →ₗ[R] B := ϕ.toLinearMap ∘ₗ φ ∘ₗ ϕ.symm.toLinearMap
   have hψ : NonAssocRing.IsCentroidMap ψ := NonAssocRing.isCentroidMap_iff.mpr fun a b ↦ by
-    simp only [ψ, LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm a b]
+    simp only [ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm a b]
     exact ⟨by rw [hφ.map_mul_left, hϕ, ϕ.apply_symm_apply],
       by rw [hφ.map_mul_right, hϕ, ϕ.apply_symm_apply]⟩
   have hcent_eq : NonAssocAlgebra.antiMapBilin ϕ (centroidMul R φ) = centroidMul R ψ := by
     ext a b
     simp only [antiMapBilin_apply, centroidMul_apply, ψ, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, hsymm a b]
+      LinearEquiv.coe_toLinearMap, hsymm a b]
   exact ⟨ψ, NonAssocAlgebra.antiMapBilin ϕ bl, hψ, hbl.antiMapBilin hϕ,
     by rw [antiMapBilin_add, hcent_eq]⟩
 

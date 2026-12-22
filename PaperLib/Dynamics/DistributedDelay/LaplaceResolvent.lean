@@ -34,6 +34,11 @@ and the Dirac characterization of equality.
   `Dynamics.integral_constantDelayLaplaceTransform_eq`: explicit scalar resolvent formulas.
 * `Dynamics.integral_delayLaplaceTransform_sub_eq`: exact Jensen--resolvent defect identity.
 * `Dynamics.integral_delayLaplaceTransform_eq_iff`: Dirac characterization of transform equality.
+
+## References
+
+* Philip Doldo, Jamol Pender, *A Note on the Interpretation of Distributed Delay Equations*,
+  arXiv:2106.11413 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

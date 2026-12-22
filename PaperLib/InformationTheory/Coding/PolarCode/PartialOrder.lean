@@ -58,6 +58,12 @@ standard Lean axioms.
   `InformationTheory.isPermutationEquivalent_polarReedMuller_reedMullerCode`:
   weight-threshold polar Reed–Muller sets, exact parameters, and coordinate-permutation
   equivalence with `TauCeti.reedMullerCode (ZMod 2) (r : ℤ) n`.
+
+## References
+
+* Andreas Zunker, Marvin Geiselhart, Lucas Johannsen, Claus Kestel, Stephan ten Brink, et al.,
+  *Row-Merged Polar Codes: Analysis, Design and Decoder Implementation*, arXiv:2312.14749 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,21 +170,21 @@ private theorem add_two_pow_lt_two_pow {x n l : ℕ} (hx : x < 2 ^ n) (hl : l < 
 /-- Bitwise support domination on $\mathrm{Fin}(2^n)$: every set bit of $i$ below $n$ is also set
 in $j$. -/
 def PolarBitDom (n : ℕ) (i j : Fin (2 ^ n)) : Prop :=
-  ∀ l < n, i.1.testBit l = true → j.1.testBit l = true
+  ∀ l < n, i.val.testBit l = true → j.val.testBit l = true
 
 /-- Definitional expansion of `InformationTheory.PolarBitDom`. -/
 theorem polarBitDom_def (n : ℕ) (i j : Fin (2 ^ n)) :
-    PolarBitDom n i j = (∀ l < n, i.1.testBit l = true → j.1.testBit l = true) :=
+    PolarBitDom n i j = (∀ l < n, i.val.testBit l = true → j.val.testBit l = true) :=
   (rfl)
 
 /-- `PolarBitDom n i j` holds if and only if `Nat.ldiff i.1 j.1 = 0`. -/
 @[simp]
 theorem polarBitDom_iff_ldiff_eq_zero {n : ℕ} {i j : Fin (2 ^ n)} :
-    PolarBitDom n i j ↔ Nat.ldiff i.1 j.1 = 0 := by
+    PolarBitDom n i j ↔ Nat.ldiff i.val j.val = 0 := by
   rw [polarBitDom_def, ldiff_eq_zero_iff_equivBitIndices_subset, Finset.subset_iff]
   constructor
   · intro h l hl
-    have hln : l < n := Finset.mem_range.mp (equivBitIndices_subset_range_of_lt i.2 hl)
+    have hln : l < n := Finset.mem_range.mp (equivBitIndices_subset_range_of_lt i.isLt hl)
     exact mem_equivBitIndices_iff_testBit.mpr
       (h l hln (mem_equivBitIndices_iff_testBit.mp hl))
   · intro h l _ hbit
@@ -188,23 +194,23 @@ theorem polarBitDom_iff_ldiff_eq_zero {n : ℕ} {i j : Fin (2 ^ n)} :
 /-- Adjacent upward bit-swap on $\mathrm{Fin}(2^n)$: at some position $l$ with $l + 1 < n$, $i$
 has bit $l$ equal to $1$ and bit $l + 1$ equal to $0$, and $j = i - 2^l + 2^{l+1}$. -/
 def PolarLeftSwap (n : ℕ) (i j : Fin (2 ^ n)) : Prop :=
-  ∃ l, l + 1 < n ∧ i.1.testBit l = true ∧ i.1.testBit (l + 1) = false ∧
-    j.1 = i.1 - 2 ^ l + 2 ^ (l + 1)
+  ∃ l, l + 1 < n ∧ i.val.testBit l = true ∧ i.val.testBit (l + 1) = false ∧
+    j.val = i.val - 2 ^ l + 2 ^ (l + 1)
 
 /-- Definitional expansion of `InformationTheory.PolarLeftSwap`. -/
 theorem polarLeftSwap_def (n : ℕ) (i j : Fin (2 ^ n)) :
     PolarLeftSwap n i j =
-      (∃ l, l + 1 < n ∧ i.1.testBit l = true ∧ i.1.testBit (l + 1) = false ∧
-        j.1 = i.1 - 2 ^ l + 2 ^ (l + 1)) :=
+      (∃ l, l + 1 < n ∧ i.val.testBit l = true ∧ i.val.testBit (l + 1) = false ∧
+        j.val = i.val - 2 ^ l + 2 ^ (l + 1)) :=
   (rfl)
 
 /-- Bitwise characterization of `InformationTheory.PolarLeftSwap`: $j$ swaps bit $l$ ($1 \to 0$)
 and bit $l + 1$ ($0 \to 1$) while agreeing with $i$ at all other bit positions. -/
 theorem polarLeftSwap_iff_testBit {n : ℕ} {i j : Fin (2 ^ n)} :
     PolarLeftSwap n i j ↔
-      ∃ l, l + 1 < n ∧ i.1.testBit l = true ∧ i.1.testBit (l + 1) = false ∧
-        j.1.testBit l = false ∧ j.1.testBit (l + 1) = true ∧
-        ∀ r, r ≠ l → r ≠ l + 1 → j.1.testBit r = i.1.testBit r := by
+      ∃ l, l + 1 < n ∧ i.val.testBit l = true ∧ i.val.testBit (l + 1) = false ∧
+        j.val.testBit l = false ∧ j.val.testBit (l + 1) = true ∧
+        ∀ r, r ≠ l → r ≠ l + 1 → j.val.testBit r = i.val.testBit r := by
   rw [polarLeftSwap_def]
   constructor
   · rintro ⟨l, hl, hbit0, hbit1, hj⟩
@@ -271,13 +277,13 @@ theorem le_of_polarChannelLE {n : ℕ} {i j : Fin (2 ^ n)} (h : PolarChannelLE n
       exact equivBitIndices_le_of_subset
         (ldiff_eq_zero_iff_equivBitIndices_subset.mp (polarBitDom_iff_ldiff_eq_zero.mp hdom))
     · rw [Fin.le_iff_val_le_val, hc]
-      have hle : 2 ^ l ≤ b.1 := Nat.ge_two_pow_of_testBit hbit0
+      have hle : 2 ^ l ≤ b.val := Nat.ge_two_pow_of_testBit hbit0
       have hpow : 2 ^ l < 2 ^ (l + 1) := Nat.pow_lt_pow_right Nat.one_lt_two (Nat.lt_succ_self l)
       omega
 
 /-- `PolarChannelLE` is monotone with respect to binary Hamming weight `Nat.popcount`. -/
 theorem popcount_le_of_polarChannelLE {n : ℕ} {i j : Fin (2 ^ n)} (h : PolarChannelLE n i j) :
-    i.1.popcount ≤ j.1.popcount := by
+    i.val.popcount ≤ j.val.popcount := by
   induction h with
   | refl => exact le_rfl
   | @tail b c _ hstep ih =>
@@ -287,14 +293,14 @@ theorem popcount_le_of_polarChannelLE {n : ℕ} {i j : Fin (2 ^ n)} (h : PolarCh
       exact Finset.card_le_card
         (ldiff_eq_zero_iff_equivBitIndices_subset.mp (polarBitDom_iff_ldiff_eq_zero.mp hdom))
     · rw [Nat.popcount_def, Nat.popcount_def, hc, equivBitIndices_sub_add_two_pow hbit0 hbit1]
-      have hl_mem : l ∈ Finset.equivBitIndices b.1 := mem_equivBitIndices_iff_testBit.mpr hbit0
-      have hl1_not : l + 1 ∉ (Finset.equivBitIndices b.1).erase l := by
+      have hl_mem : l ∈ Finset.equivBitIndices b.val := mem_equivBitIndices_iff_testBit.mpr hbit0
+      have hl1_not : l + 1 ∉ (Finset.equivBitIndices b.val).erase l := by
         intro hmem
         have hb := mem_equivBitIndices_iff_testBit.mp (Finset.mem_of_mem_erase hmem)
         rw [hbit1] at hb
         exact Bool.false_ne_true hb
       rw [Finset.card_insert_of_notMem hl1_not, Finset.card_erase_of_mem hl_mem]
-      have hpos : 1 ≤ (Finset.equivBitIndices b.1).card := Finset.one_le_card.mpr ⟨l, hl_mem⟩
+      have hpos : 1 ≤ (Finset.equivBitIndices b.val).card := Finset.one_le_card.mpr ⟨l, hl_mem⟩
       omega
 
 /-- Antisymmetry of `InformationTheory.PolarChannelLE`. -/
@@ -322,33 +328,33 @@ theorem polarChannelLE_last_right (n : ℕ) (i : Fin (2 ^ n)) :
 /-- Binary suffix weight of $i \in \mathrm{Fin}(2^n)$ from bit position $t$ to $n - 1$: the number
 of set bits $k \in [t, n)$ in the binary expansion of $i$. -/
 def polarSuffixWeight (n : ℕ) (i : Fin (2 ^ n)) (t : ℕ) : ℕ :=
-  ((Finset.Ico t n).filter fun k ↦ i.1.testBit k = true).card
+  ((Finset.Ico t n).filter fun k ↦ i.val.testBit k = true).card
 
 /-- Definitional expansion of `InformationTheory.polarSuffixWeight`. -/
 theorem polarSuffixWeight_def (n : ℕ) (i : Fin (2 ^ n)) (t : ℕ) :
-    polarSuffixWeight n i t = ((Finset.Ico t n).filter fun k ↦ i.1.testBit k = true).card :=
+    polarSuffixWeight n i t = ((Finset.Ico t n).filter fun k ↦ i.val.testBit k = true).card :=
   (rfl)
 
 /-- At $t = 0$, `polarSuffixWeight n i 0` coincides with `i.1.popcount`. -/
 @[simp]
 theorem polarSuffixWeight_zero_eq_popcount (n : ℕ) (i : Fin (2 ^ n)) :
-    polarSuffixWeight n i 0 = i.1.popcount := by
+    polarSuffixWeight n i 0 = i.val.popcount := by
   rw [polarSuffixWeight_def, Nat.popcount_def]
   congr 1
   ext k
   rw [Finset.mem_filter, Nat.Ico_zero_eq_range, Finset.mem_range, mem_equivBitIndices_iff_testBit]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨Finset.mem_range.mp
-    (equivBitIndices_subset_range_of_lt i.2 (mem_equivBitIndices_iff_testBit.mpr h)), h⟩⟩
+    (equivBitIndices_subset_range_of_lt i.isLt (mem_equivBitIndices_iff_testBit.mpr h)), h⟩⟩
 
 private theorem polarSuffixWeight_step {n t : ℕ} (ht : t < n) (i : Fin (2 ^ n)) :
     polarSuffixWeight n i t =
-      (if i.1.testBit t = true then 1 else 0) + polarSuffixWeight n i (t + 1) := by
+      (if i.val.testBit t = true then 1 else 0) + polarSuffixWeight n i (t + 1) := by
   rw [polarSuffixWeight_def, polarSuffixWeight_def]
   have hIco : Finset.Ico t n = insert t (Finset.Ico (t + 1) n) := by
     ext r
     simp only [Finset.mem_Ico, Finset.mem_insert]
     omega
-  have hnot : t ∉ (Finset.Ico (t + 1) n).filter fun k ↦ i.1.testBit k = true := by
+  have hnot : t ∉ (Finset.Ico (t + 1) n).filter fun k ↦ i.val.testBit k = true := by
     simp
   rw [hIco, Finset.filter_insert]
   split_ifs with hbit
@@ -359,20 +365,20 @@ private theorem polarSuffixWeight_step {n t : ℕ} (ht : t < n) (i : Fin (2 ^ n)
 /-- Clearing or subtracting $2^k$ and setting a $0$-bit at position $l < n$ keeps an index in
 $\mathrm{Fin}(2^n)$ strictly below $2^n$. -/
 theorem polarBitSwap_lt_two_pow {n k l : ℕ} {i : Fin (2 ^ n)} (hl : l < n)
-    (hl_bit : i.1.testBit l = false) :
-    i.1 - 2 ^ k + 2 ^ l < 2 ^ n :=
-  (Nat.add_le_add_right (Nat.sub_le i.1 (2 ^ k)) (2 ^ l)).trans_lt
-    (add_two_pow_lt_two_pow i.2 hl hl_bit)
+    (hl_bit : i.val.testBit l = false) :
+    i.val - 2 ^ k + 2 ^ l < 2 ^ n :=
+  (Nat.add_le_add_right (Nat.sub_le i.val (2 ^ k)) (2 ^ l)).trans_lt
+    (add_two_pow_lt_two_pow i.isLt hl hl_bit)
 
 /-- General upward bit-swap transition: if $k < l < n$, bit $k$ of $i$ is $1$, and bit $l$ of $i$
 is $0$, then $i \preceq i - 2^k + 2^l$ in `PolarChannelLE n`. -/
 theorem polarChannelLE_swap_jump {n k l : ℕ} {i : Fin (2 ^ n)} (hkl : k < l) (hl : l < n)
-    (hk_bit : i.1.testBit k = true) (hl_bit : i.1.testBit l = false) :
-    PolarChannelLE n i ⟨i.1 - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ := by
+    (hk_bit : i.val.testBit k = true) (hl_bit : i.val.testBit l = false) :
+    PolarChannelLE n i ⟨i.val - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ := by
   have haux : ∀ d : ℕ, ∀ {k l : ℕ} {i : Fin (2 ^ n)}, l - k = d →
       (hkl : k < l) → (hl : l < n) →
-      (hk_bit : i.1.testBit k = true) → (hl_bit : i.1.testBit l = false) →
-      PolarChannelLE n i ⟨i.1 - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ := by
+      (hk_bit : i.val.testBit k = true) → (hl_bit : i.val.testBit l = false) →
+      PolarChannelLE n i ⟨i.val - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ := by
     intro d
     induction d using Nat.strong_induction_on with
     | ind d ih =>
@@ -382,26 +388,26 @@ theorem polarChannelLE_swap_jump {n k l : ℕ} {i : Fin (2 ^ n)} (hkl : k < l) (
         exact polarChannelLE_of_polarLeftSwap ⟨k, hl, hk_bit, hl_bit, rfl⟩
       · have hk1l : k + 1 < l := by omega
         have hk1n : k + 1 < n := hk1l.trans hl
-        cases hmid : i.1.testBit (k + 1) with
+        cases hmid : i.val.testBit (k + 1) with
         | false =>
-          let i' : Fin (2 ^ n) := ⟨i.1 - 2 ^ k + 2 ^ (k + 1), polarBitSwap_lt_two_pow hk1n hmid⟩
+          let i' : Fin (2 ^ n) := ⟨i.val - 2 ^ k + 2 ^ (k + 1), polarBitSwap_lt_two_pow hk1n hmid⟩
           have h1 : PolarChannelLE n i i' :=
             polarChannelLE_of_polarLeftSwap ⟨k, hk1n, hk_bit, hmid, rfl⟩
-          have hi'_k1 : i'.1.testBit (k + 1) = true := by
-            change (i.1 - 2 ^ k + 2 ^ (k + 1)).testBit (k + 1) = true
+          have hi'_k1 : i'.val.testBit (k + 1) = true := by
+            change (i.val - 2 ^ k + 2 ^ (k + 1)).testBit (k + 1) = true
             rw [testBit_sub_add_two_pow (by omega) hk_bit hmid (k + 1)]
             simp
-          have hi'_l : i'.1.testBit l = false := by
-            change (i.1 - 2 ^ k + 2 ^ (k + 1)).testBit l = false
+          have hi'_l : i'.val.testBit l = false := by
+            change (i.val - 2 ^ k + 2 ^ (k + 1)).testBit l = false
             rw [testBit_sub_add_two_pow (by omega) hk_bit hmid l]
             have hlk1 : l ≠ k + 1 := by omega
             have hlk : l ≠ k := by omega
             simp [hlk1, hlk, hl_bit]
           have h2 : PolarChannelLE n i'
-              ⟨i'.1 - 2 ^ (k + 1) + 2 ^ l, polarBitSwap_lt_two_pow hl hi'_l⟩ :=
+              ⟨i'.val - 2 ^ (k + 1) + 2 ^ l, polarBitSwap_lt_two_pow hl hi'_l⟩ :=
             ih (l - (k + 1)) (by omega) rfl hk1l hl hi'_k1 hi'_l
-          have heq : (⟨i'.1 - 2 ^ (k + 1) + 2 ^ l, polarBitSwap_lt_two_pow hl hi'_l⟩ :
-              Fin (2 ^ n)) = ⟨i.1 - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ := by
+          have heq : (⟨i'.val - 2 ^ (k + 1) + 2 ^ l, polarBitSwap_lt_two_pow hl hi'_l⟩ :
+              Fin (2 ^ n)) = ⟨i.val - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ := by
             apply Fin.ext
             apply Finset.equivBitIndices.injective
             dsimp only [i']
@@ -417,24 +423,24 @@ theorem polarChannelLE_swap_jump {n k l : ℕ} {i : Fin (2 ^ n)} (hkl : k < l) (
           rw [heq] at h2
           exact polarChannelLE_trans h1 h2
         | true =>
-          let i' : Fin (2 ^ n) := ⟨i.1 - 2 ^ (k + 1) + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩
+          let i' : Fin (2 ^ n) := ⟨i.val - 2 ^ (k + 1) + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩
           have h1 : PolarChannelLE n i i' :=
             ih (l - (k + 1)) (by omega) rfl hk1l hl hmid hl_bit
-          have hi'_k : i'.1.testBit k = true := by
-            change (i.1 - 2 ^ (k + 1) + 2 ^ l).testBit k = true
+          have hi'_k : i'.val.testBit k = true := by
+            change (i.val - 2 ^ (k + 1) + 2 ^ l).testBit k = true
             rw [testBit_sub_add_two_pow (by omega) hmid hl_bit k]
             have hkl' : k ≠ l := by omega
             simp [hkl', hk_bit]
-          have hi'_k1 : i'.1.testBit (k + 1) = false := by
-            change (i.1 - 2 ^ (k + 1) + 2 ^ l).testBit (k + 1) = false
+          have hi'_k1 : i'.val.testBit (k + 1) = false := by
+            change (i.val - 2 ^ (k + 1) + 2 ^ l).testBit (k + 1) = false
             rw [testBit_sub_add_two_pow (by omega) hmid hl_bit (k + 1)]
             have hk1l' : k + 1 ≠ l := by omega
             simp [hk1l']
           have h2 : PolarChannelLE n i'
-              ⟨i'.1 - 2 ^ k + 2 ^ (k + 1), polarBitSwap_lt_two_pow hk1n hi'_k1⟩ :=
+              ⟨i'.val - 2 ^ k + 2 ^ (k + 1), polarBitSwap_lt_two_pow hk1n hi'_k1⟩ :=
             polarChannelLE_of_polarLeftSwap ⟨k, hk1n, hi'_k, hi'_k1, rfl⟩
-          have heq : (⟨i'.1 - 2 ^ k + 2 ^ (k + 1), polarBitSwap_lt_two_pow hk1n hi'_k1⟩ :
-              Fin (2 ^ n)) = ⟨i.1 - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ := by
+          have heq : (⟨i'.val - 2 ^ k + 2 ^ (k + 1), polarBitSwap_lt_two_pow hk1n hi'_k1⟩ :
+              Fin (2 ^ n)) = ⟨i.val - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ := by
             apply Fin.ext
             apply Finset.equivBitIndices.injective
             dsimp only [i']
@@ -456,10 +462,10 @@ theorem polarChannelLE_swap_jump {n k l : ℕ} {i : Fin (2 ^ n)} (hkl : k < l) (
   exact haux (l - k) rfl hkl hl hk_bit hl_bit
 
 private theorem polarSuffixWeight_add_two_pow {n l t : ℕ} {i : Fin (2 ^ n)} (hl : l < n)
-    (hl_bit : i.1.testBit l = false) :
-    polarSuffixWeight n ⟨i.1 + 2 ^ l, add_two_pow_lt_two_pow i.2 hl hl_bit⟩ t =
+    (hl_bit : i.val.testBit l = false) :
+    polarSuffixWeight n ⟨i.val + 2 ^ l, add_two_pow_lt_two_pow i.isLt hl hl_bit⟩ t =
       polarSuffixWeight n i t + if t ≤ l then 1 else 0 := by
-  have hbit : ∀ r, (i.1 + 2 ^ l).testBit r = if r = l then true else i.1.testBit r := by
+  have hbit : ∀ r, (i.val + 2 ^ l).testBit r = if r = l then true else i.val.testBit r := by
     intro r
     rw [Bool.eq_iff_iff, ← mem_equivBitIndices_iff_testBit,
       equivBitIndices_add_two_pow hl_bit, Finset.mem_insert, mem_equivBitIndices_iff_testBit]
@@ -468,10 +474,10 @@ private theorem polarSuffixWeight_add_two_pow {n l t : ℕ} {i : Fin (2 ^ n)} (h
   dsimp only
   by_cases htl : t ≤ l
   · have hmem : l ∈ Finset.Ico t n := Finset.mem_Ico.mpr ⟨htl, hl⟩
-    have hnot : l ∉ (Finset.Ico t n).filter fun k ↦ i.1.testBit k = true := by
+    have hnot : l ∉ (Finset.Ico t n).filter fun k ↦ i.val.testBit k = true := by
       simp [hl_bit]
-    have hset : ((Finset.Ico t n).filter fun k ↦ (i.1 + 2 ^ l).testBit k = true) =
-        insert l ((Finset.Ico t n).filter fun k ↦ i.1.testBit k = true) := by
+    have hset : ((Finset.Ico t n).filter fun k ↦ (i.val + 2 ^ l).testBit k = true) =
+        insert l ((Finset.Ico t n).filter fun k ↦ i.val.testBit k = true) := by
       ext r
       simp only [Finset.mem_filter, Finset.mem_insert, hbit]
       rcases eq_or_ne r l with rfl | hrl
@@ -487,24 +493,24 @@ private theorem polarSuffixWeight_add_two_pow {n l t : ℕ} {i : Fin (2 ^ n)} (h
     · simp [hrl]
 
 private theorem polarSuffixWeight_sub_add_two_pow {n k l t : ℕ} {i : Fin (2 ^ n)}
-    (hkl : k < l) (hl : l < n) (hk_bit : i.1.testBit k = true)
-    (hl_bit : i.1.testBit l = false) :
-    polarSuffixWeight n ⟨i.1 - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ t =
+    (hkl : k < l) (hl : l < n) (hk_bit : i.val.testBit k = true)
+    (hl_bit : i.val.testBit l = false) :
+    polarSuffixWeight n ⟨i.val - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hl hl_bit⟩ t =
       polarSuffixWeight n i t + if k < t ∧ t ≤ l then 1 else 0 := by
   have hne : k ≠ l := by omega
-  have hbit : ∀ r, (i.1 - 2 ^ k + 2 ^ l).testBit r =
-      if r = l then true else if r = k then false else i.1.testBit r :=
+  have hbit : ∀ r, (i.val - 2 ^ k + 2 ^ l).testBit r =
+      if r = l then true else if r = k then false else i.val.testBit r :=
     testBit_sub_add_two_pow hne hk_bit hl_bit
   rw [polarSuffixWeight_def, polarSuffixWeight_def]
   dsimp only
   by_cases htk : t ≤ k
   · rw [ite_eq_right (by omega), add_zero]
-    have hk_mem : k ∈ (Finset.Ico t n).filter fun r ↦ i.1.testBit r = true :=
+    have hk_mem : k ∈ (Finset.Ico t n).filter fun r ↦ i.val.testBit r = true :=
       Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨htk, hkl.trans hl⟩, hk_bit⟩
-    have hl_not : l ∉ ((Finset.Ico t n).filter fun r ↦ i.1.testBit r = true).erase k := by
+    have hl_not : l ∉ ((Finset.Ico t n).filter fun r ↦ i.val.testBit r = true).erase k := by
       simp [hl_bit]
-    have hset : ((Finset.Ico t n).filter fun r ↦ (i.1 - 2 ^ k + 2 ^ l).testBit r = true) =
-        insert l (((Finset.Ico t n).filter fun r ↦ i.1.testBit r = true).erase k) := by
+    have hset : ((Finset.Ico t n).filter fun r ↦ (i.val - 2 ^ k + 2 ^ l).testBit r = true) =
+        insert l (((Finset.Ico t n).filter fun r ↦ i.val.testBit r = true).erase k) := by
       ext r
       simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_insert, Finset.mem_erase, hbit]
       rcases eq_or_ne r l with rfl | hrl
@@ -513,15 +519,15 @@ private theorem polarSuffixWeight_sub_add_two_pow {n k l t : ℕ} {i : Fin (2 ^ 
         · simp [hne]
         · simp [hrl, hrk]
     rw [hset, Finset.card_insert_of_notMem hl_not, Finset.card_erase_of_mem hk_mem]
-    have hpos : 1 ≤ ((Finset.Ico t n).filter fun r ↦ i.1.testBit r = true).card :=
+    have hpos : 1 ≤ ((Finset.Ico t n).filter fun r ↦ i.val.testBit r = true).card :=
       Finset.one_le_card.mpr ⟨k, hk_mem⟩
     omega
   · by_cases htl : t ≤ l
     · rw [ite_eq_left ⟨by omega, htl⟩]
-      have hl_not : l ∉ (Finset.Ico t n).filter fun r ↦ i.1.testBit r = true := by
+      have hl_not : l ∉ (Finset.Ico t n).filter fun r ↦ i.val.testBit r = true := by
         simp [hl_bit]
-      have hset : ((Finset.Ico t n).filter fun r ↦ (i.1 - 2 ^ k + 2 ^ l).testBit r = true) =
-          insert l ((Finset.Ico t n).filter fun r ↦ i.1.testBit r = true) := by
+      have hset : ((Finset.Ico t n).filter fun r ↦ (i.val - 2 ^ k + 2 ^ l).testBit r = true) =
+          insert l ((Finset.Ico t n).filter fun r ↦ i.val.testBit r = true) := by
         ext r
         simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_insert, hbit]
         rcases eq_or_ne r l with rfl | hrl
@@ -557,11 +563,11 @@ theorem polarChannelLE_iff_polarSuffixWeight_le {n : ℕ} {i j : Fin (2 ^ n)} :
         rw [Finset.mem_filter] at hr ⊢
         exact ⟨hr.1, hdom r (Finset.mem_Ico.mp hr.1).2 hr.2⟩
       · rcases hswap with ⟨l, hl, hbit0, hbit1, hc⟩
-        have hceq : c = ⟨b.1 - 2 ^ l + 2 ^ (l + 1), polarBitSwap_lt_two_pow hl hbit1⟩ :=
+        have hceq : c = ⟨b.val - 2 ^ l + 2 ^ (l + 1), polarBitSwap_lt_two_pow hl hbit1⟩ :=
           Fin.ext hc
         rw [hceq, polarSuffixWeight_sub_add_two_pow (Nat.lt_succ_self l) hl hbit0 hbit1]
         omega
-  · have haux : ∀ d : ℕ, ∀ {i : Fin (2 ^ n)}, 2 ^ n - i.1 = d →
+  · have haux : ∀ d : ℕ, ∀ {i : Fin (2 ^ n)}, 2 ^ n - i.val = d →
         (∀ t < n, polarSuffixWeight n i t ≤ polarSuffixWeight n j t) →
         PolarChannelLE n i j := by
       intro d
@@ -571,7 +577,7 @@ theorem polarChannelLE_iff_polarSuffixWeight_le {n : ℕ} {i j : Fin (2 ^ n)} :
         by_cases hij : i = j
         · subst hij
           exact polarChannelLE_refl n i
-        · let D : Finset ℕ := (Finset.range n).filter fun r ↦ i.1.testBit r ≠ j.1.testBit r
+        · let D : Finset ℕ := (Finset.range n).filter fun r ↦ i.val.testBit r ≠ j.val.testBit r
           have hD : D.Nonempty := by
             by_contra hDempty
             rw [Finset.not_nonempty_iff_eq_empty] at hDempty
@@ -584,12 +590,12 @@ theorem polarChannelLE_iff_polarSuffixWeight_le {n : ℕ} {i j : Fin (2 ^ n)} :
               have hmem : r ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hr, hne⟩
               rw [hDempty] at hmem
               exact Finset.notMem_empty r hmem
-            · rw [testBit_eq_false_of_lt_two_pow i.2 (Nat.le_of_not_lt hr),
-                testBit_eq_false_of_lt_two_pow j.2 (Nat.le_of_not_lt hr)]
+            · rw [testBit_eq_false_of_lt_two_pow i.isLt (Nat.le_of_not_lt hr),
+                testBit_eq_false_of_lt_two_pow j.isLt (Nat.le_of_not_lt hr)]
           let l : ℕ := D.max' hD
           have hlD : l ∈ D := Finset.max'_mem D hD
           have hln : l < n := Finset.mem_range.mp (Finset.mem_filter.mp hlD).1
-          have hl_diff : i.1.testBit l ≠ j.1.testBit l := (Finset.mem_filter.mp hlD).2
+          have hl_diff : i.val.testBit l ≠ j.val.testBit l := (Finset.mem_filter.mp hlD).2
           have htail_eq : polarSuffixWeight n i (l + 1) = polarSuffixWeight n j (l + 1) := by
             rw [polarSuffixWeight_def, polarSuffixWeight_def]
             congr 1
@@ -598,22 +604,22 @@ theorem polarChannelLE_iff_polarSuffixWeight_le {n : ℕ} {i j : Fin (2 ^ n)} :
             refine and_congr_right fun hr ↦ ?_
             have hr_notD : r ∉ D := fun hrD ↦
               Nat.not_le_of_lt hr.1 (Finset.le_max' D r hrD)
-            have hr_eq : i.1.testBit r = j.1.testBit r := by
+            have hr_eq : i.val.testBit r = j.val.testBit r := by
               by_contra hne
               exact hr_notD (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hr.2, hne⟩)
             rw [hr_eq]
           have hstep_i := polarSuffixWeight_step hln i
           have hstep_j := polarSuffixWeight_step hln j
           have hl_maj := hmaj l hln
-          have hi_l : i.1.testBit l = false := by
-            cases hi_b : i.1.testBit l <;> cases hj_b : j.1.testBit l
+          have hi_l : i.val.testBit l = false := by
+            cases hi_b : i.val.testBit l <;> cases hj_b : j.val.testBit l
             · rfl
             · rfl
             · rw [hstep_i, hstep_j, hi_b, hj_b, htail_eq] at hl_maj
               simp at hl_maj
             · exact (hl_diff (hi_b.trans hj_b.symm)).elim
-          have hj_l : j.1.testBit l = true := by
-            cases hj_b : j.1.testBit l
+          have hj_l : j.val.testBit l = true := by
+            cases hj_b : j.val.testBit l
             · exact (hl_diff (hi_l.trans hj_b.symm)).elim
             · rfl
           have hl_strict : polarSuffixWeight n i l < polarSuffixWeight n j l := by
@@ -622,11 +628,11 @@ theorem polarChannelLE_iff_polarSuffixWeight_le {n : ℕ} {i j : Fin (2 ^ n)} :
           let E : Finset ℕ := (Finset.range (l + 1)).filter fun t ↦
             polarSuffixWeight n i t = polarSuffixWeight n j t
           rcases E.eq_empty_or_nonempty with hEempty | hE
-          · let i' : Fin (2 ^ n) := ⟨i.1 + 2 ^ l, add_two_pow_lt_two_pow i.2 hln hi_l⟩
+          · let i' : Fin (2 ^ n) := ⟨i.val + 2 ^ l, add_two_pow_lt_two_pow i.isLt hln hi_l⟩
             have h1 : PolarChannelLE n i i' := by
               refine polarChannelLE_of_polarBitDom fun r _ hr_bit ↦ ?_
               rw [← mem_equivBitIndices_iff_testBit] at hr_bit ⊢
-              change r ∈ Finset.equivBitIndices (i.1 + 2 ^ l)
+              change r ∈ Finset.equivBitIndices (i.val + 2 ^ l)
               rw [equivBitIndices_add_two_pow hi_l]
               exact Finset.mem_insert_of_mem hr_bit
             have hmaj' : ∀ t < n, polarSuffixWeight n i' t ≤ polarSuffixWeight n j t := by
@@ -644,12 +650,12 @@ theorem polarChannelLE_iff_polarSuffixWeight_le {n : ℕ} {i j : Fin (2 ^ n)} :
                 omega
               · rw [ite_eq_right htl, add_zero]
                 exact hmaj t ht
-            have hlt_val : i.1 < i'.1 := by
-              change i.1 < i.1 + 2 ^ l
+            have hlt_val : i.val < i'.val := by
+              change i.val < i.val + 2 ^ l
               have hpos := Nat.two_pow_pos l
               omega
-            have hi'2 := i'.2
-            have h2 : PolarChannelLE n i' j := ih (2 ^ n - i'.1) (by omega) rfl hmaj'
+            have hi'2 := i'.isLt
+            have h2 : PolarChannelLE n i' j := ih (2 ^ n - i'.val) (by omega) rfl hmaj'
             exact polarChannelLE_trans h1 h2
           · let k : ℕ := E.max' hE
             have hkE : k ∈ E := Finset.max'_mem E hE
@@ -670,15 +676,15 @@ theorem polarChannelLE_iff_polarSuffixWeight_le {n : ℕ} {i j : Fin (2 ^ n)} :
                 exact hk1_notE (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), heq⟩)
               have hk1_le := hmaj (k + 1) (by omega)
               omega
-            have hk_bit : i.1.testBit k = true := by
+            have hk_bit : i.val.testBit k = true := by
               have hsi := polarSuffixWeight_step (hkl.trans hln) i
               have hsj := polarSuffixWeight_step (hkl.trans hln) j
-              cases hb : i.1.testBit k
+              cases hb : i.val.testBit k
               · rw [hsi, hsj, hb] at hk_eq
                 simp only [Bool.false_eq_true, ↓reduceIte, zero_add] at hk_eq
                 omega
               · rfl
-            let i' : Fin (2 ^ n) := ⟨i.1 - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hln hi_l⟩
+            let i' : Fin (2 ^ n) := ⟨i.val - 2 ^ k + 2 ^ l, polarBitSwap_lt_two_pow hln hi_l⟩
             have h1 : PolarChannelLE n i i' := polarChannelLE_swap_jump hkl hln hk_bit hi_l
             have hmaj' : ∀ t < n, polarSuffixWeight n i' t ≤ polarSuffixWeight n j t := by
               intro t ht
@@ -694,15 +700,15 @@ theorem polarChannelLE_iff_polarSuffixWeight_le {n : ℕ} {i j : Fin (2 ^ n)} :
                 omega
               · rw [ite_eq_right hcond, add_zero]
                 exact hmaj t ht
-            have hlt_val : i.1 < i'.1 := by
-              change i.1 < i.1 - 2 ^ k + 2 ^ l
-              have hle_k : 2 ^ k ≤ i.1 := Nat.ge_two_pow_of_testBit hk_bit
+            have hlt_val : i.val < i'.val := by
+              change i.val < i.val - 2 ^ k + 2 ^ l
+              have hle_k : 2 ^ k ≤ i.val := Nat.ge_two_pow_of_testBit hk_bit
               have hpow : 2 ^ k < 2 ^ l := Nat.pow_lt_pow_right Nat.one_lt_two hkl
               omega
-            have hi'2 := i'.2
-            have h2 : PolarChannelLE n i' j := ih (2 ^ n - i'.1) (by omega) rfl hmaj'
+            have hi'2 := i'.isLt
+            have h2 : PolarChannelLE n i' j := ih (2 ^ n - i'.val) (by omega) rfl hmaj'
             exact polarChannelLE_trans h1 h2
-    exact haux (2 ^ n - i.1) rfl
+    exact haux (2 ^ n - i.val) rfl
 
 /-- Computable decidability of `InformationTheory.PolarChannelLE` via binary suffix-weight
 majorization. -/
@@ -720,7 +726,7 @@ theorem polarChannelLE_two_pow_sub_one_iff {n m : ℕ} (hm : m ≤ n) (j : Fin (
         ⟨2 ^ m - 1,
           (Nat.sub_lt (Nat.two_pow_pos m) Nat.one_pos).trans_le
             (Nat.pow_le_pow_right Nat.one_lt_two.le hm)⟩ j ↔
-      m ≤ j.1.popcount := by
+      m ≤ j.val.popcount := by
   constructor
   · intro h
     simpa [Nat.popcount_two_pow_sub_one] using popcount_le_of_polarChannelLE h
@@ -739,7 +745,7 @@ theorem polarChannelLE_two_pow_sub_one_iff {n m : ℕ} (hm : m ≤ n) (j : Fin (
           decide_eq_true_eq]
         omega
       rw [hset, Nat.card_Ico]
-    have hsplit : j.1.popcount ≤ t + polarSuffixWeight n j t := by
+    have hsplit : j.val.popcount ≤ t + polarSuffixWeight n j t := by
       rw [← polarSuffixWeight_zero_eq_popcount n j, polarSuffixWeight_def, polarSuffixWeight_def]
       have hunion : Finset.Ico 0 n = Finset.range t ∪ Finset.Ico t n := by
         ext k
@@ -747,9 +753,9 @@ theorem polarChannelLE_two_pow_sub_one_iff {n m : ℕ} (hm : m ≤ n) (j : Fin (
         omega
       rw [hunion, Finset.filter_union]
       have hcard := Finset.card_union_le
-        ((Finset.range t).filter fun k ↦ j.1.testBit k = true)
-        ((Finset.Ico t n).filter fun k ↦ j.1.testBit k = true)
-      have hpre : ((Finset.range t).filter fun k ↦ j.1.testBit k = true).card ≤ t :=
+        ((Finset.range t).filter fun k ↦ j.val.testBit k = true)
+        ((Finset.Ico t n).filter fun k ↦ j.val.testBit k = true)
+      have hpre : ((Finset.range t).filter fun k ↦ j.val.testBit k = true).card ≤ t :=
         (Finset.card_filter_le _ _).trans (by simp)
       omega
     rw [hlow]
@@ -797,7 +803,7 @@ private theorem testBit_two_pow_sub_two_pow {n m : ℕ} (hm : m ≤ n) (k : ℕ)
 /-- Every index $i \in \mathrm{Fin}(2^n)$ of binary Hamming weight $m \le n$ precedes the highest
 weight-$m$ index $2^n - 2^{n - m}$ in `PolarChannelLE n`. -/
 theorem polarChannelLE_two_pow_sub_two_pow_of_popcount_eq {n m : ℕ} (hm : m ≤ n)
-    {i : Fin (2 ^ n)} (hi : i.1.popcount = m) :
+    {i : Fin (2 ^ n)} (hi : i.val.popcount = m) :
     PolarChannelLE n i
       ⟨2 ^ n - 2 ^ (n - m), Nat.sub_lt (Nat.two_pow_pos n) (Nat.two_pow_pos _)⟩ := by
   rw [polarChannelLE_iff_polarSuffixWeight_le]
@@ -828,7 +834,7 @@ $j \in \mathrm{Fin}(2^n)$ in `PolarChannelLE n` if and only if $2^n - 2^{n - m} 
 theorem polarChannelLE_of_two_pow_sub_two_pow_iff {n m : ℕ} (hm : m ≤ n) (j : Fin (2 ^ n)) :
     PolarChannelLE n
         ⟨2 ^ n - 2 ^ (n - m), Nat.sub_lt (Nat.two_pow_pos n) (Nat.two_pow_pos _)⟩ j ↔
-      2 ^ n - 2 ^ (n - m) ≤ j.1 := by
+      2 ^ n - 2 ^ (n - m) ≤ j.val := by
   constructor
   · exact fun h ↦ Fin.le_iff_val_le_val.mp (le_of_polarChannelLE h)
   · intro hge
@@ -837,7 +843,7 @@ theorem polarChannelLE_of_two_pow_sub_two_pow_iff {n m : ℕ} (hm : m ≤ n) (j 
     rw [testBit_two_pow_sub_two_pow hm, decide_eq_true_eq] at hbit
     by_contra hj_false
     rw [Bool.not_eq_true] at hj_false
-    have hlt := add_two_pow_lt_two_pow j.2 hl hj_false
+    have hlt := add_two_pow_lt_two_pow j.isLt hl hj_false
     have hpow : 2 ^ (n - m) ≤ 2 ^ l := Nat.pow_le_pow_right Nat.one_lt_two.le hbit.1
     omega
 
@@ -946,17 +952,17 @@ theorem polarUpperClosure_polarMinimalGenerators {n : ℕ} {I : Finset (Fin (2 ^
 /-- The polar Reed–Muller information set of order $r$ in depth $n$, consisting of all indices
 $j \in \mathrm{Fin}(2^n)$ of binary Hamming weight at least $n - r$. -/
 def polarReedMullerSet (r n : ℕ) : Finset (Fin (2 ^ n)) :=
-  Finset.univ.filter fun j ↦ n - r ≤ j.1.popcount
+  Finset.univ.filter fun j ↦ n - r ≤ j.val.popcount
 
 /-- Definitional expansion of `InformationTheory.polarReedMullerSet`. -/
 theorem polarReedMullerSet_def (r n : ℕ) :
-    polarReedMullerSet r n = Finset.univ.filter fun j ↦ n - r ≤ j.1.popcount :=
+    polarReedMullerSet r n = Finset.univ.filter fun j ↦ n - r ≤ j.val.popcount :=
   (rfl)
 
 /-- Membership in `InformationTheory.polarReedMullerSet`. -/
 @[simp]
 theorem mem_polarReedMullerSet {r n : ℕ} {j : Fin (2 ^ n)} :
-    j ∈ polarReedMullerSet r n ↔ n - r ≤ j.1.popcount := by
+    j ∈ polarReedMullerSet r n ↔ n - r ≤ j.val.popcount := by
   simp [polarReedMullerSet_def]
 
 /-- For every $r, n \in \mathbb{N}$, `polarReedMullerSet r n` is nonempty (it always contains
@@ -1039,21 +1045,21 @@ theorem finrank_polarCode_polarReedMullerSet (r n : ℕ) :
       intro B hB₁ hB₂
       exact hne ((Finset.mem_powersetCard.mp hB₁).2.symm.trans (Finset.mem_powersetCard.mp hB₂).2)
   rw [← hT_card]
-  refine Finset.card_bij (fun (j : Fin (2 ^ n)) _ ↦ Finset.range n \ Finset.equivBitIndices j.1)
+  refine Finset.card_bij (fun (j : Fin (2 ^ n)) _ ↦ Finset.range n \ Finset.equivBitIndices j.val)
     ?_ ?_ ?_
   · intro j hj
     rw [mem_polarReedMullerSet] at hj
-    have hsub := equivBitIndices_subset_range_of_lt j.2
-    have hpop := popcount_le_of_lt_two_pow j.2
-    have hcard : (Finset.range n \ Finset.equivBitIndices j.1).card = n - j.1.popcount := by
+    have hsub := equivBitIndices_subset_range_of_lt j.isLt
+    have hpop := popcount_le_of_lt_two_pow j.isLt
+    have hcard : (Finset.range n \ Finset.equivBitIndices j.val).card = n - j.val.popcount := by
       rw [Finset.card_sdiff_of_subset hsub, Finset.card_range, Nat.popcount_def]
     rw [Finset.mem_biUnion]
-    refine ⟨n - j.1.popcount, Finset.mem_range.mpr (by omega), ?_⟩
+    refine ⟨n - j.val.popcount, Finset.mem_range.mpr (by omega), ?_⟩
     exact Finset.mem_powersetCard.mpr ⟨Finset.sdiff_subset, hcard⟩
   · intro j₁ _ j₂ _ heq
-    have hsub₁ := equivBitIndices_subset_range_of_lt j₁.2
-    have hsub₂ := equivBitIndices_subset_range_of_lt j₂.2
-    have hbit : Finset.equivBitIndices j₁.1 = Finset.equivBitIndices j₂.1 := by
+    have hsub₁ := equivBitIndices_subset_range_of_lt j₁.isLt
+    have hsub₂ := equivBitIndices_subset_range_of_lt j₂.isLt
+    have hbit : Finset.equivBitIndices j₁.val = Finset.equivBitIndices j₂.val := by
       rw [← Finset.sdiff_sdiff_eq_self hsub₁, heq, Finset.sdiff_sdiff_eq_self hsub₂]
     exact Fin.ext (Finset.equivBitIndices.injective hbit)
   · intro B hB
@@ -1096,8 +1102,8 @@ theorem hammingMinDist_polarCode_polarReedMullerSet (r n : ℕ) :
       rw [mem_polarReedMullerSet]
       dsimp only [g]
       rw [Nat.popcount_two_pow_sub_one]
-    have hle := Finset.inf'_le (fun i : Fin (2 ^ n) ↦ 2 ^ i.1.popcount) hg
-    have hg_pop : g.1.popcount = n - r := Nat.popcount_two_pow_sub_one (n - r)
+    have hle := Finset.inf'_le (fun i : Fin (2 ^ n) ↦ 2 ^ i.val.popcount) hg
+    have hg_pop : g.val.popcount = n - r := Nat.popcount_two_pow_sub_one (n - r)
     rw [hg_pop] at hle
     exact hle
   · refine Finset.le_inf' _ _ fun i hi ↦ ?_
@@ -1110,7 +1116,7 @@ private theorem zeroCoordBitSet_subset_range {n : ℕ} (x : Fin n → ZMod 2) :
     zeroCoordBitSet x ⊆ Finset.range n := by
   intro m hm
   rcases Finset.mem_map.mp hm with ⟨k, _, rfl⟩
-  exact Finset.mem_range.mpr k.2
+  exact Finset.mem_range.mpr k.isLt
 
 private theorem symm_zeroCoordBitSet_lt {n : ℕ} (x : Fin n → ZMod 2) :
     Finset.equivBitIndices.symm (zeroCoordBitSet x) < 2 ^ n := by
@@ -1123,31 +1129,31 @@ private theorem symm_zeroCoordBitSet_lt {n : ℕ} (x : Fin n → ZMod 2) :
   exact hle.trans_lt (Nat.sub_lt (Nat.two_pow_pos n) Nat.one_pos)
 
 private def polarPointEquiv (n : ℕ) : Fin (2 ^ n) ≃ (Fin n → ZMod 2) where
-  toFun j k := if j.1.testBit k.1 then 0 else 1
+  toFun j k := if j.val.testBit k.val then 0 else 1
   invFun x := ⟨Finset.equivBitIndices.symm (zeroCoordBitSet x), symm_zeroCoordBitSet_lt x⟩
   left_inv j := by
     apply Fin.ext
     dsimp only
-    have hset : zeroCoordBitSet (fun k : Fin n ↦ if j.1.testBit k.1 then (0 : ZMod 2) else 1) =
-        Finset.equivBitIndices j.1 := by
+    have hset : zeroCoordBitSet (fun k : Fin n ↦ if j.val.testBit k.val then (0 : ZMod 2) else 1) =
+        Finset.equivBitIndices j.val := by
       ext m
       rw [zeroCoordBitSet, Finset.mem_map, mem_equivBitIndices_iff_testBit]
       constructor
       · rintro ⟨k, hk, rfl⟩
         rw [Finset.mem_filter] at hk
-        by_cases hb : j.1.testBit k.1
+        by_cases hb : j.val.testBit k.val
         · exact hb
         · rw [ite_eq_right hb] at hk
           exact (one_ne_zero hk.2).elim
       · intro hbit
         have hmn : m < n := Finset.mem_range.mp
-          (equivBitIndices_subset_range_of_lt j.2 (mem_equivBitIndices_iff_testBit.mpr hbit))
+          (equivBitIndices_subset_range_of_lt j.isLt (mem_equivBitIndices_iff_testBit.mpr hbit))
         exact ⟨⟨m, hmn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hbit]⟩, rfl⟩
     rw [hset, Finset.equivBitIndices.symm_apply_apply]
   right_inv x := by
     ext k
     dsimp only
-    have hbit : (Finset.equivBitIndices.symm (zeroCoordBitSet x)).testBit k.1 = true ↔
+    have hbit : (Finset.equivBitIndices.symm (zeroCoordBitSet x)).testBit k.val = true ↔
         x k = 0 := by
       rw [← mem_equivBitIndices_iff_testBit, Finset.equivBitIndices.apply_symm_apply,
         zeroCoordBitSet, Finset.mem_map]
@@ -1160,7 +1166,7 @@ private def polarPointEquiv (n : ℕ) : Fin (2 ^ n) ≃ (Fin n → ZMod 2) where
         exact ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_univ k, hxk⟩, rfl⟩
     by_cases hxk : x k = 0
     · rw [ite_eq_left (hbit.mpr hxk), hxk]
-    · have hfalse : (Finset.equivBitIndices.symm (zeroCoordBitSet x)).testBit k.1 = false := by
+    · have hfalse : (Finset.equivBitIndices.symm (zeroCoordBitSet x)).testBit k.val = false := by
         rw [Bool.eq_false_iff]
         exact fun ht ↦ hxk (hbit.mp ht)
       rw [hfalse]
@@ -1171,22 +1177,22 @@ private def polarPointEquiv (n : ℕ) : Fin (2 ^ n) ≃ (Fin n → ZMod 2) where
       · rfl
 
 private theorem polarPointEquiv_apply (n : ℕ) (j : Fin (2 ^ n)) (k : Fin n) :
-    polarPointEquiv n j k = if j.1.testBit k.1 then 0 else 1 :=
+    polarPointEquiv n j k = if j.val.testBit k.val then 0 else 1 :=
   (rfl)
 
 private def polarExponent (n : ℕ) (i : Fin (2 ^ n)) : Fin n → ℕ :=
-  fun k ↦ if i.1.testBit k.1 then 0 else 1
+  fun k ↦ if i.val.testBit k.val then 0 else 1
 
 private theorem sum_polarExponent (n : ℕ) (i : Fin (2 ^ n)) :
-    ∑ k : Fin n, polarExponent n i k = n - i.1.popcount := by
-  have h1 : (∑ k : Fin n, if i.1.testBit k.1 then 1 else 0) = i.1.popcount := by
+    ∑ k : Fin n, polarExponent n i k = n - i.val.popcount := by
+  have h1 : (∑ k : Fin n, if i.val.testBit k.val then 1 else 0) = i.val.popcount := by
     rw [← polarSuffixWeight_zero_eq_popcount n i, polarSuffixWeight_def, Nat.Ico_zero_eq_range,
-      Finset.card_filter, ← Fin.sum_univ_eq_sum_range (fun m ↦ if i.1.testBit m then 1 else 0) n]
+      Finset.card_filter, ← Fin.sum_univ_eq_sum_range (fun m ↦ if i.val.testBit m then 1 else 0) n]
   have hadd : (∑ k : Fin n, polarExponent n i k) +
-      (∑ k : Fin n, if i.1.testBit k.1 then 1 else 0) = n := by
+      (∑ k : Fin n, if i.val.testBit k.val then 1 else 0) = n := by
     rw [← Finset.sum_add_distrib]
     have hconst : ∀ k ∈ (Finset.univ : Finset (Fin n)),
-        polarExponent n i k + (if i.1.testBit k.1 then 1 else 0) = 1 := by
+        polarExponent n i k + (if i.val.testBit k.val then 1 else 0) = 1 := by
       intro k _
       simp only [polarExponent]
       split_ifs <;> omega
@@ -1203,21 +1209,21 @@ private theorem funCongrLeft_polarTransformRow (n : ℕ) (i : Fin (2 ^ n)) :
   set j := (polarPointEquiv n).symm x
   have hx : polarPointEquiv n j = x := (polarPointEquiv n).apply_symm_apply x
   rw [polarTransformRow_apply, TauCeti.monomialFun_apply]
-  by_cases hall : ∀ k : Fin n, j.1.testBit k.1 = true → i.1.testBit k.1 = true
+  by_cases hall : ∀ k : Fin n, j.val.testBit k.val = true → i.val.testBit k.val = true
   · have hrow : polarTransformMatrix n i j = 1 := by
       rw [polarTransformMatrix_eq_one_iff_testBit]
       intro m hm
       have hmn : m < n := Finset.mem_range.mp
-        (equivBitIndices_subset_range_of_lt j.2 (mem_equivBitIndices_iff_testBit.mpr hm))
+        (equivBitIndices_subset_range_of_lt j.isLt (mem_equivBitIndices_iff_testBit.mpr hm))
       exact hall ⟨m, hmn⟩ hm
     rw [hrow]
     symm
     refine Finset.prod_eq_one fun k _ ↦ ?_
     simp only [polarExponent]
-    by_cases hik : i.1.testBit k.1 = true
+    by_cases hik : i.val.testBit k.val = true
     · rw [ite_eq_left hik, pow_zero]
     · rw [ite_eq_right hik, pow_one, ← hx, polarPointEquiv_apply]
-      have hjk : j.1.testBit k.1 = false := by
+      have hjk : j.val.testBit k.val = false := by
         rw [Bool.eq_false_iff]
         exact fun hjt ↦ hik (hall k hjt)
       simp [hjk]
@@ -1267,7 +1273,7 @@ theorem isPermutationEquivalent_polarReedMuller_reedMullerCode (r n : ℕ) :
   constructor
   · rintro ⟨i, hi, rfl⟩
     have hmem_rm := mem_polarReedMullerSet.mp hi
-    have hpop := popcount_le_of_lt_two_pow i.2
+    have hpop := popcount_le_of_lt_two_pow i.isLt
     refine ⟨polarExponent n i, ?_, (funCongrLeft_polarTransformRow n i).symm⟩
     rw [TauCeti.mem_reducedExponentsLE_iff]
     refine ⟨fun k ↦ by simp only [polarExponent]; split_ifs <;> omega, ?_⟩
@@ -1287,12 +1293,12 @@ theorem isPermutationEquivalent_polarReedMuller_reedMullerCode (r n : ℕ) :
       simp only [polarExponent]
       by_cases hdk : d k = 0
       · rw [ite_eq_left hdk] at hxk
-        by_cases hb : i.1.testBit k.1 = true
+        by_cases hb : i.val.testBit k.val = true
         · rw [ite_eq_left hb, hdk]
         · rw [ite_eq_right hb] at hxk
           exact (one_ne_zero hxk).elim
       · rw [ite_eq_right hdk] at hxk
-        by_cases hb : i.1.testBit k.1 = true
+        by_cases hb : i.val.testBit k.val = true
         · rw [ite_eq_left hb] at hxk
           exact (zero_ne_one hxk).elim
         · rw [ite_eq_right hb]
@@ -1301,7 +1307,7 @@ theorem isPermutationEquivalent_polarReedMuller_reedMullerCode (r n : ℕ) :
     · rw [mem_polarReedMullerSet]
       have hsum := sum_polarExponent n i
       rw [hexp] at hsum
-      have hpop := popcount_le_of_lt_two_pow i.2
+      have hpop := popcount_le_of_lt_two_pow i.isLt
       rw [← Nat.cast_sum, hsum] at hd_sum
       omega
     · change φ (polarTransformRow n i) = TauCeti.monomialFun (ZMod 2) d

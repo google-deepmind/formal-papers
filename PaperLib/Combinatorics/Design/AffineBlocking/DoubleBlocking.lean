@@ -57,6 +57,9 @@ axioms: every `2`-fold line blocking set in `(ZMod p)^2` has cardinality at leas
   `doi:10.1017/cbo9781316257449`.
 - J. W. P. Hirschfeld, *Projective Geometries over Finite Fields*, Oxford Univ. Press, 1998,
   `doi:10.1093/oso/9780198502951.001.0001`.
+* Christian Elsholtz, Jakob Führer, Erik Füredi, Benedek Kovács, Péter Pál Pach, et al.,
+  *Maximal line-free sets in $\mathbb{F}_p^n$*, arXiv:2310.03382 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -409,8 +412,9 @@ private lemma ncard_line_fin_two_zmod {p : ℕ} [Fact p.Prime]
   obtain ⟨p₀, hp₀⟩ := hL.nonempty
   let e : L.direction ≃ (L : Set (Fin 2 → ZMod p)) :=
     { toFun := fun v ↦
-        ⟨(v : Fin 2 → ZMod p) +ᵥ p₀, AffineSubspace.vadd_mem_of_mem_direction v.2 hp₀⟩
-      invFun := fun q ↦ ⟨(q : Fin 2 → ZMod p) -ᵥ p₀, AffineSubspace.vsub_mem_direction q.2 hp₀⟩
+        ⟨(v : Fin 2 → ZMod p) +ᵥ p₀, AffineSubspace.vadd_mem_of_mem_direction v.property hp₀⟩
+      invFun := fun q ↦
+        ⟨(q : Fin 2 → ZMod p) -ᵥ p₀, AffineSubspace.vsub_mem_direction q.property hp₀⟩
       left_inv := fun v ↦ Subtype.ext (vadd_vsub (v : Fin 2 → ZMod p) p₀)
       right_inv := fun q ↦ Subtype.ext (vsub_vadd (q : Fin 2 → ZMod p) p₀) }
   rw [← Nat.card_coe_set_eq, ← Nat.card_congr e,

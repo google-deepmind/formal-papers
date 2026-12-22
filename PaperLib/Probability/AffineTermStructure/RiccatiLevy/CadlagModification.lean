@@ -124,15 +124,15 @@ private lemma ratGridSeq_zero (N m : ℕ) : ratGridSeq N m 0 = 0 := by
     congrArg Subtype.val (((ratFinset N m).orderIsoOfFin rfl).apply_symm_apply _)
   have hle : (ratFinset N m).orderEmbOfFin rfl ⟨0, hc⟩ ≤
       (ratFinset N m).orderEmbOfFin rfl idx0 :=
-    (Finset.orderEmbOfFin (ratFinset N m) rfl).monotone (Nat.zero_le idx0.1)
+    (Finset.orderEmbOfFin (ratFinset N m) rfl).monotone (Nat.zero_le idx0.val)
   exact le_antisymm (hle.trans_eq h0_eq) zero_le
 
 private lemma exists_ratGridSeq_eq {N m : ℕ} {r : ℝ≥0} (hr : r ∈ ratFinset N m) :
     ∃ j < (ratFinset N m).card, ratGridSeq N m j = r := by
   let idx := ((ratFinset N m).orderIsoOfFin rfl).symm ⟨r, hr⟩
-  refine ⟨idx.1, idx.2, ?_⟩
+  refine ⟨idx.val, idx.isLt, ?_⟩
   dsimp only [ratGridSeq]
-  simp only [idx.2, ↓reduceDIte]
+  simp only [idx.isLt, ↓reduceDIte]
   exact congrArg Subtype.val (((ratFinset N m).orderIsoOfFin rfl).apply_symm_apply ⟨r, hr⟩)
 
 private lemma cbiPhi_zero_lam_mod (P : CBIParams) (hcons : P.IsConservative) (t : ℝ≥0) :
@@ -325,15 +325,15 @@ def cbiHasRatUpcrossing (P : CBIParams) (hcons : P.IsConservative)
     (_ : StrictMono u ∧ ∀ i : Fin (2 * k), 0 ≤ u i ∧ (u i : ℝ) ≤ ((N + 1 : ℕ) : ℝ)),
     ⋂ j : Fin k,
       {ω |
-        Real.exp (-cbiPhi P hcons (((N + 1 : ℕ) : ℝ≥0) - (u ⟨2 * j.1, by omega⟩ : ℝ).toNNReal) 1 -
-          (ω (u ⟨2 * j.1, by omega⟩ : ℝ).toNNReal : ℝ) *
-            cbiPsi P hcons (((N + 1 : ℕ) : ℝ≥0) - (u ⟨2 * j.1, by omega⟩ : ℝ).toNNReal) 1) <
+        Real.exp (-cbiPhi P hcons (((N + 1 : ℕ) : ℝ≥0) - (u ⟨2 * j.val, by omega⟩ : ℝ).toNNReal) 1 -
+          (ω (u ⟨2 * j.val, by omega⟩ : ℝ).toNNReal : ℝ) *
+            cbiPsi P hcons (((N + 1 : ℕ) : ℝ≥0) - (u ⟨2 * j.val, by omega⟩ : ℝ).toNNReal) 1) <
             (a : ℝ) ∧
         (b : ℝ) <
           Real.exp (-cbiPhi P hcons
-              (((N + 1 : ℕ) : ℝ≥0) - (u ⟨2 * j.1 + 1, by omega⟩ : ℝ).toNNReal) 1 -
-            (ω (u ⟨2 * j.1 + 1, by omega⟩ : ℝ).toNNReal : ℝ) *
-              cbiPsi P hcons (((N + 1 : ℕ) : ℝ≥0) - (u ⟨2 * j.1 + 1, by omega⟩ : ℝ).toNNReal) 1)}
+              (((N + 1 : ℕ) : ℝ≥0) - (u ⟨2 * j.val + 1, by omega⟩ : ℝ).toNNReal) 1 -
+            (ω (u ⟨2 * j.val + 1, by omega⟩ : ℝ).toNNReal : ℝ) *
+              cbiPsi P hcons (((N + 1 : ℕ) : ℝ≥0) - (u ⟨2 * j.val + 1, by omega⟩ : ℝ).toNNReal) 1)}
 
 private def cbiZFn (P : CBIParams) (hcons : P.IsConservative) (N : ℕ)
     (ω : ℝ≥0 → ℝ≥0) (q : ℚ) : ℝ :=
@@ -356,8 +356,8 @@ private lemma measurableSet_cbiHasRatUpcrossing (P : CBIParams) (hcons : P.IsCon
 private lemma upcrossingsBefore_ge_of_chain {f : ℕ → (ℝ≥0 → ℝ≥0) → ℝ} {a b : ℝ} (hab : a < b)
     {k : ℕ} (hk : 1 ≤ k) {idx : Fin (2 * k) → ℕ} (hidx : StrictMono idx)
     {c_m : ℕ} (hc_m : ∀ i, idx i < c_m) {ω : ℝ≥0 → ℝ≥0}
-    (hchain : ∀ j : Fin k, f (idx ⟨2 * j.1, by omega⟩) ω < a ∧
-      b < f (idx ⟨2 * j.1 + 1, by omega⟩) ω) :
+    (hchain : ∀ j : Fin k, f (idx ⟨2 * j.val, by omega⟩) ω < a ∧
+      b < f (idx ⟨2 * j.val + 1, by omega⟩) ω) :
     k ≤ upcrossingsBefore a b f c_m ω := by
   have hstep : ∀ (r : ℕ) (hr1 : 1 ≤ r) (hrk : r ≤ k),
       r ≤ upcrossingsBefore a b f (idx ⟨2 * r - 1, by omega⟩ + 1) ω := by
@@ -498,9 +498,9 @@ private lemma ae_finite_upcrossings_cbiRawLaw (P : CBIParams) (hcons : P.IsConse
             Finset.le_sup (f := fun l ↦ Encodable.encode (u l) + 1) (Finset.mem_univ i)
           exact ratTime_mem_ratFinset hrt_le (Nat.lt_of_succ_le (henc_le.trans hm))
         let idx (i : Fin (2 * (k + 1))) : ℕ :=
-          (((ratFinset (N + 1) m).orderIsoOfFin rfl).symm ⟨ratTime (u i), hmem_m i⟩).1
+          (((ratFinset (N + 1) m).orderIsoOfFin rfl).symm ⟨ratTime (u i), hmem_m i⟩).val
         have hidx_lt : ∀ i, idx i < (ratFinset (N + 1) m).card := fun i ↦
-          (((ratFinset (N + 1) m).orderIsoOfFin rfl).symm ⟨ratTime (u i), hmem_m i⟩).2
+          (((ratFinset (N + 1) m).orderIsoOfFin rfl).symm ⟨ratTime (u i), hmem_m i⟩).isLt
         have hidx_strict : StrictMono idx := fun i₁ i₂ hi ↦ by
           have hu_lt : (u i₁ : ℝ) < (u i₂ : ℝ) := Rat.cast_lt.mpr (hu_val.1 hi)
           have hrt_lt : ratTime (u i₁) < ratTime (u i₂) := by
@@ -593,8 +593,8 @@ private lemma exists_rat_right_limit_of_no_upcrossings {N : ℕ} {z : ℚ → �
     (hz_bd : ∀ q : ℚ, 0 ≤ q → (q : ℝ) ≤ ((N + 1 : ℕ) : ℝ) → 0 ≤ z q ∧ z q ≤ 1)
     (hz_up : ∀ a b : ℚ, a < b → ∃ k : ℕ,
       ¬ ∃ u : Fin (2 * (k + 1)) → ℚ, ValidUpcrossingTuple N (k + 1) u ∧
-        ∀ j : Fin (k + 1), z (u ⟨2 * j.1, by omega⟩) < (a : ℝ) ∧
-          (b : ℝ) < z (u ⟨2 * j.1 + 1, by omega⟩))
+        ∀ j : Fin (k + 1), z (u ⟨2 * j.val, by omega⟩) < (a : ℝ) ∧
+          (b : ℝ) < z (u ⟨2 * j.val + 1, by omega⟩))
     {t : ℝ} (ht0 : 0 ≤ t) (htN : t < ((N + 1 : ℕ) : ℝ)) :
     ∃ L ∈ Icc (0 : ℝ) 1, ∀ ε > 0, ∃ δ > 0,
       ∀ q : ℚ, t < (q : ℝ) → (q : ℝ) < t + δ → (q : ℝ) ≤ ((N + 1 : ℕ) : ℝ) → |z q - L| < ε := by
@@ -649,44 +649,45 @@ private lemma exists_rat_right_limit_of_no_upcrossings {N : ℕ} {z : ℚ → �
       let step_fn (m : ℕ) (qm : {q : ℚ // t < (q : ℝ) ∧ (q : ℝ) ≤ ((N + 1 : ℕ) : ℝ)}) :
           {q : ℚ // t < (q : ℝ) ∧ (q : ℝ) ≤ ((N + 1 : ℕ) : ℝ)} :=
         if m % 2 = 0 then
-          let h := hex_below (qm.1 : ℝ) qm.2.1 qm.2.2
-          ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1.le.trans qm.2.2⟩
+          let h := hex_below (qm.val : ℝ) qm.property.1 qm.property.2
+          ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1.le.trans qm.property.2⟩
         else
-          let h := hex_above (qm.1 : ℝ) qm.2.1 qm.2.2
-          ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1.le.trans qm.2.2⟩
+          let h := hex_above (qm.val : ℝ) qm.property.1 qm.property.2
+          ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1.le.trans qm.property.2⟩
       let seq : ℕ → {q : ℚ // t < (q : ℝ) ∧ (q : ℝ) ≤ ((N + 1 : ℕ) : ℝ)} :=
         Nat.rec ⟨hp0_ex.choose, hp0_ex.choose_spec.1, hp0_ex.choose_spec.2.1.le⟩ step_fn
-      refine ⟨fun m ↦ (seq m).1, fun m ↦ (seq m).2, fun m ↦ ?_, fun m ↦ ?_⟩
-      · change (step_fn m (seq m)).1 < (seq m).1
+      refine ⟨fun m ↦ (seq m).val, fun m ↦ (seq m).property, fun m ↦ ?_, fun m ↦ ?_⟩
+      · change (step_fn m (seq m)).val < (seq m).val
         dsimp only [step_fn]
         split_ifs with hm
-        · exact Rat.cast_lt.mp (hex_below _ (seq m).2.1 (seq m).2.2).choose_spec.2.1
-        · exact Rat.cast_lt.mp (hex_above _ (seq m).2.1 (seq m).2.2).choose_spec.2.1
+        · exact Rat.cast_lt.mp (hex_below _ (seq m).property.1 (seq m).property.2).choose_spec.2.1
+        · exact Rat.cast_lt.mp (hex_above _ (seq m).property.1 (seq m).property.2).choose_spec.2.1
       · constructor
         · cases m with
           | zero => exact hp0_ex.choose_spec.2.2
           | succ m' =>
             have hidx : 2 * (m' + 1) = (2 * m' + 1) + 1 := by omega
             rw [hidx]
-            change (b : ℝ) < z (step_fn (2 * m' + 1) (seq (2 * m' + 1))).1
+            change (b : ℝ) < z (step_fn (2 * m' + 1) (seq (2 * m' + 1))).val
             have hmod : (2 * m' + 1) % 2 ≠ 0 := by omega
             dsimp only [step_fn]
             simp only [hmod, ↓reduceIte]
-            exact (hex_above _ (seq (2 * m' + 1)).2.1 (seq (2 * m' + 1)).2.2).choose_spec.2.2
-        · change z (step_fn (2 * m) (seq (2 * m))).1 < (a : ℝ)
+            exact (hex_above _ (seq (2 * m' + 1)).property.1 (seq (2 * m' +
+                1)).property.2).choose_spec.2.2
+        · change z (step_fn (2 * m) (seq (2 * m))).val < (a : ℝ)
           have hmod : (2 * m) % 2 = 0 := by omega
           dsimp only [step_fn]
           simp only [hmod, ↓reduceIte]
-          exact (hex_below _ (seq (2 * m)).2.1 (seq (2 * m)).2.2).choose_spec.2.2
+          exact (hex_below _ (seq (2 * m)).property.1 (seq (2 * m)).property.2).choose_spec.2.2
     obtain ⟨p, hp_in, hp_anti, hp_alt⟩ := hdesc
     have hp_strictAnti : StrictAnti p := strictAnti_nat_of_succ_lt hp_anti
-    let u : Fin (2 * (k + 1)) → ℚ := fun i ↦ p (2 * (k + 1) - 1 - i.1)
+    let u : Fin (2 * (k + 1)) → ℚ := fun i ↦ p (2 * (k + 1) - 1 - i.val)
     refine hk_no ⟨u, ⟨fun i₁ i₂ hi ↦ hp_strictAnti (by omega), fun i ↦ ?_⟩, fun j ↦ ?_⟩
-    · have hpi := hp_in (2 * (k + 1) - 1 - i.1)
+    · have hpi := hp_in (2 * (k + 1) - 1 - i.val)
       exact ⟨Rat.cast_nonneg.mp (ht0.trans hpi.1.le), hpi.2⟩
-    · let m_j : ℕ := k - j.1
-      have hm1 : 2 * (k + 1) - 1 - 2 * j.1 = 2 * m_j + 1 := by omega
-      have hm2 : 2 * (k + 1) - 1 - (2 * j.1 + 1) = 2 * m_j := by omega
+    · let m_j : ℕ := k - j.val
+      have hm1 : 2 * (k + 1) - 1 - 2 * j.val = 2 * m_j + 1 := by omega
+      have hm2 : 2 * (k + 1) - 1 - (2 * j.val + 1) = 2 * m_j := by omega
       dsimp only [u]
       rw [hm1, hm2]
       exact ⟨(hp_alt m_j).2, (hp_alt m_j).1⟩
@@ -710,8 +711,8 @@ private lemma exists_rat_left_limit_of_no_upcrossings {N : ℕ} {z : ℚ → ℝ
     (hz_bd : ∀ q : ℚ, 0 ≤ q → (q : ℝ) ≤ ((N + 1 : ℕ) : ℝ) → 0 ≤ z q ∧ z q ≤ 1)
     (hz_up : ∀ a b : ℚ, a < b → ∃ k : ℕ,
       ¬ ∃ u : Fin (2 * (k + 1)) → ℚ, ValidUpcrossingTuple N (k + 1) u ∧
-        ∀ j : Fin (k + 1), z (u ⟨2 * j.1, by omega⟩) < (a : ℝ) ∧
-          (b : ℝ) < z (u ⟨2 * j.1 + 1, by omega⟩))
+        ∀ j : Fin (k + 1), z (u ⟨2 * j.val, by omega⟩) < (a : ℝ) ∧
+          (b : ℝ) < z (u ⟨2 * j.val + 1, by omega⟩))
     {t : ℝ} (ht0 : 0 < t) (htN : t ≤ ((N + 1 : ℕ) : ℝ)) :
     ∃ L ∈ Icc (0 : ℝ) 1, ∀ ε > 0, ∃ δ > 0,
       ∀ q : ℚ, 0 ≤ q → t - δ < (q : ℝ) → (q : ℝ) < t → |z q - L| < ε := by
@@ -766,47 +767,49 @@ private lemma exists_rat_left_limit_of_no_upcrossings {N : ℕ} {z : ℚ → ℝ
       let step_fn (m : ℕ) (qm : {q : ℚ // 0 ≤ q ∧ (q : ℝ) < t}) :
           {q : ℚ // 0 ≤ q ∧ (q : ℝ) < t} :=
         if m % 2 = 0 then
-          let h := hex_above (qm.1 : ℝ) (Rat.cast_nonneg.mpr qm.2.1) qm.2.2
-          ⟨h.choose, Rat.cast_nonneg.mp ((Rat.cast_nonneg.mpr qm.2.1).trans h.choose_spec.1.le),
+          let h := hex_above (qm.val : ℝ) (Rat.cast_nonneg.mpr qm.property.1) qm.property.2
+          ⟨h.choose, Rat.cast_nonneg.mp
+              ((Rat.cast_nonneg.mpr qm.property.1).trans h.choose_spec.1.le),
             h.choose_spec.2.1⟩
         else
-          let h := hex_below (qm.1 : ℝ) (Rat.cast_nonneg.mpr qm.2.1) qm.2.2
-          ⟨h.choose, Rat.cast_nonneg.mp ((Rat.cast_nonneg.mpr qm.2.1).trans h.choose_spec.1.le),
+          let h := hex_below (qm.val : ℝ) (Rat.cast_nonneg.mpr qm.property.1) qm.property.2
+          ⟨h.choose, Rat.cast_nonneg.mp
+              ((Rat.cast_nonneg.mpr qm.property.1).trans h.choose_spec.1.le),
             h.choose_spec.2.1⟩
       let seq : ℕ → {q : ℚ // 0 ≤ q ∧ (q : ℝ) < t} :=
         Nat.rec ⟨hp0_ex.choose, Rat.cast_nonneg.mp hp0_ex.choose_spec.1.le,
           hp0_ex.choose_spec.2.1⟩ step_fn
-      refine ⟨fun m ↦ (seq m).1, fun m ↦ (seq m).2, fun m ↦ ?_, fun m ↦ ?_⟩
-      · change (seq m).1 < (step_fn m (seq m)).1
+      refine ⟨fun m ↦ (seq m).val, fun m ↦ (seq m).property, fun m ↦ ?_, fun m ↦ ?_⟩
+      · change (seq m).val < (step_fn m (seq m)).val
         dsimp only [step_fn]
         split_ifs with hm
-        · exact Rat.cast_lt.mp (hex_above _ (Rat.cast_nonneg.mpr (seq m).2.1)
-            (seq m).2.2).choose_spec.1
-        · exact Rat.cast_lt.mp (hex_below _ (Rat.cast_nonneg.mpr (seq m).2.1)
-            (seq m).2.2).choose_spec.1
+        · exact Rat.cast_lt.mp (hex_above _ (Rat.cast_nonneg.mpr (seq m).property.1)
+            (seq m).property.2).choose_spec.1
+        · exact Rat.cast_lt.mp (hex_below _ (Rat.cast_nonneg.mpr (seq m).property.1)
+            (seq m).property.2).choose_spec.1
       · constructor
         · cases m with
           | zero => exact hp0_ex.choose_spec.2.2
           | succ m' =>
             have hidx : 2 * (m' + 1) = (2 * m' + 1) + 1 := by omega
             rw [hidx]
-            change z (step_fn (2 * m' + 1) (seq (2 * m' + 1))).1 < (a : ℝ)
+            change z (step_fn (2 * m' + 1) (seq (2 * m' + 1))).val < (a : ℝ)
             have hmod : (2 * m' + 1) % 2 ≠ 0 := by omega
             dsimp only [step_fn]
             simp only [hmod, ↓reduceIte]
-            exact (hex_below _ (Rat.cast_nonneg.mpr (seq (2 * m' + 1)).2.1)
-              (seq (2 * m' + 1)).2.2).choose_spec.2.2
-        · change (b : ℝ) < z (step_fn (2 * m) (seq (2 * m))).1
+            exact (hex_below _ (Rat.cast_nonneg.mpr (seq (2 * m' + 1)).property.1)
+              (seq (2 * m' + 1)).property.2).choose_spec.2.2
+        · change (b : ℝ) < z (step_fn (2 * m) (seq (2 * m))).val
           have hmod : (2 * m) % 2 = 0 := by omega
           dsimp only [step_fn]
           simp only [hmod, ↓reduceIte]
-          exact (hex_above _ (Rat.cast_nonneg.mpr (seq (2 * m)).2.1)
-            (seq (2 * m)).2.2).choose_spec.2.2
+          exact (hex_above _ (Rat.cast_nonneg.mpr (seq (2 * m)).property.1)
+            (seq (2 * m)).property.2).choose_spec.2.2
     obtain ⟨p, hp_in, hp_mono, hp_alt⟩ := hasc
     have hp_strictMono : StrictMono p := strictMono_nat_of_lt_succ hp_mono
-    let u : Fin (2 * (k + 1)) → ℚ := fun i ↦ p i.1
-    refine hk_no ⟨u, ⟨fun i₁ i₂ hi ↦ hp_strictMono hi, fun i ↦ ?_⟩, fun j ↦ hp_alt j.1⟩
-    exact ⟨(hp_in i.1).1, (hp_in i.1).2.le.trans htN⟩
+    let u : Fin (2 * (k + 1)) → ℚ := fun i ↦ p i.val
+    refine hk_no ⟨u, ⟨fun i₁ i₂ hi ↦ hp_strictMono hi, fun i ↦ ?_⟩, fun j ↦ hp_alt j.val⟩
+    exact ⟨(hp_in i.val).1, (hp_in i.val).2.le.trans htN⟩
   have heq : L_inf = L_sup := le_antisymm hinf_le_sup (not_lt.mp hnot_lt)
   refine ⟨L_sup, ⟨(le_csSup hlow_bdd h0_low).trans_eq heq, csInf_le hup_bdd h1_up⟩,
     fun ε hε ↦ ?_⟩
@@ -839,8 +842,8 @@ private lemma exists_rat_limits_on_cbiGoodSet (P : CBIParams) (hcons : P.IsConse
         0 ≤ cbiZFn P hcons N ω q ∧ cbiZFn P hcons N ω q ≤ 1) ∧
       (∀ a b : ℚ, a < b → ∃ k : ℕ,
         ¬ ∃ u : Fin (2 * (k + 1)) → ℚ, ValidUpcrossingTuple N (k + 1) u ∧
-          ∀ j : Fin (k + 1), cbiZFn P hcons N ω (u ⟨2 * j.1, by omega⟩) < (a : ℝ) ∧
-            (b : ℝ) < cbiZFn P hcons N ω (u ⟨2 * j.1 + 1, by omega⟩)) := fun N ↦ by
+          ∀ j : Fin (k + 1), cbiZFn P hcons N ω (u ⟨2 * j.val, by omega⟩) < (a : ℝ) ∧
+            (b : ℝ) < cbiZFn P hcons N ω (u ⟨2 * j.val + 1, by omega⟩)) := fun N ↦ by
     refine ⟨fun q _ _ ↦ ⟨(Real.exp_pos _).le, ?_⟩, fun a b hab ↦ ?_⟩
     · dsimp only [cbiZFn]
       exact Real.exp_le_one_iff.mpr

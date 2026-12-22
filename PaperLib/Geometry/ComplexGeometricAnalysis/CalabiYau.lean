@@ -194,7 +194,7 @@ theorem yau_calabi_exists_zeroMean_ricciFlat_potential (hσ : σ.IsKahlerForm E)
       φ ∈ σ.kahlerPotentials ∧
         integralTopForm
           ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 = 0 ∧
+          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val = 0 ∧
         ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E, IsRicciFlat hτ := by
   obtain ⟨τ, ⟨⟨φ₀, rfl⟩, ⟨hτ, hRF⟩⟩, _⟩ := hσ.yau_calabi_existsUnique_ricciFlat hc1
   have hφ₀ : φ₀ ∈ σ.kahlerPotentials := (hσ.isKahler_perturbedForm_iff φ₀).mp hτ
@@ -457,7 +457,7 @@ theorem realIDelDelBar_complexPlaneNegNormSq :
   have hφ_fn : (complexPlaneNegNormSq : ℂ → ℝ) = fun y ↦ -(y.re * y.re + y.im * y.im) :=
     funext complexPlaneNegNormSq_apply
   have hη (z : ℂ) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
-      (realHalfDC ℂ complexPlaneNegNormSq).1 z ![v] =
+      (realHalfDC ℂ complexPlaneNegNormSq).val z ![v] =
         z.im * (NormedSpace.fromTangentSpace z v).re -
           z.re * (NormedSpace.fromTangentSpace z v).im := by
     rw [realHalfDC_apply, mvfderiv_eq_fderiv_apply, hφ_fn]
@@ -476,7 +476,7 @@ theorem realIDelDelBar_complexPlaneNegNormSq :
     simp only [neg_apply, add_apply, smul_apply, Complex.reCLM_apply, Complex.imCLM_apply,
       smul_eq_mul, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
       zero_mul, one_mul, zero_sub, zero_add]; ring
-  let Θ : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ := (realHalfDC ℂ complexPlaneNegNormSq).1
+  let Θ : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ := (realHalfDC ℂ complexPlaneNegNormSq).val
   have hdΘ : Differentiable ℝ Θ :=
     (isSmoothForm_modelSpace_iff.1 (realHalfDC ℂ complexPlaneNegNormSq).isSmoothForm).differentiable
       (by simp)
@@ -484,7 +484,7 @@ theorem realIDelDelBar_complexPlaneNegNormSq :
     have hv : (fun _ : Fin 1 ↦ (u : TangentSpace 𝓘(ℝ, ℂ) y)) =
         ![(NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm u] := by
       ext i; fin_cases i; exact (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) y u).symm
-    change (realHalfDC ℂ complexPlaneNegNormSq).1 y (fun _ ↦ u) = _
+    change (realHalfDC ℂ complexPlaneNegNormSq).val y (fun _ ↦ u) = _
     rw [hv, hη, (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).apply_symm_apply]
   refine SmoothBundleForm.ext_eval₂ fun z u v ↦ ?_
   rw [SmoothBundleForm.eval₂_apply, coe_realIDelDelBar, SmoothForm.eval₂_smul, smul_eq_mul,
@@ -495,7 +495,7 @@ theorem realIDelDelBar_complexPlaneNegNormSq :
     ext i; fin_cases i <;> rfl
   rw [huv]
   refine ((congrArg (fun A : ℂ [⋀^Fin 2]→L[ℝ] ℝ ↦ A ![u', v'])
-    (mextDeriv_eq_extDeriv (realHalfDC ℂ complexPlaneNegNormSq).1 z)).trans
+    (mextDeriv_eq_extDeriv (realHalfDC ℂ complexPlaneNegNormSq).val z)).trans
     (extDeriv_apply_pair_of_differentiableAt (hdΘ z) u' v')).trans ?_
   have h1 : (fun y : ℂ ↦ Θ y fun _ ↦ v') =
       v'.re • Complex.imCLM - v'.im • Complex.reCLM := by

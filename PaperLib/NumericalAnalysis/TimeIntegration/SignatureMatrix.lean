@@ -42,6 +42,11 @@ equation) and finite entries represent highest derivative orders.
   `NumericalAnalysis.isCanonicalOffsets_daeIndexOneSig`, `NumericalAnalysis.daeIndexTwoSig`,
   `NumericalAnalysis.isCanonicalOffsets_daeIndexTwoSig`,
   `NumericalAnalysis.exists_signatureMatrix_witnesses`.
+
+## References
+
+* Nedialko S. Nedialkov, John D. Pryce, *Sub-ODEs Simplify Taylor Series Algorithms for Ordinary
+  Differential Equations*, arXiv:2503.21078 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

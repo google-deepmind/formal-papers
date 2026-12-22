@@ -55,6 +55,11 @@ homomorphism-extremal densities, and the single-hypergraph Turán density spectr
 - `TauCeti.UniformHypergraph.isPartite_complete_three_fin3`,
   `not_isPartite_complete_three_fin4`, `singleTuranDensity_uniformBlowup_zero_ne`,
   `not_embeds_blowupVertex_zero_witness`
+
+## References
+
+* David Conlon, Bjarne Schülke, *Hypergraphs accumulate*, arXiv:2405.08239 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +127,7 @@ theorem card_edges_uniformBlowup {r : ℕ} {U : Type*} [Fintype U] [DecidableEq 
       #{e ∈ (F.uniformBlowup t).edges | e.image Prod.fst = f} = t ^ r := fun f hf ↦ by
     have hfr : #f = r := F.edge_card f hf
     let lift (g : ↥f → Fin t) : Finset (U × Fin t) :=
-      f.attach.map ⟨fun u ↦ (u.1, g u), fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).1⟩
+      f.attach.map ⟨fun u ↦ (u.val, g u), fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).1⟩
     have hlift_fst : ∀ g : ↥f → Fin t, (lift g).image Prod.fst = f := fun g ↦ by
       ext u; simp only [lift, mem_image, mem_map, mem_attach, true_and, Subtype.exists]
       exact ⟨fun ⟨_, ⟨_, hx, hax⟩, hau⟩ ↦ hau ▸ (Prod.mk.inj hax).1 ▸ hx,
@@ -136,20 +141,20 @@ theorem card_edges_uniformBlowup {r : ℕ} {U : Type*} [Fintype U] [DecidableEq 
           ⟨by simp only [lift, card_map, card_attach, hfr], by rw [hlift_fst g]; exact hf⟩,
           hlift_fst g⟩
       · intro g₁ _ g₂ _ hEq; funext u
-        have hmem : (u.1, g₁ u) ∈ lift g₂ := hEq ▸ mem_map.mpr ⟨u, mem_attach _ u, rfl⟩
+        have hmem : (u.val, g₁ u) ∈ lift g₂ := hEq ▸ mem_map.mpr ⟨u, mem_attach _ u, rfl⟩
         rcases mem_map.mp hmem with ⟨u', -, hu'⟩
         have hval : u' = u := Subtype.ext (Prod.mk.inj hu').1
         subst hval; exact (Prod.mk.inj hu').2.symm
       · intro e he
         rcases mem_filter.mp he with ⟨heB, heimg⟩
         have her : #e = r := (mem_edges_uniformBlowup_iff.mp heB).1
-        have hex : ∀ u : ↥f, ∃ p ∈ e, p.1 = u.1 := fun u ↦ mem_image.mp (heimg ▸ u.2)
+        have hex : ∀ u : ↥f, ∃ p ∈ e, p.1 = u.val := fun u ↦ mem_image.mp (heimg ▸ u.property)
         let g : ↥f → Fin t := fun u ↦ (hex u).choose.2
         refine ⟨g, mem_univ g, eq_of_subset_of_card_le (fun p hp ↦ ?_)
           (by simp only [lift, card_map, card_attach, hfr, her, le_rfl])⟩
         rcases mem_map.mp hp with ⟨u, -, rfl⟩
-        change (u.1, g u) ∈ e
-        have hp_eq : (u.1, g u) = (hex u).choose := Prod.ext (hex u).choose_spec.2.symm rfl
+        change (u.val, g u) ∈ e
+        have hp_eq : (u.val, g u) = (hex u).choose := Prod.ext (hex u).choose_spec.2.symm rfl
         rw [hp_eq]; exact (hex u).choose_spec.1
     rw [hbij, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe, hfr]
   rw [sum_congr rfl hfib, sum_const, smul_eq_mul]
@@ -199,7 +204,7 @@ lemma blowupVertexProj_def {U : Type*} (v : U) {m : ℕ} :
     blowupVertexProj v (m := m) = Sum.elim Subtype.val (fun _ ↦ v) := by rfl
 
 @[simp, grind =] lemma blowupVertexProj_inl {U : Type*} (v : U) {m : ℕ} (u : {u : U // u ≠ v}) :
-    blowupVertexProj v (Sum.inl u : {u : U // u ≠ v} ⊕ Fin m) = u.1 := by rfl
+    blowupVertexProj v (Sum.inl u : {u : U // u ≠ v} ⊕ Fin m) = u.val := by rfl
 
 @[simp, grind =] lemma blowupVertexProj_inr {U : Type*} (v : U) {m : ℕ} (i : Fin m) :
     blowupVertexProj v (Sum.inr i : {u : U // u ≠ v} ⊕ Fin m) = v := by rfl
@@ -237,7 +242,7 @@ def blowupVertexOneIso {r : ℕ} {U : Type*} [Fintype U] [DecidableEq U]
   invFun u := if hu : u = v then Sum.inr 0 else Sum.inl ⟨u, hu⟩
   left_inv x := by
     cases x with
-    | inl u => simp [u.2]
+    | inl u => simp [u.property]
     | inr i => simp [Subsingleton.elim (0 : Fin 1) i]
   right_inv u := by by_cases hu : u = v <;> simp [hu]
   mem_edges_iff e her := by
@@ -317,13 +322,13 @@ theorem embeds_blowupVertex_iff {r m : ℕ} {U V : Type*} [Fintype U] [Decidable
         ∀ t ∈ T, F.IsHom H (fun u ↦ if hu : u = v then t else f₀ ⟨u, hu⟩) := by
   refine ⟨exists_of_embeds_blowupVertex, fun ⟨f₀, T, hf₀, hTcard, hdisj, hhom⟩ ↦ ?_⟩
   let eT : Fin m ≃ ↥T := (T.equivFinOfCardEq hTcard).symm
-  let g : ({u : U // u ≠ v} ⊕ Fin m) → V := Sum.elim f₀ (fun i ↦ (eT i).1)
+  let g : ({u : U // u ≠ v} ⊕ Fin m) → V := Sum.elim f₀ (fun i ↦ (eT i).val)
   have hginj : Function.Injective g := by
     rintro (u₁ | i₁) (u₂ | i₂) hEq
     · exact congrArg Sum.inl (hf₀ hEq)
-    · have hmem : f₀ u₁ ∈ T := by change g (Sum.inl u₁) ∈ T; rw [hEq]; exact (eT i₂).2
+    · have hmem : f₀ u₁ ∈ T := by change g (Sum.inl u₁) ∈ T; rw [hEq]; exact (eT i₂).property
       exact absurd hmem (hdisj u₁)
-    · have hmem : f₀ u₂ ∈ T := by change g (Sum.inl u₂) ∈ T; rw [← hEq]; exact (eT i₁).2
+    · have hmem : f₀ u₂ ∈ T := by change g (Sum.inl u₂) ∈ T; rw [← hEq]; exact (eT i₁).property
       exact absurd hmem (hdisj u₂)
     · exact congrArg Sum.inr (eT.injective (Subtype.ext hEq))
   refine embeds_iff.mpr ⟨g, isEmbed_iff.mpr ⟨hginj, isHom_iff.mpr fun e he ↦ ?_⟩⟩
@@ -335,14 +340,14 @@ theorem embeds_blowupVertex_iff {r m : ℕ} {U V : Type*} [Fintype U] [Decidable
     · rcases hex with ⟨i, hi⟩; exact ⟨i, fun j hj ↦ Sum.inr.inj (hinj_proj hj hi rfl)⟩
     · push Not at hex; exact ⟨⟨0, hm⟩, fun j hj ↦ absurd hj (hex j)⟩
   rcases hchoose with ⟨i, hi⟩
-  let φ : U → V := fun u ↦ if hu : u = v then (eT i).1 else f₀ ⟨u, hu⟩
+  let φ : U → V := fun u ↦ if hu : u = v then (eT i).val else f₀ ⟨u, hu⟩
   have heq_img : e.image g = (e.image (blowupVertexProj v)).image φ := by
     rw [image_image]
     refine image_congr fun x hx ↦ ?_
     cases x with
-    | inl u => simp [g, φ, u.2]
+    | inl u => simp [g, φ, u.property]
     | inr j => have hji := hi j hx; subst hji; simp [g, φ]
-  rw [heq_img]; exact (isHom_iff.mp (hhom (eT i).1 (eT i).2)) _ heF
+  rw [heq_img]; exact (isHom_iff.mp (hhom (eT i).val (eT i).property)) _ heF
 
 end SingleVertexBlowup
 
@@ -483,7 +488,7 @@ private lemma exists_copyOfEmb_eq_of_mem_copiesIn {r : ℕ} {U V : Type*} [Finty
     rw [← map_eq_image]; exact (mem_induce_edges_iff.mp (hE' heE')).1
   refine ⟨f, hfhom, Prod.ext ?_ ?_⟩
   · ext v; rw [copyOfEmb, mem_map]
-    exact ⟨fun ⟨u, _, h⟩ ↦ h ▸ (φ.toEquiv u).2, fun hvS ↦
+    exact ⟨fun ⟨u, _, h⟩ ↦ h ▸ (φ.toEquiv u).property, fun hvS ↦
       ⟨φ.toEquiv.symm ⟨v, hvS⟩, mem_univ _, congrArg Subtype.val (φ.toEquiv.apply_symm_apply _)⟩⟩
   · ext d; simp only [copyOfEmb, mem_image]
     refine ⟨fun ⟨e, heF, hEq⟩ ↦ hEq ▸ by
@@ -703,7 +708,7 @@ private lemma singleTuranDensity_eq_zero_of_isPartite_zero {U : Type*} [Fintype 
     rw [mem_freeHypergraphs_iff, isFree_singletonFamily_iff] at hH
     suffices hH0 : H.edges = ∅ by simp [hH0]
     by_contra hne
-    rcases nonempty_iff_ne_empty.mpr hne with ⟨e, he⟩
+    rcases ne_empty_iff_nonempty.mp hne with ⟨e, he⟩
     have he0 : e = ∅ := card_eq_zero.mp (H.edge_card e he); subst he0
     refine hH (embeds_iff.mpr ⟨isEmptyElim, isEmbed_iff.mpr ⟨fun u ↦ isEmptyElim u,
       isHom_iff.mpr fun d hd ↦ by
@@ -730,7 +735,7 @@ private lemma singleTuranDensity_eq_zero_of_isPartite_one {U : Type*} [Fintype U
     refine hH (embeds_iff.mpr ⟨Subtype.val ∘ eU, isEmbed_iff.mpr
       ⟨Subtype.val_injective.comp eU.injective, isHom_iff.mpr fun e he ↦ by
         rcases card_eq_one.mp (F.edge_card e he) with ⟨u, rfl⟩
-        rw [image_singleton]; exact (mem_filter.mp (hTS (eU u).2)).2⟩⟩)
+        rw [image_singleton]; exact (mem_filter.mp (hTS (eU u).property)).2⟩⟩)
   have hlim0 : Tendsto (fun n : ℕ ↦ (k : ℝ) / (n : ℝ)) atTop (nhds 0) := by
     simpa using (tendsto_const_nhds (x := (k : ℝ))).div_atTop tendsto_natCast_atTop_atTop
   refine le_antisymm (le_of_tendsto_of_tendsto (tendsto_singleTuranNumber_div_choose F) hlim0 ?_)
@@ -777,9 +782,9 @@ theorem singleTuranDensity_eq_zero_of_isPartite {r : ℕ} {U : Type*} [Fintype U
     have hs : ∀ i : Fin r, 0 < s i := fun _ ↦ lt_of_lt_of_le Nat.zero_lt_one (le_max_right _ _)
     obtain ⟨C, hC, hbound⟩ :=
       exists_card_edges_le_of_not_embeds_completeMultipartite r (by omega) s hs
-    let P_nat : ℕ := ∏ i : Fin (r - 1), s ⟨i.1, by omega⟩
-    have hP_nat : 1 ≤ P_nat := one_le_prod fun i _ ↦ hs ⟨i.1, by omega⟩
-    have hP_cast : (∏ i : Fin (r - 1), (s ⟨i.1, by omega⟩ : ℝ)) = (P_nat : ℝ) := by simp [P_nat]
+    let P_nat : ℕ := ∏ i : Fin (r - 1), s ⟨i.val, by omega⟩
+    have hP_nat : 1 ≤ P_nat := one_le_prod fun i _ ↦ hs ⟨i.val, by omega⟩
+    have hP_cast : (∏ i : Fin (r - 1), (s ⟨i.val, by omega⟩ : ℝ)) = (P_nat : ℝ) := by simp [P_nat]
     have hnot_empty : ∀ n : ℕ, ¬ (completeMultipartite s).Embeds (empty r (Fin n)) :=
       fun n hemb₀ ↦ by
       rcases card_pos.mp (by rw [card_completeMultipartite_edges]; exact prod_pos fun i _ ↦ hs i)

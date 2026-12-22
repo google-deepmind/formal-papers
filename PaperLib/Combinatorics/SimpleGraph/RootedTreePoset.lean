@@ -90,6 +90,11 @@ determinant formulas for the rooted ancestor partial order:
   `SimpleGraph.pathGraph_four_edgeFinset_card_witness`, `SimpleGraph.nonMonoPathFin4`,
   `SimpleGraph.nonMonoPathFin4IsoPath`, `SimpleGraph.isTree_nonMonoPathFin4`,
   `SimpleGraph.nonMonoPathFin4_zeta_not_triangular_witness`
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Determinants of Steiner Distance Hypermatrices*, arXiv:2505.10501
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,12 +261,12 @@ theorem IsTree.exists_linearExtension_isAncestor [Fintype V]
     (Finset.card_image_of_injective Finset.univ hkey_inj).trans Finset.card_univ
   let e₁ : V ≃ s :=
     { toFun := fun v ↦ ⟨key v, Finset.mem_image_of_mem key (Finset.mem_univ v)⟩
-      invFun := fun p ↦ Classical.choose (Finset.mem_image.mp p.2)
+      invFun := fun p ↦ Classical.choose (Finset.mem_image.mp p.property)
       left_inv := fun v ↦ hkey_inj
         (Classical.choose_spec (Finset.mem_image.mp
           (Finset.mem_image_of_mem key (Finset.mem_univ v)))).2
       right_inv := fun p ↦ Subtype.ext
-        (Classical.choose_spec (Finset.mem_image.mp p.2)).2 }
+        (Classical.choose_spec (Finset.mem_image.mp p.property)).2 }
   let e₂ : s ≃o Fin (Fintype.card V) := (s.orderIsoOfFin hcard).symm
   refine ⟨e₁.trans e₂.toEquiv, fun x y hxy ↦ ?_⟩
   rcases eq_or_ne x y with rfl | hne
@@ -668,16 +673,16 @@ its parent edge `s(hT.treeParent r w, w)`. -/
 noncomputable def IsTree.treeParentEdgeEquiv [Fintype T.edgeSet]
     (hT : T.IsTree) (r : V) : {w : V // w ≠ r} ≃ T.edgeFinset := by
   refine Equiv.ofBijective (fun w : {w : V // w ≠ r} ↦
-    (⟨s(hT.treeParent r w.1, w.1), T.mem_edgeFinset.mpr (hT.adj_treeParent w.2)⟩ :
+    (⟨s(hT.treeParent r w.val, w.val), T.mem_edgeFinset.mpr (hT.adj_treeParent w.property)⟩ :
       T.edgeFinset)) ?_
   constructor
   · intro u v huv
-    have hval : s(hT.treeParent r u.1, u.1) = s(hT.treeParent r v.1, v.1) :=
+    have hval : s(hT.treeParent r u.val, u.val) = s(hT.treeParent r v.val, v.val) :=
       congrArg Subtype.val huv
     rcases Sym2.eq_iff.mp hval with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact Subtype.ext h2
-    · have hu := hT.vertexLength_treeParent_add_one u.2
-      have hv := hT.vertexLength_treeParent_add_one v.2
+    · have hu := hT.vertexLength_treeParent_add_one u.property
+      have hv := hT.vertexLength_treeParent_add_one v.property
       rw [h1] at hu
       rw [← h2] at hv
       omega
@@ -696,26 +701,26 @@ noncomputable def IsTree.treeParentEdgeEquiv [Fintype T.edgeSet]
 theorem IsTree.treeParentEdgeEquiv_def [Fintype T.edgeSet]
     (hT : T.IsTree) (r : V) (w : {w : V // w ≠ r}) :
     hT.treeParentEdgeEquiv r w =
-      ⟨s(hT.treeParent r w.1, w.1), T.mem_edgeFinset.mpr (hT.adj_treeParent w.2)⟩ :=
+      ⟨s(hT.treeParent r w.val, w.val), T.mem_edgeFinset.mpr (hT.adj_treeParent w.property)⟩ :=
   rfl
 
 /-- Underlying `Sym2 V` edge of `hT.treeParentEdgeEquiv r w`. -/
 @[simp, grind =]
 theorem IsTree.treeParentEdgeEquiv_apply_coe [Fintype T.edgeSet]
     (hT : T.IsTree) (r : V) (w : {w : V // w ≠ r}) :
-    ((hT.treeParentEdgeEquiv r w : T.edgeFinset) : Sym2 V) = s(hT.treeParent r w.1, w.1) :=
+    ((hT.treeParentEdgeEquiv r w : T.edgeFinset) : Sym2 V) = s(hT.treeParent r w.val, w.val) :=
   rfl
 
 @[simp]
 theorem IsTree.treeParentEdgeEquiv_symm_apply [Fintype T.edgeSet]
     (hT : T.IsTree) (r : V) (w : {w : V // w ≠ r}) :
     (hT.treeParentEdgeEquiv r).symm
-      ⟨s(hT.treeParent r w.1, w.1), T.mem_edgeFinset.mpr (hT.adj_treeParent w.2)⟩ = w :=
+      ⟨s(hT.treeParent r w.val, w.val), T.mem_edgeFinset.mpr (hT.adj_treeParent w.property)⟩ = w :=
   (hT.treeParentEdgeEquiv r).symm_apply_apply w
 
 theorem IsTree.treeParentEdgeEquiv_symm_apply_of_isChild [Fintype T.edgeSet]
     (hT : T.IsTree) {r u v : V} (h : hT.IsChild r u v) :
-    ((hT.treeParentEdgeEquiv r).symm ⟨s(u, v), T.mem_edgeFinset.mpr h.adj⟩).1 = v := by
+    ((hT.treeParentEdgeEquiv r).symm ⟨s(u, v), T.mem_edgeFinset.mpr h.adj⟩).val = v := by
   have heq : (⟨s(u, v), T.mem_edgeFinset.mpr h.adj⟩ : T.edgeFinset) =
       hT.treeParentEdgeEquiv r ⟨v, h.ne_root⟩ := Subtype.ext <| by
     simp only [treeParentEdgeEquiv_apply_coe, hT.isAncestor_treeParent_of_isChild h]

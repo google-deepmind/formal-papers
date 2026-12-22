@@ -73,6 +73,11 @@ consequence:
   `SimpleGraph.isIntervalColorable_of_isRegular_bipartite`,
   `SimpleGraph.exists_intervalColorable_kRegular_spanning_subgraph_of_isSuperRegularPair`.
 * Concrete positive, negative, and sharpness witnesses on `Fin 4` and `Fin 8`.
+
+## References
+
+* Maria Axenovich, Michael Zheng, *Interval colorings of graphs -- coordinated and unstable
+  no-wait schedules*, arXiv:2205.05947 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -446,16 +451,16 @@ theorem exists_diestelRegularPartition_partition {ε : ℝ} (hε : 0 < ε) (m : 
       Nat.succ_le_of_lt (lt_of_lt_of_le Nat.zero_lt_one ((le_max_right m 1).trans hPl))
     have hℓ_pos : 1 ≤ ℓ := Nat.div_pos (hPM.trans hM₀_lt.le) hk_pos
     let e : Fin k ≃ P.parts := P.parts.equivFin.symm
-    have hsub_ex : ∀ i : Fin k, ∃ S : Finset V, S ⊆ (e i).1 ∧ #S = ℓ := fun i ↦
+    have hsub_ex : ∀ i : Fin k, ∃ S : Finset V, S ⊆ (e i).val ∧ #S = ℓ := fun i ↦
       exists_subset_card_eq (by
-        simpa only [ℓ, k, Finset.card_univ] using hPeq.average_le_card_part (e i).2)
+        simpa only [ℓ, k, Finset.card_univ] using hPeq.average_le_card_part (e i).property)
     let parts : Fin k → Finset V := fun i ↦ (hsub_ex i).choose
-    have hparts_sub : ∀ i, parts i ⊆ (e i).1 := fun i ↦ (hsub_ex i).choose_spec.1
+    have hparts_sub : ∀ i, parts i ⊆ (e i).val := fun i ↦ (hsub_ex i).choose_spec.1
     have hparts_card : ∀ i, (parts i).card = ℓ := fun i ↦ (hsub_ex i).choose_spec.2
     let V₀ : Finset V := Finset.univ \ Finset.univ.biUnion parts
     have hdisj_parts : ∀ i j, i ≠ j → Disjoint (parts i) (parts j) := fun i j hij ↦
       Disjoint.mono (hparts_sub i) (hparts_sub j)
-        (P.disjoint (e i).2 (e j).2 fun heq ↦ hij (e.injective (Subtype.ext heq)))
+        (P.disjoint (e i).property (e j).property fun heq ↦ hij (e.injective (Subtype.ext heq)))
     have hcard_bi : #(Finset.univ.biUnion parts) = k * ℓ := by
       rw [card_biUnion (fun i _ j _ hij ↦ hdisj_parts i j hij)]
       simp [hparts_card, sum_const]
@@ -475,17 +480,18 @@ theorem exists_diestelRegularPartition_partition {ε : ℝ} (hε : 0 < ε) (m : 
       linarith [show (0 : ℝ) ≤ (M₀ : ℝ) by positivity]
     let Sirr := G.diestelIrregularPairs ε parts
     have hmap_nonU : ∀ a b : Fin k, a ≠ b → ¬ G.IsSparseRegular ε 1 (parts a) (parts b) →
-        ((e a).1, (e b).1) ∈ P.nonUniforms G ε' := by
+        ((e a).val, (e b).val) ∈ P.nonUniforms G ε' := by
       intro a b hab hnot
       rw [Finpartition.mk_mem_nonUniforms]
-      refine ⟨(e a).2, (e b).2, fun heq ↦ hab (e.injective (Subtype.ext heq)), fun hu ↦ hnot ?_⟩
+      refine ⟨(e a).property, (e b).property, fun heq ↦ hab (e.injective
+          (Subtype.ext heq)), fun hu ↦ hnot ?_⟩
       exact isSparseRegular_of_isUniform_subset G hε hℓ_pos hε'1 hε'2
         (hparts_sub a) (hparts_sub b)
-        (by simpa [card_univ] using hPeq.card_part_le_average_add_one (e a).2)
-        (by simpa [card_univ] using hPeq.card_part_le_average_add_one (e b).2)
+        (by simpa [card_univ] using hPeq.card_part_le_average_add_one (e a).property)
+        (by simpa [card_univ] using hPeq.card_part_le_average_add_one (e b).property)
         (hparts_card a) (hparts_card b) hu
     let φ : (Fin k × Fin k) × Bool → Finset V × Finset V := fun x ↦
-      if x.2 then ((e x.1.1).1, (e x.1.2).1) else ((e x.1.2).1, (e x.1.1).1)
+      if x.2 then ((e x.1.1).val, (e x.1.2).val) else ((e x.1.2).val, (e x.1.1).val)
     have h2S : 2 * Sirr.card ≤ #(P.nonUniforms G ε') := by
       have hprod : (Sirr ×ˢ ({false, true} : Finset Bool)).card = 2 * Sirr.card := by
         rw [card_product, show ({false, true} : Finset Bool).card = 2 by decide, mul_comm]
@@ -755,7 +761,7 @@ private def arrCap {V : Type*} {X Y : Finset V} {n : ℕ} (G : SimpleGraph V) [D
     TauCeti.Assignment (Matrix.BipartiteFlowArrow n n) ℤ := fun ⦃u v⦄ e ↦
   match u, v, e with
   | .source, .row _, _ => (k : ℤ)
-  | .row i, .col j, _ => if G.Adj (eX i).1 (eY j).1 then 1 else 0
+  | .row i, .col j, _ => if G.Adj (eX i).val (eY j).val then 1 else 0
   | .col _, .sink, _ => (k : ℤ)
 
 private lemma arrCap_nonneg {V : Type*} {X Y : Finset V} {n : ℕ}
@@ -781,24 +787,24 @@ private lemma arrowSum_arrCap_cut {V : Type*} [DecidableEq V] {X Y : Finset V} {
     TauCeti.arrowSum (arrCap G eX eY k)
       (Matrix.bipartiteFlowCut I J) (Matrix.bipartiteFlowCut I J)ᶜ =
       (k : ℤ) * ((Iᶜ : Finset (Fin n)).card : ℤ) +
-        (#(G.interedges (I.image fun i ↦ (eX i).1) (J.image fun j ↦ (eY j).1)) : ℤ) +
+        (#(G.interedges (I.image fun i ↦ (eX i).val) (J.image fun j ↦ (eY j).val)) : ℤ) +
         (k : ℤ) * ((Jᶜ : Finset (Fin n)).card : ℤ) := by
-  let A : Finset V := I.image fun i ↦ (eX i).1
-  let B : Finset V := J.image fun j ↦ (eY j).1
-  let Pij : Finset (Fin n × Fin n) := (I ×ˢ J).filter fun p ↦ G.Adj (eX p.1).1 (eY p.2).1
+  let A : Finset V := I.image fun i ↦ (eX i).val
+  let B : Finset V := J.image fun j ↦ (eY j).val
+  let Pij : Finset (Fin n × Fin n) := (I ×ˢ J).filter fun p ↦ G.Adj (eX p.1).val (eY p.2).val
   have hsum_Pij :
       (∑ i : Fin n, ∑ j : Fin n,
-        if i ∈ I ∧ j ∈ J then (if G.Adj (eX i).1 (eY j).1 then (1 : ℤ) else 0) else 0) =
+        if i ∈ I ∧ j ∈ J then (if G.Adj (eX i).val (eY j).val then (1 : ℤ) else 0) else 0) =
       (Pij.card : ℤ) := by
     rw [← Fintype.sum_prod_type']
     have hite (p : Fin n × Fin n) :
         (if p.1 ∈ I ∧ p.2 ∈ J then
-          (if G.Adj (eX p.1).1 (eY p.2).1 then (1 : ℤ) else 0) else 0) =
+          (if G.Adj (eX p.1).val (eY p.2).val then (1 : ℤ) else 0) else 0) =
         if p ∈ Pij then (1 : ℤ) else 0 := by
       simp only [Pij, mem_filter, mem_product]; split_ifs <;> simp_all
     simp_rw [hite, sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul, mul_one]
   have hbij : Pij.card = #(G.interedges A B) := by
-    refine Finset.card_bij (fun p _ ↦ ((eX p.1).1, (eY p.2).1)) ?_ ?_ ?_
+    refine Finset.card_bij (fun p _ ↦ ((eX p.1).val, (eY p.2).val)) ?_ ?_ ?_
     · intro p hp; rw [mem_filter, mem_product] at hp
       exact G.mem_interedges_iff.mpr
         ⟨mem_image_of_mem _ hp.1.1, mem_image_of_mem _ hp.1.2, hp.2⟩
@@ -1005,10 +1011,10 @@ theorem exists_kRegular_spanning_subgraph_of_isSuperRegularPair {V : Type*} [Fin
     set I : Finset (Fin n) := univ.filter fun i ↦ Matrix.BipartiteFlowVertex.row i ∈ S
     set J : Finset (Fin n) := univ.filter fun j ↦ Matrix.BipartiteFlowVertex.col j ∉ S
     rw [hfS, Matrix.eq_bipartiteFlowCut hs ht, arrowSum_arrCap_cut]
-    let A : Finset V := I.image fun i ↦ (eX i).1
-    let B : Finset V := J.image fun j ↦ (eY j).1
-    have hAX : A ⊆ X := fun x hx ↦ by rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (eX i).2
-    have hBY : B ⊆ Y := fun y hy ↦ by rcases mem_image.mp hy with ⟨j, _, rfl⟩; exact (eY j).2
+    let A : Finset V := I.image fun i ↦ (eX i).val
+    let B : Finset V := J.image fun j ↦ (eY j).val
+    have hAX : A ⊆ X := fun x hx ↦ by rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (eX i).property
+    have hBY : B ⊆ Y := fun y hy ↦ by rcases mem_image.mp hy with ⟨j, _, rfl⟩; exact (eY j).property
     have hA_card : A.card = I.card :=
       card_image_of_injective I fun _ _ hEq ↦ eX.injective (Subtype.ext hEq)
     have hB_card : B.card = J.card :=
@@ -1083,8 +1089,8 @@ theorem exists_kRegular_spanning_subgraph_of_isSuperRegularPair {V : Type*} [Fin
       dsimp only [hasEdge] at h; split_ifs at h with ha hb
       have hhi := f.le_upper (x := .row (eX.symm ⟨a, ha⟩)) (y := .col (eY.symm ⟨b, hb⟩)) .unit
       rw [h] at hhi; dsimp only [cap, arrCap] at hhi
-      have hXeq : (eX (eX.symm ⟨a, ha⟩)).1 = a := by simp
-      have hYeq : (eY (eY.symm ⟨b, hb⟩)).1 = b := by simp
+      have hXeq : (eX (eX.symm ⟨a, ha⟩)).val = a := by simp
+      have hYeq : (eY (eY.symm ⟨b, hb⟩)).val = b := by simp
       rw [hXeq, hYeq] at hhi
       by_contra hnot; split_ifs at hhi with h
       · exact absurd h hnot
@@ -1109,8 +1115,8 @@ theorem exists_kRegular_spanning_subgraph_of_isSuperRegularPair {V : Type*} [Fin
             · dsimp only [hasEdge] at h; split_ifs at h; exact h
             · exact False.elim (hvY (hasEdge_mem h).2)⟩)
           (fun _ _ _ _ hEq ↦ congrArg Subtype.val (eY.symm.injective hEq))
-          (fun j hj ↦ ⟨(eY j).1, (mem_neighborFinset _ _ _).mpr (Or.inl (by
-            dsimp only [hasEdge]; simp only [hvX, (eY j).2, ↓reduceDIte]
+          (fun j hj ↦ ⟨(eY j).val, (mem_neighborFinset _ _ _).mpr (Or.inl (by
+            dsimp only [hasEdge]; simp only [hvX, (eY j).property, ↓reduceDIte]
             rw [Subtype.coe_eta, eY.symm_apply_apply]; exact (mem_filter.mp hj).2)), by simp⟩)
       rw [← card_neighborFinset_eq_degree, hbij]
       exact Nat.cast_injective (R := ℤ) ((sum_zero_one_eq_card_filter_eq_one
@@ -1131,8 +1137,8 @@ theorem exists_kRegular_spanning_subgraph_of_isSuperRegularPair {V : Type*} [Fin
             · exact False.elim (hvX (hasEdge_mem h).1)
             · dsimp only [hasEdge] at h; split_ifs at h; exact h⟩)
           (fun _ _ _ _ hEq ↦ congrArg Subtype.val (eX.symm.injective hEq))
-          (fun i hi ↦ ⟨(eX i).1, (mem_neighborFinset _ _ _).mpr (Or.inr (by
-            dsimp only [hasEdge]; simp only [(eX i).2, hvY, ↓reduceDIte]
+          (fun i hi ↦ ⟨(eX i).val, (mem_neighborFinset _ _ _).mpr (Or.inr (by
+            dsimp only [hasEdge]; simp only [(eX i).property, hvY, ↓reduceDIte]
             rw [Subtype.coe_eta, eX.symm_apply_apply]; exact (mem_filter.mp hi).2)), by simp⟩)
       rw [← card_neighborFinset_eq_degree, hbij]
       exact Nat.cast_injective (R := ℤ) ((sum_zero_one_eq_card_filter_eq_one
@@ -1158,20 +1164,20 @@ theorem isIntervalColorable_of_isRegular_bipartite {V : Type*} [Fintype V] [Deci
   let S : Set V := ((X ∪ Y : Finset V) : Set V)
   let H' : SimpleGraph S := H.induce S
   have : Nonempty S := ⟨⟨hne.choose, hne.choose_spec⟩⟩
-  have hH'bw : H'.IsBipartiteWith {x : S | x.1 ∈ X} {y : S | y.1 ∈ Y} :=
+  have hH'bw : H'.IsBipartiteWith {x : S | x.val ∈ X} {y : S | y.val ∈ Y} :=
     ⟨Set.disjoint_left.mpr fun _ hxX hxY ↦ Finset.disjoint_left.mp hdisj hxX hxY,
-      fun {x y} hadj ↦ hbip x.1 y.1 hadj⟩
+      fun {x y} hadj ↦ hbip x.val y.val hadj⟩
   have hH'bip : H'.IsBipartite := isBipartite_iff_exists_isBipartiteWith.mpr ⟨_, _, hH'bw⟩
   have hH'reg : H'.IsRegularOfDegree k := fun x ↦ by
-    have hdeg_eq : H'.degree x = H.degree x.1 := by
+    have hdeg_eq : H'.degree x = H.degree x.val := by
       rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-      refine Finset.card_bij (fun y _ ↦ y.1)
-        (fun y hy ↦ (mem_neighborFinset H x.1 y.1).mpr ((mem_neighborFinset H' x y).mp hy))
+      refine Finset.card_bij (fun y _ ↦ y.val)
+        (fun y hy ↦ (mem_neighborFinset H x.val y.val).mpr ((mem_neighborFinset H' x y).mp hy))
         (fun _ _ _ _ hEq ↦ Subtype.ext hEq) fun w hw ↦ ?_
       rw [mem_neighborFinset] at hw
-      have hwS : w ∈ S := by by_contra hwNot; exact hiso w hwNot x.1 hw.symm
+      have hwS : w ∈ S := by by_contra hwNot; exact hiso w hwNot x.val hw.symm
       exact ⟨⟨w, hwS⟩, (mem_neighborFinset _ _ _).mpr hw, rfl⟩
-    exact hdeg_eq.trans (hreg x.1 x.2)
+    exact hdeg_eq.trans (hreg x.val x.property)
   obtain ⟨t, ht, C', hC'⟩ :=
     (hH'reg.isIntervalColorable_iff_chromaticNumber_lineGraph_eq_maxDegree hk).mpr
       hH'bip.chromaticNumber_lineGraph_eq_maxDegree
@@ -1183,7 +1189,7 @@ theorem isIntervalColorable_of_isRegular_bipartite {V : Type*} [Fintype V] [Deci
     · rintro ⟨e₁, _⟩ ⟨e₂, _⟩ hEq
       induction e₁ using Sym2.ind with | _ u₁ v₁ =>
       induction e₂ using Sym2.ind with | _ u₂ v₂ =>
-      have h' : s(u₁.1, v₁.1) = s(u₂.1, v₂.1) := congrArg Subtype.val hEq
+      have h' : s(u₁.val, v₁.val) = s(u₂.val, v₂.val) := congrArg Subtype.val hEq
       rw [Sym2.eq_iff] at h'
       rcases h' with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · have hu := Subtype.ext h1; have hv := Subtype.ext h2; subst hu hv; rfl
@@ -1329,15 +1335,15 @@ theorem not_isSuperRegularPair_k22MinusEdgeFin4 :
 vertex `0`. -/
 def k44MinusStarFin8 : SimpleGraph (Fin 8) where
   Adj u v :=
-    ((u.1 = 1 ∨ u.1 = 2 ∨ u.1 = 3) ∧ 4 ≤ v.1) ∨
-    ((v.1 = 1 ∨ v.1 = 2 ∨ v.1 = 3) ∧ 4 ≤ u.1)
+    ((u.val = 1 ∨ u.val = 2 ∨ u.val = 3) ∧ 4 ≤ v.val) ∨
+    ((v.val = 1 ∨ v.val = 2 ∨ v.val = 3) ∧ 4 ≤ u.val)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun u h ↦ by rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega⟩
 
 instance instDecidableRelK44MinusStarFin8 : DecidableRel k44MinusStarFin8.Adj := fun u v ↦
   inferInstanceAs (Decidable
-    (((u.1 = 1 ∨ u.1 = 2 ∨ u.1 = 3) ∧ 4 ≤ v.1) ∨
-      ((v.1 = 1 ∨ v.1 = 2 ∨ v.1 = 3) ∧ 4 ≤ u.1)))
+    (((u.val = 1 ∨ u.val = 2 ∨ u.val = 3) ∧ 4 ≤ v.val) ∨
+      ((v.val = 1 ∨ v.val = 2 ∨ v.val = 3) ∧ 4 ≤ u.val)))
 
 /-- Degree-condition sharpness witness: `k44MinusStarFin8` is `(1 / 3, 1)`-sparse-regular on
 `({0, 1, 2, 3}, {4, 5, 6, 7})`, yet fails `IsSuperRegularPair (1 / 3)` at isolated vertex `0`. -/

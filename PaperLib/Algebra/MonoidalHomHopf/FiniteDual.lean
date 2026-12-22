@@ -22,6 +22,11 @@ Caenepeel–Goyvaerts (2011), Sweedler (1969), and Montgomery (1993).
   `MonoidalHom.instMonoidalHomCoalgebraFiniteDual`,
   `MonoidalHom.instMonoidalHomBialgebraFiniteDual`,
   `MonoidalHom.instMonoidalHomHopfAlgebraFiniteDual`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 public section
 open scoped TensorProduct
@@ -87,7 +92,7 @@ theorem adRight_def (x h : H) : adRight R x h = adRightStep R x (comul (R := R) 
     adRight R (twist (R := R) x) (twist (R := R) h) = twist (R := R) (adRight R x h) := by
   rw [adRight_def, adRight_def, comul_twist_apply]
   induction comul (R := R) h using TensorProduct.inductionOn with
-  | tmul _ _ => simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, adRightStep_tmul,
+  | tmul _ _ => simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, adRightStep_tmul,
       antipode_twist_apply, twistInv_twist, ← hmul_twist, twist_twistInv]
   | add _ _ hu hv => simp only [map_add, hu, hv]
 
@@ -119,7 +124,7 @@ theorem twistInv_adRight_one (x : H) : adRight R (twistInv (R := R) x) (one (R :
     counit (R := R) (adRight R x h) = counit (R := R) x * counit (R := R) h := by
   have hc := congrArg (counit (R := R))
     (DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_right (R := R) (C := H)) h)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, counit_twistInv_apply] at hc
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, counit_twistInv_apply] at hc
   rw [adRight_def, ← hc]; induction comul (R := R) h using TensorProduct.inductionOn with
   | tmul _ _ => simp [smul_eq_mul]; ring
   | add _ _ hu hv => simp only [map_add, mul_add, hu, hv]
@@ -135,7 +140,8 @@ theorem twist_adRight_hmul (x h g : H) :
       induction comul (R := R) g using TensorProduct.inductionOn with
       | tmul g₁ g₂ =>
         simp only [hmul_tmul, adRightStep_tmul, antipode_hmul, twistInv_twist,
-          TensorProduct.map_tmul, LinearEquiv.coe_coe, antipode_twist_apply, ← hmul_twistInv,
+          TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, antipode_twist_apply, ←
+              hmul_twistInv,
           ← hmul_twist]; rw [hom_assoc_right (R := R) _ (twist (R := R) h₂) (twist (R := R) g₂)]
         simp only [← hmul_twistInv]; rw [hom_assoc_left (R := R) _ _ (twistInv (R := R) x),
           twist_twistInv, ← hom_assoc (R := R) (antipode (R := R) g₁) _ h₂]
@@ -177,8 +183,10 @@ instance instLinearMapClassHomDual : LinearMapClass (HomDual R M) R M R where
 
 /-- Pointwise additive group structure on `HomDual R M`. -/
 instance instAddCommGroupHomDual : AddCommGroup (HomDual R M) where
-  zero := ⟨0⟩; add f g := ⟨f.1 + g.1⟩; neg f := ⟨-f.1⟩; sub f g := ⟨f.1 - g.1⟩
-  nsmul n f := ⟨n • f.1⟩; zsmul n f := ⟨n • f.1⟩; add_assoc _ _ _ := (by ext; exact add_assoc _ _ _)
+  zero := ⟨0⟩; add f g := ⟨f.toLinearMap + g.toLinearMap⟩; neg f := ⟨-f.toLinearMap⟩; sub f g :=
+      ⟨f.toLinearMap - g.toLinearMap⟩
+  nsmul n f := ⟨n • f.toLinearMap⟩; zsmul n f := ⟨n • f.toLinearMap⟩; add_assoc _ _ _ :=
+      (by ext; exact add_assoc _ _ _)
   zero_add _ := (by ext; exact zero_add _); add_zero _ := (by ext; exact add_zero _)
   nsmul_zero _ := (by ext; exact zero_smul ℕ _); nsmul_succ _ _ := (by ext; exact succ_nsmul _ _)
   neg_add_cancel _ := (by ext; exact neg_add_cancel _); add_comm _ _ := (by ext; exact add_comm _ _)
@@ -189,7 +197,7 @@ instance instAddCommGroupHomDual : AddCommGroup (HomDual R M) where
 
 /-- Pointwise `R`-module structure on `HomDual R M`. -/
 instance instModuleHomDual : Module R (HomDual R M) where
-  smul r f := ⟨r • f.1⟩
+  smul r f := ⟨r • f.toLinearMap⟩
   one_smul _ := (by ext; exact one_smul R _); mul_smul r s _ := (by ext; exact mul_smul r s _)
   smul_zero r := (by ext; exact smul_zero r); smul_add r _ _ := (by ext; exact smul_add r _ _)
   add_smul r s _ := (by ext; exact add_smul r s _); zero_smul _ := (by ext; exact zero_smul R _)
@@ -274,7 +282,7 @@ private lemma convTwist_eq_twist (f : HomDual R C) :
 
 /-- Convolution monoidal Hom-algebra structure on `HomDual R C` for a monoidal Hom-coalgebra `C`. -/
 instance instMonoidalHomAlgebraHomDual : MonoidalHomAlgebra R (HomDual R C) where
-  mul := TensorProduct.lift <| LinearMap.mk₂ R (fun f g ↦ ⟨convMul R f.1 g.1⟩)
+  mul := TensorProduct.lift <| LinearMap.mk₂ R (fun f g ↦ ⟨convMul R f.toLinearMap g.toLinearMap⟩)
     (fun _ _ _ ↦ by ext c; simp [convMul_apply, TensorProduct.map_add_left])
     (fun _ _ _ ↦ by ext c; simp [convMul_apply, TensorProduct.map_smul_left])
     (fun _ _ _ ↦ by ext c; simp [convMul_apply, TensorProduct.map_add_right])
@@ -282,19 +290,20 @@ instance instMonoidalHomAlgebraHomDual : MonoidalHomAlgebra R (HomDual R C) wher
   one := ⟨counit (R := R)⟩
   mul_twist f g := by
     ext c; have hc := DFunLike.congr_fun (comul_twistInv (R := R) (C := C)) c
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc
     simp only [TensorProduct.lift.tmul, LinearMap.mk₂_apply, HomDual.mk_apply,
       HomDual.twist_apply, convMul_apply, hc]
     induction comul (R := R) c using TensorProduct.inductionOn with
     | tmul _ _ => rfl | add _ _ hx hy => simp only [map_add, hx, hy]
   twist_one := (by ext c; simp); hom_assoc f g h := (by
     ext c; simpa only [TensorProduct.lift.tmul, LinearMap.mk₂_apply, HomDual.mk_apply,
-      convTwist_eq_twist] using DFunLike.congr_fun (convMul_assoc_hom (R := R) f.1 g.1 h.1) c)
+      convTwist_eq_twist] using DFunLike.congr_fun (convMul_assoc_hom (R :=
+          R) f.toLinearMap g.toLinearMap h.toLinearMap) c)
   one_mul f := by
-    ext c; have hl := DFunLike.congr_fun (convMul_convOne_left (R := R) (C := C) f.1) c
+    ext c; have hl := DFunLike.congr_fun (convMul_convOne_left (R := R) (C := C) f.toLinearMap) c
     rw [convOne_eq_counit] at hl; exact hl
   mul_one f := by
-    ext c; have hr := DFunLike.congr_fun (convMul_convOne_right (R := R) (C := C) f.1) c
+    ext c; have hr := DFunLike.congr_fun (convMul_convOne_right (R := R) (C := C) f.toLinearMap) c
     rw [convOne_eq_counit] at hr; exact hr
 
 /-- Underlying linear map of `hmul R f g` on `HomDual R C` as `convMul`. -/
@@ -338,7 +347,7 @@ theorem bullet_def (X : HomDual R C) (c : C) : bullet R X c = (TensorProduct.rid
 @[simp] theorem one_bullet (c : C) : bullet R (one (R := R)) c = twist (R := R) c := by
   have htw := congrArg (fun x ↦ twist (R := R) (twist (R := R) x))
     (DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_right (R := R) (C := C)) c)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, twist_twistInv] at htw
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, twist_twistInv] at htw
   rw [bullet_def, HomDual.toLinearMap_one, ← htw]
   induction comul (R := R) c using TensorProduct.inductionOn with
   | tmul _ _ => simp | add _ _ hu hv => simp only [map_add, hu, hv]
@@ -360,7 +369,7 @@ theorem hmul_bullet_twist (X Y : HomDual R C) (c : C) :
     rw [bullet_def, comul_twist_apply]
     induction comul (R := R) c using TensorProduct.inductionOn with
     | tmul _ c₂ =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, HomDual.toLinearMap_apply, HomDual.hmul_apply, comul_twist_apply]
       induction comul (R := R) c₂ using TensorProduct.inductionOn with
       | tmul _ _ => simp [bulletCoassocContraction, smul_eq_mul]
@@ -371,7 +380,7 @@ theorem hmul_bullet_twist (X Y : HomDual R C) (c : C) :
       bullet R (twist (R := R) X) (bullet R Y c) := by
     rw [bullet_def Y c]; induction comul (R := R) c using TensorProduct.inductionOn with
     | tmul c₁ _ =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, HomDual.toLinearMap_apply, bullet_smul]
       rw [bullet_def (twist (R := R) X), comul_twist_apply, comul_twist_apply]
       induction comul (R := R) c₁ using TensorProduct.inductionOn with
@@ -420,7 +429,7 @@ theorem bullet_bullet (X Y : HomDual R C) (c : C) :
 @[simp] theorem counit_bullet (X : HomDual R C) (c : C) : counit (R := R) (bullet R X c) = X c := by
   have htw := congrArg (fun x ↦ X (twist (R := R) x))
     (DFunLike.congr_fun (MonoidalHomCoalgebra.counit_comul_left (R := R) (C := C)) c)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, twist_twistInv] at htw
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, twist_twistInv] at htw
   rw [bullet_def, ← htw]; induction comul (R := R) c using TensorProduct.inductionOn with
   | tmul _ _ => simp [mul_comm] | add _ _ hu hv => simp only [map_add, hu, hv]
 end HomDualCoalgebra
@@ -521,14 +530,15 @@ private lemma exists_lift_right_of_eval {K V W W₀ X : Type*} [Field K] [AddCom
     (fun g hg i hi ↦ linearIndependent_iff'.mp hli c.support g hg i hi)
   have hc_mem : ∀ j ∈ c.support, ∃ w₀ : W₀, ι w₀ = c j := fun j hj ↦ by
     obtain ⟨w₀, hw₀⟩ := hz (x j); refine ⟨w₀, hw₀.trans ?_⟩
-    simp only [Finsupp.sum, map_sum, evalTensorLeft, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [Finsupp.sum, map_sum, evalTensorLeft, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       TensorProduct.map_tmul, LinearMap.applyₗ_apply_apply, LinearMap.id_apply,
       TensorProduct.lid_tmul]; rw [show ∑ i ∈ c.support, φ (B i) (x j) • c i =
       ∑ i ∈ c.support, (if i = j then (1 : K) else 0) • c i from
         Finset.sum_congr rfl fun i hi ↦ congrArg (· • c i) (hx i hi j hj)]; simp [hj]
-  refine ⟨∑ j ∈ c.support.attach, B j.1 ⊗ₜ[K] (hc_mem j.1 j.2).choose, ?_⟩
+  refine ⟨∑ j ∈ c.support.attach, B j.val ⊗ₜ[K] (hc_mem j.val j.property).choose, ?_⟩
   simp only [map_sum, TensorProduct.map_tmul, LinearMap.id_apply, Finsupp.sum]
-  exact (Finset.sum_congr rfl fun j _ ↦ by rw [(hc_mem j.1 j.2).choose_spec]).trans
+  exact (Finset.sum_congr rfl fun j _ ↦ by rw [(hc_mem j.val j.property).choose_spec]).trans
     (Finset.sum_attach c.support (fun i ↦ B i ⊗ₜ[K] c i))
 
 private lemma tensorPairingInjective {K V W X Y : Type*} [Field K] [AddCommGroup V] [Module K V]
@@ -600,9 +610,11 @@ instance instLinearMapClassFiniteDual : LinearMapClass (FiniteDual K A) K A K wh
 
 /-- Additive group structure on `FiniteDual K A`. -/
 instance instAddCommGroupFiniteDual : AddCommGroup (FiniteDual K A) where
-  zero := ⟨0, Submodule.zero_mem _⟩; add f g := ⟨f.1 + g.1, Submodule.add_mem _ f.2 g.2⟩
-  neg f := ⟨-f.1, Submodule.neg_mem _ f.2⟩; sub f g := ⟨f.1 - g.1, Submodule.sub_mem _ f.2 g.2⟩
-  nsmul n f := ⟨n • f.1, nsmul_mem f.2 n⟩; zsmul n f := ⟨n • f.1, zsmul_mem f.2 n⟩
+  zero := ⟨0, Submodule.zero_mem _⟩; add f g :=
+      ⟨f.val + g.val, Submodule.add_mem _ f.property g.property⟩
+  neg f := ⟨-f.val, Submodule.neg_mem _ f.property⟩; sub f g :=
+      ⟨f.val - g.val, Submodule.sub_mem _ f.property g.property⟩
+  nsmul n f := ⟨n • f.val, nsmul_mem f.property n⟩; zsmul n f := ⟨n • f.val, zsmul_mem f.property n⟩
   add_assoc _ _ _ := (by ext; exact add_assoc _ _ _)
   zero_add _ := (by ext; exact zero_add _); add_zero _ := (by ext; exact add_zero _)
   nsmul_zero _ := (by ext; exact zero_smul ℕ _); nsmul_succ _ _ := (by ext; exact succ_nsmul _ _)
@@ -614,7 +626,7 @@ instance instAddCommGroupFiniteDual : AddCommGroup (FiniteDual K A) where
 
 /-- `K`-vector space structure on `FiniteDual K A`. -/
 instance instModuleFiniteDual : Module K (FiniteDual K A) where
-  smul r f := ⟨r • f.1, Submodule.smul_mem _ r f.2⟩
+  smul r f := ⟨r • f.val, Submodule.smul_mem _ r f.property⟩
   one_smul _ := (by ext; exact one_smul K _); mul_smul r s _ := (by ext; exact mul_smul r s _)
   smul_zero r := (by ext; exact smul_zero r); smul_add r _ _ := (by ext; exact smul_add r _ _)
   add_smul r s _ := (by ext; exact add_smul r s _); zero_smul _ := (by ext; exact zero_smul K _)
@@ -635,7 +647,7 @@ def FiniteDual.valLinearMap (K A : Type*) [Field K] [AddCommGroup A] [Module K A
 /-- Canonical `K`-linear equivalence `FiniteDual K A ≃ₗ[K] finiteDualSubmodule K A`. -/
 def FiniteDual.submoduleEquiv (K A : Type*) [Field K] [AddCommGroup A] [Module K A]
     [MonoidalHomAlgebra K A] : FiniteDual K A ≃ₗ[K] finiteDualSubmodule K A where
-  toFun f := ⟨f.val, f.property⟩; invFun f := ⟨f.1, f.2⟩
+  toFun f := ⟨f.val, f.property⟩; invFun f := ⟨f.val, f.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 /-- Canonical `K`-linear embedding `FiniteDual K A ⊗[K] FiniteDual K A →ₗ[K] HomDual K (A ⊗ A)`. -/
@@ -839,7 +851,8 @@ noncomputable instance instMonoidalHomCoalgebraFiniteDual :
   counit := { toFun := fun f ↦ f (one (R := K)), map_add' := fun _ _ ↦ by simp,
               map_smul' := fun _ _ ↦ by simp }
   comul_twist := by
-    ext f; simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_mk, AddHom.coe_mk]
+    ext f; simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk,
+        AddHom.coe_mk]
     rw [choose_comul_eq_iff]; intro a b
     have htw := DFunLike.congr_fun (congrArg HomDual.toLinearMap
       ((FiniteDual.isHomMap_tensorMap (K := K) (A := A)).map_twist (rawComul f))) (a ⊗ₜ[K] b)
@@ -859,7 +872,8 @@ noncomputable instance instMonoidalHomCoalgebraFiniteDual :
         FiniteDual.tensorMap K A (rawComul f) (hmul K a b ⊗ₜ[K] twist (R := K) c) := by
       induction rawComul f using TensorProduct.inductionOn with
       | tmul u v =>
-        simp only [TensorProduct.map_tmul, LinearEquiv.coe_coe, FiniteDual.tensorMap_tmul_apply]
+        simp only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
+            FiniteDual.tensorMap_tmul_apply]
         rw [rawComul_spec u a b]; induction rawComul u using TensorProduct.inductionOn with
         | tmul _ _ => simp [finiteDualEval3, mul_assoc]
         | add _ _ hx hy =>
@@ -920,8 +934,8 @@ private lemma dualTensorMap_hmul_spec {f g : HomDual K H} {tf tg : HomDual K H �
     (hg : ∀ x y : H, g (hmul K x y) = dualTensorMap K H H tg (x ⊗ₜ[K] y)) (a b : H) :
     (hmul K f g) (hmul K a b) = dualTensorMap K H H (hmul K tf tg) (a ⊗ₜ[K] b) := by
   have h1 : ∀ t₁ t₂ : HomDual K H ⊗[K] HomDual K H, dualTensorMap K H H (hmul K t₁ t₂) (a ⊗ₜ[K] b) =
-      (TensorProduct.lid K K) ((TensorProduct.map (dualTensorMap K H H t₁).1
-        (dualTensorMap K H H t₂).1) (TensorProduct.tensorTensorTensorComm K H H H H
+      (TensorProduct.lid K K) ((TensorProduct.map (dualTensorMap K H H t₁).toLinearMap
+        (dualTensorMap K H H t₂).toLinearMap) (TensorProduct.tensorTensorTensorComm K H H H H
           (comul (R := K) a ⊗ₜ[K] comul (R := K) b))) := fun t₁ t₂ ↦ by
     induction t₁ using TensorProduct.inductionOn with
     | tmul _ _ =>

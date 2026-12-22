@@ -37,13 +37,13 @@ variable {V : Type*}
 private lemma mem_support_map_induce_val {G : SimpleGraph V} {s : Set V} {a b : s}
     (q : (G.induce s).Walk a b) {x : V}
     (hx : x ∈ (q.map (Embedding.induce s).toHom).support) :
-    ∃ u : s, u ∈ q.support ∧ u.1 = x := by
+    ∃ u : s, u ∈ q.support ∧ u.val = x := by
   rw [Walk.support_map, List.mem_map] at hx
   exact hx
 
 private lemma val_mem_support_of_induce {G : SimpleGraph V} {s : Set V} {a b : V}
     {w : G.Walk a b} {hw : ∀ z ∈ w.support, z ∈ s} {u : s}
-    (hu : u ∈ (w.induce s hw).support) : u.1 ∈ w.support := by
+    (hu : u ∈ (w.induce s hw).support) : u.val ∈ w.support := by
   induction w with
   | nil =>
     simp only [Walk.induce_nil, Walk.support_nil, List.mem_singleton] at hu ⊢
@@ -110,16 +110,16 @@ theorem IsCircuitGraph.of_outerDeleted_block [Finite V] {G : SimpleGraph V} {ν 
     (hreach : ∀ x : V, x ∉ D → ∃ p : G.Walk a x, ∀ z ∈ p.support, z ∉ D) :
     ∃ C_D : List D,
       IsCircuitGraph (G.induce D) (ν ∘ Subtype.val) (fun _ _ huv ↦ γ huv) C_D ∧
-      (∀ x : D, x.1 ∈ C → x ∈ C_D) ∧
-      (∀ x y : D, s(x.1, y.1) ∈ cycleEdgeSet C → s(x, y) ∈ cycleEdgeSet C_D) ∧
+      (∀ x : D, x.val ∈ C → x ∈ C_D) ∧
+      (∀ x y : D, s(x.val, y.val) ∈ cycleEdgeSet C → s(x, y) ∈ cycleEdgeSet C_D) ∧
       (∀ x : V, x ∉ D → ν x ∈ jordanOutside (cycleCurve ν γ (C_D.map Subtype.val))) ∧
-      (∀ (x : D) (y : V), G.Adj x.1 y → y ∉ D → x ∈ C_D) := by
+      (∀ (x : D) (y : V), G.Adj x.val y → y ∉ D → x ∈ C_D) := by
   obtain ⟨C_D, hOCD, hvert, hedge, hadj_out⟩ := block_outerCycle h.outer hD2
   have hCD_G : IsSimpleCycle G (C_D.map Subtype.val) :=
     isSimpleCycle_map_val_of_induce hOCD.cycle
   have ha_notCD : a ∉ C_D.map Subtype.val := fun hm ↦ by
     obtain ⟨w, -, rfl⟩ := List.mem_map.mp hm
-    exact haD w.2
+    exact haD w.property
   have ha_out : ν a ∈ jordanOutside (cycleCurve ν γ (C_D.map Subtype.val)) :=
     h.outer.mem_jordanOutside_of_mem_parentCycle_of_notMem hCD_G haC ha_notCD
   have h_out : ∀ x : V, x ∉ D →
@@ -129,7 +129,7 @@ theorem IsCircuitGraph.of_outerDeleted_block [Finite V] {G : SimpleGraph V} {ν 
     refine IsPlanarDrawing.mem_jordanOutside_of_walk_avoiding h.outer.drawing hCD_G p ha_out ?_
     intro z hz hm
     obtain ⟨w, -, rfl⟩ := List.mem_map.mp hm
-    exact hp w.1 hz w.2
+    exact hp w.val hz w.property
   exact ⟨C_D, h.of_outerBlock hD2 hOCD h_out, hvert, hedge, h_out,
     fun x y hxy hyD ↦ hadj_out x y hxy (h_out y hyD)⟩
 
@@ -163,7 +163,7 @@ theorem IsBlock.no_external_path {H : SimpleGraph V} {B : Set V} (hB : H.IsBlock
       rintro ⟨c, hcB | hcp⟩
       · obtain ⟨q⟩ := hB.connected ⟨c, hcB⟩ ⟨x, hxB⟩
         exact ⟨(q.map (Embedding.induce B).toHom).induce S fun z hz ↦ Or.inl (by
-          obtain ⟨w, -, rfl⟩ := mem_support_map_induce_val q hz; exact w.2)⟩
+          obtain ⟨w, -, rfl⟩ := mem_support_map_induce_val q hz; exact w.property)⟩
       · let q := (p.takeUntil c hcp).reverse
         exact ⟨q.induce S fun z hz ↦ Or.inr (by
           rw [Walk.support_reverse, List.mem_reverse] at hz
@@ -171,35 +171,35 @@ theorem IsBlock.no_external_path {H : SimpleGraph V} {B : Set V} (hB : H.IsBlock
     exact (hreach_x a).trans (hreach_x b).symm
   have hBS_ncut : ∀ v : S, ¬ (H.induce S).IsCutVertex v := by
     intro v
-    have hne : ∃ a0 : S, a0 ≠ v ∧ a0.1 ∈ B := by
-      by_cases hvx : v.1 = x
+    have hne : ∃ a0 : S, a0 ≠ v ∧ a0.val ∈ B := by
+      by_cases hvx : v.val = x
       · refine ⟨⟨y, hsub hyB⟩, fun hEq ↦ hxy ?_, hyB⟩
         rw [← hvx, ← congrArg Subtype.val hEq]
       · exact ⟨⟨x, hsub hxB⟩, fun hEq ↦ hvx (congrArg Subtype.val hEq).symm, hxB⟩
     obtain ⟨a0, ha0_ne, ha0B⟩ := hne
-    have hB_to_a0 : ∀ (b0 : V) (hb0B : b0 ∈ B), b0 ≠ v.1 →
+    have hB_to_a0 : ∀ (b0 : V) (hb0B : b0 ∈ B), b0 ≠ v.val →
         ∃ r : (H.induce S).Walk ⟨b0, Or.inl hb0B⟩ a0, v ∉ r.support := by
       intro b0 hb0B hb0v
-      by_cases hvB : v.1 ∈ B
+      by_cases hvB : v.val ∈ B
       · obtain ⟨r, hr⟩ := exists_walk_forall_mem_support_mem_and_ne
           hB.connected hB.not_isCutVertex hb0B ha0B hb0v
           (fun hEq ↦ ha0_ne (Subtype.ext hEq))
         refine ⟨r.induce S fun z hz ↦ Or.inl (hr z hz).1, fun hv_mem ↦ ?_⟩
-        exact (hr v.1 (val_mem_support_of_induce hv_mem)).2 rfl
-      · obtain ⟨q⟩ := hB.connected ⟨b0, hb0B⟩ ⟨a0.1, ha0B⟩
-        let r : H.Walk b0 a0.1 := q.map (Embedding.induce B).toHom
+        exact (hr v.val (val_mem_support_of_induce hv_mem)).2 rfl
+      · obtain ⟨q⟩ := hB.connected ⟨b0, hb0B⟩ ⟨a0.val, ha0B⟩
+        let r : H.Walk b0 a0.val := q.map (Embedding.induce B).toHom
         refine ⟨r.induce S fun z hz ↦ Or.inl ?_, fun hv_mem ↦ ?_⟩
-        · obtain ⟨w, -, rfl⟩ := mem_support_map_induce_val q hz; exact w.2
+        · obtain ⟨w, -, rfl⟩ := mem_support_map_induce_val q hz; exact w.property
         · obtain ⟨w, -, hwv⟩ := mem_support_map_induce_val q (val_mem_support_of_induce hv_mem)
-          exact hvB (hwv ▸ w.2)
+          exact hvB (hwv ▸ w.property)
     have hto_a0 : ∀ c : S, c ≠ v → ∃ r : (H.induce S).Walk c a0, v ∉ r.support := by
       rintro ⟨c, hcB | hcp⟩ hcv
       · exact hB_to_a0 c hcB (fun hEq ↦ hcv (Subtype.ext hEq))
-      · by_cases hv_take : v.1 ∈ (p.takeUntil c hcp).support
-        · have hv_not_drop : v.1 ∉ (p.dropUntil c hcp).support :=
+      · by_cases hv_take : v.val ∈ (p.takeUntil c hcp).support
+        · have hv_not_drop : v.val ∉ (p.dropUntil c hcp).support :=
             notMem_dropUntil_of_mem_takeUntil hp hcp
               (fun hEq ↦ hcv (Subtype.ext hEq.symm)) hv_take
-          have hyv : y ≠ v.1 := fun hEq ↦
+          have hyv : y ≠ v.val := fun hEq ↦
             hv_not_drop (hEq ▸ (p.dropUntil c hcp).end_mem_support)
           obtain ⟨r2, hr2v⟩ := hB_to_a0 y hyB hyv
           let r1 : (H.induce S).Walk ⟨c, Or.inr hcp⟩ ⟨y, Or.inl hyB⟩ :=
@@ -209,7 +209,7 @@ theorem IsBlock.no_external_path {H : SimpleGraph V} {B : Set V} (hB : H.IsBlock
           rcases (Walk.mem_support_append_iff r1 r2).mp hv_mem with h1 | h2
           · exact hv_not_drop (val_mem_support_of_induce h1)
           · exact hr2v h2
-        · have hxv : x ≠ v.1 := fun hEq ↦
+        · have hxv : x ≠ v.val := fun hEq ↦
             hv_take (hEq ▸ (p.takeUntil c hcp).start_mem_support)
           obtain ⟨r2, hr2v⟩ := hB_to_a0 x hxB hxv
           let r1 : (H.induce S).Walk ⟨c, Or.inr hcp⟩ ⟨x, Or.inl hxB⟩ :=
@@ -257,7 +257,7 @@ theorem IsCircuitGraph.induce_compl_singleton_isVertexConnected_two_of_triangle 
   have hba : b ≠ a := fun hEq ↦ (List.nodup_cons.mp (hC ▸ h.outer.cycle.1)).1 (by simp [hEq])
   have hH_conn : H.Connected :=
     @SimpleGraph.Connected.mk Va H (fun x y ↦ by
-      obtain ⟨p, hpa⟩ := h.exists_walk_notMem x.2 y.2
+      obtain ⟨p, hpa⟩ := h.exists_walk_notMem x.property y.property
       exact ⟨p.induce Va fun z hz hEq ↦ hpa (hEq ▸ hz)⟩) ⟨⟨b, hba⟩⟩
   have hH_ncut : ∀ v : Va, ¬ H.IsCutVertex v := by
     intro v hcut
@@ -318,7 +318,7 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     (hcut : ∀ x ∈ L, x ≠ a → x ≠ b → ∀ y : V, G.Adj x y → y ∈ L) :
     ∃ (C_L : List L)
       (γL : ∀ ⦃u v : L⦄,
-        (addEdge (G.induce L) ⟨a, haL⟩ ⟨b, hbL⟩).Adj u v → _root_.Path (ν u.1) (ν v.1)),
+        (addEdge (G.induce L) ⟨a, haL⟩ ⟨b, hbL⟩).Adj u v → _root_.Path (ν u.val) (ν v.val)),
       IsCircuitGraph (addEdge (G.induce L) ⟨a, haL⟩ ⟨b, hbL⟩)
         (ν ∘ Subtype.val) γL C_L ∧
       C_L.map Subtype.val = pL.support ∧
@@ -363,7 +363,7 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
   obtain ⟨C_L, γL, hOCD_L, hCL_map, hab_mem⟩ :=
     twoCutSplit_outerCycle h.outer hab haL hbL hpL hpR hinter hC_edges hpL_sub hpR_inter hpL_len
       hreach
-  have hmem_CL : ∀ x : L, x.1 ∈ pL.support → x ∈ C_L := by
+  have hmem_CL : ∀ x : L, x.val ∈ pL.support → x ∈ C_L := by
     intro x hx
     rw [← hCL_map, List.mem_map] at hx
     obtain ⟨y, hy, hyx⟩ := hx
@@ -379,7 +379,7 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
       · rw [hxa]
       · by_cases hxb : x = b'
         · rw [hxb]; exact hGL_ab.symm.reachable
-        · obtain ⟨w, hwpL, -, -, q, hq⟩ := hreach x.1 x.2
+        · obtain ⟨w, hwpL, -, -, q, hq⟩ := hreach x.val x.property
             (fun hEq ↦ hxa (Subtype.ext hEq)) (fun hEq ↦ hxb (Subtype.ext hEq))
           have h1 : G_L.Reachable x ⟨w, hpL_sub w hwpL⟩ :=
             ⟨(q.induce L fun z hz ↦ (hq z hz).1).map liftL⟩
@@ -399,7 +399,7 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         by_cases hxb : x = b'
         · subst hxb
           exact ⟨Walk.nil, fun hm ↦ hxa (List.mem_singleton.mp hm).symm⟩
-        · obtain ⟨w, hwpL, hwa, -, q, hq⟩ := hreach x.1 x.2
+        · obtain ⟨w, hwpL, hwa, -, q, hq⟩ := hreach x.val x.property
             (fun hEq ↦ hxa (Subtype.ext hEq)) (fun hEq ↦ hxb (Subtype.ext hEq))
           let r1 : G_L.Walk x ⟨w, hpL_sub w hwpL⟩ :=
             (q.induce L fun u hu ↦ (hq u hu).1).map liftL
@@ -434,7 +434,7 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
           by_cases hxa : x = a'
           · subst hxa
             exact ⟨Walk.nil, fun hm ↦ hxb (List.mem_singleton.mp hm).symm⟩
-          · obtain ⟨w, hwpL, -, hwb, q, hq⟩ := hreach x.1 x.2
+          · obtain ⟨w, hwpL, -, hwb, q, hq⟩ := hreach x.val x.property
               (fun hEq ↦ hxa (Subtype.ext hEq)) (fun hEq ↦ hxb (Subtype.ext hEq))
             let r1 : G_L.Walk x ⟨w, hpL_sub w hwpL⟩ :=
               (q.induce L fun u hu ↦ (hq u hu).1).map liftL
@@ -470,7 +470,7 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
           obtain ⟨q, hqz⟩ := h.exists_walk_notMem
             (fun hEq ↦ hxz (Subtype.ext hEq)) (fun hEq ↦ hza (Subtype.ext hEq.symm))
           have hind : ∀ {u w0 : V} (r : G.Walk u w0) (huL : u ∈ L), w0 = a →
-              z.1 ∉ r.support → ∃ t : G_L.Walk ⟨u, huL⟩ a', z ∉ t.support := by
+              z.val ∉ r.support → ∃ t : G_L.Walk ⟨u, huL⟩ a', z ∉ t.support := by
             intro u w0 r huL hw0 hrz
             induction r with
             | @nil u0 =>
@@ -497,7 +497,7 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
                   rcases List.mem_cons.mp hm with h1 | h2
                   · exact hu1z h1.symm
                   · exact ht'z h2
-          exact hind q x.2 rfl hqz
+          exact hind q x.property rfl hqz
         refine not_isCutVertex_of_forall_avoid fun u w huz hwz ↦ ?_
         obtain ⟨r1, hr1⟩ := hto_a u huz
         obtain ⟨r2, hr2⟩ := hto_a w hwz
@@ -520,10 +520,10 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     exact isVertexConnected_two_of_natCard hcard hGL_conn hGL_ncut
   refine ⟨C_L, γL, ⟨hOCD_L, hGL_conn2, ?_⟩, hCL_map, hab_mem⟩
   intro x y z hzx hzy
-  obtain ⟨w0, hw0C, hw0x, hw0y, p, hpx, hpy⟩ := h.noInnerTwoCut x.1 y.1 z.1
+  obtain ⟨w0, hw0C, hw0x, hw0y, p, hpx, hpy⟩ := h.noInnerTwoCut x.val y.val z.val
     (fun hEq ↦ hzx (Subtype.ext hEq)) (fun hEq ↦ hzy (Subtype.ext hEq))
   have haux : ∀ {u w1 : V} (q : G.Walk u w1) (huL : u ∈ L), w1 ∈ C →
-      x.1 ∉ q.support → y.1 ∉ q.support →
+      x.val ∉ q.support → y.val ∉ q.support →
       ∃ w : L, w ∈ C_L ∧ w ≠ x ∧ w ≠ y ∧
         ∃ r : G_L.Walk ⟨u, huL⟩ w, x ∉ r.support ∧ y ∉ r.support := by
     intro u w1 q huL hw1C hqx hqy
@@ -569,7 +569,7 @@ theorem twoCutSplit_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         exact ⟨⟨u1, huL⟩, hmem_CL _ hu1_pL, hu1x, hu1y, Walk.nil,
           fun hm ↦ hu1x (List.mem_singleton.mp hm).symm,
           fun hm ↦ hu1y (List.mem_singleton.mp hm).symm⟩
-  exact haux p z.2 hw0C hpx hpy
+  exact haux p z.property hw0C hpx hpy
 
 end TwoCutSplit
 
@@ -590,7 +590,7 @@ theorem degTwoReduce_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     ∃ (C' : List ({w : V | w ≠ v} : Set V))
       (γ' : ∀ ⦃x y : ({w : V | w ≠ v} : Set V)⦄,
         (addEdge (G.induce ({w : V | w ≠ v} : Set V))
-          ⟨a, hva.ne.symm⟩ ⟨b, hvb.ne.symm⟩).Adj x y → _root_.Path (ν x.1) (ν y.1)),
+          ⟨a, hva.ne.symm⟩ ⟨b, hvb.ne.symm⟩).Adj x y → _root_.Path (ν x.val) (ν y.val)),
       IsCircuitGraph (addEdge (G.induce ({w : V | w ≠ v} : Set V))
         ⟨a, hva.ne.symm⟩ ⟨b, hvb.ne.symm⟩) (ν ∘ Subtype.val) γ' C' ∧
       s((⟨a, hva.ne.symm⟩ : ({w : V | w ≠ v} : Set V)),

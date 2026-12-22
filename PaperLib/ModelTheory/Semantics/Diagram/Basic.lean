@@ -389,8 +389,8 @@ def Hom.equivModelsPositiveDiagram :
           (L.positiveDiagram M)} where
   toFun f := ⟨f, f.models_positiveDiagram⟩
   invFun c :=
-    let _ : (constantsOn M).Structure N := constantsOn.structure c.1
-    have _ : N ⊨ L.positiveDiagram M := c.2
+    let _ : (constantsOn M).Structure N := constantsOn.structure c.val
+    have _ : N ⊨ L.positiveDiagram M := c.property
     Hom.ofModelsPositiveDiagram L M N
   left_inv f := by ext m; rfl
   right_inv c := by ext m; rfl
@@ -398,7 +398,7 @@ def Hom.equivModelsPositiveDiagram :
 /-- Forward underlying map of `Hom.equivModelsPositiveDiagram`. -/
 @[simp, grind =]
 theorem Hom.equivModelsPositiveDiagram_apply (f : M →[L] N) :
-    (Hom.equivModelsPositiveDiagram L M N f).1 = f :=
+    (Hom.equivModelsPositiveDiagram L M N f).val = f :=
   rfl
 
 /-- Inverse evaluation of `Hom.equivModelsPositiveDiagram`. -/
@@ -408,7 +408,7 @@ theorem Hom.equivModelsPositiveDiagram_symm_apply
       @Theory.Model L[[M]] N (@withConstantsStructure L N _ M (constantsOn.structure c))
         (L.positiveDiagram M)})
     (m : M) :
-    (Hom.equivModelsPositiveDiagram L M N).symm c m = c.1 m :=
+    (Hom.equivModelsPositiveDiagram L M N).symm c m = c.val m :=
   rfl
 
 /-- Canonical bijection between $\mathcal{L}$-embeddings $M \hookrightarrow N$ and maps
@@ -421,8 +421,8 @@ def Embedding.equivModelsDiagram :
           (L.diagram M)} where
   toFun f := ⟨f, f.models_diagram⟩
   invFun c :=
-    let _ : (constantsOn M).Structure N := constantsOn.structure c.1
-    have _ : N ⊨ L.diagram M := c.2
+    let _ : (constantsOn M).Structure N := constantsOn.structure c.val
+    have _ : N ⊨ L.diagram M := c.property
     Embedding.ofModelsDiagram L M N
   left_inv f := by ext m; rfl
   right_inv c := by ext m; rfl
@@ -430,7 +430,7 @@ def Embedding.equivModelsDiagram :
 /-- Forward underlying map of `Embedding.equivModelsDiagram`. -/
 @[simp, grind =]
 theorem Embedding.equivModelsDiagram_apply (f : M ↪[L] N) :
-    (Embedding.equivModelsDiagram L M N f).1 = f :=
+    (Embedding.equivModelsDiagram L M N f).val = f :=
   rfl
 
 /-- Inverse evaluation of `Embedding.equivModelsDiagram`. -/
@@ -440,7 +440,7 @@ theorem Embedding.equivModelsDiagram_symm_apply
       @Theory.Model L[[M]] N (@withConstantsStructure L N _ M (constantsOn.structure c))
         (L.diagram M)})
     (m : M) :
-    (Embedding.equivModelsDiagram L M N).symm c m = c.1 m :=
+    (Embedding.equivModelsDiagram L M N).symm c m = c.val m :=
   rfl
 
 /-- Canonical bijection between elementary $\mathcal{L}$-embeddings
@@ -454,8 +454,8 @@ def ElementaryEmbedding.equivModelsElementaryDiagram :
           (L.elementaryDiagram M)} where
   toFun f := ⟨f, f.models_elementaryDiagram⟩
   invFun c :=
-    let _ : (constantsOn M).Structure N := constantsOn.structure c.1
-    have _ : N ⊨ L.elementaryDiagram M := c.2
+    let _ : (constantsOn M).Structure N := constantsOn.structure c.val
+    have _ : N ⊨ L.elementaryDiagram M := c.property
     ElementaryEmbedding.ofModelsElementaryDiagram L M N
   left_inv f := by ext m; rfl
   right_inv c := by ext m; rfl
@@ -463,7 +463,7 @@ def ElementaryEmbedding.equivModelsElementaryDiagram :
 /-- Forward underlying map of `ElementaryEmbedding.equivModelsElementaryDiagram`. -/
 @[simp, grind =]
 theorem ElementaryEmbedding.equivModelsElementaryDiagram_apply (f : M ↪ₑ[L] N) :
-    (ElementaryEmbedding.equivModelsElementaryDiagram L M N f).1 = f :=
+    (ElementaryEmbedding.equivModelsElementaryDiagram L M N f).val = f :=
   rfl
 
 /-- Inverse evaluation of `ElementaryEmbedding.equivModelsElementaryDiagram`. -/
@@ -473,7 +473,7 @@ theorem ElementaryEmbedding.equivModelsElementaryDiagram_symm_apply
       @Theory.Model L[[M]] N (@withConstantsStructure L N _ M (constantsOn.structure c))
         (L.elementaryDiagram M)})
     (m : M) :
-    (ElementaryEmbedding.equivModelsElementaryDiagram L M N).symm c m = c.1 m :=
+    (ElementaryEmbedding.equivModelsElementaryDiagram L M N).symm c m = c.val m :=
   rfl
 
 end ConverseAndEquivs

@@ -48,6 +48,12 @@ $\mathbb{R}$ via `MvPolynomial.volume_setOfPred_eval_eq_zero`.
 * Low-dimensional benchmarks (`Matrix`): `Matrix.pairMinpoly_finTwoDiag_witness`,
   `Matrix.hankelMatrix_pairOrbit_finTwoDiag_isUnit_witness`,
   `Matrix.hankelMatrix_pairOrbit_finTwoDiag_rank_loss_witness`.
+
+## References
+
+* Xiaomeng Chen, Wei Jiang, Themistoklis Charalambous, Ling Shi, *A Privacy-Preserving
+  Finite-Time Push-Sum based Gradient Method for Distributed Optimization over Digraphs*,
+  arXiv:2305.15202 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

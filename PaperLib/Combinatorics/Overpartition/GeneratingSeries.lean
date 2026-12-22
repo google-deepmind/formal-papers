@@ -45,6 +45,11 @@ partitions over arbitrary commutative semirings and rings.
   `Nat.Partition.oddOverpartitionSeries_mul_expand_two_distinctsSeries`,
   `Nat.Partition.oddOverpartitionSeries_eq_expand_two_overpartitionSeries_mul`:
   pentagonal relations, equinumerosity `P_2(n) = \mathrm{pod}(n)`, and generating-series bridges.
+
+## References
+
+* Hartosh Singh Bal, Gaurav Bhatnagar, *Stanley--Elder--Fine theorems for colored partitions*,
+  arXiv:2102.03486 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

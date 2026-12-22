@@ -39,6 +39,12 @@ $$-u''(x) - v u'(x) + \alpha u(x) = h(x) \qquad (x \in \mathbb{R}, \; v \in \mat
   (`ODE.abs_deriv_driftResolvent_le_of_bound`), exact differential equation
   (`ODE.ode_driftResolvent_of_abs_le_exp`), and the `BoundedContinuousFunction` map
   `ODE.driftResolventBCF` (`α⁻¹`-Lipschitz in `h` and globally Lipschitz in `x`).
+
+## References
+
+* Léna Kläy, Léo Girardin, Vincent Calvez, Florence Débarre, *Pulled, pushed or failed: the
+  demographic impact of a gene drive can change the nature of its spatial spread*,
+  arXiv:2210.13935 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

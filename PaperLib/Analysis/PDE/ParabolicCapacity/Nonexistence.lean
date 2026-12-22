@@ -40,6 +40,11 @@ $\dim E \le 2$ or constant positive forcing:
   $1 < p \le \dim E / (\dim E - 2)$.
 * `TauCeti.PDE.not_isGlobalWeakSemilinearHeat_const_pos`: nonexistence for constant positive
   forcing $w \equiv c > 0$ on any finite-dimensional real inner product space $E$ for $p > 1$.
+
+## References
+
+* Mohamed Jleli, Bessem Samet, *On the Zero-Mass Problem of Bandle, Levine, and Zhang*,
+  arXiv:2609.22458 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

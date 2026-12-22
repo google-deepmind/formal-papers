@@ -49,6 +49,11 @@ types, building on `PaperLib.Combinatorics.Digraph.Basic`:
   `Digraph.IsOrientationOf.outDegree_reverseArc_right`
 - `SimpleGraph.finite_orientations`, `SimpleGraph.exists_min_orientation`
 - `Digraph.exists_fin_two_reverseArc_witness`, `Digraph.exists_fin_three_reverseArc_witness`
+
+## References
+
+* Pierre Charbit, Stéphan Thomassé, *Dichromatic Number and Cycle Inversions*, arXiv:2401.15130
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -47,6 +47,10 @@ from `PaperLib.Dynamics.NBody`.
   `Dynamics.isCentralConfig_collinear_triple_iff_eulerQuinticEval`:
   equal-mass midpoint Euler configuration and Euler's quintic characterization and uniqueness of
   collinear three-body central configurations for general positive masses.
+
+## References
+
+* Richard Montgomery, *Dropping Bodies*, arXiv:2207.02582 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,7 +147,7 @@ private noncomputable def keplerInv : ℝ → ℝ :=
   Subtype.val ∘ Set.IccExtend (by linarith [Real.pi_pos]) keplerOrderIso.symm
 
 private lemma continuous_keplerInv : Continuous keplerInv :=
-  continuous_subtype_val.comp keplerOrderIso.symm.continuous.Icc_extend'
+  continuous_subtypeVal.comp keplerOrderIso.symm.continuous.Icc_extend'
 
 private lemma keplerInv_mem_Icc (u : ℝ) : keplerInv u ∈ Set.Icc (-Real.pi) Real.pi :=
   Subtype.coe_prop _

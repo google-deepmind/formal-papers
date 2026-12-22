@@ -2,7 +2,13 @@ module
 
 public import TauCeti.Analysis.Convex.L1Ball
 
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Hypercube Sign Vectors, Norm Unit-Ball Domains, and Online Prefix Discrepancy
@@ -198,10 +204,10 @@ abbrev SignVec (α : Type*) := {ε : α → ℝ // IsSignVector ε}
 /-- Canonical equivalence between $\alpha \to \mathrm{Bool}$ and `Discrepancy.SignVec α`. -/
 noncomputable def signVecEquiv : (α → Bool) ≃ SignVec α where
   toFun b := ⟨signVecOfBool b, isSignVector_signVecOfBool b⟩
-  invFun ε j := @decide (ε.1 j = 1) (Classical.propDecidable _)
+  invFun ε j := @decide (ε.val j = 1) (Classical.propDecidable _)
   left_inv b := by ext j; cases hb : b j <;> norm_num [signVecOfBool, hb]
   right_inv ε := Subtype.ext <| funext fun j ↦ by
-    rcases ε.2 j with h | h <;> norm_num [signVecOfBool, h]
+    rcases ε.property j with h | h <;> norm_num [signVecOfBool, h]
 
 /-- Explicit definitional formula for `Discrepancy.signVecEquiv`. -/
 lemma signVecEquiv_def (b : α → Bool) :
@@ -216,8 +222,8 @@ lemma signVecEquiv_apply_coe (b : α → Bool) (j : α) :
     (signVecEquiv b : α → ℝ) j = if b j then 1 else -1 := rfl
 
 /-- Inverse evaluation of `Discrepancy.signVecEquiv`, testing whether each coordinate equals $1$. -/
-@[simp] lemma signVecEquiv_symm_apply (ε : SignVec α) (j : α) [Decidable (ε.1 j = 1)] :
-    signVecEquiv.symm ε j = decide (ε.1 j = 1) := by dsimp [signVecEquiv]; congr!
+@[simp] lemma signVecEquiv_symm_apply (ε : SignVec α) (j : α) [Decidable (ε.val j = 1)] :
+    signVecEquiv.symm ε j = decide (ε.val j = 1) := by dsimp [signVecEquiv]; congr!
 
 /-- Finite type structure on `Discrepancy.SignVec α` induced via `Discrepancy.signVecEquiv`. -/
 @[instance_reducible]
@@ -696,10 +702,10 @@ lemma IsPrefixDiscrepancyBound.anti_left {D : Set (ι → ℝ)} (h0 : (0 : ι �
     (hn : n₁ ≤ n₂) {C : ℝ} (h : IsPrefixDiscrepancyBound D n₂ C) :
     IsPrefixDiscrepancyBound D n₁ C := by
   intro v hv
-  let v' : Fin n₂ → ι → ℝ := fun j ↦ if hj : j.1 < n₁ then v ⟨j.1, hj⟩ else 0
+  let v' : Fin n₂ → ι → ℝ := fun j ↦ if hj : j.val < n₁ then v ⟨j.val, hj⟩ else 0
   have hv' : ∀ j, v' j ∈ D := fun j ↦ by
     dsimp only [v']; split_ifs with hj
-    · exact hv ⟨j.1, hj⟩
+    · exact hv ⟨j.val, hj⟩
     · exact h0
   obtain ⟨ε, hε, hbound⟩ := h v' hv'
   let e : Fin n₁ ↪ Fin n₂ := Fin.castLEEmb hn
@@ -707,7 +713,7 @@ lemma IsPrefixDiscrepancyBound.anti_left {D : Set (ι → ℝ)} (h0 : (0 : ι �
   have hmap : Finset.Iic (e k) = (Finset.Iic k).map e := by
     ext j
     simp only [Finset.mem_Iic, Fin.le_def, Finset.mem_map, Fin.coe_castLEEmb, Fin.val_castLE, e]
-    exact ⟨fun hjk ↦ ⟨⟨j.1, Nat.lt_of_le_of_lt hjk k.isLt⟩, hjk, Fin.ext rfl⟩,
+    exact ⟨fun hjk ↦ ⟨⟨j.val, Nat.lt_of_le_of_lt hjk k.isLt⟩, hjk, Fin.ext rfl⟩,
       by rintro ⟨a, hak, rfl⟩; exact hak⟩
   have hsum : (∑ j ∈ Finset.Iic k, (ε ∘ e) j * v j i) = ∑ j ∈ Finset.Iic (e k), ε j * v' j i := by
     rw [hmap, Finset.sum_map]; exact Finset.sum_congr rfl fun j _ ↦ by simp [v', e, j.isLt]

@@ -1,19 +1,22 @@
 module
 
-public import PaperLib.Analysis.OperatorAlgebraClassification.InductiveLimit
+public import PaperLib.Analysis.OperatorAlgebraClassification.TorusMatrixStab
+public import PaperLib.Analysis.OperatorAlgebraClassification.CompactStabilization
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
+import PaperLib.Analysis.OperatorAlgebraClassification.CompactStability
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
 # Compact Stabilization and Isometry Conjugation Invariance in $K$-Theory
 
 Establishes compact stabilization (`nk0_compactTopLeft_bijective`, `nk1_compactTopLeft_bijective`)
-for $\mathcal{K}_\pi(A) \subseteq \mathcal{B}(\ell^2(\mathbb{N}, H))$ and isometry conjugation
-invariance (`nk0_map_eq_id_of_isometry_ad`, `nk1_map_eq_id_of_isometry_ad`) for nonunital
-$C^*$-algebra $K$-theory (`NK0`, `NK1`).
+for $\mathcal{K}_\pi(A) \subseteq \mathcal{B}(\ell^2(\mathbb{N}, H))$ (factored onto
+`CompactStabilization A` and `CompactStability`) and isometry conjugation invariance
+(`nk0_map_eq_id_of_isometry_ad`, `nk1_map_eq_id_of_isometry_ad`) for nonunital $C^*$-algebra
+$K$-theory (`NK0`, `NK1`).
 
 ## Main declarations
 
@@ -23,6 +26,9 @@ $C^*$-algebra $K$-theory (`NK0`, `NK1`).
 - `CStarAlgebra.compactEmbed`, `CStarAlgebra.nonUnitalMatrixPad`,
   `CStarAlgebra.compactSubalgebra`, `CStarAlgebra.CompactStabAlg`, `CStarAlgebra.compactTopLeft`:
   compact stabilization $\mathcal{K}_\pi(A)$ and top-left embedding.
+- `CStarAlgebra.compactStabilizationFinMat`, `CStarAlgebra.compactOfStabilization`,
+  `CStarAlgebra.compactToStabilization`: canonical $*$-isomorphism between
+  `CompactStabilization A` and `CompactStabAlg π`.
 - `CStarAlgebra.nk0_compactTopLeft_bijective`, `CStarAlgebra.nk1_compactTopLeft_bijective`:
   compact stabilization invariance on `NK0` and `NK1`.
 - `CStarAlgebra.nk0_map_eq_id_of_isometry_ad`, `CStarAlgebra.nk1_map_eq_id_of_isometry_ad`,
@@ -30,7 +36,7 @@ $C^*$-algebra $K$-theory (`NK0`, `NK1`).
   `CStarAlgebra.nk1_compactShiftAd_eq_id`: isometry conjugation invariance on `NK0` and `NK1`.
 -/
 
-@[expose] public section
+public section
 
 open scoped CStarAlgebra ComplexOrder Topology InnerProductSpace
 
@@ -60,11 +66,11 @@ abbrev HilbertSeq (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] :
 variable (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- Coordinate inclusion $V_i : H \to \ell^2(\mathbb{N}, H)$ into the $i$-th summand. -/
-noncomputable def coordIncl (i : ℕ) : H →L[ℂ] HilbertSeq H :=
+@[expose] noncomputable def coordIncl (i : ℕ) : H →L[ℂ] HilbertSeq H :=
   lp.singleContinuousLinearMap ℂ (fun _ : ℕ ↦ H) 2 i
 
 /-- Coordinate projection $V_i^* : \ell^2(\mathbb{N}, H) \to H$ onto the $i$-th summand. -/
-noncomputable def coordEval (i : ℕ) : HilbertSeq H →L[ℂ] H :=
+@[expose] noncomputable def coordEval (i : ℕ) : HilbertSeq H →L[ℂ] H :=
   lp.evalCLM ℂ (fun _ : ℕ ↦ H) 2 i
 
 /-- Evaluation formula for the coordinate inclusion `coordIncl`. -/
@@ -105,7 +111,7 @@ lemma memℓp_hilbertShift (f : HilbertSeq H) :
   simpa using hf
 
 /-- Underlying right-shift map on $\ell^2(\mathbb{N}, H)$. -/
-noncomputable def hilbertShiftFun (f : HilbertSeq H) : HilbertSeq H :=
+@[expose] noncomputable def hilbertShiftFun (f : HilbertSeq H) : HilbertSeq H :=
   ⟨fun n ↦ match n with | 0 => 0 | k + 1 => f k, memℓp_hilbertShift H f⟩
 
 /-- The underlying right shift `hilbertShiftFun` is isometric. -/
@@ -122,14 +128,14 @@ lemma norm_hilbertShiftFun (f : HilbertSeq H) : ‖hilbertShiftFun H f‖ = ‖f
 
 /-- Unilateral right shift $S \in \mathcal{B}(\ell^2(\mathbb{N}, H))$, sending
 $(x_0, x_1, \dots) \mapsto (0, x_0, x_1, \dots)$. -/
-noncomputable def hilbertShift : HilbertSeq H →L[ℂ] HilbertSeq H :=
+@[expose] noncomputable def hilbertShift : HilbertSeq H →L[ℂ] HilbertSeq H :=
   LinearIsometry.toContinuousLinearMap
     { toFun := hilbertShiftFun H
       map_add' := fun f g ↦ by
-        ext n; rw [lp.coeFn_add, Pi.add_apply]
+        ext n; rw [FunLike.coe_add, Pi.add_apply]
         cases n <;> simp [hilbertShiftFun]
       map_smul' := fun c f ↦ by
-        ext n; rw [lp.coeFn_smul, Pi.smul_apply]
+        ext n; rw [FunLike.coe_smul, Pi.smul_apply]
         cases n <;> simp [hilbertShiftFun]
       norm_map' := norm_hilbertShiftFun H }
 
@@ -233,7 +239,7 @@ lemma coordEval_comp_star_hilbertShift (i : ℕ) :
 variable {H}
 
 /-- Constructor for `NonUnitalMatrix N A` from a scalar-free unitized matrix. -/
-def nonUnitalMatrixMk (N : ℕ) (A : Type*) [NonUnitalCStarAlgebra A]
+@[expose] def nonUnitalMatrixMk (N : ℕ) (A : Type*) [NonUnitalCStarAlgebra A]
     (M : CStarMatrix (Fin N) (Fin N) (Unitization ℂ A))
     (hM : M ∈ nonUnitalMatrixSubalgebra N A) : NonUnitalMatrix N A :=
   ⟨M, hM⟩
@@ -247,7 +253,7 @@ def nonUnitalMatrixMk (N : ℕ) (A : Type*) [NonUnitalCStarAlgebra A]
 private lemma nonUnitalMatrixVal_fst_eq_zero {A : Type*} [NonUnitalCStarAlgebra A]
     {N : ℕ} (M : NonUnitalMatrix N A) (i j : Fin N) :
     (nonUnitalMatrixVal N A M i j).fst = 0 :=
-  (unitizationFstHom_apply A (nonUnitalMatrixVal N A M i j)).symm.trans (M.2 i j)
+  (unitizationFstHom_apply A (nonUnitalMatrixVal N A M i j)).symm.trans (M.property i j)
 
 private lemma nonUnitalMatrixVal_eq_inr_snd {A : Type*} [NonUnitalCStarAlgebra A]
     {N : ℕ} (M : NonUnitalMatrix N A) (i j : Fin N) :
@@ -258,11 +264,11 @@ private lemma nonUnitalMatrixVal_eq_inr_snd {A : Type*} [NonUnitalCStarAlgebra A
 
 /-- Embedding $\mathrm{M}_N^{\mathrm{nu}}(A) \hookrightarrow \mathcal{B}(\ell^2(\mathbb{N}, H))$
 induced by a faithful representation $\pi : A \to \mathcal{B}(H)$. -/
-noncomputable def compactEmbed {A : Type*} [NonUnitalCStarAlgebra A]
+@[expose] noncomputable def compactEmbed {A : Type*} [NonUnitalCStarAlgebra A]
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (N : ℕ) :
     NonUnitalMatrix N A →⋆ₙₐ[ℂ] (HilbertSeq H →L[ℂ] HilbertSeq H) where
   toFun M := ∑ i : Fin N, ∑ j : Fin N,
-    (coordIncl H i.1).comp ((π (nonUnitalMatrixVal N A M i j).snd).comp (coordEval H j.1))
+    (coordIncl H i.val).comp ((π (nonUnitalMatrixVal N A M i j).snd).comp (coordEval H j.val))
   map_zero' := by
     simp only [map_zero, CStarMatrix.zero_apply, Unitization.snd_zero,
       ContinuousLinearMap.zero_comp, ContinuousLinearMap.comp_zero, Finset.sum_const_zero]
@@ -289,31 +295,31 @@ noncomputable def compactEmbed {A : Type*} [NonUnitalCStarAlgebra A]
         change (Unitization.inr _ : Unitization ℂ A) * Unitization.inr _ = Unitization.inr _
         rw [← Unitization.inr_mul]
       rw [hsum, Unitization.snd_inr]
-    calc ∑ i : Fin N, ∑ j : Fin N, (coordIncl H i.1).comp
-            ((π (nonUnitalMatrixVal N A (M₁ * M₂) i j).snd).comp (coordEval H j.1))
+    calc ∑ i : Fin N, ∑ j : Fin N, (coordIncl H i.val).comp
+            ((π (nonUnitalMatrixVal N A (M₁ * M₂) i j).snd).comp (coordEval H j.val))
         = ∑ i : Fin N, ∑ k : Fin N, ∑ l : Fin N, ∑ j : Fin N,
-            ((coordIncl H i.1).comp
-              ((π (nonUnitalMatrixVal N A M₁ i k).snd).comp (coordEval H k.1))) *
-            ((coordIncl H l.1).comp
-              ((π (nonUnitalMatrixVal N A M₂ l j).snd).comp (coordEval H j.1))) := by
+            ((coordIncl H i.val).comp
+              ((π (nonUnitalMatrixVal N A M₁ i k).snd).comp (coordEval H k.val))) *
+            ((coordIncl H l.val).comp
+              ((π (nonUnitalMatrixVal N A M₂ l j).snd).comp (coordEval H j.val))) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          calc ∑ j : Fin N, (coordIncl H i.1).comp
-                  ((π (nonUnitalMatrixVal N A (M₁ * M₂) i j).snd).comp (coordEval H j.1))
-              = ∑ j : Fin N, ∑ k : Fin N, (coordIncl H i.1).comp
+          calc ∑ j : Fin N, (coordIncl H i.val).comp
+                  ((π (nonUnitalMatrixVal N A (M₁ * M₂) i j).snd).comp (coordEval H j.val))
+              = ∑ j : Fin N, ∑ k : Fin N, (coordIncl H i.val).comp
                   ((π (nonUnitalMatrixVal N A M₁ i k).snd *
-                    π (nonUnitalMatrixVal N A M₂ k j).snd).comp (coordEval H j.1)) := by
+                    π (nonUnitalMatrixVal N A M₂ k j).snd).comp (coordEval H j.val)) := by
                 refine Finset.sum_congr rfl fun j _ ↦ ?_
                 rw [hmul i j, map_sum, clm_sum_comp, clm_comp_sum]
                 refine Finset.sum_congr rfl fun k _ ↦ by rw [map_mul]
-            _ = ∑ k : Fin N, ∑ j : Fin N, (coordIncl H i.1).comp
+            _ = ∑ k : Fin N, ∑ j : Fin N, (coordIncl H i.val).comp
                   ((π (nonUnitalMatrixVal N A M₁ i k).snd *
-                    π (nonUnitalMatrixVal N A M₂ k j).snd).comp (coordEval H j.1)) :=
+                    π (nonUnitalMatrixVal N A M₂ k j).snd).comp (coordEval H j.val)) :=
                 Finset.sum_comm
             _ = ∑ k : Fin N, ∑ l : Fin N, ∑ j : Fin N,
-                  ((coordIncl H i.1).comp
-                    ((π (nonUnitalMatrixVal N A M₁ i k).snd).comp (coordEval H k.1))) *
-                  ((coordIncl H l.1).comp
-                    ((π (nonUnitalMatrixVal N A M₂ l j).snd).comp (coordEval H j.1))) := by
+                  ((coordIncl H i.val).comp
+                    ((π (nonUnitalMatrixVal N A M₁ i k).snd).comp (coordEval H k.val))) *
+                  ((coordIncl H l.val).comp
+                    ((π (nonUnitalMatrixVal N A M₂ l j).snd).comp (coordEval H j.val))) := by
                 refine Finset.sum_congr rfl fun k _ ↦ ?_
                 symm
                 rw [Finset.sum_eq_single k]
@@ -321,13 +327,13 @@ noncomputable def compactEmbed {A : Type*} [NonUnitalCStarAlgebra A]
                   simp only [coordIncl_comp_coordEval_mul, ↓reduceIte]
                 · intro l _ hlk
                   refine Finset.sum_eq_zero fun j _ ↦ ?_
-                  have hne : k.1 ≠ l.1 := fun h ↦ hlk (Fin.ext h.symm)
+                  have hne : k.val ≠ l.val := fun h ↦ hlk (Fin.ext h.symm)
                   simp only [coordIncl_comp_coordEval_mul, hne, ↓reduceIte]
                 · intro hk; exact absurd (Finset.mem_univ k) hk
-      _ = (∑ i : Fin N, ∑ k : Fin N, (coordIncl H i.1).comp
-              ((π (nonUnitalMatrixVal N A M₁ i k).snd).comp (coordEval H k.1))) *
-            (∑ l : Fin N, ∑ j : Fin N, (coordIncl H l.1).comp
-              ((π (nonUnitalMatrixVal N A M₂ l j).snd).comp (coordEval H j.1))) := by
+      _ = (∑ i : Fin N, ∑ k : Fin N, (coordIncl H i.val).comp
+              ((π (nonUnitalMatrixVal N A M₁ i k).snd).comp (coordEval H k.val))) *
+            (∑ l : Fin N, ∑ j : Fin N, (coordIncl H l.val).comp
+              ((π (nonUnitalMatrixVal N A M₂ l j).snd).comp (coordEval H j.val))) := by
           symm
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -348,28 +354,29 @@ lemma compactEmbed_injective {A : Type*} [NonUnitalCStarAlgebra A]
     Function.Injective (compactEmbed π N) := by
   intro M₁ M₂ h
   refine nonUnitalMatrixVal_injective N A (CStarMatrix.ext fun i j ↦ ?_)
-  have heq : (coordEval H i.1).comp ((compactEmbed π N M₁).comp (coordIncl H j.1)) =
-      (coordEval H i.1).comp ((compactEmbed π N M₂).comp (coordIncl H j.1)) := by rw [h]
+  have heq : (coordEval H i.val).comp ((compactEmbed π N M₁).comp (coordIncl H j.val)) =
+      (coordEval H i.val).comp ((compactEmbed π N M₂).comp (coordIncl H j.val)) := by rw [h]
   have hcomp : ∀ M : NonUnitalMatrix N A,
-      (coordEval H i.1).comp ((compactEmbed π N M).comp (coordIncl H j.1)) =
+      (coordEval H i.val).comp ((compactEmbed π N M).comp (coordIncl H j.val)) =
         π (nonUnitalMatrixVal N A M i j).snd := by
     intro M
-    change (coordEval H i.1).comp ((∑ k : Fin N, ∑ l : Fin N, (coordIncl H k.1).comp
-      ((π (nonUnitalMatrixVal N A M k l).snd).comp (coordEval H l.1))).comp (coordIncl H j.1)) = _
+    change (coordEval H i.val).comp ((∑ k : Fin N, ∑ l : Fin N, (coordIncl H k.val).comp
+      ((π (nonUnitalMatrixVal N A M k l).snd).comp (coordEval H l.val))).comp
+          (coordIncl H j.val)) = _
     simp only [clm_sum_comp, clm_comp_sum, ContinuousLinearMap.comp_assoc]
     rw [Finset.sum_eq_single i]
     · rw [Finset.sum_eq_single j]
-      · rw [← ContinuousLinearMap.comp_assoc (coordEval H i.1), coordEval_comp_coordIncl]
+      · rw [← ContinuousLinearMap.comp_assoc (coordEval H i.val), coordEval_comp_coordIncl]
         simp only [↓reduceIte, ContinuousLinearMap.id_comp, coordEval_comp_coordIncl,
           ContinuousLinearMap.comp_id]
       · intro l _ hlj
-        have hne : l.1 ≠ j.1 := fun he ↦ hlj (Fin.ext he)
+        have hne : l.val ≠ j.val := fun he ↦ hlj (Fin.ext he)
         simp only [coordEval_comp_coordIncl, hne, ↓reduceIte, ContinuousLinearMap.comp_zero]
       · intro hj; exact absurd (Finset.mem_univ j) hj
     · intro k _ hki
       refine Finset.sum_eq_zero fun l _ ↦ ?_
-      have hne : i.1 ≠ k.1 := fun he ↦ hki (Fin.ext he.symm)
-      rw [← ContinuousLinearMap.comp_assoc (coordEval H i.1), coordEval_comp_coordIncl]
+      have hne : i.val ≠ k.val := fun he ↦ hki (Fin.ext he.symm)
+      rw [← ContinuousLinearMap.comp_assoc (coordEval H i.val), coordEval_comp_coordIncl]
       simp only [hne, ↓reduceIte, ContinuousLinearMap.zero_comp]
     · intro hi; exact absurd (Finset.mem_univ i) hi
   rw [hcomp M₁, hcomp M₂] at heq
@@ -379,101 +386,27 @@ lemma compactEmbed_injective {A : Type*} [NonUnitalCStarAlgebra A]
     hsnd
 
 /-- Zero-padding connecting homomorphism $\mathrm{M}_N^{\mathrm{nu}}(A) \to
-\mathrm{M}_M^{\mathrm{nu}}(A)$ for $N \le M$. -/
-def nonUnitalMatrixPad {A : Type*} [NonUnitalCStarAlgebra A] {N M : ℕ} (h : N ≤ M) :
-    NonUnitalMatrix N A →⋆ₙₐ[ℂ] NonUnitalMatrix M A where
-  toFun X :=
-    nonUnitalMatrixMk M A
-      (CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-        if hi : i.1 < N then if hj : j.1 < N then
-          nonUnitalMatrixVal N A X ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0))
-      (fun i j ↦ by
-        change unitizationFstHom A (if hi : i.1 < N then if hj : j.1 < N then
-          nonUnitalMatrixVal N A X ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) = 0
-        split_ifs with hi hj
-        · exact X.2 ⟨i.1, hi⟩ ⟨j.1, hj⟩
-        · exact map_zero _
-        · exact map_zero _)
-  map_zero' := nonUnitalMatrixVal_injective M A (CStarMatrix.ext fun i j ↦ by
-    change (if hi : i.1 < N then if hj : j.1 < N then
-      nonUnitalMatrixVal N A 0 ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) = 0
-    simp)
-  map_add' X Y := nonUnitalMatrixVal_injective M A (CStarMatrix.ext fun i j ↦ by
-    change (if hi : i.1 < N then if hj : j.1 < N then
-      nonUnitalMatrixVal N A (X + Y) ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) =
-      (if hi : i.1 < N then if hj : j.1 < N then
-        nonUnitalMatrixVal N A X ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) +
-      (if hi : i.1 < N then if hj : j.1 < N then
-        nonUnitalMatrixVal N A Y ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0)
-    split_ifs
-    · rw [map_add, CStarMatrix.add_apply]
-    · simp
-    · simp)
-  map_smul' c X := nonUnitalMatrixVal_injective M A (CStarMatrix.ext fun i j ↦ by
-    change (if hi : i.1 < N then if hj : j.1 < N then
-      nonUnitalMatrixVal N A (c • X) ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) =
-      c • (if hi : i.1 < N then if hj : j.1 < N then
-        nonUnitalMatrixVal N A X ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0)
-    split_ifs
-    · rw [map_smul, CStarMatrix.smul_apply]
-    · simp
-    · simp)
-  map_mul' X Y := nonUnitalMatrixVal_injective M A (CStarMatrix.ext fun i j ↦ by
-    change (if hi : i.1 < N then if hj : j.1 < N then
-      nonUnitalMatrixVal N A (X * Y) ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) =
-      ∑ k : Fin M,
-        (if hi : i.1 < N then if hk : k.1 < N then
-          nonUnitalMatrixVal N A X ⟨i.1, hi⟩ ⟨k.1, hk⟩ else 0 else 0) *
-        (if hk : k.1 < N then if hj : j.1 < N then
-          nonUnitalMatrixVal N A Y ⟨k.1, hk⟩ ⟨j.1, hj⟩ else 0 else 0)
-    by_cases hi : i.1 < N <;> by_cases hj : j.1 < N
-    · simp only [hi, hj, ↓reduceDIte, map_mul, CStarMatrix.mul_apply]
-      symm
-      calc ∑ k : Fin M,
-              (if hk : k.1 < N then nonUnitalMatrixVal N A X ⟨i.1, hi⟩ ⟨k.1, hk⟩ else 0) *
-              (if hk : k.1 < N then nonUnitalMatrixVal N A Y ⟨k.1, hk⟩ ⟨j.1, hj⟩ else 0)
-          = ∑ k ∈ Finset.univ.filter (fun k : Fin M ↦ k.1 < N),
-              (if hk : k.1 < N then
-                nonUnitalMatrixVal N A X ⟨i.1, hi⟩ ⟨k.1, hk⟩ else 0) *
-              (if hk : k.1 < N then
-                nonUnitalMatrixVal N A Y ⟨k.1, hk⟩ ⟨j.1, hj⟩ else 0) := by
-            symm
-            refine Finset.sum_subset (Finset.filter_subset _ _) fun k _ hk ↦ ?_
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-            simp [hk]
-        _ = ∑ k : Fin N, nonUnitalMatrixVal N A X ⟨i.1, hi⟩ k *
-              nonUnitalMatrixVal N A Y k ⟨j.1, hj⟩ := by
-            refine Finset.sum_bij (fun k hk ↦ ⟨k.1, (Finset.mem_filter.mp hk).2⟩)
-              (fun _ _ ↦ Finset.mem_univ _)
-              (fun _ _ _ _ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
-              (fun k _ ↦ ⟨⟨k.1, lt_of_lt_of_le k.2 h⟩,
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩, rfl⟩)
-              (fun k hk ↦ by
-                have hk' : k.1 < N := (Finset.mem_filter.mp hk).2
-                simp [hk'])
-    · simp only [hi, hj, ↓reduceDIte]
-      symm; exact Finset.sum_eq_zero fun k _ ↦ by split_ifs <;> simp
-    · simp only [hi, ↓reduceDIte]
-      symm; exact Finset.sum_eq_zero fun k _ ↦ by simp
-    · simp only [hi, ↓reduceDIte]
-      symm; exact Finset.sum_eq_zero fun k _ ↦ by simp)
-  map_star' X := nonUnitalMatrixVal_injective M A (CStarMatrix.ext fun i j ↦ by
-    change (if hi : i.1 < N then if hj : j.1 < N then
-      nonUnitalMatrixVal N A (star X) ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0) =
-      star (if hj : j.1 < N then if hi : i.1 < N then
-        nonUnitalMatrixVal N A X ⟨j.1, hj⟩ ⟨i.1, hi⟩ else 0 else 0)
-    by_cases hi : i.1 < N <;> by_cases hj : j.1 < N
-    · simp only [hi, hj, ↓reduceDIte, map_star, CStarMatrix.star_apply]
-    · simp [hi, hj]
-    · simp [hi, hj]
-    · simp [hi, hj])
+\mathrm{M}_M^{\mathrm{nu}}(A)$ for $N \le M$, factored onto `padZeroHom`. -/
+@[expose] noncomputable def nonUnitalMatrixPad {A : Type*} [NonUnitalCStarAlgebra A]
+    {N M : ℕ} (h : N ≤ M) :
+    NonUnitalMatrix N A →⋆ₙₐ[ℂ] NonUnitalMatrix M A :=
+  (cstarMatrixToNonUnitalMatrix M A).comp
+    ((padZeroHom h A).comp (nonUnitalMatrixToCStarMatrix N A))
 
 /-- Entrywise evaluation formula for `nonUnitalMatrixPad`. -/
 lemma nonUnitalMatrixPad_apply {A : Type*} [NonUnitalCStarAlgebra A] {N M : ℕ} (h : N ≤ M)
     (X : NonUnitalMatrix N A) (i j : Fin M) :
     nonUnitalMatrixVal M A (nonUnitalMatrixPad h X) i j =
-      if hi : i.1 < N then if hj : j.1 < N then
-        nonUnitalMatrixVal N A X ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0 := rfl
+      if hi : i.val < N then if hj : j.val < N then
+        nonUnitalMatrixVal N A X ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0 := by
+  change Unitization.inr (padZeroHom h A (nonUnitalMatrixToCStarMatrix N A X) i j) = _
+  change Unitization.inr
+      (if hi : i.val < N then if hj : j.val < N then
+        (nonUnitalMatrixVal N A X ⟨i.val, hi⟩ ⟨j.val, hj⟩).snd else 0 else 0) = _
+  split_ifs with hi hj
+  · exact (nonUnitalMatrixVal_eq_inr_snd X ⟨i.val, hi⟩ ⟨j.val, hj⟩).symm
+  · exact Unitization.inr_zero ℂ
+  · exact Unitization.inr_zero ℂ
 
 /-- `compactEmbed` is compatible with the zero-padding maps `nonUnitalMatrixPad`. -/
 lemma compactEmbed_comp_pad {A : Type*} [NonUnitalCStarAlgebra A]
@@ -481,67 +414,67 @@ lemma compactEmbed_comp_pad {A : Type*} [NonUnitalCStarAlgebra A]
     (compactEmbed π M).comp (nonUnitalMatrixPad h) = compactEmbed π N := by
   refine NonUnitalStarAlgHom.ext fun X ↦ ?_
   change ∑ i : Fin M, ∑ j : Fin M,
-      (coordIncl H i.1).comp
-        ((π (nonUnitalMatrixVal M A (nonUnitalMatrixPad h X) i j).snd).comp (coordEval H j.1)) =
+      (coordIncl H i.val).comp
+        ((π (nonUnitalMatrixVal M A (nonUnitalMatrixPad h X) i j).snd).comp (coordEval H j.val)) =
     ∑ i : Fin N, ∑ j : Fin N,
-      (coordIncl H i.1).comp ((π (nonUnitalMatrixVal N A X i j).snd).comp (coordEval H j.1))
+      (coordIncl H i.val).comp ((π (nonUnitalMatrixVal N A X i j).snd).comp (coordEval H j.val))
   let rowN : Fin N → (HilbertSeq H →L[ℂ] HilbertSeq H) := fun i ↦
-    ∑ j : Fin N, (coordIncl H i.1).comp
-      ((π (nonUnitalMatrixVal N A X i j).snd).comp (coordEval H j.1))
+    ∑ j : Fin N, (coordIncl H i.val).comp
+      ((π (nonUnitalMatrixVal N A X i j).snd).comp (coordEval H j.val))
   have hrow : ∀ i : Fin M,
-      (∑ j : Fin M, (coordIncl H i.1).comp
+      (∑ j : Fin M, (coordIncl H i.val).comp
           ((π (nonUnitalMatrixVal M A (nonUnitalMatrixPad h X) i j).snd).comp
-            (coordEval H j.1))) =
-        if hi : i.1 < N then rowN ⟨i.1, hi⟩ else 0 := fun i ↦ by
-    by_cases hi : i.1 < N
+            (coordEval H j.val))) =
+        if hi : i.val < N then rowN ⟨i.val, hi⟩ else 0 := fun i ↦ by
+    by_cases hi : i.val < N
     · simp only [hi, ↓reduceDIte]
-      calc ∑ j : Fin M, (coordIncl H i.1).comp
+      calc ∑ j : Fin M, (coordIncl H i.val).comp
               ((π (nonUnitalMatrixVal M A (nonUnitalMatrixPad h X) i j).snd).comp
-                (coordEval H j.1))
-          = ∑ j ∈ Finset.univ.filter (fun j : Fin M ↦ j.1 < N), (coordIncl H i.1).comp
+                (coordEval H j.val))
+          = ∑ j ∈ Finset.univ.filter (fun j : Fin M ↦ j.val < N), (coordIncl H i.val).comp
               ((π (nonUnitalMatrixVal M A (nonUnitalMatrixPad h X) i j).snd).comp
-                (coordEval H j.1)) := by
+                (coordEval H j.val)) := by
             symm
             refine Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ ?_
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
             simp only [nonUnitalMatrixPad_apply, hi, hj, ↓reduceDIte, Unitization.snd_zero,
               map_zero, ContinuousLinearMap.zero_comp, ContinuousLinearMap.comp_zero]
-        _ = rowN ⟨i.1, hi⟩ := by
-            refine Finset.sum_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩)
+        _ = rowN ⟨i.val, hi⟩ := by
+            refine Finset.sum_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩)
               (fun _ _ ↦ Finset.mem_univ _)
               (fun _ _ _ _ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
-              (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 h⟩,
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+              (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt h⟩,
+                Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩)
               (fun j hj ↦ by
-                have hj' : j.1 < N := (Finset.mem_filter.mp hj).2
+                have hj' : j.val < N := (Finset.mem_filter.mp hj).2
                 simp only [nonUnitalMatrixPad_apply, hi, hj', ↓reduceDIte])
     · simp only [hi, ↓reduceDIte]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       simp only [nonUnitalMatrixPad_apply, hi, ↓reduceDIte, Unitization.snd_zero, map_zero,
         ContinuousLinearMap.zero_comp, ContinuousLinearMap.comp_zero]
-  trans ∑ i : Fin M, if hi : i.1 < N then rowN ⟨i.1, hi⟩ else 0
+  trans ∑ i : Fin M, if hi : i.val < N then rowN ⟨i.val, hi⟩ else 0
   · exact Finset.sum_congr rfl fun i _ ↦ hrow i
-  calc ∑ i : Fin M, (if hi : i.1 < N then rowN ⟨i.1, hi⟩ else 0)
-      = ∑ i ∈ Finset.univ.filter (fun i : Fin M ↦ i.1 < N),
-          (if hi : i.1 < N then rowN ⟨i.1, hi⟩ else 0) := by
+  calc ∑ i : Fin M, (if hi : i.val < N then rowN ⟨i.val, hi⟩ else 0)
+      = ∑ i ∈ Finset.univ.filter (fun i : Fin M ↦ i.val < N),
+          (if hi : i.val < N then rowN ⟨i.val, hi⟩ else 0) := by
         symm
         refine Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ ?_
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
         simp [hi]
     _ = ∑ i : Fin N, rowN i := by
-        refine Finset.sum_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+        refine Finset.sum_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
-          (fun i _ ↦ ⟨⟨i.1, lt_of_lt_of_le i.2 h⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩)
+          (fun i _ ↦ ⟨⟨i.val, lt_of_lt_of_le i.isLt h⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
           (fun i hi ↦ by
-            have hi' : i.1 < N := (Finset.mem_filter.mp hi).2
+            have hi' : i.val < N := (Finset.mem_filter.mp hi).2
             simp [hi'])
 
 /-- The closed compact-stabilization subalgebra
 $\mathcal{K}_\pi(A) = \overline{\bigcup_{N \ge 1} \mathrm{M}_N^{\mathrm{nu}}(A)} \subseteq
 \mathcal{B}(\ell^2(\mathbb{N}, H))$. -/
-noncomputable def compactSubalgebra {A : Type*} [NonUnitalCStarAlgebra A]
+@[expose] noncomputable def compactSubalgebra {A : Type*} [NonUnitalCStarAlgebra A]
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
     NonUnitalStarSubalgebra ℂ (HilbertSeq H →L[ℂ] HilbertSeq H) :=
   (⨆ n : ℕ, (compactEmbed π (n + 1)).range).topologicalClosure
@@ -553,7 +486,7 @@ instance isClosed_compactSubalgebra {A : Type*} [NonUnitalCStarAlgebra A]
   NonUnitalStarSubalgebra.isClosed_topologicalClosure _
 
 /-- The compact stabilization $C^*$-algebra $\mathcal{K}_\pi(A)$. -/
-def CompactStabAlg {A : Type*} [NonUnitalCStarAlgebra A]
+@[expose] def CompactStabAlg {A : Type*} [NonUnitalCStarAlgebra A]
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) : Type _ :=
   compactSubalgebra π
 
@@ -576,13 +509,14 @@ noncomputable instance instStarOrderedRingCompactStabilization
   CStarAlgebra.spectralOrderedRing _
 
 /-- Subtype inclusion $\mathcal{K}_\pi(A) \hookrightarrow \mathcal{B}(\ell^2(\mathbb{N}, H))$. -/
-noncomputable def compactVal {A : Type*} [NonUnitalCStarAlgebra A]
+@[expose] noncomputable def compactVal {A : Type*} [NonUnitalCStarAlgebra A]
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
     CompactStabAlg π →⋆ₙₐ[ℂ] (HilbertSeq H →L[ℂ] HilbertSeq H) :=
   NonUnitalStarSubalgebraClass.subtype (compactSubalgebra π)
 
 /-- Constructor for `CompactStabAlg π` from a member of `compactSubalgebra π`. -/
-def compactMk {A : Type*} [NonUnitalCStarAlgebra A] (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H))
+@[expose] def compactMk {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H))
     (T : HilbertSeq H →L[ℂ] HilbertSeq H) (hT : T ∈ compactSubalgebra π) :
     CompactStabAlg π :=
   ⟨T, hT⟩
@@ -599,7 +533,7 @@ lemma compactVal_injective {A : Type*} [NonUnitalCStarAlgebra A]
   Subtype.val_injective
 
 /-- Stage-$N$ embedding $\mathrm{M}_{N+1}^{\mathrm{nu}}(A) \hookrightarrow \mathcal{K}_\pi(A)$. -/
-noncomputable def compactStage {A : Type*} [NonUnitalCStarAlgebra A]
+@[expose] noncomputable def compactStage {A : Type*} [NonUnitalCStarAlgebra A]
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (n : ℕ) :
     NonUnitalMatrix (n + 1) A →⋆ₙₐ[ℂ] CompactStabAlg π where
   toFun M := compactMk π (compactEmbed π (n + 1) M)
@@ -618,7 +552,7 @@ lemma compactVal_compactStage {A : Type*} [NonUnitalCStarAlgebra A]
 
 /-- Top-left corner embedding $A \hookrightarrow \mathcal{K}_\pi(A)$, sending
 $a \mapsto V_0 \pi(a) V_0^*$. -/
-noncomputable def compactTopLeft {A : Type*} [NonUnitalCStarAlgebra A]
+@[expose] noncomputable def compactTopLeft {A : Type*} [NonUnitalCStarAlgebra A]
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
     A →⋆ₙₐ[ℂ] CompactStabAlg π :=
   (compactStage π 0).comp (nonUnitalMatrixTopLeft 1 A)
@@ -627,9 +561,9 @@ noncomputable def compactTopLeft {A : Type*} [NonUnitalCStarAlgebra A]
 lemma compactVal_compactTopLeft {A : Type*} [NonUnitalCStarAlgebra A]
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (a : A) :
     compactVal π (compactTopLeft π a) = (coordIncl H 0).comp ((π a).comp (coordEval H 0)) := by
-  change ∑ i : Fin 1, ∑ j : Fin 1, (coordIncl H i.1).comp
+  change ∑ i : Fin 1, ∑ j : Fin 1, (coordIncl H i.val).comp
       ((π (nonUnitalMatrixVal 1 A (nonUnitalMatrixTopLeft 1 A a) i j).snd).comp
-        (coordEval H j.1)) = _
+        (coordEval H j.val)) = _
   rw [Fin.sum_univ_one, Fin.sum_univ_one]
   change (coordIncl H 0).comp
       ((π (if (0 : Fin 1) = 0 ∧ (0 : Fin 1) = 0 then
@@ -684,116 +618,326 @@ private lemma compactSubalgebra_carrier_eq {A : Type*} [NonUnitalCStarAlgebra A]
       Set (HilbertSeq H →L[ℂ] HilbertSeq H)) = _
   rw [hcar]
 
-private lemma dense_union_compactStage {A : Type*} [NonUnitalCStarAlgebra A]
-    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
-    Dense (⋃ k : ℕ, Set.range (compactStage π k)) := by
-  rw [Metric.dense_iff]
-  intro x ε hε
-  have hxcl : compactVal π x ∈
-      closure (⋃ k : ℕ, ((compactEmbed π (k + 1)).range :
-        Set (HilbertSeq H →L[ℂ] HilbertSeq H))) := by
-    rw [← compactSubalgebra_carrier_eq π]; exact x.2
-  obtain ⟨y, hy, hdist⟩ := Metric.mem_closure_iff.mp hxcl ε hε
-  obtain ⟨k, hyk⟩ := Set.mem_iUnion.mp hy
-  obtain ⟨M, rfl⟩ := hyk
-  refine ⟨compactStage π k M, ?_, Set.mem_iUnion.mpr ⟨k, Set.mem_range_self M⟩⟩
-  rw [Metric.mem_ball, dist_comm]
-  exact hdist
+private lemma compactStage_toMatrix_eq {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) {X : FinMat A} {m n : ℕ}
+    (hm : X.bound ≤ m) (hmn : m ≤ n) :
+    compactStage π n (cstarMatrixToNonUnitalMatrix (n + 1) A (X.toMatrix (n + 1))) =
+      compactStage π m (cstarMatrixToNonUnitalMatrix (m + 1) A (X.toMatrix (m + 1))) := by
+  have hm' : X.bound ≤ m + 1 := hm.trans (Nat.le_succ m)
+  have hmn' : m + 1 ≤ n + 1 := Nat.add_le_add_right hmn 1
+  have hpad : cstarMatrixToNonUnitalMatrix (n + 1) A (X.toMatrix (n + 1)) =
+      nonUnitalMatrixPad hmn' (cstarMatrixToNonUnitalMatrix (m + 1) A (X.toMatrix (m + 1))) := by
+    rw [FinMat.toMatrix_eq_padZero hm' hmn']
+    have hid := DFunLike.congr_fun
+      (nonUnitalMatrixToCStarMatrix_comp_cstarMatrixToNonUnitalMatrix (m + 1) A)
+      (X.toMatrix (m + 1))
+    change (nonUnitalMatrixToCStarMatrix (m + 1) A)
+        ((cstarMatrixToNonUnitalMatrix (m + 1) A) (X.toMatrix (m + 1))) = X.toMatrix (m + 1) at hid
+    change (cstarMatrixToNonUnitalMatrix (n + 1) A) (padZeroHom hmn' A (X.toMatrix (m + 1))) =
+      (cstarMatrixToNonUnitalMatrix (n + 1) A)
+        (padZeroHom hmn' A ((nonUnitalMatrixToCStarMatrix (m + 1) A)
+          ((cstarMatrixToNonUnitalMatrix (m + 1) A) (X.toMatrix (m + 1)))))
+    rw [hid]
+  refine compactVal_injective π ?_
+  rw [compactVal_compactStage, compactVal_compactStage, hpad]
+  exact DFunLike.congr_fun (compactEmbed_comp_pad π hmn') _
 
-private lemma nonUnitalMatrixPad_comp_topLeft {A : Type*} [NonUnitalCStarAlgebra A] (k : ℕ) :
-    (nonUnitalMatrixPad (Nat.succ_le_succ (Nat.zero_le k))).comp (nonUnitalMatrixTopLeft 1 A) =
-      nonUnitalMatrixTopLeft (k + 1) A := by
-  refine NonUnitalStarAlgHom.ext fun a ↦ nonUnitalMatrixVal_injective (k + 1) A
-    (CStarMatrix.ext fun i j ↦ ?_)
-  change nonUnitalMatrixVal (k + 1) A
-      (nonUnitalMatrixPad (Nat.succ_le_succ (Nat.zero_le k)) (nonUnitalMatrixTopLeft 1 A a)) i j =
-    nonUnitalMatrixVal (k + 1) A (nonUnitalMatrixTopLeft (k + 1) A a) i j
-  rw [nonUnitalMatrixPad_apply]
-  change (if hi : i.1 < 1 then if hj : j.1 < 1 then
-      (if (⟨i.1, hi⟩ : Fin 1) = 0 ∧ (⟨j.1, hj⟩ : Fin 1) = 0 then
-        (Unitization.inr a : Unitization ℂ A) else 0)
-      else 0 else 0) =
-    if i = 0 ∧ j = 0 then (Unitization.inr a : Unitization ℂ A) else 0
-  by_cases hi : i = 0 <;> by_cases hj : j = 0
-  · subst hi; subst hj; simp
-  · subst hi
-    have hj' : ¬ j.1 < 1 := fun hlt ↦ hj (Fin.ext (by simp only [Fin.val_zero]; omega))
-    simp [hj, hj']
-  · have hi' : ¬ i.1 < 1 := fun hlt ↦ hi (Fin.ext (by simp only [Fin.val_zero]; omega))
-    simp [hi, hi']
-  · have hi' : ¬ i.1 < 1 := fun hlt ↦ hi (Fin.ext (by simp only [Fin.val_zero]; omega))
-    simp [hi, hi']
+/-- Dense $*$-homomorphism `FinMat A →⋆ₙₐ[ℂ] CompactStabAlg π` for finitely supported
+matrices on $\ell^2(\mathbb{N}, H)$. -/
+@[expose] noncomputable def compactStabilizationFinMat {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
+    FinMat A →⋆ₙₐ[ℂ] CompactStabAlg π where
+  toFun X :=
+    compactStage π X.bound
+      (cstarMatrixToNonUnitalMatrix (X.bound + 1) A (X.toMatrix (X.bound + 1)))
+  map_zero' := by
+    change compactStage π (0 : FinMat A).bound
+      (cstarMatrixToNonUnitalMatrix _ A ((0 : FinMat A).toMatrix _)) = 0
+    rw [FinMat.toMatrix_zero, map_zero, map_zero]
+  map_add' X Y := by
+    let N := max X.bound Y.bound
+    have hXY : (X + Y).bound ≤ N := FinMat.bound_add_le X Y
+    rw [← compactStage_toMatrix_eq π (X := X + Y) le_rfl hXY,
+      ← compactStage_toMatrix_eq π (X := X) le_rfl (le_max_left X.bound Y.bound),
+      ← compactStage_toMatrix_eq π (X := Y) le_rfl (le_max_right X.bound Y.bound),
+      FinMat.toMatrix_add, map_add, map_add]
+  map_smul' c X := by
+    have hcX : (c • X).bound ≤ X.bound := FinMat.bound_smul_le c X
+    rw [← compactStage_toMatrix_eq π (X := c • X) le_rfl hcX,
+      FinMat.toMatrix_smul, map_smul, map_smul]
+    rfl
+  map_mul' X Y := by
+    let N := max X.bound Y.bound
+    have hX : X.bound ≤ N := le_max_left X.bound Y.bound
+    have hY : Y.bound ≤ N := le_max_right X.bound Y.bound
+    have hXY : (X * Y).bound ≤ N := FinMat.bound_mul_le X Y
+    rw [← compactStage_toMatrix_eq π (X := X * Y) le_rfl hXY,
+      ← compactStage_toMatrix_eq π (X := X) le_rfl hX,
+      ← compactStage_toMatrix_eq π (X := Y) le_rfl hY,
+      FinMat.toMatrix_mul (hX.trans (Nat.le_succ N)) (hY.trans (Nat.le_succ N)),
+      map_mul, map_mul]
+  map_star' X := by
+    have hX : (star X).bound ≤ X.bound := FinMat.bound_star X
+    rw [← compactStage_toMatrix_eq π (X := star X) le_rfl hX, FinMat.toMatrix_star, map_star,
+      map_star]
+
+/-- Canonical $*$-homomorphism `CompactStabilization A →⋆ₙₐ[ℂ] CompactStabAlg π`
+induced by a representation $\pi : A \to \mathcal{B}(H)$. -/
+@[expose] noncomputable def compactOfStabilization {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
+    CompactStabilization A →⋆ₙₐ[ℂ] CompactStabAlg π :=
+  CompactStabilization.lift (compactStabilizationFinMat π)
+
+/-- Compatibility of `compactOfStabilization π` with the finite-matrix corner embedding
+`CompactStabilization.cornerMat A (n + 1)`. -/
+lemma compactOfStabilization_comp_cornerMat {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (n : ℕ) :
+    (compactOfStabilization π).comp (CompactStabilization.cornerMat A (n + 1)) =
+      (compactStage π n).comp (cstarMatrixToNonUnitalMatrix (n + 1) A) := by
+  refine NonUnitalStarAlgHom.ext fun M ↦ ?_
+  change compactOfStabilization π
+      (CompactStabilization.ofFinMat A (FinMat.ofMatrix (n + 1) M)) =
+    compactStage π n (cstarMatrixToNonUnitalMatrix (n + 1) A M)
+  rw [compactOfStabilization, CompactStabilization.lift_ofFinMat, compactStabilizationFinMat]
+  change compactStage π (FinMat.ofMatrix (n + 1) M).bound _ = _
+  have hbd : (FinMat.ofMatrix (n + 1) M).bound ≤ n + 1 := FinMat.bound_ofMatrix_le (n + 1) M
+  rw [← compactStage_toMatrix_eq π (X := FinMat.ofMatrix (n + 1) M)
+      (m := (FinMat.ofMatrix (n + 1) M).bound) (n := n + 1) le_rfl hbd]
+  have hpad := FinMat.toMatrix_eq_padZero (X := FinMat.ofMatrix (n + 1) M) hbd (Nat.le_succ (n + 1))
+  rw [FinMat.toMatrix_ofMatrix] at hpad
+  have hid := DFunLike.congr_fun
+    (nonUnitalMatrixToCStarMatrix_comp_cstarMatrixToNonUnitalMatrix (n + 1) A) M
+  refine compactVal_injective π ?_
+  rw [compactVal_compactStage, compactVal_compactStage, hpad]
+  have hpad' : cstarMatrixToNonUnitalMatrix (n + 2) A (padZeroHom (Nat.le_succ (n + 1)) A M) =
+      nonUnitalMatrixPad (Nat.le_succ (n + 1)) (cstarMatrixToNonUnitalMatrix (n + 1) A M) := by
+    change (cstarMatrixToNonUnitalMatrix (n + 2) A) (padZeroHom (Nat.le_succ (n + 1)) A M) =
+      (cstarMatrixToNonUnitalMatrix (n + 2) A) (padZeroHom (Nat.le_succ (n + 1)) A
+        (((nonUnitalMatrixToCStarMatrix (n + 1) A).comp
+          (cstarMatrixToNonUnitalMatrix (n + 1) A)) M))
+    rw [hid]
+    rfl
+  rw [hpad']
+  exact DFunLike.congr_fun (compactEmbed_comp_pad π (Nat.le_succ (n + 1))) _
+
+/-- Compatibility of `compactOfStabilization π` with the corner inclusions:
+`compactOfStabilization π ∘ CompactStabilization.cornerToCompact A = compactTopLeft π`. -/
+lemma compactOfStabilization_comp_cornerToCompact {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
+    (compactOfStabilization π).comp (CompactStabilization.cornerToCompact A) =
+      compactTopLeft π := by
+  rw [CompactStabilization.cornerToCompact, ← NonUnitalStarAlgHom.comp_assoc,
+    compactOfStabilization_comp_cornerMat π 0, NonUnitalStarAlgHom.comp_assoc, compactTopLeft]
+  rfl
+
+/-- Operator formula for `compactOfStabilization π` on a matrix unit `single A i j a`. -/
+lemma compactVal_compactOfStabilization_single {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (i j : ℕ) (a : A) :
+    compactVal π (compactOfStabilization π (CompactStabilization.single A i j a)) =
+      (coordIncl H i).comp ((π a).comp (coordEval H j)) := by
+  let n := max i j
+  have hi : i < n + 2 := Nat.lt_succ_of_lt (Nat.lt_succ_of_le (le_max_left i j))
+  have hj : j < n + 2 := Nat.lt_succ_of_lt (Nat.lt_succ_of_le (le_max_right i j))
+  have hbd : (FinMat.single i j a).bound ≤ n + 1 := Finset.sup_le fun p hp ↦ by
+    have hp' := Finsupp.mem_support_iff.mp hp
+    rw [FinMat.single_toFinsupp] at hp'
+    have hp0 : p = (i, j) := by
+      by_contra hne
+      exact hp' (Finsupp.single_eq_of_ne hne)
+    subst hp0
+    exact Nat.add_le_add_right le_rfl 1
+  rw [CompactStabilization.single, compactOfStabilization, CompactStabilization.lift_ofFinMat,
+    compactStabilizationFinMat]
+  change compactVal π (compactStage π (FinMat.single i j a).bound _) = _
+  rw [← compactStage_toMatrix_eq π (X := FinMat.single i j a)
+      (m := (FinMat.single i j a).bound) (n := n + 1) le_rfl hbd,
+    compactVal_compactStage]
+  change ∑ r : Fin (n + 2), ∑ s : Fin (n + 2), (coordIncl H r.val).comp
+      ((π (nonUnitalMatrixVal (n + 2) A (cstarMatrixToNonUnitalMatrix (n + 2) A
+        ((FinMat.single i j a).toMatrix (n + 2))) r s).snd).comp (coordEval H s.val)) = _
+  have hentry : ∀ r s : Fin (n + 2),
+      (nonUnitalMatrixVal (n + 2) A (cstarMatrixToNonUnitalMatrix (n + 2) A
+        ((FinMat.single i j a).toMatrix (n + 2))) r s).snd =
+        if r.val = i ∧ s.val = j then a else 0 := fun r s ↦ by
+    rw [nonUnitalMatrixVal_cstarMatrixToNonUnitalMatrix, Unitization.snd_inr,
+      FinMat.toMatrix_apply, FinMat.single_toFinsupp, Finsupp.single_apply]
+    simp only [Prod.mk.injEq, eq_comm]
+  simp_rw [hentry]
+  rw [Finset.sum_eq_single (⟨i, hi⟩ : Fin (n + 2))]
+  · rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin (n + 2))]
+    · simp
+    · intro s _ hs
+      have hne : s.val ≠ j := fun hsj ↦ hs (Fin.ext hsj)
+      simp [hne]
+    · intro hjmem; exact absurd (Finset.mem_univ _) hjmem
+  · intro r _ hr
+    refine Finset.sum_eq_zero fun s _ ↦ ?_
+    have hne : r.val ≠ i := fun hri ↦ hr (Fin.ext hri)
+    simp [hne]
+  · intro himem; exact absurd (Finset.mem_univ _) himem
+
+/-- Whenever `π` is injective, `compactOfStabilization π` is an isometry. -/
+lemma compactOfStabilization_isometry {A : Type*} [NonUnitalCStarAlgebra A]
+    {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)} (hπ : Function.Injective π) :
+    Isometry (compactOfStabilization π) := by
+  have hnorm_fin : ∀ X : FinMat A,
+      ‖compactOfStabilization π (CompactStabilization.ofFinMat A X)‖ =
+        ‖CompactStabilization.ofFinMat A X‖ := fun X ↦ by
+    let _ : PartialOrder A := CStarAlgebra.spectralOrder A
+    let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
+    have hX : CompactStabilization.ofFinMat A X =
+        CompactStabilization.cornerMat A (X.bound + 1) (X.toMatrix (X.bound + 1)) := by
+      change CompactStabilization.ofFinMat A X =
+        CompactStabilization.ofFinMat A (FinMat.ofMatrix (X.bound + 1) (X.toMatrix (X.bound + 1)))
+      rw [FinMat.ofMatrix_toMatrix (Nat.le_succ X.bound)]
+    have hhom : compactOfStabilization π (CompactStabilization.ofFinMat A X) =
+        ((compactStage π X.bound).comp (cstarMatrixToNonUnitalMatrix (X.bound + 1) A))
+          (X.toMatrix (X.bound + 1)) := by
+      rw [hX]
+      exact DFunLike.congr_fun (compactOfStabilization_comp_cornerMat π X.bound) _
+    have hinj : Function.Injective
+        ((compactStage π X.bound).comp (cstarMatrixToNonUnitalMatrix (X.bound + 1) A)) :=
+      fun _ _ h ↦ (cstarMatrixToNonUnitalMatrix_bijective (X.bound + 1) A).1
+        (compactEmbed_injective hπ (X.bound + 1) (congrArg (compactVal π) h))
+    have hiso1 := NonUnitalStarAlgHom.isometry _ hinj
+    have hiso2 := CompactStabilization.cornerMat_isometry A (X.bound + 1)
+    rw [hhom, hX]
+    calc ‖((compactStage π X.bound).comp (cstarMatrixToNonUnitalMatrix (X.bound + 1) A))
+            (X.toMatrix (X.bound + 1))‖
+        = ‖X.toMatrix (X.bound + 1)‖ := by
+          simpa using hiso1.dist_eq (X.toMatrix (X.bound + 1)) 0
+      _ = ‖CompactStabilization.cornerMat A (X.bound + 1) (X.toMatrix (X.bound + 1))‖ := by
+          simpa using (hiso2.dist_eq (X.toMatrix (X.bound + 1)) 0).symm
+  have hnorm : ∀ x : CompactStabilization A,
+      ‖compactOfStabilization π x‖ = ‖x‖ := fun x ↦
+    (CompactStabilization.denseRange_ofFinMat A).induction_on x
+      (isClosed_eq ((map_continuous (compactOfStabilization π)).norm) continuous_norm) hnorm_fin
+  exact Isometry.of_dist_eq fun x y ↦ by
+    rw [dist_eq_norm, dist_eq_norm, ← map_sub, hnorm (x - y)]
+
+/-- Whenever `π` is injective, `compactOfStabilization π` is surjective onto `CompactStabAlg π`.
+-/
+lemma compactOfStabilization_surjective {A : Type*} [NonUnitalCStarAlgebra A]
+    {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)} (hπ : Function.Injective π) :
+    Function.Surjective (compactOfStabilization π) := by
+  let Φ : CompactStabilization A →⋆ₙₐ[ℂ] (HilbertSeq H →L[ℂ] HilbertSeq H) :=
+    (compactVal π).comp (compactOfStabilization π)
+  have hΦiso : Isometry Φ :=
+    (Isometry.of_dist_eq fun _ _ ↦ rfl).comp (compactOfStabilization_isometry hπ)
+  have hclosed : IsClosed (Φ.range : Set (HilbertSeq H →L[ℂ] HilbertSeq H)) :=
+    hΦiso.isClosedEmbedding.isClosed_range
+  have hsub : compactSubalgebra π ≤ Φ.range := by
+    refine (⨆ n : ℕ, (compactEmbed π (n + 1)).range).topologicalClosure_minimal
+      (iSup_le fun n T hT ↦ ?_) hclosed
+    obtain ⟨M, rfl⟩ := hT
+    refine ⟨CompactStabilization.cornerMat A (n + 1) (nonUnitalMatrixToCStarMatrix (n + 1) A M),
+      ?_⟩
+    have hcomp := DFunLike.congr_fun (compactOfStabilization_comp_cornerMat π n)
+      (nonUnitalMatrixToCStarMatrix (n + 1) A M)
+    change compactVal π (compactOfStabilization π
+      (CompactStabilization.cornerMat A (n + 1) (nonUnitalMatrixToCStarMatrix (n + 1) A M))) = _
+    change compactOfStabilization π
+      (CompactStabilization.cornerMat A (n + 1) (nonUnitalMatrixToCStarMatrix (n + 1) A M)) =
+      compactStage π n (((cstarMatrixToNonUnitalMatrix (n + 1) A).comp
+        (nonUnitalMatrixToCStarMatrix (n + 1) A)) M) at hcomp
+    rw [cstarMatrixToNonUnitalMatrix_comp_nonUnitalMatrixToCStarMatrix] at hcomp
+    rw [hcomp]
+    rfl
+  intro y
+  obtain ⟨x, hx⟩ := hsub y.property
+  exact ⟨x, compactVal_injective π hx⟩
+
+/-- Inverse $*$-isomorphism `CompactStabAlg π →⋆ₙₐ[ℂ] CompactStabilization A`
+for a faithful representation $\pi : A \to \mathcal{B}(H)$. -/
+@[expose] noncomputable def compactToStabilization {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : Function.Injective π) :
+    CompactStabAlg π →⋆ₙₐ[ℂ] CompactStabilization A :=
+  let hiso := compactOfStabilization_isometry hπ
+  let hsurj := compactOfStabilization_surjective hπ
+  let g := Function.surjInv hsurj
+  have hg : ∀ y, compactOfStabilization π (g y) = y := Function.surjInv_eq hsurj
+  { toFun := g
+    map_zero' := hiso.injective (by rw [hg, map_zero])
+    map_add' := fun x y ↦ hiso.injective (by rw [hg, map_add, hg, hg])
+    map_smul' := fun c x ↦ hiso.injective (by rw [hg, map_smul, hg, MonoidHom.id_apply])
+    map_mul' := fun x y ↦ hiso.injective (by rw [hg, map_mul, hg, hg])
+    map_star' := fun x ↦ hiso.injective (by rw [hg, map_star, hg]) }
+
+/-- Right inverse identity `compactOfStabilization ∘ compactToStabilization = id`. -/
+lemma compactOfStabilization_comp_compactToStabilization {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : Function.Injective π) :
+    (compactOfStabilization π).comp (compactToStabilization π hπ) =
+      NonUnitalStarAlgHom.id ℂ (CompactStabAlg π) :=
+  NonUnitalStarAlgHom.ext fun y ↦ Function.surjInv_eq (compactOfStabilization_surjective hπ) y
+
+/-- Left inverse identity `compactToStabilization ∘ compactOfStabilization = id`. -/
+lemma compactToStabilization_comp_compactOfStabilization {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : Function.Injective π) :
+    (compactToStabilization π hπ).comp (compactOfStabilization π) =
+      NonUnitalStarAlgHom.id ℂ (CompactStabilization A) :=
+  NonUnitalStarAlgHom.ext fun x ↦ (compactOfStabilization_isometry hπ).injective
+    (Function.surjInv_eq (compactOfStabilization_surjective hπ) (compactOfStabilization π x))
+
+/-- Compatibility of `compactToStabilization` with the corner inclusions. -/
+lemma compactToStabilization_comp_compactTopLeft {A : Type*} [NonUnitalCStarAlgebra A]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : Function.Injective π) :
+    (compactToStabilization π hπ).comp (compactTopLeft π) =
+      CompactStabilization.cornerToCompact A := by
+  rw [← compactOfStabilization_comp_cornerToCompact π, ← NonUnitalStarAlgHom.comp_assoc,
+    compactToStabilization_comp_compactOfStabilization π hπ, NonUnitalStarAlgHom.id_comp]
 
 /-- **Compact stabilization on `NK0`**: for every faithful representation
 $\pi : A \to \mathcal{B}(H)$, the top-left embedding $A \hookrightarrow \mathcal{K}_\pi(A)$
-induces a bijection on `NK0`. -/
+induces a bijection on `NK0`, factored onto
+`CompactStability.NonUnitalK0.map_cornerToCompact_bijective`. -/
 @[nolint unusedArguments]
 theorem nk0_compactTopLeft_bijective {A : Type*}
     [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)} (hπ : Function.Injective π) :
     Function.Bijective (NK0.map (compactTopLeft π)) := by
-  have h1 := nk0_nonUnitalMatrixTopLeft_bijective 1 A
-  have hstage0 : Function.Bijective (NK0.map (compactStage π 0)) := by
-    refine nk0_map_bijective_of_dense_union (compactStage π)
-      (fun k M₁ M₂ h ↦ compactEmbed_injective hπ (k + 1) (congrArg (compactVal π) h))
-      (fun {k m} h ↦ nonUnitalMatrixPad (Nat.add_le_add_right h 1))
-      (fun {k m} h ↦ NonUnitalStarAlgHom.ext fun M ↦ compactVal_injective π
-        (DFunLike.congr_fun (compactEmbed_comp_pad π (Nat.add_le_add_right h 1)) M))
-      (dense_union_compactStage π) (fun k ↦ ?_)
-    have hcomp : NK0.map (nonUnitalMatrixPad (Nat.add_le_add_right (Nat.zero_le k) 1)) ∘
-        NK0.map (nonUnitalMatrixTopLeft 1 A) =
-        NK0.map (nonUnitalMatrixTopLeft (k + 1) A) := by
-      funext x
-      change ((NK0.map (nonUnitalMatrixPad (Nat.add_le_add_right (Nat.zero_le k) 1))).comp
-        (NK0.map (nonUnitalMatrixTopLeft 1 A))) x = _
-      rw [← NK0.map_comp, nonUnitalMatrixPad_comp_topLeft]
-    have hfg : Function.Bijective
-        (NK0.map (nonUnitalMatrixPad (Nat.add_le_add_right (Nat.zero_le k) 1)) ∘
-          NK0.map (nonUnitalMatrixTopLeft 1 A)) :=
-      hcomp.symm ▸ nk0_nonUnitalMatrixTopLeft_bijective (k + 1) A
-    refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨x', rfl⟩ := h1.2 x
-      obtain ⟨y', rfl⟩ := h1.2 y
-      exact congrArg _ (hfg.1 hxy)
-    · obtain ⟨x', hx'⟩ := hfg.2 y
-      exact ⟨NK0.map (nonUnitalMatrixTopLeft 1 A) x', hx'⟩
-  rw [compactTopLeft, NK0.map_comp]
-  exact hstage0.comp h1
+  have hcorner : Function.Bijective (NK0.map (CompactStabilization.cornerToCompact A)) :=
+    (nk0_map_bijective_iff_nonUnitalK0 (CompactStabilization.cornerToCompact A)).mpr
+      (NonUnitalK0.map_cornerToCompact_bijective A)
+  have hiso : Function.Bijective (NK0.map (compactOfStabilization π)) := by
+    refine Function.bijective_iff_has_inverse.mpr ⟨NK0.map (compactToStabilization π hπ),
+      fun x ↦ ?_, fun y ↦ ?_⟩
+    · change ((NK0.map (compactToStabilization π hπ)).comp
+        (NK0.map (compactOfStabilization π))) x = x
+      rw [← NK0.map_comp, compactToStabilization_comp_compactOfStabilization, NK0.map_id]
+      rfl
+    · change ((NK0.map (compactOfStabilization π)).comp
+        (NK0.map (compactToStabilization π hπ))) y = y
+      rw [← NK0.map_comp, compactOfStabilization_comp_compactToStabilization, NK0.map_id]
+      rfl
+  rw [← compactOfStabilization_comp_cornerToCompact π, NK0.map_comp]
+  exact hiso.comp hcorner
 
 /-- **Compact stabilization on `NK1`**: for every faithful representation
 $\pi : A \to \mathcal{B}(H)$, the top-left embedding $A \hookrightarrow \mathcal{K}_\pi(A)$
-induces a bijection on `NK1`. -/
+induces a bijection on `NK1`, factored onto
+`CompactStability.NonUnitalK1.map_cornerToCompact_bijective`. -/
 theorem nk1_compactTopLeft_bijective {A : Type*}
     [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     {π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)} (hπ : Function.Injective π) :
     Function.Bijective (NK1.map (compactTopLeft π)) := by
-  have h1 := nk1_nonUnitalMatrixTopLeft_bijective 1 A
-  have hstage0 : Function.Bijective (NK1.map (compactStage π 0)) := by
-    refine nk1_map_bijective_of_dense_union (compactStage π)
-      (fun k M₁ M₂ h ↦ compactEmbed_injective hπ (k + 1) (congrArg (compactVal π) h))
-      (fun {k m} h ↦ nonUnitalMatrixPad (Nat.add_le_add_right h 1))
-      (fun {k m} h ↦ NonUnitalStarAlgHom.ext fun M ↦ compactVal_injective π
-        (DFunLike.congr_fun (compactEmbed_comp_pad π (Nat.add_le_add_right h 1)) M))
-      (dense_union_compactStage π) (fun k ↦ ?_)
-    have hcomp : NK1.map (nonUnitalMatrixPad (Nat.add_le_add_right (Nat.zero_le k) 1)) ∘
-        NK1.map (nonUnitalMatrixTopLeft 1 A) =
-        NK1.map (nonUnitalMatrixTopLeft (k + 1) A) := by
-      funext x
-      change ((NK1.map (nonUnitalMatrixPad (Nat.add_le_add_right (Nat.zero_le k) 1))).comp
-        (NK1.map (nonUnitalMatrixTopLeft 1 A))) x = _
-      rw [← NK1.map_comp, nonUnitalMatrixPad_comp_topLeft]
-    have hfg : Function.Bijective
-        (NK1.map (nonUnitalMatrixPad (Nat.add_le_add_right (Nat.zero_le k) 1)) ∘
-          NK1.map (nonUnitalMatrixTopLeft 1 A)) :=
-      hcomp.symm ▸ nk1_nonUnitalMatrixTopLeft_bijective (k + 1) A
-    refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨x', rfl⟩ := h1.2 x
-      obtain ⟨y', rfl⟩ := h1.2 y
-      exact congrArg _ (hfg.1 hxy)
-    · obtain ⟨x', hx'⟩ := hfg.2 y
-      exact ⟨NK1.map (nonUnitalMatrixTopLeft 1 A) x', hx'⟩
-  rw [compactTopLeft, NK1.map_comp]
-  exact hstage0.comp h1
+  let _ : PartialOrder (CompactStabilization A) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (CompactStabilization A) := CStarAlgebra.spectralOrderedRing _
+  have hcorner : Function.Bijective (NK1.map (CompactStabilization.cornerToCompact A)) :=
+    (nk1_map_bijective_iff_nonUnitalK1 (CompactStabilization.cornerToCompact A)).mpr
+      (NonUnitalK1.map_cornerToCompact_bijective A)
+  have hiso : Function.Bijective (NK1.map (compactOfStabilization π)) := by
+    refine Function.bijective_iff_has_inverse.mpr ⟨NK1.map (compactToStabilization π hπ),
+      fun x ↦ ?_, fun y ↦ ?_⟩
+    · change ((NK1.map (compactToStabilization π hπ)).comp
+        (NK1.map (compactOfStabilization π))) x = x
+      rw [← NK1.map_comp, compactToStabilization_comp_compactOfStabilization, NK1.map_id]
+      rfl
+    · change ((NK1.map (compactOfStabilization π)).comp
+        (NK1.map (compactToStabilization π hπ))) y = y
+      rw [← NK1.map_comp, compactOfStabilization_comp_compactToStabilization, NK1.map_id]
+      rfl
+  rw [← compactOfStabilization_comp_cornerToCompact π, NK1.map_comp]
+  exact hiso.comp hcorner
 
 /-- Left multiplication by the unilateral shift preserves $\mathcal{K}_\pi(A)$. -/
 theorem hilbertShift_mul_mem_compactSubalgebra {A : Type*} [NonUnitalCStarAlgebra A]
@@ -806,94 +950,19 @@ theorem hilbertShift_mul_mem_compactSubalgebra {A : Type*} [NonUnitalCStarAlgebr
       hilbertShift H * y ∈ compactSubalgebra π} :=
     (isClosed_compactSubalgebra π).preimage (continuous_const.mul continuous_id)
   refine closure_minimal (fun y hy ↦ ?_) hclosed hx'
-  obtain ⟨k, hyk⟩ := Set.mem_iUnion.mp hy
-  obtain ⟨M, rfl⟩ := hyk
-  let M' : NonUnitalMatrix (k + 2) A :=
-    ⟨CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-        if hi : 0 < i.1 then if hj : j.1 < k + 1 then
-          nonUnitalMatrixVal (k + 1) A M ⟨i.1 - 1, by omega⟩ ⟨j.1, hj⟩ else 0 else 0),
-      fun i j ↦ by
-        change unitizationFstHom A (if hi : 0 < i.1 then if hj : j.1 < k + 1 then
-          nonUnitalMatrixVal (k + 1) A M ⟨i.1 - 1, by omega⟩ ⟨j.1, hj⟩ else 0 else 0) = 0
-        split_ifs with hi hj
-        · exact M.2 ⟨i.1 - 1, by omega⟩ ⟨j.1, hj⟩
-        · exact map_zero _
-        · exact map_zero _⟩
-  have hM'_apply : ∀ (i j : Fin (k + 2)),
-      nonUnitalMatrixVal (k + 2) A M' i j =
-        if hi : 0 < i.1 then if hj : j.1 < k + 1 then
-          nonUnitalMatrixVal (k + 1) A M ⟨i.1 - 1, by omega⟩ ⟨j.1, hj⟩ else 0 else 0 :=
-    fun _ _ ↦ rfl
-  have heq : hilbertShift H * compactEmbed π (k + 1) M = compactEmbed π (k + 2) M' := by
+  obtain ⟨k, M, rfl⟩ := Set.mem_iUnion.mp hy
+  have heq : hilbertShift H * compactEmbed π (k + 1) M =
+      ∑ i : Fin (k + 1), ∑ j : Fin (k + 1), compactVal π (compactOfStabilization π
+        (CompactStabilization.single A (i.val + 1) j.val
+          (nonUnitalMatrixVal (k + 1) A M i j).snd)) := by
     change (hilbertShift H).comp (∑ i : Fin (k + 1), ∑ j : Fin (k + 1),
-        (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (k + 1) A M i j).snd).comp (coordEval H j.1))) =
-      ∑ i : Fin (k + 2), ∑ j : Fin (k + 2),
-        (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (k + 2) A M' i j).snd).comp (coordEval H j.1))
-    simp only [clm_comp_sum, ← ContinuousLinearMap.comp_assoc, hilbertShift_comp_coordIncl]
-    symm
-    let rowSh : Fin (k + 1) → (HilbertSeq H →L[ℂ] HilbertSeq H) := fun i ↦
-      ∑ j : Fin (k + 1), (coordIncl H (i.1 + 1)).comp
-        ((π (nonUnitalMatrixVal (k + 1) A M i j).snd).comp (coordEval H j.1))
-    have hrow : ∀ i : Fin (k + 2),
-        (∑ j : Fin (k + 2), (coordIncl H i.1).comp
-            ((π (nonUnitalMatrixVal (k + 2) A M' i j).snd).comp (coordEval H j.1))) =
-          if hi : 0 < i.1 then rowSh ⟨i.1 - 1, by omega⟩ else 0 := fun i ↦ by
-      by_cases hi : 0 < i.1
-      · simp only [hi, ↓reduceDIte]
-        have hsub : i.1 - 1 + 1 = i.1 := by omega
-        calc ∑ j : Fin (k + 2), (coordIncl H i.1).comp
-                ((π (nonUnitalMatrixVal (k + 2) A M' i j).snd).comp (coordEval H j.1))
-            = ∑ j ∈ Finset.univ.filter (fun j : Fin (k + 2) ↦ j.1 < k + 1),
-                (coordIncl H i.1).comp
-                  ((π (nonUnitalMatrixVal (k + 2) A M' i j).snd).comp (coordEval H j.1)) := by
-              symm
-              refine Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦ ?_
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-              simp only [hM'_apply, hi, hj, ↓reduceDIte, Unitization.snd_zero, map_zero,
-                ContinuousLinearMap.zero_comp, ContinuousLinearMap.comp_zero]
-          _ = rowSh ⟨i.1 - 1, by omega⟩ := by
-              refine Finset.sum_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩)
-                (fun _ _ ↦ Finset.mem_univ _)
-                (fun _ _ _ _ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
-                (fun j _ ↦ ⟨⟨j.1, by omega⟩,
-                  Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
-                (fun j hj ↦ by
-                  have hj' : j.1 < k + 1 := (Finset.mem_filter.mp hj).2
-                  simp only [hM'_apply, hi, hj', ↓reduceDIte, hsub])
-      · simp only [hi, ↓reduceDIte]
-        refine Finset.sum_eq_zero fun j _ ↦ ?_
-        simp only [hM'_apply, hi, ↓reduceDIte, Unitization.snd_zero, map_zero,
-          ContinuousLinearMap.zero_comp, ContinuousLinearMap.comp_zero]
-    trans ∑ i : Fin (k + 2), if hi : 0 < i.1 then rowSh ⟨i.1 - 1, by omega⟩ else 0
-    · exact Finset.sum_congr rfl fun i _ ↦ hrow i
-    calc ∑ i : Fin (k + 2), (if hi : 0 < i.1 then rowSh ⟨i.1 - 1, by omega⟩ else 0)
-        = ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 2) ↦ 0 < i.1),
-            (if hi : 0 < i.1 then rowSh ⟨i.1 - 1, by omega⟩ else 0) := by
-          symm
-          refine Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ ?_
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-          simp [hi]
-      _ = ∑ i : Fin (k + 1), rowSh i := by
-          refine Finset.sum_bij
-            (fun i hi ↦ ⟨i.1 - 1, by have := (Finset.mem_filter.mp hi).2; omega⟩)
-            (fun _ _ ↦ Finset.mem_univ _)
-            (fun i₁ hi₁ i₂ hi₂ h ↦ by
-              have h1 := (Finset.mem_filter.mp hi₁).2
-              have h2 := (Finset.mem_filter.mp hi₂).2
-              have hv : i₁.1 - 1 = i₂.1 - 1 := by simpa using congrArg Fin.val h
-              exact Fin.ext (by omega))
-            (fun i _ ↦ ⟨⟨i.1 + 1, by have := i.2; omega⟩,
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.succ_pos i.1⟩,
-              Fin.ext (by simp)⟩)
-            (fun i hi ↦ by
-              have hi' : 0 < i.1 := (Finset.mem_filter.mp hi).2
-              simp [hi'])
+        (coordIncl H i.val).comp
+          ((π (nonUnitalMatrixVal (k + 1) A M i j).snd).comp (coordEval H j.val))) = _
+    simp only [clm_comp_sum, ← ContinuousLinearMap.comp_assoc, hilbertShift_comp_coordIncl,
+      compactVal_compactOfStabilization_single]
   change hilbertShift H * compactEmbed π (k + 1) M ∈ compactSubalgebra π
   rw [heq]
-  exact NonUnitalStarSubalgebra.le_topologicalClosure _
-    (le_iSup (fun n ↦ (compactEmbed π (n + 1)).range) (k + 1) ⟨M', rfl⟩)
+  exact sum_mem fun i _ ↦ sum_mem fun j _ ↦ (compactOfStabilization π _).property
 
 /-- Left multiplication by the adjoint shift $S^*$ preserves $\mathcal{K}_\pi(A)$. -/
 theorem star_hilbertShift_mul_mem_compactSubalgebra {A : Type*} [NonUnitalCStarAlgebra A]
@@ -906,138 +975,26 @@ theorem star_hilbertShift_mul_mem_compactSubalgebra {A : Type*} [NonUnitalCStarA
       star (hilbertShift H) * y ∈ compactSubalgebra π} :=
     (isClosed_compactSubalgebra π).preimage (continuous_const.mul continuous_id)
   refine closure_minimal (fun y hy ↦ ?_) hclosed hx'
-  obtain ⟨k, hyk⟩ := Set.mem_iUnion.mp hy
-  obtain ⟨M, rfl⟩ := hyk
-  let M' : NonUnitalMatrix (k + 1) A :=
-    ⟨CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-        if hi : i.1 + 1 < k + 1 then
-          nonUnitalMatrixVal (k + 1) A M ⟨i.1 + 1, hi⟩ j else 0),
-      fun i j ↦ by
-        change unitizationFstHom A (if hi : i.1 + 1 < k + 1 then
-          nonUnitalMatrixVal (k + 1) A M ⟨i.1 + 1, hi⟩ j else 0) = 0
-        split_ifs with hi
-        · exact M.2 ⟨i.1 + 1, hi⟩ j
-        · exact map_zero _⟩
-  have hM'_apply : ∀ (i j : Fin (k + 1)),
-      nonUnitalMatrixVal (k + 1) A M' i j =
-        if hi : i.1 + 1 < k + 1 then
-          nonUnitalMatrixVal (k + 1) A M ⟨i.1 + 1, hi⟩ j else 0 :=
-    fun _ _ ↦ rfl
-  have heq : star (hilbertShift H) * compactEmbed π (k + 1) M = compactEmbed π (k + 1) M' := by
-    change (star (hilbertShift H)).comp (∑ i : Fin (k + 1), ∑ j : Fin (k + 1),
-        (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (k + 1) A M i j).snd).comp (coordEval H j.1))) =
-      ∑ i : Fin (k + 1), ∑ j : Fin (k + 1),
-        (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (k + 1) A M' i j).snd).comp (coordEval H j.1))
-    simp only [clm_comp_sum, ← ContinuousLinearMap.comp_assoc]
-    have hrowR : ∀ i : Fin (k + 1),
-        (∑ j : Fin (k + 1), (coordIncl H i.1).comp
-            ((π (nonUnitalMatrixVal (k + 1) A M' i j).snd).comp (coordEval H j.1))) =
-          if hi : i.1 + 1 < k + 1 then
-            ∑ j : Fin (k + 1), (coordIncl H i.1).comp
-              ((π (nonUnitalMatrixVal (k + 1) A M ⟨i.1 + 1, hi⟩ j).snd).comp (coordEval H j.1))
-          else 0 := fun i ↦ by
-      by_cases hi : i.1 + 1 < k + 1
-      · simp only [hi, ↓reduceDIte]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        simp only [hM'_apply, hi, ↓reduceDIte]
-      · simp only [hi, ↓reduceDIte]
-        refine Finset.sum_eq_zero fun j _ ↦ ?_
-        simp only [hM'_apply, hi, ↓reduceDIte, Unitization.snd_zero, map_zero,
-          ContinuousLinearMap.zero_comp, ContinuousLinearMap.comp_zero]
-    trans ∑ i : Fin (k + 1), if hi : i.1 + 1 < k + 1 then
-        ∑ j : Fin (k + 1), (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (k + 1) A M ⟨i.1 + 1, hi⟩ j).snd).comp (coordEval H j.1))
-      else 0
-    · calc ∑ i : Fin (k + 1), ∑ j : Fin (k + 1),
-              ((star (hilbertShift H)).comp (coordIncl H i.1)).comp
-                ((π (nonUnitalMatrixVal (k + 1) A M i j).snd).comp (coordEval H j.1))
-          = ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 1) ↦ 0 < i.1), ∑ j : Fin (k + 1),
-              ((star (hilbertShift H)).comp (coordIncl H i.1)).comp
-                ((π (nonUnitalMatrixVal (k + 1) A M i j).snd).comp (coordEval H j.1)) := by
-            symm
-            refine Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ ?_
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, Nat.le_zero] at hi
-            refine Finset.sum_eq_zero fun j _ ↦ ?_
-            rw [hi, star_hilbertShift_comp_coordIncl_zero, ContinuousLinearMap.zero_comp]
-        _ = ∑ i ∈ Finset.univ.filter (fun i : Fin (k + 1) ↦ i.1 + 1 < k + 1),
-              if hi : i.1 + 1 < k + 1 then
-                ∑ j : Fin (k + 1), (coordIncl H i.1).comp
-                  ((π (nonUnitalMatrixVal (k + 1) A M ⟨i.1 + 1, hi⟩ j).snd).comp
-                    (coordEval H j.1))
-              else 0 := by
-            refine Finset.sum_bij
-              (fun i hi ↦ ⟨i.1 - 1, by have := (Finset.mem_filter.mp hi).2; omega⟩)
-              (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-                dsimp only; have := i.2; have := (Finset.mem_filter.mp hi).2; omega⟩)
-              (fun i₁ hi₁ i₂ hi₂ h ↦ by
-                have h1 := (Finset.mem_filter.mp hi₁).2
-                have h2 := (Finset.mem_filter.mp hi₂).2
-                have hv : i₁.1 - 1 = i₂.1 - 1 := by simpa using congrArg Fin.val h
-                exact Fin.ext (by omega))
-              (fun i hi ↦ ⟨⟨i.1 + 1, (Finset.mem_filter.mp hi).2⟩,
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.succ_pos i.1⟩,
-                Fin.ext (by simp)⟩)
-              (fun i hi ↦ by
-                have hi0 : 0 < i.1 := (Finset.mem_filter.mp hi).2
-                have hlt : i.1 - 1 + 1 < k + 1 := by omega
-                have heq_i : i.1 - 1 + 1 = i.1 := by omega
-                simp only [hlt, ↓reduceDIte]
-                refine Finset.sum_congr rfl fun j _ ↦ ?_
-                have hfin : (⟨i.1 - 1 + 1, hlt⟩ : Fin (k + 1)) = i := Fin.ext heq_i
-                rw [hfin, ← heq_i, star_hilbertShift_comp_coordIncl_succ, heq_i])
-        _ = ∑ i : Fin (k + 1), if hi : i.1 + 1 < k + 1 then
-              ∑ j : Fin (k + 1), (coordIncl H i.1).comp
-                ((π (nonUnitalMatrixVal (k + 1) A M ⟨i.1 + 1, hi⟩ j).snd).comp
-                  (coordEval H j.1))
-            else 0 := by
-            refine Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ ?_
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-            simp [hi]
-    · exact (Finset.sum_congr rfl fun i _ ↦ hrowR i).symm
-  change star (hilbertShift H) * compactEmbed π (k + 1) M ∈ compactSubalgebra π
-  rw [heq]
-  exact NonUnitalStarSubalgebra.le_topologicalClosure _
-    (le_iSup (fun n ↦ (compactEmbed π (n + 1)).range) k ⟨M', rfl⟩)
+  obtain ⟨k, M, rfl⟩ := Set.mem_iUnion.mp hy
+  change (star (hilbertShift H)).comp (∑ i : Fin (k + 1), ∑ j : Fin (k + 1),
+      (coordIncl H i.val).comp ((π (nonUnitalMatrixVal (k + 1) A M i j).snd).comp
+        (coordEval H j.val))) ∈ compactSubalgebra π
+  simp only [clm_comp_sum, ← ContinuousLinearMap.comp_assoc]
+  refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_
+  cases hi : i.val with
+  | zero =>
+    rw [star_hilbertShift_comp_coordIncl_zero, ContinuousLinearMap.zero_comp]
+    exact zero_mem _
+  | succ m =>
+    rw [star_hilbertShift_comp_coordIncl_succ, ContinuousLinearMap.comp_assoc,
+      ← compactVal_compactOfStabilization_single]
+    exact (compactOfStabilization π _).property
 
 end CompactStabAlg
 
 /-! ### Section 2: Isometry Conjugation Invariance on `NK0` and `NK1` -/
 
 section IsometryAd
-
-private lemma continuous_sum_finset {ι X : Type*} [TopologicalSpace X]
-    (s : Finset ι) (g : ι → X → ℝ) (hg : ∀ i ∈ s, Continuous (g i)) :
-    Continuous (fun x ↦ ∑ i ∈ s, g i x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | insert a s ha ih =>
-    have h1 : Continuous (fun x ↦ g a x) := hg a (Finset.mem_insert_self a s)
-    have h2 : Continuous (fun x ↦ ∑ i ∈ s, g i x) :=
-      ih fun i hi ↦ hg i (Finset.mem_insert_of_mem hi)
-    exact (h1.add h2).congr fun x ↦ by simp [Finset.sum_insert ha]
-
-private lemma continuous_cstarMatrix_ofMatrix {N : ℕ} {R : Type*}
-    [NonUnitalCStarAlgebra R] [PartialOrder R] [StarOrderedRing R]
-    {X : Type*} [TopologicalSpace X] {f : X → Fin N → Fin N → R}
-    (hf : ∀ i j, Continuous (fun x ↦ f x i j)) :
-    Continuous (fun x ↦ CStarMatrix.ofMatrix (Matrix.of (f x))) := by
-  rw [continuous_iff_continuousAt]
-  intro x₀
-  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-  have hcont : Continuous (fun x ↦ ∑ i : Fin N, ∑ j : Fin N, ‖f x i j - f x₀ i j‖) :=
-    continuous_sum_finset Finset.univ _ fun i _ ↦
-      continuous_sum_finset Finset.univ _ fun j _ ↦
-        ((hf i j).sub continuous_const).norm
-  have hsum : Filter.Tendsto (fun x ↦ ∑ i : Fin N, ∑ j : Fin N, ‖f x i j - f x₀ i j‖)
-      (𝓝 x₀) (𝓝 0) := by
-    simpa using (hcont.continuousAt (x := x₀)).tendsto
-  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun x ↦ ?_) hsum
-  refine (cstarMatrix_norm_le_sum _).trans (le_of_eq ?_)
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [CStarMatrix.sub_apply]; rfl
 
 /-- The 3-component column homotopy $v(t) = (c^2 + s^2 S,\; c s (S^* - 1),\; c s (1 - S S^*))$
 associated with an isometry $S \in D$ ($S^* S = 1$), where $c = \cos(\frac{\pi}{2} t)$ and
@@ -1264,11 +1221,11 @@ private lemma continuous_isometryMatrixHomotopy {D B : Type*}
   have hc : Continuous (fun t : unitInterval ↦
       ((Real.cos (Real.pi / 2 * (t : ℝ)) : ℝ) : ℂ)) :=
     Complex.continuous_ofReal.comp
-      (Real.continuous_cos.comp (continuous_const.mul continuous_subtype_val))
+      (Real.continuous_cos.comp (continuous_const.mul continuous_subtypeVal))
   have hs : Continuous (fun t : unitInterval ↦
       ((Real.sin (Real.pi / 2 * (t : ℝ)) : ℝ) : ℂ)) :=
     Complex.continuous_ofReal.comp
-      (Real.continuous_sin.comp (continuous_const.mul continuous_subtype_val))
+      (Real.continuous_sin.comp (continuous_const.mul continuous_subtypeVal))
   have hLcont : Continuous (fun x : B ↦ Classical.choose (hSB x)) := by
     have hlin : ∀ x y : B,
         ‖Classical.choose (hSB x) - Classical.choose (hSB y)‖ ≤
@@ -1294,7 +1251,8 @@ private lemma continuous_isometryMatrixHomotopy {D B : Type*}
   have hRSstar_cont : Continuous (fun x : B ↦ star (Classical.choose (hSB (star x)))) :=
     continuous_star.comp (hLcont.comp continuous_star)
   refine continuous_induced_rng.mpr ?_
-  refine continuous_cstarMatrix_ofMatrix (R := Unitization ℂ B) fun i j ↦ ?_
+  refine CStarMatrix.uniformEmbedding_ofMatrix.isEmbedding.continuous.comp
+    (continuous_pi fun i ↦ continuous_pi fun j ↦ ?_)
   refine Unitization.continuous_inr.comp ?_
   have hLv_cont : Continuous (fun t : unitInterval ↦
       let c : ℂ := ((Real.cos (Real.pi / 2 * (t : ℝ)) : ℝ) : ℂ)
@@ -1323,6 +1281,9 @@ private lemma isometryMatrixHomotopy_zero {D B : Type*}
     (CStarMatrix.ext fun i j ↦ ?_)
   have hv0 : ∀ k : Fin 3, isometryHomotopyVec S 0 k = if k = 0 then 1 else 0 := fun k ↦ by
     fin_cases k <;> simp [isometryHomotopyVec]
+  change nonUnitalMatrixVal 3 B (isometryMatrixHomotopy ι hι S hS hSB hSstarB 0 b) i j =
+    nonUnitalMatrixVal 3 B (nonUnitalMatrixTopLeft 3 B b) i j
+  rw [nonUnitalMatrixVal_nonUnitalMatrixTopLeft]
   change (Unitization.inr (isometryEntry ι S hSB hSstarB 0 i j b) : Unitization ℂ B) =
     if i = 0 ∧ j = 0 then Unitization.inr b else 0
   have heq : ι (isometryEntry ι S hSB hSstarB 0 i j b) =
@@ -1349,6 +1310,9 @@ private lemma isometryMatrixHomotopy_one {D B : Type*}
     (CStarMatrix.ext fun i j ↦ ?_)
   have hv1 : ∀ k : Fin 3, isometryHomotopyVec S 1 k = if k = 0 then S else 0 := fun k ↦ by
     fin_cases k <;> simp [isometryHomotopyVec, Real.cos_pi_div_two, Real.sin_pi_div_two]
+  change nonUnitalMatrixVal 3 B (isometryMatrixHomotopy ι hι S hS hSB hSstarB 1 b) i j =
+    nonUnitalMatrixVal 3 B (nonUnitalMatrixTopLeft 3 B (ψ b)) i j
+  rw [nonUnitalMatrixVal_nonUnitalMatrixTopLeft]
   change (Unitization.inr (isometryEntry ι S hSB hSstarB 1 i j b) : Unitization ℂ B) =
     if i = 0 ∧ j = 0 then Unitization.inr (ψ b) else 0
   have heq : ι (isometryEntry ι S hSB hSstarB 1 i j b) =
@@ -1401,13 +1365,13 @@ theorem nk1_map_eq_id_of_isometry_ad {D B : Type*}
   exact (DFunLike.congr_fun hhom x).symm
 
 /-- Shift conjugation endomorphism $x \mapsto S x S^*$ on $\mathcal{K}_\pi(A)$. -/
-noncomputable def compactShiftAd {H A : Type*}
+@[expose] noncomputable def compactShiftAd {H A : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     [NonUnitalCStarAlgebra A] (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
     CompactStabAlg π →⋆ₙₐ[ℂ] CompactStabAlg π where
   toFun x := compactMk π (hilbertShift H * compactVal π x * star (hilbertShift H)) (by
     have h1 : hilbertShift H * star (compactVal π x) ∈ compactSubalgebra π :=
-      hilbertShift_mul_mem_compactSubalgebra π (star_mem x.2)
+      hilbertShift_mul_mem_compactSubalgebra π (star_mem x.property)
     have h2 : compactVal π x * star (hilbertShift H) ∈ compactSubalgebra π := by
       simpa [star_mul, star_star] using star_mem h1
     rw [mul_assoc]
@@ -1448,9 +1412,9 @@ theorem nk0_compactShiftAd_eq_id {H A : Type*}
   nk0_map_eq_id_of_isometry_ad (compactVal π) (compactVal_injective π) (hilbertShift H)
     (star_hilbertShift_mul_self H)
     (fun x ↦ ⟨compactMk π (hilbertShift H * compactVal π x)
-      (hilbertShift_mul_mem_compactSubalgebra π x.2), rfl⟩)
+      (hilbertShift_mul_mem_compactSubalgebra π x.property), rfl⟩)
     (fun x ↦ ⟨compactMk π (star (hilbertShift H) * compactVal π x)
-      (star_hilbertShift_mul_mem_compactSubalgebra π x.2), rfl⟩)
+      (star_hilbertShift_mul_mem_compactSubalgebra π x.property), rfl⟩)
     (compactShiftAd π) (fun _ ↦ rfl)
 
 /-- Shift conjugation $x \mapsto S x S^*$ induces the identity on `NK1 (CompactStabAlg π)`. -/
@@ -1461,9 +1425,9 @@ theorem nk1_compactShiftAd_eq_id {H A : Type*}
   nk1_map_eq_id_of_isometry_ad (compactVal π) (compactVal_injective π) (hilbertShift H)
     (star_hilbertShift_mul_self H)
     (fun x ↦ ⟨compactMk π (hilbertShift H * compactVal π x)
-      (hilbertShift_mul_mem_compactSubalgebra π x.2), rfl⟩)
+      (hilbertShift_mul_mem_compactSubalgebra π x.property), rfl⟩)
     (fun x ↦ ⟨compactMk π (star (hilbertShift H) * compactVal π x)
-      (star_hilbertShift_mul_mem_compactSubalgebra π x.2), rfl⟩)
+      (star_hilbertShift_mul_mem_compactSubalgebra π x.property), rfl⟩)
     (compactShiftAd π) (fun _ ↦ rfl)
 
 end IsometryAd

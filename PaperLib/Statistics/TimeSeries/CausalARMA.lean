@@ -5,7 +5,8 @@ public import PaperLib.Statistics.TimeSeries.ARMAFilter
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Causal Autoregressive Polynomials, Exponential Transfer Decay, and Yule–Walker Equations
@@ -49,6 +50,11 @@ autoregressive-moving-average processes driven by weak white noise:
   `ProbabilityTheory.IsCausalARPoly.sigmaSq_eq_sub_lag_one_autocovariance`.
 - `ProbabilityTheory.exists_nontrivial_causalAR1_poly_witness`,
   `ProbabilityTheory.not_isCausalARPoly_unitRoot`.
+
+## References
+
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,11 +121,11 @@ theorem isCausalARPoly_one_sub_C_mul_X {a : ℝ} (ha : |a| < 1) :
 /-- Autoregressive characteristic polynomial
 $\Phi(X) = 1 - \sum_{j=0}^{p-1} \phi_j X^{j+1} \in \mathbb{R}[X]$ of order $p$. -/
 @[expose] noncomputable def arCharPoly {p : ℕ} (ϕ : Fin p → ℝ) : Polynomial ℝ :=
-  1 - ∑ j : Fin p, Polynomial.C (ϕ j) * Polynomial.X ^ (j.1 + 1)
+  1 - ∑ j : Fin p, Polynomial.C (ϕ j) * Polynomial.X ^ (j.val + 1)
 
 /-- Defining expansion of `ProbabilityTheory.arCharPoly`. -/
 lemma arCharPoly_def {p : ℕ} (ϕ : Fin p → ℝ) :
-    arCharPoly ϕ = 1 - ∑ j : Fin p, Polynomial.C (ϕ j) * Polynomial.X ^ (j.1 + 1) :=
+    arCharPoly ϕ = 1 - ∑ j : Fin p, Polynomial.C (ϕ j) * Polynomial.X ^ (j.val + 1) :=
   rfl
 
 private lemma coeff_finsetSum_poly {ι : Type*} (s : Finset ι) (f : ι → Polynomial ℝ) (n : ℕ) :
@@ -135,16 +141,16 @@ lemma coeff_arCharPoly_zero {p : ℕ} (ϕ : Fin p → ℝ) :
     (arCharPoly ϕ).coeff 0 = 1 := by
   simp [arCharPoly_def]
 
-/-- The `(j.1 + 1)`-th coefficient of `arCharPoly ϕ` equals `-ϕ j`. -/
+/-- The `(j.val + 1)`-th coefficient of `arCharPoly ϕ` equals `-ϕ j`. -/
 @[simp, grind =]
 lemma coeff_arCharPoly_succ {p : ℕ} (ϕ : Fin p → ℝ) (j : Fin p) :
-    (arCharPoly ϕ).coeff (j.1 + 1) = -ϕ j := by
+    (arCharPoly ϕ).coeff (j.val + 1) = -ϕ j := by
   rw [arCharPoly_def, Polynomial.coeff_sub, Polynomial.coeff_one,
     ite_eq_right_iff.mpr (fun h ↦ by omega), zero_sub, coeff_finsetSum_poly,
     Finset.sum_eq_single j]
   · simp
   · intro i _ hij
-    have hne : j.1 + 1 ≠ i.1 + 1 := fun h ↦ hij (Fin.ext (by omega))
+    have hne : j.val + 1 ≠ i.val + 1 := fun h ↦ hij (Fin.ext (by omega))
     rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
       ite_eq_right_iff.mpr (fun h ↦ absurd h hne), mul_zero]
   · intro hj
@@ -159,14 +165,14 @@ lemma coeff_arCharPoly_of_gt {p : ℕ} (ϕ : Fin p → ℝ) {k : ℕ} (hk : p < 
     Finset.sum_eq_zero, neg_zero]
   intro j _
   have hj := j.isLt
-  simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, show k ≠ j.1 + 1 by omega]
+  simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, show k ≠ j.val + 1 by omega]
 
 /-- Applying `polyLagFilter (arCharPoly ϕ)` subtracts the weighted lagged values from `x n`. -/
 @[simp]
 theorem polyLagFilter_arCharPoly {E : Type*} [AddCommGroup E] [Module ℝ E]
     {p : ℕ} (ϕ : Fin p → ℝ) (x : ℤ → E) (n : ℤ) :
     polyLagFilter (arCharPoly ϕ) x n =
-      x n - ∑ j : Fin p, ϕ j • x (n - ((j.1 + 1 : ℕ) : ℤ)) := by
+      x n - ∑ j : Fin p, ϕ j • x (n - ((j.val + 1 : ℕ) : ℤ)) := by
   have hsub : (arCharPoly ϕ).support ⊆ Finset.range (p + 1) := by
     intro k hk
     rw [Finset.mem_range]
@@ -180,7 +186,7 @@ theorem polyLagFilter_arCharPoly {E : Type*} [AddCommGroup E] [Module ℝ E]
     (fun k hk ↦ ⟨k, Finset.mem_range.mp hk⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ hab ↦ congrArg Fin.val hab)
-    (fun j _ ↦ ⟨j.1, Finset.mem_range.mpr j.isLt, Fin.ext rfl⟩)
+    (fun j _ ↦ ⟨j.val, Finset.mem_range.mpr j.isLt, Fin.ext rfl⟩)
     (fun k hk ↦ ?_)
   rw [coeff_arCharPoly_succ ϕ ⟨k, Finset.mem_range.mp hk⟩, neg_smul]
 
@@ -894,7 +900,7 @@ theorem IsCausalARPoly.ar_recursion_ae {p : ℕ} {ϕ : Fin p → ℝ}
       causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z t ω =
         (∑ j : Fin p,
             ϕ j * causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
-              (t - ((j.1 + 1 : ℕ) : ℤ)) ω) + Z t ω := by
+              (t - ((j.val + 1 : ℕ) : ℤ)) ω) + Z t ω := by
   have hsum : ∀ k ∈ (arCharPoly ϕ).support, ∀ᵐ ω ∂μ,
       Summable (fun j : ℕ ↦
         armaTransferCoeff (arCharPoly ϕ) 1 j * Z (t - (k : ℤ) - (j : ℤ)) ω) := fun k _ ↦
@@ -911,26 +917,26 @@ theorem IsCausalARPoly.yuleWalker_autocovariance {p : ℕ} {ϕ : Fin p → ℝ}
     (hZ : IsWhiteNoise Z σSq μ) {h : ℕ} (hh1 : 1 ≤ h) (_hhp : h ≤ p) :
     let ε := causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
     autocovariance ε μ (h : ℤ) =
-      ∑ j : Fin p, ϕ j * autocovariance ε μ ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) := by
+      ∑ j : Fin p, ϕ j * autocovariance ε μ ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ)) := by
   intro ε
   have hψ : Summable (fun k : ℕ ↦ |armaTransferCoeff (arCharPoly ϕ) 1 k|) :=
     hϕ.summable_abs_armaTransferCoeff 1
   have hε : IsWeaklyStationary ε μ := hZ.isWeaklyStationary_causalLinearProcess hψ
   have hrec : ε (h : ℤ) =ᵐ[μ]
-      (∑ j : Fin p, fun ω ↦ ϕ j * ε ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) ω) + Z (h : ℤ) := by
+      (∑ j : Fin p, fun ω ↦ ϕ j * ε ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ)) ω) + Z (h : ℤ) := by
     filter_upwards [hϕ.ar_recursion_ae hZ (h : ℤ)] with ω hω
     simpa [ε] using hω
   have hsum_mem :
-      MemLp (∑ j : Fin p, fun ω ↦ ϕ j * ε ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) ω) 2 μ :=
+      MemLp (∑ j : Fin p, fun ω ↦ ϕ j * ε ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ)) ω) 2 μ :=
     memLp_finsetSum' Finset.univ fun j _ ↦
-      (hε.memLp ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ))).const_mul (ϕ j)
+      (hε.memLp ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ))).const_mul (ϕ j)
   rw [autocovariance_apply, TauCeti.covariance_congr_ae hrec EventuallyEq.rfl,
     covariance_add_left hsum_mem (hZ.memLp (h : ℤ)) (hε.memLp 0),
     covariance_finsetSum_left_causal Finset.univ (fun j _ ↦
-      (hε.memLp ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ))).const_mul (ϕ j)) (hε.memLp 0),
+      (hε.memLp ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ))).const_mul (ϕ j)) (hε.memLp 0),
     hZ.cov_causalLinearProcess_eq_zero_of_lt hψ (by omega : (0 : ℤ) < (h : ℤ)), add_zero]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [covariance_const_mul_left, hε.cov_eq_autocovariance ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) 0,
+  rw [covariance_const_mul_left, hε.cov_eq_autocovariance ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ)) 0,
     sub_zero]
 
 /-- Almost-sure $\mathrm{ARMA}(p, 1)$ recursion
@@ -943,23 +949,23 @@ theorem IsCausalARPoly.sub_lag_one_recursion_ae {p : ℕ} {ϕ : Fin p → ℝ}
     let d : ℤ → Ω → ℝ := fun u ω ↦ ε u ω - ε (u - 1) ω
     ∀ᵐ ω ∂μ,
       d t ω =
-        (∑ j : Fin p, ϕ j * d (t - ((j.1 + 1 : ℕ) : ℤ)) ω) + (Z t ω - Z (t - 1) ω) := by
+        (∑ j : Fin p, ϕ j * d (t - ((j.val + 1 : ℕ) : ℤ)) ω) + (Z t ω - Z (t - 1) ω) := by
   intro ε d
   filter_upwards [hϕ.ar_recursion_ae hZ t, hϕ.ar_recursion_ae hZ (t - 1)] with ω h1 h2
   dsimp only [d, ε]; rw [h1, h2]
   have hsub_sum :
       (∑ j : Fin p, ϕ j * causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
-        (t - ((j.1 + 1 : ℕ) : ℤ)) ω) -
+        (t - ((j.val + 1 : ℕ) : ℤ)) ω) -
       (∑ j : Fin p, ϕ j * causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
-        (t - 1 - ((j.1 + 1 : ℕ) : ℤ)) ω) =
+        (t - 1 - ((j.val + 1 : ℕ) : ℤ)) ω) =
       ∑ j : Fin p, ϕ j *
         (causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
-          (t - ((j.1 + 1 : ℕ) : ℤ)) ω -
+          (t - ((j.val + 1 : ℕ) : ℤ)) ω -
         causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
-          (t - ((j.1 + 1 : ℕ) : ℤ) - 1) ω) := by
+          (t - ((j.val + 1 : ℕ) : ℤ) - 1) ω) := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hidx : t - 1 - ((j.1 + 1 : ℕ) : ℤ) = t - ((j.1 + 1 : ℕ) : ℤ) - 1 := by ring
+    have hidx : t - 1 - ((j.val + 1 : ℕ) : ℤ) = t - ((j.val + 1 : ℕ) : ℤ) - 1 := by ring
     rw [hidx]; ring
   linarith
 
@@ -998,7 +1004,7 @@ theorem IsCausalARPoly.yuleWalker_sub_lag_one {p : ℕ} {ϕ : Fin p → ℝ}
     let ε := causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
     let d : ℤ → Ω → ℝ := fun u ω ↦ ε u ω - ε (u - 1) ω
     autocovariance d μ (h : ℤ) =
-      ∑ j : Fin p, ϕ j * autocovariance d μ ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) := by
+      ∑ j : Fin p, ϕ j * autocovariance d μ ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ)) := by
   intro ε d
   have hψ : Summable (fun k : ℕ ↦ |armaTransferCoeff (arCharPoly ϕ) 1 k|) :=
     hϕ.summable_abs_armaTransferCoeff 1
@@ -1006,14 +1012,14 @@ theorem IsCausalARPoly.yuleWalker_sub_lag_one {p : ℕ} {ϕ : Fin p → ℝ}
   have hd_eq : ∀ u : ℤ, d u = ε u - ε (u - 1) := fun _ ↦ rfl
   have hd : IsWeaklyStationary d μ := isWeaklyStationary_sub_lag_one hε
   have hrec : d (h : ℤ) =ᵐ[μ]
-      (∑ j : Fin p, fun ω ↦ ϕ j * d ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) ω) +
+      (∑ j : Fin p, fun ω ↦ ϕ j * d ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ)) ω) +
         (Z (h : ℤ) - Z ((h : ℤ) - 1)) := by
     filter_upwards [hϕ.sub_lag_one_recursion_ae hZ (h : ℤ)] with ω hω
     simpa [d, ε] using hω
   have hsum_mem :
-      MemLp (∑ j : Fin p, fun ω ↦ ϕ j * d ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) ω) 2 μ :=
+      MemLp (∑ j : Fin p, fun ω ↦ ϕ j * d ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ)) ω) 2 μ :=
     memLp_finsetSum' Finset.univ fun j _ ↦
-      (hd.memLp ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ))).const_mul (ϕ j)
+      (hd.memLp ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ))).const_mul (ϕ j)
   have horth_Z : ∀ u : ℤ, 1 ≤ u → cov[Z u, d 0; μ] = 0 := fun u hu ↦ by
     rw [hd_eq 0, covariance_sub_right (hZ.memLp u) (hε.memLp 0) (hε.memLp (0 - 1)),
       hZ.cov_causalLinearProcess_eq_zero_of_lt hψ (by omega : (0 : ℤ) < u),
@@ -1021,11 +1027,11 @@ theorem IsCausalARPoly.yuleWalker_sub_lag_one {p : ℕ} {ϕ : Fin p → ℝ}
   rw [autocovariance_apply, TauCeti.covariance_congr_ae hrec EventuallyEq.rfl,
     covariance_add_left hsum_mem ((hZ.memLp (h : ℤ)).sub (hZ.memLp ((h : ℤ) - 1))) (hd.memLp 0),
     covariance_finsetSum_left_causal Finset.univ (fun j _ ↦
-      (hd.memLp ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ))).const_mul (ϕ j)) (hd.memLp 0),
+      (hd.memLp ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ))).const_mul (ϕ j)) (hd.memLp 0),
     covariance_sub_left (hZ.memLp (h : ℤ)) (hZ.memLp ((h : ℤ) - 1)) (hd.memLp 0),
     horth_Z (h : ℤ) (by omega), horth_Z ((h : ℤ) - 1) (by omega), sub_self, add_zero]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [covariance_const_mul_left, hd.cov_eq_autocovariance ((h : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) 0,
+  rw [covariance_const_mul_left, hd.cov_eq_autocovariance ((h : ℤ) - ((j.val + 1 : ℕ) : ℤ)) 0,
     sub_zero]
 
 /-- Innovation-variance recovery identity
@@ -1036,7 +1042,7 @@ theorem IsCausalARPoly.sigmaSq_eq_sub_lag_one_autocovariance {p : ℕ} {ϕ : Fin
     (hZ : IsWhiteNoise Z σSq μ) :
     let ε := causalLinearProcess (armaTransferCoeff (arCharPoly ϕ) 1) Z
     let d : ℤ → Ω → ℝ := fun u ω ↦ ε u ω - ε (u - 1) ω
-    σSq = (∑ j : Fin p, ϕ j * autocovariance d μ (j.1 : ℤ)) - autocovariance d μ 1 := by
+    σSq = (∑ j : Fin p, ϕ j * autocovariance d μ (j.val : ℤ)) - autocovariance d μ 1 := by
   intro ε d
   have hψ : Summable (fun k : ℕ ↦ |armaTransferCoeff (arCharPoly ϕ) 1 k|) :=
     hϕ.summable_abs_armaTransferCoeff 1
@@ -1044,13 +1050,13 @@ theorem IsCausalARPoly.sigmaSq_eq_sub_lag_one_autocovariance {p : ℕ} {ϕ : Fin
   have hd_eq : ∀ u : ℤ, d u = ε u - ε (u - 1) := fun _ ↦ rfl
   have hd : IsWeaklyStationary d μ := isWeaklyStationary_sub_lag_one hε
   have hrec : d 1 =ᵐ[μ]
-      (∑ j : Fin p, fun ω ↦ ϕ j * d ((1 : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) ω) + (Z 1 - Z 0) := by
+      (∑ j : Fin p, fun ω ↦ ϕ j * d ((1 : ℤ) - ((j.val + 1 : ℕ) : ℤ)) ω) + (Z 1 - Z 0) := by
     filter_upwards [hϕ.sub_lag_one_recursion_ae hZ 1] with ω hω
     simpa [d, ε] using hω
   have hsum_mem :
-      MemLp (∑ j : Fin p, fun ω ↦ ϕ j * d ((1 : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) ω) 2 μ :=
+      MemLp (∑ j : Fin p, fun ω ↦ ϕ j * d ((1 : ℤ) - ((j.val + 1 : ℕ) : ℤ)) ω) 2 μ :=
     memLp_finsetSum' Finset.univ fun j _ ↦
-      (hd.memLp ((1 : ℤ) - ((j.1 + 1 : ℕ) : ℤ))).const_mul (ϕ j)
+      (hd.memLp ((1 : ℤ) - ((j.val + 1 : ℕ) : ℤ))).const_mul (ϕ j)
   have hZ1_d0 : cov[Z 1, d 0; μ] = 0 := by
     rw [hd_eq 0, covariance_sub_right (hZ.memLp 1) (hε.memLp 0) (hε.memLp (0 - 1)),
       hZ.cov_causalLinearProcess_eq_zero_of_lt hψ (by omega : (0 : ℤ) < 1),
@@ -1081,17 +1087,17 @@ theorem IsCausalARPoly.sigmaSq_eq_sub_lag_one_autocovariance {p : ℕ} {ϕ : Fin
     rw [hd_eq 0, covariance_sub_right (hZ.memLp 0) (hε.memLp 0) (hε.memLp (0 - 1)), hZ0_e0,
       hZ.cov_causalLinearProcess_eq_zero_of_lt hψ (by omega : (0 : ℤ) - 1 < 0), sub_zero]
   have hg1 : autocovariance d μ 1 =
-      (∑ j : Fin p, ϕ j * autocovariance d μ (j.1 : ℤ)) - σSq := by
+      (∑ j : Fin p, ϕ j * autocovariance d μ (j.val : ℤ)) - σSq := by
     rw [autocovariance_apply, TauCeti.covariance_congr_ae hrec EventuallyEq.rfl,
       covariance_add_left hsum_mem ((hZ.memLp 1).sub (hZ.memLp 0)) (hd.memLp 0),
       covariance_finsetSum_left_causal Finset.univ (fun j _ ↦
-        (hd.memLp ((1 : ℤ) - ((j.1 + 1 : ℕ) : ℤ))).const_mul (ϕ j)) (hd.memLp 0),
+        (hd.memLp ((1 : ℤ) - ((j.val + 1 : ℕ) : ℤ))).const_mul (ϕ j)) (hd.memLp 0),
       covariance_sub_left (hZ.memLp 1) (hZ.memLp 0) (hd.memLp 0), hZ1_d0, hZ0_d0, zero_sub]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [covariance_const_mul_left, hd.cov_eq_autocovariance ((1 : ℤ) - ((j.1 + 1 : ℕ) : ℤ)) 0,
-      sub_zero, show (1 : ℤ) - ((j.1 + 1 : ℕ) : ℤ) = -(j.1 : ℤ) by omega,
-      hd.autocovariance_neg (j.1 : ℤ)]
+    rw [covariance_const_mul_left, hd.cov_eq_autocovariance ((1 : ℤ) - ((j.val + 1 : ℕ) : ℤ)) 0,
+      sub_zero, show (1 : ℤ) - ((j.val + 1 : ℕ) : ℤ) = -(j.val : ℤ) by omega,
+      hd.autocovariance_neg (j.val : ℤ)]
   linarith
 
 end CausalLinearAutocovariance

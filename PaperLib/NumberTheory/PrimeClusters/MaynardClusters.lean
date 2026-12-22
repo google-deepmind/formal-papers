@@ -45,6 +45,11 @@ Theorem 3.1) as the canonical missing-pillar megatheorem `Int.maynard_dense_clus
 * `Int.maynard_dense_clusters_int`,
   `Int.maynard_dense_clusters_of_coprime`,
   `Int.maynard_dense_clusters_of_coprime_int`
+
+## References
+
+* Yong-Gao Chen, Yuchen Ding, *Quantitative results of the Romanov type representation
+  functions*, arXiv:2204.12287 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

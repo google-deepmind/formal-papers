@@ -44,6 +44,11 @@ Kowalski–Słomczyńska Lemma 1.7
   `ComplPseudocomplementedLattice.PPMorphism.exists_surjective_of_injective_dualHom`,
   `ComplPseudocomplementedLattice.PPMorphism.exists_surjective_sigma_of_injective`,
   `ComplPseudocomplementedLattice.PPMorphism.exists_surjective_sigma_of_embedding`
+
+## References
+
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

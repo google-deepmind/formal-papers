@@ -188,9 +188,10 @@ theorem isAsplundSpace_of_hilbert {H : Type*} [NormedAddCommGroup H]
   let Z : Submodule ℝ H := Y.topologicalClosure
   have : CompleteSpace Z := Y.isClosed_topologicalClosure.completeSpace_coe
   let embL : Y →L[ℝ] Z :=
-    { toLinearMap := ⟨⟨fun y ↦ ⟨y.1, Submodule.le_topologicalClosure Y y.2⟩, fun _ _ ↦ rfl⟩,
+    { toLinearMap :=
+      ⟨⟨fun y ↦ ⟨y.val, Submodule.le_topologicalClosure Y y.property⟩, fun _ _ ↦ rfl⟩,
         fun _ _ ↦ rfl⟩
-      cont := Continuous.subtype_mk continuous_subtype_val _ }
+      cont := Continuous.subtype_mk continuous_subtypeVal _ }
   have hZ_sep : TopologicalSpace.SeparableSpace Z :=
     (Metric.denseRange_iff.mpr fun ⟨z, hz⟩ ε hε ↦ by
       obtain ⟨y, hyY, hy_dist⟩ := Metric.mem_closure_iff.mp hz ε hε
@@ -272,27 +273,27 @@ private lemma exists_subseq_of_not_hasCantorSplit {ξ : ℕ → StrongDual ℝ X
     refine ⟨M, hMM₀, hMinf, fun y hy r ⟨M₁, hM₁, M₂, hM₂, h1inf, h2inf, h1, h2⟩ ↦ ?_⟩
     obtain ⟨j, hjM₂, hjlt⟩ := hM y hy r M₁ hM₁ M₂ hM₂ h1inf h2inf h1; linarith [h2 j hjM₂]
   let Mseq : ℕ → { s : Set ℕ // s.Infinite } := Nat.rec ⟨Set.univ, Set.infinite_univ⟩
-    fun k s ↦ ⟨(hstep k s.1 s.2).choose, (hstep k s.1 s.2).choose_spec.2.1⟩
-  have hManti : ∀ {a b}, a ≤ b → (Mseq b).1 ⊆ (Mseq a).1 := by
+    fun k s ↦ ⟨(hstep k s.val s.property).choose, (hstep k s.val s.property).choose_spec.2.1⟩
+  have hManti : ∀ {a b}, a ≤ b → (Mseq b).val ⊆ (Mseq a).val := by
     intro a b hab; induction hab with
     | refl => exact Subset.rfl
-    | step _ ih => exact (hstep _ (Mseq _).1 (Mseq _).2).choose_spec.1.trans ih
-  let φ : ℕ → ℕ := Nat.rec (Mseq 0).2.nonempty.some fun k prev ↦
-    ((Mseq (k + 1)).2.exists_gt prev).choose
-  have hφ_mem : ∀ k, φ k ∈ (Mseq k).1 := fun k ↦ by
+    | step _ ih => exact (hstep _ (Mseq _).val (Mseq _).property).choose_spec.1.trans ih
+  let φ : ℕ → ℕ := Nat.rec (Mseq 0).property.nonempty.some fun k prev ↦
+    ((Mseq (k + 1)).property.exists_gt prev).choose
+  have hφ_mem : ∀ k, φ k ∈ (Mseq k).val := fun k ↦ by
     cases k with
-    | zero => exact (Mseq 0).2.nonempty.some_mem
-    | succ k => exact ((Mseq (k + 1)).2.exists_gt (φ k)).choose_spec.1
+    | zero => exact (Mseq 0).property.nonempty.some_mem
+    | succ k => exact ((Mseq (k + 1)).property.exists_gt (φ k)).choose_spec.1
   have hφ_strict : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦
-    ((Mseq (k + 1)).2.exists_gt (φ k)).choose_spec.2
+    ((Mseq (k + 1)).property.exists_gt (φ k)).choose_spec.2
   have hcauchy_ball : ∀ y ∈ Metric.closedBall (0 : X) 1,
       CauchySeq (fun n ↦ ξ (φ n) y) := fun y hy ↦ by
     rw [Metric.cauchySeq_iff]; intro ε hε; obtain ⟨k, hk⟩ := exists_nat_gt (2 / ε)
     have h2δ : 2 * (1 / ((k : ℝ) + 1)) < ε := by
       rw [mul_one_div, div_lt_iff₀ (by positivity : (0 : ℝ) < (k : ℝ) + 1)]
       linarith [(div_lt_iff₀ hε).mp (by linarith : 2 / ε < (k : ℝ) + 1)]
-    obtain ⟨N, hN⟩ := exists_nat_osc_le_of_not_split hξ (by positivity) (Mseq (k + 1)).2
-      (hstep k (Mseq k).1 (Mseq k).2).choose_spec.2.2 hy
+    obtain ⟨N, hN⟩ := exists_nat_osc_le_of_not_split hξ (by positivity) (Mseq (k + 1)).property
+      (hstep k (Mseq k).val (Mseq k).property).choose_spec.2.2 hy
     refine ⟨max (k + 1) N, fun m hm n hn ↦ lt_of_le_of_lt ?_ h2δ⟩
     simpa [Real.dist_eq] using hN (φ m) (hManti (le_of_max_le_left hm) (hφ_mem m)) (φ n)
       (hManti (le_of_max_le_left hn) (hφ_mem n))
@@ -314,7 +315,7 @@ private lemma exists_subseq_of_not_hasCantorSplit {ξ : ℕ → StrongDual ℝ X
         tendsto_nhds_unique (hL (c • x)) (by simpa [map_smul] using (hL x).const_mul c) } 1
     fun x ↦ le_of_tendsto (hL x).norm (Eventually.of_forall fun n ↦
       (ξ (φ n)).le_opNorm x |>.trans (mul_le_mul_of_nonneg_right (hξ (φ n)) (norm_nonneg x)))
-  exact ⟨φ, xStar, hφ_strict, tendsto_iff_forall_eval_tendsto_topDualPairing.mpr hL⟩
+  exact ⟨φ, xStar, hφ_strict, WeakDual.tendsto_iff_forall_eval_tendsto.mpr hL⟩
 
 /-- Weak-$*$ sequential compactness of norm-bounded sequences in the dual of an Asplund space. -/
 theorem exists_subseq_tendsto_weakDual_of_isAsplundSpace
@@ -325,7 +326,7 @@ theorem exists_subseq_tendsto_weakDual_of_isAsplundSpace
         (𝓝 (WeakDual.toStrongDual.symm xStar)) := by
   obtain ⟨M, hM⟩ := hξ
   by_cases hMpos : M ≤ 0
-  · refine ⟨id, 0, strictMono_id, tendsto_iff_forall_eval_tendsto_topDualPairing.mpr fun y ↦ ?_⟩
+  · refine ⟨id, 0, strictMono_id, WeakDual.tendsto_iff_forall_eval_tendsto.mpr fun y ↦ ?_⟩
     simp [fun n ↦ norm_le_zero_iff.mp ((hM n).trans hMpos)]
   push Not at hMpos
   let η : ℕ → StrongDual ℝ X := fun n ↦ M⁻¹ • ξ n
@@ -336,8 +337,8 @@ theorem exists_subseq_tendsto_weakDual_of_isAsplundSpace
       Tendsto (fun n ↦ WeakDual.toStrongDual.symm (η (φ n))) atTop
         (𝓝 (WeakDual.toStrongDual.symm xStar)) by
     obtain ⟨φ, xStar, hφ, htend⟩ := hunit
-    refine ⟨φ, M • xStar, hφ, tendsto_iff_forall_eval_tendsto_topDualPairing.mpr fun y ↦ ?_⟩
-    have h1 := ((tendsto_iff_forall_eval_tendsto_topDualPairing.mp htend) y).const_mul M
+    refine ⟨φ, M • xStar, hφ, WeakDual.tendsto_iff_forall_eval_tendsto.mpr fun y ↦ ?_⟩
+    have h1 := ((WeakDual.tendsto_iff_forall_eval_tendsto.mp htend) y).const_mul M
     have h2 : (fun n ↦ M * (η (φ n)) y) = fun n ↦ (ξ (φ n)) y := funext fun n ↦ by
       change M * (M⁻¹ * (ξ (φ n)) y) = _; rw [mul_inv_cancel_left₀ hMpos.ne']
     have h3 : M * xStar y = (M • xStar) y := rfl
@@ -350,22 +351,24 @@ theorem exists_subseq_tendsto_weakDual_of_isAsplundSpace
   let Node := { s : Set ℕ // s.Infinite ∧ s ⊆ M₀ }
   let splitData : Node →
       Σ' (y : X) (r : ℝ) (M₁ M₂ : Node),
-        (∀ i ∈ M₁.1, η i y ≤ r) ∧ (∀ j ∈ M₂.1, r + δ ≤ η j y) := fun s ↦ by
-    have h := hsplit s.1 s.2.2 s.2.1
+        (∀ i ∈ M₁.val, η i y ≤ r) ∧ (∀ j ∈ M₂.val, r + δ ≤ η j y) := fun s ↦ by
+    have h := hsplit s.val s.property.2 s.property.1
     let hr := h.choose_spec.2.choose_spec; let hM₁ := hr.choose_spec; let hM₂ := hM₁.2.choose_spec
     exact ⟨h.choose, h.choose_spec.2.choose,
-      ⟨hr.choose, hM₂.2.1, hM₁.1.trans s.2.2⟩, ⟨hM₁.2.choose, hM₂.2.2.1, hM₂.1.trans s.2.2⟩,
+      ⟨hr.choose, hM₂.2.1, hM₁.1.trans s.property.2⟩, ⟨hM₁.2.choose, hM₂.2.2.1,
+        hM₂.1.trans s.property.2⟩,
       hM₂.2.2.2.1, hM₂.2.2.2.2⟩
   let tree : List Bool → Node := List.rec ⟨M₀, hM₀_inf, Subset.rfl⟩ fun b _ prev ↦
     match b with | false => (splitData prev).2.2.1 | true => (splitData prev).2.2.2.1
-  have htree_sub : ∀ (b : Bool) (σ : List Bool), (tree (b :: σ)).1 ⊆ (tree σ).1 := fun b σ ↦ by
-    have h := hsplit (tree σ).1 (tree σ).2.2 (tree σ).2.1
+  have htree_sub : ∀ (b : Bool) (σ : List Bool), (tree (b :: σ)).val ⊆ (tree σ).val := fun b σ ↦ by
+    have h := hsplit (tree σ).val (tree σ).property.2 (tree σ).property.1
     cases b <;> [exact h.choose_spec.2.choose_spec.choose_spec.1;
       exact h.choose_spec.2.choose_spec.choose_spec.2.choose_spec.1]
   let yNode : List Bool → X := fun σ ↦ (splitData (tree σ)).1
   let rNode : List Bool → ℝ := fun σ ↦ (splitData (tree σ)).2.1
   have hyNode_norm : ∀ σ : List Bool, ‖yNode σ‖ ≤ 1 := fun σ ↦ by
-    simpa [yNode, splitData] using (hsplit (tree σ).1 (tree σ).2.2 (tree σ).2.1).choose_spec.1
+    simpa [yNode,
+      splitData] using (hsplit (tree σ).val (tree σ).property.2 (tree σ).property.1).choose_spec.1
   let Y : Submodule ℝ X := (Submodule.span ℝ (Set.range yNode)).topologicalClosure
   have hY_dual_sep := hX Y (separableSpace_topologicalClosure_span_range yNode)
   let restrict : ℕ → WeakDual ℝ Y := fun i ↦ WeakDual.toStrongDual.symm ((η i).comp Y.subtypeL)
@@ -376,15 +379,15 @@ theorem exists_subseq_tendsto_weakDual_of_isAsplundSpace
         ((mul_le_mul (hη i) Y.norm_subtypeL_le (ContinuousLinearMap.opNorm_nonneg _)
           zero_le_one).trans_eq (mul_one 1))
   have hbranch : ∀ α : ℕ → Bool,
-      ∃ f : WeakDual ℝ Y, ∀ k : ℕ, f ∈ closure (restrict '' (tree (takeRev α k)).1) := fun α ↦ by
-    let K : ℕ → Set (WeakDual ℝ Y) := fun k ↦ closure (restrict '' (tree (takeRev α k)).1)
+      ∃ f : WeakDual ℝ Y, ∀ k : ℕ, f ∈ closure (restrict '' (tree (takeRev α k)).val) := fun α ↦ by
+    let K : ℕ → Set (WeakDual ℝ Y) := fun k ↦ closure (restrict '' (tree (takeRev α k)).val)
     have hK0 : IsCompact (K 0) := (WeakDual.isCompact_closedBall (𝕜 := ℝ) (E := Y) 0 1
       ).of_isClosed_subset isClosed_closure (closure_minimal
         (Set.image_subset_iff.mpr fun i _ ↦ hrestrict_ball i)
         (WeakDual.isCompact_closedBall (𝕜 := ℝ) (E := Y) 0 1).isClosed)
     obtain ⟨f, hf⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed K
       (fun k ↦ closure_mono (Set.image_mono (htree_sub (α k) (takeRev α k))))
-      (fun k ↦ ((tree (takeRev α k)).2.1.nonempty.image restrict).closure) hK0
+      (fun k ↦ ((tree (takeRev α k)).property.1.nonempty.image restrict).closure) hK0
       (fun _ ↦ isClosed_closure)
     exact ⟨f, Set.mem_iInter.mp hf⟩
   choose fBranch hfBranch using hbranch
@@ -402,7 +405,8 @@ theorem exists_subseq_tendsto_weakDual_of_isAsplundSpace
     exact haux k fun j hj ↦ by by_contra h; exact Nat.find_min hex_diff hj h
   let σ : List Bool := takeRev α k
   let y₀ : Y := ⟨yNode σ, Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨σ, rfl⟩)⟩
-  have hev : Continuous (fun f : WeakDual ℝ Y ↦ f y₀) := WeakDual.eval_continuous (𝕜 := ℝ) y₀
+  have hev : Continuous (fun f : WeakDual ℝ Y ↦ f y₀) :=
+    WeakDual.continuous_eval (𝕜 := ℝ) continuous_id y₀
   have hbf : ∀ γ, takeRev γ (k + 1) = false :: σ → (F γ) y₀ ≤ rNode σ := fun γ hγ ↦
     closure_minimal (by rintro _ ⟨i, hi, rfl⟩; exact (splitData (tree σ)).2.2.2.2.1 i hi)
       (isClosed_le hev continuous_const) (hγ ▸ hfBranch γ (k + 1))
@@ -480,7 +484,7 @@ theorem separableSpace_of_separableSpace_strongDual
       (mul_le_mul_of_nonneg_left (hx_norm n) (ContinuousLinearMap.opNorm_nonneg _))
     linarith [hx_eval n]
   exact (Function.Surjective.denseRange (f := (Subtype.val : Z → Y)) fun y ↦ ⟨⟨y, hZ_top y⟩, rfl⟩
-    ).separableSpace continuous_subtype_val
+    ).separableSpace continuous_subtypeVal
 
 section KadecHelpers
 
@@ -492,8 +496,8 @@ private lemma exists_infDist_eq_dist_of_finiteDimensional (F : Submodule ℝ Y)
   let K : Set Y := Subtype.val '' Metric.closedBall (0 : F) (2 * ‖f‖)
   have h0K : (0 : Y) ∈ K := ⟨0, Metric.mem_closedBall_self (by positivity), rfl⟩
   obtain ⟨u, ⟨⟨uF, _, rfl⟩, hu_eq⟩⟩ := ((isCompact_closedBall (0 : F) (2 * ‖f‖)).image
-    continuous_subtype_val).exists_infDist_eq_dist ⟨0, h0K⟩ f
-  refine ⟨uF.1, uF.2, le_antisymm (Metric.infDist_le_dist_of_mem uF.2) ?_⟩
+    continuous_subtypeVal).exists_infDist_eq_dist ⟨0, h0K⟩ f
+  refine ⟨uF.val, uF.property, le_antisymm (Metric.infDist_le_dist_of_mem uF.property) ?_⟩
   rw [← hu_eq]; refine (Metric.le_infDist ⟨0, F.zero_mem⟩).mpr fun v hv ↦ ?_
   by_cases hvn : ‖v‖ ≤ 2 * ‖f‖
   · exact Metric.infDist_le_dist_of_mem ⟨⟨v, hv⟩, by simpa using hvn, rfl⟩
@@ -529,7 +533,7 @@ private lemma isClosed_weakDual_infDist_le (F : Submodule ℝ (StrongDual ℝ Y)
     IsClosed {f : WeakDual ℝ Y | Metric.infDist (WeakDual.toStrongDual f) (F : Set _) ≤ r} := by
   let FW : Submodule ℝ (WeakDual ℝ Y) := F.comap WeakDual.toStrongDual.toLinearMap
   have : FiniteDimensional ℝ FW := FiniteDimensional.of_injective
-    (WeakDual.toStrongDual.toLinearMap.domRestrict FW |>.codRestrict F fun x ↦ x.2)
+    (WeakDual.toStrongDual.toLinearMap.domRestrict FW |>.codRestrict F fun x ↦ x.property)
     fun _ _ h ↦ Subtype.ext (WeakDual.toStrongDual.injective (congrArg Subtype.val h))
   have heq : {f : WeakDual ℝ Y | Metric.infDist (WeakDual.toStrongDual f) (F : Set _) ≤ r} =
       (FW : Set (WeakDual ℝ Y)) +
@@ -740,7 +744,7 @@ private lemma isClosed_kadecUnitBall_weakDual (x : ℕ → Y) (hx : ∀ m, ‖x 
     have h2 := lowerSemicontinuous_sum_range
       (g := fun m (f : WeakDual ℝ Y) ↦ kadecW m * ((WeakDual.toStrongDual f) (x m)) ^ 2)
       (fun m ↦ (continuous_const.mul
-        ((WeakDual.eval_continuous (𝕜 := ℝ) (x m)).pow 2)).lowerSemicontinuous) K
+        ((WeakDual.continuous_eval (𝕜 := ℝ) continuous_id (x m)).pow 2)).lowerSemicontinuous) K
     have h3 := lowerSemicontinuous_sum_range (fun n ↦ by
       have := hF n
       exact lowerSemicontinuous_mul_sq_of_isClosed_le (fun _ ↦ Metric.infDist_nonneg)
@@ -791,7 +795,8 @@ private lemma tendsto_norm_of_weakStar_and_infDist {g : ℕ → StrongDual ℝ Y
   have hgn : g n ∈ Fn := Submodule.subset_span ⟨n, Finset.mem_range.mpr (Nat.lt_succ_self n), rfl⟩
   have hfn_dist : Metric.infDist f (Fn : Set _) < ε / 4 :=
     (Metric.infDist_le_dist_of_mem hgn).trans_lt (by rw [dist_comm]; exact hn)
-  have hproj : ∀ j, ∃ u : Fn, ‖u‖ ≤ 2 ∧ ‖fk (φ j) - u.1‖ = Metric.infDist (fk (φ j)) (Fn : Set _) :=
+  have hproj : ∀ j, ∃ u : Fn, ‖u‖ ≤ 2 ∧
+    ‖fk (φ j) - u.val‖ = Metric.infDist (fk (φ j)) (Fn : Set _) :=
     fun j ↦ by
       obtain ⟨u, huF, hu⟩ := exists_infDist_eq_dist_of_finiteDimensional Fn (fk (φ j))
       have hd0 : Metric.infDist (fk (φ j)) (Fn : Set _) ≤ ‖fk (φ j)‖ := by
@@ -803,36 +808,37 @@ private lemma tendsto_norm_of_weakStar_and_infDist {g : ℕ → StrongDual ℝ Y
   choose u hu_norm hu_eq using hproj
   obtain ⟨uLim, _, ψ, hψ_strict, hu_tend⟩ :=
     (isCompact_closedBall (0 : Fn) 2).isSeqCompact (fun j ↦ by simpa using hu_norm j)
-  have hev_dist : ∀ᶠ m in atTop, ‖fk (φ (ψ m)) - (u (ψ m)).1‖ < ε / 4 := by
+  have hev_dist : ∀ᶠ m in atTop, ‖fk (φ (ψ m)) - (u (ψ m)).val‖ < ε / 4 := by
     filter_upwards [((hdist n).comp (hφ_strict.tendsto_atTop.comp
       hψ_strict.tendsto_atTop)).eventually (gt_mem_nhds hfn_dist)] with m hm; rwa [hu_eq (ψ m)]
-  have hev_u_lt : ∀ {r : ℝ}, 0 < r → ∀ᶠ m in atTop, ‖(u (ψ m)).1 - uLim.1‖ < r := fun {r} hr ↦
-    Metric.tendsto_atTop.mp (continuous_subtype_val.continuousAt.tendsto.comp hu_tend) r hr |>
+  have hev_u_lt : ∀ {r : ℝ}, 0 < r → ∀ᶠ m in atTop, ‖(u (ψ m)).val - uLim.val‖ < r := fun {r} hr ↦
+    Metric.tendsto_atTop.mp (continuous_subtypeVal.continuousAt.tendsto.comp hu_tend) r hr |>
       fun ⟨M, hM⟩ ↦ eventually_atTop.mpr ⟨M, fun m hm ↦ by simpa [dist_eq_norm] using hM m hm⟩
-  have hf_uLim : ‖f - uLim.1‖ ≤ ε / 4 := by
+  have hf_uLim : ‖f - uLim.val‖ ≤ ε / 4 := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by linarith) fun z ↦ ?_
     rw [Real.norm_eq_abs]; refine le_of_forall_pos_le_add fun η hη ↦ ?_
     by_cases hz0 : ‖z‖ = 0
     · simp [norm_eq_zero.mp hz0, hη.le]
     have hzpos : 0 < ‖z‖ := lt_of_le_of_ne (norm_nonneg z) (Ne.symm hz0)
-    have htz : Tendsto (fun m ↦ |(fk (φ (ψ m)) - uLim.1) z|) atTop (𝓝 |(f - uLim.1) z|) :=
+    have htz : Tendsto (fun m ↦ |(fk (φ (ψ m)) - uLim.val) z|) atTop (𝓝 |(f - uLim.val) z|) :=
       continuous_abs.continuousAt.tendsto.comp (((hwstar z).comp
-        (hφ_strict.tendsto_atTop.comp hψ_strict.tendsto_atTop)).sub_const (uLim.1 z))
+        (hφ_strict.tendsto_atTop.comp hψ_strict.tendsto_atTop)).sub_const (uLim.val z))
     refine le_of_tendsto htz ?_
     filter_upwards [hev_dist, hev_u_lt (div_pos hη hzpos)] with m hm1 hm2
-    have hnorm_le : ‖fk (φ (ψ m)) - uLim.1‖ ≤ ε / 4 + η / ‖z‖ := by
-      rw [show fk (φ (ψ m)) - uLim.1 = (fk (φ (ψ m)) - (u (ψ m)).1) + ((u (ψ m)).1 - uLim.1) by
+    have hnorm_le : ‖fk (φ (ψ m)) - uLim.val‖ ≤ ε / 4 + η / ‖z‖ := by
+      rw [show fk (φ (ψ m)) - uLim.val =
+        (fk (φ (ψ m)) - (u (ψ m)).val) + ((u (ψ m)).val - uLim.val) by
         abel]
       exact (norm_add_le _ _).trans (add_le_add hm1.le hm2.le)
     exact (abs_apply_le_opNorm _ z).trans <|
       (mul_le_mul_of_nonneg_right hnorm_le hzpos.le).trans_eq (by field_simp)
   obtain ⟨m, hm1, hm2⟩ := (hev_dist.and (hev_u_lt (by linarith : 0 < ε / 4))).exists
   have h1 : ‖fk (φ (ψ m)) - f‖ ≤
-      ‖fk (φ (ψ m)) - (u (ψ m)).1‖ + ‖(u (ψ m)).1 - uLim.1‖ + ‖uLim.1 - f‖ := by
+      ‖fk (φ (ψ m)) - (u (ψ m)).val‖ + ‖(u (ψ m)).val - uLim.val‖ + ‖uLim.val - f‖ := by
     rw [show fk (φ (ψ m)) - f =
-      (fk (φ (ψ m)) - (u (ψ m)).1) + ((u (ψ m)).1 - uLim.1) + (uLim.1 - f) by abel]
+      (fk (φ (ψ m)) - (u (ψ m)).val) + ((u (ψ m)).val - uLim.val) + (uLim.val - f) by abel]
     exact (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
-  rw [norm_sub_rev uLim.1 f] at h1; linarith [hφ_far (ψ m)]
+  rw [norm_sub_rev uLim.val f] at h1; linarith [hφ_far (ψ m)]
 
 private lemma differentiableAt_of_smulian {N : Y → ℝ} {Bstar : Set (StrongDual ℝ Y)}
     (hBstar_sub : ∀ f ∈ Bstar, ‖f‖ ≤ 1) (hN_le : ∀ z, N z ≤ ‖z‖)
@@ -978,8 +984,8 @@ theorem exists_frechetSmooth_equiv_norm_of_separableSpace_strongDual
   have : SecondCountableTopology Y := UniformSpace.secondCountable_of_separable Y
   have : Nonempty (Metric.closedBall (0 : Y) 1) := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
   obtain ⟨xSub, hxSub_dense⟩ := TopologicalSpace.exists_dense_seq (Metric.closedBall (0 : Y) 1)
-  let x : ℕ → Y := fun m ↦ (xSub m).1
-  have hx_norm : ∀ m, ‖x m‖ ≤ 1 := fun m ↦ mem_closedBall_zero_iff.mp (xSub m).2
+  let x : ℕ → Y := fun m ↦ (xSub m).val
+  have hx_norm : ∀ m, ‖x m‖ ≤ 1 := fun m ↦ mem_closedBall_zero_iff.mp (xSub m).property
   have hx_dense : ∀ z : Y, ‖z‖ ≤ 1 → ∀ ε > 0, ∃ m, ‖z - x m‖ < ε := fun z hz ε hε ↦ by
     obtain ⟨m, hm⟩ := hxSub_dense.exists_mem_open Metric.isOpen_ball
       ⟨⟨z, mem_closedBall_zero_iff.mpr hz⟩, Metric.mem_ball_self hε⟩
@@ -1014,7 +1020,7 @@ theorem exists_frechetSmooth_equiv_norm_of_separableSpace_strongDual
     ⟨0, 0, hBstar_zero, by simp⟩
   have hN_attain : ∀ y, ∃ f ∈ Bstar, f y = N y := fun y ↦ by
     obtain ⟨fW, hfW, hmax⟩ := hBstarW_comp.exists_isMaxOn
-      ⟨0, hBstar_zero⟩ (WeakDual.eval_continuous (𝕜 := ℝ) y).continuousOn
+      ⟨0, hBstar_zero⟩ (WeakDual.continuous_eval (𝕜 := ℝ) continuous_id y).continuousOn
     refine ⟨WeakDual.toStrongDual fW, hfW, le_antisymm (le_csSup (hN_bdd y) ⟨_, hfW, rfl⟩)
       (csSup_le (hN_ne y) fun _ ⟨h, hh, hEq⟩ ↦ hEq ▸
         hmax (by simpa [BstarW] using hh : WeakDual.toStrongDual.symm h ∈ BstarW))⟩
@@ -1326,14 +1332,14 @@ theorem exists_borwein_preiss_min
   let st : (k : ℕ) → { p : Y × (Y → ℝ) // Inv k p.1 p.2 } := Nat.rec
     ⟨(y₀, fun _ ↦ 0), fun _ ↦ le_rfl, continuous_const, by simp,
       fun y ↦ by simpa [β] using hΦ_min y⟩
-    fun k prev ↦ let h := hstep k prev.1.1 prev.1.2 prev.2
-      ⟨(h.choose, fun y ↦ prev.1.2 y + δ k * (N (y - prev.1.1)) ^ 2), h.choose_spec.2⟩
-  let v : ℕ → Y := fun k ↦ (st k).1.1; let S : ℕ → Y → ℝ := fun k ↦ (st k).1.2
+    fun k prev ↦ let h := hstep k prev.val.1 prev.val.2 prev.property
+      ⟨(h.choose, fun y ↦ prev.val.2 y + δ k * (N (y - prev.val.1)) ^ 2), h.choose_spec.2⟩
+  let v : ℕ → Y := fun k ↦ (st k).val.1; let S : ℕ → Y → ℝ := fun k ↦ (st k).val.2
   have hS_eq : ∀ k y, S k y = ∑ i ∈ Finset.range k, δ i * (N (y - v i)) ^ 2 := fun k y ↦ by
     induction k with | zero => rfl | succ k ih => rw [Finset.sum_range_succ, ← ih]
   have hv_decr : ∀ k, Φ (v (k + 1)) + (S (k + 1) (v (k + 1)) : EReal) ≤
       Φ (v k) + (S k (v k) : EReal) :=
-    fun k ↦ (hstep k (st k).1.1 (st k).1.2 (st k).2).choose_spec.1
+    fun k ↦ (hstep k (st k).val.1 (st k).val.2 (st k).property).choose_spec.1
   have hv_anti : ∀ {k j}, k ≤ j → Φ (v j) + (S j (v j) : EReal) ≤
       Φ (v k) + (S k (v k) : EReal) := by
     intro k j hkj; induction hkj with
@@ -1345,13 +1351,15 @@ theorem exists_borwein_preiss_min
       rw [EReal.coe_add, add_assoc]
     have ha_bot : Φ (v (k + 1)) + (S k (v (k + 1)) : EReal) ≠ ⊥ := ne_of_gt <|
       (EReal.bot_lt_coe m).trans_le ((hm _).trans (by
-        simpa using add_le_add (le_refl (Φ (v (k + 1)))) (EReal.coe_nonneg.mpr ((st k).2.1 _))))
+        simpa using add_le_add (le_refl (Φ (v (k +
+          1)))) (EReal.coe_nonneg.mpr ((st k).property.1 _))))
     have ha_top : Φ (v (k + 1)) + (S k (v (k + 1)) : EReal) ≠ ⊤ := ne_of_lt <|
       ((le_add_of_nonneg_right (a := Φ (v (k + 1)) + (S k (v (k + 1)) : EReal))
           (EReal.coe_nonneg.mpr (mul_nonneg (hδ_pos k).le (sq_nonneg _)))).trans_eq hrew.symm
-        |>.trans (st (k + 1)).2.2.2.1).trans_lt (lt_top_iff_ne_top.mpr hy₀_top)
+        |>.trans (st (k + 1)).property.2.2.1).trans_lt (lt_top_iff_ne_top.mpr hy₀_top)
     have hmul : δ k * (N (v (k + 1) - v k)) ^ 2 ≤ β k :=
-      real_le_of_ereal_add_le ha_bot ha_top (hrew ▸ (hv_decr k).trans ((st k).2.2.2.2 (v (k + 1))))
+      real_le_of_ereal_add_le ha_bot ha_top (hrew ▸ (hv_decr k).trans ((st k).property.2.2.2 (v (k +
+        1))))
     have hsq : (N (v (k + 1) - v k)) ^ 2 ≤ ((lam / 2) * (1 / 2 : ℝ) ^ k) ^ 2 := by
       have hrat : β k / δ k = ((lam / 2) * (1 / 2 : ℝ) ^ k) ^ 2 := by
         dsimp [β, δ]; have hpow : (1 / 8 : ℝ) ^ k = (1 / 2 : ℝ) ^ k * ((1 / 2 : ℝ) ^ k) ^ 2 := by
@@ -1392,7 +1400,7 @@ theorem exists_borwein_preiss_min
   have hS_tend : ∀ y, Tendsto (fun k ↦ S k y) atTop (𝓝 (ψ y)) := fun y ↦ by
     simp_rw [hS_eq]; exact (hψ_sum y).hasSum.tendsto_sum_nat
   have hbar_le : ∀ k, Φ yBar + (S k yBar : EReal) ≤ Φ (v k) + (S k (v k) : EReal) := fun k ↦
-    ereal_lsc_add_cont_le hΦ_lsc hm (st k).2.1 (st k).2.2.1 hyBar fun j hj ↦ by
+    ereal_lsc_add_cont_le hΦ_lsc hm (st k).property.1 (st k).property.2.1 hyBar fun j hj ↦ by
       have hSkj : S k (v j) ≤ S j (v j) := by
         rw [hS_eq, hS_eq]
         exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hj) fun _ _ _ ↦ by positivity
@@ -1405,11 +1413,12 @@ theorem exists_borwein_preiss_min
     exact ereal_add_tendsto_le (hΦ_ne_bot y) (hS_tend yBar)
       (by simpa using hβ0.const_add (ψ y)) fun k ↦ by
         rw [EReal.coe_add, ← add_assoc]
-        exact (hbar_le k).trans (((st k).2.2.2.2 y).trans
+        exact (hbar_le k).trans (((st k).property.2.2.2 y).trans
           (add_le_add (add_le_add le_rfl (EReal.coe_le_coe_iff.mpr (hS_le_ψ k y))) le_rfl))
   have hbar_y₀ : Φ yBar + (ψ yBar : EReal) ≤ Φ y₀ := by
     simpa using ereal_add_tendsto_le (hΦ_ne_bot y₀) (hS_tend yBar)
-      (tendsto_const_nhds (x := (0 : ℝ))) fun k ↦ by simpa using (hbar_le k).trans (st k).2.2.2.1
+      (tendsto_const_nhds (x :=
+        (0 : ℝ))) fun k ↦ by simpa using (hbar_le k).trans (st k).property.2.2.1
   obtain ⟨hψ_deriv, hg_norm⟩ := borwein_preiss_hasFDerivAt hc₂ hε hlam hN_nn
     (fun z ↦ (hN_equiv z).2) hN_neg hN_add hN_diff hN_tail (hψ_sum yBar)
   exact ⟨yBar, ψ, _, by simpa [v, st] using hN_tail 0, tsum_nonneg fun k ↦ by positivity,
@@ -1442,21 +1451,24 @@ theorem not_isAsplundSpace_l1 : ¬ IsAsplundSpace (lp (fun _ : ℕ ↦ ℝ) 1) :
   have hsum_abs : ∀ y : lp (fun _ : ℕ ↦ ℝ) 1, HasSum (fun n ↦ |y n|) ‖y‖ := fun y ↦ by
     simpa [Real.norm_eq_abs] using lp.hasSum_norm (p := (1 : ENNReal)) (f := y) (by simp)
   have hmk : ∀ α : ℕ → Bool, ∃ f : StrongDual ℝ Y,
-      ∀ y : Y, f y = ∑' n, (if α n then (1 : ℝ) else 0) * y.1 n := fun α ↦ by
-    have hpt : ∀ (y : Y) (n : ℕ), ‖(if α n then (1 : ℝ) else 0) * y.1 n‖ ≤ |y.1 n| := fun y n ↦ by
+      ∀ y : Y, f y = ∑' n, (if α n then (1 : ℝ) else 0) * y.val n := fun α ↦ by
+    have hpt : ∀ (y : Y) (n : ℕ), ‖(if α n then (1 : ℝ) else 0) * y.val n‖ ≤ |y.val n| :=
+      fun y n ↦ by
       rw [Real.norm_eq_abs, abs_mul]; split_ifs <;> simp
-    have hsum : ∀ y : Y, Summable fun n ↦ (if α n then (1 : ℝ) else 0) * y.1 n := fun y ↦
-      Summable.of_norm_bounded (hsum_abs y.1).summable (hpt y)
-    have hbd : ∀ y : Y, ‖∑' n, (if α n then (1 : ℝ) else 0) * y.1 n‖ ≤ 1 * ‖y‖ := fun y ↦ by
+    have hsum : ∀ y : Y, Summable fun n ↦ (if α n then (1 : ℝ) else 0) * y.val n := fun y ↦
+      Summable.of_norm_bounded (hsum_abs y.val).summable (hpt y)
+    have hbd : ∀ y : Y, ‖∑' n, (if α n then (1 : ℝ) else 0) * y.val n‖ ≤ 1 * ‖y‖ := fun y ↦ by
       rw [one_mul]; exact (norm_tsum_le_tsum_norm (hsum y).norm).trans <|
-        ((hsum y).norm.tsum_le_tsum (hpt y) (hsum_abs y.1).summable).trans_eq (hsum_abs y.1).tsum_eq
+        ((hsum y).norm.tsum_le_tsum (hpt y)
+          (hsum_abs y.val).summable).trans_eq (hsum_abs y.val).tsum_eq
     refine ⟨LinearMap.mkContinuous
-      { toFun := fun y ↦ ∑' n, (if α n then (1 : ℝ) else 0) * y.1 n
+      { toFun := fun y ↦ ∑' n, (if α n then (1 : ℝ) else 0) * y.val n
         map_add' := fun y₁ y₂ ↦ by
           rw [← (hsum y₁).tsum_add (hsum y₂)]; congr 1; ext n; simp [mul_add]
         map_smul' := fun c y ↦ by
           simp only [RingHom.id_apply, smul_eq_mul, ← tsum_mul_left]; congr 1; ext n
-          simp only [Submodule.coe_smul_of_tower, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring
+          simp only [Submodule.coe_smul_of_tower, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+          ring
       } 1 hbd, fun _ ↦ rfl⟩
   choose F hF using hmk
   refine not_separableSpace_of_separated_family zero_lt_one (F := F) (fun α β hne ↦ ?_) hY_dual_sep

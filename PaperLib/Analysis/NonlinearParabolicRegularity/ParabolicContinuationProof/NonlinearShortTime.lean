@@ -367,9 +367,9 @@ theorem exists_shortTime_c2alpha_of_linear_solver
         by dsimp only [pNorm]; rw [← ParabolicC2HolderSpace.norm_eq, norm_zero]; exact hR_pos.le,
         by linarith, by simpa only [sub_zero, pow_zero, mul_one] using hw₁_R2,
         fun x hx t ↦ hw₁_pde x hx t⟩
-    have hstep : ∀ k, ∀ x : {p // Inv k p}, ∃ p', Inv (k + 1) p' ∧ p'.1 = x.1.2 := by
+    have hstep : ∀ k, ∀ x : {p // Inv k p}, ∃ p', Inv (k + 1) p' ∧ p'.1 = x.val.2 := by
       intro k x
-      obtain ⟨hwp0, hwc0, _, hwcb, hwpR_p, hwcR, hdiff_p, hpde⟩ := x.2
+      obtain ⟨hwp0, hwc0, _, hwcb, hwpR_p, hwcR, hdiff_p, hpde⟩ := x.property
       have hwpR : ‖x.val.1‖ ≤ R := by rw [ParabolicC2HolderSpace.norm_eq]; exact hwpR_p
       have hdiff : ‖x.val.2 - x.val.1‖ ≤ (R / 2) * (1 / 2 : ℝ) ^ k := by
         rw [ParabolicC2HolderSpace.norm_eq]; exact hdiff_p
@@ -395,18 +395,18 @@ theorem exists_shortTime_c2alpha_of_linear_solver
           _ = (R / 2) * (1 / 2 : ℝ) ^ (k + 1) := by ring
       have hΔ_p : pNorm Δw ≤ (R / 2) * (1 / 2 : ℝ) ^ (k + 1) := by
         dsimp only [pNorm]; rw [← ParabolicC2HolderSpace.norm_eq]; exact hΔ_bd
-      have hsum_p : pNorm (x.1.2 + Δw) ≤ R * (1 - (1 / 2 : ℝ) ^ (k + 1 + 1)) := by
-        have htri : pNorm (x.1.2 + Δw) ≤ pNorm x.1.2 + pNorm Δw := by
+      have hsum_p : pNorm (x.val.2 + Δw) ≤ R * (1 - (1 / 2 : ℝ) ^ (k + 1 + 1)) := by
+        have htri : pNorm (x.val.2 + Δw) ≤ pNorm x.val.2 + pNorm Δw := by
           dsimp only [pNorm]
-          linarith [map_add valueL x.1.2 Δw ▸ norm_add_le (valueL x.1.2) (valueL Δw),
-            map_add spatialFDerivL x.1.2 Δw ▸
-              norm_add_le (spatialFDerivL x.1.2) (spatialFDerivL Δw),
-            map_add spatialSecondFDerivL x.1.2 Δw ▸
-              norm_add_le (spatialSecondFDerivL x.1.2) (spatialSecondFDerivL Δw),
-            map_add timeDerivL x.1.2 Δw ▸ norm_add_le (timeDerivL x.1.2) (timeDerivL Δw)]
+          linarith [map_add valueL x.val.2 Δw ▸ norm_add_le (valueL x.val.2) (valueL Δw),
+            map_add spatialFDerivL x.val.2 Δw ▸
+              norm_add_le (spatialFDerivL x.val.2) (spatialFDerivL Δw),
+            map_add spatialSecondFDerivL x.val.2 Δw ▸
+              norm_add_le (spatialSecondFDerivL x.val.2) (spatialSecondFDerivL Δw),
+            map_add timeDerivL x.val.2 Δw ▸ norm_add_le (timeDerivL x.val.2) (timeDerivL Δw)]
         exact htri.trans
           ((add_le_add hwcR hΔ_p).trans (le_of_eq (by rw [pow_succ, pow_succ]; ring)))
-      refine ⟨(x.1.2, x.1.2 + Δw), ⟨hwc0,
+      refine ⟨(x.val.2, x.val.2 + Δw), ⟨hwc0,
         fun z ↦ by rw [ParabolicC2HolderSpace.add_apply, hwc0 z, hΔ0 z, add_zero],
         hwcb, fun z hz t ↦ by rw [ParabolicC2HolderSpace.add_apply, hwcb z hz t, hΔbdy z hz t,
           add_zero],
@@ -417,18 +417,19 @@ theorem exists_shortTime_c2alpha_of_linear_solver
           rw [hΔpde z hz t, HolderSpace.sub_apply]; ring⟩, rfl⟩
     let step (k : ℕ) (x : {p // Inv k p}) : {p // Inv (k + 1) p} :=
       ⟨(hstep k x).choose, (hstep k x).choose_spec.1⟩
-    have hstep_fst : ∀ k (x : {p // Inv k p}), (step k x).1.1 = x.1.2 := fun k x ↦
+    have hstep_fst : ∀ k (x : {p // Inv k p}), (step k x).val.1 = x.val.2 := fun k x ↦
       (hstep k x).choose_spec.2
     let seq : (k : ℕ) → {p // Inv k p} := Nat.rec ⟨hstep0.choose, hstep0.choose_spec⟩ step
-    refine ⟨fun k ↦ (seq k).1.2, fun k x ↦ (seq k).2.2.1 x, fun k x hx t ↦ (seq k).2.2.2.2.1 x hx t,
-      fun k ↦ (seq k).2.2.2.2.2.2.1.trans (mul_le_of_le_one_right hR_pos.le
+    refine ⟨fun k ↦ (seq k).val.2, fun k x ↦ (seq k).property.2.1 x, fun k x hx t ↦
+        (seq k).property.2.2.2.1 x hx t,
+      fun k ↦ (seq k).property.2.2.2.2.2.1.trans (mul_le_of_le_one_right hR_pos.le
         (by linarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) (k + 1)])), ?_,
       fun k x hx t ↦ by
-        have h7 := (seq (k + 1)).2.2.2.2.2.2.2.2 x hx t
+        have h7 := (seq (k + 1)).property.2.2.2.2.2.2.2 x hx t
         rwa [hstep_fst k (seq k)] at h7⟩
     refine cauchySeq_of_le_geometric (1 / 2) (R / 2) (by norm_num) fun k ↦ ?_
     rw [dist_comm, dist_eq_norm, ParabolicC2HolderSpace.norm_eq]
-    have h7 := (seq (k + 1)).2.2.2.2.2.2.2.1; rw [hstep_fst k (seq k)] at h7
+    have h7 := (seq (k + 1)).property.2.2.2.2.2.2.1; rw [hstep_fst k (seq k)] at h7
     exact h7.trans (by
       have hp : (1 / 2 : ℝ) ^ (k + 1) ≤ (1 / 2 : ℝ) ^ k :=
         pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_succ k)
@@ -504,34 +505,35 @@ theorem exists_shortTime_c2alpha_of_linear_solver
   · intro x hx t
     have hx_W : x ∈ W_Q := hcl_W hx
     have hev_u : (fun y ↦ u (slabMk y t)) =ᶠ[𝓝 x]
-        fun y ↦ nlCompatPoly F u₀ 1 y t.1 + w_star (slabMk y t) := by
+        fun y ↦ nlCompatPoly F u₀ 1 y t.val + w_star (slabMk y t) := by
       filter_upwards [hW_open.mem_nhds hx_W] with y hy
       dsimp only [u]
       rw [ParabolicC2HolderSpace.add_apply, restrictL_apply, inclusion_slabMk, hP1_W y hy _]
-    have hu_val : u (slabMk x t) = nlCompatPoly F u₀ 1 x t.1 + w_star (slabMk x t) :=
+    have hu_val : u (slabMk x t) = nlCompatPoly F u₀ 1 x t.val + w_star (slabMk x t) :=
       hev_u.eq_of_nhds
     have hgrad_u : gradient (fun y ↦ u (slabMk y t)) x =
-        gradient (fun y ↦ nlCompatPoly F u₀ 1 y t.1 + w_star (slabMk y t)) x := by
+        gradient (fun y ↦ nlCompatPoly F u₀ 1 y t.val + w_star (slabMk y t)) x := by
       apply (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).injective
       simp only [toDual_gradient]; exact hev_u.fderiv_eq
     have hhess_u : hessianMatrix (fun y ↦ u (slabMk y t)) x =
-        hessianMatrix (fun y ↦ nlCompatPoly F u₀ 1 y t.1 + w_star (slabMk y t)) x := by
+        hessianMatrix (fun y ↦ nlCompatPoly F u₀ 1 y t.val + w_star (slabMk y t)) x := by
       ext i j; simp only [hessianMatrix_apply]; rw [hev_u.fderiv.fderiv_eq]
     have hdt_P1 : timeDerivL (restrictL le_rfl hτ_le1 hτ_pos P₁_glob1) (slabMk x t) =
-        deriv (nlCompatPoly F u₀ 1 x) t.1 := by
-      let t1 : Icc (0 : ℝ) 1 := ⟨t.1, ⟨t.2.1, t.2.2.trans hτ_le1⟩⟩
+        deriv (nlCompatPoly F u₀ 1 x) t.val := by
+      let t1 : Icc (0 : ℝ) 1 := ⟨t.val, ⟨t.property.1, t.property.2.trans hτ_le1⟩⟩
       have hderiv_at : HasDerivWithinAt (timeExtension zero_le_one P₁_glob1 x)
-          (deriv (nlCompatPoly F u₀ 1 x) t.1) (Icc 0 1) t.1 := by
-        have hd : HasDerivAt (nlCompatPoly F u₀ 1 x) (deriv (nlCompatPoly F u₀ 1 x) t.1) t.1 := by
+          (deriv (nlCompatPoly F u₀ 1 x) t.val) (Icc 0 1) t.val := by
+        have hd : HasDerivAt (nlCompatPoly F u₀ 1 x) (deriv
+            (nlCompatPoly F u₀ 1 x) t.val) t.val := by
           rw [deriv_nlCompatPoly_one_eq, show nlCompatPoly F u₀ 1 x =
               fun s : ℝ ↦ u₀ x + s * F x (u₀ x) (gradient u₀ x) (hessianMatrix u₀ x) from
             funext fun s ↦ by rw [nlCompatPoly_one, nlOp_apply]]
-          simpa using ((hasDerivAt_id t.1).mul_const
+          simpa using ((hasDerivAt_id t.val).mul_const
             (F x (u₀ x) (gradient u₀ x) (hessianMatrix u₀ x))).const_add (u₀ x)
-        refine hd.hasDerivWithinAt.congr_of_mem (fun s hs ↦ ?_) t1.2
+        refine hd.hasDerivWithinAt.congr_of_mem (fun s hs ↦ ?_) t1.property
         rw [timeExtension_of_mem zero_le_one P₁_glob1 x ⟨s, hs⟩]; exact hP1_W x hx_W ⟨s, hs⟩
       rw [timeDerivL_restrictL, inclusion_slabMk, ← P₁_glob1.derivWithin_eq x t1]
-      exact hderiv_at.derivWithin (uniqueDiffOn_Icc zero_lt_one t.1 t1.2)
+      exact hderiv_at.derivWithin (uniqueDiffOn_Icc zero_lt_one t.val t1.property)
     dsimp only [u]; rw [map_add, HolderSpace.add_apply, hdt_P1]
     have hpde := hw_star_pde x hx t; dsimp only [L_op] at hpde
     rw [(hN_eq hτ_pos hτ₁ w_star).2.2 (hw_star_R.trans hR_rjet) x hx t] at hpde

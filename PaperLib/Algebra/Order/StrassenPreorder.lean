@@ -32,6 +32,12 @@ asymptotic subrank (`Order.semiringRank`, `Order.semiringSubrank`,
 - `Order.asymptoticSemiringRank`, `Order.asymptoticSemiringSubrank`: asymptotic rank and
   asymptotic subrank, Fekete limit convergence, and universal spectral bounds
   `asymptoticSemiringSubrank a ≤ φ a ≤ asymptoticSemiringRank a`.
+
+## References
+
+* Yeow Meng Chee, Quoc Tung Le, Hoang Ta, *On the Asymptotic Nonnegative Rank of Matrices and
+  its Applications in Information Theory*, arXiv:2308.07187 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

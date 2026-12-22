@@ -94,7 +94,7 @@ private lemma isPseudoconvex_pshSublevel_aux {V : Type*} [NormedAddCommGroup V] 
     ((isPlurisubharmonicOn_neg_inv_aux hu_cont hu_psh).add
       (hψ₀_psh.mono hsub)).congr fun _ _ ↦ (EReal.coe_add _ _).symm, fun c ↦ ?_⟩
   let S : Set V := {z ∈ Ω | ψ z ≤ c}; let K : Set V := {z ∈ W | ψ₀ z ≤ c}
-  have hSK : S ⊆ K := fun z hz ↦ ⟨hz.1.1, by linarith [neg_pos.mpr (inv_neg''.mpr hz.1.2), hz.2]⟩
+  have hSK : S ⊆ K := fun z hz ↦ ⟨hz.1.1, by linarith [neg_pos.mpr (inv_neg_iff.mpr hz.1.2), hz.2]⟩
   rcases S.eq_empty_or_nonempty with hSe | hSne
   · change IsCompact S; rw [hSe]; exact isCompact_empty
   · obtain ⟨w₀, _, hw₀⟩ := (hψ₀_exh c).exists_isMinOn (hSne.mono hSK) (hψ₀_cont.mono fun _ h ↦ h.1)

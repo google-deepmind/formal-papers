@@ -46,6 +46,11 @@ proved directly from the Pinelis–Gross vector Bernstein inequality
   `ProbabilityTheory.measureReal_norm_productGridAverage_sub_mean_le_ge_half`.
 - Concrete non-vacuity witness:
   `ProbabilityTheory.exists_nontrivial_hilbertBernstein_witness`.
+
+## References
+
+* Gilles Germain, *The general regularisation scheme applied to conditional density estimation*,
+  arXiv:2605.09717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

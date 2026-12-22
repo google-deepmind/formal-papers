@@ -30,6 +30,12 @@ moralization, Lauritzen–Verma–Pearl 4-way equivalence, and Bernstein's XOR c
   `ProbabilityTheory.configCondIndep_colliderDigraph_bernsteinXor_empty`,
   `ProbabilityTheory.not_configCondIndep_colliderDigraph_bernsteinXor_singleton`,
   `ProbabilityTheory.exists_nontrivial_bayesianNetwork_witnesses`
+
+## References
+
+* Christo Kurisummoottil Thomas, Walid Saad, *Reliable Beamforming at Terahertz Bands: Are
+  Causal Representations the Way Forward?*, arXiv:2303.08017 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -163,51 +169,51 @@ variable {V : Type*} {α : V → Type*}
 /-- A family `K` of *conditional probability tables* on `D` assigns a valid probability
 distribution `K v u` on `α v` to every `v : V` and `u : ∀ w : D.inNeighborSet v, α w.1`. -/
 def IsCondProbTableFamily [∀ v, Fintype (α v)] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ) : Prop :=
-  ∀ (v : V) (u : ∀ w : D.inNeighborSet v, α w.1), IsProbDist (K v u)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ) : Prop :=
+  ∀ (v : V) (u : ∀ w : D.inNeighborSet v, α w.val), IsProbDist (K v u)
 
 /-- Definitional equality for `IsCondProbTableFamily`. -/
 lemma isCondProbTableFamily_def [∀ v, Fintype (α v)] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ) :
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ) :
     IsCondProbTableFamily D K =
-      ∀ (v : V) (u : ∀ w : D.inNeighborSet v, α w.1), IsProbDist (K v u) := rfl
+      ∀ (v : V) (u : ∀ w : D.inNeighborSet v, α w.val), IsProbDist (K v u) := rfl
 
 /-- Row-wise probability-distribution characterization of `IsCondProbTableFamily D K`. -/
 @[simp, grind =] lemma isCondProbTableFamily_iff [∀ v, Fintype (α v)] {D : Digraph V}
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ} :
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ} :
     IsCondProbTableFamily D K ↔
-      ∀ (v : V) (u : ∀ w : D.inNeighborSet v, α w.1), IsProbDist (K v u) := Iff.rfl
+      ∀ (v : V) (u : ∀ w : D.inNeighborSet v, α w.val), IsProbDist (K v u) := Iff.rfl
 
 /-- Every entry `K v u a` of a conditional probability table family `K` is nonnegative. -/
 lemma IsCondProbTableFamily.nonneg [∀ v, Fintype (α v)] {D : Digraph V}
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
-    (hK : IsCondProbTableFamily D K) (v : V) (u : ∀ w : D.inNeighborSet v, α w.1) (a : α v) :
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
+    (hK : IsCondProbTableFamily D K) (v : V) (u : ∀ w : D.inNeighborSet v, α w.val) (a : α v) :
     0 ≤ K v u a := (hK v u).nonneg a
 
 /-- Each row `K v u` of a conditional probability table family `K` sums to `1` over `α v`. -/
 lemma IsCondProbTableFamily.sum_eq_one [∀ v, Fintype (α v)] {D : Digraph V}
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
-    (hK : IsCondProbTableFamily D K) (v : V) (u : ∀ w : D.inNeighborSet v, α w.1) :
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
+    (hK : IsCondProbTableFamily D K) (v : V) (u : ∀ w : D.inNeighborSet v, α w.val) :
     ∑ a : α v, K v u a = 1 := (hK v u).sum_eq_one
 
 /-- The *Bayesian joint distribution* `∏ v : V, K v (fun w ↦ x w.1) (x v)` over `D`. -/
 def bayesianJointDist [Fintype V] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ) (x : ∀ v, α v) : ℝ :=
-  ∏ v : V, K v (fun w ↦ x w.1) (x v)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ) (x : ∀ v, α v) : ℝ :=
+  ∏ v : V, K v (fun w ↦ x w.val) (x v)
 
 /-- Definitional equality for `bayesianJointDist`. -/
 lemma bayesianJointDist_def [Fintype V] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ) :
-    bayesianJointDist D K = fun x ↦ ∏ v : V, K v (fun w ↦ x w.1) (x v) := rfl
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ) :
+    bayesianJointDist D K = fun x ↦ ∏ v : V, K v (fun w ↦ x w.val) (x v) := rfl
 
 /-- Pointwise evaluation of `bayesianJointDist D K` at a configuration `x`. -/
 @[simp, grind =] lemma bayesianJointDist_apply [Fintype V] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ) (x : ∀ v, α v) :
-    bayesianJointDist D K x = ∏ v : V, K v (fun w ↦ x w.1) (x v) := rfl
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ) (x : ∀ v, α v) :
+    bayesianJointDist D K x = ∏ v : V, K v (fun w ↦ x w.val) (x v) := rfl
 
 /-- The Bayesian joint distribution of a CPT family `K` is pointwise nonnegative. -/
 theorem bayesianJointDist_nonneg [Fintype V] [∀ v, Fintype (α v)] {D : Digraph V}
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) (x : ∀ v, α v) :
     0 ≤ bayesianJointDist D K x := Finset.prod_nonneg fun v _ ↦ hK.nonneg v _ (x v)
 
@@ -215,14 +221,14 @@ theorem bayesianJointDist_nonneg [Fintype V] [∀ v, Fintype (α v)] {D : Digrap
 `p = bayesianJointDist D K` for some CPT family `K` on `D`. -/
 def HasBayesianFactorization [Fintype V] [∀ v, Fintype (α v)] (D : Digraph V)
     (p : (∀ v, α v) → ℝ) : Prop :=
-  ∃ K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ,
+  ∃ K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ,
     IsCondProbTableFamily D K ∧ p = bayesianJointDist D K
 
 /-- Definitional equality for `HasBayesianFactorization`. -/
 lemma hasBayesianFactorization_def [Fintype V] [∀ v, Fintype (α v)] (D : Digraph V)
     (p : (∀ v, α v) → ℝ) :
     HasBayesianFactorization D p =
-      (∃ K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ,
+      (∃ K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ,
         IsCondProbTableFamily D K ∧ p = bayesianJointDist D K) := rfl
 
 /-- CPT-family characterization of `HasBayesianFactorization D p`. -/
@@ -230,7 +236,7 @@ lemma hasBayesianFactorization_def [Fintype V] [∀ v, Fintype (α v)] (D : Digr
     {D : Digraph V}
     {p : (∀ v, α v) → ℝ} :
     HasBayesianFactorization D p ↔
-      ∃ K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ,
+      ∃ K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ,
         IsCondProbTableFamily D K ∧ p = bayesianJointDist D K := Iff.rfl
 
 /-- Every function admitting a Bayesian network factorization is pointwise nonnegative. -/
@@ -365,18 +371,19 @@ end DirectedMarkovDefinitions
 
 section NormalizationAndMoralization
 private def restrictCPT {V : Type*} {α : V → Type*} {D : Digraph V} {U : Set V}
-    (hU : D.IsAncestral U) (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ) :
-    ∀ v : U, (∀ w : (D.induce U).inNeighborSet v, α w.1.1) → α v.1 → ℝ :=
-  fun v u ↦ K v.1 (fun w ↦ u ⟨⟨w.1, hU (Digraph.mem_inNeighborSet_iff.mp w.2) v.2⟩,
+    (hU : D.IsAncestral U) (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ) :
+    ∀ v : U, (∀ w : (D.induce U).inNeighborSet v, α w.val.val) → α v.val → ℝ :=
+  fun v u ↦ K v.val (fun w ↦ u ⟨⟨w.val, hU
+      (Digraph.mem_inNeighborSet_iff.mp w.property) v.property⟩,
     Digraph.mem_inNeighborSet_iff.mpr (Digraph.induce_adj.mpr
-      (Digraph.mem_inNeighborSet_iff.mp w.2))⟩)
+      (Digraph.mem_inNeighborSet_iff.mp w.property))⟩)
 
 private lemma isCondProbTableFamily_restrictCPT {V : Type*} {α : V → Type*}
     [∀ v, Fintype (α v)] {D : Digraph V} {U : Set V} (hU : D.IsAncestral U)
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) :
-    IsCondProbTableFamily (α := fun z : U ↦ α z.1) (D.induce U) (restrictCPT hU K) :=
-  fun v _ ↦ hK v.1 _
+    IsCondProbTableFamily (α := fun z : U ↦ α z.val) (D.induce U) (restrictCPT hU K) :=
+  fun v _ ↦ hK v.val _
 
 private lemma cylinderMarginal_comp_equiv
     {V W : Type*} [Fintype V] [Fintype W] {α : V → Type*} {β : W → Type*}
@@ -399,21 +406,21 @@ private lemma cylinderMarginal_comp_equiv
 private lemma cylinderMarginal_sink_elim
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
     {D : Digraph V} (hD : D.IsAcyclic)
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K)
     {s : V} (hS' : D.IsAncestral {v : V | v ≠ s}) [Fintype {v : V | v ≠ s}]
     {T : Set V} (hsT : s ∉ T) (x : ∀ v, α v) :
     cylinderMarginal (bayesianJointDist D K) T x =
-      cylinderMarginal (α := fun z : {v : V | v ≠ s} ↦ α z.1)
-        (bayesianJointDist (α := fun z : {v : V | v ≠ s} ↦ α z.1)
+      cylinderMarginal (α := fun z : {v : V | v ≠ s} ↦ α z.val)
+        (bayesianJointDist (α := fun z : {v : V | v ≠ s} ↦ α z.val)
           (D.induce {v : V | v ≠ s}) (restrictCPT hS' K))
-        (Subtype.val ⁻¹' T) (fun v ↦ x v.1) := by
+        (Subtype.val ⁻¹' T) (fun v ↦ x v.val) := by
   classical
   let S' : Set V := {v : V | v ≠ s}; let K' := restrictCPT hS' K
-  let x' : ∀ v : S', α v.1 := fun v ↦ x v.1
+  let x' : ∀ v : S', α v.val := fun v ↦ x v.val
   rw [cylinderMarginal_eq_sum, cylinderMarginal_eq_sum]
-  let ePi : (∀ v : V, α v) ≃ (∀ v : S', α v.1) × α s :=
-    { toFun := fun y ↦ (fun v ↦ y v.1, y s)
+  let ePi : (∀ v : V, α v) ≃ (∀ v : S', α v.val) × α s :=
+    { toFun := fun y ↦ (fun v ↦ y v.val, y s)
       invFun := fun q v ↦ if hvs : v = s then hvs ▸ q.2 else q.1 ⟨v, hvs⟩
       left_inv := fun y ↦ funext fun v ↦ by
         by_cases hvs : v = s; exacts [by subst hvs; simp, dite_eq_right hvs]
@@ -421,17 +428,17 @@ private lemma cylinderMarginal_sink_elim
         (funext fun ⟨v, hvs⟩ ↦ dite_eq_right hvs) (by simp) }
   have hsum_eq : (∑ y : ∀ v, α v,
         if ∀ v ∈ T, y v = x v then bayesianJointDist D K y else 0) =
-      ∑ q : (∀ v : S', α v.1) × α s,
+      ∑ q : (∀ v : S', α v.val) × α s,
         if ∀ v ∈ T, ePi.symm q v = x v then bayesianJointDist D K (ePi.symm q) else 0 :=
     (congrArg (fun i : Fintype (∀ v, α v) ↦ @Finset.sum _ ℝ _ (@Finset.univ _ i) _)
       (Subsingleton.elim _ Pi.instFintype)).trans (ePi.symm.sum_comp _).symm
-  have hsum_S' : (∑ y : ∀ v : S', α v.1,
+  have hsum_S' : (∑ y : ∀ v : S', α v.val,
         if ∀ v ∈ Subtype.val ⁻¹' T, y v = x' v then
-          bayesianJointDist (α := fun z : S' ↦ α z.1) (D.induce S') K' y else 0) =
-      @Finset.sum (∀ v : S', α v.1) ℝ _ (@Finset.univ _ Pi.instFintype) fun y ↦
+          bayesianJointDist (α := fun z : S' ↦ α z.val) (D.induce S') K' y else 0) =
+      @Finset.sum (∀ v : S', α v.val) ℝ _ (@Finset.univ _ Pi.instFintype) fun y ↦
         if ∀ v ∈ Subtype.val ⁻¹' T, y v = x' v then
-          bayesianJointDist (α := fun z : S' ↦ α z.1) (D.induce S') K' y else 0 :=
-    congrArg (fun i : Fintype (∀ v : S', α v.1) ↦ @Finset.sum _ ℝ _ (@Finset.univ _ i) _)
+          bayesianJointDist (α := fun z : S' ↦ α z.val) (D.induce S') K' y else 0 :=
+    congrArg (fun i : Fintype (∀ v : S', α v.val) ↦ @Finset.sum _ ℝ _ (@Finset.univ _ i) _)
       (Subsingleton.elim _ Pi.instFintype)
   rw [hsum_eq, Fintype.sum_prod_type, hsum_S']
   refine Finset.sum_congr rfl fun z _ ↦ ?_
@@ -442,32 +449,32 @@ private lemma cylinderMarginal_sink_elim
       (dite_eq_right hvs).trans (h ⟨v, hvs⟩ hvT)⟩
   by_cases hz : ∀ v ∈ Subtype.val ⁻¹' T, z v = x' v
   · rw [ite_eq_left hz]
-    have hs_no_self : ∀ w : D.inNeighborSet s, w.1 ≠ s := fun w ↦
-      hD.isLoopless.ne_of_adj (Digraph.mem_inNeighborSet_iff.mp w.2)
+    have hs_no_self : ∀ w : D.inNeighborSet s, w.val ≠ s := fun w ↦
+      hD.isLoopless.ne_of_adj (Digraph.mem_inNeighborSet_iff.mp w.property)
     have hif_true : ∀ a : α s,
         (if ∀ v ∈ T, ePi.symm (z, a) v = x v then bayesianJointDist D K (ePi.symm (z, a))
           else 0) =
-        K s (fun w ↦ z ⟨w.1, hs_no_self w⟩) a *
-          bayesianJointDist (α := fun z : S' ↦ α z.1) (D.induce S') K' z := by
+        K s (fun w ↦ z ⟨w.val, hs_no_self w⟩) a *
+          bayesianJointDist (α := fun z : S' ↦ α z.val) (D.induce S') K' z := by
       intro a; rw [ite_eq_left ((hcond_eq a).mpr hz)]; dsimp only [bayesianJointDist]
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ s)]; congr 1
       · have hsa : ePi.symm (z, a) s = a := by simp [ePi]
-        have hpa : (fun w : D.inNeighborSet s ↦ ePi.symm (z, a) w.1) =
-            fun w : D.inNeighborSet s ↦ z ⟨w.1, hs_no_self w⟩ :=
+        have hpa : (fun w : D.inNeighborSet s ↦ ePi.symm (z, a) w.val) =
+            fun w : D.inNeighborSet s ↦ z ⟨w.val, hs_no_self w⟩ :=
           funext fun w ↦ dite_eq_right (hs_no_self w)
         rw [hpa, hsa]
       · let eS' : S' ≃ {v : V // v ∈ (Finset.univ : Finset V).erase s} :=
-          ⟨fun v ↦ ⟨v.1, Finset.mem_erase.mpr ⟨v.2, Finset.mem_univ v.1⟩⟩,
-            fun v ↦ ⟨v.1, (Finset.mem_erase.mp v.2).1⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+          ⟨fun v ↦ ⟨v.val, Finset.mem_erase.mpr ⟨v.property, Finset.mem_univ v.val⟩⟩,
+            fun v ↦ ⟨v.val, (Finset.mem_erase.mp v.property).1⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
         rw [← Finset.prod_coe_sort]
         refine Fintype.prod_equiv eS'.symm _
-          (fun v : S' ↦ K' v (fun w ↦ z w.1) (z v)) fun v ↦ ?_
-        have hvs : v.1 ≠ s := (Finset.mem_erase.mp v.2).1
-        have hzv : ePi.symm (z, a) v.1 = z ⟨v.1, hvs⟩ := dite_eq_right hvs
-        have hzpa : (fun w : D.inNeighborSet v.1 ↦ ePi.symm (z, a) w.1) =
-            fun w : D.inNeighborSet v.1 ↦
-              z ⟨w.1, hS' (Digraph.mem_inNeighborSet_iff.mp w.2) hvs⟩ :=
-          funext fun w ↦ dite_eq_right (hS' (Digraph.mem_inNeighborSet_iff.mp w.2) hvs)
+          (fun v : S' ↦ K' v (fun w ↦ z w.val) (z v)) fun v ↦ ?_
+        have hvs : v.val ≠ s := (Finset.mem_erase.mp v.property).1
+        have hzv : ePi.symm (z, a) v.val = z ⟨v.val, hvs⟩ := dite_eq_right hvs
+        have hzpa : (fun w : D.inNeighborSet v.val ↦ ePi.symm (z, a) w.val) =
+            fun w : D.inNeighborSet v.val ↦
+              z ⟨w.val, hS' (Digraph.mem_inNeighborSet_iff.mp w.property) hvs⟩ :=
+          funext fun w ↦ dite_eq_right (hS' (Digraph.mem_inNeighborSet_iff.mp w.property) hvs)
         dsimp only [eS', Equiv.coe_fn_symm_mk, K', restrictCPT]; rw [hzpa, hzv]
     simp_rw [hif_true, ← Finset.sum_mul, hK.sum_eq_one s _, one_mul]
   · rw [ite_eq_right hz]
@@ -475,14 +482,14 @@ private lemma cylinderMarginal_sink_elim
 
 private lemma cylinderMarginal_induce_isAncestral_aux (m : ℕ) :
     ∀ {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
-      {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+      {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
       {U T : Set V} (hU : D.IsAncestral U) [Fintype U],
       D.IsAcyclic → IsCondProbTableFamily D K → T ⊆ U →
       Fintype.card V - Fintype.card U = m → ∀ x : ∀ v, α v,
       cylinderMarginal (bayesianJointDist D K) T x =
-        cylinderMarginal (α := fun z : U ↦ α z.1)
-          (bayesianJointDist (α := fun z : U ↦ α z.1) (D.induce U) (restrictCPT hU K))
-          (Subtype.val ⁻¹' T) (fun v ↦ x v.1) := by
+        cylinderMarginal (α := fun z : U ↦ α z.val)
+          (bayesianJointDist (α := fun z : U ↦ α z.val) (D.induce U) (restrictCPT hU K))
+          (Subtype.val ⁻¹' T) (fun v ↦ x v.val) := by
   induction m with
   | zero =>
     intro V _ α _ D K U T hU _ _ _ _ hcard x; classical
@@ -493,10 +500,10 @@ private lemma cylinderMarginal_induce_isAncestral_aux (m : ℕ) :
       Finset.eq_of_subset_of_card_le (Finset.subset_univ _) hcard_eq.ge
     have hUu : ∀ v : V, v ∈ U := fun v ↦ Set.mem_toFinset.mp (hU_fin ▸ Finset.mem_univ v)
     let eV : U ≃ V := ⟨Subtype.val, fun v ↦ ⟨v, hUu v⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    let ePi : (∀ v : V, α v) ≃ (∀ v : U, α v.1) :=
-      ⟨fun y v ↦ y v.1, fun y v ↦ y ⟨v, hUu v⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    let ePi : (∀ v : V, α v) ≃ (∀ v : U, α v.val) :=
+      ⟨fun y v ↦ y v.val, fun y v ↦ y ⟨v, hUu v⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     refine cylinderMarginal_comp_equiv ePi
-      (fun _ ↦ ⟨fun h v hvT ↦ h v.1 hvT, fun h v hvT ↦ h ⟨v, hUu v⟩ hvT⟩) fun _ _ ↦ ?_
+      (fun _ ↦ ⟨fun h v hvT ↦ h v.val hvT, fun h v hvT ↦ h ⟨v, hUu v⟩ hvT⟩) fun _ _ ↦ ?_
     dsimp only [bayesianJointDist, restrictCPT, ePi, Equiv.coe_fn_symm_mk]
     exact (Fintype.prod_equiv eV _ _ fun _ ↦ rfl).symm
   | succ m ih =>
@@ -508,8 +515,8 @@ private lemma cylinderMarginal_induce_isAncestral_aux (m : ℕ) :
     have _ : Nonempty (Set.univ \ U : Set V) :=
       ⟨⟨s₀, trivial, Set.mem_toFinset.not.mp hs₀U⟩⟩
     obtain ⟨u_sink, hsink_ind⟩ := (hD.induce (Set.univ \ U)).exists_isSink
-    let s : V := u_sink.1
-    have hsU : s ∉ U := u_sink.2.2
+    let s : V := u_sink.val
+    have hsU : s ∉ U := u_sink.property.2
     have hsink : D.IsSink s := by
       rw [Digraph.isSink_iff]; intro w hsw
       by_cases hwU : w ∈ U
@@ -524,7 +531,8 @@ private lemma cylinderMarginal_induce_isAncestral_aux (m : ℕ) :
     have hU'_anc : (D.induce S').IsAncestral U' :=
       fun _ _ huv hv ↦ hU (Digraph.induce_adj.mp huv) hv
     let eU : U' ≃ U :=
-      ⟨fun v ↦ ⟨v.1.1, v.2⟩, fun v ↦ ⟨⟨v.1, fun hvs ↦ hsU (hvs ▸ v.2)⟩, v.2⟩,
+      ⟨fun v ↦ ⟨v.val.val, v.property⟩, fun v ↦ ⟨⟨v.val, fun hvs ↦ hsU
+          (hvs ▸ v.property)⟩, v.property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
     have hcard_S' : Fintype.card S' + 1 = Fintype.card V := by
       have heq : S'.toFinset = Finset.univ.erase s := by ext v; simp [S']
@@ -532,8 +540,8 @@ private lemma cylinderMarginal_induce_isAncestral_aux (m : ℕ) :
         Finset.card_univ]
     have hcard_U' : Fintype.card U' = Fintype.card U := Fintype.card_congr eU
     rw [ih hU'_anc (hD.induce S') (isCondProbTableFamily_restrictCPT hS'_anc hK)
-      (fun _ hv ↦ hTU hv) (by omega) (fun v : S' ↦ x v.1)]
-    let ePiU : (∀ v : U', α v.1.1) ≃ (∀ v : U, α v.1) :=
+      (fun _ hv ↦ hTU hv) (by omega) (fun v : S' ↦ x v.val)]
+    let ePiU : (∀ v : U', α v.val.val) ≃ (∀ v : U, α v.val) :=
       ⟨fun y v ↦ y (eU.symm v), fun y v ↦ y (eU v), fun _ ↦ rfl, fun _ ↦ rfl⟩
     exact cylinderMarginal_comp_equiv ePiU
       (fun _ ↦ ⟨fun h v hv ↦ h (eU.symm v) hv, fun h v hv ↦ h (eU v) hv⟩)
@@ -541,13 +549,13 @@ private lemma cylinderMarginal_induce_isAncestral_aux (m : ℕ) :
 
 private lemma cylinderMarginal_induce_of_isAncestral
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
-    {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     {U T : Set V} [Fintype U] (hD : D.IsAcyclic) (hK : IsCondProbTableFamily D K)
     (hU : D.IsAncestral U) (hTU : T ⊆ U) (x : ∀ v, α v) :
     cylinderMarginal (bayesianJointDist D K) T x =
-      cylinderMarginal (α := fun z : U ↦ α z.1)
-        (bayesianJointDist (α := fun z : U ↦ α z.1) (D.induce U) (restrictCPT hU K))
-        (Subtype.val ⁻¹' T) (fun v ↦ x v.1) :=
+      cylinderMarginal (α := fun z : U ↦ α z.val)
+        (bayesianJointDist (α := fun z : U ↦ α z.val) (D.induce U) (restrictCPT hU K))
+        (Subtype.val ⁻¹' T) (fun v ↦ x v.val) :=
   cylinderMarginal_induce_isAncestral_aux (Fintype.card V - Fintype.card U) hU hD hK hTU rfl x
 
 /-- **Ancestral marginalization formula**: for any finite acyclic digraph `D`, CPT family `K` on
@@ -555,11 +563,11 @@ private lemma cylinderMarginal_induce_of_isAncestral
 `∏ v : U, K v.1 (fun w ↦ x w.1) (x v.1)`. -/
 theorem cylinderMarginal_bayesianJointDist_of_isAncestral
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
-    {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     {U : Set V} [Fintype U] (hD : D.IsAcyclic) (hK : IsCondProbTableFamily D K)
     (hU : D.IsAncestral U) (x : ∀ v, α v) :
     cylinderMarginal (bayesianJointDist D K) U x =
-      ∏ v : U, K v.1 (fun w ↦ x w.1) (x v.1) := by
+      ∏ v : U, K v.val (fun w ↦ x w.val) (x v.val) := by
   have hpre : (Subtype.val ⁻¹' U : Set U) = Set.univ := by ext v; simp
   rw [cylinderMarginal_induce_of_isAncestral hD hK hU Set.Subset.rfl x, hpre,
     cylinderMarginal_univ]; rfl
@@ -567,20 +575,20 @@ theorem cylinderMarginal_bayesianJointDist_of_isAncestral
 /-- `Finset` specialization of `cylinderMarginal_bayesianJointDist_of_isAncestral`. -/
 theorem cylinderMarginal_bayesianJointDist_finset_of_isAncestral
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
-    {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     {U : Finset V} (hD : D.IsAcyclic) (hK : IsCondProbTableFamily D K)
     (hU : D.IsAncestral (U : Set V)) (x : ∀ v, α v) :
     cylinderMarginal (bayesianJointDist D K) (U : Set V) x =
-      ∏ v ∈ U, K v (fun w ↦ x w.1) (x v) := by
+      ∏ v ∈ U, K v (fun w ↦ x w.val) (x v) := by
   rw [cylinderMarginal_bayesianJointDist_of_isAncestral hD hK hU x]
-  exact Finset.prod_coe_sort U fun v ↦ K v (fun w ↦ x w.1) (x v)
+  exact Finset.prod_coe_sort U fun v ↦ K v (fun w ↦ x w.val) (x v)
 
 /-- **Chain-rule normalization**: on any finite acyclic digraph `D` over nonempty coordinate spaces
 `α v`, `bayesianJointDist D K` is a valid probability distribution on `∀ v, α v`. -/
 theorem isProbDist_bayesianJointDist
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)] [∀ v, Nonempty (α v)]
     [Fintype (∀ v, α v)] {D : Digraph V}
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hD : D.IsAcyclic) (hK : IsCondProbTableFamily D K) :
     IsProbDist (bayesianJointDist D K) :=
   isProbDist_iff.mpr ⟨bayesianJointDist_nonneg hK, by
@@ -602,18 +610,18 @@ theorem HasBayesianFactorization.isProbDist
 -/
 theorem hasNonnegCliqueFactorization_moralGraph_bayesianJointDist
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
-    (D : Digraph V) {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    (D : Digraph V) {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) :
     HasNonnegCliqueFactorization D.moralGraph (bayesianJointDist D K) := by
   classical
   refine HasNonnegCliqueFactorization.of_prod_cliques (ι := V)
     (fun v ↦ (insert v (D.inNeighborSet v)).toFinset)
-    (fun v x ↦ K v (fun w ↦ x w.1) (x v)) (fun v x ↦ hK.nonneg v _ (x v))
+    (fun v x ↦ K v (fun w ↦ x w.val) (x v)) (fun v x ↦ hK.nonneg v _ (x v))
     (fun v x y hxy ↦ ?_) (fun v ↦ by simpa using D.isClique_moralGraph_insert_inNeighborSet v)
     (fun _ ↦ rfl)
   dsimp only; have hxv : x v = y v := hxy v (by simp)
-  have hpa : (fun w : D.inNeighborSet v ↦ x w.1) = fun w : D.inNeighborSet v ↦ y w.1 :=
-    funext fun w ↦ hxy w.1 (by simp [w.2])
+  have hpa : (fun w : D.inNeighborSet v ↦ x w.val) = fun w : D.inNeighborSet v ↦ y w.val :=
+    funext fun w ↦ hxy w.val (by simp [w.property])
   rw [hpa, hxv]
 
 /-- Every function admitting a Bayesian network factorization over `D` admits a nonnegative clique
@@ -637,17 +645,17 @@ end NormalizationAndMoralization
 
 section LauritzenVermaPearl
 private noncomputable def extendParentConfig {V : Type*} {α : V → Type*} (x₀ : ∀ v, α v)
-    (S : Set V) (u : ∀ w : S, α w.1) (w : V) : α w := by
+    (S : Set V) (u : ∀ w : S, α w.val) (w : V) : α w := by
   classical exact if hw : w ∈ S then u ⟨w, hw⟩ else x₀ w
 
 private lemma extendParentConfig_of_mem {V : Type*} {α : V → Type*} (x₀ : ∀ v, α v)
-    {S : Set V} (u : ∀ w : S, α w.1) {w : V} (hw : w ∈ S) :
+    {S : Set V} (u : ∀ w : S, α w.val) {w : V} (hw : w ∈ S) :
     extendParentConfig x₀ S u w = u ⟨w, hw⟩ := by
   classical dsimp only [extendParentConfig]; exact dite_eq_left hw
 
 private noncomputable def empiricalCondProbTable {V : Type*} [Fintype V] {α : V → Type*}
     [∀ v, Fintype (α v)] [Fintype (∀ v, α v)] {p : (∀ v, α v) → ℝ} (hp : IsProbDist p)
-    (D : Digraph V) (v : V) (u : ∀ w : D.inNeighborSet v, α w.1) (a : α v) : ℝ := by
+    (D : Digraph V) (v : V) (u : ∀ w : D.inNeighborSet v, α w.val) (a : α v) : ℝ := by
   classical
   let uExt := extendParentConfig hp.nonempty.some (D.inNeighborSet v) u
   exact if cylinderMarginal p (D.inNeighborSet v) uExt = 0 then (1 : ℝ) / Fintype.card (α v)
@@ -698,12 +706,12 @@ private lemma empiricalCondProbTable_mul_marginal {V : Type*} [Fintype V] {α : 
     [∀ v, Fintype (α v)] [Fintype (∀ v, α v)] {p : (∀ v, α v) → ℝ} (hp : IsProbDist p)
     {D : Digraph V} (hD : D.IsLoopless) (v : V) (x : ∀ w, α w)
     (hpos : cylinderMarginal p (D.inNeighborSet v) x ≠ 0) :
-    empiricalCondProbTable hp D v (fun w ↦ x w.1) (x v) *
+    empiricalCondProbTable hp D v (fun w ↦ x w.val) (x v) *
       cylinderMarginal p (D.inNeighborSet v) x =
       cylinderMarginal p (insert v (D.inNeighborSet v)) x := by
   classical
   dsimp only [empiricalCondProbTable]
-  set uExt := extendParentConfig hp.nonempty.some (D.inNeighborSet v) (fun w ↦ x w.1)
+  set uExt := extendParentConfig hp.nonempty.some (D.inNeighborSet v) (fun w ↦ x w.val)
   have hm_eq : cylinderMarginal p (D.inNeighborSet v) uExt =
       cylinderMarginal p (D.inNeighborSet v) x :=
     dependsOn_cylinderMarginal p (D.inNeighborSet v) fun w hw ↦
@@ -728,10 +736,10 @@ theorem HasBayesianFactorization.isDirectedGlobalMarkov {D : Digraph V} {p : (�
   let U : Set V := D.ancestralClosure (A ∪ B ∪ C)
   have hU_anc : D.IsAncestral U := D.isAncestral_ancestralClosure (A ∪ B ∪ C)
   let K_U := restrictCPT hU_anc K; have hK_U := isCondProbTableFamily_restrictCPT hU_anc hK
-  have hp_U : IsProbDist (bayesianJointDist (α := fun z : U ↦ α z.1) (D.induce U) K_U) :=
+  have hp_U : IsProbDist (bayesianJointDist (α := fun z : U ↦ α z.val) (D.induce U) K_U) :=
     isProbDist_bayesianJointDist (hD.induce U) hK_U
   have hGM_U := (hasNonnegCliqueFactorization_moralGraph_bayesianJointDist
-    (α := fun z : U ↦ α z.1) (D.induce U) hK_U).isGlobalMarkov hp_U
+    (α := fun z : U ↦ α z.val) (D.induce U) hK_U).isGlobalMarkov hp_U
   have hsep_M := (hD.dSeparated_iff_separates_moralGraph_induce_ancestralClosure A B C).mp hDSep
   have hCI_U := (isGlobalMarkov_configCondIndep_iff_forall_separates hp_U
     (D.induce U).moralGraph).mp hGM_U hsep_M
@@ -746,7 +754,7 @@ theorem HasBayesianFactorization.isDirectedGlobalMarkov {D : Digraph V} {p : (�
     cylinderMarginal_induce_of_isAncestral hD hK hU_anc hC_U x,
     cylinderMarginal_induce_of_isAncestral hD hK hU_anc (Set.union_subset hA_U hC_U) x,
     cylinderMarginal_induce_of_isAncestral hD hK hU_anc (Set.union_subset hB_U hC_U) x]
-  exact hmarg_U (fun v : U ↦ x v.1)
+  exact hmarg_U (fun v : U ↦ x v.val)
 
 /-- **Ordered Markov implies Bayesian factorization** without strict positivity. -/
 theorem IsOrderedMarkov.hasBayesianFactorization {D : Digraph V}
@@ -762,7 +770,7 @@ theorem IsOrderedMarkov.hasBayesianFactorization {D : Digraph V}
   have hrec : ∀ m ≤ Fintype.card V,
       cylinderMarginal p (S m) x =
         ∏ i ∈ Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ (i : ℕ) < m),
-          K (σ i) (fun w ↦ x w.1) (x (σ i)) := by
+          K (σ i) (fun w ↦ x w.val) (x (σ i)) := by
     intro m hm; induction m with
     | zero =>
       have hS0 : S 0 = ∅ := by ext w; simp [S]
@@ -812,13 +820,13 @@ theorem IsOrderedMarkov.hasBayesianFactorization {D : Digraph V}
         rw [hSm1_zero, hSm_zero, mul_zero]
       · have hkv := empiricalCondProbTable_mul_marginal hp hD.isLoopless v x hQ0
         have hmul : (cylinderMarginal p (S (m + 1)) x -
-            K v (fun w ↦ x w.1) (x v) * cylinderMarginal p (S m) x) *
+            K v (fun w ↦ x w.val) (x v) * cylinderMarginal p (S m) x) *
             cylinderMarginal p Q x = 0 := by
           calc (cylinderMarginal p (S (m + 1)) x -
-                K v (fun w ↦ x w.1) (x v) * cylinderMarginal p (S m) x) *
+                K v (fun w ↦ x w.val) (x v) * cylinderMarginal p (S m) x) *
                 cylinderMarginal p Q x
               = cylinderMarginal p (S (m + 1)) x * cylinderMarginal p Q x -
-                (K v (fun w ↦ x w.1) (x v) * cylinderMarginal p Q x) *
+                (K v (fun w ↦ x w.val) (x v) * cylinderMarginal p Q x) *
                   cylinderMarginal p (S m) x := by ring
             _ = 0 := by rw [hmarg, hkv]; ring
         exact sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_right hQ0)
@@ -829,7 +837,7 @@ theorem IsOrderedMarkov.hasBayesianFactorization {D : Digraph V}
   have hFn : Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ (i : ℕ) < Fintype.card V) =
       Finset.univ := by ext i; simp
   rw [hSn, cylinderMarginal_univ, hFn] at htop; rw [htop]
-  exact Equiv.prod_comp σ fun w ↦ K w (fun z ↦ x z.1) (x w)
+  exact Equiv.prod_comp σ fun w ↦ K w (fun z ↦ x z.val) (x w)
 
 /-- **Unconditional Lauritzen–Verma–Pearl equivalence (`List.TFAE` form)** on any finite acyclic
 digraph `D`, topological ordering `σ` of `D`, and probability distribution `p` on `∀ v, α v`. -/
@@ -925,7 +933,7 @@ theorem bayesianJointDist_colliderXorCPT_eq_noisyXorTripleDist :
       noisyXorTripleDist 1 := by
   funext x; dsimp only [bayesianJointDist]
   rw [Fin.prod_univ_three, noisyXorTripleDist_apply, boolParitySign_apply]
-  have h2 : colliderXorCPT 2 (fun w ↦ x w.1) (x 2) =
+  have h2 : colliderXorCPT 2 (fun w ↦ x w.val) (x 2) =
       if x 2 = xor (x 0) (x 1) then 1 else 0 := rfl
   rw [h2]; dsimp only [colliderXorCPT]
   cases x 0 <;> cases x 1 <;> cases x 2 <;> simp <;> norm_num

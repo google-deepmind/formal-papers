@@ -17,6 +17,11 @@ Kummer's confluent differential equation on `(0, ∞)`, and large-argument power
 * `Real.hasDerivAt_kummerU`, `Real.deriv_kummerU`, `Real.differentiableOn_kummerU`,
   `Real.kummerU_ode`.
 * `Real.tendsto_rpow_mul_kummerU_atTop`.
+
+## References
+
+* Imre Ferenc Barna, László Mátyás, *Advanced self-similar solutions of regular and irregular
+  diffusion equations*, arXiv:2204.04895 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

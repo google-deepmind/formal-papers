@@ -4,7 +4,8 @@ public import PaperLib.Geometry.Euclidean.FedererReach
 public import PaperLib.Optimization.Conic.ProperCone
 public import PaperLib.Optimization.VariationalAnalysis.ClarkeCalculus
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -69,6 +70,11 @@ differentiability of the squared distance to closed convex sets and proper cones
   `VariationalAnalysis.halfInfDistSq_properCone_eq_half_norm_polar_proj_sq`,
   `VariationalAnalysis.hasGradientAt_halfInfDistSq_properCone`,
   `VariationalAnalysis.lipschitzWith_one_grad_halfInfDistSq_properCone`.
+
+## References
+
+* Philippe Casgrain, Anastasis Kratsios, *Optimizing Optimizers: Regret-optimal gradient descent
+  algorithms*, arXiv:2101.00041 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -315,7 +321,8 @@ private lemma isCompact_toWeakDual_clarkeSubdiff {K : ℝ} {f : H → ℝ} {x : 
       ext ξ; simp only [Set.mem_image, Set.mem_iInter, Set.mem_ofPred_eq, mem_clarkeSubdiff_iff]
       exact ⟨fun ⟨_, hη, h⟩ v ↦ h ▸ hη v, fun h ↦ ⟨WeakDual.toStrongDual ξ, h, rfl⟩⟩
     rw [heq]; exact isClosed_iInter fun v ↦
-      isClosed_le (continuous_coe_real_ereal.comp (WeakDual.eval_continuous v)) continuous_const
+      isClosed_le (continuous_coe_real_ereal.comp (WeakDual.continuous_eval continuous_id v))
+        continuous_const
   exact (WeakDual.isCompact_closedBall (𝕜 := ℝ) (E := H) 0 K).of_isClosed_subset hcl hsub
 
 end InnerProductClarke

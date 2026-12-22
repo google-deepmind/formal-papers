@@ -59,12 +59,12 @@ def addMonoidHomEquivTorsionBy (n : ℕ) (A : Type*) [AddCommGroup A] :
     (ZMod n →+ A) ≃+ AddSubgroup.torsionBy A (n : ℤ) where
   toFun φ := ⟨φ 1, AddSubgroup.torsionBy.nsmul_iff.mpr <| by
     rw [← map_nsmul, nsmul_eq_mul, mul_one, ZMod.natCast_self, map_zero]⟩
-  invFun a := ZMod.lift n ⟨zmultiplesHom A a.1, by simp [zmultiplesHom_apply]⟩
+  invFun a := ZMod.lift n ⟨zmultiplesHom A a.val, by simp [zmultiplesHom_apply]⟩
   left_inv φ := AddMonoidHom.ext fun x ↦ by
     obtain ⟨k, rfl⟩ := ZMod.intCast_surjective x
     rw [ZMod.lift_coe, zmultiplesHom_apply, ← map_zsmul, zsmul_eq_mul, mul_one]
   right_inv a := Subtype.ext <| by
-    change ZMod.lift n ⟨zmultiplesHom A a.1, _⟩ 1 = a.1
+    change ZMod.lift n ⟨zmultiplesHom A a.val, _⟩ 1 = a.val
     rw [← Int.cast_one (R := ZMod n), ZMod.lift_coe, zmultiplesHom_apply, one_zsmul]
   map_add' _ _ := rfl
 
@@ -79,7 +79,7 @@ theorem addMonoidHomEquivTorsionBy_apply (φ : ZMod n →+ A) :
 @[simp, grind =]
 theorem addMonoidHomEquivTorsionBy_symm_apply_intCast (a : AddSubgroup.torsionBy A (n : ℤ))
     (k : ℤ) : (addMonoidHomEquivTorsionBy n A).symm a (k : ZMod n) = k • (a : A) := by
-  change ZMod.lift n ⟨zmultiplesHom A a.1, _⟩ (k : ZMod n) = k • (a : A)
+  change ZMod.lift n ⟨zmultiplesHom A a.val, _⟩ (k : ZMod n) = k • (a : A)
   rw [ZMod.lift_coe, zmultiplesHom_apply]
 
 @[simp, grind =]
@@ -177,14 +177,14 @@ noncomputable def pointedOneCochainsAddEquiv :
     pointedOneCochains G A ≃+ ({x : G // x ≠ 0} → A) := by
   classical
   exact
-    { toFun := fun h x ↦ h.1 x.1
+    { toFun := fun h x ↦ h.val x.val
       invFun := fun f ↦ ⟨fun x ↦ if hx : x = 0 then 0 else f ⟨x, hx⟩, by
         change (if h : (0 : G) = 0 then 0 else _) = 0; simp⟩
       left_inv := fun h ↦ Subtype.ext <| funext fun x ↦ by
         by_cases hx : x = 0
-        · subst hx; have h0 : h.1 0 = 0 := h.2; simp [h0]
+        · subst hx; have h0 : h.val 0 = 0 := h.property; simp [h0]
         · simp [hx]
-      right_inv := fun f ↦ funext fun x ↦ by simp [x.2]
+      right_inv := fun f ↦ funext fun x ↦ by simp [x.property]
       map_add' := fun _ _ ↦ rfl }
 
 /-- For finite $G$, $|C^1_*(G, A)| = |A|^{|G| - 1}$ (in `Nat.card`). -/
@@ -206,15 +206,15 @@ noncomputable def pointedTwoCochainsAddEquiv :
     pointedTwoCochains G A ≃+ ({x : G // x ≠ 0} × {x : G // x ≠ 0} → A) := by
   classical
   exact
-    { toFun := fun f p ↦ f.1 (p.1.1, p.2.1)
+    { toFun := fun f p ↦ f.val (p.1.val, p.2.val)
       invFun := fun g ↦
         ⟨fun p ↦ if h₁ : p.1 = 0 then 0 else if h₂ : p.2 = 0 then 0 else g (⟨p.1, h₁⟩, ⟨p.2, h₂⟩),
           fun x ↦ ⟨by simp, by by_cases hx : x = 0 <;> simp [hx]⟩⟩
       left_inv := fun f ↦ Subtype.ext <| funext fun ⟨x, y⟩ ↦ by
         by_cases hx : x = 0
-        · simp [hx, (f.2 y).1]
-        · by_cases hy : y = 0 <;> simp [hx, hy, (f.2 x).2]
-      right_inv := fun g ↦ funext fun ⟨x, y⟩ ↦ by simp [x.2, y.2]
+        · simp [hx, (f.property y).1]
+        · by_cases hy : y = 0 <;> simp [hx, hy, (f.property x).2]
+      right_inv := fun g ↦ funext fun ⟨x, y⟩ ↦ by simp [x.property, y.property]
       map_add' := fun _ _ ↦ rfl }
 
 /-- For finite $G$, $|C^2_*(G, A)| = |A|^{(|G| - 1)^2}$ (in `Nat.card`). -/
@@ -230,12 +230,12 @@ theorem mem_pointedOneCochains_iff {h : G → A} : h ∈ pointedOneCochains G A 
 
 @[simp, grind =]
 theorem pointedOneCochainsAddEquiv_apply (h : pointedOneCochains G A) (x : {x : G // x ≠ 0}) :
-    pointedOneCochainsAddEquiv G A h x = h.1 x.1 := by classical rfl
+    pointedOneCochainsAddEquiv G A h x = h.val x.val := by classical rfl
 
 @[simp, grind =]
 theorem pointedOneCochainsAddEquiv_symm_apply_zero (f : {x : G // x ≠ 0} → A) :
     ((pointedOneCochainsAddEquiv G A).symm f : G → A) 0 = 0 :=
-  ((pointedOneCochainsAddEquiv G A).symm f).2
+  ((pointedOneCochainsAddEquiv G A).symm f).property
 
 @[simp, grind =]
 theorem pointedOneCochainsAddEquiv_symm_apply_of_ne (f : {x : G // x ≠ 0} → A) {x : G}
@@ -249,19 +249,19 @@ theorem mem_pointedTwoCochains_iff {f : G × G → A} :
 @[simp, grind =]
 theorem pointedTwoCochainsAddEquiv_apply (f : pointedTwoCochains G A)
     (p : {x : G // x ≠ 0} × {x : G // x ≠ 0}) :
-    pointedTwoCochainsAddEquiv G A f p = f.1 (p.1.1, p.2.1) := by classical rfl
+    pointedTwoCochainsAddEquiv G A f p = f.val (p.1.val, p.2.val) := by classical rfl
 
 @[simp, grind =]
 theorem pointedTwoCochainsAddEquiv_symm_apply_zero_left
     (g : {x : G // x ≠ 0} × {x : G // x ≠ 0} → A) (x : G) :
     ((pointedTwoCochainsAddEquiv G A).symm g : G × G → A) (0, x) = 0 :=
-  (((pointedTwoCochainsAddEquiv G A).symm g).2 x).1
+  (((pointedTwoCochainsAddEquiv G A).symm g).property x).1
 
 @[simp, grind =]
 theorem pointedTwoCochainsAddEquiv_symm_apply_zero_right
     (g : {x : G // x ≠ 0} × {x : G // x ≠ 0} → A) (x : G) :
     ((pointedTwoCochainsAddEquiv G A).symm g : G × G → A) (x, 0) = 0 :=
-  (((pointedTwoCochainsAddEquiv G A).symm g).2 x).2
+  (((pointedTwoCochainsAddEquiv G A).symm g).property x).2
 
 @[simp, grind =]
 theorem pointedTwoCochainsAddEquiv_symm_apply_of_ne
@@ -292,22 +292,23 @@ variable (G A : Type*) [AddMonoid G] [AddCommGroup A]
 $(\delta_1 h)(x, y) = h(y) - h(x + y) + h(x)$. -/
 def trivialCoboundary₁ : pointedOneCochains G A →+ pointedTwoCochains G A where
   toFun h :=
-    ⟨fun p ↦ h.1 p.2 - h.1 (p.1 + p.2) + h.1 p.1, fun x ↦ by
-      have h0 : h.1 0 = 0 := h.2; exact ⟨by simp [h0], by simp [h0]⟩⟩
+    ⟨fun p ↦ h.val p.2 - h.val (p.1 + p.2) + h.val p.1, fun x ↦ by
+      have h0 : h.val 0 = 0 := h.property; exact ⟨by simp [h0], by simp [h0]⟩⟩
   map_zero' := Subtype.ext <| funext fun _ ↦ by simp
   map_add' h₁ h₂ := Subtype.ext <| funext fun ⟨x, y⟩ ↦ by
-    change (h₁.1 y + h₂.1 y) - (h₁.1 (x + y) + h₂.1 (x + y)) + (h₁.1 x + h₂.1 x) =
-      (h₁.1 y - h₁.1 (x + y) + h₁.1 x) + (h₂.1 y - h₂.1 (x + y) + h₂.1 x); abel
+    change (h₁.val y + h₂.val y) - (h₁.val (x + y) + h₂.val (x + y)) + (h₁.val x + h₂.val x) =
+      (h₁.val y - h₁.val (x + y) + h₁.val x) + (h₂.val y - h₂.val (x + y) + h₂.val x); abel
 
 /-- The kernel of $\delta_1$ is canonically isomorphic to $\mathrm{Hom}(G, A)$. -/
 def kerTrivialCoboundary₁AddEquiv : (trivialCoboundary₁ G A).ker ≃+ (G →+ A) where
   toFun h :=
-    { toFun := h.1.1
-      map_zero' := h.1.2
+    { toFun := h.val.val
+      map_zero' := h.val.property
       map_add' := fun x y ↦ by
-        have hxy : h.1.1 y - h.1.1 (x + y) + h.1.1 x = 0 := by
-          simpa [trivialCoboundary₁] using congr_fun (congr_arg Subtype.val h.2) (x, y)
-        exact (sub_eq_zero.mp (by rw [← hxy]; abel : h.1.1 x + h.1.1 y - h.1.1 (x + y) = 0)).symm }
+        have hxy : h.val.val y - h.val.val (x + y) + h.val.val x = 0 := by
+          simpa [trivialCoboundary₁] using congr_fun (congr_arg Subtype.val h.property) (x, y)
+        exact (sub_eq_zero.mp (by rw [← hxy]; abel : h.val.val x + h.val.val y - h.val.val (x + y) =
+          0)).symm }
   invFun φ := ⟨⟨φ, φ.map_zero⟩, Subtype.ext <| funext fun ⟨x, y⟩ ↦ by
     change φ y - φ (x + y) + φ x = 0; rw [map_add]; abel⟩
   left_inv _ := Subtype.ext (Subtype.ext rfl)
@@ -328,15 +329,15 @@ variable {G A}
 
 @[simp, grind =]
 theorem trivialCoboundary₁_apply (h : pointedOneCochains G A) (x y : G) :
-    (trivialCoboundary₁ G A h : G × G → A) (x, y) = h.1 y - h.1 (x + y) + h.1 x := rfl
+    (trivialCoboundary₁ G A h : G × G → A) (x, y) = h.val y - h.val (x + y) + h.val x := rfl
 
 @[simp, grind =]
 theorem kerTrivialCoboundary₁AddEquiv_apply (h : (trivialCoboundary₁ G A).ker) (x : G) :
-    kerTrivialCoboundary₁AddEquiv G A h x = h.1.1 x := rfl
+    kerTrivialCoboundary₁AddEquiv G A h x = h.val.val x := rfl
 
 @[simp, grind =]
 theorem kerTrivialCoboundary₁AddEquiv_symm_apply (φ : G →+ A) (x : G) :
-    ((kerTrivialCoboundary₁AddEquiv G A).symm φ : pointedOneCochains G A).1 x = φ x := rfl
+    ((kerTrivialCoboundary₁AddEquiv G A).symm φ : pointedOneCochains G A).val x = φ x := rfl
 
 end TrivialCoboundary
 
@@ -375,7 +376,8 @@ noncomputable def pointedSymmTwoCochainsAddEquivSym2 :
     pointedSymmTwoCochains G A ≃+ (Sym2 {x : G // x ≠ 0} → A) := by
   classical
   exact
-    { toFun := fun f ↦ Sym2.lift ⟨fun x y ↦ f.1 (x.1, y.1), fun x y ↦ f.2.2 x.1 y.1⟩
+    { toFun := fun f ↦ Sym2.lift ⟨fun x y ↦ f.val (x.val, y.val),
+      fun x y ↦ f.property.2 x.val y.val⟩
       invFun := fun g ↦
         ⟨fun p ↦ if h₁ : p.1 = 0 then 0 else if h₂ : p.2 = 0 then 0 else
             g s(⟨p.1, h₁⟩, ⟨p.2, h₂⟩),
@@ -384,10 +386,10 @@ noncomputable def pointedSymmTwoCochainsAddEquivSym2 :
               by_cases hx : x = 0 <;> by_cases hy : y = 0 <;> simp [hx, hy, Sym2.eq_swap]⟩⟩
       left_inv := fun f ↦ Subtype.ext <| funext fun ⟨x, y⟩ ↦ by
         by_cases hx : x = 0
-        · simp [hx, (f.2.1 y).1]
-        · by_cases hy : y = 0 <;> simp [hx, hy, (f.2.1 x).2]
+        · simp [hx, (f.property.1 y).1]
+        · by_cases hy : y = 0 <;> simp [hx, hy, (f.property.1 x).2]
       right_inv := fun g ↦ funext fun z ↦ by
-        induction z using Sym2.ind with | _ x y => simp [x.2, y.2]
+        induction z using Sym2.ind with | _ x y => simp [x.property, y.property]
       map_add' := fun f₁ f₂ ↦ funext fun z ↦ by
         induction z using Sym2.ind with | _ x y => rfl }
 
@@ -407,19 +409,19 @@ theorem mem_pointedSymmTwoCochains_iff {f : G × G → A} :
 @[simp, grind =]
 theorem pointedSymmTwoCochainsAddEquivSym2_apply_mk (f : pointedSymmTwoCochains G A)
     (x y : {x : G // x ≠ 0}) :
-    pointedSymmTwoCochainsAddEquivSym2 G A f s(x, y) = f.1 (x.1, y.1) := by classical rfl
+    pointedSymmTwoCochainsAddEquivSym2 G A f s(x, y) = f.val (x.val, y.val) := by classical rfl
 
 @[simp, grind =]
 theorem pointedSymmTwoCochainsAddEquivSym2_symm_apply_zero_left
     (g : Sym2 {x : G // x ≠ 0} → A) (x : G) :
     ((pointedSymmTwoCochainsAddEquivSym2 G A).symm g : G × G → A) (0, x) = 0 :=
-  (((pointedSymmTwoCochainsAddEquivSym2 G A).symm g).2.1 x).1
+  (((pointedSymmTwoCochainsAddEquivSym2 G A).symm g).property.1 x).1
 
 @[simp, grind =]
 theorem pointedSymmTwoCochainsAddEquivSym2_symm_apply_zero_right
     (g : Sym2 {x : G // x ≠ 0} → A) (x : G) :
     ((pointedSymmTwoCochainsAddEquivSym2 G A).symm g : G × G → A) (x, 0) = 0 :=
-  (((pointedSymmTwoCochainsAddEquivSym2 G A).symm g).2.1 x).2
+  (((pointedSymmTwoCochainsAddEquivSym2 G A).symm g).property.1 x).2
 
 @[simp, grind =]
 theorem pointedSymmTwoCochainsAddEquivSym2_symm_apply_of_ne
@@ -444,13 +446,13 @@ variable (G A : Type*) [AddCommMonoid G] [AddCommGroup A]
 $C^{2,\mathrm{sym}}_*(G, A)$. -/
 def trivialCoboundary₁ToSymm : pointedOneCochains G A →+ pointedSymmTwoCochains G A where
   toFun h :=
-    ⟨fun p ↦ h.1 p.2 - h.1 (p.1 + p.2) + h.1 p.1,
-      ⟨fun x ↦ by have h0 : h.1 0 = 0 := h.2; exact ⟨by simp [h0], by simp [h0]⟩,
+    ⟨fun p ↦ h.val p.2 - h.val (p.1 + p.2) + h.val p.1,
+      ⟨fun x ↦ by have h0 : h.val 0 = 0 := h.property; exact ⟨by simp [h0], by simp [h0]⟩,
       fun x y ↦ by dsimp only; rw [add_comm x y]; abel⟩⟩
   map_zero' := Subtype.ext <| funext fun _ ↦ by simp
   map_add' h₁ h₂ := Subtype.ext <| funext fun ⟨x, y⟩ ↦ by
-    change (h₁.1 y + h₂.1 y) - (h₁.1 (x + y) + h₂.1 (x + y)) + (h₁.1 x + h₂.1 x) =
-      (h₁.1 y - h₁.1 (x + y) + h₁.1 x) + (h₂.1 y - h₂.1 (x + y) + h₂.1 x); abel
+    change (h₁.val y + h₂.val y) - (h₁.val (x + y) + h₂.val (x + y)) + (h₁.val x + h₂.val x) =
+      (h₁.val y - h₁.val (x + y) + h₁.val x) + (h₂.val y - h₂.val (x + y) + h₂.val x); abel
 
 /-- The kernel of `trivialCoboundary₁ToSymm` equals the kernel of `trivialCoboundary₁`. -/
 theorem ker_trivialCoboundary₁ToSymm_eq :
@@ -498,16 +500,16 @@ theorem natCard_pointedSymmTwoCochains_quotient_range [Finite G] [Finite A] :
 consisting of pointed symmetric $2$-cochains $f \in C^{2,\mathrm{sym}}_*(G, A)$ satisfying the
 trivial-action $2$-cocycle condition $f(y, z) - f(x + y, z) + f(x, y + z) - f(x, y) = 0$. -/
 def pointedSymmTwoCocycles : AddSubgroup (pointedSymmTwoCochains G A) where
-  carrier := {f | ∀ x y z, f.1 (y, z) - f.1 (x + y, z) + f.1 (x, y + z) - f.1 (x, y) = 0}
+  carrier := {f | ∀ x y z, f.val (y, z) - f.val (x + y, z) + f.val (x, y + z) - f.val (x, y) = 0}
   zero_mem' _ _ _ := by simp
   add_mem' {a b} ha hb x y z := by
-    change (a.1 (y, z) + b.1 (y, z)) - (a.1 (x + y, z) + b.1 (x + y, z)) +
-        (a.1 (x, y + z) + b.1 (x, y + z)) - (a.1 (x, y) + b.1 (x, y)) = 0
+    change (a.val (y, z) + b.val (y, z)) - (a.val (x + y, z) + b.val (x + y, z)) +
+        (a.val (x, y + z) + b.val (x, y + z)) - (a.val (x, y) + b.val (x, y)) = 0
     have h := congr_arg₂ (· + ·) (ha x y z) (hb x y z)
     rw [add_zero] at h
     rw [← h]; abel
   neg_mem' {a} ha x y z := by
-    change (-a.1 (y, z)) - (-a.1 (x + y, z)) + (-a.1 (x, y + z)) - (-a.1 (x, y)) = 0
+    change (-a.val (y, z)) - (-a.val (x + y, z)) + (-a.val (x, y + z)) - (-a.val (x, y)) = 0
     have h := congr_arg Neg.neg (ha x y z)
     rw [neg_zero] at h
     rw [← h]; abel
@@ -517,8 +519,8 @@ def pointedSymmTwoCocycles : AddSubgroup (pointedSymmTwoCochains G A) where
 theorem trivialCoboundary₁ToSymm_mem_pointedSymmTwoCocycles (h : pointedOneCochains G A) :
     trivialCoboundary₁ToSymm G A h ∈ pointedSymmTwoCocycles G A := by
   intro x y z
-  change (h.1 z - h.1 (y + z) + h.1 y) - (h.1 z - h.1 (x + y + z) + h.1 (x + y)) +
-      (h.1 (y + z) - h.1 (x + (y + z)) + h.1 x) - (h.1 y - h.1 (x + y) + h.1 x) = 0
+  change (h.val z - h.val (y + z) + h.val y) - (h.val z - h.val (x + y + z) + h.val (x + y)) +
+      (h.val (y + z) - h.val (x + (y + z)) + h.val x) - (h.val y - h.val (x + y) + h.val x) = 0
   rw [add_assoc]; abel
 
 /-- The trivial-action $1$-coboundary operator corestricted to pointed symmetric $2$-cocycles:
@@ -559,12 +561,12 @@ variable {G A}
 
 @[simp, grind =]
 theorem trivialCoboundary₁ToSymm_apply (h : pointedOneCochains G A) (x y : G) :
-    (trivialCoboundary₁ToSymm G A h : G × G → A) (x, y) = h.1 y - h.1 (x + y) + h.1 x := rfl
+    (trivialCoboundary₁ToSymm G A h : G × G → A) (x, y) = h.val y - h.val (x + y) + h.val x := rfl
 
 @[simp, grind =]
 theorem mem_pointedSymmTwoCocycles_iff {f : pointedSymmTwoCochains G A} :
     f ∈ pointedSymmTwoCocycles G A ↔
-      ∀ x y z, f.1 (y, z) - f.1 (x + y, z) + f.1 (x, y + z) - f.1 (x, y) = 0 := Iff.rfl
+      ∀ x y z, f.val (y, z) - f.val (x + y, z) + f.val (x, y + z) - f.val (x, y) = 0 := Iff.rfl
 
 @[simp, grind =]
 theorem trivialCoboundary₁ToSymmCocycle_apply (h : pointedOneCochains G A) :
@@ -573,7 +575,7 @@ theorem trivialCoboundary₁ToSymmCocycle_apply (h : pointedOneCochains G A) :
 
 @[simp, grind =]
 theorem SymmTrivialCohomologyTwo.mk_eq_zero_iff (f : pointedSymmTwoCocycles G A) :
-    SymmTrivialCohomologyTwo.mk G A f = 0 ↔ f.1 ∈ (trivialCoboundary₁ToSymm G A).range := by
+    SymmTrivialCohomologyTwo.mk G A f = 0 ↔ f.val ∈ (trivialCoboundary₁ToSymm G A).range := by
   rw [show SymmTrivialCohomologyTwo.mk G A f = 0 ↔
       f ∈ (trivialCoboundary₁ToSymmCocycle G A).range from QuotientAddGroup.eq_zero_iff f]
   constructor
@@ -583,7 +585,7 @@ theorem SymmTrivialCohomologyTwo.mk_eq_zero_iff (f : pointedSymmTwoCocycles G A)
 @[simp, grind =]
 theorem SymmTrivialCohomologyTwo.mk_eq_mk_iff (f₁ f₂ : pointedSymmTwoCocycles G A) :
     SymmTrivialCohomologyTwo.mk G A f₁ = SymmTrivialCohomologyTwo.mk G A f₂ ↔
-      f₁.1 - f₂.1 ∈ (trivialCoboundary₁ToSymm G A).range := by
+      f₁.val - f₂.val ∈ (trivialCoboundary₁ToSymm G A).range := by
   rw [← sub_eq_zero, ← map_sub, SymmTrivialCohomologyTwo.mk_eq_zero_iff, AddSubgroup.coe_sub]
 
 end SymmTrivialCohomology
@@ -598,20 +600,20 @@ G_2$. -/
 def pointedSymmTwoCocyclesComap (φ : G₁ →+ G₂) :
     pointedSymmTwoCocycles G₂ A →+ pointedSymmTwoCocycles G₁ A where
   toFun f :=
-    ⟨⟨fun p ↦ f.1.1 (φ p.1, φ p.2),
-      ⟨fun x ↦ ⟨by simpa only [map_zero] using (f.1.2.1 (φ x)).1,
-        by simpa only [map_zero] using (f.1.2.1 (φ x)).2⟩,
-       fun x y ↦ f.1.2.2 (φ x) (φ y)⟩⟩,
+    ⟨⟨fun p ↦ f.val.val (φ p.1, φ p.2),
+      ⟨fun x ↦ ⟨by simpa only [map_zero] using (f.val.property.1 (φ x)).1,
+        by simpa only [map_zero] using (f.val.property.1 (φ x)).2⟩,
+       fun x y ↦ f.val.property.2 (φ x) (φ y)⟩⟩,
      fun x y z ↦ by
-       change f.1.1 (φ y, φ z) - f.1.1 (φ (x + y), φ z) +
-         f.1.1 (φ x, φ (y + z)) - f.1.1 (φ x, φ y) = 0
-       simpa only [map_add] using f.2 (φ x) (φ y) (φ z)⟩
+       change f.val.val (φ y, φ z) - f.val.val (φ (x + y), φ z) +
+         f.val.val (φ x, φ (y + z)) - f.val.val (φ x, φ y) = 0
+       simpa only [map_add] using f.property (φ x) (φ y) (φ z)⟩
   map_zero' := Subtype.ext <| Subtype.ext <| funext fun _ ↦ rfl
   map_add' _ _ := Subtype.ext <| Subtype.ext <| funext fun _ ↦ rfl
 
 @[simp, grind =]
 theorem pointedSymmTwoCocyclesComap_apply (φ : G₁ →+ G₂) (f : pointedSymmTwoCocycles G₂ A)
-    (x y : G₁) : (pointedSymmTwoCocyclesComap φ f).1.1 (x, y) = f.1.1 (φ x, φ y) := rfl
+    (x y : G₁) : (pointedSymmTwoCocyclesComap φ f).val.val (x, y) = f.val.val (φ x, φ y) := rfl
 
 /-- Contravariant functorial pullback
 $\varphi^* : H^{2,\mathrm{sym}}(G_2, A) \to_+ H^{2,\mathrm{sym}}(G_1, A)$. -/
@@ -622,8 +624,9 @@ def symmTrivialCohomologyTwoComap (φ : G₁ →+ G₂) :
       rcases hf with ⟨h, hh⟩
       change SymmTrivialCohomologyTwo.mk G₁ A (pointedSymmTwoCocyclesComap φ f) = 0
       rw [SymmTrivialCohomologyTwo.mk_eq_zero_iff]
-      refine ⟨⟨fun x ↦ h.1 (φ x), by
-        rw [mem_pointedOneCochains_iff, map_zero]; exact mem_pointedOneCochains_iff.mp h.2⟩, ?_⟩
+      refine ⟨⟨fun x ↦ h.val (φ x), by
+        rw [mem_pointedOneCochains_iff, map_zero]; exact mem_pointedOneCochains_iff.mp h.property⟩,
+          ?_⟩
       ext ⟨x, y⟩
       simpa [trivialCoboundary₁ToSymmCocycle_apply, trivialCoboundary₁ToSymm_apply,
         pointedSymmTwoCocyclesComap_apply, map_add] using
@@ -653,7 +656,7 @@ theorem symmTrivialCohomologyTwoComap_zero :
   ext x; obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective G₂ A x
   simp only [symmTrivialCohomologyTwoComap_mk, AddMonoidHom.zero_apply,
     SymmTrivialCohomologyTwo.mk_eq_zero_iff]
-  refine ⟨0, ?_⟩; ext ⟨_, _⟩; simp [(f.1.2.1 0).1]
+  refine ⟨0, ?_⟩; ext ⟨_, _⟩; simp [(f.val.property.1 0).1]
 
 /-- An additive equivalence $G_1 \simeq_+ G_2$ induces an additive equivalence
 $H^{2,\mathrm{sym}}(G_1, A) \simeq_+ H^{2,\mathrm{sym}}(G_2, A)$. -/
@@ -694,24 +697,25 @@ def symmTrivialCohomologyTwoProdEquiv :
     dsimp only
     simp only [symmTrivialCohomologyTwoComap_mk, ← map_add,
       SymmTrivialCohomologyTwo.mk_eq_mk_iff]
-    refine ⟨⟨fun g ↦ f.1.1 ((g.1, 0), (0, g.2)), (f.1.2.1 0).1⟩, ?_⟩
+    refine ⟨⟨fun g ↦ f.val.val ((g.1, 0), (0, g.2)), (f.val.property.1 0).1⟩, ?_⟩
     ext ⟨⟨x₁, x₂⟩, ⟨y₁, y₂⟩⟩
-    have hcoc := f.2
-    have hsym := f.1.2.2
+    have hcoc := f.property
+    have hsym := f.val.property.2
     have hc1 := hcoc (x₁, 0) (0, x₂) (y₁, y₂)
     have hc2 := hcoc (x₁, 0) (y₁, 0) (0, x₂ + y₂)
     have hc3 := hcoc (0, x₂) (0, y₂) (y₁, 0)
     simp only [Prod.mk_add_mk, add_zero, zero_add] at hc1 hc2 hc3
-    have hcomb : (f.1.1 ((0, x₂), (y₁, y₂)) - f.1.1 ((x₁, x₂), (y₁, y₂)) +
-          f.1.1 ((x₁, 0), (y₁, x₂ + y₂)) - f.1.1 ((x₁, 0), (0, x₂))) -
-        (f.1.1 ((y₁, 0), (0, x₂ + y₂)) - f.1.1 ((x₁ + y₁, 0), (0, x₂ + y₂)) +
-          f.1.1 ((x₁, 0), (y₁, x₂ + y₂)) - f.1.1 ((x₁, 0), (y₁, 0))) -
-        (f.1.1 ((0, y₂), (y₁, 0)) - f.1.1 ((0, x₂ + y₂), (y₁, 0)) +
-          f.1.1 ((0, x₂), (y₁, y₂)) - f.1.1 ((0, x₂), (0, y₂))) = 0 := by rw [hc1, hc2, hc3]; abel
+    have hcomb : (f.val.val ((0, x₂), (y₁, y₂)) - f.val.val ((x₁, x₂), (y₁, y₂)) +
+          f.val.val ((x₁, 0), (y₁, x₂ + y₂)) - f.val.val ((x₁, 0), (0, x₂))) -
+        (f.val.val ((y₁, 0), (0, x₂ + y₂)) - f.val.val ((x₁ + y₁, 0), (0, x₂ + y₂)) +
+          f.val.val ((x₁, 0), (y₁, x₂ + y₂)) - f.val.val ((x₁, 0), (y₁, 0))) -
+        (f.val.val ((0, y₂), (y₁, 0)) - f.val.val ((0, x₂ + y₂), (y₁, 0)) +
+          f.val.val ((0, x₂), (y₁, y₂)) - f.val.val ((0, x₂), (0, y₂))) = 0 := by
+            rw [hc1, hc2, hc3]; abel
     rw [hsym (0, y₂) (y₁, 0), hsym (0, x₂ + y₂) (y₁, 0)] at hcomb
-    change f.1.1 ((y₁, 0), (0, y₂)) - f.1.1 ((x₁ + y₁, 0), (0, x₂ + y₂)) +
-        f.1.1 ((x₁, 0), (0, x₂)) =
-      f.1.1 ((x₁, 0), (y₁, 0)) + f.1.1 ((0, x₂), (0, y₂)) - f.1.1 ((x₁, x₂), (y₁, y₂))
+    change f.val.val ((y₁, 0), (0, y₂)) - f.val.val ((x₁ + y₁, 0), (0, x₂ + y₂)) +
+        f.val.val ((x₁, 0), (0, x₂)) =
+      f.val.val ((x₁, 0), (y₁, 0)) + f.val.val ((0, x₂), (0, y₂)) - f.val.val ((x₁, x₂), (y₁, y₂))
     apply sub_eq_zero.mp; rw [← neg_zero, ← hcomb]; abel
   right_inv p := by
     refine Prod.ext ?_ ?_ <;>
@@ -761,13 +765,13 @@ def cyclicCarryCocycle (n : ℕ) [NeZero n] (A : Type*) [AddCommGroup A] :
 @[simp, grind =]
 theorem cyclicCarryCocycle_apply {n : ℕ} [NeZero n] {A : Type*} [AddCommGroup A]
     (a : A) (x y : ZMod n) :
-    (cyclicCarryCocycle n A a).1.1 (x, y) = if n ≤ x.val + y.val then a else 0 := rfl
+    (cyclicCarryCocycle n A a).val.val (x, y) = if n ≤ x.val + y.val then a else 0 := rfl
 
 /-- For every $a \in A$, the carry $2$-cocycle $\alpha_n(n \cdot a)$ is a trivial-action
 $1$-coboundary. -/
 theorem cyclicCarryCocycle_nsmul_mem_range {n : ℕ} [NeZero n] {A : Type*} [AddCommGroup A]
     (a : A) :
-    (cyclicCarryCocycle n A (n • a)).1 ∈ (trivialCoboundary₁ToSymm (ZMod n) A).range := by
+    (cyclicCarryCocycle n A (n • a)).val ∈ (trivialCoboundary₁ToSymm (ZMod n) A).range := by
   refine ⟨⟨fun x ↦ x.val • a, by rw [mem_pointedOneCochains_iff]; simp [ZMod.val_zero]⟩, ?_⟩
   ext ⟨x, y⟩
   rw [trivialCoboundary₁ToSymm_apply, cyclicCarryCocycle_apply]
@@ -786,22 +790,22 @@ private lemma sum_zmod_eq_sum_range {n : ℕ} [NeZero n] {A : Type*} [AddCommMon
     (g : ZMod n → A) : ∑ x : ZMod n, g x = ∑ k ∈ Finset.range n, g (k : ZMod n) := by
   rw [← Fin.sum_univ_eq_sum_range (fun k ↦ g (k : ZMod n)) n]
   exact (Fintype.sum_equiv (ZMod.finEquiv n).toEquiv _ _ fun k ↦ by
-    have hk : ((ZMod.finEquiv n).toEquiv k : ZMod n) = (k.1 : ZMod n) := by
-      apply ZMod.val_injective; rw [ZMod.val_natCast, Nat.mod_eq_of_lt k.2]
+    have hk : ((ZMod.finEquiv n).toEquiv k : ZMod n) = (k.val : ZMod n) := by
+      apply ZMod.val_injective; rw [ZMod.val_natCast, Nat.mod_eq_of_lt k.isLt]
       cases n with | zero => exact absurd rfl (NeZero.ne 0) | succ _ => rfl
     rw [hk]).symm
 
 private lemma pointedSymmTwoCocycles_zmod_eq_zero_of_one {n : ℕ} [NeZero n] {A : Type*}
     [AddCommGroup A] (d : pointedSymmTwoCocycles (ZMod n) A)
-    (h1 : ∀ y : ZMod n, d.1.1 (1, y) = 0) : d = 0 := by
-  have hnat : ∀ k : ℕ, ∀ y : ZMod n, d.1.1 ((k : ZMod n), y) = 0 := by
+    (h1 : ∀ y : ZMod n, d.val.val (1, y) = 0) : d = 0 := by
+  have hnat : ∀ k : ℕ, ∀ y : ZMod n, d.val.val ((k : ZMod n), y) = 0 := by
     intro k; induction k with
-    | zero => intro y; simpa using (d.1.2.1 y).1
+    | zero => intro y; simpa using (d.val.property.1 y).1
     | succ k ih =>
       intro y
-      have hcoc := d.2 1 (k : ZMod n) y
+      have hcoc := d.property 1 (k : ZMod n) y
       rw [ih y, h1 ((k : ZMod n) + y), h1 (k : ZMod n)] at hcoc
-      have hzero : d.1.1 (1 + (k : ZMod n), y) = 0 := by
+      have hzero : d.val.val (1 + (k : ZMod n), y) = 0 := by
         simpa using hcoc
       simpa [Nat.cast_succ, add_comm] using hzero
   ext ⟨x, y⟩
@@ -818,23 +822,23 @@ def symmTrivialCohomologyTwoZModEquiv (n : ℕ) [NeZero n] (A : Type*) [AddCommG
       (A ⧸ (nsmulAddMonoidHom (α := A) n).range) :=
     QuotientAddGroup.lift (trivialCoboundary₁ToSymmCocycle (ZMod n) A).range
       ((QuotientAddGroup.mk' (nsmulAddMonoidHom (α := A) n).range).comp
-        { toFun := fun f ↦ ∑ x : ZMod n, f.1.1 (1, x)
+        { toFun := fun f ↦ ∑ x : ZMod n, f.val.val (1, x)
           map_zero' := by simp
           map_add' := fun _ _ ↦ by simp [Finset.sum_add_distrib] })
       fun f hf ↦ by
         rcases hf with ⟨h, hh⟩
-        change QuotientAddGroup.mk (∑ x : ZMod n, f.1.1 (1, x)) = 0
+        change QuotientAddGroup.mk (∑ x : ZMod n, f.val.val (1, x)) = 0
         rw [QuotientAddGroup.eq_zero_iff]
-        have hval : ∀ x : ZMod n, f.1.1 (1, x) = h.1 x - h.1 (1 + x) + h.1 1 := fun x ↦ by
+        have hval : ∀ x : ZMod n, f.val.val (1, x) = h.val x - h.val (1 + x) + h.val 1 := fun x ↦ by
           simpa [trivialCoboundary₁ToSymm_apply] using
             (congrFun (congrArg Subtype.val (congrArg Subtype.val hh)) (1, x)).symm
         simp_rw [hval]
-        have hshift : ∑ x : ZMod n, h.1 (1 + x) = ∑ x : ZMod n, h.1 x :=
-          Fintype.sum_equiv (Equiv.addLeft (1 : ZMod n)) (fun x ↦ h.1 (1 + x)) (fun x ↦ h.1 x)
+        have hshift : ∑ x : ZMod n, h.val (1 + x) = ∑ x : ZMod n, h.val x :=
+          Fintype.sum_equiv (Equiv.addLeft (1 : ZMod n)) (fun x ↦ h.val (1 + x)) (fun x ↦ h.val x)
             fun _ ↦ rfl
         rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, hshift,
           sub_self, zero_add, Finset.sum_const, Finset.card_univ, ZMod.card]
-        exact ⟨h.1 1, rfl⟩
+        exact ⟨h.val 1, rfl⟩
   { toFun := toFunHom
     invFun := QuotientAddGroup.lift (nsmulAddMonoidHom (α := A) n).range
       ((SymmTrivialCohomologyTwo.mk (ZMod n) A).comp (cyclicCarryCocycle n A))
@@ -843,7 +847,7 @@ def symmTrivialCohomologyTwoZModEquiv (n : ℕ) [NeZero n] (A : Type*) [AddCommG
     left_inv := fun q ↦ by
       obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective (ZMod n) A q
       change SymmTrivialCohomologyTwo.mk (ZMod n) A
-        (cyclicCarryCocycle n A (∑ x : ZMod n, f.1.1 (1, x))) =
+        (cyclicCarryCocycle n A (∑ x : ZMod n, f.val.val (1, x))) =
         SymmTrivialCohomologyTwo.mk (ZMod n) A f
       rcases lt_or_ge n 2 with hn | hn
       · have hn1 : n = 1 := by have := NeZero.pos n; omega
@@ -854,76 +858,76 @@ def symmTrivialCohomologyTwoZModEquiv (n : ℕ) [NeZero n] (A : Type*) [AddCommG
         have hx : x = 0 := Subsingleton.elim x 0
         have hy : y = 0 := Subsingleton.elim y 0
         subst hx; subst hy
-        simp [(f.1.2.1 0).1]
+        simp [(f.val.property.1 0).1]
       · have h1val : (1 : ZMod n).val = 1 := by
           rw [← Nat.cast_one, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
-        set a : A := ∑ x : ZMod n, f.1.1 (1, x)
+        set a : A := ∑ x : ZMod n, f.val.val (1, x)
         let h : pointedOneCochains (ZMod n) A :=
-          ⟨fun x ↦ -∑ k ∈ Finset.range x.val, f.1.1 (1, (k : ZMod n)), by
+          ⟨fun x ↦ -∑ k ∈ Finset.range x.val, f.val.val (1, (k : ZMod n)), by
             rw [mem_pointedOneCochains_iff]; simp [ZMod.val_zero]⟩
-        have hh1 : h.1 1 = 0 := by
-          change -∑ k ∈ Finset.range (1 : ZMod n).val, f.1.1 (1, (k : ZMod n)) = 0
-          rw [h1val, Finset.sum_range_one, Nat.cast_zero, (f.1.2.1 1).2, neg_zero]
-        have ha_range : ∑ k ∈ Finset.range n, f.1.1 (1, (k : ZMod n)) = a :=
-          (sum_zmod_eq_sum_range (fun x ↦ f.1.1 (1, x))).symm
+        have hh1 : h.val 1 = 0 := by
+          change -∑ k ∈ Finset.range (1 : ZMod n).val, f.val.val (1, (k : ZMod n)) = 0
+          rw [h1val, Finset.sum_range_one, Nat.cast_zero, (f.val.property.1 1).2, neg_zero]
+        have ha_range : ∑ k ∈ Finset.range n, f.val.val (1, (k : ZMod n)) = a :=
+          (sum_zmod_eq_sum_range (fun x ↦ f.val.val (1, x))).symm
         let d : pointedSymmTwoCocycles (ZMod n) A :=
           f - cyclicCarryCocycle n A a - trivialCoboundary₁ToSymmCocycle (ZMod n) A h
-        have hd1 : ∀ x : ZMod n, d.1.1 (1, x) = 0 := fun x ↦ by
-          change f.1.1 (1, x) - (if n ≤ (1 : ZMod n).val + x.val then a else 0) -
-            (h.1 x - h.1 (1 + x) + h.1 1) = 0
+        have hd1 : ∀ x : ZMod n, d.val.val (1, x) = 0 := fun x ↦ by
+          change f.val.val (1, x) - (if n ≤ (1 : ZMod n).val + x.val then a else 0) -
+            (h.val x - h.val (1 + x) + h.val 1) = 0
           rw [h1val, hh1, add_zero]
           have hx := x.val_lt
           by_cases hlast : x.val + 1 < n
           · have h1x : (1 + x).val = x.val + 1 := by
               rw [zmod_val_add_eq_ite 1 x, h1val]
               simp only [show ¬ n ≤ 1 + x.val by omega, ↓reduceIte]; omega
-            have hdiff : h.1 x - h.1 (1 + x) = f.1.1 (1, x) := by
-              change (-∑ k ∈ Finset.range x.val, f.1.1 (1, (k : ZMod n))) -
-                (-∑ k ∈ Finset.range (1 + x).val, f.1.1 (1, (k : ZMod n))) = f.1.1 (1, x)
+            have hdiff : h.val x - h.val (1 + x) = f.val.val (1, x) := by
+              change (-∑ k ∈ Finset.range x.val, f.val.val (1, (k : ZMod n))) -
+                (-∑ k ∈ Finset.range (1 + x).val, f.val.val (1, (k : ZMod n))) = f.val.val (1, x)
               rw [h1x, Finset.sum_range_succ, ZMod.natCast_zmod_val]; abel
             rw [hdiff, ite_eq_right_iff.mpr fun h' ↦ by omega]; abel
           · have hxval : x.val = n - 1 := by omega
             have h1x : (1 + x).val = 0 := by
               rw [zmod_val_add_eq_ite 1 x, h1val, hxval]
               simp only [show n ≤ 1 + (n - 1) by omega, ↓reduceIte]; omega
-            have hh1x : h.1 (1 + x) = 0 := by
-              change -∑ k ∈ Finset.range (1 + x).val, f.1.1 (1, (k : ZMod n)) = 0
+            have hh1x : h.val (1 + x) = 0 := by
+              change -∑ k ∈ Finset.range (1 + x).val, f.val.val (1, (k : ZMod n)) = 0
               rw [h1x]; simp
             have hr : Finset.range n = Finset.range (x.val + 1) :=
               congrArg Finset.range (by omega)
-            have hsplit : a = (∑ k ∈ Finset.range x.val, f.1.1 (1, (k : ZMod n))) +
-                f.1.1 (1, x) := by
+            have hsplit : a = (∑ k ∈ Finset.range x.val, f.val.val (1, (k : ZMod n))) +
+                f.val.val (1, x) := by
               rw [← ha_range, hr, Finset.sum_range_succ, ZMod.natCast_zmod_val]
-            have hhx : h.1 x = f.1.1 (1, x) - a := by
-              change -∑ k ∈ Finset.range x.val, f.1.1 (1, (k : ZMod n)) = f.1.1 (1, x) - a
+            have hhx : h.val x = f.val.val (1, x) - a := by
+              change -∑ k ∈ Finset.range x.val, f.val.val (1, (k : ZMod n)) = f.val.val (1, x) - a
               rw [hsplit]; abel
             rw [hh1x, sub_zero, hhx, ite_eq_left_iff.mpr fun h' ↦ by omega]; abel
         have hd0 : d = 0 := pointedSymmTwoCocycles_zmod_eq_zero_of_one d hd1
         rw [SymmTrivialCohomologyTwo.mk_eq_mk_iff]
         refine ⟨-h, ?_⟩
         rw [map_neg]
-        have hsub : f.1 - (cyclicCarryCocycle n A a).1 -
+        have hsub : f.val - (cyclicCarryCocycle n A a).val -
             trivialCoboundary₁ToSymm (ZMod n) A h = 0 := congrArg Subtype.val hd0
         apply sub_eq_zero.mp
-        rw [show -trivialCoboundary₁ToSymm (ZMod n) A h - ((cyclicCarryCocycle n A a).1 - f.1) =
-            f.1 - (cyclicCarryCocycle n A a).1 - trivialCoboundary₁ToSymm (ZMod n) A h by abel,
+        rw [show -trivialCoboundary₁ToSymm (ZMod n) A h - ((cyclicCarryCocycle n A a).val - f.val) =
+            f.val - (cyclicCarryCocycle n A a).val - trivialCoboundary₁ToSymm (ZMod n) A h by abel,
           hsub]
     right_inv := fun q ↦ by
       obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective q
-      change QuotientAddGroup.mk (∑ x : ZMod n, (cyclicCarryCocycle n A a).1.1 (1, x)) =
+      change QuotientAddGroup.mk (∑ x : ZMod n, (cyclicCarryCocycle n A a).val.val (1, x)) =
         QuotientAddGroup.mk a
       rcases lt_or_ge n 2 with hn | hn
       · have hn1 : n = 1 := by have := NeZero.pos n; omega
         subst hn1
         rw [QuotientAddGroup.eq]
-        exact ⟨-(∑ x : ZMod 1, (cyclicCarryCocycle 1 A a).1.1 (1, x)) + a, by simp⟩
+        exact ⟨-(∑ x : ZMod 1, (cyclicCarryCocycle 1 A a).val.val (1, x)) + a, by simp⟩
       · have h1val : (1 : ZMod n).val = 1 := by
           rw [← Nat.cast_one, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
         have hneg1 : (-1 : ZMod n).val = n - 1 := by
           rcases Nat.exists_eq_succ_of_ne_zero (NeZero.ne n) with ⟨k, rfl⟩
           exact ZMod.val_neg_one k
         have hterm : ∀ x : ZMod n,
-            (cyclicCarryCocycle n A a).1.1 (1, x) = if x = -1 then a else 0 := fun x ↦ by
+            (cyclicCarryCocycle n A a).val.val (1, x) = if x = -1 then a else 0 := fun x ↦ by
           rw [cyclicCarryCocycle_apply, h1val]
           have hx := x.val_lt
           have hiff : n ≤ 1 + x.val ↔ x = -1 := by
@@ -985,7 +989,7 @@ private lemma natCard_symmTrivialCohomologyTwo_pi_zmod {k : ℕ} (d : Fin k → 
       ext ⟨u, v⟩
       have hu : u = 0 := Subsingleton.elim u 0
       subst hu
-      simp [(f.1.2.1 v).1, (g.1.2.1 v).1]
+      simp [(f.val.property.1 v).1, (g.val.property.1 v).1]
     have hsub₂ : Subsingleton ((∀ i : Fin 0, ZMod (d i)) →+ A) :=
       ⟨fun φ ψ ↦ AddMonoidHom.ext fun u ↦ by
         rw [Subsingleton.elim u 0, map_zero, map_zero]⟩
@@ -1061,7 +1065,7 @@ theorem exists_pointedSymmTwoCochain_not_mem_range_trivialCoboundary₁ToSymm :
   have := nontrivial_symmTrivialCohomologyTwo_zmod_four_two
   obtain ⟨q, hq⟩ := exists_ne (0 : SymmTrivialCohomologyTwo (ZMod 4) (ZMod 2))
   obtain ⟨f, rfl⟩ := SymmTrivialCohomologyTwo.mk_surjective (ZMod 4) (ZMod 2) q
-  exact ⟨f.1, by simpa [SymmTrivialCohomologyTwo.mk_eq_zero_iff] using hq⟩
+  exact ⟨f.val, by simpa [SymmTrivialCohomologyTwo.mk_eq_zero_iff] using hq⟩
 
 /-- Separation witness: on $(\mathbb{Z}/3\mathbb{Z}, \mathbb{Z}/3\mathbb{Z})$, some pointed
 symmetric $2$-cochain fails the $2$-cocycle condition. -/

@@ -85,7 +85,7 @@ lemma charExp_def (t : ℝ) :
 @[simp] theorem charExp_zsmul (m : ℤ) (x : AddCircle (1 : ℝ)) :
     charExp (m • x) = (charExp x) ^ m := by
   refine QuotientAddGroup.induction_on x fun a ↦ ?_
-  rw [← QuotientAddGroup.mk_zsmul, charExp_mk, charExp_mk, ← Complex.exp_int_mul]
+  rw [← QuotientAddGroup.mk_zsmul, charExp_mk, charExp_mk, ← Complex.exp_intCast_mul]
   congr 1; simp [zsmul_eq_mul]; ring
 
 @[simp] theorem norm_charExp (x : AddCircle (1 : ℝ)) : ‖charExp x‖ = 1 := by

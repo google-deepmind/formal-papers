@@ -36,16 +36,16 @@ private theorem isOpen_image_ball (hS : IsClosedSurface S) {g : ℂ → S}
   rintro _ ⟨z, hz, rfl⟩
   obtain ⟨U, hU, hxU, ⟨f⟩⟩ := hS.2.2 (g z)
   classical
-  let F : S → ℂ := fun y => if hy : y ∈ U then complexPlane.symm (f ⟨y, hy⟩).1 else 0
-  have hF : ∀ y (hy : y ∈ U), F y = complexPlane.symm (f ⟨y, hy⟩).1 := fun y hy => by
+  let F : S → ℂ := fun y => if hy : y ∈ U then complexPlane.symm (f ⟨y, hy⟩).val else 0
+  have hF : ∀ y (hy : y ∈ U), F y = complexPlane.symm (f ⟨y, hy⟩).val := fun y hy => by
     simp only [F, hy, dite_true]
   have hFc : ContinuousOn F U := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have : U.domRestrict F = fun y : U => complexPlane.symm (f y).1 := by
+    have : U.domRestrict F = fun y : U => complexPlane.symm (f y).val := by
       ext y
-      exact hF y.1 y.2
+      exact hF y.val y.property
     rw [this]
-    exact complexPlane.symm.continuous.comp (continuous_subtype_val.comp f.continuous)
+    exact complexPlane.symm.continuous.comp (continuous_subtypeVal.comp f.continuous)
   have hFi : InjOn F U := by
     intro a ha b hb hab
     rw [hF a ha, hF b hb] at hab

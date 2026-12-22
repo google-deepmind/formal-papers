@@ -66,6 +66,12 @@ $\mathbb{C}$), this module builds on `PaperLib.Analysis.Matrix.LogDetDivergence.
   `Matrix.not_log_re_det_le_add_re_trace_mul_sub_of_singular_finTwo`,
   `Matrix.not_strictConvexOn_relativeLogReDet_zero_finTwo`,
   `Matrix.relativeLogReDet_witness_finTwo`.
+
+## References
+
+* Yuanming Shi, Shuhao Xia, Yong Zhou, Yijie Mao, Chunxiao Jiang, et al., *Vertical Federated
+  Learning over Cloud-RAN: Convergence Analysis and System Optimization*, arXiv:2305.06279
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

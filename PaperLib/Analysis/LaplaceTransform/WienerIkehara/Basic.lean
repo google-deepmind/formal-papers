@@ -31,6 +31,29 @@ $O(1 / T)$ oscillatory integral decay for fractional branch-point remainders.
   `LaplaceTransform.tendsto_oscillatory_cpow_remainder_div_rpow`: finite analytic Taylor
   expansion via iterated `dslope`, $L^1$ integrability for $\gamma > -1$, and $O(1 / T)$
   oscillatory integral decay for fractional branch-point remainders.
+
+## References
+
+* Kontorovich, A., Tao, T., et al. (2024), PrimeNumberTheoremAnd (Lean 4 formalization of the
+  Wiener-Ikehara Tauberian theorem), https://github.com/AlexKontorovich/PrimeNumberTheoremAnd —
+  directly corresponding prior Lean 4 mechanization of Wiener-Ikehara.
+* Korevaar, J. (2004), Tauberian Theory: A Century of Developments, Springer — source of the
+  bandlimited-kernel Psi_R proof referenced only informally in annotations.
+* Ikehara, S. (1931), An extension of Landau's theorem in the analytical theory of numbers, J.
+  Math. Phys. 10, 1-12 — classical source for the Wiener-Ikehara theorem.
+* Wiener, N. (1932), Tauberian theorems, Ann. of Math. 33(1), 1-100 — foundational Tauberian
+  framework.
+* Prior mechanization — Lean 4: Kontorovich, Tao, et al. (2024), PrimeNumberTheoremAnd
+  (formalizes the Wiener-Ikehara Tauberian theorem in Lean 4)
+* Prior mechanization — HOL Light: Harrison, J. (2009), Formalizing an analytic proof of the
+  Prime Number Theorem, J. Autom. Reason. 43, 243-261 (related analytic Tauberian/Newman PNT
+  mechanization)
+* Prior mechanization — Isabelle/HOL: Avigad, J., Donnelly, K., Gray, D., Raff, P. (2007), A
+  formally verified proof of the prime number theorem, ACM TOCL 9(1) (landmark PNT
+  mechanization, via Selberg's elementary proof)
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

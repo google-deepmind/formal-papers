@@ -53,6 +53,11 @@ matrices:
   `AlgebraVariety.filippovMatrixEquiv`, `AlgebraVariety.filippovMatrix_multilinearConjAction`,
   `AlgebraVariety.multilinearIsomorphic_iff_isCongruent_filippovMatrix`,
   `AlgebraVariety.multilinearDegeneratesTo_iff_congruenceDegeneratesTo_filippovMatrix`
+
+## References
+
+* Ivan Kaygorodov, Yury Volkov, *Degenerations of noncommutative Heisenberg algebras*,
+  arXiv:2406.07557 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -742,27 +747,28 @@ variable (R m n) in
 def alternatingMultilinearSubmoduleEquiv :
     alternatingMultilinearSubmodule R m n ≃ₗ[R]
       AlternatingMap R (Fin n → R) (Fin n → R) (Fin m) where
-  toFun c := ⟨MultilinearAlgStruct.toMultilinearMap c.1, fun v p q hv hpq ↦ c.2 v p q hpq hv⟩
+  toFun c := ⟨MultilinearAlgStruct.toMultilinearMap c.val,
+    fun v p q hv hpq ↦ c.property v p q hpq hv⟩
   invFun F := ⟨(multilinearAlgStructEquiv R m n).symm F.toMultilinearMap, fun v p q hpq hv ↦ by
     rw [← multilinearAlgStructEquiv_apply, (multilinearAlgStructEquiv R m n).apply_symm_apply]
     exact F.map_eq_zero_of_eq v hv hpq⟩
-  left_inv c := Subtype.ext ((multilinearAlgStructEquiv R m n).symm_apply_apply c.1)
+  left_inv c := Subtype.ext ((multilinearAlgStructEquiv R m n).symm_apply_apply c.val)
   right_inv F := AlternatingMap.ext fun v ↦
     congrArg (fun M ↦ M v) ((multilinearAlgStructEquiv R m n).apply_symm_apply F.toMultilinearMap)
   map_add' c₁ c₂ := AlternatingMap.ext fun v ↦
-    congrArg (fun M ↦ M v) ((multilinearAlgStructEquiv R m n).map_add c₁.1 c₂.1)
+    congrArg (fun M ↦ M v) ((multilinearAlgStructEquiv R m n).map_add c₁.val c₂.val)
   map_smul' r c := AlternatingMap.ext fun v ↦
-    congrArg (fun M ↦ M v) ((multilinearAlgStructEquiv R m n).map_smul r c.1)
+    congrArg (fun M ↦ M v) ((multilinearAlgStructEquiv R m n).map_smul r c.val)
 
 @[simp] theorem alternatingMultilinearSubmoduleEquiv_apply
     (c : alternatingMultilinearSubmodule R m n) (v : Fin m → (Fin n → R)) :
     alternatingMultilinearSubmoduleEquiv R m n c v =
-      MultilinearAlgStruct.toMultilinearMap c.1 v := rfl
+      MultilinearAlgStruct.toMultilinearMap c.val v := rfl
 
 @[simp] theorem alternatingMultilinearSubmoduleEquiv_symm_coe_toMultilinearMap
     (F : AlternatingMap R (Fin n → R) (Fin n → R) (Fin m)) :
     MultilinearAlgStruct.toMultilinearMap
-      ((alternatingMultilinearSubmoduleEquiv R m n).symm F).1 = F.toMultilinearMap := by
+      ((alternatingMultilinearSubmoduleEquiv R m n).symm F).val = F.toMultilinearMap := by
   rw [← multilinearAlgStructEquiv_apply]
   exact (multilinearAlgStructEquiv R m n).apply_symm_apply F.toMultilinearMap
 
@@ -895,7 +901,8 @@ theorem filippovFromMatrix_toMultilinearMap_apply
       (-1 : R) ^ (i : ℕ) * (Matrix.of fun r s : Fin n ↦ v r (i.succAbove s)).det * M i j := by
   let ev : AlternatingMap R (Fin (n + 1) → R) (Fin (n + 1) → R) (Fin n) →ₗ[R] R :=
     ⟨⟨fun F ↦ F v j, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
-  dsimp only [filippovFromMatrix, LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_coe]
+  dsimp only [filippovFromMatrix, LinearMap.comp_apply, Submodule.coe_subtype,
+    LinearEquiv.coe_toLinearMap]
   rw [alternatingMultilinearSubmoduleEquiv_symm_coe_toMultilinearMap, LinearMap.sum_apply,
     AlternatingMap.coe_multilinearMap]
   change ev (∑ i : Fin (n + 1), _) = _; rw [map_sum]
@@ -975,14 +982,14 @@ def filippovMatrixEquiv :
     (filippovMatrix.comp (alternatingMultilinearSubmodule R n (n + 1)).subtype)
     (filippovFromMatrix.codRestrict _ filippovFromMatrix_mem_alternating)
     (LinearMap.ext filippovMatrix_filippovFromMatrix)
-    (LinearMap.ext fun c ↦ Subtype.ext (filippovFromMatrix_filippovMatrix c.2))
+    (LinearMap.ext fun c ↦ Subtype.ext (filippovFromMatrix_filippovMatrix c.property))
 
 @[simp, grind =] theorem filippovMatrixEquiv_apply
     (c : alternatingMultilinearSubmodule R n (n + 1)) :
-    filippovMatrixEquiv R n c = filippovMatrix c.1 := rfl
+    filippovMatrixEquiv R n c = filippovMatrix c.val := rfl
 
 @[simp, grind =] theorem filippovMatrixEquiv_symm_coe (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
-    ((filippovMatrixEquiv R n).symm M).1 = filippovFromMatrix M := rfl
+    ((filippovMatrixEquiv R n).symm M).val = filippovFromMatrix M := rfl
 
 /-- Over any commutative ring `R`, for `c ∈ alternatingMultilinearSubmodule R n (n + 1)` and
 `g ∈ GL_{n+1}(R)`, `filippovMatrix (multilinearConjAction g c)` equals

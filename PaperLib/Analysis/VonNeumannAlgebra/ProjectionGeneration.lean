@@ -62,6 +62,11 @@ Hilbert-space $*$-representations:
   `VonNeumannAlgebra.not_denseRange_scalarTwoStarAlgHom`,
   `VonNeumannAlgebra.exists_noncomm_mem_commutant_scalarTwoStarAlgHom`,
   `VonNeumannAlgebra.diagTwoDirectSumWitness`.
+
+## References
+
+* Hridoyananda Saikia, *Choquet-Type Relations and a State Space Level Amendment of Arveson's
+  Hyperrigidity Conjecture*, arXiv:2608.17868 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,19 +502,19 @@ private lemma filter_nonzero_orthogonal_partition {M : VonNeumannAlgebra H}
   classical
   let s₀ : Finset α := Finset.univ.filter (fun a ↦ F a ≠ 0)
   let e : ↥s₀ ≃ Fin (Fintype.card ↥s₀) := Fintype.equivFin ↥s₀
-  let Q : Fin (Fintype.card ↥s₀) → H →L[ℂ] H := fun j ↦ F (e.symm j).1
+  let Q : Fin (Fintype.card ↥s₀) → H →L[ℂ] H := fun j ↦ F (e.symm j).val
   refine ⟨Fintype.card ↥s₀, Q,
-    fun j ↦ ⟨hF_mem _, hF_proj _, (Finset.mem_filter.mp (e.symm j).2).2⟩,
+    fun j ↦ ⟨hF_mem _, hF_proj _, (Finset.mem_filter.mp (e.symm j).property).2⟩,
     fun j₁ j₂ hj ↦ hF_orth _ _ fun hval ↦ hj (e.symm.injective (Subtype.ext hval)), ?_,
-    fun t ↦ ?_, fun X hX j ↦ hX (e.symm j).1⟩
+    fun t ↦ ?_, fun X hX j ↦ hX (e.symm j).val⟩
   · have hsum_s0 : ∑ a ∈ s₀, F a = ∑ a : α, F a :=
       Finset.sum_subset (Finset.filter_subset _ _) fun a _ ha ↦ by
         rw [Finset.mem_filter, not_and, not_not] at ha; exact ha (Finset.mem_univ a)
-    calc ∑ j : Fin (Fintype.card ↥s₀), Q j = ∑ a : ↥s₀, F a.1 :=
-          Fintype.sum_equiv e.symm _ (fun a ↦ F a.1) (fun _ ↦ rfl)
+    calc ∑ j : Fin (Fintype.card ↥s₀), Q j = ∑ a : ↥s₀, F a.val :=
+          Fintype.sum_equiv e.symm _ (fun a ↦ F a.val) (fun _ ↦ rfl)
       _ = ∑ a ∈ s₀, F a := Finset.sum_coe_sort s₀ F
       _ = 1 := hsum_s0.trans hF_sum
-  · refine ⟨(t ∩ s₀).attach.image (fun x ↦ e ⟨x.1, (Finset.mem_inter.mp x.2).2⟩), ?_⟩
+  · refine ⟨(t ∩ s₀).attach.image (fun x ↦ e ⟨x.val, (Finset.mem_inter.mp x.property).2⟩), ?_⟩
     have hsum_inter : ∑ a ∈ t, F a = ∑ a ∈ t ∩ s₀, F a := by
       symm; refine Finset.sum_subset Finset.inter_subset_left fun a hat ha ↦ by
         have hnot : a ∉ s₀ := fun has₀ ↦ ha (Finset.mem_inter.mpr ⟨hat, has₀⟩)
@@ -621,9 +626,9 @@ theorem exists_orthogonal_projection_partition_finset {M : VonNeumannAlgebra H}
       (∀ P ∈ S, ∃ s : Finset (Fin m), P = ∑ j ∈ s, Q j) := by
   classical
   let e : ↥S ≃ Fin (Fintype.card ↥S) := Fintype.equivFin ↥S
-  obtain ⟨m, Q, h1, h2, h3, h4⟩ := exists_orthogonal_projection_partition (fun i ↦ (e.symm i).1)
-    (fun i ↦ hS_mem _ (e.symm i).2) (fun i ↦ hS_proj _ (e.symm i).2)
-    (fun i j ↦ hS_comm _ (e.symm i).2 _ (e.symm j).2)
+  obtain ⟨m, Q, h1, h2, h3, h4⟩ := exists_orthogonal_projection_partition (fun i ↦ (e.symm i).val)
+    (fun i ↦ hS_mem _ (e.symm i).property) (fun i ↦ hS_proj _ (e.symm i).property)
+    (fun i j ↦ hS_comm _ (e.symm i).property _ (e.symm j).property)
   exact ⟨m, Q, h1, h2, h3, fun P hP ↦
     ⟨(h4 (e ⟨P, hP⟩)).choose, by simpa using (h4 (e ⟨P, hP⟩)).choose_spec⟩⟩
 
@@ -1059,7 +1064,7 @@ private lemma norm_sum_centralLift_le {A : Type*} [CStarAlgebra A] {ι : Type*}
     exact Finset.sum_comm
   rw [hsum_eq, Finset.sum_mul]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ ↦ ?_)
-  rw [norm_smul, norm_sum_centralLift_unitary π i (u m : Mi.toStarSubalgebra).2
+  rw [norm_smul, norm_sum_centralLift_unitary π i (u m : Mi.toStarSubalgebra).property
     (congrArg Subtype.val (Unitary.coe_star_mul_self (u m))) T hT ξ]
 
 private lemma exists_fin_rep_mem_span_centralLift {A : Type*} [CStarAlgebra A] {ι : Type*}
@@ -1102,13 +1107,13 @@ private lemma exists_centralLiftOp {A : Type*} [CStarAlgebra A] {ι : Type*}
   let V := summandIsometry H i
   obtain ⟨C, -, hC_bound⟩ := norm_sum_centralLift_le π i hY
   let φ₀Fun : K₀ → lp H 2 := fun w ↦
-    let h := exists_fin_rep_mem_span_centralLift π i w.2
+    let h := exists_fin_rep_mem_span_centralLift π i w.property
     ∑ k : Fin h.choose, h.choose_spec.choose k (V (Y (h.choose_spec.choose_spec.choose k)))
   have hφ₀_eq : ∀ (w : K₀) (n : ℕ) (T : Fin n → lp H 2 →L[ℂ] lp H 2)
       (_ : ∀ k, T k ∈ (directSumRep π).toNonUnitalStarAlgHom.commutant) (ξ : Fin n → H i),
       (w : lp H 2) = ∑ k : Fin n, T k (V (ξ k)) →
       φ₀Fun w = ∑ k : Fin n, T k (V (Y (ξ k))) := fun w n T hT ξ hw ↦ by
-    let h := exists_fin_rep_mem_span_centralLift π i w.2
+    let h := exists_fin_rep_mem_span_centralLift π i w.property
     let n₀ := h.choose; let T₀ := h.choose_spec.choose; let ξ₀ := h.choose_spec.choose_spec.choose
     let T' : Fin (n₀ + n) → lp H 2 →L[ℂ] lp H 2 := Fin.append T₀ (fun k ↦ -T k)
     let ξ' : Fin (n₀ + n) → H i := Fin.append ξ₀ ξ
@@ -1127,8 +1132,8 @@ private lemma exists_centralLiftOp {A : Type*} [CStarAlgebra A] {ι : Type*}
   let φ₀ : K₀ →ₗ[ℂ] lp H 2 :=
     { toFun := φ₀Fun
       map_add' := fun w₁ w₂ ↦ by
-        obtain ⟨n₁, T₁, ξ₁, hT₁, hw₁⟩ := exists_fin_rep_mem_span_centralLift π i w₁.2
-        obtain ⟨n₂, T₂, ξ₂, hT₂, hw₂⟩ := exists_fin_rep_mem_span_centralLift π i w₂.2
+        obtain ⟨n₁, T₁, ξ₁, hT₁, hw₁⟩ := exists_fin_rep_mem_span_centralLift π i w₁.property
+        obtain ⟨n₂, T₂, ξ₂, hT₂, hw₂⟩ := exists_fin_rep_mem_span_centralLift π i w₂.property
         have hw12 : ((w₁ + w₂ : K₀) : lp H 2) =
             ∑ k : Fin (n₁ + n₂), (Fin.append T₁ T₂) k (V ((Fin.append ξ₁ ξ₂) k)) := by
           rw [Submodule.coe_add, hw₁, hw₂, Fin.sum_univ_add]
@@ -1143,7 +1148,7 @@ private lemma exists_centralLiftOp {A : Type*} [CStarAlgebra A] {ι : Type*}
         simp only [Fin.append_left, Fin.append_right, hφ₀_eq w₁ n₁ T₁ hT₁ ξ₁ hw₁,
           hφ₀_eq w₂ n₂ T₂ hT₂ ξ₂ hw₂]
       map_smul' := fun c w ↦ by
-        obtain ⟨n, T, ξ, hT, hw⟩ := exists_fin_rep_mem_span_centralLift π i w.2
+        obtain ⟨n, T, ξ, hT, hw⟩ := exists_fin_rep_mem_span_centralLift π i w.property
         rw [hφ₀_eq (c • w) n (fun k ↦ c • T k) (fun k ↦ SMulMemClass.smul_mem c (hT k)) ξ
           (by rw [SetLike.val_smul, hw, Finset.smul_sum]; simp only [smul_apply, V]),
           RingHom.id_apply, hφ₀_eq w n T hT ξ hw, Finset.smul_sum]; simp only [smul_apply] }
@@ -1155,10 +1160,10 @@ private lemma exists_centralLiftOp {A : Type*} [CStarAlgebra A] {ι : Type*}
   · have hvK₀ : T (V ξ) ∈ K₀ := Submodule.subset_span ⟨T, hT, ξ, rfl⟩
     have hincl : DenseRange incl := fun x ↦ by
       rw [Metric.mem_closure_iff]; intro ε hε
-      obtain ⟨y, hyK₀, hyx⟩ := Metric.mem_closure_iff.mp x.2 ε hε
+      obtain ⟨y, hyK₀, hyx⟩ := Metric.mem_closure_iff.mp x.property ε hε
       exact ⟨incl ⟨y, hyK₀⟩, ⟨⟨y, hyK₀⟩, rfl⟩, hyx⟩
     have hnorm : ∀ w : K₀, ‖φ₀ w‖ ≤ C * ‖incl w‖ := fun w ↦ by
-      obtain ⟨n, T', ξ', hT', hw⟩ := exists_fin_rep_mem_span_centralLift π i w.2
+      obtain ⟨n, T', ξ', hT', hw⟩ := exists_fin_rep_mem_span_centralLift π i w.property
       change ‖φ₀Fun w‖ ≤ C * ‖(w : lp H 2)‖; rw [hφ₀_eq w n T' hT' ξ' hw, hw]
       exact hC_bound n T' hT' ξ'
     simp only [ContinuousLinearMap.comp_apply]
@@ -1231,13 +1236,13 @@ theorem exists_directSumCentralLift {A : Type*} [CStarAlgebra A] {ι : Type*}
       (ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.mpr ⟨hK_rep a, fun v hv ↦ by
         rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star]; exact hK_rep (star a) v hv⟩)
   let ΨFun : Mi.toStarSubalgebra → (lp H 2 →L[ℂ] lp H 2) :=
-    fun Y ↦ (exists_centralLiftOp π i Y.2).choose
+    fun Y ↦ (exists_centralLiftOp π i Y.property).choose
   have hΨ_compZ : ∀ Y, ΨFun Y ∘L Z = ΨFun Y :=
-    fun Y ↦ (exists_centralLiftOp π i Y.2).choose_spec.1
+    fun Y ↦ (exists_centralLiftOp π i Y.property).choose_spec.1
   have hΨ_apply : ∀ (Y : Mi.toStarSubalgebra) (T : lp H 2 →L[ℂ] lp H 2)
       (_ : T ∈ (directSumRep π).toNonUnitalStarAlgHom.commutant) (ξ : H i),
       ΨFun Y (T (V ξ)) = T (V ((Y : H i →L[ℂ] H i) ξ)) :=
-    fun Y T hT ξ ↦ (exists_centralLiftOp π i Y.2).choose_spec.2 T hT ξ
+    fun Y T hT ξ ↦ (exists_centralLiftOp π i Y.property).choose_spec.2 T hT ξ
   have hΨ_ext : ∀ {A B : lp H 2 →L[ℂ] lp H 2}, A ∘L Z = A → B ∘L Z = B →
       (∀ T ∈ (directSumRep π).toNonUnitalStarAlgHom.commutant, ∀ ξ : H i,
         A (T (V ξ)) = B (T (V ξ))) → A = B := fun {A B} hAZ hBZ hgen ↦
@@ -1304,7 +1309,7 @@ theorem exists_directSumCentralLift {A : Type*} [CStarAlgebra A] {ι : Type*}
               have hR_mem := centralLift_commutant_compression π i hT₁ hT₂
               have hRY : R * (Y : H i →L[ℂ] H i) = (Y : H i →L[ℂ] H i) * R := by
                 rw [NonUnitalStarAlgHom.commutant_def] at hR_mem
-                exact (mem_commutant_iff.mp hR_mem (Y : H i →L[ℂ] H i) Y.2).symm
+                exact (mem_commutant_iff.mp hR_mem (Y : H i →L[ℂ] H i) Y.property).symm
               calc ⟪T₁ (V (((star Y : Mi.toStarSubalgebra) : H i →L[ℂ] H i) ξ₁)), T₂ (V ξ₂)⟫_ℂ
                 _ = ⟪(Y : H i →L[ℂ] H i).adjoint ξ₁, R ξ₂⟫_ℂ := by
                     simp [R, ContinuousLinearMap.adjoint_inner_right]; rfl

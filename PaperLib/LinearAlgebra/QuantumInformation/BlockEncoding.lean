@@ -53,6 +53,8 @@ concrete positive and negative block-encoding witnesses on `Fin 2`.
   exponential improvements for quantum matrix arithmetics*, Proc. 51st ACM STOC (2019), 193–204.
 - M. A. Nielsen and I. L. Chuang, *Quantum Computation and Quantum Information*, 10th anniv. ed.,
   Cambridge University Press (2010), §9.2.
+* Krishnan Suresh, *Spectrally Corrected Polynomial Approximation for Quantum Singular Value
+  Transformation*, arXiv:2603.03998 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

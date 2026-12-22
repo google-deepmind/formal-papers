@@ -3,6 +3,7 @@ module
 public import PaperLib.NumericalAnalysis.TimeIntegration.DIRKTableaus
 public import PaperLib.NumericalAnalysis.TimeIntegration.AlgebraicStability
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 
@@ -42,6 +43,12 @@ accurate SDIRK method (`dirk3Tableau`), proved under standard Lean axioms.
   `NumericalAnalysis.alexander_dirk3_uniqueness`: $A$-stability, $L$-stability, failure of uniform
   $S$-stability, strong/pointwise $S$-stability, and Alexander's classification and uniqueness of
   `dirk3Tableau`.
+
+## References
+
+* Jingcheng Lu, James D. Baeder, *Non-Oscillatory Limited-Time Integration for Conservation Laws
+  and Convection-Diffusion Equations*, arXiv:2210.14075 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

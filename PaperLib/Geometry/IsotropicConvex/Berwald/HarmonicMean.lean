@@ -43,6 +43,11 @@ or measurability of $h_3$.
 - `Convex.ballBodyIntegral_negPowerMean_le_of_antitone` and
   `Convex.ballBodyIntegral_negPowerMean_finset_le_of_antitone`: $L_{-1/p}$-mean inequalities for
   Keith Ball ray integrals of antitone ray profiles.
+
+## References
+
+* David Alonso-Gutiérrez, Eduardo Lucas, Javier Martín Goñi, *A discrete approach to Zhang's
+  projection inequality*, arXiv:2509.14986 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,13 +96,13 @@ private lemma exists_quantile_inverse_Icc' {h : ℝ → ℝ} {c d : ℝ} (hcd : 
         rw [hFc] at hsurj; exact hsurj⟩
   let e : Icc c d ≃ Icc 0 A := hbij.equiv F
   have he_cont : Continuous e :=
-    (hF_cont.comp_continuous continuous_subtype_val fun x ↦ x.2).subtype_mk _
+    (hF_cont.comp_continuous continuous_subtypeVal fun x ↦ x.property).subtype_mk _
   have : CompactSpace (Icc c d) := isCompact_iff_compactSpace.mp isCompact_Icc
   let he : Icc c d ≃ₜ Icc 0 A := he_cont.homeoOfEquivCompactToT2
   let clamp : ℝ → Icc (0 : ℝ) A := fun y ↦
     ⟨max 0 (min A y), le_max_left _ _, max_le hA_pos.le (min_le_left _ _)⟩
-  let r : ℝ → ℝ := fun u ↦ (he.symm (clamp (A * u))).1
-  have hr_cont : Continuous r := continuous_subtype_val.comp (he.symm.continuous.comp
+  let r : ℝ → ℝ := fun u ↦ (he.symm (clamp (A * u))).val
+  have hr_cont : Continuous r := continuous_subtypeVal.comp (he.symm.continuous.comp
     ((continuous_const.max (continuous_const.min
       (continuous_const.mul continuous_id))).subtype_mk _))
   have hFr : ∀ u ∈ Icc (0 : ℝ) 1, F (r u) = A * u := fun u hu ↦ by
@@ -105,7 +110,7 @@ private lemma exists_quantile_inverse_Icc' {h : ℝ → ℝ} {c d : ℝ} (hcd : 
     have hcl : clamp (A * u) = ⟨A * u, hau⟩ := by
       ext; dsimp [clamp]; rw [min_eq_right hau.2, max_eq_right hau.1]
     exact (congrArg Subtype.val (he.apply_symm_apply (clamp (A * u)))).trans (by rw [hcl])
-  have hr_mem : ∀ u ∈ Icc (0 : ℝ) 1, r u ∈ Icc c d := fun _ _ ↦ (he.symm _).2
+  have hr_mem : ∀ u ∈ Icc (0 : ℝ) 1, r u ∈ Icc c d := fun _ _ ↦ (he.symm _).property
   refine ⟨hA_pos, r, hr_cont,
     hF_mono.injOn (hr_mem 0 ⟨le_rfl, zero_le_one⟩) (left_mem_Icc.mpr hcd.le)
       (by rw [hFr 0 ⟨le_rfl, zero_le_one⟩, mul_zero, hFc]),
@@ -360,51 +365,54 @@ private lemma exists_continuous_pos_le_of_antitone {h : ℝ → ℝ}
           rw [indicator_of_mem htI, indicator_of_notMem htU, ENNReal.ofReal_eq_zero.mpr hht])
       · exact ht (by rw [indicator_of_notMem htI, indicator_of_notMem htU])
   let J := {pq : ℚ × ℚ // pq.1 < pq.2 ∧ Icc (pq.1 : ℝ) (pq.2 : ℝ) ⊆ U}
-  have hunion : (⋃ pq : J, Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ)) = U := by
-    ext t; refine ⟨fun h ↦ by obtain ⟨_, ⟨pq, rfl⟩, ht⟩ := h; exact pq.2.2 ht, fun ht ↦ ?_⟩
+  have hunion : (⋃ pq : J, Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ)) = U := by
+    ext t
+    refine ⟨fun h ↦ by obtain ⟨_, ⟨pq, rfl⟩, ht⟩ := h; exact pq.property.2 ht, fun ht ↦ ?_⟩
     obtain ⟨δ, _, hB⟩ := Metric.isOpen_iff.mp hU_open t ht
     obtain ⟨q₁, _, h1'⟩ := exists_rat_btwn (show t - δ < t by linarith)
     obtain ⟨q₂, h2, _⟩ := exists_rat_btwn (show t < t + δ by linarith)
     exact mem_iUnion.mpr ⟨⟨(q₁, q₂), Rat.cast_lt.mp (h1'.trans h2), fun s hs ↦ hB (by
       rw [Metric.mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith [hs.1, hs.2])⟩,
       ⟨h1'.le, h2.le⟩⟩
-  have hdir : Directed (· ⊆ ·) (fun pq : J ↦ Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ)) := fun x y ↦ by
-    have haU : ((min x.1.1 y.1.1 : ℚ) : ℝ) ∈ U := by
-      rcases min_choice x.1.1 y.1.1 with ha | ha <;> rw [ha]
-      · exact x.2.2 (left_mem_Icc.mpr (Rat.cast_le.mpr x.2.1.le))
-      · exact y.2.2 (left_mem_Icc.mpr (Rat.cast_le.mpr y.2.1.le))
-    have hbU : ((max x.1.2 y.1.2 : ℚ) : ℝ) ∈ U := by
-      rcases max_choice x.1.2 y.1.2 with hb | hb <;> rw [hb]
-      · exact x.2.2 (right_mem_Icc.mpr (Rat.cast_le.mpr x.2.1.le))
-      · exact y.2.2 (right_mem_Icc.mpr (Rat.cast_le.mpr y.2.1.le))
-    refine ⟨⟨(min x.1.1 y.1.1, max x.1.2 y.1.2),
-      (min_le_left _ _).trans_lt (x.2.1.trans_le (le_max_left _ _)),
+  have hdir : Directed (· ⊆ ·) (fun pq : J ↦ Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ)) := fun x y ↦ by
+    have haU : ((min x.val.1 y.val.1 : ℚ) : ℝ) ∈ U := by
+      rcases min_choice x.val.1 y.val.1 with ha | ha <;> rw [ha]
+      · exact x.property.2 (left_mem_Icc.mpr (Rat.cast_le.mpr x.property.1.le))
+      · exact y.property.2 (left_mem_Icc.mpr (Rat.cast_le.mpr y.property.1.le))
+    have hbU : ((max x.val.2 y.val.2 : ℚ) : ℝ) ∈ U := by
+      rcases max_choice x.val.2 y.val.2 with hb | hb <;> rw [hb]
+      · exact x.property.2 (right_mem_Icc.mpr (Rat.cast_le.mpr x.property.1.le))
+      · exact y.property.2 (right_mem_Icc.mpr (Rat.cast_le.mpr y.property.1.le))
+    refine ⟨⟨(min x.val.1 y.val.1, max x.val.2 y.val.2),
+      (min_le_left _ _).trans_lt (x.property.1.trans_le (le_max_left _ _)),
       fun _ hs ↦ hU_conv.ordConnected.out haU hbU hs⟩,
       Icc_subset_Icc (Rat.cast_le.mpr (min_le_left _ _)) (Rat.cast_le.mpr (le_max_left _ _)),
       Icc_subset_Icc (Rat.cast_le.mpr (min_le_right _ _)) (Rat.cast_le.mpr (le_max_right _ _))⟩
   have hsup : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (h t) =
-      ⨆ pq : J, ENNReal.ofReal (∫ t in (pq.1.1 : ℝ)..(pq.1.2 : ℝ), h t) := by
+      ⨆ pq : J, ENNReal.ofReal (∫ t in (pq.val.1 : ℝ)..(pq.val.2 : ℝ), h t) := by
     rw [hU_eq]
     calc ∫⁻ t in U, ENNReal.ofReal (h t)
-        = ∫⁻ t in ⋃ pq : J, Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ), ENNReal.ofReal (h t) := by
+        = ∫⁻ t in ⋃ pq : J, Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ), ENNReal.ofReal (h t) := by
           rw [hunion]
-      _ = ⨆ pq : J, ∫⁻ t in Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ), ENNReal.ofReal (h t) :=
+      _ = ⨆ pq : J, ∫⁻ t in Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ), ENNReal.ofReal (h t) :=
           setLIntegral_iUnion_of_directed (fun t ↦ ENNReal.ofReal (h t)) hdir
-      _ = ⨆ pq : J, ENNReal.ofReal (∫ t in (pq.1.1 : ℝ)..(pq.1.2 : ℝ), h t) := by
+      _ = ⨆ pq : J, ENNReal.ofReal (∫ t in (pq.val.1 : ℝ)..(pq.val.2 : ℝ), h t) := by
           refine iSup_congr fun pq ↦ ?_
-          have hsub_Ioi : Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ) ⊆ Ioi (0 : ℝ) := pq.2.2.trans hU_sub
-          have hanti_pq : AntitoneOn h (Icc (pq.1.1 : ℝ) (pq.1.2 : ℝ)) := hh_anti.mono hsub_Ioi
+          have hsub_Ioi : Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ) ⊆ Ioi (0 : ℝ) :=
+            pq.property.2.trans hU_sub
+          have hanti_pq : AntitoneOn h (Icc (pq.val.1 : ℝ) (pq.val.2 : ℝ)) :=
+            hh_anti.mono hsub_Ioi
           rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal
               (hanti_pq.integrableOn_isCompact isCompact_Icc)
               (ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦ hh_nn t (hsub_Ioi ht)),
             integral_Icc_eq_integral_Ioc,
-            ← intervalIntegral.integral_of_le (Rat.cast_le.mpr pq.2.1.le)]
+            ← intervalIntegral.integral_of_le (Rat.cast_le.mpr pq.property.1.le)]
   rw [hsup] at hc
   obtain ⟨pq, hpq⟩ := lt_iSup_iff.mp hc
-  set p : ℝ := (pq.1.1 : ℝ); set q : ℝ := (pq.1.2 : ℝ)
-  have hpq_lt : p < q := Rat.cast_lt.mpr pq.2.1
-  have hp_pos : 0 < p := (hU_sub (pq.2.2 (left_mem_Icc.mpr hpq_lt.le)))
-  obtain ⟨u₀, hqu₀, hu₀_pos⟩ := (pq.2.2 (right_mem_Icc.mpr hpq_lt.le)).2
+  set p : ℝ := (pq.val.1 : ℝ); set q : ℝ := (pq.val.2 : ℝ)
+  have hpq_lt : p < q := Rat.cast_lt.mpr pq.property.1
+  have hp_pos : 0 < p := (hU_sub (pq.property.2 (left_mem_Icc.mpr hpq_lt.le)))
+  obtain ⟨u₀, hqu₀, hu₀_pos⟩ := (pq.property.2 (right_mem_Icc.mpr hpq_lt.le)).2
   set δ : ℝ := min (p / 2) ((u₀ - q) / 2)
   have hδ : 0 < δ := lt_min (half_pos hp_pos) (half_pos (sub_pos.mpr hqu₀))
   set a : ℝ := p - δ

@@ -37,6 +37,8 @@ mixture and Plancherel's theorem.
 
 * F. Russo and C. A. Tudor, *On bifractional Brownian motion*, Stochastic Process. Appl. **116**
   (2006), no. 5, 830–856.
+* B. L. S. Prakasa Rao, *Nonparametric estimation of linear multiplier for processes driven by a
+  bifractional Brownian motion*, arXiv:2406.07889 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,18 +1,9 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Albert Gevorgyan, "Towards the standard
-   Majorana representations of 3-transposition groups", arXiv:2203.10801,
-   https://arxiv.org/abs/2203.10801. Original paper copyright (c) 2022 the author(s), licensed
-   under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties
-   (see https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: mathematical
-   statements and proofs translated and formalized in Lean 4; no endorsement by the original
-   authors is implied.
--/
-
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import PaperLib.LinearAlgebra.QuadraticForm.DicksonInvariant
 import PaperLib.LinearAlgebra.QuadraticForm.WittCharTwo
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -62,6 +53,11 @@ product order `1`, `2`, or `3` (`orderOf (r_v * r_u) ∈ {1, 2, 3}`).
   `QuadraticForm.orderOf_reflectionOrthogonal_mul_eq_two_of_zmod2`,
   `QuadraticForm.orderOf_reflectionOrthogonal_mul_eq_three_of_zmod2`,
   `QuadraticForm.orderOf_reflectionOrthogonal_mul_pos_and_le_three_of_zmod2`.
+
+## References
+
+* Albert Gevorgyan, *Towards the standard Majorana representations of 3-transposition groups*,
+  arXiv:2203.10801 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,17 +107,17 @@ private lemma polarBilin_nondegenerate_of_isometryEquiv {R M₁ M₂ : Type*} [C
 `Q^+(x) = ∑ i : Fin k, x (2i) * x (2i + 1)`. -/
 def stdPlusZMod2 (k : ℕ) : QuadraticForm (ZMod 2) (Fin (2 * k) → ZMod 2) :=
   ∑ i : Fin k, QuadraticMap.proj (R := ZMod 2) (A := ZMod 2)
-    (⟨2 * i.1, by omega⟩ : Fin (2 * k)) ⟨2 * i.1 + 1, by omega⟩
+    (⟨2 * i.val, by omega⟩ : Fin (2 * k)) ⟨2 * i.val + 1, by omega⟩
 
 /-- Definitional formula for `QuadraticForm.stdPlusZMod2`. -/
 theorem stdPlusZMod2_def (k : ℕ) :
     stdPlusZMod2 k = ∑ i : Fin k, QuadraticMap.proj (R := ZMod 2) (A := ZMod 2)
-      (⟨2 * i.1, by omega⟩ : Fin (2 * k)) ⟨2 * i.1 + 1, by omega⟩ := rfl
+      (⟨2 * i.val, by omega⟩ : Fin (2 * k)) ⟨2 * i.val + 1, by omega⟩ := rfl
 
 /-- Evaluating `stdPlusZMod2 k` on `x` yields `∑ i : Fin k, x ⟨2 * i.1, _⟩ * x ⟨2 * i.1 + 1, _⟩`. -/
 @[simp, grind =]
 theorem stdPlusZMod2_apply {k : ℕ} (x : Fin (2 * k) → ZMod 2) :
-    stdPlusZMod2 k x = ∑ i : Fin k, x ⟨2 * i.1, by omega⟩ * x ⟨2 * i.1 + 1, by omega⟩ := by
+    stdPlusZMod2 k x = ∑ i : Fin k, x ⟨2 * i.val, by omega⟩ * x ⟨2 * i.val + 1, by omega⟩ := by
   simp [stdPlusZMod2]
 
 /-- Standard non-split (`-` type) quadratic form on `Fin (2 * k + 2) → ZMod 2`:
@@ -131,7 +127,7 @@ def stdMinusZMod2 (k : ℕ) : QuadraticForm (ZMod 2) (Fin (2 * k + 2) → ZMod 2
   QuadraticMap.proj (R := ZMod 2) (A := ZMod 2) ⟨0, by omega⟩ ⟨1, by omega⟩ +
   QuadraticMap.proj (R := ZMod 2) (A := ZMod 2) ⟨1, by omega⟩ ⟨1, by omega⟩ +
   ∑ i : Fin k, QuadraticMap.proj (R := ZMod 2) (A := ZMod 2)
-    (⟨2 * i.1 + 2, by omega⟩ : Fin (2 * k + 2)) ⟨2 * i.1 + 3, by omega⟩
+    (⟨2 * i.val + 2, by omega⟩ : Fin (2 * k + 2)) ⟨2 * i.val + 3, by omega⟩
 
 /-- Definitional formula for `QuadraticForm.stdMinusZMod2`. -/
 theorem stdMinusZMod2_def (k : ℕ) :
@@ -140,7 +136,7 @@ theorem stdMinusZMod2_def (k : ℕ) :
       QuadraticMap.proj (R := ZMod 2) (A := ZMod 2) ⟨0, by omega⟩ ⟨1, by omega⟩ +
       QuadraticMap.proj (R := ZMod 2) (A := ZMod 2) ⟨1, by omega⟩ ⟨1, by omega⟩ +
       ∑ i : Fin k, QuadraticMap.proj (R := ZMod 2) (A := ZMod 2)
-        (⟨2 * i.1 + 2, by omega⟩ : Fin (2 * k + 2)) ⟨2 * i.1 + 3, by omega⟩ := rfl
+        (⟨2 * i.val + 2, by omega⟩ : Fin (2 * k + 2)) ⟨2 * i.val + 3, by omega⟩ := rfl
 
 /-- Evaluating `stdMinusZMod2 k` on `x` yields
 `x 0 ^ 2 + x 0 * x 1 + x 1 ^ 2 + ∑ i : Fin k, x (2i + 2) * x (2i + 3)`. -/
@@ -148,7 +144,7 @@ theorem stdMinusZMod2_def (k : ℕ) :
 theorem stdMinusZMod2_apply {k : ℕ} (x : Fin (2 * k + 2) → ZMod 2) :
     stdMinusZMod2 k x =
       x ⟨0, by omega⟩ ^ 2 + x ⟨0, by omega⟩ * x ⟨1, by omega⟩ + x ⟨1, by omega⟩ ^ 2 +
-        ∑ i : Fin k, x ⟨2 * i.1 + 2, by omega⟩ * x ⟨2 * i.1 + 3, by omega⟩ := by
+        ∑ i : Fin k, x ⟨2 * i.val + 2, by omega⟩ * x ⟨2 * i.val + 3, by omega⟩ := by
   simp [stdMinusZMod2, _root_.pow_two]
 
 /-- Standard nondegenerate odd-dimensional quadratic form on `Fin (2 * m + 1) → ZMod 2`:
@@ -156,25 +152,25 @@ theorem stdMinusZMod2_apply {k : ℕ} (x : Fin (2 * k + 2) → ZMod 2) :
 def stdOddZMod2 (m : ℕ) : QuadraticForm (ZMod 2) (Fin (2 * m + 1) → ZMod 2) :=
   QuadraticMap.proj (R := ZMod 2) (A := ZMod 2) ⟨0, by omega⟩ ⟨0, by omega⟩ +
   ∑ i : Fin m, QuadraticMap.proj (R := ZMod 2) (A := ZMod 2)
-    (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * m + 1)) ⟨2 * i.1 + 2, by omega⟩
+    (⟨2 * i.val + 1, by omega⟩ : Fin (2 * m + 1)) ⟨2 * i.val + 2, by omega⟩
 
 /-- Definitional formula for `QuadraticForm.stdOddZMod2`. -/
 theorem stdOddZMod2_def (m : ℕ) :
     stdOddZMod2 m =
       QuadraticMap.proj (R := ZMod 2) (A := ZMod 2) ⟨0, by omega⟩ ⟨0, by omega⟩ +
       ∑ i : Fin m, QuadraticMap.proj (R := ZMod 2) (A := ZMod 2)
-        (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * m + 1)) ⟨2 * i.1 + 2, by omega⟩ := rfl
+        (⟨2 * i.val + 1, by omega⟩ : Fin (2 * m + 1)) ⟨2 * i.val + 2, by omega⟩ := rfl
 
 /-- Evaluating `stdOddZMod2 m` on `x` yields `x 0 ^ 2 + ∑ i : Fin m, x (2i + 1) * x (2i + 2)`. -/
 @[simp, grind =]
 theorem stdOddZMod2_apply {m : ℕ} (x : Fin (2 * m + 1) → ZMod 2) :
     stdOddZMod2 m x = x ⟨0, by omega⟩ ^ 2 +
-      ∑ i : Fin m, x ⟨2 * i.1 + 1, by omega⟩ * x ⟨2 * i.1 + 2, by omega⟩ := by
+      ∑ i : Fin m, x ⟨2 * i.val + 1, by omega⟩ * x ⟨2 * i.val + 2, by omega⟩ := by
   simp [stdOddZMod2, _root_.pow_two]
 
 private def splitTwoHead (n : ℕ) : Fin (n + 2) ≃ Fin 2 ⊕ Fin n where
-  toFun j := if hj : j.1 < 2 then Sum.inl ⟨j.1, hj⟩ else Sum.inr ⟨j.1 - 2, by omega⟩
-  invFun s := match s with | Sum.inl a => ⟨a.1, by omega⟩ | Sum.inr b => ⟨b.1 + 2, by omega⟩
+  toFun j := if hj : j.val < 2 then Sum.inl ⟨j.val, hj⟩ else Sum.inr ⟨j.val - 2, by omega⟩
+  invFun s := match s with | Sum.inl a => ⟨a.val, by omega⟩ | Sum.inr b => ⟨b.val + 2, by omega⟩
   left_inv j := by
     dsimp
     split_ifs with hj
@@ -182,13 +178,13 @@ private def splitTwoHead (n : ℕ) : Fin (n + 2) ≃ Fin 2 ⊕ Fin n where
     · ext; dsimp; omega
   right_inv s := by
     rcases s with a | b
-    · simp [a.2]
-    · have : ¬ b.1 + 2 < 2 := by omega
+    · simp [a.isLt]
+    · have : ¬ b.val + 2 < 2 := by omega
       simp [this]
 
 private def splitOddHead (m : ℕ) : Fin (2 * m + 1) ≃ Unit ⊕ Fin (2 * m) where
-  toFun j := if hj : j.1 = 0 then Sum.inl () else Sum.inr ⟨j.1 - 1, by omega⟩
-  invFun s := match s with | Sum.inl () => ⟨0, by omega⟩ | Sum.inr b => ⟨b.1 + 1, by omega⟩
+  toFun j := if hj : j.val = 0 then Sum.inl () else Sum.inr ⟨j.val - 1, by omega⟩
+  invFun s := match s with | Sum.inl () => ⟨0, by omega⟩ | Sum.inr b => ⟨b.val + 1, by omega⟩
   left_inv j := by
     dsimp
     split_ifs with hj
@@ -353,7 +349,7 @@ theorem nondegenerate_stdOddZMod2 (m : ℕ) : (stdOddZMod2 m).Nondegenerate := b
   · rw [hker, hsq_ker, hplus_ker]
     let heq : ((⊤ : Submodule (ZMod 2) (ZMod 2)).prod
         (⊥ : Submodule (ZMod 2) (Fin (2 * m) → ZMod 2))) ≃ₗ[ZMod 2] (ZMod 2) :=
-      { toFun := fun p ↦ p.1.1, invFun := fun a ↦ ⟨(a, 0), by simp⟩
+      { toFun := fun p ↦ p.val.1, invFun := fun a ↦ ⟨(a, 0), by simp⟩
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
         left_inv := fun ⟨⟨a, x⟩, hx⟩ ↦ Subtype.ext (Prod.ext rfl (by simpa using hx.2.symm))
         right_inv := fun _ ↦ rfl }
@@ -383,8 +379,10 @@ private lemma card_isotropic_prod_stdPlusOne {V : Type*} [AddCommGroup V] [Modul
           · exfalso; simp [QuadraticMap.prod_apply, hu1, hv] at h
           · exact hv⟩)
       invFun := fun s ↦ match s with
-        | Sum.inl (u, v) => ⟨(u.1, v.1), by dsimp; rw [QuadraticMap.prod_apply, u.2, v.2, add_zero]⟩
-        | Sum.inr (u, v) => ⟨(u.1, v.1), by dsimp; rw [QuadraticMap.prod_apply, u.2, v.2]; decide⟩
+        | Sum.inl (u, v) => ⟨(u.val, v.val), (by
+            dsimp; rw [QuadraticMap.prod_apply, u.property, v.property, add_zero])⟩
+        | Sum.inr (u, v) => ⟨(u.val, v.val), (by
+            dsimp; rw [QuadraticMap.prod_apply, u.property, v.property]; decide)⟩
       left_inv := fun ⟨⟨u, v⟩, _⟩ ↦ by dsimp; split_ifs <;> rfl
       right_inv := fun s ↦ by
         rcases s with ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ | ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ <;> dsimp
@@ -396,7 +394,7 @@ private lemma card_isotropic_prod_stdPlusOne {V : Type*} [AddCommGroup V] [Modul
     have heqv : V ≃ {v : V | Q v = 0} ⊕ {v : V | Q v = 1} :=
       { toFun := fun v ↦ if hv : Q v = 0 then Sum.inl ⟨v, hv⟩
           else Sum.inr ⟨v, (zmod2_cases _).resolve_left hv⟩
-        invFun := fun s ↦ match s with | Sum.inl v => v.1 | Sum.inr v => v.1
+        invFun := fun s ↦ match s with | Sum.inl v => v.val | Sum.inr v => v.val
         left_inv := fun v ↦ by dsimp; split_ifs <;> rfl
         right_inv := fun s ↦ by
           rcases s with ⟨v, hv⟩ | ⟨v, hv⟩ <;> dsimp
@@ -484,7 +482,7 @@ theorem card_isotropic_stdOddZMod2 (m : ℕ) :
   let heqv : {p : ZMod 2 × (Fin (2 * m) → ZMod 2) |
       ((QuadraticMap.sq : QuadraticForm (ZMod 2) (ZMod 2)).prod (stdPlusZMod2 m)) p = 0} ≃
       (Fin (2 * m) → ZMod 2) :=
-    { toFun := fun p ↦ p.1.2
+    { toFun := fun p ↦ p.val.2
       invFun := fun y ↦ ⟨(stdPlusZMod2 m y, y), by
         dsimp; rw [QuadraticMap.prod_apply, QuadraticMap.sq_apply]
         rcases zmod2_cases (stdPlusZMod2 m y) with h | h <;> rw [h] <;> [exact h00; exact h11]⟩
@@ -783,8 +781,8 @@ theorem classification_of_nondegenerate_zmod2 {V : Type*} [AddCommGroup V] [Modu
       refine ⟨{ toLinearEquiv := eqv.symm, map_app' := fun x ↦ ?_ }⟩
       obtain ⟨p, rfl⟩ := eqv.surjective x
       change ((Q.restrict Q.polarBilin.ker).prod (Q.restrict W)) (eqv.symm (eqv p)) = Q (eqv p)
-      rw [eqv.symm_apply_apply]; change Q p.1.1 + Q p.2.1 = Q (p.1.1 + p.2.1)
-      have hkp : Q.polarBilin p.1.1 p.2.1 = 0 := by rw [LinearMap.mem_ker.mp p.1.2]; rfl
+      rw [eqv.symm_apply_apply]; change Q p.1.val + Q p.2.val = Q (p.1.val + p.2.val)
+      have hkp : Q.polarBilin p.1.val p.2.val = 0 := by rw [LinearMap.mem_ker.mp p.1.property]; rfl
       rw [QuadraticMap.map_add Q, ← polarBilin_apply_apply, hkp, add_zero]
     have hker_eq_sq : (Q.restrict Q.polarBilin.ker).Equivalent
         (QuadraticMap.sq : QuadraticForm (ZMod 2) (ZMod 2)) := by
@@ -915,8 +913,12 @@ theorem orderOf_reflectionOrthogonal_mul_eq_two_of_zmod2 {V : Type*} [AddCommGro
       reflectionOrthogonal_mul_self, mul_one, reflectionOrthogonal_mul_self]
   have hne1 : reflectionOrthogonal Q v * reflectionOrthogonal Q u ≠ 1 := fun h1 ↦
     hne ((reflectionOrthogonal_eq_iff_of_zmod2 hQ v u).mp <| by
-      simpa [mul_assoc, reflectionOrthogonal_mul_self] using
-        congrArg (· * reflectionOrthogonal Q u) h1)
+      calc reflectionOrthogonal Q v
+          = reflectionOrthogonal Q v * (reflectionOrthogonal Q u * reflectionOrthogonal Q u) := by
+            rw [reflectionOrthogonal_mul_self, mul_one]
+        _ = (reflectionOrthogonal Q v * reflectionOrthogonal Q u) * reflectionOrthogonal Q u := by
+            rw [mul_assoc]
+        _ = reflectionOrthogonal Q u := by rw [h1, one_mul])
   exact orderOf_eq_prime hsq hne1
 
 /-- Over `ZMod 2`, two non-commuting orthogonal transvections (`Q.polarBilin v u = 1`) satisfy the

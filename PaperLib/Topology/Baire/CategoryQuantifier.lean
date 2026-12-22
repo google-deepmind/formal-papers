@@ -75,6 +75,11 @@ This module establishes four structural pillars of Baire category and descriptiv
   `TopologicalSpace.exists_countableBasis_rat_not_iff_not_isMeagre_sdiff`,
   `TopologicalSpace.setOf_not_isMeagre_section_open_strip_rat_eq_empty`: concrete witnesses and
   sharpness checks on $\mathbb{R}$, $\mathbb{Q}$, and $\mathbb{R} \times \mathbb{R}$.
+
+## References
+
+* Marek Balcerzak, Michał Popławski, *Extending Theorems of Boros and Menzer*, arXiv:2603.25609
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

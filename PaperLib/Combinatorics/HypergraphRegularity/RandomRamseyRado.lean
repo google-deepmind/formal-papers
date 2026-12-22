@@ -3,7 +3,6 @@ module
 public import PaperLib.Combinatorics.GirthRamseyTheory.BernoulliGraph
 public import PaperLib.Combinatorics.Hypergraph.Uniform
 public import PaperLib.Combinatorics.Ramsey.PartitionRegular
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
@@ -40,6 +39,11 @@ standard Lean axioms and sharpness counterexamples.
   limits (via
   hypergraph Ramsey, van der Waerden, and Brauer), 1-color witnesses, `p ≡ 0` refutations, and
   sharpness witnesses (`starFin3`, `pairDiffMatrix`, `doubleValueMatrix ℤ`).
+
+## References
+
+* Rajko Nenadov, *Simplified dense model theorem for random discrete structures*,
+  arXiv:2610.39176 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +79,7 @@ private lemma sum_indicator_bernoulliWeight_zero {α : Type*} [DecidableEq α]
   refine sum_eq_zero fun S _ ↦ ?_
   by_cases hS : S = ∅
   · subst hS; exact Set.indicator_of_notMem h0 _
-  · have hpos : #S ≠ 0 := card_ne_zero.mpr (nonempty_iff_ne_empty.mpr hS)
+  · have hpos : #S ≠ 0 := card_ne_zero.mpr (ne_empty_iff_nonempty.mp hS)
     have hw : Finset.bernoulliWeight 0 ground S = 0 := by
       rw [Finset.bernoulliWeight_def, zero_pow hpos, zero_mul]
     by_cases hmem : P S
@@ -507,7 +511,7 @@ end IrredundantPartitionRegular
 
 section OneDensity
 
-variable {m n : Type*} [Fintype n] [DecidableEq n]
+variable {m n : Type*}
 
 /-- The Rado `1`-density
 `m_1(A) = sup_{W ⊆ n} (#W - 1) / (#W - 1 - (rk(A) - rk(A_{Wᶜ})))` over subsets `W` with `2 ≤ #W`
@@ -518,9 +522,9 @@ noncomputable def oneDensity (A : Matrix m n ℤ) : ℝ :=
     ((#W : ℝ) - 1) / ((#W : ℝ) - 1 -
       (((A.map (Int.cast : ℤ → ℚ)).rank : ℝ) -
         (((A.map (Int.cast : ℤ → ℚ)).submatrix id
-          fun j : {j : n // j ∉ W} ↦ j.1).rank : ℝ)))) ''
+          fun j : {j : n // j ∉ W} ↦ j.val).rank : ℝ)))) ''
     {W : Finset n | 2 ≤ #W ∧ (A.map (Int.cast : ℤ → ℚ)).rank + 1 <
-      #W + ((A.map (Int.cast : ℤ → ℚ)).submatrix id fun j : {j : n // j ∉ W} ↦ j.1).rank})
+      #W + ((A.map (Int.cast : ℤ → ℚ)).submatrix id fun j : {j : n // j ∉ W} ↦ j.val).rank})
 
 /-- Definitional equality unfolding `A.oneDensity`. -/
 lemma oneDensity_def (A : Matrix m n ℤ) :
@@ -529,9 +533,9 @@ lemma oneDensity_def (A : Matrix m n ℤ) :
         ((#W : ℝ) - 1) / ((#W : ℝ) - 1 -
           (((A.map (Int.cast : ℤ → ℚ)).rank : ℝ) -
             (((A.map (Int.cast : ℤ → ℚ)).submatrix id
-              fun j : {j : n // j ∉ W} ↦ j.1).rank : ℝ)))) ''
+              fun j : {j : n // j ∉ W} ↦ j.val).rank : ℝ)))) ''
         {W : Finset n | 2 ≤ #W ∧ (A.map (Int.cast : ℤ → ℚ)).rank + 1 <
-          #W + ((A.map (Int.cast : ℤ → ℚ)).submatrix id fun j : {j : n // j ∉ W} ↦ j.1).rank}) :=
+          #W + ((A.map (Int.cast : ℤ → ℚ)).submatrix id fun j : {j : n // j ∉ W} ↦ j.val).rank}) :=
   by rfl
 
 /-- The Rado `1`-density of any integer matrix is nonnegative. -/
@@ -542,22 +546,17 @@ theorem oneDensity_nonneg (A : Matrix m n ℤ) : 0 ≤ A.oneDensity := by
   have hW : (2 : ℝ) ≤ (#W : ℝ) := by exact_mod_cast hW2
   have hg : (((A.map (Int.cast : ℤ → ℚ)).rank : ℝ) + 1) <
       (#W : ℝ) + (((A.map (Int.cast : ℤ → ℚ)).submatrix id
-        fun j : {j : n // j ∉ W} ↦ j.1).rank : ℝ) := by exact_mod_cast hguard
+        fun j : {j : n // j ∉ W} ↦ j.val).rank : ℝ) := by exact_mod_cast hguard
   exact div_nonneg (by linarith) (by linarith)
 
-private lemma rank_unit_eq_one_of_exists_ne_zero {r : Type*} [Fintype r]
+private lemma rank_unit_eq_one_of_exists_ne_zero {r : Type*}
     (B : Matrix Unit r ℚ) (h : ∃ j : r, B () j ≠ 0) : B.rank = 1 := by
-  classical
-  have hle : B.rank ≤ 1 := by
-    rw [Matrix.rank]
-    simpa [Module.finrank_fintype_fun_eq_card] using
-      Submodule.finrank_le (LinearMap.range B.mulVecLin)
+  have hle : B.rank ≤ 1 := by simpa using B.rank_le_card_height
   obtain ⟨j, hj⟩ := h
   have hpos : 0 < B.rank := by
-    rw [Matrix.rank, Module.finrank_pos_iff_exists_ne_zero]
-    refine ⟨⟨B.mulVec (Pi.single j 1), ⟨Pi.single j 1, rfl⟩⟩, fun hz ↦ ?_⟩
-    have hval := congrFun (congrArg Subtype.val hz) ()
-    exact hj (by simpa [mulVec, dotProduct, Pi.single_apply] using hval)
+    rw [← Matrix.finrank_span_range_col, Module.finrank_pos_iff_exists_ne_zero]
+    exact ⟨⟨B.col j, Submodule.subset_span ⟨j, rfl⟩⟩,
+      fun hz ↦ hj (congrFun (congrArg Subtype.val hz) ())⟩
   omega
 
 private lemma oneDensity_singleEqMatrix_fin3 {c : Fin 3 → ℤ} (hc : ∀ j, c j ≠ 0) :
@@ -566,11 +565,12 @@ private lemma oneDensity_singleEqMatrix_fin3 {c : Fin 3 → ℤ} (hc : ∀ j, c 
   have hAQ_rank : AQ.rank = 1 := rank_unit_eq_one_of_exists_ne_zero AQ
     ⟨0, by simp [AQ, singleEqMatrix_apply, hc 0]⟩
   have hsub_rank : ∀ W : Finset (Fin 3),
-      (AQ.submatrix id fun j : {j : Fin 3 // j ∉ W} ↦ j.1).rank =
+      (AQ.submatrix id fun j : {j : Fin 3 // j ∉ W} ↦ j.val).rank =
         if W = univ then 0 else 1 := fun W ↦ by
     split_ifs with hW
     · subst hW
-      have : IsEmpty {j : Fin 3 // j ∉ (univ : Finset (Fin 3))} := ⟨fun x ↦ x.2 (mem_univ x.1)⟩
+      have : IsEmpty {j : Fin 3 // j ∉ (univ : Finset (Fin 3))} :=
+          ⟨fun x ↦ x.property (mem_univ x.val)⟩
       exact Nat.le_zero.mp ((Matrix.rank_le_card_width _).trans_eq Fintype.card_eq_zero)
     · obtain ⟨j, hj⟩ := sdiff_nonempty.mpr fun h ↦ hW (Subset.antisymm (subset_univ _) h)
       exact rank_unit_eq_one_of_exists_ne_zero _
@@ -579,7 +579,7 @@ private lemma oneDensity_singleEqMatrix_fin3 {c : Fin 3 → ℤ} (hc : ∀ j, c 
   refine le_antisymm (Real.sSup_le ?_ (by norm_num)) ?_
   · rintro _ ⟨W, ⟨hW2, -⟩, rfl⟩
     change ((#W : ℝ) - 1) / ((#W : ℝ) - 1 - ((AQ.rank : ℝ) -
-      ((AQ.submatrix id fun j : {j : Fin 3 // j ∉ W} ↦ j.1).rank : ℝ))) ≤ 2
+      ((AQ.submatrix id fun j : {j : Fin 3 // j ∉ W} ↦ j.val).rank : ℝ))) ≤ 2
     rw [hAQ_rank, hsub_rank W]
     by_cases hW : W = univ
     · subst hW; simp; norm_num
@@ -590,11 +590,11 @@ private lemma oneDensity_singleEqMatrix_fin3 {c : Fin 3 → ℤ} (hc : ∀ j, c 
       simp [hW, hWcard]; norm_num
   · refine le_csSup (Set.Finite.image _ (Set.toFinite _)).bddAbove ⟨univ, ⟨by decide, ?_⟩, ?_⟩
     · change AQ.rank + 1 < #(univ : Finset (Fin 3)) +
-        (AQ.submatrix id fun j : {j : Fin 3 // j ∉ (univ : Finset (Fin 3))} ↦ j.1).rank
+        (AQ.submatrix id fun j : {j : Fin 3 // j ∉ (univ : Finset (Fin 3))} ↦ j.val).rank
       rw [hAQ_rank, hsub_rank univ]; simp
     · change ((#(univ : Finset (Fin 3)) : ℝ) - 1) / ((#(univ : Finset (Fin 3)) : ℝ) - 1 -
         ((AQ.rank : ℝ) -
-          ((AQ.submatrix id fun j : {j : Fin 3 // j ∉ (univ : Finset (Fin 3))} ↦ j.1).rank : ℝ)))
+          ((AQ.submatrix id fun j : {j : Fin 3 // j ∉ (univ : Finset (Fin 3))} ↦ j.val).rank : ℝ)))
           = 2
       rw [hAQ_rank, hsub_rank univ]; simp; norm_num
 
@@ -786,7 +786,7 @@ irredundant partition-regular integer matrix `A : Matrix m n ℤ` of full row ra
 every `2 ≤ q`, there exists `C > 0` such that for every probability sequence `p : ℕ → ℝ` in
 `[0, 1]` eventually satisfying `C * (N : ℝ) ^ (-(1 / A.oneDensity)) ≤ p N`, the binomial Rado
 probability `A.binomialRadoProb q N (p N)` converges to `1` as `N → ∞`. -/
-theorem random_rado.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype n] [DecidableEq n]
+theorem random_rado.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype n]
     (A : Matrix m n ℤ)
     (hm : 1 ≤ Fintype.card m) (hmn : Fintype.card m < Fintype.card n)
     (hrank : (A.map (Int.cast : ℤ → ℚ)).rank = Fintype.card m)
@@ -795,6 +795,7 @@ theorem random_rado.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype n] [De
       ∀ p : ℕ → ℝ, (∀ N, 0 ≤ p N ∧ p N ≤ 1) →
         (∀ᶠ N : ℕ in Filter.atTop, C * (N : ℝ) ^ (-(1 / A.oneDensity)) ≤ p N) →
         Filter.Tendsto (fun N ↦ A.binomialRadoProb q N (p N)) Filter.atTop (nhds 1) := by
+  classical
   obtain ⟨hpr, hirred⟩ := isIrredundantPartitionRegular_iff.mp hA
   simpa only [oneDensity_def, binomialRadoProb_def, isRadoFor_def] using
     random_rado_proof.{u, v} A hm hmn hrank hpr hirred hq
@@ -866,14 +867,14 @@ theorem tendsto_binomialRamseyProb_const_one {k : ℕ} {U : Type*} [Finite U]
   refine binomialRamseyProb_one_eq_one_of_isRamseyFor (isRamseyFor_iff.mpr fun χ ↦ ?_)
   have hRn : Finset.IsHypergraphRamsey k (Fin n) (fun _ : Fin q ↦ Fintype.card U) :=
     hN.of_embedding (Fin.castLEEmb hn)
-  obtain ⟨c, S, hScard, hSmono⟩ := Finset.isHypergraphRamsey_iff.mp hRn (fun e ↦ χ e.1)
+  obtain ⟨c, S, hScard, hSmono⟩ := Finset.isHypergraphRamsey_iff.mp hRn (fun e ↦ χ e.val)
   let eS : U ≃ S := Fintype.equivOfCardEq (by rw [Fintype.card_coe, hScard])
-  let f : U → Fin n := fun u ↦ (eS u).1
+  let f : U → Fin n := fun u ↦ (eS u).val
   have hfinj : Function.Injective f := Subtype.val_injective.comp eS.injective
   refine ⟨c, embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨hfinj, isHom_iff.mpr fun e he ↦ ?_⟩⟩⟩
   have hecard : #(e.image f) = k := by rw [card_image_of_injective _ hfinj, F.edge_card e he]
   have hesub : e.image f ⊆ S := fun v hv ↦ by
-    rcases mem_image.mp hv with ⟨u, -, rfl⟩; exact (eS u).2
+    rcases mem_image.mp hv with ⟨u, -, rfl⟩; exact (eS u).property
   rw [mem_colorSubhypergraph_edges_iff, mem_edges_complete]
   exact ⟨hecard, Finset.isUniformMono_iff.mp hSmono (e.image f) hecard hesub⟩
 
@@ -927,7 +928,7 @@ theorem tendsto_binomialRadoProb_const_one_arithProg (q : ℕ) :
   refine binomialRadoProb_one_eq_one_of_isRadoFor (isRadoFor_iff.mpr fun χ ↦ ?_)
   have hram : Nat.IsArithProgRamsey N (fun _ : Fin q ↦ 3) :=
     (Nat.isArithProgRamsey_vanDerWaerden q 3).mono_left hN
-  obtain ⟨c, a, d, ha, hd, hprog⟩ := (Nat.isArithProgRamsey_iff_iccOne.mp hram) (fun x ↦ χ x.1)
+  obtain ⟨c, a, d, ha, hd, hprog⟩ := (Nat.isArithProgRamsey_iff_iccOne.mp hram) (fun x ↦ χ x.val)
   obtain ⟨⟨_, h0le⟩, hc0⟩ := hprog 0 (by decide)
   obtain ⟨⟨_, h1le⟩, hc1⟩ := hprog 1 (by decide)
   obtain ⟨⟨_, h2le⟩, hc2⟩ := hprog 2 (by decide)
@@ -1001,7 +1002,7 @@ theorem binomialRadoProb_doubleValueMatrix_two_eq_zero (N : ℕ) (p : ℝ) :
   simp only [cons_val_zero, cons_val_one, neg_mul, one_mul] at hsol
   have hx1_eq : x 1 = 2 * x 0 := by omega
   have hfact : (x 1).factorization 2 = (x 0).factorization 2 + 1 := by
-    rw [hx1_eq, Nat.factorization_mul (by omega) (by omega), Finsupp.add_apply,
+    rw [hx1_eq, Nat.factorization_mul (by omega) (by omega), add_apply,
       Nat.Prime.factorization_self Nat.prime_two, add_comm]
   have hmod : (x 1).factorization 2 % 2 = (x 0).factorization 2 % 2 :=
     congrArg Fin.val ((hc 1).trans (hc 0).symm)

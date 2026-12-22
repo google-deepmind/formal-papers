@@ -43,6 +43,11 @@ $T_m(R) = \mathrm{Matrix.blockTriangularSubalgebra}\;R\;R\;(\mathrm{id} : \mathr
 - `FreeAlgebra.commutatorTwoSidedIdeal`, `FreeAlgebra.commutatorTwoSidedIdealPow`,
   `FreeAlgebra.commutatorTwoSidedIdealPow_le_tIdeal`,
   `FreeAlgebra.commutatorTwoSidedIdealPow_nat_eq_tIdealSpan`.
+
+## References
+
+* Saikat Panja, Sachchidanand Prasad, *The image of polynomials and Waring type problems on
+  upper triangular matrix algebras*, arXiv:2206.08827 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,13 +76,13 @@ def upperTriangularFilter (m t : ℕ) :
       rw [Subalgebra.coe_mul, Matrix.mul_apply]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       rcases lt_or_ge (k : ℕ) (i : ℕ) with hki | hik
-      · rw [(mem_blockTriangularSubalgebra.mp A.2) hki, zero_mul]
+      · rw [(mem_blockTriangularSubalgebra.mp A.property) hki, zero_mul]
       · rw [hB k j (by omega), mul_zero])
     (fun {A B} hA i j hij ↦ by
       rw [Subalgebra.coe_mul, Matrix.mul_apply]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       rcases lt_or_ge (j : ℕ) (k : ℕ) with hjk | hkj
-      · rw [(mem_blockTriangularSubalgebra.mp B.2) hjk, mul_zero]
+      · rw [(mem_blockTriangularSubalgebra.mp B.property) hjk, mul_zero]
       · rw [hA i k (by omega), zero_mul])
 
 variable {R}
@@ -128,9 +133,9 @@ theorem sub_mul_mem_upperTriangularFilter_zero {m : ℕ}
   rw [Subalgebra.coe_sub, Subalgebra.coe_mul, Subalgebra.coe_mul, Matrix.sub_apply]
   rcases hij.lt_or_eq with hlt | heq
   · have hAB : ((A * B : blockTriangularSubalgebra R R (id : Fin m → Fin m)) :
-        Matrix (Fin m) (Fin m) R) i j = 0 := (mem_blockTriangularSubalgebra.mp (A * B).2) hlt
+        Matrix (Fin m) (Fin m) R) i j = 0 := (mem_blockTriangularSubalgebra.mp (A * B).property) hlt
     have hBA : ((B * A : blockTriangularSubalgebra R R (id : Fin m → Fin m)) :
-        Matrix (Fin m) (Fin m) R) i j = 0 := (mem_blockTriangularSubalgebra.mp (B * A).2) hlt
+        Matrix (Fin m) (Fin m) R) i j = 0 := (mem_blockTriangularSubalgebra.mp (B * A).property) hlt
     simp only [Subalgebra.coe_mul] at hAB hBA
     rw [hAB, hBA, sub_zero]
   · have hij_eq : i = j := Fin.ext heq.symm
@@ -142,8 +147,8 @@ theorem sub_mul_mem_upperTriangularFilter_zero {m : ℕ}
       rw [Matrix.mul_apply, Finset.sum_eq_single i]
       · intro k _ hki
         rcases lt_or_gt_of_ne hki with hlt | hgt
-        · rw [(mem_blockTriangularSubalgebra.mp X.2) hlt, zero_mul]
-        · rw [(mem_blockTriangularSubalgebra.mp Y.2) hgt, mul_zero]
+        · rw [(mem_blockTriangularSubalgebra.mp X.property) hlt, zero_mul]
+        · rw [(mem_blockTriangularSubalgebra.mp Y.property) hgt, mul_zero]
       · intro hi; exact absurd (Finset.mem_univ i) hi
     rw [hdiag A B, hdiag B A, mul_comm, sub_self]
 
@@ -183,7 +188,7 @@ noncomputable def upperTriangularBasis (m : ℕ) :
     Module.Basis { p : Fin m × Fin m // p.1 ≤ p.2 } R
       (blockTriangularSubalgebra R R (id : Fin m → Fin m)) :=
   Module.Basis.ofEquivFun
-    { toFun := fun A p ↦ (A : Matrix (Fin m) (Fin m) R) p.1.1 p.1.2
+    { toFun := fun A p ↦ (A : Matrix (Fin m) (Fin m) R) p.val.1 p.val.2
       invFun := fun f ↦
         ⟨Matrix.of fun i j ↦ if h : i ≤ j then f ⟨(i, j), h⟩ else 0, by
           intro i j hij
@@ -193,7 +198,7 @@ noncomputable def upperTriangularBasis (m : ℕ) :
         apply Subtype.ext; ext i j
         by_cases h : i ≤ j
         · simp [h]
-        · simp [h, (mem_blockTriangularSubalgebra.mp A.2) (lt_of_not_ge h)]
+        · simp [h, (mem_blockTriangularSubalgebra.mp A.property) (lt_of_not_ge h)]
       right_inv := fun f ↦ by ext ⟨⟨i, j⟩, hij⟩; simp [hij]
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
@@ -203,27 +208,27 @@ noncomputable def upperTriangularBasis (m : ℕ) :
 @[simp, grind =]
 theorem coe_upperTriangularBasis (m : ℕ) (p : { p : Fin m × Fin m // p.1 ≤ p.2 }) :
     (upperTriangularBasis R m p : Matrix (Fin m) (Fin m) R) =
-      Matrix.single p.1.1 p.1.2 (1 : R) := by
+      Matrix.single p.val.1 p.val.2 (1 : R) := by
   classical
   rw [upperTriangularBasis, Module.Basis.coe_ofEquivFun]
   ext i j
   change (if h : i ≤ j then
     (Pi.single (M := fun _ ↦ R) p (1 : R)) ⟨(i, j), h⟩ else 0) =
-    Matrix.single p.1.1 p.1.2 (1 : R) i j
+    Matrix.single p.val.1 p.val.2 (1 : R) i j
   rw [Matrix.single_apply]
   by_cases h : i ≤ j
   · simp only [h, ↓reduceDIte, Pi.single_apply]
     by_cases heq : (⟨(i, j), h⟩ : { q : Fin m × Fin m // q.1 ≤ q.2 }) = p
-    · have hp : p.1.1 = i ∧ p.1.2 = j := by
+    · have hp : p.val.1 = i ∧ p.val.2 = j := by
         have := congrArg Subtype.val heq
         exact ⟨(congrArg Prod.fst this).symm, (congrArg Prod.snd this).symm⟩
       simp [heq, hp]
-    · have hp : ¬ (p.1.1 = i ∧ p.1.2 = j) := by
+    · have hp : ¬ (p.val.1 = i ∧ p.val.2 = j) := by
         rintro ⟨h1, h2⟩; apply heq; ext <;> simp [h1, h2]
       simp [heq, hp]
   · simp only [h, ↓reduceDIte]
-    have hp : ¬ (p.1.1 = i ∧ p.1.2 = j) := by
-      rintro ⟨h1, h2⟩; exact h (h1 ▸ h2 ▸ p.2)
+    have hp : ¬ (p.val.1 = i ∧ p.val.2 = j) := by
+      rintro ⟨h1, h2⟩; exact h (h1 ▸ h2 ▸ p.property)
     simp [hp]
 
 /-- Coordinates of an upper triangular matrix in `Matrix.upperTriangularBasis R m` are its
@@ -232,7 +237,7 @@ entries `(A : Matrix (Fin m) (Fin m) R) p.1.1 p.1.2`. -/
 theorem upperTriangularBasis_repr_apply (m : ℕ)
     (A : blockTriangularSubalgebra R R (id : Fin m → Fin m))
     (p : { p : Fin m × Fin m // p.1 ≤ p.2 }) :
-    (upperTriangularBasis R m).repr A p = (A : Matrix (Fin m) (Fin m) R) p.1.1 p.1.2 := by
+    (upperTriangularBasis R m).repr A p = (A : Matrix (Fin m) (Fin m) R) p.val.1 p.val.2 := by
   rw [upperTriangularBasis, Module.Basis.ofEquivFun_repr_apply]; rfl
 
 /-- The `R`-dimension of `T_m(R)` equals `Fintype.card { p : Fin m × Fin m // p.1 ≤ p.2 }`
@@ -264,7 +269,7 @@ def upperTriangularCastLENonUnital {k m : ℕ} (hkm : k ≤ m) :
         intro i j hij
         simp only [Matrix.of_apply]
         split_ifs with hi hj
-        · exact (mem_blockTriangularSubalgebra.mp A.2) (Fin.mk_lt_mk.mpr hij)
+        · exact (mem_blockTriangularSubalgebra.mp A.property) (Fin.mk_lt_mk.mpr hij)
         · rfl
         · rfl⟩
   map_zero' := by apply Subtype.ext; ext i j; simp
@@ -470,7 +475,7 @@ def upperTriangularSuccHom (m : ℕ) :
         · simp
         · simp
         · simp only [Matrix.of_apply, Fin.lastCases_castSucc]
-          exact (mem_blockTriangularSubalgebra.mp A.2) (Fin.castSucc_lt_castSucc_iff.mp hij)⟩
+          exact (mem_blockTriangularSubalgebra.mp A.property) (Fin.castSucc_lt_castSucc_iff.mp hij)⟩
   map_one' := by
     apply Subtype.ext; ext i j
     induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
@@ -481,7 +486,7 @@ def upperTriangularSuccHom (m : ℕ) :
     · simp only [Subalgebra.coe_mul, Matrix.mul_apply, Matrix.of_apply, Fin.lastCases_last]
       rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
       have hA : ∀ k : Fin m, (A : Matrix (Fin (m + 1)) (Fin (m + 1)) R) (Fin.last m) k.castSucc =
-          0 := fun k ↦ (mem_blockTriangularSubalgebra.mp A.2) (Fin.castSucc_lt_last k)
+          0 := fun k ↦ (mem_blockTriangularSubalgebra.mp A.property) (Fin.castSucc_lt_last k)
       simp [hA]
     · simp [Matrix.mul_apply, Fin.sum_univ_castSucc]
     · simp [Matrix.mul_apply, Fin.sum_univ_castSucc]

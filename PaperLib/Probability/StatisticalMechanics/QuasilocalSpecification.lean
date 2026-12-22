@@ -43,6 +43,12 @@ bounds, and the infinite-volume finite-range Dobrushin Lyapunov comparison theor
 - `abs_integral_sub_integral_le_of_eq_siteKernel_on_finset`,
   `abs_integral_sub_integral_le_of_eq_siteKernel_on_finset_of_cylinderEvents`: infinite-volume
   finite-range Dobrushin Lyapunov comparison estimate.
+
+## References
+
+* Florian Henning, Christof Külske, Niklas Schubert, *Gibbs Properties of the Bernoulli field on
+  inhomogeneous trees under the removal of isolated sites*, arXiv:2304.03102 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,21 +100,22 @@ theorem cylinderEventsOn_univ (S : Set (∀ k, Ξ k)) :
 /-- Pullback characterization of `cylinderEventsOn S Δ` via coordinate restriction to `Δ`. -/
 theorem cylinderEventsOn_eq_comap_restrict (S : Set (∀ k, Ξ k)) (Δ : Set I) :
     cylinderEventsOn S Δ =
-      MeasurableSpace.comap (fun (ω : S) (k : Δ) ↦ ω.1 k.1) inferInstance := by
+      MeasurableSpace.comap (fun (ω : S) (k : Δ) ↦ ω.val k.val) inferInstance := by
   rw [cylinderEventsOn_def, cylinderEvents_eq_comap_restrict, MeasurableSpace.comap_comp]; rfl
 
 private lemma eq_of_measurable_comap_restrict {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] {S : Set (∀ k, Ξ k)} {Δ : Set I} {f : S → α}
-    (hf : Measurable[cylinderEventsOn S Δ] f) {ζ η : S} (heq : ∀ k ∈ Δ, ζ.1 k = η.1 k) :
+    (hf : Measurable[cylinderEventsOn S Δ] f) {ζ η : S} (heq : ∀ k ∈ Δ, ζ.val k = η.val k) :
     f ζ = f η := by
   have hf' : Measurable[MeasurableSpace.comap
-      (fun (ω : S) (k : Δ) ↦ ω.1 k.1) inferInstance] f :=
+      (fun (ω : S) (k : Δ) ↦ ω.val k.val) inferInstance] f :=
     cylinderEventsOn_eq_comap_restrict S Δ ▸ hf
   have hpre : MeasurableSet[MeasurableSpace.comap
-      (fun (ω : S) (k : Δ) ↦ ω.1 k.1) inferInstance] (f ⁻¹' {f ζ}) :=
+      (fun (ω : S) (k : Δ) ↦ ω.val k.val) inferInstance] (f ⁻¹' {f ζ}) :=
     hf' (measurableSet_singleton (f ζ))
   obtain ⟨B, _, hB⟩ := MeasurableSpace.measurableSet_comap.mp hpre
-  have hres : (fun k : Δ ↦ ζ.1 k.1) = fun k : Δ ↦ η.1 k.1 := funext fun k ↦ heq k.1 k.2
+  have hres : (fun k : Δ ↦ ζ.val k.val) = fun k : Δ ↦ η.val k.val :=
+      funext fun k ↦ heq k.val k.property
   have hζ : ζ ∈ f ⁻¹' {f ζ} := Set.mem_singleton (f ζ)
   rw [← hB, Set.mem_preimage, hres] at hζ
   have hη : η ∈ f ⁻¹' {f ζ} := hB ▸ hζ
@@ -119,7 +126,7 @@ set `Δ` is uniformly local. -/
 theorem isUniformlyLocal_of_cylinderEvents {Δ : Finset I} {g : (∀ k, Ξ k) → ℝ}
     (hg : Measurable[cylinderEvents (Δ : Set I)] g) : IsUniformlyLocal g := by
   refine isUniformlyLocal_iff.mpr fun _ hε ↦ ⟨Δ, fun η ζ heq ↦ ?_⟩
-  have hf : Measurable[cylinderEventsOn Set.univ (Δ : Set I)] (fun ω : Set.univ ↦ g ω.1) := by
+  have hf : Measurable[cylinderEventsOn Set.univ (Δ : Set I)] (fun ω : Set.univ ↦ g ω.val) := by
     rw [cylinderEventsOn_def]
     exact hg.comp (measurable_iff_comap_le.mpr le_rfl)
   have hval := eq_of_measurable_comap_restrict hf (ζ := ⟨η, mem_univ η⟩) (η := ⟨ζ, mem_univ ζ⟩)
@@ -134,11 +141,11 @@ theorem bdd_of_measurable_cylinderEventsOn_of_finite [∀ k, Finite (Ξ k)]
     (S : Set (∀ k, Ξ k)) (Δ : Finset I) {f : S → ℝ}
     (hf : Measurable[cylinderEventsOn S (Δ : Set I)] f) : ∃ M, ∀ ω, |f ω| ≤ M := by
   classical
-  let φ : S → ∀ k : (Δ : Set I), Ξ k.1 := fun ω k ↦ ω.1 k.1
-  let _ : Fintype (∀ k : (Δ : Set I), Ξ k.1) := Fintype.ofFinite _
-  let val : (∀ k : (Δ : Set I), Ξ k.1) → ℝ := fun v ↦
+  let φ : S → ∀ k : (Δ : Set I), Ξ k.val := fun ω k ↦ ω.val k.val
+  let _ : Fintype (∀ k : (Δ : Set I), Ξ k.val) := Fintype.ofFinite _
+  let val : (∀ k : (Δ : Set I), Ξ k.val) → ℝ := fun v ↦
     if h : ∃ ω : S, φ ω = v then |f h.choose| else 0
-  refine ⟨∑ v : ∀ k : (Δ : Set I), Ξ k.1, val v, fun ω ↦ ?_⟩
+  refine ⟨∑ v : ∀ k : (Δ : Set I), Ξ k.val, val v, fun ω ↦ ?_⟩
   have hnonneg : ∀ v, 0 ≤ val v := fun v ↦ by dsimp [val]; split_ifs <;> simp [abs_nonneg]
   have hchoose : val (φ ω) = |f ω| := by
     dsimp [val]
@@ -261,7 +268,7 @@ theorem isExteriorMeasurableVolKernelOn_iff {S : Set (∀ k, Ξ k)}
 /-- An exterior-measurable family of Markov kernels depends only on coordinates outside `Λ`. -/
 theorem IsExteriorMeasurableVolKernelOn.eq_of_eq_compl {S : Set (∀ k, Ξ k)}
     {γ : Finset I → Kernel S S} (hExt : IsExteriorMeasurableVolKernelOn S γ)
-    {Λ : Finset I} [IsMarkovKernel (γ Λ)] {ζ η : S} (heq : ∀ k ∉ Λ, ζ.1 k = η.1 k) :
+    {Λ : Finset I} [IsMarkovKernel (γ Λ)] {ζ η : S} (heq : ∀ k ∉ Λ, ζ.val k = η.val k) :
     γ Λ ζ = γ Λ η := by
   ext A hA
   have hmeas : Measurable[cylinderEventsOn S (Λ : Set I)ᶜ] fun ω ↦ (γ Λ ω).real A :=
@@ -379,7 +386,7 @@ def IsQuasilocalVolKernelOn (S : Set (∀ k, Ξ k)) (γ : Finset I → Kernel S 
   ∀ (Λ Δ : Finset I) (f : S → ℝ),
     Measurable[cylinderEventsOn S Δ] f → (∃ M, ∀ ω, |f ω| ≤ M) →
     ∀ (Λs : ℕ → Finset I), IsCofinalExhaustion Λs → ∀ ε > 0,
-      ∃ N : ℕ, ∀ n ≥ N, ∀ ζ η : S, (∀ k ∈ Λs n, ζ.1 k = η.1 k) →
+      ∃ N : ℕ, ∀ n ≥ N, ∀ ζ η : S, (∀ k ∈ Λs n, ζ.val k = η.val k) →
         |∫ ω, f ω ∂(γ Λ ζ) - ∫ ω, f ω ∂(γ Λ η)| ≤ ε
 
 /-- Definitional unfolding of `IsQuasilocalVolKernelOn`. -/
@@ -388,7 +395,7 @@ theorem isQuasilocalVolKernelOn_def (S : Set (∀ k, Ξ k)) (γ : Finset I → K
       (∀ (Λ Δ : Finset I) (f : S → ℝ),
         Measurable[cylinderEventsOn S Δ] f → (∃ M, ∀ ω, |f ω| ≤ M) →
         ∀ (Λs : ℕ → Finset I), IsCofinalExhaustion Λs → ∀ ε > 0,
-          ∃ N : ℕ, ∀ n ≥ N, ∀ ζ η : S, (∀ k ∈ Λs n, ζ.1 k = η.1 k) →
+          ∃ N : ℕ, ∀ n ≥ N, ∀ ζ η : S, (∀ k ∈ Λs n, ζ.val k = η.val k) →
             |∫ ω, f ω ∂(γ Λ ζ) - ∫ ω, f ω ∂(γ Λ η)| ≤ ε) := by
   rfl
 
@@ -399,7 +406,7 @@ theorem isQuasilocalVolKernelOn_iff {S : Set (∀ k, Ξ k)} {γ : Finset I → K
       ∀ (Λ Δ : Finset I) (f : S → ℝ),
         Measurable[cylinderEventsOn S Δ] f → (∃ M, ∀ ω, |f ω| ≤ M) →
         ∀ (Λs : ℕ → Finset I), IsCofinalExhaustion Λs → ∀ ε > 0,
-          ∃ N : ℕ, ∀ n ≥ N, ∀ ζ η : S, (∀ k ∈ Λs n, ζ.1 k = η.1 k) →
+          ∃ N : ℕ, ∀ n ≥ N, ∀ ζ η : S, (∀ k ∈ Λs n, ζ.val k = η.val k) →
             |∫ ω, f ω ∂(γ Λ ζ) - ∫ ω, f ω ∂(γ Λ η)| ≤ ε := by
   rfl
 
@@ -411,7 +418,7 @@ theorem isQuasilocalVolKernelOn_iff_exists_finset_of_cofinal
     IsQuasilocalVolKernelOn S γ ↔
       ∀ (Λ Δ : Finset I) (f : S → ℝ),
         Measurable[cylinderEventsOn S Δ] f → (∃ M, ∀ ω, |f ω| ≤ M) →
-        ∀ ε > 0, ∃ W : Finset I, ∀ ζ η : S, (∀ k ∈ W, ζ.1 k = η.1 k) →
+        ∀ ε > 0, ∃ W : Finset I, ∀ ζ η : S, (∀ k ∈ W, ζ.val k = η.val k) →
           |∫ ω, f ω ∂(γ Λ ζ) - ∫ ω, f ω ∂(γ Λ η)| ≤ ε := by
   refine ⟨fun hql Λ Δ f hf hM ε hε ↦ ?_, fun hfin Λ Δ f hf hM Λs hΛs ε hε ↦ ?_⟩
   · obtain ⟨Λs, hΛs⟩ := hEx
@@ -428,7 +435,7 @@ theorem isQuasilocalVolKernelOn_iff_exists_finset [Countable I]
     IsQuasilocalVolKernelOn S γ ↔
       ∀ (Λ Δ : Finset I) (f : S → ℝ),
         Measurable[cylinderEventsOn S Δ] f → (∃ M, ∀ ω, |f ω| ≤ M) →
-        ∀ ε > 0, ∃ W : Finset I, ∀ ζ η : S, (∀ k ∈ W, ζ.1 k = η.1 k) →
+        ∀ ε > 0, ∃ W : Finset I, ∀ ζ η : S, (∀ k ∈ W, ζ.val k = η.val k) →
           |∫ ω, f ω ∂(γ Λ ζ) - ∫ ω, f ω ∂(γ Λ η)| ≤ ε :=
   isQuasilocalVolKernelOn_iff_exists_finset_of_cofinal (exists_isCofinalExhaustion I)
 
@@ -440,13 +447,13 @@ theorem isQuasilocalVolKernelOn_iff_tendsto_sSup
       ∀ (Λ Δ : Finset I) (f : S → ℝ),
         Measurable[cylinderEventsOn S Δ] f → (∃ M, ∀ ω, |f ω| ≤ M) →
         ∀ (Λs : ℕ → Finset I), IsCofinalExhaustion Λs →
-        Tendsto (fun n ↦ sSup {r : ℝ | ∃ ζ η : S, (∀ k ∈ Λs n, ζ.1 k = η.1 k) ∧
+        Tendsto (fun n ↦ sSup {r : ℝ | ∃ ζ η : S, (∀ k ∈ Λs n, ζ.val k = η.val k) ∧
           r = |∫ ω, f ω ∂(γ Λ ζ) - ∫ ω, f ω ∂(γ Λ η)|}) atTop (𝓝 0) := by
   refine ⟨fun hql Λ Δ f hf hM Λs hΛs ↦ Metric.tendsto_atTop.mpr fun ε hε ↦ ?_,
     fun htend Λ Δ f hf ⟨M, hM⟩ Λs hΛs ε hε ↦ ?_⟩
   · obtain ⟨N, hN⟩ := isQuasilocalVolKernelOn_iff.mp hql Λ Δ f hf hM Λs hΛs (ε / 2) (half_pos hε)
     refine ⟨N, fun n hn ↦ ?_⟩
-    let E : Set ℝ := {r : ℝ | ∃ ζ η : S, (∀ k ∈ Λs n, ζ.1 k = η.1 k) ∧
+    let E : Set ℝ := {r : ℝ | ∃ ζ η : S, (∀ k ∈ Λs n, ζ.val k = η.val k) ∧
       r = |∫ ω, f ω ∂(γ Λ ζ) - ∫ ω, f ω ∂(γ Λ η)|}
     have hnonneg : 0 ≤ sSup E := Real.sSup_nonneg fun _ ⟨_, _, _, hr⟩ ↦ hr ▸ abs_nonneg _
     have hle : sSup E ≤ ε / 2 :=
@@ -459,7 +466,7 @@ theorem isQuasilocalVolKernelOn_iff_tendsto_sSup
       simpa [Real.norm_eq_abs] using norm_integral_le_of_norm_le_const hb
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (htend Λ Δ f hf ⟨M, hM⟩ Λs hΛs) ε hε
     refine ⟨N, fun n hn ζ η heq ↦ ?_⟩
-    let E : Set ℝ := {r : ℝ | ∃ ζ' η' : S, (∀ k ∈ Λs n, ζ'.1 k = η'.1 k) ∧
+    let E : Set ℝ := {r : ℝ | ∃ ζ' η' : S, (∀ k ∈ Λs n, ζ'.val k = η'.val k) ∧
       r = |∫ ω, f ω ∂(γ Λ ζ') - ∫ ω, f ω ∂(γ Λ η')|}
     have hbdd : BddAbove E := ⟨M + M, by
       rintro _ ⟨ζ', η', _, rfl⟩
@@ -645,29 +652,29 @@ private lemma binaryFin3Set_ne_univ : binaryFin3Set ≠ Set.univ := fun h ↦ by
 
 private lemma spliceConfig_mem_binaryFin3Set (Λ : Finset ℕ) {ξ' : ℕ → Fin 3}
     (hξ' : ξ' ∈ binaryFin3Set) (ω : binaryFin3Set) :
-    spliceConfig Λ ξ' ω.1 ∈ binaryFin3Set := fun k _ ↦ by
+    spliceConfig Λ ξ' ω.val ∈ binaryFin3Set := fun k _ ↦ by
   by_cases hk : k ∈ Λ
   · rw [spliceConfig_of_mem hk]; exact hξ' k (mem_univ k)
-  · rw [spliceConfig_of_notMem hk]; exact ω.2 k (mem_univ k)
+  · rw [spliceConfig_of_notMem hk]; exact ω.property k (mem_univ k)
 
 private lemma measurable_spliceConfig_binaryFin3Set (Λ : Finset ℕ) {ξ' : ℕ → Fin 3}
     (hξ' : ξ' ∈ binaryFin3Set) :
     Measurable fun ω : binaryFin3Set ↦
-      (⟨spliceConfig Λ ξ' ω.1, spliceConfig_mem_binaryFin3Set Λ hξ' ω⟩ : binaryFin3Set) := by
+      (⟨spliceConfig Λ ξ' ω.val, spliceConfig_mem_binaryFin3Set Λ hξ' ω⟩ : binaryFin3Set) := by
   refine Measurable.subtype_mk (measurable_pi_iff.mpr fun k ↦ ?_)
   by_cases hk : k ∈ Λ
   · simp only [spliceConfig_of_mem hk]; exact measurable_const
   · simp only [spliceConfig_of_notMem hk]
-    exact (measurable_pi_apply k).comp measurable_subtype_coe
+    exact (measurable_pi_apply k).comp measurable_subtypeVal
 
 private lemma measurable_compl_spliceConfig_binaryFin3Set (Λ : Finset ℕ) {ξ' : ℕ → Fin 3}
     (hξ' : ξ' ∈ binaryFin3Set) :
     @Measurable binaryFin3Set binaryFin3Set
       (cylinderEventsOn binaryFin3Set (Λ : Set ℕ)ᶜ) inferInstance
       (fun ω : binaryFin3Set ↦
-        ⟨spliceConfig Λ ξ' ω.1, spliceConfig_mem_binaryFin3Set Λ hξ' ω⟩) := by
+        ⟨spliceConfig Λ ξ' ω.val, spliceConfig_mem_binaryFin3Set Λ hξ' ω⟩) := by
   have h : Measurable[cylinderEventsOn binaryFin3Set (Λ : Set ℕ)ᶜ]
-      fun ω : binaryFin3Set ↦ spliceConfig Λ ξ' ω.1 := by
+      fun ω : binaryFin3Set ↦ spliceConfig Λ ξ' ω.val := by
     rw [measurable_iff_comap_le, MeasurableSpace.pi, MeasurableSpace.comap_iSup]
     refine iSup_le fun k ↦ ?_
     rw [MeasurableSpace.comap_comp, ← measurable_iff_comap_le]
@@ -690,7 +697,7 @@ private lemma spliceConfig_idem_subset {I : Type*} {Ξ : I → Type*} {Λ Δ : F
 private lemma mem_iff_of_cylinderEventsOn_compl {I : Type*} {Ξ : I → Type*}
     [∀ k, MeasurableSpace (Ξ k)] {S : Set (∀ k, Ξ k)} {Λ : Finset I} {A : Set S}
     (hA : MeasurableSet[cylinderEventsOn S (Λ : Set I)ᶜ] A) {ζ η : S}
-    (heq : ∀ k ∉ Λ, ζ.1 k = η.1 k) : ζ ∈ A ↔ η ∈ A := by
+    (heq : ∀ k ∉ Λ, ζ.val k = η.val k) : ζ ∈ A ↔ η ∈ A := by
   classical
   have hA' : Measurable[cylinderEventsOn S (Λ : Set I)ᶜ] (A.indicator fun _ ↦ (1 : ℝ)) :=
     measurable_const.indicator hA
@@ -712,7 +719,7 @@ theorem exists_nontrivial_quasilocal_specification_witness :
   have hξ₀ : ξ₀ ∈ S := fun _ _ ↦ by simp [ξ₀]
   let ω₀ : S := ⟨ξ₀, hξ₀⟩
   let φ (Λ : Finset ℕ) (ω : S) : S :=
-    ⟨spliceConfig Λ ξ₀ ω.1, spliceConfig_mem_binaryFin3Set Λ hξ₀ ω⟩
+    ⟨spliceConfig Λ ξ₀ ω.val, spliceConfig_mem_binaryFin3Set Λ hξ₀ ω⟩
   let γ : Finset ℕ → Kernel S S := fun Λ ↦
     { toFun := fun ω ↦ Measure.dirac (φ Λ ω)
       measurable' := Measure.measurable_dirac.comp (measurable_spliceConfig_binaryFin3Set Λ hξ₀) }
@@ -731,7 +738,7 @@ theorem exists_nontrivial_quasilocal_specification_witness :
      fun Λ Δ hΛΔ A hA ω ↦ by
       change ∫⁻ η, γ Λ η A ∂(Measure.dirac (φ Δ ω)) = Measure.dirac (φ Δ ω) A
       rw [lintegral_dirac' _ (Kernel.measurable_coe (γ Λ) hA)]
-      have hφ : φ Λ (φ Δ ω) = φ Δ ω := Subtype.ext (spliceConfig_idem_subset hΛΔ ξ₀ ω.1)
+      have hφ : φ Λ (φ Δ ω) = φ Δ ω := Subtype.ext (spliceConfig_idem_subset hΛΔ ξ₀ ω.val)
       change Measure.dirac (φ Λ (φ Δ ω)) A = Measure.dirac (φ Δ ω) A; rw [hφ]⟩
   have hQL : IsQuasilocalVolKernelOn S γ := fun Λ Δ f hf _ Λs hΛs ε hε ↦ by
     obtain ⟨N, hN⟩ := hΛs.exists_subset_finset Δ
@@ -770,15 +777,16 @@ theorem exists_nontrivial_non_quasilocal_specification_witness :
   let ξ₁ : ℕ → Fin 3 := fun _ ↦ 1
   have hξ₀ : ξ₀ ∈ S := fun _ _ ↦ by simp [ξ₀]
   have hξ₁ : ξ₁ ∈ S := fun _ _ ↦ by simp [ξ₁]
-  let E : Set S := {ω : S | ∃ N : ℕ, ∀ k ≥ N, ω.1 k = 0}
+  let E : Set S := {ω : S | ∃ N : ℕ, ∀ k ≥ N, ω.val k = 0}
   have hE_tail : ∀ Λ : Finset ℕ, MeasurableSet[cylinderEventsOn S (Λ : Set ℕ)ᶜ] E := fun Λ ↦ by
     let M : ℕ := Λ.sup id + 1
     let T : Set (ℕ → Fin 3) :=
-      ⋃ N : {N : ℕ // M ≤ N}, ⋂ k : {k : ℕ // N.1 ≤ k}, {ξ : ℕ → Fin 3 | ξ k.1 = 0}
+      ⋃ N : {N : ℕ // M ≤ N}, ⋂ k : {k : ℕ // N.val ≤ k}, {ξ : ℕ → Fin 3 | ξ k.val = 0}
     have hT_cyl : MeasurableSet[cylinderEvents (Λ : Set ℕ)ᶜ] T :=
       MeasurableSet.iUnion fun N ↦ MeasurableSet.iInter fun k ↦
         (measurable_cylinderEvent_apply fun hmem ↦ (Nat.lt_succ_self (Λ.sup id)).not_ge
-          ((N.2.trans k.2).trans (Finset.le_sup (f := id) hmem))) (MeasurableSet.singleton 0)
+          ((N.property.trans k.property).trans (Finset.le_sup (f :=
+              id) hmem))) (MeasurableSet.singleton 0)
     have hE_eq : E = Subtype.val ⁻¹' T := by
       ext ω
       simp only [E, T, Set.mem_preimage, Set.mem_iUnion, Set.mem_iInter, Set.mem_ofPred_eq,
@@ -788,22 +796,22 @@ theorem exists_nontrivial_non_quasilocal_specification_witness :
     rw [cylinderEventsOn_def, hE_eq]; exact ⟨T, hT_cyl, rfl⟩
   have hE_amb : MeasurableSet E := cylinderEventsOn_le S (∅ : Finset ℕ)ᶜ E (hE_tail ∅)
   let φ (Λ : Finset ℕ) (ω : S) : S :=
-    ⟨if ω ∈ E then spliceConfig Λ ξ₀ ω.1 else spliceConfig Λ ξ₁ ω.1, by
+    ⟨if ω ∈ E then spliceConfig Λ ξ₀ ω.val else spliceConfig Λ ξ₁ ω.val, by
       split_ifs
       · exact spliceConfig_mem_binaryFin3Set Λ hξ₀ ω
       · exact spliceConfig_mem_binaryFin3Set Λ hξ₁ ω⟩
   let γ : Finset ℕ → Kernel S S := fun Λ ↦
     { toFun := fun ω ↦ Measure.dirac (φ Λ ω)
       measurable' := Measure.measurable_dirac.comp (Measurable.subtype_mk
-        (Measurable.ite hE_amb (measurable_spliceConfig_binaryFin3Set Λ hξ₀).subtype_val
-          (measurable_spliceConfig_binaryFin3Set Λ hξ₁).subtype_val)) }
+        (Measurable.ite hE_amb (measurable_spliceConfig_binaryFin3Set Λ hξ₀).subtypeVal
+          (measurable_spliceConfig_binaryFin3Set Λ hξ₁).subtypeVal)) }
   have hSpec : IsSpecificationOn S γ :=
     ⟨fun _ ↦ ⟨fun _ ↦ Measure.dirac.isProbabilityMeasure⟩,
      fun Λ A hA ↦ by
       have hφ_ext : @Measurable S S (cylinderEventsOn S (Λ : Set ℕ)ᶜ) inferInstance (φ Λ) :=
         (Measurable.ite (hE_tail Λ)
-          (measurable_compl_spliceConfig_binaryFin3Set Λ hξ₀).subtype_val
-          (measurable_compl_spliceConfig_binaryFin3Set Λ hξ₁).subtype_val).subtype_mk
+          (measurable_compl_spliceConfig_binaryFin3Set Λ hξ₀).subtypeVal
+          (measurable_compl_spliceConfig_binaryFin3Set Λ hξ₁).subtypeVal).subtype_mk
       change Measurable[cylinderEventsOn S (Λ : Set ℕ)ᶜ] fun ω ↦ Measure.dirac (φ Λ ω) A
       exact (Measure.measurable_coe hA).comp (Measure.measurable_dirac.comp hφ_ext),
      fun Λ A hA ω ↦ by
@@ -819,23 +827,23 @@ theorem exists_nontrivial_non_quasilocal_specification_witness :
           dsimp [φ]; split_ifs <;> simp [spliceConfig_of_notMem hk]
       have hφ : φ Λ (φ Δ ω) = φ Δ ω := by
         apply Subtype.ext
-        have houter : ∀ x : S, (φ Λ x).1 =
-            if x ∈ E then spliceConfig Λ ξ₀ x.1 else spliceConfig Λ ξ₁ x.1 := fun _ ↦ rfl
+        have houter : ∀ x : S, (φ Λ x).val =
+            if x ∈ E then spliceConfig Λ ξ₀ x.val else spliceConfig Λ ξ₁ x.val := fun _ ↦ rfl
         rw [houter]
         by_cases hωE : ω ∈ E
         · rw [ite_eq_left_iff.mpr fun h ↦ absurd (hE_eq.mpr hωE) h]
-          change spliceConfig Λ ξ₀ (if ω ∈ E then spliceConfig Δ ξ₀ ω.1 else _) =
-            if ω ∈ E then spliceConfig Δ ξ₀ ω.1 else _
+          change spliceConfig Λ ξ₀ (if ω ∈ E then spliceConfig Δ ξ₀ ω.val else _) =
+            if ω ∈ E then spliceConfig Δ ξ₀ ω.val else _
           rw [ite_eq_left_iff.mpr fun h ↦ absurd hωE h]
-          exact spliceConfig_idem_subset hΛΔ ξ₀ ω.1
+          exact spliceConfig_idem_subset hΛΔ ξ₀ ω.val
         · rw [ite_eq_right_iff.mpr fun h ↦ absurd (hE_eq.mp h) hωE]
-          change spliceConfig Λ ξ₁ (if ω ∈ E then _ else spliceConfig Δ ξ₁ ω.1) =
-            if ω ∈ E then _ else spliceConfig Δ ξ₁ ω.1
+          change spliceConfig Λ ξ₁ (if ω ∈ E then _ else spliceConfig Δ ξ₁ ω.val) =
+            if ω ∈ E then _ else spliceConfig Δ ξ₁ ω.val
           rw [ite_eq_right_iff.mpr fun h ↦ absurd h hωE]
-          exact spliceConfig_idem_subset hΛΔ ξ₁ ω.1
+          exact spliceConfig_idem_subset hΛΔ ξ₁ ω.val
       change Measure.dirac (φ Λ (φ Δ ω)) A = Measure.dirac (φ Δ ω) A; rw [hφ]⟩
   have hNotQL : ¬ IsQuasilocalVolKernelOn S γ := fun hql ↦ by
-    let f : S → ℝ := fun ω ↦ if ω.1 0 = 0 then 1 else 0
+    let f : S → ℝ := fun ω ↦ if ω.val 0 = 0 then 1 else 0
     have hf_cyl : Measurable[cylinderEventsOn S ({0} : Finset ℕ)] f :=
       (Measurable.of_discrete (f := fun x : Fin 3 ↦ if x = 0 then (1 : ℝ) else 0)).comp <| by
         rw [cylinderEventsOn_def]

@@ -66,10 +66,10 @@ theorem exists_ext_hit_of_proper_D_nbr
   classical
   -- Step 1: Build a simple path `q_in : c₀ → y₀` inside `(Q₀ \ S) ∪ {c₀}` of length `≥ 1`.
   obtain ⟨p_raw⟩ := hQ₀_conn ⟨c₀, hS_sub_Q₀ hc₀S⟩ ⟨y₀, hy₀Q₀⟩
-  let p_q0 : B.Walk c₀ y₀ := p_raw.toPath.1.map (Embedding.induce (Q₀ : Set V)).toHom
-  have hp_q0_path : p_q0.IsPath := p_raw.toPath.2.map Subtype.val_injective
+  let p_q0 : B.Walk c₀ y₀ := p_raw.toPath.val.map (Embedding.induce (Q₀ : Set V)).toHom
+  have hp_q0_path : p_q0.IsPath := p_raw.toPath.property.map Subtype.val_injective
   have hp_q0_inQ₀ : ∀ z ∈ p_q0.support, z ∈ Q₀ := fun z hz ↦ by
-    obtain ⟨w, _, rfl⟩ := mem_support_map_induce_menger hz; exact w.2
+    obtain ⟨w, _, rfl⟩ := mem_support_map_induce_menger hz; exact w.property
   have hex_S_rev : ∃ z ∈ p_q0.reverse.support, z ∈ S :=
     ⟨c₀, by rw [Walk.support_reverse, List.mem_reverse]; exact p_q0.start_mem_support, hc₀S⟩
   obtain ⟨s_last, hs_rev, hs_S, hs_first⟩ :=
@@ -299,7 +299,7 @@ theorem false_of_case1a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
     (hQ₀_disj_D : ∀ x ∈ Q₀, x ∉ D.support)
     (hS_type : S.card = 2 ∨ (B.induce (S : Set V)).IsVertexConnected 2)
     (hS_deg_eq : ∀ x : (S : Set V),
-      (B.induce (S : Set V)).degree x = (B.neighborFinset x.1 ∩ S).card)
+      (B.induce (S : Set V)).degree x = (B.neighborFinset x.val ∩ S).card)
     (hS_all_or_ext : (∀ x ∈ Q₀, x ∈ S) ∨ (∃ y ∈ Q₀, y ∉ S ∧ ∃ p, B.Adj y (dv D hD p)))
     {k : ℕ} {a b r : Fin k → V} {P : ∀ i : Fin k, B.Walk (a i) (b i)}
     {Rout : Finset V} (hRout_disj_D : ∀ z ∈ Rout, z ∉ D.support)
@@ -846,14 +846,14 @@ theorem false_of_case1a_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
             hS_2conn ⟨v, hvS⟩ (by omega : 2 ≤ d + 1)
             (fun x hx ↦ by
               rw [hS_deg_eq x]
-              have hge := hS_deg_ge_all hS_all x.1 x.2
-              have hne := hex_eqd x.1 x.2 (fun h ↦ hx (Subtype.ext h))
+              have hge := hS_deg_ge_all hS_all x.val x.property
+              have hne := hex_eqd x.val x.property (fun h ↦ hx (Subtype.ext h))
               omega)
             (x := ⟨u, hu⟩) (y := ⟨w, hw⟩) (fun h ↦ huw (congrArg Subtype.val h))
           let pB : B.Walk u w := p.map (Embedding.induce (S : Set V)).toHom
           have hpB_len : pB.length = p.length := Walk.length_map _ p
           refine ⟨pB, hp.map Subtype.val_injective, by rw [hpB_len]; exact hplen, fun z hz ↦ ?_⟩
-          obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.2
+          obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.property
         -- Use `h0_ex` with the upgraded `d + 1` paths in `S`!
         let N' : Finset (ZMod D.length) := Nv.erase h0_ex
         let J' : Finset (Fin k) := J.filter fun j ↦ idxA j ≠ h0_ex

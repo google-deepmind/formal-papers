@@ -36,6 +36,11 @@ uniqueness for smooth parametric nonlinear programs:
   `Optimization.ParametricNonlinearProgram.activeKKTMap_fst_fderiv_isInvertible`,
   `Optimization.ParametricNonlinearProgram.activeKKTMap_sensitivity_eq_zero`.
 - `Optimization.ParametricNonlinearProgram.exists_nhds_unique_isKKTPoint`.
+
+## References
+
+* Zawadi Mdoe, Dinesh Krishnamoorthy, Johannes Jäschke, *Stability Properties of the Adaptive
+  Horizon Multi-Stage MPC*, arXiv:2305.19448 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

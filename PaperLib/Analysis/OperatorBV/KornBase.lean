@@ -36,6 +36,11 @@ module establishes under standard Lean axioms:
 * `OperatorBV.isCompactOperator_w1p_valueL_euclid`, `OperatorBV.frobCLMEquiv`,
   `OperatorBV.wap_korn_embedding_fullGradSymbol`, `OperatorBV.not_wap_korn_embedding_zero_ball`,
   `OperatorBV.not_wap_korn_embedding_dbarSymbol_unitBall`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,20 +58,20 @@ section UnconditionalBaseCases
 
 /-- **Euclidean Rellich--Kondrachov compactness on bounded Lipschitz domains** (under standard Lean
 axioms): for `1 ≤ p ≤ ∞` and a bounded Lipschitz domain `Ω ⊆ ℝ^d`, the canonical inclusion
-`TauCeti.W1p.valueL : W^{1,p}(Ω) →L[ℝ] L^p(Ω)` is a compact linear operator. -/
+`TauCeti.W1p.value : W^{1,p}(Ω) →L[ℝ] L^p(Ω)` is a compact linear operator. -/
 theorem isCompactOperator_w1p_valueL_euclid {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    IsCompactOperator (TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := p)) := by
+    IsCompactOperator (TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p)) := by
   classical
   obtain ⟨E, hE⟩ := MeasureTheory.exists_extensionEuclidL (p := p) hΩ
   have hK : IsCompactOperator
-      ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp
+      ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p)).comp
         (TauCeti.W1p.restrictL (le_top : Ω ≤ ⊤))) :=
-    TauCeti.W1p.isCompactOperator_valueL_restrictL
+    TauCeti.W1p.isCompactOperator_value_restrictL
       (isBoundedLipschitzDomain_iff.mp hΩ).1.isCompact_closure (subset_univ _)
-  have heq : TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := p) =
-      ((TauCeti.W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp
+  have heq : TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p) =
+      ((TauCeti.W1p.value (mu := volume) (Omega := Ω) (p := p)).comp
         (TauCeti.W1p.restrictL (le_top : Ω ≤ ⊤))).comp E := by
     ext1 u; simp [hE u]
   rw [heq]
@@ -499,14 +504,14 @@ theorem not_wap_korn_embedding_zero_ball {d : ℕ} (hd : 0 < d) {V W : Type*}
     apply TauCeti.W1p.ext_value; apply Lp.ext
     have hv0 : (TauCeti.W1p.value (0 : TauCeti.W1p volume Ω₁ p) : E → ℝ) =ᵐ[
         volume.restrict (Ω₁ : Set E)] 0 := by
-      rw [← TauCeti.W1p.valueL_apply, map_zero]; exact Lp.coeFn_zero ℝ p _
+      rw [map_zero]; exact Lp.coeFn_zero ℝ p _
     filter_upwards [TauCeti.W1p.value_restrictL_ae hΩ₁_le (U j₀), hval_Ω₁, hv0]
       with x hx1 hx2 hx3
     exact hx1.trans (hx2.trans hx3.symm)
   have hgrad_Ω₁ : (TauCeti.W1p.gradient (U j₀) : E → E) =ᵐ[volume.restrict (Ω₁ : Set E)] 0 := by
     have hg0 : (TauCeti.W1p.gradient (TauCeti.W1p.restrictL hΩ₁_le (U j₀)) : E → E) =ᵐ[
         volume.restrict (Ω₁ : Set E)] 0 := by
-      rw [hU_eq0, ← TauCeti.W1p.gradientL_apply, map_zero]; exact Lp.coeFn_zero E p _
+      rw [hU_eq0, map_zero]; exact Lp.coeFn_zero E p _
     filter_upwards [TauCeti.W1p.gradient_restrictL_ae hΩ₁_le (U j₀), hg0] with x hx1 hx2
     exact hx1.symm.trans hx2
   have hsph : volume (Metric.sphere (0 : E) (R / 2)) = 0 :=
@@ -664,14 +669,9 @@ theorem not_wap_korn_embedding_dbarSymbol_unitBall {p : ℝ≥0∞} [Fact (1 ≤
   have hUn_norm (n : ℕ) : ‖U_n n‖ = ‖(U_n n).toLp‖ := by
     rw [WAp.norm_def, hUn_wd n, norm_zero, add_zero]
   have hUn_tendsto : Tendsto (fun n ↦ ‖U_n n‖) atTop (𝓝 0) := by
-    simp_rw [hUn_norm]
-    have hlim_zero : Tendsto (fun n ↦ eLpNorm ((U_n n : E → E) - 0) p (volume.restrict Ω))
-        atTop (𝓝 0) := by
-      have hev_eq : (fun n ↦ eLpNorm ((U_n n : E → E) - 0) p (volume.restrict Ω)) =
-          fun n ↦ eLpNorm (u n - 0) p (volume.restrict Ω) := funext fun n ↦
-        eLpNorm_congr_ae ((WAp.coeFn_ofFunction (u n) (hu_mem n)).sub EventuallyEq.rfl)
-      rw [hev_eq]
-      refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto hp
+    have hlim_zero : Tendsto (fun n ↦ eLpNorm (u n - 0) p (volume.restrict Ω))
+        atTop (𝓝 0) :=
+      TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto hp
         (.of_forall fun n ↦ (hu_cd n).continuous.aestronglyMeasurable.restrict)
         (memLp_const (1 : ℝ) : MemLp (fun _ : E ↦ (1 : ℝ)) p (volume.restrict Ω)) (C := 1)
         (.of_forall fun n ↦ (ae_restrict_mem Ω.isOpen.measurableSet).mono fun x hx ↦ by
@@ -684,11 +684,13 @@ theorem not_wap_korn_embedding_dbarSymbol_unitBall {p : ℝ≥0∞} [Fact (1 ≤
           have hpow : Tendsto (fun n : ℕ ↦ ‖x‖ ^ n) atTop (𝓝 0) :=
             tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) (mem_ball_zero_iff.mp hx)
           simpa only [u, eC2Korn.symm.norm_map, norm_pow, eC2Korn.norm_map] using hpow)
-    have htoReal : Tendsto (fun n ↦ ‖(U_n n).toLp‖) atTop (𝓝 0) := by
-      refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim_zero).congr fun n ↦ ?_
-      change (eLpNorm ((U_n n : E → E) - 0) p (volume.restrict Ω)).toReal = ‖(U_n n).toLp‖
-      rw [sub_zero, Lp.norm_def]
-    exact htoReal
+    have htoReal : Tendsto (fun n ↦ (eLpNorm (u n - 0) p (volume.restrict Ω)).toReal)
+        atTop (𝓝 0) := by
+      have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim_zero
+      rwa [ENNReal.toReal_zero] at h
+    refine htoReal.congr fun n ↦ ?_
+    rw [sub_zero, hUn_norm n, Lp.norm_def]
+    exact congrArg ENNReal.toReal (eLpNorm_congr_ae (WAp.coeFn_ofFunction (u n) (hu_mem n)).symm)
   let σ : Measure E := (μHE[2 - 1] : Measure E).restrict (Metric.sphere (0 : E) 1)
   have hΩ_lip : IsBoundedLipschitzDomain (Ω : Set E) :=
     isBoundedLipschitzDomain_ball (by norm_num) 0 one_pos
@@ -796,7 +798,9 @@ theorem not_wap_korn_embedding_dbarSymbol_unitBall {p : ℝ≥0∞} [Fact (1 ≤
     exact htoReal
   have hsum_tendsto :
       Tendsto (fun n ↦ ∑ j : Fin (Module.finrank ℝ E), ‖T_fr (W_n n j)‖) atTop (𝓝 0) := by
-    simpa using tendsto_finset_sum_atTop Finset.univ (g := fun _ ↦ (0 : ℝ)) fun j _ ↦ hTr_tendsto j
+    have h := tendsto_finset_sum_atTop Finset.univ (g := fun _ ↦ (0 : ℝ))
+      fun j _ ↦ hTr_tendsto j
+    rwa [Finset.sum_const_zero] at h
   have hpos_pow : (0 : ℝ) < (σ Set.univ).toReal ^ (1 / p.toReal) :=
     Real.rpow_pos_of_pos hσ_pos _
   have hle_zero : (σ Set.univ).toReal ^ (1 / p.toReal) ≤ 0 :=

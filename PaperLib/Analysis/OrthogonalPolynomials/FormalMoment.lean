@@ -108,6 +108,14 @@ theorem hankelMatrix_def (L : R[X] →ₗ[R] R) (n : ℕ) :
 theorem isSymm_hankelMatrix (L : R[X] →ₗ[R] R) (n : ℕ) : (hankelMatrix L n).IsSymm :=
   transpose_hankelMatrix L n
 
+@[grind =] theorem hankelMatrix_momentFunctional_apply (μ : ℕ → R) (n : ℕ) (i j : Fin n) :
+    hankelMatrix (momentFunctional μ) n i j = μ ((i : ℕ) + (j : ℕ)) := by
+  simp [hankelMatrix_apply]
+
+theorem hankelMatrix_momentFunctional (μ : ℕ → R) (n : ℕ) :
+    hankelMatrix (momentFunctional μ) n = Matrix.of fun i j : Fin n ↦ μ ((i : ℕ) + (j : ℕ)) := by
+  ext i j; simp
+
 end Semiring
 
 section CommRing
@@ -522,6 +530,33 @@ theorem monic_monicThreeTerm (α β : ℕ → R) (n : ℕ) : (monicThreeTerm α 
 /-- Exact `natDegree` of `monicThreeTerm α β n` over a nontrivial commutative ring. -/
 @[simp, grind =] theorem natDegree_monicThreeTerm [Nontrivial R] (α β : ℕ → R) (n : ℕ) :
     (monicThreeTerm α β n).natDegree = n := (monic_and_natDegree_monicThreeTerm α β n).2
+
+/-- Multiplication by `X` on `monicThreeTerm`: `X * p_n = p_{n+1} + α_n p_n + β_n p_{n-1}` (with
+`0` for `n = 0`). -/
+theorem X_mul_monicThreeTerm (α β : ℕ → R) (n : ℕ) :
+    X * monicThreeTerm α β n =
+      monicThreeTerm α β (n + 1) + C (α n) * monicThreeTerm α β n +
+        if n = 0 then 0 else C (β n) * monicThreeTerm α β (n - 1) := by
+  cases n with
+  | zero =>
+    simp only [zero_add, monicThreeTerm_zero, monicThreeTerm_one, mul_one, ↓reduceIte, add_zero]
+    ring
+  | succ m =>
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, monicThreeTerm_add_two]
+    ring
+
+/-- Base-step multiplication relation `X * p_0 = p_1 + α_0 p_0` for `monicThreeTerm`. -/
+theorem X_mul_monicThreeTerm_zero (α β : ℕ → R) :
+    X * monicThreeTerm α β 0 = monicThreeTerm α β 1 + C (α 0) * monicThreeTerm α β 0 := by
+  simp
+
+/-- Inductive multiplication relation
+`X * p_{n+1} = p_{n+2} + α_{n+1} p_{n+1} + β_{n+1} p_n` for `monicThreeTerm`. -/
+theorem X_mul_monicThreeTerm_add_one (α β : ℕ → R) (n : ℕ) :
+    X * monicThreeTerm α β (n + 1) =
+      monicThreeTerm α β (n + 2) + C (α (n + 1)) * monicThreeTerm α β (n + 1) +
+        C (β (n + 1)) * monicThreeTerm α β n := by
+  simpa using X_mul_monicThreeTerm α β (n + 1)
 
 end CommRingThreeTerm
 

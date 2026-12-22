@@ -45,6 +45,12 @@ $\alpha \in (0, 1) \cup (1, \infty)$.
   $Z_\alpha$, tilted output probability measure $Q_Y^*$, exact Sibson–Pythagorean identity,
   closed-form evaluation $I_\alpha(\mu, \kappa) = \frac{\alpha}{\alpha - 1}\log Z_\alpha$, and
   unique attainment at $Q_Y = Q_Y^*$ for $\alpha \in (0, 1) \cup (1, \infty)$.
+
+## References
+
+* Tina Shariat, Matt Hoogsteder-Riera, Marco Tomamichel, *Monotonicity of the Rényi channel
+  capacity under non-signaling assisted channel simulation*, arXiv:2609.34213 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,7 +424,7 @@ theorem sibsonMutualInfo_eq_zero_iff {μ : Measure X} [IsProbabilityMeasure μ]
     have hdiv_le : etvDist (μ ⊗ₘ κ) (μ.prod Q) / 2 ≤ δ := by
       by_contra! hgt
       exact (htv_sq.trans_le
-        (mul_le_mul_of_nonneg_left (pow_le_pow_left' hgt.le 2) zero_le)).false
+        (mul_le_mul_of_nonneg_left (pow_le_pow_left hgt.le 2) zero_le)).false
     have htv : etvDist (μ ⊗ₘ κ) (μ.prod Q) ≤ 2 * δ := by
       calc etvDist (μ ⊗ₘ κ) (μ.prod Q)
           = 2 * (etvDist (μ ⊗ₘ κ) (μ.prod Q) / 2) :=

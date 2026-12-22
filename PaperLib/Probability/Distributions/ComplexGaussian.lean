@@ -51,6 +51,12 @@ MMSE decomposition for isotropic proper complex Gaussian observations.
 ## Formalization notes
 
 None.
+
+## References
+
+* Mohammadali Mohammadi, Tung T. Vu, Hien Quoc Ngo, Michail Matthaiou, *Network-Assisted
+  Full-Duplex Cell-Free Massive MIMO: Spectral and Energy Efficiencies*, arXiv:2304.07161 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

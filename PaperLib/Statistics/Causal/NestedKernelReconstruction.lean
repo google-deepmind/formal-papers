@@ -38,6 +38,8 @@ universe-polymorphic finite vertex and state types under standard Lean axioms.
 * I. Shpitser, R. J. Evans, and T. S. Richardson, "Acyclic Linear SEMs Obey the Nested Markov
   Property", *Proceedings of the 34th Conference on Uncertainty in Artificial Intelligence*
   (UAI 2018), AUAI Press, pp. 735–745, 2018.
+* Robin J. Evans, *Dependency in DAG models with Hidden Variables*, arXiv:2106.07523 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,10 +205,10 @@ section InducedDistrictSplitting
 variable {V : Type*}
 
 private lemma induce_dir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.1 y.1 := by rw [dir_induce, Digraph.induce_adj]
+    (G.induce S).dir.Adj x y ↔ G.dir.Adj x.val y.val := by rw [dir_induce, Digraph.induce_adj]
 
 private lemma induce_bidir_adj {G : MixedGraph V} {S : Set V} {x y : S} :
-    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.1 y.1 := by rw [bidir_induce]; rfl
+    (G.induce S).bidir.Adj x y ↔ G.bidir.Adj x.val y.val := by rw [bidir_induce]; rfl
 
 private lemma district_fixSet_compl_subset {G : MixedGraph V} {R : Set V} {v : V} (hv : v ∈ R) :
     (G.fixSet Rᶜ).district v ⊆ R := by
@@ -402,30 +404,30 @@ private lemma reachable_and_cylinderMarginal_eq_of_ancestral
     by_cases hne : (S \ U).Nonempty
     · have _ : Nonempty ↥(S \ U) := Set.nonempty_coe_sort.mpr hne
       obtain ⟨b, hb⟩ := (hH.isAcyclic_dir.induce (S \ U)).exists_isSink
-      have hb_sink : ∀ w ∈ S, ¬ H.dir.Adj b.1 w := fun w hw hbw ↦ by
+      have hb_sink : ∀ w ∈ S, ¬ H.dir.Adj b.val w := fun w hw hbw ↦ by
         by_cases hwU : w ∈ U
-        · exact b.2.2 (hanc hwU b.2.1 hbw)
+        · exact b.property.2 (hanc hwU b.property.1 hbw)
         · exact hb.not_adj ⟨w, hw, hwU⟩ (Digraph.induce_adj.mpr hbw)
-      have hfix : H.IsFixableIn S b.1 := isFixableIn_of_forall_not_adj b.2.1 hb_sink
-      have hbnA : b.1 ∉ A := fun h ↦ hA h b.2
+      have hfix : H.IsFixableIn S b.val := isFixableIn_of_forall_not_adj b.property.1 hb_sink
+      have hbnA : b.val ∉ A := fun h ↦ hA h b.property
       rw [cylinderMarginal_eq_cylinderMarginal_sum_update _ hbnA x]
-      simp_rw [sum_update_prod_inducedDistricts_of_sink hH qIntr hdep hsink hS b.2.1 hb_sink]
-      have hsub' : setFinset ((S \ {b.1}) \ U) = (setFinset (S \ U)).erase b.1 := by
+      simp_rw [sum_update_prod_inducedDistricts_of_sink hH qIntr hdep hsink hS b.property.1 hb_sink]
+      have hsub' : setFinset ((S \ {b.val}) \ U) = (setFinset (S \ U)).erase b.val := by
         ext v; simp [and_comm, and_left_comm]
-      have hmem : b.1 ∈ setFinset (S \ U) := mem_setFinset.mpr b.2
-      have hcard' : (setFinset ((S \ {b.1}) \ U)).card ≤ m := by
+      have hmem : b.val ∈ setFinset (S \ U) := mem_setFinset.mpr b.property
+      have hcard' : (setFinset ((S \ {b.val}) \ U)).card ≤ m := by
         rw [hsub']; have := Finset.card_erase_lt_of_mem hmem; omega
-      have hA' : insert b.1 A ⊆ ((S \ {b.1}) \ U)ᶜ := fun v hv hvs ↦ by
+      have hA' : insert b.val A ⊆ ((S \ {b.val}) \ U)ᶜ := fun v hv hvs ↦ by
         rcases hv with rfl | hvA
         · exact hvs.1.2 rfl
         · exact hA hvA ⟨hvs.1.1, hvs.2⟩
-      have hunion : insert b.1 A ∪ ((S \ {b.1}) \ U) = A ∪ (S \ U) := by
-        ext v; by_cases hv : v = b.1
-        · subst hv; simp [b.2]
+      have hunion : insert b.val A ∪ ((S \ {b.val}) \ U) = A ∪ (S \ U) := by
+        ext v; by_cases hv : v = b.val
+        · subst hv; simp [b.property]
         · simp [hv]
       rw [← hunion]
-      exact ih (S \ {b.1}) (insert b.1 A) hcard' (hS.sdiff_singleton hfix)
-        (Set.subset_sdiff_singleton hUS b.2.2) (fun hwU hwS hwu ↦ hanc hwU hwS.1 hwu) hA'
+      exact ih (S \ {b.val}) (insert b.val A) hcard' (hS.sdiff_singleton hfix)
+        (Set.subset_sdiff_singleton hUS b.property.2) (fun hwU hwS hwu ↦ hanc hwU hwS.1 hwu) hA'
     · rw [Set.not_nonempty_iff_eq_empty, Set.sdiff_eq_empty] at hne
       have hSU : S = U := Set.Subset.antisymm hne hUS
       subst hSU; exact ⟨hS, by simp⟩
@@ -485,7 +487,7 @@ theorem IsADMG.isNestedMarkov_of_intrinsicKernels
         hud.head (induce_dir_adj.mpr hru)
       have hdr : d = r := (isFixableIn_iff_forall_of_mem hr_fix.mem).mp hr_fix d hdS hbi hdir
       have hlift : ∀ {a b : S},
-          ReflTransGen (H.induce S).dir.Adj a b → ReflTransGen H.dir.Adj a.1 b.1 := fun h ↦ by
+          ReflTransGen (H.induce S).dir.Adj a b → ReflTransGen H.dir.Adj a.val b.val := fun h ↦ by
         induction h with
         | refl => exact .refl
         | tail _ hs ih => exact ih.tail (induce_dir_adj.mp hs)

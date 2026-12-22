@@ -71,7 +71,7 @@ private theorem aeval_truncate_of_snoc {R : Type*} [CommSemiring R]
       else (0 : MvPolynomial (Fin n) R)) (P m) = P n := by
   induction m, hnm using Nat.le_induction with
   | base => rw [show (fun i : Fin n ↦ if h : (i : ℕ) < n then X ⟨i, h⟩ else
-      (0 : MvPolynomial (Fin n) R)) = X from funext fun i ↦ dite_eq_left i.2, aeval_X_left]; rfl
+      (0 : MvPolynomial (Fin n) R)) = X from funext fun i ↦ dite_eq_left i.isLt, aeval_X_left]; rfl
   | succ k _ ih =>
     rw [← ih, ← hsnoc k, aeval_comp_mvPoly]
     refine congrArg (fun f ↦ aeval f _) (funext fun i ↦ Fin.lastCases
@@ -159,7 +159,7 @@ private theorem aeval_snoc_zero_hlBlockFactor {n : ℕ} {μ : YoungDiagram} (hμ
   simp only [hαeq, map_one, one_mul] at hf1 hf2
   rw [hlBlockFactor_def, hlBlockFactor_def, map_mul, map_mul, map_prod, Fin.prod_univ_castSucc,
     map_pow, aeval_X, show μ.rowLen (Fin.last n) = 0 from
-      YoungDiagram.rowLen_eq_zero_of_colLen_le hμ0, pow_zero, mul_one,
+      YoungDiagram.rowLen_eq_zero_iff.mpr hμ0, pow_zero, mul_one,
     show (∏ i : Fin n, aeval ψ (X i.castSucc ^ α₁ i.castSucc)) = ∏ i : Fin n, X i ^ α₀ i from
       prod_congr rfl fun i _ ↦ by simp [ψ, α₁, α₀], hf1, hf2]
   have hxs : (∏ i : Fin n, if α₁ (Fin.last n) ≠ α₀ i then
@@ -191,7 +191,7 @@ theorem aeval_snoc_zero_hallLittlewoodP (R : Type*) [CommRing R] (n : ℕ) (μ :
   by_cases hμ1 : μ.colLen 0 ≤ n + 1
   · let α₁ : Fin (n + 1) → ℕ := fun i ↦ μ.rowLen i
     have hα₁ : Antitone α₁ := fun _ _ h ↦ μ.rowLen_anti _ _ h
-    let _ : Fintype (Perm (Fin (n + 1)) ⧸ blockStab α₁) := Fintype.ofFinite _
+    let _ : Fintype (Perm (Fin (n + 1)) ⧸ fiberSubgroup α₁) := Fintype.ofFinite _
     have hq := congrArg (aeval ψ) (by simpa only [hallLittlewoodP_polyX] using
       hallLittlewoodP_mul_alternant_eq_sum_quotient ℤ[X] hμ1 Polynomial.X)
     simp only [Nat.add_sub_cancel] at hq
@@ -205,8 +205,8 @@ theorem aeval_snoc_zero_hallLittlewoodP (R : Type*) [CommRing R] (n : ℕ) (μ :
             simp [ψ], zero_pow hpos]), zero_mul, zero_mul, smul_zero]
     by_cases hμ0 : μ.colLen 0 ≤ n
     · let α₀ : Fin n → ℕ := fun i ↦ μ.rowLen i
-      let _ : Fintype (Perm (Fin n) ⧸ blockStab α₀) := Fintype.ofFinite _
-      have hlast0 : α₁ (Fin.last n) = 0 := YoungDiagram.rowLen_eq_zero_of_colLen_le hμ0
+      let _ : Fintype (Perm (Fin n) ⧸ fiberSubgroup α₀) := Fintype.ofFinite _
+      have hlast0 : α₁ (Fin.last n) = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr hμ0
       have hterm_ext (τ : Perm (Fin n)) :
           aeval ψ (Perm.sign (extendPerm τ) •
               rename (extendPerm τ) (hlBlockFactor α₁ (Polynomial.X : ℤ[X]))) =
@@ -224,21 +224,21 @@ theorem aeval_snoc_zero_hallLittlewoodP (R : Type*) [CommRing R] (n : ℕ) (μ :
           show rename τ (∏ i : Fin n, (X i : MvPolynomial (Fin n) ℤ[X])) = ∏ i : Fin n, X i from by
             rw [map_prod]; simp_rw [rename_X]; exact Equiv.prod_comp τ _,
           Units.smul_def, mul_smul_comm]
-      have hrhs : (∑ q : Perm (Fin (n + 1)) ⧸ blockStab α₁,
+      have hrhs : (∑ q : Perm (Fin (n + 1)) ⧸ fiberSubgroup α₁,
             aeval ψ (Perm.sign q.out • rename q.out (hlBlockFactor α₁ (Polynomial.X : ℤ[X])))) =
-          (∏ i : Fin n, X i) * (∑ q₀ : Perm (Fin n) ⧸ blockStab α₀,
+          (∏ i : Fin n, X i) * (∑ q₀ : Perm (Fin n) ⧸ fiberSubgroup α₀,
             Perm.sign q₀.out • rename q₀.out (hlBlockFactor α₀ (Polynomial.X : ℤ[X]))) := by
         rw [mul_sum]; symm
         refine sum_bij_ne_zero (fun q₀ _ _ ↦ QuotientGroup.mk (extendPerm q₀.out))
           (fun _ _ _ ↦ mem_univ _) (fun q₁ _ _ q₂ _ _ h ↦ ?_) (fun q _ hne ↦ ?_) (fun q₀ _ _ ↦ ?_)
         · rw [QuotientGroup.eq, extendPerm_inv, ← extendPerm_mul] at h
           rw [← QuotientGroup.out_eq' q₁, ← QuotientGroup.out_eq' q₂, QuotientGroup.eq]
-          exact mem_blockStab_iff.mpr fun i ↦ by
-            have := mem_blockStab_iff.mp h i.castSucc; rwa [extendPerm_castSucc] at this
+          exact mem_fiberSubgroup.mpr fun i ↦ by
+            have := mem_fiberSubgroup.mp h i.castSucc; rwa [extendPerm_castSucc] at this
         · have hr0 : α₁ (q.out.symm (Fin.last n)) = 0 := by
             by_contra hpos; exact hne (hkill q.out hpos)
           let u : Perm (Fin (n + 1)) := Equiv.swap (q.out.symm (Fin.last n)) (Fin.last n)
-          have hu : u ∈ blockStab α₁ := mem_blockStab_iff.mpr fun i ↦ by
+          have hu : u ∈ fiberSubgroup α₁ := mem_fiberSubgroup.mpr fun i ↦ by
             by_cases h1 : i = q.out.symm (Fin.last n)
             · rw [h1, show u _ = Fin.last n from swap_apply_left _ _, hlast0, hr0]
             · by_cases h2 : i = Fin.last n
@@ -247,39 +247,40 @@ theorem aeval_snoc_zero_hallLittlewoodP (R : Type*) [CommRing R] (n : ℕ) (μ :
           let σ : Perm (Fin (n + 1)) := q.out * u
           have hσlast : σ (Fin.last n) = Fin.last n := by simp [σ, u]
           let τ : Perm (Fin n) := Equiv.ofBijective (fun i : Fin n ↦
-            ⟨(σ i.castSucc : ℕ), Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (σ i.castSucc).2)
+            ⟨(σ i.castSucc : ℕ), Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (σ i.castSucc).isLt)
               fun h ↦ Fin.castSucc_ne_last i (σ.injective ((Fin.ext h).trans hσlast.symm))⟩)
             (Finite.injective_iff_bijective.mp fun i j hij ↦ Fin.castSucc_injective n
               (σ.injective (Fin.ext (congrArg (Fin.val : Fin n → ℕ) hij))))
           have hστ : extendPerm τ = σ := Perm.ext fun x ↦ Fin.lastCases
             (by simp [extendPerm_last, hσlast])
             (fun j ↦ (extendPerm_castSucc τ j).trans (Fin.ext rfl)) x
-          let q₀ : Perm (Fin n) ⧸ blockStab α₀ := QuotientGroup.mk τ
+          let q₀ : Perm (Fin n) ⧸ fiberSubgroup α₀ := QuotientGroup.mk τ
           have hmk : QuotientGroup.mk (extendPerm q₀.out) = q := by
-            have hu0 : q₀.out⁻¹ * τ ∈ blockStab α₀ := QuotientGroup.eq.mp (QuotientGroup.out_eq' q₀)
+            have hu0 : q₀.out⁻¹ * τ ∈ fiberSubgroup α₀ :=
+              QuotientGroup.eq.mp (QuotientGroup.out_eq' q₀)
             rw [← QuotientGroup.out_eq' q, QuotientGroup.eq]
-            have hex : (extendPerm q₀.out)⁻¹ * σ ∈ blockStab α₁ := by
+            have hex : (extendPerm q₀.out)⁻¹ * σ ∈ fiberSubgroup α₁ := by
               rw [extendPerm_inv, ← hστ, ← extendPerm_mul]
-              exact mem_blockStab_iff.mpr fun y ↦ Fin.lastCases (by simp [extendPerm_last])
-                (fun j ↦ by rw [extendPerm_castSucc]; exact mem_blockStab_iff.mp hu0 j) y
+              exact mem_fiberSubgroup.mpr fun y ↦ Fin.lastCases (by simp [extendPerm_last])
+                (fun j ↦ by rw [extendPerm_castSucc]; exact mem_fiberSubgroup.mp hu0 j) y
             rw [show (extendPerm q₀.out)⁻¹ * q.out = ((extendPerm q₀.out)⁻¹ * σ) * u by
               simp [σ, u, mul_assoc]]
-            exact (blockStab α₁).mul_mem hex hu
+            exact (fiberSubgroup α₁).mul_mem hex hu
           refine ⟨q₀, mem_univ _, fun h0 ↦ hne ?_, hmk⟩
           rw [hlBlockTerm_eq_of_mk_eq hα₁ Polynomial.X (QuotientGroup.out_eq' q |>.trans hmk.symm),
             hterm_ext]; exact h0
         · rw [hlBlockTerm_eq_of_mk_eq hα₁ Polynomial.X (QuotientGroup.out_eq' _), hterm_ext]
       have hq0 : alternant (Fin n) ℤ[X] (fun j : Fin n ↦ n - 1 - (j : ℕ)) *
-            hallLittlewoodPPoly n μ = ∑ q₀ : Perm (Fin n) ⧸ blockStab α₀,
+            hallLittlewoodPPoly n μ = ∑ q₀ : Perm (Fin n) ⧸ fiberSubgroup α₀,
               Perm.sign q₀.out • rename q₀.out (hlBlockFactor α₀ (Polynomial.X : ℤ[X])) := by
         simpa only [hallLittlewoodP_polyX] using
           hallLittlewoodP_mul_alternant_eq_sum_quotient ℤ[X] hμ0 Polynomial.X
       rw [hrhs, ← hq0] at hq
       exact mul_left_cancel₀ hprod_ne (by linear_combination hq)
-    · have h0 : ∑ q : Perm (Fin (n + 1)) ⧸ blockStab α₁, aeval ψ (Perm.sign q.out •
+    · have h0 : ∑ q : Perm (Fin (n + 1)) ⧸ fiberSubgroup α₁, aeval ψ (Perm.sign q.out •
           rename q.out (hlBlockFactor α₁ (Polynomial.X : ℤ[X]))) = 0 := sum_eq_zero fun q _ ↦
         hkill q.out (YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr
-          (by have := (q.out.symm (Fin.last n)).2; omega))).ne'
+          (by have := (q.out.symm (Fin.last n)).isLt; omega))).ne'
       rw [h0] at hq
       rw [← hallLittlewoodP_polyX n, hallLittlewoodP_eq_zero_of_lt_colLen ℤ[X] (not_le.mp hμ0)]
       exact (mul_eq_zero.mp hq).resolve_left hprod_ne
@@ -348,7 +349,7 @@ theorem schurPoly_eq_sum_kostkaFoulkes_smul_hallLittlewoodP (R : Type*) [CommRin
       have hval := congrArg Subtype.val ((hallLittlewoodPBasis M ℤ[X] d Polynomial.X).sum_repr
         ⟨schurPoly (Fin M) ℤ[X] lam, schurPoly_mem_symmetricHomogeneousSubmodule lam⟩).symm
       simp only [Submodule.coe_sum, Submodule.coe_smul, coe_hallLittlewoodPBasis] at hval
-      exact hval.trans (sum_bij (fun ξ _ ↦ ξ.1) (fun _ _ ↦ mem_univ _)
+      exact hval.trans (sum_bij (fun ξ _ ↦ ξ.val) (fun _ _ ↦ mem_univ _)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun μ _ ↦ ⟨⟨μ, by simpa only [Fintype.card_fin] using μ.card_parts_le.trans hM⟩,
           mem_univ _, rfl⟩) (fun _ _ ↦ rfl))
@@ -387,14 +388,13 @@ private theorem schurPolyBasis_repr_sum_kostkaFoulkes {d : ℕ} (lam ν : d.Part
       schurPoly_eq_sum_kostkaFoulkes_smul_hallLittlewoodP ℤ[X] d lam Polynomial.X
   have h := congrArg (fun p ↦ (schurPolyBasis (Fin d) ℤ[X] d).repr p (idx ν)) hexp
   rw [Module.Basis.repr_self, Finsupp.single_apply, map_sum] at h
-  have hite : (if idx lam = idx ν then (1 : ℤ[X]) else 0) = if lam = ν then 1 else 0 := by
+  have hite : (if idx ν = idx lam then (1 : ℤ[X]) else 0) = if lam = ν then 1 else 0 := by
     by_cases hln : lam = ν
     · subst hln; simp
-    · rw [ite_eq_right (fun e ↦ hln (congrArg Subtype.val e)), ite_eq_right hln]
-  rw [← hite, h, ← Finsupp.applyAddHom_apply (idx ν),
-    map_sum (Finsupp.applyAddHom (M := ℤ[X]) (idx ν))]
+    · rw [ite_eq_right (fun e ↦ hln (congrArg Subtype.val e).symm), ite_eq_right hln]
+  rw [← hite, h, sum_apply]
   exact sum_congr rfl fun ξ _ ↦ by
-    rw [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [map_smul, smul_apply, smul_eq_mul]
 
 open scoped PartitionLex in
 /-- **Dominance vanishing of Kostka–Foulkes polynomials**: `K_{λ, μ}(t) = 0` unless
@@ -466,11 +466,13 @@ open scoped PartitionLex in
   have hc := congrArg (fun p : MvPolynomial (Fin d) ℤ ↦ p.coeff (partWeight (Fin d) μ)) h
   rw [coeff_schurPoly_partWeight lam μ (by rw [YoungDiagram.colLen_zero_ofPartition]; exact hμd),
     coeff_sum, sum_eq_single μ] at hc
-  · rw [coeff_smul, coeff_msymm_partWeight ℤ μ μ hμd, ite_eq_left rfl, smul_eq_mul, mul_one] at hc
+  · rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_msymm_partWeight ℤ μ μ hμd,
+      ite_eq_left rfl, smul_eq_mul, mul_one] at hc
     rw [Polynomial.eval]
     exact (congrArg (fun f ↦ Polynomial.eval₂ f 1 _) (Subsingleton.elim _ _)).trans hc.symm
   · intro ξ _ hξ
-    rw [coeff_smul, coeff_msymm_partWeight ℤ ξ μ hμd, ite_eq_right hξ.symm, smul_zero]
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_msymm_partWeight ℤ ξ μ hμd,
+      ite_eq_right hξ.symm, smul_zero]
   · intro h; exact absurd (mem_univ _) h
 
 /-- **Transformed Hall–Littlewood polynomial**
@@ -579,7 +581,7 @@ theorem sum_aeval_dualTransformedHL_mul_hallLittlewoodP {R S : Type*} [CommRing 
     rw [schurPoly_eq_sum_kostkaFoulkes_smul_hallLittlewoodP R n lam t, map_sum, mul_sum]
     exact sum_congr rfl fun μ _ ↦ by rw [map_smul, Algebra.smul_def, Algebra.smul_def]; ring
   simp_rw [hinner, mul_comm (aeval u _)]
-  refine (sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate v u d).trans ?_
+  refine (sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate (n := d) v u).trans ?_
   have hren : rename (Equiv.prodComm (Fin n) (Fin m)) (esymm (Fin n × Fin m) R d) =
       esymm (Fin m × Fin n) R d := by
     rw [esymm, esymm, map_sum]
@@ -616,7 +618,7 @@ theorem hlPieriCoeff_def {R : Type*} [CommRing R] (μ ν : YoungDiagram) (t : R)
 theorem colLen_eq_zero_of_rowLen_le {μ : YoungDiagram} {c : ℕ} (hc : μ.rowLen 0 ≤ c) :
     μ.colLen c = 0 := by
   rw [← YoungDiagram.rowLen_transpose]
-  exact YoungDiagram.rowLen_eq_zero_of_colLen_le (by rwa [YoungDiagram.colLen_transpose])
+  exact YoungDiagram.rowLen_eq_zero_iff.mpr (by rwa [YoungDiagram.colLen_transpose])
 
 theorem hlPieriCoeff_eq_prod_range {R : Type*} [CommRing R] {μ ν : YoungDiagram} (hνμ : ν ≤ μ)
     (t : R) {M : ℕ} (hM : μ.rowLen 0 ≤ M) : hlPieriCoeff μ ν t = ∏ c ∈ range M,
@@ -644,7 +646,8 @@ theorem card_singleCol (a : ℕ) : (singleCol a).card = a := by
 
 theorem colLen_zero_singleCol (a : ℕ) : (singleCol a).colLen 0 = a := by
   refine le_antisymm (YoungDiagram.colLen_zero_ofRowLensFin_le _ (antitone_const_one a)) ?_
-  by_contra hlt; have h0 := YoungDiagram.rowLen_eq_zero_of_colLen_le (μ := singleCol a) le_rfl
+  by_contra hlt
+  have h0 := (YoungDiagram.rowLen_eq_zero_iff (μ := singleCol a)).mpr le_rfl
   rw [rowLen_singleCol, ite_eq_left (not_le.mp hlt)] at h0; exact one_ne_zero h0
 
 private theorem eq_singleCol_of_rowLen_le_one {D : YoungDiagram} (h1 : ∀ i, D.rowLen i ≤ 1) :
@@ -659,7 +662,7 @@ private theorem eq_singleCol_of_rowLen_le_one {D : YoungDiagram} (h1 : ∀ i, D.
   by_cases hi : i < D.colLen 0
   · have := YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr hi)
     have := h1 i; rw [ite_eq_left hi]; omega
-  · rw [ite_eq_right hi, YoungDiagram.rowLen_eq_zero_of_colLen_le (not_lt.mp hi)]
+  · rw [ite_eq_right hi, YoungDiagram.rowLen_eq_zero_iff.mpr (not_lt.mp hi)]
 
 /-- **Single-column Hall–Littlewood polynomial**: $P_{(1^a)}(X_b; t) = e_a(X_b)$ for all $a, b$. -/
 theorem hallLittlewoodP_singleCol (R : Type*) [CommRing R] (b a : ℕ) (t : R) :
@@ -701,8 +704,8 @@ theorem hallLittlewoodP_singleCol (R : Type*) [CommRing R] (b a : ℕ) (t : R) :
       simpa only [idxμ, hμ_diag, coe_schurPolyBasis, schurPoly_fin_eq_diagramSchurPoly] using
         congrArg Subtype.val hrep.symm
     · intro ν _ hν
-      have hnd : ¬ μ.Dominates ν.1 := fun hdom ↦ hν (Subtype.ext (by
-        have h1 : ∀ i, (ofPartition ν.1).rowLen i ≤ 1 := fun i ↦ by
+      have hnd : ¬ μ.Dominates ν.val := fun hdom ↦ hν (Subtype.ext (by
+        have h1 : ∀ i, (ofPartition ν.val).rowLen i ≤ 1 := fun i ↦ by
           have hk := Nat.Partition.dominates_iff.mp hdom 1
           have htake (ξ : a.Partition) :
               (List.take 1 (ξ.parts.sort (· ≥ ·))).sum = (ofPartition ξ).rowLen 0 := by
@@ -714,7 +717,7 @@ theorem hallLittlewoodP_singleCol (R : Type*) [CommRing R] (b a : ℕ) (t : R) :
               simp [YoungDiagram.rowLen_ofPartition, h0]
             | cons x xs => simp [YoungDiagram.rowLen_ofPartition, hL]
           rw [htake, htake, hμ_diag, rowLen_singleCol] at hk
-          exact ((ofPartition ν.1).rowLen_anti 0 i (Nat.zero_le _)).trans
+          exact ((ofPartition ν.val).rowLen_anti 0 i (Nat.zero_le _)).trans
             (hk.trans (by split_ifs <;> omega))
         exact YoungDiagram.ofPartition_injective (by
           rw [eq_singleCol_of_rowLen_le_one h1, card_ofPartition, hμ_diag])))
@@ -751,8 +754,8 @@ theorem filter_rowLen_eq_intSet {n : ℕ} (D : YoungDiagram) (k : ℕ) :
   ext i; simp only [mem_filter, mem_univ, true_and, intSet]
   cases k with
   | zero =>
-    simp only [↓reduceIte, i.2, and_true]
-    refine ⟨fun h ↦ ?_, fun h ↦ YoungDiagram.rowLen_eq_zero_of_colLen_le h⟩
+    simp only [↓reduceIte, i.isLt, and_true]
+    refine ⟨fun h ↦ ?_, fun h ↦ YoungDiagram.rowLen_eq_zero_iff.mpr h⟩
     by_contra hlt
     have := YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr (not_le.mp hlt))
     omega
@@ -825,44 +828,45 @@ lemma intTopProd_def {R : Type*} [CommRing R] (n l a : ℕ) :
   inv_mem' {σ} hσ i hi := by simpa using congrArg (σ⁻¹ : Perm (Fin n)) (hσ i hi).symm
 
 theorem mem_of_fixOutside {n : ℕ} {S : Finset (Fin n)} {u : fixOutside S} {i : Fin n}
-    (hi : i ∈ S) : u.1 i ∈ S := by
-  by_contra hnot; exact hnot ((u.1.injective (u.2 (u.1 i) hnot)).symm ▸ hi)
+    (hi : i ∈ S) : u.val i ∈ S := by
+  by_contra hnot; exact hnot ((u.val.injective (u.property (u.val i) hnot)).symm ▸ hi)
 
 /-- Single-interval Pieri replacement inside `skewSymmetrize`: for an interval `S = [l, r)` and
 any `fixOutside S`-invariant polynomial `A`, replacing `setEsymm S a` by `intTopProd n l a` pulls
 out the Gaussian $t$-binomial coefficient $\binom{r - l}{a}_t$. -/
 theorem skewSymmetrize_intSet_esymm_replace {R : Type*} [CommRing R] {n l r a : ℕ}
     (hlr : l ≤ r) (hrn : r ≤ n) (ha : a ≤ r - l) (t : R) (A : MvPolynomial (Fin n) R)
-    (hA : ∀ u : fixOutside (intSet n l r), rename u.1 A = A) :
+    (hA : ∀ u : fixOutside (intSet n l r), rename u.val A = A) :
     skewSymmetrize (A * setEsymm (intSet n l r) a * hlKernel n t) =
       C (QAnalogue.qBinom t (r - l) a) * skewSymmetrize (A * intTopProd n l a * hlKernel n t) := by
   classical
   let S := intSet n l r; let _ : Fintype (Perm (Fin n) ⧸ fixOutside S) := Fintype.ofFinite _
   let _ : Fintype (fixOutside S) := Fintype.ofFinite _
-  let ι : Fin (r - l) → Fin n := fun j ↦ ⟨l + j.1, by omega⟩
+  let ι : Fin (r - l) → Fin n := fun j ↦ ⟨l + j.val, by omega⟩
   have hι_inj : Function.Injective ι := fun _ _ h ↦
     Fin.ext (by have := congrArg Fin.val h; dsimp [ι] at this; omega)
   have hι_mem (j : Fin (r - l)) : ι j ∈ S := mem_filter.mpr ⟨mem_univ _, by dsimp [ι]; omega⟩
   let e : Fin (r - l) ≃ S :=
-    ⟨fun j ↦ ⟨ι j, hι_mem j⟩, fun x ↦ ⟨x.1.1 - l, by have := (mem_filter.mp x.2).2; omega⟩,
-      fun j ↦ Fin.ext (Nat.add_sub_cancel_left l j.1),
-      fun x ↦ Subtype.ext (Fin.ext (Nat.add_sub_of_le (mem_filter.mp x.2).2.1))⟩
+    ⟨fun j ↦ ⟨ι j, hι_mem j⟩,
+      fun x ↦ ⟨x.val.val - l, by have := (mem_filter.mp x.property).2; omega⟩,
+      fun j ↦ Fin.ext (Nat.add_sub_cancel_left l j.val),
+      fun x ↦ Subtype.ext (Fin.ext (Nat.add_sub_of_le (mem_filter.mp x.property).2.1))⟩
   let lift : Perm (Fin (r - l)) ≃ fixOutside S :=
     ⟨fun g ↦ ⟨Perm.ofSubtype (e.permCongr g), fun _ hi ↦ Perm.ofSubtype_apply_of_not_mem _ hi⟩,
-      fun u ↦ e.symm.permCongr ⟨fun x ↦ ⟨u.1 x.1, mem_of_fixOutside x.2⟩,
-        fun x ↦ ⟨u.1⁻¹ x.1, mem_of_fixOutside (u := u⁻¹) x.2⟩,
-        fun x ↦ Subtype.ext (u.1.symm_apply_apply x.1),
-        fun x ↦ Subtype.ext (u.1.apply_symm_apply x.1)⟩,
+      fun u ↦ e.symm.permCongr ⟨fun x ↦ ⟨u.val x.val, mem_of_fixOutside x.property⟩,
+        fun x ↦ ⟨u.val⁻¹ x.val, mem_of_fixOutside (u := u⁻¹) x.property⟩,
+        fun x ↦ Subtype.ext (u.val.symm_apply_apply x.val),
+        fun x ↦ Subtype.ext (u.val.apply_symm_apply x.val)⟩,
       fun g ↦ Perm.ext fun j ↦ by simp [permCongr_apply, Perm.ofSubtype_apply_of_mem],
       fun u ↦ Subtype.ext (Perm.ext fun i ↦ by
         by_cases hi : i ∈ S
         · rw [Perm.ofSubtype_apply_of_mem _ hi]; simp [permCongr_apply]
-        · rw [Perm.ofSubtype_apply_of_not_mem _ hi, u.2 i hi])⟩
+        · rw [Perm.ofSubtype_apply_of_not_mem _ hi, u.property i hi])⟩
   have hren_lift (g : Perm (Fin (r - l))) (p : MvPolynomial (Fin (r - l)) R) :
-      rename (lift g).1 (rename ι p) = rename ι (rename g p) := by
+      rename (lift g).val (rename ι p) = rename ι (rename g p) := by
     rw [rename_rename, rename_rename]; refine congrArg (fun f ↦ rename f p) (funext fun j ↦ ?_)
-    change (lift g).1 (e j).1 = (e (g j)).1
-    simp [lift, Perm.ofSubtype_apply_of_mem _ (e j).2, permCongr_apply]
+    change (lift g).val (e j).val = (e (g j)).val
+    simp [lift, Perm.ofSubtype_apply_of_mem _ (e j).property, permCongr_apply]
   let pairs : Finset (Σ _ : Fin n, Fin n) := (univ : Finset (Fin n)).sigma Ioi
   let P_in := ∏ p ∈ pairs.filter (fun p ↦ p.1 ∈ S ∧ p.2 ∈ S), (X p.1 - C t * X p.2)
   let P_out := ∏ p ∈ pairs.filter (fun p ↦ ¬(p.1 ∈ S ∧ p.2 ∈ S)), (X p.1 - C t * X p.2)
@@ -888,9 +892,9 @@ theorem skewSymmetrize_intSet_esymm_replace {R : Type*} [CommRing R] {n l r a : 
           Sigma.ext (congrArg Subtype.val (e.apply_symm_apply ⟨q.1, h1⟩))
             (heq_of_eq (congrArg Subtype.val (e.apply_symm_apply ⟨q.2, h2⟩)))⟩)
       fun _ _ ↦ by simp).symm
-  have hP_out (u : fixOutside S) : rename u.1 P_out = P_out := by
+  have hP_out (u : fixOutside S) : rename u.val P_out = P_out := by
     have hpres (v : fixOutside S) {i j : Fin n} (hij : i < j) (hnot : ¬(i ∈ S ∧ j ∈ S)) :
-        v.1 i < v.1 j ∧ ¬(v.1 i ∈ S ∧ v.1 j ∈ S) := by
+        v.val i < v.val j ∧ ¬(v.val i ∈ S ∧ v.val j ∈ S) := by
       have hconv {x z y : Fin n} (hx : x ∈ S) (hz : z ∈ S) (h1 : x ≤ y) (h2 : y ≤ z) : y ∈ S :=
         mem_filter.mpr ⟨mem_univ _, by
           have := (mem_filter.mp hx).2; have := (mem_filter.mp hz).2
@@ -898,24 +902,25 @@ theorem skewSymmetrize_intSet_esymm_replace {R : Type*} [CommRing R] {n l r a : 
       by_cases hi : i ∈ S
       · have hj : j ∉ S := fun hc ↦ hnot ⟨hi, hc⟩
         refine ⟨lt_of_not_ge fun hge ↦ hj (hconv hi (mem_of_fixOutside hi) hij.le
-          (v.2 j hj ▸ hge)), fun h ↦ hj (v.2 j hj ▸ h.2)⟩
+          (v.property j hj ▸ hge)), fun h ↦ hj (v.property j hj ▸ h.2)⟩
       · by_cases hj : j ∈ S
         · refine ⟨lt_of_not_ge fun hge ↦ hi (hconv (mem_of_fixOutside hj) hj
-            (v.2 i hi ▸ hge) hij.le), fun h ↦ hi (v.2 i hi ▸ h.1)⟩
-        · rw [v.2 i hi, v.2 j hj]; exact ⟨hij, hnot⟩
+            (v.property i hi ▸ hge) hij.le), fun h ↦ hi (v.property i hi ▸ h.1)⟩
+        · rw [v.property i hi, v.property j hj]; exact ⟨hij, hnot⟩
     rw [map_prod]
-    refine prod_bij (fun (p : Σ _ : Fin n, Fin n) _ ↦ ⟨u.1 p.1, u.1 p.2⟩)
+    refine prod_bij (fun (p : Σ _ : Fin n, Fin n) _ ↦ ⟨u.val p.1, u.val p.2⟩)
       (fun p hp ↦ by
         rcases mem_filter.mp hp with ⟨hp', hnot⟩
         have h := hpres u (mem_Ioi.mp (mem_sigma.mp hp').2) hnot
         exact mem_filter.mpr ⟨mem_sigma.mpr ⟨mem_univ _, mem_Ioi.mpr h.1⟩, h.2⟩)
       (fun p₁ _ p₂ _ h ↦ by
         cases p₁; cases p₂; simp only [Sigma.mk.injEq] at h
-        exact Sigma.ext (u.1.injective h.1) (heq_of_eq (u.1.injective (eq_of_heq h.2))))
+        exact Sigma.ext (u.val.injective h.1) (heq_of_eq (u.val.injective (eq_of_heq h.2))))
       (fun q hq ↦ by
         rcases mem_filter.mp hq with ⟨hq', hnot⟩
         have h := hpres u⁻¹ (mem_Ioi.mp (mem_sigma.mp hq').2) hnot
-        exact ⟨⟨u.1⁻¹ q.1, u.1⁻¹ q.2⟩, mem_filter.mpr ⟨mem_sigma.mpr ⟨mem_univ _, mem_Ioi.mpr h.1⟩,
+        exact ⟨⟨u.val⁻¹ q.1, u.val⁻¹ q.2⟩, mem_filter.mpr ⟨mem_sigma.mpr ⟨mem_univ _, mem_Ioi.mpr
+            h.1⟩,
           h.2⟩, by simp⟩) (fun _ _ ↦ by simp)
   have hes : setEsymm S a = rename ι (esymm (Fin (r - l)) R a) := by
     rw [setEsymm, esymm, map_sum]
@@ -943,19 +948,19 @@ theorem skewSymmetrize_intSet_esymm_replace {R : Type*} [CommRing R] {n l r a : 
     exact (prod_bij (fun j _ ↦ ι j)
       (fun j hj ↦ mem_filter.mpr ⟨mem_univ _, by dsimp [ι]; have := (mem_filter.mp hj).2; omega⟩)
       (fun _ _ _ _ h ↦ hι_inj h)
-      (fun i hi ↦ ⟨⟨i.1 - l, by have := (mem_filter.mp hi).2; omega⟩,
-        mem_filter.mpr ⟨mem_univ _, show i.1 - l < a by have := (mem_filter.mp hi).2; omega⟩,
+      (fun i hi ↦ ⟨⟨i.val - l, by have := (mem_filter.mp hi).2; omega⟩,
+        mem_filter.mpr ⟨mem_univ _, show i.val - l < a by have := (mem_filter.mp hi).2; omega⟩,
         Fin.ext (Nat.add_sub_of_le (mem_filter.mp hi).2.1)⟩)
       fun j hj ↦ by rw [ite_eq_left (mem_filter.mp hj).2, pow_one, rename_X]).symm
-  have hinner : ∑ u : fixOutside S, Perm.sign u.1 • rename u.1 (setEsymm S a * P_in) =
+  have hinner : ∑ u : fixOutside S, Perm.sign u.val • rename u.val (setEsymm S a * P_in) =
       C (QAnalogue.qBinom t (r - l) a) *
-        ∑ u : fixOutside S, Perm.sign u.1 • rename u.1 (intTopProd n l a * P_in) := by
+        ∑ u : fixOutside S, Perm.sign u.val • rename u.val (intTopProd n l a * P_in) := by
     rw [← Equiv.sum_comp lift, ← Equiv.sum_comp lift]
     have hsum (p : MvPolynomial (Fin (r - l)) R) :
-        ∑ g : Perm (Fin (r - l)), Perm.sign (lift g).1 • rename (lift g).1 (rename ι p) =
+        ∑ g : Perm (Fin (r - l)), Perm.sign (lift g).val • rename (lift g).val (rename ι p) =
           rename ι (skewSymmetrize p) := by
       rw [skewSymmetrize_def, map_sum]; refine sum_congr rfl fun g _ ↦ ?_
-      rw [show Perm.sign (lift g).1 = Perm.sign g from by
+      rw [show Perm.sign (lift g).val = Perm.sign g from by
           change Perm.sign (Perm.ofSubtype (e.permCongr g)) = Perm.sign g
           rw [Perm.sign_ofSubtype, Perm.sign_permCongr],
         hren_lift, Units.smul_def, Units.smul_def, map_zsmul]
@@ -965,8 +970,8 @@ theorem skewSymmetrize_intSet_esymm_replace {R : Type*} [CommRing R] {n l r a : 
     skewSymmetrize_eq_sum_quotient (fixOutside S), mul_sum]
   refine sum_congr rfl fun q _ ↦ ?_
   have hfac (F : MvPolynomial (Fin n) R) :
-      ∑ u : fixOutside S, Perm.sign u.1 • rename u.1 (A * F * hlKernel n t) =
-        (A * P_out) * ∑ u : fixOutside S, Perm.sign u.1 • rename u.1 (F * P_in) := by
+      ∑ u : fixOutside S, Perm.sign u.val • rename u.val (A * F * hlKernel n t) =
+        (A * P_out) * ∑ u : fixOutside S, Perm.sign u.val • rename u.val (F * P_in) := by
     rw [mul_sum]; refine sum_congr rfl fun u _ ↦ ?_
     rw [hker, show A * F * (P_out * P_in) = (A * P_out) * (F * P_in) by ring, map_mul, map_mul,
       hA u, hP_out u, mul_smul_comm]

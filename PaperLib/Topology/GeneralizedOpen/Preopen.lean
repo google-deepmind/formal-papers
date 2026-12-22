@@ -43,6 +43,11 @@ $\beta$-open sets, and strict separation witnesses:
   `TopologicalSpace.not_isPreopen_Icc_zero_one_real`,
   `TopologicalSpace.not_isPreopen_singleton_one_fin4`: strict separation witnesses on $\mathbb{R}$
   and the four-point chain space.
+
+## References
+
+* Huda Mohsin, Faik Mayah, *On $\delta\mathbb{P}$-approximation Spaces*, arXiv:2403.00654 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

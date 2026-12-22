@@ -665,7 +665,7 @@ theorem aubinYau_existsUnique_kahlerEinstein_neg_one_proof
       Submodule.add_mem _
         ((mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ.isClosed_ricciForm))
         ((mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp hσ.isClosed))
-    have hη_exact : ∃ α : SmoothForm 𝓘(ℝ, E) M ℝ 1, mextDeriv α.1 = η.1 := by
+    have hη_exact : ∃ α : SmoothForm 𝓘(ℝ, E) M ℝ 1, mextDeriv α.val = η.val := by
       have hclass0 : deRhamCohomology.mk 𝓘(ℝ, E) 2 ⟨η, hη_closed_mem⟩ = 0 := by
         have hadd : (⟨η, hη_closed_mem⟩ : closedForms 𝓘(ℝ, E) M 2) =
             ⟨hσ.ricciForm, (mem_closedForms 𝓘(ℝ, E) _).mpr
@@ -710,8 +710,8 @@ theorem aubinYau_existsUnique_kahlerEinstein_neg_one_proof
       obtain ⟨-, φ₀, hτ₀, hMA₀⟩ := ht₀
       obtain ⟨δ, hδ, hsol⟩ := exists_open_nhds_mongeAmpere_solution 𝒜 hσ f hα0 hα1 hτ₀ hMA₀
       exact ⟨δ, hδ, fun t ⟨ht_icc, ht_ball⟩ ↦ ⟨ht_icc, hsol t ht_ball⟩⟩
-    choose δ hδ_pos hδ_sub using fun t₀ : S ↦ hS_open_ex t₀.1 t₀.2
-    let U : Set ℝ := ⋃ t₀ : S, ball t₀.1 (δ t₀)
+    choose δ hδ_pos hδ_sub using fun t₀ : S ↦ hS_open_ex t₀.val t₀.property
+    let U : Set ℝ := ⋃ t₀ : S, ball t₀.val (δ t₀)
     have hU_open : IsOpen U := isOpen_iUnion fun _ ↦ isOpen_ball
     have hS_sub_U : S ⊆ U := fun t ht ↦ mem_iUnion.2 ⟨⟨t, ht⟩, mem_ball_self (hδ_pos ⟨t, ht⟩)⟩
     have hIU_sub_S : Icc (0 : ℝ) 1 ∩ U ⊆ S := by

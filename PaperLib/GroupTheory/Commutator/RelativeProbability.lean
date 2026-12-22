@@ -47,6 +47,11 @@ random tuple `(f, k) : (Fin n → H) × K` satisfies the left-normed iterated co
   `Group.card_pow_le_card_pow_succ_mul_multRelCommProb`, `Group.multRelCommProb_congr`.
 - **Finite-group witnesses**:
   `Multiplicative.relCommProb_zmod_two`, `DihedralGroup.relCommProb_top_top_three`.
+
+## References
+
+* Rashid Rezaei, Francesco G. Russo, *Bounds for the relative n-th nilpotency degree in compact
+  groups*, arXiv:0910.4716 (2009) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -302,11 +307,11 @@ private lemma leftIteratedComm_const_le_of_mem :
       have hN' : ∀ f : Fin (m + 1) → H, Group.leftIteratedComm m (fun i ↦ (f i : G)) ∈ N' := by
         intro f
         refine ⟨leftIteratedComm_const_le m H
-          (Group.leftIteratedComm_mem_leftIteratedComm (L := fun _ ↦ H) fun i ↦ (f i).2),
+          (Group.leftIteratedComm_mem_leftIteratedComm (L := fun _ ↦ H) fun i ↦ (f i).property),
           fun g hg z hz ↦ ?_⟩
         let φ := (MulAut.conj g).toMonoidHom
         let f' : Fin (m + 1) → H :=
-          fun i ↦ ⟨g * (f i : G) * g⁻¹, H.mul_mem (H.mul_mem hg (f i).2) (H.inv_mem hg)⟩
+          fun i ↦ ⟨g * (f i : G) * g⁻¹, H.mul_mem (H.mul_mem hg (f i).property) (H.inv_mem hg)⟩
         let z' : H := ⟨g * z * g⁻¹, H.mul_mem (H.mul_mem hg hz) (H.inv_mem hg)⟩
         have hsnoc : (fun i ↦ (Fin.snoc (α := fun _ ↦ ↥H) f' z' i : G)) =
             Fin.snoc (fun i ↦ (f' i : G)) (z' : G) := by
@@ -335,7 +340,8 @@ theorem iteratedCommutator_const_eq_bot_iff (n : ℕ) (H K : Subgroup G) :
         Group.iteratedElemCommutator n (fun i ↦ (f i : G)) (k : G) = 1 := by
   refine ⟨fun hbot f k ↦ ?_, fun hall ↦ ?_⟩
   · have hmem := Group.iteratedElemCommutator_mem_iteratedCommutator
-      (L := fun _ ↦ H) (K := K) (f := fun i ↦ (f i : G)) (k := (k : G)) (fun i ↦ (f i).2) k.2
+      (L := fun _ ↦ H) (K := K) (f := fun i ↦ (f i : G)) (k :=
+          (k : G)) (fun i ↦ (f i).property) k.property
     rwa [hbot, Subgroup.mem_bot] at hmem
   · cases n with
     | zero =>
@@ -461,7 +467,8 @@ theorem relCommProb_comm (H K : Subgroup G) : relCommProb H K = relCommProb K H 
   have heq : Nat.card {p : H × K // Commute (p.1 : G) (p.2 : G)} =
       Nat.card {p : K × H // Commute (p.1 : G) (p.2 : G)} :=
     Nat.card_congr
-      { toFun := fun p ↦ ⟨p.1.swap, p.2.symm⟩, invFun := fun p ↦ ⟨p.1.swap, p.2.symm⟩
+      { toFun := fun p ↦ ⟨p.val.swap, p.property.symm⟩, invFun :=
+          fun p ↦ ⟨p.val.swap, p.property.symm⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [relCommProb_def, relCommProb_def, heq, mul_comm (Nat.card H : ℚ)]
 
@@ -471,8 +478,8 @@ theorem relCommProb_top_top_eq_commProb :
   have hnum : Nat.card {p : (⊤ : Subgroup G) × (⊤ : Subgroup G) // Commute (p.1 : G) (p.2 : G)} =
       Nat.card {p : G × G // Commute p.1 p.2} :=
     Nat.card_congr
-      { toFun := fun p ↦ ⟨(p.1.1, p.1.2), p.2⟩
-        invFun := fun p ↦ ⟨(⟨p.1.1, trivial⟩, ⟨p.1.2, trivial⟩), p.2⟩
+      { toFun := fun p ↦ ⟨(p.val.1, p.val.2), p.property⟩
+        invFun := fun p ↦ ⟨(⟨p.val.1, trivial⟩, ⟨p.val.2, trivial⟩), p.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [relCommProb_def, commProb_def, hnum, Nat.card_congr (Subgroup.topEquiv (G := G)).toEquiv, sq]
 
@@ -498,7 +505,8 @@ theorem relCommProb_eq_one_iff [Finite G] (H K : Subgroup G) :
       rw [Subgroup.mem_bot, commutatorElement_eq_one_iff_commute]
       exact h (⟨a, ha⟩, ⟨b, hb⟩),
     fun h ⟨a, b⟩ ↦
-      commutatorElement_eq_one_iff_commute.mp <| Subgroup.mem_bot.mp (h a.1 a.2 b.1 b.2)⟩
+      commutatorElement_eq_one_iff_commute.mp <| Subgroup.mem_bot.mp
+          (h a.val a.property b.val b.property)⟩
 
 /-- Relative commutativity degree with `⊥` on the left equals `1` in a finite group. -/
 @[simp]
@@ -525,13 +533,13 @@ theorem relCommProb_congr {G' : Type*} [Group G'] (e : G ≃* G') (H K : Subgrou
         Commute (q.1 : G') (q.2 : G')} =
       Nat.card {p : H × K // Commute (p.1 : G) (p.2 : G)} := by
     refine Nat.card_congr
-      { toFun := fun q ↦ ⟨(eH.symm q.1.1, eK.symm q.1.2), ?_⟩
-        invFun := fun p ↦ ⟨(eH p.1.1, eK p.1.2), ?_⟩
+      { toFun := fun q ↦ ⟨(eH.symm q.val.1, eK.symm q.val.2), ?_⟩
+        invFun := fun p ↦ ⟨(eH p.val.1, eK p.val.2), ?_⟩
         left_inv := fun q ↦ Subtype.ext (Prod.ext (eH.apply_symm_apply _) (eK.apply_symm_apply _))
         right_inv := fun p ↦
           Subtype.ext (Prod.ext (eH.symm_apply_apply _) (eK.symm_apply_apply _)) }
-    · simpa [eH, eK, MulEquiv.subgroupMap_symm_apply] using q.2.map e.symm
-    · simpa [eH, eK] using p.2.map e
+    · simpa [eH, eK, MulEquiv.subgroupMap_symm_apply] using q.property.map e.symm
+    · simpa [eH, eK] using p.property.map e
   rw [relCommProb_def, relCommProb_def, hnum, Nat.card_congr eH.symm.toEquiv,
     Nat.card_congr eK.symm.toEquiv]
 
@@ -549,8 +557,10 @@ theorem card_mul_relCommProb_eq_sum_natCard_centralizer [Finite G] (H K : Subgro
     (mul_pos (Nat.cast_pos.mpr Nat.card_pos) (Nat.cast_pos.mpr Nat.card_pos)).ne'
   have heqv : {p : H × K // Commute (p.1 : G) (p.2 : G)} ≃
       Σ h : H, {k : K // (k : G) ∈ Subgroup.centralizer {(h : G)}} :=
-    { toFun := fun p ↦ ⟨p.1.1, ⟨p.1.2, Subgroup.mem_centralizer_singleton_iff.mpr p.2.symm.eq⟩⟩
-      invFun := fun q ↦ ⟨(q.1, q.2.1), (Subgroup.mem_centralizer_singleton_iff.mp q.2.2).symm⟩
+    { toFun := fun p ↦ ⟨p.val.1, ⟨p.val.2, Subgroup.mem_centralizer_singleton_iff.mpr
+        p.property.symm.eq⟩⟩
+      invFun := fun q ↦ ⟨(q.1, q.2.val),
+          (Subgroup.mem_centralizer_singleton_iff.mp q.2.property).symm⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [relCommProb_def, mul_div_cancel₀ _ hden, Nat.card_congr heqv, Nat.card_sigma, Nat.cast_sum]
@@ -604,7 +614,8 @@ theorem multRelCommProb_zero (H K : Subgroup G) :
   have hnum : Nat.card {p : (Fin 0 → H) × K //
       iteratedElemCommutator 0 (fun i ↦ (p.1 i : G)) (p.2 : G) = 1} = 1 := by
     refine Nat.card_eq_one_iff_unique.mpr ⟨⟨fun p q ↦ ?_⟩, ⟨⟨(Fin.elim0, 1), rfl⟩⟩⟩
-    exact Subtype.ext (Prod.ext (Subsingleton.elim _ _) (Subtype.ext (p.2.trans q.2.symm)))
+    exact Subtype.ext (Prod.ext (Subsingleton.elim _ _) (Subtype.ext
+        (p.property.trans q.property.symm)))
   rw [multRelCommProb_def, hnum, Nat.cast_one, pow_zero, one_mul, one_div]
 
 /-- At `n = 1`, `Group.multRelCommProb 1 H K` coincides with `Group.relCommProb H K`. -/
@@ -615,12 +626,12 @@ theorem multRelCommProb_one_eq_relCommProb (H K : Subgroup G) :
       iteratedElemCommutator 1 (fun i ↦ (p.1 i : G)) (p.2 : G) = 1} =
       Nat.card {p : H × K // Commute (p.1 : G) (p.2 : G)} :=
     Nat.card_congr
-      { toFun := fun p ↦ ⟨(p.1.1 0, p.1.2), by
-          have hp := p.2
+      { toFun := fun p ↦ ⟨(p.val.1 0, p.val.2), by
+          have hp := p.property
           rwa [iteratedElemCommutator_one, commutatorElement_eq_one_iff_commute] at hp⟩
-        invFun := fun q ↦ ⟨(fun _ ↦ q.1.1, q.1.2), by
+        invFun := fun q ↦ ⟨(fun _ ↦ q.val.1, q.val.2), by
           rw [iteratedElemCommutator_one, commutatorElement_eq_one_iff_commute]
-          exact q.2⟩
+          exact q.property⟩
         left_inv := fun p ↦
           Subtype.ext (Prod.ext (funext fun i ↦ by rw [Fin.eq_zero i]) rfl)
         right_inv := fun _ ↦ rfl }
@@ -654,7 +665,7 @@ theorem card_pow_le_card_pow_succ_mul_multRelCommProb [Finite G] (n : ℕ) (H : 
       (⟨(f, (1 : H)), iteratedElemCommutator_one_right _ _⟩ :
         {p : (Fin n → H) × H //
           iteratedElemCommutator n (fun i ↦ (p.1 i : G)) (p.2 : G) = 1})) :=
-    fun _ _ h ↦ congrArg (fun p ↦ p.1.1) h
+    fun _ _ h ↦ congrArg (fun p ↦ p.val.1) h
   have hle : Nat.card (Fin n → H) ≤ Nat.card {p : (Fin n → H) × H //
       iteratedElemCommutator n (fun i ↦ (p.1 i : G)) (p.2 : G) = 1} :=
     Nat.card_le_card_of_injective _ hinj
@@ -673,16 +684,16 @@ theorem multRelCommProb_congr {G' : Type*} [Group G']
       Nat.card {p : (Fin n → H) × K //
         iteratedElemCommutator n (fun i ↦ (p.1 i : G)) (p.2 : G) = 1} := by
     refine Nat.card_congr
-      { toFun := fun q ↦ ⟨(fun i ↦ eH.symm (q.1.1 i), eK.symm q.1.2), ?_⟩
-        invFun := fun p ↦ ⟨(fun i ↦ eH (p.1.1 i), eK p.1.2), ?_⟩
+      { toFun := fun q ↦ ⟨(fun i ↦ eH.symm (q.val.1 i), eK.symm q.val.2), ?_⟩
+        invFun := fun p ↦ ⟨(fun i ↦ eH (p.val.1 i), eK p.val.2), ?_⟩
         left_inv := fun q ↦
           Subtype.ext (Prod.ext (funext fun i ↦ eH.apply_symm_apply _) (eK.apply_symm_apply _))
         right_inv := fun p ↦
           Subtype.ext (Prod.ext (funext fun i ↦ eH.symm_apply_apply _) (eK.symm_apply_apply _)) }
-    · have hmap := congrArg (e.symm : G' →* G) q.2
+    · have hmap := congrArg (e.symm : G' →* G) q.property
       rw [MonoidHom.map_iteratedElemCommutator, map_one] at hmap
       simpa [eH, eK, MulEquiv.subgroupMap_symm_apply] using hmap
-    · have hmap := congrArg (e : G →* G') p.2
+    · have hmap := congrArg (e : G →* G') p.property
       rw [MonoidHom.map_iteratedElemCommutator, map_one] at hmap
       simpa [eH, eK] using hmap
   rw [multRelCommProb_def, multRelCommProb_def, hnum, Nat.card_congr eH.symm.toEquiv,

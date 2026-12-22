@@ -31,6 +31,11 @@ probability measure `volume`, proved under standard Lean axioms:
    induction on dimension using Kahane's inequality and Minkowski's inequality in $\ell^{2/p}$
    bounds the $\ell^2$ norm of a $d$-dimensional array by `(TauCeti.kahaneConst p 2 : ℝ) ^ d`
    times its $p$-th product Rademacher moment.
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,7 +57,7 @@ private lemma sum_piFinset_range_eq_univ {d J : ℕ} {M : Type*} [AddCommMonoid 
   Finset.sum_bij (fun j hj i ↦ ⟨j i, Finset.mem_range.mp ((Fintype.mem_piFinset.mp hj) i)⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun j₁ _ j₂ _ h ↦ by ext i; exact congr_arg Fin.val (congr_fun h i))
-    (fun j _ ↦ ⟨fun i ↦ (j i).val, Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr (j i).2,
+    (fun j _ ↦ ⟨fun i ↦ (j i).val, Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr (j i).isLt,
       by ext i; rfl⟩)
     (fun _ _ ↦ rfl)
 
@@ -240,7 +245,7 @@ private lemma exists_rademacher1D_trigPoly_eLpNorm_le {φ : ℕ → ℝ → ℝ}
     by_cases h0s : (0 : Fin 1 → ℤ) ∈ s
     · rw [ite_eq_left_iff.mpr fun h ↦ (h h0s).elim, ← Finset.add_sum_erase s _ h0s,
         ← Finset.add_sum_erase s _ h0s]
-      simp only [ite_true, zero_mul, zero_add, mFourier_zero, ContinuousMap.coe_one,
+      simp only [ite_true, zero_mul, zero_add, mFourier_zero, FunLike.coe_one,
         Pi.one_apply, mul_one]
       rw [add_comm]
       congr 1
@@ -367,16 +372,16 @@ private lemma eLpNorm_coord_multiplier_le {n : ℕ} {p : ℝ≥0∞} (hp : 1 < p
     let s₁ : Finset (Fin 1 → ℤ) := s.image (fun k _ ↦ k i₀)
     let c_y : (Fin 1 → ℤ) → ℂ := fun m ↦
       ∑ k ∈ s.filter (fun k ↦ k i₀ = m 0),
-        c k * ∏ j : Fin n, fourier (k (i₀.succAbove j)) (y j)
+        c k * ∏ j : Fin n, AddCircle.fourier (k (i₀.succAbove j)) (y j)
     have hslice : ∀ (w : (Fin (n + 1) → ℤ) → ℂ) (w₁ : (Fin 1 → ℤ) → ℂ),
         (∀ m : Fin 1 → ℤ, w₁ m = ∑ k ∈ s.filter (fun k ↦ k i₀ = m 0),
-          w k * ∏ j : Fin n, fourier (k (i₀.succAbove j)) (y j)) →
+          w k * ∏ j : Fin n, AddCircle.fourier (k (i₀.succAbove j)) (y j)) →
         ∀ t : UnitAddTorus (Fin 1),
           torusTrigPoly s w (i₀.insertNth (t 0) y) = torusTrigPoly s₁ w₁ t := by
       intro w w₁ hw₁ t
       simp only [torusTrigPoly_apply, hw₁]
       have hmf : ∀ k : Fin (n + 1) → ℤ, mFourier k (i₀.insertNth (t 0) y) =
-          (∏ j : Fin n, fourier (k (i₀.succAbove j)) (y j)) *
+          (∏ j : Fin n, AddCircle.fourier (k (i₀.succAbove j)) (y j)) *
             mFourier (fun _ : Fin 1 ↦ k i₀) t := fun k ↦ by
         simp only [mFourier, ContinuousMap.coe_mk, Fin.prod_univ_succAbove _ i₀,
           Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove, Fin.prod_univ_one]; ring

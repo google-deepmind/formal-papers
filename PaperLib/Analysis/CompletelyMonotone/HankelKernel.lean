@@ -570,11 +570,12 @@ section SharpnessWitnesses
 theorem posSemidef_additiveHankelKernel_exp :
     Matrix.PosSemidef (additiveHankelKernel Real.exp) := by
   have hrank : additiveHankelKernel Real.exp =
-      fun t u : ℝ≥0 ↦ star (Real.exp (t : ℝ) : ℂ) * (Real.exp (u : ℝ) : ℂ) := by
+      Matrix.vecMulVec (star fun t : ℝ≥0 ↦ (Real.exp (t : ℝ) : ℂ))
+        (fun t : ℝ≥0 ↦ (Real.exp (t : ℝ) : ℂ)) := by
     ext t u
-    simp only [additiveHankelKernel_apply, Real.exp_add, Complex.ofReal_mul, RCLike.star_def,
-      Complex.conj_ofReal]
-  rw [hrank]; exact posSemidef_rankOne fun t : ℝ≥0 ↦ (Real.exp (t : ℝ) : ℂ)
+    simp only [additiveHankelKernel_apply, Matrix.vecMulVec_apply, Pi.star_apply,
+      Real.exp_add, Complex.ofReal_mul, RCLike.star_def, Complex.conj_ofReal]
+  rw [hrank]; exact Matrix.posSemidef_vecMulVec_star_self _
 
 /-- `Real.exp` is unbounded on `[0, ∞)`. -/
 theorem not_isBounded_image_exp_Ici : ¬ Bornology.IsBounded (Real.exp '' Ici (0 : ℝ)) := by
@@ -610,9 +611,10 @@ theorem posSemidef_additiveHankelKernel_indicator_zero_one :
     Matrix.PosSemidef (additiveHankelKernel (Set.indicator {(0 : ℝ)} 1)) := by
   let χ : ℝ≥0 → ℂ := fun t ↦ if t = 0 then 1 else 0
   have hrank : additiveHankelKernel (Set.indicator {(0 : ℝ)} 1) =
-      fun t u : ℝ≥0 ↦ star (χ t) * χ u := by
+      Matrix.vecMulVec (star χ) χ := by
     ext t u
-    simp only [additiveHankelKernel_apply, Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply]
+    simp only [additiveHankelKernel_apply, Matrix.vecMulVec_apply, Pi.star_apply,
+      Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply]
     by_cases htu : (t : ℝ) + (u : ℝ) = 0
     · obtain ⟨rfl, rfl⟩ := coe_add_coe_eq_zero_iff.mp htu; simp [χ]
     · simp only [htu, ↓reduceIte, Complex.ofReal_zero]
@@ -621,7 +623,7 @@ theorem posSemidef_additiveHankelKernel_indicator_zero_one :
         have hu : u ≠ 0 := fun hu ↦ htu (coe_add_coe_eq_zero_iff.mpr ⟨rfl, hu⟩)
         simp [χ, hu]
       · simp [χ, ht]
-  rw [hrank]; exact posSemidef_rankOne χ
+  rw [hrank]; exact Matrix.posSemidef_vecMulVec_star_self χ
 
 /-- The origin indicator `Set.indicator {0} 1` is difference-completely monotone on `[0, ∞)`. -/
 theorem isDifferenceCompletelyMonotone_indicator_zero_one :

@@ -72,6 +72,12 @@ inner-product bisector half-space convexity:
   `Metric.voronoiCell_eq_biInter_bisectorHalfSpace`,
   `Metric.openVoronoiCell_eq_biInter_openBisectorHalfSpace`, `Metric.convex_voronoiCell`,
   `Metric.convex_openVoronoiCell`: bisector half-spaces and convexity in real inner product spaces.
+
+## References
+
+* Sanket S. Kalamkar, François Baccelli, Fuad M. Abinader Jr., Andrea S. Marcano Fani, Luis G.
+  Uzeda Garcia, *Beam Management in 5G: A Stochastic Geometry Analysis*, arXiv:2012.03181 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -324,105 +324,90 @@ section LocalFourierTransformChangeOfVars
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F]
 
-private lemma addHaar_image_smul_pi {d : ℕ} [MeasurableSpace (Fin d → F)] [BorelSpace (Fin d → F)]
-    (μ : Measure (Fin d → F)) [μ.IsAddHaarMeasure] (t : Fˣ) (s : Set (Fin d → F)) :
-    μ ((t : F) • s) = ((normalizedAbsoluteValue F t : ℝ≥0∞) ^ d) * μ s := by
+private lemma map_mulVec_addHaar_local {d : ℕ} [MeasurableSpace (Fin d → F)]
+    [BorelSpace (Fin d → F)] (μ : Measure (Fin d → F)) [μ.IsAddHaarMeasure]
+    (h : GL (Fin d) F) :
+    μ.map h.val.mulVec = ((normalizedAbsoluteValue F (h.det : F) : ℝ≥0)⁻¹ : ℝ≥0) • μ := by
+  have : ContinuousConstSMul (GL (Fin d) F) (Fin d → F) :=
+    ⟨fun g ↦ by
+      simpa only [Units.smul_def, Matrix.smul_eq_mulVec] using
+        (continuous_const.matrix_mulVec continuous_id : Continuous (fun x : Fin d → F ↦
+          g.val.mulVec x))⟩
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
-  obtain ⟨v, n, hv, rfl⟩ := exists_eq_mul_zpow_of_irreducible hϖ t
-  set π : Fˣ := Units.mk0 (ϖ : F) (fun h ↦ hϖ.ne_zero (Subtype.ext h))
-  have hv1 : normalizedAbsoluteValue F (v : F) = 1 := (normalizedAbsoluteValue_eq_one_iff _).mpr hv
-  have hv_mem : (v : F) ∈ 𝒪[F] := by rw [mem_integer_iff_normalizedAbsoluteValue_le_one, hv1]
-  have hv_inv_mem : ((v⁻¹ : Fˣ) : F) ∈ 𝒪[F] := by
-    rw [mem_integer_iff_normalizedAbsoluteValue_le_one, Units.val_inv_eq_inv_val, map_inv₀, hv1,
-      inv_one]
-  let vO : 𝒪[F] := ⟨(v : F), hv_mem⟩
-  have hvO_unit : IsUnit vO :=
-    isUnit_iff_exists_inv.mpr ⟨⟨((v⁻¹ : Fˣ) : F), hv_inv_mem⟩, Subtype.ext (by simp [vO])⟩
-  have hdiag_img (r : 𝒪[F]) (E : Set (Fin d → F)) :
-      ((Matrix.diagonal fun _ : Fin d ↦ r).map (algebraMap 𝒪[F] F)).mulVec '' E = (r : F) • E := by
-    rw [Matrix.diagonal_map (map_zero _), show algebraMap 𝒪[F] F r = (r : F) from rfl]
-    ext x; simp only [mem_image, mem_smul_set]
-    exact ⟨fun ⟨y, hy, hx⟩ ↦ ⟨y, hy, hx ▸ funext fun _ ↦ by rw [Matrix.mulVec_diagonal]; rfl⟩,
-      fun ⟨y, hy, hx⟩ ↦ ⟨y, hy, hx ▸ funext fun _ ↦ by rw [Matrix.mulVec_diagonal]; rfl⟩⟩
-  have hsmul_v (E : Set (Fin d → F)) : μ ((v : F) • E) = μ E := by
-    have hdet : Associated (Matrix.diagonal fun _ : Fin d ↦ vO).det (ϖ ^ 0) := by
-      rw [Matrix.det_diagonal, pow_zero, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-      exact associated_one_iff_isUnit.mpr (hvO_unit.pow d)
-    have hA := Measure.addHaar_image_mulVec μ hϖ hdet E
-    rwa [hdiag_img vO E, pow_zero, div_one, one_mul] at hA
-  have hsmul_pi_pos (k : ℕ) (E : Set (Fin d → F)) :
-      μ (((π ^ k : Fˣ) : F) • E) = (((Nat.card 𝓀[F] : ℝ≥0∞)⁻¹) ^ d) ^ k * μ E := by
-    have hdet : Associated (Matrix.diagonal fun _ : Fin d ↦ ϖ ^ k).det (ϖ ^ (d * k)) := by
-      rw [Matrix.det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul,
-        mul_comm]
-    have hA := Measure.addHaar_image_mulVec μ hϖ hdet E
-    rwa [hdiag_img (ϖ ^ k) E, show ((ϖ ^ k : 𝒪[F]) : F) = ((π ^ k : Fˣ) : F) by simp [π],
-      one_div, pow_mul, ENNReal.inv_pow, ENNReal.inv_pow] at hA
-  have hsmul_pi_zpow (m : ℤ) (E : Set (Fin d → F)) :
-      μ (((π ^ m : Fˣ) : F) • E) =
-        ((normalizedAbsoluteValue F ((π ^ m : Fˣ) : F) : ℝ≥0∞) ^ d) * μ E := by
-    have hπ_abs : normalizedAbsoluteValue F (π : F) = (Nat.card 𝓀[F] : ℚ≥0)⁻¹ :=
-      normalizedAbsoluteValue_irreducible hϖ
-    have hq0 : (Nat.card 𝓀[F] : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-    have hq_top : (Nat.card 𝓀[F] : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
-    cases m with
-    | ofNat k =>
-      rw [Int.ofNat_eq_natCast, zpow_natCast, hsmul_pi_pos k E]; congr 1
-      rw [Units.val_pow_eq_pow_val, map_pow, hπ_abs]
-      change (((Nat.card 𝓀[F] : ℝ≥0∞)⁻¹) ^ d) ^ k =
-        ((((((Nat.card 𝓀[F] : ℚ≥0)⁻¹ ^ k : ℚ≥0) : ℝ≥0) : ℝ≥0∞)) ^ d)
-      rw [NNRat.cast_pow, NNRat.cast_inv, NNRat.cast_natCast, ENNReal.coe_pow,
-        ENNReal.coe_inv (Nat.cast_ne_zero.mpr Nat.card_pos.ne'), ENNReal.coe_natCast,
-        ← pow_mul, ← pow_mul, mul_comm]
-    | negSucc k =>
-      set c := k + 1
-      have hback : ((π ^ c : Fˣ) : F) • (((π ^ (Int.negSucc k) : Fˣ) : F) • E) = E := by
-        rw [smul_smul, ← Units.val_mul, Int.negSucc_eq, ← zpow_natCast, ← zpow_add,
-          show (c : ℤ) + -(k + 1 : ℤ) = 0 by omega, zpow_zero, Units.val_one, one_smul]
-      have hpos := hsmul_pi_pos c (((π ^ (Int.negSucc k) : Fˣ) : F) • E)
-      rw [hback] at hpos
-      have hinv : μ (((π ^ (Int.negSucc k) : Fˣ) : F) • E) =
-          ((((Nat.card 𝓀[F] : ℝ≥0∞) ^ c) ^ d)) * μ E := by
-        calc μ (((π ^ (Int.negSucc k) : Fˣ) : F) • E)
-          _ = ((((Nat.card 𝓀[F] : ℝ≥0∞) ^ d) ^ c) *
-                ((((Nat.card 𝓀[F] : ℝ≥0∞)⁻¹) ^ d) ^ c)) *
-                μ (((π ^ (Int.negSucc k) : Fˣ) : F) • E) := by
-              rw [← mul_pow, ← mul_pow, ENNReal.mul_inv_cancel hq0 hq_top, one_pow, one_pow,
-                one_mul]
-          _ = (((Nat.card 𝓀[F] : ℝ≥0∞) ^ d) ^ c) * μ E := by rw [mul_assoc, ← hpos]
-          _ = (((Nat.card 𝓀[F] : ℝ≥0∞) ^ c) ^ d) * μ E := by
-              rw [← pow_mul, ← pow_mul, mul_comm d c]
-      rw [hinv]; congr 1
-      rw [Units.val_zpow_eq_zpow_val, map_zpow₀, hπ_abs, Int.negSucc_eq, zpow_neg, inv_zpow,
-        inv_inv, show (k : ℤ) + 1 = (c : ℤ) by push_cast [c]; ring, zpow_natCast]
-      change (((Nat.card 𝓀[F] : ℝ≥0∞) ^ c) ^ d) =
-        ((((((Nat.card 𝓀[F] : ℚ≥0) ^ c : ℚ≥0) : ℝ≥0) : ℝ≥0∞)) ^ d)
-      rw [NNRat.cast_pow, NNRat.cast_natCast, ENNReal.coe_pow, ENNReal.coe_natCast]
-  rw [show ((v * π ^ n : Fˣ) : F) • s = (v : F) • (((π ^ n : Fˣ) : F) • s) by
-    rw [Units.val_mul, smul_smul], hsmul_v, hsmul_pi_zpow n s]
-  congr 2; rw [Units.val_mul, map_mul, hv1, one_mul]
-
-private lemma addHaar_map_smul_pi {d : ℕ} [MeasurableSpace (Fin d → F)] [BorelSpace (Fin d → F)]
-    (μ : Measure (Fin d → F)) [μ.IsAddHaarMeasure] (t : Fˣ) :
-    μ.map (fun x : Fin d → F ↦ (t : F) • x) =
-      (((normalizedAbsoluteValue F t : ℝ≥0∞)⁻¹) ^ d) • μ := by
-  have hmeas : Measurable (fun x : Fin d → F ↦ (t : F) • x) :=
-    (Homeomorph.smulOfNeZero (t : F) t.ne_zero).continuous.measurable
+  have hB0 : μ (integerBox F (Fin d)) ≠ 0 :=
+    isOpen_integerBox.measure_ne_zero μ ⟨0, mem_integerBox.mpr fun _ ↦ zero_mem _⟩
+  have hBtop : μ (integerBox F (Fin d)) ≠ ∞ := isCompact_integerBox.measure_lt_top.ne
+  have hint (A : Matrix (Fin d) (Fin d) 𝒪[F]) (hA0 : A.det ≠ 0) :
+      ∀ (hAne : (A.map (algebraMap 𝒪[F] F)).det ≠ 0),
+        distribHaarChar (Fin d → F) (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hAne) =
+          (normalizedAbsoluteValue F (A.det : F) : ℝ≥0) := by
+    intro hAne
+    obtain ⟨m, hm⟩ := IsDiscreteValuationRing.associated_pow_irreducible hA0 hϖ
+    let g : GL (Fin d) F := Matrix.GeneralLinearGroup.mkOfDetNeZero _ hAne
+    have habs : normalizedAbsoluteValue F (A.det : F) = ((Nat.card 𝓀[F] : ℚ≥0) ^ m)⁻¹ := by
+      obtain ⟨u, hu⟩ := hm
+      have hu' := congrArg (fun x : 𝒪[F] ↦ normalizedAbsoluteValue F (x : F)) hu
+      simpa [map_mul, map_pow, normalizedAbsoluteValue_coe_unit,
+        normalizedAbsoluteValue_irreducible hϖ, inv_pow] using hu'
+    have hgB : g • integerBox F (Fin d) =
+        (A.map (algebraMap 𝒪[F] F)).mulVec '' integerBox F (Fin d) := by
+      rw [← Set.image_smul]; rfl
+    have himg : μ (g • integerBox F (Fin d)) =
+        ((normalizedAbsoluteValue F (A.det : F) : ℝ≥0) : ℝ≥0∞) * μ (integerBox F (Fin d)) := by
+      rw [hgB, Measure.measure_image_mulVec_integerBox μ hϖ hm, habs]
+      congr 1
+      have hq0 : (Nat.card 𝓀[F] : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+      rw [NNRat.cast_inv, NNRat.cast_pow, NNRat.cast_natCast, ENNReal.coe_inv (pow_ne_zero m hq0),
+        ENNReal.coe_pow, ENNReal.coe_natCast, one_div]
+    exact distribHaarChar_eq_of_measure_smul_eq_mul hB0 hBtop himg
+  choose k hk using fun p : Fin d × Fin d ↦
+    (exists_mem_scaledIntegerBox (K := F) (ι := Fin 1) hϖ (fun _ ↦ h.val p.1 p.2)).imp
+      fun k hk ↦ mem_scaledIntegerBox.mp hk 0
+  let n : ℕ := Finset.univ.sup k
+  have hn (i j : Fin d) : (ϖ : F) ^ n * h.val i j ∈ 𝒪[F] := by
+    dsimp only [n]
+    rw [← Nat.sub_add_cancel (Finset.le_sup (Finset.mem_univ (i, j))), pow_add, mul_assoc]
+    exact mul_mem (pow_mem ϖ.property _) (hk (i, j))
+  let D : Matrix (Fin d) (Fin d) 𝒪[F] := Matrix.diagonal fun _ ↦ ϖ ^ n
+  let A : Matrix (Fin d) (Fin d) 𝒪[F] := Matrix.of fun i j ↦ ⟨(ϖ : F) ^ n * h.val i j, hn i j⟩
+  have hDdet : D.det = ϖ ^ (d * n) := by
+    rw [Matrix.det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul,
+      mul_comm]
+  have hD0 : D.det ≠ 0 := by rw [hDdet]; exact pow_ne_zero _ hϖ.ne_zero
+  have hDdet_map : (D.map (algebraMap 𝒪[F] F)).det = (D.det : F) := by
+    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, Algebra.algebraMap_ofSubsemiring_apply]
+  have hDne : (D.map (algebraMap 𝒪[F] F)).det ≠ 0 := by
+    rw [hDdet_map]; exact fun h0 ↦ hD0 (Subtype.ext h0)
+  have hAmap : A.map (algebraMap 𝒪[F] F) = D.map (algebraMap 𝒪[F] F) * h.val := by
+    ext i j
+    simp [A, D, Matrix.diagonal_map (map_zero _), Matrix.diagonal_mul,
+      Algebra.algebraMap_ofSubsemiring_apply]
+  have hAdet_map : (A.map (algebraMap 𝒪[F] F)).det = (A.det : F) := by
+    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, Algebra.algebraMap_ofSubsemiring_apply]
+  have hAne : (A.map (algebraMap 𝒪[F] F)).det ≠ 0 := by
+    rw [hAmap, Matrix.det_mul]
+    exact mul_ne_zero hDne (h.det : Fˣ).ne_zero
+  have hA0 : A.det ≠ 0 := fun h0 ↦ hAne (by rw [hAdet_map, h0, ZeroMemClass.coe_zero])
+  let gD : GL (Fin d) F := Matrix.GeneralLinearGroup.mkOfDetNeZero _ hDne
+  let gA : GL (Fin d) F := Matrix.GeneralLinearGroup.mkOfDetNeZero _ hAne
+  have hgA : gA = gD * h := Units.ext (by simp [gA, gD, hAmap])
+  have hchar : distribHaarChar (Fin d → F) h = (normalizedAbsoluteValue F (h.det : F) : ℝ≥0) := by
+    have hmul : distribHaarChar (Fin d → F) gD * distribHaarChar (Fin d → F) h =
+        distribHaarChar (Fin d → F) gD * (normalizedAbsoluteValue F (h.det : F) : ℝ≥0) := by
+      rw [← map_mul, ← hgA, hint A hA0 hAne, hint D hD0 hDne, ← NNRat.cast_mul, ← map_mul]
+      congr 2
+      rw [← hAdet_map, hAmap, Matrix.det_mul, hDdet_map]; rfl
+    exact mul_left_cancel₀ distribHaarChar_pos.ne' hmul
+  have hcont : Continuous (fun x : Fin d → F ↦ h.val.mulVec x) :=
+    continuous_const.matrix_mulVec continuous_id
   ext s hs
-  have hpre : (fun x : Fin d → F ↦ (t : F) • x) ⁻¹' s = ((t⁻¹ : Fˣ) : F) • s := by
-    ext x; simp only [mem_preimage, mem_smul_set]
-    refine ⟨fun hx ↦ ⟨(t : F) • x, hx, ?_⟩, fun ⟨y, hy, hxy⟩ ↦ ?_⟩
-    · rw [smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
-    · rwa [show (t : F) • x = y by
-        rw [← hxy, smul_smul, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_smul]]
-  rw [Measure.map_apply hmeas hs, hpre, addHaar_image_smul_pi μ t⁻¹ s,
-    _root_.smul_apply, smul_eq_mul]
-  congr 1; rw [Units.val_inv_eq_inv_val, map_inv₀]
-  have ht0 : (normalizedAbsoluteValue F t : ℝ≥0) ≠ 0 := by
-    exact_mod_cast (normalizedAbsoluteValue F).ne_zero_iff.mpr t.ne_zero
-  change ((((normalizedAbsoluteValue F t)⁻¹ : ℚ≥0) : ℝ≥0) : ℝ≥0∞) ^ d =
-    ((((normalizedAbsoluteValue F t : ℚ≥0) : ℝ≥0) : ℝ≥0∞)⁻¹) ^ d
-  rw [NNRat.cast_inv, ENNReal.coe_inv ht0]
+  have hpre : h.val.mulVec ⁻¹' s = h⁻¹ • s := by
+    ext x; simp only [mem_preimage, mem_smul_set, Units.smul_def, Matrix.smul_eq_mulVec]
+    refine ⟨fun hx ↦ ⟨h.val.mulVec x, hx, ?_⟩, fun ⟨y, hy, hx⟩ ↦ hx ▸ ?_⟩
+    · rw [Matrix.mulVec_mulVec, Units.inv_mul, Matrix.one_mulVec]
+    · rwa [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
+  rw [Measure.map_apply hcont.measurable hs, hpre, ← distribHaarChar_mul μ h⁻¹ s, map_inv, hchar,
+    _root_.smul_apply, ENNReal.smul_def, smul_eq_mul]
 
 /-- **Dilation law for the local Fourier transform:** scaling the argument by $t \in F^\times$
 scales the Fourier transform by $|t|_F^{-d}$ and dilates the frequency variable by $t^{-1}$. -/
@@ -443,100 +428,23 @@ theorem localFourierTransform_dilate {d : ℕ} [MeasurableSpace (Fin d → F)]
     integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by dsimp only; rw [hB x]; rfl)
   rw [h1, ← integral_map_equiv e.toMeasurableEquiv
     (fun u ↦ f u * ψ (B u (((t⁻¹ : Fˣ) : F) • y)))]
-  change ∫ u, f u * ψ (B u (((t⁻¹ : Fˣ) : F) • y)) ∂(μ.map (fun x : Fin d → F ↦ (t : F) • x)) = _
-  rw [addHaar_map_smul_pi μ t, integral_smul_measure, Complex.real_smul]
-  have hcoeff : ((((normalizedAbsoluteValue F t : ℝ≥0∞)⁻¹ ^ d)).toReal : ℂ) =
+  have hdet_diag : (Matrix.diagonal fun _ : Fin d ↦ (t : F)).det = (t : F) ^ d := by
+    rw [Matrix.det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  let g : GL (Fin d) F :=
+    Matrix.GeneralLinearGroup.mkOfDetNeZero (Matrix.diagonal fun _ : Fin d ↦ (t : F))
+      (by rw [hdet_diag]; exact pow_ne_zero d t.ne_zero)
+  have hsmul_eq : (e.toMeasurableEquiv : (Fin d → F) → (Fin d → F)) = g.val.mulVec := by
+    ext x i; simp [e, g, Matrix.mulVec_diagonal]
+  have hmap : μ.map e.toMeasurableEquiv =
+      ((normalizedAbsoluteValue F t : ℝ≥0) ^ d)⁻¹ • μ := by
+    rw [hsmul_eq, map_mulVec_addHaar_local μ g]
+    have hgdet : (g.det : F) = (t : F) ^ d := hdet_diag
+    rw [hgdet, map_pow, NNRat.cast_pow]
+  rw [hmap, integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul]
+  have hcoeff : (((((normalizedAbsoluteValue F t : ℝ≥0) ^ d)⁻¹ : ℝ≥0) : ℝ) : ℂ) =
       ((normalizedAbsoluteValue F t : ℝ)⁻¹ ^ d : ℂ) := by
-    rw [ENNReal.toReal_pow, ENNReal.toReal_inv]
-    change ((((((normalizedAbsoluteValue F t : ℚ≥0) : ℝ≥0) : ℝ≥0∞).toReal)⁻¹ ^ d : ℝ) : ℂ) = _
-    rw [ENNReal.coe_toReal]; push_cast; rfl
+    simp only [NNRat.cast_def]; push_cast; rw [inv_pow]
   rw [hcoeff]; rfl
-
-private lemma addHaar_map_mulVec_of_normalizedAbsoluteValue_det_eq_one {d : ℕ}
-    [MeasurableSpace (Fin d → F)] [BorelSpace (Fin d → F)]
-    (μ : Measure (Fin d → F)) [μ.IsAddHaarMeasure]
-    (h : GL (Fin d) F) (hdet : normalizedAbsoluteValue F (h.det : F) = 1) :
-    μ.map (fun x : Fin d → F ↦ h.1.mulVec x) = μ := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
-  have hclear (M : Matrix (Fin d) (Fin d) F) :
-      ∃ k : ℕ, ∀ i j : Fin d, (ϖ : F) ^ k * M i j ∈ 𝒪[F] := by
-    choose k hk using fun p : Fin d × Fin d ↦
-      (exists_mem_scaledIntegerBox (K := F) (ι := Fin 1) hϖ (fun _ ↦ M p.1 p.2)).imp
-        fun k hk ↦ mem_scaledIntegerBox.mp hk 0
-    refine ⟨Finset.univ.sup k, fun i j ↦ ?_⟩
-    rw [← Nat.sub_add_cancel (Finset.le_sup (Finset.mem_univ (i, j))), pow_add, mul_assoc]
-    exact mul_mem (pow_mem ϖ.2 _) (hk (i, j))
-  obtain ⟨k, hk⟩ := hclear h.1⁻¹
-  let A : Matrix (Fin d) (Fin d) 𝒪[F] := Matrix.of fun i j ↦ ⟨(ϖ : F) ^ k * (h.1⁻¹) i j, hk i j⟩
-  have hAmap : A.map (algebraMap 𝒪[F] F) = (ϖ : F) ^ k • h.1⁻¹ := by
-    ext i j; simp [A, Algebra.algebraMap_ofSubsemiring_apply]
-  have hdet_inv : normalizedAbsoluteValue F h.1⁻¹.det = 1 := by
-    have hmul : h.1.det * h.1⁻¹.det = 1 := by
-      rw [← Matrix.det_mul, Matrix.mul_nonsing_inv _
-        (isUnit_iff_ne_zero.mpr (h.det : Fˣ).ne_zero), Matrix.det_one]
-    have h2 := congrArg (normalizedAbsoluteValue F) hmul
-    rwa [map_mul, map_one, show normalizedAbsoluteValue F h.1.det = 1 from hdet, one_mul] at h2
-  have hdetA : Associated A.det (ϖ ^ (d * k)) := by
-    have hdet_val : (A.det : F) = (ϖ : F) ^ (d * k) * h.1⁻¹.det := by
-      have hm := RingHom.map_det (algebraMap 𝒪[F] F) A
-      rwa [RingHom.mapMatrix_apply, hAmap, Matrix.det_smul, Fintype.card_fin, ← pow_mul,
-        mul_comm k d] at hm
-    have hnormA : normalizedAbsoluteValue F (A.det : F) =
-        normalizedAbsoluteValue F ((ϖ ^ (d * k) : 𝒪[F]) : F) := by
-      rw [hdet_val, map_mul, hdet_inv, mul_one]; simp
-    have hϖF0 : ((ϖ ^ (d * k) : 𝒪[F]) : F) ≠ 0 :=
-      pow_ne_zero _ fun h' ↦ hϖ.ne_zero (Subtype.ext h')
-    have hA0 : A.det ≠ 0 := fun h0 ↦ by
-      rw [h0, ZeroMemClass.coe_zero, map_zero] at hnormA
-      exact ((normalizedAbsoluteValue F).ne_zero_iff.mpr hϖF0) hnormA.symm
-    have hAF0 : (A.det : F) ≠ 0 := fun h' ↦ hA0 (Subtype.ext h')
-    have hu_mem : (A.det : F) / ((ϖ ^ (d * k) : 𝒪[F]) : F) ∈ 𝒪[F] := by
-      rw [mem_integer_iff_normalizedAbsoluteValue_le_one, map_div₀, hnormA,
-        div_self ((normalizedAbsoluteValue F).ne_zero_iff.mpr hϖF0)]
-    have hu_inv_mem : ((ϖ ^ (d * k) : 𝒪[F]) : F) / (A.det : F) ∈ 𝒪[F] := by
-      rw [mem_integer_iff_normalizedAbsoluteValue_le_one, map_div₀, hnormA,
-        div_self ((normalizedAbsoluteValue F).ne_zero_iff.mpr hϖF0)]
-    have hu_unit : IsUnit (⟨((ϖ ^ (d * k) : 𝒪[F]) : F) / (A.det : F), hu_inv_mem⟩ : 𝒪[F]) :=
-      isUnit_iff_exists_inv.mpr ⟨⟨(A.det : F) / ((ϖ ^ (d * k) : 𝒪[F]) : F), hu_mem⟩,
-        Subtype.ext (by
-          change (((ϖ ^ (d * k) : 𝒪[F]) : F) / (A.det : F)) *
-            ((A.det : F) / ((ϖ ^ (d * k) : 𝒪[F]) : F)) = 1
-          field_simp [hAF0, hϖF0])⟩
-    refine ⟨hu_unit.unit, Subtype.ext ?_⟩
-    change (A.det : F) * (((ϖ ^ (d * k) : 𝒪[F]) : F) / (A.det : F)) = ((ϖ ^ (d * k) : 𝒪[F]) : F)
-    field_simp [hAF0]
-  have hcont : Continuous (fun x : Fin d → F ↦ h.1.mulVec x) :=
-    continuous_const.matrix_mulVec continuous_id
-  ext s hs; rw [Measure.map_apply hcont.measurable hs]
-  have hdet_u : IsUnit h.1.det := isUnit_iff_ne_zero.mpr (h.det : Fˣ).ne_zero
-  have hpre : (fun x : Fin d → F ↦ h.1.mulVec x) ⁻¹' s = h.1⁻¹.mulVec '' s := by
-    ext x; simp only [mem_preimage, mem_image]
-    refine ⟨fun hx ↦ ⟨h.1.mulVec x, hx, ?_⟩, fun ⟨y, hy, hx⟩ ↦ hx ▸ ?_⟩
-    · rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet_u, Matrix.one_mulVec]
-    · rwa [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hdet_u, Matrix.one_mulVec]
-  rw [hpre]
-  set π : Fˣ := Units.mk0 (ϖ : F) (fun h' ↦ hϖ.ne_zero (Subtype.ext h'))
-  have himgA : (A.map (algebraMap 𝒪[F] F)).mulVec '' s =
-      ((π ^ k : Fˣ) : F) • (h.1⁻¹.mulVec '' s) := by
-    ext x; simp only [mem_image, mem_smul_set, hAmap]
-    exact ⟨fun ⟨y, hy, hx⟩ ↦ ⟨h.1⁻¹.mulVec y, ⟨y, hy, rfl⟩, hx ▸ by rw [Matrix.smul_mulVec]; rfl⟩,
-      fun ⟨_, ⟨y, hy, rfl⟩, hx⟩ ↦ ⟨y, hy, hx ▸ by rw [Matrix.smul_mulVec]; rfl⟩⟩
-  have h1 := Measure.addHaar_image_mulVec μ hϖ hdetA s
-  rw [himgA, addHaar_image_smul_pi μ (π ^ k) (h.1⁻¹.mulVec '' s)] at h1
-  have hq0 : (Nat.card 𝓀[F] : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  have hq_top : (Nat.card 𝓀[F] : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
-  have hfac : (normalizedAbsoluteValue F ((π ^ k : Fˣ) : F) : ℝ≥0∞) ^ d =
-      1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ (d * k) := by
-    rw [Units.val_pow_eq_pow_val, map_pow,
-      show (π : F) = (ϖ : F) from rfl, normalizedAbsoluteValue_irreducible hϖ]
-    change ((((Nat.card 𝓀[F] : ℚ≥0)⁻¹ ^ k : ℚ≥0) : ℝ≥0) : ℝ≥0∞) ^ d = _
-    rw [NNRat.cast_pow, NNRat.cast_inv, NNRat.cast_natCast, ENNReal.coe_pow,
-      ENNReal.coe_inv (Nat.cast_ne_zero.mpr Nat.card_pos.ne'), ENNReal.coe_natCast,
-      ← pow_mul, mul_comm, one_div, ENNReal.inv_pow]
-  rw [hfac] at h1
-  exact (ENNReal.mul_right_inj
-    (by rw [one_div]; exact ENNReal.inv_ne_zero.mpr (ENNReal.pow_ne_top hq_top))
-    (by rw [one_div]; exact ENNReal.inv_ne_top.mpr (pow_ne_zero _ hq0))).mp h1
 
 /-- **Volume-preserving affine equivariance for the local Fourier transform:** for
 $h \in \mathrm{GL}_d(F)$ with $|\det h|_F = 1$, $b \in F^d$, and any map $h' : F^d \to F^d$
@@ -548,13 +456,13 @@ theorem localFourierTransform_mulVec_add {d : ℕ} [MeasurableSpace (Fin d → F
     (μ : Measure (Fin d → F)) [μ.IsAddHaarMeasure] (f : (Fin d → F) → ℂ) (h : GL (Fin d) F)
     (hdet : normalizedAbsoluteValue F (h.det : F) = 1)
     (b : Fin d → F) (h' : (Fin d → F) → (Fin d → F))
-    (hh' : ∀ u y : Fin d → F, B (h.1⁻¹.mulVec u) y = B u (h' y)) (y : Fin d → F) :
-    localFourierTransform B ψ μ (fun x ↦ f (h.1.mulVec x + b)) y =
-      ψ (-B (h.1⁻¹.mulVec b) y) * localFourierTransform B ψ μ f (h' y) := by
-  have hdet_u : IsUnit h.1.det := isUnit_iff_ne_zero.mpr (h.det : Fˣ).ne_zero
+    (hh' : ∀ u y : Fin d → F, B (h.val⁻¹.mulVec u) y = B u (h' y)) (y : Fin d → F) :
+    localFourierTransform B ψ μ (fun x ↦ f (h.val.mulVec x + b)) y =
+      ψ (-B (h.val⁻¹.mulVec b) y) * localFourierTransform B ψ μ f (h' y) := by
+  have hdet_u : IsUnit h.val.det := isUnit_iff_ne_zero.mpr (h.det : Fˣ).ne_zero
   let e : (Fin d → F) ≃ₜ (Fin d → F) :=
-    { toFun := fun x ↦ h.1.mulVec x + b
-      invFun := fun u ↦ h.1⁻¹.mulVec (u - b)
+    { toFun := fun x ↦ h.val.mulVec x + b
+      invFun := fun u ↦ h.val⁻¹.mulVec (u - b)
       left_inv := fun x ↦ by simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet_u]
       right_inv := fun u ↦ by simp [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hdet_u]
       continuous_toFun := (continuous_const.matrix_mulVec continuous_id).add continuous_const
@@ -562,22 +470,23 @@ theorem localFourierTransform_mulVec_add {d : ℕ} [MeasurableSpace (Fin d → F
   have he_map : μ.map e = μ := by
     have hm1 : Measurable (fun v : Fin d → F ↦ v + b) :=
       (continuous_id.add continuous_const).measurable
-    have hm2 : Measurable (fun x : Fin d → F ↦ h.1.mulVec x) :=
+    have hm2 : Measurable (fun x : Fin d → F ↦ h.val.mulVec x) :=
       (continuous_const.matrix_mulVec continuous_id).measurable
-    rw [show (e : (Fin d → F) → (Fin d → F)) = (fun v ↦ v + b) ∘ (fun x ↦ h.1.mulVec x) from rfl,
-      ← Measure.map_map hm1 hm2,
-      addHaar_map_mulVec_of_normalizedAbsoluteValue_det_eq_one μ h hdet, map_add_right_eq_self]
-  have h1 : localFourierTransform B ψ μ (fun x ↦ f (h.1.mulVec x + b)) y =
+    have hmap_h : μ.map h.val.mulVec = μ := by
+      rw [map_mulVec_addHaar_local μ h, hdet, NNRat.cast_one, inv_one, one_smul]
+    rw [show (e : (Fin d → F) → (Fin d → F)) = (fun v ↦ v + b) ∘ (fun x ↦ h.val.mulVec x) from rfl,
+      ← Measure.map_map hm1 hm2, hmap_h, map_add_right_eq_self]
+  have h1 : localFourierTransform B ψ μ (fun x ↦ f (h.val.mulVec x + b)) y =
       ∫ x, f (e.toMeasurableEquiv x) * ψ (B (e.symm (e.toMeasurableEquiv x)) y) ∂μ :=
     integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by
       dsimp only
       change f (e x) * ψ (B x y) = f (e x) * ψ (B (e.symm (e x)) y)
       rw [e.symm_apply_apply])
   rw [h1, ← integral_map_equiv e.toMeasurableEquiv (fun u ↦ f u * ψ (B (e.symm u) y))]
-  change ∫ u, f u * ψ (B (h.1⁻¹.mulVec (u - b)) y) ∂(μ.map e) = _
+  change ∫ u, f u * ψ (B (h.val⁻¹.mulVec (u - b)) y) ∂(μ.map e) = _
   rw [he_map]
-  have hsplit (u : Fin d → F) : f u * ψ (B (h.1⁻¹.mulVec (u - b)) y) =
-      ψ (-B (h.1⁻¹.mulVec b) y) * (f u * ψ (B u (h' y))) := by
+  have hsplit (u : Fin d → F) : f u * ψ (B (h.val⁻¹.mulVec (u - b)) y) =
+      ψ (-B (h.val⁻¹.mulVec b) y) * (f u * ψ (B u (h' y))) := by
     rw [Matrix.mulVec_sub, map_sub, LinearMap.sub_apply, sub_eq_add_neg,
       AddChar.map_add_eq_mul, hh' u y]; ring
   simp_rw [hsplit]; rw [integral_const_mul]; rfl

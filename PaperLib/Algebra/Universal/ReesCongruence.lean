@@ -32,6 +32,11 @@ Csákány's subuniverse-class theorem, Rees congruences, and Rees algebras over
   `FirstOrder.Language.not_isReesAlgebra_boolXor_prod`,
   `FirstOrder.Language.isCongruenceUniform_boolXor`: positive and negative separation and
   uniformity benchmarks.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Remarks on special congruences*, arXiv:2203.15871 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,7 +345,7 @@ def reesRelCongruence {L : Language.{u, v}} (M : Type w) [L.Structure M] (B : Se
     L.Congruence M where
   toSetoid := ⟨reesCongruenceRel B, reesCongruenceRel_equivalence B⟩
   fun_equiv' {n} f {x y} hxy := by
-    let w : Fin (n + 1) → Fin n → M := fun m i ↦ if i.1 < m.1 then y i else x i
+    let w : Fin (n + 1) → Fin n → M := fun m i ↦ if i.val < m.val then y i else x i
     have hw0 : w 0 = x := by ext i; simp [w]
     have hwn : w (Fin.last n) = y := by ext i; simp [w, i.isLt]
     rw [← hw0, ← hwn]
@@ -356,10 +361,10 @@ def reesRelCongruence {L : Language.{u, v}} (M : Type w) [L.Structure M] (B : Se
           ext i; by_cases hik : i = k
           · subst hik; simp [w]
           · simp only [Function.update_of_ne hik, w, Fin.val_succ, Fin.val_castSucc]
-            have hne : i.1 ≠ k.1 := fun he ↦ hik (Fin.ext he)
-            by_cases hlt : i.1 < k.1
+            have hne : i.val ≠ k.val := fun he ↦ hik (Fin.ext he)
+            by_cases hlt : i.val < k.val
             · simp [hlt, Nat.lt_succ_of_lt hlt]
-            · have hlt' : ¬ i.1 < k.1 + 1 := by omega
+            · have hlt' : ¬ i.val < k.val + 1 := by omega
               simp [hlt, hlt']
         rw [← hwk0, ← hwk1]
         exact hpoly _ (isUnaryPolyOp_update_funMap f (w k.castSucc) k) (x k) hxk (y k) hyk
@@ -367,10 +372,10 @@ def reesRelCongruence {L : Language.{u, v}} (M : Type w) [L.Structure M] (B : Se
           ext i; by_cases hik : i = k
           · subst hik; simp [w, heqk]
           · simp only [w, Fin.val_succ, Fin.val_castSucc]
-            have hne : i.1 ≠ k.1 := fun he ↦ hik (Fin.ext he)
-            by_cases hlt : i.1 < k.1
+            have hne : i.val ≠ k.val := fun he ↦ hik (Fin.ext he)
+            by_cases hlt : i.val < k.val
             · simp [hlt, Nat.lt_succ_of_lt hlt]
-            · have hlt' : ¬ i.1 < k.1 + 1 := by omega
+            · have hlt' : ¬ i.val < k.val + 1 := by omega
               simp [hlt, hlt']
         rw [heqw]; exact (reesCongruenceRel_equivalence B).refl _
     exact (reesCongruenceRel_equivalence B).trans ih hstep
@@ -536,8 +541,8 @@ theorem isReesAlgebra_iff_finitelyGenerated_substructure {L : Language.{u, v}} {
       | inl _ => exact .id
       | inr i => exact @IsUnaryPolyOp.const L S _ ⟨u i, huS i⟩
     | func f _ ih => exact .funMap f ih
-  have hpS_coe : ∀ z : S, (pS z : M) = p z.1 := fun z ↦ by
-    rw [htu z.1]
+  have hpS_coe : ∀ z : S, (pS z : M) = p z.val := fun z ↦ by
+    rw [htu z.val]
     have h1 : (pS z : M) = S.subtype.toHom (pS z) := rfl
     rw [h1]
     change S.subtype.toHom (t.realize (Sum.elim (fun _ ↦ z) fun i ↦ ⟨u i, huS i⟩)) = _
@@ -606,9 +611,9 @@ theorem isCongruenceUniform_boolXor :
     θ.fun_equiv binOp fun i ↦ by fin_cases i; exacts [huv, θ.refl c]
   let f : θ.classOf a → θ.classOf b := fun y ↦
     ⟨Structure.funMap (L := binLanguage) binOp
-      ![Structure.funMap (L := binLanguage) binOp ![y.1, a], b], by
+      ![Structure.funMap (L := binLanguage) binOp ![y.val, a], b], by
       rw [Congruence.mem_classOf_iff]
-      have h1 := hshift (c := a) (Congruence.mem_classOf_iff.mp y.2)
+      have h1 := hshift (c := a) (Congruence.mem_classOf_iff.mp y.property)
       have h2 := hshift (c := b) h1
       have hmid : Structure.funMap (L := binLanguage) binOp
           ![Structure.funMap (L := binLanguage) binOp ![a, a], b] = b := by
@@ -618,9 +623,9 @@ theorem isCongruenceUniform_boolXor :
       simpa only [hmid] using h2⟩
   let g : θ.classOf b → θ.classOf a := fun z ↦
     ⟨Structure.funMap (L := binLanguage) binOp
-      ![Structure.funMap (L := binLanguage) binOp ![z.1, b], a], by
+      ![Structure.funMap (L := binLanguage) binOp ![z.val, b], a], by
       rw [Congruence.mem_classOf_iff]
-      have h1 := hshift (c := b) (Congruence.mem_classOf_iff.mp z.2)
+      have h1 := hshift (c := b) (Congruence.mem_classOf_iff.mp z.property)
       have h2 := hshift (c := a) h1
       have hmid : Structure.funMap (L := binLanguage) binOp
           ![Structure.funMap (L := binLanguage) binOp ![b, b], a] = a := by

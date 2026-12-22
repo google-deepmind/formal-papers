@@ -38,7 +38,7 @@ variable (R : Type*) [CommRing R] (q : Rˣ)
 
 private noncomputable def slopeShiftHom (s : ℤ) : LaurentOp R q →ₐ[R] LaurentOp R q :=
   OreExtension.liftAlgHom
-    (OreExtension.CAlgHom (σ := (TauCeti.LaurentSeries.rescale q : R⸨X⸩ ≃ₐ[R] R⸨X⸩).toAlgHom)
+    (OreExtension.CAlgHom (σ := laurentRescaleAlgHom q)
       (δ := 0))
     (OreExtension.C (HahnSeries.single s (1 : R)) * OreExtension.X)
     (fun a ↦ by
@@ -229,18 +229,20 @@ private lemma exists_common_coeff_bound {d : ℕ} {b : ℕ → ℂ⟦X⟧} {g : 
   choose f hf using hball
   have hne : (Finset.range (d + 1)).attach.Nonempty :=
     Finset.attach_nonempty_iff.mpr ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ d)⟩
-  let C : ℝ := max 1 (max Cg ((Finset.range (d + 1)).attach.sup' hne fun j ↦ (f j.1 j.2).1))
-  let A : ℝ := max 1 (max Ag ((Finset.range (d + 1)).attach.sup' hne fun j ↦ (f j.1 j.2).2))
+  let C : ℝ := max 1 (max Cg
+    ((Finset.range (d + 1)).attach.sup' hne fun j ↦ (f j.val j.property).1))
+  let A : ℝ := max 1 (max Ag
+    ((Finset.range (d + 1)).attach.sup' hne fun j ↦ (f j.val j.property).2))
   refine ⟨C, A, le_max_left _ _, le_max_left _ _, fun n ↦ (hgb n).trans (by
       have hC : Cg ≤ C := (le_max_left Cg _).trans (le_max_right 1 _)
       have hA : Ag ≤ A := (le_max_left Ag _).trans (le_max_right 1 _); gcongr), fun j hjd m ↦ ?_⟩
   have hjmem : j ∈ Finset.range (d + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hjd)
   have h1 := (hf j hjmem).1; have h2 := (hf j hjmem).2.1
   have hCjf : (f j hjmem).1 ≤ C :=
-    (Finset.le_sup' (f := fun x : {x // x ∈ Finset.range (d + 1)} ↦ (f x.1 x.2).1)
+    (Finset.le_sup' (f := fun x : {x // x ∈ Finset.range (d + 1)} ↦ (f x.val x.property).1)
       (Finset.mem_attach _ ⟨j, hjmem⟩)).trans ((le_max_right _ _).trans (le_max_right _ _))
   have hAjf : (f j hjmem).2 ≤ A :=
-    (Finset.le_sup' (f := fun x : {x // x ∈ Finset.range (d + 1)} ↦ (f x.1 x.2).2)
+    (Finset.le_sup' (f := fun x : {x // x ∈ Finset.range (d + 1)} ↦ (f x.val x.property).2)
       (Finset.mem_attach _ ⟨j, hjmem⟩)).trans ((le_max_right _ _).trans (le_max_right _ _))
   exact ((hf j hjmem).2.2 m).trans (by gcongr)
 

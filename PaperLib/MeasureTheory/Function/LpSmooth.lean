@@ -16,7 +16,10 @@ import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Fréchet Smoothness of `Lᵖ` Norms, Extremal Power Duality, and Constrained `Lᵖ` Approximation
@@ -102,6 +105,12 @@ This module develops four layers:
 * `Real.not_differentiableAt_abs_rpow_div_one`, `Real.not_continuousAt_lpDualPower_one`,
   `Real.not_strictMono_lpDualPower_one`, `MeasureTheory.Lp.nontrivial_lp_two_Icc_zero_one`,
   `MeasureTheory.Lp.exists_constrained_min_witness_Icc_zero_one`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public noncomputable section
@@ -503,7 +512,8 @@ theorem MemLp.lpDualPower {p q : ℝ≥0∞} [p.HolderConjugate q] {f : α → �
   have heLp : eLpNorm (fun x ↦ Real.lpDualPower p.toReal (f x)) q μ ≤
       eLpNorm f p μ ^ (p.toReal - 1) :=
     TauCeti.eLpNorm_le_eLpNorm_rpow_toReal_sub_one hp_top hmeas (ae_of_all _ hbound)
-  exact memLp_iff.2 (heLp.trans_lt
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le q p)).ne'
+  exact (memLp_iff_eLpNorm_of_ne_zero hq0).2 (heLp.trans_lt
     (ENNReal.rpow_ne_top_of_nonneg hr1 hf.eLpNorm_lt_top.ne).lt_top)
 
 end MemLpDualPower

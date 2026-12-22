@@ -283,7 +283,7 @@ private lemma exists_two_good_extensions {U : Set (ℕ → Bool)} (hU : Measurab
   let m₁ := I.max' hI_nonempty
   have hm₀_mem : m₀ ∈ I := Finset.min'_mem I hI_nonempty
   have hm₁_mem : m₁ ∈ I := Finset.max'_mem I hI_nonempty
-  have hm₀_lt_m₁ : m₀.1 < m₁.1 := by
+  have hm₀_lt_m₁ : m₀.val < m₁.val := by
     have hne : m₀ ≠ m₁ := by
       intro hEq
       have hsub : I ⊆ {m₀} := by
@@ -296,7 +296,7 @@ private lemma exists_two_good_extensions {U : Set (ℕ → Bool)} (hU : Measurab
       simp at hcard_le
       omega
     exact lt_of_le_of_ne (Finset.min'_le I m₁ hm₁_mem) (fun h ↦ hne (Fin.ext h))
-  refine ⟨m₀.1, m₁.1, m₀.2, m₁.2, hm₀_lt_m₁, (Finset.mem_filter.mp hm₀_mem).2,
+  refine ⟨m₀.val, m₁.val, m₀.isLt, m₁.isLt, hm₀_lt_m₁, (Finset.mem_filter.mp hm₀_mem).2,
     (Finset.mem_filter.mp hm₁_mem).2, ?_, ?_⟩
   · intro j hj hlt
     by_contra hge
@@ -348,7 +348,7 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
     fairCoinMeasure (PiNat.wordCylinder σ) ≤
       (2 : ℝ≥0∞) ^ (k + 1) * fairCoinMeasure (Uᶜ ∩ PiNat.wordCylinder σ)}
   let stepFn : ∀ k : ℕ, State k → State (k + 1) := fun k st ↦
-    let hex := exists_two_good_extensions hUce.measurableSet st.2.2
+    let hex := exists_two_good_extensions hUce.measurableSet st.property.2
     let i₀ := Classical.choose hex
     let hrest₀ := Classical.choose_spec hex
     let i₁ := Classical.choose hrest₀
@@ -358,9 +358,9 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
     let h₁ := Classical.choose hrest₂
     let hspec := Classical.choose_spec hrest₂
     let τ := if X k = false then (wordsOfLength (k + 3))[i₀]'h₀ else (wordsOfLength (k + 3))[i₁]'h₁
-    ⟨st.1 ++ τ, by
+    ⟨st.val ++ τ, by
       constructor
-      · rw [List.length_append, st.2.1]
+      · rw [List.length_append, st.property.1]
         have hlen : τ.length = k + 3 := by
           dsimp only [τ]
           split_ifs
@@ -372,41 +372,41 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
         · exact hspec.2.1
         · exact hspec.2.2.1⟩
   let seq : ∀ k : ℕ, State k := Nat.rec ⟨[], rfl, hbase⟩ stepFn
-  have hseq_pref : ∀ k : ℕ, (seq k).1 <+: (seq (k + 1)).1 := fun k ↦
-    List.prefix_append (seq k).1 _
-  have hseq_pref_le : ∀ {k₁ k₂ : ℕ}, k₁ ≤ k₂ → (seq k₁).1 <+: (seq k₂).1 := by
+  have hseq_pref : ∀ k : ℕ, (seq k).val <+: (seq (k + 1)).val := fun k ↦
+    List.prefix_append (seq k).val _
+  have hseq_pref_le : ∀ {k₁ k₂ : ℕ}, k₁ ≤ k₂ → (seq k₁).val <+: (seq k₂).val := by
     intro k₁ k₂ hle
     induction hle with
     | refl => exact List.prefix_refl _
     | @step m _ ih => exact ih.trans (hseq_pref m)
   let Z : ℕ → Bool := fun n ↦
-    (seq (n + 1)).1[n]'(by rw [(seq (n + 1)).2.1]; have := le_blockStart (n + 1); omega)
-  have hZ_prefix : ∀ k : ℕ, prefixWord Z (blockStart k) = (seq k).1 := by
+    (seq (n + 1)).val[n]'(by rw [(seq (n + 1)).property.1]; have := le_blockStart (n + 1); omega)
+  have hZ_prefix : ∀ k : ℕ, prefixWord Z (blockStart k) = (seq k).val := by
     intro k
-    refine List.ext_getElem (by rw [length_prefixWord, (seq k).2.1]) fun i hi₁ hi₂ ↦ ?_
+    refine List.ext_getElem (by rw [length_prefixWord, (seq k).property.1]) fun i hi₁ hi₂ ↦ ?_
     rw [getElem_prefixWord Z (blockStart k) i hi₁]
-    change (seq (i + 1)).1[i]'_ = (seq k).1[i]'hi₂
+    change (seq (i + 1)).val[i]'_ = (seq k).val[i]'hi₂
     by_cases hle : i + 1 ≤ k
     · exact (hseq_pref_le hle).getElem _
     · have hk : k ≤ i + 1 := Nat.le_of_not_ge hle
       exact ((hseq_pref_le hk).getElem hi₂).symm
-  have hZ_mem : ∀ k : ℕ, Z ∈ PiNat.wordCylinder (seq k).1 := fun k ↦
-    mem_wordCylinder_iff_prefixWord.mpr (by rw [(seq k).2.1]; exact hZ_prefix k)
+  have hZ_mem : ∀ k : ℕ, Z ∈ PiNat.wordCylinder (seq k).val := fun k ↦
+    mem_wordCylinder_iff_prefixWord.mpr (by rw [(seq k).property.1]; exact hZ_prefix k)
   have hZ_mlr : IsMartinLofRandom Z := by
     rw [isMartinLofRandom_iff_not_mem_universalMLTest]
     intro hmem
     have hZU : Z ∈ U := Set.mem_iInter.mp hmem 2
     obtain ⟨m, hm⟩ := exists_prefixWord_wordCylinder_subset hUce.isOpen hZU
-    have hpref : prefixWord Z m <+: (seq m).1 := by
+    have hpref : prefixWord Z m <+: (seq m).val := by
       rw [← hZ_prefix m, ← take_prefixWord Z (le_blockStart m)]
       exact List.take_prefix m (prefixWord Z (blockStart m))
-    have hsubU : PiNat.wordCylinder (seq m).1 ⊆ U := hpref.wordCylinder_subset.trans hm
-    have hempty : Uᶜ ∩ PiNat.wordCylinder (seq m).1 = ∅ := by
+    have hsubU : PiNat.wordCylinder (seq m).val ⊆ U := hpref.wordCylinder_subset.trans hm
+    have hempty : Uᶜ ∩ PiNat.wordCylinder (seq m).val = ∅ := by
       ext Y; simp only [Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_empty_iff_false, iff_false]
       exact fun ⟨h1, h2⟩ ↦ h1 (hsubU h2)
-    have hge := (seq m).2.2
+    have hge := (seq m).property.2
     rw [hempty, MeasureTheory.measure_empty, mul_zero, fairCoinMeasure_wordCylinder] at hge
-    exact pow_ne_zero (seq m).1.length (ENNReal.inv_ne_zero.mpr ENNReal.ofNat_ne_top)
+    exact pow_ne_zero (seq m).val.length (ENNReal.inv_ne_zero.mpr ENNReal.ofNat_ne_top)
       (le_antisymm hge zero_le)
   refine ⟨Z, hZ_mlr, turingReducible_boolSeqSet_iff_computableIn.mpr ?_⟩
   -- Build a computable-in-Z decoder using stage-wise strict measure tests on wordsOfLength (k + 3).
@@ -580,7 +580,7 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
         (fun w ↦ badAtStage s (σ ++ w) (k + 2)) = true
   have hgraph : ∀ k : ℕ, ∀ b : Bool, X k = b ↔ ∃ s : ℕ, decPred ((k, b), s) := by
     intro k b
-    set hex := exists_two_good_extensions hUce.measurableSet (seq k).2.2
+    set hex := exists_two_good_extensions hUce.measurableSet (seq k).property.2
     set i₀ := Classical.choose hex
     have hrest₀ := Classical.choose_spec hex
     set i₁ := Classical.choose hrest₀
@@ -594,16 +594,16 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
     let τ₀ := W[i₀]'h₀
     let τ₁ := W[i₁]'h₁
     let pref := prefixWord Z (blockStart (k + 1))
-    have hpref_eq : pref = (seq k).1 ++ (if X k = false then τ₀ else τ₁) := hZ_prefix (k + 1)
-    have hσ_eq : pref.take (blockStart k) = (seq k).1 := by
+    have hpref_eq : pref = (seq k).val ++ (if X k = false then τ₀ else τ₁) := hZ_prefix (k + 1)
+    have hσ_eq : pref.take (blockStart k) = (seq k).val := by
       calc pref.take (blockStart k)
-          = ((seq k).1 ++ (if X k = false then τ₀ else τ₁)).take (seq k).1.length := by
-            rw [hpref_eq, (seq k).2.1]
-        _ = (seq k).1 := List.take_left
+          = ((seq k).val ++ (if X k = false then τ₀ else τ₁)).take (seq k).val.length := by
+            rw [hpref_eq, (seq k).property.1]
+        _ = (seq k).val := List.take_left
     have hτ_eq : pref.drop (blockStart k) = if X k = false then τ₀ else τ₁ := by
       calc pref.drop (blockStart k)
-          = ((seq k).1 ++ (if X k = false then τ₀ else τ₁)).drop (seq k).1.length := by
-            rw [hpref_eq, (seq k).2.1]
+          = ((seq k).val ++ (if X k = false then τ₀ else τ₁)).drop (seq k).val.length := by
+            rw [hpref_eq, (seq k).property.1]
         _ = if X k = false then τ₀ else τ₁ := List.drop_left
     have htake_aux : ∀ (l₁ l₂ : List (List Bool)) (a : List Bool), a ∉ l₁ →
         (l₁ ++ a :: l₂).takeWhile (fun w ↦ decide (w ≠ a)) = l₁ := by
@@ -662,8 +662,8 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
         omega
       simpa only [hsplit] using hdrop_aux (W.take idx) (W.drop (idx + 1)) (W[idx]'hidx) hnotmem
     have hex_fin_bad : ∀ (ws : List (List Bool)),
-        (∀ w ∈ ws, ∃ s : ℕ, badAtStage s ((seq k).1 ++ w) (k + 2) = true) →
-        ∃ s : ℕ, ws.all (fun w ↦ badAtStage s ((seq k).1 ++ w) (k + 2)) = true := by
+        (∀ w ∈ ws, ∃ s : ℕ, badAtStage s ((seq k).val ++ w) (k + 2) = true) →
+        ∃ s : ℕ, ws.all (fun w ↦ badAtStage s ((seq k).val ++ w) (k + 2)) = true := by
       intro ws
       induction ws with
       | nil => intro _; exact ⟨0, rfl⟩
@@ -677,7 +677,7 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
         exact hbad_mono (le_max_right s₁ s₂) ((List.all_eq_true.mp hs₂) w hw)
     have hdec_false : ∀ s : ℕ, decPred ((k, false), s) ↔
         (W.takeWhile (fun w ↦ decide (w ≠ if X k = false then τ₀ else τ₁))).all
-          (fun w ↦ badAtStage s ((seq k).1 ++ w) (k + 2)) = true := fun s ↦ by
+          (fun w ↦ badAtStage s ((seq k).val ++ w) (k + 2)) = true := fun s ↦ by
       change (if false = false then
         (W.takeWhile (fun w ↦ decide (w ≠ pref.drop (blockStart k)))).all
           (fun w ↦ badAtStage s (pref.take (blockStart k) ++ w) (k + 2)) = true
@@ -685,7 +685,7 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
       simp [hσ_eq, hτ_eq]
     have hdec_true : ∀ s : ℕ, decPred ((k, true), s) ↔
         ((W.dropWhile (fun w ↦ decide (w ≠ if X k = false then τ₀ else τ₁))).drop 1).all
-          (fun w ↦ badAtStage s ((seq k).1 ++ w) (k + 2)) = true := fun s ↦ by
+          (fun w ↦ badAtStage s ((seq k).val ++ w) (k + 2)) = true := fun s ↦ by
       change (if true = false then _ else
         ((W.dropWhile (fun w ↦ decide (w ≠ pref.drop (blockStart k)))).drop 1).all
           (fun w ↦ badAtStage s (pref.take (blockStart k) ++ w) (k + 2)) = true) ↔ _
@@ -702,16 +702,16 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
         have hjlt : j < i₀ := by rw [List.length_take] at hj; omega
         have hjW : j < W.length := hjlt.trans h₀
         rw [List.getElem_take]
-        exact (hbad_iff ((seq k).1 ++ W[j]'hjW) (k + 2)).mp (hspec.2.2.2.1 j hjW hjlt)
+        exact (hbad_iff ((seq k).val ++ W[j]'hjW) (k + 2)).mp (hspec.2.2.2.1 j hjW hjlt)
       · simp only [Bool.true_eq_false, false_iff, ↓reduceIte, τ₁, htake_eq i₁ h₁, not_exists]
         intro s hall
         have hmem₀ : τ₀ ∈ W.take i₁ := by
           have hlt' : i₀ < (W.take i₁).length := by rw [List.length_take]; omega
           have hEq : (W.take i₁)[i₀]'hlt' = τ₀ := List.getElem_take
           exact hEq ▸ List.getElem_mem hlt'
-        have hbad₀ : badAtStage s ((seq k).1 ++ τ₀) (k + 2) = true :=
+        have hbad₀ : badAtStage s ((seq k).val ++ τ₀) (k + 2) = true :=
           List.all_eq_true.mp hall τ₀ hmem₀
-        have hlt₀ := (hbad_iff ((seq k).1 ++ τ₀) (k + 2)).mpr ⟨s, hbad₀⟩
+        have hlt₀ := (hbad_iff ((seq k).val ++ τ₀) (k + 2)).mpr ⟨s, hbad₀⟩
         exact not_lt_of_ge hspec.2.1 hlt₀
     · simp only [hdec_true]
       cases hXk : X k
@@ -724,16 +724,16 @@ theorem exists_isMartinLofRandom_turingReducible (X : ℕ → Bool) :
             congr 1
             omega
           exact hEq ▸ List.getElem_mem hlt'
-        have hbad₁ : badAtStage s ((seq k).1 ++ τ₁) (k + 2) = true :=
+        have hbad₁ : badAtStage s ((seq k).val ++ τ₁) (k + 2) = true :=
           List.all_eq_true.mp hall τ₁ hmem₁
-        have hlt₁ := (hbad_iff ((seq k).1 ++ τ₁) (k + 2)).mpr ⟨s, hbad₁⟩
+        have hlt₁ := (hbad_iff ((seq k).val ++ τ₁) (k + 2)).mpr ⟨s, hbad₁⟩
         exact not_lt_of_ge hspec.2.2.1 hlt₁
       · simp only [true_iff, Bool.true_eq_false, ↓reduceIte, τ₁, hdrop_eq i₁ h₁]
         refine hex_fin_bad (W.drop (i₁ + 1)) fun w hw ↦ ?_
         obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hw
         have hjlt : i₁ + 1 + j < W.length := by rw [List.length_drop] at hj; omega
         rw [List.getElem_drop]
-        exact (hbad_iff ((seq k).1 ++ W[i₁ + 1 + j]'hjlt) (k + 2)).mp
+        exact (hbad_iff ((seq k).val ++ W[i₁ + 1 + j]'hjlt) (k + 2)).mp
           (hspec.2.2.2.2 (i₁ + 1 + j) hjlt (by omega))
   -- Show decPred is ComputablePredIn {(boolSeqSet Z).oracle}, hence graph of X is REPredIn.
   have hdec_comp : ComputablePredIn {(boolSeqSet Z).oracle} decPred := by

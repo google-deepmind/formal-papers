@@ -60,6 +60,12 @@ closed-ball fixed-point property and the non-existence of unit-sphere retraction
   `Metric.forall_exists_isFixedPt_unitClosedBall_euclideanSpace_fin_two`,
   `Metric.not_isSubsetRetract_closedBall_sphere_euclideanSpace_fin_two`: concrete examples in
   $\ell^\infty(\mathbb{N}, \mathbb{R})$ and $\mathbb{R}^2$.
+
+## References
+
+* Nguyen Nang Thieu, Nguyen Dong Yen, *The Hartman-Stampacchia Theorem and the Maximum
+  Displacements of Nonvanishing Continuous Vector-Valued Functions*, arXiv:2502.00746 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,18 +98,18 @@ private noncomputable def rieszSphereStep (hE : ¬ FiniteDimensional ℝ E) (n :
     (prev : (m : ℕ) → m < n → E) : E :=
   have : Finite (Set.Iio n) := (Set.finite_Iio n).to_subtype
   (exists_riesz_unit_vector_of_finite hE
-    (Set.finite_range fun i : Set.Iio n ↦ prev i.1 i.2)).choose
+    (Set.finite_range fun i : Set.Iio n ↦ prev i.val i.property)).choose
 
 private lemma rieszSphereStep_spec (hE : ¬ FiniteDimensional ℝ E) (n : ℕ)
     (prev : (m : ℕ) → m < n → E) :
     rieszSphereStep hE n prev ∉
-        Submodule.span ℝ (Set.range fun i : Set.Iio n ↦ prev i.1 i.2) ∧
+        Submodule.span ℝ (Set.range fun i : Set.Iio n ↦ prev i.val i.property) ∧
       ‖rieszSphereStep hE n prev‖ = 1 ∧
-      ∀ v ∈ Submodule.span ℝ (Set.range fun i : Set.Iio n ↦ prev i.1 i.2),
+      ∀ v ∈ Submodule.span ℝ (Set.range fun i : Set.Iio n ↦ prev i.val i.property),
         (3 / 4 : ℝ) ≤ ‖rieszSphereStep hE n prev - v‖ := by
   have : Finite (Set.Iio n) := (Set.finite_Iio n).to_subtype
   exact (exists_riesz_unit_vector_of_finite hE
-    (Set.finite_range fun i : Set.Iio n ↦ prev i.1 i.2)).choose_spec
+    (Set.finite_range fun i : Set.Iio n ↦ prev i.val i.property)).choose_spec
 
 /-- Recursive Riesz unit-sphere sequence in an infinite-dimensional real normed space $E$: at each
 stage $n \in \mathbb{N}$, `rieszSphereSeq hE n` is a unit vector at distance at least $3/4$ from
@@ -509,17 +515,17 @@ assuming completeness of $E$). -/
 theorem isUniformEmbedding_rieszHalfLine_restrict (hE : ¬ FiniteDimensional ℝ E) :
     IsUniformEmbedding ((Set.Ici (0 : ℝ)).domRestrict (rieszHalfLine hE)) := by
   rw [Metric.isUniformEmbedding_iff]
-  refine ⟨fun a b hab ↦ Subtype.ext (injOn_Ici_rieszHalfLine hE a.2 b.2 hab),
-    ((lipschitzWith_rieszHalfLine hE).uniformContinuous).comp uniformContinuous_subtype_val, ?_⟩
+  refine ⟨fun a b hab ↦ Subtype.ext (injOn_Ici_rieszHalfLine hE a.property b.property hab),
+    ((lipschitzWith_rieszHalfLine hE).uniformContinuous).comp uniformContinuous_subtypeVal, ?_⟩
   intro δ hδ
   refine ⟨(3 / 20 : ℝ) * min δ 1, by positivity, ?_⟩
   intro a b hdist
   rw [Set.domRestrict_apply, Set.domRestrict_apply, dist_eq_norm, norm_sub_rev] at hdist
-  have hlow := min_sub_le_norm_rieszHalfLine_sub hE a.2 b.2
-  have hlt : min |b.1 - a.1| 1 < min δ 1 := by linarith
-  have hab_lt_one : |b.1 - a.1| < 1 := by
+  have hlow := min_sub_le_norm_rieszHalfLine_sub hE a.property b.property
+  have hlt : min |b.val - a.val| 1 < min δ 1 := by linarith
+  have hab_lt_one : |b.val - a.val| < 1 := by
     by_contra hge
-    have hmin1 : min |b.1 - a.1| 1 = 1 := min_eq_right (le_of_not_gt hge)
+    have hmin1 : min |b.val - a.val| 1 = 1 := min_eq_right (le_of_not_gt hge)
     linarith [min_le_right δ 1]
   rw [min_eq_left hab_lt_one.le] at hlt
   rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm]
@@ -549,11 +555,11 @@ theorem exists_continuousMap_unitClosedBall_no_fixedPt_of_infiniteDimensional
       ∀ x, ¬ Function.IsFixedPt f x := by
   let B := Metric.closedBall (0 : E) 1
   let γB : Set.Ici (0 : ℝ) → B :=
-    fun t ↦ ⟨rieszHalfLine hE t.1, rieszHalfLine_mem_closedBall hE t.1⟩
+    fun t ↦ ⟨rieszHalfLine hE t.val, rieszHalfLine_mem_closedBall hE t.val⟩
   have hγB_cont : Continuous γB :=
-    ((continuous_rieszHalfLine hE).comp continuous_subtype_val).subtype_mk _
+    ((continuous_rieszHalfLine hE).comp continuous_subtypeVal).subtype_mk _
   have hγB_emb : Topology.IsEmbedding γB :=
-    Topology.IsEmbedding.of_comp hγB_cont continuous_subtype_val
+    Topology.IsEmbedding.of_comp hγB_cont continuous_subtypeVal
       (isClosedEmbedding_rieszHalfLine_restrict hE).isEmbedding
   have hγB_range : Set.range γB =
       (Subtype.val : B → E) ⁻¹' Set.range ((Set.Ici (0 : ℝ)).domRestrict (rieszHalfLine hE)) := by
@@ -561,18 +567,18 @@ theorem exists_continuousMap_unitClosedBall_no_fixedPt_of_infiniteDimensional
     exact ⟨by rintro ⟨t, rfl⟩; exact ⟨t, rfl⟩, fun ⟨t, ht⟩ ↦ ⟨t, Subtype.ext ht⟩⟩
   have hγB_closed : IsClosed (Set.range γB) :=
     hγB_range ▸ (isClosedEmbedding_rieszHalfLine_restrict hE).isClosed_range.preimage
-      continuous_subtype_val
+      continuous_subtypeVal
   let eΓ : Set.Ici (0 : ℝ) ≃ₜ Set.range γB := hγB_emb.toHomeomorph
   obtain ⟨r, hr, -⟩ := TopologicalSpace.dugundji_extension_of_convex
     (Z := B) hγB_closed (E := ℝ) (C := Set.Ici (0 : ℝ))
-    ⟨0, le_rfl⟩ (convex_Ici 0) (eΓ.symm : C(Set.range γB, Set.Ici (0 : ℝ)))
+    ⟨0, le_rfl⟩ (convex_Ici 0) eΓ.symm.toContinuousMap
   have hr_apply : ∀ t : Set.Ici (0 : ℝ), r (γB t) = t := by
     intro t
     have h1 : r.restrict (Set.range γB) (eΓ t) = eΓ.symm (eΓ t) := congr($(hr) (eΓ t))
     exact h1.trans (eΓ.symm_apply_apply t)
   let shift : C(B, Set.Ici (0 : ℝ)) :=
-    ⟨fun x ↦ ⟨(r x : ℝ) + 1, add_nonneg (r x).2 zero_le_one⟩,
-      ((continuous_subtype_val.comp r.continuous).add continuous_const).subtype_mk _⟩
+    ⟨fun x ↦ ⟨(r x : ℝ) + 1, add_nonneg (r x).property zero_le_one⟩,
+      ((continuous_subtypeVal.comp r.continuous).add continuous_const).subtype_mk _⟩
   let f : C(B, B) := (⟨γB, hγB_cont⟩ : C(Set.Ici (0 : ℝ), B)).comp shift
   refine ⟨f, fun x hfix ↦ ?_⟩
   have hx : x = γB (shift x) := hfix.symm
@@ -584,14 +590,14 @@ private lemma unitClosedBallHomeomorph_toFun_mem (x₀ : E) {R : ℝ} (hR : 0 < 
     (y : Metric.closedBall (0 : E) 1) :
     x₀ + R • (y : E) ∈ Metric.closedBall x₀ R := by
   rw [mem_closedBall, dist_self_add_left, norm_smul, Real.norm_of_nonneg hR.le]
-  exact mul_le_of_le_one_right hR.le (mem_closedBall_zero_iff.mp y.2)
+  exact mul_le_of_le_one_right hR.le (mem_closedBall_zero_iff.mp y.property)
 
 private lemma unitClosedBallHomeomorph_invFun_mem (x₀ : E) {R : ℝ} (hR : 0 < R)
     (x : Metric.closedBall x₀ R) :
     R⁻¹ • ((x : E) - x₀) ∈ Metric.closedBall (0 : E) 1 := by
   rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hR.le),
     ← dist_eq_norm]
-  exact (inv_mul_le_iff₀ hR).mpr (by rw [mul_one]; exact mem_closedBall.mp x.2)
+  exact (inv_mul_le_iff₀ hR).mpr (by rw [mul_one]; exact mem_closedBall.mp x.property)
 
 /-- Affine-rescaling homeomorphism `Metric.closedBall (0 : E) 1 ≃ₜ Metric.closedBall x₀ R` for
 any center $x_0 \in E$ and positive radius $R > 0$. -/
@@ -602,10 +608,10 @@ noncomputable def unitClosedBallHomeomorph (x₀ : E) {R : ℝ} (hR : 0 < R) :
   left_inv y := by apply Subtype.ext; dsimp only; rw [add_sub_cancel_left, inv_smul_smul₀ hR.ne']
   right_inv x := by apply Subtype.ext; dsimp only; rw [smul_inv_smul₀ hR.ne', add_sub_cancel]
   continuous_toFun :=
-    (continuous_const.add (continuous_const.smul continuous_subtype_val)).subtype_mk
+    (continuous_const.add (continuous_const.smul continuous_subtypeVal)).subtype_mk
       (unitClosedBallHomeomorph_toFun_mem x₀ hR)
   continuous_invFun :=
-    (continuous_const.smul (continuous_subtype_val.sub continuous_const)).subtype_mk
+    (continuous_const.smul (continuous_subtypeVal.sub continuous_const)).subtype_mk
       (unitClosedBallHomeomorph_invFun_mem x₀ hR)
 
 /-- Forward affine formula for `Metric.unitClosedBallHomeomorph`. -/
@@ -629,7 +635,7 @@ theorem exists_continuousMap_closedBall_no_fixedPt_of_infiniteDimensional
       ∀ x, ¬ Function.IsFixedPt f x := by
   obtain ⟨f₀, hf₀⟩ := exists_continuousMap_unitClosedBall_no_fixedPt_of_infiniteDimensional hE
   let e := unitClosedBallHomeomorph x₀ hR
-  refine ⟨(e : C(_, _)).comp (f₀.comp (e.symm : C(_, _))), fun x hfix ↦ ?_⟩
+  refine ⟨e.toContinuousMap.comp (f₀.comp e.symm.toContinuousMap), fun x hfix ↦ ?_⟩
   apply hf₀ (e.symm x)
   exact e.injective (by simpa [Function.IsFixedPt] using hfix)
 
@@ -654,7 +660,7 @@ private lemma closedBallSphereAuxScale_pos (x : Metric.closedBall (0 : E) 1) :
 
 private lemma closedBallSphereAuxScale_le_one (x : Metric.closedBall (0 : E) 1) :
     closedBallSphereAuxScale x ≤ 1 :=
-  max_le (by norm_num) (mem_closedBall_zero_iff.mp x.2)
+  max_le (by norm_num) (mem_closedBall_zero_iff.mp x.property)
 
 end SphereRetractionAuxScale
 
@@ -683,15 +689,15 @@ private lemma continuous_closedBallSphereAuxVec
     (f : C(Metric.closedBall (0 : E) 1, Metric.closedBall (0 : E) 1)) :
     Continuous (closedBallSphereAuxVec f) := by
   have hscale_cont : Continuous (closedBallSphereAuxScale (E := E)) :=
-    continuous_const.max (continuous_norm.comp continuous_subtype_val)
+    continuous_const.max (continuous_norm.comp continuous_subtypeVal)
   have hinv_cont : Continuous fun x : Metric.closedBall (0 : E) 1 ↦
       (closedBallSphereAuxScale x)⁻¹ :=
     hscale_cont.inv₀ fun x ↦ (closedBallSphereAuxScale_pos x).ne'
   have hunit_cont : Continuous (closedBallSphereAuxUnit (E := E)) :=
-    (hinv_cont.smul continuous_subtype_val).subtype_mk _
-  exact (continuous_subtype_val.comp hunit_cont).sub
+    (hinv_cont.smul continuous_subtypeVal).subtype_mk _
+  exact (continuous_subtypeVal.comp hunit_cont).sub
     ((continuous_const.mul (continuous_const.sub hscale_cont)).smul
-      (continuous_subtype_val.comp (f.continuous.comp hunit_cont)))
+      (continuous_subtypeVal.comp (f.continuous.comp hunit_cont)))
 
 private lemma closedBallSphereAuxVec_ne_zero
     {f : C(Metric.closedBall (0 : E) 1, Metric.closedBall (0 : E) 1)}
@@ -716,7 +722,7 @@ private lemma closedBallSphereAuxVec_ne_zero
       by linarith [closedBallSphereAuxScale_le_one x]
     have hcoef_lt_one : 2 * (1 - closedBallSphereAuxScale x) < 1 := by linarith [hscale]
     have hfu_le : ‖(f (closedBallSphereAuxUnit x) : E)‖ ≤ 1 :=
-      mem_closedBall_zero_iff.mp (f (closedBallSphereAuxUnit x)).2
+      mem_closedBall_zero_iff.mp (f (closedBallSphereAuxUnit x)).property
     have hnorm_eq := congrArg norm heq
     rw [hu_norm, norm_smul, Real.norm_of_nonneg hcoef_nonneg] at hnorm_eq
     have hprod_le := mul_le_of_le_one_right hcoef_nonneg hfu_le
@@ -762,10 +768,10 @@ theorem exists_continuousMap_closedBall_sphere_retraction_of_infiniteDimensional
     (hE : ¬ FiniteDimensional ℝ E) :
     ∃ r : C(Metric.closedBall (0 : E) 1, Metric.sphere (0 : E) 1),
       ∀ x : Metric.sphere (0 : E) 1,
-        r ⟨(x : E), Metric.sphere_subset_closedBall x.2⟩ = x := by
+        r ⟨(x : E), Metric.sphere_subset_closedBall x.property⟩ = x := by
   obtain ⟨f, hf⟩ := exists_continuousMap_unitClosedBall_no_fixedPt_of_infiniteDimensional hE
   refine ⟨closedBallSphereRetraction hf, fun x ↦ Subtype.ext ?_⟩
-  exact closedBallSphereRetraction_apply_of_mem_sphere hf x.2
+  exact closedBallSphereRetraction_apply_of_mem_sphere hf x.property
 
 /-- **Benyamini–Sternfeld sphere retraction theorem (subset-retract form)**: in every
 infinite-dimensional real normed space $E$, the unit sphere inside `Metric.closedBall (0 : E) 1` is
@@ -776,8 +782,8 @@ theorem isSubsetRetract_closedBall_sphere_of_infiniteDimensional
       (((↑) : Metric.closedBall (0 : E) 1 → E) ⁻¹' Metric.sphere (0 : E) 1) := by
   obtain ⟨f, hf⟩ := exists_continuousMap_unitClosedBall_no_fixedPt_of_infiniteDimensional hE
   let r₀ := closedBallSphereRetraction hf
-  refine ⟨⟨fun x ↦ ⟨⟨(r₀ x : E), Metric.sphere_subset_closedBall (r₀ x).2⟩, (r₀ x).2⟩,
-    ((continuous_subtype_val.comp r₀.continuous).subtype_mk _).subtype_mk _⟩, ?_⟩
+  refine ⟨⟨fun x ↦ ⟨⟨(r₀ x : E), Metric.sphere_subset_closedBall (r₀ x).property⟩, (r₀ x).property⟩,
+    ((continuous_subtypeVal.comp r₀.continuous).subtype_mk _).subtype_mk _⟩, ?_⟩
   rintro ⟨x, hx⟩
   exact Subtype.ext (Subtype.ext (closedBallSphereRetraction_apply_of_mem_sphere hf hx))
 
@@ -800,10 +806,10 @@ theorem isSubsetRetract_sphere_of_infiniteDimensional
   let clamp : C(E, Metric.closedBall (0 : E) 1) :=
     ⟨fun x ↦ ⟨(max (1 : ℝ) ‖x‖)⁻¹ • x, hclamp_mem x⟩, hclamp_cont.subtype_mk hclamp_mem⟩
   refine ⟨r.comp clamp, fun x ↦ ?_⟩
-  have hclamp : clamp (x : E) = ⟨(x : E), Metric.sphere_subset_closedBall x.2⟩ := by
+  have hclamp : clamp (x : E) = ⟨(x : E), Metric.sphere_subset_closedBall x.property⟩ := by
     apply Subtype.ext
     change (max (1 : ℝ) ‖(x : E)‖)⁻¹ • (x : E) = (x : E)
-    rw [mem_sphere_zero_iff_norm.mp x.2, max_self, inv_one, one_smul]
+    rw [mem_sphere_zero_iff_norm.mp x.property, max_self, inv_one, one_smul]
   change r (clamp (x : E)) = x
   rw [hclamp]
   exact hr x
@@ -845,22 +851,22 @@ theorem not_isSubsetRetract_closedBall_sphere_iff_finiteDimensional :
     exact hnot (isSubsetRetract_closedBall_sphere_of_infiniteDimensional hE)
   · obtain ⟨r, hr⟩ := hret
     have hg_mem : ∀ x : Metric.closedBall (0 : E) 1,
-        -((r x).1 : E) ∈ Metric.closedBall (0 : E) 1 := by
+        -((r x).val : E) ∈ Metric.closedBall (0 : E) 1 := by
       intro x
       rw [mem_closedBall_zero_iff, norm_neg]
-      exact mem_closedBall_zero_iff.mp (r x).1.2
-    have hg_cont : Continuous fun x : Metric.closedBall (0 : E) 1 ↦ -((r x).1 : E) :=
-      (continuous_subtype_val.comp (continuous_subtype_val.comp r.continuous)).neg
+      exact mem_closedBall_zero_iff.mp (r x).val.property
+    have hg_cont : Continuous fun x : Metric.closedBall (0 : E) 1 ↦ -((r x).val : E) :=
+      (continuous_subtypeVal.comp (continuous_subtypeVal.comp r.continuous)).neg
     let g : C(Metric.closedBall (0 : E) 1, Metric.closedBall (0 : E) 1) :=
-      ⟨fun x ↦ ⟨-((r x).1 : E), hg_mem x⟩, hg_cont.subtype_mk hg_mem⟩
+      ⟨fun x ↦ ⟨-((r x).val : E), hg_mem x⟩, hg_cont.subtype_mk hg_mem⟩
     obtain ⟨x, hx⟩ := TauCeti.brouwerFixedPoint_closedBall (0 : E) zero_le_one g
-    have hx_val : -((r x).1 : E) = (x : E) := congrArg Subtype.val hx
-    have hr_norm : ‖((r x).1 : E)‖ = 1 := mem_sphere_zero_iff_norm.mp (r x).2
+    have hx_val : -((r x).val : E) = (x : E) := congrArg Subtype.val hx
+    have hr_norm : ‖((r x).val : E)‖ = 1 := mem_sphere_zero_iff_norm.mp (r x).property
     have hx_norm : ‖(x : E)‖ = 1 := by
       rw [← hx_val, norm_neg, hr_norm]
     have hx_mem : (x : E) ∈ Metric.sphere (0 : E) 1 := mem_sphere_zero_iff_norm.mpr hx_norm
-    have hr_fix : ((r x).1 : E) = (x : E) :=
-      congrArg (fun z ↦ (z.1 : E)) (hr ⟨x, hx_mem⟩)
+    have hr_fix : ((r x).val : E) = (x : E) :=
+      congrArg (fun z ↦ (z.val : E)) (hr ⟨x, hx_mem⟩)
     rw [hr_fix] at hx_val
     have hsum : (x : E) + (x : E) = 0 := add_eq_zero_iff_neg_eq.mpr hx_val
     have htwo : ‖(2 : ℝ) • (x : E)‖ = 0 := by
@@ -878,19 +884,20 @@ theorem not_isSubsetRetract_sphere_iff_finiteDimensional :
   · by_contra hE
     exact hnot (isSubsetRetract_sphere_of_infiniteDimensional hE)
   · apply not_isSubsetRetract_closedBall_sphere_iff_finiteDimensional.mpr hFD
-    have hmemB (x : Metric.closedBall (0 : E) 1) : (r x.1 : E) ∈ Metric.closedBall (0 : E) 1 :=
-      Metric.sphere_subset_closedBall (r x.1).2
+    have hmemB (x : Metric.closedBall (0 : E) 1) : (r x.val : E) ∈ Metric.closedBall (0 : E) 1 :=
+      Metric.sphere_subset_closedBall (r x.val).property
     have hB_cont : Continuous fun x : Metric.closedBall (0 : E) 1 ↦
-        (⟨(r x.1 : E), hmemB x⟩ : Metric.closedBall (0 : E) 1) :=
-      (continuous_subtype_val.comp (r.continuous.comp continuous_subtype_val)).subtype_mk hmemB
+        (⟨(r x.val : E), hmemB x⟩ : Metric.closedBall (0 : E) 1) :=
+      (continuous_subtypeVal.comp (r.continuous.comp continuous_subtypeVal)).subtype_mk hmemB
     have hmemS (x : Metric.closedBall (0 : E) 1) :
-        (⟨(r x.1 : E), hmemB x⟩ : Metric.closedBall (0 : E) 1) ∈
-          (((↑) : Metric.closedBall (0 : E) 1 → E) ⁻¹' Metric.sphere (0 : E) 1) := (r x.1).2
-    refine ⟨⟨fun x ↦ ⟨⟨(r x.1 : E), hmemB x⟩, hmemS x⟩, hB_cont.subtype_mk hmemS⟩, ?_⟩
+        (⟨(r x.val : E), hmemB x⟩ : Metric.closedBall (0 : E) 1) ∈
+          (((↑) : Metric.closedBall (0 : E) 1 → E) ⁻¹' Metric.sphere (0 : E) 1) :=
+              (r x.val).property
+    refine ⟨⟨fun x ↦ ⟨⟨(r x.val : E), hmemB x⟩, hmemS x⟩, hB_cont.subtype_mk hmemS⟩, ?_⟩
     rintro ⟨x, hx⟩
     refine Subtype.ext (Subtype.ext ?_)
-    change (r x.1 : E) = x.1
-    exact congrArg Subtype.val (hr ⟨x.1, hx⟩)
+    change (r x.val : E) = x.val
+    exact congrArg Subtype.val (hr ⟨x.val, hx⟩)
 
 end SphereRetractionAndCharacterizations
 
@@ -907,7 +914,7 @@ theorem exists_isFixedPt_closedBall_zero (x₀ : E)
     ∃ x, Function.IsFixedPt f x := by
   let c : Metric.closedBall x₀ 0 := ⟨x₀, mem_closedBall_self le_rfl⟩
   refine ⟨c, Subtype.ext ?_⟩
-  exact dist_le_zero.mp (mem_closedBall.mp (f c).2)
+  exact dist_le_zero.mp (mem_closedBall.mp (f c).property)
 
 end ZeroRadiusClosedBall
 

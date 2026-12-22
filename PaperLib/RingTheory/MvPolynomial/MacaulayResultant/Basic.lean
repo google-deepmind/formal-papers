@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
@@ -73,6 +74,8 @@ resulting fraction-field extension is finite (`finite_fractionRing_resultantIncV
   Multidimensional Determinants*, Birkhäuser, 1994, `doi:10.1007/978-0-8176-4771-1`.
 * D. A. Cox, J. Little, and D. O'Shea, *Using Algebraic Geometry*, 2nd ed., Graduate Texts in
   Mathematics 185, Springer, 2005, `doi:10.1007/b138611`.
+* Projesh Nath Choudhury, Krushnachandra Panigrahy, *Positivity of GCD tensors and their
+  determinants*, arXiv:2506.24053 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,32 +100,33 @@ monomials in `n` variables. -/
 abbrev HomogMonomial (n d : ℕ) : Type := {α : Fin n →₀ ℕ // α.degree = d}
 
 /-- The sum of all coordinates of `α : HomogMonomial n d` equals `d`. -/
-theorem HomogMonomial.sum_apply {n d : ℕ} (α : HomogMonomial n d) : ∑ i : Fin n, α.1 i = d :=
-  (finsupp_degree_eq_sum_univ α.1).symm.trans α.2
+theorem HomogMonomial.sum_apply {n d : ℕ} (α : HomogMonomial n d) : ∑ i : Fin n, α.val i = d :=
+  (finsupp_degree_eq_sum_univ α.val).symm.trans α.property
 
 /-- Every coordinate of `α : HomogMonomial n d` is at most `d`. -/
-theorem HomogMonomial.apply_le {n d : ℕ} (α : HomogMonomial n d) (i : Fin n) : α.1 i ≤ d :=
+theorem HomogMonomial.apply_le {n d : ℕ} (α : HomogMonomial n d) (i : Fin n) : α.val i ≤ d :=
   (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans α.sum_apply.le
 
 /-- Equivalence between `HomogMonomial n d` and bounded tuples `f : Fin n → Fin (d + 1)` summing
 to `d`. -/
 def homogMonomialEquivFin (n d : ℕ) :
     HomogMonomial n d ≃ {f : Fin n → Fin (d + 1) // ∑ i, (f i).val = d} where
-  toFun α := ⟨fun i ↦ ⟨α.1 i, Nat.lt_succ_of_le (α.apply_le i)⟩, α.sum_apply⟩
-  invFun f := ⟨⟨Finset.univ.filter fun i ↦ (f.1 i).val ≠ 0, fun i ↦ (f.1 i).val, fun _ ↦ by simp⟩,
+  toFun α := ⟨fun i ↦ ⟨α.val i, Nat.lt_succ_of_le (α.apply_le i)⟩, α.sum_apply⟩
+  invFun f := ⟨⟨Finset.univ.filter fun i ↦ (f.val i).val ≠
+    0, fun i ↦ (f.val i).val, fun _ ↦ by simp⟩,
     by rw [Finsupp.degree_apply]; exact (Finset.sum_subset (Finset.subset_univ _) fun _ _ h ↦ by
-      simpa using h).trans f.2⟩
+      simpa using h).trans f.property⟩
   left_inv _ := Subtype.ext (Finsupp.ext fun _ ↦ rfl)
   right_inv _ := Subtype.ext (funext fun _ ↦ Fin.ext rfl)
 
 /-- Coordinate evaluation of `homogMonomialEquivFin`. -/
 @[simp, grind =] theorem homogMonomialEquivFin_apply_val {n d : ℕ} (α : HomogMonomial n d)
-    (i : Fin n) : ((homogMonomialEquivFin n d α).1 i).val = α.1 i := by rfl
+    (i : Fin n) : ((homogMonomialEquivFin n d α).val i).val = α.val i := by rfl
 
 /-- Coordinate evaluation of `(homogMonomialEquivFin n d).symm`. -/
 @[simp, grind =] theorem homogMonomialEquivFin_symm_apply_val {n d : ℕ}
     (f : {f : Fin n → Fin (d + 1) // ∑ i, (f i).val = d}) (i : Fin n) :
-    ((homogMonomialEquivFin n d).symm f).1 i = (f.1 i).val := by rfl
+    ((homogMonomialEquivFin n d).symm f).val i = (f.val i).val := by rfl
 
 /-- Finite enumeration of `HomogMonomial n d` via `homogMonomialEquivFin`. -/
 scoped instance instFintypeHomogMonomial (n d : ℕ) :
@@ -137,7 +141,7 @@ abbrev ResultantVar (n : ℕ) (d : Fin n → ℕ) : Type := Σ i : Fin n, HomogM
 `MvPolynomial (ResultantVar n d) R`. -/
 noncomputable def univHomogPoly (n : ℕ) (d : Fin n → ℕ) (R : Type*) [CommSemiring R]
     (i : Fin n) : MvPolynomial (Fin n) (MvPolynomial (ResultantVar n d) R) :=
-  ∑ β : HomogMonomial n (d i), C (X ⟨i, β⟩) * monomial β.1 1
+  ∑ β : HomogMonomial n (d i), C (X ⟨i, β⟩) * monomial β.val 1
 
 /-- Coefficient of `univHomogPoly n d R i` at `α : Fin n →₀ ℕ`: equals `X ⟨i, ⟨α, h⟩⟩` when
 `α.degree = d i` and `0` otherwise. -/
@@ -148,34 +152,34 @@ theorem coeff_univHomogPoly (n : ℕ) (d : Fin n → ℕ) (R : Type*) [CommSemir
   dsimp only [univHomogPoly]; rw [coeff_sum]; split_ifs with h
   · rw [Finset.sum_eq_single ⟨α, h⟩]
     · simp [C_mul_monomial]
-    · intro β _ hne; have hne' : β.1 ≠ α := fun heq ↦ hne (Subtype.ext heq)
-      simp [C_mul_monomial, coeff_monomial, hne']
+    · intro β _ hne; have hne' : β.val ≠ α := fun heq ↦ hne (Subtype.ext heq)
+      simp [C_mul_monomial, coeff_monomial, hne'.symm]
     · exact fun habs ↦ absurd (Finset.mem_univ _) habs
   · refine Finset.sum_eq_zero fun β _ ↦ ?_
-    have hne' : β.1 ≠ α := fun heq ↦ h (heq ▸ β.2)
-    simp [C_mul_monomial, coeff_monomial, hne']
+    have hne' : β.val ≠ α := fun heq ↦ h (heq ▸ β.property)
+    simp [C_mul_monomial, coeff_monomial, hne'.symm]
 
 /-- Each universal polynomial `univHomogPoly n d R i` is homogeneous of degree `d i`. -/
 theorem isHomogeneous_univHomogPoly (n : ℕ) (d : Fin n → ℕ) (R : Type*) [CommSemiring R]
     (i : Fin n) : (univHomogPoly n d R i).IsHomogeneous (d i) := by
   dsimp only [univHomogPoly]; refine IsHomogeneous.sum _ _ _ fun β _ ↦ ?_
-  rw [C_mul_monomial, mul_one]; exact isHomogeneous_monomial _ β.2
+  rw [C_mul_monomial, mul_one]; exact isHomogeneous_monomial _ β.property
 
 /-- Algebra homomorphism evaluating each universal coefficient variable `X ⟨i, β⟩` at
 `(F i).coeff β.1`. -/
 noncomputable def evalResultantCoeffs {n : ℕ} {d : Fin n → ℕ} {R : Type*} [CommSemiring R]
     (F : Fin n → MvPolynomial (Fin n) R) : MvPolynomial (ResultantVar n d) R →ₐ[R] R :=
-  aeval fun v ↦ (F v.1).coeff v.2.1
+  aeval fun v ↦ (F v.1).coeff v.2.val
 
 /-- Definitional unfolding of `evalResultantCoeffs`. -/
 theorem evalResultantCoeffs_def {n : ℕ} {d : Fin n → ℕ} {R : Type*} [CommSemiring R]
     (F : Fin n → MvPolynomial (Fin n) R) :
-    evalResultantCoeffs (d := d) F = aeval fun v ↦ (F v.1).coeff v.2.1 := by rfl
+    evalResultantCoeffs (d := d) F = aeval fun v ↦ (F v.1).coeff v.2.val := by rfl
 
 /-- Evaluating `evalResultantCoeffs F` at `X v` extracts `(F v.1).coeff v.2.1`. -/
 @[simp, grind =] theorem evalResultantCoeffs_X {n : ℕ} {d : Fin n → ℕ} {R : Type*}
     [CommSemiring R] (F : Fin n → MvPolynomial (Fin n) R) (v : ResultantVar n d) :
-    evalResultantCoeffs (d := d) F (X v) = (F v.1).coeff v.2.1 := aeval_X _ v
+    evalResultantCoeffs (d := d) F (X v) = (F v.1).coeff v.2.val := aeval_X _ v
 
 /-- Specializing `univHomogPoly n d R i` along `evalResultantCoeffs F` recovers `F i` whenever
 `F i` is homogeneous of degree `d i`. -/
@@ -214,36 +218,37 @@ theorem macaulayCritDeg_pos {n : ℕ} (d : Fin n → ℕ) : 0 < macaulayCritDeg 
 /-- **Macaulay pigeonhole lemma**: when `1 ≤ d i` for all `i : Fin n`, every monomial
 `α : HomogMonomial n (macaulayCritDeg d)` satisfies `d i ≤ α.1 i` for at least one `i : Fin n`. -/
 theorem exists_le_of_mem_homogMonomial_macaulayCritDeg {n : ℕ} {d : Fin n → ℕ}
-    (hd : ∀ i, 1 ≤ d i) (α : HomogMonomial n (macaulayCritDeg d)) : ∃ i : Fin n, d i ≤ α.1 i := by
+    (hd : ∀ i, 1 ≤ d i) (α : HomogMonomial n (macaulayCritDeg d)) : ∃ i : Fin n, d i ≤ α.val i := by
   by_contra! hlt
-  have h1 : (∑ i : Fin n, α.1 i) + n ≤ ∑ i : Fin n, d i := by
+  have h1 : (∑ i : Fin n, α.val i) + n ≤ ∑ i : Fin n, d i := by
     simpa [Finset.sum_add_distrib] using
       Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ Nat.succ_le_of_lt (hlt i)
   have h2 : ∑ i : Fin n, d i = (∑ i : Fin n, (d i - 1)) + n := by
     simpa [Finset.sum_add_distrib] using
       Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦ (Nat.sub_add_cancel (hd i)).symm
-  have hdeg : ∑ i : Fin n, α.1 i = (∑ i : Fin n, (d i - 1)) + 1 := α.sum_apply
+  have hdeg : ∑ i : Fin n, α.val i = (∑ i : Fin n, (d i - 1)) + 1 := α.sum_apply
   omega
 
 /-- The least variable index `i : Fin n` such that `d i ≤ α.1 i` for a degree-$D$ monomial `α`. -/
 def macaulayPivot {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤ d i)
     (α : HomogMonomial n (macaulayCritDeg d)) : Fin n :=
-  Fin.find (fun i ↦ d i ≤ α.1 i) (exists_le_of_mem_homogMonomial_macaulayCritDeg hd α)
+  Fin.find (fun i ↦ d i ≤ α.val i) (exists_le_of_mem_homogMonomial_macaulayCritDeg hd α)
 
 /-- At `i = macaulayPivot hd α`, the monomial `α` has exponent at least `d i`. -/
 theorem le_apply_macaulayPivot {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤ d i)
     (α : HomogMonomial n (macaulayCritDeg d)) :
-    d (macaulayPivot hd α) ≤ α.1 (macaulayPivot hd α) := Fin.find_spec (p := fun i ↦ d i ≤ α.1 i) _
+    d (macaulayPivot hd α) ≤ α.val (macaulayPivot hd α) := Fin.find_spec (p :=
+      fun i ↦ d i ≤ α.val i) _
 
 /-- Below `macaulayPivot hd α`, every `j < macaulayPivot hd α` satisfies `α.1 j < d j`. -/
 theorem lt_of_lt_macaulayPivot {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤ d i)
-    (α : HomogMonomial n (macaulayCritDeg d)) : ∀ j < macaulayPivot hd α, α.1 j < d j :=
+    (α : HomogMonomial n (macaulayCritDeg d)) : ∀ j < macaulayPivot hd α, α.val j < d j :=
   fun _ hj ↦ lt_of_not_ge (Fin.find_min _ hj)
 
 /-- Characterization of `macaulayPivot hd α = i` as the least index `i` with `d i ≤ α.1 i`. -/
 theorem macaulayPivot_eq_iff {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤ d i)
     (α : HomogMonomial n (macaulayCritDeg d)) (i : Fin n) :
-    macaulayPivot hd α = i ↔ d i ≤ α.1 i ∧ ∀ j < i, α.1 j < d j := by
+    macaulayPivot hd α = i ↔ d i ≤ α.val i ∧ ∀ j < i, α.val j < d j := by
   refine ⟨?_, fun ⟨hi, hmin⟩ ↦ ?_⟩
   · rintro rfl; exact ⟨le_apply_macaulayPivot hd α, lt_of_lt_macaulayPivot hd α⟩
   · by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -257,29 +262,29 @@ noncomputable def macaulayMatrix {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 �
     Matrix (HomogMonomial n (macaulayCritDeg d)) (HomogMonomial n (macaulayCritDeg d)) R :=
   Matrix.of fun α γ ↦
     let i := macaulayPivot hd α
-    let δ := α.1 - Finsupp.single i (d i)
-    if δ ≤ γ.1 then (F i).coeff (γ.1 - δ) else 0
+    let δ := α.val - Finsupp.single i (d i)
+    if δ ≤ γ.val then (F i).coeff (γ.val - δ) else 0
 
 /-- Entry `(α, γ)` of `macaulayMatrix hd F`. -/
 @[grind =] theorem macaulayMatrix_apply {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤ d i)
     {R : Type*} [CommSemiring R] (F : Fin n → MvPolynomial (Fin n) R)
     (α γ : HomogMonomial n (macaulayCritDeg d)) :
     macaulayMatrix hd F α γ =
-      if α.1 - Finsupp.single (macaulayPivot hd α) (d (macaulayPivot hd α)) ≤ γ.1 then
+      if α.val - Finsupp.single (macaulayPivot hd α) (d (macaulayPivot hd α)) ≤ γ.val then
         (F (macaulayPivot hd α)).coeff
-          (γ.1 - (α.1 - Finsupp.single (macaulayPivot hd α) (d (macaulayPivot hd α))))
+          (γ.val - (α.val - Finsupp.single (macaulayPivot hd α) (d (macaulayPivot hd α))))
       else 0 := by rfl
 
 /-- A degree-$D$ monomial `α` is non-reduced for degrees `d` if at least two distinct indices
 `i ≠ j` satisfy `d i ≤ α.1 i` and `d j ≤ α.1 j`. -/
 def IsNonReducedMonomial {n : ℕ} (d : Fin n → ℕ)
     (α : HomogMonomial n (macaulayCritDeg d)) : Prop :=
-  ∃ i j : Fin n, i ≠ j ∧ d i ≤ α.1 i ∧ d j ≤ α.1 j
+  ∃ i j : Fin n, i ≠ j ∧ d i ≤ α.val i ∧ d j ≤ α.val j
 
 /-- Logical characterization of `IsNonReducedMonomial`. -/
 @[grind =] theorem isNonReducedMonomial_iff {n : ℕ} (d : Fin n → ℕ)
     (α : HomogMonomial n (macaulayCritDeg d)) :
-    IsNonReducedMonomial d α ↔ ∃ i j : Fin n, i ≠ j ∧ d i ≤ α.1 i ∧ d j ≤ α.1 j := Iff.rfl
+    IsNonReducedMonomial d α ↔ ∃ i j : Fin n, i ≠ j ∧ d i ≤ α.val i ∧ d j ≤ α.val j := Iff.rfl
 
 /-- Decidability of `IsNonReducedMonomial d`. -/
 instance instDecidablePredIsNonReducedMonomial {n : ℕ} (d : Fin n → ℕ) :
@@ -297,7 +302,7 @@ noncomputable def macaulaySubmatrix {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1
 @[simp, grind =] theorem macaulaySubmatrix_apply {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤ d i)
     {R : Type*} [CommSemiring R] (F : Fin n → MvPolynomial (Fin n) R)
     (α γ : {α : HomogMonomial n (macaulayCritDeg d) // IsNonReducedMonomial d α}) :
-    macaulaySubmatrix hd F α γ = macaulayMatrix hd F α.1 γ.1 := by rfl
+    macaulaySubmatrix hd F α γ = macaulayMatrix hd F α.val γ.val := by rfl
 
 /-- Base-change functoriality of `macaulayMatrix` along any ring homomorphism `φ : R →+* S`. -/
 @[simp, grind =]
@@ -309,7 +314,7 @@ theorem map_macaulayMatrix {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤ d i)
 
 private lemma single_pivot_le {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤ d i)
     (α : HomogMonomial n (macaulayCritDeg d)) :
-    Finsupp.single (macaulayPivot hd α) (d (macaulayPivot hd α)) ≤ α.1 := by
+    Finsupp.single (macaulayPivot hd α) (d (macaulayPivot hd α)) ≤ α.val := by
   intro k
   by_cases hk : k = macaulayPivot hd α
   · subst hk; simpa only [Finsupp.single_eq_same] using le_apply_macaulayPivot hd α
@@ -322,53 +327,53 @@ theorem macaulayMatrix_mulVec_monomialVec {n : ℕ} {d : Fin n → ℕ} (hd : �
     {R : Type*} [CommSemiring R] {F : Fin n → MvPolynomial (Fin n) R}
     (hF : ∀ i, (F i).IsHomogeneous (d i)) (x : Fin n → R)
     (α : HomogMonomial n (macaulayCritDeg d)) :
-    (macaulayMatrix hd F *ᵥ (fun γ ↦ ∏ k : Fin n, x k ^ γ.1 k)) α =
+    (macaulayMatrix hd F *ᵥ (fun γ ↦ ∏ k : Fin n, x k ^ γ.val k)) α =
       (∏ k : Fin n, x k ^
-        (α.1 - Finsupp.single (macaulayPivot hd α) (d (macaulayPivot hd α))) k) *
+        (α.val - Finsupp.single (macaulayPivot hd α) (d (macaulayPivot hd α))) k) *
         eval x (F (macaulayPivot hd α)) := by
-  set i := macaulayPivot hd α; set δ := α.1 - Finsupp.single i (d i)
-  have hδ_add : δ + Finsupp.single i (d i) = α.1 := tsub_add_cancel_of_le (single_pivot_le hd α)
+  set i := macaulayPivot hd α; set δ := α.val - Finsupp.single i (d i)
+  have hδ_add : δ + Finsupp.single i (d i) = α.val := tsub_add_cancel_of_le (single_pivot_le hd α)
   have hδ_deg : δ.degree + d i = macaulayCritDeg d := by
-    simpa [map_add, α.2] using congrArg Finsupp.degree hδ_add
+    simpa [map_add, α.property] using congrArg Finsupp.degree hδ_add
   have hbij : (∑ γ : HomogMonomial n (macaulayCritDeg d),
-      macaulayMatrix hd F α γ * ∏ k : Fin n, x k ^ γ.1 k) =
-      ∑ β : HomogMonomial n (d i), (F i).coeff β.1 * ∏ k : Fin n, x k ^ (δ k + β.1 k) := by
+      macaulayMatrix hd F α γ * ∏ k : Fin n, x k ^ γ.val k) =
+      ∑ β : HomogMonomial n (d i), (F i).coeff β.val * ∏ k : Fin n, x k ^ (δ k + β.val k) := by
     simp only [macaulayMatrix_apply, ite_mul, zero_mul]; rw [← Finset.sum_filter]
     refine Finset.sum_bij'
-      (fun γ hγ ↦ ⟨γ.1 - δ, by
+      (fun γ hγ ↦ ⟨γ.val - δ, by
         have hadd := congrArg Finsupp.degree (add_tsub_cancel_of_le (Finset.mem_filter.mp hγ).2)
-        dsimp only [δ, i] at hδ_deg ⊢; rw [map_add, γ.2] at hadd; omega⟩)
-      (fun β _ ↦ ⟨δ + β.1, by rw [map_add, β.2, hδ_deg]⟩)
+        dsimp only [δ, i] at hδ_deg ⊢; rw [map_add, γ.property] at hadd; omega⟩)
+      (fun β _ ↦ ⟨δ + β.val, by rw [map_add, β.property, hδ_deg]⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_self_add⟩)
       (fun _ hγ ↦ Subtype.ext (add_tsub_cancel_of_le (Finset.mem_filter.mp hγ).2))
       (fun _ _ ↦ Subtype.ext (by ext k; simp)) (fun γ hγ ↦ ?_)
-    have hγ_eq : (δ + (γ.1 - δ) : Fin n →₀ ℕ) = γ.1 :=
+    have hγ_eq : (δ + (γ.val - δ) : Fin n →₀ ℕ) = γ.val :=
       add_tsub_cancel_of_le (Finset.mem_filter.mp hγ).2
     congr 2; ext k; exact congrArg (fun m : Fin n →₀ ℕ ↦ x k ^ m k) hγ_eq.symm
   change (∑ γ : HomogMonomial n (macaulayCritDeg d),
-      macaulayMatrix hd F α γ * ∏ k : Fin n, x k ^ γ.1 k) = _
+      macaulayMatrix hd F α γ * ∏ k : Fin n, x k ^ γ.val k) = _
   rw [hbij]
   have hsplit : (∑ β : HomogMonomial n (d i),
-      (F i).coeff β.1 * ∏ k : Fin n, x k ^ (δ k + β.1 k)) =
+      (F i).coeff β.val * ∏ k : Fin n, x k ^ (δ k + β.val k)) =
       (∏ k : Fin n, x k ^ δ k) *
-        ∑ β : HomogMonomial n (d i), (F i).coeff β.1 * ∏ k : Fin n, x k ^ β.1 k := by
+        ∑ β : HomogMonomial n (d i), (F i).coeff β.val * ∏ k : Fin n, x k ^ β.val k := by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun β _ ↦ ?_
     simp only [pow_add, Finset.prod_mul_distrib]; ring
   rw [hsplit]; congr 1; rw [eval_eq']; symm
   calc ∑ m ∈ (F i).support, (F i).coeff m * ∏ k : Fin n, x k ^ m k
-      = ∑ β ∈ Finset.univ.filter (fun β : HomogMonomial n (d i) ↦ β.1 ∈ (F i).support),
-          (F i).coeff β.1 * ∏ k : Fin n, x k ^ β.1 k :=
+      = ∑ β ∈ Finset.univ.filter (fun β : HomogMonomial n (d i) ↦ β.val ∈ (F i).support),
+          (F i).coeff β.val * ∏ k : Fin n, x k ^ β.val k :=
         Finset.sum_bij'
           (fun m hm ↦ ⟨m, by
             rw [Finsupp.degree_eq_weight_one, ← Pi.one_def]; exact hF i (mem_support_iff.mp hm)⟩)
-          (fun β _ ↦ β.1)
+          (fun β _ ↦ β.val)
           (fun m hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)
           (fun _ hβ ↦ (Finset.mem_filter.mp hβ).2)
           (fun _ _ ↦ rfl) (fun _ _ ↦ Subtype.ext rfl) (fun _ _ ↦ rfl)
-    _ = ∑ β : HomogMonomial n (d i), (F i).coeff β.1 * ∏ k : Fin n, x k ^ β.1 k := by
+    _ = ∑ β : HomogMonomial n (d i), (F i).coeff β.val * ∏ k : Fin n, x k ^ β.val k := by
         refine Finset.sum_subset (Finset.filter_subset _ _) fun β _ hβ ↦ ?_
-        have hnot : β.1 ∉ (F i).support :=
+        have hnot : β.val ∉ (F i).support :=
           fun hm ↦ hβ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)
         rw [notMem_support_iff.mp hnot, zero_mul]
 
@@ -379,20 +384,20 @@ theorem macaulayMatrix_diagonal {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1 ≤
     macaulayMatrix hd (fun i ↦ C (c i) * (X i : MvPolynomial (Fin n) R) ^ d i) =
       Matrix.diagonal (fun α ↦ c (macaulayPivot hd α)) := by
   ext α γ; rw [macaulayMatrix_apply, Matrix.diagonal_apply]
-  set i := macaulayPivot hd α; set δ := α.1 - Finsupp.single i (d i)
-  have hδ_add : δ + Finsupp.single i (d i) = α.1 := tsub_add_cancel_of_le (single_pivot_le hd α)
+  set i := macaulayPivot hd α; set δ := α.val - Finsupp.single i (d i)
+  have hδ_add : δ + Finsupp.single i (d i) = α.val := tsub_add_cancel_of_le (single_pivot_le hd α)
   have hpoly : C (c i) * (X i : MvPolynomial (Fin n) R) ^ d i =
       monomial (Finsupp.single i (d i)) (c i) := by rw [X_pow_eq_monomial, C_mul_monomial, mul_one]
   rw [hpoly]
   by_cases hαγ : α = γ
-  · subst hαγ; have hle : δ ≤ α.1 := tsub_le_self
-    have hsub : α.1 - δ = Finsupp.single i (d i) := by rw [← hδ_add]; ext k; simp
+  · subst hαγ; have hle : δ ≤ α.val := tsub_le_self
+    have hsub : α.val - δ = Finsupp.single i (d i) := by rw [← hδ_add]; ext k; simp
     rw [ite_eq_left hle, hsub]; simp
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hαγ]; split_ifs with hle
     · rw [coeff_monomial, ite_eq_right_iff]; intro heq; exfalso; refine hαγ (Subtype.ext ?_)
-      calc α.1 = δ + Finsupp.single i (d i) := hδ_add.symm
-        _ = δ + (γ.1 - δ) := by rw [heq]
-        _ = γ.1 := add_tsub_cancel_of_le hle
+      calc α.val = δ + Finsupp.single i (d i) := hδ_add.symm
+        _ = δ + (γ.val - δ) := by rw [heq]
+        _ = γ.val := add_tsub_cancel_of_le hle
     · rfl
 
 /-- At the pure-power system $F_i = X_i^{d_i}$, the Macaulay matrix has determinant `1`. -/
@@ -418,25 +423,25 @@ theorem det_macaulaySubmatrix_X_pow {n : ℕ} {d : Fin n → ℕ} (hd : ∀ i, 1
 /-- Canonical equivalence `Fin n ≃ HomogMonomial n 1` sending `i ↦ single i 1`. -/
 noncomputable def finEquivHomogMonomialOne (n : ℕ) : Fin n ≃ HomogMonomial n 1 where
   toFun i := ⟨Finsupp.single i 1, by simp⟩
-  invFun α := macaulayPivot (d := fun _ ↦ 1) (fun _ ↦ le_rfl) ⟨α.1, by simp [α.2]⟩
+  invFun α := macaulayPivot (d := fun _ ↦ 1) (fun _ ↦ le_rfl) ⟨α.val, by simp [α.property]⟩
   left_inv i := (macaulayPivot_eq_iff _ _ i).mpr
     ⟨by simp, fun j hj ↦ by rw [Finsupp.single_eq_of_ne (ne_of_lt hj)]; exact Nat.zero_lt_one⟩
   right_inv α := by
-    set α' : HomogMonomial n (macaulayCritDeg fun _ : Fin n ↦ 1) := ⟨α.1, by simp [α.2]⟩
+    set α' : HomogMonomial n (macaulayCritDeg fun _ : Fin n ↦ 1) := ⟨α.val, by simp [α.property]⟩
     set i := macaulayPivot (d := fun _ ↦ 1) (fun _ ↦ le_rfl) α'
-    have hi : 1 ≤ α.1 i := le_apply_macaulayPivot (d := fun _ ↦ 1) (fun _ ↦ le_rfl) α'
-    have hsum : α.1 i + ∑ j ∈ Finset.univ.erase i, α.1 j = 1 := by
+    have hi : 1 ≤ α.val i := le_apply_macaulayPivot (d := fun _ ↦ 1) (fun _ ↦ le_rfl) α'
+    have hsum : α.val i + ∑ j ∈ Finset.univ.erase i, α.val j = 1 := by
       rw [Finset.add_sum_erase _ _ (Finset.mem_univ i), α.sum_apply]
     apply Subtype.ext; ext k; by_cases hki : k = i
     · subst hki; rw [Finsupp.single_eq_same]; omega
     · rw [Finsupp.single_eq_of_ne hki]
-      have hk_le := Finset.single_le_sum (f := fun j ↦ α.1 j) (fun _ _ ↦ Nat.zero_le _)
+      have hk_le := Finset.single_le_sum (f := fun j ↦ α.val j) (fun _ _ ↦ Nat.zero_le _)
         (Finset.mem_erase.mpr ⟨hki, Finset.mem_univ k⟩)
       omega
 
 /-- Underlying multi-index of `finEquivHomogMonomialOne n i`. -/
 @[simp, grind =] theorem coe_finEquivHomogMonomialOne_apply {n : ℕ} (i : Fin n) :
-    (finEquivHomogMonomialOne n i).1 = Finsupp.single i 1 := by rfl
+    (finEquivHomogMonomialOne n i).val = Finsupp.single i 1 := by rfl
 
 /-- When all degrees equal `1`, the determinant of `macaulayMatrix` equals the classical
 `n × n` linear coefficient determinant. -/
@@ -448,7 +453,7 @@ theorem det_macaulayMatrix_linear_eq_det {n : ℕ}
     (finEquivHomogMonomialOne n).trans
       (Equiv.subtypeEquivRight fun _ ↦ by simp [macaulayCritDeg_const_one])
   rw [← Matrix.det_submatrix_equiv_self e]; congr 1; ext i j
-  have he_val : ∀ k : Fin n, (e k).1 = Finsupp.single k 1 := fun _ ↦ rfl
+  have he_val : ∀ k : Fin n, (e k).val = Finsupp.single k 1 := fun _ ↦ rfl
   have hpiv : macaulayPivot hd (e i) = i := (macaulayPivot_eq_iff hd _ i).mpr
     ⟨by simp [he_val], fun k hk ↦ by
       rw [he_val, Finsupp.single_eq_of_ne (ne_of_lt hk)]; exact Nat.zero_lt_one⟩
@@ -461,9 +466,9 @@ theorem det_macaulayMatrix_mul_monomial_eq_zero_of_eval_eq_zero {n : ℕ} {d : F
     (hd : ∀ i, 1 ≤ d i) {R : Type*} [CommRing R] {F : Fin n → MvPolynomial (Fin n) R}
     (hF : ∀ i, (F i).IsHomogeneous (d i)) {x : Fin n → R} (hx : ∀ i, eval x (F i) = 0)
     (μ : HomogMonomial n (macaulayCritDeg d)) :
-    (∏ j : Fin n, x j ^ μ.1 j) * (macaulayMatrix hd F).det = 0 := by
+    (∏ j : Fin n, x j ^ μ.val j) * (macaulayMatrix hd F).det = 0 := by
   let D := macaulayCritDeg d; set M := macaulayMatrix hd F
-  let v : HomogMonomial n D → R := fun γ ↦ ∏ j : Fin n, x j ^ γ.1 j
+  let v : HomogMonomial n D → R := fun γ ↦ ∏ j : Fin n, x j ^ γ.val j
   have hMv : M *ᵥ v = 0 := by
     ext α; rw [Pi.zero_apply, macaulayMatrix_mulVec_monomialVec hd hF x α, hx, mul_zero]
   have hadj : M.det • v = 0 := by
@@ -482,7 +487,7 @@ theorem det_macaulayMatrix_eq_zero_of_eval_eq_zero {n : ℕ} {d : Fin n → ℕ}
     (k : Fin n) : (x k ^ macaulayCritDeg d) * (macaulayMatrix hd F).det = 0 := by
   let αk : HomogMonomial n (macaulayCritDeg d) := ⟨Finsupp.single k (macaulayCritDeg d), by simp⟩
   have h := det_macaulayMatrix_mul_monomial_eq_zero_of_eval_eq_zero hd hF hx αk
-  have hv_αk : (∏ j : Fin n, x j ^ αk.1 j) = x k ^ macaulayCritDeg d := by
+  have hv_αk : (∏ j : Fin n, x j ^ αk.val j) = x k ^ macaulayCritDeg d := by
     dsimp only [αk]; rw [Finset.prod_eq_single k]
     · simp
     · intro j _ hj; rw [Finsupp.single_eq_of_ne hj, pow_zero]
@@ -509,7 +514,7 @@ noncomputable def cornerMonomial (i : Fin n) : HomogMonomial n (d i) :=
 
 /-- Underlying multi-index of `cornerMonomial hn d i`. -/
 @[simp, grind =] theorem coe_cornerMonomial (i : Fin n) :
-    (cornerMonomial hn d i).1 = Finsupp.single (lastIdx hn) (d i) := by rfl
+    (cornerMonomial hn d i).val = Finsupp.single (lastIdx hn) (d i) := by rfl
 
 /-- The distinguished last-equation corner variable
 `⟨lastIdx hn, cornerMonomial hn d (lastIdx hn)⟩` eliminated on $x_{n - 1} = 1$. -/
@@ -535,17 +540,18 @@ abbrev ResultantIncVar : Type := Fin (n - 1) ⊕ ResultantOffCornerVar hn d
 
 /-- Every off-corner variable `v : ResultantOffCornerVar hn d` is distinct from `lastCornerVar`. -/
 theorem offCorner_ne_lastCornerVar {hn : 1 ≤ n} {d : Fin n → ℕ}
-    (v : ResultantOffCornerVar hn d) : v.1 ≠ lastCornerVar hn d := fun heq ↦ by
-  apply v.2; rcases v with ⟨⟨i, β⟩, _⟩; injection heq with hi hmem; subst hi; exact eq_of_heq hmem
+    (v : ResultantOffCornerVar hn d) : v.val ≠ lastCornerVar hn d := fun heq ↦ by
+  apply v.property; rcases v with ⟨⟨i, β⟩,
+    _⟩; injection heq with hi hmem; subst hi; exact eq_of_heq hmem
 
 /-- Equivalence splitting `ResultantVar n d` into `none` (`lastCornerVar hn d`) and `some v`
 (`v : ResultantBaseVar hn d`). -/
 noncomputable def resultantVarEquivOption :
     ResultantVar n d ≃ Option (ResultantBaseVar hn d) where
   toFun v := if hv : v = lastCornerVar hn d then none else some ⟨v, hv⟩
-  invFun | none => lastCornerVar hn d | some v => v.1
+  invFun | none => lastCornerVar hn d | some v => v.val
   left_inv v := by by_cases hv : v = lastCornerVar hn d <;> simp [hv]
-  right_inv | none => by simp | some v => by simp [v.2]
+  right_inv | none => by simp | some v => by simp [v.property]
 
 /-- `resultantVarEquivOption` sends `lastCornerVar` to `none`. -/
 @[simp, grind =] theorem resultantVarEquivOption_lastCornerVar :
@@ -562,7 +568,7 @@ noncomputable def resultantVarEquivOption :
 
 /-- Inverse of `resultantVarEquivOption` at `some v`. -/
 @[simp, grind =] theorem resultantVarEquivOption_symm_some (v : ResultantBaseVar hn d) :
-    (resultantVarEquivOption hn d).symm (some v) = v.1 := by rfl
+    (resultantVarEquivOption hn d).symm (some v) = v.val := by rfl
 
 end IncidenceChartDefs
 
@@ -574,15 +580,16 @@ variable {n : ℕ} (hn : 1 ≤ n) (d : Fin n → ℕ) (R : Type*) [CommRing R]
 the affine incidence chart. -/
 noncomputable def chartCornerFormula (i : Fin n) : MvPolynomial (ResultantIncVar hn d) R :=
   -∑ β : {m : HomogMonomial n (d i) // m ≠ cornerMonomial hn d i},
-    X (Sum.inr ⟨⟨i, β.1⟩, β.2⟩) * ∏ j : Fin (n - 1), X (Sum.inl j) ^ (β.1.1 ⟨j.1, by omega⟩)
+    X (Sum.inr ⟨⟨i, β.val⟩, β.property⟩) * ∏ j : Fin (n -
+      1), X (Sum.inl j) ^ (β.val.val ⟨j.val, by omega⟩)
 
 /-- Evaluation of `chartCornerFormula` under an `R`-algebra homomorphism `aeval f`. -/
 theorem aeval_chartCornerFormula {S : Type*} [CommRing S] [Algebra R S]
     (f : ResultantIncVar hn d → S) (i : Fin n) :
     aeval f (chartCornerFormula hn d R i) =
       -∑ β : {m : HomogMonomial n (d i) // m ≠ cornerMonomial hn d i},
-        f (Sum.inr ⟨⟨i, β.1⟩, β.2⟩) *
-          ∏ j : Fin (n - 1), f (Sum.inl j) ^ (β.1.1 ⟨j.1, by omega⟩) := by
+        f (Sum.inr ⟨⟨i, β.val⟩, β.property⟩) *
+          ∏ j : Fin (n - 1), f (Sum.inl j) ^ (β.val.val ⟨j.val, by omega⟩) := by
   simp [chartCornerFormula]
 
 /-- Algebra homomorphism from `MvPolynomial (ResultantVar n d) R` to
@@ -601,7 +608,7 @@ noncomputable def resultantIncHom :
 
 /-- Action of `resultantIncHom` on an off-corner variable `v : ResultantOffCornerVar hn d`. -/
 @[simp, grind =] theorem resultantIncHom_X_offCorner (v : ResultantOffCornerVar hn d) :
-    resultantIncHom hn d R (X v.1) = X (Sum.inr v) := by simp [resultantIncHom, v.2]
+    resultantIncHom hn d R (X v.val) = X (Sum.inr v) := by simp [resultantIncHom, v.property]
 
 /-- Action of `resultantIncHom` on `X v` when `v.2 ≠ cornerMonomial hn d v.1`. -/
 theorem resultantIncHom_X_of_ne {v : ResultantVar n d} (hv : v.2 ≠ cornerMonomial hn d v.1) :
@@ -614,16 +621,16 @@ noncomputable def resultantBaseIncHom :
 
 /-- Action of `resultantBaseIncHom` on a base variable `X v`. -/
 @[simp, grind =] theorem resultantBaseIncHom_X (v : ResultantBaseVar hn d) :
-    resultantBaseIncHom hn d R (X v) = resultantIncHom hn d R (X v.1) := by
+    resultantBaseIncHom hn d R (X v) = resultantIncHom hn d R (X v.val) := by
   simp [resultantBaseIncHom]
 
 /-- The tautological point $(z_0, \dots, z_{n - 2}, 1)$ on the affine chart $x_{n - 1} = 1$. -/
 noncomputable def chartVec (k : Fin n) : MvPolynomial (ResultantIncVar hn d) R :=
-  if hk : k.1 < n - 1 then X (Sum.inl ⟨k.1, hk⟩) else 1
+  if hk : k.val < n - 1 then X (Sum.inl ⟨k.val, hk⟩) else 1
 
 /-- Coordinate `k < n - 1` of `chartVec` is the affine coordinate indeterminate `X (Sum.inl k)`. -/
-@[simp, grind =] theorem chartVec_of_lt {k : Fin n} (hk : k.1 < n - 1) :
-    chartVec hn d R k = X (Sum.inl ⟨k.1, hk⟩) := by simp [chartVec, hk]
+@[simp, grind =] theorem chartVec_of_lt {k : Fin n} (hk : k.val < n - 1) :
+    chartVec hn d R k = X (Sum.inl ⟨k.val, hk⟩) := by simp [chartVec, hk]
 
 /-- Last coordinate `lastIdx hn` of `chartVec` equals `1`. -/
 @[simp, grind =]
@@ -640,49 +647,49 @@ theorem eval_chartVec_map_resultantIncHom_univHomogPoly (i : Fin n) :
   dsimp only [univHomogPoly]; rw [map_sum, map_sum]
   have hterm : ∀ β : HomogMonomial n (d i),
       eval (chartVec hn d R)
-        (MvPolynomial.map φ (C (X (⟨i, β⟩ : ResultantVar n d)) * monomial β.1 1)) =
+        (MvPolynomial.map φ (C (X (⟨i, β⟩ : ResultantVar n d)) * monomial β.val 1)) =
       resultantIncHom hn d R (X (⟨i, β⟩ : ResultantVar n d)) *
-        ∏ j : Fin (n - 1), X (Sum.inl j) ^ (β.1 ⟨j.1, by omega⟩) := fun β ↦ by
+        ∏ j : Fin (n - 1), X (Sum.inl j) ^ (β.val ⟨j.val, by omega⟩) := fun β ↦ by
     rw [map_mul, map_C, map_monomial, map_one, eval_mul, eval_C, eval_monomial, one_mul,
       Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
     congr 1
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (lastIdx hn)),
       chartVec_lastIdx, one_pow, one_mul, ← Finset.prod_coe_sort (Finset.univ.erase (lastIdx hn))]
     let eFin : Fin (n - 1) ≃ {k : Fin n // k ∈ Finset.univ.erase (lastIdx hn)} :=
-      { toFun := fun j ↦ ⟨⟨j.1, by omega⟩,
+      { toFun := fun j ↦ ⟨⟨j.val, by omega⟩,
           Finset.mem_erase.mpr ⟨Fin.ne_of_val_ne (by dsimp; omega), Finset.mem_univ _⟩⟩
-        invFun := fun k ↦ ⟨k.1.1, by
-          have hval : k.1.1 ≠ n - 1 := fun h ↦ (Finset.mem_erase.mp k.2).1 (Fin.ext h)
+        invFun := fun k ↦ ⟨k.val.val, by
+          have hval : k.val.val ≠ n - 1 := fun h ↦ (Finset.mem_erase.mp k.property).1 (Fin.ext h)
           omega⟩
         left_inv := fun _ ↦ Fin.ext rfl
         right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
     refine Fintype.prod_equiv eFin.symm _ _ fun k ↦ ?_
-    have hk_lt : k.1.1 < n - 1 := by
-      have hval : k.1.1 ≠ n - 1 := fun h ↦ (Finset.mem_erase.mp k.2).1 (Fin.ext h)
+    have hk_lt : k.val.val < n - 1 := by
+      have hval : k.val.val ≠ n - 1 := fun h ↦ (Finset.mem_erase.mp k.property).1 (Fin.ext h)
       omega
     simp [eFin, chartVec_of_lt hn d R hk_lt]
   rw [Finset.sum_congr rfl fun β _ ↦ hterm β,
     ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (cornerMonomial hn d i))]
   have hcorner :
       resultantIncHom hn d R (X ⟨i, cornerMonomial hn d i⟩) *
-        (∏ j : Fin (n - 1), X (Sum.inl j) ^ ((cornerMonomial hn d i).1 ⟨j.1, by omega⟩)) =
+        (∏ j : Fin (n - 1), X (Sum.inl j) ^ ((cornerMonomial hn d i).val ⟨j.val, by omega⟩)) =
       chartCornerFormula hn d R i := by
     rw [resultantIncHom_X_corner]
     have h1 : (∏ j : Fin (n - 1), (X (Sum.inl j) : MvPolynomial (ResultantIncVar hn d) R) ^
-        ((cornerMonomial hn d i).1 ⟨j.1, by omega⟩)) = 1 := Finset.prod_eq_one fun j _ ↦ by
+        ((cornerMonomial hn d i).val ⟨j.val, by omega⟩)) = 1 := Finset.prod_eq_one fun j _ ↦ by
       rw [coe_cornerMonomial, Finsupp.single_eq_of_ne (Fin.ne_of_val_ne (by dsimp; omega)),
         pow_zero]
     rw [h1, mul_one]
   have hoff :
       (∑ β ∈ Finset.univ.erase (cornerMonomial hn d i),
         resultantIncHom hn d R (X ⟨i, β⟩) *
-          ∏ j : Fin (n - 1), X (Sum.inl j) ^ (β.1 ⟨j.1, by omega⟩)) =
+          ∏ j : Fin (n - 1), X (Sum.inl j) ^ (β.val ⟨j.val, by omega⟩)) =
       ∑ β : {m : HomogMonomial n (d i) // m ≠ cornerMonomial hn d i},
-        X (Sum.inr ⟨⟨i, β.1⟩, β.2⟩) *
-          ∏ j : Fin (n - 1), X (Sum.inl j) ^ (β.1.1 ⟨j.1, by omega⟩) := by
+        X (Sum.inr ⟨⟨i, β.val⟩, β.property⟩) *
+          ∏ j : Fin (n - 1), X (Sum.inl j) ^ (β.val.val ⟨j.val, by omega⟩) := by
     rw [Finset.sum_subtype (Finset.univ.erase (cornerMonomial hn d i))
       (p := fun m ↦ m ≠ cornerMonomial hn d i) (fun _ ↦ by simp)]
-    exact Finset.sum_congr rfl fun β _ ↦ by rw [resultantIncHom_X_of_ne hn d R β.2]
+    exact Finset.sum_congr rfl fun β _ ↦ by rw [resultantIncHom_X_of_ne hn d R β.property]
   rw [hcorner, hoff]; dsimp only [chartCornerFormula]; rw [neg_add_cancel]
 
 end IncidenceChartRing
@@ -743,23 +750,23 @@ section IncidenceChartField
 
 private noncomputable def headCornerBaseVar {n : ℕ} (hn : 1 ≤ n) (d : Fin n → ℕ)
     (r : Fin (n - 1)) : ResultantBaseVar hn d :=
-  ⟨⟨⟨r.1, by omega⟩, cornerMonomial hn d ⟨r.1, by omega⟩⟩, fun h ↦ by
-    have := congrArg (fun v : ResultantVar n d ↦ v.1.1) h
+  ⟨⟨⟨r.val, by omega⟩, cornerMonomial hn d ⟨r.val, by omega⟩⟩, fun h ↦ by
+    have := congrArg (fun v : ResultantVar n d ↦ v.1.val) h
     dsimp [lastIdx] at this; omega⟩
 
 private lemma headCornerBaseVar_injective {n : ℕ} (hn : 1 ≤ n) (d : Fin n → ℕ) :
     Function.Injective (headCornerBaseVar hn d) :=
-  fun _ _ h ↦ Fin.ext (congrArg (fun v : ResultantBaseVar hn d ↦ v.1.1.1) h)
+  fun _ _ h ↦ Fin.ext (congrArg (fun v : ResultantBaseVar hn d ↦ v.val.1.val) h)
 
 private lemma exists_headCornerBaseVar_of_eq_cornerMonomial {n : ℕ} (hn : 1 ≤ n)
-    (d : Fin n → ℕ) {v : ResultantBaseVar hn d} (hv : v.1.2 = cornerMonomial hn d v.1.1) :
+    (d : Fin n → ℕ) {v : ResultantBaseVar hn d} (hv : v.val.2 = cornerMonomial hn d v.val.1) :
     ∃ r : Fin (n - 1), v = headCornerBaseVar hn d r := by
-  have hlt : v.1.1.1 < n - 1 := by
-    have hne_idx : v.1.1 ≠ lastIdx hn := fun hidx ↦ v.2 (by
+  have hlt : v.val.1.val < n - 1 := by
+    have hne_idx : v.val.1 ≠ lastIdx hn := fun hidx ↦ v.property (by
       rcases v with ⟨⟨i, β⟩, _⟩; dsimp at hv hidx; subst hidx hv; rfl)
-    have hval : v.1.1.1 ≠ n - 1 := fun h ↦ hne_idx (Fin.ext h)
+    have hval : v.val.1.val ≠ n - 1 := fun h ↦ hne_idx (Fin.ext h)
     omega
-  refine ⟨⟨v.1.1.1, hlt⟩, Subtype.ext ?_⟩
+  refine ⟨⟨v.val.1.val, hlt⟩, Subtype.ext ?_⟩
   rcases v with ⟨⟨i, β⟩, _⟩; dsimp at hv; subst hv; rfl
 
 private lemma pderiv_inl_resultantBaseIncHom {n : ℕ} (hn : 1 ≤ n) (d : Fin n → ℕ)
@@ -767,7 +774,7 @@ private lemma pderiv_inl_resultantBaseIncHom {n : ℕ} (hn : 1 ≤ n) (d : Fin n
     pderiv (Sum.inl j) (resultantBaseIncHom hn d R P) =
       ∑ r : Fin (n - 1),
         resultantBaseIncHom hn d R (pderiv (headCornerBaseVar hn d r) P) *
-          pderiv (Sum.inl j) (chartCornerFormula hn d R ⟨r.1, by omega⟩) := by
+          pderiv (Sum.inl j) (chartCornerFormula hn d R ⟨r.val, by omega⟩) := by
   induction P using MvPolynomial.induction_on with
   | C c =>
     have hC : resultantBaseIncHom hn d R (C c) = C c := by simp [MvPolynomial.algebraMap_eq]
@@ -779,23 +786,23 @@ private lemma pderiv_inl_resultantBaseIncHom {n : ℕ} (hn : 1 ≤ n) (d : Fin n
     have hrhs :
         (∑ r : Fin (n - 1),
           resultantBaseIncHom hn d R (pderiv (headCornerBaseVar hn d r) (A * X v)) *
-            pderiv (Sum.inl j) (chartCornerFormula hn d R ⟨r.1, by omega⟩)) =
+            pderiv (Sum.inl j) (chartCornerFormula hn d R ⟨r.val, by omega⟩)) =
         (∑ r : Fin (n - 1),
           resultantBaseIncHom hn d R (pderiv (headCornerBaseVar hn d r) A) *
-            pderiv (Sum.inl j) (chartCornerFormula hn d R ⟨r.1, by omega⟩) *
+            pderiv (Sum.inl j) (chartCornerFormula hn d R ⟨r.val, by omega⟩) *
               resultantBaseIncHom hn d R (X v)) +
         ∑ r : Fin (n - 1),
           resultantBaseIncHom hn d R A *
             resultantBaseIncHom hn d R (pderiv (headCornerBaseVar hn d r) (X v)) *
-              pderiv (Sum.inl j) (chartCornerFormula hn d R ⟨r.1, by omega⟩) := by
+              pderiv (Sum.inl j) (chartCornerFormula hn d R ⟨r.val, by omega⟩) := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [pderiv_mul, map_add, map_mul, map_mul]; ring
     rw [hrhs]; congr 1
-    by_cases hv : v.1.2 = cornerMonomial hn d v.1.1
+    by_cases hv : v.val.2 = cornerMonomial hn d v.val.1
     · obtain ⟨r₀, rfl⟩ := exists_headCornerBaseVar_of_eq_cornerMonomial hn d hv
       have hφX : resultantBaseIncHom hn d R (X (headCornerBaseVar hn d r₀)) =
-          chartCornerFormula hn d R ⟨r₀.1, by omega⟩ := by simp [headCornerBaseVar]
+          chartCornerFormula hn d R ⟨r₀.val, by omega⟩ := by simp [headCornerBaseVar]
       rw [hφX, Finset.sum_eq_single r₀]
       · simp
       · intro r _ hr
@@ -803,7 +810,7 @@ private lemma pderiv_inl_resultantBaseIncHom {n : ℕ} (hn : 1 ≤ n) (d : Fin n
           fun h ↦ hr (headCornerBaseVar_injective hn d h.symm)
         simp [pderiv_X_of_ne hne_v]
       · exact fun habs ↦ absurd (Finset.mem_univ r₀) habs
-    · have hφX : resultantBaseIncHom hn d R (X v) = X (Sum.inr ⟨v.1, hv⟩) := by
+    · have hφX : resultantBaseIncHom hn d R (X v) = X (Sum.inr ⟨v.val, hv⟩) := by
         rw [resultantBaseIncHom_X, resultantIncHom_X_of_ne hn d R hv]
       rw [hφX, pderiv_X_of_ne (by simp), mul_zero]
       symm; refine Finset.sum_eq_zero fun r _ ↦ ?_
@@ -813,47 +820,48 @@ private lemma pderiv_inl_resultantBaseIncHom {n : ℕ} (hn : 1 ≤ n) (d : Fin n
 private lemma det_jacobian_chartCornerFormula_ne_zero {n : ℕ} (hn : 1 ≤ n) {d : Fin n → ℕ}
     (hd : ∀ i, 1 ≤ d i) (K : Type*) [Field K] :
     (Matrix.of fun r j : Fin (n - 1) ↦
-      pderiv (Sum.inl j) (chartCornerFormula hn d K ⟨r.1, by omega⟩)).det ≠ 0 := by
+      pderiv (Sum.inl j) (chartCornerFormula hn d K ⟨r.val, by omega⟩)).det ≠ 0 := by
   let μ (r : Fin (n - 1)) : Fin n →₀ ℕ :=
-    Finsupp.single ⟨r.1, by omega⟩ 1 +
-      Finsupp.single (lastIdx hn) (d ⟨r.1, by omega⟩ - 1)
-  have hμ_apply_self : ∀ r : Fin (n - 1), μ r ⟨r.1, by omega⟩ = 1 := fun r ↦ by
-    have hr_ne : (⟨r.1, by omega⟩ : Fin n) ≠ lastIdx hn := Fin.ne_of_val_ne (by dsimp; omega)
-    rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hr_ne, add_zero]
-  have hμ_apply_other : ∀ {r j : Fin (n - 1)}, j ≠ r → μ r ⟨j.1, by omega⟩ = 0 :=
+    Finsupp.single ⟨r.val, by omega⟩ 1 +
+      Finsupp.single (lastIdx hn) (d ⟨r.val, by omega⟩ - 1)
+  have hμ_apply_self : ∀ r : Fin (n - 1), μ r ⟨r.val, by omega⟩ = 1 := fun r ↦ by
+    have hr_ne : (⟨r.val, by omega⟩ : Fin n) ≠ lastIdx hn := Fin.ne_of_val_ne (by dsimp; omega)
+    rw [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hr_ne, add_zero]
+  have hμ_apply_other : ∀ {r j : Fin (n - 1)}, j ≠ r → μ r ⟨j.val, by omega⟩ = 0 :=
     fun {r j} hjr ↦ by
-      have hj_ne_r : (⟨j.1, by omega⟩ : Fin n) ≠ ⟨r.1, by omega⟩ :=
+      have hj_ne_r : (⟨j.val, by omega⟩ : Fin n) ≠ ⟨r.val, by omega⟩ :=
         fun h ↦ hjr (Fin.ext (Fin.mk.inj h))
-      have hj_ne_last : (⟨j.1, by omega⟩ : Fin n) ≠ lastIdx hn := Fin.ne_of_val_ne (by dsimp; omega)
-      rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hj_ne_r,
+      have hj_ne_last : (⟨j.val, by omega⟩ : Fin n) ≠ lastIdx hn :=
+        Fin.ne_of_val_ne (by dsimp; omega)
+      rw [add_apply, Finsupp.single_eq_of_ne hj_ne_r,
         Finsupp.single_eq_of_ne hj_ne_last, add_zero]
-  have hμ_deg : ∀ r : Fin (n - 1), (μ r).degree = d ⟨r.1, by omega⟩ := fun r ↦ by
+  have hμ_deg : ∀ r : Fin (n - 1), (μ r).degree = d ⟨r.val, by omega⟩ := fun r ↦ by
     simp only [μ, map_add, Finsupp.degree_single]
-    exact Nat.add_sub_of_le (hd ⟨r.1, by omega⟩)
+    exact Nat.add_sub_of_le (hd ⟨r.val, by omega⟩)
   have hμ_ne_corner : ∀ r : Fin (n - 1),
-      (⟨μ r, hμ_deg r⟩ : HomogMonomial n (d ⟨r.1, by omega⟩)) ≠
-        cornerMonomial hn d ⟨r.1, by omega⟩ := fun r heq ↦ by
-    have hval := congrArg (fun m : HomogMonomial n (d ⟨r.1, by omega⟩) ↦
-      m.1 ⟨r.1, by omega⟩) heq
-    have hr_ne : (⟨r.1, by omega⟩ : Fin n) ≠ lastIdx hn := Fin.ne_of_val_ne (by dsimp; omega)
-    change μ r ⟨r.1, by omega⟩ = (Finsupp.single (lastIdx hn) _) ⟨r.1, by omega⟩ at hval
+      (⟨μ r, hμ_deg r⟩ : HomogMonomial n (d ⟨r.val, by omega⟩)) ≠
+        cornerMonomial hn d ⟨r.val, by omega⟩ := fun r heq ↦ by
+    have hval := congrArg (fun m : HomogMonomial n (d ⟨r.val, by omega⟩) ↦
+      m.val ⟨r.val, by omega⟩) heq
+    have hr_ne : (⟨r.val, by omega⟩ : Fin n) ≠ lastIdx hn := Fin.ne_of_val_ne (by dsimp; omega)
+    change μ r ⟨r.val, by omega⟩ = (Finsupp.single (lastIdx hn) _) ⟨r.val, by omega⟩ at hval
     rw [hμ_apply_self r, Finsupp.single_eq_of_ne hr_ne] at hval
     exact one_ne_zero hval
   let f : ResultantOffCornerVar hn d → K := fun w ↦
-    if hw : w.1.1.1 < n - 1 then if w.1.2.1 = μ ⟨w.1.1.1, hw⟩ then -1 else 0 else 0
+    if hw : w.val.1.val < n - 1 then if w.val.2.val = μ ⟨w.val.1.val, hw⟩ then -1 else 0 else 0
   let ψ : MvPolynomial (ResultantIncVar hn d) K →ₐ[K] MvPolynomial (Fin (n - 1)) K :=
     aeval (Sum.elim X (C ∘ f))
-  have hψ_formula : ∀ r : Fin (n - 1), ψ (chartCornerFormula hn d K ⟨r.1, by omega⟩) = X r := by
+  have hψ_formula : ∀ r : Fin (n - 1), ψ (chartCornerFormula hn d K ⟨r.val, by omega⟩) = X r := by
     intro r; dsimp only [ψ, chartCornerFormula]; rw [map_neg, map_sum]
-    let β₀ : {m : HomogMonomial n (d ⟨r.1, by omega⟩) //
-        m ≠ cornerMonomial hn d ⟨r.1, by omega⟩} := ⟨⟨μ r, hμ_deg r⟩, hμ_ne_corner r⟩
+    let β₀ : {m : HomogMonomial n (d ⟨r.val, by omega⟩) //
+        m ≠ cornerMonomial hn d ⟨r.val, by omega⟩} := ⟨⟨μ r, hμ_deg r⟩, hμ_ne_corner r⟩
     rw [Finset.sum_eq_single β₀]
     · rw [map_mul, aeval_X, Sum.elim_inr, Function.comp_apply]
-      have hf₀ : f ⟨⟨⟨r.1, by omega⟩, β₀.1⟩, β₀.2⟩ = -1 := by simp [f, β₀, r.2]
+      have hf₀ : f ⟨⟨⟨r.val, by omega⟩, β₀.val⟩, β₀.property⟩ = -1 := by simp [f, β₀, r.isLt]
       rw [hf₀, map_neg, map_one, map_prod]
       have hprod : (∏ j : Fin (n - 1), aeval (Sum.elim X (C ∘ f))
           ((X (Sum.inl j) : MvPolynomial (ResultantIncVar hn d) K) ^
-            (β₀.1.1 ⟨j.1, by omega⟩))) = X r := by
+            (β₀.val.val ⟨j.val, by omega⟩))) = X r := by
         rw [Finset.prod_eq_single r]
         · dsimp only [β₀]; rw [hμ_apply_self r, pow_one, aeval_X, Sum.elim_inl]
         · intro j _ hjr; dsimp only [β₀]; rw [hμ_apply_other hjr, pow_zero, map_one]
@@ -861,12 +869,12 @@ private lemma det_jacobian_chartCornerFormula_ne_zero {n : ℕ} (hn : 1 ≤ n) {
       rw [hprod, neg_one_mul, neg_neg]
     · intro β _ hne
       rw [map_mul, aeval_X, Sum.elim_inr, Function.comp_apply]
-      have hne_μ : β.1.1 ≠ μ r := fun h ↦ hne (Subtype.ext (Subtype.ext h))
-      have hf0 : f ⟨⟨⟨r.1, by omega⟩, β.1⟩, β.2⟩ = 0 := by simp [f, r.2, hne_μ]
+      have hne_μ : β.val.val ≠ μ r := fun h ↦ hne (Subtype.ext (Subtype.ext h))
+      have hf0 : f ⟨⟨⟨r.val, by omega⟩, β.val⟩, β.property⟩ = 0 := by simp [f, r.isLt, hne_μ]
       rw [hf0, map_zero, zero_mul]
     · exact fun habs ↦ absurd (Finset.mem_univ β₀) habs
   let J := Matrix.of fun r j : Fin (n - 1) ↦
-    pderiv (Sum.inl j) (chartCornerFormula hn d K ⟨r.1, by omega⟩)
+    pderiv (Sum.inl j) (chartCornerFormula hn d K ⟨r.val, by omega⟩)
   have hmapJ : ψ.toRingHom.mapMatrix J = 1 := by
     ext r j; simp only [RingHom.mapMatrix_apply, Matrix.map_apply, AlgHom.toRingHom_eq_coe,
       RingHom.coe_coe, J, Matrix.of_apply, Matrix.one_apply]
@@ -941,7 +949,7 @@ theorem resultantBaseIncHom_injective {n : ℕ} (hn : 1 ≤ n) {d : Fin n → �
     have hlin : ∀ j : Fin (n - 1), ∑ r : Fin (n - 1),
         resultantBaseIncHom hn d K (pderiv (headCornerBaseVar hn d r) H) *
           (Matrix.of fun r j : Fin (n - 1) ↦
-            pderiv (Sum.inl j) (chartCornerFormula hn d K ⟨r.1, by omega⟩)) r j = 0 := fun j ↦ by
+            pderiv (Sum.inl j) (chartCornerFormula hn d K ⟨r.val, by omega⟩)) r j = 0 := fun j ↦ by
       have h0 : pderiv (Sum.inl j) (resultantBaseIncHom hn d K H) = 0 := by rw [hH_zero, map_zero]
       rwa [pderiv_inl_resultantBaseIncHom] at h0
     have hpderiv_zero : ∀ r : Fin (n - 1), pderiv (headCornerBaseVar hn d r) H = 0 := fun r ↦ by
@@ -950,7 +958,7 @@ theorem resultantBaseIncHom_injective {n : ℕ} (hn : 1 ≤ n) {d : Fin n → �
       by_contra hne
       exact Nat.find_min hex (hH_deg ▸ totalDegree_pderiv_lt hne) ⟨_, hne, hu0, rfl⟩
     let ρ : MvPolynomial (ResultantIncVar hn d) K →ₐ[K] MvPolynomial (ResultantBaseVar hn d) K :=
-      aeval (Sum.elim (fun _ ↦ 0) (fun w ↦ X ⟨w.1, offCorner_ne_lastCornerVar w⟩))
+      aeval (Sum.elim (fun _ ↦ 0) (fun w ↦ X ⟨w.val, offCorner_ne_lastCornerVar w⟩))
     have hρH : ρ (resultantBaseIncHom hn d K H) = H := by
       conv_rhs => rw [H.as_sum]
       conv_lhs => rw [H.as_sum, map_sum, map_sum]
@@ -962,7 +970,7 @@ theorem resultantBaseIncHom_injective {n : ℕ} (hn : 1 ≤ n) {d : Fin n → �
       refine Finset.prod_congr rfl fun v hv ↦ ?_
       rw [map_pow, map_pow]; congr 1
       have hsv : s v ≠ 0 := Finsupp.mem_support_iff.mp hv
-      have hv_off : v.1.2 ≠ cornerMonomial hn d v.1.1 := fun hcorner ↦ by
+      have hv_off : v.val.2 ≠ cornerMonomial hn d v.val.1 := fun hcorner ↦ by
         obtain ⟨r, rfl⟩ := exists_headCornerBaseVar_of_eq_cornerMonomial hn d hcorner
         exact hsv (apply_eq_zero_of_pderiv_eq_zero (hpderiv_zero r) hs)
       rw [resultantBaseIncHom_X, resultantIncHom_X_of_ne hn d K hv_off]; simp [ρ]
@@ -1022,50 +1030,52 @@ private lemma det_macaulayMatrix_lastLinear_ne_zero {n : ℕ} (hn : 1 ≤ n) {d'
     (macaulayMatrix hd' Gsp).det ≠ 0 := by
   let Msp := macaulayMatrix hd' Gsp
   have htri : ∀ α γ : HomogMonomial n (macaulayCritDeg d'),
-      α ≠ γ → γ.1 (lastIdx hn) ≥ α.1 (lastIdx hn) → Msp α γ = 0 := fun α γ hαγ hw ↦ by
+      α ≠ γ → γ.val (lastIdx hn) ≥ α.val (lastIdx hn) → Msp α γ = 0 := fun α γ hαγ hw ↦ by
     dsimp only [Msp]; rw [macaulayMatrix_apply]
-    set i := macaulayPivot hd' α; set δ := α.1 - Finsupp.single i (d' i)
-    have hδ_add : δ + Finsupp.single i (d' i) = α.1 :=
+    set i := macaulayPivot hd' α; set δ := α.val - Finsupp.single i (d' i)
+    have hδ_add : δ + Finsupp.single i (d' i) = α.val :=
       tsub_add_cancel_of_le (single_pivot_le hd' α)
     split_ifs with hle
     · by_cases hi : i = lastIdx hn
-      · rw [hi, hGsp_last, coeff_sub, coeff_monomial, coeff_monomial]
-        have hne1 : γ.1 - δ ≠ Finsupp.single (lastIdx hn) 1 := fun heq ↦ hαγ (Subtype.ext (by
-          calc α.1 = δ + Finsupp.single (lastIdx hn) 1 := by rw [← hd'last, ← hi, hδ_add]
-            _ = δ + (γ.1 - δ) := by rw [heq]
-            _ = γ.1 := add_tsub_cancel_of_le hle))
-        have hne2 : γ.1 - δ ≠ Finsupp.single jFin 1 := fun heq ↦ by
-          have hγ_eq : γ.1 = δ + Finsupp.single jFin 1 := by
+      · rw [hi, hGsp_last, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial,
+          coeff_monomial]
+        have hne1 : γ.val - δ ≠ Finsupp.single (lastIdx hn) 1 := fun heq ↦ hαγ (Subtype.ext (by
+          calc α.val = δ + Finsupp.single (lastIdx hn) 1 := by rw [← hd'last, ← hi, hδ_add]
+            _ = δ + (γ.val - δ) := by rw [heq]
+            _ = γ.val := add_tsub_cancel_of_le hle))
+        have hne2 : γ.val - δ ≠ Finsupp.single jFin 1 := fun heq ↦ by
+          have hγ_eq : γ.val = δ + Finsupp.single jFin 1 := by
             rw [← heq, add_tsub_cancel_of_le hle]
-          have hlast_α : 1 ≤ α.1 (lastIdx hn) := by
+          have hlast_α : 1 ≤ α.val (lastIdx hn) := by
             have h1 := le_apply_macaulayPivot hd' α
             rwa [show macaulayPivot hd' α = lastIdx hn from hi, hd'last] at h1
-          have hlast_δ : δ (lastIdx hn) = α.1 (lastIdx hn) - 1 := by simp [δ, hi, hd'last]
-          have hlast_γ : γ.1 (lastIdx hn) = α.1 (lastIdx hn) - 1 := by
-            rw [hγ_eq, Finsupp.add_apply, hlast_δ, Finsupp.single_eq_of_ne' hj_ne_last, add_zero]
+          have hlast_δ : δ (lastIdx hn) = α.val (lastIdx hn) - 1 := by simp [δ, hi, hd'last]
+          have hlast_γ : γ.val (lastIdx hn) = α.val (lastIdx hn) - 1 := by
+            rw [hγ_eq, add_apply, hlast_δ, Finsupp.single_eq_of_ne' hj_ne_last, add_zero]
           omega
-        simp [hne1.symm, hne2.symm]
+        simp [hne1, hne2]
       · rw [hGsp_ne i hi, coeff_monomial, ite_eq_right_iff]; intro heq; exfalso
         refine hαγ (Subtype.ext ?_)
-        calc α.1 = δ + Finsupp.single i (d' i) := hδ_add.symm
-          _ = δ + (γ.1 - δ) := by rw [heq]
-          _ = γ.1 := add_tsub_cancel_of_le hle
+        calc α.val = δ + Finsupp.single i (d' i) := hδ_add.symm
+          _ = δ + (γ.val - δ) := by rw [heq]
+          _ = γ.val := add_tsub_cancel_of_le hle
     · rfl
   have hdiag_ne : ∀ α : HomogMonomial n (macaulayCritDeg d'), Msp α α ≠ 0 := fun α ↦ by
     dsimp only [Msp]; rw [macaulayMatrix_apply]
-    set i := macaulayPivot hd' α; set δ := α.1 - Finsupp.single i (d' i)
-    have hδ_add : δ + Finsupp.single i (d' i) = α.1 :=
+    set i := macaulayPivot hd' α; set δ := α.val - Finsupp.single i (d' i)
+    have hδ_add : δ + Finsupp.single i (d' i) = α.val :=
       tsub_add_cancel_of_le (single_pivot_le hd' α)
-    have hle : δ ≤ α.1 := tsub_le_self
-    have hsub : α.1 - δ = Finsupp.single i (d' i) := by rw [← hδ_add]; ext k; simp
+    have hle : δ ≤ α.val := tsub_le_self
+    have hsub : α.val - δ = Finsupp.single i (d' i) := by rw [← hδ_add]; ext k; simp
     rw [ite_eq_left hle, hsub]
     by_cases hi : i = lastIdx hn
-    · rw [hi, hd'last, hGsp_last, coeff_sub, coeff_monomial, coeff_monomial]
+    · rw [hi, hd'last, hGsp_last, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial,
+        coeff_monomial]
       have hne_s : Finsupp.single jFin 1 ≠ Finsupp.single (lastIdx hn) 1 :=
         fun h ↦ hj_ne_last (Finsupp.single_left_injective one_ne_zero h)
-      simp [hne_s, Polynomial.X_ne_zero]
+      simp [hne_s.symm, Polynomial.X_ne_zero]
     · rw [hGsp_ne i hi, coeff_monomial, ite_eq_left rfl]; exact one_ne_zero
-  rw [det_eq_prod_diag_of_weight Msp (fun α ↦ α.1 (lastIdx hn)) htri]
+  rw [det_eq_prod_diag_of_weight Msp (fun α ↦ α.val (lastIdx hn)) htri]
   exact Finset.prod_ne_zero_iff.mpr fun α _ ↦ hdiag_ne α
 
 /-- Every affine chart coordinate `X (Sum.inl j)` (`j : Fin (n - 1)`) is a root of a nonzero
@@ -1078,11 +1088,11 @@ theorem exists_poly_root_resultantIncVar {n : ℕ} (hn : 1 ≤ n) {d : Fin n →
   let B := MvPolynomial (ResultantBaseVar hn d) K
   let d' : Fin n → ℕ := fun i ↦ if i = lastIdx hn then 1 else d i
   have hd' : ∀ i : Fin n, 1 ≤ d' i := fun i ↦ by dsimp only [d']; split_ifs; exacts [le_rfl, hd i]
-  let jFin : Fin n := ⟨j.1, by omega⟩
+  let jFin : Fin n := ⟨j.val, by omega⟩
   have hj_ne_last : jFin ≠ lastIdx hn := Fin.ne_of_val_ne (by dsimp [jFin, lastIdx]; omega)
   let Gbase (i : Fin n) (hi : i ≠ lastIdx hn) : MvPolynomial (Fin n) B :=
     ∑ β : HomogMonomial n (d i),
-      C (X ⟨⟨i, β⟩, fun h ↦ hi (congrArg Sigma.fst h)⟩) * monomial β.1 1
+      C (X ⟨⟨i, β⟩, fun h ↦ hi (congrArg Sigma.fst h)⟩) * monomial β.val 1
   let G : Fin n → MvPolynomial (Fin n) (Polynomial B) := fun i ↦
     if hi : i = lastIdx hn then X jFin - C Polynomial.X * X (lastIdx hn)
     else MvPolynomial.map Polynomial.C (Gbase i hi)
@@ -1091,13 +1101,13 @@ theorem exists_poly_root_resultantIncVar {n : ℕ} (hn : 1 ≤ n) {d : Fin n →
     · exact (isHomogeneous_X (Polynomial B) jFin).sub
         (isHomogeneous_C_mul_X Polynomial.X (lastIdx hn))
     · refine IsHomogeneous.map (IsHomogeneous.sum _ _ _ fun β _ ↦ ?_) Polynomial.C
-      rw [C_mul_monomial, mul_one]; exact isHomogeneous_monomial _ β.2
+      rw [C_mul_monomial, mul_one]; exact isHomogeneous_monomial _ β.property
   let P : Polynomial B := (macaulayMatrix hd' G).det
   refine ⟨P, ?_, ?_⟩
   · let spB : B →ₐ[K] K :=
-      aeval fun v ↦ if v.1.2.1 = Finsupp.single v.1.1 (d v.1.1) then 1 else 0
+      aeval fun v ↦ if v.val.2.val = Finsupp.single v.val.1 (d v.val.1) then 1 else 0
     have hspB_X : ∀ v : ResultantBaseVar hn d, spB (X v) =
-        if v.1.2.1 = Finsupp.single v.1.1 (d v.1.1) then 1 else 0 := aeval_X _
+        if v.val.2.val = Finsupp.single v.val.1 (d v.val.1) then 1 else 0 := aeval_X _
     let spPoly : Polynomial B →+* Polynomial K := Polynomial.mapRingHom spB.toRingHom
     intro hP0
     have hsp0 : (macaulayMatrix hd' (fun i ↦ MvPolynomial.map spPoly (G i))).det = 0 := by
@@ -1111,7 +1121,7 @@ theorem exists_poly_root_resultantIncVar {n : ℕ} (hn : 1 ≤ n) {d : Fin n →
       rw [Finset.sum_eq_single β₀]
       · rw [C_mul_monomial, mul_one, map_monomial]; congr 1; simp [spPoly, hspB_X, β₀]
       · intro β _ hβ
-        have hne_s : β.1 ≠ Finsupp.single i (d i) := fun h ↦ hβ (Subtype.ext h)
+        have hne_s : β.val ≠ Finsupp.single i (d i) := fun h ↦ hβ (Subtype.ext h)
         rw [C_mul_monomial, mul_one, map_monomial]
         have hc0 : (spPoly.comp Polynomial.C)
             (X ⟨⟨i, β⟩, fun h ↦ hi (congrArg Sigma.fst h)⟩) = 0 := by
@@ -1130,7 +1140,7 @@ theorem exists_poly_root_resultantIncVar {n : ℕ} (hn : 1 ≤ n) {d : Fin n →
       · have hmap : MvPolynomial.map ev (X jFin - C Polynomial.X * X (lastIdx hn)) =
             X jFin - C (X (Sum.inl j)) * X (lastIdx hn) := by simp [ev]
         rw [hmap, map_sub, map_mul, eval_X, eval_C, eval_X,
-          chartVec_of_lt hn d K j.2, chartVec_lastIdx, mul_one, sub_self]
+          chartVec_of_lt hn d K j.isLt, chartVec_lastIdx, mul_one, sub_self]
       · rw [MvPolynomial.map_map]
         have hcomp : ev.comp Polynomial.C = (resultantBaseIncHom hn d K).toRingHom := by
           ext p <;> simp [ev]
@@ -1214,7 +1224,7 @@ theorem finite_fractionRing_resultantIncVar {n : ℕ} (hn : 1 ≤ n) {d : Fin n 
       rcases v with j | w
       · exact IntermediateField.subset_adjoin E (Set.range z) ⟨j, rfl⟩
       · have hw : algebraMap I L (X (Sum.inr w)) =
-            algebraMap E L (algebraMap B E (X ⟨w.1, offCorner_ne_lastCornerVar w⟩)) := by
+            algebraMap E L (algebraMap B E (X ⟨w.val, offCorner_ne_lastCornerVar w⟩)) := by
           rw [halg, resultantBaseIncFracHom_algebraMap, resultantBaseIncHom_X,
             resultantIncHom_X_offCorner]
         rw [hw]; exact F.algebraMap_mem _
@@ -1232,12 +1242,12 @@ section SylvesterWitness
 
 private lemma finTwo_single_add_zero (a b : ℕ) :
     (Finsupp.single (0 : Fin 2) a + Finsupp.single (1 : Fin 2) b) 0 = a := by
-  rw [Finsupp.add_apply, Finsupp.single_eq_same,
+  rw [add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero]
 
 private lemma finTwo_single_add_one (a b : ℕ) :
     (Finsupp.single (0 : Fin 2) a + Finsupp.single (1 : Fin 2) b) 1 = b := by
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
+  rw [add_apply, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
     Finsupp.single_eq_same, zero_add]
 
 private lemma finTwo_ext {m₁ m₂ : Fin 2 →₀ ℕ} (h0 : m₁ 0 = m₂ 0) (h1 : m₁ 1 = m₂ 1) : m₁ = m₂ := by
@@ -1250,17 +1260,17 @@ private lemma finTwo_le_iff {m₁ m₂ : Fin 2 →₀ ℕ} : m₁ ≤ m₂ ↔ m
 private noncomputable def homogMonomialFinTwoEquiv (D : ℕ) :
     Fin (D + 1) ≃ HomogMonomial 2 D where
   toFun r :=
-    ⟨Finsupp.single 0 (D - r.1) + Finsupp.single 1 r.1, by
-      have hr : r.1 ≤ D := Nat.lt_succ_iff.mp r.2
+    ⟨Finsupp.single 0 (D - r.val) + Finsupp.single 1 r.val, by
+      have hr : r.val ≤ D := Nat.lt_succ_iff.mp r.isLt
       simp only [map_add, Finsupp.degree_single]; omega⟩
-  invFun α := ⟨α.1 1, Nat.lt_succ_of_le (α.apply_le 1)⟩
-  left_inv r := Fin.ext (finTwo_single_add_one (D - r.1) r.1)
+  invFun α := ⟨α.val 1, Nat.lt_succ_of_le (α.apply_le 1)⟩
+  left_inv r := Fin.ext (finTwo_single_add_one (D - r.val) r.val)
   right_inv α := by
     dsimp only
-    have hsum : α.1 0 + α.1 1 = D := by simpa [Fin.sum_univ_two] using α.sum_apply
+    have hsum : α.val 0 + α.val 1 = D := by simpa [Fin.sum_univ_two] using α.sum_apply
     exact Subtype.ext (finTwo_ext
       (by rw [finTwo_single_add_zero]; omega)
-      (finTwo_single_add_one (D - α.1 1) (α.1 1)))
+      (finTwo_single_add_one (D - α.val 1) (α.val 1)))
 
 /-- For two binary homogeneous forms $F_0, F_1 \in R[X_0, X_1]$ of degrees $d_0, d_1 \ge 1$ with
 dehomogenizations $f(T) = F_0(1, T)$ and $g(T) = F_1(1, T)$, the determinant of
@@ -1311,53 +1321,53 @@ theorem det_macaulayMatrix_fin_two_eq_resultant {d : Fin 2 → ℕ} (hd : ∀ i,
   rw [← Matrix.det_submatrix_equiv_self e]
   conv_rhs => rw [Polynomial.resultant, ← Matrix.det_transpose]
   congr 1; ext r s
-  have he0 : ∀ t : Fin (d 1 + d 0), (e t).1 0 = D - t.1 := fun t ↦
-    finTwo_single_add_zero (D - t.1) t.1
-  have he1 : ∀ t : Fin (d 1 + d 0), (e t).1 1 = t.1 := fun t ↦
-    finTwo_single_add_one (D - t.1) t.1
-  have hs_lt : s.1 < d 1 + d 0 := s.2
+  have he0 : ∀ t : Fin (d 1 + d 0), (e t).val 0 = D - t.val := fun t ↦
+    finTwo_single_add_zero (D - t.val) t.val
+  have he1 : ∀ t : Fin (d 1 + d 0), (e t).val 1 = t.val := fun t ↦
+    finTwo_single_add_one (D - t.val) t.val
+  have hs_lt : s.val < d 1 + d 0 := s.isLt
   rw [Matrix.submatrix_apply, Matrix.transpose_apply, macaulayMatrix_apply]
   induction r using Fin.addCases with
   | left r₁ =>
-    have hr₁_lt : r₁.1 < d 1 := r₁.2
+    have hr₁_lt : r₁.val < d 1 := r₁.isLt
     have hpiv : macaulayPivot hd (e (Fin.castAdd (d 0) r₁)) = 0 :=
       (macaulayPivot_eq_iff hd _ 0).mpr
         ⟨by rw [he0, Fin.val_castAdd]; omega, fun j hj ↦ absurd hj (Fin.not_lt_zero j)⟩
     rw [hpiv, Polynomial.sylvester, Matrix.of_apply, Fin.addCases_left]
-    set δ := (e (Fin.castAdd (d 0) r₁)).1 - Finsupp.single 0 (d 0)
-    have hδ0 : δ 0 = D - r₁.1 - d 0 := by
+    set δ := (e (Fin.castAdd (d 0) r₁)).val - Finsupp.single 0 (d 0)
+    have hδ0 : δ 0 = D - r₁.val - d 0 := by
       rw [Finsupp.tsub_apply, he0, Fin.val_castAdd, Finsupp.single_eq_same]
-    have hδ1 : δ 1 = r₁.1 := by
+    have hδ1 : δ 1 = r₁.val := by
       rw [Finsupp.tsub_apply, he1, Fin.val_castAdd,
         Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), tsub_zero]
-    have hle_iff : δ ≤ (e s).1 ↔ (s : ℕ) ∈ Set.Icc (r₁ : ℕ) (r₁ + d 0) := by
+    have hle_iff : δ ≤ (e s).val ↔ (s : ℕ) ∈ Set.Icc (r₁ : ℕ) (r₁ + d 0) := by
       rw [finTwo_le_iff, hδ0, hδ1, he0, he1, Set.mem_Icc]; omega
     by_cases hmem : (s : ℕ) ∈ Set.Icc (r₁ : ℕ) (r₁ + d 0)
     · rw [ite_eq_left (hle_iff.mpr hmem), ite_eq_left hmem]
       rcases hmem with ⟨hL, hR⟩
-      rw [hcoeff_dehom 0 (s.1 - r₁.1) (by omega)]
+      rw [hcoeff_dehom 0 (s.val - r₁.val) (by omega)]
       exact congrArg (F 0).coeff (finTwo_ext
         (by rw [Finsupp.tsub_apply, he0, hδ0, finTwo_single_add_zero]; omega)
         (by rw [Finsupp.tsub_apply, he1, hδ1, finTwo_single_add_one]))
     · rw [ite_eq_right (mt hle_iff.mp hmem), ite_eq_right hmem]
   | right r₀ =>
-    have hr₀_lt : r₀.1 < d 0 := r₀.2
+    have hr₀_lt : r₀.val < d 0 := r₀.isLt
     have hpiv : macaulayPivot hd (e (Fin.natAdd (d 1) r₀)) = 1 :=
       (macaulayPivot_eq_iff hd _ 1).mpr ⟨by rw [he1, Fin.val_natAdd]; omega, fun j hj ↦ by
         have hj0 : j = 0 := Fin.ext (by omega); subst hj0; rw [he0, Fin.val_natAdd]; omega⟩
     rw [hpiv, Polynomial.sylvester, Matrix.of_apply, Fin.addCases_right]
-    set δ := (e (Fin.natAdd (d 1) r₀)).1 - Finsupp.single 1 (d 1)
-    have hδ0 : δ 0 = D - (d 1 + r₀.1) := by
+    set δ := (e (Fin.natAdd (d 1) r₀)).val - Finsupp.single 1 (d 1)
+    have hδ0 : δ 0 = D - (d 1 + r₀.val) := by
       rw [Finsupp.tsub_apply, he0, Fin.val_natAdd,
         Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), tsub_zero]
-    have hδ1 : δ 1 = r₀.1 := by
+    have hδ1 : δ 1 = r₀.val := by
       rw [Finsupp.tsub_apply, he1, Fin.val_natAdd, Finsupp.single_eq_same]; omega
-    have hle_iff : δ ≤ (e s).1 ↔ (s : ℕ) ∈ Set.Icc (r₀ : ℕ) (r₀ + d 1) := by
+    have hle_iff : δ ≤ (e s).val ↔ (s : ℕ) ∈ Set.Icc (r₀ : ℕ) (r₀ + d 1) := by
       rw [finTwo_le_iff, hδ0, hδ1, he0, he1, Set.mem_Icc]; omega
     by_cases hmem : (s : ℕ) ∈ Set.Icc (r₀ : ℕ) (r₀ + d 1)
     · rw [ite_eq_left (hle_iff.mpr hmem), ite_eq_left hmem]
       rcases hmem with ⟨hL, hR⟩
-      rw [hcoeff_dehom 1 (s.1 - r₀.1) (by omega)]
+      rw [hcoeff_dehom 1 (s.val - r₀.val) (by omega)]
       exact congrArg (F 1).coeff (finTwo_ext
         (by rw [Finsupp.tsub_apply, he0, hδ0, finTwo_single_add_zero]; omega)
         (by rw [Finsupp.tsub_apply, he1, hδ1, finTwo_single_add_one]))

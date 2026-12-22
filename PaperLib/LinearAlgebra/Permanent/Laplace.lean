@@ -4,40 +4,44 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CslibFrontier.Foundations.Data.Matrix.Permanent.Blocks
-public import CslibFrontier.Foundations.Data.Matrix.Permanent.Relay
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
+import TauCeti.LinearAlgebra.Matrix.Permanent.CharTwo
+import TauCeti.LinearAlgebra.Matrix.Permanent.Ryser
+
 /-!
 # Laplace Expansion and Low-Dimensional Permanent Identities
 
 This module develops row and column Laplace expansion formulas for `Matrix.permanent` over an
 arbitrary commutative semiring, row- and column-linearity (`updateRow` / `updateCol`) identities
-for the permanent, the `2 × 2` permanent formula, and the `3 × 3` symmetric zero-diagonal
-determinant and rank criterion together with non-vacuity and characteristic-two sharpness
-witnesses. The base identities `Matrix.permanent_succ_row`, `Matrix.permanent_succ_column_zero`,
-`Matrix.permanent_updateRow_add`, and `Matrix.permanent_updateCol_add` are re-exported from
-`CslibFrontier.Foundations.Data.Matrix.Permanent.Relay` and
-`CslibFrontier.Foundations.Data.Matrix.Permanent.Blocks`.
+and homomorphism compatibility for the permanent, the `2 × 2` permanent formula, and the `3 × 3`
+symmetric zero-diagonal determinant and rank criterion together with non-vacuity and
+characteristic-two sharpness witnesses.
 
 ## Main declarations
 
-* `Matrix.permanent_fin_succ_row_zero`, `Matrix.permanent_succ_row_last`: row Laplace expansion
-  for `Matrix.permanent` along row `0` and row `Fin.last n`.
-* `Matrix.permanent_succ_column_laplace`, `Matrix.permanent_succ_column_last`: column Laplace
-  expansion for `Matrix.permanent` along an arbitrary column `j` and column `Fin.last n`.
-* `Matrix.permanent_updateRow_zero`, `Matrix.permanent_updateCol_zero`,
+* `Matrix.permanent_succ_row`, `Matrix.permanent_fin_succ_row_zero`,
+  `Matrix.permanent_succ_row_last`: row Laplace expansion for `Matrix.permanent` along an arbitrary
+  row `s`, row `0`, and row `Fin.last n`.
+* `Matrix.permanent_succ_column_zero`, `Matrix.permanent_succ_column_laplace`,
+  `Matrix.permanent_succ_column_last`: column Laplace expansion for `Matrix.permanent` along
+  column `0`, an arbitrary column `j`, and column `Fin.last n`.
+* `Matrix.permanent_updateCol_add`, `Matrix.permanent_updateRow_add`,
+  `Matrix.permanent_updateRow_zero`, `Matrix.permanent_updateCol_zero`,
   `Matrix.permanent_updateRow_eq_sum_single`, `Matrix.permanent_updateCol_eq_sum_single`,
   `Matrix.permanent_updateRow_single_eq_sum_filter`, `Matrix.permanent_eq_sum_erase_row`,
-  `Matrix.permanent_eq_sum_erase_col`: zero annihilation and `Pi.single` / `Finset.univ.erase`
-  Laplace expansion of `Matrix.permanent` over arbitrary finite index types.
+  `Matrix.permanent_eq_sum_erase_col`: row/column additivity, zero annihilation, and `Pi.single` /
+  `Finset.univ.erase` Laplace expansion of `Matrix.permanent` over arbitrary finite index types.
 * `Matrix.permanent_updateRow_single`, `Matrix.permanent_updateRow_fin_succ`,
   `Matrix.permanent_updateCol_single`, `Matrix.permanent_updateCol_fin_succ`: single-entry and
   `Fin (n + 1)` row/column-replacement formulas for `Matrix.permanent`.
+* `RingHom.map_permanent`, `AlgHom.map_permanent`: compatibility of `Matrix.permanent` with ring
+  and algebra homomorphisms.
 * `Matrix.permanent_fin_two`: explicit `2 × 2` permanent formula
   `A 0 0 * A 1 1 + A 0 1 * A 1 0`.
 * `Matrix.det_fin_three_of_isSymm_diag_zero`, `Matrix.det_ne_zero_of_isSymm_diag_zero_fin_three`,
@@ -47,6 +51,11 @@ witnesses. The base identities `Matrix.permanent_succ_row`, `Matrix.permanent_su
 * `Matrix.zmod_three_symm_diag_zero_rank_three`,
   `Matrix.zmod_two_symm_diag_zero_det_zero_rank_lt_three`: non-vacuity witness over `ZMod 3` and
   characteristic-two sharpness witness over `ZMod 2`.
+
+## References
+
+* Zach Hunter, Matthew Kwan, Lisa Sauermann, *Permanents of random matrices over finite fields*,
+  arXiv:2603.15856 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,6 +73,13 @@ private lemma permanent_eq_sum_row {n : Type*} [DecidableEq n] [Fintype n] (A : 
   rw [← permanent_transpose, permanent]
   rfl
 
+/-- Laplace expansion of `Matrix.permanent` along an arbitrary row `s`. -/
+theorem permanent_succ_row {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (s : Fin (n + 1)) :
+    A.permanent = ∑ j : Fin (n + 1), A s j * (A.submatrix s.succAbove j.succAbove).permanent := by
+  rw [← permanent_transpose, permanent_succ_column _ s]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [transpose_apply, ← permanent_transpose, transpose_submatrix, transpose_transpose]
+
 /-- Laplace expansion of `Matrix.permanent` along row `0`. -/
 theorem permanent_fin_succ_row_zero {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     A.permanent = ∑ j : Fin (n + 1), A 0 j * (A.submatrix Fin.succ j.succAbove).permanent := by
@@ -75,15 +91,18 @@ theorem permanent_succ_row_last {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)
       ∑ j : Fin (n + 1), A (Fin.last n) j * (A.submatrix Fin.castSucc j.succAbove).permanent := by
   simpa [Fin.succAbove_last] using permanent_succ_row A (Fin.last n)
 
+/-- Laplace expansion of `Matrix.permanent` along column `0`. -/
+theorem permanent_succ_column_zero {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
+    A.permanent = ∑ i : Fin (n + 1), A i 0 * (A.submatrix i.succAbove Fin.succ).permanent := by
+  simpa [Fin.succAbove_zero] using permanent_succ_column A 0
+
 /-- Laplace expansion of `Matrix.permanent` along column `j` for an `(n + 1) × (n + 1)` matrix
 over any commutative semiring. -/
 theorem permanent_succ_column_laplace {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
     (j : Fin (n + 1)) :
     A.permanent =
-      ∑ i : Fin (n + 1), A i j * (A.submatrix i.succAbove j.succAbove).permanent := by
-  rw [← permanent_transpose, permanent_succ_row _ j]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [transpose_apply, ← permanent_transpose, transpose_submatrix, transpose_transpose]
+      ∑ i : Fin (n + 1), A i j * (A.submatrix i.succAbove j.succAbove).permanent :=
+  permanent_succ_column A j
 
 /-- Laplace expansion of `Matrix.permanent` along the last column `Fin.last n`. -/
 theorem permanent_succ_column_last {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
@@ -98,6 +117,26 @@ end Laplace
 section UpdateLinearity
 
 variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
+
+/-- Multilinearity of `Matrix.permanent` in a column. -/
+@[simp]
+theorem permanent_updateCol_add (M : Matrix ι ι R) (j : ι) (u v : ι → R) :
+    (M.updateCol j (u + v)).permanent =
+      (M.updateCol j u).permanent + (M.updateCol j v).permanent := by
+  simp only [permanent, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), updateCol_self,
+    Pi.add_apply, add_mul, Finset.sum_add_distrib]
+  congr 1 <;>
+    refine Finset.sum_congr rfl fun p _ ↦
+      congrArg (_ * ·) (Finset.prod_congr rfl fun i hi ↦ ?_) <;>
+    simp only [ne_eq, Finset.ne_of_mem_erase hi, not_false_eq_true, updateCol_ne]
+
+/-- Multilinearity of `Matrix.permanent` in a row. -/
+@[simp]
+theorem permanent_updateRow_add (M : Matrix ι ι R) (i : ι) (u v : ι → R) :
+    (M.updateRow i (u + v)).permanent =
+      (M.updateRow i u).permanent + (M.updateRow i v).permanent := by
+  rw [← permanent_transpose, ← updateCol_transpose, permanent_updateCol_add,
+    updateCol_transpose, updateCol_transpose, permanent_transpose, permanent_transpose]
 
 /-- Replacing row `i` with `0` annihilates `Matrix.permanent`. -/
 @[simp]
@@ -262,6 +301,25 @@ theorem permanent_updateCol_single {n : ℕ} (M : Matrix (Fin (n + 1)) (Fin (n +
     ← permanent_transpose, transpose_submatrix, transpose_transpose]
 
 end UpdateLinearity
+
+section Hom
+
+/-- Applying a ring homomorphism to the permanent of a matrix is the permanent of the mapped
+matrix. -/
+theorem _root_.RingHom.map_permanent {m : Type*} [Fintype m] [DecidableEq m]
+    {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) (M : Matrix m m R) :
+    f M.permanent = (M.map f).permanent := by
+  simp [permanent, map_sum, map_prod]
+
+/-- Applying an algebra homomorphism to the permanent of a matrix is the permanent of the mapped
+matrix. -/
+theorem _root_.AlgHom.map_permanent {m : Type*} [Fintype m] [DecidableEq m]
+    {R₀ A B : Type*} [CommSemiring R₀] [CommSemiring A] [CommSemiring B]
+    [Algebra R₀ A] [Algebra R₀ B] (f : A →ₐ[R₀] B) (M : Matrix m m A) :
+    f M.permanent = (M.map f).permanent :=
+  f.toRingHom.map_permanent M
+
+end Hom
 
 /-! ### 3. Low-dimensional identities and `3 × 3` symmetric zero-diagonal criterion -/
 

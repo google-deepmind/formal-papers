@@ -32,6 +32,12 @@ function inclusions, and positive/negative witnesses.
 - `ConfinedH1.toW1pL`, `ConfinedH1.toLpL`, `ConfinedH1.ofTestFunction`,
   `ConfinedH1.ofTestFunctionₗ`, `ConfinedH1.instNontrivial`,
   `TauCeti.exists_not_memConfinedH1_real`.
+
+## References
+
+* Yavdat Il'yasov, Juntao Sun, Nur Valeev, Shuai Yao, *Uniqueness of Ground State Solutions for
+  a Defocusing Hartree Equation via Inverse Optimal Problems*, arXiv:2601.14591 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,7 +295,7 @@ theorem memConfinedH1_iff_memLp_sqrt {V : E → ℝ} (hV : ∀ᵐ x ∂μ, 0 ≤
 
 private theorem w1p_value_zero_ae :
     (W1p.value (0 : W1p μ ⊤ 2) : E → ℝ) =ᵐ[μ] fun _ ↦ (0 : ℝ) := by
-  have h0 : W1p.value (0 : W1p μ ⊤ 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have h0 : W1p.value (0 : W1p μ ⊤ 2) = 0 := map_zero _
   exact (ae_of_restrict_top (Lp.coeFn_zero ℝ 2 (μ.restrict ((⊤ : Opens E) : Set E)))).mono
     fun _ hx ↦ by rw [h0, hx]; rfl
 
@@ -361,13 +367,13 @@ def confinedH1JetSubmodule (μ : Measure E) [μ.IsAddHaarMeasure] (V : E → ℝ
     Submodule ℝ (WithLp 2 (Lp E 2 (μ.restrict ((⊤ : Opens E) : Set E)) × Lp ℝ 2 μ)) where
   carrier := {p | ∃ u : W1p μ ⊤ 2, W1p.gradient u = WithLp.fst p ∧
     ((WithLp.snd p : Lp ℝ 2 μ) : E → ℝ) =ᵐ[μ] fun x ↦ √(V x) * W1p.value u x}
-  zero_mem' := ⟨0, by rw [← W1p.gradientL_apply, map_zero]; rfl, by
+  zero_mem' := ⟨0, by rw [map_zero]; rfl, by
     filter_upwards [Lp.coeFn_zero ℝ 2 μ, w1p_value_zero_ae (μ := μ)] with x h1 h2
     change ((0 : Lp ℝ 2 μ) : E → ℝ) x = _; rw [h1, h2, Pi.zero_apply, mul_zero]⟩
   add_mem' := by
     rintro p q ⟨u, hu1, hu2⟩ ⟨v, hv1, hv2⟩
     refine ⟨u + v, ?_, ?_⟩
-    · rw [← W1p.gradientL_apply, map_add, W1p.gradientL_apply, W1p.gradientL_apply, hu1, hv1]; rfl
+    · rw [map_add, hu1, hv1]; rfl
     · filter_upwards [Lp.coeFn_add (WithLp.snd p) (WithLp.snd q), hu2, hv2,
         ae_of_restrict_top (W1p.value_add_ae u v)] with x hadd hpu hqv huv
       change (WithLp.snd p + WithLp.snd q : Lp ℝ 2 μ) x = _
@@ -375,7 +381,7 @@ def confinedH1JetSubmodule (μ : Measure E) [μ.IsAddHaarMeasure] (V : E → ℝ
   smul_mem' := by
     rintro c p ⟨u, hu1, hu2⟩
     refine ⟨c • u, ?_, ?_⟩
-    · rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply, hu1]; rfl
+    · rw [map_smul, hu1]; rfl
     · filter_upwards [Lp.coeFn_smul c (WithLp.snd p), hu2,
         ae_of_restrict_top (W1p.value_smul_ae c u)] with x hsm hpu hcu
       change (c • WithLp.snd p : Lp ℝ 2 μ) x = _
@@ -397,21 +403,21 @@ theorem mem_confinedH1JetSubmodule_iff {V : E → ℝ}
 namespace ConfinedH1
 
 /-- The weighted `L²` value component `x ↦ √(V x) * u(x)` of `u : ConfinedH1 μ V`. -/
-def weightedValue {V : E → ℝ} (u : ConfinedH1 μ V) : Lp ℝ 2 μ := WithLp.snd u.1
+def weightedValue {V : E → ℝ} (u : ConfinedH1 μ V) : Lp ℝ 2 μ := WithLp.snd u.val
 
 /-- Underlying `W^{1,2}(E)` representative of `u : ConfinedH1 μ V`. -/
 def toW1p {V : E → ℝ} (u : ConfinedH1 μ V) : W1p μ ⊤ 2 :=
-  (mem_confinedH1JetSubmodule_iff.1 u.2).choose
+  (mem_confinedH1JetSubmodule_iff.1 u.property).choose
 
 /-- `W1p.gradient (toW1p u)` coincides with the first coordinate of `u`. -/
 theorem gradient_toW1p {V : E → ℝ} (u : ConfinedH1 μ V) :
-    W1p.gradient (toW1p u) = WithLp.fst u.1 :=
-  (mem_confinedH1JetSubmodule_iff.1 u.2).choose_spec.1
+    W1p.gradient (toW1p u) = WithLp.fst u.val :=
+  (mem_confinedH1JetSubmodule_iff.1 u.property).choose_spec.1
 
 /-- Almost-everywhere formula `(weightedValue u) x = √(V x) * W1p.value (toW1p u) x`. -/
 theorem weightedValue_apply_ae {V : E → ℝ} (u : ConfinedH1 μ V) :
     (weightedValue u : E → ℝ) =ᵐ[μ] fun x ↦ √(V x) * W1p.value (toW1p u) x :=
-  (mem_confinedH1JetSubmodule_iff.1 u.2).choose_spec.2
+  (mem_confinedH1JetSubmodule_iff.1 u.property).choose_spec.2
 
 /-- Construct a `ConfinedH1 μ V` element from `w ∈ W^{1,2}(E)` with `MemConfinedH1 μ V w`. -/
 def ofW1p {V : E → ℝ} (w : W1p μ ⊤ 2) (hw : MemConfinedH1 μ V w) : ConfinedH1 μ V :=
@@ -421,9 +427,9 @@ def ofW1p {V : E → ℝ} (w : W1p μ ⊤ 2) (hw : MemConfinedH1 μ V w) : Confi
 /-- Squared norm decomposition `‖u‖² = ‖∇u‖² + ‖√V u‖²`. -/
 theorem norm_sq_eq_norm_gradient_sq_add_norm_weightedValue_sq {V : E → ℝ} (u : ConfinedH1 μ V) :
     ‖u‖ ^ 2 = ‖W1p.gradient (toW1p u)‖ ^ 2 + ‖weightedValue u‖ ^ 2 := by
-  change ‖u.1‖ ^ 2 = ‖W1p.gradient (toW1p u)‖ ^ 2 + ‖weightedValue u‖ ^ 2
+  change ‖u.val‖ ^ 2 = ‖W1p.gradient (toW1p u)‖ ^ 2 + ‖weightedValue u‖ ^ 2
   rw [gradient_toW1p, weightedValue]
-  exact WithLp.prod_norm_sq_eq_of_L2 u.1
+  exact WithLp.prod_norm_sq_eq_of_L2 u.val
 
 /-- Gradient norm bound `‖∇u‖_{L²} ≤ ‖u‖_{H_V}`. -/
 theorem norm_gradient_le {V : E → ℝ} (u : ConfinedH1 μ V) : ‖W1p.gradient (toW1p u)‖ ≤ ‖u‖ := by
@@ -476,7 +482,7 @@ omit [FiniteDimensional ℝ E] hV in
 /-- Extensionality on `ConfinedH1 μ V` via the underlying `W^{1,2}(E)` element. -/
 theorem ext_toW1p {u v : ConfinedH1 μ V} (h : toW1p u = toW1p v) : u = v := by
   refine Subtype.ext ((WithLp.ext_iff _).2 (Prod.ext ?_ (Lp.ext ?_)))
-  · change WithLp.fst u.1 = WithLp.fst v.1; rw [← gradient_toW1p u, ← gradient_toW1p v, h]
+  · change WithLp.fst u.val = WithLp.fst v.val; rw [← gradient_toW1p u, ← gradient_toW1p v, h]
   · filter_upwards [weightedValue_apply_ae u, weightedValue_apply_ae v] with x hu hv
     change (weightedValue u : E → ℝ) x = (weightedValue v : E → ℝ) x; rw [hu, hv, h]
 
@@ -526,9 +532,9 @@ def equivSubmodule : ConfinedH1 μ V ≃ₗ[ℝ] confinedH1Submodule μ V where
   toFun u := ⟨toW1p u, toW1p_mem u⟩
   map_add' u v := Subtype.ext (toW1p_add u v)
   map_smul' c u := Subtype.ext (toW1p_smul c u)
-  invFun w := ofW1p w.1 w.2
+  invFun w := ofW1p w.val w.property
   left_inv u := ofW1p_toW1p u
-  right_inv w := Subtype.ext (toW1p_ofW1p w.1 w.2)
+  right_inv w := Subtype.ext (toW1p_ofW1p w.val w.property)
 
 omit [FiniteDimensional ℝ E] in
 /-- Explicit integral formula for the inner product on `ConfinedH1 μ V`:
@@ -628,16 +634,16 @@ theorem isClosed_confinedH1JetSubmodule :
       _ = ε := mul_div_cancel₀ ε hM_pos.ne'
   obtain ⟨u, hu_lim⟩ := cauchySeq_tendsto_of_complete hu_cauchy
   obtain ⟨ns, hns, hns1⟩ := (tendstoInMeasure_of_tendsto_Lp
-    ((W1p.valueL.continuous.tendsto u).comp hu_lim)).exists_seq_tendsto_ae
+    ((W1p.value.continuous.tendsto u).comp hu_lim)).exists_seq_tendsto_ae
   obtain ⟨ms, hms, hms2⟩ :=
     (tendstoInMeasure_of_tendsto_Lp (hwt_lim.comp hns.tendsto_atTop)).exists_seq_tendsto_ae
   refine ⟨u, tendsto_nhds_unique (by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto u).comp hu_lim) hgrad_lim, ?_⟩
+    simpa only [Function.comp_def] using
+      (W1p.gradient.continuous.tendsto u).comp hu_lim) hgrad_lim, ?_⟩
   have hns1' : ∀ᵐ x ∂μ, Tendsto (fun i ↦ W1p.value (toW1p (un (ns i))) x) atTop
       (𝓝 (W1p.value u x)) := by
     filter_upwards [ae_of_restrict_top hns1] with x hx
-    simpa only [Function.comp_apply, W1p.valueL_apply] using hx
+    simpa only [Function.comp_apply] using hx
   filter_upwards [hns1'.mono fun x hx ↦ hx.comp hms.tendsto_atTop, hms2,
     ae_all_iff.2 fun k ↦ weightedValue_apply_ae (un (ns (ms k)))] with x hx1 hx2 hxk
   exact tendsto_nhds_unique hx2 ((hx1.const_mul (√(V x))).congr fun k ↦ (hxk k).symm)
@@ -677,7 +683,7 @@ def toW1pL (μ : Measure E) [μ.IsAddHaarMeasure] (V : E → ℝ) {a₀ : ℝ}
 /-- The canonical continuous linear embedding `ConfinedH1 μ V →L[ℝ] Lp ℝ 2 μ`. -/
 def toLpL (μ : Measure E) [μ.IsAddHaarMeasure] (V : E → ℝ) {a₀ : ℝ}
     [IsConfiningPotential μ V a₀] : ConfinedH1 μ V →L[ℝ] Lp ℝ 2 μ :=
-  (lpTopₗᵢ μ 2).toContinuousLinearMap.comp (W1p.valueL.comp (toW1pL μ V))
+  (lpTopₗᵢ μ 2).toContinuousLinearMap.comp (W1p.value.comp (toW1pL μ V))
 
 section EmbeddingProps
 
@@ -699,20 +705,18 @@ theorem norm_toW1pL_le : ‖toW1pL μ V‖ ≤ max 1 (1 / √a₀) :=
 
 /-- Almost-everywhere identification of `ConfinedH1.toLpL μ V u` with `W1p.value (toW1p u)`. -/
 theorem toLpL_apply_ae (u : ConfinedH1 μ V) :
-    (toLpL μ V u : E → ℝ) =ᵐ[μ] (W1p.value (toW1p u) : E → ℝ) := by
-  change (lpTopₗᵢ μ 2 (W1p.valueL (toW1p u)) : E → ℝ) =ᵐ[μ] _
-  rw [W1p.valueL_apply]; exact coeFn_lpTopₗᵢ (W1p.value (toW1p u))
+    (toLpL μ V u : E → ℝ) =ᵐ[μ] (W1p.value (toW1p u) : E → ℝ) :=
+  coeFn_lpTopₗᵢ (W1p.value (toW1p u))
 
 /-- Norm identity `‖toLpL μ V u‖ = ‖W1p.value (toW1p u)‖`. -/
-theorem norm_toLpL_eq (u : ConfinedH1 μ V) : ‖toLpL μ V u‖ = ‖W1p.value (toW1p u)‖ := by
-  change ‖lpTopₗᵢ μ 2 (W1p.valueL (toW1p u))‖ = _
-  rw [W1p.valueL_apply]; exact (lpTopₗᵢ μ 2).norm_map (W1p.value (toW1p u))
+theorem norm_toLpL_eq (u : ConfinedH1 μ V) : ‖toLpL μ V u‖ = ‖W1p.value (toW1p u)‖ :=
+  (lpTopₗᵢ μ 2).norm_map (W1p.value (toW1p u))
 
 /-- The canonical embedding `ConfinedH1.toLpL` is injective. -/
 theorem toLpL_injective : Function.Injective (toLpL μ V) := fun u v h ↦ by
   have h' : lpTopₗᵢ μ 2 (W1p.value (toW1p u)) = lpTopₗᵢ μ 2 (W1p.value (toW1p v)) := by
     simpa only [toLpL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-      LinearIsometry.coe_toContinuousLinearMap, W1p.valueL_apply, toW1pL_apply] using h
+      LinearIsometry.coe_toContinuousLinearMap, toW1pL_apply] using h
   exact ext_toW1p (W1p.ext_value ((lpTopₗᵢ μ 2).injective h'))
 
 /-- Pointwise `L²` coercivity bound `‖toLpL μ V u‖² ≤ a₀⁻¹ ‖u‖²`. -/
@@ -851,7 +855,7 @@ theorem exists_not_memConfinedH1_real :
       ((integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1)).congr
         (Eventually.of_forall fun x ↦ by
           change Real.exp (-1 * x ^ 2) = ‖Real.exp (-(x ^ 2 / 2))‖ ^ 2
-          rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]; congr 1; ring))
+          rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]; congr 1; ring))
   have hg_mem : MemLp g 2 ((volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ)) := by
     rw [restrict_top_eq]
     have hg_cont : Continuous g := continuous_id.neg.mul hf_diff.continuous
@@ -860,7 +864,7 @@ theorem exists_not_memConfinedH1_real :
         (hg_cont.aestronglyMeasurable.norm.pow 2) (Eventually.of_forall fun x ↦ ?_))
     rw [Real.norm_of_nonneg (sq_nonneg _), Real.norm_eq_abs, sq_abs,
       show g x ^ 2 = x ^ 2 * Real.exp (-(x ^ 2)) by
-        dsimp only [g]; rw [mul_pow, neg_sq, ← Real.exp_nat_mul]; congr 2; ring]
+        dsimp only [g]; rw [mul_pow, neg_sq, ← Real.exp_natCast_mul]; congr 2; ring]
     calc x ^ 2 * Real.exp (-(x ^ 2))
         ≤ 2 * Real.exp (x ^ 2 / 2) * Real.exp (-(x ^ 2)) :=
           mul_le_mul_of_nonneg_right (by linarith [Real.add_one_le_exp (x ^ 2 / 2)])
@@ -878,7 +882,7 @@ theorem exists_not_memConfinedH1_real :
       (hg_mem.toLp g) hweak ▸ hf_mem.coeFn_toLp)).mono fun x hx ↦ by
       rw [Real.norm_of_nonneg zero_le_one, hx]
       change (1 : ℝ) ≤ (Real.exp (x ^ 2) + 1) * Real.exp (-(x ^ 2 / 2)) ^ 2
-      rw [← Real.exp_nat_mul, show (2 : ℕ) * -(x ^ 2 / 2) = -(x ^ 2) by ring, add_mul,
+      rw [← Real.exp_natCast_mul, show (2 : ℕ) * -(x ^ 2 / 2) = -(x ^ 2) by ring, add_mul,
         ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
       linarith [Real.exp_pos (-(x ^ 2))])
   rcases integrable_const_iff.1 h1_int with h0 | hfin

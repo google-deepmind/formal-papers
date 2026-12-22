@@ -56,6 +56,8 @@ This module proves Psaroudakis–Vitória's four-term localization exact sequenc
   `doi:10.1017/9781108979108`.
 * M. Kashiwara and P. Schapira, *Categories and Sheaves*, Springer, Berlin, 2006,
   `doi:10.1007/3-540-27950-4`.
+* Yingying Zhang, *Reduction of wide subcategories and recollements*, arXiv:1801.04410 (2018)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -44,6 +44,11 @@ developed in companion modules `PaperLib.NumberTheory.MultipleZeta.Regularizatio
   `MultipleZeta.riemannZeta_re_mem_mzvSubalgebra`, `MultipleZeta.pi_sq_mem_mzvSubalgebra`,
   `MultipleZeta.mzvEvalSubalg`.
 - `MultipleZeta.hoffmanStufflePowY`, `MultipleZeta.exists_unique_hoffmanOne_stuffle_decomp`.
+
+## References
+
+* Roudy El Haddad, *Multiple Sums and Partition Identities*, arXiv:2102.00821 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,39 +109,40 @@ private lemma fin_cast_rev_cast_rev {m n : ℕ} (h : m = n) (j : Fin m) :
 lemma intervalMultipleHarmonicSum_zero_succ_eq_sum_finStrictAnti (N : ℕ) (k : List ℕ) :
     intervalMultipleHarmonicSum ℝ 0 (N + 1) k =
       ∑ u : {u : Fin k.reverse.length → Fin N // StrictAnti u},
-        ∏ i : Fin k.reverse.length, 1 / (((u.1 i : ℕ) + 1 : ℝ) ^ k.reverse[i]) := by
+        ∏ i : Fin k.reverse.length, 1 / (((u.val i : ℕ) + 1 : ℝ) ^ k.reverse[i]) := by
   rw [intervalMultipleHarmonicSum_def]
   let mkEmb (u : {u : Fin k.reverse.length → Fin N // StrictAnti u}) : Fin k.length ↪ ℕ :=
-    ⟨fun j ↦ (u.1 (j.rev.cast (List.length_reverse).symm) : ℕ) + 1,
+    ⟨fun j ↦ (u.val (j.rev.cast (List.length_reverse).symm) : ℕ) + 1,
       fun j₁ j₂ h ↦ by
         dsimp only at h
-        have h1 : u.1 (j₁.rev.cast (List.length_reverse).symm) =
-            u.1 (j₂.rev.cast (List.length_reverse).symm) := Fin.ext (by omega)
-        have h2 := u.2.injective h1
+        have h1 : u.val (j₁.rev.cast (List.length_reverse).symm) =
+            u.val (j₂.rev.cast (List.length_reverse).symm) := Fin.ext (by omega)
+        have h2 := u.property.injective h1
         have h3 : (j₁.rev.cast (List.length_reverse).symm : Fin k.reverse.length).val =
             (j₂.rev.cast (List.length_reverse).symm : Fin k.reverse.length).val :=
           congrArg Fin.val h2
         simp only [Fin.val_cast] at h3
         exact Fin.rev_injective (Fin.ext h3)⟩
   have hmkEmb_apply (u : {u : Fin k.reverse.length → Fin N // StrictAnti u}) (j : Fin k.length) :
-      mkEmb u j = (u.1 (j.rev.cast (List.length_reverse).symm) : ℕ) + 1 := rfl
+      mkEmb u j = (u.val (j.rev.cast (List.length_reverse).symm) : ℕ) + 1 := rfl
   let e : {s : Finset ℕ // s ∈ Finset.powersetCard k.length (Finset.Ioo 0 (N + 1))} ≃
       {u : Fin k.reverse.length → Fin N // StrictAnti u} :=
     { toFun s :=
         ⟨fun i ↦
-            ⟨s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2
+            ⟨s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2
                 (i.cast List.length_reverse).rev - 1,
               by
-                have hmem := (Finset.mem_powersetCard.mp s.2).1
-                  (Finset.orderEmbOfFin_mem s.1 (Finset.mem_powersetCard.mp s.2).2
+                have hmem := (Finset.mem_powersetCard.mp s.property).1
+                  (Finset.orderEmbOfFin_mem s.val (Finset.mem_powersetCard.mp s.property).2
                     (i.cast List.length_reverse).rev)
                 rw [Finset.mem_Ioo] at hmem; omega⟩,
           fun i j hij ↦ by
             have hlt : (j.cast List.length_reverse).rev < (i.cast List.length_reverse).rev := by
               rw [Fin.rev_lt_rev]; exact hij
-            have hord := (s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2).strictMono hlt
-            have hmemj := (Finset.mem_powersetCard.mp s.2).1
-              (Finset.orderEmbOfFin_mem s.1 (Finset.mem_powersetCard.mp s.2).2
+            have hord := (s.val.orderEmbOfFin
+                (Finset.mem_powersetCard.mp s.property).2).strictMono hlt
+            have hmemj := (Finset.mem_powersetCard.mp s.property).1
+              (Finset.orderEmbOfFin_mem s.val (Finset.mem_powersetCard.mp s.property).2
                 (j.cast List.length_reverse).rev)
             rw [Finset.mem_Ioo] at hmemj
             exact Fin.mk_lt_mk.mpr (by omega)⟩
@@ -145,7 +151,7 @@ lemma intervalMultipleHarmonicSum_zero_succ_eq_sum_finStrictAnti (N : ℕ) (k : 
           ⟨fun x hx ↦ by
             rcases Finset.mem_map.mp hx with ⟨j, _, rfl⟩
             rw [hmkEmb_apply, Finset.mem_Ioo]
-            exact ⟨Nat.succ_pos _, Nat.succ_lt_succ (u.1 _).2⟩,
+            exact ⟨Nat.succ_pos _, Nat.succ_lt_succ (u.val _).isLt⟩,
            by rw [Finset.card_map, Finset.card_fin]⟩⟩
       left_inv s := by
         apply Subtype.ext; ext x
@@ -154,23 +160,23 @@ lemma intervalMultipleHarmonicSum_zero_succ_eq_sum_finStrictAnti (N : ℕ) (k : 
         · rintro ⟨j, rfl⟩
           rw [hmkEmb_apply]
           dsimp only
-          have hmem := (Finset.mem_powersetCard.mp s.2).1
-            (Finset.orderEmbOfFin_mem s.1 (Finset.mem_powersetCard.mp s.2).2
+          have hmem := (Finset.mem_powersetCard.mp s.property).1
+            (Finset.orderEmbOfFin_mem s.val (Finset.mem_powersetCard.mp s.property).2
               ((j.rev.cast List.length_reverse.symm).cast List.length_reverse).rev)
           rw [Finset.mem_Ioo] at hmem
           rw [Nat.sub_add_cancel hmem.1]
-          exact Finset.orderEmbOfFin_mem s.1 (Finset.mem_powersetCard.mp s.2).2 _
+          exact Finset.orderEmbOfFin_mem s.val (Finset.mem_powersetCard.mp s.property).2 _
         · intro hx
           have hmem_range :
-              x ∈ Set.range (s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2) := by
+              x ∈ Set.range (s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2) := by
             rw [Finset.range_orderEmbOfFin]; exact hx
           rcases hmem_range with ⟨j, rfl⟩
           refine ⟨j, ?_⟩
           rw [hmkEmb_apply]
           dsimp only
           rw [fin_cast_rev_cast_rev List.length_reverse.symm j]
-          have hmem := (Finset.mem_powersetCard.mp s.2).1
-            (Finset.orderEmbOfFin_mem s.1 (Finset.mem_powersetCard.mp s.2).2 j)
+          have hmem := (Finset.mem_powersetCard.mp s.property).1
+            (Finset.orderEmbOfFin_mem s.val (Finset.mem_powersetCard.mp s.property).2 j)
           rw [Finset.mem_Ioo] at hmem
           exact Nat.sub_add_cancel hmem.1
       right_inv u := by
@@ -183,8 +189,8 @@ lemma intervalMultipleHarmonicSum_zero_succ_eq_sum_finStrictAnti (N : ℕ) (k : 
           (fun a b hab ↦ by
             have hrev : b.rev.cast List.length_reverse.symm <
                 a.rev.cast List.length_reverse.symm := by
-              change b.rev.1 < a.rev.1; rw [← Fin.lt_def, Fin.rev_lt_rev]; exact hab
-            exact Nat.succ_lt_succ (u.2 hrev))
+              change b.rev.val < a.rev.val; rw [← Fin.lt_def, Fin.rev_lt_rev]; exact hab
+            exact Nat.succ_lt_succ (u.property hrev))
         have hval := congrFun huniq (i.cast List.length_reverse).rev
         rw [← hval, hmkEmb_apply, Nat.add_sub_cancel]
         congr 1; ext; simp }
@@ -197,8 +203,8 @@ lemma intervalMultipleHarmonicSum_zero_succ_eq_sum_finStrictAnti (N : ℕ) (k : 
   intro j
   dsimp only [e, Equiv.coe_fn_mk, revEquiv, Equiv.trans_apply]
   rw [Fin.revPerm_apply, finCongr_apply, fin_cast_rev_cast_rev List.length_reverse.symm j]
-  have hmem := (Finset.mem_powersetCard.mp s.2).1
-    (Finset.orderEmbOfFin_mem s.1 (Finset.mem_powersetCard.mp s.2).2 j)
+  have hmem := (Finset.mem_powersetCard.mp s.property).1
+    (Finset.orderEmbOfFin_mem s.val (Finset.mem_powersetCard.mp s.property).2 j)
   rw [Finset.mem_Ioo] at hmem
   rw [← Nat.cast_add_one, Nat.sub_add_cancel hmem.1, one_div]
   congr 2
@@ -293,7 +299,7 @@ private lemma hoffmanPosIndexEquiv_symm_eq_nil_iff {w : HoffmanWord} (hw : IsHof
     hoffmanPosIndexEquiv.symm ⟨w, hw⟩ = [] ↔ w = 1 := by
   constructor
   · intro h
-    have h' := congrArg (fun ks ↦ (hoffmanPosIndexEquiv ks).1) h
+    have h' := congrArg (fun ks ↦ (hoffmanPosIndexEquiv ks).val) h
     simpa only [Equiv.apply_symm_apply, hoffmanPosIndexEquiv_apply, List.map_nil,
       hoffmanWordOfIndex_nil] using h'
   · rintro rfl; rfl
@@ -327,7 +333,7 @@ theorem hoffmanEval_intervalMultipleHarmonicSum_stuffle (N : ℕ) {f g : Hoffman
     simp only [List.map_map, Function.comp_def]
     have hmap_sum (L : List (List ℕ+)) :
         hoffmanEval (intervalMultipleHarmonicSum ℝ 0 (M + 1))
-          (L.map fun ms ↦ MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum =
+          (L.map fun ms ↦ MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum =
         (L.map fun ms ↦ intervalMultipleHarmonicSum ℝ 0 (M + 1) (ms.map PNat.val)).sum := by
       induction L with
       | nil => simp
@@ -371,13 +377,13 @@ theorem hoffmanEval_mzv_stuffle {f g : HoffmanAlgebra} (hf : f ∈ HoffmanZero)
 multiple zeta values $\zeta(w)$ for $w \in \mathfrak{H}^0$. -/
 noncomputable def mzvSubalgebra : Subalgebra ℚ ℝ :=
   Algebra.adjoin ℚ (Set.range fun w : {w : HoffmanWord // IsHoffmanZeroWord w} ↦
-    hoffmanEval mzv (MonoidAlgebra.single w.1 1))
+    hoffmanEval mzv (MonoidAlgebra.single w.val 1))
 
 /-- Definitional expansion of `MultipleZeta.mzvSubalgebra`. -/
 lemma mzvSubalgebra_def :
     mzvSubalgebra =
       Algebra.adjoin ℚ (Set.range fun w : {w : HoffmanWord // IsHoffmanZeroWord w} ↦
-        hoffmanEval mzv (MonoidAlgebra.single w.1 1)) := rfl
+        hoffmanEval mzv (MonoidAlgebra.single w.val 1)) := rfl
 
 /-- For every $f \in \mathfrak{H}^0$, $\zeta(f)$ lies in the MZV subalgebra $\mathcal{Z}$. -/
 theorem hoffmanEval_mzv_mem_mzvSubalgebra {f : HoffmanAlgebra} (hf : f ∈ HoffmanZero) :
@@ -525,8 +531,8 @@ private lemma submodule_list_sum_mem {M : Type*} [AddCommGroup M] [Module ℚ M]
     exact S.add_mem (hl z List.mem_cons_self) (ih fun w hw ↦ hl w (List.mem_cons_of_mem z hw))
 
 private lemma hoffmanPosIndexEquiv_mul_y_pow (v : List ℕ+) (n : ℕ) :
-    (hoffmanPosIndexEquiv v).1 * FreeMonoid.of .y ^ n =
-      (hoffmanPosIndexEquiv (v ++ List.replicate n 1)).1 := by
+    (hoffmanPosIndexEquiv v).val * FreeMonoid.of .y ^ n =
+      (hoffmanPosIndexEquiv (v ++ List.replicate n 1)).val := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -563,7 +569,7 @@ private lemma trailingOnes_eq_zero_iff (u : List ℕ+) :
       simp only [trailingOnes_append_of_ne_one u ha, true_iff]; exact Or.inr ⟨a, by simp, h2⟩
 
 private lemma isHoffmanZeroWord_posIndex_iff (u : List ℕ+) :
-    IsHoffmanZeroWord (hoffmanPosIndexEquiv u).1 ↔ trailingOnes u = 0 := by
+    IsHoffmanZeroWord (hoffmanPosIndexEquiv u).val ↔ trailingOnes u = 0 := by
   rw [trailingOnes_eq_zero_iff, hoffmanPosIndexEquiv_apply]
   induction u using List.reverseRecOn with
   | nil => simp
@@ -677,43 +683,44 @@ private lemma indexStuffle_one_trailingOnes_bound (u : List ℕ+) :
 
 private lemma hoffmanStuffle_posIndex_y (u : List ℕ+) :
     ∃ R : HoffmanAlgebra,
-      hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).1 1) hoffmanY =
-        ((trailingOnes u + 1 : ℚ) • MonoidAlgebra.single (hoffmanPosIndexEquiv (u ++ [1])).1 1) +
+      hoffmanStuffle (MonoidAlgebra.single (hoffmanPosIndexEquiv u).val 1) hoffmanY =
+        ((trailingOnes u + 1 : ℚ) • MonoidAlgebra.single (hoffmanPosIndexEquiv (u ++ [1])).val 1) +
           R ∧
       R ∈ HoffmanOne ∧
       ∀ w : HoffmanWord, R.coeff w ≠ 0 →
         ∃ hw : IsHoffmanOneWord w,
           trailingOnes (hoffmanPosIndexEquiv.symm ⟨w, hw⟩) ≤ trailingOnes u := by
   obtain ⟨rest, hperm, hbd⟩ := indexStuffle_one_trailingOnes_bound u
-  have hy_eq : hoffmanY = MonoidAlgebra.single (hoffmanPosIndexEquiv [1]).1 1 := by
+  have hy_eq : hoffmanY = MonoidAlgebra.single (hoffmanPosIndexEquiv [1]).val 1 := by
     rw [hoffmanY_def, hoffmanPosIndexEquiv_apply]; simp [hoffmanWordOfIndex_cons]
   let R : HoffmanAlgebra :=
-    (rest.map fun ms ↦ MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum
+    (rest.map fun ms ↦ MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum
   refine ⟨R, ?_, ?_, ?_⟩
   · rw [hy_eq, hoffmanStuffle_posIndex_single,
-      (hperm.map fun ms ↦ MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum_eq,
+      (hperm.map fun ms ↦ MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum_eq,
       List.map_append, List.sum_append, List.map_replicate, List.sum_replicate,
       ← Nat.cast_smul_eq_nsmul ℚ]
     push_cast; rfl
   · refine submodule_list_sum_mem HoffmanOne fun z hz ↦ ?_
     rcases List.mem_map.mp hz with ⟨ms, _, rfl⟩
-    exact single_mem_hoffmanOne (hoffmanPosIndexEquiv ms).2 1
+    exact single_mem_hoffmanOne (hoffmanPosIndexEquiv ms).property 1
   · intro w hw
-    have hmem_rest : ∃ ms ∈ rest, (hoffmanPosIndexEquiv ms).1 = w := by
+    have hmem_rest : ∃ ms ∈ rest, (hoffmanPosIndexEquiv ms).val = w := by
       clear hperm hbd
       induction rest with
       | nil => simp [R] at hw
       | cons a as ih =>
         simp only [R, List.map_cons, List.sum_cons, MonoidAlgebra.coeff_add,
-          Finsupp.add_apply] at hw
-        by_cases ha : (MonoidAlgebra.single (hoffmanPosIndexEquiv a).1 (1 : ℚ)).coeff w ≠ 0
+          add_apply] at hw
+        by_cases ha : (MonoidAlgebra.single (hoffmanPosIndexEquiv a).val (1 : ℚ)).coeff w ≠ 0
         · rw [MonoidAlgebra.coeff_single, Finsupp.single_apply] at ha
-          split_ifs at ha with heq <;> [exact ⟨a, List.mem_cons_self, heq⟩; exact absurd rfl ha]
+          split_ifs at ha with heq <;>
+            [exact ⟨a, List.mem_cons_self, heq.symm⟩; exact absurd rfl ha]
         · push Not at ha; rw [ha, zero_add] at hw
           rcases ih hw with ⟨ms, hms, rfl⟩
           exact ⟨ms, List.mem_cons_of_mem a hms, rfl⟩
     rcases hmem_rest with ⟨ms, hms, rfl⟩
-    exact ⟨(hoffmanPosIndexEquiv ms).2,
+    exact ⟨(hoffmanPosIndexEquiv ms).property,
       by rw [Subtype.coe_eta, Equiv.symm_apply_apply]; exact hbd ms hms⟩
 
 private def HasTrailingOnesLe (d : ℕ) (f : HoffmanAlgebra) : Prop :=
@@ -732,7 +739,7 @@ private lemma hasTrailingOnesLe_zero_iff {f : HoffmanAlgebra} :
     have hw1 := isHoffmanZeroWord_imp_one hw0
     refine ⟨hw1, ?_⟩
     have hzero :
-        IsHoffmanZeroWord (hoffmanPosIndexEquiv (hoffmanPosIndexEquiv.symm ⟨w, hw1⟩)).1 := by
+        IsHoffmanZeroWord (hoffmanPosIndexEquiv (hoffmanPosIndexEquiv.symm ⟨w, hw1⟩)).val := by
       simpa only [Equiv.apply_symm_apply] using hw0
     rw [(isHoffmanZeroWord_posIndex_iff _).mp hzero]
 
@@ -744,7 +751,7 @@ private lemma hasTrailingOnesLe_add {d : ℕ} {f g : HoffmanAlgebra}
     (hf : HasTrailingOnesLe d f) (hg : HasTrailingOnesLe d g) :
     HasTrailingOnesLe d (f + g) := by
   refine ⟨HoffmanOne.add_mem hf.1 hg.1, fun w hw ↦ ?_⟩
-  rw [MonoidAlgebra.coeff_add, Finsupp.add_apply] at hw
+  rw [MonoidAlgebra.coeff_add, add_apply] at hw
   by_cases hfw : f.coeff w ≠ 0
   · exact hf.2 w hfw
   · push Not at hfw; rw [hfw, zero_add] at hw; exact hg.2 w hw
@@ -752,7 +759,7 @@ private lemma hasTrailingOnesLe_add {d : ℕ} {f g : HoffmanAlgebra}
 private lemma hasTrailingOnesLe_smul {d : ℕ} (c : ℚ) {f : HoffmanAlgebra}
     (hf : HasTrailingOnesLe d f) : HasTrailingOnesLe d (c • f) := by
   refine ⟨HoffmanOne.smul_mem c hf.1, fun w hw ↦ ?_⟩
-  rw [MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hw
+  rw [MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hw
   exact hf.2 w (right_ne_zero_of_mul hw)
 
 private lemma hasTrailingOnesLe_sub {d : ℕ} {f g : HoffmanAlgebra}
@@ -781,10 +788,10 @@ private lemma hasTrailingOnesLe_stuffle_y {d : ℕ} {f : HoffmanAlgebra}
   refine hasTrailingOnesLe_sum _ _ _ fun w hw ↦ ?_
   obtain ⟨hw1, hle⟩ := hf.2 w (Finsupp.mem_support_iff.mp hw)
   let u := hoffmanPosIndexEquiv.symm ⟨w, hw1⟩
-  have huw : (hoffmanPosIndexEquiv u).1 = w :=
+  have huw : (hoffmanPosIndexEquiv u).val = w :=
     congrArg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w, hw1⟩)
   have hsingle : MonoidAlgebra.single w (f.coeff w) =
-      f.coeff w • MonoidAlgebra.single (hoffmanPosIndexEquiv u).1 1 := by
+      f.coeff w • MonoidAlgebra.single (hoffmanPosIndexEquiv u).val 1 := by
     rw [huw, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
   rw [hsingle, map_smul, LinearMap.smul_apply]
   refine hasTrailingOnesLe_smul (f.coeff w) ?_
@@ -792,11 +799,12 @@ private lemma hasTrailingOnesLe_stuffle_y {d : ℕ} {f : HoffmanAlgebra}
   rw [hEq]
   refine hasTrailingOnesLe_add ?_ (hasTrailingOnesLe_mono (Nat.le_succ d) ⟨hR1, fun w' hw' ↦
     let ⟨hw'1, hle'⟩ := hRbd w' hw'; ⟨hw'1, hle'.trans hle⟩⟩)
-  refine hasTrailingOnesLe_smul _ ⟨single_mem_hoffmanOne (hoffmanPosIndexEquiv (u ++ [1])).2 1,
+  refine hasTrailingOnesLe_smul _ ⟨single_mem_hoffmanOne (hoffmanPosIndexEquiv
+      (u ++ [1])).property 1,
     fun w' hw' ↦ ?_⟩
   rw [MonoidAlgebra.coeff_single, Finsupp.single_apply] at hw'
   split_ifs at hw' with heq
-  · subst heq; refine ⟨(hoffmanPosIndexEquiv (u ++ [1])).2, ?_⟩
+  · subst heq; refine ⟨(hoffmanPosIndexEquiv (u ++ [1])).property, ?_⟩
     rw [Subtype.coe_eta, Equiv.symm_apply_apply, trailingOnes_append_one]
     exact Nat.add_le_add_right hle 1
   · exact absurd rfl hw'
@@ -838,19 +846,19 @@ private lemma hoffmanStuffle_zero_powY_leading {f : HoffmanAlgebra} (hf : f ∈ 
         · have hw0 := mem_hoffmanZero_iff.mp hf w (Finsupp.mem_support_iff.mp hw)
           have hw1 := isHoffmanZeroWord_imp_one hw0
           let v := hoffmanPosIndexEquiv.symm ⟨w, hw1⟩
-          have hvw : (hoffmanPosIndexEquiv v).1 = w :=
+          have hvw : (hoffmanPosIndexEquiv v).val = w :=
             congrArg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w, hw1⟩)
           have hv0 : trailingOnes v = 0 := (isHoffmanZeroWord_posIndex_iff v).mp (hvw.symm ▸ hw0)
           have hvj_tr := trailingOnes_append_replicate_one v hv0 j
           have hmul_j : MonoidAlgebra.single w (f.coeff w) * hoffmanY ^ j =
               f.coeff w •
-                MonoidAlgebra.single (hoffmanPosIndexEquiv (v ++ List.replicate j 1)).1 1 := by
+                MonoidAlgebra.single (hoffmanPosIndexEquiv (v ++ List.replicate j 1)).val 1 := by
             rw [hy_pow_eq j, MonoidAlgebra.single_mul_single, mul_one, ← hvw,
               hoffmanPosIndexEquiv_mul_y_pow, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
           have hmul_j1 : MonoidAlgebra.single w (f.coeff w) * hoffmanY ^ (j + 1) =
               f.coeff w •
                 MonoidAlgebra.single
-                  (hoffmanPosIndexEquiv (v ++ List.replicate j 1 ++ [1])).1 1 := by
+                  (hoffmanPosIndexEquiv (v ++ List.replicate j 1 ++ [1])).val 1 := by
             rw [hy_pow_eq (j + 1), MonoidAlgebra.single_mul_single, mul_one, ← hvw,
               hoffmanPosIndexEquiv_mul_y_pow, List.replicate_succ', ← List.append_assoc,
               MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
@@ -917,7 +925,7 @@ private lemma exists_stuffle_decomp_of_hasTrailingOnesLe :
     ∀ d : ℕ, ∀ f : HoffmanAlgebra, HasTrailingOnesLe d f →
       ∃ c : Fin (d + 1) → HoffmanAlgebra,
         (∀ j, c j ∈ HoffmanZero) ∧
-        f = ∑ j : Fin (d + 1), hoffmanStuffle (c j) (hoffmanStufflePowY j.1) := by
+        f = ∑ j : Fin (d + 1), hoffmanStuffle (c j) (hoffmanStufflePowY j.val) := by
   intro d; induction d with
   | zero =>
     intro f hf
@@ -932,7 +940,8 @@ private lemma exists_stuffle_decomp_of_hasTrailingOnesLe :
         if hw : IsHoffmanOneWord w then
           if trailingOnes (hoffmanPosIndexEquiv.symm ⟨w, hw⟩) = d + 1 then
             let u := hoffmanPosIndexEquiv.symm ⟨w, hw⟩
-            MonoidAlgebra.single (hoffmanPosIndexEquiv (u.take (u.length - (d + 1)))).1 (f.coeff w)
+            MonoidAlgebra.single (hoffmanPosIndexEquiv (u.take (u.length - (d +
+                1)))).val (f.coeff w)
           else 0
         else 0
     have htake_eq (u : List ℕ+) (hu : trailingOnes u = d + 1) :
@@ -1031,7 +1040,7 @@ private lemma exists_stuffle_decomp_of_hasTrailingOnesLe :
 
 private lemma stuffle_decomp_eq_zero {m : ℕ} {c : Fin (m + 1) → HoffmanAlgebra}
     (hc : ∀ j, c j ∈ HoffmanZero)
-    (hsum : ∑ j : Fin (m + 1), hoffmanStuffle (c j) (hoffmanStufflePowY j.1) = 0) :
+    (hsum : ∑ j : Fin (m + 1), hoffmanStuffle (c j) (hoffmanStufflePowY j.val) = 0) :
     ∀ j : Fin (m + 1), c j = 0 := by
   induction m with
   | zero =>
@@ -1042,7 +1051,7 @@ private lemma stuffle_decomp_eq_zero {m : ℕ} {c : Fin (m + 1) → HoffmanAlgeb
       obtain ⟨R, hREq, _, hRbd⟩ :=
         hoffmanStuffle_zero_powY_leading (hc (Fin.last (m + 1))) (m + 1)
       have hrest_bd : HasTrailingOnesLe m
-          (∑ j : Fin (m + 1), hoffmanStuffle (c j.castSucc) (hoffmanStufflePowY j.1)) := by
+          (∑ j : Fin (m + 1), hoffmanStuffle (c j.castSucc) (hoffmanStufflePowY j.val)) := by
         refine hasTrailingOnesLe_sum _ _ _ fun j _ ↦ ?_
         have h0 : HasTrailingOnesLe 0 (c j.castSucc) :=
           hasTrailingOnesLe_zero_iff.mpr (hc j.castSucc)
@@ -1056,11 +1065,11 @@ private lemma stuffle_decomp_eq_zero {m : ℕ} {c : Fin (m + 1) → HoffmanAlgeb
           | succ k ihk =>
             rw [hoffmanStufflePowY_succ, ← hoffmanStuffle_assoc]
             exact hasTrailingOnesLe_stuffle_y ihk
-        exact hasTrailingOnesLe_mono (Nat.le_of_lt_succ j.2) (hpow_bd j.1)
+        exact hasTrailingOnesLe_mono (Nat.le_of_lt_succ j.isLt) (hpow_bd j.val)
       rw [Fin.sum_univ_castSucc] at hsum
       have hlead_eq : ((m + 1).factorial : ℚ) • (c (Fin.last (m + 1)) * hoffmanY ^ (m + 1)) =
-          -((∑ j : Fin (m + 1), hoffmanStuffle (c j.castSucc) (hoffmanStufflePowY j.1)) + R) := by
-        have h1 : (∑ j : Fin (m + 1), hoffmanStuffle (c j.castSucc) (hoffmanStufflePowY j.1)) +
+          -((∑ j : Fin (m + 1), hoffmanStuffle (c j.castSucc) (hoffmanStufflePowY j.val)) + R) := by
+        have h1 : (∑ j : Fin (m + 1), hoffmanStuffle (c j.castSucc) (hoffmanStufflePowY j.val)) +
             (((m + 1).factorial : ℚ) • (c (Fin.last (m + 1)) * hoffmanY ^ (m + 1)) + R) = 0 := by
           simpa only [Fin.val_castSucc, Fin.val_last, hREq] using hsum
         exact eq_neg_of_add_eq_zero_left (by abel_nf at h1 ⊢; exact h1)
@@ -1070,7 +1079,7 @@ private lemma stuffle_decomp_eq_zero {m : ℕ} {c : Fin (m + 1) → HoffmanAlgeb
         have h2 : c (Fin.last (m + 1)) * hoffmanY ^ (m + 1) =
             (-(((m + 1).factorial : ℚ)⁻¹)) •
               ((∑ j : Fin (m + 1),
-                hoffmanStuffle (c j.castSucc) (hoffmanStufflePowY j.1)) + R) := by
+                hoffmanStuffle (c j.castSucc) (hoffmanStufflePowY j.val)) + R) := by
           rw [neg_smul, ← smul_neg, ← hlead_eq, smul_smul, inv_mul_cancel₀ hfac_ne, one_smul]
         rw [h2]
         exact hasTrailingOnesLe_smul _ (hasTrailingOnesLe_add hrest_bd (hRbd m rfl))
@@ -1083,7 +1092,7 @@ private lemma stuffle_decomp_eq_zero {m : ℕ} {c : Fin (m + 1) → HoffmanAlgeb
       have hw0 := mem_hoffmanZero_iff.mp (hc (Fin.last (m + 1))) w hw_nz
       have hw1 := isHoffmanZeroWord_imp_one hw0
       let v := hoffmanPosIndexEquiv.symm ⟨w, hw1⟩
-      have hvw : (hoffmanPosIndexEquiv v).1 = w :=
+      have hvw : (hoffmanPosIndexEquiv v).val = w :=
         congrArg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w, hw1⟩)
       have hv0 : trailingOnes v = 0 := (isHoffmanZeroWord_posIndex_iff v).mp (hvw.symm ▸ hw0)
       have hy_pow : hoffmanY ^ (m + 1) = MonoidAlgebra.single (FreeMonoid.of .y ^ (m + 1)) 1 := by
@@ -1094,7 +1103,7 @@ private lemma stuffle_decomp_eq_zero {m : ℕ} {c : Fin (m + 1) → HoffmanAlgeb
         | empty => simp
         | insert x s hx ihs =>
           rw [Finset.sum_insert hx, Finset.sum_insert hx, MonoidAlgebra.coeff_add,
-            Finsupp.add_apply, ihs]
+            add_apply, ihs]
       have hcoeff_mul : (c (Fin.last (m + 1)) * hoffmanY ^ (m + 1)).coeff
           (w * FreeMonoid.of .y ^ (m + 1)) = (c (Fin.last (m + 1))).coeff w := by
         have hsum_c := MonoidAlgebra.sum_coeff_single (c (Fin.last (m + 1)))
@@ -1104,7 +1113,7 @@ private lemma stuffle_decomp_eq_zero {m : ℕ} {c : Fin (m + 1) → HoffmanAlgeb
             Finsupp.single_eq_same]
         · intro w' _ hw'
           rw [hy_pow, MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single,
-            Finsupp.single_apply, ite_eq_right (fun h ↦ hw' (mul_right_cancel h))]
+            Finsupp.single_apply, ite_eq_right (fun h ↦ hw' (mul_right_cancel h).symm)]
         · intro hnot; exact absurd hw hnot
       obtain ⟨hw'1, hle⟩ := hlead_bd.2 _ (hcoeff_mul.symm ▸ hw_nz)
       have heq_pos : hoffmanPosIndexEquiv.symm ⟨w * FreeMonoid.of .y ^ (m + 1), hw'1⟩ =
@@ -1122,7 +1131,7 @@ private lemma finset_sum_finsupp_single_apply {α M : Type*} [AddCommMonoid M]
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, Finsupp.add_apply, ih]
+  | insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, add_apply, ih]
 
 private lemma sum_finset_sum_finsupp_single {α M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
     {ι : Type*} (s : Finset ι) (f : ι → α) (g : ι → M) (h : α → M → N)
@@ -1154,13 +1163,13 @@ theorem exists_unique_hoffmanOne_stuffle_decomp {f : HoffmanAlgebra} (hf : f ∈
       (Finsupp.mem_support_iff.mpr hw)
     simpa only [dite_eq_left hw1] using hle
   obtain ⟨c, hc0, hcEq⟩ := exists_stuffle_decomp_of_hasTrailingOnesLe d f hbd
-  let w : ℕ →₀ HoffmanAlgebra := ∑ j : Fin (d + 1), Finsupp.single j.1 (c j)
+  let w : ℕ →₀ HoffmanAlgebra := ∑ j : Fin (d + 1), Finsupp.single j.val (c j)
   have hw_mem : ∀ j, w j ∈ HoffmanZero := fun j ↦ by
     rw [finset_sum_finsupp_single_apply]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     rw [Finsupp.single_apply]; split_ifs <;> [exact hc0 i; exact HoffmanZero.zero_mem]
   have hsum_w : w.sum (fun j wj ↦ hoffmanStuffle wj (hoffmanStufflePowY j)) =
-      ∑ j : Fin (d + 1), hoffmanStuffle (c j) (hoffmanStufflePowY j.1) :=
+      ∑ j : Fin (d + 1), hoffmanStuffle (c j) (hoffmanStufflePowY j.val) :=
     sum_finset_sum_finsupp_single Finset.univ Fin.val c
       (fun j wj ↦ hoffmanStuffle wj (hoffmanStufflePowY j))
       (fun _ ↦ LinearMap.map_zero₂ _ _) (fun _ _ _ ↦ LinearMap.map_add₂ _ _ _ _)
@@ -1168,10 +1177,10 @@ theorem exists_unique_hoffmanOne_stuffle_decomp {f : HoffmanAlgebra} (hf : f ∈
   intro w' ⟨hw'0, hw'Eq⟩
   let m : ℕ := max (w'.support.sup id) (w.support.sup id)
   have hdiff_zero : ∑ j : Fin (m + 1),
-      hoffmanStuffle (w' j.1 - w j.1) (hoffmanStufflePowY j.1) = 0 := by
+      hoffmanStuffle (w' j.val - w j.val) (hoffmanStufflePowY j.val) = 0 := by
     have hsum_eq (v : ℕ →₀ HoffmanAlgebra) (hv : ∀ j ∈ v.support, j ≤ m) :
         v.sum (fun j vj ↦ hoffmanStuffle vj (hoffmanStufflePowY j)) =
-          ∑ j : Fin (m + 1), hoffmanStuffle (v j.1) (hoffmanStufflePowY j.1) := by
+          ∑ j : Fin (m + 1), hoffmanStuffle (v j.val) (hoffmanStufflePowY j.val) := by
       rw [Fin.sum_univ_eq_sum_range (fun j ↦ hoffmanStuffle (v j) (hoffmanStufflePowY j)) (m + 1),
         Finsupp.sum]
       refine Finset.sum_subset (fun j hj ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (hv j hj)))
@@ -1181,13 +1190,13 @@ theorem exists_unique_hoffmanOne_stuffle_decomp {f : HoffmanAlgebra} (hf : f ∈
     rw [← hsum_eq w' (fun j hj ↦ le_trans (Finset.le_sup (f := id) hj) (le_max_left _ _)),
       ← hsum_eq w (fun j hj ↦ le_trans (Finset.le_sup (f := id) hj) (le_max_right _ _)),
       ← hw'Eq, hsum_w, ← hcEq, sub_self]
-  have hzero := stuffle_decomp_eq_zero (c := fun j : Fin (m + 1) ↦ w' j.1 - w j.1)
-    (fun j ↦ HoffmanZero.sub_mem (hw'0 j.1) (hw_mem j.1)) hdiff_zero
+  have hzero := stuffle_decomp_eq_zero (c := fun j : Fin (m + 1) ↦ w' j.val - w j.val)
+    (fun j ↦ HoffmanZero.sub_mem (hw'0 j.val) (hw_mem j.val)) hdiff_zero
   ext j a
   by_cases hj : j ≤ m
   · have hja := congrArg (fun f : HoffmanAlgebra ↦ f.coeff a) (hzero ⟨j, Nat.lt_succ_of_le hj⟩)
-    rwa [MonoidAlgebra.coeff_sub, Finsupp.sub_apply, MonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply, sub_eq_zero] at hja
+    rwa [MonoidAlgebra.coeff_sub, sub_apply, MonoidAlgebra.coeff_zero,
+      zero_apply, sub_eq_zero] at hja
   · have hj1 : j ∉ w'.support := fun h ↦ hj (le_trans (Finset.le_sup (f := id) h) (le_max_left _ _))
     have hj2 : j ∉ w.support := fun h ↦ hj (le_trans (Finset.le_sup (f := id) h) (le_max_right _ _))
     rw [Finsupp.notMem_support_iff.mp hj1, Finsupp.notMem_support_iff.mp hj2]

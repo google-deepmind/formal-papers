@@ -34,6 +34,11 @@ and the symmetrized bidisc $G \subseteq \mathbb{C}^2$ with the Waring--Lagrange 
 * `Complex.exists_holomorphic_comp_annulusToEllipse_iff`: holomorphic factorization on $R_\delta$.
 * `Complex.symmetrizationMap`, `Complex.symmetrizedBidisc`, `Complex.mem_symmetrizedBidisc_iff`,
   `Complex.mem_symmetrizedBidisc_real_iff`, `Complex.waring_lagrange_symmetrizedBidisc`.
+
+## References
+
+* Jim Agler, Zinaida A. Lykova, N. J. Young, *On the Operators with Numerical Range in an
+  Ellipse*, arXiv:2311.00680 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1150,8 +1155,8 @@ theorem waring_lagrange_symmetrizedBidisc {Ψ : ℂ × ℂ → ℂ}
     ∃ Φ : ℂ × ℂ → ℂ, DifferentiableOn ℂ Φ symmetrizedBidisc ∧
       (∀ z₁ ∈ Metric.ball (0 : ℂ) 1, ∀ z₂ ∈ Metric.ball (0 : ℂ) 1,
         Φ (z₁ + z₂, z₁ * z₂) = Ψ (z₁, z₂)) ∧
-      (⨆ p : symmetrizedBidisc, ‖Φ p.1‖ₑ) =
-        ⨆ z : (Metric.ball (0 : ℂ) 1 ×ˢ Metric.ball (0 : ℂ) 1), ‖Ψ z.1‖ₑ := by
+      (⨆ p : symmetrizedBidisc, ‖Φ p.val‖ₑ) =
+        ⨆ z : (Metric.ball (0 : ℂ) 1 ×ˢ Metric.ball (0 : ℂ) 1), ‖Ψ z.val‖ₑ := by
   let r₁ : ℂ × ℂ → ℂ := fun q ↦ (q.1 + Complex.sqrt (q.1 ^ 2 - 4 * q.2)) / 2
   let r₂ : ℂ × ℂ → ℂ := fun q ↦ (q.1 - Complex.sqrt (q.1 ^ 2 - 4 * q.2)) / 2
   let Φ : ℂ × ℂ → ℂ := fun q ↦ Ψ (r₁ q, r₂ q)

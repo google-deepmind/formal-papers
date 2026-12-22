@@ -102,16 +102,16 @@ lemma omegaPerm_mem_symmZ {w : Equiv.Perm ℤ} (hw : w ∈ symmZ) : omegaPerm w 
 /-- The outer involution $\omega : \mathcal{S}_{\mathbb{Z}} \simeq^* \mathcal{S}_{\mathbb{Z}}$
 given by conjugation by $w_\circ^\infty$. -/
 @[expose] def omega : symmZ ≃* symmZ where
-  toFun w := ⟨omegaPerm w.1, omegaPerm_mem_symmZ w.2⟩
-  invFun w := ⟨omegaPerm w.1, omegaPerm_mem_symmZ w.2⟩
-  left_inv w := Subtype.ext (omegaPerm_omegaPerm w.1)
-  right_inv w := Subtype.ext (omegaPerm_omegaPerm w.1)
-  map_mul' u v := Subtype.ext (omegaPerm.map_mul u.1 v.1)
+  toFun w := ⟨omegaPerm w.val, omegaPerm_mem_symmZ w.property⟩
+  invFun w := ⟨omegaPerm w.val, omegaPerm_mem_symmZ w.property⟩
+  left_inv w := Subtype.ext (omegaPerm_omegaPerm w.val)
+  right_inv w := Subtype.ext (omegaPerm_omegaPerm w.val)
+  map_mul' u v := Subtype.ext (omegaPerm.map_mul u.val v.val)
 
-@[simp, grind =] lemma omega_coe (w : symmZ) : (omega w : Equiv.Perm ℤ) = omegaPerm w.1 := rfl
+@[simp, grind =] lemma omega_coe (w : symmZ) : (omega w : Equiv.Perm ℤ) = omegaPerm w.val := rfl
 
 @[simp, grind =] lemma omega_apply (w : symmZ) (i : ℤ) :
-    (omega w : Equiv.Perm ℤ) i = 1 - w.1 (1 - i) := rfl
+    (omega w : Equiv.Perm ℤ) i = 1 - w.val (1 - i) := rfl
 
 @[simp] lemma omega_symm : omega.symm = omega := rfl
 
@@ -150,7 +150,7 @@ theorem length_omegaPerm (w : Equiv.Perm ℤ) : length (omegaPerm w) = length w 
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ by ext <;> dsimp <;> omega }
 
 /-- For any $w \in \mathcal{S}_{\mathbb{Z}}$, $\ell(\omega(w)) = \ell(w)$. -/
-theorem length_omega (w : symmZ) : length (omega w).1 = length w.1 := length_omegaPerm w.1
+theorem length_omega (w : symmZ) : length (omega w).val = length w.val := length_omegaPerm w.val
 
 lemma isLengthAdditiveMul_omega {u v w : symmZ} (h : IsLengthAdditiveMul u v w) :
     IsLengthAdditiveMul (omega u) (omega v) (omega w) := by
@@ -162,7 +162,7 @@ theorem not_isInner_omega : ¬ ∃ g : symmZ, ∀ w : symmZ, omega w = g * w * g
   rintro ⟨⟨g, hg⟩, hconj⟩
   obtain ⟨n, _, hn⟩ := exists_pos_forall_apply_eq_self_of_mem_symmZ hg
   let m : ℤ := n + 1
-  have hw := congr_arg (fun u : symmZ ↦ u.1 m) (hconj (simpleReflection m))
+  have hw := congr_arg (fun u : symmZ ↦ u.val m) (hconj (simpleReflection m))
   simp only [omega_apply, Subgroup.coe_mul, InvMemClass.coe_inv, Equiv.Perm.mul_apply,
     coe_simpleReflection] at hw
   have hgm : g⁻¹ m = m := inv_apply_eq_self_of_apply_eq_self g (hn m (by rw [Set.mem_Icc]; omega))
@@ -173,23 +173,23 @@ theorem not_isInner_omega : ¬ ∃ g : symmZ, ∀ w : symmZ, omega w = g * w * g
 /-- Shifted Bruhat rank identity for $\omega$:
 $k_{\omega(w)}(p, q) = k_w(-p, -q) + (p - q)$ in $\mathbb{Z}$. -/
 theorem natCast_bruhatRank_omega (w : symmZ) (p q : ℤ) :
-    (bruhatRank (omega w).1 p q : ℤ) = (bruhatRank w.1 (-p) (-q) : ℤ) + (p - q) := by
-  have hcard : bruhatRank (omega w).1 p q = {b : ℤ | -p < b ∧ w.1 b ≤ -q}.ncard := by
+    (bruhatRank (omega w).val p q : ℤ) = (bruhatRank w.val (-p) (-q) : ℤ) + (p - q) := by
+  have hcard : bruhatRank (omega w).val p q = {b : ℤ | -p < b ∧ w.val b ≤ -q}.ncard := by
     rw [bruhatRank_eq_natCard, ← Nat.card_coe_set_eq]
     exact Nat.card_congr
       { toFun := fun ⟨a, ha⟩ ↦ ⟨1 - a, ⟨by have := ha.1; omega, by
-          have h2 : q < (omega w).1 a := ha.2; rw [omega_apply] at h2; omega⟩⟩
+          have h2 : q < (omega w).val a := ha.2; rw [omega_apply] at h2; omega⟩⟩
         invFun := fun ⟨b, hb⟩ ↦ ⟨1 - b, ⟨by have := hb.1; omega, by
-          change q < 1 - w.1 (1 - (1 - b)); have h1 : 1 - (1 - b) = b := by omega
+          change q < 1 - w.val (1 - (1 - b)); have h1 : 1 - (1 - b) = b := by omega
           have := hb.2; rw [h1]; omega⟩⟩
         left_inv := fun ⟨_, _⟩ ↦ by ext; dsimp; omega
         right_inv := fun ⟨_, _⟩ ↦ by ext; dsimp; omega }
-  have h := natCast_bruhatRank_eq_ncard_gt_le_add w.2 (-p) (-q)
+  have h := natCast_bruhatRank_eq_ncard_gt_le_add w.property (-p) (-q)
   rw [hcard]; omega
 
 /-- On the diagonal, $k_{\omega(w)}(p, p) = k_w(-p, -p)$. -/
 theorem bruhatRank_omega_diag (w : symmZ) (p : ℤ) :
-    bruhatRank (omega w).1 p p = bruhatRank w.1 (-p) (-p) := by
+    bruhatRank (omega w).val p p = bruhatRank w.val (-p) (-p) := by
   have h := natCast_bruhatRank_omega w p p; omega
 
 /-- The outer involution $\omega$ is a Bruhat order automorphism of $\mathcal{S}_{\mathbb{Z}}$. -/
@@ -251,8 +251,8 @@ lemma shiftPerm_mem_symmZ (m : ℤ) {w : Equiv.Perm ℤ} (hw : w ∈ symmZ) :
 /-- The shift automorphism $\gamma^m : \mathcal{S}_{\mathbb{Z}} \simeq^* \mathcal{S}_{\mathbb{Z}}$
 acting by $\gamma^m(w)(i) = m + w(i - m)$. -/
 @[expose] def gammaPow (m : ℤ) : symmZ ≃* symmZ where
-  toFun w := ⟨shiftPerm m w.1, shiftPerm_mem_symmZ m w.2⟩
-  invFun w := ⟨shiftPerm (-m) w.1, shiftPerm_mem_symmZ (-m) w.2⟩
+  toFun w := ⟨shiftPerm m w.val, shiftPerm_mem_symmZ m w.property⟩
+  invFun w := ⟨shiftPerm (-m) w.val, shiftPerm_mem_symmZ (-m) w.property⟩
   left_inv w := by
     ext i; simp only [shiftPerm_apply]
     have h : i - -m - m = i := by omega
@@ -261,14 +261,14 @@ acting by $\gamma^m(w)(i) = m + w(i - m)$. -/
     ext i; simp only [shiftPerm_apply]
     have h : i - m - -m = i := by omega
     rw [h]; omega
-  map_mul' u v := Subtype.ext ((shiftPerm m).map_mul u.1 v.1)
+  map_mul' u v := Subtype.ext ((shiftPerm m).map_mul u.val v.val)
 
 @[simp, grind =]
-lemma gammaPow_coe (m : ℤ) (w : symmZ) : (gammaPow m w : Equiv.Perm ℤ) = shiftPerm m w.1 := rfl
+lemma gammaPow_coe (m : ℤ) (w : symmZ) : (gammaPow m w : Equiv.Perm ℤ) = shiftPerm m w.val := rfl
 
 @[grind =]
 lemma gammaPow_apply (m : ℤ) (w : symmZ) (i : ℤ) :
-    (gammaPow m w : Equiv.Perm ℤ) i = m + w.1 (i - m) := shiftPerm_apply m w.1 i
+    (gammaPow m w : Equiv.Perm ℤ) i = m + w.val (i - m) := shiftPerm_apply m w.val i
 
 @[simp]
 lemma gammaPow_zero : gammaPow 0 = MulEquiv.refl symmZ := by
@@ -276,7 +276,7 @@ lemma gammaPow_zero : gammaPow 0 = MulEquiv.refl symmZ := by
 
 lemma gammaPow_add (m n : ℤ) (w : symmZ) :
     gammaPow (m + n) w = gammaPow m (gammaPow n w) :=
-  Subtype.ext (shiftPerm_add m n w.1)
+  Subtype.ext (shiftPerm_add m n w.val)
 
 @[simp]
 lemma gammaPow_symm (m : ℤ) : (gammaPow m).symm = gammaPow (-m) := by
@@ -318,8 +318,8 @@ theorem length_shiftPerm (m : ℤ) (w : Equiv.Perm ℤ) : length (shiftPerm m w)
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ by ext <;> dsimp <;> omega }
 
 /-- For any $w \in \mathcal{S}_{\mathbb{Z}}$, $\ell(\gamma^m(w)) = \ell(w)$. -/
-theorem length_gammaPow (m : ℤ) (w : symmZ) : length (gammaPow m w).1 = length w.1 :=
-  length_shiftPerm m w.1
+theorem length_gammaPow (m : ℤ) (w : symmZ) : length (gammaPow m w).val = length w.val :=
+  length_shiftPerm m w.val
 
 /-- Shifted Bruhat rank invariance under `shiftPerm`:
 $k_{\mathrm{shiftPerm}(m, w)}(p + m, q + m) = k_w(p, q)$. -/
@@ -344,8 +344,8 @@ theorem bruhatRank_shiftPerm (m : ℤ) (w : Equiv.Perm ℤ) (p q : ℤ) :
 /-- Shifted Bruhat rank invariance under $\gamma^m$:
 $k_{\gamma^m(w)}(p + m, q + m) = k_w(p, q)$. -/
 theorem bruhatRank_gammaPow (m : ℤ) (w : symmZ) (p q : ℤ) :
-    bruhatRank (gammaPow m w).1 (p + m) (q + m) = bruhatRank w.1 p q :=
-  bruhatRank_shiftPerm m w.1 p q
+    bruhatRank (gammaPow m w).val (p + m) (q + m) = bruhatRank w.val p q :=
+  bruhatRank_shiftPerm m w.val p q
 
 /-- The shift automorphism $\gamma^m$ is a Bruhat order automorphism of
 $\mathcal{S}_{\mathbb{Z}}$. -/
@@ -363,7 +363,7 @@ theorem gammaPow_le_gammaPow_iff (m : ℤ) {v w : symmZ} :
 /-- Every $w \in \mathcal{S}_{\mathbb{Z}}$ shifts into $\mathcal{S}_+$ under $\gamma^m$ for some
 $m \in \mathbb{N}$. -/
 theorem exists_nat_gammaPow_mem_symmPos (w : symmZ) :
-    ∃ m : ℕ, (gammaPow (m : ℤ) w).1 ∈ symmPos :=
+    ∃ m : ℕ, (gammaPow (m : ℤ) w).val ∈ symmPos :=
   exists_mem_symmPos_shift w
 
 end OuterAndShiftAutomorphisms
@@ -380,7 +380,7 @@ lemma isGrassmannian_iff {w : ℤ → ℤ} :
 
 lemma isGrassmannian_one : IsGrassmannian (1 : Equiv.Perm ℤ) := fun _ _ ↦ by simp
 
-lemma isGrassmannian_simpleReflection_zero : IsGrassmannian (simpleReflection 0).1 := by
+lemma isGrassmannian_simpleReflection_zero : IsGrassmannian (simpleReflection 0).val := by
   intro i hi
   by_cases hi1 : i = -1
   · subst hi1; decide
@@ -390,11 +390,11 @@ lemma isGrassmannian_simpleReflection_zero : IsGrassmannian (simpleReflection 0)
         simpleReflection_apply_of_ne (by omega) (by omega)]; omega
 
 /-- There exists a non-identity Grassmannian permutation in $\mathcal{S}_{\mathbb{Z}}$. -/
-lemma exists_ne_one_isGrassmannian : ∃ w : symmZ, w ≠ 1 ∧ IsGrassmannian w.1 :=
+lemma exists_ne_one_isGrassmannian : ∃ w : symmZ, w ≠ 1 ∧ IsGrassmannian w.val :=
   ⟨simpleReflection 0, simpleReflection_ne_one 0, isGrassmannian_simpleReflection_zero⟩
 
 /-- There exists a permutation in $\mathcal{S}_{\mathbb{Z}}$ that is not Grassmannian. -/
-lemma exists_not_isGrassmannian : ∃ w : symmZ, ¬ IsGrassmannian w.1 :=
+lemma exists_not_isGrassmannian : ∃ w : symmZ, ¬ IsGrassmannian w.val :=
   ⟨simpleReflection 1, fun h ↦ by have h1 := h 1 (by decide); revert h1; decide⟩
 
 lemma sub_le_sub_of_isGrassmannian_nonpos {w : ℤ → ℤ} (hw : IsGrassmannian w)
@@ -455,40 +455,40 @@ lemma eq_of_isGrassmannian_of_eq_on_nonpos {u v : Equiv.Perm ℤ}
           (by omega) hgt.le
         omega
 
-private lemma sortedGE_grassmannianRowLens (w : {w : symmZ // IsGrassmannian w.1}) (N : ℕ) :
-    ((List.range N).map (fun i : ℕ ↦ (w.1.1 (-(i : ℤ)) + (i : ℤ)).toNat)).SortedGE := by
+private lemma sortedGE_grassmannianRowLens (w : {w : symmZ // IsGrassmannian w.val}) (N : ℕ) :
+    ((List.range N).map (fun i : ℕ ↦ (w.val.val (-(i : ℤ)) + (i : ℤ)).toNat)).SortedGE := by
   refine (List.pairwise_le_range.map (S := (· ≥ ·))
-    (fun i : ℕ ↦ (w.1.1 (-(i : ℤ)) + (i : ℤ)).toNat) fun i j hij ↦ ?_).sortedGE
-  have hle := sub_le_sub_of_isGrassmannian_nonpos w.2
+    (fun i : ℕ ↦ (w.val.val (-(i : ℤ)) + (i : ℤ)).toNat) fun i j hij ↦ ?_).sortedGE
+  have hle := sub_le_sub_of_isGrassmannian_nonpos w.property
     (a := -(j : ℤ)) (b := -(i : ℤ)) (by omega) (by omega)
   omega
 
 /-- The `YoungDiagram` associated directly to a Grassmannian permutation
 $w \in \mathcal{S}_{\mathbb{Z}}$, with row lengths $\lambda_{i+1} = w(-i) + i$. -/
-noncomputable def toYoungDiagram (w : {w : symmZ // IsGrassmannian w.1}) : YoungDiagram :=
-  let N := Classical.choose (exists_pos_forall_apply_eq_self_of_mem_symmZ w.1.2)
+noncomputable def toYoungDiagram (w : {w : symmZ // IsGrassmannian w.val}) : YoungDiagram :=
+  let N := Classical.choose (exists_pos_forall_apply_eq_self_of_mem_symmZ w.val.property)
   YoungDiagram.ofRowLens
-    ((List.range (N + 1)).map (fun i : ℕ ↦ (w.1.1 (-(i : ℤ)) + (i : ℤ)).toNat))
+    ((List.range (N + 1)).map (fun i : ℕ ↦ (w.val.val (-(i : ℤ)) + (i : ℤ)).toNat))
     (sortedGE_grassmannianRowLens w (N + 1))
 
 /-- Row lengths of `toYoungDiagram w`: $(\mathrm{toYoungDiagram}\ w).\mathrm{rowLen}(i) =
 w(-i) + i$. -/
 @[simp, grind =]
-lemma toYoungDiagram_rowLen (w : {w : symmZ // IsGrassmannian w.1}) (i : ℕ) :
-    ((toYoungDiagram w).rowLen i : ℤ) = w.1.1 (-(i : ℤ)) + (i : ℤ) := by
-  let hspec := Classical.choose_spec (exists_pos_forall_apply_eq_self_of_mem_symmZ w.1.2)
-  let N := Classical.choose (exists_pos_forall_apply_eq_self_of_mem_symmZ w.1.2)
-  have hge : -(i : ℤ) ≤ w.1.1 (-(i : ℤ)) :=
-    le_apply_of_isGrassmannian_of_nonpos w.1.2 w.2 (by omega)
+lemma toYoungDiagram_rowLen (w : {w : symmZ // IsGrassmannian w.val}) (i : ℕ) :
+    ((toYoungDiagram w).rowLen i : ℤ) = w.val.val (-(i : ℤ)) + (i : ℤ) := by
+  let hspec := Classical.choose_spec (exists_pos_forall_apply_eq_self_of_mem_symmZ w.val.property)
+  let N := Classical.choose (exists_pos_forall_apply_eq_self_of_mem_symmZ w.val.property)
+  have hge : -(i : ℤ) ≤ w.val.val (-(i : ℤ)) :=
+    le_apply_of_isGrassmannian_of_nonpos w.val.property w.property (by omega)
   by_cases hlt : i < N + 1
   · have hlen : i < ((List.range (N + 1)).map
-        (fun j : ℕ ↦ (w.1.1 (-(j : ℤ)) + (j : ℤ)).toNat)).length := by simp [hlt]
+        (fun j : ℕ ↦ (w.val.val (-(j : ℤ)) + (j : ℤ)).toNat)).length := by simp [hlt]
     have hrow := YoungDiagram.rowLen_ofRowLens ⟨i, hlen⟩
       (hw := sortedGE_grassmannianRowLens w (N + 1))
-    have hrow' : (toYoungDiagram w).rowLen i = (w.1.1 (-(i : ℤ)) + (i : ℤ)).toNat := by
+    have hrow' : (toYoungDiagram w).rowLen i = (w.val.val (-(i : ℤ)) + (i : ℤ)).toNat := by
       simpa [toYoungDiagram, N] using hrow
     rw [hrow']; omega
-  · have hfix : w.1.1 (-(i : ℤ)) = -(i : ℤ) := hspec.2 (-(i : ℤ)) (by rw [Set.mem_Icc]; omega)
+  · have hfix : w.val.val (-(i : ℤ)) = -(i : ℤ) := hspec.2 (-(i : ℤ)) (by rw [Set.mem_Icc]; omega)
     have hzero : (toYoungDiagram w).rowLen i = 0 := by
       by_contra hne
       have hmem : (i, 0) ∈ toYoungDiagram w :=
@@ -583,27 +583,27 @@ noncomputable def ofYoungDiagram (lam : YoungDiagram) : symmZ :=
       fun _ hk ↦ ofYoungDiagramFun_eq_self_of_notMem_Icc lam hk⟩⟩
 
 lemma isGrassmannian_ofYoungDiagram (lam : YoungDiagram) :
-    IsGrassmannian (ofYoungDiagram lam).1 := isGrassmannian_ofYoungDiagramFun lam
+    IsGrassmannian (ofYoungDiagram lam).val := isGrassmannian_ofYoungDiagramFun lam
 
 /-- Formula for `ofYoungDiagram lam` on non-positive integers $k \le 0$. -/
 @[simp, grind =]
 theorem ofYoungDiagram_apply_nonpos (lam : YoungDiagram) {k : ℤ} (hk : k ≤ 0) :
-    (ofYoungDiagram lam).1 k = (lam.rowLen (-k).toNat : ℤ) + k := by
+    (ofYoungDiagram lam).val k = (lam.rowLen (-k).toNat : ℤ) + k := by
   change ofYoungDiagramFun lam k = _; simp [ofYoungDiagramFun, hk]
 
 /-- Formula for `ofYoungDiagram lam` on positive integers $k > 0$. -/
 @[simp, grind =]
 theorem ofYoungDiagram_apply_pos (lam : YoungDiagram) {k : ℤ} (hk : 0 < k) :
-    (ofYoungDiagram lam).1 k = k - (lam.colLen (k - 1).toNat : ℤ) := by
+    (ofYoungDiagram lam).val k = k - (lam.colLen (k - 1).toNat : ℤ) := by
   change ofYoungDiagramFun lam k = _; have hnk : ¬ k ≤ 0 := not_le.mpr hk
   simp [ofYoungDiagramFun, hnk]
 
 lemma strictMono_ofYoungDiagram_pos (lam : YoungDiagram) :
-    StrictMono (fun k : {k : ℤ // 0 < k} ↦ (ofYoungDiagram lam).1 k.1) := by
+    StrictMono (fun k : {k : ℤ // 0 < k} ↦ (ofYoungDiagram lam).val k.val) := by
   intro ⟨a, ha⟩ ⟨b, hb⟩ hab; change a < b at hab
   have := sub_le_sub_of_isGrassmannian_pos (isGrassmannian_ofYoungDiagram lam)
     (a := a) (b := b) (by omega) hab.le
-  change (ofYoungDiagram lam).1 a < (ofYoungDiagram lam).1 b; omega
+  change (ofYoungDiagram lam).val a < (ofYoungDiagram lam).val b; omega
 
 @[simp]
 lemma ofYoungDiagram_bot : ofYoungDiagram ⊥ = 1 := by
@@ -620,14 +620,14 @@ lemma ofYoungDiagram_bot : ofYoungDiagram ⊥ = 1 := by
 /-- The canonical bijection between Grassmannian permutations in $\mathcal{S}_{\mathbb{Z}}$ and
 Mathlib's `YoungDiagram`. -/
 noncomputable def grassmannianEquivYoungDiagram :
-    {w : symmZ // IsGrassmannian w.1} ≃ YoungDiagram where
+    {w : symmZ // IsGrassmannian w.val} ≃ YoungDiagram where
   toFun := toYoungDiagram
   invFun lam := ⟨ofYoungDiagram lam, isGrassmannian_ofYoungDiagram lam⟩
   left_inv w := by
     ext k
     refine congr_fun (congr_arg DFunLike.coe <|
       eq_of_isGrassmannian_of_eq_on_nonpos
-        (isGrassmannian_ofYoungDiagram (toYoungDiagram w)) w.2 fun j hj ↦ ?_) k
+        (isGrassmannian_ofYoungDiagram (toYoungDiagram w)) w.property fun j hj ↦ ?_) k
     rw [ofYoungDiagram_apply_nonpos _ hj, toYoungDiagram_rowLen]
     have hidx : -((-j).toNat : ℤ) = j := by omega
     rw [hidx]; omega
@@ -639,12 +639,12 @@ noncomputable def grassmannianEquivYoungDiagram :
     rw [hidx] at h; omega
 
 @[simp, grind =]
-lemma grassmannianEquivYoungDiagram_apply (w : {w : symmZ // IsGrassmannian w.1}) :
+lemma grassmannianEquivYoungDiagram_apply (w : {w : symmZ // IsGrassmannian w.val}) :
     grassmannianEquivYoungDiagram w = toYoungDiagram w := by rfl
 
 @[simp, grind =]
 lemma grassmannianEquivYoungDiagram_symm_coe (lam : YoungDiagram) :
-    (grassmannianEquivYoungDiagram.symm lam).1 = ofYoungDiagram lam := by rfl
+    (grassmannianEquivYoungDiagram.symm lam).val = ofYoungDiagram lam := by rfl
 
 /-- The outer involution $\omega$ sends $w_\lambda$ to $w_{\lambda^{\mathsf{T}}}$. -/
 @[simp]
@@ -664,8 +664,8 @@ theorem omega_ofYoungDiagram (lam : YoungDiagram) :
 /-- For any Young diagram $\lambda$ and $k \ge 1$, the Bruhat rank of $w_\lambda$ at
 $(0, \lambda_k - k)$ equals $k$. -/
 theorem bruhatRank_ofYoungDiagram_zero (lam : YoungDiagram) {k : ℕ} (hk : 1 ≤ k) :
-    bruhatRank (ofYoungDiagram lam).1 0 ((lam.rowLen (k - 1) : ℤ) - k) = k := by
-  have hset : bruhatRankSet (ofYoungDiagram lam).1 0 ((lam.rowLen (k - 1) : ℤ) - k) =
+    bruhatRank (ofYoungDiagram lam).val 0 ((lam.rowLen (k - 1) : ℤ) - k) = k := by
+  have hset : bruhatRankSet (ofYoungDiagram lam).val 0 ((lam.rowLen (k - 1) : ℤ) - k) =
       Set.Icc (1 - (k : ℤ)) 0 := by
     ext a; simp only [mem_bruhatRankSet_iff, Set.mem_Icc]
     refine ⟨fun ⟨ha0, hgt⟩ ↦ ⟨by_contra fun hlt ↦ ?_, ha0⟩, fun ⟨hak, ha0⟩ ↦ ⟨ha0, ?_⟩⟩
@@ -677,10 +677,10 @@ theorem bruhatRank_ofYoungDiagram_zero (lam : YoungDiagram) {k : ℕ} (hk : 1 �
 
 private lemma bruhatRank_ofYoungDiagram_le_of_nonpos {lam mu : YoungDiagram} (h : lam ≤ mu)
     {p : ℤ} (hp : p ≤ 0) (q : ℤ) :
-    bruhatRank (ofYoungDiagram lam).1 p q ≤ bruhatRank (ofYoungDiagram mu).1 p q := by
+    bruhatRank (ofYoungDiagram lam).val p q ≤ bruhatRank (ofYoungDiagram mu).val p q := by
   rw [bruhatRank_def, bruhatRank_def]
   refine Set.ncard_le_ncard (fun a ⟨hap, hqa⟩ ↦ ⟨hap, ?_⟩)
-    (finite_bruhatRankSet (ofYoungDiagram mu).2 p q)
+    (finite_bruhatRankSet (ofYoungDiagram mu).property p q)
   have ha0 : a ≤ 0 := hap.trans hp
   rw [ofYoungDiagram_apply_nonpos lam ha0] at hqa; rw [ofYoungDiagram_apply_nonpos mu ha0]
   have hrow : lam.rowLen (-a).toNat ≤ mu.rowLen (-a).toNat := by_contra fun hgt ↦
@@ -695,21 +695,21 @@ theorem ofYoungDiagram_le_ofYoungDiagram_iff {lam mu : YoungDiagram} :
     ofYoungDiagram lam ≤ ofYoungDiagram mu ↔ lam ≤ mu := by
   refine ⟨fun h ⟨i, j⟩ hij ↦ ?_, fun h p q ↦ ?_⟩
   · have hj : j < lam.rowLen i := YoungDiagram.mem_iff_lt_rowLen.mp hij
-    have hle : i + 1 ≤ bruhatRank (ofYoungDiagram mu).1 0 ((lam.rowLen i : ℤ) - (i + 1 : ℕ)) := by
+    have hle : i + 1 ≤ bruhatRank (ofYoungDiagram mu).val 0 ((lam.rowLen i : ℤ) - (i + 1 : ℕ)) := by
       have hk := h 0 ((lam.rowLen i : ℤ) - (i + 1 : ℕ))
       have hlam := bruhatRank_ofYoungDiagram_zero lam (k := i + 1) (Nat.succ_pos i)
       simp only [Nat.add_sub_cancel] at hlam
       omega
     have hrow : lam.rowLen i ≤ mu.rowLen i := by_contra fun hlt ↦ by
-      have hsub : bruhatRankSet (ofYoungDiagram mu).1 0 ((lam.rowLen i : ℤ) - (i + 1 : ℕ)) ⊆
+      have hsub : bruhatRankSet (ofYoungDiagram mu).val 0 ((lam.rowLen i : ℤ) - (i + 1 : ℕ)) ⊆
           (Finset.Ioc (-(i : ℤ)) 0 : Set ℤ) := fun a ⟨ha0, hgt⟩ ↦ by
         rw [Finset.mem_coe, Finset.mem_Ioc]
         refine ⟨by_contra fun hale ↦ ?_, ha0⟩
         rw [ofYoungDiagram_apply_nonpos mu ha0] at hgt
         have := mu.rowLen_anti i (-a).toNat (by omega); omega
-      have hcard : bruhatRank (ofYoungDiagram mu).1 0 ((lam.rowLen i : ℤ) - (i + 1 : ℕ)) ≤ i := by
+      have hcard : bruhatRank (ofYoungDiagram mu).val 0 ((lam.rowLen i : ℤ) - (i + 1 : ℕ)) ≤ i := by
         rw [bruhatRank_def]
-        calc (bruhatRankSet (ofYoungDiagram mu).1 0 _).ncard
+        calc (bruhatRankSet (ofYoungDiagram mu).val 0 _).ncard
             ≤ (Finset.Ioc (-(i : ℤ)) 0 : Set ℤ).ncard :=
               Set.ncard_le_ncard hsub (Finset.finite_toSet _)
           _ = i := by rw [Set.ncard_coe_finset, Int.card_Ioc]; omega

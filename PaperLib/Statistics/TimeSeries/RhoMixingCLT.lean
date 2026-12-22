@@ -28,6 +28,11 @@ and Peligrad's uniform-integrability central limit theorem for stationary $\rho$
   for separated blocks.
 - `ProbabilityTheory.tendstoInDistribution_div_partialSumStd_of_uniformIntegrable_sq`: Peligrad's
   uniform-integrability CLT under $\rho$-mixing.
+
+## References
+
+* Muneya Matsui, *Can we further improve the central limit theorem for stationary $ρ$-mixing
+  sequences $?$*, arXiv:2609.04638 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1335,7 +1340,7 @@ theorem tendstoInDistribution_div_partialSumStd_of_uniformIntegrable_sq
       Complex.exp (-((t ^ 2 * ((k n : ℝ) * τ) / 2 : ℝ) : ℂ))‖ ≤ δ / 2 := by
     have hexp_pow : Complex.exp (-((t ^ 2 * ((k n : ℝ) * τ) / 2 : ℝ) : ℂ)) =
         (Complex.exp (-((t ^ 2 * τ / 2 : ℝ) : ℂ))) ^ (k n) := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1; push_cast; ring
     have hexp_norm : ‖Complex.exp (-((t ^ 2 * τ / 2 : ℝ) : ℂ))‖ ≤ 1 := by
       have hcast : Complex.exp (-((t ^ 2 * τ / 2 : ℝ) : ℂ)) =

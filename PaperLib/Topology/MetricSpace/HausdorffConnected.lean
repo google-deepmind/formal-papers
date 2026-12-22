@@ -37,6 +37,8 @@ boundary witnesses on `ℝ`, all proved unconditionally under standard Lean axio
 
 * Gerald Beer, *Topologies on Closed and Closed Convex Sets*, Mathematics and Its Applications,
   Kluwer Academic Publishers, 1993, doi:10.1007/978-94-015-8149-3.
+* A. R. Mirotin, *On the spectra of multidimensional normal discrete Hausdorff operators*,
+  arXiv:2307.03271 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

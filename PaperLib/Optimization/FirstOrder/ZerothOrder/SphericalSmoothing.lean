@@ -73,6 +73,12 @@ lower-bound sharpness witnesses.
   `PaperLib.Optimization.isGradSmooth_norm_sq_fin2`,
   `PaperLib.Optimization.sphericalSmooth_norm_sq_fin2`,
   `PaperLib.Optimization.exists_fin2_not_bddBelow_norm_gradient_sq_counterexample`.
+
+## References
+
+* Taha El Bakkali, El Mahdi Chayti, Qiuyi Zhang, Imane Rahali, Omar Saadi, *Stochastic
+  Zeroth-Order Optimization Under Heavy-Tailed Noise*, arXiv:2605.17394 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -677,13 +683,13 @@ theorem integral_ball_inner_gradient_eq_integral_toSphere [Nontrivial E] {g : E 
       ext u; simp [G', h_rad, shiftedBallExitRadius, shiftedBallExitDeriv]
     have h_joint : Continuous fun p : sphere (0 : E) 1 × ℝ ↦ h_rad p.1 p.2 :=
       ((continuous_pow (d - 1)).comp continuous_snd).mul
-        (hg.continuous.comp (continuous_snd.smul (continuous_subtype_val.comp continuous_fst)))
+        (hg.continuous.comp (continuous_snd.smul (continuous_subtypeVal.comp continuous_fst)))
     have hG_cont : ∀ s : ℝ, Continuous (G s) := fun s ↦
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous h_joint
         (by dsimp [shiftedBallExitRadius]; fun_prop)
     have hG'0_meas : AEStronglyMeasurable (G' 0) σ := hG'_zero ▸
-      ((hg.continuous.comp continuous_subtype_val).mul
-        (continuous_subtype_val.inner continuous_const)).aestronglyMeasurable
+      ((hg.continuous.comp continuous_subtypeVal).mul
+        (continuous_subtypeVal.inner continuous_const)).aestronglyMeasurable
     have hderiv_polar := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := σ)
       (bound := fun _ ↦ 2 ^ d * C₀) (ball_mem_nhds 0 (by norm_num : (0 : ℝ) < 1 / 2))
       (Eventually.of_forall fun s ↦ (hG_cont s).aestronglyMeasurable)
@@ -734,7 +740,7 @@ theorem gradient_sphericalSmooth_eq_smul_integral_sphere [Nontrivial E] {μ : �
     (toDual ℝ E).symm.continuous.comp (hf.continuous_fderiv one_ne_zero)
   have hsphere_int : Integrable (fun u : sphere (0 : E) 1 ↦ f (x + μ • (u : E)) • (u : E))
       (volume : Measure E).toSphere :=
-    integrable_of_continuous_sphere ((hf.continuous.comp (by fun_prop)).smul continuous_subtype_val)
+    integrable_of_continuous_sphere ((hf.continuous.comp (by fun_prop)).smul continuous_subtypeVal)
   have hball_int : IntegrableOn (fun v : E ↦ gradient f (x + μ • v)) (ball (0 : E) 1) volume :=
     integrableOn_ball_of_continuous (hgrad_cont.comp (by fun_prop))
   refine ext_inner_right ℝ fun w ↦ ?_
@@ -773,9 +779,9 @@ theorem gradient_sphericalSmooth_eq_smul_integral_twoPointDiff [Nontrivial E] {�
   let hPlus : sphere (0 : E) 1 → E := fun u ↦ f (x + μ • (u : E)) • (u : E)
   let hMinus : sphere (0 : E) 1 → E := fun u ↦ f (x - μ • (u : E)) • (u : E)
   have hPlus_cont : Continuous hPlus :=
-    (hf.continuous.comp (by fun_prop)).smul continuous_subtype_val
+    (hf.continuous.comp (by fun_prop)).smul continuous_subtypeVal
   have hMinus_cont : Continuous hMinus :=
-    (hf.continuous.comp (by fun_prop)).smul continuous_subtype_val
+    (hf.continuous.comp (by fun_prop)).smul continuous_subtypeVal
   have hanti : ∫ u, hMinus u ∂μS = -∫ u, hPlus u ∂μS := by
     let negIso : E ≃ₗᵢ[ℝ] E := LinearIsometryEquiv.neg ℝ
     let ψ : sphere (0 : E) 1 → sphere (0 : E) 1 := Subtype.map negIso fun u hu ↦ by simpa using hu
@@ -842,12 +848,12 @@ theorem integral_abs_inner_rpow_uniformSphereMeasure_le [Nontrivial E] {p : ℝ}
   let q : ℝ := 2 / p; have hq : 1 ≤ q := (one_le_div hp0).2 hp2
   let ψ : ℝ → ℝ := fun t ↦ t ^ q; let F : sphere (0 : E) 1 → ℝ := fun u ↦ |⟪z, (u : E)⟫_ℝ| ^ p
   have hF_cont : Continuous F :=
-    ((continuous_const.inner continuous_subtype_val).abs).rpow_const fun _ ↦ Or.inr hp0.le
+    ((continuous_const.inner continuous_subtypeVal).abs).rpow_const fun _ ↦ Or.inr hp0.le
   have hcomp_eq : ψ ∘ F = fun u : sphere (0 : E) 1 ↦ ⟪z, (u : E)⟫_ℝ ^ 2 := by
     ext u; dsimp [ψ, F, q]
     rw [← Real.rpow_mul (abs_nonneg _), mul_div_cancel₀ _ hp0.ne', Real.rpow_two, sq_abs]
   have hcomp_int : Integrable (ψ ∘ F) μS := hcomp_eq ▸
-    integrable_of_continuous_sphere ((continuous_const.inner continuous_subtype_val).pow 2)
+    integrable_of_continuous_sphere ((continuous_const.inner continuous_subtypeVal).pow 2)
   have hjensen := (convexOn_rpow hq).map_integral_le
     (continuousOn_id.rpow_const fun _ _ ↦ Or.inr (zero_le_one.trans hq)) isClosed_Ici
     (ae_of_all _ fun u ↦ Real.rpow_nonneg (abs_nonneg _) p)
@@ -874,9 +880,9 @@ theorem measureReal_abs_inner_uniformSphereMeasure_gt_le [Nontrivial E] {p r : �
   let μS := uniformSphereMeasure E; let A : Set (sphere (0 : E) 1) := {u | r < |⟪z, (u : E)⟫_ℝ|}
   let F : sphere (0 : E) 1 → ℝ := fun u ↦ |⟪z, (u : E)⟫_ℝ| ^ p
   have hA_meas : MeasurableSet A :=
-    (isOpen_lt continuous_const ((continuous_const.inner continuous_subtype_val).abs)).measurableSet
+    (isOpen_lt continuous_const ((continuous_const.inner continuous_subtypeVal).abs)).measurableSet
   have hF_int : Integrable F μS := integrable_of_continuous_sphere
-    (((continuous_const.inner continuous_subtype_val).abs).rpow_const fun _ ↦ Or.inr hp0.le)
+    (((continuous_const.inner continuous_subtypeVal).abs).rpow_const fun _ ↦ Or.inr hp0.le)
   have hmarkov : r ^ p * μS.real A ≤ (‖z‖ / Real.sqrt (finrank ℝ E)) ^ p := by
     calc r ^ p * μS.real A
         = ∫ _u in A, r ^ p ∂μS := by rw [setIntegral_const, smul_eq_mul, mul_comm]

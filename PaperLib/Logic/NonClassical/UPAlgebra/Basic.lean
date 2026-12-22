@@ -486,11 +486,11 @@ theorem exists_subalgebra_eq_iff_closed {s : Set A} (hne : s.Nonempty) :
 
 /-- A UP-subalgebra inherits a canonical `UPAlgebra` structure by restriction. -/
 instance instUPAlgebra (S : Subalgebra A) : UPAlgebra S where
-  upOp x y := ⟨upOp x.1 y.1, S.upOp_mem x.2 y.2⟩
+  upOp x y := ⟨upOp x.val y.val, S.upOp_mem x.property y.property⟩
   upZero := ⟨upZero, S.upZero_mem⟩
-  up_one x y z := Subtype.ext (up_one x.1 y.1 z.1)
-  up_two x := Subtype.ext (up_two x.1)
-  up_three x := Subtype.ext (up_three x.1)
+  up_one x y z := Subtype.ext (up_one x.val y.val z.val)
+  up_two x := Subtype.ext (up_two x.val)
+  up_three x := Subtype.ext (up_three x.val)
   up_four hxy hyx := Subtype.ext (up_four (congrArg Subtype.val hxy) (congrArg Subtype.val hyx))
 
 @[simp]

@@ -43,6 +43,12 @@ layer-norm-free two-head self-attention (`Function.multiHeadAttention`) and widt
   `NeuralNetwork.evalFFNResidualStack_valueLookupFFNs_bound`,
   `NeuralNetwork.evalFFNResidualStack_valueLookupFFNs_good`,
   `NeuralNetwork.evalFFNResidualStack_valueLookupFFNs_oob`.
+
+## References
+
+* Tran Anh Tuan, Nguyen Viet Dung, Tran Ngoc Thang, *A Hyper-Transformer model for Controllable
+  Pareto Front Learning with Split Feasibility Constraints*, arXiv:2402.05955 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -749,7 +755,7 @@ theorem contextualHash_inj_perm {m n : ℕ} (hm : 0 < m) (hn : 1 ≤ n)
     fun ℓ ↦ (Fintype.card_eq.mp (hcnt_all ℓ).symm).some
   let τ : Equiv.Perm (Fin m) := (Equiv.sigmaFiberEquiv L₂).symm.trans
     ((Equiv.sigmaCongrRight hequiv).trans (Equiv.sigmaFiberEquiv L₁))
-  have hτ : ∀ j : Fin m, L₁ (τ j) = L₂ j := fun j ↦ (hequiv (L₂ j) ⟨j, rfl⟩).2
+  have hτ : ∀ j : Fin m, L₁ (τ j) = L₂ j := fun j ↦ (hequiv (L₂ j) ⟨j, rfl⟩).property
   refine ⟨τ.trans (Equiv.swap (τ i₂) i₁), ?_, Equiv.swap_apply_left _ _⟩
   ext j; rw [Function.comp_apply]; change L₂ j = L₁ (Equiv.swap (τ i₂) i₁ (τ j))
   by_cases h1 : τ j = τ i₂

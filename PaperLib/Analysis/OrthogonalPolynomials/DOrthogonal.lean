@@ -32,6 +32,11 @@ and their canonical dual sequences, Maroni's finite dual-expansion lemma, and $d
   `Polynomial.distributionalDeriv_evalCoeffFunctional_zero`, `Polynomial.not_isDualSeq_zero`,
   `Polynomial.shiftDOrthogonalPoly`, `Polynomial.isDOrthogonal_shiftDOrthogonalPoly`: positive
   and negative witnesses in Lean with standard axioms.
+
+## References
+
+* Khalfa Douak, Pascal Maroni, *On a new class of 2-orthogonal polynomials, II : The integral
+  representations*, arXiv:2212.11949 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -456,7 +461,8 @@ def dualMoment (P : ℕ → R[X]) (n : ℕ) : ℕ → R :=
   WellFounded.fix Nat.lt_wfRel.wf fun m rec ↦
     if m < n then 0
     else if m = n then 1
-    else - ∑ j ∈ (Finset.range m).attach, (P m).coeff j.1 * rec j.1 (Finset.mem_range.mp j.2)
+    else - ∑ j ∈ (Finset.range m).attach,
+      (P m).coeff j.val * rec j.val (Finset.mem_range.mp j.property)
 
 private theorem dualMoment_eq (P : ℕ → R[X]) (n m : ℕ) :
     dualMoment P n m =
@@ -808,17 +814,17 @@ theorem isMonicDegSeq_shiftDOrthogonalPoly {R : Type*} [CommRing R] [Nontrivial 
 private theorem dualFunctionalOfMonic_shiftDOrthogonalPoly_X_pow {R : Type*} [CommRing R]
     [Nontrivial R] {d : ℕ} (hd : 1 ≤ d) (r : Fin d) (n : ℕ) :
     (∀ m : ℕ, d * n + (r : ℕ) < m →
-      dualFunctionalOfMonic (shiftDOrthogonalPoly (R := R) d) r.1
+      dualFunctionalOfMonic (shiftDOrthogonalPoly (R := R) d) r.val
         (X ^ n * shiftDOrthogonalPoly d m) = 0) ∧
-    dualFunctionalOfMonic (shiftDOrthogonalPoly (R := R) d) r.1
+    dualFunctionalOfMonic (shiftDOrthogonalPoly (R := R) d) r.val
       (X ^ n * shiftDOrthogonalPoly d (d * n + (r : ℕ))) = 1 := by
   have hP := isMonicDegSeq_shiftDOrthogonalPoly (R := R) hd
   have hu := isDualSeq_dualFunctionalOfMonic hP
   induction n with
   | zero =>
     refine ⟨fun m hm ↦ ?_, ?_⟩
-    · simpa using hu.apply_ne (show r.1 ≠ m by omega)
-    · simpa using hu.apply_self r.1
+    · simpa using hu.apply_ne (show r.val ≠ m by omega)
+    · simpa using hu.apply_self r.val
   | succ k ih =>
     refine ⟨fun m hm ↦ ?_, ?_⟩
     · rw [mul_add, mul_one] at hm
@@ -841,7 +847,7 @@ functionals `r ↦ dualFunctionalOfMonic (shiftDOrthogonalPoly d) r.1`. -/
 theorem isDOrthogonal_shiftDOrthogonalPoly {R : Type*} [CommRing R] [Nontrivial R]
     {d : ℕ} (hd : 1 ≤ d) :
     IsDOrthogonal d (shiftDOrthogonalPoly (R := R) d)
-      (fun r : Fin d ↦ dualFunctionalOfMonic (shiftDOrthogonalPoly d) r.1) := by
+      (fun r : Fin d ↦ dualFunctionalOfMonic (shiftDOrthogonalPoly d) r.val) := by
   rw [isDOrthogonal_iff_X_pow]
   refine ⟨hd, isMonicDegSeq_shiftDOrthogonalPoly hd,
     fun r m n hmn ↦ (dualFunctionalOfMonic_shiftDOrthogonalPoly_X_pow hd r m).1 n hmn,
@@ -852,7 +858,7 @@ theorem isDOrthogonal_shiftDOrthogonalPoly {R : Type*} [CommRing R] [Nontrivial 
 /-- Concrete 2-orthogonal witness over `ℚ`. -/
 theorem isDOrthogonal_two_shiftDOrthogonalPoly_rat :
     IsDOrthogonal 2 (shiftDOrthogonalPoly (R := ℚ) 2)
-      (fun r : Fin 2 ↦ dualFunctionalOfMonic (shiftDOrthogonalPoly 2) r.1) :=
+      (fun r : Fin 2 ↦ dualFunctionalOfMonic (shiftDOrthogonalPoly 2) r.val) :=
   isDOrthogonal_shiftDOrthogonalPoly (by decide)
 
 end Witnesses

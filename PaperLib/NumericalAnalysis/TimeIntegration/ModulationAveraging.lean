@@ -43,6 +43,11 @@ temporal averaging of modulation vector fields:
   `NumericalAnalysis.integral_averagedVecField_eq_integral_shift`,
   `NumericalAnalysis.lipschitzWith_timeDependentSuspension_averagedVecField`,
   `NumericalAnalysis.lipschitzWith_timeDependentSuspension_smul_averagedVecField`.
+
+## References
+
+* Juliane Rosemeier, Terry Haut, Beth Wingate, *Multi-level Parareal algorithm with Averaging
+  for Oscillatory Problems*, arXiv:2211.17239 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set

@@ -26,6 +26,11 @@ recovers in expectation at least `min ((1 - ε) * #(A' + B')) (min (lam * #A) (l
 * `Finset.exists_almost_all_subset_random_add_ge`: symmetric single-subset expectation form.
 * `Finset.exists_almost_all_subset_add_ge`: symmetric single-subset existential bounded-doubling
   corollary.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,7 +388,7 @@ private lemma exists_good_sample_of_randomAddExp_lt
   refine ⟨Finset.univ.image (fun i ↦ (f i : G)), ?_, ?_, ?_⟩
   · intro x hx
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
-    exact (f i).2
+    exact (f i).property
   · have hXf_nn : 0 ≤ Xf f := Nat.cast_nonneg _
     have hYf_nn : 0 ≤ Yf f := by dsimp [Yf]; positivity
     have hK₀_pos : (0 : ℝ) < (K₀ : ℝ) := Nat.cast_pos.mpr hK₀
@@ -938,7 +943,7 @@ private lemma randomAddExp_ge_of_small_underrep {G : Type*} [AddCommGroup G] [De
       rw [Fintype.mem_piFinset]
       intro i
       refine Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, Finset.mem_sdiff.mpr ⟨(f i).2, fun hbv ↦ ?_⟩⟩
+        ⟨Finset.mem_univ _, Finset.mem_sdiff.mpr ⟨(f i).property, fun hbv ↦ ?_⟩⟩
       exact hf.2 ⟨hf.1, by
         rw [← sub_add_cancel v (f i : G)]
         exact Finset.add_mem_add (Finset.mem_filter.mp hbv).2
@@ -1156,7 +1161,7 @@ theorem exists_almost_all_subsets_add_ge {lam ε : ℝ} (hlam : 0 < lam) (hε : 
   obtain ⟨f, hf⟩ := hexists_f
   refine ⟨A', hA', B', hB', hA'ne, hB'ne, hcA, hcB,
     Finset.univ.image (fun i ↦ (f i : G)), ?_, ?_, hf⟩
-  · intro x hx; obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx; exact (f i).2
+  · intro x hx; obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx; exact (f i).property
   · exact Finset.card_image_le.trans (by simp)
 
 /-- Symmetric **Bollobás–Leader–Tiba Almost-All Sumset Regularization** (expectation form): for all
@@ -1217,7 +1222,7 @@ theorem exists_almost_all_subset_add_ge {lam ε : ℝ} (hlam : 0 < lam) (hε : 0
     linarith
   obtain ⟨f, hf⟩ := hexists_f
   refine ⟨A', hA', hA'ne, hcA, Finset.univ.image (fun i ↦ (f i : G)), ?_, ?_, hf⟩
-  · intro x hx; obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx; exact (f i).2
+  · intro x hx; obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx; exact (f i).property
   · exact Finset.card_image_le.trans (by simp)
 
 end AlmostAllRegularization

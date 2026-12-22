@@ -8,9 +8,12 @@ module
 public import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejRankOne
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -768,7 +771,7 @@ private lemma holderOnWith_of_osc_decay {E : Type*} [PseudoMetricSpace E] {N : �
         have h2 : τ₁ ^ m ≤ (16 : ℝ) ^ (α : ℝ) * (R₀ / dist x y) ^ (-(α : ℝ)) := by
           rw [hpow_α m]
           have hstep1 : ((16 : ℝ) ^ (m + 1)) ^ (-(α : ℝ)) ≤ (R₀ / dist x y) ^ (-(α : ℝ)) :=
-            Real.rpow_le_rpow_of_nonpos (by positivity) hm_gt.le (neg_nonpos.mpr α.2)
+            Real.rpow_le_rpow_of_nonpos (by positivity) hm_gt.le (neg_nonpos.mpr α.val_nonneg)
           have hstep2 : ((16 : ℝ) ^ (m + 1)) ^ (-(α : ℝ)) =
               (16 : ℝ) ^ (-(α : ℝ)) * ((16 : ℝ) ^ m) ^ (-(α : ℝ)) := by
             rw [pow_succ', Real.mul_rpow (by norm_num) (by positivity)]
@@ -806,10 +809,10 @@ private lemma holderOnWith_of_osc_decay {E : Type*} [PseudoMetricSpace E] {N : �
             ← Real.rpow_neg hd_pos.le, neg_neg, mul_assoc]
         rw [h2]; dsimp only [C_hol]; ring_nf; exact le_rfl
     · push Not at hlt
-      have h16_ge1 : (1 : ℝ) ≤ (16 : ℝ) ^ (α : ℝ) := Real.one_le_rpow (by norm_num) α.2
+      have h16_ge1 : (1 : ℝ) ≤ (16 : ℝ) ^ (α : ℝ) := Real.one_le_rpow (by norm_num) α.val_nonneg
       have hratio_ge1 : (1 : ℝ) ≤ R₀ ^ (-(α : ℝ)) * dist x y ^ (α : ℝ) := by
         rw [Real.rpow_neg hR₀.le, inv_mul_eq_div, one_le_div (Real.rpow_pos_of_pos hR₀ _)]
-        exact Real.rpow_le_rpow hR₀.le hlt α.2
+        exact Real.rpow_le_rpow hR₀.le hlt α.val_nonneg
       have hfac_ge1 : (1 : ℝ) ≤ (16 : ℝ) ^ (α : ℝ) * R₀ ^ (-(α : ℝ)) * dist x y ^ (α : ℝ) := by
         rw [mul_assoc]; exact one_le_mul_of_one_le_of_one_le h16_ge1 hratio_ge1
       calc dist (f ν x) (f ν y) ≤ Ω_max := hglobal ν x hx y hy
@@ -1230,58 +1233,6 @@ private lemma complexEvansKrylov_pureLevi_holder
   intro j
   simpa only [w, hνOf j] using hw_hol (νOf j)
 
-/-- Qualitative `α`-Hölder regularity of `iteratedFDeriv ℝ 2 v` on every compact subball
-`closedBall x₀ ρ` (`ρ < r`) of an open ball `ball x₀ r` where `v` is `C⁴`. -/
-private lemma exists_holderOnWith_iteratedFDeriv_two_of_contDiffOn_four
-    {m : ℕ} {x₀ : EuclideanSpace ℝ (Fin (m + 1))} {r ρ : ℝ} {α : ℝ≥0}
-    (hα1 : (α : ℝ) ≤ 1) (hρr : ρ < r) {v : EuclideanSpace ℝ (Fin (m + 1)) → ℝ}
-    (hv : ContDiffOn ℝ 4 v (ball x₀ r)) :
-    ∃ V : ℝ≥0, HolderOnWith V α (iteratedFDeriv ℝ 2 v) (closedBall x₀ ρ) := by
-  by_cases hρ0 : ρ < 0
-  · refine ⟨0, ?_⟩
-    rw [Metric.closedBall_eq_empty.mpr hρ0]
-    exact holderOnWith_empty _ _ _
-  push Not at hρ0
-  have hsub : closedBall x₀ ρ ⊆ ball x₀ r := closedBall_subset_ball hρr
-  have hD2_at (x : EuclideanSpace ℝ (Fin (m + 1))) (hx : x ∈ closedBall x₀ ρ) :
-      ContDiffAt ℝ 2 (iteratedFDeriv ℝ 2 v) x :=
-    ((hv x (hsub hx)).contDiffAt (isOpen_ball.mem_nhds (hsub hx))).iteratedFDeriv_right
-      (m := 2) (by norm_num)
-  have hfd_cont : ContinuousOn (fun x ↦ ‖fderiv ℝ (iteratedFDeriv ℝ 2 v) x‖) (closedBall x₀ ρ) :=
-    fun x hx ↦
-      (((hD2_at x hx).fderiv_right (m := 1) (by norm_num)).continuousAt.norm).continuousWithinAt
-  obtain ⟨x_l, _, hx_l⟩ := (isCompact_closedBall x₀ ρ).exists_isMaxOn
-    ⟨x₀, mem_closedBall_self hρ0⟩ hfd_cont
-  set L_val : ℝ := ‖fderiv ℝ (iteratedFDeriv ℝ 2 v) x_l‖
-  have hL_nn : 0 ≤ L_val := norm_nonneg (fderiv ℝ (iteratedFDeriv ℝ 2 v) x_l)
-  have hlip : LipschitzOnWith L_val.toNNReal (iteratedFDeriv ℝ 2 v) (closedBall x₀ ρ) := by
-    refine (convex_closedBall x₀ ρ).lipschitzOnWith_of_nnNorm_fderiv_le
-      (fun x hx ↦ (hD2_at x hx).differentiableAt (by norm_num)) fun x hx ↦ ?_
-    rw [← NNReal.coe_le_coe, coe_nnNorm]
-    exact (hx_l hx).trans_eq (Real.coe_toNNReal L_val hL_nn).symm
-  refine ⟨(L_val * (2 * ρ) ^ (1 - (α : ℝ))).toNNReal,
-    HolderOnWith.of_dist_le fun x hx y hy ↦ ?_⟩
-  have hd_le : dist x y ≤ 2 * ρ := by
-    have h1 : dist x x₀ ≤ ρ := mem_closedBall.mp hx
-    have h2 : dist x₀ y ≤ ρ := by rw [dist_comm]; exact mem_closedBall.mp hy
-    linarith [dist_triangle x x₀ y]
-  have hpow : dist x y ≤ (2 * ρ) ^ (1 - (α : ℝ)) * dist x y ^ (α : ℝ) := by
-    by_cases hxy : dist x y = 0
-    · rw [hxy]; positivity
-    · have hpos_d : 0 < dist x y := lt_of_le_of_ne dist_nonneg (Ne.symm hxy)
-      calc dist x y = dist x y ^ ((1 - (α : ℝ)) + (α : ℝ)) := by
-            rw [sub_add_cancel, Real.rpow_one]
-        _ = dist x y ^ (1 - (α : ℝ)) * dist x y ^ (α : ℝ) := Real.rpow_add hpos_d _ _
-        _ ≤ (2 * ρ) ^ (1 - (α : ℝ)) * dist x y ^ (α : ℝ) := by gcongr
-  have hdist := hlip.dist_le_mul x hx y hy
-  rw [Real.coe_toNNReal L_val hL_nn] at hdist
-  rw [Real.coe_toNNReal _ (by positivity)]
-  calc dist (iteratedFDeriv ℝ 2 v x) (iteratedFDeriv ℝ 2 v y)
-      ≤ L_val * dist x y := hdist
-    _ ≤ L_val * ((2 * ρ) ^ (1 - (α : ℝ)) * dist x y ^ (α : ℝ)) :=
-        mul_le_mul_of_nonneg_left hpow hL_nn
-    _ = L_val * (2 * ρ) ^ (1 - (α : ℝ)) * dist x y ^ (α : ℝ) := by ring
-
 /-- **Euclidean Complex Evans–Krylov `C^{2,α}` interior a priori estimate**:
 for any complex dimension `n ≥ 1` and ellipticity constants `0 < lam ≤ Lam`, there exists a Hölder
 exponent `α ∈ (0, 1)` depending only on `n`, `lam`, and `Lam`, and for every radius `r > 0` and
@@ -1338,7 +1289,8 @@ theorem complexEvansKrylov_holderOnWith_iteratedFDeriv_two_of_c0
           HolderOnWith C α (iteratedFDeriv ℝ 2 u) (closedBall z₀ (r / 4)) := by
   obtain ⟨α, hα_pos, hα_lt1, hPure⟩ := complexEvansKrylov_pureLevi_holder hn hlam hlamLam
   obtain ⟨C_sc, -, hScaled⟩ :=
-    PDE.exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    open PDE in
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := 2 * n - 1) hα_pos hα_lt1 1 1 0
   refine ⟨α, hα_pos, hα_lt1, fun {r B₁ B₂ M₀} hr hB₁ hB₂ hM₀ ↦ ?_⟩
   obtain ⟨K_w, hKw_nn, hKw⟩ := hPure hr hB₁ hB₂
@@ -1363,10 +1315,13 @@ theorem complexEvansKrylov_holderOnWith_iteratedFDeriv_two_of_c0
     HolderOnWith.of_dist_le fun x _ y _ ↦ by simp [a]
   have hOp_eq : (fun x ↦ ∑ i : Fin ((2 * n - 1) + 1), ∑ j : Fin ((2 * n - 1) + 1),
         a x i j • fderiv ℝ (fderiv ℝ (u ∘ Ψ)) x
-          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) = Δ (u ∘ Ψ) := by
+          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+        fderiv ℝ (u ∘ Ψ) x (0 : EuclideanSpace ℝ (Fin ((2 * n - 1) + 1))) +
+        (0 : ℝ) * (u ∘ Ψ) x) = Δ (u ∘ Ψ) := by
     funext x
-    rw [congrFun (laplacian_eq_iteratedFDeriv_orthonormalBasis (u ∘ Ψ)
-      (EuclideanSpace.basisFun (Fin ((2 * n - 1) + 1)) ℝ)) x]
+    rw [map_zero, zero_mul, add_zero, add_zero,
+      congrFun (laplacian_eq_iteratedFDeriv_orthonormalBasis (u ∘ Ψ)
+        (EuclideanSpace.basisFun (Fin ((2 * n - 1) + 1)) ℝ)) x]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [a, Matrix.one_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq,
       Finset.mem_univ, ↓reduceIte, iteratedFDeriv_two_apply, EuclideanSpace.basisFun_apply]
@@ -1375,14 +1330,15 @@ theorem complexEvansKrylov_holderOnWith_iteratedFDeriv_two_of_c0
     rw [h2r4]
     exact holderOnWith_laplacian_comp_isometry hKw_nn Ψ (laplacian_comp_realCoordEquivFin hn u)
       (hKw hu hG hbounds heq hG_lip hG_levi)
-  have hsch := hScaled (a := a) (x₀ := x₀) (r := r / 4) (Ka := 0) (Mu := M₀.toNNReal)
-    (K := K_lap) (u := u ∘ Ψ) (by positivity) ha_ell ha_hol (by simp)
+  have hsch := hScaled (a := a) (b := fun _ ↦ 0) (c := fun _ ↦ 0) (x₀ := x₀) (r := r / 4)
+    (Ka := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0) (Mu := M₀.toNNReal) (K := K_lap)
+    (u := u ∘ Ψ) (by positivity) ha_ell ha_hol (by simp)
+    (HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp) (by simp) (by simp)
+    (HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp) (by simp) (by simp)
     ((huΨ_c4.of_le (by norm_num)).mono (ball_subset_ball (by linarith)))
     (fun x hx ↦ by
       rw [Real.coe_toNNReal _ hM₀]
       exact hM₀_u (Ψ x) (hΨ_ball (ball_subset_ball (by linarith) hx)))
-    (fun ρ hρ ↦ exists_holderOnWith_iteratedFDeriv_two_of_contDiffOn_four
-      (NNReal.coe_le_coe.mpr hα_lt1.le) (by linarith) huΨ_c4)
     (by rwa [hOp_eq])
   exact holderOnWith_iteratedFDeriv_of_isometry Ψ hsch
 

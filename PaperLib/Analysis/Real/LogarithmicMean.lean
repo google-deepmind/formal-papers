@@ -55,6 +55,12 @@ absorption estimates used in discrete Wasserstein--Fisher entropy-Hessian analys
   geometric--logarithmic--arithmetic separation, derivative asymmetry at `(1, e)`, active
   witnesses for the balance and absorption bounds, sign-change witness for `entropyWeight`, and a
   zero-boundary witness showing the necessity of the positivity guard.
+
+## References
+
+* Ge Yan, Sharanjeet Kaur, Jeffery W. Banks, Jason E. Hicken, *Entropy-stable discontinuous
+  Galerkin difference methods for hyperbolic conservation laws*, arXiv:2103.03826 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -961,7 +967,7 @@ private lemma exp_div_sq_mono_on {u v : ℝ} (hu : 2 ≤ u) (huv : u ≤ v) :
     have h2 : 1 + h / 2 ≤ exp (h / 2) := by linarith [add_one_le_exp (h / 2)]
     have h3 : (1 + h / u) ^ 2 ≤ (exp (h / 2)) ^ 2 :=
       pow_le_pow_left₀ (by positivity) (h1.trans h2) 2
-    rwa [← exp_nat_mul, show (2 : ℕ) * (h / 2) = h by ring] at h3
+    rwa [← exp_natCast_mul, show (2 : ℕ) * (h / 2) = h by ring] at h3
   have hv_eq : v = u * (1 + h / u) := by dsimp [h]; field_simp [hu_pos.ne']; ring
   have hexp_v : exp v = exp u * exp h := by rw [show v = u + h by ring, exp_add]
   rw [div_le_div_iff₀ (pow_pos hu_pos 2) (pow_pos hv_pos 2), hexp_v, hv_eq, mul_pow]
@@ -1330,7 +1336,7 @@ theorem logarithmicMean_one_exp_two : logarithmicMean 1 (exp 2) = (exp 2 - 1) / 
 theorem sqrt_mul_lt_logarithmicMean_one_exp_two :
     √(1 * exp 2) < logarithmicMean 1 (exp 2) := by
   rw [logarithmicMean_one_exp_two, one_mul,
-    show exp 2 = (exp 1) ^ 2 by rw [← exp_nat_mul]; norm_num, sqrt_sq (exp_pos 1).le]
+    show exp 2 = (exp 1) ^ 2 by rw [← exp_natCast_mul]; norm_num, sqrt_sq (exp_pos 1).le]
   have he : (2.7 : ℝ) < exp 1 := lt_trans (by norm_num) exp_one_gt_d9
   nlinarith
 

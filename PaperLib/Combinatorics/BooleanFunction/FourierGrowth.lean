@@ -1,13 +1,9 @@
 module
 
-public import CslibFrontier.Foundations.BooleanAnalysis.Bernoulli
-public import CslibFrontier.Foundations.BooleanAnalysis.Fourier
-public import CslibFrontier.Foundations.BooleanAnalysis.Influence
-public import CslibFrontier.Foundations.BooleanAnalysis.LevelWeight
-public import CslibFrontier.Foundations.BooleanAnalysis.MajorityFourier
-public import CslibFrontier.Foundations.BooleanAnalysis.Monotone
-public import CslibFrontier.Foundations.Data.BitString.PartialAssignment
 public import Mathlib.Analysis.Real.Sqrt
+public import PaperLib.Combinatorics.BooleanFunction.MajoritySpectrum
+public import PaperLib.Combinatorics.BooleanFunction.NormalizedInfluence
+public import PaperLib.Combinatorics.BooleanFunction.ParitySpace
 
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Basic.Real.ConjExponents
@@ -24,20 +20,22 @@ import Mathlib.Tactic.Ring
 This module develops reusable Boolean Fourier analysis for $\varepsilon$-biased product
 distributions, level-$k$ Fourier $\ell_1$ growth, coordinatewise sign monotonicity, input
 translations, partial-assignment restrictions, the Chattopadhyay–Hatami–Hosseini–Lovett / Tal
-(CHHL/Tal) restriction decomposition, and sharp level-$3$ Fourier $\ell_1$ bounds for odd majority
-on canonical `Cslib` and `CslibFrontier` hypercube carriers under standard Lean axioms.
+(CHHL/Tal) restriction decomposition, and sharp level-$3$ Fourier $\ell_1$ bounds for odd
+majority on canonical `PaperLib.BooleanFunction` hypercube carriers under standard Lean
+axioms.
 
 ## Main definitions
 
 * `PaperLib.BooleanFunction.IsSignMonotone`: monotonicity of $f : (\iota \to \mathrm{Bool}) \to
-  \mathbb{R}$ with respect to the $\pm 1$ coordinatewise sign order (`Cslib.BitString.signVal`).
+  \mathbb{R}$ with respect to the $\pm 1$ coordinatewise sign order
+  (`PaperLib.BooleanFunction.signVal`).
 * `PaperLib.BooleanFunction.biasedCoinWeight`, `PaperLib.BooleanFunction.biasedExpect`:
-  $\varepsilon$-biased product coin weights and expectations via `Cslib.BitString.bernoulliAverage`.
+  $\varepsilon$-biased product coin weights and expectations on finite Boolean cubes.
 * `PaperLib.BooleanFunction.levelL1Norm`, `PaperLib.BooleanFunction.classLevelL1Norm`,
   `PaperLib.BooleanFunction.HasFourierGrowth`: level-$k$ Fourier $\ell_1$ norms and class Fourier
   growth predicates.
 * `PaperLib.BooleanFunction.compAssignment`: priority composition of partial assignments
-  (`Cslib.BitString.PartialAssignment`).
+  (`PaperLib.BooleanFunction.PartialAssignment`).
 * `PaperLib.BooleanFunction.chhlCoordWeight`, `PaperLib.BooleanFunction.chhlRestrictionWeight`:
   single-coordinate and product CHHL/Tal random-restriction weights.
 
@@ -65,7 +63,7 @@ on canonical `Cslib` and `CslibFrontier` hypercube carriers under standard Lean 
   `PaperLib.BooleanFunction.majority_levelThreeNorm_lower`,
   `PaperLib.BooleanFunction.majority_levelThreeNorm_upper`:
   elementary Wallis central-binomial bounds and $\Theta(n^{3/2})$ bounds on the level-$3$ Fourier
-  $\ell_1$ norm of `Cslib.majority (2 * m + 1)`.
+  $\ell_1$ norm of `PaperLib.BooleanFunction.majority (2 * m + 1)`.
 
 ## References
 
@@ -82,8 +80,346 @@ public section
 
 namespace PaperLib.BooleanFunction
 
-open Cslib Cslib.BitString Finset
+open Finset
 open scoped BigOperators
+
+section DetachedFoundations
+
+/-- A partial assignment on coordinate type `ι`, fixing coordinates to `some b` or leaving them
+free (`none`). -/
+abbrev PartialAssignment (ι : Type*) : Type _ := ι → Option Bool
+
+/-- Fill the free coordinates of a partial assignment `ρ` from a full input `x`. -/
+@[expose]
+def PartialAssignment.fill {ι : Type*} (ρ : PartialAssignment ι) (x : ι → Bool) : ι → Bool :=
+  fun i ↦ (ρ i).getD (x i)
+
+/-- The finite set of coordinates left free (`none`) by `ρ`. -/
+@[expose]
+def PartialAssignment.free {ι : Type*} [Fintype ι] (ρ : PartialAssignment ι) : Finset ι :=
+  univ.filter fun i ↦ ρ i = none
+
+private lemma PartialAssignment.mem_free {ι : Type*} [Fintype ι] {ρ : PartialAssignment ι}
+    {i : ι} : i ∈ ρ.free ↔ ρ i = none := by
+  simp [PartialAssignment.free]
+
+private lemma PartialAssignment.fill_update_of_ne_none {ι : Type*} [DecidableEq ι]
+    {ρ : PartialAssignment ι} {i : ι} (h : ρ i ≠ none) (x : ι → Bool) (b : Bool) :
+    ρ.fill (Function.update x i b) = ρ.fill x := by
+  funext j
+  by_cases hji : j = i
+  · subst hji
+    rcases Option.ne_none_iff_exists'.mp h with ⟨c, hc⟩
+    simp [PartialAssignment.fill, hc]
+  · simp [PartialAssignment.fill, hji]
+
+/-- Level-`k` Fourier weight `W^k[f] = ∑_{|S| = k} f̂(S)²`. -/
+@[expose]
+noncomputable def levelWeight {ι : Type*} [Fintype ι] [DecidableEq ι] (k : ℕ)
+    (f : (ι → Bool) → ℝ) : ℝ :=
+  ∑ S with #S = k, fourierCoeff f S ^ 2
+
+/-- Discrete coordinate derivative `D_i f(x) = (f(x^{i ← false}) - f(x^{i ← true})) / 2`. -/
+@[expose]
+noncomputable def derivative {ι : Type*} [DecidableEq ι] (i : ι) (f : (ι → Bool) → ℝ)
+    (x : ι → Bool) : ℝ :=
+  (f (Function.update x i false) - f (Function.update x i true)) / 2
+
+/-- Total influence `I[f] = ∑_i Inf_i(f)`. -/
+@[expose]
+noncomputable def totalInfluence {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : (ι → Bool) → ℝ) : ℝ :=
+  ∑ i : ι, influence i f
+
+private lemma chi_eq_prod_signVal {ι : Type*} (S : Finset ι) (x : ι → Bool) :
+    chi ℝ S x = ∏ i ∈ S, signVal (x i) :=
+  prod_congr rfl fun i _ ↦ by cases x i <;> simp [signVal]
+
+private lemma chi_singleton {ι : Type*} (i : ι) (x : ι → Bool) :
+    chi ℝ ({i} : Finset ι) x = signVal (x i) := by
+  rw [chi_eq_prod_signVal, prod_singleton]
+
+private lemma sum_fourierCoeff_singleton_sq_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : (ι → Bool) → ℝ) :
+    ∑ i : ι, fourierCoeff f {i} ^ 2 ≤ 𝔼 x, (f x - 𝔼 y, f y) ^ 2 := by
+  have hvar : 𝔼 x, (f x - 𝔼 y, f y) ^ 2 = ∑ S with S ≠ ∅, fourierCoeff f S ^ 2 := by
+    have hpt : (fun x ↦ (f x - 𝔼 y, f y) ^ 2) =
+        fun x ↦ f x ^ 2 - 2 * (𝔼 y, f y) * f x + (𝔼 y, f y) ^ 2 := funext fun x ↦ by ring
+    rw [hpt, expect_add_distrib, expect_sub_distrib, ← mul_expect, expect_const univ_nonempty,
+      expect_sq_eq_sum_fourierCoeff_sq, ← fourierCoeff_empty f]
+    have hsplit := (add_sum_erase univ (fun S : Finset ι ↦ fourierCoeff f S ^ 2) (mem_univ ∅)).symm
+    have herase : univ.erase (∅ : Finset ι) = univ.filter fun S : Finset ι ↦ S ≠ ∅ := by
+      ext S; simp
+    rw [herase] at hsplit
+    linarith
+  rw [hvar]
+  have hinj : ∀ i : ι, ({i} : Finset ι) ∈ univ.filter (fun S : Finset ι ↦ S ≠ ∅) := by simp
+  have hsum : ∑ i : ι, fourierCoeff f {i} ^ 2 =
+      ∑ S ∈ (univ : Finset ι).image (fun i ↦ ({i} : Finset ι)), fourierCoeff f S ^ 2 := by
+    rw [sum_image fun _ _ _ _ h ↦ singleton_injective h]
+  rw [hsum]
+  exact sum_le_sum_of_subset_of_nonneg (fun S hS ↦ by
+    rcases mem_image.mp hS with ⟨i, _, rfl⟩; exact hinj i) (fun _ _ _ ↦ sq_nonneg _)
+
+private lemma sq_sum_abs_fourierCoeff_singleton_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : (ι → Bool) → ℝ) :
+    (∑ i : ι, |fourierCoeff f {i}|) ^ 2 ≤
+      (Fintype.card ι : ℝ) * 𝔼 x, (f x - 𝔼 y, f y) ^ 2 := by
+  have hcs := Real.sum_mul_le_sqrt_mul_sqrt (univ : Finset ι) (fun _ ↦ (1 : ℝ))
+    (fun i ↦ |fourierCoeff f {i}|)
+  have hsq : (∑ i : ι, |fourierCoeff f {i}|) ^ 2 ≤
+      (Fintype.card ι : ℝ) * ∑ i : ι, fourierCoeff f {i} ^ 2 := by
+    have h1 : (∑ i : ι, |fourierCoeff f {i}|) ≤
+        Real.sqrt (Fintype.card ι) * Real.sqrt (∑ i : ι, fourierCoeff f {i} ^ 2) := by
+      simpa [sq_abs] using hcs
+    have h2 := pow_le_pow_left₀ (sum_nonneg fun _ _ ↦ abs_nonneg _) h1 2
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _),
+      Real.sq_sqrt (sum_nonneg fun _ _ ↦ sq_nonneg _)] at h2
+    exact h2
+  exact hsq.trans (mul_le_mul_of_nonneg_left (sum_fourierCoeff_singleton_sq_le f)
+    (Nat.cast_nonneg _))
+
+private lemma totalInfluence_eq_sum_card_mul_fourierCoeff_sq {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (f : (ι → Bool) → ℝ) :
+    totalInfluence f = ∑ S : Finset ι, (#S : ℝ) * fourierCoeff f S ^ 2 := by
+  simp only [totalInfluence, influence, sum_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun S _ ↦ ?_
+  rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul]
+
+private lemma totalInfluence_chi {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Finset ι) :
+    totalInfluence (chi ℝ S) = #S := by
+  rw [totalInfluence_eq_sum_card_mul_fourierCoeff_sq, sum_eq_single S]
+  · simp [fourierCoeff_chi]
+  · intro T _ hTS; simp [fourierCoeff_chi, hTS.symm]
+  · intro h; exact absurd (mem_univ S) h
+
+private lemma expect_update_split {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
+    (g : (ι → Bool) → ℝ) :
+    𝔼 x, g x = 𝔼 x, (g (Function.update x i false) + g (Function.update x i true)) / 2 := by
+  have hflip : 𝔼 x, g (Function.update x i (!x i)) = 𝔼 x, g x := by
+    let e : (ι → Bool) ≃ (ι → Bool) :=
+      { toFun := fun x ↦ Function.update x i (!x i)
+        invFun := fun x ↦ Function.update x i (!x i)
+        left_inv := fun x ↦ by ext j; by_cases h : j = i <;> simp [h]
+        right_inv := fun x ↦ by ext j; by_cases h : j = i <;> simp [h] }
+    exact Fintype.expect_equiv e (fun x ↦ g (e x)) g fun _ ↦ rfl
+  have hpt : ∀ x : ι → Bool,
+      g x + g (Function.update x i (!x i)) =
+        g (Function.update x i false) + g (Function.update x i true) := fun x ↦ by
+    cases hx : x i with
+    | false =>
+      have hu : Function.update x i false = x := by
+        ext j; by_cases h : j = i <;> simp [h, hx]
+      simp [hu]
+    | true =>
+      have hu : Function.update x i true = x := by
+        ext j; by_cases h : j = i <;> simp [h, hx]
+      simp [hu, add_comm]
+  have h2 : 2 * 𝔼 x, g x = 𝔼 x, (g (Function.update x i false) + g (Function.update x i true)) := by
+    calc 2 * 𝔼 x, g x = 𝔼 x, g x + 𝔼 x, g (Function.update x i (!x i)) := by rw [hflip]; ring
+      _ = 𝔼 x, (g x + g (Function.update x i (!x i))) := (expect_add_distrib _ _ _).symm
+      _ = _ := expect_congr rfl fun x _ ↦ hpt x
+  have hdiv : 𝔼 x, (g (Function.update x i false) + g (Function.update x i true)) / 2 =
+      (𝔼 x, (g (Function.update x i false) + g (Function.update x i true))) / 2 := by
+    simp_rw [div_eq_mul_inv, ← expect_mul]
+  linarith
+
+private lemma fourierCoeff_derivative {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
+    (f : (ι → Bool) → ℝ) (S : Finset ι) :
+    fourierCoeff (derivative i f) S = if i ∈ S then 0 else fourierCoeff f (insert i S) := by
+  by_cases hi : i ∈ S
+  · simp only [hi, ↓reduceIte]
+    rw [fourierCoeff, expect_update_split i]
+    refine expect_eq_zero fun x _ ↦ ?_
+    have hdu : ∀ b, derivative i f (Function.update x i b) = derivative i f x := fun b ↦ by
+      simp [derivative]
+    have hchi_f : chi ℝ S (Function.update x i false) =
+        -chi ℝ S (Function.update x i true) := by
+      rw [← insert_erase hi, chi_eq_prod_signVal, chi_eq_prod_signVal,
+        prod_insert (notMem_erase i S), prod_insert (notMem_erase i S),
+        Function.update_self, Function.update_self, signVal_false, signVal_true]
+      have heq : ∏ j ∈ S.erase i, signVal (Function.update x i false j) =
+          ∏ j ∈ S.erase i, signVal (Function.update x i true j) :=
+        prod_congr rfl fun j hj ↦ by simp [Function.update_of_ne (ne_of_mem_erase hj)]
+      rw [heq]; ring
+    rw [hdu, hdu, hchi_f]; ring
+  · simp only [hi, ↓reduceIte]
+    rw [fourierCoeff, fourierCoeff, expect_update_split i (fun x ↦ f x * chi ℝ (insert i S) x)]
+    refine expect_congr rfl fun x _ ↦ ?_
+    have hchif : chi ℝ (insert i S) (Function.update x i false) = chi ℝ S x := by
+      rw [chi_eq_prod_signVal, chi_eq_prod_signVal, prod_insert hi, Function.update_self,
+        signVal_false, one_mul]
+      exact prod_congr rfl fun j hj ↦ by
+        simp [Function.update_of_ne (show j ≠ i from fun h ↦ hi (h ▸ hj))]
+    have hchit : chi ℝ (insert i S) (Function.update x i true) = -chi ℝ S x := by
+      rw [chi_eq_prod_signVal, chi_eq_prod_signVal, prod_insert hi, Function.update_self,
+        signVal_true, neg_one_mul]
+      congr 1
+      exact prod_congr rfl fun j hj ↦ by
+        simp [Function.update_of_ne (show j ≠ i from fun h ↦ hi (h ▸ hj))]
+    rw [hchif, hchit, derivative]; ring
+
+private lemma influence_eq_expect_derivative_sq {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
+    (f : (ι → Bool) → ℝ) :
+    influence i f = 𝔼 x, derivative i f x ^ 2 := by
+  rw [expect_sq_eq_sum_fourierCoeff_sq, influence]
+  simp_rw [fourierCoeff_derivative]
+  have h1 : ∑ S : Finset ι, (if i ∈ S then (0 : ℝ) else fourierCoeff f (insert i S)) ^ 2 =
+      ∑ S with i ∉ S, fourierCoeff f (insert i S) ^ 2 := by
+    rw [sum_filter]; refine sum_congr rfl fun S _ ↦ by split_ifs <;> simp
+  rw [h1]
+  symm
+  refine sum_nbij (fun S ↦ insert i S) (fun S _ ↦ by simp)
+    (fun S₁ h₁ S₂ h₂ heq ↦ ?_) (fun T hT ↦ ?_) (fun _ _ ↦ rfl)
+  · have h1' : i ∉ S₁ := (mem_filter.mp h₁).2
+    have h2' : i ∉ S₂ := (mem_filter.mp h₂).2
+    have := congrArg (fun U ↦ U.erase i) heq
+    simpa [erase_insert h1', erase_insert h2'] using this
+  · exact ⟨T.erase i, mem_filter.mpr ⟨mem_univ _, notMem_erase i T⟩,
+      insert_erase (mem_filter.mp hT).2⟩
+
+private lemma abs_fourierCoeff_singleton_le_influence {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : (ι → Bool) → Bool) (i : ι) :
+    |fourierCoeff (fun x ↦ signVal (g x)) {i}| ≤ influence i (fun x ↦ signVal (g x)) := by
+  have hfc : fourierCoeff (fun x ↦ signVal (g x)) {i} =
+    𝔼 x, derivative i (fun x ↦ signVal (g x)) x := by
+    have h := fourierCoeff_derivative i (fun x ↦ signVal (g x)) ∅
+    simpa [fourierCoeff_empty] using h.symm
+  rw [hfc, influence_eq_expect_derivative_sq]
+  have hpt : ∀ x, |derivative i (fun x ↦ signVal (g x)) x| =
+      derivative i (fun x ↦ signVal (g x)) x ^ 2 := fun x ↦ by
+    dsimp only [derivative]
+    cases g (Function.update x i false) <;> cases g (Function.update x i true) <;> norm_num
+  have habs : |𝔼 x, derivative i (fun x ↦ signVal (g x)) x| ≤
+      𝔼 x, |derivative i (fun x ↦ signVal (g x)) x| := by
+    rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, abs_div,
+      abs_of_nonneg (a := (Fintype.card (ι → Bool) : ℝ)) (Nat.cast_nonneg _)]
+    exact div_le_div_of_nonneg_right (abs_sum_le_sum_abs _ _) (Nat.cast_nonneg _)
+  exact habs.trans_eq (expect_congr rfl fun x _ ↦ hpt x)
+
+private lemma influence_eq_fourierCoeff_singleton_of_monotone {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {g : (ι → Bool) → Bool} (hg : Monotone g) (i : ι) :
+    influence i (fun x ↦ signVal (g x)) = fourierCoeff (fun x ↦ signVal (g x)) {i} := by
+  have hfc : fourierCoeff (fun x ↦ signVal (g x)) {i} =
+    𝔼 x, derivative i (fun x ↦ signVal (g x)) x := by
+    have h := fourierCoeff_derivative i (fun x ↦ signVal (g x)) ∅
+    simpa [fourierCoeff_empty] using h.symm
+  rw [hfc, influence_eq_expect_derivative_sq]
+  refine expect_congr rfl fun x _ ↦ ?_
+  have hle : g (Function.update x i false) ≤ g (Function.update x i true) :=
+    hg fun j ↦ by by_cases h : j = i <;> simp [h]
+  dsimp only [derivative]
+  cases hf : g (Function.update x i false) <;> cases ht : g (Function.update x i true) <;>
+    simp only [hf, ht, signVal_true, signVal_false] at hle ⊢
+  all_goals first | (norm_num; done) | exact absurd hle (by decide)
+
+private lemma monotone_majority (n : ℕ) : Monotone (majority n) := by
+  intro x y hxy
+  simp only [majority, strictMajorityOn, Bool.le_iff_imp, decide_eq_true_eq]
+  intro h
+  refine h.trans_le (Nat.mul_le_mul_left 2 (card_le_card fun i hi ↦ ?_))
+  simp only [mem_filter, mem_univ, true_and] at hi ⊢
+  have := hxy i; rw [hi] at this; exact Bool.eq_true_of_true_le this
+
+private lemma oddMajorityLevelOne_eq (m : ℕ) :
+    oddMajorityLevelOne m = ((2 * m).choose m : ℝ) / (4 : ℝ) ^ m := by
+  have h1 := (fourierCoeff_oddMajoritySign_singleton (ι := Fin (2 * m + 1))
+    (Fintype.card_fin (2 * m + 1)) 0).symm
+  rw [h1]
+  have hfc : fourierCoeff (oddMajoritySign (ι := Fin (2 * m + 1))) {0} =
+      𝔼 x : Fin (2 * m + 1) → Bool, derivative 0 oddMajoritySign x := by
+    have h := fourierCoeff_derivative 0 (oddMajoritySign (ι := Fin (2 * m + 1))) ∅
+    simpa [fourierCoeff_empty] using h.symm
+  rw [hfc, Fintype.expect_eq_sum_div_card]
+  have hder : ∀ x : Fin (2 * m + 1) → Bool,
+      derivative 0 oddMajoritySign x =
+        if #{j ∈ (univ.erase (0 : Fin (2 * m + 1))) | x j = true} = m then 1 else 0 := fun x ↦ by
+    let c := #{j ∈ (univ.erase (0 : Fin (2 * m + 1))) | x j = true}
+    have hcnt : ∀ b : Bool, #{j : Fin (2 * m + 1) | Function.update x 0 b j = true} =
+        c + if b = true then 1 else 0 := fun b ↦ by
+      have hsplit := Finset.filter_insert (p := fun j : Fin (2 * m + 1) ↦
+        Function.update x 0 b j = true) 0 (univ.erase 0)
+      rw [insert_erase (mem_univ 0)] at hsplit
+      have heq : (univ.erase (0 : Fin (2 * m + 1))).filter
+          (fun j ↦ Function.update x 0 b j = true) =
+          (univ.erase (0 : Fin (2 * m + 1))).filter (fun j ↦ x j = true) :=
+        filter_congr fun j hj ↦ by simp [Function.update_of_ne (ne_of_mem_erase hj)]
+      rw [hsplit, heq]
+      by_cases hb : b = true
+      · simp [hb, card_insert_of_notMem, c]
+      · simp [hb, c]
+    have hf : oddMajoritySign (Function.update x 0 false) = if m < c then -1 else 1 := by
+      rw [oddMajoritySign_eq_signVal_majority]
+      simp only [majority, strictMajorityOn, card_univ, Fintype.card_fin, hcnt false,
+        Bool.false_eq_true, ↓reduceIte, add_zero, signVal]
+      by_cases h : m < c <;> simp [show 2 * m + 1 < 2 * c ↔ m < c by omega, h]
+    have ht : oddMajoritySign (Function.update x 0 true) = if m ≤ c then -1 else 1 := by
+      rw [oddMajoritySign_eq_signVal_majority]
+      simp only [majority, strictMajorityOn, card_univ, Fintype.card_fin, hcnt true,
+        ↓reduceIte, signVal]
+      by_cases h : m ≤ c <;> simp [show 2 * m + 1 < 2 * (c + 1) ↔ m ≤ c by omega, h]
+    dsimp only [derivative]
+    rw [hf, ht]
+    change ((if m < c then (-1 : ℝ) else 1) - if m ≤ c then (-1 : ℝ) else 1) / 2 =
+      if c = m then 1 else 0
+    by_cases h1 : c = m
+    · rw [h1]; simp
+    · by_cases h2 : m < c
+      · have h3 : m ≤ c := h2.le; simp [h1, h2, h3]
+      · have h3 : ¬m ≤ c := by omega
+        simp [h1, h2, h3]
+  simp_rw [hder, sum_boole]
+  let S₀ : Finset (Fin (2 * m + 1)) := univ.erase 0
+  have hS₀ : #S₀ = 2 * m := by
+    rw [card_erase_of_mem (mem_univ 0), card_univ, Fintype.card_fin]; omega
+  have hcard : #{x : Fin (2 * m + 1) → Bool | #{j ∈ S₀ | x j = true} = m} =
+      2 * (2 * m).choose m := by
+    have hrhs : 2 * (2 * m).choose m = #((univ : Finset Bool) ×ˢ S₀.powersetCard m) := by
+      rw [card_product, card_univ, Fintype.card_bool, card_powersetCard, hS₀]
+    rw [hrhs]
+    refine card_bij (fun x _ ↦ (x 0, S₀.filter fun j ↦ x j = true))
+      (fun x hx ↦ mem_product.mpr ⟨mem_univ _,
+        mem_powersetCard.mpr ⟨filter_subset _ _, (mem_filter.mp hx).2⟩⟩)
+      (fun x₁ _ x₂ _ h ↦ funext fun j ↦ ?_)
+      (fun ⟨b, A⟩ hAB ↦ ?_)
+    · rcases Prod.mk.inj h with ⟨h0, hA⟩
+      by_cases hj : j = 0
+      · exact hj ▸ h0
+      · have hmem : j ∈ S₀ := mem_erase.mpr ⟨hj, mem_univ j⟩
+        have hiff := Finset.ext_iff.mp hA j
+        simp only [mem_filter, hmem, true_and] at hiff
+        exact Bool.eq_iff_iff.mpr hiff
+    · rcases mem_powersetCard.mp (mem_product.mp hAB).2 with ⟨hAS₀, hAcard⟩
+      have h0A : (0 : Fin (2 * m + 1)) ∉ A := fun h0 ↦ (mem_erase.mp (hAS₀ h0)).1 rfl
+      have hfilt : S₀.filter (fun j ↦ (if j = 0 then b else decide (j ∈ A)) = true) = A := by
+        ext j; simp only [mem_filter, S₀, mem_erase, mem_univ, and_true]
+        by_cases hj : j = 0
+        · subst hj; simp [h0A]
+        · simp [hj]
+      exact ⟨fun j ↦ if j = 0 then b else decide (j ∈ A),
+        mem_filter.mpr ⟨mem_univ _, by rw [hfilt, hAcard]⟩, Prod.ext (by simp) hfilt⟩
+  rw [hcard, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin, Nat.cast_mul, Nat.cast_ofNat,
+    Nat.cast_pow, Nat.cast_ofNat, pow_succ', show (2 : ℝ) ^ (2 * m) = (4 : ℝ) ^ m by
+      rw [pow_mul]; norm_num, mul_div_mul_left _ _ two_ne_zero]
+
+private lemma fourierCoeff_signVal_majority_of_card_eq (m j : ℕ)
+    {S : Finset (Fin (2 * m + 1))} (hS : #S = 2 * j + 1) :
+    fourierCoeff (fun x ↦ signVal (majority (2 * m + 1) x)) S =
+      (-1 : ℝ) ^ j * (m.choose j : ℝ) / ((2 * m).choose (2 * j) : ℝ) *
+        (((2 * m).choose m : ℝ) / (4 : ℝ) ^ m) := by
+  have hodd : (fun x : BitString (2 * m + 1) ↦ signVal (majority (2 * m + 1) x)) =
+      oddMajoritySign := funext fun x ↦ (oddMajoritySign_eq_signVal_majority m x).symm
+  rw [hodd]
+  have hid := choose_mul_fourierCoeff_oddMajoritySign_odd (Fintype.card_fin (2 * m + 1)) hS
+  have hj : 2 * j ≤ 2 * m := by have := card_le_univ S; rw [Fintype.card_fin] at this; omega
+  have hpos : (0 : ℝ) < ((2 * m).choose (2 * j) : ℝ) := Nat.cast_pos.mpr (Nat.choose_pos hj)
+  rw [oddMajorityLevelOne_eq] at hid
+  apply mul_left_cancel₀ hpos.ne'
+  rw [hid]
+  field_simp [hpos.ne']
+
+end DetachedFoundations
 
 /-! ### Coordinatewise Sign Monotonicity -/
 
@@ -92,13 +428,13 @@ section SignMonotonicity
 variable {ι : Type*}
 
 /-- A real-valued function `f : (ι → Bool) → ℝ` is sign-monotone if it is monotone with respect to
-the coordinatewise `±1` ordering induced by `Cslib.BitString.signVal` (`signVal false = 1`,
+the coordinatewise `±1` ordering induced by `PaperLib.BooleanFunction.signVal` (`signVal false = 1`,
 `signVal true = -1`). -/
 @[expose]
 def IsSignMonotone (f : (ι → Bool) → ℝ) : Prop :=
   ∀ x y : ι → Bool, (∀ i, signVal (x i) ≤ signVal (y i)) → f x ≤ f y
 
-/-- `Cslib.BitString.signVal` reverses the standard `Bool` order (`false ≤ true`). -/
+/-- `PaperLib.BooleanFunction.signVal` reverses the standard `Bool` order (`false ≤ true`). -/
 theorem signVal_le_signVal_iff {a b : Bool} : signVal a ≤ signVal b ↔ b ≤ a := by
   cases a <;> cases b <;> norm_num
 
@@ -156,110 +492,106 @@ variable {ι : Type*} [Fintype ι]
 /-- The `ε`-biased product coin weight on `ι → Bool`, placing probability `(1 + ε) / 2` on `false`
 (sign `+1`) and `(1 - ε) / 2` on `true` (sign `-1`) independently at each coordinate. -/
 noncomputable def biasedCoinWeight (ε : ℝ) (x : ι → Bool) : ℝ :=
-  bernoulliWeight ((1 - ε) / 2) x
+  ∏ i : ι, (1 + ε * signVal (x i)) / 2
 
 /-- Product formula for `biasedCoinWeight` in terms of `signVal`. -/
 theorem biasedCoinWeight_eq_prod (ε : ℝ) (x : ι → Bool) :
     biasedCoinWeight ε x = ∏ i : ι, (1 + ε * signVal (x i)) / 2 := by
-  rw [biasedCoinWeight, bernoulliWeight]
-  refine prod_congr rfl fun i _ ↦ ?_
-  cases x i <;> simp <;> ring
+  unfold biasedCoinWeight; rfl
 
 /-- At bias `0`, `biasedCoinWeight` is the uniform weight `2 ^ (-|ι|)`. -/
 @[simp]
 theorem biasedCoinWeight_zero (x : ι → Bool) :
     biasedCoinWeight 0 x = ((2 : ℝ) ^ Fintype.card ι)⁻¹ := by
-  rw [biasedCoinWeight, show ((1 : ℝ) - 0) / 2 = 1 / 2 by ring, bernoulliWeight_one_half,
-    one_div, inv_pow]
+  simp [biasedCoinWeight, one_div]
 
 /-- `biasedCoinWeight ε x` is nonnegative whenever `|ε| ≤ 1`. -/
 theorem biasedCoinWeight_nonneg {ε : ℝ} (hε : |ε| ≤ 1) (x : ι → Bool) :
     0 ≤ biasedCoinWeight ε x := by
   rw [biasedCoinWeight_eq_prod]
   refine prod_nonneg fun i _ ↦ div_nonneg ?_ zero_le_two
-  have hmul : |ε * signVal (x i)| ≤ 1 := by
-    rw [abs_mul, abs_signVal, mul_one]
-    exact hε
+  have hmul : |ε * signVal (x i)| ≤ 1 := by rw [abs_mul, abs_signVal, mul_one]; exact hε
   linarith [(abs_le.mp hmul).1]
 
 variable [DecidableEq ι]
 
 /-- The expectation of `f : (ι → Bool) → ℝ` under the `ε`-biased product coin distribution, defined
-via `Cslib.BitString.bernoulliAverage ((1 - ε) / 2) f`. -/
+against `biasedCoinWeight ε`. -/
 noncomputable def biasedExpect (ε : ℝ) (f : (ι → Bool) → ℝ) : ℝ :=
-  bernoulliAverage ((1 - ε) / 2) f
+  ∑ x : ι → Bool, biasedCoinWeight ε x * f x
 
 /-- Explicit sum expansion of `biasedExpect` against `biasedCoinWeight`. -/
 theorem biasedExpect_eq_sum (ε : ℝ) (f : (ι → Bool) → ℝ) :
     biasedExpect ε f = ∑ x : ι → Bool, biasedCoinWeight ε x * f x := by
-  rw [biasedExpect, bernoulliAverage]
-  rfl
+  unfold biasedExpect; rfl
 
 /-- At bias `0`, `biasedExpect` coincides with the uniform expectation `𝔼 x, f x`. -/
 @[simp]
 theorem biasedExpect_zero (f : (ι → Bool) → ℝ) :
     biasedExpect 0 f = 𝔼 x, f x := by
-  rw [biasedExpect, show ((1 : ℝ) - 0) / 2 = 1 / 2 by ring, bernoulliAverage_one_half]
-
-/-- The `ε`-biased coin weights sum to `1` over the hypercube for every `ε : ℝ`. -/
-theorem sum_biasedCoinWeight_eq_one (ε : ℝ) :
-    ∑ x : ι → Bool, biasedCoinWeight ε x = 1 := by
-  have h : biasedExpect ε (fun _ : ι → Bool ↦ (1 : ℝ)) = 1 := bernoulliAverage_const _ 1
-  simpa [biasedExpect_eq_sum] using h
+  rw [biasedExpect, Fintype.expect_eq_sum_div_card, Fintype.card_fun, Fintype.card_bool,
+    Nat.cast_pow, Nat.cast_ofNat, div_eq_inv_mul, mul_sum]
+  exact sum_congr rfl fun x _ ↦ by rw [biasedCoinWeight_zero]
 
 /-- Product expectation formula under `biasedExpect` for independent coordinate factors. -/
 theorem biasedExpect_prod (ε : ℝ) (g : ι → Bool → ℝ) :
     biasedExpect ε (fun x ↦ ∏ i : ι, g i (x i)) =
       ∏ i : ι, (((1 + ε) / 2) * g i false + ((1 - ε) / 2) * g i true) := by
-  rw [biasedExpect, bernoulliAverage_prod]
+  rw [biasedExpect]
+  simp_rw [biasedCoinWeight, ← prod_mul_distrib]
+  rw [← Fintype.prod_sum fun i b ↦ (1 + ε * signVal b) / 2 * g i b]
   refine prod_congr rfl fun i _ ↦ ?_
-  ring
+  rw [Fintype.sum_bool]; simp only [signVal_false, signVal_true]; ring
+
+/-- The `ε`-biased coin weights sum to `1` over the hypercube for every `ε : ℝ`. -/
+theorem sum_biasedCoinWeight_eq_one (ε : ℝ) :
+    ∑ x : ι → Bool, biasedCoinWeight ε x = 1 := by
+  have h := biasedExpect_prod ε (fun (_ : ι) (_ : Bool) ↦ (1 : ℝ))
+  simp only [prod_const_one, mul_one, biasedExpect] at h
+  rw [h]; exact prod_eq_one fun _ _ ↦ by ring
+
+@[simp]
+theorem biasedExpect_const (ε c : ℝ) : biasedExpect ε (fun _ : ι → Bool ↦ c) = c := by
+  rw [biasedExpect, ← sum_mul, sum_biasedCoinWeight_eq_one, one_mul]
 
 @[simp]
 theorem biasedExpect_zero_fun (ε : ℝ) : biasedExpect ε (fun _ : ι → Bool ↦ (0 : ℝ)) = 0 :=
-  bernoulliAverage_const _ 0
-
-@[simp]
-theorem biasedExpect_const (ε c : ℝ) : biasedExpect ε (fun _ : ι → Bool ↦ c) = c :=
-  bernoulliAverage_const _ c
+  biasedExpect_const ε 0
 
 /-- Additivity of `biasedExpect`. -/
 theorem biasedExpect_add (ε : ℝ) (f g : (ι → Bool) → ℝ) :
-    biasedExpect ε (fun x ↦ f x + g x) = biasedExpect ε f + biasedExpect ε g :=
-  bernoulliAverage_add _ f g
+    biasedExpect ε (fun x ↦ f x + g x) = biasedExpect ε f + biasedExpect ε g := by
+  simp only [biasedExpect, mul_add, sum_add_distrib]
 
 /-- Subtractivity of `biasedExpect`. -/
 theorem biasedExpect_sub (ε : ℝ) (f g : (ι → Bool) → ℝ) :
-    biasedExpect ε (fun x ↦ f x - g x) = biasedExpect ε f - biasedExpect ε g :=
-  bernoulliAverage_sub _ f g
+    biasedExpect ε (fun x ↦ f x - g x) = biasedExpect ε f - biasedExpect ε g := by
+  simp only [biasedExpect, mul_sub, sum_sub_distrib]
 
 /-- Scalar homogeneity of `biasedExpect`. -/
 theorem biasedExpect_mul_left (ε c : ℝ) (f : (ι → Bool) → ℝ) :
-    biasedExpect ε (fun x ↦ c * f x) = c * biasedExpect ε f :=
-  bernoulliAverage_const_mul _ c f
+    biasedExpect ε (fun x ↦ c * f x) = c * biasedExpect ε f := by
+  simp only [biasedExpect, mul_sum]; exact sum_congr rfl fun _ _ ↦ by ring
 
 /-- Linearity of `biasedExpect` over finite sums. -/
 theorem biasedExpect_sum {α : Type*} (s : Finset α) (ε : ℝ) (f : α → (ι → Bool) → ℝ) :
-    biasedExpect ε (fun x ↦ ∑ a ∈ s, f a x) = ∑ a ∈ s, biasedExpect ε (f a) :=
-  bernoulliAverage_sum s _ f
+    biasedExpect ε (fun x ↦ ∑ a ∈ s, f a x) = ∑ a ∈ s, biasedExpect ε (f a) := by
+  simp only [biasedExpect, mul_sum]; exact sum_comm
 
 /-- Pointwise congruence for `biasedExpect`. -/
 theorem biasedExpect_congr {ε : ℝ} {f g : (ι → Bool) → ℝ} (hfg : ∀ x, f x = g x) :
     biasedExpect ε f = biasedExpect ε g :=
   congrArg (biasedExpect ε) (funext hfg)
 
+/-- Monotonicity of `biasedExpect` for `|ε| ≤ 1`. -/
+theorem biasedExpect_mono {ε : ℝ} (hε : |ε| ≤ 1) {f g : (ι → Bool) → ℝ}
+    (hfg : ∀ x, f x ≤ g x) : biasedExpect ε f ≤ biasedExpect ε g :=
+  sum_le_sum fun x _ ↦ mul_le_mul_of_nonneg_left (hfg x) (biasedCoinWeight_nonneg hε x)
+
 /-- Nonnegativity of `biasedExpect` for `|ε| ≤ 1`. -/
 theorem biasedExpect_nonneg {ε : ℝ} (hε : |ε| ≤ 1) {f : (ι → Bool) → ℝ}
     (hf : ∀ x, 0 ≤ f x) : 0 ≤ biasedExpect ε f := by
-  have hb := abs_le.mp hε
-  simpa only [biasedExpect, bernoulliAverage_const] using
-    bernoulliAverage_mono (p := (1 - ε) / 2) (by linarith) (by linarith) (f := fun _ ↦ 0) hf
-
-/-- Monotonicity of `biasedExpect` for `|ε| ≤ 1`. -/
-theorem biasedExpect_mono {ε : ℝ} (hε : |ε| ≤ 1) {f g : (ι → Bool) → ℝ}
-    (hfg : ∀ x, f x ≤ g x) : biasedExpect ε f ≤ biasedExpect ε g := by
-  have hb := abs_le.mp hε
-  exact bernoulliAverage_mono (p := (1 - ε) / 2) (by linarith) (by linarith) hfg
+  simpa using biasedExpect_mono hε (f := fun _ ↦ 0) hf
 
 /-- Absolute-value bound `|biasedExpect ε f| ≤ M` when `|ε| ≤ 1` and `|f x| ≤ M` everywhere. -/
 theorem abs_biasedExpect_le {ε M : ℝ} (hε : |ε| ≤ 1) {f : (ι → Bool) → ℝ}
@@ -273,7 +605,14 @@ theorem abs_biasedExpect_le {ε M : ℝ} (hε : |ε| ≤ 1) {f : (ι → Bool) �
 @[simp]
 theorem biasedExpect_chi (ε : ℝ) (S : Finset ι) :
     biasedExpect ε (chi ℝ S) = ε ^ #S := by
-  rw [biasedExpect, bernoulliAverage_chi, show 1 - 2 * ((1 - ε) / 2) = ε by ring]
+  have hchi : chi ℝ S = fun x ↦ ∏ i : ι, if i ∈ S then signVal (x i) else 1 := funext fun x ↦ by
+    rw [chi_eq_prod_signVal, ← prod_filter, filter_mem_eq_inter, univ_inter]
+  rw [hchi, biasedExpect_prod ε (fun i b ↦ if i ∈ S then signVal b else 1)]
+  calc ∏ i : ι, (((1 + ε) / 2) * (if i ∈ S then signVal false else 1) +
+          ((1 - ε) / 2) * (if i ∈ S then signVal true else 1))
+      = ∏ i : ι, if i ∈ S then ε else 1 := prod_congr rfl fun i _ ↦ by
+          by_cases hi : i ∈ S <;> simp [hi] <;> ring
+    _ = ε ^ #S := by rw [← prod_filter, filter_mem_eq_inter, univ_inter, prod_const]
 
 /-- Fourier polynomial expansion of the `ε`-biased expectation:
 `biasedExpect ε f = ∑ S, fourierCoeff f S * ε ^ #S`. -/
@@ -300,7 +639,7 @@ theorem biasedExpect_sub_expect_eq_sum_Icc (ε : ℝ) (f : (ι → Bool) → ℝ
   rw [biasedExpect_sub_expect]
   have hmap : ∀ S ∈ univ.filter (fun S : Finset ι ↦ S ≠ ∅), #S ∈ Icc 1 (Fintype.card ι) :=
     fun S hS ↦ mem_Icc.mpr
-      ⟨card_pos.mpr (nonempty_iff_ne_empty.mpr (mem_filter.mp hS).2), card_le_univ S⟩
+      ⟨card_pos.mpr (ne_empty_iff_nonempty.mp (mem_filter.mp hS).2), card_le_univ S⟩
   rw [← sum_fiberwise_of_maps_to hmap]
   refine sum_congr rfl fun k hk ↦ ?_
   have hk1 : 1 ≤ k := (mem_Icc.mp hk).1
@@ -317,11 +656,18 @@ theorem biasedExpect_sub_expect_eq_sum_Icc (ε : ℝ) (f : (ι → Bool) → ℝ
 `x + (fun _ ↦ true)`. -/
 theorem biasedExpect_neg_eq_comp_not (ε : ℝ) (f : (ι → Bool) → ℝ) :
     biasedExpect (-ε) f = biasedExpect ε (fun x ↦ f (x + fun _ ↦ true)) := by
-  rw [biasedExpect, biasedExpect, show (1 - -ε) / 2 = 1 - (1 - ε) / 2 by ring,
-    bernoulliAverage_one_sub]
-  refine congrArg (bernoulliAverage ((1 - ε) / 2))
-    (funext fun x ↦ congrArg f (funext fun i ↦ ?_))
-  simp [Pi.add_apply, Bool.add_eq_xor]
+  let e : (ι → Bool) ≃ (ι → Bool) :=
+    { toFun := fun x ↦ x + fun _ ↦ true
+      invFun := fun x ↦ x + fun _ ↦ true
+      left_inv := fun x ↦ by ext i; simp only [Pi.add_apply, Bool.add_eq_xor]; cases x i <;> rfl
+      right_inv := fun x ↦ by ext i; simp only [Pi.add_apply, Bool.add_eq_xor]; cases x i <;> rfl }
+  rw [biasedExpect, biasedExpect]
+  refine (e.sum_comp fun x ↦ biasedCoinWeight (-ε) x * f x).symm.trans ?_
+  refine sum_congr rfl fun x _ ↦ congrArg (· * f (e x)) ?_
+  refine prod_congr rfl fun i _ ↦ ?_
+  simp only [e, Equiv.coe_fn_mk, Pi.add_apply, Bool.add_eq_xor]
+  cases x i <;> simp only [Bool.false_xor, Bool.true_xor, Bool.not_true,
+    signVal_false, signVal_true] <;> ring
 
 /-- Uniform variance is bounded by `M ^ 2` when `|f x| ≤ M` everywhere. -/
 theorem expect_sub_expect_sq_le_of_abs_le {M : ℝ} {f : (ι → Bool) → ℝ}
@@ -426,7 +772,8 @@ theorem levelL1Norm_chi (k : ℕ) (S : Finset ι) :
     have hne : S ≠ T := fun h ↦ hk (h ▸ (mem_filter.mp hT).2)
     simp [fourierCoeff_chi, hne]
 
-/-- Cauchy–Schwarz bound relating `levelL1Norm k f` to `Cslib.BitString.levelWeight k f`. -/
+/-- Cauchy–Schwarz bound relating `levelL1Norm k f` to
+`PaperLib.BooleanFunction.levelWeight k f`. -/
 theorem levelL1Norm_le_sqrt_choose_mul_sqrt_levelWeight (k : ℕ) (f : (ι → Bool) → ℝ) :
     levelL1Norm k f ≤
       Real.sqrt ((Fintype.card ι).choose k) * Real.sqrt (levelWeight k f) := by
@@ -869,10 +1216,10 @@ end RestrictionsAndCHHL
 
 section MajorityLevelThree
 
-/-- `signVal ∘ Cslib.majority n` is sign-monotone on `Fin n → Bool`. -/
+/-- `signVal ∘ majority n` is sign-monotone on `Fin n → Bool`. -/
 theorem isSignMonotone_signVal_majority (n : ℕ) :
     IsSignMonotone (fun x : Fin n → Bool ↦ signVal (majority n x)) :=
-  isSignMonotone_signVal_iff_monotone.mpr monotone_majority
+  isSignMonotone_signVal_iff_monotone.mpr (monotone_majority n)
 
 private lemma two_mul_choose_two (k : ℕ) :
     2 * (k.choose 2 : ℝ) = (k : ℝ) * ((k : ℝ) - 1) := by

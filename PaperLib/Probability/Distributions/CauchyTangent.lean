@@ -50,6 +50,11 @@ Cauchy-invariance theorem for `(X + Y) / (1 - X * Y)`:
 - `ProbabilityTheory.image_add_div_one_sub_mul`,
   `ProbabilityTheory.not_indepFun_add_div_one_sub_mul_self_cauchyMeasure`:
   fiberwise range outside the pole `{1 / a}` and independence sharpness witness.
+
+## References
+
+* Kazuki Okamura, *Non-existence of measurable solutions of certain functional equations via
+  probabilistic approaches*, arXiv:2105.09804 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -268,7 +273,7 @@ theorem map_prod_cauchyMeasure_add_div_one_sub_mul_eq :
   let ι : AddCircle π → ℝ := fun θ ↦ (AddCircle.equivIco π (-(π / 2)) θ : ℝ)
   have hπc : Measurable πc := AddCircle.measurable_mk'
   have hι : Measurable ι :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco π (-(π / 2))).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco π (-(π / 2))).measurable
   have hpi_sum : -(π / 2) + π = π / 2 := by ring
   have h_map_πc : υ.map πc = ℍ := by
     have h := TauCeti.Probability.map_coe_uniformMeasure (T := π) (-(π / 2))

@@ -27,6 +27,12 @@ $\psi$-Caputo ($\nu = 1$) Taylor specializations.
   $\psi$-Caputo ($\nu = 1$) fractional Taylor formula.
 - `PsiHilfer.exists_psiRiemannLiouvilleIntegral_psiHilferDerivOrder_ne_self`:
   non-vacuity witness showing non-vanishing singular boundary terms.
+
+## References
+
+* Ashwini D. Mali, Kishor D. Kucche, *Nonlocal Boundary Value Problem for Generalized Hilfer
+  Implicit Fractional Differential Equations*, arXiv:2001.08479 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

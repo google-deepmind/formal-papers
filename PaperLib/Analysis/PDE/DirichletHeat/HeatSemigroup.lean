@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 
 /-!
 # The 1D Dirichlet Heat Contraction Semigroup on $L^2((0, 1))$
@@ -36,6 +37,12 @@ data satisfying `DirichletHeat.HasDirichletZeroBC`.
 * `DirichletHeat.continuous_unitIntervalHeatSemigroup_apply`,
   `DirichletHeat.continuous_unitIntervalHeatSemigroup_uncurry`,
   `DirichletHeat.exists_h2_unitIntervalHeatSemigroup_sol`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,50 +66,12 @@ private lemma exp_neg_mul_le_one {μ t : ℝ} (hμ : 0 ≤ μ) (ht : 0 ≤ t) :
 
 private lemma summable_lp_sq (f : lp (fun _ : ℕ ↦ ℝ) 2) : Summable fun k : ℕ ↦ (f k) ^ 2 := by
   simpa only [Real.norm_eq_abs, ENNReal.toReal_ofNat, Real.rpow_two, sq_abs] using
-    (memℓp_gen_iff (by norm_num)).1 f.2
+    (memℓp_gen_iff (by norm_num)).1 f.memℓp
 
 private lemma lp_norm_sq_eq_tsum (f : lp (fun _ : ℕ ↦ ℝ) 2) :
     ‖f‖ ^ 2 = ∑' k : ℕ, (f k) ^ 2 := by
   simpa only [Real.norm_eq_abs, ENNReal.toReal_ofNat, Real.rpow_two, sq_abs] using
     lp.norm_rpow_eq_tsum (by norm_num : 0 < (2 : ENNReal).toReal) f
-
-private lemma memEll2_mul {a : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C) (ha : ∀ k, |a k| ≤ C)
-    (f : lp (fun _ : ℕ ↦ ℝ) 2) : Memℓp (fun k ↦ a k * f k) 2 := by
-  rw [memℓp_gen_iff (by norm_num)]
-  simp only [Real.norm_eq_abs, ENNReal.toReal_ofNat, Real.rpow_two, sq_abs]
-  refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun k ↦ ?_)
-    ((summable_lp_sq f).mul_left (C ^ 2))
-  rw [mul_pow]
-  exact mul_le_mul_of_nonneg_right (sq_le_sq.mpr (by rw [abs_of_nonneg hC]; exact ha k))
-    (sq_nonneg _)
-
-private lemma norm_lp_mul_le {a : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C) (ha : ∀ k, |a k| ≤ C)
-    (f : lp (fun _ : ℕ ↦ ℝ) 2) :
-    ‖(⟨fun k ↦ a k * f k, memEll2_mul hC ha f⟩ : lp (fun _ : ℕ ↦ ℝ) 2)‖ ≤ C * ‖f‖ := by
-  let y : lp (fun _ : ℕ ↦ ℝ) 2 := ⟨fun k ↦ a k * f k, memEll2_mul hC ha f⟩
-  have hsum : ∑' k : ℕ, (a k * f k) ^ 2 ≤ C ^ 2 * ∑' k : ℕ, (f k) ^ 2 := by
-    rw [← tsum_mul_left]
-    refine Summable.tsum_le_tsum (fun k ↦ ?_) (summable_lp_sq y) ((summable_lp_sq f).mul_left _)
-    rw [mul_pow]
-    exact mul_le_mul_of_nonneg_right (sq_le_sq.mpr (by rw [abs_of_nonneg hC]; exact ha k))
-      (sq_nonneg _)
-  have hsq : ‖y‖ ^ 2 ≤ (C * ‖f‖) ^ 2 := by
-    rw [mul_pow, lp_norm_sq_eq_tsum y, lp_norm_sq_eq_tsum f]; exact hsum
-  rw [← abs_of_nonneg (norm_nonneg y), ← abs_of_nonneg (mul_nonneg hC (norm_nonneg f))]
-  exact sq_le_sq.1 hsq
-
-private def lpDiag (a : ℕ → ℝ) (C : ℝ) (hC : 0 ≤ C) (ha : ∀ k, |a k| ≤ C) :
-    lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ ⟨fun k ↦ a k * f k, memEll2_mul hC ha f⟩
-      map_add' := fun f g ↦ lp.ext (funext fun k ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply]; ring)
-      map_smul' := fun c f ↦ lp.ext (funext fun k ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring) }
-    C (norm_lp_mul_le hC ha)
-
-private lemma lpDiag_apply (a : ℕ → ℝ) (C : ℝ) (hC : 0 ≤ C) (ha : ∀ k, |a k| ≤ C)
-    (f : lp (fun _ : ℕ ↦ ℝ) 2) (k : ℕ) : (lpDiag a C hC ha f : ℕ → ℝ) k = a k * f k := by rfl
 
 private lemma tendsto_sum_sq_zero {ι : Type*} {l : Filter ι}
     (a : ι → ℕ → ℝ) (w : ℕ → ℝ) (hpt : ∀ k, Tendsto (fun s ↦ a s k) l (𝓝 0)) (N : ℕ) :
@@ -159,26 +128,20 @@ private lemma tendsto_tsum_sq_zero {ι : Type*} {l : Filter ι}
 /-- The Dirichlet heat contraction semigroup $(e^{t \Delta_D})_{t \ge 0}$ on $L^2((0, 1))$
 (extended continuously to $t \le 0$ as the identity). -/
 def unitIntervalHeatSemigroup (t : ℝ) : L2₀ →L[ℝ] L2₀ :=
-  let B := unitIntervalSineHilbertBasis
-  B.repr.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
-    ((lpDiag (fun k ↦ Real.exp (-dirichletHeatEigenval k * max t 0))
-        (Real.exp (-Real.pi ^ 2 * max t 0)) (Real.exp_pos _).le fun k ↦ by
-          rw [abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
-          exact mul_le_mul_of_nonneg_right (neg_le_neg (pi_sq_le_dirichletHeatEigenval k))
-            (le_max_right t 0)).comp
-      B.repr.toContinuousLinearEquiv.toContinuousLinearMap)
+  unitIntervalSineHilbertBasis.diagonal
+    ⟨fun k ↦ Real.exp (-dirichletHeatEigenval k * max t 0),
+      memℓp_infty ⟨Real.exp (-Real.pi ^ 2 * max t 0), by
+        rintro _ ⟨k, rfl⟩
+        simp only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
+        exact mul_le_mul_of_nonneg_right (neg_le_neg (pi_sq_le_dirichletHeatEigenval k))
+          (le_max_right t 0)⟩⟩
 
 /-- Modal representation of `DirichletHeat.unitIntervalHeatSemigroup t f`. -/
 @[simp, grind =]
 theorem unitIntervalHeatSemigroup_repr (t : ℝ) (f : L2₀) (k : ℕ) :
     unitIntervalSineHilbertBasis.repr (unitIntervalHeatSemigroup t f) k =
       Real.exp (-dirichletHeatEigenval k * max t 0) * unitIntervalSineHilbertBasis.repr f k := by
-  dsimp only [unitIntervalHeatSemigroup]
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.apply_symm_apply, lpDiag_apply]
+  simp [unitIntervalHeatSemigroup]
 
 /-- Definitional modal-coordinate formula for `DirichletHeat.unitIntervalHeatSemigroup`. -/
 theorem unitIntervalHeatSemigroup_def (t : ℝ) (f : L2₀) :
@@ -226,7 +189,7 @@ theorem norm_unitIntervalHeatSemigroup_apply_le {t : ℝ} (ht : 0 ≤ t) (f : L2
       ((summable_lp_sq (B.repr f)).mul_left _)
     rw [unitIntervalHeatSemigroup_repr, max_eq_left ht, mul_pow]
     refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, Real.exp_le_exp]
+    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, Real.exp_le_exp]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
       (neg_le_neg (pi_sq_le_dirichletHeatEigenval k)) ht) (by norm_num)
   rw [← B.repr.norm_map (unitIntervalHeatSemigroup t f)]
@@ -260,7 +223,7 @@ theorem continuous_unitIntervalHeatSemigroup_apply (f : L2₀) :
         Real.exp (-dirichletHeatEigenval k * max t₀ 0)) * B.repr f k) ^ 2 := fun t ↦ by
     rw [← B.repr.norm_map, lp_norm_sq_eq_tsum]
     exact tsum_congr fun k ↦ by
-      rw [map_sub, lp.coeFn_sub, Pi.sub_apply, unitIntervalHeatSemigroup_repr,
+      rw [map_sub, FunLike.coe_sub, Pi.sub_apply, unitIntervalHeatSemigroup_repr,
         unitIntervalHeatSemigroup_repr, sub_mul]
   have hsq : Tendsto (fun t ↦ ‖unitIntervalHeatSemigroup t f -
       unitIntervalHeatSemigroup t₀ f‖ ^ 2) (𝓝 t₀) (𝓝 0) := by
@@ -418,8 +381,8 @@ theorem exists_h2_unitIntervalHeatSemigroup_sol {u₀ : H2₀} (hu₀ : HasDiric
           (dirichletHeatEigenval k * B.repr u₀L2 k)) ^ 2 := fun s hs ↦ by
       rw [← B.repr.norm_map, lp_norm_sq_eq_tsum]
       refine tsum_congr fun k ↦ congrArg (· ^ 2) ?_
-      rw [map_sub, lp.coeFn_sub, Pi.sub_apply, slope_def_module, map_smul, map_sub,
-        lp.coeFn_smul, lp.coeFn_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
+      rw [map_sub, FunLike.coe_sub, Pi.sub_apply, slope_def_module, map_smul, map_sub,
+        FunLike.coe_smul, FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
         unitIntervalHeatSemigroup_repr, unitIntervalHeatSemigroup_repr,
         unitIntervalHeatSemigroup_repr, repr_h2SecondDerivLp_of_hasDirichletZeroBC hu₀ k,
         max_eq_left hs.1, max_eq_left ht]

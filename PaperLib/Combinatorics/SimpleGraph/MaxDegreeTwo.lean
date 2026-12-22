@@ -5,7 +5,10 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 import PaperLib.Combinatorics.GirthRamseyTheory.CycleGirth
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 import Mathlib.Logic.Equiv.Fintype
 
@@ -29,6 +32,11 @@ path graphs and cycle graphs of length at least `3` are pairwise non-isomorphic.
   graphs of maximum degree at most `2` by their connected components.
 - `SimpleGraph.not_nonempty_iso_pathGraph_cycleGraph`: no `pathGraph m` is isomorphic to
   `cycleGraph n` for `3 ≤ n`.
+
+## References
+
+* Myungho Choi, Hojin Chu, Suh-Ryung Kim, *Competition-common enemy graphs of degree-bounded
+  digraphs*, arXiv:2405.13363 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,8 +51,8 @@ private lemma connectedComponent_degree_toSimpleGraph {G : SimpleGraph V}
     c.toSimpleGraph.degree v = G.degree v.val := by
   rw [← c.toSimpleGraph.card_neighborSet_eq_degree v, ← G.card_neighborSet_eq_degree v.val]
   refine Fintype.card_congr
-    { toFun := fun x ↦ ⟨x.1.val, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, c.mem_supp_of_adj_mem_supp v.2 y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, c.mem_supp_of_adj_mem_supp v.property y.property⟩, y.property⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
 

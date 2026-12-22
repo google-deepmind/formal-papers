@@ -39,6 +39,12 @@ programs in finite-dimensional coordinate spaces `n → ℝ`:
   node-count bounds.
 - `branchCutSolve_eq_none_iff`, `branchCutSolve_eq_some_spec`,
   `exists_branchCutSolve_eq_some_of_nonempty`: exactness of branch-and-cut.
+
+## References
+
+* Maria-Florina Balcan, Siddharth Prasad, Tuomas Sandholm, Ellen Vitercik, *Improved Sample
+  Complexity Bounds for Branch-and-Cut*, arXiv:2111.11207 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -51,18 +57,22 @@ section CutOperators
 for every rational polyhedron `Q` in `n → ℝ`, `cut Q` is a rational polyhedron contained in `Q`
 preserving `Q ∩ intPoints n`. -/
 def IsIntegerCutOperator {n : Type*} [Finite n] (cut : Set (n → ℝ) → Set (n → ℝ)) : Prop :=
-  ∀ Q : Set (n → ℝ), TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Q →
-    cut Q ⊆ Q ∧
-      TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (cut Q) ∧
-      cut Q ∩ intPoints n = Q ∩ intPoints n
+  ∀ Q : Set (n → ℝ),
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Q →
+      cut Q ⊆ Q ∧
+        TauCeti.IsRationalPolyhedron
+          (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (cut Q) ∧
+        cut Q ∩ intPoints n = Q ∩ intPoints n
 
 /-- Definitional equality for `IsIntegerCutOperator`. -/
 lemma isIntegerCutOperator_def {n : Type*} [Finite n] (cut : Set (n → ℝ) → Set (n → ℝ)) :
     IsIntegerCutOperator cut =
-      (∀ Q : Set (n → ℝ), TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Q →
-        cut Q ⊆ Q ∧
-          TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (cut Q) ∧
-          cut Q ∩ intPoints n = Q ∩ intPoints n) :=
+      (∀ Q : Set (n → ℝ),
+        TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Q →
+          cut Q ⊆ Q ∧
+            TauCeti.IsRationalPolyhedron
+              (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (cut Q) ∧
+            cut Q ∩ intPoints n = Q ∩ intPoints n) :=
   rfl
 
 /-- Characterization of `IsIntegerCutOperator cut` as shrinking every rational polyhedron `Q` to a
@@ -70,10 +80,12 @@ rational polyhedron with the same integer points `Q ∩ intPoints n`. -/
 @[simp, grind =]
 lemma isIntegerCutOperator_iff {n : Type*} [Finite n] {cut : Set (n → ℝ) → Set (n → ℝ)} :
     IsIntegerCutOperator cut ↔
-      ∀ Q : Set (n → ℝ), TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Q →
-        cut Q ⊆ Q ∧
-          TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (cut Q) ∧
-          cut Q ∩ intPoints n = Q ∩ intPoints n :=
+      ∀ Q : Set (n → ℝ),
+        TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Q →
+          cut Q ⊆ Q ∧
+            TauCeti.IsRationalPolyhedron
+              (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (cut Q) ∧
+            cut Q ∩ intPoints n = Q ∩ intPoints n :=
   Iff.rfl
 
 /-- The identity map on subsets of `n → ℝ` is an integer-preserving rational cut operator
@@ -382,7 +394,8 @@ end
 public section
 
 private abbrev IsNodeRelaxation {n : Type*} [Finite n] (ℓ u : n → ℤ) (Qcut : Set (n → ℝ)) : Prop :=
-  Qcut.Nonempty ∧ TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) Qcut ∧
+  Qcut.Nonempty ∧
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) Qcut ∧
     Qcut ⊆ Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ))
 
 private noncomputable def nodeOptVertex {n : Type*} [Fintype n] (w : n → ℝ) {ℓ u : n → ℤ}
@@ -606,7 +619,7 @@ private lemma optDom_of_incMono {n : Type*} [Fintype n] (w : n → ℝ)
 private lemma branchCutStepAux_correct {n : Type*} [Fintype n] [DecidableEq n]
     {cut : Set (n → ℝ) → Set (n → ℝ)} (hcut : IsIntegerCutOperator cut)
     (w : n → ℝ) {P₀ P : Set (n → ℝ)} (hsubP₀ : P ⊆ P₀)
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (ℓ u : n → ℤ) {inc : Option (n → ℤ)} (hinc : incValid P₀ inc) :
     let out := (branchCutStepAux cut w P ℓ u inc).2
     incValid P₀ out ∧
@@ -619,7 +632,8 @@ private lemma branchCutStepAux_correct {n : Type*} [Fintype n] [DecidableEq n]
   | ind M ih =>
     intro inc hinc
     let box : Set (n → ℝ) := Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ))
-    have hQ_rat : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (P ∩ box) :=
+    have hQ_rat : TauCeti.IsRationalPolyhedron
+        (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (P ∩ box) :=
       hP.inter (isRationalPolyhedron_pi_Icc_int ℓ u)
     obtain ⟨hQcut_sub, hQcut_rat, hQcut_int⟩ := isIntegerCutOperator_iff.mp hcut (P ∩ box) hQ_rat
     have hQcut_box : cut (P ∩ box) ⊆ box := hQcut_sub.trans Set.inter_subset_right
@@ -673,7 +687,7 @@ private lemma branchCutStepAux_correct {n : Type*} [Fintype n] [DecidableEq n]
 private lemma branchCutSolve_correct {n : Type*} [Fintype n]
     {cut : Set (n → ℝ) → Set (n → ℝ)} (hcut : IsIntegerCutOperator cut)
     (w : n → ℝ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     (ℓ u : n → ℤ) :
     incValid P (branchCutSolve cut w P ℓ u) ∧
       incMono w none (branchCutSolve cut w P ℓ u) ∧
@@ -688,7 +702,7 @@ returns `none` if and only if `P` contains no integer lattice points (`P ∩ int
 theorem branchCutSolve_eq_none_iff {n : Type*} [Fintype n]
     {cut : Set (n → ℝ) → Set (n → ℝ)} (hcut : IsIntegerCutOperator cut)
     (w : n → ℝ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     {ℓ u : n → ℤ} (hsub : P ⊆ Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ))) :
     branchCutSolve cut w P ℓ u = none ↔ P ∩ intPoints n = ∅ := by
   obtain ⟨hval, _, hdom⟩ := branchCutSolve_correct hcut w hP ℓ u
@@ -712,7 +726,7 @@ integer point of `P` maximizing `w ⬝ᵥ ·` over `P ∩ intPoints n`. -/
 theorem branchCutSolve_eq_some_spec {n : Type*} [Fintype n]
     {cut : Set (n → ℝ) → Set (n → ℝ)} (hcut : IsIntegerCutOperator cut)
     (w : n → ℝ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     {ℓ u : n → ℤ} (hsub : P ⊆ Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ)))
     {zStar : n → ℤ} (hsolve : branchCutSolve cut w P ℓ u = some zStar) :
     (fun i ↦ (zStar i : ℝ)) ∈ P ∩ intPoints n ∧
@@ -727,7 +741,7 @@ theorem branchCutSolve_eq_some_spec {n : Type*} [Fintype n]
 theorem exists_branchCutSolve_eq_some_of_nonempty {n : Type*} [Fintype n]
     {cut : Set (n → ℝ) → Set (n → ℝ)} (hcut : IsIntegerCutOperator cut)
     (w : n → ℝ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     {ℓ u : n → ℤ} (hsub : P ⊆ Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ)))
     (hne : (P ∩ intPoints n).Nonempty) :
     ∃ zStar : n → ℤ,
@@ -746,7 +760,7 @@ theorem exists_branchCutSolve_eq_some_of_nonempty {n : Type*} [Fintype n]
 /-- Exact infeasibility characterization for branch-and-cut strengthened by `elemCGClosure`. -/
 theorem branchCutSolve_elemCGClosure_eq_none_iff {n : Type*} [Fintype n]
     (w : n → ℝ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     {ℓ u : n → ℤ} (hsub : P ⊆ Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ))) :
     branchCutSolve elemCGClosure w P ℓ u = none ↔ P ∩ intPoints n = ∅ :=
   branchCutSolve_eq_none_iff isIntegerCutOperator_elemCGClosure w hP hsub
@@ -754,7 +768,7 @@ theorem branchCutSolve_elemCGClosure_eq_none_iff {n : Type*} [Fintype n]
 /-- Exact integer optimality for branch-and-cut strengthened by `elemCGClosure`. -/
 theorem branchCutSolve_elemCGClosure_eq_some_spec {n : Type*} [Fintype n]
     (w : n → ℝ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     {ℓ u : n → ℤ} (hsub : P ⊆ Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ)))
     {zStar : n → ℤ} (hsolve : branchCutSolve elemCGClosure w P ℓ u = some zStar) :
     (fun i ↦ (zStar i : ℝ)) ∈ P ∩ intPoints n ∧
@@ -765,7 +779,7 @@ theorem branchCutSolve_elemCGClosure_eq_some_spec {n : Type*} [Fintype n]
 Chvátal–Gomory cuts `iteratedCGClosure k`. -/
 theorem branchCutSolve_iteratedCGClosure_eq_none_iff {n : Type*} [Fintype n]
     (k : ℕ) (w : n → ℝ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     {ℓ u : n → ℤ} (hsub : P ⊆ Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ))) :
     branchCutSolve (iteratedCGClosure k) w P ℓ u = none ↔ P ∩ intPoints n = ∅ :=
   branchCutSolve_eq_none_iff (isIntegerCutOperator_iteratedCGClosure k) w hP hsub
@@ -773,7 +787,7 @@ theorem branchCutSolve_iteratedCGClosure_eq_none_iff {n : Type*} [Fintype n]
 /-- Exact integer optimality for branch-and-cut strengthened by `iteratedCGClosure k`. -/
 theorem branchCutSolve_iteratedCGClosure_eq_some_spec {n : Type*} [Fintype n]
     (k : ℕ) (w : n → ℝ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P)
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
     {ℓ u : n → ℤ} (hsub : P ⊆ Set.Icc (fun i ↦ (ℓ i : ℝ)) (fun i ↦ (u i : ℝ)))
     {zStar : n → ℤ} (hsolve : branchCutSolve (iteratedCGClosure k) w P ℓ u = some zStar) :
     (fun i ↦ (zStar i : ℝ)) ∈ P ∩ intPoints n ∧
@@ -804,7 +818,7 @@ theorem exists_nontrivial_isIntegerCutOperator_separation :
     isIntegerCutOperator_elemCGClosure, not_isIntegerCutOperator_const_empty_fin_two⟩
 
 private lemma isRationalPolyhedron_const_Icc_fin_two (a b : ℚ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin 2))
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin 2))
       (Set.Icc (fun _ : Fin 2 ↦ (a : ℝ)) (fun _ ↦ (b : ℝ))) :=
   isRationalPolyhedron_pi_Icc_rat (fun _ ↦ a) (fun _ ↦ b)
 
@@ -816,7 +830,8 @@ theorem branchCutSolve_elemCGClosure_Icc_zero_half_fin_two :
     branchCutSolve elemCGClosure (fun _ : Fin 2 ↦ (1 : ℝ))
       (Set.Icc (0 : Fin 2 → ℝ) (fun _ ↦ 1 / 2)) 0 1 = some 0 := by
   let P : Set (Fin 2 → ℝ) := Set.Icc (0 : Fin 2 → ℝ) (fun _ ↦ 1 / 2)
-  have hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin 2)) P := by
+  have hP : TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin 2)) P := by
     convert isRationalPolyhedron_const_Icc_fin_two 0 (1 / 2) <;> simp
   have hsub : P ⊆ Set.Icc (fun i : Fin 2 ↦ (((0 : Fin 2 → ℤ) i : ℤ) : ℝ))
       (fun i : Fin 2 ↦ (((1 : Fin 2 → ℤ) i : ℤ) : ℝ)) :=
@@ -843,7 +858,8 @@ theorem branchCutSolve_elemCGClosure_infeasible_fin_two :
     branchCutSolve elemCGClosure (fun _ : Fin 2 ↦ (1 : ℝ))
       (Set.Icc (fun _ : Fin 2 ↦ (1 / 3 : ℝ)) (fun _ ↦ 2 / 3)) 0 1 = none := by
   let P : Set (Fin 2 → ℝ) := Set.Icc (fun _ : Fin 2 ↦ (1 / 3 : ℝ)) (fun _ ↦ 2 / 3)
-  have hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin 2)) P := by
+  have hP : TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin 2)) P := by
     convert isRationalPolyhedron_const_Icc_fin_two (1 / 3) (2 / 3) <;> norm_num
   have hsub : P ⊆ Set.Icc (fun i : Fin 2 ↦ (((0 : Fin 2 → ℤ) i : ℤ) : ℝ))
       (fun i : Fin 2 ↦ (((1 : Fin 2 → ℤ) i : ℤ) : ℝ)) :=

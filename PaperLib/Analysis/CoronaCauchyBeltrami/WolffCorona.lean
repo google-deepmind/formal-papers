@@ -10,14 +10,14 @@ import PaperLib.Analysis.CoronaCauchyBeltrami.WolffKoszul
 import Mathlib.Analysis.Complex.Harmonic.Poisson
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Complex.Wirtinger.Basic
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.Analysis.Complex.Wirtinger.Potential
 import TauCeti.Analysis.Fourier.Hardy.Basic
 import TauCeti.Analysis.Fourier.Hardy.DiskFunction
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
@@ -28,9 +28,9 @@ This module completes T. Wolff's proof of Carleson's corona theorem on the open 
 
 1. **Hahn–Banach extension, `L¹`-`L^∞` duality, and Hardy `H²` correction**: given the smooth `∂̄`
    solution `a_{j,k}` to `∂̄ a_{j,k} = koszulG f j k` on `closedBall 0 ((1 + R) / 2)`
-   (`TauCeti.exists_contDiff_conjWirtingerDeriv_apply_one_eq_on_closedBall`), we extend the
+   (`IsCompact.exists_contDiff_conjWirtingerDeriv_apply_one_eq`), we extend the
    functional `u ↦ ∫ a_{j,k} u` from `A₀ = span {e_{m+1}}` to `L¹(∂𝔻)` with norm
-   `≤ wolffDualConst n δ`, represent it by `ψ_{j,k} ∈ L^∞(∂𝔻)` (`MeasureTheory.Lp.dualOneEquiv`),
+   `≤ wolffDualConst n δ`, represent it by `ψ_{j,k} ∈ L^∞(∂𝔻)` (`MeasureTheory.Lp.dualEquiv`),
    and lift `a_{j,k} - ψ_{j,k}` to `TauCeti.HardySpace` with holomorphic `diskFunction` `h_{j,k}`.
 2. **Smooth corona theorem**: setting
    `g_j = koszulPhi f j + ∑ k, ((a_{j,k} - h_{j,k}) - (a_{k,j} - h_{k,j})) * f_k`, we verify
@@ -50,11 +50,11 @@ open scoped ComplexConjugate ENNReal
 /-! ### Section 1: Hahn–Banach extension, `L¹`-`L^∞` duality, and Hardy `H²` correction -/
 
 private lemma fourier_natCast_eq_toCircle_pow (m : ℕ) (t : AddCircle (1 : ℝ)) :
-    fourier (T := 1) (m : ℤ) t = (AddCircle.toCircle t : ℂ) ^ m := by
+    AddCircle.fourier (T := 1) (m : ℤ) t = (AddCircle.toCircle t : ℂ) ^ m := by
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [Nat.cast_succ, fourier_add, ih, fourier_one, pow_succ]
+    rw [Nat.cast_succ, AddCircle.fourier_add, ih, AddCircle.fourier_one, pow_succ]
 
 /-- Dominated convergence for radial limits of continuous functions on `closedBall 0 1` in `L¹`. -/
 private lemma tendsto_integral_norm_radial_sub_zero {F : ℂ → ℂ}
@@ -75,10 +75,10 @@ private lemma tendsto_integral_norm_radial_sub_zero {F : ℂ → ℂ}
     (bound := fun _ : AddCircle (1 : ℝ) ↦ 2 * M) ?_ ?_ (integrable_const _) ?_
   · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr
     have hc1 : Continuous fun t : AddCircle (1 : ℝ) ↦ F ((r : ℂ) * (AddCircle.toCircle t : ℂ)) :=
-      hF.comp_continuous (continuous_const.mul (continuous_subtype_val.comp
+      hF.comp_continuous (continuous_const.mul (continuous_subtypeVal.comp
         (AddCircle.continuous_toCircle (T := 1)))) (hmem_cl r hr)
     have hc2 : Continuous fun t : AddCircle (1 : ℝ) ↦ F (AddCircle.toCircle t : ℂ) :=
-      hF.comp_continuous (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1)))
+      hF.comp_continuous (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1)))
         fun t ↦ by simp
     exact (hc1.sub hc2).norm.aestronglyMeasurable
   · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr
@@ -122,16 +122,16 @@ private theorem exists_dbar_solution_with_bdd_boundary {n : ℕ} {δ R : ℝ}
   have hr₁ : 1 < r₁ := by dsimp only [r₁]; linarith
   have hr₁R : r₁ < R := by dsimp only [r₁]; linarith
   obtain ⟨a, ha_cd, ha_eq⟩ :=
-    TauCeti.exists_contDiff_conjWirtingerDeriv_apply_one_eq_on_closedBall (n := 2) (by norm_num)
-      (contDiffOn_koszulG hδ hf hlow j k) (by linarith) hr₁R
+    (isCompact_closedBall (0 : ℂ) r₁).exists_contDiff_conjWirtingerDeriv_apply_one_eq (n := 2)
+      (by norm_num) isOpen_ball (closedBall_subset_ball hr₁R) (contDiffOn_koszulG hδ hf hlow j k)
   let a_cont : C(AddCircle (1 : ℝ), ℂ) :=
     ⟨fun t ↦ a (AddCircle.toCircle t : ℂ),
       ha_cd.continuous.comp
-        (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1)))⟩
+        (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1)))⟩
   let a_Linf : Lp ℂ ∞ μ := ContinuousMap.toLp ∞ μ ℂ a_cont
   let L : StrongDual ℂ (Lp ℂ 1 μ) := MeasureTheory.Lp.toDual ℂ μ ∞ 1 a_Linf
   let A₀ : Submodule ℂ (Lp ℂ 1 μ) :=
-    Submodule.span ℂ (Set.range fun m : ℕ ↦ fourierLp (T := 1) 1 ((m + 1 : ℕ) : ℤ))
+    Submodule.span ℂ (Set.range fun m : ℕ ↦ AddCircle.fourierLp (T := 1) 1 ((m + 1 : ℕ) : ℤ))
   -- Every `u ∈ A₀` is a.e. represented by an entire function `q` with `q 0 = 0`
   have hA₀_rep : ∀ u ∈ A₀, ∃ q : ℂ → ℂ, Differentiable ℂ q ∧ q 0 = 0 ∧
       (u : AddCircle (1 : ℝ) → ℂ) =ᵐ[μ] fun t ↦ q (AddCircle.toCircle t : ℂ) := by
@@ -140,7 +140,7 @@ private theorem exists_dbar_solution_with_bdd_boundary {n : ℕ} {δ R : ℝ}
     | mem x hx =>
       obtain ⟨m, rfl⟩ := hx
       refine ⟨fun w ↦ w ^ (m + 1), differentiable_pow _, by simp, ?_⟩
-      filter_upwards [coeFn_fourierLp (T := 1) 1 ((m + 1 : ℕ) : ℤ)] with t ht
+      filter_upwards [AddCircle.coeFn_fourierLp (T := 1) 1 ((m + 1 : ℕ) : ℤ)] with t ht
       rw [ht, fourier_natCast_eq_toCircle_pow]
     | zero =>
       refine ⟨0, differentiable_const 0, rfl, ?_⟩
@@ -188,9 +188,10 @@ private theorem exists_dbar_solution_with_bdd_boundary {n : ℕ} {δ R : ℝ}
     exact norm_circleAverage_mul_le_wolffDualConst hδ hr₁ hr₁R hf hbound hlow ha_cd ha_eq hq hq0
   -- Hahn–Banach extension and `L¹`-`L^∞` representation
   obtain ⟨Φ, hΦ_ext, hΦ_norm⟩ := exists_extension_norm_eq A₀ (L.comp A₀.subtypeL)
-  let ψ : Lp ℂ ∞ μ := (MeasureTheory.Lp.dualOneEquiv ℂ μ).symm Φ
+  let ψ : Lp ℂ ∞ μ := (MeasureTheory.Lp.dualEquiv ℂ μ ∞ 1 ENNReal.one_ne_top).symm Φ
   have hψ_norm : ‖ψ‖ ≤ wolffDualConst n δ := by
-    have heq : ‖ψ‖ = ‖Φ‖ := (MeasureTheory.Lp.dualOneEquiv ℂ μ).symm.norm_map Φ
+    have heq : ‖ψ‖ = ‖Φ‖ :=
+      (MeasureTheory.Lp.dualEquiv ℂ μ ∞ 1 ENNReal.one_ne_top).symm.norm_map Φ
     linarith
   have hψ_ae : ∀ᵐ t ∂μ, ‖ψ t‖ ≤ wolffDualConst n δ := by
     filter_upwards [ae_le_eLpNormEssSup (f := (ψ : AddCircle (1 : ℝ) → ℂ)) (μ := μ)] with t ht
@@ -211,39 +212,41 @@ private theorem exists_dbar_solution_with_bdd_boundary {n : ℕ} {δ R : ℝ}
     intro m hm
     obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ -m - 1)
     have hneg_m : -m = ((p + 1 : ℕ) : ℤ) := by omega
-    let ep : Lp ℂ 1 μ := fourierLp (T := 1) 1 ((p + 1 : ℕ) : ℤ)
+    let ep : Lp ℂ 1 μ := AddCircle.fourierLp (T := 1) 1 ((p + 1 : ℕ) : ℤ)
     have hep_mem : ep ∈ A₀ := Submodule.subset_span ⟨p, rfl⟩
     have hΦ_eq_L : Φ ep = L ep := hΦ_ext ⟨ep, hep_mem⟩
     have hint_a : Integrable (fun t ↦ a_Linf t * ep t) μ := by
       refine (integrable_const (‖a_Linf‖ : ℝ)).mono'
         ((Lp.aestronglyMeasurable a_Linf).mul (Lp.aestronglyMeasurable ep)) ?_
       filter_upwards [ae_le_eLpNormEssSup (f := (a_Linf : AddCircle (1 : ℝ) → ℂ)) (μ := μ),
-        coeFn_fourierLp (T := 1) 1 ((p + 1 : ℕ) : ℤ)] with t hat het
+        AddCircle.coeFn_fourierLp (T := 1) 1 ((p + 1 : ℕ) : ℤ)] with t hat het
       have he : eLpNormEssSup (a_Linf : AddCircle (1 : ℝ) → ℂ) μ = ‖a_Linf‖ₑ := by
         rw [Lp.eNorm_def, eLpNorm_exponent_top (Lp.aestronglyMeasurable a_Linf)]
       rw [he] at hat
       have ha_le : ‖a_Linf t‖ ≤ ‖a_Linf‖ := by
         simpa [toReal_eNorm] using ENNReal.toReal_mono eNorm_ne_top hat
-      rw [norm_mul, het, fourier_apply, Circle.norm_coe, mul_one]
+      rw [norm_mul, het, AddCircle.fourier_apply, Circle.norm_coe, mul_one]
       exact ha_le
     have hint_ψ : Integrable (fun t ↦ ψ t * ep t) μ := by
       refine (integrable_const (wolffDualConst n δ)).mono'
         ((Lp.aestronglyMeasurable ψ).mul (Lp.aestronglyMeasurable ep)) ?_
-      filter_upwards [hψ_ae, coeFn_fourierLp (T := 1) 1 ((p + 1 : ℕ) : ℤ)] with t hψt het
-      rw [norm_mul, het, fourier_apply, Circle.norm_coe, mul_one]
+      filter_upwards [hψ_ae,
+        AddCircle.coeFn_fourierLp (T := 1) 1 ((p + 1 : ℕ) : ℤ)] with t hψt het
+      rw [norm_mul, het, AddCircle.fourier_apply, Circle.norm_coe, mul_one]
       exact hψt
-    rw [fourierCoeff]
-    have hcongr : (fun t ↦ fourier (T := 1) (-m) t • h_bdry t) =ᵐ[μ]
+    rw [AddCircle.fourierCoeff]
+    have hcongr : (fun t ↦ AddCircle.fourier (T := 1) (-m) t • h_bdry t) =ᵐ[μ]
         fun t ↦ a_Linf t * ep t - ψ t * ep t := by
       filter_upwards [hh_ae, ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μ a_cont,
-        coeFn_fourierLp (T := 1) 1 ((p + 1 : ℕ) : ℤ)] with t hht hat het
+        AddCircle.coeFn_fourierLp (T := 1) 1 ((p + 1 : ℕ) : ℤ)] with t hht hat het
       have hat' : a_Linf t = a (AddCircle.toCircle t : ℂ) := hat
       rw [hht, ← hat', hneg_m, ← het, smul_eq_mul]
       change ep t * (a_Linf t - ψ t) = a_Linf t * ep t - ψ t * ep t
       ring
     rw [integral_congr_ae hcongr, integral_sub hint_a hint_ψ]
     have h1 : ∫ t, a_Linf t * ep t ∂μ = L ep := (MeasureTheory.Lp.toDual_apply a_Linf ep).symm
-    have h2 : ∫ t, ψ t * ep t ∂μ = Φ ep := MeasureTheory.Lp.integral_dualOneEquiv_symm_mul Φ ep
+    have h2 : ∫ t, ψ t * ep t ∂μ = Φ ep :=
+      MeasureTheory.Lp.integral_dualEquiv_symm_mul (p := ∞) ENNReal.one_ne_top Φ ep
     rw [h1, h2, hΦ_eq_L, sub_self]
   let H : TauCeti.HardySpace := ⟨h_bdry, hh_mem⟩
   refine ⟨a, H.diskFunction, ψ, ha_cd, fun z hz ↦ ha_eq z (ball_subset_closedBall
@@ -252,7 +255,7 @@ private theorem exists_dbar_solution_with_bdd_boundary {n : ℕ} {δ R : ℝ}
   have hdisk_cont : ∀ r ∈ Ioo (0 : ℝ) 1, Continuous fun t : AddCircle (1 : ℝ) ↦
       H.diskFunction ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := fun r hr ↦
     H.differentiableOn_diskFunction.continuousOn.comp_continuous
-      (continuous_const.mul (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1))))
+      (continuous_const.mul (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1))))
       fun t ↦ by
         rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.1.le,
           Circle.norm_coe, mul_one]
@@ -308,7 +311,7 @@ private theorem exists_dbar_solution_with_bdd_boundary {n : ℕ} {δ R : ℝ}
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr
   have ha_r_int : Integrable (fun t : AddCircle (1 : ℝ) ↦
       a ((r : ℂ) * (AddCircle.toCircle t : ℂ))) μ :=
-    (ha_cd.continuous.comp (continuous_const.mul (continuous_subtype_val.comp
+    (ha_cd.continuous.comp (continuous_const.mul (continuous_subtypeVal.comp
       (AddCircle.continuous_toCircle (T := 1))))).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
   have ha_b_int : Integrable (fun t : AddCircle (1 : ℝ) ↦ a (AddCircle.toCircle t : ℂ)) μ :=
@@ -484,12 +487,12 @@ private theorem exists_corona_solution_smooth {n : ℕ} {δ R : ℝ}
       have hc1 : Continuous fun t : AddCircle (1 : ℝ) ↦
           koszulPhi f j (AddCircle.toCircle t : ℂ) :=
         hphi_cont.comp_continuous
-          (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1)))
+          (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1)))
           fun t ↦ by simp
       refine hc1.aestronglyMeasurable.add (Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ ?_)
       have hcfk : Continuous fun t : AddCircle (1 : ℝ) ↦ f k (AddCircle.toCircle t : ℂ) :=
         ((hf k).continuousOn.mono hcl_R).comp_continuous
-          (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1)))
+          (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1)))
           fun t ↦ by simp
       exact ((Lp.aestronglyMeasurable (ψ j k)).sub (Lp.aestronglyMeasurable (ψ k j))).mul
         hcfk.aestronglyMeasurable
@@ -539,7 +542,7 @@ private theorem exists_corona_solution_smooth {n : ℕ} {δ R : ℝ}
           g j ((r : ℂ) * (AddCircle.toCircle t : ℂ)) :=
         (hg_hol j).continuousOn.comp_continuous
           (continuous_const.mul
-            (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1))))
+            (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1))))
           hmem_ball
       have hint_lhs : Integrable (fun t : AddCircle (1 : ℝ) ↦
           ‖g j ((r : ℂ) * (AddCircle.toCircle t : ℂ)) - g_bdry t‖) μ :=
@@ -550,12 +553,12 @@ private theorem exists_corona_solution_smooth {n : ℕ} {δ R : ℝ}
             koszulPhi f j (AddCircle.toCircle t : ℂ)‖) μ := by
         have hc1 : Continuous fun t : AddCircle (1 : ℝ) ↦
             koszulPhi f j ((r : ℂ) * (AddCircle.toCircle t : ℂ)) :=
-          hphi_cont.comp_continuous (continuous_const.mul (continuous_subtype_val.comp
+          hphi_cont.comp_continuous (continuous_const.mul (continuous_subtypeVal.comp
             (AddCircle.continuous_toCircle (T := 1)))) fun t ↦ ball_subset_closedBall (hmem_ball t)
         have hc2 : Continuous fun t : AddCircle (1 : ℝ) ↦
             koszulPhi f j (AddCircle.toCircle t : ℂ) :=
           hphi_cont.comp_continuous
-            (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1)))
+            (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1)))
             fun t ↦ by simp
         exact (hc1.sub hc2).norm.integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)
@@ -564,7 +567,7 @@ private theorem exists_corona_solution_smooth {n : ℕ} {δ R : ℝ}
         have hcb : Continuous fun t : AddCircle (1 : ℝ) ↦
             b i l ((r : ℂ) * (AddCircle.toCircle t : ℂ)) :=
           ((ha_cd i l).continuous.continuousOn.sub (hh_diff i l).continuousOn).comp_continuous
-            (continuous_const.mul (continuous_subtype_val.comp
+            (continuous_const.mul (continuous_subtypeVal.comp
               (AddCircle.continuous_toCircle (T := 1)))) hmem_ball
         exact ((hcb.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).sub
           ((Lp.memLp (ψ i l)).integrable le_top)).norm
@@ -574,11 +577,11 @@ private theorem exists_corona_solution_smooth {n : ℕ} {δ R : ℝ}
           have hc1 : Continuous fun t : AddCircle (1 : ℝ) ↦
               f k ((r : ℂ) * (AddCircle.toCircle t : ℂ)) :=
             ((hf k).continuousOn.mono hcl_R).comp_continuous (continuous_const.mul
-              (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1))))
+              (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1))))
               fun t ↦ ball_subset_closedBall (hmem_ball t)
           have hc2 : Continuous fun t : AddCircle (1 : ℝ) ↦ f k (AddCircle.toCircle t : ℂ) :=
             ((hf k).continuousOn.mono hcl_R).comp_continuous
-              (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1)))
+              (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1)))
               fun t ↦ by simp
           exact (hc1.sub hc2).norm.integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _)
@@ -660,7 +663,7 @@ private theorem exists_corona_solution_smooth {n : ℕ} {δ R : ℝ}
         TauCeti.continuousOn_poissonKernel
           (Set.disjoint_right.mp (by simpa [abs_one] using sphere_disjoint_ball) hz)
       exact hK.comp_continuous
-        (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1)))
+        (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1)))
         fun t ↦ by simp [abs_one]
     have hK_nn : ∀ t : AddCircle (1 : ℝ), 0 ≤ poissonKernel 0 z (AddCircle.toCircle t : ℂ) :=
       fun t ↦ TauCeti.poissonKernel_nonneg (by
@@ -721,7 +724,7 @@ private theorem exists_corona_solution_smooth {n : ℕ} {δ R : ℝ}
           g j ((r : ℂ) * (AddCircle.toCircle t : ℂ)) :=
         (hg_hol j).continuousOn.comp_continuous
           (continuous_const.mul
-            (continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := 1))))
+            (continuous_subtypeVal.comp (AddCircle.continuous_toCircle (T := 1))))
           fun t ↦ by
             rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.1.le,
               Circle.norm_coe, mul_one]

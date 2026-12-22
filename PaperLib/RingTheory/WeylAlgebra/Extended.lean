@@ -51,6 +51,11 @@ embeddings of `WeylAlgebra R Unit` and `DeformedWeylAlgebra R s`, and rational w
   `WeylAlgebra.ExtendedWeylAlgebra.ratExtendedWeyl_half_notMem_balancedSubalgebra`,
   `WeylAlgebra.ExtendedWeylAlgebra.ratExtendedWeyl_half_notMem_range_toExtendedWeyl`,
   `WeylAlgebra.ExtendedWeylAlgebra.ratDeformedWeyl_noncommute`: $\mathbb{Q}$-witnesses.
+
+## References
+
+* Robert S. Maier, *Boson Operator Ordering Identities from Generalized Stirling and Eulerian
+  Numbers*, arXiv:2308.10332 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,7 +339,7 @@ private theorem coeff_groupAlgDeriv (f : AddMonoidAlgebra R E) (α : E) :
   · simp [AddMonoidAlgebra.coeff_single]
   · intro β _ hne
     simp only [groupAlgDeriv_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    exact ite_eq_right_iff.mpr fun h ↦ (hne (by rw [← h]; abel)).elim
+    exact ite_eq_right_iff.mpr fun h ↦ (hne (by rw [h]; abel)).elim
   · intro _; simp
 
 theorem pbwCoeff_D_mul_zero (w : ExtendedWeylAlgebra R E φ step) (α : E) :
@@ -346,7 +351,7 @@ theorem pbwCoeff_D_mul_succ (w : ExtendedWeylAlgebra R E φ step) (α : E) (k : 
     pbwCoeff (D φ step * w) α (k + 1) =
       pbwCoeff w α k + pbwCoeff w (α + step) (k + 1) * φ (α + step) := by
   rw [pbwCoeff_def, D_def, TauCeti.OreExtension.coeff_X_mul_succ, AlgHom.id_apply,
-    AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_groupAlgDeriv, pbwCoeff_def,
+    AddMonoidAlgebra.coeff_add, add_apply, coeff_groupAlgDeriv, pbwCoeff_def,
     pbwCoeff_def]
 
 /-- Every element of `ExtendedWeylAlgebra` equals the finite sum of its PBW monomial terms. -/
@@ -970,16 +975,16 @@ noncomputable def lift {A : Type*} [Semiring A] [Algebra R A] :
     {p : A × A // p.2 * p.1 = p.1 * p.2 + p.1 ^ s} ≃ (DeformedWeylAlgebra R s →ₐ[R] A) where
   toFun p :=
     RingQuot.liftAlgHom R
-      ⟨FreeAlgebra.lift R (fun b ↦ cond b p.1.2 p.1.1),
-        fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.2 hrel⟩
+      ⟨FreeAlgebra.lift R (fun b ↦ cond b p.val.2 p.val.1),
+        fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.property hrel⟩
   invFun F :=
     ⟨(F (V R s), F (U R s)), by
       simpa only [map_mul, map_add, map_pow] using congrArg F (U_mul_V R s)⟩
   left_inv p := by
     ext <;>
     exact (RingQuot.liftAlgHom_mkAlgHom_apply (S := R) (s := Rel R s)
-      (FreeAlgebra.lift R (fun b ↦ cond b p.1.2 p.1.1))
-      (fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.2 hrel) _).trans (by simp)
+      (FreeAlgebra.lift R (fun b ↦ cond b p.val.2 p.val.1))
+      (fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.property hrel) _).trans (by simp)
   right_inv F := by
     apply RingQuot.ringQuot_ext' R
     apply FreeAlgebra.hom_ext
@@ -993,22 +998,24 @@ theorem lift_def {A : Type*} [Semiring A] [Algebra R A]
     (p : {p : A × A // p.2 * p.1 = p.1 * p.2 + p.1 ^ s}) :
     lift R s p =
       RingQuot.liftAlgHom R
-        ⟨FreeAlgebra.lift R (fun b ↦ cond b p.1.2 p.1.1),
-          fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.2 hrel⟩ := by rfl
+        ⟨FreeAlgebra.lift R (fun b ↦ cond b p.val.2 p.val.1),
+          fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.property hrel⟩ := by rfl
 
 @[simp, grind =] theorem lift_V {A : Type*} [Semiring A] [Algebra R A]
     (p : {p : A × A // p.2 * p.1 = p.1 * p.2 + p.1 ^ s}) :
-    lift R s p (V R s) = p.1.1 :=
+    lift R s p (V R s) = p.val.1 :=
   (RingQuot.liftAlgHom_mkAlgHom_apply (S := R) (s := Rel R s)
-    (FreeAlgebra.lift R (fun b ↦ cond b p.1.2 p.1.1))
-    (fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.2 hrel) (FreeAlgebra.ι R false)).trans (by simp)
+    (FreeAlgebra.lift R (fun b ↦ cond b p.val.2 p.val.1))
+    (fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.property hrel) (FreeAlgebra.ι R false)).trans
+        (by simp)
 
 @[simp, grind =] theorem lift_U {A : Type*} [Semiring A] [Algebra R A]
     (p : {p : A × A // p.2 * p.1 = p.1 * p.2 + p.1 ^ s}) :
-    lift R s p (U R s) = p.1.2 :=
+    lift R s p (U R s) = p.val.2 :=
   (RingQuot.liftAlgHom_mkAlgHom_apply (S := R) (s := Rel R s)
-    (FreeAlgebra.lift R (fun b ↦ cond b p.1.2 p.1.1))
-    (fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.2 hrel) (FreeAlgebra.ι R true)).trans (by simp)
+    (FreeAlgebra.lift R (fun b ↦ cond b p.val.2 p.val.1))
+    (fun _ _ hrel ↦ lift_freeAlgebra_rel R s p.property hrel) (FreeAlgebra.ι R true)).trans
+        (by simp)
 
 @[simp, grind =] theorem lift_symm_apply {A : Type*} [Semiring A] [Algebra R A]
     (F : DeformedWeylAlgebra R s →ₐ[R] A) :

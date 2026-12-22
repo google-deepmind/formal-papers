@@ -43,6 +43,11 @@ and global and variational exterior-Dirichlet nonlocal maximum principles.
 * `TauCeti.PDE.IsSymmetricNonnegKernel.ae_nonpos_of_nonlocalDirichletForm_posPart_nonpos`:
   variational exterior-Dirichlet nonlocal weak maximum principle, together with an active concrete
   witness on $(\mathbb{R}, \mathrm{volume}|_{[-1, 1]})$.
+
+## References
+
+* Bora Basa, Gabriele La Nave, Philip W. Phillips, *Nonlocal Conformal Field Theory*,
+  arXiv:2011.04662 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

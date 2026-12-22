@@ -1,17 +1,17 @@
 module
 
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import Mathlib.Data.ZMod.Basic
-public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.LinearAlgebra.Projectivization.Cardinality
 public import Mathlib.LinearAlgebra.Projectivization.Constructions
 
-import PaperLib.Combinatorics.ExtremalGraphTheory.FourCycleExtremal
 import PaperLib.Combinatorics.FiniteFieldIncidence.ProjectiveLineResidue
 import Mathlib.Combinatorics.Configuration
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.FinCases
@@ -30,7 +30,7 @@ axioms.
    `projectivePolarityGraph F` is $C_4$-free and has extended diameter at most `2` (hence is
    connected). Over a finite field `F` of order `q = Fintype.card F`, it has `q ^ 2 + q + 1`
    vertices, degrees `q` (at self-orthogonal points) and `q + 1` (at non-self-orthogonal points),
-   and both degrees occur.
+   both degrees occur, and at least `q * (q ^ 2 + q + 1) / 2` edges.
 2. **Deleted polarity graph $H_q'$**: given a self-orthogonal point `z` and distinct neighbors
    `u, v` of `z` in `projectivePolarityGraph F`, deleting `z` and all edges joining a neighbor of
    `u` to a neighbor of `v` produces a $C_4$-free graph on `q ^ 2 + q` vertices with minimum degree
@@ -60,13 +60,14 @@ axioms.
   `SimpleGraph.degree_projectivePolarityGraph_eq_ite`,
   `SimpleGraph.card_le_degree_projectivePolarityGraph`,
   `SimpleGraph.degree_projectivePolarityGraph_le_card_add_one`,
+  `SimpleGraph.card_edgeFinset_projectivePolarityGraph_ge`,
   `SimpleGraph.exists_self_orthogonal_fin_three`,
   `SimpleGraph.exists_not_self_orthogonal_fin_three`,
   `SimpleGraph.not_adj_of_orthogonal_self`,
   `SimpleGraph.not_adj_of_adj_of_orthogonal_self`,
   `SimpleGraph.exists_degree_projectivePolarityGraph_eq_card`,
-  `SimpleGraph.exists_degree_projectivePolarityGraph_eq_card_add_one`: degree formulas and
-  self-orthogonal points.
+  `SimpleGraph.exists_degree_projectivePolarityGraph_eq_card_add_one`: degree formulas, edge-count
+  lower bound, and self-orthogonal points.
 - `SimpleGraph.deletedPolarityGraph`, `SimpleGraph.deletedPolarityGraph_def`,
   `SimpleGraph.deletedPolarityGraph_adj`,
   `SimpleGraph.instDecidableRelDeletedPolarityGraphAdj`,
@@ -81,13 +82,15 @@ axioms.
 - `SimpleGraph.exists_projectivePolarityGraph_of_isPrimePow`,
   `SimpleGraph.exists_deletedPolarityGraph_of_isPrimePow`: packaged `Fin n` prime-power
   constructions.
-- `SimpleGraph.projectivePolarityGraph_zmod_two_witness`,
-  `SimpleGraph.not_connected_deletedPolarityGraph_zmod_two`,
-  `SimpleGraph.galoisField_two_two_polarity_witness`: concrete witnesses over `ZMod 2` and
-  `GaloisField 2 2`.
+- `SimpleGraph.not_connected_deletedPolarityGraph_zmod_two`: sharpness witness over `ZMod 2`.
+
+## References
+
+* Peter Dankelmann, Alex Alochukwu, *Wiener index in graphs with given minimum degree and
+  maximum degree*, arXiv:2011.13970 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -107,21 +110,22 @@ noncomputable scoped instance instFintypeProjectivizationFinThree
   Fintype.ofFinite _
 
 /-- Scoped computable `DecidableEq` instance on `ℙ F (Fin 3 → F)` via cross-product vanishing. -/
-scoped instance instDecidableEqProjectivizationFinThree (F : Type*) [Field F] [DecidableEq F] :
-    DecidableEq (ℙ F (Fin 3 → F)) :=
+scoped instance instDecidableEqProjectivizationFinThree (F : Type*) [Field F]
+    [DecidableEq F] : DecidableEq (ℙ F (Fin 3 → F)) :=
   fun u v ↦ Quotient.recOnSubsingleton₂ u v fun a b ↦
-    decidable_of_iff (crossProduct a.1 b.1 = 0)
-      (Projectivization.mk_eq_mk_iff_crossProduct_eq_zero a.2 b.2).symm
+    decidable_of_iff (crossProduct a.val b.val = 0)
+      (Projectivization.mk_eq_mk_iff_crossProduct_eq_zero a.property b.property).symm
 
 /-- Scoped computable decidability of projective orthogonality on `ℙ F (Fin 3 → F)`. -/
 scoped instance instDecidableOrthogonalFinThree {F : Type*} [Field F] [DecidableEq F]
     (u v : ℙ F (Fin 3 → F)) : Decidable (u.orthogonal v) :=
   Quotient.recOnSubsingleton₂ u v fun a b ↦
-    decidable_of_iff (a.1 ⬝ᵥ b.1 = 0) (Projectivization.orthogonal_mk a.2 b.2).symm
+    decidable_of_iff (a.val ⬝ᵥ b.val =
+        0) (Projectivization.orthogonal_mk a.property b.property).symm
 
 /-- The Erdős–Rényi–Brown projective polarity graph $H_q$ on `ℙ F (Fin 3 → F)`: two distinct
 projective points are adjacent iff they are orthogonal under the standard dot product. -/
-def projectivePolarityGraph (F : Type*) [Field F] : SimpleGraph (ℙ F (Fin 3 → F)) where
+@[expose] def projectivePolarityGraph (F : Type*) [Field F] : SimpleGraph (ℙ F (Fin 3 → F)) where
   Adj u v := u ≠ v ∧ u.orthogonal v
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, Projectivization.orthogonal_comm.mp h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
@@ -149,8 +153,8 @@ theorem projectivePolarityGraph_adj_mk {F : Type*} [Field F] {v w : Fin 3 → F}
   rw [projectivePolarityGraph_adj, Projectivization.orthogonal_mk hv hw]
 
 /-- Computable decidable adjacency for `SimpleGraph.projectivePolarityGraph`. -/
-instance instDecidableRelProjectivePolarityGraphAdj (F : Type*) [Field F] [DecidableEq F] :
-    DecidableRel (projectivePolarityGraph F).Adj :=
+instance instDecidableRelProjectivePolarityGraphAdj (F : Type*) [Field F]
+    [DecidableEq F] : DecidableRel (projectivePolarityGraph F).Adj :=
   fun u v ↦ decidable_of_iff (u ≠ v ∧ u.orthogonal v) projectivePolarityGraph_adj.symm
 
 /-- Over a finite field `F`, `ℙ F (Fin 3 → F)` has `Fintype.card F ^ 2 + Fintype.card F + 1`
@@ -307,6 +311,24 @@ theorem degree_projectivePolarityGraph_le_card_add_one (F : Type*) [Field F] [Fi
   rw [degree_projectivePolarityGraph_eq_ite]
   split_ifs <;> omega
 
+/-- Handshaking lower bound on the edge count of `SimpleGraph.projectivePolarityGraph F`:
+`q * (q ^ 2 + q + 1) / 2 ≤ |(projectivePolarityGraph F).edgeFinset|` for
+`q = Fintype.card F`. -/
+theorem card_edgeFinset_projectivePolarityGraph_ge (F : Type*) [Field F] [Fintype F]
+    [DecidableEq F] :
+    Fintype.card F * (Fintype.card F ^ 2 + Fintype.card F + 1) / 2 ≤
+      (projectivePolarityGraph F).edgeFinset.card := by
+  have hsum := (projectivePolarityGraph F).sum_degrees_eq_twice_card_edges
+  have hge : Fintype.card F * (Fintype.card F ^ 2 + Fintype.card F + 1) ≤
+      ∑ u : ℙ F (Fin 3 → F), (projectivePolarityGraph F).degree u := by
+    calc Fintype.card F * (Fintype.card F ^ 2 + Fintype.card F + 1)
+        = ∑ _u : ℙ F (Fin 3 → F), Fintype.card F := by
+            rw [Finset.sum_const, Finset.card_univ, card_projectivePolarityGraph,
+              smul_eq_mul, mul_comm]
+      _ ≤ ∑ u : ℙ F (Fin 3 → F), (projectivePolarityGraph F).degree u :=
+          Finset.sum_le_sum fun u _ ↦ card_le_degree_projectivePolarityGraph F u
+  omega
+
 /-- Over any finite field `F`, there exists a self-orthogonal projective point
 `z : ℙ F (Fin 3 → F)`. -/
 theorem exists_self_orthogonal_fin_three (F : Type*) [Field F] [Finite F] :
@@ -397,11 +419,11 @@ section DeletedPolarityGraph
 /-- The Erdős–Pach–Pollack–Tuza deleted polarity graph $H_q'$: obtained from
 `projectivePolarityGraph F` by deleting vertex `z` and all edges joining a neighbor of `u` to a
 neighbor of `v`. -/
-def deletedPolarityGraph (F : Type*) [Field F] (z u v : ℙ F (Fin 3 → F)) :
+@[expose] def deletedPolarityGraph (F : Type*) [Field F] (z u v : ℙ F (Fin 3 → F)) :
     SimpleGraph {x : ℙ F (Fin 3 → F) // x ≠ z} where
-  Adj x y := (projectivePolarityGraph F).Adj x.1 y.1 ∧
-    ¬ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v y.1) ∧
-    ¬ ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u y.1)
+  Adj x y := (projectivePolarityGraph F).Adj x.val y.val ∧
+    ¬ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v y.val) ∧
+    ¬ ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u y.val)
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm,
     fun ⟨h1, h2⟩ ↦ h.2.2 ⟨h2, h1⟩, fun ⟨h1, h2⟩ ↦ h.2.1 ⟨h2, h1⟩⟩⟩
   loopless := ⟨fun _ h ↦ h.1.ne rfl⟩
@@ -409,9 +431,9 @@ def deletedPolarityGraph (F : Type*) [Field F] (z u v : ℙ F (Fin 3 → F)) :
 /-- Definitional expansion of `SimpleGraph.deletedPolarityGraph`. -/
 lemma deletedPolarityGraph_def (F : Type*) [Field F] (z u v : ℙ F (Fin 3 → F)) :
     deletedPolarityGraph F z u v =
-      { Adj := fun x y ↦ (projectivePolarityGraph F).Adj x.1 y.1 ∧
-          ¬ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v y.1) ∧
-          ¬ ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u y.1)
+      { Adj := fun x y ↦ (projectivePolarityGraph F).Adj x.val y.val ∧
+          ¬ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v y.val) ∧
+          ¬ ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u y.val)
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm,
           fun ⟨h1, h2⟩ ↦ h.2.2 ⟨h2, h1⟩, fun ⟨h1, h2⟩ ↦ h.2.1 ⟨h2, h1⟩⟩⟩
         loopless := ⟨fun _ h ↦ h.1.ne rfl⟩ } :=
@@ -422,9 +444,9 @@ lemma deletedPolarityGraph_def (F : Type*) [Field F] (z u v : ℙ F (Fin 3 → F
 theorem deletedPolarityGraph_adj {F : Type*} [Field F] {z u v : ℙ F (Fin 3 → F)}
     {x y : {x : ℙ F (Fin 3 → F) // x ≠ z}} :
     (deletedPolarityGraph F z u v).Adj x y ↔
-      (projectivePolarityGraph F).Adj x.1 y.1 ∧
-        ¬ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v y.1) ∧
-        ¬ ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u y.1) :=
+      (projectivePolarityGraph F).Adj x.val y.val ∧
+        ¬ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v y.val) ∧
+        ¬ ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u y.val) :=
   Iff.rfl
 
 /-- Computable decidable adjacency for `SimpleGraph.deletedPolarityGraph`. -/
@@ -432,14 +454,14 @@ instance instDecidableRelDeletedPolarityGraphAdj {F : Type*} [Field F] [Decidabl
     (z u v : ℙ F (Fin 3 → F)) :
     DecidableRel (deletedPolarityGraph F z u v).Adj :=
   fun x y ↦ decidable_of_iff
-    ((projectivePolarityGraph F).Adj x.1 y.1 ∧
-      ¬ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v y.1) ∧
-      ¬ ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u y.1))
+    ((projectivePolarityGraph F).Adj x.val y.val ∧
+      ¬ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v y.val) ∧
+      ¬ ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u y.val))
     deletedPolarityGraph_adj.symm
 
 /-- Canonical injective graph homomorphism (`SimpleGraph.Copy`) embedding `deletedPolarityGraph`
 into `projectivePolarityGraph`. -/
-def deletedPolarityGraphCopy (F : Type*) [Field F] (z u v : ℙ F (Fin 3 → F)) :
+@[expose] def deletedPolarityGraphCopy (F : Type*) [Field F] (z u v : ℙ F (Fin 3 → F)) :
     Copy (deletedPolarityGraph F z u v) (projectivePolarityGraph F) where
   toHom :=
     { toFun := Subtype.val
@@ -466,19 +488,19 @@ private lemma excluded_neighbors_subsingleton {F : Type*} [Field F] [Fintype F] 
     {z u v : ℙ F (Fin 3 → F)} (hz : z.orthogonal z)
     (hzu : (projectivePolarityGraph F).Adj z u) (hzv : (projectivePolarityGraph F).Adj z v)
     (huv : u ≠ v) (x : {x : ℙ F (Fin 3 → F) // x ≠ z}) :
-    ((projectivePolarityGraph F).neighborFinset x.1 |>.filter fun w ↦
-      w = z ∨ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v w) ∨
-        ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u w) :
+    ((projectivePolarityGraph F).neighborFinset x.val |>.filter fun w ↦
+      w = z ∨ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v w) ∨
+        ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u w) :
       Set (ℙ F (Fin 3 → F))).Subsingleton := by
   have hfree := free_cycleGraph_four_projectivePolarityGraph F
   intro w₁ hw₁ w₂ hw₂
   simp only [Finset.mem_coe, Finset.mem_filter, mem_neighborFinset] at hw₁ hw₂
-  have h_no_both : ¬ ((projectivePolarityGraph F).Adj u x.1 ∧
-      (projectivePolarityGraph F).Adj v x.1) := by
+  have h_no_both : ¬ ((projectivePolarityGraph F).Adj u x.val ∧
+      (projectivePolarityGraph F).Adj v x.val) := by
     rintro ⟨hux, hvx⟩
     have hsub := commonNeighbors_subsingleton_of_free_cycleGraph_four hfree huv
-    exact x.2 (hsub ⟨hux, hvx⟩ ⟨hzu.symm, hzv.symm⟩)
-  by_cases hzx : (projectivePolarityGraph F).Adj z x.1
+    exact x.property (hsub ⟨hux, hvx⟩ ⟨hzu.symm, hzv.symm⟩)
+  by_cases hzx : (projectivePolarityGraph F).Adj z x.val
   · have hnux := not_adj_of_adj_of_orthogonal_self hz hzu hzx
     have hnvx := not_adj_of_adj_of_orthogonal_self hz hzv hzx
     rcases hw₁.2 with rfl | ⟨h, _⟩ | ⟨h, _⟩
@@ -492,19 +514,19 @@ private lemma excluded_neighbors_subsingleton {F : Type*} [Field F] [Fintype F] 
     have hne_z₂ : w₂ ≠ z := fun h ↦ hzx (h ▸ hw₂.1.symm)
     rcases hw₁.2 with rfl | ⟨hux, hvw₁⟩ | ⟨hvx, huw₁⟩
     · exact absurd rfl hne_z₁
-    · have hnvx : ¬ (projectivePolarityGraph F).Adj v x.1 := fun h ↦ h_no_both ⟨hux, h⟩
+    · have hnvx : ¬ (projectivePolarityGraph F).Adj v x.val := fun h ↦ h_no_both ⟨hux, h⟩
       rcases hw₂.2 with rfl | ⟨_, hvw₂⟩ | ⟨hvx', _⟩
       · exact absurd rfl hne_z₂
-      · have hxv_ne : x.1 ≠ v := fun h ↦
+      · have hxv_ne : x.val ≠ v := fun h ↦
           not_adj_of_adj_of_orthogonal_self hz hzu hzv (h ▸ hux)
         exact commonNeighbors_subsingleton_of_free_cycleGraph_four hfree hxv_ne
           ⟨hw₁.1, hvw₁⟩ ⟨hw₂.1, hvw₂⟩
       · exact absurd hvx' hnvx
-    · have hnux : ¬ (projectivePolarityGraph F).Adj u x.1 := fun h ↦ h_no_both ⟨h, hvx⟩
+    · have hnux : ¬ (projectivePolarityGraph F).Adj u x.val := fun h ↦ h_no_both ⟨h, hvx⟩
       rcases hw₂.2 with rfl | ⟨hux', _⟩ | ⟨_, huw₂⟩
       · exact absurd rfl hne_z₂
       · exact absurd hux' hnux
-      · have hxu_ne : x.1 ≠ u := fun h ↦
+      · have hxu_ne : x.val ≠ u := fun h ↦
           not_adj_of_adj_of_orthogonal_self hz hzv hzu (h ▸ hvx)
         exact commonNeighbors_subsingleton_of_free_cycleGraph_four hfree hxu_ne
           ⟨hw₁.1, huw₁⟩ ⟨hw₂.1, huw₂⟩
@@ -513,14 +535,14 @@ private lemma card_neighborFinset_deletedPolarityGraph_add_bad {F : Type*} [Fiel
     [DecidableEq F] {z u v : ℙ F (Fin 3 → F)}
     (x : {x : ℙ F (Fin 3 → F) // x ≠ z}) :
     ((deletedPolarityGraph F z u v).neighborFinset x).card +
-      ((projectivePolarityGraph F).neighborFinset x.1 |>.filter fun w ↦
-        w = z ∨ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v w) ∨
-          ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u w)).card =
-      (projectivePolarityGraph F).degree x.1 := by
-  let S := (projectivePolarityGraph F).neighborFinset x.1
+      ((projectivePolarityGraph F).neighborFinset x.val |>.filter fun w ↦
+        w = z ∨ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v w) ∨
+          ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u w)).card =
+      (projectivePolarityGraph F).degree x.val := by
+  let S := (projectivePolarityGraph F).neighborFinset x.val
   let bad := S.filter fun w ↦
-    w = z ∨ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v w) ∨
-      ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u w)
+    w = z ∨ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v w) ∨
+      ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u w)
   have himg : ((deletedPolarityGraph F z u v).neighborFinset x).map
       ⟨Subtype.val, Subtype.val_injective⟩ = S \ bad := by
     ext w
@@ -550,13 +572,13 @@ theorem card_sub_one_le_degree_deletedPolarityGraph {F : Type*} [Field F] [Finty
     (hzu : (projectivePolarityGraph F).Adj z u) (hzv : (projectivePolarityGraph F).Adj z v)
     (huv : u ≠ v) (x : {x : ℙ F (Fin 3 → F) // x ≠ z}) :
     Fintype.card F - 1 ≤ (deletedPolarityGraph F z u v).degree x := by
-  have hbad : ((projectivePolarityGraph F).neighborFinset x.1 |>.filter fun w ↦
-      w = z ∨ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v w) ∨
-        ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u w)).card ≤ 1 :=
+  have hbad : ((projectivePolarityGraph F).neighborFinset x.val |>.filter fun w ↦
+      w = z ∨ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v w) ∨
+        ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u w)).card ≤ 1 :=
     Finset.card_le_one.mpr fun a ha b hb ↦
       excluded_neighbors_subsingleton hz hzu hzv huv x ha hb
   have hsum := card_neighborFinset_deletedPolarityGraph_add_bad (u := u) (v := v) x
-  have hdeg := card_le_degree_projectivePolarityGraph F x.1
+  have hdeg := card_le_degree_projectivePolarityGraph F x.val
   rw [← (deletedPolarityGraph F z u v).card_neighborFinset_eq_degree]
   omega
 
@@ -565,13 +587,13 @@ theorem card_sub_one_le_degree_deletedPolarityGraph {F : Type*} [Field F] [Finty
 theorem degree_deletedPolarityGraph_eq_card_of_adj {F : Type*} [Field F] [Fintype F]
     [DecidableEq F] {z u v : ℙ F (Fin 3 → F)} (hz : z.orthogonal z)
     (hzu : (projectivePolarityGraph F).Adj z u) (hzv : (projectivePolarityGraph F).Adj z v)
-    {x : {x : ℙ F (Fin 3 → F) // x ≠ z}} (hzx : (projectivePolarityGraph F).Adj z x.1) :
+    {x : {x : ℙ F (Fin 3 → F) // x ≠ z}} (hzx : (projectivePolarityGraph F).Adj z x.val) :
     (deletedPolarityGraph F z u v).degree x = Fintype.card F := by
   have hnux := not_adj_of_adj_of_orthogonal_self hz hzu hzx
   have hnvx := not_adj_of_adj_of_orthogonal_self hz hzv hzx
-  have hbad_eq : ((projectivePolarityGraph F).neighborFinset x.1 |>.filter fun w ↦
-      w = z ∨ ((projectivePolarityGraph F).Adj u x.1 ∧ (projectivePolarityGraph F).Adj v w) ∨
-        ((projectivePolarityGraph F).Adj v x.1 ∧ (projectivePolarityGraph F).Adj u w)) = {z} := by
+  have hbad_eq : ((projectivePolarityGraph F).neighborFinset x.val |>.filter fun w ↦
+      w = z ∨ ((projectivePolarityGraph F).Adj u x.val ∧ (projectivePolarityGraph F).Adj v w) ∨
+        ((projectivePolarityGraph F).Adj v x.val ∧ (projectivePolarityGraph F).Adj u w)) = {z} := by
     ext w
     simp only [Finset.mem_filter, mem_neighborFinset, Finset.mem_singleton]
     constructor
@@ -583,8 +605,8 @@ theorem degree_deletedPolarityGraph_eq_card_of_adj {F : Type*} [Field F] [Fintyp
       exact ⟨hzx.symm, Or.inl rfl⟩
   have hsum := card_neighborFinset_deletedPolarityGraph_add_bad (u := u) (v := v) x
   rw [hbad_eq, Finset.card_singleton] at hsum
-  have hnx : ¬ x.1.orthogonal x.1 := not_adj_of_orthogonal_self hz hzx
-  have hdegx : (projectivePolarityGraph F).degree x.1 = Fintype.card F + 1 := by
+  have hnx : ¬ x.val.orthogonal x.val := not_adj_of_orthogonal_self hz hzx
+  have hdegx : (projectivePolarityGraph F).degree x.val = Fintype.card F + 1 := by
     simp [degree_projectivePolarityGraph_eq_ite, hnx]
   rw [← (deletedPolarityGraph F z u v).card_neighborFinset_eq_degree]
   omega
@@ -608,7 +630,7 @@ theorem le_edist_deletedPolarityGraph_u_v {F : Type*} [Field F] {z u v : ℙ F (
       rcases p2 with _ | ⟨h23, p3⟩
       · rename_i w
         have hsub := commonNeighbors_subsingleton_of_free_cycleGraph_four hfree huv
-        exact w.2 (hsub ⟨h01'.1, h12'.1.symm⟩ ⟨hzu.symm, hzv.symm⟩)
+        exact w.property (hsub ⟨h01'.1, h12'.1.symm⟩ ⟨hzu.symm, hzv.symm⟩)
       · have h23' := deletedPolarityGraph_adj.mp h23
         rcases p3 with _ | ⟨h34, p4⟩
         · exact h12'.2.1 ⟨h01'.1, h23'.1.symm⟩
@@ -629,8 +651,8 @@ theorem connected_deletedPolarityGraph {F : Type*} [Field F] [Fintype F]
   let u' : V' := ⟨u, hzu.ne.symm⟩
   let v' : V' := ⟨v, hzv.ne.symm⟩
   have hfree := free_cycleGraph_four_projectivePolarityGraph F
-  have hSz_card : (Finset.univ.filter fun s : V' ↦ H.Adj z s.1).card = Fintype.card F := by
-    have himg : (Finset.univ.filter fun s : V' ↦ H.Adj z s.1).map
+  have hSz_card : (Finset.univ.filter fun s : V' ↦ H.Adj z s.val).card = Fintype.card F := by
+    have himg : (Finset.univ.filter fun s : V' ↦ H.Adj z s.val).map
         ⟨Subtype.val, Subtype.val_injective⟩ = H.neighborFinset z := by
       ext w
       simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -639,8 +661,8 @@ theorem connected_deletedPolarityGraph {F : Type*} [Field F] [Fintype F]
     rw [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩, himg,
       H.card_neighborFinset_eq_degree]
     simp [H, degree_projectivePolarityGraph_eq_ite, hz]
-  have hy₀_ex : ∃ y₀ : V', H.Adj z y₀.1 ∧ y₀ ≠ u' ∧ y₀ ≠ v' := by
-    let Sz := Finset.univ.filter fun s : V' ↦ H.Adj z s.1
+  have hy₀_ex : ∃ y₀ : V', H.Adj z y₀.val ∧ y₀ ≠ u' ∧ y₀ ≠ v' := by
+    let Sz := Finset.univ.filter fun s : V' ↦ H.Adj z s.val
     have hu' : u' ∈ Sz := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzu⟩
     have hv' : v' ∈ Sz.erase u' :=
       Finset.mem_erase.mpr ⟨fun h ↦ huv (congrArg Subtype.val h).symm,
@@ -652,25 +674,25 @@ theorem connected_deletedPolarityGraph {F : Type*} [Field F] [Fintype F]
     simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and, Sz] at hy₀
     exact ⟨y₀, hy₀.2.2, hy₀.2.1, hy₀.1⟩
   obtain ⟨y₀, hzy₀, hy₀u, hy₀v⟩ := hy₀_ex
-  have hreach_sz : ∀ s : V', H.Adj z s.1 → H'.Reachable y₀ s := by
+  have hreach_sz : ∀ s : V', H.Adj z s.val → H'.Reachable y₀ s := by
     intro s hzs
     by_cases hsy : s = y₀
     · rw [hsy]
     · have hy₀_deg : (H'.neighborFinset y₀).card = Fintype.card F := by
         rw [H'.card_neighborFinset_eq_degree]
         exact degree_deletedPolarityGraph_eq_card_of_adj hz hzu hzv hzy₀
-      let badU := (H'.neighborFinset y₀).filter fun w : V' ↦ H.Adj u w.1
-      let badV := (H'.neighborFinset y₀).filter fun w : V' ↦ H.Adj v w.1
+      let badU := (H'.neighborFinset y₀).filter fun w : V' ↦ H.Adj u w.val
+      let badV := (H'.neighborFinset y₀).filter fun w : V' ↦ H.Adj v w.val
       have hbadU : badU.card ≤ 1 := Finset.card_le_one.mpr fun w₁ hw₁ w₂ hw₂ ↦ by
         simp only [Finset.mem_filter, mem_neighborFinset, badU] at hw₁ hw₂
-        have hyu_ne : y₀.1 ≠ u := fun h ↦ hy₀u (Subtype.ext h)
+        have hyu_ne : y₀.val ≠ u := fun h ↦ hy₀u (Subtype.ext h)
         have h1 := (deletedPolarityGraph_adj.mp hw₁.1).1
         have h2 := (deletedPolarityGraph_adj.mp hw₂.1).1
         exact Subtype.ext (commonNeighbors_subsingleton_of_free_cycleGraph_four hfree hyu_ne
           ⟨h1, hw₁.2⟩ ⟨h2, hw₂.2⟩)
       have hbadV : badV.card ≤ 1 := Finset.card_le_one.mpr fun w₁ hw₁ w₂ hw₂ ↦ by
         simp only [Finset.mem_filter, mem_neighborFinset, badV] at hw₁ hw₂
-        have hyv_ne : y₀.1 ≠ v := fun h ↦ hy₀v (Subtype.ext h)
+        have hyv_ne : y₀.val ≠ v := fun h ↦ hy₀v (Subtype.ext h)
         have h1 := (deletedPolarityGraph_adj.mp hw₁.1).1
         have h2 := (deletedPolarityGraph_adj.mp hw₂.1).1
         exact Subtype.ext (commonNeighbors_subsingleton_of_free_cycleGraph_four hfree hyv_ne
@@ -686,24 +708,24 @@ theorem connected_deletedPolarityGraph {F : Type*} [Field F] [Fintype F]
         not_or, not_and, badU, badV] at hw
       rcases hw with ⟨hy₀w, hnuw, hnvw⟩
       have hy₀w' := deletedPolarityGraph_adj.mp hy₀w
-      have hnuw' : ¬ H.Adj u w.1 := fun h ↦ hnuw hy₀w h
-      have hnvw' : ¬ H.Adj v w.1 := fun h ↦ hnvw hy₀w h
-      have hws_ne : w.1 ≠ s.1 := fun h ↦
+      have hnuw' : ¬ H.Adj u w.val := fun h ↦ hnuw hy₀w h
+      have hnvw' : ¬ H.Adj v w.val := fun h ↦ hnvw hy₀w h
+      have hws_ne : w.val ≠ s.val := fun h ↦
         not_adj_of_adj_of_orthogonal_self hz hzy₀ hzs (h ▸ hy₀w'.1)
-      have hws_nadj : ¬ H.Adj w.1 s.1 := fun h ↦ by
+      have hws_nadj : ¬ H.Adj w.val s.val := fun h ↦ by
         have hsub := commonNeighbors_subsingleton_of_free_cycleGraph_four hfree
           (fun heq ↦ hsy (Subtype.ext heq.symm))
-        exact w.2 (hsub ⟨hy₀w'.1, h.symm⟩ ⟨hzy₀.symm, hzs.symm⟩)
-      have hws_north : ¬ w.1.orthogonal s.1 := fun h ↦ hws_nadj ⟨hws_ne, h⟩
-      let c : ℙ F (Fin 3 → F) := Projectivization.cross w.1 s.1
-      have hcw : c.orthogonal w.1 := Projectivization.cross_orthogonal_left hws_ne
-      have hcs : c.orthogonal s.1 := Projectivization.cross_orthogonal_right hws_ne
-      have hwc_ne : w.1 ≠ c := fun h ↦ by rw [← h] at hcs; exact hws_north hcs
-      have hcs_ne : c ≠ s.1 := fun h ↦ by rw [h] at hcw; exact hws_north (ortho_symm hcw)
+        exact w.property (hsub ⟨hy₀w'.1, h.symm⟩ ⟨hzy₀.symm, hzs.symm⟩)
+      have hws_north : ¬ w.val.orthogonal s.val := fun h ↦ hws_nadj ⟨hws_ne, h⟩
+      let c : ℙ F (Fin 3 → F) := Projectivization.cross w.val s.val
+      have hcw : c.orthogonal w.val := Projectivization.cross_orthogonal_left hws_ne
+      have hcs : c.orthogonal s.val := Projectivization.cross_orthogonal_right hws_ne
+      have hwc_ne : w.val ≠ c := fun h ↦ by rw [← h] at hcs; exact hws_north hcs
+      have hcs_ne : c ≠ s.val := fun h ↦ by rw [h] at hcw; exact hws_north (ortho_symm hcw)
       have hcz : c ≠ z := by
         intro hcz_eq
         rw [hcz_eq] at hcw
-        have hzw : H.Adj z w.1 := ⟨w.2.symm, hcw⟩
+        have hzw : H.Adj z w.val := ⟨w.property.symm, hcw⟩
         exact not_adj_of_adj_of_orthogonal_self hz hzy₀ hzw hy₀w'.1
       let c' : V' := ⟨c, hcz⟩
       have hadj_wc : H'.Adj w c' := by
@@ -719,14 +741,14 @@ theorem connected_deletedPolarityGraph {F : Type*} [Field F] [Fintype F]
       exact hy₀w.reachable.trans (hadj_wc.reachable.trans hadj_cs.reachable)
   have hreach_all : ∀ a : V', H'.Reachable y₀ a := by
     intro a
-    by_cases hza : H.Adj z a.1
+    by_cases hza : H.Adj z a.val
     · exact hreach_sz a hza
-    · have hza_north : ¬ a.1.orthogonal z := fun h ↦
-        hza ⟨a.2.symm, ortho_symm h⟩
-      let p : ℙ F (Fin 3 → F) := Projectivization.cross a.1 z
-      have hpa : p.orthogonal a.1 := Projectivization.cross_orthogonal_left a.2
-      have hpz : p.orthogonal z := Projectivization.cross_orthogonal_right a.2
-      have hap_ne : a.1 ≠ p := fun h ↦ by rw [← h] at hpz; exact hza_north hpz
+    · have hza_north : ¬ a.val.orthogonal z := fun h ↦
+        hza ⟨a.property.symm, ortho_symm h⟩
+      let p : ℙ F (Fin 3 → F) := Projectivization.cross a.val z
+      have hpa : p.orthogonal a.val := Projectivization.cross_orthogonal_left a.property
+      have hpz : p.orthogonal z := Projectivization.cross_orthogonal_right a.property
+      have hap_ne : a.val ≠ p := fun h ↦ by rw [← h] at hpz; exact hza_north hpz
       have hpz_ne : p ≠ z := fun h ↦ by rw [h] at hpa; exact hza_north (ortho_symm hpa)
       let p' : V' := ⟨p, hpz_ne⟩
       have hzp : H.Adj z p := ⟨hpz_ne.symm, ortho_symm hpz⟩
@@ -856,7 +878,7 @@ section Witnesses
 
 /-- Positive witness over `ZMod 2`: `projectivePolarityGraph (ZMod 2)` has `7` vertices, is
 connected, $C_4$-free, has extended diameter at most `2`, and attains both degrees `2` and `3`. -/
-theorem projectivePolarityGraph_zmod_two_witness :
+example :
     Fintype.card (ℙ (ZMod 2) (Fin 3 → ZMod 2)) = 7 ∧
       (projectivePolarityGraph (ZMod 2)).Connected ∧
       (cycleGraph 4).Free (projectivePolarityGraph (ZMod 2)) ∧
@@ -908,7 +930,7 @@ theorem not_connected_deletedPolarityGraph_zmod_two :
   let a₁ : ℙ (ZMod 2) (Fin 3 → ZMod 2) := Projectivization.mk (ZMod 2) ![1, 0, 0] ha₁_ne
   let a₂ : ℙ (ZMod 2) (Fin 3 → ZMod 2) := Projectivization.mk (ZMod 2) ![0, 1, 0] ha₂_ne
   let S : Set {x : ℙ (ZMod 2) (Fin 3 → ZMod 2) // x ≠ z} :=
-    {x | x.1 = u ∨ x.1 = a₁ ∨ x.1 = a₂}
+    {x | x.val = u ∨ x.val = a₁ ∨ x.val = a₂}
   have hu_S : u' ∈ S := Or.inl rfl
   have hv_nS : v' ∉ S := by
     rintro (h | h | h)
@@ -918,42 +940,42 @@ theorem not_connected_deletedPolarityGraph_zmod_two :
   have hclosed : ∀ x ∈ S, ∀ y, H'.Adj x y → y ∈ S := by
     intro x hx y hxy
     have hxy' := deletedPolarityGraph_adj.mp hxy
-    have hxy_H : (projectivePolarityGraph (ZMod 2)).Adj x.1 y.1 := hxy'.1
-    induction y_val : y.1 using Projectivization.ind with | h w hw =>
+    have hxy_H : (projectivePolarityGraph (ZMod 2)).Adj x.val y.val := hxy'.1
+    induction y_val : y.val using Projectivization.ind with | h w hw =>
     have hw_cases : ∀ w : Fin 3 → ZMod 2, w ≠ 0 →
         w = ![1, 1, 0] ∨ w = ![0, 0, 1] ∨ w = ![1, 1, 1] ∨
         w = ![1, 0, 0] ∨ w = ![0, 1, 0] ∨ w = ![1, 0, 1] ∨ w = ![0, 1, 1] := by
       decide
     have hy_orth_from_x : ∀ {x₀ w₀ : Fin 3 → ZMod 2} {hx₀ : x₀ ≠ 0} {hw₀ : w₀ ≠ 0},
-        x.1 = Projectivization.mk (ZMod 2) x₀ hx₀ →
-        y.1 = Projectivization.mk (ZMod 2) w₀ hw₀ → x₀ ⬝ᵥ w₀ = 0 := by
+        x.val = Projectivization.mk (ZMod 2) x₀ hx₀ →
+        y.val = Projectivization.mk (ZMod 2) w₀ hw₀ → x₀ ⬝ᵥ w₀ = 0 := by
       intro x₀ w₀ hx₀ hw₀ hx_eq hy_eq
       rw [hx_eq, hy_eq, projectivePolarityGraph_adj_mk] at hxy_H
       exact hxy_H.2
     have hkill_vw : ∀ {w₀ : Fin 3 → ZMod 2} {hw₀ : w₀ ≠ 0},
-        y.1 = Projectivization.mk (ZMod 2) w₀ hw₀ →
+        y.val = Projectivization.mk (ZMod 2) w₀ hw₀ →
         crossProduct ![1, 1, 1] w₀ ≠ 0 → ![1, 1, 1] ⬝ᵥ w₀ = 0 →
         ![0, 0, 1] ⬝ᵥ w₀ ≠ 0 → False := by
       intro w₀ hw₀ hy_eq hcr hvw_dot hu_nz
-      have hvw : (projectivePolarityGraph (ZMod 2)).Adj v y.1 := by
+      have hvw : (projectivePolarityGraph (ZMod 2)).Adj v y.val := by
         rw [hy_eq, projectivePolarityGraph_adj_mk]
         exact ⟨mk_ne hv_ne hw₀ hcr, hvw_dot⟩
       rcases hx with hx | hx | hx
       · exact absurd (hy_orth_from_x hx hy_eq) hu_nz
       · by_cases h1 : (![1, 0, 0] : Fin 3 → ZMod 2) ⬝ᵥ w₀ = 0
-        · have hux : (projectivePolarityGraph (ZMod 2)).Adj u x.1 := by
+        · have hux : (projectivePolarityGraph (ZMod 2)).Adj u x.val := by
             rw [hx, projectivePolarityGraph_adj_mk]
             exact ⟨mk_ne hu_ne ha₁_ne (by decide), by decide⟩
           exact hxy'.2.1 ⟨hux, hvw⟩
         · exact absurd (hy_orth_from_x hx hy_eq) h1
       · by_cases h2 : (![0, 1, 0] : Fin 3 → ZMod 2) ⬝ᵥ w₀ = 0
-        · have hux : (projectivePolarityGraph (ZMod 2)).Adj u x.1 := by
+        · have hux : (projectivePolarityGraph (ZMod 2)).Adj u x.val := by
             rw [hx, projectivePolarityGraph_adj_mk]
             exact ⟨mk_ne hu_ne ha₂_ne (by decide), by decide⟩
           exact hxy'.2.1 ⟨hux, hvw⟩
         · exact absurd (hy_orth_from_x hx hy_eq) h2
     rcases hw_cases w hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact absurd y_val (by simpa using y.2)
+    · exact absurd y_val (by simpa using y.property)
     · exact Or.inl (y_val.trans rfl)
     · exfalso
       rcases hx with hx | hx | hx
@@ -978,7 +1000,7 @@ theorem not_connected_deletedPolarityGraph_zmod_two :
 /-- Non-prime prime-power witness over `GaloisField 2 2` (order `4`): `projectivePolarityGraph`
 has `21` vertices and is connected and $C_4$-free, while `deletedPolarityGraph` has `20` vertices,
 is connected and $C_4$-free, has minimum degree at least `3`, and has `4 ≤ dist u' v'`. -/
-theorem galoisField_two_two_polarity_witness :
+example :
     Nat.card (ℙ (GaloisField 2 2) (Fin 3 → GaloisField 2 2)) = 21 ∧
       (projectivePolarityGraph (GaloisField 2 2)).Connected ∧
       (cycleGraph 4).Free (projectivePolarityGraph (GaloisField 2 2)) ∧

@@ -50,6 +50,11 @@ and Hakimi's orientation theorem.
   `SimpleGraph.not_isDetRecurrent_onesStableFinThree`,
   `SimpleGraph.exists_isStoRecurrent_and_not_isDetRecurrent_fin_three`: strictness witness
   separating `IsDetRecurrent` from `IsStoRecurrent` on `K₄ = (⊤ : SimpleGraph (Option (Fin 3)))`.
+
+## References
+
+* Thomas Selig, Haoyue Zhu, *Abelian and stochastic sandpile models on complete bipartite
+  graphs*, arXiv:2409.11811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,7 +88,7 @@ def NonSinkOrientation.equivSubtype :
         (∀ u w : V, ¬ G.Adj (some u) (some w) → f u w = false) ∧
         (∀ u w : V, G.Adj (some u) (some w) → f w u = !f u w)} where
   toFun O := ⟨O.arc, O.arc_eq_false_of_not_adj, O.arc_antisymm⟩
-  invFun f := ⟨f.1, f.2.1, f.2.2⟩
+  invFun f := ⟨f.val, f.property.1, f.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -96,7 +101,7 @@ theorem NonSinkOrientation.equivSubtype_symm_arc
     (f : {f : V → V → Bool //
       (∀ u w : V, ¬ G.Adj (some u) (some w) → f u w = false) ∧
       (∀ u w : V, G.Adj (some u) (some w) → f w u = !f u w)}) :
-    ((NonSinkOrientation.equivSubtype G).symm f).arc = f.1 := rfl
+    ((NonSinkOrientation.equivSubtype G).symm f).arc = f.val := rfl
 
 variable {G}
 
@@ -201,14 +206,14 @@ noncomputable def NonSinkOrientation.equivDigraphOrientation (G : SimpleGraph (O
   exact
     { toFun := fun O ↦ ⟨O.toDigraph, O.isOrientationOf_toDigraph⟩
       invFun := fun D ↦
-        { arc := fun u w ↦ decide (D.1.Adj u w)
+        { arc := fun u w ↦ decide (D.val.Adj u w)
           arc_eq_false_of_not_adj := fun u w hna ↦
-            decide_eq_false fun huv ↦ hna (D.2.adj_of_adj huv)
+            decide_eq_false fun huv ↦ hna (D.property.adj_of_adj huv)
           arc_antisymm := fun u w hadj ↦ by
-            rcases D.2.adj_or_adj_of_adj hadj with huv | hwu
-            · have hnwu : ¬ D.1.Adj w u := D.2.isOriented huv
+            rcases D.property.adj_or_adj_of_adj hadj with huv | hwu
+            · have hnwu : ¬ D.val.Adj w u := D.property.isOriented huv
               simp [huv, hnwu]
-            · have hnuw : ¬ D.1.Adj u w := D.2.isOriented hwu
+            · have hnuw : ¬ D.val.Adj u w := D.property.isOriented hwu
               simp [hwu, hnuw] }
       left_inv := fun O ↦ by ext u w; simp
       right_inv := fun D ↦ by ext u w; simp }
@@ -217,7 +222,7 @@ noncomputable def NonSinkOrientation.equivDigraphOrientation (G : SimpleGraph (O
 theorem NonSinkOrientation.equivDigraphOrientation_apply_coe (G : SimpleGraph (Option V))
     (O : G.NonSinkOrientation) :
     ((NonSinkOrientation.equivDigraphOrientation G O :
-        {D : Digraph V // D.IsOrientationOf (G.comap Option.some)}).1) = O.toDigraph := rfl
+        {D : Digraph V // D.IsOrientationOf (G.comap Option.some)}).val) = O.toDigraph := rfl
 
 end NonSinkOrientationBasic
 
@@ -308,7 +313,7 @@ theorem card_filter_product_adj_eq_two_mul_card_edges (U : Finset V) :
   have h2 : ∑ x : (U : Set V), H.degree x = 2 * H.edgeFinset.card :=
     H.sum_degrees_eq_twice_card_edges
   have hdeg : ∀ x : (U : Set V),
-      H.degree x = ∑ y ∈ U, if G.Adj (some x.1) (some y) then 1 else 0 := by
+      H.degree x = ∑ y ∈ U, if G.Adj (some x.val) (some y) then 1 else 0 := by
     intro x
     rw [← H.card_neighborFinset_eq_degree]
     have hite := (Finset.sum_ite_mem (Finset.univ : Finset (U : Set V))
@@ -317,14 +322,14 @@ theorem card_filter_product_adj_eq_two_mul_card_edges (U : Finset V) :
     rw [hite]
     have hsub :
         (∑ y : (U : Set V), if y ∈ H.neighborFinset x then 1 else 0) =
-          ∑ y : (U : Set V), if G.Adj (some x.1) (some y.1) then 1 else 0 :=
+          ∑ y : (U : Set V), if G.Adj (some x.val) (some y.val) then 1 else 0 :=
       Finset.sum_congr rfl fun y _ ↦ if_congr (H.mem_neighborFinset x y) rfl rfl
-    exact hsub.trans (Finset.sum_coe_sort U (fun y ↦ if G.Adj (some x.1) (some y) then 1 else 0))
+    exact hsub.trans (Finset.sum_coe_sort U (fun y ↦ if G.Adj (some x.val) (some y) then 1 else 0))
   calc
     ((U ×ˢ U).filter fun p : V × V ↦ G.Adj (some p.1) (some p.2)).card
       = ∑ p ∈ U ×ˢ U, if G.Adj (some p.1) (some p.2) then 1 else 0 := Finset.card_filter _ _
     _ = ∑ x ∈ U, ∑ y ∈ U, if G.Adj (some x) (some y) then 1 else 0 := Finset.sum_product _ _ _
-    _ = ∑ x : (U : Set V), ∑ y ∈ U, if G.Adj (some x.1) (some y) then 1 else 0 :=
+    _ = ∑ x : (U : Set V), ∑ y ∈ U, if G.Adj (some x.val) (some y) then 1 else 0 :=
           (Finset.sum_coe_sort U _).symm
     _ = ∑ x : (U : Set V), H.degree x := Finset.sum_congr rfl fun x _ ↦ (hdeg x).symm
     _ = 2 * H.edgeFinset.card := h2
@@ -419,14 +424,14 @@ variable {V : Type*} (G : SimpleGraph (Option V)) [Fintype V] [DecidableRel G.Ad
 maximal stable configuration `G.maxStableSandpile hG` dominates an orientation of `G[V]` (obtained
 by directing every non-sink edge toward smaller sink distance `G.dist (some ·) none`). -/
 theorem dominatesOrientation_maxStableSandpile (hG : G.Connected) :
-    G.DominatesOrientation (G.maxStableSandpile hG).1 := by
+    G.DominatesOrientation (G.maxStableSandpile hG).val := by
   classical
   set M := Fintype.card V + 1
-  let key : V → ℕ := fun w ↦ G.dist (some w) none * M + (Fintype.equivFin V w).1
+  let key : V → ℕ := fun w ↦ G.dist (some w) none * M + (Fintype.equivFin V w).val
   have hkey_inj : Function.Injective key := by
     intro u w heq
-    have hu_lt : (Fintype.equivFin V u).1 < M := Nat.lt_succ_of_lt (Fintype.equivFin V u).2
-    have hw_lt : (Fintype.equivFin V w).1 < M := Nat.lt_succ_of_lt (Fintype.equivFin V w).2
+    have hu_lt : (Fintype.equivFin V u).val < M := Nat.lt_succ_of_lt (Fintype.equivFin V u).isLt
+    have hw_lt : (Fintype.equivFin V w).val < M := Nat.lt_succ_of_lt (Fintype.equivFin V w).isLt
     have hmod : key u % M = key w % M := congrArg (· % M) heq
     dsimp only [key] at hmod
     rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hu_lt,
@@ -458,7 +463,7 @@ theorem dominatesOrientation_maxStableSandpile (hG : G.Connected) :
     refine ⟨fun hux₀ ↦ ?_, hadj.symm⟩
     change some u = x₀ at hux₀
     have hu_dist : G.dist (some u) none + 1 ≤ d := by rw [hux₀]; omega
-    have hu_rem : (Fintype.equivFin V u).1 < M := Nat.lt_succ_of_lt (Fintype.equivFin V u).2
+    have hu_rem : (Fintype.equivFin V u).val < M := Nat.lt_succ_of_lt (Fintype.equivFin V u).isLt
     have hkey_le : key u < key v := calc
       key u < G.dist (some u) none * M + M := Nat.add_lt_add_left hu_rem _
       _ = (G.dist (some u) none + 1) * M := (Nat.succ_mul _ _).symm
@@ -517,8 +522,8 @@ theorem dominatesOrientation_of_stoToppleAt {c : V → ℕ} {v : V}
       · subst hxu; simp [O']
       · simp [O', hxu]
     let toNbr : {x : V // O'.arc x u = true} → G.neighborFinset (some u) := fun x ↦
-      ⟨some x.1, (G.mem_neighborFinset _ _).mpr (by
-        have hx := x.2; rw [harc_v x.1] at hx
+      ⟨some x.val, (G.mem_neighborFinset _ _).mpr (by
+        have hx := x.property; rw [harc_v x.val] at hx
         by_contra hna; simp [hna] at hx)⟩
     let emb : {x : V // O'.arc x u = true} ↪ G.neighborFinset (some u) :=
       ⟨toNbr, fun x₁ x₂ heq ↦ Subtype.ext (Option.some_injective V (congrArg Subtype.val heq))⟩
@@ -530,8 +535,8 @@ theorem dominatesOrientation_of_stoToppleAt {c : V → ℕ} {v : V}
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_univ _, ?_⟩
       change (!b (toNbr x)) = true
-      have hx := x.2; rw [harc_v x.1] at hx
-      have hadj : G.Adj (some u) (some x.1) := (G.mem_neighborFinset _ _).mp (toNbr x).2
+      have hx := x.property; rw [harc_v x.val] at hx
+      have hadj : G.Adj (some u) (some x.val) := (G.mem_neighborFinset _ _).mp (toNbr x).property
       dsimp only [toNbr]
       simpa [hadj] using hx
     have hle_false :
@@ -870,7 +875,7 @@ private theorem exists_reflTransGen_of_reachAtVertex {x₀ x y τ : V → ℕ} {
   exact ⟨ξ', τ + Pi.single v L.length, hprefix.trans hsteps, fun w hwv ↦ by simp [hwv]⟩
 
 private def singleNeighborInst (v : V) (z : Option V) : G.SandpileInstruction v :=
-  fun x ↦ decide (x.1 = z)
+  fun x ↦ decide (x.val = z)
 
 private theorem stoToppleAt_singleNeighborInst_self (c : V → ℕ) (v : V) {z : Option V}
     (hz : z ∈ G.neighborFinset (some v)) :
@@ -892,7 +897,7 @@ private theorem stoToppleAt_singleNeighborInst_of_ne (c : V → ℕ) {v u : V} (
   · by_cases hadj : G.Adj (some v) (some u) <;> simp [singleNeighborInst, huz, hadj]
 
 private def subsetNeighborInst (v : V) (A : Finset (Option V)) : G.SandpileInstruction v :=
-  fun x ↦ decide (x.1 ∈ A)
+  fun x ↦ decide (x.val ∈ A)
 
 private theorem stoToppleAt_subsetNeighborInst_self (c : V → ℕ) (v : V) {A : Finset (Option V)}
     (hA : A ⊆ G.neighborFinset (some v)) :
@@ -971,31 +976,31 @@ private theorem drainage_neighbor_partition (O : G.NonSinkOrientation)
     (u : Fin (Fintype.card V) ≃ V) {k : ℕ} (hk1 : k + 1 ≤ Fintype.card V) :
     let v := u ⟨k, hk1⟩
     let S_k := (G.neighborFinset (some v)).filter fun z ↦
-      ∃ i : Fin (Fintype.card V), i.1 < k ∧ z = some (u i) ∧ O.arc v (u i) = true
+      ∃ i : Fin (Fintype.card V), i.val < k ∧ z = some (u i) ∧ O.arc v (u i) = true
     let I_lt := (G.neighborFinset (some v)).filter fun z ↦
-      ∃ i : Fin (Fintype.card V), i.1 < k ∧ z = some (u i) ∧ O.arc (u i) v = true
+      ∃ i : Fin (Fintype.card V), i.val < k ∧ z = some (u i) ∧ O.arc (u i) v = true
     let F_k := (G.neighborFinset (some v)).filter fun z ↦
-      z = none ∨ ∃ j : Fin (Fintype.card V), k < j.1 ∧ z = some (u j)
+      z = none ∨ ∃ j : Fin (Fintype.card V), k < j.val ∧ z = some (u j)
     let I_gt := (Finset.univ.filter fun j : Fin (Fintype.card V) ↦
-      k + 1 ≤ j.1 ∧ O.arc (u j) v = true).card
+      k + 1 ≤ j.val ∧ O.arc (u j) v = true).card
     Disjoint S_k F_k ∧
-      (∀ {i : Fin (Fintype.card V)}, i.1 < k → some (u i) ∉ F_k) ∧
+      (∀ {i : Fin (Fintype.card V)}, i.val < k → some (u i) ∉ F_k) ∧
       S_k.card + I_lt.card + F_k.card = G.degree (some v) ∧
       I_lt.card + I_gt = O.inDegree v := by
   let kFin : Fin (Fintype.card V) := ⟨k, hk1⟩
   let v := u kFin
   let S_k := (G.neighborFinset (some v)).filter fun z ↦
-    ∃ i : Fin (Fintype.card V), i.1 < k ∧ z = some (u i) ∧ O.arc v (u i) = true
+    ∃ i : Fin (Fintype.card V), i.val < k ∧ z = some (u i) ∧ O.arc v (u i) = true
   let I_lt := (G.neighborFinset (some v)).filter fun z ↦
-    ∃ i : Fin (Fintype.card V), i.1 < k ∧ z = some (u i) ∧ O.arc (u i) v = true
+    ∃ i : Fin (Fintype.card V), i.val < k ∧ z = some (u i) ∧ O.arc (u i) v = true
   let F_k := (G.neighborFinset (some v)).filter fun z ↦
-    z = none ∨ ∃ j : Fin (Fintype.card V), k < j.1 ∧ z = some (u j)
+    z = none ∨ ∃ j : Fin (Fintype.card V), k < j.val ∧ z = some (u j)
   have hdisj_SI : Disjoint S_k I_lt := Finset.disjoint_left.mpr fun z hzS hzI ↦ by
     rcases (Finset.mem_filter.mp hzS).2 with ⟨i₁, -, rfl, harc₁⟩
     rcases (Finset.mem_filter.mp hzI).2 with ⟨i₂, -, heq, harc₂⟩
     obtain rfl : i₁ = i₂ := u.injective (Option.some_injective V heq)
     exact Bool.false_ne_true (O.arc_symm_eq_false_of_arc_eq_true harc₁ ▸ harc₂)
-  have hnot_F_of_lt : ∀ {i : Fin (Fintype.card V)}, i.1 < k → some (u i) ∉ F_k := by
+  have hnot_F_of_lt : ∀ {i : Fin (Fintype.card V)}, i.val < k → some (u i) ∉ F_k := by
     intro i hi hF
     rcases (Finset.mem_filter.mp hF).2 with hnone | ⟨j, hj, heq⟩
     · exact Option.some_ne_none _ hnone
@@ -1014,7 +1019,7 @@ private theorem drainage_neighbor_partition (O : G.NonSinkOrientation)
       let idx := u.symm w
       have hw : w = u idx := (u.apply_symm_apply w).symm
       have hadj : G.Adj (some v) (some (u idx)) := hw ▸ (G.mem_neighborFinset _ _).mp hz
-      have hne_k : idx.1 ≠ k := fun heq ↦ by
+      have hne_k : idx.val ≠ k := fun heq ↦ by
         have hidx_eq : idx = kFin := Fin.ext heq
         exact G.ne_of_adj hadj (congrArg (fun j ↦ some (u j)) hidx_eq).symm
       rcases lt_or_gt_of_ne hne_k with hlt | hgt
@@ -1028,9 +1033,9 @@ private theorem drainage_neighbor_partition (O : G.NonSinkOrientation)
     rw [← Finset.card_union_of_disjoint hdisj_SI,
       ← Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hdisj_SF, hdisj_IF⟩),
       hunion_nbr, G.card_neighborFinset_eq_degree]
-  let I_lt_idx := Finset.univ.filter fun i : Fin (Fintype.card V) ↦ i.1 < k ∧ O.arc (u i) v = true
+  let I_lt_idx := Finset.univ.filter fun i : Fin (Fintype.card V) ↦ i.val < k ∧ O.arc (u i) v = true
   let I_gt_idx := Finset.univ.filter fun j : Fin (Fintype.card V) ↦
-    k + 1 ≤ j.1 ∧ O.arc (u j) v = true
+    k + 1 ≤ j.val ∧ O.arc (u j) v = true
   have hind_part : I_lt.card + I_gt_idx.card = O.inDegree v := by
     let embOpt : Fin (Fintype.card V) ↪ Option V :=
       ⟨fun i ↦ some (u i), fun i₁ i₂ h ↦ u.injective (Option.some_injective V h)⟩
@@ -1049,7 +1054,7 @@ private theorem drainage_neighbor_partition (O : G.NonSinkOrientation)
       refine ⟨fun ⟨i, h, hw⟩ ↦ hw ▸ h.elim And.right And.right, fun harc ↦ ?_⟩
       refine ⟨u.symm w, ?_, u.apply_symm_apply w⟩
       have harc' : O.arc (u (u.symm w)) v = true := by rwa [u.apply_symm_apply]
-      have hne_k : (u.symm w).1 ≠ k := fun heq ↦ by
+      have hne_k : (u.symm w).val ≠ k := fun heq ↦ by
         have hvv : u (u.symm w) = v := congrArg u (Fin.ext heq)
         rw [hvv, O.arc_self v] at harc'
         exact Bool.false_ne_true harc'
@@ -1066,16 +1071,16 @@ private theorem exists_drainage_stage_step (hG : G.Connected) {c : G.StableSandp
     (u : Fin (Fintype.card V) ≃ V)
     (hu_anti : Antitone (fun i : Fin (Fintype.card V) ↦ G.dist (some (u i)) none))
     {k : ℕ} (hk1 : k + 1 ≤ Fintype.card V) (x : V → ℕ)
-    (hx_lt : ∀ i : Fin (Fintype.card V), i.1 < k →
+    (hx_lt : ∀ i : Fin (Fintype.card V), i.val < k →
       x (u i) + (Finset.univ.filter fun j : Fin (Fintype.card V) ↦
-        k ≤ j.1 ∧ O.arc (u j) (u i)).card = c (u i))
-    (hx_ge : ∀ j : Fin (Fintype.card V), k ≤ j.1 → 2 * G.degree (some (u j)) ≤ x (u j)) :
+        k ≤ j.val ∧ O.arc (u j) (u i)).card = c (u i))
+    (hx_ge : ∀ j : Fin (Fintype.card V), k ≤ j.val → 2 * G.degree (some (u j)) ≤ x (u j)) :
     ∃ x' : V → ℕ,
       ReachAtVertex G (u ⟨k, hk1⟩) x x' ∧
-      (∀ i : Fin (Fintype.card V), i.1 < k + 1 →
+      (∀ i : Fin (Fintype.card V), i.val < k + 1 →
         x' (u i) + (Finset.univ.filter fun j : Fin (Fintype.card V) ↦
-          k + 1 ≤ j.1 ∧ O.arc (u j) (u i)).card = c (u i)) ∧
-      (∀ j : Fin (Fintype.card V), k + 1 ≤ j.1 → 2 * G.degree (some (u j)) ≤ x' (u j)) := by
+          k + 1 ≤ j.val ∧ O.arc (u j) (u i)).card = c (u i)) ∧
+      (∀ j : Fin (Fintype.card V), k + 1 ≤ j.val → 2 * G.degree (some (u j)) ≤ x' (u j)) := by
   let kFin : Fin (Fintype.card V) := ⟨k, hk1⟩
   let v := u kFin
   have hv_ge : 2 * G.degree (some v) ≤ x v := hx_ge kFin le_rfl
@@ -1086,7 +1091,7 @@ private theorem exists_drainage_stage_step (hG : G.Connected) {c : G.StableSandp
   set p_k := pw.snd
   have hp_k_mem : p_k ∈ G.neighborFinset (some v) :=
     (G.mem_neighborFinset _ _).mpr (pw.adj_snd hpw_nil)
-  have hp_k_ne_le : ∀ i : Fin (Fintype.card V), i.1 ≤ k → some (u i) ≠ p_k := by
+  have hp_k_ne_le : ∀ i : Fin (Fintype.card V), i.val ≤ k → some (u i) ≠ p_k := by
     intro i hik heq
     have htail : pw.tail.length + 1 = pw.length := pw.length_tail_add_one hpw_nil
     have hle : G.dist p_k none ≤ pw.tail.length := G.dist_le pw.tail
@@ -1094,22 +1099,22 @@ private theorem exists_drainage_stage_step (hG : G.Connected) {c : G.StableSandp
     have hanti : d_v ≤ G.dist (some (u i)) none := hu_anti hik_fin
     rw [heq] at hanti; omega
   let S_k := (G.neighborFinset (some v)).filter fun z ↦
-    ∃ i : Fin (Fintype.card V), i.1 < k ∧ z = some (u i) ∧ O.arc v (u i) = true
+    ∃ i : Fin (Fintype.card V), i.val < k ∧ z = some (u i) ∧ O.arc v (u i) = true
   let I_lt := (G.neighborFinset (some v)).filter fun z ↦
-    ∃ i : Fin (Fintype.card V), i.1 < k ∧ z = some (u i) ∧ O.arc (u i) v = true
+    ∃ i : Fin (Fintype.card V), i.val < k ∧ z = some (u i) ∧ O.arc (u i) v = true
   let F_k := (G.neighborFinset (some v)).filter fun z ↦
-    z = none ∨ ∃ j : Fin (Fintype.card V), k < j.1 ∧ z = some (u j)
+    z = none ∨ ∃ j : Fin (Fintype.card V), k < j.val ∧ z = some (u j)
   let remIn (m : ℕ) (i : Fin (Fintype.card V)) : ℕ :=
-    (Finset.univ.filter fun j : Fin (Fintype.card V) ↦ m ≤ j.1 ∧ O.arc (u j) (u i)).card
+    (Finset.univ.filter fun j : Fin (Fintype.card V) ↦ m ≤ j.val ∧ O.arc (u j) (u i)).card
   set I_gt := remIn (k + 1) kFin
   have hpart_all := drainage_neighbor_partition G O u hk1
-  change Disjoint S_k F_k ∧ (∀ {i : Fin (Fintype.card V)}, i.1 < k → some (u i) ∉ F_k) ∧
+  change Disjoint S_k F_k ∧ (∀ {i : Fin (Fintype.card V)}, i.val < k → some (u i) ∉ F_k) ∧
     (S_k.card + I_lt.card + F_k.card = G.degree (some v)) ∧
     (I_lt.card + I_gt = O.inDegree v) at hpart_all
   rcases hpart_all with ⟨hdisj_SF, hnot_F_of_lt, hdeg_part, hind_part⟩
-  have hcv_ge : O.inDegree v ≤ c.1 v := hO v
-  have hcv_lt : c.1 v < G.degree (some v) := c.2 v
-  set t_k := c.1 v - I_gt
+  have hcv_ge : O.inDegree v ≤ c.val v := hO v
+  have hcv_lt : c.val v < G.degree (some v) := c.property v
+  set t_k := c.val v - I_gt
   set Δ_k := G.degree (some v) - t_k
   set s' := min Δ_k S_k.card
   obtain ⟨S', hS'_sub, hS'_card⟩ := Finset.exists_subset_card_eq (s := S_k) (n := s')
@@ -1136,12 +1141,12 @@ private theorem exists_drainage_stage_step (hG : G.Connected) {c : G.StableSandp
   refine ⟨x₃, reachAtVertex_trans G (reachAtVertex_trans G hreach₁ hreach₂)
     (reachAtVertex_step G (le_of_eq hx₂v_deg.symm) _), ?_, ?_⟩
   · intro i hik1
-    by_cases hik : i.1 = k
+    by_cases hik : i.val = k
     · have hik_eq : i = kFin := Fin.ext hik
       subst hik_eq
-      change G.stoToppleAt x₂ v (subsetNeighborInst G v A) v + I_gt = c.1 v
+      change G.stoToppleAt x₂ v (subsetNeighborInst G v A) v + I_gt = c.val v
       rw [stoToppleAt_subsetNeighborInst_self G x₂ v hA_sub, hx₂v_deg, hA_card]; omega
-    · have hi_lt : i.1 < k := by omega
+    · have hi_lt : i.val < k := by omega
       have hi_ne : u i ≠ v := fun h ↦ hik (congrArg Fin.val (u.injective h))
       have hi_not_F : some (u i) ∉ F' := fun h ↦ hnot_F_of_lt hi_lt (hF'_sub h)
       have hi_mem_S_iff : some (u i) ∈ S_k ↔ O.arc v (u i) = true := by
@@ -1169,26 +1174,26 @@ private theorem exists_drainage_stage_step (hG : G.Connected) {c : G.StableSandp
         rw [Finset.card_filter, Finset.card_filter,
           ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ kFin)]
         have herase :
-            (∑ j ∈ Finset.univ.erase kFin, if k ≤ j.1 ∧ O.arc (u j) (u i) then 1 else 0) =
-              ∑ j : Fin (Fintype.card V), if k + 1 ≤ j.1 ∧ O.arc (u j) (u i) then 1 else 0 := by
+            (∑ j ∈ Finset.univ.erase kFin, if k ≤ j.val ∧ O.arc (u j) (u i) then 1 else 0) =
+              ∑ j : Fin (Fintype.card V), if k + 1 ≤ j.val ∧ O.arc (u j) (u i) then 1 else 0 := by
           rw [← Finset.add_sum_erase Finset.univ
-            (fun j : Fin (Fintype.card V) ↦ if k + 1 ≤ j.1 ∧ O.arc (u j) (u i) then 1 else 0)
+            (fun j : Fin (Fintype.card V) ↦ if k + 1 ≤ j.val ∧ O.arc (u j) (u i) then 1 else 0)
             (Finset.mem_univ kFin)]
-          have hk0 : (if k + 1 ≤ kFin.1 ∧ O.arc (u kFin) (u i) then 1 else 0) = 0 := by
+          have hk0 : (if k + 1 ≤ kFin.val ∧ O.arc (u kFin) (u i) then 1 else 0) = 0 := by
             simp [kFin]
           rw [hk0, zero_add]
           refine Finset.sum_congr rfl fun j hj ↦ ?_
-          have hne : j.1 ≠ k := fun heq ↦ Finset.ne_of_mem_erase hj (Fin.ext heq)
-          have hiff : k ≤ j.1 ↔ k + 1 ≤ j.1 := by omega
+          have hne : j.val ≠ k := fun heq ↦ Finset.ne_of_mem_erase hj (Fin.ext heq)
+          have hiff : k ≤ j.val ↔ k + 1 ≤ j.val := by omega
           simp only [hiff]
         rw [herase]
         simp [kFin, v]
-      have hprev : x (u i) + remIn k i = c.1 (u i) := hx_lt i hi_lt
-      change x₃ (u i) + remIn (k + 1) i = c.1 (u i)
+      have hprev : x (u i) + remIn k i = c.val (u i) := hx_lt i hi_lt
+      change x₃ (u i) + remIn (k + 1) i = c.val (u i)
       omega
   · intro j hj
     have hj_ne : u j ≠ v := fun h ↦ by
-      have : j.1 = k := congrArg Fin.val (u.injective h); omega
+      have : j.val = k := congrArg Fin.val (u.injective h); omega
     have hprev_ge := hx_ge j (by omega)
     have h₁ := hx₁u (u j) hj_ne
     have h₂ := hx₂u (u j) hj_ne
@@ -1207,7 +1212,7 @@ variable {V : Type*} (G : SimpleGraph (Option V)) [Fintype V] [DecidableEq V] [D
 `G[V]`. -/
 theorem dominatesOrientation_of_isStoRecurrent {hG : G.Connected} {p : ℝ} {hp : p ∈ Set.Ioo 0 1}
     {c : G.StableSandpile} (hc : G.IsStoRecurrent hG p hp c) :
-    G.DominatesOrientation c.1 := by
+    G.DominatesOrientation c.val := by
   obtain ⟨e, ξ, τ, hreach⟩ := (G.isStoRecurrent_iff_exists_add_stoStackStep hG p hp c).mp hc
   exact G.dominatesOrientation_of_reflTransGen_stoStackStep
     (G.dominatesOrientation_add_right (G.dominatesOrientation_maxStableSandpile hG) e) hreach
@@ -1216,7 +1221,7 @@ theorem dominatesOrientation_of_isStoRecurrent {hG : G.Connected} {p : ℝ} {hp 
 `c : G.StableSandpile` that dominates an orientation of `G[V]` is stochastically recurrent for
 every `p ∈ (0, 1)`. -/
 theorem isStoRecurrent_of_dominatesOrientation (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
-    {c : G.StableSandpile} (hc : G.DominatesOrientation c.1) :
+    {c : G.StableSandpile} (hc : G.DominatesOrientation c.val) :
     G.IsStoRecurrent hG p hp c := by
   obtain ⟨O, hO⟩ := hc
   set N := Fintype.card V
@@ -1228,20 +1233,20 @@ theorem isStoRecurrent_of_dominatesOrientation (hG : G.Connected) (p : ℝ) (hp 
     change Antitone ((fun i : Fin N ↦ G.dist (some (e₀ i)) none) ∘ σ)
     exact Tuple.antitone_sortDesc (fun i : Fin N ↦ G.dist (some (e₀ i)) none)
   let e_add : V → ℕ := fun v ↦ G.degree (some v) + 1
-  let x₀ : V → ℕ := (G.maxStableSandpile hG).1 + e_add
+  let x₀ : V → ℕ := (G.maxStableSandpile hG).val + e_add
   have hx₀_eq : ∀ v : V, x₀ v = 2 * G.degree (some v) := fun v ↦ by
     change G.maxStableSandpile hG v + (G.degree (some v) + 1) = 2 * G.degree (some v)
     rw [G.maxStableSandpile_apply hG v]
     have hdeg := G.one_le_degree_some hG v
     omega
   let remIn (k : ℕ) (i : Fin N) : ℕ :=
-    (Finset.univ.filter fun j : Fin N ↦ k ≤ j.1 ∧ O.arc (u j) (u i)).card
+    (Finset.univ.filter fun j : Fin N ↦ k ≤ j.val ∧ O.arc (u j) (u i)).card
   have hstages :
       ∀ k ≤ N, ∃ (x : V → ℕ) (ξ : G.InstructionStack) (τ : V → ℕ),
         Relation.ReflTransGen (G.StoStackStep ξ) (x₀, 0) (x, τ) ∧
-        (∀ j : Fin N, k ≤ j.1 → τ (u j) = 0) ∧
-        (∀ i : Fin N, i.1 < k → x (u i) + remIn k i = c (u i)) ∧
-        (∀ j : Fin N, k ≤ j.1 → 2 * G.degree (some (u j)) ≤ x (u j)) := by
+        (∀ j : Fin N, k ≤ j.val → τ (u j) = 0) ∧
+        (∀ i : Fin N, i.val < k → x (u i) + remIn k i = c (u i)) ∧
+        (∀ j : Fin N, k ≤ j.val → 2 * G.degree (some (u j)) ≤ x (u j)) := by
     intro k
     induction k with
     | zero =>
@@ -1258,17 +1263,17 @@ theorem isStoRecurrent_of_dominatesOrientation (hG : G.Connected) (p : ℝ) (hp 
       refine ⟨x', ξ', τ', hreach', ?_, hx'_lt, hx'_ge⟩
       intro j hj
       have hj_ne : u j ≠ u ⟨k, hk1⟩ := fun h ↦ by
-        have : j.1 = k := congrArg Fin.val (u.injective h); omega
+        have : j.val = k := congrArg Fin.val (u.injective h); omega
       rw [hτ'_other (u j) hj_ne]
       exact hτ_zero j (by omega)
   obtain ⟨x_N, ξ, τ, hreach_N, -, hx_N_eq, -⟩ := hstages N le_rfl
-  have hx_N : x_N = c.1 := by
+  have hx_N : x_N = c.val := by
     funext w
     set i := u.symm w
     have hrem0 : remIn N i = 0 := by
       rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro j _ hj; have := j.2; omega
-    have hi := hx_N_eq i i.2
+      intro j _ hj; have := j.isLt; omega
+    have hi := hx_N_eq i i.isLt
     rw [hrem0, add_zero, u.apply_symm_apply w] at hi
     exact hi
   rw [hx_N] at hreach_N
@@ -1279,7 +1284,7 @@ theorem isStoRecurrent_of_dominatesOrientation (hG : G.Connected) (p : ℝ) (hp 
 `p ∈ (0, 1)` if and only if `c` dominates an orientation of `G[V]`. -/
 theorem isStoRecurrent_iff_dominatesOrientation (hG : G.Connected) (p : ℝ) (hp : p ∈ Set.Ioo 0 1)
     (c : G.StableSandpile) :
-    G.IsStoRecurrent hG p hp c ↔ G.DominatesOrientation c.1 :=
+    G.IsStoRecurrent hG p hp c ↔ G.DominatesOrientation c.val :=
   ⟨G.dominatesOrientation_of_isStoRecurrent, G.isStoRecurrent_of_dominatesOrientation hG p hp⟩
 
 /-- **Digraph-orientation characterization of stochastic recurrence**: `c : G.StableSandpile` is
@@ -1301,7 +1306,7 @@ theorem isStoRecurrent_iff_forall_subset_edge_le_sum (hG : G.Connected) (p : ℝ
       ∀ U : Finset V,
         ((G.comap Option.some).induce (U : Set V)).edgeFinset.card ≤ ∑ u ∈ U, c u :=
   (G.isStoRecurrent_iff_dominatesOrientation hG p hp c).trans
-    (G.dominatesOrientation_iff_forall_subset_edge_le_sum c.1)
+    (G.dominatesOrientation_iff_forall_subset_edge_le_sum c.val)
 
 /-- Ordered-pair subgraph-density characterization of `IsStoRecurrent`. -/
 theorem isStoRecurrent_iff_forall_subset_two_mul_le (hG : G.Connected) (p : ℝ)
@@ -1311,7 +1316,7 @@ theorem isStoRecurrent_iff_forall_subset_two_mul_le (hG : G.Connected) (p : ℝ)
         ((U ×ˢ U).filter fun p : V × V ↦ G.Adj (some p.1) (some p.2)).card ≤
           2 * ∑ u ∈ U, c u :=
   (G.isStoRecurrent_iff_dominatesOrientation hG p hp c).trans
-    (G.dominatesOrientation_iff_forall_subset_two_mul_le c.1)
+    (G.dominatesOrientation_iff_forall_subset_two_mul_le c.val)
 
 /-- Every stochastically recurrent configuration `c : G.StableSandpile` holds at least `|E(G[V])|`
 total non-sink grains. -/
@@ -1343,7 +1348,7 @@ def onesStableFinThree : (⊤ : SimpleGraph (Option (Fin 3))).StableSandpile :=
     rw [isSandpileStable_iff]
     intro v; rw [degree_top_option_fin_three]; omega)
 
-theorem onesStableFinThree_def : onesStableFinThree.1 = fun _ : Fin 3 ↦ 1 := rfl
+theorem onesStableFinThree_def : onesStableFinThree.val = fun _ : Fin 3 ↦ 1 := rfl
 
 @[simp, grind =]
 theorem onesStableFinThree_apply (i : Fin 3) : onesStableFinThree i = 1 := rfl
@@ -1351,7 +1356,7 @@ theorem onesStableFinThree_apply (i : Fin 3) : onesStableFinThree i = 1 := rfl
 /-- The all-ones configuration `(1, 1, 1)` on `K₄ = (⊤ : SimpleGraph (Option (Fin 3)))` dominates
 the directed `3`-cycle orientation `0 → 1 → 2 → 0` of `K₃`. -/
 theorem dominatesOrientation_onesStableFinThree :
-    (⊤ : SimpleGraph (Option (Fin 3))).DominatesOrientation onesStableFinThree.1 := by
+    (⊤ : SimpleGraph (Option (Fin 3))).DominatesOrientation onesStableFinThree.val := by
   let O : (⊤ : SimpleGraph (Option (Fin 3))).NonSinkOrientation :=
     { arc := fun u w ↦ decide (w = u + 1)
       arc_eq_false_of_not_adj := fun u w hna ↦ by

@@ -75,6 +75,9 @@ global, linear-perturbation, and family deductions and companion witnesses:
   J. Differential Equations **31** (1979), 53–98, Theorem 9.1.
 * C. Kuehn, *Multiple Time Scale Dynamics*, Applied Mathematical Sciences **191**,
   Springer, 2015, Chapter 3, Theorem 3.1.4.
+* Justin Eilertsen, Santiago Schnell, *The Quasi-Steady-State Approximations revisited:
+  Timescales, small parameters, singularities, and normal forms in enzyme kinetic*,
+  arXiv:1911.03445 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,10 +124,10 @@ theorem SubspaceCkDiffeomorph.IsC1CloseToId.nonneg {k : ℕ∞} {A B : Set E}
 \varepsilon$ for every $x \in A$. -/
 theorem SubspaceCkDiffeomorph.IsC1CloseToId.dist_le {k : ℕ∞} {A B : Set E}
     {Φ : SubspaceCkDiffeomorph k A B} {ε : ℝ} (h : Φ.IsC1CloseToId ε) (x : A) :
-    dist (Φ x : E) x.1 ≤ ε := by
+    dist (Φ x : E) x.val ≤ ε := by
   obtain ⟨_, _, _, f, _, hfe, hcl⟩ := h
-  rw [dist_comm, dist_eq_norm, ← hfe x.1 x.2]
-  exact hcl.norm_sub_le x.2
+  rw [dist_comm, dist_eq_norm, ← hfe x.val x.property]
+  exact hcl.norm_sub_le x.property
 
 /-- Hausdorff distance bound from `IsC1CloseToId`:
 $\mathrm{hausdorffDist}(A, B) \le \varepsilon$. -/
@@ -132,10 +135,10 @@ theorem SubspaceCkDiffeomorph.IsC1CloseToId.hausdorffDist_le {k : ℕ∞} {A B :
     {Φ : SubspaceCkDiffeomorph k A B} {ε : ℝ} (h : Φ.IsC1CloseToId ε) :
     Metric.hausdorffDist A B ≤ ε := by
   refine Metric.hausdorffDist_le_of_mem_dist h.nonneg (fun x hx ↦ ?_) (fun y hy ↦ ?_)
-  · refine ⟨(Φ ⟨x, hx⟩ : E), (Φ ⟨x, hx⟩).2, ?_⟩
+  · refine ⟨(Φ ⟨x, hx⟩ : E), (Φ ⟨x, hx⟩).property, ?_⟩
     rw [dist_comm]
     exact h.dist_le ⟨x, hx⟩
-  · refine ⟨(Φ.symm ⟨y, hy⟩ : E), (Φ.symm ⟨y, hy⟩).2, ?_⟩
+  · refine ⟨(Φ.symm ⟨y, hy⟩ : E), (Φ.symm ⟨y, hy⟩).property, ?_⟩
     have hval : (Φ (Φ.symm ⟨y, hy⟩) : E) = y :=
       congrArg Subtype.val (Φ.apply_symm_apply ⟨y, hy⟩)
     calc
@@ -217,8 +220,8 @@ private lemma exists_isOpen_inter_eq_of_subspaceCkDiffeomorph
   have hloc : ∀ y₀ ∈ K', ∃ W₀ : Set E, IsOpen W₀ ∧ y₀ ∈ W₀ ∧ M' ∩ W₀ ⊆ K' := by
     intro y₀ hy₀
     let x₀_sub : M := e.toHomeomorph.symm ⟨y₀, hy₀⟩
-    let x₀ : E := x₀_sub.1
-    have hx₀ : x₀ ∈ M := x₀_sub.2
+    let x₀ : E := x₀_sub.val
+    have hx₀ : x₀ ∈ M := x₀_sub.property
     have he_x₀ : (e.toHomeomorph x₀_sub : E) = y₀ :=
       congrArg Subtype.val (e.toHomeomorph.apply_symm_apply ⟨y₀, hy₀⟩)
     obtain ⟨c⟩ := hM.2.2 x₀ hx₀
@@ -272,7 +275,7 @@ private lemma exists_isOpen_inter_eq_of_subspaceCkDiffeomorph
       have hM_u : c.φ u ∈ M := h_im.1
       have hf_val : f (c.φ u) = (e.toHomeomorph ⟨c.φ u, hM_u⟩ : E) :=
         hf_eq (c.φ u) hM_u huUf
-      have hf_K' : f (c.φ u) ∈ K' := hf_val ▸ (e.toHomeomorph ⟨c.φ u, hM_u⟩).2
+      have hf_K' : f (c.φ u) ∈ K' := hf_val ▸ (e.toHomeomorph ⟨c.φ u, hM_u⟩).property
       have hc'φ_eq : c'.φ (h u) = f (c.φ u) :=
         c'.right_inv (f (c.φ u)) ⟨hKM' hf_K', huW'⟩
       have hg_val : g (f (c.φ u)) = c.φ u := by
@@ -321,7 +324,7 @@ private lemma exists_isOpen_inter_eq_of_subspaceCkDiffeomorph
     have hy_eq : c'.φ (c'.ψ y) = y := c'.right_inv y ⟨hy.1, hy.2.1⟩
     rw [← hy_eq, ← hhu, (hUh_props (φ_inv (c'.ψ y)) hu_Uh).1]
     exact (hUh_props (φ_inv (c'.ψ y)) hu_Uh).2.1
-  choose W₀ hW₀_open hy₀_W₀ hW₀_sub using fun y : K' ↦ hloc y.1 y.2
+  choose W₀ hW₀_open hy₀_W₀ hW₀_sub using fun y : K' ↦ hloc y.val y.property
   refine ⟨⋃ y : K', W₀ y, isOpen_iUnion hW₀_open, ?_⟩
   ext y
   constructor
@@ -385,25 +388,25 @@ private lemma isGlobalForwardODESol_of_isLocallyFlowInvariantSet
       ∀ t ∈ Icc 0 T, x t ∈ K := by
     intro T hT x hx
     have : ConnectedSpace (Icc (0 : ℝ) T) := isConnected_iff_connectedSpace.mp (isConnected_Icc hT)
-    let S : Set (Icc (0 : ℝ) T) := {t | x t.1 ∈ K}
+    let S : Set (Icc (0 : ℝ) T) := {t | x t.val ∈ K}
     have hS_ne : S.Nonempty := ⟨⟨0, le_rfl, hT⟩, by simpa [S, hx.apply_zero] using hx₀⟩
     have hS_closed : IsClosed S := hK_comp.isClosed.preimage hx.continuousOn.domRestrict
     have hS_open : IsOpen S := by
       rw [isOpen_iff_mem_nhds]
       intro t₀ ht₀
-      obtain ⟨δ, hδ, η, hη0, hη⟩ := hloc (x t₀.1) ht₀
-      let ηs : ℝ → E := fun s ↦ η (s - t₀.1)
-      have hηs_sol : ∀ s ∈ Ioo (t₀.1 - δ) (t₀.1 + δ),
+      obtain ⟨δ, hδ, η, hη0, hη⟩ := hloc (x t₀.val) ht₀
+      let ηs : ℝ → E := fun s ↦ η (s - t₀.val)
+      have hηs_sol : ∀ s ∈ Ioo (t₀.val - δ) (t₀.val + δ),
           HasDerivAt ηs (F (ηs s)) s ∧ ηs s ∈ K := by
         intro s hs
-        have hs' : s - t₀.1 ∈ Ioo (-δ) δ := ⟨by linarith [hs.1], by linarith [hs.2]⟩
-        have hd := (hη (s - t₀.1) hs').1.scomp s ((hasDerivAt_id s).sub_const t₀.1)
-        exact ⟨by simpa [ηs, Function.comp_def] using hd, (hη (s - t₀.1) hs').2⟩
-      have hsub_Icc : Icc (t₀.1 - δ / 2) (t₀.1 + δ / 2) ⊆ Ioo (t₀.1 - δ) (t₀.1 + δ) :=
+        have hs' : s - t₀.val ∈ Ioo (-δ) δ := ⟨by linarith [hs.1], by linarith [hs.2]⟩
+        have hd := (hη (s - t₀.val) hs').1.scomp s ((hasDerivAt_id s).sub_const t₀.val)
+        exact ⟨by simpa [ηs, Function.comp_def] using hd, (hη (s - t₀.val) hs').2⟩
+      have hsub_Icc : Icc (t₀.val - δ / 2) (t₀.val + δ / 2) ⊆ Ioo (t₀.val - δ) (t₀.val + δ) :=
         fun s hs ↦ ⟨by linarith [hs.1, hδ], by linarith [hs.2, hδ]⟩
-      have hηs_cont : ContinuousOn ηs (Icc (t₀.1 - δ / 2) (t₀.1 + δ / 2)) :=
+      have hηs_cont : ContinuousOn ηs (Icc (t₀.val - δ / 2) (t₀.val + δ / 2)) :=
         fun s hs ↦ (hηs_sol s (hsub_Icc hs)).1.continuousAt.continuousWithinAt
-      let K_comp : Set E := (x '' Icc 0 T) ∪ (ηs '' Icc (t₀.1 - δ / 2) (t₀.1 + δ / 2))
+      let K_comp : Set E := (x '' Icc 0 T) ∪ (ηs '' Icc (t₀.val - δ / 2) (t₀.val + δ / 2))
       have hK_comp_isCompact : IsCompact K_comp :=
         (isCompact_Icc.image_of_continuousOn hx.continuousOn).union
           (isCompact_Icc.image_of_continuousOn hηs_cont)
@@ -411,43 +414,44 @@ private lemma isGlobalForwardODESol_of_isLocallyFlowInvariantSet
         (by rintro _ ⟨s, hs, rfl⟩; exact hx.mem_domain hs)
         (by rintro _ ⟨s, hs, rfl⟩; exact hKΩ (hηs_sol s (hsub_Icc hs)).2)
       obtain ⟨L, hL⟩ := (hv.mono hK_comp_sub).exists_lipschitzOnWith_of_compact hK_comp_isCompact
-      let I_loc : Set ℝ := Ioo (t₀.1 - δ / 2) (t₀.1 + δ / 2)
+      let I_loc : Set ℝ := Ioo (t₀.val - δ / 2) (t₀.val + δ / 2)
       have hI_loc_open : IsOpen I_loc := isOpen_Ioo
-      refine Filter.mem_of_superset ((hI_loc_open.preimage continuous_subtype_val).mem_nhds
+      refine Filter.mem_of_superset ((hI_loc_open.preimage continuous_subtypeVal).mem_nhds
         ⟨by linarith, by linarith⟩) fun t htW ↦ ?_
-      rcases le_total t.1 t₀.1 with hle | hle
-      · have hsub_t : Icc t.1 t₀.1 ⊆ Icc (t₀.1 - δ / 2) (t₀.1 + δ / 2) :=
+      rcases le_total t.val t₀.val with hle | hle
+      · have hsub_t : Icc t.val t₀.val ⊆ Icc (t₀.val - δ / 2) (t₀.val + δ / 2) :=
           fun u hu ↦ ⟨by linarith [htW.1, hu.1], by linarith [hu.2, hδ]⟩
-        have heq : EqOn x ηs (Icc t.1 t₀.1) := ODE_solution_unique_of_mem_Icc_left
+        have heq : EqOn x ηs (Icc t.val t₀.val) := ODE_solution_unique_of_mem_Icc_left
           (v := fun _ z ↦ F z) (s := fun _ ↦ K_comp) (fun _ _ ↦ hL)
-          (hx.continuousOn.mono fun u hu ↦ ⟨t.2.1.trans hu.1, hu.2.trans t₀.2.2⟩)
+          (hx.continuousOn.mono fun u hu ↦ ⟨t.property.1.trans hu.1, hu.2.trans t₀.property.2⟩)
           (fun u hu ↦ by
-            have hu_Icc : u ∈ Icc 0 T := ⟨t.2.1.trans hu.1.le, hu.2.trans t₀.2.2⟩
-            have hu_pos : 0 < u := lt_of_le_of_lt t.2.1 hu.1
+            have hu_Icc : u ∈ Icc 0 T := ⟨t.property.1.trans hu.1.le, hu.2.trans t₀.property.2⟩
+            have hu_pos : 0 < u := lt_of_le_of_lt t.property.1 hu.1
             have hnhds : Icc 0 T ∈ 𝓝[Iic u] u :=
               mem_of_superset (inter_mem_nhdsWithin (Iic u) (Ioi_mem_nhds hu_pos))
                 fun s hs ↦ ⟨hs.2.le, hs.1.trans hu_Icc.2⟩
             exact (hx.hasDerivWithinAt hu_Icc).mono_of_mem_nhdsWithin hnhds)
-          (fun u hu ↦ Or.inl ⟨u, ⟨t.2.1.trans hu.1.le, hu.2.trans t₀.2.2⟩, rfl⟩)
+          (fun u hu ↦ Or.inl ⟨u, ⟨t.property.1.trans hu.1.le, hu.2.trans t₀.property.2⟩, rfl⟩)
           (hηs_cont.mono hsub_t)
           (fun u hu ↦ (hηs_sol u (hsub_Icc (hsub_t ⟨hu.1.le, hu.2⟩))).1.hasDerivWithinAt)
           (fun u hu ↦ Or.inr ⟨u, hsub_t ⟨hu.1.le, hu.2⟩, rfl⟩) (by simp [ηs, hη0])
-        change x t.1 ∈ K
+        change x t.val ∈ K
         rw [heq ⟨le_rfl, hle⟩]
-        exact (hηs_sol t.1 (hsub_Icc (hsub_t ⟨le_rfl, hle⟩))).2
-      · have hsub_t : Icc t₀.1 t.1 ⊆ Icc (t₀.1 - δ / 2) (t₀.1 + δ / 2) :=
+        exact (hηs_sol t.val (hsub_Icc (hsub_t ⟨le_rfl, hle⟩))).2
+      · have hsub_t : Icc t₀.val t.val ⊆ Icc (t₀.val - δ / 2) (t₀.val + δ / 2) :=
           fun u hu ↦ ⟨by linarith [hu.1, hδ], by linarith [htW.2, hu.2]⟩
-        have heq : EqOn x ηs (Icc t₀.1 t.1) := ODE_solution_unique_of_mem_Icc_right
+        have heq : EqOn x ηs (Icc t₀.val t.val) := ODE_solution_unique_of_mem_Icc_right
           (v := fun _ z ↦ F z) (s := fun _ ↦ K_comp) (fun _ _ ↦ hL)
-          (hx.continuousOn.mono fun u hu ↦ ⟨t₀.2.1.trans hu.1, hu.2.trans t.2.2⟩)
-          (fun u hu ↦ hx.hasDerivWithinAt_Ici ⟨t₀.2.1.trans hu.1, lt_of_lt_of_le hu.2 t.2.2⟩)
-          (fun u hu ↦ Or.inl ⟨u, ⟨t₀.2.1.trans hu.1, hu.2.le.trans t.2.2⟩, rfl⟩)
+          (hx.continuousOn.mono fun u hu ↦ ⟨t₀.property.1.trans hu.1, hu.2.trans t.property.2⟩)
+          (fun u hu ↦ hx.hasDerivWithinAt_Ici ⟨t₀.property.1.trans hu.1, lt_of_lt_of_le hu.2
+              t.property.2⟩)
+          (fun u hu ↦ Or.inl ⟨u, ⟨t₀.property.1.trans hu.1, hu.2.le.trans t.property.2⟩, rfl⟩)
           (hηs_cont.mono hsub_t)
           (fun u hu ↦ (hηs_sol u (hsub_Icc (hsub_t ⟨hu.1, hu.2.le⟩))).1.hasDerivWithinAt)
           (fun u hu ↦ Or.inr ⟨u, hsub_t ⟨hu.1, hu.2.le⟩, rfl⟩) (by simp [ηs, hη0])
-        change x t.1 ∈ K
+        change x t.val ∈ K
         rw [heq ⟨hle, le_rfl⟩]
-        exact (hηs_sol t.1 (hsub_t ⟨hle, le_rfl⟩ |> hsub_Icc)).2
+        exact (hηs_sol t.val (hsub_t ⟨hle, le_rfl⟩ |> hsub_Icc)).2
     have hS_univ : S = Set.univ :=
       (isClopen_iff.mp ⟨hS_closed, hS_open⟩).resolve_left hS_ne.ne_empty
     intro t ht
@@ -618,7 +622,7 @@ theorem fenichel_criticalManifold_persistence_invariantSubmanifold
   have hM'_inv : IsCkInvariantSubmanifold r Ω M' d F' :=
     hM'_flow.isCkInvariantSubmanifold_of_contDiffOn hM'_subΩ hF'1 hM'_sub_on
   refine ⟨M', hM'_int, hM'_inv, hdiff.isCompact_right hM_comp, hdiff.isConnected_right hM_conn,
-    hM'_flow, ⟨hdiff⟩, ⟨hdiff.toSubspaceC1Diffeomorph (by exact_mod_cast hr)⟩,
+    hM'_flow, ⟨hdiff⟩, ⟨hdiff.ofLe (by exact_mod_cast hr)⟩,
     fun hy_cont hy_Ω hy_deriv hy_a ↦ ?_⟩
   exact hM'_flow.mem_Ici_of_hasDerivAt hΩ_open hM'_subΩ hF'1 hy_cont hy_Ω hy_deriv hy_a
 
@@ -838,7 +842,7 @@ theorem fenichel_localPersistence_zeroDim_close
   have hr1 : (1 : ℕ∞) ≤ r := by exact_mod_cast hr
   have hK_iso : ∀ x : K, ∃ W : Set E, IsOpen W ∧ (x : E) ∈ W ∧ K ∩ W = {(x : E)} := by
     intro x
-    obtain ⟨c⟩ := hM₀_sub.2.2 x.1 (hK_sub x.2)
+    obtain ⟨c⟩ := hM₀_sub.2.2 x.val (hK_sub x.property)
     refine ⟨c.W, c.isOpen_W, c.center_mem_W, ?_⟩
     ext y
     constructor
@@ -849,7 +853,7 @@ theorem fenichel_localPersistence_zeroDim_close
       rw [hu0, c.φ_zero]
       exact mem_singleton _
     · rintro rfl
-      exact ⟨x.2, c.center_mem_W⟩
+      exact ⟨x.property, c.center_mem_W⟩
   choose W hW_open hxW hKW using hK_iso
   classical
   have hK_fin : K.Finite := by
@@ -973,7 +977,8 @@ theorem fenichel_localPersistence_zeroDim_close
     split_ifs
     exact hθx_pos x hx
   refine ⟨θ, hθ_pos, fun F' hF' hclose ↦ ?_⟩
-  have hpick : ∀ x : ↥s, ∃ x' ∈ ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)), F' x' = 0 := by
+  have hpick : ∀ x : ↥s, ∃ x' ∈ ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)), F' x' =
+      0 := by
     intro ⟨x, hx⟩
     have hθ_le : θ ≤ θx x hx := by
       have h1 := Finset.inf'_le (fun y ↦ if hy : y ∈ s then θx y hy else 1) hx
@@ -981,22 +986,24 @@ theorem fenichel_localPersistence_zeroDim_close
       exact h1
     exact hpersx x hx F' hF' (hclose.mono_radius hθ_le)
   choose pt hpt_ball hpt_zero using hpick
-  have hball_eq : ∀ {x y : ↥s}, pt y ∈ ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)) → y = x := by
+  have hball_eq : ∀ {x y : ↥s}, pt y ∈ ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)) →
+      y = x := by
     intro x y hy
     by_contra hne
-    have hdisj := hball_disj y.1 ((hs_mem y.1).mp y.2) x.1 ((hs_mem x.1).mp x.2)
+    have hdisj := hball_disj y.val ((hs_mem y.val).mp y.property) x.val
+        ((hs_mem x.val).mp x.property)
       (fun h ↦ hne (Subtype.ext h))
     exact (disjoint_left.mp hdisj) (ball_subset_closedBall (hpt_ball y)) (ball_subset_closedBall hy)
   let K' : Set E := Set.range pt
   have hK'_int : K' ⊆ interior Λ := by
     rintro _ ⟨x, rfl⟩
-    exact hrad_sub x.1 ((hs_mem x.1).mp x.2) (ball_subset_closedBall (hpt_ball x))
+    exact hrad_sub x.val ((hs_mem x.val).mp x.property) (ball_subset_closedBall (hpt_ball x))
   have hpt_inj : Function.Injective pt := fun x y hxy ↦ hball_eq (hxy.symm ▸ hpt_ball y)
   have hK'_sub : IsCkSubmanifold r Set.univ K' 0 := by
     refine ⟨hr1, subset_univ _, fun _ hz ↦ ?_⟩
     rcases hz with ⟨x, rfl⟩
     refine ⟨{
-      U := Set.univ, W := ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2))
+      U := Set.univ, W := ball (x : E) (rad x.val ((hs_mem x.val).mp x.property))
       φ := fun _ ↦ pt x, ψ := fun _ ↦ 0
       isOpen_U := isOpen_univ, zero_mem_U := mem_univ 0
       isOpen_W := isOpen_ball, center_mem_W := hpt_ball x, W_subset := subset_univ _
@@ -1018,9 +1025,10 @@ theorem fenichel_localPersistence_zeroDim_close
       ⟨by simpa [hpt_zero x] using hasDerivAt_const t (pt x), ⟨x, rfl⟩⟩⟩
   let fEquiv : K ≃ K' :=
     Equiv.ofBijective
-      (fun x : K ↦ (⟨pt ⟨x.1, (hs_mem x.1).mpr x.2⟩, ⟨⟨x.1, (hs_mem x.1).mpr x.2⟩, rfl⟩⟩ : K'))
+      (fun x : K ↦ (⟨pt ⟨x.val, (hs_mem x.val).mpr x.property⟩, ⟨⟨x.val,
+          (hs_mem x.val).mpr x.property⟩, rfl⟩⟩ : K'))
       ⟨fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥s → E) (hpt_inj (congrArg Subtype.val h))),
-       fun ⟨_, x, rfl⟩ ↦ ⟨⟨x.1, (hs_mem x.1).mp x.2⟩, rfl⟩⟩
+       fun ⟨_, x, rfl⟩ ↦ ⟨⟨x.val, (hs_mem x.val).mp x.property⟩, rfl⟩⟩
   have hK_disc : DiscreteTopology K := by
     rw [discreteTopology_iff_isOpen_singleton]
     rintro ⟨x, hx⟩
@@ -1028,16 +1036,17 @@ theorem fenichel_localPersistence_zeroDim_close
       ext ⟨y, hy⟩
       simp only [mem_preimage, mem_singleton_iff, Subtype.ext_iff]
       refine ⟨fun hyW ↦ mem_singleton_iff.mp (hKW ⟨x, hx⟩ ▸ ⟨hy, hyW⟩), fun h ↦ h ▸ hxW ⟨x, hx⟩⟩
-    exact heq ▸ (hW_open ⟨x, hx⟩).preimage continuous_subtype_val
+    exact heq ▸ (hW_open ⟨x, hx⟩).preimage continuous_subtypeVal
   have hK'_disc : DiscreteTopology K' := by
     rw [discreteTopology_iff_isOpen_singleton]
     rintro ⟨_, ⟨x, rfl⟩⟩
     have heq : (Subtype.val : K' → E) ⁻¹'
-        ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)) = ({⟨pt x, ⟨x, rfl⟩⟩} : Set K') := by
+        ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)) =
+            ({⟨pt x, ⟨x, rfl⟩⟩} : Set K') := by
       ext ⟨_, ⟨y, rfl⟩⟩
       simp only [mem_preimage, mem_singleton_iff, Subtype.ext_iff]
       exact ⟨fun hw ↦ congrArg pt (hball_eq hw), fun h ↦ h ▸ hpt_ball x⟩
-    exact heq ▸ isOpen_ball.preimage continuous_subtype_val
+    exact heq ▸ isOpen_ball.preimage continuous_subtypeVal
   let hhomeo : K ≃ₜ K' :=
     { toEquiv := fEquiv
       continuous_toFun := continuous_of_discreteTopology
@@ -1052,29 +1061,29 @@ theorem fenichel_localPersistence_zeroDim_close
         subst hyx; rfl
       inv_ext := fun _ hz ↦ by
         rcases hz with ⟨x, rfl⟩
-        refine ⟨ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)), isOpen_ball, hpt_ball x,
+        refine ⟨ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)), isOpen_ball, hpt_ball x,
           fun _ ↦ (x : E), contDiffOn_const, ?_⟩
         rintro _ ⟨y, rfl⟩ hw_ball
         have heq_val : (hhomeo.symm ⟨pt y, ⟨y, rfl⟩⟩ : E) = (y : E) :=
-          congrArg Subtype.val (hhomeo.symm_apply_apply ⟨y.1, (hs_mem y.1).mp y.2⟩)
+          congrArg Subtype.val (hhomeo.symm_apply_apply ⟨y.val, (hs_mem y.val).mp y.property⟩)
         rw [heq_val, hball_eq hw_ball] }
-  let U : Set E := ⋃ x : ↥s, ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2))
+  let U : Set E := ⋃ x : ↥s, ball (x : E) (rad x.val ((hs_mem x.val).mp x.property))
   have hU_open : IsOpen U := isOpen_iUnion fun _ ↦ isOpen_ball
   have hKU : K ⊆ U := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, (hs_mem x).mpr hx⟩, mem_ball_self (hrad_pos x hx)⟩
   let f : E → E := fun y ↦
-    if h : ∃ x : ↥s, y ∈ ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)) then
-      y + (pt h.choose - h.choose.1)
+    if h : ∃ x : ↥s, y ∈ ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)) then
+      y + (pt h.choose - h.choose.val)
     else y
-  have hf_on_ball : ∀ x : ↥s, ∀ y ∈ ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)),
-      f y = y + (pt x - x.1) := by
+  have hf_on_ball : ∀ x : ↥s, ∀ y ∈ ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)),
+      f y = y + (pt x - x.val) := by
     intro x y hy
     dsimp [f]
     split_ifs with h
     · have hch : h.choose = x := by
         by_contra hne
-        have hdisj := hball_disj h.choose.1 ((hs_mem h.choose.1).mp h.choose.2)
-          x.1 ((hs_mem x.1).mp x.2) (fun h' ↦ hne (Subtype.ext h'))
+        have hdisj := hball_disj h.choose.val ((hs_mem h.choose.val).mp h.choose.property)
+          x.val ((hs_mem x.val).mp x.property) (fun h' ↦ hne (Subtype.ext h'))
         exact (disjoint_left.mp hdisj) (ball_subset_closedBall h.choose_spec)
           (ball_subset_closedBall hy)
       rw [hch]
@@ -1082,7 +1091,7 @@ theorem fenichel_localPersistence_zeroDim_close
   have hf_cd : ContDiffOn ℝ r f U := by
     intro y hy
     rcases mem_iUnion.mp hy with ⟨x, hyB⟩
-    have hev : f =ᶠ[𝓝 y] fun z ↦ z + (pt x - x.1) :=
+    have hev : f =ᶠ[𝓝 y] fun z ↦ z + (pt x - x.val) :=
       Filter.eventually_of_mem (isOpen_ball.mem_nhds hyB) (hf_on_ball x)
     exact ((contDiff_id.add contDiff_const).contDiffAt.congr_of_eventuallyEq hev).contDiffWithinAt
   have hf_eq : ∀ x (hx : x ∈ K), f x = (Φ ⟨x, hx⟩ : E) := by
@@ -1099,18 +1108,18 @@ theorem fenichel_localPersistence_zeroDim_close
       rw [id_eq, hfx, ← dist_eq_norm, dist_comm]
       exact (mem_ball.mp (hpt_ball xs)).le.trans (hrad_le_ε x hx)
     · let xs : ↥s := ⟨x, (hs_mem x).mpr hx⟩
-      have hev : f =ᶠ[𝓝 x] fun z ↦ z + (pt xs - xs.1) :=
+      have hev : f =ᶠ[𝓝 x] fun z ↦ z + (pt xs - xs.val) :=
         Filter.eventually_of_mem (isOpen_ball.mem_nhds (mem_ball_self (hrad_pos x hx)))
           (hf_on_ball xs)
       have hfd : fderiv ℝ f x = ContinuousLinearMap.id ℝ E := by
         rw [hev.fderiv_eq]
-        exact ((hasFDerivAt_id x).add_const (pt xs - xs.1)).fderiv
+        exact ((hasFDerivAt_id x).add_const (pt xs - xs.val)).fderiv
       rw [hfd, fderiv_id, sub_self, norm_zero]
       exact hε.le
   have hM'_near : ∀ y ∈ K', ∃ x ∈ K, dist y x ≤ ε := by
     rintro _ ⟨x, rfl⟩
-    exact ⟨x.1, (hs_mem x.1).mp x.2,
-      (mem_ball.mp (hpt_ball x)).le.trans (hrad_le_ε x.1 ((hs_mem x.1).mp x.2))⟩
+    exact ⟨x.val, (hs_mem x.val).mp x.property,
+      (mem_ball.mp (hpt_ball x)).le.trans (hrad_le_ε x.val ((hs_mem x.val).mp x.property))⟩
   exact ⟨K', K', Φ, Subset.rfl, hK'_int, hK'_sub, hK'_loc, hM'_near,
     ⟨U, hU_open, hKU, f, hf_cd, hf_eq, hf_close⟩⟩
 
@@ -1142,7 +1151,7 @@ theorem not_fenichel_localPersistence_without_normalHyperbolicity_dim1 :
             K' ⊆ M' ∧
             IsCkSubmanifold 1 Set.univ M' 1 ∧
             IsLocallyFlowInvariantSet F' M' ∧
-            ∀ p : K, dist (Φ p : ℝ × ℝ) p.1 ≤ 1 / 4 := by
+            ∀ p : K, dist (Φ p : ℝ × ℝ) p.val ≤ 1 / 4 := by
   intro F M₀ K Λ
   let S : Submodule ℝ (ℝ × ℝ) := LinearMap.range (LinearMap.inl ℝ ℝ ℝ)
   have hfinS : Module.finrank ℝ S = 1 := by
@@ -1334,15 +1343,15 @@ theorem not_fenichel_localPersistence_without_normalHyperbolicity_dim1 :
   let T : Set K' := {q : K' | (q : ℝ × ℝ).1 = x₀}
   have hT_ne : T.Nonempty := ⟨Φ pNeg, rfl⟩
   have hT_closed : IsClosed T :=
-    isClosed_eq (continuous_fst.comp continuous_subtype_val) continuous_const
+    isClosed_eq (continuous_fst.comp continuous_subtypeVal) continuous_const
   have hT_open : IsOpen T := by
     rw [isOpen_iff_mem_nhds]
     intro q hq
-    obtain ⟨W₀, hW₀_open, hqW₀, hW₀_eq⟩ := hloc_const q.1 (hK'M' q.2)
-    refine Filter.mem_of_superset ((hW₀_open.preimage continuous_subtype_val).mem_nhds hqW₀)
+    obtain ⟨W₀, hW₀_open, hqW₀, hW₀_eq⟩ := hloc_const q.val (hK'M' q.property)
+    refine Filter.mem_of_superset ((hW₀_open.preimage continuous_subtypeVal).mem_nhds hqW₀)
       fun r hr ↦ ?_
     change (r : ℝ × ℝ).1 = x₀
-    rw [hW₀_eq r.1 ⟨hK'M' r.2, hr⟩]
+    rw [hW₀_eq r.val ⟨hK'M' r.property, hr⟩]
     exact hq
   have hT_univ : T = Set.univ :=
     (isClopen_iff.mp ⟨hT_closed, hT_open⟩).resolve_left hT_ne.ne_empty

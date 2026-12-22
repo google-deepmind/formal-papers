@@ -39,6 +39,11 @@ Reusable Layer-3 connectedness theory for connected digital hyperspaces `K(X, \k
 - `not_preconnected_connectedHyperspace_sdiff_of_not_preconnected_sdiff`.
 - `connectedHyperspace_pathGraph_three_witness`,
   `not_connected_connectedHyperspace_bot_two_witness`.
+
+## References
+
+* Laurence Boxer, *Hyperspaces and Function Graphs in Digital Topology*, arXiv:2108.13310 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,40 +58,40 @@ variable {V : Type*}
 
 private lemma reachable_induce_biUnion_of_walk {G : SimpleGraph V} {W : Set G.connectedSubset}
     {A₀ A₁ : W} (w : (G.connectedHyperspace.induce W).Walk A₀ A₁) {x₀ x₁ : V}
-    (hx₀ : x₀ ∈ A₀.1.1) (hx₁ : x₁ ∈ A₁.1.1) :
-    (G.induce (⋃ A ∈ W, A.1.toSet)).Reachable
-      ⟨x₀, Set.mem_biUnion A₀.2 (NonemptyFinset.mem_toSet.mpr hx₀)⟩
-      ⟨x₁, Set.mem_biUnion A₁.2 (NonemptyFinset.mem_toSet.mpr hx₁)⟩ := by
+    (hx₀ : x₀ ∈ A₀.val.val) (hx₁ : x₁ ∈ A₁.val.val) :
+    (G.induce (⋃ A ∈ W, A.val.toSet)).Reachable
+      ⟨x₀, Set.mem_biUnion A₀.property (NonemptyFinset.mem_toSet.mpr hx₀)⟩
+      ⟨x₁, Set.mem_biUnion A₁.property (NonemptyFinset.mem_toSet.mpr hx₁)⟩ := by
   induction w generalizing x₀ with
   | nil =>
     rename_i A
-    let ι : G.induce A.1.1.toSet →g G.induce (⋃ C ∈ W, C.1.toSet) :=
-      ⟨fun z ↦ ⟨z.1, Set.mem_biUnion A.2 z.2⟩, fun h ↦ h⟩
-    have hconn : (G.induce A.1.1.toSet).Connected := mem_connectedSubset_iff.mp A.1.2
+    let ι : G.induce A.val.val.toSet →g G.induce (⋃ C ∈ W, C.val.toSet) :=
+      ⟨fun z ↦ ⟨z.val, Set.mem_biUnion A.property z.property⟩, fun h ↦ h⟩
+    have hconn : (G.induce A.val.val.toSet).Connected := mem_connectedSubset_iff.mp A.val.property
     exact (hconn ⟨x₀, NonemptyFinset.mem_toSet.mpr hx₀⟩
       ⟨x₁, NonemptyFinset.mem_toSet.mpr hx₁⟩).map ι
   | @cons A B _ hadj _ ih =>
-    have hadj' : G.hyperspaceAdj A.1.1 B.1.1 :=
+    have hadj' : G.hyperspaceAdj A.val.val B.val.val :=
       hyperspaceGraph_adj.mp (connectedHyperspace_adj.mp hadj)
     obtain ⟨b₀, hb₀, hab⟩ := (hyperspaceAdj_iff.mp hadj').2.1 x₀ hx₀
-    have hstep : (G.induce (⋃ C ∈ W, C.1.toSet)).Reachable
-        ⟨x₀, Set.mem_biUnion A.2 (NonemptyFinset.mem_toSet.mpr hx₀)⟩
-        ⟨b₀, Set.mem_biUnion B.2 (NonemptyFinset.mem_toSet.mpr hb₀)⟩ := by
+    have hstep : (G.induce (⋃ C ∈ W, C.val.toSet)).Reachable
+        ⟨x₀, Set.mem_biUnion A.property (NonemptyFinset.mem_toSet.mpr hx₀)⟩
+        ⟨b₀, Set.mem_biUnion B.property (NonemptyFinset.mem_toSet.mpr hb₀)⟩ := by
       rcases adjOrEq_iff.mp hab with h | hEq
-      · exact (show (G.induce (⋃ C ∈ W, C.1.toSet)).Adj
-          ⟨x₀, Set.mem_biUnion A.2 (NonemptyFinset.mem_toSet.mpr hx₀)⟩
-          ⟨b₀, Set.mem_biUnion B.2 (NonemptyFinset.mem_toSet.mpr hb₀)⟩ from h).reachable
+      · exact (show (G.induce (⋃ C ∈ W, C.val.toSet)).Adj
+          ⟨x₀, Set.mem_biUnion A.property (NonemptyFinset.mem_toSet.mpr hx₀)⟩
+          ⟨b₀, Set.mem_biUnion B.property (NonemptyFinset.mem_toSet.mpr hb₀)⟩ from h).reachable
       · exact (Subtype.ext hEq :
-          (⟨x₀, Set.mem_biUnion A.2 (NonemptyFinset.mem_toSet.mpr hx₀)⟩ :
-            ⋃ C ∈ W, C.1.toSet) =
-          ⟨b₀, Set.mem_biUnion B.2 (NonemptyFinset.mem_toSet.mpr hb₀)⟩) ▸ Reachable.rfl
+          (⟨x₀, Set.mem_biUnion A.property (NonemptyFinset.mem_toSet.mpr hx₀)⟩ :
+            ⋃ C ∈ W, C.val.toSet) =
+          ⟨b₀, Set.mem_biUnion B.property (NonemptyFinset.mem_toSet.mpr hb₀)⟩) ▸ Reachable.rfl
     exact hstep.trans (ih hb₀ hx₁)
 
 /-- If a family `W : Set G.connectedSubset` induces a preconnected subgraph of
 `G.connectedHyperspace`, then `⋃ A ∈ W, A.1.toSet` induces a preconnected subgraph of `G`. -/
 theorem preconnected_biUnion_of_preconnected_connectedHyperspace {G : SimpleGraph V}
     {W : Set G.connectedSubset} (hW : (G.connectedHyperspace.induce W).Preconnected) :
-    (G.induce (⋃ A ∈ W, A.1.toSet)).Preconnected := by
+    (G.induce (⋃ A ∈ W, A.val.toSet)).Preconnected := by
   rintro ⟨x₀, hx₀⟩ ⟨x₁, hx₁⟩
   simp only [Set.mem_iUnion, NonemptyFinset.mem_toSet, exists_prop] at hx₀ hx₁
   obtain ⟨A₀, hA₀, hx₀A⟩ := hx₀
@@ -98,9 +103,9 @@ theorem preconnected_biUnion_of_preconnected_connectedHyperspace {G : SimpleGrap
 `G.connectedHyperspace`, then `⋃ A ∈ W, A.1.toSet` induces a connected subgraph of `G`. -/
 theorem connected_biUnion_of_connected_connectedHyperspace {G : SimpleGraph V}
     {W : Set G.connectedSubset} (hW : (G.connectedHyperspace.induce W).Connected) :
-    (G.induce (⋃ A ∈ W, A.1.toSet)).Connected := by
+    (G.induce (⋃ A ∈ W, A.val.toSet)).Connected := by
   obtain ⟨⟨A₀, hA₀⟩⟩ := hW.nonempty
-  obtain ⟨x₀, hx₀⟩ := A₀.1.exists_mem
+  obtain ⟨x₀, hx₀⟩ := A₀.val.exists_mem
   exact
     { preconnected := preconnected_biUnion_of_preconnected_connectedHyperspace hW.preconnected
       nonempty := ⟨⟨x₀, Set.mem_biUnion hA₀ (NonemptyFinset.mem_toSet.mpr hx₀)⟩⟩ }
@@ -109,7 +114,7 @@ theorem connected_biUnion_of_connected_connectedHyperspace {G : SimpleGraph V}
 reachable in `G` from every vertex of `A₁`. -/
 theorem reachable_of_reachable_connectedHyperspace {G : SimpleGraph V}
     {A₀ A₁ : G.connectedSubset} (h : G.connectedHyperspace.Reachable A₀ A₁)
-    {x₀ x₁ : V} (hx₀ : x₀ ∈ A₀.1) (hx₁ : x₁ ∈ A₁.1) : G.Reachable x₀ x₁ := by
+    {x₀ x₁ : V} (hx₀ : x₀ ∈ A₀.val) (hx₁ : x₁ ∈ A₁.val) : G.Reachable x₀ x₁ := by
   obtain ⟨w⟩ := h
   let φ : G.connectedHyperspace →g G.connectedHyperspace.induce Set.univ :=
     ⟨fun A ↦ ⟨A, trivial⟩, fun hadj ↦ hadj⟩
@@ -119,11 +124,11 @@ theorem reachable_of_reachable_connectedHyperspace {G : SimpleGraph V}
 one another in `G.connectedHyperspace`. -/
 theorem not_reachable_connectedHyperspace_of_ne_component {G : SimpleGraph V}
     {C₀ C₁ : G.ConnectedComponent} (hC : C₀ ≠ C₁) {A₀ A₁ : G.connectedSubset}
-    (h₀ : A₀.1.toSet ⊆ C₀.supp) (h₁ : A₁.1.toSet ⊆ C₁.supp) :
+    (h₀ : A₀.val.toSet ⊆ C₀.supp) (h₁ : A₁.val.toSet ⊆ C₁.supp) :
     ¬ G.connectedHyperspace.Reachable A₀ A₁ := by
   intro hreach
-  obtain ⟨x₀, hx₀⟩ := A₀.1.exists_mem
-  obtain ⟨x₁, hx₁⟩ := A₁.1.exists_mem
+  obtain ⟨x₀, hx₀⟩ := A₀.val.exists_mem
+  obtain ⟨x₁, hx₁⟩ := A₁.val.exists_mem
   have hxreach : G.Reachable x₀ x₁ := reachable_of_reachable_connectedHyperspace hreach hx₀ hx₁
   have hc₀ : G.connectedComponentMk x₀ = C₀ :=
     (ConnectedComponent.mem_supp_iff C₀ x₀).mp (h₀ (NonemptyFinset.mem_toSet.mpr hx₀))
@@ -140,24 +145,24 @@ section Connectivity
 variable {V : Type*}
 
 private lemma insert_mem_connectedSubset_of_adj {G : SimpleGraph V} {Q : G.connectedSubset}
-    {q z : V} (hq : q ∈ Q.1) (hqz : G.Adj q z) :
-    Insert.insert z Q.1 ∈ G.connectedSubset := by
-  have hst : (Insert.insert z Q.1).toSet = Q.1.toSet ∪ {z} := by
+    {q z : V} (hq : q ∈ Q.val) (hqz : G.Adj q z) :
+    Insert.insert z Q.val ∈ G.connectedSubset := by
+  have hst : (Insert.insert z Q.val).toSet = Q.val.toSet ∪ {z} := by
     ext x
     simp only [NonemptyFinset.mem_toSet, NonemptyFinset.mem_insert, Set.mem_union,
       Set.mem_singleton_iff, or_comm]
   rw [mem_connectedSubset_iff, hst]
-  exact connected_induce_union (mem_connectedSubset_iff.mp Q.2).preconnected
+  exact connected_induce_union (mem_connectedSubset_iff.mp Q.property).preconnected
     Preconnected.of_subsingleton (NonemptyFinset.mem_toSet.mpr hq) rfl hqz
 
 private lemma adj_insert_connectedSubset_of_adj {G : SimpleGraph V} {Q : G.connectedSubset}
-    {q z : V} (hq : q ∈ Q.1) (hz : z ∉ Q.1) (hqz : G.Adj q z) :
+    {q z : V} (hq : q ∈ Q.val) (hz : z ∉ Q.val) (hqz : G.Adj q z) :
     G.connectedHyperspace.Adj Q
-      ⟨Insert.insert z Q.1, insert_mem_connectedSubset_of_adj hq hqz⟩ := by
+      ⟨Insert.insert z Q.val, insert_mem_connectedSubset_of_adj hq hqz⟩ := by
   rw [connectedHyperspace_adj, hyperspaceGraph_adj, hyperspaceAdj_iff]
   refine ⟨?_, ?_, ?_⟩
   · intro hEq
-    have hmem : z ∈ Q.1 := by rw [hEq]; exact NonemptyFinset.mem_insert.mpr (Or.inl rfl)
+    have hmem : z ∈ Q.val := by rw [hEq]; exact NonemptyFinset.mem_insert.mpr (Or.inl rfl)
     exact hz hmem
   · intro a ha
     exact ⟨a, NonemptyFinset.mem_insert.mpr (Or.inr ha), adjOrEq_refl G a⟩
@@ -196,46 +201,46 @@ theorem exists_walk_to_univ_connectedHyperspace [Fintype V] {G : SimpleGraph V}
     (hG : G.Connected) (A : G.connectedSubset) :
     ∃ w : G.connectedHyperspace.Walk A
         ⟨⟨Finset.univ, have := hG.nonempty; Finset.univ_nonempty⟩, univ_mem_connectedSubset hG⟩,
-      w.length = Fintype.card V - A.1.card := by
+      w.length = Fintype.card V - A.val.card := by
   have : Nonempty V := hG.nonempty
   let U : G.connectedSubset :=
     ⟨⟨Finset.univ, Finset.univ_nonempty⟩, univ_mem_connectedSubset hG⟩
-  suffices h : ∀ (k : ℕ) (Q : G.connectedSubset), Fintype.card V - Q.1.card = k →
+  suffices h : ∀ (k : ℕ) (Q : G.connectedSubset), Fintype.card V - Q.val.card = k →
       ∃ w : G.connectedHyperspace.Walk Q U, w.length = k from
-    h (Fintype.card V - A.1.card) A rfl
+    h (Fintype.card V - A.val.card) A rfl
   intro k
   induction k with
   | zero =>
     intro Q hk
-    have hle : Q.1.val.card ≤ Fintype.card V := Finset.card_le_univ Q.1.val
-    have hcard : Q.1.val.card = Fintype.card V := by
+    have hle : Q.val.val.card ≤ Fintype.card V := Finset.card_le_univ Q.val.val
+    have hcard : Q.val.val.card = Fintype.card V := by
       rw [NonemptyFinset.card_def] at hk; omega
     have hQU : Q = U :=
-      Subtype.ext (NonemptyFinset.val_injective (Finset.eq_univ_of_card Q.1.val hcard))
+      Subtype.ext (NonemptyFinset.val_injective (Finset.eq_univ_of_card Q.val.val hcard))
     subst hQU
     exact ⟨Walk.nil, rfl⟩
   | succ n ih =>
     intro Q hk
-    have hlt : Q.1.val.card < Fintype.card V := by
+    have hlt : Q.val.val.card < Fintype.card V := by
       rw [NonemptyFinset.card_def] at hk; omega
-    have hne : Q.1.val ≠ Finset.univ := fun hEq ↦ by
+    have hne : Q.val.val ≠ Finset.univ := fun hEq ↦ by
       rw [hEq, Finset.card_univ] at hlt; exact lt_irrefl _ hlt
-    have hex : ∃ v : V, v ∉ Q.1.val := by
+    have hex : ∃ v : V, v ∉ Q.val.val := by
       by_contra h
       push Not at h
       exact hne (Finset.eq_univ_iff_forall.mpr h)
     obtain ⟨v, hv⟩ := hex
-    obtain ⟨q₀, hq₀⟩ := Q.1.exists_mem
+    obtain ⟨q₀, hq₀⟩ := Q.val.exists_mem
     obtain ⟨p⟩ := hG.preconnected q₀ v
     obtain ⟨q, hq, z, hz, hqz⟩ :=
-      exists_adj_mem_notMem_of_walk p (S := Q.1.toSet)
+      exists_adj_mem_notMem_of_walk p (S := Q.val.toSet)
         (NonemptyFinset.mem_toSet.mpr hq₀) (fun h ↦ hv (NonemptyFinset.mem_toSet.mp h))
-    have hq' : q ∈ Q.1 := NonemptyFinset.mem_toSet.mp hq
-    have hz' : z ∉ Q.1 := fun h ↦ hz (NonemptyFinset.mem_toSet.mpr h)
+    have hq' : q ∈ Q.val := NonemptyFinset.mem_toSet.mp hq
+    have hz' : z ∉ Q.val := fun h ↦ hz (NonemptyFinset.mem_toSet.mpr h)
     let Q' : G.connectedSubset :=
-      ⟨Insert.insert z Q.1, insert_mem_connectedSubset_of_adj hq' hqz⟩
-    have hcard' : Q'.1.card = Q.1.card + 1 := NonemptyFinset.card_insert_of_notMem hz'
-    have hle' : Q'.1.card ≤ Fintype.card V := Finset.card_le_univ Q'.1.val
+      ⟨Insert.insert z Q.val, insert_mem_connectedSubset_of_adj hq' hqz⟩
+    have hcard' : Q'.val.card = Q.val.card + 1 := NonemptyFinset.card_insert_of_notMem hz'
+    have hle' : Q'.val.card ≤ Fintype.card V := Finset.card_le_univ Q'.val.val
     obtain ⟨w', hw'⟩ := ih Q' (by rw [hcard']; omega)
     exact ⟨Walk.cons (adj_insert_connectedSubset_of_adj hq' hz' hqz) w',
       by simp only [Walk.length_cons, hw']⟩
@@ -244,57 +249,57 @@ theorem exists_walk_to_univ_connectedHyperspace [Fintype V] {G : SimpleGraph V}
 `(G.induce A.1.toSet).connectedHyperspace` from the singleton `{⟨y, hy⟩}` to the full subset
 `A` of length `A.1.card - 1`. -/
 theorem exists_walk_singleton_within_connectedHyperspace {G : SimpleGraph V}
-    (A : G.connectedSubset) {y : V} (hy : y ∈ A.1) :
-    ∃ w : (G.induce A.1.toSet).connectedHyperspace.Walk
-        ⟨{⟨y, hy⟩}, singleton_mem_connectedSubset (G.induce A.1.toSet) ⟨y, hy⟩⟩
-        ((G.connectedHyperspaceInduceIso A.1.toSet).symm ⟨A, Set.Subset.rfl⟩),
-      w.length = A.1.card - 1 := by
-  have hfin : Finite A.1.toSet := A.1.toSet_finite.to_subtype
-  cases nonempty_fintype A.1.toSet
-  have hAconn : (G.induce A.1.toSet).Connected := mem_connectedSubset_iff.mp A.2
-  let y₀ : (G.induce A.1.toSet).connectedSubset :=
-    ⟨{⟨y, hy⟩}, singleton_mem_connectedSubset (G.induce A.1.toSet) ⟨y, hy⟩⟩
+    (A : G.connectedSubset) {y : V} (hy : y ∈ A.val) :
+    ∃ w : (G.induce A.val.toSet).connectedHyperspace.Walk
+        ⟨{⟨y, hy⟩}, singleton_mem_connectedSubset (G.induce A.val.toSet) ⟨y, hy⟩⟩
+        ((G.connectedHyperspaceInduceIso A.val.toSet).symm ⟨A, Set.Subset.rfl⟩),
+      w.length = A.val.card - 1 := by
+  have hfin : Finite A.val.toSet := A.val.toSet_finite.to_subtype
+  cases nonempty_fintype A.val.toSet
+  have hAconn : (G.induce A.val.toSet).Connected := mem_connectedSubset_iff.mp A.property
+  let y₀ : (G.induce A.val.toSet).connectedSubset :=
+    ⟨{⟨y, hy⟩}, singleton_mem_connectedSubset (G.induce A.val.toSet) ⟨y, hy⟩⟩
   obtain ⟨w, hw⟩ := exists_walk_to_univ_connectedHyperspace hAconn y₀
   have hU :
       (⟨⟨Finset.univ, have := hAconn.nonempty; Finset.univ_nonempty⟩,
-          univ_mem_connectedSubset hAconn⟩ : (G.induce A.1.toSet).connectedSubset) =
-        (G.connectedHyperspaceInduceIso A.1.toSet).symm ⟨A, Set.Subset.rfl⟩ := by
+          univ_mem_connectedSubset hAconn⟩ : (G.induce A.val.toSet).connectedSubset) =
+        (G.connectedHyperspaceInduceIso A.val.toSet).symm ⟨A, Set.Subset.rfl⟩ := by
     apply Subtype.ext
     rw [connectedHyperspaceInduceIso_symm_apply_val]
     ext x
     simp only [NonemptyFinset.mem_mk, Finset.mem_univ, NonemptyFinset.mem_subtype, true_iff]
-    exact NonemptyFinset.mem_toSet.mp x.2
-  have heqv : A.1.toSet ≃ A.1.val :=
-    ⟨fun x ↦ ⟨x.1, NonemptyFinset.mem_toSet.mp x.2⟩,
-      fun x ↦ ⟨x.1, NonemptyFinset.mem_toSet.mpr x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  have hcard : Fintype.card A.1.toSet = A.1.card :=
+    exact NonemptyFinset.mem_toSet.mp x.property
+  have heqv : A.val.toSet ≃ A.val.val :=
+    ⟨fun x ↦ ⟨x.val, NonemptyFinset.mem_toSet.mp x.property⟩,
+      fun x ↦ ⟨x.val, NonemptyFinset.mem_toSet.mpr x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  have hcard : Fintype.card A.val.toSet = A.val.card :=
     (Fintype.card_congr heqv).trans (by rw [Fintype.card_coe, NonemptyFinset.card_def])
-  have hy₀_card : y₀.1.card = 1 := NonemptyFinset.card_singleton ⟨y, hy⟩
+  have hy₀_card : y₀.val.card = 1 := NonemptyFinset.card_singleton ⟨y, hy⟩
   refine ⟨w.copy rfl hU, ?_⟩
   rw [Walk.length_copy, hw, hcard, hy₀_card]
 
 /-- For any `A : G.connectedSubset` and `y ∈ A.1`, there exists a walk in `G.connectedHyperspace`
 from `⟨{y}, singleton_mem_connectedSubset G y⟩` to `A` of length `A.1.card - 1`. -/
 theorem exists_walk_singleton_connectedHyperspace {G : SimpleGraph V}
-    (A : G.connectedSubset) {y : V} (hy : y ∈ A.1) :
+    (A : G.connectedSubset) {y : V} (hy : y ∈ A.val) :
     ∃ w : G.connectedHyperspace.Walk ⟨{y}, singleton_mem_connectedSubset G y⟩ A,
-      w.length = A.1.card - 1 := by
+      w.length = A.val.card - 1 := by
   obtain ⟨w, hw⟩ := exists_walk_singleton_within_connectedHyperspace A hy
-  let φ : (G.induce A.1.toSet).connectedHyperspace →g G.connectedHyperspace :=
+  let φ : (G.induce A.val.toSet).connectedHyperspace →g G.connectedHyperspace :=
     (Embedding.induce (G := G.connectedHyperspace) _).toHom.comp
-      (G.connectedHyperspaceInduceIso A.1.toSet).toHom
-  have hstart : φ ⟨{⟨y, hy⟩}, singleton_mem_connectedSubset (G.induce A.1.toSet) ⟨y, hy⟩⟩ =
+      (G.connectedHyperspaceInduceIso A.val.toSet).toHom
+  have hstart : φ ⟨{⟨y, hy⟩}, singleton_mem_connectedSubset (G.induce A.val.toSet) ⟨y, hy⟩⟩ =
       ⟨{y}, singleton_mem_connectedSubset G y⟩ := by
     apply Subtype.ext
-    change ((G.connectedHyperspaceInduceIso A.1.toSet)
-      ⟨{⟨y, hy⟩}, singleton_mem_connectedSubset (G.induce A.1.toSet) ⟨y, hy⟩⟩).1.1 = {y}
+    change ((G.connectedHyperspaceInduceIso A.val.toSet)
+      ⟨{⟨y, hy⟩}, singleton_mem_connectedSubset (G.induce A.val.toSet) ⟨y, hy⟩⟩).val.val = {y}
     rw [connectedHyperspaceInduceIso_apply_val]
     ext x
     simp only [NonemptyFinset.mem_image, NonemptyFinset.mem_singleton, exists_eq_left, eq_comm]
-  have hend : φ ((G.connectedHyperspaceInduceIso A.1.toSet).symm ⟨A, Set.Subset.rfl⟩) = A := by
-    change ((G.connectedHyperspaceInduceIso A.1.toSet)
-      ((G.connectedHyperspaceInduceIso A.1.toSet).symm ⟨A, Set.Subset.rfl⟩)).1 = A
-    rw [(G.connectedHyperspaceInduceIso A.1.toSet).apply_symm_apply]
+  have hend : φ ((G.connectedHyperspaceInduceIso A.val.toSet).symm ⟨A, Set.Subset.rfl⟩) = A := by
+    change ((G.connectedHyperspaceInduceIso A.val.toSet)
+      ((G.connectedHyperspaceInduceIso A.val.toSet).symm ⟨A, Set.Subset.rfl⟩)).val = A
+    rw [(G.connectedHyperspaceInduceIso A.val.toSet).apply_symm_apply]
   refine ⟨(w.map φ).copy hstart hend, ?_⟩
   rw [Walk.length_copy, Walk.length_map, hw]
 
@@ -317,16 +322,16 @@ theorem preconnected_connectedHyperspace_of_preconnected {G : SimpleGraph V}
   classical
   intro A B
   obtain ⟨T, hAB, hT⟩ := extend_finset_to_connected hG
-    (A.1.nonempty.mono Finset.subset_union_left : (A.1.val ∪ B.1.val).Nonempty)
+    (A.val.nonempty.mono Finset.subset_union_left : (A.val.val ∪ B.val.val).Nonempty)
   have hfin : Finite (T : Set V) := T.finite_toSet.to_subtype
   have hKT : (G.induce (T : Set V)).connectedHyperspace.Connected :=
     connected_connectedHyperspace_of_finite hT
   have hKsub : (G.connectedHyperspace.induce
-      { C : G.connectedSubset | C.1.toSet ⊆ (T : Set V) }).Connected :=
+      { C : G.connectedSubset | C.val.toSet ⊆ (T : Set V) }).Connected :=
     (G.connectedHyperspaceInduceIso (T : Set V)).connected_iff.mp hKT
-  have hA : A.1.toSet ⊆ (T : Set V) := fun x hx ↦
+  have hA : A.val.toSet ⊆ (T : Set V) := fun x hx ↦
     hAB (Finset.mem_union_left _ (NonemptyFinset.mem_toSet.mp hx))
-  have hB : B.1.toSet ⊆ (T : Set V) := fun x hx ↦
+  have hB : B.val.toSet ⊆ (T : Set V) := fun x hx ↦
     hAB (Finset.mem_union_right _ (NonemptyFinset.mem_toSet.mp hx))
   exact (hKsub ⟨A, hA⟩ ⟨B, hB⟩).map (Embedding.induce (G := G.connectedHyperspace) _).toHom
 
@@ -335,7 +340,7 @@ connected subsets contained in `C.supp` is connected. -/
 theorem connected_connectedHyperspace_induce_supp {G : SimpleGraph V}
     (C : G.ConnectedComponent) :
     (G.connectedHyperspace.induce
-      { B : G.connectedSubset | B.1.toSet ⊆ C.supp }).Connected := by
+      { B : G.connectedSubset | B.val.toSet ⊆ C.supp }).Connected := by
   have hpre : (G.induce C.supp).connectedHyperspace.Preconnected :=
     preconnected_connectedHyperspace_of_preconnected C.connected_toSimpleGraph.preconnected
   obtain ⟨x, hx⟩ := C.nonempty_supp
@@ -347,15 +352,15 @@ theorem connected_connectedHyperspace_induce_supp {G : SimpleGraph V}
 the connected component of `A` in `G.connectedHyperspace` consists precisely of those connected
 subsets contained in `C.supp`. -/
 theorem connectedComponent_supp_connectedHyperspace {G : SimpleGraph V}
-    {C : G.ConnectedComponent} {A : G.connectedSubset} (hA : A.1.toSet ⊆ C.supp) :
+    {C : G.ConnectedComponent} {A : G.connectedSubset} (hA : A.val.toSet ⊆ C.supp) :
     (G.connectedHyperspace.connectedComponentMk A).supp =
-      { B : G.connectedSubset | B.1.toSet ⊆ C.supp } := by
+      { B : G.connectedSubset | B.val.toSet ⊆ C.supp } := by
   ext B
   simp only [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq, Set.mem_ofPred_eq]
   constructor
   · intro hreach x hx
-    obtain ⟨a, ha⟩ := A.1.exists_mem
-    have hx' : x ∈ B.1 := NonemptyFinset.mem_toSet.mp hx
+    obtain ⟨a, ha⟩ := A.val.exists_mem
+    have hx' : x ∈ B.val := NonemptyFinset.mem_toSet.mp hx
     have hxa : G.Reachable x a := reachable_of_reachable_connectedHyperspace hreach hx' ha
     have haC : G.connectedComponentMk a = C :=
       (ConnectedComponent.mem_supp_iff C a).mp (hA (NonemptyFinset.mem_toSet.mpr ha))
@@ -378,7 +383,7 @@ theorem connected_connectedHyperspace_iff (G : SimpleGraph V) :
   constructor
   · intro hK
     obtain ⟨A⟩ := hK.nonempty
-    obtain ⟨x, _⟩ := A.1.exists_mem
+    obtain ⟨x, _⟩ := A.val.exists_mem
     exact
       { preconnected := (preconnected_connectedHyperspace_iff G).mp hK.preconnected
         nonempty := ⟨x⟩ }
@@ -402,9 +407,9 @@ then removing `{ B : G.connectedSubset | (B.1.toSet ∩ Y).Nonempty }` disconnec
 theorem not_preconnected_connectedHyperspace_sdiff_of_not_preconnected_sdiff
     {G : SimpleGraph V} {Y : Set V} (hY : ¬ (G.induce Yᶜ).Preconnected) :
     ¬ (G.connectedHyperspace.induce
-        { B : G.connectedSubset | (B.1.toSet ∩ Y).Nonempty }ᶜ).Preconnected := by
-  let 𝒴 : Set G.connectedSubset := { B | (B.1.toSet ∩ Y).Nonempty }
-  have hU : (⋃ A ∈ 𝒴ᶜ, A.1.toSet) = Yᶜ := by
+        { B : G.connectedSubset | (B.val.toSet ∩ Y).Nonempty }ᶜ).Preconnected := by
+  let 𝒴 : Set G.connectedSubset := { B | (B.val.toSet ∩ Y).Nonempty }
+  have hU : (⋃ A ∈ 𝒴ᶜ, A.val.toSet) = Yᶜ := by
     ext x
     simp only [Set.mem_iUnion, Set.mem_compl_iff, Set.mem_ofPred_eq, 𝒴]
     constructor
@@ -428,7 +433,7 @@ theorem connectedHyperspace_pathGraph_three_witness :
       ¬ ((pathGraph 3).induce ({1} : Set (Fin 3))ᶜ).Preconnected ∧
       ¬ ((pathGraph 3).connectedHyperspace.induce
           { B : (pathGraph 3).connectedSubset |
-            (B.1.toSet ∩ ({1} : Set (Fin 3))).Nonempty }ᶜ).Preconnected := by
+            (B.val.toSet ∩ ({1} : Set (Fin 3))).Nonempty }ᶜ).Preconnected := by
   have hconn : (pathGraph 3).connectedHyperspace.Connected :=
     (connected_connectedHyperspace_iff (pathGraph 3)).mpr (connected_pathGraph_add_one 2)
   have hdisc : ¬ ((pathGraph 3).induce ({1} : Set (Fin 3))ᶜ).Preconnected := by

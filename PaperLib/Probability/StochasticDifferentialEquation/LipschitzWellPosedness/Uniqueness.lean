@@ -22,7 +22,7 @@ SDEs on `EuclideanSpace ℝ ι`:
    reusable stopped/unstopped integral Grönwall estimate for Itô integral inequalities on `[0, T]`,
    shared with `MomentBounds` and `Picard`.
 3. **Pathwise uniqueness without a priori moment bounds**:
-   stopping at combined exit times from closed balls `closedBall 0 ((R : ℝ) + 1)` and applying
+   stopping at combined exit times from closed balls `closedBall 0 ((R: ℝ) + 1)` and applying
    the Doob `L²` inequality plus integral Grönwall
    (`PaperLib.ProbabilityTheory.le_mul_exp_of_integrable_integral_gronwall`)
    yields `pathwise_unique_on_of_localLipschitz` and global `pathwise_unique_of_localLipschitz`
@@ -42,9 +42,14 @@ SDEs on `EuclideanSpace ℝ ι`:
 
 ## Source correspondence
 
-* Companion TeX (`\label{sec:sde-lwp-uniqueness}`, `\label{lem:sde-lwp-elementary}`,
-  `\label{lem:sde-lwp-doob-l2}`, `\label{prop:sde-lwp-gronwall-engine}`,
-  `\label{thm:sde-lwp-pathwise-uniqueness}`.
+* Companion TeX (
+
+.
+
+## References
+
+* A. Leroy, B. Leimkuhler, J. Latz, D. J. Higham, *Adaptive Stepsize Algorithms for Langevin
+  Dynamics*, arXiv:2403.11993 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,15 +251,15 @@ theorem integral_sq_sSup_norm_indepMultiIto_le
         fun _ h ↦ ⟨bot_le, h⟩).image_of_continuousOn
         (continuous_norm.comp hω).continuousOn |>.bddAbove
     have hbdd_q : BddAbove (Set.range fun n : ℕ ↦ ‖V (q n) ω‖) :=
-      hbdd.mono (by rintro _ ⟨n, rfl⟩; exact Set.mem_image_of_mem _ (q n).2)
+      hbdd.mono (by rintro _ ⟨n, rfl⟩; exact Set.mem_image_of_mem _ (q n).property)
     symm
     refine le_antisymm (csSup_le ((Set.nonempty_Iic (a := T)).image _) ?_)
-      (ciSup_le fun n ↦ le_csSup hbdd (Set.mem_image_of_mem _ (q n).2))
+      (ciSup_le fun n ↦ le_csSup hbdd (Set.mem_image_of_mem _ (q n).property))
     rintro _ ⟨t, ht, rfl⟩
     obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp (hq_dense ⟨t, ht⟩)
     have hlim : Tendsto (fun k ↦ ‖V (u k) ω‖) atTop (𝓝 ‖V t ω‖) :=
       ((continuous_norm.comp hω).tendsto t).comp
-        ((continuous_subtype_val.tendsto ⟨t, ht⟩).comp hu_lim)
+        ((continuous_subtypeVal.tendsto ⟨t, ht⟩).comp hu_lim)
     refine le_of_tendsto hlim (Eventually.of_forall fun k ↦ ?_)
     obtain ⟨n, hn⟩ := hu_mem k
     exact hn ▸ le_ciSup hbdd_q n
@@ -567,7 +572,7 @@ theorem integral_sq_sSup_le_of_ito_bound
             IntegrableOn (fun s : ℝ ↦ (H i j s.toNNReal ω) ^ 2) (Set.Icc (0 : ℝ) u) := by
           filter_upwards [(hH i j).locallyBrownianIntegrable.ae_memLp] with ω hω
           have hm := (hω u).integrable_sq
-          rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
+          rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
           have hmem_Iic : IntegrableOn (fun s : ℝ≥0 ↦ (H i j s ω) ^ 2) (Set.Iic u) nnvolume := by
             refine MeasureTheory.IntegrableOn.congr_set_ae hm (MeasureTheory.ae_eq_set.mpr ⟨?_, ?_⟩)
             · have hsub : Set.Iic u \ Set.Ioc (0 : ℝ≥0) u ⊆ ({0} : Set ℝ≥0) := by
@@ -676,10 +681,11 @@ theorem integral_sq_sSup_le_of_ito_bound
 /-- Pointwise bound on a continuous nonnegative process prior to hitting `(Metric.ball 0 r)ᶜ`. -/
 theorem hittingAfter_ball_norm_le {Ω : Type*} {Z : ℝ≥0 → Ω → ℝ} {ω : Ω} {r : ℝ}
     (hZ_cont : Continuous (fun t ↦ Z t ω)) (hZ_nn : ∀ t, 0 ≤ Z t ω)
-    {u : ℝ≥0} (hu : (u : WithTop ℝ≥0) ≤ hittingAfter Z (Metric.ball (0 : ℝ) r)ᶜ 0 ω)
-    (hpos : (0 : WithTop ℝ≥0) < hittingAfter Z (Metric.ball (0 : ℝ) r)ᶜ 0 ω) :
+    {u : ℝ≥0} (hu : (u : WithTop ℝ≥0) ≤ Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) r)ᶜ 0)
+    (hpos : (0 : WithTop ℝ≥0) < Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) r)ᶜ 0) :
     Z u ω ≤ r := by
-  have hlt_le (v : ℝ≥0) (hv : (v : WithTop ℝ≥0) < hittingAfter Z (Metric.ball (0 : ℝ) r)ᶜ 0 ω) :
+  have hlt_le (v : ℝ≥0)
+      (hv : (v : WithTop ℝ≥0) < Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) r)ᶜ 0) :
       Z v ω < r := by
     by_contra hge
     push Not at hge
@@ -687,7 +693,7 @@ theorem hittingAfter_ball_norm_le {Ω : Type*} {Z : ℝ≥0 → Ω → ℝ} {ω 
       simp only [Set.mem_compl_iff, Metric.mem_ball, dist_zero_right,
         Real.norm_of_nonneg (hZ_nn v), not_lt]
       exact hge
-    exact hv.not_ge (hittingAfter_le_of_mem bot_le hmem)
+    exact hv.not_ge (Function.hittingAfter_le_of_mem bot_le hmem)
   rcases hu.eq_or_lt with heq | hlt
   · have hu_pos : 0 < u := by rw [← WithTop.coe_lt_coe, heq]; exact hpos
     let seq : ℕ → ℝ≥0 := fun k ↦ u * ((k : ℝ≥0) / ((k : ℝ≥0) + 1))
@@ -809,7 +815,8 @@ private lemma stopped_diff_gronwall_zero
     ∀ᵐ ω ∂P, ∀ t ≤ T,
       let Y₁ : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω' ↦ X₁ (min s T) ω'
       let Y₂ : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω' ↦ X₂ (min s T) ω'
-      let τ := hittingAfter (fun s ω' ↦ max ‖Y₁ s ω'‖ ‖Y₂ s ω'‖) (Metric.ball (0 : ℝ) r)ᶜ 0
+      let τ := fun ω' ↦
+        Function.hittingAfter (fun s ↦ max ‖Y₁ s ω'‖ ‖Y₂ s ω'‖) (Metric.ball (0 : ℝ) r)ᶜ 0
       stoppedProcess Y₁ τ t ω = stoppedProcess Y₂ τ t ω := by
   have := hB.isProbabilityMeasure
   let 𝒢 := ℱ.ambientNullAugmentation P
@@ -817,7 +824,7 @@ private lemma stopped_diff_gronwall_zero
   let Y₁ : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω ↦ X₁ (min s T) ω
   let Y₂ : ℝ≥0 → Ω → EuclideanSpace ℝ ι := fun s ω ↦ X₂ (min s T) ω
   let Z : ℝ≥0 → Ω → ℝ := fun s ω ↦ max ‖Y₁ s ω‖ ‖Y₂ s ω‖
-  let τ : Ω → WithTop ℝ≥0 := hittingAfter Z (Metric.ball (0 : ℝ) r)ᶜ 0
+  let τ : Ω → WithTop ℝ≥0 := fun ω ↦ Function.hittingAfter (Z · ω) (Metric.ball (0 : ℝ) r)ᶜ 0
   have hY₁_ad : StronglyAdapted 𝒢 Y₁ := fun t ↦
     (hX₁.stronglyMeasurable (min_le_right t T)).mono (𝒢.mono (min_le_left t T))
   have hY₂_ad : StronglyAdapted 𝒢 Y₂ := fun t ↦
@@ -930,7 +937,7 @@ private lemma stopped_diff_gronwall_zero
       ((hH₁_loc i j).ite_le hτ).isStronglyPredictable.sub
         ((hH₂_loc i j).ite_le hτ).isStronglyPredictable
     refine ⟨hpred, fun R ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
     have : IsFiniteMeasure (nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R)) := ⟨by simp⟩
     have hconst : MemLp (fun _ : ℝ≥0 × Ω ↦ L * (2 * r)) 2
         ((nnvolume.restrict (Set.Ioc (0 : ℝ≥0) R)).prod P) := memLp_const _
@@ -1138,8 +1145,10 @@ theorem pathwise_unique_on_of_localLipschitz
   have hZ_cont (ω : Ω) : Continuous (fun t ↦ Z t ω) :=
     (continuous_norm.comp (hY₁_cont ω)).max (continuous_norm.comp (hY₂_cont ω))
   have hstop_R (R : ℕ) : ∀ᵐ ω ∂P, ∀ t ≤ T,
-      stoppedProcess Y₁ (hittingAfter Z (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0) t ω =
-        stoppedProcess Y₂ (hittingAfter Z (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0) t ω := by
+      stoppedProcess Y₁
+          (fun ω' ↦ Function.hittingAfter (Z · ω') (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0) t ω =
+        stoppedProcess Y₂
+          (fun ω' ↦ Function.hittingAfter (Z · ω') (Metric.ball (0 : ℝ) ((R : ℝ) + 1))ᶜ 0) t ω := by
     obtain ⟨L, hL, hLip⟩ := h_loc_lip ((R : ℝ) + 1) (by positivity)
     exact stopped_diff_gronwall_zero hB hcB hX₁ hX₂ hξ (by linarith : (1 : ℝ) ≤ (R : ℝ) + 1) hL
       (fun t ht x y hx hy ↦ (hLip t ht x y hx hy).1)
@@ -1147,7 +1156,7 @@ theorem pathwise_unique_on_of_localLipschitz
   filter_upwards [ae_all_iff.mpr hstop_R] with ω hω t ht
   let U : ℕ → Set ℝ := fun R ↦ Metric.ball (0 : ℝ) ((R : ℝ) + 1)
   have hev : ∀ᶠ R in atTop,
-      (T : WithTop ℝ≥0) < hittingAfter Z (U R)ᶜ 0 ω :=
+      (T : WithTop ℝ≥0) < Function.hittingAfter (Z · ω) (U R)ᶜ 0 :=
     (hZ_cont ω).eventually_lt_hittingAfter_compl (fun _ ↦ Metric.isOpen_ball)
       (fun m n hmn x hx ↦ by
         simp only [Metric.mem_ball, dist_zero_right] at hx ⊢
@@ -1158,10 +1167,11 @@ theorem pathwise_unique_on_of_localLipschitz
         exact ⟨N, by simp only [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs]; linarith⟩)
       T
   obtain ⟨R, hR⟩ := hev.exists
-  have ht_lt : (t : WithTop ℝ≥0) ≤ hittingAfter Z (U R)ᶜ 0 ω :=
+  have ht_lt : (t : WithTop ℝ≥0) ≤ Function.hittingAfter (Z · ω) (U R)ᶜ 0 :=
     (WithTop.coe_le_coe.mpr ht).trans hR.le
   have hst := hω R t ht
-  rw [stoppedProcess_eq_of_le ht_lt, stoppedProcess_eq_of_le ht_lt] at hst
+  rw [stoppedProcess_eq_of_le (τ := fun ω' ↦ Function.hittingAfter (Z · ω') (U R)ᶜ 0) ht_lt,
+    stoppedProcess_eq_of_le (τ := fun ω' ↦ Function.hittingAfter (Z · ω') (U R)ᶜ 0) ht_lt] at hst
   simpa [Y₁, Y₂, min_eq_left ht] using hst
 
 /-- **Global pathwise uniqueness under local Lipschitz continuity** (for ALL continuous adapted

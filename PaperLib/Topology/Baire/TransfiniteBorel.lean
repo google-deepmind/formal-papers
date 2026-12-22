@@ -42,7 +42,7 @@ connects `TopologicalSpace.IsBorelSigma` / `TopologicalSpace.IsBorelPi` (from
 
 - `TopologicalSpace.IsBorelDelta`, `TopologicalSpace.isBorelDelta_def`,
   `TopologicalSpace.isBorelDelta_iff`, `TopologicalSpace.isBorelDelta_one_iff`,
-  `IsClopen.isBorelDelta`.
+  `TopologicalSpace.measurableSet_iff_exists_lt_omega_one_isBorelPi`, `IsClopen.isBorelDelta`.
 - `TopologicalSpace.isBorelSigma_two_iff`, `TopologicalSpace.isBorelPi_two_iff`,
   `IsGδ.isBorelPi_two`, `TopologicalSpace.isBorelSigma_two_iff_exists_isClosed`,
   `TopologicalSpace.isBorelPi_two_iff_isGδ`.
@@ -64,6 +64,11 @@ connects `TopologicalSpace.IsBorelSigma` / `TopologicalSpace.IsBorelPi` (from
   `TopologicalSpace.baireAmbiguousSet_iff_isBorelDelta_succ`,
   `TopologicalSpace.exists_isBorelDelta_separating`,
   `TopologicalSpace.BaireZeroSet.of_perfectlyNormal_subtype`.
+
+## References
+
+* Waldemar Sieg, *An approximation form of the Kuratowski Extension Theorem for Baire-alpha
+  functions final version*, arXiv:2307.05783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,6 +157,15 @@ theorem IsBorelDelta.preimage {α : Ordinal.{0}} {s : Set Y} (hs : IsBorelDelta 
 theorem IsBorelDelta.measurableSet [MeasurableSpace X] [OpensMeasurableSpace X]
     {α : Ordinal.{0}} {s : Set X} (hs : IsBorelDelta α s) : MeasurableSet s :=
   hs.isBorelSigma.measurableSet
+
+/-- **Dual Borel $\sigma$-algebra exhaustiveness**: in a `BorelSpace X`, the Borel measurable
+subsets are precisely the sets belonging to $\boldsymbol{\Pi}^0_\alpha$ at some countable ordinal
+level $1 \le \alpha < \omega_1$. -/
+theorem measurableSet_iff_exists_lt_omega_one_isBorelPi [MeasurableSpace X] [BorelSpace X]
+    {C : Set X} :
+    MeasurableSet C ↔ ∃ α : Ordinal.{0}, 1 ≤ α ∧ α < Ordinal.omega 1 ∧ IsBorelPi α C := by
+  rw [← MeasurableSet.compl_iff, measurableSet_iff_exists_lt_omega_one_isBorelSigma]
+  rfl
 
 /-- Every `IsBorelSigma β` set (`1 ≤ β < α`) belongs to `IsBorelDelta α`. -/
 theorem IsBorelSigma.isBorelDelta_of_lt {β α : Ordinal.{0}} (hβ : 1 ≤ β) (hβα : β < α)
@@ -477,7 +491,7 @@ theorem exists_subtype_isBorelDelta_one_not_preimage :
       simp only [s, p0, mem_singleton_iff, Subtype.mk.injEq, mem_preimage, mem_Iio]
       rcases hx with rfl | rfl <;> norm_num
     rw [heq]
-    exact isOpen_Iio.preimage continuous_subtype_val
+    exact isOpen_Iio.preimage continuous_subtypeVal
   refine ⟨A, s, isBorelDelta_one_iff.mpr ⟨hsClosed, hsOpen⟩, ?_⟩
   rintro ⟨B, hB, hsEq⟩
   rcases isClopen_iff.mp (isBorelDelta_one_iff.mp hB) with rfl | rfl

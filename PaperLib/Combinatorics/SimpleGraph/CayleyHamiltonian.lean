@@ -76,6 +76,11 @@ connectivity, and Hamiltonicity theorems for Cayley graphs `SimpleGraph.mulCayle
   `SimpleGraph.not_isHamiltonian_addCayley_zmod_two`,
   `SimpleGraph.not_connected_addCayley_zmod_four_two`,
   `SimpleGraph.not_isHamiltonian_addCayley_zmod_four_two`.
+
+## References
+
+* Dung Nguyen, Tung T. Nguyen, *On gcd-graphs over matrix rings*, arXiv:2606.00836 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -580,15 +585,15 @@ private lemma colMap_pos {k q r : ℕ} (hk : 3 ≤ k) (hr : r < k - 1) : 0 < col
 
 private def tourGrid (m k : ℕ) (hk : 3 ≤ k) (i : Fin (m * k)) :
     Fin m × Fin k :=
-  if hi : i.1 < m then
-    (⟨m - 1 - rowMap m i.1, by have := rowMap_lt hi; omega⟩, ⟨0, by omega⟩)
+  if hi : i.val < m then
+    (⟨m - 1 - rowMap m i.val, by have := rowMap_lt hi; omega⟩, ⟨0, by omega⟩)
   else
-    let p := i.1 - m
+    let p := i.val - m
     let q := p / (k - 1)
     let r := p % (k - 1)
     have hkp : 0 < k - 1 := by omega
     have hp : p < m * (k - 1) := by
-      have hi2 : i.1 < m * k := i.2
+      have hi2 : i.val < m * k := i.isLt
       have hmul : m * k = m * (k - 1) + m := by
         rw [Nat.mul_sub_left_distrib, mul_one,
           Nat.sub_add_cancel (Nat.le_mul_of_pos_right m (by omega))]
@@ -602,8 +607,8 @@ private lemma tourGrid_injective (m k : ℕ) (hk : 3 ≤ k) :
   intro i₁ i₂ heq
   dsimp only [tourGrid] at heq
   split_ifs at heq with h₁ h₂
-  · have hrow : m - 1 - rowMap m i₁.1 = m - 1 - rowMap m i₂.1 :=
-      congrArg (fun p ↦ p.1.1) heq
+  · have hrow : m - 1 - rowMap m i₁.val = m - 1 - rowMap m i₂.val :=
+      congrArg (fun p ↦ p.1.val) heq
     have hr₁ := rowMap_lt h₁
     have hr₂ := rowMap_lt h₂
     dsimp only [rowMap] at hrow
@@ -611,51 +616,51 @@ private lemma tourGrid_injective (m k : ℕ) (hk : 3 ≤ k) :
     split_ifs at hrow <;> omega
   · exfalso
     have hkp : 0 < k - 1 := by omega
-    have hr₂ : (i₂.1 - m) % (k - 1) < k - 1 := Nat.mod_lt _ hkp
-    have hcol : 0 = colMap k ((i₂.1 - m) / (k - 1)) ((i₂.1 - m) % (k - 1)) :=
-      congrArg (fun p ↦ p.2.1) heq
-    have hpos := colMap_pos hk (q := (i₂.1 - m) / (k - 1)) hr₂
+    have hr₂ : (i₂.val - m) % (k - 1) < k - 1 := Nat.mod_lt _ hkp
+    have hcol : 0 = colMap k ((i₂.val - m) / (k - 1)) ((i₂.val - m) % (k - 1)) :=
+      congrArg (fun p ↦ p.2.val) heq
+    have hpos := colMap_pos hk (q := (i₂.val - m) / (k - 1)) hr₂
     omega
   · exfalso
     have hkp : 0 < k - 1 := by omega
-    have hr₁ : (i₁.1 - m) % (k - 1) < k - 1 := Nat.mod_lt _ hkp
-    have hcol : colMap k ((i₁.1 - m) / (k - 1)) ((i₁.1 - m) % (k - 1)) = 0 :=
-      congrArg (fun p ↦ p.2.1) heq
-    have hpos := colMap_pos hk (q := (i₁.1 - m) / (k - 1)) hr₁
+    have hr₁ : (i₁.val - m) % (k - 1) < k - 1 := Nat.mod_lt _ hkp
+    have hcol : colMap k ((i₁.val - m) / (k - 1)) ((i₁.val - m) % (k - 1)) = 0 :=
+      congrArg (fun p ↦ p.2.val) heq
+    have hpos := colMap_pos hk (q := (i₁.val - m) / (k - 1)) hr₁
     omega
-  · have hrow : rowMap m ((i₁.1 - m) / (k - 1)) = rowMap m ((i₂.1 - m) / (k - 1)) :=
-      congrArg (fun p ↦ p.1.1) heq
-    have hcol : colMap k ((i₁.1 - m) / (k - 1)) ((i₁.1 - m) % (k - 1)) =
-        colMap k ((i₂.1 - m) / (k - 1)) ((i₂.1 - m) % (k - 1)) :=
-      congrArg (fun p ↦ p.2.1) heq
+  · have hrow : rowMap m ((i₁.val - m) / (k - 1)) = rowMap m ((i₂.val - m) / (k - 1)) :=
+      congrArg (fun p ↦ p.1.val) heq
+    have hcol : colMap k ((i₁.val - m) / (k - 1)) ((i₁.val - m) % (k - 1)) =
+        colMap k ((i₂.val - m) / (k - 1)) ((i₂.val - m) % (k - 1)) :=
+      congrArg (fun p ↦ p.2.val) heq
     have hkp : 0 < k - 1 := by omega
     have hmul : m * k = m * (k - 1) + m := by
       rw [Nat.mul_sub_left_distrib, mul_one,
         Nat.sub_add_cancel (Nat.le_mul_of_pos_right m (by omega))]
-    have hp₁ : i₁.1 - m < (k - 1) * m := by
-      have hi1 := i₁.2
+    have hp₁ : i₁.val - m < (k - 1) * m := by
+      have hi1 := i₁.isLt
       have hmc : m * (k - 1) = (k - 1) * m := Nat.mul_comm m (k - 1)
       omega
-    have hp₂ : i₂.1 - m < (k - 1) * m := by
-      have hi2 := i₂.2
+    have hp₂ : i₂.val - m < (k - 1) * m := by
+      have hi2 := i₂.isLt
       have hmc : m * (k - 1) = (k - 1) * m := Nat.mul_comm m (k - 1)
       omega
-    have hq₁ : (i₁.1 - m) / (k - 1) < m := Nat.div_lt_of_lt_mul hp₁
-    have hq₂ : (i₂.1 - m) / (k - 1) < m := Nat.div_lt_of_lt_mul hp₂
-    have hqeq : (i₁.1 - m) / (k - 1) = (i₂.1 - m) / (k - 1) := by
+    have hq₁ : (i₁.val - m) / (k - 1) < m := Nat.div_lt_of_lt_mul hp₁
+    have hq₂ : (i₂.val - m) / (k - 1) < m := Nat.div_lt_of_lt_mul hp₂
+    have hqeq : (i₁.val - m) / (k - 1) = (i₂.val - m) / (k - 1) := by
       dsimp only [rowMap] at hrow
       split_ifs at hrow <;> omega
     rw [hqeq] at hcol
-    have hr₁ : (i₁.1 - m) % (k - 1) < k - 1 := Nat.mod_lt _ hkp
-    have hr₂ : (i₂.1 - m) % (k - 1) < k - 1 := Nat.mod_lt _ hkp
-    have hreq : (i₁.1 - m) % (k - 1) = (i₂.1 - m) % (k - 1) := by
+    have hr₁ : (i₁.val - m) % (k - 1) < k - 1 := Nat.mod_lt _ hkp
+    have hr₂ : (i₂.val - m) % (k - 1) < k - 1 := Nat.mod_lt _ hkp
+    have hreq : (i₁.val - m) % (k - 1) = (i₂.val - m) % (k - 1) := by
       dsimp only [colMap] at hcol
       split_ifs at hcol <;> omega
-    have hd₁ : i₁.1 - m = (k - 1) * ((i₁.1 - m) / (k - 1)) + (i₁.1 - m) % (k - 1) :=
+    have hd₁ : i₁.val - m = (k - 1) * ((i₁.val - m) / (k - 1)) + (i₁.val - m) % (k - 1) :=
       (Nat.div_add_mod _ _).symm
-    have hd₂ : i₂.1 - m = (k - 1) * ((i₂.1 - m) / (k - 1)) + (i₂.1 - m) % (k - 1) :=
+    have hd₂ : i₂.val - m = (k - 1) * ((i₂.val - m) / (k - 1)) + (i₂.val - m) % (k - 1) :=
       (Nat.div_add_mod _ _).symm
-    have hsub : i₁.1 - m = i₂.1 - m := by
+    have hsub : i₁.val - m = i₂.val - m := by
       rw [hd₁, hd₂, hqeq, hreq]
     apply Fin.ext
     omega
@@ -667,8 +672,8 @@ private noncomputable def tourGridEquiv (m k : ℕ) (hk : 3 ≤ k) :
       ⟨tourGrid_injective m k hk, by simp⟩)
 
 private def GridAdj {m k : ℕ} (a b : Fin m × Fin k) : Prop :=
-  ((a.1.1 + 1 = b.1.1 ∨ b.1.1 + 1 = a.1.1) ∧ a.2 = b.2) ∨
-    (a.1 = b.1 ∧ ((a.2.1 + 1) % k = b.2.1 ∨ (b.2.1 + 1) % k = a.2.1))
+  ((a.1.val + 1 = b.1.val ∨ b.1.val + 1 = a.1.val) ∧ a.2 = b.2) ∨
+    (a.1 = b.1 ∧ ((a.2.val + 1) % k = b.2.val ∨ (b.2.val + 1) % k = a.2.val))
 
 private lemma div_mod_succ_lt {p d : ℕ} (hr : p % d + 1 < d) :
     (p + 1) / d = p / d ∧ (p + 1) % d = p % d + 1 := by
@@ -693,22 +698,23 @@ private lemma div_mod_succ_eq {p d : ℕ} (hd : 0 < d) (hr : p % d + 1 = d) :
   · conv_lhs => rw [h1]
     simp
 
-private lemma tourGrid_lt {m k : ℕ} (hk : 3 ≤ k) {i : Fin (m * k)} (hi : i.1 < m) :
-    (tourGrid m k hk i).1.1 = m - 1 - rowMap m i.1 ∧ (tourGrid m k hk i).2.1 = 0 := by
+private lemma tourGrid_lt {m k : ℕ} (hk : 3 ≤ k) {i : Fin (m * k)} (hi : i.val < m) :
+    (tourGrid m k hk i).1.val = m - 1 - rowMap m i.val ∧ (tourGrid m k hk i).2.val = 0 := by
   simp [tourGrid, hi]
 
-private lemma tourGrid_ge {m k : ℕ} (hk : 3 ≤ k) {i : Fin (m * k)} (hi : ¬ i.1 < m) :
-    (tourGrid m k hk i).1.1 = rowMap m ((i.1 - m) / (k - 1)) ∧
-      (tourGrid m k hk i).2.1 = colMap k ((i.1 - m) / (k - 1)) ((i.1 - m) % (k - 1)) := by
+private lemma tourGrid_ge {m k : ℕ} (hk : 3 ≤ k) {i : Fin (m * k)} (hi : ¬ i.val < m) :
+    (tourGrid m k hk i).1.val = rowMap m ((i.val - m) / (k - 1)) ∧
+      (tourGrid m k hk i).2.val = colMap k ((i.val - m) / (k - 1)) ((i.val - m) % (k - 1)) := by
   simp [tourGrid, hi]
 
 private lemma gridAdj_of_row {m k : ℕ} {a b : Fin m × Fin k}
-    (hrow : a.1.1 + 1 = b.1.1 ∨ b.1.1 + 1 = a.1.1) (hcol : a.2.1 = b.2.1) : GridAdj a b :=
+    (hrow : a.1.val + 1 = b.1.val ∨
+      b.1.val + 1 = a.1.val) (hcol : a.2.val = b.2.val) : GridAdj a b :=
   Or.inl ⟨hrow, Fin.ext hcol⟩
 
 private lemma gridAdj_of_col {m k : ℕ} {a b : Fin m × Fin k}
-    (hrow : a.1.1 = b.1.1)
-    (hcol : (a.2.1 + 1) % k = b.2.1 ∨ (b.2.1 + 1) % k = a.2.1) : GridAdj a b :=
+    (hrow : a.1.val = b.1.val)
+    (hcol : (a.2.val + 1) % k = b.2.val ∨ (b.2.val + 1) % k = a.2.val) : GridAdj a b :=
   Or.inr ⟨Fin.ext hrow, hcol⟩
 
 private lemma tourGrid_step (m k : ℕ) (hm : 2 ≤ m) (hk : 3 ≤ k) (i : Fin (m * k)) :
@@ -718,16 +724,16 @@ private lemma tourGrid_step (m k : ℕ) (hm : 2 ≤ m) (hk : 3 ≤ k) (i : Fin (
   have h1lt : 1 < m * k := by omega
   have hk1lt : 1 < k := by omega
   let oneFin : Fin (m * k) := ⟨1, h1lt⟩
-  have hsucc : (i + oneFin).1 = (i.1 + 1) % (m * k) := rfl
-  by_cases hi_last : i.1 + 1 = m * k
+  have hsucc : (i + oneFin).val = (i.val + 1) % (m * k) := rfl
+  by_cases hi_last : i.val + 1 = m * k
   · have h2m : 2 * m ≤ m * k := by
       rw [mul_comm 2 m]
       exact Nat.mul_le_mul_left m (show 2 ≤ k by omega)
-    have hi_m : ¬ i.1 < m := by omega
-    have h0_val : (i + oneFin).1 = 0 := by rw [hsucc, hi_last, Nat.mod_self]
-    have h0_m : (i + oneFin).1 < m := by rw [h0_val]; omega
+    have hi_m : ¬ i.val < m := by omega
+    have h0_val : (i + oneFin).val = 0 := by rw [hsucc, hi_last, Nat.mod_self]
+    have h0_m : (i + oneFin).val < m := by rw [h0_val]; omega
     have hkp : 0 < k - 1 := by omega
-    have hp_eq : i.1 - m = (k - 1) * (m - 1) + (k - 2) := by
+    have hp_eq : i.val - m = (k - 1) * (m - 1) + (k - 2) := by
       have hmul : m * k = (k - 1) * (m - 1) + m + (k - 1) := by
         calc
           m * k = m * (k - 1 + 1) := by congr 1; omega
@@ -737,9 +743,9 @@ private lemma tourGrid_step (m k : ℕ) (hm : 2 ≤ m) (hk : 3 ≤ k) (i : Fin (
           _ = (k - 1) * (m - 1) + (k - 1) + m := by rw [Nat.mul_add, mul_one]
           _ = (k - 1) * (m - 1) + m + (k - 1) := by omega
       omega
-    have hq_eq : (i.1 - m) / (k - 1) = m - 1 := by
+    have hq_eq : (i.val - m) / (k - 1) = m - 1 := by
       rw [hp_eq, Nat.mul_add_div hkp, Nat.div_eq_of_lt (by omega : k - 2 < k - 1), add_zero]
-    have hr_eq : (i.1 - m) % (k - 1) = k - 2 := by
+    have hr_eq : (i.val - m) % (k - 1) = k - 2 := by
       rw [hp_eq, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega : k - 2 < k - 1)]
     obtain ⟨hr1, hc1⟩ := tourGrid_ge hk hi_m
     obtain ⟨hr2, hc2⟩ := tourGrid_lt hk h0_m
@@ -763,11 +769,11 @@ private lemma tourGrid_step (m k : ℕ) (hm : 2 ≤ m) (hk : 3 ≤ k) (i : Fin (
           simp [hev]
         left
         simp [colMap, hev1, show 1 + (k - 2) + 1 = k by omega]
-  · have hval : (i + oneFin).1 = i.1 + 1 := by
+  · have hval : (i + oneFin).val = i.val + 1 := by
       rw [hsucc, Nat.mod_eq_of_lt (by omega)]
-    by_cases h1 : i.1 + 1 < m
-    · have hi_m : i.1 < m := by omega
-      have hsucc_m : (i + oneFin).1 < m := by rw [hval]; exact h1
+    by_cases h1 : i.val + 1 < m
+    · have hi_m : i.val < m := by omega
+      have hsucc_m : (i + oneFin).val < m := by rw [hval]; exact h1
       obtain ⟨hr1, hc1⟩ := tourGrid_lt hk hi_m
       obtain ⟨hr2, hc2⟩ := tourGrid_lt hk hsucc_m
       rw [hval] at hr2
@@ -775,9 +781,9 @@ private lemma tourGrid_step (m k : ℕ) (hm : 2 ≤ m) (hk : 3 ≤ k) (i : Fin (
       rw [hr1, hr2]
       dsimp only [rowMap]
       split_ifs <;> omega
-    · by_cases h2 : i.1 + 1 = m
-      · have hi_m : i.1 < m := by omega
-        have hsucc_m : ¬ (i + oneFin).1 < m := by rw [hval, h2]; omega
+    · by_cases h2 : i.val + 1 = m
+      · have hi_m : i.val < m := by omega
+        have hsucc_m : ¬ (i + oneFin).val < m := by rw [hval, h2]; omega
         obtain ⟨hr1, hc1⟩ := tourGrid_lt hk hi_m
         obtain ⟨hr2, hc2⟩ := tourGrid_ge hk hsucc_m
         rw [hval, h2, Nat.sub_self, Nat.zero_div] at hr2 hc2
@@ -789,33 +795,33 @@ private lemma tourGrid_step (m k : ℕ) (hm : 2 ≤ m) (hk : 3 ≤ k) (i : Fin (
         · left
           rw [hc1, hc2]
           simp [colMap, Nat.mod_eq_of_lt hk1lt]
-      · have hi_m : ¬ i.1 < m := by omega
-        have hsucc_m : ¬ (i + oneFin).1 < m := by rw [hval]; omega
+      · have hi_m : ¬ i.val < m := by omega
+        have hsucc_m : ¬ (i + oneFin).val < m := by rw [hval]; omega
         have hkp : 0 < k - 1 := by omega
-        have hp_succ : (i + oneFin).1 - m = (i.1 - m) + 1 := by rw [hval]; omega
+        have hp_succ : (i + oneFin).val - m = (i.val - m) + 1 := by rw [hval]; omega
         obtain ⟨hr1, hc1⟩ := tourGrid_ge hk hi_m
         obtain ⟨hr2, hc2⟩ := tourGrid_ge hk hsucc_m
         rw [hp_succ] at hr2 hc2
-        by_cases hmod : (i.1 - m) % (k - 1) + 1 < k - 1
+        by_cases hmod : (i.val - m) % (k - 1) + 1 < k - 1
         · obtain ⟨hq_eq, hr_eq⟩ := div_mod_succ_lt hmod
           rw [hq_eq] at hr2 hc2
           rw [hr_eq] at hc2
           refine gridAdj_of_col (hr1.trans hr2.symm) ?_
           rw [hc1, hc2]
           dsimp only [colMap]
-          by_cases hevq : Even ((i.1 - m) / (k - 1))
+          by_cases hevq : Even ((i.val - m) / (k - 1))
           · left
             simp only [hevq, ↓reduceIte]
-            have hlt : 1 + (i.1 - m) % (k - 1) + 1 < k := by omega
+            have hlt : 1 + (i.val - m) % (k - 1) + 1 < k := by omega
             rw [Nat.mod_eq_of_lt hlt]
             omega
           · right
             simp only [hevq, ↓reduceIte]
-            have hlt : k - 1 - ((i.1 - m) % (k - 1) + 1) + 1 < k := by omega
+            have hlt : k - 1 - ((i.val - m) % (k - 1) + 1) + 1 < k := by omega
             rw [Nat.mod_eq_of_lt hlt]
             omega
-        · have hr_eq_d : (i.1 - m) % (k - 1) + 1 = k - 1 := by
-            have := Nat.mod_lt (i.1 - m) hkp
+        · have hr_eq_d : (i.val - m) % (k - 1) + 1 = k - 1 := by
+            have := Nat.mod_lt (i.val - m) hkp
             omega
           obtain ⟨hq_eq, hr_eq⟩ := div_mod_succ_eq hkp hr_eq_d
           rw [hq_eq] at hr2 hc2
@@ -823,14 +829,14 @@ private lemma tourGrid_step (m k : ℕ) (hm : 2 ≤ m) (hk : 3 ≤ k) (i : Fin (
           refine gridAdj_of_row ?_ ?_
           · rw [hr1, hr2]
             dsimp only [rowMap]
-            have hp_lt : (i.1 - m) + 1 < (k - 1) * m := by
-              have hi2 : i.1 + 1 < m * k := by omega
+            have hp_lt : (i.val - m) + 1 < (k - 1) * m := by
+              have hi2 : i.val + 1 < m * k := by omega
               have hmul : m * k = m * (k - 1) + m := by
                 rw [Nat.mul_sub_left_distrib, mul_one,
                   Nat.sub_add_cancel (Nat.le_mul_of_pos_right m (by omega))]
               have hmc : m * (k - 1) = (k - 1) * m := Nat.mul_comm m (k - 1)
               omega
-            have hq1_lt : (i.1 - m) / (k - 1) + 1 < m := by
+            have hq1_lt : (i.val - m) / (k - 1) + 1 < m := by
               rw [← hq_eq]
               exact Nat.div_lt_of_lt_mul hp_lt
             split_ifs <;> omega
@@ -843,7 +849,7 @@ private lemma addCayley_finset_case_one {A : Type*} [AddCommGroup A] [Fintype A]
     {S : Finset A} {N m : ℕ} (hN : 3 ≤ N) (hcardA : Fintype.card A = N) (hmN : m = N)
     {t : A} (htS : t ∈ S) (h0 : (0 : A) ∉ S) {K : AddSubgroup A} [Fintype K]
     (hK1 : Fintype.card K = 1) (φEquiv : Fin m × K ≃ A)
-    (hφ : ∀ p : Fin m × K, φEquiv p = p.1.1 • t + p.2.1) (hmtK : m • t ∈ K) :
+    (hφ : ∀ p : Fin m × K, φEquiv p = p.1.val • t + p.2.val) (hmtK : m • t ∈ K) :
     (addCayley (S : Set A)).IsHamiltonian := by
   have ht0 : t ≠ 0 := fun h ↦ h0 (h ▸ htS)
   have hadj_t : ∀ a : A, (addCayley (S : Set A)).Adj a (a + t) := fun a ↦
@@ -867,28 +873,28 @@ private lemma addCayley_finset_case_one {A : Type*} [AddCommGroup A] [Fintype A]
   change (addCayley (S : Set A)).Adj (φEquiv (r, 0)) (φEquiv (r + 1, 0))
   rw [hφ, hφ]
   simp only [AddSubgroup.coe_zero, add_zero]
-  by_cases hr : r.1 + 1 < m
-  · have hval : (r + 1).1 = r.1 + 1 := by
+  by_cases hr : r.val + 1 < m
+  · have hval : (r + 1).val = r.val + 1 := by
       simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < m), Nat.mod_eq_of_lt hr]
     rw [hval, add_nsmul, one_nsmul]
-    exact hadj_t (r.1 • t)
-  · have hr_eq : r.1 + 1 = m := by omega
-    have hval : (r + 1).1 = 0 := by
+    exact hadj_t (r.val • t)
+  · have hr_eq : r.val + 1 = m := by omega
+    have hval : (r + 1).val = 0 := by
       simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < m), hr_eq]
     rw [hval, zero_nsmul]
-    have hstep : (r.1 • t) + t = 0 := by
+    have hstep : (r.val • t) + t = 0 := by
       calc
-        r.1 • t + t = (r.1 + 1) • t := by rw [add_nsmul, one_nsmul]
+        r.val • t + t = (r.val + 1) • t := by rw [add_nsmul, one_nsmul]
         _ = m • t := by rw [hr_eq]
         _ = 0 := hmt0
-    simpa [hstep] using hadj_t (r.1 • t)
+    simpa [hstep] using hadj_t (r.val • t)
 
 private lemma addCayley_finset_case_two {A : Type*} [AddCommGroup A] [Fintype A] [DecidableEq A]
     {S S' : Finset A} {N m : ℕ} (hN : 3 ≤ N) (hcardA : Fintype.card A = N) (hm2 : 2 ≤ m)
     (hN2 : N = 2 * m) {t : A} (htS : t ∈ S) (h0 : (0 : A) ∉ S) (hS'_sub : S' ⊆ S)
     {K : AddSubgroup A} (hS'_K : ∀ x ∈ S', x ∈ K) (hS'_ne : S'.Nonempty) [Fintype K]
     (hK2 : Fintype.card K = 2) (φEquiv : Fin m × K ≃ A)
-    (hφ : ∀ p : Fin m × K, φEquiv p = p.1.1 • t + p.2.1) :
+    (hφ : ∀ p : Fin m × K, φEquiv p = p.1.val • t + p.2.val) :
     (addCayley (S : Set A)).IsHamiltonian := by
   obtain ⟨u, huS'⟩ := hS'_ne
   have huK : u ∈ K := hS'_K u huS'
@@ -911,17 +917,17 @@ private lemma addCayley_finset_case_two {A : Type*} [AddCommGroup A] [Fintype A]
     Equiv.ofBijective v2 ((Fintype.bijective_iff_injective_and_card v2).mpr
       ⟨hv2_inj, by simp [hK2]⟩)
   let tour2 : Fin (2 * m) → Fin m × Fin 2 := fun i ↦
-    if hi : i.1 < m then (⟨i.1, hi⟩, 0) else (⟨2 * m - 1 - i.1, by omega⟩, 1)
+    if hi : i.val < m then (⟨i.val, hi⟩, 0) else (⟨2 * m - 1 - i.val, by omega⟩, 1)
   have htour2_inj : Function.Injective tour2 := by
     intro i₁ i₂ heq
     dsimp only [tour2] at heq
     split_ifs at heq with h₁ h₂
-    · exact Fin.ext (congrArg (fun p ↦ p.1.1) heq)
+    · exact Fin.ext (congrArg (fun p ↦ p.1.val) heq)
     · have h01 : (0 : Fin 2) = 1 := congrArg Prod.snd heq
       exact absurd h01 (by decide)
     · have h10 : (1 : Fin 2) = 0 := congrArg Prod.snd heq
       exact absurd h10 (by decide)
-    · have hrow : 2 * m - 1 - i₁.1 = 2 * m - 1 - i₂.1 := congrArg (fun p ↦ p.1.1) heq
+    · have hrow : 2 * m - 1 - i₁.val = 2 * m - 1 - i₂.val := congrArg (fun p ↦ p.1.val) heq
       apply Fin.ext
       omega
   let tour2Equiv : Fin (2 * m) ≃ Fin m × Fin 2 :=
@@ -929,52 +935,52 @@ private lemma addCayley_finset_case_two {A : Type*} [AddCommGroup A] [Fintype A]
       ⟨htour2_inj, by simp [mul_comm]⟩)
   let e2 : Fin (2 * m) ≃ A :=
     tour2Equiv.trans ((Equiv.prodCongr (Equiv.refl (Fin m)) v2Equiv).trans φEquiv)
-  have he2_lt : ∀ j : Fin (2 * m), j.1 < m → e2 j = j.1 • t := by
+  have he2_lt : ∀ j : Fin (2 * m), j.val < m → e2 j = j.val • t := by
     intro j hj
-    change φEquiv ((tour2 j).1, v2Equiv (tour2 j).2) = j.1 • t
+    change φEquiv ((tour2 j).1, v2Equiv (tour2 j).2) = j.val • t
     rw [hφ]
     simp [tour2, hj, v2Equiv, v2]
-  have he2_ge : ∀ j : Fin (2 * m), ¬ j.1 < m → e2 j = (2 * m - 1 - j.1) • t + u := by
+  have he2_ge : ∀ j : Fin (2 * m), ¬ j.val < m → e2 j = (2 * m - 1 - j.val) • t + u := by
     intro j hj
-    change φEquiv ((tour2 j).1, v2Equiv (tour2 j).2) = (2 * m - 1 - j.1) • t + u
+    change φEquiv ((tour2 j).1, v2Equiv (tour2 j).2) = (2 * m - 1 - j.val) • t + u
     rw [hφ]
     simp [tour2, hj, v2Equiv, v2]
   have _ : NeZero (2 * m) := ⟨by omega⟩
   refine isHamiltonian_of_fin_equiv (hcardA.trans hN2) (hN2 ▸ hN) e2 ?_
   intro i
   have h1lt : 1 < 2 * m := by omega
-  have hsucc : (i + 1).1 = (i.1 + 1) % (2 * m) := by
+  have hsucc : (i + 1).val = (i.val + 1) % (2 * m) := by
     simp [Fin.val_add, Nat.mod_eq_of_lt h1lt]
-  by_cases hlast : i.1 + 1 = 2 * m
-  · have hi_m : ¬ i.1 < m := by omega
-    have h0_val : (i + 1).1 = 0 := by rw [hsucc, hlast, Nat.mod_self]
-    have h0_m : (i + 1).1 < m := by omega
-    have hi_val : 2 * m - 1 - i.1 = 0 := by omega
+  by_cases hlast : i.val + 1 = 2 * m
+  · have hi_m : ¬ i.val < m := by omega
+    have h0_val : (i + 1).val = 0 := by rw [hsucc, hlast, Nat.mod_self]
+    have h0_m : (i + 1).val < m := by omega
+    have hi_val : 2 * m - 1 - i.val = 0 := by omega
     simp only [he2_ge i hi_m, he2_lt (i + 1) h0_m, h0_val, hi_val, zero_smul, zero_add]
     simpa using (hadj_u 0).symm
-  · have hval : (i + 1).1 = i.1 + 1 := by rw [hsucc, Nat.mod_eq_of_lt (by omega)]
-    by_cases hltm : i.1 + 1 < m
-    · have hi_m : i.1 < m := by omega
-      have hsucc_m : (i + 1).1 < m := by rw [hval]; exact hltm
+  · have hval : (i + 1).val = i.val + 1 := by rw [hsucc, Nat.mod_eq_of_lt (by omega)]
+    by_cases hltm : i.val + 1 < m
+    · have hi_m : i.val < m := by omega
+      have hsucc_m : (i + 1).val < m := by rw [hval]; exact hltm
       rw [he2_lt i hi_m, he2_lt (i + 1) hsucc_m, hval, add_nsmul, one_nsmul]
-      exact hadj_t (i.1 • t)
-    · by_cases heqm : i.1 + 1 = m
-      · have hi_m : i.1 < m := by omega
-        have hsucc_m : ¬ (i + 1).1 < m := by rw [hval, heqm]; omega
-        have hrow : 2 * m - 1 - (i + 1).1 = i.1 := by rw [hval]; omega
+      exact hadj_t (i.val • t)
+    · by_cases heqm : i.val + 1 = m
+      · have hi_m : i.val < m := by omega
+        have hsucc_m : ¬ (i + 1).val < m := by rw [hval, heqm]; omega
+        have hrow : 2 * m - 1 - (i + 1).val = i.val := by rw [hval]; omega
         rw [he2_lt i hi_m, he2_ge (i + 1) hsucc_m, hrow]
-        exact hadj_u (i.1 • t)
-      · have hi_m : ¬ i.1 < m := by omega
-        have hsucc_m : ¬ (i + 1).1 < m := by rw [hval]; omega
-        have hrow : 2 * m - 1 - i.1 = (2 * m - 1 - (i + 1).1) + 1 := by rw [hval]; omega
+        exact hadj_u (i.val • t)
+      · have hi_m : ¬ i.val < m := by omega
+        have hsucc_m : ¬ (i + 1).val < m := by rw [hval]; omega
+        have hrow : 2 * m - 1 - i.val = (2 * m - 1 - (i + 1).val) + 1 := by rw [hval]; omega
         rw [he2_ge i hi_m, he2_ge (i + 1) hsucc_m, hrow, add_nsmul, one_nsmul, add_right_comm _ t u]
-        exact (hadj_t ((2 * m - 1 - (i + 1).1) • t + u)).symm
+        exact (hadj_t ((2 * m - 1 - (i + 1).val) • t + u)).symm
 
 private lemma addCayley_finset_case_ge_three {A : Type*} [AddCommGroup A] [Fintype A]
     [DecidableEq A] {S S' : Finset A} {N m k : ℕ} (hcardA : Fintype.card A = N)
     (hm2 : 2 ≤ m) (hk3 : 3 ≤ k) (hmkN : m * k = N) {t : A} (htS : t ∈ S) (h0 : (0 : A) ∉ S)
     (hS'_sub : S' ⊆ S) {K : AddSubgroup A} [DecidablePred (· ∈ K)]
-    (φEquiv : Fin m × K ≃ A) (hφ : ∀ p : Fin m × K, φEquiv p = p.1.1 • t + p.2.1)
+    (φEquiv : Fin m × K ≃ A) (hφ : ∀ p : Fin m × K, φEquiv p = p.1.val • t + p.2.val)
     (vK : Fin k ≃ K) [NeZero k]
     (hvK_adj : ∀ c : Fin k,
       (addCayley ((S'.subtype (· ∈ K) : Finset K) : Set K)).Adj (vK c) (vK (c + 1))) :
@@ -993,7 +999,7 @@ private lemma addCayley_finset_case_ge_three {A : Type*} [AddCommGroup A] [Finty
   have hone : (⟨1, h1lt⟩ : Fin (m * k)) = 1 := Fin.ext (Nat.mod_eq_of_lt h1lt).symm
   have hstep := hone ▸ tourGrid_step m k hm2 hk3 i
   have he3_eq : ∀ j : Fin (m * k),
-      e3 j = (tourGrid m k hk3 j).1.1 • t + (vK (tourGrid m k hk3 j).2).1 := by
+      e3 j = (tourGrid m k hk3 j).1.val • t + (vK (tourGrid m k hk3 j).2).val := by
     intro j
     change φEquiv ((tourGrid m k hk3 j).1, vK (tourGrid m k hk3 j).2) = _
     exact hφ _
@@ -1007,12 +1013,12 @@ private lemma addCayley_finset_case_ge_three {A : Type*} [AddCommGroup A] [Finty
     have hK_adj_to_A : ∀ {c₁ c₂ : Fin k},
         (addCayley ((S'.subtype (· ∈ K) : Finset K) : Set K)).Adj (vK c₁) (vK c₂) →
         (addCayley (S : Set A)).Adj
-          ((tourGrid m k hk3 (i + 1)).1.1 • t + (vK c₁).1)
-          ((tourGrid m k hk3 (i + 1)).1.1 • t + (vK c₂).1) := by
+          ((tourGrid m k hk3 (i + 1)).1.val • t + (vK c₁).val)
+          ((tourGrid m k hk3 (i + 1)).1.val • t + (vK c₂).val) := by
       intro c₁ c₂ hadjK
       rw [addCayley_adj] at hadjK
-      rw [← addCayleyAddLeftIso_apply (S : Set A) ((tourGrid m k hk3 (i + 1)).1.1 • t),
-        ← addCayleyAddLeftIso_apply (S : Set A) ((tourGrid m k hk3 (i + 1)).1.1 • t),
+      rw [← addCayleyAddLeftIso_apply (S : Set A) ((tourGrid m k hk3 (i + 1)).1.val • t),
+        ← addCayleyAddLeftIso_apply (S : Set A) ((tourGrid m k hk3 (i + 1)).1.val • t),
         (addCayleyAddLeftIso (S : Set A) _).map_rel_iff, addCayley_adj]
       refine ⟨fun h ↦ hadjK.1 (Subtype.ext h), ?_⟩
       rcases hadjK.2 with hmem | hmem
@@ -1079,7 +1085,7 @@ private lemma addCayley_finset_isHamiltonian :
     suffices hHam : (addCayley (S : Set A)).IsHamiltonian from
       hHam.mono (addCayley_mono (Finset.coe_subset.mpr hS_sub))
     have hSne : S.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hSempty
       rw [hSempty, Finset.coe_empty, AddSubgroup.closure_empty] at hgen
       have hcard1 : Fintype.card A ≤ 1 := by
@@ -1127,18 +1133,18 @@ private lemma addCayley_finset_isHamiltonian :
         exact Nat.card_congr AddSubgroup.topEquiv.toEquiv
       exact h1.symm.trans h2
     have hq_fin : IsOfFinAddOrder q := addOrderOf_pos_iff.mp (by omega)
-    let φ : Fin m × K → A := fun p ↦ p.1.1 • t + p.2.1
+    let φ : Fin m × K → A := fun p ↦ p.1.val • t + p.2.val
     have hφ_inj : Function.Injective φ := by
       intro ⟨j₁, x₁⟩ ⟨j₂, x₂⟩ heq
       dsimp only [φ] at heq
       have hmk_eq := congrArg (QuotientAddGroup.mk' K) heq
       simp only [map_add, map_nsmul, QuotientAddGroup.mk'_apply] at hmk_eq
-      have hx₁ : (x₁.1 : A ⧸ K) = 0 := (QuotientAddGroup.eq_zero_iff x₁.1).mpr x₁.2
-      have hx₂ : (x₂.1 : A ⧸ K) = 0 := (QuotientAddGroup.eq_zero_iff x₂.1).mpr x₂.2
+      have hx₁ : (x₁.val : A ⧸ K) = 0 := (QuotientAddGroup.eq_zero_iff x₁.val).mpr x₁.property
+      have hx₂ : (x₂.val : A ⧸ K) = 0 := (QuotientAddGroup.eq_zero_iff x₂.val).mpr x₂.property
       rw [hx₁, hx₂, add_zero, add_zero] at hmk_eq
-      have hmod : j₁.1 % addOrderOf q = j₂.1 % addOrderOf q :=
+      have hmod : j₁.val % addOrderOf q = j₂.val % addOrderOf q :=
         hq_fin.nsmul_inj_mod.mp hmk_eq
-      rw [hord_q, Nat.mod_eq_of_lt j₁.2, Nat.mod_eq_of_lt j₂.2] at hmod
+      rw [hord_q, Nat.mod_eq_of_lt j₁.isLt, Nat.mod_eq_of_lt j₂.isLt] at hmod
       have hj : j₁ = j₂ := Fin.ext hmod
       subst hj
       have hx : x₁ = x₂ := Subtype.ext (add_left_cancel heq)
@@ -1147,7 +1153,7 @@ private lemma addCayley_finset_isHamiltonian :
     let φEquiv : Fin m × K ≃ A :=
       Equiv.ofBijective φ ((Fintype.bijective_iff_injective_and_card φ).mpr
         ⟨hφ_inj, by simp [hK_card, mul_comm m k, hkm, hcardA]⟩)
-    have hφ : ∀ p : Fin m × K, φEquiv p = p.1.1 • t + p.2.1 := fun _ ↦ rfl
+    have hφ : ∀ p : Fin m × K, φEquiv p = p.1.val • t + p.2.val := fun _ ↦ rfl
     have hmtK : m • t ∈ K := by
       rw [← QuotientAddGroup.eq_zero_iff]
       change QuotientAddGroup.mk' K (m • t) = 0
@@ -1156,7 +1162,7 @@ private lemma addCayley_finset_isHamiltonian :
     · exact addCayley_finset_case_one hN hcardA (by rw [← hkm, hk1, one_mul]) htS h0
         (hK_card.trans hk1) φEquiv hφ hmtK
     · have hS'ne : S'.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hS'empty
         have : K = ⊥ := by simp [K, hS'empty]
         have hk1' : k = 1 := by simp [k, this]
@@ -1170,7 +1176,7 @@ private lemma addCayley_finset_isHamiltonian :
       have hS_K_symm : ∀ x ∈ S_K, -x ∈ S_K := by
         intro x hx
         simp only [S_K, Finset.mem_subtype] at hx ⊢
-        exact hS'_symm x.1 hx
+        exact hS'_symm x.val hx
       have hS_K_gen : AddSubgroup.closure (S_K : Set K) = ⊤ := by
         rw [eq_top_iff]
         intro x _
@@ -1179,7 +1185,7 @@ private lemma addCayley_finset_isHamiltonian :
           rw [AddSubgroup.closure_le]
           intro y hy
           exact ⟨⟨y, hS'_K y hy⟩, AddSubgroup.subset_closure (by simpa [S_K] using hy), rfl⟩
-        obtain ⟨z, hz, hzx⟩ := hle x.2
+        obtain ⟨z, hz, hzx⟩ := hle x.property
         exact (Subtype.ext hzx) ▸ hz
       have hHamK := IH k hk_lt hk3 K hK_card S_K hS_K_0 hS_K_symm hS_K_gen
       rw [isHamiltonian_iff_cycleGraph_isContained (hK_card ▸ hk3)] at hHamK

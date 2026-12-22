@@ -68,6 +68,11 @@ never collides with Euclidean or order topologies on `σ → ℝ`.
   `not_isIrreducible_affineZariski_cross_finTwo`,
   `affineZariskiIrreducibleComponents_cross_finTwo`,
   `not_dense_affineZariski_xZeroEqZero_finTwo`, `vanishingIdeal_univ_zmodTwo_ne_bot`).
+
+## References
+
+* Mireille Boutin, Gregor Kemper, *Can a Ground-Based Vehicle Hear the Shape of a Room?*,
+  arXiv:2204.00244 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -180,7 +185,7 @@ def affineZariskiTopology : TopologicalSpace (σ → K) :=
     ⟨⊤, MvPolynomial.zeroLocus_top⟩
     (fun A hA ↦ by
       classical
-      choose I hI using fun S : A ↦ hA S.2
+      choose I hI using fun S : A ↦ hA S.property
       refine ⟨⨆ S : A, I S, ?_⟩
       rw [MvPolynomial.zeroLocus_iSup, Set.sInter_eq_iInter]
       exact iInter_congr hI)
@@ -301,7 +306,7 @@ private lemma infinite_of_isOpen_nonempty {U : Set K} (hU : IsOpen U) (hne : U.N
     U.Infinite := by
   obtain ⟨x, hx⟩ := hne
   exact Set.Infinite.of_accPt <| by
-    simpa [Set.inter_univ] using ((PerfectSpace.univ_perfect (α := K)).acc x
+    simpa [Set.inter_univ] using ((PerfectSpace.univ_perfect (α := K)).preperfect x
       (Set.mem_univ x)).nhds_inter (hU.mem_nhds hx)
 
 /-- If a set `S ⊆ σ → K` over a `T₁` perfect topological field `K` (such as `ℝ`) has nonempty
@@ -458,7 +463,7 @@ theorem isIrreducible_affineZariski_iff_isPrime_vanishingIdeal {S : Set (σ → 
       obtain ⟨J, rfl⟩ := isClosed_affineZariski_iff.1 hZ₂
       by_contra hnot
       rw [not_or, le_zeroLocus_iff_le_vanishingIdeal, le_zeroLocus_iff_le_vanishingIdeal] at hnot
-      rw [IsConcreteLE.not_le_iff_exists, IsConcreteLE.not_le_iff_exists] at hnot
+      rw [not_le_iff_exists_mem_notMem, not_le_iff_exists_mem_notMem] at hnot
       obtain ⟨⟨p, hpI, hpS⟩, ⟨q, hqJ, hqS⟩⟩ := hnot
       have hpq : p * q ∈ MvPolynomial.vanishingIdeal K S := fun x hx ↦ by
         rcases hsub hx with hxI | hxJ
@@ -569,7 +574,7 @@ private lemma isIrreducible_subtype_iff {S : Set (σ → K)} {A : Set S} :
   let _ : TopologicalSpace (σ → K) := affineZariskiTopology K σ
   constructor
   · intro hA
-    exact hA.image Subtype.val continuous_subtype_val.continuousOn
+    exact hA.image Subtype.val continuous_subtypeVal.continuousOn
   · intro hA
     refine ⟨?_, ?_⟩
     · obtain ⟨_, x, hx, rfl⟩ := hA.nonempty
@@ -580,7 +585,7 @@ private lemma isIrreducible_subtype_iff {S : Set (σ → K)} {A : Set S} :
       obtain ⟨x, hxA, hxu⟩ := hAu
       obtain ⟨y, hyA, hyv⟩ := hAv
       obtain ⟨z, ⟨⟨w, hwA, rfl⟩, hzu, hzv⟩⟩ := hA.isPreirreducible u' v' hu' hv'
-        ⟨x.1, ⟨x, hxA, rfl⟩, hxu⟩ ⟨y.1, ⟨y, hyA, rfl⟩, hyv⟩
+        ⟨x.val, ⟨x, hxA, rfl⟩, hxu⟩ ⟨y.val, ⟨y, hyA, rfl⟩, hyv⟩
       exact ⟨w, hwA, hzu, hzv⟩
 
 /-- The affine Zariski irreducible components of `S ⊆ σ → K` coincide with the images in `σ → K`

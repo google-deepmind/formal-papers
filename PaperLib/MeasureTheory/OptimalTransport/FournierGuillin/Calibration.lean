@@ -54,6 +54,11 @@ convergence on infinite i.i.d. product spaces, and sharpness of the prefactor co
   `MeasureTheory.ae_tendsto_toReal_wassersteinEDist_empirical_zero`.
 - `MeasureTheory.fournierGuillinCalibration_witness`,
   `MeasureTheory.one_lt_of_fournierGuillin_twoPoint`.
+
+## References
+
+* Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Data-Driven Distributionally Robust
+  System Level Synthesis*, arXiv:2405.18142 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

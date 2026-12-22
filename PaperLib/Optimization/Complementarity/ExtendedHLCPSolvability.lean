@@ -30,6 +30,11 @@ every positive threshold tuple `d > 0`, completing the four-way equivalence
 - `Complementarity.hasColumnW_iff_forall_existsUnique_isEHLCPSolution`: equivalence between
   `HasColumnW C` and global unique solvability of `EHLCP(C, d, q)`.
 - `Complementarity.hasColumnW_tfae`: four-way `List.TFAE` equivalence characterizing `HasColumnW`.
+
+## References
+
+* Punit Kumar Yadav, K. Palpandi, *On Column sufficiency and Extended Horizontal Linear
+  Complementarity Problem*, arXiv:2504.20377 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,22 +77,22 @@ private lemma ehlcp_apply_succ_eq_zero_of_lt {m : ℕ} {ι : Type*} [Fintype ι]
 
 private noncomputable def ehlcpCellOffset {m : ℕ} {ι : Type*} (d : Fin m → ι → ℝ)
     (σ : ι → Fin (m + 2)) (i : Fin (m + 2)) (r : ι) : ℝ :=
-  if h : 0 < i.1 ∧ i.1 < (σ r).1 then d ⟨i.1 - 1, by omega⟩ r else 0
+  if h : 0 < i.val ∧ i.val < (σ r).val then d ⟨i.val - 1, by omega⟩ r else 0
 
 private lemma ehlcpCellOffset_zero {m : ℕ} {ι : Type*} (d : Fin m → ι → ℝ)
     (σ : ι → Fin (m + 2)) (r : ι) : ehlcpCellOffset d σ 0 r = 0 := by
   simp [ehlcpCellOffset]
 
 private lemma ehlcpCellOffset_eq_zero_of_ge {m : ℕ} {ι : Type*} (d : Fin m → ι → ℝ)
-    (σ : ι → Fin (m + 2)) {i : Fin (m + 2)} {r : ι} (hge : (σ r).1 ≤ i.1) :
+    (σ : ι → Fin (m + 2)) {i : Fin (m + 2)} {r : ι} (hge : (σ r).val ≤ i.val) :
     ehlcpCellOffset d σ i r = 0 := by
   simp [ehlcpCellOffset, not_lt.mpr hge]
 
 private lemma ehlcpCellOffset_succ_lt {m : ℕ} {ι : Type*} (d : Fin m → ι → ℝ)
     (σ : ι → Fin (m + 2)) {j : Fin m} {r : ι} (hlt : j.castSucc.succ < σ r) :
     ehlcpCellOffset d σ j.castSucc.succ r = d j r := by
-  have hcond : 0 < (j.castSucc.succ : Fin (m + 2)).1 ∧
-      (j.castSucc.succ : Fin (m + 2)).1 < (σ r).1 := ⟨by simp, hlt⟩
+  have hcond : 0 < (j.castSucc.succ : Fin (m + 2)).val ∧
+      (j.castSucc.succ : Fin (m + 2)).val < (σ r).val := ⟨by simp, hlt⟩
   unfold ehlcpCellOffset
   split_ifs with h
   · rfl
@@ -126,9 +131,9 @@ private lemma ehlcp_cell_point_comp {m : ℕ} {ι : Type*}
             · exact hσ1 (by rw [hs, Fin.eq_zero s]; rfl)
           · have h1_eq : (0 : Fin (m' + 1)).castSucc.succ = (1 : Fin (m' + 3)) := rfl
             have h1_lt : (0 : Fin (m' + 1)).castSucc.succ < σ r := by
-              have hval_ne0 : (σ r).1 ≠ 0 := fun h ↦ hσ0 (Fin.ext h)
-              have h1v : (1 : Fin (m' + 3)).1 = 1 := rfl
-              have hval_ne1 : (σ r).1 ≠ 1 := fun h ↦ hσ1 (Fin.ext (h.trans h1v.symm))
+              have hval_ne0 : (σ r).val ≠ 0 := fun h ↦ hσ0 (Fin.ext h)
+              have h1v : (1 : Fin (m' + 3)).val = 1 := rfl
+              have hval_ne1 : (σ r).val ≠ 1 := fun h ↦ hσ1 (Fin.ext (h.trans h1v.symm))
               rw [h1_eq]
               exact Fin.lt_def.mpr (by rw [h1v]; omega)
             have hcel : ehlcpCellOffset d σ 1 r = d 0 r := by
@@ -140,16 +145,16 @@ private lemma ehlcp_cell_point_comp {m : ℕ} {ι : Type*}
             · rw [add_zero]; exact (hd_pos 0 r).le
       exact ⟨hx0.ge, hx1, by simp [hx0]⟩
   refine ⟨h01.1, h01.2.1, h01.2.2, fun j ↦ ?_⟩
-  rcases Nat.lt_trichotomy (σ r).1 (j.1 + 1) with hlt | heq | hgt
+  rcases Nat.lt_trichotomy (σ r).val (j.val + 1) with hlt | heq | hgt
   · have hne1 : j.castSucc.succ ≠ σ r := fun h ↦ by
       have hv := congrArg Fin.val h; simp at hv; omega
     have hne2 : j.succ.succ ≠ σ r := fun h ↦ by
       have hv := congrArg Fin.val h; simp at hv; omega
     have hcel1 : ehlcpCellOffset d σ j.castSucc.succ r = 0 :=
-      ehlcpCellOffset_eq_zero_of_ge d σ (by change (σ r).1 ≤ j.1 + 1; omega)
+      ehlcpCellOffset_eq_zero_of_ge d σ (by change (σ r).val ≤ j.val + 1; omega)
     have hxa : x j.castSucc.succ = 0 := by simp [x, hne1, hcel1]
     have hcel2 : ehlcpCellOffset d σ j.succ.succ r = 0 :=
-      ehlcpCellOffset_eq_zero_of_ge d σ (by change (σ r).1 ≤ j.1 + 2; omega)
+      ehlcpCellOffset_eq_zero_of_ge d σ (by change (σ r).val ≤ j.val + 2; omega)
     have hxb : x j.succ.succ = 0 := by simp [x, hne2, hcel2]
     exact ⟨by simpa [hxa] using (hd_pos j r).le, hxb.ge, by simp [hxb]⟩
   · have hσ_eq : σ r = j.castSucc.succ := Fin.ext (by simp [heq])
@@ -165,16 +170,16 @@ private lemma ehlcp_cell_point_comp {m : ℕ} {ι : Type*}
     have hne2 : j.succ.succ ≠ σ r := fun h ↦ by
       have hv := congrArg Fin.val h; simp at hv; omega
     have hcel2 : ehlcpCellOffset d σ j.succ.succ r = 0 :=
-      ehlcpCellOffset_eq_zero_of_ge d σ (by change (σ r).1 ≤ j.1 + 2; omega)
+      ehlcpCellOffset_eq_zero_of_ge d σ (by change (σ r).val ≤ j.val + 2; omega)
     have hxb : x j.succ.succ = 0 := by simp [x, hne2, hcel2]
     exact ⟨sub_nonneg.mpr (hxa ▸ ha_le j r hσ_eq), hxb.ge, by simp [hxb]⟩
   · have hne1 : j.castSucc.succ ≠ σ r := fun h ↦ by
       have hv := congrArg Fin.val h; simp at hv; omega
-    have hlt1 : j.castSucc.succ < σ r := by change j.1 + 1 < (σ r).1; exact hgt
+    have hlt1 : j.castSucc.succ < σ r := by change j.val + 1 < (σ r).val; exact hgt
     have hxa_eq : x j.castSucc.succ = d j r := by
       simp [x, hne1, ehlcpCellOffset_succ_lt d σ hlt1]
     have hxb_nn : 0 ≤ x j.succ.succ := by
-      rcases Nat.eq_or_lt_of_le (show j.1 + 2 ≤ (σ r).1 by omega) with heq2 | hlt2
+      rcases Nat.eq_or_lt_of_le (show j.val + 2 ≤ (σ r).val by omega) with heq2 | hlt2
       · have hσ_eq : σ r = j.succ.succ := Fin.ext (by simp [heq2])
         have hcel2 : ehlcpCellOffset d σ j.succ.succ r = 0 :=
           ehlcpCellOffset_eq_zero_of_ge d σ (by rw [hσ_eq])
@@ -186,11 +191,12 @@ private lemma ehlcp_cell_point_comp {m : ℕ} {ι : Type*}
         · exact absurd hσ_eq.symm h
       · have hne2 : j.succ.succ ≠ σ r := fun h ↦ by
           have hv := congrArg Fin.val h; simp at hv; omega
-        have hj1_lt : j.1 + 1 < m := by have := (σ r).isLt; omega
-        let j' : Fin m := ⟨j.1 + 1, hj1_lt⟩
+        have hj1_lt : j.val + 1 < m := by have := (σ r).isLt; omega
+        let j' : Fin m := ⟨j.val + 1, hj1_lt⟩
         have hj'_eq : j'.castSucc.succ = j.succ.succ := Fin.ext (by simp [j'])
         have hcel2 : ehlcpCellOffset d σ j.succ.succ r = d j' r := by
-          rw [← hj'_eq]; exact ehlcpCellOffset_succ_lt d σ (by change j.1 + 2 < (σ r).1; exact hlt2)
+          rw [← hj'_eq]
+          exact ehlcpCellOffset_succ_lt d σ (by change j.val + 2 < (σ r).val; exact hlt2)
         change 0 ≤ ehlcpCellOffset d σ j.succ.succ r +
           if j.succ.succ = σ r then a j.succ.succ r else 0
         rw [hcel2]
@@ -315,8 +321,8 @@ private lemma ehlcp_sub_succ_mul_nonneg_of_lt {m : ℕ} {ι : Type*} [Fintype ι
     (hu : IsEHLCPSolution C d q u) (hv : IsEHLCPSolution C d q v)
     {i j : Fin (m + 1)} (hij : i < j) {r : ι} (hlt : v i.succ r < u i.succ r) :
     0 ≤ (u i.succ r - v i.succ r) * (u j.succ r - v j.succ r) := by
-  have hi_lt : i.1 < m := Nat.lt_of_lt_of_le hij (Nat.le_of_lt_succ j.isLt)
-  let i₀ : Fin m := ⟨i.1, hi_lt⟩
+  have hi_lt : i.val < m := Nat.lt_of_lt_of_le hij (Nat.le_of_lt_succ j.isLt)
+  let i₀ : Fin m := ⟨i.val, hi_lt⟩
   have hi₀ : i₀.castSucc = i := Fin.ext rfl
   have hv_lt_d : v i₀.castSucc.succ r < d i₀ r := by
     have hud : u i₀.castSucc.succ r ≤ d i₀ r := ehlcp_apply_succ_le_d hu i₀ r
@@ -386,7 +392,7 @@ theorem HasColumnW.subsingleton_ehlcpSolSet {m : ℕ} {ι : Type*} [Fintype ι] 
 /-! ### Existence of EHLCP Solutions via Piecewise-Linear Chain Parameterization -/
 
 private def ehlcpBreaks {m : ℕ} (d : Fin m → ℝ) (i : Fin (m + 1)) : ℝ :=
-  ∑ j : Fin m, if j.1 < i.1 then d j else 0
+  ∑ j : Fin m, if j.val < i.val then d j else 0
 
 private lemma ehlcpBreaks_zero {m : ℕ} (d : Fin m → ℝ) : ehlcpBreaks d 0 = 0 := by
   simp [ehlcpBreaks]
@@ -401,24 +407,24 @@ private lemma ehlcpBreaks_succ {m : ℕ} (d : Fin m → ℝ) (j : Fin m) :
   congr 1
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   have hne : k ≠ j := (Finset.mem_erase.mp hk).1
-  by_cases hlt : k.1 < j.1
+  by_cases hlt : k.val < j.val
   · simp [hlt, Nat.lt_succ_of_lt hlt]
-  · have hnot : ¬ (k.1 < j.1 + 1) := fun hlt' ↦ hne (Fin.ext (by omega))
+  · have hnot : ¬ (k.val < j.val + 1) := fun hlt' ↦ hne (Fin.ext (by omega))
     simp [hlt, hnot]
 
 private lemma ehlcpBreaks_le_of_nonneg {m : ℕ} {d : Fin m → ℝ} (hd : ∀ j, 0 ≤ d j)
     {a b : Fin (m + 1)} (hab : a ≤ b) : ehlcpBreaks d a ≤ ehlcpBreaks d b := by
   refine Finset.sum_le_sum fun k _ ↦ ?_
-  by_cases hka : k.1 < a.1
-  · have hkb : k.1 < b.1 := lt_of_lt_of_le hka hab
+  by_cases hka : k.val < a.val
+  · have hkb : k.val < b.val := lt_of_lt_of_le hka hab
     simp [hka, hkb]
-  · by_cases hkb : k.1 < b.1 <;> simp [hka, hkb, hd k]
+  · by_cases hkb : k.val < b.val <;> simp [hka, hkb, hd k]
 
 private noncomputable def ehlcpChain {m : ℕ} (d : Fin m → ℝ) (u : ℝ) (i : Fin (m + 2)) : ℝ :=
   Fin.cases (max (-u) 0)
     (fun s : Fin (m + 1) ↦
-      if h : s.1 < m then
-        let j : Fin m := ⟨s.1, h⟩
+      if h : s.val < m then
+        let j : Fin m := ⟨s.val, h⟩
         min (max u 0) (ehlcpBreaks d j.succ) - min (max u 0) (ehlcpBreaks d j.castSucc)
       else max u 0 - min (max u 0) (ehlcpBreaks d (Fin.last m)))
     i
@@ -443,8 +449,8 @@ private lemma ehlcpChain_nonneg {m : ℕ} {d : Fin m → ℝ} (hd : ∀ j, 0 ≤
   cases i using Fin.cases with
   | zero => simp [ehlcpChain]
   | succ s =>
-    by_cases h : s.1 < m
-    · let j : Fin m := ⟨s.1, h⟩
+    by_cases h : s.val < m
+    · let j : Fin m := ⟨s.val, h⟩
       have hj : s = j.castSucc := Fin.ext rfl
       rw [hj, ehlcpChain_castSucc_succ]
       exact sub_nonneg.mpr (min_le_min_left _
@@ -460,8 +466,8 @@ private lemma ehlcpChain_sum_succ {m : ℕ} (d : Fin m → ℝ) (u : ℝ) :
   have hlast : (Fin.last m : Fin (m + 1)).succ = Fin.last (m + 1) := by ext; simp
   rw [hlast, ehlcpChain_last]
   have htel : ∀ k : ℕ, ∀ (hk : k ≤ m),
-      (∑ j : Fin k, (min (max u 0) (ehlcpBreaks d ⟨j.1 + 1, by omega⟩) -
-        min (max u 0) (ehlcpBreaks d ⟨j.1, by omega⟩))) =
+      (∑ j : Fin k, (min (max u 0) (ehlcpBreaks d ⟨j.val + 1, by omega⟩) -
+        min (max u 0) (ehlcpBreaks d ⟨j.val, by omega⟩))) =
         min (max u 0) (ehlcpBreaks d ⟨k, by omega⟩) -
           min (max u 0) (ehlcpBreaks d 0) := by
     intro k hk
@@ -475,12 +481,12 @@ private lemma ehlcpChain_sum_succ {m : ℕ} (d : Fin m → ℝ) (u : ℝ) :
   have hsum_cast : (∑ j : Fin m, ehlcpChain d u j.castSucc.succ) =
       min (max u 0) (ehlcpBreaks d (Fin.last m)) - min (max u 0) (ehlcpBreaks d 0) := by
     have h1 : (∑ j : Fin m, ehlcpChain d u j.castSucc.succ) =
-        ∑ j : Fin m, (min (max u 0) (ehlcpBreaks d ⟨j.1 + 1, by omega⟩) -
-          min (max u 0) (ehlcpBreaks d ⟨j.1, by omega⟩)) := by
+        ∑ j : Fin m, (min (max u 0) (ehlcpBreaks d ⟨j.val + 1, by omega⟩) -
+          min (max u 0) (ehlcpBreaks d ⟨j.val, by omega⟩)) := by
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [ehlcpChain_castSucc_succ]
-      have hs : j.succ = ⟨j.1 + 1, by omega⟩ := Fin.ext rfl
-      have hc : j.castSucc = ⟨j.1, by omega⟩ := Fin.ext rfl
+      have hs : j.succ = ⟨j.val + 1, by omega⟩ := Fin.ext rfl
+      have hc : j.castSucc = ⟨j.val, by omega⟩ := Fin.ext rfl
       rw [hs, hc]
     have hlast_m : (Fin.last m : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ := Fin.ext rfl
     rw [h1, htel m le_rfl, ← hlast_m]
@@ -514,8 +520,8 @@ private lemma ehlcpChain_succ_monotone {m : ℕ} {d : Fin m → ℝ} (hd : ∀ j
     (s : Fin (m + 1)) {u₁ u₂ : ℝ} (hu : u₁ ≤ u₂) :
     ehlcpChain d u₁ s.succ ≤ ehlcpChain d u₂ s.succ := by
   have hmax : max u₁ 0 ≤ max u₂ 0 := max_le_max hu le_rfl
-  by_cases h : s.1 < m
-  · let j : Fin m := ⟨s.1, h⟩
+  by_cases h : s.val < m
+  · let j : Fin m := ⟨s.val, h⟩
     have hj : s = j.castSucc := Fin.ext rfl
     rw [hj, ehlcpChain_castSucc_succ, ehlcpChain_castSucc_succ]
     exact min_sub_min_monotone
@@ -565,11 +571,11 @@ private lemma ehlcpChain_comp_step {m : ℕ} {d : Fin m → ℝ} (hd : ∀ j, 0 
     linarith
   rcases le_total (max u 0) (ehlcpBreaks d j.succ) with hle | hlt
   · have hnext0 : ehlcpChain d u j.succ.succ = 0 := by
-      by_cases hjm : j.1 + 1 < m
-      · let j' : Fin m := ⟨j.1 + 1, hjm⟩
+      by_cases hjm : j.val + 1 < m
+      · let j' : Fin m := ⟨j.val + 1, hjm⟩
         have hj' : j'.castSucc.succ = j.succ.succ := Fin.ext (by simp [j'])
         have h1 : max u 0 ≤ ehlcpBreaks d j'.castSucc :=
-          hle.trans (ehlcpBreaks_le_of_nonneg hd (by change j.1 + 1 ≤ j'.1 + 0; simp [j']))
+          hle.trans (ehlcpBreaks_le_of_nonneg hd (by change j.val + 1 ≤ j'.val + 0; simp [j']))
         have h2 : max u 0 ≤ ehlcpBreaks d j'.succ :=
           h1.trans (ehlcpBreaks_le_of_nonneg hd (Fin.le_of_lt Fin.castSucc_lt_succ))
         rw [← hj', ehlcpChain_castSucc_succ, min_eq_left h2, min_eq_left h1, sub_self]
@@ -823,13 +829,13 @@ private lemma det_castSucc_of_rep_pos {m k : ℕ}
       (columnRepresentative (Fin.cons 1 fun i ↦ (M i).submatrix Fin.castSucc Fin.castSucc)
         σ').det := by
     rw [Matrix.det_succ_column R (Fin.last k), Fin.sum_univ_castSucc]
-    have hzero : (∑ i : Fin k, (-1 : ℝ) ^ ((i.castSucc : Fin (k + 1)).1 + (Fin.last k).1) *
+    have hzero : (∑ i : Fin k, (-1 : ℝ) ^ ((i.castSucc : Fin (k + 1)).val + (Fin.last k).val) *
         R i.castSucc (Fin.last k) *
         (R.submatrix i.castSucc.succAbove (Fin.last k).succAbove).det) = 0 := by
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       simp [hcol_last i.castSucc, Fin.castSucc_ne_last i]
     have hself : R (Fin.last k) (Fin.last k) = 1 := by simp [hcol_last (Fin.last k)]
-    have hsign : (-1 : ℝ) ^ ((Fin.last k).1 + (Fin.last k).1) = 1 := by
+    have hsign : (-1 : ℝ) ^ ((Fin.last k).val + (Fin.last k).val) = 1 := by
       rw [← two_mul, pow_mul]; norm_num
     rw [hzero, zero_add, hself, hsign, one_mul, one_mul]
     congr 1; ext r c
@@ -1077,8 +1083,8 @@ private lemma hasColumnW_of_forall_existsUnique_isEHLCPSolution {m : ℕ} {ι : 
   have hR₁_lt : (columnRepresentative C σ₁).det < 0 := lt_of_le_of_ne hR₁_le (hdet_ne σ₁)
   have hR₂_gt : 0 < (columnRepresentative C σ₂).det := lt_of_le_of_ne hR₂_ge (hdet_ne σ₂).symm
   have hadj_step : ∀ (N : ℕ) (ρ₁ ρ₂ : ι → Fin (m + 2)),
-      (∑ r : ι, if (ρ₁ r).1 ≤ (ρ₂ r).1 then (ρ₂ r).1 - (ρ₁ r).1
-        else (ρ₁ r).1 - (ρ₂ r).1) = N →
+      (∑ r : ι, if (ρ₁ r).val ≤ (ρ₂ r).val then (ρ₂ r).val - (ρ₁ r).val
+        else (ρ₁ r).val - (ρ₂ r).val) = N →
       (columnRepresentative C ρ₁).det * (columnRepresentative C ρ₂).det < 0 →
       ∃ (σ : ι → Fin (m + 2)) (j₀ : ι) (a : Fin (m + 1)),
         σ j₀ = a.castSucc ∧
@@ -1091,35 +1097,35 @@ private lemma hasColumnW_of_forall_existsUnique_isEHLCPSolution {m : ℕ} {ι : 
       have hne_ρ : ρ₁ ≠ ρ₂ := by
         intro h; subst h; linarith [mul_self_nonneg (columnRepresentative C ρ₁).det]
       obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hne_ρ
-      have h1lt : (ρ₁ j₀).1 < m + 2 := (ρ₁ j₀).isLt
-      have h2lt : (ρ₂ j₀).1 < m + 2 := (ρ₂ j₀).isLt
+      have h1lt : (ρ₁ j₀).val < m + 2 := (ρ₁ j₀).isLt
+      have h2lt : (ρ₂ j₀).val < m + 2 := (ρ₂ j₀).isLt
       let mid : Fin (m + 2) :=
-        if h : (ρ₁ j₀).1 < (ρ₂ j₀).1 then ⟨(ρ₁ j₀).1 + 1, by omega⟩
-        else ⟨(ρ₁ j₀).1 - 1, by omega⟩
-      have hmid_val : mid.1 =
-          if (ρ₁ j₀).1 < (ρ₂ j₀).1 then (ρ₁ j₀).1 + 1 else (ρ₁ j₀).1 - 1 := by
+        if h : (ρ₁ j₀).val < (ρ₂ j₀).val then ⟨(ρ₁ j₀).val + 1, by omega⟩
+        else ⟨(ρ₁ j₀).val - 1, by omega⟩
+      have hmid_val : mid.val =
+          if (ρ₁ j₀).val < (ρ₂ j₀).val then (ρ₁ j₀).val + 1 else (ρ₁ j₀).val - 1 := by
         dsimp [mid]; split_ifs <;> rfl
       let ρ' : ι → Fin (m + 2) := Function.update ρ₁ j₀ mid
-      have hdist_lt : (∑ r : ι, if (ρ' r).1 ≤ (ρ₂ r).1 then (ρ₂ r).1 - (ρ' r).1
-          else (ρ' r).1 - (ρ₂ r).1) < N := by
+      have hdist_lt : (∑ r : ι, if (ρ' r).val ≤ (ρ₂ r).val then (ρ₂ r).val - (ρ' r).val
+          else (ρ' r).val - (ρ₂ r).val) < N := by
         rw [← hdist]
         refine Finset.sum_lt_sum (fun r _ ↦ ?_) ⟨j₀, Finset.mem_univ j₀, ?_⟩
         · by_cases hr : r = j₀
           · subst hr; simp only [ρ', Function.update_self, hmid_val]; split_ifs <;> omega
           · simp [ρ', Function.update_of_ne hr]
         · simp only [ρ', Function.update_self, hmid_val]
-          have hj_val : (ρ₁ j₀).1 ≠ (ρ₂ j₀).1 := fun h ↦ hj₀ (Fin.ext h)
+          have hj_val : (ρ₁ j₀).val ≠ (ρ₂ j₀).val := fun h ↦ hj₀ (Fin.ext h)
           split_ifs <;> omega
       have hstep_adj : ∃ (a : Fin (m + 1)),
           (ρ₁ j₀ = a.castSucc ∧ ρ' = Function.update ρ₁ j₀ a.succ) ∨
           (ρ' j₀ = a.castSucc ∧ ρ₁ = Function.update ρ' j₀ a.succ) := by
-        by_cases hlt : (ρ₁ j₀).1 < (ρ₂ j₀).1
-        · let a : Fin (m + 1) := ⟨(ρ₁ j₀).1, by omega⟩
+        by_cases hlt : (ρ₁ j₀).val < (ρ₂ j₀).val
+        · let a : Fin (m + 1) := ⟨(ρ₁ j₀).val, by omega⟩
           have ha_succ : mid = a.succ := Fin.ext (by simp [mid, hlt, a])
           exact ⟨a, Or.inl ⟨Fin.ext rfl, by rw [← ha_succ]⟩⟩
-        · have hgt : (ρ₂ j₀).1 < (ρ₁ j₀).1 :=
+        · have hgt : (ρ₂ j₀).val < (ρ₁ j₀).val :=
             Nat.lt_of_le_of_ne (not_lt.mp hlt) (fun h ↦ hj₀ (Fin.ext h.symm))
-          let a : Fin (m + 1) := ⟨(ρ₁ j₀).1 - 1, by omega⟩
+          let a : Fin (m + 1) := ⟨(ρ₁ j₀).val - 1, by omega⟩
           have ha_succ : ρ₁ j₀ = a.succ := Fin.ext (by simp [a]; omega)
           have hupd : ρ₁ = Function.update ρ' j₀ a.succ := by
             ext r; by_cases hr : r = j₀
@@ -1319,12 +1325,12 @@ private lemma hasColumnW_of_forall_existsUnique_isEHLCPSolution {m : ℕ} {ι : 
               -(D i.succ j₀ * v j₀)
             rw [hcel_σ, hcel_τ, hD_eq]
             simp [ay, hi_τ, hσ_ne_τ.symm]
-          · have hlt_iff : i.succ.1 < (σ j₀).1 ↔ i.succ.1 < (τ j₀).1 := by
+          · have hlt_iff : i.succ.val < (σ j₀).val ↔ i.succ.val < (τ j₀).val := by
               rw [hσ_j0, hτj]
               constructor
               · intro h; exact lt_trans h Fin.castSucc_lt_succ
               · intro h
-                have hle : i.succ.1 ≤ a.castSucc.1 := by simp at h ⊢; omega
+                have hle : i.succ.val ≤ a.castSucc.val := by simp at h ⊢; omega
                 exact lt_of_le_of_ne hle fun he ↦ hi_σ (Fin.ext (by rw [hσ_j0]; exact he))
             have hcel_eq : ehlcpCellOffset d σ i.succ j₀ = ehlcpCellOffset d τ i.succ j₀ := by
               simp only [ehlcpCellOffset, hlt_iff]
@@ -1390,9 +1396,9 @@ private lemma hasColumnW_of_forall_existsUnique_isEHLCPSolution {m : ℕ} {ι : 
     by_cases ha0 : a = 0
     · have hσ0 : σ j₀ = 0 := by rw [hσ_j0, ha0]; rfl
       simp [ha0, hσ0, ehlcpCellOffset_zero]
-    · have hpos : 0 < (σ j₀).1 := by
+    · have hpos : 0 < (σ j₀).val := by
         rw [hσ_j0]; exact Fin.pos_of_ne_zero fun h ↦ ha0 (Fin.ext (by simpa using h))
-      have hlt : (σ j₀).1 < (τ j₀).1 := by simp [τ, hσ_j0]
+      have hlt : (σ j₀).val < (τ j₀).val := by simp [τ, hσ_j0]
       simp [ehlcpCellOffset, ha0, hpos, hlt, d, abs_of_pos hv_j0_pos]
   simp only [x, y, ax, hσ_ne_τ, ↓reduceIte, ehlcpCellOffset_eq_zero_of_ge d σ le_rfl, zero_add,
     add_zero, hcel_τ] at hcomp

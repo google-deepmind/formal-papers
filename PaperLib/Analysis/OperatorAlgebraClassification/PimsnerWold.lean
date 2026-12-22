@@ -117,13 +117,13 @@ lemma toeplitzPoly_def {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
 /-- Finite-rank compact part $\sum_{i,j < N} W^i \rho(M_{ij}) (1 - W W^*) (W^*)^j$. -/
 def toeplitzCompact {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (ρ : A →⋆ₐ[ℂ] B) (W : B) (N : ℕ) (M : Fin N → Fin N → A) : B :=
-  ∑ i : Fin N, ∑ j : Fin N, W ^ i.1 * ρ (M i j) * (1 - W * star W) * star W ^ j.1
+  ∑ i : Fin N, ∑ j : Fin N, W ^ i.val * ρ (M i j) * (1 - W * star W) * star W ^ j.val
 
 /-- Definitional unfolding lemma for `toeplitzCompact`. -/
 lemma toeplitzCompact_def {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (ρ : A →⋆ₐ[ℂ] B) (W : B) (N : ℕ) (M : Fin N → Fin N → A) :
     toeplitzCompact ρ W N M =
-      ∑ i : Fin N, ∑ j : Fin N, W ^ i.1 * ρ (M i j) * (1 - W * star W) * star W ^ j.1 := rfl
+      ∑ i : Fin N, ∑ j : Fin N, W ^ i.val * ρ (M i j) * (1 - W * star W) * star W ^ j.val := rfl
 
 /-- The operator component of a polynomial Toeplitz element in `PVToeplitz π α` is the
 positive-half compression of `CrossedProductZ.poly π α c`. -/
@@ -179,7 +179,7 @@ lemma op_toeplitzCompact_pv {H A : Type*} [NormedAddCommGroup H] [InnerProductSp
       cstarMatrixRep π N (CStarMatrix.ofMatrix (Matrix.of M)) := by
   rw [toeplitzCompact]
   change (PVToeplitz.opHom π α) (∑ i : Fin N, ∑ j : Fin N, _) =
-    ∑ i : Fin N, ∑ j : Fin N, (coordIncl H i.1).comp ((π (M i j)).comp (coordEval H j.1))
+    ∑ i : Fin N, ∑ j : Fin N, (coordIncl H i.val).comp ((π (M i j)).comp (coordEval H j.val))
   rw [map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_sum]
@@ -190,12 +190,12 @@ lemma op_toeplitzCompact_pv {H A : Type*} [NormedAddCommGroup H] [InnerProductSp
     rw [PVToeplitz.baseIncl_mul_proj_eq_compactTopLeft, PVToeplitz.op_incl,
       compactVal_compactTopLeft]
     rfl
-  change ((hilbertShift H ^ i.1).comp
+  change ((hilbertShift H ^ i.val).comp
       ((PVToeplitz.op π α (PVToeplitz.baseIncl π α (M i j) *
         (1 - PVToeplitz.iso π α * star (PVToeplitz.iso π α)))).comp
-        (star (hilbertShift H) ^ j.1))) = _
-  rw [hterm, ← ContinuousLinearMap.comp_assoc (hilbertShift H ^ i.1),
-    ← ContinuousLinearMap.comp_assoc (hilbertShift H ^ i.1),
+        (star (hilbertShift H) ^ j.val))) = _
+  rw [hterm, ← ContinuousLinearMap.comp_assoc (hilbertShift H ^ i.val),
+    ← ContinuousLinearMap.comp_assoc (hilbertShift H ^ i.val),
     hilbertShift_pow_comp_coordIncl, ContinuousLinearMap.comp_assoc,
     ContinuousLinearMap.comp_assoc, coordEval_comp_star_hilbertShift_pow]
 
@@ -214,10 +214,10 @@ lemma sym_toeplitzCompact_pv {H A : Type*} [NormedAddCommGroup H] [InnerProductS
   have h0 : PVToeplitz.sym π α (PVToeplitz.baseIncl π α (M i j) *
       (1 - PVToeplitz.iso π α * star (PVToeplitz.iso π α))) = 0 := by
     rw [PVToeplitz.baseIncl_mul_proj_eq_compactTopLeft, PVToeplitz.sym_incl]
-  change PVToeplitz.sym π α (PVToeplitz.iso π α ^ i.1) *
+  change PVToeplitz.sym π α (PVToeplitz.iso π α ^ i.val) *
       PVToeplitz.sym π α (PVToeplitz.baseIncl π α (M i j) *
         (1 - PVToeplitz.iso π α * star (PVToeplitz.iso π α))) *
-      PVToeplitz.sym π α (star (PVToeplitz.iso π α) ^ j.1) = 0
+      PVToeplitz.sym π α (star (PVToeplitz.iso π α) ^ j.val) = 0
   rw [h0, mul_zero, zero_mul]
 
 /-- Wandering subspace $K_0 = \ker(W^*)$ for an isometry $W \in \mathcal{B}(K)$. -/
@@ -255,14 +255,14 @@ instance instCompleteSpaceWoldUnitarySpace {K : Type*} [NormedAddCommGroup K]
 private noncomputable def restrictCLM {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     (S : Submodule ℂ K) (T : K →L[ℂ] K) (hT : ∀ v ∈ S, T v ∈ S) : S →L[ℂ] S :=
   LinearMap.mkContinuous
-    { toFun := fun v ↦ ⟨T v.1, hT v.1 v.2⟩
-      map_add' := fun u v ↦ Subtype.ext (map_add T u.1 v.1)
-      map_smul' := fun c v ↦ Subtype.ext (map_smul T c v.1) }
-    ‖T‖ fun v ↦ ContinuousLinearMap.le_opNorm T v.1
+    { toFun := fun v ↦ ⟨T v.val, hT v.val v.property⟩
+      map_add' := fun u v ↦ Subtype.ext (map_add T u.val v.val)
+      map_smul' := fun c v ↦ Subtype.ext (map_smul T c v.val) }
+    ‖T‖ fun v ↦ ContinuousLinearMap.le_opNorm T v.val
 
 private lemma restrictCLM_apply {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     (S : Submodule ℂ K) (T : K →L[ℂ] K) (hT : ∀ v ∈ S, T v ∈ S) (v : S) :
-    (restrictCLM S T hT v : K) = T v.1 := rfl
+    (restrictCLM S T hT v : K) = T v.val := rfl
 
 private lemma restrictCLM_star {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] (S : Submodule ℂ K) [CompleteSpace S]
@@ -271,7 +271,7 @@ private lemma restrictCLM_star {K : Type*} [NormedAddCommGroup K] [InnerProductS
   symm
   rw [ContinuousLinearMap.star_eq_adjoint (restrictCLM S T hT), ContinuousLinearMap.eq_adjoint_iff]
   intro u v
-  change ⟪(star T) u.1, v.1⟫_ℂ = ⟪u.1, T v.1⟫_ℂ
+  change ⟪(star T) u.val, v.val⟫_ℂ = ⟪u.val, T v.val⟫_ℂ
   rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
 
 /-- Restriction of a $*$-representation to a reducing closed submodule. -/
@@ -286,7 +286,7 @@ private noncomputable def restrictRep {K A : Type*} [NormedAddCommGroup K] [Inne
   map_add' a b := by ext v; simp [restrictCLM_apply]
   commutes' c := by
     ext v
-    change ρ (algebraMap ℂ A c) v.1 = (c • v).1
+    change ρ (algebraMap ℂ A c) v.val = (c • v).val
     have hc : ρ (algebraMap ℂ A c) = algebraMap ℂ (K →L[ℂ] K) c := ρ.commutes c
     rw [hc]; rfl
   map_star' a := by
@@ -304,19 +304,19 @@ private lemma star_pow_mul_pow_eq_one {K : Type*} [NormedAddCommGroup K] [InnerP
 private lemma inner_iso_pow_woldKernel {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] {W : K →L[ℂ] K} (hW : star W * W = 1)
     {m n : ℕ} (x y : woldKernel W) :
-    ⟪(W ^ m) x.1, (W ^ n) y.1⟫_ℂ = if m = n then ⟪x.1, y.1⟫_ℂ else 0 := by
+    ⟪(W ^ m) x.val, (W ^ n) y.val⟫_ℂ = if m = n then ⟪x.val, y.val⟫_ℂ else 0 := by
   have hst : ∀ r : ℕ, (W ^ r).adjoint = star W ^ r := fun r ↦ by
     rw [← ContinuousLinearMap.star_eq_adjoint, star_pow]
-  have hker : ∀ z : woldKernel W, (star W) z.1 = 0 := fun z ↦ z.2
+  have hker : ∀ z : woldKernel W, (star W) z.val = 0 := fun z ↦ z.property
   have hmul : ∀ (a b : ℕ) (z : woldKernel W), a < b →
-      ⟪(W ^ a) z.1, (W ^ b) y.1⟫_ℂ = 0 := by
+      ⟪(W ^ a) z.val, (W ^ b) y.val⟫_ℂ = 0 := by
     intro a b z hab
     rw [← ContinuousLinearMap.adjoint_inner_right, hst]
     have hsub : b = a + ((b - a - 1) + 1) := by omega
     rw [hsub, pow_add]
-    change ⟪z.1, ((star W ^ a * W ^ a) * W ^ (b - a - 1 + 1)) y.1⟫_ℂ = 0
+    change ⟪z.val, ((star W ^ a * W ^ a) * W ^ (b - a - 1 + 1)) y.val⟫_ℂ = 0
     rw [star_pow_mul_pow_eq_one hW a, one_mul, pow_succ']
-    change ⟪z.1, W ((W ^ (b - a - 1)) y.1)⟫_ℂ = 0
+    change ⟪z.val, W ((W ^ (b - a - 1)) y.val)⟫_ℂ = 0
     rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint, hker z,
       inner_zero_left]
   rcases lt_trichotomy m n with hlt | rfl | hgt
@@ -324,17 +324,17 @@ private lemma inner_iso_pow_woldKernel {K : Type*} [NormedAddCommGroup K] [Inner
     exact hmul m n x hlt
   · simp only [↓reduceIte]
     rw [← ContinuousLinearMap.adjoint_inner_right, hst]
-    change ⟪x.1, (star W ^ m * W ^ m) y.1⟫_ℂ = ⟪x.1, y.1⟫_ℂ
+    change ⟪x.val, (star W ^ m * W ^ m) y.val⟫_ℂ = ⟪x.val, y.val⟫_ℂ
     rw [star_pow_mul_pow_eq_one hW m]; rfl
   · simp only [hgt.ne', ↓reduceIte]
     rw [← inner_conj_symm]
-    have h0 : ⟪(W ^ n) y.1, (W ^ m) x.1⟫_ℂ = 0 := by
+    have h0 : ⟪(W ^ n) y.val, (W ^ m) x.val⟫_ℂ = 0 := by
       rw [← ContinuousLinearMap.adjoint_inner_right, hst]
       have hsub : m = n + ((m - n - 1) + 1) := by omega
       rw [hsub, pow_add]
-      change ⟪y.1, ((star W ^ n * W ^ n) * W ^ (m - n - 1 + 1)) x.1⟫_ℂ = 0
+      change ⟪y.val, ((star W ^ n * W ^ n) * W ^ (m - n - 1 + 1)) x.val⟫_ℂ = 0
       rw [star_pow_mul_pow_eq_one hW n, one_mul, pow_succ']
-      change ⟪y.1, W ((W ^ (m - n - 1)) x.1)⟫_ℂ = 0
+      change ⟪y.val, W ((W ^ (m - n - 1)) x.val)⟫_ℂ = 0
       rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint, hker y,
         inner_zero_left]
     rw [h0, map_zero]
@@ -342,14 +342,14 @@ private lemma inner_iso_pow_woldKernel {K : Type*} [NormedAddCommGroup K] [Inner
 private lemma norm_sq_sum_iso_pow {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] {W : K →L[ℂ] K} (hW : star W * W = 1)
     (s : Finset ℕ) (f : ℕ → woldKernel W) :
-    ‖∑ n ∈ s, (W ^ n) (f n).1‖ ^ 2 = ∑ n ∈ s, ‖(f n).1‖ ^ 2 := by
-  have hin : ⟪∑ m ∈ s, (W ^ m) (f m).1, ∑ n ∈ s, (W ^ n) (f n).1⟫_ℂ =
-      ∑ n ∈ s, ⟪(f n).1, (f n).1⟫_ℂ := by
+    ‖∑ n ∈ s, (W ^ n) (f n).val‖ ^ 2 = ∑ n ∈ s, ‖(f n).val‖ ^ 2 := by
+  have hin : ⟪∑ m ∈ s, (W ^ m) (f m).val, ∑ n ∈ s, (W ^ n) (f n).val⟫_ℂ =
+      ∑ n ∈ s, ⟪(f n).val, (f n).val⟫_ℂ := by
     rw [sum_inner]
     refine Finset.sum_congr rfl fun m hm ↦ ?_
     rw [inner_sum]
     simp_rw [inner_iso_pow_woldKernel hW]
-    rw [Finset.sum_ite_eq s m (fun x ↦ ⟪(f m).1, (f x).1⟫_ℂ)]
+    rw [Finset.sum_ite_eq s m (fun x ↦ ⟪(f m).val, (f x).val⟫_ℂ)]
     simp [hm]
   have hre := congrArg Complex.re hin
   simpa only [inner_self_eq_norm_sq_to_K, Complex.coe_algebraMap, ← Complex.ofReal_pow,
@@ -358,33 +358,33 @@ private lemma norm_sq_sum_iso_pow {K : Type*} [NormedAddCommGroup K] [InnerProdu
 private lemma cauchySeq_woldSum {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] {W : K →L[ℂ] K} (hW : star W * W = 1)
     (ζ : HilbertSeq (woldKernel W)) :
-    CauchySeq fun N : ℕ ↦ ∑ n ∈ Finset.range N, (W ^ n) (ζ n).1 := by
+    CauchySeq fun N : ℕ ↦ ∑ n ∈ Finset.range N, (W ^ n) (ζ n).val := by
   rw [Metric.cauchySeq_iff]
   intro ε hε
-  have hsum : Summable (fun n : ℕ ↦ ‖(ζ n).1‖ ^ 2) := (hasSum_norm_sq_hilbertSeq ζ).summable
-  have htend : Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).1‖ ^ 2)
-      Filter.atTop (nhds (∑' n, ‖(ζ n).1‖ ^ 2)) := hsum.hasSum.tendsto_sum_nat
+  have hsum : Summable (fun n : ℕ ↦ ‖(ζ n).val‖ ^ 2) := (hasSum_norm_sq_hilbertSeq ζ).summable
+  have htend : Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).val‖ ^ 2)
+      Filter.atTop (nhds (∑' n, ‖(ζ n).val‖ ^ 2)) := hsum.hasSum.tendsto_sum_nat
   obtain ⟨N₀, hN₀⟩ := Metric.cauchySeq_iff.mp htend.cauchySeq (ε ^ 2) (sq_pos_of_pos hε)
   refine ⟨N₀, fun m hm n hn ↦ ?_⟩
   wlog hle : m ≤ n generalizing m n
   · rw [dist_comm]; exact this n hn m hm (le_of_not_ge hle)
   rw [dist_eq_norm]
-  have hdiff : ∑ k ∈ Finset.range m, (W ^ k) (ζ k).1 - ∑ k ∈ Finset.range n, (W ^ k) (ζ k).1 =
-      -(∑ k ∈ Finset.Ico m n, (W ^ k) (ζ k).1) := by
+  have hdiff : ∑ k ∈ Finset.range m, (W ^ k) (ζ k).val - ∑ k ∈ Finset.range n, (W ^ k) (ζ k).val =
+      -(∑ k ∈ Finset.Ico m n, (W ^ k) (ζ k).val) := by
     rw [← Finset.sum_range_add_sum_Ico _ hle]; abel
   rw [hdiff, norm_neg]
-  have hsq : ‖∑ k ∈ Finset.Ico m n, (W ^ k) (ζ k).1‖ ^ 2 < ε ^ 2 := by
+  have hsq : ‖∑ k ∈ Finset.Ico m n, (W ^ k) (ζ k).val‖ ^ 2 < ε ^ 2 := by
     rw [norm_sq_sum_iso_pow hW]
     have hdist := hN₀ n hn m hm
     rw [Real.dist_eq] at hdist
-    have hge : 0 ≤ ∑ k ∈ Finset.Ico m n, ‖(ζ k).1‖ ^ 2 :=
+    have hge : 0 ≤ ∑ k ∈ Finset.Ico m n, ‖(ζ k).val‖ ^ 2 :=
       Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-    have hsub : ∑ k ∈ Finset.range n, ‖(ζ k).1‖ ^ 2 - ∑ k ∈ Finset.range m, ‖(ζ k).1‖ ^ 2 =
-        ∑ k ∈ Finset.Ico m n, ‖(ζ k).1‖ ^ 2 := by
+    have hsub : ∑ k ∈ Finset.range n, ‖(ζ k).val‖ ^ 2 - ∑ k ∈ Finset.range m, ‖(ζ k).val‖ ^ 2 =
+        ∑ k ∈ Finset.Ico m n, ‖(ζ k).val‖ ^ 2 := by
       rw [← Finset.sum_range_add_sum_Ico _ hle]; ring
     rw [hsub, abs_of_nonneg hge] at hdist
     exact hdist
-  nlinarith [norm_nonneg (∑ k ∈ Finset.Ico m n, (W ^ k) (ζ k).1)]
+  nlinarith [norm_nonneg (∑ k ∈ Finset.Ico m n, (W ^ k) (ζ k).val)]
 
 /-- Wold shift isometry $U_s : \ell^2(\mathbb{N}, \ker W^*) \to K$,
 $U_s(\zeta) = \sum_{n=0}^\infty W^n \zeta_n$. -/
@@ -393,28 +393,28 @@ private noncomputable def woldShiftIso {K : Type*} [NormedAddCommGroup K] [Inner
     HilbertSeq (woldKernel W) →L[ℂ] K :=
   let toFun (ζ : HilbertSeq (woldKernel W)) : K :=
     (cauchySeq_tendsto_of_complete (cauchySeq_woldSum hW ζ)).choose
-  have hlim : ∀ ζ, Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (W ^ n) (ζ n).1)
+  have hlim : ∀ ζ, Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (W ^ n) (ζ n).val)
       Filter.atTop (nhds (toFun ζ)) := fun ζ ↦
     (cauchySeq_tendsto_of_complete (cauchySeq_woldSum hW ζ)).choose_spec
   LinearIsometry.toContinuousLinearMap
     { toFun := toFun
       map_add' := fun ξ η ↦ tendsto_nhds_unique (hlim (ξ + η)) (by
         have h := (hlim ξ).add (hlim η)
-        simpa only [← Finset.sum_add_distrib, ← map_add, lp.coeFn_add, Pi.add_apply,
+        simpa only [← Finset.sum_add_distrib, ← map_add, FunLike.coe_add, Pi.add_apply,
           Submodule.coe_add] using h)
       map_smul' := fun c ξ ↦ tendsto_nhds_unique (hlim (c • ξ)) (by
         have h := (hlim ξ).const_smul c
-        simpa only [Finset.smul_sum, ← map_smul, lp.coeFn_smul, Pi.smul_apply,
+        simpa only [Finset.smul_sum, ← map_smul, FunLike.coe_smul, Pi.smul_apply,
           Submodule.coe_smul, RingHom.id_apply] using h)
       norm_map' := fun ζ ↦ by
-        have h1 : Filter.Tendsto (fun N : ℕ ↦ ‖∑ n ∈ Finset.range N, (W ^ n) (ζ n).1‖ ^ 2)
+        have h1 : Filter.Tendsto (fun N : ℕ ↦ ‖∑ n ∈ Finset.range N, (W ^ n) (ζ n).val‖ ^ 2)
             Filter.atTop (nhds (‖toFun ζ‖ ^ 2)) :=
           ((continuous_pow 2).comp continuous_norm).continuousAt.tendsto.comp (hlim ζ)
-        have h2 : Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).1‖ ^ 2)
+        have h2 : Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).val‖ ^ 2)
             Filter.atTop (nhds (‖ζ‖ ^ 2)) :=
           (hasSum_norm_sq_hilbertSeq ζ).tendsto_sum_nat
-        have heq : (fun N : ℕ ↦ ‖∑ n ∈ Finset.range N, (W ^ n) (ζ n).1‖ ^ 2) =
-            fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).1‖ ^ 2 :=
+        have heq : (fun N : ℕ ↦ ‖∑ n ∈ Finset.range N, (W ^ n) (ζ n).val‖ ^ 2) =
+            fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).val‖ ^ 2 :=
           funext fun N ↦ norm_sq_sum_iso_pow hW (Finset.range N) (fun n ↦ ζ n)
         rw [heq] at h1
         exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (tendsto_nhds_unique h1 h2) }
@@ -422,7 +422,7 @@ private noncomputable def woldShiftIso {K : Type*} [NormedAddCommGroup K] [Inner
 private lemma tendsto_woldShiftIso {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] {W : K →L[ℂ] K} (hW : star W * W = 1)
     (ζ : HilbertSeq (woldKernel W)) :
-    Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (W ^ n) (ζ n).1)
+    Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (W ^ n) (ζ n).val)
       Filter.atTop (nhds (woldShiftIso hW ζ)) :=
   (cauchySeq_tendsto_of_complete (cauchySeq_woldSum hW ζ)).choose_spec
 
@@ -430,14 +430,14 @@ private lemma norm_woldShiftIso_apply {K : Type*} [NormedAddCommGroup K] [InnerP
     [CompleteSpace K] {W : K →L[ℂ] K} (hW : star W * W = 1)
     (ζ : HilbertSeq (woldKernel W)) :
     ‖woldShiftIso hW ζ‖ = ‖ζ‖ := by
-  have h1 : Filter.Tendsto (fun N : ℕ ↦ ‖∑ n ∈ Finset.range N, (W ^ n) (ζ n).1‖ ^ 2)
+  have h1 : Filter.Tendsto (fun N : ℕ ↦ ‖∑ n ∈ Finset.range N, (W ^ n) (ζ n).val‖ ^ 2)
       Filter.atTop (nhds (‖woldShiftIso hW ζ‖ ^ 2)) :=
     ((continuous_pow 2).comp continuous_norm).continuousAt.tendsto.comp (tendsto_woldShiftIso hW ζ)
-  have h2 : Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).1‖ ^ 2)
+  have h2 : Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).val‖ ^ 2)
       Filter.atTop (nhds (‖ζ‖ ^ 2)) :=
     (hasSum_norm_sq_hilbertSeq ζ).tendsto_sum_nat
-  have heq : (fun N : ℕ ↦ ‖∑ n ∈ Finset.range N, (W ^ n) (ζ n).1‖ ^ 2) =
-      fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).1‖ ^ 2 :=
+  have heq : (fun N : ℕ ↦ ‖∑ n ∈ Finset.range N, (W ^ n) (ζ n).val‖ ^ 2) =
+      fun N : ℕ ↦ ∑ n ∈ Finset.range N, ‖(ζ n).val‖ ^ 2 :=
     funext fun N ↦ norm_sq_sum_iso_pow hW (Finset.range N) (fun n ↦ ζ n)
   rw [heq] at h1
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (tendsto_nhds_unique h1 h2)
@@ -445,7 +445,7 @@ private lemma norm_woldShiftIso_apply {K : Type*} [NormedAddCommGroup K] [InnerP
 private lemma woldShiftIso_coordIncl {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] {W : K →L[ℂ] K} (hW : star W * W = 1)
     (n : ℕ) (x : woldKernel W) :
-    woldShiftIso hW (coordIncl (woldKernel W) n x) = (W ^ n) x.1 := by
+    woldShiftIso hW (coordIncl (woldKernel W) n x) = (W ^ n) x.val := by
   refine tendsto_nhds_unique (tendsto_woldShiftIso hW _) ?_
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [Filter.eventually_gt_atTop n] with N hN
@@ -467,7 +467,7 @@ private lemma woldShiftIso_comp_eq_of_coordIncl {K : Type*} [NormedAddCommGroup 
     have hsum : truncSeq (woldKernel W) N ζ =
         ∑ n ∈ Finset.range N, coordIncl (woldKernel W) n (ζ n) := by
       apply lp.ext; funext k
-      rw [truncSeq_apply, lp.coeFn_sum, Finset.sum_apply]
+      rw [truncSeq_apply, FunLike.coe_sum, Finset.sum_apply]
       by_cases hk : k < N
       · rw [Finset.sum_eq_single k]
         · simp [hk, coordIncl_apply, lp.single_apply]
@@ -580,83 +580,84 @@ private lemma truncSeq_toeplitzOp_eq {L A : Type*} [NormedAddCommGroup L] [Inner
       (((c.sum fun k a ↦ shiftPow L k * twistDiagRep σ α a) +
           cstarMatrixRep σ N (CStarMatrix.ofMatrix (Matrix.of M))) (truncSeq L P η)) =
       cstarMatrixRep σ P (CStarMatrix.ofMatrix (Matrix.of fun i j : Fin P ↦
-        autZp α (-(j.1 : ℤ)) (c ((i.1 : ℤ) - (j.1 : ℤ))) +
-          if hi : i.1 < N then if hj : j.1 < N then M ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0)) η := by
+        autZp α (-(j.val : ℤ)) (c ((i.val : ℤ) - (j.val : ℤ))) +
+          if hi : i.val < N then if hj : j.val < N then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0))
+              η := by
   apply lp.ext; funext n
   rw [cstarMatrixRep_apply_coord, truncSeq_apply]
   split_ifs with hn
-  · have htr : truncSeq L P η = ∑ j : Fin P, coordIncl L j.1 (η j.1) := by
+  · have htr : truncSeq L P η = ∑ j : Fin P, coordIncl L j.val (η j.val) := by
       apply lp.ext; funext m
-      rw [truncSeq_apply, lp.coeFn_sum, Finset.sum_apply]
+      rw [truncSeq_apply, FunLike.coe_sum, Finset.sum_apply]
       by_cases hm : m < P
       · rw [Finset.sum_eq_single ⟨m, hm⟩]
         · simp [hm, coordIncl_apply, lp.single_apply]
         · intro j _ hjm
-          have hne : m ≠ j.1 := fun h ↦ hjm (Fin.ext h.symm)
+          have hne : m ≠ j.val := fun h ↦ hjm (Fin.ext h.symm)
           simp [coordIncl_apply, lp.single_apply, hne]
         · intro hmem; exact absurd (Finset.mem_univ _) hmem
       · simp only [hm, ↓reduceIte]
         symm
         refine Finset.sum_eq_zero fun j _ ↦ ?_
-        have hne : m ≠ j.1 := fun h ↦ hm (h ▸ j.2)
+        have hne : m ≠ j.val := fun h ↦ hm (h ▸ j.isLt)
         simp [coordIncl_apply, lp.single_apply, hne]
-    rw [add_apply, lp.coeFn_add, Pi.add_apply]
+    rw [add_apply, FunLike.coe_add, Pi.add_apply]
     have hpoly_pt : (c.sum fun k a ↦ shiftPow L k * twistDiagRep σ α a) (truncSeq L P η) n =
-        ∑ j : Fin P, σ (autZp α (-(j.1 : ℤ)) (c ((n : ℤ) - (j.1 : ℤ)))) (η j.1) := by
-      rw [htr, map_sum, lp.coeFn_sum, Finset.sum_apply]
+        ∑ j : Fin P, σ (autZp α (-(j.val : ℤ)) (c ((n : ℤ) - (j.val : ℤ)))) (η j.val) := by
+      rw [htr, map_sum, FunLike.coe_sum, Finset.sum_apply]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Finsupp.sum, sum_apply, lp.coeFn_sum, Finset.sum_apply]
+      rw [Finsupp.sum, sum_apply, FunLike.coe_sum, Finset.sum_apply]
       have hterm : ∀ k : ℤ,
-          (shiftPow L k * twistDiagRep σ α (c k)) (coordIncl L j.1 (η j.1)) n =
-          if (n : ℤ) - (j.1 : ℤ) = k then σ (autZp α (-(j.1 : ℤ)) (c k)) (η j.1) else 0 := by
+          (shiftPow L k * twistDiagRep σ α (c k)) (coordIncl L j.val (η j.val)) n =
+          if (n : ℤ) - (j.val : ℤ) = k then σ (autZp α (-(j.val : ℤ)) (c k)) (η j.val) else 0 := by
         intro k
-        change shiftPow L k (twistDiagRep σ α (c k) (coordIncl L j.1 (η j.1))) n = _
-        rw [show twistDiagRep σ α (c k) (coordIncl L j.1 (η j.1)) =
-            coordIncl L j.1 (σ (autZp α (-(j.1 : ℤ)) (c k)) (η j.1)) from
-            DFunLike.congr_fun (twistDiagRep_comp_coordIncl σ α (c k) j.1) (η j.1)]
-        exact shiftPow_coordIncl_apply k j.1 n _
+        change shiftPow L k (twistDiagRep σ α (c k) (coordIncl L j.val (η j.val))) n = _
+        rw [show twistDiagRep σ α (c k) (coordIncl L j.val (η j.val)) =
+            coordIncl L j.val (σ (autZp α (-(j.val : ℤ)) (c k)) (η j.val)) from
+            DFunLike.congr_fun (twistDiagRep_comp_coordIncl σ α (c k) j.val) (η j.val)]
+        exact shiftPow_coordIncl_apply k j.val n _
       simp_rw [hterm]
-      by_cases hmem : (n : ℤ) - (j.1 : ℤ) ∈ c.support
-      · rw [Finset.sum_eq_single ((n : ℤ) - (j.1 : ℤ))]
+      by_cases hmem : (n : ℤ) - (j.val : ℤ) ∈ c.support
+      · rw [Finset.sum_eq_single ((n : ℤ) - (j.val : ℤ))]
         · simp
         · intro k _ hk; simp [Ne.symm hk]
         · intro hnot; exact absurd hmem hnot
-      · have hc0 : c ((n : ℤ) - (j.1 : ℤ)) = 0 := Finsupp.notMem_support_iff.mp hmem
+      · have hc0 : c ((n : ℤ) - (j.val : ℤ)) = 0 := Finsupp.notMem_support_iff.mp hmem
         rw [hc0, map_zero, map_zero, zero_apply]
         refine Finset.sum_eq_zero fun k hk ↦ ?_
-        have hne : (n : ℤ) - (j.1 : ℤ) ≠ k := fun heq ↦ hmem (heq ▸ hk)
+        have hne : (n : ℤ) - (j.val : ℤ) ≠ k := fun heq ↦ hmem (heq ▸ hk)
         simp [hne]
     have hcomp_pt : cstarMatrixRep σ N (CStarMatrix.ofMatrix (Matrix.of M)) (truncSeq L P η) n =
         ∑ j : Fin P,
-          σ (if hi : n < N then if hj : j.1 < N then M ⟨n, hi⟩ ⟨j.1, hj⟩ else 0 else 0)
-            (η j.1) := by
+          σ (if hi : n < N then if hj : j.val < N then M ⟨n, hi⟩ ⟨j.val, hj⟩ else 0 else 0)
+            (η j.val) := by
       rw [cstarMatrixRep_apply_coord]
       by_cases hi : n < N
       · simp only [hi, ↓reduceDIte]
-        have htr_eq : ∀ j : Fin N, truncSeq L P η j.1 = η j.1 := fun j ↦ by
-          rw [truncSeq_apply]; have hjP : j.1 < P := lt_of_lt_of_le j.2 hNP; simp [hjP]
+        have htr_eq : ∀ j : Fin N, truncSeq L P η j.val = η j.val := fun j ↦ by
+          rw [truncSeq_apply]; have hjP : j.val < P := lt_of_lt_of_le j.isLt hNP; simp [hjP]
         simp_rw [htr_eq]
         symm
         have hfilt : ∑ j : Fin P,
-            σ (if hj : j.1 < N then M ⟨n, hi⟩ ⟨j.1, hj⟩ else 0) (η j.1) =
-            ∑ j ∈ Finset.univ.filter (fun j : Fin P ↦ j.1 < N),
-              σ (if hj : j.1 < N then M ⟨n, hi⟩ ⟨j.1, hj⟩ else 0) (η j.1) := by
+            σ (if hj : j.val < N then M ⟨n, hi⟩ ⟨j.val, hj⟩ else 0) (η j.val) =
+            ∑ j ∈ Finset.univ.filter (fun j : Fin P ↦ j.val < N),
+              σ (if hj : j.val < N then M ⟨n, hi⟩ ⟨j.val, hj⟩ else 0) (η j.val) := by
           symm
           refine Finset.sum_subset (Finset.filter_subset _ _) fun j _ hjnot ↦ ?_
-          have hnot : ¬ j.1 < N := fun h ↦ hjnot (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)
+          have hnot : ¬ j.val < N := fun h ↦ hjnot (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)
           simp [hnot]
         rw [hfilt]
         refine Finset.sum_nbij'
-          (fun j : Fin P ↦ if hj : j.1 < N then ⟨j.1, hj⟩ else ⟨0, by omega⟩)
-          (fun j : Fin N ↦ ⟨j.1, lt_of_lt_of_le j.2 hNP⟩) ?_ ?_ ?_ ?_ ?_
+          (fun j : Fin P ↦ if hj : j.val < N then ⟨j.val, hj⟩ else ⟨0, by omega⟩)
+          (fun j : Fin N ↦ ⟨j.val, lt_of_lt_of_le j.isLt hNP⟩) ?_ ?_ ?_ ?_ ?_
         · intro _ _; exact Finset.mem_univ _
-        · intro j _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩
+        · intro j _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩
         · intro j hj
-          have hjN : j.1 < N := (Finset.mem_filter.mp hj).2
+          have hjN : j.val < N := (Finset.mem_filter.mp hj).2
           ext; simp [hjN]
-        · intro j _; ext; simp [j.2]
+        · intro j _; ext; simp [j.isLt]
         · intro j hj
-          have hjN : j.1 < N := (Finset.mem_filter.mp hj).2
+          have hjN : j.val < N := (Finset.mem_filter.mp hj).2
           simp [hjN]
       · simp only [hi, ↓reduceDIte, map_zero, zero_apply, Finset.sum_const_zero]
     rw [hpoly_pt, hcomp_pt, ← Finset.sum_add_distrib]
@@ -689,8 +690,8 @@ private lemma norm_woldShiftOp_le {H L A : Type*}
   have hP_le : ∀ P : ℕ, N ≤ P →
       ‖truncSeq L P (S₀ (truncSeq L P ζ))‖ ≤ ‖PVToeplitz.op π α x‖ * ‖ζ‖ := fun P hNP ↦ by
     let B : CStarMatrix (Fin P) (Fin P) A := CStarMatrix.ofMatrix (Matrix.of fun i j : Fin P ↦
-      autZp α (-(j.1 : ℤ)) (c ((i.1 : ℤ) - (j.1 : ℤ))) +
-        if hi : i.1 < N then if hj : j.1 < N then M ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0)
+      autZp α (-(j.val : ℤ)) (c ((i.val : ℤ) - (j.val : ℤ))) +
+        if hi : i.val < N then if hj : j.val < N then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0)
     have h1 : truncSeq L P (S₀ (truncSeq L P ζ)) = cstarMatrixRep ρ₀ P B ζ :=
       truncSeq_toeplitzOp_eq α ρ₀ c N M P hNP ζ
     have h2 : ∀ η : HilbertSeq H,
@@ -731,9 +732,9 @@ private lemma norm_woldShiftOp_le {H L A : Type*}
           truncSeq L P (S₀ (truncSeq L P ζ) - S₀ ζ) + truncSeq L P (S₀ ζ) =
             truncSeq L P (S₀ (truncSeq L P ζ)) := fun P ↦ by
         apply lp.ext; funext n
-        rw [lp.coeFn_add, Pi.add_apply, truncSeq_apply, truncSeq_apply, truncSeq_apply]
+        rw [FunLike.coe_add, Pi.add_apply, truncSeq_apply, truncSeq_apply, truncSeq_apply]
         split_ifs
-        · rw [lp.coeFn_sub, Pi.sub_apply, sub_add_cancel]
+        · rw [FunLike.coe_sub, Pi.sub_apply, sub_add_cancel]
         · simp
       simpa only [zero_add, htr_add] using hadd
     exact (continuous_norm.tendsto _).comp hvec
@@ -774,7 +775,7 @@ private lemma woldShiftIso_intertwines {K A : Type*}
         show star (hilbertShift (woldKernel W)) (coordIncl (woldKernel W) 0 z) = 0 from by
           have := DFunLike.congr_fun (star_hilbertShift_comp_coordIncl_zero (woldKernel W)) z
           simpa using this, map_zero]
-      exact z.2
+      exact z.property
     | succ m =>
       change (star W) (U (coordIncl (woldKernel W) (m + 1) z)) =
         U (star (hilbertShift (woldKernel W)) (coordIncl (woldKernel W) (m + 1) z))
@@ -783,7 +784,7 @@ private lemma woldShiftIso_intertwines {K A : Type*}
           coordIncl (woldKernel W) m z from
           DFunLike.congr_fun (star_hilbertShift_comp_coordIncl_succ (woldKernel W) m) z,
         woldShiftIso_coordIncl, pow_succ']
-      change ((star W * W) * W ^ m) z.1 = (W ^ m) z.1
+      change ((star W * W) * W ^ m) z.val = (W ^ m) z.val
       rw [hW, one_mul]
   have hU_Wpow : ∀ k : ℤ, (isoPow W k).comp U = U.comp (shiftPow (woldKernel W) k) := fun k ↦ by
     cases k with
@@ -816,7 +817,7 @@ private lemma woldShiftIso_intertwines {K A : Type*}
         coordIncl (woldKernel W) n (ρ₀ (autZp α (-(n : ℤ)) a) z) from
         DFunLike.congr_fun (twistDiagRep_comp_coordIncl ρ₀ α a n) z,
       woldShiftIso_coordIncl]
-    change (ρ a * W ^ n) z.1 = (W ^ n * ρ (autZp α (-(n : ℤ)) a)) z.1
+    change (ρ a * W ^ n) z.val = (W ^ n * ρ (autZp α (-(n : ℤ)) a)) z.val
     have hc := covariant_isoPow_mul α ρ W hcov (n : ℤ) (autZp α (-(n : ℤ)) a)
     simp only [isoPow_ofNat, ← autZp_add, add_neg_cancel, autPow_zero_apply] at hc
     rw [hc]
@@ -850,28 +851,28 @@ private lemma woldShiftIso_intertwines {K A : Type*}
     rw [toeplitzCompact]
     ext ζ
     change (∑ i : Fin N, ∑ j : Fin N,
-        W ^ i.1 * ρ (M i j) * P * star W ^ j.1) (U ζ) =
+        W ^ i.val * ρ (M i j) * P * star W ^ j.val) (U ζ) =
       U ((∑ i : Fin N, ∑ j : Fin N,
-        (coordIncl (woldKernel W) i.1).comp
-          ((ρ₀ (M i j)).comp (coordEval (woldKernel W) j.1))) ζ)
+        (coordIncl (woldKernel W) i.val).comp
+          ((ρ₀ (M i j)).comp (coordEval (woldKernel W) j.val))) ζ)
     simp only [sum_apply, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hstep : ((W ^ i.1 * ρ (M i j) * P * star W ^ j.1).comp U) ζ =
-        (U.comp (hilbertShift (woldKernel W) ^ i.1 * twistDiagRep ρ₀ α (M i j) *
+    have hstep : ((W ^ i.val * ρ (M i j) * P * star W ^ j.val).comp U) ζ =
+        (U.comp (hilbertShift (woldKernel W) ^ i.val * twistDiagRep ρ₀ α (M i j) *
           ((coordIncl (woldKernel W) 0).comp (coordEval (woldKernel W) 0)) *
-          star (hilbertShift (woldKernel W)) ^ j.1)) ζ := by
-      have hWj : (star W ^ j.1).comp U = U.comp (star (hilbertShift (woldKernel W)) ^ j.1) := by
-        simpa [isoPow_neg_ofNat, shiftPow_neg_ofNat] using hU_Wpow (-(j.1 : ℤ))
-      have hWi : (W ^ i.1).comp U = U.comp (hilbertShift (woldKernel W) ^ i.1) := by
-        simpa using hU_Wpow (i.1 : ℤ)
-      have hcomp : (W ^ i.1 * ρ (M i j) * P * star W ^ j.1).comp U =
-          U.comp (hilbertShift (woldKernel W) ^ i.1 * twistDiagRep ρ₀ α (M i j) *
+          star (hilbertShift (woldKernel W)) ^ j.val)) ζ := by
+      have hWj : (star W ^ j.val).comp U = U.comp (star (hilbertShift (woldKernel W)) ^ j.val) := by
+        simpa [isoPow_neg_ofNat, shiftPow_neg_ofNat] using hU_Wpow (-(j.val : ℤ))
+      have hWi : (W ^ i.val).comp U = U.comp (hilbertShift (woldKernel W) ^ i.val) := by
+        simpa using hU_Wpow (i.val : ℤ)
+      have hcomp : (W ^ i.val * ρ (M i j) * P * star W ^ j.val).comp U =
+          U.comp (hilbertShift (woldKernel W) ^ i.val * twistDiagRep ρ₀ α (M i j) *
             ((coordIncl (woldKernel W) 0).comp (coordEval (woldKernel W) 0)) *
-            star (hilbertShift (woldKernel W)) ^ j.1) := by
+            star (hilbertShift (woldKernel W)) ^ j.val) := by
         simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc]
         rw [hWj, ← ContinuousLinearMap.comp_assoc P, hU_P,
           ContinuousLinearMap.comp_assoc U, ← ContinuousLinearMap.comp_assoc (ρ (M i j)), hU_ρ,
-          ContinuousLinearMap.comp_assoc U, ← ContinuousLinearMap.comp_assoc (W ^ i.1), hWi,
+          ContinuousLinearMap.comp_assoc U, ← ContinuousLinearMap.comp_assoc (W ^ i.val), hWi,
           ContinuousLinearMap.comp_assoc U]
         simp only [ContinuousLinearMap.comp_assoc]
       exact DFunLike.congr_fun hcomp ζ
@@ -883,15 +884,15 @@ private lemma woldShiftIso_intertwines {K A : Type*}
       change (twistDiagRep ρ₀ α (M i j)).comp ((coordIncl (woldKernel W) 0).comp _) = _
       rw [← ContinuousLinearMap.comp_assoc, twistDiagRep_comp_coordIncl,
         ContinuousLinearMap.comp_assoc]; simp
-    change (hilbertShift (woldKernel W) ^ i.1 *
+    change (hilbertShift (woldKernel W) ^ i.val *
         (twistDiagRep ρ₀ α (M i j) * ((coordIncl (woldKernel W) 0).comp
-          (coordEval (woldKernel W) 0))) * star (hilbertShift (woldKernel W)) ^ j.1) ζ = _
+          (coordEval (woldKernel W) 0))) * star (hilbertShift (woldKernel W)) ^ j.val) ζ = _
     rw [hmid]
-    change ((hilbertShift (woldKernel W) ^ i.1).comp
+    change ((hilbertShift (woldKernel W) ^ i.val).comp
         (((coordIncl (woldKernel W) 0).comp ((ρ₀ (M i j)).comp (coordEval (woldKernel W) 0))).comp
-          (star (hilbertShift (woldKernel W)) ^ j.1))) ζ = _
-    rw [← ContinuousLinearMap.comp_assoc (hilbertShift (woldKernel W) ^ i.1),
-      ← ContinuousLinearMap.comp_assoc (hilbertShift (woldKernel W) ^ i.1),
+          (star (hilbertShift (woldKernel W)) ^ j.val))) ζ = _
+    rw [← ContinuousLinearMap.comp_assoc (hilbertShift (woldKernel W) ^ i.val),
+      ← ContinuousLinearMap.comp_assoc (hilbertShift (woldKernel W) ^ i.val),
       hilbertShift_pow_comp_coordIncl, ContinuousLinearMap.comp_assoc,
       ContinuousLinearMap.comp_assoc, coordEval_comp_star_hilbertShift_pow]
   ext ζ
@@ -978,15 +979,15 @@ theorem norm_toeplitzElem_le {H K A : Type*}
     rw [Unitary.mem_iff, restrictCLM_star (woldUnitarySpace W) W hW_u hWs_u]
     constructor
     · ext v
-      change (star W * W) v.1 = v.1
+      change (star W * W) v.val = v.val
       rw [hW]; rfl
     · ext v
-      change (W * star W) v.1 = v.1
-      simpa only [pow_one] using v.2 1
+      change (W * star W) v.val = v.val
+      simpa only [pow_one] using v.property 1
   let W_u : unitary (woldUnitarySpace W →L[ℂ] woldUnitarySpace W) := ⟨W_u_clm, hW_u_unitary⟩
   have hcov_u : ∀ a, (W_u : _ →L[ℂ] _) * ρ_u a = ρ_u (α a) * (W_u : _ →L[ℂ] _) := fun a ↦ by
     ext v
-    change (W * ρ a) v.1 = (ρ (α a) * W) v.1
+    change (W * ρ a) v.val = (ρ (α a) * W) v.val
     rw [hcov a]
   let U := woldShiftIso hW
   let S₀ : HilbertSeq (woldKernel W) →L[ℂ] HilbertSeq (woldKernel W) :=
@@ -1000,7 +1001,7 @@ theorem norm_toeplitzElem_le {H K A : Type*}
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg x) fun v ↦ ?_
   let coeff (n : ℕ) : woldKernel W := ⟨P ((star W ^ n) v), by
     change (star W * P) ((star W ^ n) v) = 0; rw [hstarWP]; rfl⟩
-  have hsum_coeff : ∀ n : ℕ, ∑ k ∈ Finset.range n, (W ^ k) (coeff k).1 =
+  have hsum_coeff : ∀ n : ℕ, ∑ k ∈ Finset.range n, (W ^ k) (coeff k).val =
       (1 - W ^ n * star W ^ n) v := fun n ↦ by
     have h := DFunLike.congr_fun (htele n) v
     simpa [coeff, sum_apply, ContinuousLinearMap.mul_def] using h
@@ -1039,7 +1040,7 @@ theorem norm_toeplitzElem_le {H K A : Type*}
   let v_u : K := v - v_s
   have htend_Q : Filter.Tendsto (fun n : ℕ ↦ (W ^ n * star W ^ n) v) Filter.atTop (nhds v_u) := by
     have h1 : Filter.Tendsto (fun n : ℕ ↦ (1 - W ^ n * star W ^ n) v) Filter.atTop (nhds v_s) := by
-      have heq : (fun N : ℕ ↦ ∑ k ∈ Finset.range N, (W ^ k) (ζ k).1) =
+      have heq : (fun N : ℕ ↦ ∑ k ∈ Finset.range N, (W ^ k) (ζ k).val) =
           fun n : ℕ ↦ (1 - W ^ n * star W ^ n) v := funext hsum_coeff
       rw [← heq]
       exact tendsto_woldShiftIso hW ζ
@@ -1065,81 +1066,81 @@ theorem norm_toeplitzElem_le {H K A : Type*}
     exact tendsto_nhds_unique h1 h2
   have horth_u_U : ∀ (z : K), z ∈ woldUnitarySpace W →
       ∀ (ξ : HilbertSeq (woldKernel W)), ⟪z, U ξ⟫_ℂ = 0 := fun z hz ξ ↦ by
-    have hterm : ∀ (n : ℕ) (y : woldKernel W), ⟪z, (W ^ n) y.1⟫_ℂ = 0 := fun n y ↦ by
+    have hterm : ∀ (n : ℕ) (y : woldKernel W), ⟪z, (W ^ n) y.val⟫_ℂ = 0 := fun n y ↦ by
       rw [← hz (n + 1)]
       have ⟨hsa, _⟩ := hQ_proj (n + 1)
       rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint, hsa]
-      change ⟪z, ((W ^ (n + 1) * star W ^ (n + 1)) * W ^ n) y.1⟫_ℂ = 0
+      change ⟪z, ((W ^ (n + 1) * star W ^ (n + 1)) * W ^ n) y.val⟫_ℂ = 0
       have hop : (W ^ (n + 1) * star W ^ (n + 1)) * W ^ n = W ^ (n + 1) * star W := by
         rw [pow_succ' (star W) n]
         calc (W ^ (n + 1) * (star W * star W ^ n)) * W ^ n
             = W ^ (n + 1) * star W * (star W ^ n * W ^ n) := by noncomm_ring
           _ = W ^ (n + 1) * star W := by rw [star_pow_mul_pow_eq_one hW n, mul_one]
       rw [hop]
-      change ⟪z, (W ^ (n + 1)) ((star W) y.1)⟫_ℂ = 0
-      have hy0 : (star W) y.1 = 0 := y.2
+      change ⟪z, (W ^ (n + 1)) ((star W) y.val)⟫_ℂ = 0
+      have hy0 : (star W) y.val = 0 := y.property
       rw [hy0, map_zero, inner_zero_right]
     have hlim : Filter.Tendsto
-        (fun N : ℕ ↦ ⟪z, ∑ n ∈ Finset.range N, (W ^ n) (ξ n).1⟫_ℂ)
+        (fun N : ℕ ↦ ⟪z, ∑ n ∈ Finset.range N, (W ^ n) (ξ n).val⟫_ℂ)
         Filter.atTop (nhds ⟪z, U ξ⟫_ℂ) :=
       ((continuous_const.inner continuous_id).tendsto (U ξ)).comp (tendsto_woldShiftIso hW ξ)
-    have hzero : (fun N : ℕ ↦ ⟪z, ∑ n ∈ Finset.range N, (W ^ n) (ξ n).1⟫_ℂ) = fun _ ↦ 0 := by
+    have hzero : (fun N : ℕ ↦ ⟪z, ∑ n ∈ Finset.range N, (W ^ n) (ξ n).val⟫_ℂ) = fun _ ↦ 0 := by
       funext N
       rw [inner_sum]
       exact Finset.sum_eq_zero fun n _ ↦ hterm n (ξ n)
     rw [hzero] at hlim
     exact tendsto_nhds_unique hlim tendsto_const_nhds
   -- Action of T on v_u ∈ woldUnitarySpace W
-  have hT_u_eq : T v_u = (covariantPoly ρ_u W_u c ⟨v_u, hv_u_mem⟩).1 := by
+  have hT_u_eq : T v_u = (covariantPoly ρ_u W_u c ⟨v_u, hv_u_mem⟩).val := by
     have hcomp0 : toeplitzCompact ρ W N M v_u = 0 := by
       rw [toeplitzCompact, sum_apply]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       rw [sum_apply]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hj_u : (star W ^ j.1) v_u ∈ woldUnitarySpace W := by
-        induction j.1 with
+      have hj_u : (star W ^ j.val) v_u ∈ woldUnitarySpace W := by
+        induction j.val with
         | zero => simpa using hv_u_mem
         | succ m ih =>
           rw [pow_succ']
           exact hWs_u _ ih
-      have hP0 : P ((star W ^ j.1) v_u) = 0 := by
-        change (star W ^ j.1) v_u - (W * star W) ((star W ^ j.1) v_u) = 0
-        have h1 : (W * star W) ((star W ^ j.1) v_u) = (star W ^ j.1) v_u := by
+      have hP0 : P ((star W ^ j.val) v_u) = 0 := by
+        change (star W ^ j.val) v_u - (W * star W) ((star W ^ j.val) v_u) = 0
+        have h1 : (W * star W) ((star W ^ j.val) v_u) = (star W ^ j.val) v_u := by
           simpa only [pow_one] using hj_u 1
         rw [h1, sub_self]
-      change (W ^ i.1) (ρ (M i j) (P ((star W ^ j.1) v_u))) = 0
+      change (W ^ i.val) (ρ (M i j) (P ((star W ^ j.val) v_u))) = 0
       rw [hP0, map_zero, map_zero]
     have hiso_u : ∀ (k : ℤ) (u : woldUnitarySpace W),
-        isoPow W k u.1 =
+        isoPow W k u.val =
           (((W_u ^ k : unitary (woldUnitarySpace W →L[ℂ] woldUnitarySpace W)) :
-            woldUnitarySpace W →L[ℂ] woldUnitarySpace W) u).1 := fun k u ↦ by
+            woldUnitarySpace W →L[ℂ] woldUnitarySpace W) u).val := fun k u ↦ by
       rw [← isoPow_unitary W_u k]
       cases k with
       | ofNat m =>
-        change (W ^ m) u.1 = ((W_u_clm ^ m) u).1
+        change (W ^ m) u.val = ((W_u_clm ^ m) u).val
         induction m with
         | zero => rfl
         | succ m ih =>
           rw [pow_succ', pow_succ']
-          change W ((W ^ m) u.1) = W (((W_u_clm ^ m) u).1)
+          change W ((W ^ m) u.val) = W (((W_u_clm ^ m) u).val)
           rw [ih]
       | negSucc m =>
-        change (star W ^ (m + 1)) u.1 = ((star W_u_clm ^ (m + 1)) u).1
+        change (star W ^ (m + 1)) u.val = ((star W_u_clm ^ (m + 1)) u).val
         have hst_u : star W_u_clm = restrictCLM (woldUnitarySpace W) (star W) hWs_u :=
           restrictCLM_star (woldUnitarySpace W) W hW_u hWs_u
         rw [hst_u]
-        have hpow : ∀ r : ℕ, (star W ^ r) u.1 =
-            (((restrictCLM (woldUnitarySpace W) (star W) hWs_u) ^ r) u).1 := by
+        have hpow : ∀ r : ℕ, (star W ^ r) u.val =
+            (((restrictCLM (woldUnitarySpace W) (star W) hWs_u) ^ r) u).val := by
           intro r
           induction r with
           | zero => rfl
           | succ r ih =>
             rw [pow_succ', pow_succ']
-            change (star W) ((star W ^ r) u.1) =
-              (star W) ((((restrictCLM (woldUnitarySpace W) (star W) hWs_u) ^ r) u).1)
+            change (star W) ((star W ^ r) u.val) =
+              (star W) ((((restrictCLM (woldUnitarySpace W) (star W) hWs_u) ^ r) u).val)
             rw [ih]
         exact hpow (m + 1)
-    have hpoly_u : toeplitzPoly ρ W c v_u = (covariantPoly ρ_u W_u c ⟨v_u, hv_u_mem⟩).1 := by
+    have hpoly_u : toeplitzPoly ρ W c v_u = (covariantPoly ρ_u W_u c ⟨v_u, hv_u_mem⟩).val := by
       refine Finsupp.induction c ?_ ?_
       · rw [toeplitzPoly, Finsupp.sum_zero_index, covariantPoly_zero]; rfl
       · intro k a f _ _ ih
@@ -1155,7 +1156,7 @@ theorem norm_toeplitzElem_le {H K A : Type*}
     change toeplitzPoly ρ W c v_u + toeplitzCompact ρ W N M v_u = _
     rw [hcomp0, add_zero, hpoly_u]
   have hTu_mem : T v_u ∈ woldUnitarySpace W := by
-    rw [hT_u_eq]; exact (covariantPoly ρ_u W_u c ⟨v_u, hv_u_mem⟩).2
+    rw [hT_u_eq]; exact (covariantPoly ρ_u W_u c ⟨v_u, hv_u_mem⟩).property
   have hTs_eq : T v_s = U (S₀ ζ) := by
     change (T.comp U) ζ = U (S₀ ζ); rw [hU_T]; rfl
   have hTu_norm : ‖T v_u‖ ≤ ‖x‖ * ‖v_u‖ := by
@@ -1164,7 +1165,7 @@ theorem norm_toeplitzElem_le {H K A : Type*}
         PVToeplitz.sym π α (toeplitzCompact _ _ N M) = _
       rw [sym_toeplitzPoly_pv, sym_toeplitzCompact_pv, add_zero]
     rw [hT_u_eq]
-    calc ‖(covariantPoly ρ_u W_u c ⟨v_u, hv_u_mem⟩).1‖
+    calc ‖(covariantPoly ρ_u W_u c ⟨v_u, hv_u_mem⟩).val‖
         ≤ ‖covariantPoly ρ_u W_u c‖ * ‖(⟨v_u, hv_u_mem⟩ : woldUnitarySpace W)‖ :=
           ContinuousLinearMap.le_opNorm (covariantPoly ρ_u W_u c) ⟨v_u, hv_u_mem⟩
       _ ≤ ‖crossedPoly π α c‖ * ‖v_u‖ :=

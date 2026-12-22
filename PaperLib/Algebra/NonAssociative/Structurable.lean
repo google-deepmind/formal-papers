@@ -328,7 +328,7 @@ theorem starDerivationLieAlgebra_def (R A : Type*) [CommRing R] [NonUnitalNonAss
     [NonAssocRing A]
     [StarAddMonoid A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A] [IsLinearStar R A]
     (D : starDerivationLieAlgebra R A) : (D : Module.End R A) 1 = 0 :=
-  TauCeti.derivationLieAlgebra.apply_one_eq_zero ⟨(D : Module.End R A), D.2.1⟩
+  TauCeti.derivationLieAlgebra.apply_one_eq_zero ⟨(D : Module.End R A), D.property.1⟩
 
 /-- Every `R`-derivation `D` commuting with `star` satisfies $[D, V_{x, y}] = V_{D(x), y} + V_{x,
 D(y)}$ in $\mathrm{End}_R(A)$. -/

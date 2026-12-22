@@ -37,6 +37,11 @@ All results are proved purely under standard Lean axioms (`propext`, `Classical.
 
 - `Digraph.hasDirectedCycleFactorization_four_complete`
 - `Digraph.hasDirectedCycleFactorization_six_complete`
+
+## References
+
+* Fatih Yetgin, Uğur Odabaşı, Sibel Özkan, *On the Directed Hamilton-Waterloo Problem with Two
+  Cycle Sizes*, arXiv:2209.14588 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace Digraph
@@ -345,12 +350,12 @@ private theorem exists_four_cycle_partition {q : ℕ} (hq : 1 ≤ q)
   have : Nonempty (Fin (4 * q)) := ⟨⟨0, by omega⟩⟩
   obtain ⟨τ, _, hper, hGeq⟩ := (isDirectedCycleFactor_iff_exists_perm (by omega)).mp hG
   obtain ⟨_, P, _, hPdisj, hPcov, hPadj, hPiso⟩ := isHFactor_iff.mp hG.isHFactor
-  have hcardS : ∀ S : P, Fintype.card S.1 = 4 := by
+  have hcardS : ∀ S : P, Fintype.card S.val = 4 := by
     intro S
-    obtain ⟨e⟩ := hPiso S.1 S.2
+    obtain ⟨e⟩ := hPiso S.val S.property
     simpa using Fintype.card_congr e.toEquiv
-  have hsumEquiv : (Σ S : P, S.1) ≃ Fin (4 * q) := by
-    refine Equiv.ofBijective (fun p ↦ p.2.1) ⟨?_, ?_⟩
+  have hsumEquiv : (Σ S : P, S.val) ≃ Fin (4 * q) := by
+    refine Equiv.ofBijective (fun p ↦ p.2.val) ⟨?_, ?_⟩
     · rintro ⟨⟨S₁, hS₁⟩, ⟨x, hx₁⟩⟩ ⟨⟨S₂, hS₂⟩, ⟨y, hy₂⟩⟩ hxy
       dsimp only at hxy
       subst hxy
@@ -366,10 +371,10 @@ private theorem exists_four_cycle_partition {q : ℕ} (hq : 1 ≤ q)
   have hcardP : Fintype.card P = q := by
     have h1 := Fintype.card_congr hsumEquiv
     rw [Fintype.card_sigma, Fintype.card_fin] at h1
-    have h2 : ∑ S : P, Fintype.card S.1 = Fintype.card P * 4 := by simp [hcardS]
+    have h2 : ∑ S : P, Fintype.card S.val = Fintype.card P * 4 := by simp [hcardS]
     omega
   let eP : Fin q ≃ P := (Fintype.equivFinOfCardEq hcardP).symm
-  let U : Fin q → Finset (Fin (4 * q)) := fun j ↦ (eP j).1.toFinset
+  let U : Fin q → Finset (Fin (4 * q)) := fun j ↦ (eP j).val.toFinset
   refine ⟨τ, U, hper, hGeq, ?_, ?_, ?_⟩
   · intro j
     rw [Set.toFinset_card]
@@ -381,16 +386,16 @@ private theorem exists_four_cycle_partition {q : ℕ} (hq : 1 ≤ q)
     · simp [U, hvS]
     · intro j hj
       rw [Set.mem_toFinset] at hj
-      have hSeq : (eP j).1 = S := by
+      have hSeq : (eP j).val = S := by
         by_contra hne
-        exact Set.disjoint_left.mp (hPdisj (eP j).2 hSP hne) hj hvS
+        exact Set.disjoint_left.mp (hPdisj (eP j).property hSP hne) hj hvS
       exact eP.injective (by simpa using Subtype.ext hSeq)
   · intro j v hv
     rw [Set.mem_toFinset] at hv ⊢
     obtain ⟨S, hSP, hvS, hτS⟩ := hPadj (by rw [hGeq] : G.Adj v (τ v))
-    have hSeq : S = (eP j).1 := by
+    have hSeq : S = (eP j).val := by
       by_contra hne
-      exact Set.disjoint_left.mp (hPdisj hSP (eP j).2 hne) hvS hv
+      exact Set.disjoint_left.mp (hPdisj hSP (eP j).property hne) hvS hv
     rwa [← hSeq]
 
 private theorem isDirectedCycleFactor_sumCongr {H B : Type*} [Nonempty B]
@@ -1328,7 +1333,7 @@ private theorem hasDirectedCycleFactorization_six_option_zmod (m : ℕ) (hm : 1 
         (⊥ : Digraph (Fin 3)))
   let P : Option I → Digraph (V × Fin 3)
     | none => P₀
-    | some i => (SimpleGraph.roundRobinFactor m i.1).toDigraph.lexProd (⊥ : Digraph (Fin 3))
+    | some i => (SimpleGraph.roundRobinFactor m i.val).toDigraph.lexProd (⊥ : Digraph (Fin 3))
   have hrr := SimpleGraph.isKFactorization_top_option_zmod m
   have hP0_disj : ∀ j : I, Disjoint P₀ (P (some j)) := by
     intro j
@@ -1337,9 +1342,9 @@ private theorem hasDirectedCycleFactorization_six_option_zmod (m : ℕ) (hm : 1 
     simp only [P, P₀, sup_adj, disjointCopies_adj, lexProd_adj, bot_adj, and_false, or_false,
       SimpleGraph.toDigraph_adj, SimpleGraph.sup_adj] at ha hb
     rcases ha with ⟨hpq, _⟩ | (h0 | h1)
-    · exact (SimpleGraph.roundRobinFactor m j.1).ne_of_adj hb hpq
-    · exact (SimpleGraph.disjoint_left.mp (hrr.pairwise_disjoint j.2.1.symm)) p.1 q.1 h0 hb
-    · exact (SimpleGraph.disjoint_left.mp (hrr.pairwise_disjoint j.2.2.symm)) p.1 q.1 h1 hb
+    · exact (SimpleGraph.roundRobinFactor m j.val).ne_of_adj hb hpq
+    · exact (SimpleGraph.disjoint_left.mp (hrr.pairwise_disjoint j.property.1.symm)) p.1 q.1 h0 hb
+    · exact (SimpleGraph.disjoint_left.mp (hrr.pairwise_disjoint j.property.2.symm)) p.1 q.1 h1 hb
   have hPdecomp : D.IsArcDecomposition P := by
     rw [isArcDecomposition_iff]
     refine ⟨?_, ?_⟩
@@ -1349,7 +1354,7 @@ private theorem hasDirectedCycleFactorization_six_option_zmod (m : ℕ) (hm : 1 
       · exact (hP0_disj i).symm
       · rw [disjoint_digraph_iff]
         intro p q ha hb
-        have hij : i.1 ≠ j.1 := fun h ↦ hab (congrArg some (Subtype.ext h))
+        have hij : i.val ≠ j.val := fun h ↦ hab (congrArg some (Subtype.ext h))
         simp only [P, lexProd_adj, bot_adj, and_false, or_false,
           SimpleGraph.toDigraph_adj] at ha hb
         exact (SimpleGraph.disjoint_left.mp (hrr.pairwise_disjoint hij)) p.1 q.1 ha hb
@@ -1365,7 +1370,7 @@ private theorem hasDirectedCycleFactorization_six_option_zmod (m : ℕ) (hm : 1 
           · exact fun h ↦ (SimpleGraph.roundRobinFactor m 1).ne_of_adj h1 (congrArg Prod.fst h)
         · simp only [P, lexProd_adj, bot_adj, and_false, or_false,
             SimpleGraph.toDigraph_adj] at ha
-          exact fun h ↦ (SimpleGraph.roundRobinFactor m i.1).ne_of_adj ha (congrArg Prod.fst h)
+          exact fun h ↦ (SimpleGraph.roundRobinFactor m i.val).ne_of_adj ha (congrArg Prod.fst h)
       · intro hpq
         by_cases h1 : p.1 = q.1
         · refine ⟨none, Or.inl ?_⟩
@@ -1402,7 +1407,7 @@ private theorem hasDirectedCycleFactorization_six_option_zmod (m : ℕ) (hm : 1 
   have hPi : ∀ i : I, ∃ F : Fin 3 → Digraph (V × Fin 3),
       (P (some i)).IsArcDecomposition F ∧ ∀ j, (P (some i)).IsDirectedCycleFactor 6 (F j) :=
     fun i ↦ exists_six_decomp_of_isOneFactor_lexProd
-      (SimpleGraph.isOneFactor_top_roundRobinPartner m i.1)
+      (SimpleGraph.isOneFactor_top_roundRobinPartner m i.val)
   choose Fi hFidecomp hFifac using hPi
   let κ : Option I → Type := fun a ↦ match a with | none => Fin 8 | some _ => Fin 3
   let G : ∀ a : Option I, κ a → Digraph (V × Fin 3) := fun a ↦

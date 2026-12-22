@@ -33,6 +33,12 @@ of the classical double Pareto distribution.
 - `ProbabilityTheory.integral_Ioi_zero_doubleParetoPDFReal`,
   `ProbabilityTheory.integrableOn_rpow_mul_doubleParetoPDFReal_iff`: unit normalization and exact
   moment integrability threshold $-\beta < p < \alpha$ (in particular $p < \alpha$ for $p \ge 0$).
+
+## References
+
+* Ken Yamamoto, Takashi Bando, Hirokazu Yanagawa, Yoshihiro Yamazaki, *Deformation of power law
+  in the double Pareto distribution using uniformly distributed observation time*,
+  arXiv:2403.12091 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

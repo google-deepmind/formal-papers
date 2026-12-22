@@ -1,18 +1,20 @@
 module
 
+public import PaperLib.Combinatorics.Young.Greene
 public import PaperLib.Combinatorics.Young.GrowthLocalRule
 public import TauCeti.Combinatorics.Young.LongestSubsequence
 public import TauCeti.Combinatorics.Young.Schensted.Shape
 public import TauCeti.Combinatorics.Young.VerticalStrip
 
+import Mathlib.Data.Finset.Sort
 import TauCeti.Combinatorics.Young.Schensted.Bumping
 
 /-!
 # Rectangular 01-Grid Growth Diagrams and Chain Characterizations
-
 This module proves Fomin–Krattenthaler's theorem identifying rectangular `01`-grid growth diagrams
-with Robinson–Schensted insertion tableau shapes and characterizes the first row length and first
-column height via north-east and south-east chains.
+with Robinson–Schensted insertion tableau shapes, characterizes the first row length and first
+column height via north-east and south-east chains, and establishes Greene's `k`-chain union
+characterization on injective cross sets.
 
 ## Main declarations
 
@@ -26,7 +28,17 @@ column height via north-east and south-east chains.
   `YoungDiagram.IsRectSEChain`, `YoungDiagram.isRectSEChain_def`, `YoungDiagram.isRectSEChain_iff`.
 * `YoungDiagram.exists_isRectNEChain_length_iff_le_rowLen_rectGrowth`,
   `YoungDiagram.exists_isRectSEChain_length_iff_le_colLen_rectGrowth`.
--/
+* `YoungDiagram.subrectCrosses`, `YoungDiagram.colCrosses`, `YoungDiagram.subrectCrossWord`,
+  `YoungDiagram.IsNEChain`, `YoungDiagram.IsSEChain`, `YoungDiagram.IsNEUnion`,
+  `YoungDiagram.IsSEUnion`, `YoungDiagram.maxNEUnion`, `YoungDiagram.maxSEUnion`,
+  `YoungDiagram.maxNEUnion_eq_maxIncUnion`, `YoungDiagram.maxSEUnion_eq_maxDecUnion`,
+  `YoungDiagram.sum_range_rowLen_rectGrowth_of_inj`,
+  `YoungDiagram.sum_range_colLen_rectGrowth_of_inj`.
+
+## References
+
+* Sherry H. F. Yan, *Ascent sequences and 3-nonnesting set partitions*, arXiv:1208.1915 (2012)
+  (source licensed under CC BY 3.0). -/
 
 public section
 
@@ -939,5 +951,548 @@ theorem exists_isRectSEChain_length_iff_le_colLen_rectGrowth
       ⟨hgt, by rcases hord with hlt | ⟨heq, _⟩ <;> omega⟩
 
 end RectangularGrowth
+
+/-! ### Sub-Rectangle Cross Words and Finset Chain Unions (Greene Characterization) -/
+
+section FinsetCrossChains
+
+/-- The subset of crosses of `X` lying strictly inside the sub-rectangle `[0, r) × [0, c)`. -/
+@[expose] def subrectCrosses (X : Finset (ℕ × ℕ)) (r c : ℕ) : Finset (ℕ × ℕ) :=
+  X.filter fun p ↦ p.1 < r ∧ p.2 < c
+
+theorem subrectCrosses_def (X : Finset (ℕ × ℕ)) (r c : ℕ) :
+    subrectCrosses X r c = X.filter fun p ↦ p.1 < r ∧ p.2 < c := rfl
+
+@[simp]
+theorem mem_subrectCrosses {X : Finset (ℕ × ℕ)} {r c : ℕ} {p : ℕ × ℕ} :
+    p ∈ subrectCrosses X r c ↔ p ∈ X ∧ p.1 < r ∧ p.2 < c := by
+  simp [subrectCrosses]
+
+@[simp]
+theorem subrectCrosses_zero_left (X : Finset (ℕ × ℕ)) (c : ℕ) :
+    subrectCrosses X 0 c = ∅ := by ext p; simp
+
+@[simp]
+theorem subrectCrosses_zero_right (X : Finset (ℕ × ℕ)) (r : ℕ) :
+    subrectCrosses X r 0 = ∅ := by ext p; simp
+
+theorem subrectCrosses_subset (X : Finset (ℕ × ℕ)) (r c : ℕ) :
+    subrectCrosses X r c ⊆ X := Finset.filter_subset _ _
+
+/-- Sorted list of row coordinates `r' < r` of crosses in column `c` of `X`. -/
+@[expose] def colCrosses (X : Finset (ℕ × ℕ)) (r c : ℕ) : List ℕ :=
+  ((Finset.range r).filter fun r' ↦ (r', c) ∈ X).sort (· ≤ ·)
+
+private theorem mem_colCrosses_iff {X : Finset (ℕ × ℕ)} {r c r' : ℕ} :
+    r' ∈ colCrosses X r c ↔ r' < r ∧ (r', c) ∈ X := by
+  simp [colCrosses]
+
+private theorem colCrosses_zero (X : Finset (ℕ × ℕ)) (c : ℕ) :
+    colCrosses X 0 c = [] := by simp [colCrosses]
+
+private theorem colCrosses_eq_singleton {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q)
+    {r c r' : ℕ} (hr' : r' < r) (hx : (r', c) ∈ X) :
+    colCrosses X r c = [r'] := by
+  have hfilt : (Finset.range r).filter (fun r'' ↦ (r'', c) ∈ X) = {r'} := by
+    ext r''
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+    exact ⟨fun ⟨_, hx''⟩ ↦ congrArg Prod.fst (hcol hx'' hx rfl),
+      by rintro rfl; exact ⟨hr', hx⟩⟩
+  simp [colCrosses, hfilt]
+
+private theorem colCrosses_eq_nil {X : Finset (ℕ × ℕ)} {r c : ℕ}
+    (hno : ∀ r' < r, (r', c) ∉ X) : colCrosses X r c = [] := by
+  have hfilt : (Finset.range r).filter (fun r'' ↦ (r'', c) ∈ X) = ∅ := by
+    ext r''; simp only [Finset.mem_filter, Finset.mem_range, Finset.notMem_empty, iff_false]
+    exact fun ⟨hr'', hx''⟩ ↦ hno r'' hr'' hx''
+  simp [colCrosses, hfilt]
+
+/-- The **sub-rectangle cross word** `subrectCrossWord X r c`: scans columns `0, 1, …, c - 1`
+from left to right and records the row coordinate `r' < r` of each cross `(r', c') ∈ X`. -/
+@[expose] def subrectCrossWord (X : Finset (ℕ × ℕ)) (r : ℕ) : ℕ → List ℕ
+  | 0 => []
+  | c + 1 => subrectCrossWord X r c ++ colCrosses X r c
+
+theorem subrectCrossWord_zero_right (X : Finset (ℕ × ℕ)) (r : ℕ) :
+    subrectCrossWord X r 0 = [] := rfl
+
+@[simp]
+theorem subrectCrossWord_zero_left (X : Finset (ℕ × ℕ)) (c : ℕ) :
+    subrectCrossWord X 0 c = [] := by
+  induction c with
+  | zero => rfl
+  | succ c ih => simp [subrectCrossWord, ih, colCrosses_zero]
+
+theorem subrectCrossWord_succ_right (X : Finset (ℕ × ℕ)) (r c : ℕ) :
+    subrectCrossWord X r (c + 1) = subrectCrossWord X r c ++ colCrosses X r c := rfl
+
+theorem subrectCrossWord_succ_right_of_mem {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q)
+    {r c r' : ℕ} (hr' : r' < r) (hx : (r', c) ∈ X) :
+    subrectCrossWord X r (c + 1) = subrectCrossWord X r c ++ [r'] := by
+  rw [subrectCrossWord_succ_right, colCrosses_eq_singleton hcol hr' hx]
+
+theorem subrectCrossWord_succ_right_of_notMem (X : Finset (ℕ × ℕ)) {r c : ℕ}
+    (hno : ∀ r' < r, (r', c) ∉ X) :
+    subrectCrossWord X r (c + 1) = subrectCrossWord X r c := by
+  rw [subrectCrossWord_succ_right, colCrosses_eq_nil hno, List.append_nil]
+
+theorem mem_subrectCrossWord_iff {X : Finset (ℕ × ℕ)} {r c r' : ℕ} :
+    r' ∈ subrectCrossWord X r c ↔ r' < r ∧ ∃ c' < c, (r', c') ∈ X := by
+  induction c with
+  | zero => simp [subrectCrossWord_zero_right]
+  | succ c ih =>
+    rw [subrectCrossWord_succ_right, List.mem_append, ih, mem_colCrosses_iff]
+    constructor
+    · rintro (⟨hr', c', hc', hx⟩ | ⟨hr', hx⟩)
+      · exact ⟨hr', c', Nat.lt_succ_of_lt hc', hx⟩
+      · exact ⟨hr', c, Nat.lt_succ_self c, hx⟩
+    · rintro ⟨hr', c', hc', hx⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hc' with hc' | rfl
+      · exact Or.inl ⟨hr', c', hc', hx⟩
+      · exact Or.inr ⟨hr', hx⟩
+
+theorem subrectCrossWord_nodup {X : Finset (ℕ × ℕ)}
+    (hrow : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.1 = q.1 → p = q)
+    (r c : ℕ) : (subrectCrossWord X r c).Nodup := by
+  induction c with
+  | zero => simp [subrectCrossWord_zero_right]
+  | succ c ih =>
+    rw [subrectCrossWord_succ_right, List.nodup_append]
+    refine ⟨ih, Finset.sort_nodup _ _, fun a ha b hb hab ↦ ?_⟩
+    subst hab
+    obtain ⟨_, c', _, hxc'⟩ := mem_subrectCrossWord_iff.mp ha
+    obtain ⟨_, hxc⟩ := mem_colCrosses_iff.mp hb
+    have hcc' := congrArg Prod.snd (hrow hxc' hxc rfl); omega
+
+private def subrectCrossList (X : Finset (ℕ × ℕ)) (r : ℕ) : ℕ → List (ℕ × ℕ)
+  | 0 => []
+  | c + 1 => subrectCrossList X r c ++ (colCrosses X r c).map fun r' ↦ (r', c)
+
+private theorem map_fst_subrectCrossList (X : Finset (ℕ × ℕ)) (r c : ℕ) :
+    (subrectCrossList X r c).map Prod.fst = subrectCrossWord X r c := by
+  induction c with
+  | zero => rfl
+  | succ c ih =>
+    simp [subrectCrossList, subrectCrossWord_succ_right, ih, List.map_map, Function.comp_def]
+
+private theorem mem_subrectCrossList_iff {X : Finset (ℕ × ℕ)} {r c : ℕ} {p : ℕ × ℕ} :
+    p ∈ subrectCrossList X r c ↔ p ∈ subrectCrosses X r c := by
+  induction c with
+  | zero => simp [subrectCrossList]
+  | succ c ih =>
+    rw [subrectCrossList, List.mem_append, ih, List.mem_map, mem_subrectCrosses,
+      mem_subrectCrosses]
+    refine ⟨fun h ↦ h.elim (fun ⟨hp, hr, hc⟩ ↦ ⟨hp, hr, Nat.lt_succ_of_lt hc⟩) ?_,
+      fun ⟨hp, hr, hc⟩ ↦ ?_⟩
+    · rintro ⟨r', hr', rfl⟩; obtain ⟨hr'', hx⟩ := mem_colCrosses_iff.mp hr'
+      exact ⟨hx, hr'', Nat.lt_succ_self c⟩
+    · rcases Nat.lt_succ_iff_lt_or_eq.mp hc with hc | rfl
+      · exact Or.inl ⟨hp, hr, hc⟩
+      · exact Or.inr ⟨p.1, mem_colCrosses_iff.mpr ⟨hr, hp⟩, Prod.ext rfl rfl⟩
+
+private theorem pairwise_snd_lt_subrectCrossList {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q)
+    (r c : ℕ) : (subrectCrossList X r c).Pairwise fun p q ↦ p.2 < q.2 := by
+  induction c with
+  | zero => simp [subrectCrossList]
+  | succ c ih =>
+    rw [subrectCrossList, List.pairwise_append]
+    refine ⟨ih, ?_, fun a ha b hb ↦ ?_⟩
+    · by_cases hex : ∃ r' < r, (r', c) ∈ X
+      · obtain ⟨r', hr', hx⟩ := hex; simp [colCrosses_eq_singleton hcol hr' hx]
+      · push Not at hex; simp [colCrosses_eq_nil hex]
+    · obtain ⟨_, _, hca⟩ := mem_subrectCrosses.mp (mem_subrectCrossList_iff.mp ha)
+      obtain ⟨r', _, rfl⟩ := List.mem_map.mp hb; exact hca
+
+theorem length_subrectCrossWord {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q)
+    (r c : ℕ) : (subrectCrossWord X r c).length = (subrectCrosses X r c).card := by
+  rw [← map_fst_subrectCrossList X r c, List.length_map]
+  have hnd : (subrectCrossList X r c).Nodup :=
+    (pairwise_snd_lt_subrectCrossList hcol r c).imp (fun h h' ↦ by simp [h'] at h)
+  rw [← List.toFinset_card_of_nodup hnd]
+  congr 1; ext p; rw [List.mem_toFinset, mem_subrectCrossList_iff]
+
+/-- Under column-uniqueness of `X`, `subrectCrossWord X r c` agrees with `rectRowWord` of the
+indicator grid `(r', c') ↦ if (r', c') ∈ X then 1 else 0`. -/
+theorem subrectCrossWord_eq_rectRowWord {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q) (r c : ℕ) :
+    subrectCrossWord X r c =
+      rectRowWord (fun r' c' ↦ if (r', c') ∈ X then 1 else 0) r c := by
+  induction c with
+  | zero => rfl
+  | succ c ih =>
+    rw [subrectCrossWord_succ_right, rectRowWord_succ_right, ih]
+    congr 1
+    by_cases hex : ∃ r' < r, (r', c) ∈ X
+    · obtain ⟨r', hr', hx⟩ := hex
+      rw [colCrosses_eq_singleton hcol hr' hx]
+      suffices h : ∀ k, r' < k →
+          ((List.range k).reverse.filter fun r'' ↦ (if (r'', c) ∈ X then 1 else 0) = 1) = [r']
+        from (h r hr').symm
+      intro k hk; induction k with
+      | zero => omega
+      | succ k ihk =>
+        rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+          List.filter_cons]
+        by_cases hkr : k = r'
+        · subst hkr
+          have hnil : ((List.range k).reverse.filter
+              fun r'' ↦ (if (r'', c) ∈ X then 1 else 0) = 1) = [] := by
+            rw [List.filter_eq_nil_iff]; intro a ha
+            rw [List.mem_reverse, List.mem_range] at ha
+            have hnot : (a, c) ∉ X := fun hax ↦ by
+              have := congrArg Prod.fst (hcol hax hx rfl); omega
+            simp [hnot]
+          split_ifs with hif
+          · rw [hnil]
+          · simp at hif
+        · have hnot : (k, c) ∉ X := fun hkx ↦ hkr (congrArg Prod.fst (hcol hkx hx rfl))
+          split_ifs with hif
+          · simp at hif
+          · exact ihk (by omega)
+    · push Not at hex
+      rw [colCrosses_eq_nil hex]; symm; rw [List.filter_eq_nil_iff]
+      intro a ha; rw [List.mem_reverse, List.mem_range] at ha; simp [hex a ha]
+
+/-- A subset `S : Finset (ℕ × ℕ)` is a **NE-chain** if every two distinct points `(r₁, c₁)` and
+`(r₂, c₂)` in `S` have both row and column ordered in the same direction (moving North-East). -/
+def IsNEChain (S : Finset (ℕ × ℕ)) : Prop :=
+  ∀ ⦃p q : ℕ × ℕ⦄, p ∈ S → q ∈ S → p ≠ q →
+    (p.1 < q.1 ∧ p.2 < q.2) ∨ (q.1 < p.1 ∧ q.2 < p.2)
+
+/-- A subset `S : Finset (ℕ × ℕ)` is a **SE-chain** if every two distinct points `(r₁, c₁)` and
+`(r₂, c₂)` in `S` have row and column ordered oppositely (moving South-East). -/
+def IsSEChain (S : Finset (ℕ × ℕ)) : Prop :=
+  ∀ ⦃p q : ℕ × ℕ⦄, p ∈ S → q ∈ S → p ≠ q →
+    (q.1 < p.1 ∧ p.2 < q.2) ∨ (p.1 < q.1 ∧ q.2 < p.2)
+
+theorem isNEChain_def (S : Finset (ℕ × ℕ)) :
+    IsNEChain S ↔ ∀ ⦃p q : ℕ × ℕ⦄, p ∈ S → q ∈ S → p ≠ q →
+      (p.1 < q.1 ∧ p.2 < q.2) ∨ (q.1 < p.1 ∧ q.2 < p.2) := Iff.rfl
+theorem isSEChain_def (S : Finset (ℕ × ℕ)) :
+    IsSEChain S ↔ ∀ ⦃p q : ℕ × ℕ⦄, p ∈ S → q ∈ S → p ≠ q →
+      (q.1 < p.1 ∧ p.2 < q.2) ∨ (p.1 < q.1 ∧ q.2 < p.2) := Iff.rfl
+theorem isNEChain_empty : IsNEChain ∅ := fun _ _ h ↦ by simp at h
+theorem isSEChain_empty : IsSEChain ∅ := fun _ _ h ↦ by simp at h
+theorem isNEChain_singleton (p : ℕ × ℕ) : IsNEChain {p} := fun _ _ ha hb hne ↦ by
+  simp only [Finset.mem_singleton] at ha hb; exact absurd (ha.trans hb.symm) hne
+theorem isSEChain_singleton (p : ℕ × ℕ) : IsSEChain {p} := fun _ _ ha hb hne ↦ by
+  simp only [Finset.mem_singleton] at ha hb; exact absurd (ha.trans hb.symm) hne
+theorem IsNEChain.subset {S T : Finset (ℕ × ℕ)} (hT : IsNEChain T) (hST : S ⊆ T) :
+    IsNEChain S := fun _ _ hp hq hne ↦ hT (hST hp) (hST hq) hne
+theorem IsSEChain.subset {S T : Finset (ℕ × ℕ)} (hT : IsSEChain T) (hST : S ⊆ T) :
+    IsSEChain S := fun _ _ hp hq hne ↦ hT (hST hp) (hST hq) hne
+
+/-- Predicate that `U` is a union of `k` NE-chains inside `subrectCrosses X r c`. -/
+def IsNEUnion (X : Finset (ℕ × ℕ)) (r c k : ℕ) (U : Finset (ℕ × ℕ)) : Prop :=
+  U ⊆ subrectCrosses X r c ∧
+    ∃ C : Fin k → Finset (ℕ × ℕ), (∀ t, IsNEChain (C t)) ∧ U = Finset.univ.biUnion C
+
+/-- Predicate that `U` is a union of `k` SE-chains inside `subrectCrosses X r c`. -/
+def IsSEUnion (X : Finset (ℕ × ℕ)) (r c k : ℕ) (U : Finset (ℕ × ℕ)) : Prop :=
+  U ⊆ subrectCrosses X r c ∧
+    ∃ C : Fin k → Finset (ℕ × ℕ), (∀ t, IsSEChain (C t)) ∧ U = Finset.univ.biUnion C
+
+theorem isNEUnion_def (X : Finset (ℕ × ℕ)) (r c k : ℕ) (U : Finset (ℕ × ℕ)) :
+    IsNEUnion X r c k U ↔ U ⊆ subrectCrosses X r c ∧
+      ∃ C : Fin k → Finset (ℕ × ℕ), (∀ t, IsNEChain (C t)) ∧ U = Finset.univ.biUnion C := Iff.rfl
+theorem isSEUnion_def (X : Finset (ℕ × ℕ)) (r c k : ℕ) (U : Finset (ℕ × ℕ)) :
+    IsSEUnion X r c k U ↔ U ⊆ subrectCrosses X r c ∧
+      ∃ C : Fin k → Finset (ℕ × ℕ), (∀ t, IsSEChain (C t)) ∧ U = Finset.univ.biUnion C := Iff.rfl
+theorem isNEUnion_empty (X : Finset (ℕ × ℕ)) (r c k : ℕ) : IsNEUnion X r c k ∅ :=
+  ⟨Finset.empty_subset _, fun _ ↦ ∅, fun _ ↦ isNEChain_empty, by ext; simp⟩
+theorem isSEUnion_empty (X : Finset (ℕ × ℕ)) (r c k : ℕ) : IsSEUnion X r c k ∅ :=
+  ⟨Finset.empty_subset _, fun _ ↦ ∅, fun _ ↦ isSEChain_empty, by ext; simp⟩
+
+/-- Maximum cardinality of a union of `k` NE-chains inside `subrectCrosses X r c`. -/
+@[expose] noncomputable def maxNEUnion (X : Finset (ℕ × ℕ)) (r c k : ℕ) : ℕ := by
+  classical exact ((subrectCrosses X r c).powerset.filter (IsNEUnion X r c k)).sup Finset.card
+
+/-- Maximum cardinality of a union of `k` SE-chains inside `subrectCrosses X r c`. -/
+@[expose] noncomputable def maxSEUnion (X : Finset (ℕ × ℕ)) (r c k : ℕ) : ℕ := by
+  classical exact ((subrectCrosses X r c).powerset.filter (IsSEUnion X r c k)).sup Finset.card
+
+theorem maxNEUnion_def (X : Finset (ℕ × ℕ)) (r c k : ℕ) :
+    maxNEUnion X r c k = (by
+      classical exact ((subrectCrosses X r c).powerset.filter
+        (IsNEUnion X r c k)).sup Finset.card) := rfl
+theorem maxSEUnion_def (X : Finset (ℕ × ℕ)) (r c k : ℕ) :
+    maxSEUnion X r c k = (by
+      classical exact ((subrectCrosses X r c).powerset.filter
+        (IsSEUnion X r c k)).sup Finset.card) := rfl
+
+theorem IsNEUnion.card_le_maxNEUnion {X : Finset (ℕ × ℕ)} {r c k : ℕ} {U : Finset (ℕ × ℕ)}
+    (hU : IsNEUnion X r c k U) : U.card ≤ maxNEUnion X r c k := by
+  classical
+  exact Finset.le_sup (f := Finset.card) (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hU.1, hU⟩)
+
+theorem IsSEUnion.card_le_maxSEUnion {X : Finset (ℕ × ℕ)} {r c k : ℕ} {U : Finset (ℕ × ℕ)}
+    (hU : IsSEUnion X r c k U) : U.card ≤ maxSEUnion X r c k := by
+  classical
+  exact Finset.le_sup (f := Finset.card) (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hU.1, hU⟩)
+
+theorem exists_isNEUnion_card_eq_maxNEUnion (X : Finset (ℕ × ℕ)) (r c k : ℕ) :
+    ∃ U : Finset (ℕ × ℕ), IsNEUnion X r c k U ∧ U.card = maxNEUnion X r c k := by
+  classical
+  obtain ⟨U, hUs, hUmax⟩ := Finset.exists_mem_eq_sup
+    ((subrectCrosses X r c).powerset.filter (IsNEUnion X r c k))
+    ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset _),
+      isNEUnion_empty X r c k⟩⟩ Finset.card
+  exact ⟨U, (Finset.mem_filter.mp hUs).2, hUmax.symm⟩
+
+theorem exists_isSEUnion_card_eq_maxSEUnion (X : Finset (ℕ × ℕ)) (r c k : ℕ) :
+    ∃ U : Finset (ℕ × ℕ), IsSEUnion X r c k U ∧ U.card = maxSEUnion X r c k := by
+  classical
+  obtain ⟨U, hUs, hUmax⟩ := Finset.exists_mem_eq_sup
+    ((subrectCrosses X r c).powerset.filter (IsSEUnion X r c k))
+    ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset _),
+      isSEUnion_empty X r c k⟩⟩ Finset.card
+  exact ⟨U, (Finset.mem_filter.mp hUs).2, hUmax.symm⟩
+
+@[simp]
+theorem maxNEUnion_zero (X : Finset (ℕ × ℕ)) (r c : ℕ) : maxNEUnion X r c 0 = 0 := by
+  obtain ⟨U, ⟨_, C, _, hU⟩, hcard⟩ := exists_isNEUnion_card_eq_maxNEUnion X r c 0
+  have : U = ∅ := by rw [hU]; ext x; simp
+  rw [← hcard, this, Finset.card_empty]
+
+@[simp]
+theorem maxSEUnion_zero (X : Finset (ℕ × ℕ)) (r c : ℕ) : maxSEUnion X r c 0 = 0 := by
+  obtain ⟨U, ⟨_, C, _, hU⟩, hcard⟩ := exists_isSEUnion_card_eq_maxSEUnion X r c 0
+  have : U = ∅ := by rw [hU]; ext x; simp
+  rw [← hcard, this, Finset.card_empty]
+
+theorem maxNEUnion_le_card (X : Finset (ℕ × ℕ)) (r c k : ℕ) :
+    maxNEUnion X r c k ≤ (subrectCrosses X r c).card := by
+  obtain ⟨U, hU, hcard⟩ := exists_isNEUnion_card_eq_maxNEUnion X r c k
+  exact hcard ▸ Finset.card_le_card hU.1
+
+theorem maxSEUnion_le_card (X : Finset (ℕ × ℕ)) (r c k : ℕ) :
+    maxSEUnion X r c k ≤ (subrectCrosses X r c).card := by
+  obtain ⟨U, hU, hcard⟩ := exists_isSEUnion_card_eq_maxSEUnion X r c k
+  exact hcard ▸ Finset.card_le_card hU.1
+
+private theorem maxChainUnion_mono_aux {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂)
+    {P : Finset (ℕ × ℕ) → Prop} (hP_empty : P ∅) (C : Fin k₁ → Finset (ℕ × ℕ))
+    (hC : ∀ t, P (C t)) :
+    ∃ C' : Fin k₂ → Finset (ℕ × ℕ),
+      (∀ t, P (C' t)) ∧ Finset.univ.biUnion C = Finset.univ.biUnion C' := by
+  let C' : Fin k₂ → Finset (ℕ × ℕ) := fun t ↦ if ht : t.val < k₁ then C ⟨t.val, ht⟩ else ∅
+  refine ⟨C', fun t ↦ ?_, ?_⟩
+  · dsimp only [C']; split_ifs with ht
+    · exact hC _
+    · exact hP_empty
+  · ext x; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and]
+    refine ⟨fun ⟨t, ht⟩ ↦ ⟨⟨t.val, t.isLt.trans_le hk⟩, by simpa [C', t.isLt] using ht⟩, ?_⟩
+    rintro ⟨t, ht⟩; by_cases hlt : t.val < k₁
+    · exact ⟨⟨t.val, hlt⟩, by simpa [C', hlt] using ht⟩
+    · simp [C', hlt] at ht
+
+theorem maxNEUnion_mono {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) (X : Finset (ℕ × ℕ)) (r c : ℕ) :
+    maxNEUnion X r c k₁ ≤ maxNEUnion X r c k₂ := by
+  obtain ⟨U, ⟨hsub, C, hC, rfl⟩, hcard⟩ := exists_isNEUnion_card_eq_maxNEUnion X r c k₁
+  obtain ⟨C', hC', hU⟩ := maxChainUnion_mono_aux hk isNEChain_empty C hC
+  exact hcard ▸ hU ▸ IsNEUnion.card_le_maxNEUnion ⟨hU ▸ hsub, C', hC', rfl⟩
+
+theorem maxSEUnion_mono {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) (X : Finset (ℕ × ℕ)) (r c : ℕ) :
+    maxSEUnion X r c k₁ ≤ maxSEUnion X r c k₂ := by
+  obtain ⟨U, ⟨hsub, C, hC, rfl⟩, hcard⟩ := exists_isSEUnion_card_eq_maxSEUnion X r c k₁
+  obtain ⟨C', hC', hU⟩ := maxChainUnion_mono_aux hk isSEChain_empty C hC
+  exact hcard ▸ hU ▸ IsSEUnion.card_le_maxSEUnion ⟨hU ▸ hsub, C', hC', rfl⟩
+
+private noncomputable def subrectEquiv {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q) (r c : ℕ) :
+    Fin (subrectCrossWord X r c).length ≃ subrectCrosses X r c := by
+  let L := subrectCrossList X r c
+  have hlen : L.length = (subrectCrossWord X r c).length := by
+    rw [← map_fst_subrectCrossList X r c, List.length_map]
+  have hpw := pairwise_snd_lt_subrectCrossList hcol r c
+  have hinj : Function.Injective (fun i : Fin L.length ↦ L[i]) := fun i j hij ↦ by
+    rcases lt_trichotomy i j with hlt | rfl | hgt
+    · have := (List.pairwise_iff_getElem.mp hpw) i.val j.val i.isLt j.isLt hlt
+      simp only [Fin.getElem_fin] at hij; rw [hij] at this; exact absurd this (lt_irrefl _)
+    · rfl
+    · have := (List.pairwise_iff_getElem.mp hpw) j.val i.val j.isLt i.isLt hgt
+      simp only [Fin.getElem_fin] at hij; rw [hij] at this; exact absurd this (lt_irrefl _)
+  refine (Fin.castOrderIso hlen.symm).toEquiv.trans (Equiv.ofBijective
+    (fun i : Fin L.length ↦ ⟨L[i], mem_subrectCrossList_iff.mp (List.getElem_mem i.isLt)⟩)
+    ⟨fun _ _ h ↦ hinj (congrArg Subtype.val h), fun ⟨_, hp⟩ ↦ ?_⟩)
+  obtain ⟨k, hk, hpk⟩ := List.mem_iff_getElem.mp (mem_subrectCrossList_iff.mpr hp)
+  exact ⟨⟨k, hk⟩, Subtype.ext hpk⟩
+
+private theorem subrectEquiv_fst {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q) (r c : ℕ)
+    (i : Fin (subrectCrossWord X r c).length) :
+    (subrectEquiv hcol r c i).val.1 = (subrectCrossWord X r c)[i] := by
+  have hmap := map_fst_subrectCrossList X r c
+  have hlen : i.val < ((subrectCrossList X r c).map Prod.fst).length := by rw [hmap]; exact i.isLt
+  have h1 : (subrectEquiv hcol r c i).val.1 =
+      ((subrectCrossList X r c).map Prod.fst)[i.val]'hlen := by rw [List.getElem_map]; rfl
+  rw [h1]; simp_rw [hmap]; rfl
+
+private theorem subrectEquiv_snd_lt_iff {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q) (r c : ℕ)
+    (i j : Fin (subrectCrossWord X r c).length) :
+    i < j ↔ (subrectEquiv hcol r c i).val.2 < (subrectEquiv hcol r c j).val.2 := by
+  have hpw := pairwise_snd_lt_subrectCrossList hcol r c
+  have hlen : (subrectCrossList X r c).length = (subrectCrossWord X r c).length := by
+    rw [← map_fst_subrectCrossList X r c, List.length_map]
+  have hlt : ∀ {a b : Fin (subrectCrossWord X r c).length},
+      a < b → (subrectEquiv hcol r c a).val.2 < (subrectEquiv hcol r c b).val.2 := fun {a b} hab ↦
+    (List.pairwise_iff_getElem.mp hpw) a.val b.val
+      (a.isLt.trans_eq hlen.symm) (b.isLt.trans_eq hlen.symm) hab
+  refine ⟨hlt, fun h ↦ ?_⟩
+  rcases lt_trichotomy i j with hlt' | rfl | hgt
+  · exact hlt'
+  · exact absurd h (lt_irrefl _)
+  · exact absurd (h.trans (hlt hgt)) (lt_irrefl _)
+
+private theorem maxChainUnion_eq_of_equiv {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q) (r c k : ℕ)
+    {Pset : Finset (ℕ × ℕ) → Prop} {Pword : Finset (Fin (subrectCrossWord X r c).length) → Prop}
+    {sMax wMax : ℕ} (hsub_set : ∀ {S T}, Pset T → S ⊆ T → Pset S)
+    (hchain : ∀ S, Pword S ↔ Pset (S.image fun i ↦ (subrectEquiv hcol r c i).val))
+    (hs_ex : ∃ U ⊆ subrectCrosses X r c,
+      (∃ C : Fin k → Finset (ℕ × ℕ), (∀ t, Pset (C t)) ∧ U = Finset.univ.biUnion C) ∧
+      U.card = sMax)
+    (hs_le : ∀ U ⊆ subrectCrosses X r c,
+      (∃ C : Fin k → Finset (ℕ × ℕ), (∀ t, Pset (C t)) ∧ U = Finset.univ.biUnion C) →
+      U.card ≤ sMax)
+    (hw_ex : ∃ U : Finset (Fin (subrectCrossWord X r c).length),
+      (∃ C : Fin k → Finset (Fin (subrectCrossWord X r c).length),
+        (∀ t, Pword (C t)) ∧ U = Finset.univ.biUnion C) ∧ U.card = wMax)
+    (hw_le : ∀ U : Finset (Fin (subrectCrossWord X r c).length),
+      (∃ C : Fin k → Finset (Fin (subrectCrossWord X r c).length),
+        (∀ t, Pword (C t)) ∧ U = Finset.univ.biUnion C) → U.card ≤ wMax) :
+    sMax = wMax := by
+  let e := subrectEquiv hcol r c
+  refine le_antisymm ?_ ?_
+  · obtain ⟨U, hsub, ⟨C, hC, hU⟩, hcard⟩ := hs_ex
+    let D : Fin k → Finset (Fin (subrectCrossWord X r c).length) :=
+      fun t ↦ Finset.univ.filter fun i ↦ (e i).val ∈ C t
+    have hD : ∀ t, Pword (D t) := fun t ↦ (hchain (D t)).mpr (hsub_set (hC t) fun p hp ↦ by
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hp; simpa [D] using hi)
+    have hcard_eq : (Finset.univ.biUnion D).card = U.card := by
+      refine Finset.card_nbij (fun i ↦ (e i).val) (fun i hi ↦ ?_)
+        (fun _ _ _ _ h ↦ e.injective (Subtype.ext h)) (fun p hp ↦ ?_)
+      · simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_univ, true_and,
+          Finset.mem_filter, D] at hi
+        obtain ⟨t, ht⟩ := hi; exact hU ▸ Finset.mem_biUnion.mpr ⟨t, Finset.mem_univ _, ht⟩
+      · refine ⟨e.symm ⟨p, hsub hp⟩, ?_, by simp⟩
+        simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_univ, true_and,
+          Finset.mem_filter, D, Equiv.apply_symm_apply]
+        obtain ⟨t, _, ht⟩ := Finset.mem_biUnion.mp (hU ▸ hp); exact ⟨t, ht⟩
+    exact hcard ▸ hcard_eq ▸ hw_le _ ⟨D, hD, rfl⟩
+  · obtain ⟨U, ⟨C, hC, hU⟩, hcard⟩ := hw_ex
+    let D : Fin k → Finset (ℕ × ℕ) := fun t ↦ (C t).image fun i ↦ (e i).val
+    have hsub : Finset.univ.biUnion D ⊆ subrectCrosses X r c := fun p hp ↦ by
+      simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image, D] at hp
+      obtain ⟨_, i, _, rfl⟩ := hp; exact (e i).property
+    have hcard_eq : (Finset.univ.biUnion D).card = U.card := by
+      rw [hU]; symm
+      refine Finset.card_nbij (fun i ↦ (e i).val) (fun i hi ↦ ?_)
+        (fun _ _ _ _ h ↦ e.injective (Subtype.ext h)) (fun p hp ↦ ?_)
+      · simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_univ, true_and,
+          Finset.mem_image, D] at hi ⊢
+        obtain ⟨t, ht⟩ := hi; exact ⟨t, i, ht, rfl⟩
+      · simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_univ, true_and,
+          Finset.mem_image, D] at hp
+        obtain ⟨t, i, hi, rfl⟩ := hp
+        exact ⟨i, Finset.mem_biUnion.mpr ⟨t, Finset.mem_univ _, hi⟩, rfl⟩
+    exact hcard ▸ hcard_eq ▸ hs_le _ hsub ⟨D, fun t ↦ (hchain (C t)).mp (hC t), rfl⟩
+
+private theorem chain_image_iff {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q) (r c : ℕ)
+    (Rw : ℕ → ℕ → Prop) (Rp : (ℕ × ℕ) → (ℕ × ℕ) → Prop)
+    (hiff : ∀ a b : ℕ × ℕ, a.2 < b.2 → (Rw a.1 b.1 ↔ Rp a b)) (hsym : ∀ a b, Rp a b → Rp b a)
+    (S : Finset (Fin (subrectCrossWord X r c).length)) :
+    (∀ ⦃i j : Fin (subrectCrossWord X r c).length⦄, i ∈ S → j ∈ S → i < j →
+        Rw (subrectCrossWord X r c)[i] (subrectCrossWord X r c)[j]) ↔
+      ∀ ⦃p q : ℕ × ℕ⦄, p ∈ S.image (fun i ↦ (subrectEquiv hcol r c i).val) →
+        q ∈ S.image (fun i ↦ (subrectEquiv hcol r c i).val) → p ≠ q → Rp p q := by
+  let e := subrectEquiv hcol r c
+  refine ⟨fun hS p q hp hq hne ↦ ?_, fun hS i j hi hj hij ↦ ?_⟩
+  · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hp; obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hq
+    rcases lt_trichotomy i j with hlt | heq | hlt
+    · exact (hiff _ _ ((subrectEquiv_snd_lt_iff hcol r c i j).mp hlt)).mp
+        (by rw [subrectEquiv_fst, subrectEquiv_fst]; exact hS hi hj hlt)
+    · exact absurd heq (fun h ↦ hne (congrArg (fun x ↦ (e x).val) h))
+    · exact hsym _ _ ((hiff _ _ ((subrectEquiv_snd_lt_iff hcol r c j i).mp hlt)).mp
+        (by rw [subrectEquiv_fst, subrectEquiv_fst]; exact hS hj hi hlt))
+  · have hrp := hS (Finset.mem_image_of_mem _ hi) (Finset.mem_image_of_mem _ hj)
+      (fun h ↦ hij.ne (e.injective (Subtype.ext h)))
+    rw [← subrectEquiv_fst hcol r c i, ← subrectEquiv_fst hcol r c j]
+    exact (hiff _ _ ((subrectEquiv_snd_lt_iff hcol r c i j).mp hij)).mpr hrp
+
+/-- Under column-uniqueness of `X`, the maximum cardinality of a union of `k` NE-chains in
+`subrectCrosses X r c` equals `List.maxIncUnion k (subrectCrossWord X r c)`. -/
+theorem maxNEUnion_eq_maxIncUnion {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q) (r c k : ℕ) :
+    maxNEUnion X r c k = List.maxIncUnion k (subrectCrossWord X r c) := by
+  have hch : ∀ S, (subrectCrossWord X r c).IsIncPosChain S ↔
+      IsNEChain (S.image fun i ↦ (subrectEquiv hcol r c i).val) := fun S ↦
+    chain_image_iff hcol r c (fun x y ↦ x < y)
+      (fun p q ↦ (p.1 < q.1 ∧ p.2 < q.2) ∨ (q.1 < p.1 ∧ q.2 < p.2))
+      (fun _ _ h2 ↦ ⟨fun h ↦ Or.inl ⟨h, h2⟩,
+        fun h ↦ h.elim And.left fun ⟨_, hba⟩ ↦ absurd h2 (not_lt.mpr hba.le)⟩)
+      (fun _ _ h ↦ h.symm) S
+  refine maxChainUnion_eq_of_equiv hcol r c k (fun hT hST ↦ hT.subset hST) hch
+    ?_ (fun U h1 h2 ↦ IsNEUnion.card_le_maxNEUnion ⟨h1, h2⟩)
+    (List.exists_isIncUnion_card_eq_maxIncUnion k (subrectCrossWord X r c))
+    (fun U hU ↦ List.IsIncUnion.card_le_maxIncUnion hU)
+  obtain ⟨U, ⟨h1, h2⟩, hcard⟩ := exists_isNEUnion_card_eq_maxNEUnion X r c k
+  exact ⟨U, h1, h2, hcard⟩
+
+/-- Under column-uniqueness of `X`, the maximum cardinality of a union of `k` SE-chains in
+`subrectCrosses X r c` equals `List.maxDecUnion k (subrectCrossWord X r c)`. -/
+theorem maxSEUnion_eq_maxDecUnion {X : Finset (ℕ × ℕ)}
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q) (r c k : ℕ) :
+    maxSEUnion X r c k = List.maxDecUnion k (subrectCrossWord X r c) := by
+  have hch : ∀ S, (subrectCrossWord X r c).IsDecPosChain S ↔
+      IsSEChain (S.image fun i ↦ (subrectEquiv hcol r c i).val) := fun S ↦
+    chain_image_iff hcol r c (fun x y ↦ y < x)
+      (fun p q ↦ (q.1 < p.1 ∧ p.2 < q.2) ∨ (p.1 < q.1 ∧ q.2 < p.2))
+      (fun _ _ h2 ↦ ⟨fun h ↦ Or.inl ⟨h, h2⟩,
+        fun h ↦ h.elim And.left fun ⟨_, hba⟩ ↦ absurd h2 (not_lt.mpr hba.le)⟩)
+      (fun _ _ h ↦ h.symm) S
+  refine maxChainUnion_eq_of_equiv hcol r c k (fun hT hST ↦ hT.subset hST) hch
+    ?_ (fun U h1 h2 ↦ IsSEUnion.card_le_maxSEUnion ⟨h1, h2⟩)
+    (List.exists_isDecUnion_card_eq_maxDecUnion k (subrectCrossWord X r c))
+    (fun U hU ↦ List.IsDecUnion.card_le_maxDecUnion hU)
+  obtain ⟨U, ⟨h1, h2⟩, hcard⟩ := exists_isSEUnion_card_eq_maxSEUnion X r c k
+  exact ⟨U, h1, h2, hcard⟩
+
+/-- Greene's first global characterization on `rectGrowth`: for any row- and column-unique `X`,
+the sum of the first `k` row lengths of `rectGrowth (fun r' c' ↦ if (r', c') ∈ X then 1 else 0) r c`
+equals `maxNEUnion X r c k`. -/
+theorem sum_range_rowLen_rectGrowth_of_inj (X : Finset (ℕ × ℕ))
+    (hrow : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.1 = q.1 → p = q)
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q)
+    (r c k : ℕ) :
+    ∑ i ∈ Finset.range k,
+        (rectGrowth (fun r' c' ↦ if (r', c') ∈ X then 1 else 0) r c).rowLen i =
+      maxNEUnion X r c k := by
+  have hM : ∀ x y : ℕ, (if (x, y) ∈ X then 1 else 0) ≤ 1 := fun x y ↦ by split_ifs <;> omega
+  rw [rectGrowth_eq_tableauShape_robinsonSchensted hM r c, ← subrectCrossWord_eq_rectRowWord hcol,
+    maxNEUnion_eq_maxIncUnion hcol,
+    List.maxIncUnion_eq_sum_rowLen k (subrectCrossWord_nodup hrow r c)]
+
+/-- Greene's second global characterization on `rectGrowth`: for any row- and column-unique `X`,
+the sum of the first `k` column lengths of `rectGrowth` equals `maxSEUnion X r c k`. -/
+theorem sum_range_colLen_rectGrowth_of_inj (X : Finset (ℕ × ℕ))
+    (hrow : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.1 = q.1 → p = q)
+    (hcol : ∀ ⦃p q : ℕ × ℕ⦄, p ∈ X → q ∈ X → p.2 = q.2 → p = q)
+    (r c k : ℕ) :
+    ∑ j ∈ Finset.range k,
+        (rectGrowth (fun r' c' ↦ if (r', c') ∈ X then 1 else 0) r c).colLen j =
+      maxSEUnion X r c k := by
+  have hM : ∀ x y : ℕ, (if (x, y) ∈ X then 1 else 0) ≤ 1 := fun x y ↦ by split_ifs <;> omega
+  rw [rectGrowth_eq_tableauShape_robinsonSchensted hM r c, ← subrectCrossWord_eq_rectRowWord hcol,
+    maxSEUnion_eq_maxDecUnion hcol,
+    List.maxDecUnion_eq_sum_colLen k (subrectCrossWord_nodup hrow r c)]
+
+end FinsetCrossChains
 
 end YoungDiagram

@@ -35,6 +35,11 @@ This module defines prefix-reversal flip-list realizations (`Equiv.Perm.prefixRe
   `pancakeGraph 4` for `j ≠ 0` and `1 ≤ l ≤ 23`.
 * `SimpleGraph.exists_isCycle_pancakeGraph_four`: simple cycles of length `6 ≤ L ≤ 24` in
   `pancakeGraph 4`.
+
+## References
+
+* Harigovind V R, Pramod P Nair, *On The Diameter of Pancake Graphs*, arXiv:2204.08184 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

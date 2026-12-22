@@ -29,6 +29,11 @@ real matrices via the Schur--Cohn determinants of their characteristic polynomia
   `Polynomial.schurCohn_deg1_iff_det`, `Polynomial.schurCohn_deg2_iff_det`,
   `Polynomial.schurCohn_deg3_iff_det`, `Polynomial.schurCohn_deg4_iff_det`
 - `Matrix.isSchurStable_iff_schurCohn`
+
+## References
+
+* Xiaoliang Li, *Stability analysis of heterogeneous oligopoly games of increasing players with
+  quadratic costs*, arXiv:2112.13844 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,7 +442,7 @@ theorem isSchur_iff_schurCohnStep {n : ℕ} {p : ℝ[X]} (hp : p.Monic) (hdeg : 
 
 private def pairMat (a b : ℝ) (d : ℕ) : Matrix (Fin d) (Fin d) ℝ :=
   Matrix.of fun i j : Fin d ↦
-    (if i.1 = j.1 then a else 0) + (if i.1 + j.1 + 1 = d then b else 0)
+    (if i.val = j.val then a else 0) + (if i.val + j.val + 1 = d then b else 0)
 
 private lemma pairMat_det (a b : ℝ) :
     ∀ d : ℕ, (pairMat a b d).det = (a + b) ^ ((d + 1) / 2) * (a - b) ^ (d / 2)
@@ -450,7 +455,7 @@ private lemma pairMat_det (a b : ℝ) :
         (-1 : ℝ) ^ (d + 1) * b *
           ((pairMat a b (d + 2)).submatrix Fin.succ (Fin.last (d + 1)).succAbove).det := by
       rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
-      have hmid : ∑ i : Fin d, (-1 : ℝ) ^ (i.1 + 1) *
+      have hmid : ∑ i : Fin d, (-1 : ℝ) ^ (i.val + 1) *
           pairMat a b (d + 2) 0 (i.castSucc.succ) *
           ((pairMat a b (d + 2)).submatrix Fin.succ i.castSucc.succ.succAbove).det = 0 := by
         refine Finset.sum_eq_zero fun i _ ↦ ?_
@@ -468,7 +473,7 @@ private lemma pairMat_det (a b : ℝ) :
       (pairMat a b (d + 2)).submatrix Fin.succ Fin.succ
     have hM1 : M1.det = a * (pairMat a b d).det := by
       rw [Matrix.det_succ_row M1 (Fin.last d), Fin.sum_univ_castSucc]
-      have hzero : ∑ i : Fin d, (-1 : ℝ) ^ (d + i.1) * M1 (Fin.last d) i.castSucc *
+      have hzero : ∑ i : Fin d, (-1 : ℝ) ^ (d + i.val) * M1 (Fin.last d) i.castSucc *
           (M1.submatrix (Fin.last d).succAbove i.castSucc.succAbove).det = 0 := by
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         have h0 : M1 (Fin.last d) i.castSucc = 0 := by
@@ -477,7 +482,7 @@ private lemma pairMat_det (a b : ℝ) :
       have hLL : M1 (Fin.last d) (Fin.last d) = a := by simp [M1, pairMat]
       have hsub1 : M1.submatrix (Fin.last d).succAbove (Fin.last d).succAbove = pairMat a b d := by
         ext i j
-        have heq : i.1 + 1 + (j.1 + 1) = d + 1 ↔ i.1 + j.1 + 1 = d := by omega
+        have heq : i.val + 1 + (j.val + 1) = d + 1 ↔ i.val + j.val + 1 = d := by omega
         simp [M1, pairMat, Fin.succAbove_last, heq]
       simp only [Fin.val_last, Fin.val_castSucc, hzero, zero_add, hLL, hsub1]
       have hpow : (-1 : ℝ) ^ (d + d) = 1 := by
@@ -487,7 +492,7 @@ private lemma pairMat_det (a b : ℝ) :
       (pairMat a b (d + 2)).submatrix Fin.succ (Fin.last (d + 1)).succAbove
     have hM2 : M2.det = (-1 : ℝ) ^ d * b * (pairMat a b d).det := by
       rw [Matrix.det_succ_row M2 (Fin.last d), Fin.sum_univ_succ]
-      have hzero : ∑ i : Fin d, (-1 : ℝ) ^ (d + (i.1 + 1)) * M2 (Fin.last d) i.succ *
+      have hzero : ∑ i : Fin d, (-1 : ℝ) ^ (d + (i.val + 1)) * M2 (Fin.last d) i.succ *
           (M2.submatrix (Fin.last d).succAbove i.succ.succAbove).det = 0 := by
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         have h0 : M2 (Fin.last d) i.succ = 0 := by
@@ -498,7 +503,7 @@ private lemma pairMat_det (a b : ℝ) :
       have hsub2 : M2.submatrix (Fin.last d).succAbove (0 : Fin (d + 1)).succAbove =
           pairMat a b d := by
         ext i j
-        have heq : i.1 + 1 + (j.1 + 1) = d + 1 ↔ i.1 + j.1 + 1 = d := by omega
+        have heq : i.val + 1 + (j.val + 1) = d + 1 ↔ i.val + j.val + 1 = d := by omega
         simp [M2, pairMat, Fin.succAbove_last, Fin.succAbove_zero, heq]
       simp only [Fin.val_last, Fin.val_zero, Fin.val_succ, add_zero, hzero, hL0, hsub2]
     have hsign : (-1 : ℝ) ^ (d + 1) * (-1 : ℝ) ^ d = -1 := by
@@ -514,9 +519,9 @@ private lemma pairMat_det (a b : ℝ) :
 
 private def schurCohnRedMat (a₀ aₙ s : ℝ) (m : ℕ) : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
   Matrix.of fun k c : Fin (m + 1) ↦
-    if c.1 < m then
-      (if k.1 = c.1 then aₙ else 0) + (if k.1 + c.1 = m then -s * a₀ else 0)
-    else if k.1 = m then 1 else 0
+    if c.val < m then
+      (if k.val = c.val then aₙ else 0) + (if k.val + c.val = m then -s * a₀ else 0)
+    else if k.val = m then 1 else 0
 
 private lemma schurCohnRedMat_det (a₀ aₙ s : ℝ) {m : ℕ} (hm : 1 ≤ m) :
     (schurCohnRedMat a₀ aₙ s m).det =
@@ -525,15 +530,15 @@ private lemma schurCohnRedMat_det (a₀ aₙ s : ℝ) {m : ℕ} (hm : 1 ≤ m) :
   have hrow0 : (schurCohnRedMat a₀ aₙ s (d + 1)).det =
       aₙ * ((schurCohnRedMat a₀ aₙ s (d + 1)).submatrix Fin.succ Fin.succ).det := by
     rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
-    have hzero : ∑ i : Fin (d + 1), (-1 : ℝ) ^ (i.1 + 1) *
+    have hzero : ∑ i : Fin (d + 1), (-1 : ℝ) ^ (i.val + 1) *
         schurCohnRedMat a₀ aₙ s (d + 1) 0 i.succ *
         ((schurCohnRedMat a₀ aₙ s (d + 1)).submatrix Fin.succ i.succ.succAbove).det = 0 := by
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hi : i.1 < d + 1 := i.isLt
+      have hi : i.val < d + 1 := i.isLt
       have h0 : schurCohnRedMat a₀ aₙ s (d + 1) 0 i.succ = 0 := by
         simp only [schurCohnRedMat, Matrix.of_apply, Fin.val_zero, Fin.val_succ]
-        by_cases hlt : i.1 + 1 < d + 1
-        · have hne : i.1 ≠ d := by omega
+        by_cases hlt : i.val + 1 < d + 1
+        · have hne : i.val ≠ d := by omega
           simp [hlt, hne]
         · simp [hlt]
       rw [h0]; simp
@@ -546,11 +551,11 @@ private lemma schurCohnRedMat_det (a₀ aₙ s : ℝ) {m : ℕ} (hm : 1 ≤ m) :
   have hR1 : R1.det = (pairMat aₙ (-s * a₀) d).det := by
     rw [← Matrix.det_transpose, Matrix.det_succ_row R1.transpose (Fin.last d)]
     rw [Fin.sum_univ_castSucc]
-    have hzero : ∑ i : Fin d, (-1 : ℝ) ^ (d + i.1) *
+    have hzero : ∑ i : Fin d, (-1 : ℝ) ^ (d + i.val) *
         R1.transpose (Fin.last d) i.castSucc *
         (R1.transpose.submatrix (Fin.last d).succAbove i.castSucc.succAbove).det = 0 := by
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hi : i.1 < d := i.isLt
+      have hi : i.val < d := i.isLt
       have h0 : R1.transpose (Fin.last d) i.castSucc = 0 := by
         simp only [Matrix.transpose_apply, R1, Matrix.submatrix_apply, schurCohnRedMat,
           Matrix.of_apply, Fin.val_last, Fin.val_succ, Fin.val_castSucc]
@@ -565,9 +570,9 @@ private lemma schurCohnRedMat_det (a₀ aₙ s : ℝ) {m : ℕ} (hm : 1 ≤ m) :
       ext i j
       simp only [Matrix.transpose_apply, Matrix.submatrix_apply, Fin.succAbove_last, R1,
         schurCohnRedMat, Matrix.of_apply, pairMat, Fin.val_succ, Fin.val_castSucc]
-      have hj : j.1 < d := j.isLt
-      have hlt : j.1 + 1 < d + 1 := by omega
-      have heq2 : i.1 + 1 + (j.1 + 1) = d + 1 ↔ i.1 + j.1 + 1 = d := by omega
+      have hj : j.val < d := j.isLt
+      have hlt : j.val + 1 < d + 1 := by omega
+      have heq2 : i.val + 1 + (j.val + 1) = d + 1 ↔ i.val + j.val + 1 = d := by omega
       simp [hlt, heq2]
     have hpow : (-1 : ℝ) ^ (d + d) = 1 := by
       rw [← two_mul, pow_mul, neg_one_sq, one_pow]
@@ -588,27 +593,27 @@ private lemma det_schurCohnStep_aux {n m : ℕ} {p : ℝ[X]} (hm : 1 ≤ m) (hmn
   let R : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
     schurCohnRedMat (p.coeff 0) (p.coeff n) s m
   let M : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ := A * R
-  have hM_mul_col : ∀ r : Fin (m + 1), ∀ c : Fin (m + 1), c.1 < m →
-      ∃ hmc : m - c.1 < m + 1,
-        M r c = A r c * p.coeff n + A r ⟨m - c.1, hmc⟩ * (-s * p.coeff 0) := by
+  have hM_mul_col : ∀ r : Fin (m + 1), ∀ c : Fin (m + 1), c.val < m →
+      ∃ hmc : m - c.val < m + 1,
+        M r c = A r c * p.coeff n + A r ⟨m - c.val, hmc⟩ * (-s * p.coeff 0) := by
     intro r c hc
-    have hmc : m - c.1 < m + 1 := by omega
+    have hmc : m - c.val < m + 1 := by omega
     refine ⟨hmc, ?_⟩
     change (∑ k : Fin (m + 1), A r k * R k c) = _
-    have hsum1 : (∑ k : Fin (m + 1), A r k * if k.1 = c.1 then p.coeff n else 0) =
+    have hsum1 : (∑ k : Fin (m + 1), A r k * if k.val = c.val then p.coeff n else 0) =
         A r c * p.coeff n := by
       rw [Finset.sum_eq_single c]
       · simp
       · intro k _ hkc
-        have hk' : k.1 ≠ c.1 := Fin.val_ne_of_ne hkc
+        have hk' : k.val ≠ c.val := Fin.val_ne_of_ne hkc
         simp [hk']
       · intro hc'; exact absurd (Finset.mem_univ c) hc'
-    have hsum2 : (∑ k : Fin (m + 1), A r k * if k.1 + c.1 = m then -s * p.coeff 0 else 0) =
-        A r ⟨m - c.1, hmc⟩ * (-s * p.coeff 0) := by
-      rw [Finset.sum_eq_single ⟨m - c.1, hmc⟩]
-      · simp [show m - c.1 + c.1 = m by omega]
+    have hsum2 : (∑ k : Fin (m + 1), A r k * if k.val + c.val = m then -s * p.coeff 0 else 0) =
+        A r ⟨m - c.val, hmc⟩ * (-s * p.coeff 0) := by
+      rw [Finset.sum_eq_single ⟨m - c.val, hmc⟩]
+      · simp [show m - c.val + c.val = m by omega]
       · intro k _ hk_ne
-        have hk' : k.1 + c.1 ≠ m := by
+        have hk' : k.val + c.val ≠ m := by
           intro heq
           apply hk_ne
           exact Fin.ext (by dsimp; omega)
@@ -617,41 +622,41 @@ private lemma det_schurCohnStep_aux {n m : ℕ} {p : ℝ[X]} (hm : 1 ≤ m) (hmn
     calc
       ∑ k : Fin (m + 1), A r k * R k c
           = ∑ k : Fin (m + 1),
-              (A r k * (if k.1 = c.1 then p.coeff n else 0) +
-                A r k * (if k.1 + c.1 = m then -s * p.coeff 0 else 0)) := by
+              (A r k * (if k.val = c.val then p.coeff n else 0) +
+                A r k * (if k.val + c.val = m then -s * p.coeff 0 else 0)) := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
             simp only [R, schurCohnRedMat, Matrix.of_apply, hc, ↓reduceIte, mul_add]
-      _ = (∑ k : Fin (m + 1), A r k * if k.1 = c.1 then p.coeff n else 0) +
-            (∑ k : Fin (m + 1), A r k * if k.1 + c.1 = m then -s * p.coeff 0 else 0) :=
+      _ = (∑ k : Fin (m + 1), A r k * if k.val = c.val then p.coeff n else 0) +
+            (∑ k : Fin (m + 1), A r k * if k.val + c.val = m then -s * p.coeff 0 else 0) :=
           Finset.sum_add_distrib
-      _ = A r c * p.coeff n + A r ⟨m - c.1, hmc⟩ * (-s * p.coeff 0) := by rw [hsum1, hsum2]
+      _ = A r c * p.coeff n + A r ⟨m - c.val, hmc⟩ * (-s * p.coeff 0) := by rw [hsum1, hsum2]
   have hM_row : ∀ c : Fin (m + 1),
       M (Fin.last m) c = if c = Fin.last m then p.coeff n else 0 := by
     intro c
-    by_cases hcm : c.1 < m
+    by_cases hcm : c.val < m
     · have hne : c ≠ Fin.last m := by intro h; rw [h, Fin.val_last] at hcm; omega
       obtain ⟨hmc, hM⟩ := hM_mul_col (Fin.last m) c hcm
       rw [hM]
       have hU1 : schurCohnUpperMatrix p n (m + 1) (Fin.last m) c = 0 := by
-        simp [show ¬ m ≤ c.1 by omega]
+        simp [show ¬ m ≤ c.val by omega]
       have hH1 : schurCohnHankelMatrix p (m + 1) (Fin.last m) c =
-          if c.1 = 0 then p.coeff 0 else 0 := by
+          if c.val = 0 then p.coeff 0 else 0 := by
         simp only [schurCohnHankelMatrix_apply, Fin.val_last, Nat.add_sub_cancel]
-        by_cases hc0 : c.1 = 0
+        by_cases hc0 : c.val = 0
         · simp [hc0]
-        · simp [hc0, show ¬ m + c.1 ≤ m by omega]
-      have hU2 : schurCohnUpperMatrix p n (m + 1) (Fin.last m) ⟨m - c.1, hmc⟩ =
-          if c.1 = 0 then p.coeff n else 0 := by
+        · simp [hc0, show ¬ m + c.val ≤ m by omega]
+      have hU2 : schurCohnUpperMatrix p n (m + 1) (Fin.last m) ⟨m - c.val, hmc⟩ =
+          if c.val = 0 then p.coeff n else 0 := by
         simp only [schurCohnUpperMatrix_apply, Fin.val_last]
-        by_cases hc0 : c.1 = 0
+        by_cases hc0 : c.val = 0
         · simp [hc0]
-        · have hnot : ¬ m ≤ m - c.1 := by omega
+        · have hnot : ¬ m ≤ m - c.val := by omega
           simp [hc0, hnot]
-      have hH2 : schurCohnHankelMatrix p (m + 1) (Fin.last m) ⟨m - c.1, hmc⟩ = 0 := by
-        simp [show ¬ m + (m - c.1) ≤ m by omega]
+      have hH2 : schurCohnHankelMatrix p (m + 1) (Fin.last m) ⟨m - c.val, hmc⟩ = 0 := by
+        simp [show ¬ m + (m - c.val) ≤ m by omega]
       simp only [hne, ↓reduceIte, A, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
         hU1, hH1, hU2, hH2]
-      by_cases hc0 : c.1 = 0
+      by_cases hc0 : c.val = 0
       · simp [hc0]; ring
       · simp [hc0]
     · have hcm_eq : c = Fin.last m := by ext; simp; omega
@@ -669,7 +674,7 @@ private lemma det_schurCohnStep_aux {n m : ℕ} {p : ℝ[X]} (hm : 1 ≤ m) (hmn
         have hR : R k (Fin.last m) = 0 := by
           simp only [R, schurCohnRedMat, Matrix.of_apply, Fin.val_last, lt_self_iff_false,
             ↓reduceIte]
-          have hk' : k.1 ≠ m := by intro h; apply hk_ne; ext; exact h
+          have hk' : k.val ≠ m := by intro h; apply hk_ne; ext; exact h
           simp [hk']
         simp [hR]
       · intro h'; exact absurd (Finset.mem_univ _) h'
@@ -681,94 +686,94 @@ private lemma det_schurCohnStep_aux {n m : ℕ} {p : ℝ[X]} (hm : 1 ≤ m) (hmn
     obtain ⟨hmc, hM⟩ := hM_mul_col r.castSucc c.castSucc c.isLt
     simp only [Fin.val_castSucc] at hM
     rw [hM]
-    have hc_lt : c.1 < m := c.isLt
-    have hr_lt : r.1 < m := r.isLt
+    have hc_lt : c.val < m := c.isLt
+    have hr_lt : r.val < m := r.isLt
     have hU1 : schurCohnUpperMatrix p n (m + 1) r.castSucc c.castSucc =
-        if r.1 ≤ c.1 then p.coeff (n - (c.1 - r.1)) else 0 := by
+        if r.val ≤ c.val then p.coeff (n - (c.val - r.val)) else 0 := by
       simp only [schurCohnUpperMatrix_apply, Fin.val_castSucc]
-      by_cases hrc : r.1 ≤ c.1
-      · have hcn : c.1 - r.1 ≤ n := by omega
+      by_cases hrc : r.val ≤ c.val
+      · have hcn : c.val - r.val ≤ n := by omega
         simp [hrc, hcn]
       · simp [hrc]
     have hH1 : schurCohnHankelMatrix p (m + 1) r.castSucc c.castSucc =
-        if r.1 + c.1 ≤ m then p.coeff (m - (r.1 + c.1)) else 0 := by
+        if r.val + c.val ≤ m then p.coeff (m - (r.val + c.val)) else 0 := by
       simp
-    have hU2 : schurCohnUpperMatrix p n (m + 1) r.castSucc ⟨m - c.1, hmc⟩ =
-        if r.1 + c.1 ≤ m then p.coeff (n - m + (r.1 + c.1)) else 0 := by
+    have hU2 : schurCohnUpperMatrix p n (m + 1) r.castSucc ⟨m - c.val, hmc⟩ =
+        if r.val + c.val ≤ m then p.coeff (n - m + (r.val + c.val)) else 0 := by
       simp only [schurCohnUpperMatrix_apply, Fin.val_castSucc]
-      by_cases hrc : r.1 + c.1 ≤ m
-      · have h1 : r.1 ≤ m - c.1 := by omega
-        have h2 : m - c.1 - r.1 ≤ n := by omega
-        have h3 : n - (m - c.1 - r.1) = n - m + (r.1 + c.1) := by omega
+      by_cases hrc : r.val + c.val ≤ m
+      · have h1 : r.val ≤ m - c.val := by omega
+        have h2 : m - c.val - r.val ≤ n := by omega
+        have h3 : n - (m - c.val - r.val) = n - m + (r.val + c.val) := by omega
         simp only [hrc, h1, h2, h3, and_self, ↓reduceIte]
-      · have h1 : ¬ r.1 ≤ m - c.1 := by omega
+      · have h1 : ¬ r.val ≤ m - c.val := by omega
         simp [hrc, h1]
-    have hH2 : schurCohnHankelMatrix p (m + 1) r.castSucc ⟨m - c.1, hmc⟩ =
-        if r.1 ≤ c.1 then p.coeff (c.1 - r.1) else 0 := by
+    have hH2 : schurCohnHankelMatrix p (m + 1) r.castSucc ⟨m - c.val, hmc⟩ =
+        if r.val ≤ c.val then p.coeff (c.val - r.val) else 0 := by
       simp only [schurCohnHankelMatrix_apply, Fin.val_castSucc, Nat.add_sub_cancel]
-      by_cases hrc : r.1 ≤ c.1
-      · have h1 : r.1 + (m - c.1) ≤ m := by omega
-        have h2 : m - (r.1 + (m - c.1)) = c.1 - r.1 := by omega
+      by_cases hrc : r.val ≤ c.val
+      · have h1 : r.val + (m - c.val) ≤ m := by omega
+        have h2 : m - (r.val + (m - c.val)) = c.val - r.val := by omega
         simp [hrc, h1, h2]
-      · have h1 : ¬ r.1 + (m - c.1) ≤ m := by omega
+      · have h1 : ¬ r.val + (m - c.val) ≤ m := by omega
         simp [hrc, h1]
     have hU_rhs : schurCohnUpperMatrix (schurCohnStep n p) (n - 1) m r c =
-        if r.1 ≤ c.1 then
-          p.coeff n * p.coeff (n - (c.1 - r.1)) - p.coeff 0 * p.coeff (c.1 - r.1)
+        if r.val ≤ c.val then
+          p.coeff n * p.coeff (n - (c.val - r.val)) - p.coeff 0 * p.coeff (c.val - r.val)
         else 0 := by
       simp only [schurCohnUpperMatrix_apply]
-      by_cases hrc : r.1 ≤ c.1
-      · have hcn : c.1 - r.1 ≤ n - 1 := by omega
-        have hlt : n - 1 - (c.1 - r.1) < n := by omega
-        have h1 : n - 1 - (c.1 - r.1) + 1 = n - (c.1 - r.1) := by omega
-        have h2 : n - 1 - (n - 1 - (c.1 - r.1)) = c.1 - r.1 := by omega
+      by_cases hrc : r.val ≤ c.val
+      · have hcn : c.val - r.val ≤ n - 1 := by omega
+        have hlt : n - 1 - (c.val - r.val) < n := by omega
+        have h1 : n - 1 - (c.val - r.val) + 1 = n - (c.val - r.val) := by omega
+        have h2 : n - 1 - (n - 1 - (c.val - r.val)) = c.val - r.val := by omega
         simp only [hrc, hcn, and_self, ↓reduceIte, coeff_schurCohnStep, hlt, h1, h2]
       · simp [hrc]
     have hH_rhs : schurCohnHankelMatrix (schurCohnStep n p) m r c =
-        if r.1 + c.1 ≤ m - 1 then
-          p.coeff n * p.coeff (m - (r.1 + c.1)) - p.coeff 0 * p.coeff (n - m + (r.1 + c.1))
+        if r.val + c.val ≤ m - 1 then
+          p.coeff n * p.coeff (m - (r.val + c.val)) - p.coeff 0 * p.coeff (n - m + (r.val + c.val))
         else 0 := by
       simp only [schurCohnHankelMatrix_apply]
-      by_cases hrc : r.1 + c.1 ≤ m - 1
-      · have hlt : m - 1 - (r.1 + c.1) < n := by omega
-        have h1 : m - 1 - (r.1 + c.1) + 1 = m - (r.1 + c.1) := by omega
-        have h2 : n - 1 - (m - 1 - (r.1 + c.1)) = n - m + (r.1 + c.1) := by omega
+      by_cases hrc : r.val + c.val ≤ m - 1
+      · have hlt : m - 1 - (r.val + c.val) < n := by omega
+        have h1 : m - 1 - (r.val + c.val) + 1 = m - (r.val + c.val) := by omega
+        have h2 : n - 1 - (m - 1 - (r.val + c.val)) = n - m + (r.val + c.val) := by omega
         simp only [hrc, ↓reduceIte, coeff_schurCohnStep, hlt, h1, h2]
       · simp [hrc]
     simp only [A, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, hU1, hH1, hU2, hH2,
       hU_rhs, hH_rhs]
-    by_cases hrc : r.1 ≤ c.1
-    · by_cases hsum : r.1 + c.1 ≤ m - 1
-      · have hle : r.1 + c.1 ≤ m := by omega
+    by_cases hrc : r.val ≤ c.val
+    · by_cases hsum : r.val + c.val ≤ m - 1
+      · have hle : r.val + c.val ≤ m := by omega
         simp only [hrc, hsum, hle, ↓reduceIte]
-        linear_combination -(p.coeff 0 * p.coeff (c.1 - r.1)) * hs
-      · by_cases heq : r.1 + c.1 = m
-        · have hle : r.1 + c.1 ≤ m := by omega
-          have hz : m - (r.1 + c.1) = 0 := by omega
-          have hn' : n - m + (r.1 + c.1) = n := by omega
+        linear_combination -(p.coeff 0 * p.coeff (c.val - r.val)) * hs
+      · by_cases heq : r.val + c.val = m
+        · have hle : r.val + c.val ≤ m := by omega
+          have hz : m - (r.val + c.val) = 0 := by omega
+          have hn' : n - m + (r.val + c.val) = n := by omega
           simp only [hrc, hsum, hle, hz, hn', ↓reduceIte]
-          linear_combination -(p.coeff 0 * p.coeff (c.1 - r.1)) * hs
-        · have hgt : ¬ r.1 + c.1 ≤ m := by omega
+          linear_combination -(p.coeff 0 * p.coeff (c.val - r.val)) * hs
+        · have hgt : ¬ r.val + c.val ≤ m := by omega
           simp only [hrc, hsum, hgt, ↓reduceIte]
-          linear_combination -(p.coeff 0 * p.coeff (c.1 - r.1)) * hs
-    · by_cases hsum : r.1 + c.1 ≤ m - 1
-      · have hle : r.1 + c.1 ≤ m := by omega
+          linear_combination -(p.coeff 0 * p.coeff (c.val - r.val)) * hs
+    · by_cases hsum : r.val + c.val ≤ m - 1
+      · have hle : r.val + c.val ≤ m := by omega
         simp only [hrc, hsum, hle, ↓reduceIte]
         ring
-      · by_cases heq : r.1 + c.1 = m
-        · have hle : r.1 + c.1 ≤ m := by omega
-          have hz : m - (r.1 + c.1) = 0 := by omega
-          have hn' : n - m + (r.1 + c.1) = n := by omega
+      · by_cases heq : r.val + c.val = m
+        · have hle : r.val + c.val ≤ m := by omega
+          have hz : m - (r.val + c.val) = 0 := by omega
+          have hn' : n - m + (r.val + c.val) = n := by omega
           simp only [hrc, hsum, hle, hz, hn', ↓reduceIte]
           ring
-        · have hgt : ¬ r.1 + c.1 ≤ m := by omega
+        · have hgt : ¬ r.val + c.val ≤ m := by omega
           simp only [hrc, hsum, hgt, ↓reduceIte]
           ring
   have hM_det : M.det = p.coeff n *
       (schurCohnUpperMatrix (schurCohnStep n p) (n - 1) m +
         s • schurCohnHankelMatrix (schurCohnStep n p) m).det := by
     rw [Matrix.det_succ_row M (Fin.last m), Fin.sum_univ_castSucc]
-    have hzero : ∑ i : Fin m, (-1 : ℝ) ^ (m + i.1) * M (Fin.last m) i.castSucc *
+    have hzero : ∑ i : Fin m, (-1 : ℝ) ^ (m + i.val) * M (Fin.last m) i.castSucc *
         (M.submatrix (Fin.last m).succAbove i.castSucc.succAbove).det = 0 := by
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       have hi : i.castSucc ≠ Fin.last m := by

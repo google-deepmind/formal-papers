@@ -33,6 +33,11 @@ Anosov--Bowen one-sided shadowing, and Baire point transitivity instantiated on 
   `Dynamics.exists_iterate_circleMulMap_image_eq_univ`,
   `Dynamics.isTopologicallyTransitive_circleMulMap`, `Dynamics.isPointTransitive_circleMulMap`:
   sharp expansion scales, shadowing, topological exactness, and transitivity for $E_m$ ($m \ge 2$).
+
+## References
+
+* Matteo Tanzi, *Mean-Field Coupled Systems and Self-Consistent Transfer Operators: A Review*,
+  arXiv:2211.11245 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,7 +115,7 @@ theorem circleIoo_eq_compl_singleton (a : ℝ) : circleIoo a (a + 1) = {(a : Uni
   refine ⟨fun ⟨x, ⟨hax, hxb⟩, hxz⟩ hza ↦ hax.ne' ((AddCircle.coe_eq_coe_iff_of_mem_Ico
     ⟨hax.le, hxb⟩ ⟨le_rfl, by linarith⟩).mp (hxz.trans hza)), fun hz ↦ ?_⟩
   let x : ℝ := (AddCircle.equivIco (1 : ℝ) a z : ℝ)
-  have hx : x ∈ Ico a (a + 1) := (AddCircle.equivIco (1 : ℝ) a z).2
+  have hx : x ∈ Ico a (a + 1) := (AddCircle.equivIco (1 : ℝ) a z).property
   have hxz : (x : UnitAddCircle) = z := AddCircle.coe_equivIco
   exact ⟨x, ⟨lt_of_le_of_ne hx.1 fun h ↦ hz (hxz ▸ congr_arg _ h.symm), hx.2⟩, hxz⟩
 
@@ -222,7 +227,7 @@ private lemma isOpenEmbedding_domRestrict_of_injOn {X Y : Type*} [TopologicalSpa
     [TopologicalSpace Y] {f : X → Y} (hf : Continuous f) (hopen : IsOpenMap f) {U : Set X}
     (hU : IsOpen U) (hinj : InjOn f U) : Topology.IsOpenEmbedding (U.domRestrict f) :=
   Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-    (hf.comp continuous_subtype_val) (Set.injOn_iff_injective.mp hinj)
+    (hf.comp continuous_subtypeVal) (Set.injOn_iff_injective.mp hinj)
     (hopen.comp hU.isOpenEmbedding_subtypeVal.isOpenMap)
 
 /-- The multiplication-by-$m$ endomorphism $E_m : \mathbb{S} \to \mathbb{S}$, $z \mapsto m \cdot z$,
@@ -734,14 +739,14 @@ theorem IsTopologicallyTransitive.isPointTransitive [SecondCountableTopology X] 
   let B := {U : Set X | U ∈ TopologicalSpace.countableBasis X ∧ U.Nonempty}
   have hB : B.Countable := (TopologicalSpace.countable_countableBasis X).mono fun _ hu ↦ hu.1
   have : Countable B := hB.to_subtype
-  have hres : (⋂ b : B, ⋃ n : ℕ, f^[n] ⁻¹' b.1) ∈ residual X := by
+  have hres : (⋂ b : B, ⋃ n : ℕ, f^[n] ⁻¹' b.val) ∈ residual X := by
     refine countable_iInter_mem.mpr fun b ↦ residual_of_dense_open
       (isOpen_iUnion fun n ↦
-        ((TopologicalSpace.isBasis_countableBasis X).isOpen b.2.1).preimage (hf.iterate n))
+        ((TopologicalSpace.isBasis_countableBasis X).isOpen b.property.1).preimage (hf.iterate n))
       ((TopologicalSpace.isBasis_countableBasis X).dense_iff.mpr fun V hV hVne ↦ ?_)
-    obtain ⟨n, y, hyV, hyb⟩ := (isTopologicallyTransitive_iff_preimage.mp h) V b.1
+    obtain ⟨n, y, hyV, hyb⟩ := (isTopologicallyTransitive_iff_preimage.mp h) V b.val
       ((TopologicalSpace.isBasis_countableBasis X).isOpen hV) hVne
-      ((TopologicalSpace.isBasis_countableBasis X).isOpen b.2.1) b.2.2
+      ((TopologicalSpace.isBasis_countableBasis X).isOpen b.property.1) b.property.2
     exact ⟨y, hyV, Set.mem_iUnion.mpr ⟨n, hyb⟩⟩
   obtain ⟨x, hx⟩ := (dense_of_mem_residual hres).nonempty
   refine isPointTransitive_iff.mpr ⟨x, isTransitivePoint_iff.mpr

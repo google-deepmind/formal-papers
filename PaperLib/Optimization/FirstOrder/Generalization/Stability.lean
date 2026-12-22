@@ -77,6 +77,9 @@ sampling.
   2016), PMLR 48, 1225–1234.
 - Y. Nesterov, *Introductory Lectures on Convex Optimization: A Basic Course*, Applied
   Optimization 87, Springer, 2004, doi:10.1007/978-1-4419-8853-9.
+* Konstantinos E. Nikolakakis, Farzin Haddadpour, Dionysios S. Kalogerias, Amin Karbasi,
+  *Black-Box Generalization: Stability of Zeroth-Order Learning*, arXiv:2202.06880 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

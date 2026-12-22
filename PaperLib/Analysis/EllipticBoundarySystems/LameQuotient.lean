@@ -21,7 +21,13 @@ import TauCeti.Analysis.Sobolev.Trace.Kernel
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 
 /-!
 # Finite-Order Sobolev Multipliers and Tangential Difference Quotients for Lamé Systems
@@ -519,7 +525,7 @@ theorem w1p_tangential_deriv_mem_w1p0 (hd : 0 < d) (isHalf : Bool) {j : Fin d}
       · ext i
         change (euclideanSplitEquiv hd en).snd i = 0
         rw [snd_euclideanSplitEquiv, tangentialCoord_apply, PiLp.single_apply]
-        have hne : (⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le d 1)⟩ : Fin d) ≠
+        have hne : (⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le d 1)⟩ : Fin d) ≠
             ⟨d - 1, Nat.sub_lt hd zero_lt_one⟩ := by
           intro h; have := congrArg Fin.val h; dsimp at this; omega
         simp [hne]
@@ -783,8 +789,8 @@ private theorem vecDiffQuot_zero (hd : 0 < d) (isHalf : Bool) {p : Fin d}
     Lp.coeFn_zero ℝ 2 (volume.restrict (modelDomain d isHalf : Set (EuclideanSpace ℝ (Fin d))))]
     with x h1 h2
   rw [vecDiffQuot_apply, h1, inv_zero, zero_mul]
-  have hval0 : W1p.value (0 : W1p volume (modelDomain d isHalf) 2) = 0 := by
-    rw [← W1p.valueL_apply]; exact map_zero _
+  have hval0 : W1p.value (0 : W1p volume (modelDomain d isHalf) 2) = 0 :=
+    map_zero _
   change 0 = (W1p.value (0 : W1p volume (modelDomain d isHalf) 2) :
     EuclideanSpace ℝ (Fin d) → ℝ) x
   rw [hval0, h2]
@@ -1245,9 +1251,8 @@ private theorem diffQuot_rhs_bound (hd : 0 < d) (isHalf : Bool)
     have hv_norm :
         ‖W1p.value ((-vecDiffQuot hd isHalf hp (-t) q) a')‖ ≤ ‖sobolevGradL q‖ := by
       have hneg : W1p.value ((-vecDiffQuot hd isHalf hp (-t) q) a') =
-          -W1p.value (vecDiffQuot hd isHalf hp (-t) q a') := by
-        change W1p.value (-vecDiffQuot hd isHalf hp (-t) q a') = _
-        rw [← W1p.valueL_apply, ← W1p.valueL_apply, map_neg]
+          -W1p.value (vecDiffQuot hd isHalf hp (-t) q a') :=
+        map_neg W1p.value (vecDiffQuot hd isHalf hp (-t) q a')
       rw [hneg, norm_neg]
       exact (norm_value_differenceQuotient_model_le hd isHalf hp (-t) (q a')).trans
         (norm_gradient_le_sobolevGradL q a')

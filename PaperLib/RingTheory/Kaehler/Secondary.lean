@@ -42,6 +42,11 @@ algebra `R[X]` over any nontrivial commutative ring `R`.
   `SecondaryKaehlerDifferential R A R (Algebra.ofId R A) ≃ₗ[A] Ω[A⁄R]`.
 * `RingTheory.SecondaryKaehlerDifferential.d_one_tmul_X_ne_zero`: non-degeneracy witness
   `d (Algebra.ofId R R[X]) (1 ⊗ₜ[R] Polynomial.X) ≠ 0` for `[Nontrivial R]`.
+
+## References
+
+* Kylie Bennett, Elizabeth Heil, Jacob Laubacher, *Secondary Hochschild cohomology and
+  derivations*, arXiv:2302.11620 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

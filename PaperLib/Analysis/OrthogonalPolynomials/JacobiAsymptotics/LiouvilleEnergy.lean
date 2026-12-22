@@ -40,6 +40,12 @@ smooth-bump integration by parts, and the uniform `O(n⁻¹)` Liouville energy b
   `Polynomial.integral_jacobiLiouvilleEnergy_Icc_pi_div_three_le`,
   `Polynomial.jacobiLiouvilleEnergy_le_of_mem_Icc`,
   `Polynomial.eventually_jacobiLiouvilleEnergy_le_of_mem_Icc`.
+
+## References
+
+* Leonardo Cunha, Gauthier Gidel, Fabian Pedregosa, Damien Scieur, Courtney Paquette, *Only
+  Tails Matter: Average-Case Universality and Robustness in the Convex Regime*, arXiv:2206.09901
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

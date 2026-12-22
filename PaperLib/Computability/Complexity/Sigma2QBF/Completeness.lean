@@ -36,6 +36,11 @@ six clauses (`Computability.sigma2DistinctThreeSATLanguage`).
   `Computability.isSigma2PHard_sigma2DistinctThreeSATLanguage`,
   `Computability.isSigma2PComplete_sigma2DistinctThreeSATLanguage`,
   `Computability.IsSigma2PHard.of_sigma2DistinctThreeSAT_reducible`.
+
+## References
+
+* Grzegorz Gutowski, Mikołaj Rams, *A Note on the Complexity of Directed Clique*,
+  arXiv:2602.11773 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,20 +277,20 @@ private lemma computableInPolyTime_extractMaskPrefix :
 
 /-- Shifts all variable indices of a 3-SAT clause `c` over `Fin n` upward by `m`. -/
 def shiftClause (m n : ℕ) (c : ThreeSATClause n) : ThreeSATClause (m + n) :=
-  ((⟨m + c.1.1.1, by omega⟩, c.1.2),
-   (⟨m + c.2.1.1.1, by omega⟩, c.2.1.2),
-   (⟨m + c.2.2.1.1, by omega⟩, c.2.2.2))
+  ((⟨m + c.1.1.val, by omega⟩, c.1.2),
+   (⟨m + c.2.1.1.val, by omega⟩, c.2.1.2),
+   (⟨m + c.2.2.1.val, by omega⟩, c.2.2.2))
 
 /-- Definitional unfolding of `Computability.shiftClause`. -/
 lemma shiftClause_def (m n : ℕ) (c : ThreeSATClause n) :
     shiftClause m n c =
-      ((⟨m + c.1.1.1, by omega⟩, c.1.2),
-       (⟨m + c.2.1.1.1, by omega⟩, c.2.1.2),
-       (⟨m + c.2.2.1.1, by omega⟩, c.2.2.2)) := rfl
+      ((⟨m + c.1.1.val, by omega⟩, c.1.2),
+       (⟨m + c.2.1.1.val, by omega⟩, c.2.1.2),
+       (⟨m + c.2.2.1.val, by omega⟩, c.2.2.2)) := rfl
 
 private lemma shiftClause_satisfies_iff (m n : ℕ) (c : ThreeSATClause n)
     (X : Fin m → Bool) (Y : Fin n → Bool) :
-    (shiftClause m n c).Satisfies (fun k ↦ qbfAssign X Y k.1) ↔ c.Satisfies Y := by
+    (shiftClause m n c).Satisfies (fun k ↦ qbfAssign X Y k.val) ↔ c.Satisfies Y := by
   simp only [shiftClause_def, ThreeSATClause.satisfies_iff, qbfAssign_right]
 
 private def prefixWireClauses {tm : FinTM2} (P : TableauParams tm) (m : ℕ) (hm : m ≤ P.Q) :
@@ -293,24 +298,24 @@ private def prefixWireClauses {tm : FinTM2} (P : TableauParams tm) (m : ℕ) (hm
   (List.finRange m).flatMap fun r ↦
     (List.finRange (microBSym P.M)).flatMap fun i ↦
       let wIdx := (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-        (P.inSyms.length + r.1) (by have := P.hS; have := hm; omega) i).1
+        (P.inSyms.length + r.val) (by have := P.hS; have := hm; omega) i).val
       let hwIdx : m + wIdx < m + P.tableauInstance.numVars := Nat.add_lt_add_left
         (lt_of_lt_of_le (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-          (P.inSyms.length + r.1) (by have := P.hS; have := hm; omega) i).2
+          (P.inSyms.length + r.val) (by have := P.hS; have := hm; omega) i).isLt
           (by rw [P.tableauInstance_def]; exact Nat.le_add_right _ _)) m
       let vT := encodeOptFinBits P.M.C (some (P.inR true)) i
       let vF := encodeOptFinBits P.M.C (some (P.inR false)) i
-      [((⟨r.1, by omega⟩, false), (⟨m + wIdx, hwIdx⟩, vT), (⟨m + wIdx, hwIdx⟩, vT)),
-       ((⟨r.1, by omega⟩, true), (⟨m + wIdx, hwIdx⟩, vF), (⟨m + wIdx, hwIdx⟩, vF))]
+      [((⟨r.val, by omega⟩, false), (⟨m + wIdx, hwIdx⟩, vT), (⟨m + wIdx, hwIdx⟩, vT)),
+       ((⟨r.val, by omega⟩, true), (⟨m + wIdx, hwIdx⟩, vF), (⟨m + wIdx, hwIdx⟩, vF))]
 
 private lemma prefixWireClauses_satisfies_iff {tm : FinTM2} (P : TableauParams tm) (m : ℕ)
     (hm : m ≤ P.Q) (X : Fin m → Bool) (Y : Fin P.tableauInstance.numVars → Bool) :
-    (∀ c ∈ prefixWireClauses P m hm, c.Satisfies (fun k ↦ qbfAssign X Y k.1)) ↔
+    (∀ c ∈ prefixWireClauses P m hm, c.Satisfies (fun k ↦ qbfAssign X Y k.val)) ↔
       ∀ (r : Fin m) (i : Fin (microBSym P.M)),
-        Y ⟨(P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + r.1)
-              (by have := P.hS; omega) i).1,
+        Y ⟨(P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀) (P.inSyms.length + r.val)
+              (by have := P.hS; omega) i).val,
             lt_of_lt_of_le (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-              (P.inSyms.length + r.1) (by have := P.hS; omega) i).2
+              (P.inSyms.length + r.val) (by have := P.hS; omega) i).isLt
               (by rw [P.tableauInstance_def]; exact Nat.le_add_right _ _)⟩ =
           encodeOptFinBits P.M.C (some (P.inR (X r))) i := by
   simp only [prefixWireClauses, List.mem_flatMap, List.mem_finRange, true_and,
@@ -318,9 +323,9 @@ private lemma prefixWireClauses_satisfies_iff {tm : FinTM2} (P : TableauParams t
   constructor
   · intro h r i
     have hw := qbfAssign_right X Y ⟨(P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-      (P.inSyms.length + r.1) (by have := P.hS; have := hm; omega) i).1,
+      (P.inSyms.length + r.val) (by have := P.hS; have := hm; omega) i).val,
       lt_of_lt_of_le (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-        (P.inSyms.length + r.1) (by have := P.hS; have := hm; omega) i).2
+        (P.inSyms.length + r.val) (by have := P.hS; have := hm; omega) i).isLt
         (by rw [P.tableauInstance_def]; exact Nat.le_add_right _ _)⟩
     cases hX : X r
     · have hcF := h _ r i (Or.inr rfl)
@@ -332,9 +337,9 @@ private lemma prefixWireClauses_satisfies_iff {tm : FinTM2} (P : TableauParams t
   · intro h c r i hr
     have hri := h r i
     have hw := qbfAssign_right X Y ⟨(P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-      (P.inSyms.length + r.1) (by have := P.hS; have := hm; omega) i).1,
+      (P.inSyms.length + r.val) (by have := P.hS; have := hm; omega) i).val,
       lt_of_lt_of_le (P.wiresCell 0 (Nat.zero_le _) (P.M.eK tm.k₀)
-        (P.inSyms.length + r.1) (by have := P.hS; have := hm; omega) i).2
+        (P.inSyms.length + r.val) (by have := P.hS; have := hm; omega) i).isLt
         (by rw [P.tableauInstance_def]; exact Nat.le_add_right _ _)⟩
     rcases hr with rfl | rfl <;>
     · simp only [ThreeSATClause.satisfies_iff, qbfAssign_left]
@@ -410,9 +415,9 @@ theorem polyTimeManyOneReducible_of_inSigma2P_sigma2ThreeSAT {α αΓ : Type} [F
     have hShift : ComputableInPolyTime ea (id : List Bool → List Bool) fun x ↦
         ((P x).tableauInstance.clauses.map (shiftClause (2 * q₁.eval (ea x).length)
           (P x).tableauInstance.numVars)).flatMap fun c ↦
-          encodeUnaryNat c.1.1.1 ++ encodeUnaryNat (cond c.1.2 1 0) ++
-          encodeUnaryNat c.2.1.1.1 ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
-          encodeUnaryNat c.2.2.1.1 ++ encodeUnaryNat (cond c.2.2.2 1 0) := by
+          encodeUnaryNat c.1.1.val ++ encodeUnaryNat (cond c.1.2 1 0) ++
+          encodeUnaryNat c.2.1.1.val ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
+          encodeUnaryNat c.2.2.1.val ++ encodeUnaryNat (cond c.2.2.2 1 0) := by
       refine ((hΨ.comp computableInPolyTime_numClauses_threeSAT).build_flatMap_bool
         (pencClause (padd hmJ (hΨJ.comp computableInPolyTime_clauseLit1Var))
           (hΨJ.comp computableInPolyTime_clauseLit1Pol)
@@ -434,11 +439,11 @@ theorem polyTimeManyOneReducible_of_inSigma2P_sigma2ThreeSAT {α αΓ : Type} [F
         (pconst 1)).of_eq fun x ↦ by simp [P, Polynomial.eval_comp]
     let wWire (i : Fin (microBSym M)) (p : α × ℕ) : ℕ :=
       2 * q₁.eval (ea p.1).length +
-        (P p.1).cellVar 0 (M.eK MV'.tm.k₀).1 ((ea p.1).length + p.2) i.1
+        (P p.1).cellVar 0 (M.eK MV'.tm.k₀).val ((ea p.1).length + p.2) i.val
     have hwWire (i : Fin (microBSym M)) : ComputableInPolyTime encXJ unaryUnit (wWire i) :=
       (padd hmJ (padd (padd (padd (pconst (microBCtrl M)) (pconst (microBSym M)))
-        (pmul (padd (pmul (pconst (M.eK MV'.tm.k₀).1) (pfst.comp hS)) (padd (pfst.comp hn) psnd))
-          (pconst (microBSym M)))) (pconst i.1))).of_eq fun ⟨x, r⟩ ↦ by
+        (pmul (padd (pmul (pconst (M.eK MV'.tm.k₀).val) (pfst.comp hS)) (padd (pfst.comp hn) psnd))
+          (pconst (microBSym M)))) (pconst i.val))).of_eq fun ⟨x, r⟩ ↦ by
         dsimp only [wWire, Function.comp_apply]
         rw [TableauParams.cellVar_def]
         simp only [P, verifierTableauParams_M, Nat.zero_mul, Nat.zero_add, Nat.add_assoc]
@@ -457,9 +462,9 @@ theorem polyTimeManyOneReducible_of_inSigma2P_sigma2ThreeSAT {α αΓ : Type} [F
         (pencClause psnd (pconst true) (hwWire i) (pconst _) (hwWire i) (pconst _))
     have hWire : ComputableInPolyTime ea (id : List Bool → List Bool) fun x ↦
         (prefixWireClauses (P x) (2 * q₁.eval (ea x).length) (hm_le x)).flatMap fun c ↦
-          encodeUnaryNat c.1.1.1 ++ encodeUnaryNat (cond c.1.2 1 0) ++
-          encodeUnaryNat c.2.1.1.1 ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
-          encodeUnaryNat c.2.2.1.1 ++ encodeUnaryNat (cond c.2.2.2 1 0) := by
+          encodeUnaryNat c.1.1.val ++ encodeUnaryNat (cond c.1.2 1 0) ++
+          encodeUnaryNat c.2.1.1.val ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
+          encodeUnaryNat c.2.2.1.val ++ encodeUnaryNat (cond c.2.2.2 1 0) := by
       refine (hm.build_flatMap_bool (pfinFlatMap encWirePair hWirePair)).of_eq fun x ↦ ?_
       have hfin : (List.finRange (2 * q₁.eval (ea x).length)).map Fin.val =
           List.range (2 * q₁.eval (ea x).length) :=
@@ -517,20 +522,20 @@ theorem polyTimeManyOneReducible_of_inSigma2P_sigma2ThreeSAT {α αΓ : Type} [F
   have hX_equiv : ∀ (x : α) (X : Fin (2 * q₁.eval (ea x).length) → Bool),
       let pref := (List.finRange (2 * q₁.eval (ea x).length)).map X
       (∃ Y : Fin (P x).tableauInstance.numVars → Bool,
-        ∀ c ∈ (f x).clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1)) ↔
+        ∀ c ∈ (f x).clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val)) ↔
       ∃ suf : List Bool, suf.length ≤ q₂.eval (ea x).length ∧
         V ((x, extractMaskPrefix (q₁.eval (ea x).length) pref), suf) = false := by
     intro x X pref
     have hpref_len : pref.length = 2 * q₁.eval (ea x).length := by simp [pref]
     have hpref_Q : pref.length ≤ (P x).Q := by rw [hpref_len]; exact hm_le x
     have hcl_iff : ∀ Y : Fin (P x).tableauInstance.numVars → Bool,
-        (∀ c ∈ (f x).clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1)) ↔
+        (∀ c ∈ (f x).clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val)) ↔
         (∀ c ∈ (P x).tableauInstance.clauses, c.Satisfies Y) ∧
           ∀ (r : Fin pref.length) (i : Fin (microBSym (P x).M)),
             Y ⟨((P x).wiresCell 0 (Nat.zero_le _) (M.eK MV'.tm.k₀)
-                  ((P x).inSyms.length + r.1) (by have := (P x).hS; omega) i).1,
+                  ((P x).inSyms.length + r.val) (by have := (P x).hS; omega) i).val,
                 lt_of_lt_of_le ((P x).wiresCell 0 (Nat.zero_le _) (M.eK MV'.tm.k₀)
-                  ((P x).inSyms.length + r.1) (by have := (P x).hS; omega) i).2
+                  ((P x).inSyms.length + r.val) (by have := (P x).hS; omega) i).isLt
                   (by rw [(P x).tableauInstance_def]; exact Nat.le_add_right _ _)⟩ =
               encodeOptFinBits (P x).M.C (some ((P x).inR (pref.get r))) i := by
       intro Y
@@ -542,14 +547,14 @@ theorem polyTimeManyOneReducible_of_inSigma2P_sigma2ThreeSAT {α αΓ : Type} [F
       · rw [prefixWireClauses_satisfies_iff]
         constructor
         · intro h r i
-          have hr' : r.1 < 2 * q₁.eval (ea x).length := by rw [← hpref_len]; exact r.2
-          rw [show pref.get r = X ⟨r.1, hr'⟩ by simp [pref, List.get_eq_getElem]]
-          exact h ⟨r.1, hr'⟩ i
+          have hr' : r.val < 2 * q₁.eval (ea x).length := by rw [← hpref_len]; exact r.isLt
+          rw [show pref.get r = X ⟨r.val, hr'⟩ by simp [pref, List.get_eq_getElem]]
+          exact h ⟨r.val, hr'⟩ i
         · intro h r i
-          have hr' : r.1 < pref.length := by rw [hpref_len]; exact r.2
-          rw [show X r = pref.get ⟨r.1, hr'⟩ by simp [pref, List.get_eq_getElem]]
-          exact h ⟨r.1, hr'⟩ i
-    calc (∃ Y, ∀ c ∈ (f x).clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1))
+          have hr' : r.val < pref.length := by rw [hpref_len]; exact r.isLt
+          rw [show X r = pref.get ⟨r.val, hr'⟩ by simp [pref, List.get_eq_getElem]]
+          exact h ⟨r.val, hr'⟩ i
+    calc (∃ Y, ∀ c ∈ (f x).clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val))
         ↔ ∃ Y, (∀ c ∈ (P x).tableauInstance.clauses, c.Satisfies Y) ∧ _ :=
           exists_congr hcl_iff
       _ ↔ ∃ suf : List Bool, pref.length + suf.length ≤ (P x).Q ∧ _ :=
@@ -584,7 +589,7 @@ theorem polyTimeManyOneReducible_of_inSigma2P_sigma2ThreeSAT {α αΓ : Type} [F
   · rintro ⟨u, hu, hV⟩
     let pref := encodeMaskPrefix (q₁.eval (ea x).length) u
     have hpref_len : pref.length = 2 * q₁.eval (ea x).length := length_encodeMaskPrefix _ u
-    let X : Fin (2 * q₁.eval (ea x).length) → Bool := fun r ↦ pref[r.1]'(by omega)
+    let X : Fin (2 * q₁.eval (ea x).length) → Bool := fun r ↦ pref[r.val]'(by omega)
     have hmapX : (List.finRange (2 * q₁.eval (ea x).length)).map X = pref :=
       List.ext_getElem (by simp [hpref_len]) fun j hj _ ↦ by simp [X]
     refine ⟨X, fun hY ↦ ?_⟩
@@ -629,11 +634,11 @@ clauses using 4 fresh `Y`-variables `z₁, z₂, z₃, w` at `nX + nY + 4 * j + 
 def distinctClauseGadget (nX nY m : ℕ) (j : Fin m) (c : ThreeSATClause (nX + nY)) :
     List (ThreeSATClause (nX + (nY + 4 * m + 3))) :=
   let lift (l : ThreeSATLiteral (nX + nY)) : ThreeSATLiteral (nX + (nY + 4 * m + 3)) :=
-    (⟨l.1.1, by omega⟩, l.2)
-  let z₁ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.1, by omega⟩
-  let z₂ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.1 + 1, by omega⟩
-  let z₃ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.1 + 2, by omega⟩
-  let w : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.1 + 3, by omega⟩
+    (⟨l.1.val, by omega⟩, l.2)
+  let z₁ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.val, by omega⟩
+  let z₂ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.val + 1, by omega⟩
+  let z₃ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.val + 2, by omega⟩
+  let w : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.val + 3, by omega⟩
   [((z₁, true), (z₂, true), (z₃, true)),
    (lift c.1, (z₁, false), (w, true)), (lift c.1, (z₁, false), (w, false)),
    (lift c.2.1, (z₂, false), (w, true)), (lift c.2.1, (z₂, false), (w, false)),
@@ -643,11 +648,11 @@ def distinctClauseGadget (nX nY m : ℕ) (j : Fin m) (c : ThreeSATClause (nX + n
 lemma distinctClauseGadget_def (nX nY m : ℕ) (j : Fin m) (c : ThreeSATClause (nX + nY)) :
     distinctClauseGadget nX nY m j c =
       let lift (l : ThreeSATLiteral (nX + nY)) : ThreeSATLiteral (nX + (nY + 4 * m + 3)) :=
-        (⟨l.1.1, by omega⟩, l.2)
-      let z₁ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.1, by omega⟩
-      let z₂ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.1 + 1, by omega⟩
-      let z₃ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.1 + 2, by omega⟩
-      let w : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.1 + 3, by omega⟩
+        (⟨l.1.val, by omega⟩, l.2)
+      let z₁ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.val, by omega⟩
+      let z₂ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.val + 1, by omega⟩
+      let z₃ : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.val + 2, by omega⟩
+      let w : Fin (nX + (nY + 4 * m + 3)) := ⟨nX + nY + 4 * j.val + 3, by omega⟩
       [((z₁, true), (z₂, true), (z₃, true)),
        (lift c.1, (z₁, false), (w, true)), (lift c.1, (z₁, false), (w, false)),
        (lift c.2.1, (z₂, false), (w, true)), (lift c.2.1, (z₂, false), (w, false)),
@@ -681,7 +686,7 @@ lemma distinctPadClauses_def (nX nY m : ℕ) :
 def toSigma2DistinctThreeSAT (Φ : Sigma2ThreeSATInstance) : Sigma2ThreeSATInstance :=
   ⟨Φ.numX, Φ.numY + 4 * Φ.clauses.length + 3,
     ((List.finRange Φ.clauses.length).flatMap fun j ↦
-        distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length j (Φ.clauses[j.1]'j.2)) ++
+        distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length j (Φ.clauses[j.val]'j.isLt)) ++
       distinctPadClauses Φ.numX Φ.numY Φ.clauses.length⟩
 
 /-- Definitional unfolding of `Computability.toSigma2DistinctThreeSAT`. -/
@@ -689,7 +694,7 @@ lemma toSigma2DistinctThreeSAT_def (Φ : Sigma2ThreeSATInstance) :
     toSigma2DistinctThreeSAT Φ =
       ⟨Φ.numX, Φ.numY + 4 * Φ.clauses.length + 3,
         ((List.finRange Φ.clauses.length).flatMap fun j ↦
-            distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length j (Φ.clauses[j.1]'j.2)) ++
+            distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length j (Φ.clauses[j.val]'j.isLt)) ++
           distinctPadClauses Φ.numX Φ.numY Φ.clauses.length⟩ := rfl
 
 @[simp] lemma length_distinctPadClauses (nX nY m : ℕ) :
@@ -705,16 +710,16 @@ lemma toSigma2DistinctThreeSAT_def (Φ : Sigma2ThreeSATInstance) :
 theorem toSigma2DistinctThreeSAT_isDistinctVar (Φ : Sigma2ThreeSATInstance) :
     (toSigma2DistinctThreeSAT Φ).IsDistinctVar := by
   suffices ∀ c ∈ ((List.finRange Φ.clauses.length).flatMap fun j ↦
-      distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length j (Φ.clauses[j.1]'j.2)) ++
+      distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length j (Φ.clauses[j.val]'j.isLt)) ++
       distinctPadClauses Φ.numX Φ.numY Φ.clauses.length, c.IsDistinctVar from
     fun c hc ↦ this c hc
   intro c hc
   rcases List.mem_append.mp hc with h1 | h2
   · rcases List.mem_flatMap.mp h1 with ⟨j, _, hc'⟩
     rw [distinctClauseGadget_def] at hc'; dsimp only at hc'
-    have h1 := (Φ.clauses[j.1]'j.2).1.1.2
-    have h2 := (Φ.clauses[j.1]'j.2).2.1.1.2
-    have h3 := (Φ.clauses[j.1]'j.2).2.2.1.2
+    have h1 := (Φ.clauses[j.val]'j.isLt).1.1.isLt
+    have h2 := (Φ.clauses[j.val]'j.isLt).2.1.1.isLt
+    have h3 := (Φ.clauses[j.val]'j.isLt).2.2.1.isLt
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hc'
     rcases hc' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       refine ⟨Fin.ext_iff.not.mpr (by dsimp only; omega),
@@ -747,65 +752,69 @@ only if `Φ ∈ sigma2ThreeSATLanguage`. -/
 theorem toSigma2DistinctThreeSAT_mem_iff (Φ : Sigma2ThreeSATInstance) :
     toSigma2DistinctThreeSAT Φ ∈ sigma2DistinctThreeSATLanguage ↔ Φ ∈ sigma2ThreeSATLanguage := by
   have hY_iff : ∀ X : Fin Φ.numX → Bool,
-      (∃ Y : Fin Φ.numY → Bool, ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.1)) ↔
+      (∃ Y : Fin Φ.numY → Bool, ∀ c ∈ Φ.clauses, c.Satisfies (fun k ↦ qbfAssign X Y k.val)) ↔
       (∃ Y' : Fin (Φ.numY + 4 * Φ.clauses.length + 3) → Bool,
-        ∀ c ∈ (toSigma2DistinctThreeSAT Φ).clauses, c.Satisfies (fun k ↦ qbfAssign X Y' k.1)) := by
+        ∀ c ∈ (toSigma2DistinctThreeSAT Φ).clauses, c.Satisfies
+            (fun k ↦ qbfAssign X Y' k.val)) := by
     intro X
     constructor
     · rintro ⟨Y, hY⟩
       let Y' : Fin (Φ.numY + 4 * Φ.clauses.length + 3) → Bool := fun k ↦
-        if hk : k.1 < Φ.numY then Y ⟨k.1, hk⟩
-        else if hj : k.1 < Φ.numY + 4 * Φ.clauses.length then
-          let r := (k.1 - Φ.numY) / 4; let t := (k.1 - Φ.numY) % 4
+        if hk : k.val < Φ.numY then Y ⟨k.val, hk⟩
+        else if hj : k.val < Φ.numY + 4 * Φ.clauses.length then
+          let r := (k.val - Φ.numY) / 4; let t := (k.val - Φ.numY) % 4
           if hr : r < Φ.clauses.length then
             let c := Φ.clauses[r]'hr
-            if t = 0 then decide (qbfAssign X Y c.1.1.1 = c.1.2)
-            else if t = 1 then decide (qbfAssign X Y c.2.1.1.1 = c.2.1.2)
-            else if t = 2 then decide (qbfAssign X Y c.2.2.1.1 = c.2.2.2) else false
+            if t = 0 then decide (qbfAssign X Y c.1.1.val = c.1.2)
+            else if t = 1 then decide (qbfAssign X Y c.2.1.1.val = c.2.1.2)
+            else if t = 2 then decide (qbfAssign X Y c.2.2.1.val = c.2.2.2) else false
           else false
         else true
       have hAgree : ∀ k : Fin (Φ.numX + Φ.numY),
-          qbfAssign X Y' k.1 = qbfAssign X Y k.1 := fun k ↦ by
-        by_cases hk : k.1 < Φ.numX
+          qbfAssign X Y' k.val = qbfAssign X Y k.val := fun k ↦ by
+        by_cases hk : k.val < Φ.numX
         · simp [qbfAssign_def, hk]
-        · simp [qbfAssign_def, hk, show k.1 - Φ.numX < Φ.numY by omega,
-            show k.1 - Φ.numX < Φ.numY + 4 * Φ.clauses.length + 3 by omega, Y']
+        · simp [qbfAssign_def, hk, show k.val - Φ.numX < Φ.numY by omega,
+            show k.val - Φ.numX < Φ.numY + 4 * Φ.clauses.length + 3 by omega, Y']
       suffices hAll : ∀ c ∈ ((List.finRange Φ.clauses.length).flatMap fun j ↦
-          distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length j (Φ.clauses[j.1]'j.2)) ++
+          distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length j (Φ.clauses[j.val]'j.isLt)) ++
           distinctPadClauses Φ.numX Φ.numY Φ.clauses.length,
-          c.Satisfies (fun k ↦ qbfAssign X Y' k.1) from ⟨Y', fun c hc ↦ hAll c hc⟩
+          c.Satisfies (fun k ↦ qbfAssign X Y' k.val) from ⟨Y', fun c hc ↦ hAll c hc⟩
       intro c hc
       rcases List.mem_append.mp hc with h1 | hc'
       · rcases List.mem_flatMap.mp h1 with ⟨j, _, hc'⟩
         have hz (t : ℕ) (ht : t < 3) :
-            qbfAssign X Y' (Φ.numX + Φ.numY + 4 * j.1 + t) =
-              if t = 0 then decide (qbfAssign X Y (Φ.clauses[j.1]'j.2).1.1.1 =
-                (Φ.clauses[j.1]'j.2).1.2)
-              else if t = 1 then decide (qbfAssign X Y (Φ.clauses[j.1]'j.2).2.1.1.1 =
-                (Φ.clauses[j.1]'j.2).2.1.2)
-              else decide (qbfAssign X Y (Φ.clauses[j.1]'j.2).2.2.1.1 =
-                (Φ.clauses[j.1]'j.2).2.2.2) := by
-          rw [show Φ.numX + Φ.numY + 4 * j.1 + t = Φ.numX + (Φ.numY + 4 * j.1 + t) by omega,
-            qbfAssign_right X Y' ⟨Φ.numY + 4 * j.1 + t, by omega⟩]
+            qbfAssign X Y' (Φ.numX + Φ.numY + 4 * j.val + t) =
+              if t = 0 then decide (qbfAssign X Y (Φ.clauses[j.val]'j.isLt).1.1.val =
+                (Φ.clauses[j.val]'j.isLt).1.2)
+              else if t = 1 then decide (qbfAssign X Y (Φ.clauses[j.val]'j.isLt).2.1.1.val =
+                (Φ.clauses[j.val]'j.isLt).2.1.2)
+              else decide (qbfAssign X Y (Φ.clauses[j.val]'j.isLt).2.2.1.val =
+                (Φ.clauses[j.val]'j.isLt).2.2.2) := by
+          rw [show Φ.numX + Φ.numY + 4 * j.val + t = Φ.numX + (Φ.numY + 4 * j.val + t) by omega,
+            qbfAssign_right X Y' ⟨Φ.numY + 4 * j.val + t, by omega⟩]
           dsimp only [Y']; rw [dite_eq_right (by omega), dite_eq_left (by omega)]
-          simp only [show (Φ.numY + 4 * j.1 + t - Φ.numY) / 4 = j.1 by omega,
-            show (Φ.numY + 4 * j.1 + t - Φ.numY) % 4 = t by omega, j.2, ↓reduceDIte]
+          simp only [show (Φ.numY + 4 * j.val + t - Φ.numY) / 4 = j.val by omega,
+            show (Φ.numY + 4 * j.val + t - Φ.numY) % 4 = t by omega, j.isLt, ↓reduceDIte]
           rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2) with rfl | rfl | rfl <;> rfl
-        have hcj := ThreeSATClause.satisfies_iff.mp (hY _ (List.getElem_mem j.2))
-        have hz0 : qbfAssign X Y' (Φ.numX + Φ.numY + 4 * j.1) =
-            decide (qbfAssign X Y (Φ.clauses[j.1]'j.2).1.1.1 = (Φ.clauses[j.1]'j.2).1.2) := by
+        have hcj := ThreeSATClause.satisfies_iff.mp (hY _ (List.getElem_mem j.isLt))
+        have hz0 : qbfAssign X Y' (Φ.numX + Φ.numY + 4 * j.val) =
+            decide (qbfAssign X Y (Φ.clauses[j.val]'j.isLt).1.1.val =
+                (Φ.clauses[j.val]'j.isLt).1.2) := by
           simpa using hz 0 (by omega)
-        have hz1 : qbfAssign X Y' (Φ.numX + Φ.numY + 4 * j.1 + 1) =
-            decide (qbfAssign X Y (Φ.clauses[j.1]'j.2).2.1.1.1 = (Φ.clauses[j.1]'j.2).2.1.2) := by
+        have hz1 : qbfAssign X Y' (Φ.numX + Φ.numY + 4 * j.val + 1) =
+            decide (qbfAssign X Y (Φ.clauses[j.val]'j.isLt).2.1.1.val =
+                (Φ.clauses[j.val]'j.isLt).2.1.2) := by
           simpa using hz 1 (by omega)
-        have hz2 : qbfAssign X Y' (Φ.numX + Φ.numY + 4 * j.1 + 2) =
-            decide (qbfAssign X Y (Φ.clauses[j.1]'j.2).2.2.1.1 = (Φ.clauses[j.1]'j.2).2.2.2) := by
+        have hz2 : qbfAssign X Y' (Φ.numX + Φ.numY + 4 * j.val + 2) =
+            decide (qbfAssign X Y (Φ.clauses[j.val]'j.isLt).2.2.1.val =
+                (Φ.clauses[j.val]'j.isLt).2.2.2) := by
           simpa using hz 2 (by omega)
         have hsat_pair : ∀ (lit : ThreeSATLiteral (Φ.numX + Φ.numY)) (z : Bool),
-            (qbfAssign X Y lit.1.1 = lit.2 ↔ z = true) →
-            qbfAssign X Y' lit.1.1 = lit.2 ∨ z = false := fun lit z hiff ↦ by
+            (qbfAssign X Y lit.1.val = lit.2 ↔ z = true) →
+            qbfAssign X Y' lit.1.val = lit.2 ∨ z = false := fun lit z hiff ↦ by
           rw [hAgree lit.1]
-          by_cases hl : qbfAssign X Y lit.1.1 = lit.2
+          by_cases hl : qbfAssign X Y lit.1.val = lit.2
           · exact Or.inl hl
           · exact Or.inr (Bool.eq_false_iff.mpr fun hzt ↦ hl (hiff.mpr hzt))
         rw [distinctClauseGadget_def] at hc'; dsimp only at hc'
@@ -830,17 +839,17 @@ theorem toSigma2DistinctThreeSAT_mem_iff (Φ : Sigma2ThreeSATInstance) :
         rcases hc' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           simp [ThreeSATClause.satisfies_iff, hpad0, hpad 1 (by omega), hpad 2 (by omega)]
     · rintro ⟨Y', hY'⟩
-      let Y : Fin Φ.numY → Bool := fun k ↦ Y' ⟨k.1, by omega⟩
+      let Y : Fin Φ.numY → Bool := fun k ↦ Y' ⟨k.val, by omega⟩
       have hAgree : ∀ k : Fin (Φ.numX + Φ.numY),
-          qbfAssign X Y k.1 = qbfAssign X Y' k.1 := fun k ↦ by
-        by_cases hk : k.1 < Φ.numX
+          qbfAssign X Y k.val = qbfAssign X Y' k.val := fun k ↦ by
+        by_cases hk : k.val < Φ.numX
         · simp [qbfAssign_def, hk]
-        · simp [qbfAssign_def, hk, show k.1 - Φ.numX < Φ.numY by omega,
-            show k.1 - Φ.numX < Φ.numY + 4 * Φ.clauses.length + 3 by omega, Y]
+        · simp [qbfAssign_def, hk, show k.val - Φ.numX < Φ.numY by omega,
+            show k.val - Φ.numX < Φ.numY + 4 * Φ.clauses.length + 3 by omega, Y]
       refine ⟨Y, fun c hc ↦ ?_⟩
       obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
       have hg : ∀ d ∈ distinctClauseGadget Φ.numX Φ.numY Φ.clauses.length ⟨j, hj⟩
-          (Φ.clauses[j]'hj), d.Satisfies (fun k ↦ qbfAssign X Y' k.1) := fun d hd ↦
+          (Φ.clauses[j]'hj), d.Satisfies (fun k ↦ qbfAssign X Y' k.val) := fun d hd ↦
         hY' d (List.mem_append_left _ (List.mem_flatMap.mpr ⟨⟨j, hj⟩, List.mem_finRange _, hd⟩))
       rw [distinctClauseGadget_def] at hg; dsimp only at hg
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
@@ -850,11 +859,11 @@ theorem toSigma2DistinctThreeSAT_mem_iff (Φ : Sigma2ThreeSATInstance) :
         hAgree (Φ.clauses[j]'hj).2.1.1, hAgree (Φ.clauses[j]'hj).2.2.1]
       rcases hc0 with hz | hz | hz
       · exact Or.inl (distinctClauseGadget_sound
-          (l := ((Φ.clauses[j]'hj).1.1.1, (Φ.clauses[j]'hj).1.2)) h1t h1f hz)
+          (l := ((Φ.clauses[j]'hj).1.1.val, (Φ.clauses[j]'hj).1.2)) h1t h1f hz)
       · exact Or.inr (Or.inl (distinctClauseGadget_sound
-          (l := ((Φ.clauses[j]'hj).2.1.1.1, (Φ.clauses[j]'hj).2.1.2)) h2t h2f hz))
+          (l := ((Φ.clauses[j]'hj).2.1.1.val, (Φ.clauses[j]'hj).2.1.2)) h2t h2f hz))
       · exact Or.inr (Or.inr (distinctClauseGadget_sound
-          (l := ((Φ.clauses[j]'hj).2.2.1.1, (Φ.clauses[j]'hj).2.2.2)) h3t h3f hz))
+          (l := ((Φ.clauses[j]'hj).2.2.1.val, (Φ.clauses[j]'hj).2.2.2)) h3t h3f hz))
   rw [mem_sigma2DistinctThreeSATLanguage_iff, mem_sigma2ThreeSATLanguage_iff]
   refine ⟨fun ⟨⟨X, hX⟩, _⟩ ↦ ⟨X, fun hY ↦ hX ((hY_iff X).mp hY)⟩, fun ⟨X, hX⟩ ↦
     ⟨⟨X, fun hY' ↦ hX ((hY_iff X).mpr hY')⟩,
@@ -907,7 +916,7 @@ theorem computableInPolyTime_toSigma2DistinctThreeSAT :
       conv_rhs => rw [← hfin, List.flatMap_map]
       conv_lhs => rw [List.flatMap_assoc]
       refine List.flatMap_congr fun j _ ↦ ?_
-      have hj' : j.1 < (sigma2ToThreeSAT Φ).clauses.length := j.2
+      have hj' : j.val < (sigma2ToThreeSAT Φ).clauses.length := j.isLt
       rw [distinctClauseGadget_def]
       simp only [clauseLit1Var_of_lt hj', clauseLit1Pol_of_lt hj', clauseLit2Var_of_lt hj',
         clauseLit2Pol_of_lt hj', clauseLit3Var_of_lt hj', clauseLit3Pol_of_lt hj',

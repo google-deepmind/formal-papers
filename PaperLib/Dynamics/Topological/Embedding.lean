@@ -157,7 +157,7 @@ def IsClosedInvariant.restrict {f : X → X} {S : Set X} (hS : IsClosedInvariant
 /-- Continuity of the restriction `hS.restrict` when `f` is continuous. -/
 theorem IsClosedInvariant.continuous_restrict {f : X → X} {S : Set X}
     (hS : IsClosedInvariant f S) (hf : Continuous f) : Continuous hS.restrict :=
-  (hf.comp continuous_subtype_val).subtype_mk _
+  (hf.comp continuous_subtypeVal).subtype_mk _
 
 /-- Coercing `hS.restrict x` back to `X` yields `f x`. -/
 @[simp, grind =]

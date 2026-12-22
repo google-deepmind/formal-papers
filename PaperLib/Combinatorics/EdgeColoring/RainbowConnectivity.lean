@@ -73,6 +73,12 @@ Menger's theorem (`TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnecti
   `SimpleGraph.rainbowKConnectionNumber_top_fin_three_three`,
   `SimpleGraph.rainbowKConnectionNumber_completeBipartiteGraph_fin_two_three`,
   `SimpleGraph.rainbowKConnectionNumber_top_fin_four_two`
+
+## References
+
+* Igor Araujo, Kareem Benaissa, Richard Bi, Sean English, Shengan Wu, et al., *Rainbow
+  Connection for Complete Multipartite Graphs*, arXiv:2210.12291 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -853,12 +859,12 @@ theorem IsRainbowKConnectedColoring.isVertexConnected [Nontrivial V] {k : ℕ}
         cases p with
         | nil => exact huv rfl
         | @cons _ z _ hadj _ =>
-          by_cases hzu : z.1 = u
+          by_cases hzu : z.val = u
           · exact hadj.ne (Subtype.ext hzu.symm)
-          · have hzv : z.1 = v := by
+          · have hzv : z.val = v := by
               by_contra hzv
-              exact z.2 (by simp [X, hzu, hzv])
-            have hdel : (G.deleteEdges {s(u, v)}).Adj u z.1 := hadj
+              exact z.property (by simp [X, hzu, hzv])
+            have hdel : (G.deleteEdges {s(u, v)}).Adj u z.val := hadj
             rw [hzv] at hdel
             simp at hdel
       have hcard_le : Fintype.card (Fin k) ≤ X.card + 1 :=

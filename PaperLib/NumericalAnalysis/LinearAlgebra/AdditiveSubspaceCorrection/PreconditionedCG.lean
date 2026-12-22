@@ -325,12 +325,14 @@ private lemma energyNorm_aeval_le' {A : Matrix I I 𝕜} (hA : A.PosSemidef) (p 
     toEuclideanLin_mul_apply']
   have hop : ‖aeval A p‖ ≤ M := by
     let U := hA.isHermitian.eigenvectorUnitary
-    have hU_inv : (U : Matrix I I 𝕜)⁻¹ = ((star U : unitaryGroup I 𝕜) : Matrix I I 𝕜) :=
-      Matrix.inv_eq_right_inv (Unitary.coe_mul_star_self U)
-    have hspec : A = (U : Matrix I I 𝕜) * diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : 𝕜)) *
-        (U : Matrix I I 𝕜)⁻¹ := by rw [hU_inv]; exact hA.isHermitian.spectral_theorem.trans rfl
-    rw [aeval_conj_diagonal Unitary.isUnit_coe _ hspec p, hU_inv,
-      CStarRing.norm_mul_coe_unitary _ (star U), CStarRing.norm_coe_unitary_mul U,
+    let k : (Matrix I I 𝕜)ˣ := Unitary.toUnits U
+    have hspec : A = (k : Matrix I I 𝕜) *
+        diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : 𝕜)) * (↑(k⁻¹) : Matrix I I 𝕜) :=
+      hA.isHermitian.spectral_theorem.trans rfl
+    rw [hspec, aeval_conj_diagonal k p]
+    change ‖((U : Matrix I I 𝕜) * diagonal (fun i ↦ p.eval (hA.isHermitian.eigenvalues i : 𝕜))) *
+        ((star U : unitaryGroup I 𝕜) : Matrix I I 𝕜)‖ ≤ M
+    rw [CStarRing.norm_mul_coe_unitary _ (star U), CStarRing.norm_coe_unitary_mul U,
       l2_opNorm_diagonal]
     exact (pi_norm_le_iff_of_nonneg hM0).mpr hM
   exact ((aeval A p).l2_opNorm_mulVec ((CFC.sqrt A).toEuclideanLin v)).trans

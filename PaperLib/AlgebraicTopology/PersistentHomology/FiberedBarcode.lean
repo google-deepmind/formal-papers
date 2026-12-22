@@ -68,6 +68,8 @@ upper-orthant finite/infinite diagonal interleaving separation witnesses on `Fin
 - M. B. Botnan and M. Lesnick, *An Introduction to Multiparameter Persistence*, in
   *Representations of Algebras and Related Structures*, EMS Series of Congress Reports (2023),
   DOI `10.4171/ecr/19/4`.
+* Nello Blaser, Morten Brun, Odin Hoff Gardaa, Lars M. Salbu, *Core Bifiltration*,
+  arXiv:2405.01214 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -471,7 +473,7 @@ noncomputable def Interleaving.lineSliceReal {F G : Preorder.Diagram (ι → ℝ
       (Preorder.lineSlice (fun i ↦ hc.le.trans (hu_c i)) b F)
       (Preorder.lineSlice (fun i ↦ hc.le.trans (hu_c i)) b G)
       (monotone_shift_nonneg Preorder.monotone_realShiftRay (ε / ⟨c, hc.le⟩)) :=
-  I.lineSlice (Subtype.mk_lt_mk.mpr hc) hu_c b
+  I.lineSlice (Nonneg.mk_lt_mk.mpr hc) hu_c b
 
 /-- Forward shift component at `t` of `PaperLib.CategoryTheory.Interleaving.lineSliceReal`. -/
 @[simp, grind =]
@@ -481,7 +483,7 @@ lemma Interleaving.lineSliceReal_φ {F G : Preorder.Diagram (ι → ℝ) C} {u :
     (I.lineSliceReal hc hu_c b).φ t =
       I.φ (Preorder.affineLine u b t) ≫
         G.map (homOfLE (Preorder.affineLine_add_diagShiftRay_le
-          (Subtype.mk_lt_mk.mpr hc) hu_c b ε t)) := rfl
+          (Nonneg.mk_lt_mk.mpr hc) hu_c b ε t)) := rfl
 
 /-- Backward shift component at `t` of `PaperLib.CategoryTheory.Interleaving.lineSliceReal`. -/
 @[simp, grind =]
@@ -491,7 +493,7 @@ lemma Interleaving.lineSliceReal_ψ {F G : Preorder.Diagram (ι → ℝ) C} {u :
     (I.lineSliceReal hc hu_c b).ψ t =
       I.ψ (Preorder.affineLine u b t) ≫
         F.map (homOfLE (Preorder.affineLine_add_diagShiftRay_le
-          (Subtype.mk_lt_mk.mpr hc) hu_c b ε t)) := rfl
+          (Nonneg.mk_lt_mk.mpr hc) hu_c b ε t)) := rfl
 
 /-- Weighted line-slice interleaving contraction (`c : ℝ≥0`): whenever `0 < c` and
 `∀ i, (c : ℝ) ≤ u i`, `(c : ℝ≥0∞) * d_I(F|_{ℓ_{u, b}}, G|_{ℓ_{u, b}}) ≤ d_I^diag(F, G)`. -/
@@ -530,7 +532,7 @@ theorem ofReal_mul_realInterleavingDist_lineSlice_le
       (Preorder.lineSlice (fun i ↦ hc.le.trans (hu_c i)) b G) ≤
       diagInterleavingDist F G := by
   let c₀ : ℝ≥0 := ⟨c, hc.le⟩
-  have hc₀ : 0 < c₀ := Subtype.mk_lt_mk.mpr hc
+  have hc₀ : 0 < c₀ := Nonneg.mk_lt_mk.mpr hc
   rw [ENNReal.ofReal_eq_coe_nnreal hc.le]
   exact mul_realInterleavingDist_lineSlice_le hc₀ hu_c b
 

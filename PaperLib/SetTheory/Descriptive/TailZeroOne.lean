@@ -26,7 +26,13 @@ import Mathlib.Topology.Maps.Proper.Basic
    `Descriptive.FinsetFamily.lexRank_residual_lt`.
 4. **Witnesses**: `Descriptive.witness_finiteSupportSet`,
    `Descriptive.witness_not_isTailSet_cylinder`, `Descriptive.witness_wellFoundedTreeSet`,
-   `Descriptive.witness_noInfiniteChainBool`, `Descriptive.witness_finsetFamily_lexRank_drop`. -/
+   `Descriptive.witness_noInfiniteChainBool`, `Descriptive.witness_finsetFamily_lexRank_drop`.
+
+## References
+
+* Piotr Borodulin-Nadzieja, Barnabás Farkas, Sebastian Jachimek, Anna Pelczar-Barwacz, *The zoo
+  of combinatorial Banach spaces*, arXiv:2404.01733 (2024) (source licensed under CC BY 4.0).
+-/
 @[expose] public section
 namespace Descriptive
 
@@ -337,8 +343,9 @@ theorem measure_zero_or_one_of_isTailSet {S : Set (ℕ → Bool)}
     have hpre_E : φ ⁻¹' E v₀ = E v := by
       ext x; simp only [mem_preimage, mem_cylinder, mem_singleton_iff, E]
       refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ funext fun i ↦ ?_⟩ <;>
-      · have hi := congrFun h i; simp only [Finset.restrict_def, φ, p, i.2, ↓reduceDIte] at hi ⊢
-        cases hv : v i <;> cases hv₀ : v₀ i <;> cases hxi : x i.1 <;> simp_all
+      · have hi := congrFun h i
+        simp only [Finset.restrict_def, φ, p, i.property, ↓reduceDIte] at hi ⊢
+        cases hv : v i <;> cases hv₀ : v₀ i <;> cases hxi : x i.val <;> simp_all
     exact ⟨by rw [fairCoinMeasure, ← fairCoinMeasureOn_preimage_xor ℕ p (E v₀ ∩ S), preimage_inter,
         hpre_E, hpre_S],
       by rw [fairCoinMeasure, ← fairCoinMeasureOn_preimage_xor ℕ p (E v₀ \ S), preimage_sdiff,
@@ -1065,7 +1072,8 @@ theorem IsCompactHereditary.isHereditary_cbDeriv {F : Set (Finset ℕ)}
     exact ⟨m, le_trans (le_max_left _ _) hmN, fun h ↦ hmt (hst h),
       ih (Finset.insert_subset_insert m hst) hm_mem⟩
   | limit β hβ ih =>
-    intro s t hst ht; rw [cbDeriv_limit hβ, mem_iInter] at ht ⊢; exact fun γ ↦ ih γ γ.2 hst (ht γ)
+    intro s t hst ht; rw [cbDeriv_limit hβ, mem_iInter] at ht ⊢; exact fun γ ↦ ih γ γ.property hst
+        (ht γ)
 /-- Combinatorial characterization of `cbDeriv F (β + 1)` for compact hereditary `F`. -/
 theorem IsCompactHereditary.mem_cbDeriv_succ_iff {F : Set (Finset ℕ)}
     (hF : IsCompactHereditary F) (β : Ordinal.{0}) {s : Finset ℕ} :
@@ -1103,7 +1111,7 @@ theorem IsCompactHereditary.existsUnique_lastNonemptyDeriv {F : Set (Finset ℕ)
     obtain ⟨γ, hγ⟩ := iteratedDerivedSet_mem_fixedPoints (toCantor '' F)
     refine ⟨γ, ?_⟩; by_contra hne_γ
     have hK_ne : ((toCantor '' F)ᵈ[γ]).Nonempty :=
-      image_cbDeriv_eq F γ ▸ (nonempty_iff_ne_empty.mpr hne_γ).image toCantor
+      image_cbDeriv_eq F γ ▸ (ne_empty_iff_nonempty.mp hne_γ).image toCantor
     obtain ⟨x, hxK, hx_nacc⟩ := exists_isolated_of_isCompact_countable_cantor
       (image_cbDeriv_eq F γ ▸ (hF.isClosed_image_cbDeriv γ).isCompact) hK_ne
       (image_cbDeriv_eq F γ ▸ (Set.to_countable _).image toCantor)
@@ -1113,30 +1121,30 @@ theorem IsCompactHereditary.existsUnique_lastNonemptyDeriv {F : Set (Finset ℕ)
     exact hx_nacc (hfix.symm ▸ hxK)
   let β₀ : Ordinal.{0} := sInf S_empty
   have hβ₀_mem : β₀ ∈ S_empty := csInf_mem hS_ne
-  have hβ₀_pos : 0 < β₀ := pos_iff_ne_zero.mpr fun h0 ↦ by
-    have h0_mem : 0 ∈ S_empty := h0 ▸ hβ₀_mem
-    exact hne.ne_empty (by simpa [S_empty, cbDeriv_zero] using h0_mem)
+  have hβ₀_pos : 0 < β₀ := pos_iff_ne_zero.mpr fun h0 ↦
+    hne.ne_empty (by simpa [S_empty, cbDeriv_zero] using (h0 ▸ hβ₀_mem : 0 ∈ S_empty))
   have hnot_lim : ¬ Order.IsSuccLimit β₀ := fun hlim ↦ by
     have hnonempty : Nonempty (Set.Iio β₀) := ⟨⟨0, Set.mem_Iio.mpr hβ₀_pos⟩⟩
-    have h_ne_lt : ∀ δ : Set.Iio β₀, ((toCantor '' F)ᵈ[δ.1]).Nonempty := fun δ ↦
-      image_cbDeriv_eq F δ.1 ▸ (nonempty_iff_ne_empty.mpr fun h ↦
-        (Set.mem_Iio.mp δ.2).not_ge (csInf_le (OrderBot.bddBelow S_empty) h)).image toCantor
-    have hdir : Directed (· ⊇ ·) (fun δ : Set.Iio β₀ ↦ (toCantor '' F)ᵈ[δ.1]) := fun δ₁ δ₂ ↦
-      ⟨⟨max δ₁.1 δ₂.1, Set.mem_Iio.mpr (max_lt (Set.mem_Iio.mp δ₁.2) (Set.mem_Iio.mp δ₂.2))⟩,
+    have h_ne_lt : ∀ δ : Set.Iio β₀, ((toCantor '' F)ᵈ[δ.val]).Nonempty := fun δ ↦
+      image_cbDeriv_eq F δ.val ▸ (ne_empty_iff_nonempty.mp fun h ↦
+        (Set.mem_Iio.mp δ.property).not_ge (csInf_le (OrderBot.bddBelow S_empty) h)).image toCantor
+    have hdir : Directed (· ⊇ ·) (fun δ : Set.Iio β₀ ↦ (toCantor '' F)ᵈ[δ.val]) := fun δ₁ δ₂ ↦
+      ⟨⟨max δ₁.val δ₂.val, Set.mem_Iio.mpr (max_lt (Set.mem_Iio.mp δ₁.property)
+          (Set.mem_Iio.mp δ₂.property))⟩,
         iteratedDerivedSet_antitone _ le_sup_left,
         iteratedDerivedSet_antitone _ le_sup_right⟩
     have hne_iInter := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      (fun δ : Set.Iio β₀ ↦ (toCantor '' F)ᵈ[δ.1]) hdir h_ne_lt
-      (fun δ ↦ (isClosed_iteratedDerivedSet hF.isClosed_image δ.1).isCompact)
-      (fun δ ↦ isClosed_iteratedDerivedSet hF.isClosed_image δ.1)
-    have h_eq : (⋂ δ : Set.Iio β₀, (toCantor '' F)ᵈ[δ.1]) = (toCantor '' F)ᵈ[β₀] := by
+      (fun δ : Set.Iio β₀ ↦ (toCantor '' F)ᵈ[δ.val]) hdir h_ne_lt
+      (fun δ ↦ (isClosed_iteratedDerivedSet hF.isClosed_image δ.val).isCompact)
+      (fun δ ↦ isClosed_iteratedDerivedSet hF.isClosed_image δ.val)
+    have h_eq : (⋂ δ : Set.Iio β₀, (toCantor '' F)ᵈ[δ.val]) = (toCantor '' F)ᵈ[β₀] := by
       simp [iteratedDerivedSet_limit hlim]
     rw [h_eq, ← image_cbDeriv_eq, hβ₀_mem, image_empty] at hne_iInter
     exact not_nonempty_empty hne_iInter
   obtain ⟨α, hα⟩ := (Ordinal.zero_or_succ_or_isSuccLimit β₀).resolve_left hβ₀_pos.ne'
     |>.resolve_right hnot_lim
   have hα_succ : β₀ = α + 1 := by simpa [Order.succ_eq_add_one] using hα.symm
-  have hα_ne : (cbDeriv F α).Nonempty := nonempty_iff_ne_empty.mpr fun h ↦
+  have hα_ne : (cbDeriv F α).Nonempty := ne_empty_iff_nonempty.mp fun h ↦
     (lt_of_lt_of_eq (Order.lt_succ α) hα_succ.symm).not_ge (csInf_le (OrderBot.bddBelow S_empty) h)
   refine ⟨α, ⟨hα_ne, hα_succ ▸ hβ₀_mem⟩, fun γ ⟨hγ_ne, hγ_empty⟩ ↦ ?_⟩
   rcases lt_trichotomy γ α with hlt | rfl | hgt
@@ -1189,7 +1197,8 @@ theorem IsCompactHereditary.finite_cbDeriv_cbRank {F : Set (Finset ℕ)}
     exact eq_empty_iff_forall_notMem.mpr fun x hx ↦ Set.disjoint_left.mp hdisj hx
       (image_subset_range _ _ ((isClosed_iff_derivedSet_subset L).mp
         (hF.isClosed_image_cbDeriv (cbRank F)) hx))
-  have hiso : ∀ x : L, ∃ U : Set (ℕ → Bool), IsOpen U ∧ x.1 ∈ U ∧ U ∩ L ⊆ {x.1} := fun ⟨x, _⟩ ↦ by
+  have hiso : ∀ x : L, ∃ U : Set (ℕ → Bool), IsOpen U ∧ x.val ∈ U ∧ U ∩ L ⊆ {x.val} :=
+      fun ⟨x, _⟩ ↦ by
     have hnacc : ¬ AccPt x (𝓟 L) := by change x ∉ derivedSet L; rw [hL_der]; exact notMem_empty x
     rw [accPt_iff_nhds] at hnacc; push Not at hnacc
     obtain ⟨V, hV, hV_sub⟩ := hnacc; obtain ⟨U, hUV, hUo, hxU⟩ := mem_nhds_iff.mp hV
@@ -1407,10 +1416,9 @@ theorem witness_not_isTailSet_cylinder :
       ¬ IsMeagre C ∧ C ∉ residual (ℕ → Bool) := by
   let C : Set (ℕ → Bool) := {x : ℕ → Bool | x 0 = false}
   have hnt : ¬ IsTailSet C := fun h ↦ by
-    have hfin : {i : ℕ | (fun _ : ℕ ↦ false) i ≠ (PiNat.flipAt 0 fun _ ↦ false) i}.Finite :=
-      (Set.finite_singleton 0).subset fun i hi ↦ by
-        by_contra hne; exact hi (PiNat.flipAt_apply_of_ne hne (fun _ ↦ false)).symm
-    have h1 := (h (fun _ ↦ false) (PiNat.flipAt 0 fun _ ↦ false) hfin).mp rfl; simp [C] at h1
+    have hfin : {i : ℕ | (fun _ : ℕ ↦ false) i ≠ decide (i = 0)}.Finite :=
+      (Set.finite_singleton 0).subset fun i hi ↦ by simpa using hi
+    simpa [C] using (h (fun _ ↦ false) (fun i ↦ decide (i = 0)) hfin).mp rfl
   have hmeas : fairCoinMeasure C = (1 / 2 : ENNReal) := by
     rw [show C = PiNat.wordCylinder [false] by ext x; simp [C, PiNat.mem_wordCylinder_iff],
       fairCoinMeasure_wordCylinder]; simp
@@ -1460,8 +1468,7 @@ theorem witness_finsetFamily_lexRank_drop :
   have hF_ch : FinsetFamily.IsCompactHereditary F :=
     ⟨fun s t hst ht ↦ (Finset.card_le_card hst).trans ht, fun A hA ↦ by
       by_contra hinf; obtain ⟨a, haA⟩ := Set.Infinite.nonempty hinf
-      obtain ⟨b, hbA, hba⟩ :=
-        Set.Infinite.nonempty (Set.Infinite.sdiff hinf (Set.finite_singleton a))
+      obtain ⟨b, hbA, hba⟩ := (Set.Infinite.sdiff hinf (Set.finite_singleton a)).nonempty
       have hcard := hA {a, b} fun x hx ↦ by
         simp only [Finset.coe_insert, Finset.coe_singleton, mem_insert_iff, mem_singleton_iff] at hx
         rcases hx with rfl | rfl <;> assumption
@@ -1471,19 +1478,18 @@ theorem witness_finsetFamily_lexRank_drop :
     rw [show (1 : Ordinal.{0}) = 0 + 1 by simp]; ext s
     rw [hF_ch.mem_cbDeriv_succ_iff 0, FinsetFamily.cbDeriv_zero]; simp only [mem_singleton_iff]
     refine ⟨fun h ↦ ?_, by rintro rfl N; exact ⟨N, le_rfl, Finset.notMem_empty N, by simp [F]⟩⟩
-    by_contra hne; obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    by_contra hne; obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.mp hne
     obtain ⟨m, _, hms, hmF⟩ := h (a + 1)
     have := Finset.card_insert_of_notMem hms; have := Finset.card_pos.mpr ⟨a, ha⟩
     simp only [F, mem_ofPred_eq] at hmF; omega
   have hcb2 : FinsetFamily.cbDeriv F (1 + 1) = ∅ := by
     ext s; rw [hF_ch.mem_cbDeriv_succ_iff 1, hcb1]
     simp only [mem_singleton_iff, mem_empty_iff_false, iff_false, not_forall]
-    exact ⟨0, fun ⟨m, _, _, hmem⟩ ↦ Finset.insert_ne_empty m s hmem⟩
+    exact ⟨0, fun ⟨m, _, _, hmem⟩ ↦ (Finset.insert_nonempty m s).ne_empty hmem⟩
   have hrank : FinsetFamily.cbRank F = 1 :=
     hF_ch.cbRank_eq_of_lastNonempty ⟨∅, by simp [F]⟩ ⟨∅, by simp [hcb1]⟩ hcb2
   have hS0_ne : ({S ∈ F | S.Nonempty ∧ ∀ k ∈ S, k < 1} : Set (Finset ℕ)).Nonempty :=
-    ⟨{0}, by simp [F], ⟨0, Finset.mem_singleton_self 0⟩, fun k hk ↦ by
-      rw [Finset.mem_singleton.mp hk]; omega⟩
+    ⟨{0}, by simp [F], ⟨0, Finset.mem_singleton_self 0⟩, fun k hk ↦ by simp_all⟩
   exact ⟨hF_ch, by rw [FinsetFamily.lexRank_def, hrank, hcb1, Set.ncard_singleton],
     {S ∈ F | S.Nonempty ∧ ∀ k ∈ S, k < 1}, rfl, hS0_ne,
     (FinsetFamily.lexRank_residual_lt hF_ch hS0_ne).2.2⟩

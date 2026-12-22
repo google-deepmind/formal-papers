@@ -48,21 +48,21 @@ locally constant invariants on preconnected sets and closed intervals $[a, b]$.
 
 ## Source correspondence
 
-- Section `\label{sec:homotopy_periodic_trace}`: `Dynamics.extraDimMap`,
+- Section: `Dynamics.extraDimMap`,
   `Dynamics.extraDimHomotopy`, `Dynamics.generalizedHomotopyFixedPts`
-- Definition `\label{def:extra_dimension_map}`: `Dynamics.extraDimMap`, `Dynamics.extraDimMap_def`,
+- Definition: `Dynamics.extraDimMap`, `Dynamics.extraDimMap_def`,
   `Dynamics.extraDimMap_apply`, `Dynamics.extraDimMap_eq_prod_map`, `Dynamics.extraDimHomotopy`,
   `Dynamics.extraDimHomotopy_def`, `Dynamics.extraDimHomotopy_apply`
-- Proposition `\label{prop:extra_dimension_map_periodic_points}`: `Dynamics.extraDimMap_const`,
+- Proposition: `Dynamics.extraDimMap_const`,
   `Dynamics.iterate_const_eq`, `Dynamics.iterate_extraDimMap`,
   `Dynamics.fixedPoints_iterate_extraDimMap`, `Dynamics.fixedPoints_extraDimMap`,
   `Dynamics.biUnion_fixedPoints_iterate_extraDimMap`, `Dynamics.periodicPts_extraDimMap`,
   `Dynamics.minimalPeriod_extraDimMap`, `Dynamics.hasFDerivAt_extraDimMap`,
   `Dynamics.trace_prodMap_zero`, `Dynamics.det_id_sub_prodMap_zero`,
   `Dynamics.trace_fderiv_extraDimMap`, `Dynamics.det_id_sub_fderiv_extraDimMap`
-- Definition `\label{def:generalized_homotopy_slices}`: `Dynamics.generalizedHomotopyFixedPts`,
+- Definition: `Dynamics.generalizedHomotopyFixedPts`,
   `Dynamics.generalizedHomotopyFixedPts_def`, `Dynamics.mem_generalizedHomotopyFixedPts`
-- Proposition `\label{prop:generalized_homotopy_slices_and_tube_lemma}`:
+- Proposition:
   `Dynamics.isOpen_preimage_prod_mk`, `Dynamics.continuous_uncurry_extraDimHomotopy`,
   `Dynamics.continuous_iterate_uncurry`, `Dynamics.isClosed_generalizedHomotopyFixedPts`,
   `Dynamics.isCompact_generalizedHomotopyFixedPts`,
@@ -452,7 +452,7 @@ theorem apply_eq_of_isPreconnected_nhdsWithin {T α : Type*} [TopologicalSpace T
     rw [IsLocallyConstant.iff_eventually_eq]
     rintro ⟨t₀, ht₀⟩
     have hmap := hloc t₀ ht₀
-    rw [nhdsWithin_eq_map_subtype_coe] at hmap
+    rw [nhdsWithin_eq_map_subtypeVal] at hmap
     exact hmap
   exact hlc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 

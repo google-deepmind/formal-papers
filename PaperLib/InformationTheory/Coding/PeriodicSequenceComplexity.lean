@@ -85,6 +85,11 @@ axioms, bridging `Coding` directly to the canonical finite-word carriers in
   `Coding.twoAdicComplexity_eq_of_mersennePrime`,
   `Coding.impulseSeq`, `Coding.linearComplexity_impulseSeq`,
   `Coding.twoAdicComplexity_impulseSeq`.
+
+## References
+
+* Arne Winterhof, Zibi Xiao, *Binary Sequences Derived from Differences of Consecutive Primitive
+  Roots*, arXiv:2105.08003 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,13 +258,13 @@ private lemma coeff_finset_sum_monomial {K : Type*} [Field K] (g : ℕ → K) (L
   · rw [ite_eq_left hn, Finset.sum_eq_single n]
     · simp
     · intro i _ hne
-      rw [Polynomial.coeff_monomial_apply, ite_eq_right hne]
+      rw [Polynomial.coeff_monomial_apply, ite_eq_right hne.symm]
     · intro hnot
       exact absurd (Finset.mem_range.mpr hn) hnot
   · rw [ite_eq_right hn]
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     have hin : i ≠ n := ne_of_lt (lt_of_lt_of_le (Finset.mem_range.mp hi) (Nat.not_lt.mp hn))
-    rw [Polynomial.coeff_monomial_apply, ite_eq_right hin]
+    rw [Polynomial.coeff_monomial_apply, ite_eq_right hin.symm]
 
 /-- Any monic LFSR polynomial `f` generating a sequence `s : ℕ → K` over a field `K` witnesses
 a finite prefix linear recurrence `Coding.IsLinearRecurrenceOfLength s N f.natDegree` of length

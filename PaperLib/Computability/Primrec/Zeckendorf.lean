@@ -43,6 +43,8 @@ Carlitz–Knuth Fibonacci successor shift `Nat.fibSuccShift`.
   Zbl 0661.03029.
 * [N. J. Cutland, *Computability: An Introduction to Recursive Function Theory*], Cambridge
   University Press (1980), ISBN 978-0-521-29465-2, Zbl 0448.03029.
+* Milan Rosko, *On the Golden Ratio and Stable Self-Application*, arXiv:2510.08934 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

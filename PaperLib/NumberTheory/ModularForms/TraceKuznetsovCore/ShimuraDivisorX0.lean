@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Fuchsian.Compactification.Divisor
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Elliptic.LocalMultiplicity
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Elliptic.Ramification
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Cofinite
+import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Signature
 import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 import TauCeti.Analysis.Complex.UpperHalfPlane.Meromorphic
@@ -499,20 +500,14 @@ theorem finite_cuspSetX0 (N : ℕ) [NeZero N] : (cuspSetX0 N).Finite :=
 private lemma finite_ell2SetX0 (N : ℕ) [NeZero N] : (ell2SetX0 N).Finite := by
   have hfin := (Gamma0 N).isCofinite_map_sl2zToPSL2R.finite_ellipticOrbits
   refine (hfin.subset fun q hq ↦ ?_).image _
-  induction q using Quotient.inductionOn' with
-  | h z =>
-    rw [Quotient.mk''_eq_mk, Subgroup.quotientMk_mem_ellipticOrbits_iff, mem_freeLocus,
-      ← Subgroup.card_eq_one, ← cardStabilizerOnOrbit_mk]
-    exact ne_of_eq_of_ne hq (by norm_num)
+  rw [Subgroup.mem_ellipticOrbits_iff_cardStabilizerOnOrbit_ne_one]
+  exact ne_of_eq_of_ne hq (by norm_num)
 
 private lemma finite_ell3SetX0 (N : ℕ) [NeZero N] : (ell3SetX0 N).Finite := by
   have hfin := (Gamma0 N).isCofinite_map_sl2zToPSL2R.finite_ellipticOrbits
   refine (hfin.subset fun q hq ↦ ?_).image _
-  induction q using Quotient.inductionOn' with
-  | h z =>
-    rw [Quotient.mk''_eq_mk, Subgroup.quotientMk_mem_ellipticOrbits_iff, mem_freeLocus,
-      ← Subgroup.card_eq_one, ← cardStabilizerOnOrbit_mk]
-    exact ne_of_eq_of_ne hq (by norm_num)
+  rw [Subgroup.mem_ellipticOrbits_iff_cardStabilizerOnOrbit_ne_one]
+  exact ne_of_eq_of_ne hq (by norm_num)
 
 private def cuspDivX0 (N : ℕ) [NeZero N] : WeilDivisor (X0 N) :=
   WeilDivisor.ofFinset (finite_cuspSetX0 N).toFinset
@@ -528,23 +523,6 @@ private def rawCuspDivisorX0 (N k : ℕ) [NeZero N] : WeilDivisor (X0 N) :=
     ((k : ℤ) - 1) • cuspDivX0 N +
     ((k / 2 : ℕ) : ℤ) • ell2DivX0 N +
     ((2 * k / 3 : ℕ) : ℤ) • ell3DivX0 N
-
-private lemma coeff_pushforward_equiv {α β : Type*} (e : α ≃ β) (D : WeilDivisor α) (a : α) :
-    WeilDivisor.coeff (WeilDivisor.pushforward e D) (e a) = WeilDivisor.coeff D a := by
-  classical
-  rw [WeilDivisor.coeff_pushforward]
-  have hfilt : (D.support.filter fun y ↦ e y = e a) = if a ∈ D.support then {a} else ∅ := by
-    ext y
-    simp only [Finset.mem_filter, e.injective.eq_iff]
-    split_ifs with ha
-    · exact ⟨fun ⟨_, h⟩ ↦ Finset.mem_singleton.mpr h, fun h ↦
-        ⟨(Finset.mem_singleton.mp h).symm ▸ ha, Finset.mem_singleton.mp h⟩⟩
-    · exact ⟨fun ⟨hy, h⟩ ↦ (ha (h ▸ hy)).elim, fun h ↦ by simp at h⟩
-  rw [hfilt]
-  split_ifs with ha
-  · simp
-  · simp only [Finset.sum_empty]
-    exact (Finsupp.notMem_support_iff.mp ha).symm
 
 /-- The canonical-twist divisor $D_{2k}$ on the function field $\mathcal{M}(X_0(N)) / \mathbb{C}$
 whose Riemann--Roch space $L(D_{2k})$ is canonically isomorphic to $S_{2k}(\Gamma_0(N))$. -/
@@ -566,7 +544,8 @@ theorem coeff_cuspDivisorX0_ofCusp (N k : ℕ) [NeZero N]
   have h3 : ofCusp C ∉ (finite_ell3SetX0 N).toFinset := by
     rw [(finite_ell3SetX0 N).mem_toFinset]
     rintro ⟨q, -, hq⟩; cases hq
-  rw [cuspDivisorX0, coeff_pushforward_equiv, rawCuspDivisorX0]
+  rw [cuspDivisorX0, WeilDivisor.coeff_pushforward_of_injective (placeEquivX0 N).injective,
+    rawCuspDivisorX0]
   simp [cuspDivX0, ell2DivX0, ell3DivX0, h1, h2, h3]
 
 /-- At $k = 1$, `cuspDivisorX0 N 1` coincides with the canonical Weil differential divisor. -/
@@ -575,7 +554,7 @@ theorem cuspDivisorX0_one (N : ℕ) [NeZero N] :
       TauCeti.weilDifferentialDivisor (isFunctionField_X0 N) (isIntegrallyClosedIn_X0 N)
         (TauCeti.weilDifferentialCotrace ℂ (MeromorphicFunction (X0 N))
           (IsFunctionField.ratFunc ℂ) (isFunctionField_X0 N)
-          ⟨TauCeti.ratFuncWeilDifferential ℂ, TauCeti.ratFuncWeilDifferential_mem ℂ⟩).2
+          ⟨TauCeti.ratFuncWeilDifferential ℂ, TauCeti.ratFuncWeilDifferential_mem ℂ⟩).property
         (TauCeti.weilDifferentialCotrace_ratFuncWeilDifferential_ne_zero
           (isFunctionField_X0 N)) := by
   have hraw : rawCuspDivisorX0 N 1 =
@@ -605,7 +584,7 @@ private lemma coeff_pullback_sphere_ofQuotient (N : ℕ) [NeZero N]
       (sphereCoordinateDifferential.pullback (jGamma0 N)).order (.ofQuotient q) :=
     OneForm.coe_coeff_divisor (fun _ ↦ OneForm.MeromorphicAt.pullback
       (meromorphicAt_sphereCoordinateDifferential _) (.of_forall (jGamma0 N).holomorphic)) hne
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h z =>
     rw [OneForm.order_pullback (meromorphicAt_sphereCoordinateDifferential _)
       (.of_forall (jGamma0 N).holomorphic) ((jGamma0 N).not_eventuallyConst _),
@@ -674,7 +653,8 @@ theorem coeff_cuspDivisorX0_ofQuotient (N k : ℕ) [NeZero N] (z : ℍ) :
       change cardStabilizerOnOrbit (Quotient.mk'' z) = 3 at hq'; rwa [← cardStabilizerOnOrbit_mk]
     · intro hz; refine ⟨Quotient.mk'' z, ?_, rfl⟩
       change cardStabilizerOnOrbit (Quotient.mk'' z) = 3; rwa [cardStabilizerOnOrbit_mk]
-  rw [cuspDivisorX0, coeff_pushforward_equiv, rawCuspDivisorX0]
+  rw [cuspDivisorX0, WeilDivisor.coeff_pushforward_of_injective (placeEquivX0 N).injective,
+    rawCuspDivisorX0]
   simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_zsmul, cuspDivX0, ell2DivX0, ell3DivX0,
     WeilDivisor.coeff_ofFinset, coeff_pullback_sphere_ofQuotient]
   rw [ite_eq_right_iff.mpr fun h ↦ (h1 h).elim,

@@ -70,6 +70,11 @@ $\mathbb{R}$.
   `MeasureTheory.exists_strict_wassersteinDist_two_lt_jordanDecomposition_sub`,
   `MeasureTheory.not_triangle_signedWassersteinDist_witness`,
   `MeasureTheory.exists_not_triangle_signedWassersteinDist`.
+
+## References
+
+* Erik Lager, Gilles Mordant, Amit Moscovich, *Quantifying the noise sensitivity of the
+  Wasserstein metric for images*, arXiv:2510.01015 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

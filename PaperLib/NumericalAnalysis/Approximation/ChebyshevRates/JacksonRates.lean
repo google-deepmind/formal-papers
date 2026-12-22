@@ -23,6 +23,11 @@ Lebesgue constant bound.
 
 * `Polynomial.Chebyshev.exists_bestUniformError_le_of_iteratedDeriv_holder`
 * `Polynomial.Chebyshev.exists_norm_sub_clenshawCurtisProjector_le_of_holder`
+
+## References
+
+* Daniele Avitabile, *Projection methods for Neural Field equations*, arXiv:2112.03244 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,29 +286,29 @@ private lemma exists_poly_norm_sub_le_trigPoly {h : ℝ → ℝ} {M : ℝ} (hM :
     (hQ : Q ∈ AddCircle.trigPolySubspace (2 * Real.pi) n)
     (herr : ∀ θ : ℝ, ‖(h (Real.cos θ) : ℂ) - Q (θ : AddCircle (2 * Real.pi))‖ ≤ M) :
     ∃ p ∈ Polynomial.degreeLE ℝ n,
-      ‖(⟨fun x ↦ h x.1, hh.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+      ‖(⟨fun x ↦ h x.val, hh.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
           C(Set.Icc (-1 : ℝ) 1, ℝ)) - p.toContinuousMapOn (Set.Icc (-1) 1)‖ ≤ M := by
   let hT : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
   let c := (AddCircle.trigPolyBasis (T := 2 * Real.pi) n).repr ⟨Q, hQ⟩
-  let p : ℝ[X] := ∑ k : Finset.Icc (-(n : ℤ)) n, (c k).re • T ℝ k.1.natAbs
+  let p : ℝ[X] := ∑ k : Finset.Icc (-(n : ℤ)) n, (c k).re • T ℝ k.val.natAbs
   have hp_mem : p ∈ Polynomial.degreeLE ℝ n := by
     refine Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ ?_
     rw [Polynomial.mem_degreeLE, degree_T, Int.natAbs_natCast]
-    have := Finset.mem_Icc.mp k.2; exact_mod_cast (show k.1.natAbs ≤ n by omega)
+    have := Finset.mem_Icc.mp k.property; exact_mod_cast (show k.val.natAbs ≤ n by omega)
   refine ⟨p, hp_mem, (ContinuousMap.norm_le _ hM).mpr fun x ↦ ?_⟩
-  set θ : ℝ := Real.arccos x.1
-  have hcosθ : Real.cos θ = x.1 := Real.cos_arccos x.2.1 x.2.2
+  set θ : ℝ := Real.arccos x.val
+  have hcosθ : Real.cos θ = x.val := Real.cos_arccos x.property.1 x.property.2
   have hQ_eval : ∀ φ : ℝ, Q (φ : AddCircle (2 * Real.pi)) =
-      ∑ k : Finset.Icc (-(n : ℤ)) n, c k * Complex.exp ((k.1 : ℂ) * (φ : ℂ) * Complex.I) := by
+      ∑ k : Finset.Icc (-(n : ℤ)) n, c k * Complex.exp ((k.val : ℂ) * (φ : ℂ) * Complex.I) := by
     intro φ
     have hrepr := congr_arg (fun F : AddCircle.trigPolySubspace (2 * Real.pi) n ↦
       (F : C(AddCircle (2 * Real.pi), ℂ)) (φ : AddCircle (2 * Real.pi)))
       ((AddCircle.trigPolyBasis (T := 2 * Real.pi) n).sum_repr ⟨Q, hQ⟩).symm
-    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-      ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+      FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       AddCircle.coe_trigPolyBasis] at hrepr
     rw [hrepr]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [fourier_coe_apply]; congr 2
+    rw [AddCircle.fourier_coe_apply]; congr 2
     have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
     push_cast; field_simp [hpi]
   have hp_cos : p.eval (Real.cos θ) =
@@ -311,24 +316,24 @@ private lemma exists_poly_norm_sub_le_trigPoly {h : ℝ → ℝ} {M : ℝ} (hM :
     rw [hQ_eval θ, hQ_eval (-θ), ← Finset.sum_add_distrib, Finset.sum_div, Complex.re_sum]
     simp only [p, Polynomial.eval_finsetSum, Polynomial.eval_smul, smul_eq_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hT_cos : (T ℝ k.1.natAbs).eval (Real.cos θ) = Real.cos ((k.1 : ℝ) * θ) := by
+    have hT_cos : (T ℝ k.val.natAbs).eval (Real.cos θ) = Real.cos ((k.val : ℝ) * θ) := by
       rw [T_real_cos]
-      rcases le_or_gt 0 k.1 with hk0 | hk0
-      · rw [show ((k.1.natAbs : ℤ) : ℝ) = (k.1 : ℝ) by rw [Int.natAbs_of_nonneg hk0]]
-      · rw [show ((k.1.natAbs : ℤ) : ℝ) = -(k.1 : ℝ) by
+      rcases le_or_gt 0 k.val with hk0 | hk0
+      · rw [show ((k.val.natAbs : ℤ) : ℝ) = (k.val : ℝ) by rw [Int.natAbs_of_nonneg hk0]]
+      · rw [show ((k.val.natAbs : ℤ) : ℝ) = -(k.val : ℝ) by
           exact_mod_cast Int.ofNat_natAbs_of_nonpos hk0.le, neg_mul, Real.cos_neg]
     rw [hT_cos]
-    have hexp_sum : (c k * Complex.exp ((k.1 : ℂ) * (θ : ℂ) * Complex.I) +
-          c k * Complex.exp ((k.1 : ℂ) * ((-θ : ℝ) : ℂ) * Complex.I)) / 2 =
-        c k * (Real.cos ((k.1 : ℝ) * θ) : ℂ) := by
+    have hexp_sum : (c k * Complex.exp ((k.val : ℂ) * (θ : ℂ) * Complex.I) +
+          c k * Complex.exp ((k.val : ℂ) * ((-θ : ℝ) : ℂ) * Complex.I)) / 2 =
+        c k * (Real.cos ((k.val : ℝ) * θ) : ℂ) := by
       rw [← mul_add, mul_div_assoc]; congr 1
-      set ψ : ℂ := (((k.1 : ℝ) * θ : ℝ) : ℂ)
+      set ψ : ℂ := (((k.val : ℝ) * θ : ℝ) : ℂ)
       rw [Complex.ofReal_neg,
-        show (k.1 : ℂ) * (θ : ℂ) * Complex.I = ψ * Complex.I by dsimp only [ψ]; push_cast; ring,
-        show (k.1 : ℂ) * -(θ : ℂ) * Complex.I = -ψ * Complex.I by dsimp only [ψ]; push_cast; ring,
-        Complex.ofReal_cos, show (((k.1 : ℝ) * θ : ℝ) : ℂ) = ψ from rfl, Complex.cos]
+        show (k.val : ℂ) * (θ : ℂ) * Complex.I = ψ * Complex.I by dsimp only [ψ]; push_cast; ring,
+        show (k.val : ℂ) * -(θ : ℂ) * Complex.I = -ψ * Complex.I by dsimp only [ψ]; push_cast; ring,
+        Complex.ofReal_cos, show (((k.val : ℝ) * θ : ℝ) : ℂ) = ψ from rfl, Complex.cos]
     rw [hexp_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
-  have hf_sub : h x.1 - p.eval x.1 =
+  have hf_sub : h x.val - p.eval x.val =
       ((((h (Real.cos θ) : ℂ) - Q (θ : AddCircle (2 * Real.pi))) +
         ((h (Real.cos (-θ)) : ℂ) - Q ((-θ : ℝ) : AddCircle (2 * Real.pi)))) / 2).re := by
     rw [← hcosθ, Real.cos_neg, hp_cos,
@@ -337,7 +342,7 @@ private lemma exists_poly_norm_sub_le_trigPoly {h : ℝ → ℝ} {M : ℝ} (hM :
         (h (Real.cos θ) : ℂ) -
           (Q (θ : AddCircle (2 * Real.pi)) + Q ((-θ : ℝ) : AddCircle (2 * Real.pi))) / 2 by ring,
       Complex.sub_re, Complex.ofReal_re]
-  simp only [ContinuousMap.sub_apply, ContinuousMap.coe_mk, Polynomial.toContinuousMapOn_apply,
+  simp only [sub_apply, ContinuousMap.coe_mk, Polynomial.toContinuousMapOn_apply,
     Polynomial.toContinuousMap_apply, Real.norm_eq_abs, hf_sub]
   refine ((Complex.abs_re_le_norm _).trans_eq (by rw [norm_div, Complex.norm_ofNat])).trans ?_
   exact (div_le_div_of_nonneg_right ((norm_add_le _ _).trans (add_le_add (herr θ) (herr (-θ))))
@@ -352,7 +357,8 @@ private lemma exists_bestUniformError_le_of_holder_le_one (m : ℕ) {α : ℝ} (
           iteratedDerivWithin m f (Set.Icc (-1) 1) z'| ≤ κ * |z - z'| ^ α) →
       ∀ n : ℕ, max 1 m ≤ n →
         Polynomial.bestUniformError (-1) 1 n
-          ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ ≤
+          ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦
+              x.property⟩ ≤
           C * κ / (n : ℝ) ^ ((m : ℝ) + α) := by
   have hu : UniqueDiffOn ℝ (Set.Icc (-1 : ℝ) 1) := uniqueDiffOn_Icc (by norm_num)
   have h0_mem : (0 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := by norm_num
@@ -518,8 +524,12 @@ private lemma exists_bestUniformError_le_of_holder_le_one (m : ℕ) {α : ℝ} (
     obtain ⟨y₀, rfl⟩ := QuotientAddGroup.mk'_surjective _ y
     set ybar : AddCircle (2 * Real.pi) := (y₀ : AddCircle (2 * Real.pi))
     change ‖gm x - gm ybar‖ ≤ (K_H * κ) * dist x ybar ^ α
-    obtain ⟨u, hu_coe, hu_abs, hu_half⟩ :=
-      AddCircle.exists_coe_eq_and_abs_eq_norm (T := 2 * Real.pi) (x - ybar)
+    obtain ⟨u, hu_coe, hu_abs⟩ :=
+      AddCircle.exists_coe_eq_and_abs_eq_norm (p := 2 * Real.pi) (x - ybar)
+    have hu_half : |u| ≤ Real.pi := by
+      have hle := AddCircle.norm_le_half_period (2 * Real.pi) (x := x - ybar) (by positivity)
+      rw [abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hle
+      linarith
     have hx_eq : x = ((y₀ + u : ℝ) : AddCircle (2 * Real.pi)) := by
       rw [AddCircle.coe_add, hu_coe]; change x = ybar + (x - ybar); abel
     rw [show dist x ybar = |u| by rw [dist_eq_norm, hu_abs], hx_eq]
@@ -558,9 +568,9 @@ private lemma exists_bestUniformError_le_of_holder_le_one (m : ℕ) {α : ℝ} (
       rw [← AddCircle.liftPeriodic_coe G hG_per hG_cd.continuous θ]
       exact ContinuousMap.norm_coe_le_norm (g0 - Q) (θ : AddCircle (2 * Real.pi))
   let f_cont : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   let h_cont : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ h x.1, hh_cd.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ h x.val, hh_cd.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hf_decomp : f_cont - (P + p).toContinuousMapOn (Set.Icc (-1) 1) =
       h_cont - p.toContinuousMapOn (Set.Icc (-1) 1) := by
     ext x; simp [f_cont, h_cont, h, p_fn, Polynomial.toContinuousMapOn]; ring
@@ -585,7 +595,8 @@ theorem exists_bestUniformError_le_of_iteratedDeriv_holder (m : ℕ) {α : ℝ} 
           iteratedDerivWithin m f (Set.Icc (-1) 1) z'| ≤ κ * |z - z'| ^ α) →
       ∀ n : ℕ, max 1 m ≤ n →
         Polynomial.bestUniformError (-1) 1 n
-          ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ ≤
+          ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦
+              x.property⟩ ≤
           C * κ / (n : ℝ) ^ ((m : ℝ) + α) := by
   rcases le_or_gt α 1 with hα1 | hα_gt1
   · exact exists_bestUniformError_le_of_holder_le_one m hα hα1
@@ -609,12 +620,12 @@ theorem exists_norm_sub_clenshawCurtisProjector_le_of_holder (m : ℕ) {α : ℝ
         |iteratedDerivWithin m f (Set.Icc (-1) 1) z -
           iteratedDerivWithin m f (Set.Icc (-1) 1) z'| ≤ κ * |z - z'| ^ α) →
       ∀ n : ℕ, max 1 m ≤ n →
-        ‖(⟨fun x ↦ f x.1,
-            hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩ :
+        ‖(⟨fun x ↦ f x.val,
+            hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩ :
               C(Set.Icc (-1 : ℝ) 1, ℝ)) -
           clenshawCurtisProjector n
-            ⟨fun x ↦ f x.1,
-              hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩‖ ≤
+            ⟨fun x ↦ f x.val,
+              hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩‖ ≤
           C * κ * (1 + Real.log n) / (n : ℝ) ^ ((m : ℝ) + α) := by
   obtain ⟨C₁, hC₁, hLeb⟩ := exists_lebesgueConstant_clenshawCurtisNode_le
   obtain ⟨C₂, hC₂, hJack⟩ := exists_bestUniformError_le_of_iteratedDeriv_holder m hα
@@ -622,7 +633,7 @@ theorem exists_norm_sub_clenshawCurtisProjector_le_of_holder (m : ℕ) {α : ℝ
   have hn1 : 1 ≤ n := (le_max_left 1 m).trans hn
   have hlog_nn : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg (Nat.one_le_cast.mpr hn1)
   let f_cont : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hquasi := Lagrange.norm_sub_nodalProjector_le (clenshawCurtisNode_mem_Icc n)
     (injective_clenshawCurtisNode n) f_cont
   rw [← clenshawCurtisProjector_def] at hquasi

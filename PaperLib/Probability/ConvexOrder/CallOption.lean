@@ -47,6 +47,11 @@ dominance:
   `ProbabilityTheory.isConvexOrderLe_iff_isCallConvexOrder`,
   `ProbabilityTheory.convexOrder_iff_isCallConvexOrder`, `ProbabilityTheory.tfae_convexOrder_real`:
   four-way equivalence of one-dimensional convex orders, call-option order, and potential dominance.
+
+## References
+
+* Joshua Habiger, Pratyaydipta Rudra, *Minimally Discrete and Minimally Randomized p-Values*,
+  arXiv:2602.18656 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

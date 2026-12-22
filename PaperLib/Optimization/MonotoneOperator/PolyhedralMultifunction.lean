@@ -145,7 +145,7 @@ private lemma isConvexPolyhedron_of_pointedCone_fg {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     {C : PointedCone ℝ E} (hC : C.FG) : TauCeti.IsConvexPolyhedron (C : Set E) := by
   obtain ⟨s, hs⟩ := hC.cone_dualFG
-  let g : s → (E →ᴬ[ℝ] ℝ) := fun f ↦ (-f.1.toContinuousLinearMap).toContinuousAffineMap
+  let g : s → (E →ᴬ[ℝ] ℝ) := fun f ↦ (-f.val.toContinuousLinearMap).toContinuousAffineMap
   convert TauCeti.isConvexPolyhedron_setOf_forall g using 1
   ext v; have hmem : v ∈ C ↔ ∀ f ∈ s, 0 ≤ f v := by rw [← hs]; exact Iff.rfl
   simp only [SetLike.mem_coe, hmem, Set.mem_ofPred_eq, Subtype.forall, g,
@@ -166,7 +166,7 @@ theorem isPolyhedralMultifunction_convexNormalCone {E : Type*}
     let g₁ : Fin m → (E →ᴬ[ℝ] ℝ) := fun i ↦
       (innerSL ℝ (a i)).toContinuousAffineMap - ContinuousAffineMap.const ℝ E (b i)
     let g₂ : I → (E →ᴬ[ℝ] ℝ) := fun i ↦
-      ContinuousAffineMap.const ℝ E (b i.1) - (innerSL ℝ (a i.1)).toContinuousAffineMap
+      ContinuousAffineMap.const ℝ E (b i.val) - (innerSL ℝ (a i.val)).toContinuousAffineMap
     convert TauCeti.isConvexPolyhedron_setOf_forall (Sum.elim g₁ g₂) using 1
     ext x; simp [face, g₁, g₂, Sum.forall]
   have hcone (I : Finset (Fin m)) : TauCeti.IsConvexPolyhedron (cone I : Set E) :=
@@ -192,12 +192,14 @@ theorem isPolyhedralMultifunction_convexNormalCone {E : Type*}
       PointedCone.smul_mem (cone I) (hc_nn i) (PointedCone.subset_hull ⟨i, hi, rfl⟩)
   · simp only [ContinuousLinearMap.coe_fst'] at hx hI; refine ⟨hx, fun y hy ↦ ?_⟩
     change v ∈ cone I at hv
-    rw [show cone I = PointedCone.hull ℝ (Set.range fun j : I ↦ a j.1) by
-      simp [cone, show a '' (I : Set (Fin m)) = Set.range (fun j : I ↦ a j.1) by ext u; simp]] at hv
+    rw [show cone I = PointedCone.hull ℝ (Set.range fun j : I ↦ a j.val) by
+      simp [cone, show a '' (I : Set (Fin m)) =
+          Set.range (fun j : I ↦ a j.val) by ext u; simp]] at hv
     obtain ⟨w, hw⟩ := (Submodule.mem_span_range_iff_exists_fun (Nonneg ℝ)).mp hv
     rw [← hw, sum_inner]; refine Finset.sum_nonpos fun j _ ↦ ?_
-    change ⟪(w j : ℝ) • a j.1, y - x⟫_ℝ ≤ 0; rw [real_inner_smul_left, inner_sub_right]
-    exact mul_nonpos_of_nonneg_of_nonpos (w j).2 (by linarith [hy j.1, hI j.1 j.2])
+    change ⟪(w j : ℝ) • a j.val, y - x⟫_ℝ ≤ 0; rw [real_inner_smul_left, inner_sub_right]
+    exact mul_nonpos_of_nonneg_of_nonpos (w j).val_nonneg
+        (by linarith [hy j.val, hI j.val j.property])
 
 /-- The indicator subdifferential of any convex polyhedron is a polyhedral multifunction. -/
 theorem isPolyhedralMultifunction_subdifferential_indicatorEReal {E : Type*}
@@ -321,14 +323,14 @@ private lemma exists_norm_snd_mul_ge_one_of_disjoint_zero {E G : Type*}
   have hsum : ∑ i : Fin m, (w (some i) : ℝ) * (⟪a₁ i, x⟫_ℝ + ⟪a₂ i, y⟫_ℝ) ≤
       ∑ i : Fin m, (w (some i) : ℝ) * b i := Finset.sum_le_sum fun i _ ↦
     mul_le_mul_of_nonneg_left (by simpa [WithLp.prod_inner_apply, a₁, a₂] using hxy₂ i)
-      (w (some i)).2
+      (w (some i)).val_nonneg
   have hlhs : ∑ i : Fin m, (w (some i) : ℝ) * (⟪a₁ i, x⟫_ℝ + ⟪a₂ i, y⟫_ℝ) = ⟪v, y⟫_ℝ := by
     simp only [mul_add, Finset.sum_add_distrib, v, sum_inner, real_inner_smul_left]
     have h0 := congrArg (fun u : E ↦ ⟪u, x⟫_ℝ) hw_fst
     simp only [sum_inner, real_inner_smul_left, inner_zero_left] at h0; rw [h0, zero_add]
   have hcs : -⟪v, y⟫_ℝ ≤ ‖v‖ * ‖y‖ := by
     simpa [inner_neg_left, norm_neg] using real_inner_le_norm (-v) y
-  linarith [(w none).2]
+  linarith [(w none).val_nonneg]
 
 /-- **Robinson's Error Bound Theorem (1981)** for polyhedral multifunctions: if $F : E \to
 \mathcal{P}(G)$ is a polyhedral multifunction between finite-dimensional real inner product spaces,

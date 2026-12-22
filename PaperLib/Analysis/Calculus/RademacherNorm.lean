@@ -61,6 +61,11 @@ essential supremum of the Fréchet derivative operator norm.
   `LipschitzNorm.eLipschitzConst_sq_eq_top`: nontrivial witnesses for `abs` (with
   `lipschitzConst abs = 1`) and `fun x : ℝ ↦ x ^ 2` (locally Lipschitz with
   `eLipschitzConst = ⊤`).
+
+## References
+
+* Maksym Shamrai, *Closed-Form Robustness Bounds for Second-Order Pruning of Neural Controller
+  Policies*, arXiv:2507.02953 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

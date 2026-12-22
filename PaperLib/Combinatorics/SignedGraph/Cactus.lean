@@ -58,6 +58,11 @@ multigraphs `G : Graph α β` without finiteness assumptions.
   `Graph.isCactus_noEdge_singleton`, `Graph.isCircleSubgraph_banana_two`,
   `Graph.isCactus_banana_two`, `Graph.not_isCactus_banana_three`,
   `Graph.not_isCactus_ofSimpleGraph_completeGraph_four`.
+
+## References
+
+* Michael G. Gottstein, Leila Parsaei-Majd, Thomas Zaslavsky, *Weakly Negative Circles Versus
+  Best Clustering in Signed Graphs*, arXiv:2405.03114 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -522,8 +527,8 @@ theorem isForest_bridgeSubgraph (G : Graph α β) : G.bridgeSubgraph.IsForest :=
 
 /-- Every connected component subgraph of a forest is a tree. -/
 theorem ConnectedComponent.isTree_of_isForest {F : Graph α β} (hF : F.IsForest)
-    (T : F.ConnectedComponent) : T.1.IsTree :=
-  (isTree_def _).mpr ⟨T.2.connected, hF.anti T.2.le⟩
+    (T : F.ConnectedComponent) : T.val.IsTree :=
+  (isTree_def _).mpr ⟨T.property.connected, hF.anti T.property.le⟩
 
 private theorem eq_of_isPath_of_forall_isBridge {x y : α} {p q : G.Walk x y}
     (hp : p.IsPath) (hq : q.IsPath) (hpbr : ∀ e ∈ p.edges, G.IsBridge e) : p = q := by
@@ -605,16 +610,16 @@ theorem bridgeSubgraph_reachable_iff_unique_isPath (hxy : G.Reachable x y) :
 /-- Any path in `G` between two vertices of a connected component `T` of `G.bridgeSubgraph` has all
 its edges in `E(T.1)`. -/
 theorem Walk.edges_subset_bridgeSubgraph_of_isPath {T : G.bridgeSubgraph.ConnectedComponent}
-    (p : G.Walk x y) (hp : p.IsPath) (hx : x ∈ V(T.1)) (hy : y ∈ V(T.1)) :
-    ∀ e ∈ p.edges, e ∈ E(T.1) := by
-  have hrT : T.1.Reachable x y := T.2.connected.reachable hx hy
+    (p : G.Walk x y) (hp : p.IsPath) (hx : x ∈ V(T.val)) (hy : y ∈ V(T.val)) :
+    ∀ e ∈ p.edges, e ∈ E(T.val) := by
+  have hrT : T.val.Reachable x y := T.property.connected.reachable hx hy
   obtain ⟨q₀, hq₀⟩ := hrT.exists_isPath
-  let q : G.Walk x y := (q₀.mapLe T.2.le).mapLe G.bridgeSubgraph_le
-  have hrB : G.bridgeSubgraph.Reachable x y := hrT.mono T.2.le
+  let q : G.Walk x y := (q₀.mapLe T.property.le).mapLe G.bridgeSubgraph_le
+  have hrB : G.bridgeSubgraph.Reachable x y := hrT.mono T.property.le
   obtain ⟨_, _, huniq⟩ :=
     (bridgeSubgraph_reachable_iff_unique_isPath (hrB.mono G.bridgeSubgraph_le)).mp hrB
   have hpq : p = q :=
-    (huniq p hp).trans (huniq q ((hq₀.mapLe T.2.le).mapLe G.bridgeSubgraph_le)).symm
+    (huniq p hp).trans (huniq q ((hq₀.mapLe T.property.le).mapLe G.bridgeSubgraph_le)).symm
   intro e he
   rw [hpq] at he
   exact q₀.edges_subset_edgeSet (by simpa [q] using he)
@@ -622,20 +627,21 @@ theorem Walk.edges_subset_bridgeSubgraph_of_isPath {T : G.bridgeSubgraph.Connect
 /-- Any path in `G` between two vertices of a connected component `T` of `G.bridgeSubgraph` has all
 its visited vertices in `V(T.1)`. -/
 theorem Walk.support_subset_bridgeSubgraph_of_isPath {T : G.bridgeSubgraph.ConnectedComponent}
-    (p : G.Walk x y) (hp : p.IsPath) (hx : x ∈ V(T.1)) (hy : y ∈ V(T.1)) :
-    ∀ z ∈ p.support, z ∈ V(T.1) := by
-  let q : T.1.Walk x y :=
-    p.transfer (T.2.le.trans G.bridgeSubgraph_le) (p.edges_subset_bridgeSubgraph_of_isPath hp hx hy)
+    (p : G.Walk x y) (hp : p.IsPath) (hx : x ∈ V(T.val)) (hy : y ∈ V(T.val)) :
+    ∀ z ∈ p.support, z ∈ V(T.val) := by
+  let q : T.val.Walk x y :=
+    p.transfer (T.property.le.trans G.bridgeSubgraph_le)
+        (p.edges_subset_bridgeSubgraph_of_isPath hp hx hy)
   exact fun z hz ↦ q.support_subset_vertexSet hx z (by simpa [q] using hz)
 
 /-- If a bridge-forest component `T` meets a connected component `Ψ` of `G`, then `T.1 ≤ Ψ.1`. -/
 theorem bridgeSubgraph_connectedComponent_le_of_mem
     {T : G.bridgeSubgraph.ConnectedComponent} {Ψ : G.ConnectedComponent}
-    (hxT : x ∈ V(T.1)) (hxΨ : x ∈ V(Ψ.1)) : T.1 ≤ Ψ.1 := by
+    (hxT : x ∈ V(T.val)) (hxΨ : x ∈ V(Ψ.val)) : T.val ≤ Ψ.val := by
   let M : G.ConnectedComponent := ConnectedComponent.mapOfLE G.bridgeSubgraph_le T
   have hMΨ : M = Ψ := ConnectedComponent.eq_of_mem_of_mem
     (ConnectedComponent.mem_vertexSet_mapOfLE G.bridgeSubgraph_le T hxT) hxΨ
-  exact Ψ.2.isInducedSubgraph.le_of_le_subset (T.2.le.trans G.bridgeSubgraph_le)
+  exact Ψ.property.isInducedSubgraph.le_of_le_subset (T.property.le.trans G.bridgeSubgraph_le)
     ((ConnectedComponent.mapOfLE_eq_iff G.bridgeSubgraph_le).mp hMΨ)
 
 end BridgeSubgraph
@@ -665,15 +671,6 @@ theorem IsBlockSubgraph.connected (hB : G.IsBlockSubgraph B) : B.Connected := hB
 theorem IsBlockSubgraph.not_isCutVertex (hB : G.IsBlockSubgraph B) (v : α) :
     ¬ B.IsCutVertex v := hB.prop.2.2 v
 
-private theorem deleteVerts_mono_left (hHG : H ≤ G) (S : Set α) :
-    H.deleteVerts S ≤ G.deleteVerts S where
-  vertexSet_mono := by
-    rw [vertexSet_deleteVerts, vertexSet_deleteVerts]
-    exact sdiff_subset_sdiff_left hHG.vertexSet_mono
-  isLink_mono _ _ _ h := by
-    rw [deleteVerts_isLink] at h ⊢
-    exact ⟨h.1.mono hHG, h.2⟩
-
 private theorem connected_and_not_isCutVertex_of_le_of_vertexSet_eq (hBH : B ≤ H)
     (hV : V(B) = V(H)) (hconn : B.Connected) (hcut : ∀ v, ¬ B.IsCutVertex v) :
     H.Connected ∧ ∀ v, ¬ H.IsCutVertex v := by
@@ -701,12 +698,12 @@ theorem IsBlockSubgraph.isInducedSubgraph (hB : G.IsBlockSubgraph B) : B ≤i G 
 
 private noncomputable def induceToSimpleGraphIso (G : Graph α β) (B₀ : Set V(G)) :
     G.toSimpleGraph.induce B₀ ≃g (G.induce (Subtype.val '' B₀)).toSimpleGraph where
-  toFun v := ⟨v.1.1, ⟨v.1, v.2, rfl⟩⟩
+  toFun v := ⟨v.val.val, ⟨v.val, v.property, rfl⟩⟩
   invFun w :=
-    let v : V(G) := ⟨w.1, w.2.choose_spec.2 ▸ w.2.choose.2⟩
+    let v : V(G) := ⟨w.val, w.property.choose_spec.2 ▸ w.property.choose.property⟩
     ⟨v, by
-      rw [show v = w.2.choose from Subtype.ext w.2.choose_spec.2.symm]
-      exact w.2.choose_spec.1⟩
+      rw [show v = w.property.choose from Subtype.ext w.property.choose_spec.2.symm]
+      exact w.property.choose_spec.1⟩
   left_inv _ := Subtype.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext rfl
   map_rel_iff' {u v} := by
@@ -716,28 +713,7 @@ private noncomputable def induceToSimpleGraphIso (G : Graph α β) (B₀ : Set V
       fun ⟨huv, e, he⟩ ↦
         ⟨fun h ↦ huv (Subtype.ext (congrArg
           (Subtype.val : V(G.induce (Subtype.val '' B₀)) → α) h)),
-        e, he, ⟨u.1, u.2, rfl⟩, ⟨v.1, v.2, rfl⟩⟩⟩
-
-private theorem simpleGraph_isCutVertex_iff_of_iso {V W : Type*} {G₁ : SimpleGraph V}
-    {G₂ : SimpleGraph W} (e : G₁ ≃g G₂) (v : V) : G₂.IsCutVertex (e v) ↔ G₁.IsCutVertex v := by
-  rw [SimpleGraph.isCutVertex_iff_exists_forall_walk_mem_support,
-    SimpleGraph.isCutVertex_iff_exists_forall_walk_mem_support]
-  constructor
-  · rintro ⟨u, w, huv, hwv, hreach, hall⟩
-    refine ⟨e.symm u, e.symm w, fun h ↦ huv (by rw [← h, e.apply_symm_apply]),
-      fun h ↦ hwv (by rw [← h, e.apply_symm_apply]),
-      SimpleGraph.Iso.reachable_iff.mpr (by simpa using hreach), fun p ↦ ?_⟩
-    have hvmem := hall ((p.map e.toHom).copy (e.apply_symm_apply u) (e.apply_symm_apply w))
-    rw [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map, List.mem_map] at hvmem
-    obtain ⟨y, hy, hy_eq⟩ := hvmem
-    exact (e.injective hy_eq) ▸ hy
-  · rintro ⟨u, w, huv, hwv, hreach, hall⟩
-    refine ⟨e u, e w, e.injective.ne huv, e.injective.ne hwv,
-      SimpleGraph.Iso.reachable_iff.mpr hreach, fun q ↦ ?_⟩
-    have hvmem := hall ((q.map e.symm.toHom).copy (e.symm_apply_apply u) (e.symm_apply_apply w))
-    rw [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map, List.mem_map] at hvmem
-    obtain ⟨y, hy, hy_eq⟩ := hvmem
-    exact (e.symm_apply_eq.mp hy_eq) ▸ hy
+        e, he, ⟨u.val, u.property, rfl⟩, ⟨v.val, v.property, rfl⟩⟩⟩
 
 private theorem induce_connected_and_not_cut_iff (G : Graph α β) (B₀ : Set V(G)) :
     ((G.induce (Subtype.val '' B₀)).Connected ∧
@@ -748,15 +724,15 @@ private theorem induce_connected_and_not_cut_iff (G : Graph α β) (B₀ : Set V
   constructor
   · rintro ⟨hconn, hcut⟩
     refine ⟨φ.connected_iff.mpr (connected_iff_toSimpleGraph_connected.mp hconn), fun v hv ↦ ?_⟩
-    rw [← simpleGraph_isCutVertex_iff_of_iso φ v] at hv
-    exact hcut (φ v).1 ((isCutVertex_iff_toSimpleGraph_isCutVertex (φ v).2).mpr hv)
+    rw [← φ.isCutVertex_iff] at hv
+    exact hcut (φ v).val ((isCutVertex_iff_toSimpleGraph_isCutVertex (φ v).property).mpr hv)
   · rintro ⟨hconn, hcut⟩
     refine ⟨connected_iff_toSimpleGraph_connected.mpr (φ.connected_iff.mp hconn), fun v hv ↦ ?_⟩
     have hvV := hv.mem_vertexSet
     obtain ⟨w, hw⟩ := φ.surjective ⟨v, hvV⟩
-    have hv_eq : (φ w).1 = v := congrArg Subtype.val hw
-    have hv' := (isCutVertex_iff_toSimpleGraph_isCutVertex (φ w).2).mp (hv_eq ▸ hv)
-    rw [simpleGraph_isCutVertex_iff_of_iso φ w] at hv'
+    have hv_eq : (φ w).val = v := congrArg Subtype.val hw
+    have hv' := (isCutVertex_iff_toSimpleGraph_isCutVertex (φ w).property).mp (hv_eq ▸ hv)
+    rw [φ.isCutVertex_iff] at hv'
     exact hcut w hv'
 
 /-- Subgraph blocks of `G` correspond bijectively to vertex blocks `G.IsBlock B₀` via taking
@@ -787,7 +763,8 @@ theorem isBlockSubgraph_iff_exists_isBlock :
     have hBK : B ≤ K := hB_eq ▸ ⟨image_mono hBC₀,
       fun _ _ _ ⟨h, hx, hy⟩ ↦ ⟨h, image_mono hBC₀ hx, image_mono hBC₀ hy⟩⟩
     have hVeq : V(B) = V(K) := congrArg Graph.vertexSet
-      (hB.eq_of_le ⟨G.induce_le (by rintro _ ⟨v, _, rfl⟩; exact v.2), hCcond.1, hCcond.2⟩ hBK)
+      (hB.eq_of_le ⟨G.induce_le
+          (by rintro _ ⟨v, _, rfl⟩; exact v.property), hCcond.1, hCcond.2⟩ hBK)
     ext v
     change (v : α) ∈ V(B) ↔ v ∈ C₀
     rw [hVeq]
@@ -796,7 +773,7 @@ theorem isBlockSubgraph_iff_exists_isBlock :
     change G.toSimpleGraph.IsBlock B₀ at hB₀
     rw [SimpleGraph.isBlock_iff] at hB₀
     have hcond := (induce_connected_and_not_cut_iff G B₀).mpr ⟨hB₀.1, hB₀.2.1⟩
-    refine ⟨⟨G.induce_le (by rintro _ ⟨v, _, rfl⟩; exact v.2), hcond.1, hcond.2⟩,
+    refine ⟨⟨G.induce_le (by rintro _ ⟨v, _, rfl⟩; exact v.property), hcond.1, hcond.2⟩,
       fun K ⟨hKG, hKconn, hKcut⟩ hBK ↦ ?_⟩
     let C₀ : Set V(G) := {v : V(G) | (v : α) ∈ V(K)}
     have himg : Subtype.val '' C₀ = V(K) := by

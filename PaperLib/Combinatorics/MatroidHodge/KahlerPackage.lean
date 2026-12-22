@@ -115,7 +115,7 @@ lemma kahlerPrimitive_def (ℓ : A) (k : ℕ) :
 
 /-- Membership in `kahlerPrimitive 𝒜 d ℓ k` is annihilation by $\ell^{d - 2 k + 1}$. -/
 @[simp, grind =] lemma mem_kahlerPrimitive_iff {ℓ : A} {k : ℕ} {x : 𝒜 k} :
-    x ∈ kahlerPrimitive 𝒜 d ℓ k ↔ ℓ ^ (d - 2 * k + 1) * x.1 = 0 := Iff.rfl
+    x ∈ kahlerPrimitive 𝒜 d ℓ k ↔ ℓ ^ (d - 2 * k + 1) * x.val = 0 := Iff.rfl
 end PrimitiveSubmodule
 
 section Definitions
@@ -147,16 +147,17 @@ lemma pow_sub_two_mul_mul_mem_top {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) {k : ℕ} (h
 /-- The Poincaré intersection pairing $\langle x, y \rangle_k = \mathrm{deg}(x y)$ for `k ≤ d`. -/
 noncomputable def poincarePairing (deg : 𝒜 d →ₗ[K] K) (k : ℕ) (hk : k ≤ d) :
     𝒜 k →ₗ[K] 𝒜 (d - k) →ₗ[K] K :=
-  LinearMap.mk₂ K (fun x y ↦ deg ⟨x.1 * y.1, mul_mem_top_of_le 𝒜 d hk x.2 y.2⟩)
-    (fun x₁ x₂ y ↦ by rw [← map_add]; congr 1; ext; exact add_mul x₁.1 x₂.1 y.1)
-    (fun c x y ↦ by rw [← map_smul]; congr 1; ext; exact smul_mul_assoc c x.1 y.1)
-    (fun x y₁ y₂ ↦ by rw [← map_add]; congr 1; ext; exact mul_add x.1 y₁.1 y₂.1)
-    (fun c x y ↦ by rw [← map_smul]; congr 1; ext; exact mul_smul_comm c x.1 y.1)
+  LinearMap.mk₂ K (fun x y ↦ deg ⟨x.val * y.val, mul_mem_top_of_le 𝒜 d hk x.property y.property⟩)
+    (fun x₁ x₂ y ↦ by rw [← map_add]; congr 1; ext; exact add_mul x₁.val x₂.val y.val)
+    (fun c x y ↦ by rw [← map_smul]; congr 1; ext; exact smul_mul_assoc c x.val y.val)
+    (fun x y₁ y₂ ↦ by rw [← map_add]; congr 1; ext; exact mul_add x.val y₁.val y₂.val)
+    (fun c x y ↦ by rw [← map_smul]; congr 1; ext; exact mul_smul_comm c x.val y.val)
 
 /-- Evaluation equation for `GradedAlgebra.poincarePairing`. -/
 @[simp, grind =]
 lemma poincarePairing_apply (deg : 𝒜 d →ₗ[K] K) (k : ℕ) (hk : k ≤ d) (x : 𝒜 k) (y : 𝒜 (d - k)) :
-    poincarePairing 𝒜 d deg k hk x y = deg ⟨x.1 * y.1, mul_mem_top_of_le 𝒜 d hk x.2 y.2⟩ := rfl
+    poincarePairing 𝒜 d deg k hk x y =
+        deg ⟨x.val * y.val, mul_mem_top_of_le 𝒜 d hk x.property y.property⟩ := rfl
 
 /-- `(A, d, deg)` satisfies **Poincaré duality** if `poincarePairing` is bijective for `k ≤ d`. -/
 def SatisfiesPoincareDuality (deg : 𝒜 d →ₗ[K] K) : Prop :=
@@ -182,29 +183,30 @@ noncomputable def poincareDualEquiv {deg : 𝒜 d →ₗ[K] K}
 /-- Evaluation equation for `GradedAlgebra.poincareDualEquiv`. -/
 @[simp] lemma poincareDualEquiv_apply {deg : 𝒜 d →ₗ[K] K}
     (hPD : SatisfiesPoincareDuality 𝒜 d deg) (k : ℕ) (hk : k ≤ d) (x : 𝒜 k) (y : 𝒜 (d - k)) :
-    poincareDualEquiv 𝒜 d hPD k hk x y = deg ⟨x.1 * y.1, mul_mem_top_of_le 𝒜 d hk x.2 y.2⟩ := rfl
+    poincareDualEquiv 𝒜 d hPD k hk x y =
+        deg ⟨x.val * y.val, mul_mem_top_of_le 𝒜 d hk x.property y.property⟩ := rfl
 
 /-- Single-step multiplication map `x ↦ ℓ * x` from `𝒜 k` to `𝒜 (k + 1)` for `ℓ ∈ 𝒜 1`. -/
 noncomputable def lefschetzStepMap {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) (k : ℕ) : 𝒜 k →ₗ[K] 𝒜 (k + 1) where
-  toFun x := ⟨ℓ * x.1, Nat.add_comm 1 k ▸ SetLike.GradedMul.mul_mem hℓ x.2⟩
-  map_add' x₁ x₂ := by ext; exact mul_add ℓ x₁.1 x₂.1
-  map_smul' c x := by ext; exact mul_smul_comm c ℓ x.1
+  toFun x := ⟨ℓ * x.val, Nat.add_comm 1 k ▸ SetLike.GradedMul.mul_mem hℓ x.property⟩
+  map_add' x₁ x₂ := by ext; exact mul_add ℓ x₁.val x₂.val
+  map_smul' c x := by ext; exact mul_smul_comm c ℓ x.val
 
 /-- Coercion evaluation equation for `GradedAlgebra.lefschetzStepMap`. -/
 @[simp, grind =] lemma coe_lefschetzStepMap_apply {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) (k : ℕ) (x : 𝒜 k) :
-    (lefschetzStepMap 𝒜 hℓ k x : A) = ℓ * x.1 := rfl
+    (lefschetzStepMap 𝒜 hℓ k x : A) = ℓ * x.val := rfl
 
 /-- Lefschetz reflection map $L_\ell^{(k)} : A^k \to A^{d - k}$, $x \mapsto \ell^{d - 2 k} x$. -/
 noncomputable def lefschetzMap {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) (k : ℕ) (hk : 2 * k ≤ d) :
     𝒜 k →ₗ[K] 𝒜 (d - k) where
-  toFun x := ⟨ℓ ^ (d - 2 * k) * x.1, pow_sub_two_mul_mem 𝒜 d hℓ hk x.2⟩
-  map_add' x₁ x₂ := by ext; exact mul_add _ x₁.1 x₂.1
-  map_smul' c x := by ext; exact mul_smul_comm c _ x.1
+  toFun x := ⟨ℓ ^ (d - 2 * k) * x.val, pow_sub_two_mul_mem 𝒜 d hℓ hk x.property⟩
+  map_add' x₁ x₂ := by ext; exact mul_add _ x₁.val x₂.val
+  map_smul' c x := by ext; exact mul_smul_comm c _ x.val
 
 /-- Coercion evaluation equation for `GradedAlgebra.lefschetzMap`. -/
 @[simp, grind =]
 lemma coe_lefschetzMap_apply {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) (k : ℕ) (hk : 2 * k ≤ d) (x : 𝒜 k) :
-    (lefschetzMap 𝒜 d hℓ k hk x : A) = ℓ ^ (d - 2 * k) * x.1 := rfl
+    (lefschetzMap 𝒜 d hℓ k hk x : A) = ℓ ^ (d - 2 * k) * x.val := rfl
 
 /-- `ℓ ∈ 𝒜 1` satisfies **Hard Lefschetz** if `lefschetzMap` is bijective for all `2 * k ≤ d`. -/
 def SatisfiesHardLefschetz {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) : Prop :=
@@ -229,26 +231,26 @@ noncomputable def hardLefschetzEquiv {ℓ : A} {hℓ : ℓ ∈ 𝒜 1}
 /-- Coercion evaluation equation for `GradedAlgebra.hardLefschetzEquiv`. -/
 @[simp] lemma coe_hardLefschetzEquiv_apply {ℓ : A} {hℓ : ℓ ∈ 𝒜 1}
     (hHL : SatisfiesHardLefschetz 𝒜 d hℓ) (k : ℕ) (hk : 2 * k ≤ d) (x : 𝒜 k) :
-    (hardLefschetzEquiv 𝒜 d hHL k hk x : A) = ℓ ^ (d - 2 * k) * x.1 := rfl
+    (hardLefschetzEquiv 𝒜 d hHL k hk x : A) = ℓ ^ (d - 2 * k) * x.val := rfl
 
 /-- The `k`-th Lefschetz symmetric bilinear form
 $Q_{\ell, k}(x, y) = \mathrm{deg}(\ell^{d - 2 k} x y)$. -/
 noncomputable def lefschetzBilin (deg : 𝒜 d →ₗ[K] K) {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) (k : ℕ)
     (hk : 2 * k ≤ d) : LinearMap.BilinForm K (𝒜 k) :=
   LinearMap.mk₂ K
-    (fun x y ↦ deg ⟨ℓ ^ (d - 2 * k) * (x.1 * y.1),
-      pow_sub_two_mul_mul_mem_top 𝒜 d hℓ hk x.2 y.2⟩)
+    (fun x y ↦ deg ⟨ℓ ^ (d - 2 * k) * (x.val * y.val),
+      pow_sub_two_mul_mul_mem_top 𝒜 d hℓ hk x.property y.property⟩)
     (fun x₁ x₂ y ↦ by
       rw [← map_add]; congr 1; apply Subtype.ext; simp only [Submodule.coe_add]; ring)
     (fun c x y ↦ by
       rw [← map_smul]; congr 1; apply Subtype.ext
-      change ℓ ^ (d - 2 * k) * ((c • x.1) * y.1) = c • (ℓ ^ (d - 2 * k) * (x.1 * y.1))
+      change ℓ ^ (d - 2 * k) * ((c • x.val) * y.val) = c • (ℓ ^ (d - 2 * k) * (x.val * y.val))
       rw [smul_mul_assoc, mul_smul_comm])
     (fun x y₁ y₂ ↦ by
       rw [← map_add]; congr 1; apply Subtype.ext; simp only [Submodule.coe_add]; ring)
     (fun c x y ↦ by
       rw [← map_smul]; congr 1; apply Subtype.ext
-      change ℓ ^ (d - 2 * k) * (x.1 * (c • y.1)) = c • (ℓ ^ (d - 2 * k) * (x.1 * y.1))
+      change ℓ ^ (d - 2 * k) * (x.val * (c • y.val)) = c • (ℓ ^ (d - 2 * k) * (x.val * y.val))
       rw [mul_smul_comm, mul_smul_comm])
 
 /-- Evaluation equation for `GradedAlgebra.lefschetzBilin`. -/
@@ -256,12 +258,13 @@ noncomputable def lefschetzBilin (deg : 𝒜 d →ₗ[K] K) {ℓ : A} (hℓ : �
 lemma lefschetzBilin_apply (deg : 𝒜 d →ₗ[K] K) {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) (k : ℕ) (hk : 2 * k ≤ d)
     (x y : 𝒜 k) :
     lefschetzBilin 𝒜 d deg hℓ k hk x y =
-      deg ⟨ℓ ^ (d - 2 * k) * (x.1 * y.1), pow_sub_two_mul_mul_mem_top 𝒜 d hℓ hk x.2 y.2⟩ := rfl
+      deg ⟨ℓ ^ (d - 2 * k) *
+          (x.val * y.val), pow_sub_two_mul_mul_mem_top 𝒜 d hℓ hk x.property y.property⟩ := rfl
 
 /-- `lefschetzBilin` is a symmetric bilinear form on `𝒜 k`. -/
 theorem isSymm_lefschetzBilin (deg : 𝒜 d →ₗ[K] K) {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) (k : ℕ)
     (hk : 2 * k ≤ d) : (lefschetzBilin 𝒜 d deg hℓ k hk).IsSymm :=
-  ⟨fun x y ↦ by simp only [lefschetzBilin_apply, mul_comm x.1 y.1]⟩
+  ⟨fun x y ↦ by simp only [lefschetzBilin_apply, mul_comm x.val y.val]⟩
 
 /-- Homogeneous membership helper for mixed-weight bilinear forms on `𝒜 1`. -/
 lemma mixed_mul_mem_top {α β : A} (hα : α ∈ 𝒜 1) (hβ : β ∈ 𝒜 1) {k : ℕ} (hk : k + 2 ≤ d)
@@ -276,28 +279,29 @@ lemma mixed_mul_mem_top {α β : A} (hα : α ∈ 𝒜 1) (hβ : β ∈ 𝒜 1) 
 noncomputable def mixedWeightBilin (deg : 𝒜 d →ₗ[K] K) {α β : A} (hα : α ∈ 𝒜 1) (hβ : β ∈ 𝒜 1)
     (k : ℕ) (hk : k + 2 ≤ d) : LinearMap.BilinForm K (𝒜 1) :=
   LinearMap.mk₂ K
-    (fun u v ↦ deg ⟨α ^ (d - 2 - k) * β ^ k * (u.1 * v.1),
-      mixed_mul_mem_top 𝒜 d hα hβ hk u.2 v.2⟩)
+    (fun u v ↦ deg ⟨α ^ (d - 2 - k) * β ^ k * (u.val * v.val),
+      mixed_mul_mem_top 𝒜 d hα hβ hk u.property v.property⟩)
     (fun u₁ u₂ v ↦ by
       rw [← map_add]; congr 1; apply Subtype.ext; simp only [Submodule.coe_add]; ring)
     (fun c u v ↦ by
       rw [← map_smul]; congr 1; apply Subtype.ext
-      change α ^ (d - 2 - k) * β ^ k * ((c • u.1) * v.1) =
-        c • (α ^ (d - 2 - k) * β ^ k * (u.1 * v.1))
+      change α ^ (d - 2 - k) * β ^ k * ((c • u.val) * v.val) =
+        c • (α ^ (d - 2 - k) * β ^ k * (u.val * v.val))
       rw [smul_mul_assoc, mul_smul_comm])
     (fun u v₁ v₂ ↦ by
       rw [← map_add]; congr 1; apply Subtype.ext; simp only [Submodule.coe_add]; ring)
     (fun c u v ↦ by
       rw [← map_smul]; congr 1; apply Subtype.ext
-      change α ^ (d - 2 - k) * β ^ k * (u.1 * (c • v.1)) =
-        c • (α ^ (d - 2 - k) * β ^ k * (u.1 * v.1))
+      change α ^ (d - 2 - k) * β ^ k * (u.val * (c • v.val)) =
+        c • (α ^ (d - 2 - k) * β ^ k * (u.val * v.val))
       rw [mul_smul_comm, mul_smul_comm])
 
 /-- Evaluation equation for `GradedAlgebra.mixedWeightBilin`. -/
 @[simp, grind =] lemma mixedWeightBilin_apply (deg : 𝒜 d →ₗ[K] K) {α β : A} (hα : α ∈ 𝒜 1)
     (hβ : β ∈ 𝒜 1) (k : ℕ) (hk : k + 2 ≤ d) (u v : 𝒜 1) :
     mixedWeightBilin 𝒜 d deg hα hβ k hk u v =
-      deg ⟨α ^ (d - 2 - k) * β ^ k * (u.1 * v.1), mixed_mul_mem_top 𝒜 d hα hβ hk u.2 v.2⟩ := rfl
+      deg ⟨α ^ (d - 2 -
+          k) * β ^ k * (u.val * v.val), mixed_mul_mem_top 𝒜 d hα hβ hk u.property v.property⟩ := rfl
 
 /-- Homogeneous membership helper `α ^ (d - k) * β ^ k ∈ 𝒜 d` for `α, β ∈ 𝒜 1` and `k ≤ d`. -/
 lemma mixed_pow_mul_mem_top {α β : A} (hα : α ∈ 𝒜 1) (hβ : β ∈ 𝒜 1) {k : ℕ} (hk : k ≤ d) :
@@ -320,8 +324,8 @@ noncomputable def mixedIntersection (deg : 𝒜 d →ₗ[K] K) {α β : A} (hα 
 lemma kahlerPrimitive_zero_eq_top (hvan : 𝒜 (d + 1) = ⊥) {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) :
     kahlerPrimitive 𝒜 d ℓ 0 = ⊤ := by
   rw [eq_top_iff]; intro x _; rw [mem_kahlerPrimitive_iff]
-  have hmem : ℓ ^ (d - 2 * 0 + 1) * x.1 ∈ 𝒜 (d + 1) := by
-    simpa using SetLike.GradedMul.mul_mem (pow_mem_of_mem_one 𝒜 hℓ (d + 1)) x.2
+  have hmem : ℓ ^ (d - 2 * 0 + 1) * x.val ∈ 𝒜 (d + 1) := by
+    simpa using SetLike.GradedMul.mul_mem (pow_mem_of_mem_one 𝒜 hℓ (d + 1)) x.property
   rwa [hvan, Submodule.mem_bot] at hmem
 
 end Definitions
@@ -420,7 +424,7 @@ theorem finrank_eq_finrank_sub_of_satisfiesHardLefschetz {ℓ : A} {hℓ : ℓ �
 theorem injective_lefschetzStepMap {ℓ : A} {hℓ : ℓ ∈ 𝒜 1}
     (hHL : SatisfiesHardLefschetz 𝒜 d hℓ) {k : ℕ} (hk : 2 * k < d) :
     Function.Injective (lefschetzStepMap 𝒜 hℓ k) := fun x y hxy ↦ by
-  have hxy' : ℓ * x.1 = ℓ * y.1 := congrArg Subtype.val hxy
+  have hxy' : ℓ * x.val = ℓ * y.val := congrArg Subtype.val hxy
   refine (hHL k hk.le).1 <| Subtype.ext <| by
     rw [coe_lefschetzMap_apply, coe_lefschetzMap_apply, show d - 2 * k = (d - 2 * k - 1) + 1 by
       omega, pow_succ, mul_assoc, hxy', ← mul_assoc]
@@ -433,20 +437,20 @@ theorem isModeOfFin_half_rank_of_satisfiesHardLefschetz {ℓ : A} {hℓ : ℓ �
       ⟨d / 2, Nat.lt_succ_of_le (Nat.div_le_self d 2)⟩ := by
   have hrev : ∀ i : Fin (d + 1), Module.rank K (𝒜 i.rev) = Module.rank K (𝒜 i) := fun i ↦ by
     rw [show (i.rev : ℕ) = d - i by rw [Fin.val_rev]; omega]
-    exact (rank_eq_rank_sub_of_satisfiesHardLefschetz 𝒜 d hHL i (Nat.lt_succ_iff.mp i.2)).symm
+    exact (rank_eq_rank_sub_of_satisfiesHardLefschetz 𝒜 d hHL i (Nat.lt_succ_iff.mp i.isLt)).symm
   refine IsModeOfFin.of_adjacent (fun i _ hlt ↦ ?_) (fun j hj hge ↦ ?_)
   · simp only [Fin.lt_def] at hlt
     exact LinearMap.rank_le_of_injective _ (injective_lefschetzStepMap 𝒜 d hHL (by omega))
-  · simp only [Fin.le_iff_val_le_val] at hge; let j1 : Fin (d + 1) := ⟨j.1 + 1, hj⟩
-    have hle_rev : Module.rank K (𝒜 (d - (j.1 + 1))) ≤ Module.rank K (𝒜 (d - j.1)) := by
-      rw [← show d - (j.1 + 1) + 1 = d - j.1 by omega]
+  · simp only [Fin.le_iff_val_le_val] at hge; let j1 : Fin (d + 1) := ⟨j.val + 1, hj⟩
+    have hle_rev : Module.rank K (𝒜 (d - (j.val + 1))) ≤ Module.rank K (𝒜 (d - j.val)) := by
+      rw [← show d - (j.val + 1) + 1 = d - j.val by omega]
       exact LinearMap.rank_le_of_injective _ (injective_lefschetzStepMap 𝒜 d hHL (by omega))
     calc
       Module.rank K (𝒜 j1) = Module.rank K (𝒜 j1.rev) := (hrev j1).symm
-      _ = Module.rank K (𝒜 (d - (j.1 + 1))) := by
-        rw [show (j1.rev : ℕ) = d - (j.1 + 1) by rw [Fin.val_rev]; dsimp [j1]; omega]
-      _ ≤ Module.rank K (𝒜 (d - j.1)) := hle_rev
-      _ = Module.rank K (𝒜 j.rev) := by rw [show (j.rev : ℕ) = d - j.1 by rw [Fin.val_rev]; omega]
+      _ = Module.rank K (𝒜 (d - (j.val + 1))) := by
+        rw [show (j1.rev : ℕ) = d - (j.val + 1) by rw [Fin.val_rev]; dsimp [j1]; omega]
+      _ ≤ Module.rank K (𝒜 (d - j.val)) := hle_rev
+      _ = Module.rank K (𝒜 j.rev) := by rw [show (j.rev : ℕ) = d - j.val by rw [Fin.val_rev]; omega]
       _ = Module.rank K (𝒜 j) := hrev j
 
 /-- **Symmetric Betti Unimodality**: `k ↦ Module.rank K (𝒜 k)` on `Fin (d + 1)` is unimodal. -/
@@ -486,7 +490,7 @@ noncomputable def lefschetzPredMap {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) {k : ℕ} (
 
 /-- Coercion evaluation equation for `GradedAlgebra.lefschetzPredMap`. -/
 @[simp] lemma coe_lefschetzPredMap_apply {ℓ : A} (hℓ : ℓ ∈ 𝒜 1) {k : ℕ} (hk1 : 1 ≤ k)
-    (u : 𝒜 (k - 1)) : (lefschetzPredMap 𝒜 hℓ hk1 u : A) = ℓ * u.1 := rfl
+    (u : 𝒜 (k - 1)) : (lefschetzPredMap 𝒜 hℓ hk1 u : A) = ℓ * u.val := rfl
 
 /-- When `𝒜 0 = Submodule.span K {1}`, the range of `lefschetzPredMap` at `k = 1` is
 `K ∙ ⟨ℓ, hℓ⟩`. -/
@@ -496,9 +500,9 @@ lemma range_lefschetzPredMap_one_eq_span (h0 : 𝒜 0 = Submodule.span K {(1 : A
   ext x; simp only [LinearMap.mem_range, Submodule.mem_span_singleton]
   refine ⟨?_, ?_⟩
   · rintro ⟨u, rfl⟩
-    have hu : u.1 ∈ Submodule.span K {(1 : A)} := by rw [← h0]; exact u.2
+    have hu : u.val ∈ Submodule.span K {(1 : A)} := by rw [← h0]; exact u.property
     obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hu
-    exact ⟨c, Subtype.ext <| by change c • ℓ = ℓ * u.1; rw [← hc, mul_smul_comm, mul_one]⟩
+    exact ⟨c, Subtype.ext <| by change c • ℓ = ℓ * u.val; rw [← hc, mul_smul_comm, mul_one]⟩
   · rintro ⟨c, rfl⟩
     exact ⟨⟨c • 1, (𝒜 0).smul_mem c SetLike.GradedOne.one_mem⟩, Subtype.ext <| by
       change ℓ * (c • (1 : A)) = c • ℓ; rw [mul_smul_comm, mul_one]⟩
@@ -510,11 +514,11 @@ theorem lefschetzBilin_mul_eq_zero_of_mem_kahlerPrimitive (deg : 𝒜 d →ₗ[K
     (hℓ : ℓ ∈ 𝒜 1) {k : ℕ} (hk1 : 1 ≤ k) (hk2 : 2 * k ≤ d) (u : 𝒜 (k - 1)) {v : 𝒜 k}
     (hv : v ∈ kahlerPrimitive 𝒜 d ℓ k) :
     lefschetzBilin 𝒜 d deg hℓ k hk2 (lefschetzPredMap 𝒜 hℓ hk1 u) v = 0 := by
-  have hv0 : ℓ ^ (d - 2 * k + 1) * v.1 = 0 := (mem_kahlerPrimitive_iff 𝒜 d).mp hv
+  have hv0 : ℓ ^ (d - 2 * k + 1) * v.val = 0 := (mem_kahlerPrimitive_iff 𝒜 d).mp hv
   rw [lefschetzBilin_apply]
-  have hzero : ℓ ^ (d - 2 * k) * ((lefschetzPredMap 𝒜 hℓ hk1 u : A) * v.1) = 0 := by
+  have hzero : ℓ ^ (d - 2 * k) * ((lefschetzPredMap 𝒜 hℓ hk1 u : A) * v.val) = 0 := by
     rw [coe_lefschetzPredMap_apply,
-      show ℓ ^ (d - 2 * k) * (ℓ * u.1 * v.1) = u.1 * ((ℓ ^ (d - 2 * k) * ℓ) * v.1) by ring,
+      show ℓ ^ (d - 2 * k) * (ℓ * u.val * v.val) = u.val * ((ℓ ^ (d - 2 * k) * ℓ) * v.val) by ring,
       ← pow_succ, hv0, mul_zero]
   exact (congrArg deg (Subtype.ext hzero)).trans (map_zero deg)
 
@@ -532,15 +536,16 @@ theorem isCompl_map_mul_kahlerPrimitive {ℓ : A} {hℓ : ℓ ∈ 𝒜 1}
       ext; rw [coe_lefschetzMap_apply, Submodule.coe_zero, hexp, pow_succ, mul_assoc, hxP]
     rw [(hHL (k - 1) hk_pred).1 (hLu0.trans (map_zero _).symm), map_zero]
   · refine eq_top_iff.mpr fun w _ ↦ ?_
-    have hw_mem : ℓ ^ (d - 2 * k + 1) * w.1 ∈ 𝒜 (d - (k - 1)) := by
-      have h := SetLike.GradedMul.mul_mem (pow_mem_of_mem_one 𝒜 hℓ (d - 2 * k + 1)) w.2
+    have hw_mem : ℓ ^ (d - 2 * k + 1) * w.val ∈ 𝒜 (d - (k - 1)) := by
+      have h := SetLike.GradedMul.mul_mem (pow_mem_of_mem_one 𝒜 hℓ (d - 2 * k + 1)) w.property
       rwa [show d - 2 * k + 1 + k = d - (k - 1) by omega] at h
-    obtain ⟨u, hu⟩ := (hHL (k - 1) hk_pred).2 ⟨ℓ ^ (d - 2 * k + 1) * w.1, hw_mem⟩
-    have hu_val : ℓ ^ (d - 2 * (k - 1)) * u.1 = ℓ ^ (d - 2 * k + 1) * w.1 := congrArg Subtype.val hu
+    obtain ⟨u, hu⟩ := (hHL (k - 1) hk_pred).2 ⟨ℓ ^ (d - 2 * k + 1) * w.val, hw_mem⟩
+    have hu_val : ℓ ^ (d - 2 * (k - 1)) * u.val = ℓ ^ (d - 2 * k + 1) * w.val :=
+        congrArg Subtype.val hu
     refine Submodule.mem_sup.mpr ⟨lefschetzPredMap 𝒜 hℓ hk1 u, LinearMap.mem_range_self _ u,
       w - lefschetzPredMap 𝒜 hℓ hk1 u, ?_, add_sub_cancel _ _⟩
     rw [mem_kahlerPrimitive_iff, Submodule.coe_sub, coe_lefschetzPredMap_apply, mul_sub,
-      show ℓ ^ (d - 2 * k + 1) * (ℓ * u.1) = ℓ ^ (d - 2 * (k - 1)) * u.1 by
+      show ℓ ^ (d - 2 * k + 1) * (ℓ * u.val) = ℓ ^ (d - 2 * (k - 1)) * u.val by
         rw [hexp, pow_succ (a := ℓ) (n := d - 2 * k + 1), mul_assoc],
       hu_val, sub_self]
 
@@ -569,8 +574,8 @@ theorem deg_pow_pos_of_satisfiesHodgeRiemann (hvan : 𝒜 (d + 1) = ⊥) (hone :
     (by rw [kahlerPrimitive_zero_eq_top 𝒜 d hvan hℓ]; trivial)
     (fun h ↦ hone (congrArg Subtype.val h))
   rw [pow_zero, one_mul, lefschetzBilin_apply] at hpos
-  rwa [show (⟨ℓ ^ (d - 2 * 0) * (one0.1 * one0.1),
-      pow_sub_two_mul_mul_mem_top 𝒜 d hℓ (Nat.zero_le d) one0.2 one0.2⟩ : 𝒜 d) =
+  rwa [show (⟨ℓ ^ (d - 2 * 0) * (one0.val * one0.val),
+      pow_sub_two_mul_mul_mem_top 𝒜 d hℓ (Nat.zero_le d) one0.property one0.property⟩ : 𝒜 d) =
       ⟨ℓ ^ d, pow_mem_of_mem_one 𝒜 hℓ d⟩ by ext; simp [one0]] at hpos
 
 /-- Corollary under the Kähler package when `[Nontrivial A]` and `𝒜 (d + 1) = ⊥`. -/
@@ -691,7 +696,8 @@ theorem mixedIntersection_logConcave [FiniteDimensional K (𝒜 1)] (deg : 𝒜 
       mixedIntersection 𝒜 d deg hα hβ (k + 2) hk ≤
       (mixedIntersection 𝒜 d deg hα hβ (k + 1) (by omega)) ^ 2 := by
   let B := mixedWeightBilin 𝒜 d deg hα hβ k hk
-  have hBsymm : B.IsSymm := ⟨fun u v ↦ by simp only [B, mixedWeightBilin_apply, mul_comm u.1 v.1]⟩
+  have hBsymm : B.IsSymm :=
+      ⟨fun u v ↦ by simp only [B, mixedWeightBilin_apply, mul_comm u.val v.val]⟩
   have hαα : B ⟨α, hα⟩ ⟨α, hα⟩ = mixedIntersection 𝒜 d deg hα hβ k (by omega) := by
     simp only [B, mixedWeightBilin_apply, mixedIntersection_apply]; congr 1; apply Subtype.ext
     change α ^ (d - 2 - k) * β ^ k * (α * α) = α ^ (d - k) * β ^ k
@@ -810,7 +816,7 @@ noncomputable def truncPolyPieceEquiv (d k : ℕ) (hk : k ≤ d) :
     ext; change Ideal.Quotient.mk (truncPolyIdeal K d) (Polynomial.monomial k (r * c)) =
       r • Ideal.Quotient.mk (truncPolyIdeal K d) (Polynomial.monomial k c)
     rw [← smul_eq_mul, LinearMap.map_smul]; rfl
-  invFun x := truncPolyCoeff K d k hk x.1
+  invFun x := truncPolyCoeff K d k hk x.val
   left_inv c := by simp
   right_inv := by
     rintro ⟨x, hx⟩
@@ -929,8 +935,8 @@ theorem satisfiesKahlerPackage_truncPoly [LinearOrder K] [IsStrictOrderedRing K]
           ((truncPolyPieceEquiv K d 0 (Nat.zero_le d) c : TruncPoly K d) *
             (truncPolyPieceEquiv K d 0 (Nat.zero_le d) c : TruncPoly K d)),
           pow_sub_two_mul_mul_mem_top (truncPolyPiece K d) d (truncPolyClass_mem_one K d) hk
-            (truncPolyPieceEquiv K d 0 (Nat.zero_le d) c).2
-            (truncPolyPieceEquiv K d 0 (Nat.zero_le d) c).2⟩ = c * c := by
+            (truncPolyPieceEquiv K d 0 (Nat.zero_le d) c).property
+            (truncPolyPieceEquiv K d 0 (Nat.zero_le d) c).property⟩ = c * c := by
       change truncPolyCoeff K d d le_rfl
         (Ideal.Quotient.mk (truncPolyIdeal K d) Polynomial.X ^ d *
           (Ideal.Quotient.mk (truncPolyIdeal K d) (Polynomial.monomial 0 c) *

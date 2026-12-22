@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ConfluentLimit
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Asymptotics
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
@@ -40,6 +41,11 @@ hypergeometric function `U(a, b, z)`:
   `Complex.linearIndependent_kummerM_kummerU`.
 * `Complex.kummerM_ofReal_asymptotic_isBigO`, `Complex.tendsto_kummerM_ofReal_div_asymptotic`,
   `Complex.kummerM_ofReal_isEquivalent_atTop`.
+
+## References
+
+* Menahem Krief, Ryan G. McClarren, *A unified theory of the self-similar supersonic Marshak
+  wave problem*, arXiv:2405.04981 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,8 +295,8 @@ private lemma integral_exp_neg_mul_cpow_Ioi {a z : ℂ} (ha : 0 < a.re) (hz : 0 
         Complex.norm_real, Real.norm_of_nonneg (by positivity)]; linarith
     · simp only [mem_compl_iff, mem_singleton_iff]
       intro h; have hre := congrArg Complex.re h; simp at hre; linarith
-  exact ((analyticOnNhd_iff_differentiableOn hU_open).mpr
-      hF_diff).eqOn_of_preconnected_of_frequently_eq
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+    ((analyticOnNhd_iff_differentiableOn hU_open).mpr hF_diff)
     ((analyticOnNhd_iff_differentiableOn hU_open).mpr hG_diff)
     (convex_halfSpace_re_gt 0).isPreconnected (by simp [U] : (1 : ℂ) ∈ U) hfreq hz
 
@@ -610,13 +616,13 @@ private lemma kummerU_sector_error_le {a : ℂ} (ha : 0 < a.re) (b : ℂ) {δ : 
           exp (-w * (z.re * t : ℝ)) * ((z.re * t : ℝ) : ℂ) ^ (a - 1) *
             (1 + (((z.re * t) / z.re : ℝ) : ℂ)) ^ (b - a - 1) := by
       rw [← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+      refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
       have hexp_arg : -w * ((z.re * t : ℝ) : ℂ) = -z * (t : ℂ) := by
         dsimp [w]; push_cast; field_simp [hzrc]
       have hpow_cancel : (z.re : ℂ) ^ (1 - a) * (z.re : ℂ) ^ (a - 1) = 1 := by
         rw [← cpow_add _ _ hzrc, show 1 - a + (a - 1) = 0 by ring, cpow_zero]
       rw [hexp_arg, mul_div_cancel_left₀ t hzr.ne', ofReal_mul,
-        Complex.mul_cpow_ofReal_nonneg hzr.le ht.le]
+        Complex.ofReal_mul_cpow hzr.le]
       linear_combination
         -(exp (-z * (t : ℂ)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ (b - a - 1)) * hpow_cancel
     rw [hcongr, hcomp, Complex.real_smul, ← mul_assoc]; congr 1
@@ -946,8 +952,8 @@ the two solutions `kummerM a b` and `kummerU a b` of Kummer's confluent differen
 `ℂ`-linearly independent on the right half-plane `{z : ℂ | 0 < z.re}`. -/
 theorem Complex.linearIndependent_kummerM_kummerU {a b : ℝ} (ha : 0 < a) (hb : 1 < b) :
     LinearIndependent ℂ
-      (![fun z : {w : ℂ // 0 < w.re} ↦ kummerM (a : ℂ) (b : ℂ) z.1,
-         fun z : {w : ℂ // 0 < w.re} ↦ kummerU (a : ℂ) (b : ℂ) z.1] :
+      (![fun z : {w : ℂ // 0 < w.re} ↦ kummerM (a : ℂ) (b : ℂ) z.val,
+         fun z : {w : ℂ // 0 < w.re} ↦ kummerU (a : ℂ) (b : ℂ) z.val] :
         Fin 2 → {w : ℂ // 0 < w.re} → ℂ) := by
   rw [linearIndependent_fin2]
   refine ⟨fun h ↦ ?_, fun c hc ↦ ?_⟩
@@ -1131,8 +1137,7 @@ private lemma integral_Ioc_half_one_euler_le {a q : ℝ} (ha : 0 < a) (hq : 0 < 
       (fun s : ℝ ↦ Real.exp (-x * s) * s ^ (q - 1) * (1 - s) ^ (a - 1)) (Ioc (1 / 2) 1) := by
     have hw : IntegrableOn (fun s : ℝ ↦ s ^ (q - 1) * (1 - s) ^ (a - 1)) (Ioc 0 1) :=
       (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
-        (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hq ha ⟨le_rfl, zero_le_one⟩
-          ⟨zero_le_one, le_rfl⟩)
+        (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hq ha)
     exact ((hw.mul_continuousOn_of_subset (by fun_prop : ContinuousOn (fun s ↦ Real.exp (-x * s))
       (Icc 0 1)) measurableSet_Ioc isCompact_Icc Ioc_subset_Icc_self).congr_fun
       (fun _ _ ↦ by ring) measurableSet_Ioc).mono_set (Ioc_subset_Ioc_left (by norm_num))
@@ -1231,8 +1236,7 @@ private lemma abs_euler_laplace_rem_le {a q : ℝ} (ha : 0 < a) (hq : 0 < q) :
   have hf_int : IntegrableOn f (Ioc 0 1) := by
     have hw : IntegrableOn (fun s : ℝ ↦ s ^ (q - 1) * (1 - s) ^ (a - 1)) (Ioc 0 1) :=
       (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
-        (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hq ha ⟨le_rfl, zero_le_one⟩
-          ⟨zero_le_one, le_rfl⟩)
+        (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hq ha)
     exact (hw.mul_continuousOn_of_subset (by fun_prop : ContinuousOn (fun s ↦ Real.exp (-x * s))
       (Icc 0 1)) measurableSet_Ioc isCompact_Icc Ioc_subset_Icc_self).congr_fun
       (fun s _ ↦ by dsimp [f]; ring) measurableSet_Ioc

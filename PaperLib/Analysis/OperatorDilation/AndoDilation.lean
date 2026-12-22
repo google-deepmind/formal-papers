@@ -42,6 +42,11 @@ polynomial and double power series inequalities via Gelfand duality.
   commuting contractions.
 * `OperatorDilation.exists_commuting_unitary_extension_witness`,
   `OperatorDilation.ando_mvPolynomial_witness`: concrete `EuclideanSpace ℂ (Fin 2)` witnesses.
+
+## References
+
+* Jim Agler, Zinaida A. Lykova, N. J. Young, *On the Operators with Numerical Range in an
+  Ellipse*, arXiv:2311.00680 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,7 +151,7 @@ private noncomputable def shiftCore {K : Type u} [NormedAddCommGroup K] [InnerPr
       shiftInner_eq_sum V f₂.toFinsupp _ _ _ Finset.subset_union_right Finset.Subset.rfl,
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun n _ ↦ (Finset.sum_add_distrib.symm.trans
-      (Finset.sum_congr rfl fun m _ ↦ by rw [Finsupp.add_apply, map_add, inner_add_left])).symm
+      (Finset.sum_congr rfl fun m _ ↦ by rw [add_apply, map_add, inner_add_left])).symm
   smul_left f g c := by
     change shiftInner V (c • f.toFinsupp) g.toFinsupp =
       starRingEnd ℂ c * shiftInner V f.toFinsupp g.toFinsupp
@@ -154,7 +159,7 @@ private noncomputable def shiftCore {K : Type u} [NormedAddCommGroup K] [InnerPr
       Finsupp.support_smul Finset.Subset.rfl]
     dsimp only [shiftInner]; rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun n _ ↦ ?_; rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun m _ ↦ by rw [Finsupp.smul_apply, map_smul, inner_smul_left]
+    exact Finset.sum_congr rfl fun m _ ↦ by rw [smul_apply, map_smul, inner_smul_left]
 
 private noncomputable instance {K : Type u} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     (V : K →L[ℂ] K) (hV : Isometry V) : SeminormedAddCommGroup (ShiftPre V hV) :=
@@ -589,8 +594,9 @@ private noncomputable def isomEquivBetweenRangeClosures {H W : Type*} [NormedAdd
   let M₁ := F₁.range.topologicalClosure; let M₂ := F₂.range.topologicalClosure
   let _ : CompleteSpace M₁ := F₁.range.isClosed_topologicalClosure.completeSpace_coe
   let _ : CompleteSpace M₂ := F₂.range.isClosed_topologicalClosure.completeSpace_coe
-  let pick : F₁.range → H := fun y ↦ (LinearMap.mem_range.mp y.2).choose
-  have hpick : ∀ y : F₁.range, F₁ (pick y) = y := fun y ↦ (LinearMap.mem_range.mp y.2).choose_spec
+  let pick : F₁.range → H := fun y ↦ (LinearMap.mem_range.mp y.property).choose
+  have hpick : ∀ y : F₁.range, F₁ (pick y) = y :=
+      fun y ↦ (LinearMap.mem_range.mp y.property).choose_spec
   have hF₂_eq : ∀ h₁ h₂, F₁ h₁ = F₁ h₂ → F₂ h₁ = F₂ h₂ := fun h₁ h₂ eq ↦ sub_eq_zero.mp <|
     norm_eq_zero.mp <| by rw [← map_sub, ← hF_norm, map_sub, eq, sub_self, norm_zero]
   let gPre : F₁.range →ₗ[ℂ] M₂ :=
@@ -903,7 +909,7 @@ theorem evalPair_def {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H
   rw [hsub (p + q) Finsupp.support_add, hsub p Finset.subset_union_left,
     hsub q Finset.subset_union_right, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun α _ ↦ by
-    rw [DFunLike.congr_fun (AddMonoidAlgebra.coeff_add p q) α, Finsupp.add_apply, add_smul]
+    rw [DFunLike.congr_fun (AddMonoidAlgebra.coeff_add p q) α, add_apply, add_smul]
 
 @[simp] theorem evalPair_smul {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (T₁ T₂ : H →L[ℂ] H) (c : ℂ) (p : MvPolynomial (Fin 2) ℂ) :
@@ -911,7 +917,9 @@ theorem evalPair_def {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H
   classical
   rw [evalPair_def, Finset.sum_subset MvPolynomial.support_smul (fun α _ hα ↦ by
     rw [MvPolynomial.notMem_support_iff.mp hα, zero_smul]), evalPair_def, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun α _ ↦ by rw [MvPolynomial.coeff_smul, smul_eq_mul, smul_smul]
+  exact Finset.sum_congr rfl fun α _ ↦ by
+    rw [DFunLike.congr_fun (AddMonoidAlgebra.coeff_smul c p) α, smul_apply, smul_eq_mul,
+      smul_smul]
 
 @[simp] theorem evalPair_monomial {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (T₁ T₂ : H →L[ℂ] H) (α : Fin 2 →₀ ℕ) (c : ℂ) :
@@ -996,7 +1004,7 @@ theorem unitary_mvPolynomial_norm_le {K : Type*} [NormedAddCommGroup K] [InnerPr
   have hcont : Continuous
       (fun z : Fin 2 → Circle ↦ ‖MvPolynomial.eval (fun i ↦ (z i : ℂ)) p‖) :=
     ((continuous_mvPolynomial_eval p).comp
-      (continuous_pi fun i ↦ continuous_subtype_val.comp (continuous_apply i))).norm
+      (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i))).norm
   have hbdd : BddAbove (Set.range fun z : Fin 2 → Circle ↦
       ‖MvPolynomial.eval (fun i ↦ (z i : ℂ)) p‖) := (isCompact_range hcont).bddAbove
   by_cases hsub : Subsingleton K
@@ -1045,9 +1053,9 @@ theorem ando_mvPolynomial_enorm_le {H : Type u} [NormedAddCommGroup H] [InnerPro
     (hcomm : T₁ ∘L T₂ = T₂ ∘L T₁) (p : MvPolynomial (Fin 2) ℂ) :
     ‖evalPair T₁ T₂ p‖ₑ ≤
       ⨆ z : Set.pi Set.univ (fun _ : Fin 2 ↦ Metric.ball (0 : ℂ) 1),
-        ‖MvPolynomial.eval (fun i ↦ z.1 i) p‖ₑ := by
+        ‖MvPolynomial.eval (fun i ↦ z.val i) p‖ₑ := by
   let B := ⨆ z : Set.pi Set.univ (fun _ : Fin 2 ↦ Metric.ball (0 : ℂ) 1),
-    ‖MvPolynomial.eval (fun i ↦ z.1 i) p‖ₑ
+    ‖MvPolynomial.eval (fun i ↦ z.val i) p‖ₑ
   change ‖evalPair T₁ T₂ p‖ₑ ≤ B
   by_cases htop : B = ⊤
   · rw [htop]; exact le_top
@@ -1062,7 +1070,7 @@ theorem ando_mvPolynomial_enorm_le {H : Type u} [NormedAddCommGroup H] [InnerPro
           (nhdsWithin_le_nhds (s := Set.Iio 1))) ?_
     filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with r hr
     exact le_iSup (fun z : Set.pi Set.univ (fun _ : Fin 2 ↦ Metric.ball (0 : ℂ) 1) ↦
-      ‖MvPolynomial.eval (fun i ↦ z.1 i) p‖ₑ) ⟨fun i ↦ (r : ℂ) * (w i : ℂ), fun i _ ↦ by
+      ‖MvPolynomial.eval (fun i ↦ z.val i) p‖ₑ) ⟨fun i ↦ (r : ℂ) * (w i : ℂ), fun i _ ↦ by
         simp [Metric.mem_ball, dist_zero_right, Real.norm_of_nonneg hr.1.le, hr.2]⟩
   have hsup : (⨆ w : Fin 2 → Circle, ‖MvPolynomial.eval (fun i ↦ (w i : ℂ)) p‖) ≤ B.toReal :=
     ciSup_le fun w ↦
@@ -1197,7 +1205,7 @@ theorem ando_doublePowerSeries_norm_le {H : Type u} [NormedAddCommGroup H] [Inne
       have hp_eval : evalPair T₁ T₂ p = ∑ k ∈ SN N, ar k := by
         rw [evalPair_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [evalPair_monomial, mul_comm (c k), ← smul_smul, ← Complex.ofReal_pow]
-        simp only [idx, ar, a, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.single_eq_same,
+        simp only [idx, ar, a, add_apply, smul_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0),
           Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
           smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
@@ -1215,7 +1223,7 @@ theorem ando_doublePowerSeries_norm_le {H : Type u} [NormedAddCommGroup H] [Inne
         rw [(hfw_sum.sum_add_tsum_compl (s := SN N)).symm, add_sub_cancel_left]
         refine (norm_tsum_le_tsum_norm (hfw_sum.subtype _).norm).trans_eq ?_
         rw [((hc_summable r hr).sum_add_tsum_compl (s := SN N)).symm, add_sub_cancel_left]
-        exact tsum_congr fun k ↦ hfw_norm k.1
+        exact tsum_congr fun k ↦ hfw_norm k.val
       have hball : ‖∑' k, fw k‖ ≤ M := hc_bound ((r : ℂ) * w 0) ((r : ℂ) * w 1)
         (by simp [Real.norm_of_nonneg hr.1.le, hr.2])
         (by simp [Real.norm_of_nonneg hr.1.le, hr.2])
@@ -1242,13 +1250,14 @@ theorem ando_doublePowerSeries_norm_le {H : Type u} [NormedAddCommGroup H] [Inne
   let deg : ℕ × ℕ → ℕ := fun k ↦ k.1 + k.2
   let _ : ∀ m, Fintype {k : ℕ × ℕ // deg k = m} := fun m ↦
     Fintype.ofInjective (fun k : {k : ℕ × ℕ // deg k = m} ↦
-        (⟨k.1.1, by have := k.2; dsimp [deg] at *; omega⟩ : Fin (m + 1)))
+        (⟨k.val.1, by have := k.property; dsimp [deg] at *; omega⟩ : Fin (m + 1)))
       fun k₁ k₂ h ↦ Subtype.ext (Prod.ext (Fin.mk.inj h)
-        (by have h1 := Fin.mk.inj h; have := k₁.2; have := k₂.2; dsimp [deg] at *; omega))
-  let b : ℕ → (H →L[ℂ] H) := fun m ↦ ∑ k : {k : ℕ × ℕ // deg k = m}, a k.1
+        (by have h1 := Fin.mk.inj h; have := k₁.property; have :=
+            k₂.property; dsimp [deg] at *; omega))
+  let b : ℕ → (H →L[ℂ] H) := fun m ↦ ∑ k : {k : ℕ × ℕ // deg k = m}, a k.val
   let e : (Σ m : ℕ, {k : ℕ × ℕ // deg k = m}) ≃ ℕ × ℕ := Equiv.sigmaFiberEquiv deg
   have hfib : ∀ (g : ℕ × ℕ → (H →L[ℂ] H)), Summable g →
-      ∑' m : ℕ, (∑ k : {k : ℕ × ℕ // deg k = m}, g k.1) = ∑' k, g k := fun g hg ↦ by
+      ∑' m : ℕ, (∑ k : {k : ℕ × ℕ // deg k = m}, g k.val) = ∑' k, g k := fun g hg ↦ by
     have hsig : Summable (fun p : Σ m : ℕ, {k : ℕ × ℕ // deg k = m} ↦ g (e p)) :=
       e.summable_iff.mpr hg
     rw [← e.tsum_eq g, hsig.tsum_sigma' fun m ↦ hsig.sigma_factor m]
@@ -1263,7 +1272,7 @@ theorem ando_doublePowerSeries_norm_le {H : Type u} [NormedAddCommGroup H] [Inne
       Summable.of_norm_bounded (hc_summable r hr) (double_pow_norm_bound hT₁ hT₂ c hr.1.le)
     rw [← hfib _ har]; refine tsum_congr fun m ↦ ?_
     rw [Finset.smul_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [show k.1.1 + k.1.2 = m from k.2]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [show k.val.1 + k.val.2 = m from k.property]
   exact le_of_tendsto hlim.norm
     (by filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with r hr; exact hr_bound r hr)
 

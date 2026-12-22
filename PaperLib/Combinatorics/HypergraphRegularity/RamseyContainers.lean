@@ -4,7 +4,7 @@ public import PaperLib.Combinatorics.GirthRamseyTheory.BernoulliGraph
 public import PaperLib.Combinatorics.Hypergraph.Uniform
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
-import PaperLib.Combinatorics.HypergraphRegularity.MultiContainers
+import PaperLib.Combinatorics.HypergraphRegularity.Container
 import PaperLib.Combinatorics.Ramsey.HypergraphRamsey
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Fintype.CardEmbedding
@@ -19,7 +19,7 @@ import Mathlib.Tactic.Ring
 
 This module applies the (under standard Lean axioms) Balogh–Morris–Samotij hypergraph container
 theorem
-(`TauCeti.UniformHypergraph.bms_hypergraph_container`) together with deterministic multicolor
+(`TauCeti.UniformHypergraph.hypergraph_container`) together with deterministic multicolor
 uniform hypergraph Ramsey supersaturation (`Finset.exists_isHypergraphRamsey`) and the
 Nenadov–Steger Bernoulli union bound to prove the sparse random hypergraph Ramsey 1-statement
 above `C * n ^ (-(1 / m))`.
@@ -187,14 +187,14 @@ private lemma sum_powersetLe_pow_le_exp {α : Type*} (F : Finset α) (r : ℕ) {
   have hpow1 : (p / θ) ^ r ≤ Real.exp (θ * (#F : ℝ) * Real.log (p / θ)) := by
     calc (p / θ) ^ r
         = (Real.exp (Real.log (p / θ))) ^ r := by rw [Real.exp_log (div_pos hp hθ)]
-      _ = Real.exp ((r : ℝ) * Real.log (p / θ)) := (Real.exp_nat_mul _ r).symm
+      _ = Real.exp ((r : ℝ) * Real.log (p / θ)) := (Real.exp_natCast_mul r _).symm
       _ ≤ Real.exp (θ * (#F : ℝ) * Real.log (p / θ)) :=
           Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hr hlog_nn)
   have hpow2 : (1 + θ) ^ #F ≤ Real.exp ((#F : ℝ) * θ) := by
     calc (1 + θ) ^ #F
         ≤ (Real.exp θ) ^ #F :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp θ]) #F
-      _ = Real.exp ((#F : ℝ) * θ) := (Real.exp_nat_mul θ #F).symm
+      _ = Real.exp ((#F : ℝ) * θ) := (Real.exp_natCast_mul #F θ).symm
   calc ∑ T ∈ F.powerset.filter (fun T ↦ #T ≤ r), p ^ #T
       ≤ (p / θ) ^ r * (1 + θ) ^ #F := hsum1
     _ ≤ Real.exp (θ * (#F : ℝ) * Real.log (p / θ)) * Real.exp ((#F : ℝ) * θ) :=
@@ -239,15 +239,15 @@ private abbrev CompleteEdge (k n : ℕ) : Type :=
 private def copyEdges {k v : ℕ} (F : UniformHypergraph k (Fin v)) (n : ℕ)
     (φ : Fin v ↪ Fin n) : Finset (CompleteEdge k n) :=
   F.edges.attach.image fun e ↦
-    ⟨e.1.image φ, mem_edges_complete.mpr (by
-      rw [card_image_of_injective _ φ.injective, F.edge_card e.1 e.2])⟩
+    ⟨e.val.image φ, mem_edges_complete.mpr (by
+      rw [card_image_of_injective _ φ.injective, F.edge_card e.val e.property])⟩
 
 private lemma card_copyEdges {k v : ℕ} (F : UniformHypergraph k (Fin v)) (n : ℕ)
     (φ : Fin v ↪ Fin n) : #(copyEdges F n φ) = #F.edges := by
   unfold copyEdges
   rw [card_image_of_injective, card_attach]
   intro e₁ e₂ hEq
-  have hval : e₁.1.image φ = e₂.1.image φ := congrArg Subtype.val hEq
+  have hval : e₁.val.image φ = e₂.val.image φ := congrArg Subtype.val hEq
   exact Subtype.ext (Finset.image_injective φ.injective hval)
 
 private noncomputable def copyHypergraph {k v : ℕ} (F : UniformHypergraph k (Fin v)) (n : ℕ) :
@@ -292,7 +292,7 @@ private lemma choose_le_card_edges_copyHypergraph {k v : ℕ} {F : UniformHyperg
     ext x
     simp only [mem_image, mem_univ, true_and, φ, Function.Embedding.trans_apply,
       Equiv.coe_toEmbedding, Function.Embedding.coe_subtype]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eW i).2, fun hx ↦ ⟨eW.symm ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eW i).property, fun hx ↦ ⟨eW.symm ⟨x, hx⟩, by simp⟩⟩
   calc n.choose v
       = #((univ : Finset (Fin n)).powersetCard v) := by
         rw [card_powersetCard, card_univ, Fintype.card_fin]
@@ -319,9 +319,10 @@ private lemma isWeakIndep_copyHypergraph_iff {k v n : ℕ} {F : UniformHypergrap
     let φ : Fin v ↪ Fin n := ⟨f, hfinj⟩
     refine hI (copyEdges F n φ) (mem_image.mpr ⟨φ, mem_univ φ, rfl⟩) fun x hx ↦ ?_
     rcases mem_image.mp hx with ⟨e, _, rfl⟩
-    rcases mem_image.mp (hf e.1 e.2) with ⟨y, hyI, hyEq⟩
-    have hEq : y = ⟨e.1.image φ, mem_edges_complete.mpr (by
-        rw [card_image_of_injective _ φ.injective, F.edge_card e.1 e.2])⟩ := Subtype.ext hyEq
+    rcases mem_image.mp (hf e.val e.property) with ⟨y, hyI, hyEq⟩
+    have hEq : y = ⟨e.val.image φ, mem_edges_complete.mpr (by
+        rw [card_image_of_injective _ φ.injective, F.edge_card e.val e.property])⟩ :=
+            Subtype.ext hyEq
     exact hEq ▸ hyI
   · intro hno E hE hEI
     rcases mem_image.mp hE with ⟨φ, _, rfl⟩
@@ -374,8 +375,8 @@ private lemma codegree_copyHypergraph_nat_le {k v n ℓ : ℕ} {F : UniformHyper
       · rintro ⟨e, ⟨_, hs⟩, rfl⟩; exact hs
       · rintro ⟨t, htT, rfl⟩
         rcases mem_image.mp (hTφ htT) with ⟨e, _, heEq⟩
-        have hval : e.1.image φ = t.1 := congrArg Subtype.val heEq
-        exact ⟨e.1, ⟨e.2, ⟨t, htT, hval.symm⟩⟩, hval⟩
+        have hval : e.val.image φ = t.val := congrArg Subtype.val heEq
+        exact ⟨e.val, ⟨e.property, ⟨t, htT, hval.symm⟩⟩, hval⟩
     have hE'card : #E' = ℓ := by
       have hinj : Set.InjOn (fun e : Finset (Fin v) ↦ e.image φ) (E' : Set (Finset (Fin v))) :=
         fun _ _ _ _ hEq ↦ Finset.image_injective φ.injective hEq
@@ -390,7 +391,7 @@ private lemma codegree_copyHypergraph_nat_le {k v n ℓ : ℕ} {F : UniformHyper
         rcases mem_image.mp hmem with ⟨t, htT, htEq⟩
         exact ⟨t, htT, htEq ▸ mem_image.mpr ⟨u, hue, rfl⟩⟩
       · rintro ⟨t, htT, hxt⟩
-        have htmem : t.1 ∈ E'.image (fun e ↦ e.image φ) := by
+        have htmem : t.val ∈ E'.image (fun e ↦ e.image φ) := by
           rw [hE'img]; exact mem_image.mpr ⟨t, htT, rfl⟩
         rcases mem_image.mp htmem with ⟨e, heE', heEq⟩
         rcases mem_image.mp (heEq.symm ▸ hxt) with ⟨u, hue, rfl⟩
@@ -406,15 +407,15 @@ private lemma codegree_copyHypergraph_nat_le {k v n ℓ : ℕ} {F : UniformHyper
         rw [← (mem_filter.mp hφ₀).2, card_image_of_injective _ φ₀.injective]
       let enc : (φ : Fin v ↪ Fin n) → φ ∈ Fiber E' →
           (↥S → ↥W) × (↥((univ : Finset (Fin v)) \ S) → Fin n) := fun φ hφ ↦
-        (fun u ↦ ⟨φ u.1, (mem_filter.mp hφ).2 ▸ mem_image.mpr ⟨u.1, u.2, rfl⟩⟩,
-         fun u ↦ φ u.1)
+        (fun u ↦ ⟨φ u.val, (mem_filter.mp hφ).2 ▸ mem_image.mpr ⟨u.val, u.property, rfl⟩⟩,
+         fun u ↦ φ u.val)
       have hle_univ : #(Fiber E') ≤
           Fintype.card ((↥S → ↥W) × (↥((univ : Finset (Fin v)) \ S) → Fin n)) := by
         rw [← card_univ]
         refine card_le_card_of_injOn
           (fun φ ↦ if hφ : φ ∈ Fiber E' then enc φ hφ else
-            (fun u ↦ ⟨φ₀ u.1, (mem_filter.mp hφ₀).2 ▸ mem_image.mpr ⟨u.1, u.2, rfl⟩⟩,
-             fun u ↦ φ₀ u.1))
+            (fun u ↦ ⟨φ₀ u.val, (mem_filter.mp hφ₀).2 ▸ mem_image.mpr ⟨u.val, u.property, rfl⟩⟩,
+             fun u ↦ φ₀ u.val))
           (fun _ _ ↦ mem_univ _) fun φ₁ hφ₁ φ₂ hφ₂ hEq ↦ ?_
         have h1 : φ₁ ∈ Fiber E' := hφ₁
         have h2 : φ₂ ∈ Fiber E' := hφ₂
@@ -422,7 +423,7 @@ private lemma codegree_copyHypergraph_nat_le {k v n ℓ : ℕ} {F : UniformHyper
         rw [dite_eq_left_of_eq_true (eq_true h1), dite_eq_left_of_eq_true (eq_true h2)] at hEq
         ext u
         by_cases hu : u ∈ S
-        · have hfst := congrArg (fun p ↦ (p.1 ⟨u, hu⟩).1) hEq
+        · have hfst := congrArg (fun p ↦ (p.1 ⟨u, hu⟩).val) hEq
           exact congrArg Fin.val hfst
         · have hsnd := congrArg (fun p ↦ p.2 ⟨u, mem_sdiff.mpr ⟨mem_univ u, hu⟩⟩) hEq
           exact congrArg Fin.val hsnd
@@ -567,21 +568,21 @@ private lemma card_uncovered_ge_of_container_edges_le {k q v R' n : ℕ}
   let ℋ := copyHypergraph F n
   let U : Finset (CompleteEdge k n) := univ \ univ.biUnion C
   let Rsets := (univ : Finset (Fin n)).powersetCard R'
-  let Dirty := Rsets.filter fun W ↦ ∃ e ∈ U, e.1 ⊆ W
-  let Clean := Rsets.filter fun W ↦ ¬ ∃ e ∈ U, e.1 ⊆ W
+  let Dirty := Rsets.filter fun W ↦ ∃ e ∈ U, e.val ⊆ W
+  let Clean := Rsets.filter fun W ↦ ¬ ∃ e ∈ U, e.val ⊆ W
   have hpart : #Dirty + #Clean = n.choose R' := by
     rw [card_filter_add_card_filter_not, card_powersetCard, card_univ, Fintype.card_fin]
   have hDirty_le : #Dirty ≤ #U * (n - k).choose (R' - k) := by
-    have hsub : Dirty ⊆ U.biUnion fun e ↦ Rsets.filter (e.1 ⊆ ·) := by
+    have hsub : Dirty ⊆ U.biUnion fun e ↦ Rsets.filter (e.val ⊆ ·) := by
       intro W hW
       rcases mem_filter.mp hW with ⟨hWR, e, heU, heW⟩
       exact mem_biUnion.mpr ⟨e, heU, mem_filter.mpr ⟨hWR, heW⟩⟩
     calc #Dirty
-        ≤ #(U.biUnion fun e ↦ Rsets.filter (e.1 ⊆ ·)) := card_le_card hsub
-      _ ≤ ∑ e ∈ U, #(Rsets.filter (e.1 ⊆ ·)) := card_biUnion_le
+        ≤ #(U.biUnion fun e ↦ Rsets.filter (e.val ⊆ ·)) := card_le_card hsub
+      _ ≤ ∑ e ∈ U, #(Rsets.filter (e.val ⊆ ·)) := card_biUnion_le
       _ = ∑ _e ∈ U, (n - k).choose (R' - k) :=
           sum_congr rfl fun e _ ↦
-            card_powersetCard_filter_subset (mem_edges_complete.mp e.2) (by omega)
+            card_powersetCard_filter_subset (mem_edges_complete.mp e.property) (by omega)
       _ = #U * (n - k).choose (R' - k) := by rw [sum_const, smul_eq_mul]
   have hClean_le : #Clean ≤
       (∑ i : Fin q, #(ℋ.induce (C i)).edges) * (n - v).choose (R' - v) := by
@@ -594,13 +595,15 @@ private lemma card_uncovered_ge_of_container_edges_le {k q v R' n : ℕ}
       let emb : Fin R' ↪ Fin n := ψ.toEmbedding.trans (Function.Embedding.subtype _)
       have hemb_sub : ∀ s : Finset (Fin R'), s.map emb ⊆ W := fun s x hx ↦ by
         rcases mem_map.mp hx with ⟨a, _, rfl⟩
-        exact (ψ a).2
+        exact (ψ a).property
       have hcov : ∀ s : {s : Finset (Fin R') // #s = k},
           ∃ i : Fin q,
-            (⟨s.1.map emb, mem_edges_complete.mpr (by rw [card_map, s.2])⟩ : CompleteEdge k n) ∈
+            (⟨s.val.map emb, mem_edges_complete.mpr
+                (by rw [card_map, s.property])⟩ : CompleteEdge k n) ∈
               C i := fun s ↦ by
-        let e : CompleteEdge k n := ⟨s.1.map emb, mem_edges_complete.mpr (by rw [card_map, s.2])⟩
-        have he_notU : e ∉ U := fun heU ↦ hno ⟨e, heU, hemb_sub s.1⟩
+        let e : CompleteEdge k n :=
+            ⟨s.val.map emb, mem_edges_complete.mpr (by rw [card_map, s.property])⟩
+        have he_notU : e ∉ U := fun heU ↦ hno ⟨e, heU, hemb_sub s.val⟩
         have he_in : e ∈ univ.biUnion C := by
           by_contra hnot
           exact he_notU (mem_sdiff.mpr ⟨mem_univ e, hnot⟩)
@@ -614,23 +617,23 @@ private lemma card_uncovered_ge_of_container_edges_le {k q v R' n : ℕ}
       have hE_mem : E ∈ (ℋ.induce (C i)).edges := by
         refine mem_induce_edges_iff.mpr ⟨mem_image.mpr ⟨φ, mem_univ φ, rfl⟩, fun x hx ↦ ?_⟩
         rcases mem_image.mp hx with ⟨e, _, rfl⟩
-        let s : Finset (Fin R') := e.1.image fun u ↦ (α u).1
+        let s : Finset (Fin R') := e.val.image fun u ↦ (α u).val
         have hs_card : #s = k := by
-          have hinj : Function.Injective (fun u : Fin v ↦ (α u).1) :=
+          have hinj : Function.Injective (fun u : Fin v ↦ (α u).val) :=
             Subtype.val_injective.comp α.injective
-          rw [card_image_of_injective _ hinj, F.edge_card e.1 e.2]
+          rw [card_image_of_injective _ hinj, F.edge_card e.val e.property]
         have hs_sub : s ⊆ S := fun y hy ↦ by
           rcases mem_image.mp hy with ⟨u, _, rfl⟩
-          exact (α u).2
+          exact (α u).property
         have hcol_eq : col ⟨s, hs_card⟩ = i := Finset.isUniformMono_iff.mp hSmono s hs_card hs_sub
         have hspec := (hcov ⟨s, hs_card⟩).choose_spec
         change (⟨s.map emb, mem_edges_complete.mpr (by rw [card_map, hs_card])⟩ :
             CompleteEdge k n) ∈ C (col ⟨s, hs_card⟩) at hspec
         rw [hcol_eq] at hspec
-        have hmap_eq : s.map emb = e.1.image φ := by
+        have hmap_eq : s.map emb = e.val.image φ := by
           ext y; simp [s, φ]
-        have hsub_eq : (⟨e.1.image φ, mem_edges_complete.mpr (by
-            rw [card_image_of_injective _ φ.injective, F.edge_card e.1 e.2])⟩ :
+        have hsub_eq : (⟨e.val.image φ, mem_edges_complete.mpr (by
+            rw [card_image_of_injective _ φ.injective, F.edge_card e.val e.property])⟩ :
             CompleteEdge k n) =
             ⟨s.map emb, mem_edges_complete.mpr (by rw [card_map, hs_card])⟩ :=
           Subtype.ext hmap_eq.symm
@@ -639,7 +642,7 @@ private lemma card_uncovered_ge_of_container_edges_le {k q v R' n : ℕ}
         rw [biUnion_copyEdges_eq hact n φ]
         intro x hx
         rcases mem_image.mp hx with ⟨u, _, rfl⟩
-        exact (ψ (α u).1).2
+        exact (ψ (α u).val).property
       exact mem_biUnion.mpr ⟨i, mem_univ i, mem_biUnion.mpr ⟨E, hE_mem,
         mem_filter.mpr ⟨hWR, hE_span⟩⟩⟩
     calc #Clean
@@ -784,7 +787,7 @@ private lemma tendsto_ramsey_bernoulli_reduced {k q v : ℕ} (hk : 2 ≤ k) (hq 
   have hε : 0 < ε := by positivity
   let δ : ℝ := 1 / (2 * (R'.choose k : ℝ))
   have hδ : 0 < δ := by positivity
-  obtain ⟨C₁, hC₁, hcont⟩ := bms_hypergraph_container.{0} (by omega : 1 ≤ #F.edges) hK hε
+  obtain ⟨C₁, hC₁, hcont⟩ := hypergraph_container.{0} (by omega : 1 ≤ #F.edges) hK hε
   let C : ℝ := max (2 * C₁) (16 * (q : ℝ) ^ 2 * C₁ / δ ^ 2)
   have hC : 0 < C := lt_of_lt_of_le (by positivity) (le_max_left _ _)
   refine ⟨C, hC, fun p hp hp_ev ↦ ?_⟩
@@ -839,7 +842,7 @@ private lemma tendsto_ramsey_bernoulli_reduced {k q v : ℕ} (hk : 2 ≤ k) (hq 
         linarith
       have hpn_pos : 0 < p n := lt_of_lt_of_le (by positivity) hpn
       have hbdd := codegree_copyHypergraph_bound hact hkv hvn hm_pos hm_ge
-      obtain ⟨f, g, hfg⟩ := hcont ℋ hτ0 hτ1 hbdd
+      obtain ⟨f, g, hfg⟩ := hcont ℋ hτ0 hτ1 (isCodegreeBounded_iff.mpr hbdd)
       let N : ℕ := n.choose k
       have hcard_E : Fintype.card (CompleteEdge k n) = N := by
         rw [Fintype.card_coe, card_edges_complete, Fintype.card_fin]
@@ -872,7 +875,7 @@ private lemma tendsto_ramsey_bernoulli_reduced {k q v : ℕ} (hk : 2 ≤ k) (hq 
           exact ⟨χ, hχ⟩
         obtain ⟨χ, hχ⟩ := hnotG'
         let I : Fin q → Finset (CompleteEdge k n) := fun i ↦
-          (univ : Finset (CompleteEdge k n)).filter fun e ↦ e.1 ∈ G ∧ χ e.1 = i
+          (univ : Finset (CompleteEdge k n)).filter fun e ↦ e.val ∈ G ∧ χ e.val = i
         have hI_indep : ∀ i : Fin q, ℋ.IsWeakIndep (I i) := fun i ↦ by
           rw [isWeakIndep_copyHypergraph_iff]
           rintro ⟨f₀, hf₀inj, hf₀⟩
@@ -903,9 +906,9 @@ private lemma tendsto_ramsey_bernoulli_reduced {k q v : ℕ} (hk : 2 ≤ k) (hq 
           exact (mem_filter.mp ((hS_spec i).1 hxi)).2.1
         · refine disjoint_left.mpr fun e heU heG ↦ ?_
           rcases mem_map.mp heU with ⟨x, hx, rfl⟩
-          have hxI : x ∈ I (χ x.1) := mem_filter.mpr ⟨mem_univ x, heG, rfl⟩
+          have hxI : x ∈ I (χ x.val) := mem_filter.mpr ⟨mem_univ x, heG, rfl⟩
           have hxg : x ∈ univ.biUnion fun i ↦ g (S i) :=
-            mem_biUnion.mpr ⟨χ x.1, mem_univ _, (hS_spec (χ x.1)).2.2.1 hxI⟩
+            mem_biUnion.mpr ⟨χ x.val, mem_univ _, (hS_spec (χ x.val)).2.2.1 hxI⟩
           exact (mem_sdiff.mp hx).2 hxg
       have hunion : ∑ G ∈ ground.powerset with ¬ Good G, Finset.bernoulliWeight (p n) ground G ≤
           ∑ S ∈ Valid, ∑ G ∈ ground.powerset with B S ⊆ G ∧ Disjoint (U S) G,
@@ -952,9 +955,9 @@ private lemma tendsto_ramsey_bernoulli_reduced {k q v : ℕ} (hk : 2 ≤ k) (hq 
           (∏ i : Fin q, (p n) ^ #(S i)) * Real.exp (-δ * p n * (N : ℝ)) := fun S hSV ↦ by
         rcases mem_filter.mp hSV with ⟨_, hpair, hSg, hsmallS⟩
         have hBsub : B S ⊆ ground := fun e he ↦ by
-          rcases mem_map.mp he with ⟨x, _, rfl⟩; exact x.2
+          rcases mem_map.mp he with ⟨x, _, rfl⟩; exact x.property
         have hUsub : U S ⊆ ground := fun e he ↦ by
-          rcases mem_map.mp he with ⟨x, _, rfl⟩; exact x.2
+          rcases mem_map.mp he with ⟨x, _, rfl⟩; exact x.property
         have hBU : Disjoint (B S) (U S) := by
           refine disjoint_left.mpr fun e heB heU ↦ ?_
           rcases mem_map.mp heB with ⟨x, hxB, rfl⟩
@@ -977,7 +980,7 @@ private lemma tendsto_ramsey_bernoulli_reduced {k q v : ℕ} (hk : 2 ≤ k) (hq 
               ≤ (Real.exp (-p n)) ^ #(U S) :=
                 pow_le_pow_left₀ (sub_nonneg.mpr (hp n).2)
                   (by linarith [Real.add_one_le_exp (-p n)]) _
-            _ = Real.exp ((#(U S) : ℝ) * (-p n)) := (Real.exp_nat_mul (-p n) _).symm
+            _ = Real.exp ((#(U S) : ℝ) * (-p n)) := (Real.exp_natCast_mul _ (-p n)).symm
             _ ≤ Real.exp (-δ * p n * (N : ℝ)) := by
                 refine Real.exp_le_exp.mpr ?_
                 have hmul := mul_le_mul_of_nonneg_right hU_ge hpn_pos.le
@@ -1015,7 +1018,7 @@ private lemma tendsto_ramsey_bernoulli_reduced {k q v : ℕ} (hk : 2 ≤ k) (hq 
             ≤ (Real.exp (θ * (1 + Real.log (p n / θ)) * (N : ℝ))) ^ q :=
               pow_le_pow_left₀ (sum_nonneg fun _ _ ↦ pow_nonneg (hp n).1 _) hCand_le q
           _ = Real.exp ((q : ℝ) * (θ * (1 + Real.log (p n / θ)) * (N : ℝ))) :=
-              (Real.exp_nat_mul _ q).symm
+              (Real.exp_natCast_mul q _).symm
           _ = Real.exp ((q : ℝ) * θ * (1 + Real.log (p n / θ)) * (N : ℝ)) := by ring_nf
       have hlog_dom : (q : ℝ) * θ * (1 + Real.log (p n / θ)) ≤ (δ / 2) * p n := by
         let x : ℝ := θ / p n
@@ -1202,10 +1205,10 @@ theorem tendsto_ramsey_bernoulli_of_density.{u} {k : ℕ} (hk : 2 ≤ k) {q : �
       (card_le_card (hpair_biU ▸ biUnion_subset_biUnion_of_subset_left id hpair_sub))
   let φ : ↥U_act ≃ Fin v := Fintype.equivFinOfCardEq (Fintype.card_coe U_act)
   let liftEdge : Finset U → Finset (Fin v) := fun e ↦
-    (U_act.attach.filter fun x ↦ x.1 ∈ e).image φ
+    (U_act.attach.filter fun x ↦ x.val ∈ e).image φ
   have hcard_lift : ∀ e ∈ F.edges, #(liftEdge e) = k := fun e he ↦ by
     have he_sub : e ⊆ U_act := fun x hx ↦ mem_biUnion.mpr ⟨e, he, hx⟩
-    have hmap : (U_act.attach.filter fun x ↦ x.1 ∈ e).map (Function.Embedding.subtype _) = e := by
+    have hmap : (U_act.attach.filter fun x ↦ x.val ∈ e).map (Function.Embedding.subtype _) = e := by
       ext x
       simp only [mem_map, mem_filter, mem_attach, true_and, Function.Embedding.coe_subtype,
         Subtype.exists, exists_and_right, exists_eq_right]
@@ -1220,14 +1223,14 @@ theorem tendsto_ramsey_bernoulli_of_density.{u} {k : ℕ} (hk : 2 ≤ k) {q : �
       have hmem : φ ⟨x, hxU⟩ ∈ liftEdge e₂' :=
         hEq ▸ mem_image.mpr ⟨⟨x, hxU⟩, mem_filter.mpr ⟨mem_attach _ _, hx⟩, rfl⟩
       rcases mem_image.mp hmem with ⟨y, hy, hyEq⟩
-      have hy1 : y.1 = x := congrArg Subtype.val (φ.injective hyEq)
+      have hy1 : y.val = x := congrArg Subtype.val (φ.injective hyEq)
       exact hy1 ▸ (mem_filter.mp hy).2
     · intro hx
       have hxU : x ∈ U_act := mem_biUnion.mpr ⟨e₂', he₂', hx⟩
       have hmem : φ ⟨x, hxU⟩ ∈ liftEdge e₁' :=
         hEq.symm ▸ mem_image.mpr ⟨⟨x, hxU⟩, mem_filter.mpr ⟨mem_attach _ _, hx⟩, rfl⟩
       rcases mem_image.mp hmem with ⟨y, hy, hyEq⟩
-      have hy1 : y.1 = x := congrArg Subtype.val (φ.injective hyEq)
+      have hy1 : y.val = x := congrArg Subtype.val (φ.injective hyEq)
       exact hy1 ▸ (mem_filter.mp hy).2
   let F₀ : UniformHypergraph k (Fin v) :=
     ⟨F.edges.image liftEdge, fun e₀ he₀ ↦ by
@@ -1236,7 +1239,7 @@ theorem tendsto_ramsey_bernoulli_of_density.{u} {k : ℕ} (hk : 2 ≤ k) {q : �
   have hact₀ : F₀.edges.biUnion id = univ := by
     ext j
     simp only [F₀, mem_biUnion, mem_image, id_eq, mem_univ, iff_true]
-    have hmem : (φ.symm j).1 ∈ U_act := (φ.symm j).2
+    have hmem : (φ.symm j).val ∈ U_act := (φ.symm j).property
     rcases mem_biUnion.mp hmem with ⟨e, he, hje⟩
     refine ⟨liftEdge e, ⟨e, he, rfl⟩,
       mem_image.mpr ⟨φ.symm j, mem_filter.mpr ⟨mem_attach _ _, hje⟩, φ.apply_symm_apply j⟩⟩
@@ -1259,7 +1262,8 @@ theorem tendsto_ramsey_bernoulli_of_density.{u} {k : ℕ} (hk : 2 ≤ k) {q : �
     have hcard_E : #E' = #E₀ := by
       rw [← hE'img, card_image_of_injOn (hlift_inj.mono hE'sub)]
     have hbiU_card : #(E₀.biUnion id) = #(E'.biUnion id) := by
-      have hbiU_eq : E₀.biUnion id = (U_act.attach.filter fun x ↦ x.1 ∈ E'.biUnion id).image φ := by
+      have hbiU_eq : E₀.biUnion id =
+          (U_act.attach.filter fun x ↦ x.val ∈ E'.biUnion id).image φ := by
         ext j
         simp only [← hE'img, mem_biUnion, mem_image, id_eq, mem_filter, mem_attach, true_and]
         constructor
@@ -1270,7 +1274,7 @@ theorem tendsto_ramsey_bernoulli_of_density.{u} {k : ℕ} (hk : 2 ≤ k) {q : �
           exact ⟨liftEdge e, ⟨e, heE', rfl⟩,
             mem_image.mpr ⟨x, mem_filter.mpr ⟨mem_attach _ _, hxe⟩, rfl⟩⟩
       have hE'biU_sub : E'.biUnion id ⊆ U_act := biUnion_subset_biUnion_of_subset_left id hE'sub
-      have hmap : (U_act.attach.filter fun x ↦ x.1 ∈ E'.biUnion id).map
+      have hmap : (U_act.attach.filter fun x ↦ x.val ∈ E'.biUnion id).map
           (Function.Embedding.subtype _) = E'.biUnion id := by
         ext x
         simp only [mem_map, mem_filter, mem_attach, true_and, Function.Embedding.coe_subtype,
@@ -1313,17 +1317,17 @@ theorem tendsto_ramsey_bernoulli_of_density.{u} {k : ℕ} (hk : 2 ≤ k) {q : �
           rcases mem_map.mp hm with ⟨u', hu', hEq⟩
           exact hu (eU.injective hEq ▸ hu')⟩
       let f : U → Fin n := fun u ↦
-        if hu : u ∈ U_act then f₀ (φ ⟨u, hu⟩) else (ψ ⟨eU u, hnotA u hu⟩).1
+        if hu : u ∈ U_act then f₀ (φ ⟨u, hu⟩) else (ψ ⟨eU u, hnotA u hu⟩).val
       have hfinj : Function.Injective f := fun u₁ u₂ hEq ↦ by
         dsimp only [f] at hEq
         by_cases h1 : u₁ ∈ U_act <;> by_cases h2 : u₂ ∈ U_act
         · rw [dite_eq_left_of_eq_true (eq_true h1), dite_eq_left_of_eq_true (eq_true h2)] at hEq
           exact congrArg Subtype.val (φ.injective (hf₀inj hEq))
         · rw [dite_eq_left_of_eq_true (eq_true h1), dite_eq_right_of_eq_false (eq_false h2)] at hEq
-          have hmem : f₀ (φ ⟨u₁, h1⟩) ∈ RestN := hEq ▸ (ψ ⟨eU u₂, hnotA u₂ h2⟩).2
+          have hmem : f₀ (φ ⟨u₁, h1⟩) ∈ RestN := hEq ▸ (ψ ⟨eU u₂, hnotA u₂ h2⟩).property
           exact absurd (mem_image.mpr ⟨φ ⟨u₁, h1⟩, mem_univ _, rfl⟩) (mem_sdiff.mp hmem).2
         · rw [dite_eq_right_of_eq_false (eq_false h1), dite_eq_left_of_eq_true (eq_true h2)] at hEq
-          have hmem : f₀ (φ ⟨u₂, h2⟩) ∈ RestN := hEq.symm ▸ (ψ ⟨eU u₁, hnotA u₁ h1⟩).2
+          have hmem : f₀ (φ ⟨u₂, h2⟩) ∈ RestN := hEq.symm ▸ (ψ ⟨eU u₁, hnotA u₁ h1⟩).property
           exact absurd (mem_image.mpr ⟨φ ⟨u₂, h2⟩, mem_univ _, rfl⟩) (mem_sdiff.mp hmem).2
         · rw [dite_eq_right_of_eq_false (eq_false h1),
             dite_eq_right_of_eq_false (eq_false h2)] at hEq
@@ -1338,12 +1342,12 @@ theorem tendsto_ramsey_bernoulli_of_density.{u} {k : ℕ} (hk : 2 ≤ k) {q : �
           refine ⟨φ ⟨u, hu⟩, ⟨⟨u, hu⟩, hue, rfl⟩, ?_⟩
           dsimp only [f]; rw [dite_eq_left_of_eq_true (eq_true hu)]
         · rintro ⟨_, ⟨x, hxe, rfl⟩, rfl⟩
-          refine ⟨x.1, hxe, ?_⟩
-          dsimp only [f]; rw [dite_eq_left_of_eq_true (eq_true x.2)]
+          refine ⟨x.val, hxe, ?_⟩
+          dsimp only [f]; rw [dite_eq_left_of_eq_true (eq_true x.property)]
       rw [himg]
       exact hf₀ (liftEdge e) (mem_image.mpr ⟨e, he, rfl⟩)
     · rintro ⟨f, hfinj, hf⟩
-      let f₀ : Fin v → Fin n := fun j ↦ f (φ.symm j).1
+      let f₀ : Fin v → Fin n := fun j ↦ f (φ.symm j).val
       have hf₀inj : Function.Injective f₀ :=
         hfinj.comp (Subtype.val_injective.comp φ.symm.injective)
       refine ⟨f₀, hf₀inj, fun e₀ he₀ ↦ ?_⟩
@@ -1353,7 +1357,7 @@ theorem tendsto_ramsey_bernoulli_of_density.{u} {k : ℕ} (hk : 2 ≤ k) {q : �
         simp only [liftEdge, f₀, mem_image, mem_filter, mem_attach, true_and]
         constructor
         · rintro ⟨_, ⟨x, hxe, rfl⟩, rfl⟩
-          exact ⟨x.1, hxe, by simp⟩
+          exact ⟨x.val, hxe, by simp⟩
         · rintro ⟨u, hue, rfl⟩
           have hu : u ∈ U_act := mem_biUnion.mpr ⟨e, he, hue⟩
           exact ⟨φ ⟨u, hu⟩, ⟨⟨u, hu⟩, hue, rfl⟩, by simp⟩

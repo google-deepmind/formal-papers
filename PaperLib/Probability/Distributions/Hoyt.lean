@@ -3,6 +3,7 @@ module
 public import TauCeti.Probability.Distributions.FoldedNormal.Basic
 
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
@@ -45,6 +46,12 @@ law `hoytMeasure φ` whenever `cos²(2φ) = (S 0 0 - S 1 1)² + 4 * S 0 1²`.
 * `ProbabilityTheory.exists_hoytMeasure_hasPDF_witness`,
   `ProbabilityTheory.hoytMeasure_pi_div_four_ne_hoytMeasure_zero`: non-vacuity and sharpness
   witnesses separating the Rayleigh (`φ = π / 4`) and half-normal (`φ = 0`) cases.
+
+## References
+
+* Manuela Girotti, Tamara Grava, Robert Jenkins, Guido Mazzuca, Ken McLaughlin, et al., *Soliton
+  Synchronization with Randomness: Rogue Waves and Universality*, arXiv:2507.01253 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -279,7 +286,7 @@ private lemma circleIntegral_exp_cos_two_mul (κ : ℝ) :
     have h2 : (-2 * π) + (2 : ℤ) • (2 * π) = 2 * π := by
       simp [zsmul_eq_mul]
       ring
-    have hz := hg_per.intervalIntegral_add_zsmul_eq 2 (-2 * π) hg_int
+    have hz := Function.Periodic.intervalIntegral_add_zsmul_eq hg_per 2 (-2 * π) hg_int
     rw [h2, show (2 : ℤ) • ∫ u in (-2 * π)..(-2 * π + 2 * π), g u =
       2 * ∫ u in (-2 * π)..(-2 * π + 2 * π), g u by simp [zsmul_eq_mul]] at hz
     have hshift : ∫ u in (-2 * π)..(-2 * π + 2 * π), g u = ∫ u in (-π)..(-π + 2 * π), g u :=
@@ -488,8 +495,9 @@ theorem hoytMeasure_eq_withDensity {φ : ℝ} (hφ : Real.sin (2 * φ) ≠ 0) :
 /-- For `Real.sin (2 * φ) ≠ 0`, the identity map on `(ℝ, hoytMeasure φ)` has a Lebesgue density. -/
 theorem hasPDF_hoytMeasure {φ : ℝ} (hφ : Real.sin (2 * φ) ≠ 0) :
     HasPDF (id : ℝ → ℝ) (hoytMeasure φ) volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity (measurable_hoytPDF φ).aemeasurable
-    (by rw [← hoytMeasure_eq_withDensity hφ]; exact HasLaw.id)
+  (by rw [← hoytMeasure_eq_withDensity hφ]; exact HasLaw.id :
+    HasLaw (id : ℝ → ℝ) (volume.withDensity (hoytPDF φ)) (hoytMeasure φ)).hasPDF
+    (measurable_hoytPDF φ).aemeasurable
 
 /-- Any random variable with law `hoytMeasure φ` (`Real.sin (2 * φ) ≠ 0`) admits a Lebesgue
 density. -/
@@ -497,7 +505,7 @@ theorem HasLaw.hasPDF_hoytMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure
     {φ : ℝ} (hφ : Real.sin (2 * φ) ≠ 0) (hX : HasLaw X (hoytMeasure φ) P) :
     HasPDF X P volume := by
   rw [hoytMeasure_eq_withDensity hφ] at hX
-  exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity (measurable_hoytPDF φ).aemeasurable hX
+  exact hX.hasPDF (measurable_hoytPDF φ).aemeasurable
 
 /-- The canonical Lebesgue density of any random variable with law `hoytMeasure φ`
 (`Real.sin (2 * φ) ≠ 0`) agrees almost everywhere with `hoytPDF φ`. -/
@@ -505,7 +513,7 @@ theorem pdf_eq_hoytPDF_of_hasLaw {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
     {φ : ℝ} (hφ : Real.sin (2 * φ) ≠ 0) (hX : HasLaw X (hoytMeasure φ) P) :
     pdf X P volume =ᵐ[volume] hoytPDF φ := by
   rw [hoytMeasure_eq_withDensity hφ] at hX
-  exact TauCeti.Probability.pdf_eq_of_hasLaw_withDensity (measurable_hoytPDF φ).aemeasurable hX
+  exact hX.pdf_eq (measurable_hoytPDF φ).aemeasurable
 
 end HoytMeasure
 
@@ -613,7 +621,7 @@ theorem map_norm_multivariateGaussian_diagonal_cos_sin (φ : ℝ) :
     rw [← Real.sqrt_sq (norm_nonneg _), EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
     congr 1
     have hmul : (L.toEuclideanLin (WithLp.toLp 2 x)).ofLp = L.mulVec x := by
-      simpa only [Matrix.toLin'_apply] using
+      simpa only [Matrix.mulVecLin_apply] using
         Matrix.ofLp_toLpLin (p := 2) (q := 2) L (WithLp.toLp 2 x)
     simp only [hmul, L, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.diagonal_apply,
       Fin.isValue, Fin.reduceEq, ↓reduceIte, add_zero, zero_mul, zero_add,
@@ -706,7 +714,7 @@ theorem map_norm_multivariateGaussian_eq_hoytMeasure {S : Matrix (Fin 2) (Fin 2)
       Fin.sum_univ_two, Fin.sum_univ_two]
     congr 1
     have hmul : (R.toEuclideanLin z).ofLp = R.mulVec z.ofLp := by
-      simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) R z
+      simpa only [Matrix.mulVecLin_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) R z
     simp only [hmul, Matrix.mulVec, dotProduct, Fin.sum_univ_two, R, Matrix.of_apply]
     linear_combination (z 0 ^ 2 + z 1 ^ 2) * huv
   have hcos2 : Real.cos φ ^ 2 = 1 / 2 + Real.cos (2 * φ) / 2 := Real.cos_sq φ

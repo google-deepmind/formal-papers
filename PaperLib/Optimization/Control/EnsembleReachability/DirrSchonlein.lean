@@ -10,11 +10,12 @@ public import PaperLib.Optimization.Control.EnsembleReachability.UniformEquivale
 public import PaperLib.Topology.Path.PlanarArc
 
 import PaperLib.Analysis.Complex.SimpleRootPaths
-import PaperLib.Optimization.Control.Controllability.Ackermann
 import PaperLib.Optimization.Control.Controllability.Hautus
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Topology.Algebra.Polynomial.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Dirr–Schönlein Spectral Mergelyan Sufficiency for Uniform Ensemble Reachability
@@ -82,6 +83,8 @@ sharpness witnesses. All results are proved unconditionally under standard Lean 
   Mathematical Society, Providence, RI, 2009, DOI `10.1090/surv/136`.
 - J. Zabczyk, *Mathematical Control Theory*, Birkhäuser Boston, 2020,
   DOI `10.1007/978-0-8176-4733-9`.
+* Michael Schönlein, *Feedback equivalence and uniform ensemble reachability*, arXiv:2106.00658
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -211,9 +214,11 @@ def blockDiagAlgHom (j : Fin m) :
     · intro j' _ hjj'
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       rcases lt_or_gt_of_ne hjj' with hjlt | hjgt
-      · rw [X.2 (by dsimp only; rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]; exact hjlt),
+      · rw [X.property
+            (by dsimp only; rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]; exact hjlt),
           zero_mul]
-      · rw [Y.2 (by dsimp only; rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]; exact hjgt),
+      · rw [Y.property
+            (by dsimp only; rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]; exact hjgt),
           mul_zero]
     · intro hmem
       exact (hmem (Finset.mem_univ j)).elim
@@ -245,7 +250,7 @@ theorem blockTriangular_aeval {M : Matrix (Fin n) (Fin n) R}
   let b : Fin n → Fin m := fun c ↦ ((blockFinEquiv h hsum).symm c).1
   let Msub : blockTriangularSubalgebra R R b := ⟨M, hM⟩
   (Polynomial.aeval_algHom_apply (blockTriangularSubalgebra R R b).val Msub q) ▸
-    (Polynomial.aeval Msub q).2
+    (Polynomial.aeval Msub q).property
 
 /-- The `(j, j)`-th block of `Polynomial.aeval M q` equals `Polynomial.aeval (C_j) q`. -/
 theorem aeval_blockDiagAlgHom {M : Matrix (Fin n) (Fin n) R}
@@ -288,11 +293,11 @@ variable {m n : ℕ} (h : Fin m → ℕ) (hsum : ∑ j, h j = n)
 
 private def squareBlockEquiv (j : Fin m) :
     {c : Fin n // ((blockFinEquiv h hsum).symm c).1 = j} ≃ Fin (h j) where
-  toFun c := ((blockFinEquiv h hsum).symm c.1).2.cast (congrArg h c.2)
+  toFun c := ((blockFinEquiv h hsum).symm c.val).2.cast (congrArg h c.property)
   invFun l := ⟨blockFinEquiv h hsum ⟨j, l⟩, by simp only [Equiv.symm_apply_apply]⟩
   left_inv c := Subtype.ext <| (blockFinEquiv h hsum).symm.injective <| by
     rw [Equiv.symm_apply_apply]
-    exact Sigma.ext c.2.symm (Fin.heq_ext_iff (congrArg h c.2.symm) |>.mpr rfl)
+    exact Sigma.ext c.property.symm (Fin.heq_ext_iff (congrArg h c.property.symm) |>.mpr rfl)
   right_inv l := by
     apply Fin.ext; dsimp only; rw [Fin.val_cast]
     exact congrArg (fun p : Σ i, Fin (h i) ↦ (p.2 : ℕ))
@@ -305,7 +310,7 @@ theorem charpoly_eq_prod_blockDiagAlgHom {R : Type*} [CommRing R] {M : Matrix (F
     M.charpoly = ∏ j : Fin m, (blockDiagAlgHom h hsum j ⟨M, hM⟩).charpoly := by
   classical
   let b : Fin n → Fin m := fun c ↦ ((blockFinEquiv h hsum).symm c).1
-  rw [hM.charpoly]
+  rw [hM.charpoly_eq]
   have hblk : ∀ j : Fin m, (M.toSquareBlock b j).charpoly =
       (blockDiagAlgHom h hsum j ⟨M, hM⟩).charpoly := fun j ↦ by
     have hre : (M.toSquareBlock b j).reindex (squareBlockEquiv h hsum j)
@@ -371,18 +376,26 @@ private lemma continuous_aeval_lagrange_basis {P : Type*} [TopologicalSpace P] {
       Polynomial.C (∏ j ∈ Finset.univ.erase r, (μ r θ - μ j θ)⁻¹) *
         ∏ j ∈ Finset.univ.erase r, (Polynomial.X - Polynomial.C (μ j θ)) := fun θ ↦ by
     simp only [B, Lagrange.basis, Lagrange.basisDivisor, Finset.prod_mul_distrib, map_prod]
-  refine continuous_aeval_of_continuous (d := d) hC (fun θ ↦ ?_) (fun k _ ↦ ?_)
-  · rw [Lagrange.natDegree_basis (hμ_pinj θ).injOn (Finset.mem_univ r), Finset.card_univ,
+  have heq : (fun θ : P ↦ Polynomial.aeval (C θ) (B θ)) =
+      fun θ ↦ ∑ k ∈ Finset.range (d + 1), (B θ).coeff k • C θ ^ k := funext fun θ ↦ by
+    refine Polynomial.aeval_eq_sum_range' ?_ (C θ)
+    rw [Lagrange.natDegree_basis (hμ_pinj θ).injOn (Finset.mem_univ r), Finset.card_univ,
       Fintype.card_fin]
-    exact Nat.sub_le d 1
-  · rw [show (fun θ : P ↦ (B θ).coeff k) = fun θ : P ↦
+    exact Nat.lt_succ_of_le (Nat.sub_le d 1)
+  change Continuous fun θ : P ↦ Polynomial.aeval (C θ) (B θ)
+  rw [heq]
+  refine continuous_finsetSum _ fun k _ ↦ ?_
+  have hcoeff : Continuous fun θ : P ↦ (B θ).coeff k := by
+    rw [show (fun θ : P ↦ (B θ).coeff k) = fun θ : P ↦
         (∏ j ∈ Finset.univ.erase r, (μ r θ - μ j θ)⁻¹) *
           (∏ j ∈ Finset.univ.erase r, (Polynomial.X - Polynomial.C (μ j θ))).coeff k from
       funext fun θ ↦ by rw [hB_eq θ, Polynomial.coeff_C_mul]]
     refine Continuous.mul (continuous_finsetProd _ fun j hj ↦ ?_)
-      (continuous_coeff_prod_X_sub_C _ (fun j _ ↦ (μ j).continuous) k)
+      ((TauCeti.Polynomial.continuous_coeff_prod_X_sub_C (Finset.univ.erase r) k).comp
+        (continuous_pi fun j ↦ (μ j).continuous))
     exact ((μ r).continuous.sub (μ j).continuous).inv₀ fun θ ↦
       sub_ne_zero.mpr fun h ↦ (Finset.mem_erase.mp hj).1.symm (hμ_pinj θ h)
+  exact hcoeff.smul (hC.pow k)
 
 private lemma exists_continuousOn_disjoint_range_extension {P : Type*} [TopologicalSpace P]
     [CompactSpace P] {d : ℕ} (μ : Fin d → C(P, ℂ)) (φ : Fin d → C(P, ℂ))
@@ -432,7 +445,7 @@ private lemma exists_continuousOn_disjoint_range_extension {P : Type*} [Topologi
     have hxval : (x : ℂ) = μ r₀ ((eK r₀).symm x) := by
       have h1 : (eK r₀ ((eK r₀).symm x) : ℂ) = μ r₀ ((eK r₀).symm x) := rfl
       rw [← h1, (eK r₀).apply_symm_apply x]
-    change Φ x.1 = φ r₀ ((eK r₀).symm x)
+    change Φ x.val = φ r₀ ((eK r₀).symm x)
     rw [hxval, hΦ_eval r₀ ((eK r₀).symm x)]
   rw [hsub]
   exact (φ r₀).continuous.comp (eK r₀).symm.continuous
@@ -499,10 +512,10 @@ theorem exists_poly_norm_aeval_mulVec_single_sub_lt {P : Type*} [TopologicalSpac
     rw [map_sum, Matrix.sum_mulVec]
     have hterm : ∀ k : Fin d,
         Polynomial.aeval (C θ) (Polynomial.C (g θ k) * Polynomial.X ^ (k : ℕ)) *ᵥ e₀ =
-          g θ k • Pi.single ⟨k.1, k.isLt⟩ 1 := fun k ↦ by
+          g θ k • Pi.single ⟨k.val, k.isLt⟩ 1 := fun k ↦ by
       simp only [map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X,
         Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
-      rw [smul_mulVec, hcyc θ k.1 k.isLt]
+      rw [smul_mulVec, hcyc θ k.val k.isLt]
     simp_rw [hterm]
     ext i
     simp [Pi.single_apply]
@@ -623,7 +636,7 @@ theorem isPolynomialEnsembleReachable_of_isHermiteConstant_of_separable :
       (continuous_pi fun i ↦ (continuous_apply (e.symm c).1).comp ((continuous_apply i).comp hB)))
   have hV_det : ∀ θ : P, (V θ).det ≠ 0 := fun θ ↦
     (hermite_fixedFrame_properties (A θ) (B θ) h (hherm θ θ₀) hsum).1.ne_zero
-  have hVinv_cont : Continuous fun θ : P ↦ (V θ)⁻¹ := continuous_inv_of_det_ne_zero hV_cont hV_det
+  have hVinv_cont : Continuous fun θ : P ↦ (V θ)⁻¹ := Continuous.matrix_inv hV_cont hV_det
   have hVinv_det : ∀ θ : P, ((V θ)⁻¹).det ≠ 0 := fun θ ↦ by
     rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv]
     exact inv_ne_zero (hV_det θ)
@@ -836,7 +849,7 @@ theorem dirrSchonlein_of_Icc {a b : ℝ} (hab : a ≤ b) {n m : ℕ}
   · exact dirrSchonlein_of_homeomorph_unitInterval (iccHomeoI a b hlt).symm
       hA hB hctrl hdisj hsep hherm
   · have : Subsingleton (Set.Icc a a) :=
-      ⟨fun x y ↦ Subtype.ext (by linarith [x.2.1, x.2.2, y.2.1, y.2.2])⟩
+      ⟨fun x y ↦ Subtype.ext (by linarith [x.property.1, x.property.2, y.property.1, y.property.2])⟩
     have : CompactSpace (Set.Icc a a) := isCompact_iff_compactSpace.mp isCompact_Icc
     exact uer_four_of_poly hA hB (isPolynomialEnsembleReachable_of_subsingleton hctrl)
 
@@ -930,6 +943,27 @@ private def upperShear2 {K : Type*} [CommRing K] (z : K) : Matrix (Fin 2) (Fin 2
   Matrix.of fun i j ↦
     if i = 0 ∧ j = 0 then z else if i = 0 ∧ j = 1 then 1 else if i = 1 ∧ j = 1 then z + 2 else 0
 
+private lemma isControllable_fin_two_of_apply_zero_one {K : Type*} [Field K]
+    (M : Matrix (Fin 2) (Fin 2) K) (h01 : M 0 1 = 1) :
+    IsControllable M (replicateCol (Fin 1) (Pi.single 1 1)) := by
+  let B : Matrix (Fin 2) (Fin 1) K := replicateCol (Fin 1) (Pi.single 1 1)
+  rw [isControllable_iff, Submodule.eq_top_iff']
+  intro x
+  have hB0 : M ^ 0 *ᵥ (B *ᵥ ![1]) ∈ reachableSubmodule M B := by
+    rw [mulVec_mulVec]; exact pow_mul_mulVec_mem_reachableSubmodule M B 0 ![1]
+  have hB1 : M ^ 1 *ᵥ (B *ᵥ ![1]) ∈ reachableSubmodule M B := by
+    rw [mulVec_mulVec]; exact pow_mul_mulVec_mem_reachableSubmodule M B 1 ![1]
+  have hv0 : M ^ 0 *ᵥ (B *ᵥ ![1]) = ![0, 1] := by
+    ext i; fin_cases i <;> simp [B, Matrix.mulVec, dotProduct]
+  have hv1 : M ^ 1 *ᵥ (B *ᵥ ![1]) = ![1, M 1 1] := by
+    ext i; fin_cases i <;> simp [B, Matrix.mulVec, dotProduct, Fin.sum_univ_two, h01]
+  rw [hv0] at hB0
+  rw [hv1] at hB1
+  have hx : x = x 0 • ![1, M 1 1] + (x 1 - x 0 * M 1 1) • ![0, 1] := by
+    ext i; fin_cases i <;> simp
+  rw [hx]
+  exact Submodule.add_mem _ (Submodule.smul_mem _ _ hB1) (Submodule.smul_mem _ _ hB0)
+
 private lemma upperShear2_props {K : Type*} [Field K] [CharZero K] (z : K) :
     (¬ ∃ d : Fin 2 → K, upperShear2 z = Matrix.diagonal d) ∧
       IsControllable (upperShear2 z) (replicateCol (Fin 1) (Pi.single 1 1)) ∧
@@ -947,9 +981,7 @@ private lemma upperShear2_props {K : Type*} [Field K] [CharZero K] (z : K) :
     simp only [upperShear2, Matrix.of_apply,
       Matrix.diagonal_apply_ne d (by decide : (0 : Fin 2) ≠ 1)] at h01
     norm_num at h01
-  · rw [← det_singleInputReachabilityMatrix_ne_zero_iff_isControllable, Matrix.det_fin_two]
-    simp [singleInputReachabilityMatrix_apply, upperShear2, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_two]
+  · exact isControllable_fin_two_of_apply_zero_one (upperShear2 z) (by simp [upperShear2])
   · rw [hchar]
     refine Polynomial.separable_X_sub_C.mul Polynomial.separable_X_sub_C
       (Polynomial.isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr fun h ↦ ?_).isUnit)
@@ -1011,21 +1043,21 @@ theorem dirrSchonlein_real_fin_two_witness :
   have hBeq : ∀ t : P, B t = replicateCol (Fin 1) (Pi.single 1 1) := fun _ ↦ by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [B, singleInputFinTwo_apply]
-  have hA : Continuous A := hAeq ▸ continuous_upperShear2 continuous_subtype_val
+  have hA : Continuous A := hAeq ▸ continuous_upperShear2 continuous_subtypeVal
   have hctrl : ∀ t : P, IsControllable (A t) (B t) := fun t ↦
     hAeq ▸ hBeq t ▸ (upperShear2_props (t : ℝ)).2.1
   have hsep : ∀ t : P, (A t).charpoly.Separable := fun t ↦ (upperShear2_props (t : ℝ)).2.2.2
   have hdisj : ∀ t₁ t₂ : P, t₁ ≠ t₂ → Disjoint (spectrum ℂ ((A t₁).map (algebraMap ℝ ℂ)))
       (spectrum ℂ ((A t₂).map (algebraMap ℝ ℂ))) := fun t₁ t₂ hne ↦ by
-    have hsp : ∀ t : P, spectrum ℂ ((A t).map (algebraMap ℝ ℂ)) = {(t.1 : ℂ), (t.1 : ℂ) + 2} :=
+    have hsp : ∀ t : P, spectrum ℂ ((A t).map (algebraMap ℝ ℂ)) = {(t.val : ℂ), (t.val : ℂ) + 2} :=
       fun t ↦ by
         ext z
         rw [mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map, hAeq,
           (upperShear2_props (t : ℝ)).2.2.1]
         simp [Polynomial.IsRoot, sub_eq_zero, Complex.coe_algebraMap]
     rw [hsp t₁, hsp t₂]
-    exact upperShear2_disjoint_spectrum (Complex.ofReal_re (t₁ : ℝ) ▸ t₁.2)
-      (Complex.ofReal_re (t₂ : ℝ) ▸ t₂.2)
+    exact upperShear2_disjoint_spectrum (Complex.ofReal_re (t₁ : ℝ) ▸ t₁.property)
+      (Complex.ofReal_re (t₂ : ℝ) ▸ t₂.property)
       fun h ↦ hne (Subtype.ext (Complex.ofReal_injective h))
   have hherm := hermiteIndices_const_of_isControllable_fin_one hctrl
   obtain ⟨hpoly, hdisc, hcont, hcontAt⟩ :=
@@ -1053,7 +1085,7 @@ theorem dirrSchonlein_complex_Icc_witness :
       ∀ T : ℝ, 0 < T → IsContinuousUniformEnsembleReachableAt T A B := by
   intro K A B
   have hAeq : A = fun z : K ↦ upperShear2 (z : ℂ) := rfl
-  have hA : Continuous A := hAeq ▸ continuous_upperShear2 continuous_subtype_val
+  have hA : Continuous A := hAeq ▸ continuous_upperShear2 continuous_subtypeVal
   have hctrl : ∀ z : K, IsControllable (A z) (B z) := fun z ↦ (upperShear2_props (z : ℂ)).2.1
   have hsep : ∀ z : K, (A z).charpoly.Separable := fun z ↦ (upperShear2_props (z : ℂ)).2.2.2
   have hdisj : ∀ z₁ z₂ : K, z₁ ≠ z₂ → Disjoint (spectrum ℂ (A z₁)) (spectrum ℂ (A z₂)) :=
@@ -1063,8 +1095,8 @@ theorem dirrSchonlein_complex_Icc_witness :
         rw [mem_spectrum_iff_isRoot_charpoly, hAeq, (upperShear2_props (z : ℂ)).2.2.1]
         simp [Polynomial.IsRoot, sub_eq_zero]
       rw [hsp z₁, hsp z₂]
-      obtain ⟨t₁, ht₁, hz₁⟩ := z₁.2
-      obtain ⟨t₂, ht₂, hz₂⟩ := z₂.2
+      obtain ⟨t₁, ht₁, hz₁⟩ := z₁.property
+      obtain ⟨t₂, ht₂, hz₂⟩ := z₂.property
       exact upperShear2_disjoint_spectrum (hz₁ ▸ Complex.ofReal_re t₁ ▸ ht₁)
         (hz₂ ▸ Complex.ofReal_re t₂ ▸ ht₂) fun h ↦ hne (Subtype.ext h)
   have hherm := hermiteIndices_const_of_isControllable_fin_one hctrl
@@ -1092,23 +1124,23 @@ theorem dirrSchonlein_separable_sharpness_witness :
   intro P A B
   have hA : Continuous A := continuous_matrix fun i j ↦ by
     fin_cases i <;> fin_cases j <;> dsimp [A]
-    · exact continuous_subtype_val
+    · exact continuous_subtypeVal
     · exact continuous_const
     · exact continuous_const
-    · exact continuous_subtype_val
+    · exact continuous_subtypeVal
   have hctrl : ∀ t : P, IsControllable (A t) (B t) := fun t ↦ by
     have hBeq : B t = replicateCol (Fin 1) (Pi.single 1 1) := by
       ext i j
       fin_cases i <;> fin_cases j <;> simp [B, singleInputFinTwo_apply]
-    rw [hBeq, ← det_singleInputReachabilityMatrix_ne_zero_iff_isControllable, Matrix.det_fin_two]
-    simp [singleInputReachabilityMatrix_apply, A, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    rw [hBeq]
+    exact isControllable_fin_two_of_apply_zero_one (A t) (by simp [A])
   have hchar : ∀ t : P, (A t).charpoly = (Polynomial.X - Polynomial.C (t : ℝ)) ^ 2 := fun t ↦ by
     rw [Matrix.charpoly_of_isUpperTriangular (A t) fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;> simp_all [A]]
     simp [A, sq]
   have hdisj : ∀ t₁ t₂ : P, t₁ ≠ t₂ → Disjoint (spectrum ℂ ((A t₁).map (algebraMap ℝ ℂ)))
       (spectrum ℂ ((A t₂).map (algebraMap ℝ ℂ))) := fun t₁ t₂ hne ↦ by
-    have hsp : ∀ t : P, spectrum ℂ ((A t).map (algebraMap ℝ ℂ)) = {(t.1 : ℂ)} := fun t ↦ by
+    have hsp : ∀ t : P, spectrum ℂ ((A t).map (algebraMap ℝ ℂ)) = {(t.val : ℂ)} := fun t ↦ by
       ext z
       rw [mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map, hchar t]
       simp [Polynomial.IsRoot, sub_eq_zero, Complex.coe_algebraMap]
@@ -1124,8 +1156,8 @@ theorem dirrSchonlein_separable_sharpness_witness :
     rw [hchar t] at hsep
     exact Polynomial.not_isUnit_X_sub_C (t : ℝ) (hsep.squarefree _ (by rw [sq]))
   have hpoly_apply : ∀ (p : Fin 1 → ℝ[X]) (t : P), polyForcedResponse (A t) (B t) p =
-      ![(Polynomial.derivative (p 0)).eval t.1, (p 0).eval t.1] := fun p t ↦ by
-    have hA_mul : ∀ x y : ℝ, A t *ᵥ ![x, y] = ![t.1 * x + y, t.1 * y] := fun x y ↦ by
+      ![(Polynomial.derivative (p 0)).eval t.val, (p 0).eval t.val] := fun p t ↦ by
+    have hA_mul : ∀ x y : ℝ, A t *ᵥ ![x, y] = ![t.val * x + y, t.val * y] := fun x y ↦ by
       ext i
       fin_cases i <;> simp [A, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     rw [polyForcedResponse_fin_one]
@@ -1135,7 +1167,7 @@ theorem dirrSchonlein_separable_sharpness_witness :
       ext i
       fin_cases i <;> simp
     | monomial k c =>
-      have hpow : (A t) ^ k *ᵥ (B t).col 0 = ![(k : ℝ) * t.1 ^ (k - 1), t.1 ^ k] := by
+      have hpow : (A t) ^ k *ᵥ (B t).col 0 = ![(k : ℝ) * t.val ^ (k - 1), t.val ^ k] := by
         induction k with
         | zero =>
           ext i

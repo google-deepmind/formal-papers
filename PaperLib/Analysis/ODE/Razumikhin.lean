@@ -33,6 +33,11 @@ delayed differential inequalities on `[−τ, ∞)`.
 * Witnesses and sharpness counterexamples: `ODE.razumikhin_exp_decay_witness`,
   `Real.upperRightDini_pi_norm_fin2_witness`, `ODE.razumikhin_weak_p_sharpness_counterexample`,
   `ODE.razumikhin_const_strict_trigger_counterexample`.
+
+## References
+
+* Luisa Estrada, Sasha Glendinning, Andrew Nugent, *Speaking of Opinions: Comparing Approaches
+  to Modelling Opinion Manipulation*, arXiv:2601.07619 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

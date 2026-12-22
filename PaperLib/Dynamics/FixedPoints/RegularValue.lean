@@ -47,6 +47,11 @@ nonlinear 3-zero witnesses and boundary-sharpness counterexamples.
   `Dynamics.not_inward_and_sign_det_ne_id_closedBall_odd`,
   `Dynamics.not_inward_and_sign_det_ne_id_box_odd`, `Dynamics.ncard_zeros_eq_zero_add_three_box`:
   positive and negative witnesses.
+
+## References
+
+* Indika Rajapakse, Steve Smale, *Mathematics of the Genome*, arXiv:1510.00080 (2015) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -228,15 +233,15 @@ theorem finite_preimage_singleton_inter_of_regular {d : ℕ}
   have hS_eq : S = f ⁻¹' {y} ∩ closure U := preimage_singleton_inter_eq_inter_closure hU_open hy
   have hcl_comp : IsCompact (closure U) := hU_bdd.isCompact_closure
   have hCompactSpace : CompactSpace (closure U) := isCompact_iff_compactSpace.mp hcl_comp
-  let f_res : closure U → EuclideanSpace ℝ (Fin d) := fun z ↦ f z.1
-  have hf_res_cont : Continuous f_res := hf.comp_continuous continuous_subtype_val fun z ↦ z.2
+  let f_res : closure U → EuclideanSpace ℝ (Fin d) := fun z ↦ f z.val
+  have hf_res_cont : Continuous f_res := hf.comp_continuous continuous_subtypeVal fun z ↦ z.property
   have hpre_comp : IsCompact (f_res ⁻¹' {y}) := (isClosed_singleton.preimage hf_res_cont).isCompact
   have hS_comp : IsCompact S := by
     have himg : Subtype.val '' (f_res ⁻¹' {y}) = f ⁻¹' {y} ∩ closure U := by
       ext x; simp [f_res, and_comm]
     rw [hS_eq, ← himg]
-    exact hpre_comp.image continuous_subtype_val
-  have hiso : ∀ x : S, ∃ r > 0, ∀ z ∈ Metric.ball x.1 r, z ∈ S → z = x.1 := by
+    exact hpre_comp.image continuous_subtypeVal
+  have hiso : ∀ x : S, ∃ r > 0, ∀ z ∈ Metric.ball x.val r, z ∈ S → z = x.val := by
     rintro ⟨x, hx⟩
     obtain ⟨r₀, hr₀_pos, hr₀⟩ := exists_pos_forall_mem_Ioo_brouwerDegree_ball_eq_sign_det
       (hU_open.mem_nhds hx.2) (hf.mono subset_closure) hx.1 (hderiv x hx) (hdet x hx)
@@ -245,7 +250,7 @@ theorem finite_preimage_singleton_inter_of_regular {d : ℕ}
     exact (hr₀ (r₀ / 2) ⟨half_pos hr₀_pos, half_lt_self hr₀_pos⟩).2.1 z
       ⟨ball_subset_closedBall hz, hzx⟩ hzS.1
   choose η hη_pos hη_iso using hiso
-  obtain ⟨t, ht⟩ := hS_comp.elim_finite_subcover (fun x : S ↦ Metric.ball x.1 (η x))
+  obtain ⟨t, ht⟩ := hS_comp.elim_finite_subcover (fun x : S ↦ Metric.ball x.val (η x))
     (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hη_pos ⟨z, hz⟩)⟩)
   refine (t.image Subtype.val).finite_toSet.subset fun z hz ↦ ?_
   rcases mem_iUnion₂.mp (ht hz) with ⟨x, hxt, hzx⟩
@@ -885,10 +890,10 @@ theorem poincareHopf_cubic_three_zeros_box_fin_three :
       LinearMap.det (L x : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ)) ≠ 0 := by
     intro x hxX hfx
     have hdiag : (L x : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ)) =
-        Matrix.toLin' (Matrix.diagonal ![(1 - 3 * x 0 ^ 2), (-1 : ℝ), (-1 : ℝ)]) := by
+        (Matrix.diagonal ![(1 - 3 * x 0 ^ 2), (-1 : ℝ), (-1 : ℝ)]).mulVecLin := by
       ext j k; fin_cases j <;> fin_cases k <;>
-        simp [L, Pcoord, Matrix.toLin'_apply, Matrix.mulVec_diagonal]
-    rw [hdiag, LinearMap.det_toLin', Matrix.det_diagonal, Fin.prod_univ_three]
+        simp [L, Pcoord, Matrix.mulVec_diagonal]
+    rw [hdiag, Matrix.det_mulVecLin, Matrix.det_diagonal, Fin.prod_univ_three]
     have hx_mem : x ∈ ({zNeg, zZero, zPos} : Set (Fin 3 → ℝ)) := hzeros_eq ▸ ⟨hxX, hfx⟩
     rcases hx_mem with rfl | rfl | rfl <;> norm_num [zNeg, zZero, zPos]
   have hf_cont : Continuous f := by

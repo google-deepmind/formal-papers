@@ -24,6 +24,11 @@ bounds, consecutive vertex angle lower bounds, and non-adjacent segment separati
 - `Metric.symmBiLipschitzWith_piecewiseAffine_of_far`,
   `Metric.symmBiLipschitzWith_piecewiseAffine_of_nodes`: far-away and node-bi-Lipschitz branches of
   the doubly infinite piecewise-affine curve bi-Lipschitz criterion.
+
+## References
+
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

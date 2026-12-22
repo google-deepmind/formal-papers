@@ -44,6 +44,11 @@ a finite element stiffness matrix `A : Matrix ι ι ℝ`, symmetric nodal flux l
 * `FiniteElement.weighted_young_absorption_three`,
   `FiniteElement.weighted_young_absorption_three_four`,
   `FiniteElement.weighted_young_absorption_three_sharp`.
+
+## References
+
+* Abhinav Jha, *Residual-Based a Posteriori Error Estimators for Algebraic Stabilizations*,
+  arXiv:2404.02804 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

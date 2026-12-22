@@ -44,6 +44,11 @@ dropped.
   `Matrix.not_exists_isAlternating_isUnit_isSymm_mul_eq_jordan_three_one`: congruence invariance,
   general necessity, Rodman's theorem for invertible matrices, positive `2 × 2` companion witness,
   and the singular `J₃(0) ⊕ J₁(0)` sharpness counterexample.
+
+## References
+
+* Chung-Ru Lee, *Determination of the Hamiltonian from the Equations of Motion with Illustration
+  from Examples*, arXiv:2406.10925 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -236,7 +241,7 @@ private def hankelSeq {R : Type*} [Ring R] (n : ℕ) (p : R[X]) : ℕ → R
   | k =>
     if k < n then 0
     else if k = n then 1
-    else -∑ m : Fin (n + 1), p.coeff m.1 * hankelSeq n p (k - (n + 1) + m.1)
+    else -∑ m : Fin (n + 1), p.coeff m.val * hankelSeq n p (k - (n + 1) + m.val)
 termination_by k => k
 decreasing_by omega
 
@@ -251,13 +256,13 @@ private lemma hankelSeq_self {R : Type*} [Ring R] (n : ℕ) (p : R[X]) :
 
 private lemma hankelSeq_add {R : Type*} [Ring R] (n : ℕ) (p : R[X]) (m : ℕ) :
     hankelSeq n p (m + (n + 1)) =
-      -∑ r : Fin (n + 1), p.coeff r.1 * hankelSeq n p (m + r.1) := by
+      -∑ r : Fin (n + 1), p.coeff r.val * hankelSeq n p (m + r.val) := by
   rw [hankelSeq, ite_eq_right_iff.mpr (by omega), ite_eq_right_iff.mpr (by omega)]
   simp
 
 private def hankelMatrix {R : Type*} [Ring R] (n : ℕ) (p : R[X]) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
-  Matrix.of fun i j ↦ hankelSeq n p (i.1 + j.1)
+  Matrix.of fun i j ↦ hankelSeq n p (i.val + j.val)
 
 private lemma hankelMatrix_transpose {R : Type*} [Ring R] (n : ℕ) (p : R[X]) :
     (hankelMatrix n p)ᵀ = hankelMatrix n p := by
@@ -266,23 +271,23 @@ private lemma hankelMatrix_transpose {R : Type*} [Ring R] (n : ℕ) (p : R[X]) :
 private lemma hankelMatrix_mul_companion_apply {R : Type*} [CommRing R] (n : ℕ) (p : R[X])
     (i j : Fin (n + 1)) :
     (hankelMatrix n p * PaperLib.Matrix.companion (n + 1) p) i j =
-      hankelSeq n p (i.1 + j.1 + 1) := by
+      hankelSeq n p (i.val + j.val + 1) := by
   rw [Matrix.mul_apply]
-  by_cases hj : j.1 + 1 < n + 1
-  · rw [Finset.sum_eq_single ⟨j.1 + 1, hj⟩]
+  by_cases hj : j.val + 1 < n + 1
+  · rw [Finset.sum_eq_single ⟨j.val + 1, hj⟩]
     · simp [hankelMatrix, PaperLib.Matrix.companion_apply, hj, add_assoc]
     · intro k _ hk
-      have hne : k.1 ≠ j.1 + 1 := fun he ↦ hk (Fin.ext he)
+      have hne : k.val ≠ j.val + 1 := fun he ↦ hk (Fin.ext he)
       simp [PaperLib.Matrix.companion_apply, hj, hne]
     · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-  · have hjn : j.1 = n := by omega
+  · have hjn : j.val = n := by omega
     have hsum :
         (∑ k : Fin (n + 1), hankelMatrix n p i k * PaperLib.Matrix.companion (n + 1) p k j) =
-          -∑ k : Fin (n + 1), p.coeff k.1 * hankelSeq n p (i.1 + k.1) := by
+          -∑ k : Fin (n + 1), p.coeff k.val * hankelSeq n p (i.val + k.val) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       simp [hankelMatrix, PaperLib.Matrix.companion_apply, hj, mul_comm]
-    rw [hsum, hjn, add_assoc i.1 n 1, ← hankelSeq_add]
+    rw [hsum, hjn, add_assoc i.val n 1, ← hankelSeq_add]
 
 private lemma hankelMatrix_mul_companion {R : Type*} [CommRing R] (n : ℕ) (p : R[X]) :
     hankelMatrix n p * PaperLib.Matrix.companion (n + 1) p =
@@ -293,22 +298,22 @@ private lemma hankelMatrix_mul_companion {R : Type*} [CommRing R] (n : ℕ) (p :
         (PaperLib.Matrix.companion (n + 1) p)ᵀ * hankelMatrix n p := by
     rw [Matrix.transpose_mul, hankelMatrix_transpose]
   rw [← ht, Matrix.transpose_apply, hankelMatrix_mul_companion_apply,
-    hankelMatrix_mul_companion_apply, add_comm j.1 i.1]
+    hankelMatrix_mul_companion_apply, add_comm j.val i.val]
 
 private lemma isUnit_hankelMatrix {R : Type*} [CommRing R] (n : ℕ) (p : R[X]) :
     IsUnit (hankelMatrix n p) := by
   let σ : Equiv.Perm (Fin (n + 1)) := ⟨Fin.rev, Fin.rev, Fin.rev_rev, Fin.rev_rev⟩
   let T : Matrix (Fin (n + 1)) (Fin (n + 1)) R := (hankelMatrix n p).submatrix id σ
   have hlow : T.IsLowerTriangular := fun i j hij ↦ by
-    change hankelSeq n p (i.1 + (Fin.rev j).1) = 0
-    have hlt : i.1 + (Fin.rev j).1 < n := by
-      have : i.1 < j.1 := hij
+    change hankelSeq n p (i.val + (Fin.rev j).val) = 0
+    have hlt : i.val + (Fin.rev j).val < n := by
+      have : i.val < j.val := hij
       simp only [Fin.val_rev]; omega
     exact hankelSeq_of_lt n p hlt
   have hdiag : ∀ i : Fin (n + 1), T i i = 1 := fun i ↦ by
-    change hankelSeq n p (i.1 + (Fin.rev i).1) = 1
+    change hankelSeq n p (i.val + (Fin.rev i).val) = 1
     simp only [Fin.val_rev]
-    rw [show i.1 + (n + 1 - (i.1 + 1)) = n by omega, hankelSeq_self]
+    rw [show i.val + (n + 1 - (i.val + 1)) = n by omega, hankelSeq_self]
   have hdetT : T.det = 1 := by
     rw [Matrix.det_of_isLowerTriangular T hlow]; simp [hdiag]
   have hmul : ((Equiv.Perm.sign σ : ℤ) : R) * (hankelMatrix n p).det = 1 := by
@@ -512,8 +517,8 @@ noncomputable def evenCompanionPair {K : Type*} [Field K] (r : ℕ) (p : K[X])
     let b0 : K := (evenCompanionPair r p hp0 0).1
     let y0 : K := (evenCompanionPair r p hp0 0).2
     let prefixSum : K :=
-      ∑ l : Fin m, (evenCompanionPair r p hp0 (l.1 + 1)).1 *
-        (evenCompanionPair r p hp0 (m - l.1)).2
+      ∑ l : Fin m, (evenCompanionPair r p hp0 (l.val + 1)).1 *
+        (evenCompanionPair r p hp0 (m - l.val)).2
     let bNext : K := b0 * (p.coeff (2 * r - 2 * (m + 1)) - prefixSum)
     (bNext, y0 * (bNext * y0 + prefixSum))
 termination_by m => m
@@ -546,14 +551,14 @@ private lemma evenB_zero_mul_evenY_zero {K : Type*} [Field K] (r : ℕ) (p : K[X
 
 private lemma sum_fin_eq_sum_Ico {K : Type*} [Field K] (r : ℕ) (p : K[X])
     (hp0 : p.coeff 0 ≠ 0) (m : ℕ) :
-    (∑ l : Fin m, evenB r p hp0 (l.1 + 1) * evenY r p hp0 (m - l.1)) =
+    (∑ l : Fin m, evenB r p hp0 (l.val + 1) * evenY r p hp0 (m - l.val)) =
       ∑ l ∈ Finset.Ico 1 (m + 1), evenB r p hp0 l * evenY r p hp0 (m + 1 - l) := by
-  refine Finset.sum_nbij (fun l : Fin m ↦ l.1 + 1)
-    (fun l _ ↦ Finset.mem_Ico.mpr ⟨Nat.succ_pos _, Nat.add_lt_add_right l.2 1⟩)
+  refine Finset.sum_nbij (fun l : Fin m ↦ l.val + 1)
+    (fun l _ ↦ Finset.mem_Ico.mpr ⟨Nat.succ_pos _, Nat.add_lt_add_right l.isLt 1⟩)
     (fun _ _ _ _ h ↦ Fin.ext (Nat.succ.inj h))
     (fun l hl ↦ let ⟨_, _⟩ := Finset.mem_Ico.mp hl
       ⟨⟨l - 1, by omega⟩, Finset.mem_univ _, by dsimp; omega⟩)
-    fun l _ ↦ by rw [show m + 1 - (l.1 + 1) = m - l.1 by omega]
+    fun l _ ↦ by rw [show m + 1 - (l.val + 1) = m - l.val by omega]
 
 private lemma evenB_succ {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : p.coeff 0 ≠ 0) (m : ℕ) :
     evenB r p hp0 (m + 1) = evenB r p hp0 0 * (p.coeff (2 * r - 2 * (m + 1)) -
@@ -561,7 +566,7 @@ private lemma evenB_succ {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : p.coe
   rw [evenB, evenCompanionPair]
   dsimp only
   change evenB r p hp0 0 * (p.coeff (2 * r - 2 * (m + 1)) -
-    ∑ l : Fin m, evenB r p hp0 (l.1 + 1) * evenY r p hp0 (m - l.1)) = _
+    ∑ l : Fin m, evenB r p hp0 (l.val + 1) * evenY r p hp0 (m - l.val)) = _
   rw [sum_fin_eq_sum_Ico]
 
 private lemma evenY_succ {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : p.coeff 0 ≠ 0) (m : ℕ) :
@@ -629,19 +634,19 @@ private noncomputable def evenSkewEntry {K : Type*} [Field K] (r : ℕ) (p : K[X
 even-degree monic even polynomial `p` with `p.coeff 0 ≠ 0`. -/
 noncomputable def evenCompanionSkew {K : Type*} [Field K] (r : ℕ) (p : K[X])
     (hp0 : p.coeff 0 ≠ 0) : Matrix (Fin (2 * r)) (Fin (2 * r)) K :=
-  Matrix.of fun i j ↦ evenSkewEntry r p hp0 i.1 j.1
+  Matrix.of fun i j ↦ evenSkewEntry r p hp0 i.val j.val
 
 private lemma evenCompanionSkew_entry {K : Type*} [Field K] (r : ℕ) (p : K[X])
     (hp0 : p.coeff 0 ≠ 0) (i j : Fin (2 * r)) :
-    evenCompanionSkew r p hp0 i j = evenSkewEntry r p hp0 i.1 j.1 := rfl
+    evenCompanionSkew r p hp0 i j = evenSkewEntry r p hp0 i.val j.val := rfl
 
 /-- Definitional expansion of `Matrix.evenCompanionSkew`. -/
 theorem evenCompanionSkew_def {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : p.coeff 0 ≠ 0) :
     evenCompanionSkew r p hp0 = Matrix.of fun i j ↦
-      if i.1 < 2 ∧ j.1 < 2 then
-        if i.1 = 0 ∧ j.1 = 1 then -1 else if i.1 = 1 ∧ j.1 = 0 then 1 else 0
-      else if 2 ≤ i.1 ∧ 2 ≤ j.1 then
-        let i' := i.1 - 2; let j' := j.1 - 2
+      if i.val < 2 ∧ j.val < 2 then
+        if i.val = 0 ∧ j.val = 1 then -1 else if i.val = 1 ∧ j.val = 0 then 1 else 0
+      else if 2 ≤ i.val ∧ 2 ≤ j.val then
+        let i' := i.val - 2; let j' := j.val - 2
         if (i' + j') % 2 = 1 ∧ i' + j' ≤ 2 * r - 3 then
           (-1 : K) ^ (i' + 1) * (evenCompanionPair r p hp0 (r - 2 - (i' + j' - 1) / 2)).2
         else 0
@@ -652,12 +657,12 @@ theorem evenCompanionSkew_def {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : 
 theorem evenCompanionSkew_apply {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : p.coeff 0 ≠ 0)
     (i j : Fin (2 * r)) :
     evenCompanionSkew r p hp0 i j =
-      if i.1 < 2 ∧ j.1 < 2 then
-        if i.1 = 0 ∧ j.1 = 1 then -1 else if i.1 = 1 ∧ j.1 = 0 then 1 else 0
-      else if 2 ≤ i.1 ∧ 2 ≤ j.1 then
-        if (i.1 - 2 + (j.1 - 2)) % 2 = 1 ∧ i.1 - 2 + (j.1 - 2) ≤ 2 * r - 3 then
-          (-1 : K) ^ (i.1 - 2 + 1) *
-            (evenCompanionPair r p hp0 (r - 2 - (i.1 - 2 + (j.1 - 2) - 1) / 2)).2
+      if i.val < 2 ∧ j.val < 2 then
+        if i.val = 0 ∧ j.val = 1 then -1 else if i.val = 1 ∧ j.val = 0 then 1 else 0
+      else if 2 ≤ i.val ∧ 2 ≤ j.val then
+        if (i.val - 2 + (j.val - 2)) % 2 = 1 ∧ i.val - 2 + (j.val - 2) ≤ 2 * r - 3 then
+          (-1 : K) ^ (i.val - 2 + 1) *
+            (evenCompanionPair r p hp0 (r - 2 - (i.val - 2 + (j.val - 2) - 1) / 2)).2
         else 0
       else 0 := by rfl
 
@@ -695,18 +700,18 @@ private lemma evenSymmEntry_add_one {K : Type*} [Field K] (r : ℕ) (p : K[X])
 even polynomial `p` with `p.coeff 0 ≠ 0`. -/
 noncomputable def evenCompanionSymm {K : Type*} [Field K] (r : ℕ) (p : K[X])
     (hp0 : p.coeff 0 ≠ 0) : Matrix (Fin (2 * r)) (Fin (2 * r)) K :=
-  Matrix.of fun i j ↦ evenSymmEntry r p hp0 i.1 j.1
+  Matrix.of fun i j ↦ evenSymmEntry r p hp0 i.val j.val
 
 private lemma evenCompanionSymm_entry {K : Type*} [Field K] (r : ℕ) (p : K[X])
     (hp0 : p.coeff 0 ≠ 0) (i j : Fin (2 * r)) :
-    evenCompanionSymm r p hp0 i j = evenSymmEntry r p hp0 i.1 j.1 := rfl
+    evenCompanionSymm r p hp0 i j = evenSymmEntry r p hp0 i.val j.val := rfl
 
 /-- Definitional expansion of `Matrix.evenCompanionSymm`. -/
 theorem evenCompanionSymm_def {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : p.coeff 0 ≠ 0) :
     evenCompanionSymm r p hp0 = Matrix.of fun i j ↦
-      if i.1 = 0 ∧ j.1 = 0 then 1
-      else if 1 ≤ i.1 ∧ 1 ≤ j.1 then
-        let i' := i.1 - 1; let j' := j.1 - 1
+      if i.val = 0 ∧ j.val = 0 then 1
+      else if 1 ≤ i.val ∧ 1 ≤ j.val then
+        let i' := i.val - 1; let j' := j.val - 1
         if 2 * (r - 1) ≤ i' + j' ∧ (i' + j') % 2 = 0 then
           (-1 : K) ^ i' *
             (if (i' + j' - 2 * (r - 1)) / 2 = 0 then -(evenCompanionPair r p hp0 0).1
@@ -719,12 +724,13 @@ theorem evenCompanionSymm_def {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : 
 theorem evenCompanionSymm_apply {K : Type*} [Field K] (r : ℕ) (p : K[X]) (hp0 : p.coeff 0 ≠ 0)
     (i j : Fin (2 * r)) :
     evenCompanionSymm r p hp0 i j =
-      if i.1 = 0 ∧ j.1 = 0 then 1
-      else if 1 ≤ i.1 ∧ 1 ≤ j.1 then
-        if 2 * (r - 1) ≤ i.1 - 1 + (j.1 - 1) ∧ (i.1 - 1 + (j.1 - 1)) % 2 = 0 then
-          (-1 : K) ^ (i.1 - 1) *
-            (if (i.1 - 1 + (j.1 - 1) - 2 * (r - 1)) / 2 = 0 then -(evenCompanionPair r p hp0 0).1
-            else (evenCompanionPair r p hp0 ((i.1 - 1 + (j.1 - 1) - 2 * (r - 1)) / 2)).1)
+      if i.val = 0 ∧ j.val = 0 then 1
+      else if 1 ≤ i.val ∧ 1 ≤ j.val then
+        if 2 * (r - 1) ≤ i.val - 1 + (j.val - 1) ∧ (i.val - 1 + (j.val - 1)) % 2 = 0 then
+          (-1 : K) ^ (i.val - 1) *
+            (if (i.val - 1 + (j.val - 1) - 2 * (r - 1)) / 2 = 0 then
+              -(evenCompanionPair r p hp0 0).1
+            else (evenCompanionPair r p hp0 ((i.val - 1 + (j.val - 1) - 2 * (r - 1)) / 2)).1)
         else 0
       else 0 := by rfl
 
@@ -747,30 +753,30 @@ theorem isAlternating_evenCompanionSkew {K : Type*} [Field K] (r : ℕ) (p : K[X
   refine ⟨?_, fun i ↦ ?_⟩
   · ext i j
     rw [Matrix.transpose_apply, Matrix.neg_apply, evenCompanionSkew_entry, evenCompanionSkew_entry]
-    by_cases hi : i.1 < 2 <;> by_cases hj : j.1 < 2
+    by_cases hi : i.val < 2 <;> by_cases hj : j.val < 2
     · rw [evenSkewEntry_of_lt_two r p hp0 hj hi, evenSkewEntry_of_lt_two r p hp0 hi hj]
-      interval_cases i.1 <;> interval_cases j.1 <;> simp
+      interval_cases i.val <;> interval_cases j.val <;> simp
     · rw [evenSkewEntry_eq_zero_of_cross r p hp0 (Or.inr ⟨by omega, hi⟩),
         evenSkewEntry_eq_zero_of_cross r p hp0 (Or.inl ⟨hi, by omega⟩), neg_zero]
     · rw [evenSkewEntry_eq_zero_of_cross r p hp0 (Or.inl ⟨hj, by omega⟩),
         evenSkewEntry_eq_zero_of_cross r p hp0 (Or.inr ⟨by omega, hj⟩), neg_zero]
-    · rw [show j.1 = (j.1 - 2) + 2 by omega, show i.1 = (i.1 - 2) + 2 by omega,
-        evenSkewEntry_add_two, evenSkewEntry_add_two, add_comm (j.1 - 2) (i.1 - 2)]
+    · rw [show j.val = (j.val - 2) + 2 by omega, show i.val = (i.val - 2) + 2 by omega,
+        evenSkewEntry_add_two, evenSkewEntry_add_two, add_comm (j.val - 2) (i.val - 2)]
       split_ifs with h
-      · have hodd : (i.1 - 2 + (j.1 - 2)) % 2 = 1 := h.1
-        have hpow : (-1 : K) ^ (j.1 - 2 + 1) = -(-1 : K) ^ (i.1 - 2 + 1) := by
-          by_cases ha : (i.1 - 2) % 2 = 0
+      · have hodd : (i.val - 2 + (j.val - 2)) % 2 = 1 := h.1
+        have hpow : (-1 : K) ^ (j.val - 2 + 1) = -(-1 : K) ^ (i.val - 2 + 1) := by
+          by_cases ha : (i.val - 2) % 2 = 0
           · rw [(Nat.even_iff.mpr ha).add_one.neg_one_pow,
-              (Nat.odd_iff.mpr (by omega : (j.1 - 2) % 2 = 1)).add_one.neg_one_pow]
+              (Nat.odd_iff.mpr (by omega : (j.val - 2) % 2 = 1)).add_one.neg_one_pow]
             ring
-          · rw [(Nat.odd_iff.mpr (by omega : (i.1 - 2) % 2 = 1)).add_one.neg_one_pow,
-              (Nat.even_iff.mpr (by omega : (j.1 - 2) % 2 = 0)).add_one.neg_one_pow]
+          · rw [(Nat.odd_iff.mpr (by omega : (i.val - 2) % 2 = 1)).add_one.neg_one_pow,
+              (Nat.even_iff.mpr (by omega : (j.val - 2) % 2 = 0)).add_one.neg_one_pow]
         rw [hpow]; ring
       · rw [neg_zero]
   · rw [evenCompanionSkew_entry]
-    by_cases hi : i.1 < 2
-    · rw [evenSkewEntry_of_lt_two r p hp0 hi hi]; interval_cases i.1 <;> simp
-    · rw [show i.1 = (i.1 - 2) + 2 by omega, evenSkewEntry_add_two]
+    by_cases hi : i.val < 2
+    · rw [evenSkewEntry_of_lt_two r p hp0 hi hi]; interval_cases i.val <;> simp
+    · rw [show i.val = (i.val - 2) + 2 by omega, evenSkewEntry_add_two]
       exact ite_eq_right_iff.mpr fun h ↦ by omega
 
 /-- `Matrix.evenCompanionSkew r p hp0` is invertible over every field `K`. -/
@@ -787,8 +793,8 @@ theorem isUnit_evenCompanionSkew {K : Type*} [Field K] (r : ℕ) (p : K[X])
       intro v hv
       let i0 : Fin (2 * (r' + 1)) := ⟨0, by omega⟩
       let i1 : Fin (2 * (r' + 1)) := ⟨1, by omega⟩
-      have hi0v : i0.1 = 0 := rfl
-      have hi1v : i1.1 = 1 := rfl
+      have hi0v : i0.val = 0 := rfl
+      have hi1v : i1.val = 1 := rfl
       have hv0 : v i0 = 0 := by
         have h1 := congrFun hv i1
         rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single i0] at h1
@@ -796,10 +802,10 @@ theorem isUnit_evenCompanionSkew {K : Type*} [Field K] (r : ℕ) (p : K[X])
             (by rw [hi0v]; omega), hi0v, hi1v] at h1
           simpa using h1
         · intro j _ hj
-          have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+          have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
           have hzero : evenCompanionSkew (r' + 1) p hp0 i1 j = 0 := by
             rw [evenCompanionSkew_entry]
-            by_cases hj2 : j.1 < 2
+            by_cases hj2 : j.val < 2
             · rw [evenSkewEntry_of_lt_two _ _ _ (by rw [hi1v]; omega) hj2, hi1v]
               simp [hj0]
             · exact evenSkewEntry_eq_zero_of_cross _ _ _ (Or.inl ⟨by rw [hi1v]; omega, by omega⟩)
@@ -812,10 +818,10 @@ theorem isUnit_evenCompanionSkew {K : Type*} [Field K] (r : ℕ) (p : K[X])
             (by rw [hi1v]; omega), hi0v, hi1v] at h0
           simpa using h0
         · intro j _ hj
-          have hj1 : j.1 ≠ 1 := fun h ↦ hj (Fin.ext h)
+          have hj1 : j.val ≠ 1 := fun h ↦ hj (Fin.ext h)
           have hzero : evenCompanionSkew (r' + 1) p hp0 i0 j = 0 := by
             rw [evenCompanionSkew_entry]
-            by_cases hj2 : j.1 < 2
+            by_cases hj2 : j.val < 2
             · rw [evenSkewEntry_of_lt_two _ _ _ (by rw [hi0v]; omega) hj2, hi0v]
               simp [hj1]
             · exact evenSkewEntry_eq_zero_of_cross _ _ _ (Or.inl ⟨by rw [hi0v]; omega, by omega⟩)
@@ -836,27 +842,27 @@ theorem isUnit_evenCompanionSkew {K : Type*} [Field K] (r : ℕ) (p : K[X])
             refine Finset.sum_eq_single (⟨m + 2, by omega⟩ : Fin (2 * (r' + 1))) ?_
               fun hm ↦ (hm (Finset.mem_univ _)).elim
             intro j _ hj
-            by_cases hj2 : j.1 < 2
-            · rcases (by omega : j.1 = 0 ∨ j.1 = 1) with h0 | h1
+            by_cases hj2 : j.val < 2
+            · rcases (by omega : j.val = 0 ∨ j.val = 1) with h0 | h1
               · rw [show j = i0 from Fin.ext h0, hv0, mul_zero]
               · rw [show j = i1 from Fin.ext h1, hv1, mul_zero]
-            · have hj' : j.1 - 2 ≠ m := fun he ↦ hj (Fin.ext (by dsimp; omega))
-              by_cases hlt : j.1 - 2 < m
+            · have hj' : j.val - 2 ≠ m := fun he ↦ hj (Fin.ext (by dsimp; omega))
+              by_cases hlt : j.val - 2 < m
               · have hvn : v j = 0 := by
-                  rw [show j = ⟨(j.1 - 2) + 2, by omega⟩ from Fin.ext (by dsimp; omega)]
-                  exact ih (j.1 - 2) hlt (by omega)
+                  rw [show j = ⟨(j.val - 2) + 2, by omega⟩ from Fin.ext (by dsimp; omega)]
+                  exact ih (j.val - 2) hlt (by omega)
                 rw [hvn, mul_zero]
               · have ha0 : evenCompanionSkew (r' + 1) p hp0 iIdx j = 0 := by
                   rw [evenCompanionSkew_entry,
-                    show iIdx.1 = (2 * r' - 1 - m) + 2 from rfl,
-                    show j.1 = (j.1 - 2) + 2 from by omega, evenSkewEntry_add_two]
+                    show iIdx.val = (2 * r' - 1 - m) + 2 from rfl,
+                    show j.val = (j.val - 2) + 2 from by omega, evenSkewEntry_add_two]
                   exact ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)
                 rw [ha0, zero_mul]
           rw [hsum] at hi_row
           have hcoeff : evenCompanionSkew (r' + 1) p hp0 iIdx ⟨m + 2, by omega⟩ =
               (-1 : K) ^ ((2 * r' - 1 - m) + 1) * evenY (r' + 1) p hp0 0 := by
-            rw [evenCompanionSkew_entry, show iIdx.1 = (2 * r' - 1 - m) + 2 from rfl,
-              show (⟨m + 2, _⟩ : Fin _).1 = m + 2 from rfl, evenSkewEntry_add_two,
+            rw [evenCompanionSkew_entry, show iIdx.val = (2 * r' - 1 - m) + 2 from rfl,
+              show (⟨m + 2, _⟩ : Fin _).val = m + 2 from rfl, evenSkewEntry_add_two,
               ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h)]
             have hsub : r' + 1 - 2 - (2 * r' - 1 - m + m - 1) / 2 = 0 := by omega
             rw [hsub]
@@ -864,12 +870,12 @@ theorem isUnit_evenCompanionSkew {K : Type*} [Field K] (r : ℕ) (p : K[X])
           exact (mul_eq_zero.mp hi_row).resolve_left
             (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (evenY_zero_ne_zero _ p hp0))
       ext i
-      by_cases hi2 : i.1 < 2
-      · rcases (by omega : i.1 = 0 ∨ i.1 = 1) with h0 | h1
+      by_cases hi2 : i.val < 2
+      · rcases (by omega : i.val = 0 ∨ i.val = 1) with h0 | h1
         · exact (Fin.ext h0 : i = i0) ▸ hv0
         · exact (Fin.ext h1 : i = i1) ▸ hv1
-      · rw [show i = ⟨(i.1 - 2) + 2, by omega⟩ from Fin.ext (by dsimp; omega)]
-        exact hv_ge2 (i.1 - 2) (by omega)
+      · rw [show i = ⟨(i.val - 2) + 2, by omega⟩ from Fin.ext (by dsimp; omega)]
+        exact hv_ge2 (i.val - 2) (by omega)
     have hdet : (evenCompanionSkew (r' + 1) p hp0).det ≠ 0 := fun hd ↦
       let ⟨v, hv0, hmul⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hd; hv0 (hinj v hmul)
     exact (Matrix.isUnit_iff_isUnit_det _).mpr (Ne.isUnit hdet)
@@ -879,7 +885,7 @@ theorem isSymm_evenCompanionSymm {K : Type*} [Field K] (r : ℕ) (p : K[X])
     (hp0 : p.coeff 0 ≠ 0) : (evenCompanionSymm r p hp0).IsSymm := by
   ext i j
   rw [Matrix.transpose_apply, evenCompanionSymm_entry, evenCompanionSymm_entry]
-  by_cases hi : i.1 = 0 <;> by_cases hj : j.1 = 0
+  by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0
   · simp [evenSymmEntry, hi, hj]
   · rw [evenSymmEntry, ite_eq_right_iff.mpr (fun h ↦ by omega),
       ite_eq_right_iff.mpr (fun h ↦ by omega)]
@@ -889,16 +895,16 @@ theorem isSymm_evenCompanionSymm {K : Type*} [Field K] (r : ℕ) (p : K[X])
       ite_eq_right_iff.mpr (fun h ↦ by omega)]
     rw [evenSymmEntry, ite_eq_right_iff.mpr (fun h ↦ by omega),
       ite_eq_right_iff.mpr (fun h ↦ by omega)]
-  · rw [show j.1 = (j.1 - 1) + 1 by omega, show i.1 = (i.1 - 1) + 1 by omega,
-      evenSymmEntry_add_one, evenSymmEntry_add_one, add_comm (j.1 - 1) (i.1 - 1)]
+  · rw [show j.val = (j.val - 1) + 1 by omega, show i.val = (i.val - 1) + 1 by omega,
+      evenSymmEntry_add_one, evenSymmEntry_add_one, add_comm (j.val - 1) (i.val - 1)]
     split_ifs with h
-    · have heven : ((i.1 - 1) + (j.1 - 1)) % 2 = 0 := h.2
-      have hpow : (-1 : K) ^ (j.1 - 1) = (-1 : K) ^ (i.1 - 1) := by
-        by_cases ha : (i.1 - 1) % 2 = 0
+    · have heven : ((i.val - 1) + (j.val - 1)) % 2 = 0 := h.2
+      have hpow : (-1 : K) ^ (j.val - 1) = (-1 : K) ^ (i.val - 1) := by
+        by_cases ha : (i.val - 1) % 2 = 0
         · rw [(Nat.even_iff.mpr ha).neg_one_pow,
-            (Nat.even_iff.mpr (by omega : (j.1 - 1) % 2 = 0)).neg_one_pow]
-        · rw [(Nat.odd_iff.mpr (by omega : (i.1 - 1) % 2 = 1)).neg_one_pow,
-            (Nat.odd_iff.mpr (by omega : (j.1 - 1) % 2 = 1)).neg_one_pow]
+            (Nat.even_iff.mpr (by omega : (j.val - 1) % 2 = 0)).neg_one_pow]
+        · rw [(Nat.odd_iff.mpr (by omega : (i.val - 1) % 2 = 1)).neg_one_pow,
+            (Nat.odd_iff.mpr (by omega : (j.val - 1) % 2 = 1)).neg_one_pow]
       rw [hpow]
     · rfl
 
@@ -913,18 +919,18 @@ private lemma evenCompanionSkew_mul_symm_row_ge2 {K : Type*} [Field K] {r' : ℕ
       ((evenCompanionSkew (r' + 1) p hp0 * evenCompanionSymm (r' + 1) p hp0)
           ⟨i' + 2, by omega⟩ ⟨j' + 1, by omega⟩) =
         ∑ k' : Fin (2 * r'),
-          evenSkewEntry (r' + 1) p hp0 (i' + 2) (k'.1 + 2) *
-            evenSymmEntry (r' + 1) p hp0 ((k'.1 + 1) + 1) (j' + 1) := by
+          evenSkewEntry (r' + 1) p hp0 (i' + 2) (k'.val + 2) *
+            evenSymmEntry (r' + 1) p hp0 ((k'.val + 1) + 1) (j' + 1) := by
     rw [Matrix.mul_apply]
     let e : Fin (2 * (r' + 1)) ≃ Fin (2 * r' + 1 + 1) := finCongr (by omega)
     rw [← Equiv.sum_comp e.symm, Fin.sum_univ_succ, Fin.sum_univ_succ]
     have h0 : evenCompanionSkew (r' + 1) p hp0 ⟨i' + 2, by omega⟩ (e.symm 0) = 0 := by
-      have he0 : (e.symm 0).1 = 0 := by
+      have he0 : (e.symm 0).val = 0 := by
         simp only [e, finCongr, Equiv.coe_fn_symm_mk, Fin.val_cast, Fin.val_zero]
       rw [evenCompanionSkew_entry]
       exact evenSkewEntry_eq_zero_of_cross _ _ _ (Or.inr ⟨by dsimp; omega, by rw [he0]; omega⟩)
     have h1 : evenCompanionSkew (r' + 1) p hp0 ⟨i' + 2, by omega⟩ (e.symm (Fin.succ 0)) = 0 := by
-      have he1 : (e.symm (Fin.succ 0)).1 = 1 := by
+      have he1 : (e.symm (Fin.succ 0)).val = 1 := by
         simp only [e, finCongr, Equiv.coe_fn_symm_mk, Fin.val_cast, Fin.val_succ, Fin.val_zero]
       rw [evenCompanionSkew_entry]
       exact evenSkewEntry_eq_zero_of_cross _ _ _ (Or.inr ⟨by dsimp; omega, by rw [he1]; omega⟩)
@@ -936,12 +942,12 @@ private lemma evenCompanionSkew_mul_symm_row_ge2 {K : Type*} [Field K] {r' : ℕ
   simp_rw [evenSkewEntry_add_two, evenSymmEntry_add_one]
   by_cases hpar : j' < i' ∨ (j' - i') % 2 = 1
   · have hzero : ∀ k' : Fin (2 * r'),
-        (if (i' + k'.1) % 2 = 1 ∧ i' + k'.1 ≤ 2 * (r' + 1) - 3 then
-          (-1 : K) ^ (i' + 1) * evenY (r' + 1) p hp0 (r' + 1 - 2 - (i' + k'.1 - 1) / 2)
+        (if (i' + k'.val) % 2 = 1 ∧ i' + k'.val ≤ 2 * (r' + 1) - 3 then
+          (-1 : K) ^ (i' + 1) * evenY (r' + 1) p hp0 (r' + 1 - 2 - (i' + k'.val - 1) / 2)
         else 0) *
-        (if 2 * (r' + 1 - 1) ≤ (k'.1 + 1) + j' ∧ ((k'.1 + 1) + j') % 2 = 0 then
-          (-1 : K) ^ (k'.1 + 1) *
-            evenBSigned (r' + 1) p hp0 (((k'.1 + 1) + j' - 2 * (r' + 1 - 1)) / 2)
+        (if 2 * (r' + 1 - 1) ≤ (k'.val + 1) + j' ∧ ((k'.val + 1) + j') % 2 = 0 then
+          (-1 : K) ^ (k'.val + 1) *
+            evenBSigned (r' + 1) p hp0 (((k'.val + 1) + j' - 2 * (r' + 1 - 1)) / 2)
         else 0) = 0 := fun k' ↦ by
       split_ifs
       · exfalso; omega
@@ -957,44 +963,44 @@ private lemma evenCompanionSkew_mul_symm_row_ge2 {K : Type*} [Field K] {r' : ℕ
   · set m : ℕ := (j' - i') / 2
     have hm_eq : j' = i' + 2 * m := by omega
     have hterm : ∀ k' : Fin (2 * r'),
-        (if (i' + k'.1) % 2 = 1 ∧ i' + k'.1 ≤ 2 * (r' + 1) - 3 then
-          (-1 : K) ^ (i' + 1) * evenY (r' + 1) p hp0 (r' + 1 - 2 - (i' + k'.1 - 1) / 2)
+        (if (i' + k'.val) % 2 = 1 ∧ i' + k'.val ≤ 2 * (r' + 1) - 3 then
+          (-1 : K) ^ (i' + 1) * evenY (r' + 1) p hp0 (r' + 1 - 2 - (i' + k'.val - 1) / 2)
         else 0) *
-        (if 2 * (r' + 1 - 1) ≤ (k'.1 + 1) + j' ∧ ((k'.1 + 1) + j') % 2 = 0 then
-          (-1 : K) ^ (k'.1 + 1) *
-            evenBSigned (r' + 1) p hp0 (((k'.1 + 1) + j' - 2 * (r' + 1 - 1)) / 2)
+        (if 2 * (r' + 1 - 1) ≤ (k'.val + 1) + j' ∧ ((k'.val + 1) + j') % 2 = 0 then
+          (-1 : K) ^ (k'.val + 1) *
+            evenBSigned (r' + 1) p hp0 (((k'.val + 1) + j' - 2 * (r' + 1 - 1)) / 2)
         else 0) =
-        if ∃ l : ℕ, k'.1 + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m then
-          -evenBSigned (r' + 1) p hp0 ((k'.1 + 1 + j' - 2 * r') / 2) *
-            evenY (r' + 1) p hp0 (m - (k'.1 + 1 + j' - 2 * r') / 2)
+        if ∃ l : ℕ, k'.val + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m then
+          -evenBSigned (r' + 1) p hp0 ((k'.val + 1 + j' - 2 * r') / 2) *
+            evenY (r' + 1) p hp0 (m - (k'.val + 1 + j' - 2 * r') / 2)
         else 0 := fun k' ↦ by
-      by_cases hex : ∃ l : ℕ, k'.1 + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m
+      by_cases hex : ∃ l : ℕ, k'.val + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m
       · rcases hex with ⟨l, hk', hlm⟩
-        have hA : (i' + k'.1) % 2 = 1 ∧ i' + k'.1 ≤ 2 * (r' + 1) - 3 := ⟨by omega, by omega⟩
-        have hS : 2 * (r' + 1 - 1) ≤ (k'.1 + 1) + j' ∧ ((k'.1 + 1) + j') % 2 = 0 :=
+        have hA : (i' + k'.val) % 2 = 1 ∧ i' + k'.val ≤ 2 * (r' + 1) - 3 := ⟨by omega, by omega⟩
+        have hS : 2 * (r' + 1 - 1) ≤ (k'.val + 1) + j' ∧ ((k'.val + 1) + j') % 2 = 0 :=
           ⟨by omega, by omega⟩
-        have hRHS : ∃ l : ℕ, k'.1 + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m := ⟨l, hk', hlm⟩
+        have hRHS : ∃ l : ℕ, k'.val + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m := ⟨l, hk', hlm⟩
         simp only [hA, hS, hRHS, ↓reduceIte]
-        have hodd : Odd (i' + k'.1) := Nat.odd_iff.mpr (by omega)
-        have hpow : (-1 : K) ^ (i' + 1) * (-1 : K) ^ (k'.1 + 1) = -1 := by
-          rw [← pow_add, show i' + 1 + (k'.1 + 1) = (i' + k'.1) + 2 by omega, pow_add,
+        have hodd : Odd (i' + k'.val) := Nat.odd_iff.mpr (by omega)
+        have hpow : (-1 : K) ^ (i' + 1) * (-1 : K) ^ (k'.val + 1) = -1 := by
+          rw [← pow_add, show i' + 1 + (k'.val + 1) = (i' + k'.val) + 2 by omega, pow_add,
             hodd.neg_one_pow]; norm_num
-        rw [show r' + 1 - 2 - (i' + k'.1 - 1) / 2 = m - (k'.1 + 1 + j' - 2 * r') / 2 by omega,
-          show (k'.1 + 1 + j' - 2 * (r' + 1 - 1)) / 2 = (k'.1 + 1 + j' - 2 * r') / 2 by omega]
+        rw [show r' + 1 - 2 - (i' + k'.val - 1) / 2 = m - (k'.val + 1 + j' - 2 * r') / 2 by omega,
+          show (k'.val + 1 + j' - 2 * (r' + 1 - 1)) / 2 = (k'.val + 1 + j' - 2 * r') / 2 by omega]
         calc
-          (-1 : K) ^ (i' + 1) * evenY (r' + 1) p hp0 (m - (k'.1 + 1 + j' - 2 * r') / 2) *
-              ((-1 : K) ^ (k'.1 + 1) *
-                evenBSigned (r' + 1) p hp0 ((k'.1 + 1 + j' - 2 * r') / 2))
-            = ((-1 : K) ^ (i' + 1) * (-1 : K) ^ (k'.1 + 1)) *
-                (evenBSigned (r' + 1) p hp0 ((k'.1 + 1 + j' - 2 * r') / 2) *
-                  evenY (r' + 1) p hp0 (m - (k'.1 + 1 + j' - 2 * r') / 2)) := by ring
-          _ = -evenBSigned (r' + 1) p hp0 ((k'.1 + 1 + j' - 2 * r') / 2) *
-                evenY (r' + 1) p hp0 (m - (k'.1 + 1 + j' - 2 * r') / 2) := by rw [hpow]; ring
-      · have hA_or : ¬ ((i' + k'.1) % 2 = 1 ∧ i' + k'.1 ≤ 2 * (r' + 1) - 3) ∨
-            ¬ (2 * (r' + 1 - 1) ≤ (k'.1 + 1) + j' ∧ ((k'.1 + 1) + j') % 2 = 0) := by
+          (-1 : K) ^ (i' + 1) * evenY (r' + 1) p hp0 (m - (k'.val + 1 + j' - 2 * r') / 2) *
+              ((-1 : K) ^ (k'.val + 1) *
+                evenBSigned (r' + 1) p hp0 ((k'.val + 1 + j' - 2 * r') / 2))
+            = ((-1 : K) ^ (i' + 1) * (-1 : K) ^ (k'.val + 1)) *
+                (evenBSigned (r' + 1) p hp0 ((k'.val + 1 + j' - 2 * r') / 2) *
+                  evenY (r' + 1) p hp0 (m - (k'.val + 1 + j' - 2 * r') / 2)) := by ring
+          _ = -evenBSigned (r' + 1) p hp0 ((k'.val + 1 + j' - 2 * r') / 2) *
+                evenY (r' + 1) p hp0 (m - (k'.val + 1 + j' - 2 * r') / 2) := by rw [hpow]; ring
+      · have hA_or : ¬ ((i' + k'.val) % 2 = 1 ∧ i' + k'.val ≤ 2 * (r' + 1) - 3) ∨
+            ¬ (2 * (r' + 1 - 1) ≤ (k'.val + 1) + j' ∧ ((k'.val + 1) + j') % 2 = 0) := by
           by_contra hboth
           push Not at hboth
-          exact hex ⟨(k'.1 + 1 + j' - 2 * r') / 2, by omega, by omega⟩
+          exact hex ⟨(k'.val + 1 + j' - 2 * r') / 2, by omega, by omega⟩
         simp only [hex, ↓reduceIte]
         rcases hA_or with hnA | hnS
         · simp only [hnA, ↓reduceIte, zero_mul]
@@ -1003,14 +1009,14 @@ private lemma evenCompanionSkew_mul_symm_row_ge2 {K : Type*} [Field K] {r' : ℕ
     by_cases hj_last : j' < 2 * r'
     · have hbij :
           (∑ k' : Fin (2 * r'),
-              if ∃ l : ℕ, k'.1 + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m then
-                -evenBSigned (r' + 1) p hp0 ((k'.1 + 1 + j' - 2 * r') / 2) *
-                  evenY (r' + 1) p hp0 (m - (k'.1 + 1 + j' - 2 * r') / 2)
+              if ∃ l : ℕ, k'.val + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m then
+                -evenBSigned (r' + 1) p hp0 ((k'.val + 1 + j' - 2 * r') / 2) *
+                  evenY (r' + 1) p hp0 (m - (k'.val + 1 + j' - 2 * r') / 2)
               else 0) =
             -∑ l ∈ Finset.range (m + 1), evenBSigned (r' + 1) p hp0 l *
               evenY (r' + 1) p hp0 (m - l) := by
         rw [← Finset.sum_neg_distrib, ← Finset.sum_filter]
-        refine Finset.sum_nbij (fun k' : Fin (2 * r') ↦ (k'.1 + 1 + j' - 2 * r') / 2)
+        refine Finset.sum_nbij (fun k' : Fin (2 * r') ↦ (k'.val + 1 + j' - 2 * r') / 2)
           (fun k' hk' ↦ let ⟨_, _, _⟩ := (Finset.mem_filter.mp hk').2
             Finset.mem_range.mpr (by omega))
           (fun k₁ hk₁ k₂ hk₂ heq ↦ by
@@ -1034,14 +1040,14 @@ private lemma evenCompanionSkew_mul_symm_row_ge2 {K : Type*} [Field K] {r' : ℕ
       have hm_pos : 1 ≤ m := by omega
       have hbij :
           (∑ k' : Fin (2 * r'),
-              if ∃ l : ℕ, k'.1 + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m then
-                -evenBSigned (r' + 1) p hp0 ((k'.1 + 1 + j' - 2 * r') / 2) *
-                  evenY (r' + 1) p hp0 (m - (k'.1 + 1 + j' - 2 * r') / 2)
+              if ∃ l : ℕ, k'.val + 1 + j' = 2 * r' + 2 * l ∧ l ≤ m then
+                -evenBSigned (r' + 1) p hp0 ((k'.val + 1 + j' - 2 * r') / 2) *
+                  evenY (r' + 1) p hp0 (m - (k'.val + 1 + j' - 2 * r') / 2)
               else 0) =
             -∑ l ∈ Finset.Icc 1 m, evenB (r' + 1) p hp0 l *
               evenY (r' + 1) p hp0 (m - l) := by
         rw [← Finset.sum_neg_distrib, ← Finset.sum_filter]
-        refine Finset.sum_nbij (fun k' : Fin (2 * r') ↦ (k'.1 + 1 + j' - 2 * r') / 2)
+        refine Finset.sum_nbij (fun k' : Fin (2 * r') ↦ (k'.val + 1 + j' - 2 * r') / 2)
           (fun k' hk' ↦ let ⟨_, _, _⟩ := (Finset.mem_filter.mp hk').2
             Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
           (fun k₁ hk₁ k₂ hk₂ heq ↦ by
@@ -1056,7 +1062,7 @@ private lemma evenCompanionSkew_mul_symm_row_ge2 {K : Type*} [Field K] {r' : ℕ
               by dsimp; omega⟩)
           fun k' hk' ↦ by
             rcases (Finset.mem_filter.mp hk').2 with ⟨_, _, _⟩
-            have hidx : (k'.1 + 1 + j' - 2 * r') / 2 ≠ 0 := by omega
+            have hidx : (k'.val + 1 + j' - 2 * r') / 2 ≠ 0 := by omega
             simp [evenBSigned, hidx]
       rw [hbij, sum_Icc_evenB_mul_evenY _ p hp0 m hm_pos, PaperLib.Matrix.companion_apply]
       dsimp only
@@ -1074,60 +1080,60 @@ theorem evenCompanionSkew_mul_evenCompanionSymm {K : Type*} [Field K] (r : ℕ) 
     ext i j
     let i0 : Fin (2 * (r' + 1)) := ⟨0, by omega⟩
     let i1 : Fin (2 * (r' + 1)) := ⟨1, by omega⟩
-    have hi0v : i0.1 = 0 := rfl
-    have hi1v : i1.1 = 1 := rfl
-    by_cases hj0 : j.1 = 0
+    have hi0v : i0.val = 0 := rfl
+    have hi1v : i1.val = 1 := rfl
+    by_cases hj0 : j.val = 0
     · rw [show j = i0 from Fin.ext hj0, Matrix.mul_apply, Finset.sum_eq_single i0]
       · rw [evenCompanionSkew_entry, evenCompanionSymm_entry, PaperLib.Matrix.companion_apply, hi0v]
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd (by omega : 0 + 1 < 2 * (r' + 1)) h)]
         rw [show evenSymmEntry (r' + 1) p hp0 0 0 = 1 from by simp [evenSymmEntry]]
         rw [mul_one]
-        by_cases hi2 : i.1 < 2
+        by_cases hi2 : i.val < 2
         · rw [evenSkewEntry_of_lt_two _ _ _ hi2 (by omega)]
-          interval_cases i.1 <;> simp
+          interval_cases i.val <;> simp
         · rw [evenSkewEntry_eq_zero_of_cross _ _ _ (Or.inr ⟨by omega, by omega⟩),
             ite_eq_right_iff.mpr (fun h ↦ by omega)]
       · intro k _ hk
-        have hk0 : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
+        have hk0 : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
         have hS0 : evenCompanionSymm (r' + 1) p hp0 k i0 = 0 := by
           rw [evenCompanionSymm_entry, evenSymmEntry]
-          rw [ite_eq_right_iff.mpr (fun h : k.1 = 0 ∧ i0.1 = 0 ↦ absurd h.1 hk0),
-            ite_eq_right_iff.mpr (fun h : 1 ≤ k.1 ∧ 1 ≤ i0.1 ↦ by rw [hi0v] at h; omega)]
+          rw [ite_eq_right_iff.mpr (fun h : k.val = 0 ∧ i0.val = 0 ↦ absurd h.1 hk0),
+            ite_eq_right_iff.mpr (fun h : 1 ≤ k.val ∧ 1 ≤ i0.val ↦ by rw [hi0v] at h; omega)]
         rw [hS0, mul_zero]
       · intro hm; exact (hm (Finset.mem_univ _)).elim
-    · by_cases hi0 : i.1 = 0
+    · by_cases hi0 : i.val = 0
       · rw [show i = i0 from Fin.ext hi0, Matrix.mul_apply, Finset.sum_eq_single i1]
         · have hA : evenCompanionSkew (r' + 1) p hp0 i0 i1 = -1 := by
             rw [evenCompanionSkew_entry, evenSkewEntry_of_lt_two _ _ _ (by rw [hi0v]; omega)
               (by rw [hi1v]; omega), hi0v, hi1v]
             simp
           rw [hA, neg_one_mul, evenCompanionSymm_entry, PaperLib.Matrix.companion_apply]
-          have hi1_succ : i1.1 = 0 + 1 := rfl
-          have hj_succ : j.1 = (j.1 - 1) + 1 := by omega
+          have hi1_succ : i1.val = 0 + 1 := rfl
+          have hj_succ : j.val = (j.val - 1) + 1 := by omega
           conv_lhs => rw [hi1_succ, hj_succ, evenSymmEntry_add_one]
           rw [hi0v]
-          by_cases hj_last : j.1 = 2 * r' + 1
-          · have hS : 2 * (r' + 1 - 1) ≤ 0 + (j.1 - 1) ∧ (0 + (j.1 - 1)) % 2 = 0 :=
+          by_cases hj_last : j.val = 2 * r' + 1
+          · have hS : 2 * (r' + 1 - 1) ≤ 0 + (j.val - 1) ∧ (0 + (j.val - 1)) % 2 = 0 :=
               ⟨by omega, by omega⟩
-            have hR : ¬ (j.1 + 1 < 2 * (r' + 1)) := by omega
+            have hR : ¬ (j.val + 1 < 2 * (r' + 1)) := by omega
             simp only [hS, hR, ↓reduceIte, pow_zero, one_mul]
-            rw [show (0 + (j.1 - 1) - 2 * (r' + 1 - 1)) / 2 = 0 by omega]
+            rw [show (0 + (j.val - 1) - 2 * (r' + 1 - 1)) / 2 = 0 by omega]
             simp [evenBSigned, evenB_zero]
-          · have hS : ¬ (2 * (r' + 1 - 1) ≤ 0 + (j.1 - 1) ∧ (0 + (j.1 - 1)) % 2 = 0) := by omega
-            have hR1 : j.1 + 1 < 2 * (r' + 1) := by omega
-            have hR2 : (0 : ℕ) ≠ j.1 + 1 := by omega
+          · have hS : ¬ (2 * (r' + 1 - 1) ≤ 0 + (j.val - 1) ∧ (0 + (j.val - 1)) % 2 = 0) := by omega
+            have hR1 : j.val + 1 < 2 * (r' + 1) := by omega
+            have hR2 : (0 : ℕ) ≠ j.val + 1 := by omega
             simp only [hS, hR1, hR2, ↓reduceIte, neg_zero]
         · intro k _ hk
-          have hk1 : k.1 ≠ 1 := fun h ↦ hk (Fin.ext h)
+          have hk1 : k.val ≠ 1 := fun h ↦ hk (Fin.ext h)
           have hA0 : evenCompanionSkew (r' + 1) p hp0 i0 k = 0 := by
             rw [evenCompanionSkew_entry]
-            by_cases hk2 : k.1 < 2
+            by_cases hk2 : k.val < 2
             · rw [evenSkewEntry_of_lt_two _ _ _ (by rw [hi0v]; omega) hk2, hi0v]
               simp [hk1]
             · exact evenSkewEntry_eq_zero_of_cross _ _ _ (Or.inl ⟨by rw [hi0v]; omega, by omega⟩)
           rw [hA0, zero_mul]
         · intro hm; exact (hm (Finset.mem_univ _)).elim
-      · by_cases hi1 : i.1 = 1
+      · by_cases hi1 : i.val = 1
         · rw [show i = i1 from Fin.ext hi1, Matrix.mul_apply, Finset.sum_eq_single i0]
           · have hA1 : evenCompanionSkew (r' + 1) p hp0 i1 i0 = 1 := by
               rw [evenCompanionSkew_entry, evenSkewEntry_of_lt_two _ _ _ (by rw [hi1v]; omega)
@@ -1135,26 +1141,26 @@ theorem evenCompanionSkew_mul_evenCompanionSymm {K : Type*} [Field K] (r : ℕ) 
               simp
             have hS0 : evenCompanionSymm (r' + 1) p hp0 i0 j = 0 := by
               rw [evenCompanionSymm_entry, evenSymmEntry]
-              rw [ite_eq_right_iff.mpr (fun h : i0.1 = 0 ∧ j.1 = 0 ↦ absurd h.2 hj0),
-                ite_eq_right_iff.mpr (fun h : 1 ≤ i0.1 ∧ 1 ≤ j.1 ↦ by rw [hi0v] at h; omega)]
+              rw [ite_eq_right_iff.mpr (fun h : i0.val = 0 ∧ j.val = 0 ↦ absurd h.2 hj0),
+                ite_eq_right_iff.mpr (fun h : 1 ≤ i0.val ∧ 1 ≤ j.val ↦ by rw [hi0v] at h; omega)]
             rw [hA1, hS0, mul_zero, PaperLib.Matrix.companion_apply, hi1v]
             split_ifs with hlt heq
             · exfalso; omega
             · rfl
             · rw [hpEven 1 odd_one, neg_zero]
           · intro k _ hk
-            have hk0 : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
+            have hk0 : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
             have hA0 : evenCompanionSkew (r' + 1) p hp0 i1 k = 0 := by
               rw [evenCompanionSkew_entry]
-              by_cases hk2 : k.1 < 2
+              by_cases hk2 : k.val < 2
               · rw [evenSkewEntry_of_lt_two _ _ _ (by rw [hi1v]; omega) hk2, hi1v]
                 simp [hk0]
               · exact evenSkewEntry_eq_zero_of_cross _ _ _ (Or.inl ⟨by rw [hi1v]; omega, by omega⟩)
             rw [hA0, zero_mul]
           · intro hm; exact (hm (Finset.mem_univ _)).elim
-        · rw [show i = ⟨(i.1 - 2) + 2, by omega⟩ from Fin.ext (by dsimp; omega),
-            show j = ⟨(j.1 - 1) + 1, by omega⟩ from Fin.ext (by dsimp; omega)]
-          exact evenCompanionSkew_mul_symm_row_ge2 hp0 hpEven (i.1 - 2) (j.1 - 1)
+        · rw [show i = ⟨(i.val - 2) + 2, by omega⟩ from Fin.ext (by dsimp; omega),
+            show j = ⟨(j.val - 1) + 1, by omega⟩ from Fin.ext (by dsimp; omega)]
+          exact evenCompanionSkew_mul_symm_row_ge2 hp0 hpEven (i.val - 2) (j.val - 1)
             (by omega) (by omega)
 
 end EvenCompanion
@@ -1257,14 +1263,14 @@ theorem exists_isAlternating_isUnit_isSymm_mul_eq_iff_isConj_neg {n K : Type*} [
   have hc0 : ∀ i : Fin f.length, f[i].coeff 0 ≠ 0 := fun i hp0 ↦ by
     have hdvd : f[i] ∣ M.charpoly := by
       rw [← PaperLib.Matrix.prod_invariantFactors_eq_charpoly M]
-      exact List.dvd_prod (List.getElem_mem i.2)
+      exact List.dvd_prod (List.getElem_mem i.isLt)
     have hev0 : M.charpoly.eval 0 = 0 :=
       eval_eq_zero_of_dvd_of_eval_eq_zero hdvd (by rwa [← Polynomial.coeff_zero_eq_eval_zero])
     rw [← Polynomial.coeff_zero_eq_eval_zero] at hev0
     exact coeff_zero_ne_zero_of_isUnit hM hev0
   have hdeg_even : ∀ i : Fin f.length, Even f[i].natDegree := fun i ↦
-    even_natDegree_of_monic_of_isEven (hchain.monic (List.getElem_mem i.2))
-      (heven_inv f[i] (List.getElem_mem i.2))
+    even_natDegree_of_monic_of_isEven (hchain.monic (List.getElem_mem i.isLt))
+      (heven_inv f[i] (List.getElem_mem i.isLt))
   let r : Fin f.length → ℕ := fun i ↦ f[i].natDegree / 2
   have hr : ∀ i : Fin f.length, 2 * r i = f[i].natDegree := fun i ↦
     Nat.mul_div_cancel' (even_iff_two_dvd.mp (hdeg_even i))
@@ -1281,7 +1287,7 @@ theorem exists_isAlternating_isUnit_isSymm_mul_eq_iff_isConj_neg {n K : Type*} [
     (isSymm_evenCompanionSymm (r i) f[i] (hc0 i)).reindex (finCongr (hr i))
   have hMblk : ∀ i, PaperLib.Matrix.companion f[i].natDegree f[i] = Ablk i * Sblk i := fun i ↦ by
     have hmul := evenCompanionSkew_mul_evenCompanionSymm (r i) f[i] (hc0 i)
-      (heven_inv f[i] (List.getElem_mem i.2))
+      (heven_inv f[i] (List.getElem_mem i.isLt))
     have h1 : Ablk i * Sblk i =
         Matrix.reindexRingEquiv K (finCongr (hr i))
           (evenCompanionSkew (r i) f[i] (hc0 i) * evenCompanionSymm (r i) f[i] (hc0 i)) :=
@@ -1322,13 +1328,13 @@ theorem exists_isAlternating_isUnit_isSymm_mul_eq_companion_two :
 `A` invertible alternating and `S` symmetric. -/
 theorem not_exists_isAlternating_isUnit_isSymm_mul_eq_jordan_three_one :
     let M : Matrix (Fin 4) (Fin 4) ℚ :=
-      Matrix.of fun i j ↦ if (i.1 = 0 ∧ j.1 = 1) ∨ (i.1 = 1 ∧ j.1 = 2) then 1 else 0
+      Matrix.of fun i j ↦ if (i.val = 0 ∧ j.val = 1) ∨ (i.val = 1 ∧ j.val = 2) then 1 else 0
     IsConj M (-M) ∧
       ¬ ∃ A S : Matrix (Fin 4) (Fin 4) ℚ,
         A.IsAlternating ∧ IsUnit A ∧ S.IsSymm ∧ M = A * S := by
   dsimp only
   let M : Matrix (Fin 4) (Fin 4) ℚ :=
-    Matrix.of fun i j ↦ if (i.1 = 0 ∧ j.1 = 1) ∨ (i.1 = 1 ∧ j.1 = 2) then 1 else 0
+    Matrix.of fun i j ↦ if (i.val = 0 ∧ j.val = 1) ∨ (i.val = 1 ∧ j.val = 2) then 1 else 0
   refine ⟨?_, ?_⟩
   · let P : Matrix (Fin 4) (Fin 4) ℚ := Matrix.diagonal ![1, -1, 1, 1]
     have hPP : P * P = 1 := by ext i j; fin_cases i <;> fin_cases j <;> simp [P]

@@ -32,6 +32,11 @@ and `[ν_d, μ_d]` preimage interval bounds in `FreeLattice α`:
   `FreeDistribLattice.lift`, `FreeLattice.toFreeDistrib`.
 - Preimage interval bounds `[ν_d, μ_d]`: `FreeLattice.lowerBoundFD`, `FreeLattice.upperBoundFD`,
   `FreeLattice.toFreeDistrib_eq_iff`.
+
+## References
+
+* J. B. Nation, Gianluca Paolini, *Elementary properties of free lattices II: Decidability of
+  the universal theory*, arXiv:2504.09128 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -114,7 +119,7 @@ theorem IsCanonicalJoin.supIrred_of_mem {w : L} {J : Finset L}
   refine ⟨fun hmin ↦ ?_, fun a b hab ↦ ?_⟩
   · by_cases hsingle : J = {p}
     · subst hsingle; simp only [Finset.sup'_singleton, id_eq] at hsup; exact hw (hsup ▸ hmin)
-    · obtain ⟨q, hq⟩ : (J.erase p).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦
+    · obtain ⟨q, hq⟩ : (J.erase p).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦
         hsingle (Finset.eq_singleton_iff_nonempty_unique_mem.mpr ⟨⟨p, hp⟩, fun x hx ↦
           by_contra fun hn ↦
             Finset.notMem_empty x (hemp ▸ Finset.mem_erase.mpr ⟨hn, hx⟩)⟩)
@@ -488,23 +493,23 @@ private lemma eval_const (t : LatticeTerm α) (b : Bool) : t.eval (fun _ ↦ b) 
 /-- Distributive lattice structure on `FreeDistribLattice α` inherited pointwise from
 `(α → Bool) → Bool`. -/
 instance instDistribLattice : DistribLattice (FreeDistribLattice α) where
-  le x y := x.1 ≤ y.1; le_refl _ := le_rfl; le_trans _ _ _ := le_trans
+  le x y := x.val ≤ y.val; le_refl _ := le_rfl; le_trans _ _ _ := le_trans
   le_antisymm _ _ h₁ h₂ := Subtype.ext (le_antisymm h₁ h₂)
-  sup x y := ⟨x.1 ⊔ y.1, let ⟨s, hs⟩ := x.2; let ⟨t, ht⟩ := y.2
+  sup x y := ⟨x.val ⊔ y.val, let ⟨s, hs⟩ := x.property; let ⟨t, ht⟩ := y.property
     ⟨s.sup t, funext fun v ↦ by simp [hs, ht]⟩⟩
   le_sup_left _ _ := le_sup_left; le_sup_right _ _ := le_sup_right; sup_le _ _ _ := sup_le
-  inf x y := ⟨x.1 ⊓ y.1, let ⟨s, hs⟩ := x.2; let ⟨t, ht⟩ := y.2
+  inf x y := ⟨x.val ⊓ y.val, let ⟨s, hs⟩ := x.property; let ⟨t, ht⟩ := y.property
     ⟨s.inf t, funext fun v ↦ by simp [hs, ht]⟩⟩
   inf_le_left _ _ := inf_le_left; inf_le_right _ _ := inf_le_right; le_inf _ _ _ := le_inf
-  le_sup_inf x y z := le_sup_inf (x := x.1) (y := y.1) (z := z.1)
+  le_sup_inf x y z := le_sup_inf (x := x.val) (y := y.val) (z := z.val)
 
-@[simp, grind =] lemma coe_le_coe {x y : FreeDistribLattice α} : x ≤ y ↔ x.1 ≤ y.1 := Iff.rfl
+@[simp, grind =] lemma coe_le_coe {x y : FreeDistribLattice α} : x ≤ y ↔ x.val ≤ y.val := Iff.rfl
 
-@[simp, grind =] lemma coe_sup (x y : FreeDistribLattice α) : (x ⊔ y).1 = x.1 ⊔ y.1 := rfl
+@[simp, grind =] lemma coe_sup (x y : FreeDistribLattice α) : (x ⊔ y).val = x.val ⊔ y.val := rfl
 
-@[simp, grind =] lemma coe_inf (x y : FreeDistribLattice α) : (x ⊓ y).1 = x.1 ⊓ y.1 := rfl
+@[simp, grind =] lemma coe_inf (x y : FreeDistribLattice α) : (x ⊓ y).val = x.val ⊓ y.val := rfl
 
-@[ext] lemma ext {x y : FreeDistribLattice α} (h : ∀ v, x.1 v = y.1 v) : x = y :=
+@[ext] lemma ext {x y : FreeDistribLattice α} (h : ∀ v, x.val v = y.val v) : x = y :=
   Subtype.ext (funext h)
 
 /-- Canonical inclusion of generators `α` into `FreeDistribLattice α`. -/
@@ -512,13 +517,13 @@ def of (a : α) : FreeDistribLattice α := ⟨fun v ↦ v a, ⟨.var a, rfl⟩�
 
 lemma of_def (a : α) : of a = ⟨fun v ↦ v a, ⟨.var a, rfl⟩⟩ := rfl
 
-@[simp, grind =] lemma of_apply (a : α) (v : α → Bool) : (of a).1 v = v a := rfl
+@[simp, grind =] lemma of_apply (a : α) (v : α → Bool) : (of a).val v = v a := rfl
 
 /-- The generator inclusion `FreeDistribLattice.of` is injective. -/
 theorem of_injective : Function.Injective (of (α := α)) := by
   classical
   intro a b h
-  have h1 := congrArg (fun x : FreeDistribLattice α ↦ x.1 (fun c ↦ decide (c = a))) h.symm
+  have h1 := congrArg (fun x : FreeDistribLattice α ↦ x.val (fun c ↦ decide (c = a))) h.symm
   exact (by simpa using h1 : b = a).symm
 
 @[simp, grind =] lemma of_inj {a b : α} : of a = of b ↔ a = b := of_injective.eq_iff
@@ -537,7 +542,7 @@ noncomputable instance instFintype [Fintype α] : Fintype (FreeDistribLattice α
 
 /-- Decidable equality on `FreeDistribLattice α` via extensionality on `α → Bool`. -/
 instance instDecidableEq [Fintype α] [DecidableEq α] : DecidableEq (FreeDistribLattice α) :=
-  fun x y ↦ decidable_of_iff (x.1 = y.1) Subtype.ext_iff.symm
+  fun x y ↦ decidable_of_iff (x.val = y.val) Subtype.ext_iff.symm
 
 private lemma mk_eval_of (t : LatticeTerm α) :
     (⟨fun v ↦ t.eval v, t, rfl⟩ : FreeDistribLattice α) = t.eval of := by
@@ -553,7 +558,7 @@ instance instOrderBot [Fintype α] [Nonempty α] : OrderBot (FreeDistribLattice 
   bot := Finset.univ.inf' Finset.univ_nonempty of
   bot_le x := by
     classical
-    rcases x.2 with ⟨t, ht⟩
+    rcases x.property with ⟨t, ht⟩
     exact ((Subtype.ext ht).trans (mk_eval_of t)) ▸
       (Finset.inf'_mono (of (α := α)) (Finset.subset_univ t.vars) t.vars_nonempty).trans
         (LatticeTerm.inf'_vars_le_eval of t)
@@ -563,7 +568,7 @@ instance instOrderTop [Fintype α] [Nonempty α] : OrderTop (FreeDistribLattice 
   top := Finset.univ.sup' Finset.univ_nonempty of
   le_top x := by
     classical
-    rcases x.2 with ⟨t, ht⟩
+    rcases x.property with ⟨t, ht⟩
     exact ((Subtype.ext ht).trans (mk_eval_of t)) ▸ (LatticeTerm.eval_le_sup'_vars of t).trans
       (Finset.sup'_mono (of (α := α)) (Finset.subset_univ t.vars) t.vars_nonempty)
 
@@ -690,26 +695,27 @@ private def termMk (t : LatticeTerm α) : FreeDistribLattice α := ⟨fun v ↦ 
 noncomputable def lift {D : Type*} [DistribLattice D] :
     (α → D) ≃ LatticeHom (FreeDistribLattice α) D where
   toFun f :=
-    { toFun := fun x ↦ (Classical.choose x.2).eval f
+    { toFun := fun x ↦ (Classical.choose x.property).eval f
       map_sup' := fun x y ↦ (LatticeTerm.eval_sup f _ _).symm ▸
         eval_eq_eval_of_bool_eq f fun v ↦ by
-          rw [← congrFun (Classical.choose_spec (x ⊔ y).2) v, LatticeTerm.eval_sup,
-            ← congrFun (Classical.choose_spec x.2) v,
-            ← congrFun (Classical.choose_spec y.2) v]; rfl
+          rw [← congrFun (Classical.choose_spec (x ⊔ y).property) v, LatticeTerm.eval_sup,
+            ← congrFun (Classical.choose_spec x.property) v,
+            ← congrFun (Classical.choose_spec y.property) v]; rfl
       map_inf' := fun x y ↦ (LatticeTerm.eval_inf f _ _).symm ▸
         eval_eq_eval_of_bool_eq f fun v ↦ by
-          rw [← congrFun (Classical.choose_spec (x ⊓ y).2) v, LatticeTerm.eval_inf,
-            ← congrFun (Classical.choose_spec x.2) v,
-            ← congrFun (Classical.choose_spec y.2) v]; rfl }
+          rw [← congrFun (Classical.choose_spec (x ⊓ y).property) v, LatticeTerm.eval_inf,
+            ← congrFun (Classical.choose_spec x.property) v,
+            ← congrFun (Classical.choose_spec y.property) v]; rfl }
   invFun φ := fun a ↦ φ (of a)
   left_inv f := funext fun a ↦ by
-    change (Classical.choose (of a).2).eval f = (LatticeTerm.var a).eval f
-    exact eval_eq_eval_of_bool_eq f fun v ↦ (congrFun (Classical.choose_spec (of a).2) v).symm
+    change (Classical.choose (of a).property).eval f = (LatticeTerm.var a).eval f
+    exact eval_eq_eval_of_bool_eq f fun v ↦
+      (congrFun (Classical.choose_spec (of a).property) v).symm
   right_inv φ := by
     ext x; rcases x with ⟨g, t, rfl⟩
-    change (Classical.choose (termMk t).2).eval (fun a ↦ φ (of a)) = φ (termMk t)
+    change (Classical.choose (termMk t).property).eval (fun a ↦ φ (of a)) = φ (termMk t)
     rw [eval_eq_eval_of_bool_eq (fun a ↦ φ (of a)) fun v ↦
-      (congrFun (Classical.choose_spec (termMk t).2) v).symm]
+      (congrFun (Classical.choose_spec (termMk t).property) v).symm]
     induction t with
     | var a => rfl
     | sup s₁ s₂ ih₁ ih₂ =>
@@ -749,7 +755,7 @@ lemma toFreeDistrib_def :
     toFreeDistrib (of a) = FreeDistribLattice.of a := rfl
 
 @[simp, grind =] lemma toFreeDistrib_mk (t : LatticeTerm α) (v : α → Bool) :
-    (toFreeDistrib (mk t)).1 v = t.eval v := by
+    (toFreeDistrib (mk t)).val v = t.eval v := by
   induction t with
   | var a => rfl
   | sup _ _ ih₁ ih₂ => simp [map_sup, ih₁, ih₂]
@@ -820,7 +826,7 @@ private lemma mk_le_sup_false_of_eval {α : Type*} [Fintype α] [Nonempty α]
 
 lemma toFreeDistrib_inf'_eq_true {α : Type*} {T : Finset α} (hT : T.Nonempty)
     {v : α → Bool} (hv : ∀ a ∈ T, v a = true) :
-    (toFreeDistrib (T.inf' hT of)).1 v = true := by
+    (toFreeDistrib (T.inf' hT of)).val v = true := by
   induction hT using Finset.Nonempty.cons_induction with
   | singleton a => simpa using hv a (Finset.mem_singleton_self a)
   | cons a s _ hs ih =>
@@ -830,7 +836,7 @@ lemma toFreeDistrib_inf'_eq_true {α : Type*} {T : Finset α} (hT : T.Nonempty)
 
 lemma toFreeDistrib_sup'_eq_false {α : Type*} {T : Finset α} (hT : T.Nonempty)
     {v : α → Bool} (hv : ∀ a ∈ T, v a = false) :
-    (toFreeDistrib (T.sup' hT of)).1 v = false := by
+    (toFreeDistrib (T.sup' hT of)).val v = false := by
   induction hT using Finset.Nonempty.cons_induction with
   | singleton a => simpa using hv a (Finset.mem_singleton_self a)
   | cons a s _ hs ih =>
@@ -851,34 +857,34 @@ variable {α : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
 /-- Lower bound `ν_d` of the `toFreeDistrib`-preimage of `d : FreeDistribLattice α` (join normal
 form). -/
 def lowerBoundFD (d : FreeDistribLattice α) : FreeLattice α :=
-  (Finset.univ.filter fun v : α → Bool ↦ d.1 v = true).sup fun v ↦
+  (Finset.univ.filter fun v : α → Bool ↦ d.val v = true).sup fun v ↦
     (Finset.univ.filter fun a : α ↦ v a = true).inf of
 
 /-- Upper bound `μ_d` of the `toFreeDistrib`-preimage of `d : FreeDistribLattice α` (meet normal
 form). -/
 def upperBoundFD (d : FreeDistribLattice α) : FreeLattice α :=
-  (Finset.univ.filter fun v : α → Bool ↦ d.1 v = false).inf fun v ↦
+  (Finset.univ.filter fun v : α → Bool ↦ d.val v = false).inf fun v ↦
     (Finset.univ.filter fun a : α ↦ v a = false).sup of
 
 lemma lowerBoundFD_def (d : FreeDistribLattice α) :
-    lowerBoundFD d = (Finset.univ.filter fun v : α → Bool ↦ d.1 v = true).sup fun v ↦
+    lowerBoundFD d = (Finset.univ.filter fun v : α → Bool ↦ d.val v = true).sup fun v ↦
       (Finset.univ.filter fun a : α ↦ v a = true).inf of := rfl
 
 lemma upperBoundFD_def (d : FreeDistribLattice α) :
-    upperBoundFD d = (Finset.univ.filter fun v : α → Bool ↦ d.1 v = false).inf fun v ↦
+    upperBoundFD d = (Finset.univ.filter fun v : α → Bool ↦ d.val v = false).inf fun v ↦
       (Finset.univ.filter fun a : α ↦ v a = false).sup of := rfl
 
 /-- `toFreeDistrib` maps `lowerBoundFD d` back to `d`. -/
 @[simp, grind =] theorem toFreeDistrib_lowerBoundFD (d : FreeDistribLattice α) :
     toFreeDistrib (lowerBoundFD d) = d := by
-  obtain ⟨t₀, ht₀⟩ := d.2
-  have hd : ∀ v : α → Bool, d.1 v = t₀.eval v := congrFun ht₀
+  obtain ⟨t₀, ht₀⟩ := d.property
+  have hd : ∀ v : α → Bool, d.val v = t₀.eval v := congrFun ht₀
   refine le_antisymm (le_trans (OrderHomClass.mono toFreeDistrib (Finset.sup_le fun v hv ↦
     inf_true_le_mk_of_eval ((hd v).symm.trans (Finset.mem_filter.mp hv).2)))
     (le_of_eq (FreeDistribLattice.ext fun v ↦ by simp [hd v]))) fun v ↦ ?_
-  by_cases hv : d.1 v = true
+  by_cases hv : d.val v = true
   · have hTv := filter_eval_nonempty ((hd v).symm.trans hv)
-    have hvm : v ∈ Finset.univ.filter fun u : α → Bool ↦ d.1 u = true :=
+    have hvm : v ∈ Finset.univ.filter fun u : α → Bool ↦ d.val u = true :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩
     have hm := (OrderHomClass.mono toFreeDistrib (Finset.le_sup (f := fun u : α → Bool ↦
       (Finset.univ.filter fun a : α ↦ u a = true).inf of) hvm)) v
@@ -890,14 +896,14 @@ lemma upperBoundFD_def (d : FreeDistribLattice α) :
 /-- `toFreeDistrib` maps `upperBoundFD d` back to `d`. -/
 @[simp, grind =] theorem toFreeDistrib_upperBoundFD (d : FreeDistribLattice α) :
     toFreeDistrib (upperBoundFD d) = d := by
-  obtain ⟨t₀, ht₀⟩ := d.2
-  have hd : ∀ v : α → Bool, d.1 v = t₀.eval v := congrFun ht₀
+  obtain ⟨t₀, ht₀⟩ := d.property
+  have hd : ∀ v : α → Bool, d.val v = t₀.eval v := congrFun ht₀
   refine le_antisymm (fun v ↦ ?_) (le_trans (le_of_eq (FreeDistribLattice.ext fun v ↦ by
     simp [hd v])) (OrderHomClass.mono toFreeDistrib (Finset.le_inf fun v hv ↦
     mk_le_sup_false_of_eval ((hd v).symm.trans (Finset.mem_filter.mp hv).2))))
-  by_cases hv : d.1 v = false
+  by_cases hv : d.val v = false
   · have hTv := filter_eval_nonempty ((hd v).symm.trans hv)
-    have hvm : v ∈ Finset.univ.filter fun u : α → Bool ↦ d.1 u = false :=
+    have hvm : v ∈ Finset.univ.filter fun u : α → Bool ↦ d.val u = false :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩
     have hm := (OrderHomClass.mono toFreeDistrib (Finset.inf_le (f := fun u : α → Bool ↦
       (Finset.univ.filter fun a : α ↦ u a = false).sup of) hvm)) v

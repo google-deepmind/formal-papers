@@ -99,6 +99,8 @@ groupoids and vertex groups. All results are proved unconditionally under standa
 * Ronald Brown, *Topology and Groupoids*, BookSurge, 2006.
 * Ronald Brown and Christopher B. Spencer, *Double groupoids and crossed modules*, Cahiers
   Topologie Géom. Différentielle Catég. **17** (1976).
+* Giulia dal Verme, Thomas Weigel, *Bass-Serre theory for groupoids*, arXiv:2107.09576 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -300,7 +302,7 @@ theorem IsNormal.sSup_of_isTotallyDisconnected {s : Set (Subgroupoid C)} (hne : 
     (sSup s).IsNormal := by
   -- Step 1: Assemble the totally disconnected candidate `M` from vertex-group joins `H x`.
   let H : ∀ x : C, Subgroup (x ⟶ x) :=
-    fun x ↦ ⨆ N : s, N.1.vertexSubgroup (N.1.mem_objs_of_src ((hnorm N.1 N.2).wide x))
+    fun x ↦ ⨆ N : s, N.val.vertexSubgroup (N.val.mem_objs_of_src ((hnorm N.val N.property).wide x))
   let M : Subgroupoid C :=
     { arrows := fun x y ↦ {f | ∃ h : x = y, eqToHom h.symm ≫ f ∈ H y}
       inv := fun {_ _ _} ⟨hxy, hf⟩ ↦ ⟨hxy.symm, by
@@ -318,7 +320,8 @@ theorem IsNormal.sSup_of_isTotallyDisconnected {s : Set (Subgroupoid C)} (hne : 
         exact (H x).one_mem⟩
       conj := fun {c d} p {γ} ⟨_, hγ⟩ ↦ ⟨rfl, by
         simp only [eqToHom_refl, Category.id_comp] at hγ ⊢
-        exact (iSup_le fun N _ hδ ↦ Subgroup.mem_iSup_of_mem N ((hnorm N.1 N.2).conj p hδ) :
+        exact (iSup_le fun N _ hδ ↦ Subgroup.mem_iSup_of_mem N ((hnorm N.val N.property).conj p hδ)
+          :
           H c ≤ (H d).comap (Groupoid.vertexGroupIsomOfMap p).toMonoidHom) hγ⟩ }
   -- Step 3: Identify `sSup s` with `M` by antisymmetry.
   have hsSup : sSup s = M := le_antisymm
@@ -338,7 +341,7 @@ theorem IsNormal.sSup_of_isTotallyDisconnected {s : Set (Subgroupoid C)} (hne : 
       obtain ⟨N₀, hN₀⟩ := hne
       have hx : x ∈ (sSup s).objs :=
         le_objs (le_sSup hN₀) (N₀.mem_objs_of_src ((hnorm N₀ hN₀).wide x))
-      exact (iSup_le fun N _ hγ ↦ (le_iff N.1 (sSup s)).mp (le_sSup N.2) hγ :
+      exact (iSup_le fun N _ hγ ↦ (le_iff N.val (sSup s)).mp (le_sSup N.property) hγ :
         H x ≤ (sSup s).vertexSubgroup hx) hf)
   exact hsSup ▸ hMnorm
 
@@ -676,7 +679,7 @@ variable {C : Type u₁} [Category.{v₁} C]
 arrowwise implication `∀ ⦃x y⦄ ⦃f g : x ⟶ y⦄, r₁ f g → r₂ f g`. -/
 instance instPartialOrderSubtypeCongruence :
     PartialOrder {r : HomRel C // Congruence r} where
-  le r₁ r₂ := ∀ ⦃x y : C⦄ ⦃f g : x ⟶ y⦄, r₁.1 f g → r₂.1 f g
+  le r₁ r₂ := ∀ ⦃x y : C⦄ ⦃f g : x ⟶ y⦄, r₁.val f g → r₂.val f g
   le_refl _ _ _ _ _ h := h
   le_trans _ _ _ h₁₂ h₂₃ _ _ _ _ h := h₂₃ (h₁₂ h)
   le_antisymm _ _ h₁₂ h₂₁ := Subtype.ext <| by
@@ -685,7 +688,7 @@ instance instPartialOrderSubtypeCongruence :
 
 /-- Arrowwise implication characterization of `≤` on bundled categorical congruences. -/
 @[simp, grind =] theorem subtypeCongruence_le_iff {r₁ r₂ : {r : HomRel C // Congruence r}} :
-    r₁ ≤ r₂ ↔ ∀ ⦃x y : C⦄ ⦃f g : x ⟶ y⦄, r₁.1 f g → r₂.1 f g := Iff.rfl
+    r₁ ≤ r₂ ↔ ∀ ⦃x y : C⦄ ⦃f g : x ⟶ y⦄, r₁.val f g → r₂.val f g := Iff.rfl
 
 end BundledCongruenceOrder
 
@@ -882,30 +885,30 @@ categorical congruences on `C`. -/
 @[expose] def totallyDisconnectedNormalOrderIsoCongruence :
     {N : Subgroupoid C // N.IsNormal ∧ N.IsTotallyDisconnected} ≃o
       {r : HomRel C // Congruence r} where
-  toFun N := ⟨N.1.homRel, N.2.1.congruence⟩
-  invFun r := ⟨ofCongruence r.1,
-    ⟨ofCongruence_isNormal r.1, ofCongruence_isTotallyDisconnected r.1⟩⟩
-  left_inv N := Subtype.ext (ofCongruence_homRel_self N.2.1 N.2.2)
-  right_inv r := Subtype.ext (@ofCongruence_homRel C _ r.1 r.2)
+  toFun N := ⟨N.val.homRel, N.property.1.congruence⟩
+  invFun r := ⟨ofCongruence r.val,
+    ⟨ofCongruence_isNormal r.val, ofCongruence_isTotallyDisconnected r.val⟩⟩
+  left_inv N := Subtype.ext (ofCongruence_homRel_self N.property.1 N.property.2)
+  right_inv r := Subtype.ext (@ofCongruence_homRel C _ r.val r.property)
   map_rel_iff' {N₁ N₂} := by
-    change (∀ ⦃x y : C⦄ ⦃f g : x ⟶ y⦄, N₁.1.homRel f g → N₂.1.homRel f g) ↔ N₁.1 ≤ N₂.1
+    change (∀ ⦃x y : C⦄ ⦃f g : x ⟶ y⦄, N₁.val.homRel f g → N₂.val.homRel f g) ↔ N₁.val ≤ N₂.val
     rw [le_iff]
     refine ⟨fun h x y f hf ↦ ?_, fun h _ _ _ _ hfg ↦ h hfg⟩
-    have hxy : x = y := (isTotallyDisconnected_iff N₁.1).mp N₁.2.2 x y ⟨f, hf⟩
+    have hxy : x = y := (isTotallyDisconnected_iff N₁.val).mp N₁.property.2 x y ⟨f, hf⟩
     subst hxy
-    have hrel : N₁.1.homRel f (𝟙 x) := by
+    have hrel : N₁.val.homRel f (𝟙 x) := by
       simpa only [homRel_iff, Groupoid.inv_eq_inv, IsIso.inv_id, Category.comp_id] using hf
     simpa only [homRel_iff, Groupoid.inv_eq_inv, IsIso.inv_id, Category.comp_id] using h hrel
 
 /-- Underlying relation of `totallyDisconnectedNormalOrderIsoCongruence N`. -/
 @[simp, grind =] theorem totallyDisconnectedNormalOrderIsoCongruence_apply_coe
     (N : {N : Subgroupoid C // N.IsNormal ∧ N.IsTotallyDisconnected}) :
-    (totallyDisconnectedNormalOrderIsoCongruence N).1 = N.1.homRel := rfl
+    (totallyDisconnectedNormalOrderIsoCongruence N).val = N.val.homRel := rfl
 
 /-- Underlying subgroupoid of `totallyDisconnectedNormalOrderIsoCongruence.symm r`. -/
 @[simp, grind =] theorem totallyDisconnectedNormalOrderIsoCongruence_symm_apply_coe
     (r : {r : HomRel C // Congruence r}) :
-    (totallyDisconnectedNormalOrderIsoCongruence.symm r).1 = ofCongruence r.1 := rfl
+    (totallyDisconnectedNormalOrderIsoCongruence.symm r).val = ofCongruence r.val := rfl
 
 end NormalCongruence
 

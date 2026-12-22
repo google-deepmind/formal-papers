@@ -56,6 +56,8 @@ identically as a covector at $i(x)$ for every $x$ near $x_0$.
   6 (1971), 329–346.
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Section 8.1.
+* Alex S. Arvanitakis, *Topological defects as lagrangian correspondences*, arXiv:2301.04143
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,13 +95,13 @@ private lemma mextDerivₗ_neg_mpullback_liouville
       -SmoothForm.mpullback g hg
         (mextDerivₗ (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) 1 (CotangentBundle.liouvilleForm J L)) := by
     rw [map_neg, SmoothForm.mextDerivₗ_mpullback]
-  have hc0 := congrArg (fun η ↦ η.1 y v) h0
-  rw [NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  have hc0 := congrArg (fun η ↦ η.val y v) h0
+  rw [NegMemClass.coe_neg, Pi.neg_apply, neg_apply,
     SmoothForm.coe_mpullback, mpullback_apply] at hc0
-  have hsymp := congrArg (fun η ↦ η.1 (g y)
+  have hsymp := congrArg (fun η ↦ η.val (g y)
       (fun j ↦ mfderiv I (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) g y (v j)))
     (CotangentBundle.symplecticForm_eq_neg_mextDerivₗ (I := J) (M := L))
-  rw [NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply] at hsymp
+  rw [NegMemClass.coe_neg, Pi.neg_apply, neg_apply] at hsymp
   rw [hc0, ← hsymp, SmoothForm.coe_mpullback, mpullback_apply]
 
 /-- Pulling back `CotangentBundle.symplecticForm` along `Subtype.val ∘ f.symm` equals the
@@ -108,56 +110,56 @@ private lemma mpullback_sourceTarget_symm_symplecticForm
     (σ : SmoothTwoForm I M)
     (Φ : PartialDiffeomorph (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I (CotangentBundle J L) M ∞)
     (hpb : ∀ z ∈ Φ.source,
-      TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.1 z =
-        (CotangentBundle.symplecticForm J L).1 z)
+      TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.val z =
+        (CotangentBundle.symplecticForm J L).val z)
     (S : Opens (CotangentBundle J L)) (U : Opens M)
-    (hS : S.1 = Φ.source)
+    (hS : S.carrier = Φ.source)
     (f : S ≃ₘ^∞⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ U)
-    (hf : ∀ w : S, (f w : M) = Φ w.1) :
+    (hf : ∀ w : S, (f w : M) = Φ w.val) :
     SmoothForm.mpullback (Subtype.val ∘ f.symm)
-        (contMDiff_subtype_val.comp f.symm.contMDiff) (CotangentBundle.symplecticForm J L) =
-      SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ := by
+        (contMDiff_subtypeVal.comp f.symm.contMDiff) (CotangentBundle.symplecticForm J L) =
+      SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ := by
   apply SmoothBundleForm.ext
   intro y v
   rw [SmoothForm.mpullback_apply, SmoothForm.mpullback_apply]
   let w : S := f.symm y
-  have hw1 : (Subtype.val ∘ f.symm) y = w.1 := rfl
-  have hw_src : w.1 ∈ Φ.source := hS ▸ w.2
+  have hw1 : (Subtype.val ∘ f.symm) y = w.val := rfl
+  have hw_src : w.val ∈ Φ.source := hS ▸ w.property
   have hΦ_eq : Φ ∘ (Subtype.val ∘ f.symm) = (Subtype.val : U → M) := by
     funext y'
-    change Φ (f.symm y').1 = y'.1
+    change Φ (f.symm y').val = y'.val
     exact (hf (f.symm y')).symm.trans (congrArg Subtype.val (f.apply_symm_apply y'))
-  have hmdΦ : MDifferentiableAt (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ w.1 :=
+  have hmdΦ : MDifferentiableAt (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ w.val :=
     (Φ.contMDiffOn_toFun.contMDiffAt (Φ.open_source.mem_nhds hw_src)).mdifferentiableAt (by simp)
   have hmdg : MDifferentiableAt I (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (Subtype.val ∘ f.symm) y :=
-    ((contMDiff_subtype_val (n := ∞) (U := S)).comp f.symm.contMDiff y).mdifferentiableAt
+    ((contMDiff_subtypeVal (n := ∞) (U := S)).comp f.symm.contMDiff y).mdifferentiableAt
       (by simp)
   have hcomp : mfderiv I I (Φ ∘ (Subtype.val ∘ f.symm)) y =
-      (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ w.1).comp
+      (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ w.val).comp
         (mfderiv I (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (Subtype.val ∘ f.symm) y) :=
     mfderiv_comp y hmdΦ hmdg
   have hev := (Filter.EventuallyEq.of_eq hΦ_eq.symm).mfderiv_eq (I := I) (I' := I) (x := y)
-  have hΦw : Φ w.1 = y.1 := congrFun hΦ_eq y
+  have hΦw : Φ w.val = y.val := congrFun hΦ_eq y
   have hpbw := congrArg (fun A ↦ A (fun j ↦
-    mfderiv I (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (Subtype.val ∘ f.symm) y (v j))) (hpb w.1 hw_src)
+    mfderiv I (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (Subtype.val ∘ f.symm) y (v j))) (hpb w.val hw_src)
   rw [mpullback_apply] at hpbw
   rw [hw1, ← hpbw]
   have hcast : ∀ (x z : M) (_ : x = z) (a : Fin 2 → TangentSpace I x)
       (b : Fin 2 → TangentSpace I z), (∀ j, (a j : E) = (b j : E)) →
-      σ.1 x a = σ.1 z b := by
+      σ.val x a = σ.val z b := by
     rintro x _ rfl a b hab
     congr 1
     exact funext hab
-  refine hcast (Φ w.1) y.1 hΦw _ _ (fun j ↦ ?_)
+  refine hcast (Φ w.val) y.val hΦw _ _ (fun j ↦ ?_)
   have hj := DFunLike.congr_fun hev (v j)
   have hj' := DFunLike.congr_fun hcomp (v j)
   have hj1 : (mfderiv I I (Subtype.val : U → M) y (v j) : E) =
       (mfderiv I I (Φ ∘ (Subtype.val ∘ f.symm)) y (v j) : E) :=
-    congrArg (fun u : TangentSpace I y.1 ↦ (u : E)) hj
+    congrArg (fun u : TangentSpace I y.val ↦ (u : E)) hj
   have hj2 : (mfderiv I I (Φ ∘ (Subtype.val ∘ f.symm)) y (v j) : E) =
-      (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ w.1
+      (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ w.val
         (mfderiv I (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (Subtype.val ∘ f.symm) y (v j)) : E) :=
-    congrArg (fun u : TangentSpace I (Φ w.1) ↦ (u : E)) hj'
+    congrArg (fun u : TangentSpace I (Φ w.val) ↦ (u : E)) hj'
   exact (hj1.trans hj2).symm
 
 /-- Constructing an adapted symplectic potential `θ` on `U = Φ.target` from any Weinstein
@@ -170,33 +172,33 @@ private theorem adapted_symplecticPotential_of_partialDiffeomorph
       TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source ∧
         Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x)
     (hpb : ∀ z ∈ Φ.source,
-      TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.1 z =
-        (CotangentBundle.symplecticForm J L).1 z) :
+      TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.val z =
+        (CotangentBundle.symplecticForm J L).val z) :
     ∃ (U : Opens M) (hx₀ : i x₀ ∈ U) (θ : SmoothForm I U ℝ 1),
-      U.1 = Φ.target ∧
-      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ ∧
-      θ.1 ⟨i x₀, hx₀⟩ = 0 ∧
+      U.carrier = Φ.target ∧
+      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ ∧
+      θ.val ⟨i x₀, hx₀⟩ = 0 ∧
       (∀ x : L, TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source →
         Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x →
-        ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0) ∧
-      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0 := by
+        ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0) ∧
+      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0 := by
   let S : Opens (CotangentBundle J L) := ⟨Φ.source, Φ.open_source⟩
   let U : Opens M := ⟨Φ.target, Φ.open_target⟩
   let f : S ≃ₘ^∞⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ U := Φ.toDiffeomorphSourceTarget
   let g : U → CotangentBundle J L := Subtype.val ∘ f.symm
   have hg : ContMDiff I (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ g :=
-    contMDiff_subtype_val.comp f.symm.contMDiff
+    contMDiff_subtypeVal.comp f.symm.contMDiff
   let θ : SmoothForm I U ℝ 1 := -SmoothForm.mpullback g hg (CotangentBundle.liouvilleForm J L)
   have hpull_U : SmoothForm.mpullback g hg (CotangentBundle.symplecticForm J L) =
-      SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ :=
+      SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ :=
     mpullback_sourceTarget_symm_symplecticForm σ Φ hpb S U rfl f
       (PartialDiffeomorph.toDiffeomorphSourceTarget_apply_coe Φ)
   have hdθ : mextDerivₗ I 1 θ =
-      SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ :=
+      SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ :=
     (mextDerivₗ_neg_mpullback_liouville U g hg).trans hpull_U
   have hvanish : ∀ x : L, TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source →
       Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x →
-      ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0 := by
+      ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0 := by
     intro x hx_src hx_eq
     have hxU : i x ∈ U := by
       rw [← hx_eq]
@@ -209,13 +211,13 @@ private theorem adapted_symplecticPotential_of_partialDiffeomorph
       rw [← hx_eq]
       exact Φ.left_inv hx_src
     have hzero : ∀ (z : CotangentBundle J L), z = TotalSpace.mk' (F →L[ℝ] ℝ) x 0 →
-        ∀ u : TangentSpace J z.proj, z.2 u = 0 := by
+        ∀ u : TangentSpace J z.proj, z.snd u = 0 := by
       rintro z rfl u
       rfl
     ext v
-    rw [NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+    rw [NegMemClass.coe_neg, Pi.neg_apply, neg_apply,
       SmoothForm.mpullback_apply, CotangentBundle.liouvilleForm_apply,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
     rw [hzero (g ⟨i x, hxU⟩) hg_eq _, neg_zero]
   have hx₀_fix : Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x₀ 0) = i x₀ := hfix.self_of_nhds.2
   obtain ⟨hx₀, hθx₀⟩ := hvanish x₀ hz₀ hx₀_fix
@@ -254,8 +256,8 @@ theorem exists_partialDiffeomorph_cotangentBundle
         TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source ∧
           Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x) ∧
       ∀ z ∈ Φ.source,
-        TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.1 z =
-          (CotangentBundle.symplecticForm J L).1 z := by
+        TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.val z =
+          (CotangentBundle.symplecticForm J L).val z := by
   have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold I ((∞ : WithTop ℕ∞) + 1) M := IsManifold.of_le (n := ∞) (by simp)
@@ -329,29 +331,29 @@ theorem exists_partialDiffeomorph_cotangentBundle
     S.subtype
   have hfS_inj : Function.Injective fS := by
     intro u v huv
-    have huv1 : u.1.1 = v.1.1 := hdg₀_inj huv
-    have hu2 : u.1.2 = 0 := (mem_strongDualCotangentZeroSection_iff u.1).mp u.2
-    have hv2 : v.1.2 = 0 := (mem_strongDualCotangentZeroSection_iff v.1).mp v.2
+    have huv1 : u.val.1 = v.val.1 := hdg₀_inj huv
+    have hu2 : u.val.2 = 0 := (mem_strongDualCotangentZeroSection_iff u.val).mp u.property
+    have hv2 : v.val.2 = 0 := (mem_strongDualCotangentZeroSection_iff v.val).mp v.property
     exact Subtype.ext (Prod.ext huv1 (hu2.trans hv2.symm))
-  have hfS_iso : ∀ u v : S, ωE (fS u) (fS v) = ωFL u.1 v.1 := by
+  have hfS_iso : ∀ u v : S, ωE (fS u) (fS v) = ωFL u.val v.val := by
     intro u v
-    have hu2 : u.1.2 = 0 := (mem_strongDualCotangentZeroSection_iff u.1).mp u.2
-    have hv2 : v.1.2 = 0 := (mem_strongDualCotangentZeroSection_iff v.1).mp v.2
-    have hR : ωFL u.1 v.1 = 0 := by
+    have hu2 : u.val.2 = 0 := (mem_strongDualCotangentZeroSection_iff u.val).mp u.property
+    have hv2 : v.val.2 = 0 := (mem_strongDualCotangentZeroSection_iff v.val).mp v.property
+    have hR : ωFL u.val v.val = 0 := by
       simp [ωFL, strongDualCotangentSymplecticForm_apply, hu2, hv2]
     have hL0 := (SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff.mp hL.isIsotropicMap) x₀
-      (u.1.1 : TangentSpace J x₀) (v.1.1 : TangentSpace J x₀)
+      (u.val.1 : TangentSpace J x₀) (v.val.1 : TangentSpace J x₀)
     have hL1 : ωE (fS u) (fS v) = 0 := by
-      have hsu : fS u = fderiv ℝ g y₀ u.1.1 := rfl
-      have hsv : fS v = fderiv ℝ g y₀ v.1.1 := rfl
-      have hgu : fderiv ℝ g y₀ u.1.1 = (mfderiv J I i x₀ : F →L[ℝ] E) u.1.1 :=
-        DFunLike.congr_fun hdg₀ u.1.1
-      have hgv : fderiv ℝ g y₀ v.1.1 = (mfderiv J I i x₀ : F →L[ℝ] E) v.1.1 :=
-        DFunLike.congr_fun hdg₀ v.1.1
+      have hsu : fS u = fderiv ℝ g y₀ u.val.1 := rfl
+      have hsv : fS v = fderiv ℝ g y₀ v.val.1 := rfl
+      have hgu : fderiv ℝ g y₀ u.val.1 = (mfderiv J I i x₀ : F →L[ℝ] E) u.val.1 :=
+        DFunLike.congr_fun hdg₀ u.val.1
+      have hgv : fderiv ℝ g y₀ v.val.1 = (mfderiv J I i x₀ : F →L[ℝ] E) v.val.1 :=
+        DFunLike.congr_fun hdg₀ v.val.1
       rw [hsu, hsv, hgu, hgv]
       exact (SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply _ (i x₀)
-        ((mfderiv J I i x₀) (u.1.1 : TangentSpace J x₀))
-        ((mfderiv J I i x₀) (v.1.1 : TangentSpace J x₀))).trans hL0
+        ((mfderiv J I i x₀) (u.val.1 : TangentSpace J x₀))
+        ((mfderiv J I i x₀) (v.val.1 : TangentSpace J x₀))).trans hL0
     exact hL1.trans hR.symm
   obtain ⟨A₀, hA₀_symp, hA₀_ext⟩ := SymplecticForm.exists_isSymplectomorphism_extend
     ωFL ωE hdim fS hfS_inj hfS_iso
@@ -415,7 +417,7 @@ theorem exists_partialDiffeomorph_cotangentBundle
   have hω₀_apply (p : F × StrongDual ℝ F) (v : Fin 2 → F × StrongDual ℝ F) :
       ω₀ p v = strongDualCotangentSymplecticForm (v 0) (v 1) :=
     neg_extDeriv_cotangentLiouvilleForm_apply 0 v
-  let η : E → E [⋀^Fin 2]→L[ℝ] ℝ := RoughForm.inChartAt σ.1 (i x₀)
+  let η : E → E [⋀^Fin 2]→L[ℝ] ℝ := RoughForm.inChartAt σ.val (i x₀)
   have hη : ContDiffOn ℝ (⊤ : ℕ∞) η (interior φM.target) :=
     σ.isSmoothForm.contDiffOn_inChartAt_interior_target (i x₀)
   have hdη : ∀ w ∈ interior φM.target, extDeriv η w = 0 := fun w hw ↦
@@ -453,20 +455,20 @@ theorem exists_partialDiffeomorph_cotangentBundle
     have hmd_g : MDifferentiableAt 𝓘(ℝ, F) I (i ∘ φL.symm) q :=
       ((hi (φL.symm q)).mdifferentiableAt (by simp)).comp q hφL_symm_d
     have hflat : (η (Θ (q, 0))).compContinuousLinearMap (fderiv ℝ g q) =
-        mpullback 𝓘(ℝ, F) J φL.symm (mpullback J I i σ.1) q := by
+        mpullback 𝓘(ℝ, F) J φL.symm (mpullback J I i σ.val) q := by
       rw [← TauCeti.mpullback_comp_at hφL_symm_d ((hi (φL.symm q)).mdifferentiableAt (by simp)),
-        ← mpullbackWithin_univ (I := 𝓘(ℝ, F)) (i ∘ φL.symm) σ.1,
-        RoughForm.mpullbackWithin_eq_compContinuousLinearMap (f := i ∘ φL.symm) σ.1 (i x₀)
+        ← mpullbackWithin_univ (I := 𝓘(ℝ, F)) (i ∘ φL.symm) σ.val,
+        RoughForm.mpullbackWithin_eq_compContinuousLinearMap (f := i ∘ φL.symm) σ.val (i x₀)
           hix_src hmd_g.mdifferentiableWithinAt uniqueDiffWithinAt_univ,
         fderivWithin_univ, hΘ0]
       rfl
-    have hiso : mpullback J I i σ.1 = 0 := by
+    have hiso : mpullback J I i σ.val = 0 := by
       have h0 := (SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero
         hi).mp hL.isIsotropicMap
       simpa only [SmoothForm.coe_mpullback, ZeroMemClass.coe_zero] using congrArg Subtype.val h0
     have hres := congrArg (fun A : F [⋀^Fin 2]→L[ℝ] ℝ ↦ A v) hflat
     rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hiso,
-      TauCeti.mpullback_zero, Pi.zero_apply] at hres
+      map_zero, Pi.zero_apply] at hres
     have h0v : ((0 : TangentSpace 𝓘(ℝ, F) q [⋀^Fin 2]→L[ℝ] Trivial F ℝ q) v : ℝ) = 0 := rfl
     exact hres.trans h0v
   have hnd₀ : ∀ v, (∀ w, ω₀ (y₀, 0) ![v, w] = 0) → v = 0 := fun v hv ↦
@@ -631,14 +633,14 @@ theorem exists_partialDiffeomorph_cotangentBundle
       exact mvfderiv_comp_apply_of_differentiableAt (I := J.prod 𝓘(ℝ, F →L[ℝ] ℝ))
         (g := φT) (φ := Φ_flat) (mdifferentiableAt_iff_differentiableAt.1 hΦ_flat_d) hφTd u
     ext v
-    have h1 : TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.1 z v =
+    have h1 : TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.val z v =
         η (Φ_flat w)
           (fun j ↦ fderiv ℝ Φ_flat w (mvfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) φT z (v j))) := by
-      rw [mpullback_apply, RoughForm.apply_eq_inChartAt_mvfderiv σ.1 hΦz_M]
+      rw [mpullback_apply, RoughForm.apply_eq_inChartAt_mvfderiv σ.val hΦz_M]
       simp only [← hφM_Φz, η, φM, hchain]
-    have h2 : (CotangentBundle.symplecticForm J L).1 z v =
+    have h2 : (CotangentBundle.symplecticForm J L).val z v =
         ω₀ w (fun j ↦ mvfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) φT z (v j)) := by
-      rw [RoughForm.apply_eq_inChartAt_mvfderiv (CotangentBundle.symplecticForm J L).1 hz_src]
+      rw [RoughForm.apply_eq_inChartAt_mvfderiv (CotangentBundle.symplecticForm J L).val hz_src]
       rw [CotangentBundle.inChartAt_symplecticForm_apply z₀ hw_tgt, hω₀_apply w]
     have h3 := congrArg (fun A : (F × StrongDual ℝ F) [⋀^Fin 2]→L[ℝ] ℝ ↦
       A (fun j ↦ mvfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) φT z (v j))) hpb_flat
@@ -655,9 +657,9 @@ theorem exists_adapted_symplecticPotential
     (hL : hσ.isNondegenerate.IsLagrangianMap J i)
     {x₀ : L} (hinj : Function.Injective (mfderiv J I i x₀)) :
     ∃ (U : Opens M) (hx₀ : i x₀ ∈ U) (θ : SmoothForm I U ℝ 1),
-      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ ∧
-      θ.1 ⟨i x₀, hx₀⟩ = 0 ∧
-      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0 := by
+      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ ∧
+      θ.val ⟨i x₀, hx₀⟩ = 0 ∧
+      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0 := by
   obtain ⟨Φ, hz₀, hfix, hpb⟩ := exists_partialDiffeomorph_cotangentBundle hσ hi hL hinj
   obtain ⟨U, hx₀, θ, -, hdθ, hθ₀, -, hev⟩ :=
     adapted_symplecticPotential_of_partialDiffeomorph σ Φ hz₀ hfix hpb
@@ -671,9 +673,9 @@ theorem exists_adapted_symplecticPotential_neg
     (hL : hσ.isNondegenerate.IsLagrangianMap J i)
     {x₀ : L} (hinj : Function.Injective (mfderiv J I i x₀)) :
     ∃ (U : Opens M) (hx₀ : i x₀ ∈ U) (θ : SmoothForm I U ℝ 1),
-      -mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ ∧
-      θ.1 ⟨i x₀, hx₀⟩ = 0 ∧
-      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0 := by
+      -mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ ∧
+      θ.val ⟨i x₀, hx₀⟩ = 0 ∧
+      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0 := by
   obtain ⟨U, hx₀, θ, hdθ, hθ₀, hev⟩ := exists_adapted_symplecticPotential hσ hi hL hinj
   refine ⟨U, hx₀, -θ, by rw [map_neg, neg_neg, hdθ], ?_, ?_⟩
   · simp [hθ₀]
@@ -689,19 +691,19 @@ theorem exists_partialDiffeomorph_and_adapted_symplecticPotential
     {x₀ : L} (hinj : Function.Injective (mfderiv J I i x₀)) :
     ∃ (Φ : PartialDiffeomorph (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I (CotangentBundle J L) M ∞)
       (U : Opens M) (hx₀ : i x₀ ∈ U) (θ : SmoothForm I U ℝ 1),
-      U.1 = Φ.target ∧
+      U.carrier = Φ.target ∧
       TotalSpace.mk' (F →L[ℝ] ℝ) x₀ 0 ∈ Φ.source ∧
       (∀ᶠ x in 𝓝 x₀,
         TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source ∧
           Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x) ∧
       (∀ z ∈ Φ.source,
-        TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.1 z =
-          (CotangentBundle.symplecticForm J L).1 z) ∧
-      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ ∧
-      θ.1 ⟨i x₀, hx₀⟩ = 0 ∧
+        TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.val z =
+          (CotangentBundle.symplecticForm J L).val z) ∧
+      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ ∧
+      θ.val ⟨i x₀, hx₀⟩ = 0 ∧
       ∀ x : L, TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source →
         Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x →
-        ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0 := by
+        ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0 := by
   obtain ⟨Φ, hz₀, hfix, hpb⟩ := exists_partialDiffeomorph_cotangentBundle hσ hi hL hinj
   obtain ⟨U, hx₀, θ, hU, hdθ, hθ₀, hvanish, -⟩ :=
     adapted_symplecticPotential_of_partialDiffeomorph σ Φ hz₀ hfix hpb
@@ -733,7 +735,7 @@ theorem cotangentBundle_real_zeroSection_witness (x₀ : ℝ) :
       (I := 𝓘(ℝ)) (M := ℝ)).isNondegenerate.IsLagrangianMap 𝓘(ℝ) i ∧
     Function.Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) i x₀) ∧
     mextDerivₗ (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) 1 θ = σ ∧
-    ∀ x : ℝ, θ.1 (i x) = 0 := by
+    ∀ x : ℝ, θ.val (i x) = 0 := by
   refine ⟨CotangentBundle.isSymplectic_symplecticForm,
     contMDiff_zeroSection ℝ (IB := 𝓘(ℝ)) (F := ℝ →L[ℝ] ℝ)
       (E := fun x : ℝ ↦ TangentSpace 𝓘(ℝ) x →L[ℝ] ℝ),
@@ -744,9 +746,9 @@ theorem cotangentBundle_real_zeroSection_witness (x₀ : ℝ) :
   · rw [map_neg, ← CotangentBundle.symplecticForm_eq_neg_mextDerivₗ]
   · intro x
     ext v
-    rw [NegMemClass.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
-      CotangentBundle.liouvilleForm_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
-    have hlhs : (zeroSection (ℝ →L[ℝ] ℝ) (fun x : ℝ ↦ TangentSpace 𝓘(ℝ) x →L[ℝ] ℝ) x).2
+    rw [NegMemClass.coe_neg, Pi.neg_apply, neg_apply,
+      CotangentBundle.liouvilleForm_apply, FunLike.coe_zero, Pi.zero_apply]
+    have hlhs : (zeroSection (ℝ →L[ℝ] ℝ) (fun x : ℝ ↦ TangentSpace 𝓘(ℝ) x →L[ℝ] ℝ) x).snd
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) 𝓘(ℝ) TotalSpace.proj
           (zeroSection (ℝ →L[ℝ] ℝ) (fun x : ℝ ↦ TangentSpace 𝓘(ℝ) x →L[ℝ] ℝ) x) (v 0)) = 0 := rfl
     rw [hlhs, neg_zero]
@@ -789,8 +791,8 @@ theorem exists_partialDiffeomorph_cotangentBundle
         TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source ∧
           Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x) ∧
       ∀ z ∈ Φ.source,
-        TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.1 z =
-          (CotangentBundle.symplecticForm J L).1 z :=
+        TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.val z =
+          (CotangentBundle.symplecticForm J L).val z :=
   canonical_exists_partialDiffeomorph_cotangentBundle hσ hi hL hinj
 
 -- Compat shim (since := "2026-11-24"); retain until RUNNING+QUEUED papers < 2,000
@@ -801,9 +803,9 @@ theorem exists_adapted_symplecticPotential
     (hL : hσ.isNondegenerate.IsLagrangianMap J i)
     {x₀ : L} (hinj : Function.Injective (mfderiv J I i x₀)) :
     ∃ (U : Opens M) (hx₀ : i x₀ ∈ U) (θ : SmoothForm I U ℝ 1),
-      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ ∧
-      θ.1 ⟨i x₀, hx₀⟩ = 0 ∧
-      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0 :=
+      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ ∧
+      θ.val ⟨i x₀, hx₀⟩ = 0 ∧
+      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0 :=
   canonical_exists_adapted_symplecticPotential hσ hi hL hinj
 
 -- Compat shim (since := "2026-11-24"); retain until RUNNING+QUEUED papers < 2,000
@@ -815,9 +817,9 @@ theorem exists_adapted_symplecticPotential_neg
     (hL : hσ.isNondegenerate.IsLagrangianMap J i)
     {x₀ : L} (hinj : Function.Injective (mfderiv J I i x₀)) :
     ∃ (U : Opens M) (hx₀ : i x₀ ∈ U) (θ : SmoothForm I U ℝ 1),
-      -mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ ∧
-      θ.1 ⟨i x₀, hx₀⟩ = 0 ∧
-      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0 :=
+      -mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ ∧
+      θ.val ⟨i x₀, hx₀⟩ = 0 ∧
+      ∀ᶠ x in 𝓝 x₀, ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0 :=
   canonical_exists_adapted_symplecticPotential_neg hσ hi hL hinj
 
 -- Compat shim (since := "2026-11-24"); retain until RUNNING+QUEUED papers < 2,000
@@ -830,19 +832,19 @@ theorem exists_partialDiffeomorph_and_adapted_symplecticPotential
     {x₀ : L} (hinj : Function.Injective (mfderiv J I i x₀)) :
     ∃ (Φ : PartialDiffeomorph (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I (CotangentBundle J L) M ∞)
       (U : Opens M) (hx₀ : i x₀ ∈ U) (θ : SmoothForm I U ℝ 1),
-      U.1 = Φ.target ∧
+      U.carrier = Φ.target ∧
       TotalSpace.mk' (F →L[ℝ] ℝ) x₀ 0 ∈ Φ.source ∧
       (∀ᶠ x in 𝓝 x₀,
         TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source ∧
           Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x) ∧
       (∀ z ∈ Φ.source,
-        TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.1 z =
-          (CotangentBundle.symplecticForm J L).1 z) ∧
-      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtype_val σ ∧
-      θ.1 ⟨i x₀, hx₀⟩ = 0 ∧
+        TauCeti.mpullback (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I Φ σ.val z =
+          (CotangentBundle.symplecticForm J L).val z) ∧
+      mextDerivₗ I 1 θ = SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ ∧
+      θ.val ⟨i x₀, hx₀⟩ = 0 ∧
       ∀ x : L, TotalSpace.mk' (F →L[ℝ] ℝ) x 0 ∈ Φ.source →
         Φ (TotalSpace.mk' (F →L[ℝ] ℝ) x 0) = i x →
-        ∃ hx : i x ∈ U, θ.1 ⟨i x, hx⟩ = 0 :=
+        ∃ hx : i x ∈ U, θ.val ⟨i x, hx⟩ = 0 :=
   canonical_exists_partialDiffeomorph_and_adapted_symplecticPotential hσ hi hL hinj
 
 end TauCeti.SmoothTwoForm.IsSymplectic

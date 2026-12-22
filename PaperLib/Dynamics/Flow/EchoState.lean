@@ -554,7 +554,7 @@ theorem not_hasGlobalESP_closedBall (φ : Flow ℝ (Metric.closedBall (0 : ℝ) 
       rw [Metric.mem_sphere, Real.dist_eq, sub_zero]
       by_contra hne_abs
       have hle : |(φ s u : ℝ)| ≤ 1 := by
-        simpa only [Metric.mem_closedBall, Real.dist_eq, sub_zero] using (φ s u).2
+        simpa only [Metric.mem_closedBall, Real.dist_eq, sub_zero] using (φ s u).property
       have hlt : |(φ s u : ℝ)| < 1 := lt_of_le_of_ne hle hne_abs
       obtain ⟨h_gt_neg1, h_lt_one⟩ := abs_lt.mp hlt
       let S : Set (Metric.closedBall (0 : ℝ) 1) := {w | w ≠ u}
@@ -595,8 +595,8 @@ theorem not_hasGlobalESP_closedBall (φ : Flow ℝ (Metric.closedBall (0 : ℝ) 
         exact hS_pre.image _ (φ.continuous_toFun s).continuousOn
       let U₁ : Set (Metric.closedBall (0 : ℝ) 1) := {w | (w : ℝ) < (φ s u : ℝ)}
       let U₂ : Set (Metric.closedBall (0 : ℝ) 1) := {w | (φ s u : ℝ) < (w : ℝ)}
-      have hU₁ : IsOpen U₁ := isOpen_lt continuous_subtype_val continuous_const
-      have hU₂ : IsOpen U₂ := isOpen_lt continuous_const continuous_subtype_val
+      have hU₁ : IsOpen U₁ := isOpen_lt continuous_subtypeVal continuous_const
+      have hU₂ : IsOpen U₂ := isOpen_lt continuous_const continuous_subtypeVal
       have hsub : {w : Metric.closedBall (0 : ℝ) 1 | w ≠ φ s u} ⊆ U₁ ∪ U₂ := by
         intro w hw
         rcases lt_trichotomy (w : ℝ) (φ s u : ℝ) with h1 | h1 | h1
@@ -624,7 +624,7 @@ theorem not_hasGlobalESP_closedBall (φ : Flow ℝ (Metric.closedBall (0 : ℝ) 
       · linarith
       · exact absurd (h1.trans h2.symm) hne
     have hcont : Continuous (fun s : ℝ ↦ (φ s u : ℝ)) :=
-      continuous_subtype_val.comp (φ.continuous continuous_id continuous_const)
+      continuous_subtypeVal.comp (φ.continuous continuous_id continuous_const)
     have h0_mem : (0 : ℝ) ∈ Set.uIcc (φ 0 u : ℝ) (φ t u : ℝ) := by
       rw [φ.map_zero_apply, h_opp]
       rcases abs_eq zero_le_one |>.mp hsp0 with h2 | h2
@@ -671,29 +671,29 @@ theorem mem_closedBall_exp_neg_max_mul (s t : ℝ) {x : ℝ}
 $s = 0$ and $t \ge 0$ it acts by $x \mapsto e^{-t} x$). -/
 noncomputable def closedBallExpContraction (s t : ℝ) (x : Metric.closedBall (0 : ℝ) 1) :
     Metric.closedBall (0 : ℝ) 1 :=
-  ⟨Real.exp (-max (t - s) 0) * x.1, mem_closedBall_exp_neg_max_mul s t x.2⟩
+  ⟨Real.exp (-max (t - s) 0) * x.val, mem_closedBall_exp_neg_max_mul s t x.property⟩
 
 /-- Definitional equality for `Dynamics.closedBallExpContraction`. -/
 lemma closedBallExpContraction_def (s t : ℝ) (x : Metric.closedBall (0 : ℝ) 1) :
     closedBallExpContraction s t x =
-      ⟨Real.exp (-max (t - s) 0) * x.1, mem_closedBall_exp_neg_max_mul s t x.2⟩ := rfl
+      ⟨Real.exp (-max (t - s) 0) * x.val, mem_closedBall_exp_neg_max_mul s t x.property⟩ := rfl
 
 /-- Coercion to `ℝ` of `Dynamics.closedBallExpContraction`. -/
 @[simp, grind =]
 lemma coe_closedBallExpContraction (s t : ℝ) (x : Metric.closedBall (0 : ℝ) 1) :
-    (closedBallExpContraction s t x : ℝ) = Real.exp (-max (t - s) 0) * x.1 := rfl
+    (closedBallExpContraction s t x : ℝ) = Real.exp (-max (t - s) 0) * x.val := rfl
 
 /-- Forward-time formula for `Dynamics.closedBallExpContraction` when $s \le t$. -/
 lemma coe_closedBallExpContraction_of_le {s t : ℝ} (hst : s ≤ t)
     (x : Metric.closedBall (0 : ℝ) 1) :
-    (closedBallExpContraction s t x : ℝ) = Real.exp (-(t - s)) * x.1 := by
+    (closedBallExpContraction s t x : ℝ) = Real.exp (-(t - s)) * x.val := by
   simp [max_eq_left (sub_nonneg.mpr hst)]
 
 /-- Zero-initial-time forward formula `(closedBallExpContraction 0 t x : ℝ) = Real.exp (-t) * x.1`
 for $0 \le t$. -/
 lemma coe_closedBallExpContraction_zero {t : ℝ} (ht : 0 ≤ t)
     (x : Metric.closedBall (0 : ℝ) 1) :
-    (closedBallExpContraction 0 t x : ℝ) = Real.exp (-t) * x.1 := by
+    (closedBallExpContraction 0 t x : ℝ) = Real.exp (-t) * x.val := by
   simpa only [sub_zero] using coe_closedBallExpContraction_of_le ht x
 
 /-- Positive global-ESP witness on the compact nontrivial metric space
@@ -704,13 +704,13 @@ theorem hasGlobalESPOn_closedBallExpContraction (s : ℝ) :
   intro x y
   have hev : ∀ᶠ t : ℝ in atTop,
       dist (closedBallExpContraction s t x) (closedBallExpContraction s t y) =
-        (Real.exp s * dist x.1 y.1) * Real.exp (-1 * t) := by
+        (Real.exp s * dist x.val y.val) * Real.exp (-1 * t) := by
     filter_upwards [eventually_ge_atTop s] with t ht
     rw [Subtype.dist_eq, coe_closedBallExpContraction_of_le ht,
       coe_closedBallExpContraction_of_le ht, Real.dist_eq, ← mul_sub, abs_mul,
       abs_of_pos (Real.exp_pos _), Real.dist_eq, neg_sub, sub_eq_add_neg, Real.exp_add]
     ring_nf
-  have hlim : Tendsto (fun t : ℝ ↦ (Real.exp s * dist x.1 y.1) * Real.exp (-1 * t))
+  have hlim : Tendsto (fun t : ℝ ↦ (Real.exp s * dist x.val y.val) * Real.exp (-1 * t))
       atTop (𝓝 0) :=
     PaperLib.Dynamics.Semigroup.tendsto_const_mul_exp_neg_mul_atTop_nhds_zero zero_lt_one _
   exact hlim.congr' (hev.mono fun _ h ↦ h.symm)
@@ -888,7 +888,7 @@ lemma cylinderRotClosedBallFlow_def :
 @[simp, grind =]
 lemma coe_cylinderRotClosedBallFlow_apply (t : ℝ)
     (p : ↥((Set.univ : Set UnitAddCircle) ×ˢ Metric.closedBall (0 : ℝ) 1)) :
-    (cylinderRotClosedBallFlow t p : UnitAddCircle × ℝ) = cylinderRotFlow t p.1 := rfl
+    (cylinderRotClosedBallFlow t p : UnitAddCircle × ℝ) = cylinderRotFlow t p.val := rfl
 
 /-- The compact restricted cylinder flow `Flow.cylinderRotClosedBallFlow` has empty stationary set
 (`stationarySet = ∅`). -/
@@ -899,7 +899,7 @@ theorem stationarySet_cylinderRotClosedBallFlow_eq_empty :
   intro hp
   have hp' := (cylinderRotFlow.isStationaryPt_restrict_iff
     isInvariant_cylinderRotFlow_univ_prod_closedBall p).mp hp
-  have h12 : ((1 / 2 : ℝ) : UnitAddCircle) + p.1.1 = p.1.1 := congrArg Prod.fst (hp' (1 / 2))
+  have h12 : ((1 / 2 : ℝ) : UnitAddCircle) + p.val.1 = p.val.1 := congrArg Prod.fst (hp' (1 / 2))
   exact unitAddCircle_half_ne_zero (add_eq_right.mp h12)
 
 /-- Compact equilibrium-free failure of `Flow.HasGlobalESP`: `Flow.cylinderRotClosedBallFlow`

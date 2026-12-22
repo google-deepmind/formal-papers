@@ -77,7 +77,7 @@ def congr (e₁ : E ≃ₗ[R] E') (e₂ : F ≃ₗ[S] F') (A : E →ₛₗ.[σ] 
   toFun :=
     let D := A.domain.comap e₁.symm.toLinearMap
     e₂.toLinearMap.comp (A.toFun.comp
-      ((e₁.symm.toLinearMap.comp D.subtype).codRestrict A.domain fun x' ↦ x'.2))
+      ((e₁.symm.toLinearMap.comp D.subtype).codRestrict A.domain fun x' ↦ x'.property))
 
 /-- Explicit structural unfolding of `PaperLib.LinearPMap.congr`. -/
 theorem congr_def (e₁ : E ≃ₗ[R] E') (e₂ : F ≃ₗ[S] F') (A : E →ₛₗ.[σ] F) :
@@ -86,7 +86,7 @@ theorem congr_def (e₁ : E ≃ₗ[R] E') (e₂ : F ≃ₗ[S] F') (A : E →ₛ�
         toFun := e₂.toLinearMap.comp (A.toFun.comp
           ((e₁.symm.toLinearMap.comp
             (A.domain.comap e₁.symm.toLinearMap).subtype).codRestrict
-            A.domain fun x' ↦ x'.2)) } := by
+            A.domain fun x' ↦ x'.property)) } := by
   rfl
 
 /-- The domain of `congr e₁ e₂ A` is the preimage of `A.domain` under `e₁.symm`. -/
@@ -110,7 +110,7 @@ theorem mem_congr_domain {e₁ : E ≃ₗ[R] E'} {e₂ : F ≃ₗ[S] F'} {A : E 
 @[simp, grind =]
 theorem congr_apply (e₁ : E ≃ₗ[R] E') (e₂ : F ≃ₗ[S] F') (A : E →ₛₗ.[σ] F)
     (x' : (congr e₁ e₂ A).domain) :
-    congr e₁ e₂ A x' = e₂ (A ⟨e₁.symm x', mem_congr_domain.mp x'.2⟩) := by
+    congr e₁ e₂ A x' = e₂ (A ⟨e₁.symm x', mem_congr_domain.mp x'.property⟩) := by
   rfl
 
 /-- The forward equivalence `e₁` carries every vector of `A.domain` into `(congr e₁ e₂ A).domain`.
@@ -170,11 +170,12 @@ theorem congr_mono (e₁ : E ≃ₗ[R] E') (e₂ : F ≃ₗ[S] F') {A B : E →�
 theorem ker_congr (e₁ : E ≃ₗ[R] E') (e₂ : F ≃ₗ[S] F') (A : E →ₛₗ.[σ] F) :
     (congr e₁ e₂ A).ker = A.ker.map e₁.toLinearMap := by
   ext x'
-  simp only [mem_ker_iff, Submodule.mem_map, LinearEquiv.coe_coe]
+  simp only [mem_ker_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨z', rfl, hz'⟩
     rw [congr_apply, map_eq_zero_iff e₂ e₂.injective] at hz'
-    exact ⟨e₁.symm z', ⟨⟨e₁.symm z', mem_congr_domain.mp z'.2⟩, rfl, hz'⟩, e₁.apply_symm_apply z'⟩
+    exact ⟨e₁.symm z', ⟨⟨e₁.symm z', mem_congr_domain.mp z'.property⟩, rfl, hz'⟩,
+        e₁.apply_symm_apply z'⟩
   · rintro ⟨x, ⟨z, rfl, hz⟩, rfl⟩
     refine ⟨⟨e₁ z, map_mem_congr_domain e₁ e₂ A z⟩, rfl, ?_⟩
     rw [congr_apply_map, hz, _root_.map_zero]
@@ -185,10 +186,10 @@ theorem range_congr [RingHomSurjective σ] (e₁ : E ≃ₗ[R] E') (e₂ : F ≃
     (A : E →ₛₗ.[σ] F) :
     range (congr e₁ e₂ A) = (range A).map e₂.toLinearMap := by
   ext y'
-  simp only [mem_range, Submodule.mem_map, LinearEquiv.coe_coe]
+  simp only [mem_range, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨x', rfl⟩
-    exact ⟨A ⟨e₁.symm x', mem_congr_domain.mp x'.2⟩, ⟨_, rfl⟩, (congr_apply e₁ e₂ A x').symm⟩
+    exact ⟨A ⟨e₁.symm x', mem_congr_domain.mp x'.property⟩, ⟨_, rfl⟩, (congr_apply e₁ e₂ A x').symm⟩
   · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
     exact ⟨⟨e₁ x, map_mem_congr_domain e₁ e₂ A x⟩, congr_apply_map e₁ e₂ A x⟩
 
@@ -325,12 +326,12 @@ variable {R : Type*} [Ring R]
 theorem congr_graph (e₁ : E ≃ₗ[R] E') (e₂ : F ≃ₗ[R] F') (A : E →ₗ.[R] F) :
     (congr e₁ e₂ A).graph = A.graph.map (e₁.prodCongr e₂).toLinearMap := by
   ext ⟨x', y'⟩
-  simp only [mem_graph_iff, Submodule.mem_map, LinearEquiv.coe_coe, Prod.exists,
+  simp only [mem_graph_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap, Prod.exists,
     LinearEquiv.prodCongr_apply, Prod.mk.injEq]
   constructor
   · rintro ⟨z', rfl, rfl⟩
-    exact ⟨e₁.symm z', A ⟨e₁.symm z', mem_congr_domain.mp z'.2⟩,
-      ⟨⟨e₁.symm z', mem_congr_domain.mp z'.2⟩, rfl, rfl⟩, e₁.apply_symm_apply z', rfl⟩
+    exact ⟨e₁.symm z', A ⟨e₁.symm z', mem_congr_domain.mp z'.property⟩,
+      ⟨⟨e₁.symm z', mem_congr_domain.mp z'.property⟩, rfl, rfl⟩, e₁.apply_symm_apply z', rfl⟩
   · rintro ⟨_, _, ⟨z, rfl, rfl⟩, rfl, rfl⟩
     exact ⟨⟨e₁ z, map_mem_congr_domain e₁ e₂ A z⟩, rfl, congr_apply_map e₁ e₂ A z⟩
 
@@ -380,7 +381,7 @@ theorem mem_conj_domain {e : E ≃ₗ[R] E'} {A : E →ₗ.[R] E} {x' : E'} :
 /-- Pointwise evaluation of `conj e A` on its conjugated domain. -/
 @[simp, grind =]
 theorem conj_apply (e : E ≃ₗ[R] E') (A : E →ₗ.[R] E) (x' : (conj e A).domain) :
-    conj e A x' = e (A ⟨e.symm x', mem_conj_domain.mp x'.2⟩) := by
+    conj e A x' = e (A ⟨e.symm x', mem_conj_domain.mp x'.property⟩) := by
   rfl
 
 /-- The equivalence `e` carries every vector of `A.domain` into `(conj e A).domain`. -/
@@ -420,10 +421,10 @@ theorem conj_domainPow (e : E ≃ₗ[R] E') (A : E →ₗ.[R] E) (n : ℕ) :
   | succ n ih =>
     have ih_mem : ∀ y' : E', y' ∈ (conj e A).domainPow n ↔ e.symm y' ∈ A.domainPow n := by
       intro y'
-      rw [ih, Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearEquiv.coe_coe]
+      rw [ih, Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
     ext x'
     rw [mem_domainPow_succ, Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap,
-      LinearEquiv.coe_coe, mem_domainPow_succ]
+      LinearEquiv.coe_toLinearMap, mem_domainPow_succ]
     constructor
     · rintro ⟨hx', hAx'⟩
       rw [conj_apply, ih_mem, e.symm_apply_apply] at hAx'
@@ -438,7 +439,8 @@ applying `e.symm`. -/
 @[simp]
 theorem mem_conj_domainPow {e : E ≃ₗ[R] E'} {A : E →ₗ.[R] E} {n : ℕ} {x' : E'} :
     x' ∈ (conj e A).domainPow n ↔ e.symm x' ∈ A.domainPow n := by
-  rw [conj_domainPow, Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearEquiv.coe_coe]
+  rw [conj_domainPow, Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap,
+      LinearEquiv.coe_toLinearMap]
 
 end Conj
 

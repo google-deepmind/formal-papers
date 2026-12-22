@@ -45,6 +45,8 @@ planar Dirichlet energy bound in terms of the Fourier coefficient sum $\sum_{k \
 
 * C. Favre and J. Rivera-Letelier, *Équidistribution quantitative des points de petite hauteur sur
   la droite projective*, Math. Ann. **335** (2006), 311–361.
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +121,7 @@ private lemma trigPolyHarmonicLift_eq_sum_polar (c : ℤ → ℂ) (S : Finset �
   · simp only [hk, ↓reduceIte]
     have hdiv : z / (r : ℂ) = Complex.exp ((θ : ℂ) * Complex.I) := by
       dsimp only [z]; rw [mul_div_cancel_left₀ _ hr_c, hu_eq]
-    rw [hdiv, ← Complex.exp_nat_mul]
+    rw [hdiv, ← Complex.exp_natCast_mul]
     have hkc : ((k.toNat : ℕ) : ℂ) = (k : ℂ) := by
       exact_mod_cast (Int.toNat_of_nonneg hk)
     rw [hkc]; ring_nf
@@ -128,7 +130,7 @@ private lemma trigPolyHarmonicLift_eq_sum_polar (c : ℤ → ℂ) (S : Finset �
       dsimp only [z]
       rw [star_mul, Complex.star_def, Complex.conj_ofReal, mul_comm,
         ← Complex.star_def, hstar_u, mul_div_cancel_left₀ _ hr_c]
-    rw [hstar_div, ← Complex.exp_nat_mul]
+    rw [hstar_div, ← Complex.exp_natCast_mul]
     have hkc : ((-k).toNat : ℂ) = -(k : ℂ) := by
       have : ((-k).toNat : ℤ) = -k := Int.toNat_of_nonneg (by omega)
       exact_mod_cast this

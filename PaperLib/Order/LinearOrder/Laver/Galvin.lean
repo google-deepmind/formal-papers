@@ -69,11 +69,13 @@ theorem Rich.denselyOrdered (hβ : ℵ₀ ≤ β) (h : Rich α β S) : DenselyOr
 /-- Every convex subset of a rich order is rich. -/
 theorem Rich.ordConnected (h : Rich α β S) (K : Set S) (hK : K.OrdConnected) : Rich α β K := by
   intro x y hxy
-  have hxy' : x.1 < y.1 := hxy
-  have key : ∀ (X : Type u) [LinearOrder X], Emb X (Set.Ioo x.1 y.1) → Emb X (Set.Ioo x y) := by
+  have hxy' : x.val < y.val := hxy
+  have key : ∀ (X : Type u) [LinearOrder X], Emb X (Set.Ioo x.val y.val) → Emb X (Set.Ioo x y) := by
     intro X _ ⟨f⟩
-    refine Emb.ofStrictMono (fun t ↦ ⟨⟨(f t).1, hK.out x.2 y.2 ⟨(f t).2.1.le, (f t).2.2.le⟩⟩,
-      (f t).2.1, (f t).2.2⟩) ?_
+    refine Emb.ofStrictMono
+        (fun t ↦ ⟨⟨(f t).val, hK.out x.property y.property ⟨(f t).property.1.le,
+            (f t).property.2.le⟩⟩,
+      (f t).property.1, (f t).property.2⟩) ?_
     intro a b hab
     exact f.strictMono hab
   exact ⟨fun o ho ↦ key _ ((h _ _ hxy').1 o ho), fun o ho ↦ key _ ((h _ _ hxy').2 o ho)⟩
@@ -81,16 +83,16 @@ theorem Rich.ordConnected (h : Rich α β S) (K : Set S) (hK : K.OrdConnected) :
 private theorem emb_ioo_of_dual {X : Type u} [LinearOrder X] {a b : S}
     (h : Emb X (Set.Ioo (OrderDual.toDual b) (OrderDual.toDual a))) : Emb Xᵒᵈ (Set.Ioo a b) := by
   obtain ⟨f⟩ := h
-  refine Emb.ofStrictMono (fun t ↦ ⟨OrderDual.ofDual (f (OrderDual.ofDual t)).1,
-    (f (OrderDual.ofDual t)).2.2, (f (OrderDual.ofDual t)).2.1⟩) ?_
+  refine Emb.ofStrictMono (fun t ↦ ⟨OrderDual.ofDual (f (OrderDual.ofDual t)).val,
+    (f (OrderDual.ofDual t)).property.2, (f (OrderDual.ofDual t)).property.1⟩) ?_
   intro s t hst
   exact f.strictMono (show OrderDual.ofDual t < OrderDual.ofDual s from hst)
 
 private theorem emb_ioo_to_dual {X : Type u} [LinearOrder X] {a b : S}
     (h : Emb Xᵒᵈ (Set.Ioo a b)) : Emb X (Set.Ioo (OrderDual.toDual b) (OrderDual.toDual a)) := by
   obtain ⟨f⟩ := h
-  refine Emb.ofStrictMono (fun t ↦ ⟨OrderDual.toDual (f (OrderDual.toDual t)).1,
-    (f (OrderDual.toDual t)).2.2, (f (OrderDual.toDual t)).2.1⟩) ?_
+  refine Emb.ofStrictMono (fun t ↦ ⟨OrderDual.toDual (f (OrderDual.toDual t)).val,
+    (f (OrderDual.toDual t)).property.2, (f (OrderDual.toDual t)).property.1⟩) ?_
   intro s t hst
   exact f.strictMono (show OrderDual.toDual t < OrderDual.toDual s from hst)
 
@@ -122,7 +124,7 @@ private theorem rich_aux [DenselyOrdered S] {β : Cardinal.{u}}
     obtain ⟨g⟩ := ih _ hlt (hlt.trans ho) x z hxz
     classical
     refine Emb.ofStrictMono (fun t ↦ if ht : t < m then
-      ⟨(g (e ⟨t, ht⟩)).1, (g (e ⟨t, ht⟩)).2.1, (g (e ⟨t, ht⟩)).2.2.trans hzy⟩
+      ⟨(g (e ⟨t, ht⟩)).val, (g (e ⟨t, ht⟩)).property.1, (g (e ⟨t, ht⟩)).property.2.trans hzy⟩
       else ⟨z, hxz, hzy⟩) ?_
     intro s t hst
     have hs : s < m := hst.trans_le (hm t)
@@ -130,7 +132,7 @@ private theorem rich_aux [DenselyOrdered S] {β : Cardinal.{u}}
     · simp only [hs, ht, ↓reduceDIte, Subtype.mk_lt_mk]
       exact g.strictMono (e.strictMono (show (⟨s, hs⟩ : Set.Iio m) < ⟨t, ht⟩ from hst))
     · simp only [hs, ht, ↓reduceDIte, Subtype.mk_lt_mk]
-      exact (g _).2.2
+      exact (g _).property.2
   · push Not at hmax
     have : NoMaxOrder o.ToType := ⟨fun m ↦ by
       obtain ⟨t, ht⟩ := hmax m
@@ -150,8 +152,8 @@ private theorem rich_aux [DenselyOrdered S] {β : Cardinal.{u}}
       obtain ⟨e2⟩ := wellOrder_iso_toType (Σₗ ξ : (o.cof).ord.ToType, ULift.{u} (Fin 2))
       rw [hT] at e2
       obtain ⟨E⟩ := (Emb.ofIso e2).trans (h x y hxy _ hc hcβ)
-      let p : (o.cof).ord.ToType → S := fun ξ ↦ (E (toLex ⟨ξ, ⟨0⟩⟩)).1
-      let q : (o.cof).ord.ToType → S := fun ξ ↦ (E (toLex ⟨ξ, ⟨1⟩⟩)).1
+      let p : (o.cof).ord.ToType → S := fun ξ ↦ (E (toLex ⟨ξ, ⟨0⟩⟩)).val
+      let q : (o.cof).ord.ToType → S := fun ξ ↦ (E (toLex ⟨ξ, ⟨1⟩⟩)).val
       have hpq : ∀ ξ, p ξ < q ξ := fun ξ ↦
         E.strictMono (Sigma.Lex.right _ _ (show (⟨0⟩ : ULift.{u} (Fin 2)) < ⟨1⟩ from
           (show (0 : Fin 2) < 1 by decide)))
@@ -159,11 +161,11 @@ private theorem rich_aux [DenselyOrdered S] {β : Cardinal.{u}}
       have hG : ∀ ξ, Emb (s ξ).ToType (Set.Ioo (p ξ) (q ξ)) := fun ξ ↦
         ih _ (hs ξ) ((hs ξ).trans ho) _ _ (hpq ξ)
       let G : ∀ ξ, (s ξ).ToType ↪o Set.Ioo (p ξ) (q ξ) := fun ξ ↦ (hG ξ).some
-      have hmono := sigma_strictMono' p q hqp (fun ξ t ↦ (G ξ t).1)
-        (fun ξ ↦ (G ξ).strictMono) (fun ξ t ↦ (G ξ t).2)
-      refine (Emb.ofIso iso).trans (Emb.ofStrictMono (fun z ↦ ⟨(G (ofLex z).1 (ofLex z).2).1,
-        (E (toLex ⟨(ofLex z).1, ⟨0⟩⟩)).2.1.trans (G _ _).2.1,
-        (G _ _).2.2.trans (E (toLex ⟨(ofLex z).1, ⟨1⟩⟩)).2.2⟩) ?_)
+      have hmono := sigma_strictMono' p q hqp (fun ξ t ↦ (G ξ t).val)
+        (fun ξ ↦ (G ξ).strictMono) (fun ξ t ↦ (G ξ t).property)
+      refine (Emb.ofIso iso).trans (Emb.ofStrictMono (fun z ↦ ⟨(G (ofLex z).1 (ofLex z).2).val,
+        (E (toLex ⟨(ofLex z).1, ⟨0⟩⟩)).property.1.trans (G _ _).property.1,
+        (G _ _).property.2.trans (E (toLex ⟨(ofLex z).1, ⟨1⟩⟩)).property.2⟩) ?_)
       intro z w hzw
       exact hmono hzw
     · have := h x y hxy _ hc hcβ
@@ -209,8 +211,8 @@ private theorem rich_dual_ord (h : Rich α β S) :
     ∀ x y : Sᵒᵈ, x < y → ∀ o < α.ord, Emb o.ToType (Set.Ioo x y) := by
   intro x y hxy o ho
   obtain ⟨f⟩ := (h (OrderDual.ofDual y) (OrderDual.ofDual x) hxy).1 o ho
-  refine Emb.ofStrictMono (fun t ↦ ⟨OrderDual.toDual (f (OrderDual.toDual t)).1,
-    (f (OrderDual.toDual t)).2.2, (f (OrderDual.toDual t)).2.1⟩) ?_
+  refine Emb.ofStrictMono (fun t ↦ ⟨OrderDual.toDual (f (OrderDual.toDual t)).val,
+    (f (OrderDual.toDual t)).property.2, (f (OrderDual.toDual t)).property.1⟩) ?_
   intro s t hst
   exact f.strictMono (show OrderDual.toDual t < OrderDual.toDual s from hst)
 
@@ -263,7 +265,7 @@ private theorem galvin_wsum [DenselyOrdered S] (hβ : ℵ₀ ≤ β)
   obtain ⟨d, hcd, hdb⟩ := exists_between hcb
   let W' := {w : W // Nonempty (A w)}
   have hW'e : Emb W' (Σₗ w, A w) := by
-    refine Emb.ofStrictMono (fun w ↦ toLex ⟨w.1, w.2.some⟩) ?_
+    refine Emb.ofStrictMono (fun w ↦ toLex ⟨w.val, w.property.some⟩) ?_
     intro w w' h
     exact Sigma.Lex.left _ _ h
   have hW'1 : #W' < β := by
@@ -275,14 +277,14 @@ private theorem galvin_wsum [DenselyOrdered S] (hβ : ℵ₀ ≤ β)
     simp only [mk_fintype, Fintype.card_ulift, Fintype.card_fin, sum_const, Cardinal.lift_id]
     exact mul_lt_of_lt hβ hW'1 (natCast_lt_aleph0.trans_le hβ)
   obtain ⟨E⟩ := emb_of_mk_lt (hR a c hac) _ hW'
-  let p : W' → S := fun w ↦ (E (toLex ⟨w, ⟨0⟩⟩)).1
-  let q : W' → S := fun w ↦ (E (toLex ⟨w, ⟨1⟩⟩)).1
+  let p : W' → S := fun w ↦ (E (toLex ⟨w, ⟨0⟩⟩)).val
+  let q : W' → S := fun w ↦ (E (toLex ⟨w, ⟨1⟩⟩)).val
   have hpq : ∀ w, p w < q w := fun w ↦
     E.strictMono (Sigma.Lex.right _ _ (show (⟨0⟩ : ULift.{u} (Fin 2)) < ⟨1⟩ from
       (show (0 : Fin 2) < 1 by decide)))
   have hqp : ∀ w w', w < w' → q w < p w' := fun w w' h ↦ E.strictMono (Sigma.Lex.left _ _ h)
-  have hpa : ∀ w, a < p w := fun w ↦ (E _).2.1
-  have hqc : ∀ w, q w < c := fun w ↦ (E _).2.2
+  have hpa : ∀ w, a < p w := fun w ↦ (E _).property.1
+  have hqc : ∀ w, q w < c := fun w ↦ (E _).property.2
   let P : W → S := fun w ↦ if h : Nonempty (A w) then p ⟨w, h⟩ else a
   let Q : W → S := fun w ↦ if h : Nonempty (A w) then q ⟨w, h⟩ else b
   have hP : ∀ w (x : A w), P w = p ⟨w, ⟨x⟩⟩ := fun w x ↦
@@ -456,13 +458,13 @@ private theorem galvin_step (hα : ℵ₀ ≤ α) (hβ : ℵ₀ ≤ β) (hS : Ri
   let B : Set M → Set M := fun D ↦ {x | x ∈ N ∧ x ∉ A ∧ cut x = D}
   have hg : ∀ D : Set M, ∃ g : M → S, IsCut A D → StrictMonoOn g (B D) ∧
       (∀ x ∈ B D, (p D).1 < g x ∧ g x < (p D).2) ∧
-      GapProp (p D).1 (p D).2 (fun x : B D ↦ g x.1) := by
+      GapProp (p D).1 (p D).2 (fun x : B D ↦ g x.val) := by
     intro D
     by_cases hD : IsCut A D
     · have hBM : Emb (B D) M := ⟨OrderEmbedding.subtype _⟩
       obtain ⟨g0, hg0, hg0r, hg0g⟩ := galvin_scattered hα hβ hS (hp D hD).1 (B D)
         (IsScattered.of_orderEmbedding (hβ := hN)
-          (OrderEmbedding.ofStrictMono (fun x : B D ↦ (⟨x.1, x.2.1⟩ : N)) (fun _ _ h ↦ h)))
+          (OrderEmbedding.ofStrictMono (fun x : B D ↦ (⟨x.val, x.property.1⟩ : N)) (fun _ _ h ↦ h)))
         (fun h ↦ hMα (h.trans hBM)) (fun h ↦ hMβ (h.trans hBM))
       refine ⟨fun x ↦ if hx : x ∈ B D then g0 ⟨x, hx⟩ else (p D).1, fun _ ↦ ⟨?_, ?_, ?_⟩⟩
       · intro x hx y hy hxy
@@ -471,10 +473,10 @@ private theorem galvin_step (hα : ℵ₀ ≤ α) (hβ : ℵ₀ ≤ β) (hS : Ri
       · intro x hx
         simp only [hx, ↓reduceDIte]
         exact hg0r _
-      · have : (fun x : B D ↦ (fun x ↦ if hx : x ∈ B D then g0 ⟨x, hx⟩ else (p D).1) x.1) =
+      · have : (fun x : B D ↦ (fun x ↦ if hx : x ∈ B D then g0 ⟨x, hx⟩ else (p D).1) x.val) =
             g0 := by
           funext x
-          simp only [x.2, ↓reduceDIte]
+          simp only [x.property, ↓reduceDIte]
         rw [this]
         exact hg0g
     · exact ⟨fun _ ↦ Classical.arbitrary S, fun h ↦ absurd h hD⟩
@@ -519,9 +521,9 @@ private theorem galvin_step (hα : ℵ₀ ≤ α) (hβ : ℵ₀ ≤ β) (hS : Ri
       ⟨hD'.2 x hx.1 y (Or.inl hyA) hyx, hyA⟩⟩
     obtain ⟨hpD1, hpD2, hpD3⟩ := hp D hD
     obtain ⟨-, -, hgD⟩ := hg D hD
-    obtain ⟨u', v', h1, h2, h3, h4, h5⟩ := hgD {z : B D | z.1 ∈ D'} (by
+    obtain ⟨u', v', h1, h2, h3, h4, h5⟩ := hgD {z : B D | z.val ∈ D'} (by
       intro z w hwz hz
-      exact hD'.2 z.1 hz w.1 (Or.inr w.2.1) hwz)
+      exact hD'.2 z.val hz w.val (Or.inr w.property.1) hwz)
     refine ⟨u', v', h2, ?_, ?_⟩
     · intro x hx
       have hxAN := hD'.1 hx
@@ -589,9 +591,9 @@ theorem galvin_embed (hα : ℵ₀ ≤ α) (hβ : ℵ₀ ≤ β) (hS : Rich α �
     · intro x hx; exact absurd hx (Set.notMem_empty x)
   choose F hF1 hF2 using step
   let seq : (n : ℕ) → {f : M → S // GInv (A n) f} := fun n ↦
-    Nat.rec ⟨fun _ ↦ s0, base⟩ (fun n q ↦ ⟨F n q.1 q.2, hF1 n q.1 q.2⟩) n
-  have hseq : ∀ n, Set.EqOn (seq n).1 (seq (n + 1)).1 (A n) := fun n ↦ hF2 n _ _
-  have hseq' : ∀ n m, n ≤ m → Set.EqOn (seq n).1 (seq m).1 (A n) := by
+    Nat.rec ⟨fun _ ↦ s0, base⟩ (fun n q ↦ ⟨F n q.val q.property, hF1 n q.val q.property⟩) n
+  have hseq : ∀ n, Set.EqOn (seq n).val (seq (n + 1)).val (A n) := fun n ↦ hF2 n _ _
+  have hseq' : ∀ n m, n ≤ m → Set.EqOn (seq n).val (seq m).val (A n) := by
     intro n m hnm
     induction m, hnm using Nat.le_induction with
     | base => exact fun _ _ => rfl
@@ -599,12 +601,12 @@ theorem galvin_embed (hα : ℵ₀ ≤ α) (hβ : ℵ₀ ≤ β) (hS : Rich α �
       intro x hx
       exact (ih hx).trans (hseq m (hAmono n m hnm hx))
   choose N hN using hcov
-  refine Emb.ofStrictMono (fun x ↦ (seq (N x)).1 x) ?_
+  refine Emb.ofStrictMono (fun x ↦ (seq (N x)).val x) ?_
   intro x y hxy
   have hx' := hseq' (N x) (max (N x) (N y)) (le_max_left _ _) (hN x)
   have hy' := hseq' (N y) (max (N x) (N y)) (le_max_right _ _) (hN y)
   simp only [hx', hy']
-  exact (seq (max (N x) (N y))).2.1 (hAmono _ _ (le_max_left _ _) (hN x))
+  exact (seq (max (N x) (N y))).property.1 (hAmono _ _ (le_max_left _ _) (hN x))
     (hAmono _ _ (le_max_right _ _) (hN y)) hxy
 
 end

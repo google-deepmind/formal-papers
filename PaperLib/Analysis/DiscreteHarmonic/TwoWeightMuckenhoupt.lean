@@ -39,6 +39,11 @@ $\mathrm{BMO}(\mathbb{Z})$.
   `MeasureTheory.MemDiscreteWeakLp`, `MeasureTheory.discreteSymmBMOENorm`,
   `MeasureTheory.discreteSymmBMONorm`, `MeasureTheory.MemDiscreteSymmBMO`: discrete weighted weak
   Lebesgue and discrete BMO seminorms and spaces.
+
+## References
+
+* Xiong Hu, Xuebing Hao, Baode Li, *Endpoint estimates of discrete fractional operators on
+  discrete weighted Lebesgue spaces*, arXiv:2412.19402 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -6,7 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Support
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -59,6 +61,11 @@ sigma-finite measure space with `MeasureTheory.essRange a μ`.
   `MeasureTheory.Lp.spectrum_multiplicationOperator_one_count_bool`,
   `MeasureTheory.Lp.spectrum_multiplicationOperator_boolIndicatorLinfty_ne_one`: concrete
   two-point and constant-symbol spectral benchmarks on `(Bool, Measure.count)`.
+
+## References
+
+* M. S. Al Ghafri, Y. Estaremi, M. Z. Gashti, *Isometric and Quasi-isometric weighted
+  composition operators*, arXiv:2509.16969 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,7 +199,7 @@ theorem essRange_subset_iff_ae [SecondCountableTopology β] {f : α → β} {μ 
 is nonempty. -/
 theorem essRange_nonempty [SecondCountableTopology β] {μ : Measure α} [NeZero μ] (f : α → β) :
     (essRange f μ).Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]
+  rw [← Set.ne_empty_iff_nonempty]
   intro hempty
   have hae : ∀ᵐ x ∂μ, False := by
     simpa only [hempty, Set.mem_empty_iff_false] using ae_mem_essRange f μ
@@ -402,7 +409,7 @@ theorem isometry_multiplicationOperatorStarAlgHom [SigmaFinite μ] :
 /-- On a sigma-finite measure space, the complex spectrum of the `L²` scalar multiplication operator
 `Lp.multiplicationOperator (E := ℂ) a` equals the essential range `essRange a μ`. -/
 theorem spectrum_multiplicationOperator [SigmaFinite μ] (a : Lp ℂ ∞ μ) :
-    spectrum ℂ (Lp.multiplicationOperator (E := ℂ) a) = essRange a μ := by
+    spectrum ℂ (Lp.multiplicationOperator (E := ℂ) (p := 2) a) = essRange a μ := by
   refine Set.Subset.antisymm ?_ ?_
   · rw [← spectrum_Infty_eq_essRange]
     exact AlgHom.spectrum_apply_subset multiplicationOperatorStarAlgHom.toAlgHom a
@@ -412,8 +419,9 @@ theorem spectrum_multiplicationOperator [SigmaFinite μ] (a : Lp ℂ ∞ μ) :
     obtain ⟨u, hu_eq⟩ := hu
     let B : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ := ↑u⁻¹
     let c : Lp ℂ ∞ μ := algebraMap ℂ (Lp ℂ ∞ μ) z - a
-    have hmc : multiplicationOperator (E := ℂ) c =
-        algebraMap ℂ (Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) z - multiplicationOperator (E := ℂ) a := by
+    have hmc : multiplicationOperator (E := ℂ) (p := 2) c =
+        algebraMap ℂ (Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) z -
+          multiplicationOperator (E := ℂ) (p := 2) a := by
       simpa only [multiplicationOperatorStarAlgHom_apply, AlgHomClass.commutes] using
         map_sub multiplicationOperatorStarAlgHom (algebraMap ℂ (Lp ℂ ∞ μ) z) a
     have hleft : ∀ f : Lp ℂ 2 μ, B (multiplicationOperator (E := ℂ) c f) = f := by
@@ -470,15 +478,15 @@ theorem spectrum_multiplicationOperator [SigmaFinite μ] (a : Lp ℂ ∞ μ) :
 an essentially bounded real symbol `r : α → ℝ` is `Complex.ofReal '' essRange r μ`. -/
 theorem spectrum_multiplicationOperator_ofReal [SigmaFinite μ] {r : α → ℝ}
     (hr : MemLp (fun x ↦ (r x : ℂ)) ∞ μ) :
-    spectrum ℂ (Lp.multiplicationOperator (E := ℂ) (hr.toLp (fun x ↦ (r x : ℂ)))) =
+    spectrum ℂ (Lp.multiplicationOperator (E := ℂ) (p := 2) (hr.toLp (fun x ↦ (r x : ℂ)))) =
       Complex.ofReal '' essRange r μ := by
   rw [spectrum_multiplicationOperator, essRange_congr_ae hr.coeFn_toLp, essRange_complex_ofReal]
 
-/-- On a sigma-finite measure space, the spectrum of `Lp.multiplicationOperator (E := ℂ) a` is
-contained in a closed set `s ⊆ ℂ` if and only if `a x ∈ s` for `μ`-almost every `x`. -/
+/-- On a sigma-finite measure space, the spectrum of `Lp.multiplicationOperator (E := ℂ) (p := 2) a`
+is contained in a closed set `s ⊆ ℂ` if and only if `a x ∈ s` for `μ`-almost every `x`. -/
 theorem spectrum_multiplicationOperator_subset_iff_ae [SigmaFinite μ] {a : Lp ℂ ∞ μ} {s : Set ℂ}
     (hs : IsClosed s) :
-    spectrum ℂ (Lp.multiplicationOperator (E := ℂ) a) ⊆ s ↔ ∀ᵐ x ∂μ, a x ∈ s := by
+    spectrum ℂ (Lp.multiplicationOperator (E := ℂ) (p := 2) a) ⊆ s ↔ ∀ᵐ x ∂μ, a x ∈ s := by
   rw [spectrum_multiplicationOperator, essRange_subset_iff_ae hs]
 
 end MultiplicationSpectrum
@@ -525,7 +533,7 @@ theorem essRange_boolIndicatorSymbol :
 /-- Positive benchmark: the `L²(Bool, Measure.count)` multiplication operator with symbol
 `boolIndicatorLinfty` has two-point spectrum `{0, 1}`. -/
 theorem spectrum_multiplicationOperator_boolIndicatorLinfty :
-    spectrum ℂ (multiplicationOperator (E := ℂ) boolIndicatorLinfty) = {0, 1} := by
+    spectrum ℂ (multiplicationOperator (E := ℂ) (p := 2) boolIndicatorLinfty) = {0, 1} := by
   have hcoe : (boolIndicatorLinfty : Bool → ℂ) =ᵐ[Measure.count] boolIndicatorSymbol :=
     memLp_boolIndicatorSymbol.coeFn_toLp
   rw [spectrum_multiplicationOperator, essRange_congr_ae hcoe, essRange_boolIndicatorSymbol]
@@ -533,7 +541,8 @@ theorem spectrum_multiplicationOperator_boolIndicatorLinfty :
 /-- Constant-symbol benchmark: the `L²(Bool, Measure.count)` multiplication operator with symbol `1`
 has singleton spectrum `{1}`. -/
 theorem spectrum_multiplicationOperator_one_count_bool :
-    spectrum ℂ (multiplicationOperator (E := ℂ) (1 : Lp ℂ ∞ (Measure.count : Measure Bool))) =
+    spectrum ℂ
+        (multiplicationOperator (E := ℂ) (p := 2) (1 : Lp ℂ ∞ (Measure.count : Measure Bool))) =
       {1} := by
   have : NeZero (Measure.count : Measure Bool) :=
     ⟨by
@@ -548,8 +557,9 @@ theorem spectrum_multiplicationOperator_one_count_bool :
 `L²(Bool, Measure.count)` has strictly larger spectrum than the constant-`1` multiplication
 operator (since `0` lies in the former spectrum and not the latter). -/
 theorem spectrum_multiplicationOperator_boolIndicatorLinfty_ne_one :
-    spectrum ℂ (multiplicationOperator (E := ℂ) boolIndicatorLinfty) ≠
-      spectrum ℂ (multiplicationOperator (E := ℂ) (1 : Lp ℂ ∞ (Measure.count : Measure Bool))) := by
+    spectrum ℂ (multiplicationOperator (E := ℂ) (p := 2) boolIndicatorLinfty) ≠
+      spectrum ℂ
+        (multiplicationOperator (E := ℂ) (p := 2) (1 : Lp ℂ ∞ (Measure.count : Measure Bool))) := by
   rw [spectrum_multiplicationOperator_boolIndicatorLinfty,
     spectrum_multiplicationOperator_one_count_bool]
   intro h

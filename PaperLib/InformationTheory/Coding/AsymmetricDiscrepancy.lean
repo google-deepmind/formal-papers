@@ -109,6 +109,11 @@ $q = \mathbb{P}(Y = 0 \mid X = 1)$ following Cotardo and Ravagnani
   `InformationTheory.hammingMinDist_lt_bacMinDiscrepancy_witness`,
   `InformationTheory.bacDiscrepancyWeight_lt_one_sharpness_witness`,
   `InformationTheory.bacDiscrepancy_eq_zero_boundary_witness`.
+
+## References
+
+* Allison Beemer, Jessalyn Bolkema, *SASH: Decoding Community Structure in Graphs*,
+  arXiv:2507.16583 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

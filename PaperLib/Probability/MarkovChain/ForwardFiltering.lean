@@ -38,6 +38,12 @@ Kullback–Leibler posterior mix-loss dominance on finite state spaces $S$ (`S :
   `ProbabilityTheory.sum_stepMixLoss_eq_neg_inv_mul_log_sum_markovPathWeight`,
   `ProbabilityTheory.sum_posteriorExpectedStepLoss_le_neg_inv_mul_log_sum_markovPathWeight`:
   single-step and cumulative posterior mix-loss KL dominance via `InformationTheory.discreteKLDiv`.
+
+## References
+
+* Manan Mittal, Kanad Sarkar, Ryan M. Corey, John R. Buck, Andrew C. Singer, *Universal
+  Short-Time Fourier Transform: Data-Adaptive Window-Length Selection for Time-Frequency
+  Analysis*, arXiv:2610.37795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -213,9 +219,9 @@ lemma forwardPosteriorSeq_apply_lt [Fintype S] {M : ℕ} (K : Matrix S S ℝ) (�
 @[grind =]
 lemma forwardPosteriorSeq_apply_fin [Fintype S] {M : ℕ} (K : Matrix S S ℝ) (π₀ : S → ℝ) (β : ℝ)
     (d : Fin M → S → ℝ) (m : Fin M) :
-    forwardPosteriorSeq K π₀ β d m.1 =
-      forwardExpPosterior (forwardPriorSeq K π₀ β d m.1) β (d m) :=
-  forwardPosteriorSeq_apply_lt K π₀ β d m.1 m.2
+    forwardPosteriorSeq K π₀ β d m.val =
+      forwardExpPosterior (forwardPriorSeq K π₀ β d m.val) β (d m) :=
+  forwardPosteriorSeq_apply_lt K π₀ β d m.val m.isLt
 
 /-- Every sequential predictive prior $\pi_m$ ($m \in \mathbb{N}$) is a probability distribution.
 -/
@@ -246,8 +252,8 @@ $1$ for $M = 0$) of a trajectory $\tau : \mathrm{Fin}\,M \to S$. -/
 @[expose] def markovPathWeight {M : ℕ} (K : Matrix S S ℝ) (π₀ : S → ℝ) (τ : Fin M → S) : ℝ :=
   if hM : 0 < M then
     π₀ (τ ⟨0, hM⟩) *
-      ∏ i : Fin (M - 1), K (τ ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le M 1)⟩)
-        (τ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)
+      ∏ i : Fin (M - 1), K (τ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le M 1)⟩)
+        (τ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)
   else 1
 
 /-- Unfolding formula for `ProbabilityTheory.markovPathWeight`. -/
@@ -255,8 +261,8 @@ lemma markovPathWeight_def {M : ℕ} (K : Matrix S S ℝ) (π₀ : S → ℝ) (�
     markovPathWeight K π₀ τ =
       if hM : 0 < M then
         π₀ (τ ⟨0, hM⟩) *
-          ∏ i : Fin (M - 1), K (τ ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le M 1)⟩)
-            (τ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)
+          ∏ i : Fin (M - 1), K (τ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le M 1)⟩)
+            (τ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)
       else 1 := rfl
 
 /-- For horizon $M = 0$, `markovPathWeight K π₀ τ = 1`. -/
@@ -281,11 +287,11 @@ lemma markovPathWeight_succ_succ {n : ℕ} (K : Matrix S S ℝ) (π₀ : S → �
   let e : Fin (n + 1) ≃ Fin (n + 2 - 1) := finCongr (Nat.add_sub_cancel (n + 1) 1).symm
   have hprod :
       (∏ i : Fin (n + 2 - 1),
-        K (τ ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le (n + 2) 1)⟩)
-          (τ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)) =
+        K (τ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le (n + 2) 1)⟩)
+          (τ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)) =
       (∏ i : Fin (n + 1 - 1),
-        K (Fin.init τ ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le (n + 1) 1)⟩)
-          (Fin.init τ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)) *
+        K (Fin.init τ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le (n + 1) 1)⟩)
+          (Fin.init τ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)) *
       K (τ ⟨n, Nat.lt_succ_of_lt (Nat.lt_succ_self n)⟩) (τ (Fin.last (n + 1))) := by
     rw [← Equiv.prod_comp e, Fin.prod_univ_castSucc]; rfl
   rw [hprod, ← mul_assoc]; rfl
@@ -295,7 +301,7 @@ private noncomputable def forwardAlpha [Fintype S] {M : ℕ} (K : Matrix S S ℝ
   by classical
   exact ∑ τ : Fin (n + 1) → S with τ (Fin.last n) = s,
     markovPathWeight K π₀ τ *
-      Real.exp (-β * ∑ j : Fin n, d ⟨j.1, Nat.lt_trans j.2 hn⟩ (τ j.castSucc))
+      Real.exp (-β * ∑ j : Fin n, d ⟨j.val, Nat.lt_trans j.isLt hn⟩ (τ j.castSucc))
 
 private lemma forwardAlpha_zero [Fintype S] {M : ℕ} (K : Matrix S S ℝ) (π₀ : S → ℝ)
     (β : ℝ) (d : Fin M → S → ℝ) (h0 : 0 < M) (s : S) :
@@ -318,7 +324,7 @@ private lemma forwardAlpha_succ [Fintype S] {M : ℕ} (K : Matrix S S ℝ) (π�
   let snocS (σ : Fin (n + 1) → S) : Fin (n + 2) → S := Fin.snoc σ s'
   let f : (Fin (n + 1) → S) → ℝ := fun σ ↦
     markovPathWeight K π₀ σ *
-      Real.exp (-β * ∑ j : Fin n, d ⟨j.1, Nat.lt_trans j.2 hn⟩ (σ j.castSucc)) *
+      Real.exp (-β * ∑ j : Fin n, d ⟨j.val, Nat.lt_trans j.isLt hn⟩ (σ j.castSucc)) *
       Real.exp (-β * d ⟨n, hn⟩ (σ (Fin.last n))) * K (σ (Fin.last n)) s'
   have hbij : forwardAlpha K π₀ β d (n + 1) hn1 s' = ∑ σ : Fin (n + 1) → S, f σ := by
     dsimp only [forwardAlpha]
@@ -336,11 +342,11 @@ private lemma forwardAlpha_succ [Fintype S] {M : ℕ} (K : Matrix S S ℝ) (π�
       simp
     have hcast : ∀ j : Fin n,
         (Fin.snoc σ s' : Fin (n + 2) → S) j.castSucc.castSucc = σ j.castSucc := fun j ↦ by simp
-    change markovPathWeight K π₀ σ * Real.exp (-β * ∑ j : Fin n, d ⟨j.1, _⟩ (σ j.castSucc)) *
+    change markovPathWeight K π₀ σ * Real.exp (-β * ∑ j : Fin n, d ⟨j.val, _⟩ (σ j.castSucc)) *
         Real.exp (-β * d ⟨n, hn⟩ (σ (Fin.last n))) * K (σ (Fin.last n)) s' =
       markovPathWeight K π₀ σ *
         K ((Fin.snoc σ s' : Fin (n + 2) → S) (Fin.last n).castSucc) s' *
-        (Real.exp (-β * ∑ j : Fin n, d ⟨j.1, _⟩ ((Fin.snoc σ s' : Fin (n + 2) → S)
+        (Real.exp (-β * ∑ j : Fin n, d ⟨j.val, _⟩ ((Fin.snoc σ s' : Fin (n + 2) → S)
           j.castSucc.castSucc)) *
         Real.exp (-β * d ⟨n, hn⟩ ((Fin.snoc σ s' : Fin (n + 2) → S) (Fin.last n).castSucc)))
     simp only [hlast, hcast]; ring
@@ -356,8 +362,8 @@ private lemma prod_forwardExpEvidence_mul_forwardPriorSeq [Fintype S] {M : ℕ}
     {K : Matrix S S ℝ} (hK : ∀ s s', 0 ≤ K s s') {π₀ : S → ℝ} (hπ₀ : ∀ s, 0 ≤ π₀ s)
     (β : ℝ) (d : Fin M → S → ℝ) (n : ℕ) (hn : n < M) (s : S) :
     (∏ j : Fin n,
-        forwardExpEvidence (forwardPriorSeq K π₀ β d j.1) β
-          (d ⟨j.1, Nat.lt_trans j.2 hn⟩)) *
+        forwardExpEvidence (forwardPriorSeq K π₀ β d j.val) β
+          (d ⟨j.val, Nat.lt_trans j.isLt hn⟩)) *
       forwardPriorSeq K π₀ β d n s = forwardAlpha K π₀ β d n hn s := by
   have hnn : ∀ m u, 0 ≤ forwardPriorSeq K π₀ β d m u := fun m ↦ by
     induction m with
@@ -378,12 +384,12 @@ private lemma prod_forwardExpEvidence_mul_forwardPriorSeq [Fintype S] {M : ℕ}
       have hcancel := forwardExpEvidence_mul_forwardExpPosterior (hnn n) β (d ⟨n, hn'⟩) u
       simp only [← mul_assoc]; rw [← ih hn' u]
       have hassoc :
-          (∏ j : Fin n, forwardExpEvidence (forwardPriorSeq K π₀ β d j.1) β
-              (d ⟨j.1, Nat.lt_trans j.2 hn'⟩)) *
+          (∏ j : Fin n, forwardExpEvidence (forwardPriorSeq K π₀ β d j.val) β
+              (d ⟨j.val, Nat.lt_trans j.isLt hn'⟩)) *
             forwardExpEvidence (forwardPriorSeq K π₀ β d n) β (d ⟨n, hn'⟩) *
             forwardExpPosterior (forwardPriorSeq K π₀ β d n) β (d ⟨n, hn'⟩) u * K u s =
-          (∏ j : Fin n, forwardExpEvidence (forwardPriorSeq K π₀ β d j.1) β
-              (d ⟨j.1, Nat.lt_trans j.2 hn'⟩)) *
+          (∏ j : Fin n, forwardExpEvidence (forwardPriorSeq K π₀ β d j.val) β
+              (d ⟨j.val, Nat.lt_trans j.isLt hn'⟩)) *
             (forwardExpEvidence (forwardPriorSeq K π₀ β d n) β (d ⟨n, hn'⟩) *
               forwardExpPosterior (forwardPriorSeq K π₀ β d n) β (d ⟨n, hn'⟩) u) * K u s := by
         ring
@@ -393,7 +399,7 @@ private lemma prod_forwardExpEvidence_mul_forwardPriorSeq [Fintype S] {M : ℕ}
 theorem prod_forwardExpEvidence_eq_sum_markovPathWeight_of_nonneg [Fintype S] {M : ℕ}
     {K : Matrix S S ℝ} (hK : ∀ s s', 0 ≤ K s s') {π₀ : S → ℝ} (hπ₀ : ∀ s, 0 ≤ π₀ s)
     (β : ℝ) (d : Fin M → S → ℝ) :
-    ∏ m : Fin M, forwardExpEvidence (forwardPriorSeq K π₀ β d m.1) β (d m) =
+    ∏ m : Fin M, forwardExpEvidence (forwardPriorSeq K π₀ β d m.val) β (d m) =
       ∑ τ : Fin M → S, markovPathWeight K π₀ τ * Real.exp (-β * ∑ m : Fin M, d m (τ m)) := by
   cases M with
   | zero => simp
@@ -403,7 +409,7 @@ theorem prod_forwardExpEvidence_eq_sum_markovPathWeight_of_nonneg [Fintype S] {M
       have hstep :
           (∑ s : S,
             (∏ j : Fin n,
-              forwardExpEvidence (forwardPriorSeq K π₀ β d j.1) β (d j.castSucc)) *
+              forwardExpEvidence (forwardPriorSeq K π₀ β d j.val) β (d j.castSucc)) *
             (forwardPriorSeq K π₀ β d n s * Real.exp (-β * d (Fin.last n) s))) =
           ∑ s : S, ∑ τ : Fin (n + 1) → S with τ (Fin.last n) = s,
             markovPathWeight K π₀ τ * Real.exp (-β * ∑ m : Fin (n + 1), d m (τ m)) := by
@@ -411,7 +417,7 @@ theorem prod_forwardExpEvidence_eq_sum_markovPathWeight_of_nonneg [Fintype S] {M
         rw [← mul_assoc]
         have hα :
             (∏ j : Fin n,
-              forwardExpEvidence (forwardPriorSeq K π₀ β d j.1) β (d j.castSucc)) *
+              forwardExpEvidence (forwardPriorSeq K π₀ β d j.val) β (d j.castSucc)) *
               forwardPriorSeq K π₀ β d n s =
             forwardAlpha K π₀ β d n (Nat.lt_succ_self n) s :=
           prod_forwardExpEvidence_mul_forwardPriorSeq hK hπ₀ β d n (Nat.lt_succ_self n) s
@@ -422,7 +428,7 @@ theorem prod_forwardExpEvidence_eq_sum_markovPathWeight_of_nonneg [Fintype S] {M
         rw [Fin.sum_univ_castSucc]; rfl
       change (∑ s : S,
         (∏ j : Fin n,
-          forwardExpEvidence (forwardPriorSeq K π₀ β d j.1) β (d j.castSucc)) *
+          forwardExpEvidence (forwardPriorSeq K π₀ β d j.val) β (d j.castSucc)) *
         (forwardPriorSeq K π₀ β d n s * Real.exp (-β * d (Fin.last n) s))) = _
       rw [hstep, Finset.sum_fiberwise_of_maps_to
         (g := fun τ : Fin (n + 1) → S ↦ τ (Fin.last n))
@@ -433,7 +439,7 @@ theorem prod_forwardExpEvidence_eq_sum_markovPathWeight_of_nonneg [Fintype S] {M
 theorem prod_forwardExpEvidence_eq_sum_markovPathWeight [Fintype S] {M : ℕ}
     {K : Matrix S S ℝ} (hK : IsStochasticMatrix K) {π₀ : S → ℝ} (hπ₀ : IsProbDist π₀)
     (β : ℝ) (d : Fin M → S → ℝ) :
-    ∏ m : Fin M, forwardExpEvidence (forwardPriorSeq K π₀ β d m.1) β (d m) =
+    ∏ m : Fin M, forwardExpEvidence (forwardPriorSeq K π₀ β d m.val) β (d m) =
       ∑ τ : Fin M → S, markovPathWeight K π₀ τ * Real.exp (-β * ∑ m : Fin M, d m (τ m)) :=
   prod_forwardExpEvidence_eq_sum_markovPathWeight_of_nonneg hK.nonneg hπ₀.nonneg β d
 
@@ -444,7 +450,7 @@ theorem sum_markovPathWeight [Fintype S] {M : ℕ} {K : Matrix S S ℝ} (hK : Is
   simp only [neg_zero, zero_mul, Finset.sum_const_zero, Real.exp_zero, mul_one] at h
   rw [← h]
   refine Finset.prod_eq_one fun m _ ↦ ?_
-  have hm := isProbDist_forwardPriorSeq (M := M) hK hπ₀ 0 (fun _ _ ↦ (0 : ℝ)) m.1
+  have hm := isProbDist_forwardPriorSeq (M := M) hK hπ₀ 0 (fun _ _ ↦ (0 : ℝ)) m.val
   simpa [forwardExpEvidence_def] using hm.sum_eq_one
 
 /-- `markovPathWeight K π₀` is a probability distribution on $\mathrm{Fin}\,M \to S$. -/
@@ -460,8 +466,8 @@ theorem isProbDist_markovPathWeight [Fintype S] {M : ℕ} {K : Matrix S S ℝ}
 lemma markovPathWeight_eq_zero_of_edge_zero {M : ℕ} {K : Matrix S S ℝ} (π₀ : S → ℝ)
     {τ : Fin M → S} (hM : 0 < M)
     (hi : ∃ i : Fin (M - 1),
-      K (τ ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le M 1)⟩)
-        (τ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) = 0) :
+      K (τ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le M 1)⟩)
+        (τ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) = 0) :
     markovPathWeight K π₀ τ = 0 := by
   obtain ⟨i, hi0⟩ := hi
   rw [markovPathWeight_def]; split_ifs
@@ -470,15 +476,15 @@ lemma markovPathWeight_eq_zero_of_edge_zero {M : ℕ} {K : Matrix S S ℝ} (π�
 /-- Admissibility of $\tau : \mathrm{Fin}\,M \to S$ along a transition relation `Adj`. -/
 @[expose] def IsAdmissiblePath {M : ℕ} (Adj : S → S → Prop) (τ : Fin M → S) : Prop :=
   ∀ i : Fin (M - 1),
-    Adj (τ ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le M 1)⟩)
-      (τ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩)
+    Adj (τ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le M 1)⟩)
+      (τ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩)
 
 /-- Unfolding equivalence for `ProbabilityTheory.IsAdmissiblePath`. -/
 lemma isAdmissiblePath_iff {M : ℕ} (Adj : S → S → Prop) (τ : Fin M → S) :
     IsAdmissiblePath Adj τ ↔
       ∀ i : Fin (M - 1),
-        Adj (τ ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.sub_le M 1)⟩)
-          (τ ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) := Iff.rfl
+        Adj (τ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le M 1)⟩)
+          (τ ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) := Iff.rfl
 
 /-- **Admissible-Path Forward Filtering Aggregation**: when $K(s, s') = 0$ on non-adjacent pairs,
 the exact forward filtering state aggregation sum restricts to admissible paths. -/
@@ -487,7 +493,7 @@ theorem prod_forwardExpEvidence_eq_sum_admissible [Fintype S] {M : ℕ}
     (β : ℝ) (d : Fin M → S → ℝ) (Adj : S → S → Prop)
     [DecidablePred (IsAdmissiblePath Adj (M := M))]
     (hAdj : ∀ s s', ¬ Adj s s' → K s s' = 0) :
-    ∏ m : Fin M, forwardExpEvidence (forwardPriorSeq K π₀ β d m.1) β (d m) =
+    ∏ m : Fin M, forwardExpEvidence (forwardPriorSeq K π₀ β d m.val) β (d m) =
       ∑ τ ∈ Finset.univ.filter (IsAdmissiblePath Adj),
         markovPathWeight K π₀ τ * Real.exp (-β * ∑ m : Fin M, d m (τ m)) := by
   rw [prod_forwardExpEvidence_eq_sum_markovPathWeight hK hπ₀ β d, Finset.sum_filter]
@@ -566,15 +572,15 @@ the sum of single-step mix-losses equals the trajectory log-partition mix-loss. 
 theorem sum_stepMixLoss_eq_neg_inv_mul_log_sum_markovPathWeight [Fintype S] {M : ℕ}
     {K : Matrix S S ℝ} (hK : IsStochasticMatrix K) {π₀ : S → ℝ} (hπ₀ : IsProbDist π₀)
     (β : ℝ) (d : Fin M → S → ℝ) :
-    ∑ m : Fin M, stepMixLoss (forwardPriorSeq K π₀ β d m.1) β (d m) =
+    ∑ m : Fin M, stepMixLoss (forwardPriorSeq K π₀ β d m.val) β (d m) =
       -β⁻¹ * Real.log (∑ τ : Fin M → S,
         markovPathWeight K π₀ τ * Real.exp (-β * ∑ m : Fin M, d m (τ m))) := by
   have hpos : ∀ m ∈ (Finset.univ : Finset (Fin M)),
-      forwardExpEvidence (forwardPriorSeq K π₀ β d m.1) β (d m) ≠ 0 :=
+      forwardExpEvidence (forwardPriorSeq K π₀ β d m.val) β (d m) ≠ 0 :=
     fun m _ ↦
-      (forwardExpEvidence_pos (isProbDist_forwardPriorSeq hK hπ₀ β d m.1) β (d m)).ne'
+      (forwardExpEvidence_pos (isProbDist_forwardPriorSeq hK hπ₀ β d m.val) β (d m)).ne'
   have hlog := Real.log_prod (s := Finset.univ)
-    (f := fun m : Fin M ↦ forwardExpEvidence (forwardPriorSeq K π₀ β d m.1) β (d m)) hpos
+    (f := fun m : Fin M ↦ forwardExpEvidence (forwardPriorSeq K π₀ β d m.val) β (d m)) hpos
   simp only [stepMixLoss_def, ← Finset.mul_sum, ← hlog,
     prod_forwardExpEvidence_eq_sum_markovPathWeight hK hπ₀ β d]
 
@@ -583,12 +589,12 @@ theorem sum_stepMixLoss_eq_neg_inv_mul_log_sum_markovPathWeight [Fintype S] {M :
 theorem sum_posteriorExpectedStepLoss_le_neg_inv_mul_log_sum_markovPathWeight [Fintype S]
     {M : ℕ} {K : Matrix S S ℝ} (hK : IsStochasticMatrix K) {π₀ : S → ℝ} (hπ₀ : IsProbDist π₀)
     {β : ℝ} (hβ : 0 < β) (d : Fin M → S → ℝ) :
-    ∑ m : Fin M, posteriorExpectedStepLoss (forwardPriorSeq K π₀ β d m.1) β (d m) ≤
+    ∑ m : Fin M, posteriorExpectedStepLoss (forwardPriorSeq K π₀ β d m.val) β (d m) ≤
       -β⁻¹ * Real.log (∑ τ : Fin M → S,
         markovPathWeight K π₀ τ * Real.exp (-β * ∑ m : Fin M, d m (τ m))) := by
   rw [← sum_stepMixLoss_eq_neg_inv_mul_log_sum_markovPathWeight hK hπ₀ β d]
   exact Finset.sum_le_sum fun m _ ↦ posteriorExpectedStepLoss_le_stepMixLoss
-    (isProbDist_forwardPriorSeq hK hπ₀ β d m.1) hβ (d m)
+    (isProbDist_forwardPriorSeq hK hπ₀ β d m.val) hβ (d m)
 
 /-- Non-vacuity witness: there exists a nontrivial finite state space carrying a row-stochastic
 transition matrix and an initial probability distribution. -/

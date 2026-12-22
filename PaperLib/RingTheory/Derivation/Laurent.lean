@@ -3,11 +3,13 @@ module
 public import PaperLib.Algebra.MonoidAlgebra.Laurent
 public import PaperLib.RingTheory.Derivation.Simple
 public import PaperLib.RingTheory.Noetherian.MonoidFinite
+public import TauCeti.RingTheory.Derivation.Basic
 
 import Mathlib.Algebra.Order.Group.PiLex
 import Mathlib.Order.PiLex
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.FinCases
+public import PaperLib.AlgebraicGeometry.AffineSurfaceFibration.LocallyNilpotent
 
 /-!
 # Locally Finite Derivations, Constant Subalgebras, and Isotropy Groups of Laurent Algebras
@@ -18,16 +20,16 @@ locally finite derivations, together with the complete classification on multiva
 polynomial algebras `AddMonoidAlgebra R (ι → ℤ)`:
 
 1. **Constant subalgebras and isotropy groups** (`Derivation.constantSubalgebra`,
-   `Derivation.autIsotropySubgroup`, `AlgEquiv.conjDerivation`): `D.constantSubalgebra` is the
-   `R`-subalgebra `{a ∈ A | D a = 0}` extending `D.constantSubsemiring` and `D.constantSubring`;
+   `Derivation.autIsotropySubgroup`): `D.constantSubalgebra` is the `R`-subalgebra
+   `{a ∈ A | D a = 0}` extending `D.constantSubsemiring` and `D.constantSubring`;
    `D.autIsotropySubgroup` is the subgroup `{ρ ∈ Aut_R(A) | ∀ a, ρ (D a) = D (ρ a)}` of `A ≃ₐ[R] A`,
    with an equalizer subalgebra closed under unit inversion so commutation reduces to algebra
-   generators.
+   generators, together with compatibility lemmas for `Derivation.conjAlgEquiv`.
 2. **Locally finite derivations** (`Derivation.IsLocallyFiniteDeriv`): `D` is locally finite if for
    every `a : A`, `PaperLib.LinearMap.IsEndoFinite D.toLinearMap a`, equivalently
    `span_R {D^[m] a | m ∈ ℕ}` is finitely generated (finite-dimensional over a field), equivalently
    `a` is annihilated by a monic polynomial in `D.toLinearMap`. Preserved under scalar
-   multiplication and `AlgEquiv` conjugation.
+   multiplication and `Derivation.conjAlgEquiv` conjugation.
 3. **Weighted Euler derivations and Zhao's classification theorem**
    (`AddMonoidAlgebra.laurentPartialDeriv`, `AddMonoidAlgebra.laurentEulerDeriv`,
    `AddMonoidAlgebra.laurentWeightedEulerDeriv`,
@@ -46,12 +48,13 @@ polynomial algebras `AddMonoidAlgebra R (ι → ℤ)`:
 ## Main declarations
 
 - `Derivation.constantSubalgebra`, `Derivation.isotropyEqualizerSubalgebra`,
-  `Derivation.autIsotropySubgroup`, `AlgEquiv.conjDerivation`: constant subalgebras, isotropy
-  groups, and conjugation of derivations.
+  `Derivation.autIsotropySubgroup`: constant subalgebras and isotropy groups of derivations.
 - `Derivation.IsLocallyFiniteDeriv`, `Derivation.isLocallyFiniteDeriv_iff_forall_iterate_fg`,
   `Derivation.isLocallyFiniteDeriv_iff_forall_finiteDimensional`,
   `Derivation.isLocallyFiniteDeriv_iff_exists_monic_aeval_eq_zero`,
-  `AlgEquiv.isLocallyFiniteDeriv_derivation_iff`: general theory of locally finite derivations.
+  `AlgEquiv.isLocallyFiniteDeriv_derivation_iff`,
+  `Derivation.isLocallyFiniteDeriv_conjAlgEquiv_iff`:
+  general theory of locally finite derivations and conjugation invariance.
 - `AddMonoidAlgebra.laurentPartialDeriv`, `AddMonoidAlgebra.laurentEulerDeriv`,
   `AddMonoidAlgebra.laurentWeightedEulerDeriv`, `AddMonoidAlgebra.coeff_laurentWeightedEulerDeriv`,
   `AddMonoidAlgebra.laurentWeightedEulerDeriv_isLocallyFiniteDeriv`,
@@ -62,6 +65,11 @@ polynomial algebras `AddMonoidAlgebra R (ι → ℤ)`:
   `AddMonoidAlgebra.mem_constantSubalgebra_laurentWeightedEulerDeriv_iff`,
   `AddMonoidAlgebra.laurentWeightKernelAlgEquivConstantSubalgebra`: isotropy characterization and
   kernel structure of weighted Euler derivations.
+
+## References
+
+* Anderson Porto, Marcelo Veloso, *On the Isotropy Groups of Locally Finite Derivations of
+  Laurent Polynomial Algebras*, arXiv:2610.12777 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -363,36 +371,28 @@ end LocallyFiniteField
 
 end Derivation
 
-namespace AlgEquiv
+namespace Derivation
 
 section Conjugation
 
 variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
   [Algebra R A] [Algebra R B]
 
-/-- Conjugate an `R`-derivation `D` on `A` along an `R`-algebra equivalence `e : A ≃ₐ[R] B`,
-producing `b ↦ e (D (e.symm b))`. -/
-def conjDerivation (e : A ≃ₐ[R] B) (D : Derivation R A A) : Derivation R B B where
-  toLinearMap := ((e : A →ₗ[R] B).comp D.toLinearMap).comp (e.symm : B →ₗ[R] A)
-  map_one_eq_zero' := by simp
-  leibniz' x y := by
-    simp only [LinearMap.coe_comp, Function.comp_apply, toLinearMap_apply, Derivation.coeFn_coe,
-      map_mul, Derivation.leibniz, map_add, smul_eq_mul, apply_symm_apply]
-
-/-- Definitional evaluation of `AlgEquiv.conjDerivation`. -/
-@[simp, grind =]
-theorem conjDerivation_apply (e : A ≃ₐ[R] B) (D : Derivation R A A) (b : B) :
-    e.conjDerivation D b = e (D (e.symm b)) := rfl
-
 @[simp]
-theorem conjDerivation_refl (D : Derivation R A A) :
-    (AlgEquiv.refl : A ≃ₐ[R] A).conjDerivation D = D := by
-  ext a; rfl
-
-@[simp]
-theorem conjDerivation_symm_conjDerivation (e : A ≃ₐ[R] B) (D : Derivation R A A) :
-    e.symm.conjDerivation (e.conjDerivation D) = D := by
+theorem conjAlgEquiv_symm_conjAlgEquiv (e : A ≃ₐ[R] B) (D : Derivation R A A) :
+    (D.conjAlgEquiv e).conjAlgEquiv e.symm = D := by
   ext a; simp
+
+end Conjugation
+
+end Derivation
+
+namespace AlgEquiv
+
+section Conjugation
+
+variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+  [Algebra R A] [Algebra R B]
 
 /-- Intertwining a derivation along `e : A ≃ₐ[R] B` preserves local finiteness. -/
 theorem isLocallyFiniteDeriv_derivation_iff (e : A ≃ₐ[R] B) {D : Derivation R A A}
@@ -406,18 +406,13 @@ theorem isLocallyFiniteDeriv_derivation_iff (e : A ≃ₐ[R] B) {D : Derivation 
   · have ha := (h (e a)).map (e.symm : B →ₗ[R] A) he_symm
     simpa only [toLinearMap_apply, symm_apply_apply] using ha
 
-/-- Conjugating a derivation by an `AlgEquiv` preserves and reflects local finiteness. -/
-@[simp]
-theorem isLocallyFiniteDeriv_conjDerivation_iff (e : A ≃ₐ[R] B) (D : Derivation R A A) :
-    (e.conjDerivation D).IsLocallyFiniteDeriv ↔ D.IsLocallyFiniteDeriv :=
-  (e.isLocallyFiniteDeriv_derivation_iff fun a ↦ by simp).symm
-
 /-- `ρ ∈ Aut_R(A)` belongs to `D.autIsotropySubgroup` iff its conjugate belongs to
-`(e.conjDerivation D).autIsotropySubgroup`. -/
+`(D.conjAlgEquiv e).autIsotropySubgroup`. -/
 theorem conj_mem_autIsotropySubgroup_iff (e : A ≃ₐ[R] B) (D : Derivation R A A) (ρ : A ≃ₐ[R] A) :
-    (e.symm.trans (ρ.trans e)) ∈ (e.conjDerivation D).autIsotropySubgroup ↔
+    (e.symm.trans (ρ.trans e)) ∈ (D.conjAlgEquiv e).autIsotropySubgroup ↔
       ρ ∈ D.autIsotropySubgroup := by
-  simp only [Derivation.mem_autIsotropySubgroup_iff, AlgEquiv.trans_apply, conjDerivation_apply]
+  simp only [Derivation.mem_autIsotropySubgroup_iff, AlgEquiv.trans_apply,
+    Derivation.conjAlgEquiv_apply]
   refine ⟨fun h a ↦ e.injective ?_, fun h b ↦ ?_⟩
   · have hb := h (e a)
     simpa only [symm_apply_apply] using hb
@@ -427,6 +422,23 @@ theorem conj_mem_autIsotropySubgroup_iff (e : A ≃ₐ[R] B) (D : Derivation R A
 end Conjugation
 
 end AlgEquiv
+
+namespace Derivation
+
+section ConjugationLocallyFinite
+
+variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+  [Algebra R A] [Algebra R B]
+
+/-- Conjugating a derivation by an `AlgEquiv` preserves and reflects local finiteness. -/
+@[simp]
+theorem isLocallyFiniteDeriv_conjAlgEquiv_iff (D : Derivation R A A) (e : A ≃ₐ[R] B) :
+    (D.conjAlgEquiv e).IsLocallyFiniteDeriv ↔ D.IsLocallyFiniteDeriv :=
+  (e.isLocallyFiniteDeriv_derivation_iff fun a ↦ by simp).symm
+
+end ConjugationLocallyFinite
+
+end Derivation
 
 /-! ### 2. Euler derivations, Zhao's theorem, isotropy condition, and constant subalgebras -/
 
@@ -599,7 +611,7 @@ theorem laurentWeightedEulerDeriv_eq_zero_iff [Fintype ι] {μ : ι → R} :
   have hx := congrArg (fun f : AddMonoidAlgebra R (ι → ℤ) ↦ f.coeff (Pi.single i 1))
     (Derivation.congr_fun h (single (Pi.single i (1 : ℤ)) (1 : R)))
   rw [laurentWeightedEulerDeriv_single, one_mul, coeff_single, Finsupp.single_eq_same,
-    FunLike.coe_zero, Pi.zero_apply, coeff_zero, Finsupp.zero_apply,
+    FunLike.coe_zero, Pi.zero_apply, coeff_zero, zero_apply,
     Fintype.sum_eq_single i (fun k hk ↦ by rw [Pi.single_eq_of_ne hk, Int.cast_zero, mul_zero]),
     Pi.single_eq_same, Int.cast_one, mul_one] at hx
   exact hx
@@ -621,7 +633,7 @@ theorem coeff_laurentWeightedEulerDeriv [Fintype ι] (μ : ι → R)
   induction f using induction_linear with
   | zero => simp
   | add a b ha hb =>
-    rw [map_add, coeff_add, coeff_add, Finsupp.add_apply, Finsupp.add_apply, ha, hb, add_mul]
+    rw [map_add, coeff_add, coeff_add, add_apply, add_apply, ha, hb, add_mul]
   | single β r =>
     rw [laurentWeightedEulerDeriv_single, coeff_single, coeff_single, Finsupp.single_apply,
       Finsupp.single_apply]
@@ -644,7 +656,7 @@ private theorem laurentWeightedEulerDeriv_sub_smul_support_subset [Fintype ι] (
     (s : Finset (ι → ℤ)) (g : AddMonoidAlgebra R (ι → ℤ)) (hg : g.coeff.support ⊆ s) :
     ((laurentWeightedEulerDeriv R μ g - w₀ • g).coeff.support) ⊆ s := by
   intro β hβ
-  rw [Finsupp.mem_support_iff, coeff_sub, coeff_smul, Finsupp.coe_sub, Finsupp.coe_smul,
+  rw [Finsupp.mem_support_iff, coeff_sub, coeff_smul, FunLike.coe_sub, FunLike.coe_smul,
     Pi.sub_apply, Pi.smul_apply, smul_eq_mul, coeff_laurentWeightedEulerDeriv] at hβ
   have hsupp : g.coeff β ≠ 0 := by
     intro h0
@@ -686,7 +698,7 @@ private theorem aeval_prod_sub_laurentWeightedEulerDeriv [Fintype ι] (μ : ι �
       rw [sub_eq_zero, laurentWeightedEulerDeriv_single, smul_single, smul_eq_mul, mul_comm]
     have hg' : g'.coeff.support ⊆ s := by
       intro β hβ
-      rw [Finsupp.mem_support_iff, coeff_sub, Finsupp.coe_sub, Pi.sub_apply] at hβ
+      rw [Finsupp.mem_support_iff, coeff_sub, FunLike.coe_sub, Pi.sub_apply] at hβ
       rcases eq_or_ne β α with rfl | hne
       · simp [g_α] at hβ
       · have hmem : β ∈ insert α s :=
@@ -718,12 +730,12 @@ theorem laurentWeightedEulerDeriv_isLocallyFiniteDeriv [Fintype ι] (μ : ι →
 
 /-- Conjugating a weighted Euler derivation by `laurentAut scale M` pulls the weight vector back
 by `Mᵀ`, i.e., `(laurentAut scale M)⁻¹ ∘ D_μ ∘ laurentAut scale M = D_{μ^T M}`. -/
-theorem conjDerivation_laurentAut_laurentWeightedEulerDeriv [Fintype ι] [DecidableEq ι]
+theorem conjAlgEquiv_laurentAut_laurentWeightedEulerDeriv [Fintype ι] [DecidableEq ι]
     (scale : ι → Rˣ) (M : Matrix.GeneralLinearGroup ι ℤ) (μ : ι → R) :
-    (laurentAut scale M).symm.conjDerivation (laurentWeightedEulerDeriv R μ) =
+    (laurentWeightedEulerDeriv R μ).conjAlgEquiv (laurentAut scale M).symm =
       laurentWeightedEulerDeriv R (Matrix.vecMul μ (M.val.map Int.cast)) := by
   refine derivation_ext_single fun α c ↦ ?_
-  rw [AlgEquiv.conjDerivation_apply, AlgEquiv.symm_symm, laurentAut_single, smul_single,
+  rw [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_symm, laurentAut_single, smul_single,
     smul_eq_mul, mul_one, laurentWeightedEulerDeriv_single, laurentWeightedEulerDeriv_single]
   have hdot : (∑ i : ι, μ i * ((M.val *ᵥ α) i : R)) =
       ∑ j : ι, Matrix.vecMul μ (M.val.map Int.cast) j * (α j : R) := by
@@ -757,11 +769,11 @@ private lemma coeff_single_mul {k M : Type*} [CommSemiring k] [AddCommGroup M]
   induction h using induction_linear with
   | zero => simp
   | add a b ha hb =>
-    rw [mul_add, coeff_add, coeff_add, Finsupp.add_apply, Finsupp.add_apply, ha, hb, mul_add]
+    rw [mul_add, coeff_add, coeff_add, add_apply, add_apply, ha, hb, mul_add]
   | single s r =>
     rw [single_mul_single, coeff_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    have heq : γ + s = δ ↔ s = δ - γ :=
-      ⟨fun h ↦ eq_sub_of_add_eq' h, fun h ↦ by rw [h, add_sub_cancel]⟩
+    have heq : δ = γ + s ↔ δ - γ = s :=
+      ⟨fun h ↦ by rw [h, add_sub_cancel_left], fun h ↦ by rw [← h, add_sub_cancel]⟩
     split_ifs with h1 h2 h2
     · ring
     · exact absurd (heq.mp h1) h2
@@ -782,7 +794,7 @@ private lemma deriv_fin_no_positive_lex_support {k : Type*} [Field k] [CharZero 
   let L : (Fin n → ℤ) →+ k :=
     { toFun := fun α ↦ (g α).coeff v
       map_zero' := by simp
-      map_add' := fun α β ↦ by rw [map_add, coeff_add, Finsupp.add_apply] }
+      map_add' := fun α β ↦ by rw [map_add, coeff_add, add_apply] }
   have hLi₀ : L (Pi.single i₀ 1) ≠ 0 := Finsupp.mem_support_iff.mp hi₀
   have hiter (β : Fin n → ℤ) (m : ℕ) :
       (∀ γ ∈ ((⇑D)^[m] (single β 1)).coeff.support, toLex γ ≤ toLex (β + m • v)) ∧
@@ -807,7 +819,7 @@ private lemma deriv_fin_no_positive_lex_support {k : Type*} [Field k] [CharZero 
         rw [hg γ (f.coeff γ)]
       have hsupp : ∀ δ ∈ (D f).coeff.support, toLex δ ≤ toLex (β + (m + 1) • v) := by
         intro δ hδ
-        rw [hDf, Finsupp.mem_support_iff, coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply] at hδ
+        rw [hDf, Finsupp.mem_support_iff, coeff_sum, FunLike.coe_sum, Finset.sum_apply] at hδ
         obtain ⟨γ, hγf, hγnz⟩ := Finset.exists_ne_zero_of_sum_ne_zero hδ
         rw [coeff_smul_apply, smul_eq_mul, coeff_single_mul, one_mul] at hγnz
         have hsmem : δ - γ ∈ S :=
@@ -825,7 +837,7 @@ private lemma deriv_fin_no_positive_lex_support {k : Type*} [Field k] [CharZero 
         rwa [hvec1, hvec2] at hsum
       have hcoeff : (D f).coeff (β + (m + 1) • v) =
           ∏ j ∈ Finset.range (m + 1), L (β + j • v) := by
-        rw [hDf, coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Finset.prod_range_succ,
+        rw [hDf, coeff_sum, FunLike.coe_sum, Finset.sum_apply, Finset.prod_range_succ,
           ← ih.2, Finset.sum_eq_single (β + m • v)]
         · rw [coeff_smul_apply, smul_eq_mul, coeff_single_mul, one_mul,
             show β + (m + 1) • v - (β + m • v) = v by
@@ -880,7 +892,7 @@ private lemma deriv_fin_no_positive_lex_support {k : Type*} [Field k] [CharZero 
     rw [(hiter β N).2]
     exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ hβ j
   have hRHS : (∑ j ∈ Finset.range N, a j • (⇑D)^[j] (single β 1)).coeff (β + N • v) = 0 := by
-    rw [coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+    rw [coeff_sum, FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_eq_zero fun j hj ↦ ?_
     rw [coeff_smul_apply, smul_eq_mul]
     have hjlt : j < N := Finset.mem_range.mp hj
@@ -948,7 +960,7 @@ private theorem isLocallyFinite_fin_implies_exists_eq {k : Type*} [Field k] [Cha
     have hgα : g α = ∑ i : Fin n, α i • g (Pi.single i 1) := by
       conv_lhs => rw [hα, map_sum]
       exact Finset.sum_congr rfl fun i _ ↦ map_zsmul g (α i) _
-    rw [Finsupp.mem_support_iff, hgα, coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply] at hγ
+    rw [Finsupp.mem_support_iff, hgα, coeff_sum, FunLike.coe_sum, Finset.sum_apply] at hγ
     obtain ⟨i, _, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hγ
     have hi' : (g (Pi.single i 1)).coeff γ ≠ 0 := fun h0 ↦ hi (by
       rw [coeff_smul_apply, h0, smul_zero])
@@ -974,8 +986,8 @@ private theorem isLocallyFinite_fin_implies_exists_eq {k : Type*} [Field k] [Cha
       have hs₀_neg : toLex s₀ < toLex (0 : Fin n → ℤ) :=
         lt_of_le_of_ne (not_lt.mp (hpos s₀ hs₀)) fun h ↦ hs₀_ne (toLex.injective h)
       let σ := laurentAut (R := k) (1 : Fin n → kˣ) (-1 : Matrix.GeneralLinearGroup (Fin n) ℤ)
-      let D' := σ.conjDerivation D
-      have hD' : D'.IsLocallyFiniteDeriv := (σ.isLocallyFiniteDeriv_conjDerivation_iff D).mpr hD
+      let D' := D.conjAlgEquiv σ
+      have hD' : D'.IsLocallyFiniteDeriv := (D.isLocallyFiniteDeriv_conjAlgEquiv_iff σ).mpr hD
       have hσ_single (β : Fin n → ℤ) (r : k) : σ (single β r) = single (-β) r := by
         change laurentAut (R := k) 1 (-1 : Matrix.GeneralLinearGroup (Fin n) ℤ) (single β r) = _
         rw [laurentAut_single, scalePow_one, Units.val_one, mul_one]
@@ -988,7 +1000,8 @@ private theorem isLocallyFinite_fin_implies_exists_eq {k : Type*} [Field k] [Cha
         σ.symm_apply_eq.mpr (by rw [hσ_single, neg_neg])
       have hg'_eq (α : Fin n → ℤ) : gOf D' α = -σ (g α) := by
         have hstep : gOf D' α = σ (single α 1 * D (single (-α) 1)) := by
-          change single (-α) 1 * σ (D (σ.symm (single α 1))) = _
+          change single (-α) 1 * (D.conjAlgEquiv σ) (single α 1) = _
+          rw [Derivation.conjAlgEquiv_apply]
           calc
             single (-α) (1 : k) * σ (D (σ.symm (single α 1)))
               = σ (single α 1) * σ (D (σ.symm (single α 1))) := by rw [hσ_single α 1]
@@ -1003,17 +1016,18 @@ private theorem isLocallyFinite_fin_implies_exists_eq {k : Type*} [Field k] [Cha
         induction f using induction_linear with
         | zero => simp
         | add a b ha hb =>
-          rw [map_add, coeff_add, coeff_add, Finsupp.add_apply, Finsupp.add_apply, ha, hb]
+          rw [map_add, coeff_add, coeff_add, add_apply, add_apply, ha, hb]
         | single δ r =>
           rw [hσ_single, coeff_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-          have heq : -δ = γ ↔ δ = -γ := neg_eq_iff_eq_neg
+          have heq : γ = -δ ↔ -γ = δ :=
+            ⟨fun h ↦ by rw [h, neg_neg], fun h ↦ by rw [← h, neg_neg]⟩
           split_ifs with h1 h2 h2
           · rfl
           · exact absurd (heq.mp h1) h2
           · exact absurd (heq.mpr h2) h1
           · rfl
       have hcoeff_g' (α γ : Fin n → ℤ) : (gOf D' α).coeff γ = -(g α).coeff (-γ) := by
-        rw [hg'_eq, coeff_neg, Finsupp.neg_apply, hcoeff_σ]
+        rw [hg'_eq, coeff_neg, neg_apply, hcoeff_σ]
       let S' : Finset (Fin n → ℤ) := S.image Neg.neg
       have hS'_mem : ∀ α : Fin n → ℤ, (gOf D' α).coeff.support ⊆ S' := by
         intro α γ hγ
@@ -1043,7 +1057,7 @@ private theorem isLocallyFinite_fin_implies_exists_eq {k : Type*} [Field k] [Cha
     split_ifs with hγ
     · subst hγ; rfl
     · by_contra hne
-      exact hγ (hS_zero γ (hS_mem (Pi.single i 1) (Finsupp.mem_support_iff.mpr hne))).symm
+      exact hγ (hS_zero γ (hS_mem (Pi.single i 1) (Finsupp.mem_support_iff.mpr hne)))
   have hgα (α : Fin n → ℤ) : g α = single 0 (∑ i : Fin n, μ i * (α i : k)) := by
     have hα : α = ∑ i : Fin n, α i • Pi.single i (1 : ℤ) := by
       ext j; simp [Finset.sum_apply, Pi.single_apply]
@@ -1081,12 +1095,12 @@ theorem isLocallyFiniteDeriv_iff_exists_eq_laurentWeightedEulerDeriv {k ι : Typ
         map_add' := fun _ _ ↦ rfl }
     let Φ : AddMonoidAlgebra k (ι → ℤ) ≃ₐ[k] AddMonoidAlgebra k (Fin (Fintype.card ι) → ℤ) :=
       domCongr k k eAdd
-    have hconj : (Φ.conjDerivation D).IsLocallyFiniteDeriv :=
-      (Φ.isLocallyFiniteDeriv_conjDerivation_iff D).mpr hD
-    obtain ⟨ν, hν⟩ := isLocallyFinite_fin_implies_exists_eq (Φ.conjDerivation D) hconj
+    have hconj : (D.conjAlgEquiv Φ).IsLocallyFiniteDeriv :=
+      (D.isLocallyFiniteDeriv_conjAlgEquiv_iff Φ).mpr hD
+    obtain ⟨ν, hν⟩ := isLocallyFinite_fin_implies_exists_eq (D.conjAlgEquiv Φ) hconj
     refine ⟨ν ∘ e, derivation_ext_single fun α c ↦ ?_⟩
     have hD_apply := congrArg (fun E ↦ Φ.symm (E (single (eAdd α) c))) hν
-    simp only [AlgEquiv.conjDerivation_apply, laurentWeightedEulerDeriv_single] at hD_apply
+    simp only [Derivation.conjAlgEquiv_apply, laurentWeightedEulerDeriv_single] at hD_apply
     have hΦ_single (γ : ι → ℤ) (r : k) : Φ (single γ r) = single (eAdd γ) r := by
       simp [Φ, domCongr_single]
     have hΦ_symm (γ : ι → ℤ) (r : k) : Φ.symm (single (eAdd γ) r) = single γ r := by
@@ -1144,10 +1158,10 @@ theorem laurentAut_mem_autIsotropySubgroup_iff [Fintype ι] [DecidableEq ι]
   · have hvec : Matrix.vecMul μ (M.val.map Int.cast) = μ := by
       ext j
       simpa [Matrix.vecMul, dotProduct] using h j
-    have hconj := conjDerivation_laurentAut_laurentWeightedEulerDeriv R scale M μ
+    have hconj := conjAlgEquiv_laurentAut_laurentWeightedEulerDeriv R scale M μ
     rw [hvec] at hconj
     have hev := congrArg (laurentAut scale M) (Derivation.congr_fun hconj a)
-    rw [AlgEquiv.conjDerivation_apply, AlgEquiv.symm_symm, AlgEquiv.apply_symm_apply] at hev
+    rw [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_symm, AlgEquiv.apply_symm_apply] at hev
     exact hev.symm
 
 /-- Matrix formulation of `AddMonoidAlgebra.laurentAut_mem_autIsotropySubgroup_iff`:
@@ -1215,11 +1229,11 @@ theorem mem_constantSubalgebra_laurentWeightedEulerDeriv_iff [IsDomain R] [Finty
   constructor
   · intro hf α hα
     have hc0 := congrArg (fun g : AddMonoidAlgebra R (ι → ℤ) ↦ g.coeff α) hf
-    rw [coeff_laurentWeightedEulerDeriv, coeff_zero, Finsupp.zero_apply] at hc0
+    rw [coeff_laurentWeightedEulerDeriv, coeff_zero, zero_apply] at hc0
     exact (mul_eq_zero.mp hc0).resolve_left (Finsupp.mem_support_iff.mp hα)
   · intro h
     ext α
-    rw [coeff_laurentWeightedEulerDeriv, coeff_zero, Finsupp.zero_apply]
+    rw [coeff_laurentWeightedEulerDeriv, coeff_zero, zero_apply]
     by_cases hα : α ∈ f.coeff.support
     · rw [mem_laurentWeightKernel_iff.mp (h α hα), mul_zero]
     · rw [Finsupp.notMem_support_iff.mp hα, zero_mul]
@@ -1237,7 +1251,7 @@ noncomputable def laurentWeightKernelAlgHom [Fintype ι] (μ : ι → R) :
       | add a b ha hb => rw [mapDomain_add, map_add, ha, hb, add_zero]
       | single ℓ r =>
         rw [mapDomain_single, Submodule.coe_subtype, laurentWeightedEulerDeriv_single,
-          mem_laurentWeightKernel_iff.mp ℓ.2, mul_zero, single_zero]⟩
+          mem_laurentWeightKernel_iff.mp ℓ.property, mul_zero, single_zero]⟩
   map_one' := Subtype.ext (by simp [one_def])
   map_mul' a b := Subtype.ext (mapDomain_mul (laurentWeightKernel R μ).subtype.toAddMonoidHom a b)
   map_zero' := Subtype.ext (by simp)
@@ -1267,23 +1281,23 @@ noncomputable def laurentWeightKernelAlgEquivConstantSubalgebra [IsDomain R] [Fi
   · have hsub := (mem_constantSubalgebra_laurentWeightedEulerDeriv_iff R μ).mp hf
     classical
     refine ⟨∑ α ∈ f.coeff.support.attach,
-        single ⟨α.1, hsub α.1 α.2⟩ (f.coeff α.1), ?_⟩
+        single ⟨α.val, hsub α.val α.property⟩ (f.coeff α.val), ?_⟩
     rw [Subtype.ext_iff]
     ext β
-    rw [map_sum, AddSubmonoidClass.coe_finsetSum, coeff_sum, Finsupp.coe_finsetSum,
+    rw [map_sum, AddSubmonoidClass.coe_finsetSum, coeff_sum, FunLike.coe_sum,
       Finset.sum_apply]
     simp only [coe_laurentWeightKernelAlgHom_single]
     by_cases hβ : β ∈ f.coeff.support
     · rw [Finset.sum_eq_single ⟨β, hβ⟩]
       · simp
       · intro x _ hne
-        rw [coeff_single, Finsupp.single_apply, ite_eq_right (fun h ↦ hne (Subtype.ext h))]
+        rw [coeff_single, Finsupp.single_apply, ite_eq_right (fun h ↦ hne (Subtype.ext h.symm))]
       · exact fun h ↦ absurd (Finset.mem_attach _ ⟨β, hβ⟩) h
     · rw [Finsupp.notMem_support_iff.mp hβ]
       exact Finset.sum_eq_zero fun x _ ↦ by
         rw [coeff_single, Finsupp.single_apply]
         split_ifs with h
-        · exact absurd (h ▸ x.2) hβ
+        · exact absurd (h ▸ x.property) hβ
         · rfl
 
 @[simp]
@@ -1356,7 +1370,7 @@ theorem not_isLocallyFiniteDeriv_laurentX_smul_laurentPartialDeriv_rat :
   obtain ⟨cN, hcN, hDN⟩ := hiter N
   have hLHS := congrArg (fun f : AddMonoidAlgebra ℚ (Fin 2 → ℤ) ↦
     f.coeff ![(N : ℤ), -((N : ℤ) + 1)]) hrel
-  rw [hDN, coeff_single, Finsupp.single_eq_same, coeff_sum, Finsupp.coe_finsetSum,
+  rw [hDN, coeff_single, Finsupp.single_eq_same, coeff_sum, FunLike.coe_sum,
     Finset.sum_apply] at hLHS
   have hRHS : (∑ j ∈ Finset.range N, (a j • (⇑D)^[j] (single (![0, -1] : Fin 2 → ℤ) 1)).coeff
       ![(N : ℤ), -((N : ℤ) + 1)]) = 0 := by
@@ -1367,7 +1381,7 @@ theorem not_isLocallyFiniteDeriv_laurentX_smul_laurentPartialDeriv_rat :
       have h0 := congrFun h 0
       simp only [Matrix.cons_val_zero, Int.natCast_inj] at h0
       exact (Finset.mem_range.mp hj).ne h0
-    rw [ite_eq_right hne, mul_zero]
+    rw [ite_eq_right hne.symm, mul_zero]
   exact hcN (hLHS.trans hRHS)
 
 end Witnesses

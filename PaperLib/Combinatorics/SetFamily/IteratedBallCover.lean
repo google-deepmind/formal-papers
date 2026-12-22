@@ -59,6 +59,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Series A 39 (1985), 160–176, `doi:10.1016/0097-3165(85)90035-4`.
 * J. Matoušek, *Lectures on Discrete Geometry*, Graduate Texts in Mathematics 212, Springer, New
   York, 2002, `doi:10.1007/978-1-4613-0039-7`.
+* Thomas Karam, *On the expressive power of mod-$p$ linear forms on the Boolean cube*,
+  arXiv:2309.14229 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

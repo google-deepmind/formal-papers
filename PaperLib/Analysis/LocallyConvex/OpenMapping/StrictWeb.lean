@@ -46,6 +46,11 @@ with closed graph from first-countable Baire spaces into strictly webbed spaces.
 - `LocallyConvex.strictlyWebbedSpace_euclideanSpace_fin_two`,
   `LocallyConvex.not_strictlyWebbedSpace_finestLocallyConvex_lp_two`: nontrivial positive and
   negative witnesses.
+
+## References
+
+* Thomas E. Gilsdorf, *Inductive limits of quasi locally Baire spaces*, arXiv:2105.06358 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,11 +69,12 @@ private lemma closure_mem_nhds_zero_of_absConvex_not_isMeagre
     (hA_abs : AbsConvex 𝕜 A) (hA_nm : ¬ IsMeagre A) :
     closure A ∈ 𝓝 (0 : F) := by
   have : ContinuousSMul ℝ F := IsScalarTower.continuousSMul 𝕜
-  have hne : (interior (closure A)).Nonempty := nonempty_iff_ne_empty.mpr fun h ↦
+  have hne : (interior (closure A)).Nonempty := ne_empty_iff_nonempty.mp fun h ↦
     hA_nm (isMeagre_iff_countable_union_isNowhereDense.mpr
       ⟨{A}, by simp [IsNowhereDense, h], countable_singleton A, by simp⟩)
-  exact mem_interior_iff_mem_nhds.mp ((hA_abs.2.lift ℝ).closure.zero_mem_interior_of_symmetric
-    (fun _ hx ↦ by simpa using hA_abs.1.closure.smul_mem (a := (-1 : 𝕜)) (by simp) hx) hne)
+  exact mem_interior_iff_mem_nhds.mp
+    (((hA_abs.2.lift ℝ).closure.zero_mem_interior_iff_interior_nonempty
+      fun _ hx ↦ by simpa using hA_abs.1.closure.smul_mem (a := (-1 : 𝕜)) (by simp) hx).mpr hne)
 
 private lemma exists_nonmeagre_strand
     {𝕜 F E : Type*} [SeminormedRing 𝕜] [PartialOrder 𝕜]
@@ -91,18 +97,19 @@ private lemma exists_nonmeagre_strand
     exact hnm (isMeagre_iUnion hall)
   let build : ∀ k : ℕ, {t : Fin (k + 1) → ℕ // ¬ IsMeagre (T ⁻¹' W.sets k t)} :=
     Nat.rec ⟨fun _ ↦ h0_ex.choose, h0_ex.choose_spec⟩ fun k prev ↦
-      ⟨Fin.snoc prev.1 (hstep k prev.1 prev.2).choose, (hstep k prev.1 prev.2).choose_spec⟩
-  let s : ℕ → ℕ := fun k ↦ (build k).1 (Fin.last k)
-  have hbuild_eq : ∀ (k : ℕ) (i : Fin (k + 1)), (build k).1 i = s i := fun k ↦ by
+      ⟨Fin.snoc prev.val (hstep k prev.val prev.property).choose,
+          (hstep k prev.val prev.property).choose_spec⟩
+  let s : ℕ → ℕ := fun k ↦ (build k).val (Fin.last k)
+  have hbuild_eq : ∀ (k : ℕ) (i : Fin (k + 1)), (build k).val i = s i := fun k ↦ by
     induction k with
     | zero => intro i; fin_cases i; rfl
     | succ k ih =>
       refine Fin.lastCases rfl fun j ↦ ?_
-      change Fin.snoc (α := fun _ ↦ ℕ) (build k).1 _ j.castSucc = s j
+      change Fin.snoc (α := fun _ ↦ ℕ) (build k).val _ j.castSucc = s j
       rw [Fin.snoc_castSucc, ih j]
   refine ⟨s, fun k ↦ ?_⟩
-  have hfun : (fun i : Fin (k + 1) ↦ s i) = (build k).1 := funext fun i ↦ (hbuild_eq k i).symm
-  rw [W.strand_apply, hfun]; exact (build k).2
+  have hfun : (fun i : Fin (k + 1) ↦ s i) = (build k).val := funext fun i ↦ (hbuild_eq k i).symm
+  rw [W.strand_apply, hfun]; exact (build k).property
 
 private lemma absConvex_linear_preimage {𝕜 E F : Type*} [SeminormedRing 𝕜] [PartialOrder 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
@@ -271,7 +278,7 @@ theorem StrictlyWebbedSpace.of_complete_firstCountable_polynormable
   let q : ℕ → Seminorm 𝕜 E := fun n ↦ (sr n).2⁻¹.toNNReal • ((sr n).1.sup Subtype.val)
   refine ⟨⟨StrictWeb.ofCountableSeminorms (SeminormFamily.withSeminorms_of_hasBasis q
     ⟨fun U ↦ ⟨fun hU ↦ ?_, fun ⟨V, hV, hVU⟩ ↦ mem_of_superset (SeminormFamily.basisSets_mem_nhds q
-      (fun _ ↦ (Seminorm.continuous_finsetSup fun t _ ↦ t.2).const_smul _) V hV) hVU⟩⟩)⟩⟩
+      (fun _ ↦ (Seminorm.continuous_finsetSup fun t _ ↦ t.property).const_smul _) V hV) hVU⟩⟩)⟩⟩
   obtain ⟨n, hnU⟩ := hu_basis.mem_iff.mp hU
   refine ⟨(q n).ball 0 1, SeminormFamily.basisSets_singleton_mem q n one_pos, ?_⟩
   rw [Seminorm.ball_smul _ (Real.toNNReal_pos.mpr (inv_pos.mpr (hsr_pos n))),
@@ -312,7 +319,7 @@ def StrictWeb.comapSubmodule (W : StrictWeb 𝕜 E) (H : Submodule 𝕜 E)
     refine ⟨lam, hlam_pos, fun y α hy hα m ↦ ?_⟩
     obtain ⟨v, hv_mem, hv_sum⟩ := hlam_strict (fun k ↦ (y k : E)) α hy hα m
     have hvH : v ∈ H := hH.mem_of_tendsto hv_sum.tendsto_sum_nat
-      (Eventually.of_forall fun n ↦ H.sum_mem fun j _ ↦ H.smul_mem (α (m + j)) (y (m + j)).2)
+      (Eventually.of_forall fun n ↦ H.sum_mem fun j _ ↦ H.smul_mem (α (m + j)) (y (m + j)).property)
     exact ⟨⟨v, hvH⟩, hv_mem, (Topology.IsInducing.hasSum_iff (g := H.subtype)
       Topology.IsInducing.subtypeVal (fun j ↦ α (m + j) • y (m + j)) ⟨v, hvH⟩).mp hv_sum⟩
 
@@ -466,7 +473,7 @@ theorem StrictWeb.exists_strand_preimage_mem_nhds
   have hA_abs : ∀ k, AbsConvex 𝕜 (A k) := fun k ↦ by
     simpa [A, W.strand_apply] using absConvex_linear_preimage (W.absConvex k (fun i ↦ s i)) T
   have hW_zero : ∀ k, (0 : E) ∈ W.sets k (fun i ↦ s i) := fun k ↦ by
-    obtain ⟨x, hx⟩ : (A k).Nonempty := nonempty_iff_ne_empty.mpr fun h ↦ by
+    obtain ⟨x, hx⟩ : (A k).Nonempty := ne_empty_iff_nonempty.mp fun h ↦ by
       have h' : T ⁻¹' W.toCompletingWeb.strand s k = ∅ := h
       exact hs_nm k (h' ▸ IsMeagre.empty)
     exact (W.absConvex k _).1.zero_mem ⟨T x, (W.strand_apply s k) ▸ hx⟩
@@ -489,12 +496,12 @@ theorem StrictWeb.exists_strand_preimage_mem_nhds
       exact ⟨u, huA, hw_in⟩
   let stepRec : ∀ j : ℕ, {r : F // r ∈ closure (M (K + j))} :=
     Nat.rec ⟨x, by simpa using hx⟩ fun j prev ↦
-      ⟨prev.1 - (lam (K + j) : 𝕜) • (hstep_choice j prev.1 prev.2).choose,
-       (hstep_choice j prev.1 prev.2).choose_spec.2.1⟩
-  let useq : ℕ → F := fun j ↦ (hstep_choice j (stepRec j).1 (stepRec j).2).choose
+      ⟨prev.val - (lam (K + j) : 𝕜) • (hstep_choice j prev.val prev.property).choose,
+       (hstep_choice j prev.val prev.property).choose_spec.2.1⟩
+  let useq : ℕ → F := fun j ↦ (hstep_choice j (stepRec j).val (stepRec j).property).choose
   have huseq_A : ∀ j, useq j ∈ A (K + j) :=
-    fun j ↦ (hstep_choice j (stepRec j).1 (stepRec j).2).choose_spec.1
-  have htele : ∀ n : ℕ, x - ∑ j ∈ Finset.range n, (lam (K + j) : 𝕜) • useq j = (stepRec n).1 :=
+    fun j ↦ (hstep_choice j (stepRec j).val (stepRec j).property).choose_spec.1
+  have htele : ∀ n : ℕ, x - ∑ j ∈ Finset.range n, (lam (K + j) : 𝕜) • useq j = (stepRec n).val :=
     Nat.rec (by simp [stepRec]) fun n ih ↦ by rw [Finset.sum_range_succ, ← sub_sub, ih]
   have hconv_F : Tendsto (fun n ↦ ∑ j ∈ Finset.range n, (lam (K + j) : 𝕜) • useq j)
       atTop (𝓝 x) := by
@@ -503,7 +510,7 @@ theorem StrictWeb.exists_strand_preimage_mem_nhds
       simp_rw [htele]
       exact hB_basis.toHasBasis.tendsto_right_iff.mpr fun i _ ↦ eventually_atTop.mpr
         ⟨i, fun j hj ↦ hB_basis.antitone hj
-          (hstep_choice j (stepRec j).1 (stepRec j).2).choose_spec.2.2⟩
+          (hstep_choice j (stepRec j).val (stepRec j).property).choose_spec.2.2⟩
     have h1 : Tendsto (fun j ↦ x - (x - ∑ i ∈ Finset.range (j + 1), (lam (K + i) : 𝕜) • useq i))
         atTop (𝓝 (x - 0)) := tendsto_const_nhds.sub hdiff
     simp only [sub_sub_cancel, sub_zero] at h1

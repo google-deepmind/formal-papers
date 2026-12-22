@@ -6,8 +6,10 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.Analysis.Complex.Convex
+public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
 public import TauCeti.Analysis.Complex.PlaneSeparation.Inside
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 public import TauCeti.Analysis.Contour.Winding.RealIntegral.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
@@ -52,6 +54,11 @@ functions of Jordan domains `Ω = filledHull C \ C` in `ℂ`:
 * `Geometry.mem_closure_inter_lt_and_gt_of_hasDerivWithinAt`
 * `Geometry.signedWindingIndicator_circleMap_center`
 * `Geometry.exists_odd_nonTransverse_segment_notMem_filledHull`
+
+## References
+
+* Alvise Sommariva, Marco Vianello, *InRS: implementing the indicator function of NURBS-shaped
+  planar domains*, arXiv:2201.02393 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,13 +150,8 @@ theorem realWindingNumber_eq_windingNumber {γ : ℝ → ℂ} {a b : ℝ} {z : �
     (hγ : TauCeti.IsPiecewiseC1On γ a b) (hclosed : γ a = γ b)
     (havoid : ∀ t ∈ uIcc a b, γ t ≠ z) :
     (realWindingNumber γ a b z : ℂ) = TauCeti.Contour.windingNumber γ a b z := by
-  obtain ⟨P, hP, hdiff⟩ := hγ.exists_countable_differentiableAt
-  have hinv : ContinuousOn (fun t => (γ t - z)⁻¹) (uIcc a b) :=
-    (hγ.continuousOn.sub continuousOn_const).inv₀ fun t ht => sub_ne_zero.mpr (havoid t ht)
-  have hint : IntervalIntegrable (fun t => (γ t - z)⁻¹ * deriv γ t) volume a b :=
-    hγ.intervalIntegrable_deriv.continuousOn_mul hinv
-  have hw := TauCeti.Contour.windingNumber_eq_real_integral_of_closed
-    hclosed hP hγ.continuousOn hdiff havoid hint
+  have hw := hγ.absolutelyContinuousOnInterval.windingNumber_eq_real_integral
+    (by rw [hclosed]) fun ⟨t, ht, htz⟩ ↦ havoid t ht htz
   rw [hw, realWindingNumber_def]
 
 /-- On a closed piecewise-`C¹` curve avoiding `z`, `realWindingNumber γ a b z` equals the real part

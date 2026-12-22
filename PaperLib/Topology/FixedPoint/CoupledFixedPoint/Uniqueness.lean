@@ -526,7 +526,7 @@ theorem exists_off_diagonal_coupledFixedPoint_under_comparable_init :
     simp
   · exact Or.inl ⟨le_rfl, le_rfl⟩
   · intro hab
-    have hfst := congrArg (fun x : AntidiagSet ↦ x.1.1) hab
+    have hfst := congrArg (fun x : AntidiagSet ↦ x.val.1) hab
     norm_num [a, b] at hfst
 
 end ComparableInitialCoordinates

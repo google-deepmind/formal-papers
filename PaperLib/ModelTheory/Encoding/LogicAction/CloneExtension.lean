@@ -37,6 +37,12 @@ a back-and-forth isomorphism criterion under `HasNoAlgebraicity`.
   `PaperLib.FirstOrder.Language.goodSample_mem_isoClass`,
   `PaperLib.FirstOrder.Language.exists_goodSample_of_countable_infinite`: deterministic menu-hit
   events and back-and-forth isomorphism criterion on `GoodSample`.
+
+## References
+
+* Clinton Conley, Colin Jahel, Aristotelis Panagiotopoulos, *Quasi-invariant measures
+  concentrating on countable structures*, arXiv:2408.07454 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -80,7 +86,7 @@ theorem injOrbitEnumeration_surjective {V : Type w} [Countable V] [Infinite V] :
 
 private theorem injTuple_val_of_eq {V : Type w} {t₁ t₂ : InjTuple V} (h : t₁ = t₂)
     (i : Fin (t₁.1 + 1)) :
-    t₁.2.1 i = t₂.2.1 (Fin.cast (congrArg (· + 1) (congrArg Sigma.fst h)) i) := by subst h; rfl
+    t₁.2.val i = t₂.2.val (Fin.cast (congrArg (· + 1) (congrArg Sigma.fst h)) i) := by subst h; rfl
 
 /-! ### 2. Sequential Cloning Automorphisms and Fresh Orbit-Menu Tower -/
 
@@ -90,12 +96,12 @@ structure CloneStage (L : Language.{u, v}) (V : Type w) [L.Structure V] where
   /-- Doubled vertex pool `Gtilde_N`. -/ doubled : Finset V
   /-- Cloning injection `G_N × Bool → V` onto `Gtilde_N`. -/ cloneMap : pool × Bool → V
   /-- Injectivity of `cloneMap`. -/ cloneMap_injective : Function.Injective cloneMap
-  /-- Coin `false` fixes `u ∈ pool`. -/ cloneMap_false : ∀ u : pool, cloneMap (u, false) = u.1
+  /-- Coin `false` fixes `u ∈ pool`. -/ cloneMap_false : ∀ u : pool, cloneMap (u, false) = u.val
   /-- Membership characterization of `doubled`. -/
   mem_doubled_iff : ∀ v : V, v ∈ doubled ↔ ∃ p : pool × Bool, cloneMap p = v
   /-- Cloning automorphisms for `ε : pool → Bool`. -/ cloneAut : (pool → Bool) → (V ≃[L] V)
   /-- Automorphism action agrees with `cloneMap`. -/
-  cloneAut_apply : ∀ (ε : pool → Bool) (u : pool), cloneAut ε u.1 = cloneMap (u, ε u)
+  cloneAut_apply : ∀ (ε : pool → Bool) (u : pool), cloneAut ε u.val = cloneMap (u, ε u)
   /-- Fresh nonempty orbit-menu `A_{N+1}` disjoint from `doubled`. -/ menu : Finset V
   /-- Nonemptiness of `menu`. -/ menu_nonempty : menu.Nonempty
   /-- Disjointness of `doubled` and `menu`. -/ disjoint_doubled_menu : Disjoint doubled menu
@@ -108,12 +114,13 @@ private theorem exists_cloneFamily_aux (hno : HasNoAlgebraicity L V)
     (G : Finset V) : ∀ K : Finset V, K ⊆ G →
     ∃ (H : Finset V) (y : K → V) (aut : (K → Bool) → (V ≃[L] V)),
       G ⊆ H ∧ Function.Injective y ∧ (∀ u : K, y u ∈ H ∧ y u ∉ G) ∧
-      (∀ (ε : K → Bool) (u : K), aut ε u.1 = if ε u then y u else u.1) ∧
+      (∀ (ε : K → Bool) (u : K), aut ε u.val = if ε u then y u else u.val) ∧
       (∀ (ε : K → Bool) (z : V), z ∈ G → z ∉ K → aut ε z = z) := by
   classical
-  refine Finset.induction (fun _ ↦ ⟨G, fun u ↦ (Finset.notMem_empty _ u.2).elim, fun _ ↦ 1,
-    Finset.Subset.rfl, fun u ↦ (Finset.notMem_empty _ u.2).elim,
-    fun u ↦ (Finset.notMem_empty _ u.2).elim, fun _ u ↦ (Finset.notMem_empty _ u.2).elim,
+  refine Finset.induction (fun _ ↦ ⟨G, fun u ↦ (Finset.notMem_empty _ u.property).elim, fun _ ↦ 1,
+    Finset.Subset.rfl, fun u ↦ (Finset.notMem_empty _ u.property).elim,
+    fun u ↦ (Finset.notMem_empty _ u.property).elim, fun _ u ↦
+        (Finset.notMem_empty _ u.property).elim,
     fun _ _ _ _ ↦ rfl⟩) fun a K haK ih hKG ↦ ?_
   obtain ⟨H, y, aut, hGH, hy_inj, hy_HG, haut_in, haut_out⟩ :=
     ih ((Finset.subset_insert a K).trans hKG)
@@ -126,9 +133,10 @@ private theorem exists_cloneFamily_aux (hno : HasNoAlgebraicity L V)
   have hfix {z} (hz : z ∈ H) (hza : z ≠ a) : φ₀ z = z :=
     mem_autFixingSubgroup_iff.mp hy₀_orb.choose_spec.1 _ (Finset.mem_erase.mpr ⟨hza, hz⟩)
   let aK : ↥(insert a K) := ⟨a, Finset.mem_insert_self a K⟩
-  let res (ε : ↥(insert a K) → Bool) : K → Bool := fun u ↦ ε ⟨u.1, Finset.mem_insert_of_mem u.2⟩
+  let res (ε : ↥(insert a K) → Bool) : K → Bool :=
+      fun u ↦ ε ⟨u.val, Finset.mem_insert_of_mem u.property⟩
   let y' : ↥(insert a K) → V := fun u ↦
-    if hu : u.1 = a then y₀ else y ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left hu⟩
+    if hu : u.val = a then y₀ else y ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left hu⟩
   let aut' : (↥(insert a K) → Bool) → (V ≃[L] V) :=
     fun ε ↦ if ε aK then φ₀.comp (aut (res ε)) else aut (res ε)
   refine ⟨insert y₀ H, y', aut', hGH.trans (Finset.subset_insert _ _), ?_, ?_, ?_, ?_⟩
@@ -138,17 +146,17 @@ private theorem exists_cloneFamily_aux (hno : HasNoAlgebraicity L V)
   · intro u; dsimp only [y']; split_ifs
     exacts [⟨Finset.mem_insert_self _ _, fun hg ↦ hyH (hGH hg)⟩,
       ⟨Finset.mem_insert_of_mem (hy_HG _).1, (hy_HG _).2⟩]
-  · intro ε u; dsimp only [aut', y']; by_cases hu : u.1 = a
+  · intro ε u; dsimp only [aut', y']; by_cases hu : u.val = a
     · rw [dite_pos' hu, (Subtype.ext hu.symm : aK = u), hu]
       cases ε u <;> simp only [Bool.false_eq_true, ↓reduceIte]
       · exact haut_out _ a haG haK
       · change φ₀ (aut (res ε) a) = y₀; rw [haut_out _ a haG haK]
         exact hy₀_orb.choose_spec.2
-    · let uK : K := ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left hu⟩
-      have hB : φ₀ (aut (res ε) u.1) = aut (res ε) u.1 := by
+    · let uK : K := ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left hu⟩
+      have hB : φ₀ (aut (res ε) u.val) = aut (res ε) u.val := by
         rw [haut_in (res ε) uK]; split_ifs
         exacts [hfix (hy_HG uK).1 fun h ↦ (hy_HG uK).2 (h ▸ haG),
-          hfix (hGH (hKG (Finset.mem_insert_of_mem uK.2))) hu]
+          hfix (hGH (hKG (Finset.mem_insert_of_mem uK.property))) hu]
       rw [dite_neg' hu]; by_cases hε : ε aK = true
       · rw [ite_pos' hε]; exact hB.trans (haut_in _ uK)
       · rw [ite_neg' hε]; exact haut_in _ uK
@@ -160,16 +168,16 @@ private theorem exists_cloneFamily_aux (hno : HasNoAlgebraicity L V)
 
 private theorem exists_menuWitness [Countable V] [Infinite V] (hno : HasNoAlgebraicity L V)
     (doubled : Finset V) (r : ℕ) (b : Fin (injOrbitEnumeration V r).1 → doubled) :
-    ∃ a : V, a ∉ doubled ∧ ((∃ (w : V) (ψ : V ≃[L] V), ψ ∘ Fin.snoc (fun i ↦ (b i).1) w =
-      (injOrbitEnumeration V r).2.1) →
-      ∃ ψ' : V ≃[L] V, ψ' ∘ Fin.snoc (fun i ↦ (b i).1) a = (injOrbitEnumeration V r).2.1) := by
+    ∃ a : V, a ∉ doubled ∧ ((∃ (w : V) (ψ : V ≃[L] V), ψ ∘ Fin.snoc (fun i ↦ (b i).val) w =
+      (injOrbitEnumeration V r).2.val) →
+      ∃ ψ' : V ≃[L] V, ψ' ∘ Fin.snoc (fun i ↦ (b i).val) a = (injOrbitEnumeration V r).2.val) := by
   let _ := Classical.decEq V
   by_cases hex : ∃ (w : V) (ψ : V ≃[L] V),
-      ψ ∘ Fin.snoc (fun i ↦ (b i).1) w = (injOrbitEnumeration V r).2.1
-  · obtain ⟨w, ψ, hψ⟩ := hex; let Sb : Finset V := Finset.univ.image (fun i ↦ (b i).1)
+      ψ ∘ Fin.snoc (fun i ↦ (b i).val) w = (injOrbitEnumeration V r).2.val
+  · obtain ⟨w, ψ, hψ⟩ := hex; let Sb : Finset V := Finset.univ.image (fun i ↦ (b i).val)
     have hwnot : w ∉ Sb := fun hw ↦ let ⟨i, _, hi⟩ := Finset.mem_image.mp hw
       Fin.castSucc_ne_last i (Function.Injective.of_comp
-        (hψ.symm ▸ (injOrbitEnumeration V r).2.2) (by simpa using hi))
+        (hψ.symm ▸ (injOrbitEnumeration V r).2.property) (by simpa using hi))
     obtain ⟨a, ha_orb, had⟩ := (hasNoAlgebraicity_iff_forall_infinite_orbit.mp hno
       Sb w hwnot).exists_notMem_finset doubled
     obtain ⟨g0, hgfix, hg0⟩ := mem_autOrbit_iff.mp ha_orb
@@ -177,9 +185,9 @@ private theorem exists_menuWitness [Countable V] [Infinite V] (hno : HasNoAlgebr
     · simp only [Function.comp_apply, Fin.snoc_last]; change ψ (g0.symm a) = _
       rw [← hg0, g0.symm_apply_apply]
       simpa using congrFun hψ (Fin.last _)
-    · have hfix : g0 (b i).1 = (b i).1 := mem_autFixingSubgroup_iff.mp hgfix
-        (b i).1 (Finset.mem_image_of_mem _ (Finset.mem_univ i))
-      simp only [Function.comp_apply, Fin.snoc_castSucc]; change ψ (g0.symm (b i).1) = _
+    · have hfix : g0 (b i).val = (b i).val := mem_autFixingSubgroup_iff.mp hgfix
+        (b i).val (Finset.mem_image_of_mem _ (Finset.mem_univ i))
+      simp only [Function.comp_apply, Fin.snoc_castSucc]; change ψ (g0.symm (b i).val) = _
       rw [← hfix, g0.symm_apply_apply]; simpa using congrFun hψ i.castSucc
   · obtain ⟨a, had⟩ := Infinite.exists_notMem_finset doubled; exact ⟨a, had, fun h ↦ (hex h).elim⟩
 
@@ -188,17 +196,17 @@ private noncomputable def cloneStep [Countable V] [Infinite V] (hno : HasNoAlgeb
   let _ := Classical.decEq V; let hex := exists_cloneFamily_aux hno G G Finset.Subset.rfl
   let y := hex.choose_spec.choose; let aut := hex.choose_spec.choose_spec.choose
   let hspec := hex.choose_spec.choose_spec.choose_spec
-  let cloneMap : G × Bool → V := fun p ↦ if p.2 then y p.1 else p.1.1
+  let cloneMap : G × Bool → V := fun p ↦ if p.2 then y p.1 else p.1.val
   let doubled := Finset.univ.image cloneMap; let z := (Infinite.exists_notMem_finset doubled).choose
   let menu := insert z (Finset.univ.image fun p :
-    (Σ r : Fin (N + 1), Fin (injOrbitEnumeration V r.1).1 → doubled) ↦
-      (exists_menuWitness hno doubled p.1.1 p.2).choose)
+    (Σ r : Fin (N + 1), Fin (injOrbitEnumeration V r.val).1 → doubled) ↦
+      (exists_menuWitness hno doubled p.1.val p.2).choose)
   { pool := G, doubled := doubled, cloneMap := cloneMap
     cloneMap_injective := fun ⟨x, bx⟩ ⟨y_, by_⟩ hpq ↦ by
       cases bx <;> cases by_ <;> simp only [cloneMap, Bool.false_eq_true, ↓reduceIte] at hpq
       exacts [Prod.ext (Subtype.ext hpq) rfl,
-        ((hspec.2.2.1 y_).2 (by dsimp only [y] at hpq; rw [← hpq]; exact x.2)).elim,
-        ((hspec.2.2.1 x).2 (by dsimp only [y] at hpq; rw [hpq]; exact y_.2)).elim,
+        ((hspec.2.2.1 y_).2 (by dsimp only [y] at hpq; rw [← hpq]; exact x.property)).elim,
+        ((hspec.2.2.1 x).2 (by dsimp only [y] at hpq; rw [hpq]; exact y_.property)).elim,
         Prod.ext (hspec.2.1 hpq) rfl]
     cloneMap_false := fun _ ↦ rfl
     mem_doubled_iff := fun _ ↦ by simp only [doubled, Finset.mem_image, Finset.mem_univ, true_and]
@@ -208,7 +216,7 @@ private noncomputable def cloneStep [Countable V] [Infinite V] (hno : HasNoAlgeb
       rcases Finset.mem_insert.mp hvm with rfl | himg
       · exact (Infinite.exists_notMem_finset doubled).choose_spec hv
       · obtain ⟨p, -, rfl⟩ := Finset.mem_image.mp himg
-        exact (exists_menuWitness hno doubled p.1.1 p.2).choose_spec.1 hv
+        exact (exists_menuWitness hno doubled p.1.val p.2).choose_spec.1 hv
     menuEnum := (Fin.castOrderIso (Fintype.card_coe menu)).symm.toEquiv.trans
       (Fintype.equivFin menu).symm }
 
@@ -250,11 +258,11 @@ noncomputable def cloneMenuIdx (hno : HasNoAlgebraicity L V) (N r : ℕ)
 /-- Realization property of `cloneMenuIdx` when `r ≤ N` and `b` admits an extension. -/
 theorem cloneMenuIdx_spec (hno : HasNoAlgebraicity L V) {N r : ℕ} (hr : r ≤ N)
     (b : Fin (injOrbitEnumeration V r).1 → (cloneStage hno N).doubled)
-    (hex : ∃ (w : V) (ψ : V ≃[L] V), ψ ∘ Fin.snoc (fun i ↦ (b i).1) w =
-      (injOrbitEnumeration V r).2.1) : ∃ ψ' : V ≃[L] V, ψ' ∘ Fin.snoc (fun i ↦ (b i).1)
-        ((cloneStage hno N).menuEnum (cloneMenuIdx hno N r b)).1 =
-      (injOrbitEnumeration V r).2.1 := by
-  have hm : ((cloneStage hno N).menuEnum (cloneMenuIdx hno N r b)).1 =
+    (hex : ∃ (w : V) (ψ : V ≃[L] V), ψ ∘ Fin.snoc (fun i ↦ (b i).val) w =
+      (injOrbitEnumeration V r).2.val) : ∃ ψ' : V ≃[L] V, ψ' ∘ Fin.snoc (fun i ↦ (b i).val)
+        ((cloneStage hno N).menuEnum (cloneMenuIdx hno N r b)).val =
+      (injOrbitEnumeration V r).2.val := by
+  have hm : ((cloneStage hno N).menuEnum (cloneMenuIdx hno N r b)).val =
       (exists_menuWitness hno (cloneStage hno N).doubled r b).choose := by simp [cloneMenuIdx, hr]
   rw [hm]; exact (exists_menuWitness hno (cloneStage hno N).doubled r b).choose_spec.2 hex
 
@@ -329,7 +337,7 @@ noncomputable def trajVal (hno : HasNoAlgebraicity L V) : ℕ → CloneCode → 
       classical
       exact if N = ξ.arrival then ((cloneStage hno N).menuEnum
         ⟨ξ.slot % (cloneStage hno N).menu.card,
-          Nat.mod_lt _ (cloneStage hno N).menu_nonempty.card_pos⟩).1
+          Nat.mod_lt _ (cloneStage hno N).menu_nonempty.card_pos⟩).val
       else if hmem : trajVal hno N ξ ∈ (cloneStage hno N).pool then
         (cloneStage hno N).cloneMap (⟨trajVal hno N ξ, hmem⟩, ξ.coin N)
       else Classical.arbitrary V
@@ -350,7 +358,7 @@ theorem trajVal_mem_pool (hno : HasNoAlgebraicity L V) :
 @[simp] theorem trajVal_arrival_succ (hno : HasNoAlgebraicity L V) (ξ : CloneCode) :
     trajVal hno (ξ.arrival + 1) ξ = ((cloneStage hno ξ.arrival).menuEnum
       ⟨ξ.slot % (cloneStage hno ξ.arrival).menu.card,
-        Nat.mod_lt _ (cloneStage hno ξ.arrival).menu_nonempty.card_pos⟩).1 := by
+        Nat.mod_lt _ (cloneStage hno ξ.arrival).menu_nonempty.card_pos⟩).val := by
   classical
   change (if ξ.arrival = ξ.arrival then _ else _) = _; rw [ite_pos' rfl]
 
@@ -379,14 +387,14 @@ private theorem trajVal_congr_prefix (hno : HasNoAlgebraicity L V) :
 @[fun_prop] theorem measurable_trajVal [MeasurableSpace V] (hno : HasNoAlgebraicity L V)
     (N : ℕ) : Measurable (trajVal hno N) := by
   let enc : CloneCode → (ℕ × ℕ) × (Fin N → Bool) :=
-    fun ξ ↦ ((ξ.arrival, ξ.slot), fun i ↦ ξ.coin i.1)
+    fun ξ ↦ ((ξ.arrival, ξ.slot), fun i ↦ ξ.coin i.val)
   let dec : (ℕ × ℕ) × (Fin N → Bool) → V := fun p ↦
     trajVal hno N (CloneCode.mk p.1.1 p.1.2 fun n ↦ if hn : n < N then p.2 ⟨n, hn⟩ else false)
   have heq : trajVal hno N = dec ∘ enc := funext fun ξ ↦ trajVal_congr_prefix hno rfl rfl
     fun i hi ↦ by simp [CloneCode.mk, CloneCode.coin, enc, hi]
   exact heq ▸ Measurable.of_discrete.comp ((CloneCode.measurable_arrival.prodMk
     CloneCode.measurable_slot).prodMk (measurable_pi_iff.mpr fun i ↦
-      CloneCode.measurable_coin_apply i.1))
+      CloneCode.measurable_coin_apply i.val))
 
 private theorem measurableSet_trajTuple (hno : HasNoAlgebraicity L V) {k : ℕ} (x : Fin k → V)
     (N : ℕ) (P : (Fin k → V) → Prop) :
@@ -416,8 +424,8 @@ def CoinSeparated (ω : V → CloneCode) : Prop := ∀ x y : V, x ≠ y →
 @[measurability] theorem measurableSet_coinSeparated [Countable V] :
     MeasurableSet {ω : V → CloneCode | CoinSeparated ω} := by
   have heq : {ω : V → CloneCode | CoinSeparated ω} = ⋂ p : {p : V × V // p.1 ≠ p.2}, ⋃ N : ℕ,
-      {ω | max (ω p.1.1).arrival (ω p.1.2).arrival + 1 ≤ N} ∩
-        {ω | (ω p.1.1).coin N ≠ (ω p.1.2).coin N} := by ext ω; simp [CoinSeparated]
+      {ω | max (ω p.val.1).arrival (ω p.val.2).arrival + 1 ≤ N} ∩
+        {ω | (ω p.val.1).coin N ≠ (ω p.val.2).coin N} := by ext ω; simp [CoinSeparated]
   exact heq ▸ MeasurableSet.iInter fun ⟨⟨x, y⟩, _⟩ ↦ MeasurableSet.iUnion fun N ↦
     ((((CloneCode.measurable_arrival.comp (measurable_pi_apply x)).max
       (CloneCode.measurable_arrival.comp (measurable_pi_apply y))).add_const 1)
@@ -455,7 +463,7 @@ private theorem trajVal_eq_of_le (hno : HasNoAlgebraicity L V) {ξ₁ ξ₂ : Cl
   | refl => exact id
   | @step k hk ih => intro heq; rw [trajVal_succ_of_le hno (le_trans h1 hk),
       trajVal_succ_of_le hno (le_trans h2 hk)] at heq; exact ih (congrArg
-        (fun p : _ × Bool ↦ p.1.1) ((cloneStage hno k).cloneMap_injective heq))
+        (fun p : _ × Bool ↦ p.1.val) ((cloneStage hno k).cloneMap_injective heq))
 
 private theorem isSepStage_of_le (hno : HasNoAlgebraicity L V) {F : Finset V} {ω : V → CloneCode}
     {N M : ℕ} (hN : IsSepStage hno F ω N) (hNM : N ≤ M) : IsSepStage hno F ω M :=
@@ -530,13 +538,13 @@ theorem exists_equiv_trajVal_succ (hno : HasNoAlgebraicity L V) {F : Finset V}
   classical
   have hst := isSepStage_of_le hno (isSepStage_sepStage hno hω) hN
   let ε : (cloneStage hno N).pool → Bool := fun u ↦
-    if h : ∃ x ∈ F, trajVal hno N (ω x) = u.1 then (ω h.choose).coin N else false
+    if h : ∃ x ∈ F, trajVal hno N (ω x) = u.val then (ω h.choose).coin N else false
   refine ⟨(cloneStage hno N).cloneAut ε, fun x hx ↦ ?_⟩
   let u : (cloneStage hno N).pool := ⟨trajVal hno N (ω x), trajVal_mem_pool hno (hst.1 x hx)⟩
-  have hex : ∃ y ∈ F, trajVal hno N (ω y) = u.1 := ⟨x, hx, rfl⟩
+  have hex : ∃ y ∈ F, trajVal hno N (ω y) = u.val := ⟨x, hx, rfl⟩
   have hε : ε u = (ω x).coin N := by
     dsimp only [ε]; rw [dite_pos' hex, hst.2 hex.choose_spec.1 hx hex.choose_spec.2]
-  rw [show trajVal hno N (ω x) = u.1 from rfl, (cloneStage hno N).cloneAut_apply ε u, hε,
+  rw [show trajVal hno N (ω x) = u.val from rfl, (cloneStage hno N).cloneAut_apply ε u, hε,
     trajVal_succ_of_le hno (hst.1 x hx)]
 
 /-- Multi-step automorphism stabilization between any two stages `N₁, N₂ ≥ sepStage hno F ω`. -/
@@ -775,14 +783,14 @@ noncomputable def menuTargetIdx (hno : HasNoAlgebraicity L V) (r : ℕ)
   let N := menuStage hno r x ω
   exact if h : ∀ i : Fin (injOrbitEnumeration V r).1,
       trajVal hno (N + 1) (ω (x i)) ∈ (cloneStage hno N).doubled
-    then (cloneMenuIdx hno N r fun i ↦ ⟨trajVal hno (N + 1) (ω (x i)), h i⟩).1 else 0
+    then (cloneMenuIdx hno N r fun i ↦ ⟨trajVal hno (N + 1) (ω (x i)), h i⟩).val else 0
 
 /-- Orbit-extension trigger asserting that `trajVal (N + 1) (ω (x ·))` extends in `V`. -/
 def MenuTriggered (hno : HasNoAlgebraicity L V) (r : ℕ)
     (x : Fin (injOrbitEnumeration V r).1 → V) (ω : V → CloneCode) : Prop :=
   let N := menuStage hno r x ω
   ∃ (w : V) (ψ : V ≃[L] V),
-    ψ ∘ Fin.snoc (fun i ↦ trajVal hno (N + 1) (ω (x i))) w = (injOrbitEnumeration V r).2.1
+    ψ ∘ Fin.snoc (fun i ↦ trajVal hno (N + 1) (ω (x i))) w = (injOrbitEnumeration V r).2.val
 
 /-- Deterministic menu-hit event for `(r, x)`. -/
 def MenuHit (hno : HasNoAlgebraicity L V) (r : ℕ)
@@ -870,7 +878,7 @@ private theorem measurableSet_menuSlice (hno : HasNoAlgebraicity L V) (r : ℕ)
   classical
   refine measurable_to_countable' fun m ↦ measurableSet_menuSlice hno r x fun N t ↦
     (if h : ∀ i, t i ∈ (cloneStage hno N).doubled
-      then (cloneMenuIdx hno N r fun i ↦ ⟨t i, h i⟩).1 else 0) = m
+      then (cloneMenuIdx hno N r fun i ↦ ⟨t i, h i⟩).val else 0) = m
 
 /-- Measurability of `menuTargetIdx` with respect to the coordinates in `Set.range x`. -/
 theorem measurable_domRestrict_menuTargetIdx (hno : HasNoAlgebraicity L V) (r : ℕ)
@@ -884,7 +892,7 @@ theorem measurable_domRestrict_menuTargetIdx (hno : HasNoAlgebraicity L V) (r : 
     (x : Fin (injOrbitEnumeration V r).1 → V) :
     MeasurableSet {ω : V → CloneCode | MenuTriggered hno r x ω} :=
   measurableSet_menuSlice hno r x fun _ t ↦
-    ∃ (w : V) (ψ : V ≃[L] V), ψ ∘ Fin.snoc t w = (injOrbitEnumeration V r).2.1
+    ∃ (w : V) (ψ : V ≃[L] V), ψ ∘ Fin.snoc t w = (injOrbitEnumeration V r).2.val
 
 /-- Measurability of `MenuTriggered` with respect to the coordinates in `Set.range x`. -/
 theorem measurableSet_domRestrict_menuTriggered (hno : HasNoAlgebraicity L V) (r : ℕ)
@@ -903,7 +911,7 @@ theorem measurableSet_compl_domRestrict_exists_arrival_slot (S : Set V) (N idx :
       ⋃ y : (Sᶜ : Set V), {ω | ((Sᶜ : Set V).domRestrict ω y).arrival = N ∧
         ((Sᶜ : Set V).domRestrict ω y).slot = idx} := by
     ext ω; simp only [mem_iUnion, mem_ofPred_eq, Set.domRestrict_apply]
-    exact ⟨fun ⟨y, hy, ha, hs⟩ ↦ ⟨⟨y, hy⟩, ha, hs⟩, fun ⟨y, ha, hs⟩ ↦ ⟨y.1, y.2, ha, hs⟩⟩
+    exact ⟨fun ⟨y, hy, ha, hs⟩ ↦ ⟨⟨y, hy⟩, ha, hs⟩, fun ⟨y, ha, hs⟩ ↦ ⟨y.val, y.property, ha, hs⟩⟩
   exact heq ▸ MeasurableSet.iUnion fun y ↦
     let hy : Measurable[MeasurableSpace.comap (Sᶜ : Set V).domRestrict MeasurableSpace.pi]
         (fun ω : V → CloneCode ↦ (Sᶜ : Set V).domRestrict ω y) :=
@@ -933,7 +941,7 @@ theorem menuHit_set_eq (hno : HasNoAlgebraicity L V) (r : ℕ)
     (MeasurableSet.iUnion fun N ↦ MeasurableSet.iUnion fun idx ↦
       (((measurable_menuStage hno r x) (measurableSet_singleton N)).inter
         ((measurable_menuTargetIdx hno r x) (measurableSet_singleton idx))).inter
-        ((measurable_pi_iff.mpr fun y : ↥(Set.range x)ᶜ ↦ measurable_pi_apply y.1).comap_le _
+        ((measurable_pi_iff.mpr fun y : ↥(Set.range x)ᶜ ↦ measurable_pi_apply y.val).comap_le _
           (measurableSet_compl_domRestrict_exists_arrival_slot (Set.range x) N idx)))
 
 /-- Measurability of the good sample locus `{ω | GoodSample hno ω}`. -/
@@ -941,10 +949,10 @@ theorem menuHit_set_eq (hno : HasNoAlgebraicity L V) (r : ℕ)
     MeasurableSet {ω : V → CloneCode | GoodSample hno ω} := by
   have heq : {ω : V → CloneCode | GoodSample hno ω} = {ω | CoinSeparated ω} ∩
       ⋂ (r : ℕ) (x : {x : Fin (injOrbitEnumeration V r).1 → V // Function.Injective x}),
-        {ω | MenuHit hno r x.1 ω} := by
+        {ω | MenuHit hno r x.val ω} := by
     ext ω; simp only [GoodSample, mem_inter_iff, mem_iInter, mem_ofPred_eq, Subtype.forall]
   exact heq ▸ measurableSet_coinSeparated.inter
-    (MeasurableSet.iInter fun r ↦ MeasurableSet.iInter fun x ↦ measurableSet_menuHit hno r x.1)
+    (MeasurableSet.iInter fun r ↦ MeasurableSet.iInter fun x ↦ measurableSet_menuHit hno r x.val)
 
 end GoodSampleAndIsomorphism
 
@@ -1011,11 +1019,11 @@ private theorem exists_snoc_traj_inj_of_menuHit (hno : HasNoAlgebraicity L V) {�
   obtain ⟨r, hr⟩ := injOrbitEnumeration_surjective ⟨k, ⟨Fin.snoc u b,
     Fin.snoc_injective_of_injective hu hb⟩⟩
   have hk : k = (injOrbitEnumeration V r).1 := (congrArg Sigma.fst hr).symm
-  have hval : ∀ j, (injOrbitEnumeration V r).2.1 j =
+  have hval : ∀ j, (injOrbitEnumeration V r).2.val j =
       Fin.snoc (α := fun _ ↦ V) u b (Fin.cast (congrArg (· + 1) hk.symm) j) :=
     fun j ↦ injTuple_val_of_eq hr j
   clear hr; subst hk
-  have hval' : (injOrbitEnumeration V r).2.1 = Fin.snoc (α := fun _ ↦ V) u b :=
+  have hval' : (injOrbitEnumeration V r).2.val = Fin.snoc (α := fun _ ↦ V) u b :=
     funext fun j ↦ (hval j).trans rfl
   let N := menuStage hno r x ω
   have hsep_le : sepStage hno (finRange x) ω ≤ N + 1 :=
@@ -1033,12 +1041,12 @@ private theorem exists_snoc_traj_inj_of_menuHit (hno : HasNoAlgebraicity L V) {�
     trajVal_succ_mem_doubled hno (le_trans (arrival_succ_le_sepStage hno hω
       ((mem_finRange x _).mpr ⟨i, rfl⟩)) (le_max_left _ r))
   let bT : Fin _ → (cloneStage hno N).doubled := fun i ↦ ⟨_, hdoubled i⟩
-  have hidx : menuTargetIdx hno r x ω = (cloneMenuIdx hno N r bT).1 := by
+  have hidx : menuTargetIdx hno r x ω = (cloneMenuIdx hno N r bT).val := by
     classical
     exact dite_pos' hdoubled
   have htraj_y : trajVal hno (N + 1) (ω y) =
-      ((cloneStage hno N).menuEnum (cloneMenuIdx hno N r bT)).1 := by
-    have hmod : (ω y).slot % (cloneStage hno N).menu.card = (cloneMenuIdx hno N r bT).1 := by
+      ((cloneStage hno N).menuEnum (cloneMenuIdx hno N r bT)).val := by
+    have hmod : (ω y).slot % (cloneStage hno N).menu.card = (cloneMenuIdx hno N r bT).val := by
       rw [hyslot.trans hidx]; exact Nat.mod_eq_of_lt (Fin.isLt _)
     have hev := trajVal_arrival_succ hno (ω y); rw [hyarr] at hev
     simpa [N, hmod, Fin.eta] using hev
@@ -1049,7 +1057,7 @@ private theorem exists_snoc_traj_inj_of_menuHit (hno : HasNoAlgebraicity L V) {�
       Fin.snoc u b := funext <| Fin.lastCases (by
         have hl := congrFun hψ' (Fin.last _)
         simp only [Function.comp_apply, Fin.snoc_last] at hl ⊢
-        change ψ' ((cloneStage hno N).menuEnum (cloneMenuIdx hno N r bT)).1 = b at hl
+        change ψ' ((cloneStage hno N).menuEnum (cloneMenuIdx hno N r bT)).val = b at hl
         rwa [← htraj_y] at hl) fun i ↦ by
       have hi := congrFun hψ' i.castSucc; simpa [bT] using hi
   refine ⟨y, N + 1, sepStage_le_of_injOn hno (fun v hv ↦ ?_) (fun v₁ hv₁ v₂ hv₂ heqv ↦ ?_),
@@ -1077,18 +1085,18 @@ private theorem isOrbMatch_back (hno : HasNoAlgebraicity L V) {ω : V → CloneC
       (by simpa using congrFun hψ₀ i) (fun j ↦ by simpa using congrFun hψ₀ j)⟩
   · obtain ⟨N₀, hN₀, ψ₀, hψ₀⟩ := horb
     let eF : Fin (Fintype.card (finRange x)) ≃ finRange x := (Fintype.equivFin (finRange x)).symm
-    let x₀ : Fin _ → V := fun j ↦ (eF j).1
+    let x₀ : Fin _ → V := fun j ↦ (eF j).val
     have hx₀ : Function.Injective x₀ := Subtype.val_injective.comp eF.injective
     have himg₀ : finRange x₀ = finRange x := by
       ext v; simp only [mem_finRange, mem_range, x₀]
-      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (mem_finRange x _).mp (eF j).2,
+      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (mem_finRange x _).mp (eF j).property,
         fun hv ↦ ⟨eF.symm ⟨v, (mem_finRange x _).mpr hv⟩, by simp⟩⟩
     let u₀ : Fin _ → V := fun j ↦ ψ₀ (trajVal hno N₀ (ω (x₀ j)))
     have hu₀ : Function.Injective u₀ := fun j₁ j₂ h ↦ hx₀ <|
       injOn_trajVal_of_sepStage_le hno hω (himg₀.symm ▸ hN₀) ((mem_finRange x₀ _).mpr ⟨j₁, rfl⟩)
         ((mem_finRange x₀ _).mpr ⟨j₂, rfl⟩) (ψ₀.injective h)
     have hb₀ : b ∉ Set.range u₀ := fun ⟨j, hj⟩ ↦ by
-      obtain ⟨i, hi⟩ := (mem_finRange x _).mp (eF j).2
+      obtain ⟨i, hi⟩ := (mem_finRange x _).mp (eF j).property
       exact hb ⟨i, (congrFun hψ₀ i).symm.trans (by simp only [Function.comp_apply, hi]; exact hj)⟩
     obtain ⟨y, N, hN, ψ, hψ⟩ := exists_snoc_traj_inj_of_menuHit hno hω hmenu x₀ u₀ hx₀ hu₀
       ⟨N₀, himg₀.symm ▸ hN₀, ψ₀, rfl⟩ hb₀

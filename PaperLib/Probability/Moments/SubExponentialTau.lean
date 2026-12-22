@@ -75,6 +75,11 @@ Reusable theory extending `PaperLib.Probability.Moments.OrliczPsiNorm`,
   `ProbabilityTheory.not_memTauPhiOne_id_paretoMeasure`,
   `ProbabilityTheory.exists_nontrivial_memTauPhiOne_witness`,
   `ProbabilityTheory.exists_nontrivial_not_memTauPhiOne_witness`.
+
+## References
+
+* Krzysztof Zajkowski, *Concentration of norms of random vectors with independent
+  $p$-sub-exponential coordinates*, arXiv:1909.06776 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1117,7 +1122,7 @@ theorem eOrliczPsiNorm_one_le_five_mul_eTauPhiOneNorm [IsProbabilityMeasure μ]
     simpa [mul_neg, mul_inv_cancel₀ hKpos.ne'] using hmgf_neg
   have hexp_half_lt : Real.exp (1 / 2) < 2 := by
     have hsq : Real.exp (1 / 2) ^ 2 < (2 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_lt_d9]
+      rw [← exp_natCast_mul]; norm_num; linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2)]
   refine integral_exp_rpow_le_two_of_lintegral_term (B := 2 * Real.exp (1 / 2)) (r := 1 / 5)
     hX hc_pos (by positivity) (by norm_num) (by norm_num) (by linarith) fun k hk ↦ ?_
@@ -1356,7 +1361,7 @@ theorem iIndepFun.measureReal_abs_mean_sub_ge_le_phiOne [IsProbabilityMeasure μ
           _ ≤ ∏ _i : Fin n, Real.exp (v ^ 2 / 2) :=
               Finset.prod_le_prod₀ (fun _ _ ↦ mgf_nonneg) fun i _ ↦ (hint_Z i).2
           _ = Real.exp ((n : ℝ) * (v ^ 2 / 2)) := by
-              rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_nat_mul]
+              rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← exp_natCast_mul]
       have hcher := measure_ge_le_exp_mul_mgf t hu0 hint_sum
       have hphi_eq : v * (t / τ) - v ^ 2 / 2 = phiOne (t / τ) := by
         rw [phiOne_def, abs_of_nonneg (div_nonneg ht hτ.le)]

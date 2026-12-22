@@ -2,9 +2,11 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.Derangements.Finite
+public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.Tactic.Ring
 
 /-!
@@ -20,9 +22,10 @@ permutations in $\mathfrak{S}_n$ with exactly $p$ fixed points:
    (`Equiv.Perm.conj_mem_derangements`, `Equiv.Perm.conj_mem_derangements_iff`), together with
    finite evaluations on `Fin 0`, `Fin 1`, and `Fin n`. Over a finite type $\alpha$, we define
    `Equiv.Perm.fixedPointFinset` and `Equiv.Perm.fixedPointCount`, relate them to
-   `Function.fixedPoints` and `Equiv.Perm.support` via complementation, prove their behavior under
-   the identity, inversion, and conjugation, establish sharp cardinality bounds, and characterize
-   `derangements` via fixed-point sets, fixed-point counts, and full permutation support.
+   `Function.fixedPoints` and `Equiv.Perm.supportFinset` via complementation, prove their behavior
+   under the identity, inversion, and conjugation, establish sharp cardinality bounds, and
+   characterize `derangements` via fixed-point sets, fixed-point counts, and full permutation
+   support.
 2. **Rencontre finsets and complement-restriction equivalence**: We define `Equiv.Perm.rencontres`
    for permutations with prescribed fixed-point count, establish boundary values and the fiberwise
    partition identity summing to $|\alpha|!$, exhibit non-vacuity and non-tautology witnesses on
@@ -161,20 +164,20 @@ theorem coe_fixedPointFinset (σ : Perm α) :
   ext x
   simp [Function.IsFixedPt]
 
-/-- The fixed-point finset `σ.fixedPointFinset` is the complement of `σ.support`. -/
+/-- The fixed-point finset `σ.fixedPointFinset` is the complement of `σ.supportFinset`. -/
 theorem fixedPointFinset_eq_compl_support (σ : Perm α) :
-    σ.fixedPointFinset = σ.supportᶜ := by
+    σ.fixedPointFinset = σ.supportFinsetᶜ := by
   ext x
   simp
 
-/-- The support `σ.support` of a permutation is the complement of `σ.fixedPointFinset`. -/
+/-- The support `σ.supportFinset` of a permutation is the complement of `σ.fixedPointFinset`. -/
 theorem support_eq_compl_fixedPointFinset (σ : Perm α) :
-    σ.support = σ.fixedPointFinsetᶜ := by
+    σ.supportFinset = σ.fixedPointFinsetᶜ := by
   rw [fixedPointFinset_eq_compl_support, compl_compl]
 
-/-- The fixed-point finset `σ.fixedPointFinset` and `σ.support` are disjoint. -/
+/-- The fixed-point finset `σ.fixedPointFinset` and `σ.supportFinset` are disjoint. -/
 theorem disjoint_fixedPointFinset_support (σ : Perm α) :
-    _root_.Disjoint σ.fixedPointFinset σ.support := by
+    _root_.Disjoint σ.fixedPointFinset σ.supportFinset := by
   rw [fixedPointFinset_eq_compl_support]
   exact disjoint_compl_left
 
@@ -197,13 +200,13 @@ theorem fixedPointCount_eq_card_filter (σ : Perm α) :
 /-- For any permutation $\sigma \in \mathrm{Perm}(\alpha)$, the fixed-point count and support
 cardinality sum to $|\alpha|$. -/
 theorem fixedPointCount_add_card_support (σ : Perm α) :
-    σ.fixedPointCount + σ.support.card = Fintype.card α := by
+    σ.fixedPointCount + σ.supportFinset.card = Fintype.card α := by
   rw [fixedPointCount_def, fixedPointFinset_eq_compl_support,
     Finset.card_compl_add_card]
 
 /-- The fixed-point count `σ.fixedPointCount` equals $|\alpha| - |\mathrm{supp}(\sigma)|$. -/
 theorem fixedPointCount_eq_card_sub_card_support (σ : Perm α) :
-    σ.fixedPointCount = Fintype.card α - σ.support.card := by
+    σ.fixedPointCount = Fintype.card α - σ.supportFinset.card := by
   rw [fixedPointCount_def, fixedPointFinset_eq_compl_support, Finset.card_compl]
 
 variable (α) in
@@ -223,7 +226,7 @@ theorem fixedPointCount_one : (1 : Perm α).fixedPointCount = Fintype.card α :=
 @[simp]
 theorem fixedPointFinset_inv (σ : Perm α) :
     σ⁻¹.fixedPointFinset = σ.fixedPointFinset := by
-  rw [fixedPointFinset_eq_compl_support, support_inv, ← fixedPointFinset_eq_compl_support]
+  rw [fixedPointFinset_eq_compl_support, supportFinset_inv, ← fixedPointFinset_eq_compl_support]
 
 /-- The inverse permutation $\sigma^{-1}$ has the same number of fixed points as $\sigma$. -/
 @[simp]
@@ -282,14 +285,14 @@ theorem mem_derangements_iff_fixedPointCount_eq_zero {σ : Perm α} :
 /-- A permutation $\sigma \in \mathrm{Perm}(\alpha)$ is a derangement if and only if its support is
 the entire type $\alpha$. -/
 theorem mem_derangements_iff_support_eq_univ {σ : Perm α} :
-    σ ∈ derangements α ↔ σ.support = Finset.univ := by
+    σ ∈ derangements α ↔ σ.supportFinset = Finset.univ := by
   rw [mem_derangements_iff_fixedPointFinset_eq_empty, fixedPointFinset_eq_compl_support,
     Finset.compl_eq_empty_iff]
 
 /-- A permutation $\sigma \in \mathrm{Perm}(\alpha)$ is a derangement if and only if its support has
 cardinality $|\alpha|$. -/
 theorem mem_derangements_iff_card_support_eq_card {σ : Perm α} :
-    σ ∈ derangements α ↔ σ.support.card = Fintype.card α := by
+    σ ∈ derangements α ↔ σ.supportFinset.card = Fintype.card α := by
   rw [mem_derangements_iff_support_eq_univ, Finset.card_eq_iff_eq_univ]
 
 end FixedPoints
@@ -404,9 +407,9 @@ theorem fixedPointFinsetEquivDerangements_apply_coe (s : Finset α)
     (σ : {σ : Perm α // σ.fixedPointFinset = s}) (x : {x : α // x ∉ s}) :
     ((fixedPointFinsetEquivDerangements s σ : Perm {x : α // x ∉ s}) x : α) =
       (σ : Perm α) x := by
-  have h := congrArg (fun f : Perm α ↦ f x.1)
+  have h := congrArg (fun f : Perm α ↦ f x.val)
     (fixedPointFinsetEquivDerangements_symm_apply_coe s (fixedPointFinsetEquivDerangements s σ))
-  simpa [ofSubtype_apply_of_mem (p := (· ∉ s)) _ x.2] using h.symm
+  simpa [ofSubtype_apply_of_mem (p := (· ∉ s)) _ x.property] using h.symm
 
 /-- Outside $s$, the inverse of `fixedPointFinsetEquivDerangements` evaluates a derangement $\tau$
 of $\{x : \alpha \mid x \notin s\}$ at $\langle x, hx \rangle$. -/

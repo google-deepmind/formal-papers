@@ -80,6 +80,8 @@ hyperbolicity assumption.
   DOI `10.1007/s00209-018-2134-x`.
 * D. Dragičević, W. N. Zhang, W. M. Zhang, *Smooth linearization of nonautonomous differential
   equations with a nonuniform dichotomy*, Proc. London Math. Soc. 121 (2020), 32–50, Lemma 4.
+* Lucas Backes, Davor Dragicevic, Wenmeng Zhang, *Smooth linearization of nonautonomous dynamics
+  under polynomial behaviour*, arXiv:2210.04804 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

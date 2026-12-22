@@ -62,6 +62,11 @@ sums:
   `PaperLib.NormedSpace.not_isShadyInCodim_fin_three`,
   `PaperLib.NormedSpace.exists_isOneComplemented_proper_summand_piLp_top_fin_two`:
   concrete witnesses.
+
+## References
+
+* Tomasz Kobos, *Finite-dimensional normed spaces without small-norm hyperplane projections*,
+  arXiv:2610.09113 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +195,7 @@ theorem IsOneComplemented.trans {V : Submodule 𝕜 X} {M : Submodule 𝕜 V}
   let P : X →L[𝕜] M.map V.subtype :=
     e.toLinearIsometry.toContinuousLinearMap.comp (P₁.comp P₂)
   refine _root_.Submodule.isOneComplemented_iff.2 ⟨P, fun z ↦ ?_, ?_⟩
-  · obtain ⟨⟨y, hyV⟩, hyM, hy_eq⟩ := z.2
+  · obtain ⟨⟨y, hyV⟩, hyM, hy_eq⟩ := z.property
     have hP₂z : P₂ (z : X) = ⟨y, hyV⟩ := by
       have hzV : (z : X) = y := hy_eq.symm
       simpa [hzV] using hP₂ ⟨y, hyV⟩
@@ -391,7 +396,7 @@ theorem exists_one_add_lt_norm_of_not_isOneComplemented {𝕜 X : Type*} [RCLike
       rw [hmap]
       exact hTker m
     let b := stdOrthonormalBasis 𝕜 K_m
-    refine ⟨fun j ↦ (b (Fin.castLE hK_dim j) : E), ?_, fun j ↦ (b (Fin.castLE hK_dim j)).2⟩
+    refine ⟨fun j ↦ (b (Fin.castLE hK_dim j) : E), ?_, fun j ↦ (b (Fin.castLE hK_dim j)).property⟩
     have hinj : Function.Injective (Fin.castLE hK_dim) := Fin.castLE_injective hK_dim
     have horth : Orthonormal 𝕜 (fun j : Fin d ↦ b (Fin.castLE hK_dim j)) :=
       b.orthonormal.comp (Fin.castLE hK_dim) hinj
@@ -628,7 +633,7 @@ theorem exists_isOneComplemented_linearIsometryEquiv_piLp_top {ι : Type*} [Fint
     let e : V i ≃ₗᵢ[ℝ] W := T.equivRange
     let P : PiLp ⊤ V →L[ℝ] W := e.toLinearIsometry.toContinuousLinearMap.comp π
     refine Submodule.isOneComplemented_iff.2 ⟨P, fun y ↦ ?_, ?_⟩
-    · obtain ⟨v, hv⟩ := y.2
+    · obtain ⟨v, hv⟩ := y.property
       have hπy : π (y : PiLp ⊤ V) = v := by
         change (y : PiLp ⊤ V) i = v
         rw [← hv]
@@ -690,7 +695,7 @@ theorem exists_isOneComplemented_proper_summand_piLp_top {ι : Type*} [Fintype �
     let e : V i ≃ₗᵢ[ℝ] W := T.equivRange
     let P : PiLp ⊤ V →L[ℝ] W := e.toLinearIsometry.toContinuousLinearMap.comp π
     refine Submodule.isOneComplemented_iff.2 ⟨P, fun y ↦ ?_, ?_⟩
-    · obtain ⟨v, hv⟩ := y.2
+    · obtain ⟨v, hv⟩ := y.property
       have hπy : π (y : PiLp ⊤ V) = v := by
         change (y : PiLp ⊤ V) i = v
         rw [← hv]
@@ -753,7 +758,7 @@ theorem exists_isShadyInCodim_of_forall_isOneComplemented_isometry
       have hrng_le : Module.finrank ℝ (LinearMap.range P_op.toLinearMap) ≤ Module.finrank ℝ Y := by
         have hle : LinearMap.range P_op.toLinearMap ≤ Y := by
           rintro _ ⟨z, rfl⟩
-          exact (P z).2
+          exact (P z).property
         exact Submodule.finrank_mono hle
       have hrk := LinearMap.finrank_range_add_finrank_ker P_op.toLinearMap
       omega
@@ -907,7 +912,7 @@ theorem not_isShadyInCodim_fin_three {c : ℝ} (hc : 1 < c) :
       fin_cases i
       · rfl
       · rfl
-      · exact ((hmem (y : Fin 3 → ℝ)).1 y.2).symm
+      · exact ((hmem (y : Fin 3 → ℝ)).1 y.property).symm
     · exact LinearMap.mkContinuous_norm_le _ zero_le_one _
   exact hshady.not_isOneComplemented hc M (by omega) (by omega) hM_1comp
 

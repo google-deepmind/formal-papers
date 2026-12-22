@@ -8,10 +8,15 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.LinearAlgebra.Alternating.Curry
 import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.CompactSupport
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Hyperbolic Affine Spheres and Blaschke Volume-Form Normalization
@@ -45,6 +50,11 @@ duality.
   `TauCeti.IsBlaschkeNormalized.comp_unimodularGL`, `TauCeti.IsBlaschkeNormalized.comp_gl`,
   `TauCeti.IsBlaschkeNormalized.legendreDual`,
   `TauCeti.IsBlaschkeNormalized.volumeNormalizedLegendreDual`.
+
+## References
+
+* Charles Reid, *Limits of Convex Projective Surfaces and Finsler Metrics*, arXiv:2309.10290
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -626,17 +636,19 @@ theorem IsBlaschkeNormalized.comp_unimodularGL (hdim : Module.finrank ℝ V = n 
     (hf : ContMDiff (𝓡 n) 𝓘(ℝ, V) ∞ f) (hB : IsBlaschkeNormalized vol f lam)
     (g : LinearMap.GeneralLinearGroup ℝ V) :
     IsBlaschkeNormalized vol (fun p ↦ unimodularScale n g • (g • f p)) lam := fun p e ↦ by
-  let L : V →L[ℝ] V := (unimodularScale n g • (↑g : V →ₗ[ℝ] V)).toContinuousLinearMap
+  let v : Fin (n + 1) → V := Fin.snoc (fun i ↦ mvfderiv (𝓡 n) f p (e i)) (lam • f p)
+  let T : V →ₗ[ℝ] V := unimodularScale n g • (↑g : V →ₗ[ℝ] V)
   rw [show Fin.snoc (α := fun _ ↦ V)
         (fun i ↦ mvfderiv (𝓡 n) (fun q ↦ unimodularScale n g • (g • f q)) p (e i))
-        (lam • (unimodularScale n g • (g • f p))) =
-      (unimodularScale n g • (↑g : V →ₗ[ℝ] V)) ∘
-        Fin.snoc (α := fun _ ↦ V) (fun i ↦ mvfderiv (𝓡 n) f p (e i)) (lam • f p) by
+        (lam • (unimodularScale n g • (g • f p))) = T ∘ v by
     funext j; cases j using Fin.lastCases with
-    | last => simp only [Fin.snoc_last, comp_apply, LinearMap.smul_apply, map_smul]; rfl
-    | cast i => simp only [Fin.snoc_castSucc, comp_apply]; exact mvfderiv_comp_clm_eq L hf p (e i),
-    alternatingMap_compLinearMap_eq_det_smul hdim, abs_mul, abs_det_smul_unimodularScale hdim g,
-    one_mul, hB p e]
+    | last => simp only [Fin.snoc_last, comp_apply, T, v, LinearMap.smul_apply, map_smul]; rfl
+    | cast i =>
+      simp only [Fin.snoc_castSucc, comp_apply, v]
+      exact mvfderiv_comp_clm_eq T.toContinuousLinearMap hf p (e i)]
+  change |(vol.compLinearMap T) v| = 1
+  rw [AlternatingMap.compLinearMap_eq_det_smul ((Module.finBasis ℝ V).reindex (finCongr hdim)),
+    smul_apply, smul_eq_mul, abs_mul, abs_det_smul_unimodularScale hdim g, one_mul, hB p e]
 
 /-- Pushforward by a unimodular linear automorphism (`|det g| = 1`) preserves Blaschke
 normalization without rescaling. -/

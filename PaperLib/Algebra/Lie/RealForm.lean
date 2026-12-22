@@ -59,6 +59,11 @@ stabilized complex subalgebras.
   `LieSubalgebra.isLieRealFormOf_upperBorel2_one`,
   `LieSubalgebra.not_isLieRealFormOf_upperBorel2_swap`: basic examples and counterexamples on
   `ℂ`, `Fin 2 → ℂ`, and the 3-dimensional Borel subalgebra of `gl₂(ℂ)`.
+
+## References
+
+* Hiroyuki Ochiai, *A D-module approach to invariant distributions with finitely many orbits*,
+  arXiv:2402.17340 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,9 @@ theorem isRealForm_iff_isBaseChange (Vℝ : Submodule ℝ V) :
   · rw [codisjoint_iff, eq_top_iff]
     intro v _
     obtain ⟨p, hp, -⟩ := huniq v
-    refine Submodule.mem_sup.mpr ⟨(p.1 : V), p.1.2, Complex.I • (p.2 : V), ⟨p.2, p.2.2, rfl⟩, hp⟩
+    refine Submodule.mem_sup.mpr ⟨(p.1 : V), p.1.property, Complex.I • (p.2 : V), ⟨p.2,
+      p.2.property,
+      rfl⟩, hp⟩
 
 /-- Explicit `ℂ`-linear isomorphism `ℂ ⊗[ℝ] Vℝ ≃ₗ[ℂ] V` induced by a real form `Vℝ`. -/
 noncomputable def IsRealForm.complexificationEquiv {Vℝ : Submodule ℝ V} (h : Vℝ.IsRealForm) :
@@ -272,7 +279,7 @@ theorem isRealForm_of_eq_conjFixed {V : Type*} [AddCommGroup V] [Module ℝ V] [
     Vℝ.IsRealForm := by
   rw [isRealForm_iff_isBaseChange]
   exact LinearMap.isBaseChange_complex_of_conj Vℝ.subtype hK Subtype.val_injective
-    (fun x ↦ hfix x x.2) (fun v hv ↦ ⟨⟨v, hsurj v hv⟩, rfl⟩)
+    (fun x ↦ hfix x x.property) (fun v hv ↦ ⟨⟨v, hsurj v hv⟩, rfl⟩)
 
 /-- The real points `TauCeti.realPoints K` of a conjugate-linear involution form a real form. -/
 theorem isRealForm_realPoints {V : Type*} [AddCommGroup V] [Module ℂ V] {K : V →ₗ⋆[ℂ] V}
@@ -291,13 +298,13 @@ theorem isRealForm_comap_realPoints_iff {V : Type*} [AddCommGroup V] [Module ℂ
   · intro hW v hv
     obtain ⟨p, hp, -⟩ := hW.existsUnique_add ⟨v, hv⟩
     have hv' : v = (p.1 : V) + Complex.I • (p.2 : V) := congrArg Subtype.val hp
-    have hp1 : K (p.1 : V) = p.1 := TauCeti.mem_realPoints.mp p.1.2
-    have hp2 : K (p.2 : V) = p.2 := TauCeti.mem_realPoints.mp p.2.2
+    have hp1 : K (p.1 : V) = p.1 := TauCeti.mem_realPoints.mp p.1.property
+    have hp2 : K (p.2 : V) = p.2 := TauCeti.mem_realPoints.mp p.2.property
     rw [hv', map_add, hp1, map_smulₛₗ, hp2, Complex.conj_I, neg_smul, ← sub_eq_add_neg]
-    exact W.sub_mem p.1.1.2 (W.smul_mem Complex.I p.2.1.2)
+    exact W.sub_mem p.1.val.property (W.smul_mem Complex.I p.2.val.property)
   · intro hW
     let KW : ↥(W.restrictScalars ℝ) →ₗ⋆[ℂ] ↥(W.restrictScalars ℝ) :=
-      { toFun := fun v ↦ ⟨K (v : V), hW v v.2⟩
+      { toFun := fun v ↦ ⟨K (v : V), hW v v.property⟩
         map_add' := fun u v ↦ Subtype.ext (map_add K (u : V) (v : V))
         map_smul' := fun c v ↦ Subtype.ext (show K (c • (v : V)) =
           (starRingEnd ℂ c) • K (v : V) from map_smulₛₗ K c (v : V)) }
@@ -457,8 +464,8 @@ theorem IsLieRealFormOf.isRealForm_comap {Lℝ : LieSubalgebra ℝ L} {H : LieSu
 private noncomputable def isLieRealFormOfComapEquiv {Lℝ : LieSubalgebra ℝ L} {H : LieSubalgebra ℂ L}
     (hle : Lℝ ≤ H.restrictScalars ℝ) :
     Lℝ ≃ₗ[ℝ] ↥((Lℝ : Submodule ℝ L).comap (H.toSubmodule.restrictScalars ℝ).subtype) where
-  toFun x := ⟨⟨(x : L), hle x.2⟩, x.2⟩
-  invFun y := ⟨(y : L), y.2⟩
+  toFun x := ⟨⟨(x : L), hle x.property⟩, x.property⟩
+  invFun y := ⟨(y : L), y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -470,7 +477,7 @@ theorem IsLieRealFormOf.isBaseChange_codRestrict {Lℝ : LieSubalgebra ℝ L} {H
     (h : Lℝ.IsLieRealFormOf H) :
     IsBaseChange ℂ
       (((Lℝ.incl : Lℝ →ₗ[ℝ] L)).codRestrict (H.toSubmodule.restrictScalars ℝ)
-        fun x ↦ h.le x.2) := by
+        fun x ↦ h.le x.property) := by
   have hbc := h.isRealForm_comap.isBaseChange
   refine IsBaseChange.of_equiv
     (((isLieRealFormOfComapEquiv h.le).baseChange ℝ ℂ _ _).trans hbc.equiv) fun x ↦ ?_
@@ -525,7 +532,7 @@ theorem isLieRealFormOf_top_iff (Lℝ : LieSubalgebra ℝ L) :
           ℝ)) = (Lℝ : Submodule ℝ L) := by
     ext x
     simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype,
-      LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, e]
+      LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, e]
     refine ⟨?_, fun hx ↦ ⟨⟨x, Submodule.mem_top⟩, hx, rfl⟩⟩
     rintro ⟨⟨y, _⟩, hy, rfl⟩
     exact hy
@@ -584,13 +591,13 @@ theorem isLieRealFormOf_inf_conjFixedLieSubalgebra_iff {K : L →ₗ⋆[ℂ] L}
   · intro hW x hx
     obtain ⟨p, hp, -⟩ := hW.existsUnique_add ⟨x, hx⟩
     have hx' : x = (p.1 : L) + Complex.I • (p.2 : L) := congrArg Subtype.val hp
-    have hp1 : K (p.1 : L) = p.1 := p.1.2.2
-    have hp2 : K (p.2 : L) = p.2 := p.2.2.2
+    have hp1 : K (p.1 : L) = p.1 := p.1.property.2
+    have hp2 : K (p.2 : L) = p.2 := p.2.property.2
     rw [hx', map_add, hp1, map_smulₛₗ, hp2, Complex.conj_I, neg_smul, ← sub_eq_add_neg]
-    exact H.sub_mem p.1.1.2 (H.smul_mem Complex.I p.2.1.2)
+    exact H.sub_mem p.1.val.property (H.smul_mem Complex.I p.2.val.property)
   · intro hH
     let KH : ↥(H.toSubmodule.restrictScalars ℝ) →ₗ⋆[ℂ] ↥(H.toSubmodule.restrictScalars ℝ) :=
-      { toFun := fun x ↦ ⟨K (x : L), hH x x.2⟩
+      { toFun := fun x ↦ ⟨K (x : L), hH x x.property⟩
         map_add' := fun x y ↦ Subtype.ext (map_add K (x : L) (y : L))
         map_smul' := fun c x ↦ Subtype.ext (show K (c • (x : L)) =
           (starRingEnd ℂ c) • K (x : L) from map_smulₛₗ K c (x : L)) }
@@ -598,7 +605,7 @@ theorem isLieRealFormOf_inf_conjFixedLieSubalgebra_iff {K : L →ₗ⋆[ℂ] L}
     · intro x hx
       exact Subtype.ext hx.2
     · intro x hx
-      exact ⟨x.2, congrArg Subtype.val hx⟩
+      exact ⟨x.property, congrArg Subtype.val hx⟩
 
 /-- If a complex Lie subalgebra `H` of `L` is stabilized by a conjugate-linear Lie involution `K`,
 then `H.restrictScalars ℝ ⊓ conjFixedLieSubalgebra K hlie` is a Lie real form of `H`. -/

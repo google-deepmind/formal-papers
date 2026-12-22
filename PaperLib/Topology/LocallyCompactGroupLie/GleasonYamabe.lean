@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.Topology.LocallyCompactGroupLie.GleasonYamabe.ProjectiveLimit
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 
@@ -21,7 +20,7 @@ hypothesis-sharpness counterexamples for the no-small-subgroups criterion on `�
 and for almost-connectedness via the shift-Cantor semidirect product, conjugation-invariant
 identity neighborhoods and local Lie approximation for locally profinite groups, the
 no-small-subgroups criterion under projective Lie approximation, and the canonical
-Gleason–Yamabe megatheorem (`TopologicalGroup.gleason_yamabe_admitsLieApproximation`) together
+Gleason–Yamabe theorem (`TopologicalGroup.gleason_yamabe_admitsLieApproximation`) together
 with Hilbert's fifth problem, Yamabe's approximation theorem, and Montgomery–Zippin local Lie
 approximation corollaries.
 
@@ -51,11 +50,11 @@ approximation corollaries.
   `TopologicalGroup.exists_isLieQuotientKernel_subset_nhds`,
   `TopologicalGroup.exists_open_almostConnected_admitsLieApproximation`,
   `TopologicalGroup.exists_openSubgroup_isFiniteDimRealLieGroup_of_hasNoSmallSubgroups`:
-  the canonical Gleason–Yamabe megatheorem, Hilbert's fifth problem, Yamabe's approximation
+  the canonical Gleason–Yamabe theorem, Hilbert's fifth problem, Yamabe's approximation
   theorem, and Montgomery–Zippin open almost-connected Lie subgroup corollaries.
 -/
 
-@[expose] public section
+public section
 
 open Filter Set TopologicalSpace
 open scoped ContDiff Manifold Pointwise Topology
@@ -204,7 +203,7 @@ theorem not_hasNoSmallSubgroups_multiplicative_padic (p : ℕ) [Fact p.Prime] :
     (PadicInt.Coe.ringHom (p := p)).toAddMonoidHom.toMultiplicative
   have hι_cont : Continuous ι := by
     change Continuous (Subtype.val : ℤ_[p] → ℚ_[p])
-    exact continuous_subtype_val
+    exact continuous_subtypeVal
   have hι_inj : Function.Injective ι := by
     intro x y hxy
     exact Subtype.ext (congrArg Multiplicative.toAdd hxy)
@@ -259,11 +258,11 @@ theorem exists_open_nhds_one_conj_invariant_subset {G : Type u} [Group G] [Topol
     mem_iUnion.mpr ⟨⟨1, K.one_mem⟩, 1, h1W_mem, by change (1 : G)⁻¹ * 1 * 1 = 1; group⟩,
     fun y hy ↦ ?_, fun k hkK y hy ↦ ?_⟩
   · obtain ⟨k, x, hxW, rfl⟩ := mem_iUnion.mp hy
-    obtain ⟨k₀, hk₀s, hkV₀⟩ := mem_iUnion₂.mp (hs k.2)
-    exact hUO (hVW k₀ k.1 hkV₀ x ((mem_iInter₂.mp hxW) k₀ hk₀s))
+    obtain ⟨k₀, hk₀s, hkV₀⟩ := mem_iUnion₂.mp (hs k.property)
+    exact hUO (hVW k₀ k.val hkV₀ x ((mem_iInter₂.mp hxW) k₀ hk₀s))
   · obtain ⟨k₁, x, hxW, rfl⟩ := mem_iUnion.mp hy
-    refine mem_iUnion.mpr ⟨⟨k₁.1 * k, K.mul_mem k₁.2 hkK⟩, x, hxW, ?_⟩
-    change (k₁.1 * k)⁻¹ * x * (k₁.1 * k) = k⁻¹ * (k₁.1⁻¹ * x * k₁.1) * k
+    refine mem_iUnion.mpr ⟨⟨k₁.val * k, K.mul_mem k₁.property hkK⟩, x, hxW, ?_⟩
+    change (k₁.val * k)⁻¹ * x * (k₁.val * k) = k⁻¹ * (k₁.val⁻¹ * x * k₁.val) * k
     group
 
 /-- In a locally profinite topological group $G$, every subgroup $H \le G$ that is almost connected
@@ -298,7 +297,8 @@ theorem exists_open_compact_admitsLieApproximation_of_isLocallyProfinite {G : Ty
     [TopologicalSpace G] [IsTopologicalGroup G] (hG : IsLocallyProfinite G)
     (K : Subgroup G) (hK : CompactSpace K) :
     ∃ U : OpenSubgroup G,
-      K ≤ U.toSubgroup ∧ CompactSpace U ∧ IsAlmostConnected U ∧ AdmitsLieApproximation U := by
+      K ≤ U.toSubgroup ∧ CompactSpace U ∧ IsAlmostConnected U ∧
+      AdmitsLieApproximation U := by
   have hG_iff := (isLocallyProfinite_iff G).mp hG
   have _ : T2Space G := hG_iff.1
   have _ : LocallyCompactSpace G := hG_iff.2.1
@@ -309,7 +309,7 @@ theorem exists_open_compact_admitsLieApproximation_of_isLocallyProfinite {G : Ty
   obtain ⟨N₁, _, hN₁_O'⟩ := hG_iff.2.2 O' (hO'_open.mem_nhds h1O')
   let M : Subgroup G := ⨅ k : K, Subgroup.map (MulAut.conj (k : G)).toMonoidHom N₀.toSubgroup
   have hN₁_le_M : N₁.toSubgroup ≤ M := fun x hx ↦ Subgroup.mem_iInf.mpr fun k ↦
-    ⟨(k : G)⁻¹ * x * (k : G), hO'_sub (hO'_inv k.1 k.2 x (hN₁_O' hx)), by
+    ⟨(k : G)⁻¹ * x * (k : G), hO'_sub (hO'_inv k.val k.property x (hN₁_O' hx)), by
       change (k : G) * ((k : G)⁻¹ * x * (k : G)) * (k : G)⁻¹ = x; group⟩
   have hM_open : IsOpen (M : Set G) := Subgroup.isOpen_mono hN₁_le_M N₁.isOpen
   have hM_sub_N₀ : (M : Set G) ⊆ (N₀ : Set G) := fun x hx ↦ by
@@ -325,7 +325,7 @@ theorem exists_open_compact_admitsLieApproximation_of_isLocallyProfinite {G : Ty
     intro g hg m hm
     rw [Subgroup.mem_iInf]
     intro k
-    obtain ⟨n, hn, hnm⟩ := (Subgroup.mem_iInf.mp hm) ⟨g * k.1, K.mul_mem hg k.2⟩
+    obtain ⟨n, hn, hnm⟩ := (Subgroup.mem_iInf.mp hm) ⟨g * k.val, K.mul_mem hg k.property⟩
     refine ⟨n, hn, ?_⟩
     change (k : G) * n * (k : G)⁻¹ = g⁻¹ * m * g
     have hnm' : (g * (k : G)) * n * (g * (k : G))⁻¹ = m := hnm
@@ -335,14 +335,16 @@ theorem exists_open_compact_admitsLieApproximation_of_isLocallyProfinite {G : Ty
     { carrier := (fun p : G × G ↦ p.1 * p.2) '' ((K : Set G) ×ˢ (M : Set G))
       one_mem' := ⟨(1, 1), ⟨K.one_mem, M.one_mem⟩, mul_one 1⟩
       mul_mem' := by
-        rintro _ _ ⟨⟨k₁, m₁⟩, ⟨hk₁, hm₁⟩, rfl⟩ ⟨⟨k₂, m₂⟩, ⟨hk₂, hm₂⟩, rfl⟩
+        rintro _ _ ⟨⟨k₁, m₁⟩, ⟨hk₁, hm₁⟩, rfl⟩
+          ⟨⟨k₂, m₂⟩, ⟨hk₂, hm₂⟩, rfl⟩
         exact ⟨(k₁ * k₂, (k₂⁻¹ * m₁ * k₂) * m₂),
           ⟨K.mul_mem hk₁ hk₂, M.mul_mem (hM_conj hk₂ hm₁) hm₂⟩, by group⟩
       inv_mem' := by
         rintro _ ⟨⟨k₁, m₁⟩, ⟨hk₁, hm₁⟩, rfl⟩
         have hm' : k₁ * m₁⁻¹ * k₁⁻¹ ∈ M := by
           simpa using hM_conj (K.inv_mem hk₁) (M.inv_mem hm₁)
-        exact ⟨(k₁⁻¹, k₁ * m₁⁻¹ * k₁⁻¹), ⟨K.inv_mem hk₁, hm'⟩, by group⟩ }
+        exact ⟨(k₁⁻¹, k₁ * m₁⁻¹ * k₁⁻¹),
+          ⟨K.inv_mem hk₁, hm'⟩, by group⟩ }
   have hM_le_U : M ≤ Usub := fun m hm ↦ ⟨(1, m), ⟨K.one_mem, hm⟩, one_mul m⟩
   have hK_le_U : K ≤ Usub := fun k hk ↦ ⟨(k, 1), ⟨hk, M.one_mem⟩, mul_one k⟩
   let U : OpenSubgroup G := ⟨Usub, Subgroup.isOpen_mono hM_le_U hM_open⟩
@@ -384,7 +386,7 @@ theorem isFiniteDimRealLieGroup_iff_hasNoSmallSubgroups_of_admitsLieApproximatio
 /-- Joint `[Nontrivial]` non-vacuity witness for the hypotheses and conclusion of
 `gleason_yamabe_admitsLieApproximation`: `Circle` is a nontrivial locally compact Hausdorff
 almost-connected topological group satisfying `AdmitsLieApproximation`. -/
-theorem exists_nontrivial_gleasonYamabe_witness :
+private theorem exists_nontrivial_gleasonYamabe_witness :
     ∃ (G : Type) (_ : Group G) (_ : TopologicalSpace G) (_ : IsTopologicalGroup G)
       (_ : LocallyCompactSpace G) (_ : T2Space G) (_ : Nontrivial G) (_ : IsAlmostConnected G),
       AdmitsLieApproximation G := by
@@ -514,7 +516,8 @@ theorem exists_nontrivial_locallyCompact_t2_not_admitsLieApproximation :
         congrArg₂ ShiftCantorGroup.mk (add_zero 0).symm (funext fun i ↦ by simp) }
   have hι_cont : Continuous ι :=
     continuous_induced_rng.mpr (continuous_const.prodMk continuous_id)
-  have hW_pre : ι ⁻¹' (QuotientGroup.mk ⁻¹' W) ∈ 𝓝 (1 : ℤ → circleOrderTwoSubgroup) :=
+  have hW_pre :
+      ι ⁻¹' (QuotientGroup.mk ⁻¹' W) ∈ 𝓝 (1 : ℤ → circleOrderTwoSubgroup) :=
     (QuotientGroup.continuous_mk.comp hι_cont).continuousAt.preimage_mem_nhds
       (by simpa [map_one] using hW)
   rw [nhds_pi, Filter.mem_pi'] at hW_pre
@@ -587,10 +590,11 @@ theorem exists_open_almostConnected_subgroup_superset_compact {G : Type u} [Grou
   have hG0_eq : Subgroup.map U.toSubgroup.subtype (Subgroup.connectedComponentOfOne U) = N₀ := by
     ext g
     simp only [Subgroup.mem_map, Subgroup.coe_subtype]
-    change (∃ x : U, x ∈ connectedComponent (1 : U) ∧ (x : G) = g) ↔ g ∈ connectedComponent (1 : G)
+    change (∃ x : U, x ∈ connectedComponent (1 : U) ∧ (x : G) = g) ↔
+      g ∈ connectedComponent (1 : G)
     refine ⟨?_, fun hg ↦ ?_⟩
     · rintro ⟨x, hx, rfl⟩
-      exact continuous_subtype_val.image_connectedComponent_subset (1 : U) ⟨x, hx, rfl⟩
+      exact continuous_subtypeVal.image_connectedComponent_subset (1 : U) ⟨x, hx, rfl⟩
     · have hclopen : IsClopen (U : Set G) := ⟨U.isClosed, U.isOpen⟩
       have h1 : Subtype.val '' connectedComponent (1 : U) = connectedComponent (1 : G) :=
         (connectedComponentIn_eq_image (F := (U : Set G)) U.one_mem).symm.trans
@@ -598,7 +602,7 @@ theorem exists_open_almostConnected_subgroup_superset_compact {G : Type u} [Grou
       rw [← h1] at hg
       exact hg
   let φ : U →* UQ :=
-    { toFun := fun x ↦ ⟨QuotientGroup.mk x.1, x.2⟩
+    { toFun := fun x ↦ ⟨QuotientGroup.mk x.val, x.property⟩
       map_one' := Subtype.ext rfl
       map_mul' := fun _ _ ↦ Subtype.ext rfl }
   have hφ_surj : Function.Surjective φ := fun ⟨q, hq⟩ ↦ by
@@ -607,7 +611,7 @@ theorem exists_open_almostConnected_subgroup_superset_compact {G : Type u} [Grou
   let ψ : (U ⧸ Subgroup.connectedComponentOfOne U) → UQ :=
     QuotientGroup.lift (Subgroup.connectedComponentOfOne U) φ fun x hx ↦ by
       ext1
-      change (QuotientGroup.mk x.1 : Q) = 1
+      change (QuotientGroup.mk x.val : Q) = 1
       rw [QuotientGroup.eq_one_iff, ← hG0_eq]
       exact ⟨x, hx, rfl⟩
   have hψ_inj : Function.Injective ψ := fun a b hab ↦ by
@@ -615,7 +619,8 @@ theorem exists_open_almostConnected_subgroup_superset_compact {G : Type u} [Grou
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective b
     rw [QuotientGroup.eq]
     have hφ1 : φ (x⁻¹ * y) = 1 := by rw [map_mul, map_inv]; exact inv_mul_eq_one.mpr hab
-    have hg0 : (x⁻¹ * y).1 ∈ N₀ := (QuotientGroup.eq_one_iff _).mp (congrArg Subtype.val hφ1)
+    have hg0 : (x⁻¹ * y).val ∈ N₀ :=
+      (QuotientGroup.eq_one_iff _).mp (congrArg Subtype.val hφ1)
     rw [← hG0_eq] at hg0
     obtain ⟨z, hz, hzx⟩ := hg0
     exact Subtype.ext hzx ▸ hz
@@ -625,7 +630,7 @@ theorem exists_open_almostConnected_subgroup_superset_compact {G : Type u} [Grou
   have hψ_open : IsOpenMap ψ := fun V hV ↦ by
     have himg : IsOpen (Subtype.val '' ((QuotientGroup.mk :
         U → U ⧸ Subgroup.connectedComponentOfOne U) ⁻¹' V)) :=
-      U.isOpen.isOpenMap_subtype_val _ (hV.preimage QuotientGroup.continuous_mk)
+      U.isOpen.isOpenMap_subtypeVal _ (hV.preimage QuotientGroup.continuous_mk)
     have hQopen : IsOpen ((QuotientGroup.mk : G → Q) ''
         (Subtype.val '' ((QuotientGroup.mk :
           U → U ⧸ Subgroup.connectedComponentOfOne U) ⁻¹' V))) :=
@@ -637,10 +642,10 @@ theorem exists_open_almostConnected_subgroup_superset_compact {G : Type u} [Grou
       refine ⟨?_, ?_⟩
       · rintro ⟨z, hz, hψz⟩
         obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective z
-        exact ⟨x.1, ⟨x, hz, rfl⟩, congrArg Subtype.val hψz⟩
+        exact ⟨x.val, ⟨x, hz, rfl⟩, congrArg Subtype.val hψz⟩
       · rintro ⟨g, ⟨x, hx, rfl⟩, hgq⟩
         exact ⟨QuotientGroup.mk x, hx, Subtype.ext hgq⟩
-    exact heq ▸ hQopen.preimage continuous_subtype_val
+    exact heq ▸ hQopen.preimage continuous_subtypeVal
   have _ : CompactSpace UQ := hUQ_comp
   have hψ_cont_inv : Continuous (Equiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩).symm :=
     (Equiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩).continuous_symm_iff.mpr hψ_open

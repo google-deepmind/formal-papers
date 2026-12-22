@@ -48,6 +48,11 @@ composition law together with the characteristic-$p$ prime-power theorem:
 - `FiniteField.frobeniusLinearMap_char_pow_sub_one_pow`,
   `FiniteField.isCompletelyNormalElement_of_isNormalElement_of_finrank_eq_char_pow`,
   `FiniteField.isCompletelyNormalElement_iff_isNormalElement_of_finrank_eq_char_pow`.
+
+## References
+
+* Patrik Lundström, *An infinite completely normal basis theorem*, arXiv:2610.22247 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,16 +265,16 @@ section CoprimeProduct
 private lemma crt_fin_bijective {k₁ k₂ d₁ d₂ : ℕ} (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
     (hcop : Nat.Coprime k₁ k₂) (hd₁ : Nat.Coprime d₁ k₂) (hd₂ : Nat.Coprime d₂ k₁) :
     Function.Bijective (fun r : Fin (k₁ * k₂) ↦
-      ((⟨(d₂ * r.1) % k₁, Nat.mod_lt _ hk₁⟩ : Fin k₁),
-       (⟨(d₁ * r.1) % k₂, Nat.mod_lt _ hk₂⟩ : Fin k₂))) := by
+      ((⟨(d₂ * r.val) % k₁, Nat.mod_lt _ hk₁⟩ : Fin k₁),
+       (⟨(d₁ * r.val) % k₂, Nat.mod_lt _ hk₂⟩ : Fin k₂))) := by
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun r₁ r₂ h ↦ ?_, by simp⟩
-  have h1 : (d₂ * r₁.1) % k₁ = (d₂ * r₂.1) % k₁ := congrArg (fun p ↦ p.1.1) h
-  have h2 : (d₁ * r₁.1) % k₂ = (d₁ * r₂.1) % k₂ := congrArg (fun p ↦ p.2.1) h
-  have hm₁ : r₁.1 ≡ r₂.1 [MOD k₁] := Nat.ModEq.cancel_left_of_coprime hd₂.symm h1
-  have hm₂ : r₁.1 ≡ r₂.1 [MOD k₂] := Nat.ModEq.cancel_left_of_coprime hd₁.symm h2
+  have h1 : (d₂ * r₁.val) % k₁ = (d₂ * r₂.val) % k₁ := congrArg (fun p ↦ p.1.val) h
+  have h2 : (d₁ * r₁.val) % k₂ = (d₁ * r₂.val) % k₂ := congrArg (fun p ↦ p.2.val) h
+  have hm₁ : r₁.val ≡ r₂.val [MOD k₁] := Nat.ModEq.cancel_left_of_coprime hd₂.symm h1
+  have hm₂ : r₁.val ≡ r₂.val [MOD k₂] := Nat.ModEq.cancel_left_of_coprime hd₁.symm h2
   have hm := (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨hm₁, hm₂⟩
-  change r₁.1 % (k₁ * k₂) = r₂.1 % (k₁ * k₂) at hm
-  rw [Nat.mod_eq_of_lt r₁.2, Nat.mod_eq_of_lt r₂.2] at hm
+  change r₁.val % (k₁ * k₂) = r₂.val % (k₁ * k₂) at hm
+  rw [Nat.mod_eq_of_lt r₁.isLt, Nat.mod_eq_of_lt r₂.isLt] at hm
   exact Fin.ext hm
 
 private lemma pow_q_mul_add_eq {E : Type*} [Field E] {α : E} {q m q₁ i : ℕ}
@@ -339,15 +344,15 @@ theorem IsCompletelyNormalElement.mul_of_coprime (F : Type*) {E : Type*} [Field 
       {α : E} (hmem : α ∈ IntermediateField.frobeniusPow F E m)
       (_hα : IsCompletelyNormalElement F (⟨α, hmem⟩ : IntermediateField.frobeniusPow F E m)),
       LinearIndependent M (fun i : Fin k ↦
-        (⟨α ^ q ^ (a * i.1), by
+        (⟨α ^ q ^ (a * i.val), by
           have hm_dk : m ∣ d * k := by
             have := congrArg (· * k) hd₀_eq
             rw [← ha]
             exact ⟨d₀, by nlinarith⟩
           have hsub := IntermediateField.frobeniusPow_le_of_dvd (K := F) (L := E) hm_dk hmem
           rw [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card] at hsub ⊢
-          rw [hcard_M, ← pow_mul q d k, ← pow_mul α (q ^ (a * i.1)) (q ^ (d * k)),
-            mul_comm (q ^ (a * i.1)) (q ^ (d * k)), pow_mul α (q ^ (d * k)) (q ^ (a * i.1)),
+          rw [hcard_M, ← pow_mul q d k, ← pow_mul α (q ^ (a * i.val)) (q ^ (d * k)),
+            mul_comm (q ^ (a * i.val)) (q ^ (d * k)), pow_mul α (q ^ (d * k)) (q ^ (a * i.val)),
             hsub]⟩ : IntermediateField.frobeniusPow M E k)) := by
     intro m a k d₀ ha hm_dvd hcop_kd₀ ha_dvd hd₀_eq α hmem hα
     let E₀ := IntermediateField.frobeniusPow F E m
@@ -390,27 +395,27 @@ theorem IsCompletelyNormalElement.mul_of_coprime (F : Type*) {E : Type*} [Field 
     have hfin_B : Module.finrank M₀ B = d₀ := IntermediateField.finrank_frobeniusPow_of_dvd hd₀_dvd
     have hdisj : A.LinearDisjoint B :=
       (IntermediateField.linearDisjoint_iff_coprime A B).mpr (hfin_A ▸ hfin_B ▸ hcop_kd₀)
-    have hmem_A : ∀ i : Fin k, α ^ q ^ (a * i.1) ∈ A := fun i ↦ by
+    have hmem_A : ∀ i : Fin k, α ^ q ^ (a * i.val) ∈ A := fun i ↦ by
       rw [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card, hcard_M₀, ← pow_mul q a k,
         ha, ← pow_mul, mul_comm, pow_mul]
       have hαm := hmem
       rw [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card] at hαm
       rw [hαm]
-    have hLI_A : LinearIndependent M₀ (fun i : Fin k ↦ (⟨α ^ q ^ (a * i.1), hmem_A i⟩ : A)) := by
+    have hLI_A : LinearIndependent M₀ (fun i : Fin k ↦ (⟨α ^ q ^ (a * i.val), hmem_A i⟩ : A)) := by
       rw [Fintype.linearIndependent_iff]
       intro g hg i
       have hM₀E₀ : M₀ ≤ E₀ := IntermediateField.frobeniusPow_le_of_dvd ha_dvd_m
       let g' : Fin (Module.finrank N₀ E₀) → N₀ := fun j ↦
-        ⟨⟨(g (Fin.cast hfin_N₀E₀ j) : E), hM₀E₀ (g (Fin.cast hfin_N₀E₀ j)).2⟩, by
+        ⟨⟨(g (Fin.cast hfin_N₀E₀ j) : E), hM₀E₀ (g (Fin.cast hfin_N₀E₀ j)).property⟩, by
           rw [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card]
           ext
-          have hgi := (g (Fin.cast hfin_N₀E₀ j)).2
+          have hgi := (g (Fin.cast hfin_N₀E₀ j)).property
           rw [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card] at hgi
           exact hgi⟩
       have hg' : ∑ j : Fin (Module.finrank N₀ E₀),
           g' j • frobeniusOrbitTuple N₀ E₀ (Module.finrank N₀ E₀) ⟨α, hmem⟩ j = 0 := by
         ext
-        have hval : ∑ j : Fin k, (g j : E) * α ^ q ^ (a * j.1) = 0 := by
+        have hval : ∑ j : Fin k, (g j : E) * α ^ q ^ (a * j.val) = 0 := by
           have := congrArg A.val hg
           simpa [map_sum, Algebra.smul_def] using this
         have hval' : ((∑ j : Fin (Module.finrank N₀ E₀),
@@ -432,8 +437,8 @@ theorem IsCompletelyNormalElement.mul_of_coprime (F : Type*) {E : Type*} [Field 
         rw [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card, hcard_M₀,
           ← pow_mul q a d₀, hd₀_eq]
         simpa [q, d, Nat.card_eq_fintype_card] using
-          (IntermediateField.mem_iff_pow_natCard_pow_finrank M (g j : E)).mp (g j).2⟩
-    have hgB : ∑ j : Fin k, gB j • (A.val ∘ fun t : Fin k ↦ ⟨α ^ q ^ (a * t.1), hmem_A t⟩) j =
+          (IntermediateField.mem_iff_pow_natCard_pow_finrank M (g j : E)).mp (g j).property⟩
+    have hgB : ∑ j : Fin k, gB j • (A.val ∘ fun t : Fin k ↦ ⟨α ^ q ^ (a * t.val), hmem_A t⟩) j =
         0 := by
       have hval := congrArg (IntermediateField.frobeniusPow M E k).val hg
       simpa [gB, map_sum, Algebra.smul_def] using hval
@@ -458,24 +463,24 @@ theorem IsCompletelyNormalElement.mul_of_coprime (F : Type*) {E : Type*} [Field 
     simpa [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card] using hmem₁
   have hmem₂_pow : α₂ ^ q ^ m₂ = α₂ := by
     simpa [IntermediateField.mem_frobeniusPow, Nat.card_eq_fintype_card] using hmem₂
-  have horb : (fun p : Fin k₁ × Fin k₂ ↦ α₁ ^ q ^ (d₁ * p.1.1) * α₂ ^ q ^ (d₂ * p.2.1)) ∘ e =
+  have horb : (fun p : Fin k₁ × Fin k₂ ↦ α₁ ^ q ^ (d₁ * p.1.val) * α₂ ^ q ^ (d₂ * p.2.val)) ∘ e =
       frobeniusOrbitTuple M E (Module.finrank M E) (α₁ * α₂) := by
     ext r
     simp only [Function.comp_apply, frobeniusOrbitTuple_apply, hcard_M, mul_pow, ← pow_mul]
-    have hq₁ := Nat.div_add_mod (d₂ * r.1) k₁
-    have hq₂ := Nat.div_add_mod (d₁ * r.1) k₂
-    have he₁ : d * r.1 = m₁ * ((d₂ * r.1) / k₁) + d₁ * (e r).1.1 := by
-      change d * r.1 = m₁ * ((d₂ * r.1) / k₁) + d₁ * ((d₂ * r.1) % k₁)
-      calc d * r.1 = (d₁ * d₂) * r.1 := by rw [hd_eq]
-        _ = d₁ * (d₂ * r.1) := by ring
-        _ = d₁ * (k₁ * ((d₂ * r.1) / k₁) + (d₂ * r.1) % k₁) := by rw [hq₁]
-        _ = m₁ * ((d₂ * r.1) / k₁) + d₁ * ((d₂ * r.1) % k₁) := by rw [← hdk₁]; ring
-    have he₂ : d * r.1 = m₂ * ((d₁ * r.1) / k₂) + d₂ * (e r).2.1 := by
-      change d * r.1 = m₂ * ((d₁ * r.1) / k₂) + d₂ * ((d₁ * r.1) % k₂)
-      calc d * r.1 = (d₁ * d₂) * r.1 := by rw [hd_eq]
-        _ = d₂ * (d₁ * r.1) := by ring
-        _ = d₂ * (k₂ * ((d₁ * r.1) / k₂) + (d₁ * r.1) % k₂) := by rw [hq₂]
-        _ = m₂ * ((d₁ * r.1) / k₂) + d₂ * ((d₁ * r.1) % k₂) := by rw [← hdk₂]; ring
+    have hq₁ := Nat.div_add_mod (d₂ * r.val) k₁
+    have hq₂ := Nat.div_add_mod (d₁ * r.val) k₂
+    have he₁ : d * r.val = m₁ * ((d₂ * r.val) / k₁) + d₁ * (e r).1.val := by
+      change d * r.val = m₁ * ((d₂ * r.val) / k₁) + d₁ * ((d₂ * r.val) % k₁)
+      calc d * r.val = (d₁ * d₂) * r.val := by rw [hd_eq]
+        _ = d₁ * (d₂ * r.val) := by ring
+        _ = d₁ * (k₁ * ((d₂ * r.val) / k₁) + (d₂ * r.val) % k₁) := by rw [hq₁]
+        _ = m₁ * ((d₂ * r.val) / k₁) + d₁ * ((d₂ * r.val) % k₁) := by rw [← hdk₁]; ring
+    have he₂ : d * r.val = m₂ * ((d₁ * r.val) / k₂) + d₂ * (e r).2.val := by
+      change d * r.val = m₂ * ((d₁ * r.val) / k₂) + d₂ * ((d₁ * r.val) % k₂)
+      calc d * r.val = (d₁ * d₂) * r.val := by rw [hd_eq]
+        _ = d₂ * (d₁ * r.val) := by ring
+        _ = d₂ * (k₂ * ((d₁ * r.val) / k₂) + (d₁ * r.val) % k₂) := by rw [hq₂]
+        _ = m₂ * ((d₁ * r.val) / k₂) + d₂ * ((d₁ * r.val) % k₂) := by rw [← hdk₂]; ring
     nth_rw 1 [he₁]
     nth_rw 1 [he₂]
     rw [pow_q_mul_add_eq hmem₁_pow, pow_q_mul_add_eq hmem₂_pow]

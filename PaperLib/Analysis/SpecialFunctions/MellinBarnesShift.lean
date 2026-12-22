@@ -10,7 +10,14 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 
@@ -56,6 +63,8 @@ series recovery by leftward contour shifting.
   Mathematics and its Applications, vol. 85, Cambridge University Press, 2001, Chapters 2–4.
 * A. Erdélyi, W. Magnus, F. Oberhettinger, and F. G. Tricomi, *Tables of Integral Transforms*,
   Vol. 1, McGraw-Hill, 1954, Section 6.3.
+* Gaetano Agazzotti, Jean-Philippe Aguilar, *Fast and explicit European option pricing under
+  tempered stable processes*, arXiv:2510.01211 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

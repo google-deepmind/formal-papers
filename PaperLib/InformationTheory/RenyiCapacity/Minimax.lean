@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.InformationTheory.RenyiCapacity.Variational
+public import PaperLib.InformationTheory.RenyiCapacity.Basic
 
 import PaperLib.InformationTheory.Renyi.DataProcessing
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -40,6 +40,12 @@ capacity $R_\alpha(W)$:
   `InformationTheory.exp_sub_one_mul_renyiCapacity_eq_iInf_iSup`,
   `InformationTheory.ennreal_exp_sub_one_mul_renyiCapacity_eq_iInf_iSup`: Csiszár minimax duality
   and exponential Rényi-center representations.
+
+## References
+
+* Tina Shariat, Matt Hoogsteder-Riera, Marco Tomamichel, *Monotonicity of the Rényi channel
+  capacity under non-signaling assisted channel simulation*, arXiv:2609.34213 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -508,6 +514,29 @@ theorem isMaxOn_channelSibsonMutualInfo_iff_kkt {X Y : Type*}
     have hExpC : Real.exp ((α - 1) * C) = Z ^ α := by
       rw [hC_eq, show (α - 1) * (α / (α - 1) * Real.log Z) = α * Real.log Z by field_simp,
         ← Real.log_rpow hZ, Real.exp_log (Real.rpow_pos_of_pos hZ α)]
+    have hminZ_of_lt_one : α < 1 → ∀ pt : PMF X, Z ≤ sibsonPartitionSum α pt W := fun hlt pt ↦ by
+      have hle : α / (α - 1) * Real.log (sibsonPartitionSum α pt W) ≤
+          α / (α - 1) * Real.log Z := by
+        have h := hmax (mem_univ pt)
+        change channelSibsonMutualInfo (ENNReal.ofReal α) pt W ≤
+          channelSibsonMutualInfo (ENNReal.ofReal α) p W at h
+        rwa [channelSibsonMutualInfo_ofReal_eq hα₀ hα₁,
+          channelSibsonMutualInfo_ofReal_eq hα₀ hα₁] at h
+      have hlog : Real.log Z ≤ Real.log (sibsonPartitionSum α pt W) := by
+        by_contra! hgt
+        exact hle.not_gt (mul_lt_mul_of_neg_left hgt (div_neg_of_pos_of_neg hα₀ (sub_neg.2 hlt)))
+      exact (Real.log_le_log_iff hZ (sibsonPartitionSum_pos α pt W)).1 hlog
+    have hmaxZ_of_one_lt : 1 < α → ∀ pt : PMF X, sibsonPartitionSum α pt W ≤ Z := fun hgt pt ↦ by
+      have hle : α / (α - 1) * Real.log (sibsonPartitionSum α pt W) ≤
+          α / (α - 1) * Real.log Z := by
+        have h := hmax (mem_univ pt)
+        change channelSibsonMutualInfo (ENNReal.ofReal α) pt W ≤
+          channelSibsonMutualInfo (ENNReal.ofReal α) p W at h
+        rwa [channelSibsonMutualInfo_ofReal_eq hα₀ hα₁,
+          channelSibsonMutualInfo_ofReal_eq hα₀ hα₁] at h
+      have hlog : Real.log (sibsonPartitionSum α pt W) ≤ Real.log Z :=
+        le_of_mul_le_mul_left hle (div_pos hα₀ (sub_pos.2 hgt))
+      exact (Real.log_le_log_iff (sibsonPartitionSum_pos α pt W) hZ).1 hlog
     have hzero_of_one_lt : 1 < α → ∀ y : Y, u y = 0 → ∀ x : X, W x y = 0 := by
       intro hgt y hy0 x₀
       by_contra hWne
@@ -519,7 +548,7 @@ theorem isMaxOn_channelSibsonMutualInfo_iff_kkt {X Y : Type*}
       have ht1 : t < 1 := (min_le_left _ _).trans_lt (by norm_num)
       let a : ℝ≥0 := ⟨1 - t, sub_nonneg.2 ht1.le⟩
       let b : ℝ≥0 := ⟨t, ht0.le⟩
-      have hab : a + b = 1 := Subtype.ext (show (1 - t) + t = 1 by ring)
+      have hab : a + b = 1 := NNReal.eq (show (1 - t) + t = 1 by ring)
       let pt : PMF X := p.mix hab (PMF.pure x₀)
       have hZ_pt : sibsonPartitionSum α pt W > Z := by
         rw [sibsonPartitionSum_def]
@@ -600,9 +629,7 @@ theorem isMaxOn_channelSibsonMutualInfo_iff_kkt {X Y : Type*}
             ring
           linarith
         exact hstrict.trans_le hsum_ge
-      have hmaxZ := (isMaxOn_channelSibsonMutualInfo_iff_isMaxOn_sibsonPartitionSum_of_one_lt
-        hgt W p).1 hmax (mem_univ pt)
-      exact (not_lt.2 hmaxZ) hZ_pt
+      exact (not_lt.2 (hmaxZ_of_one_lt hgt pt)) hZ_pt
     have hD_ineq : ∀ x : X, (α < 1 → Z ≤ D x) ∧ (1 < α → D x ≤ Z) := by
       intro x
       let L : Y → ℝ → ℝ := fun y t ↦ (1 - t) * u y + t * (W x y).toReal ^ α
@@ -671,7 +698,7 @@ theorem isMaxOn_channelSibsonMutualInfo_iff_kkt {X Y : Type*}
         intro t ⟨ht0, ht1⟩
         let a : ℝ≥0 := ⟨1 - t, sub_nonneg.2 ht1.le⟩
         let b : ℝ≥0 := ⟨t, ht0.le⟩
-        have hab : a + b = 1 := Subtype.ext (show (1 - t) + t = 1 by ring)
+        have hab : a + b = 1 := NNReal.eq (show (1 - t) + t = 1 by ring)
         refine ⟨p.mix hab (PMF.pure x), ?_⟩
         rw [sibsonPartitionSum_def]
         refine Finset.sum_congr rfl fun y _ ↦ ?_
@@ -686,18 +713,15 @@ theorem isMaxOn_channelSibsonMutualInfo_iff_kkt {X Y : Type*}
       · have hev : ∀ᶠ t : ℝ in 𝓝[>] 0, 0 ≤ t⁻¹ * (F t - Z) := by
           refine Filter.eventually_of_mem (Ioo_mem_nhdsGT zero_lt_one) fun t ht ↦ ?_
           obtain ⟨pt, hpt⟩ := hF_eq_Z t ht
-          have hminZ := (isMaxOn_channelSibsonMutualInfo_iff_isMinOn_sibsonPartitionSum_of_lt_one
-            hα₀ hlt W p).1 hmax (mem_univ pt)
-          exact mul_nonneg (inv_nonneg.2 ht.1.le) (sub_nonneg.2 (hpt ▸ hminZ))
+          exact mul_nonneg (inv_nonneg.2 ht.1.le) (sub_nonneg.2 (hpt ▸ hminZ_of_lt_one hlt pt))
         have hd_nn : 0 ≤ α⁻¹ * D x - α⁻¹ * Z := ge_of_tendsto hslope hev
         have hmul := mul_le_mul_of_nonneg_left (sub_nonneg.1 hd_nn) hα₀.le
         rwa [mul_inv_cancel_left₀ hα₀.ne', mul_inv_cancel_left₀ hα₀.ne'] at hmul
       · have hev : ∀ᶠ t : ℝ in 𝓝[>] 0, t⁻¹ * (F t - Z) ≤ 0 := by
           refine Filter.eventually_of_mem (Ioo_mem_nhdsGT zero_lt_one) fun t ht ↦ ?_
           obtain ⟨pt, hpt⟩ := hF_eq_Z t ht
-          have hmaxZ := (isMaxOn_channelSibsonMutualInfo_iff_isMaxOn_sibsonPartitionSum_of_one_lt
-            hgt W p).1 hmax (mem_univ pt)
-          exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 ht.1.le) (sub_nonpos.2 (hpt ▸ hmaxZ))
+          exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 ht.1.le)
+            (sub_nonpos.2 (hpt ▸ hmaxZ_of_one_lt hgt pt))
         have hd_np : α⁻¹ * D x - α⁻¹ * Z ≤ 0 := le_of_tendsto hslope hev
         have hmul := mul_le_mul_of_nonneg_left (sub_nonpos.1 hd_np) hα₀.le
         rwa [mul_inv_cancel_left₀ hα₀.ne', mul_inv_cancel_left₀ hα₀.ne'] at hmul
@@ -1319,35 +1343,35 @@ theorem exp_sub_one_mul_renyiCapacity_eq_iInf_iSup {X Y : Type*}
     {α : ℝ} (hα : 1 < α) (W : DiscreteChannel X Y) :
     Real.exp ((α - 1) * renyiCapacity (ENNReal.ofReal α) W) =
       ⨅ q : {q : PMF Y // ∀ x y, 0 < W x y → 0 < q y},
-        ⨆ x : X, ∑ y : Y, (W x y).toReal ^ α * (q.1 y).toReal ^ (1 - α) := by
+        ⨆ x : X, ∑ y : Y, (W x y).toReal ^ α * (q.val y).toReal ^ (1 - α) := by
   let mY : MeasurableSpace Y := ⊤
   have _ : @MeasurableSingletonClass Y mY := ⟨fun _ ↦ trivial⟩
   have hge : ∀ q : {q : PMF Y // ∀ x y, 0 < W x y → 0 < q y},
       Real.exp ((α - 1) * renyiCapacity (ENNReal.ofReal α) W) ≤
-        ⨆ x : X, ∑ y : Y, (W x y).toReal ^ α * (q.1 y).toReal ^ (1 - α) := by
+        ⨆ x : X, ∑ y : Y, (W x y).toReal ^ α * (q.val y).toReal ^ (1 - α) := by
     intro q
     have hmin : ENNReal.ofReal (renyiCapacity (ENNReal.ofReal α) W) ≤
-        ⨆ x : X, renyiDiv (ENNReal.ofReal α) (W x).toMeasure q.1.toMeasure :=
+        ⨆ x : X, renyiDiv (ENNReal.ofReal α) (W x).toMeasure q.val.toMeasure :=
       (renyiCapacity_eq_iInf_iSup_renyiDiv_of_pos (zero_lt_one.trans hα) hα.ne' W).trans_le
-        (iInf_le _ q.1)
+        (iInf_le _ q.val)
     obtain ⟨x₀, hx₀⟩ := exists_eq_ciSup_of_finite
-      (f := fun x : X ↦ renyiDiv (ENNReal.ofReal α) (W x).toMeasure q.1.toMeasure)
+      (f := fun x : X ↦ renyiDiv (ENNReal.ofReal α) (W x).toMeasure q.val.toMeasure)
     rw [← hx₀, ofReal_le_renyiDiv_ofReal_iff_of_one_lt _ _ hα,
-      hellingerIntegral_eq_ofReal_sum_of_covering hα (W x₀) q.1 (q.2 x₀)] at hmin
+      hellingerIntegral_eq_ofReal_sum_of_covering hα (W x₀) q.val (q.property x₀)] at hmin
     have hreal : Real.exp ((α - 1) * renyiCapacity (ENNReal.ofReal α) W) ≤
-        ∑ y : Y, (W x₀ y).toReal ^ α * (q.1 y).toReal ^ (1 - α) :=
+        ∑ y : Y, (W x₀ y).toReal ^ α * (q.val y).toReal ^ (1 - α) :=
       (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun y _ ↦
         mul_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg α)
           (Real.rpow_nonneg ENNReal.toReal_nonneg (1 - α)))).1 hmin
     have hbdd_x : BddAbove (Set.range fun x : X ↦
-        ∑ y : Y, (W x y).toReal ^ α * (q.1 y).toReal ^ (1 - α)) :=
+        ∑ y : Y, (W x y).toReal ^ α * (q.val y).toReal ^ (1 - α)) :=
       Set.Finite.bddAbove (Set.finite_range _)
     exact hreal.trans (le_ciSup hbdd_x x₀)
   obtain ⟨qtilde, hcov, _, hqtilde⟩ := exists_renyiCenter_of_one_lt hα W
   let _ : Nonempty {q : PMF Y // ∀ x y, 0 < W x y → 0 < q y} := ⟨⟨qtilde, hcov⟩⟩
   have hbdd_q : BddBelow
       (Set.range fun q : {q : PMF Y // ∀ x y, 0 < W x y → 0 < q y} ↦
-        ⨆ x : X, ∑ y : Y, (W x y).toReal ^ α * (q.1 y).toReal ^ (1 - α)) :=
+        ⨆ x : X, ∑ y : Y, (W x y).toReal ^ α * (q.val y).toReal ^ (1 - α)) :=
     ⟨Real.exp ((α - 1) * renyiCapacity (ENNReal.ofReal α) W), Set.forall_mem_range.2 hge⟩
   exact le_antisymm (le_ciInf hge) ((ciInf_le hbdd_q ⟨qtilde, hcov⟩).trans_eq hqtilde)
 

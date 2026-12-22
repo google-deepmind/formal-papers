@@ -35,11 +35,11 @@ block matrices.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-numrange-width}`: `Set.complexDirectionalWidth`, `Set.complexWidth`,
+- `Set.complexDirectionalWidth`, `Set.complexWidth`,
   `Set.complexIndiameter`, `Set.complexInradius`, `Matrix.numericalRangeWidth`,
   `Matrix.numericalRangeIndiameter`, `Matrix.numericalRangeInradius`, `Matrix.ellipticalWidth`,
   `Matrix.IsEssentiallyHermitian`.
-- `\label{prop:an-matrix-numrange-width-basic}`: `Set.complexIndiameter_nonneg`,
+- `Set.complexIndiameter_nonneg`,
   `Set.complexIndiameter_le_complexWidth`, `Set.complexWidth_mono`, `Set.complexIndiameter_mono`,
   `Matrix.numericalRangeWidth_nonneg`, `Matrix.numericalRangeIndiameter_nonneg`,
   `Matrix.ellipticalWidth_nonneg`, `Matrix.ellipticalWidth_le_numericalRangeIndiameter`,
@@ -53,9 +53,15 @@ block matrices.
   `Matrix.ellipticalWidth_smul_add_smul_one`,
   `Matrix.IsEssentiallyHermitian.numericalRangeWidth_eq_zero`,
   `Matrix.IsEssentiallyHermitian.ellipticalWidth_eq_zero`.
-- `\label{def:an-matrix-numrange-conjectures}`:
+-
   `Matrix.BourinLeeEssentialHermitianConjecture`, `Matrix.BourinLeeSharpnessQuestion`,
   `Matrix.BourinLeeSharpnessZeroQuestion`.
+
+## References
+
+* Jean-Christophe Bourin, Eun-Young Lee, *Eigenvalue inequalities for positive block matrices
+  with the inradius of the numerical range*, arXiv:2111.15180 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -910,7 +916,7 @@ private lemma ellipticalWidth_conjTranspose_mul_mul_le {U : Matrix n n ℂ}
             have hmul : (Uᴴ * U).toEuclideanLin v = v := by simp [h1]
             simpa [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same] using hmul
           rw [hlin, inner_self_eq_norm_sq, hv1', one_pow]
-        refine ⟨⟨eU v, Submodule.mem_map_of_mem v.2⟩, hnorm, ?_⟩
+        refine ⟨⟨eU v, Submodule.mem_map_of_mem v.property⟩, hnorm, ?_⟩
         have hinner : ⟪eU (v : EuclideanSpace ℂ n),
             (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) X) (eU v)⟫_ℂ =
             ⟪(v : EuclideanSpace ℂ n),
@@ -924,7 +930,7 @@ private lemma ellipticalWidth_conjTranspose_mul_mul_le {U : Matrix n n ℂ}
           rw [hmul]
         exact hinner.trans hvz
       · rintro ⟨w, hw1, hwz⟩
-        obtain ⟨v, hvS, hvw⟩ := Submodule.mem_map.mp w.2
+        obtain ⟨v, hvS, hvw⟩ := Submodule.mem_map.mp w.property
         change eU v = (w : EuclideanSpace ℂ n) at hvw
         have hw1' : ‖(w : EuclideanSpace ℂ n)‖ = 1 := by simpa using hw1
         have hnorm : ‖(⟨v, hvS⟩ : S)‖ = 1 := by
@@ -1201,10 +1207,10 @@ whether there exist `n ≥ 1`, a normal matrix `N` whose spectrum lies in a clos
         (hM : (Matrix.fromBlocks A N Nᴴ B).PosSemidef)
         (hAB : (A + B).IsHermitian)
         (j : Fin n),
-        have h2j : 2 * j.1 < Fintype.card (Fin n ⊕ Fin n) := by
+        have h2j : 2 * j.val < Fintype.card (Fin n ⊕ Fin n) := by
           simp only [Fintype.card_sum, Fintype.card_fin]; omega
-        hAB.eigenvalues₀ ⟨j.1, by simp⟩ + r - ε ≤
-          hM.isHermitian.eigenvalues₀ ⟨2 * j.1, h2j⟩
+        hAB.eigenvalues₀ ⟨j.val, by simp⟩ + r - ε ≤
+          hM.isHermitian.eigenvalues₀ ⟨2 * j.val, h2j⟩
 
 /-- Definitional expansion of `Matrix.BourinLeeSharpnessQuestion`. -/
 theorem bourinLeeSharpnessQuestion_def :
@@ -1217,10 +1223,10 @@ theorem bourinLeeSharpnessQuestion_def :
             (hM : (Matrix.fromBlocks A N Nᴴ B).PosSemidef)
             (hAB : (A + B).IsHermitian)
             (j : Fin n),
-            have h2j : 2 * j.1 < Fintype.card (Fin n ⊕ Fin n) := by
+            have h2j : 2 * j.val < Fintype.card (Fin n ⊕ Fin n) := by
               simp only [Fintype.card_sum, Fintype.card_fin]; omega
-            hAB.eigenvalues₀ ⟨j.1, by simp⟩ + r - ε ≤
-              hM.isHermitian.eigenvalues₀ ⟨2 * j.1, h2j⟩ := Iff.rfl
+            hAB.eigenvalues₀ ⟨j.val, by simp⟩ + r - ε ≤
+              hM.isHermitian.eigenvalues₀ ⟨2 * j.val, h2j⟩ := Iff.rfl
 
 /-- Bourin–Lee sharpness question at the top eigenvalue (`j = 0`): for every `r > 0` and `ε > 0`,
 whether there exist `n ≥ 1`, a normal matrix `N` whose spectrum lies in a closed disk of radius

@@ -7,7 +7,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Semilinear Evolution Equations and Collocation Convergence on Banach Spaces
@@ -368,7 +368,8 @@ theorem IsSemilinearEvolutionSolution.eqOn {T : ℝ} (hT : 0 ≤ T) {H : E → E
       _ = 0 + (L : ℝ) * ∫ s in (0 : ℝ)..t, ‖u₁ s - u₂ s‖ := by
           rw [zero_add, intervalIntegral.integral_const_mul]
   intro t ht
-  have hle := TauCeti.le_mul_exp_of_le_add_mul_integral hφ L.coe_nonneg hgron t ht
+  have hle := TauCeti.le_mul_exp_of_le_add_mul_integral hφ.integrableOn_Icc L.coe_nonneg
+    (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Icc hgron) ht (hgron t ht)
   rw [zero_mul] at hle
   exact sub_eq_zero.mp (norm_le_zero_iff.mp hle)
 
@@ -423,7 +424,7 @@ private noncomputable def picardOp {T : ℝ} (hT : 0 ≤ T) {H : E → E} {L : �
           (v + ∫ s in (0 : ℝ)..r, picardIntegrand hT H L g w s) :=
       (Real.continuous_exp.comp (continuous_const.mul continuous_id)).smul
         (continuous_const.add hint)
-    exact hfull.comp continuous_subtype_val
+    exact hfull.comp continuous_subtypeVal
 
 /-- The weighted Picard operator is a `(1 / 2)`-contraction in the standard supremum norm on
 `C([0, T], E)`. -/
@@ -434,7 +435,7 @@ private lemma contractingWith_picardOp {T : ℝ} (hT : 0 ≤ T) {H : E → E} {L
   have hcast : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
   rw [hcast, ContinuousMap.dist_le (by positivity)]
   intro t
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2.1
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property.1
   have ha : 0 < picardWeight L + 1 := by linarith [picardWeight_pos L]
   have hi₁ : IntervalIntegrable (picardIntegrand hT H L g w₁) volume 0 (t : ℝ) :=
     (continuous_picardIntegrand hT hH.continuous hg w₁).intervalIntegrable 0 (t : ℝ)
@@ -537,7 +538,7 @@ noncomputable def semilinearEvolutionSolution {T : ℝ} (hT : 0 ≤ T) {H : E �
     C(Icc 0 T, E) :=
   { toFun := fun t ↦ Real.exp (picardWeight L * (t : ℝ)) • picardFixedPoint hT hH v hg t
     continuous_toFun :=
-      (Real.continuous_exp.comp (continuous_const.mul continuous_subtype_val)).smul
+      (Real.continuous_exp.comp (continuous_const.mul continuous_subtypeVal)).smul
         (picardFixedPoint hT hH v hg).continuous }
 
 /-- Extension of `semilinearEvolutionSolution` to all of `ℝ` via `Set.projIcc 0 T hT`. -/
@@ -558,7 +559,7 @@ theorem semilinearEvolutionSolutionFun_coe {T : ℝ} (hT : 0 ≤ T) {H : E → E
     (t : Icc 0 T) :
     semilinearEvolutionSolutionFun hT hH v hg (t : ℝ) =
       semilinearEvolutionSolution hT hH v hg t := by
-  simp [semilinearEvolutionSolutionFun, Set.projIcc_of_mem hT t.2]
+  simp [semilinearEvolutionSolutionFun, Set.projIcc_of_mem hT t.property]
 
 theorem semilinearEvolutionSolutionFun_of_mem {T : ℝ} (hT : 0 ≤ T) {H : E → E} {L : ℝ≥0}
     (hH : LipschitzWith L H) (v : E) {g : ℝ → E} (hg : ContinuousOn g (Icc 0 T))
@@ -632,8 +633,8 @@ theorem eq_semilinearEvolutionSolution {T : ℝ} (hT : 0 ≤ T) {H : E → E} {L
     (hu : IsSemilinearEvolutionSolution T H v g (fun t ↦ u (Set.projIcc 0 T hT t))) :
     u = semilinearEvolutionSolution hT hH v hg := by
   ext t
-  have heq := eqOn_semilinearEvolutionSolutionFun hT hH hg hu t.2
-  simpa [Set.projIcc_of_mem hT t.2] using heq
+  have heq := eqOn_semilinearEvolutionSolutionFun hT hH hg hu t.property
+  simpa [Set.projIcc_of_mem hT t.property] using heq
 
 /-- **Global existence** of a solution to the semilinear Cauchy problem on `[0, T]` for any
 globally Lipschitz nonlinearity `H` and continuous forcing `g` on `[0, T]`. -/
@@ -655,7 +656,7 @@ theorem semilinearEvolutionSolution_duhamel {T : ℝ} (hT : 0 ≤ T) {H : E → 
             (H (semilinearEvolutionSolutionFun hT hH v hg s) + g s) := by
   have hd := (isSemilinearEvolutionSolution_iff_duhamel hT hH.continuous hg).mp
     (isSemilinearEvolutionSolution_semilinearEvolutionSolutionFun hT hH v hg)
-  simpa using hd.2 (t : ℝ) t.2
+  simpa using hd.2 (t : ℝ) t.property
 
 /-- The canonical solution trajectory `semilinearEvolutionSolutionFun` is `C^1` on `[0, T]`
 whenever `0 < T`. -/
@@ -683,7 +684,7 @@ theorem IsSemilinearEvolutionSolution.mem_closed_submodule {T : ℝ} (hT : 0 ≤
     (hgX : ∀ t ∈ Icc 0 T, g t ∈ X) : ∀ t ∈ Icc 0 T, u t ∈ X := by
   classical
   have : CompleteSpace X := hX.completeSpace_coe
-  let HX : X → X := fun x ↦ ⟨H x, hHX x x.2⟩
+  let HX : X → X := fun x ↦ ⟨H x, hHX x x.property⟩
   have hHX_lip : LipschitzWith L HX := fun x y ↦ hH (x : E) (y : E)
   let vX : X := ⟨v, hvX⟩
   let gX : ℝ → X := fun t ↦ if ht : t ∈ Icc 0 T then ⟨g t, hgX t ht⟩ else 0
@@ -692,11 +693,12 @@ theorem IsSemilinearEvolutionSolution.mem_closed_submodule {T : ℝ} (hT : 0 ≤
   have hgX_cont : ContinuousOn gX (Icc 0 T) := by
     refine continuousOn_iff_continuous_domRestrict.mpr ?_
     refine Continuous.subtype_mk ?_ _
-    exact (continuousOn_iff_continuous_domRestrict.mp hg).congr (fun t ↦ (hgX_coe t t.2).symm)
+    exact (continuousOn_iff_continuous_domRestrict.mp hg).congr (fun t ↦
+      (hgX_coe t t.property).symm)
   obtain ⟨uX, huX⟩ := exists_isSemilinearEvolutionSolution hT hHX_lip vX hgX_cont
   let u' : ℝ → E := fun t ↦ (uX t : E)
   have hu' : IsSemilinearEvolutionSolution T H v g u' := by
-    refine ⟨continuous_subtype_val.comp_continuousOn huX.continuousOn, ?_, fun t ht ↦ ?_⟩
+    refine ⟨continuous_subtypeVal.comp_continuousOn huX.continuousOn, ?_, fun t ht ↦ ?_⟩
     · exact congrArg Subtype.val huX.apply_zero
     · have hval : ((X.subtypeL : X →L[ℝ] E) (-uX t + HX (uX t) + gX t)) =
           -u' t + H (u' t) + g t := by
@@ -705,7 +707,7 @@ theorem IsSemilinearEvolutionSolution.mem_closed_submodule {T : ℝ} (hT : 0 ≤
       exact X.subtypeL.hasFDerivAt.comp_hasDerivWithinAt t (huX.hasDerivWithinAt ht)
   intro t ht
   rw [hu.eqOn hT hH hg hu' ht]
-  exact (uX t).2
+  exact (uX t).property
 
 /-- The projected collocation solution `u_P ∈ C([0, T], E)` solving the semilinear Cauchy problem
 with projected data `(P ∘ H, P v, P ∘ g)`. -/
@@ -742,7 +744,7 @@ theorem collocationEvolutionSolutionFun_coe {T : ℝ} (hT : 0 ≤ T) {H : E → 
     (P : E →L[ℝ] E) (t : Icc 0 T) :
     collocationEvolutionSolutionFun hT hH v hg P (t : ℝ) =
       collocationEvolutionSolution hT hH v hg P t := by
-  simp [collocationEvolutionSolutionFun, Set.projIcc_of_mem hT t.2]
+  simp [collocationEvolutionSolutionFun, Set.projIcc_of_mem hT t.property]
 
 /-- The collocation trajectory solves the projected semilinear Cauchy problem on `[0, T]`. -/
 theorem isSemilinearEvolutionSolution_collocationEvolutionSolutionFun {T : ℝ} (hT : 0 ≤ T)
@@ -791,7 +793,7 @@ theorem collocationEvolutionSolution_apply_fixed {T : ℝ} (hT : 0 ≤ T) {H : E
     {P : E →L[ℝ] E} (hP : P.comp P = P) (t : Icc 0 T) :
     P (collocationEvolutionSolution hT hH v hg P t) =
       collocationEvolutionSolution hT hH v hg P t := by
-  simpa using collocationEvolutionSolutionFun_apply_fixed hT hH v hg hP (t : ℝ) t.2
+  simpa using collocationEvolutionSolutionFun_apply_fixed hT hH v hg hP (t : ℝ) t.property
 
 end SubspaceAndCollocation
 
@@ -842,7 +844,8 @@ private lemma norm_le_of_duhamel_integral_bound {T A K : ℝ} (hT : 0 ≤ T) (hA
           have htT : t ≤ T := ht.2
           gcongr
   intro t ht
-  have hle := TauCeti.le_mul_exp_of_le_add_mul_integral hφ hK hgron t ht
+  have hle := TauCeti.le_mul_exp_of_le_add_mul_integral hφ.integrableOn_Icc hK
+    (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Icc hgron) ht (hgron t ht)
   simp only [sub_zero] at hle
   calc ‖f t‖
       ≤ (A * T) * Real.exp (K * t) := hle
@@ -949,7 +952,7 @@ theorem norm_compLeftContinuous_sub_collocationEvolutionSolution_le {T : ℝ} (h
     change P (u t) - uP t = P (uFun (t : ℝ)) - uPFun (t : ℝ)
     rw [hu_t, huP_t]
   rw [hval]
-  exact (hmain (t : ℝ) t.2).trans_eq (by ring)
+  exact (hmain (t : ℝ) t.property).trans_eq (by ring)
 
 /-- **Single-projector upper quasi-optimality bound.** The collocation error `‖u - u_P‖` is
 controlled by the projection error `‖u - P ∘ u‖` with an explicit constant depending only on
@@ -1222,7 +1225,7 @@ theorem norm_sub_perturbedCollocationSolution_le {T : ℝ} (hT : 0 ≤ T) {H Hti
   intro t
   have hval : (uP - uT) t = uPFun (t : ℝ) - uTFun (t : ℝ) := by simp [uP, uT, uPFun, uTFun]
   rw [hval]
-  exact (hmain (t : ℝ) t.2).trans_eq (by ring)
+  exact (hmain (t : ℝ) t.property).trans_eq (by ring)
 
 /-- **Total error bound for perturbed collocation** combining the projection quasi-optimality bound
 and the Grönwall nonlinearity perturbation bound via the triangle inequality. -/

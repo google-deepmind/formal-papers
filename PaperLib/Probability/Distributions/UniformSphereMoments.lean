@@ -39,6 +39,11 @@ fourth and sixth moments of linear observables on finite-dimensional real inner 
   `ProbabilityTheory.HasLaw.integral_inner_pow_four_uniformSphereMeasure`,
   `ProbabilityTheory.HasLaw.integral_eval_mul_six_uniformSphereMeasure`,
   `ProbabilityTheory.HasLaw.integral_inner_pow_six_uniformSphereMeasure`.
+
+## References
+
+* Alexander Barvinok, Mark Rudelson, *When a system of real quadratic equations has a solution*,
+  arXiv:2106.08119 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,9 +115,9 @@ theorem integral_prod_pow_uniformSphereMeasure_eq_zero_of_odd {k : ι → ℕ} (
       Fintype.prod_eq_mul_prod_subtype_ne (fun i ↦ u.val i ^ k i) j]
     have hgj : (g u).val j ^ k j = -(u.val j ^ k j) := by
       simpa [g, f, coordFlipEquiv_apply] using hj.neg_pow (u.val j)
-    have hrest : (∏ i : {i // i ≠ j}, (g u).val i.1 ^ k i.1) =
-        ∏ i : {i // i ≠ j}, u.val i.1 ^ k i.1 :=
-      Finset.prod_congr rfl fun i _ ↦ by simp [g, f, coordFlipEquiv_apply, i.2]
+    have hrest : (∏ i : {i // i ≠ j}, (g u).val i.val ^ k i.val) =
+        ∏ i : {i // i ≠ j}, u.val i.val ^ k i.val :=
+      Finset.prod_congr rfl fun i _ ↦ by simp [g, f, coordFlipEquiv_apply, i.property]
     rw [hgj, hrest, neg_mul]
   have hmap := integral_map (μ := uniformSphereMeasure (EuclideanSpace ℝ ι)) hg.aemeasurable
     (f := fun u : sphere (0 : EuclideanSpace ℝ ι) 1 ↦ ∏ i, u.val i ^ k i) (by fun_prop)
@@ -146,7 +151,7 @@ theorem integral_prod_pow_even_uniformSphereMeasure (m : ι → ℕ) :
     rw [hsum]
   · have : IsEmpty ι := not_nonempty_iff.mp hι
     have hzero : uniformSphereMeasure (EuclideanSpace ℝ ι) = 0 := Subsingleton.elim _ _
-    simp [hzero, Fintype.card_eq_zero]
+    simp [Fintype.card_eq_zero]
 
 /-- **Full monomial moment formula on the Euclidean unit sphere**: for any `k : ι → ℕ` and any
 `[Fintype ι]`, the monomial integral `∫ u, (∏ i, u.val i ^ k i)` vanishes if some `k i` is odd and
@@ -911,7 +916,7 @@ theorem integral_inner_pow_six_uniformSphereMeasure (v : E) :
       15 / ((finrank ℝ E : ℝ) * ((finrank ℝ E : ℝ) + 2) * ((finrank ℝ E : ℝ) + 4)) * ‖v‖ ^ 6 := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · have hzero : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
-    simp [hzero, Module.finrank_zero_of_subsingleton]
+    simp [Module.finrank_zero_of_subsingleton]
   · have hd : 0 < finrank ℝ E := Module.finrank_pos
     let i₀ : Fin (finrank ℝ E) := ⟨0, hd⟩
     obtain ⟨f, hcoord⟩ := TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval v i₀
@@ -922,7 +927,8 @@ theorem integral_inner_pow_six_uniformSphereMeasure (v : E) :
       ∫ x : sphere (0 : E) 1, ⟪v, (x : E)⟫ ^ 6 ∂uniformSphereMeasure E
           = ∫ x : sphere (0 : E) 1, ‖v‖ ^ 6 * (g x).val i₀ ^ 6 ∂uniformSphereMeasure E :=
             integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by
-              simp only [g, Subtype.map_coe, hcoord (x : E), mul_pow])
+              simp only [g, Subtype.map_coe, hcoord (x : E), RCLike.ofReal_real_eq_id, id_eq,
+                mul_pow])
       _ = ‖v‖ ^ 6 * ∫ y : sphere (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 1,
             y.val i₀ ^ 6 ∂uniformSphereMeasure (EuclideanSpace ℝ (Fin (finrank ℝ E))) := by
           rw [integral_const_mul, ← f.map_uniformSphereMeasure,

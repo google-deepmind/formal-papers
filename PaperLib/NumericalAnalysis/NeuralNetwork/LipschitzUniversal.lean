@@ -50,6 +50,12 @@ scalar functions on compact subsets of real normed spaces:
   `NeuralNetwork.InScalarNNClass.max`, `NeuralNetwork.InScalarNNClass.min`
 - `NeuralNetwork.IsFunctionLattice`, `NeuralNetwork.dense_of_isFunctionLattice_of_twoPoint`,
   `NeuralNetwork.exists_inScalarNNClass_approx_compact`
+
+## References
+
+* Jean-Christophe Pesquet, Audrey Repetti, Matthieu Terris, Yves Wiaux, *Learning Maximally
+  Monotone Operators for Image Recovery*, arXiv:2012.13247 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -68,25 +74,25 @@ $(x_{2q}, x_{2q+1})$ to $(\max(x_{2q}, x_{2q+1}), \min(x_{2q}, x_{2q+1}))$. -/
 def groupSort2 (p : ℕ) (x : EuclideanSpace ℝ (Fin (2 * p))) :
     EuclideanSpace ℝ (Fin (2 * p)) :=
   WithLp.toLp 2 fun idx : Fin (2 * p) ↦
-    let q := idx.1 / 2
+    let q := idx.val / 2
     have h0 : 2 * q < 2 * p := by omega
     have h1 : 2 * q + 1 < 2 * p := by omega
-    if idx.1 % 2 = 0 then max (x ⟨2 * q, h0⟩) (x ⟨2 * q + 1, h1⟩)
+    if idx.val % 2 = 0 then max (x ⟨2 * q, h0⟩) (x ⟨2 * q + 1, h1⟩)
     else min (x ⟨2 * q, h0⟩) (x ⟨2 * q + 1, h1⟩)
 
 @[simp]
 theorem groupSort2_even (p : ℕ) (x : EuclideanSpace ℝ (Fin (2 * p))) (q : Fin p) :
-    groupSort2 p x ⟨2 * q.1, by omega⟩ =
-      max (x ⟨2 * q.1, by omega⟩) (x ⟨2 * q.1 + 1, by omega⟩) := by
-  have heven : (2 * q.1) % 2 = 0 := by omega
-  have hdiv : (2 * q.1) / 2 = q.1 := by omega
+    groupSort2 p x ⟨2 * q.val, by omega⟩ =
+      max (x ⟨2 * q.val, by omega⟩) (x ⟨2 * q.val + 1, by omega⟩) := by
+  have heven : (2 * q.val) % 2 = 0 := by omega
+  have hdiv : (2 * q.val) / 2 = q.val := by omega
   simp [groupSort2, heven, hdiv]
 
 @[simp]
 theorem groupSort2_odd (p : ℕ) (x : EuclideanSpace ℝ (Fin (2 * p))) (q : Fin p) :
-    groupSort2 p x ⟨2 * q.1 + 1, by omega⟩ =
-      min (x ⟨2 * q.1, by omega⟩) (x ⟨2 * q.1 + 1, by omega⟩) := by
-  have hdiv : (2 * q.1 + 1) / 2 = q.1 := by omega
+    groupSort2 p x ⟨2 * q.val + 1, by omega⟩ =
+      min (x ⟨2 * q.val, by omega⟩) (x ⟨2 * q.val + 1, by omega⟩) := by
+  have hdiv : (2 * q.val + 1) / 2 = q.val := by omega
   simp only [groupSort2, PiLp.toLp_apply, hdiv]
   split_ifs with h
   · omega
@@ -123,7 +129,7 @@ theorem lipschitzWith_one_groupSort2 (p : ℕ) : LipschitzWith 1 (groupSort2 p) 
   rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
   have hpair : ∀ (n : ℕ) (f : Fin (2 * n) → ℝ),
       ∑ idx : Fin (2 * n), f idx =
-        ∑ q : Fin n, (f ⟨2 * q.1, by omega⟩ + f ⟨2 * q.1 + 1, by omega⟩) := by
+        ∑ q : Fin n, (f ⟨2 * q.val, by omega⟩ + f ⟨2 * q.val + 1, by omega⟩) := by
     intro n
     induction n with
     | zero => intro f; simp
@@ -131,18 +137,18 @@ theorem lipschitzWith_one_groupSort2 (p : ℕ) : LipschitzWith 1 (groupSort2 p) 
       intro f
       rw [Fin.sum_univ_castSucc]
       have hsplit : ∑ idx : Fin (2 * (n + 1)), f idx =
-          (∑ idx : Fin (2 * n), f ⟨idx.1, by omega⟩) +
+          (∑ idx : Fin (2 * n), f ⟨idx.val, by omega⟩) +
             (f ⟨2 * n, by omega⟩ + f ⟨2 * n + 1, by omega⟩) := by
-        let f' : Fin (2 * n + 1 + 1) → ℝ := fun idx ↦ f ⟨idx.1, by omega⟩
+        let f' : Fin (2 * n + 1 + 1) → ℝ := fun idx ↦ f ⟨idx.val, by omega⟩
         have hcongr : ∑ idx : Fin (2 * (n + 1)), f idx =
             ∑ idx : Fin (2 * n + 1 + 1), f' idx := by
-          refine Finset.sum_bij (fun idx _ ↦ ⟨idx.1, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
+          refine Finset.sum_bij (fun idx _ ↦ ⟨idx.val, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
             (fun a b _ _ h ↦ Fin.ext (Fin.mk.inj h))
-            (fun b _ ↦ ⟨⟨b.1, by omega⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
+            (fun b _ ↦ ⟨⟨b.val, by omega⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
         rw [hcongr, Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
         simp only [f', add_assoc]
         congr 1
-      rw [hsplit, ih (fun idx ↦ f ⟨idx.1, by omega⟩)]
+      rw [hsplit, ih (fun idx ↦ f ⟨idx.val, by omega⟩)]
       rfl
   simp only [PiLp.sub_apply, Real.norm_eq_abs, sq_abs]
   rw [hpair p, hpair p]
@@ -1233,15 +1239,15 @@ theorem exists_inScalarNNClass_approx_compact {V : Type*} [NormedAddCommGroup V]
       rintro g ⟨Q, hQ, hg⟩
       refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
       rw [hg x, hg y]
-      simpa only [Subtype.dist_eq] using hQ.2.dist_le_mul x.1 y.1
+      simpa only [Subtype.dist_eq] using hQ.2.dist_le_mul x.val y.val
     have hLat : IsFunctionLattice L := by
       refine ⟨?_, ?_⟩
       · rintro g₁ ⟨Q₁, hQ₁, hg₁⟩ g₂ ⟨Q₂, hQ₂, hg₂⟩
         obtain ⟨Q, hQ, hmin⟩ := hQ₁.min hF hQ₂
-        exact ⟨Q, hQ, fun x ↦ by simp [hg₁ x, hg₂ x, hmin x.1]⟩
+        exact ⟨Q, hQ, fun x ↦ by simp [hg₁ x, hg₂ x, hmin x.val]⟩
       · rintro g₁ ⟨Q₁, hQ₁, hg₁⟩ g₂ ⟨Q₂, hQ₂, hg₂⟩
         obtain ⟨Q, hQ, hmax⟩ := hQ₁.max hF hQ₂
-        exact ⟨Q, hQ, fun x ↦ by simp [hg₁ x, hg₂ x, hmax x.1]⟩
+        exact ⟨Q, hQ, fun x ↦ by simp [hg₁ x, hg₂ x, hmax x.val]⟩
     have hinterp : ∀ u v : E, u ≠ v → ∀ ζ η : ℝ, |ζ - η| ≤ dist u v →
         ∃ g ∈ L, g u = ζ ∧ g v = η := by
       intro u v huv ζ η hdist
@@ -1280,8 +1286,8 @@ theorem exists_inScalarNNClass_approx_compact {V : Type*} [NormedAddCommGroup V]
         have hQv : Q.evalScalar v = w v + (η - w v) := rfl
         rw [hQv]
         ring
-    have hfE : LipschitzWith 1 (fun x : E ↦ h x.1) :=
-      LipschitzWith.of_dist_le_mul fun x y ↦ hh.dist_le_mul x.1 y.1
+    have hfE : LipschitzWith 1 (fun x : E ↦ h x.val) :=
+      LipschitzWith.of_dist_le_mul fun x y ↦ hh.dist_le_mul x.val y.val
     obtain ⟨g, ⟨Q, hQ, hg⟩, happrox⟩ := dense_of_isFunctionLattice_of_twoPoint
       ⟨⟨u₀, hu₀⟩, ⟨v₀, hv₀⟩, Subtype.coe_ne_coe.mp huv₀⟩ L hLip hLat hinterp hfE hε
     refine ⟨Q, hQ, fun x hx ↦ ?_⟩

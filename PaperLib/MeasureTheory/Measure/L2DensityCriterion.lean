@@ -46,6 +46,12 @@ All results are proved under standard Lean axioms.
 * `MeasureTheory.map_add_ac_and_memLp_two_of_left`: preservation of absolute continuity and
   $L^2(\mathbb{R})$ Radon--Nikodym density under additive convolution with any probability measure
   on `ℝ`.
+
+## References
+
+* Delia Coculescu, Médéric Motte, Huyên Pham, *Opinion dynamics in communities with major
+  influencers and implicit social influence via mean-field approximation*, arXiv:2306.16553
+  (2023) (source licensed under CC0 1.0).
 -/
 
 open Filter Set Topology
@@ -207,7 +213,7 @@ private lemma lintegral_boxcar_sq_le (μ : Measure ℝ) [IsProbabilityMeasure μ
 private lemma map_comap_subtype {K : Set ℝ} (hK : MeasurableSet K) (m : Measure ℝ) :
     (m.comap (Subtype.val : ↥K → ℝ)).map Subtype.val = m.restrict K := by
   have hme : MeasurableEmbedding (Subtype.val : ↥K → ℝ) :=
-    MeasurableEmbedding.subtype_coe hK
+    MeasurableEmbedding.subtypeVal hK
   ext s hs
   rw [Measure.map_apply hme.measurable hs,
     Measure.comap_apply Subtype.val Subtype.val_injective hme.measurableSet_image' _
@@ -384,7 +390,7 @@ theorem ac_and_memLp_two_of_liminf_diagonal_lt_top
   set μK : Measure ↥K := Measure.comap Subtype.val μ
   set νK : Measure ↥K := Measure.comap Subtype.val volume
   have hme : MeasurableEmbedding (Subtype.val : ↥K → ℝ) :=
-    MeasurableEmbedding.subtype_coe hK
+    MeasurableEmbedding.subtypeVal hK
   have hμK_map : μK.map Subtype.val = μ := by
     rw [map_comap_subtype hK]
     have hKc_sub : Kᶜ ⊆ (Set.Icc (-R) R)ᶜ := fun x hx hmem ↦
@@ -548,7 +554,7 @@ theorem ac_and_memLp_two_of_liminf_diagonal_lt_top
       rw [hzero, ← hνK_map, lintegral_map (by fun_prop) hme.measurable]
       refine lintegral_congr fun ⟨x, hx⟩ ↦ ?_
       simp [D, extendZero_of_mem hx]
-    change eLpNorm (fun x : ℝ ↦ (D x).toReal) 2 volume < ⊤
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     rw [heLp]
     exact hLpK.eLpNorm_lt_top
   refine ⟨hac, hLpD.ae_eq ?_⟩
@@ -658,7 +664,7 @@ theorem map_add_ac_and_memLp_two_of_left
       _ = ∫⁻ x, (f x) ^ 2 ∂volume := by simp
   have hH_sq_lt : ∫⁻ x, (H x) ^ 2 ∂volume < ⊤ := lt_of_le_of_lt hH_sq_le hf_sq_lt
   have hLpH : MemLp (fun x : ℝ ↦ (H x).toReal) 2 volume := by
-    change eLpNorm (fun x : ℝ ↦ (H x).toReal) 2 volume < ⊤
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     rw [eLpNorm_eq_eLpNorm' (by norm_num) (by norm_num) hH_meas.ennreal_toReal.aestronglyMeasurable,
       eLpNorm'_eq_lintegral_eNorm]
     have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
@@ -669,7 +675,7 @@ theorem map_add_ac_and_memLp_two_of_left
       have h2' : ∀ a : ℝ≥0∞, a ^ (2 : ℝ) = a ^ (2 : ℕ) := fun a ↦ by
         rw [← ENNReal.rpow_natCast]; norm_cast
       rw [h2']
-      exact pow_le_pow_left' ENNReal.ofReal_toReal_le 2
+      exact pow_le_pow_left ENNReal.ofReal_toReal_le 2
     exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) (lt_of_le_of_lt hle hH_sq_lt).ne
   refine ⟨hac_conv, hLpH.ae_eq ?_⟩
   filter_upwards [hrn_conv] with x hx

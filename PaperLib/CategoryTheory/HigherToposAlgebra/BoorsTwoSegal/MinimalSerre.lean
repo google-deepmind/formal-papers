@@ -9,6 +9,8 @@ public import PaperLib.CategoryTheory.HigherToposAlgebra.BoorsTwoSegal.Realizati
 public import Mathlib.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 
+import Mathlib.AlgebraicTopology.SimplicialSet.FiniteProd
+
 /-!
 # Geometric Realization of Minimal Kan Fibrations is a Serre Fibration
 
@@ -39,6 +41,16 @@ private lemma locallyCompactSpace_of_compact_t2 {X : Type*} [TopologicalSpace X]
     [CompactSpace X] [T2Space X] : LocallyCompactSpace X :=
   WeaklyLocallyCompactSpace.locallyCompactSpace
 
+private lemma finite_of_finite_nonDegenerate (X : SSet.{u})
+    [Finite (Σ n : ℕ, X.nonDegenerate n)] : X.Finite :=
+  ⟨Finite.of_injective
+    (fun s : X.N ↦ (⟨s.dim, ⟨s.simplex, s.nonDegenerate⟩⟩ : Σ n : ℕ, X.nonDegenerate n))
+    (fun a b h ↦ by
+      obtain ⟨d₁, ⟨x₁, hx₁⟩, rfl⟩ := a.mk_surjective
+      obtain ⟨d₂, ⟨x₂, hx₂⟩, rfl⟩ := b.mk_surjective
+      cases h
+      rfl)⟩
+
 private lemma isClosed_union_compl_of_continuousOn {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] {W : Set X} (hW : IsOpen W) {f : X → Y} (hf : ContinuousOn f W)
     {K : Set Y} (hK : IsClosed K) : IsClosed ((f ⁻¹' K ∩ W) ∪ Wᶜ) := by
@@ -54,31 +66,31 @@ private lemma isClosed_union_compl_of_continuousOn {X Y : Type*} [TopologicalSpa
 set `U`, assuming `E`, `B`, and `F` are nonempty. -/
 noncomputable def mkTrivialization {E B F : Type*} [TopologicalSpace E] [TopologicalSpace B]
     [TopologicalSpace F] (p : E → B) (hp : Continuous p) {U : Set B} (hU : IsOpen U)
-    (e : (p ⁻¹' U) ≃ₜ U × F) (he_fst : ∀ x : p ⁻¹' U, (e x).1.1 = p x.1)
+    (e : (p ⁻¹' U) ≃ₜ U × F) (he_fst : ∀ x : p ⁻¹' U, (e x).1.val = p x.val)
     (hE : Nonempty E) (hB : Nonempty B) (hF : Nonempty F) :
     Bundle.Trivialization F p := by
   classical
   refine
     { toFun := fun x ↦
-        if hx : x ∈ p ⁻¹' U then ((e ⟨x, hx⟩).1.1, (e ⟨x, hx⟩).2) else (hB.some, hF.some)
+        if hx : x ∈ p ⁻¹' U then ((e ⟨x, hx⟩).1.val, (e ⟨x, hx⟩).2) else (hB.some, hF.some)
       invFun := fun q ↦
-        if hq : q.1 ∈ U then (e.symm (⟨q.1, hq⟩, q.2)).1 else hE.some
+        if hq : q.1 ∈ U then (e.symm (⟨q.1, hq⟩, q.2)).val else hE.some
       source := p ⁻¹' U
       target := U ×ˢ Set.univ
       map_source' := fun x hx ↦ by
         simp only [hx, ↓reduceDIte, Set.mem_prod, Set.mem_univ, and_true]
-        exact (e ⟨x, hx⟩).1.2
+        exact (e ⟨x, hx⟩).1.property
       map_target' := fun q hq ↦ by
         have hq1 : q.1 ∈ U := (Set.mem_prod.1 hq).1
         simp only [hq1, ↓reduceDIte]
-        exact (e.symm (⟨q.1, hq1⟩, q.2)).2
+        exact (e.symm (⟨q.1, hq1⟩, q.2)).property
       left_inv' := fun x hx ↦ by
-        have hmem : (e ⟨x, hx⟩).1.1 ∈ U := (e ⟨x, hx⟩).1.2
+        have hmem : (e ⟨x, hx⟩).1.val ∈ U := (e ⟨x, hx⟩).1.property
         simp only [hx, ↓reduceDIte, hmem]
         exact congrArg Subtype.val (e.symm_apply_apply ⟨x, hx⟩)
       right_inv' := fun q hq ↦ by
         have hq1 : q.1 ∈ U := (Set.mem_prod.1 hq).1
-        have hmem : (e.symm (⟨q.1, hq1⟩, q.2)).1 ∈ p ⁻¹' U := (e.symm (⟨q.1, hq1⟩, q.2)).2
+        have hmem : (e.symm (⟨q.1, hq1⟩, q.2)).val ∈ p ⁻¹' U := (e.symm (⟨q.1, hq1⟩, q.2)).property
         simp only [hq1, ↓reduceDIte, hmem]
         have heq := e.apply_symm_apply (⟨q.1, hq1⟩, q.2)
         simp only [Subtype.coe_eta, heq, Prod.mk.eta]
@@ -87,34 +99,34 @@ noncomputable def mkTrivialization {E B F : Type*} [TopologicalSpace E] [Topolog
       continuousOn_toFun := by
         rw [continuousOn_iff_continuous_domRestrict]
         have hfun : (Set.domRestrict (p ⁻¹' U) (fun x : E ↦
-            if hx : x ∈ p ⁻¹' U then ((e ⟨x, hx⟩).1.1, (e ⟨x, hx⟩).2) else (hB.some, hF.some))) =
-            fun x : p ⁻¹' U ↦ ((e x).1.1, (e x).2) := by
+            if hx : x ∈ p ⁻¹' U then ((e ⟨x, hx⟩).1.val, (e ⟨x, hx⟩).2) else (hB.some, hF.some))) =
+            fun x : p ⁻¹' U ↦ ((e x).1.val, (e x).2) := by
           funext x
-          change (if hx : x.1 ∈ p ⁻¹' U then ((e ⟨x.1, hx⟩).1.1, (e ⟨x.1, hx⟩).2)
-            else (hB.some, hF.some)) = ((e x).1.1, (e x).2)
-          rw [dite_eq_left x.2]
+          change (if hx : x.val ∈ p ⁻¹' U then ((e ⟨x.val, hx⟩).1.val, (e ⟨x.val, hx⟩).2)
+            else (hB.some, hF.some)) = ((e x).1.val, (e x).2)
+          rw [dite_eq_left x.property]
         rw [hfun]
-        exact (continuous_subtype_val.comp (continuous_fst.comp e.continuous)).prodMk
+        exact (continuous_subtypeVal.comp (continuous_fst.comp e.continuous)).prodMk
           (continuous_snd.comp e.continuous)
       continuousOn_invFun := by
         rw [continuousOn_iff_continuous_domRestrict]
         have hfun : (Set.domRestrict (U ×ˢ Set.univ) (fun q : B × F ↦
-            if hq : q.1 ∈ U then (e.symm (⟨q.1, hq⟩, q.2)).1 else hE.some)) =
+            if hq : q.1 ∈ U then (e.symm (⟨q.1, hq⟩, q.2)).val else hE.some)) =
             fun q : (U ×ˢ Set.univ : Set (B × F)) ↦
-              (e.symm (⟨q.1.1, (Set.mem_prod.1 q.2).1⟩, q.1.2)).1 := by
+              (e.symm (⟨q.val.1, (Set.mem_prod.1 q.property).1⟩, q.val.2)).val := by
           funext q
-          change (if hq : q.1.1 ∈ U then (e.symm (⟨q.1.1, hq⟩, q.1.2)).1 else hE.some) = _
-          exact dite_eq_left (Set.mem_prod.1 q.2).1
+          change (if hq : q.val.1 ∈ U then (e.symm (⟨q.val.1, hq⟩, q.val.2)).val else hE.some) = _
+          exact dite_eq_left (Set.mem_prod.1 q.property).1
         rw [hfun]
-        refine continuous_subtype_val.comp (e.symm.continuous.comp ?_)
-        exact ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-          (continuous_snd.comp continuous_subtype_val)
+        refine continuous_subtypeVal.comp (e.symm.continuous.comp ?_)
+        exact ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+          (continuous_snd.comp continuous_subtypeVal)
       baseSet := U
       open_baseSet := hU
       source_eq := rfl
       target_eq := rfl
       proj_toFun := fun x hx ↦ by
-        change (if hx' : x ∈ p ⁻¹' U then ((e ⟨x, hx'⟩).1.1, (e ⟨x, hx'⟩).2)
+        change (if hx' : x ∈ p ⁻¹' U then ((e ⟨x, hx'⟩).1.val, (e ⟨x, hx'⟩).2)
           else (hB.some, hF.some)).1 = p x
         rw [dite_eq_left hx]
         exact he_fst ⟨x, hx⟩ }
@@ -140,7 +152,7 @@ private noncomputable def trivOfZeroCell {M B F : SSet.{u}} (p : M ⟶ B)
     · have hpre : iA ⁻¹' U = eA.baseSet := Set.preimage_image_eq _ (toTop_map_ι_injective A)
       rw [hpre]
       exact eA.open_baseSet
-    · have hpre : toTopObjMk P.simplex.1 ⁻¹' U = ∅ := by
+    · have hpre : toTopObjMk P.simplex.val ⁻¹' U = ∅ := by
         ext w
         simp only [Set.mem_preimage, Set.mem_empty_iff_false, iff_false]
         rintro ⟨x, -, hx⟩
@@ -171,71 +183,72 @@ private noncomputable def trivOfZeroCell {M B F : SSet.{u}} (p : M ⟶ B)
         Functor.map_comp, ConcreteCategory.comp_apply]
   have hmemU : iA a ∈ U := ⟨a, ha, rfl⟩
   let hA_homeo : eA.baseSet ≃ₜ U :=
-    { toFun := fun x ↦ ⟨iA x.1, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨iA x.val, x.val, x.property, rfl⟩
       invFun := fun y ↦
-        ⟨hceA.isEmbedding.toHomeomorph.symm ⟨y.1, let ⟨x, _, hx⟩ := y.2; ⟨x, hx⟩⟩, by
-          obtain ⟨x, hx, hxy⟩ := y.2
-          have h1 : hceA.isEmbedding.toHomeomorph.symm ⟨y.1, ⟨x, hxy⟩⟩ = x := by
+        ⟨hceA.isEmbedding.toHomeomorph.symm ⟨y.val, let ⟨x, _, hx⟩ := y.property; ⟨x, hx⟩⟩, by
+          obtain ⟨x, hx, hxy⟩ := y.property
+          have h1 : hceA.isEmbedding.toHomeomorph.symm ⟨y.val, ⟨x, hxy⟩⟩ = x := by
             apply toTop_map_ι_injective A
             exact (congrArg Subtype.val
-              (hceA.isEmbedding.toHomeomorph.apply_symm_apply ⟨y.1, ⟨x, hxy⟩⟩)).trans hxy.symm
+              (hceA.isEmbedding.toHomeomorph.apply_symm_apply ⟨y.val, ⟨x, hxy⟩⟩)).trans hxy.symm
           simpa [h1] using hx⟩
       left_inv := fun x ↦ Subtype.ext (by
         apply toTop_map_ι_injective A
         exact congrArg Subtype.val
-          (hceA.isEmbedding.toHomeomorph.apply_symm_apply ⟨iA x.1, ⟨x.1, rfl⟩⟩))
+          (hceA.isEmbedding.toHomeomorph.apply_symm_apply ⟨iA x.val, ⟨x.val, rfl⟩⟩))
       right_inv := fun y ↦ Subtype.ext (by
         dsimp only
         exact congrArg Subtype.val
-          (hceA.isEmbedding.toHomeomorph.apply_symm_apply ⟨y.1, let ⟨x, _, hx⟩ := y.2; ⟨x, hx⟩⟩))
+          (hceA.isEmbedding.toHomeomorph.apply_symm_apply ⟨y.val, let ⟨x, _, hx⟩ :=
+              y.property; ⟨x, hx⟩⟩))
       continuous_toFun :=
-        ((toTop.map A.ι).hom.continuous.comp continuous_subtype_val).subtype_mk _
+        ((toTop.map A.ι).hom.continuous.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun := by
         refine Continuous.subtype_mk
           (hceA.isEmbedding.toHomeomorph.symm.continuous.comp
-            (Continuous.subtype_mk continuous_subtype_val _)) _ }
+            (Continuous.subtype_mk continuous_subtypeVal _)) _ }
   let hM_homeo : ((toTop.map p) ⁻¹' U : Set |M|) ≃ₜ eA.source :=
     { toFun := fun m ↦
-        ⟨hceM.isEmbedding.toHomeomorph.symm ⟨m.1, by
-          have hm : m.1 ∈ jA '' eA.source := hpre_eq ▸ m.2
+        ⟨hceM.isEmbedding.toHomeomorph.symm ⟨m.val, by
+          have hm : m.val ∈ jA '' eA.source := hpre_eq ▸ m.property
           obtain ⟨x, -, hx⟩ := hm
           exact ⟨x, hx⟩⟩, by
-          have hm : m.1 ∈ jA '' eA.source := hpre_eq ▸ m.2
+          have hm : m.val ∈ jA '' eA.source := hpre_eq ▸ m.property
           obtain ⟨x, hx, hxm⟩ := hm
-          have h1 : hceM.isEmbedding.toHomeomorph.symm ⟨m.1, ⟨x, hxm⟩⟩ = x := by
+          have h1 : hceM.isEmbedding.toHomeomorph.symm ⟨m.val, ⟨x, hxm⟩⟩ = x := by
             apply toTop_map_ι_injective M_A
             exact (congrArg Subtype.val
-              (hceM.isEmbedding.toHomeomorph.apply_symm_apply ⟨m.1, ⟨x, hxm⟩⟩)).trans hxm.symm
+              (hceM.isEmbedding.toHomeomorph.apply_symm_apply ⟨m.val, ⟨x, hxm⟩⟩)).trans hxm.symm
           simpa [h1] using hx⟩
-      invFun := fun x ↦ ⟨jA x.1, hpre_eq.symm ▸ ⟨x.1, x.2, rfl⟩⟩
+      invFun := fun x ↦ ⟨jA x.val, hpre_eq.symm ▸ ⟨x.val, x.property, rfl⟩⟩
       left_inv := fun m ↦ Subtype.ext (by
         dsimp only
         exact congrArg Subtype.val
-          (hceM.isEmbedding.toHomeomorph.apply_symm_apply ⟨m.1, by
-            have hm : m.1 ∈ jA '' eA.source := hpre_eq ▸ m.2
+          (hceM.isEmbedding.toHomeomorph.apply_symm_apply ⟨m.val, by
+            have hm : m.val ∈ jA '' eA.source := hpre_eq ▸ m.property
             obtain ⟨x, -, hx⟩ := hm
             exact ⟨x, hx⟩⟩))
       right_inv := fun x ↦ Subtype.ext (by
         apply toTop_map_ι_injective M_A
         exact congrArg Subtype.val
-          (hceM.isEmbedding.toHomeomorph.apply_symm_apply ⟨jA x.1, ⟨x.1, rfl⟩⟩))
+          (hceM.isEmbedding.toHomeomorph.apply_symm_apply ⟨jA x.val, ⟨x.val, rfl⟩⟩))
       continuous_toFun := by
         refine Continuous.subtype_mk
           (hceM.isEmbedding.toHomeomorph.symm.continuous.comp
-            (Continuous.subtype_mk continuous_subtype_val _)) _
+            (Continuous.subtype_mk continuous_subtypeVal _)) _
       continuous_invFun :=
-        ((toTop.map M_A.ι).hom.continuous.comp continuous_subtype_val).subtype_mk _ }
+        ((toTop.map M_A.ι).hom.continuous.comp continuous_subtypeVal).subtype_mk _ }
   let eA_homeo : eA.source ≃ₜ eA.baseSet × |F| :=
-    { toFun := fun x ↦ (⟨(eA x.1).1, by
-        have hm := eA.map_source x.2
+    { toFun := fun x ↦ (⟨(eA x.val).1, by
+        have hm := eA.map_source x.property
         rw [eA.target_eq] at hm
-        exact hm.1⟩, (eA x.1).2)
-      invFun := fun q ↦ ⟨eA.invFun (q.1.1, q.2), eA.map_target (by
-        rw [eA.target_eq]; exact ⟨q.1.2, trivial⟩)⟩
-      left_inv := fun x ↦ Subtype.ext (eA.left_inv x.2)
+        exact hm.1⟩, (eA x.val).2)
+      invFun := fun q ↦ ⟨eA.invFun (q.1.val, q.2), eA.map_target (by
+        rw [eA.target_eq]; exact ⟨q.1.property, trivial⟩)⟩
+      left_inv := fun x ↦ Subtype.ext (eA.left_inv x.property)
       right_inv := fun q ↦ by
         dsimp only
-        have hr := eA.apply_symm_apply' (x := q.2) q.1.2
+        have hr := eA.apply_symm_apply' (x := q.2) q.1.property
         exact Prod.ext (Subtype.ext (congrArg (fun r : |A| × |F| ↦ r.1) hr))
           (congrArg (fun r : |A| × |F| ↦ r.2) hr)
       continuous_toFun := by
@@ -243,85 +256,86 @@ private noncomputable def trivOfZeroCell {M B F : SSet.{u}} (p : M ⟶ B)
         exact (Continuous.subtype_mk (continuous_fst.comp hc) _).prodMk (continuous_snd.comp hc)
       continuous_invFun := by
         have hc := continuousOn_iff_continuous_domRestrict.1 eA.continuousOn_invFun
-        refine (hc.comp (((continuous_subtype_val.comp continuous_fst).prodMk
+        refine (hc.comp (((continuous_subtypeVal.comp continuous_fst).prodMk
           continuous_snd).subtype_mk (fun q ↦ by
-            rw [eA.target_eq]; exact ⟨q.1.2, trivial⟩))).subtype_mk _ }
+            rw [eA.target_eq]; exact ⟨q.1.property, trivial⟩))).subtype_mk _ }
   let e_tot : ((toTop.map p) ⁻¹' U : Set |M|) ≃ₜ U × |F| :=
     (hM_homeo.trans eA_homeo).trans (Homeomorph.prodCongr hA_homeo (Homeomorph.refl |F|))
-  have he_fst : ∀ x : ((toTop.map p) ⁻¹' U : Set |M|), (e_tot x).1.1 = toTop.map p x.1 := by
+  have he_fst : ∀ x : ((toTop.map p) ⁻¹' U : Set |M|), (e_tot x).1.val = toTop.map p x.val := by
     intro x
-    change iA (eA (hM_homeo x).1).1 = toTop.map p x.1
-    rw [eA.coe_fst (hM_homeo x).2]
-    have hcomm : iA (toTop.map p_A (hM_homeo x).1) = toTop.map p (jA (hM_homeo x).1) := by
-      change toTop.map A.ι (toTop.map p_A (hM_homeo x).1) =
-        toTop.map p (toTop.map M_A.ι (hM_homeo x).1)
+    change iA (eA (hM_homeo x).val).1 = toTop.map p x.val
+    rw [eA.coe_fst (hM_homeo x).property]
+    have hcomm : iA (toTop.map p_A (hM_homeo x).val) = toTop.map p (jA (hM_homeo x).val) := by
+      change toTop.map A.ι (toTop.map p_A (hM_homeo x).val) =
+        toTop.map p (toTop.map M_A.ι (hM_homeo x).val)
       rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, A.fromPreimage_ι p,
         Functor.map_comp, ConcreteCategory.comp_apply]
     rw [hcomm]
     congr 1
     exact congrArg Subtype.val (hM_homeo.symm_apply_apply x)
-  have hM_ne : Nonempty |M| := ⟨(e_tot.symm (⟨iA a, hmemU⟩, hF.some)).1⟩
+  have hM_ne : Nonempty |M| := ⟨(e_tot.symm (⟨iA a, hmemU⟩, hF.some)).val⟩
   exact ⟨mkTrivialization (toTop.map p) (toTop.map p).hom.continuous hU_open e_tot he_fst
     hM_ne ⟨iA a⟩ hF, hmemU⟩
 
 /-- Trivialization on the open interior of a peeled maximal `d`-cell. -/
 private noncomputable def trivOfInteriorCell {M B F : SSet.{u}} {d : ℕ} (p : M ⟶ B)
     (P : MaxCellPeel B d)
-    (H_σ : |F| × StdSimplex ℝ (Fin (d + 1)) ≃ₜ |pullback p (yonedaEquiv.symm P.simplex.1)|)
+    (H_σ : |F| × StdSimplex ℝ (Fin (d + 1)) ≃ₜ |pullback p (yonedaEquiv.symm P.simplex.val)|)
     (hH_snd : ∀ q, ⦋d⦌.toTopHomeo
-      (toTop.map (pullback.snd p (yonedaEquiv.symm P.simplex.1)) (H_σ q)) = q.2)
+      (toTop.map (pullback.snd p (yonedaEquiv.symm P.simplex.val)) (H_σ q)) = q.2)
     {z : |B|} (hz : z ∉ Set.range (toTop.map P.sub.ι)) (hF : Nonempty |F|) :
     { e : Bundle.Trivialization |F| (toTop.map p) // z ∈ e.baseSet } := by
   let A := P.sub
   let M_A := A.preimage p
-  let σHom : Δ[d] ⟶ B := yonedaEquiv.symm P.simplex.1
+  let σHom : Δ[d] ⟶ B := yonedaEquiv.symm P.simplex.val
   let U : Set |B| := (Set.range (toTop.map A.ι))ᶜ
   have hU_open : IsOpen U := (isClosedEmbedding_toTop_subcomplex A).isClosed_range.isOpen_compl
-  let W : Set (StdSimplex ℝ (Fin (d + 1))) := toTopObjMk P.simplex.1 ⁻¹' U
-  have hW_open : IsOpen W := hU_open.preimage (continuous_toTopObjMk P.simplex.1)
+  let W : Set (StdSimplex ℝ (Fin (d + 1))) := toTopObjMk P.simplex.val ⁻¹' U
+  have hW_open : IsOpen W := hU_open.preimage (continuous_toTopObjMk P.simplex.val)
   let Φ : |F| × StdSimplex ℝ (Fin (d + 1)) → |M| :=
     fun q ↦ toTop.map (pullback.fst p σHom) (H_σ q)
   have hΦ_cont : Continuous Φ :=
     (toTop.map (pullback.fst p σHom)).hom.continuous.comp H_σ.continuous
-  have hΦ_proj : ∀ q, toTop.map p (Φ q) = toTopObjMk P.simplex.1 q.2 := by
+  have hΦ_proj : ∀ q, toTop.map p (Φ q) = toTopObjMk P.simplex.val q.2 := by
     intro q
-    change toTop.map p (toTop.map (pullback.fst p σHom) (H_σ q)) = toTopObjMk P.simplex.1 q.2
+    change toTop.map p (toTop.map (pullback.fst p σHom) (H_σ q)) = toTopObjMk P.simplex.val q.2
     rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, pullback.condition, Functor.map_comp,
       ConcreteCategory.comp_apply]
     have h1 : toTop.map (pullback.snd p σHom) (H_σ q) = ⦋d⦌.toTopHomeo.symm q.2 :=
       ⦋d⦌.toTopHomeo.injective (by rw [Homeomorph.apply_symm_apply]; exact hH_snd q)
     rw [h1]
-    exact toTop_map_yonedaEquiv_symm_toTopHomeo_symm P.simplex.1 q.2
+    exact toTop_map_yonedaEquiv_symm_toTopHomeo_symm P.simplex.val q.2
   -- Homeomorphism `W ≃ₜ U` induced by `toTopObjMk P.simplex.1`
-  have hW_bij : Function.Bijective (fun w : W ↦ (⟨toTopObjMk P.simplex.1 w.1, w.2⟩ : U)) := by
+  have hW_bij : Function.Bijective (fun w : W ↦
+      (⟨toTopObjMk P.simplex.val w.val, w.property⟩ : U)) := by
     refine ⟨fun w₁ w₂ h ↦
-        Subtype.ext (P.toTopObjMk_simplex_injOn w₁.2 w₂.2 (congrArg Subtype.val h)),
+        Subtype.ext (P.toTopObjMk_simplex_injOn w₁.property w₂.property (congrArg Subtype.val h)),
       fun u ↦ ?_⟩
-    obtain ⟨w, hw⟩ := (P.exists_unique_of_notMem_range u.2).exists
-    exact ⟨⟨w, by change toTopObjMk P.simplex.1 w ∈ U; rw [hw]; exact u.2⟩, Subtype.ext hw⟩
+    obtain ⟨w, hw⟩ := (P.exists_unique_of_notMem_range u.property).exists
+    exact ⟨⟨w, by change toTopObjMk P.simplex.val w ∈ U; rw [hw]; exact u.property⟩, Subtype.ext hw⟩
   let eWU_eqv : W ≃ U := Equiv.ofBijective _ hW_bij
   have heWU_cont : Continuous eWU_eqv :=
-    ((continuous_toTopObjMk P.simplex.1).comp continuous_subtype_val).subtype_mk _
+    ((continuous_toTopObjMk P.simplex.val).comp continuous_subtypeVal).subtype_mk _
   have heWU_inv_cont : Continuous eWU_eqv.symm := by
     rw [continuous_iff_isClosed]
     intro K hK
     rw [isClosed_induced_iff] at hK
     obtain ⟨C, hC_closed, rfl⟩ := hK
-    have hS_closed : IsClosed (toTopObjMk P.simplex.1 '' C ∪ Set.range (toTop.map A.ι)) := by
+    have hS_closed : IsClosed (toTopObjMk P.simplex.val '' C ∪ Set.range (toTop.map A.ι)) := by
       rw [P.isClosed_iff_peel]
       refine ⟨?_, ?_⟩
-      · have : toTop.map A.ι ⁻¹' (toTopObjMk P.simplex.1 '' C ∪ Set.range (toTop.map A.ι)) =
+      · have : toTop.map A.ι ⁻¹' (toTopObjMk P.simplex.val '' C ∪ Set.range (toTop.map A.ι)) =
             Set.univ :=
           Set.eq_univ_iff_forall.2 fun a ↦ Or.inr ⟨a, rfl⟩
         rw [this]; exact isClosed_univ
-      · have hpre : toTopObjMk P.simplex.1 ⁻¹'
-            (toTopObjMk P.simplex.1 '' C ∪ Set.range (toTop.map A.ι)) = C ∪ Wᶜ := by
+      · have hpre : toTopObjMk P.simplex.val ⁻¹'
+            (toTopObjMk P.simplex.val '' C ∪ Set.range (toTop.map A.ι)) = C ∪ Wᶜ := by
           ext w
           simp only [Set.mem_preimage, Set.mem_union, Set.mem_image, Set.mem_compl_iff]
           constructor
           · rintro (⟨c, hc, hcw⟩ | hrange)
             · by_cases hw : w ∈ W
-              · have hcW : c ∈ W := by change toTopObjMk P.simplex.1 c ∈ U; rw [hcw]; exact hw
+              · have hcW : c ∈ W := by change toTopObjMk P.simplex.val c ∈ U; rw [hcw]; exact hw
                 exact Or.inl ((P.toTopObjMk_simplex_injOn hcW hw hcw) ▸ hc)
               · exact Or.inr hw
             · exact Or.inr fun hw ↦ hw hrange
@@ -331,74 +345,74 @@ private noncomputable def trivOfInteriorCell {M B F : SSet.{u}} {d : ℕ} (p : M
         rw [hpre]
         exact hC_closed.union hW_open.isClosed_compl
     rw [isClosed_induced_iff]
-    refine ⟨toTopObjMk P.simplex.1 '' C ∪ Set.range (toTop.map A.ι), hS_closed, ?_⟩
+    refine ⟨toTopObjMk P.simplex.val '' C ∪ Set.range (toTop.map A.ι), hS_closed, ?_⟩
     ext u
     simp only [Set.mem_preimage, Set.mem_union, Set.mem_image]
     constructor
     · rintro (⟨c, hc, hcu⟩ | hrange)
-      · have hcW : c ∈ W := by change toTopObjMk P.simplex.1 c ∈ U; rw [hcu]; exact u.2
+      · have hcW : c ∈ W := by change toTopObjMk P.simplex.val c ∈ U; rw [hcu]; exact u.property
         have hsym : eWU_eqv.symm u = ⟨c, hcW⟩ := eWU_eqv.symm_apply_eq.2 (Subtype.ext hcu.symm)
         rw [hsym]; exact hc
-      · exact False.elim (u.2 hrange)
+      · exact False.elim (u.property hrange)
     · intro hu
-      refine Or.inl ⟨(eWU_eqv.symm u).1, hu, ?_⟩
+      refine Or.inl ⟨(eWU_eqv.symm u).val, hu, ?_⟩
       exact congrArg Subtype.val (eWU_eqv.apply_symm_apply u)
   let hWU : W ≃ₜ U :=
     { toEquiv := eWU_eqv
       continuous_toFun := heWU_cont
       continuous_invFun := heWU_inv_cont }
   -- Bijection `|F| × W ≃ |p| ⁻¹' U` induced by `Φ`
-  have hΦ_maps : ∀ q : |F| × W, Φ (q.1, q.2.1) ∈ (toTop.map p) ⁻¹' U := fun q ↦ by
-    change toTop.map p (Φ (q.1, q.2.1)) ∈ U
-    rw [hΦ_proj]; exact q.2.2
+  have hΦ_maps : ∀ q : |F| × W, Φ (q.1, q.2.val) ∈ (toTop.map p) ⁻¹' U := fun q ↦ by
+    change toTop.map p (Φ (q.1, q.2.val)) ∈ U
+    rw [hΦ_proj]; exact q.2.property
   have hΦ_bij : Function.Bijective
-      (fun q : |F| × W ↦ (⟨Φ (q.1, q.2.1), hΦ_maps q⟩ : (toTop.map p) ⁻¹' U)) := by
+      (fun q : |F| × W ↦ (⟨Φ (q.1, q.2.val), hΦ_maps q⟩ : (toTop.map p) ⁻¹' U)) := by
     constructor
     · rintro ⟨f₁, w₁⟩ ⟨f₂, w₂⟩ h
-      have hval : Φ (f₁, w₁.1) = Φ (f₂, w₂.1) := congrArg Subtype.val h
+      have hval : Φ (f₁, w₁.val) = Φ (f₂, w₂.val) := congrArg Subtype.val h
       have hw_eq : w₁ = w₂ := by
         apply hWU.injective
         apply Subtype.ext
-        change toTopObjMk P.simplex.1 w₁.1 = toTopObjMk P.simplex.1 w₂.1
-        rw [← hΦ_proj (f₁, w₁.1), ← hΦ_proj (f₂, w₂.1), hval]
+        change toTopObjMk P.simplex.val w₁.val = toTopObjMk P.simplex.val w₂.val
+        rw [← hΦ_proj (f₁, w₁.val), ← hΦ_proj (f₂, w₂.val), hval]
       subst hw_eq
-      have hpb_eq : H_σ (f₁, w₁.1) = H_σ (f₂, w₁.1) := by
+      have hpb_eq : H_σ (f₁, w₁.val) = H_σ (f₂, w₁.val) := by
         apply (toTop_pullback_bijective p σHom).1
         apply Subtype.ext
         ext1
         · exact hval
-        · exact ⦋d⦌.toTopHomeo.injective ((hH_snd (f₁, w₁.1)).trans (hH_snd (f₂, w₁.1)).symm)
+        · exact ⦋d⦌.toTopHomeo.injective ((hH_snd (f₁, w₁.val)).trans (hH_snd (f₂, w₁.val)).symm)
       have hf_eq : f₁ = f₂ := congrArg Prod.fst (H_σ.injective hpb_eq)
       subst hf_eq
       rfl
     · intro m
-      let w : W := hWU.symm ⟨toTop.map p m.1, m.2⟩
-      have hw_eq : toTopObjMk P.simplex.1 w.1 = toTop.map p m.1 :=
-        congrArg Subtype.val (hWU.apply_symm_apply ⟨toTop.map p m.1, m.2⟩)
-      have hσ_eq : toTop.map p m.1 = toTop.map σHom (⦋d⦌.toTopHomeo.symm w.1) := by
+      let w : W := hWU.symm ⟨toTop.map p m.val, m.property⟩
+      have hw_eq : toTopObjMk P.simplex.val w.val = toTop.map p m.val :=
+        congrArg Subtype.val (hWU.apply_symm_apply ⟨toTop.map p m.val, m.property⟩)
+      have hσ_eq : toTop.map p m.val = toTop.map σHom (⦋d⦌.toTopHomeo.symm w.val) := by
         rw [← hw_eq, toTop_map_yonedaEquiv_symm_toTopHomeo_symm]
       obtain ⟨pb, hpb⟩ :=
-        (toTop_pullback_bijective p σHom).2 ⟨(m.1, ⦋d⦌.toTopHomeo.symm w.1), hσ_eq⟩
-      have hpb_fst : toTop.map (pullback.fst p σHom) pb = m.1 :=
-        congrArg (fun r : { r : |M| × |Δ[d]| // _ } ↦ r.1.1) hpb
-      have hpb_snd : toTop.map (pullback.snd p σHom) pb = ⦋d⦌.toTopHomeo.symm w.1 :=
-        congrArg (fun r : { r : |M| × |Δ[d]| // _ } ↦ r.1.2) hpb
+        (toTop_pullback_bijective p σHom).2 ⟨(m.val, ⦋d⦌.toTopHomeo.symm w.val), hσ_eq⟩
+      have hpb_fst : toTop.map (pullback.fst p σHom) pb = m.val :=
+        congrArg (fun r : { r : |M| × |Δ[d]| // _ } ↦ r.val.1) hpb
+      have hpb_snd : toTop.map (pullback.snd p σHom) pb = ⦋d⦌.toTopHomeo.symm w.val :=
+        congrArg (fun r : { r : |M| × |Δ[d]| // _ } ↦ r.val.2) hpb
       let q := H_σ.symm pb
-      have hq2 : q.2 = w.1 := by
+      have hq2 : q.2 = w.val := by
         have := hH_snd q
         rw [H_σ.apply_symm_apply, hpb_snd, Homeomorph.apply_symm_apply] at this
         exact this.symm
       refine ⟨(q.1, w), Subtype.ext ?_⟩
-      change toTop.map (pullback.fst p σHom) (H_σ (q.1, w.1)) = m.1
+      change toTop.map (pullback.fst p σHom) (H_σ (q.1, w.val)) = m.val
       rw [← hq2, Prod.mk.eta, H_σ.apply_symm_apply, hpb_fst]
   let eΦ_eqv : |F| × W ≃ ((toTop.map p) ⁻¹' U : Set |M|) := Equiv.ofBijective _ hΦ_bij
   have heΦ_cont : Continuous eΦ_eqv :=
-    (hΦ_cont.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
+    (hΦ_cont.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
   have heΦ_inv_cont : Continuous eΦ_eqv.symm := by
     rw [continuous_iff_isClosed]
     intro K hK
     have hind : Topology.IsInducing
-        (fun q : |F| × W ↦ (q.1, q.2.1) : |F| × W → |F| × StdSimplex ℝ (Fin (d + 1))) :=
+        (fun q : |F| × W ↦ (q.1, q.2.val) : |F| × W → |F| × StdSimplex ℝ (Fin (d + 1))) :=
       Topology.IsInducing.id.prodMap Topology.IsInducing.subtypeVal
     rw [hind.isClosed_iff] at hK
     obtain ⟨C, hC_closed, rfl⟩ := hK
@@ -422,7 +436,7 @@ private noncomputable def trivOfInteriorCell {M B F : SSet.{u}} {d : ℕ} (p : M
                   eΦ_eqv (q'.1, ⟨q'.2, hq'W⟩) = eΦ_eqv (q.1, ⟨q.2, hqW⟩))
                 have hq_eq : q' = q :=
                   Prod.ext (congrArg (fun r : |F| × W ↦ r.1) heq)
-                    (congrArg (fun r : |F| × W ↦ r.2.1) heq)
+                    (congrArg (fun r : |F| × W ↦ r.2.val) heq)
                 exact Or.inl (hq_eq ▸ hq'C)
               · exact Or.inr hqW
             · rw [← toTop_preimage_subcomplex_eq_range p A] at hrange
@@ -455,22 +469,23 @@ private noncomputable def trivOfInteriorCell {M B F : SSet.{u}} {d : ℕ} (p : M
           eΦ_eqv.symm_apply_eq.2 (Subtype.ext hqm.symm)
         rw [hsym]; exact hqC
       · rw [← toTop_preimage_subcomplex_eq_range p A] at hrange
-        exact False.elim (m.2 hrange)
+        exact False.elim (m.property hrange)
     · intro hm
-      refine Or.inl ⟨((eΦ_eqv.symm m).1, (eΦ_eqv.symm m).2.1), ⟨hm, (eΦ_eqv.symm m).2.2⟩, ?_⟩
+      refine Or.inl ⟨((eΦ_eqv.symm m).1, (eΦ_eqv.symm m).2.val), ⟨hm,
+          (eΦ_eqv.symm m).2.property⟩, ?_⟩
       exact congrArg Subtype.val (eΦ_eqv.apply_symm_apply m)
   let hΦ : |F| × W ≃ₜ ((toTop.map p) ⁻¹' U : Set |M|) :=
     { toEquiv := eΦ_eqv, continuous_toFun := heΦ_cont, continuous_invFun := heΦ_inv_cont }
   let e_tot : ((toTop.map p) ⁻¹' U : Set |M|) ≃ₜ U × |F| :=
     (hΦ.symm.trans (Homeomorph.prodComm |F| W)).trans
       (Homeomorph.prodCongr hWU (Homeomorph.refl |F|))
-  have he_fst : ∀ x : ((toTop.map p) ⁻¹' U : Set |M|), (e_tot x).1.1 = toTop.map p x.1 := by
+  have he_fst : ∀ x : ((toTop.map p) ⁻¹' U : Set |M|), (e_tot x).1.val = toTop.map p x.val := by
     intro x
-    change toTopObjMk P.simplex.1 (hΦ.symm x).2.1 = toTop.map p x.1
-    rw [← hΦ_proj ((hΦ.symm x).1, (hΦ.symm x).2.1)]
+    change toTopObjMk P.simplex.val (hΦ.symm x).2.val = toTop.map p x.val
+    rw [← hΦ_proj ((hΦ.symm x).1, (hΦ.symm x).2.val)]
     congr 1
     exact congrArg Subtype.val (hΦ.apply_symm_apply x)
-  have hM_ne : Nonempty |M| := ⟨(e_tot.symm (⟨z, hz⟩, hF.some)).1⟩
+  have hM_ne : Nonempty |M| := ⟨(e_tot.symm (⟨z, hz⟩, hF.some)).val⟩
   exact ⟨mkTrivialization (toTop.map p) (toTop.map p).hom.continuous hU_open e_tot he_fst
     hM_ne ⟨z⟩ hF, hz⟩
 
@@ -481,22 +496,22 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     (P : MaxCellPeel B (m + 1))
     (eA : Bundle.Trivialization |F| (toTop.map (P.sub.fromPreimage p)))
     {a : |P.sub|} (ha : a ∈ eA.baseSet) (hF : Nonempty |F|)
-    (H_σ : |F| × StdSimplex ℝ (Fin (m + 2)) ≃ₜ |pullback p (yonedaEquiv.symm P.simplex.1)|)
+    (H_σ : |F| × StdSimplex ℝ (Fin (m + 2)) ≃ₜ |pullback p (yonedaEquiv.symm P.simplex.val)|)
     (hH_snd : ∀ q, ⦋m + 1⦌.toTopHomeo
-      (toTop.map (pullback.snd p (yonedaEquiv.symm P.simplex.1)) (H_σ q)) = q.2) :
+      (toTop.map (pullback.snd p (yonedaEquiv.symm P.simplex.val)) (H_σ q)) = q.2) :
     { e : Bundle.Trivialization |F| (toTop.map p) // toTop.map P.sub.ι a ∈ e.baseSet } := by
   classical
   let A := P.sub
   let M_A := A.preimage p
   let p_A := A.fromPreimage p
-  let σHom : Δ[m + 1] ⟶ B := yonedaEquiv.symm P.simplex.1
+  let σHom : Δ[m + 1] ⟶ B := yonedaEquiv.symm P.simplex.val
   let iA : |A| → |B| := toTop.map A.ι
   let jA : |M_A| → |M| := toTop.map M_A.ι
-  have hfinA : Finite (Σ n : ℕ, (A : SSet.{u}).nonDegenerate n) := P.finite_nonDegenerate_sub
+  haveI : B.Finite := finite_of_finite_nonDegenerate B
   have hcompB : CompactSpace |B| := compactSpace_toTop_of_finite B
   have ht2B : T2Space |B| := t2Space_toTop_of_finite B
   have hlcB : LocallyCompactSpace |B| := @locallyCompactSpace_of_compact_t2 |B| _ hcompB ht2B
-  have hcompA : CompactSpace |A| := @compactSpace_toTop_of_finite A hfinA
+  have hcompA : CompactSpace |A| := compactSpace_toTop_of_finite A
   have hp_comm : ∀ x : |M_A|, toTop.map p (jA x) = iA (toTop.map p_A x) := fun x ↦ by
     change toTop.map p (toTop.map M_A.ι x) = toTop.map A.ι (toTop.map p_A x)
     rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← A.fromPreimage_ι p,
@@ -505,22 +520,22 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     fun q ↦ toTop.map (pullback.fst p σHom) (H_σ q)
   have hΦ_cont : Continuous Φ :=
     (toTop.map (pullback.fst p σHom)).hom.continuous.comp H_σ.continuous
-  have hΦ_proj : ∀ q, toTop.map p (Φ q) = toTopObjMk P.simplex.1 q.2 := by
+  have hΦ_proj : ∀ q, toTop.map p (Φ q) = toTopObjMk P.simplex.val q.2 := by
     intro q
-    change toTop.map p (toTop.map (pullback.fst p σHom) (H_σ q)) = toTopObjMk P.simplex.1 q.2
+    change toTop.map p (toTop.map (pullback.fst p σHom) (H_σ q)) = toTopObjMk P.simplex.val q.2
     rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, pullback.condition, Functor.map_comp,
       ConcreteCategory.comp_apply]
     have h1 : toTop.map (pullback.snd p σHom) (H_σ q) = ⦋m + 1⦌.toTopHomeo.symm q.2 :=
       ⦋m + 1⦌.toTopHomeo.injective (by rw [Homeomorph.apply_symm_apply]; exact hH_snd q)
     rw [h1]
-    exact toTop_map_yonedaEquiv_symm_toTopHomeo_symm P.simplex.1 q.2
+    exact toTop_map_yonedaEquiv_symm_toTopHomeo_symm P.simplex.val q.2
   -- Attaching map `att : simplexBdry m → |A|`
-  have hbdry_mem : ∀ w : simplexBdry m, toTopObjMk P.simplex.1 w.1 ∈ Set.range iA := fun w ↦
-    (P.toTopObjMk_simplex_mem_range_iff_succ w.1).2 w.2
-  let attPair := liftIntoSubcomplex A (fun w : simplexBdry m ↦ toTopObjMk P.simplex.1 w.1)
-    ((continuous_toTopObjMk P.simplex.1).comp continuous_subtype_val) hbdry_mem
-  let att : C(simplexBdry m, |A|) := attPair.1
-  have hatt : ∀ w : simplexBdry m, iA (att w) = toTopObjMk P.simplex.1 w.1 := attPair.2
+  have hbdry_mem : ∀ w : simplexBdry m, toTopObjMk P.simplex.val w.val ∈ Set.range iA := fun w ↦
+    (P.toTopObjMk_simplex_mem_range_iff_succ w.val).2 w.property
+  let attPair := liftIntoSubcomplex A (fun w : simplexBdry m ↦ toTopObjMk P.simplex.val w.val)
+    ((continuous_toTopObjMk P.simplex.val).comp continuous_subtypeVal) hbdry_mem
+  let att : C(simplexBdry m, |A|) := attPair.val
+  have hatt : ∀ w : simplexBdry m, iA (att w) = toTopObjMk P.simplex.val w.val := attPair.property
   -- Open sets `Vb ⊆ simplexBdry m`, `V ⊆ Δ^{m+1}`, `U ⊆ |B|`
   let Vb : Set (simplexBdry m) := att ⁻¹' eA.baseSet
   have hVb_open : IsOpen Vb := eA.open_baseSet.preimage att.continuous
@@ -539,12 +554,13 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
       exact ⟨fun ⟨hw, hr⟩ ↦ ⟨w, hw, hr, rfl⟩,
         fun ⟨w', hw', hr, hww⟩ ↦ ⟨hww ▸ hw', by subst hww; exact hr⟩⟩
     rw [hV_eq]
-    exact hopen_compl.isOpenMap_subtype_val _ hopen_sub
-  have hV_bdry : ∀ w : simplexBdry m, w.1 ∈ V ↔ w ∈ Vb := fun w ↦ by
-    have hne : w.1 ≠ simplexBary m := fun h ↦ simplexBary_notMem_simplexBdry m (h ▸ w.2)
-    have hreq : r ⟨w.1, hne⟩ = w := Subtype.ext (simplexRadialRetract_eq_self m ⟨w.1, hne⟩ w.2)
+    exact hopen_compl.isOpenMap_subtypeVal _ hopen_sub
+  have hV_bdry : ∀ w : simplexBdry m, w.val ∈ V ↔ w ∈ Vb := fun w ↦ by
+    have hne : w.val ≠ simplexBary m := fun h ↦ simplexBary_notMem_simplexBdry m (h ▸ w.property)
+    have hreq : r ⟨w.val, hne⟩ = w :=
+        Subtype.ext (simplexRadialRetract_eq_self m ⟨w.val, hne⟩ w.property)
     exact ⟨fun ⟨hw, hr⟩ ↦ by simpa [hreq] using hr, fun hw ↦ ⟨hne, by simpa [hreq] using hw⟩⟩
-  let U : Set |B| := iA '' eA.baseSet ∪ toTopObjMk P.simplex.1 '' V
+  let U : Set |B| := iA '' eA.baseSet ∪ toTopObjMk P.simplex.val '' V
   have hU_pre_A : iA ⁻¹' U = eA.baseSet := by
     ext x
     constructor
@@ -556,7 +572,7 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
         have hax : att ⟨w, hwb⟩ = x := toTop_map_ι_injective A ((hatt ⟨w, hwb⟩).trans hwx)
         exact hax ▸ hwVb
     · intro hx; exact Or.inl ⟨x, hx, rfl⟩
-  have hU_pre_σ : toTopObjMk P.simplex.1 ⁻¹' U = V := by
+  have hU_pre_σ : toTopObjMk P.simplex.val ⁻¹' U = V := by
     ext w
     constructor
     · rintro (⟨x, hx, hxw⟩ | ⟨w', hw'V, hw'w⟩)
@@ -565,7 +581,7 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
         have hax : att ⟨w, hwb⟩ = x := toTop_map_ι_injective A ((hatt ⟨w, hwb⟩).trans hxw.symm)
         simpa [Vb, hax] using hx
       · by_cases hwb : w' ∈ simplexBdry m
-        · have hw'range : toTopObjMk P.simplex.1 w' ∈ Set.range iA := hbdry_mem ⟨w', hwb⟩
+        · have hw'range : toTopObjMk P.simplex.val w' ∈ Set.range iA := hbdry_mem ⟨w', hwb⟩
           have hw_b : w ∈ simplexBdry m :=
             (P.toTopObjMk_simplex_mem_range_iff_succ w).1 (hw'w ▸ hw'range)
           refine (hV_bdry ⟨w, hw_b⟩).2 ?_
@@ -573,96 +589,96 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
             toTop_map_ι_injective A
               ((hatt ⟨w, hw_b⟩).trans (hw'w.symm.trans (hatt ⟨w', hwb⟩).symm))
           simpa [Vb, hax] using (hV_bdry ⟨w', hwb⟩).1 hw'V
-        · have hnr : toTopObjMk P.simplex.1 w' ∉ Set.range iA := fun hr ↦
+        · have hnr : toTopObjMk P.simplex.val w' ∉ Set.range iA := fun hr ↦
             hwb ((P.toTopObjMk_simplex_mem_range_iff_succ w').1 hr)
-          have hnr' : toTopObjMk P.simplex.1 w ∉ Set.range iA := hw'w ▸ hnr
+          have hnr' : toTopObjMk P.simplex.val w ∉ Set.range iA := hw'w ▸ hnr
           exact (P.toTopObjMk_simplex_injOn hnr hnr' hw'w) ▸ hw'V
     · intro hw; exact Or.inr ⟨w, hw, rfl⟩
   have hU_open : IsOpen U := by
     rw [P.isOpen_iff_peel]
     exact ⟨by rw [hU_pre_A]; exact eA.open_baseSet, by rw [hU_pre_σ]; exact hV_open⟩
   -- Transition map `g : Vb × |F| → |F|`
-  have hΦ_bdry_mem : ∀ q : Vb × |F|, Φ (q.2, q.1.1.1) ∈ Set.range jA := fun q ↦ by
+  have hΦ_bdry_mem : ∀ q : Vb × |F|, Φ (q.2, q.1.val.val) ∈ Set.range jA := fun q ↦ by
     rw [← toTop_preimage_subcomplex_eq_range p A]
-    change toTop.map p (Φ (q.2, q.1.1.1)) ∈ Set.range iA
+    change toTop.map p (Φ (q.2, q.1.val.val)) ∈ Set.range iA
     rw [hΦ_proj]
-    exact hbdry_mem q.1.1
-  let liftΦ := liftIntoSubcomplex M_A (fun q : Vb × |F| ↦ Φ (q.2, q.1.1.1))
+    exact hbdry_mem q.1.val
+  let liftΦ := liftIntoSubcomplex M_A (fun q : Vb × |F| ↦ Φ (q.2, q.1.val.val))
     (hΦ_cont.comp (continuous_snd.prodMk
-      (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_fst))))
+      (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_fst))))
     hΦ_bdry_mem
-  have hliftΦ_src : ∀ q : Vb × |F|, liftΦ.1 q ∈ eA.source := fun q ↦ by
+  have hliftΦ_src : ∀ q : Vb × |F|, liftΦ.val q ∈ eA.source := fun q ↦ by
     rw [eA.source_eq, Set.mem_preimage]
-    have h1 : iA (toTop.map p_A (liftΦ.1 q)) = iA (att q.1.1) := by
+    have h1 : iA (toTop.map p_A (liftΦ.val q)) = iA (att q.1.val) := by
       rw [← hp_comm]
       dsimp only [jA]
-      rw [liftΦ.2, hΦ_proj, hatt]
+      rw [liftΦ.property, hΦ_proj, hatt]
     rw [toTop_map_ι_injective A h1]
-    exact q.1.2
-  let g : Vb × |F| → |F| := fun q ↦ (eA (liftΦ.1 q)).2
+    exact q.1.property
+  let g : Vb × |F| → |F| := fun q ↦ (eA (liftΦ.val q)).2
   have hg_cont : Continuous g :=
-    continuous_snd.comp (eA.continuousOn_toFun.comp_continuous liftΦ.1.continuous hliftΦ_src)
+    continuous_snd.comp (eA.continuousOn_toFun.comp_continuous liftΦ.val.continuous hliftΦ_src)
   -- Inverse transition map `gInv : Vb × |F| → |F|`
   have heA_symm_proj : ∀ (w : Vb) (f' : |F|),
-      toTop.map p (jA (eA.invFun (att w.1, f'))) =
-        toTop.map σHom (⦋m + 1⦌.toTopHomeo.symm w.1.1) := fun w f' ↦ by
+      toTop.map p (jA (eA.invFun (att w.val, f'))) =
+        toTop.map σHom (⦋m + 1⦌.toTopHomeo.symm w.val.val) := fun w f' ↦ by
     rw [hp_comm]
-    have hproj : toTop.map p_A (eA.invFun (att w.1, f')) = att w.1 :=
-      eA.proj_symm_apply' (x := f') w.2
+    have hproj : toTop.map p_A (eA.invFun (att w.val, f')) = att w.val :=
+      eA.proj_symm_apply' (x := f') w.property
     rw [hproj, hatt, toTop_map_yonedaEquiv_symm_toTopHomeo_symm]
   let pbEquiv := Equiv.ofBijective _ (toTop_pullback_bijective p σHom)
   let gInv : Vb × |F| → |F| := fun q ↦
-    (H_σ.symm (pbEquiv.symm ⟨(jA (eA.invFun (att q.1.1, q.2)),
-      ⦋m + 1⦌.toTopHomeo.symm q.1.1.1), heA_symm_proj q.1 q.2⟩)).1
+    (H_σ.symm (pbEquiv.symm ⟨(jA (eA.invFun (att q.1.val, q.2)),
+      ⦋m + 1⦌.toTopHomeo.symm q.1.val.val), heA_symm_proj q.1 q.2⟩)).1
   have hgInv_Φ : ∀ (w : Vb) (f' : |F|),
-      Φ (gInv (w, f'), w.1.1) = jA (eA.invFun (att w.1, f')) := fun w f' ↦ by
-    set pb := pbEquiv.symm ⟨(jA (eA.invFun (att w.1, f')),
-      ⦋m + 1⦌.toTopHomeo.symm w.1.1), heA_symm_proj w f'⟩
-    have hpb := pbEquiv.apply_symm_apply ⟨(jA (eA.invFun (att w.1, f')),
-      ⦋m + 1⦌.toTopHomeo.symm w.1.1), heA_symm_proj w f'⟩
-    have hfst : toTop.map (pullback.fst p σHom) pb = jA (eA.invFun (att w.1, f')) :=
-      congrArg (fun r : { r : |M| × |Δ[m + 1]| // _ } ↦ r.1.1) hpb
-    have hsnd : toTop.map (pullback.snd p σHom) pb = ⦋m + 1⦌.toTopHomeo.symm w.1.1 :=
-      congrArg (fun r : { r : |M| × |Δ[m + 1]| // _ } ↦ r.1.2) hpb
-    have h2 : (H_σ.symm pb).2 = w.1.1 := by
+      Φ (gInv (w, f'), w.val.val) = jA (eA.invFun (att w.val, f')) := fun w f' ↦ by
+    set pb := pbEquiv.symm ⟨(jA (eA.invFun (att w.val, f')),
+      ⦋m + 1⦌.toTopHomeo.symm w.val.val), heA_symm_proj w f'⟩
+    have hpb := pbEquiv.apply_symm_apply ⟨(jA (eA.invFun (att w.val, f')),
+      ⦋m + 1⦌.toTopHomeo.symm w.val.val), heA_symm_proj w f'⟩
+    have hfst : toTop.map (pullback.fst p σHom) pb = jA (eA.invFun (att w.val, f')) :=
+      congrArg (fun r : { r : |M| × |Δ[m + 1]| // _ } ↦ r.val.1) hpb
+    have hsnd : toTop.map (pullback.snd p σHom) pb = ⦋m + 1⦌.toTopHomeo.symm w.val.val :=
+      congrArg (fun r : { r : |M| × |Δ[m + 1]| // _ } ↦ r.val.2) hpb
+    have h2 : (H_σ.symm pb).2 = w.val.val := by
       have := hH_snd (H_σ.symm pb)
       rw [H_σ.apply_symm_apply, hsnd, Homeomorph.apply_symm_apply] at this
       exact this.symm
-    change toTop.map (pullback.fst p σHom) (H_σ ((H_σ.symm pb).1, w.1.1)) = _
+    change toTop.map (pullback.fst p σHom) (H_σ ((H_σ.symm pb).1, w.val.val)) = _
     rw [← h2, Prod.mk.eta, H_σ.apply_symm_apply, hfst]
   have hg_left : ∀ (w : Vb) (f : |F|), gInv (w, g (w, f)) = f := fun w f ↦ by
     have hsrc := hliftΦ_src (w, f)
-    have hproj : (eA (liftΦ.1 (w, f))).1 = att w.1 := by
+    have hproj : (eA (liftΦ.val (w, f))).1 = att w.val := by
       rw [eA.coe_fst hsrc]
       apply toTop_map_ι_injective A
-      change iA (toTop.map p_A (liftΦ.1 (w, f))) = iA (att w.1)
+      change iA (toTop.map p_A (liftΦ.val (w, f))) = iA (att w.val)
       rw [← hp_comm]
       dsimp only [jA]
-      rw [liftΦ.2, hΦ_proj, hatt]
-    have hsymm : eA.invFun (att w.1, g (w, f)) = liftΦ.1 (w, f) := by
-      have : (att w.1, g (w, f)) = eA (liftΦ.1 (w, f)) := Prod.ext hproj.symm rfl
+      rw [liftΦ.property, hΦ_proj, hatt]
+    have hsymm : eA.invFun (att w.val, g (w, f)) = liftΦ.val (w, f) := by
+      have : (att w.val, g (w, f)) = eA (liftΦ.val (w, f)) := Prod.ext hproj.symm rfl
       rw [this]
       exact eA.toOpenPartialHomeomorph.left_inv hsrc
-    have hpb_eq : pbEquiv.symm ⟨(jA (eA.invFun (att w.1, g (w, f))),
-        ⦋m + 1⦌.toTopHomeo.symm w.1.1), heA_symm_proj w (g (w, f))⟩ = H_σ (f, w.1.1) := by
+    have hpb_eq : pbEquiv.symm ⟨(jA (eA.invFun (att w.val, g (w, f))),
+        ⦋m + 1⦌.toTopHomeo.symm w.val.val), heA_symm_proj w (g (w, f))⟩ = H_σ (f, w.val.val) := by
       apply pbEquiv.injective
       rw [pbEquiv.apply_symm_apply]
       apply Subtype.ext
       ext1
-      · change jA (eA.invFun (att w.1, g (w, f))) = Φ (f, w.1.1)
+      · change jA (eA.invFun (att w.val, g (w, f))) = Φ (f, w.val.val)
         rw [hsymm]
-        exact liftΦ.2 (w, f)
+        exact liftΦ.property (w, f)
       · exact ⦋m + 1⦌.toTopHomeo.injective (by
-          rw [Homeomorph.apply_symm_apply]; exact (hH_snd (f, w.1.1)).symm)
+          rw [Homeomorph.apply_symm_apply]; exact (hH_snd (f, w.val.val)).symm)
     change (H_σ.symm _).1 = f
     rw [hpb_eq, H_σ.symm_apply_apply]
   have hg_right : ∀ (w : Vb) (f' : |F|), g (w, gInv (w, f')) = f' := fun w f' ↦ by
-    have hlift_eq : liftΦ.1 (w, gInv (w, f')) = eA.invFun (att w.1, f') := by
+    have hlift_eq : liftΦ.val (w, gInv (w, f')) = eA.invFun (att w.val, f') := by
       apply toTop_map_ι_injective M_A
-      exact (liftΦ.2 (w, gInv (w, f'))).trans (hgInv_Φ w f')
-    change (eA (liftΦ.1 (w, gInv (w, f')))).2 = f'
+      exact (liftΦ.property (w, gInv (w, f'))).trans (hgInv_Φ w f')
+    change (eA (liftΦ.val (w, gInv (w, f')))).2 = f'
     rw [hlift_eq]
-    exact congrArg Prod.snd (eA.apply_symm_apply' (x := f') w.2)
+    exact congrArg Prod.snd (eA.apply_symm_apply' (x := f') w.property)
   -- Continuity of `gInv : Vb × |F| → |F|` via `continuous_prod_toTop_iff` + finite subcomplex
   have ht2S : T2Space (StdSimplex ℝ (Fin (m + 2))) :=
     (StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (m + 2))).t2Space
@@ -679,26 +695,26 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     rintro ⟨w₀, u₀⟩
     obtain ⟨K, hKc, hKnhds⟩ := exists_compact_mem_nhds w₀
     let ψ : K × StdSimplex ℝ (Fin (n + 1)) → |M| :=
-      fun q ↦ jA (eA.invFun (att q.1.1.1, toTopObjMk x q.2))
+      fun q ↦ jA (eA.invFun (att q.1.val.val, toTopObjMk x q.2))
     have hψ_cont : Continuous ψ := by
       refine (toTop.map M_A.ι).hom.continuous.comp
         (eA.continuousOn_invFun.comp_continuous ?_ fun q ↦ by
-          rw [eA.target_eq]; exact ⟨q.1.1.2, trivial⟩)
-      exact (att.continuous.comp (continuous_subtype_val.comp
-        (continuous_subtype_val.comp continuous_fst))).prodMk
+          rw [eA.target_eq]; exact ⟨q.1.val.property, trivial⟩)
+      exact (att.continuous.comp (continuous_subtypeVal.comp
+        (continuous_subtypeVal.comp continuous_fst))).prodMk
         ((continuous_toTopObjMk x).comp continuous_snd)
     have hK_comp : CompactSpace K := isCompact_iff_compactSpace.1 hKc
     have hrange_comp : IsCompact (Set.range ψ) := isCompact_range hψ_cont
     obtain ⟨M₀, hM₀_fin, hM₀_sub⟩ := exists_finite_subcomplex_of_isCompact M hrange_comp
     let liftψ := liftIntoSubcomplex M₀ ψ hψ_cont (fun q ↦ hM₀_sub ⟨q, rfl⟩)
-    have ht2M₀ : T2Space |M₀| := @t2Space_toTop_of_finite M₀ hM₀_fin
+    have : (M₀ : SSet.{u}).Finite := @finite_of_finite_nonDegenerate M₀ hM₀_fin
+    have : T2Space |M₀| := @t2Space_toTop_of_finite M₀ hM₀_fin
     have hfinΔ : Finite (Σ k : ℕ, (Δ[m + 1] : SSet.{u}).nonDegenerate k) :=
       finite_nonDegenerate_stdSimplex (m + 1)
-    have ht2Δ : T2Space |Δ[m + 1]| := @t2Space_toTop_of_finite Δ[m + 1] hfinΔ
-    have hfinPB : Finite (Σ k : ℕ, (pullback (M₀.ι ≫ p) σHom).nonDegenerate k) :=
-      @finite_nonDegenerate_pullback M₀ Δ[m + 1] B (M₀.ι ≫ p) σHom hM₀_fin hfinΔ
-    have hcompPB : CompactSpace |pullback (M₀.ι ≫ p) σHom| :=
-      @compactSpace_toTop_of_finite (pullback (M₀.ι ≫ p) σHom) hfinPB
+    have : (Δ[m + 1] : SSet.{u}).Finite := @finite_of_finite_nonDegenerate Δ[m + 1] hfinΔ
+    have : T2Space |Δ[m + 1]| := @t2Space_toTop_of_finite Δ[m + 1] hfinΔ
+    have : CompactSpace |pullback (M₀.ι ≫ p) σHom| :=
+      compactSpace_toTop_of_finite (pullback (M₀.ι ≫ p) σHom)
     let ePB₀ : |pullback (M₀.ι ≫ p) σHom| ≃
         { r : |M₀| × |Δ[m + 1]| // toTop.map (M₀.ι ≫ p) r.1 = toTop.map σHom r.2 } :=
       Equiv.ofBijective _ (toTop_pullback_bijective (M₀.ι ≫ p) σHom)
@@ -710,41 +726,42 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     let pbMap : pullback (M₀.ι ≫ p) σHom ⟶ pullback p σHom :=
       pullback.map (M₀.ι ≫ p) σHom p σHom M₀.ι (𝟙 Δ[m + 1]) (𝟙 B) (by simp) (by simp)
     let locMap : K × StdSimplex ℝ (Fin (n + 1)) → |F| := fun q ↦
-      (H_σ.symm (toTop.map pbMap (hpb₀.symm ⟨(liftψ.1 q, ⦋m + 1⦌.toTopHomeo.symm q.1.1.1.1), by
-        change toTop.map (M₀.ι ≫ p) (liftψ.1 q) = _
-        rw [Functor.map_comp, ConcreteCategory.comp_apply, liftψ.2]
-        exact heA_symm_proj q.1.1 (toTopObjMk x q.2)⟩))).1
+      (H_σ.symm (toTop.map pbMap (hpb₀.symm ⟨(liftψ.val q, ⦋m +
+          1⦌.toTopHomeo.symm q.1.val.val.val), by
+        change toTop.map (M₀.ι ≫ p) (liftψ.val q) = _
+        rw [Functor.map_comp, ConcreteCategory.comp_apply, liftψ.property]
+        exact heA_symm_proj q.1.val (toTopObjMk x q.2)⟩))).1
     have hloc_cont : Continuous locMap := by
       refine continuous_fst.comp (H_σ.symm.continuous.comp
         ((toTop.map pbMap).hom.continuous.comp (hpb₀.symm.continuous.comp ?_)))
-      exact (liftψ.1.continuous.prodMk (⦋m + 1⦌.toTopHomeo.symm.continuous.comp
-        (continuous_subtype_val.comp (continuous_subtype_val.comp
-          (continuous_subtype_val.comp continuous_fst))))).subtype_mk _
+      exact (liftψ.val.continuous.prodMk (⦋m + 1⦌.toTopHomeo.symm.continuous.comp
+        (continuous_subtypeVal.comp (continuous_subtypeVal.comp
+          (continuous_subtypeVal.comp continuous_fst))))).subtype_mk _
     have hloc_eq : ∀ q : K × StdSimplex ℝ (Fin (n + 1)),
-        locMap q = gInv (q.1.1, toTopObjMk x q.2) := by
+        locMap q = gInv (q.1.val, toTopObjMk x q.2) := by
       intro q
       dsimp only [locMap, gInv]
       congr 2
       apply pbEquiv.injective
       rw [pbEquiv.apply_symm_apply]
-      set q₀ := hpb₀.symm ⟨(liftψ.1 q, ⦋m + 1⦌.toTopHomeo.symm q.1.1.1.1), by
-        change toTop.map (M₀.ι ≫ p) (liftψ.1 q) = _
-        rw [Functor.map_comp, ConcreteCategory.comp_apply, liftψ.2]
-        exact heA_symm_proj q.1.1 (toTopObjMk x q.2)⟩
-      have hq₀ := hpb₀.apply_symm_apply ⟨(liftψ.1 q, ⦋m + 1⦌.toTopHomeo.symm q.1.1.1.1), by
-        change toTop.map (M₀.ι ≫ p) (liftψ.1 q) = _
-        rw [Functor.map_comp, ConcreteCategory.comp_apply, liftψ.2]
-        exact heA_symm_proj q.1.1 (toTopObjMk x q.2)⟩
-      have hq₀_fst : toTop.map (pullback.fst (M₀.ι ≫ p) σHom) q₀ = liftψ.1 q :=
-        congrArg (fun r : { r : |M₀| × |Δ[m + 1]| // _ } ↦ r.1.1) hq₀
+      set q₀ := hpb₀.symm ⟨(liftψ.val q, ⦋m + 1⦌.toTopHomeo.symm q.1.val.val.val), by
+        change toTop.map (M₀.ι ≫ p) (liftψ.val q) = _
+        rw [Functor.map_comp, ConcreteCategory.comp_apply, liftψ.property]
+        exact heA_symm_proj q.1.val (toTopObjMk x q.2)⟩
+      have hq₀ := hpb₀.apply_symm_apply ⟨(liftψ.val q, ⦋m + 1⦌.toTopHomeo.symm q.1.val.val.val), by
+        change toTop.map (M₀.ι ≫ p) (liftψ.val q) = _
+        rw [Functor.map_comp, ConcreteCategory.comp_apply, liftψ.property]
+        exact heA_symm_proj q.1.val (toTopObjMk x q.2)⟩
+      have hq₀_fst : toTop.map (pullback.fst (M₀.ι ≫ p) σHom) q₀ = liftψ.val q :=
+        congrArg (fun r : { r : |M₀| × |Δ[m + 1]| // _ } ↦ r.val.1) hq₀
       have hq₀_snd : toTop.map (pullback.snd (M₀.ι ≫ p) σHom) q₀ =
-          ⦋m + 1⦌.toTopHomeo.symm q.1.1.1.1 :=
-        congrArg (fun r : { r : |M₀| × |Δ[m + 1]| // _ } ↦ r.1.2) hq₀
+          ⦋m + 1⦌.toTopHomeo.symm q.1.val.val.val :=
+        congrArg (fun r : { r : |M₀| × |Δ[m + 1]| // _ } ↦ r.val.2) hq₀
       apply Subtype.ext
       ext1
       · change toTop.map (pullback.fst p σHom) (toTop.map pbMap q₀) = _
         rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, pullback.lift_fst,
-          Functor.map_comp, ConcreteCategory.comp_apply, hq₀_fst, liftψ.2]
+          Functor.map_comp, ConcreteCategory.comp_apply, hq₀_fst, liftψ.property]
       · change toTop.map (pullback.snd p σHom) (toTop.map pbMap q₀) = _
         rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, pullback.lift_snd,
           Category.comp_id, hq₀_snd]
@@ -753,14 +770,14 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
       rw [continuousOn_iff_continuous_domRestrict]
       let eK : (K ×ˢ Set.univ : Set (Vb × StdSimplex ℝ (Fin (n + 1)))) ≃ₜ
           K × StdSimplex ℝ (Fin (n + 1)) :=
-        { toFun := fun q ↦ (⟨q.1.1, q.2.1⟩, q.1.2)
-          invFun := fun q ↦ ⟨(q.1.1, q.2), q.1.2, trivial⟩
+        { toFun := fun q ↦ (⟨q.val.1, q.property.1⟩, q.val.2)
+          invFun := fun q ↦ ⟨(q.1.val, q.2), q.1.property, trivial⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
-          continuous_toFun := ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-            (continuous_snd.comp continuous_subtype_val)
+          continuous_toFun := ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+            (continuous_snd.comp continuous_subtypeVal)
           continuous_invFun :=
-            ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd).subtype_mk _ }
+            ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd).subtype_mk _ }
       have hfun : Set.domRestrict (K ×ˢ Set.univ) (fun p : Vb × StdSimplex ℝ (Fin (n + 1)) ↦
           gInv (p.1, toTopObjMk x p.2)) = locMap ∘ eK := by
         funext q
@@ -769,31 +786,32 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
       exact hloc_cont.comp eK.continuous
     exact hcontOn.continuousAt (prod_mem_nhds hKnhds Filter.univ_mem)
   -- Retract `w ∈ V` to `Vb`
-  let rV : V → Vb := fun w ↦ ⟨r ⟨w.1, w.2.choose⟩, w.2.choose_spec⟩
+  let rV : V → Vb := fun w ↦ ⟨r ⟨w.val, w.property.choose⟩, w.property.choose_spec⟩
   have hrV_cont : Continuous rV :=
     Continuous.subtype_mk
-      ((continuous_simplexRadialRetract m).comp (continuous_subtype_val.subtype_mk _)) _
-  have hrV_bdry : ∀ (w : V) (hwb : w.1 ∈ simplexBdry m),
-      rV w = ⟨⟨w.1, hwb⟩, (hV_bdry ⟨w.1, hwb⟩).1 w.2⟩ :=
-    fun w hwb ↦ Subtype.ext (Subtype.ext (simplexRadialRetract_eq_self m ⟨w.1, w.2.choose⟩ hwb))
+      ((continuous_simplexRadialRetract m).comp (continuous_subtypeVal.subtype_mk _)) _
+  have hrV_bdry : ∀ (w : V) (hwb : w.val ∈ simplexBdry m),
+      rV w = ⟨⟨w.val, hwb⟩, (hV_bdry ⟨w.val, hwb⟩).1 w.property⟩ :=
+    fun w hwb ↦ Subtype.ext (Subtype.ext
+        (simplexRadialRetract_eq_self m ⟨w.val, w.property.choose⟩ hwb))
   -- Forward and inverse maps between `|p| ⁻¹' U` and `U × |F|`
   let toF : ((toTop.map p) ⁻¹' U : Set |M|) → |F| := fun x ↦
-    if hx : x.1 ∈ Set.range jA then
+    if hx : x.val ∈ Set.range jA then
       (eA (Classical.choose hx)).2
     else
-      let hbx : toTop.map p x.1 ∉ Set.range iA := fun hr ↦
+      let hbx : toTop.map p x.val ∉ Set.range iA := fun hr ↦
         hx ((toTop_preimage_subcomplex_eq_range p A).symm ▸ hr)
       let w0 : StdSimplex ℝ (Fin (m + 2)) :=
         Classical.choose (P.exists_unique_of_notMem_range hbx).exists
-      have hw0_eq : toTopObjMk P.simplex.1 w0 = toTop.map p x.1 :=
+      have hw0_eq : toTopObjMk P.simplex.val w0 = toTop.map p x.val :=
         Classical.choose_spec (P.exists_unique_of_notMem_range hbx).exists
-      have hw0_V : w0 ∈ V := by rw [← hU_pre_σ, Set.mem_preimage, hw0_eq]; exact x.2
-      have hσ_eq : toTop.map p x.1 = toTop.map σHom (⦋m + 1⦌.toTopHomeo.symm w0) := by
+      have hw0_V : w0 ∈ V := by rw [← hU_pre_σ, Set.mem_preimage, hw0_eq]; exact x.property
+      have hσ_eq : toTop.map p x.val = toTop.map σHom (⦋m + 1⦌.toTopHomeo.symm w0) := by
         rw [← hw0_eq, toTop_map_yonedaEquiv_symm_toTopHomeo_symm]
-      let f0 : |F| := (H_σ.symm (pbEquiv.symm ⟨(x.1, ⦋m + 1⦌.toTopHomeo.symm w0), hσ_eq⟩)).1
+      let f0 : |F| := (H_σ.symm (pbEquiv.symm ⟨(x.val, ⦋m + 1⦌.toTopHomeo.symm w0), hσ_eq⟩)).1
       g (rV ⟨w0, hw0_V⟩, f0)
   let toMap : ((toTop.map p) ⁻¹' U : Set |M|) → U × |F| := fun x ↦
-    (⟨toTop.map p x.1, x.2⟩, toF x)
+    (⟨toTop.map p x.val, x.property⟩, toF x)
   have htoF_A : ∀ (mA : |M_A|) (hmA : mA ∈ eA.source),
       toF ⟨jA mA, by
         change toTop.map p (jA mA) ∈ U
@@ -805,71 +823,71 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     congr 2
     exact toTop_map_ι_injective M_A (Classical.choose_spec hmem)
   have htoF_Φ : ∀ (f : |F|) (w : V),
-      toF ⟨Φ (f, w.1), by
-        change toTop.map p (Φ (f, w.1)) ∈ U
-        rw [hΦ_proj]; exact Or.inr ⟨w.1, w.2, rfl⟩⟩ = g (rV w, f) := by
+      toF ⟨Φ (f, w.val), by
+        change toTop.map p (Φ (f, w.val)) ∈ U
+        rw [hΦ_proj]; exact Or.inr ⟨w.val, w.property, rfl⟩⟩ = g (rV w, f) := by
     intro f w
-    by_cases hmem : Φ (f, w.1) ∈ Set.range jA
-    · have hwb : w.1 ∈ simplexBdry m := by
+    by_cases hmem : Φ (f, w.val) ∈ Set.range jA
+    · have hwb : w.val ∈ simplexBdry m := by
         rw [← toTop_preimage_subcomplex_eq_range p A] at hmem
-        change toTop.map p (Φ (f, w.1)) ∈ Set.range iA at hmem
+        change toTop.map p (Φ (f, w.val)) ∈ Set.range iA at hmem
         rw [hΦ_proj] at hmem
-        exact (P.toTopObjMk_simplex_mem_range_iff_succ w.1).1 hmem
+        exact (P.toTopObjMk_simplex_mem_range_iff_succ w.val).1 hmem
       rw [hrV_bdry w hwb]
       simp only [toF, hmem, ↓reduceDIte]
       change (eA (Classical.choose hmem)).2 =
-        (eA (liftΦ.1 (⟨⟨w.1, hwb⟩, (hV_bdry ⟨w.1, hwb⟩).1 w.2⟩, f))).2
+        (eA (liftΦ.val (⟨⟨w.val, hwb⟩, (hV_bdry ⟨w.val, hwb⟩).1 w.property⟩, f))).2
       congr 2
       apply toTop_map_ι_injective M_A
       exact (Classical.choose_spec hmem).trans
-        (liftΦ.2 (⟨⟨w.1, hwb⟩, (hV_bdry ⟨w.1, hwb⟩).1 w.2⟩, f)).symm
+        (liftΦ.property (⟨⟨w.val, hwb⟩, (hV_bdry ⟨w.val, hwb⟩).1 w.property⟩, f)).symm
     · simp only [toF, hmem, ↓reduceDIte]
-      have hbx : toTop.map p (Φ (f, w.1)) ∉ Set.range iA := fun hr ↦
+      have hbx : toTop.map p (Φ (f, w.val)) ∉ Set.range iA := fun hr ↦
         hmem ((toTop_preimage_subcomplex_eq_range p A).symm ▸ hr)
-      have hw0 : Classical.choose (P.exists_unique_of_notMem_range hbx).exists = w.1 :=
+      have hw0 : Classical.choose (P.exists_unique_of_notMem_range hbx).exists = w.val :=
         (P.exists_unique_of_notMem_range hbx).unique
           (Classical.choose_spec (P.exists_unique_of_notMem_range hbx).exists)
-          (hΦ_proj (f, w.1)).symm
-      have hpb_eq : pbEquiv.symm ⟨(Φ (f, w.1), ⦋m + 1⦌.toTopHomeo.symm w.1), by
-          rw [hΦ_proj, toTop_map_yonedaEquiv_symm_toTopHomeo_symm]⟩ = H_σ (f, w.1) := by
+          (hΦ_proj (f, w.val)).symm
+      have hpb_eq : pbEquiv.symm ⟨(Φ (f, w.val), ⦋m + 1⦌.toTopHomeo.symm w.val), by
+          rw [hΦ_proj, toTop_map_yonedaEquiv_symm_toTopHomeo_symm]⟩ = H_σ (f, w.val) := by
         apply pbEquiv.injective
         rw [pbEquiv.apply_symm_apply]
         apply Subtype.ext
         ext1
         · rfl
         · exact ⦋m + 1⦌.toTopHomeo.injective (by
-            rw [Homeomorph.apply_symm_apply]; exact (hH_snd (f, w.1)).symm)
+            rw [Homeomorph.apply_symm_apply]; exact (hH_snd (f, w.val)).symm)
       congr 1
       ext1
       · exact congrArg rV (Subtype.ext hw0)
       · change (H_σ.symm _).1 = f
-        have h1 : pbEquiv.symm ⟨(Φ (f, w.1), ⦋m + 1⦌.toTopHomeo.symm
+        have h1 : pbEquiv.symm ⟨(Φ (f, w.val), ⦋m + 1⦌.toTopHomeo.symm
             (Classical.choose (P.exists_unique_of_notMem_range hbx).exists)),
-              (hΦ_proj (f, w.1)).trans
+              (hΦ_proj (f, w.val)).trans
                 ((toTop_map_yonedaEquiv_symm_toTopHomeo_symm _ _).symm.trans
                   (congrArg (fun u ↦ toTop.map σHom (⦋m + 1⦌.toTopHomeo.symm u)) hw0.symm))⟩ =
-            H_σ (f, w.1) := by
+            H_σ (f, w.val) := by
           rw [← hpb_eq]
           congr 1
           exact Subtype.ext (Prod.ext rfl (congrArg ⦋m + 1⦌.toTopHomeo.symm hw0))
         rw [h1, H_σ.symm_apply_apply]
   let invVal : U × |F| → |M| := fun q ↦
-    if hq : q.1.1 ∈ Set.range iA then
+    if hq : q.1.val ∈ Set.range iA then
       jA (eA.invFun (Classical.choose hq, q.2))
     else
       let w0 : StdSimplex ℝ (Fin (m + 2)) :=
         Classical.choose (P.exists_unique_of_notMem_range hq).exists
-      have hw0_eq : toTopObjMk P.simplex.1 w0 = q.1.1 :=
+      have hw0_eq : toTopObjMk P.simplex.val w0 = q.1.val :=
         Classical.choose_spec (P.exists_unique_of_notMem_range hq).exists
-      have hw0_V : w0 ∈ V := by rw [← hU_pre_σ, Set.mem_preimage, hw0_eq]; exact q.1.2
+      have hw0_V : w0 ∈ V := by rw [← hU_pre_σ, Set.mem_preimage, hw0_eq]; exact q.1.property
       Φ (gInv (rV ⟨w0, hw0_V⟩, q.2), w0)
-  have hinvVal_proj : ∀ q : U × |F|, toTop.map p (invVal q) = q.1.1 := by
+  have hinvVal_proj : ∀ q : U × |F|, toTop.map p (invVal q) = q.1.val := by
     intro q
-    by_cases hq : q.1.1 ∈ Set.range iA
+    by_cases hq : q.1.val ∈ Set.range iA
     · simp only [invVal, hq, ↓reduceDIte]
       have ha_mem : Classical.choose hq ∈ eA.baseSet := by
         rw [← hU_pre_A, Set.mem_preimage, Classical.choose_spec hq]
-        exact q.1.2
+        exact q.1.property
       rw [hp_comm]
       have hproj : toTop.map p_A (eA.invFun (Classical.choose hq, q.2)) = Classical.choose hq :=
         eA.proj_symm_apply' (x := q.2) ha_mem
@@ -884,33 +902,33 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     have hch : Classical.choose hq = a' := toTop_map_ι_injective A (Classical.choose_spec hq)
     rw [hch]
   have hinvVal_V : ∀ (w : V) (f' : |F|),
-      invVal (⟨toTopObjMk P.simplex.1 w.1, Or.inr ⟨w.1, w.2, rfl⟩⟩, f') =
-        Φ (gInv (rV w, f'), w.1) := by
+      invVal (⟨toTopObjMk P.simplex.val w.val, Or.inr ⟨w.val, w.property, rfl⟩⟩, f') =
+        Φ (gInv (rV w, f'), w.val) := by
     intro w f'
-    by_cases hq : toTopObjMk P.simplex.1 w.1 ∈ Set.range iA
-    · have hwb : w.1 ∈ simplexBdry m := (P.toTopObjMk_simplex_mem_range_iff_succ w.1).1 hq
+    by_cases hq : toTopObjMk P.simplex.val w.val ∈ Set.range iA
+    · have hwb : w.val ∈ simplexBdry m := (P.toTopObjMk_simplex_mem_range_iff_succ w.val).1 hq
       rw [hrV_bdry w hwb, hgInv_Φ]
       simp only [invVal, hq, ↓reduceDIte]
-      have hch : Classical.choose hq = att ⟨w.1, hwb⟩ :=
-        toTop_map_ι_injective A ((Classical.choose_spec hq).trans (hatt ⟨w.1, hwb⟩).symm)
+      have hch : Classical.choose hq = att ⟨w.val, hwb⟩ :=
+        toTop_map_ι_injective A ((Classical.choose_spec hq).trans (hatt ⟨w.val, hwb⟩).symm)
       rw [hch]
     · simp only [invVal, hq, ↓reduceDIte]
-      have hw0 : Classical.choose (P.exists_unique_of_notMem_range hq).exists = w.1 :=
+      have hw0 : Classical.choose (P.exists_unique_of_notMem_range hq).exists = w.val :=
         (P.exists_unique_of_notMem_range hq).unique
           (Classical.choose_spec (P.exists_unique_of_notMem_range hq).exists) rfl
       refine congrArg Φ (Prod.ext ?_ hw0)
       exact congrArg (fun u ↦ gInv (rV u, f')) (Subtype.ext hw0)
   let invMap : U × |F| → ((toTop.map p) ⁻¹' U : Set |M|) := fun q ↦
-    ⟨invVal q, by change toTop.map p (invVal q) ∈ U; rw [hinvVal_proj]; exact q.1.2⟩
+    ⟨invVal q, by change toTop.map p (invVal q) ∈ U; rw [hinvVal_proj]; exact q.1.property⟩
   -- Left and right inverses
   have hleft : Function.LeftInverse invMap toMap := by
     intro x
     apply Subtype.ext
-    by_cases hx : x.1 ∈ Set.range jA
+    by_cases hx : x.val ∈ Set.range jA
     · obtain ⟨mA, hmA⟩ := hx
       have hmA_src : mA ∈ eA.source := by
         rw [eA.source_eq, Set.mem_preimage, ← hU_pre_A, Set.mem_preimage, ← hp_comm, hmA]
-        exact x.2
+        exact x.property
       have h1 : x = ⟨jA mA, by
           change toTop.map p (jA mA) ∈ U
           rw [hp_comm]; exact Or.inl ⟨toTop.map p_A mA, eA.mem_source.1 hmA_src, rfl⟩⟩ :=
@@ -929,24 +947,24 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
       have : (toTop.map p_A mA, (eA mA).2) = eA mA := Prod.ext hfst.symm rfl
       rw [this]
       exact eA.toOpenPartialHomeomorph.left_inv hmA_src
-    · have hbx : toTop.map p x.1 ∉ Set.range iA := fun hr ↦
+    · have hbx : toTop.map p x.val ∉ Set.range iA := fun hr ↦
         hx ((toTop_preimage_subcomplex_eq_range p A).symm ▸ hr)
       obtain ⟨w, hw⟩ := (P.exists_unique_of_notMem_range hbx).exists
-      have hw_V : w ∈ V := by rw [← hU_pre_σ, Set.mem_preimage, hw]; exact x.2
-      have hσ_eq : toTop.map p x.1 = toTop.map σHom (⦋m + 1⦌.toTopHomeo.symm w) := by
+      have hw_V : w ∈ V := by rw [← hU_pre_σ, Set.mem_preimage, hw]; exact x.property
+      have hσ_eq : toTop.map p x.val = toTop.map σHom (⦋m + 1⦌.toTopHomeo.symm w) := by
         rw [← hw, toTop_map_yonedaEquiv_symm_toTopHomeo_symm]
-      set pb := pbEquiv.symm ⟨(x.1, ⦋m + 1⦌.toTopHomeo.symm w), hσ_eq⟩
-      have hpb := pbEquiv.apply_symm_apply ⟨(x.1, ⦋m + 1⦌.toTopHomeo.symm w), hσ_eq⟩
-      have hfst : toTop.map (pullback.fst p σHom) pb = x.1 :=
-        congrArg (fun r : { r : |M| × |Δ[m + 1]| // _ } ↦ r.1.1) hpb
+      set pb := pbEquiv.symm ⟨(x.val, ⦋m + 1⦌.toTopHomeo.symm w), hσ_eq⟩
+      have hpb := pbEquiv.apply_symm_apply ⟨(x.val, ⦋m + 1⦌.toTopHomeo.symm w), hσ_eq⟩
+      have hfst : toTop.map (pullback.fst p σHom) pb = x.val :=
+        congrArg (fun r : { r : |M| × |Δ[m + 1]| // _ } ↦ r.val.1) hpb
       have hsnd : toTop.map (pullback.snd p σHom) pb = ⦋m + 1⦌.toTopHomeo.symm w :=
-        congrArg (fun r : { r : |M| × |Δ[m + 1]| // _ } ↦ r.1.2) hpb
+        congrArg (fun r : { r : |M| × |Δ[m + 1]| // _ } ↦ r.val.2) hpb
       have hq2 : (H_σ.symm pb).2 = w := by
         have := hH_snd (H_σ.symm pb)
         rw [H_σ.apply_symm_apply, hsnd, Homeomorph.apply_symm_apply] at this
         exact this.symm
-      have hxΦ : Φ ((H_σ.symm pb).1, w) = x.1 := by
-        change toTop.map (pullback.fst p σHom) (H_σ ((H_σ.symm pb).1, w)) = x.1
+      have hxΦ : Φ ((H_σ.symm pb).1, w) = x.val := by
+        change toTop.map (pullback.fst p σHom) (H_σ ((H_σ.symm pb).1, w)) = x.val
         rw [← hq2, Prod.mk.eta, H_σ.apply_symm_apply, hfst]
       have h1 : x = ⟨Φ ((H_σ.symm pb).1, w), by
           change toTop.map p (Φ ((H_σ.symm pb).1, w)) ∈ U
@@ -956,7 +974,7 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
       rw [htoF_Φ (H_σ.symm pb).1 ⟨w, hw_V⟩]
       have hpair : (⟨toTop.map p (Φ ((H_σ.symm pb).1, w)), by
           rw [hΦ_proj]; exact Or.inr ⟨w, hw_V, rfl⟩⟩ : U) =
-          ⟨toTopObjMk P.simplex.1 w, Or.inr ⟨w, hw_V, rfl⟩⟩ := Subtype.ext (hΦ_proj _)
+          ⟨toTopObjMk P.simplex.val w, Or.inr ⟨w, hw_V, rfl⟩⟩ := Subtype.ext (hΦ_proj _)
       rw [hpair, hinvVal_V ⟨w, hw_V⟩ _, hg_left]
   have hright : Function.RightInverse invMap toMap := by
     rintro ⟨u, f'⟩
@@ -976,12 +994,12 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
         rw [h1, htoF_A (eA.invFun (a', f'))
           (eA.map_target (by rw [eA.target_eq]; exact ⟨ha', trivial⟩))]
         exact congrArg Prod.snd (eA.apply_symm_apply' (x := f') ha')
-      · have h1 : invMap (⟨toTopObjMk P.simplex.1 w, Or.inr ⟨w, hw, rfl⟩⟩, f') =
+      · have h1 : invMap (⟨toTopObjMk P.simplex.val w, Or.inr ⟨w, hw, rfl⟩⟩, f') =
             ⟨Φ (gInv (rV ⟨w, hw⟩, f'), w), by
               change toTop.map p (Φ (gInv (rV ⟨w, hw⟩, f'), w)) ∈ U
               rw [hΦ_proj]; exact Or.inr ⟨w, hw, rfl⟩⟩ :=
           Subtype.ext (hinvVal_V ⟨w, hw⟩ f')
-        change toF (invMap (⟨toTopObjMk P.simplex.1 w, Or.inr ⟨w, hw, rfl⟩⟩, f')) = f'
+        change toF (invMap (⟨toTopObjMk P.simplex.val w, Or.inr ⟨w, hw, rfl⟩⟩, f')) = f'
         rw [h1, htoF_Φ (gInv (rV ⟨w, hw⟩, f')) ⟨w, hw⟩, hg_right]
   -- Continuity of `toMap` via `P.isClosed_total_iff_peel`
   have hto_cont : Continuous toMap := by
@@ -990,8 +1008,8 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     suffices hOn : ContinuousOn toExt ((toTop.map p) ⁻¹' U) by
       have hdom := continuousOn_iff_continuous_domRestrict.1 hOn
       have hdom_eq : Set.domRestrict ((toTop.map p) ⁻¹' U) toExt =
-          fun x : ((toTop.map p) ⁻¹' U : Set |M|) ↦ ((toMap x).1.1, (toMap x).2) := by
-        funext x; exact dite_eq_left x.2
+          fun x : ((toTop.map p) ⁻¹' U : Set |M|) ↦ ((toMap x).1.val, (toMap x).2) := by
+        funext x; exact dite_eq_left x.property
       rw [hdom_eq] at hdom
       exact (continuous_fst.comp hdom).subtype_mk _ |>.prodMk (continuous_snd.comp hdom)
     rw [continuousOn_iff_continuous_domRestrict, continuous_iff_isClosed]
@@ -1027,20 +1045,20 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
       · rw [← H_σ.isClosed_preimage]
         change IsClosed (Φ ⁻¹' S)
         let fσ : |F| × StdSimplex ℝ (Fin (m + 2)) → |B| × |F| := fun q ↦
-          if hq : q.2 ∈ V then (toTopObjMk P.simplex.1 q.2, g (rV ⟨q.2, hq⟩, q.1))
+          if hq : q.2 ∈ V then (toTopObjMk P.simplex.val q.2, g (rV ⟨q.2, hq⟩, q.1))
           else (iA a, hF.some)
         have hfσ_on : ContinuousOn fσ (Set.univ ×ˢ V) := by
           rw [continuousOn_iff_continuous_domRestrict]
           have hfun : Set.domRestrict (Set.univ ×ˢ V) fσ =
               fun q : (Set.univ ×ˢ V : Set (|F| × StdSimplex ℝ (Fin (m + 2)))) ↦
-                (toTopObjMk P.simplex.1 q.1.2, g (rV ⟨q.1.2, q.2.2⟩, q.1.1)) := by
-            funext q; exact dite_eq_left q.2.2
+                (toTopObjMk P.simplex.val q.val.2, g (rV ⟨q.val.2, q.property.2⟩, q.val.1)) := by
+            funext q; exact dite_eq_left q.property.2
           rw [hfun]
-          exact ((continuous_toTopObjMk P.simplex.1).comp
-            (continuous_snd.comp continuous_subtype_val)).prodMk
+          exact ((continuous_toTopObjMk P.simplex.val).comp
+            (continuous_snd.comp continuous_subtypeVal)).prodMk
             (hg_cont.comp ((hrV_cont.comp
-              ((continuous_snd.comp continuous_subtype_val).subtype_mk _)).prodMk
-              (continuous_fst.comp continuous_subtype_val)))
+              ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)).prodMk
+              (continuous_fst.comp continuous_subtypeVal)))
         have hpreσ : Φ ⁻¹' S = (fσ ⁻¹' K ∩ (Set.univ ×ˢ V)) ∪ (Set.univ ×ˢ V)ᶜ := by
           ext q
           simp only [Set.mem_preimage, S, Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff]
@@ -1066,7 +1084,7 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     refine ⟨S, hS_closed, ?_⟩
     ext x
     simp only [Set.mem_preimage, S, Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff]
-    have hxU : toTop.map p x.1 ∈ U := x.2
+    have hxU : toTop.map p x.val ∈ U := x.property
     simp [hxU]
   -- Continuity of `invMap` via `continuous_prod_toTop_iff` + compact-to-T2 closed surjection
   have hlcU : LocallyCompactSpace U := @IsOpen.locallyCompactSpace |B| _ hlcB U hU_open
@@ -1076,10 +1094,10 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     intro n x
     let qMap : (|A| ⊕ StdSimplex ℝ (Fin (m + 2))) × StdSimplex ℝ (Fin (n + 1)) →
         |B| × StdSimplex ℝ (Fin (n + 1)) :=
-      fun p ↦ (Sum.elim iA (toTopObjMk P.simplex.1) p.1, p.2)
+      fun p ↦ (Sum.elim iA (toTopObjMk P.simplex.val) p.1, p.2)
     have hq_cont : Continuous qMap :=
       ((toTop.map A.ι).hom.continuous.sumElim
-        (continuous_toTopObjMk P.simplex.1)).prodMap continuous_id
+        (continuous_toTopObjMk P.simplex.val)).prodMap continuous_id
     have hq_surj : Function.Surjective qMap := by
       rintro ⟨b, u⟩
       by_cases hb : b ∈ Set.range iA
@@ -1095,13 +1113,13 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
     let T : Set (|B| × StdSimplex ℝ (Fin (n + 1))) :=
       Set.ofPred fun p ↦ ∃ hp : p.1 ∈ U, invVal (⟨p.1, hp⟩, toTopObjMk x p.2) ∈ O
     suffices hT_open : IsOpen T by
-      have hpre : (fun p : U × StdSimplex ℝ (Fin (n + 1)) ↦ (p.1.1, p.2)) ⁻¹' T =
+      have hpre : (fun p : U × StdSimplex ℝ (Fin (n + 1)) ↦ (p.1.val, p.2)) ⁻¹' T =
           (fun p : U × StdSimplex ℝ (Fin (n + 1)) ↦ invVal (p.1, toTopObjMk x p.2)) ⁻¹' O := by
         ext p
         simp only [Set.mem_preimage, T, Set.mem_ofPred_eq]
-        exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨p.1.2, h⟩⟩
+        exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨p.1.property, h⟩⟩
       rw [← hpre]
-      exact hT_open.preimage ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+      exact hT_open.preimage ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
     rw [← isClosed_compl_iff]
     have hT_pre_open : IsOpen (qMap ⁻¹' T) := by
       let eSum : (|A| ⊕ StdSimplex ℝ (Fin (m + 2))) × StdSimplex ℝ (Fin (n + 1)) ≃ₜ
@@ -1158,14 +1176,14 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
           have hfun : Set.domRestrict (V ×ˢ Set.univ) fR =
               fun p : (V ×ˢ Set.univ :
                   Set (StdSimplex ℝ (Fin (m + 2)) × StdSimplex ℝ (Fin (n + 1)))) ↦
-                Φ (gInv (rV ⟨p.1.1, p.2.1⟩, toTopObjMk x p.1.2), p.1.1) := by
-            funext p; exact dite_eq_left p.2.1
+                Φ (gInv (rV ⟨p.val.1, p.property.1⟩, toTopObjMk x p.val.2), p.val.1) := by
+            funext p; exact dite_eq_left p.property.1
           rw [hfun]
           exact hΦ_cont.comp ((hgInv_cont.comp
-            ((hrV_cont.comp ((continuous_fst.comp continuous_subtype_val).subtype_mk _)).prodMk
+            ((hrV_cont.comp ((continuous_fst.comp continuous_subtypeVal).subtype_mk _)).prodMk
               ((continuous_toTopObjMk x).comp
-                (continuous_snd.comp continuous_subtype_val)))).prodMk
-            (continuous_fst.comp continuous_subtype_val))
+                (continuous_snd.comp continuous_subtypeVal)))).prodMk
+            (continuous_fst.comp continuous_subtypeVal))
         exact hcontR.isOpen_inter_preimage (hV_open.prod isOpen_univ) hO
     have himg : qMap '' (qMap ⁻¹' Tᶜ) = Tᶜ := Set.image_preimage_eq Tᶜ hq_surj
     rw [← himg]
@@ -1178,7 +1196,7 @@ private noncomputable def trivOfSuccCell {M B F : SSet.{u}} {m : ℕ} (p : M ⟶
       continuous_toFun := hto_cont
       continuous_invFun := hinv_cont }
   have hmemU : iA a ∈ U := Or.inl ⟨a, ha, rfl⟩
-  have hM_ne : Nonempty |M| := ⟨(e_tot.symm (⟨iA a, hmemU⟩, hF.some)).1⟩
+  have hM_ne : Nonempty |M| := ⟨(e_tot.symm (⟨iA a, hmemU⟩, hF.some)).val⟩
   exact ⟨mkTrivialization (toTop.map p) (toTop.map p).hom.continuous hU_open e_tot
     (fun _ ↦ rfl) hM_ne ⟨iA a⟩ hF, hmemU⟩
 
@@ -1245,7 +1263,7 @@ theorem exists_trivialization_of_finite_minimalFibration {M B F : SSet.{u}} (p :
         have h0 : Nat.card (Σ n : ℕ, B.nonDegenerate n) = 0 := Nat.card_eq_zero.2 (Or.inl hemp)
         omega
       rcases peelMaxCell B with ⟨d, P⟩
-      let σHom : Δ[d] ⟶ B := yonedaEquiv.symm P.simplex.1
+      let σHom : Δ[d] ⟶ B := yonedaEquiv.symm P.simplex.val
       obtain ⟨e_σ, he_σ⟩ := minimalFibration_iso_prod_stdSimplex_of_fiberIso p σHom (hfibB _).some
       let H_σ : |F| × StdSimplex ℝ (Fin (d + 1)) ≃ₜ |pullback p σHom| :=
         (toTopProdStdSimplexHomeo F d).symm.trans (TopCat.homeoOfIso (toTop.mapIso e_σ))
@@ -1272,12 +1290,12 @@ theorem exists_trivialization_of_finite_minimalFibration {M B F : SSet.{u}} (p :
         cases d with
         | zero =>
           let res := trivOfZeroCell p P eA ha hF
-          exact ⟨res.1, res.2⟩
+          exact ⟨res.val, res.property⟩
         | succ m =>
           let res := trivOfSuccCell p P eA ha hF H_σ hH_snd
-          exact ⟨res.1, res.2⟩
+          exact ⟨res.val, res.property⟩
       · let res := trivOfInteriorCell p P H_σ hH_snd hz hF
-        exact ⟨res.1, res.2⟩
+        exact ⟨res.val, res.property⟩
 
 /-- The geometric realization of any minimal Kan fibration whose fibers are all isomorphic to a
 fixed simplicial set `F` is a Serre fibration. -/
@@ -1305,21 +1323,21 @@ theorem serreFibrations_toTop_map_of_isMinimalFibration {M B F : SSet.{u}} (p : 
     change toTop.map p (f y) ∈ Set.range (toTop.map A.ι)
     rw [← hH y]
     exact hAsub ⟨(0, y), rfl⟩)
-  have hcompat : ∀ y, HA.1 (0, y) = toTop.map p_A (fA.1 y) := fun y ↦ by
+  have hcompat : ∀ y, HA.val (0, y) = toTop.map p_A (fA.val y) := fun y ↦ by
     apply toTop_map_ι_injective A
-    rw [HA.2, hH y]
+    rw [HA.property, hH y]
     rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, A.fromPreimage_ι p,
-      Functor.map_comp, ConcreteCategory.comp_apply, fA.2]
-  obtain ⟨GA, hGA_proj, hGA_zero⟩ := hhlpA fA.1 HA.1 hcompat
+      Functor.map_comp, ConcreteCategory.comp_apply, fA.property]
+  obtain ⟨GA, hGA_proj, hGA_zero⟩ := hhlpA fA.val HA.val hcompat
   refine ⟨(toTop.map M_A.ι).hom.comp GA, funext fun x ↦ ?_, fun y ↦ ?_⟩
   · change toTop.map p (toTop.map M_A.ι (GA x)) = H x
     rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← A.fromPreimage_ι p,
       Functor.map_comp, ConcreteCategory.comp_apply]
     have hx := congrFun hGA_proj x
     dsimp only [Function.comp_apply] at hx
-    rw [hx, HA.2]
+    rw [hx, HA.property]
   · change toTop.map M_A.ι (GA (0, y)) = f y
-    rw [hGA_zero y, fA.2]
+    rw [hGA_zero y, fA.property]
 
 end LocalTriviality
 

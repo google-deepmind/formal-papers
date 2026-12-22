@@ -45,6 +45,11 @@ countable while both the root set and its complement are dense in $2i[-1, 1]$.
   `Polynomial.image_Icc_subset_closure_compl_fibonacciPoly_roots`,
   `Polynomial.dense_compl_fibonacciPoly_real_root_params`: density of the root set and its
   complement in `[-1, 1]` and `2 * I * [-1, 1]`.
+
+## References
+
+* B. Q. Song, J. D. H. Smith, L. Luo, J. Wang, *Geometric pumping and dephasing at topological
+  phase transition*, arXiv:2107.05560 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,7 +387,7 @@ theorem dense_fibonacciPoly_real_root_params :
   intro y ε hε
   have hy_mem : (y : ℝ) ∈
       closure {r : ℝ | ∃ n ≥ 1, (fibonacciPoly ℂ n).IsRoot (2 * Complex.I * (r : ℂ))} :=
-    Icc_subset_closure_fibonacciPoly_real_root_params y.2
+    Icc_subset_closure_fibonacciPoly_real_root_params y.property
   obtain ⟨r, hr_root, hr_dist⟩ := Metric.mem_closure_iff.mp hy_mem ε hε
   have hr_Icc : r ∈ Set.Icc (-1 : ℝ) 1 :=
     closure_fibonacciPoly_real_root_params ▸ subset_closure hr_root
@@ -465,7 +470,7 @@ theorem dense_compl_fibonacciPoly_real_root_params :
       ¬ ∃ n ≥ 1, (fibonacciPoly ℂ n).IsRoot (2 * Complex.I * ((y : ℝ) : ℂ))} := by
   rw [Metric.dense_iff]
   intro y ε hε
-  have hy_mem := Icc_subset_closure_compl_fibonacciPoly_real_root_params y.2
+  have hy_mem := Icc_subset_closure_compl_fibonacciPoly_real_root_params y.property
   obtain ⟨r, ⟨hr_Icc, hr_not⟩, hr_dist⟩ := Metric.mem_closure_iff.mp hy_mem ε hε
   refine ⟨⟨r, hr_Icc⟩, ?_, hr_not⟩
   rw [Metric.mem_ball, Subtype.dist_eq, dist_comm]

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.GroupTheory.PGroup.Extraspecial
+public import PaperLib.GroupTheory.Subgroup.CentralProduct
 public import Mathlib.GroupTheory.SemidirectProduct
 
 /-!
@@ -27,19 +28,27 @@ compatibility laws. We prove the factor API, universal property `lift`, `interna
 
 ## Main declarations
 
-- `Subgroup.IsInternalAmalgamatedSemidirect`, `Subgroup.IsInternalCentralProductOver`:
-  internal amalgamated semidirect and central product predicates, `quotientInfMulEquiv`,
-  `natCard_mul_natCard`, `isPGroup`, and `inf_le_center`.
+- `Subgroup.IsInternalAmalgamatedSemidirect`, `Subgroup.IsInternalCentralProductOver`,
+  `Subgroup.isInternalCentralProductOver_iff_isCentralProduct`,
+  `Subgroup.IsCentralProduct.isInternalCentralProductOver`: internal amalgamated semidirect
+  and central product predicates, `quotientInfMulEquiv`, `natCard_mul_natCard`, `isPGroup`, and
+  `inf_le_center`.
 - `Subgroup.amalgamatedSemidirectDiag`, `Subgroup.normal_amalgamatedSemidirectDiag`,
   `Subgroup.amalgamatedSemidirectRel`, `Subgroup.amalgamatedSemidirectRel_eq_diag`: anti-diagonal
   subgroup and normality.
 - `Group.AmalgamatedSemidirect`, `Group.AmalgamatedSemidirect.mkHom`, `inl`, `inr`, `lift`,
-  `internalMulEquiv`, `centralProductMulEquiv`: external amalgamated semidirect product API.
+  `internalMulEquiv`, `centralProductMulEquiv`, `isCentralProduct_inl_inr_one`,
+  `isInternalCentralProductOver_one`: external amalgamated semidirect product API.
 - `DihedralGroup.isInternalAmalgamatedSemidirect_four`,
   `DihedralGroup.not_isInternalCentralProductOver_four`,
   `Group.AmalgamatedSemidirect.zmod4Group`,
   `Group.AmalgamatedSemidirect.not_isMulCommutative_zmod4Group`,
   `Group.AmalgamatedSemidirect.not_inl_injective_zmod4_trivTheta`: concrete witnesses.
+
+## References
+
+* Rahul Dattatraya Kitture, Manoj K. Yadav, *Note on Caranti's Method of Construction of Miller
+  groups*, arXiv:1607.02247 (2016) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -168,9 +177,10 @@ theorem map_mulEquiv (h : IsInternalAmalgamatedSemidirect H K M) (e : G ≃* G')
 amalgamated semidirect product. -/
 def conjAutHom (h : IsInternalAmalgamatedSemidirect H K M) : K →* MulAut H where
   toFun k :=
-    { toFun := fun x ↦ ⟨(k : G) * (x : G) * (k : G)⁻¹, h.normal_left.conj_mem x.1 x.2 k.1⟩
+    { toFun := fun x ↦ ⟨(k : G) * (x : G) *
+        (k : G)⁻¹, h.normal_left.conj_mem x.val x.property k.val⟩
       invFun := fun x ↦ ⟨(k : G)⁻¹ * (x : G) * (k : G), by
-        simpa [mul_assoc] using h.normal_left.conj_mem x.1 x.2 (k : G)⁻¹⟩
+        simpa [mul_assoc] using h.normal_left.conj_mem x.val x.property (k : G)⁻¹⟩
       left_inv := fun _ ↦ by ext; group
       right_inv := fun _ ↦ by ext; group
       map_mul' := fun _ _ ↦ by ext; simp [mul_assoc] }
@@ -179,7 +189,8 @@ def conjAutHom (h : IsInternalAmalgamatedSemidirect H K M) : K →* MulAut H whe
 
 /-- Definitional unfolding of `Subgroup.IsInternalAmalgamatedSemidirect.conjAutHom`. -/
 theorem conjAutHom_def (h : IsInternalAmalgamatedSemidirect H K M) (k : K) (x : H) :
-    h.conjAutHom k x = ⟨(k : G) * (x : G) * (k : G)⁻¹, h.normal_left.conj_mem x.1 x.2 k.1⟩ := by
+    h.conjAutHom k x =
+        ⟨(k : G) * (x : G) * (k : G)⁻¹, h.normal_left.conj_mem x.val x.property k.val⟩ := by
   rfl
 
 /-- Coercion to $G$ of `conjAutHom` applied to $k \in K$ and $x \in H$. -/
@@ -190,18 +201,18 @@ theorem coe_conjAutHom_apply (h : IsInternalAmalgamatedSemidirect H K M) (k : K)
 /-- Canonical inclusion homomorphism $M \cap H \to^* K$ in an internal amalgamated semidirect
 product. -/
 @[expose] def rightInclusion (h : IsInternalAmalgamatedSemidirect H K M) : M.subgroupOf H →* K where
-  toFun m := ⟨(m.1 : G), h.le_right m.2⟩
+  toFun m := ⟨(m.val : G), h.le_right m.property⟩
   map_one' := rfl
   map_mul' := fun _ _ ↦ rfl
 
 /-- Definitional unfolding of `Subgroup.IsInternalAmalgamatedSemidirect.rightInclusion`. -/
 theorem rightInclusion_def (h : IsInternalAmalgamatedSemidirect H K M) :
-    ⇑h.rightInclusion = fun m ↦ ⟨(m.1 : G), h.le_right m.2⟩ := by rfl
+    ⇑h.rightInclusion = fun m ↦ ⟨(m.val : G), h.le_right m.property⟩ := by rfl
 
 /-- Coercion to $G$ of `rightInclusion` applied to $m \in M \cap H$. -/
 @[simp, grind =]
 theorem coe_rightInclusion_apply (h : IsInternalAmalgamatedSemidirect H K M)
-    (m : M.subgroupOf H) : (h.rightInclusion m : G) = (m.1 : G) := by rfl
+    (m : M.subgroupOf H) : (h.rightInclusion m : G) = (m.val : G) := by rfl
 
 /-- `Subgroup.IsInternalAmalgamatedSemidirect.rightInclusion` is injective. -/
 theorem rightInclusion_injective (h : IsInternalAmalgamatedSemidirect H K M) :
@@ -210,35 +221,54 @@ theorem rightInclusion_injective (h : IsInternalAmalgamatedSemidirect H K M) :
 
 end IsInternalAmalgamatedSemidirect
 
-/-- A group $G$ is the *internal central product* of subgroups $H$ and $K$ over $M$ if elements of
-$H$ and $K$ commute pairwise, $H \sqcup K = \top$, and $H \sqcap K = M$. -/
+/-- A group $G$ is the *internal central product* of subgroups $H$ and $K$ over $M$ if $H$ and $K$
+form an internal central product (`H.IsCentralProduct K`) and $H \sqcap K = M$. -/
 @[expose] def IsInternalCentralProductOver (H K M : Subgroup G) : Prop :=
-  (∀ h ∈ H, ∀ k ∈ K, Commute h k) ∧ H ⊔ K = ⊤ ∧ H ⊓ K = M
+  H.IsCentralProduct K ∧ H ⊓ K = M
 
-/-- Definitional unfolding of `Subgroup.IsInternalCentralProductOver`. -/
-theorem isInternalCentralProductOver_def (H K M : Subgroup G) :
-    IsInternalCentralProductOver H K M =
-      ((∀ h ∈ H, ∀ k ∈ K, Commute h k) ∧ H ⊔ K = ⊤ ∧ H ⊓ K = M) := rfl
+/-- Bridge equivalence between `Subgroup.IsInternalCentralProductOver` and
+`Subgroup.IsCentralProduct`. -/
+theorem isInternalCentralProductOver_iff_isCentralProduct {H K M : Subgroup G} :
+    IsInternalCentralProductOver H K M ↔ H.IsCentralProduct K ∧ H ⊓ K = M := Iff.rfl
 
 /-- Characterization of `Subgroup.IsInternalCentralProductOver`. -/
 @[simp, grind =]
 theorem isInternalCentralProductOver_iff {H K M : Subgroup G} :
     IsInternalCentralProductOver H K M ↔
-      (∀ h ∈ H, ∀ k ∈ K, Commute h k) ∧ H ⊔ K = ⊤ ∧ H ⊓ K = M := Iff.rfl
+      (∀ h ∈ H, ∀ k ∈ K, Commute h k) ∧ H ⊔ K = ⊤ ∧ H ⊓ K = M := by
+  rw [isInternalCentralProductOver_iff_isCentralProduct,
+    isCentralProduct_iff_sup_eq_top_and_commute]
+  exact ⟨fun ⟨⟨hsup, hcomm⟩, hinf⟩ ↦ ⟨hcomm, hsup, hinf⟩,
+    fun ⟨hcomm, hsup, hinf⟩ ↦ ⟨⟨hsup, hcomm⟩, hinf⟩⟩
+
+/-- Definitional unfolding of `Subgroup.IsInternalCentralProductOver`. -/
+theorem isInternalCentralProductOver_def (H K M : Subgroup G) :
+    IsInternalCentralProductOver H K M =
+      ((∀ h ∈ H, ∀ k ∈ K, Commute h k) ∧ H ⊔ K = ⊤ ∧ H ⊓ K = M) :=
+  propext isInternalCentralProductOver_iff
+
+/-- Every `Subgroup.IsCentralProduct` gives an `IsInternalCentralProductOver` over $H \sqcap K$. -/
+theorem IsCentralProduct.isInternalCentralProductOver {H K : Subgroup G}
+    (h : H.IsCentralProduct K) : IsInternalCentralProductOver H K (H ⊓ K) :=
+  ⟨h, rfl⟩
 
 namespace IsInternalCentralProductOver
 
 variable {H K M : Subgroup G}
 
+/-- Underlying `Subgroup.IsCentralProduct` of an `IsInternalCentralProductOver`. -/
+theorem isCentralProduct (h : IsInternalCentralProductOver H K M) : H.IsCentralProduct K := h.1
+
 /-- Elements of $H$ and $K$ commute in an internal central product. -/
 theorem commute (h : IsInternalCentralProductOver H K M) {x y : G} (hx : x ∈ H) (hy : y ∈ K) :
-    Commute x y := h.1 x hx y hy
+    Commute x y := h.isCentralProduct.commute hx hy
 
 /-- In an internal central product, $H \sqcup K = \top$. -/
-theorem sup_eq_top (h : IsInternalCentralProductOver H K M) : H ⊔ K = ⊤ := h.2.1
+theorem sup_eq_top (h : IsInternalCentralProductOver H K M) : H ⊔ K = ⊤ :=
+  h.isCentralProduct.sup_eq_top
 
 /-- In an internal central product, $H \sqcap K = M$. -/
-theorem inf_eq (h : IsInternalCentralProductOver H K M) : H ⊓ K = M := h.2.2
+theorem inf_eq (h : IsInternalCentralProductOver H K M) : H ⊓ K = M := h.2
 
 /-- The amalgamated subgroup $M$ is contained in $H$. -/
 theorem le_left (h : IsInternalCentralProductOver H K M) : M ≤ H :=
@@ -250,33 +280,19 @@ theorem le_right (h : IsInternalCentralProductOver H K M) : M ≤ K :=
 
 /-- Symmetry of `Subgroup.IsInternalCentralProductOver`. -/
 theorem symm (h : IsInternalCentralProductOver H K M) : IsInternalCentralProductOver K H M :=
-  ⟨fun _ hk _ hh ↦ (h.commute hh hk).symm,
-    sup_comm K H ▸ h.sup_eq_top, inf_comm K H ▸ h.inf_eq⟩
+  ⟨h.isCentralProduct.symm, inf_comm K H ▸ h.inf_eq⟩
 
 /-- In an internal central product $G = H \circ_M K$, $H$ is normal in $G$. -/
-theorem normal_left (h : IsInternalCentralProductOver H K M) : H.Normal := by
-  refine Subgroup.normalizer_eq_top_iff.mp (eq_top_iff.mpr ?_)
-  rw [← h.sup_eq_top]
-  refine sup_le Subgroup.le_normalizer fun k hk ↦ Subgroup.mem_normalizer_iff.mpr fun x ↦ ?_
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · rw [(h.commute hx hk).symm.eq, mul_inv_cancel_right]; exact hx
-  · have hcomm : (k * x * k⁻¹) * k = k * (k * x * k⁻¹) := (h.commute hx hk).eq
-    have heq : k * x * k⁻¹ = x := calc
-      k * x * k⁻¹ = k⁻¹ * (k * (k * x * k⁻¹)) := by rw [inv_mul_cancel_left]
-      _ = k⁻¹ * ((k * x * k⁻¹) * k) := by rw [hcomm]
-      _ = x := by group
-    rwa [← heq]
+theorem normal_left (h : IsInternalCentralProductOver H K M) : H.Normal :=
+  h.isCentralProduct.normal_left
 
 /-- In an internal central product $G = H \circ_M K$, $K$ is normal in $G$. -/
-theorem normal_right (h : IsInternalCentralProductOver H K M) : K.Normal := h.symm.normal_left
+theorem normal_right (h : IsInternalCentralProductOver H K M) : K.Normal :=
+  h.isCentralProduct.normal_right
 
 /-- In an internal central product $G = H \circ_M K$, the amalgamated subgroup $M$ is central. -/
-theorem inf_le_center (h : IsInternalCentralProductOver H K M) : M ≤ Subgroup.center G := by
-  intro m hm; rw [Subgroup.mem_center_iff]; intro g
-  have hle : H ⊔ K ≤ Subgroup.centralizer {m} := sup_le
-    (fun x hx ↦ Subgroup.mem_centralizer_singleton_iff.mpr (h.commute hx (h.le_right hm)).eq)
-    (fun y hy ↦ Subgroup.mem_centralizer_singleton_iff.mpr (h.commute (h.le_left hm) hy).symm.eq)
-  exact Subgroup.mem_centralizer_singleton_iff.mp (hle (h.sup_eq_top ▸ Subgroup.mem_top g))
+theorem inf_le_center (h : IsInternalCentralProductOver H K M) : M ≤ Subgroup.center G :=
+  h.inf_eq ▸ h.isCentralProduct.inf_le_center
 
 /-- Every internal central product is an internal amalgamated semidirect product. -/
 theorem isInternalAmalgamatedSemidirect (h : IsInternalCentralProductOver H K M) :
@@ -285,7 +301,7 @@ theorem isInternalAmalgamatedSemidirect (h : IsInternalCentralProductOver H K M)
 /-- Cardinality identity $|G| |M| = |H| |K|$ for an internal central product. -/
 theorem natCard_mul_natCard (h : IsInternalCentralProductOver H K M) :
     Nat.card G * Nat.card M = Nat.card H * Nat.card K :=
-  h.isInternalAmalgamatedSemidirect.natCard_mul_natCard
+  h.inf_eq ▸ h.isCentralProduct.natCard_mul_inf
 
 /-- $p$-group closure for an internal central product. -/
 theorem isPGroup (h : IsInternalCentralProductOver H K M) {p : ℕ}
@@ -295,11 +311,9 @@ theorem isPGroup (h : IsInternalCentralProductOver H K M) {p : ℕ}
 /-- Transport of `Subgroup.IsInternalCentralProductOver` along $e : G \simeq^* G'$. -/
 theorem map_mulEquiv (h : IsInternalCentralProductOver H K M) (e : G ≃* G') :
     IsInternalCentralProductOver
-      (H.map e.toMonoidHom) (K.map e.toMonoidHom) (M.map e.toMonoidHom) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩; exact (h.commute hx hy).map e.toMonoidHom
-  · rw [← Subgroup.map_sup, h.sup_eq_top, Subgroup.map_top_of_surjective _ e.surjective]
-  · rw [← Subgroup.map_inf_eq H K e.toMonoidHom e.injective, h.inf_eq]
+      (H.map e.toMonoidHom) (K.map e.toMonoidHom) (M.map e.toMonoidHom) :=
+  ⟨h.isCentralProduct.map_mulEquiv e,
+    by rw [← Subgroup.map_inf_eq H K e.toMonoidHom e.injective, h.inf_eq]⟩
 
 end IsInternalCentralProductOver
 
@@ -325,8 +339,10 @@ theorem isInternalCentralProductOver_map_iff (e : G ≃* G') {H K M : Subgroup G
     Subgroup.IsInternalCentralProductOver
         (H.map e.toMonoidHom) (K.map e.toMonoidHom) (M.map e.toMonoidHom) ↔
       Subgroup.IsInternalCentralProductOver H K M := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map_mulEquiv e⟩
-  have hinv := h.map_mulEquiv e.symm; rwa [map_symm_map, map_symm_map, map_symm_map] at hinv
+  simp only [Subgroup.isInternalCentralProductOver_iff_isCentralProduct,
+    Subgroup.isCentralProduct_map_mulEquiv_iff,
+    ← Subgroup.map_inf_eq H K e.toMonoidHom e.injective,
+    (Subgroup.map_injective (show Function.Injective e.toMonoidHom from e.injective)).eq_iff]
 
 end MulEquiv
 
@@ -377,7 +393,7 @@ theorem normal_amalgamatedSemidirectDiag (ψ : K →* MulAut H) (θ : M →* K)
     (hM_inv : ∀ k : K, M.map (ψ k).toMonoidHom ≤ M)
     (h_compat₁ : ∀ (m : M) (h : H), ψ (θ m) h = (m : H) * h * (m : H)⁻¹)
     (h_compat₂ : ∀ (k : K) (m : M),
-      θ ⟨ψ k m, hM_inv k ⟨m, m.2, rfl⟩⟩ = k * θ m * k⁻¹) :
+      θ ⟨ψ k m, hM_inv k ⟨m, m.property, rfl⟩⟩ = k * θ m * k⁻¹) :
     (amalgamatedSemidirectDiag ψ θ h_compat₁).Normal where
   conj_mem n hn g := by
     obtain ⟨m, rfl⟩ := mem_amalgamatedSemidirectDiag_iff.mp hn
@@ -391,7 +407,7 @@ theorem normal_amalgamatedSemidirectDiag (ψ : K →* MulAut H) (θ : M →* K)
           SemidirectProduct.right_inl, map_one, MulAut.one_apply, SemidirectProduct.inv_left,
           inv_one, SemidirectProduct.mul_right, one_mul, map_inv, hinv]; group
       · simp
-    let m' : M := ⟨ψ g.right m, hM_inv g.right ⟨m, m.2, rfl⟩⟩
+    let m' : M := ⟨ψ g.right m, hM_inv g.right ⟨m, m.property, rfl⟩⟩
     have hconj_inr :
         SemidirectProduct.inr (φ := ψ) g.right * ⟨(m : H), (θ m)⁻¹⟩ *
           (SemidirectProduct.inr (φ := ψ) g.right)⁻¹ = ⟨(m' : H), (θ m')⁻¹⟩ := by
@@ -415,8 +431,9 @@ theorem natCard_amalgamatedSemidirectDiag (ψ : K →* MulAut H) (θ : M →* K)
   refine (Nat.card_congr ?_).symm
   exact
     { toFun := fun m ↦ ⟨⟨(m : H), (θ m)⁻¹⟩, ⟨m, rfl⟩⟩
-      invFun := fun x ↦ ⟨x.1.left, by
-        obtain ⟨m, hm⟩ := mem_amalgamatedSemidirectDiag_iff.mp x.2; rw [← hm]; exact m.2⟩
+      invFun := fun x ↦ ⟨x.val.left, by
+        obtain ⟨m, hm⟩ :=
+            mem_amalgamatedSemidirectDiag_iff.mp x.property; rw [← hm]; exact m.property⟩
       left_inv := fun _ ↦ by ext; rfl
       right_inv := fun ⟨_, hx⟩ ↦ by
         obtain ⟨m, hm⟩ := mem_amalgamatedSemidirectDiag_iff.mp hx; subst hm; rfl }
@@ -442,7 +459,7 @@ theorem amalgamatedSemidirectRel_eq_diag (ψ : K →* MulAut H) (θ : M →* K)
     (hM_inv : ∀ k : K, M.map (ψ k).toMonoidHom ≤ M)
     (h_compat₁ : ∀ (m : M) (h : H), ψ (θ m) h = (m : H) * h * (m : H)⁻¹)
     (h_compat₂ : ∀ (k : K) (m : M),
-      θ ⟨ψ k m, hM_inv k ⟨m, m.2, rfl⟩⟩ = k * θ m * k⁻¹) :
+      θ ⟨ψ k m, hM_inv k ⟨m, m.property, rfl⟩⟩ = k * θ m * k⁻¹) :
     amalgamatedSemidirectRel ψ θ = amalgamatedSemidirectDiag ψ θ h_compat₁ := by
   have := normal_amalgamatedSemidirectDiag ψ θ hM_inv h_compat₁ h_compat₂
   exact le_antisymm (Subgroup.normalClosure_le_normal fun _ hx ↦ hx)
@@ -453,7 +470,7 @@ theorem mem_amalgamatedSemidirectRel_iff (ψ : K →* MulAut H) (θ : M →* K)
     (hM_inv : ∀ k : K, M.map (ψ k).toMonoidHom ≤ M)
     (h_compat₁ : ∀ (m : M) (h : H), ψ (θ m) h = (m : H) * h * (m : H)⁻¹)
     (h_compat₂ : ∀ (k : K) (m : M),
-      θ ⟨ψ k m, hM_inv k ⟨m, m.2, rfl⟩⟩ = k * θ m * k⁻¹) {x : H ⋊[ψ] K} :
+      θ ⟨ψ k m, hM_inv k ⟨m, m.property, rfl⟩⟩ = k * θ m * k⁻¹) {x : H ⋊[ψ] K} :
     x ∈ amalgamatedSemidirectRel ψ θ ↔ ∃ m : M, ⟨(m : H), (θ m)⁻¹⟩ = x := by
   rw [amalgamatedSemidirectRel_eq_diag ψ θ hM_inv h_compat₁ h_compat₂,
     mem_amalgamatedSemidirectDiag_iff]
@@ -462,8 +479,8 @@ theorem mem_amalgamatedSemidirectRel_iff (ψ : K →* MulAut H) (θ : M →* K)
 theorem theta_range_normal (ψ : K →* MulAut H) (θ : M →* K)
     (hM_inv : ∀ k : K, M.map (ψ k).toMonoidHom ≤ M)
     (h_compat₂ : ∀ (k : K) (m : M),
-      θ ⟨ψ k m, hM_inv k ⟨m, m.2, rfl⟩⟩ = k * θ m * k⁻¹) : θ.range.Normal where
-  conj_mem := by rintro _ ⟨m, rfl⟩ k; exact ⟨⟨ψ k m, hM_inv k ⟨m, m.2, rfl⟩⟩, h_compat₂ k m⟩
+      θ ⟨ψ k m, hM_inv k ⟨m, m.property, rfl⟩⟩ = k * θ m * k⁻¹) : θ.range.Normal where
+  conj_mem := by rintro _ ⟨m, rfl⟩ k; exact ⟨⟨ψ k m, hM_inv k ⟨m, m.property, rfl⟩⟩, h_compat₂ k m⟩
 
 end Subgroup
 
@@ -585,7 +602,7 @@ section Compatibility
 
 variable (hM_inv : ∀ k : K, M.map (ψ k).toMonoidHom ≤ M)
   (h_compat₁ : ∀ (m : M) (h : H), ψ (θ m) h = (m : H) * h * (m : H)⁻¹)
-  (h_compat₂ : ∀ (k : K) (m : M), θ ⟨ψ k m, hM_inv k ⟨m, m.2, rfl⟩⟩ = k * θ m * k⁻¹)
+  (h_compat₂ : ∀ (k : K) (m : M), θ ⟨ψ k m, hM_inv k ⟨m, m.property, rfl⟩⟩ = k * θ m * k⁻¹)
 
 include hM_inv h_compat₁ h_compat₂ in
 /-- Under invariance and compatibility, the kernel of `mkHom` is
@@ -657,7 +674,7 @@ theorem inl_range_inf_inr_range :
       rw [← ker_mkHom, MonoidHom.mem_ker, mkHom_pair, map_inv, hk, mul_inv_cancel]
     obtain ⟨m, hm⟩ :=
       (Subgroup.mem_amalgamatedSemidirectRel_iff ψ θ hM_inv h_compat₁ h_compat₂).mp hker
-    exact ⟨m, m.2, congrArg (inl ψ θ) (congrArg SemidirectProduct.left hm)⟩
+    exact ⟨m, m.property, congrArg (inl ψ θ) (congrArg SemidirectProduct.left hm)⟩
   · rintro _ ⟨m, hm, rfl⟩
     exact ⟨⟨m, rfl⟩, ⟨θ ⟨m, hm⟩, (inl_coe_eq_inr_theta ψ θ ⟨m, hm⟩).symm⟩⟩
 
@@ -785,8 +802,8 @@ noncomputable def internalMulEquiv {G : Type*} [Group G] {H K M : Subgroup G}
       obtain ⟨⟨x, y⟩, rfl⟩ := mkHom_surjective h.conjAutHom h.rightInclusion q
       have hmul : (x : G) * (y : G) = 1 :=
         (lift_mkHom h.conjAutHom h.rightInclusion H.subtype K.subtype _ _ ⟨x, y⟩).symm.trans hq
-      have hxK : (x : G) ∈ K := by rw [eq_inv_of_mul_eq_one_left hmul]; exact K.inv_mem y.2
-      let m : M.subgroupOf H := ⟨x, h.inf_eq ▸ ⟨x.2, hxK⟩⟩
+      have hxK : (x : G) ∈ K := by rw [eq_inv_of_mul_eq_one_left hmul]; exact K.inv_mem y.property
+      let m : M.subgroupOf H := ⟨x, h.inf_eq ▸ ⟨x.property, hxK⟩⟩
       have hy_eq : (h.rightInclusion m)⁻¹ = y := by
         ext; simp only [Subgroup.coe_inv,
           Subgroup.IsInternalAmalgamatedSemidirect.coe_rightInclusion_apply, m]
@@ -949,6 +966,29 @@ theorem centralProductMulEquiv_inr (k : K) :
         (theta_range_le_center_of_compat₂_one θ h_compat₂) (MonoidHom.ofInjective hθ_inj) k := by
   rw [centralProductMulEquiv_def, lift_inr]
 
+/-- When $\psi = 1$, the canonical factor images $\iota_1(H)$ and $\iota_2(K)$ form an internal
+central product of `Group.AmalgamatedSemidirect 1 θ`. -/
+theorem isCentralProduct_inl_inr_one :
+    (inl (1 : K →* MulAut H) θ).range.IsCentralProduct
+      (inr (1 : K →* MulAut H) θ).range := by
+  rw [Subgroup.isCentralProduct_iff_sup_eq_top_and_commute]
+  refine ⟨inl_range_sup_inr_range_eq_top (1 : K →* MulAut H) θ, ?_⟩
+  rintro _ ⟨h, rfl⟩ _ ⟨k, rfl⟩
+  have hconj := conj_inr_inl (1 : K →* MulAut H) θ k h
+  simp only [MonoidHom.one_apply, MulAut.one_apply] at hconj
+  exact (mul_inv_eq_iff_eq_mul.mp hconj).symm
+
+/-- When $\psi = 1$ under the compatibility laws, `Group.AmalgamatedSemidirect 1 θ` is an internal
+central product of $\iota_1(H)$ and $\iota_2(K)$ over $\iota_1(M)$. -/
+theorem isInternalCentralProductOver_one
+    (hM_inv : ∀ k : K, M.map ((1 : K →* MulAut H) k).toMonoidHom ≤ M)
+    (h_compat₁ : ∀ (m : M) (h : H), (1 : K →* MulAut H) (θ m) h = (m : H) * h * (m : H)⁻¹)
+    (h_compat₂ : ∀ (k : K) (m : M), θ ⟨(1 : K →* MulAut H) k m, by simp⟩ = k * θ m * k⁻¹) :
+    Subgroup.IsInternalCentralProductOver (inl (1 : K →* MulAut H) θ).range
+      (inr (1 : K →* MulAut H) θ).range (M.map (inl (1 : K →* MulAut H) θ)) :=
+  ⟨isCentralProduct_inl_inr_one θ,
+    inl_range_inf_inr_range (1 : K →* MulAut H) θ hM_inv h_compat₁ h_compat₂⟩
+
 end CentralComparison
 
 end General
@@ -1074,7 +1114,7 @@ theorem natCard_four_center : Nat.card (Subgroup.center (DihedralGroup 4)) = 2 :
   have hcardK : Nat.card fourKleinSubgroup = 4 := by
     have heq : fourKleinSubgroup ≃ Fin 4 :=
       { toFun := fun x ↦
-          if x.1 = .r 0 then 0 else if x.1 = .r 2 then 1 else if x.1 = .sr 0 then 2 else 3
+          if x.val = .r 0 then 0 else if x.val = .r 2 then 1 else if x.val = .sr 0 then 2 else 3
         invFun := fun
           | 0 => ⟨.r 0, Or.inl rfl⟩ | 1 => ⟨.r 2, Or.inr (Or.inl rfl)⟩
           | 2 => ⟨.sr 0, Or.inr (Or.inr (Or.inl rfl))⟩
@@ -1087,11 +1127,16 @@ theorem natCard_four_center : Nat.card (Subgroup.center (DihedralGroup 4)) = 2 :
 
 /-- External-to-internal isomorphism realizing `DihedralGroup 4` as an amalgamated semidirect
 product of `fourRotSubgroup` by `fourKleinSubgroup` over `Subgroup.center (DihedralGroup 4)`. -/
-noncomputable def fourInternalMulEquiv :
+@[expose] noncomputable def fourInternalMulEquiv :
     Group.AmalgamatedSemidirect
         isInternalAmalgamatedSemidirect_four.conjAutHom
         isInternalAmalgamatedSemidirect_four.rightInclusion ≃* DihedralGroup 4 :=
   Group.AmalgamatedSemidirect.internalMulEquiv isInternalAmalgamatedSemidirect_four
+
+/-- Definitional unfolding of `DihedralGroup.fourInternalMulEquiv`. -/
+theorem fourInternalMulEquiv_def :
+    fourInternalMulEquiv =
+      Group.AmalgamatedSemidirect.internalMulEquiv isInternalAmalgamatedSemidirect_four := by rfl
 
 end DihedralGroup
 
@@ -1190,7 +1235,7 @@ theorem zmod4InvAction_compat₁ (m : zmod4Sub) (h : Multiplicative (ZMod 4)) :
 
 /-- Second compatibility law for `(zmod4InvAction, zmod4Theta)`. -/
 theorem zmod4InvAction_compat₂ (k : Multiplicative (ZMod 4)) (m : zmod4Sub) :
-    zmod4Theta ⟨zmod4InvAction k m, zmod4Sub_map_invAction_le k ⟨m, m.2, rfl⟩⟩ =
+    zmod4Theta ⟨zmod4InvAction k m, zmod4Sub_map_invAction_le k ⟨m, m.property, rfl⟩⟩ =
       k * zmod4Theta m * k⁻¹ := by
   rcases m with ⟨x, hx⟩; obtain ⟨k', rfl⟩ := Multiplicative.ofAdd.surjective k
   change zmod4InvAction (Multiplicative.ofAdd k') x =

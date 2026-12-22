@@ -1,11 +1,11 @@
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.MetricSpace.Contracting
 
 /-!
@@ -20,7 +20,7 @@ and critical-point uniqueness on `EuclideanGeometry.triangleAngleSimplex`.
 
 ## Main declarations
 
-* `Real.hasDerivAt_cot`, `Real.strictAntiOn_cot`: derivative and strict antitonicity of `Real.cot`.
+* `Real.strictAntiOn_cot`: strict antitonicity of `Real.cot` on `(0, π)`.
 * `EuclideanGeometry.sphereRadialProj`, `EuclideanGeometry.dist_sphereRadialProj_center`,
   `EuclideanGeometry.sphereRadialProj_of_mem_sphere`, `EuclideanGeometry.dist_sphereRadialProj_le`,
   `EuclideanGeometry.outward_ray_iff_sphereRadialProj`,
@@ -40,6 +40,11 @@ and critical-point uniqueness on `EuclideanGeometry.triangleAngleSimplex`.
   `EuclideanGeometry.isCompact_cotHalfSum_sublevel`, `EuclideanGeometry.isCompact_cotHalfSum_level`,
   `EuclideanGeometry.hasDerivAt_cotHalfSum_fst`, `EuclideanGeometry.hasDerivAt_cotHalfSum_snd`,
   `EuclideanGeometry.cotHalfSum_critical_point_iff`: triangle cotangent extremality.
+
+## References
+
+* Maxim Arnold, Lael Costa, Serge Tabachnikov, *A family of maps and a vector field on plane
+  polygons*, arXiv:2402.15848 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,15 +52,6 @@ and critical-point uniqueness on `EuclideanGeometry.triangleAngleSimplex`.
 open scoped RealInnerProductSpace
 
 namespace Real
-
-/-- The real cotangent function has derivative `-1 / sin(x)^2` wherever `sin x ≠ 0`. -/
-theorem hasDerivAt_cot {x : ℝ} (hx : Real.sin x ≠ 0) :
-    HasDerivAt Real.cot (-(1 / Real.sin x ^ 2)) x := by
-  rw [show Real.cot = fun t : ℝ ↦ Real.cos t / Real.sin t from funext Real.cot_eq_cos_div_sin]
-  convert (Real.hasDerivAt_cos x).div (Real.hasDerivAt_sin x) hx using 1
-  have hpyth := Real.sin_sq_add_cos_sq x
-  field_simp [hx]
-  nlinarith
 
 /-- The real cotangent function is strictly decreasing on `(0, π)`. -/
 theorem strictAntiOn_cot : StrictAntiOn Real.cot (Set.Ioo 0 Real.pi) := by
@@ -304,18 +300,18 @@ theorem existsUnique_cyclic_sphereRadialProj_symm [CompleteSpace E] {n : ℕ} (h
       sphereRadialProj_mem_sphere ht.le hq0_ne⟩⟩
   have hn_mod : (⟨n % n, Nat.mod_lt n hn⟩ : Fin n) = ⟨0, hn⟩ := by ext; simp
   let T : S → S := fun x ↦
-    ⟨cycleStep hn Q t n x.1, by
-      have hmem := (cycleStep_mem_and_lip hn Q ht hd hsep_d x.2 x.2 n).1
+    ⟨cycleStep hn Q t n x.val, by
+      have hmem := (cycleStep_mem_and_lip hn Q ht hd hsep_d x.property x.property n).1
       rwa [hn_mod] at hmem⟩
   set K : NNReal := ⟨(t / d) ^ n, pow_nonneg (div_nonneg ht.le hd.le) n⟩
   have hT_contr : ContractingWith K T :=
     ⟨pow_lt_one₀ (div_nonneg ht.le hd.le) ((div_lt_one hd).mpr htd) hn.ne',
       LipschitzWith.of_dist_le_mul fun x y ↦
-        (cycleStep_mem_and_lip hn Q ht hd hsep_d x.2 y.2 n).2.2⟩
+        (cycleStep_mem_and_lip hn Q ht hd hsep_d x.property y.property n).2.2⟩
   set x₀ : S := hT_contr.fixedPoint T
-  have hx₀_fix : cycleStep hn Q t n x₀.1 = x₀.1 :=
+  have hx₀_fix : cycleStep hn Q t n x₀.val = x₀.val :=
     congrArg Subtype.val hT_contr.fixedPoint_isFixedPt
-  let P : Fin n → E := fun i ↦ cycleStep hn Q t i.val x₀.1
+  let P : Fin n → E := fun i ↦ cycleStep hn Q t i.val x₀.val
   have hP_proj : ∀ i : Fin n, P i = sphereRadialProj (Q i) t (P ((finRotate n).symm i)) := by
     intro i
     have hval := finRotate_symm_val hn i
@@ -326,8 +322,8 @@ theorem existsUnique_cyclic_sphereRadialProj_symm [CompleteSpace E] {n : ℕ} (h
       have hidx : (⟨((n - 1) + 1) % n, Nat.mod_lt _ hn⟩ : Fin n) = i := by
         ext; simp [hnm1, hv]
       calc
-        P i = x₀.1 := by simp [P, hv, cycleStep]
-        _ = cycleStep hn Q t ((n - 1) + 1) x₀.1 := by rw [hnm1, hx₀_fix]
+        P i = x₀.val := by simp [P, hv, cycleStep]
+        _ = cycleStep hn Q t ((n - 1) + 1) x₀.val := by rw [hnm1, hx₀_fix]
         _ = sphereRadialProj (Q i) t (P ((finRotate n).symm i)) := by
             simp only [cycleStep, hidx, P, hval]
     | succ m =>
@@ -336,7 +332,7 @@ theorem existsUnique_cyclic_sphereRadialProj_symm [CompleteSpace E] {n : ℕ} (h
         ext; exact (Nat.mod_eq_of_lt (by omega : m + 1 < n)).trans hv.symm
       simp only [P, hv, cycleStep, hidx, hval]
   have hP_sphere : ∀ i : Fin n, P i ∈ Metric.sphere (Q i) t := fun i ↦ by
-    have hmem := (cycleStep_mem_and_lip hn Q ht hd hsep_d x₀.2 x₀.2 i.val).1
+    have hmem := (cycleStep_mem_and_lip hn Q ht hd hsep_d x₀.property x₀.property i.val).1
     rwa [show (⟨i.val % n, Nat.mod_lt i.val hn⟩ : Fin n) = i from
       Fin.ext (Nat.mod_eq_of_lt i.isLt)] at hmem
   have hall :
@@ -373,7 +369,7 @@ theorem existsUnique_cyclic_sphereRadialProj_symm [CompleteSpace E] {n : ℕ} (h
       exact (hP'_proj j).2.symm
   have hP'0_fix : T ⟨P' ⟨0, hn⟩, hP'_mem⟩ = ⟨P' ⟨0, hn⟩, hP'_mem⟩ := by
     ext; dsimp [T]; rw [hP'_step n, hn_mod]
-  have hP'0_eq : P' ⟨0, hn⟩ = x₀.1 := congrArg Subtype.val (hT_contr.fixedPoint_unique hP'0_fix)
+  have hP'0_eq : P' ⟨0, hn⟩ = x₀.val := congrArg Subtype.val (hT_contr.fixedPoint_unique hP'0_fix)
   funext i
   have hstep_i := hP'_step i.val
   rw [show (⟨i.val % n, Nat.mod_lt i.val hn⟩ : Fin n) = i from
@@ -743,15 +739,16 @@ theorem hasDerivAt_cotHalfSum_fst {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
   have hsγ : Real.sin ((Real.pi - α - β) / 2) ≠ 0 :=
     (Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)).ne'
   have h1 : HasDerivAt (fun α' : ℝ ↦ Real.cot (α' / 2))
-      (-(1 / Real.sin (α / 2) ^ 2) * (1 / 2)) α := by
+      (-(Real.sin (α / 2) ^ 2)⁻¹ * (1 / 2)) α := by
     simpa [Function.comp_def] using
       (Real.hasDerivAt_cot hsα).comp α ((hasDerivAt_id α).div_const 2)
   have h3_inner : HasDerivAt (fun α' : ℝ ↦ (Real.pi - α' - β) / 2) (-(1 / 2)) α :=
     ((((hasDerivAt_id α).const_sub Real.pi).sub_const β).div_const 2).congr_deriv (by ring)
   have h3 : HasDerivAt (fun α' : ℝ ↦ Real.cot ((Real.pi - α' - β) / 2))
-      (-(1 / Real.sin ((Real.pi - α - β) / 2) ^ 2) * (-(1 / 2))) α := by
+      (-(Real.sin ((Real.pi - α - β) / 2) ^ 2)⁻¹ * (-(1 / 2))) α := by
     simpa [Function.comp_def] using (Real.hasDerivAt_cot hsγ).comp α h3_inner
-  exact ((h1.add (hasDerivAt_const α (Real.cot (β / 2)))).add h3).congr_deriv (by ring)
+  exact ((h1.add (hasDerivAt_const α (Real.cot (β / 2)))).add h3).congr_deriv (by
+    simp only [← one_div]; ring)
 
 /-- Partial derivative of `(α, β) ↦ cotHalfSum α β (π - α - β)` with respect to `β` on
 `0 < α, 0 < β, α + β < π`. -/

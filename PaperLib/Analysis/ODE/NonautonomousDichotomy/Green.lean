@@ -32,6 +32,12 @@ characterizations, and the Tonelli exponential kernel shift inequality:
   backward half-line variation-of-constants characterizations on `[t₀, ∞)` and `(-∞, t₀]`.
 * `ODE.expKernelOp_shift_le`: Tonelli exponential kernel shift bound
   `expKernelOp (α - δ) r t ≤ (α / (α - δ)) * M` for `0 < δ < α` and nonnegative `r`.
+
+## References
+
+* Weijie Lu, Manuel Pinto, Y-H Xia, *Higher regularity of homeomorphisms in the Hartman-Grobman
+  theorem and a conjecture on its sharpness*, arXiv:2201.12945 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -6,9 +6,7 @@ public import TauCeti.Analysis.CStarAlgebra.Action.Gibbs
 public import TauCeti.Analysis.Matrix.Entropy
 public import TauCeti.Analysis.Matrix.Exponential.Log
 
-import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 /-!
 # Quantum Density Matrices, Trace-Exponential Convexity, and the Gibbs Variational Principle
@@ -16,9 +14,9 @@ import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 For finite-dimensional matrix algebras `Matrix m m 𝕜` over `[RCLike 𝕜]` (`ℝ` or `ℂ`), this module
 develops the convex geometry and isometric invariance of density matrices and von Neumann entropy,
 the spectral log-sum-exp sandwich, strict Loewner monotonicity, Fréchet derivative, and strict
-convexity of the trace-exponential functional `X ↦ RCLike.re (NormedSpace.exp X).trace`, the exact
-equality characterization of Klein's inequality for Umegaki relative entropy, and the normalized
-Gibbs variational principle together with the unnormalized entropy Legendre transform.
+convexity of the trace-exponential functional `X ↦ RCLike.re (NormedSpace.exp X).trace`,
+density-matrix relative entropy positivity and equality, and the normalized Gibbs variational
+principle together with the unnormalized entropy Legendre transform.
 
 ## Main declarations
 
@@ -33,17 +31,14 @@ Gibbs variational principle together with the unnormalized entropy Legendre tran
   `Matrix.isDensityMatrix_submatrix_equiv`, `Matrix.vonNeumannEntropy_submatrix_equiv`.
 - `Matrix.PosSemidef.re_trace_eq_zero_iff`, `Matrix.PosSemidef.re_trace_pos_of_ne_zero`,
   `Matrix.IsHermitian.cfc_exp`, `Matrix.IsHermitian.trace_exp_eq_ofReal_re`,
-  `Matrix.IsHermitian.re_trace_exp_eq_sum_exp_eigenvalues`,
-  `Matrix.IsHermitian.re_trace_exp_nonneg`, `Matrix.IsHermitian.re_trace_exp_pos`,
-  `Matrix.IsHermitian.exp_eigenvalues_le_re_trace_exp`,
+  `Matrix.IsHermitian.re_trace_exp_eq_sum_exp_eigenvalues`, `Matrix.IsHermitian.re_trace_exp_pos`,
   `Matrix.IsHermitian.eigenvalues_le_log_re_trace_exp`,
   `Matrix.IsHermitian.maxEigenvalue_le_log_re_trace_exp`,
   `Matrix.IsHermitian.log_re_trace_exp_le_maxEigenvalue_add_log_card`,
-  `Matrix.IsHermitian.re_trace_exp_mono`, `Matrix.IsHermitian.re_trace_exp_strictMono`,
+  `Matrix.IsHermitian.re_trace_exp_strictMono`,
   `Matrix.reTraceExpFun`, `Matrix.reTraceExpGradCLM`, `Matrix.hasFDerivAt_reTraceExpFun`,
   `Matrix.strictConvexOn_reTraceExpFun`.
-- `Matrix.PosSemidef.re_trace_sub_trace_eq_relativeEntropy_iff`,
-  `Matrix.PosSemidef.relativeEntropy_eq_zero_iff`,
+- `Matrix.IsDensityMatrix.relativeEntropy_nonneg`,
   `Matrix.IsDensityMatrix.relativeEntropy_eq_zero_iff`.
 - `Matrix.gibbsDensity`, `Matrix.gibbsFreeEnergy`, `Matrix.IsHermitian.cfc_log_gibbsDensity`,
   `Matrix.IsHermitian.gibbsState_apply_eq_trace_gibbsDensity_mul`,
@@ -52,6 +47,12 @@ Gibbs variational principle together with the unnormalized entropy Legendre tran
   `Matrix.IsHermitian.le_entropyLegendre`, `Matrix.IsHermitian.eq_entropyLegendre_iff`.
 - `Matrix.exists_pauliX_gibbsDensity_strict_freeEnergy`,
   `Matrix.exists_isHermitian_trace_one_not_isDensityMatrix`.
+
+## References
+
+* Junhyung Lyle Kim, George Kollias, Amir Kalev, Ken X. Wei, Anastasios Kyrillidis, *Fast
+  quantum state reconstruction via accelerated non-convex programming*, arXiv:2104.07006 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,12 +328,6 @@ theorem IsHermitian.trace_exp_eq_ofReal_re {A : Matrix m m 𝕜} (hA : A.IsHermi
     (NormedSpace.exp A).trace = ((RCLike.re (NormedSpace.exp A).trace : ℝ) : 𝕜) := by
   rw [hA.re_trace_exp_eq_sum_exp_eigenvalues, ← hA.cfc_exp, hA.trace_cfc, RCLike.ofReal_sum]
 
-/-- For any Hermitian matrix `A`, `RCLike.re (exp A).trace` is nonnegative. -/
-theorem IsHermitian.re_trace_exp_nonneg {A : Matrix m m 𝕜} (hA : A.IsHermitian) :
-    0 ≤ RCLike.re (NormedSpace.exp A).trace := by
-  rw [hA.re_trace_exp_eq_sum_exp_eigenvalues]
-  exact Finset.sum_nonneg fun i _ ↦ (Real.exp_pos (hA.eigenvalues i)).le
-
 /-- On a nonempty index type `m`, `RCLike.re (exp A).trace` is strictly positive for any Hermitian
 matrix `A`. -/
 theorem IsHermitian.re_trace_exp_pos [Nonempty m] {A : Matrix m m 𝕜} (hA : A.IsHermitian) :
@@ -340,20 +335,13 @@ theorem IsHermitian.re_trace_exp_pos [Nonempty m] {A : Matrix m m 𝕜} (hA : A.
   rw [hA.re_trace_exp_eq_sum_exp_eigenvalues]
   exact Finset.sum_pos (fun i _ ↦ Real.exp_pos (hA.eigenvalues i)) Finset.univ_nonempty
 
-/-- Every exponentiated eigenvalue `exp (λᵢ(A))` of a Hermitian matrix `A` is bounded above by
-`RCLike.re (exp A).trace`. -/
-theorem IsHermitian.exp_eigenvalues_le_re_trace_exp {A : Matrix m m 𝕜} (hA : A.IsHermitian)
-    (i : m) : Real.exp (hA.eigenvalues i) ≤ RCLike.re (NormedSpace.exp A).trace := by
-  rw [hA.re_trace_exp_eq_sum_exp_eigenvalues]
-  exact Finset.single_le_sum (fun j _ ↦ (Real.exp_pos (hA.eigenvalues j)).le) (Finset.mem_univ i)
-
 /-- Every eigenvalue `λᵢ(A)` of a Hermitian matrix `A` is bounded above by
 `log (RCLike.re (exp A).trace)`. -/
 theorem IsHermitian.eigenvalues_le_log_re_trace_exp {A : Matrix m m 𝕜} (hA : A.IsHermitian)
     (i : m) : hA.eigenvalues i ≤ Real.log (RCLike.re (NormedSpace.exp A).trace) := by
   have : Nonempty m := ⟨i⟩
-  rw [← Real.exp_le_exp, Real.exp_log hA.re_trace_exp_pos]
-  exact hA.exp_eigenvalues_le_re_trace_exp i
+  rw [← Real.exp_le_exp, Real.exp_log hA.re_trace_exp_pos, hA.re_trace_exp_eq_sum_exp_eigenvalues]
+  exact Finset.single_le_sum (fun j _ ↦ (Real.exp_pos (hA.eigenvalues j)).le) (Finset.mem_univ i)
 
 /-- Lower log-sum-exp spectral bound: `maxEigenvalue ≤ log (RCLike.re (exp A).trace)`. -/
 theorem IsHermitian.maxEigenvalue_le_log_re_trace_exp [Nonempty m] {A : Matrix m m 𝕜}
@@ -399,7 +387,7 @@ theorem reTraceExpGradCLM_def (X : selfAdjoint (Matrix m m 𝕜)) :
 @[simp, grind =] theorem reTraceExpGradCLM_apply (X H : selfAdjoint (Matrix m m 𝕜)) :
     reTraceExpGradCLM X H =
       RCLike.re (NormedSpace.exp (X : Matrix m m 𝕜) * (H : Matrix m m 𝕜)).trace := by
-  have hX : (X : Matrix m m 𝕜).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr X.2
+  have hX : (X : Matrix m m 𝕜).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr X.property
   rw [reTraceExpGradCLM_def, ContinuousLinearMap.comp_apply, RCLike.reCLM_apply,
     traceSpectralGradCLM_apply, Real.deriv_exp, hX.cfc_exp]
 
@@ -410,7 +398,7 @@ theorem hasFDerivAt_reTraceExpFun (X : selfAdjoint (Matrix m m 𝕜)) :
   have hfun : (reTraceExpFun : selfAdjoint (Matrix m m 𝕜) → ℝ) =
       (RCLike.reCLM (K := 𝕜)) ∘ traceSpectralFun Real.exp := by
     ext Y
-    have hY : (Y : Matrix m m 𝕜).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr Y.2
+    have hY : (Y : Matrix m m 𝕜).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr Y.property
     simp [Function.comp_apply, traceSpectralFun_def, hY.cfc_exp]
   rw [hfun, reTraceExpGradCLM_def]
   open scoped Matrix.Norms.L2Operator in
@@ -445,7 +433,7 @@ theorem IsHermitian.re_trace_exp_strictMono {A B : Matrix m m 𝕜} (hA : A.IsHe
   have hg'_pos (t : ℝ) : 0 < deriv g t := by
     rw [(hg' t).deriv, reTraceExpGradCLM_apply]
     set Z : Matrix m m 𝕜 := ((X + t • H : selfAdjoint (Matrix m m 𝕜)) : Matrix m m 𝕜)
-    have hZ : Z.IsHermitian := isHermitian_iff_isSelfAdjoint.mpr (X + t • H).2
+    have hZ : Z.IsHermitian := isHermitian_iff_isSelfAdjoint.mpr (X + t • H).property
     set E : Matrix m m 𝕜 := NormedSpace.exp ((1 / 2 : ℝ) • Z)
     have hE_herm : E.IsHermitian := IsHermitian.exp (hZ.smul (IsSelfAdjoint.all (1 / 2 : ℝ)))
     have htr : (NormedSpace.exp Z * (H : Matrix m m 𝕜)).trace =
@@ -469,15 +457,6 @@ theorem IsHermitian.re_trace_exp_strictMono {A B : Matrix m m 𝕜} (hA : A.IsHe
   have hg0 : g 0 = RCLike.re (NormedSpace.exp A).trace := by simp [g, X]
   have hg1 : g 1 = RCLike.re (NormedSpace.exp B).trace := by simp [g, X, H]
   simpa only [hg0, hg1] using strictMono_of_deriv_pos hg'_pos zero_lt_one
-
-/-- **Loewner monotonicity of `Tr ∘ exp`**: if `A` is Hermitian and `B - A` is positive
-semidefinite, then `RCLike.re (exp A).trace ≤ RCLike.re (exp B).trace`. -/
-theorem IsHermitian.re_trace_exp_mono {A B : Matrix m m 𝕜} (hA : A.IsHermitian)
-    (hle : (B - A).PosSemidef) :
-    RCLike.re (NormedSpace.exp A).trace ≤ RCLike.re (NormedSpace.exp B).trace := by
-  rcases eq_or_ne A B with rfl | hne
-  · exact le_rfl
-  · exact (hA.re_trace_exp_strictMono hle hne).le
 
 /-- **Strict convexity of the real trace-exponential functional** on `selfAdjoint (Matrix m m 𝕜)`.
 -/
@@ -510,7 +489,7 @@ theorem strictConvexOn_reTraceExpFun :
   have hg''_pos (t : ℝ) : 0 < deriv (deriv g) t := by
     rw [(hg'' t).deriv, re_traceSpectralHessianCLM_self_eq_sum, Real.deriv_exp]
     set hZt : (((X + t • H : selfAdjoint (Matrix m m 𝕜)) : Matrix m m 𝕜)).IsHermitian :=
-      isHermitian_iff_isSelfAdjoint.mpr (X + t • H).2
+      isHermitian_iff_isSelfAdjoint.mpr (X + t • H).property
     set U : Matrix m m 𝕜 := (hZt.eigenvectorUnitary : Matrix m m 𝕜)
     have hUHU_ne : Uᴴ * (H : Matrix m m 𝕜) * U ≠ 0 := fun hzero ↦ hHne <| by
       have hUU : U * Uᴴ = 1 := by
@@ -543,107 +522,11 @@ theorem strictConvexOn_reTraceExpFun :
 
 end TraceExp
 
-/-! ### Section 4: Klein's Inequality Equality Case and the Gibbs Variational Principle -/
+/-! ### Section 4: Density-Matrix Relative Entropy and the Gibbs Variational Principle -/
 
 section GibbsVariational
 
 variable {𝕜 m : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m]
-
-/-- **Equality characterization in Klein's inequality**: for positive semidefinite matrices `ρ` and
-`σ`, `RCLike.re (ρ.trace - σ.trace) = relativeEntropy ρ σ` holds in `EReal` if and only if
-`ρ = σ`. -/
-theorem PosSemidef.re_trace_sub_trace_eq_relativeEntropy_iff {ρ σ : Matrix m m 𝕜}
-    (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef) :
-    ((RCLike.re (ρ.trace - σ.trace) : ℝ) : EReal) = relativeEntropy ρ σ ↔ ρ = σ := by
-  refine ⟨fun heq ↦ ?_, fun h ↦ by subst h; simp⟩
-  have hker : LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin := by
-    by_contra hnot; rw [relativeEntropy_of_not_ker_le hnot] at heq; exact EReal.coe_ne_top _ heq
-  rw [relativeEntropy_of_ker_le hker, EReal.coe_eq_coe_iff] at heq
-  have hD : ρ * (cfc Real.log ρ - cfc Real.log σ) =
-      cfc (fun x ↦ x * Real.log x) ρ * cfc (fun _ : ℝ ↦ (1 : ℝ)) σ -
-        cfc (fun x : ℝ ↦ x) ρ * cfc Real.log σ := by
-    rw [mul_sub, hρ.1.mul_cfc, cfc_const_one ℝ σ hσ.1.isSelfAdjoint, mul_one,
-      cfc_id' ℝ ρ hρ.1.isSelfAdjoint]
-  have hρtr : RCLike.re ρ.trace = ∑ i, ∑ j, hρ.1.eigenvalues i *
-      ‖⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜‖ ^ 2 := by
-    simpa only [cfc_const_one ℝ σ hσ.1.isSelfAdjoint, mul_one,
-      cfc_id' ℝ ρ hρ.1.isSelfAdjoint] using
-      IsHermitian.re_trace_cfc_mul_cfc hρ.1 hσ.1 (fun x ↦ x) (fun _ ↦ 1)
-  have hσtr : RCLike.re σ.trace = ∑ i, ∑ j, hσ.1.eigenvalues j *
-      ‖⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜‖ ^ 2 := by
-    simpa only [cfc_const_one ℝ ρ hρ.1.isSelfAdjoint, one_mul,
-      cfc_id' ℝ σ hσ.1.isSelfAdjoint] using
-      IsHermitian.re_trace_cfc_mul_cfc hρ.1 hσ.1 (fun _ ↦ 1) (fun x ↦ x)
-  rw [hD, trace_sub, map_sub, map_sub, IsHermitian.re_trace_cfc_mul_cfc hρ.1 hσ.1,
-    IsHermitian.re_trace_cfc_mul_cfc hρ.1 hσ.1, hρtr, hσtr] at heq
-  have hsum_zero : ∑ i, ∑ j,
-      ((hρ.1.eigenvalues i * Real.log (hρ.1.eigenvalues i) -
-          hρ.1.eigenvalues i * Real.log (hσ.1.eigenvalues j) -
-          (hρ.1.eigenvalues i - hσ.1.eigenvalues j)) *
-        ‖⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜‖ ^ 2) = 0 := by
-    have hsub := sub_eq_zero.mpr heq.symm
-    simp_rw [← Finset.sum_sub_distrib] at hsub
-    exact (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring).trans hsub
-  have hterm_nonneg (i j : m) : 0 ≤
-      (hρ.1.eigenvalues i * Real.log (hρ.1.eigenvalues i) -
-          hρ.1.eigenvalues i * Real.log (hσ.1.eigenvalues j) -
-          (hρ.1.eigenvalues i - hσ.1.eigenvalues j)) *
-        ‖⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜‖ ^ 2 := by
-    by_cases hij : ⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜 = 0
-    · simp [hij]
-    · exact mul_nonneg (sub_nonneg.mpr <| Real.sub_le_mul_log_sub_mul_log (hρ.eigenvalues_nonneg i)
-        (hσ.eigenvalues_nonneg j) (hρ.1.eigenvalues_eq_zero_of_inner_ne_zero hσ.1 hker hij))
-        (sq_nonneg _)
-  have hterm_zero (i j : m) :
-      (hρ.1.eigenvalues i * Real.log (hρ.1.eigenvalues i) -
-          hρ.1.eigenvalues i * Real.log (hσ.1.eigenvalues j) -
-          (hρ.1.eigenvalues i - hσ.1.eigenvalues j)) *
-        ‖⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜‖ ^ 2 = 0 := by
-    have hrow := (Finset.sum_eq_zero_iff_of_nonneg fun i' _ ↦
-      Finset.sum_nonneg fun j' _ ↦ hterm_nonneg i' j').mp hsum_zero i (Finset.mem_univ i)
-    exact (Finset.sum_eq_zero_iff_of_nonneg fun j' _ ↦ hterm_nonneg i j').mp hrow j
-      (Finset.mem_univ j)
-  have heig_overlap (i j : m) :
-      (hρ.1.eigenvalues i : 𝕜) * ⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜 =
-        (hσ.1.eigenvalues j : 𝕜) * ⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜 := by
-    by_cases hij : ⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜 = 0
-    · simp [hij]
-    · have hw_ne : ‖⟪hρ.1.eigenvectorBasis i, hσ.1.eigenvectorBasis j⟫_𝕜‖ ^ 2 ≠ 0 :=
-        pow_ne_zero 2 (norm_ne_zero_iff.mpr hij)
-      have hgap_zero := (mul_eq_zero.mp (hterm_zero i j)).resolve_right hw_ne
-      rcases (hσ.eigenvalues_nonneg j).eq_or_lt with hbj0 | hbj_pos
-      · rw [hρ.1.eigenvalues_eq_zero_of_inner_ne_zero hσ.1 hker hij hbj0.symm, ← hbj0]
-      · have hhell := TauCeti.sq_sqrt_sub_sqrt_le_mul_log_sub_mul_log_sub hbj_pos
-          (hρ.eigenvalues_nonneg i)
-        have hgap_eq : hρ.1.eigenvalues i * Real.log (hρ.1.eigenvalues i) -
-            hσ.1.eigenvalues j * Real.log (hσ.1.eigenvalues j) -
-            (hρ.1.eigenvalues i - hσ.1.eigenvalues j) * (Real.log (hσ.1.eigenvalues j) + 1) = 0 :=
-          by linarith
-        have hsqrt_eq : Real.sqrt (hρ.1.eigenvalues i) = Real.sqrt (hσ.1.eigenvalues j) :=
-          sub_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm (hhell.trans_eq hgap_eq) (sq_nonneg _)))
-        have hab_eq : hρ.1.eigenvalues i = hσ.1.eigenvalues j := by
-          rw [← Real.sq_sqrt (hρ.eigenvalues_nonneg i), hsqrt_eq,
-            Real.sq_sqrt (hσ.eigenvalues_nonneg j)]
-        rw [hab_eq]
-  have hlin : ρ.toEuclideanLin = σ.toEuclideanLin :=
-    hσ.1.eigenvectorBasis.toBasis.ext fun j ↦
-      hρ.1.eigenvectorBasis.repr.injective <| PiLp.ext fun i ↦ by
-        rw [OrthonormalBasis.repr_apply_apply, OrthonormalBasis.repr_apply_apply,
-          OrthonormalBasis.coe_toBasis,
-          ← (isSymmetric_toEuclideanLin_iff.mpr hρ.1) (hρ.1.eigenvectorBasis i)
-            (hσ.1.eigenvectorBasis j),
-          hρ.1.toEuclideanLin_eigenvectorBasis, hσ.1.toEuclideanLin_eigenvectorBasis,
-          inner_smul_left, inner_smul_right, RCLike.conj_ofReal, heig_overlap i j]
-  ext i j
-  simpa [toLpLin_apply, mulVec_single] using
-    congrArg (fun L ↦ (L (PiLp.single 2 j (1 : 𝕜))).ofLp i) hlin
-
-/-- For positive semidefinite matrices `ρ` and `σ` of equal trace, `D(ρ ‖ σ) = 0 ↔ ρ = σ`. -/
-theorem PosSemidef.relativeEntropy_eq_zero_iff {ρ σ : Matrix m m 𝕜} (hρ : ρ.PosSemidef)
-    (hσ : σ.PosSemidef) (htr : ρ.trace = σ.trace) :
-    relativeEntropy ρ σ = 0 ↔ ρ = σ := by
-  have hlhs : ((RCLike.re (ρ.trace - σ.trace) : ℝ) : EReal) = 0 := by simp [htr]
-  rw [← hlhs, eq_comm]; exact hρ.re_trace_sub_trace_eq_relativeEntropy_iff hσ
 
 /-- The Umegaki relative entropy between any two density matrices is nonnegative. -/
 theorem IsDensityMatrix.relativeEntropy_nonneg {ρ σ : Matrix m m 𝕜} (hρ : ρ.IsDensityMatrix)
@@ -831,10 +714,10 @@ theorem IsHermitian.eq_entropyLegendre_iff {Y Γ : Matrix m m 𝕜} (hY : Y.IsHe
   have hY1 : (Y - 1).IsHermitian := hY.sub isHermitian_one
   have hker : LinearMap.ker σ.mulVecLin ≤ LinearMap.ker Γ.mulVecLin := by
     rw [LinearMap.ker_eq_bot.mpr hY1.posDef_exp.mulVec_injective]; exact bot_le
-  rw [← hΓ.re_trace_sub_trace_eq_relativeEntropy_iff hY1.posDef_exp.posSemidef,
+  rw [← hΓ.relativeEntropy_eq_re_trace_sub_trace_iff hY1.posDef_exp.posSemidef,
     hΓ.isHermitian.relativeEntropy_eq_neg_vonNeumannEntropy_sub hker, hY1.cfc_log_exp,
-    EReal.coe_eq_coe_iff, mul_sub, mul_one, trace_sub, trace_mul_comm Γ Y, map_sub, map_sub,
-    entropyLegendre_def]
+    ← EReal.coe_sub, EReal.coe_eq_coe_iff, mul_sub, mul_one, trace_sub, trace_mul_comm Γ Y,
+    map_sub, entropyLegendre_def]
   constructor <;> intro h <;> linarith
 
 /-- Temperature-rescaled unnormalized Legendre bound (`ε > 0`): for Hermitian `Y` and positive

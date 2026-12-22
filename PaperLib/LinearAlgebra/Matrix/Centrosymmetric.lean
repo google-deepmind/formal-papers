@@ -6,10 +6,11 @@ module
 
 public import PaperLib.LinearAlgebra.Matrix.ShiftMatrix.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+public import Mathlib.LinearAlgebra.UnitaryGroup
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # Centrosymmetric Matrices, Even/Odd Block Characterizations, and Aitken Determinant Factorization
@@ -42,10 +43,6 @@ on `Fin n`, building on `PaperLib.Matrix.reversal` from
    `Matrix.det_evenBlockMatrix_of_isCentrosymmetric` and
    `Matrix.det_oddBlockMatrix_of_isCentrosymmetric` over arbitrary commutative rings `[CommRing R]`
    (without assuming `IsUnit (2 : R)` or field structure).
-4. **Concrete non-vacuity and sharpness witnesses**:
-   explicit nontrivial `2 × 2` and `3 × 3` centrosymmetric matrices over `ℤ` verifying
-   centrosymmetry and Aitken's determinant factorization, together with a non-centrosymmetric
-   `2 × 2` sharpness witness over `ℤ`.
 
 ## Main declarations
 
@@ -64,13 +61,14 @@ on `Fin n`, building on `PaperLib.Matrix.reversal` from
 * `Matrix.det_evenBlockMatrix_of_isCentrosymmetric`,
   `Matrix.det_oddBlockMatrix_of_isCentrosymmetric`:
   characteristic-free Aitken determinant factorizations over any commutative ring.
-* `Matrix.isCentrosymmetric_fin_two_int_witness`,
-  `Matrix.isCentrosymmetric_fin_three_int_witness`,
-  `Matrix.not_isCentrosymmetric_fin_two_int_witness`:
-  concrete non-vacuity and sharpness witnesses over `ℤ`.
+
+## References
+
+* Benjamín A. Itzá-Ortiz, Rubén A. Martínez-Avendaño, *Matrices similar to centrosymmetric
+  matrices*, arXiv:2210.04594 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -85,7 +83,7 @@ variable {n : ℕ} {α : Type*}
 
 /-- A square matrix `M : Matrix (Fin n) (Fin n) α` is centrosymmetric if it is invariant under
 simultaneous reversal of rows and columns: `M i j = M i.rev j.rev` for all `i, j : Fin n`. -/
-def IsCentrosymmetric (M : Matrix (Fin n) (Fin n) α) : Prop :=
+@[expose] def IsCentrosymmetric (M : Matrix (Fin n) (Fin n) α) : Prop :=
   ∀ i j : Fin n, M i j = M i.rev j.rev
 
 /-- Definitional expansion of `Matrix.IsCentrosymmetric`. -/
@@ -243,7 +241,7 @@ section EvenBlocks
 
 /-- Canonical equivalence `Fin m ⊕ Fin m ≃ Fin (2 * m)` placing the first `m` indices in the
 left summand and the last `m` indices in the right summand. -/
-def evenBlockEquiv (m : ℕ) : Fin m ⊕ Fin m ≃ Fin (2 * m) :=
+@[expose] def evenBlockEquiv (m : ℕ) : Fin m ⊕ Fin m ≃ Fin (2 * m) :=
   finSumFinEquiv.trans (finCongr (by omega))
 
 /-- Definitional expansion of `Matrix.evenBlockEquiv`. -/
@@ -282,7 +280,7 @@ theorem rev_evenBlockEquiv_inr (m : ℕ) (i : Fin m) :
   omega
 
 /-- Assemble four `m × m` blocks `(A, B; C, D)` into a `2m × 2m` matrix via `evenBlockEquiv`. -/
-def evenBlockMatrix {m : ℕ} {α : Type*} (A B C D : Matrix (Fin m) (Fin m) α) :
+@[expose] def evenBlockMatrix {m : ℕ} {α : Type*} (A B C D : Matrix (Fin m) (Fin m) α) :
     Matrix (Fin (2 * m)) (Fin (2 * m)) α :=
   (Matrix.fromBlocks A B C D).reindex (evenBlockEquiv m) (evenBlockEquiv m)
 
@@ -365,7 +363,7 @@ theorem evenBlockMatrix_diag_mem_unitaryGroup_iff {m : ℕ} {R : Type*} [CommRin
     (A D : Matrix (Fin m) (Fin m) R) :
     evenBlockMatrix A 0 0 D ∈ Matrix.unitaryGroup (Fin (2 * m)) R ↔
       A ∈ Matrix.unitaryGroup (Fin m) R ∧ D ∈ Matrix.unitaryGroup (Fin m) R :=
-  reindex_fromBlocks_zero_zero_mem_unitaryGroup_iff (evenBlockEquiv m)
+  reindex_fromBlocks_zero_zero_mem_unitary_iff (evenBlockEquiv m)
 
 /-- Block-diagonal `evenBlockMatrix A 0 0 D` is a unit over a commutative ring iff `A` and `D`
 are units. -/
@@ -465,7 +463,7 @@ section OddBlocks
 
 /-- Canonical equivalence `(Fin m ⊕ Fin 1) ⊕ Fin m ≃ Fin (2 * m + 1)` placing the top `m`
 indices at `0..m-1`, the middle index at `m`, and the bottom `m` indices at `m+1..2m`. -/
-def oddBlockEquiv (m : ℕ) : (Fin m ⊕ Fin 1) ⊕ Fin m ≃ Fin (2 * m + 1) :=
+@[expose] def oddBlockEquiv (m : ℕ) : (Fin m ⊕ Fin 1) ⊕ Fin m ≃ Fin (2 * m + 1) :=
   ((finSumFinEquiv.sumCongr (Equiv.refl (Fin m))).trans finSumFinEquiv).trans (finCongr (by omega))
 
 /-- Definitional expansion of `Matrix.oddBlockEquiv`. -/
@@ -525,7 +523,7 @@ theorem rev_oddBlockEquiv_inr (m : ℕ) (i : Fin m) :
 
 /-- Assemble a `(2m + 1) × (2m + 1)` matrix from `m × m` blocks `(A, B, C, D)`,
 `m × 1` columns `(x, w)`, `1 × m` rows `(y, z)`, and center scalar `μ`. -/
-def oddBlockMatrix {m : ℕ} {α : Type*} (A B C D : Matrix (Fin m) (Fin m) α)
+@[expose] def oddBlockMatrix {m : ℕ} {α : Type*} (A B C D : Matrix (Fin m) (Fin m) α)
     (x w : Matrix (Fin m) (Fin 1) α) (y z : Matrix (Fin 1) (Fin m) α) (μ : α) :
     Matrix (Fin (2 * m + 1)) (Fin (2 * m + 1)) α :=
   (Matrix.fromBlocks (Matrix.fromBlocks A x y (Matrix.of fun _ _ ↦ μ)) (Matrix.fromRows B z)
@@ -702,7 +700,7 @@ theorem oddBlockMatrix_toBlocks {m : ℕ} {α : Type*}
   simp only [Equiv.apply_symm_apply]
 
 /-- Block-diagonal matrix `diag(I_m, 1, P)` of size `2m + 1` in `oddBlockMatrix` coordinates. -/
-def oddBlockDiag {m : ℕ} {R : Type*} [Zero R] [One R] (P : Matrix (Fin m) (Fin m) R) :
+@[expose] def oddBlockDiag {m : ℕ} {R : Type*} [Zero R] [One R] (P : Matrix (Fin m) (Fin m) R) :
     Matrix (Fin (2 * m + 1)) (Fin (2 * m + 1)) R :=
   oddBlockMatrix 1 0 0 P 0 0 0 0 1
 
@@ -774,7 +772,7 @@ theorem oddBlockDiag_mem_unitaryGroup_iff {m : ℕ} {R : Type*} [CommRing R] [St
       P ∈ Matrix.unitaryGroup (Fin m) R := by
   rw [oddBlockDiag_def, oddBlockMatrix_def, oddBlockMatrix_topLeft_one,
     oddBlockMatrix_fromRows_zero, oddBlockMatrix_fromCols_zero,
-    reindex_fromBlocks_zero_zero_mem_unitaryGroup_iff, and_iff_right (one_mem _)]
+    reindex_fromBlocks_zero_zero_mem_unitary_iff, and_iff_right (one_mem _)]
 
 /-- `Matrix.oddBlockDiag P` is a unit over a commutative ring iff `P` is a unit. -/
 theorem isUnit_oddBlockDiag {m : ℕ} {R : Type*} [CommRing R] (P : Matrix (Fin m) (Fin m) R) :
@@ -1045,7 +1043,7 @@ section Witnesses
 
 /-- Concrete `2 × 2` nontrivial centrosymmetric matrix witness over `ℤ` verifying
 `Matrix.IsCentrosymmetric` and Aitken's even-dimension determinant factorization. -/
-theorem isCentrosymmetric_fin_two_int_witness :
+private theorem isCentrosymmetric_fin_two_int_witness :
     let A : Matrix (Fin 1) (Fin 1) ℤ := Matrix.of fun _ _ ↦ 3
     let B : Matrix (Fin 1) (Fin 1) ℤ := Matrix.of fun _ _ ↦ 5
     let M : Matrix (Fin 2) (Fin 2) ℤ := evenBlockMatrix A B B A
@@ -1074,7 +1072,7 @@ theorem isCentrosymmetric_fin_two_int_witness :
 
 /-- Concrete `3 × 3` nontrivial centrosymmetric matrix witness over `ℤ` verifying
 `Matrix.IsCentrosymmetric` and Aitken's odd-dimension determinant factorization. -/
-theorem isCentrosymmetric_fin_three_int_witness :
+private theorem isCentrosymmetric_fin_three_int_witness :
     let A : Matrix (Fin 1) (Fin 1) ℤ := Matrix.of fun _ _ ↦ 2
     let B : Matrix (Fin 1) (Fin 1) ℤ := Matrix.of fun _ _ ↦ 1
     let x : Matrix (Fin 1) (Fin 1) ℤ := Matrix.of fun _ _ ↦ 3
@@ -1123,7 +1121,7 @@ theorem isCentrosymmetric_fin_three_int_witness :
 
 /-- Explicit `2 × 2` non-centrosymmetric matrix over `ℤ` separating centrosymmetry from arbitrary
 square matrices. -/
-theorem not_isCentrosymmetric_fin_two_int_witness :
+private theorem not_isCentrosymmetric_fin_two_int_witness :
     ¬ (Matrix.of ![![(1 : ℤ), 2], ![3, 4]]).IsCentrosymmetric := by
   intro h
   have h00 := h.apply 0 0

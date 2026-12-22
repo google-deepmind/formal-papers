@@ -56,6 +56,8 @@ conjugation identity, and the formal Lie series theorem.
   Cambridge University Press (1994), DOI `10.1017/cbo9780511665639`.
 - N. T. Zung, *Convergence versus integrability in Poincaré–Dulac normal form*,
   Math. Res. Lett. (2002), DOI `10.4310/mrl.2002.v9.n2.a8`.
+* Tatjana Petek, Valery G. Romanovski, *Computation of Normal Forms for Systems with Many
+  Parameters*, arXiv:2305.01739 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

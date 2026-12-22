@@ -71,6 +71,11 @@ boundaryless one-dimensional manifolds modelled on a one-dimensional real normed
   `PaperLib.ModelWithCorners.notMem_boundary_iff_exists_isOpenEmbedding_real`,
   `PaperLib.ModelWithCorners.boundary_eq_empty_iff_open_arc_covered`: equivalence between empty
   boundary and covering by open embeddings `ℝ → M`.
+
+## References
+
+* Igor Vlasenko, Sergiy Maksymenko, *One-dimensional non-Hausdorff manifolds and CW complexes*,
+  arXiv:2604.21868 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,22 +88,22 @@ open scoped Manifold
 
 private noncomputable def homeomorphIcoUnit {ε : ℝ} (hε : 0 < ε) :
     Ico (0 : ℝ) ε ≃ₜ Ico (0 : ℝ) 1 where
-  toFun t := ⟨t.1 / ε, div_nonneg t.2.1 hε.le, (div_lt_one hε).2 t.2.2⟩
-  invFun s := ⟨s.1 * ε, mul_nonneg s.2.1 hε.le, (mul_lt_iff_lt_one_left hε).2 s.2.2⟩
-  left_inv t := Subtype.ext (div_mul_cancel₀ t.1 hε.ne')
-  right_inv s := Subtype.ext (mul_div_cancel_right₀ s.1 hε.ne')
-  continuous_toFun := (continuous_subtype_val.div_const ε).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.mul_const ε).subtype_mk _
+  toFun t := ⟨t.val / ε, div_nonneg t.property.1 hε.le, (div_lt_one hε).2 t.property.2⟩
+  invFun s := ⟨s.val * ε, mul_nonneg s.property.1 hε.le, (mul_lt_iff_lt_one_left hε).2 s.property.2⟩
+  left_inv t := Subtype.ext (div_mul_cancel₀ t.val hε.ne')
+  right_inv s := Subtype.ext (mul_div_cancel_right₀ s.val hε.ne')
+  continuous_toFun := (continuous_subtypeVal.div_const ε).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.mul_const ε).subtype_mk _
 
 private noncomputable def realHomeomorphIooZeroOne : ℝ ≃ₜ Ioo (0 : ℝ) 1 :=
   (orderIsoIooNegOneOne ℝ).toHomeomorph.trans
-    { toFun := fun t ↦ ⟨(t.1 + 1) / 2, by linarith [t.2.1], by linarith [t.2.2]⟩
-      invFun := fun s ↦ ⟨2 * s.1 - 1, by linarith [s.2.1], by linarith [s.2.2]⟩
+    { toFun := fun t ↦ ⟨(t.val + 1) / 2, by linarith [t.property.1], by linarith [t.property.2]⟩
+      invFun := fun s ↦ ⟨2 * s.val - 1, by linarith [s.property.1], by linarith [s.property.2]⟩
       left_inv := fun t ↦ Subtype.ext (by ring)
       right_inv := fun s ↦ Subtype.ext (by ring)
-      continuous_toFun := ((continuous_subtype_val.add continuous_const).div_const 2).subtype_mk _
+      continuous_toFun := ((continuous_subtypeVal.add continuous_const).div_const 2).subtype_mk _
       continuous_invFun :=
-        ((continuous_const.mul continuous_subtype_val).sub continuous_const).subtype_mk _ }
+        ((continuous_const.mul continuous_subtypeVal).sub continuous_const).subtype_mk _ }
 
 private noncomputable def realHomeomorphEuclideanSpace : ℝ ≃ₜ EuclideanSpace ℝ (Fin 1) where
   toFun t := toLp 2 fun _ ↦ t
@@ -112,32 +117,33 @@ private noncomputable def realHomeomorphEuclideanSpace : ℝ ≃ₜ EuclideanSpa
 
 private lemma isOpenEmbedding_Ioo_Ico :
     IsOpenEmbedding
-      (fun t : Ioo (0 : ℝ) 1 ↦ (⟨t.1, Ioo_subset_Ico_self t.2⟩ : Ico (0 : ℝ) 1)) := by
-  let ι : Ioo (0 : ℝ) 1 → Ico (0 : ℝ) 1 := fun t ↦ ⟨t.1, Ioo_subset_Ico_self t.2⟩
-  have hcont : Continuous ι := continuous_subtype_val.subtype_mk _
+      (fun t : Ioo (0 : ℝ) 1 ↦ (⟨t.val, Ioo_subset_Ico_self t.property⟩ : Ico (0 : ℝ) 1)) := by
+  let ι : Ioo (0 : ℝ) 1 → Ico (0 : ℝ) 1 := fun t ↦ ⟨t.val, Ioo_subset_Ico_self t.property⟩
+  have hcont : Continuous ι := continuous_subtypeVal.subtype_mk _
   have hind : IsInducing ι :=
-    IsInducing.of_comp hcont continuous_subtype_val IsInducing.subtypeVal
+    IsInducing.of_comp hcont continuous_subtypeVal IsInducing.subtypeVal
   have hemb : IsEmbedding ι :=
     ⟨hind, fun _ _ h ↦ Subtype.ext (congrArg (fun u : Ico (0 : ℝ) 1 ↦ (u : ℝ)) h)⟩
   refine ⟨hemb, ?_⟩
   have hrange : Set.range ι = {t : Ico (0 : ℝ) 1 | 0 < (t : ℝ)} := by
     ext t
-    refine ⟨?_, fun ht ↦ ⟨⟨t.1, ht, t.2.2⟩, Subtype.ext rfl⟩⟩
+    refine ⟨?_, fun ht ↦ ⟨⟨t.val, ht, t.property.2⟩, Subtype.ext rfl⟩⟩
     rintro ⟨s, rfl⟩
-    exact s.2.1
+    exact s.property.1
   rw [hrange]
-  exact isOpen_Ioi.preimage continuous_subtype_val
+  exact isOpen_Ioi.preimage continuous_subtypeVal
 
 private lemma range_Ioo_comp_homeomorph_Ico {M : Type*} [TopologicalSpace M] {V : Set M} {x : M}
     (e : Ico (0 : ℝ) 1 ≃ₜ V) (he0 : (e ⟨0, left_mem_Ico.2 zero_lt_one⟩ : M) = x) :
-    Set.range (fun t : Ioo (0 : ℝ) 1 ↦ (e ⟨t.1, Ioo_subset_Ico_self t.2⟩ : M)) = V \ {x} := by
+    Set.range (fun t : Ioo (0 : ℝ) 1 ↦ (e ⟨t.val, Ioo_subset_Ico_self t.property⟩ : M)) =
+      V \ {x} := by
   ext y
   constructor
   · rintro ⟨t, rfl⟩
-    refine ⟨(e _).2, fun hy ↦ ?_⟩
-    have heq : e ⟨t.1, Ioo_subset_Ico_self t.2⟩ = e ⟨0, left_mem_Ico.2 zero_lt_one⟩ :=
+    refine ⟨(e _).property, fun hy ↦ ?_⟩
+    have heq : e ⟨t.val, Ioo_subset_Ico_self t.property⟩ = e ⟨0, left_mem_Ico.2 zero_lt_one⟩ :=
       Subtype.ext (hy.trans he0.symm)
-    exact t.2.1.ne' (congrArg Subtype.val (e.injective heq))
+    exact t.property.1.ne' (congrArg Subtype.val (e.injective heq))
   · rintro ⟨hyV, hyx⟩
     let s := e.symm ⟨y, hyV⟩
     have hs0 : (s : ℝ) ≠ 0 := fun h0 ↦ by
@@ -145,7 +151,7 @@ private lemma range_Ioo_comp_homeomorph_Ico {M : Type*} [TopologicalSpace M] {V 
       have hy' : (⟨y, hyV⟩ : V) = e ⟨0, left_mem_Ico.2 zero_lt_one⟩ :=
         (e.apply_symm_apply ⟨y, hyV⟩).symm.trans (congrArg e hs')
       exact hyx (congrArg Subtype.val hy' |>.trans he0)
-    refine ⟨⟨s.1, lt_of_le_of_ne s.2.1 (Ne.symm hs0), s.2.2⟩, ?_⟩
+    refine ⟨⟨s.val, lt_of_le_of_ne s.property.1 (Ne.symm hs0), s.property.2⟩, ?_⟩
     exact congrArg Subtype.val (e.apply_symm_apply ⟨y, hyV⟩)
 
 private lemma isOpenEmbedding_real_chart_of_openEmbedding {H M : Type*} [TopologicalSpace H]
@@ -172,7 +178,8 @@ private lemma isOpenEmbedding_real_chart_of_openEmbedding {H M : Type*} [Topolog
           (orderIsoIooNegOneOne ℝ).toHomeomorph.isOpenEmbedding))
   have hσ_ball : ∀ s : ℝ, σ s ∈ Metric.ball t₀ r := fun s ↦ by
     rw [Metric.mem_ball, Real.dist_eq, add_sub_cancel_left, abs_mul, abs_of_pos hr]
-    have habs : |(orderIsoIooNegOneOne ℝ s : ℝ)| < 1 := abs_lt.mpr (orderIsoIooNegOneOne ℝ s).2
+    have habs : |(orderIsoIooNegOneOne ℝ s : ℝ)| < 1 :=
+      abs_lt.mpr (orderIsoIooNegOneOne ℝ s).property
     nlinarith
   have hg_sub : Set.range (φ ∘ σ) ⊆ c.symm.source := by
     rintro _ ⟨s, rfl⟩
@@ -206,16 +213,16 @@ theorem isConnected_of_homeomorph_Ico {V : Set M} (e : Ico (0 : ℝ) 1 ≃ₜ V)
   have hrange : Set.range (Subtype.val ∘ e) = V := by
     rw [Set.range_comp, e.surjective.range_eq, Set.image_univ, Subtype.range_coe]
   rw [← hrange]
-  exact isConnected_range (continuous_subtype_val.comp e.continuous)
+  exact isConnected_range (continuous_subtypeVal.comp e.continuous)
 
 /-- Puncturing a homeomorphic copy `V` of `[0, 1)` at the image `x` of `0` leaves a connected
 (in particular nonempty) set `V \ {x}`. -/
 theorem isConnected_sdiff_singleton_of_homeomorph_Ico {V : Set M} {x : M}
     (e : Ico (0 : ℝ) 1 ≃ₜ V) (he0 : (e ⟨0, left_mem_Ico.2 zero_lt_one⟩ : M) = x) :
     IsConnected (V \ {x}) := by
-  let f : Ioo (0 : ℝ) 1 → M := fun t ↦ (e ⟨t.1, Ioo_subset_Ico_self t.2⟩ : M)
+  let f : Ioo (0 : ℝ) 1 → M := fun t ↦ (e ⟨t.val, Ioo_subset_Ico_self t.property⟩ : M)
   have hf_cont : Continuous f :=
-    continuous_subtype_val.comp (e.continuous.comp (continuous_subtype_val.subtype_mk _))
+    continuous_subtypeVal.comp (e.continuous.comp (continuous_subtypeVal.subtype_mk _))
   have hc : ConnectedSpace (Ioo (0 : ℝ) 1) :=
     isConnected_iff_connectedSpace.mp (isConnected_Ioo zero_lt_one)
   rw [← range_Ioo_comp_homeomorph_Ico e he0]
@@ -226,7 +233,7 @@ subset `V \ {x}` of `M` (without requiring `T1Space M`). -/
 theorem isOpen_sdiff_singleton_of_homeomorph_Ico {V : Set M} {x : M} (hV : IsOpen V)
     (e : Ico (0 : ℝ) 1 ≃ₜ V) (he0 : (e ⟨0, left_mem_Ico.2 zero_lt_one⟩ : M) = x) :
     IsOpen (V \ {x}) := by
-  let f : Ioo (0 : ℝ) 1 → M := fun t ↦ (e ⟨t.1, Ioo_subset_Ico_self t.2⟩ : M)
+  let f : Ioo (0 : ℝ) 1 → M := fun t ↦ (e ⟨t.val, Ioo_subset_Ico_self t.property⟩ : M)
   have hf_emb : IsOpenEmbedding f :=
     hV.isOpenEmbedding_subtypeVal.comp (e.isOpenEmbedding.comp isOpenEmbedding_Ioo_Ico)
   rw [← range_Ioo_comp_homeomorph_Ico e he0]
@@ -237,7 +244,7 @@ an open embedding `ℝ → M`. -/
 theorem exists_isOpenEmbedding_real_of_homeomorph_Ico {V : Set M} {x : M} (hV : IsOpen V)
     (e : Ico (0 : ℝ) 1 ≃ₜ V) (he0 : (e ⟨0, left_mem_Ico.2 zero_lt_one⟩ : M) = x) :
     ∃ g : ℝ → M, IsOpenEmbedding g ∧ Set.range g = V \ {x} := by
-  let f : Ioo (0 : ℝ) 1 → M := fun t ↦ (e ⟨t.1, Ioo_subset_Ico_self t.2⟩ : M)
+  let f : Ioo (0 : ℝ) 1 → M := fun t ↦ (e ⟨t.val, Ioo_subset_Ico_self t.property⟩ : M)
   have hf_emb : IsOpenEmbedding f :=
     hV.isOpenEmbedding_subtypeVal.comp (e.isOpenEmbedding.comp isOpenEmbedding_Ioo_Ico)
   refine ⟨f ∘ realHomeomorphIooZeroOne, hf_emb.comp realHomeomorphIooZeroOne.isOpenEmbedding, ?_⟩
@@ -249,33 +256,34 @@ homeomorphic to the open unit interval `(0, 1)`. -/
 theorem nonempty_homeomorph_Ioo_sdiff_singleton_of_homeomorph_Ico {V : Set M} {x : M}
     (e : Ico (0 : ℝ) 1 ≃ₜ V) (he0 : (e ⟨0, left_mem_Ico.2 zero_lt_one⟩ : M) = x) :
     Nonempty (Ioo (0 : ℝ) 1 ≃ₜ ↥(V \ {x})) := by
-  have toFun_mem : ∀ t : Ioo (0 : ℝ) 1, (e ⟨t.1, Ioo_subset_Ico_self t.2⟩ : M) ∈ V \ {x} := by
+  have toFun_mem : ∀ t : Ioo (0 : ℝ) 1, (e ⟨t.val,
+    Ioo_subset_Ico_self t.property⟩ : M) ∈ V \ {x} := by
     intro t
     rw [← range_Ioo_comp_homeomorph_Ico e he0]
     exact ⟨t, rfl⟩
-  have invFun_mem : ∀ y : ↥(V \ {x}), (e.symm ⟨y.1, y.2.1⟩ : ℝ) ∈ Ioo (0 : ℝ) 1 := by
+  have invFun_mem : ∀ y : ↥(V \ {x}), (e.symm ⟨y.val, y.property.1⟩ : ℝ) ∈ Ioo (0 : ℝ) 1 := by
     intro y
-    let s := e.symm ⟨y.1, y.2.1⟩
+    let s := e.symm ⟨y.val, y.property.1⟩
     have hs0 : (s : ℝ) ≠ 0 := fun h0 ↦ by
       have hs' : s = ⟨0, left_mem_Ico.2 zero_lt_one⟩ := Subtype.ext h0
-      have hy' : (⟨y.1, y.2.1⟩ : V) = e ⟨0, left_mem_Ico.2 zero_lt_one⟩ :=
-        (e.apply_symm_apply ⟨y.1, y.2.1⟩).symm.trans (congrArg e hs')
-      exact y.2.2 (congrArg Subtype.val hy' |>.trans he0)
-    exact ⟨lt_of_le_of_ne s.2.1 (Ne.symm hs0), s.2.2⟩
+      have hy' : (⟨y.val, y.property.1⟩ : V) = e ⟨0, left_mem_Ico.2 zero_lt_one⟩ :=
+        (e.apply_symm_apply ⟨y.val, y.property.1⟩).symm.trans (congrArg e hs')
+      exact y.property.2 (congrArg Subtype.val hy' |>.trans he0)
+    exact ⟨lt_of_le_of_ne s.property.1 (Ne.symm hs0), s.property.2⟩
   refine ⟨{
-    toFun := fun t ↦ ⟨(e ⟨t.1, Ioo_subset_Ico_self t.2⟩ : M), toFun_mem t⟩
-    invFun := fun y ↦ ⟨(e.symm ⟨y.1, y.2.1⟩ : ℝ), invFun_mem y⟩
+    toFun := fun t ↦ ⟨(e ⟨t.val, Ioo_subset_Ico_self t.property⟩ : M), toFun_mem t⟩
+    invFun := fun y ↦ ⟨(e.symm ⟨y.val, y.property.1⟩ : ℝ), invFun_mem y⟩
     left_inv := fun t ↦ Subtype.ext <|
       congrArg (fun u : Ico (0 : ℝ) 1 ↦ (u : ℝ))
-        (e.symm_apply_apply ⟨t.1, Ioo_subset_Ico_self t.2⟩)
+        (e.symm_apply_apply ⟨t.val, Ioo_subset_Ico_self t.property⟩)
     right_inv := fun y ↦ Subtype.ext <|
-      congrArg (fun u : V ↦ (u : M)) (e.apply_symm_apply ⟨y.1, y.2.1⟩)
+      congrArg (fun u : V ↦ (u : M)) (e.apply_symm_apply ⟨y.val, y.property.1⟩)
     continuous_toFun :=
-      (continuous_subtype_val.comp
-        (e.continuous.comp (continuous_subtype_val.subtype_mk _))).subtype_mk _
+      (continuous_subtypeVal.comp
+        (e.continuous.comp (continuous_subtypeVal.subtype_mk _))).subtype_mk _
     continuous_invFun :=
-      (continuous_subtype_val.comp
-        (e.symm.continuous.comp (continuous_subtype_val.subtype_mk _))).subtype_mk _ }⟩
+      (continuous_subtypeVal.comp
+        (e.symm.continuous.comp (continuous_subtypeVal.subtype_mk _))).subtype_mk _ }⟩
 
 /-- Every point `x` of a manifold modelled on a one-dimensional real normed space `E` admits an
 open embedding `e : ℝ → M` whose image contains `x` and lies inside any prescribed neighborhood
@@ -379,13 +387,13 @@ theorem exists_isOpenEmbedding_real_of_notMem_boundary {x : M}
   have hφ_emb : IsOpenEmbedding φ :=
     (TauCeti.EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding 0).comp
       realHomeomorphEuclideanSpace.isOpenEmbedding
-  have hφ_range : Set.range φ = {y : EuclideanHalfSpace 1 | 0 < y.1 0} := by
+  have hφ_range : Set.range φ = {y : EuclideanHalfSpace 1 | 0 < y.val 0} := by
     rw [Set.range_comp, realHomeomorphEuclideanSpace.surjective.range_eq, Set.image_univ,
       TauCeti.EuclideanHalfSpace.range_interiorEmbedding 0]
   have hxs : x ∈ (chartAt (EuclideanHalfSpace 1) x).source :=
     mem_chart_source (EuclideanHalfSpace 1) x
-  have hcx_pos : 0 < (chartAt (EuclideanHalfSpace 1) x x).1 0 :=
-    lt_of_le_of_ne (chartAt (EuclideanHalfSpace 1) x x).2
+  have hcx_pos : 0 < (chartAt (EuclideanHalfSpace 1) x x).val 0 :=
+    lt_of_le_of_ne (chartAt (EuclideanHalfSpace 1) x x).property
       (Ne.symm ((TauCeti.ModelWithCorners.mem_boundary_euclideanHalfSpace_one_iff hxs).not.mp hx))
   obtain ⟨e, he, hxe, heU, he_src⟩ := isOpenEmbedding_real_chart_of_openEmbedding hφ_emb
     (by rw [hφ_range]; exact hcx_pos) hU
@@ -393,8 +401,8 @@ theorem exists_isOpenEmbedding_real_of_notMem_boundary {x : M}
   rintro _ ⟨t, rfl⟩ htB
   have ht_mem : chartAt (EuclideanHalfSpace 1) x (e t) ∈ Set.range φ := (he_src t).2
   rw [hφ_range] at ht_mem
-  have ht_pos : 0 < (chartAt (EuclideanHalfSpace 1) x (e t)).1 0 := ht_mem
-  have ht_zero : (chartAt (EuclideanHalfSpace 1) x (e t)).1 0 = 0 :=
+  have ht_pos : 0 < (chartAt (EuclideanHalfSpace 1) x (e t)).val 0 := ht_mem
+  have ht_zero : (chartAt (EuclideanHalfSpace 1) x (e t)).val 0 = 0 :=
     (TauCeti.ModelWithCorners.mem_boundary_euclideanHalfSpace_one_iff (he_src t).1).mp htB
   exact ht_pos.ne' ht_zero
 
@@ -452,7 +460,7 @@ theorem nonempty_compl_boundary_euclideanHalfSpace_one [Nonempty M] :
     ((𝓡∂ 1).boundary M)ᶜ.Nonempty := by
   obtain ⟨x⟩ := ‹Nonempty M›
   let c := chartAt (EuclideanHalfSpace 1) x
-  let r₀ : ℝ := (c x).1 0
+  let r₀ : ℝ := (c x).val 0
   have hpre : IsOpen (TauCeti.EuclideanHalfSpace.normalRay ⁻¹' c.target) :=
     c.open_target.preimage TauCeti.EuclideanHalfSpace.continuous_normalRay
   have hr₀ : r₀ ∈ TauCeti.EuclideanHalfSpace.normalRay ⁻¹' c.target := by
@@ -463,9 +471,9 @@ theorem nonempty_compl_boundary_euclideanHalfSpace_one [Nonempty M] :
     hball (by
       rw [Metric.mem_ball, Real.dist_eq, add_sub_cancel_left, abs_of_pos (half_pos hδ)]
       exact half_lt_self hδ)
-  have hpos : 0 < r₀ + δ / 2 := add_pos_of_nonneg_of_pos (c x).2 (half_pos hδ)
+  have hpos : 0 < r₀ + δ / 2 := add_pos_of_nonneg_of_pos (c x).property (half_pos hδ)
   refine ⟨c.symm (TauCeti.EuclideanHalfSpace.normalRay (r₀ + δ / 2)), fun hyB ↦ ?_⟩
-  have hzero : (c (c.symm (TauCeti.EuclideanHalfSpace.normalRay (r₀ + δ / 2)))).1 0 = 0 :=
+  have hzero : (c (c.symm (TauCeti.EuclideanHalfSpace.normalRay (r₀ + δ / 2)))).val 0 = 0 :=
     (TauCeti.ModelWithCorners.mem_boundary_euclideanHalfSpace_one_iff (c.map_target hmem)).mp hyB
   rw [c.right_inv hmem, TauCeti.EuclideanHalfSpace.normalRay_coe_apply,
     max_eq_left hpos.le] at hzero
@@ -524,7 +532,7 @@ theorem isOpenEmbedding_val_compl_boundary :
 theorem exists_isOpenEmbedding_real_compl_boundary (x : ↥((𝓡∂ 1).boundary M)ᶜ) :
     ∃ e : ℝ → ↥((𝓡∂ 1).boundary M)ᶜ, IsOpenEmbedding e ∧ x ∈ Set.range e := by
   obtain ⟨g, hg, ⟨t₀, ht₀⟩, -, hgB⟩ :=
-    exists_isOpenEmbedding_real_of_notMem_boundary x.2 Filter.univ_mem
+    exists_isOpenEmbedding_real_of_notMem_boundary x.property Filter.univ_mem
   let e : ℝ → ↥((𝓡∂ 1).boundary M)ᶜ :=
     Set.codRestrict g ((𝓡∂ 1).boundary M)ᶜ fun t ↦ hgB ⟨t, rfl⟩
   refine ⟨e, (isOpenEmbedding_val_compl_boundary.of_comp_iff e).mp hg, ⟨t₀, Subtype.ext ht₀⟩⟩

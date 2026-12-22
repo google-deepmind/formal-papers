@@ -53,6 +53,11 @@ Specifically, we prove:
   discrete index set `ι`.
 - `DiscreteConvolution.MonoidLpOneAlgebra.not_isArensRegular_multiplicative_nat`: `ℓ¹(ℕ, +)` is not
   Arens regular.
+
+## References
+
+* Yemon Choi, *Triviality of the generalized Lau product associated to a Banach algebra
+  homomorphism*, arXiv:1511.07868 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ public section
 noncomputable section
 
 open ContinuousLinearMap Filter NormedSpace Set Topology
-open scoped ContinuousNonUnitalAlg ENNReal ZeroAtInfty
+open scoped PaperLib.ContinuousNonUnitalAlg ENNReal ZeroAtInfty
 
 namespace BanachAlgebra
 
@@ -253,7 +258,8 @@ theorem isArensRegular_unitization_iff {𝕜 A : Type*} [NontriviallyNormedField
     IsArensRegular 𝕜 (WithLp 1 (Unitization 𝕜 A)) ↔ IsArensRegular 𝕜 A := by
   let inrL : A →L[𝕜] WithLp 1 (Unitization 𝕜 A) := WithLp.unitizationInrL 𝕜 A
   let sndL : WithLp 1 (Unitization 𝕜 A) →L[𝕜] A := WithLp.unitizationSndL 𝕜 A
-  let fstL : WithLp 1 (Unitization 𝕜 A) →L[𝕜] 𝕜 := WithLp.unitizationFstL 𝕜 A
+  let fstL : WithLp 1 (Unitization 𝕜 A) →L[𝕜] 𝕜 :=
+    (WithLp.unitizationFstA 𝕜 A).toContinuousLinearMap
   have hinr_mul : ∀ a b : A, inrL (a * b) = inrL a * inrL b := WithLp.unitizationInrL_mul 𝕜 A
   have hsnd_inr : ∀ H : StrongDual 𝕜 (StrongDual 𝕜 A),
       precomp 𝕜 (precomp 𝕜 sndL) (precomp 𝕜 (precomp 𝕜 inrL) H) = H := by
@@ -289,7 +295,8 @@ theorem isArensRegular_unitization_iff {𝕜 A : Type*} [NontriviallyNormedField
         ext u
         conv_lhs => rw [WithLp.unitization_eq_fst_smul_one_add_inr u]
         simp only [map_add, map_smul, add_apply, smul_apply, comp_apply,
-          fstL, inrL, sndL, WithLp.unitizationFstL_apply, WithLp.unitizationInrL_apply,
+          fstL, inrL, sndL, ContinuousAlgHom.coe_toContinuousLinearMap,
+          WithLp.unitizationFstA_apply, WithLp.unitizationInrL_apply,
           WithLp.unitizationSndL_apply, smul_eq_mul]
         rw [mul_comm]
       conv_lhs => rw [hf]

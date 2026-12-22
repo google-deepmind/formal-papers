@@ -13,6 +13,7 @@ import PaperLib.NumericalAnalysis.LinearAlgebra.WeightedMinNorm
 import PaperLib.Probability.Concentration.LeverageScoreSampling
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Moore–Penrose Leverage Scores and Sketched Frobenius Least Squares
@@ -58,6 +59,12 @@ subspace-embedding sketch distortion bounds over `𝕜 ∈ {ℝ, ℂ}` (`[RCLike
   `Matrix.sketchDistortion_eq_of_svd_factorization`.
 - `Matrix.mpLeverageScore_witness_rank_one`,
   `Matrix.leverageScore_leastSquares_witness_fin_three`.
+
+## References
+
+* Vivek Bharadwaj, Osman Asif Malik, Riley Murray, Laura Grigori, Aydin Buluc, et al., *Fast
+  Exact Leverage Score Sampling from Khatri-Rao Products with Applications to Tensor
+  Decomposition*, arXiv:2301.12584 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,27 +79,6 @@ namespace Matrix
 section LeverageScoreCore
 
 variable {𝕜 m n r : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-
-private lemma toEuclideanLin_mul_apply_loc {p q s : Type*} [Fintype q] [Fintype s]
-    [DecidableEq q] [DecidableEq s] (A : Matrix p q 𝕜) (B : Matrix q s 𝕜)
-    (x : EuclideanSpace 𝕜 s) :
-    (A * B).toEuclideanLin x = A.toEuclideanLin (B.toEuclideanLin x) :=
-  WithLp.ofLp_injective 2 (by simp [Matrix.mulVec_mulVec])
-
-private lemma norm_toEuclideanLin_of_conjTranspose_mul_self_loc {p q : Type*} [Fintype p]
-    [Fintype q] [DecidableEq q] {Q : Matrix p q 𝕜} (hQ : Qᴴ * Q = 1)
-    (x : EuclideanSpace 𝕜 q) :
-    ‖Q.toEuclideanLin x‖ = ‖x‖ := by
-  classical
-  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-  have h1 := Q.inner_toEuclideanLin_toEuclideanLin (1 : Matrix p p 𝕜) x
-  rw [Matrix.mul_one,
-    show (1 : Matrix p p 𝕜).toEuclideanLin (Q.toEuclideanLin x) = Q.toEuclideanLin x by
-      simp [toEuclideanLin],
-    inner_self_eq_norm_sq_to_K, hQ,
-    show (1 : Matrix q q 𝕜).toEuclideanLin x = x by simp [toEuclideanLin],
-    inner_self_eq_norm_sq_to_K] at h1
-  exact_mod_cast h1
 
 /-- Every matrix `A : Matrix m n 𝕜` (possibly rank-deficient) admits an orthonormal-column matrix
 `Q : Matrix m (Fin A.rank) 𝕜` satisfying `Qᴴ * Q = 1` and
@@ -131,7 +117,7 @@ theorem exists_orthonormal_range_eq [DecidableEq n] (A : Matrix m n 𝕜) :
   · refine le_antisymm ?_ ?_
     · rintro _ ⟨x, rfl⟩
       rw [hQ_apply x]
-      exact W.sum_mem fun j _ ↦ W.smul_mem _ (b j).2
+      exact W.sum_mem fun j _ ↦ W.smul_mem _ (b j).property
     · intro y hy
       let yW : W := ⟨y, hy⟩
       have hrepr : (∑ j : Fin A.rank, ⟪b j, yW⟫_𝕜 • (b j : EuclideanSpace 𝕜 m)) = y := by
@@ -150,25 +136,26 @@ theorem mul_pinv_eq_mul_conjTranspose_of_range_eq [DecidableEq n] [Fintype r] [D
   classical
   have hAA_fix : ∀ y ∈ LinearMap.range A.toEuclideanLin, (A * A.pinv).toEuclideanLin y = y := by
     rintro _ ⟨x, rfl⟩
-    rw [← toEuclideanLin_mul_apply_loc, mul_pinv_mul_self]
+    rw [toEuclideanLin, ← LinearMap.comp_apply, ← toLpLin_mul_same, mul_pinv_mul_self]
   have hQQ_fix : ∀ y ∈ LinearMap.range Q.toEuclideanLin, (Q * Qᴴ).toEuclideanLin y = y := by
     rintro _ ⟨z, rfl⟩
-    rw [← toEuclideanLin_mul_apply_loc, Matrix.mul_assoc, hQ, Matrix.mul_one]
+    rw [toEuclideanLin, ← LinearMap.comp_apply, ← toLpLin_mul_same, Matrix.mul_assoc, hQ,
+      Matrix.mul_one]
   have hAA_QQ : (A * A.pinv) * (Q * Qᴴ) = Q * Qᴴ := by
     refine toEuclideanLin.injective ?_
     ext x i
-    rw [toEuclideanLin_mul_apply_loc]
+    rw [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
     have hmem : (Q * Qᴴ).toEuclideanLin x ∈ LinearMap.range A.toEuclideanLin := by
       rw [← hrange]
-      exact ⟨Qᴴ.toEuclideanLin x, by rw [toEuclideanLin_mul_apply_loc]⟩
+      exact ⟨Qᴴ.toEuclideanLin x, by simp [toEuclideanLin, toLpLin_mul_same]⟩
     exact congrArg (fun v : EuclideanSpace 𝕜 m ↦ v.ofLp i) (hAA_fix _ hmem)
   have hQQ_AA : (Q * Qᴴ) * (A * A.pinv) = A * A.pinv := by
     refine toEuclideanLin.injective ?_
     ext x i
-    rw [toEuclideanLin_mul_apply_loc]
+    rw [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
     have hmem : (A * A.pinv).toEuclideanLin x ∈ LinearMap.range Q.toEuclideanLin := by
       rw [hrange]
-      exact ⟨A.pinv.toEuclideanLin x, by rw [toEuclideanLin_mul_apply_loc]⟩
+      exact ⟨A.pinv.toEuclideanLin x, by simp [toEuclideanLin, toLpLin_mul_same]⟩
     exact congrArg (fun v : EuclideanSpace 𝕜 m ↦ v.ofLp i) (hQQ_fix _ hmem)
   have hAA_herm : (A * A.pinv).IsHermitian := isHermitian_mul_pinv A
   have hQQ_herm : (Q * Qᴴ).IsHermitian := by
@@ -251,18 +238,12 @@ section LeverageScoreMeasure
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
 
-private lemma rank_pos_iff_ne_zero_loc {m' : Type*} (A : Matrix m' n 𝕜) :
-    0 < A.rank ↔ A ≠ 0 := by
-  classical
-  rw [Nat.pos_iff_ne_zero, ne_eq, A.rank_eq_finrank_range_toEuclideanLin, Submodule.finrank_eq_zero,
-    LinearMap.range_eq_bot, LinearEquiv.map_eq_zero_iff]
-
 /-- The **leverage-score row sampling PMF** `p_i = ℓ_i(A) / rank(A)` on row indices `m` for any
 nonzero matrix `A : Matrix m n 𝕜`. -/
 noncomputable def mpLeverageScorePMF {A : Matrix m n 𝕜} (hA : A ≠ 0) : PMF m :=
   PMF.ofFintype (fun i : m ↦ ENNReal.ofReal (A.mpLeverageScore i / (A.rank : ℝ))) (by
     have hrank_ne : (A.rank : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr ((rank_pos_iff_ne_zero_loc A).mpr hA).ne'
+      Nat.cast_ne_zero.mpr (A.rank_eq_zero_iff.not.mpr hA)
     rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦
       div_nonneg (A.mpLeverageScore_nonneg i) (Nat.cast_nonneg _)), ← Finset.sum_div,
       A.sum_mpLeverageScore_eq_rank, div_self hrank_ne, ENNReal.ofReal_one])
@@ -284,7 +265,7 @@ theorem eq_zero_row_of_mpLeverageScorePMF_eq_zero {A : Matrix m n 𝕜} (hA : A 
   classical
   obtain ⟨Q, hQ, hrange⟩ := exists_orthonormal_range_eq A
   have hrank_ne : (A.rank : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr ((rank_pos_iff_ne_zero_loc A).mpr hA).ne'
+    Nat.cast_ne_zero.mpr (A.rank_eq_zero_iff.not.mpr hA)
   rw [mpLeverageScorePMF_toReal, div_eq_zero_iff] at hi
   have hlev : Q.leverageScore i = 0 := by
     rw [leverageScore_def, ← A.mpLeverageScore_eq_leverageScore hQ hrange i]
@@ -354,15 +335,6 @@ open scoped Matrix.Norms.Frobenius
 
 variable {𝕜 m n k s r : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [Fintype k] [Fintype s]
 
-private lemma frobenius_norm_sq_eq_sum_norm_sq_loc {p q : Type*} [Fintype p] [Fintype q]
-    (M : Matrix p q 𝕜) :
-    ‖M‖ ^ 2 = ∑ i : p, ∑ j : q, ‖M i j‖ ^ 2 := by
-  rw [frobenius_norm_def, ← Real.sqrt_eq_rpow]
-  have hsum_nn : 0 ≤ ∑ i : p, ∑ j : q, ‖M i j‖ ^ (2 : ℝ) :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _
-  rw [Real.sq_sqrt hsum_nn]
-  simp_rw [Real.rpow_two]
-
 private lemma conjTranspose_mul_sub_pinv_eq_zero {k' : Type*} [DecidableEq n]
     [Fintype r] [DecidableEq r] {A : Matrix m n 𝕜} {Q : Matrix m r 𝕜} (hQ : Qᴴ * Q = 1)
     (hrange : LinearMap.range Q.toEuclideanLin = LinearMap.range A.toEuclideanLin)
@@ -382,7 +354,7 @@ private lemma frobenius_isSubspaceEmbedding_mul_sq [DecidableEq m] [Fintype r] [
     (hS : S.IsSubspaceEmbedding (LinearMap.range Q.toEuclideanLin) ε₀)
     (Z : Matrix r k 𝕜) :
     (1 - ε₀) * ‖Q * Z‖ ^ 2 ≤ ‖S * Q * Z‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_norm_sq_loc, frobenius_norm_sq_eq_sum_norm_sq_loc,
+  rw [frobenius_norm_sq_eq_sum_norm_sq, frobenius_norm_sq_eq_sum_norm_sq,
     Finset.sum_comm, Finset.sum_comm (f := fun t i ↦ ‖(S * Q * Z) t i‖ ^ 2), Finset.mul_sum]
   refine Finset.sum_le_sum fun j _ ↦ ?_
   let zj : EuclideanSpace 𝕜 r := WithLp.toLp 2 (fun a : r ↦ Z a j)
@@ -394,8 +366,8 @@ private lemma frobenius_isSubspaceEmbedding_mul_sq [DecidableEq m] [Fintype r] [
     rw [EuclideanSpace.norm_sq_eq]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     have hent : (S.toEuclideanLin (Q.toEuclideanLin zj)).ofLp t = (S * Q * Z) t j := by
-      rw [← toEuclideanLin_mul_apply_loc]
-      simp [zj, toEuclideanLin, toLpLin_apply, mulVec, dotProduct, Matrix.mul_apply]
+      rw [← LinearMap.comp_apply, ← toLpLin_mul_same 2]
+      simp [zj, toLpLin_apply, mulVec, dotProduct, Matrix.mul_apply]
     rw [hent]
   rw [hQz_sq, hSQz_sq]
   exact hS.le_norm_sq ⟨zj, rfl⟩
@@ -487,31 +459,6 @@ theorem frobenius_norm_sketched_leastSquares_le_of_embedding [DecidableEq m] [De
   rw [hpyth_full]
   linarith
 
-private lemma integrable_finset_sum_loc {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
-    (s : Finset ι) (f : ι → α → ℝ) (hf : ∀ i ∈ s, Integrable (f i) μ) :
-    Integrable (fun x ↦ ∑ i ∈ s, f i x) μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih =>
-    rw [show (fun x ↦ ∑ i ∈ insert a t, f i x) = fun x ↦ f a x + ∑ i ∈ t, f i x from
-      funext fun x ↦ Finset.sum_insert ha]
-    exact (hf a (Finset.mem_insert_self a t)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private lemma integral_finset_sum_loc {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
-    (s : Finset ι) (f : ι → α → ℝ) (hf : ∀ i ∈ s, Integrable (f i) μ) :
-    ∫ x, (∑ i ∈ s, f i x) ∂μ = ∑ i ∈ s, ∫ x, f i x ∂μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih =>
-    rw [show (fun x ↦ ∑ i ∈ insert a t, f i x) = fun x ↦ f a x + ∑ i ∈ t, f i x from
-      funext fun x ↦ Finset.sum_insert ha,
-      integral_add (hf a (Finset.mem_insert_self a t))
-        (integrable_finset_sum_loc t f fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)),
-      ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi), Finset.sum_insert ha]
-
 private lemma conjTranspose_mul_leverageRowSketch_mul_self_mul {k' : Type*} [DecidableEq m]
     {J : ℕ} {p : m → ℝ} (hp : ∀ i, 0 ≤ p i) (ω : Fin J → m)
     (Q : Matrix m r 𝕜) (Rstar : Matrix m k' 𝕜) :
@@ -571,7 +518,7 @@ private lemma integral_sq_cross_term_le [DecidableEq m] [DecidableEq n] [Measura
     have hlev : Q.leverageScore i = 0 := by
       rw [leverageScore_def, ← A.mpLeverageScore_eq_leverageScore hQ hrange i]
       have hrank_ne : (A.rank : ℝ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr ((rank_pos_iff_ne_zero_loc A).mpr hA).ne'
+        Nat.cast_ne_zero.mpr (A.rank_eq_zero_iff.not.mpr hA)
       simp only [p, mpLeverageScorePMF_toReal, div_eq_zero_iff] at hpi
       exact hpi.resolve_right hrank_ne
     ext a b
@@ -583,7 +530,7 @@ private lemma integral_sq_cross_term_le [DecidableEq m] [DecidableEq n] [Measura
       · have hlev : Q.leverageScore i = 0 := by
           rw [leverageScore_def, ← A.mpLeverageScore_eq_leverageScore hQ hrange i]
           have hrank_ne : (A.rank : ℝ) ≠ 0 :=
-            Nat.cast_ne_zero.mpr ((rank_pos_iff_ne_zero_loc A).mpr hA).ne'
+            Nat.cast_ne_zero.mpr (A.rank_eq_zero_iff.not.mpr hA)
           simp only [p, mpLeverageScorePMF_toReal, div_eq_zero_iff] at hpi
           exact hpi.resolve_right hrank_ne
         ext a b
@@ -597,7 +544,7 @@ private lemma integral_sq_cross_term_le [DecidableEq m] [DecidableEq n] [Measura
       simp [conjTranspose_apply]
     rw [hsum_eq, hQRstar, smul_zero]
   have hY_sq_sum : ∑ i : m, p i * ‖Y i‖ ^ 2 ≤ ((A.rank : ℝ) / (J : ℝ) ^ 2) * ‖Rstar‖ ^ 2 := by
-    rw [frobenius_norm_sq_eq_sum_norm_sq_loc, Finset.mul_sum]
+    rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     by_cases hpi : p i = 0
     · rw [hY_zero_of_p hpi, norm_zero, zero_pow two_ne_zero, mul_zero]
@@ -605,7 +552,7 @@ private lemma integral_sq_cross_term_le [DecidableEq m] [DecidableEq n] [Measura
     · have hYi_sq : ‖Y i‖ ^ 2 =
           (((J : ℝ) * p i)⁻¹) ^ 2 * (∑ a : Fin A.rank, ‖Q i a‖ ^ 2) *
             (∑ b : k, ‖Rstar i b‖ ^ 2) := by
-        rw [frobenius_norm_sq_eq_sum_norm_sq_loc]
+        rw [frobenius_norm_sq_eq_sum_norm_sq]
         simp_rw [Y, Matrix.smul_apply, Matrix.of_apply, RCLike.real_smul_eq_coe_mul, norm_mul,
           RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr (mul_nonneg (Nat.cast_nonneg J)
           (hp_nn i))), norm_star, mul_pow, ← Finset.mul_sum, ← Finset.sum_mul]
@@ -613,7 +560,7 @@ private lemma integral_sq_cross_term_le [DecidableEq m] [DecidableEq n] [Measura
       have hQ_sq : (∑ a : Fin A.rank, ‖Q i a‖ ^ 2) = (A.rank : ℝ) * p i := by
         have hlev := A.mpLeverageScore_eq_leverageScore hQ hrange i
         have hrank_ne : (A.rank : ℝ) ≠ 0 :=
-          Nat.cast_ne_zero.mpr ((rank_pos_iff_ne_zero_loc A).mpr hA).ne'
+          Nat.cast_ne_zero.mpr (A.rank_eq_zero_iff.not.mpr hA)
         simp only [p, mpLeverageScorePMF_toReal]
         rw [hlev, mul_div_cancel₀ _ hrank_ne]
       rw [hYi_sq, hQ_sq]
@@ -629,7 +576,7 @@ private lemma integral_sq_cross_term_le [DecidableEq m] [DecidableEq n] [Measura
           RCLike.re (star (Y (ω t₁) a b) * Y (ω t₂) a b) := by
     intro ω
     rw [conjTranspose_mul_leverageRowSketch_mul_self_mul hp_nn ω Q Rstar,
-      frobenius_norm_sq_eq_sum_norm_sq_loc]
+      frobenius_norm_sq_eq_sum_norm_sq]
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
     have hsum_ab : (∑ t : Fin J, Y (ω t)) a b = ∑ t : Fin J, Y (ω t) a b := by
       simp only [Matrix.sum_apply]
@@ -714,13 +661,13 @@ private lemma integral_sq_cross_term_le [DecidableEq m] [DecidableEq n] [Measura
         RCLike.re (star (Y (ω t₁) a b) * Y (ω t₂) a b) ∂μ
       = ∑ a : Fin A.rank, ∑ b : k, ∑ t₁ : Fin J, ∑ t₂ : Fin J,
           ∫ ω, RCLike.re (star (Y (ω t₁) a b) * Y (ω t₂) a b) ∂μ := by
-        rw [integral_finset_sum_loc _ _ fun _ _ ↦ Integrable.of_finite]
+        rw [integral_finsetSum _ fun _ _ ↦ Integrable.of_finite]
         refine Finset.sum_congr rfl fun a _ ↦ ?_
-        rw [integral_finset_sum_loc _ _ fun _ _ ↦ Integrable.of_finite]
+        rw [integral_finsetSum _ fun _ _ ↦ Integrable.of_finite]
         refine Finset.sum_congr rfl fun b _ ↦ ?_
-        rw [integral_finset_sum_loc _ _ fun _ _ ↦ Integrable.of_finite]
+        rw [integral_finsetSum _ fun _ _ ↦ Integrable.of_finite]
         refine Finset.sum_congr rfl fun t₁ _ ↦ ?_
-        exact integral_finset_sum_loc _ _ fun _ _ ↦ Integrable.of_finite
+        exact integral_finsetSum _ fun _ _ ↦ Integrable.of_finite
     _ = ∑ a : Fin A.rank, ∑ b : k, ∑ t : Fin J, ∑ i : m, p i * ‖Y i a b‖ ^ 2 := by
         refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
           Finset.sum_congr rfl fun t₁ _ ↦ ?_
@@ -730,7 +677,7 @@ private lemma integral_sq_cross_term_le [DecidableEq m] [DecidableEq n] [Measura
         simp_rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
           ← Finset.mul_sum]
         congr 1
-        simp_rw [frobenius_norm_sq_eq_sum_norm_sq_loc, Finset.mul_sum]
+        simp_rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.mul_sum]
         exact (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans Finset.sum_comm
     _ ≤ ∑ _t : Fin J, ((A.rank : ℝ) / (J : ℝ) ^ 2) * ‖Rstar‖ ^ 2 :=
         Finset.sum_le_sum fun _ _ ↦ hY_sq_sum
@@ -763,7 +710,7 @@ theorem probReal_leverageScore_leastSquares
   classical
   intro p
   obtain ⟨Q, hQ, hrange⟩ := exists_orthonormal_range_eq A
-  have hrank_pos : 0 < A.rank := (rank_pos_iff_ne_zero_loc A).mpr hA
+  have hrank_pos : 0 < A.rank := Nat.pos_of_ne_zero (A.rank_eq_zero_iff.not.mpr hA)
   have hrank_le : A.rank ≤ Fintype.card n := A.rank_le_card_width
   have hn_pos : 0 < Fintype.card n := lt_of_lt_of_le hrank_pos hrank_le
   have : Nonempty (Fin A.rank) := ⟨⟨0, hrank_pos⟩⟩
@@ -915,7 +862,7 @@ theorem probReal_leverageScore_leastSquares
         (LinearMap.range Q.toEuclideanLin) (1 / 2) := by
       refine ⟨by norm_num, by norm_num, ?_⟩
       rintro _ ⟨x, rfl⟩
-      simpa only [toEuclideanLin_mul_apply_loc] using hω_SE x
+      simpa only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply] using hω_SE x
     have hcross_le : f ω ≤ (ε / 8) * ‖Rstar‖ ^ 2 := not_lt.mp hω_cross
     have hmin_hat : ∀ Y : Matrix n k 𝕜,
         ‖leverageRowSketch (𝕜 := 𝕜) p ω * A * X_hat - leverageRowSketch (𝕜 := 𝕜) p ω * B‖ ≤
@@ -984,10 +931,11 @@ theorem sketchDistortion_le_of_isSubspaceEmbedding [DecidableEq m] [Fintype r] [
     change ‖(S * Q).toEuclideanLin.toContinuousLinearMap‖ ≤ √(1 + ε)
     refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
     change ‖(S * Q).toEuclideanLin x‖ ≤ √(1 + ε) * ‖x‖
-    have hnormQ : ‖Q.toEuclideanLin x‖ = ‖x‖ :=
-      norm_toEuclideanLin_of_conjTranspose_mul_self_loc hQ x
-    rw [toEuclideanLin_mul_apply_loc, ← hnormQ]
-    exact hS.norm_le_sqrt_mul ⟨x, rfl⟩
+    have hnormQ : ‖Q.toEuclideanLin x‖ = ‖x‖ := by
+      rw [← coe_toEuclideanLinearIsometry hQ]
+      exact (toEuclideanLinearIsometry hQ).norm_map x
+    rw [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
+    exact (hnormQ ▸ hS.norm_le_sqrt_mul ⟨x, rfl⟩)
   have hmin_ge : √(1 - ε) ≤ (S * Q).minPosSingularValue := by
     rw [hmin_eq, minSingularValue_def]
     have hpos_card : 0 < Fintype.card r := Fintype.card_pos
@@ -999,9 +947,11 @@ theorem sketchDistortion_le_of_isSubspaceEmbedding [DecidableEq m] [Fintype r] [
         ‖(S * Q).toEuclideanLin (v idx)‖ :=
       ((S * Q).toEuclideanLin.norm_apply_rightSingularBasis idx).symm
     have hnormQ : ‖Q.toEuclideanLin (v idx)‖ = 1 := by
-      rw [norm_toEuclideanLin_of_conjTranspose_mul_self_loc hQ, hv_norm]
+      rw [← coe_toEuclideanLinearIsometry hQ, (toEuclideanLinearIsometry hQ).norm_map, hv_norm]
     have hlo := hS.sqrt_mul_norm_le ⟨v idx, rfl⟩
-    rw [hnormQ, mul_one, ← toEuclideanLin_mul_apply_loc, ← hsing_eq] at hlo
+    rw [hnormQ, mul_one, ← LinearMap.comp_apply, ← toLpLin_mul_same 2] at hlo
+    change √(1 - ε) ≤ ‖(S * Q).toEuclideanLin (v idx)‖ at hlo
+    rw [← hsing_eq] at hlo
     exact hlo
   have hden_pos : 0 < √(1 - ε) := Real.sqrt_pos.mpr hS.one_sub_pos
   have hdist : S.sketchDistortion Q ≤ √((1 + ε) / (1 - ε)) - 1 := by
@@ -1068,7 +1018,7 @@ theorem mpLeverageScore_witness_rank_one :
   have hrange : LinearMap.range Q.toEuclideanLin = LinearMap.range A.toEuclideanLin := by
     rw [hAQV]
     ext y
-    simp only [LinearMap.mem_range, toEuclideanLin_mul_apply_loc]
+    simp only [LinearMap.mem_range, toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
     exact ⟨fun ⟨z, hz⟩ ↦ let ⟨x, hx⟩ := hV_surj z; ⟨x, hx.symm ▸ hz⟩,
       fun ⟨x, hx⟩ ↦ ⟨V.toEuclideanLin x, hx⟩⟩
   have hrank : A.rank = 1 := by

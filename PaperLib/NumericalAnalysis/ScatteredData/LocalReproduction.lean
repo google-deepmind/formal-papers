@@ -50,6 +50,12 @@ polynomial reproduction on scattered data sets in Euclidean domains:
   `RadialBasis.exists_localPolyReproduction_uniform_of_interiorCone`,
   `RadialBasis.exists_localPolyReproduction_of_interiorCone`: reference cone polynomial gradient
   bound and local polynomial reproduction on bounded interior-cone domains.
+
+## References
+
+* Fabiana Camattari, Sabrina Guastavino, Francesco Marchetti, Emma Perracchione, *Feature
+  Understanding and Sparsity Enhancement via 2-Layered kernel machines (2L-FUSE)*,
+  arXiv:2509.07806 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,37 +101,41 @@ theorem exists_reproducing_weights_of_isNormingOn {Ω ι : Type*} [Fintype ι] [
   classical
   let E := PiLp ⊤ (fun _ : ι ↦ ℝ)
   let T : V →ₗ[ℝ] E :=
-    { toFun := fun p ↦ WithLp.toLp ⊤ (fun j ↦ p.1 (x j))
+    { toFun := fun p ↦ WithLp.toLp ⊤ (fun j ↦ p.val (x j))
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-  have hpz_le : ∀ p : V, |p.1 z| ≤ c * ‖T p‖ := fun p ↦ by
-    have hsup_le : sSup (Set.range fun j ↦ |p.1 (x j)|) ≤ ‖T p‖ := by
+  have hpz_le : ∀ p : V, |p.val z| ≤ c * ‖T p‖ := fun p ↦ by
+    have hsup_le : sSup (Set.range fun j ↦ |p.val (x j)|) ≤ ‖T p‖ := by
       refine csSup_le (Set.range_nonempty _) ?_
       rintro _ ⟨j, rfl⟩
       have hj := PiLp.norm_apply_le (T p) j
       rwa [PiLp.toLp_apply, Real.norm_eq_abs] at hj
-    calc |p.1 z|
-        ≤ Shepard.supNormOn K p.1 := Shepard.abs_le_supNormOn (hnorm.2 p.1 p.2).1 hz
-      _ ≤ c * sSup (Set.range fun j ↦ |p.1 (x j)|) := (hnorm.2 p.1 p.2).2
+    calc |p.val z|
+        ≤ Shepard.supNormOn K p.val := Shepard.abs_le_supNormOn (hnorm.2 p.val p.property).1 hz
+      _ ≤ c * sSup (Set.range fun j ↦ |p.val (x j)|) := (hnorm.2 p.val p.property).2
       _ ≤ c * ‖T p‖ := mul_le_mul_of_nonneg_left hsup_le hnorm.1.le
-  have hwell : ∀ (p : V) (y : LinearMap.range T), T p = y.1 → p.1 z = (y.2.choose : Ω → ℝ) z := by
+  have hwell : ∀ (p : V) (y : LinearMap.range T), T p = y.val →
+      p.val z = (y.property.choose : Ω → ℝ) z := by
     intro p y hTp
-    have hsub : T (p - y.2.choose) = 0 := by rw [map_sub, hTp, y.2.choose_spec, sub_self]
-    have habs : |(p - y.2.choose : V).1 z| ≤ 0 := by simpa [hsub] using hpz_le (p - y.2.choose)
+    have hsub : T (p - y.property.choose) = 0 := by
+        rw [map_sub, hTp, y.property.choose_spec, sub_self]
+    have habs : |(p - y.property.choose : V).val z| ≤ 0 := by
+        simpa [hsub] using hpz_le (p - y.property.choose)
     exact sub_eq_zero.mp (abs_nonpos_iff.mp habs)
   let φ₀ : LinearMap.range T →ₗ[ℝ] ℝ :=
-    { toFun := fun y ↦ (y.2.choose : Ω → ℝ) z
+    { toFun := fun y ↦ (y.property.choose : Ω → ℝ) z
       map_add' := fun y₁ y₂ ↦ by
-        have hadd : T (y₁.2.choose + y₂.2.choose) = (y₁ + y₂).1 := by
-          rw [map_add, y₁.2.choose_spec, y₂.2.choose_spec]; rfl
-        exact (hwell (y₁.2.choose + y₂.2.choose) (y₁ + y₂) hadd).symm
+        have hadd : T (y₁.property.choose + y₂.property.choose) = (y₁ + y₂).val := by
+          rw [map_add, y₁.property.choose_spec, y₂.property.choose_spec]; rfl
+        exact (hwell (y₁.property.choose + y₂.property.choose) (y₁ + y₂) hadd).symm
       map_smul' := fun r y ↦ by
-        have hsmul : T (r • y.2.choose) = (r • y).1 := by rw [map_smul, y.2.choose_spec]; rfl
-        simpa using (hwell (r • y.2.choose) (r • y) hsmul).symm }
+        have hsmul : T (r • y.property.choose) = (r • y).val := by
+            rw [map_smul, y.property.choose_spec]; rfl
+        simpa using (hwell (r • y.property.choose) (r • y) hsmul).symm }
   let φ : StrongDual ℝ (LinearMap.range T) :=
     φ₀.mkContinuous c fun y ↦ by
-      have hy : ‖T y.2.choose‖ = ‖y‖ := by rw [y.2.choose_spec]; rfl
-      simpa [φ₀, Real.norm_eq_abs, hy] using hpz_le y.2.choose
+      have hy : ‖T y.property.choose‖ = ‖y‖ := by rw [y.property.choose_spec]; rfl
+      simpa [φ₀, Real.norm_eq_abs, hy] using hpz_le y.property.choose
   obtain ⟨Λ, hΛ_ext, hΛ_norm_eq⟩ := exists_extension_norm_eq (LinearMap.range T) φ
   have hΛ_norm : ‖Λ‖ ≤ c := hΛ_norm_eq.trans_le (φ₀.mkContinuous_norm_le hnorm.1.le _)
   let e : ι → E := fun j ↦ WithLp.toLp ⊤ (Pi.single j 1)
@@ -654,12 +664,12 @@ private lemma analyticOnNhd_of_mem_euclideanPolySubspace {d deg : ℕ}
   | mem u hu =>
     obtain ⟨α, rfl⟩ := hu
     dsimp only
-    rw [show euclideanMonomial d α.1 =
+    rw [show euclideanMonomial d α.val =
         fun x : EuclideanSpace ℝ (Fin d) ↦
-          ∏ j ∈ Finset.univ, (EuclideanSpace.proj (𝕜 := ℝ) j x) ^ (α.1 j) by
+          ∏ j ∈ Finset.univ, (EuclideanSpace.proj (𝕜 := ℝ) j x) ^ (α.val j) by
       ext x; rw [euclideanMonomial_def]; rfl]
     exact Finset.analyticOnNhd_fun_prod Finset.univ fun j _ ↦
-      ((EuclideanSpace.proj (𝕜 := ℝ) j).analyticOnNhd Set.univ).pow (α.1 j)
+      ((EuclideanSpace.proj (𝕜 := ℝ) j).analyticOnNhd Set.univ).pow (α.val j)
   | zero => exact analyticOnNhd_const
   | add u v _ _ hu hv => exact hu.add hv
   | smul c u _ hu => exact analyticOnNhd_const.mul hu
@@ -675,7 +685,7 @@ private lemma eq_zero_of_eqOn_zero_euclideanPolySubspace {d deg : ℕ}
 
 private lemma supNormOn_eq_norm_continuousMap_compact {E : Type*} [TopologicalSpace E]
     {K : Set E} [CompactSpace K] (hK : K.Nonempty) {g : E → ℝ} (f : C(K, ℝ))
-    (hg : ∀ x : K, g x.1 = f x) :
+    (hg : ∀ x : K, g x.val = f x) :
     Shepard.supNormOn K g = ‖f‖ := by
   have : Nonempty K := hK.to_subtype
   refine le_antisymm ?_ ?_
@@ -688,7 +698,7 @@ private lemma supNormOn_eq_norm_continuousMap_compact {E : Type*} [TopologicalSp
       refine ⟨‖f‖, ?_⟩
       rintro _ ⟨y, hy, rfl⟩; dsimp only; rw [hg ⟨y, hy⟩]
       simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm f ⟨y, hy⟩
-    simpa [hg x, Real.norm_eq_abs] using Shepard.abs_le_supNormOn hbdd x.2
+    simpa [hg x, Real.norm_eq_abs] using Shepard.abs_le_supNormOn hbdd x.property
 
 /-- **Reference cone polynomial gradient bound**: for `d ≥ 1`, `deg : ℕ`, and `θ ∈ (0, π / 2)`,
 there exists `M > 0` such that every `q ∈ euclideanPolySubspace d deg` satisfies
@@ -712,30 +722,33 @@ theorem exists_fderiv_norm_le_supNormOn_referenceCone (d : ℕ) [NeZero d] (deg 
   let P := euclideanPolySubspace d deg
   let e : (MvPolynomial.PrincipalLattice d deg → ℝ) ≃ₗ[ℝ] P :=
     (euclideanPolyBasis d deg).equivFun.symm
-  have hdiff : ∀ p : P, Differentiable ℝ p.1 ∧ Continuous (fun x ↦ fderiv ℝ p.1 x) := fun p ↦ by
-    have hcd : ContDiff ℝ (1 : ℕ∞) p.1 := contDiff_of_mem_euclideanPolySubspace p.2 (1 : ℕ∞)
+  have hdiff : ∀ p : P, Differentiable ℝ p.val ∧ Continuous (fun x ↦ fderiv ℝ p.val x) := fun p ↦ by
+    have hcd : ContDiff ℝ (1 : ℕ∞) p.val :=
+        contDiff_of_mem_euclideanPolySubspace p.property (1 : ℕ∞)
     exact ⟨hcd.differentiable (by decide), hcd.continuous_fderiv (by decide)⟩
   let ιVal : (MvPolynomial.PrincipalLattice d deg → ℝ) →ₗ[ℝ] C(CHat, ℝ) :=
-    { toFun := fun v ↦ ⟨fun x ↦ (e v).1 x.1, (hdiff (e v)).1.continuous.comp continuous_subtype_val⟩
+    { toFun := fun v ↦ ⟨fun x ↦ (e v).val x.val, (hdiff
+        (e v)).1.continuous.comp continuous_subtypeVal⟩
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
   let ιGrad :
       (MvPolynomial.PrincipalLattice d deg → ℝ) →ₗ[ℝ]
         C(B2, EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ) :=
     { toFun := fun v ↦
-        ⟨fun x ↦ fderiv ℝ (e v).1 x.1, (hdiff (e v)).2.comp continuous_subtype_val⟩
+        ⟨fun x ↦ fderiv ℝ (e v).val x.val, (hdiff (e v)).2.comp continuous_subtypeVal⟩
       map_add' := fun v₁ v₂ ↦ by
         ext x w
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, add_apply, map_add,
+        simp only [ContinuousMap.coe_mk, add_apply, add_apply, map_add,
           Submodule.coe_add]
-        rw [fderiv_add ((hdiff (e v₁)).1 x.1) ((hdiff (e v₂)).1 x.1), add_apply]
+        rw [fderiv_add ((hdiff (e v₁)).1 x.val) ((hdiff (e v₂)).1 x.val), add_apply]
       map_smul' := fun c v ↦ by
         ext x w
-        simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, smul_apply, map_smul,
+        simp only [ContinuousMap.coe_mk, smul_apply, smul_apply, map_smul,
           Submodule.coe_smul, RingHom.id_apply]
-        rw [fderiv_const_smul ((hdiff (e v)).1 x.1), smul_apply] }
+        rw [fderiv_const_smul ((hdiff (e v)).1 x.val), smul_apply] }
   have hιVal_inj : Function.Injective ιVal := fun v₁ v₂ hv ↦ e.injective <| sub_eq_zero.mp <|
-    Subtype.ext <| eq_zero_of_eqOn_zero_euclideanPolySubspace hCHat_int (e v₁ - e v₂).2 fun x hx ↦
+    Subtype.ext <| eq_zero_of_eqOn_zero_euclideanPolySubspace hCHat_int (e v₁ -
+        e v₂).property fun x hx ↦
       sub_eq_zero.mpr (DFunLike.congr_fun hv ⟨x, hx⟩)
   obtain ⟨c, _, hc_anti⟩ := ιVal.exists_antilipschitzWith (LinearMap.ker_eq_bot.mpr hιVal_inj)
   obtain ⟨M₀, hM₀_pos, hM₀_bound⟩ := ιGrad.toContinuousLinearMap.bound
@@ -863,7 +876,7 @@ theorem exists_localPolyReproduction_uniform_of_interiorCone (d : ℕ) [NeZero d
     obtain ⟨j₀, hj₀⟩ := hexists_near z hz
     exact ⟨j₀, Finset.mem_filter.mpr ⟨Finset.mem_univ j₀, by linarith⟩⟩
   have _ : Nonempty S := hS_ne.to_subtype
-  have hnorm_K : (euclideanPolySubspace d deg).IsNormingOn K (fun j : S ↦ x j.1) 2 := by
+  have hnorm_K : (euclideanPolySubspace d deg).IsNormingOn K (fun j : S ↦ x j.val) 2 := by
     refine ⟨by norm_num, fun p hp ↦ ?_⟩
     have hp_cont : Continuous p := continuous_of_mem_euclideanPolySubspace hp
     have hbdd_K : BddAbove ((fun y ↦ |p y|) '' K) := (hK_comp.image hp_cont.abs).bddAbove
@@ -908,7 +921,7 @@ theorem exists_localPolyReproduction_uniform_of_interiorCone (d : ℕ) [NeZero d
       have htri : |p wstar| ≤ |p (x jstar)| + |p wstar - p (x jstar)| := by
         simpa using abs_add_le (p (x jstar)) (p wstar - p (x jstar))
       rw [← hsup_eq] at htri; linarith
-    have hnode_le : |p (x jstar)| ≤ sSup (Set.range fun j : S ↦ |p (x j.1)|) :=
+    have hnode_le : |p (x jstar)| ≤ sSup (Set.range fun j : S ↦ |p (x j.val)|) :=
       le_csSup (Set.finite_range _).bddAbove ⟨jS, rfl⟩
     exact hsup_le_node.trans (mul_le_mul_of_nonneg_left hnode_le (by norm_num))
   obtain ⟨uS, huS_repro, huS_l1⟩ :=
@@ -923,13 +936,13 @@ theorem exists_localPolyReproduction_uniform_of_interiorCone (d : ℕ) [NeZero d
     rw [h2, add_zero]
     refine Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun j _ ↦ ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, Subtype.ext rfl⟩)
+      (fun j _ ↦ ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩, Subtype.ext rfl⟩)
       (fun j hj ↦ by simp [(Finset.mem_filter.mp hj).2])
   refine ⟨u, fun p hp ↦ ?_, ?_, fun j huj ↦ ?_⟩
   · calc ∑ j : ι, u j * p (x j)
         = ∑ j : ι, if hj : j ∈ S then uS ⟨j, hj⟩ * p (x j) else 0 :=
           Finset.sum_congr rfl fun j _ ↦ by dsimp [u]; split_ifs <;> simp
-      _ = ∑ j : S, uS j * p (x j.1) := hsum_S fun j ↦ uS j * p (x j.1)
+      _ = ∑ j : S, uS j * p (x j.val) := hsum_S fun j ↦ uS j * p (x j.val)
       _ = p z := huS_repro p hp
   · have hl1 : (∑ j : ι, |u j|) = ∑ j : S, |uS j| := by
       calc ∑ j : ι, |u j|

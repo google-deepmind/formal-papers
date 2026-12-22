@@ -63,6 +63,11 @@ This module develops the one-dimensional continuous wavelet transform (CWT) on `
   `Real.eq_of_continuousWaveletTransform_childWavelet_eq`,
   `Real.continuousWaveletTransform_childWavelet_lt_of_ne`,
   `Real.lt_continuousWaveletTransform_childWavelet_of_ne`.
+
+## References
+
+* Grzegorz Rzadkowski, *Approximation of the Gompertz function with a multilogistic function*,
+  arXiv:2405.12984 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ theorem eLpNorm_childWavelet (ψ : ℝ → ℝ) {a : ℝ} (ha : 0 < a) (b : ℝ)
 /-- A child wavelet of an `L²(ℝ)` mother function at positive scale `a > 0` belongs to `L²(ℝ)`. -/
 theorem memLp_childWavelet {ψ : ℝ → ℝ} (hψ : MemLp ψ 2 volume) {a : ℝ} (ha : 0 < a) (b : ℝ) :
     MemLp (childWavelet ψ a b) 2 volume := by
-  rw [memLp_iff, eLpNorm_childWavelet ψ ha b]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_childWavelet ψ ha b]
   exact hψ.eLpNorm_lt_top
 
 /-- The square of a child wavelet of an `L²(ℝ)` function at scale `a > 0` is integrable. -/

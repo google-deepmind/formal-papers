@@ -72,6 +72,8 @@ compactness of $D_\tau(A)$ (`PaperLib.CStarAlgebra.isCompact_densitySpace`).
   Rep. Math. Phys. **9** (1976), no. 2, 273–279, `doi:10.1016/0034-4877(76)90060-4`.
 * P. M. Alberti, *A note on the transition probability over $C^*$-algebras*,
   Lett. Math. Phys. **7** (1983), no. 1, 25–32, `doi:10.1007/bf00398708`.
+* Konrad Aguilar, Karina Behera, Tron Omland, Nicole Wu, *On the Bures metric, C*-norm, and the
+  quantum metric*, arXiv:2406.07219 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -572,19 +574,20 @@ theorem stateFunctionalOfDensity_mem_stateSpace {τ : A →ₚ[ℂ] ℂ}
 `b ↦ τ (a * b)`. -/
 noncomputable def stateOfDensity {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsTracial τ)
     (a : densitySpace A τ) : TauCeti.stateSpace A :=
-  ⟨stateFunctionalOfDensity τ a.1, stateFunctionalOfDensity_mem_stateSpace hτ a.2⟩
+  ⟨stateFunctionalOfDensity τ a.val, stateFunctionalOfDensity_mem_stateSpace hτ a.property⟩
 
 /-- Definitional unfolding of `PaperLib.CStarAlgebra.stateOfDensity`. -/
 lemma stateOfDensity_def {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsTracial τ)
     (a : densitySpace A τ) :
     stateOfDensity hτ a =
-      ⟨stateFunctionalOfDensity τ a.1, stateFunctionalOfDensity_mem_stateSpace hτ a.2⟩ := by
+      ⟨stateFunctionalOfDensity τ a.val, stateFunctionalOfDensity_mem_stateSpace hτ a.property⟩ :=
+          by
   rfl
 
 @[simp]
 lemma stateOfDensity_apply {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearMap.IsTracial τ)
     (a : densitySpace A τ) (b : A) :
-    ((stateOfDensity hτ a : TauCeti.stateSpace A) : WeakDual ℂ A) b = τ (a.1 * b) := by
+    ((stateOfDensity hτ a : TauCeti.stateSpace A) : WeakDual ℂ A) b = τ (a.val * b) := by
   rfl
 
 /-- For a faithful tracial positive linear functional `τ`, the state embedding `stateOfDensity hτ`
@@ -593,16 +596,16 @@ theorem stateOfDensity_injective {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinearM
     (hfaith : τ.IsFaithful) :
     Function.Injective (stateOfDensity hτ) := by
   intro a a' h
-  have h1 : stateFunctionalOfDensity τ a.1 (star (a.1 - a'.1)) =
-      stateFunctionalOfDensity τ a'.1 (star (a.1 - a'.1)) :=
-    congrArg (fun φ : TauCeti.stateSpace A ↦ (φ.1 : WeakDual ℂ A) (star (a.1 - a'.1))) h
+  have h1 : stateFunctionalOfDensity τ a.val (star (a.val - a'.val)) =
+      stateFunctionalOfDensity τ a'.val (star (a.val - a'.val)) :=
+    congrArg (fun φ : TauCeti.stateSpace A ↦ (φ.val : WeakDual ℂ A) (star (a.val - a'.val))) h
   simp only [stateFunctionalOfDensity_apply] at h1
-  have hzero : τ ((a.1 - a'.1) * star (a.1 - a'.1)) = 0 := by
+  have hzero : τ ((a.val - a'.val) * star (a.val - a'.val)) = 0 := by
     rw [sub_mul, map_sub, h1, sub_self]
-  have heq0 : (a.1 - a'.1) * star (a.1 - a'.1) = 0 :=
+  have heq0 : (a.val - a'.val) * star (a.val - a'.val) = 0 :=
     PositiveLinearMap.IsFaithful.eq_zero_of_map_eq_zero hfaith
-      (mul_star_self_nonneg (a.1 - a'.1)) hzero
-  have hnorm : ‖a.1 - a'.1‖ ^ 2 = 0 := by
+      (mul_star_self_nonneg (a.val - a'.val)) hzero
+  have hnorm : ‖a.val - a'.val‖ ^ 2 = 0 := by
     rw [sq, ← CStarRing.norm_self_mul_star, heq0, norm_zero]
   exact Subtype.ext (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm)))
 
@@ -614,7 +617,7 @@ theorem continuous_stateOfDensity {τ : A →ₚ[ℂ] ℂ} (hτ : PositiveLinear
   refine WeakDual.continuous_of_continuous_eval fun b ↦ ?_
   have hcont : Continuous (τ : A → ℂ) :=
     (PositiveContinuousLinearMap.ofClass τ).toContinuousLinearMap.continuous
-  exact hcont.comp (continuous_subtype_val.mul continuous_const)
+  exact hcont.comp (continuous_subtypeVal.mul continuous_const)
 
 end StateEmbedding
 

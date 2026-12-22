@@ -297,7 +297,7 @@ private lemma exists_embedding_fin_of_le_ncard {α : Type*} [Finite α] {S : Set
   have hF : Fintype S := Fintype.ofFinite S
   have hcard : s ≤ Fintype.card S := by simpa [Set.ncard, Nat.card_eq_fintype_card] using hs
   let e0 : Fin s ↪ S := (Fin.castLEEmb hcard).trans (Fintype.equivFin S).symm.toEmbedding
-  exact ⟨e0.trans (Function.Embedding.subtype _), fun j ↦ (e0 j).2⟩
+  exact ⟨e0.trans (Function.Embedding.subtype _), fun j ↦ (e0 j).property⟩
 
 private lemma le_ncard_of_injective_fin {α : Type*} [Finite α] {S : Set α} {s : ℕ} (e : Fin s → α)
     (hinj : Function.Injective e) (he : ∀ j, e j ∈ S) : s ≤ S.ncard := by
@@ -805,7 +805,7 @@ theorem exists_covering_subset_of_isInducedSubgraphFree_nLambda [Finite A] [Fini
       · subst hi; simp [Set.sdiff_eq_empty.mpr (topNeighborSet_subset_topSetNeighborSet G hw)]
       · have hlt := hS_prop i w (Set.mem_univ w) (fun j _ hj ↦ by
           have hj_ne : j ≠ i_last := fun h_eq ↦ by
-            subst h_eq; exact hi (le_antisymm (Nat.le_sub_one_of_lt i.2) (by omega))
+            subst h_eq; exact hi (le_antisymm (Nat.le_sub_one_of_lt i.isLt) (by omega))
           exact Set.disjoint_left.mp (hS_disj hj_ne) hj hw)
         omega
     rw [h_sdiff_eq w]
@@ -874,12 +874,13 @@ theorem exists_coCovering_subset_of_isInducedSubgraphFree_compl_nLambda [Finite 
   let A_prev_prime : Set A := Subtype.val '' W
   let Bi_plus : Set B := Subtype.val '' Bc_sub
   let Acc : Set A := Subtype.val '' W'
-  have hAp_sub : A_prev_prime ⊆ A_prev_plus := by rintro _ ⟨a, _, rfl⟩; exact a.2
+  have hAp_sub : A_prev_prime ⊆ A_prev_plus := by rintro _ ⟨a, _, rfl⟩; exact a.property
   have hAcc_sub_Ap : Acc ⊆ A_prev_prime := Set.image_mono hW'_sub
   have hAcc_card : Acc.ncard = n - 1 := by
     rw [Set.ncard_image_of_injective W' Subtype.val_injective, hW'_card]
   have h_sdiff_eq : ∀ a : ↑A_prev_plus,
-      Subtype.val '' (H.topNeighborSet a \ Bc_sub) = (B_rem \ Bi_plus) \ G.topNeighborSet a.1 := by
+      Subtype.val '' (H.topNeighborSet a \ Bc_sub) =
+          (B_rem \ Bi_plus) \ G.topNeighborSet a.val := by
     intro a; ext y; constructor
     · rintro ⟨⟨y', hy'_rem⟩, ⟨hnot_adj, hy'_not⟩, rfl⟩
       exact ⟨⟨hy'_rem, fun ⟨⟨y'', _⟩, hm, hv⟩ ↦ hy'_not ((Subtype.ext hv) ▸ hm)⟩, hnot_adj⟩
@@ -891,10 +892,10 @@ theorem exists_coCovering_subset_of_isInducedSubgraphFree_compl_nLambda [Finite 
   have hBi_co_Acc : Bi_plus ⊆ topSetNeighborSet G.compl Acc := by
     rintro _ ⟨b, hb_mem, rfl⟩
     rcases (mem_topSetNeighborSet H).mp (hBc_W' hb_mem) with ⟨w, hwW', hwadj⟩
-    exact (mem_topSetNeighborSet G.compl).mpr ⟨w.1, ⟨w, hwW', rfl⟩, hwadj⟩
+    exact (mem_topSetNeighborSet G.compl).mpr ⟨w.val, ⟨w, hwW', rfl⟩, hwadj⟩
   refine ⟨A_prev_prime, Bi_plus, Acc, hAp_sub,
     by rw [Set.ncard_image_of_injective W Subtype.val_injective, hW_card],
-    by rintro _ ⟨b, _, rfl⟩; exact b.2, ?_, ?_, hAcc_sub_Ap,
+    by rintro _ ⟨b, _, rfl⟩; exact b.property, ?_, ?_, hAcc_sub_Ap,
     fun a haAcc ↦ ⟨hAp_sub (hAcc_sub_Ap haAcc), hAcc_codeg a haAcc⟩,
     hAcc_card, hBi_co_Acc, ?_, ?_⟩
   · rintro _ ⟨b, hb_mem, rfl⟩

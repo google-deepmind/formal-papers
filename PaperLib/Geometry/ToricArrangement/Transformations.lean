@@ -47,6 +47,11 @@ biholomorphisms at `𝕜 = ℂ, r = ω`):
   `ToricArrangement.evalCharacter_coordScale`, `ToricArrangement.exists_unit_zpow_eq`,
   `ToricArrangement.exists_ne_unit_zpow_eq`: torus translations, single-coordinate rescalings, and
   existence / non-uniqueness of complex integer-power roots in `ℂˣ`.
+
+## References
+
+* Elia Saini, *Centering toric arrangements of maximal rank*, arXiv:2209.03044 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -235,13 +240,13 @@ theorem complementReindexColsDiffeomorph_def (𝕜 : Type*) [NontriviallyNormedF
     [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ] (r : ℕ∞ω) {m n : ℕ} (A : ToricArrangement m n)
     (σ : Equiv.Perm (Fin n)) (z : A.complement) :
     (complementReindexColsDiffeomorph 𝕜 r A σ z : (Fin n → ℂ)ˣ) =
-      torusPermDiffeomorph 𝕜 r σ z.1 := rfl
+      torusPermDiffeomorph 𝕜 r σ z.val := rfl
 
 @[simp] theorem coe_complementReindexColsDiffeomorph_symm_apply (𝕜 : Type*)
     [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ] (r : ℕ∞ω) {m n : ℕ} (A : ToricArrangement m n)
     (σ : Equiv.Perm (Fin n)) (w : (A.reindexCols σ).complement) :
     ((complementReindexColsDiffeomorph 𝕜 r A σ).symm w : (Fin n → ℂ)ˣ) =
-      torusPermDiffeomorph 𝕜 r σ.symm w.1 := rfl
+      torusPermDiffeomorph 𝕜 r σ.symm w.val := rfl
 
 end CoordinatePermutation
 
@@ -490,7 +495,7 @@ theorem coe_complementMulRightGLDiffeomorph_apply (𝕜 : Type*) [NontriviallyNo
     [NormedAlgebra 𝕜 ℂ] (r : ℕ∞ω) {m n : ℕ} (A : ToricArrangement m n)
     (U : Matrix.GeneralLinearGroup (Fin n) ℤ) (z : A.complement) :
     (complementMulRightGLDiffeomorph 𝕜 r A U z : (Fin n → ℂ)ˣ) =
-      torusMonomialMap (↑U⁻¹ : Matrix (Fin n) (Fin n) ℤ) z.1 := rfl
+      torusMonomialMap (↑U⁻¹ : Matrix (Fin n) (Fin n) ℤ) z.val := rfl
 
 /-- Evaluating `(complementMulRightGLDiffeomorph 𝕜 r A U).symm` at `t` agrees with
 `torusMonomialMap (↑U) t.1` in `(Fin n → ℂ)ˣ`. -/
@@ -498,7 +503,7 @@ theorem coe_complementMulRightGLDiffeomorph_symm_apply (𝕜 : Type*) [Nontrivia
     [NormedAlgebra 𝕜 ℂ] (r : ℕ∞ω) {m n : ℕ} (A : ToricArrangement m n)
     (U : Matrix.GeneralLinearGroup (Fin n) ℤ) (t : (A.mulRightGL U).complement) :
     ((complementMulRightGLDiffeomorph 𝕜 r A U).symm t : (Fin n → ℂ)ˣ) =
-      torusMonomialMap (U : Matrix (Fin n) (Fin n) ℤ) t.1 := rfl
+      torusMonomialMap (U : Matrix (Fin n) (Fin n) ℤ) t.val := rfl
 
 /-! #### Block-Diagonal Embedding `GL_m(ℤ) → GL_n(ℤ)` for `m ≤ n` -/
 
@@ -828,14 +833,14 @@ theorem complementTranslateDiffeomorph_def (𝕜 : Type*) [NontriviallyNormedFie
 @[simp, grind =] theorem coe_complementTranslateDiffeomorph_apply (𝕜 : Type*)
     [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ] (r : ℕ∞ω) {m n : ℕ} (A : ToricArrangement m n)
     (g : (Fin n → ℂ)ˣ) (t : A.complement) :
-    (complementTranslateDiffeomorph 𝕜 r A g t : (Fin n → ℂ)ˣ) = t.1 * g⁻¹ := rfl
+    (complementTranslateDiffeomorph 𝕜 r A g t : (Fin n → ℂ)ˣ) = t.val * g⁻¹ := rfl
 
 /-- Evaluating `(complementTranslateDiffeomorph 𝕜 r A g).symm` at `s` gives `s.1 * g` in
 `(Fin n → ℂ)ˣ`. -/
 theorem coe_complementTranslateDiffeomorph_symm_apply (𝕜 : Type*) [NontriviallyNormedField 𝕜]
     [NormedAlgebra 𝕜 ℂ] (r : ℕ∞ω) {m n : ℕ} (A : ToricArrangement m n) (g : (Fin n → ℂ)ˣ)
     (s : (A.translate g).complement) :
-    ((complementTranslateDiffeomorph 𝕜 r A g).symm s : (Fin n → ℂ)ˣ) = s.1 * g := rfl
+    ((complementTranslateDiffeomorph 𝕜 r A g).symm s : (Fin n → ℂ)ˣ) = s.val * g := rfl
 
 /-- Single-coordinate rescaling element in `(Fin n → ℂ)ˣ` equal to `γ` at coordinate `j₀` and `1`
 at every coordinate `j ≠ j₀`. -/

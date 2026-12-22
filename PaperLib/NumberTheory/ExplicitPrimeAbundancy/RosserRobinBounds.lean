@@ -45,7 +45,7 @@ factor counting function $\omega(n)$ unconditionally under standard Lean axioms 
   `Nat.nth_prime_cardDistinctFactors_sub_one_le_mul_log`
 -/
 
-@[expose] public section
+public section
 
 namespace Nat
 

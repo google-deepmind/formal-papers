@@ -37,6 +37,11 @@ vertex type), every path `P` from `x` to `y` and every target vertex `z` admit a
   `SimpleGraph.Iso.areInternallyDisjoint_iff`).
 * `SimpleGraph.IsVertexConnected.exists_aligned_internallyDisjoint_paths`,
   `SimpleGraph.exists_aligned_internallyDisjoint_paths_top_fin_four`.
+
+## References
+
+* Alexandr Kostochka, Ruth Luo, Grace McCourt, *On a property of $2$-connected graphs and
+  Dirac's Theorem*, arXiv:2212.06897 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,7 +257,7 @@ theorem areInternallyDisjoint_of_ne_iff {x y z : V} {p : G.Walk x z} {q : G.Walk
   · intro h
     refine ⟨List.disjoint_left.mpr fun e hep heq ↦ ?_,
       fun w hwp hwq ↦ ⟨.inl (h hwp hwq), .inl (h hwp hwq)⟩⟩
-    induction e with | h a b =>
+    induction e with | mk a b =>
     exact (p.adj_of_mem_edges hep).ne
       ((h (p.fst_mem_support_of_mem_edges hep) (q.fst_mem_support_of_mem_edges heq)).trans
         (h (p.snd_mem_support_of_mem_edges hep) (q.snd_mem_support_of_mem_edges heq)).symm)
@@ -273,7 +278,7 @@ theorem IsPath.areInternallyDisjoint_iff {x y : V} {p q : G.Walk x y}
   · rintro ⟨hpq, hdisj⟩
     refine ⟨List.disjoint_left.mpr fun e hep heq ↦ ?_,
       fun w hwp hwq ↦ ⟨hdisj w hwp hwq, hdisj w hwp hwq⟩⟩
-    induction e with | h a b =>
+    induction e with | mk a b =>
     have hab : a ≠ b := (p.adj_of_mem_edges hep).ne
     have ha := hdisj a (p.fst_mem_support_of_mem_edges hep) (q.fst_mem_support_of_mem_edges heq)
     have hb := hdisj b (p.snd_mem_support_of_mem_edges hep) (q.snd_mem_support_of_mem_edges heq)
@@ -400,7 +405,7 @@ private lemma areInternallyDisjoint_append_dropUntil_cons [DecidableEq V] {v₁ 
         ((Q.append S).snd_mem_support_of_mem_edges heQS) with hv₂ | hv₂
       exacts [hv₂Q hv₂, hv₂S hv₂]
     · rcases List.mem_append.mp (Walk.edges_append Q S ▸ heQS) with heQ | heS
-      · induction e with | h c d =>
+      · induction e with | mk c d =>
         have hc : c = u := Classical.not_not.mp fun hcu ↦ hQ_avoidT c
           (Q.fst_mem_support_of_mem_edges heQ) hcu (T.fst_mem_support_of_mem_edges heT')
         have hd : d = u := Classical.not_not.mp fun hdu ↦ hQ_avoidT d

@@ -13,7 +13,7 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
-import TauCeti.Analysis.Complex.Conformal.NormalFamilies
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 
 /-!
 # Koenigs Linearization and Sector Inversion on the Upper Half-Plane
@@ -37,6 +37,11 @@ Builds on `PaperLib.Analysis.Complex.WolffDenjoy.HerglotzRate` to establish:
 - `Complex.exists_im_ge_of_eventually_cobounded_uhpSector`.
 - `Complex.uhp_koenigs_linearizer_spec`, `Complex.uhp_exists_koenigs_of_extremalRate`.
 - `Complex.uhp_koenigs_deriv_close_one`, `Complex.uhp_koenigs_local_inv`.
+
+## References
+
+* Rahim Kargar, *Characterizations of extremal hyperbolic rates via Herglotz measures and
+  Koenigs linearization*, arXiv:2608.18781 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1019,10 +1024,11 @@ theorem uhp_koenigs_local_inv {f Ψ : ℂ → ℂ} {lam : ℝ}
     have hmaps := hball_maps z hz
     have hcontr : ContractingWith (1 / 4 : ℝ≥0) (hmaps.restrict T K_z K_z) := by
       refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
-      change dist (T u.1) (T v.1) ≤ ((1 / 4 : ℝ≥0) : ℝ) * dist u.1 v.1
+      change dist (T u.val) (T v.val) ≤ ((1 / 4 : ℝ≥0) : ℝ) * dist u.val v.val
       rw [Complex.dist_eq, Complex.dist_eq]
-      have h1 := hmvt u.1 (hball_U z hz u.2) v.1 (hball_U z hz v.2)
-      rwa [show T u.1 - T v.1 = -((Ψ u.1 - u.1) - (Ψ v.1 - v.1)) by dsimp only [T]; ring,
+      have h1 := hmvt u.val (hball_U z hz u.property) v.val (hball_U z hz v.property)
+      rwa [show T u.val - T v.val =
+          -((Ψ u.val - u.val) - (Ψ v.val - v.val)) by dsimp only [T]; ring,
         norm_neg, show ((1 / 4 : ℝ≥0) : ℝ) = 1 / 4 by norm_num]
     have hz_in : z ∈ K_z :=
       mem_closedBall_self (mul_nonneg hδ_pos.le (mem_uhpSector_iff.mp hz.1).1.le)

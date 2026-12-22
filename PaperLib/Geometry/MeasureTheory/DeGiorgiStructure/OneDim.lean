@@ -1,6 +1,9 @@
 module
 
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 
 import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Equivariance
@@ -189,7 +192,7 @@ private lemma norm_setIntegral_polarDensity_closedBall_le_one_real {Ω : Opens �
   have hlim : Tendsto (fun h ↦ ∫ y : Ω, g (h / 2) y * σ y ∂lam) (𝓝[>] 0)
       (𝓝 (∫ y in ((↑) : Ω → ℝ) ⁻¹' closedBall x r, σ y ∂lam)) := by
     simpa only [smul_eq_mul] using
-      tendsto_integral_smul_of_cutoff (g := σ) measurable_subtype_coe hr
+      tendsto_integral_smul_of_cutoff (g := σ) measurable_subtypeVal hr
         (by simpa [two_mul] using hint_σ) (ψ := fun ε ↦ g (ε / 2))
         (fun _ _ ↦ hg_smooth.continuous.measurable)
         (fun ε hε y ↦ abs_le.mpr ⟨by linarith [(hg_01 (half_pos hε) y).1],
@@ -252,7 +255,8 @@ theorem tendsto_variationMeasure_closedBall_eq_one_of_finrank_eq_one (h1 : finra
   let e : ℝ ≃ₗᵢ[ℝ] E :=
     ((stdOrthonormalBasis ℝ ℝ).reindex (finCongr (by rw [finrank_self, h1]))).repr.trans
       (stdOrthonormalBasis ℝ E).repr.symm
-  have hxR : e.symm x ∈ reducedBoundary volume (Opens.comap (e : C(ℝ, E)) Ω) (e ⁻¹' s) :=
+  have hxR :
+      e.symm x ∈ reducedBoundary volume (Opens.comap (ContinuousMap.ofClass e) Ω) (e ⁻¹' s) :=
     (mem_reducedBoundary_preimage_lie e e.measurePreserving).mpr (by simpa using hx)
   refine (tendsto_variationMeasure_closedBall_eq_one_real hxR).congr fun r ↦ ?_
   simpa using
@@ -267,7 +271,7 @@ private lemma variationMeasure_singleton_eq_one_of_finrank_eq_one (h1 : finrank 
     (Ω.isOpen.mem_nhds (reducedBoundary_subset hx))
   let S : ℝ → Set Ω := fun r ↦ ((↑) : Ω → E) ⁻¹' closedBall x r
   have hS_meas (r : ℝ) : MeasurableSet (S r) :=
-    (isClosed_closedBall.preimage continuous_subtype_val).measurableSet
+    (isClosed_closedBall.preimage continuous_subtypeVal).measurableSet
   have hS_comp : IsCompact (S r₀) :=
     Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall x r₀)
       (by rwa [Subtype.range_coe])
@@ -294,16 +298,16 @@ private lemma finite_reducedBoundary_inter_isCompact_of_finrank_eq_one (h1 : fin
   by_contra hinf
   obtain ⟨N, hN⟩ := exists_nat_gt ((lam KΩ).toReal + 1)
   obtain ⟨F, hFsub, hFcard⟩ := Set.Infinite.exists_subset_card_eq hinf N
-  let FΩ : Finset Ω := F.attach.map ⟨fun z ↦ ⟨z.1, reducedBoundary_subset (hFsub z.2).1⟩,
+  let FΩ : Finset Ω := F.attach.map ⟨fun z ↦ ⟨z.val, reducedBoundary_subset (hFsub z.property).1⟩,
     fun _ _ hab ↦ Subtype.ext (by simpa using hab)⟩
   have hsum : (N : ℝ≥0∞) ≤ lam KΩ := by
     calc (N : ℝ≥0∞) = ∑ _ ∈ FΩ, (1 : ℝ≥0∞) := by simp [FΩ, hFcard]
       _ = ∑ y ∈ FΩ, lam {y} := Finset.sum_congr rfl fun y hy ↦ by
           rcases Finset.mem_map.mp hy with ⟨z, _, rfl⟩
-          exact (variationMeasure_singleton_eq_one_of_finrank_eq_one h1 (hFsub z.2).1).symm
+          exact (variationMeasure_singleton_eq_one_of_finrank_eq_one h1 (hFsub z.property).1).symm
       _ = lam (FΩ : Set Ω) := sum_measure_singleton
       _ ≤ lam KΩ := measure_mono fun y hy ↦ by
-          rcases Finset.mem_map.mp hy with ⟨z, _, rfl⟩; exact (hFsub z.2).2
+          rcases Finset.mem_map.mp hy with ⟨z, _, rfl⟩; exact (hFsub z.property).2
   have hle_real := ENNReal.toReal_mono hKΩ_fin.ne hsum
   rw [ENNReal.toReal_natCast] at hle_real; linarith
 
@@ -320,7 +324,7 @@ theorem countable_reducedBoundary_of_finrank_eq_one (h1 : finrank ℝ E = 1) (Ω
     exact mem_iUnion.mpr ⟨n, hx, ⟨x, reducedBoundary_subset hx⟩, hn, rfl⟩
   exact Countable.mono hsub <| countable_iUnion fun n ↦
     (finite_reducedBoundary_inter_isCompact_of_finrank_eq_one h1
-      (((CompactExhaustion.choice Ω).isCompact n).image continuous_subtype_val)
+      (((CompactExhaustion.choice Ω).isCompact n).image continuous_subtypeVal)
       (Subtype.coe_image_subset _ _)).countable
 
 /-- **One-dimensional De Giorgi measure representation.** When `Module.finrank ℝ E = 1`, pushing
@@ -337,7 +341,7 @@ theorem map_variationMeasure_eq_restrict_of_finrank_eq_one (h1 : finrank ℝ E =
   rw [show finrank ℝ E - 1 = 0 by omega, Measure.euclideanHausdorffMeasure_zero,
     hausdorffMeasure_zero_eq_count]
   ext A hA
-  rw [Measure.map_apply measurable_subtype_coe hA, Measure.restrict_apply hA]
+  rw [Measure.map_apply measurable_subtypeVal hA, Measure.restrict_apply hA]
   have hsub_compl : (((↑) : Ω → E) ⁻¹' A) \ (((↑) : Ω → E) ⁻¹' (A ∩ R)) ⊆
       {y : Ω | (y : E) ∉ R} := fun _ ⟨hyA, hyAR⟩ hyR ↦ hyAR ⟨hyA, hyR⟩
   have hdiff0 : lam ((((↑) : Ω → E) ⁻¹' A) \ (((↑) : Ω → E) ⁻¹' (A ∩ R))) = 0 :=
@@ -345,7 +349,7 @@ theorem map_variationMeasure_eq_restrict_of_finrank_eq_one (h1 : finrank ℝ E =
   have heq_m : lam (((↑) : Ω → E) ⁻¹' A) = lam (((↑) : Ω → E) ⁻¹' (A ∩ R)) := by
     have hadd := measure_inter_add_sdiff (μ := lam) (s := ((↑) : Ω → E) ⁻¹' A)
       (t := ((↑) : Ω → E) ⁻¹' (A ∩ R))
-      ((hA.inter measurableSet_reducedBoundary_measurability).preimage measurable_subtype_coe)
+      ((hA.inter measurableSet_reducedBoundary_measurability).preimage measurable_subtypeVal)
     rwa [inter_eq_right.mpr (preimage_mono inter_subset_left), hdiff0, add_zero, eq_comm] at hadd
   rw [heq_m]
   let S : Set Ω := ((↑) : Ω → E) ⁻¹' (A ∩ R)
@@ -353,14 +357,15 @@ theorem map_variationMeasure_eq_restrict_of_finrank_eq_one (h1 : finrank ℝ E =
     rw [Subtype.range_coe]; exact inter_subset_right.trans reducedBoundary_subset
   have : Countable S := (countable_of_injective_of_countable_image Subtype.val_injective.injOn
     (himg ▸ hcnt.mono inter_subset_right)).to_subtype
-  have hdisj : Pairwise fun a b : S ↦ Disjoint ({a.1} : Set Ω) {b.1} :=
+  have hdisj : Pairwise fun a b : S ↦ Disjoint ({a.val} : Set Ω) {b.val} :=
     fun _ _ hab ↦ Set.disjoint_singleton.mpr fun h ↦ hab (Subtype.ext h)
   rw [show ((↑) : Ω → E) ⁻¹' (A ∩ R) = S from rfl, ← himg,
     Measure.count_injective_image Subtype.val_injective,
-    show S = ⋃ y : S, ({y.1} : Set Ω) by ext; simp,
+    show S = ⋃ y : S, ({y.val} : Set Ω) by ext; simp,
     measure_iUnion hdisj (fun _ ↦ measurableSet_singleton _),
     measure_iUnion hdisj (fun _ ↦ measurableSet_singleton _)]
   exact tsum_congr fun y ↦ by
-    rw [variationMeasure_singleton_eq_one_of_finrank_eq_one h1 y.2.2, Measure.count_singleton]
+    rw [variationMeasure_singleton_eq_one_of_finrank_eq_one h1 y.property.2,
+        Measure.count_singleton]
 
 end TauCeti

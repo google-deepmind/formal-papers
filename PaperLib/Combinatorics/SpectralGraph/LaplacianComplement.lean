@@ -7,10 +7,12 @@ module
 
 public import PaperLib.Analysis.Matrix.SchurMajorization
 public import PaperLib.Combinatorics.MatrixTree.Laplacian
-public import PaperLib.Combinatorics.SpectralGraph.LaplacianRayleigh
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 
-import PaperLib.Combinatorics.SpectralGraph.ConnectivityBounds
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import Mathlib.Combinatorics.SimpleGraph.Hasse
+import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 
 /-!
 # Kirchhoff Spanning-Tree Bridge, Trace Formulas, and Complement Laplacian Spectra
@@ -18,47 +20,45 @@ import TauCeti.Analysis.InnerProductSpace.CourantFischer
 This module bridges Mathlib's combinatorial graph Laplacian `SimpleGraph.lapMatrix` with the
 weighted Laplacian `SimpleGraph.weightedLapMatrix` (`PaperLib.Combinatorics.MatrixTree.Laplacian`),
 Schur diagonal majorization and singular PSD adjugate cofactor products
-(`PaperLib.Analysis.Matrix.SchurMajorization`), and the ascending Laplacian spectrum
-`SimpleGraph.ascLapEigenvalue` (`PaperLib.Combinatorics.SpectralGraph.LaplacianRayleigh`),
+(`PaperLib.Analysis.Matrix.SchurMajorization`), and TauCeti's sorted Laplacian spectrum
+`SimpleGraph.lapEigenvalues` (`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues`),
 and derives the spectral theory of graph complements `Gᶜ`. All results are proved unconditionally
 under standard Lean axioms:
 
 1. **Kirchhoff & trace bridge**: identifies `G.lapMatrix R` with
-   `G.weightedLapMatrix (fun _ _ ↦ 1)` over any `[AddCommGroupWithOne R]`, evaluates diagonal
-   entries (`PaperLib.SimpleGraph.lapMatrix_apply_same`), establishes ring-general trace and
-   squared-trace degree formulas (`PaperLib.SimpleGraph.trace_lapMatrix`,
+   `G.weightedLapMatrix (fun _ _ ↦ 1)` over any `[AddCommGroupWithOne R]`, establishes ring-general
+   trace and squared-trace degree formulas (`PaperLib.SimpleGraph.trace_lapMatrix`,
    `PaperLib.SimpleGraph.trace_lapMatrix_mul_self`, generalizing the real identities
    `trace_lapMatrix_eq_sum_degree` and `trace_lapMatrix_sq_eq_sum_degree_sq_add_degree` of
    `PaperLib.Combinatorics.SpectralGraph.LaplacianMoments` without duplicating them), proves
    Kirchhoff's unpinned cofactor and adjugate-trace spanning-tree formulas over `[CommRing R]`,
-   proves Schur majorization of vertex degrees by `G.ascLapEigenvalue`, and derives Kirchhoff's
+   proves Schur majorization of vertex degrees by `G.lapEigenvalues`, and derives Kirchhoff's
    spectral product/quotient formulas for `Fintype.card G.SpanningTree`.
 2. **Complement Laplacian & spectrum (`Gᶜ`)**: proves `(⊤ : SimpleGraph V).lapMatrix R =
    |V| • 1 - 1 ⊗ 1`, establishes the complement eigenvalue pairing
-   `Gᶜ.ascLapEigenvalue (k + 1) = |V| - G.ascLapEigenvalue (|V| - 1 - k)` via orthogonal
-   eigenbasis decomposition on `(ℝ ∙ ones)ᗮ ⊕ ℝ ∙ ones`, and evaluates the ascending Laplacian
-   spectra of `⊥` and `⊤`.
+   `Gᶜ.lapEigenvalues i = |V| - G.lapEigenvalues j` for `i + j + 2 = |V|` via orthogonal
+   eigenbasis decomposition on `(ℝ ∙ ones)ᗮ ⊕ ℝ ∙ ones`, and evaluates the Laplacian spectra of
+   `⊥` and `⊤`.
 3. **Concrete `Fin 3` checks**: private non-vacuity checks for `⊤ : SimpleGraph (Fin 3)`,
    `pathGraph 3`, and `(pathGraph 3)ᶜ`.
 
 ## Main results
 
-- **Kirchhoff & trace bridge**: `PaperLib.SimpleGraph.lapMatrix_apply_same`,
+- **Kirchhoff & trace bridge**:
   `PaperLib.SimpleGraph.lapMatrix_eq_weightedLapMatrix_one`,
   `PaperLib.SimpleGraph.trace_lapMatrix`, `PaperLib.SimpleGraph.trace_lapMatrix_mul_self`,
   `PaperLib.SimpleGraph.adjugate_lapMatrix_eq_card_spanningTree`,
   `PaperLib.SimpleGraph.trace_adjugate_lapMatrix_eq_card_mul_spanningTree`,
-  `PaperLib.SimpleGraph.ascLapEigenvalue_eq_eigenvaluesInc`,
-  `PaperLib.SimpleGraph.deg_majorizedBy_ascLapEigenvalue`,
-  `PaperLib.SimpleGraph.deg_majorizedBy_ascLapEigenvalue_fin`,
-  `PaperLib.SimpleGraph.sum_ascLapEigenvalue_eq_sum_degree`,
-  `PaperLib.SimpleGraph.sum_sq_ascLapEigenvalue_eq_sum_degree_sq_add_degree`,
-  `PaperLib.SimpleGraph.card_spanningTree_mul_card_eq_prod_ascLapEigenvalue`,
-  `PaperLib.SimpleGraph.card_spanningTree_eq_prod_ascLapEigenvalue_div`.
+  `PaperLib.SimpleGraph.deg_majorizedBy_lapEigenvalues`,
+  `PaperLib.SimpleGraph.deg_majorizedBy_lapEigenvalues_fin`,
+  `PaperLib.SimpleGraph.sum_lapEigenvalues_eq_sum_degree`,
+  `PaperLib.SimpleGraph.sum_sq_lapEigenvalues_eq_sum_degree_sq_add_degree`,
+  `PaperLib.SimpleGraph.card_spanningTree_mul_card_eq_prod_lapEigenvalues`,
+  `PaperLib.SimpleGraph.card_spanningTree_eq_prod_lapEigenvalues_div`.
 - **Complement Laplacian & spectrum**:
   `PaperLib.SimpleGraph.lapMatrix_top_eq_smul_one_sub_vecMulVec`,
-  `PaperLib.SimpleGraph.ascLapEigenvalue_compl`, `PaperLib.SimpleGraph.ascLapEigenvalue_bot`,
-  `PaperLib.SimpleGraph.ascLapEigenvalue_top`.
+  `PaperLib.SimpleGraph.lapEigenvalues_compl`, `PaperLib.SimpleGraph.lapEigenvalues_bot`,
+  `PaperLib.SimpleGraph.lapEigenvalues_top`.
 
 ## References
 
@@ -73,6 +73,8 @@ under standard Lean axioms:
 * A. W. Marshall, I. Olkin, and B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer Series in Statistics, Springer, New York, 2011, Chapter 9,
   ISBN 978-0-387-40087-7, doi:10.1007/978-0-387-68276-1.
+* K. V. Chelpanov, *Alternative proof of upper bound for spanning trees in a graph*,
+  arXiv:2103.00310 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -95,13 +97,7 @@ private lemma lapMatrix_apply_of_ne {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) [AddGroupWithOne R]
     {i j : V} (hij : i ≠ j) :
     G.lapMatrix R i j = if G.Adj i j then -1 else 0 := by
-  by_cases hadj : G.Adj i j <;> simp [lapMatrix, degMatrix, hij, adjMatrix_apply, hadj]
-
-/-- Every diagonal entry `(i, i)` of `G.lapMatrix R` equals the vertex degree `(G.degree i : R)`. -/
-theorem lapMatrix_apply_same {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) [AddGroupWithOne R] (i : V) :
-    G.lapMatrix R i i = (G.degree i : R) := by
-  simp [lapMatrix, degMatrix, adjMatrix_apply]
+  by_cases hadj : G.Adj i j <;> simp [G.lapMatrix_apply_of_ne hij, adjMatrix_apply, hadj]
 
 /-- Over any `AddCommGroupWithOne R`, the combinatorial Laplacian `G.lapMatrix R` coincides with
 the unit-weight Laplacian `G.weightedLapMatrix (fun _ _ ↦ 1)`. -/
@@ -111,7 +107,7 @@ theorem lapMatrix_eq_weightedLapMatrix_one {V : Type*} [Fintype V] [DecidableEq 
   ext i j
   by_cases hij : i = j
   · subst hij
-    rw [lapMatrix_apply_same G R i, G.weightedLapMatrix_apply_same (fun _ _ ↦ (1 : R)) i,
+    rw [G.lapMatrix_apply_self, G.weightedLapMatrix_apply_same (fun _ _ ↦ (1 : R)) i,
       G.degree_eq_sum_if_adj (R := R) i]
     exact Finset.sum_congr rfl fun k _ ↦ by simp [G.adj_comm]
   · rw [lapMatrix_apply_of_ne G R hij, G.weightedLapMatrix_apply_of_ne (fun _ _ ↦ (1 : R)) hij]
@@ -123,7 +119,7 @@ theorem trace_lapMatrix {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph
     (G.lapMatrix R).trace = ∑ v : V, (G.degree v : R) := by
   rw [Matrix.trace]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
-  rw [Matrix.diag_apply, lapMatrix_apply_same G R v]
+  rw [Matrix.diag_apply, G.lapMatrix_apply_self]
 
 /-- Over any ring `R`, the trace of `G.lapMatrix R * G.lapMatrix R` equals
 `∑ v : V, ((G.degree v : R) ^ 2 + (G.degree v : R))`. -/
@@ -135,7 +131,7 @@ theorem trace_lapMatrix_mul_self {V : Type*} [Fintype V] [DecidableEq V] (G : Si
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [Matrix.diag_apply, Matrix.mul_apply,
     ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ v),
-    lapMatrix_apply_same G R v, ← sq]
+    G.lapMatrix_apply_self, ← sq]
   congr 1
   have hoff :
       ∑ w ∈ Finset.univ.erase v, G.lapMatrix R v w * G.lapMatrix R w v =
@@ -178,81 +174,74 @@ theorem trace_adjugate_lapMatrix_eq_card_mul_spanningTree {V : Type*} [Fintype V
   simp_rw [Matrix.diag_apply, adjugate_lapMatrix_eq_card_spanningTree G R]
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
-/-- `SimpleGraph.ascLapEigenvalue` coincides with `Matrix.IsHermitian.eigenvaluesInc` applied to
-`G.isHermitian_lapMatrix ℝ`. -/
-theorem ascLapEigenvalue_eq_eigenvaluesInc {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.ascLapEigenvalue = (G.isHermitian_lapMatrix ℝ).eigenvaluesInc := by
-  ext i
-  rw [ascLapEigenvalue_apply, Matrix.IsHermitian.eigenvaluesInc_def]
-
 /-- **Schur majorization for vertex degrees**: for any indexing equivalence
 `e : Fin (Fintype.card V) ≃ V`, the degree tuple `i ↦ (G.degree (e i) : ℝ)` is majorized
-(`TauCeti.MajorizedBy`) by `G.ascLapEigenvalue`. -/
-theorem deg_majorizedBy_ascLapEigenvalue {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (e : Fin (Fintype.card V) ≃ V) :
-    TauCeti.MajorizedBy (fun i ↦ (G.degree (e i) : ℝ)) G.ascLapEigenvalue := by
-  classical
-  have h := (G.isHermitian_lapMatrix ℝ).diag_majorizedBy_eigenvaluesInc e
-  rw [← ascLapEigenvalue_eq_eigenvaluesInc G] at h
-  simpa only [lapMatrix_apply_same G ℝ] using h
+(`TauCeti.MajorizedBy`) by `G.lapEigenvalues`. -/
+theorem deg_majorizedBy_lapEigenvalues {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (e : Fin (Fintype.card V) ≃ V) :
+    TauCeti.MajorizedBy (fun i ↦ (G.degree (e i) : ℝ)) G.lapEigenvalues := by
+  have h := (G.isHermitian_lapMatrix ℝ).diag_majorizedBy_eigenvalues₀ e
+  rw [← G.lapEigenvalues_def] at h
+  simpa only [G.lapMatrix_apply_self] using h
 
 /-- **Schur majorization for vertex degrees (`Fin n` form)**: on `Fin n`, `i ↦ (G.degree i : ℝ)`
-is majorized by `G.ascLapEigenvalue ∘ finCongr (Fintype.card_fin n).symm`. -/
-theorem deg_majorizedBy_ascLapEigenvalue_fin {n : ℕ} (G : SimpleGraph (Fin n))
+is majorized by `G.lapEigenvalues ∘ finCongr (Fintype.card_fin n).symm`. -/
+theorem deg_majorizedBy_lapEigenvalues_fin {n : ℕ} (G : SimpleGraph (Fin n))
     [DecidableRel G.Adj] :
     TauCeti.MajorizedBy (fun i : Fin n ↦ (G.degree i : ℝ))
-      (G.ascLapEigenvalue ∘ finCongr (Fintype.card_fin n).symm) := by
-  have h := (G.isHermitian_lapMatrix ℝ).diag_majorizedBy_eigenvaluesInc_fin
-  rw [← ascLapEigenvalue_eq_eigenvaluesInc G] at h
-  simpa only [lapMatrix_apply_same G ℝ] using h
+      (G.lapEigenvalues ∘ finCongr (Fintype.card_fin n).symm) := by
+  have h := (G.isHermitian_lapMatrix ℝ).diag_majorizedBy_eigenvalues₀_fin
+  rw [← G.lapEigenvalues_def] at h
+  simpa only [G.lapMatrix_apply_self] using h
 
-/-- The sum of the ascending Laplacian eigenvalues of `G` equals `∑ v : V, (G.degree v : ℝ)`. -/
-theorem sum_ascLapEigenvalue_eq_sum_degree {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
-    ∑ k : Fin (Fintype.card V), G.ascLapEigenvalue k = ∑ v : V, (G.degree v : ℝ) := by
-  classical
-  rw [ascLapEigenvalue_eq_eigenvaluesInc G,
-    (G.isHermitian_lapMatrix ℝ).sum_eigenvaluesInc_eq_re_trace, RCLike.re_to_real,
-    trace_lapMatrix G ℝ]
-
-/-- The sum of squares of the ascending Laplacian eigenvalues of `G` equals
-`∑ v : V, ((G.degree v : ℝ) ^ 2 + (G.degree v : ℝ))`. -/
-theorem sum_sq_ascLapEigenvalue_eq_sum_degree_sq_add_degree {V : Type*} [Fintype V]
+/-- The sum of the Laplacian eigenvalues of `G` equals `∑ v : V, (G.degree v : ℝ)`. -/
+theorem sum_lapEigenvalues_eq_sum_degree {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
-    ∑ k : Fin (Fintype.card V), G.ascLapEigenvalue k ^ 2 =
+    ∑ k : Fin (Fintype.card V), G.lapEigenvalues k = ∑ v : V, (G.degree v : ℝ) := by
+  rw [G.lapEigenvalues_def, (G.isHermitian_lapMatrix ℝ).sum_eigenvalues₀_eq_re_trace,
+    RCLike.re_to_real, trace_lapMatrix G ℝ]
+
+/-- The sum of squares of the Laplacian eigenvalues of `G` equals
+`∑ v : V, ((G.degree v : ℝ) ^ 2 + (G.degree v : ℝ))`. -/
+theorem sum_sq_lapEigenvalues_eq_sum_degree_sq_add_degree {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
+    ∑ k : Fin (Fintype.card V), G.lapEigenvalues k ^ 2 =
       ∑ v : V, ((G.degree v : ℝ) ^ 2 + (G.degree v : ℝ)) := by
-  classical
-  rw [ascLapEigenvalue_eq_eigenvaluesInc G,
-    (G.isHermitian_lapMatrix ℝ).sum_sq_eigenvaluesInc_eq_trace_mul_self,
-    trace_lapMatrix_mul_self G ℝ]
+  have h := (G.isHermitian_lapMatrix ℝ).sum_sq_eigenvaluesInc_eq_trace_mul_self
+  rw [trace_lapMatrix_mul_self G ℝ] at h
+  rw [← h, G.lapEigenvalues_def]
+  refine Fintype.sum_equiv Fin.revPerm _ _ fun k ↦ ?_
+  simp [Matrix.IsHermitian.eigenvaluesInc_def]
 
 /-- **Kirchhoff's spectral spanning-tree formula (product form)**: on any nonempty finite vertex
 type `V`, `(Fintype.card G.SpanningTree : ℝ) * (Fintype.card V : ℝ)` equals the product of the
-`|V| - 1` largest ascending Laplacian eigenvalues. -/
-theorem card_spanningTree_mul_card_eq_prod_ascLapEigenvalue {V : Type*} [Fintype V] [Nonempty V]
-    (G : SimpleGraph V) :
+`|V| - 1` largest Laplacian eigenvalues. -/
+theorem card_spanningTree_mul_card_eq_prod_lapEigenvalues {V : Type*} [Fintype V] [DecidableEq V]
+    [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     (Fintype.card G.SpanningTree : ℝ) * (Fintype.card V : ℝ) =
-      ∏ k : Fin (Fintype.card V - 1), G.ascLapEigenvalue ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ := by
-  classical
+      ∏ k : Fin (Fintype.card V - 1), G.lapEigenvalues ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩ := by
   have htr := trace_adjugate_lapMatrix_eq_card_mul_spanningTree G ℝ
   have hspec := (G.posSemidef_lapMatrix ℝ).adjugate_trace_eq_prod_of_det_eq_zero
     (G.det_lapMatrix_eq_zero ℝ)
   rw [htr, mul_comm] at hspec
   rw [hspec]
-  refine Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [ascLapEigenvalue_eq_eigenvaluesInc G]
+  refine Fintype.prod_equiv Fin.revPerm _ _ fun k ↦ ?_
+  rw [Matrix.IsHermitian.eigenvaluesInc_def, G.lapEigenvalues_def]
+  congr 1
+  ext
+  simp only [Fin.val_rev, Fin.revPerm_apply]
+  omega
 
 /-- **Kirchhoff's spectral spanning-tree formula (quotient form)**: on any nonempty finite vertex
 type `V`, `(Fintype.card G.SpanningTree : ℝ)` equals the product of the `|V| - 1` largest
-ascending Laplacian eigenvalues divided by `(Fintype.card V : ℝ)`. -/
-theorem card_spanningTree_eq_prod_ascLapEigenvalue_div {V : Type*} [Fintype V] [Nonempty V]
-    (G : SimpleGraph V) :
+Laplacian eigenvalues divided by `(Fintype.card V : ℝ)`. -/
+theorem card_spanningTree_eq_prod_lapEigenvalues_div {V : Type*} [Fintype V] [DecidableEq V]
+    [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     (Fintype.card G.SpanningTree : ℝ) =
       (∏ k : Fin (Fintype.card V - 1),
-        G.ascLapEigenvalue ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩) / (Fintype.card V : ℝ) := by
+        G.lapEigenvalues ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩) / (Fintype.card V : ℝ) := by
   have hne : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  exact eq_div_of_mul_eq hne (card_spanningTree_mul_card_eq_prod_ascLapEigenvalue G)
+  exact eq_div_of_mul_eq hne (card_spanningTree_mul_card_eq_prod_lapEigenvalues G)
 
 end KirchhoffTraceBridge
 
@@ -267,15 +256,9 @@ theorem lapMatrix_top_eq_smul_one_sub_vecMulVec {V : Type*} [Fintype V] [Decidab
     (⊤ : SimpleGraph V).lapMatrix R =
       (Fintype.card V : R) • (1 : Matrix V V R) -
         Matrix.vecMulVec (fun _ ↦ (1 : R)) (fun _ ↦ 1) := by
+  rw [SimpleGraph.lapMatrix_top R]
   ext i j
-  by_cases hij : i = j
-  · subst hij
-    have hpos : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨i⟩
-    rw [lapMatrix_apply_same (⊤ : SimpleGraph V) R i, complete_graph_degree,
-      Nat.cast_sub hpos, Nat.cast_one, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_eq,
-      smul_eq_mul, mul_one, Matrix.vecMulVec_apply, mul_one]
-  · rw [lapMatrix_apply_of_ne (⊤ : SimpleGraph V) R hij]
-    simp [hij, Matrix.vecMulVec_apply]
+  by_cases hij : i = j <;> simp [hij, Matrix.vecMulVec_apply, Matrix.natCast_apply]
 
 private lemma eigenvalues₀_eq_of_orthonormalBasis_antitone {V : Type*} [Fintype V] [DecidableEq V]
     {A : Matrix V V ℝ} (hA : A.IsHermitian)
@@ -285,11 +268,11 @@ private lemma eigenvalues₀_eq_of_orthonormalBasis_antitone {V : Type*} [Fintyp
     hA.eigenvalues₀ = lam := by
   let T : Module.End ℝ (EuclideanSpace ℝ V) := Matrix.toEuclideanLin A
   have hT_symm : T.IsSymmetric := Matrix.isSymmetric_toEuclideanLin_iff.mpr hA
-  have hTB : ∀ k, T (B k) = lam k • B k := fun k ↦ by
+  have hTB : ∀ k, T (B.toBasis k) = (lam k : ℝ) • B.toBasis k := fun k ↦ by
     apply PiLp.ext
     intro x
     simpa [T, Matrix.toLpLin_apply] using congr_fun (hBeig k) x
-  exact hT_symm.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace B hlam hTB
+  exact hT_symm.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace B.toBasis hlam hTB
 
 private lemma posSemidef_eigenvalue_nonneg {V : Type*} [Fintype V]
     {A : Matrix V V ℝ} (hA : A.PosSemidef) {u : EuclideanSpace ℝ V} (hu : ‖u‖ = 1)
@@ -321,13 +304,13 @@ private noncomputable def extendOrthogonalBasis {V : Type*} [Fintype V] [Nonempt
       simpa [hij] using orthonormal_iff_ite.mp b.orthonormal ⟨i.val, hi⟩ ⟨j.val, hj⟩
     · have hne : i ≠ j := fun h ↦ hj (h ▸ hi)
       have horth : ⟪(b ⟨i.val, hi⟩ : EuclideanSpace ℝ V), ones⟫_ℝ = 0 :=
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b ⟨i.val, hi⟩).2
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b ⟨i.val, hi⟩).property
       simp only [Bvec, hi, hj, ↓reduceDIte, hne, ↓reduceIte, inner_smul_right]
       rw [horth, mul_zero]
     · have hne : i ≠ j := fun h ↦ hi (h.symm ▸ hj)
       have horth : ⟪ones, (b ⟨j.val, hj⟩ : EuclideanSpace ℝ V)⟫_ℝ = 0 := by
         rw [real_inner_comm]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b ⟨j.val, hj⟩).2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b ⟨j.val, hj⟩).property
       simp only [Bvec, hi, hj, ↓reduceDIte, hne, ↓reduceIte, inner_smul_left, starRingEnd_apply,
         star_trivial, horth, mul_zero]
     · have heq : i = j := Fin.ext (by omega)
@@ -409,17 +392,17 @@ private lemma eigenvalues₀_extendOrthogonalBasis {V : Type*} [Fintype V] [Deci
   exact eigenvalues₀_eq_of_orthonormalBasis_antitone (H.isHermitian_lapMatrix ℝ) B lamExt
     hlam_anti hB_eig
 
-/-- **Complement ascending Laplacian spectrum**: on any nonempty finite vertex type `V`, for every
-`k : Fin (Fintype.card V - 1)`, the `(k + 1)`-st ascending Laplacian eigenvalue of `Gᶜ` equals
-`|V|` minus the `(|V| - 1 - k)`-th ascending Laplacian eigenvalue of `G`. -/
-theorem ascLapEigenvalue_compl {V : Type*} [Fintype V] [Nonempty V] (G : SimpleGraph V)
-    (k : Fin (Fintype.card V - 1)) :
-    Gᶜ.ascLapEigenvalue ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ =
-      (Fintype.card V : ℝ) - G.ascLapEigenvalue ⟨Fintype.card V - 1 - k.1, by omega⟩ := by
-  classical
+/-- **Complement Laplacian spectrum**: on any finite vertex type `V`, for indices
+`i, j : Fin (Fintype.card V)` with `i + j + 2 = |V|`, the `i`-th Laplacian eigenvalue of `Gᶜ`
+equals `|V|` minus the `j`-th Laplacian eigenvalue of `G`. -/
+theorem lapEigenvalues_compl {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {i j : Fin (Fintype.card V)}
+    (h : (i : ℕ) + j + 2 = Fintype.card V) :
+    Gᶜ.lapEigenvalues i = (Fintype.card V : ℝ) - G.lapEigenvalues j := by
   -- Step 1: Restrict `G.lapMatrix ℝ` to the `(n - 1)`-dimensional invariant subspace `(ℝ ∙ 1)ᗮ`.
   let n : ℕ := Fintype.card V
-  have hn2 : 2 ≤ n := by have := k.isLt; omega
+  have hn2 : 2 ≤ n := by omega
+  have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
   let ones : EuclideanSpace ℝ V := WithLp.toLp 2 (fun _ : V ↦ (1 : ℝ))
   let W : Submodule ℝ (EuclideanSpace ℝ V) := (ℝ ∙ ones)ᗮ
   let L : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V := Matrix.toEuclideanLin (G.lapMatrix ℝ)
@@ -448,12 +431,13 @@ theorem ascLapEigenvalue_compl {V : Type*} [Fintype V] [Nonempty V] (G : SimpleG
   have hbW_G : ∀ j : Fin (n - 1),
       G.lapMatrix ℝ *ᵥ ⇑(bW j : EuclideanSpace ℝ V) = lamW j • ⇑(bW j : EuclideanSpace ℝ V) :=
     fun j ↦ congrArg WithLp.ofLp (congrArg Subtype.val (hLW_symm.apply_eigenvectorBasis hm j))
-  have hGc_sub : Gᶜ.lapMatrix ℝ = (⊤ : SimpleGraph V).lapMatrix ℝ - G.lapMatrix ℝ :=
-    eq_sub_of_add_eq' (SimpleGraph.lapMatrix_add_compl ℝ G)
+  have hGc_sub : Gᶜ.lapMatrix ℝ = (⊤ : SimpleGraph V).lapMatrix ℝ - G.lapMatrix ℝ := by
+    rw [SimpleGraph.lapMatrix_top ℝ]
+    exact eq_sub_of_add_eq' (SimpleGraph.lapMatrix_add_lapMatrix_compl ℝ G)
   have hbW_Gc : ∀ j : Fin (n - 1),
       Gᶜ.lapMatrix ℝ *ᵥ ⇑(bW j : EuclideanSpace ℝ V) =
         ((n : ℝ) - lamW j) • ⇑(bW j : EuclideanSpace ℝ V) := fun j ↦ by
-    rw [hGc_sub, Matrix.sub_mulVec, top_lapMatrix_mulVec_of_mem_orth_ones (bW j).2, hbW_G j,
+    rw [hGc_sub, Matrix.sub_mulVec, top_lapMatrix_mulVec_of_mem_orth_ones (bW j).property, hbW_G j,
       sub_smul]
   have hbW_norm : ∀ j : Fin (n - 1), ‖(bW j : EuclideanSpace ℝ V)‖ = 1 := fun j ↦ by
     change ‖(bW j : W)‖ = 1
@@ -473,57 +457,47 @@ theorem ascLapEigenvalue_compl {V : Type*} [Fintype V] [Nonempty V] (G : SimpleG
     (fun j ↦ by
       simp only [OrthonormalBasis.reindex_apply, Fin.revPerm_symm]
       exact hbW_Gc (Fin.revPerm j))
-  -- Step 4: Match reversed ascending indices between `Gᶜ` and `G`.
-  rw [ascLapEigenvalue_apply, ascLapEigenvalue_apply, heigGc, heigG]
-  have hrev_lhs : (⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ : Fin n).rev.val < n - 1 := by
-    simp [Fin.val_rev]; omega
-  have hrev_rhs : (⟨n - 1 - k.1, by omega⟩ : Fin n).rev.val < n - 1 := by
-    simp only [Fin.val_rev]
-    have hk := k.isLt
-    omega
-  have hrev_lhs' :
-      (⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ : Fin (Fintype.card V)).rev.val < Fintype.card V - 1 :=
-    hrev_lhs
-  have hrev_rhs' :
-      (⟨Fintype.card V - 1 - k.1, by omega⟩ : Fin (Fintype.card V)).rev.val <
-        Fintype.card V - 1 :=
-    hrev_rhs
-  simp only [hrev_lhs', hrev_rhs', ↓reduceDIte]
-  have hidx : Fin.revPerm ⟨(⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ : Fin n).rev.val, hrev_lhs⟩ =
-      ⟨(⟨n - 1 - k.1, by omega⟩ : Fin n).rev.val, hrev_rhs⟩ := by
+  -- Step 4: Match reversed indices between `Gᶜ` and `G`.
+  rw [Gᶜ.lapEigenvalues_def, G.lapEigenvalues_def, heigGc, heigG]
+  have hi : i.val < Fintype.card V - 1 := by omega
+  have hj : j.val < Fintype.card V - 1 := by omega
+  simp only [hi, hj, ↓reduceDIte]
+  have hidx : Fin.revPerm ⟨i.val, hi⟩ = ⟨j.val, hj⟩ := by
     ext
     simp only [Fin.revPerm_apply, Fin.val_rev]
-    have hk := k.isLt
     omega
   exact congrArg (fun x ↦ (n : ℝ) - lamW x) hidx
 
-/-- Every ascending Laplacian eigenvalue of the edgeless graph `(⊥ : SimpleGraph V)` is `0`. -/
+/-- Every Laplacian eigenvalue of the edgeless graph `(⊥ : SimpleGraph V)` is `0`. -/
 @[simp]
-theorem ascLapEigenvalue_bot {V : Type*} [Fintype V] (i : Fin (Fintype.card V)) :
-    (⊥ : SimpleGraph V).ascLapEigenvalue i = 0 := by
-  classical
-  rw [ascLapEigenvalue_apply]
+theorem lapEigenvalues_bot {V : Type*} [Fintype V] [DecidableEq V]
+    (i : Fin (Fintype.card V)) :
+    (⊥ : SimpleGraph V).lapEigenvalues i = 0 := by
+  rw [SimpleGraph.lapEigenvalues_def]
   have hL0 : (⊥ : SimpleGraph V).lapMatrix ℝ = 0 := lapMatrix_bot ℝ
   have heig : ((⊥ : SimpleGraph V).isHermitian_lapMatrix ℝ).eigenvalues = 0 :=
     ((⊥ : SimpleGraph V).isHermitian_lapMatrix ℝ).eigenvalues_eq_zero_iff.mpr hL0
-  have h := congrFun heig (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V)) i.rev)
+  have h := congrFun heig (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V)) i)
   simpa [Matrix.IsHermitian.eigenvalues] using h
 
-/-- On any nonempty finite vertex type `V`, the ascending Laplacian eigenvalues of the complete
-graph `(⊤ : SimpleGraph V)` are `0` at index `0` and `(Fintype.card V : ℝ)` at all positive
-indices. -/
-theorem ascLapEigenvalue_top {V : Type*} [Fintype V] [Nonempty V] (i : Fin (Fintype.card V)) :
-    (⊤ : SimpleGraph V).ascLapEigenvalue i = if i.1 = 0 then 0 else (Fintype.card V : ℝ) := by
-  by_cases hi0 : i.1 = 0
-  · have hi_eq : i = ⟨0, Fintype.card_pos⟩ := Fin.ext hi0
-    rw [hi_eq, ascLapEigenvalue_zero]
-    simp
-  · let k : Fin (Fintype.card V - 1) := ⟨i.1 - 1, by omega⟩
-    have hi_eq : (⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ : Fin (Fintype.card V)) = i := by
-      ext; dsimp [k]; omega
-    have hcomp := ascLapEigenvalue_compl (⊥ : SimpleGraph V) k
-    rw [compl_bot, hi_eq, ascLapEigenvalue_bot, sub_zero] at hcomp
-    simp [hcomp, hi0]
+/-- On any finite vertex type `V`, the Laplacian eigenvalues of the complete graph
+`(⊤ : SimpleGraph V)` are `0` at the last index `|V| - 1` and `(Fintype.card V : ℝ)` at all
+earlier indices. -/
+theorem lapEigenvalues_top {V : Type*} [Fintype V] [DecidableEq V]
+    (i : Fin (Fintype.card V)) :
+    (⊤ : SimpleGraph V).lapEigenvalues i =
+      if i.val + 1 = Fintype.card V then 0 else (Fintype.card V : ℝ) := by
+  by_cases hi : i.val + 1 = Fintype.card V
+  · simp only [hi, ↓reduceIte]
+    exact SimpleGraph.lapEigenvalues_eq_zero_of_add_one_eq ⊤ hi
+  · simp only [hi, ↓reduceIte]
+    have hj_lt : Fintype.card V - 2 - i.val < Fintype.card V := by omega
+    have hcomp := lapEigenvalues_compl (⊥ : SimpleGraph V) (i := i)
+      (j := ⟨Fintype.card V - 2 - i.val, hj_lt⟩) (by dsimp; omega)
+    rw [lapEigenvalues_bot, sub_zero] at hcomp
+    rw [← hcomp]
+    congr! 1
+    exact compl_bot.symm
 
 end ComplementSpectrum
 
@@ -532,58 +506,58 @@ end ComplementSpectrum
 section Witnesses
 
 private lemma prod_fin_three_sub_one (f : Fin (Fintype.card (Fin 3)) → ℝ) :
-    (∏ k : Fin (Fintype.card (Fin 3) - 1), f ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩) =
-      f ⟨1, by decide⟩ * f ⟨2, by decide⟩ := by
+    (∏ k : Fin (Fintype.card (Fin 3) - 1), f ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩) =
+      f ⟨0, by decide⟩ * f ⟨1, by decide⟩ := by
   have hcard : Fintype.card (Fin 3) - 1 = 2 := by simp
   calc
-    (∏ k : Fin (Fintype.card (Fin 3) - 1), f ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩)
-        = ∏ j : Fin 2, f ⟨j.1 + 1, by omega⟩ :=
+    (∏ k : Fin (Fintype.card (Fin 3) - 1), f ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩)
+        = ∏ j : Fin 2, f ⟨j.val, by omega⟩ :=
           Fintype.prod_equiv (finCongr hcard) _ _ (fun _ ↦ rfl)
-    _ = f ⟨1, by decide⟩ * f ⟨2, by decide⟩ := by
+    _ = f ⟨0, by decide⟩ * f ⟨1, by decide⟩ := by
           rw [Fin.prod_univ_two]
           rfl
 
 -- Concrete `Fin 3` complete-graph (`K₃`) non-vacuity check for
--- `card_spanningTree_eq_prod_ascLapEigenvalue_div`.
+-- `card_spanningTree_eq_prod_lapEigenvalues_div`.
 private theorem spanningTree_top_fin_three_witness :
     let K₃ : SimpleGraph (Fin 3) := ⊤
     Fintype.card K₃.SpanningTree = 3 ∧
       ∏ k : Fin (Fintype.card (Fin 3) - 1),
-        K₃.ascLapEigenvalue ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ = 9 ∧
+        K₃.lapEigenvalues ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩ = 9 ∧
       (Fintype.card K₃.SpanningTree : ℝ) =
         (∏ k : Fin (Fintype.card (Fin 3) - 1),
-          K₃.ascLapEigenvalue ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩) /
+          K₃.lapEigenvalues ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩) /
           (Fintype.card (Fin 3) : ℝ) := by
   intro K₃
   have hprod :
       ∏ k : Fin (Fintype.card (Fin 3) - 1),
-          K₃.ascLapEigenvalue ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ = 9 := by
-    rw [prod_fin_three_sub_one K₃.ascLapEigenvalue]
-    have h1 : K₃.ascLapEigenvalue ⟨1, by decide⟩ = 3 := by
-      rw [ascLapEigenvalue_top]; norm_num
-    have h2 : K₃.ascLapEigenvalue ⟨2, by decide⟩ = 3 := by
-      rw [ascLapEigenvalue_top]; norm_num
-    rw [h1, h2]
+          K₃.lapEigenvalues ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩ = 9 := by
+    rw [prod_fin_three_sub_one K₃.lapEigenvalues]
+    have h0 : K₃.lapEigenvalues ⟨0, by decide⟩ = 3 := by
+      rw [lapEigenvalues_top]; norm_num
+    have h1 : K₃.lapEigenvalues ⟨1, by decide⟩ = 3 := by
+      rw [lapEigenvalues_top]; norm_num
+    rw [h0, h1]
     norm_num
-  have hdiv := card_spanningTree_eq_prod_ascLapEigenvalue_div K₃
+  have hdiv := card_spanningTree_eq_prod_lapEigenvalues_div K₃
   have hreal : (Fintype.card K₃.SpanningTree : ℝ) = 3 := by
     rw [hdiv, hprod, Fintype.card_fin]
     norm_num
   exact ⟨by exact_mod_cast hreal, hprod, hdiv⟩
 
--- Concrete `Fin 3` path-graph (`P₃`) and complement non-vacuity check for `ascLapEigenvalue_compl`.
+-- Concrete `Fin 3` path-graph (`P₃`) and complement non-vacuity check for `lapEigenvalues_compl`.
 private theorem pathGraph_three_laplacian_witness :
     let P₃ : SimpleGraph (Fin 3) := pathGraph 3
-    P₃.ascLapEigenvalue ⟨0, by decide⟩ = 0 ∧
-      P₃.ascLapEigenvalue ⟨1, by decide⟩ = 1 ∧
-      P₃.ascLapEigenvalue ⟨2, by decide⟩ = 3 ∧
+    P₃.lapEigenvalues ⟨0, by decide⟩ = 3 ∧
+      P₃.lapEigenvalues ⟨1, by decide⟩ = 1 ∧
+      P₃.lapEigenvalues ⟨2, by decide⟩ = 0 ∧
       Fintype.card P₃.SpanningTree = 1 ∧
       ((P₃.lapMatrix ℝ * P₃.lapMatrix ℝ).trace =
         ∑ v : Fin 3, ((P₃.degree v : ℝ) ^ 2 + (P₃.degree v : ℝ))) ∧
       (P₃.lapMatrix ℝ * P₃.lapMatrix ℝ).trace = 10 ∧
-      P₃ᶜ.ascLapEigenvalue ⟨0, by decide⟩ = 0 ∧
-      P₃ᶜ.ascLapEigenvalue ⟨1, by decide⟩ = 0 ∧
-      P₃ᶜ.ascLapEigenvalue ⟨2, by decide⟩ = 2 ∧
+      P₃ᶜ.lapEigenvalues ⟨0, by decide⟩ = 2 ∧
+      P₃ᶜ.lapEigenvalues ⟨1, by decide⟩ = 0 ∧
+      P₃ᶜ.lapEigenvalues ⟨2, by decide⟩ = 0 ∧
       Fintype.card P₃ᶜ.SpanningTree = 0 := by
   intro P₃
   -- Step 1: Construct an explicit orthonormal eigenbasis of `P₃.lapMatrix ℝ`.
@@ -636,7 +610,7 @@ private theorem pathGraph_three_laplacian_witness :
     fin_cases j <;> fin_cases x <;>
       simp [bvec, v₀, v₁, v₂, lam] <;>
       ring
-  -- Step 2: Identify the ascending Laplacian spectrum of `P₃` as `![0, 1, 3]`.
+  -- Step 2: Identify the descending Laplacian spectrum of `P₃` as `![3, 1, 0]`.
   let B' := B.reindex (finCongr (Fintype.card_fin 3)).symm
   have hB'eig : ∀ k : Fin (Fintype.card (Fin 3)),
       P₃.lapMatrix ℝ *ᵥ ⇑(B' k) = (lam (finCongr (Fintype.card_fin 3) k)) • ⇑(B' k) :=
@@ -648,21 +622,21 @@ private theorem pathGraph_three_laplacian_witness :
       fun k ↦ lam (finCongr (Fintype.card_fin 3) k) :=
     eigenvalues₀_eq_of_orthonormalBasis_antitone (P₃.isHermitian_lapMatrix ℝ) B' _ hlam'_anti
       hB'eig
-  have hl0 : P₃.ascLapEigenvalue ⟨0, by decide⟩ = 0 := by
-    rw [ascLapEigenvalue_apply, heig]; rfl
-  have hl1 : P₃.ascLapEigenvalue ⟨1, by decide⟩ = 1 := by
-    rw [ascLapEigenvalue_apply, heig]; rfl
-  have hl2 : P₃.ascLapEigenvalue ⟨2, by decide⟩ = 3 := by
-    rw [ascLapEigenvalue_apply, heig]; rfl
+  have hl0 : P₃.lapEigenvalues ⟨0, by decide⟩ = 3 := by
+    rw [P₃.lapEigenvalues_def, heig]; rfl
+  have hl1 : P₃.lapEigenvalues ⟨1, by decide⟩ = 1 := by
+    rw [P₃.lapEigenvalues_def, heig]; rfl
+  have hl2 : P₃.lapEigenvalues ⟨2, by decide⟩ = 0 := by
+    rw [P₃.lapEigenvalues_def, heig]; rfl
   -- Step 3: Evaluate spanning trees and the squared-trace degree sum of `P₃`.
   have htree : Fintype.card P₃.SpanningTree = 1 := by
     have hprod :
         ∏ k : Fin (Fintype.card (Fin 3) - 1),
-            P₃.ascLapEigenvalue ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ = 3 := by
-      rw [prod_fin_three_sub_one P₃.ascLapEigenvalue, hl1, hl2]
+            P₃.lapEigenvalues ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩ = 3 := by
+      rw [prod_fin_three_sub_one P₃.lapEigenvalues, hl0, hl1]
       norm_num
     have hreal : (Fintype.card P₃.SpanningTree : ℝ) = 1 := by
-      rw [card_spanningTree_eq_prod_ascLapEigenvalue_div P₃, hprod, Fintype.card_fin]
+      rw [card_spanningTree_eq_prod_lapEigenvalues_div P₃, hprod, Fintype.card_fin]
       norm_num
     exact_mod_cast hreal
   have htr_sym : (P₃.lapMatrix ℝ * P₃.lapMatrix ℝ).trace =
@@ -671,27 +645,28 @@ private theorem pathGraph_three_laplacian_witness :
   have htr_val : (P₃.lapMatrix ℝ * P₃.lapMatrix ℝ).trace = 10 := by
     rw [htr_sym, Fin.sum_univ_three, hdeg 0, hdeg 1, hdeg 2]
     norm_num
-  -- Step 4: Evaluate the complement spectrum `![0, 0, 2]` and `0` spanning trees of `P₃ᶜ`.
-  have hc0 : P₃ᶜ.ascLapEigenvalue ⟨0, by decide⟩ = 0 := ascLapEigenvalue_zero P₃ᶜ
-  have hc1 : P₃ᶜ.ascLapEigenvalue ⟨1, by decide⟩ = 0 := by
-    have h : P₃ᶜ.ascLapEigenvalue ⟨1, by decide⟩ =
-        (3 : ℝ) - P₃.ascLapEigenvalue ⟨2, by decide⟩ := by
-      simpa using ascLapEigenvalue_compl P₃ ⟨0, by simp⟩
-    rw [h, hl2]
-    norm_num
-  have hc2 : P₃ᶜ.ascLapEigenvalue ⟨2, by decide⟩ = 2 := by
-    have h : P₃ᶜ.ascLapEigenvalue ⟨2, by decide⟩ =
-        (3 : ℝ) - P₃.ascLapEigenvalue ⟨1, by decide⟩ := by
-      simpa using ascLapEigenvalue_compl P₃ ⟨1, by simp⟩
+  -- Step 4: Evaluate the complement spectrum `![2, 0, 0]` and `0` spanning trees of `P₃ᶜ`.
+  have hc0 : P₃ᶜ.lapEigenvalues ⟨0, by decide⟩ = 2 := by
+    have h : P₃ᶜ.lapEigenvalues ⟨0, by decide⟩ =
+        (3 : ℝ) - P₃.lapEigenvalues ⟨1, by decide⟩ := by
+      simpa using lapEigenvalues_compl P₃ (i := ⟨0, by decide⟩) (j := ⟨1, by decide⟩) (by decide)
     rw [h, hl1]
     norm_num
+  have hc1 : P₃ᶜ.lapEigenvalues ⟨1, by decide⟩ = 0 := by
+    have h : P₃ᶜ.lapEigenvalues ⟨1, by decide⟩ =
+        (3 : ℝ) - P₃.lapEigenvalues ⟨0, by decide⟩ := by
+      simpa using lapEigenvalues_compl P₃ (i := ⟨1, by decide⟩) (j := ⟨0, by decide⟩) (by decide)
+    rw [h, hl0]
+    norm_num
+  have hc2 : P₃ᶜ.lapEigenvalues ⟨2, by decide⟩ = 0 :=
+    SimpleGraph.lapEigenvalues_eq_zero_of_add_one_eq P₃ᶜ (by decide)
   have hctree : Fintype.card P₃ᶜ.SpanningTree = 0 := by
     have hprod :
         ∏ k : Fin (Fintype.card (Fin 3) - 1),
-            P₃ᶜ.ascLapEigenvalue ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ = 0 := by
-      rw [prod_fin_three_sub_one P₃ᶜ.ascLapEigenvalue, hc1, zero_mul]
+            P₃ᶜ.lapEigenvalues ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩ = 0 := by
+      rw [prod_fin_three_sub_one P₃ᶜ.lapEigenvalues, hc1, mul_zero]
     have hreal : (Fintype.card P₃ᶜ.SpanningTree : ℝ) = 0 := by
-      rw [card_spanningTree_eq_prod_ascLapEigenvalue_div P₃ᶜ, hprod, zero_div]
+      rw [card_spanningTree_eq_prod_lapEigenvalues_div P₃ᶜ, hprod, zero_div]
     exact_mod_cast hreal
   exact ⟨hl0, hl1, hl2, htree, htr_sym, htr_val, hc0, hc1, hc2, hctree⟩
 

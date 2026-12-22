@@ -165,7 +165,8 @@ theorem hasPosetPattern_subtype_iff {Q P : Type*} [LE Q] [LE P] (S : Set P) :
   let emb : ↥S ↪o P := ⟨⟨Subtype.val, Subtype.val_injective⟩, Iff.rfl⟩
   constructor
   · rintro ⟨R', hR'⟩
-    exact ⟨emb '' R', fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2, emb.isPosetPatternSubposet_image_iff.mpr hR'⟩
+    exact ⟨emb '' R', fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property,
+      emb.isPosetPatternSubposet_image_iff.mpr hR'⟩
   · rintro ⟨R, hRS, hR⟩
     refine ⟨emb ⁻¹' R, emb.isPosetPatternSubposet_image_iff.mp ?_⟩
     have himg : emb '' (emb ⁻¹' R) = R := by
@@ -603,10 +604,10 @@ theorem isB2PatternSubposet_iff_exists_isDiamondQuadruple (R : Set P) :
         · right; right; left; rw [← hx', h]
         · left; rw [← hx', h]
       · rintro (rfl | rfl | rfl | rfl)
-        · exact (e.symm {0, 1}).2
-        · exact (e.symm {0}).2
-        · exact (e.symm {1}).2
-        · exact (e.symm ∅).2
+        · exact (e.symm {0, 1}).property
+        · exact (e.symm {0}).property
+        · exact (e.symm {1}).property
+        · exact (e.symm ∅).property
   · rintro ⟨_, _, _, _, hd, rfl⟩; exact hd.isB2PatternSubposet
 
 /-- A partial order `P` contains a $B_2$-pattern iff it contains a diamond quadruple. -/

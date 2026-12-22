@@ -51,6 +51,11 @@ witnesses for the hypothesis $5 \le p$ under standard Lean axioms.
   `CongruenceSubgroup.not_forall_prime_takagi_cuspidalClassNumber`,
   `CongruenceSubgroup.takagiCuspidalFormula_two`: level-`3` sharpness witnesses for
   `5 ≤ p` and exact level-`2` evaluation proved under standard Lean axioms.
+
+## References
+
+* Elvira Lupoian, *Modular Units on $X_{1}( p)$ and Quotients of the Cuspidal Group*,
+  arXiv:2502.04084 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ theorem natCard_cuspidalGroup_Gamma1_prime_eq {p : ℕ} [NeZero p]
     (hp : p.Prime) (hp5 : 5 ≤ p) :
     (Nat.card (cuspidalGroup (Gamma1 p)) : ℂ) =
       ((p : ℂ) * ∏ᶠ χ : {χ : DirichletCharacter ℂ p // χ.Even ∧ χ ≠ 1},
-        (1 / 4 : ℂ) * χ.1.generalizedBernoulli 2) ^ 2 :=
+        (1 / 4 : ℂ) * χ.val.generalizedBernoulli 2) ^ 2 :=
   (takagi_cuspidalClassNumber_Gamma1_prime hp hp5).trans (takagiCuspidalFormula_def p)
 
 /-- Real-valued norm-square form of the Takagi–Yu cuspidal class number formula for `X₁(p)`. -/
@@ -108,7 +113,7 @@ theorem natCard_cuspidalGroup_Gamma1_prime_eq_normSq {p : ℕ} [NeZero p]
     (hp : p.Prime) (hp5 : 5 ≤ p) :
     (Nat.card (cuspidalGroup (Gamma1 p)) : ℝ) =
       Complex.normSq ((p : ℂ) * ∏ᶠ χ : {χ : DirichletCharacter ℂ p // χ.Even ∧ χ ≠ 1},
-        (1 / 4 : ℂ) * χ.1.generalizedBernoulli 2) := by
+        (1 / 4 : ℂ) * χ.val.generalizedBernoulli 2) := by
   have heq := natCard_cuspidalGroup_Gamma1_prime_eq hp hp5
   have hnorm := congrArg (fun z : ℂ ↦ ‖z‖) heq
   simpa [Complex.norm_natCast, Complex.normSq_eq_norm_sq] using hnorm

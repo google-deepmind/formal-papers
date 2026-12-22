@@ -71,6 +71,11 @@ diminishing power-law error recurrences:
   `Optimization.not_sum_mul_sub_le_mul_sup_without_monotone`,
   `Optimization.not_sum_div_sqrt_add_partialSum_le_sub_of_nonpos`,
   `Optimization.epoch_double_sum_sharp_witness`.
+
+## References
+
+* Zehao Dou, Yuanzhi Li, *On the One-sided Convergence of Adam-type Algorithms in Non-convex
+  Non-concave Min-max Optimization*, arXiv:2109.14213 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -66,6 +66,11 @@ $C^*$-algebras `A`:
   `CStarAlgebra.isNormLowerSemicontinuous_of_isClosed_graph_weightGNSMap`
 * `CStarAlgebra.weightOfPositiveLinearMap`,
   `CStarAlgebra.isNormLowerSemicontinuous_weightOfPositiveLinearMap`
+
+## References
+
+* David P. Blecher, Ikhan Choi, *A solution to Haagerup's problem: Normality of weights is
+  commutatively determined*, arXiv:2610.35774 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -423,7 +428,7 @@ private lemma weightDomain_eq_span_star_mul_self (φ : A → ℝ≥0∞) (hφ : 
 
 private lemma exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint {φ : A → ℝ≥0∞}
     (hφ : IsWeight A φ) {h : A} (hh : h ∈ weightDomain A φ hφ) (hsa : IsSelfAdjoint h) :
-    ∃ u v : weightDomain A φ hφ, 0 ≤ u ∧ 0 ≤ v ∧ h = u.1 - v.1 ∧ φ u.1 < ⊤ ∧ φ v.1 < ⊤ := by
+    ∃ u v : weightDomain A φ hφ, 0 ≤ u ∧ 0 ≤ v ∧ h = u.val - v.val ∧ φ u.val < ⊤ ∧ φ v.val < ⊤ := by
   classical
   have hh_span : h ∈ Submodule.span ℂ
       {z : A | ∃ x : A, x ∈ weightLeftIdeal A φ hφ ∧ z = star x * x} := by
@@ -494,9 +499,9 @@ theorem lt_top_of_mem_weightDomain_of_nonneg {φ : A → ℝ≥0∞} (hφ : IsWe
     (hx_mem : x ∈ weightDomain A φ hφ) (hx_pos : 0 ≤ x) : φ x < ⊤ := by
   obtain ⟨u, v, -, hv, heq, hu_fin, -⟩ :=
     exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ hx_mem hx_pos.isSelfAdjoint
-  have hle : x ≤ u.1 := by
+  have hle : x ≤ u.val := by
     rw [heq]
-    exact sub_le_self u.1 hv
+    exact sub_le_self u.val hv
   exact (hφ.mono hx_pos hle).trans_lt hu_fin
 
 /-- A nonnegative element `a : A` lies in `weightDomain A φ hφ` if and only if `φ a < ⊤`. -/
@@ -518,7 +523,7 @@ private noncomputable def weightDomainImagPart {φ : A → ℝ≥0∞} {hφ : Is
 private lemma isSelfAdjoint_weightDomainRealPart {φ : A → ℝ≥0∞} {hφ : IsWeight A φ}
     (x : weightDomain A φ hφ) : IsSelfAdjoint (weightDomainRealPart x : A) := by
   rw [isSelfAdjoint_iff]
-  change star ((2⁻¹ : ℂ) • (x.1 + star x.1)) = (2⁻¹ : ℂ) • (x.1 + star x.1)
+  change star ((2⁻¹ : ℂ) • (x.val + star x.val)) = (2⁻¹ : ℂ) • (x.val + star x.val)
   rw [star_smul, star_add, star_star, add_comm]
   congr 1
   simp
@@ -526,9 +531,10 @@ private lemma isSelfAdjoint_weightDomainRealPart {φ : A → ℝ≥0∞} {hφ : 
 private lemma isSelfAdjoint_weightDomainImagPart {φ : A → ℝ≥0∞} {hφ : IsWeight A φ}
     (x : weightDomain A φ hφ) : IsSelfAdjoint (weightDomainImagPart x : A) := by
   rw [isSelfAdjoint_iff]
-  change star ((-Complex.I * 2⁻¹) • (x.1 - star x.1)) = (-Complex.I * 2⁻¹) • (x.1 - star x.1)
+  change star ((-Complex.I * 2⁻¹) • (x.val - star x.val)) =
+    (-Complex.I * 2⁻¹) • (x.val - star x.val)
   rw [star_smul, star_sub, star_star, Complex.star_def, map_mul, map_neg, Complex.conj_I,
-    neg_neg, ← neg_sub (star x.1) x.1, smul_neg, ← neg_smul, neg_mul]
+    neg_neg, ← neg_sub (star x.val) x.val, smul_neg, ← neg_smul, neg_mul]
   congr 1
   simp [map_ofNat]
 
@@ -536,33 +542,33 @@ private noncomputable def weightRealFun {φ : A → ℝ≥0∞} (hφ : IsWeight 
     (h : weightDomain A φ hφ) : ℝ := by
   classical
   exact if hsa : IsSelfAdjoint (h : A) then
-    let uv := exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h.2 hsa
-    (φ uv.choose.1).toReal - (φ uv.choose_spec.choose.1).toReal
+    let uv := exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h.property hsa
+    (φ uv.choose.val).toReal - (φ uv.choose_spec.choose.val).toReal
   else 0
 
 private lemma weightRealFun_eq_sub {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
-    {h u v : weightDomain A φ hφ} (hu : 0 ≤ u) (hv : 0 ≤ v) (heq : (h : A) = u.1 - v.1) :
-    weightRealFun hφ h = (φ u.1).toReal - (φ v.1).toReal := by
+    {h u v : weightDomain A φ hφ} (hu : 0 ≤ u) (hv : 0 ≤ v) (heq : (h : A) = u.val - v.val) :
+    weightRealFun hφ h = (φ u.val).toReal - (φ v.val).toReal := by
   classical
   have hsa : IsSelfAdjoint (h : A) :=
     heq ▸ (Subtype.coe_le_coe.mpr hu).isSelfAdjoint.sub (Subtype.coe_le_coe.mpr hv).isSelfAdjoint
   unfold weightRealFun
   split_ifs
-  set uv := exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h.2 hsa
+  set uv := exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h.property hsa
   let u₀ := uv.choose
   let v₀ := uv.choose_spec.choose
   obtain ⟨hu₀, hv₀, heq₀, -, -⟩ := uv.choose_spec.choose_spec
-  have hsum : u₀.1 + v.1 = u.1 + v₀.1 := by
-    rw [← sub_add_cancel u₀.1 v₀.1, heq₀.symm.trans heq]; abel
-  have hφ_eq : φ (u₀.1 + v.1) = φ (u.1 + v₀.1) := congrArg φ hsum
+  have hsum : u₀.val + v.val = u.val + v₀.val := by
+    rw [← sub_add_cancel u₀.val v₀.val, heq₀.symm.trans heq]; abel
+  have hφ_eq : φ (u₀.val + v.val) = φ (u.val + v₀.val) := congrArg φ hsum
   rw [hφ.map_add hu₀ hv, hφ.map_add hu hv₀] at hφ_eq
-  have h1 : φ u₀.1 ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ u₀.2 hu₀).ne
-  have h2 : φ v.1 ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ v.2 hv).ne
-  have h3 : φ u.1 ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ u.2 hu).ne
-  have h4 : φ v₀.1 ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ v₀.2 hv₀).ne
+  have h1 : φ u₀.val ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ u₀.property hu₀).ne
+  have h2 : φ v.val ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ v.property hv).ne
+  have h3 : φ u.val ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ u.property hu).ne
+  have h4 : φ v₀.val ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ v₀.property hv₀).ne
   have hreal := congrArg ENNReal.toReal hφ_eq
   rw [ENNReal.toReal_add h1 h2, ENNReal.toReal_add h3 h4] at hreal
-  change (φ u₀.1).toReal - (φ v₀.1).toReal = (φ u.1).toReal - (φ v.1).toReal
+  change (φ u₀.val).toReal - (φ v₀.val).toReal = (φ u.val).toReal - (φ v.val).toReal
   linarith
 
 private lemma weightRealFun_add {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
@@ -570,21 +576,21 @@ private lemma weightRealFun_add {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     (hsa₂ : IsSelfAdjoint (h₂ : A)) :
     weightRealFun hφ (h₁ + h₂) = weightRealFun hφ h₁ + weightRealFun hφ h₂ := by
   obtain ⟨u₁, v₁, hu₁, hv₁, heq₁, -, -⟩ :=
-    exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h₁.2 hsa₁
+    exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h₁.property hsa₁
   obtain ⟨u₂, v₂, hu₂, hv₂, heq₂, -, -⟩ :=
-    exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h₂.2 hsa₂
-  have heq₁₂ : ((h₁ + h₂ : weightDomain A φ hφ) : A) = (u₁ + u₂).1 - (v₁ + v₂).1 := by
-    change h₁.1 + h₂.1 = (u₁.1 + u₂.1) - (v₁.1 + v₂.1); rw [heq₁, heq₂]; abel
+    exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h₂.property hsa₂
+  have heq₁₂ : ((h₁ + h₂ : weightDomain A φ hφ) : A) = (u₁ + u₂).val - (v₁ + v₂).val := by
+    change h₁.val + h₂.val = (u₁.val + u₂.val) - (v₁.val + v₂.val); rw [heq₁, heq₂]; abel
   have hu₁₂ : 0 ≤ u₁ + u₂ := add_nonneg hu₁ hu₂
   have hv₁₂ : 0 ≤ v₁ + v₂ := add_nonneg hv₁ hv₂
   rw [weightRealFun_eq_sub hφ hu₁₂ hv₁₂ heq₁₂, weightRealFun_eq_sub hφ hu₁ hv₁ heq₁,
     weightRealFun_eq_sub hφ hu₂ hv₂ heq₂]
-  have hfu1 : φ u₁.1 ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ u₁.2 hu₁).ne
-  have hfu2 : φ u₂.1 ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ u₂.2 hu₂).ne
-  have hfv1 : φ v₁.1 ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ v₁.2 hv₁).ne
-  have hfv2 : φ v₂.1 ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ v₂.2 hv₂).ne
-  change (φ (u₁.1 + u₂.1)).toReal - (φ (v₁.1 + v₂.1)).toReal =
-    ((φ u₁.1).toReal - (φ v₁.1).toReal) + ((φ u₂.1).toReal - (φ v₂.1).toReal)
+  have hfu1 : φ u₁.val ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ u₁.property hu₁).ne
+  have hfu2 : φ u₂.val ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ u₂.property hu₂).ne
+  have hfv1 : φ v₁.val ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ v₁.property hv₁).ne
+  have hfv2 : φ v₂.val ≠ ⊤ := (lt_top_of_mem_weightDomain_of_nonneg hφ v₂.property hv₂).ne
+  change (φ (u₁.val + u₂.val)).toReal - (φ (v₁.val + v₂.val)).toReal =
+    ((φ u₁.val).toReal - (φ v₁.val).toReal) + ((φ u₂.val).toReal - (φ v₂.val).toReal)
   rw [hφ.map_add hu₁ hu₂, hφ.map_add hv₁ hv₂, ENNReal.toReal_add hfu1 hfu2,
     ENNReal.toReal_add hfv1 hfv2]
   ring
@@ -593,17 +599,17 @@ private lemma weightRealFun_smul {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     (r : ℝ) {h : weightDomain A φ hφ} (hsa : IsSelfAdjoint (h : A)) :
     weightRealFun hφ ((r : ℂ) • h) = r * weightRealFun hφ h := by
   obtain ⟨u, v, hu, hv, heq, -, -⟩ :=
-    exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h.2 hsa
+    exists_sub_nonneg_of_mem_weightDomain_of_isSelfAdjoint hφ h.property hsa
   rw [weightRealFun_eq_sub hφ hu hv heq]
   rcases le_total 0 r with hr | hr
   · have hru : 0 ≤ (r : ℂ) • u := nnreal_smul_nonneg ⟨r, hr⟩ hu
     have hrv : 0 ≤ (r : ℂ) • v := nnreal_smul_nonneg ⟨r, hr⟩ hv
     have heqr : (((r : ℂ) • h : weightDomain A φ hφ) : A) =
-        ((r : ℂ) • u).1 - ((r : ℂ) • v).1 := by
-      change (r : ℂ) • h.1 = (r : ℂ) • u.1 - (r : ℂ) • v.1; rw [heq, smul_sub]
+        ((r : ℂ) • u).val - ((r : ℂ) • v).val := by
+      change (r : ℂ) • h.val = (r : ℂ) • u.val - (r : ℂ) • v.val; rw [heq, smul_sub]
     rw [weightRealFun_eq_sub hφ hru hrv heqr]
-    change (φ ((r : ℂ) • u.1)).toReal - (φ ((r : ℂ) • v.1)).toReal =
-      r * ((φ u.1).toReal - (φ v.1).toReal)
+    change (φ ((r : ℂ) • u.val)).toReal - (φ ((r : ℂ) • v.val)).toReal =
+      r * ((φ u.val).toReal - (φ v.val).toReal)
     simp_rw [Complex.coe_smul]
     rw [hφ.smul_real hr hu, hφ.smul_real hr hv,
       ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hr]
@@ -612,12 +618,12 @@ private lemma weightRealFun_smul {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     have hru : 0 ≤ ((-r : ℝ) : ℂ) • u := nnreal_smul_nonneg ⟨-r, hrn⟩ hu
     have hrv : 0 ≤ ((-r : ℝ) : ℂ) • v := nnreal_smul_nonneg ⟨-r, hrn⟩ hv
     have heqr : (((r : ℂ) • h : weightDomain A φ hφ) : A) =
-        (((-r : ℝ) : ℂ) • v).1 - (((-r : ℝ) : ℂ) • u).1 := by
-      change (r : ℂ) • h.1 = ((-r : ℝ) : ℂ) • v.1 - ((-r : ℝ) : ℂ) • u.1
+        (((-r : ℝ) : ℂ) • v).val - (((-r : ℝ) : ℂ) • u).val := by
+      change (r : ℂ) • h.val = ((-r : ℝ) : ℂ) • v.val - ((-r : ℝ) : ℂ) • u.val
       rw [heq, Complex.ofReal_neg, neg_smul, neg_smul, smul_sub]; abel
     rw [weightRealFun_eq_sub hφ hrv hru heqr]
-    change (φ (((-r : ℝ) : ℂ) • v.1)).toReal - (φ (((-r : ℝ) : ℂ) • u.1)).toReal =
-      r * ((φ u.1).toReal - (φ v.1).toReal)
+    change (φ (((-r : ℝ) : ℂ) • v.val)).toReal - (φ (((-r : ℝ) : ℂ) • u.val)).toReal =
+      r * ((φ u.val).toReal - (φ v.val).toReal)
     simp_rw [Complex.coe_smul]
     rw [hφ.smul_real hrn hv, hφ.smul_real hrn hu,
       ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hrn]
@@ -632,13 +638,13 @@ private lemma weightDomainFun_add {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     weightDomainFun hφ (x + y) = weightDomainFun hφ x + weightDomainFun hφ y := by
   have hre : weightDomainRealPart (x + y) = weightDomainRealPart x + weightDomainRealPart y := by
     ext
-    change (2⁻¹ : ℂ) • ((x.1 + y.1) + star (x.1 + y.1)) =
-      (2⁻¹ : ℂ) • (x.1 + star x.1) + (2⁻¹ : ℂ) • (y.1 + star y.1)
+    change (2⁻¹ : ℂ) • ((x.val + y.val) + star (x.val + y.val)) =
+      (2⁻¹ : ℂ) • (x.val + star x.val) + (2⁻¹ : ℂ) • (y.val + star y.val)
     rw [star_add]; module
   have him : weightDomainImagPart (x + y) = weightDomainImagPart x + weightDomainImagPart y := by
     ext
-    change (-Complex.I * 2⁻¹) • ((x.1 + y.1) - star (x.1 + y.1)) =
-      (-Complex.I * 2⁻¹) • (x.1 - star x.1) + (-Complex.I * 2⁻¹) • (y.1 - star y.1)
+    change (-Complex.I * 2⁻¹) • ((x.val + y.val) - star (x.val + y.val)) =
+      (-Complex.I * 2⁻¹) • (x.val - star x.val) + (-Complex.I * 2⁻¹) • (y.val - star y.val)
     rw [star_add]; module
   simp only [weightDomainFun, hre, him,
     weightRealFun_add hφ (isSelfAdjoint_weightDomainRealPart x)
@@ -652,14 +658,14 @@ private lemma weightDomainFun_real_smul {φ : A → ℝ≥0∞} (hφ : IsWeight 
     weightDomainFun hφ ((r : ℂ) • x) = (r : ℂ) * weightDomainFun hφ x := by
   have hre : weightDomainRealPart ((r : ℂ) • x) = (r : ℂ) • weightDomainRealPart x := by
     ext
-    change (2⁻¹ : ℂ) • ((r : ℂ) • x.1 + star ((r : ℂ) • x.1)) =
-      (r : ℂ) • ((2⁻¹ : ℂ) • (x.1 + star x.1))
+    change (2⁻¹ : ℂ) • ((r : ℂ) • x.val + star ((r : ℂ) • x.val)) =
+      (r : ℂ) • ((2⁻¹ : ℂ) • (x.val + star x.val))
     rw [star_smul, Complex.star_def, Complex.conj_ofReal, ← smul_add, smul_smul, smul_smul,
       mul_comm]
   have him : weightDomainImagPart ((r : ℂ) • x) = (r : ℂ) • weightDomainImagPart x := by
     ext
-    change (-Complex.I * 2⁻¹) • ((r : ℂ) • x.1 - star ((r : ℂ) • x.1)) =
-      (r : ℂ) • ((-Complex.I * 2⁻¹) • (x.1 - star x.1))
+    change (-Complex.I * 2⁻¹) • ((r : ℂ) • x.val - star ((r : ℂ) • x.val)) =
+      (r : ℂ) • ((-Complex.I * 2⁻¹) • (x.val - star x.val))
     rw [star_smul, Complex.star_def, Complex.conj_ofReal, ← smul_sub, smul_smul, smul_smul,
       mul_comm]
   simp only [weightDomainFun, hre, him,
@@ -672,15 +678,15 @@ private lemma weightDomainFun_I_smul {φ : A → ℝ≥0∞} (hφ : IsWeight A �
     weightDomainFun hφ (Complex.I • x) = Complex.I * weightDomainFun hφ x := by
   have hre : weightDomainRealPart (Complex.I • x) = (-1 : ℂ) • weightDomainImagPart x := by
     ext
-    change (2⁻¹ : ℂ) • (Complex.I • x.1 + star (Complex.I • x.1)) =
-      (-1 : ℂ) • ((-Complex.I * 2⁻¹) • (x.1 - star x.1))
+    change (2⁻¹ : ℂ) • (Complex.I • x.val + star (Complex.I • x.val)) =
+      (-1 : ℂ) • ((-Complex.I * 2⁻¹) • (x.val - star x.val))
     rw [star_smul, Complex.star_def, Complex.conj_I, neg_smul, ← smul_neg, ← smul_add,
       ← sub_eq_add_neg, smul_smul, smul_smul]
     congr 1; ring
   have him : weightDomainImagPart (Complex.I • x) = weightDomainRealPart x := by
     ext
-    change (-Complex.I * 2⁻¹) • (Complex.I • x.1 - star (Complex.I • x.1)) =
-      (2⁻¹ : ℂ) • (x.1 + star x.1)
+    change (-Complex.I * 2⁻¹) • (Complex.I • x.val - star (Complex.I • x.val)) =
+      (2⁻¹ : ℂ) • (x.val + star x.val)
     rw [star_smul, Complex.star_def, Complex.conj_I, neg_smul, sub_neg_eq_add, ← smul_add,
       smul_smul]
     have hc : (-Complex.I * 2⁻¹) * Complex.I = (2⁻¹ : ℂ) := by
@@ -692,18 +698,18 @@ private lemma weightDomainFun_I_smul {φ : A → ℝ≥0∞} (hφ : IsWeight A �
 
 private lemma weightDomainFun_nonneg {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     {x : weightDomain A φ hφ} (hx : 0 ≤ x) :
-    weightDomainFun hφ x = ((φ x.1).toReal : ℂ) := by
-  have hsa : IsSelfAdjoint x.1 := (Subtype.coe_le_coe.mpr hx).isSelfAdjoint
+    weightDomainFun hφ x = ((φ x.val).toReal : ℂ) := by
+  have hsa : IsSelfAdjoint x.val := (Subtype.coe_le_coe.mpr hx).isSelfAdjoint
   have hre : weightDomainRealPart x = x := by
     ext
-    change (2⁻¹ : ℂ) • (x.1 + star x.1) = x.1
-    rw [hsa.star_eq, ← two_smul ℂ x.1, smul_smul, inv_mul_cancel₀ (by norm_num), one_smul]
+    change (2⁻¹ : ℂ) • (x.val + star x.val) = x.val
+    rw [hsa.star_eq, ← two_smul ℂ x.val, smul_smul, inv_mul_cancel₀ (by norm_num), one_smul]
   have him : weightDomainImagPart x = 0 := by
     ext
-    change (-Complex.I * 2⁻¹) • (x.1 - star x.1) = 0
+    change (-Complex.I * 2⁻¹) • (x.val - star x.val) = 0
     rw [hsa.star_eq, sub_self, smul_zero]
   change (⟨weightRealFun hφ (weightDomainRealPart x),
-      weightRealFun hφ (weightDomainImagPart x)⟩ : ℂ) = ((φ x.1).toReal : ℂ)
+      weightRealFun hφ (weightDomainImagPart x)⟩ : ℂ) = ((φ x.val).toReal : ℂ)
   have hz : (0 : weightDomain A φ hφ) ≤ 0 := le_rfl
   rw [hre, him, weightRealFun_eq_sub hφ hx hz (by simp), weightRealFun_eq_sub hφ hz hz (by simp)]
   apply Complex.ext <;> simp [hφ.map_zero]
@@ -719,7 +725,7 @@ noncomputable def weightLinearOnDomain (A : Type*) [NonUnitalCStarAlgebra A] [Pa
   map_smul' c x := by
     have hsm : c • x = (c.re : ℂ) • x + Complex.I • ((c.im : ℂ) • x) := by
       ext
-      change c • x.1 = (c.re : ℂ) • x.1 + Complex.I • ((c.im : ℂ) • x.1)
+      change c • x.val = (c.re : ℂ) • x.val + Complex.I • ((c.im : ℂ) • x.val)
       rw [smul_smul, ← add_smul]
       nth_rw 1 [← Complex.re_add_im c]
       simp [mul_comm]
@@ -748,16 +754,16 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 @[simp]
 theorem weightLinearOnDomain_apply_nonneg {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     {x : weightDomain A φ hφ} (hx : 0 ≤ x) :
-    weightLinearOnDomain A φ hφ x = ((φ x.1).toReal : ℂ) :=
+    weightLinearOnDomain A φ hφ x = ((φ x.val).toReal : ℂ) :=
   weightDomainFun_nonneg hφ hx
 
 /-- On nonnegative elements `x ∈ weightDomain A φ hφ`, `ENNReal.ofReal` of the real part of
 `weightLinearOnDomain A φ hφ x` recovers `φ x.1`. -/
 theorem ennreal_ofReal_weightLinearOnDomain_nonneg {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     {x : weightDomain A φ hφ} (hx : 0 ≤ x) :
-    ENNReal.ofReal (weightLinearOnDomain A φ hφ x).re = φ x.1 := by
+    ENNReal.ofReal (weightLinearOnDomain A φ hφ x).re = φ x.val := by
   rw [weightLinearOnDomain_apply_nonneg hφ hx, Complex.ofReal_re,
-    ENNReal.ofReal_toReal (lt_top_of_mem_weightDomain_of_nonneg hφ x.2 hx).ne]
+    ENNReal.ofReal_toReal (lt_top_of_mem_weightDomain_of_nonneg hφ x.property hx).ne]
 
 /-- `weightLinearOnDomain A φ hφ` preserves `star`. -/
 theorem weightLinearOnDomain_map_star {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
@@ -765,13 +771,13 @@ theorem weightLinearOnDomain_map_star {φ : A → ℝ≥0∞} (hφ : IsWeight A 
     weightLinearOnDomain A φ hφ (star x) = star (weightLinearOnDomain A φ hφ x) := by
   have hre : weightDomainRealPart (star x) = weightDomainRealPart x := by
     ext
-    change (2⁻¹ : ℂ) • (star x.1 + star (star x.1)) = (2⁻¹ : ℂ) • (x.1 + star x.1)
+    change (2⁻¹ : ℂ) • (star x.val + star (star x.val)) = (2⁻¹ : ℂ) • (x.val + star x.val)
     rw [star_star, add_comm]
   have him : weightDomainImagPart (star x) = (-1 : ℂ) • weightDomainImagPart x := by
     ext
-    change (-Complex.I * 2⁻¹) • (star x.1 - star (star x.1)) =
-      (-1 : ℂ) • ((-Complex.I * 2⁻¹) • (x.1 - star x.1))
-    rw [star_star, smul_smul, ← neg_sub x.1 (star x.1), smul_neg]
+    change (-Complex.I * 2⁻¹) • (star x.val - star (star x.val)) =
+      (-1 : ℂ) • ((-Complex.I * 2⁻¹) • (x.val - star x.val))
+    rw [star_star, smul_smul, ← neg_sub x.val (star x.val), smul_neg]
     simp
   change (⟨weightRealFun hφ (weightDomainRealPart (star x)),
       weightRealFun hφ (weightDomainImagPart (star x))⟩ : ℂ) =
@@ -835,37 +841,41 @@ instance {φ : A → ℝ≥0∞} {hφ : IsWeight A φ} : Module ℂ (WeightPreGN
 noncomputable abbrev weightPreGNSCore {φ : A → ℝ≥0∞} (hφ : IsWeight A φ) :
     PreInnerProductSpace.Core ℂ (WeightPreGNS A φ hφ) where
   inner x y := weightLinearOnDomain A φ hφ
-    ⟨star x.val.1 * y.val.1, star_mul_mem_weightDomain hφ y.val.2 x.val.2⟩
+    ⟨star x.val.val * y.val.val, star_mul_mem_weightDomain hφ y.val.property x.val.property⟩
   conj_inner_symm x y := by
-    have hst : star (⟨star y.val.1 * x.val.1,
-        star_mul_mem_weightDomain hφ x.val.2 y.val.2⟩ : weightDomain A φ hφ) =
-        ⟨star x.val.1 * y.val.1, star_mul_mem_weightDomain hφ y.val.2 x.val.2⟩ := by
+    have hst : star (⟨star y.val.val * x.val.val,
+        star_mul_mem_weightDomain hφ x.val.property y.val.property⟩ : weightDomain A φ hφ) =
+        ⟨star x.val.val * y.val.val,
+          star_mul_mem_weightDomain hφ y.val.property x.val.property⟩ := by
       ext; simp
     change (starRingEnd ℂ) (weightLinearOnDomain A φ hφ _) = weightLinearOnDomain A φ hφ _
     rw [← Complex.star_def, ← weightLinearOnDomain_map_star hφ, hst]
   re_inner_nonneg x := by
-    have hnn : (0 : weightDomain A φ hφ) ≤ ⟨star x.val.1 * x.val.1,
-        star_mul_mem_weightDomain hφ x.val.2 x.val.2⟩ :=
-      star_mul_self_nonneg x.val.1
+    have hnn : (0 : weightDomain A φ hφ) ≤ ⟨star x.val.val * x.val.val,
+        star_mul_mem_weightDomain hφ x.val.property x.val.property⟩ :=
+      star_mul_self_nonneg x.val.val
     rw [weightLinearOnDomain_apply_nonneg hφ hnn, RCLike.re_to_complex, Complex.ofReal_re]
     exact ENNReal.toReal_nonneg
   add_left x y z := by
-    have hadd : (⟨star (x + y).val.1 * z.val.1,
-        star_mul_mem_weightDomain hφ z.val.2 (x + y).val.2⟩ : weightDomain A φ hφ) =
-        ⟨star x.val.1 * z.val.1, star_mul_mem_weightDomain hφ z.val.2 x.val.2⟩ +
-        ⟨star y.val.1 * z.val.1, star_mul_mem_weightDomain hφ z.val.2 y.val.2⟩ := by
+    have hadd : (⟨star (x + y).val.val * z.val.val,
+        star_mul_mem_weightDomain hφ z.val.property (x + y).val.property⟩ : weightDomain A φ hφ) =
+        ⟨star x.val.val * z.val.val, star_mul_mem_weightDomain hφ z.val.property x.val.property⟩ +
+        ⟨star y.val.val * z.val.val,
+          star_mul_mem_weightDomain hφ z.val.property y.val.property⟩ := by
       ext
-      change star (x.val.1 + y.val.1) * z.val.1 = star x.val.1 * z.val.1 + star y.val.1 * z.val.1
+      change star (x.val.val + y.val.val) * z.val.val =
+        star x.val.val * z.val.val + star y.val.val * z.val.val
       rw [star_add, add_mul]
     change weightLinearOnDomain A φ hφ _ =
       weightLinearOnDomain A φ hφ _ + weightLinearOnDomain A φ hφ _
     rw [hadd, map_add]
   smul_left x y c := by
-    have hsm : (⟨star (c • x).val.1 * y.val.1,
-        star_mul_mem_weightDomain hφ y.val.2 (c • x).val.2⟩ : weightDomain A φ hφ) =
-        (star c) • ⟨star x.val.1 * y.val.1, star_mul_mem_weightDomain hφ y.val.2 x.val.2⟩ := by
+    have hsm : (⟨star (c • x).val.val * y.val.val,
+        star_mul_mem_weightDomain hφ y.val.property (c • x).val.property⟩ : weightDomain A φ hφ) =
+        (star c) • ⟨star x.val.val * y.val.val,
+          star_mul_mem_weightDomain hφ y.val.property x.val.property⟩ := by
       ext
-      change star (c • x.val.1) * y.val.1 = (star c) • (star x.val.1 * y.val.1)
+      change star (c • x.val.val) * y.val.val = (star c) • (star x.val.val * y.val.val)
       rw [star_smul, smul_mul_assoc]
     change weightLinearOnDomain A φ hφ _ = (starRingEnd ℂ c) * weightLinearOnDomain A φ hφ _
     rw [hsm, map_smul, smul_eq_mul, Complex.star_def]
@@ -881,15 +891,16 @@ noncomputable instance {φ : A → ℝ≥0∞} {hφ : IsWeight A φ} :
 private lemma weightPreGNS_inner {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     (x y : WeightPreGNS A φ hφ) :
     ⟪x, y⟫_ℂ = weightLinearOnDomain A φ hφ
-      ⟨star x.val.1 * y.val.1, star_mul_mem_weightDomain hφ y.val.2 x.val.2⟩ := rfl
+      ⟨star x.val.val * y.val.val, star_mul_mem_weightDomain hφ y.val.property x.val.property⟩ :=
+        rfl
 
 private lemma weightPreGNS_norm_sq {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     (x : WeightPreGNS A φ hφ) :
-    ‖x‖ ^ 2 = (φ (star x.val.1 * x.val.1)).toReal := by
+    ‖x‖ ^ 2 = (φ (star x.val.val * x.val.val)).toReal := by
   have hre : ‖x‖ ^ 2 = RCLike.re ⟪x, x⟫_ℂ := InnerProductSpace.norm_sq_eq_re_inner x
-  have hnn : (0 : weightDomain A φ hφ) ≤ ⟨star x.val.1 * x.val.1,
-      star_mul_mem_weightDomain hφ x.val.2 x.val.2⟩ :=
-    star_mul_self_nonneg x.val.1
+  have hnn : (0 : weightDomain A φ hφ) ≤ ⟨star x.val.val * x.val.val,
+      star_mul_mem_weightDomain hφ x.val.property x.val.property⟩ :=
+    star_mul_self_nonneg x.val.val
   rw [hre, weightPreGNS_inner hφ, weightLinearOnDomain_apply_nonneg hφ hnn, RCLike.re_to_complex,
     Complex.ofReal_re]
 
@@ -920,7 +931,7 @@ theorem inner_weightGNSMap {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     (x y : weightLeftIdeal A φ hφ) :
     ⟪weightGNSMap A φ hφ x, weightGNSMap A φ hφ y⟫_ℂ =
       weightLinearOnDomain A φ hφ
-        ⟨star x.1 * y.1, star_mul_mem_weightDomain hφ y.2 x.2⟩ := by
+        ⟨star x.val * y.val, star_mul_mem_weightDomain hφ y.property x.property⟩ := by
   change ⟪((⟨x⟩ : WeightPreGNS A φ hφ) : WeightGNSSpace A φ hφ),
       ((⟨y⟩ : WeightPreGNS A φ hφ) : WeightGNSSpace A φ hφ)⟫_ℂ = _
   rw [UniformSpace.Completion.inner_coe, weightPreGNS_inner]
@@ -929,7 +940,7 @@ theorem inner_weightGNSMap {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
 @[simp]
 theorem norm_sq_weightGNSMap {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     (x : weightLeftIdeal A φ hφ) :
-    ‖weightGNSMap A φ hφ x‖ ^ 2 = (φ (star x.1 * x.1)).toReal := by
+    ‖weightGNSMap A φ hφ x‖ ^ 2 = (φ (star x.val * x.val)).toReal := by
   change ‖((⟨x⟩ : WeightPreGNS A φ hφ) : WeightGNSSpace A φ hφ)‖ ^ 2 = _
   rw [UniformSpace.Completion.norm_coe, weightPreGNS_norm_sq hφ]
 
@@ -945,22 +956,22 @@ theorem denseRange_weightGNSMap {φ : A → ℝ≥0∞} (hφ : IsWeight A φ) :
 private noncomputable def leftMulPreGNS {φ : A → ℝ≥0∞} (hφ : IsWeight A φ) (a : A) :
     WeightPreGNS A φ hφ →L[ℂ] WeightPreGNS A φ hφ :=
   LinearMap.mkContinuous
-    { toFun := fun x ↦ ⟨⟨a * x.val.1, mul_mem_weightLeftIdeal hφ a x.val.2⟩⟩
+    { toFun := fun x ↦ ⟨⟨a * x.val.val, mul_mem_weightLeftIdeal hφ a x.val.property⟩⟩
       map_add' := fun x y ↦ by
-        ext; change a * (x.val.1 + y.val.1) = a * x.val.1 + a * y.val.1; exact mul_add _ _ _
+        ext; change a * (x.val.val + y.val.val) = a * x.val.val + a * y.val.val; exact mul_add _ _ _
       map_smul' := fun c x ↦ by
-        ext; change a * (c • x.val.1) = c • (a * x.val.1); exact mul_smul_comm _ _ _ }
+        ext; change a * (c • x.val.val) = c • (a * x.val.val); exact mul_smul_comm _ _ _ }
     ‖a‖ fun x ↦ by
       rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg a) (norm_nonneg x)), mul_pow,
         weightPreGNS_norm_sq hφ, weightPreGNS_norm_sq hφ]
-      have hfin_prod : ENNReal.ofReal (‖a‖ ^ 2) * φ (star x.val.1 * x.val.1) ≠ ⊤ :=
-        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (mem_weightLeftIdeal_iff.mp x.val.2).ne
-      have hto := ENNReal.toReal_mono hfin_prod (le_norm_sq_mul_weightLeftIdeal hφ a x.val.1)
+      have hfin_prod : ENNReal.ofReal (‖a‖ ^ 2) * φ (star x.val.val * x.val.val) ≠ ⊤ :=
+        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (mem_weightLeftIdeal_iff.mp x.val.property).ne
+      have hto := ENNReal.toReal_mono hfin_prod (le_norm_sq_mul_weightLeftIdeal hφ a x.val.val)
       rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (sq_nonneg _)] at hto
 
 private lemma leftMulPreGNS_apply {φ : A → ℝ≥0∞} (hφ : IsWeight A φ) (a : A)
     (x : WeightPreGNS A φ hφ) :
-    (leftMulPreGNS hφ a x).val.1 = a * x.val.1 := rfl
+    (leftMulPreGNS hφ a x).val.val = a * x.val.val := rfl
 
 end
 
@@ -976,7 +987,7 @@ noncomputable def weightGNSRep (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrd
     | hp => exact isClosed_eq (ContinuousLinearMap.continuous _) continuous_const
     | ih x =>
       rw [ContinuousLinearMap.completion_apply_coe, zero_apply]
-      have hz : leftMulPreGNS hφ 0 x = 0 := by ext; change 0 * x.val.1 = 0; exact zero_mul _
+      have hz : leftMulPreGNS hφ 0 x = 0 := by ext; change 0 * x.val.val = 0; exact zero_mul _
       rw [hz, UniformSpace.Completion.coe_zero]
   map_add' a b := by
     ext x
@@ -987,7 +998,7 @@ noncomputable def weightGNSRep (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrd
     | ih x =>
       simp only [add_apply, ContinuousLinearMap.completion_apply_coe]
       have hadd : leftMulPreGNS hφ (a + b) x = leftMulPreGNS hφ a x + leftMulPreGNS hφ b x := by
-        ext; change (a + b) * x.val.1 = a * x.val.1 + b * x.val.1; exact add_mul _ _ _
+        ext; change (a + b) * x.val.val = a * x.val.val + b * x.val.val; exact add_mul _ _ _
       rw [hadd, UniformSpace.Completion.coe_add]
   map_mul' a b := by
     ext x
@@ -1009,7 +1020,7 @@ noncomputable def weightGNSRep (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrd
     | ih x =>
       simp only [smul_apply, ContinuousLinearMap.completion_apply_coe]
       have hsm : leftMulPreGNS hφ (c • a) x = c • leftMulPreGNS hφ a x := by
-        ext; change (c • a) * x.val.1 = c • (a * x.val.1); exact smul_mul_assoc _ _ _
+        ext; change (c • a) * x.val.val = c • (a * x.val.val); exact smul_mul_assoc _ _ _
       rw [hsm, UniformSpace.Completion.coe_smul]
       rfl
   map_star' a := by
@@ -1034,9 +1045,9 @@ theorem weightGNSRep_apply_weightGNSMap {A : Type*} [NonUnitalCStarAlgebra A] [P
     [StarOrderedRing A] {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     (a : A) (x : weightLeftIdeal A φ hφ) :
     weightGNSRep A φ hφ a (weightGNSMap A φ hφ x) =
-      weightGNSMap A φ hφ ⟨a * x.1, mul_mem_weightLeftIdeal hφ a x.2⟩ := by
+      weightGNSMap A φ hφ ⟨a * x.val, mul_mem_weightLeftIdeal hφ a x.property⟩ := by
   change (leftMulPreGNS hφ a).completion ((⟨x⟩ : WeightPreGNS A φ hφ) : WeightGNSSpace A φ hφ) =
-    ((⟨⟨a * x.1, mul_mem_weightLeftIdeal hφ a x.2⟩⟩ : WeightPreGNS A φ hφ) :
+    ((⟨⟨a * x.val, mul_mem_weightLeftIdeal hφ a x.property⟩⟩ : WeightPreGNS A φ hφ) :
       WeightGNSSpace A φ hφ)
   rw [ContinuousLinearMap.completion_apply_coe]
   rfl
@@ -1051,13 +1062,13 @@ section NormLSC
 `A₊ = {a : A | 0 ≤ a}` is lower semicontinuous with respect to the norm topology. -/
 @[expose] def IsNormLowerSemicontinuous (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A]
     (φ : A → ℝ≥0∞) : Prop :=
-  LowerSemicontinuous (fun x : {a : A // 0 ≤ a} ↦ φ x.1)
+  LowerSemicontinuous (fun x : {a : A // 0 ≤ a} ↦ φ x.val)
 
 /-- Definitional unfolding of `CStarAlgebra.IsNormLowerSemicontinuous`. -/
 theorem isNormLowerSemicontinuous_def (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A]
     (φ : A → ℝ≥0∞) :
     IsNormLowerSemicontinuous A φ =
-      LowerSemicontinuous (fun x : {a : A // 0 ≤ a} ↦ φ x.1) := rfl
+      LowerSemicontinuous (fun x : {a : A // 0 ≤ a} ↦ φ x.val) := rfl
 
 section
 
@@ -1067,7 +1078,7 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
 @[grind =]
 theorem isNormLowerSemicontinuous_iff {φ : A → ℝ≥0∞} :
     IsNormLowerSemicontinuous A φ ↔
-      LowerSemicontinuous (fun x : {a : A // 0 ≤ a} ↦ φ x.1) := Iff.rfl
+      LowerSemicontinuous (fun x : {a : A // 0 ≤ a} ↦ φ x.val) := Iff.rfl
 
 /-- Filter `liminf` inequality for norm lower semicontinuous maps on `A₊`. -/
 theorem IsNormLowerSemicontinuous.le_liminf {φ : A → ℝ≥0∞}
@@ -1076,7 +1087,7 @@ theorem IsNormLowerSemicontinuous.le_liminf {φ : A → ℝ≥0∞}
     φ a ≤ liminf (fun i ↦ φ (x i)) l := by
   by_contra! hlt
   obtain ⟨y, hy1, hy2⟩ := exists_between hlt
-  have hev : ∀ᶠ z : {b : A // 0 ≤ b} in 𝓝 ⟨a, ha⟩, y < φ z.1 := hφ ⟨a, ha⟩ y hy2
+  have hev : ∀ᶠ z : {b : A // 0 ≤ b} in 𝓝 ⟨a, ha⟩, y < φ z.val := hφ ⟨a, ha⟩ y hy2
   have htend : Tendsto (fun i ↦ (⟨x i, hx i⟩ : {b : A // 0 ≤ b})) l (𝓝 ⟨a, ha⟩) :=
     tendsto_subtype_rng.mpr hlim
   exact hy1.not_ge
@@ -1091,7 +1102,7 @@ theorem isNormLowerSemicontinuous_iff_isClosed_sublevel [StarOrderedRing A] {φ 
     CStarAlgebra.isClosed_nonneg.isClosedEmbedding_subtypeVal
   refine forall_congr' fun c ↦ ?_
   rw [hemb.isClosed_iff_image_isClosed]
-  have him : (Subtype.val '' ((fun x : {a : A // 0 ≤ a} ↦ φ x.1) ⁻¹' Set.Iic c)) =
+  have him : (Subtype.val '' ((fun x : {a : A // 0 ≤ a} ↦ φ x.val) ⁻¹' Set.Iic c)) =
       {a : A | 0 ≤ a ∧ φ a ≤ c} := by
     ext a
     simp [Set.mem_image, and_comm]
@@ -1122,7 +1133,7 @@ theorem isNormLowerSemicontinuous_of_isClosed_graph_weightGNSMap [StarOrderedRin
     {φ : A → ℝ≥0∞} (hφ : IsWeight A φ)
     (hclosed : IsClosed
       {p : A × WeightGNSSpace A φ hφ |
-        ∃ x : weightLeftIdeal A φ hφ, p = (x.1, weightGNSMap A φ hφ x)}) :
+        ∃ x : weightLeftIdeal A φ hφ, p = (x.val, weightGNSMap A φ hφ x)}) :
     IsNormLowerSemicontinuous A φ := by
   rw [isNormLowerSemicontinuous_iff_isClosed_sublevel]
   intro c
@@ -1181,7 +1192,7 @@ theorem isNormLowerSemicontinuous_of_isClosed_graph_weightGNSMap [StarOrderedRin
     let η : H := (InnerProductSpace.toDual ℂ H).symm g
     have hg_eq (v : H) : g v = ⟪η, v⟫_ℂ := (InnerProductSpace.toDual_symm_apply (x := v)).symm
     have hcont_ev : Continuous (fun f : WeakDual ℂ H ↦ (f η).re) :=
-      Complex.continuous_re.comp (WeakDual.eval_continuous η)
+      Complex.continuous_re.comp (WeakDual.continuous_eval continuous_id η)
     have hf₀_ev : (f₀ η).re = (⟪ξ, η⟫_ℂ).re := by
       have h1 : f₀ η = WeakDual.toStrongDual f₀ η := rfl
       rw [h1, ← InnerProductSpace.toDual_symm_apply]
@@ -1203,7 +1214,7 @@ theorem isNormLowerSemicontinuous_of_isClosed_graph_weightGNSMap [StarOrderedRin
       hg_lt _ (subset_closure (subset_convexHull ℝ _ ⟨k, rfl⟩))
     linarith
   have hgraph_cl : (x, ξ) ∈
-      closure {p : A × H | ∃ y : weightLeftIdeal A φ hφ, p = (y.1, weightGNSMap A φ hφ y)} := by
+      closure {p : A × H | ∃ y : weightLeftIdeal A φ hφ, p = (y.val, weightGNSMap A φ hφ y)} := by
     rw [mem_closure_iff_nhds]
     intro U hU
     obtain ⟨U₁, hU₁, U₂, hU₂, hU_sub⟩ := mem_nhds_prod_iff.mp hU
@@ -1223,12 +1234,12 @@ theorem isNormLowerSemicontinuous_of_isClosed_graph_weightGNSMap [StarOrderedRin
     have hz_dist' : dist (weightGNSMap A φ hφ y) ξ < ε := by
       rw [hy_map, dist_comm]
       exact hz_dist
-    have hy_dist : dist y.1 x < ε := by
+    have hy_dist : dist y.val x < ε := by
       rw [dist_eq_norm]
-      have hdiff : y.1 - x = ∑ k ∈ s, w k • (xSeq (N + k) - x) := by
+      have hdiff : y.val - x = ∑ k ∈ s, w k • (xSeq (N + k) - x) := by
         have hxsum : (∑ k ∈ s, w k) • x = x := by rw [hw₁, one_smul]
         calc
-          y.1 - x = (∑ k ∈ s, (w k : ℂ) • xSeq (N + k)) - (∑ k ∈ s, w k) • x := by
+          y.val - x = (∑ k ∈ s, (w k : ℂ) • xSeq (N + k)) - (∑ k ∈ s, w k) • x := by
             simp [y, u, hxsum]
           _ = (∑ k ∈ s, w k • xSeq (N + k)) - (∑ k ∈ s, w k • x) := by
             simp_rw [Complex.coe_smul, Finset.sum_smul]
@@ -1248,19 +1259,19 @@ theorem isNormLowerSemicontinuous_of_isClosed_graph_weightGNSMap [StarOrderedRin
           (fun k hk ↦ mul_le_mul_of_nonneg_left (hN (N + k) (Nat.le_add_right N k)).le (hw₀ k hk))
           ⟨k₀, hk₀, mul_lt_mul_of_pos_left (hN (N + k₀) (Nat.le_add_right N k₀)) hwk₀⟩
         _ = ε := by rw [← Finset.sum_mul, hw₁, one_mul]
-    refine ⟨(y.1, weightGNSMap A φ hφ y), ?_, ⟨y, rfl⟩⟩
+    refine ⟨(y.val, weightGNSMap A φ hφ y), ?_, ⟨y, rfl⟩⟩
     exact hU_sub ⟨hb₁ (Metric.mem_ball.mpr (hy_dist.trans_le (min_le_left _ _))),
       hb₂ (Metric.mem_ball.mpr (hz_dist'.trans_le (min_le_right _ _)))⟩
   rw [hclosed.closure_eq] at hgraph_cl
   obtain ⟨y, hy_eq⟩ := hgraph_cl
-  have hy1 : y.1 = x := congrArg Prod.fst hy_eq.symm
+  have hy1 : y.val = x := congrArg Prod.fst hy_eq.symm
   have hy2 : weightGNSMap A φ hφ y = ξ := congrArg Prod.snd hy_eq.symm
   have hx_lt : φ a < ⊤ := by
     rw [← hx_mul, ← hy1]
-    exact mem_weightLeftIdeal_iff.mp y.2
+    exact mem_weightLeftIdeal_iff.mp y.property
   refine (ENNReal.toReal_le_toReal hx_lt.ne hc).mp ?_
   calc
-    (φ a).toReal = (φ (star y.1 * y.1)).toReal := by rw [hy1, hx_mul]
+    (φ a).toReal = (φ (star y.val * y.val)).toReal := by rw [hy1, hx_mul]
     _ = ‖weightGNSMap A φ hφ y‖ ^ 2 := (norm_sq_weightGNSMap hφ y).symm
     _ = ‖ξ‖ ^ 2 := by rw [hy2]
     _ ≤ R ^ 2 := sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _) |>.mpr hξ_norm
@@ -1316,12 +1327,12 @@ theorem isWeight_weightOfPositiveLinearMap (ω : A →ₚ[ℂ] ℂ) :
 theorem isNormLowerSemicontinuous_weightOfPositiveLinearMap (ω : A →ₚ[ℂ] ℂ) :
     IsNormLowerSemicontinuous A (weightOfPositiveLinearMap A ω) := by
   rw [isNormLowerSemicontinuous_iff]
-  have hfun : (fun x : {a : A // 0 ≤ a} ↦ weightOfPositiveLinearMap A ω x.1) =
-      fun x : {a : A // 0 ≤ a} ↦ ENNReal.ofReal (ω x.1).re := by
-    ext x; exact weightOfPositiveLinearMap_apply_nonneg A ω x.2
+  have hfun : (fun x : {a : A // 0 ≤ a} ↦ weightOfPositiveLinearMap A ω x.val) =
+      fun x : {a : A // 0 ≤ a} ↦ ENNReal.ofReal (ω x.val).re := by
+    ext x; exact weightOfPositiveLinearMap_apply_nonneg A ω x.property
   rw [hfun]
   exact (ENNReal.continuous_ofReal.comp
-    (Complex.continuous_re.comp ((map_continuous ω).comp continuous_subtype_val)))
+    (Complex.continuous_re.comp ((map_continuous ω).comp continuous_subtypeVal)))
     |>.lowerSemicontinuous
 
 section ContinuousMapWitness
@@ -1368,7 +1379,7 @@ private lemma continuousMap_nonneg_of_real (f : C(unitInterval, ℝ)) (hf : ∀ 
   have hsq : star g * g =
       ⟨fun t ↦ (f t : ℂ), Complex.continuous_ofReal.comp f.continuous⟩ := by
     ext t
-    simp only [ContinuousMap.mul_apply, ContinuousMap.star_apply, ContinuousMap.coe_mk,
+    simp only [mul_apply, ContinuousMap.star_apply, ContinuousMap.coe_mk,
       Complex.star_def, Complex.conj_ofReal, g]
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt (hf t)]
   exact hsq ▸ star_mul_self_nonneg g
@@ -1413,15 +1424,15 @@ theorem exists_isWeight_and_not_isNormLowerSemicontinuous_continuousMap :
         · simp only [φ, hsv_iff, hv, ↓reduceIte, mul_zero]
         · simp only [φ, hsv_iff, hv, ↓reduceIte, ENNReal.mul_top hr_e]
   · intro hlsc
-    let aR : C(unitInterval, ℝ) := ⟨fun t ↦ (t : ℝ), continuous_subtype_val⟩
+    let aR : C(unitInterval, ℝ) := ⟨fun t ↦ (t : ℝ), continuous_subtypeVal⟩
     let fR : ℕ → C(unitInterval, ℝ) := fun n ↦
       ⟨fun t ↦ max ((t : ℝ) - ((n : ℝ) + 1)⁻¹) 0,
-        (continuous_subtype_val.sub continuous_const).max continuous_const⟩
+        (continuous_subtypeVal.sub continuous_const).max continuous_const⟩
     let a : C(unitInterval, ℂ) :=
       ⟨fun t ↦ (aR t : ℂ), Complex.continuous_ofReal.comp aR.continuous⟩
     let fSeq : ℕ → C(unitInterval, ℂ) := fun n ↦
       ⟨fun t ↦ (fR n t : ℂ), Complex.continuous_ofReal.comp (fR n).continuous⟩
-    have ha_nn : 0 ≤ a := continuousMap_nonneg_of_real aR fun t ↦ t.2.1
+    have ha_nn : 0 ≤ a := continuousMap_nonneg_of_real aR fun t ↦ t.property.1
     have hf_nn (n : ℕ) : 0 ≤ fSeq n :=
       continuousMap_nonneg_of_real (fR n) fun _ ↦ le_max_right _ _
     have hlim : Tendsto fSeq atTop (𝓝 a) := by
@@ -1431,7 +1442,7 @@ theorem exists_isWeight_and_not_isNormLowerSemicontinuous_continuousMap :
       refine ⟨N, fun n hn ↦ ?_⟩
       rw [dist_eq_norm, ContinuousMap.norm_lt_iff _ hε]
       intro t
-      rw [ContinuousMap.sub_apply]
+      rw [sub_apply]
       have hsub : fSeq n t - a t = (((fR n t - aR t) : ℝ) : ℂ) := by simp [fSeq, a]
       rw [hsub, Complex.norm_real, Real.norm_eq_abs]
       have hinv : ((n : ℝ) + 1)⁻¹ ≤ ((N : ℝ) + 1)⁻¹ :=
@@ -1441,7 +1452,7 @@ theorem exists_isWeight_and_not_isNormLowerSemicontinuous_continuousMap :
         rcases le_total ((n : ℝ) + 1)⁻¹ (t : ℝ) with ht | ht
         · rw [max_eq_left (sub_nonneg.mpr ht), sub_sub_cancel_left, abs_neg,
             abs_of_nonneg (by positivity)]
-        · rw [max_eq_right (sub_nonpos.mpr ht), zero_sub, abs_neg, abs_of_nonneg t.2.1]
+        · rw [max_eq_right (sub_nonpos.mpr ht), zero_sub, abs_neg, abs_of_nonneg t.property.1]
           exact ht
       exact hbound.trans_lt (hinv.trans_lt (by simpa [one_div] using hN))
     have hφ_f (n : ℕ) : φ (fSeq n) = 0 := by

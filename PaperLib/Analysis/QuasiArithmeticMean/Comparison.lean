@@ -61,6 +61,11 @@ classification of positively homogeneous quasi-arithmetic means on `(0, ∞)` as
   `MeasureTheory.quasiArithmeticMean_eq_powerMean_of_generator`,
   `MeasureTheory.quasiArithmeticMean_homogeneous_iff`.
 * Concrete witnesses: `MeasureTheory.harmonic_comparison_id_log_inv_witness`.
+
+## References
+
+* Daniel Lazarev, *A Structural Characterization of Entropy Functionals*, arXiv:2608.13917
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

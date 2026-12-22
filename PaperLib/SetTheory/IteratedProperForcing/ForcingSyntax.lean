@@ -191,28 +191,28 @@ private lemma isForcesEqTable_sound {pSet leSet T E : ZFSet.{u}}
         ih σ (ZFSet.rank_lt_of_pair_mem hσ) (hmemT hx hσ) π (hmemT hy hπ) r hr
 
 private lemma zfDef_forcesEqHalf {P : ZFSet.{u} → ZFSet.{u} → ZFSet.{u} → ZFSet.{u} → Prop}
-    (hP : ZFDef.{u} 4 (fun _ _ xs ↦ P (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1)) :
+    (hP : ZFDef.{u} 4 (fun _ _ xs ↦ P (xs 0).val (xs 1).val (xs 2).val (xs 3).val)) :
     ZFDef.{u} 6 (fun _ _ xs ↦
-      ∀ σ s, ZFSet.pair σ s ∈ (xs 4).1 →
-        ∀ q ∈ (xs 0).1, ZFSet.pair q (xs 3).1 ∈ (xs 1).1 → ZFSet.pair q s ∈ (xs 1).1 →
-          ∃ r ∈ (xs 0).1, ZFSet.pair r q ∈ (xs 1).1 ∧
-            ∃ π t, ZFSet.pair π t ∈ (xs 5).1 ∧ ZFSet.pair r t ∈ (xs 1).1 ∧
-              P r σ π (xs 2).1) :=
+      ∀ σ s, ZFSet.pair σ s ∈ (xs 4).val →
+        ∀ q ∈ (xs 0).val, ZFSet.pair q (xs 3).val ∈ (xs 1).val → ZFSet.pair q s ∈ (xs 1).val →
+          ∃ r ∈ (xs 0).val, ZFSet.pair r q ∈ (xs 1).val ∧
+            ∃ π t, ZFSet.pair π t ∈ (xs 5).val ∧ ZFSet.pair r t ∈ (xs 1).val ∧
+              P r σ π (xs 2).val) :=
   ZFDef.congr (fun _ hM xs ↦ by
     let htr := hM.isTransitiveClass
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     constructor
     · intro h σ s hσ q hq hqp hqs
-      obtain ⟨r, hr, hrq, π, t, hπ, hrt, hE⟩ := h σ.1 s.1 hσ q.1 hq hqp hqs
-      exact ⟨⟨r, htr.mem_of_mem (xs 0).2 hr⟩, hr, hrq,
-        ⟨π, pair_left_mem_of_isTransitive htr (htr.mem_of_mem (xs 5).2 hπ)⟩,
-        ⟨t, pair_right_mem_of_isTransitive htr (htr.mem_of_mem (xs 5).2 hπ)⟩, hπ, hrt, hE⟩
+      obtain ⟨r, hr, hrq, π, t, hπ, hrt, hE⟩ := h σ.val s.val hσ q.val hq hqp hqs
+      exact ⟨⟨r, htr.mem_of_mem (xs 0).property hr⟩, hr, hrq,
+        ⟨π, pair_left_mem_of_isTransitive htr (htr.mem_of_mem (xs 5).property hπ)⟩,
+        ⟨t, pair_right_mem_of_isTransitive htr (htr.mem_of_mem (xs 5).property hπ)⟩, hπ, hrt, hE⟩
     · intro h σ s hσ q hq hqp hqs
       obtain ⟨r, hr, hrq, π, t, hπ, hrt, hE⟩ :=
-        h ⟨σ, pair_left_mem_of_isTransitive htr (htr.mem_of_mem (xs 4).2 hσ)⟩
-          ⟨s, pair_right_mem_of_isTransitive htr (htr.mem_of_mem (xs 4).2 hσ)⟩ hσ
-          ⟨q, htr.mem_of_mem (xs 0).2 hq⟩ hq hqp hqs
-      exact ⟨r.1, hr, hrq, π.1, t.1, hπ, hrt, hE⟩) <|
+        h ⟨σ, pair_left_mem_of_isTransitive htr (htr.mem_of_mem (xs 4).property hσ)⟩
+          ⟨s, pair_right_mem_of_isTransitive htr (htr.mem_of_mem (xs 4).property hσ)⟩ hσ
+          ⟨q, htr.mem_of_mem (xs 0).property hq⟩ hq hqp hqs
+      exact ⟨r.val, hr, hrq, π.val, t.val, hπ, hrt, hE⟩) <|
     ZFDef.all (ZFDef.all ((zfDef_pairMem.relabel ![1, 0, 6]).imp <|
       ZFDef.all ((ZFDef.of_mem 0 3).imp ((zfDef_pairMem.relabel ![0, 6, 4]).imp
         ((zfDef_pairMem.relabel ![0, 1, 4]).imp <|
@@ -222,11 +222,12 @@ private lemma zfDef_forcesEqHalf {P : ZFSet.{u} → ZFSet.{u} → ZFSet.{u} → 
 
 private lemma zfDef_forcesEqStep :
     ZFDef.{u} 6
-      (fun _ _ xs ↦ ForcesEqStep (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1 (xs 5).1) :=
+      (fun _ _ xs ↦ ForcesEqStep (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val
+          (xs 5).val) :=
   have h1 := zfDef_forcesEqHalf
     (P := fun r σ π e ↦ ZFSet.pair r (ZFSet.pair σ π) ∈ e) zfDef_pairPairMem
-  have hswap : ZFDef.{u} 4 (fun _ _ xs ↦ ZFSet.pair (xs 0).1 (ZFSet.pair (xs 2).1 (xs 1).1) ∈
-      (xs 3).1) :=
+  have hswap : ZFDef.{u} 4 (fun _ _ xs ↦ ZFSet.pair (xs 0).val (ZFSet.pair (xs 2).val (xs 1).val) ∈
+      (xs 3).val) :=
     (zfDef_pairPairMem.relabel ![0, 2, 1, 3]).congr fun _ _ _ ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   have h2 := zfDef_forcesEqHalf
@@ -237,20 +238,20 @@ private lemma zfDef_forcesEqStep :
     h1.and (h2.relabel ![0, 1, 2, 3, 5, 4])
 
 private lemma zfDef_isForcesEqTable :
-    ZFDef.{u} 4 (fun _ _ xs ↦ IsForcesEqTable (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+    ZFDef.{u} 4 (fun _ _ xs ↦ IsForcesEqTable (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   ZFDef.congr (fun _ hM xs ↦ by
     let htr := hM.isTransitiveClass
     simp only [IsForcesEqTable, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     refine and_congr_right fun _ ↦ and_congr ?_ ?_
-    · exact ⟨fun h z hz ↦ let ⟨p, hp, x, hx, y, hy, e⟩ := h z.1 hz
-          ⟨⟨p, htr.mem_of_mem (xs 0).2 hp⟩, hp, ⟨x, htr.mem_of_mem (xs 2).2 hx⟩, hx,
-            ⟨y, htr.mem_of_mem (xs 2).2 hy⟩, hy, e⟩,
-        fun h z hz ↦ let ⟨p, hp, x, hx, y, hy, e⟩ := h ⟨z, htr.mem_of_mem (xs 3).2 hz⟩ hz
-          ⟨p.1, hp, x.1, hx, y.1, hy, e⟩⟩
-    · exact ⟨fun h p hp x hx y hy ↦ h p.1 hp x.1 hx y.1 hy,
-        fun h p hp x hx y hy ↦ h ⟨p, htr.mem_of_mem (xs 0).2 hp⟩ hp
-          ⟨x, htr.mem_of_mem (xs 2).2 hx⟩ hx ⟨y, htr.mem_of_mem (xs 2).2 hy⟩ hy⟩) <|
+    · exact ⟨fun h z hz ↦ let ⟨p, hp, x, hx, y, hy, e⟩ := h z.val hz
+          ⟨⟨p, htr.mem_of_mem (xs 0).property hp⟩, hp, ⟨x, htr.mem_of_mem (xs 2).property hx⟩, hx,
+            ⟨y, htr.mem_of_mem (xs 2).property hy⟩, hy, e⟩,
+        fun h z hz ↦ let ⟨p, hp, x, hx, y, hy, e⟩ := h ⟨z, htr.mem_of_mem (xs 3).property hz⟩ hz
+          ⟨p.val, hp, x.val, hx, y.val, hy, e⟩⟩
+    · exact ⟨fun h p hp x hx y hy ↦ h p.val hp x.val hx y.val hy,
+        fun h p hp x hx y hy ↦ h ⟨p, htr.mem_of_mem (xs 0).property hp⟩ hp
+          ⟨x, htr.mem_of_mem (xs 2).property hx⟩ hx ⟨y, htr.mem_of_mem (xs 2).property hy⟩ hy⟩) <|
     (zfDef_isTrans.relabel ![2]).and <|
     (ZFDef.all ((ZFDef.of_mem 0 4).imp (ZFDef.ex ((ZFDef.of_mem 0 2).and
       (ZFDef.ex ((ZFDef.of_mem 0 5).and (ZFDef.ex ((ZFDef.of_mem 0 6).and
@@ -333,21 +334,22 @@ private lemma exists_isForcesEqTable {M : ZFClass.{u}} (hM : M.IsZFModel)
 /-- Uniform first-order definability of atomic equality forcing `ZFSet.ForcesEq` across
 transitive `ZF` models. -/
 theorem zfDef_forcesEq :
-    ZFDef.{u} 5 (fun _ _ xs ↦ ZFSet.ForcesEq (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1) :=
+    ZFDef.{u} 5 (fun _ _ xs ↦ ZFSet.ForcesEq (xs 0).val (xs 1).val (xs 2).val (xs 3).val
+        (xs 4).val) :=
   ZFDef.congr (fun M hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     constructor
     · intro hEq
-      have hUpM : ({(xs 3).1, (xs 4).1} : ZFSet.{u}) ∈ M :=
-        hM.isRudimentaryClosed.upair_mem (xs 3).2 (xs 4).2
-      let T := ({(xs 3).1, (xs 4).1} : ZFSet.{u}).transitiveClosure
+      have hUpM : ({(xs 3).val, (xs 4).val} : ZFSet.{u}) ∈ M :=
+        hM.isRudimentaryClosed.upair_mem (xs 3).property (xs 4).property
+      let T := ({(xs 3).val, (xs 4).val} : ZFSet.{u}).transitiveClosure
       have hTM : T ∈ M := hM.transitiveClosure_mem hUpM
       have hTtr : T.IsTransitive := ZFSet.isTransitive_transitiveClosure _
-      have h3T : (xs 3).1 ∈ T :=
+      have h3T : (xs 3).val ∈ T :=
         ZFSet.subset_transitiveClosure _ (ZFSet.mem_insert_iff.mpr (.inl rfl))
-      have h4T : (xs 4).1 ∈ T :=
+      have h4T : (xs 4).val ∈ T :=
         ZFSet.subset_transitiveClosure _ (ZFSet.mem_insert_of_mem _ (ZFSet.mem_singleton.mpr rfl))
-      obtain ⟨E, hEM, htab⟩ := exists_isForcesEqTable hM (xs 0).2 (xs 1).2 hTM hTtr
+      obtain ⟨E, hEM, htab⟩ := exists_isForcesEqTable hM (xs 0).property (xs 1).property hTM hTtr
       exact ⟨⟨T, hTM⟩, ⟨E, hEM⟩, hEq.mem_pSet, h3T, h4T, htab,
         (isForcesEqTable_sound htab _ h3T _ h4T _ hEq.mem_pSet).mpr hEq⟩
     · rintro ⟨T, E, hp, h3T, h4T, htab, hmem⟩
@@ -359,19 +361,21 @@ theorem zfDef_forcesEq :
 /-- Uniform first-order definability of atomic membership forcing `ZFSet.ForcesMem` across
 transitive `ZF` models. -/
 theorem zfDef_forcesMem :
-    ZFDef.{u} 5 (fun _ _ xs ↦ ZFSet.ForcesMem (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1) :=
+    ZFDef.{u} 5 (fun _ _ xs ↦ ZFSet.ForcesMem (xs 0).val (xs 1).val (xs 2).val (xs 3).val
+        (xs 4).val) :=
   ZFDef.congr (fun _ hM xs ↦ by
     let htr := hM.isTransitiveClass
     simp only [ZFSet.forcesMem_iff, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     refine and_congr_right fun _ ↦
-      ⟨fun h q hq hqp ↦ let ⟨r, hr, hrq, π, t, hπ, hrt, hEq⟩ := h q.1 hq hqp
-          ⟨⟨r, htr.mem_of_mem (xs 0).2 hr⟩, hr, hrq,
-            ⟨π, pair_left_mem_of_isTransitive htr (htr.mem_of_mem (xs 4).2 hπ)⟩,
-            ⟨t, pair_right_mem_of_isTransitive htr (htr.mem_of_mem (xs 4).2 hπ)⟩, hπ, hrt, hEq⟩,
+      ⟨fun h q hq hqp ↦ let ⟨r, hr, hrq, π, t, hπ, hrt, hEq⟩ := h q.val hq hqp
+          ⟨⟨r, htr.mem_of_mem (xs 0).property hr⟩, hr, hrq,
+            ⟨π, pair_left_mem_of_isTransitive htr (htr.mem_of_mem (xs 4).property hπ)⟩,
+            ⟨t, pair_right_mem_of_isTransitive htr (htr.mem_of_mem
+                (xs 4).property hπ)⟩, hπ, hrt, hEq⟩,
        fun h q hq hqp ↦
-          let ⟨r, hr, hrq, π, t, hπ, hrt, hEq⟩ := h ⟨q, htr.mem_of_mem (xs 0).2 hq⟩ hq hqp
-          ⟨r.1, hr, hrq, π.1, t.1, hπ, hrt, hEq⟩⟩) <|
+          let ⟨r, hr, hrq, π, t, hπ, hrt, hEq⟩ := h ⟨q, htr.mem_of_mem (xs 0).property hq⟩ hq hqp
+          ⟨r.val, hr, hrq, π.val, t.val, hπ, hrt, hEq⟩⟩) <|
     (ZFDef.of_mem 2 0).and <|
     ZFDef.all ((ZFDef.of_mem 0 1).imp ((zfDef_pairMem.relabel ![0, 3, 2]).imp <|
       ZFDef.ex ((ZFDef.of_mem 0 2).and ((zfDef_pairMem.relabel ![0, 1, 3]).and <|
@@ -385,11 +389,11 @@ def Forces (M : ZFClass.{u}) (pSet leSet one : ZFSet.{u}) (p : ZFSet.{u}) :
     ∀ {n : ℕ}, Language.set.BoundedFormula Empty n → (Fin n → M) → Prop
   | _, .falsum, _ => False
   | _, .equal t₁ t₂, τ =>
-      ZFSet.ForcesEq pSet leSet p (τ (BoundedFormula.termIdx t₁)).1
-        (τ (BoundedFormula.termIdx t₂)).1
+      ZFSet.ForcesEq pSet leSet p (τ (BoundedFormula.termIdx t₁)).val
+        (τ (BoundedFormula.termIdx t₂)).val
   | _, .rel R ts, τ => match R with
-      | .mem => ZFSet.ForcesMem pSet leSet p (τ (BoundedFormula.termIdx (ts 0))).1
-          (τ (BoundedFormula.termIdx (ts 1))).1
+      | .mem => ZFSet.ForcesMem pSet leSet p (τ (BoundedFormula.termIdx (ts 0))).val
+          (τ (BoundedFormula.termIdx (ts 1))).val
   | _, .imp φ₁ φ₂, τ =>
       p ∈ pSet ∧ ∀ q ∈ pSet, ZFSet.pair q p ∈ leSet →
         Forces M pSet leSet one q φ₁ τ → Forces M pSet leSet one q φ₂ τ
@@ -462,7 +466,8 @@ theorem Forces.of_dense {M : ZFClass.{u}} {pSet leSet one p : ZFSet.{u}}
 forcing relation `p ⊩*_M φ(τ)` is uniformly first-order definable over transitive `ZF` models. -/
 theorem zfDef_forces : ∀ (n : ℕ) (φ : Language.set.BoundedFormula Empty n),
     ZFDef.{u} (n + 4) (fun M _ xs ↦
-      Forces M (xs 1).1 (xs 2).1 (xs 3).1 (xs 0).1 φ (fun i ↦ xs i.succ.succ.succ.succ)) := by
+      Forces M (xs 1).val (xs 2).val (xs 3).val (xs 0).val φ
+          (fun i ↦ xs i.succ.succ.succ.succ)) := by
   intro n φ
   induction φ with
   | falsum => exact ZFDef.bot
@@ -496,10 +501,10 @@ theorem zfDef_forces : ∀ (n : ℕ) (φ : Language.set.BoundedFormula Empty n),
     · have hc := hcomp M xs q
       simp only [Function.comp_apply] at hc
       simp only [hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2] at h1 ⊢
-      exact h q.1 hq hqp h1
-    · have hc := hcomp M xs ⟨q, hM.isTransitiveClass.mem_of_mem (xs 1).2 hq⟩
+      exact h q.val hq hqp h1
+    · have hc := hcomp M xs ⟨q, hM.isTransitiveClass.mem_of_mem (xs 1).property hq⟩
       simp only [Function.comp_apply] at hc
-      have h' := h ⟨q, hM.isTransitiveClass.mem_of_mem (xs 1).2 hq⟩ hq hqp
+      have h' := h ⟨q, hM.isTransitiveClass.mem_of_mem (xs 1).property hq⟩ hq hqp
       simp only [hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2] at h'
       exact h' h1
   | @all k ψ ih =>
@@ -526,7 +531,7 @@ theorem zfDef_forces : ∀ (n : ℕ) (φ : Language.set.BoundedFormula Empty n),
 
 private lemma isDef_forcesEq_poset {M : ZFClass.{u}} (hM : M.IsZFModel)
     {pSet leSet : ZFSet.{u}} (hpM : pSet ∈ M) (hleM : leSet ∈ M) :
-    IsDef M 3 (fun xs ↦ ZFSet.ForcesEq pSet leSet (xs 0).1 (xs 1).1 (xs 2).1) :=
+    IsDef M 3 (fun xs ↦ ZFSet.ForcesEq pSet leSet (xs 0).val (xs 1).val (xs 2).val) :=
   (((zfDef_forcesEq.toIsDef hM).fix ⟨pSet, hpM⟩).fix ⟨leSet, hleM⟩).congr fun _ ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
 
@@ -546,19 +551,19 @@ private lemma mem_nameVal_of_forcesMem {M : ZFClass.{u}} (hM : M.IsZFModel)
     ¬ ∃ u ∈ pSet, ZFSet.pair u r ∈ leSet ∧ ZFSet.pair u p ∈ leSet
   have hDM : D ∈ M := by
     have hd1 : IsDef M 1 (fun xs ↦
-        ∃ π t, ZFSet.pair π t ∈ τ₂ ∧ ZFSet.pair (xs 0).1 t ∈ leSet ∧
-          ZFSet.ForcesEq pSet leSet (xs 0).1 τ₁ π) :=
+        ∃ π t, ZFSet.pair π t ∈ τ₂ ∧ ZFSet.pair (xs 0).val t ∈ leSet ∧
+          ZFSet.ForcesEq pSet leSet (xs 0).val τ₁ π) :=
       IsDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         exact ⟨fun ⟨π, t, hπ, hrt, hEq⟩ ↦
             ⟨⟨π, pair_left_mem_of_isTransitive htr (htr.mem_of_mem hτ₂ hπ)⟩,
              ⟨t, pair_right_mem_of_isTransitive htr (htr.mem_of_mem hτ₂ hπ)⟩, hπ, hrt, hEq⟩,
-          fun ⟨π, t, hπ, hrt, hEq⟩ ↦ ⟨π.1, t.1, hπ, hrt, hEq⟩⟩) <|
+          fun ⟨π, t, hπ, hrt, hEq⟩ ↦ ⟨π.val, t.val, hπ, hrt, hEq⟩⟩) <|
       IsDef.ex (IsDef.ex ((isDef_pairMem_const hM ⟨τ₂, hτ₂⟩ 1 0).and
         ((isDef_pairMem_const hM ⟨leSet, hleM⟩ 2 0).and
           (((hdEq3.relabel ![1, 0, 2]).fix ⟨τ₁, hτ₁⟩).relabel ![2, 1]))))
     have hd2 : IsDef M 1 (fun xs ↦
-        ¬ ∃ u ∈ pSet, ZFSet.pair u (xs 0).1 ∈ leSet ∧ ZFSet.pair u p ∈ leSet) :=
+        ¬ ∃ u ∈ pSet, ZFSet.pair u (xs 0).val ∈ leSet ∧ ZFSet.pair u p ∈ leSet) :=
       (IsDef.ex_mem htr ⟨pSet, hpM⟩ <|
         ((isDef_pairMem_const hM ⟨leSet, hleM⟩ 0 1).and
           ((isDef_pairMem_fixedRight hM ⟨leSet, hleM⟩ ⟨p, hpM'⟩).relabel ![0])).congr fun _ ↦ by
@@ -582,8 +587,8 @@ private lemma mem_nameVal_of_forcesMem {M : ZFClass.{u}} (hM : M.IsZFModel)
 private lemma isDef_forcesEq_fail {M : ZFClass.{u}} (hM : M.IsZFModel)
     {pSet leSet a b : ZFSet.{u}} (hpM : pSet ∈ M) (hleM : leSet ∈ M) (ha : a ∈ M) (hb : b ∈ M) :
     IsDef M 1 (fun xs ↦
-      ∃ σ s, ZFSet.pair σ s ∈ a ∧ ZFSet.pair (xs 0).1 s ∈ leSet ∧
-        ∀ r ∈ pSet, ZFSet.pair r (xs 0).1 ∈ leSet →
+      ∃ σ s, ZFSet.pair σ s ∈ a ∧ ZFSet.pair (xs 0).val s ∈ leSet ∧
+        ∀ r ∈ pSet, ZFSet.pair r (xs 0).val ∈ leSet →
           ¬ ∃ π t, ZFSet.pair π t ∈ b ∧ ZFSet.pair r t ∈ leSet ∧
             ZFSet.ForcesEq pSet leSet r σ π) :=
   let htr := hM.isTransitiveClass
@@ -594,9 +599,9 @@ private lemma isDef_forcesEq_fail {M : ZFClass.{u}} (hM : M.IsZFModel)
     · rintro ⟨σ, s, hσ, hps, hno⟩
       exact ⟨⟨σ, pair_left_mem_of_isTransitive htr (htr.mem_of_mem ha hσ)⟩,
         ⟨s, pair_right_mem_of_isTransitive htr (htr.mem_of_mem ha hσ)⟩, hσ, hps,
-        fun r hr hrp ⟨π, t, hπ, hrt, hEq⟩ ↦ hno r.1 hr hrp ⟨π.1, t.1, hπ, hrt, hEq⟩⟩
+        fun r hr hrp ⟨π, t, hπ, hrt, hEq⟩ ↦ hno r.val hr hrp ⟨π.val, t.val, hπ, hrt, hEq⟩⟩
     · rintro ⟨σ, s, hσ, hps, hno⟩
-      exact ⟨σ.1, s.1, hσ, hps, fun r hr hrp ⟨π, t, hπ, hrt, hEq⟩ ↦
+      exact ⟨σ.val, s.val, hσ, hps, fun r hr hrp ⟨π, t, hπ, hrt, hEq⟩ ↦
         hno ⟨r, htr.mem_of_mem hpM hr⟩ hr hrp
           ⟨⟨π, pair_left_mem_of_isTransitive htr (htr.mem_of_mem hb hπ)⟩,
            ⟨t, pair_right_mem_of_isTransitive htr (htr.mem_of_mem hb hπ)⟩, hπ, hrt, hEq⟩⟩) <|
@@ -648,7 +653,7 @@ theorem truth_forcesEq {M : ZFClass.{u}} (hM : M.IsZFModel)
             ¬ ∃ σ s, ZFSet.pair σ s ∈ τ₁ ∧ ZFSet.pair r s ∈ leSet ∧
               ZFSet.ForcesEq pSet leSet r π σ)
       have hDM : D ∈ M := by
-        have hd1 : IsDef M 1 (fun xs ↦ ZFSet.ForcesEq pSet leSet (xs 0).1 τ₁ τ₂) :=
+        have hd1 : IsDef M 1 (fun xs ↦ ZFSet.ForcesEq pSet leSet (xs 0).val τ₁ τ₂) :=
           (((hdEq3.relabel ![2, 0, 1]).fix ⟨τ₁, hτ₁⟩).fix ⟨τ₂, hτ₂⟩).congr fun _ ↦ by
             simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
               Matrix.cons_val]
@@ -738,7 +743,7 @@ theorem isDef_forces_addCases {M : ZFClass.{u}} (hM : M.IsZFModel)
     {pSet leSet one : ZFSet.{u}} (hpM : pSet ∈ M) (hleM : leSet ∈ M) (honeM : one ∈ M)
     {m k : ℕ} (ψ : Language.set.BoundedFormula Empty (m + k)) (σ : Fin m → M) :
     IsDef M (k + 1) (fun xs ↦
-      Forces M pSet leSet one (xs 0).1 ψ (Fin.addCases σ (fun i : Fin k ↦ xs i.succ))) := by
+      Forces M pSet leSet one (xs 0).val ψ (Fin.addCases σ (fun i : Fin k ↦ xs i.succ))) := by
   let f : Fin ((m + k) + 4) → Fin ((m + 3) + (k + 1)) :=
     Fin.cases (Fin.natAdd (m + 3) 0) (Fin.cases (Fin.castAdd (k + 1) 0)
       (Fin.cases (Fin.castAdd (k + 1) 1) (Fin.cases (Fin.castAdd (k + 1) 2)
@@ -764,9 +769,9 @@ in `M`. -/
 theorem isDef_forces_fixed {M : ZFClass.{u}} (hM : M.IsZFModel)
     {pSet leSet one : ZFSet.{u}} (hpM : pSet ∈ M) (hleM : leSet ∈ M) (honeM : one ∈ M)
     {n : ℕ} (φ : Language.set.BoundedFormula Empty n) (τ : Fin n → M) :
-    IsDef M 1 (fun xs ↦ Forces M pSet leSet one (xs 0).1 φ τ) :=
+    IsDef M 1 (fun xs ↦ Forces M pSet leSet one (xs 0).val φ τ) :=
   (isDef_forces_addCases (k := 0) hM hpM hleM honeM φ τ).congr fun xs ↦
-    iff_of_eq (congrArg (Forces M pSet leSet one (xs 0).1 φ)
+    iff_of_eq (congrArg (Forces M pSet leSet one (xs 0).val φ)
       (funext fun i ↦ by simp [Fin.addCases]; congr))
 
 /-- **Cohen's Truth Lemma**: a bounded first-order formula `φ` holds of `val_G τ` in
@@ -777,8 +782,8 @@ theorem forces_iff_realize_genericExtension {M : ZFClass.{u}} (hM : M.IsZFModel)
     {G : Set ZFSet.{u}} (hG : M.IsGenericFilter pSet leSet one G) :
     ∀ {n : ℕ} (φ : Language.set.BoundedFormula Empty n) (τ : Fin n → M),
       φ.Realize Empty.elim
-          (fun i ↦ (⟨ZFSet.nameVal G (τ i).1,
-            mem_genericExtension_iff.mpr ⟨(τ i).1, (τ i).2, rfl⟩⟩ :
+          (fun i ↦ (⟨ZFSet.nameVal G (τ i).val,
+            mem_genericExtension_iff.mpr ⟨(τ i).val, (τ i).property, rfl⟩⟩ :
             M.genericExtension G)) ↔
         ∃ p ∈ G, Forces M pSet leSet one p φ τ := by
   let htr := hM.isTransitiveClass
@@ -788,12 +793,12 @@ theorem forces_iff_realize_genericExtension {M : ZFClass.{u}} (hM : M.IsZFModel)
   | equal t₁ t₂ =>
     intro τ
     simp only [BoundedFormula.Realize, BoundedFormula.realize_termIdx, Subtype.ext_iff]
-    exact truth_forcesEq hM hP hpM hleM hG _ (τ _).2 _ (τ _).2
+    exact truth_forcesEq hM hP hpM hleM hG _ (τ _).property _ (τ _).property
   | rel R ts =>
     cases R
     intro τ
     simp only [BoundedFormula.Realize, relMap_memSymb, BoundedFormula.realize_termIdx, Forces]
-    exact truth_forcesMem hM hP hpM hleM hG (τ _).2 (τ _).2
+    exact truth_forcesMem hM hP hpM hleM hG (τ _).property (τ _).property
   | imp φ₁ φ₂ ih₁ ih₂ =>
     intro τ
     simp only [BoundedFormula.realize_imp, ih₁ τ, ih₂ τ, forces_imp]
@@ -808,7 +813,7 @@ theorem forces_iff_realize_genericExtension {M : ZFClass.{u}} (hM : M.IsZFModel)
         have hd1 := isDef_forces_fixed hM hpM hleM honeM φ₁ τ
         have hd2 := isDef_forces_fixed hM hpM hleM honeM φ₂ τ
         have hdNo : IsDef M 1 (fun xs ↦
-            ∀ r ∈ pSet, ZFSet.pair r (xs 0).1 ∈ leSet → ¬ Forces M pSet leSet one r φ₂ τ) :=
+            ∀ r ∈ pSet, ZFSet.pair r (xs 0).val ∈ leSet → ¬ Forces M pSet leSet one r φ₂ τ) :=
           IsDef.all_mem htr ⟨pSet, hpM⟩ <|
             ((isDef_pairMem_const hM ⟨leSet, hleM⟩ 0 1).imp ((hd2.relabel ![0]).not)).congr
               fun _ ↦ by simp only [Function.comp_apply, Matrix.cons_val_zero]; rfl
@@ -846,18 +851,18 @@ theorem forces_iff_realize_genericExtension {M : ZFClass.{u}} (hM : M.IsZFModel)
       have hDM : D ∈ M := by
         have hdAll := isDef_forces_fixed hM hpM hleM honeM ψ.all τ
         have hdPsi : IsDef M 2 (fun xs ↦
-            Forces M pSet leSet one (xs 0).1 ψ (Fin.snoc τ (xs 1))) :=
+            Forces M pSet leSet one (xs 0).val ψ (Fin.snoc τ (xs 1))) :=
           (isDef_forces_addCases (k := 1) hM hpM hleM honeM ψ τ).congr fun xs ↦
-            iff_of_eq (congrArg (Forces M pSet leSet one (xs 0).1 ψ)
+            iff_of_eq (congrArg (Forces M pSet leSet one (xs 0).val ψ)
               (funext fun i ↦ Fin.lastCases
                 (by rw [Fin.snoc_last, show Fin.last _ = Fin.natAdd _ 0 from Fin.ext (by simp),
                   Fin.addCases_right]; rfl)
                 (fun j ↦ by rw [Fin.snoc_castSucc,
                   show j.castSucc = Fin.castAdd 1 j from Fin.ext rfl, Fin.addCases_left]) i))
         have hdEx : IsDef M 1 (fun xs ↦
-            ∃ σ : M, ∀ r ∈ pSet, ZFSet.pair r (xs 0).1 ∈ leSet →
+            ∃ σ : M, ∀ r ∈ pSet, ZFSet.pair r (xs 0).val ∈ leSet →
               ¬ Forces M pSet leSet one r ψ (Fin.snoc τ σ)) :=
-          (IsDef.ex <| IsDef.all_mem (P := fun r ys ↦ ZFSet.pair r (ys 1).1 ∈ leSet →
+          (IsDef.ex <| IsDef.all_mem (P := fun r ys ↦ ZFSet.pair r (ys 1).val ∈ leSet →
               ¬ Forces M pSet leSet one r ψ (Fin.snoc τ (ys 0))) htr ⟨pSet, hpM⟩ <|
             ((isDef_pairMem_const hM ⟨leSet, hleM⟩ 0 2).imp ((hdPsi.relabel ![0, 1]).not)).congr
               fun _ ↦ by
@@ -880,11 +885,12 @@ theorem forces_iff_realize_genericExtension {M : ZFClass.{u}} (hM : M.IsZFModel)
       rcases (ZFSet.mem_sep.mp hpD).2 with hfa | ⟨σ, hno⟩
       · exact ⟨p, hpG, hfa⟩
       · have hreal : ψ.Realize Empty.elim (fun i ↦
-            (⟨ZFSet.nameVal G (Fin.snoc (α := fun _ ↦ M) τ σ i).1,
+            (⟨ZFSet.nameVal G (Fin.snoc (α := fun _ ↦ M) τ σ i).val,
               mem_genericExtension_iff.mpr
-                ⟨_, (Fin.snoc (α := fun _ ↦ M) τ σ i).2, rfl⟩⟩ :
+                ⟨_, (Fin.snoc (α := fun _ ↦ M) τ σ i).property, rfl⟩⟩ :
               M.genericExtension G)) := by
-          convert hall ⟨ZFSet.nameVal G σ.1, mem_genericExtension_iff.mpr ⟨σ.1, σ.2, rfl⟩⟩ using 1
+          convert hall ⟨ZFSet.nameVal G σ.val, mem_genericExtension_iff.mpr ⟨σ.val, σ.property,
+              rfl⟩⟩ using 1
           exact funext fun i ↦ Fin.lastCases (by simp) (fun j ↦ by simp) i
         obtain ⟨q, hqG, hqψ⟩ := (ih (Fin.snoc τ σ)).mp hreal
         obtain ⟨r, hrG, hrp, hrq⟩ := hG.2.2.2.1 p hpG q hqG

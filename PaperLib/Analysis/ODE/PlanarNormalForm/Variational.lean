@@ -42,6 +42,12 @@ proof in `PaperLib.Analysis.ODE.PlanarNormalForm.HopfBifurcation`:
 * `ODE.integral_rotApply_mul_rotApply`.
 * `ODE.u2HopfSol`, `ODE.continuous_u2HopfSol`, `ODE.u2HopfSol_zero`, `ODE.hasDerivAt_u2HopfSol`,
   `ODE.integral_hopf_third_variation_fst`.
+
+## References
+
+* Peter Ashwin, Claire Postlethwaite, Jan Sieber, *Local interaction of two systems with
+  saddle-node bifurcations: mutualistic and mixed cases*, arXiv:2605.03557 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -78,6 +78,8 @@ Plünnecke–Petridis magnification, and double counting.
 * T. Tao and V. H. Vu, *Additive Combinatorics*, Cambridge University Press (2006),
   doi:10.1017/cbo9780511755149.
 * M. B. Nathanson, *Additive Number Theory*, Springer (1996), doi:10.1007/978-1-4757-3845-2.
+* Haowei Lin, Shanda Li, *Settling the Optimal Exponent Relating Sumsets and Difference Sets*,
+  arXiv:2607.27199 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -403,7 +405,7 @@ theorem card_mul_mul_card_lt_card_div_sq_of_isMulTorsionFree (hA : 2 ≤ #A) :
     mem_erase_of_ne_of_mem hAinv.ne_empty (mem_powerset_self _)
   obtain ⟨U, hU, hUmin⟩ :=
     exists_min_image (A⁻¹.powerset.erase ∅) (fun U ↦ #(U * A) / #U : _ → ℚ≥0) ⟨A⁻¹, hAinv_mem⟩
-  rw [mem_erase, mem_powerset, ← nonempty_iff_ne_empty] at hU
+  rw [mem_erase, mem_powerset, ne_empty_iff_nonempty] at hU
   obtain ⟨hUne, hUAinv⟩ := hU
   have heq1 : A * U * A = A * A * U := by rw [mul_assoc, mul_comm U A, ← mul_assoc]
   have heq2 : A⁻¹ * A = A / A := by rw [mul_comm, div_eq_mul_inv]

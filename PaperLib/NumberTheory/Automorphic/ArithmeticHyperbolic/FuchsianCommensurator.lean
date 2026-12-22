@@ -9,7 +9,16 @@ public import PaperLib.Meta.Megatheorem
 public import PaperLib.NumberTheory.ArithmeticHyperbolic.OrthogonalArithmetic
 public import PaperLib.Topology.SurfaceMappingClass.TeichmullerSpace
 public import TauCeti.Analysis.Complex.Fuchsian.Covolume
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Alternating
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Card
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ComplexTrace
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Projectivization
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Solvable
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ZMod
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
 import PaperLib.Dynamics.Homogeneous.Mautner
@@ -40,7 +49,7 @@ and infinite angle multiplicity in `ℍ / Γ`.
   `PaperLib.Fuchsian.IsArithmetic`, `PaperLib.Fuchsian.isArithmetic_def`,
   `PaperLib.Fuchsian.isArithmetic_iff`, `PaperLib.Fuchsian.isArithmetic_of_commensurable`,
   `PaperLib.Fuchsian.isArithmetic_of_finiteIndex_le`, `PaperLib.Fuchsian.isArithmetic_conj_iff`,
-  `PaperLib.Fuchsian.le_commensurator`, `PaperLib.Fuchsian.commensurator_conj`.
+  `PaperLib.Fuchsian.commensurator_conj`.
 * **Concrete non-elementary arithmetic and non-arithmetic witnesses (standard Lean axioms)**:
   `PaperLib.Fuchsian.isArithmetic_range_psl2zToPSL2R`,
   `PaperLib.Fuchsian.isNonElementary_range_psl2zToPSL2R`,
@@ -77,6 +86,8 @@ and infinite angle multiplicity in `ℍ / Γ`.
 * C. Maclachlan and A. W. Reid (2003), *The Arithmetic of Hyperbolic 3-Manifolds*,
   Graduate Texts in Mathematics 219, Springer-Verlag, New York, 2003, Definition 8.2.1 and
   Theorem 8.2.3. DOI: `10.1007/978-1-4757-6720-9`, ISBN `978-0-387-98386-8`.
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,19 +163,6 @@ theorem isArithmetic_conj_iff (g : PSL(2, ℝ)) (Γ : Subgroup PSL(2, ℝ)) :
   rw [isArithmetic_iff, isArithmetic_iff, map_conjAct_psl2RealToLorentz]
   exact IsArithmeticLorentzSubgroup.conjSubgroup (psl2RealToLorentz g) (Γ.map psl2RealToLorentz)
 
-/-- Every subgroup `Γ ≤ PSL(2, ℝ)` is contained in its commensurator. -/
-theorem le_commensurator (Γ : Subgroup PSL(2, ℝ)) :
-    Γ ≤ Subgroup.Commensurable.commensurator Γ := by
-  intro g hg
-  rw [Subgroup.Commensurable.commensurator_mem_iff]
-  have hfix : MulAut.conj g • Γ = Γ := by
-    ext x
-    rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def,
-      MulAut.conj_apply, inv_inv]
-    exact ⟨fun hx ↦ by simpa [mul_assoc] using Γ.mul_mem (Γ.mul_mem hg hx) (Γ.inv_mem hg),
-      fun hx ↦ Γ.mul_mem (Γ.mul_mem (Γ.inv_mem hg) hx) hg⟩
-  rw [hfix]
-
 /-- Conjugation equivariance of the commensurator in `PSL(2, ℝ)`. -/
 @[simp, grind =]
 theorem commensurator_conj (g : PSL(2, ℝ)) (Γ : Subgroup PSL(2, ℝ)) :
@@ -237,7 +235,7 @@ private lemma isRatAlgebraicGLSubgroup_sl2SubgroupGL :
   rw [Matrix.det_fin_two, sub_eq_zero]
 
 private def sl2SubgroupToSL : sl2SubgroupGL →* SL(2, ℝ) where
-  toFun g := ⟨(g.1 : Matrix (Fin 2) (Fin 2) ℝ), g.2⟩
+  toFun g := ⟨(g.val : Matrix (Fin 2) (Fin 2) ℝ), g.property⟩
   map_one' := by ext i j; rfl
   map_mul' _ _ := by ext i j; rfl
 
@@ -319,7 +317,7 @@ private lemma isPolyLorentzHom_sl2GLToLorentz :
     simp_rw [hsum]
     exact Finset.sum_comm
   have h_inner_e : ∀ x : EuclideanSpace ℝ (Fin 1), ⟪x, sl2UnitE⟫_ℝ = x 0 := fun x ↦ by
-    simp [sl2UnitE, EuclideanSpace.inner_single_right]
+    simp [sl2UnitE]
   let X := MvPolynomial.X (R := ℝ) (σ := Fin 2 × Fin 2)
   let polyMat : Fin 3 → Fin 3 → MvPolynomial (Fin 2 × Fin 2) ℝ := fun i j ↦
     match i, j with
@@ -338,10 +336,10 @@ private lemma isPolyLorentzHom_sl2GLToLorentz :
         MvPolynomial.C (1 / 2 : ℝ)
   have hpoly_entry : ∀ (g : sl2SubgroupGL) (i j : Fin 3),
       b.repr ((sl2GLToLorentz g).toCLM (b j)) i =
-        MvPolynomial.aeval (Function.uncurry (g.1 : Matrix (Fin 2) (Fin 2) ℝ)) (polyMat i j) := by
+        MvPolynomial.aeval (Function.uncurry (g.val : Matrix (Fin 2) (Fin 2) ℝ)) (polyMat i j) := by
     intro g i j
     have hval : (sl2GLToLorentz g).toCLM (b j) =
-        sl2ToLorentzLinear sl2UnitE (g.1 : Matrix (Fin 2) (Fin 2) ℝ) (b j) :=
+        sl2ToLorentzLinear sl2UnitE (g.val : Matrix (Fin 2) (Fin 2) ℝ) (b j) :=
       sl2ToLorentz_apply norm_sl2UnitE (sl2SubgroupToSL g) (b j)
     have hrepr : ∀ (w : ℝ × HypVec 1) (k : Fin 3),
         b.repr w k = hypVecCoordEquiv w k := fun w k ↦ by
@@ -575,10 +573,10 @@ private lemma map_integral_sl2GLToLorentz :
       apply Int.cast_injective (α := ℝ)
       rw [Int.cast_det, Int.cast_one]
       have hm : (Matrix.of zMat).map (Int.cast : ℤ → ℝ) =
-          (g.1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+          (g.val : Matrix (Fin 2) (Fin 2) ℝ) := by
         ext i j; exact (hzMat i j).symm
       rw [hm]
-      exact g.2
+      exact g.property
     let A : SL(2, ℤ) := ⟨Matrix.of zMat, hdet⟩
     refine ⟨sl2zToPSL2R A, ⟨A, rfl⟩, ?_⟩
     rw [sl2zToPSL2R_apply, psl2RealToLorentz_mk]
@@ -594,9 +592,9 @@ private lemma map_integral_sl2GLToLorentz :
     let g : sl2SubgroupGL := ⟨(M : GL (Fin 2) ℝ), M.det_coe⟩
     refine ⟨g, ⟨fun i j ↦ ⟨A i j, ?_⟩, fun i j ↦ ⟨(A⁻¹ : SL(2, ℤ)) i j, ?_⟩⟩, ?_⟩
     · simp [g, M]
-    · have hinv_gl : g.1⁻¹ = Matrix.SpecialLinearGroup.toGL M⁻¹ :=
+    · have hinv_gl : g.val⁻¹ = Matrix.SpecialLinearGroup.toGL M⁻¹ :=
         (map_inv Matrix.SpecialLinearGroup.toGL M).symm
-      have hinv_mat : ((g.1⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) =
+      have hinv_mat : ((g.val⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) =
           ((Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) A⁻¹ : SL(2, ℝ)) :
             Matrix (Fin 2) (Fin 2) ℝ) := by
         rw [hinv_gl, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
@@ -857,7 +855,7 @@ theorem discreteTopology_zpowers_dilation (t : ℝ) (ht : t ≠ 0) :
       (sub_pos.mpr (Real.one_lt_exp_iff.mpr ht2)))
   let W : Set PSL(2, ℝ) := QuotientGroup.mk '' {A : SL(2, ℝ) | |A 0 0 - 1| < ε}
   have hcont00 : Continuous fun A : SL(2, ℝ) ↦ A 0 0 :=
-    (continuous_apply 0).comp ((continuous_apply 0).comp continuous_subtype_val)
+    (continuous_apply 0).comp ((continuous_apply 0).comp continuous_subtypeVal)
   have hopen : IsOpen W := QuotientGroup.isOpenQuotientMap_mk.isOpenMap _
     (isOpen_Iio.preimage (hcont00.sub continuous_const).abs)
   have hpre : (Subtype.val ⁻¹' W : Set Γ) = {1} := by

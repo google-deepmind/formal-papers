@@ -5,12 +5,13 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.Topology.Instances.Rat
 
-import PaperLib.RingTheory.Nilpotent.UpperTriangular
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.LinearAlgebra.End.RangePow
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
@@ -30,10 +31,11 @@ the multivariate product generating series for $k$-step block-lower-triangular m
   finite field $F$, proved via Fitting decomposition, ordered-basis counting for complementary
   subspace pairs, and the telescoping rational identity
   $|F|^{n^2} / |\mathrm{GL}_n(F)| = \sum_{r=0}^n |F|^{r^2 - r} / |\mathrm{GL}_r(F)|$.
-- `Matrix.BlockTriangular.toSquareBlock_mul`, `Matrix.BlockTriangular.toSquareBlock_pow`,
+- `Matrix.BlockTriangular.toSquareBlock_pow`,
   `Matrix.BlockTriangular.isUnit_iff_forall_toSquareBlock`,
-  `Matrix.BlockTriangular.isNilpotent_iff_forall_toSquareBlock`: blockwise unit and nilpotency
-  criteria for block-triangular matrices over commutative and general rings.
+  `Matrix.BlockTriangular.isNilpotent_iff_forall_toSquareBlock`: blockwise power, unit, and
+  nilpotency criteria for block-triangular matrices over commutative and general rings (using
+  `Matrix.BlockTriangular.toSquareBlock_mul` from `TauCeti.LinearAlgebra.Matrix.Block`).
 - `Matrix.natCard_blockTriangular_isUnit`, `Matrix.natCard_blockTriangular_isNilpotent`,
   `Matrix.natCard_blockTriangular_isNilpotent_div_isUnit`: exact counts and off-diagonal
   cancellation ratio for block-triangular invertible and nilpotent matrices over finite fields.
@@ -57,6 +59,11 @@ the multivariate product generating series for $k$-step block-lower-triangular m
   `Matrix.exists_isNilpotent_and_not_isNilpotent_fin_two_zmod_two`,
   `Matrix.natCard_blockLowerTriangular_zmod_two_two_one`,
   `Matrix.natCard_blockLowerTriangular_zmod_two_two_two`: concrete witnesses over `ZMod 2`.
+
+## References
+
+* Yifeng Huang, *Cokernels of random matrix products and flag Cohen--Lenstra heuristic*,
+  arXiv:2403.09909 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,18 +183,18 @@ private lemma sigma_endFitting_eq {F V : Type*} [Field F] [AddCommGroup V] [Modu
     {a b : Σ r : Fin (n + 1),
         Σ p : {p : Submodule F V × Submodule F V //
             IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r.val},
-          {g : Module.End F p.1.1 // IsNilpotent g} × (p.1.2 ≃ₗ[F] p.1.2)}
-    (hK : a.2.1.1.1 = b.2.1.1.1) (hI : a.2.1.1.2 = b.2.1.1.2)
-    (hgK : ∀ (x : V) (hx1 : x ∈ a.2.1.1.1) (hx2 : x ∈ b.2.1.1.1),
-      (a.2.2.1.1 ⟨x, hx1⟩ : V) = b.2.2.1.1 ⟨x, hx2⟩)
-    (hgI : ∀ (x : V) (hx1 : x ∈ a.2.1.1.2) (hx2 : x ∈ b.2.1.1.2),
+          {g : Module.End F p.val.1 // IsNilpotent g} × (p.val.2 ≃ₗ[F] p.val.2)}
+    (hK : a.2.1.val.1 = b.2.1.val.1) (hI : a.2.1.val.2 = b.2.1.val.2)
+    (hgK : ∀ (x : V) (hx1 : x ∈ a.2.1.val.1) (hx2 : x ∈ b.2.1.val.1),
+      (a.2.2.1.val ⟨x, hx1⟩ : V) = b.2.2.1.val ⟨x, hx2⟩)
+    (hgI : ∀ (x : V) (hx1 : x ∈ a.2.1.val.2) (hx2 : x ∈ b.2.1.val.2),
       (a.2.2.2 ⟨x, hx1⟩ : V) = b.2.2.2 ⟨x, hx2⟩) : a = b := by
   rcases a with ⟨⟨ra, hra⟩, ⟨⟨⟨K1, I1⟩, hKI1, hr1⟩, ⟨⟨gK1, hgK1⟩, gI1⟩⟩⟩
   rcases b with ⟨⟨rb, hrb⟩, ⟨⟨⟨K2, I2⟩, hKI2, hr2⟩, ⟨⟨gK2, hgK2⟩, gI2⟩⟩⟩
   dsimp only at hK hI hgK hgI; subst hK hI
   obtain rfl : ra = rb := hr1.symm.trans hr2
-  have hgK_eq : gK1 = gK2 := LinearMap.ext fun u ↦ Subtype.ext (hgK u.1 u.2 u.2)
-  have hgI_eq : gI1 = gI2 := LinearEquiv.ext fun v ↦ Subtype.ext (hgI v.1 v.2 v.2)
+  have hgK_eq : gK1 = gK2 := LinearMap.ext fun u ↦ Subtype.ext (hgK u.val u.property u.property)
+  have hgI_eq : gI1 = gI2 := LinearEquiv.ext fun v ↦ Subtype.ext (hgI v.val v.property v.property)
   subst hgK_eq hgI_eq; rfl
 
 private noncomputable def endFittingForward (F : Type*) [Field F] (n : ℕ)
@@ -195,7 +202,7 @@ private noncomputable def endFittingForward (F : Type*) [Field F] (n : ℕ)
     Σ r : Fin (n + 1),
       Σ p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
           IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r.val},
-        {g : Module.End F p.1.1 // IsNilpotent g} × (p.1.2 ≃ₗ[F] p.1.2) :=
+        {g : Module.End F p.val.1 // IsNilpotent g} × (p.val.2 ≃ₗ[F] p.val.2) :=
   have hd : Module.finrank F (Fin n → F) = n := Module.finrank_fin_fun F
   have hr : Module.finrank F (LinearMap.ker (f ^ n)) < n + 1 := by
     have hle := Submodule.finrank_le (LinearMap.ker (f ^ n))
@@ -215,9 +222,9 @@ private noncomputable def endFittingInv (F : Type*) [Field F] (n : ℕ)
     (s : Σ r : Fin (n + 1),
       Σ p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
           IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r.val},
-        {g : Module.End F p.1.1 // IsNilpotent g} × (p.1.2 ≃ₗ[F] p.1.2)) :
+        {g : Module.End F p.val.1 // IsNilpotent g} × (p.val.2 ≃ₗ[F] p.val.2)) :
     Module.End F (Fin n → F) :=
-  assembleFitting s.2.1.2.1 s.2.2.1.1 s.2.2.2
+  assembleFitting s.2.1.property.1 s.2.2.1.val s.2.2.2
 
 private lemma endFitting_left_inv (F : Type*) [Field F] (n : ℕ)
     (f : Module.End F (Fin n → F)) :
@@ -228,11 +235,11 @@ private lemma endFitting_left_inv (F : Type*) [Field F] (n : ℕ)
   obtain ⟨u, v, hu, hv, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hcod x
   rw [map_add, map_add]
   have hu1 : endFittingInv F n (endFittingForward F n f) u = f u :=
-    assembleFitting_apply_left (endFittingForward F n f).2.1.2.1
-      (endFittingForward F n f).2.2.1.1 (endFittingForward F n f).2.2.2 ⟨u, hu⟩
+    assembleFitting_apply_left (endFittingForward F n f).2.1.property.1
+      (endFittingForward F n f).2.2.1.val (endFittingForward F n f).2.2.2 ⟨u, hu⟩
   have hv1 : endFittingInv F n (endFittingForward F n f) v = f v :=
-    assembleFitting_apply_right (endFittingForward F n f).2.1.2.1
-      (endFittingForward F n f).2.2.1.1 (endFittingForward F n f).2.2.2 ⟨v, hv⟩
+    assembleFitting_apply_right (endFittingForward F n f).2.1.property.1
+      (endFittingForward F n f).2.2.1.val (endFittingForward F n f).2.2.2 ⟨v, hv⟩
   rw [hu1, hv1]
 
 private noncomputable def endFittingEquiv (F : Type*) [Field F] (n : ℕ) :
@@ -240,7 +247,7 @@ private noncomputable def endFittingEquiv (F : Type*) [Field F] (n : ℕ) :
       Σ r : Fin (n + 1),
         Σ p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
             IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r.val},
-          {g : Module.End F p.1.1 // IsNilpotent g} × (p.1.2 ≃ₗ[F] p.1.2) where
+          {g : Module.End F p.val.1 // IsNilpotent g} × (p.val.2 ≃ₗ[F] p.val.2) where
   toFun := endFittingForward F n
   invFun := endFittingInv F n
   left_inv := endFitting_left_inv F n
@@ -259,7 +266,7 @@ private noncomputable def endFittingEquiv (F : Type*) [Field F] (n : ℕ) :
       rw [LinearMap.mem_ker, heuv, map_add, hact.1 u, hact.2 v, hgKn, LinearMap.zero_apply,
         Submodule.coe_zero, zero_add, Submodule.coe_eq_zero, EmbeddingLike.map_eq_zero_iff]
       refine ⟨fun hv0 ↦ by subst hv0; simp, fun hxK ↦ Subtype.ext (Submodule.disjoint_def.mp
-        hKI.disjoint _ ((Submodule.add_mem_iff_right K u.2).mp hxK) v.2)⟩
+        hKI.disjoint _ ((Submodule.add_mem_iff_right K u.property).mp hxK) v.property)⟩
     have hI_eq : LinearMap.range (f ^ n) = I := by
       ext y; refine ⟨?_, fun hy ↦ ?_⟩
       · rintro ⟨x, rfl⟩; obtain ⟨⟨u, v⟩, hx⟩ := e.surjective x; rw [← hx]
@@ -342,8 +349,8 @@ private lemma isCompl_coordIncl_ranges (F : Type*) [Field F] {r n : ℕ} (hr : r
 private lemma sigma_complPair_eq {F : Type*} [Field F] {r n : ℕ}
     {a b : Σ p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
         IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r},
-      ((Fin r → F) ≃ₗ[F] p.1.1) × ((Fin (n - r) → F) ≃ₗ[F] p.1.2)}
-    (h1 : a.1.1.1 = b.1.1.1) (h2 : a.1.1.2 = b.1.1.2)
+      ((Fin r → F) ≃ₗ[F] p.val.1) × ((Fin (n - r) → F) ≃ₗ[F] p.val.2)}
+    (h1 : a.1.val.1 = b.1.val.1) (h2 : a.1.val.2 = b.1.val.2)
     (he1 : ∀ x : Fin r → F, (a.2.1 x : Fin n → F) = (b.2.1 x : Fin n → F))
     (he2 : ∀ y : Fin (n - r) → F, (a.2.2 y : Fin n → F) = (b.2.2 y : Fin n → F)) : a = b := by
   rcases a with ⟨⟨⟨K1, I1⟩, hKI1, hr1⟩, ⟨eK1, eI1⟩⟩
@@ -356,7 +363,7 @@ private lemma sigma_complPair_eq {F : Type*} [Field F] {r n : ℕ}
 private noncomputable def complPairBasisEquiv (F : Type*) [Field F] {r n : ℕ} (hr : r ≤ n) :
     (Σ p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
         IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r},
-      ((Fin r → F) ≃ₗ[F] p.1.1) × ((Fin (n - r) → F) ≃ₗ[F] p.1.2)) ≃
+      ((Fin r → F) ≃ₗ[F] p.val.1) × ((Fin (n - r) → F) ≃ₗ[F] p.val.2)) ≃
       ((Fin n → F) ≃ₗ[F] (Fin n → F)) :=
   let idx := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hr))
   let ι1 : Fin r ↪ Fin n := ⟨fun i ↦ idx (.inl i), idx.injective.comp Sum.inl_injective⟩
@@ -469,20 +476,21 @@ private lemma natCard_complPair_mul (F : Type*) [Field F] [Finite F] {r n : ℕ}
       IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r} := Fintype.ofFinite _
   let _ (p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
       IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r}) :
-      Finite (((Fin r → F) ≃ₗ[F] p.1.1) × ((Fin (n - r) → F) ≃ₗ[F] p.1.2)) :=
-    have := Finite.of_injective (fun e : (Fin r → F) ≃ₗ[F] p.1.1 ↦ ⇑e) DFunLike.coe_injective
-    have := Finite.of_injective (fun e : (Fin (n - r) → F) ≃ₗ[F] p.1.2 ↦ ⇑e) DFunLike.coe_injective
+      Finite (((Fin r → F) ≃ₗ[F] p.val.1) × ((Fin (n - r) → F) ≃ₗ[F] p.val.2)) :=
+    have := Finite.of_injective (fun e : (Fin r → F) ≃ₗ[F] p.val.1 ↦ ⇑e) DFunLike.coe_injective
+    have := Finite.of_injective (fun e : (Fin (n - r) → F) ≃ₗ[F] p.val.2 ↦ ⇑e)
+      DFunLike.coe_injective
     inferInstance
   have h1 := Nat.card_congr ((complPairBasisEquiv F hr).trans (linearEquivEndEquivGL F n))
   rw [Nat.card_sigma] at h1
   have hterm : ∀ p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
       IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r},
-      Nat.card (((Fin r → F) ≃ₗ[F] p.1.1) × ((Fin (n - r) → F) ≃ₗ[F] p.1.2)) =
+      Nat.card (((Fin r → F) ≃ₗ[F] p.val.1) × ((Fin (n - r) → F) ≃ₗ[F] p.val.2)) =
         Nat.card (GL (Fin r) F) * Nat.card (GL (Fin (n - r)) F) := fun p ↦ by
-    have hp2 : Module.finrank F p.1.2 = n - r := by
-      have hsum := Submodule.finrank_add_eq_of_isCompl p.2.1
-      rw [p.2.2, Module.finrank_fin_fun F] at hsum; omega
-    rw [Nat.card_prod, Nat.card_congr (linearEquivSubmoduleEquivGL F p.2.2),
+    have hp2 : Module.finrank F p.val.2 = n - r := by
+      have hsum := Submodule.finrank_add_eq_of_isCompl p.property.1
+      rw [p.property.2, Module.finrank_fin_fun F] at hsum; omega
+    rw [Nat.card_prod, Nat.card_congr (linearEquivSubmoduleEquivGL F p.property.2),
       Nat.card_congr (linearEquivSubmoduleEquivGL F hp2)]
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card] at h1
   linarith
@@ -547,14 +555,14 @@ private lemma card_matrix_eq_sum_card_nilpotent_div_card_GL (n : ℕ) :
       IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r.val} := Fintype.ofFinite _
   let _ (r : Fin (n + 1)) (p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
       IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r.val}) :
-      Finite ({g : Module.End F p.1.1 // IsNilpotent g} × (p.1.2 ≃ₗ[F] p.1.2)) :=
-    have := Finite.of_injective (fun g : Module.End F p.1.1 ↦ ⇑g) DFunLike.coe_injective
-    have := Finite.of_injective (fun e : p.1.2 ≃ₗ[F] p.1.2 ↦ ⇑e) DFunLike.coe_injective
+      Finite ({g : Module.End F p.val.1 // IsNilpotent g} × (p.val.2 ≃ₗ[F] p.val.2)) :=
+    have := Finite.of_injective (fun g : Module.End F p.val.1 ↦ ⇑g) DFunLike.coe_injective
+    have := Finite.of_injective (fun e : p.val.2 ≃ₗ[F] p.val.2 ↦ ⇑e) DFunLike.coe_injective
     inferInstance
   let _ (r : Fin (n + 1)) : Finite
       (Σ p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
           IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r.val},
-        {g : Module.End F p.1.1 // IsNilpotent g} × (p.1.2 ≃ₗ[F] p.1.2)) := Finite.instSigma
+        {g : Module.End F p.val.1 // IsNilpotent g} × (p.val.2 ≃ₗ[F] p.val.2)) := Finite.instSigma
   have heq : Nat.card (Matrix (Fin n) (Fin n) F) =
       ∑ r : Fin (n + 1),
         Nat.card {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
@@ -567,13 +575,13 @@ private lemma card_matrix_eq_sum_card_nilpotent_div_card_GL (n : ℕ) :
     rw [Nat.card_sigma]
     have hterm : ∀ p : {p : Submodule F (Fin n → F) × Submodule F (Fin n → F) //
         IsCompl p.1 p.2 ∧ Module.finrank F p.1 = r.val},
-        Nat.card ({g : Module.End F p.1.1 // IsNilpotent g} × (p.1.2 ≃ₗ[F] p.1.2)) =
+        Nat.card ({g : Module.End F p.val.1 // IsNilpotent g} × (p.val.2 ≃ₗ[F] p.val.2)) =
           Nat.card {M : Matrix (Fin r.val) (Fin r.val) F // IsNilpotent M} *
             Nat.card (GL (Fin (n - r.val)) F) := fun p ↦ by
-      have hp2 : Module.finrank F p.1.2 = n - r.val := by
-        have hsum := Submodule.finrank_add_eq_of_isCompl p.2.1
-        rw [p.2.2, Module.finrank_fin_fun F] at hsum; omega
-      rw [Nat.card_prod, Nat.card_congr (nilpotentEndSubmoduleEquiv F p.2.2),
+      have hp2 : Module.finrank F p.val.2 = n - r.val := by
+        have hsum := Submodule.finrank_add_eq_of_isCompl p.property.1
+        rw [p.property.2, Module.finrank_fin_fun F] at hsum; omega
+      rw [Nat.card_prod, Nat.card_congr (nilpotentEndSubmoduleEquiv F p.property.2),
         Nat.card_congr (selfLinearEquivSubmoduleEquivGL F hp2)]
     simp_rw [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card]
     ring
@@ -659,34 +667,13 @@ end FineHerstein
 
 section BlockTriangularCriteria
 
-/-- Multiplying two block-triangular matrices multiplies their diagonal square blocks
-componentwise. -/
-theorem BlockTriangular.toSquareBlock_mul {ι α R : Type*} [Fintype ι] [LinearOrder α]
-    [NonUnitalNonAssocSemiring R] {b : ι → α} {M N : Matrix ι ι R}
-    (hM : M.BlockTriangular b) (hN : N.BlockTriangular b) (a : α) :
-    (M * N).toSquareBlock b a = M.toSquareBlock b a * N.toSquareBlock b a := by
-  classical
-  ext i j
-  change (M * N) i.1 j.1 = ∑ l : {x // b x = a}, M i.1 l.1 * N l.1 j.1
-  rw [Matrix.mul_apply, ← Finset.sum_subtype (Finset.univ.filter fun l : ι ↦ b l = a)
-    (fun _ ↦ by simp) (fun l ↦ M i.1 l * N l j.1)]
-  symm
-  refine Finset.sum_subset (Finset.subset_univ _) fun l _ hl ↦ ?_
-  have hne : b l ≠ a := by simpa only [Finset.mem_filter, Finset.mem_univ, true_and] using hl
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · rw [hM (i.2.symm ▸ hlt), zero_mul]
-  · rw [hN (j.2.symm ▸ hgt), mul_zero]
-
 /-- Powers of a block-triangular matrix commute with `toSquareBlock`. -/
 theorem BlockTriangular.toSquareBlock_pow {ι α R : Type*} [Fintype ι] [DecidableEq ι]
     [LinearOrder α] [Semiring R] {b : ι → α} {M : Matrix ι ι R} (hM : M.BlockTriangular b)
     (a : α) (k : ℕ) :
     (M ^ k).toSquareBlock b a = M.toSquareBlock b a ^ k := by
   induction k with
-  | zero =>
-    ext i j
-    change (1 : Matrix ι ι R) i.1 j.1 = (1 : Matrix {x // b x = a} {x // b x = a} R) i j
-    simp [Matrix.one_apply, Subtype.ext_iff]
+  | zero => exact Matrix.toSquareBlock_one b a
   | succ k ih => rw [pow_succ, (hM.pow k).toSquareBlock_mul hM a, ih, pow_succ]
 
 /-- **Block-triangular unit criterion.** Over a commutative ring `R`, a block-triangular matrix
@@ -701,7 +688,7 @@ theorem BlockTriangular.isUnit_iff_forall_toSquareBlock {ι α R : Type*} [Finty
   · by_cases ha : a ∈ Finset.univ.image b
     · exact (Matrix.isUnit_iff_isUnit_det _).mpr (h a ha)
     · have : IsEmpty {i : ι // b i = a} :=
-        ⟨fun i ↦ ha (Finset.mem_image.mpr ⟨i.1, Finset.mem_univ _, i.2⟩)⟩
+        ⟨fun i ↦ ha (Finset.mem_image.mpr ⟨i.val, Finset.mem_univ _, i.property⟩)⟩
       exact (Matrix.isUnit_iff_isUnit_det _).mpr (by rw [Matrix.det_isEmpty]; exact isUnit_one)
   · exact (Matrix.isUnit_iff_isUnit_det _).mp (h a)
 
@@ -716,15 +703,15 @@ theorem BlockTriangular.isNilpotent_iff_forall_toSquareBlock {ι α R : Type*} [
   · rw [← hM.toSquareBlock_pow a k, hk]; ext i j; rfl
   · choose f hf using hdiag
     let m : ℕ := (Finset.univ.image b).sup f + 1
-    have hstrict : (M ^ m).IsStrictlyBlockTriangular b := by
-      rw [Matrix.isStrictlyBlockTriangular_iff_blockTriangular_and_eq]
+    have hstrict : (M ^ m).StrictBlockTriangular b := by
+      rw [Matrix.strictBlockTriangular_iff_blockTriangular_and_eq_zero]
       refine ⟨hM.pow m, fun i j hij ↦ ?_⟩
       have hfm : f (b i) ≤ m :=
         Nat.le_succ_of_le (Finset.le_sup (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
       have hpow0 : (M ^ m).toSquareBlock b (b i) = 0 := by
         rw [hM.toSquareBlock_pow (b i) m]; exact pow_eq_zero_of_le hfm (hf (b i))
       exact congrFun (congrFun hpow0 ⟨i, rfl⟩) ⟨j, hij.symm⟩
-    obtain ⟨q, hq⟩ := hstrict.isNilpotent
+    obtain ⟨q, hq⟩ := Matrix.isNilpotent_of_apply_eq_zero_of_le (b := b) fun _ _ h ↦ hstrict h
     exact ⟨m * q, by rw [pow_mul, hq]⟩
 
 end BlockTriangularCriteria
@@ -736,7 +723,7 @@ private def blockTriangularEquiv {ι α F : Type*} [LinearOrder α] [Zero F]
     {M : Matrix ι ι F // M.BlockTriangular b} ≃
       (∀ a : α, Matrix {i : ι // b i = a} {i : ι // b i = a} F) ×
         ({p : ι × ι // b p.1 < b p.2} → F) where
-  toFun M := (fun a ↦ M.1.toSquareBlock b a, fun p ↦ M.1 p.1.1 p.1.2)
+  toFun M := (fun a ↦ M.val.toSquareBlock b a, fun p ↦ M.val p.val.1 p.val.2)
   invFun D := ⟨Matrix.of fun i j ↦
       if h : b i = b j then D.1 (b i) ⟨i, rfl⟩ ⟨j, h.symm⟩
       else if hlt : b i < b j then D.2 ⟨(i, j), hlt⟩
@@ -749,7 +736,7 @@ private def blockTriangularEquiv {ι α F : Type*} [LinearOrder α] [Zero F]
     rcases lt_trichotomy (b i) (b j) with hlt | heq | hgt
     · rw [dite_eq_right hlt.ne, dite_eq_left hlt]
     · rw [dite_eq_left heq]; rfl
-    · rw [dite_eq_right hgt.ne', dite_eq_right (not_lt_of_gt hgt), M.2 hgt]
+    · rw [dite_eq_right hgt.ne', dite_eq_right (not_lt_of_gt hgt), M.property hgt]
   right_inv D := by
     apply Prod.ext
     · funext a; ext ⟨i, hi⟩ ⟨j, hj⟩; subst hi
@@ -774,25 +761,26 @@ private lemma natCard_blockTriangular_of_blockwise {ι α F : Type*} [Fintype ι
       (∀ a : α, {A : Matrix {i : ι // b i = a} {i : ι // b i = a} F // Q a A}) ×
         ({p : ι × ι // b p.1 < b p.2} → F) :=
     { toFun := fun M ↦
-        (fun a ↦ ⟨M.1.toSquareBlock b a, (hPQ M.1 M.2.1).mp M.2.2 a⟩, (e0 ⟨M.1, M.2.1⟩).2)
+        (fun a ↦ ⟨M.val.toSquareBlock b a, (hPQ M.val M.property.1).mp M.property.2 a⟩,
+          (e0 ⟨M.val, M.property.1⟩).2)
       invFun := fun D ↦
-        let M := e0.symm (fun a ↦ (D.1 a).1, D.2)
-        ⟨M.1, M.2, (hPQ M.1 M.2).mpr fun a ↦ by
-          have hblk : M.1.toSquareBlock b a = (e0 M).1 a := rfl
-          rw [hblk, Equiv.apply_symm_apply]; exact (D.1 a).2⟩
+        let M := e0.symm (fun a ↦ (D.1 a).val, D.2)
+        ⟨M.val, M.property, (hPQ M.val M.property).mpr fun a ↦ by
+          have hblk : M.val.toSquareBlock b a = (e0 M).1 a := rfl
+          rw [hblk, Equiv.apply_symm_apply]; exact (D.1 a).property⟩
       left_inv := fun M ↦ by
         ext i j
-        have hM : e0.symm (fun a ↦ (e0 ⟨M.1, M.2.1⟩).1 a, (e0 ⟨M.1, M.2.1⟩).2) =
-            ⟨M.1, M.2.1⟩ := by convert e0.symm_apply_apply ⟨M.1, M.2.1⟩
+        have hM : e0.symm (fun a ↦ (e0 ⟨M.val, M.property.1⟩).1 a, (e0 ⟨M.val, M.property.1⟩).2) =
+            ⟨M.val, M.property.1⟩ := by convert e0.symm_apply_apply ⟨M.val, M.property.1⟩
         exact congrFun (congrFun (congrArg Subtype.val hM) i) j
       right_inv := fun D ↦ by
         apply Prod.ext
         · funext a; ext i j
           exact congrFun (congrFun (congrFun (congrArg Prod.fst (e0.apply_symm_apply
-            (fun a ↦ (D.1 a).1, D.2))) a) i) j
+            (fun a ↦ (D.1 a).val, D.2))) a) i) j
         · funext p
           exact congrFun (congrArg Prod.snd (e0.apply_symm_apply
-            (fun a ↦ (D.1 a).1, D.2))) p }
+            (fun a ↦ (D.1 a).val, D.2))) p }
   rw [Nat.card_congr heq, Nat.card_prod, Nat.card_pi, Nat.card_fun, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card, Fintype.card_subtype]
 
@@ -804,7 +792,7 @@ private noncomputable def isUnitMatrixEquivGLFin {κ F : Type*} [Fintype κ] [De
     rw [Matrix.isUnit_iff_isUnit_det, Matrix.isUnit_iff_isUnit_det]
     change IsUnit A.det ↔ IsUnit (Matrix.reindex (Fintype.equivFin κ) (Fintype.equivFin κ) A).det
     rw [Matrix.det_reindex_self]).trans
-    { toFun := fun A ↦ A.2.unit, invFun := fun g ↦ ⟨g.1, g.isUnit⟩,
+    { toFun := fun A ↦ A.property.unit, invFun := fun g ↦ ⟨g.val, g.isUnit⟩,
       left_inv := fun _ ↦ by ext; rfl, right_inv := fun _ ↦ by ext; rfl }
 
 /-- Cardinality of invertible block-triangular matrices over a finite field `F` with respect to
@@ -911,8 +899,8 @@ private lemma card_fiber_toDual_blockOf {k : ℕ} (dims : Fin k → ℕ) (j : (F
     Fintype.card {i : Fin (∑ l, dims l) // (OrderDual.toDual ∘ blockOf dims) i = j} =
       dims (OrderDual.ofDual j) :=
   (Fintype.card_congr
-    { toFun := fun i ↦ ⟨i.1, congrArg OrderDual.ofDual i.2⟩,
-      invFun := fun i ↦ ⟨i.1, congrArg OrderDual.toDual i.2⟩,
+    { toFun := fun i ↦ ⟨i.val, congrArg OrderDual.ofDual i.property⟩,
+      invFun := fun i ↦ ⟨i.val, congrArg OrderDual.toDual i.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }).trans
     (card_subtype_blockOf_eq dims (OrderDual.ofDual j))
 
@@ -1240,7 +1228,7 @@ private lemma coeff_prod_subst_mvX {k : ℕ} (A : PowerSeries ℚ) (e : Fin k �
   let l₀ : Fin k →₀ (Fin k →₀ ℕ) := ∑ j : Fin k, Finsupp.single j (Finsupp.single j (e j))
   have hl₀_apply (j : Fin k) : l₀ j = Finsupp.single j (e j) := by
     dsimp only [l₀]
-    rw [Finset.sum_apply', Finset.sum_eq_single j]
+    rw [sum_apply, Finset.sum_eq_single j]
     · exact Finsupp.single_eq_same
     · intro i _ hij; exact Finsupp.single_eq_of_ne hij.symm
     · intro hj; exact absurd (Finset.mem_univ j) hj
@@ -1258,7 +1246,7 @@ private lemma coeff_prod_subst_mvX {k : ℕ} (A : PowerSeries ℚ) (e : Fin k �
       rw [PowerSeries.coeff_subst_single, ite_eq_right hnot]
     ext1 j
     have heval : (∑ i : Fin k, l i) j = e j := congrArg (fun f : Fin k →₀ ℕ ↦ f j) hsum
-    rw [Finset.sum_apply', Finset.sum_eq_single j] at heval
+    rw [sum_apply, Finset.sum_eq_single j] at heval
     · rw [hsingle j, hl₀_apply j, ← heval]
     · intro i _ hij; rw [hsingle i, Finsupp.single_eq_of_ne hij.symm]
     · intro hj; exact absurd (Finset.mem_univ j) hj

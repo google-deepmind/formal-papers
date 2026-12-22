@@ -70,6 +70,8 @@ all proved under standard Lean axioms.
   **5**, Springer-Verlag, 1998, doi:10.1007/978-1-4757-4721-8.
 - Daniel G. Quillen, *Homotopical Algebra*, Lecture Notes in Math. **43**, Springer-Verlag, 1967,
   doi:10.1007/bfb0097438.
+* Sandra Mantovani, Mariano Messora, Enrico M. Vitale, *Homotopy torsion theories*,
+  arXiv:2308.16843 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -568,22 +570,28 @@ end MorphismProperty
 def retractClosedOrderIsoClosedIdeal (B : Type u) [Category.{v} B] :
     { P : ObjectProperty B // P.IsStableUnderRetracts } ≃o
       { Z : MorphismProperty B // MorphismProperty.IsClosedIdeal Z } where
-  toFun P := ⟨ObjectProperty.idealOf P.1, inferInstance⟩
-  invFun Z := ⟨MorphismProperty.trivialObj Z.1, by have := Z.2.toIsIdeal; infer_instance⟩
-  left_inv P := Subtype.ext (by have := P.2; exact ObjectProperty.trivialObj_idealOf_eq_self P.1)
+  toFun P := ⟨ObjectProperty.idealOf P.val, inferInstance⟩
+  invFun Z := ⟨MorphismProperty.trivialObj Z.val, by have := Z.property.toIsIdeal; infer_instance⟩
+  left_inv P := Subtype.ext (by
+    have := P.property
+    exact ObjectProperty.trivialObj_idealOf_eq_self P.val)
   right_inv Z := Subtype.ext (by
-    have := Z.2; exact MorphismProperty.IsClosedIdeal.idealOf_trivialObj_eq Z.1)
+    have := Z.property
+    exact MorphismProperty.IsClosedIdeal.idealOf_trivialObj_eq Z.val)
   map_rel_iff' {P Q} :=
-    ⟨fun h ↦ by have := P.2; have := Q.2; simpa using MorphismProperty.monotone_trivialObj h,
+    ⟨fun h ↦ by
+      have := P.property
+      have := Q.property
+      simpa using MorphismProperty.monotone_trivialObj h,
       fun h ↦ ObjectProperty.monotone_idealOf h⟩
 
 @[simp] lemma retractClosedOrderIsoClosedIdeal_apply (B : Type u) [Category.{v} B]
     (P : { P : ObjectProperty B // P.IsStableUnderRetracts }) :
-    (retractClosedOrderIsoClosedIdeal B P).1 = ObjectProperty.idealOf P.1 := rfl
+    (retractClosedOrderIsoClosedIdeal B P).val = ObjectProperty.idealOf P.val := rfl
 
 @[simp] lemma retractClosedOrderIsoClosedIdeal_symm_apply (B : Type u) [Category.{v} B]
     (Z : { Z : MorphismProperty B // MorphismProperty.IsClosedIdeal Z }) :
-    ((retractClosedOrderIsoClosedIdeal B).symm Z).1 = MorphismProperty.trivialObj Z.1 := rfl
+    ((retractClosedOrderIsoClosedIdeal B).symm Z).val = MorphismProperty.trivialObj Z.val := rfl
 end Ideals
 
 /-! ## Discrete structures of nullhomotopies as a reflective subcategory -/
@@ -663,7 +671,7 @@ def nullhomotopyToIdeal.{w', v', u'} (B : Type u') [Category.{v'} B] :
 @[expose, implicit_reducible]
 def idealToNullhomotopy.{w', v', u'} (B : Type u') [Category.{v'} B] :
     { Z : MorphismProperty B // MorphismProperty.IsIdeal Z } ⥤ NullhomotopyStructure.{w'} B where
-  obj Z := @MorphismProperty.toNullhomotopyStructure.{w'} B _ Z.1 Z.2
+  obj Z := @MorphismProperty.toNullhomotopyStructure.{w'} B _ Z.val Z.property
   map h := ⟨fun g φ ↦ ULift.up (PLift.up (leOfHom h g φ.down.down)), fun _ _ _ ↦ rfl⟩
 
 /-- `idealToNullhomotopy B` is fully faithful. -/
@@ -704,7 +712,7 @@ noncomputable def idealEquivDiscreteNullhomotopy.{w', v', u'} (B : Type u') [Cat
       CategoryTheory.ObjectProperty.FullSubcategory
         (NullhomotopyStructure.IsDiscrete.{w'} (B := B)) where
   functor := { obj Z := ⟨(idealToNullhomotopy.{w'} B).obj Z,
-                 @MorphismProperty.isDiscrete_toNullhomotopyStructure.{w'} B _ Z.1 Z.2⟩
+                 @MorphismProperty.isDiscrete_toNullhomotopyStructure.{w'} B _ Z.val Z.property⟩
                map h := CategoryTheory.ObjectProperty.homMk ((idealToNullhomotopy.{w'} B).map h) }
   inverse := { obj Θ := ⟨Θ.obj.associatedIdeal, inferInstance⟩
                map I := homOfLE (NullhomotopyStructure.associatedIdeal_mono_of_hom I.hom) }
@@ -738,14 +746,15 @@ variable {A : Type u₁} [Category.{v₁} A] {B : Type u₂} [Category.{v₂} B]
 def ofFunctor (U : A ⥤ B) : NullhomotopyStructure.{max u₁ v₂} B where
   hom {X Y} g := { f : Σ (Z : A), (X ⟶ U.obj Z) × (U.obj Z ⟶ Y) // f.2.1 ≫ f.2.2 = g }
   whisker f φ h :=
-    ⟨⟨φ.1.1, f ≫ φ.1.2.1, φ.1.2.2 ≫ h⟩, by rw [Category.assoc, ← Category.assoc φ.1.2.1, φ.2]⟩
+    ⟨⟨φ.val.1, f ≫ φ.val.2.1, φ.val.2.2 ≫ h⟩, by rw [Category.assoc, ← Category.assoc φ.val.2.1,
+      φ.property]⟩
   whisker_id φ := (Subtype.heq_iff_coe_eq (fun _ ↦ by simp)).2
     (Sigma.ext rfl (heq_of_eq (Prod.ext (Category.id_comp _) (Category.comp_id _))))
   whisker_comp f' f φ h h' := (Subtype.heq_iff_coe_eq (fun _ ↦ by simp only [Category.assoc])).2
     (Sigma.ext rfl (heq_of_eq (Prod.ext (Category.assoc _ _ _) (Category.assoc _ _ _).symm)))
 
 @[simp] lemma ofFunctor_congr_fst (U : A ⥤ B) {g₁ g₂ : X ⟶ Y} (h : g₁ = g₂)
-    (φ : (ofFunctor U).hom g₁) : ((ofFunctor U).congr h φ).1.1 = φ.1.1 := by subst h; rfl
+    (φ : (ofFunctor U).hom g₁) : ((ofFunctor U).congr h φ).val.1 = φ.val.1 := by subst h; rfl
 
 /-- The associated ideal of `ofFunctor U` consists of morphisms factoring through `U.obj`. -/
 theorem associatedIdeal_ofFunctor_eq_ofObj (U : A ⥤ B) :
@@ -769,55 +778,56 @@ theorem associatedIdeal_ofFunctor_eq_essImage (U : A ⥤ B) :
 @[expose, implicit_reducible]
 def ofPreradical {R : B ⥤ B} (β : R ⟶ 𝟭 B) : NullhomotopyStructure.{v₂} B where
   hom {X Y} g := { ψ : X ⟶ R.obj Y // ψ ≫ β.app Y = g }
-  whisker f ψ h := ⟨f ≫ ψ.1 ≫ R.map h, by simp [Category.assoc, β.naturality, reassoc_of% ψ.2]⟩
+  whisker f ψ h :=
+    ⟨f ≫ ψ.val ≫ R.map h, by simp [Category.assoc, β.naturality, reassoc_of% ψ.property]⟩
   whisker_id _ := (Subtype.heq_iff_coe_eq (fun _ ↦ by simp)).2 (by simp)
   whisker_comp _ _ _ _ _ :=
     (Subtype.heq_iff_coe_eq (fun _ ↦ by simp only [Category.assoc])).2 (by simp)
 
 @[simp] lemma ofPreradical_whisker_val {R : B ⥤ B} (β : R ⟶ 𝟭 B) {g : X ⟶ Y} (f : W ⟶ X)
     (ψ : (ofPreradical β).hom g) (h : Y ⟶ Z) :
-    ((ofPreradical β).whisker f ψ h).1 = f ≫ ψ.1 ≫ R.map h := rfl
+    ((ofPreradical β).whisker f ψ h).val = f ≫ ψ.val ≫ R.map h := rfl
 
 /-- The structure of nullhomotopies on `B` induced by a pre-coradical `γ : 𝟭 B ⟶ S`. -/
 @[expose, implicit_reducible]
 def ofPrecoradical {S : B ⥤ B} (γ : 𝟭 B ⟶ S) : NullhomotopyStructure.{v₂} B where
   hom {X Y} g := { φ : S.obj X ⟶ Y // γ.app X ≫ φ = g }
-  whisker f φ h := ⟨S.map f ≫ φ.1 ≫ h, by simp [← γ.naturality_assoc, reassoc_of% φ.2]⟩
+  whisker f φ h := ⟨S.map f ≫ φ.val ≫ h, by simp [← γ.naturality_assoc, reassoc_of% φ.property]⟩
   whisker_id _ := (Subtype.heq_iff_coe_eq (fun _ ↦ by simp)).2 (by simp)
   whisker_comp _ _ _ _ _ :=
     (Subtype.heq_iff_coe_eq (fun _ ↦ by simp only [Category.assoc])).2 (by simp)
 
 @[simp] lemma ofPrecoradical_whisker_val {S : B ⥤ B} (γ : 𝟭 B ⟶ S) {g : X ⟶ Y} (f : W ⟶ X)
     (φ : (ofPrecoradical γ).hom g) (h : Y ⟶ Z) :
-    ((ofPrecoradical γ).whisker f φ h).1 = S.map f ≫ φ.1 ≫ h := rfl
+    ((ofPrecoradical γ).whisker f φ h).val = S.map f ≫ φ.val ≫ h := rfl
 
 /-- The structure of nullhomotopies on `B` induced jointly by `γ : 𝟭 B ⟶ S` and `β : R ⟶ 𝟭 B`. -/
 @[expose, implicit_reducible]
 def ofBipreradical {S R : B ⥤ B} (γ : 𝟭 B ⟶ S) (β : R ⟶ 𝟭 B) : NullhomotopyStructure.{v₂} B where
   hom {X Y} g := { lam : S.obj X ⟶ R.obj Y // γ.app X ≫ lam ≫ β.app Y = g }
-  whisker f lam h := ⟨S.map f ≫ lam.1 ≫ R.map h, by
-    simp [Category.assoc, β.naturality, ← γ.naturality_assoc, reassoc_of% lam.2]⟩
+  whisker f lam h := ⟨S.map f ≫ lam.val ≫ R.map h, by
+    simp [Category.assoc, β.naturality, ← γ.naturality_assoc, reassoc_of% lam.property]⟩
   whisker_id _ := (Subtype.heq_iff_coe_eq (fun _ ↦ by simp)).2 (by simp)
   whisker_comp _ _ _ _ _ :=
     (Subtype.heq_iff_coe_eq (fun _ ↦ by simp only [Category.assoc])).2 (by simp)
 
 @[simp] lemma ofBipreradical_whisker_val {S R : B ⥤ B} (γ : 𝟭 B ⟶ S) (β : R ⟶ 𝟭 B) {g : X ⟶ Y}
     (f : W ⟶ X) (lam : (ofBipreradical γ β).hom g) (h : Y ⟶ Z) :
-    ((ofBipreradical γ β).whisker f lam h).1 = S.map f ≫ lam.1 ≫ R.map h := rfl
+    ((ofBipreradical γ β).whisker f lam h).val = S.map f ≫ lam.val ≫ R.map h := rfl
 
 /-- If `β : R ⟶ 𝟭 B` is a natural isomorphism, then `ofPreradical β` is terminal. -/
 @[expose]
 noncomputable def isTerminalOfPreradical {R : B ⥤ B} (β : R ⟶ 𝟭 B) [IsIso β] :
     Limits.IsTerminal (ofPreradical β) :=
   isTerminalOfUnique _ fun _ Y g ↦ ⟨⟨⟨g ≫ inv (β.app Y), by simp⟩⟩, fun ψ ↦ Subtype.ext <| by
-    rw [← Category.comp_id ψ.1, ← IsIso.hom_inv_id (β.app Y), ← Category.assoc, ψ.2]; rfl⟩
+    rw [← Category.comp_id ψ.val, ← IsIso.hom_inv_id (β.app Y), ← Category.assoc, ψ.property]; rfl⟩
 
 /-- If `γ : 𝟭 B ⟶ S` is a natural isomorphism, then `ofPrecoradical γ` is terminal. -/
 @[expose]
 noncomputable def isTerminalOfPrecoradical {S : B ⥤ B} (γ : 𝟭 B ⟶ S) [IsIso γ] :
     Limits.IsTerminal (ofPrecoradical γ) :=
   isTerminalOfUnique _ fun X _ g ↦ ⟨⟨⟨inv (γ.app X) ≫ g, by simp⟩⟩, fun φ ↦ Subtype.ext <| by
-    rw [← Category.id_comp φ.1, ← IsIso.inv_hom_id (γ.app X), Category.assoc, φ.2]; rfl⟩
+    rw [← Category.id_comp φ.val, ← IsIso.inv_hom_id (γ.app X), Category.assoc, φ.property]; rfl⟩
 
 /-- If both `γ` and `β` are natural isomorphisms, then `ofBipreradical γ β` is terminal. -/
 @[expose]
@@ -825,22 +835,24 @@ noncomputable def isTerminalOfBipreradical {S R : B ⥤ B} (γ : 𝟭 B ⟶ S) (
     [IsIso γ] [IsIso β] : Limits.IsTerminal (ofBipreradical γ β) :=
   isTerminalOfUnique _ fun X Y g ↦ ⟨⟨⟨inv (γ.app X) ≫ g ≫ inv (β.app Y), by simp⟩⟩, fun lam ↦
     Subtype.ext (by
-      calc lam.1 = inv (γ.app X) ≫ (γ.app X ≫ lam.1 ≫ β.app Y) ≫ inv (β.app Y) := by simp
-        _ = inv (γ.app X) ≫ g ≫ inv (β.app Y) := by rw [lam.2])⟩
+      calc lam.val = inv (γ.app X) ≫ (γ.app X ≫ lam.val ≫ β.app Y) ≫ inv (β.app Y) := by simp
+        _ = inv (γ.app X) ≫ g ≫ inv (β.app Y) := by rw [lam.property])⟩
 
 /-- `ofPreradical β` is discrete if and only if every component `β.app Y` is a monomorphism. -/
 theorem isDiscrete_ofPreradical_iff {R : B ⥤ B} (β : R ⟶ 𝟭 B) :
     (ofPreradical β).IsDiscrete ↔ ∀ Y : B, Mono (β.app Y) :=
   ⟨fun h Y ↦ ⟨fun f₁ f₂ hf ↦ congrArg Subtype.val ((h _).elim ⟨f₁, rfl⟩ ⟨f₂, hf.symm⟩)⟩,
     fun h _ Y _ ↦ ⟨fun ψ₁ ψ₂ ↦ by
-      have := h Y; exact Subtype.ext ((cancel_mono (β.app Y)).1 (ψ₁.2.trans ψ₂.2.symm))⟩⟩
+      have :=
+        h Y; exact Subtype.ext ((cancel_mono (β.app Y)).1 (ψ₁.property.trans ψ₂.property.symm))⟩⟩
 
 /-- `ofPrecoradical γ` is discrete if and only if every component `γ.app X` is an epimorphism. -/
 theorem isDiscrete_ofPrecoradical_iff {S : B ⥤ B} (γ : 𝟭 B ⟶ S) :
     (ofPrecoradical γ).IsDiscrete ↔ ∀ X : B, Epi (γ.app X) :=
   ⟨fun h X ↦ ⟨fun f₁ f₂ hf ↦ congrArg Subtype.val ((h _).elim ⟨f₁, rfl⟩ ⟨f₂, hf.symm⟩)⟩,
     fun h X _ _ ↦ ⟨fun φ₁ φ₂ ↦ by
-      have := h X; exact Subtype.ext ((cancel_epi (γ.app X)).1 (φ₁.2.trans φ₂.2.symm))⟩⟩
+      have :=
+        h X; exact Subtype.ext ((cancel_epi (γ.app X)).1 (φ₁.property.trans φ₂.property.symm))⟩⟩
 end Constructors
 end NullhomotopyStructure
 
@@ -857,17 +869,17 @@ variable {C D : B ⥤ A} {U : A ⥤ B} (t : Adjunction.Triple C U D)
 /-- The canonical morphism `ofFunctor U ⟶ (ofPrecoradical t.adj₁.unit).ulift`. -/
 @[expose]
 def ofFunctorToPrecoradical : ofFunctor U ⟶ (ofPrecoradical t.adj₁.unit).ulift.{u₁} where
-  app {X _} _ σ := ULift.up ⟨U.map ((t.adj₁.homEquiv X σ.1.1).symm σ.1.2.1) ≫ σ.1.2.2, by
-    have h1 : t.adj₁.unit.app X ≫ U.map ((t.adj₁.homEquiv X σ.1.1).symm σ.1.2.1) = σ.1.2.1 :=
-      (t.adj₁.homEquiv_unit X σ.1.1 _).symm.trans (Equiv.apply_symm_apply _ _)
-    rw [← Category.assoc, h1, σ.2]⟩
+  app {X _} _ σ := ULift.up ⟨U.map ((t.adj₁.homEquiv X σ.val.1).symm σ.val.2.1) ≫ σ.val.2.2, by
+    have h1 : t.adj₁.unit.app X ≫ U.map ((t.adj₁.homEquiv X σ.val.1).symm σ.val.2.1) = σ.val.2.1 :=
+      (t.adj₁.homEquiv_unit X σ.val.1 _).symm.trans (Equiv.apply_symm_apply _ _)
+    rw [← Category.assoc, h1, σ.property]⟩
   map_whisker f σ h := ULift.ext <| Subtype.ext <| by
     simp [ofFunctor, Adjunction.homEquiv_naturality_left_symm, U.map_comp, Category.assoc]
 
 /-- Pointwise section of `ofFunctorToPrecoradical` on every arrow `g : X ⟶ Y`. -/
 @[expose]
 def precoradicalToOfFunctorApp {X Y : B} (g : X ⟶ Y) (φ : (ofPrecoradical t.adj₁.unit).hom g) :
-    (ofFunctor U).hom g := ⟨⟨C.obj X, t.adj₁.unit.app X, φ.1⟩, φ.2⟩
+    (ofFunctor U).hom g := ⟨⟨C.obj X, t.adj₁.unit.app X, φ.val⟩, φ.property⟩
 
 @[simp] lemma ofFunctorToPrecoradical_precoradicalToOfFunctorApp {X Y : B} (g : X ⟶ Y)
     (φ : (ofPrecoradical t.adj₁.unit).hom g) :
@@ -950,24 +962,24 @@ private lemma map_C_adj₁_unit_eq (X : B) :
 @[expose]
 def bipreradicalIsoPrecoradical :
     ofBipreradical t.adj₁.unit t.adj₂.counit ≅ ofPrecoradical t.adj₁.unit where
-  hom := { app _ lam := ⟨lam.1 ≫ t.adj₂.counit.app _, lam.2⟩
+  hom := { app _ lam := ⟨lam.val ≫ t.adj₂.counit.app _, lam.property⟩
            map_whisker _ _ _ := Subtype.ext (by simp [Category.assoc]) }
-  inv := { app _ φ := ⟨U.map (t.adj₂.unit.app (C.obj _)) ≫ U.map (D.map φ.1), by
-             have hnat := t.adj₂.counit.naturality φ.1; dsimp at hnat
+  inv := { app _ φ := ⟨U.map (t.adj₂.unit.app (C.obj _)) ≫ U.map (D.map φ.val), by
+             have hnat := t.adj₂.counit.naturality φ.val; dsimp at hnat
              rw [Category.assoc, hnat, ← Category.assoc (U.map _),
-               t.adj₂.left_triangle_components, Category.id_comp, φ.2]⟩
+               t.adj₂.left_triangle_components, Category.id_comp, φ.property]⟩
            map_whisker f φ h := Subtype.ext (by
              have hu := t.adj₂.unit.naturality (C.map f); dsimp at hu
              simp only [ofPrecoradical_whisker_val, ofBipreradical_whisker_val, Functor.comp_map,
                Functor.map_comp, Category.assoc]
              rw [← U.map_comp_assoc, ← hu, U.map_comp_assoc]) }
   hom_inv_id := by
-    ext X Y g lam; apply Subtype.ext; have hnat := t.adj₂.counit.naturality lam.1; dsimp at hnat
+    ext X Y g lam; apply Subtype.ext; have hnat := t.adj₂.counit.naturality lam.val; dsimp at hnat
     simp only [comp_app, id_app, Functor.map_comp]
     rw [map_D_adj₂_counit_eq t Y, hnat, ← Category.assoc, t.adj₂.left_triangle_components]
     exact Category.id_comp _
   inv_hom_id := by
-    ext X Y g φ; apply Subtype.ext; have hnat := t.adj₂.counit.naturality φ.1; dsimp at hnat
+    ext X Y g φ; apply Subtype.ext; have hnat := t.adj₂.counit.naturality φ.val; dsimp at hnat
     simp only [comp_app, id_app, Category.assoc]
     rw [hnat, ← Category.assoc, t.adj₂.left_triangle_components]; exact Category.id_comp _
 
@@ -975,25 +987,25 @@ def bipreradicalIsoPrecoradical :
 @[expose]
 def bipreradicalIsoPreradical :
     ofBipreradical t.adj₁.unit t.adj₂.counit ≅ ofPreradical t.adj₂.counit where
-  hom := { app _ lam := ⟨t.adj₁.unit.app _ ≫ lam.1, by rw [Category.assoc, lam.2]⟩
+  hom := { app _ lam := ⟨t.adj₁.unit.app _ ≫ lam.val, by rw [Category.assoc, lam.property]⟩
            map_whisker _ _ _ := Subtype.ext (by simp) }
-  inv := { app _ ψ := ⟨U.map (C.map ψ.1) ≫ U.map (t.adj₁.counit.app (D.obj _)), by
-             have hnat := t.adj₁.unit.naturality ψ.1; dsimp at hnat
+  inv := { app _ ψ := ⟨U.map (C.map ψ.val) ≫ U.map (t.adj₁.counit.app (D.obj _)), by
+             have hnat := t.adj₁.unit.naturality ψ.val; dsimp at hnat
              rw [← Category.assoc, ← Category.assoc, ← hnat, Category.assoc, Category.assoc,
                ← Category.assoc (t.adj₁.unit.app _), t.adj₁.right_triangle_components,
-               ← Category.assoc, Category.comp_id, ψ.2]⟩
+               ← Category.assoc, Category.comp_id, ψ.property]⟩
            map_whisker f ψ h := Subtype.ext (by
              have hc := t.adj₁.counit.naturality (D.map h); dsimp at hc
              simp only [ofPreradical_whisker_val, ofBipreradical_whisker_val, Functor.comp_map,
                Functor.map_comp, Category.assoc]
              congr 2; rw [← U.map_comp, hc, U.map_comp]) }
   hom_inv_id := by
-    ext X Y g lam; apply Subtype.ext; have hnat := t.adj₁.unit.naturality lam.1; dsimp at hnat
+    ext X Y g lam; apply Subtype.ext; have hnat := t.adj₁.unit.naturality lam.val; dsimp at hnat
     simp only [comp_app, id_app, Functor.map_comp, Category.assoc]
     rw [map_C_adj₁_unit_eq t X, ← Category.assoc, ← hnat, Category.assoc,
       t.adj₁.right_triangle_components]; exact Category.comp_id _
   inv_hom_id := by
-    ext X Y g ψ; apply Subtype.ext; have hnat := t.adj₁.unit.naturality ψ.1; dsimp at hnat
+    ext X Y g ψ; apply Subtype.ext; have hnat := t.adj₁.unit.naturality ψ.val; dsimp at hnat
     simp only [comp_app, id_app, ← Category.assoc]
     rw [← hnat, Category.assoc, t.adj₁.right_triangle_components]; exact Category.comp_id _
 
@@ -1107,33 +1119,35 @@ def adjunctionTriple :
 @[expose, implicit_reducible]
 def nullhomotopyStructure : NullhomotopyStructure.{v} (CategoryTheory.Arrow A) where
   hom {x y} sq := { d : x.right ⟶ y.left // x.hom ≫ d = sq.left ∧ d ≫ y.hom = sq.right }
-  whisker sq₁ d sq₂ := ⟨sq₁.right ≫ d.1 ≫ sq₂.left,
-    ⟨by simp [← CategoryTheory.Arrow.w_assoc, reassoc_of% d.2.1],
-     by simp [Category.assoc, CategoryTheory.Arrow.w, reassoc_of% d.2.2]⟩⟩
+  whisker sq₁ d sq₂ := ⟨sq₁.right ≫ d.val ≫ sq₂.left,
+    ⟨by simp [← CategoryTheory.Arrow.w_assoc, reassoc_of% d.property.1],
+     by simp [Category.assoc, CategoryTheory.Arrow.w, reassoc_of% d.property.2]⟩⟩
   whisker_id d := (Subtype.heq_iff_coe_eq (fun _ ↦ by simp)).2 (by simp)
   whisker_comp _ _ _ _ _ := (Subtype.heq_iff_coe_eq (fun _ ↦ by simp [Category.assoc])).2 (by simp)
 
 @[simp] lemma nullhomotopyStructure_whisker_val {w x y z : CategoryTheory.Arrow A} {sq : x ⟶ y}
     (sq₁ : w ⟶ x) (d : (nullhomotopyStructure A).hom sq) (sq₂ : y ⟶ z) :
-    ((nullhomotopyStructure A).whisker sq₁ d sq₂).1 = sq₁.right ≫ d.1 ≫ sq₂.left := rfl
+    ((nullhomotopyStructure A).whisker sq₁ d sq₂).val = sq₁.right ≫ d.val ≫ sq₂.left := rfl
 
 /-- Canonical isomorphism `Arrow.nullhomotopyStructure A ≅ ofBipreradical ...`. -/
 @[expose]
 def nullhomotopyStructureIsoBipreradical :
     nullhomotopyStructure A ≅
       NullhomotopyStructure.ofBipreradical (rightFuncIdAdj A).unit (idLeftFuncAdj A).counit where
-  hom := { app _ d := ⟨CategoryTheory.Arrow.homMk d.1 d.1 (by simp),
-             CategoryTheory.Arrow.hom_ext _ _ (by simpa using d.2.1) (by simpa using d.2.2)⟩
+  hom := { app _ d := ⟨CategoryTheory.Arrow.homMk d.val d.val (by simp),
+             CategoryTheory.Arrow.hom_ext _ _ (by simpa using d.property.1)
+               (by simpa using d.property.2)⟩
            map_whisker _ _ _ := Subtype.ext (by apply CategoryTheory.Arrow.hom_ext <;> simp) }
-  inv := { app _ lam := ⟨lam.1.left, ⟨by simpa using congrArg CategoryTheory.Arrow.Hom.left lam.2,
+  inv := { app _ lam :=
+    ⟨lam.val.left, ⟨by simpa using congrArg CategoryTheory.Arrow.Hom.left lam.property,
              by
-             have hlr : lam.1.left = lam.1.right := by simpa using lam.1.w
-             simpa [hlr] using congrArg CategoryTheory.Arrow.Hom.right lam.2⟩⟩
+             have hlr : lam.val.left = lam.val.right := by simpa using lam.val.w
+             simpa [hlr] using congrArg CategoryTheory.Arrow.Hom.right lam.property⟩⟩
            map_whisker _ _ _ := Subtype.ext (by simp) }
   hom_inv_id := by ext x y sq d; rfl
   inv_hom_id := by
     ext x y sq lam
-    exact Subtype.ext (CategoryTheory.Arrow.hom_ext _ _ rfl (by simpa using lam.1.w))
+    exact Subtype.ext (CategoryTheory.Arrow.hom_ext _ _ rfl (by simpa using lam.val.w))
 
 /-- Canonical isomorphism `Arrow.nullhomotopyStructure A ≅ ofPrecoradical ...`. -/
 @[expose]
@@ -1157,7 +1171,7 @@ def associatedIdeal : CategoryTheory.MorphismProperty (CategoryTheory.Arrow A) :
 
 @[grind =] lemma associatedIdeal_iff {x y : CategoryTheory.Arrow A} (sq : x ⟶ y) :
     associatedIdeal A sq ↔ ∃ d : x.right ⟶ y.left, x.hom ≫ d = sq.left ∧ d ≫ y.hom = sq.right :=
-  ⟨fun ⟨d⟩ ↦ ⟨d.1, d.2⟩, fun ⟨d, hd⟩ ↦ ⟨⟨d, hd⟩⟩⟩
+  ⟨fun ⟨d⟩ ↦ ⟨d.val, d.property⟩, fun ⟨d, hd⟩ ↦ ⟨⟨d, hd⟩⟩⟩
 
 /-- `Arrow.associatedIdeal A` is the closed ideal of squares factoring through identity arrows. -/
 theorem associatedIdeal_eq_essImage_idealOf :
@@ -1231,13 +1245,13 @@ theorem isEmpty_precoradical_hom_ofFunctor_type :
         (Θ₁.whisker (𝟙 PEmpty.{u + 1}) φE f) =
       Θ₁.congr (by simp : f ≫ 𝟙 PUnit.{u + 1} ≫ 𝟙 PUnit.{u + 1} = f)
         (Θ₁.whisker f φU (𝟙 PUnit.{u + 1})) := by apply ULift.ext; apply Subtype.ext; ext e
-  have hApp := congrArg (fun φ ↦ (I.app f φ).1.1) hEq
+  have hApp := congrArg (fun φ ↦ (I.app f φ).val.1) hEq
   dsimp only [Θ₁] at hApp
   rw [NullhomotopyStructure.Hom.map_congr, NullhomotopyStructure.Hom.map_congr,
     NullhomotopyStructure.Hom.map_whisker, NullhomotopyStructure.Hom.map_whisker,
     NullhomotopyStructure.ofFunctor_congr_fst, NullhomotopyStructure.ofFunctor_congr_fst] at hApp
-  exact ((I.app (𝟙 PEmpty.{u + 1}) φE).1.2.2
-    (hApp ▸ (I.app (𝟙 PUnit.{u + 1}) φU).1.2.1 PUnit.unit)).elim
+  exact ((I.app (𝟙 PEmpty.{u + 1}) φE).val.2.2
+    (hApp ▸ (I.app (𝟙 PUnit.{u + 1}) φU).val.2.1 PUnit.unit)).elim
 
 /-- For `𝟭 (Type u)`, `(ofPrecoradical (𝟙 (𝟭 (Type u)))).ulift` is not a retract of
 `ofFunctor (𝟭 (Type u))` in `NullhomotopyStructure (Type u)`. -/

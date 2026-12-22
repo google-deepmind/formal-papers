@@ -26,6 +26,12 @@ Lean axioms:
 * `MeasureTheory.unique_representsStieltjesMoment_Icc`
 * `MeasureTheory.exists_representsStieltjesMoment_Icc_iff_wallSFrac`
 * `MeasureTheory.exists_representsHausdorffMoment_iff_wallSFrac`
+
+## References
+
+* Alan D. Sokal, James Walrad, *Continued-fraction characterization of Stieltjes moment
+  sequences with support in $[\xi, \infty)$*, arXiv:2404.12131 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -644,30 +650,30 @@ theorem MeasureTheory.exists_representsHausdorffMoment_iff_wallSFrac {a : ℕ �
     · rintro ⟨ν, hν⟩
       have := hν.isFiniteMeasure
       let ρ : Measure ℝ := ν.map (Subtype.val : unitInterval → ℝ)
-      have hmeas : Measurable (Subtype.val : unitInterval → ℝ) := measurable_subtype_coe
+      have hmeas : Measurable (Subtype.val : unitInterval → ℝ) := measurable_subtypeVal
       have hIio : ρ (Set.Iio 0) = 0 := by
         rw [Measure.map_apply hmeas measurableSet_Iio]
         have hpre : (Subtype.val : unitInterval → ℝ) ⁻¹' Set.Iio 0 = ∅ := by
-          ext x; simp [x.2.1.not_gt]
+          ext x; simp [x.property.1.not_gt]
         simp [hpre]
       have hIoi : ρ (Set.Ioi 1) = 0 := by
         rw [Measure.map_apply hmeas measurableSet_Ioi]
         have hpre : (Subtype.val : unitInterval → ℝ) ⁻¹' Set.Ioi 1 = ∅ := by
-          ext x; simp [x.2.2.not_gt]
+          ext x; simp [x.property.2.not_gt]
         simp [hpre]
       refine ⟨ρ, ⟨inferInstance, hIio, fun m ↦ ?_⟩, hIoi⟩
       have haesm : AEStronglyMeasurable (fun x : ℝ ↦ x ^ m) ρ :=
         (continuous_id.pow m).aestronglyMeasurable
       have hint : Integrable (fun x : ℝ ↦ x ^ m) ρ :=
         (integrable_map_measure haesm hmeas.aemeasurable).mpr
-          ((continuous_subtype_val.pow m).integrable_of_hasCompactSupport
+          ((continuous_subtypeVal.pow m).integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _))
       refine ⟨hint, ?_⟩
       rw [← hν.integral_pow_eq m]
       exact integral_map hmeas.aemeasurable (continuous_id.pow m).aestronglyMeasurable
     · rintro ⟨ρ, hρ, hIoi⟩
       have := hρ.isFiniteMeasure
-      let emb := unitInterval.measurableEmbedding_coe
+      let emb := unitInterval.measurableEmbedding_subtypeVal
       let ν : Measure unitInterval := ρ.comap (Subtype.val : unitInterval → ℝ)
       have hIcc : ρ (Set.range (Subtype.val : unitInterval → ℝ))ᶜ = 0 := by
         rw [Subtype.range_coe_subtype]

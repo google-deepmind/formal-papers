@@ -42,6 +42,12 @@ Dvoretzky–Kiefer–Wolfowitz–Massart inequalities.
     `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_gt_le`,
     `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_ge_le`,
     `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_le_ge`
+
+## References
+
+* Pedro Chumpitaz-Flores, My Duong, Juan S. Borrero, Kaixun Hua, *Which Directions Matter?
+  Sparse Design for Affine Robust Optimization*, arXiv:2606.14648 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -91,7 +97,7 @@ theorem birnbaumTingeyExact_one_le_exp {η : ℝ} (hη₀ : 0 ≤ η) (hη₁ : 
   calc
     1 - η ≤ (1 - η ^ 2 / 2) ^ 4 := hpoly
     _ ≤ (Real.exp (-η ^ 2 / 2)) ^ 4 := pow_le_pow_left₀ hbase hexp1 4
-    _ = Real.exp ((4 : ℕ) * (-η ^ 2 / 2)) := (Real.exp_nat_mul (-η ^ 2 / 2) 4).symm
+    _ = Real.exp ((4 : ℕ) * (-η ^ 2 / 2)) := (Real.exp_natCast_mul 4 (-η ^ 2 / 2)).symm
     _ = Real.exp (-2 * η ^ 2) := by congr 1; push_cast; ring
 
 /-- Domain sharpness of `η < 1` for the algebraic polynomial `birnbaumTingeyExact`: at `n = 2` and

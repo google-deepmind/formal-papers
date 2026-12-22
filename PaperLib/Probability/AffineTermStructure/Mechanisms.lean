@@ -56,6 +56,11 @@ conservative continuous-state branching processes with immigration (CBI processe
 * `ProbabilityTheory.measure_eq_of_Iic_zero_of_weighted_laplace_eq`,
   `ProbabilityTheory.CBIParams.ext_of_mechanisms_eq`,
   `ProbabilityTheory.CBIParams.ext_of_cbiGenerator_eq`.
+
+## References
+
+* Michał Barski, Rafał Łochowski, *Affine term structure models driven by independent Lévy
+  processes*, arXiv:2402.07503 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -622,7 +627,7 @@ theorem continuousOn_immigrationMechanism (P : CBIParams) :
   refine continuous_iff_continuousAt.mpr fun ⟨lam₀, hlam₀⟩ ↦ ?_
   let M : ℝ := lam₀ + 1
   have hnhds : {u : Ici (0 : ℝ) | (u : ℝ) < M} ∈ 𝓝 ⟨lam₀, hlam₀⟩ :=
-    (isOpen_lt continuous_subtype_val continuous_const).mem_nhds (by simp [M])
+    (isOpen_lt continuous_subtypeVal continuous_const).mem_nhds (by simp [M])
   have hint : ContinuousAt (fun u : Ici (0 : ℝ) ↦
       ∫ y in Ioi 0, (1 - Real.exp (-(u : ℝ) * y)) ∂P.immMeasure) ⟨lam₀, hlam₀⟩ := by
     refine MeasureTheory.continuousAt_of_dominated (bound := fun y ↦ max M 1 * min 1 y)
@@ -631,11 +636,11 @@ theorem continuousOn_immigrationMechanism (P : CBIParams) :
       (ae_of_all _ fun y ↦ by fun_prop)
     filter_upwards [hnhds] with u hu
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with y hy
-    have hb := one_sub_exp_neg_mul_bounds u.2 hy
+    have hb := one_sub_exp_neg_mul_bounds u.property hy
     rw [Real.norm_of_nonneg hb.1]
     exact hb.2.trans (mul_le_mul_of_nonneg_right (max_le_max_right 1 (le_of_lt hu))
       (le_min zero_le_one (show (0 : ℝ) < y from hy).le))
-  exact (continuous_const.mul continuous_subtype_val).continuousAt.add hint
+  exact (continuous_const.mul continuous_subtypeVal).continuousAt.add hint
 
 /-- Continuity of `P.branchingMechanism` on $[0, \infty)$. -/
 theorem continuousOn_branchingMechanism (P : CBIParams) :
@@ -644,7 +649,7 @@ theorem continuousOn_branchingMechanism (P : CBIParams) :
   refine continuous_iff_continuousAt.mpr fun ⟨lam₀, hlam₀⟩ ↦ ?_
   let M : ℝ := lam₀ + 1
   have hnhds : {u : Ici (0 : ℝ) | (u : ℝ) < M} ∈ 𝓝 ⟨lam₀, hlam₀⟩ :=
-    (isOpen_lt continuous_subtype_val continuous_const).mem_nhds (by simp [M])
+    (isOpen_lt continuous_subtypeVal continuous_const).mem_nhds (by simp [M])
   have hint : ContinuousAt (fun u : Ici (0 : ℝ) ↦
       ∫ y in Ioi 0, (1 - Real.exp (-(u : ℝ) * y) - (u : ℝ) * min 1 y) ∂P.branchMeasure)
       ⟨lam₀, hlam₀⟩ := by
@@ -655,7 +660,7 @@ theorem continuousOn_branchingMechanism (P : CBIParams) :
       (ae_of_all _ fun y ↦ by fun_prop)
     filter_upwards [hnhds] with u hu
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with y hy
-    have hu0 : 0 ≤ (u : ℝ) := u.2
+    have hu0 : 0 ≤ (u : ℝ) := u.property
     have huM : (u : ℝ) ≤ M := le_of_lt hu
     rw [Real.norm_eq_abs]
     exact (abs_branchingKernel_le hu0 hy).trans

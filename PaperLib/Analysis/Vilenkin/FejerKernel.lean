@@ -33,6 +33,11 @@ and the Blahota--G\'at--Goginava pointwise lower bound along the lacunary index 
   `Vilenkin.lacunaryFejerKernel_lower`, `Vilenkin.lacunaryFejerKernel_lower_of_lt`: the lacunary
   index sequence `n_A` and the Blahota--G\'at--Goginava lower bound for
   `n_{A - 1} |K_{n_{A - 1}}(x)|`.
+
+## References
+
+* George Tephnadze, *Fejér means of Vilenkin-Fourier series*, arXiv:1410.6186 (2014) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section

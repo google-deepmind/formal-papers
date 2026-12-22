@@ -39,6 +39,11 @@ tail integral bounds on two-jump and single-jump shells.
   `VilenkinHarmonic.setIntegral_norm_vilenkinFejerKernel_sub_le_of_mem_twoJump_level`,
   `VilenkinHarmonic.setIntegral_norm_vilenkinFejerKernel_sub_le_of_mem_singleJump`: off-support
   translated Fejér kernel tail integral bounds over $I_N$.
+
+## References
+
+* George Tephnadze, *On the maximal operators of Riesz logarithmic means of Vilenkin-Fourier
+  series*, arXiv:1410.7975 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

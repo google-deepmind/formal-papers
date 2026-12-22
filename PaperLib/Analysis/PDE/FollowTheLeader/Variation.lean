@@ -39,6 +39,11 @@ piecewise constant Eulerian density reconstruction.
   time-Lipschitz bound with constant $(M K + V_{\max})\,\mathrm{TV}(\rho_{\mathrm{disc}}(0))$.
 * `FollowTheLeader.ftlDiscreteTV_witness`: active non-degenerate benchmark witness verifying all
   main bounds.
+
+## References
+
+* Nail Baloul, Amaury Hayat, Thibault Liard, Pierre Lissy, *Traffic Flow Reconstruction from
+  Limited Collected Data*, arXiv:2602.11336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

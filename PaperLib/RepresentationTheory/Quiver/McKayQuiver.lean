@@ -14,6 +14,7 @@ import TauCeti.RepresentationTheory.CharacterTable.TensorGeneration
 import TauCeti.RepresentationTheory.Induction.Permutation
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Irreducible.ExternalTensor
 
 /-!
 # McKay Quivers and McKay Matrices of Finite Group Representations
@@ -38,6 +39,11 @@ multiplicity of `ψ` in `ρ ⊗ σ_χ`. All results are proved under standard Le
 * `Representation.externalTensorIrreducibleCharactersEquiv`,
   `Representation.mckayMultiplicity_externalTensor`,
   `Representation.mckayMatrix_externalTensor_submatrix`: external tensor and Kronecker formulas.
+
+## References
+
+* José Luis Cisneros-Molina, Meral Tosun, *McKay quivers of small finite subgroups of
+  $GL(2,\mathbb{C})$*, arXiv:2507.23171 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,19 +58,19 @@ variable {k : Type u} {G : Type v} {H : Type v'} {V : Type w} {V' : Type w₁}
   [Field k] [Group G] [Group H] [AddCommGroup V] [Module k V] [AddCommGroup V'] [Module k V']
 
 private noncomputable def chosenDegree (χ : TauCeti.irreducibleCharacters k G) : ℕ :=
-  (TauCeti.mem_irreducibleCharacters_iff.mp χ.2).choose
+  (TauCeti.mem_irreducibleCharacters_iff.mp χ.property).choose
 
 private noncomputable def chosenRep (χ : TauCeti.irreducibleCharacters k G) :
     Representation k G (Fin (chosenDegree χ) → k) :=
-  (TauCeti.mem_irreducibleCharacters_iff.mp χ.2).choose_spec.choose
+  (TauCeti.mem_irreducibleCharacters_iff.mp χ.property).choose_spec.choose
 
 private instance instIsIrreducibleChosenRep (χ : TauCeti.irreducibleCharacters k G) :
     (chosenRep χ).IsIrreducible :=
-  (TauCeti.mem_irreducibleCharacters_iff.mp χ.2).choose_spec.choose_spec.1
+  (TauCeti.mem_irreducibleCharacters_iff.mp χ.property).choose_spec.choose_spec.1
 
 private lemma character_chosenRep (χ : TauCeti.irreducibleCharacters k G) :
-    (chosenRep χ).character = χ.1 :=
-  (TauCeti.mem_irreducibleCharacters_iff.mp χ.2).choose_spec.choose_spec.2
+    (chosenRep χ).character = χ.val :=
+  (TauCeti.mem_irreducibleCharacters_iff.mp χ.property).choose_spec.choose_spec.2
 
 @[instance_reducible] private noncomputable def invertibleCardOfCharZero [Finite G] [CharZero k] :
     Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
@@ -117,7 +123,7 @@ theorem mckayMatrix_congr_equiv {ρ : Representation k G V} {ρ' : Representatio
 theorem cast_mckayMultiplicity_eq_sum [Fintype G] [CharZero k] [FiniteDimensional k V]
     (ρ : Representation k G V) (χ ψ : TauCeti.irreducibleCharacters k G) :
     (ρ.mckayMultiplicity χ ψ : k) =
-      (Nat.card G : k)⁻¹ * ∑ g : G, ρ.character g * χ.1 g * ψ.1 g⁻¹ := by
+      (Nat.card G : k)⁻¹ * ∑ g : G, ρ.character g * χ.val g * ψ.val g⁻¹ := by
   let _ := invertibleCardOfCharZero (k := k) (G := G)
   rw [mckayMultiplicity, ← TauCeti.ClassFunction.characterPairing_ofCharacter_eq_finrank
     (ρ.tprod (chosenRep χ)) (chosenRep ψ), TauCeti.ClassFunction.characterPairing_ofCharacter]
@@ -127,7 +133,7 @@ theorem cast_mckayMultiplicity_eq_sum [Fintype G] [CharZero k] [FiniteDimensiona
 theorem cast_mckayMultiplicity_eq_finsum [Finite G] [CharZero k] [FiniteDimensional k V]
     (ρ : Representation k G V) (χ ψ : TauCeti.irreducibleCharacters k G) :
     (ρ.mckayMultiplicity χ ψ : k) =
-      (Nat.card G : k)⁻¹ * ∑ᶠ g : G, ρ.character g * χ.1 g * ψ.1 g⁻¹ := by
+      (Nat.card G : k)⁻¹ * ∑ᶠ g : G, ρ.character g * χ.val g * ψ.val g⁻¹ := by
   let _ := Fintype.ofFinite G; rw [finsum_eq_sum_of_fintype, cast_mckayMultiplicity_eq_sum]
 
 /-- Universe-polymorphic intertwiner-dimension characterization of `ρ.mckayMultiplicity`. -/
@@ -146,7 +152,7 @@ theorem mckayMultiplicity_of_isIrreducible [Finite G] [CharZero k] [FiniteDimens
 
 private lemma card_inv_mul_sum_irreducibleCharacters [Fintype G] [IsAlgClosed k] [CharZero k]
     [DecidableEq (TauCeti.irreducibleCharacters k G)] (χ ψ : TauCeti.irreducibleCharacters k G) :
-    (Nat.card G : k)⁻¹ * ∑ g : G, χ.1 g * ψ.1 g⁻¹ = if χ = ψ then 1 else 0 := by
+    (Nat.card G : k)⁻¹ * ∑ g : G, χ.val g * ψ.val g⁻¹ = if χ = ψ then 1 else 0 := by
   let _ := invertibleCardOfCharZero (k := k) (G := G)
   have hpair := TauCeti.ClassFunction.characterPairing_ofCharacter_orthonormal
     (chosenRep χ) (chosenRep ψ)
@@ -161,7 +167,7 @@ variable [Finite G] [IsAlgClosed k] [CharZero k] [FiniteDimensional k V]
 private lemma cast_mckayMultiplicity_eq_sum_ite {ι : Type*} (s : Finset ι)
     [DecidableEq (TauCeti.irreducibleCharacters k G)] (ρ : Representation k G V)
     (χ ψ : TauCeti.irreducibleCharacters k G) {c : ι → TauCeti.irreducibleCharacters k G}
-    {a : ι → ℕ} (hchar : ∀ g : G, ρ.character g * χ.1 g = ∑ l ∈ s, (a l : k) * (c l).1 g) :
+    {a : ι → ℕ} (hchar : ∀ g : G, ρ.character g * χ.val g = ∑ l ∈ s, (a l : k) * (c l).val g) :
     (ρ.mckayMultiplicity χ ψ : k) = ∑ l ∈ s, (a l : k) * if c l = ψ then 1 else 0 := by
   let _ := Fintype.ofFinite G; rw [cast_mckayMultiplicity_eq_sum]
   simp_rw [hchar, Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
@@ -173,7 +179,7 @@ private lemma cast_mckayMultiplicity_eq_sum_ite {ι : Type*} (s : Finset ι)
 theorem mckayMultiplicity_eq_of_char_mul_eq_sum {ι : Type*} (s : Finset ι)
     (ρ : Representation k G V) (χ : TauCeti.irreducibleCharacters k G)
     {c : ι → TauCeti.irreducibleCharacters k G} (hc : Set.InjOn c s) {a : ι → ℕ}
-    (hchar : ∀ g : G, ρ.character g * χ.1 g = ∑ l ∈ s, (a l : k) * (c l).1 g) {j : ι}
+    (hchar : ∀ g : G, ρ.character g * χ.val g = ∑ l ∈ s, (a l : k) * (c l).val g) {j : ι}
     (hj : j ∈ s) : ρ.mckayMultiplicity χ (c j) = a j := by
   classical
   refine Nat.cast_injective (R := k) ?_
@@ -186,7 +192,7 @@ theorem mckayMultiplicity_eq_of_char_mul_eq_sum {ι : Type*} (s : Finset ι)
 theorem mckayMultiplicity_eq_zero_of_char_mul_eq_sum {ι : Type*} (s : Finset ι)
     (ρ : Representation k G V) (χ ψ : TauCeti.irreducibleCharacters k G)
     {c : ι → TauCeti.irreducibleCharacters k G} {a : ι → ℕ}
-    (hchar : ∀ g : G, ρ.character g * χ.1 g = ∑ l ∈ s, (a l : k) * (c l).1 g)
+    (hchar : ∀ g : G, ρ.character g * χ.val g = ∑ l ∈ s, (a l : k) * (c l).val g)
     (hψ : ∀ l ∈ s, c l ≠ ψ) : ρ.mckayMultiplicity χ ψ = 0 := by
   classical
   refine Nat.cast_injective (R := k) ?_
@@ -196,7 +202,7 @@ theorem mckayMultiplicity_eq_zero_of_char_mul_eq_sum {ι : Type*} (s : Finset ι
 /-- **Character-decomposition evaluation along an enumeration** of irreducible characters. -/
 theorem mckayMultiplicity_eq_of_equiv {ι : Type*} [Fintype ι] (ρ : Representation k G V)
     (e : ι ≃ TauCeti.irreducibleCharacters k G) {i : ι} {a : ι → ℕ}
-    (hchar : ρ.character * (e i).1 = ∑ j : ι, (a j : k) • (e j).1) (j : ι) :
+    (hchar : ρ.character * (e i).val = ∑ j : ι, (a j : k) • (e j).val) (j : ι) :
     ρ.mckayMultiplicity (e i) (e j) = a j :=
   mckayMultiplicity_eq_of_char_mul_eq_sum Finset.univ ρ (e i) e.injective.injOn
     (fun g ↦ by simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congrFun hchar g)
@@ -224,7 +230,7 @@ theorem mckayMultiplicity_tprod_eq_of_pairwise {ι : Type*} {W₁ : Type w₁} {
 /-- **Full McKay matrix identification from a character table**. -/
 theorem mckayMatrix_submatrix_eq_of_char_mul_eq_sum {ι : Type*} [Fintype ι]
     (ρ : Representation k G V) (e : ι ≃ TauCeti.irreducibleCharacters k G) (M : Matrix ι ι ℕ)
-    (hM : ∀ (i : ι) (g : G), ρ.character g * (e i).1 g = ∑ j : ι, (M i j : k) * (e j).1 g) :
+    (hM : ∀ (i : ι) (g : G), ρ.character g * (e i).val g = ∑ j : ι, (M i j : k) * (e j).val g) :
     ρ.mckayMatrix.submatrix e e = M :=
   Matrix.ext fun i j ↦ mckayMultiplicity_eq_of_char_mul_eq_sum Finset.univ ρ (e i)
     e.injective.injOn (hM i) (Finset.mem_univ j)
@@ -232,7 +238,7 @@ end
 
 private lemma comp_mem_irreducibleCharacters {G₁ G₂ : Type*} [Group G₁] [Group G₂]
     (φ : G₁ ≃* G₂) (χ : TauCeti.irreducibleCharacters k G₂) :
-    χ.1 ∘ φ ∈ TauCeti.irreducibleCharacters k G₁ := by
+    χ.val ∘ φ ∈ TauCeti.irreducibleCharacters k G₁ := by
   let σ' : Representation k G₁ (Fin (chosenDegree χ) → k) := (chosenRep χ).comp φ.toMonoidHom
   have : Nontrivial (Fin (chosenDegree χ) → k) := (instIsIrreducibleChosenRep χ).nontrivial
   have : σ'.IsIrreducible := ⟨fun P ↦ by
@@ -240,24 +246,24 @@ private lemma comp_mem_irreducibleCharacters {G₁ G₂ : Type*} [Group G₁] [G
       ⟨P.toSubmodule, fun g {_} hw ↦ by simpa [σ'] using P.apply_mem_toSubmodule (φ.symm g) hw⟩
     rcases eq_bot_or_eq_top P' with h | h <;> [left; right] <;>
       exact Subrepresentation.ext (by simpa using congrArg Subrepresentation.toSubmodule h)⟩
-  exact (funext fun h ↦ congrFun (character_chosenRep χ) (φ h) : σ'.character = χ.1 ∘ φ) ▸
+  exact (funext fun h ↦ congrFun (character_chosenRep χ) (φ h) : σ'.character = χ.val ∘ φ) ▸
     TauCeti.character_mem_irreducibleCharacters σ'
 
 variable (k) in
 /-- Equivalence of irreducible character sets induced by a group isomorphism `φ : H ≃* G`. -/
 def irreducibleCharactersCompMulEquiv (φ : H ≃* G) :
     TauCeti.irreducibleCharacters k G ≃ TauCeti.irreducibleCharacters k H :=
-  ⟨fun χ ↦ ⟨χ.1 ∘ φ, comp_mem_irreducibleCharacters φ χ⟩,
-    fun ψ ↦ ⟨ψ.1 ∘ φ.symm, comp_mem_irreducibleCharacters φ.symm ψ⟩,
+  ⟨fun χ ↦ ⟨χ.val ∘ φ, comp_mem_irreducibleCharacters φ χ⟩,
+    fun ψ ↦ ⟨ψ.val ∘ φ.symm, comp_mem_irreducibleCharacters φ.symm ψ⟩,
     fun _ ↦ Subtype.ext (funext fun _ ↦ by simp), fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)⟩
 
 @[simp, grind =] theorem coe_irreducibleCharactersCompMulEquiv_apply (φ : H ≃* G)
     (χ : TauCeti.irreducibleCharacters k G) (h : H) :
-    (irreducibleCharactersCompMulEquiv k φ χ).1 h = χ.1 (φ h) := by rfl
+    (irreducibleCharactersCompMulEquiv k φ χ).val h = χ.val (φ h) := by rfl
 
 @[simp, grind =] theorem coe_irreducibleCharactersCompMulEquiv_symm_apply (φ : H ≃* G)
     (ψ : TauCeti.irreducibleCharacters k H) (g : G) :
-    ((irreducibleCharactersCompMulEquiv k φ).symm ψ).1 g = ψ.1 (φ.symm g) := by rfl
+    ((irreducibleCharactersCompMulEquiv k φ).symm ψ).val g = ψ.val (φ.symm g) := by rfl
 
 /-- Restriction along a group isomorphism `φ : H ≃* G` preserves McKay multiplicities. -/
 theorem mckayMultiplicity_comp_mulEquiv [Finite G] [CharZero k] [FiniteDimensional k V]
@@ -268,8 +274,8 @@ theorem mckayMultiplicity_comp_mulEquiv [Finite G] [CharZero k] [FiniteDimension
   let _ := Fintype.ofFinite G; let _ := Fintype.ofFinite H; refine Nat.cast_injective (R := k) ?_
   rw [cast_mckayMultiplicity_eq_sum, cast_mckayMultiplicity_eq_sum, Nat.card_congr φ.toEquiv]
   congr 1; refine (Finset.sum_congr rfl fun h _ ↦ ?_).trans
-    (φ.toEquiv.sum_comp fun g ↦ ρ.character g * χ.1 g * ψ.1 g⁻¹)
-  change ρ.character (φ h) * χ.1 (φ h) * ψ.1 (φ h⁻¹) = _; rw [map_inv]; rfl
+    (φ.toEquiv.sum_comp fun g ↦ ρ.character g * χ.val g * ψ.val g⁻¹)
+  change ρ.character (φ h) * χ.val (φ h) * ψ.val (φ h⁻¹) = _; rw [map_inv]; rfl
 end General
 
 /-- The **McKay quiver** of `ρ : Representation k G V` on `TauCeti.irreducibleCharacters k G`. -/
@@ -475,8 +481,8 @@ private lemma mckayMultiplicity_tensorPower_succ (ρ : Representation k G V)
     rw [TauCeti.ClassFunction.characterPairing_symm,
       TauCeti.ClassFunction.characterPairing_ofCharacter, cast_mckayMultiplicity_eq_sum]
     simp [e, char_tensor, character_chosenRep, mul_assoc]
-  have hpt (g : G) : ρ.character g ^ n * χ.1 g =
-      ∑ i, ((ρ.tensorPower n).mckayMultiplicity χ (e i) : k) * (e i).1 g := by
+  have hpt (g : G) : ρ.character g ^ n * χ.val g =
+      ∑ i, ((ρ.tensorPower n).mckayMultiplicity χ (e i) : k) * (e i).val g := by
     simpa only [Submodule.coe_sum, Finset.sum_apply, Submodule.coe_smul, Pi.smul_apply,
       smul_eq_mul, TauCeti.ClassFunction.ofCharacter_apply, char_tensor, Pi.mul_apply,
       char_tensorPower, character_chosenRep, hcoeff, TauCeti.character_irreducibleRepresentation,
@@ -486,8 +492,8 @@ private lemma mckayMultiplicity_tensorPower_succ (ρ : Representation k G V)
   simp_rw [Nat.cast_mul, cast_mckayMultiplicity_eq_sum ρ, Finset.mul_sum]
   rw [← Finset.sum_comm]; refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [char_tensorPower, pow_succ, show (Nat.card G : k)⁻¹ *
-    (ρ.character g ^ n * ρ.character g * χ.1 g * ψ.1 g⁻¹) =
-      (Nat.card G : k)⁻¹ * (ρ.character g * (ρ.character g ^ n * χ.1 g) * ψ.1 g⁻¹) by ring,
+    (ρ.character g ^ n * ρ.character g * χ.val g * ψ.val g⁻¹) =
+      (Nat.card G : k)⁻¹ * (ρ.character g * (ρ.character g ^ n * χ.val g) * ψ.val g⁻¹) by ring,
     hpt g, Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
@@ -541,8 +547,8 @@ theorem injective_of_connected_underlyingGraph_mcKayQuiver (ρ : Representation 
       ρ.mckayMultiplicity χ ψ + ρ.mckayMultiplicity ψ χ := by
     refine Nat.cast_injective (R := k) ?_; rw [cast_mckayMultiplicity_eq_sum, Nat.cast_add,
       cast_mckayMultiplicity_eq_sum, cast_mckayMultiplicity_eq_sum]
-    have hdual : ∑ g : G, ρ.character g⁻¹ * χ.1 g * ψ.1 g⁻¹ =
-        ∑ g : G, ρ.character g * ψ.1 g * χ.1 g⁻¹ :=
+    have hdual : ∑ g : G, ρ.character g⁻¹ * χ.val g * ψ.val g⁻¹ =
+        ∑ g : G, ρ.character g * ψ.val g * χ.val g⁻¹ :=
       Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ by simp only [Equiv.inv_apply, inv_inv]; ring
     simp only [ρ', char_prod, char_dual, add_mul, Finset.sum_add_distrib, hdual, mul_add]
   have hker_le : ρ.ker ≤ ρ'.ker := fun x hx ↦ by
@@ -606,7 +612,7 @@ private lemma injective_ofShrink {ρ : Representation ℂ G V} (hρ : Function.I
 theorem cast_mckayMultiplicity_complex_eq_sum [Fintype G] (ρ : Representation ℂ G V)
     (χ ψ : TauCeti.irreducibleCharacters ℂ G) :
     (ρ.mckayMultiplicity χ ψ : ℂ) =
-      (Nat.card G : ℂ)⁻¹ * ∑ g : G, ρ.character g * χ.1 g * starRingEnd ℂ (ψ.1 g) := by
+      (Nat.card G : ℂ)⁻¹ * ∑ g : G, ρ.character g * χ.val g * starRingEnd ℂ (ψ.val g) := by
   rw [cast_mckayMultiplicity_eq_sum]; congr 1
   exact Finset.sum_congr rfl fun g _ ↦ by rw [← character_chosenRep ψ, conj_char (chosenRep ψ) g]
 
@@ -614,7 +620,7 @@ theorem cast_mckayMultiplicity_complex_eq_sum [Fintype G] (ρ : Representation �
 theorem cast_mckayMultiplicity_complex_eq_finsum [Finite G] (ρ : Representation ℂ G V)
     (χ ψ : TauCeti.irreducibleCharacters ℂ G) :
     (ρ.mckayMultiplicity χ ψ : ℂ) =
-      (Nat.card G : ℂ)⁻¹ * ∑ᶠ g : G, ρ.character g * χ.1 g * starRingEnd ℂ (ψ.1 g) := by
+      (Nat.card G : ℂ)⁻¹ * ∑ᶠ g : G, ρ.character g * χ.val g * starRingEnd ℂ (ψ.val g) := by
   let _ := Fintype.ofFinite G
   rw [finsum_eq_sum_of_fintype, cast_mckayMultiplicity_complex_eq_sum]
 
@@ -711,7 +717,7 @@ variable (k G H) in
 noncomputable def externalTensorIrreducibleCharactersEquiv :
     TauCeti.irreducibleCharacters k G × TauCeti.irreducibleCharacters k H ≃
       TauCeti.irreducibleCharacters k (G × H) :=
-  Equiv.ofBijective (fun q ↦ ⟨fun p : G × H ↦ q.1.1 p.1 * q.2.1 p.2, by
+  Equiv.ofBijective (fun q ↦ ⟨fun p : G × H ↦ q.1.val p.1 * q.2.val p.2, by
     have := isIrreducible_externalTensor (chosenRep q.1) (chosenRep q.2)
       inferInstance inferInstance
     exact (funext fun p ↦ by rw [char_externalTensor, character_chosenRep, character_chosenRep] :
@@ -743,7 +749,7 @@ noncomputable def externalTensorIrreducibleCharactersEquiv :
 
 @[simp, grind =] theorem coe_externalTensorIrreducibleCharactersEquiv_apply
     (q : TauCeti.irreducibleCharacters k G × TauCeti.irreducibleCharacters k H) (p : G × H) :
-    (externalTensorIrreducibleCharactersEquiv k G H q).1 p = q.1.1 p.1 * q.2.1 p.2 := by rfl
+    (externalTensorIrreducibleCharactersEquiv k G H q).val p = q.1.val p.1 * q.2.val p.2 := by rfl
 
 /-- **Multiplicativity of McKay multiplicities under external tensor product**. -/
 theorem mckayMultiplicity_externalTensor (ρ : Representation k G V) (σ : Representation k H W)
@@ -758,8 +764,8 @@ theorem mckayMultiplicity_externalTensor (ρ : Representation k G V) (σ : Repre
   simp only [Nat.card_prod, Nat.cast_mul, mul_inv_rev, Fintype.sum_prod_type, char_externalTensor,
     coe_externalTensorIrreducibleCharactersEquiv_apply, Prod.fst_inv, Prod.snd_inv]
   have hterm (g : G) (h : H) :
-      ρ.character g * σ.character h * (χ₁.1 g * ψ₁.1 h) * (χ₂.1 g⁻¹ * ψ₂.1 h⁻¹) =
-        (ρ.character g * χ₁.1 g * χ₂.1 g⁻¹) * (σ.character h * ψ₁.1 h * ψ₂.1 h⁻¹) := by ring
+      ρ.character g * σ.character h * (χ₁.val g * ψ₁.val h) * (χ₂.val g⁻¹ * ψ₂.val h⁻¹) =
+        (ρ.character g * χ₁.val g * χ₂.val g⁻¹) * (σ.character h * ψ₁.val h * ψ₂.val h⁻¹) := by ring
   simp_rw [hterm, ← Finset.sum_mul_sum]; ring
 
 /-- **Kronecker product formula for McKay matrices** along external tensor classification. -/

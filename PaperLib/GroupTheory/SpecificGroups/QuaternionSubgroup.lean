@@ -72,6 +72,11 @@ cyclic--dicyclic subgroup dichotomy across all $n \in \mathbb{N}$ (including $n 
   `QuaternionGroup.isCyclic_or_exists_dvd_mulEquiv_quaternionGroup`,
   `QuaternionGroup.isCyclic_or_nonempty_mulEquiv_quaternionGroup`: intrinsic recognition of
   non-rotation dicyclic subgroups and cyclic--dicyclic dichotomy across all $n \in \mathbb{N}$.
+
+## References
+
+* Joseph E. Marrow, *Strong Gelfand Pairs of the Dihedral and Dicyclic Groups*, arXiv:2508.10756
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -407,7 +412,7 @@ def dicyclicSubgroupMulEquiv {n d : ℕ} (hn : 0 < n) (hd : d ∣ n) (j : ZMod (
         | xa k => ⟨xa (j + ((n / d : ℕ) : ZMod (2 * n)) * (ZMod.cast k : ZMod (2 * n))),
             mem_dicyclicSubgroup_xa_add_mul_cast hn hd j k⟩
       invFun := fun g ↦
-        match g.1 with
+        match g.val with
         | a i => a ((i.val / (n / d) : ℕ) : ZMod (2 * d))
         | xa i => xa (((i - j).val / (n / d) : ℕ) : ZMod (2 * d))
       left_inv := by
@@ -553,16 +558,16 @@ theorem subgroup_closure_a_xa {n : ℕ} (hn : 0 < n) {H : Subgroup (QuaternionGr
 `dicyclicSubgroup n d.1 (j₀.val : ZMod (2 * n))`. -/
 noncomputable def nonRotationSubgroupEquiv {n : ℕ} (hn : 0 < n) :
     { H : Subgroup (QuaternionGroup n) // ¬ H ≤ TauCeti.quaternionRotations n } ≃
-      (d : n.divisors) × ZMod (n / d.1) where
+      (d : n.divisors) × ZMod (n / d.val) where
   toFun H :=
-    let hspec := subgroup_closure_a_xa hn H.2
-    let d : n.divisors := ⟨Nat.card ↥(H.1 ⊓ TauCeti.quaternionRotations n) / 2,
+    let hspec := subgroup_closure_a_xa hn H.property
+    let d : n.divisors := ⟨Nat.card ↥(H.val ⊓ TauCeti.quaternionRotations n) / 2,
       Nat.mem_divisors.mpr ⟨hspec.2.1, hn.ne'⟩⟩
-    ⟨d, ZMod.castHom (dvd_mul_of_dvd_right (Nat.div_dvd_of_dvd hspec.2.1) 2) (ZMod (n / d.1))
+    ⟨d, ZMod.castHom (dvd_mul_of_dvd_right (Nat.div_dvd_of_dvd hspec.2.1) 2) (ZMod (n / d.val))
       hspec.2.2.2.choose⟩
   invFun p :=
-    ⟨dicyclicSubgroup n p.1.1 (p.2.val : ZMod (2 * n)),
-      dicyclicSubgroup_not_le_rotations n p.1.1 (p.2.val : ZMod (2 * n))⟩
+    ⟨dicyclicSubgroup n p.1.val (p.2.val : ZMod (2 * n)),
+      dicyclicSubgroup_not_le_rotations n p.1.val (p.2.val : ZMod (2 * n))⟩
   left_inv := by
     rintro ⟨H, hH⟩
     apply Subtype.ext
@@ -621,9 +626,9 @@ noncomputable def nonRotationSubgroupEquiv {n : ℕ} (hn : 0 < n) :
 `dicyclicSubgroup n d.1 (j₀.val : ZMod (2 * n))`. -/
 @[simp]
 theorem nonRotationSubgroupEquiv_symm_apply {n : ℕ} (hn : 0 < n)
-    (p : (d : n.divisors) × ZMod (n / d.1)) :
+    (p : (d : n.divisors) × ZMod (n / d.val)) :
     ((nonRotationSubgroupEquiv hn).symm p : Subgroup (QuaternionGroup n)) =
-      dicyclicSubgroup n p.1.1 (p.2.val : ZMod (2 * n)) :=
+      dicyclicSubgroup n p.1.val (p.2.val : ZMod (2 * n)) :=
   rfl
 
 /-- Evaluating `QuaternionGroup.nonRotationSubgroupEquiv` on `dicyclicSubgroup n d j` recovers
@@ -652,10 +657,10 @@ theorem nonRotationSubgroupEquiv_dicyclicSubgroup {n d : ℕ} (hn : 0 < n) (hd :
 theorem natCard_nonRotationSubgroups {n : ℕ} (hn : 0 < n) :
     Nat.card { H : Subgroup (QuaternionGroup n) // ¬ H ≤ TauCeti.quaternionRotations n } =
       ArithmeticFunction.sigma 1 n := by
-  have hfin : ∀ d : n.divisors, Finite (ZMod (n / d.1)) := fun d ↦ by
-    have hd : d.1 ∣ n := (Nat.mem_divisors.mp d.2).1
-    have hpos : 0 < n / d.1 := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
-    have : NeZero (n / d.1) := ⟨hpos.ne'⟩
+  have hfin : ∀ d : n.divisors, Finite (ZMod (n / d.val)) := fun d ↦ by
+    have hd : d.val ∣ n := (Nat.mem_divisors.mp d.property).1
+    have hpos : 0 < n / d.val := Nat.div_pos (Nat.le_of_dvd hn hd) (Nat.pos_of_dvd_of_pos hd hn)
+    have : NeZero (n / d.val) := ⟨hpos.ne'⟩
     infer_instance
   rw [Nat.card_congr (nonRotationSubgroupEquiv hn), Nat.card_sigma]
   simp only [Nat.card_zmod]

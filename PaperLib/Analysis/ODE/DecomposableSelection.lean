@@ -37,6 +37,11 @@ selection.
   piecewise gluing.
 - `SetValued.exists_continuous_selection_lp_of_lowerHemicontinuous`: Antosiewicz–Cellina–Fryszkowski
   continuous selection theorem in $L^1([a, b], F)$.
+
+## References
+
+* Biagio Ricceri, *A constrained approximation theorem for integral functionals on $L^p$*,
+  arXiv:2512.08347 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -381,11 +386,11 @@ private def cumWeight {m : ℕ} (p : Fin m → ℝ) : ℕ → ℝ
 private lemma cumWeight_zero {m : ℕ} (p : Fin m → ℝ) : cumWeight p 0 = 0 := rfl
 
 private lemma cumWeight_succ_fin {m : ℕ} (p : Fin m → ℝ) (i : Fin m) :
-    cumWeight p (i.1 + 1) = cumWeight p i.1 + p i := by
-  simp [cumWeight, i.2]
+    cumWeight p (i.val + 1) = cumWeight p i.val + p i := by
+  simp [cumWeight, i.isLt]
 
 private lemma cumWeight_eq_sum {m : ℕ} (p : Fin m → ℝ) :
-    ∀ k ≤ m, cumWeight p k = ∑ i : Fin m, if i.1 < k then p i else 0
+    ∀ k ≤ m, cumWeight p k = ∑ i : Fin m, if i.val < k then p i else 0
   | 0, _ => by simp [cumWeight]
   | k + 1, hk => by
     have hkm : k < m := hk
@@ -394,15 +399,15 @@ private lemma cumWeight_eq_sum {m : ℕ} (p : Fin m → ℝ) :
     let j₀ : Fin m := ⟨k, hkm⟩
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₀),
       ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀)]
-    have hj0_1 : (if j₀.1 < k + 1 then p j₀ else 0) = p j₀ := by
+    have hj0_1 : (if j₀.val < k + 1 then p j₀ else 0) = p j₀ := by
       simp only [j₀, Nat.lt_succ_self, ↓reduceIte]
-    have hj0_2 : (if j₀.1 < k then p j₀ else 0) = 0 := by
+    have hj0_2 : (if j₀.val < k then p j₀ else 0) = 0 := by
       simp only [j₀, lt_irrefl, ↓reduceIte]
     rw [hj0_1, hj0_2, zero_add, add_comm (p j₀)]
     congr 1
     refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hine : i.1 ≠ k := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
-    have hlt : i.1 < k + 1 ↔ i.1 < k := by omega
+    have hine : i.val ≠ k := fun h ↦ (Finset.mem_erase.mp hi).1 (Fin.ext h)
+    have hlt : i.val < k + 1 ↔ i.val < k := by omega
     simp [hlt]
 
 private lemma cumWeight_self {m : ℕ} (p : Fin m → ℝ) :
@@ -411,7 +416,7 @@ private lemma cumWeight_self {m : ℕ} (p : Fin m → ℝ) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   split_ifs
   · rfl
-  · exact absurd i.2 ‹_›
+  · exact absurd i.isLt ‹_›
 
 private lemma cumWeight_mono {m : ℕ} {p : Fin m → ℝ} (hp : ∀ i, 0 ≤ p i) :
     Monotone (cumWeight p) := by
@@ -497,7 +502,7 @@ private lemma subIvl_subset_Ico {m : ℕ} {a b : ℝ} (hab : a ≤ b) {N : ℕ} 
   · nth_rw 2 [← gridPt_self a b hN]
     rw [gridPt, gridPt]
     gcongr
-    exact Nat.cast_le.mpr (Nat.succ_le_of_lt k.2)
+    exact Nat.cast_le.mpr (Nat.succ_le_of_lt k.isLt)
 
 private lemma subdivPart_subset_Ico {m : ℕ} {a b : ℝ} (hab : a ≤ b) {N : ℕ} (hN : 0 < N)
     {p : Fin m → ℝ} (hp₀ : ∀ j, 0 ≤ p j) (hp₁ : ∑ j, p j = 1) (i : Fin m) :
@@ -513,7 +518,7 @@ private lemma pairwise_disjoint_subdivPart {m : ℕ} {a b : ℝ} (hab : a ≤ b)
   obtain ⟨k, hxk⟩ := mem_iUnion.mp hxi
   obtain ⟨l, hxl⟩ := mem_iUnion.mp hxj
   have hlen : 0 ≤ stepLen a b N := div_nonneg (sub_nonneg.mpr hab) (Nat.cast_nonneg N)
-  rcases lt_trichotomy k.1 l.1 with hkl | hkl | hkl
+  rcases lt_trichotomy k.val l.val with hkl | hkl | hkl
   · have h1 := (subIvl_subset_gridIco hab hN hp₀ hp₁ k i hxk).2
     have h2 := (subIvl_subset_gridIco hab hN hp₀ hp₁ l j hxl).1
     have hgrid : gridPt a b N (k + 1) ≤ gridPt a b N l := by
@@ -524,12 +529,12 @@ private lemma pairwise_disjoint_subdivPart {m : ℕ} {a b : ℝ} (hab : a ≤ b)
   · have hkeq : k = l := Fin.ext hkl
     subst hkeq
     rcases lt_or_gt_of_ne hij with hilt | hjlt
-    · have hle : cumWeight p (i.1 + 1) ≤ cumWeight p j.1 := cumWeight_mono hp₀ hilt
-      have hmul : cumWeight p (i.1 + 1) * stepLen a b N ≤ cumWeight p j.1 * stepLen a b N :=
+    · have hle : cumWeight p (i.val + 1) ≤ cumWeight p j.val := cumWeight_mono hp₀ hilt
+      have hmul : cumWeight p (i.val + 1) * stepLen a b N ≤ cumWeight p j.val * stepLen a b N :=
         mul_le_mul_of_nonneg_right hle hlen
       linarith [hxk.2, hxl.1]
-    · have hle : cumWeight p (j.1 + 1) ≤ cumWeight p i.1 := cumWeight_mono hp₀ hjlt
-      have hmul : cumWeight p (j.1 + 1) * stepLen a b N ≤ cumWeight p i.1 * stepLen a b N :=
+    · have hle : cumWeight p (j.val + 1) ≤ cumWeight p i.val := cumWeight_mono hp₀ hjlt
+      have hmul : cumWeight p (j.val + 1) * stepLen a b N ≤ cumWeight p i.val * stepLen a b N :=
         mul_le_mul_of_nonneg_right hle hlen
       linarith [hxl.2, hxk.1]
   · have h1 := (subIvl_subset_gridIco hab hN hp₀ hp₁ l j hxl).2
@@ -576,30 +581,31 @@ private lemma iUnion_subdivPart {m : ℕ} {a b : ℝ} (hab : a < b) {N : ℕ} (h
     have hm_eq : m = 0 := Nat.eq_zero_of_not_pos hm0
     subst hm_eq
     simp at hp₁
-  let S : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ r < cumWeight p (i.1 + 1))
+  let S : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ r < cumWeight p (i.val + 1))
   have hS_ne : S.Nonempty := by
     refine ⟨⟨m - 1, Nat.sub_lt hm_pos zero_lt_one⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
     have hsub : m - 1 + 1 = m := Nat.sub_add_cancel hm_pos
     simpa [hsub, cumWeight_self, hp₁] using hr1
   let i₀ := S.min' hS_ne
-  have hi₀_hi : r < cumWeight p (i₀.1 + 1) := (Finset.mem_filter.mp (S.min'_mem hS_ne)).2
-  have hi₀_lo : cumWeight p i₀.1 ≤ r := by
-    by_cases hi0 : i₀.1 = 0
+  have hi₀_hi : r < cumWeight p (i₀.val + 1) := (Finset.mem_filter.mp (S.min'_mem hS_ne)).2
+  have hi₀_lo : cumWeight p i₀.val ≤ r := by
+    by_cases hi0 : i₀.val = 0
     · simpa [hi0, cumWeight_zero] using hr0
-    · have hj_lt : i₀.1 - 1 < m := lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hi0) zero_lt_one) i₀.2
-      let j : Fin m := ⟨i₀.1 - 1, hj_lt⟩
+    · have hj_lt : i₀.val - 1 < m :=
+      lt_trans (Nat.sub_lt (Nat.pos_of_ne_zero hi0) zero_lt_one) i₀.isLt
+      let j : Fin m := ⟨i₀.val - 1, hj_lt⟩
       have hj_lt_i₀ : j < i₀ := Nat.sub_lt (Nat.pos_of_ne_zero hi0) zero_lt_one
       have hj_not_mem : j ∉ S := fun hmem ↦ absurd (S.min'_le j hmem) (not_le_of_gt hj_lt_i₀)
-      have hj_le : cumWeight p (j.1 + 1) ≤ r := by
+      have hj_le : cumWeight p (j.val + 1) ≤ r := by
         by_contra hlt
         exact hj_not_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, not_le.mp hlt⟩)
-      rwa [show j.1 + 1 = i₀.1 from Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)] at hj_le
+      rwa [show j.val + 1 = i₀.val from Nat.sub_add_cancel (Nat.pos_of_ne_zero hi0)] at hj_le
   refine mem_iUnion.mpr ⟨i₀, mem_iUnion.mpr ⟨k, ?_⟩⟩
   refine ⟨?_, ?_⟩
-  · have hmul : cumWeight p i₀.1 * stepLen a b N ≤ x - gridPt a b N k :=
+  · have hmul : cumWeight p i₀.val * stepLen a b N ≤ x - gridPt a b N k :=
       (le_div_iff₀ hlen).mp hi₀_lo
     linarith
-  · have hmul : x - gridPt a b N k < cumWeight p (i₀.1 + 1) * stepLen a b N :=
+  · have hmul : x - gridPt a b N k < cumWeight p (i₀.val + 1) * stepLen a b N :=
       (div_lt_iff₀ hlen).mp hi₀_hi
     linarith
 
@@ -848,7 +854,7 @@ private lemma exists_subdivPart_integral_le {a b : ℝ} (hab : a < b) {m : ℕ}
         nth_rw 2 [← gridPt_self a b hN_pos]
         rw [gridPt, gridPt]
         gcongr
-        exact Nat.cast_le.mpr (Nat.succ_le_of_lt k.2)
+        exact Nat.cast_le.mpr (Nat.succ_le_of_lt k.isLt)
       have hdisj_grid : Pairwise (Disjoint on gridIco) := by
         intro k l hkl
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hkl) with hlt | hlt
@@ -873,7 +879,7 @@ private lemma exists_subdivPart_integral_le {a b : ℝ} (hab : a < b) {m : ℕ}
           nth_rw 2 [← gridPt_self a b hN_pos]
           rw [gridPt, gridPt]
           gcongr
-          exact Nat.cast_le.mpr (Nat.succ_le_of_lt k.2)
+          exact Nat.cast_le.mpr (Nat.succ_le_of_lt k.isLt)
         · set q := (x - a) / stepLen a b N
           have hq0 : 0 ≤ q := div_nonneg (sub_nonneg.mpr hx.1) hlen_pos.le
           have hqN : q < (N : ℝ) := by
@@ -883,14 +889,14 @@ private lemma exists_subdivPart_integral_le {a b : ℝ} (hab : a < b) {m : ℕ}
             linarith [hx.2]
           let k : Fin N := ⟨Nat.floor q, (Nat.floor_lt hq0).mpr hqN⟩
           refine mem_iUnion.mpr ⟨k, ?_, ?_⟩
-          · have hfl : (k.1 : ℝ) ≤ q := Nat.floor_le hq0
-            have hmul : (k.1 : ℝ) * stepLen a b N ≤ x - a := (le_div_iff₀ hlen_pos).mp hfl
+          · have hfl : (k.val : ℝ) ≤ q := Nat.floor_le hq0
+            have hmul : (k.val : ℝ) * stepLen a b N ≤ x - a := (le_div_iff₀ hlen_pos).mp hfl
             rw [gridPt]
             linarith
-          · have hfl : q < (k.1 : ℝ) + 1 := Nat.lt_floor_add_one q
-            have hmul : x - a < ((k.1 : ℝ) + 1) * stepLen a b N := (div_lt_iff₀ hlen_pos).mp hfl
+          · have hfl : q < (k.val : ℝ) + 1 := Nat.lt_floor_add_one q
+            have hmul : x - a < ((k.val : ℝ) + 1) * stepLen a b N := (div_lt_iff₀ hlen_pos).mp hfl
             simpa [gridPt, k, Nat.cast_add, Nat.cast_one, add_mul, add_assoc] using
-              show x < a + ((k.1 : ℝ) + 1) * stepLen a b N by linarith
+              show x < a + ((k.val : ℝ) + 1) * stepLen a b N by linarith
       have hint_Icc : ∫ s in Set.Icc a b, g i s = ∑ k : Fin N, ∫ s in gridIco k, g i s := by
         rw [integral_Icc_eq_integral_Ioc, ← integral_Ico_eq_integral_Ioc, ← hiUnion_grid]
         exact integral_iUnion_fintype (fun _ ↦ measurableSet_Ico) hdisj_grid
@@ -911,7 +917,7 @@ private lemma exists_subdivPart_integral_le {a b : ℝ} (hab : a < b) {m : ℕ}
           nth_rw 2 [← gridPt_self a b hN_pos]
           rw [gridPt, gridPt]
           gcongr
-          exact Nat.cast_le.mpr k.2.le
+          exact Nat.cast_le.mpr k.isLt.le
         have hosc : ∀ s ∈ gridIco k, |g i s - c_k| ≤ η₂ := by
           intro s hs
           have hdist : dist s (gridPt a b N k) < δ i := by
@@ -922,7 +928,8 @@ private lemma exists_subdivPart_integral_le {a b : ℝ} (hab : a < b) {m : ℕ}
               linarith
             exact h1.trans (hlen_lt.trans_le (Finset.inf'_le δ (Finset.mem_univ i)))
           exact (hδ_uc i s (hgrid_sub k hs) (gridPt a b N k) htk_mem hdist).le
-        have h_sub_le : cumWeight p i.1 * stepLen a b N ≤ cumWeight p (i.1 + 1) * stepLen a b N :=
+        have h_sub_le : cumWeight p i.val * stepLen a b N ≤
+          cumWeight p (i.val + 1) * stepLen a b N :=
           mul_le_mul_of_nonneg_right (cumWeight_mono hp₀ (Nat.le_succ _)) hlen_pos.le
         have h_sub_vol : (volume (subIvl a b N p k i)).toReal = p i * stepLen a b N := by
           rw [subIvl, Real.volume_Ico, ENNReal.toReal_ofReal (by linarith)]
@@ -1130,7 +1137,7 @@ private lemma exists_continuous_approx_step {C F : Type*} [MetricSpace C] [Compa
     obtain ⟨φ₀⟩ := ‹Nonempty C›
     have := hT (mem_univ φ₀)
     simp [hT0] at this
-  let φ_c : Fin m → C := fun i ↦ (e.symm i).1
+  let φ_c : Fin m → C := fun i ↦ (e.symm i).val
   let V : Fin m → Set C := fun i ↦ Metric.ball (φ_c i) (r (φ_c i))
   have hV_open : ∀ i, IsOpen (V i) := fun _ ↦ Metric.isOpen_ball
   have hV_cov : Set.univ ⊆ ⋃ i, V i := fun φ _ ↦ by
@@ -1375,8 +1382,8 @@ theorem exists_continuous_selection_lp_of_lowerHemicontinuous
   choose next hnext_P hnext_step using hPsucc
   let gPair : ∀ n : ℕ, {g : C → Lp F 1 μ // P n g} :=
     Nat.rec ⟨g₁, hP0⟩ fun n ⟨g, hg⟩ ↦ ⟨next n g hg, hnext_P n g hg⟩
-  let gSeq : ℕ → C → Lp F 1 μ := fun n ↦ (gPair n).1
-  have hgSeq_P : ∀ n, P n (gSeq n) := fun n ↦ (gPair n).2
+  let gSeq : ℕ → C → Lp F 1 μ := fun n ↦ (gPair n).val
+  have hgSeq_P : ∀ n, P n (gSeq n) := fun n ↦ (gPair n).property
   have hgSeq_step : ∀ n (φ : C), dist (gSeq n φ) (gSeq (n + 1) φ) ≤ (1 / 2 : ℝ) ^ n := by
     intro n φ
     rw [dist_comm]

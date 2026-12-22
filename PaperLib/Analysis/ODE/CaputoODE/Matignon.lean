@@ -27,6 +27,12 @@ linearization stability theorem:
    every eigenvalue $\lambda \in \mathbb{C}$ of $J = D f(x^*)$ lies in the open sector
    $\{z \in \mathbb{C} \setminus \{0\} : |\arg(z)| > m \pi / 2\}$, then $x^*$ is both Lyapunov
    stable and locally asymptotically stable in $U$.
+
+## References
+
+* Shuvojit Mondal, Nandadulal Bairagi, *On the stability of fractional order Leslie-Gower type
+  model with non-monotone functional response of intermediate predator*, arXiv:2401.06734 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set
@@ -199,7 +205,7 @@ private lemma exists_sector_angle_midpoint {m : ℝ} (hm0 : 0 < m) (hm1 : m ≤ 
   refine ⟨θ, by dsimp [θ]; linarith, ?_, fun r hr ↦ ?_⟩
   · rw [min_eq_right (mul_le_of_le_one_right Real.pi_pos.le hm1)]
     dsimp [θ]; linarith [min_le_right |Complex.arg lam| (Real.pi * m)]
-  · rw [mul_comm, Complex.arg_real_mul lam (Real.rpow_pos_of_pos hr m)]
+  · rw [mul_comm, Complex.arg_ofReal_mul (Real.rpow_pos_of_pos hr m) lam]
     dsimp [θ]; linarith [min_le_left |Complex.arg lam| (Real.pi * m)]
 
 private lemma exists_norm_mittagLefflerOne_rpow_le {m : ℝ} (hm0 : 0 < m) (hm1 : m ≤ 1)
@@ -349,7 +355,7 @@ private lemma exists_triangular_weights {n : ℕ} (B : ℝ) (hB : 0 ≤ B) :
   have haux : ∀ d : ℕ, ∃ W : Fin n → ℝ, (∀ k, 0 ≤ W k) ∧
       ∀ (a α : Fin n → ℝ), (∀ k, 0 ≤ a k) → (∀ k, 0 ≤ α k) →
         (∀ k, a k ≤ α k + B * ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ k < j), a j) →
-        ∀ k : Fin n, n - 1 - k.1 ≤ d → a k ≤ ∑ j : Fin n, W j * α j := by
+        ∀ k : Fin n, n - 1 - k.val ≤ d → a k ≤ ∑ j : Fin n, W j * α j := by
     intro d; induction d with
     | zero =>
       refine ⟨fun _ ↦ 1, fun _ ↦ zero_le_one, fun a α _ hα hrec k hk ↦ ?_⟩
@@ -367,7 +373,7 @@ private lemma exists_triangular_weights {n : ℕ} (B : ℝ) (hB : 0 ≤ B) :
         calc ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ k < j), a j
             ≤ ∑ _j ∈ Finset.univ.filter (fun j : Fin n ↦ k < j), ∑ i : Fin n, W₀ i * α i :=
               Finset.sum_le_sum fun j hj ↦ hW₀ a α ha hα hrec j (by
-                have hkj : k.1 < j.1 := (Finset.mem_filter.mp hj).2
+                have hkj : k.val < j.val := (Finset.mem_filter.mp hj).2
                 have := j.isLt; have := k.isLt; omega)
           _ ≤ (n : ℝ) * ∑ i : Fin n, W₀ i * α i := by
               rw [Finset.sum_const, nsmul_eq_mul]
@@ -919,7 +925,7 @@ private lemma exists_sectorial_linear_bounds {n : ℕ} {m : ℝ} (hm0 : 0 < m) (
       linarith [Finset.single_le_sum
         (fun i _ ↦ sub_nonneg.mpr (Classical.choose_spec (h_ex i)).1) (Finset.mem_univ k)]
     exact (Classical.choose_spec (h_ex k)).2 t (hTk_le.trans ht)
-  have hind : ∀ d : ℕ, ∀ eps > 0, ∃ Td ≥ T₂, ∀ k : Fin n, n - 1 - k.1 ≤ d →
+  have hind : ∀ d : ℕ, ∀ eps > 0, ∃ Td ≥ T₂, ∀ k : Fin n, n - 1 - k.val ≤ d →
       ∀ t ∈ Ici Td, ‖schurVec Q (y t) k‖ ≤ Btail ^ d * αtail + eps := by
     intro d; induction d with
     | zero =>
@@ -956,7 +962,7 @@ private lemma exists_sectorial_linear_bounds {n : ℕ} {m : ℝ} (hm0 : 0 < m) (
           rw [Finset.sum_const, nsmul_eq_mul]
           exact mul_le_mul_of_nonneg_right
             (by exact_mod_cast (Finset.card_filter_le _ _).trans (by simp)) (by positivity))
-        have hkj : k.1 < j.1 := (Finset.mem_filter.mp hj).2
+        have hkj : k.val < j.val := (Finset.mem_filter.mp hj).2
         have := j.isLt; have := k.isLt; exact hprev j (by omega) s hs.1
       have herr : (M₂ / m) * (CT * ((n : ℝ) * (eps / (2 * scale)))) ≤ eps / 2 := by
         have h1 : (M₂ / m) * CT * (n : ℝ) ≤ scale := by dsimp [scale]; linarith

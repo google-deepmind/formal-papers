@@ -51,6 +51,12 @@ Establishes classical real- and Fourier-analytic estimates for symmetric Jacobi 
 * `Polynomial.integral_cexp_mul_jacobiWeight_mul_jacobiPoly`: Gegenbauer–Bessel Fourier integral.
 * `Polynomial.norm_integral_cexp_mul_shiftedJacobi_eq`: exact shifted Fourier–Jacobi modulus.
 * `Polynomial.norm_integral_cexp_mul_shiftedJacobi_le`: Stirling exponential-decay bound.
+
+## References
+
+* Asma BenSaber, Sophie Dabo-Niang, Abderrazek Karoui, *Multivariate nonparametric regression by
+  least squares Jacobi polynomials approximations*, arXiv:2202.01283 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1351,7 +1357,7 @@ theorem norm_integral_cexp_mul_shiftedJacobi_le {α : ℝ} (hα : -1 / 2 ≤ α)
       nlinarith [sq_nonneg (α + 1), hm1]
     have ht1_le : t₁ ≤ 2 * t₃ := by dsimp [t₁, t₃]; linarith
     have hexp_m : Real.exp ((m : ℝ) + 37 / 24) = Real.exp (37 / 24) * Real.exp 1 ^ m := by
-      rw [Real.exp_add, mul_comm (Real.exp m), ← Real.exp_nat_mul, mul_one]
+      rw [Real.exp_add, mul_comm (Real.exp m), ← exp_natCast_mul, mul_one]
     have hpow_bnd :
         (2 : ℝ) ^ (-(m : ℝ) - 2 * α - 1) *
           (t₁ ^ ((t₁ - 1 / 2) / 2) * t₂ ^ (-((t₂ - 1 / 2) / 2)) * t₃ ^ (-(t₃ - 1))) ≤

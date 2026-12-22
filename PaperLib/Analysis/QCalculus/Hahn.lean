@@ -7,7 +7,7 @@ public import PaperLib.Analysis.QCalculus.ChenLiu
 
 Reusable development of Liu's homogeneous Hahn polynomials $\Phi_n^{(\alpha)}(x, y \mid q)$ and
 Rogers--Szegő polynomials $\mathrm{r}_n(x, y \mid q)$ on top of `QAnalogue.qBinom`,
-`TauCeti.qPochhammer`, and `QCalculus.chenLiuPolyDeriv`:
+`TauCeti.qPochhammer`, and `Polynomial.adaptedQDerivative`:
 
 1. **Homogeneous Hahn polynomials**: `hahnPoly`, explicit finite-sum expansion, boundary and base
    evaluations, homogeneity, univariate polynomial lift `hahnPolyX`, Chen--Liu $D_q$ lowering in
@@ -23,12 +23,17 @@ Rogers--Szegő polynomials $\mathrm{r}_n(x, y \mid q)$ on top of `QAnalogue.qBin
 * `QCalculus.hahnPoly`, `QCalculus.hahnPoly_def`, `QCalculus.hahnPoly_zero`,
   `QCalculus.hahnPoly_one`, `QCalculus.hahnPoly_zero_left`, `QCalculus.hahnPoly_zero_right`,
   `QCalculus.hahnPoly_one_param`, `QCalculus.hahnPoly_smul`, `QCalculus.hahnPolyX`,
-  `QCalculus.eval_hahnPolyX`, `QCalculus.chenLiuPolyDeriv_hahnPolyX`,
+  `QCalculus.eval_hahnPolyX`, `QCalculus.adaptedQDerivative_hahnPolyX`,
   `QCalculus.chenLiuDeriv_hahnPoly_right`, `QCalculus.norm_qBinom_le`,
   `QCalculus.norm_hahnPoly_le`.
 * `QCalculus.rogersSzego`, `QCalculus.rogersSzego_def`, `QCalculus.rogersSzego_eq_hahnPoly_zero`,
   `QCalculus.rogersSzego_comm`, `QCalculus.rogersSzego_zero`, `QCalculus.rogersSzego_one`,
   `QCalculus.rogersSzego_succ_eq`, `QCalculus.tendsto_hahnPoly_pow_rogersSzego`.
+
+## References
+
+* Ronald Orozco López, *On the Heine Binomial Operators*, arXiv:2410.18058 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +104,7 @@ theorem hahnPoly_one_param (n : ℕ) (q x y : R) : hahnPoly n q 1 x y = y ^ n :=
   · simp
   · intro k _ hk
     obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-    simp [TauCeti.qPochhammer_one_left_succ]
+    simp [TauCeti.qPochhammer_one_left]
   · simp
 
 /-- Degree-$n$ homogeneity $\Phi_n^{(\alpha)}(c x, c y \mid q) = c^n \Phi_n^{(\alpha)}(x, y \mid
@@ -133,24 +138,23 @@ theorem eval_hahnPolyX (n : ℕ) (q α b x : R) :
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp
 
-/-- Chen--Liu $D_q$ lowering of `hahnPolyX` in its polynomial variable $X$:
-$D_q\bigl(\Phi_{n+1}^{(\alpha)}(b, X \mid q)\bigr) = (1 - q^{n+1}) \Phi_n^{(\alpha)}(b, X \mid q)$.
--/
-theorem chenLiuPolyDeriv_hahnPolyX (n : ℕ) (q α b : R) :
-    chenLiuPolyDeriv q (hahnPolyX (n + 1) q α b) =
+/-- Adapted $q$-derivative lowering of `hahnPolyX` in its polynomial variable $X$:
+$D'_q(\Phi_{n+1}^{(\alpha)}(b, X \mid q)) = (1 - q^{n+1}) \Phi_n^{(\alpha)}(b, X \mid q)$. -/
+theorem adaptedQDerivative_hahnPolyX (n : ℕ) (q α b : R) :
+    Polynomial.adaptedQDerivative q (hahnPolyX (n + 1) q α b) =
       (1 - q ^ (n + 1)) • hahnPolyX n q α b := by
   rw [hahnPolyX_def, map_sum, Finset.sum_range_succ _ (n + 1)]
   have hlast :
-      chenLiuPolyDeriv q
+      Polynomial.adaptedQDerivative q
         (Polynomial.C (QAnalogue.qBinom q (n + 1) (n + 1) *
           TauCeti.qPochhammer α q (n + 1) * b ^ (n + 1)) *
           Polynomial.X ^ (n + 1 - (n + 1))) = 0 := by
-    rw [Nat.sub_self, pow_zero, mul_one, chenLiuPolyDeriv_C]
+    rw [Nat.sub_self, pow_zero, mul_one, Polynomial.adaptedQDerivative_C]
   rw [hlast, add_zero, hahnPolyX_def, Finset.smul_sum]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
   have hsub : n + 1 - k - 1 = n - k := by omega
-  rw [← Polynomial.smul_eq_C_mul, map_smul, chenLiuPolyDeriv_X_pow, hsub,
+  rw [← Polynomial.smul_eq_C_mul, map_smul, Polynomial.adaptedQDerivative_X_pow, hsub,
     Polynomial.smul_eq_C_mul, Polynomial.smul_eq_C_mul, ← mul_assoc, ← Polynomial.C_mul,
     ← mul_assoc, ← Polynomial.C_mul]
   congr 2
@@ -269,7 +273,7 @@ theorem chenLiuDeriv_hahnPoly_right {𝕜 : Type*} [NontriviallyNormedField 𝕜
       (1 - q ^ (n + 1)) * hahnPoly n q α b x := by
   have hfn : (fun t : 𝕜 ↦ hahnPoly (n + 1) q α b t) = fun t ↦ (hahnPolyX (n + 1) q α b).eval t :=
     funext fun t ↦ (eval_hahnPolyX (n + 1) q α b t).symm
-  rw [hfn, chenLiuDeriv_eval_poly, chenLiuPolyDeriv_hahnPolyX, Polynomial.eval_smul,
+  rw [hfn, chenLiuDeriv_eval_poly, adaptedQDerivative_hahnPolyX, Polynomial.eval_smul,
     eval_hahnPolyX, smul_eq_mul]
 
 /-- Uniform upper bound on Gaussian $q$-binomial coefficients in a complete normed field `𝕜` with

@@ -67,6 +67,11 @@ Every declaration in this module is proved under standard Lean axioms (`propext`
   `PaperLib.Nat.abundancyIndex_prod_prime_pow_le_of_le`,
   `PaperLib.Nat.abundancyIndex_prod_prime_pow_lt`,
   `PaperLib.Nat.abundancyIndex_lt_prod_primeFactors_of_two_le`.
+
+## References
+
+* Sagar Mandal, *A note on solitary numbers*, arXiv:2503.11694 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

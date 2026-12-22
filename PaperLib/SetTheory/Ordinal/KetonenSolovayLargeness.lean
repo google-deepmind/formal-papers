@@ -46,6 +46,11 @@ indexed by ordinals $\alpha < \varepsilon_0$:
 - `Finset.isKSLarge_omega0_opow_mul_iff`: block characterization of $\omega^n \cdot k$-largeness.
 - `Finset.exists_omega0_opow_domination_of_primrec`: Ketonen–Solovay domination of primitive
   recursive functions by $\omega^n$-largeness.
+
+## References
+
+* Quentin Le Houérou, Ludovic Patey, *Partition theorems for Ketonen-Solovay largeness:
+  Hardy-like version*, arXiv:2602.08778 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

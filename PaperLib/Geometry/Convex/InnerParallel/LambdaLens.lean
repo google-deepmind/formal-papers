@@ -37,6 +37,12 @@ formulas.
   `Convex.inradius_planar_isLambdaLens_eq`, `Convex.volume_real_planar_isLambdaLens_eq`,
   `Convex.exists_planar_isLambdaLens_with_perimeter`.
 - Non-vacuity witness on $\mathbb{R}^2$: `Convex.euclideanLens_finTwo_witness`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -32,6 +32,11 @@ difference sets, and non-vacuity and sharpness witnesses in `ZMod 7`, `ZMod 13`,
   `Finset.isDifferenceSet_zmod_twentyone`,
   `Finset.not_isDifferenceSet_image_three_zmod_twentyone`: non-vacuity witnesses for `q = 2, 3, 4`
   and sharpness of the coprimality hypothesis in `ZMod 21`.
+
+## References
+
+* Esther Notik, *Golomb rulers with real marks: the real and integer optima agree up to ten
+  marks*, arXiv:2611.22656 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

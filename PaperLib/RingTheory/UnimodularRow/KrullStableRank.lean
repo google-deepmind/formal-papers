@@ -82,6 +82,11 @@ Theorem for commutative Noetherian rings:
   `Ring.hasStableRange_succ_of_ringKrullDim_le`, `Ring.bassStableRank_le_of_ringKrullDim_le`,
   `Polynomial.ringKrullDim_int`, `Polynomial.hasStableRange_three_int`,
   `Polynomial.bassStableRank_int_le_three`.
+
+## References
+
+* Luc Guyot, *The stable rank of $\mathbb{Z}[x]$ is $3$*, arXiv:2111.02965 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -334,28 +339,28 @@ abbrev UnimodularRow (n : ℕ) (R : Type*) [CommSemiring R] : Type _ :=
 homomorphism $f : R \to+* S$ of commutative semirings. -/
 def UnimodularRow.map {n : ℕ} {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S)
     (r : UnimodularRow n R) : UnimodularRow n S :=
-  ⟨f ∘ r.1, Matrix.isRightUnimodularRow_iff_isUnimodular.mp
-    ((Matrix.isRightUnimodularRow_iff_isUnimodular.mpr r.2).map f)⟩
+  ⟨f ∘ r.val, Matrix.isRightUnimodularRow_iff_isUnimodular.mp
+    ((Matrix.isRightUnimodularRow_iff_isUnimodular.mpr r.property).map f)⟩
 
 /-- Definitional unfolding of `Ring.UnimodularRow.map`. -/
 theorem UnimodularRow.map_def {n : ℕ} {R S : Type*} [CommSemiring R] [CommSemiring S]
     (f : R →+* S) (r : UnimodularRow n R) :
     UnimodularRow.map f r =
-      ⟨f ∘ r.1, Matrix.isRightUnimodularRow_iff_isUnimodular.mp
-        ((Matrix.isRightUnimodularRow_iff_isUnimodular.mpr r.2).map f)⟩ :=
+      ⟨f ∘ r.val, Matrix.isRightUnimodularRow_iff_isUnimodular.mp
+        ((Matrix.isRightUnimodularRow_iff_isUnimodular.mpr r.property).map f)⟩ :=
   rfl
 
 /-- Underlying row vector of `Ring.UnimodularRow.map f r`. -/
 theorem UnimodularRow.val_map {n : ℕ} {R S : Type*} [CommSemiring R] [CommSemiring S]
     (f : R →+* S) (r : UnimodularRow n R) :
-    (UnimodularRow.map f r).1 = f ∘ r.1 :=
+    (UnimodularRow.map f r).val = f ∘ r.val :=
   rfl
 
 /-- Coordinate evaluation of `Ring.UnimodularRow.map f r`. -/
 @[simp, grind =]
 theorem UnimodularRow.val_map_apply {n : ℕ} {R S : Type*} [CommSemiring R] [CommSemiring S]
     (f : R →+* S) (r : UnimodularRow n R) (i : Fin n) :
-    (UnimodularRow.map f r).1 i = f (r.1 i) :=
+    (UnimodularRow.map f r).val i = f (r.val i) :=
   rfl
 
 /-- Identity functoriality of `Ring.UnimodularRow.map`. -/
@@ -410,7 +415,7 @@ theorem hasStableRange_iff_forall_surjective_unimodularRowMap {R : Type*} [CommR
   obtain ⟨⟨r, hr⟩, heq⟩ := hsurj I ⟨π ∘ a, hbar⟩
   have hmem : ∀ i : Fin n, r i - a i ∈ I := fun i ↦ by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-    exact congrArg (fun u : UnimodularRow n (R ⧸ I) ↦ u.1 i) heq
+    exact congrArg (fun u : UnimodularRow n (R ⧸ I) ↦ u.val i) heq
   choose y hy using fun i ↦ Ideal.mem_span_singleton.mp (hmem i)
   obtain ⟨u, hu⟩ := Matrix.isUnimodular_iff_exists_dotProduct_eq_one.mp hr
   refine ⟨y, u, ?_⟩
@@ -462,7 +467,7 @@ theorem bassStableRank_le_one_iff_forall_surjective_unitsMap {R : Type*} [CommRi
     rw [dotProduct, Fin.sum_univ_one] at hw
     let rUnit : Rˣ := ⟨r 0, w 0, hw, mul_comm (r 0) (w 0) ▸ hw⟩
     refine ⟨rUnit, Units.ext ?_⟩
-    simpa [rUnit] using congrArg (fun x : UnimodularRow 1 (R ⧸ I) ↦ x.1 0) heq
+    simpa [rUnit] using congrArg (fun x : UnimodularRow 1 (R ⧸ I) ↦ x.val 0) heq
   · obtain ⟨w, hw⟩ := Matrix.isUnimodular_iff_exists_dotProduct_eq_one.mp hv
     rw [dotProduct, Fin.sum_univ_one] at hw
     let vUnit : (R ⧸ I)ˣ := ⟨v 0, w 0, hw, mul_comm (v 0) (w 0) ▸ hw⟩
@@ -734,8 +739,12 @@ theorem map_surjective_of_hasStableRange_two {R S : Type*} [CommRing R] [CommRin
     have hLS_mem : LS ∈ TauCeti.elementarySubgroup (Fin 1 ⊕ Fin m) S :=
       Matrix.lowerBlockGL_mem_elementarySubgroup _
     obtain ⟨YR, hYR⟩ := ih YS
-    obtain ⟨eR, heR, heR_map⟩ := TauCeti.exists_mem_elementarySubgroup_map_eq hf heS
-    obtain ⟨LR, hLR, hLR_map⟩ := TauCeti.exists_mem_elementarySubgroup_map_eq hf hLS_mem
+    obtain ⟨eR, heR, heR_map⟩ :=
+      Subgroup.mem_map.mp ((f.map_elementarySubgroup_eq_of_surjective hf).ge heS)
+    obtain ⟨LR, hLR, hLR_map⟩ :=
+      Subgroup.mem_map.mp ((f.map_elementarySubgroup_eq_of_surjective hf).ge hLS_mem)
+    change Units.map ↑(f.mapMatrix (m := Fin (m + 1))) eR = eS at heR_map
+    change Units.map ↑(f.mapMatrix (m := Fin 1 ⊕ Fin m)) LR = LS at hLR_map
     let MR : GL (Fin 1 ⊕ Fin m) R := LR⁻¹ * TauCeti.fromBlocksGL (1, YR.toGL)
     let BGL : GL (Fin (m + 1)) R := σ.reindexGL R MR * eR⁻¹
     have hBGL_det : (BGL : Matrix (Fin (m + 1)) (Fin (m + 1)) R).det = 1 := by
@@ -887,8 +896,8 @@ theorem isGE2Ring_iff {R : Type*} [CommRing R] :
   ⟨fun h ↦ h.mem_elementarySubgroup, fun h ↦ ⟨h⟩⟩
 
 private lemma diagGL_inv_pair_mem_elementarySubgroup {R : Type*} [CommRing R] (u : Rˣ) :
-    TauCeti.diagGL ![u, u⁻¹] ∈ TauCeti.elementarySubgroup (Fin 2) R := by
-  let u₁ : GL (Fin 1) R := TauCeti.diagGL (fun _ : Fin 1 ↦ u)
+    Matrix.GeneralLinearGroup.diagonal ![u, u⁻¹] ∈ TauCeti.elementarySubgroup (Fin 2) R := by
+  let u₁ : GL (Fin 1) R := Matrix.GeneralLinearGroup.diagonal (fun _ : Fin 1 ↦ u)
   have hmem := TauCeti.fromBlocksGL_inv_mem_elementarySubgroup u₁
   have hre : finSumFinEquiv.reindexGL R (TauCeti.fromBlocksGL (u₁, u₁⁻¹)) ∈
       TauCeti.elementarySubgroup (Fin 2) R := by
@@ -897,15 +906,16 @@ private lemma diagGL_inv_pair_mem_elementarySubgroup {R : Type*} [CommRing R] (u
     rw [← finSumFinEquiv.map_reindexGL_elementarySubgroup (A := R)]
     exact ⟨TauCeti.fromBlocksGL (u₁, u₁⁻¹), hmem, rfl⟩
   have heq : finSumFinEquiv.reindexGL R (TauCeti.fromBlocksGL (u₁, u₁⁻¹)) =
-      TauCeti.diagGL ![u, u⁻¹] := by
-    have hu₁_inv : u₁⁻¹ = TauCeti.diagGL (fun _ : Fin 1 ↦ u⁻¹) :=
-      (map_inv TauCeti.diagGL (fun _ : Fin 1 ↦ u)).symm
+      Matrix.GeneralLinearGroup.diagonal ![u, u⁻¹] := by
+    have hu₁_inv : u₁⁻¹ = Matrix.GeneralLinearGroup.diagonal (fun _ : Fin 1 ↦ u⁻¹) :=
+      (map_inv Matrix.GeneralLinearGroup.diagonal (fun _ : Fin 1 ↦ u)).symm
     have hsymm0 : finSumFinEquiv.symm (0 : Fin (1 + 1)) = Sum.inl 0 := by decide
     have hsymm1 : finSumFinEquiv.symm (1 : Fin (1 + 1)) = Sum.inr 0 := by decide
     apply Units.ext
     ext i j
     rw [Equiv.coe_reindexGL, Matrix.submatrix_apply, TauCeti.coe_fromBlocksGL, hu₁_inv]
-    fin_cases i <;> fin_cases j <;> simp [u₁, TauCeti.diagGL_apply, hsymm0, hsymm1]
+    fin_cases i <;> fin_cases j <;>
+      simp [u₁, Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, hsymm0, hsymm1]
   rwa [heq] at hre
 
 /-- **Cohn's equivalence**: `Ring.IsGE2Ring R` holds iff
@@ -921,8 +931,8 @@ theorem isGE2Ring_iff_generalElementarySubgroup_eq_top {R : Type*} [CommRing R] 
     have hdet_dg : (((d * g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R)).det = 1 := by
       have hd : (d : Matrix (Fin 2) (Fin 2) R).det = ↑u⁻¹ := by
         dsimp only [d]
-        rw [Matrix.GeneralLinearGroup.diagUpdate_eq_diagGL, TauCeti.diagGL_coe,
-          Matrix.det_diagonal, Fin.prod_univ_two]
+        rw [Matrix.GeneralLinearGroup.diagUpdate_eq_diagGL,
+          Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.det_diagonal, Fin.prod_univ_two]
         simp
       rw [Units.val_mul, Matrix.det_mul, hd]
       exact u.inv_mul

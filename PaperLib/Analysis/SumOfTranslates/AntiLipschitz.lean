@@ -31,6 +31,11 @@ right-endpoint singularity at $t = 1$ by reflection $t \mapsto 1 - t$.
 
 * `SumOfTranslates.exists_antiLipschitz_intervalDiffMap`.
 * `SumOfTranslates.injOn_intervalDiffMap`.
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -59,7 +64,8 @@ private theorem ae_differentiableAt_kernel_affine {f : ℝ → ℝ} {L : ℝ≥0
   let g : ℝ → ℝ := fun r ↦ f (Set.projIcc a b hab (φ r))
   have hg_lip : LipschitzWith (L * ‖y₀ - x₀‖₊) g := by
     refine LipschitzWith.of_dist_le_mul fun r₁ r₂ ↦ ?_
-    have h1 := hf.dist_le_mul _ (Set.projIcc a b hab (φ r₁)).2 _ (Set.projIcc a b hab (φ r₂)).2
+    have h1 := hf.dist_le_mul _ (Set.projIcc a b hab (φ r₁)).property _ (Set.projIcc a b hab
+        (φ r₂)).property
     have h2 : dist (Set.projIcc a b hab (φ r₁)) (Set.projIcc a b hab (φ r₂)) ≤
         dist (φ r₁) (φ r₂) := by
       simpa using (LipschitzWith.projIcc hab).dist_le_mul (φ r₁) (φ r₂)
@@ -345,7 +351,7 @@ private theorem exists_antiLipschitz_intervalDiffMap_left {n : ℕ} [NeZero n]
       exact ne_of_gt ((EReal.bot_lt_coe (-M)).trans_le (le_max_right _ _))
     let m_S : Fin (n + 1) → ℝ → ℝ := fun k s ↦
       S.attach.sup' (Finset.attach_nonempty_iff.mpr hS_ne)
-        (fun t ↦ truncBranch K J_M x y k t.1 L_low s)
+        (fun t ↦ truncBranch K J_M x y k t.val L_low s)
     have hm_S_lip : ∀ k : Fin (n + 1),
         LipschitzOnWith (Real.toNNReal ((L_K : ℝ) * ∑ j : Fin n, |y j - x j|))
           (m_S k) (Icc 0 1) := fun k ↦ by
@@ -363,13 +369,13 @@ private theorem exists_antiLipschitz_intervalDiffMap_left {n : ℕ} [NeZero n]
         dsimp [m_S]; rw [Finset.sup'_le_iff]
         rintro ⟨t, htS⟩ _
         linarith [(abs_le.mp (hbr t htS)).2,
-          Finset.le_sup' (fun t : S ↦ truncBranch K J_M x y k t.1 L_low s₂)
+          Finset.le_sup' (fun t : S ↦ truncBranch K J_M x y k t.val L_low s₂)
             (Finset.mem_attach S ⟨t, htS⟩)]
       have h2 : m_S k s₂ ≤ m_S k s₁ + ((L_K : ℝ) * ∑ j : Fin n, |y j - x j|) * |s₁ - s₂| := by
         dsimp [m_S]; rw [Finset.sup'_le_iff]
         rintro ⟨t, htS⟩ _
         linarith [(abs_le.mp (hbr t htS)).1,
-          Finset.le_sup' (fun t : S ↦ truncBranch K J_M x y k t.1 L_low s₁)
+          Finset.le_sup' (fun t : S ↦ truncBranch K J_M x y k t.val L_low s₁)
             (Finset.mem_attach S ⟨t, htS⟩)]
       rw [Real.dist_eq, Real.dist_eq, abs_sub_le_iff]; exact ⟨by linarith, by linarith⟩
     have hm_S_approx : ∀ s ∈ Icc (0 : ℝ) 1, ∀ k : Fin (n + 1),
@@ -509,7 +515,7 @@ private theorem exists_antiLipschitz_intervalDiffMap_left {n : ℕ} [NeZero n]
             · rw [max_eq_right (EReal.coe_le_coe_iff.mpr h), EReal.toReal_coe, max_eq_right h]
             · rw [max_eq_left (EReal.coe_le_coe_iff.mpr h), EReal.toReal_coe, max_eq_left h]
           exact (le_max_left _ _).trans (htb ▸ Finset.le_sup'
-            (fun u : S ↦ truncBranch K J_M x y k u.1 L_low s) (Finset.mem_attach S ⟨t', ht'S⟩))
+            (fun u : S ↦ truncBranch K J_M x y k u.val L_low s) (Finset.mem_attach S ⟨t', ht'S⟩))
         linarith
     let σ : Fin n → ℝ := fun k ↦ -(if 0 ≤ y k - x k then (1 : ℝ) else -1)
     let Ψ : ℝ → ℝ := fun s ↦ ∑ k : Fin n, σ k * (m_S k.succ s - m_S k.castSucc s)
@@ -575,7 +581,8 @@ private theorem exists_antiLipschitz_intervalDiffMap_left {n : ℕ} [NeZero n]
       have htk_ex : ∀ k : Fin (n + 1), ∃ t_k ∈ S, m_S k s = truncBranch K J_M x y k t_k L_low s :=
         fun k ↦ by
           obtain ⟨⟨t_k, ht_k⟩, _, heq⟩ := Finset.exists_mem_eq_sup'
-            (Finset.attach_nonempty_iff.mpr hS_ne) (fun t : S ↦ truncBranch K J_M x y k t.1 L_low s)
+            (Finset.attach_nonempty_iff.mpr hS_ne)
+                (fun t : S ↦ truncBranch K J_M x y k t.val L_low s)
           exact ⟨t_k, ht_k, heq⟩
       choose t_k ht_kS hm_S_eq using htk_ex
       have hm_gt_all : ∀ k : Fin (n + 1), L_low - 2 < truncBranch K J_M x y k (t_k k) L_low s :=
@@ -614,7 +621,7 @@ private theorem exists_antiLipschitz_intervalDiffMap_left {n : ℕ} [NeZero n]
           (fun j hyx hmem ↦ hK_diff hs01 (t_k k) (ht_kS k) j hyx hmem)
         have hmin : IsLocalMin (fun r ↦ m_S k r - truncBranch K J_M x y k (t_k k) L_low r) s :=
           Filter.eventually_of_mem (Icc_mem_nhds hsIoo.1 hsIoo.2) fun r _ ↦ by
-            have h1 := Finset.le_sup' (fun t : S ↦ truncBranch K J_M x y k t.1 L_low r)
+            have h1 := Finset.le_sup' (fun t : S ↦ truncBranch K J_M x y k t.val L_low r)
               (Finset.mem_attach S ⟨t_k k, ht_kS k⟩)
             have h2 : m_S k s - truncBranch K J_M x y k (t_k k) L_low s = 0 :=
               sub_eq_zero.mpr (hm_S_eq k)

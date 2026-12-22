@@ -30,6 +30,12 @@ chains `ZMod N` under standard Lean axioms.
 - `QuantumInformation.opLen_commutator_sub_localPartAt_right_le`,
   `QuantumInformation.opLen_commutator_sub_localPartAt_left_le`: endpoint truncation bounds for
   commutators of arc-supported operators with nearest-neighbor bond terms.
+
+## References
+
+* Shunsuke Sengoku, Haruki Watanabe, *Absence of nontrivial local conserved quantities in a
+  class of $U(1)$-symmetric spin-1 chains*, arXiv:2608.17548 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -46,9 +52,8 @@ private lemma repr_sum_apply {ι σ τ R β : Type*} [Fintype ι] [DecidableEq �
     (f : β → Matrix (ι → σ) (ι → σ) R) (α : ι → Option τ) :
     (piKroneckerBasis b).repr (∑ x ∈ s, f x) α =
       ∑ x ∈ s, (piKroneckerBasis b).repr (f x) α := by
-  change (Finsupp.lapply α (R := R)) ((piKroneckerBasis b).repr (∑ x ∈ s, f x)) = _
-  rw [map_sum, map_sum]
-  rfl
+  rw [map_sum]
+  exact map_sum (FunLike.evalLinearMap R ((ι → Option τ) →₀ R) α) _ _
 
 private lemma sum_lie {ι A : Type*} [Ring A] (s : Finset ι) (f : ι → A) (y : A) :
     ⁅∑ i ∈ s, f i, y⁆ = ∑ i ∈ s, ⁅f i, y⁆ := by
@@ -165,7 +170,7 @@ private lemma commutator_right_overlap_card_three {N : ℕ} [NeZero N] {σ τ �
     refine Finset.sum_eq_zero fun α _ ↦ ?_
     rw [lie_sum, repr_sum_apply]
     refine Finset.sum_eq_zero fun β _ ↦ ?_
-    rw [smul_lie, lie_smul, map_smul, map_smul, Finsupp.smul_apply, Finsupp.smul_apply,
+    rw [smul_lie, lie_smul, map_smul, map_smul, smul_apply, smul_apply,
       smul_eq_mul, smul_eq_mul]
     by_cases hXα : (piKroneckerBasis b).repr X α = 0
     · simp [hXα]
@@ -269,7 +274,7 @@ private lemma commutator_left_overlap_card_three {N : ℕ} [NeZero N] {σ τ �
     refine Finset.sum_eq_zero fun α _ ↦ ?_
     rw [lie_sum, repr_sum_apply]
     refine Finset.sum_eq_zero fun β _ ↦ ?_
-    rw [smul_lie, lie_smul, map_smul, map_smul, Finsupp.smul_apply, Finsupp.smul_apply,
+    rw [smul_lie, lie_smul, map_smul, map_smul, smul_apply, smul_apply,
       smul_eq_mul, smul_eq_mul]
     by_cases hXα : (piKroneckerBasis b).repr X α = 0
     · simp [hXα]
@@ -404,14 +409,14 @@ theorem opLen_commutator_le_succ {N : ℕ} [NeZero N] {σ τ R : Type*}
       rw [mem_supportSubmodule_iff]
       intro β hnz
       rw [Module.Basis.repr_self, Finsupp.single_apply] at hnz
-      by_cases hαβ : α = β
-      · subst hαβ; exact hi
-      · simp [hαβ] at hnz
+      by_cases hβα : β = α
+      · subst hβα; exact hi
+      · simp [hβα] at hnz
     rw [lie_sum, opLen_le_iff]
     intro γ hnz
     rw [repr_sum_apply] at hnz
     obtain ⟨j, _, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hnz
-    rw [lie_add, map_add, Finsupp.add_apply] at hj
+    rw [lie_add, map_add, add_apply] at hj
     by_cases hj2 : (piKroneckerBasis b).repr ⁅piKroneckerBasis b α, H2 j⁆ γ = 0
     · rw [hj2, zero_add] at hj
       by_cases hjm : j ∈ periodicArc N i m
@@ -465,7 +470,7 @@ theorem opLen_commutator_le_succ {N : ℕ} [NeZero N] {σ τ R : Type*}
   intro γ hnz
   rw [repr_sum_apply] at hnz
   obtain ⟨α, hα_mem, hαγ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hnz
-  rw [smul_lie, map_smul, Finsupp.smul_apply, smul_eq_mul] at hαγ
+  rw [smul_lie, map_smul, smul_apply, smul_eq_mul] at hαγ
   exact (opLen_le_iff b _ (m + 1)).mp
     (hterm α (Finset.mem_filter.mp hα_mem).2) γ (right_ne_zero_of_mul hαγ)
 
@@ -634,7 +639,7 @@ theorem opLen_commutator_le_iff_boundary {N : ℕ} [NeZero N] {σ τ 𝕜 : Type
         (piKroneckerBasis b).repr (B i) γ ≠ 0 → (piKroneckerBasis b).repr (B j) γ = 0 := by
       intro j hji γ hγi; by_contra hγj
       have hcard_i : IsStringAt N (l + 1) i γ ∧ 3 ≤ (stringSupport γ).card := by
-        rw [map_add, Finsupp.add_apply] at hγi
+        rw [map_add, add_apply] at hγi
         by_cases h1 : (piKroneckerBasis b).repr
             ⁅localPartAt b l i X, H2 (i + ((l - 1 : ℕ) : ZMod N))⁆ γ = 0
         · rw [h1, zero_add] at hγi
@@ -643,7 +648,7 @@ theorem opLen_commutator_le_iff_boundary {N : ℕ} [NeZero N] {σ τ 𝕜 : Type
         · exact commutator_right_overlap_card_three b hb_one hb_tr hl2 hlN
             (localPartAt_mem b l i X) (hH2 _) h1
       have hsub_j : stringSupport γ ⊆ periodicArc N j (l + 1) := by
-        rw [map_add, Finsupp.add_apply] at hγj
+        rw [map_add, add_apply] at hγj
         by_cases h1 : (piKroneckerBasis b).repr
             ⁅localPartAt b l j X, H2 (j + ((l - 1 : ℕ) : ZMod N))⁆ γ = 0
         · rw [h1, zero_add] at hγj
@@ -658,10 +663,10 @@ theorem opLen_commutator_le_iff_boundary {N : ℕ} [NeZero N] {σ τ 𝕜 : Type
       exact hji heq.2
     apply (piKroneckerBasis b).repr.injective
     ext γ
-    simp only [map_zero, Finsupp.zero_apply]
+    simp only [map_zero, zero_apply]
     by_contra hγi
     have hsum_γ : (piKroneckerBasis b).repr (∑ j : ZMod N, B j) γ = 0 := by
-      dsimp only [B]; rw [hsum, map_zero, Finsupp.zero_apply]
+      dsimp only [B]; rw [hsum, map_zero, zero_apply]
     rw [repr_sum_apply, Finset.sum_eq_single i] at hsum_γ
     · exact hγi hsum_γ
     · intro j _ hji; exact hdisj j hji γ hγi
@@ -694,7 +699,7 @@ theorem opLen_commutator_sub_localPartAt_right_le {N : ℕ} [NeZero N] {σ τ R 
   intro γ hnz
   rw [repr_sum_apply] at hnz
   obtain ⟨α, hα_mem, hαγ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hnz
-  rw [smul_lie, map_smul, Finsupp.smul_apply, smul_eq_mul] at hαγ
+  rw [smul_lie, map_smul, smul_apply, smul_eq_mul] at hαγ
   have hDα : (piKroneckerBasis b).repr D α ≠ 0 := left_ne_zero_of_mul hαγ
   have hnot_str : ¬ IsStringAt N (l - 1) i α := by
     intro hstr; apply hDα
@@ -703,7 +708,7 @@ theorem opLen_commutator_sub_localPartAt_right_le {N : ℕ} [NeZero N] {σ τ R 
   have hα_mem_sub : piKroneckerBasis b α ∈ supportSubmodule b (stringSupport α) := by
     rw [mem_supportSubmodule_iff]
     intro β hβ; rw [Module.Basis.repr_self, Finsupp.single_apply] at hβ
-    by_cases h : α = β
+    by_cases h : β = α
     · subst h; exact Finset.Subset.refl _
     · simp [h] at hβ
   have hH2_sub := strictlyLocalAtSubmodule_le_supportSubmodule b 2
@@ -775,7 +780,7 @@ theorem opLen_commutator_sub_localPartAt_left_le {N : ℕ} [NeZero N] {σ τ R :
   intro γ hnz
   rw [repr_sum_apply] at hnz
   obtain ⟨α, hα_mem, hαγ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hnz
-  rw [smul_lie, map_smul, Finsupp.smul_apply, smul_eq_mul] at hαγ
+  rw [smul_lie, map_smul, smul_apply, smul_eq_mul] at hαγ
   have hDα : (piKroneckerBasis b).repr D α ≠ 0 := left_ne_zero_of_mul hαγ
   have hnot_str : ¬ IsStringAt N (l - 1) (i + 1) α := by
     intro hstr; apply hDα
@@ -784,7 +789,7 @@ theorem opLen_commutator_sub_localPartAt_left_le {N : ℕ} [NeZero N] {σ τ R :
   have hα_mem_sub : piKroneckerBasis b α ∈ supportSubmodule b (stringSupport α) := by
     rw [mem_supportSubmodule_iff]
     intro β hβ; rw [Module.Basis.repr_self, Finsupp.single_apply] at hβ
-    by_cases h : α = β
+    by_cases h : β = α
     · subst h; exact Finset.Subset.refl _
     · simp [h] at hβ
   have hH2_sub := strictlyLocalAtSubmodule_le_supportSubmodule b 2 i (hH2 i)

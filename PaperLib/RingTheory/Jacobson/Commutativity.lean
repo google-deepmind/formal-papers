@@ -71,6 +71,8 @@ The argument proceeds in four stages:
   DOI: 10.1007/978-1-4419-8616-0.
 * M. Brešar, *Introduction to Noncommutative Algebra*, Springer, 2014,
   DOI: 10.1007/978-3-319-08693-4.
+* Marat Nasrutdinov, Serge Tronin, *RSA cryptosystem for rings with commuting ideals*,
+  arXiv:2206.14775 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

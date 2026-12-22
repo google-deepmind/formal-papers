@@ -39,6 +39,12 @@ null-completion assumptions on the filtration:
   `exists_isStrongBrownianSDESolution`, `strongBrownianSDESolution` (`_def` and predictability/SDE
   API), `exists_nontrivial_isStrongBrownianSDESolution`,
   `exists_nontrivial_not_isStrongBrownianSDESolution`
+
+## References
+
+* Anton O. Belyakov, Yuri M. Kabanov, Ivan A. Terekhov, Maxim M. Savinov, *Seierstad Sufficient
+  Conditions for Stochastic Optimal Control Problems with Infinite Horizon*, arXiv:2504.12728
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,19 +116,16 @@ theorem comp_caratheodory_subtype {Ω E₁ E₂ F : Type*} {mΩ : MeasurableSpac
   have hu_sub : IsStronglyPredictable ℱ (fun t ω ↦ (⟨u t ω, hu_mem t ω⟩ : ↥U)) :=
     (Embedding.comp_stronglyMeasurable_iff (m := ℱ.predictable)
       Topology.IsEmbedding.subtypeVal).mp hu
-  exact IsStronglyPredictable.comp₂_caratheodory (G := fun t ω (c : ↥U) x ↦ G t ω c.1 x)
-    (fun c x ↦ hG_pred c.1 c.2 x)
+  exact IsStronglyPredictable.comp₂_caratheodory (G := fun t ω (c : ↥U) x ↦ G t ω c.val x)
+    (fun c x ↦ hG_pred c.val c.property x)
     (fun t ω ↦ (hG_cont t ω).comp_continuous
-      (continuous_subtype_val.prodMap continuous_id) fun p ↦ ⟨p.1.2, trivial⟩) hu_sub hX
+      (continuous_subtypeVal.prodMap continuous_id) fun p ↦ ⟨p.1.property, trivial⟩) hu_sub hX
 
 end MeasureTheory.IsStronglyPredictable
 
 /-! ### Private measure, `L²`, and Grönwall–factorial helpers -/
 
 section PrivateHelpers
-
-private lemma timeMeasure_eq_restrict_nnvolume (t : ℝ≥0) :
-    timeMeasure t = nnvolume.restrict (Set.Ioc 0 t) := by rw [timeMeasure_def, nnvolume_def]
 
 private lemma ae_timeMeasure_le (t : ℝ≥0) : ∀ᵐ u ∂(timeMeasure t), u ≤ t := by
   rw [timeMeasure_def]; exact (ae_restrict_mem measurableSet_Ioc).mono fun _ hu ↦ hu.2
@@ -444,7 +447,7 @@ theorem brownianIntegrable_drift_comp (h : IsLipschitzBrownianSDECoeff ℱ P b �
     BrownianIntegrable ℱ P (fun t ω ↦ b t ω (X t ω)) := by
   have hbX_pred := h.isStronglyPredictable_drift_comp hX_pred
   refine ⟨hbX_pred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   obtain ⟨L, hL, hlip⟩ := h.exists_lipschitz T
   have hb0 : MemLp (fun p : ℝ≥0 × Ω ↦ |b p.1 p.2 0|) 2 ((timeMeasure T).prod P) := by
     simpa [Function.uncurry, Real.norm_eq_abs] using

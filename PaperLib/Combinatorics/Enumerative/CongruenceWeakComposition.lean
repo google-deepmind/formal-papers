@@ -41,6 +41,11 @@ $$F(n) = \frac{1}{n} \sum_{d \mid n} \binom{2d - 1}{d} \varphi(n / d) \qquad (n 
 
 R. A. Brualdi and M. H. A. Newman, "An enumeration problem for a congruence equation",
 *J. Res. Nat. Bur. Standards Sect. B* **74B** (1970), 37–40.
+
+## References
+
+* Benjamin Bairrington, *Bonded Trajectories of the $3x+\gamma$ Problem*, arXiv:2310.07071
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

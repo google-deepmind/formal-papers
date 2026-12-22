@@ -37,6 +37,11 @@ Dirichlet characters:
   (`PaperLib.DirichletCharacter.norm_dirichletPolyPowCoeff_le`), and the $\varepsilon$-free
   mean-square
    coefficient estimate (`PaperLib.DirichletCharacter.sum_Ioc_norm_dirichletPolyPowCoeff_sq_le`).
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,8 +411,7 @@ private lemma dyadic_dirichletPoly_pow_eq_Icc {l : ℕ} (χ : DirichletCharacter
           (χ (p.1 * p.2) * ((p.1 * p.2 : ℕ) : ℂ) ^ (-s)) := by
       intro p _
       have hcpow : ((p.1 * p.2 : ℕ) : ℂ) ^ (-s) = (p.1 : ℂ) ^ (-s) * (p.2 : ℂ) ^ (-s) := by
-        rw [Nat.cast_mul, ← Complex.ofReal_natCast, ← Complex.ofReal_natCast,
-          Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
+        rw [Nat.cast_mul, Complex.natCast_mul_cpow]
       rw [hcpow, map_mul]
       ring
     rw [Finset.sum_congr rfl hterm]

@@ -46,6 +46,11 @@ $s : \mathbb{N} \to E$ in a module $E$:
   `NumericalAnalysis.eAlgAux_eq_zero_of_le`, `NumericalAnalysis.eAlgorithm_elim`,
   `NumericalAnalysis.discreteRichardson_zero_not_elim_inv`,
   `NumericalAnalysis.eAlgorithm_elim_inv_add_one_witness`.
+
+## References
+
+* Sergei Alexandrov, Albrecht Klemm, Boris Pioline, *Large Order Enumerative Geometry, Black
+  Holes and Black Rings*, arXiv:2605.19552 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

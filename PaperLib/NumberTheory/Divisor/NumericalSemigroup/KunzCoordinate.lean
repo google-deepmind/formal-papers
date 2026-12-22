@@ -49,6 +49,8 @@ hence `o(φ^g)` as `g → ∞`.
   (1977), 1–17.
 - A. Zhai, *Fibonacci-like growth of numerical semigroups of a given genus*, Semigroup Forum **86**
   (2013), no. 3, 634–662.
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -309,7 +311,7 @@ theorem frobenius_kunzCoord_constraints {S : AddSubmonoid ℕ} (hS : S.IsNumeric
   have hm_mem : m ∈ S := numericalMultiplicity_mem hS
   have hc_pos : 0 < S.numericalConductor := numericalConductor_pos hS hne
   have hF_def : F + 1 = S.numericalConductor := Nat.sub_add_cancel hc_pos
-  have hF_not : F ∉ S := numericalConductor_sub_one_notMem hS hne
+  have hF_not : F ∉ S := numericalConductor_sub_one_notMem hc_pos.ne'
   have hF_div : D * m + r₀ = F := by
     dsimp only [D, r₀]
     rw [mul_comm (F / m) m, Nat.div_add_mod]
@@ -545,16 +547,16 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
     (hmidA : ∑ a ∈ Finset.range (D + 1), z ^ (a + 1) ≤ wMid)
     (hmidB : ∑ a ∈ Finset.range D, z ^ (a + 1) ≤ wMid) :
     let Ω := (Fintype.piFinset fun i : Fin m ↦
-      if i.1 = 0 then ({0} : Finset ℕ)
-      else if i.1 < r₀ then Finset.range (D + 1)
-      else if i.1 = r₀ then {D}
+      if i.val = 0 then ({0} : Finset ℕ)
+      else if i.val < r₀ then Finset.range (D + 1)
+      else if i.val = r₀ then {D}
       else Finset.range D).filter
       (fun d : Fin m → ℕ ↦
-        (∀ r : Fin m, 1 ≤ r.1 → r.1 < r₀ → D - 1 ≤ d r + d ⟨r₀ - r.1, by omega⟩) ∧
-        (∀ (r : Fin m) (hr : r₀ < r.1), D - 2 ≤ d r +
-          d ⟨m + r₀ - r.1, Nat.sub_lt_left_of_lt_add (r.2.le.trans (Nat.le_add_right m r₀))
+        (∀ r : Fin m, 1 ≤ r.val → r.val < r₀ → D - 1 ≤ d r + d ⟨r₀ - r.val, by omega⟩) ∧
+        (∀ (r : Fin m) (hr : r₀ < r.val), D - 2 ≤ d r +
+          d ⟨m + r₀ - r.val, Nat.sub_lt_left_of_lt_add (r.isLt.le.trans (Nat.le_add_right m r₀))
             ((Nat.add_comm m r₀).trans_lt (Nat.add_lt_add_right hr m))⟩))
-    ∑ d ∈ Ω, z ^ (∑ i : Fin m, if i.1 = 0 then 0 else d i + 1) ≤
+    ∑ d ∈ Ω, z ^ (∑ i : Fin m, if i.val = 0 then 0 else d i + 1) ≤
       z ^ (D + 1) * max 1 wMid * max 1 wMid *
         wA ^ ((r₀ - 1) / 2) * wB ^ ((m - 1 - r₀) / 2) := by
   intro Ω
@@ -579,18 +581,18 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
   let Φ : (Fin m → ℕ) → (ℕ × ℕ) × ((Fin P₁ → ℕ × ℕ) × (Fin P₂ → ℕ × ℕ)) := fun d ↦
     ((if r₀ % 2 = 0 then d ⟨r₀ / 2, by omega⟩ else 0,
       if (m + r₀) % 2 = 0 then d ⟨(m + r₀) / 2, by omega⟩ else 0),
-     (fun k ↦ (d ⟨k.1 + 1, by
-        have := k.2
-        omega⟩, d ⟨r₀ - (k.1 + 1), by
-        have := k.2
+     (fun k ↦ (d ⟨k.val + 1, by
+        have := k.isLt
+        omega⟩, d ⟨r₀ - (k.val + 1), by
+        have := k.isLt
         omega⟩),
-      fun k ↦ (d ⟨r₀ + k.1 + 1, by
-        have := k.2
+      fun k ↦ (d ⟨r₀ + k.val + 1, by
+        have := k.isLt
         omega⟩,
-        d ⟨m - 1 - k.1, by
-        have := k.2
+        d ⟨m - 1 - k.val, by
+        have := k.isLt
         omega⟩)))
-  have hle_target : ∑ d ∈ Ω, z ^ (∑ i : Fin m, if i.1 = 0 then 0 else d i + 1) ≤
+  have hle_target : ∑ d ∈ Ω, z ^ (∑ i : Fin m, if i.val = 0 then 0 else d i + 1) ≤
       ∑ t ∈ Target, wTarget t := by
     refine Finset.sum_le_sum_of_injOn Φ ?_ (Finset.image_subset_iff.mpr ?_) (fun d hd ↦ ?_)
       (fun t _ _ ↦ ?_)
@@ -601,14 +603,14 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
       have hpA : (Φ d₁).2.1 = (Φ d₂).2.1 := congr_arg (fun x ↦ x.2.1) heq
       have hpB : (Φ d₁).2.2 = (Φ d₂).2.2 := congr_arg (fun x ↦ x.2.2) heq
       funext i
-      have hi_lt := i.2
-      by_cases hi0 : i.1 = 0
+      have hi_lt := i.isLt
+      by_cases hi0 : i.val = 0
       · have h₁ := hd₁.1 i
         have h₂ := hd₂.1 i
         rw [ite_eq_left hi0, Finset.mem_singleton] at h₁ h₂
         exact h₁.trans h₂.symm
-      · by_cases hir₀_lt : i.1 < r₀
-        · by_cases hmid₁ : 2 * i.1 = r₀
+      · by_cases hir₀_lt : i.val < r₀
+        · by_cases hmid₁ : 2 * i.val = r₀
           · have hmod : r₀ % 2 = 0 := by omega
             dsimp only [Φ] at hmA
             rw [ite_eq_left hmod, ite_eq_left hmod] at hmA
@@ -616,32 +618,32 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
                 dsimp only
                 omega)
             rwa [hi_eq]
-          · by_cases hlo : i.1 ≤ P₁
-            · have hk_lt : i.1 - 1 < P₁ := by omega
-              have hval := congr_arg Prod.fst (congr_fun hpA ⟨i.1 - 1, hk_lt⟩)
+          · by_cases hlo : i.val ≤ P₁
+            · have hk_lt : i.val - 1 < P₁ := by omega
+              have hval := congr_arg Prod.fst (congr_fun hpA ⟨i.val - 1, hk_lt⟩)
               dsimp only [Φ] at hval
-              have hi_eq : (⟨i.1 - 1 + 1, by omega⟩ : Fin m) = i := Fin.ext (by
+              have hi_eq : (⟨i.val - 1 + 1, by omega⟩ : Fin m) = i := Fin.ext (by
                 dsimp only
                 omega)
               rwa [hi_eq] at hval
-            · have hk_lt : r₀ - i.1 - 1 < P₁ := by
+            · have hk_lt : r₀ - i.val - 1 < P₁ := by
                 dsimp only [P₁] at hlo ⊢
                 omega
-              have hval := congr_arg Prod.snd (congr_fun hpA ⟨r₀ - i.1 - 1, hk_lt⟩)
+              have hval := congr_arg Prod.snd (congr_fun hpA ⟨r₀ - i.val - 1, hk_lt⟩)
               dsimp only [Φ] at hval
-              have hi_eq : (⟨r₀ - (r₀ - i.1 - 1 + 1), by omega⟩ : Fin m) = i :=
+              have hi_eq : (⟨r₀ - (r₀ - i.val - 1 + 1), by omega⟩ : Fin m) = i :=
                 Fin.ext (by
                 dsimp only
                 omega)
               rwa [hi_eq] at hval
-        · by_cases hir₀_eq : i.1 = r₀
+        · by_cases hir₀_eq : i.val = r₀
           · have h₁ := hd₁.1 i
             have h₂ := hd₂.1 i
             rw [ite_eq_right hi0, ite_eq_right hir₀_lt, ite_eq_left hir₀_eq,
               Finset.mem_singleton] at h₁ h₂
             exact h₁.trans h₂.symm
-          · have hir₀_gt : r₀ < i.1 := by omega
-            by_cases hmid₂ : 2 * i.1 = m + r₀
+          · have hir₀_gt : r₀ < i.val := by omega
+            by_cases hmid₂ : 2 * i.val = m + r₀
             · have hmod : (m + r₀) % 2 = 0 := by omega
               dsimp only [Φ] at hmB
               rw [ite_eq_left hmod, ite_eq_left hmod] at hmB
@@ -649,21 +651,21 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
                 dsimp only
                 omega)
               rwa [hi_eq]
-            · by_cases hlo₂ : i.1 ≤ r₀ + P₂
-              · have hk_lt : i.1 - r₀ - 1 < P₂ := by omega
-                have hval := congr_arg Prod.fst (congr_fun hpB ⟨i.1 - r₀ - 1, hk_lt⟩)
+            · by_cases hlo₂ : i.val ≤ r₀ + P₂
+              · have hk_lt : i.val - r₀ - 1 < P₂ := by omega
+                have hval := congr_arg Prod.fst (congr_fun hpB ⟨i.val - r₀ - 1, hk_lt⟩)
                 dsimp only [Φ] at hval
-                have hi_eq : (⟨r₀ + (i.1 - r₀ - 1) + 1, by omega⟩ : Fin m) = i :=
+                have hi_eq : (⟨r₀ + (i.val - r₀ - 1) + 1, by omega⟩ : Fin m) = i :=
                   Fin.ext (by
                 dsimp only
                 omega)
                 rwa [hi_eq] at hval
-              · have hk_lt : m - 1 - i.1 < P₂ := by
+              · have hk_lt : m - 1 - i.val < P₂ := by
                   dsimp only [P₂] at hlo₂ ⊢
                   omega
-                have hval := congr_arg Prod.snd (congr_fun hpB ⟨m - 1 - i.1, hk_lt⟩)
+                have hval := congr_arg Prod.snd (congr_fun hpB ⟨m - 1 - i.val, hk_lt⟩)
                 dsimp only [Φ] at hval
-                have hi_eq : (⟨m - 1 - (m - 1 - i.1), by omega⟩ : Fin m) = i :=
+                have hi_eq : (⟨m - 1 - (m - 1 - i.val), by omega⟩ : Fin m) = i :=
                   Fin.ext (by
                 dsimp only
                 omega)
@@ -693,43 +695,43 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
           exact hmem
         · rw [ite_eq_right hmod, ite_eq_right hmod]
           exact Finset.mem_singleton_self 0
-      · have hk_lt := k.2
+      · have hk_lt := k.isLt
         dsimp only [setA, Φ]
         rw [Finset.mem_filter, Finset.mem_product]
-        have hk_bound : 2 * k.1 + 2 ≤ r₀ := by
+        have hk_bound : 2 * k.val + 2 ≤ r₀ := by
           dsimp only [P₁] at hk_lt
           omega
-        have h₁ := hd.1 ⟨k.1 + 1, by omega⟩
-        have h₂ := hd.1 ⟨r₀ - (k.1 + 1), by omega⟩
+        have h₁ := hd.1 ⟨k.val + 1, by omega⟩
+        have h₂ := hd.1 ⟨r₀ - (k.val + 1), by omega⟩
         dsimp only at h₁ h₂
         rw [ite_eq_right (by omega), ite_eq_left (by omega)] at h₁ h₂
-        have hc := hd.2.1 ⟨k.1 + 1, by omega⟩ (by
+        have hc := hd.2.1 ⟨k.val + 1, by omega⟩ (by
           dsimp only
           omega) (by
           dsimp only
           omega)
         exact ⟨⟨h₁, h₂⟩, hc⟩
-      · have hk_lt := k.2
+      · have hk_lt := k.isLt
         dsimp only [setB, Φ]
         rw [Finset.mem_filter, Finset.mem_product]
-        have hs_gt : r₀ + k.1 + 1 < m - 1 - k.1 ∨ r₀ + k.1 + 1 ≤ m - 1 - k.1 := by
+        have hs_gt : r₀ + k.val + 1 < m - 1 - k.val ∨ r₀ + k.val + 1 ≤ m - 1 - k.val := by
           dsimp only [P₂] at hk_lt
           omega
-        have hs_gt' : r₀ < m - 1 - k.1 := by
+        have hs_gt' : r₀ < m - 1 - k.val := by
           dsimp only [P₂] at hk_lt
           omega
-        have h₁ := hd.1 ⟨r₀ + k.1 + 1, by omega⟩
-        have h₂ := hd.1 ⟨m - 1 - k.1, by omega⟩
+        have h₁ := hd.1 ⟨r₀ + k.val + 1, by omega⟩
+        have h₂ := hd.1 ⟨m - 1 - k.val, by omega⟩
         dsimp only at h₁ h₂
         rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at h₁ h₂
-        have hc := hd.2.2 ⟨r₀ + k.1 + 1, by omega⟩ (by
+        have hc := hd.2.2 ⟨r₀ + k.val + 1, by omega⟩ (by
           dsimp only
           omega)
-        have hfin_eq : (⟨m + r₀ - (r₀ + k.1 + 1), Nat.sub_lt_left_of_lt_add
-            ((by omega : r₀ + k.1 + 1 ≤ m).trans (Nat.le_add_right m r₀))
+        have hfin_eq : (⟨m + r₀ - (r₀ + k.val + 1), Nat.sub_lt_left_of_lt_add
+            ((by omega : r₀ + k.val + 1 ≤ m).trans (Nat.le_add_right m r₀))
             ((Nat.add_comm m r₀).trans_lt
-              (Nat.add_lt_add_right (by omega : r₀ < r₀ + k.1 + 1) m))⟩ :
-            Fin m) = ⟨m - 1 - k.1, by omega⟩ := Fin.ext (by
+              (Nat.add_lt_add_right (by omega : r₀ < r₀ + k.val + 1) m))⟩ :
+            Fin m) = ⟨m - 1 - k.val, by omega⟩ := Fin.ext (by
                 dsimp only
                 omega)
         rw [hfin_eq] at hc
@@ -743,14 +745,14 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
         rw [ite_eq_right (by omega), ite_eq_right (lt_irrefl r₀), ite_eq_left rfl] at h
         exact Finset.mem_singleton.mp h
       let g : ℕ → ℕ := fun r ↦ if hr : r < m then d ⟨r, hr⟩ + 1 else 0
-      have htot : ∑ i : Fin m, (if i.1 = 0 then 0 else d i + 1) =
+      have htot : ∑ i : Fin m, (if i.val = 0 then 0 else d i + 1) =
           (∑ j ∈ Finset.range (r₀ - 1), g (j + 1)) + (D + 1) +
             ∑ j ∈ Finset.range (m - 1 - r₀), g (r₀ + 1 + j) := by
-        have hfg : ∑ i : Fin m, (if i.1 = 0 then 0 else d i + 1) =
-            ∑ i : Fin m, (if i.1 = 0 then 0 else g i.1) := by
+        have hfg : ∑ i : Fin m, (if i.val = 0 then 0 else d i + 1) =
+            ∑ i : Fin m, (if i.val = 0 then 0 else g i.val) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           dsimp only [g]
-          rw [dite_eq_left i.2]
+          rw [dite_eq_left i.isLt]
         rw [hfg, Fin.sum_univ_eq_sum_range (fun r ↦ if r = 0 then 0 else g r) m]
         have hsplit1 : Finset.range m = insert 0 (Finset.Ico 1 m) := by
           ext r
@@ -805,26 +807,27 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
           rw [dite_eq_left (by omega)]
         · have hmod' : (m - 1 - r₀) % 2 ≠ 1 := by omega
           rw [ite_eq_right hmod, ite_eq_right hmod', pow_zero]
-      have hp1_sum : (∑ x : Fin P₁, (2 + d ⟨x.1 + 1, by
-            have := x.2
+      have hp1_sum : (∑ x : Fin P₁, (2 + d ⟨x.val + 1, by
+            have := x.isLt
             omega⟩ +
-          d ⟨r₀ - (x.1 + 1), by
-            have := x.2
+          d ⟨r₀ - (x.val + 1), by
+            have := x.isLt
             omega⟩)) =
           ∑ k ∈ Finset.range ((r₀ - 1) / 2), (g (k + 1) + g (r₀ - 1 - 1 - k + 1)) := by
-        have hfg₁ : (∑ x : Fin P₁, (2 + d ⟨x.1 + 1, by
-              have := x.2
+        have hfg₁ : (∑ x : Fin P₁, (2 + d ⟨x.val + 1, by
+              have := x.isLt
               omega⟩ +
-            d ⟨r₀ - (x.1 + 1), by
-              have := x.2
+            d ⟨r₀ - (x.val + 1), by
+              have := x.isLt
               omega⟩)) =
-            ∑ x : Fin P₁, (g (x.1 + 1) + g (r₀ - 1 - 1 - x.1 + 1)) := by
+            ∑ x : Fin P₁, (g (x.val + 1) + g (r₀ - 1 - 1 - x.val + 1)) := by
           refine Finset.sum_congr rfl fun x _ ↦ ?_
-          have hx := x.2
+          have hx := x.isLt
           dsimp only [P₁] at hx
           dsimp only [g]
           rw [dite_eq_left (by omega), dite_eq_left (by omega)]
-          have heq_idx : (⟨r₀ - 1 - 1 - x.1 + 1, by omega⟩ : Fin m) = ⟨r₀ - (x.1 + 1), by omega⟩ :=
+          have heq_idx : (⟨r₀ - 1 - 1 - x.val + 1, by omega⟩ : Fin m) =
+              ⟨r₀ - (x.val + 1), by omega⟩ :=
             Fin.ext (by
               dsimp only
               omega)
@@ -832,33 +835,33 @@ theorem sum_pi_frob_reflection_le {m r₀ D : ℕ} (hr₀_pos : 1 ≤ r₀) (hr�
           omega
         rw [hfg₁, Fin.sum_univ_eq_sum_range
           (fun k ↦ g (k + 1) + g (r₀ - 1 - 1 - k + 1)) P₁]
-      have hp2_sum : (∑ x : Fin P₂, (2 + d ⟨r₀ + x.1 + 1, by
-            have := x.2
+      have hp2_sum : (∑ x : Fin P₂, (2 + d ⟨r₀ + x.val + 1, by
+            have := x.isLt
             omega⟩ +
-          d ⟨m - 1 - x.1, by
-            have := x.2
+          d ⟨m - 1 - x.val, by
+            have := x.isLt
             omega⟩)) =
           ∑ k ∈ Finset.range ((m - 1 - r₀) / 2),
             (g (r₀ + 1 + k) + g (r₀ + 1 + (m - 1 - r₀ - 1 - k))) := by
-        have hfg₂ : (∑ x : Fin P₂, (2 + d ⟨r₀ + x.1 + 1, by
-              have := x.2
+        have hfg₂ : (∑ x : Fin P₂, (2 + d ⟨r₀ + x.val + 1, by
+              have := x.isLt
               omega⟩ +
-            d ⟨m - 1 - x.1, by
-              have := x.2
+            d ⟨m - 1 - x.val, by
+              have := x.isLt
               omega⟩)) =
-            ∑ x : Fin P₂, (g (r₀ + 1 + x.1) + g (r₀ + 1 + (m - 1 - r₀ - 1 - x.1))) := by
+            ∑ x : Fin P₂, (g (r₀ + 1 + x.val) + g (r₀ + 1 + (m - 1 - r₀ - 1 - x.val))) := by
           refine Finset.sum_congr rfl fun x _ ↦ ?_
-          have hx := x.2
+          have hx := x.isLt
           dsimp only [P₂] at hx
           dsimp only [g]
-          have hs_lt : r₀ + 1 + (m - 1 - r₀ - 1 - x.1) < m := by omega
+          have hs_lt : r₀ + 1 + (m - 1 - r₀ - 1 - x.val) < m := by omega
           rw [dite_eq_left (by omega), dite_eq_left hs_lt]
-          have heq_idx₁ : (⟨r₀ + 1 + x.1, by omega⟩ : Fin m) = ⟨r₀ + x.1 + 1, by omega⟩ :=
+          have heq_idx₁ : (⟨r₀ + 1 + x.val, by omega⟩ : Fin m) = ⟨r₀ + x.val + 1, by omega⟩ :=
             Fin.ext (by
               dsimp only
               omega)
-          have heq_idx : (⟨r₀ + 1 + (m - 1 - r₀ - 1 - x.1), hs_lt⟩ : Fin m) =
-              ⟨m - 1 - x.1, by omega⟩ := Fin.ext (by
+          have heq_idx : (⟨r₀ + 1 + (m - 1 - r₀ - 1 - x.val), hs_lt⟩ : Fin m) =
+              ⟨m - 1 - x.val, by omega⟩ := Fin.ext (by
             dsimp only
             omega)
           rw [heq_idx₁, heq_idx]
@@ -968,14 +971,14 @@ private theorem card_fiber_multiplicity_frob_ge_five_le (g m F : ℕ) (hm : 2 �
     set z : ℝ := 5 / 8
     have hz_pos : 0 < z := by norm_num [z]
     let Ω := (Fintype.piFinset fun i : Fin m ↦
-      if i.1 = 0 then ({0} : Finset ℕ)
-      else if i.1 < r₀ then Finset.range (D + 1)
-      else if i.1 = r₀ then {D}
+      if i.val = 0 then ({0} : Finset ℕ)
+      else if i.val < r₀ then Finset.range (D + 1)
+      else if i.val = r₀ then {D}
       else Finset.range D).filter
       (fun d : Fin m → ℕ ↦
-        (∀ r : Fin m, 1 ≤ r.1 → r.1 < r₀ → D - 1 ≤ d r + d ⟨r₀ - r.1, by omega⟩) ∧
-        (∀ (r : Fin m) (hr : r₀ < r.1), D - 2 ≤ d r +
-          d ⟨m + r₀ - r.1, Nat.sub_lt_left_of_lt_add (r.2.le.trans (Nat.le_add_right m r₀))
+        (∀ r : Fin m, 1 ≤ r.val → r.val < r₀ → D - 1 ≤ d r + d ⟨r₀ - r.val, by omega⟩) ∧
+        (∀ (r : Fin m) (hr : r₀ < r.val), D - 2 ≤ d r +
+          d ⟨m + r₀ - r.val, Nat.sub_lt_left_of_lt_add (r.isLt.le.trans (Nat.le_add_right m r₀))
             ((Nat.add_comm m r₀).trans_lt (Nat.add_lt_add_right hr m))⟩))
     have hpairA : ∑ p ∈ (Finset.range (D + 1) ×ˢ Finset.range (D + 1)).filter
         (fun p : ℕ × ℕ ↦ D - 1 ≤ p.1 + p.2), z ^ (2 + p.1 + p.2) ≤ 1 := by
@@ -1005,9 +1008,9 @@ private theorem card_fiber_multiplicity_frob_ge_five_le (g m F : ℕ) (hm : 2 �
       (sum_range_geom_five_eighths_le (D + 1)) (sum_range_geom_five_eighths_le D)
     dsimp only at hblock
     let φMap : AddSubmonoid ℕ → (Fin m → ℕ) := fun S i ↦
-      if i.1 = 0 then 0 else kunzCoord S i.1
+      if i.val = 0 then 0 else kunzCoord S i.val
     have hcard_le : z ^ g * (Sset.ncard : ℝ) ≤
-        ∑ d ∈ Ω, z ^ (∑ i : Fin m, if i.1 = 0 then 0 else d i + 1) := by
+        ∑ d ∈ Ω, z ^ (∑ i : Fin m, if i.val = 0 then 0 else d i + 1) := by
       rw [Set.ncard_eq_toFinset_card _ hfin, mul_comm, ← nsmul_eq_mul, ← Finset.sum_const]
       refine Finset.sum_le_sum_of_injOn φMap ?_
         (Finset.image_subset_iff.mpr ?_) (fun S hS ↦ ?_)
@@ -1039,24 +1042,24 @@ private theorem card_fiber_multiplicity_frob_ge_five_le (g m F : ℕ) (hm : 2 �
         · dsimp only [φMap]
           split_ifs with hi0 hir₀ hir_eq
           · exact Finset.mem_singleton_self 0
-          · have hle := (hSA i.1 (Finset.mem_Ico.mpr ⟨by omega, hir₀⟩)).1
+          · have hle := (hSA i.val (Finset.mem_Ico.mpr ⟨by omega, hir₀⟩)).1
             exact Finset.mem_range.mpr (by omega)
           · rw [hir_eq, hSD]
             exact Finset.mem_singleton_self D
-          · have hle := (hSB i.1 (Finset.mem_Ico.mpr ⟨by omega, i.2⟩)).1
+          · have hle := (hSB i.val (Finset.mem_Ico.mpr ⟨by omega, i.isLt⟩)).1
             exact Finset.mem_range.mpr (by omega)
         · dsimp only [φMap]
           rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-          exact (hSA r.1 (Finset.mem_Ico.mpr ⟨hr1, hr2⟩)).2
+          exact (hSA r.val (Finset.mem_Ico.mpr ⟨hr1, hr2⟩)).2
         · dsimp only [φMap]
-          have hadd_gt : 0 < m + r₀ - r.1 := by
-            have hr_lt := r.2
+          have hadd_gt : 0 < m + r₀ - r.val := by
+            have hr_lt := r.isLt
             omega
           rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-          exact (hSB r.1 (Finset.mem_Ico.mpr ⟨by omega, r.2⟩)).2
+          exact (hSB r.val (Finset.mem_Ico.mpr ⟨by omega, r.isLt⟩)).2
       · rw [Set.Finite.mem_toFinset] at hS
-        have hg_eq : ∑ i : Fin m, (if i.1 = 0 then 0 else φMap S i + 1) = g := by
-          have hfin_sum : ∑ i : Fin m, (if i.1 = 0 then 0 else φMap S i + 1) =
+        have hg_eq : ∑ i : Fin m, (if i.val = 0 then 0 else φMap S i + 1) = g := by
+          have hfin_sum : ∑ i : Fin m, (if i.val = 0 then 0 else φMap S i + 1) =
               ∑ r ∈ Finset.Ico 1 m, (kunzCoord S r + 1) := by
             rw [Fin.sum_univ_eq_sum_range (fun r ↦ if r = 0 then 0 else
               (if r = 0 then 0 else kunzCoord S r) + 1) m]
@@ -1123,7 +1126,7 @@ theorem ncard_conductor_gt_five_mul_multiplicity_le (g : ℕ) :
       rw [htop, numericalConductor_top] at hgt5
       omega
     have hc_le : S.numericalConductor ≤ 2 * g := by
-      have h := numericalConductor_le_two_mul_numericalGenus hSg.1
+      have h := numericalConductor_le_two_mul_numericalGenus S
       rw [hSg.2] at h
       exact h
     rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_range]

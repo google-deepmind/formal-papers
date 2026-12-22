@@ -7,14 +7,13 @@ public import TauCeti.Analysis.Sobolev.Circle.Algebra
 public import TauCeti.Analysis.Sobolev.Circle.Basic
 public import TauCeti.Analysis.Sobolev.Circle.Derivative
 
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Normed.Lp.DiscreteConvolution
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
@@ -29,7 +28,7 @@ the Volterra integral Gr\"onwall inequality.
 ## Main declarations
 
 - **Pointwise bilinear algebra and real scalars**:
-  `VortexFilament.dotC3`, `VortexFilament.smulC3`, `VortexFilament.IsRealPeriodicScalar`,
+  `VortexFilament.dotC3`, `VortexFilament.IsRealPeriodicScalar`,
   `VortexFilament.realRepScalar`, `VortexFilament.dotPeriodic`, `VortexFilament.smulPeriodic`,
   `VortexFilament.derivative_dotPeriodic`, `VortexFilament.derivative_smulPeriodic`.
 - **Unit-sphere periodic curves and $H^1 \times H^0 \to H^0$ cross product**:
@@ -91,30 +90,6 @@ theorem dotC3_ofRealE3 (u v : R₃) :
 theorem conj_dotC3 (a b : E₃) :
     starRingEnd ℂ (dotC3 a b) = dotC3 (conjVec3 a) (conjVec3 b) := by
   simp [dotC3_apply]
-
-/-- $\mathbb{C}$-bilinear scalar multiplication $(c, v) \mapsto c \cdot v$ on
-$\mathbb{C} \times \mathbb{C}^3$. -/
-noncomputable def smulC3 : ℂ →L[ℂ] E₃ →L[ℂ] E₃ :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ ℂ (fun c v ↦ c • v)
-      (fun _ _ _ ↦ add_smul _ _ _) (fun _ _ _ ↦ mul_smul _ _ _)
-      (fun _ _ _ ↦ smul_add _ _ _) (fun _ _ _ ↦ smul_comm _ _ _))
-    1 fun c v ↦ by
-      change ‖c • v‖ ≤ 1 * ‖c‖ * ‖v‖
-      rw [one_mul, norm_smul]
-
-@[simp] theorem smulC3_apply (c : ℂ) (v : E₃) : smulC3 c v = c • v := by rfl
-
-theorem norm_smulC3_le (c : ℂ) (v : E₃) : ‖smulC3 c v‖ ≤ ‖c‖ * ‖v‖ := by
-  rw [smulC3_apply, norm_smul]
-
-theorem smulC3_ofReal (r : ℝ) (v : R₃) :
-    smulC3 (r : ℂ) (ofRealE3 v) = ofRealE3 (r • v) := by
-  ext i; simp
-
-theorem conjVec3_smulC3 (c : ℂ) (v : E₃) :
-    conjVec3 (smulC3 c v) = smulC3 (starRingEnd ℂ c) (conjVec3 v) := by
-  ext i; simp
 
 /-- Real-valuedness predicate for scalar periodic Sobolev functions
 $a \in H^s(\mathbb{T}_L, \mathbb{C})$: $a_{-n} = \overline{a_n}$ for all $n \in \mathbb{Z}$. -/
@@ -183,49 +158,31 @@ theorem IsRealPeriodicScalar.derivIter (L : ℝ) [Fact (0 < L)] (j : ℕ) {s t :
     Complex.conj_ofReal, Complex.conj_I, map_ofNat, Int.cast_neg, ha n]
   congr 1; ring
 
-private lemma conj_fourier_eq {L : ℝ} (n : ℤ) (θ : AddCircle L) :
-    starRingEnd ℂ (fourier n θ) = fourier (-n) θ := by
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  simp only [fourier_coe_apply, ← Complex.exp_conj, map_div₀, map_mul, map_ofNat,
-    Complex.conj_ofReal, Complex.conj_I, map_intCast, Int.cast_neg]
-  congr 1; ring
-
 /-- For $s > 1/2$, a scalar Sobolev function $a \in H^s(\mathbb{T}_L, \mathbb{C})$ is real-periodic
 iff its continuous representative is real-valued everywhere on $\mathbb{T}_L$. -/
 theorem isRealPeriodicScalar_iff_forall_im_eq_zero (L : ℝ) [Fact (0 < L)] {s : ℝ}
     (hs : 1 / 2 < s) (a : CircleSobolev s ℂ) :
     IsRealPeriodicScalar a ↔ ∀ θ : AddCircle L, (toContinuousMap L hs a θ).im = 0 := by
   refine ⟨fun ha θ ↦ ?_, fun him n ↦ ?_⟩
-  · have hsum : HasSum (fun n : ℤ ↦ fourier n θ • a.coeff n) (toContinuousMap L hs a θ) := by
+  · have hsum : HasSum (fun n : ℤ ↦ AddCircle.fourier n θ • a.coeff n)
+      (toContinuousMap L hs a θ) := by
       simpa only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply',
         ContinuousMap.const_apply] using
         (hasSum_toContinuousMap L hs a).mapL (ContinuousMap.evalCLM ℂ θ)
     have hconj := hsum.mapL Complex.conjCLE.toContinuousLinearMap
     have hneg := (Equiv.neg ℤ).hasSum_iff.mpr hsum
     have hterm (n : ℤ) :
-        starRingEnd ℂ (fourier n θ • a.coeff n) = fourier (-n) θ • a.coeff (-n) := by
-      rw [smul_eq_mul, map_mul, ha n, conj_fourier_eq, smul_eq_mul]
+        starRingEnd ℂ (AddCircle.fourier n θ • a.coeff n) =
+            AddCircle.fourier (-n) θ • a.coeff (-n) := by
+      rw [smul_eq_mul, map_mul, ha n, ← AddCircle.fourier_neg, smul_eq_mul]
     simp only [Function.comp_def, Equiv.neg_apply] at hneg
     simp_rw [ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, hterm] at hconj
     exact Complex.conj_eq_iff_im.mp (hconj.unique hneg)
-  · have hfix (θ : AddCircle L) : starRingEnd ℂ (toContinuousMap L hs a θ) =
-        toContinuousMap L hs a θ := Complex.conj_eq_iff_im.mpr (him θ)
-    have hint : MeasureTheory.Integrable (fun θ : AddCircle L ↦
-        fourier (-n) θ • toContinuousMap L hs a θ) AddCircle.haarAddCircle :=
-      ((map_continuous (fourier (-n))).smul
-        (toContinuousMap L hs a).continuous).integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)
-    rw [← fourierCoeff_toContinuousMap L hs a (-n), ← fourierCoeff_toContinuousMap L hs a n,
-      fourierCoeff, fourierCoeff, neg_neg]
-    have hc : starRingEnd ℂ (∫ θ : AddCircle L, fourier (-n) θ • toContinuousMap L hs a θ
-          ∂AddCircle.haarAddCircle) =
-        ∫ θ : AddCircle L, starRingEnd ℂ (fourier (-n) θ • toContinuousMap L hs a θ)
-          ∂AddCircle.haarAddCircle :=
-      (Complex.conjCLE.toContinuousLinearMap.integral_comp_comm hint).symm
-    rw [hc]
-    refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun θ ↦ ?_)
-    dsimp only
-    rw [smul_eq_mul, smul_eq_mul, map_mul, hfix θ, conj_fourier_eq, neg_neg]
+  · have hfix : (fun θ : AddCircle L ↦ star (toContinuousMap L hs a θ)) =
+        toContinuousMap L hs a := funext fun θ ↦ Complex.conj_eq_iff_im.mpr (him θ)
+    have hstar := TauCeti.fourierCoeff_star (toContinuousMap L hs a) (-n)
+    rw [hfix, neg_neg, fourierCoeff_toContinuousMap, fourierCoeff_toContinuousMap] at hstar
+    exact hstar
 
 /-- Real continuous representative $\theta \mapsto \mathrm{Re}(a(\theta)) \in \mathbb{R}$ for scalar
 Sobolev functions. -/
@@ -323,22 +280,22 @@ theorem derivative_dotPeriodic (L : ℝ) [Fact (0 < L)] {s t : ℝ} (hs : 1 / 2 
 H^s(\mathbb{T}_L, \mathbb{C}^3) \to H^s(\mathbb{T}_L, \mathbb{C}^3)$ for $s > 1/2$. -/
 noncomputable def smulPeriodic {s : ℝ} (hs : 1 / 2 < s) :
     CircleSobolev s ℂ →L[ℂ] CircleSobolev s E₃ →L[ℂ] CircleSobolev s E₃ :=
-  CircleSobolev.convolution hs smulC3
+  CircleSobolev.convolution hs (ContinuousLinearMap.lsmul ℂ ℂ)
 
 theorem smulPeriodic_def {s : ℝ} (hs : 1 / 2 < s) :
-    smulPeriodic hs = CircleSobolev.convolution hs smulC3 := by rfl
+    smulPeriodic hs = CircleSobolev.convolution hs (ContinuousLinearMap.lsmul ℂ ℂ) := by rfl
 
 @[simp] theorem toContinuousMap_smulPeriodic (L : ℝ) [Fact (0 < L)] {s : ℝ} (hs : 1 / 2 < s)
     (a : CircleSobolev s ℂ) (u : CircleSobolev s E₃) (θ : AddCircle L) :
     toContinuousMap L hs (smulPeriodic hs a u) θ =
       toContinuousMap L hs a θ • toContinuousMap L hs u θ :=
-  toContinuousMap_convolution_apply L hs smulC3 a u θ
+  toContinuousMap_convolution_apply L hs (ContinuousLinearMap.lsmul ℂ ℂ) a u θ
 
 theorem smulPeriodic_inclusion {s t : ℝ} (ht : 1 / 2 < t) (h : t ≤ s)
     (a : CircleSobolev s ℂ) (u : CircleSobolev s E₃) :
     smulPeriodic ht (CircleSobolev.inclusion h a) (CircleSobolev.inclusion h u) =
       CircleSobolev.inclusion h (smulPeriodic (ht.trans_le h) a u) :=
-  convolution_inclusion ht h smulC3 a u
+  convolution_inclusion ht h (ContinuousLinearMap.lsmul ℂ ℂ) a u
 
 theorem smulPeriodic_single_zero_one {s : ℝ} (hs : 1 / 2 < s) (u : CircleSobolev s E₃) :
     smulPeriodic hs (CircleSobolev.single 0 (1 : ℂ)) u = u := by
@@ -354,22 +311,7 @@ theorem smulPeriodic_isRealPeriodic {s : ℝ} (hs : 1 / 2 < s) {a : CircleSobole
   intro θ i
   rw [toContinuousMap_smulPeriodic, toContinuousMap_eq_ofReal_realRepScalar 1 hs ha,
     toContinuousMap_eq_ofRealE3_realRep 1 hs hu]
-  change (smulC3 (realRepScalar 1 hs a θ : ℂ) (ofRealE3 (realRep 1 hs u θ)) i).im = 0
-  rw [smulC3_ofReal, ofRealE3_apply, Complex.ofReal_im]
-
-private lemma isBoundedBilinearMap_smulC3_real :
-    IsBoundedBilinearMap ℝ (fun p : ℂ × E₃ ↦ smulC3 p.1 p.2) where
-  add_left x₁ x₂ y := by
-    change smulC3 (x₁ + x₂) y = smulC3 x₁ y + smulC3 x₂ y
-    rw [map_add, add_apply]
-  smul_left r x y := by
-    change smulC3 ((r : ℂ) • x) y = (r : ℂ) • smulC3 x y
-    rw [map_smul, smul_apply]
-  add_right x y₁ y₂ := map_add (smulC3 x) y₁ y₂
-  smul_right r x y := by
-    change smulC3 x ((r : ℂ) • y) = (r : ℂ) • smulC3 x y
-    rw [map_smul]
-  bound := ⟨1, zero_lt_one, fun x y ↦ by simpa using norm_smulC3_le x y⟩
+  simp
 
 /-- Leibniz rule for `smulPeriodic`: $(a \cdot u)' = a' \cdot u + a \cdot u'$. -/
 theorem derivative_smulPeriodic (L : ℝ) [Fact (0 < L)] {s t : ℝ} (hs : 1 / 2 < s) (h : s + 1 ≤ t)
@@ -382,18 +324,13 @@ theorem derivative_smulPeriodic (L : ℝ) [Fact (0 < L)] {s t : ℝ} (hs : 1 / 2
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
   have ht : 1 / 2 < t := hs.trans_le (by linarith)
   have hder := hasDerivAt_toContinuousMap L hs h (smulPeriodic ht a u) x
-  have hprod := (isBoundedBilinearMap_smulC3_real.hasFDerivAt
-    (toContinuousMap L ht a (x : AddCircle L),
-      toContinuousMap L ht u (x : AddCircle L))).comp_hasDerivAt x
-    (HasDerivAt.prodMk (hasDerivAt_toContinuousMap L hs h a x)
-      (hasDerivAt_toContinuousMap L hs h u x))
+  have hprod := (hasDerivAt_toContinuousMap L hs h a x).smul (hasDerivAt_toContinuousMap L hs h u x)
   have heq : (fun y : ℝ ↦ toContinuousMap L ht (smulPeriodic ht a u) (y : AddCircle L)) =
-      fun y : ℝ ↦ smulC3 (toContinuousMap L ht a (y : AddCircle L))
-        (toContinuousMap L ht u (y : AddCircle L)) :=
+      (fun y : ℝ ↦ toContinuousMap L ht a (y : AddCircle L)) •
+        fun y : ℝ ↦ toContinuousMap L ht u (y : AddCircle L) :=
     funext fun y ↦ toContinuousMap_smulPeriodic L ht a u (y : AddCircle L)
   rw [heq] at hder
   have huniq := hder.unique hprod
-  simp only [IsBoundedBilinearMap.deriv_apply] at huniq
   rw [add_comm] at huniq
   simpa [toContinuousMap_inclusion] using huniq
 
@@ -449,8 +386,8 @@ theorem isUnitSpherePeriodicCurve_iff_dotPeriodic_eq_one (L : ℝ) [Fact (0 < L)
       (congrArg (toContinuousMap L hs) hdot)
     rw [toContinuousMap_dotPeriodic, toContinuousMap_eq_ofRealE3_realRep L hs hu,
       dotC3_ofRealE3, real_inner_self_eq_norm_sq, toContinuousMap_single] at hev
-    change ((‖realRep L hs u θ‖ ^ 2 : ℝ) : ℂ) = fourier (T := L) 0 θ * (1 : ℂ) at hev
-    rw [fourier_zero, mul_one] at hev
+    change ((‖realRep L hs u θ‖ ^ 2 : ℝ) : ℂ) = AddCircle.fourier (T := L) 0 θ * (1 : ℂ) at hev
+    rw [AddCircle.fourier_zero, mul_one] at hev
     have hsq : ‖realRep L hs u θ‖ ^ 2 = 1 := Complex.ofReal_injective hev
     rw [toContinuousMap_eq_ofRealE3_realRep L hs hu, norm_ofRealE3,
       ← Real.sqrt_sq (norm_nonneg _), hsq, Real.sqrt_one]
@@ -505,7 +442,7 @@ private lemma memℓp_crossC3_h1_h0 (a : CircleSobolev 1 E₃) (b : CircleSobole
     simp_rw [hc_eq]
     calc ∑' n : ℤ, ‖c n‖ₑ ^ 2
         ≤ ∑' n : ℤ, (α ⋆ᵣ₊ β) n ^ 2 :=
-          _root_.tsum_le_tsum fun n ↦ pow_le_pow_left' (hpt n) 2
+          _root_.tsum_le_tsum fun n ↦ pow_le_pow_left (hpt n) 2
       _ ≤ (∑' k : ℤ, α k) ^ 2 * ∑' m : ℤ, β m ^ 2 :=
           DiscreteConvolution.tsum_addRingConvolution_sq_le' α β
       _ ≤ ENNReal.ofReal (crossH1H0Const * ‖a‖) ^ 2 * ENNReal.ofReal (‖b‖ ^ 2) := by
@@ -729,10 +666,10 @@ theorem norm_toContinuousMap_sq_le_of_coeff_zero (L : ℝ) [hL : Fact (0 < L)]
       QuotientAddGroup.continuous_mk
   have hf_int_zero : ∫ s in (0 : ℝ)..L, f s = 0 := by
     have hf0 := fourierCoeff_toContinuousMap L (by norm_num : (1 / 2 : ℝ) < 2) u 0
-    rw [hmean, fourierCoeff_eq_intervalIntegral _ 0 0, zero_add] at hf0
+    rw [hmean, AddCircle.fourierCoeff_eq_intervalIntegral _ 0 0, zero_add] at hf0
     have hintC : ∫ s in (0 : ℝ)..L, toContinuousMap L (by norm_num : (1 / 2 : ℝ) < 2) u
         (s : AddCircle L) = 0 := by
-      simp only [neg_zero, fourier_zero, one_smul] at hf0
+      simp only [neg_zero, AddCircle.fourier_zero, one_smul] at hf0
       exact (smul_eq_zero.mp hf0).resolve_left (one_div_ne_zero hL0.ne')
     have hre := congrArg reE3 hintC
     have hcomm := reE3.intervalIntegral_comp_comm
@@ -1110,55 +1047,8 @@ theorem volterra_le_exp {T M A : ℝ} (hM : 0 ≤ M) {u : ℝ → ℝ}
     (hineq : ∀ t ∈ Set.Icc 0 T, u t ≤ A + M * ∫ τ in (0 : ℝ)..t, u τ)
     {t : ℝ} (ht : t ∈ Set.Icc 0 T) :
     u t ≤ A * Real.exp (M * t) := by
-  have hT0 : 0 ≤ T := ht.1.trans ht.2
-  let V : ℝ → ℝ := fun s ↦ A + M * ∫ τ in (0 : ℝ)..s, u τ
-  let g : ℝ → ℝ := fun s ↦ Real.exp (-M * s) * V s
-  have hV_deriv : ∀ s ∈ Set.Ioo (0 : ℝ) T, HasDerivAt V (M * u s) s := by
-    intro s hs
-    have hint : IntervalIntegrable u MeasureTheory.volume 0 s :=
-      (hu.mono (Set.uIcc_subset_Icc ⟨le_rfl, hT0⟩ (Set.Ioo_subset_Icc_self hs)))
-        |>.intervalIntegrable
-    have hcont_at : ContinuousAt u s := hu.continuousAt (Icc_mem_nhds hs.1 hs.2)
-    have hmeas := (hu.mono Set.Ioo_subset_Icc_self).stronglyMeasurableAtFilter
-      (μ := MeasureTheory.volume) isOpen_Ioo s hs
-    have hftc := intervalIntegral.integral_hasDerivAt_right hint hmeas hcont_at
-    simpa [V] using (hftc.const_mul M).const_add A
-  have hV_cont : ContinuousOn V (Set.Icc 0 T) := by
-    have hint_on : MeasureTheory.IntegrableOn u (Set.uIcc 0 T) MeasureTheory.volume := by
-      rw [Set.uIcc_of_le hT0]
-      exact hu.integrableOn_Icc
-    have hI : ContinuousOn (fun s ↦ ∫ τ in (0 : ℝ)..s, u τ) (Set.Icc 0 T) := by
-      have hprim := intervalIntegral.continuousOn_primitive_interval (a := (0 : ℝ)) (b := T) hint_on
-      rwa [Set.uIcc_of_le hT0] at hprim
-    exact continuousOn_const.add (continuousOn_const.mul hI)
-  have hg_cont : ContinuousOn g (Set.Icc 0 T) :=
-    (by fun_prop : Continuous fun s : ℝ ↦ Real.exp (-M * s)).continuousOn.mul hV_cont
-  have hg_deriv : ∀ s ∈ interior (Set.Icc (0 : ℝ) T),
-      HasDerivWithinAt g (Real.exp (-M * s) * (M * (u s - V s)))
-        (interior (Set.Icc (0 : ℝ) T)) s := by
-    intro s hs
-    rw [interior_Icc] at hs
-    have hexp : HasDerivAt (fun τ : ℝ ↦ Real.exp (-M * τ)) (-M * Real.exp (-M * s)) s := by
-      simpa [mul_comm] using (((hasDerivAt_id s).const_mul (-M)).exp)
-    refine (hexp.mul (hV_deriv s hs)).hasDerivWithinAt.congr_deriv ?_
-    ring
-  have hg_nonpos : ∀ s ∈ interior (Set.Icc (0 : ℝ) T),
-      Real.exp (-M * s) * (M * (u s - V s)) ≤ 0 := by
-    intro s hs
-    rw [interior_Icc] at hs
-    exact mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le
-      (mul_nonpos_of_nonneg_of_nonpos hM (sub_nonpos.mpr (hineq s (Set.Ioo_subset_Icc_self hs))))
-  have hanti : AntitoneOn g (Set.Icc (0 : ℝ) T) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T) hg_cont hg_deriv hg_nonpos
-  have hg_le : g t ≤ g 0 := hanti ⟨le_rfl, hT0⟩ ht ht.1
-  have hg0 : g 0 = A := by simp [g, V]
-  rw [hg0] at hg_le
-  have hVt : V t ≤ A * Real.exp (M * t) := by
-    have hmul := mul_le_mul_of_nonneg_left hg_le (Real.exp_pos (M * t)).le
-    have hcan : Real.exp (M * t) * (Real.exp (-M * t) * V t) = V t := by
-      rw [← mul_assoc, ← Real.exp_add, show M * t + -M * t = 0 by ring, Real.exp_zero, one_mul]
-    linarith
-  exact (hineq t ht).trans hVt
+  simpa only [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral hu.integrableOn_Icc hM
+    ((MeasureTheory.ae_restrict_mem measurableSet_Icc).mono hineq) ht (hineq t ht)
 
 end InterpolationAndGronwall
 

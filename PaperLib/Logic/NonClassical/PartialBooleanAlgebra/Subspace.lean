@@ -127,21 +127,21 @@ private lemma top_mem_of_mem_submoduleComponents {B : Set (Submodule 𝕜 E)}
 
 @[instance_reducible] private def submoduleComponentBoolAlg (B : Set (Submodule 𝕜 E))
     (hB : B ∈ submoduleComponents 𝕜 E) : BooleanAlgebra B where
-  le U V := U.1 ≤ V.1; le_refl _ := le_rfl; le_trans _ _ _ := le_trans
+  le U V := U.val ≤ V.val; le_refl _ := le_rfl; le_trans _ _ _ := le_trans
   le_antisymm _ _ h₁ h₂ := Subtype.ext (le_antisymm h₁ h₂)
-  sup U V := ⟨U.1 ⊔ V.1, hB.2.2.1 U.1 U.2 V.1 V.2⟩
+  sup U V := ⟨U.val ⊔ V.val, hB.2.2.1 U.val U.property V.val V.property⟩
   le_sup_left _ _ := le_sup_left; le_sup_right _ _ := le_sup_right; sup_le _ _ _ := sup_le
-  inf U V := ⟨U.1 ⊓ V.1, inf_mem_of_mem_submoduleComponents hB U.2 V.2⟩
+  inf U V := ⟨U.val ⊓ V.val, inf_mem_of_mem_submoduleComponents hB U.property V.property⟩
   inf_le_left _ _ := inf_le_left; inf_le_right _ _ := inf_le_right; le_inf _ _ _ := le_inf
   le_sup_inf U V W := by
     let _ := submoduleOML 𝕜 E
     exact (Ortholattice.sup_inf_eq_of_commutes
-      ((commutesProj_iff_commutes U.1 V.1).mp (hB.2.2.2 U.1 U.2 V.1 V.2))
-      ((commutesProj_iff_commutes U.1 W.1).mp (hB.2.2.2 U.1 U.2 W.1 W.2))).ge
-  compl U := ⟨U.1ᗮ, hB.2.1 U.1 U.2⟩
+      ((commutesProj_iff_commutes U.val V.val).mp (hB.2.2.2 U.val U.property V.val V.property))
+      ((commutesProj_iff_commutes U.val W.val).mp (hB.2.2.2 U.val U.property W.val W.property))).ge
+  compl U := ⟨U.valᗮ, hB.2.1 U.val U.property⟩
   top := ⟨⊤, top_mem_of_mem_submoduleComponents hB⟩; bot := ⟨⊥, hB.1⟩
-  inf_compl_le_bot U := (Submodule.inf_orthogonal_eq_bot U.1).le
-  top_le_sup_compl U := (Submodule.sup_orthogonal_of_hasOrthogonalProjection (K := U.1)).ge
+  inf_compl_le_bot U := (Submodule.inf_orthogonal_eq_bot U.val).le
+  top_le_sup_compl U := (Submodule.sup_orthogonal_of_hasOrthogonalProjection (K := U.val)).ge
   le_top _ := le_top; bot_le _ := bot_le
 
 private lemma bicommutant_mem_submoduleComponents (s : Set (Submodule 𝕜 E))
@@ -366,9 +366,9 @@ private lemma comp_subset_orthonormalBasis {β : Type*} (instB : BooleanAlgebra 
   let ι := {a : β // IsAtom a}
   let _ : Finite ι := @BooleanAlgebra.instFiniteSubtypeIsAtom β instB hf_strict.wellFoundedLT
   let _ : Fintype ι := Fintype.ofFinite ι
-  let V : ι → Submodule 𝕜 E := fun a ↦ f a.1
+  let V : ι → Submodule 𝕜 E := fun a ↦ f a.val
   have hV_pair : Pairwise (Function.onFun (· ⟂ ·) V) := fun a b hab ↦ by
-    rw [Function.onFun, Submodule.isOrtho_iff_le, ← hcompl b.1]
+    rw [Function.onFun, Submodule.isOrtho_iff_le, ← hcompl b.val]
     exact (hle _ _).mp (le_compl_iff_disjoint_right.mpr
       (BooleanAlgebra.pairwise_disjoint_atom hab))
   have hV' : OrthogonalFamily 𝕜 (fun a ↦ V a) (fun a ↦ (V a).subtypeₗᵢ) :=
@@ -415,7 +415,7 @@ theorem ofFiniteDimSubmodule_component_subset_orthonormalBasis
   obtain ⟨b, hb⟩ := comp_subset_orthonormalBasis (boolAlg B hB) Subtype.val
     (fun x y ↦ (coe_le_coe hB).trans (ofFiniteDimSubmodule_le_iff _ _))
     ((coe_bot hB).trans ofFiniteDimSubmodule_bot) ((coe_top hB).trans ofFiniteDimSubmodule_top)
-    (fun x ↦ (coe_compl hB x).trans (ofFiniteDimSubmodule_compl x.1)) (fun _ _ ↦ rfl)
+    (fun x ↦ (coe_compl hB x).trans (ofFiniteDimSubmodule_compl x.val)) (fun _ _ ↦ rfl)
   exact ⟨b, fun U hU ↦ hb ⟨U, hU⟩⟩
 
 end FiniteDimSubmoduleAPI

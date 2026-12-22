@@ -39,6 +39,12 @@ together with non-vacuity and sharpness witnesses under standard Lean axioms.
 * `ODE.exists_forced_twoZone_limit_cycle_witness` and
   `ODE.not_exists_closedOrbit_constDrift_witness`: constructive non-vacuity and non-existence
   witnesses.
+
+## References
+
+* Haihua Liang, Jianfeng Huang, *Bifurcation of limit cycles in a class of piecewise smooth
+  generalized Abel equations with two asymmetric zones*, arXiv:2603.25149 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,10 +97,10 @@ private lemma contDiff_unitInterval_weighted_integral (K : ℝ → ℝ × ℝ �
     {w : ℝ → ℝ} (hw : ContinuousOn w (Icc 0 1)) :
     ContDiff ℝ (1 : ℕ) (fun p : ℝ × ℝ ↦ ∫ s in (0 : ℝ)..1, w s * K s p) := by
   have hwt : Integrable (fun s : I ↦ w (s : ℝ)) volume :=
-    (hw.comp_continuous continuous_subtype_val fun s ↦ s.2).integrable_of_hasCompactSupport
+    (hw.comp_continuous continuous_subtypeVal fun s ↦ s.property).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hsm := TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := (volume : Measure I))
-    (n := (1 : ℕ∞)) hwt continuous_subtype_val isOpen_univ
+    (n := (1 : ℕ∞)) hwt continuous_subtypeVal isOpen_univ
     (by exact_mod_cast hK.contDiffOn : ContDiffOn ℝ (1 : ℕ∞) _ univ)
     (U := univ) (fun _ _ _ ↦ mem_univ _)
   rw [← contDiffOn_univ]

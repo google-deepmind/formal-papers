@@ -54,6 +54,12 @@ building on `PaperLib.Combinatorics.SimpleGraph.GeneralizedPetersen.Automorphism
   `SimpleGraph.gpAutDihedralEquiv_def`, `SimpleGraph.gpAutDihedralEquiv_apply`,
   `SimpleGraph.gpAutDihedralEquiv_apply_r`, `SimpleGraph.gpAutDihedralEquiv_apply_sr`,
   `SimpleGraph.card_gpAut_of_sq_ne`, `SimpleGraph.gp_aut_closure_eq_top_of_sq_eq`.
+
+## References
+
+* Yousef Bagheri, Alireza Moghadamfar, Farzaneh Ramezani, *Concerning Some Properties of Signed
+  Graphs Associated With Specific Graphs*, arXiv:1909.06819 (2019) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -384,13 +390,13 @@ noncomputable def gpDihedralSubgroupMulEquiv {n : ℕ} (hn : 3 ≤ n) (k : ℕ) 
       _ = 1 := by rw [gpReflect_sq, inv_mul_cancel, mul_one])
   have hs1 : s ≠ 1 := by
     intro h
-    have h1 := congrArg (fun x : G ↦ x.1 (.inl 1)) h
+    have h1 := congrArg (fun x : G ↦ x.val (.inl 1)) h
     simp only [s, OneMemClass.coe_one, RelIso.one_apply, gpReflect_apply_inl,
       Sum.inl.injEq] at h1
     exact zmod_add_one_ne_sub_one hn 0 (by simpa [sub_eq_add_neg] using h1.symm)
   have ht1 : t ≠ 1 := by
     intro h
-    have h1 := congrArg (fun x : G ↦ x.1 (.inl 0)) h
+    have h1 := congrArg (fun x : G ↦ x.val (.inl 0)) h
     simp only [t, OneMemClass.coe_one, RelIso.one_apply, RelIso.mul_apply, gpRot_apply_inl,
       zero_add, gpReflect_apply_inl, Sum.inl.injEq] at h1
     exact zmod_sub_one_ne_self hn 0 (by simpa [sub_eq_add_neg] using h1)

@@ -39,6 +39,12 @@ energy conservation (`Analysis.modwt_step_energy_conservation`,
 * `Analysis.modwtApprox_circShiftNegPerm`, `Analysis.modwtDetail_circShiftNegPerm`,
   `Analysis.sum_sq_modwtDetail_circShiftNegPerm`: circular shift equivariance of MODWT coefficients
   and shift invariance of detail energy at every scale.
+
+## References
+
+* Dennis N. Páez-Chala, Alfred Peris, *Frequency Structure of AMM Liquidity Pools: A
+  Multiresolution Analysis of Regime Transitions*, arXiv:2610.29485 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

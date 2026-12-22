@@ -34,6 +34,11 @@ conjecture, and nonexistence of a balanced breakfree corral of height `3`.
   `PaperLib.Combinatorics.hasBreakfreeCorral_three_five`,
   `PaperLib.Combinatorics.not_hasBalancedBreakfreeCorral_three`: small balanced witnesses,
   height-`3` unbalanced breakfree corral, and height-`3` balanced corral impossibility.
+
+## References
+
+* Jakub Binięda, Michał Dębski, Grzegorz Gutowski, Mateusz Milewski, *How to Construct High
+  Barrycades*, arXiv:2609.24373 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,24 +79,25 @@ theorem barrycadeSection_disjoint {h j₁ j₂ : ℕ} (hh : 0 < h) (hne : j₁ �
 @[expose]
 def IsBalancedPerm (h : ℕ) {n : ℕ} (ρ : Equiv.Perm (Fin n)) : Prop :=
   ∀ j : Fin (n - 1),
-    ∃! k : Fin (n - 1), TauCeti.prefixSum (k.1 + 1) (fun t ↦ (ρ t).1 + 1) ∈ barrycadeSection h j.1
+    ∃! k : Fin (n - 1), TauCeti.prefixSum (k.val + 1) (fun t ↦ (ρ t).val +
+        1) ∈ barrycadeSection h j.val
 
 lemma isBalancedPerm_def (h : ℕ) {n : ℕ} (ρ : Equiv.Perm (Fin n)) :
     IsBalancedPerm h ρ =
       (∀ j : Fin (n - 1),
         ∃! k : Fin (n - 1),
-          TauCeti.prefixSum (k.1 + 1) (fun t ↦ (ρ t).1 + 1) ∈ barrycadeSection h j.1) := rfl
+          TauCeti.prefixSum (k.val + 1) (fun t ↦ (ρ t).val + 1) ∈ barrycadeSection h j.val) := rfl
 
 lemma isBalancedPerm_iff {h n : ℕ} {ρ : Equiv.Perm (Fin n)} :
     IsBalancedPerm h ρ ↔
       ∀ j : Fin (n - 1),
         ∃! k : Fin (n - 1),
-          TauCeti.prefixSum (k.1 + 1) (fun t ↦ (ρ t).1 + 1) ∈ barrycadeSection h j.1 :=
+          TauCeti.prefixSum (k.val + 1) (fun t ↦ (ρ t).val + 1) ∈ barrycadeSection h j.val :=
   Iff.rfl
 
 private lemma strictMono_fin_eq_id {m : ℕ} {f : Fin m → Fin m} (hf : StrictMono f) (i : Fin m) :
     f i = i := by
-  have hge : ∀ k : ℕ, (hk : k < m) → k ≤ (f ⟨k, hk⟩).1 := by
+  have hge : ∀ k : ℕ, (hk : k < m) → k ≤ (f ⟨k, hk⟩).val := by
     intro k
     induction k with
     | zero => intro _; exact Nat.zero_le _
@@ -100,7 +106,7 @@ private lemma strictMono_fin_eq_id {m : ℕ} {f : Fin m → Fin m} (hf : StrictM
       have hlt : f ⟨k, by omega⟩ < f ⟨k + 1, hk⟩ := hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k))
       have hih := ih (by omega)
       omega
-  have hle : ∀ d k : ℕ, (hk : k < m) → m - 1 - k = d → (f ⟨k, hk⟩).1 ≤ k := by
+  have hle : ∀ d k : ℕ, (hk : k < m) → m - 1 - k = d → (f ⟨k, hk⟩).val ≤ k := by
     intro d
     induction d with
     | zero =>
@@ -112,15 +118,15 @@ private lemma strictMono_fin_eq_id {m : ℕ} {f : Fin m → Fin m} (hf : StrictM
       have hlt : f ⟨k, hk⟩ < f ⟨k + 1, by omega⟩ := hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k))
       have hih := ih (k + 1) (by omega) (by omega)
       omega
-  exact Fin.ext (le_antisymm (hle (m - 1 - i.1) i.1 i.isLt rfl) (hge i.1 i.isLt))
+  exact Fin.ext (le_antisymm (hle (m - 1 - i.val) i.val i.isLt rfl) (hge i.val i.isLt))
 
 /-- For `1 ≤ h`, a permutation `ρ` is `h`-balanced if and only if its `(j + 1)`-st proper
 partial sum belongs to `barrycadeSection h j` for every `j : Fin (n - 1)`. -/
 theorem isBalancedPerm_iff_forall_mem {h n : ℕ} (hh : 1 ≤ h) {ρ : Equiv.Perm (Fin n)} :
     IsBalancedPerm h ρ ↔
       ∀ j : Fin (n - 1),
-        TauCeti.prefixSum (j.1 + 1) (fun t ↦ (ρ t).1 + 1) ∈ barrycadeSection h j.1 := by
-  let S : Fin (n - 1) → ℕ := fun k ↦ TauCeti.prefixSum (k.1 + 1) (fun t ↦ (ρ t).1 + 1)
+        TauCeti.prefixSum (j.val + 1) (fun t ↦ (ρ t).val + 1) ∈ barrycadeSection h j.val := by
+  let S : Fin (n - 1) → ℕ := fun k ↦ TauCeti.prefixSum (k.val + 1) (fun t ↦ (ρ t).val + 1)
   have hS : StrictMono S := by
     intro k₁ k₂ hlt
     have h := barrycadePartialSum_strictMono (fun _ : Fin 1 ↦ ρ) 0 hlt
@@ -132,7 +138,7 @@ theorem isBalancedPerm_iff_forall_mem {h n : ℕ} (hh : 1 ≤ h) {ρ : Equiv.Per
       intro j₁ j₂ hlt
       have hx₁ := (mem_barrycadeSection_iff).mp (hϕ j₁)
       have hx₂ := (mem_barrycadeSection_iff).mp (hϕ j₂)
-      have hmul : (j₁.1 + 1) * h ≤ j₂.1 * h := Nat.mul_le_mul_right h hlt
+      have hmul : (j₁.val + 1) * h ≤ j₂.val * h := Nat.mul_le_mul_right h hlt
       exact hS.lt_iff_lt.mp (by dsimp only [S]; omega)
     intro j
     have hid : ϕ j = j := strictMono_fin_eq_id hϕ_mono j
@@ -160,7 +166,7 @@ lemma isBalancedBarrycade_iff {h n : ℕ} {ρ : Fin h → Equiv.Perm (Fin n)} :
 theorem isBalancedBarrycade_iff_forall_mem {h n : ℕ} (hh : 1 ≤ h)
     {ρ : Fin h → Equiv.Perm (Fin n)} :
     IsBalancedBarrycade ρ ↔
-      ∀ (i : Fin h) (j : Fin (n - 1)), barrycadePartialSum ρ i j ∈ barrycadeSection h j.1 := by
+      ∀ (i : Fin h) (j : Fin (n - 1)), barrycadePartialSum ρ i j ∈ barrycadeSection h j.val := by
   simp only [isBalancedBarrycade_iff, isBalancedPerm_iff_forall_mem hh, barrycadePartialSum_def]
 
 /-- Reindexing rows of a balanced barrycade along an equivalence preserves balancedness. -/
@@ -229,14 +235,14 @@ theorem barrycadeWidth_two_mul_sub_one {h : ℕ} (hh : 1 ≤ h) :
 @[expose]
 def corralBlock (h n : ℕ) (c : ZMod (barrycadeWidth n)) (k : Fin n) :
     Set (ZMod (barrycadeWidth n)) :=
-  {x | (x - c).val / h = k.1}
+  {x | (x - c).val / h = k.val}
 
 lemma corralBlock_def (h n : ℕ) (c : ZMod (barrycadeWidth n)) (k : Fin n) :
-    corralBlock h n c k = {x | (x - c).val / h = k.1} := rfl
+    corralBlock h n c k = {x | (x - c).val / h = k.val} := rfl
 
 @[simp, grind =]
 lemma mem_corralBlock_iff {h n : ℕ} {c x : ZMod (barrycadeWidth n)} {k : Fin n} :
-    x ∈ corralBlock h n c k ↔ (x - c).val / h = k.1 :=
+    x ∈ corralBlock h n c k ↔ (x - c).val / h = k.val :=
   Iff.rfl
 
 /-- Translating both the element and anchor by a constant preserves corral block membership. -/
@@ -399,7 +405,7 @@ private lemma prefixSum_five {n : ℕ} (hn : 4 < n) (f : Fin n → ℕ) :
 
 /-- Optimal balanced breakfree barrycade witness at `h = 2`, `n = 2`. -/
 theorem hasBalancedBreakfreeBarrycade_two : HasBalancedBreakfreeBarrycade 2 2 := by
-  let ρ : Fin 2 → Equiv.Perm (Fin 2) := fun i ↦ if i.1 = 0 then Equiv.refl _ else Equiv.swap 0 1
+  let ρ : Fin 2 → Equiv.Perm (Fin 2) := fun i ↦ if i.val = 0 then Equiv.refl _ else Equiv.swap 0 1
   refine ⟨ρ, ?_, ?_⟩
   · intro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
     fin_cases i₁ <;> fin_cases i₂ <;> fin_cases j₁ <;> fin_cases j₂
@@ -425,30 +431,30 @@ theorem hasBalancedBreakfreeBarrycade_two : HasBalancedBreakfreeBarrycade 2 2 :=
 `(2, 4, 3, 1)`, and `(3, 1, 4, 2)`. -/
 theorem hasBalancedBreakfreeBarrycade_three : HasBalancedBreakfreeBarrycade 3 4 := by
   let p0 : Equiv.Perm (Fin 4) :=
-    mkPerm (fun x ↦ match x.1 with | 0 => 0 | 1 => 3 | 2 => 1 | _ => 2)
-      (fun x ↦ match x.1 with | 0 => 0 | 1 => 2 | 2 => 3 | _ => 1)
+    mkPerm (fun x ↦ match x.val with | 0 => 0 | 1 => 3 | 2 => 1 | _ => 2)
+      (fun x ↦ match x.val with | 0 => 0 | 1 => 2 | 2 => 3 | _ => 1)
       (by intro x; fin_cases x <;> rfl) (by intro x; fin_cases x <;> rfl)
   let p1 : Equiv.Perm (Fin 4) :=
-    mkPerm (fun x ↦ match x.1 with | 0 => 1 | 1 => 3 | 2 => 2 | _ => 0)
-      (fun x ↦ match x.1 with | 0 => 3 | 1 => 0 | 2 => 2 | _ => 1)
+    mkPerm (fun x ↦ match x.val with | 0 => 1 | 1 => 3 | 2 => 2 | _ => 0)
+      (fun x ↦ match x.val with | 0 => 3 | 1 => 0 | 2 => 2 | _ => 1)
       (by intro x; fin_cases x <;> rfl) (by intro x; fin_cases x <;> rfl)
   let p2 : Equiv.Perm (Fin 4) :=
-    mkPerm (fun x ↦ match x.1 with | 0 => 2 | 1 => 0 | 2 => 3 | _ => 1)
-      (fun x ↦ match x.1 with | 0 => 1 | 1 => 3 | 2 => 0 | _ => 2)
+    mkPerm (fun x ↦ match x.val with | 0 => 2 | 1 => 0 | 2 => 3 | _ => 1)
+      (fun x ↦ match x.val with | 0 => 1 | 1 => 3 | 2 => 0 | _ => 2)
       (by intro x; fin_cases x <;> rfl) (by intro x; fin_cases x <;> rfl)
-  let ρ : Fin 3 → Equiv.Perm (Fin 4) := fun i ↦ match i.1 with | 0 => p0 | 1 => p1 | _ => p2
+  let ρ : Fin 3 → Equiv.Perm (Fin 4) := fun i ↦ match i.val with | 0 => p0 | 1 => p1 | _ => p2
   let valTab : Fin 3 × Fin 3 → Fin 9 := fun p ↦
-    match p.1.1, p.2.1 with
+    match p.1.val, p.2.val with
     | 0, 0 => 0 | 0, 1 => 4 | 0, 2 => 6
     | 1, 0 => 1 | 1, 1 => 5 | 1, 2 => 8
     | 2, 0 => 2 | 2, 1 => 3 | _, _ => 7
   let invTab : Fin 9 → Fin 3 × Fin 3 := fun z ↦
-    match z.1 with
+    match z.val with
     | 0 => (0, 0) | 1 => (1, 0) | 2 => (2, 0)
     | 3 => (2, 1) | 4 => (0, 1) | 5 => (1, 1)
     | 6 => (0, 2) | 7 => (2, 2) | _ => (1, 2)
   have hval : ∀ i : Fin 3, ∀ j : Fin 3,
-      barrycadePartialSum ρ i j = (valTab (i, j)).1 + 1 := by
+      barrycadePartialSum ρ i j = (valTab (i, j)).val + 1 := by
     intro i j
     fin_cases i <;> fin_cases j <;>
       first
@@ -460,7 +466,7 @@ theorem hasBalancedBreakfreeBarrycade_three : HasBalancedBreakfreeBarrycade 3 4 
     fin_cases i <;> fin_cases j <;> rfl
   refine ⟨ρ, ?_, ?_⟩
   · intro p₁ p₂ heq
-    have hv : (valTab p₁).1 + 1 = (valTab p₂).1 + 1 := by
+    have hv : (valTab p₁).val + 1 = (valTab p₂).val + 1 := by
       simpa only [hval] using heq
     exact hinv.injective (Fin.ext (by omega))
   · rw [isBalancedBarrycade_iff_forall_mem (by omega)]
@@ -479,16 +485,16 @@ theorem hasBalancedBreakfreeCorral_one : HasBalancedBreakfreeCorral 1 := by
       have hlt : (corralPartialSum (fun _ : Fin 1 ↦ Equiv.refl (Fin 1)) (fun _ ↦ 0) i 0).val < 1 :=
         ZMod.val_lt _
       omega
-    have hk0 : k.1 = 0 := by omega
+    have hk0 : k.val = 0 := by omega
     rw [hv0, hk0, Nat.zero_div]
 
 private lemma hasBalancedBreakfreeCorral_two_aux :
     ∃ (ρ : Fin 2 → Equiv.Perm (Fin 3)) (τ : Fin 2 → ℤ),
       IsBreakfreeCorral ρ τ ∧ IsWellDispersedCorralAt 0 ρ τ := by
-  let ρ : Fin 2 → Equiv.Perm (Fin 3) := fun i ↦ if i.1 = 0 then finRotate 3 else Equiv.swap 0 1
-  let τ : Fin 2 → ℤ := fun i ↦ if i.1 = 0 then 0 else 1
+  let ρ : Fin 2 → Equiv.Perm (Fin 3) := fun i ↦ if i.val = 0 then finRotate 3 else Equiv.swap 0 1
+  let τ : Fin 2 → ℤ := fun i ↦ if i.val = 0 then 0 else 1
   let valTab : Fin 2 × Fin 3 → ZMod (barrycadeWidth 3) := fun p ↦
-    match p.1.1, p.2.1 with
+    match p.1.val, p.2.val with
     | 0, 0 => 2
     | 0, 1 => 5
     | 0, 2 => 0
@@ -522,7 +528,7 @@ private lemma hasBalancedBreakfreeCorral_two_aux :
     exact hinv.injective heq
   · intro i k
     have hmem : ∀ i' : Fin 2, ∀ j' k' : Fin 3,
-        corralPartialSum ρ τ i' j' ∈ corralBlock 2 3 0 k' ↔ (valTab (i', j')).val / 2 = k'.1 := by
+        corralPartialSum ρ τ i' j' ∈ corralBlock 2 3 0 k' ↔ (valTab (i', j')).val / 2 = k'.val := by
       intro i' j' k'
       simp only [mem_corralBlock_iff, sub_zero, htab]
     fin_cases i <;> fin_cases k
@@ -548,22 +554,22 @@ theorem hasBalancedBreakfreeCorral_two : HasBalancedBreakfreeCorral 2 :=
 /-- Unbalanced breakfree corral witness at `h = 3`, `n = 5`: rows `(3, 1, 2, 5, 4)`,
 `(4, 3, 1, 5, 2)`, and `(5, 3, 2, 1, 4)` with shifts `(0, 1, 2)`. -/
 theorem hasBreakfreeCorral_three_five : HasBreakfreeCorral 3 5 := by
-  let f0 : Fin 5 → Fin 5 := fun x ↦ match x.1 with | 0 => 2 | 1 => 0 | 2 => 1 | 3 => 4 | _ => 3
-  let g0 : Fin 5 → Fin 5 := fun x ↦ match x.1 with | 0 => 1 | 1 => 2 | 2 => 0 | 3 => 4 | _ => 3
-  let f1 : Fin 5 → Fin 5 := fun x ↦ match x.1 with | 0 => 3 | 1 => 2 | 2 => 0 | 3 => 4 | _ => 1
-  let g1 : Fin 5 → Fin 5 := fun x ↦ match x.1 with | 0 => 2 | 1 => 4 | 2 => 1 | 3 => 0 | _ => 3
-  let f2 : Fin 5 → Fin 5 := fun x ↦ match x.1 with | 0 => 4 | 1 => 2 | 2 => 1 | 3 => 0 | _ => 3
-  let g2 : Fin 5 → Fin 5 := fun x ↦ match x.1 with | 0 => 3 | 1 => 2 | 2 => 1 | 3 => 4 | _ => 0
+  let f0 : Fin 5 → Fin 5 := fun x ↦ match x.val with | 0 => 2 | 1 => 0 | 2 => 1 | 3 => 4 | _ => 3
+  let g0 : Fin 5 → Fin 5 := fun x ↦ match x.val with | 0 => 1 | 1 => 2 | 2 => 0 | 3 => 4 | _ => 3
+  let f1 : Fin 5 → Fin 5 := fun x ↦ match x.val with | 0 => 3 | 1 => 2 | 2 => 0 | 3 => 4 | _ => 1
+  let g1 : Fin 5 → Fin 5 := fun x ↦ match x.val with | 0 => 2 | 1 => 4 | 2 => 1 | 3 => 0 | _ => 3
+  let f2 : Fin 5 → Fin 5 := fun x ↦ match x.val with | 0 => 4 | 1 => 2 | 2 => 1 | 3 => 0 | _ => 3
+  let g2 : Fin 5 → Fin 5 := fun x ↦ match x.val with | 0 => 3 | 1 => 2 | 2 => 1 | 3 => 4 | _ => 0
   let p0 : Equiv.Perm (Fin 5) :=
     mkPerm f0 g0 (by intro x; fin_cases x <;> rfl) (by intro x; fin_cases x <;> rfl)
   let p1 : Equiv.Perm (Fin 5) :=
     mkPerm f1 g1 (by intro x; fin_cases x <;> rfl) (by intro x; fin_cases x <;> rfl)
   let p2 : Equiv.Perm (Fin 5) :=
     mkPerm f2 g2 (by intro x; fin_cases x <;> rfl) (by intro x; fin_cases x <;> rfl)
-  let ρ : Fin 3 → Equiv.Perm (Fin 5) := fun i ↦ match i.1 with | 0 => p0 | 1 => p1 | _ => p2
-  let τ : Fin 3 → ℤ := fun i ↦ (i.1 : ℤ)
+  let ρ : Fin 3 → Equiv.Perm (Fin 5) := fun i ↦ match i.val with | 0 => p0 | 1 => p1 | _ => p2
+  let τ : Fin 3 → ℤ := fun i ↦ (i.val : ℤ)
   let valTab : Fin 3 × Fin 5 → ZMod (barrycadeWidth 5) := fun p ↦
-    match p.1.1, p.2.1 with
+    match p.1.val, p.2.val with
     | 0, 0 => 3 | 0, 1 => 4 | 0, 2 => 6 | 0, 3 => 11 | 0, 4 => 0
     | 1, 0 => 5 | 1, 1 => 8 | 1, 2 => 9 | 1, 3 => 14 | 1, 4 => 1
     | 2, 0 => 7 | 2, 1 => 10 | 2, 2 => 12 | 2, 3 => 13 | _, _ => 2
@@ -629,22 +635,22 @@ private lemma sum_fin_three (f : Fin 3 → ℕ) :
   omega
 
 private lemma fin5_sub_cast_zmod5 (p q : Fin 5) :
-    ((p - q).1 : ZMod 5) = (p.1 : ZMod 5) - (q.1 : ZMod 5) := by
+    ((p - q).val : ZMod 5) = (p.val : ZMod 5) - (q.val : ZMod 5) := by
   fin_cases p <;> fin_cases q <;> decide
 
 private def validSeq5 (a b c d e : Fin 3) : Bool :=
-  let d0 := b.1 + 2 - a.1
-  let d1 := c.1 + 2 - b.1
-  let d2 := d.1 + 2 - c.1
-  let d3 := e.1 + 2 - d.1
-  let d4 := a.1 + 2 - e.1
+  let d0 := b.val + 2 - a.val
+  let d1 := c.val + 2 - b.val
+  let d2 := d.val + 2 - c.val
+  let d3 := e.val + 2 - d.val
+  let d4 := a.val + 2 - e.val
   d0 != d1 && d0 != d2 && d0 != d3 && d0 != d4 &&
     d1 != d2 && d1 != d3 && d1 != d4 &&
       d2 != d3 && d2 != d4 && d3 != d4
 
 private def otherFin3 (v : Fin 3) (b : Bool) : Fin 3 :=
-  if v.1 = 0 then (if b then 2 else 1)
-  else if v.1 = 1 then (if b then 2 else 0)
+  if v.val = 0 then (if b then 2 else 1)
+  else if v.val = 1 then (if b then 2 else 0)
   else (if b then 1 else 0)
 
 private lemma eq_otherFin3_pair {v u w : Fin 3} (huv : u ≠ v) (hwv : w ≠ v) (huw : u ≠ w) :
@@ -670,19 +676,19 @@ private lemma no_complement_validSeq5_all :
   decide
 
 private lemma validSeq5_of_inj {y : Fin 5 → Fin 3}
-    (hy : Function.Injective (fun k : Fin 5 ↦ (y (k + 1)).1 + 2 - (y k).1)) (a : Fin 5) :
+    (hy : Function.Injective (fun k : Fin 5 ↦ (y (k + 1)).val + 2 - (y k).val)) (a : Fin 5) :
     validSeq5 (y a) (y (a + 1)) (y (a + 2)) (y (a + 3)) (y (a + 4)) = true := by
-  let d : Fin 5 → ℕ := fun k ↦ (y (k + 1)).1 + 2 - (y k).1
+  let d : Fin 5 → ℕ := fun k ↦ (y (k + 1)).val + 2 - (y k).val
   have hne : ∀ i j : Fin 5, i ≠ j → d (a + i) ≠ d (a + j) := fun i j hij heq ↦
     hij (add_left_cancel (hy heq))
-  have h0 : (y (a + 1)).1 + 2 - (y a).1 = d (a + 0) := by simp [d]
-  have h1 : (y (a + 2)).1 + 2 - (y (a + 1)).1 = d (a + 1) := by
+  have h0 : (y (a + 1)).val + 2 - (y a).val = d (a + 0) := by simp [d]
+  have h1 : (y (a + 2)).val + 2 - (y (a + 1)).val = d (a + 1) := by
     simp only [d, show a + 1 + 1 = a + 2 from by rw [add_assoc]; rfl]
-  have h2 : (y (a + 3)).1 + 2 - (y (a + 2)).1 = d (a + 2) := by
+  have h2 : (y (a + 3)).val + 2 - (y (a + 2)).val = d (a + 2) := by
     simp only [d, show a + 2 + 1 = a + 3 from by rw [add_assoc]; rfl]
-  have h3 : (y (a + 4)).1 + 2 - (y (a + 3)).1 = d (a + 3) := by
+  have h3 : (y (a + 4)).val + 2 - (y (a + 3)).val = d (a + 3) := by
     simp only [d, show a + 3 + 1 = a + 4 from by rw [add_assoc]; rfl]
-  have h4 : (y a).1 + 2 - (y (a + 4)).1 = d (a + 4) := by
+  have h4 : (y a).val + 2 - (y (a + 4)).val = d (a + 4) := by
     simp only [d, show a + 4 + 1 = a from by
       calc a + 4 + 1 = a + (4 + 1 : Fin 5) := add_assoc a 4 1
         _ = a + 0 := by rw [show (4 + 1 : Fin 5) = 0 from rfl]
@@ -696,13 +702,13 @@ private lemma validSeq5_of_inj {y : Fin 5 → Fin 3}
 private lemma corral_five_step_eq (ρ : Fin 3 → Equiv.Perm (Fin 5)) (τ : Fin 3 → ℤ)
     (i : Fin 3) (j : Fin 5) :
     corralPartialSum ρ τ i (j + 1) =
-      corralPartialSum ρ τ i j + (((ρ i (j + 1)).1 + 1 : ℕ) : ZMod (barrycadeWidth 5)) := by
-  by_cases hj : j.1 + 1 < 5
-  · have hj1 : j + 1 = ⟨j.1 + 1, hj⟩ := Fin.ext (by simp [Fin.val_add, Nat.mod_eq_of_lt hj])
+      corralPartialSum ρ τ i j + (((ρ i (j + 1)).val + 1 : ℕ) : ZMod (barrycadeWidth 5)) := by
+  by_cases hj : j.val + 1 < 5
+  · have hj1 : j + 1 = ⟨j.val + 1, hj⟩ := Fin.ext (by simp [Fin.val_add, Nat.mod_eq_of_lt hj])
     simp only [corralPartialSum_def, hj1, TauCeti.prefixSum_succ hj]
     push_cast
     ring
-  · have hj4 : j = Fin.last 4 := Fin.ext (by change j.1 = 4; omega)
+  · have hj4 : j = Fin.last 4 := Fin.ext (by change j.val = 4; omega)
     subst hj4
     have h0eq : Fin.last 4 + (1 : Fin 5) = 0 := by decide
     rw [h0eq, corralPartialSum_last, corralPartialSum_def]
@@ -736,13 +742,13 @@ private lemma corral_five_blk_succ {ρ : Fin 3 → Equiv.Perm (Fin 5)} {τ : Fin
         by have hlt := zmod_bw5_val_lt (corralPartialSum ρ τ i j); omega⟩
     ∀ j : Fin 5, blk (j + 1) = blk j + 1 := by
   intro blk j
-  let adv : Fin 5 → ℕ := fun t ↦ (blk (t + 1) - blk t).1
+  let adv : Fin 5 → ℕ := fun t ↦ (blk (t + 1) - blk t).val
   have hbij := corral_five_blk_bijective h0 i
   have hadv_bound : ∀ t : Fin 5,
-      1 ≤ adv t ∧ adv t ≤ (if (ρ i (t + 1)).1 + 1 ≤ 3 then 1 else 2) := by
+      1 ≤ adv t ∧ adv t ≤ (if (ρ i (t + 1)).val + 1 ≤ 3 then 1 else 2) := by
     intro t
     have hval_eq : (corralPartialSum ρ τ i (t + 1)).val =
-        ((corralPartialSum ρ τ i t).val + ((ρ i (t + 1)).1 + 1)) % 15 := by
+        ((corralPartialSum ρ τ i t).val + ((ρ i (t + 1)).val + 1)) % 15 := by
       rw [corral_five_step_eq ρ τ i t, zmod_bw5_val_add _ (by omega)]
     have hne : (corralPartialSum ρ τ i (t + 1)).val / 3 ≠
         (corralPartialSum ρ τ i t).val / 3 := by
@@ -764,26 +770,26 @@ private lemma corral_five_blk_succ {ρ : Fin 3 → Equiv.Perm (Fin 5)} {τ : Fin
     rw [hadv_eq]
     exact block_advance_bound (zmod_bw5_val_lt _) (by omega) (by omega) hval_eq hne
   have hsum_le : ∑ t : Fin 5, adv t ≤ 7 := by
-    have h1 : ∑ t : Fin 5, adv t ≤ ∑ t : Fin 5, (if (ρ i (t + 1)).1 + 1 ≤ 3 then 1 else 2) :=
+    have h1 : ∑ t : Fin 5, adv t ≤ ∑ t : Fin 5, (if (ρ i (t + 1)).val + 1 ≤ 3 then 1 else 2) :=
       Finset.sum_le_sum fun t _ ↦ (hadv_bound t).2
     let e : Fin 5 ≃ Fin 5 := (Equiv.addRight (1 : Fin 5)).trans (ρ i)
-    have h2 : ∑ t : Fin 5, (if (ρ i (t + 1)).1 + 1 ≤ 3 then 1 else 2) =
-        ∑ u : Fin 5, (if u.1 + 1 ≤ 3 then 1 else 2) :=
-      Equiv.sum_comp e (fun u : Fin 5 ↦ if u.1 + 1 ≤ 3 then 1 else 2)
-    have h3 : (∑ u : Fin 5, (if u.1 + 1 ≤ 3 then 1 else 2)) = 7 := by decide
+    have h2 : ∑ t : Fin 5, (if (ρ i (t + 1)).val + 1 ≤ 3 then 1 else 2) =
+        ∑ u : Fin 5, (if u.val + 1 ≤ 3 then 1 else 2) :=
+      Equiv.sum_comp e (fun u : Fin 5 ↦ if u.val + 1 ≤ 3 then 1 else 2)
+    have h3 : (∑ u : Fin 5, (if u.val + 1 ≤ 3 then 1 else 2)) = 7 := by decide
     omega
   have hsum_mod : (∑ t : Fin 5, adv t) % 5 = 0 := by
     have hcast : ((∑ t : Fin 5, adv t : ℕ) : ZMod 5) = 0 := by
       rw [Nat.cast_sum]
       calc ∑ t : Fin 5, ((adv t : ℕ) : ZMod 5)
-          = ∑ t : Fin 5, (((blk (t + 1)).1 : ZMod 5) - ((blk t).1 : ZMod 5)) := by
+          = ∑ t : Fin 5, (((blk (t + 1)).val : ZMod 5) - ((blk t).val : ZMod 5)) := by
             refine Finset.sum_congr rfl fun t _ ↦ fin5_sub_cast_zmod5 _ _
-        _ = ∑ t : Fin 5, ((blk (t + 1)).1 : ZMod 5) - ∑ t : Fin 5, ((blk t).1 : ZMod 5) :=
+        _ = ∑ t : Fin 5, ((blk (t + 1)).val : ZMod 5) - ∑ t : Fin 5, ((blk t).val : ZMod 5) :=
             Finset.sum_sub_distrib _ _
         _ = 0 := by
             have hrot := Equiv.sum_comp (Equiv.addRight (1 : Fin 5))
-              (fun t ↦ ((blk t).1 : ZMod 5))
-            change (∑ t : Fin 5, ((blk (t + 1)).1 : ZMod 5)) = _ at hrot
+              (fun t ↦ ((blk t).val : ZMod 5))
+            change (∑ t : Fin 5, ((blk (t + 1)).val : ZMod 5)) = _ at hrot
             rw [hrot, sub_self]
     exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ 5).mp hcast)
   have hsum_ge : 5 ≤ ∑ t : Fin 5, adv t := by
@@ -803,17 +809,17 @@ private lemma corral_five_blk_succ {ρ : Fin 3 → Equiv.Perm (Fin 5)} {τ : Fin
   exact (eq_add_of_sub_eq (Fin.ext hadv_one)).trans (add_comm _ _)
 
 private lemma corral_five_x_pattern {x : Fin 5 → Fin 3}
-    (hval : Function.Injective (fun k : Fin 5 ↦ (x (k + 1)).1 + 2 - (x k).1)) :
+    (hval : Function.Injective (fun k : Fin 5 ↦ (x (k + 1)).val + 2 - (x k).val)) :
     ∃ a : Fin 5, x a = 0 ∧ x (a + 1) = 2 ∧
       (∑ k : Fin 5, if x k = 1 then 1 else 0) ≤ 2 ∧
       ((∑ k : Fin 5, if x k = 1 then 1 else 0) = 2 →
         (x (a + 2) = 0 ∧ x (a + 3) = 1 ∧ x (a + 4) = 1) ∨
         (x (a + 2) = 1 ∧ x (a + 3) = 1 ∧ x (a + 4) = 2)) := by
   let g : Fin 5 → Fin 5 := fun k ↦
-    ⟨(x (k + 1)).1 + 2 - (x k).1, by have := (x (k + 1)).isLt; have := (x k).isLt; omega⟩
+    ⟨(x (k + 1)).val + 2 - (x k).val, by have := (x (k + 1)).isLt; have := (x k).isLt; omega⟩
   have hg_inj : Function.Injective g := fun _ _ h ↦ hval (congrArg Fin.val h)
   obtain ⟨a, ha⟩ := Finite.surjective_of_injective hg_inj 4
-  have ha_val : (x (a + 1)).1 + 2 - (x a).1 = 4 := congrArg Fin.val ha
+  have ha_val : (x (a + 1)).val + 2 - (x a).val = 4 := congrArg Fin.val ha
   have ha0 : x a = 0 := Fin.ext (by have := (x a).isLt; have := (x (a + 1)).isLt; omega)
   have ha2 : x (a + 1) = 2 := Fin.ext (by have := (x a).isLt; have := (x (a + 1)).isLt; omega)
   have hv5 : validSeq5 (x a) (x (a + 1)) (x (a + 2)) (x (a + 3)) (x (a + 4)) = true :=
@@ -868,9 +874,9 @@ theorem not_hasBalancedBreakfreeCorral_three : ¬ HasBalancedBreakfreeCorral 3 :
       rw [hk1, ← add_assoc, hblk_succ, ih (by omega)]
   let x : Fin 3 → Fin 5 → Fin 3 := fun i k ↦
     ⟨(s i (j₀ i + k)).val % 3, Nat.mod_lt _ (by omega)⟩
-  have hx_val : ∀ i k, (s i (j₀ i + k)).val = 3 * k.1 + (x i k).1 := by
+  have hx_val : ∀ i k, (s i (j₀ i + k)).val = 3 * k.val + (x i k).val := by
     intro i k
-    have hdiv : (s i (j₀ i + k)).val / 3 = k.1 := congrArg Fin.val (hblk_shift i k)
+    have hdiv : (s i (j₀ i + k)).val / 3 = k.val := congrArg Fin.val (hblk_shift i k)
     have hm := Nat.div_add_mod (s i (j₀ i + k)).val 3
     rw [hdiv] at hm
     exact hm.symm
@@ -881,14 +887,14 @@ theorem not_hasBalancedBreakfreeCorral_three : ¬ HasBalancedBreakfreeCorral 3 :
     exact (hbf (a₁ := (i₁, j₀ i₁ + k)) (a₂ := (i₂, j₀ i₂ + k)) (ZMod.val_injective _ hv) |>
       congrArg Prod.fst)
   have hx_valid : ∀ i : Fin 3,
-      Function.Injective (fun k : Fin 5 ↦ (x i (k + 1)).1 + 2 - (x i k).1) := by
+      Function.Injective (fun k : Fin 5 ↦ (x i (k + 1)).val + 2 - (x i k).val) := by
     intro i k₁ k₂ heq
     dsimp only at heq
-    have hdiff : ∀ k : Fin 5, (x i (k + 1)).1 + 2 - (x i k).1 = (ρ i (j₀ i + (k + 1))).1 := by
+    have hdiff : ∀ k : Fin 5, (x i (k + 1)).val + 2 - (x i k).val = (ρ i (j₀ i + (k + 1))).val := by
       intro k
       have hs := congrArg ZMod.val (corral_five_step_eq ρ τ i (j₀ i + k))
       rw [add_assoc, zmod_bw5_val_add _ (by omega), hx_val, hx_val] at hs
-      have hk_val : (k + 1 : Fin 5).1 = (k.1 + 1) % 5 := by simp [Fin.val_add]
+      have hk_val : (k + 1 : Fin 5).val = (k.val + 1) % 5 := by simp [Fin.val_add]
       omega
     rw [hdiff k₁, hdiff k₂] at heq
     exact add_right_cancel (add_left_cancel ((ρ i).injective (Fin.ext heq)))
@@ -924,7 +930,7 @@ theorem not_hasBalancedBreakfreeCorral_three : ¬ HasBalancedBreakfreeCorral 3 :
   let y₂ : Fin 5 → Fin 3 := fun k ↦ x i₂ (a + k)
   have hy_inj : ∀ i : Fin 3,
       Function.Injective (fun k : Fin 5 ↦
-        ((fun t ↦ x i (a + t)) (k + 1)).1 + 2 - ((fun t ↦ x i (a + t)) k).1) := by
+        ((fun t ↦ x i (a + t)) (k + 1)).val + 2 - ((fun t ↦ x i (a + t)) k).val) := by
     intro i k₁ k₂ heq
     dsimp only at heq
     simp only [← add_assoc] at heq

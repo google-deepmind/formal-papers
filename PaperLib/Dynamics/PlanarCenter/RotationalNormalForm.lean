@@ -60,6 +60,11 @@ rotational Hamiltonian `rotationalHamiltonian f (ξ, η) = rotationalEnergyPrimi
   `Dynamics.isNonDegeneratePlanarCenter_rotationalVectorField_one_add`,
   `Dynamics.planarJacobianDet_rotationalVectorField_id_zero`,
   `Dynamics.not_isNonDegeneratePlanarCenter_rotationalVectorField_id_zero`: concrete witnesses.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

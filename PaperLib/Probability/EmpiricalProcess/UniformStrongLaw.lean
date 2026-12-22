@@ -453,7 +453,7 @@ theorem IsCaratheodoryOn.measurable_compactOscillation {K : Set Θ} {v : E → �
   have hsepU : TopologicalSpace.IsSeparable (K ∩ ball τ r) := by
     simpa only [Subtype.image_preimage_coe] using
       (TopologicalSpace.IsSeparable.of_subtype (((↑) : ↥K → Θ) ⁻¹' ball τ r)).image
-        continuous_subtype_val
+        continuous_subtypeVal
   obtain ⟨D, hDU, hDc, -, hsup⟩ :=
     exists_countable_subset_sSup_eq hsepU ⟨τ, hτ, mem_ball_self hr⟩
   have hdiff : IsCaratheodoryOn K (fun x θ ↦ |v x θ - v x τ|) :=
@@ -888,7 +888,7 @@ theorem uniform_strong_law_ae_forall_isCompact_subset {X : ℕ → Ω → E}
       ∃ Δ : E → ℝ, Integrable (fun ω ↦ Δ (X 0 ω)) P ∧ ∀ x, ∀ θ ∈ K', |v x θ| ≤ Δ x := by
     intro K' hK'
     obtain ⟨Δ, hΔint, hΔle⟩ :=
-      hΔ (((↑) : ↥T → Θ) '' K') (hK'.image continuous_subtype_val) (Subtype.coe_image_subset T K')
+      hΔ (((↑) : ↥T → Θ) '' K') (hK'.image continuous_subtypeVal) (Subtype.coe_image_subset T K')
     exact ⟨Δ, hΔint, fun x θ hθ ↦ hΔle x θ ⟨θ, hθ, rfl⟩⟩
   refine ⟨continuousOn_iff_continuous_domRestrict.mpr
     (hvT.continuous_integral_comp_of_forall_isCompact (hX 0) hΔT), ?_⟩
@@ -985,12 +985,12 @@ theorem tendsto_sSup_cuspCaratheodoryIntegrand_ae_unitInterval :
   let w : unitInterval → ℝ → ℝ := fun u θ ↦ cuspCaratheodoryIntegrand (u : ℝ) θ
   have hw : IsCaratheodory w :=
     ⟨fun θ ↦ (isCaratheodory_cuspCaratheodoryIntegrand.measurable_fst θ).comp
-      measurable_subtype_coe,
+      measurable_subtypeVal,
      fun u ↦ isCaratheodory_cuspCaratheodoryIntegrand.continuous_snd (u : ℝ)⟩
   have hle_one : ∀ u : unitInterval, ∀ θ ∈ Icc (0 : ℝ) 1, |w u θ| ≤ 1 := fun u θ hθ ↦ by
     simp only [w, cuspCaratheodoryIntegrand_apply, abs_of_nonneg (Real.sqrt_nonneg _)]
     exact Real.sqrt_le_one.mpr
-      (abs_sub_le_iff.mpr ⟨by linarith [u.2.2, hθ.1], by linarith [u.2.1, hθ.2]⟩)
+      (abs_sub_le_iff.mpr ⟨by linarith [u.property.2, hθ.1], by linarith [u.property.1, hθ.2]⟩)
   have hcont_int : ContinuousOn (fun θ : ℝ ↦ ∫ u : unitInterval, w u θ) (Icc (0 : ℝ) 1) :=
     (hw.isCaratheodoryOn (Icc 0 1)).continuousOn_integral_comp
       (P := Q) measurable_id.aemeasurable isCompact_Icc ⟨fun _ ↦ 1, integrable_const 1, hle_one⟩

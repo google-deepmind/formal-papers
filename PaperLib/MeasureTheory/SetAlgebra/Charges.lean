@@ -65,6 +65,12 @@ boundedness `IsStronglyBoundedOn`, the generalized matroid duality `etaDual` and
 ## Formalization notes
 
 None.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -322,7 +328,7 @@ theorem upperChargeENNReal_singleton {ℬ : Set (Set α)} {φ : Set α → ℝ} 
   apply le_antisymm
   · rw [upperChargeENNReal_def]
     refine iSup₂_le fun P _ ↦ ?_
-    have hne : P.parts.Nonempty := P.parts_nonempty (Set.singleton_ne_empty x)
+    have hne : P.parts.Nonempty := P.parts_nonempty (Set.singleton_nonempty x).ne_empty
     have hsub : P.parts = {{x}} := by
       ext A
       rw [Finset.mem_singleton]
@@ -334,9 +340,9 @@ theorem upperChargeENNReal_singleton {ℬ : Set (Set α)} {φ : Set α → ℝ} 
         have hBx : B = {x} := (Set.subset_singleton_iff_eq.mp (P.le hB)).resolve_left (P.ne_bot hB)
         exact hBx ▸ hB
     simp [partitionSum_def, hsub]
-  · let P := Finpartition.indiscrete (Set.singleton_ne_empty x)
+  · let P := Finpartition.indiscrete (Set.singleton_nonempty x).ne_empty
     have hP : IsAlgebraPartition ℬ P :=
-      isAlgebraPartition_indiscrete (Set.singleton_ne_empty x) hx
+      isAlgebraPartition_indiscrete (Set.singleton_nonempty x).ne_empty hx
     have hsum : partitionSum P φ = φ {x} := by simp [partitionSum_def, P]
     rw [← hsum]
     exact le_upperChargeENNReal_of_isAlgebraPartition hP

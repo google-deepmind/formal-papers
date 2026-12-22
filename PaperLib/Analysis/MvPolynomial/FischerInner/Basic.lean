@@ -36,6 +36,11 @@ This module develops the foundational algebraic and pre-Hilbert theory of the Fi
   `MvPolynomial.FischerSpace.equiv_symm_apply`, `MvPolynomial.FischerSpace.instNontrivial`,
   `MvPolynomial.FischerSpace.innerCore`, `MvPolynomial.norm_fischerInner_le`,
   `MvPolynomial.fischerNorm_add_le`
+
+## References
+
+* Xue Jiang, Yihe Gong, *Computing Groebner bases of ideal interpolation*, arXiv:2111.07340
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,11 +83,11 @@ theorem multiFactorial_def (α : σ →₀ ℕ) :
   by_cases hi : i ∈ α.support
   · rw [Finset.insert_eq_of_mem hi, ← Finset.mul_prod_erase _ _ hi,
       ← Finset.mul_prod_erase α.support (fun j ↦ (α j).factorial) hi]
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same, Nat.factorial_succ, mul_assoc]; congr 2
+    simp only [add_apply, Finsupp.single_eq_same, Nat.factorial_succ, mul_assoc]; congr 2
     exact Finset.prod_congr rfl fun _ hj ↦ by
       rw [Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hj), add_zero]
   · rw [Finset.prod_insert hi, Finset.prod_insert hi]
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.notMem_support_iff.mp hi,
+    simp only [add_apply, Finsupp.single_eq_same, Finsupp.notMem_support_iff.mp hi,
       zero_add, Nat.factorial_one, Nat.factorial_zero, one_mul]
     exact Finset.prod_congr rfl fun j hj ↦ by
       rw [Finsupp.single_eq_of_ne (show j ≠ i from fun h ↦ hi (h.symm ▸ hj)), add_zero]
@@ -122,14 +127,16 @@ noncomputable def fischerBilin : MvPolynomial σ R →ₗ[R] MvPolynomial σ R �
       classical
       rw [sum_multiFactorial_coeff_eq_of_subset (r • p) q support_smul, smul_eq_mul,
         Finset.mul_sum]
-      exact Finset.sum_congr rfl fun _ _ ↦ by rw [MvPolynomial.coeff_smul, smul_eq_mul]; ring)
+      exact Finset.sum_congr rfl fun _ _ ↦ by
+        rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]; ring)
     (fun p q₁ q₂ ↦ by
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun α _ ↦ by
         change (multiFactorial α : R) * p.coeff α * (q₁.coeff α + q₂.coeff α) = _; ring)
     (fun r p q ↦ by
       rw [smul_eq_mul, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun _ _ ↦ by rw [MvPolynomial.coeff_smul, smul_eq_mul]; ring)
+      exact Finset.sum_congr rfl fun _ _ ↦ by
+        rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]; ring)
 
 /-- Definitional expansion of `fischerBilin` as a sum over `p.support`. -/
 theorem fischerBilin_def (p q : MvPolynomial σ R) :
@@ -152,7 +159,7 @@ theorem fischerBilin_monomial [DecidableEq σ] (α β : σ →₀ ℕ) (a b : R)
   rw [fischerBilin_def,
     sum_multiFactorial_coeff_eq_of_subset (monomial α a) (monomial β b) support_monomial_subset,
     Finset.sum_singleton, coeff_monomial, ite_eq_left rfl, coeff_monomial]
-  by_cases h : α = β <;> simp [h, eq_comm]
+  by_cases h : α = β <;> simp [h]
 
 /-- Pairing a constant polynomial `C a` on the left extracts `a * constantCoeff q`. -/
 @[simp, grind =] theorem fischerBilin_C_left (a : R) (q : MvPolynomial σ R) :
@@ -207,7 +214,7 @@ noncomputable def diffOp : MvPolynomial σ R →ₐ[R] Module.End R (MvPolynomia
             (fun _ _ ↦ Nat.choose_zero_right _),
           ← mul_assoc, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
         exact Finset.prod_congr rfl fun i _ ↦ by
-          rw [Finsupp.add_apply, mul_comm ((α i).factorial * (β i).factorial), ← mul_assoc,
+          rw [add_apply, mul_comm ((α i).factorial * (β i).factorial), ← mul_assoc,
             Nat.choose_symm_add, Nat.add_choose_mul_factorial_mul_factorial]
       refine LinearMap.ext fun r ↦ ?_
       rw [mul_apply_eq_comp]; simp only [LinearMap.smul_apply, map_smul, map_nsmul]
@@ -246,14 +253,14 @@ theorem constantCoeff_diffOp_eq_fischerBilin (p q : MvPolynomial σ R) :
     rw [map_add (diffOp (monomial α a)), map_add constantCoeff, hq₁, hq₂,
       ← map_add (fischerBilin σ R (monomial α a))])
   rw [fischerBilin_monomial, diffOp_monomial]
-  simp only [LinearMap.smul_apply, constantCoeff_eq, MvPolynomial.coeff_smul,
-    ← Nat.cast_smul_eq_nsmul R, smul_eq_mul, hasseDeriv_coeff, Finsupp.coe_zero,
+  simp only [LinearMap.smul_apply, constantCoeff_eq, AddMonoidAlgebra.coeff_smul_apply,
+    ← Nat.cast_smul_eq_nsmul R, smul_eq_mul, hasseDeriv_coeff, FunLike.coe_zero,
     Pi.zero_apply, zero_add, coeff_monomial]
   by_cases h : α = β
   · subst h
     have hch : (α.prod fun _ k ↦ k.choose k) = 1 := Finset.prod_eq_one fun _ _ ↦ Nat.choose_self _
     rw [ite_eq_left rfl, ite_eq_left rfl, hch, Nat.cast_one, one_mul]; ring
-  · rw [ite_eq_right (Ne.symm h), ite_eq_right h, mul_zero, mul_zero, mul_zero]
+  · rw [ite_eq_right h, ite_eq_right h, mul_zero, mul_zero, mul_zero]
 
 end Bilinear
 
@@ -441,17 +448,17 @@ theorem ofFischer_injective :
 noncomputable instance instZero : Zero (FischerSpace σ 𝕜) := ⟨⟨0⟩⟩
 
 /-- Addition on `FischerSpace σ 𝕜` inherited from `MvPolynomial`. -/
-noncomputable instance instAdd : Add (FischerSpace σ 𝕜) := ⟨fun u v ↦ ⟨u.1 + v.1⟩⟩
+noncomputable instance instAdd : Add (FischerSpace σ 𝕜) := ⟨fun u v ↦ ⟨u.ofFischer + v.ofFischer⟩⟩
 
 /-- Negation on `FischerSpace σ 𝕜` inherited from `MvPolynomial`. -/
-noncomputable instance instNeg : Neg (FischerSpace σ 𝕜) := ⟨fun u ↦ ⟨-u.1⟩⟩
+noncomputable instance instNeg : Neg (FischerSpace σ 𝕜) := ⟨fun u ↦ ⟨-u.ofFischer⟩⟩
 
 /-- Subtraction on `FischerSpace σ 𝕜` inherited from `MvPolynomial`. -/
-noncomputable instance instSub : Sub (FischerSpace σ 𝕜) := ⟨fun u v ↦ ⟨u.1 - v.1⟩⟩
+noncomputable instance instSub : Sub (FischerSpace σ 𝕜) := ⟨fun u v ↦ ⟨u.ofFischer - v.ofFischer⟩⟩
 
 /-- Scalar multiplication on `FischerSpace σ 𝕜` inherited from `MvPolynomial`. -/
 noncomputable instance instSMul {M : Type*} [SMul M (MvPolynomial σ 𝕜)] :
-    SMul M (FischerSpace σ 𝕜) := ⟨fun c u ↦ ⟨c • u.1⟩⟩
+    SMul M (FischerSpace σ 𝕜) := ⟨fun c u ↦ ⟨c • u.ofFischer⟩⟩
 
 /-- Additive commutative group structure on `FischerSpace σ 𝕜` inherited from `MvPolynomial`. -/
 noncomputable instance instAddCommGroup : AddCommGroup (FischerSpace σ 𝕜) :=

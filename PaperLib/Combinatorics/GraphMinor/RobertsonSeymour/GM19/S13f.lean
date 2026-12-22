@@ -39,15 +39,15 @@ theorem isPreconnected_of_isLineWithEnds {X : Type*} [TopologicalSpace X] {L : S
     (h : IsLineWithEnds L a b) :
     IsPreconnected L := by
   obtain ⟨f, -, -⟩ := h
-  have : L = range (fun t ↦ (f t).1) := by
+  have : L = range (fun t ↦ (f t).val) := by
     ext x
     constructor
     · intro hx
       exact ⟨f.symm ⟨x, hx⟩, by simp⟩
     · rintro ⟨t, rfl⟩
-      exact (f t).2
+      exact (f t).property
   rw [this]
-  exact isPreconnected_range (continuous_subtype_val.comp f.continuous)
+  exact isPreconnected_range (continuous_subtypeVal.comp f.continuous)
 
 omit [T2Space S] in
 /-- A circuit of `Γ*` has at least two vertices. -/
@@ -111,11 +111,11 @@ theorem IsFan.hub_inside (hf : D.IsFan W H ρ r f₁ f₂ A₁ A₂ T) (hC : D.I
     have hxL : x ∈ L := by
       obtain ⟨f, h₀, -⟩ := hLl
       rw [← h₀]
-      exact (f 0).2
+      exact (f 0).property
     have hyL : y ∈ L := by
       obtain ⟨f, -, h₁⟩ := hLl
       rw [← h₁]
-      exact (f 1).2
+      exact (f 1).property
     have hcov : L ⊆ interior (D.ins C) ∪ (D.ins C)ᶜ := by
       intro p hp
       by_cases hpi : p ∈ D.ins C

@@ -33,6 +33,11 @@ discrete alphabet `ι`:
    order `k * (Fintype.card ι - 1) + 1`, proving that no injective homomorphism exists from
    `thompsonTn (Fin 2)` (or `ThompsonGroupV.thompsonT`) into `thompsonTn ι` when
    `3 ≤ Fintype.card ι`.
+
+## References
+
+* Xiaobing Sheng, *Quasi-isometric embeddings from the generalised Thompson's group $T_n$ to
+  $T$*, arXiv:1803.00866 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,36 +122,36 @@ section CyclicPerm
 
 /-- Canonical cyclic shift permutation on `Fin m` (`0 < m`) sending `i ↦ (i + 1) % m`. -/
 def cyclicPerm {m : ℕ} (hm : 0 < m) : Equiv.Perm (Fin m) where
-  toFun i := ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩
-  invFun j := ⟨(j.1 + (m - 1)) % m, Nat.mod_lt _ hm⟩
+  toFun i := ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩
+  invFun j := ⟨(j.val + (m - 1)) % m, Nat.mod_lt _ hm⟩
   left_inv i := Fin.ext (by
-    dsimp only; rw [Nat.mod_add_mod, show i.1 + 1 + (m - 1) = i.1 + m by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt i.2])
+    dsimp only; rw [Nat.mod_add_mod, show i.val + 1 + (m - 1) = i.val + m by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt])
   right_inv j := Fin.ext (by
-    dsimp only; rw [Nat.mod_add_mod, show j.1 + (m - 1) + 1 = j.1 + m by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt j.2])
+    dsimp only; rw [Nat.mod_add_mod, show j.val + (m - 1) + 1 = j.val + m by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt])
 
 /-- Definitional expansion of `ThompsonGroupVn.cyclicPerm`. -/
 theorem cyclicPerm_def {m : ℕ} (hm : 0 < m) :
-    (cyclicPerm hm : Fin m → Fin m) = fun i ↦ ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩ := by rfl
+    (cyclicPerm hm : Fin m → Fin m) = fun i ↦ ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩ := by rfl
 
 /-- Pointwise evaluation formula for `ThompsonGroupVn.cyclicPerm`. -/
 @[simp] theorem cyclicPerm_apply {m : ℕ} (hm : 0 < m) (i : Fin m) :
-    cyclicPerm hm i = ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩ := by rfl
+    cyclicPerm hm i = ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩ := by rfl
 
 /-- Pointwise evaluation formula for `(cyclicPerm hm).symm`. -/
 @[simp] theorem cyclicPerm_symm_apply {m : ℕ} (hm : 0 < m) (i : Fin m) :
-    (cyclicPerm hm).symm i = ⟨(i.1 + (m - 1)) % m, Nat.mod_lt _ hm⟩ := by rfl
+    (cyclicPerm hm).symm i = ⟨(i.val + (m - 1)) % m, Nat.mod_lt _ hm⟩ := by rfl
 
 /-- Pointwise evaluation formula for `(cyclicPerm hm)⁻¹`. -/
 theorem cyclicPerm_inv_apply {m : ℕ} (hm : 0 < m) (i : Fin m) :
-    (cyclicPerm hm)⁻¹ i = ⟨(i.1 + (m - 1)) % m, Nat.mod_lt _ hm⟩ := by rfl
+    (cyclicPerm hm)⁻¹ i = ⟨(i.val + (m - 1)) % m, Nat.mod_lt _ hm⟩ := by rfl
 
 /-- Explicit power formula `(cyclicPerm hm ^ k) i = (i + k) % m`. -/
 @[simp] theorem cyclicPerm_pow_apply {m : ℕ} (hm : 0 < m) (k : ℕ) (i : Fin m) :
-    (cyclicPerm hm ^ k) i = ⟨(i.1 + k) % m, Nat.mod_lt _ hm⟩ := by
+    (cyclicPerm hm ^ k) i = ⟨(i.val + k) % m, Nat.mod_lt _ hm⟩ := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, ih, cyclicPerm_apply]
     exact Fin.ext (by dsimp only; rw [Nat.mod_add_mod, add_assoc])
@@ -154,7 +159,7 @@ theorem cyclicPerm_inv_apply {m : ℕ} (hm : 0 < m) (i : Fin m) :
 /-- The canonical cyclic shift `cyclicPerm hm` on `Fin m` has exact order `m`. -/
 @[simp] theorem orderOf_cyclicPerm {m : ℕ} (hm : 0 < m) : orderOf (cyclicPerm hm) = m := by
   refine (orderOf_eq_iff hm).mpr ⟨Equiv.ext fun i ↦ Fin.ext ?_, fun k hkm hkpos hpow ↦ ?_⟩
-  · rw [cyclicPerm_pow_apply]; simpa [Nat.add_mod_right] using Nat.mod_eq_of_lt i.2
+  · rw [cyclicPerm_pow_apply]; simpa [Nat.add_mod_right] using Nat.mod_eq_of_lt i.isLt
   · have h0 := congrArg Fin.val (DFunLike.congr_fun hpow ⟨0, hm⟩)
     rw [cyclicPerm_pow_apply] at h0
     simp only [Nat.zero_add, Nat.mod_eq_of_lt hkm, Equiv.Perm.coe_one, id_eq] at h0
@@ -275,12 +280,12 @@ private lemma mem_treeCones_supTreeList_fin {ι : Type*} [LinearOrder ι] [Finty
   suffices h : ∀ (l : List (Fin m)) (_hl : l.Nodup),
       U ∈ treeCones (supTreeList (l.map R)) ↔
         U.Nonempty ∧ ∃ W : {k // k ∈ l} → Set (ℕ → ι),
-          (∀ k, W k ∈ treeCones (R k.1)) ∧ U = ⋂ k : {k // k ∈ l}, W k by
+          (∀ k, W k ∈ treeCones (R k.val)) ∧ U = ⋂ k : {k // k ∈ l}, W k by
     rw [h (List.finRange m) (List.nodup_finRange m)]
     refine and_congr_right fun _ ↦ ⟨fun ⟨W, hW, hU⟩ ↦
       ⟨fun k ↦ W ⟨k, List.mem_finRange k⟩, fun k ↦ hW ⟨k, List.mem_finRange k⟩,
         by rw [hU]; ext x; simp⟩,
-      fun ⟨W, hW, hU⟩ ↦ ⟨fun k ↦ W k.1, fun k ↦ hW k.1, by rw [hU]; ext x; simp⟩⟩
+      fun ⟨W, hW, hU⟩ ↦ ⟨fun k ↦ W k.val, fun k ↦ hW k.val, by rw [hU]; ext x; simp⟩⟩
   intro l hl
   induction l generalizing U with
   | nil =>
@@ -298,8 +303,8 @@ private lemma mem_treeCones_supTreeList_fin {ι : Type*} [LinearOrder ι] [Finty
     · rintro ⟨hne, U₁, hU₁, U₂, hU₂, rfl⟩
       obtain ⟨_, W', hW', rfl⟩ := (ih U₂ hnodup).mp hU₂
       classical
-      refine ⟨hne, fun k ↦ if hk : k.1 = a then U₁ else
-          W' ⟨k.1, (List.mem_cons.mp k.2).resolve_left hk⟩, fun ⟨b, hb⟩ ↦ ?_, ?_⟩
+      refine ⟨hne, fun k ↦ if hk : k.val = a then U₁ else
+          W' ⟨k.val, (List.mem_cons.mp k.property).resolve_left hk⟩, fun ⟨b, hb⟩ ↦ ?_, ?_⟩
       · by_cases hk : b = a
         · subst hk; simpa using hU₁
         · simpa [hk] using hW' ⟨b, (List.mem_cons.mp hb).resolve_left hk⟩
@@ -310,12 +315,12 @@ private lemma mem_treeCones_supTreeList_fin {ι : Type*} [LinearOrder ι] [Finty
             have hba : b ≠ a := fun e ↦ hal (e ▸ hb); simpa [hba] using hall b (.inr hb)⟩⟩
     · rintro ⟨hne, W, hW, rfl⟩
       refine ⟨hne, W ⟨a, List.mem_cons_self⟩, hW ⟨a, List.mem_cons_self⟩,
-        ⋂ k : {k // k ∈ l}, W ⟨k.1, List.mem_cons_of_mem a k.2⟩,
-        (ih _ hnodup).mpr ⟨?_, fun k ↦ W ⟨k.1, List.mem_cons_of_mem a k.2⟩,
-          fun k ↦ hW ⟨k.1, List.mem_cons_of_mem a k.2⟩, rfl⟩, ?_⟩
+        ⋂ k : {k // k ∈ l}, W ⟨k.val, List.mem_cons_of_mem a k.property⟩,
+        (ih _ hnodup).mpr ⟨?_, fun k ↦ W ⟨k.val, List.mem_cons_of_mem a k.property⟩,
+          fun k ↦ hW ⟨k.val, List.mem_cons_of_mem a k.property⟩, rfl⟩, ?_⟩
       · obtain ⟨x, hx⟩ := hne
         exact ⟨x, Set.mem_iInter.mpr fun k ↦
-          Set.mem_iInter.mp hx ⟨k.1, List.mem_cons_of_mem a k.2⟩⟩
+          Set.mem_iInter.mp hx ⟨k.val, List.mem_cons_of_mem a k.property⟩⟩
       · ext x; simp only [Set.mem_inter_iff, Set.mem_iInter, Subtype.forall, List.mem_cons]
         exact ⟨fun hx ↦ ⟨hx a (.inl rfl), fun b hb ↦ hx b (.inr hb)⟩,
           fun ⟨hxa, hxl⟩ b hb ↦ hb.elim (fun h ↦ h ▸ hxa) (hxl b)⟩
@@ -338,11 +343,11 @@ theorem isOfFinOrder_iff_exists_treePerm {g : ThompsonGroupVn ι} :
   obtain ⟨D₁, R₁, σ₁, rfl⟩ := exists_mkTreePair g
   let g₀ : ThompsonGroupVn ι := mkTreePair D₁ R₁ σ₁
   have hg₀m : g₀ ^ m = 1 := hgm
-  let hpow (k : Fin m) := exists_mkTreePair (g₀ ^ k.1)
+  let hpow (k : Fin m) := exists_mkTreePair (g₀ ^ k.val)
   let Dpow (k : Fin m) : ArityTree ι := (hpow k).choose
   let Rpow (k : Fin m) : ArityTree ι := (hpow k).choose_spec.choose
   let σpow (k : Fin m) := (hpow k).choose_spec.choose_spec.choose
-  have hpow_eq (k : Fin m) : mkTreePair (Dpow k) (Rpow k) (σpow k) = g₀ ^ k.1 :=
+  have hpow_eq (k : Fin m) : mkTreePair (Dpow k) (Rpow k) (σpow k) = g₀ ^ k.val :=
     (hpow k).choose_spec.choose_spec.choose_spec
   let T₀ : ArityTree ι := D₁.supTree (supTreeList ((List.finRange m).map Dpow))
   have hD₁_T₀ : ArityTree.IsRefinement D₁ T₀ := ArityTree.isRefinement_supTree_left D₁ _
@@ -354,7 +359,7 @@ theorem isOfFinOrder_iff_exists_treePerm {g : ThompsonGroupVn ι} :
   let σimg (k : Fin m) : Fin T₀.numLeaves ≃ Fin (Rimg k).numLeaves :=
     (href k).choose_spec.choose_spec.choose
   have hRimg_hom (k : Fin m) :
-      treePairHomeomorph T₀ (Rimg k) (σimg k) = ((g₀ ^ k.1 : ThompsonGroupVn ι) : _ ≃ₜ _) := by
+      treePairHomeomorph T₀ (Rimg k) (σimg k) = ((g₀ ^ k.val : ThompsonGroupVn ι) : _ ≃ₜ _) := by
     rw [(href k).choose_spec.choose_spec.choose_spec.1, ← coe_mkTreePair, hpow_eq]
   have hRimg_zero : Rimg ⟨0, hm⟩ = T₀ := by
     apply range_eq_of_treePairHomeomorph_eq (D := T₀) (σ₁ := σimg ⟨0, hm⟩) (σ₂ := Equiv.refl _)
@@ -365,9 +370,9 @@ theorem isOfFinOrder_iff_exists_treePerm {g : ThompsonGroupVn ι} :
     change ((g₀ : (ℕ → ι) ≃ₜ (ℕ → ι)) ^ m) = 1
     rw [← Subgroup.coe_pow, hg₀m, Subgroup.coe_one]
   have hcones_Rimg (k : Fin m) (U : Set (ℕ → ι)) :
-      U ∈ treeCones (Rimg k) ↔ ∃ V ∈ treeCones T₀, U = (φ ^ k.1) '' V := by
-    have hcoe : (φ ^ k.1 : (ℕ → ι) ≃ₜ (ℕ → ι)) = treePairHomeomorph T₀ (Rimg k) (σimg k) := by
-      rw [hRimg_hom]; exact (Subgroup.coe_pow (thompsonVnSubgroup ι) g₀ k.1).symm
+      U ∈ treeCones (Rimg k) ↔ ∃ V ∈ treeCones T₀, U = (φ ^ k.val) '' V := by
+    have hcoe : (φ ^ k.val : (ℕ → ι) ≃ₜ (ℕ → ι)) = treePairHomeomorph T₀ (Rimg k) (σimg k) := by
+      rw [hRimg_hom]; exact (Subgroup.coe_pow (thompsonVnSubgroup ι) g₀ k.val).symm
     constructor
     · rintro ⟨v, hv, rfl⟩
       obtain ⟨j, rfl⟩ := ArityTree.mem_leaves_iff_exists_leafAddr.mp hv
@@ -400,14 +405,14 @@ theorem isOfFinOrder_iff_exists_treePerm {g : ThompsonGroupVn ι} :
     have himg_D : PiNat.wordCylinder (Rstar.leafAddr j) ∈ treeCones D := by
       rw [mem_treeCones_supTreeList_fin]
       refine ⟨PiNat.wordCylinder_nonempty _,
-        fun r ↦ (φ ^ r.1) '' V ((cyclicPerm hm).symm r), fun r ↦ (hcones_Rimg r _).mpr
+        fun r ↦ (φ ^ r.val) '' V ((cyclicPerm hm).symm r), fun r ↦ (hcones_Rimg r _).mpr
           ⟨_, hV_mem _, rfl⟩, ?_⟩
       rw [himg_eq, hW_eq, Set.image_iInter φ.bijective]
-      have hstep (k : Fin m) : φ '' W k = (φ ^ (cyclicPerm hm k).1) '' V k := by
+      have hstep (k : Fin m) : φ '' W k = (φ ^ (cyclicPerm hm k).val) '' V k := by
         rw [hW_V k, ← Set.image_comp]
-        have hcomp : (φ : (ℕ → ι) → (ℕ → ι)) ∘ (φ ^ k.1 : _ ≃ₜ _) =
-            ((φ * φ ^ k.1 : _ ≃ₜ _) : (ℕ → ι) → (ℕ → ι)) := rfl
-        rw [hcomp, ← pow_succ', pow_eq_pow_mod hφm (k.1 + 1)]; rfl
+        have hcomp : (φ : (ℕ → ι) → (ℕ → ι)) ∘ (φ ^ k.val : _ ≃ₜ _) =
+            ((φ * φ ^ k.val : _ ≃ₜ _) : (ℕ → ι) → (ℕ → ι)) := rfl
+        rw [hcomp, ← pow_succ', pow_eq_pow_mod hφm (k.val + 1)]; rfl
       simp_rw [hstep]; ext x; simp only [Set.mem_iInter]
       exact ⟨fun hx r ↦ by simpa only [Equiv.apply_symm_apply] using hx ((cyclicPerm hm).symm r),
         fun hx k ↦ by simpa only [Equiv.symm_apply_apply] using hx (cyclicPerm hm k)⟩
@@ -489,7 +494,7 @@ theorem orderOf_dvd_numInternal_mul_sub_add_one {g : thompsonTn ι} (hg : IsOfFi
   have hord : orderOf g = orderOf (g : ThompsonGroupVn ι) :=
     (orderOf_injective (thompsonTn ι).subtype Subtype.coe_injective g).symm
   rw [hord]
-  exact orderOf_dvd_numInternal_mul_sub_add_one_of_mem g.2 hcoe_fin
+  exact orderOf_dvd_numInternal_mul_sub_add_one_of_mem g.property hcoe_fin
 
 end FiniteOrder
 
@@ -637,11 +642,11 @@ def thompsonTnFinTwoEquivThompsonT : thompsonTn (Fin 2) ≃* ThompsonGroupV.thom
 /-- Definitional expansion of `ThompsonGroupVn.thompsonTnFinTwoEquivThompsonT`. -/
 theorem thompsonTnFinTwoEquivThompsonT_def (g : thompsonTn (Fin 2)) :
     thompsonTnFinTwoEquivThompsonT g =
-      ⟨finTwoMulEquiv g.1, mem_thompsonT_finTwoMulEquiv_iff.mpr g.2⟩ := by rfl
+      ⟨finTwoMulEquiv g.val, mem_thompsonT_finTwoMulEquiv_iff.mpr g.property⟩ := by rfl
 
 /-- Underlying `ThompsonGroupV` formula for `thompsonTnFinTwoEquivThompsonT`. -/
 @[simp] theorem coe_thompsonTnFinTwoEquivThompsonT (g : thompsonTn (Fin 2)) :
-    (thompsonTnFinTwoEquivThompsonT g : ThompsonGroupV) = finTwoMulEquiv g.1 := by rfl
+    (thompsonTnFinTwoEquivThompsonT g : ThompsonGroupV) = finTwoMulEquiv g.val := by rfl
 
 /-- **Non-embeddability of Thompson's group $T$ into $T_n$** for alphabets of size at least
 $3$. -/

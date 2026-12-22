@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Optimization.Complementarity.Basic
+public import Mathlib.Geometry.Convex.Cone.Pointed
 
 import PaperLib.Optimization.Complementarity.Copositive
 import PaperLib.Optimization.Complementarity.PositivelyBounded
@@ -49,6 +50,11 @@ Ghorbal–Kozaily `3 × 3` matrix separating `IsQMatrix` from `IsR0Matrix`.
   `Complementarity.not_isR0Matrix_ghorbalKozailyMatrix`,
   `Complementarity.lineal_complementaryCone_ghorbalKozailyMatrix_ne_bot`,
   `Complementarity.isQMatrix_ghorbalKozailyMatrix`.
+
+## References
+
+* A. Dutta, A. K. Das, R. Jana, *Bounded Homotopy Path Approach to Find the Solution of Linear
+  Complementarity Problems*, arXiv:2108.06497 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -361,7 +367,7 @@ theorem mem_complementaryCone_iff [Fintype ι] {s t : ι → E} {b : ι → Bool
       exact ⟨lam₁ + lam₂, fun i ↦ add_nonneg (hlam₁ i) (hlam₂ i), by
         simp [add_smul, Finset.sum_add_distrib]⟩
     · rintro c y _ ⟨lam, hlam, rfl⟩
-      refine ⟨fun i ↦ (c : ℝ) * lam i, fun i ↦ mul_nonneg c.2 (hlam i), ?_⟩
+      refine ⟨fun i ↦ (c : ℝ) * lam i, fun i ↦ mul_nonneg c.val_nonneg (hlam i), ?_⟩
       change (c : ℝ) • ∑ i, lam i • compGenerator s t b i = _
       rw [Finset.smul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ (mul_smul (c : ℝ) (lam i) _).symm

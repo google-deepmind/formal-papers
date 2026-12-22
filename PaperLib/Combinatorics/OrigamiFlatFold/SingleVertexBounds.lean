@@ -52,7 +52,7 @@ private lemma cyclicSucc_fin {m : ℕ} (hm : 0 < m) (r : ℕ) (hr : r + 1 < m) :
   Fin.ext <| by simp [cyclicSucc_val, Nat.mod_eq_of_lt hr]
 
 private lemma lt_of_not_lt_fin {m : ℕ} {σ : Equiv.Perm (Fin m)} {x y : Fin m}
-    (h : ¬ σ y < σ x) (hne : x.1 ≠ y.1) : σ x < σ y :=
+    (h : ¬ σ y < σ x) (hne : x.val ≠ y.val) : σ x < σ y :=
   lt_of_le_of_ne (not_lt.mp h) fun heq ↦ hne (congrArg Fin.val (σ.injective heq))
 
 private lemma not_const_of_ne_cyclicSucc {m : ℕ} {α : Type*} {f : Fin m → α} (hm : 0 < m) :
@@ -78,21 +78,21 @@ variable {R : Type*} [LT R]
 def IsLocalMinEqualAngleRun {n : ℕ} (hn : 0 < n) (α : Fin (2 * n) → R)
     (i : Fin (2 * n)) (k : ℕ) : Prop :=
   k + 2 ≤ 2 * n ∧
-    (∀ j : ℕ, j ≤ k → α ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = α i) ∧
+    (∀ j : ℕ, j ≤ k → α ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = α i) ∧
     α i < α (cyclicPred (by omega) i) ∧
-    α i < α ⟨(i.1 + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩
+    α i < α ⟨(i.val + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩
 
 lemma isLocalMinEqualAngleRun_def {n : ℕ} (hn : 0 < n) (α : Fin (2 * n) → R) (i : Fin (2 * n))
     (k : ℕ) : IsLocalMinEqualAngleRun hn α i k ↔ k + 2 ≤ 2 * n ∧
-      (∀ j : ℕ, j ≤ k → α ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = α i) ∧
+      (∀ j : ℕ, j ≤ k → α ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = α i) ∧
       α i < α (cyclicPred (by omega) i) ∧
-      α i < α ⟨(i.1 + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ := Iff.rfl
+      α i < α ⟨(i.val + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ := Iff.rfl
 
 @[grind =] lemma isLocalMinEqualAngleRun_iff {n : ℕ} (hn : 0 < n) (α : Fin (2 * n) → R)
     (i : Fin (2 * n)) (k : ℕ) : IsLocalMinEqualAngleRun hn α i k ↔ k + 2 ≤ 2 * n ∧
-      (∀ j : ℕ, j ≤ k → α ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = α i) ∧
+      (∀ j : ℕ, j ≤ k → α ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = α i) ∧
       α i < α (cyclicPred (by omega) i) ∧
-      α i < α ⟨(i.1 + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ := Iff.rfl
+      α i < α ⟨(i.val + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ := Iff.rfl
 
 lemma IsLocalMinEqualAngleRun.add_two_le {n : ℕ} {hn : 0 < n} {α : Fin (2 * n) → R}
     {i : Fin (2 * n)} {k : ℕ} (hrun : IsLocalMinEqualAngleRun hn α i k) :
@@ -101,7 +101,7 @@ lemma IsLocalMinEqualAngleRun.add_two_le {n : ℕ} {hn : 0 < n} {α : Fin (2 * n
 lemma IsLocalMinEqualAngleRun.eq_at {n : ℕ} {hn : 0 < n} {α : Fin (2 * n) → R}
     {i : Fin (2 * n)} {k : ℕ} (hrun : IsLocalMinEqualAngleRun hn α i k) {j : ℕ}
     (hj : j ≤ k) :
-    α ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = α i := hrun.2.1 j hj
+    α ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = α i := hrun.2.1 j hj
 
 lemma IsLocalMinEqualAngleRun.lt_pred {n : ℕ} {hn : 0 < n} {α : Fin (2 * n) → R}
     {i : Fin (2 * n)} {k : ℕ} (hrun : IsLocalMinEqualAngleRun hn α i k) :
@@ -109,7 +109,7 @@ lemma IsLocalMinEqualAngleRun.lt_pred {n : ℕ} {hn : 0 < n} {α : Fin (2 * n) �
 
 lemma IsLocalMinEqualAngleRun.lt_after {n : ℕ} {hn : 0 < n} {α : Fin (2 * n) → R}
     {i : Fin (2 * n)} {k : ℕ} (hrun : IsLocalMinEqualAngleRun hn α i k) :
-    α i < α ⟨(i.1 + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ := hrun.2.2.2
+    α i < α ⟨(i.val + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ := hrun.2.2.2
 
 /-- Positive witness for `IsLocalMinEqualAngleRun` on `Fin 4` (`k = 1`, angles `![3, 1, 1, 3]`). -/
 theorem exists_isLocalMinEqualAngleRun_fin_four :
@@ -131,24 +131,24 @@ theorem exists_not_isLocalMinEqualAngleRun_fin_four :
 /-- Shifting sector `i` to sector `1` transports a local-minimum equal-angle run at `i` to `1`. -/
 lemma isLocalMinEqualAngleRun_shiftToOne {n : ℕ} (hn : 0 < n) {α : Fin (2 * n) → R}
     {i : Fin (2 * n)} {k : ℕ} (hrun : IsLocalMinEqualAngleRun hn α i k) :
-    IsLocalMinEqualAngleRun hn (shiftAngles hn ((i.1 + 2 * n - 1) % (2 * n)) α)
+    IsLocalMinEqualAngleRun hn (shiftAngles hn ((i.val + 2 * n - 1) % (2 * n)) α)
       ⟨1, by omega⟩ k := by
-  let s := (i.1 + 2 * n - 1) % (2 * n)
-  have hsh : ∀ m : ℕ, ((1 + m) % (2 * n) + s) % (2 * n) = (i.1 + m) % (2 * n) := fun m ↦ by
+  let s := (i.val + 2 * n - 1) % (2 * n)
+  have hsh : ∀ m : ℕ, ((1 + m) % (2 * n) + s) % (2 * n) = (i.val + m) % (2 * n) := fun m ↦ by
     dsimp only [s]; rw [Nat.mod_add_mod, Nat.add_mod_mod,
-      show 1 + m + (i.1 + 2 * n - 1) = (i.1 + m) + 2 * n by omega, Nat.add_mod_right]
+      show 1 + m + (i.val + 2 * n - 1) = (i.val + m) + 2 * n by omega, Nat.add_mod_right]
   have h1 : (⟨(1 + s) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) = i :=
     Fin.ext <| by simpa [Nat.mod_eq_of_lt i.isLt] using hsh 0
   refine ⟨hrun.1, fun j hj ↦ ?_, ?_, ?_⟩
   · simp only [shiftAngles_apply]
     rw [show (⟨((1 + j) % (2 * n) + s) % (2 * n), _⟩ : Fin (2 * n)) =
-        ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ from Fin.ext (hsh j), h1]
+        ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ from Fin.ext (hsh j), h1]
     exact hrun.2.1 j hj
   · rw [cyclicPred_succ_fin (by omega) 0 (by omega)]; simp only [shiftAngles_apply]
     rw [h1, show (⟨(0 + s) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) =
       cyclicPred (by omega) i from Fin.ext (by simp [s, cyclicPred_val])]; exact hrun.2.2.1
   · simp only [shiftAngles_apply]; rw [show (⟨((1 + k + 1) % (2 * n) + s) % (2 * n), _⟩ :
-      Fin (2 * n)) = ⟨(i.1 + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ from Fin.ext (by
+      Fin (2 * n)) = ⟨(i.val + k + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ from Fin.ext (by
         dsimp; rw [show 1 + k + 1 = 1 + (k + 1) by omega, hsh (k + 1), add_assoc]), h1]
     exact hrun.2.2.2
 
@@ -162,7 +162,7 @@ theorem isLocalMinEqualAngleRun_zero_iff_isStrictLocalMin {n : ℕ} (hn : 0 < n)
     (α : Fin (2 * n) → R) (i : Fin (2 * n)) :
     IsLocalMinEqualAngleRun hn α i 0 ↔ IsStrictLocalMin hn α i := by
   rw [isLocalMinEqualAngleRun_iff, isStrictLocalMin_def,
-    show (⟨(i.1 + 0 + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) =
+    show (⟨(i.val + 0 + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) =
       cyclicSucc (by omega) i from Fin.ext (by simp [cyclicSucc_val])]
   refine ⟨fun ⟨_, _, h1, h2⟩ ↦ ⟨h1, h2⟩,
     fun ⟨h1, h2⟩ ↦ ⟨by omega, fun j hj ↦ ?_, h1, h2⟩⟩
@@ -182,14 +182,14 @@ theorem IsLocalMinEqualAngleRun.add_three_le_of_satisfiesKawasaki {n : ℕ} {hn 
   by_contra hlt
   refine not_satisfiesKawasaki_of_unique_gt (α := α) (i₀ := cyclicPred (by omega) i)
     (c := α i) (fun j hj ↦ ?_) hrun.2.2.1 hK
-  let r := (j.1 + 2 * n - i.1) % (2 * n)
-  have hir : (i.1 + r) % (2 * n) = j.1 := by
-    dsimp only [r]; rw [Nat.add_mod_mod, show i.1 + (j.1 + 2 * n - i.1) = j.1 + 2 * n by
+  let r := (j.val + 2 * n - i.val) % (2 * n)
+  have hir : (i.val + r) % (2 * n) = j.val := by
+    dsimp only [r]; rw [Nat.add_mod_mod, show i.val + (j.val + 2 * n - i.val) = j.val + 2 * n by
       have := i.isLt; omega, Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
   have hr_ne : r ≠ 2 * n - 1 := fun hreq ↦ hj <| Fin.ext <| by
     rw [← hir, hreq, cyclicPred_val]; congr 1; omega
   have := hrun.1; have : r < 2 * n := Nat.mod_lt _ (by omega)
-  simpa [show (⟨(i.1 + r) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) = j from
+  simpa [show (⟨(i.val + r) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) = j from
     Fin.ext hir] using hrun.2.1 r (by omega)
 
 private lemma run_foldedCreasePos_atOne {n k : ℕ} (hn : 0 < n) (hk3 : k + 3 ≤ 2 * n)
@@ -387,18 +387,18 @@ theorem not_all_eq_of_isLocalMinEqualAngleRun {n : ℕ} (hn : 0 < n)
     (hpos : IsPositiveAngleSeq α) (hK : SatisfiesKawasaki α)
     (hfold : IsFoldableFlatVertex hn α f) (hrun : IsLocalMinEqualAngleRun hn α i k)
     (s : CreaseSign) :
-    ¬ (∀ j : ℕ, j ≤ k + 1 → f ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = s) := by
+    ¬ (∀ j : ℕ, j ≤ k + 1 → f ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ = s) := by
   intro hall
-  let sh := (i.1 + 2 * n - 1) % (2 * n)
+  let sh := (i.val + 2 * n - 1) % (2 * n)
   have hk3 := hrun.add_three_le_of_satisfiesKawasaki hK
   have hfold' := (isFoldableFlatVertex_shift_iff hn sh hK f).mpr hfold
   have hall' :
       ∀ r : ℕ, 1 ≤ r → (hr : r ≤ k + 2) → shiftMV hn sh f ⟨r, by omega⟩ = s := by
     intro r hr1 hr2; simp only [shiftMV_apply]
     rw [show (⟨(r + sh) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) =
-        ⟨(i.1 + (r - 1)) % (2 * n), Nat.mod_lt _ (by omega)⟩ from Fin.ext (by
+        ⟨(i.val + (r - 1)) % (2 * n), Nat.mod_lt _ (by omega)⟩ from Fin.ext (by
       dsimp only [sh]; rw [Nat.add_mod_mod,
-        show r + (i.1 + 2 * n - 1) = (i.1 + (r - 1)) + 2 * n by omega, Nat.add_mod_right])]
+        show r + (i.val + 2 * n - 1) = (i.val + (r - 1)) + 2 * n by omega, Nat.add_mod_right])]
     exact hall (r - 1) (by omega)
   cases s with
   | mountain =>
@@ -418,16 +418,16 @@ theorem exists_ne_cyclicSucc_in_run {n : ℕ} (hn : 0 < n)
     {α : Fin (2 * n) → R} {f : MVAssignment (Fin (2 * n))} {i : Fin (2 * n)} {k : ℕ}
     (hpos : IsPositiveAngleSeq α) (hK : SatisfiesKawasaki α)
     (hfold : IsFoldableFlatVertex hn α f) (hrun : IsLocalMinEqualAngleRun hn α i k) :
-    ∃ j : ℕ, j ≤ k ∧ f ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ ≠
-      f (cyclicSucc (by omega) ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩) := by
+    ∃ j : ℕ, j ≤ k ∧ f ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ ≠
+      f (cyclicSucc (by omega) ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩) := by
   by_contra h; push Not at h
   refine not_all_eq_of_isLocalMinEqualAngleRun hn hpos hK hfold hrun (f i) fun j hj ↦ ?_
   induction j with
   | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ j ih =>
     have hidx : cyclicSucc (by omega : 0 < 2 * n)
-        ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ =
-        ⟨(i.1 + (j + 1)) % (2 * n), Nat.mod_lt _ (by omega)⟩ :=
+        ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩ =
+        ⟨(i.val + (j + 1)) % (2 * n), Nat.mod_lt _ (by omega)⟩ :=
       Fin.ext (by simp [cyclicSucc_val, Nat.mod_add_mod, add_assoc])
     rw [← hidx, ← h j (by omega), ih (by omega)]
 
@@ -455,7 +455,7 @@ private lemma shift_even_const_layering {n : ℕ} (hn : 0 < n) {c : R}
     {σ₀ : Equiv.Perm (Fin (2 * n))}
     (hσ₀ : IsFlatVertexLayering hn (fun _ ↦ c) (fun _ ↦ .mountain) σ₀) (r : ℕ) :
     ∃ τ : Equiv.Perm (Fin (2 * n)),
-      (∀ x : Fin (2 * n), τ x = σ₀ ⟨(x.1 + 2 * r) % (2 * n), Nat.mod_lt _ (by omega)⟩) ∧
+      (∀ x : Fin (2 * n), τ x = σ₀ ⟨(x.val + 2 * r) % (2 * n), Nat.mod_lt _ (by omega)⟩) ∧
       IsFlatVertexLayering hn (fun _ ↦ c) (fun _ ↦ .mountain) τ := by
   have hK : SatisfiesKawasaki (fun _ : Fin (2 * n) ↦ c) := alternatingAngleSum_const_zero n c
   induction r with
@@ -483,10 +483,10 @@ private lemma not_all_mountain_of_const {n : ℕ} (hn2 : 2 ≤ n) {c : R} :
       ((hσ₀.sign_neg_iff umax).mp (by simp [(Nat.not_even_iff_odd.mp hodd).neg_one_pow]))
   rcases humax_even with ⟨r₀, hr₀⟩
   obtain ⟨σ, hσ_eq, hσ⟩ := shift_even_const_layering (by omega) hσ₀ r₀
-  have hlt_max : ∀ x : Fin (2 * n), x.1 ≠ 0 → σ x < σ ⟨0, h2n⟩ := fun x hx0 ↦
+  have hlt_max : ∀ x : Fin (2 * n), x.val ≠ 0 → σ x < σ ⟨0, h2n⟩ := fun x hx0 ↦
     lt_of_le_of_ne (by
       have h0 : (⟨(0 + 2 * r₀) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) = umax :=
-        Fin.ext (by dsimp; rw [show 0 + 2 * r₀ = umax.1 by omega, Nat.mod_eq_of_lt umax.isLt])
+        Fin.ext (by dsimp; rw [show 0 + 2 * r₀ = umax.val by omega, Nat.mod_eq_of_lt umax.isLt])
       rw [hσ_eq x, hσ_eq ⟨0, h2n⟩, h0]; exact hmax_ge _)
       fun h ↦ hx0 (congrArg Fin.val (σ.injective h))
   have hsign_even : ∀ x : Fin (2 * n), Even (x : ℕ) → σ (cyclicPred h2n x) < σ x :=
@@ -526,7 +526,7 @@ private lemma not_all_mountain_of_const {n : ℕ} (hn2 : 2 ≤ n) {c : R} :
           hlt_max ⟨2 * (r + 1), by omega⟩ (by dsimp; omega)⟩)) (by dsimp; omega)
     have heq_m : (⟨2 * m + 1, by omega⟩ : Fin (2 * n)) = umin := Fin.ext hm.symm
     exact not_lt_of_ge (hmin_le ⟨1, by omega⟩) (heq_m ▸ hstep_m m (by omega) le_rfl)
-  have h1_min : ∀ x : Fin (2 * n), x.1 ≠ 1 → σ ⟨1, by omega⟩ < σ x := fun x hx1 ↦
+  have h1_min : ∀ x : Fin (2 * n), x.val ≠ 1 → σ ⟨1, by omega⟩ < σ x := fun x hx1 ↦
     lt_of_le_of_ne ((Fin.ext (by dsimp; omega) : umin = ⟨1, by omega⟩) ▸ hmin_le x)
       fun h ↦ hx1 (congrArg Fin.val (σ.injective h)).symm
   have hlt2 : ∀ r : ℕ, 1 ≤ r → (hr : r ≤ n - 1) →
@@ -589,9 +589,9 @@ end ConstantNonConst
 section MaekawaAndConst
 
 private lemma cyclicAdd_cancel_fin {m : ℕ} (hm : 0 < m) (a b : Fin m) :
-    (⟨(a.1 + (b.1 + m - a.1) % m) % m, Nat.mod_lt _ hm⟩ : Fin m) = b :=
+    (⟨(a.val + (b.val + m - a.val) % m) % m, Nat.mod_lt _ hm⟩ : Fin m) = b :=
   Fin.ext <| by dsimp; rw [Nat.add_mod_mod,
-    show a.1 + (b.1 + m - a.1) = b.1 + m by have := a.isLt; omega,
+    show a.val + (b.val + m - a.val) = b.val + m by have := a.isLt; omega,
     Nat.add_mod_right, Nat.mod_eq_of_lt b.isLt]
 
 /-- Every non-constant angle sequence on `Fin (2 * n)` (`0 < n`) admits a local-minimum
@@ -609,40 +609,40 @@ theorem exists_globalMin_run_of_not_const {R : Type*} [LinearOrder R] {n : ℕ} 
     exact if ha : α a = α m₀ then
         ⟨b, lt_of_le_of_ne (hm₀_le b) fun h ↦ hab (ha.trans h)⟩
       else ⟨a, lt_of_le_of_ne (hm₀_le a) (Ne.symm ha)⟩
-  have hex_r : ∃ r : ℕ, α ⟨(b.1 + r) % (2 * n), Nat.mod_lt _ h2n⟩ = α m₀ :=
-    ⟨(m₀.1 + 2 * n - b.1) % (2 * n), by rw [cyclicAdd_cancel_fin h2n b m₀]⟩
+  have hex_r : ∃ r : ℕ, α ⟨(b.val + r) % (2 * n), Nat.mod_lt _ h2n⟩ = α m₀ :=
+    ⟨(m₀.val + 2 * n - b.val) % (2 * n), by rw [cyclicAdd_cancel_fin h2n b m₀]⟩
   classical
   let r := Nat.find hex_r
-  have hr_eq : α ⟨(b.1 + r) % (2 * n), Nat.mod_lt _ h2n⟩ = α m₀ := Nat.find_spec hex_r
+  have hr_eq : α ⟨(b.val + r) % (2 * n), Nat.mod_lt _ h2n⟩ = α m₀ := Nat.find_spec hex_r
   have hr_pos : 0 < r := Nat.pos_of_ne_zero fun hr0 ↦ ne_of_gt hb <|
     (Fin.ext (by dsimp; rw [hr0, add_zero, Nat.mod_eq_of_lt b.isLt]) :
-      (⟨(b.1 + r) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) = b) ▸ hr_eq
-  let i : Fin (2 * n) := ⟨(b.1 + r) % (2 * n), Nat.mod_lt _ h2n⟩
+      (⟨(b.val + r) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) = b) ▸ hr_eq
+  let i : Fin (2 * n) := ⟨(b.val + r) % (2 * n), Nat.mod_lt _ h2n⟩
   have hi_pred : α i < α (cyclicPred h2n i) := by
     have hpred :
-        cyclicPred h2n i = ⟨(b.1 + (r - 1)) % (2 * n), Nat.mod_lt _ h2n⟩ := Fin.ext <| by
+        cyclicPred h2n i = ⟨(b.val + (r - 1)) % (2 * n), Nat.mod_lt _ h2n⟩ := Fin.ext <| by
       simp only [cyclicPred_val, i]
-      rw [show (b.1 + r) % (2 * n) + 2 * n - 1 = (b.1 + r) % (2 * n) + (2 * n - 1) by omega,
-        Nat.mod_add_mod, show b.1 + r + (2 * n - 1) = (b.1 + (r - 1)) + 2 * n by omega,
+      rw [show (b.val + r) % (2 * n) + 2 * n - 1 = (b.val + r) % (2 * n) + (2 * n - 1) by omega,
+        Nat.mod_add_mod, show b.val + r + (2 * n - 1) = (b.val + (r - 1)) + 2 * n by omega,
         Nat.add_mod_right]
     rw [hr_eq, hpred]
     exact lt_of_le_of_ne (hm₀_le _) (Ne.symm (Nat.find_min hex_r (show r - 1 < r by omega)))
-  have hex_t : ∃ t : ℕ, α ⟨(i.1 + t) % (2 * n), Nat.mod_lt _ h2n⟩ ≠ α m₀ :=
-    ⟨(b.1 + 2 * n - i.1) % (2 * n), by rw [cyclicAdd_cancel_fin h2n i b]; exact ne_of_gt hb⟩
+  have hex_t : ∃ t : ℕ, α ⟨(i.val + t) % (2 * n), Nat.mod_lt _ h2n⟩ ≠ α m₀ :=
+    ⟨(b.val + 2 * n - i.val) % (2 * n), by rw [cyclicAdd_cancel_fin h2n i b]; exact ne_of_gt hb⟩
   let t := Nat.find hex_t
-  have ht_ne : α ⟨(i.1 + t) % (2 * n), Nat.mod_lt _ h2n⟩ ≠ α m₀ := Nat.find_spec hex_t
+  have ht_ne : α ⟨(i.val + t) % (2 * n), Nat.mod_lt _ h2n⟩ ≠ α m₀ := Nat.find_spec hex_t
   have ht_pos : 0 < t := Nat.pos_of_ne_zero fun ht0 ↦ ht_ne <|
     (Fin.ext (by dsimp; rw [ht0, add_zero, Nat.mod_eq_of_lt i.isLt]) :
-      (⟨(i.1 + t) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) = i).symm ▸ hr_eq
+      (⟨(i.val + t) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) = i).symm ▸ hr_eq
   have ht_lt : t < 2 * n := by
-    have hpred_idx : (⟨(i.1 + (2 * n - 1)) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) =
+    have hpred_idx : (⟨(i.val + (2 * n - 1)) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) =
         cyclicPred h2n i := Fin.ext <| by simp only [cyclicPred_val]; congr 1; omega
     have := Nat.find_min' hex_t (by rw [hpred_idx]; exact ne_of_gt (hr_eq ▸ hi_pred)); omega
   refine ⟨i, t - 1, ⟨by omega, fun j hj ↦ ?_, hi_pred, ?_⟩,
     fun j ↦ hr_eq.symm ▸ hm₀_le j⟩
   · rw [hr_eq]; by_contra hne; exact Nat.find_min hex_t (show j < t by omega) hne
-  · rw [hr_eq, show (⟨(i.1 + (t - 1) + 1) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) =
-        ⟨(i.1 + t) % (2 * n), Nat.mod_lt _ h2n⟩ from Fin.ext (by dsimp; congr 1; omega)]
+  · rw [hr_eq, show (⟨(i.val + (t - 1) + 1) % (2 * n), Nat.mod_lt _ h2n⟩ : Fin (2 * n)) =
+        ⟨(i.val + t) % (2 * n), Nat.mod_lt _ h2n⟩ from Fin.ext (by dsimp; congr 1; omega)]
     exact lt_of_le_of_ne (hm₀_le _) ht_ne.symm
 
 variable {R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R]
@@ -662,7 +662,7 @@ private lemma exists_weakLocalMin_and_ne_cyclicSucc {n : ℕ} (hn2 : 2 ≤ n)
     obtain ⟨i, k, hrun, hmin⟩ :=
       exists_globalMin_run_of_not_const (by omega) ⟨j₀, ⟨0, by omega⟩, hj₀⟩
     obtain ⟨j, hj, hne⟩ := exists_ne_cyclicSucc_in_run (by omega) hpos hK hfold hrun
-    let idx : Fin (2 * n) := ⟨(i.1 + j) % (2 * n), Nat.mod_lt _ (by omega)⟩
+    let idx : Fin (2 * n) := ⟨(i.val + j) % (2 * n), Nat.mod_lt _ (by omega)⟩
     have hα_idx : α idx = α i := hrun.2.1 j hj
     exact ⟨idx, ⟨hα_idx.symm ▸ hmin _, hα_idx.symm ▸ hmin _⟩, hne⟩
 
@@ -815,15 +815,15 @@ theorem flatVertexFoldCount_le_two_mul_choose {n : ℕ} (hn : 0 < n)
 
 private def uncrimpMVAtOne {n : ℕ} (hn2 : 2 ≤ n) (b : Bool)
     (g : MVAssignment (Fin (2 * (n - 1)))) : MVAssignment (Fin (2 * n)) :=
-  fun i ↦ if i.1 = 0 then g ⟨0, by omega⟩
-    else if i.1 = 1 then (if b then .mountain else .valley)
-    else if i.1 = 2 then (if b then .valley else .mountain)
-    else g ⟨i.1 - 2, by have := i.isLt; omega⟩
+  fun i ↦ if i.val = 0 then g ⟨0, by omega⟩
+    else if i.val = 1 then (if b then .mountain else .valley)
+    else if i.val = 2 then (if b then .valley else .mountain)
+    else g ⟨i.val - 2, by have := i.isLt; omega⟩
 
 private lemma crimpMVAtOne_uncrimpMVAtOne {n : ℕ} (hn2 : 2 ≤ n) (b : Bool)
     (g : MVAssignment (Fin (2 * (n - 1)))) :
     crimpMVAtOne hn2 (uncrimpMVAtOne hn2 b g) = g := by
-  ext u; by_cases hu0 : u.1 = 0
+  ext u; by_cases hu0 : u.val = 0
   · rw [show u = ⟨0, by omega⟩ from Fin.ext hu0]; simp [crimpMVAtOne_apply, uncrimpMVAtOne]
   · simp [crimpMVAtOne_apply, crimpKeepIdx_val, uncrimpMVAtOne, hu0]
 
@@ -842,7 +842,7 @@ theorem two_pow_le_flatVertexFoldCount {n : ℕ} (hn : 0 < n)
         Finset.exists_min_image Finset.univ α ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
       have hmin : IsWeakLocalMin (by omega) α i :=
         ⟨hi_min _ (Finset.mem_univ _), hi_min _ (Finset.mem_univ _)⟩
-      let s := (i.1 + 2 * (n + 1) - 1) % (2 * (n + 1))
+      let s := (i.val + 2 * (n + 1) - 1) % (2 * (n + 1))
       set β := shiftAngles (by omega) s α
       have hmin1 := isWeakLocalMin_one_shiftAngles hn2 hmin
       have hposβ := isPositiveAngleSeq_shiftAngles (by omega) s hpos

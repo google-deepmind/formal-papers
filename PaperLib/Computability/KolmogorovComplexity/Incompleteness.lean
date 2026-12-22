@@ -74,6 +74,11 @@ and the uncomputability of Kolmogorov complexity and optimal program selection (
   `Computability.not_computable_of_length_eq_plainComplexity`,
   `Computability.not_computable_of_length_eq_prefixComplexity`: boundedness of computable lower
   bounds and uncomputability of Kolmogorov complexity and optimal program selection.
+
+## References
+
+* Zhangchi Liu, *An Algorithmic Information-Theoretic Perspective on the Symbol Grounding
+  Problem*, arXiv:2510.05153 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,10 +115,10 @@ theorem exists_length_eq_and_le_prefixComplexityCond (n : ℕ) (y : List Bool) :
       (finite_prefixComplexityCond_le y r).to_subtype
     let f : {x : List Bool // x ∈ stringsOfLength (r + 1)} →
         {x : List Bool | prefixComplexityCond x y ≤ r} :=
-      fun x ↦ ⟨x.1, hle_r x.1 (mem_stringsOfLength.mp x.2)⟩
+      fun x ↦ ⟨x.val, hle_r x.val (mem_stringsOfLength.mp x.property)⟩
     have hinj : Function.Injective f := by
       intro x₁ x₂ hxy
-      have hval : (f x₁).1 = (f x₂).1 := congr_arg Subtype.val hxy
+      have hval : (f x₁).val = (f x₂).val := congr_arg Subtype.val hxy
       exact Subtype.ext hval
     have hcard : Nat.card {x : List Bool // x ∈ stringsOfLength (r + 1)} ≤ 2 ^ r :=
       (Nat.card_le_card_of_injective f hinj).trans (card_prefixComplexityCond_le y r)

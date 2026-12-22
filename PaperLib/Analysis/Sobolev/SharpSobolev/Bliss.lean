@@ -56,6 +56,11 @@ Put `c = (n - 2) / 2 > 0` and substitute `r = e^t`, `v(t) = e^{ct} w(e^t)`:
 
 * `TauCeti.Yamabe.sphereYamabeConstant_mul_radial_rpow_le`: the 1D Bliss–Talenti radial Sobolev
   inequality for nonnegative compactly supported Lipschitz functions on `[0, ∞)`.
+
+## References
+
+* Juncheng Wei, Zetian Yan, Zikai Ye, *Sharp improved Sobolev inequalities on $\mathbb{S}^n$*,
+  arXiv:2610.23069 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -659,7 +664,7 @@ theorem sphereYamabeConstant_mul_radial_rpow_le {n : ℕ} (hn : 2 < n) {K : ℝ�
       calc v₀ t ^ 2 ≤ (Mw * Real.exp (c * t)) ^ 2 :=
             pow_le_pow_left₀ (hv₀_nonneg t) (hv₀_le_exp t) 2
         _ = Mw ^ 2 * Real.exp ((2 * c) * t) := by
-            rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+            rw [mul_pow, ← exp_natCast_mul]; congr 2; push_cast; ring
     · rw [indicator_of_notMem ht, hv₀_zero_of_ge (not_le.mp ht).le, zero_pow two_ne_zero]
   have hdv₀_bound : ∀ᵐ t : ℝ,
       |deriv v₀ t| ≤ (Iic (Real.log R')).indicator
@@ -716,7 +721,7 @@ theorem sphereYamabeConstant_mul_radial_rpow_le {n : ℕ} (hn : 2 < n) {K : ℝ�
           2 * (c * Mw * Real.exp (c * t)) ^ 2 + 2 * ((K : ℝ) * Real.exp ((c + 1) * t)) ^ 2 := by
         nlinarith [sq_nonneg (c * Mw * Real.exp (c * t) - (K : ℝ) * Real.exp ((c + 1) * t))]
       refine hsq.trans (h2ab.trans_eq ?_)
-      simp only [mul_pow, ← Real.exp_nat_mul]; push_cast; ring_nf
+      simp only [mul_pow, ← exp_natCast_mul]; push_cast; ring_nf
     · rw [indicator_of_notMem hle] at ht ⊢
       simp [abs_nonpos_iff.mp ht]
   have hv₀_dv₀_int : Integrable (fun t : ℝ ↦ v₀ t * deriv v₀ t) volume := by
@@ -732,7 +737,7 @@ theorem sphereYamabeConstant_mul_radial_rpow_le {n : ℕ} (hn : 2 < n) {K : ℝ�
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
     simp only [v₀, smul_eq_mul]
     rw [Real.mul_rpow (Real.exp_pos _).le (hw0 _ (Real.exp_pos _).le), ← Real.exp_mul,
-      show c * t * p = n * t by rw [mul_right_comm, hcp], Real.exp_nat_mul]
+      show c * t * p = n * t by rw [mul_right_comm, hcp], exp_natCast_mul]
     have hpow : Real.exp t * Real.exp t ^ (n - 1) = Real.exp t ^ n := by
       rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ n)]
     calc Real.exp t * (w (Real.exp t) ^ p * Real.exp t ^ (n - 1))
@@ -771,7 +776,7 @@ theorem sphereYamabeConstant_mul_radial_rpow_le {n : ℕ} (hn : 2 < n) {K : ℝ�
       have hsq : (deriv v₀ t - c * v₀ t) ^ 2 =
           (Real.exp ((c + 1) * t) * deriv w (Real.exp t)) ^ 2 := congrArg (· ^ 2) hdt
       have hexp2 : Real.exp ((c + 1) * t) ^ 2 = Real.exp t ^ n := by
-        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; simp only [c]; push_cast; ring
+        rw [← exp_natCast_mul, ← exp_natCast_mul]; congr 1; simp only [c]; push_cast; ring
       have hpow : Real.exp t * Real.exp t ^ (n - 1) = Real.exp t ^ n := by
         rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ n)]
       calc Real.exp t * (deriv w (Real.exp t) ^ 2 * Real.exp t ^ (n - 1))

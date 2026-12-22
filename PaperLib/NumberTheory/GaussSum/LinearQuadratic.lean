@@ -3,7 +3,7 @@ module
 public import PaperLib.NumberTheory.LegendreSymbol.GaussSum
 public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Linear-Quadratic Gauss Sums, Quadratic Phase Inversion, and Smooth Weyl Weights
@@ -43,6 +43,11 @@ support, summability, and discrete Fourier decomposition of periodized smooth We
   `GaussSum.periodizedWeylGaussSum_eq_sum_quadPhaseCoeff`: periodized smooth Weyl--Gauss sums,
   explicit $[1, \lceil R / D \rceil]$ finite support, unconditional summability, and discrete
   Fourier decomposition.
+
+## References
+
+* Michael T. Lacey, Hamed Mousavi, Yaghoub Rahimi, Manasa N. Vempati, *Density Bounds in Hua's
+  Theorem for Prime Squares*, arXiv:2610.22747 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

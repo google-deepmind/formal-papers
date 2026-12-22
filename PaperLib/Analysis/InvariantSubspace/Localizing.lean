@@ -2,10 +2,12 @@ module
 
 public import PaperLib.Analysis.OperatorSpace.PointwiseWeakStar
 public import PaperLib.Topology.FixedPoint.FanGlicksberg
-public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
+public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.RankOneNet
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 public import TauCeti.Analysis.Normed.Operator.Algebra.Transitive
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -50,6 +52,11 @@ theorem in the weak-\* topology, under standard Lean axioms.
 * `Subalgebra.witness_stronglyCompact_localizing_lp2`, `Subalgebra.witness_sharpness_lp2`, and
   `Subalgebra.witness_localizing_prod`: concrete positive and sharpness witnesses on
   `lp (fun _ : ℕ ↦ ℂ) 2` and `ℂ × ℂ`.
+
+## References
+
+* Rafa Espínola, Miguel Lacruz, *Applications of fixed point theorems in the theory of invariant
+  subspaces*, arXiv:1210.5557 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -431,7 +438,7 @@ theorem not_isTransitive_bot_of_one_lt_rank (hdim : 1 < Module.rank 𝕜 E) :
   have hM_inv : ∀ a : (⊥ : Subalgebra 𝕜 (E →L[𝕜] E)),
       M ∈ Module.End.invtSubmodule (a : E →L[𝕜] E).toLinearMap := by
     intro a
-    obtain ⟨c, hc⟩ := Algebra.mem_bot.mp a.2
+    obtain ⟨c, hc⟩ := Algebra.mem_bot.mp a.property
     rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
     intro x hx
     change (a : E →L[𝕜] E) x ∈ M
@@ -671,7 +678,7 @@ theorem exists_pos_inter_smul_closedBall_image_nonempty_of_isTransitive_of_isLoc
       rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
       intro x hx
       have hTx : T x = 0 := by simpa [kerT] using hx
-      have hcomm := DFunLike.congr_fun (hT_comm (a : E →L[ℂ] E) a.2) x
+      have hcomm := DFunLike.congr_fun (hT_comm (a : E →L[ℂ] E) a.property) x
       change (T * (a : E →L[ℂ] E)) x = 0
       rw [← hcomm]
       change (a : E →L[ℂ] E) (T x) = 0
@@ -871,8 +878,8 @@ theorem exists_precomp_comp_apply_eq_self_of_isStronglyCompact
           (r : ℂ) * (q.1.1 : WeakDual ℂ E) (T ((q.2 : E →Lₚₜ[ℂ] E) x))}
     have hS_closed : IsClosed S := by
       refine isClosed_iInter fun x ↦ isClosed_eq ?_ ?_
-      · exact (WeakDual.eval_continuous x).comp
-          (continuous_subtype_val.comp (continuous_snd.comp continuous_fst))
+      · exact WeakDual.continuous_eval
+          (continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)) x
       · refine continuous_const.mul ?_
         rw [continuous_iff_continuousAt]
         intro ⟨⟨⟨w₀, hw₀K⟩, y₀⟩, P₀⟩
@@ -885,7 +892,7 @@ theorem exists_precomp_comp_apply_eq_self_of_isStronglyCompact
         have hP₀_nhds : {q : (K × K) × L | ‖(q.2 : E →Lₚₜ[ℂ] E) x - (P₀ : E →Lₚₜ[ℂ] E) x‖ < δ} ∈
             𝓝 ((⟨w₀, hw₀K⟩, y₀), P₀) := by
           have hevalP : Continuous fun q : (K × K) × L ↦ (q.2 : E →Lₚₜ[ℂ] E) x :=
-            (continuous_eval_const x).comp (continuous_subtype_val.comp continuous_snd)
+            (continuous_eval_const x).comp (continuous_subtypeVal.comp continuous_snd)
           exact (isOpen_lt ((hevalP.sub continuous_const).norm) continuous_const).mem_nhds
             (by simpa [sub_self, norm_zero] using hδ)
         have hw₀_nhds : {q : (K × K) × L |
@@ -893,8 +900,9 @@ theorem exists_precomp_comp_apply_eq_self_of_isStronglyCompact
               w₀ (T ((P₀ : E →Lₚₜ[ℂ] E) x))‖ < ε / 2} ∈ 𝓝 ((⟨w₀, hw₀K⟩, y₀), P₀) := by
           have hevalW : Continuous fun q : (K × K) × L ↦
               (q.1.1 : WeakDual ℂ E) (T ((P₀ : E →Lₚₜ[ℂ] E) x)) :=
-            (WeakDual.eval_continuous (T ((P₀ : E →Lₚₜ[ℂ] E) x))).comp
-              (continuous_subtype_val.comp (continuous_fst.comp continuous_fst))
+            WeakDual.continuous_eval
+              (continuous_subtypeVal.comp (continuous_fst.comp continuous_fst))
+              (T ((P₀ : E →Lₚₜ[ℂ] E) x))
           exact (isOpen_lt ((hevalW.sub continuous_const).norm) continuous_const).mem_nhds
             (by simpa [sub_self, norm_zero] using half_pos hε)
         filter_upwards [Filter.inter_mem hP₀_nhds hw₀_nhds] with ⟨⟨⟨w, hwK⟩, _⟩, P⟩ ⟨hP_lt, hw_lt⟩
@@ -940,23 +948,23 @@ theorem exists_precomp_comp_apply_eq_self_of_isStronglyCompact
         have hy' : y' = y := congrArg Prod.snd hfst
         rw [hw', hy'] at hq
         simp only [S, Set.mem_iInter, Set.mem_ofPred_eq] at hq
-        refine ⟨y.2, ?_⟩
-        obtain ⟨R, hR_mem, hR_eq⟩ := mem_adjointPrecomp_iff.mp (hL_precomp P.1 P.2)
+        refine ⟨y.property, ?_⟩
+        obtain ⟨R, hR_mem, hR_eq⟩ := mem_adjointPrecomp_iff.mp (hL_precomp P.val P.property)
         have hR_norm : ‖R‖ ≤ 1 := by
           rw [← ContinuousLinearMap.norm_precomp (𝕜 := ℂ) R, hR_eq,
             ContinuousLinearMap.norm_precomp]
-          exact norm_le_one_of_mem_closure_sot_unitBall P.2
+          exact norm_le_one_of_mem_closure_sot_unitBall P.property
         refine ⟨R, hR_mem, hR_norm, ?_⟩
         ext x
         have hqx := hq x
         change WeakDual.toStrongDual (y : WeakDual ℂ E) x =
-          (r : ℂ) * WeakDual.toStrongDual (w : WeakDual ℂ E) (T (toCLM P.1 x)) at hqx
-        have hpre_x : ContinuousLinearMap.precomp ℂ R (TStar (WeakDual.toStrongDual w.1)) x =
-            WeakDual.toStrongDual w.1 (T (toCLM P.1 x)) := by
+          (r : ℂ) * WeakDual.toStrongDual (w : WeakDual ℂ E) (T (toCLM P.val x)) at hqx
+        have hpre_x : ContinuousLinearMap.precomp ℂ R (TStar (WeakDual.toStrongDual w.val)) x =
+            WeakDual.toStrongDual w.val (T (toCLM P.val x)) := by
           rw [hR_eq]
           rfl
         change WeakDual.toStrongDual (y : WeakDual ℂ E) x =
-          (r • ContinuousLinearMap.precomp ℂ R (TStar (WeakDual.toStrongDual w.1))) x
+          (r • ContinuousLinearMap.precomp ℂ R (TStar (WeakDual.toStrongDual w.val))) x
         rw [smul_apply, hpre_x, Complex.real_smul]
         exact hqx
       · intro hyΦ

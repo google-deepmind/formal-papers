@@ -62,6 +62,12 @@ utilities, cycle geometric means, and sorted girth truncation inequalities for d
   `Digraph.sSup_cycleGeomMeanSet_le_suffix_of_monotone`
 - `Digraph.exists_fin_three_cycleExtremal_witnesses`,
   `Digraph.exists_fin_three_cycleExtremal_sharpness`
+
+## References
+
+* Lizhu Sun, Baodong Zheng, Yimin Wei, Changjiang Bu, *Characterizations of the spectral radius
+  of nonnegative weakly irreducible tensors via digraph*, arXiv:1507.07460 (2015) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

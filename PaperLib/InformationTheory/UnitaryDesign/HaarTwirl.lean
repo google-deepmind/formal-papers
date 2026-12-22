@@ -35,6 +35,11 @@ operator-frame expansion and sharp cardinality bound `|d| ^ 2 ≤ |S|`.
   `Matrix.not_isUnitaryOneDesign_singleton_one_fin_two`: Roy--Scott operator-frame reconstruction,
   spanning, sharp minimum design cardinality `|d| ^ 2 ≤ |S|`, equality iff `ℂ`-linear independence,
   and two-level singleton non-example.
+
+## References
+
+* Keiya Ichikawa, Kenji Yasunaga, *Lower Bounds on Pauli Manipulation Detection Codes*,
+  arXiv:2504.00357 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,7 +247,7 @@ theorem integral_unitaryGroup_inv {E : Type*} [NormedAddCommGroup E] [NormedSpac
 theorem continuous_unitaryGroup_conj (O : Matrix d d ℂ) :
     Continuous (fun U : Matrix.unitaryGroup d ℂ ↦
       (U : Matrix d d ℂ) * O * (U : Matrix d d ℂ)ᴴ) :=
-  (continuous_subtype_val.mul continuous_const).mul continuous_subtype_val.matrix_conjTranspose
+  (continuous_subtypeVal.mul continuous_const).mul continuous_subtypeVal.matrix_conjTranspose
 
 /-- Unitary conjugation `U ↦ U * O * Uᴴ` is Bochner-integrable against normalized Haar measure on
 `Matrix.unitaryGroup d ℂ`. -/
@@ -257,7 +262,7 @@ private lemma continuous_unitaryGroup_piKronecker (k : ℕ) :
       piKronecker (fun _ : Fin k ↦ (U : Matrix d d ℂ))) := by
   refine continuous_matrix fun σ τ ↦ ?_
   simp only [piKronecker_apply]
-  exact continuous_finsetProd _ fun r _ ↦ continuous_subtype_val.matrix_elem (σ r) (τ r)
+  exact continuous_finsetProd _ fun r _ ↦ continuous_subtypeVal.matrix_elem (σ r) (τ r)
 
 /-- `k`-fold unitary Kronecker conjugation is continuous on `Matrix.unitaryGroup d ℂ`. -/
 theorem continuous_unitaryGroup_piKronecker_conj (k : ℕ)
@@ -366,7 +371,7 @@ theorem commute_haarTwirl_unitary (O : Matrix d d ℂ) (V : Matrix.unitaryGroup 
     _ = (V : Matrix d d ℂ) * haarTwirl O * ((V : Matrix d d ℂ)ᴴ * (V : Matrix d d ℂ)) := by
           simp only [Matrix.mul_assoc]
     _ = (V : Matrix d d ℂ) * haarTwirl O := by
-          rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem V.2, Matrix.mul_one]
+          rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem V.property, Matrix.mul_one]
 
 /-- Conjugating `haarTensorTwirl k O` by the `k`-fold Kronecker power of any
 `V : Matrix.unitaryGroup d ℂ` leaves `haarTensorTwirl k O` invariant. -/
@@ -405,7 +410,7 @@ theorem haarTwirl_one : haarTwirl (1 : Matrix d d ℂ) = 1 := by
       (U : Matrix d d ℂ) * (1 : Matrix d d ℂ) * (U : Matrix d d ℂ)ᴴ) =
       fun _ : Matrix.unitaryGroup d ℂ ↦ (1 : Matrix d d ℂ) := by
     funext U
-    rw [Matrix.mul_one, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.2]
+    rw [Matrix.mul_one, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.property]
   rw [hfun, integral_const, probReal_univ, one_smul]
 
 /-- First-order Haar twirling is additive in `O`. -/
@@ -438,7 +443,7 @@ theorem trace_haarTwirl (O : Matrix d d ℂ) :
       fun _ : Matrix.unitaryGroup d ℂ ↦ O.trace := by
     funext U
     rw [trace_mul_comm, ← Matrix.mul_assoc, ← star_eq_conjTranspose,
-      Unitary.star_mul_self_of_mem U.2, Matrix.one_mul]
+      Unitary.star_mul_self_of_mem U.property, Matrix.one_mul]
   rw [hfun, integral_const, probReal_univ, one_smul]
 
 /-- First-order Haar twirling preserves Hermiticity. -/
@@ -632,7 +637,7 @@ theorem isUnitaryOneDesign_iff_depolarizing {S : Finset (Matrix d d ℂ)} :
   refine ⟨fun ⟨_, hU, htw⟩ ↦ ⟨hU, fun O ↦ by rw [htw O, haarTwirl_eq_trace_smul_one]⟩,
     fun ⟨hU, hdep⟩ ↦ ?_⟩
   have hne : S.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     rintro rfl
     have h1 := hdep 1
     have hcard : (Fintype.card d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero

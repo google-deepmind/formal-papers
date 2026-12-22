@@ -58,6 +58,12 @@ under standard Lean axioms.
   `ProbabilityTheory.LinStoyanovGiniGammaConjecture`: canonical open conjectures of Lin and Stoyanov
   (2022) for `3 ≤ n`, with `iIndepFun` transfer lemmas and concrete positive (`gammaScaleMeasure 2
   3`) and sharpness (`Measure.dirac 1`) witnesses.
+
+## References
+
+* Gwo Dong Lin, Jordan M. Stoyanov, *New Characterizations of the Gamma Distribution via
+  Independence of Two Statistics by Using Anosov's Theorem*, arXiv:2207.11473 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

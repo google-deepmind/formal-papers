@@ -222,7 +222,7 @@ def algEquivProdOfTraceOneNormZero (z : QuadraticAlgebra R a b)
     refine Prod.ext (trace_mul_mul_of_trace_one_norm_zero htr hnm w₁ w₂) ?_
     exact trace_mul_mul_of_trace_one_norm_zero (by rwa [trace_star]) (by rwa [norm_star]) w₁ w₂
   map_add' w₁ w₂ := by ext <;> simp [add_mul]
-  commutes' r := by ext <;> simp [Algebra.algebraMap_eq_smul_one, htr]
+  map_smul' r w := by ext <;> simp
 
 /-- Definitional evaluation formula for `QuadraticAlgebra.algEquivProdOfTraceOneNormZero`. -/
 theorem algEquivProdOfTraceOneNormZero_def (z : QuadraticAlgebra R a b)

@@ -5,6 +5,7 @@ public import PaperLib.Analysis.BanachHolomorphic.Schwarz
 public import PaperLib.Analysis.Normed.HomogeneousPoly.AronBerner
 
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 
@@ -39,6 +40,12 @@ Extends `PaperLib.Analysis.BanachHolomorphic.Analyticity` and
   `Complex.iteratedFDeriv_rankOneSchwarzMap_zero_eq_zero`,
   `Complex.hasZeroOrderAt_rankOneSchwarzMap`, `Complex.rankOneSchwarzMap_real_smul`,
   `Complex.exists_rankOneSchwarzMap_eq_norm_pow`.
+
+## References
+
+* Vasudevarao Allu, Raju Biswas, Rajib Mandal, *Bohr inequalities for holomorphic mappings in
+  higher-dimensional complex Banach spaces*, arXiv:2511.18953 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -52,6 +52,11 @@ obstruction arguments over number fields:
   `LinearMap.IsSimultaneousEigenvector`, `LinearMap.IsJacquetLanglandsEmbedding`,
   `LinearMap.IsJacquetLanglandsEmbedding.equiv`, `LinearMap.jacquetLanglandsThetaPairing`,
   `LinearMap.bilinear_pi_apply_eq_sum`.
+
+## References
+
+* Narasimha Kumar, Satyabrat Sahoo, *On the solutions of $x^2= By^p+Cz^p$ and $2x^2= By^p+Cz^p$
+  over totally real fields*, arXiv:2301.09263 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1052,7 +1057,7 @@ theorem jacquetLanglandsThetaPairing_finTwo_offDiagonal_ne_zero {K : Type*} [Com
   rw [jacquetLanglandsThetaPairing_single]
   intro h
   have h1 : (1 : K) = 0 := by
-    simpa using congrArg (fun x : LinearMap.ker (LinearMap.snd K K K) ↦ x.1.1) h
+    simpa using congrArg (fun x : LinearMap.ker (LinearMap.snd K K K) ↦ x.val.1) h
   exact one_ne_zero h1
 
 end JacquetLanglandsWitnessesAndTheta

@@ -2,7 +2,11 @@ module
 
 public import PaperLib.AlgebraicGeometry.RegularLocus.Basic
 
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Over
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.StalkDifferentials
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 
@@ -124,8 +128,8 @@ theorem Scheme.isOpen_regularLocus_iff_forall_affineOpens {X : Scheme.{u}} :
     IsOpen X.regularLocus ↔
       ∀ U : X.affineOpens, IsOpen (TauCeti.Excellence.regularLocus Γ(X, U)) := by
   refine ⟨fun hX U ↦ ?_, fun h ↦ isOpen_iff_forall_mem_open.mpr fun x hx ↦ ?_⟩
-  · rw [← Scheme.preimage_fromSpec_regularLocus U.2]
-    exact hX.preimage U.2.fromSpec.continuous
+  · rw [← Scheme.preimage_fromSpec_regularLocus U.property]
+    exact hX.preimage U.property.fromSpec.continuous
   · obtain ⟨U, hU, hxU, -⟩ :=
       exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
     refine ⟨hU.fromSpec '' TauCeti.Excellence.regularLocus Γ(X, U), ?_,

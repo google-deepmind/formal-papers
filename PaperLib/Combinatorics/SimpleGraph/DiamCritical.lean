@@ -50,6 +50,11 @@ complete bipartite equality case of Mantel's theorem on `Mathlib` `SimpleGraph` 
   `not_isNoncriticalNonEdge_starGraph_fin_three`,
   `isMaximalMatchingSet_starGraph_fin_three_witness`,
   `not_isMaximalMatchingSet_starGraph_fin_three_empty`.
+
+## References
+
+* Sanjana Das, Jacob Fox, *A proof of the Murty--Simon conjecture on diameter-$2$-critical
+  graphs*, arXiv:2610.39032 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,15 +193,15 @@ theorem two_lt_deleteEdges_singleton_ediam_iff {G : SimpleGraph V} (hd : G.ediam
 theorem ConnectedComponent.degree_toSimpleGraph_eq [Fintype V] {G : SimpleGraph V}
     (C : G.ConnectedComponent) [Fintype C]
     [DecidableRel G.Adj] [DecidableRel C.toSimpleGraph.Adj] (w : C) :
-    C.toSimpleGraph.degree w = G.degree w.1 := by
+    C.toSimpleGraph.degree w = G.degree w.val := by
   classical
-  rw [← C.toSimpleGraph.card_neighborFinset_eq_degree w, ← G.card_neighborFinset_eq_degree w.1]
-  refine Finset.card_bij (fun (x : C) _ ↦ x.1)
-    (fun x hx ↦ (G.mem_neighborFinset w.1 x.1).mpr
+  rw [← C.toSimpleGraph.card_neighborFinset_eq_degree w, ← G.card_neighborFinset_eq_degree w.val]
+  refine Finset.card_bij (fun (x : C) _ ↦ x.val)
+    (fun x hx ↦ (G.mem_neighborFinset w.val x.val).mpr
       ((C.toSimpleGraph.mem_neighborFinset w x).mp hx))
     (fun _ _ _ _ h ↦ Subtype.ext h) fun u hu ↦ ?_
-  have hadj : G.Adj w.1 u := (G.mem_neighborFinset w.1 u).mp hu
-  have huC : u ∈ C.supp := C.mem_supp_of_adj_mem_supp w.2 hadj
+  have hadj : G.Adj w.val u := (G.mem_neighborFinset w.val u).mp hu
+  have huC : u ∈ C.supp := C.mem_supp_of_adj_mem_supp w.property hadj
   exact ⟨⟨u, huC⟩, (C.toSimpleGraph.mem_neighborFinset w ⟨u, huC⟩).mpr hadj, rfl⟩
 
 end EdiamTwo

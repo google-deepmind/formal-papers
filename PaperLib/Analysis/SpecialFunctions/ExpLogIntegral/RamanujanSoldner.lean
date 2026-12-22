@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.ExpLogIntegral.Basic
 
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
+
 /-!
 # DeTemple Bounds for $\gamma$ and the Ramanujan–Soldner Constant
 
@@ -33,6 +35,11 @@ and $S(1) = \sum_{n=0}^\infty \frac{1}{(n + 1)(n + 1)!}$.
   `Real.expIntegralSeries_one_gt`, `Real.expIntegralSeries_one_lt`,
   `Real.pvLogIntegral_exp_one_gt`, `Real.pvLogIntegral_exp_one_lt`: four-decimal enclosures
   $1.4513 < \mu < 1.4514$, $1.3179 < S(1) < 1.3180$, and $1.8951 < \mathrm{li}(e) < 1.8952$.
+
+## References
+
+* Xiaodong Cao, Hongmin Xu, Xu You, *Multiple-correction and Faster Approximation*,
+  arXiv:1409.0968 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

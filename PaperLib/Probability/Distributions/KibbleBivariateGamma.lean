@@ -42,6 +42,12 @@ pp. 137–150) and T. Piboongungon, V. A. Aalo, and G. P. Efthymoglou (*IEEE Ele
   covariance `α * ρ / r ^ 2`, marginal variances `α / r ^ 2`, and Pearson correlation `ρ`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Hyung-Joo Moon, Chan-Byoung Chae, Mohamed-Slim Alouini, *Performance Analysis of Passive
+  Retro-Reflector Based Tracking in Free-Space Optical Communications with Pointing Errors*,
+  arXiv:2303.09151 (2023) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set Filter Finset Real

@@ -17,7 +17,8 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.HigherPrimePowers
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.NormCoeff
-import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 
@@ -71,7 +72,7 @@ private lemma heckeLFunctionC_one_eq_dedekindZetaC_ds (K : Type) [Field K] [Numb
       (1 : GlobalNumberFields.RayClassCharacter 𝔪)).character = dedekindZetaC K := by
   rw [PrimitiveRayClassCharacter.of_one, PrimitiveRayClassCharacter.character_one,
     heckeLFunctionC_def, dedekindZetaC_def,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1; funext s
   exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
@@ -174,7 +175,7 @@ private lemma dedekindZeta_eq_lFunction_of_one_lt_re_ds {K : Type} [Field K] [Nu
       hspec.2.2.2.2.2.2.2.2.1 hs hpol
       (gammaFactor_ne_zero_of_re_pos hspec.2.2.2.1 hspec.2.2.2.2.1 (by linarith)),
     hspec.2.2.1, PrimitiveRayClassCharacter.character_one,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
     TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
 
@@ -427,7 +428,7 @@ private lemma quadratic_extension_of_realChar_aux
     have hfac := ClassFieldTheory.dedekindZeta_eq_prod_LSeries_primitiveArtinCharacter K E hs'
     rw [hchar_univ, Finset.prod_pair hψ₁_ne.symm, ClassFieldTheory.primitiveArtinCharacter_one,
       PrimitiveRayClassCharacter.character_one,
-      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+      GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
       ← TauCeti.dedekindZeta_eq_LSeries_normCoeff_one, hprim_eq] at hfac
     dsimp only
@@ -506,11 +507,11 @@ private lemma exists_quadratic_extension_of_realChar
 
 private lemma normCoeff_one_im (K : Type) [Field K] [NumberField K] (m : ℕ) :
     (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m).im = 0 := by
-  rw [TauCeti.normCoeff_eq_sum_normFiber]; simp
+  rw [TauCeti.normCoeff_eq_sum_absNormFiber]; simp
 
 private lemma normCoeff_one_nonneg (K : Type) [Field K] [NumberField K] (m : ℕ) :
     0 ≤ (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m).re := by
-  rw [TauCeti.normCoeff_eq_sum_normFiber, Complex.re_sum]
+  rw [TauCeti.normCoeff_eq_sum_absNormFiber, Complex.re_sum]
   exact Finset.sum_nonneg fun _ _ ↦ by simp
 
 section DedekindSieve
@@ -528,20 +529,20 @@ private lemma tsum_ideal_one_eq_tsum_normCoeff (F : ℕ → ℝ) (hF : ∀ n, 0 
       (c := ∑' n : ℕ, (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) n).re * F n)
       (fun _ ↦ hF _) fun s ↦ ?_
     let ns : Finset ℕ := s.image fun A : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (A : Ideal (𝓞 K))
-    have hsub : s ⊆ ns.biUnion (TauCeti.normFiber K) := fun A hA ↦
+    have hsub : s ⊆ ns.biUnion (Ideal.absNormFiber (𝓞 K)) := fun A hA ↦
       Finset.mem_biUnion.mpr ⟨Ideal.absNorm (A : Ideal (𝓞 K)),
-        Finset.mem_image_of_mem _ hA, (TauCeti.mem_normFiber K).mpr rfl⟩
-    have hdisj : (ns : Set ℕ).PairwiseDisjoint (TauCeti.normFiber K) := fun m _ n _ hmn ↦
+        Finset.mem_image_of_mem _ hA, Ideal.mem_absNormFiber.mpr rfl⟩
+    have hdisj : (ns : Set ℕ).PairwiseDisjoint (Ideal.absNormFiber (𝓞 K)) := fun m _ n _ hmn ↦
       Finset.disjoint_left.mpr fun A hAm hAn ↦
-        hmn (((TauCeti.mem_normFiber K).mp hAm).symm.trans ((TauCeti.mem_normFiber K).mp hAn))
+        hmn ((Ideal.mem_absNormFiber.mp hAm).symm.trans (Ideal.mem_absNormFiber.mp hAn))
     calc ∑ A ∈ s, F (Ideal.absNorm (A : Ideal (𝓞 K)))
-        ≤ ∑ A ∈ ns.biUnion (TauCeti.normFiber K), F (Ideal.absNorm (A : Ideal (𝓞 K))) :=
+        ≤ ∑ A ∈ ns.biUnion (Ideal.absNormFiber (𝓞 K)), F (Ideal.absNorm (A : Ideal (𝓞 K))) :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ hF _
       _ = ∑ n ∈ ns, (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) n).re * F n := by
           rw [Finset.sum_biUnion hdisj]
           refine Finset.sum_congr rfl fun n _ ↦ ?_
-          rw [TauCeti.normCoeff_eq_sum_normFiber, Complex.re_sum, Finset.sum_mul]
-          exact Finset.sum_congr rfl fun A hA ↦ by rw [(TauCeti.mem_normFiber K).mp hA]; simp
+          rw [TauCeti.normCoeff_eq_sum_absNormFiber, Complex.re_sum, Finset.sum_mul]
+          exact Finset.sum_congr rfl fun A hA ↦ by rw [Ideal.mem_absNormFiber.mp hA]; simp
       _ ≤ ∑' n : ℕ, (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) n).re * F n :=
           hsumN.sum_le_tsum ns fun n _ ↦ mul_nonneg (normCoeff_one_nonneg K n) (hF n)
   refine ⟨hsumA, ?_⟩
@@ -549,10 +550,11 @@ private lemma tsum_ideal_one_eq_tsum_normCoeff (F : ℕ → ℝ) (hF : ∀ n, 0 
     (fun A : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (A : Ideal (𝓞 K)))
   rw [← hfib.tsum_eq]
   refine tsum_congr fun n ↦ ?_
-  rw [← TauCeti.coe_normFiber,
-    Finset.tsum_subtype' (TauCeti.normFiber K n) (fun A ↦ F (Ideal.absNorm (A : Ideal (𝓞 K)))),
-    TauCeti.normCoeff_eq_sum_normFiber, Complex.re_sum, Finset.sum_mul]
-  exact Finset.sum_congr rfl fun A hA ↦ by rw [(TauCeti.mem_normFiber K).mp hA]; simp
+  rw [← Ideal.coe_absNormFiber,
+    Finset.tsum_subtype' (Ideal.absNormFiber (𝓞 K) n)
+      (fun A ↦ F (Ideal.absNorm (A : Ideal (𝓞 K)))),
+    TauCeti.normCoeff_eq_sum_absNormFiber, Complex.re_sum, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun A hA ↦ by rw [Ideal.mem_absNormFiber.mp hA]; simp
 
 private lemma tsum_dvd_one_exp_eq {𝔩 : Ideal (𝓞 K)} (h𝔩0 : 𝔩 ≠ ⊥) {Y : ℝ} (hY : 0 < Y) :
     ∑' A : (Ideal (𝓞 K))⁰, (if 𝔩 ∣ (A : Ideal (𝓞 K)) then
@@ -662,32 +664,32 @@ private lemma dedekind_ratio_le_eighteen_mul_sub {β₁ z R E : ℝ}
           _ = _ := by ring
     refine (Finset.sum_le_sum hterm_le).trans ?_
     rw [← Finset.mul_sum]; refine mul_le_mul_of_nonneg_left ?_ zero_le_two
-    have hdisj : (Finset.range (Nz + 1) : Set ℕ).PairwiseDisjoint (TauCeti.normFiber K) :=
+    have hdisj : (Finset.range (Nz + 1) : Set ℕ).PairwiseDisjoint (Ideal.absNormFiber (𝓞 K)) :=
       fun _ _ _ _ hmk ↦ Finset.disjoint_left.mpr fun _ hm hk ↦
-        hmk (((TauCeti.mem_normFiber K).mp hm).symm.trans ((TauCeti.mem_normFiber K).mp hk))
+        hmk ((Ideal.mem_absNormFiber.mp hm).symm.trans (Ideal.mem_absNormFiber.mp hk))
     have hsum_bi : ∑ m ∈ Finset.range (Nz + 1),
           (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m).re * (m : ℝ)⁻¹ =
-        ∑ A ∈ (Finset.range (Nz + 1)).biUnion (TauCeti.normFiber K),
+        ∑ A ∈ (Finset.range (Nz + 1)).biUnion (Ideal.absNormFiber (𝓞 K)),
           (Ideal.absNorm (A : Ideal (𝓞 K)) : ℝ)⁻¹ := by
       rw [Finset.sum_biUnion hdisj]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      rw [TauCeti.normCoeff_eq_sum_normFiber, Complex.re_sum, Finset.sum_mul]
-      exact Finset.sum_congr rfl fun A hA ↦ by rw [(TauCeti.mem_normFiber K).mp hA]; simp
-    have hfiber_eq : ∑ A ∈ (Finset.range (Nz + 1)).biUnion (TauCeti.normFiber K),
+      rw [TauCeti.normCoeff_eq_sum_absNormFiber, Complex.re_sum, Finset.sum_mul]
+      exact Finset.sum_congr rfl fun A hA ↦ by rw [Ideal.mem_absNormFiber.mp hA]; simp
+    have hfiber_eq : ∑ A ∈ (Finset.range (Nz + 1)).biUnion (Ideal.absNormFiber (𝓞 K)),
           (Ideal.absNorm (A : Ideal (𝓞 K)) : ℝ)⁻¹ =
         ∑ 𝔞 ∈ idealNormLeFinset K z, (Ideal.absNorm 𝔞 : ℝ)⁻¹ := by
       refine Finset.sum_bij (fun A _ ↦ (A : Ideal (𝓞 K))) ?_ (fun _ _ _ _ h ↦ Subtype.ext h)
         ?_ (fun _ _ ↦ rfl)
       · intro A hA; obtain ⟨m, hm, hAm⟩ := Finset.mem_biUnion.mp hA
         refine mem_idealNormLeFinset.mpr ⟨nonZeroDivisors.coe_ne_zero A, ?_⟩
-        rw [(TauCeti.mem_normFiber K).mp hAm]
+        rw [Ideal.mem_absNormFiber.mp hAm]
         exact le_trans (by exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))
           (Nat.floor_le hzpos.le)
       · intro 𝔞 h𝔞; have ⟨h𝔞0, h𝔞z⟩ := mem_idealNormLeFinset.mp h𝔞
         exact ⟨⟨𝔞, mem_nonZeroDivisors_of_ne_zero h𝔞0⟩,
           Finset.mem_biUnion.mpr ⟨Ideal.absNorm 𝔞,
             Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor h𝔞z)),
-            (TauCeti.mem_normFiber K).mpr rfl⟩, rfl⟩
+            Ideal.mem_absNormFiber.mpr rfl⟩, rfl⟩
     rw [hsum_bi, hfiber_eq]; exact sum_inv_absNorm_le_selbergG hz1
   have hhi : ∑' m : ℕ, (if Nz + 1 ≤ m then
         (TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) m).re *
@@ -740,7 +742,8 @@ private lemma dedekind_ratio_le_eighteen_mul_sub {β₁ z R E : ℝ}
       simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range, not_lt]
       by_contra h; exact hm (ite_eq_right h)).symm]
     refine tsum_congr fun m ↦ (ite_eq_left (by
-      have hm := m.2; simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range, not_lt] at hm
+      have hm := m.property; simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_range,
+          not_lt] at hm
       exact hm)).symm
   have hGamma_ge : (6 * (1 - β₁))⁻¹ ≤ Real.Gamma (1 - β₁) - 1 := by
     have h1 := one_div_three_mul_le_real_Gamma h1β_pos
@@ -910,7 +913,7 @@ private lemma tsum_prime_exp_le_selberg {z U : ℝ} (hz1 : 1 ≤ z)
   let fA : (Ideal (𝓞 K))⁰ → ℝ := fun A ↦
     S_wt A * Real.exp (-(Ideal.absNorm (A : Ideal (𝓞 K)) : ℝ) / U)
   have h2 : (∑' A : Set.range (fun 𝔭 : HeightOneSpectrum (𝓞 K) ↦
-        (⟨𝔭.asIdeal, mem_nonZeroDivisors_of_ne_zero 𝔭.ne_bot⟩ : (Ideal (𝓞 K))⁰)), fA A.1) ≤
+        (⟨𝔭.asIdeal, mem_nonZeroDivisors_of_ne_zero 𝔭.ne_bot⟩ : (Ideal (𝓞 K))⁰)), fA A.val) ≤
       ∑' A : (Ideal (𝓞 K))⁰, fA A :=
     Summable.tsum_subtype_le fA _ (fun _ ↦ mul_nonneg (sq_nonneg _) (Real.exp_nonneg _)) hsum_Swt
   rwa [tsum_range fA hinj] at h2

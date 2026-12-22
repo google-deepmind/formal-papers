@@ -63,6 +63,11 @@ This module develops finite-dimensional qubit quantum channel infrastructure on 
   `Matrix.isDensityMatrix_bellDiagonalPsiStateReal`,
   `Matrix.re_trace_bellStatePsiPlus_mul_bellDiagonalPsiStateReal`,
   `Matrix.exists_bellDiagonalPsiStateReal_witnesses`.
+
+## References
+
+* Van Sy Mai, Richard J. La, Abdella Battou, Abderrahim Amlou, Cory Nunn, *On the Swapping
+  Capacity of a Quantum Repeater*, arXiv:2608.11429 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

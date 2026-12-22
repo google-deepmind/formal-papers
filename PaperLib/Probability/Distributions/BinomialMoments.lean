@@ -62,6 +62,12 @@ and its real-cast pushforward `Bin(ℝ, n, p)`:
   `ProbabilityTheory.binomial_four_one_half_cubic_moment_bounds`:
   Ahle's raw-moment upper bound, `HasLaw` transfers, relative tightness sandwich, and concrete
   cubic-moment benchmark.
+
+## References
+
+* Sujin Kook, Won-Yong Shin, Seong-Lyun Kim, Seung-Woo Ko, *Energy-Efficient Edge Learning via
+  Joint Data Deepening-and-Prefetching*, arXiv:2402.11925 (2024) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -352,7 +358,7 @@ theorem integral_pow_binomial_le_add_half_pow (n : ℕ) (p : unitInterval) (ℓ 
         positivity
       | succ m =>
         let μ : ℝ := ((m + 1 : ℕ) : ℝ) * (p : ℝ)
-        have hp_nonneg : 0 ≤ (p : ℝ) := p.2.1
+        have hp_nonneg : 0 ≤ (p : ℝ) := p.property.1
         have hμ_nonneg : 0 ≤ μ := by positivity
         rw [integral_pow_succ_binomial m p m_exp]
         have hA_nonneg : 0 ≤ (m : ℝ) * (p : ℝ) + (m_exp : ℝ) / 2 := by positivity

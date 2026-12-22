@@ -7,6 +7,7 @@ public import PaperLib.Analysis.Sobolev.Stampacchia.Clamp
 import PaperLib.Analysis.HarmonicAnalysis.MuckenhouptWeight.WeightedMaximal
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -46,6 +47,11 @@ $\mathbb{R}^n$:
   `TauCeti.W1p.eLpNorm_sub_setAverage_openCube_le_of_muckenhoupt`.
 * `TauCeti.W1p.exists_openCube_w11_pos_oscillation_and_gradient`,
   `TauCeti.W1p.not_exists_openCube_w11_without_mean`.
+
+## References
+
+* Cong Hoang, Kabe Moen, Carlos Pérez, *A new look at subrepresentation formulas*,
+  arXiv:2406.13772 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,7 +144,7 @@ theorem W1p.gradient_dyadicTruncation_ae {E : Type*} [MeasurableSpace E] [Normed
     (u : W1p mu Omega p) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
     ⇑(W1p.gradient (W1p.dyadicTruncation hp u ha hab)) =ᵐ[mu.restrict Omega]
       fun x ↦ {y | a < W1p.value u y ∧ W1p.value u y ≤ b}.indicator (⇑(W1p.gradient u)) x := by
-  rw [W1p.dyadicTruncation_eq_sub_posPartAbove, W1p.gradient_sub]
+  rw [W1p.dyadicTruncation_eq_sub_posPartAbove, map_sub]
   filter_upwards [Lp.coeFn_sub (W1p.gradient (W1p.posPartAbove hp ha u))
       (W1p.gradient (W1p.posPartAbove hp (ha.trans hab) u)),
     W1p.gradient_posPartAbove_ae hp ha u,
@@ -344,7 +350,7 @@ private lemma truncation_dyadic_tail_bound {n : ℕ} (c : Fin n → ℝ) {R : �
   · have hgrad_g : ∀ᵐ x ∂volume.restrict (Q : Set _),
         ‖W1p.gradient g x‖ₑ = ‖W1p.gradient u x‖ₑ := by
       filter_upwards [W1p.norm_gradient_abs_ae ENNReal.one_ne_top (u - W1p.const u_Q)] with x hx
-      rw [← ofReal_norm, hx, W1p.gradient_sub, W1p.gradient_const, sub_zero, ofReal_norm]
+      rw [← ofReal_norm, hx, map_sub, W1p.gradient_const, sub_zero, ofReal_norm]
     let S_k : ℕ → Set (EuclideanSpace ℝ (Fin n)) := fun k ↦
       {y | t₀ * 2 ^ k < |W1p.value u y - u_Q| ∧ |W1p.value u y - u_Q| ≤ t₀ * 2 ^ (k + 1)}
     have hcongr_k : ∀ k : ℕ, ∫⁻ x in (Q : Set _), ‖W1p.gradient (W1p.dyadicTruncation
@@ -748,9 +754,8 @@ private lemma muckenhoupt_openCube_avg_and_trunc_le {n : ℕ} [NeZero n] {c_n : 
     have : IsLocallyFiniteMeasure ν := hwe.isLocallyFiniteMeasure_withDensity
     exact (isBounded_openCube c R).measure_lt_top
   refine ⟨hνQ0, hνQtop, hpq, ?_, ?_, ?_⟩
-  · have hpw := TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_convex ENNReal.one_ne_top
-      (convex_openCube c R) (isBounded_openCube c R) Q.isOpen.measurableSet.nullMeasurableSet
-      Subset.rfl hQ0.ne' u
+  · have hpw := TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_convex
+      (convex_openCube c R) (isBounded_openCube c R) Subset.rfl hQ0.ne' u
     have hmeas_diff : AEStronglyMeasurable
         (fun x ↦ W1p.value u x - ⨍ y in (Q : Set _), W1p.value u y ∂volume)
         ((volume : Measure (EuclideanSpace ℝ (Fin n))).restrict (Q : Set _)) :=

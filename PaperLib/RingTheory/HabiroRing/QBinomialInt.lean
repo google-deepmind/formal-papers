@@ -35,6 +35,11 @@ theorem, and Burge's $v = 1$ alternating identity.
   `QAnalogue.sum_neg_one_pow_mul_qBinomZ_sq_eq_qBinomZ_sq`:
   Prodinger's recurrence, the finite Cauchy $q$-binomial theorem, the $q$-Pochhammer duplication
   identity, and Burge's $v = 1$ alternating sum identity over any commutative ring.
+
+## References
+
+* Alexander Berkovich, *Bressoud's identities for even moduli. New companions and related
+  positivity results*, arXiv:2111.13994 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -605,7 +610,7 @@ private lemma coeff_sum_monomial_range {R : Type*} [Semiring R] (N : ℕ) (c : �
     · simp
     · intro a _ hne
       rw [Polynomial.coeff_monomial_apply, ite_eq_right_iff]
-      exact fun heq ↦ absurd heq hne
+      exact fun heq ↦ absurd heq.symm hne
     · intro hmem
       exact absurd (Finset.mem_range.mpr hk) hmem
   · refine Finset.sum_eq_zero fun a ha ↦ ?_

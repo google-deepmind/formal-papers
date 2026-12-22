@@ -31,6 +31,11 @@ This module develops three foundational bounds for polynomial exponential sums:
 4. **Non-vacuity and sharpness witnesses**: concrete realizations over $\mathbb{Z}/5\mathbb{Z}$,
    $\mathbb{F}_9$, $\mathbb{Z}/2\mathbb{Z}$ ($p \mid \deg P$ counterexample),
    $\mathbb{Z}/6\mathbb{Z}$, and $\mathbb{Z}/25\mathbb{Z}$.
+
+## References
+
+* Sam Chow, Zi Li Lim, Akshat Mudgal, *Generalised Fermat equations in dense variables over
+  finite fields and rings*, arXiv:2601.00135 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -762,7 +767,7 @@ private lemma coeff_comp_C_mul_X {R : Type*} [CommRing R] (f : R[X]) (c : R) (i 
 private lemma coeff_sum_monomial {R : Type*} [CommRing R] (s : Finset ℕ) (f : ℕ → R) (i : ℕ) :
     (∑ j ∈ s, Polynomial.monomial j (f j)).coeff i = if i ∈ s then f i else 0 := by
   rw [← Polynomial.lcoeff_apply, map_sum]
-  simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq']
+  simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq]
 
 private lemma multiset_count_add_count_le_card {α : Type*} [DecidableEq α]
     (s : Multiset α) {a b : α} (hab : a ≠ b) :

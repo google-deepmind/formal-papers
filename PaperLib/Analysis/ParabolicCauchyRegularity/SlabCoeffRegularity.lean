@@ -914,14 +914,14 @@ theorem IsRegularParabolicODESolutionOn.exists_parabolic_holder_coeffs_on_slab
       (fun p ↦ A (y (TauCeti.ParabolicSpaceTime.slabTime p : ℝ))
         (p : TauCeti.ParabolicSpaceTime (EuclideanSpace ℝ (Fin d))).space i j)
       hCA_nn
-      (fun p ↦ hA_entry_le _ (TauCeti.ParabolicSpaceTime.slabTime p).2 _ i j)
+      (fun p ↦ hA_entry_le _ (TauCeti.ParabolicSpaceTime.slabTime p).property _ i j)
       (fun x₁ x₂ t ↦ by
         simp only [TauCeti.ParabolicSpaceTime.space_slabMk,
           TauCeti.ParabolicSpaceTime.slabTime_slabMk]
         have hmvt := Convex.norm_image_sub_le_of_norm_fderiv_le
           (f := fun w ↦ A (y (t : ℝ)) w i j) (s := Set.univ) (C := C_A) (x := x₂) (y := x₁)
-          (fun w _ ↦ ((hA_space_cd t t.2 i j).differentiable (by simp) w))
-          (fun w _ ↦ (hCA i j (y (t : ℝ)) ⟨t, t.2, rfl⟩ w).1)
+          (fun w _ ↦ ((hA_space_cd t t.property i j).differentiable (by simp) w))
+          (fun w _ ↦ (hCA i j (y (t : ℝ)) ⟨t, t.property, rfl⟩ w).1)
           convex_univ trivial trivial
         rw [Real.norm_eq_abs, ← dist_eq_norm] at hmvt
         exact hmvt)
@@ -929,23 +929,24 @@ theorem IsRegularParabolicODESolutionOn.exists_parabolic_holder_coeffs_on_slab
         simp only [TauCeti.ParabolicSpaceTime.space_slabMk,
           TauCeti.ParabolicSpaceTime.slabTime_slabMk]
         have hdt : |(t₁ : ℝ) - t₂| ≤ T₁ := by
-          rw [abs_le]; constructor <;> linarith [t₁.2.1, t₁.2.2, t₂.2.1, t₂.2.2]
+          rw [abs_le]; constructor <;> linarith [t₁.property.1, t₁.property.2, t₂.property.1,
+              t₂.property.2]
         have hsq : |(t₁ : ℝ) - t₂| ≤ Real.sqrt T₁ * Real.sqrt |(t₁ : ℝ) - t₂| := by
           calc |(t₁ : ℝ) - t₂| = Real.sqrt |(t₁ : ℝ) - t₂| * Real.sqrt |(t₁ : ℝ) - t₂| :=
                 (Real.mul_self_sqrt (abs_nonneg _)).symm
             _ ≤ Real.sqrt T₁ * Real.sqrt |(t₁ : ℝ) - t₂| :=
                 mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hdt) (Real.sqrt_nonneg _)
         calc |A (y t₁) x i j - A (y t₂) x i j|
-            ≤ C_A * M_y * |(t₁ : ℝ) - t₂| := hA_time_lip t₁ t₁.2 t₂ t₂.2 x i j
+            ≤ C_A * M_y * |(t₁ : ℝ) - t₂| := hA_time_lip t₁ t₁.property t₂ t₂.property x i j
           _ ≤ C_A * M_y * (Real.sqrt T₁ * Real.sqrt |(t₁ : ℝ) - t₂|) :=
               mul_le_mul_of_nonneg_left hsq (by positivity)
           _ = C_A * M_y * Real.sqrt T₁ * Real.sqrt |(t₁ : ℝ) - t₂| := by ring)
   have hb_bounds := fun j ↦ drift_sum_slab_bounds
     (fun (t : Set.Icc 0 T₁) w i ↦ A (y (t : ℝ)) w i j) hCA_nn hMy_nn
-    (fun t i ↦ hA_space_cd t t.2 i j)
-    (fun t i w ↦ (hCA i j (y (t : ℝ)) ⟨t, t.2, rfl⟩ w).1)
-    (fun t i w ↦ (hCA i j (y (t : ℝ)) ⟨t, t.2, rfl⟩ w).2.2)
-    (fun t₁ t₂ w i ↦ hA_time_lip t₁ t₁.2 t₂ t₂.2 w i j)
+    (fun t i ↦ hA_space_cd t t.property i j)
+    (fun t i w ↦ (hCA i j (y (t : ℝ)) ⟨t, t.property, rfl⟩ w).1)
+    (fun t i w ↦ (hCA i j (y (t : ℝ)) ⟨t, t.property, rfl⟩ w).2.2)
+    (fun t₁ t₂ w i ↦ hA_time_lip t₁ t₁.property t₂ t₂.property w i j)
   let b : Fin d →
       TauCeti.HolderSpace (1 / 2 : ℝ≥0)
         (TauCeti.ParabolicSpaceTime.slab (E := EuclideanSpace ℝ (Fin d)) 0 T₁) ℝ :=
@@ -986,7 +987,7 @@ theorem IsRegularParabolicODESolutionOn.exists_parabolic_holder_coeffs_on_slab
     simp [Matrix.toQuadraticForm'_apply, PiLp.inner_apply, Matrix.toLpLin_apply, Matrix.mulVec,
       dotProduct, ha_apply, mul_comm]
   rw [hquad_eq]
-  exact hellip (y _) ⟨_, (TauCeti.ParabolicSpaceTime.slabTime p).2, rfl⟩ _ ξ
+  exact hellip (y _) ⟨_, (TauCeti.ParabolicSpaceTime.slabTime p).property, rfl⟩ _ ξ
 
 end TrajectoryAndCoefficients
 

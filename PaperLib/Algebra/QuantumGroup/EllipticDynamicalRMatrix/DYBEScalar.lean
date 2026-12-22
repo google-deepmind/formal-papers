@@ -45,6 +45,11 @@ Yang--Baxter equation `jmoCheckR_braid_dybe` for $\check{R}^{\mathrm{JMO}}_\vare
   $\check{R}^{\mathrm{JMO}}_\varepsilon(u, s)$.
 * `EllipticDynamicalRMatrix.jmoCheckR_braid_dybe`: unconditional braid-type dynamical Yang--Baxter
   equation for $\check{R}^{\mathrm{JMO}}_\varepsilon(u, s)$ ($\varepsilon \in \{1, -1\}$).
+
+## References
+
+* Cansu Özdemir, Ilmar Gahramanov, *Algebraic Structures Behind the Yang-Baxterization Process*,
+  arXiv:2305.03011 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

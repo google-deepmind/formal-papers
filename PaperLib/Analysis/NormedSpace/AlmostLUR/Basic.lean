@@ -5,7 +5,10 @@ public import PaperLib.Analysis.NormedSpace.RotundPoint
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 
 import TauCeti.Analysis.Normed.Module.Dual.Basic
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Foundations of Almost Locally Uniformly Rotund Points and Nested Balls
@@ -39,6 +42,11 @@ invariance, the convexity and midpoint implications, and the exact open-ball inf
 * `NormedSpace.IsUnboundedNestedBalls`, `NormedSpace.sInf_image_ball_eq`,
   `NormedSpace.IsNormingSet`, `NormedSpace.IsAsymptoticallyNormed`: nested balls and asymptotic
   norming.
+
+## References
+
+* Constantin Zalinescu, *On the definition of "almost LUR (ALUR)" notion*, arXiv:2502.11637
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -803,7 +811,7 @@ theorem sInf_image_ball_eq (f : StrongDual ℝ E) (z : E) {r : ℝ} (hr : 0 < r)
     have hlt_norm : (‖f‖ * r - δ) / r < ‖f‖ := by rw [div_lt_iff₀ hr]; linarith
     have hnonneg_s : 0 ≤ max 0 ((‖f‖ * r - δ) / r) := le_max_left _ _
     have hlt_s : max 0 ((‖f‖ * r - δ) / r) < ‖f‖ := max_lt hf_pos hlt_norm
-    obtain ⟨w, hw⟩ := f.exists_mul_norm_lt_re_apply hnonneg_s hlt_s
+    obtain ⟨w, hw⟩ := (StrongDual.exists_mul_norm_lt_re_apply_iff f hnonneg_s).mpr hlt_s
     rw [RCLike.re_to_real] at hw
     have hw_pos : 0 < ‖w‖ := by
       by_contra hle0

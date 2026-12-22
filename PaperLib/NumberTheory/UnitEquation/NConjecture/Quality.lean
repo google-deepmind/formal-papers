@@ -342,12 +342,12 @@ theorem le_quality_of_infinite_gt {n : ℕ} {A : Set (Fin n → ℤ)} {q : ENNRe
 /-- Set quality coincides with the limit superior of `tupleQuality` along the cofinite filter on
 $A$. -/
 theorem quality_eq_limsup_cofinite {n : ℕ} (A : Set (Fin n → ℤ)) :
-    quality A = Filter.limsup (fun a : A ↦ tupleQuality a.1) Filter.cofinite := by
+    quality A = Filter.limsup (fun a : A ↦ tupleQuality a.val) Filter.cofinite := by
   rw [quality_def, Filter.limsup_eq]
   congr 1 with q
   simp only [Set.mem_ofPred_eq, Filter.eventually_cofinite, not_le]
   have himg : {a ∈ A | q < tupleQuality a} =
-      Subtype.val '' {x : A | q < tupleQuality x.1} := by
+      Subtype.val '' {x : A | q < tupleQuality x.val} := by
     ext a
     exact ⟨fun ⟨ha, hq⟩ ↦ ⟨⟨a, ha⟩, hq, rfl⟩,
       fun ⟨⟨b, hb⟩, hq, hba⟩ ↦ hba ▸ ⟨hb, hq⟩⟩
@@ -357,7 +357,7 @@ theorem quality_eq_limsup_cofinite {n : ℕ} (A : Set (Fin n → ℤ)) :
 /-- For any bijective enumeration $e : \mathbb{N} \simeq A$ of a countably infinite subset
 $A \subseteq \mathbb{Z}^n$, the set quality equals $\limsup_{k \to \infty} q(e(k))$. -/
 theorem quality_eq_limsup_atTop_of_equiv {n : ℕ} {A : Set (Fin n → ℤ)} (e : ℕ ≃ A) :
-    quality A = Filter.limsup (fun k ↦ tupleQuality (e k).1) Filter.atTop := by
+    quality A = Filter.limsup (fun k ↦ tupleQuality (e k).val) Filter.atTop := by
   rw [quality_eq_limsup_cofinite]
   have hmap : Filter.map e Filter.atTop = Filter.cofinite := by
     rw [← Nat.cofinite_eq_atTop]

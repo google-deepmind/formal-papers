@@ -7,7 +7,9 @@ module
 public import PaperLib.Optimization.FirstOrder.GaussianSmoothing.Basic
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.L2
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
@@ -50,6 +52,11 @@ bias bounds together with quadratic exactness and non-quadratic sharpness witnes
 * `PaperLib.Optimization.hasLipschitzGrad_cos`,
   `PaperLib.Optimization.gaussSmoothGrad_cos_ne`: non-quadratic smoothness and bias sharpness
   witness on `ℝ`.
+
+## References
+
+* Wanli Shi, Hongchang Gao, Bin Gu, *Gradient-Free Method for Heavily Constrained Nonconvex
+  Optimization*, arXiv:2409.00459 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

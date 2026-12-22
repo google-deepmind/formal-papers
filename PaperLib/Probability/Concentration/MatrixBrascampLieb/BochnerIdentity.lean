@@ -30,6 +30,8 @@ and smooth compactly supported cutoffs $\eta \in C_c^\infty(B(0, 3R))$.
   doi:10.1016/j.aim.2019.04.046.
 * L. C. Evans, *Partial Differential Equations* (2010), Graduate Studies in Mathematics 19, Sections
   5.2--5.3 and 6.3, doi:10.1090/gsm/019, ISBN 978-0-8218-4974-3.
+* Nikhil Bansal, Yunbum Kook, *A simpler proof of the Matrix Spencer Theorem*, arXiv:2609.16100
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,14 +155,14 @@ private theorem w1p0_setIntegral_inner_gradient_mul_value {n : ℕ}
         TauCeti.W1p.value (v : TauCeti.W1p volume Ω 2) g * ⟪TauCeti.W1p.gradient w g, e⟫_ℝ := by
   let proj := (innerSL ℝ e).compLpL 2 (volume.restrict (Ω : Set (E n)))
   let Φ : TauCeti.W1p volume Ω 2 →L[ℝ] ℝ :=
-    (innerSL ℝ (TauCeti.W1p.value w)).comp (proj.comp TauCeti.W1p.gradientL) +
-      (innerSL ℝ (proj (TauCeti.W1p.gradient w))).comp TauCeti.W1p.valueL
+    (innerSL ℝ (TauCeti.W1p.value w)).comp (proj.comp TauCeti.W1p.gradient) +
+      (innerSL ℝ (proj (TauCeti.W1p.gradient w))).comp TauCeti.W1p.value
   have hΦ : ∀ u : TauCeti.W1p volume Ω 2, Φ u = (∫ g in (Ω : Set (E n)),
         ⟪TauCeti.W1p.gradient u g, e⟫_ℝ * TauCeti.W1p.value w g) +
       ∫ g in (Ω : Set (E n)), TauCeti.W1p.value u g * ⟪TauCeti.W1p.gradient w g, e⟫_ℝ := fun u ↦ by
     rw [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.comp_apply, innerSL_apply_apply, innerSL_apply_apply,
-      TauCeti.W1p.valueL_apply, TauCeti.W1p.gradientL_apply, L2.inner_def, L2.inner_def]
+      L2.inner_def, L2.inner_def]
     congr 1 <;> refine integral_congr_ae ?_
     · filter_upwards [(innerSL ℝ e).coeFn_compLpL (μ := volume.restrict (Ω : Set (E n))) (p := 2)
         (TauCeti.W1p.gradient u)] with g hg
@@ -201,7 +203,7 @@ private theorem w1p0_setIntegral_inner_gradient_mul_value {n : ℕ}
       filter_upwards [TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := Ω) (p := 2) φ]
         with g hg; rw [hg, smul_eq_mul]
     rw [h1, h2, hibp]; simp [innerSL_apply_apply, real_inner_comm]
-  have h0 : Φ (v : TauCeti.W1p volume Ω 2) = 0 := hker v.2; rw [hΦ] at h0; linarith
+  have h0 : Φ (v : TauCeti.W1p volume Ω 2) = 0 := hker v.property; rw [hΦ] at h0; linarith
 
 private theorem w1p0_weakEq_of_testFunction {n : ℕ} {Ω : TopologicalSpace.Opens (E n)}
     {A : Fin n → E n → ℝ} {B : E n → ℝ}
@@ -215,15 +217,15 @@ private theorem w1p0_weakEq_of_testFunction {n : ℕ} {Ω : TopologicalSpace.Ope
         ⟪TauCeti.W1p.gradient (v : TauCeti.W1p volume Ω 2) g, eVec i⟫_ℝ * A i g =
       ∫ g in (Ω : Set (E n)), TauCeti.W1p.value (v : TauCeti.W1p volume Ω 2) g * B g := by
   let gradProj (i : Fin n) :=
-    ((innerSL ℝ (eVec i)).compLpL 2 (volume.restrict (Ω : Set (E n)))).comp TauCeti.W1p.gradientL
+    ((innerSL ℝ (eVec i)).compLpL 2 (volume.restrict (Ω : Set (E n)))).comp TauCeti.W1p.gradient
   let termL (i : Fin n) := (innerSL ℝ ((hA i).toLp (A i))).comp (gradProj i)
   let Φ : TauCeti.W1p volume Ω 2 →L[ℝ] ℝ :=
-    (∑ i : Fin n, termL i) - (innerSL ℝ (hB.toLp B)).comp TauCeti.W1p.valueL
+    (∑ i : Fin n, termL i) - (innerSL ℝ (hB.toLp B)).comp TauCeti.W1p.value
   have hterm : ∀ i (u : TauCeti.W1p volume Ω 2), termL i u =
       ∫ g in (Ω : Set (E n)), ⟪TauCeti.W1p.gradient u g, eVec i⟫_ℝ * A i g := fun i u ↦ by
     dsimp only [termL, gradProj]
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-      TauCeti.W1p.gradientL_apply, L2.inner_def]
+      L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [(innerSL ℝ (eVec i)).coeFn_compLpL (μ := volume.restrict (Ω : Set (E n)))
       (p := 2) (TauCeti.W1p.gradient u), (hA i).coeFn_toLp] with g hg hAg
@@ -236,10 +238,9 @@ private theorem w1p0_weakEq_of_testFunction {n : ℕ} {Ω : TopologicalSpace.Ope
         ∫ g in (Ω : Set (E n)), ∑ i : Fin n, ⟪TauCeti.W1p.gradient u g, eVec i⟫_ℝ * A i g :=
       (integral_finsetSum _ fun i _ ↦
         ((Lp.memLp (TauCeti.W1p.gradient u)).inner_const (eVec i)).integrable_mul (hA i)).symm
-    have hrhs : ((innerSL ℝ (hB.toLp B)).comp TauCeti.W1p.valueL) u =
+    have hrhs : ((innerSL ℝ (hB.toLp B)).comp TauCeti.W1p.value) u =
         ∫ g in (Ω : Set (E n)), TauCeti.W1p.value u g * B g := by
-      rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, TauCeti.W1p.valueL_apply,
-        L2.inner_def]
+      rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, L2.inner_def]
       refine integral_congr_ae ?_
       filter_upwards [hB.coeFn_toLp] with g hBg; rw [RCLike.inner_apply, conj_trivial, hBg]
     dsimp only [Φ]; rw [sub_apply, sum_apply, hrhs]; simp_rw [hterm]; rw [hsum_int]
@@ -264,7 +265,7 @@ private theorem w1p0_weakEq_of_testFunction {n : ℕ} {Ω : TopologicalSpace.Ope
       filter_upwards [TauCeti.W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := Ω) (p := 2) φ]
         with g hg; rw [hg]
     rw [h1, h2, h_eq φ, sub_self]
-  have h0 : Φ (v : TauCeti.W1p volume Ω 2) = 0 := hker v.2; rw [hΦ] at h0; linarith
+  have h0 : Φ (v : TauCeti.W1p volume Ω 2) = 0 := hker v.property; rw [hΦ] at h0; linarith
 
 private lemma w1p_setIntegral_lineDeriv_testFunction {n : ℕ} {R : ℝ}
     (w : TauCeti.W1p volume (ballOpens n R) 2) {u du_e : E n → ℝ} (e : E n)
@@ -508,7 +509,7 @@ private lemma inner_gradient_mulMatrixColW1p_ae {n d : ℕ} {R : ℝ}
       filter_upwards [inner_gradient_smulBallW1p_ae (fun g ↦ B g a b) (hB a b) (W b) e,
         hW b] with g hg hb; rw [hg, hb, hdB g a b]
   filter_upwards [hsum, ae_all_iff.2 hterm] with g hsg htg
-  rw [TauCeti.W1p.gradient_sum, hsg, sum_inner]; simp_rw [htg, Finset.sum_add_distrib]
+  rw [map_sum, hsg, sum_inner]; simp_rw [htg, Finset.sum_add_distrib]
   simp only [Matrix.mulVec, dotProduct]; congr 1; exact Finset.sum_congr rfl fun b _ ↦ mul_comm _ _
 
 private lemma weak_eq_testFunction_single {n d : ℕ} {R : ℝ}

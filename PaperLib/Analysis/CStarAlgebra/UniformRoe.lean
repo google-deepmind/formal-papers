@@ -8,15 +8,17 @@ module
 public import PaperLib.Analysis.KasparovAssembly.GroupCStar
 public import Mathlib.Data.Set.Card
 
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
 # Uniform Roe $C^*$-Algebras on Pseudometric Spaces
 
-This module develops controlled uniform propagation, the unital algebraic uniform Roe $*$-algebra
-$\mathbb{C}_u[Y]$, and its operator-norm closure, the unital uniform Roe $C^*$-algebra
-$C^*_u(Y) \subseteq \mathcal{B}(\ell^2(Y, \mathbb{C}))$, on an arbitrary pseudometric space
-$(Y, d)$ under standard Lean axioms.
+This module develops the canonical matrix-entry calculus and rectangular weighted Schur test for
+bounded operators between $\ell^2$-spaces, controlled uniform propagation, the unital algebraic
+uniform Roe $*$-algebra $\mathbb{C}_u[Y]$, and its operator-norm closure, the unital uniform Roe
+$C^*$-algebra $C^*_u(Y) \subseteq \mathcal{B}(\ell^2(Y, \mathbb{C}))$, on an arbitrary pseudometric
+space $(Y, d)$ under standard Lean axioms.
 
 Acting with multiplicity one on $\ell^2(Y, \mathbb{C})$ via `PaperLib.ell2Basis Y`, the identity
 operator has uniform propagation $0$, so $\mathbb{C}_u[Y]$ and $C^*_u(Y)$ are unital
@@ -27,8 +29,19 @@ finite-propagation operators from controlled kernels.
 
 ## Main declarations
 
-* `ContinuousLinearMap.ext_ell2Basis`, `ContinuousLinearMap.norm_inner_ell2Basis_le`: matrix-entry
-  extensionality and uniform norm bound $|\langle \delta_u, A \delta_v \rangle| \le \|A\|$.
+* `PaperLib.inner_ell2Basis_right`, `PaperLib.inner_ell2Basis_self`, `PaperLib.ell2MatrixEntry`,
+  `PaperLib.ell2MatrixEntry_eq_apply`, `PaperLib.norm_ell2MatrixEntry_le`,
+  `PaperLib.ext_ell2MatrixEntry`, `PaperLib.ell2MatrixEntry_injective`,
+  `PaperLib.hasSum_ell2MatrixEntry_apply`, `PaperLib.ell2MatrixEntry_comp`,
+  `PaperLib.ell2MatrixEntry_rankOne`: canonical matrix-entry calculus
+  $T(x, y) = \langle \delta_x, T \delta_y \rangle_{\mathbb{C}}$ on $\ell^2$-spaces.
+* `PaperLib.summable_and_tsum_norm_mul_one_le_of_ncard_le`, `PaperLib.clmOfWeightedSchurTest`,
+  `PaperLib.existsUnique_clm_of_weighted_schur_test`, `PaperLib.norm_le_of_weighted_schur_test`,
+  `PaperLib.existsUnique_clm_of_weighted_schur_test_self`: rectangular and square weighted Schur
+  tests with norm bound $\sqrt{C_1 C_2}$.
+* `ContinuousLinearMap.ext_ell2Basis`, `ContinuousLinearMap.norm_inner_ell2Basis_le`: square
+  matrix-entry extensionality and uniform norm bound $|\langle \delta_u, A \delta_v \rangle| \le
+  \|A\|$.
 * `ContinuousLinearMap.HasUniformPropagationLE`, `ContinuousLinearMap.HasFiniteUniformPropagation`:
   uniform propagation at most $R \ge 0$ and finite uniform propagation on $\ell^2(Y, \mathbb{C})$,
   with closure under monotonicity, `0`, `id`/`1`, addition, negation, subtraction, scalar
@@ -60,14 +73,521 @@ finite-propagation operators from controlled kernels.
   witnesses on $\mathbb{Z}$ separating $S \in C^*_u(\mathbb{Z})$ from
   $J \notin C^*_u(\mathbb{Z})$, plus a non-diagonal coercive self-adjoint witness in
   $C^*_u(\mathbb{Z})$.
+
+## References
+
+* J. Roe, *Lectures on Coarse Geometry*, AMS University Lecture Series 31, 2003,
+  doi:10.1090/ulect/031.
+* R. Willett and G. Yu, *Higher Index Theory*, Cambridge University Press, 2020,
+  doi:10.1017/9781108867351.
+* N. P. Brown and N. Ozawa, *$C^*$-Algebras and Finite-Dimensional Approximations*, AMS GSM 88,
+  2008, doi:10.1090/gsm/088.
+* J. Špakula and R. Willett, *On rigidity of Roe algebras*, Adv. Math. 249 (2013), 289–310,
+  doi:10.1016/j.aim.2013.09.006.
+* B. M. Braga and I. Farah, *On the rigidity of uniform Roe algebras over uniformly locally finite
+  coarse spaces*, Trans. Amer. Math. Soc. 374 (2021), 1007–1040, doi:10.1090/tran/8180.
+* V. Manuilov, *A continuous field of Roe algebras*, arXiv:2312.09363 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Metric PaperLib Set Topology
 open scoped ComplexOrder InnerProductSpace NNReal
 
 universe u
+
+namespace PaperLib
+
+/-! ### Canonical $\ell^2$ Basis Helpers and Rectangular Matrix-Entry Calculus -/
+
+section Ell2MatrixEntry
+
+@[simp, grind =]
+theorem inner_ell2Basis_right {Y : Type*} (f : lp (fun _ : Y ↦ ℂ) 2) (y : Y) :
+    ⟪f, ell2Basis Y y⟫_ℂ = star (f y) := by
+  rw [← inner_conj_symm, inner_ell2Basis_left, starRingEnd_apply]
+
+/-- Self-inner product of $\delta_y \in \ell^2(Y, \mathbb{C})$ equals $1$. -/
+@[grind =]
+theorem inner_ell2Basis_self {Y : Type*} (y : Y) : ⟪ell2Basis Y y, ell2Basis Y y⟫_ℂ = 1 := by
+  rw [inner_ell2Basis_left, ell2Basis_apply_self]
+
+/-- Canonical $(x, y)$ matrix entry $\langle \delta_x, T \delta_y \rangle_{\mathbb{C}}$ of a
+bounded linear operator $T : \ell^2(B, \mathbb{C}) \to \ell^2(A, \mathbb{C})$. -/
+@[expose] noncomputable def ell2MatrixEntry {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) : ℂ :=
+  ⟪ell2Basis A x, T (ell2Basis B y)⟫_ℂ
+
+theorem ell2MatrixEntry_def {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) :
+    ell2MatrixEntry T x y = ⟪ell2Basis A x, T (ell2Basis B y)⟫_ℂ := rfl
+
+/-- Evaluation form $T(x, y) = (T \delta_y)(x)$ of the operator matrix entry. -/
+@[grind =]
+theorem ell2MatrixEntry_eq_apply {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) :
+    ell2MatrixEntry T x y = T (ell2Basis B y) x := by
+  rw [ell2MatrixEntry_def, inner_ell2Basis_left]
+
+@[simp, grind =]
+theorem ell2MatrixEntry_zero {A B : Type*} (x : A) (y : B) :
+    ell2MatrixEntry (0 : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) x y = 0 := by
+  simp [ell2MatrixEntry_def]
+
+@[simp, grind =]
+theorem ell2MatrixEntry_add {A B : Type*}
+    (T S : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) :
+    ell2MatrixEntry (T + S) x y = ell2MatrixEntry T x y + ell2MatrixEntry S x y := by
+  simp [ell2MatrixEntry_def, inner_add_right]
+
+@[simp, grind =]
+theorem ell2MatrixEntry_neg {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) :
+    ell2MatrixEntry (-T) x y = -ell2MatrixEntry T x y := by
+  simp [ell2MatrixEntry_def]
+
+@[simp, grind =]
+theorem ell2MatrixEntry_sub {A B : Type*}
+    (T S : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) :
+    ell2MatrixEntry (T - S) x y = ell2MatrixEntry T x y - ell2MatrixEntry S x y := by
+  simp [ell2MatrixEntry_def, inner_sub_right]
+
+@[simp, grind =]
+theorem ell2MatrixEntry_smul {A B : Type*} (c : ℂ)
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) :
+    ell2MatrixEntry (c • T) x y = c * ell2MatrixEntry T x y := by
+  simp [ell2MatrixEntry_def, inner_smul_right]
+
+@[simp]
+theorem ell2MatrixEntry_sum {A B ι : Type*} (s : Finset ι)
+    (f : ι → lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) :
+    ell2MatrixEntry (∑ i ∈ s, f i) x y = ∑ i ∈ s, ell2MatrixEntry (f i) x y := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+      rw [Finset.sum_insert ha, ell2MatrixEntry_add, ih, Finset.sum_insert ha]
+
+theorem ell2MatrixEntry_id {A : Type*} (x y : A) :
+    ell2MatrixEntry (ContinuousLinearMap.id ℂ (lp (fun _ : A ↦ ℂ) 2)) x y = ell2Basis A y x := by
+  rw [ell2MatrixEntry_eq_apply, ContinuousLinearMap.id_apply]
+
+theorem ell2MatrixEntry_one {A : Type*} (x y : A) :
+    ell2MatrixEntry (1 : lp (fun _ : A ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) x y = ell2Basis A y x :=
+  ell2MatrixEntry_id x y
+
+@[simp]
+theorem ell2MatrixEntry_id_self {A : Type*} (x : A) :
+    ell2MatrixEntry (ContinuousLinearMap.id ℂ (lp (fun _ : A ↦ ℂ) 2)) x x = 1 := by
+  rw [ell2MatrixEntry_id, ell2Basis_apply_self]
+
+@[simp]
+theorem ell2MatrixEntry_id_of_ne {A : Type*} {x y : A} (h : x ≠ y) :
+    ell2MatrixEntry (ContinuousLinearMap.id ℂ (lp (fun _ : A ↦ ℂ) 2)) x y = 0 := by
+  rw [ell2MatrixEntry_id, ell2Basis_apply_of_ne h]
+
+@[grind =]
+theorem ell2MatrixEntry_one_self {A : Type*} (x : A) :
+    ell2MatrixEntry (1 : lp (fun _ : A ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) x x = 1 :=
+  ell2MatrixEntry_id_self x
+
+@[simp]
+theorem ell2MatrixEntry_one_of_ne {A : Type*} {x y : A} (h : x ≠ y) :
+    ell2MatrixEntry (1 : lp (fun _ : A ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) x y = 0 :=
+  ell2MatrixEntry_id_of_ne h
+
+/-- Matrix elements of the Hilbert-space adjoint are conjugate-transposed. -/
+@[simp, grind =]
+theorem ell2MatrixEntry_adjoint {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : B) (y : A) :
+    ell2MatrixEntry (ContinuousLinearMap.adjoint T) x y = star (ell2MatrixEntry T y x) := by
+  rw [ell2MatrixEntry_def, ell2MatrixEntry_def, ContinuousLinearMap.adjoint_inner_right,
+    ← inner_conj_symm]
+  rfl
+
+/-- Matrix elements of `star T` on $\ell^2(A, \mathbb{C})$ are conjugate-transposed. -/
+@[simp, grind =]
+theorem ell2MatrixEntry_star {A : Type*}
+    (T : lp (fun _ : A ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x y : A) :
+    ell2MatrixEntry (star T) x y = star (ell2MatrixEntry T y x) := by
+  rw [ContinuousLinearMap.star_eq_adjoint, ell2MatrixEntry_adjoint]
+
+/-- Every matrix entry of a bounded operator between $\ell^2$-spaces is bounded in norm by the
+operator norm. -/
+theorem norm_ell2MatrixEntry_le {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x : A) (y : B) :
+    ‖ell2MatrixEntry T x y‖ ≤ ‖T‖ := calc
+  ‖ell2MatrixEntry T x y‖
+    ≤ ‖ell2Basis A x‖ * ‖T (ell2Basis B y)‖ := norm_inner_le_norm _ _
+  _ ≤ 1 * (‖T‖ * ‖ell2Basis B y‖) := by
+      rw [norm_ell2Basis]; gcongr; exact T.le_opNorm (ell2Basis B y)
+  _ = ‖T‖ := by rw [norm_ell2Basis, mul_one, one_mul]
+
+/-- Bounded linear operators $\ell^2(B, \mathbb{C}) \to \ell^2(A, \mathbb{C})$ are uniquely
+determined by their matrix entries. -/
+theorem ext_ell2MatrixEntry {A B : Type*}
+    {T S : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2}
+    (h : ∀ x y, ell2MatrixEntry T x y = ell2MatrixEntry S x y) : T = S := by
+  classical
+  have : Fact (1 ≤ (2 : ENNReal)) := ⟨by norm_num⟩
+  have hbasis : ∀ y : B, T (ell2Basis B y) = S (ell2Basis B y) := fun y ↦ by
+    ext x; simpa only [ell2MatrixEntry_eq_apply] using h x y
+  refine ContinuousLinearMap.ext fun f ↦ ?_
+  have hT := (lp.hasSum_single (by norm_num) f).map T T.continuous
+  have hS := (lp.hasSum_single (by norm_num) f).map S S.continuous
+  have heq : (T ∘ fun y : B ↦ lp.single 2 y (f y)) = (S ∘ fun y : B ↦ lp.single 2 y (f y)) := by
+    ext y x
+    have hsg : lp.single 2 y (f y) = f y • ell2Basis B y := by
+      ext k
+      by_cases hk : k = y
+      · subst hk; simp
+      · simp [Pi.single_eq_of_ne hk, ell2Basis_apply_of_ne hk]
+    simp only [Function.comp_apply, hsg, map_smul, hbasis y]
+  rw [heq] at hT
+  exact hT.unique hS
+
+/-- Injectivity of the matrix-entry map on $\mathcal{B}(\ell^2(B, \mathbb{C}),
+\ell^2(A, \mathbb{C}))$. -/
+theorem ell2MatrixEntry_injective {A B : Type*} :
+    Function.Injective (ell2MatrixEntry (A := A) (B := B)) :=
+  fun _ _ h ↦ ext_ell2MatrixEntry fun x y ↦ congrFun (congrFun h x) y
+
+/-- An operator vanishes if and only if its matrix representation vanishes identically. -/
+theorem ell2MatrixEntry_eq_zero_iff {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) :
+    ell2MatrixEntry T = 0 ↔ T = 0 :=
+  ⟨fun h ↦ ell2MatrixEntry_injective (by ext x y; simp [h]), fun h ↦ by subst h; ext x y; simp⟩
+
+/-- Operator application expressed as an unconditionally convergent series in matrix entries:
+$(T f)(x) = \sum_{y \in B} T(x, y)\, f(y)$. -/
+theorem hasSum_ell2MatrixEntry_apply {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2)
+    (f : lp (fun _ : B ↦ ℂ) 2) (x : A) :
+    HasSum (fun y : B ↦ ell2MatrixEntry T x y * f y) (T f x) := by
+  have h1 : ⟪ContinuousLinearMap.adjoint T (ell2Basis A x), f⟫_ℂ = T f x := by
+    rw [ContinuousLinearMap.adjoint_inner_left, inner_ell2Basis_left]
+  rw [← h1]
+  refine (lp.hasSum_inner (𝕜 := ℂ)
+    (ContinuousLinearMap.adjoint T (ell2Basis A x)) f).congr_fun fun y ↦ ?_
+  rw [RCLike.inner_apply', ← ell2MatrixEntry_eq_apply, ell2MatrixEntry_adjoint,
+    ← RCLike.star_def, star_star]
+
+/-- Coordinate formula $(T f)(x) = \sum_{y \in B} T(x, y)\, f(y)$ for any bounded operator on
+$\ell^2$. -/
+theorem ell2MatrixEntry_apply_eq_tsum {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2)
+    (f : lp (fun _ : B ↦ ℂ) 2) (x : A) :
+    T f x = ∑' y : B, ell2MatrixEntry T x y * f y :=
+  (hasSum_ell2MatrixEntry_apply T f x).tsum_eq.symm
+
+/-- Matrix multiplication for compositions of bounded operators between $\ell^2$-spaces converges
+unconditionally: $(T \circ S)(x, y) = \sum_{z \in B} T(x, z)\, S(z, y)$. -/
+theorem hasSum_ell2MatrixEntry_comp {A B C : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2)
+    (S : lp (fun _ : C ↦ ℂ) 2 →L[ℂ] lp (fun _ : B ↦ ℂ) 2) (x : A) (y : C) :
+    HasSum (fun z : B ↦ ell2MatrixEntry T x z * ell2MatrixEntry S z y)
+      (ell2MatrixEntry (T.comp S) x y) := by
+  rw [ell2MatrixEntry_eq_apply]
+  exact (hasSum_ell2MatrixEntry_apply T (S (ell2Basis C y)) x).congr_fun fun z ↦ by
+    rw [ell2MatrixEntry_eq_apply S]
+
+/-- Summability of $\sum_{z \in B} T(x, z)\, S(z, y)$ for bounded operators on $\ell^2$-spaces. -/
+theorem summable_ell2MatrixEntry_comp {A B C : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2)
+    (S : lp (fun _ : C ↦ ℂ) 2 →L[ℂ] lp (fun _ : B ↦ ℂ) 2) (x : A) (y : C) :
+    Summable (fun z : B ↦ ell2MatrixEntry T x z * ell2MatrixEntry S z y) :=
+  (hasSum_ell2MatrixEntry_comp T S x y).summable
+
+/-- Series formula $(T \circ S)(x, y) = \sum_{z \in B} T(x, z)\, S(z, y)$ for operator
+composition. -/
+theorem ell2MatrixEntry_comp {A B C : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2)
+    (S : lp (fun _ : C ↦ ℂ) 2 →L[ℂ] lp (fun _ : B ↦ ℂ) 2) (x : A) (y : C) :
+    ell2MatrixEntry (T.comp S) x y = ∑' z : B, ell2MatrixEntry T x z * ell2MatrixEntry S z y :=
+  (hasSum_ell2MatrixEntry_comp T S x y).tsum_eq.symm
+
+/-- Series formula $(T S)(x, y) = \sum_{z \in A} T(x, z)\, S(z, y)$ for operator multiplication. -/
+theorem ell2MatrixEntry_mul {A : Type*}
+    (T S : lp (fun _ : A ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2) (x y : A) :
+    ell2MatrixEntry (T * S) x y = ∑' z : A, ell2MatrixEntry T x z * ell2MatrixEntry S z y :=
+  ell2MatrixEntry_comp T S x y
+
+/-- Matrix elements of `InnerProductSpace.rankOne ℂ u v` equal $u(x) \overline{v(y)}$. -/
+@[simp, grind =]
+theorem ell2MatrixEntry_rankOne {A B : Type*}
+    (u : lp (fun _ : A ↦ ℂ) 2) (v : lp (fun _ : B ↦ ℂ) 2) (x : A) (y : B) :
+    ell2MatrixEntry (InnerProductSpace.rankOne ℂ u v) x y = u x * star (v y) := by
+  rw [ell2MatrixEntry_def, InnerProductSpace.inner_right_rankOne_apply, inner_ell2Basis_left,
+    inner_ell2Basis_right]
+
+end Ell2MatrixEntry
+
+/-! ### Rectangular and Square Weighted Schur Tests -/
+
+section WeightedSchurTest
+
+/-- Row/column $\ell^1$-bound from finite support of cardinality at most $N$ and uniform entry
+bound $M \ge 0$. -/
+theorem summable_and_tsum_norm_mul_one_le_of_ncard_le {ι : Type*} (g : ι → ℂ) {N : ℕ} {M : ℝ}
+    (hM : 0 ≤ M) (hfin : {i | g i ≠ 0}.Finite) (hcard : {i | g i ≠ 0}.ncard ≤ N)
+    (hbdd : ∀ i, ‖g i‖ ≤ M) :
+    Summable (fun i ↦ ‖g i‖ * (1 : ℝ)) ∧ ∑' i, ‖g i‖ * (1 : ℝ) ≤ ((N : ℝ) * M) * 1 := by
+  let S : Finset ι := hfin.toFinset
+  have hzero : ∀ i ∉ S, ‖g i‖ * (1 : ℝ) = 0 := fun i hi ↦ by
+    have hg0 : g i = 0 := by_contra fun hne ↦ hi (hfin.mem_toFinset.mpr hne)
+    simp [hg0]
+  refine ⟨summable_of_ne_finset_zero hzero, ?_⟩
+  rw [tsum_eq_sum hzero, mul_one]
+  have hScard : (S.card : ℝ) ≤ N := by
+    exact_mod_cast (Set.ncard_eq_toFinset_card _ hfin ▸ hcard : S.card ≤ N)
+  calc ∑ i ∈ S, ‖g i‖ * 1
+      ≤ ∑ _i ∈ S, M := Finset.sum_le_sum fun i _ ↦ by simpa using hbdd i
+    _ = (S.card : ℝ) * M := by simp
+    _ ≤ (N : ℝ) * M := mul_le_mul_of_nonneg_right hScard hM
+
+private lemma schur_entry_div_le {A B : Type*} {K : A → B → ℂ}
+    {p : A → ℝ} {q : B → ℝ} (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y) {C₂ : ℝ}
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y)
+    (x : A) (y : B) :
+    ‖K x y‖ / q y ≤ C₂ / p x := by
+  have hle : ‖K x y‖ * p x ≤ C₂ * q y :=
+    (Summable.le_tsum (hcol y).1 x fun z _ ↦ mul_nonneg (norm_nonneg _) (hp z).le).trans
+      (hcol y).2
+  rwa [div_le_div_iff₀ (hq y) (hp x)]
+
+private lemma schur_weighted_sq_summable {A B : Type*} {K : A → B → ℂ}
+    {p : A → ℝ} {q : B → ℝ} (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y) {C₂ : ℝ}
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y)
+    (f : lp (fun _ : B ↦ ℂ) 2) (x : A) :
+    Summable (fun y : B ↦ (‖K x y‖ / q y) * ‖f y‖ ^ 2) := by
+  have hf2 : Summable (fun y : B ↦ ‖f y‖ ^ 2) := by
+    simpa [Real.rpow_two] using
+      (lp.memℓp f).summable (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)
+  refine Summable.of_nonneg_of_le (fun y ↦ by positivity [hq y]) (fun y ↦ ?_)
+    (hf2.mul_left (C₂ / p x))
+  exact mul_le_mul_of_nonneg_right (schur_entry_div_le hp hq hcol x y) (sq_nonneg _)
+
+private lemma schur_row_summable_and_sq_le {A B : Type*} {K : A → B → ℂ}
+    {p : A → ℝ} {q : B → ℝ} (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y)
+    {C₁ C₂ : ℝ} (hC₁ : 0 ≤ C₁)
+    (hrow : ∀ x, Summable (fun y ↦ ‖K x y‖ * q y) ∧ ∑' y, ‖K x y‖ * q y ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y)
+    (f : lp (fun _ : B ↦ ℂ) 2) (x : A) :
+    Summable (fun y : B ↦ K x y * f y) ∧
+      ‖∑' y : B, K x y * f y‖ ^ 2 ≤
+        (C₁ * p x) * ∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2 := by
+  have hw := schur_weighted_sq_summable hp hq hcol f x
+  have hnonneg_g : ∀ y : B, 0 ≤ (‖K x y‖ / q y) * ‖f y‖ ^ 2 := fun y ↦ by positivity [hq y]
+  have hfin : ∀ s : Finset B, ∑ y ∈ s, ‖K x y * f y‖ ≤
+      Real.sqrt (C₁ * p x) * Real.sqrt (∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2) := by
+    intro s
+    have hsplit : ∑ y ∈ s, ‖K x y * f y‖ =
+        ∑ y ∈ s, Real.sqrt (‖K x y‖ * q y) * Real.sqrt ((‖K x y‖ / q y) * ‖f y‖ ^ 2) := by
+      refine Finset.sum_congr rfl fun y _ ↦ ?_
+      rw [norm_mul, ← Real.sqrt_mul (mul_nonneg (norm_nonneg _) (hq y).le)]
+      have hqne : q y ≠ 0 := (hq y).ne'
+      have halg : ‖K x y‖ * q y * (‖K x y‖ / q y * ‖f y‖ ^ 2) = (‖K x y‖ * ‖f y‖) ^ 2 := by
+        field_simp [hqne]
+      rw [halg, Real.sqrt_sq (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
+    rw [hsplit]
+    calc ∑ y ∈ s, Real.sqrt (‖K x y‖ * q y) * Real.sqrt ((‖K x y‖ / q y) * ‖f y‖ ^ 2)
+        ≤ Real.sqrt (∑ y ∈ s, ‖K x y‖ * q y) *
+            Real.sqrt (∑ y ∈ s, (‖K x y‖ / q y) * ‖f y‖ ^ 2) :=
+          Real.sum_sqrt_mul_sqrt_le s (fun y ↦ mul_nonneg (norm_nonneg _) (hq y).le) hnonneg_g
+      _ ≤ Real.sqrt (C₁ * p x) *
+            Real.sqrt (∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2) := by
+          gcongr
+          · exact (Summable.sum_le_tsum s (fun y _ ↦ mul_nonneg (norm_nonneg _) (hq y).le)
+              (hrow x).1).trans (hrow x).2
+          · exact Summable.sum_le_tsum s (fun y _ ↦ hnonneg_g y) hw
+  have hsum_norm : Summable (fun y : B ↦ ‖K x y * f y‖) :=
+    summable_of_sum_le (fun _ ↦ norm_nonneg _) hfin
+  refine ⟨hsum_norm.of_norm, ?_⟩
+  have hnorm_le : ‖∑' y : B, K x y * f y‖ ≤
+      Real.sqrt (C₁ * p x) * Real.sqrt (∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2) :=
+    (norm_tsum_le_tsum_norm hsum_norm).trans (hsum_norm.tsum_le_of_sum_le hfin)
+  calc ‖∑' y : B, K x y * f y‖ ^ 2
+      = ‖∑' y : B, K x y * f y‖ * ‖∑' y : B, K x y * f y‖ := sq _
+    _ ≤ (Real.sqrt (C₁ * p x) * Real.sqrt (∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2)) *
+          (Real.sqrt (C₁ * p x) * Real.sqrt (∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2)) :=
+        mul_self_le_mul_self (norm_nonneg _) hnorm_le
+    _ = (Real.sqrt (C₁ * p x) * Real.sqrt (C₁ * p x)) *
+          (Real.sqrt (∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2) *
+            Real.sqrt (∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2)) := by ring
+    _ = (C₁ * p x) * ∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2 := by
+        rw [Real.mul_self_sqrt (mul_nonneg hC₁ (hp x).le),
+          Real.mul_self_sqrt (tsum_nonneg hnonneg_g)]
+
+private lemma schur_l2_bound {A B : Type*} {K : A → B → ℂ}
+    {p : A → ℝ} {q : B → ℝ} (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y)
+    {C₁ C₂ : ℝ} (hC₁ : 0 ≤ C₁)
+    (hrow : ∀ x, Summable (fun y ↦ ‖K x y‖ * q y) ∧ ∑' y, ‖K x y‖ * q y ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y)
+    (f : lp (fun _ : B ↦ ℂ) 2) :
+    Summable (fun x : A ↦ ‖∑' y : B, K x y * f y‖ ^ 2) ∧
+      ∑' x : A, ‖∑' y : B, K x y * f y‖ ^ 2 ≤ C₁ * C₂ * ‖f‖ ^ 2 := by
+  have hf2 : Summable (fun y : B ↦ ‖f y‖ ^ 2) := by
+    simpa [Real.rpow_two] using
+      (lp.memℓp f).summable (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)
+  have hfnorm : ∑' y : B, ‖f y‖ ^ 2 = ‖f‖ ^ 2 := by
+    simpa [Real.rpow_two] using
+      (lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal) f).symm
+  have hfin : ∀ t : Finset A, ∑ x ∈ t, ‖∑' y : B, K x y * f y‖ ^ 2 ≤ C₁ * C₂ * ‖f‖ ^ 2 := by
+    intro t
+    have hstep1 : ∑ x ∈ t, ‖∑' y : B, K x y * f y‖ ^ 2 ≤
+        ∑ x ∈ t, (C₁ * p x) * ∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2 :=
+      Finset.sum_le_sum fun x _ ↦ (schur_row_summable_and_sq_le hp hq hC₁ hrow hcol f x).2
+    have hsumm : ∀ x ∈ t, Summable (fun y : B ↦ (‖K x y‖ * p x / q y) * ‖f y‖ ^ 2) := fun x _ ↦
+      ((schur_weighted_sq_summable hp hq hcol f x).mul_left (p x)).congr fun y ↦ by ring
+    have hrew : ∑ x ∈ t, (C₁ * p x) * ∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2 =
+        C₁ * ∑' y : B, ∑ x ∈ t, (‖K x y‖ * p x / q y) * ‖f y‖ ^ 2 := by
+      have hinner : ∀ x : A, (C₁ * p x) * ∑' y : B, (‖K x y‖ / q y) * ‖f y‖ ^ 2 =
+          C₁ * ∑' y : B, (‖K x y‖ * p x / q y) * ‖f y‖ ^ 2 := fun x ↦ by
+        rw [mul_assoc, ← tsum_mul_left]; congr 1; exact tsum_congr fun y ↦ by ring
+      simp_rw [hinner, ← Finset.mul_sum]; rw [Summable.tsum_finsetSum hsumm]
+    have hpoint : ∀ y : B, ∑ x ∈ t, (‖K x y‖ * p x / q y) * ‖f y‖ ^ 2 ≤ C₂ * ‖f y‖ ^ 2 := fun y ↦ by
+      have hfact : ∑ x ∈ t, (‖K x y‖ * p x / q y) * ‖f y‖ ^ 2 =
+          ((∑ x ∈ t, ‖K x y‖ * p x) / q y) * ‖f y‖ ^ 2 := by rw [Finset.sum_div, Finset.sum_mul]
+      rw [hfact]
+      have hdiv : (∑ x ∈ t, ‖K x y‖ * p x) / q y ≤ C₂ := by
+        rw [div_le_iff₀ (hq y)]
+        exact (Summable.sum_le_tsum t (fun x _ ↦ mul_nonneg (norm_nonneg _) (hp x).le)
+          (hcol y).1).trans (hcol y).2
+      exact mul_le_mul_of_nonneg_right hdiv (sq_nonneg _)
+    calc ∑ x ∈ t, ‖∑' y : B, K x y * f y‖ ^ 2
+        ≤ C₁ * ∑' y : B, ∑ x ∈ t, (‖K x y‖ * p x / q y) * ‖f y‖ ^ 2 := hrew ▸ hstep1
+      _ ≤ C₁ * ∑' y : B, C₂ * ‖f y‖ ^ 2 :=
+          mul_le_mul_of_nonneg_left
+            (Summable.tsum_le_tsum hpoint (summable_sum hsumm) (hf2.mul_left C₂)) hC₁
+      _ = C₁ * C₂ * ‖f‖ ^ 2 := by rw [tsum_mul_left, hfnorm, mul_assoc]
+  have hsum : Summable (fun x : A ↦ ‖∑' y : B, K x y * f y‖ ^ 2) :=
+    summable_of_sum_le (fun _ ↦ sq_nonneg _) hfin
+  exact ⟨hsum, hsum.tsum_le_of_sum_le hfin⟩
+
+/-- The bounded linear operator $\ell^2(B, \mathbb{C}) \to \ell^2(A, \mathbb{C})$ constructed by
+the rectangular weighted Schur test from a kernel $K : A \to B \to \mathbb{C}$, positive weights
+$p : A \to (0, \infty)$ and $q : B \to (0, \infty)$, and row/column bounds $C_1, C_2 \ge 0$. -/
+@[expose] noncomputable def clmOfWeightedSchurTest {A B : Type*} (K : A → B → ℂ)
+    (p : A → ℝ) (q : B → ℝ) (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y)
+    (C₁ C₂ : ℝ) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
+    (hrow : ∀ x, Summable (fun y ↦ ‖K x y‖ * q y) ∧ ∑' y, ‖K x y‖ * q y ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y) :
+    lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2 :=
+  LinearMap.mkContinuous
+    { toFun := fun f ↦ ⟨fun x ↦ ∑' y : B, K x y * f y,
+        (memℓp_gen_iff (by norm_num)).mpr (by
+          simpa [Real.rpow_two] using (schur_l2_bound hp hq hC₁ hrow hcol f).1)⟩
+      map_add' := fun f g ↦ by
+        ext x
+        change ∑' y : B, K x y * (f y + g y) =
+          (∑' y : B, K x y * f y) + ∑' y : B, K x y * g y
+        simp_rw [mul_add]
+        exact (schur_row_summable_and_sq_le hp hq hC₁ hrow hcol f x).1.tsum_add
+          (schur_row_summable_and_sq_le hp hq hC₁ hrow hcol g x).1
+      map_smul' := fun c f ↦ by
+        ext x
+        change ∑' y : B, K x y * (c * f y) = c * ∑' y : B, K x y * f y
+        simp_rw [mul_left_comm]; exact tsum_mul_left }
+    (Real.sqrt (C₁ * C₂))
+    fun f ↦ by
+      let y : lp (fun _ : A ↦ ℂ) 2 := ⟨fun x ↦ ∑' z : B, K x z * f z,
+        (memℓp_gen_iff (by norm_num)).mpr (by
+          simpa [Real.rpow_two] using (schur_l2_bound hp hq hC₁ hrow hcol f).1)⟩
+      have hnorm : ‖y‖ ^ 2 = ∑' x : A, ‖∑' z : B, K x z * f z‖ ^ 2 := by
+        simpa [Real.rpow_two, y] using
+          lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal) y
+      have hsq : ‖y‖ ^ 2 ≤ (Real.sqrt (C₁ * C₂) * ‖f‖) ^ 2 := by
+        rw [hnorm, mul_pow, Real.sq_sqrt (mul_nonneg hC₁ hC₂)]
+        exact (schur_l2_bound hp hq hC₁ hrow hcol f).2
+      exact nonneg_le_nonneg_of_sq_le_sq (by positivity) (by simpa [sq] using hsq)
+
+@[simp, grind =]
+theorem clmOfWeightedSchurTest_apply {A B : Type*} (K : A → B → ℂ)
+    (p : A → ℝ) (q : B → ℝ) (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y)
+    (C₁ C₂ : ℝ) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
+    (hrow : ∀ x, Summable (fun y ↦ ‖K x y‖ * q y) ∧ ∑' y, ‖K x y‖ * q y ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y)
+    (f : lp (fun _ : B ↦ ℂ) 2) (x : A) :
+    clmOfWeightedSchurTest K p q hp hq C₁ C₂ hC₁ hC₂ hrow hcol f x =
+      ∑' y : B, K x y * f y := rfl
+
+@[simp, grind =]
+theorem ell2MatrixEntry_clmOfWeightedSchurTest {A B : Type*} (K : A → B → ℂ)
+    (p : A → ℝ) (q : B → ℝ) (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y)
+    (C₁ C₂ : ℝ) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
+    (hrow : ∀ x, Summable (fun y ↦ ‖K x y‖ * q y) ∧ ∑' y, ‖K x y‖ * q y ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y) :
+    ell2MatrixEntry (clmOfWeightedSchurTest K p q hp hq C₁ C₂ hC₁ hC₂ hrow hcol) = K := by
+  ext x y
+  rw [ell2MatrixEntry_eq_apply, clmOfWeightedSchurTest_apply, tsum_eq_single y]
+  · rw [ell2Basis_apply_self, mul_one]
+  · intro z hz; rw [ell2Basis_apply_of_ne hz, mul_zero]
+
+/-- Operator-norm bound $\|T\| \le \sqrt{C_1 C_2}$ for `PaperLib.clmOfWeightedSchurTest`. -/
+theorem norm_clmOfWeightedSchurTest_le {A B : Type*} (K : A → B → ℂ)
+    (p : A → ℝ) (q : B → ℝ) (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y)
+    (C₁ C₂ : ℝ) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
+    (hrow : ∀ x, Summable (fun y ↦ ‖K x y‖ * q y) ∧ ∑' y, ‖K x y‖ * q y ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y) :
+    ‖clmOfWeightedSchurTest K p q hp hq C₁ C₂ hC₁ hC₂ hrow hcol‖ ≤ Real.sqrt (C₁ * C₂) :=
+  LinearMap.mkContinuous_norm_le _ (Real.sqrt_nonneg _) _
+
+/-- Rectangular weighted Schur test: given a kernel $K : A \to B \to \mathbb{C}$ and positive
+weights $p : A \to (0, \infty)$ and $q : B \to (0, \infty)$ satisfying weighted row and column sum
+bounds with constants $C_1, C_2 \ge 0$, there exists a unique bounded linear operator
+$T : \ell^2(B, \mathbb{C}) \to \ell^2(A, \mathbb{C})$ with matrix representation $K$, and it
+satisfies $\|T\| \le \sqrt{C_1 C_2}$. -/
+theorem existsUnique_clm_of_weighted_schur_test {A B : Type*} (K : A → B → ℂ)
+    (p : A → ℝ) (q : B → ℝ) (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y)
+    (C₁ C₂ : ℝ) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
+    (hrow : ∀ x, Summable (fun y ↦ ‖K x y‖ * q y) ∧ ∑' y, ‖K x y‖ * q y ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun x ↦ ‖K x y‖ * p x) ∧ ∑' x, ‖K x y‖ * p x ≤ C₂ * q y) :
+    ∃! T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2,
+      ell2MatrixEntry T = K ∧ ‖T‖ ≤ Real.sqrt (C₁ * C₂) := by
+  refine ⟨clmOfWeightedSchurTest K p q hp hq C₁ C₂ hC₁ hC₂ hrow hcol,
+    ⟨ell2MatrixEntry_clmOfWeightedSchurTest .., norm_clmOfWeightedSchurTest_le ..⟩, ?_⟩
+  rintro S ⟨hS, _⟩
+  exact ell2MatrixEntry_injective (hS.trans (ell2MatrixEntry_clmOfWeightedSchurTest ..).symm)
+
+/-- Operator-norm bound $\|T\| \le \sqrt{C_1 C_2}$ for an existing bounded linear operator whose
+matrix satisfies the weighted Schur test. -/
+theorem norm_le_of_weighted_schur_test {A B : Type*}
+    (T : lp (fun _ : B ↦ ℂ) 2 →L[ℂ] lp (fun _ : A ↦ ℂ) 2)
+    (p : A → ℝ) (q : B → ℝ) (hp : ∀ x, 0 < p x) (hq : ∀ y, 0 < q y)
+    (C₁ C₂ : ℝ) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
+    (hrow : ∀ x, Summable (fun y ↦ ‖ell2MatrixEntry T x y‖ * q y) ∧
+      ∑' y, ‖ell2MatrixEntry T x y‖ * q y ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun x ↦ ‖ell2MatrixEntry T x y‖ * p x) ∧
+      ∑' x, ‖ell2MatrixEntry T x y‖ * p x ≤ C₂ * q y) :
+    ‖T‖ ≤ Real.sqrt (C₁ * C₂) := by
+  have heq : T = clmOfWeightedSchurTest (ell2MatrixEntry T) p q hp hq C₁ C₂ hC₁ hC₂ hrow hcol :=
+    ell2MatrixEntry_injective (ell2MatrixEntry_clmOfWeightedSchurTest ..).symm
+  rw [heq]
+  exact norm_clmOfWeightedSchurTest_le ..
+
+/-- Square weighted Schur test on a nonempty index set $\Gamma$: given
+$K : \Gamma \to \Gamma \to \mathbb{C}$, a positive weight $p : \Gamma \to (0, \infty)$, and real
+constants $C_1, C_2$ with $\sum_z |K(x, z)| p(z) \le C_1 p(x)$ and
+$\sum_z |K(z, y)| p(z) \le C_2 p(y)$ for all $x, y \in \Gamma$, there exists a unique bounded
+linear operator $T$ on $\ell^2(\Gamma, \mathbb{C})$ with matrix $K$ and
+$\|T\| \le \sqrt{C_1 C_2}$. -/
+theorem existsUnique_clm_of_weighted_schur_test_self {Γ : Type*} [Nonempty Γ] (K : Γ → Γ → ℂ)
+    (p : Γ → ℝ) (hp : ∀ x, 0 < p x) (C₁ C₂ : ℝ)
+    (hrow : ∀ x, Summable (fun z ↦ ‖K x z‖ * p z) ∧ ∑' z, ‖K x z‖ * p z ≤ C₁ * p x)
+    (hcol : ∀ y, Summable (fun z ↦ ‖K z y‖ * p z) ∧ ∑' z, ‖K z y‖ * p z ≤ C₂ * p y) :
+    ∃! T : lp (fun _ : Γ ↦ ℂ) 2 →L[ℂ] lp (fun _ : Γ ↦ ℂ) 2,
+      ell2MatrixEntry T = K ∧ ‖T‖ ≤ Real.sqrt (C₁ * C₂) := by
+  obtain ⟨x₀⟩ := ‹Nonempty Γ›
+  have hC₁ : 0 ≤ C₁ := nonneg_of_mul_nonneg_left
+    ((tsum_nonneg fun z ↦ mul_nonneg (norm_nonneg _) (hp z).le).trans (hrow x₀).2) (hp x₀)
+  have hC₂ : 0 ≤ C₂ := nonneg_of_mul_nonneg_left
+    ((tsum_nonneg fun z ↦ mul_nonneg (norm_nonneg _) (hp z).le).trans (hcol x₀).2) (hp x₀)
+  exact existsUnique_clm_of_weighted_schur_test K p p hp hp C₁ C₂ hC₁ hC₂ hrow hcol
+
+end WeightedSchurTest
+
+end PaperLib
 
 namespace ContinuousLinearMap
 
@@ -75,39 +595,19 @@ namespace ContinuousLinearMap
 
 section BasisExt
 
-private lemma lp_single_eq_smul_ell2Basis {Y : Type u} [DecidableEq Y] (y : Y) (c : ℂ) :
-    lp.single 2 y c = c • ell2Basis Y y := by
-  ext x
-  by_cases hx : x = y
-  · subst hx; simp
-  · simp [ell2Basis_apply_of_ne hx, lp.single_apply, Pi.single_eq_of_ne hx]
-
 /-- Every matrix entry $\langle \delta_u, A \delta_v \rangle_{\mathbb{C}}$ of a bounded operator
 $A$ on $\ell^2(Y, \mathbb{C})$ is bounded in norm by $\|A\|$. -/
 theorem norm_inner_ell2Basis_le {Y : Type u}
     (A : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) (u v : Y) :
-    ‖⟪ell2Basis Y u, A (ell2Basis Y v)⟫_ℂ‖ ≤ ‖A‖ := calc
-  ‖⟪ell2Basis Y u, A (ell2Basis Y v)⟫_ℂ‖
-    ≤ ‖ell2Basis Y u‖ * ‖A (ell2Basis Y v)‖ := norm_inner_le_norm _ _
-  _ ≤ 1 * (‖A‖ * ‖ell2Basis Y v‖) := by
-      rw [norm_ell2Basis]; gcongr; exact A.le_opNorm (ell2Basis Y v)
-  _ = ‖A‖ := by rw [norm_ell2Basis, mul_one, one_mul]
+    ‖⟪ell2Basis Y u, A (ell2Basis Y v)⟫_ℂ‖ ≤ ‖A‖ :=
+  PaperLib.norm_ell2MatrixEntry_le A u v
 
 /-- Two bounded linear operators on $\ell^2(Y, \mathbb{C})$ are equal if and only if they have the
 same matrix coefficients with respect to `PaperLib.ell2Basis Y`. -/
 theorem ext_ell2Basis {Y : Type u} {A B : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2}
     (h : ∀ u v : Y, ⟪ell2Basis Y u, A (ell2Basis Y v)⟫_ℂ = ⟪ell2Basis Y u, B (ell2Basis Y v)⟫_ℂ) :
-    A = B := by
-  classical
-  have : Fact (1 ≤ (2 : ENNReal)) := ⟨by norm_num⟩
-  have hbasis : ∀ v : Y, A (ell2Basis Y v) = B (ell2Basis Y v) := fun v ↦ by
-    ext u; simpa [inner_ell2Basis_left] using h u v
-  refine ContinuousLinearMap.ext fun f ↦ ?_
-  have hA := (lp.hasSum_single (by norm_num) f).map A A.continuous
-  have hB := (lp.hasSum_single (by norm_num) f).map B B.continuous
-  have hfun : (A ∘ fun y : Y ↦ lp.single 2 y (f y)) = (B ∘ fun y : Y ↦ lp.single 2 y (f y)) := by
-    ext y; simp only [Function.comp_apply, lp_single_eq_smul_ell2Basis, map_smul, hbasis y]
-  rw [hfun] at hA; exact hA.unique hB
+    A = B :=
+  PaperLib.ext_ell2MatrixEntry h
 
 end BasisExt
 
@@ -117,8 +617,8 @@ variable {Y : Type u} [PseudoMetricSpace Y]
 
 /-- A bounded operator $T$ on $\ell^2(Y, \mathbb{C})$ has **uniform propagation at most $R$** if
 $0 \le R$ and $\langle \delta_u, T \delta_v \rangle_{\mathbb{C}} = 0$ whenever $d(u, v) > R$. -/
-def HasUniformPropagationLE (R : ℝ) (T : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) :
-    Prop :=
+@[expose] def HasUniformPropagationLE (R : ℝ)
+    (T : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) : Prop :=
   0 ≤ R ∧ ∀ u v : Y, R < dist u v → ⟪ell2Basis Y u, T (ell2Basis Y v)⟫_ℂ = 0
 
 lemma hasUniformPropagationLE_def (R : ℝ) (T : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) :
@@ -149,7 +649,8 @@ theorem hasUniformPropagationLE_one :
 
 /-- A bounded operator $T$ on $\ell^2(Y, \mathbb{C})$ has **finite uniform propagation** if there
 exists $R \in \mathbb{R}$ such that `HasUniformPropagationLE R T` holds. -/
-def HasFiniteUniformPropagation (T : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) : Prop :=
+@[expose] def HasFiniteUniformPropagation (T : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) :
+    Prop :=
   ∃ R : ℝ, HasUniformPropagationLE R T
 
 lemma hasFiniteUniformPropagation_def (T : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) :
@@ -224,20 +725,14 @@ theorem HasUniformPropagationLE.star_op (hT : HasUniformPropagationLE R T) :
 at most $R_1 + R_2$. -/
 theorem HasUniformPropagationLE.comp (hT : HasUniformPropagationLE R₁ T)
     (hS : HasUniformPropagationLE R₂ S) : HasUniformPropagationLE (R₁ + R₂) (T.comp S) := by
-  classical
-  have : Fact (1 ≤ (2 : ENNReal)) := ⟨by norm_num⟩
   refine ⟨add_nonneg hT.1 hS.1, fun u v huv ↦ ?_⟩
-  let w := S (ell2Basis Y v)
-  let φ : lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] ℂ := (innerSL ℂ (ell2Basis Y u)).comp T
-  have hmap := (lp.hasSum_single (by norm_num) w).map φ φ.continuous
-  have hzero : (φ ∘ fun y : Y ↦ lp.single 2 y (w y)) = 0 := by
-    ext y; rw [Function.comp_apply, lp_single_eq_smul_ell2Basis, map_smul, Pi.zero_apply]
-    change w y * ⟪ell2Basis Y u, T (ell2Basis Y y)⟫_ℂ = 0
+  change PaperLib.ell2MatrixEntry (T.comp S) u v = 0
+  have h0 (y : Y) : PaperLib.ell2MatrixEntry T u y * PaperLib.ell2MatrixEntry S y v = 0 := by
     have htri := dist_triangle u y v
     by_cases h1 : R₁ < dist u y
-    · rw [hT.2 u y h1, mul_zero]
-    · rw [show w y = 0 by simpa [w, inner_ell2Basis_left] using hS.2 y v (by linarith), zero_mul]
-  rw [hzero] at hmap; exact hmap.unique hasSum_zero
+    · rw [PaperLib.ell2MatrixEntry_def, hT.2 u y h1, zero_mul]
+    · rw [PaperLib.ell2MatrixEntry_def S, hS.2 y v (by linarith), mul_zero]
+  rw [PaperLib.ell2MatrixEntry_comp]; simp_rw [h0, tsum_zero]
 
 /-- Product of operators of uniform propagation $\le R_1$ and $\le R_2$ has uniform propagation at
 most $R_1 + R_2$. -/
@@ -401,7 +896,7 @@ section UniformRoeAlgebra
 /-- The **algebraic uniform Roe $*$-algebra** $\mathbb{C}_u[Y]$ of a pseudometric space $(Y, d)$:
 the unital $*$-subalgebra of bounded operators on $\ell^2(Y, \mathbb{C})$ with finite uniform
 propagation. -/
-noncomputable def algebraicUniformRoeAlgebra (Y : Type u) [PseudoMetricSpace Y] :
+@[expose] noncomputable def algebraicUniformRoeAlgebra (Y : Type u) [PseudoMetricSpace Y] :
     StarSubalgebra ℂ (lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) where
   carrier := {T | T.HasFiniteUniformPropagation}
   mul_mem' ha hb := ha.mul hb
@@ -424,7 +919,7 @@ theorem mem_algebraicUniformRoeAlgebra_iff {Y : Type u} [PseudoMetricSpace Y]
 
 /-- The **uniform Roe $C^*$-subalgebra** $C^*_u(Y) \subseteq \mathcal{B}(\ell^2(Y, \mathbb{C}))$:
 the operator-norm closure of `Metric.algebraicUniformRoeAlgebra Y`. -/
-noncomputable def uniformRoeSubalgebra (Y : Type u) [PseudoMetricSpace Y] :
+@[expose] noncomputable def uniformRoeSubalgebra (Y : Type u) [PseudoMetricSpace Y] :
     StarSubalgebra ℂ (lp (fun _ : Y ↦ ℂ) 2 →L[ℂ] lp (fun _ : Y ↦ ℂ) 2) :=
   (algebraicUniformRoeAlgebra Y).topologicalClosure
 
@@ -543,7 +1038,7 @@ section BoundedGeometryDiscrete
 /-- A pseudometric space $(Y, d)$ has **discrete bounded geometry** (uniform local finiteness) if
 for every radius $R > 0$ there exists $N \in \mathbb{N}$ such that every closed ball
 `Metric.closedBall u R` is finite and has cardinality at most $N$. -/
-def HasBoundedGeometryDiscrete (Y : Type u) [PseudoMetricSpace Y] : Prop :=
+@[expose] def HasBoundedGeometryDiscrete (Y : Type u) [PseudoMetricSpace Y] : Prop :=
   ∀ R > 0, ∃ N : ℕ, ∀ u : Y, (closedBall u R).Finite ∧ (closedBall u R).ncard ≤ N
 
 lemma hasBoundedGeometryDiscrete_def (Y : Type u) [PseudoMetricSpace Y] :
@@ -635,76 +1130,49 @@ section SchurKernel
 
 variable {Y : Type u} [PseudoMetricSpace Y]
 
-private lemma schur_row_sq_le {K : Y → Y → ℂ} {R M : ℝ} {N : ℕ} (hbound : ∀ u v : Y, ‖K u v‖ ≤ M)
-    (hrow : ∀ u : Y, {v : Y | dist u v ≤ R}.Finite ∧ {v : Y | dist u v ≤ R}.ncard ≤ N)
-    (f : lp (fun _ : Y ↦ ℂ) 2) (u : Y) :
-    ‖∑ v ∈ (hrow u).1.toFinset, K u v * f v‖ ^ 2 ≤
-      (N : ℝ) * M ^ 2 * ∑ v ∈ (hrow u).1.toFinset, ‖f v‖ ^ 2 := by
-  let Fu : Finset Y := (hrow u).1.toFinset
-  have hcard : (Fu.card : ℝ) ≤ N := by
-    exact_mod_cast (Set.ncard_eq_toFinset_card _ (hrow u).1 ▸ (hrow u).2 : Fu.card ≤ N)
-  have hnorm_sum : ‖∑ v ∈ Fu, K u v * f v‖ ≤ M * ∑ v ∈ Fu, ‖f v‖ := calc
-    ‖∑ v ∈ Fu, K u v * f v‖ ≤ ∑ v ∈ Fu, ‖K u v * f v‖ := norm_sum_le Fu _
-    _ = ∑ v ∈ Fu, ‖K u v‖ * ‖f v‖ := by simp_rw [norm_mul]
-    _ ≤ ∑ v ∈ Fu, M * ‖f v‖ := by gcongr with v _; exact hbound u v
-    _ = M * ∑ v ∈ Fu, ‖f v‖ := (Finset.mul_sum Fu _ M).symm
-  have hcs : (∑ v ∈ Fu, ‖f v‖) ^ 2 ≤ (Fu.card : ℝ) * ∑ v ∈ Fu, ‖f v‖ ^ 2 := by
-    simpa using Finset.sum_mul_sq_le_sq_mul_sq Fu (fun _ : Y ↦ (1 : ℝ)) (fun v : Y ↦ ‖f v‖)
-  calc ‖∑ v ∈ Fu, K u v * f v‖ ^ 2 ≤ (M * ∑ v ∈ Fu, ‖f v‖) ^ 2 := by gcongr
-    _ = M ^ 2 * (∑ v ∈ Fu, ‖f v‖) ^ 2 := mul_pow _ _ 2
-    _ ≤ M ^ 2 * ((Fu.card : ℝ) * ∑ v ∈ Fu, ‖f v‖ ^ 2) := by gcongr
-    _ ≤ M ^ 2 * ((N : ℝ) * ∑ v ∈ Fu, ‖f v‖ ^ 2) := by gcongr
-    _ = (N : ℝ) * M ^ 2 * ∑ v ∈ Fu, ‖f v‖ ^ 2 := by ring
-
-private lemma schur_finset_sum_sq_le {K : Y → Y → ℂ} {R M : ℝ} {N : ℕ}
-    (hbound : ∀ u v : Y, ‖K u v‖ ≤ M)
+private lemma boundedPropKernel_l2_bound {K : Y → Y → ℂ} {R M : ℝ} {N : ℕ}
+    (hM : 0 ≤ M) (hbound : ∀ u v : Y, ‖K u v‖ ≤ M)
     (hrow : ∀ u : Y, {v : Y | dist u v ≤ R}.Finite ∧ {v : Y | dist u v ≤ R}.ncard ≤ N)
     (hcol : ∀ v : Y, {u : Y | dist u v ≤ R}.Finite ∧ {u : Y | dist u v ≤ R}.ncard ≤ N)
-    (f : lp (fun _ : Y ↦ ℂ) 2) (s : Finset Y) :
-    ∑ u ∈ s, ‖∑ v ∈ (hrow u).1.toFinset, K u v * f v‖ ^ 2 ≤ ((N : ℝ) * M * ‖f‖) ^ 2 := by
+    (f : lp (fun _ : Y ↦ ℂ) 2) :
+    Summable (fun u : Y ↦ ‖∑ v ∈ (hrow u).1.toFinset, K u v * f v‖ ^ 2) ∧
+      ∑' u : Y, ‖∑ v ∈ (hrow u).1.toFinset, K u v * f v‖ ^ 2 ≤ ((N : ℝ) * M * ‖f‖) ^ 2 := by
   classical
-  let F : Y → Finset Y := fun u ↦ (hrow u).1.toFinset
-  let C : Y → Finset Y := fun v ↦ (hcol v).1.toFinset
-  let W : Finset Y := s.biUnion F
-  have hcol_card : ∀ v : Y, ((C v).card : ℝ) ≤ N := fun v ↦ by
-    exact_mod_cast (Set.ncard_eq_toFinset_card _ (hcol v).1 ▸ (hcol v).2 : (C v).card ≤ N)
-  have hswap : ∑ u ∈ s, ∑ v ∈ F u, ‖f v‖ ^ 2 ≤ (N : ℝ) * ∑ v ∈ W, ‖f v‖ ^ 2 := by
-    have hrewrite : ∀ u ∈ s,
-        ∑ v ∈ F u, ‖f v‖ ^ 2 = ∑ v ∈ W, (if v ∈ F u then ‖f v‖ ^ 2 else 0) := fun u hu ↦ by
-      rw [← Finset.sum_filter]
-      refine Finset.sum_congr ?_ fun _ _ ↦ rfl
-      ext v; simp only [Finset.mem_filter, W, Finset.mem_biUnion]
-      exact ⟨fun hv ↦ ⟨⟨u, hu, hv⟩, hv⟩, fun hv ↦ hv.2⟩
-    rw [Finset.sum_congr rfl hrewrite, Finset.sum_comm]
-    calc ∑ v ∈ W, ∑ u ∈ s, (if v ∈ F u then ‖f v‖ ^ 2 else 0)
-        = ∑ v ∈ W, ((s.filter fun u ↦ v ∈ F u).card : ℝ) * ‖f v‖ ^ 2 := by
-            refine Finset.sum_congr rfl fun v _ ↦ ?_
-            rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ∑ v ∈ W, (N : ℝ) * ‖f v‖ ^ 2 := by
-            refine Finset.sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-            have hsub : (s.filter fun u ↦ v ∈ F u).card ≤ (C v).card :=
-              Finset.card_le_card fun u hu ↦ by
-                simp only [Finset.mem_filter, F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hu
-                simp only [C, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]; exact hu.2
-            exact (Nat.cast_le.mpr hsub).trans (hcol_card v)
-      _ = (N : ℝ) * ∑ v ∈ W, ‖f v‖ ^ 2 := (Finset.mul_sum W _ (N : ℝ)).symm
-  have hW_le : ∑ v ∈ W, ‖f v‖ ^ 2 ≤ ‖f‖ ^ 2 := by
-    have hp : 0 < (2 : ENNReal).toReal := by norm_num
-    simpa [ENNReal.toReal_ofNat, Real.rpow_two] using lp.sum_rpow_le_norm_rpow hp f W
-  have hNM : 0 ≤ (N : ℝ) * M ^ 2 := mul_nonneg (Nat.cast_nonneg N) (sq_nonneg M)
-  calc ∑ u ∈ s, ‖∑ v ∈ F u, K u v * f v‖ ^ 2
-      ≤ ∑ u ∈ s, (N : ℝ) * M ^ 2 * ∑ v ∈ F u, ‖f v‖ ^ 2 :=
-          Finset.sum_le_sum fun u _ ↦ schur_row_sq_le hbound hrow f u
-    _ = (N : ℝ) * M ^ 2 * ∑ u ∈ s, ∑ v ∈ F u, ‖f v‖ ^ 2 := (Finset.mul_sum s _ _).symm
-    _ ≤ (N : ℝ) * M ^ 2 * ((N : ℝ) * ∑ v ∈ W, ‖f v‖ ^ 2) := mul_le_mul_of_nonneg_left hswap hNM
-    _ ≤ (N : ℝ) * M ^ 2 * ((N : ℝ) * ‖f‖ ^ 2) := by gcongr
-    _ = ((N : ℝ) * M * ‖f‖) ^ 2 := by ring
+  let K' : Y → Y → ℂ := fun u v ↦ if dist u v ≤ R then K u v else 0
+  have hK'_bdd : ∀ u v, ‖K' u v‖ ≤ M := fun u v ↦ by
+    dsimp only [K']; split_ifs
+    · exact hbound u v
+    · simpa using hM
+  have hrow' : ∀ u, Summable (fun v ↦ ‖K' u v‖ * (1 : ℝ)) ∧
+      ∑' v, ‖K' u v‖ * (1 : ℝ) ≤ ((N : ℝ) * M) * 1 := fun u ↦ by
+    have hsub : {v : Y | K' u v ≠ 0} ⊆ {v : Y | dist u v ≤ R} := fun v hv ↦ by
+      by_contra h; rw [Set.mem_ofPred_eq] at hv h; simp [K', h] at hv
+    exact PaperLib.summable_and_tsum_norm_mul_one_le_of_ncard_le (K' u) hM
+      ((hrow u).1.subset hsub) ((Set.ncard_le_ncard hsub (hrow u).1).trans (hrow u).2) (hK'_bdd u)
+  have hcol' : ∀ v, Summable (fun u ↦ ‖K' u v‖ * (1 : ℝ)) ∧
+      ∑' u, ‖K' u v‖ * (1 : ℝ) ≤ ((N : ℝ) * M) * 1 := fun v ↦ by
+    have hsub : {u : Y | K' u v ≠ 0} ⊆ {u : Y | dist u v ≤ R} := fun u hu ↦ by
+      by_contra h; rw [Set.mem_ofPred_eq] at hu h; simp [K', h] at hu
+    exact PaperLib.summable_and_tsum_norm_mul_one_le_of_ncard_le (fun u ↦ K' u v) hM
+      ((hcol v).1.subset hsub) ((Set.ncard_le_ncard hsub (hcol v).1).trans (hcol v).2)
+      (fun u ↦ hK'_bdd u v)
+  have htsum_eq : ∀ u : Y, ∑' v : Y, K' u v * f v = ∑ v ∈ (hrow u).1.toFinset, K u v * f v := by
+    intro u
+    rw [tsum_eq_sum (s := (hrow u).1.toFinset)]
+    · refine Finset.sum_congr rfl fun v hv ↦ ?_
+      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hv; simp [K', hv]
+    · intro v hv
+      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hv; simp [K', hv]
+  have hschur := PaperLib.schur_l2_bound (K := K') (p := fun _ ↦ (1 : ℝ)) (q := fun _ ↦ (1 : ℝ))
+    (fun _ ↦ zero_lt_one) (fun _ ↦ zero_lt_one) (mul_nonneg (Nat.cast_nonneg N) hM) hrow' hcol' f
+  simp_rw [htsum_eq] at hschur
+  exact ⟨hschur.1, hschur.2.trans_eq (by ring)⟩
 
 /-- **Schur-test bounded kernel operator** $T_K \in \mathcal{B}(\ell^2(Y, \mathbb{C}))$ associated
 to a kernel $K : Y \to Y \to \mathbb{C}$ truncated to $\{ (u, v) \mid d(u, v) \le R \}$ with
 uniform entrywise bound $\|K(u, v)\| \le M$ ($0 \le M$) and uniform row and column $R$-slice
 cardinality bounds $\le N$. -/
-noncomputable def ofBoundedPropKernel (K : Y → Y → ℂ) {R M : ℝ} {N : ℕ}
+@[expose] noncomputable def ofBoundedPropKernel (K : Y → Y → ℂ) {R M : ℝ} {N : ℕ}
     (hM : 0 ≤ M) (hbound : ∀ u v : Y, ‖K u v‖ ≤ M)
     (hrow : ∀ u : Y, {v : Y | dist u v ≤ R}.Finite ∧ {v : Y | dist u v ≤ R}.ncard ≤ N)
     (hcol : ∀ v : Y, {u : Y | dist u v ≤ R}.Finite ∧ {u : Y | dist u v ≤ R}.ncard ≤ N) :
@@ -712,22 +1180,30 @@ noncomputable def ofBoundedPropKernel (K : Y → Y → ℂ) {R M : ℝ} {N : ℕ
   LinearMap.mkContinuous
     { toFun := fun f ↦ ⟨fun u ↦ ∑ v ∈ (hrow u).1.toFinset, K u v * f v,
         (memℓp_gen_iff (by norm_num)).mpr <| by
-          have hsum : Summable (fun u : Y ↦ ‖∑ v ∈ (hrow u).1.toFinset, K u v * f v‖ ^ 2) :=
-            summable_of_sum_le (fun _ ↦ sq_nonneg _) (schur_finset_sum_sq_le hbound hrow hcol f)
-          simpa [ENNReal.toReal_ofNat, Real.rpow_two] using hsum⟩
+          simpa [ENNReal.toReal_ofNat, Real.rpow_two] using
+            (boundedPropKernel_l2_bound hM hbound hrow hcol f).1⟩
       map_add' := fun f g ↦ by
-        ext u; simp only [lp.coeFn_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+        ext u
+        simp only [lp.coe_mk, FunLike.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
       map_smul' := fun c f ↦ by
         ext u
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+        simp only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+          Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring }
     ((N : ℝ) * M)
     fun f ↦ by
-      have hp : 0 < (2 : ENNReal).toReal := by norm_num
+      let y : lp (fun _ : Y ↦ ℂ) 2 := ⟨fun u ↦ ∑ v ∈ (hrow u).1.toFinset, K u v * f v,
+        (memℓp_gen_iff (by norm_num)).mpr <| by
+          simpa [ENNReal.toReal_ofNat, Real.rpow_two] using
+            (boundedPropKernel_l2_bound hM hbound hrow hcol f).1⟩
+      have hnorm : ‖y‖ ^ 2 = ∑' u : Y, ‖∑ v ∈ (hrow u).1.toFinset, K u v * f v‖ ^ 2 := by
+        simpa [ENNReal.toReal_ofNat, Real.rpow_two, y] using
+          lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal) y
       have hC : 0 ≤ (N : ℝ) * M * ‖f‖ :=
         mul_nonneg (mul_nonneg (Nat.cast_nonneg N) hM) (norm_nonneg f)
-      refine lp.norm_le_of_forall_sum_le hp hC fun s ↦ ?_
-      simpa [ENNReal.toReal_ofNat, Real.rpow_two] using schur_finset_sum_sq_le hbound hrow hcol f s
+      have hsq : ‖y‖ ^ 2 ≤ ((N : ℝ) * M * ‖f‖) ^ 2 :=
+        hnorm.le.trans (boundedPropKernel_l2_bound hM hbound hrow hcol f).2
+      exact nonneg_le_nonneg_of_sq_le_sq hC (by simpa [sq] using hsq)
 
 section KernelProperties
 
@@ -857,7 +1333,7 @@ theorem not_mem_uniformRoeSubalgebra_of_forall_exists_gt_dist {Y : Type u} [Pseu
 
 /-- Unitary bilateral shift $S$ on $\ell^2(\mathbb{Z}, \mathbb{C})$ given by
 $(S f)(k) = f(k - 1)$. -/
-noncomputable def intShift : lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
+@[expose] noncomputable def intShift : lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
   lpPermCLM (Equiv.subRight (1 : ℤ))
 
 @[simp, grind =]
@@ -897,7 +1373,7 @@ theorem intShift_mem_uniformRoeSubalgebra : intShift ∈ uniformRoeSubalgebra �
 
 /-- Unitary coordinate reflection $J$ on $\ell^2(\mathbb{Z}, \mathbb{C})$ given by
 $(J f)(k) = f(-k)$. -/
-noncomputable def intReflect : lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
+@[expose] noncomputable def intReflect : lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
   lpPermCLM (Equiv.neg ℤ)
 
 @[simp, grind =]
@@ -931,7 +1407,8 @@ theorem intReflect_not_mem_algebraicUniformRoeAlgebra :
 
 /-- Concrete non-diagonal coercive self-adjoint operator $G = 3 \cdot 1 + S + S^*$ on
 $\ell^2(\mathbb{Z}, \mathbb{C})$ in $\mathbb{C}_u[\mathbb{Z}] \subseteq C^*_u(\mathbb{Z})$. -/
-noncomputable def intCoerciveLaplacian : lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
+@[expose] noncomputable def intCoerciveLaplacian :
+    lp (fun _ : ℤ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
   (3 : ℂ) • 1 + intShift + star intShift
 
 private lemma opNorm_intShift_le_one : ‖intShift‖ ≤ 1 := by

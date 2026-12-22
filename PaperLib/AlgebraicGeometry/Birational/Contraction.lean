@@ -6,7 +6,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.Normal
 
 import PaperLib.AlgebraicGeometry.Cover.Refinement
 import TauCeti.AlgebraicGeometry.Restrict
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Coproduct
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.FiniteExtension
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
@@ -159,15 +161,15 @@ private lemma isIso_app_of_isAffineOpen_of_isProper {X Y : Scheme.{u}} [IsIntegr
     dsimp only [i₂]
     rw [Scheme.Hom.comp_preimage, hU.fromSpec_preimage_self, Scheme.Hom.preimage_top]
   let bV : V := (Scheme.ΓSpecIso (.of V)).hom (l.appLE (μ ⁻¹ᵁ U) ⊤ hle b)
-  suffices hzbV : z = bV.1 by
+  suffices hzbV : z = bV.val by
     rw [hzbV]
-    exact bV.2
+    exact bV.property
   let jVK : Spec X.functionField ⟶ Spec (.of V) := Spec.map vToK
   have hl₁_app : (jVK ≫ l).appLE (μ ⁻¹ᵁ U) ⊤ (le_top.trans (jVK.preimage_mono hle)) b =
       i₁.appLE (μ ⁻¹ᵁ U) ⊤ (by rw [← hl₁]; exact le_top.trans (jVK.preimage_mono hle)) b :=
     congr($(Scheme.Hom.congr_appLE _ hl₁ _ _ _ _) b)
   have hleft : (Scheme.ΓSpecIso X.functionField).hom
-      ((jVK ≫ l).appLE (μ ⁻¹ᵁ U) ⊤ (le_top.trans (jVK.preimage_mono hle)) b) = bV.1 := by
+      ((jVK ≫ l).appLE (μ ⁻¹ᵁ U) ⊤ (le_top.trans (jVK.preimage_mono hle)) b) = bV.val := by
     have hcomp := Scheme.Hom.appLE_comp_appLE jVK l (μ ⁻¹ᵁ U) ⊤ ⊤ hle le_top
     rw [← hcomp]
     exact congr($(Scheme.ΓSpecIso_naturality vToK) (l.appLE (μ ⁻¹ᵁ U) ⊤ hle b))
@@ -212,7 +214,7 @@ theorem IsBirational.isIso_c_of_isProper (μ : Y ⟶ X) [IsProper μ] [IsBiratio
     rw [Subtype.range_coe]
     exact X.isBasis_affineOpens
   have : IsIso ψ := TopCat.Sheaf.isIso_iff_isIso_basis hB fun U ↦
-    isIso_app_of_isAffineOpen_of_isProper μ U.2
+    isIso_app_of_isAffineOpen_of_isProper μ U.property
   exact inferInstanceAs (IsIso ((TopCat.Sheaf.forget CommRingCat X).map ψ))
 
 /-- **Zariski's Birational Pushforward Theorem** (open-section form): for any proper birational
@@ -558,7 +560,7 @@ theorem IsContraction.divisorial_or_small_or_fiber [IrreducibleSpace X] (c : X �
     · exact Or.inl { toIsBirational := hbir, contractsExceptionalDivisor := hdiv }
     · refine Or.inr (Or.inl { toIsBirational := hbir, hasSmallExceptionalLocus := ?_ })
       have hne : c.exceptionalLocus.Nonempty :=
-        Set.nonempty_iff_ne_empty.mpr fun hemp ↦
+        Set.ne_empty_iff_nonempty.mp fun hemp ↦
           hniso (c.exceptionalLocus_eq_empty_iff_isIso.mp hemp)
       exact ⟨hne, c.exceptionalLocus_ne_univ, fun x hx h1 ↦ hdiv ⟨x, hx, h1⟩⟩
   · exact Or.inr (Or.inr

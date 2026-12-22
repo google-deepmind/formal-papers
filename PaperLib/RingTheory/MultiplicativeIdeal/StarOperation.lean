@@ -58,7 +58,7 @@ theorem inv_ne_zero {I : FractionalIdeal R⁰ K} (hI : I ≠ 0) : I⁻¹ ≠ 0 :
   have hden : algebraMap R K (I.den : R) ∈ I⁻¹ := den_mem_inv hI
   intro h0
   rw [h0, mem_zero_iff] at hden
-  exact IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors I.den.2 hden
+  exact IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors I.den.property hden
 
 /-- The dual $I^{-1}$ of a fractional ideal $I$ equals $0$ if and only if $I = 0$. -/
 @[simp, grind =] theorem inv_eq_zero_iff {I : FractionalIdeal R⁰ K} : I⁻¹ = 0 ↔ I = 0 :=
@@ -507,10 +507,10 @@ instance instInhabited : Inhabited (StarOperation R K) where default := ⊥
 
 private noncomputable def finitarySubmodule (s : StarOperation R K) (I : FractionalIdeal R⁰ K) :
     Submodule R K :=
-  ⨆ J : {J : FractionalIdeal R⁰ K // J ≤ I ∧ (J : Submodule R K).FG}, (s J.1 : Submodule R K)
+  ⨆ J : {J : FractionalIdeal R⁰ K // J ≤ I ∧ (J : Submodule R K).FG}, (s J.val : Submodule R K)
 
 private lemma finitarySubmodule_le (s : StarOperation R K) (I : FractionalIdeal R⁰ K) :
-    finitarySubmodule s I ≤ (s I : Submodule R K) := iSup_le fun J ↦ s.mono J.2.1
+    finitarySubmodule s I ≤ (s I : Submodule R K) := iSup_le fun J ↦ s.mono J.property.1
 
 private lemma mem_finitarySubmodule_iff {s : StarOperation R K} {I : FractionalIdeal R⁰ K} {x : K} :
     x ∈ finitarySubmodule s I ↔
@@ -519,12 +519,13 @@ private lemma mem_finitarySubmodule_iff {s : StarOperation R K} {I : FractionalI
     ⟨⟨0, zero_le I, by rw [coeToSubmodule_zero]; exact Submodule.fg_bot⟩⟩
   have hdir : Directed (· ≤ ·)
       (fun J : {J : FractionalIdeal R⁰ K // J ≤ I ∧ (J : Submodule R K).FG} ↦
-        (s J.1 : Submodule R K)) := by
+        (s J.val : Submodule R K)) := by
     rintro ⟨J₁, hJ₁I, hFG₁⟩ ⟨J₂, hJ₂I, hFG₂⟩
     exact ⟨⟨J₁ ⊔ J₂, sup_le hJ₁I hJ₂I, by rw [coeToSubmodule_sup]; exact hFG₁.sup hFG₂⟩,
       s.mono le_sup_left, s.mono le_sup_right⟩
   rw [finitarySubmodule, Submodule.mem_iSup_of_directed _ hdir]
-  exact ⟨fun ⟨J, hx⟩ ↦ ⟨J.1, J.2.1, J.2.2, hx⟩, fun ⟨J, hJI, hFG, hx⟩ ↦ ⟨⟨J, hJI, hFG⟩, hx⟩⟩
+  exact ⟨fun ⟨J, hx⟩ ↦ ⟨J.val, J.property.1, J.property.2, hx⟩, fun ⟨J, hJI, hFG, hx⟩ ↦ ⟨⟨J, hJI,
+    hFG⟩, hx⟩⟩
 
 omit [IsDomain R] [IsFractionRing R K] in
 private lemma fg_finset_sup {α : Type*} (T : Finset α) (f : α → FractionalIdeal R⁰ K)
@@ -569,7 +570,7 @@ noncomputable def finitary (s : StarOperation R K) : StarOperation R K where
       have hmem : ∀ t : T, ∃ L : FractionalIdeal R⁰ K,
           L ≤ I ∧ (L : Submodule R K).FG ∧ (t : K) ∈ s L := fun t ↦
         mem_finitarySubmodule_iff.mp
-          (hJM (by rw [← mem_coeToSubmodule, ← hT]; exact Submodule.subset_span t.2))
+          (hJM (by rw [← mem_coeToSubmodule, ← hT]; exact Submodule.subset_span t.property))
       choose L hLI hLFG htL using hmem
       let L₀ : FractionalIdeal R⁰ K := T.attach.sup L
       have hJL₀ : J ≤ s L₀ := by
@@ -600,7 +601,7 @@ all finitely generated fractional subideals `J ≤ I`. -/
 theorem coe_finitary_apply (s : StarOperation R K) (I : FractionalIdeal R⁰ K) :
     (s.finitary I : Submodule R K) =
       ⨆ J : {J : FractionalIdeal R⁰ K // J ≤ I ∧ (J : Submodule R K).FG},
-        (s J.1 : Submodule R K) := by rfl
+        (s J.val : Submodule R K) := by rfl
 
 /-- An element $x \in K$ belongs to `s.finitary I` if and only if $x \in s J$ for some finitely
 generated fractional subideal $J \le I$. -/
@@ -781,7 +782,7 @@ theorem IsStarInvertible.exists_fg_le {s : StarOperation R K} (hs : s.IsFinitary
       (T : Set K) ⊆ (I : Set K) ∧ (T' : Set K) ⊆ ((I⁻¹ : FractionalIdeal R⁰ K) : Set K) ∧
         (x : K) ∈ Submodule.span R ((T : Set K) * (T' : Set K)) :=
     fun x ↦ mem_span_mul_finite_of_mem_mul
-      (hLI (by rw [← mem_coeToSubmodule, ← hS]; exact Submodule.subset_span x.2))
+      (hLI (by rw [← mem_coeToSubmodule, ← hS]; exact Submodule.subset_span x.property))
   choose T₁ T₂ hT₁ hT₂ hxT using hdecomp
   let U₁ : Finset K := S.attach.biUnion T₁
   let U₂ : Finset K := S.attach.biUnion T₂

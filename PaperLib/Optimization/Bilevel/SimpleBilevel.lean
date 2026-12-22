@@ -37,6 +37,12 @@ objective `f : X → ℝ` is minimized over the optimal solution set of a lower-
   `Optimization.tendsto_unique_simpleBilevelSol_of_sublevelMinSet`.
 - **Coercivity of joint sublevel sets**:
   `Optimization.isBounded_inter_sublevel_of_isBounded_simpleBilevelSolSet`.
+
+## References
+
+* Stephan Dempe, Joydeep Dutta, Tanushree Pandit, K. S. Mallikarjuna Rao, *A simple algorithm
+  for the simple bilevel programming (SBP) problem*, arXiv:2504.12168 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +151,7 @@ private lemma isCompact_sublevel_inter [TopologicalSpace X] {C : Set X} {g : X �
       mem_inter_iff]
     tauto
   rw [← himg]
-  exact hclosed_sub.isCompact.image continuous_subtype_val
+  exact hclosed_sub.isCompact.image continuous_subtypeVal
 
 /-- If `C` is nonempty and compact and both `f` and `g` are continuous on `C`, then the simple
 bilevel solution set is nonempty. -/

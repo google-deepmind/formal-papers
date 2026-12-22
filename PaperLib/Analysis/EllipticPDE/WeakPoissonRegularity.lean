@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Regularity.Hessian.Classical
 import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
@@ -34,6 +35,12 @@ solutions of `-Δu = F` on open sets `Ω ⊆ ℝⁿ` (`n ≥ 1`):
 * `EllipticPDE.exists_contDiff_three_of_distributional_laplacian_c1_holder`: interior `C³`
   regularity when `fderiv ℝ F` is locally `α`-Hölder (`0 < α < 1`).
 * `EllipticPDE.contDiff_three_poisson_witness`: non-vacuity witness on `u(x) = ‖x‖²`.
+
+## References
+
+* Wenguo Liang, Zhengce Zhang, *Gradient estimates and Liouville-type theorems for the
+  semilinear elliptic equation involving the nonlinear gradient source*, arXiv:2609.13738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -419,9 +426,8 @@ theorem exists_contDiff_two_and_holder_hessian_of_distributional_laplacian_c1 {n
     exact ⟨(C * (Mu + MF)).toNNReal, hres.2.1⟩
   choose Ki hKi using hcoord_hol
   have hD2_eq : EqOn (fderiv ℝ (fderiv ℝ u)) (fun x ↦ ∑ i : Fin n,
-      (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
-        (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
-        (fderiv ℝ (fun y ↦ fderiv ℝ u y (b i)) x)) (innerSL ℝ (b i))) (closedBall x₀ r) := by
+      (fderiv ℝ (fun y ↦ fderiv ℝ u y (b i)) x).smulRight (innerSL ℝ (b i)))
+      (closedBall x₀ r) := by
     intro x hx
     have hxΩ : x ∈ Ω := hRΩ (closedBall_subset_closedBall hrR.le hx)
     have hfn : (fderiv ℝ u) = fun y ↦ ∑ i : Fin n, (fderiv ℝ u y (b i)) • innerSL ℝ (b i) :=
@@ -436,9 +442,8 @@ theorem exists_contDiff_two_and_holder_hessian_of_distributional_laplacian_c1 {n
     exact hsum_fd.fderiv
   have hD2_hol_sum : HolderOnWith (∑ i : Fin n, Ki i) α
       (fun x ↦ ∑ i : Fin n,
-        (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
-          (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (fderiv ℝ (fun y ↦ fderiv ℝ u y (b i)) x))
-          (innerSL ℝ (b i))) (closedBall x₀ r) := by
+        (fderiv ℝ (fun y ↦ fderiv ℝ u y (b i)) x).smulRight (innerSL ℝ (b i)))
+      (closedBall x₀ r) := by
     refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
     rw [dist_eq_norm, ← Finset.sum_sub_distrib]
     calc ‖∑ i : Fin n, ((fderiv ℝ (fun z ↦ fderiv ℝ u z (b i)) x).smulRight (innerSL ℝ (b i)) -

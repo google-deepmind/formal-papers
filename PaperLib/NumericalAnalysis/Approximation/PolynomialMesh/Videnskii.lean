@@ -48,6 +48,12 @@ strictly subperiodic intervals $0 < b - a < 2\pi$.
   `NumericalAnalysis.subperiodic_trig_diff_ineq`:
   regularity of $\omega \mapsto f(\sigma_{[a, b]}(\cos \omega))$ and Videnskii's subperiodic
   trigonometric differential inequality on $[0, \pi]$ for $0 < b - a < 2\pi$.
+
+## References
+
+* L. Bialas-Ciez, D. J. Kenne, A. Sommariva, M. Vianello, *Evaluating Lebesgue constants by
+  Chebyshev polynomial meshes on cube, simplex and ball*, arXiv:2311.18656 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -809,7 +815,7 @@ private lemma one_add_rho_sq_exp_eval (ρ τ : ℝ) (hp : 0 < 1 + ρ * Real.sin 
     rw [h1, h2]
     set e : ℂ := Complex.exp (Complex.I * (τ : ℂ))
     have h2e : Complex.exp (2 * Complex.I * (τ : ℂ)) = e ^ 2 := by
-      dsimp [e]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      dsimp [e]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     rw [h2e]
     ring_nf; simp only [Complex.I_sq]; ring
   have hexp_rhs : Complex.exp (Complex.I *
@@ -843,7 +849,7 @@ private lemma exp_add_rho_sq_eval (ρ τ : ℝ) (hp : 0 < 1 + ρ * Real.sin τ)
     have hneg : Complex.exp (-Complex.I * (τ : ℂ)) = e⁻¹ := by
       dsimp [e]; rw [← Complex.exp_neg]; congr 1; ring
     have h2e : Complex.exp (2 * Complex.I * (τ : ℂ)) = e ^ 2 := by
-      dsimp [e]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      dsimp [e]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hneg, h2e]
     field_simp [he]
     ring_nf; simp only [Complex.I_sq]; ring
@@ -957,7 +963,7 @@ private lemma subTrigPoly_eval {n : ℕ} (a b : ℕ → ℝ) (θ₀ : ℝ) {ρ T
   have hγ_eq : (1 + (ρ : ℂ) ^ 2 * Complex.exp (2 * Complex.I * τ)) ^ (2 * n) *
       Complex.exp (Complex.I * ((2 * (n : ℝ) * subOmega ρ τ : ℝ) : ℂ)) =
       ((subRp ρ τ * subRm ρ τ : ℝ) : ℂ) ^ (2 * n) * Complex.exp (2 * Complex.I * n * τ) := by
-    rw [one_add_rho_sq_exp_eval ρ τ hp hm, mul_pow, ← Complex.exp_nat_mul, mul_assoc,
+    rw [one_add_rho_sq_exp_eval ρ τ hp hm, mul_pow, ← Complex.exp_natCast_mul, mul_assoc,
       ← Complex.exp_add]
     congr 2; simp only [subOmega]; push_cast; ring
   have hpow_AB : ∀ (p q : ℕ) (m : ℤ),
@@ -968,13 +974,13 @@ private lemma subTrigPoly_eval {n : ℕ} (a b : ℕ → ℝ) (θ₀ : ℝ) {ρ T
           Complex.exp (2 * Complex.I * m * (Real.arctan (T * Real.cos τ) : ℂ)) := by
     intro p q m hpq hsub
     rw [subAplus_eval ρ τ hp hm, subAminus_eval ρ τ hp hm, mul_pow, mul_pow,
-      ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+      ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
     have hexp_m : Complex.exp (2 * Complex.I * m * (Real.arctan (T * Real.cos τ) : ℂ)) =
         Complex.exp (2 * Complex.I * m *
           ((Real.arctan (ρ * Real.cos τ / (1 + ρ * Real.sin τ)) +
             Real.arctan (ρ * Real.cos τ / (1 - ρ * Real.sin τ)) : ℝ) : ℂ)) := by
       have h1 := congr_arg (fun z : ℂ ↦ z ^ (2 * m)) (exp_arctan_subOmega hρ0 hρ1 hT τ)
-      rw [← Complex.exp_int_mul, ← Complex.exp_int_mul] at h1
+      rw [← Complex.exp_intCast_mul, ← Complex.exp_intCast_mul] at h1
       convert h1 using 2 <;> push_cast <;> ring
     rw [hexp_m]
     have hr_pow : ((subRp ρ τ * subRm ρ τ : ℝ) : ℂ) ^ p *
@@ -1051,20 +1057,20 @@ private lemma subCompPoly_eval (n : ℕ) (a b : ℕ → ℝ) (θ₀ : ℝ) {ρ T
         (Real.arctan (ρ * Real.cos τ / (1 - ρ * Real.sin τ)) -
          Real.arctan (ρ * Real.cos τ / (1 + ρ * Real.sin τ))) : ℝ) : ℂ)) := by
     dsimp [base]
-    rw [one_add_rho_sq_exp_eval ρ τ hp hm, mul_pow, ← Complex.exp_nat_mul]
+    rw [one_add_rho_sq_exp_eval ρ τ hp hm, mul_pow, ← Complex.exp_natCast_mul]
     congr 2; push_cast; ring
   have hpow2 : (1 + (ρ : ℂ) ^ 2 * Complex.exp (Complex.I * τ) ^ 2) ^ (2 * n) =
       γ * Complex.exp (-Complex.I * (Θ : ℂ)) := by
     have hexp2 : Complex.exp (Complex.I * (τ : ℂ)) ^ 2 = Complex.exp (2 * Complex.I * τ) := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hexp2]
     change base = (base * Complex.exp (Complex.I * (Θ : ℂ))) * Complex.exp (-Complex.I * (Θ : ℂ))
     rw [mul_assoc, ← Complex.exp_add,
       show Complex.I * (Θ : ℂ) + -Complex.I * (Θ : ℂ) = 0 by ring, Complex.exp_zero, mul_one]
   have hpow1 : (Complex.exp (Complex.I * τ) ^ 2 + (ρ : ℂ) ^ 2) ^ (2 * n) =
       γ * Complex.exp (Complex.I * (Θ : ℂ)) := by
-    rw [← Complex.exp_nat_mul, show (2 : ℕ) * (Complex.I * τ) = 2 * Complex.I * τ by
-      push_cast; ring, exp_add_rho_sq_eval ρ τ hp hm, mul_pow, ← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul, show (2 : ℕ) * (Complex.I * τ) = 2 * Complex.I * τ by
+      push_cast; ring, exp_add_rho_sq_eval ρ τ hp hm, mul_pow, ← Complex.exp_natCast_mul]
     change ((subRp ρ τ * subRm ρ τ : ℝ) : ℂ) ^ (2 * n) *
         Complex.exp (↑(2 * n) * (Complex.I * ↑(2 * τ +
           Real.arctan (ρ * Real.cos τ / (1 + ρ * Real.sin τ)) -
@@ -1328,7 +1334,7 @@ private lemma subperiodic_trig_diff_ineq_lt {n : ℕ} (hn : 1 ≤ n) {a b : ℝ}
         ((subRp ρ τ * subRm ρ τ : ℝ) : ℂ) ^ (2 * n) * Complex.exp (2 * Complex.I * n * τ) := by
       intro τ; dsimp [γ, Θ]
       rw [one_add_rho_sq_exp_eval ρ τ (hp_pos τ) (hm_pos τ), mul_pow,
-        ← Complex.exp_nat_mul, mul_assoc, ← Complex.exp_add]
+        ← Complex.exp_natCast_mul, mul_assoc, ← Complex.exp_add]
       congr 2; simp only [subOmega]; push_cast; ring
     have hγ_ne : ∀ τ : ℝ, γ τ ≠ 0 := fun τ ↦ by
       rw [hγ_eq τ]

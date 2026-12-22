@@ -10,7 +10,13 @@ public import PaperLib.Analysis.Sobolev.OneDimensionalHigher
 
 import PaperLib.Analysis.ODE.LebesgueGronwall
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -46,6 +52,12 @@ Hilbert Sobolev carrier `TauCeti.Wkp volume TauCeti.W1p.halfLineOpens 2 2`:
   `TauCeti.Wkp.integral_halfLine_sturm_green`,
   `TauCeti.Wkp.eq_zero_of_ae_secondDeriv_eq_mul_halfLine`
 * `TauCeti.Wkp.halfLineExpH2`
+
+## References
+
+* Jaime Angulo Pava, Ramón G. Plaza, *Instability theory of kink and anti-kink profiles for the
+  sine-Gordon equation on Josephson tricrystal boundaries*, arXiv:2104.09911 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,27 +100,27 @@ theorem halfLineH2ToH1L_eq_lowerOrder (u : Wkp (volume : Measure ℝ) halfLineOp
 @[expose] def halfLineH2ValueL :
     Wkp (volume : Measure ℝ) halfLineOpens 2 2 →L[ℝ]
       Lp ℝ 2 ((volume : Measure ℝ).restrict (halfLineOpens : Set ℝ)) :=
-  W1p.valueL.comp halfLineH2ToH1L
+  W1p.value.comp halfLineH2ToH1L
 
-theorem halfLineH2ValueL_def : halfLineH2ValueL = W1p.valueL.comp halfLineH2ToH1L := rfl
+theorem halfLineH2ValueL_def : halfLineH2ValueL = W1p.value.comp halfLineH2ToH1L := rfl
 
 @[grind =]
 theorem halfLineH2ValueL_apply (u : Wkp (volume : Measure ℝ) halfLineOpens 2 2) :
     halfLineH2ValueL u = W1p.value (halfLineH2ToH1L u) := by
-  rw [halfLineH2ValueL_def, comp_apply, W1p.valueL_apply]
+  rw [halfLineH2ValueL_def, comp_apply]
 
 /-- Canonical first-derivative projection `H²(0, ∞) →L[ℝ] L²(0, ∞)`. -/
 @[expose] def halfLineH2DerivL :
     Wkp (volume : Measure ℝ) halfLineOpens 2 2 →L[ℝ]
       Lp ℝ 2 ((volume : Measure ℝ).restrict (halfLineOpens : Set ℝ)) :=
-  W1p.gradientL.comp halfLineH2ToH1L
+  W1p.gradient.comp halfLineH2ToH1L
 
-theorem halfLineH2DerivL_def : halfLineH2DerivL = W1p.gradientL.comp halfLineH2ToH1L := rfl
+theorem halfLineH2DerivL_def : halfLineH2DerivL = W1p.gradient.comp halfLineH2ToH1L := rfl
 
 @[grind =]
 theorem halfLineH2DerivL_apply (u : Wkp (volume : Measure ℝ) halfLineOpens 2 2) :
     halfLineH2DerivL u = W1p.gradient (halfLineH2ToH1L u) := by
-  rw [halfLineH2DerivL_def, comp_apply, W1p.gradientL_apply]
+  rw [halfLineH2DerivL_def, comp_apply]
 
 /-- Canonical scalar second-derivative projection `H²(0, ∞) →L[ℝ] L²(0, ∞)`. -/
 @[expose] def halfLineH2SecondDerivL :
@@ -175,16 +187,16 @@ private def halfLineH2DerivToH1LinearMap :
       W1p.value_mk _ _ _
     have h2 : W1p.value (halfLineH2DerivToH1Fun u + halfLineH2DerivToH1Fun v) =
         W1p.gradient (halfLineH2ToH1L u) + W1p.gradient (halfLineH2ToH1L v) := by
-      rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
+      rw [map_add]
       exact congrArg₂ (· + ·) (W1p.value_mk _ _ _) (W1p.value_mk _ _ _)
-    rw [h1, h2, map_add, ← W1p.gradientL_apply, map_add, W1p.gradientL_apply, W1p.gradientL_apply]
+    rw [h1, h2, map_add, map_add]
   map_smul' c u := W1p.ext_value <| by
     have h1 : W1p.value (halfLineH2DerivToH1Fun (c • u)) = W1p.gradient (halfLineH2ToH1L (c • u)) :=
       W1p.value_mk _ _ _
     have h2 : W1p.value (c • halfLineH2DerivToH1Fun u) = c • W1p.gradient (halfLineH2ToH1L u) := by
-      rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+      rw [map_smul]
       exact congrArg (c • ·) (W1p.value_mk _ _ _)
-    rw [RingHom.id_apply, h1, h2, map_smul, ← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+    rw [RingHom.id_apply, h1, h2, map_smul, map_smul]
 
 private theorem norm_halfLineH2DerivToH1Fun_le (u : Wkp (volume : Measure ℝ) halfLineOpens 2 2) :
     ‖halfLineH2DerivToH1Fun u‖ ≤ ‖u‖ := by
@@ -402,7 +414,7 @@ theorem hasDerivAt_halfLineH2Val (u : Wkp (volume : Measure ℝ) halfLineOpens 2
 def halfLineH2MkOfH1Deriv (u v : W1p volume halfLineOpens 2) (h : W1p.value v = W1p.gradient u) :
     Wkp (volume : Measure ℝ) halfLineOpens 2 2 :=
   let u' : Wkp (volume : Measure ℝ) halfLineOpens 2 1 := u
-  let lift : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) := smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)
+  let lift : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) := smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)
   let D : Lp (IteratedGradient ℝ 1) 2 ((volume : Measure ℝ).restrict (halfLineOpens : Set ℝ)) :=
     lift.compLpL 2 _ (W1p.gradient v)
   Wkp.mk 0 u' D <| by

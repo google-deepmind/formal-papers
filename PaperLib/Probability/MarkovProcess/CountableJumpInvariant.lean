@@ -20,10 +20,8 @@ right-continuity, and the rate-weighted and rate-rescaled stationary candidate m
 ## Main declarations
 
 * `ProbabilityTheory.Kernel.isDoeblinMinorized_of_singleton_ge`,
-  `ProbabilityTheory.Kernel.meanReturnTime_eq_tsum_lt_hittingAfter`,
   `ProbabilityTheory.Kernel.isPositiveRecurrent_of_pow_singleton_ge`,
   `ProbabilityTheory.Kernel.existsUnique_invariant_of_pow_singleton_ge`,
-  `ProbabilityTheory.Kernel.Invariant.apply_singleton_mul_meanReturnTime_le_one`,
   `ProbabilityTheory.Kernel.Invariant.apply_singleton_le_inv_meanReturnTime`: discrete-time
   Doeblin positive recurrence, invariant uniqueness, and Kac singleton inequalities.
 * `ProbabilityTheory.MarkJumpProcess.embeddedKernel_pow_apply`,
@@ -41,6 +39,11 @@ right-continuity, and the rate-weighted and rate-rescaled stationary candidate m
   `ProbabilityTheory.MarkJumpProcess.stationaryMeasureOfEmbedded`,
   `ProbabilityTheory.MarkJumpProcess.isProbabilityMeasure_stationaryMeasureOfEmbedded`:
   rate-weighted and normalized rate-rescaled stationary candidate measures.
+
+## References
+
+* Felipe Penafiel, Kádmo Laxa, *Metastability and phase transition in a social network model
+  with multiple opinions*, arXiv:2607.19651 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,23 +70,14 @@ theorem isDoeblinMinorized_of_singleton_ge (κ : Kernel S S) (l₀ : S) {ε : �
     exact (hmin x).trans (measure_mono (Set.singleton_subset_iff.mpr hl))
   · simp [hl]
 
-/-- Series representation of the extended mean return time in terms of tail probabilities of the
-first positive return time `hittingAfter (fun k ω ↦ ω k) {x} 1`. -/
-theorem meanReturnTime_eq_tsum_lt_hittingAfter (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
-    κ.meanReturnTime x = ∑' n : ℕ,
-      markovChainLaw (Measure.dirac x) κ
-        {ω | (n : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) {x} 1 ω} := by
-  rw [← excursionMeasure_univ, excursionMeasure_apply κ x MeasurableSet.univ]
-  simp
-
 private lemma block_tail_le_pow {κ : Kernel S S} [IsMarkovKernel κ] {K : ℕ} (hK : 1 ≤ K)
     {l₀ : S} {ε : ℝ} (hmin : ∀ x : S, ENNReal.ofReal ε ≤ (κ ^ K) x {l₀}) (m : ℕ) :
     markovChainLaw (Measure.dirac l₀) κ
-        {ω | ((m * K : ℕ) : WithTop ℕ) < hittingAfter (fun k ω ↦ ω k) {l₀} 1 ω} ≤
+        {ω | ((m * K : ℕ) : WithTop ℕ) < Function.hittingAfter ω {l₀} 1} ≤
       (1 - ENNReal.ofReal ε) ^ m := by
   classical
   set P := markovChainLaw (Measure.dirac l₀) κ
-  set T := hittingAfter (fun k (ω : ℕ → S) ↦ ω k) {l₀} 1
+  set T : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω {l₀} 1
   let A : ℕ → Set (ℕ → S) := fun n ↦ {ω | (n : WithTop ℕ) < T ω}
   induction m with
   | zero => exact prob_le_one
@@ -95,20 +89,21 @@ private lemma block_tail_le_pow {κ : Kernel S S} [IsMarkovKernel κ] {K : ℕ} 
         induction n with
         | zero => rfl
         | succ k ihk => rw [Nat.cast_succ, ihk]; rfl
-      simp only [A, Set.mem_ofPred_eq, ← not_le, T, hcast, hittingAfter_le_iff, Set.mem_Icc,
-        Set.mem_singleton_iff, Finset.mem_Icc, not_exists, not_and]
-    let H : Set (Fin (n + 1) → S) := {w | ∀ j : Fin (n + 1), 1 ≤ j.1 → w j ≠ l₀}
+      simp only [A, Set.mem_ofPred_eq, ← not_le, T, hcast, Function.hittingAfter_le_iff,
+        Set.mem_Icc, Set.mem_singleton_iff, Finset.mem_Icc, not_exists, not_and]
+    let H : Set (Fin (n + 1) → S) := {w | ∀ j : Fin (n + 1), 1 ≤ j.val → w j ≠ l₀}
     have hH_meas : MeasurableSet H := by
-      have hH_eq : H = ⋂ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ 1 ≤ j.1),
+      have hH_eq : H = ⋂ j ∈ Finset.univ.filter (fun j : Fin (n + 1) ↦ 1 ≤ j.val),
           (fun w : Fin (n + 1) → S ↦ w j) ⁻¹' ({l₀}ᶜ) := by
         ext w; simp [H]
       rw [hH_eq]
       exact Finset.measurableSet_biInter _ fun j _ ↦
         (measurableSet_singleton l₀).compl.preimage (measurable_pi_apply j)
-    have hAn_pre : A n = (fun (ω : ℕ → S) (i : Fin (n + 1)) ↦ ω i.1) ⁻¹' H := by
+    have hAn_pre : A n = (fun (ω : ℕ → S) (i : Fin (n + 1)) ↦ ω i.val) ⁻¹' H := by
       ext ω
       rw [hAn_iff, Set.mem_preimage]
-      refine ⟨fun h j hj ↦ h j.1 (Finset.mem_Icc.mpr ⟨hj, Nat.le_of_lt_succ j.2⟩), fun h j hj ↦ ?_⟩
+      refine ⟨fun h j hj ↦ h j.val
+          (Finset.mem_Icc.mpr ⟨hj, Nat.le_of_lt_succ j.isLt⟩), fun h j hj ↦ ?_⟩
       obtain ⟨hj1, hjn⟩ := Finset.mem_Icc.mp hj
       exact h ⟨j, Nat.lt_succ_of_le hjn⟩ hj1
     have hsub : A ((m + 1) * K) ⊆ A n ∩ (shift S)^[n] ⁻¹' {z : ℕ → S | z K ≠ l₀} := by
@@ -124,7 +119,7 @@ private lemma block_tail_le_pow {κ : Kernel S S} [IsMarkovKernel κ] {K : ℕ} 
         | succ k ihk => rw [Nat.cast_succ, ihk]; rfl
       change ((n + K : ℕ) : WithTop ℕ) < T ω at hω
       rw [hcast] at hω
-      exact not_lt_of_ge (hittingAfter_le_of_mem (hK.trans (Nat.le_add_left K n)) hmem) hω
+      exact not_lt_of_ge (Function.hittingAfter_le_of_mem (hK.trans (Nat.le_add_left K n)) hmem) hω
     let μ₀ : Measure S := (P.restrict (A n)).map fun ω ↦ ω n
     have hfin_res : IsFiniteMeasure (P.restrict (A n)) := inferInstance
     have hfin_μ₀ : IsFiniteMeasure μ₀ := Measure.isFiniteMeasure_map _ _
@@ -173,30 +168,30 @@ theorem isPositiveRecurrent_of_pow_singleton_ge {κ : Kernel S S} [IsMarkovKerne
     (hK : 1 ≤ K) {l₀ : S} {ε : ℝ} (hε : 0 < ε)
     (hmin : ∀ x : S, ENNReal.ofReal ε ≤ (κ ^ K) x {l₀}) :
     κ.IsPositiveRecurrent l₀ := by
-  rw [isPositiveRecurrent_iff, meanReturnTime_eq_tsum_lt_hittingAfter]
+  rw [isPositiveRecurrent_iff, meanReturnTime_eq_tsum]
   set P := markovChainLaw (Measure.dirac l₀) κ
-  set T := hittingAfter (fun k (ω : ℕ → S) ↦ ω k) {l₀} 1
+  set T : (ℕ → S) → WithTop ℕ := fun ω ↦ Function.hittingAfter ω {l₀} 1
   let e : ℕ × Fin K ≃ ℕ :=
-    { toFun := fun p ↦ p.1 * K + p.2.1
+    { toFun := fun p ↦ p.1 * K + p.2.val
       invFun := fun n ↦ (n / K, ⟨n % K, Nat.mod_lt n hK⟩)
       left_inv := fun ⟨m, r⟩ ↦ by
         ext
-        · dsimp only; rw [mul_comm m K, Nat.mul_add_div hK, Nat.div_eq_of_lt r.2, add_zero]
-        · dsimp only; rw [mul_comm m K, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]
+        · dsimp only; rw [mul_comm m K, Nat.mul_add_div hK, Nat.div_eq_of_lt r.isLt, add_zero]
+        · dsimp only; rw [mul_comm m K, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
       right_inv := fun n ↦ by dsimp only; rw [mul_comm, Nat.div_add_mod] }
   have hblock : ∀ m (r : Fin K),
-      P {ω | ((m * K + r.1 : ℕ) : WithTop ℕ) < T ω} ≤ (1 - ENNReal.ofReal ε) ^ m := fun m r ↦
-    le_trans (measure_mono (fun (ω : ℕ → S) (hω : ((m * K + r.1 : ℕ) : WithTop ℕ) < T ω) ↦
-      lt_of_le_of_lt (Nat.cast_le.mpr (Nat.le_add_right (m * K) r.1)) hω))
+      P {ω | ((m * K + r.val : ℕ) : WithTop ℕ) < T ω} ≤ (1 - ENNReal.ofReal ε) ^ m := fun m r ↦
+    le_trans (measure_mono (fun (ω : ℕ → S) (hω : ((m * K + r.val : ℕ) : WithTop ℕ) < T ω) ↦
+      lt_of_le_of_lt (Nat.cast_le.mpr (Nat.le_add_right (m * K) r.val)) hω))
       (block_tail_le_pow hK hmin m)
   have hlt1 : 1 - ENNReal.ofReal ε < 1 :=
     ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero (ENNReal.ofReal_pos.mpr hε).ne'
   have hne0 : 1 - (1 - ENNReal.ofReal ε) ≠ 0 := (tsub_pos_of_lt hlt1).ne'
   calc
     ∑' n : ℕ, P {ω | (n : WithTop ℕ) < T ω}
-        = ∑' p : ℕ × Fin K, P {ω | ((p.1 * K + p.2.1 : ℕ) : WithTop ℕ) < T ω} :=
+        = ∑' p : ℕ × Fin K, P {ω | ((p.1 * K + p.2.val : ℕ) : WithTop ℕ) < T ω} :=
       (Equiv.tsum_eq e _).symm
-    _ = ∑' m : ℕ, ∑ r : Fin K, P {ω | ((m * K + r.1 : ℕ) : WithTop ℕ) < T ω} := by
+    _ = ∑' m : ℕ, ∑ r : Fin K, P {ω | ((m * K + r.val : ℕ) : WithTop ℕ) < T ω} := by
       rw [tsum_prod']; simp_rw [tsum_fintype]
     _ ≤ ∑' m : ℕ, ∑ _ : Fin K, (1 - ENNReal.ofReal ε) ^ m :=
       tsum_le_tsum fun m ↦ Finset.sum_le_sum fun r _ ↦ hblock m r
@@ -207,34 +202,30 @@ theorem isPositiveRecurrent_of_pow_singleton_ge {κ : Kernel S S} [IsMarkovKerne
     _ < ∞ := ENNReal.mul_lt_top (ENNReal.natCast_lt_top K) (ENNReal.inv_lt_top.mpr hne0.bot_lt)
 
 /-- **Existence and uniqueness of the invariant probability measure under `K`-step singleton
-minorization.** The normalized excursion measure `κ.excursionProbMeasure l₀` is the unique
-`κ`-invariant probability measure. -/
+minorization.** The normalized cycle occupation measure
+`(κ.meanReturnTime l₀)⁻¹ • κ.cycleOccupation l₀` is the unique `κ`-invariant probability
+measure. -/
 theorem existsUnique_invariant_of_pow_singleton_ge {κ : Kernel S S} [IsMarkovKernel κ] {K : ℕ}
     (hK : 1 ≤ K) {l₀ : S} {ε : ℝ} (hε : 0 < ε)
     (hmin : ∀ x : S, ENNReal.ofReal ε ≤ (κ ^ K) x {l₀}) :
     ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π := by
   have hl₀ : κ.IsPositiveRecurrent l₀ := isPositiveRecurrent_of_pow_singleton_ge hK hε hmin
-  refine ⟨κ.excursionProbMeasure l₀,
-    ⟨hl₀.isProbabilityMeasure_excursionProbMeasure, hl₀.invariant_excursionProbMeasure⟩,
+  refine ⟨(κ.meanReturnTime l₀)⁻¹ • κ.cycleOccupation l₀,
+    ⟨hl₀.isProbabilityMeasure_inv_meanReturnTime_smul_cycleOccupation,
+      hl₀.invariant_inv_meanReturnTime_smul_cycleOccupation⟩,
     fun π ⟨hprob, hinv⟩ ↦ ?_⟩
   have hdoeb : IsDoeblinMinorized (κ ^ K) ε (Measure.dirac l₀) :=
     isDoeblinMinorized_of_singleton_ge (κ ^ K) l₀ hε.le hmin
-  have hprob0 := hl₀.isProbabilityMeasure_excursionProbMeasure
-  exact hdoeb.eq_of_invariant hε (hinv.pow K) (hl₀.invariant_excursionProbMeasure.pow K)
-
-/-- **Kac inequality (without irreducibility).** For any `κ`-invariant probability measure `π` and
-every state `u : S`, `π {u} * κ.meanReturnTime u ≤ 1`. -/
-theorem Invariant.apply_singleton_mul_meanReturnTime_le_one {κ : Kernel S S} [IsMarkovKernel κ]
-    {π : Measure S} [IsProbabilityMeasure π] (hπ : κ.Invariant π) (u : S) :
-    π {u} * κ.meanReturnTime u ≤ 1 := by
-  simpa only [smul_apply, smul_eq_mul, excursionMeasure_univ, measure_univ] using
-    smul_excursionMeasure_le_of_invariant hπ u Set.univ
+  have hprob0 := hl₀.isProbabilityMeasure_inv_meanReturnTime_smul_cycleOccupation
+  exact hdoeb.eq_of_invariant hε (hinv.pow K)
+    (hl₀.invariant_inv_meanReturnTime_smul_cycleOccupation.pow K)
 
 /-- Dual form of the Kac inequality without irreducibility: `π {u} ≤ (κ.meanReturnTime u)⁻¹`. -/
 theorem Invariant.apply_singleton_le_inv_meanReturnTime {κ : Kernel S S} [IsMarkovKernel κ]
     {π : Measure S} [IsProbabilityMeasure π] (hπ : κ.Invariant π) (u : S) :
     π {u} ≤ (κ.meanReturnTime u)⁻¹ := by
-  have hle := hπ.apply_singleton_mul_meanReturnTime_le_one u
+  have hle : π {u} * κ.meanReturnTime u ≤ 1 := by
+    simpa only [measure_univ] using hπ.apply_singleton_mul_meanReturnTime_le u
   rcases eq_or_ne (κ.meanReturnTime u) ∞ with htop | hnetop
   · rw [htop, ENNReal.inv_top, nonpos_iff_eq_zero]
     by_contra hne
@@ -272,12 +263,12 @@ theorem embeddedKernel_pow_apply [MeasurableSpace S] [DiscreteMeasurableSpace S]
 theorem markovChainLaw_hittingAfter_singleton_eq [MeasurableSpace S] [DiscreteMeasurableSpace S]
     [Countable S] (u : S) (n : ℕ) :
     markovChainLaw (Measure.dirac u) M.embeddedKernel
-        {w | (n : WithTop ℕ) < hittingAfter (fun k w ↦ w k) {u} 1 w} =
+        {w | (n : WithTop ℕ) < Function.hittingAfter w {u} 1} =
       markJumpClockMeasure ι {ω | ∀ j ∈ Finset.Icc 1 n, M.stateAtStep u ω j ≠ u} := by
   have hlaw := M.hasLaw_stateAtStep u
   have hm : Measurable fun (ω : JumpClockSpace ι) (k : ℕ) ↦ M.stateAtStep u ω k :=
     Measurable.of_eval fun k ↦ M.measurable_stateAtStep u k
-  have hset_eq : {w : ℕ → S | (n : WithTop ℕ) < hittingAfter (fun k w ↦ w k) {u} 1 w} =
+  have hset_eq : {w : ℕ → S | (n : WithTop ℕ) < Function.hittingAfter w {u} 1} =
       {w : ℕ → S | ∀ j ∈ Finset.Icc 1 n, w j ≠ u} := by
     ext w
     simp only [Set.mem_ofPred_eq, ← not_le]
@@ -285,7 +276,7 @@ theorem markovChainLaw_hittingAfter_singleton_eq [MeasurableSpace S] [DiscreteMe
       induction n with
       | zero => rfl
       | succ k ih => rw [Nat.cast_succ, ih]; rfl
-    rw [hcast, hittingAfter_le_iff]
+    rw [hcast, Function.hittingAfter_le_iff]
     simp only [Set.mem_Icc, Set.mem_singleton_iff, Finset.mem_Icc, not_exists, not_and]
   have hE : MeasurableSet {w : ℕ → S | ∀ j ∈ Finset.Icc 1 n, w j ≠ u} := by
     rw [show {w : ℕ → S | ∀ j ∈ Finset.Icc 1 n, w j ≠ u} =
@@ -301,7 +292,7 @@ theorem meanReturnTime_embeddedKernel_eq_tsum [MeasurableSpace S] [DiscreteMeasu
     [Countable S] (u : S) :
     M.embeddedKernel.meanReturnTime u =
       ∑' n : ℕ, markJumpClockMeasure ι {ω | ∀ j ∈ Finset.Icc 1 n, M.stateAtStep u ω j ≠ u} := by
-  rw [Kernel.meanReturnTime_eq_tsum_lt_hittingAfter]
+  rw [Kernel.meanReturnTime_eq_tsum]
   exact tsum_congr fun n ↦ M.markovChainLaw_hittingAfter_singleton_eq u n
 
 end EmbeddedSkeleton

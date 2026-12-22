@@ -30,32 +30,32 @@ variable {V : Type*}
 
 /-- Modular predecessor on `Fin r` (requires `0 < r`). -/
 private def finPred {r : ℕ} (hr : 0 < r) (t : Fin r) : Fin r :=
-  ⟨(t.1 + r - 1) % r, Nat.mod_lt _ hr⟩
+  ⟨(t.val + r - 1) % r, Nat.mod_lt _ hr⟩
 
 /-- Modular successor on `Fin r` (requires `0 < r`). -/
 private def finSucc {r : ℕ} (hr : 0 < r) (t : Fin r) : Fin r :=
-  ⟨(t.1 + 1) % r, Nat.mod_lt _ hr⟩
+  ⟨(t.val + 1) % r, Nat.mod_lt _ hr⟩
 
 private lemma finSucc_finPred {r : ℕ} (hr : 0 < r) (t : Fin r) :
     finSucc hr (finPred hr t) = t := by
   apply Fin.ext; dsimp only [finSucc, finPred]
   rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-  have h1 : t.1 + r - 1 + 1 = t.1 + r := by omega
-  rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt t.2]
+  have h1 : t.val + r - 1 + 1 = t.val + r := by omega
+  rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt t.isLt]
 
 private lemma finPred_finSucc {r : ℕ} (hr : 0 < r) (t : Fin r) :
     finPred hr (finSucc hr t) = t := by
   apply Fin.ext; dsimp only [finSucc, finPred]
-  by_cases hlast : t.1 + 1 < r
-  · rw [Nat.mod_eq_of_lt hlast, show t.1 + 1 + r - 1 = t.1 + r by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt t.2]
-  · have ht : t.1 + 1 = r := by omega
+  by_cases hlast : t.val + 1 < r
+  · rw [Nat.mod_eq_of_lt hlast, show t.val + 1 + r - 1 = t.val + r by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt t.isLt]
+  · have ht : t.val + 1 = r := by omega
     rw [ht, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]
     omega
 
 /-- Cyclic arc length from neighbor index `idx t` to `idx (finSucc hr t)` modulo `m`. -/
 private def starArcLen {m r : ℕ} (hr : 0 < r) (idx : Fin r ↪o Fin m) (t : Fin r) : ℕ :=
-  ((idx (finSucc hr t)).1 + m - (idx t).1) % m
+  ((idx (finSucc hr t)).val + m - (idx t).val) % m
 
 private lemma starInsert_permOrbitCount {W : Type*} [Finite W] {H : SimpleGraph W}
     (RH : H.RotationScheme) (d₀ : H.Dart) {r : ℕ} (hr2 : 2 ≤ r)
@@ -63,12 +63,12 @@ private lemma starInsert_permOrbitCount {W : Type*} [Finite W] {H : SimpleGraph 
     (idx : Fin r ↪o Fin (RH.faceWalk d₀).length)
     (φ : Equiv.Perm (H.Dart ⊕ Fin r ⊕ Fin r))
     (hφ_inl_other : ∀ dH : H.Dart,
-      (∀ t : Fin r, dH ≠ (RH.facePerm ^ (((idx t).1 + (RH.faceWalk d₀).length - 1) %
+      (∀ t : Fin r, dH ≠ (RH.facePerm ^ (((idx t).val + (RH.faceWalk d₀).length - 1) %
         (RH.faceWalk d₀).length)) d₀) →
       φ (Sum.inl dH) = Sum.inl (RH.facePerm dH))
     (hφ_trace : ∀ (t : Fin r) (s : ℕ), s < starArcLen (by omega) idx t →
       (φ ^ (s + 1)) (Sum.inr (Sum.inl t)) =
-        Sum.inl ((RH.facePerm ^ (((idx t).1 + s) % (RH.faceWalk d₀).length)) d₀))
+        Sum.inl ((RH.facePerm ^ (((idx t).val + s) % (RH.faceWalk d₀).length)) d₀))
     (hφ_hit_in : ∀ t : Fin r,
       (φ ^ (starArcLen (by omega) idx t + 1)) (Sum.inr (Sum.inl t)) =
         Sum.inr (Sum.inr (finSucc (by omega) t)))
@@ -83,40 +83,41 @@ private lemma starInsert_permOrbitCount {W : Type*} [Finite W] {H : SimpleGraph 
   have hfin0 : RH.HasFiniteFace d₀ := RH.hasFiniteFace_of_finite d₀
   have hfaceLen : RH.faceLen d₀ = m := (RH.length_faceWalk d₀).symm
   let f : ℕ → H.Dart := fun k ↦ (RH.facePerm ^ k) d₀
-  let eIn : Fin r → H.Dart := fun t ↦ f (((idx t).1 + m - 1) % m)
+  let eIn : Fin r → H.Dart := fun t ↦ f (((idx t).val + m - 1) % m)
   have hf_mod : ∀ k : ℕ, f (k % m) = f k := fun k ↦ by
     dsimp only [f]; rw [← hfaceLen]; exact RH.pow_facePerm_mod_faceLen hfin0 k
-  have hex_arc : ∀ k : Fin m, ∃ t : Fin r, ∃ s : ℕ, s < arcLen t ∧ k.1 = ((idx t).1 + s) % m := by
+  have hex_arc : ∀ k : Fin m, ∃ t : Fin r, ∃ s : ℕ, s < arcLen t ∧
+      k.val = ((idx t).val + s) % m := by
     intro k
     let S : Finset (Fin r) := Finset.univ.filter fun t : Fin r ↦ idx t ≤ k
     by_cases hS : S.Nonempty
     · let t := S.max' hS
       have ht_le : idx t ≤ k := (Finset.mem_filter.mp (S.max'_mem hS)).2
-      by_cases hlast : t.1 + 1 < r
+      by_cases hlast : t.val + 1 < r
       · have hsucc_gt : k < idx (finSucc hr_pos t) := by
           by_contra hle
           have hmem : finSucc hr_pos t ∈ S :=
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_of_not_gt hle⟩
           have hle_max := S.le_max' _ hmem
-          have hval : (finSucc hr_pos t).1 = t.1 + 1 := Nat.mod_eq_of_lt hlast
-          have : t.1 + 1 ≤ t.1 := hval ▸ hle_max
+          have hval : (finSucc hr_pos t).val = t.val + 1 := Nat.mod_eq_of_lt hlast
+          have : t.val + 1 ≤ t.val := hval ▸ hle_max
           omega
-        have harc_eq : arcLen t = (idx (finSucc hr_pos t)).1 - (idx t).1 := by
+        have harc_eq : arcLen t = (idx (finSucc hr_pos t)).val - (idx t).val := by
           dsimp only [arcLen, starArcLen]
-          rw [show (idx (finSucc hr_pos t)).1 + m - (idx t).1 =
-            ((idx (finSucc hr_pos t)).1 - (idx t).1) + m by omega,
+          rw [show (idx (finSucc hr_pos t)).val + m - (idx t).val =
+            ((idx (finSucc hr_pos t)).val - (idx t).val) + m by omega,
             Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-        refine ⟨t, k.1 - (idx t).1, by omega, ?_⟩
-        rw [Nat.add_sub_cancel' ht_le, Nat.mod_eq_of_lt k.2]
-      · have ht_last : t.1 + 1 = r := by omega
+        refine ⟨t, k.val - (idx t).val, by omega, ?_⟩
+        rw [Nat.add_sub_cancel' ht_le, Nat.mod_eq_of_lt k.isLt]
+      · have ht_last : t.val + 1 = r := by omega
         have hsucc0 : finSucc hr_pos t = ⟨0, hr_pos⟩ :=
           Fin.ext (by dsimp [finSucc]; rw [ht_last, Nat.mod_self])
         have hlt_idx : idx (finSucc hr_pos t) < idx t := idx.strictMono (by
-          rw [hsucc0]; change 0 < t.1; omega)
-        have harc_eq : arcLen t = (idx (finSucc hr_pos t)).1 + m - (idx t).1 := by
+          rw [hsucc0]; change 0 < t.val; omega)
+        have harc_eq : arcLen t = (idx (finSucc hr_pos t)).val + m - (idx t).val := by
           dsimp only [arcLen, starArcLen]; exact Nat.mod_eq_of_lt (by omega)
-        refine ⟨t, k.1 - (idx t).1, by omega, ?_⟩
-        rw [Nat.add_sub_cancel' ht_le, Nat.mod_eq_of_lt k.2]
+        refine ⟨t, k.val - (idx t).val, by omega, ?_⟩
+        rw [Nat.add_sub_cancel' ht_le, Nat.mod_eq_of_lt k.isLt]
     · let t : Fin r := ⟨r - 1, by omega⟩
       have hk_lt0 : k < idx ⟨0, hr_pos⟩ := by
         by_contra hle
@@ -125,11 +126,11 @@ private lemma starInsert_permOrbitCount {W : Type*} [Finite W] {H : SimpleGraph 
         Fin.ext (by dsimp [finSucc, t]; rw [Nat.sub_add_cancel hr_pos, Nat.mod_self])
       have hlt_idx : idx (finSucc hr_pos t) < idx t := idx.strictMono (by
         rw [hsucc0]; change 0 < r - 1; omega)
-      have harc_eq : arcLen t = (idx (finSucc hr_pos t)).1 + m - (idx t).1 := by
+      have harc_eq : arcLen t = (idx (finSucc hr_pos t)).val + m - (idx t).val := by
         dsimp only [arcLen, starArcLen]; exact Nat.mod_eq_of_lt (by omega)
-      refine ⟨t, m - (idx t).1 + k.1, by rw [harc_eq, hsucc0]; omega, ?_⟩
-      rw [show (idx t).1 + (m - (idx t).1 + k.1) = k.1 + m by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt k.2]
+      refine ⟨t, m - (idx t).val + k.val, by rw [harc_eq, hsucc0]; omega, ?_⟩
+      rw [show (idx t).val + (m - (idx t).val + k.val) = k.val + m by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt k.isLt]
   let Q := Quotient (Equiv.Perm.SameCycle.setoid RH.facePerm)
   let q0 : Q := ⟦d₀⟧
   let faceTag : (H.Dart ⊕ Fin r ⊕ Fin r) → {q : Q // q ≠ q0} ⊕ Fin r := fun x ↦
@@ -153,7 +154,7 @@ private lemma starInsert_permOrbitCount {W : Type*} [Finite W] {H : SimpleGraph 
         obtain ⟨s, hs_lt, hs_eq⟩ := hspec
         refine ⟨(s + 1 : ℕ), ?_⟩
         rw [zpow_natCast, hφ_trace t s hs_lt]
-        change Sum.inl (f (((idx t).1 + s) % m)) = Sum.inl dH
+        change Sum.inl (f (((idx t).val + s) % m)) = Sum.inl dH
         rw [← hs_eq, hf_mod]
         exact congrArg Sum.inl h.exists_nat_pow_eq.choose_spec
       · simp only [faceTag, dite_eq_right_of_eq_false (eq_false h)] at htag
@@ -164,7 +165,7 @@ private lemma starInsert_permOrbitCount {W : Type*} [Finite W] {H : SimpleGraph 
       rw [ht']; exact ⟨(arcLen t + 1 : ℕ), hφ_hit_in t⟩
   have hφ_pow_in_arc : ∀ (t : Fin r) (k : ℕ),
       (φ ^ k) (Sum.inr (Sum.inl t)) = Sum.inr (Sum.inl t) ∨
-      (∃ s < arcLen t, (φ ^ k) (Sum.inr (Sum.inl t)) = Sum.inl (f (((idx t).1 + s) % m))) ∨
+      (∃ s < arcLen t, (φ ^ k) (Sum.inr (Sum.inl t)) = Sum.inl (f (((idx t).val + s) % m))) ∨
       (φ ^ k) (Sum.inr (Sum.inl t)) = Sum.inr (Sum.inr (finSucc hr_pos t)) := by
     intro t k
     have hmul : ∀ c : ℕ,
@@ -206,7 +207,7 @@ private lemma starInsert_permOrbitCount {W : Type*} [Finite W] {H : SimpleGraph 
       have hne_eIn : ∀ t : Fin r, (RH.facePerm ^ k) dH ≠ eIn t := fun t heq ↦ by
         apply hn
         have hsc1 : RH.facePerm.SameCycle d₀ (eIn t) :=
-          ⟨(((idx t).1 + m - 1) % m : ℕ), by rw [zpow_natCast]⟩
+          ⟨(((idx t).val + m - 1) % m : ℕ), by rw [zpow_natCast]⟩
         have hsc2 : RH.facePerm.SameCycle dH ((RH.facePerm ^ k) dH) := ⟨k, rfl⟩
         exact hsc1.trans (heq.symm ▸ hsc2.symm)
       rw [hφ_inl_other _ hne_eIn, pow_succ', Equiv.Perm.mul_apply]
@@ -234,7 +235,7 @@ private lemma starInsert_permOrbitCount {W : Type*} [Finite W] {H : SimpleGraph 
               · rw [h1] at hk; exact Sum.inr_ne_inl hk
               · rw [h1] at hk
                 have hdH := Sum.inl.inj hk
-                exact h0 ⟨(((idx t₁).1 + s) % m : ℕ), hdH⟩
+                exact h0 ⟨(((idx t₁).val + s) % m : ℕ), hdH⟩
               · rw [h1] at hk; exact Sum.inr_ne_inl hk
           · simp [faceTag] at hy
           · simp [faceTag] at hy
@@ -311,26 +312,27 @@ private lemma starInsert_lastFace [Finite V] {G : SimpleGraph V}
     (idx : Fin r ↪o Fin (RH.faceWalk d₀).length)
     (RG : G.RotationScheme)
     (eDart : G.Dart ≃ (G.induce ({v₀}ᶜ : Set V)).Dart ⊕ Fin r ⊕ Fin r)
-    (heDart_inl : ∀ dH : (G.induce ({v₀}ᶜ : Set V)).Dart, (eDart.symm (Sum.inl dH)).fst = dH.fst.1)
+    (heDart_inl : ∀ dH : (G.induce ({v₀}ᶜ : Set V)).Dart, (eDart.symm (Sum.inl dH)).fst =
+        dH.fst.val)
     (heDart_out : ∀ t : Fin r, (eDart.symm (Sum.inr (Sum.inl t))).fst = v₀)
     (heDart_in : ∀ t : Fin r,
-      (eDart.symm (Sum.inr (Sum.inr t))).fst = ((RH.faceWalk d₀)[(idx t).1]'(idx t).2).1)
+      (eDart.symm (Sum.inr (Sum.inr t))).fst = ((RH.faceWalk d₀)[(idx t).val]'(idx t).isLt).val)
     (φ : Equiv.Perm ((G.induce ({v₀}ᶜ : Set V)).Dart ⊕ Fin r ⊕ Fin r))
     (hφ_def : φ = eDart.permCongr RG.facePerm)
     (hφ_trace : ∀ (t : Fin r) (s : ℕ), s < starArcLen (by omega) idx t →
       (φ ^ (s + 1)) (Sum.inr (Sum.inl t)) =
-        Sum.inl ((RH.facePerm ^ (((idx t).1 + s) % (RH.faceWalk d₀).length)) d₀))
+        Sum.inl ((RH.facePerm ^ (((idx t).val + s) % (RH.faceWalk d₀).length)) d₀))
     (hφ_hit_in : ∀ t : Fin r,
       (φ ^ (starArcLen (by omega) idx t + 1)) (Sum.inr (Sum.inl t)) =
         Sum.inr (Sum.inr (finSucc (by omega) t)))
     (hφ_close : ∀ t : Fin r,
       (φ ^ (starArcLen (by omega) idx t + 2)) (Sum.inr (Sum.inl t)) = Sum.inr (Sum.inl t))
-    (q : ℕ) (hlast_le_q : (idx ⟨r - 1, by omega⟩).1 ≤ q) :
+    (q : ℕ) (hlast_le_q : (idx ⟨r - 1, by omega⟩).val ≤ q) :
     ∃ d_out : G.Dart,
       (RG.faceWalk d_out).Nodup ∧ 3 ≤ (RG.faceWalk d_out).length ∧
       v₀ ∈ RG.faceWalk d_out ∧
-      ∀ k : Fin (RH.faceWalk d₀).length, (q ≤ k.1 ∨ k.1 = 0) →
-        ((RH.faceWalk d₀)[k.1]'k.2).1 ∈ RG.faceWalk d_out := by
+      ∀ k : Fin (RH.faceWalk d₀).length, (q ≤ k.val ∨ k.val = 0) →
+        ((RH.faceWalk d₀)[k.val]'k.isLt).val ∈ RG.faceWalk d_out := by
   have hr_pos : 0 < r := by omega
   let L := RH.faceWalk d₀
   let m := L.length
@@ -371,7 +373,7 @@ private lemma starInsert_lastFace [Finite V] {G : SimpleGraph V}
     exact heDart_out tLast
   have hget_out_mid : ∀ (s : ℕ) (hs : s < arcLen tLast),
       (RG.faceWalk d_out)[s + 1]'(by rw [RG.length_faceWalk, hlen_out]; omega) =
-        (L[((idx tLast).1 + s) % m]'(Nat.mod_lt _ (by omega))).1 := by
+        (L[((idx tLast).val + s) % m]'(Nat.mod_lt _ (by omega))).val := by
     intro s hs
     rw [RG.getElem_faceWalk, hpow_out, hφ_trace tLast s hs, heDart_inl]
     exact congrArg Subtype.val (RH.getElem_faceWalk d₀ (Nat.mod_lt _ (by omega))).symm
@@ -379,27 +381,27 @@ private lemma starInsert_lastFace [Finite V] {G : SimpleGraph V}
     Fin.ext (by dsimp [finSucc, tLast]; rw [Nat.sub_add_cancel hr_pos, Nat.mod_self])
   have hget_out_last :
       (RG.faceWalk d_out)[arcLen tLast + 1]'(by rw [RG.length_faceWalk, hlen_out]; omega) =
-        (L[(idx ⟨0, hr_pos⟩).1]'(idx ⟨0, hr_pos⟩).2).1 := by
+        (L[(idx ⟨0, hr_pos⟩).val]'(idx ⟨0, hr_pos⟩).isLt).val := by
     rw [RG.getElem_faceWalk, hpow_out, hφ_hit_in tLast, hsucc0]
     exact heDart_in ⟨0, hr_pos⟩
-  have hidx0_lt_last : (idx ⟨0, hr_pos⟩).1 < (idx tLast).1 :=
+  have hidx0_lt_last : (idx ⟨0, hr_pos⟩).val < (idx tLast).val :=
     idx.strictMono (show (0 : ℕ) < r - 1 by omega)
-  have hlast_lt : (idx tLast).1 < m := (idx tLast).2
-  have h0_lt : (idx ⟨0, hr_pos⟩).1 < m := (idx ⟨0, hr_pos⟩).2
-  have hlast_q : (idx tLast).1 ≤ q := hlast_le_q
-  have harc_last : arcLen tLast = (idx ⟨0, hr_pos⟩).1 + m - (idx tLast).1 := by
+  have hlast_lt : (idx tLast).val < m := (idx tLast).isLt
+  have h0_lt : (idx ⟨0, hr_pos⟩).val < m := (idx ⟨0, hr_pos⟩).isLt
+  have hlast_q : (idx tLast).val ≤ q := hlast_le_q
+  have harc_last : arcLen tLast = (idx ⟨0, hr_pos⟩).val + m - (idx tLast).val := by
     dsimp only [arcLen, starArcLen]; rw [hsucc0]; exact Nat.mod_eq_of_lt (by omega)
   have hget_out_pos : ∀ (s : ℕ) (hs : s ≤ arcLen tLast),
       (RG.faceWalk d_out)[s + 1]'(by rw [RG.length_faceWalk, hlen_out]; omega) =
-        (L[((idx tLast).1 + s) % m]'(Nat.mod_lt _ (by omega))).1 := by
+        (L[((idx tLast).val + s) % m]'(Nat.mod_lt _ (by omega))).val := by
     intro s hs
     by_cases hlt : s < arcLen tLast
     · exact hget_out_mid s hlt
     · have hs_eq : s = arcLen tLast := by omega
       subst hs_eq
       rw [hget_out_last]; congr 2
-      rw [harc_last, show (idx tLast).1 + ((idx ⟨0, hr_pos⟩).1 + m - (idx tLast).1) =
-        (idx ⟨0, hr_pos⟩).1 + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt h0_lt]
+      rw [harc_last, show (idx tLast).val + ((idx ⟨0, hr_pos⟩).val + m - (idx tLast).val) =
+        (idx ⟨0, hr_pos⟩).val + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt h0_lt]
   have hnd_out : (RG.faceWalk d_out).Nodup := by
     rw [List.nodup_iff_injective_getElem]
     intro ⟨i, hi⟩ ⟨j, hj⟩ heq
@@ -412,12 +414,12 @@ private lemma starInsert_lastFace [Finite V] {G : SimpleGraph V}
       | zero => rfl
       | succ s =>
         rw [hget_out_0, hget_out_pos s (by omega)] at heq
-        exact ((L[((idx tLast).1 + s) % m]'(Nat.mod_lt _ (by omega))).2 heq.symm).elim
+        exact ((L[((idx tLast).val + s) % m]'(Nat.mod_lt _ (by omega))).property heq.symm).elim
     | succ s₁ =>
       cases j with
       | zero =>
         rw [hget_out_pos s₁ (by omega), hget_out_0] at heq
-        exact ((L[((idx tLast).1 + s₁) % m]'(Nat.mod_lt _ (by omega))).2 heq).elim
+        exact ((L[((idx tLast).val + s₁) % m]'(Nat.mod_lt _ (by omega))).property heq).elim
       | succ s₂ =>
         rw [hget_out_pos s₁ (by omega), hget_out_pos s₂ (by omega)] at heq
         have hmod_eq := hnd.getElem_inj_iff.mp (Subtype.ext heq)
@@ -425,7 +427,7 @@ private lemma starInsert_lastFace [Finite V] {G : SimpleGraph V}
           have := congrArg (· % m) (show a = (a - m) + m by omega)
           rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
         have hs_eq : s₁ = s₂ := by
-          by_cases h1 : (idx tLast).1 + s₁ < m <;> by_cases h2 : (idx tLast).1 + s₂ < m
+          by_cases h1 : (idx tLast).val + s₁ < m <;> by_cases h2 : (idx tLast).val + s₂ < m
           · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hmod_eq; omega
           · rw [Nat.mod_eq_of_lt h1, hmod_sub _ (by omega) (by omega)] at hmod_eq; omega
           · rw [hmod_sub _ (by omega) (by omega), Nat.mod_eq_of_lt h2] at hmod_eq; omega
@@ -435,18 +437,18 @@ private lemma starInsert_lastFace [Finite V] {G : SimpleGraph V}
   refine ⟨d_out, hnd_out,
     by rw [RG.length_faceWalk, hlen_out]; omega,
     hget_out_0 ▸ List.getElem_mem _, fun k hk ↦ ?_⟩
-  have hk_lt : k.1 < m := k.2
+  have hk_lt : k.val < m := k.isLt
   rcases hk with hqk | hk0
-  · let s := k.1 - (idx tLast).1
+  · let s := k.val - (idx tLast).val
     have hs_le : s ≤ arcLen tLast := by omega
-    have hmod : ((idx tLast).1 + s) % m = k.1 := by
+    have hmod : ((idx tLast).val + s) % m = k.val := by
       rw [Nat.add_sub_cancel' (by omega), Nat.mod_eq_of_lt hk_lt]
     have hget := hget_out_pos s hs_le
     simp only [hmod] at hget
     exact hget ▸ List.getElem_mem _
-  · let s := m - (idx tLast).1
+  · let s := m - (idx tLast).val
     have hs_le : s ≤ arcLen tLast := by omega
-    have hmod : ((idx tLast).1 + s) % m = k.1 := by
+    have hmod : ((idx tLast).val + s) % m = k.val := by
       rw [Nat.add_sub_cancel' hlast_lt.le, Nat.mod_self, hk0]
     have hget := hget_out_pos s hs_le
     simp only [hmod] at hget
@@ -462,14 +464,14 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
     (d₀ : (G.induce ({v₀}ᶜ : Set V)).Dart)
     (hnd : (RH.faceWalk d₀).Nodup) (hlen : 3 ≤ (RH.faceWalk d₀).length)
     (hdeg : ∃ u₁ u₂ : V, u₁ ≠ u₂ ∧ G.Adj v₀ u₁ ∧ G.Adj v₀ u₂)
-    (hcov : ∀ w : ({v₀}ᶜ : Set V), G.Adj v₀ w.1 → w ∈ RH.faceWalk d₀)
+    (hcov : ∀ w : ({v₀}ᶜ : Set V), G.Adj v₀ w.val → w ∈ RH.faceWalk d₀)
     (q : ℕ) (hq : ∀ k : Fin (RH.faceWalk d₀).length,
-      G.Adj v₀ ((RH.faceWalk d₀)[k.1]'k.2).1 → k.1 ≤ q) :
+      G.Adj v₀ ((RH.faceWalk d₀)[k.val]'k.isLt).val → k.val ≤ q) :
     ∃ (RG : G.RotationScheme) (d_out : G.Dart),
       RG.IsPlanarMap ∧ (RG.faceWalk d_out).Nodup ∧ 3 ≤ (RG.faceWalk d_out).length ∧
       v₀ ∈ RG.faceWalk d_out ∧
-      ∀ k : Fin (RH.faceWalk d₀).length, (q ≤ k.1 ∨ k.1 = 0) →
-        ((RH.faceWalk d₀)[k.1]'k.2).1 ∈ RG.faceWalk d_out := by
+      ∀ k : Fin (RH.faceWalk d₀).length, (q ≤ k.val ∨ k.val = 0) →
+        ((RH.faceWalk d₀)[k.val]'k.isLt).val ∈ RG.faceWalk d_out := by
   classical
   let H := G.induce ({v₀}ᶜ : Set V)
   have _ : Finite H.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
@@ -484,13 +486,13 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
     dsimp only [f]; rw [pow_succ', Equiv.Perm.mul_apply]
   have hf_mod : ∀ k : ℕ, f (k % m) = f k := fun k ↦ by
     dsimp only [f]; rw [← hfaceLen]; exact RH.pow_facePerm_mod_faceLen hfin0 k
-  have hf_fst : ∀ k : Fin m, (f k.1).fst = L[k.1]'k.2 := fun k ↦
-    (RH.getElem_faceWalk d₀ k.2).symm
-  have hf_inj : ∀ {k₁ k₂ : Fin m}, f k₁.1 = f k₂.1 → k₁ = k₂ := fun {k₁ k₂} h ↦
+  have hf_fst : ∀ k : Fin m, (f k.val).fst = L[k.val]'k.isLt := fun k ↦
+    (RH.getElem_faceWalk d₀ k.isLt).symm
+  have hf_inj : ∀ {k₁ k₂ : Fin m}, f k₁.val = f k₂.val → k₁ = k₂ := fun {k₁ k₂} h ↦
     Fin.ext (RH.pow_facePerm_inj_of_lt_faceLen hfin0
-      (by rw [hfaceLen]; exact k₁.2) (by rw [hfaceLen]; exact k₂.2) h)
+      (by rw [hfaceLen]; exact k₁.isLt) (by rw [hfaceLen]; exact k₂.isLt) h)
   -- Enumerate neighbor indices of `v₀` on `L` in strictly increasing order `idx : Fin r ↪o Fin m`
-  let Aidx : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ G.Adj v₀ (L[k.1]'k.2).1
+  let Aidx : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ G.Adj v₀ (L[k.val]'k.isLt).val
   let r := Aidx.card
   have hr2 : 2 ≤ r := by
     obtain ⟨u₁, u₂, hne, hu₁, hu₂⟩ := hdeg
@@ -517,25 +519,25 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
   have hr_pos : 0 < r := by omega
   let idx : Fin r ↪o Fin m := Aidx.orderEmbOfFin rfl
   have hidx_mem : ∀ t : Fin r, idx t ∈ Aidx := fun t ↦ Aidx.orderEmbOfFin_mem rfl t
-  have hidx_adj : ∀ t : Fin r, G.Adj v₀ (L[(idx t).1]'(idx t).2).1 := fun t ↦
+  have hidx_adj : ∀ t : Fin r, G.Adj v₀ (L[(idx t).val]'(idx t).isLt).val := fun t ↦
     (Finset.mem_filter.mp (hidx_mem t)).2
   have hidx_range : ∀ k : Fin m, k ∈ Aidx ↔ ∃ t : Fin r, idx t = k := fun k ↦ by
     have hrng : Set.range idx = (Aidx : Set (Fin m)) := Finset.range_orderEmbOfFin Aidx rfl
     exact ⟨fun hk ↦ hrng.symm.subset hk, fun ⟨t, ht⟩ ↦ ht ▸ hidx_mem t⟩
   -- Key darts on `L` at each neighbor `a t := L[idx t]`
-  let a : Fin r → ({v₀}ᶜ : Set V) := fun t ↦ L[(idx t).1]'(idx t).2
+  let a : Fin r → ({v₀}ᶜ : Set V) := fun t ↦ L[(idx t).val]'(idx t).isLt
   have ha_inj : Function.Injective a := fun t₁ t₂ h ↦
     idx.injective (Fin.ext (hnd.getElem_inj_iff.mp h))
-  let eFwd : Fin r → H.Dart := fun t ↦ f (idx t).1
-  let eIn : Fin r → H.Dart := fun t ↦ f (((idx t).1 + m - 1) % m)
+  let eFwd : Fin r → H.Dart := fun t ↦ f (idx t).val
+  let eIn : Fin r → H.Dart := fun t ↦ f (((idx t).val + m - 1) % m)
   let bDart : Fin r → H.Dart := fun t ↦ (eIn t).symm
   have heIn_fp : ∀ t : Fin r, RH.facePerm (eIn t) = eFwd t := fun t ↦ by
     dsimp only [eIn, eFwd]
-    rw [← hf_succ, ← hf_mod (((idx t).1 + m - 1) % m + 1)]
-    have h1 : (((idx t).1 + m - 1) % m + 1) % m = (idx t).1 := by
+    rw [← hf_succ, ← hf_mod (((idx t).val + m - 1) % m + 1)]
+    have h1 : (((idx t).val + m - 1) % m + 1) % m = (idx t).val := by
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show (idx t).1 + m - 1 + 1 = (idx t).1 + m by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt (idx t).2]
+        show (idx t).val + m - 1 + 1 = (idx t).val + m by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt (idx t).isLt]
     rw [h1]
   have hrot_b : ∀ t : Fin r, RH.rot (bDart t) = eFwd t := fun t ↦ heIn_fp t
   have hb_fst : ∀ t : Fin r, (bDart t).fst = a t := fun t ↦ by
@@ -547,10 +549,10 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
   have heFwd_inj : Function.Injective eFwd := fun t₁ t₂ h ↦
     hb_inj (RH.rot.injective ((hrot_b t₁).trans (h.trans (hrot_b t₂).symm)))
   -- Explicit dart decomposition `eDart : G.Dart ≃ H.Dart ⊕ Fin r ⊕ Fin r`
-  let liftD : H.Dart → G.Dart := fun d ↦ ⟨(d.fst.1, d.snd.1), d.adj⟩
-  let outD : Fin r → G.Dart := fun t ↦ ⟨(v₀, (a t).1), hidx_adj t⟩
+  let liftD : H.Dart → G.Dart := fun d ↦ ⟨(d.fst.val, d.snd.val), d.adj⟩
+  let outD : Fin r → G.Dart := fun t ↦ ⟨(v₀, (a t).val), hidx_adj t⟩
   let inD : Fin r → G.Dart := fun t ↦ (outD t).symm
-  have hnb_unique : ∀ w : ({v₀}ᶜ : Set V), G.Adj v₀ w.1 → ∃! t : Fin r, a t = w := by
+  have hnb_unique : ∀ w : ({v₀}ᶜ : Set V), G.Adj v₀ w.val → ∃! t : Fin r, a t = w := by
     intro w hw
     obtain ⟨k, hk, hkw⟩ := List.getElem_of_mem (hcov w hw)
     have hkA : (⟨k, hk⟩ : Fin m) ∈ Aidx :=
@@ -561,9 +563,9 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
   have hrot_ex : ∃ (eDart : G.Dart ≃ H.Dart ⊕ Fin r ⊕ Fin r) (RG : G.RotationScheme)
       (φ : Equiv.Perm (H.Dart ⊕ Fin r ⊕ Fin r)),
       φ = eDart.permCongr RG.facePerm ∧
-      (∀ dH, (eDart.symm (Sum.inl dH)).fst = dH.fst.1) ∧
+      (∀ dH, (eDart.symm (Sum.inl dH)).fst = dH.fst.val) ∧
       (∀ t, (eDart.symm (Sum.inr (Sum.inl t))).fst = v₀) ∧
-      (∀ t, (eDart.symm (Sum.inr (Sum.inr t))).fst = (a t).1) ∧
+      (∀ t, (eDart.symm (Sum.inr (Sum.inr t))).fst = (a t).val) ∧
       (∀ t, φ (Sum.inl (eIn t)) = Sum.inr (Sum.inr t)) ∧
       (∀ dH, (∀ t, dH ≠ eIn t) → φ (Sum.inl dH) = Sum.inl (RH.facePerm dH)) ∧
       (∀ t, φ (Sum.inr (Sum.inl t)) = Sum.inl (eFwd t)) ∧
@@ -596,15 +598,15 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
         right_inv := fun s ↦ by
           rcases s with dH | t | t
           · dsimp only [liftD]
-            have h1 : dH.fst.1 ≠ v₀ := dH.fst.2
-            have h2 : dH.snd.1 ≠ v₀ := dH.snd.2
+            have h1 : dH.fst.val ≠ v₀ := dH.fst.property
+            have h2 : dH.snd.val ≠ v₀ := dH.snd.property
             simp only [dite_eq_right_of_eq_false (eq_false h1),
               dite_eq_right_of_eq_false (eq_false h2)]
           · dsimp only
             rw [dite_eq_left (show (outD t).fst = v₀ from rfl)]
             congr 2; exact ((hnb_unique (a t) (hidx_adj t)).choose_spec.2 t rfl).symm
           · dsimp only
-            rw [dite_eq_right (show (inD t).fst ≠ v₀ from (a t).2),
+            rw [dite_eq_right (show (inD t).fst ≠ v₀ from (a t).property),
               dite_eq_left (show (inD t).snd = v₀ from rfl)]
             congr 2; exact ((hnb_unique (a t) (hidx_adj t)).choose_spec.2 t rfl).symm }
     let σ : Equiv.Perm (H.Dart ⊕ Fin r ⊕ Fin r) :=
@@ -708,34 +710,34 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
           rcases h1 : eDart d₁ with dH₁ | t₁ | t₁ <;> rcases h2 : eDart d₂ with dH₂ | t₂ | t₂ <;>
             rw [h1, h2] at hfst'
           · exact hσ_sc_inl dH₁ dH₂ (Subtype.ext hfst')
-          · exact (dH₁.fst.2 hfst').elim
+          · exact (dH₁.fst.property hfst').elim
           · have heq_f : dH₁.fst = (bDart t₂).fst :=
               Subtype.ext (hfst'.trans (congrArg Subtype.val (hb_fst t₂)).symm)
             exact (hσ_sc_inl dH₁ (bDart t₂) heq_f).trans ⟨1, by rw [zpow_one, hσ_b t₂]⟩
-          · exact (dH₂.fst.2 hfst'.symm).elim
+          · exact (dH₂.fst.property hfst'.symm).elim
           · have hshift : ∀ k : ℕ, (σ⁻¹ ^ k) (Sum.inr (Sum.inl t₁)) =
-                Sum.inr (Sum.inl ⟨(t₁.1 + k) % r, Nat.mod_lt _ hr_pos⟩) := by
+                Sum.inr (Sum.inl ⟨(t₁.val + k) % r, Nat.mod_lt _ hr_pos⟩) := by
               intro k
               induction k with
-              | zero => simp [Nat.mod_eq_of_lt t₁.2]
+              | zero => simp [Nat.mod_eq_of_lt t₁.isLt]
               | succ k ih =>
                 rw [pow_succ', Equiv.Perm.mul_apply, ih]
                 change Sum.inr (Sum.inl (finSucc hr_pos _)) = _
                 congr 2; apply Fin.ext; dsimp only [finSucc]
                 rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-            let k := (t₂.1 + r - t₁.1) % r
+            let k := (t₂.val + r - t₁.val) % r
             refine ⟨-(k : ℤ), ?_⟩
             rw [zpow_neg, zpow_natCast, ← inv_pow, hshift k]
             congr 2; apply Fin.ext; dsimp only [k]
             rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-              show t₁.1 + (t₂.1 + r - t₁.1) = t₂.1 + r by omega,
-              Nat.add_mod_right, Nat.mod_eq_of_lt t₂.2]
-          · exact ((a t₂).2 hfst'.symm).elim
+              show t₁.val + (t₂.val + r - t₁.val) = t₂.val + r by omega,
+              Nat.add_mod_right, Nat.mod_eq_of_lt t₂.isLt]
+          · exact ((a t₂).property hfst'.symm).elim
           · have heq_f : (bDart t₁).fst = dH₂.fst :=
               Subtype.ext ((congrArg Subtype.val (hb_fst t₁)).trans hfst')
             exact (Equiv.Perm.SameCycle.symm ⟨1, by rw [zpow_one, hσ_b t₁]⟩).trans
               (hσ_sc_inl (bDart t₁) dH₂ heq_f)
-          · exact ((a t₁).2 hfst').elim
+          · exact ((a t₁).property hfst').elim
           · have ht_eq : t₁ = t₂ := ha_inj (Subtype.ext hfst')
             subst ht_eq; exact .rfl }
     refine ⟨eDart, RG, eDart.permCongr RG.facePerm, rfl, fun _ ↦ rfl, fun _ ↦ rfl, fun _ ↦ rfl,
@@ -766,81 +768,81 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
     dsimp only [arcLen, starArcLen]
     have hne : idx (finSucc hr_pos t) ≠ idx t := fun h ↦ by
       have hts := idx.injective h
-      have h1 : (t.1 + 1) % r = t.1 := congrArg Fin.val hts
-      by_cases hlt : t.1 + 1 < r
+      have h1 : (t.val + 1) % r = t.val := congrArg Fin.val hts
+      by_cases hlt : t.val + 1 < r
       · rw [Nat.mod_eq_of_lt hlt] at h1; omega
-      · rw [show t.1 + 1 = r by omega, Nat.mod_self] at h1; omega
-    have hne_val : (idx (finSucc hr_pos t)).1 ≠ (idx t).1 := fun h ↦ hne (Fin.ext h)
-    by_cases hlt : (idx t).1 < (idx (finSucc hr_pos t)).1
-    · rw [show (idx (finSucc hr_pos t)).1 + m - (idx t).1 =
-        ((idx (finSucc hr_pos t)).1 - (idx t).1) + m by omega,
+      · rw [show t.val + 1 = r by omega, Nat.mod_self] at h1; omega
+    have hne_val : (idx (finSucc hr_pos t)).val ≠ (idx t).val := fun h ↦ hne (Fin.ext h)
+    by_cases hlt : (idx t).val < (idx (finSucc hr_pos t)).val
+    · rw [show (idx (finSucc hr_pos t)).val + m - (idx t).val =
+        ((idx (finSucc hr_pos t)).val - (idx t).val) + m by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
     · rw [Nat.mod_eq_of_lt (by omega)]; omega
   have harc_lt : ∀ t : Fin r, arcLen t < m := fun t ↦ Nat.mod_lt _ (by omega)
   -- For `1 ≤ s < arcLen t`, `((idx t).1 + s) % m` is NOT in `Aidx`
   have hno_Aidx_interior : ∀ (t : Fin r) (s : ℕ), 1 ≤ s → s < arcLen t →
-      ∀ t' : Fin r, (idx t').1 ≠ ((idx t).1 + s) % m := by
+      ∀ t' : Fin r, (idx t').val ≠ ((idx t).val + s) % m := by
     intro t s hs1 hslt t' heq
-    by_cases hlast : t.1 + 1 < r
-    · have hsucc_val : (finSucc hr_pos t).1 = t.1 + 1 := Nat.mod_eq_of_lt hlast
+    by_cases hlast : t.val + 1 < r
+    · have hsucc_val : (finSucc hr_pos t).val = t.val + 1 := Nat.mod_eq_of_lt hlast
       have hlt_idx : idx t < idx (finSucc hr_pos t) := idx.strictMono (by
-        change t.1 < (finSucc hr_pos t).1; omega)
-      have harc_eq : arcLen t = (idx (finSucc hr_pos t)).1 - (idx t).1 := by
+        change t.val < (finSucc hr_pos t).val; omega)
+      have harc_eq : arcLen t = (idx (finSucc hr_pos t)).val - (idx t).val := by
         dsimp only [arcLen, starArcLen]
-        rw [show (idx (finSucc hr_pos t)).1 + m - (idx t).1 =
-          ((idx (finSucc hr_pos t)).1 - (idx t).1) + m by omega,
+        rw [show (idx (finSucc hr_pos t)).val + m - (idx t).val =
+          ((idx (finSucc hr_pos t)).val - (idx t).val) + m by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-      have hmod : ((idx t).1 + s) % m = (idx t).1 + s := Nat.mod_eq_of_lt (by omega)
+      have hmod : ((idx t).val + s) % m = (idx t).val + s := Nat.mod_eq_of_lt (by omega)
       rw [hmod] at heq
-      have h1 : idx t < idx t' := by change (idx t).1 < (idx t').1; omega
+      have h1 : idx t < idx t' := by change (idx t).val < (idx t').val; omega
       have h2 : idx t' < idx (finSucc hr_pos t) := by
-        change (idx t').1 < (idx (finSucc hr_pos t)).1; omega
+        change (idx t').val < (idx (finSucc hr_pos t)).val; omega
       have ht1 : t < t' := idx.lt_iff_lt.mp h1
       have ht2 : t' < finSucc hr_pos t := idx.lt_iff_lt.mp h2
-      have : t.1 < t'.1 ∧ t'.1 < t.1 + 1 := ⟨ht1, hsucc_val ▸ ht2⟩
+      have : t.val < t'.val ∧ t'.val < t.val + 1 := ⟨ht1, hsucc_val ▸ ht2⟩
       omega
-    · have ht_last : t.1 + 1 = r := by omega
+    · have ht_last : t.val + 1 = r := by omega
       have hsucc0 : finSucc hr_pos t = ⟨0, hr_pos⟩ :=
         Fin.ext (by dsimp [finSucc]; rw [ht_last, Nat.mod_self])
       have hlt_idx : idx (finSucc hr_pos t) < idx t := idx.strictMono (by
-        rw [hsucc0]; change 0 < t.1; omega)
-      have harc_eq : arcLen t = (idx (finSucc hr_pos t)).1 + m - (idx t).1 := by
+        rw [hsucc0]; change 0 < t.val; omega)
+      have harc_eq : arcLen t = (idx (finSucc hr_pos t)).val + m - (idx t).val := by
         dsimp only [arcLen, starArcLen]; exact Nat.mod_eq_of_lt (by omega)
-      by_cases hwrap : (idx t).1 + s < m
+      by_cases hwrap : (idx t).val + s < m
       · rw [Nat.mod_eq_of_lt hwrap] at heq
-        have h1 : idx t < idx t' := by change (idx t).1 < (idx t').1; omega
+        have h1 : idx t < idx t' := by change (idx t).val < (idx t').val; omega
         have ht1 : t < t' := idx.lt_iff_lt.mp h1
-        have : t.1 < t'.1 ∧ t'.1 < r := ⟨ht1, t'.2⟩
+        have : t.val < t'.val ∧ t'.val < r := ⟨ht1, t'.isLt⟩
         omega
-      · have hmod : ((idx t).1 + s) % m = (idx t).1 + s - m := by
-          have := congrArg (· % m) (show (idx t).1 + s = ((idx t).1 + s - m) + m by omega)
+      · have hmod : ((idx t).val + s) % m = (idx t).val + s - m := by
+          have := congrArg (· % m) (show (idx t).val + s = ((idx t).val + s - m) + m by omega)
           rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
         rw [hmod] at heq
         have h2 : idx t' < idx ⟨0, hr_pos⟩ := by
-          rw [hsucc0] at harc_eq; change (idx t').1 < (idx ⟨0, hr_pos⟩).1; omega
+          rw [hsucc0] at harc_eq; change (idx t').val < (idx ⟨0, hr_pos⟩).val; omega
         have ht2 : t' < ⟨0, hr_pos⟩ := idx.lt_iff_lt.mp h2
-        exact Nat.not_lt_zero t'.1 ht2
+        exact Nat.not_lt_zero t'.val ht2
   -- Trace `(φ ^ s) (Sum.inr (Sum.inl t))` for `0 ≤ s ≤ arcLen t + 2`!
   have hφ_trace : ∀ (t : Fin r) (s : ℕ), s < arcLen t →
-      (φ ^ (s + 1)) (Sum.inr (Sum.inl t)) = Sum.inl (f (((idx t).1 + s) % m)) := by
+      (φ ^ (s + 1)) (Sum.inr (Sum.inl t)) = Sum.inl (f (((idx t).val + s) % m)) := by
     intro t s
     induction s with
     | zero =>
       intro _
-      rw [zero_add, pow_one, hφ_out t, add_zero, Nat.mod_eq_of_lt (idx t).2]
+      rw [zero_add, pow_one, hφ_out t, add_zero, Nat.mod_eq_of_lt (idx t).isLt]
     | succ s ih =>
       intro hs
       rw [pow_succ', Equiv.Perm.mul_apply, ih (by omega)]
-      have hne_eIn : ∀ t' : Fin r, f (((idx t).1 + s) % m) ≠ eIn t' := fun t' heq ↦ by
+      have hne_eIn : ∀ t' : Fin r, f (((idx t).val + s) % m) ≠ eIn t' := fun t' heq ↦ by
         have hfp_eq := congrArg RH.facePerm heq
-        rw [heIn_fp t', ← hf_succ, ← hf_mod (((idx t).1 + s) % m + 1)] at hfp_eq
-        have hmod1 : (((idx t).1 + s) % m + 1) % m = ((idx t).1 + (s + 1)) % m := by
+        rw [heIn_fp t', ← hf_succ, ← hf_mod (((idx t).val + s) % m + 1)] at hfp_eq
+        have hmod1 : (((idx t).val + s) % m + 1) % m = ((idx t).val + (s + 1)) % m := by
           rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
         rw [hmod1] at hfp_eq
-        have hidx_eq := hf_inj (k₁ := ⟨((idx t).1 + (s + 1)) % m, Nat.mod_lt _ (by omega)⟩)
+        have hidx_eq := hf_inj (k₁ := ⟨((idx t).val + (s + 1)) % m, Nat.mod_lt _ (by omega)⟩)
           (k₂ := idx t') hfp_eq
         exact hno_Aidx_interior t (s + 1) (by omega) hs t' (congrArg Fin.val hidx_eq).symm
-      rw [hφ_inl_other _ hne_eIn, ← hf_succ, ← hf_mod (((idx t).1 + s) % m + 1)]
+      rw [hφ_inl_other _ hne_eIn, ← hf_succ, ← hf_mod (((idx t).val + s) % m + 1)]
       congr 2
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
   have hφ_hit_in : ∀ t : Fin r,
@@ -849,29 +851,29 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
     have h1 : arcLen t + 1 = (arcLen t - 1 + 1) + 1 := by have := harc_pos t; omega
     rw [h1, pow_succ', Equiv.Perm.mul_apply,
       hφ_trace t (arcLen t - 1) (by have := harc_pos t; omega)]
-    have heq_eIn : f (((idx t).1 + (arcLen t - 1)) % m) = eIn (finSucc hr_pos t) := by
+    have heq_eIn : f (((idx t).val + (arcLen t - 1)) % m) = eIn (finSucc hr_pos t) := by
       dsimp only [eIn]
       congr 1
       have hsucc_pos : 0 < arcLen t := harc_pos t
-      have ha_add : ((idx t).1 + arcLen t) % m = (idx (finSucc hr_pos t)).1 := by
+      have ha_add : ((idx t).val + arcLen t) % m = (idx (finSucc hr_pos t)).val := by
         dsimp only [arcLen, starArcLen]
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-          show (idx t).1 + ((idx (finSucc hr_pos t)).1 + m - (idx t).1) =
-            (idx (finSucc hr_pos t)).1 + m by omega,
-          Nat.add_mod_right, Nat.mod_eq_of_lt (idx (finSucc hr_pos t)).2]
-      have hstep : (((idx t).1 + (arcLen t - 1)) % m + 1) % m = (idx (finSucc hr_pos t)).1 := by
+          show (idx t).val + ((idx (finSucc hr_pos t)).val + m - (idx t).val) =
+            (idx (finSucc hr_pos t)).val + m by omega,
+          Nat.add_mod_right, Nat.mod_eq_of_lt (idx (finSucc hr_pos t)).isLt]
+      have hstep : (((idx t).val + (arcLen t - 1)) % m + 1) % m = (idx (finSucc hr_pos t)).val := by
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc,
           Nat.sub_add_cancel hsucc_pos, ha_add]
-      have hstep2 : ((((idx (finSucc hr_pos t)).1 + m - 1) % m) + 1) % m =
-          (idx (finSucc hr_pos t)).1 := by
+      have hstep2 : ((((idx (finSucc hr_pos t)).val + m - 1) % m) + 1) % m =
+          (idx (finSucc hr_pos t)).val := by
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-          show (idx (finSucc hr_pos t)).1 + m - 1 + 1 = (idx (finSucc hr_pos t)).1 + m by omega,
-          Nat.add_mod_right, Nat.mod_eq_of_lt (idx (finSucc hr_pos t)).2]
-      have hlt1 : ((idx t).1 + (arcLen t - 1)) % m < m := Nat.mod_lt _ (by omega)
-      have hlt2 : ((idx (finSucc hr_pos t)).1 + m - 1) % m < m := Nat.mod_lt _ (by omega)
+          show (idx (finSucc hr_pos t)).val + m - 1 + 1 = (idx (finSucc hr_pos t)).val + m by omega,
+          Nat.add_mod_right, Nat.mod_eq_of_lt (idx (finSucc hr_pos t)).isLt]
+      have hlt1 : ((idx t).val + (arcLen t - 1)) % m < m := Nat.mod_lt _ (by omega)
+      have hlt2 : ((idx (finSucc hr_pos t)).val + m - 1) % m < m := Nat.mod_lt _ (by omega)
       have heq_m := hstep.trans hstep2.symm
-      generalize ha1 : ((idx t).1 + (arcLen t - 1)) % m = a1 at hlt1 heq_m ⊢
-      generalize ha2 : ((idx (finSucc hr_pos t)).1 + m - 1) % m = a2 at hlt2 heq_m ⊢
+      generalize ha1 : ((idx t).val + (arcLen t - 1)) % m = a1 at hlt1 heq_m ⊢
+      generalize ha2 : ((idx (finSucc hr_pos t)).val + m - 1) % m = a2 at hlt2 heq_m ⊢
       by_cases h1 : a1 + 1 = m <;> by_cases h2 : a2 + 1 = m
       · omega
       · rw [h1, Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at heq_m; omega
@@ -888,9 +890,9 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
       ⟨(eFwd t).snd, heFwd_fst t ▸ (eFwd t).adj⟩
     let eI : {v : V // ∀ w, ¬ G.Adj v w} ≃ {v : ({v₀}ᶜ : Set V) // ∀ w, ¬ H.Adj v w} :=
       { toFun := fun ⟨v, hv⟩ ↦
-          ⟨⟨v, fun hvv ↦ hv (a ⟨0, hr_pos⟩).1 (hvv.symm ▸ hidx_adj ⟨0, hr_pos⟩)⟩,
-            fun w hadj ↦ hv w.1 hadj⟩
-        invFun := fun ⟨v, hv⟩ ↦ ⟨v.1, fun w hadj ↦ by
+          ⟨⟨v, fun hvv ↦ hv (a ⟨0, hr_pos⟩).val (hvv.symm ▸ hidx_adj ⟨0, hr_pos⟩)⟩,
+            fun w hadj ↦ hv w.val hadj⟩
+        invFun := fun ⟨v, hv⟩ ↦ ⟨v.val, fun w hadj ↦ by
           by_cases hw : w = v₀
           · subst hw
             obtain ⟨t, ht⟩ := (hnb_unique v hadj.symm).exists
@@ -921,39 +923,39 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
     let fE : H.edgeSet ⊕ Fin r → G.edgeSet := fun s ↦ match s with
       | Sum.inl ⟨e, he⟩ =>
           ⟨e.map Subtype.val, by induction e using Sym2.ind with | _ u w => exact he⟩
-      | Sum.inr t => ⟨s(v₀, (a t).1), hidx_adj t⟩
+      | Sum.inr t => ⟨s(v₀, (a t).val), hidx_adj t⟩
     have hbij : Function.Bijective fE := by
       refine ⟨fun s₁ s₂ h ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
       · rcases s₁ with ⟨e₁, he₁⟩ | t₁ <;> rcases s₂ with ⟨e₂, he₂⟩ | t₂
         · exact congrArg Sum.inl (Subtype.ext
             (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val h)))
         · exfalso
-          have hval : e₁.map Subtype.val = s(v₀, (a t₂).1) := congrArg Subtype.val h
-          have hmem : v₀ ∈ e₁.map Subtype.val := hval ▸ Sym2.mem_mk_left v₀ (a t₂).1
+          have hval : e₁.map Subtype.val = s(v₀, (a t₂).val) := congrArg Subtype.val h
+          have hmem : v₀ ∈ e₁.map Subtype.val := hval ▸ Sym2.mem_mk_left v₀ (a t₂).val
           rw [Sym2.mem_map] at hmem
           obtain ⟨w, _, hw⟩ := hmem
-          exact w.2 hw
+          exact w.property hw
         · exfalso
-          have hval : s(v₀, (a t₁).1) = e₂.map Subtype.val := congrArg Subtype.val h
-          have hmem : v₀ ∈ e₂.map Subtype.val := hval ▸ Sym2.mem_mk_left v₀ (a t₁).1
+          have hval : s(v₀, (a t₁).val) = e₂.map Subtype.val := congrArg Subtype.val h
+          have hmem : v₀ ∈ e₂.map Subtype.val := hval ▸ Sym2.mem_mk_left v₀ (a t₁).val
           rw [Sym2.mem_map] at hmem
           obtain ⟨w, _, hw⟩ := hmem
-          exact w.2 hw
-        · have hval : s(v₀, (a t₁).1) = s(v₀, (a t₂).1) := congrArg Subtype.val h
+          exact w.property hw
+        · have hval : s(v₀, (a t₁).val) = s(v₀, (a t₂).val) := congrArg Subtype.val h
           rcases Sym2.eq_iff.mp hval with ⟨_, haeq⟩ | ⟨hva, _⟩
           · exact congrArg Sum.inr (ha_inj (Subtype.ext haeq))
-          · exact ((a t₂).2 hva.symm).elim
+          · exact ((a t₂).property hva.symm).elim
       · induction e using Sym2.ind with
         | _ u w =>
           by_cases hu : u = v₀
           · obtain ⟨t, ht⟩ := (hnb_unique ⟨w, hu ▸ he.ne'⟩ (hu ▸ he)).exists
             refine ⟨Sum.inr t, Subtype.ext ?_⟩
-            change s(v₀, (a t).1) = s(u, w)
+            change s(v₀, (a t).val) = s(u, w)
             rw [hu, congrArg Subtype.val ht]
           · by_cases hw : w = v₀
             · obtain ⟨t, ht⟩ := (hnb_unique ⟨u, hw ▸ he.ne⟩ (hw ▸ he.symm)).exists
               refine ⟨Sum.inr t, Subtype.ext ?_⟩
-              change s(v₀, (a t).1) = s(u, w)
+              change s(v₀, (a t).val) = s(u, w)
               rw [hw, congrArg Subtype.val ht, Sym2.eq_swap]
             · exact ⟨Sum.inl ⟨s(⟨u, hu⟩, ⟨w, hw⟩), he⟩, Subtype.ext rfl⟩
     rw [← Nat.card_congr (Equiv.ofBijective fE hbij), Nat.card_sum, Nat.card_fin]
@@ -995,7 +997,7 @@ theorem exists_isPlanarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGrap
       · obtain ⟨u, rfl⟩ := c₁.exists_rep
         obtain ⟨w, rfl⟩ := c₂.exists_rep
         obtain ⟨p⟩ := ConnectedComponent.eq.mp h
-        exact ConnectedComponent.eq.mpr (hwalk_H p.length p le_rfl u.2 w.2)
+        exact ConnectedComponent.eq.mpr (hwalk_H p.length p le_rfl u.property w.property)
       · obtain ⟨u, rfl⟩ := c.exists_rep
         by_cases hu : u = v₀
         · refine ⟨H.connectedComponentMk (a ⟨0, hr_pos⟩), ?_⟩
@@ -1073,50 +1075,50 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
       have hmem_xy : ∀ w : W, w ∈ ({x, y}ᶜ : Set W) ↔ π w ≠ z := fun w ↦ by
         rw [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, ← hπ_eq_z]
       let eV : ({x, y}ᶜ : Set W) ≃ ({z}ᶜ : Set (Quotient (edgeSetoid e))) :=
-        { toFun := fun w ↦ ⟨π w.1, (hmem_xy w.1).mp w.2⟩
-          invFun := fun q ↦ ⟨q.1.exists_rep.choose, (hmem_xy _).mpr (by
-            have := q.1.exists_rep.choose_spec
-            change π q.1.exists_rep.choose ≠ z
-            rw [show π q.1.exists_rep.choose = q.1 from this]
-            exact q.2)⟩
+        { toFun := fun w ↦ ⟨π w.val, (hmem_xy w.val).mp w.property⟩
+          invFun := fun q ↦ ⟨q.val.exists_rep.choose, (hmem_xy _).mpr (by
+            have := q.val.exists_rep.choose_spec
+            change π q.val.exists_rep.choose ≠ z
+            rw [show π q.val.exists_rep.choose = q.val from this]
+            exact q.property)⟩
           left_inv := fun w ↦ Subtype.ext <| by
-            have hq : π (π w.1).exists_rep.choose = π w.1 := (π w.1).exists_rep.choose_spec
+            have hq : π (π w.val).exists_rep.choose = π w.val := (π w.val).exists_rep.choose_spec
             rcases contractProj_eq_iff.mp hq with heq | hpair
             · exact heq
             · exfalso
-              have hw_xy : w.1 = x ∨ w.1 = y := by
+              have hw_xy : w.val = x ∨ w.val = y := by
                 rcases Sym2.eq_iff.mp hpair with ⟨_, hwy⟩ | ⟨_, hwx⟩
                 · exact Or.inr hwy
                 · exact Or.inl hwx
-              exact w.2 (by simpa using hw_xy)
-          right_inv := fun q ↦ Subtype.ext q.1.exists_rep.choose_spec }
+              exact w.property (by simpa using hw_xy)
+          right_inv := fun q ↦ Subtype.ext q.val.exists_rep.choose_spec }
       have he_adj : ∀ u v : ({x, y}ᶜ : Set W),
           (H.induce ({z}ᶜ : Set _)).Adj (eV u) (eV v) ↔ (K.induce ({x, y}ᶜ : Set W)).Adj u v := by
         intro u v
-        change H.Adj (π u.1) (π v.1) ↔ K.Adj u.1 v.1
+        change H.Adj (π u.val) (π v.val) ↔ K.Adj u.val v.val
         rw [contractEdge_adj_iff]
         constructor
         · rintro ⟨hne, a, b, hab, hau, hbv⟩
-          have ha_eq : a = u.1 := by
+          have ha_eq : a = u.val := by
             rcases contractProj_eq_iff.mp hau with rfl | hpair
             · rfl
             · exfalso; rcases Sym2.eq_iff.mp hpair with ⟨_, hu⟩ | ⟨_, hu⟩
-              · exact u.2 (by simp [hu])
-              · exact u.2 (by simp [hu])
-          have hb_eq : b = v.1 := by
+              · exact u.property (by simp [hu])
+              · exact u.property (by simp [hu])
+          have hb_eq : b = v.val := by
             rcases contractProj_eq_iff.mp hbv with rfl | hpair
             · rfl
             · exfalso; rcases Sym2.eq_iff.mp hpair with ⟨_, hv⟩ | ⟨_, hv⟩
-              · exact v.2 (by simp [hv])
-              · exact v.2 (by simp [hv])
+              · exact v.property (by simp [hv])
+              · exact v.property (by simp [hv])
           exact ha_eq ▸ hb_eq ▸ hab
         · intro huv
-          refine ⟨fun hEq ↦ ?_, u.1, v.1, huv, rfl, rfl⟩
+          refine ⟨fun hEq ↦ ?_, u.val, v.val, huv, rfl, rfl⟩
           rcases contractProj_eq_iff.mp hEq with heq | hpair
           · exact huv.ne heq
           · rcases Sym2.eq_iff.mp hpair with ⟨hu, _⟩ | ⟨hu, _⟩
-            · exact u.2 (by simp [hu])
-            · exact u.2 (by simp [hu])
+            · exact u.property (by simp [hu])
+            · exact u.property (by simp [hu])
       let eG : H.induce ({z}ᶜ : Set _) ≃g K.induce ({x, y}ᶜ : Set W) :=
         { toEquiv := eV.symm
           map_rel_iff' := fun {a b} ↦ by
@@ -1131,23 +1133,23 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
         eG.faceWalk_mapRotationScheme Rlink dlink
       have hnd_xy : Lxy.Nodup := by rw [hLxy_eq]; exact hnd_link.map eG.injective
       have hlen_xy : 3 ≤ Lxy.length := by rw [hLxy_eq, List.length_map]; exact hlen_link
-      have hcov_xy : ∀ w : ({x, y}ᶜ : Set W), (K.Adj x w.1 ∨ K.Adj y w.1) → w ∈ Lxy := by
+      have hcov_xy : ∀ w : ({x, y}ᶜ : Set W), (K.Adj x w.val ∨ K.Adj y w.val) → w ∈ Lxy := by
         intro w hw
-        have hadjH : H.Adj z (π w.1) := by
+        have hadjH : H.Adj z (π w.val) := by
           rw [contractEdge_adj_iff]
-          refine ⟨((hmem_xy w.1).mp w.2).symm, ?_⟩
+          refine ⟨((hmem_xy w.val).mp w.property).symm, ?_⟩
           rcases hw with hxw | hyw
-          · exact ⟨x, w.1, hxw, rfl, rfl⟩
-          · exact ⟨y, w.1, hyw, (hπ_eq_z y).mpr (Or.inr rfl), rfl⟩
+          · exact ⟨x, w.val, hxw, rfl, rfl⟩
+          · exact ⟨y, w.val, hyw, (hπ_eq_z y).mpr (Or.inr rfl), rfl⟩
         have hmem_l : eV w ∈ Rlink.faceWalk dlink := hcov_link (eV w) hadjH
         rw [hLxy_eq, List.mem_map]
         exact ⟨eV w, hmem_l, eV.symm_apply_apply w⟩
       -- Neighbor index finsets `A, B ⊆ Fin Lxy.length` for `x` and `y`
       let m := Lxy.length
-      let A : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ K.Adj x (Lxy[k.1]'k.2).1
-      let B : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ K.Adj y (Lxy[k.1]'k.2).1
+      let A : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ K.Adj x (Lxy[k.val]'k.isLt).val
+      let B : Finset (Fin m) := Finset.univ.filter fun k : Fin m ↦ K.Adj y (Lxy[k.val]'k.isLt).val
       have hdeg2 : ∀ (u v : W), K.Adj u v →
-          ∃ w₁ w₂ : ({u, v}ᶜ : Set W), w₁ ≠ w₂ ∧ K.Adj u w₁.1 ∧ K.Adj u w₂.1 := by
+          ∃ w₁ w₂ : ({u, v}ᶜ : Set W), w₁ ≠ w₂ ∧ K.Adj u w₁.val ∧ K.Adj u w₂.val := by
         intro u v huv
         have h2v : (K.induce ({v}ᶜ : Set W)).IsVertexConnected 2 :=
           open PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk in
@@ -1155,14 +1157,14 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
         let uv : ({v}ᶜ : Set W) := ⟨u, huv.ne⟩
         obtain ⟨w₁, _, hw₁⟩ := h2v.exists_adj_ne uv uv
         obtain ⟨w₂, hw₂_ne, hw₂⟩ := h2v.exists_adj_ne uv w₁
-        refine ⟨⟨w₁.1, fun h ↦ by
+        refine ⟨⟨w₁.val, fun h ↦ by
             rcases h with h1 | h2
             · exact hw₁.ne' (Subtype.ext h1)
-            · exact w₁.2 h2⟩,
-          ⟨w₂.1, fun h ↦ by
+            · exact w₁.property h2⟩,
+          ⟨w₂.val, fun h ↦ by
             rcases h with h1 | h2
             · exact hw₂.ne' (Subtype.ext h1)
-            · exact w₂.2 h2⟩,
+            · exact w₂.property h2⟩,
           fun h ↦ hw₂_ne (Subtype.ext (congrArg Subtype.val h).symm), hw₁, hw₂⟩
       have hA_card : 2 ≤ A.card := by
         obtain ⟨w₁, w₂, hne, hw₁, hw₂⟩ := hdeg2 x y hxy
@@ -1175,7 +1177,7 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
         have hf2 : f₂ ∈ A :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [f₂, heq₂] using hw₂⟩
         have hfne : f₁ ≠ f₂ := fun h ↦
-          hne (heq₁.symm.trans ((congrArg (fun j : Fin m ↦ Lxy[j.1]'j.2) h).trans heq₂))
+          hne (heq₁.symm.trans ((congrArg (fun j : Fin m ↦ Lxy[j.val]'j.isLt) h).trans heq₂))
         have hsub : ({f₁, f₂} : Finset (Fin m)) ⊆ A := by
           intro t ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
           rcases ht with rfl | rfl <;> assumption
@@ -1183,8 +1185,8 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
       have hB_card : 2 ≤ B.card := by
         obtain ⟨w₁, w₂, hne, hw₁, hw₂⟩ := hdeg2 y x hxy.symm
         have hswap : ({y, x}ᶜ : Set W) = ({x, y}ᶜ : Set W) := by ext t; simp [or_comm]
-        let w₁' : ({x, y}ᶜ : Set W) := ⟨w₁.1, hswap ▸ w₁.2⟩
-        let w₂' : ({x, y}ᶜ : Set W) := ⟨w₂.1, hswap ▸ w₂.2⟩
+        let w₁' : ({x, y}ᶜ : Set W) := ⟨w₁.val, hswap ▸ w₁.property⟩
+        let w₂' : ({x, y}ᶜ : Set W) := ⟨w₂.val, hswap ▸ w₂.property⟩
         obtain ⟨k₁, hk₁, heq₁⟩ := List.getElem_of_mem (hcov_xy w₁' (Or.inr hw₁))
         obtain ⟨k₂, hk₂, heq₂⟩ := List.getElem_of_mem (hcov_xy w₂' (Or.inr hw₂))
         let f₁ : Fin m := ⟨k₁, hk₁⟩
@@ -1193,8 +1195,9 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [f₁, heq₁, w₁'] using hw₁⟩
         have hf2 : f₂ ∈ B :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [f₂, heq₂, w₂'] using hw₂⟩
-        have hfne : f₁ ≠ f₂ := fun h ↦ hne (Subtype.ext (congrArg (fun z : ({x, y}ᶜ : Set W) ↦ z.1)
-          (heq₁.symm.trans ((congrArg (fun j : Fin m ↦ Lxy[j.1]'j.2) h).trans heq₂))))
+        have hfne : f₁ ≠ f₂ :=
+            fun h ↦ hne (Subtype.ext (congrArg (fun z : ({x, y}ᶜ : Set W) ↦ z.val)
+          (heq₁.symm.trans ((congrArg (fun j : Fin m ↦ Lxy[j.val]'j.isLt) h).trans heq₂))))
         have hsub : ({f₁, f₂} : Finset (Fin m)) ⊆ B := by
           intro t ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
           rcases ht with rfl | rfl <;> assumption
@@ -1212,9 +1215,9 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
         · exact Or.inl (congrArg Subtype.val heq)
         · exact Or.inr hadj
       have hx_not_LK : x ∉ LK := fun hx ↦ by
-        rw [List.mem_map] at hx; obtain ⟨w, _, hwx⟩ := hx; exact w.2 (by simp [hwx])
+        rw [List.mem_map] at hx; obtain ⟨w, _, hwx⟩ := hx; exact w.property (by simp [hwx])
       have hy_not_LK : y ∉ LK := fun hy ↦ by
-        rw [List.mem_map] at hy; obtain ⟨w, _, hwy⟩ := hy; exact w.2 (by simp [hwy])
+        rw [List.mem_map] at hy; obtain ⟨w, _, hwy⟩ := hy; exact w.property (by simp [hwy])
       -- Apply the cyclic-order trichotomy to `A, B`
       rcases cyclic_split_or_obstruction A B hA_card hB_card with
         ⟨i₁, i₂, i₃, h12, h23, hi1, hi2, hi3⟩ |
@@ -1224,9 +1227,9 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
         exfalso; apply hKplan.1
         exact isMinor_completeGraph_fin5_of_cycle_common_triple hLK_cl hLK_nd
           (by rw [hLK_len]; exact hlen_xy) hxy hx_not_LK hy_not_LK
-          (i₁ := ⟨i₁.1, by rw [hLK_len]; exact i₁.2⟩)
-          (i₂ := ⟨i₂.1, by rw [hLK_len]; exact i₂.2⟩)
-          (i₃ := ⟨i₃.1, by rw [hLK_len]; exact i₃.2⟩) h12 h23
+          (i₁ := ⟨i₁.val, by rw [hLK_len]; exact i₁.isLt⟩)
+          (i₂ := ⟨i₂.val, by rw [hLK_len]; exact i₂.isLt⟩)
+          (i₃ := ⟨i₃.val, by rw [hLK_len]; exact i₃.isLt⟩) h12 h23
           (by simpa [LK] using (Finset.mem_filter.mp (Finset.mem_inter.mp hi1).1).2)
           (by simpa [LK] using (Finset.mem_filter.mp (Finset.mem_inter.mp hi2).1).2)
           (by simpa [LK] using (Finset.mem_filter.mp (Finset.mem_inter.mp hi3).1).2)
@@ -1238,44 +1241,45 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
         rcases halt with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩
         · exact isMinor_completeBipartiteGraph_fin3_of_cycle_alternating hLK_cl hLK_nd
             (by rw [hLK_len]; exact hlen_xy) hxy hx_not_LK hy_not_LK
-            (i₁ := ⟨i₁.1, by rw [hLK_len]; exact i₁.2⟩)
-            (i₂ := ⟨i₂.1, by rw [hLK_len]; exact i₂.2⟩)
-            (i₃ := ⟨i₃.1, by rw [hLK_len]; exact i₃.2⟩)
-            (i₄ := ⟨i₄.1, by rw [hLK_len]; exact i₄.2⟩) h12 h23 h34
+            (i₁ := ⟨i₁.val, by rw [hLK_len]; exact i₁.isLt⟩)
+            (i₂ := ⟨i₂.val, by rw [hLK_len]; exact i₂.isLt⟩)
+            (i₃ := ⟨i₃.val, by rw [hLK_len]; exact i₃.isLt⟩)
+            (i₄ := ⟨i₄.val, by rw [hLK_len]; exact i₄.isLt⟩) h12 h23 h34
             (by simpa [LK] using (Finset.mem_filter.mp h1).2)
             (by simpa [LK] using (Finset.mem_filter.mp h2).2)
             (by simpa [LK] using (Finset.mem_filter.mp h3).2)
             (by simpa [LK] using (Finset.mem_filter.mp h4).2)
         · exact isMinor_completeBipartiteGraph_fin3_of_cycle_alternating hLK_cl hLK_nd
             (by rw [hLK_len]; exact hlen_xy) hxy.symm hy_not_LK hx_not_LK
-            (i₁ := ⟨i₁.1, by rw [hLK_len]; exact i₁.2⟩)
-            (i₂ := ⟨i₂.1, by rw [hLK_len]; exact i₂.2⟩)
-            (i₃ := ⟨i₃.1, by rw [hLK_len]; exact i₃.2⟩)
-            (i₄ := ⟨i₄.1, by rw [hLK_len]; exact i₄.2⟩) h12 h23 h34
+            (i₁ := ⟨i₁.val, by rw [hLK_len]; exact i₁.isLt⟩)
+            (i₂ := ⟨i₂.val, by rw [hLK_len]; exact i₂.isLt⟩)
+            (i₃ := ⟨i₃.val, by rw [hLK_len]; exact i₃.isLt⟩)
+            (i₄ := ⟨i₄.val, by rw [hLK_len]; exact i₄.isLt⟩) h12 h23 h34
             (by simpa [LK] using (Finset.mem_filter.mp h1).2)
             (by simpa [LK] using (Finset.mem_filter.mp h2).2)
             (by simpa [LK] using (Finset.mem_filter.mp h3).2)
             (by simpa [LK] using (Finset.mem_filter.mp h4).2)
       · -- Case 3: cyclic split `[p, q]` for `A` and `[q, p]` for `B`!
         -- Rotate `dxy` forward by `p.1` steps so `A` lies in `[0, q']` and `B` in `[q', m) ∪ {0}`
-        let d_rot := (Rxy.facePerm ^ p.1) dxy
+        let d_rot := (Rxy.facePerm ^ p.val) dxy
         let L_rot := Rxy.faceWalk d_rot
         have hfin_xy := Rxy.hasFiniteFace_of_finite dxy
         have hlen_rot : L_rot.length = m := by
           have hsc : Rxy.facePerm.SameCycle d_rot dxy :=
-            Equiv.Perm.SameCycle.symm ⟨(p.1 : ℕ), by rw [zpow_natCast]⟩
+            Equiv.Perm.SameCycle.symm ⟨(p.val : ℕ), by rw [zpow_natCast]⟩
           dsimp only [L_rot]
           rw [Rxy.length_faceWalk, Rxy.faceLen_of_sameCycle hsc]
           exact (Rxy.length_faceWalk dxy).symm
         have hget_rot : ∀ (k : ℕ) (hk : k < L_rot.length),
-            L_rot[k]'hk = Lxy[(p.1 + k) % m]'(Nat.mod_lt _ (by omega)) := by
+            L_rot[k]'hk = Lxy[(p.val + k) % m]'(Nat.mod_lt _ (by omega)) := by
           intro k hk
           rw [Rxy.getElem_faceWalk, Rxy.getElem_faceWalk]
           have hfl : Rxy.faceLen dxy = m := (Rxy.length_faceWalk dxy).symm
-          have hfl_mod : (p.1 + k) % Rxy.faceLen dxy = (p.1 + k) % m := by rw [hfl]
-          have hmod : (Rxy.facePerm ^ ((p.1 + k) % m)) dxy = (Rxy.facePerm ^ (p.1 + k)) dxy := by
-            rw [← hfl_mod]; exact Rxy.pow_facePerm_mod_faceLen hfin_xy (p.1 + k)
-          rw [hmod, add_comm p.1 k, pow_add, Equiv.Perm.mul_apply]
+          have hfl_mod : (p.val + k) % Rxy.faceLen dxy = (p.val + k) % m := by rw [hfl]
+          have hmod : (Rxy.facePerm ^ ((p.val + k) % m)) dxy =
+              (Rxy.facePerm ^ (p.val + k)) dxy := by
+            rw [← hfl_mod]; exact Rxy.pow_facePerm_mod_faceLen hfin_xy (p.val + k)
+          rw [hmod, add_comm p.val k, pow_add, Equiv.Perm.mul_apply]
         have hnd_rot : L_rot.Nodup := by
           rw [List.nodup_iff_injective_getElem]
           intro ⟨i, hi⟩ ⟨j, hj⟩ heq
@@ -1284,111 +1288,113 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
           rw [hget_rot, hget_rot] at heq
           have hmod := hnd_xy.getElem_inj_iff.mp heq
           rw [hlen_rot] at hi hj
-          by_cases h1 : p.1 + i < m <;> by_cases h2 : p.1 + j < m
+          by_cases h1 : p.val + i < m <;> by_cases h2 : p.val + j < m
           · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hmod; omega
-          · have hm2 : (p.1 + j) % m = p.1 + j - m := by
-              have := congrArg (· % m) (show p.1 + j = (p.1 + j - m) + m by omega)
+          · have hm2 : (p.val + j) % m = p.val + j - m := by
+              have := congrArg (· % m) (show p.val + j = (p.val + j - m) + m by omega)
               rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
             rw [Nat.mod_eq_of_lt h1, hm2] at hmod; omega
-          · have hm1 : (p.1 + i) % m = p.1 + i - m := by
-              have := congrArg (· % m) (show p.1 + i = (p.1 + i - m) + m by omega)
+          · have hm1 : (p.val + i) % m = p.val + i - m := by
+              have := congrArg (· % m) (show p.val + i = (p.val + i - m) + m by omega)
               rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
             rw [hm1, Nat.mod_eq_of_lt h2] at hmod; omega
-          · have hm1 : (p.1 + i) % m = p.1 + i - m := by
-              have := congrArg (· % m) (show p.1 + i = (p.1 + i - m) + m by omega)
+          · have hm1 : (p.val + i) % m = p.val + i - m := by
+              have := congrArg (· % m) (show p.val + i = (p.val + i - m) + m by omega)
               rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-            have hm2 : (p.1 + j) % m = p.1 + j - m := by
-              have := congrArg (· % m) (show p.1 + j = (p.1 + j - m) + m by omega)
+            have hm2 : (p.val + j) % m = p.val + j - m := by
+              have := congrArg (· % m) (show p.val + j = (p.val + j - m) + m by omega)
               rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
             rw [hm1, hm2] at hmod; omega
-        let q' : ℕ := (q.1 + m - p.1) % m
+        let q' : ℕ := (q.val + m - p.val) % m
         have hq'_pos : 0 < q' := by
           dsimp only [q']
-          have hne : p.1 ≠ q.1 := fun h ↦ hpq (Fin.ext h)
-          by_cases hlt : p.1 < q.1
-          · rw [show q.1 + m - p.1 = (q.1 - p.1) + m by omega, Nat.add_mod_right,
+          have hne : p.val ≠ q.val := fun h ↦ hpq (Fin.ext h)
+          by_cases hlt : p.val < q.val
+          · rw [show q.val + m - p.val = (q.val - p.val) + m by omega, Nat.add_mod_right,
               Nat.mod_eq_of_lt (by omega)]; omega
           · rw [Nat.mod_eq_of_lt (by omega)]; omega
         have hq'_lt : q' < m := Nat.mod_lt _ (by omega)
-        have hA_rot : ∀ k : Fin L_rot.length, K.Adj x (L_rot[k.1]'k.2).1 → k.1 ≤ q' := by
+        have hA_rot : ∀ k : Fin L_rot.length, K.Adj x (L_rot[k.val]'k.isLt).val → k.val ≤ q' := by
           intro k hk
           rw [hget_rot] at hk
-          let j : Fin m := ⟨(p.1 + k.1) % m, Nat.mod_lt _ (by omega)⟩
+          let j : Fin m := ⟨(p.val + k.val) % m, Nat.mod_lt _ (by omega)⟩
           have hjA : j ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk⟩
           have harc : InCyclicArc m p q j := hA_arc j hjA
           rw [inCyclicArc_iff] at harc
           dsimp only [j, q'] at harc ⊢
-          have hmod_back : ((p.1 + k.1) % m + m - p.1) % m = k.1 := by
-            have hk_lt : k.1 < m := hlen_rot ▸ k.2
-            by_cases hlt : p.1 + k.1 < m
-            · rw [Nat.mod_eq_of_lt hlt, show p.1 + k.1 + m - p.1 = k.1 + m by omega,
+          have hmod_back : ((p.val + k.val) % m + m - p.val) % m = k.val := by
+            have hk_lt : k.val < m := hlen_rot ▸ k.isLt
+            by_cases hlt : p.val + k.val < m
+            · rw [Nat.mod_eq_of_lt hlt, show p.val + k.val + m - p.val = k.val + m by omega,
                 Nat.add_mod_right, Nat.mod_eq_of_lt hk_lt]
-            · have hm1 : (p.1 + k.1) % m = p.1 + k.1 - m := by
-                have := congrArg (· % m) (show p.1 + k.1 = (p.1 + k.1 - m) + m by omega)
+            · have hm1 : (p.val + k.val) % m = p.val + k.val - m := by
+                have := congrArg (· % m) (show p.val + k.val = (p.val + k.val - m) + m by omega)
                 rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-              rw [hm1, show p.1 + k.1 - m + m - p.1 = k.1 by omega, Nat.mod_eq_of_lt hk_lt]
+              rw [hm1, show p.val + k.val - m + m - p.val = k.val by omega, Nat.mod_eq_of_lt hk_lt]
           rwa [hmod_back] at harc
-        have hB_rot : ∀ k : Fin L_rot.length, K.Adj y (L_rot[k.1]'k.2).1 →
-            q' ≤ k.1 ∨ k.1 = 0 := by
+        have hB_rot : ∀ k : Fin L_rot.length, K.Adj y (L_rot[k.val]'k.isLt).val →
+            q' ≤ k.val ∨ k.val = 0 := by
           intro k hk
           rw [hget_rot] at hk
-          let j : Fin m := ⟨(p.1 + k.1) % m, Nat.mod_lt _ (by omega)⟩
+          let j : Fin m := ⟨(p.val + k.val) % m, Nat.mod_lt _ (by omega)⟩
           have hjB : j ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk⟩
           have harc : InCyclicArc m q p j := hB_arc j hjB
           rw [inCyclicArc_iff] at harc
           dsimp only [j] at harc
-          have hk_lt : k.1 < m := hlen_rot ▸ k.2
-          have h1 : (p.1 + m - q.1) % m = m - q' := by
+          have hk_lt : k.val < m := hlen_rot ▸ k.isLt
+          have h1 : (p.val + m - q.val) % m = m - q' := by
             dsimp only [q']
-            by_cases hlt : p.1 < q.1
-            · rw [show q.1 + m - p.1 = (q.1 - p.1) + m by omega, Nat.add_mod_right,
+            by_cases hlt : p.val < q.val
+            · rw [show q.val + m - p.val = (q.val - p.val) + m by omega, Nat.add_mod_right,
                 Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-            · have hgt : q.1 < p.1 := by
-                have hne : p.1 ≠ q.1 := fun h ↦ hpq (Fin.ext h); omega
-              rw [show p.1 + m - q.1 = (p.1 - q.1) + m by omega, Nat.add_mod_right,
+            · have hgt : q.val < p.val := by
+                have hne : p.val ≠ q.val := fun h ↦ hpq (Fin.ext h); omega
+              rw [show p.val + m - q.val = (p.val - q.val) + m by omega, Nat.add_mod_right,
                 Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-          have h2 : ((p.1 + k.1) % m + m - q.1) % m = (k.1 + m - q') % m := by
-            have hq_mod : (p.1 + q') % m = q.1 := by
+          have h2 : ((p.val + k.val) % m + m - q.val) % m = (k.val + m - q') % m := by
+            have hq_mod : (p.val + q') % m = q.val := by
               dsimp only [q']
               rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-                show p.1 + (q.1 + m - p.1) = q.1 + m by omega,
-                Nat.add_mod_right, Nat.mod_eq_of_lt q.2]
-            have hstep : (((p.1 + k.1) % m + m - q.1) % m + q.1) % m = (p.1 + k.1) % m := by
+                show p.val + (q.val + m - p.val) = q.val + m by omega,
+                Nat.add_mod_right, Nat.mod_eq_of_lt q.isLt]
+            have hstep : (((p.val + k.val) % m + m - q.val) % m + q.val) % m =
+                (p.val + k.val) % m := by
               rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-                show (p.1 + k.1) % m + m - q.1 + q.1 = (p.1 + k.1) % m + m by omega,
+                show (p.val + k.val) % m + m - q.val + q.val = (p.val + k.val) % m + m by omega,
                 Nat.add_mod_right, Nat.mod_mod]
-            have hstep2 : (((k.1 + m - q') % m) + q.1) % m = (p.1 + k.1) % m := by
+            have hstep2 : (((k.val + m - q') % m) + q.val) % m = (p.val + k.val) % m := by
               rw [← hq_mod, Nat.add_mod, Nat.mod_mod, Nat.mod_mod, ← Nat.add_mod,
-                show k.1 + m - q' + (p.1 + q') = (p.1 + k.1) + m by omega, Nat.add_mod_right]
-            have ha := Nat.mod_lt ((p.1 + k.1) % m + m - q.1) (show 0 < m by omega)
-            have hb := Nat.mod_lt (k.1 + m - q') (show 0 < m by omega)
+                show k.val + m - q' + (p.val + q') =
+                    (p.val + k.val) + m by omega, Nat.add_mod_right]
+            have ha := Nat.mod_lt ((p.val + k.val) % m + m - q.val) (show 0 < m by omega)
+            have hb := Nat.mod_lt (k.val + m - q') (show 0 < m by omega)
             have hsum_eq := hstep.trans hstep2.symm
-            by_cases h1a : ((p.1 + k.1) % m + m - q.1) % m + q.1 < m <;>
-              by_cases h2b : (k.1 + m - q') % m + q.1 < m
+            by_cases h1a : ((p.val + k.val) % m + m - q.val) % m + q.val < m <;>
+              by_cases h2b : (k.val + m - q') % m + q.val < m
             · rw [Nat.mod_eq_of_lt h1a, Nat.mod_eq_of_lt h2b] at hsum_eq; omega
-            · have hm2 : ((k.1 + m - q') % m + q.1) % m = (k.1 + m - q') % m + q.1 - m := by
-                have := congrArg (· % m) (show (k.1 + m - q') % m + q.1 =
-                  ((k.1 + m - q') % m + q.1 - m) + m by omega)
+            · have hm2 : ((k.val + m - q') % m + q.val) % m = (k.val + m - q') % m + q.val - m := by
+                have := congrArg (· % m) (show (k.val + m - q') % m + q.val =
+                  ((k.val + m - q') % m + q.val - m) + m by omega)
                 rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
               rw [Nat.mod_eq_of_lt h1a, hm2] at hsum_eq; omega
-            · have hm1 : (((p.1 + k.1) % m + m - q.1) % m + q.1) % m =
-                  ((p.1 + k.1) % m + m - q.1) % m + q.1 - m := by
-                have := congrArg (· % m) (show ((p.1 + k.1) % m + m - q.1) % m + q.1 =
-                  (((p.1 + k.1) % m + m - q.1) % m + q.1 - m) + m by omega)
+            · have hm1 : (((p.val + k.val) % m + m - q.val) % m + q.val) % m =
+                  ((p.val + k.val) % m + m - q.val) % m + q.val - m := by
+                have := congrArg (· % m) (show ((p.val + k.val) % m + m - q.val) % m + q.val =
+                  (((p.val + k.val) % m + m - q.val) % m + q.val - m) + m by omega)
                 rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
               rw [hm1, Nat.mod_eq_of_lt h2b] at hsum_eq; omega
-            · have hm1 : (((p.1 + k.1) % m + m - q.1) % m + q.1) % m =
-                  ((p.1 + k.1) % m + m - q.1) % m + q.1 - m := by
-                have := congrArg (· % m) (show ((p.1 + k.1) % m + m - q.1) % m + q.1 =
-                  (((p.1 + k.1) % m + m - q.1) % m + q.1 - m) + m by omega)
+            · have hm1 : (((p.val + k.val) % m + m - q.val) % m + q.val) % m =
+                  ((p.val + k.val) % m + m - q.val) % m + q.val - m := by
+                have := congrArg (· % m) (show ((p.val + k.val) % m + m - q.val) % m + q.val =
+                  (((p.val + k.val) % m + m - q.val) % m + q.val - m) + m by omega)
                 rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-              have hm2 : ((k.1 + m - q') % m + q.1) % m = (k.1 + m - q') % m + q.1 - m := by
-                have := congrArg (· % m) (show (k.1 + m - q') % m + q.1 =
-                  ((k.1 + m - q') % m + q.1 - m) + m by omega)
+              have hm2 : ((k.val + m - q') % m + q.val) % m = (k.val + m - q') % m + q.val - m := by
+                have := congrArg (· % m) (show (k.val + m - q') % m + q.val =
+                  ((k.val + m - q') % m + q.val - m) + m by omega)
                 rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
               rw [hm1, hm2] at hsum_eq; omega
           rw [h1, h2] at harc
-          by_cases hge : q' ≤ k.1
+          by_cases hge : q' ≤ k.val
           · exact Or.inl hge
           · right
             rw [Nat.mod_eq_of_lt (by omega)] at harc; omega
@@ -1396,13 +1402,13 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
         let K₁ := K.induce ({y}ᶜ : Set W)
         let x₁ : ({y}ᶜ : Set W) := ⟨x, hxy.ne⟩
         let e1 : K.induce ({x, y}ᶜ : Set W) ≃g K₁.induce ({x₁}ᶜ : Set ({y}ᶜ : Set W)) :=
-          { toFun := fun w ↦ ⟨⟨w.1, fun hwy ↦ w.2 (by simp [hwy])⟩,
-              fun hwx ↦ w.2 (Or.inl (congrArg Subtype.val hwx))⟩
-            invFun := fun w ↦ ⟨w.1.1, fun hmem ↦ by
+          { toFun := fun w ↦ ⟨⟨w.val, fun hwy ↦ w.property (by simp [hwy])⟩,
+              fun hwx ↦ w.property (Or.inl (congrArg Subtype.val hwx))⟩
+            invFun := fun w ↦ ⟨w.val.val, fun hmem ↦ by
               simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
               rcases hmem with h1 | h2
-              · exact w.2 (Subtype.ext h1)
-              · exact w.1.2 h2⟩
+              · exact w.property (Subtype.ext h1)
+              · exact w.val.property h2⟩
             left_inv := fun _ ↦ Subtype.ext rfl
             right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
             map_rel_iff' := Iff.rfl }
@@ -1418,68 +1424,70 @@ theorem exists_isPlanarMap_of_threeConnected_isWagnerPlanar [Finite V] {G : Simp
           rw [hLrot₁_eq, List.length_map, hlen_rot]; exact hlen_xy
         have hdeg_x₁ : ∃ u₁ u₂ : ({y}ᶜ : Set W), u₁ ≠ u₂ ∧ K₁.Adj x₁ u₁ ∧ K₁.Adj x₁ u₂ := by
           obtain ⟨w₁, w₂, hne, hw₁, hw₂⟩ := hdeg2 x y hxy
-          exact ⟨⟨w₁.1, fun h ↦ w₁.2 (by simp [h])⟩, ⟨w₂.1, fun h ↦ w₂.2 (by simp [h])⟩,
-            fun h ↦ hne (Subtype.ext (congrArg (fun z : ({y}ᶜ : Set W) ↦ z.1) h)), hw₁, hw₂⟩
-        have hcov_x₁ : ∀ w : ({x₁}ᶜ : Set ({y}ᶜ : Set W)), K₁.Adj x₁ w.1 →
+          exact ⟨⟨w₁.val, fun h ↦ w₁.property (by simp [h])⟩, ⟨w₂.val, fun h ↦ w₂.property
+              (by simp [h])⟩,
+            fun h ↦ hne (Subtype.ext (congrArg (fun z : ({y}ᶜ : Set W) ↦ z.val) h)), hw₁, hw₂⟩
+        have hcov_x₁ : ∀ w : ({x₁}ᶜ : Set ({y}ᶜ : Set W)), K₁.Adj x₁ w.val →
             w ∈ Rxy₁.faceWalk d_rot₁ := by
           intro w hw
           have hm_xy : e1.symm w ∈ Lxy := hcov_xy (e1.symm w) (Or.inl hw)
           obtain ⟨j, hj, hj_eq⟩ := List.getElem_of_mem hm_xy
-          let k := (j + m - p.1) % m
+          let k := (j + m - p.val) % m
           have hk_lt : k < L_rot.length := by rw [hlen_rot]; exact Nat.mod_lt _ (by omega)
           have hget_k : L_rot[k]'hk_lt = e1.symm w := by
             rw [hget_rot k hk_lt]
-            have hpk : (p.1 + k) % m = j := by
+            have hpk : (p.val + k) % m = j := by
               dsimp only [k]
               rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-                show p.1 + (j + m - p.1) = j + m by omega,
+                show p.val + (j + m - p.val) = j + m by omega,
                 Nat.add_mod_right, Nat.mod_eq_of_lt hj]
             simpa [hpk] using hj_eq
           rw [hLrot₁_eq, List.mem_map]
           exact ⟨e1.symm w, hget_k ▸ List.getElem_mem hk_lt, e1.apply_symm_apply w⟩
         have hq_x₁ : ∀ k : Fin (Rxy₁.faceWalk d_rot₁).length,
-            K₁.Adj x₁ ((Rxy₁.faceWalk d_rot₁)[k.1]'k.2).1 → k.1 ≤ q' := by
+            K₁.Adj x₁ ((Rxy₁.faceWalk d_rot₁)[k.val]'k.isLt).val → k.val ≤ q' := by
           intro k hk
-          have hk_len : k.1 < L_rot.length := by
+          have hk_len : k.val < L_rot.length := by
             have hlen_eq : (Rxy₁.faceWalk d_rot₁).length = L_rot.length := by
               rw [hLrot₁_eq, List.length_map]
-            have hk2 := k.2; omega
-          have hget : ((Rxy₁.faceWalk d_rot₁)[k.1]'k.2).1.1 = (L_rot[k.1]'hk_len).1 := by
+            have hk2 := k.isLt; omega
+          have hget : ((Rxy₁.faceWalk d_rot₁)[k.val]'k.isLt).val.val =
+              (L_rot[k.val]'hk_len).val := by
             simp only [hLrot₁_eq, List.getElem_map]; rfl
-          exact hA_rot ⟨k.1, hk_len⟩ (hget ▸ hk)
+          exact hA_rot ⟨k.val, hk_len⟩ (hget ▸ hk)
         obtain ⟨R₁, d₁, hP₁, hnd₁, hlen₁, hx₁_mem, hcov₁⟩ :=
           exists_isPlanarMap_insertVertex_in_simpleFace x₁ hPxy₁ d_rot₁ hnd_rot₁ hlen_rot₁
             hdeg_x₁ hcov_x₁ q' hq_x₁
         -- SECOND INSERTION: insert `y` into `K` using the simple face `(K₁, R₁, d₁)`!
         have hdeg_y : ∃ u₁ u₂ : W, u₁ ≠ u₂ ∧ K.Adj y u₁ ∧ K.Adj y u₂ := by
           obtain ⟨w₁, w₂, hne, hw₁, hw₂⟩ := hdeg2 y x hxy.symm
-          exact ⟨w₁.1, w₂.1, fun h ↦ hne (Subtype.ext h), hw₁, hw₂⟩
-        have hcov_y : ∀ w : ({y}ᶜ : Set W), K.Adj y w.1 → w ∈ R₁.faceWalk d₁ := by
+          exact ⟨w₁.val, w₂.val, fun h ↦ hne (Subtype.ext h), hw₁, hw₂⟩
+        have hcov_y : ∀ w : ({y}ᶜ : Set W), K.Adj y w.val → w ∈ R₁.faceWalk d₁ := by
           intro w hw
           by_cases hwx : w = x₁
           · exact hwx ▸ hx₁_mem
           · have hm_xy : e1.symm ⟨w, hwx⟩ ∈ Lxy := hcov_xy (e1.symm ⟨w, hwx⟩) (Or.inr hw)
             obtain ⟨j, hj, hj_eq⟩ := List.getElem_of_mem hm_xy
-            let k := (j + m - p.1) % m
+            let k := (j + m - p.val) % m
             have hk_lt : k < L_rot.length := by rw [hlen_rot]; exact Nat.mod_lt _ (by omega)
             have hget_k : L_rot[k]'hk_lt = e1.symm ⟨w, hwx⟩ := by
               rw [hget_rot k hk_lt]
-              have hpk : (p.1 + k) % m = j := by
+              have hpk : (p.val + k) % m = j := by
                 dsimp only [k]
                 rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-                  show p.1 + (j + m - p.1) = j + m by omega,
+                  show p.val + (j + m - p.val) = j + m by omega,
                   Nat.add_mod_right, Nat.mod_eq_of_lt hj]
               simpa [hpk] using hj_eq
             have hord : q' ≤ k ∨ k = 0 := hB_rot ⟨k, hk_lt⟩ (by dsimp only; rw [hget_k]; exact hw)
             have hk_lt1 : k < (Rxy₁.faceWalk d_rot₁).length := by
               rw [hLrot₁_eq, List.length_map]; exact hk_lt
             have hmem := hcov₁ ⟨k, hk_lt1⟩ hord
-            have hval : ((Rxy₁.faceWalk d_rot₁)[k]'hk_lt1).1 = w := by
+            have hval : ((Rxy₁.faceWalk d_rot₁)[k]'hk_lt1).val = w := by
               simp only [hLrot₁_eq, List.getElem_map, hget_k, e1.apply_symm_apply]
             exact hval ▸ hmem
         obtain ⟨RK, _, hPK, _, _, _, _⟩ :=
           exists_isPlanarMap_insertVertex_in_simpleFace y hP₁ d₁ hnd₁ hlen₁
-            hdeg_y hcov_y (R₁.faceWalk d₁).length (fun k _ ↦ k.2.le)
+            hdeg_y hcov_y (R₁.faceWalk d₁).length (fun k _ ↦ k.isLt.le)
         exact ⟨RK, hPK⟩
 
 end FinitePlanarExistence

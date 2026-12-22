@@ -56,6 +56,12 @@ Weyl–Heisenberg covariant quantum instruments via positive operator-valued mea
   `Matrix.weylCovariantInstrumentOfMeasure_sum_eq_weylCovariantChannel`,
   `Matrix.eq_of_weylCovariantInstrumentOfMeasure_eq`,
   `Matrix.isWeylCovariantInstrument_iff_exists_measure`.
+
+## References
+
+* C. Carmeli, T. Heinosaari, A. Toigo, *Postponing the choice: advantage of deferred
+  measurements in quantum information processing*, arXiv:2502.19871 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

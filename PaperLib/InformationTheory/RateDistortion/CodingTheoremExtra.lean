@@ -43,6 +43,12 @@ binary-source non-vacuity witness, all under standard Lean axioms.
   interior of the effective domain.
 - `InformationTheory.RateDistortion.exists_blockSourceCode_uniformBoolMeasure_hamming`: binary
   Hamming witness.
+
+## References
+
+* Eric Wendel, John Baillieul, Joseph Hollmann, *On the complexity of linear systems: an
+  approach via rate distortion theory and emulating systems*, arXiv:2306.02435 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,7 +176,7 @@ private lemma pow_one_sub_le_one_sub_add_exp {M : ℕ} {K u q : ℝ}
   have h2 : (1 - u) ^ M ≤ Real.exp (-(M : ℝ) * u) :=
     (pow_le_pow_left₀ (by linarith)
       (by linarith [Real.add_one_le_exp (-u)] : 1 - u ≤ Real.exp (-u)) M).trans_eq
-      (by rw [← Real.exp_nat_mul]; ring_nf)
+      (by rw [← Real.exp_natCast_mul]; ring_nf)
   have h3 : -(M : ℝ) * u ≤ -((M : ℝ) / K) * q := by
     have := mul_le_mul_of_nonneg_left
       ((div_le_iff₀ hK).mpr (by linarith) : q / K ≤ u) (Nat.cast_nonneg M)
@@ -192,7 +198,7 @@ private lemma map_infinitePi_projFin {γ : Type*} [MeasurableSpace γ]
         Set.pi (Finset.range L : Set ℕ) t by
       ext ω; simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Finset.mem_range, t]
       exact ⟨fun h n hn ↦ by simpa [hn] using h ⟨n, hn⟩ (Set.mem_univ _),
-        fun h i _ ↦ by simpa [i.isLt] using h i.1 i.isLt⟩,
+        fun h i _ ↦ by simpa [i.isLt] using h i.val i.isLt⟩,
     Measure.infinitePi_pi _ fun n hn ↦ by
       have hlt := Finset.mem_range.mp hn; simp [t, hlt, hs ⟨n, hlt⟩],
     ← Fin.prod_univ_eq_prod_range (fun n ↦ π (t n)) L]
@@ -271,14 +277,14 @@ private lemma measurable_firstMatchEncoder {M L : ℕ} (ρ : α → β → ℝ)
       · simpa using h]
     exact MeasurableSet.iInter fun m ↦ (hG (c m)).compl
   · rw [show firstMatchEncoder ρ c D' ⁻¹' {m.castSucc} =
-        G (c m) ∩ ⋂ j : {j : Fin M // j < m}, (G (c j.1))ᶜ by
+        G (c m) ∩ ⋂ j : {j : Fin M // j < m}, (G (c j.val))ᶜ by
       ext x; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff,
         Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_compl_iff, Subtype.forall, firstMatchEncoder, G]
       split_ifs with h
       · rw [Fin.castSucc_inj, Fin.find_eq_iff]
       · exact ⟨fun hc ↦ ((Fin.castSucc_ne_last m).symm hc).elim,
           fun ⟨hg, _⟩ ↦ (h ⟨m, hg⟩).elim⟩]
-    exact (hG (c m)).inter (MeasurableSet.iInter fun j ↦ (hG (c j.1)).compl)
+    exact (hG (c m)).inter (MeasurableSet.iInter fun j ↦ (hG (c j.val)).compl)
 
 private lemma fst_blockProd {L : ℕ} (π : Measure (α × β)) [IsProbabilityMeasure π]
     (μ : Measure α) [IsProbabilityMeasure μ] (hfst : π.fst = μ) :
@@ -591,7 +597,7 @@ private lemma tendsto_typicalCompl_zero (μ : Measure α) [IsProbabilityMeasure 
             have hprod_eq : (∏ i : Fin L, π.rnDeriv (μ.prod π.snd) (ω i)) =
                 ENNReal.ofReal (Real.exp (∑ i : Fin L, llr π P0 (ω i))) := by
               simp_rw [show ∀ i : Fin L, π.rnDeriv (μ.prod π.snd) (ω i) =
-                ENNReal.ofReal (Real.exp (llr π P0 (ω i))) from fun i ↦ hω_r i.1]
+                ENNReal.ofReal (Real.exp (llr π P0 (ω i))) from fun i ↦ hω_r i.val]
               rw [← ENNReal.ofReal_prod_of_nonneg (fun _ _ ↦ Real.exp_nonneg _), Real.exp_sum]
             simpa [MeasurableEquiv.arrowProdEquivProdArrow, hprod_eq] using
               ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr hsum_llr)) _).symm))
@@ -808,9 +814,10 @@ theorem isGLB_isAchievableRateNats {D : ℝ}
 domain. -/
 theorem sInf_isAchievableRateNats {D : ℝ}
     (hint : ∃ D₀ : ℝ, 0 ≤ D₀ ∧ D₀ < D ∧ rateDistortion μ ρ D₀ ≠ ∞) :
-    sInf {R : ℝ | IsAchievableRateNats μ ρ D R} = (rateDistortion μ ρ D).toReal :=
-  (isGLB_isAchievableRateNats μ ρ hρ_meas hρ_nonneg href hint).csInf_eq
-    ⟨_, (isAchievableRateNats_iff_rateDistortion_le μ ρ hρ_meas hρ_nonneg href hint).mpr le_rfl⟩
+    sInf {R : ℝ | IsAchievableRateNats μ ρ D R} = (rateDistortion μ ρ D).toReal := by
+  rw [show {R : ℝ | IsAchievableRateNats μ ρ D R} = Set.Ici (rateDistortion μ ρ D).toReal from
+    Set.ext fun _ ↦ isAchievableRateNats_iff_rateDistortion_le μ ρ hρ_meas hρ_nonneg href hint]
+  exact csInf_Ici
 
 /-- **Operational Rate–Distortion Coding Theorem (bits)**: on the interior of the effective domain,
 a bit rate `R` is achievable at `D` if and only if `(rateDistortionBits μ ρ D).toReal ≤ R`. -/
@@ -837,9 +844,10 @@ theorem isGLB_isAchievableRateBits {D : ℝ}
 effective domain. -/
 theorem sInf_isAchievableRateBits {D : ℝ}
     (hint : ∃ D₀ : ℝ, 0 ≤ D₀ ∧ D₀ < D ∧ rateDistortionBits μ ρ D₀ ≠ ∞) :
-    sInf {R : ℝ | IsAchievableRateBits μ ρ D R} = (rateDistortionBits μ ρ D).toReal :=
-  (isGLB_isAchievableRateBits μ ρ hρ_meas hρ_nonneg href hint).csInf_eq
-    ⟨_, (isAchievableRateBits_iff_rateDistortionBits_le μ ρ hρ_meas hρ_nonneg href hint).mpr le_rfl⟩
+    sInf {R : ℝ | IsAchievableRateBits μ ρ D R} = (rateDistortionBits μ ρ D).toReal := by
+  rw [show {R : ℝ | IsAchievableRateBits μ ρ D R} = Set.Ici (rateDistortionBits μ ρ D).toReal from
+    Set.ext fun _ ↦ isAchievableRateBits_iff_rateDistortionBits_le μ ρ hρ_meas hρ_nonneg href hint]
+  exact csInf_Ici
 
 end OperationalCharacterization
 

@@ -33,6 +33,11 @@ and trace-pairing laws.
   `DoubleOperatorIntegral.doubleOpIntegralHS_adjoint_op`,
   `DoubleOperatorIntegral.operatorTrace_doubleOpIntegralHS_comp`: the `S₂` double operator
   integral, adjoint law, and trace pairing symmetry.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -446,8 +451,7 @@ theorem tendsto_integral_apply_of_dominated_convergence (E : TauCeti.ProjValMeas
     (ξ : K) : Tendsto (fun n ↦ E.integral (Φ n) ξ) atTop (𝓝 (E.integral Ψ ξ)) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hsq : Tendsto (fun n ↦ ‖E.integral (Φ n) ξ - E.integral Ψ ξ‖ ^ 2) atTop (𝓝 0) := by
-    simp_rw [← sub_apply, ← map_sub, E.norm_sq_integral_apply,
-      TauCeti.BoundedBorelFunction.sub_apply]
+    simp_rw [← sub_apply, ← map_sub, E.norm_sq_integral_apply, sub_apply]
     simpa [integral_zero] using tendsto_integral_of_dominated_convergence
       (f := fun _ ↦ (0 : ℝ)) (μ := E.diag ξ) (fun _ ↦ (max M 0 + ‖Ψ‖) ^ 2)
       (fun n ↦ (((Φ n).measurable.sub Ψ.measurable).norm.pow_const 2).aestronglyMeasurable)

@@ -45,6 +45,8 @@ minimum lies below a prescribed threshold $B \in \mathbb{N}_+$.
   Springer, 1989, DOI `10.1007/bfb0085267`.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, 2nd ed., Graduate Texts in
   Mathematics 233, Springer, 2016, DOI `10.1007/978-3-319-31557-7`.
+* Natalia Maślany, *Isometries of combinatorial Tsirelson spaces*, arXiv:2209.00113 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,7 +297,7 @@ private lemma exists_schreier_weighted_approx_aux {sys : Ordinal.{0} → ℕ+ �
                     ⟨hr, ⟨x, Finset.mem_inter.mpr ⟨hxGs, hxTr⟩⟩⟩
                   rw [hRs_empty] at hr_Rs; exact Finset.notMem_empty r hr_Rs, mul_zero]
             rw [h0]; positivity
-          · have hRs_ne : Rs.Nonempty := Finset.nonempty_iff_ne_empty.mpr hRs_empty
+          · have hRs_ne : Rs.Nonempty := Finset.ne_empty_iff_nonempty.mp hRs_empty
             let r₀ : ℕ := Rs.min' hRs_ne
             have hr₀_mem : r₀ ∈ Rs := Finset.min'_mem Rs hRs_ne
             rcases Finset.mem_filter.mp hr₀_mem with ⟨_, x₀, hx₀⟩

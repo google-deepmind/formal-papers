@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.HypergraphRegularity.LoebProductSpace
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.OuterMeasure.OfAddContent
 public import Mathlib.Order.Filter.Ultrafilter.Defs
@@ -19,7 +20,7 @@ countable saturation, exact internal a.e. equality, measure-preserving coordinat
 and diagonal nullity for non-injective tuples.
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset MeasureTheory Set
 open scoped ENNReal Topology
@@ -33,8 +34,8 @@ open TauCeti.UniformHypergraph
 section UltraLim
 
 /-- Standard part (ultrafilter limit in `[0, 1]`) of a real sequence along `U : Ultrafilter ℕ`. -/
-noncomputable def ultraLim (U : Ultrafilter ℕ) (a : ℕ → ℝ) : ℝ :=
-  limUnder (U : Filter ℕ) a
+@[expose] noncomputable def ultraLim (U : Ultrafilter ℕ) (a : ℕ → ℝ) : ℝ :=
+  LoebProduct.ultralimIcc U a
 
 @[simp] lemma ultraLim_const (U : Ultrafilter ℕ) (c : ℝ) :
     ultraLim U (fun _ ↦ c) = c :=
@@ -49,6 +50,7 @@ lemma tendsto_ultraLim {U : Ultrafilter ℕ} {a : ℕ → ℝ} {M : ℝ}
   obtain ⟨x, _, hx⟩ :=
     isCompact_Icc.ultrafilter_le_nhds (U.map a) (Filter.le_principal_iff.mpr hmem)
   have htx : Tendsto a (U : Filter ℕ) (𝓝 x) := hx
+  unfold ultraLim LoebProduct.ultralimIcc
   rwa [← htx.limUnder_eq] at htx
 
 lemma ultraLim_nonneg {U : Ultrafilter ℕ} {a : ℕ → ℝ} {M : ℝ}
@@ -63,7 +65,7 @@ lemma ultraLim_le {U : Ultrafilter ℕ} {a : ℕ → ℝ} {M : ℝ}
 
 lemma ultraLim_congr {U : Ultrafilter ℕ} {a b : ℕ → ℝ}
     (h : a =ᶠ[(U : Filter ℕ)] b) : ultraLim U a = ultraLim U b := by
-  unfold ultraLim
+  unfold ultraLim LoebProduct.ultralimIcc
   rw [limUnder, limUnder, Filter.map_congr h]
 
 lemma ultraLim_add {U : Ultrafilter ℕ} {a b : ℕ → ℝ} {M : ℝ}
@@ -91,7 +93,7 @@ end UltraLim
 section UltraTuple
 
 /-- Setoid of sequences `(n : ℕ) → Fin (N n)` identified along `U : Ultrafilter ℕ`. -/
-def ultraSetoid (N : ℕ → ℕ) (U : Ultrafilter ℕ) : Setoid (∀ n : ℕ, Fin (N n)) where
+@[expose] def ultraSetoid (N : ℕ → ℕ) (U : Ultrafilter ℕ) : Setoid (∀ n : ℕ, Fin (N n)) where
   r f g := ∀ᶠ n in (U : Filter ℕ), f n = g n
   iseqv :=
     ⟨fun _ ↦ Eventually.of_forall fun _ ↦ rfl,
@@ -99,11 +101,12 @@ def ultraSetoid (N : ℕ → ℕ) (U : Ultrafilter ℕ) : Setoid (∀ n : ℕ, F
      fun h₁ h₂ ↦ (h₁.and h₂).mono fun _ ⟨h1, h2⟩ ↦ h1.trans h2⟩
 
 /-- Ultraproduct vertex type `∏_U Fin (N n)`. -/
-def UltraVertex (N : ℕ → ℕ) (U : Ultrafilter ℕ) : Type :=
+@[expose] def UltraVertex (N : ℕ → ℕ) (U : Ultrafilter ℕ) : Type :=
   Quotient (ultraSetoid N U)
 
 /-- Quotient projection into `UltraVertex N U`. -/
-def mkUltraVertex {N : ℕ → ℕ} {U : Ultrafilter ℕ} (f : ∀ n : ℕ, Fin (N n)) : UltraVertex N U :=
+@[expose] def mkUltraVertex {N : ℕ → ℕ} {U : Ultrafilter ℕ} (f : ∀ n : ℕ, Fin (N n)) :
+    UltraVertex N U :=
   Quotient.mk (ultraSetoid N U) f
 
 @[simp] lemma mkUltraVertex_eq_iff {N : ℕ → ℕ} {U : Ultrafilter ℕ}
@@ -113,7 +116,7 @@ def mkUltraVertex {N : ℕ → ℕ} {U : Ultrafilter ℕ} (f : ∀ n : ℕ, Fin 
   Quotient.eq (r := ultraSetoid N U)
 
 /-- Choice of representative sequence for an ultraproduct vertex. -/
-noncomputable def repVertex {N : ℕ → ℕ} {U : Ultrafilter ℕ} (v : UltraVertex N U) :
+@[expose] noncomputable def repVertex {N : ℕ → ℕ} {U : Ultrafilter ℕ} (v : UltraVertex N U) :
     ∀ n : ℕ, Fin (N n) :=
   Quotient.out v
 
@@ -122,11 +125,11 @@ noncomputable def repVertex {N : ℕ → ℕ} {U : Ultrafilter ℕ} (v : UltraVe
   Quotient.out_eq v
 
 /-- `k`-tuples of ultraproduct vertices, carrying the Loeb `σ`-algebra. -/
-def UltraTuple (N : ℕ → ℕ) (U : Ultrafilter ℕ) (k : ℕ) : Type :=
+@[expose] def UltraTuple (N : ℕ → ℕ) (U : Ultrafilter ℕ) (k : ℕ) : Type :=
   Fin k → UltraVertex N U
 
 /-- The coordinate map `Fin k → UltraVertex N U` of an `UltraTuple N U k`. -/
-def UltraTuple.coords {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
+@[expose] def UltraTuple.coords {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
     (x : UltraTuple N U k) : Fin k → UltraVertex N U := x
 
 @[ext] lemma UltraTuple.ext {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
@@ -134,12 +137,12 @@ def UltraTuple.coords {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
   funext h
 
 /-- Construct an `UltraTuple N U k` from a sequence of `k`-tuples in `Fin (N n)`. -/
-def mkUltraTuple {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
+@[expose] def mkUltraTuple {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
     (f : ∀ n : ℕ, Fin k → Fin (N n)) : UltraTuple N U k :=
   fun i ↦ mkUltraVertex (U := U) (fun n ↦ f n i)
 
 /-- Representative sequence of `k`-tuples for `x : UltraTuple N U k`. -/
-noncomputable def repTuple {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
+@[expose] noncomputable def repTuple {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
     (x : UltraTuple N U k) (n : ℕ) : Fin k → Fin (N n) :=
   fun i ↦ repVertex (x.coords i) n
 
@@ -178,7 +181,7 @@ lemma mkUltraTuple_eq_iff {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
     exact mkUltraVertex_eq_iff.mpr (h.mono fun n hn ↦ congrFun hn i)
 
 /-- Coordinate pullback of `UltraTuple N U k` along any index map `φ : Fin j → Fin k`. -/
-def UltraTuple.reindex {N : ℕ → ℕ} {U : Ultrafilter ℕ} {j k : ℕ}
+@[expose] def UltraTuple.reindex {N : ℕ → ℕ} {U : Ultrafilter ℕ} {j k : ℕ}
     (φ : Fin j → Fin k) (x : UltraTuple N U k) : UltraTuple N U j :=
   fun i ↦ x.coords (φ i)
 
@@ -204,7 +207,7 @@ variable {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
 
 /-- The internal subset of `UltraTuple N U k` defined by a sequence of finite subsets
 `A n : Finset (Fin k → Fin (N n))`. -/
-def internalSet (U : Ultrafilter ℕ) (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
+@[expose] def internalSet (U : Ultrafilter ℕ) (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
     Set (UltraTuple N U k) :=
   {x | ∀ᶠ n in (U : Filter ℕ), repTuple x n ∈ A n}
 
@@ -221,11 +224,69 @@ lemma mkUltraTuple_mem_internalSet_iff {A : ∀ n : ℕ, Finset (Fin k → Fin (
   · intro hx; exact (hx.and hrep).mono fun n ⟨h1, h2⟩ ↦ h2.symm ▸ h1
 
 /-- A set `S : Set (UltraTuple N U k)` is internal if it is `internalSet U A` for some `A`. -/
-def IsInternal (N : ℕ → ℕ) (U : Ultrafilter ℕ) (k : ℕ) (S : Set (UltraTuple N U k)) : Prop :=
+@[expose] def IsInternal (N : ℕ → ℕ) (U : Ultrafilter ℕ) (k : ℕ)
+    (S : Set (UltraTuple N U k)) : Prop :=
   ∃ A : ∀ n : ℕ, Finset (Fin k → Fin (N n)), S = internalSet U A
 
 @[simp] lemma isInternal_internalSet (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
     IsInternal N U k (internalSet U A) := ⟨A, rfl⟩
+
+private abbrev StageType (N : ℕ → ℕ) (k : ℕ) : ℕ → Fin k → Type :=
+  fun n _ ↦ Fin (N n)
+
+private noncomputable def toFull {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
+    (x : UltraTuple N U k) : LoebProduct.FullSpace (StageType N k) U :=
+  ⟨fun n i ↦ repTuple x n i.val⟩
+
+private def ofFull {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
+    (z : LoebProduct.FullSpace (StageType N k) U) : UltraTuple N U k :=
+  mkUltraTuple (U := U) fun n i ↦ z.atStage n ⟨i, Finset.mem_univ i⟩
+
+private def toCoordSet {N : ℕ → ℕ} {k : ℕ}
+    (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) (n : ℕ) :
+    Set (LoebProduct.Coord (StageType N k) Finset.univ n) :=
+  {u | (fun i ↦ u ⟨i, Finset.mem_univ i⟩) ∈ A n}
+
+private lemma ofFull_toFull {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
+    (x : UltraTuple N U k) : ofFull (toFull x) = x :=
+  mkUltraTuple_repTuple x
+
+private lemma ofFull_surjective {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ} :
+    Function.Surjective (ofFull (N := N) (U := U) (k := k)) :=
+  fun x ↦ ⟨toFull x, ofFull_toFull x⟩
+
+private lemma ofFull_preimage_internalSet {N : ℕ → ℕ} {U : Ultrafilter ℕ} {k : ℕ}
+    (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
+    ofFull ⁻¹' internalSet U A =
+      LoebProduct.intSet (StageType N k) U Finset.univ (toCoordSet A) := by
+  ext z
+  exact mkUltraTuple_mem_internalSet_iff
+
+private lemma toCoordSet_subset_iff {N : ℕ → ℕ} {k : ℕ}
+    (A B : ∀ n : ℕ, Finset (Fin k → Fin (N n))) (n : ℕ) :
+    toCoordSet A n ⊆ toCoordSet B n ↔ A n ⊆ B n := by
+  constructor
+  · intro h t ht
+    exact h (show (fun i : (Finset.univ : Finset (Fin k)) ↦ t i.val) ∈ toCoordSet A n from ht)
+  · intro h u hu
+    exact h hu
+
+private lemma finProb_toCoordSet {N : ℕ → ℕ} {k : ℕ}
+    (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) (n : ℕ) :
+    LoebProduct.finProb (StageType N k) Finset.univ n (toCoordSet A n) =
+      (#(A n) : ℝ) / (N n : ℝ) ^ k := by
+  let e : LoebProduct.Coord (StageType N k) Finset.univ n ≃ (Fin k → Fin (N n)) :=
+    { toFun := fun u i ↦ u ⟨i, Finset.mem_univ i⟩
+      invFun := fun f i ↦ f i.val
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  have hpre : toCoordSet A n = e ⁻¹' (A n : Set (Fin k → Fin (N n))) := rfl
+  have hncard : (toCoordSet A n).ncard = #(A n) := by
+    rw [hpre, ← e.image_symm_eq_preimage, Set.ncard_image_of_injective _ e.symm.injective,
+      Set.ncard_coe_finset]
+  have hcard : Fintype.card (LoebProduct.Coord (StageType N k) Finset.univ n) = (N n) ^ k := by
+    rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+  rw [LoebProduct.finProb_eq_div, hncard, hcard, Nat.cast_pow]
 
 lemma internalSet_empty : internalSet (N := N) (k := k) U (fun _ ↦ ∅) = ∅ := by
   ext x
@@ -259,25 +320,16 @@ lemma internalSet_sdiff (A B : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
 lemma internalSet_subset_iff (hN : ∀ n, 0 < N n)
     {A B : ∀ n : ℕ, Finset (Fin k → Fin (N n))} :
     internalSet U A ⊆ internalSet U B ↔ ∀ᶠ n in (U : Filter ℕ), A n ⊆ B n := by
-  constructor
-  · intro hsub
-    by_contra hnot
-    rw [← Ultrafilter.eventually_not] at hnot
-    have hex : ∀ n, ∃ t : Fin k → Fin (N n), (¬ A n ⊆ B n → t ∈ A n ∧ t ∉ B n) := fun n ↦ by
-      by_cases h : A n ⊆ B n
-      · exact ⟨fun _ ↦ ⟨0, hN n⟩, fun hn ↦ (hn h).elim⟩
-      · obtain ⟨t, htA, htB⟩ := Finset.not_subset.mp h
-        exact ⟨t, fun _ ↦ ⟨htA, htB⟩⟩
-    choose f hf using hex
-    have hfA : mkUltraTuple (U := U) f ∈ internalSet U A :=
-      mkUltraTuple_mem_internalSet_iff.mpr (hnot.mono fun n hn ↦ (hf n hn).1)
-    have hfB : mkUltraTuple (U := U) f ∈ internalSet U B := hsub hfA
-    have hfB' := mkUltraTuple_mem_internalSet_iff.mp hfB
-    have hcontra : ∀ᶠ n in (U : Filter ℕ), False :=
-      (hnot.and hfB').mono fun n ⟨hn, hB⟩ ↦ (hf n hn).2 hB
-    exact U.neBot.ne (Filter.empty_mem_iff_bot.mp hcontra)
-  · intro hsub x hx
-    exact (hx.and hsub).mono fun n ⟨hxA, hAB⟩ ↦ hAB hxA
+  have : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  have hsub : internalSet U A ⊆ internalSet U B ↔
+      ofFull (U := U) ⁻¹' internalSet U A ⊆ ofFull ⁻¹' internalSet U B :=
+    ⟨fun h _ hx ↦ h hx, fun h x hx ↦ by
+      have hx' : toFull x ∈ ofFull ⁻¹' internalSet U A := by
+        simpa [Set.mem_preimage, ofFull_toFull] using hx
+      simpa [Set.mem_preimage, ofFull_toFull] using h hx'⟩
+  rw [hsub, ofFull_preimage_internalSet, ofFull_preimage_internalSet,
+    LoebProduct.intSet_subset_iff]
+  exact Filter.eventually_congr (Eventually.of_forall fun n ↦ toCoordSet_subset_iff A B n)
 
 lemma internalSet_eq_iff (hN : ∀ n, 0 < N n)
     {A B : ∀ n : ℕ, Finset (Fin k → Fin (N n))} :
@@ -309,44 +361,31 @@ theorem exists_iInter_internalSet_eq_empty (hN : ∀ n, 0 < N n) (hU : (U : Filt
     {A : ℕ → ∀ n : ℕ, Finset (Fin k → Fin (N n))}
     (hempty : (⋂ m : ℕ, internalSet U (A m)) = ∅) :
     ∃ M : ℕ, (⋂ m < M, internalSet U (A m)) = ∅ := by
+  have : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
   by_contra hne
   push Not at hne
-  let Q : ℕ → ∀ n : ℕ, Finset (Fin k → Fin (N n)) :=
-    fun m n ↦ Finset.univ.filter fun t ↦ ∀ i < m, t ∈ A i n
-  have hQ_nonempty : ∀ m : ℕ, ∀ᶠ n in (U : Filter ℕ), (Q m n).Nonempty := by
-    intro m
-    obtain ⟨x, hx⟩ := hne m
-    have hxi : ∀ i : Fin m, ∀ᶠ n in (U : Filter ℕ), repTuple x n ∈ A i.1 n := fun i ↦ by
-      have hmem : x ∈ internalSet U (A i.1) := (Set.mem_iInter₂.mp hx) i.1 i.2
-      exact hmem
-    exact (Filter.eventually_all.mpr hxi).mono fun n hn ↦
-      ⟨repTuple x n, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i hi ↦ hn ⟨i, hi⟩⟩⟩
-  let maxM (n : ℕ) : ℕ :=
-    ((Finset.range (n + 1)).filter fun m ↦ (Q m n).Nonempty).sup id
-  have hmaxM_mem : ∀ n, (Q (maxM n) n).Nonempty := by
-    intro n
-    have h0 : 0 ∈ (Finset.range (n + 1)).filter fun m ↦ (Q m n).Nonempty := by
-      refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.zero_lt_succ n), ?_⟩
-      exact ⟨fun _ ↦ ⟨0, hN n⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i hi ↦ by omega⟩⟩
-    obtain ⟨m₀, hm₀, hsup⟩ := Finset.exists_mem_eq_sup _ ⟨0, h0⟩ id
-    rw [show maxM n = m₀ from hsup]
-    exact (Finset.mem_filter.mp hm₀).2
-  choose f hf using hmaxM_mem
-  have hx_mem : mkUltraTuple (U := U) f ∈ ⋂ m : ℕ, internalSet U (A m) := by
-    rw [Set.mem_iInter]
-    intro m
-    rw [mkUltraTuple_mem_internalSet_iff]
-    have hge : ∀ᶠ n in (U : Filter ℕ), m + 1 ≤ n := hU (Filter.Ici_mem_atTop (m + 1))
-    exact (hge.and (hQ_nonempty (m + 1))).mono fun n ⟨hnge, hQn⟩ ↦ by
-      have hm1_le : m + 1 ≤ maxM n :=
-        Finset.le_sup (f := id)
-          (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hQn⟩)
-      exact (Finset.mem_filter.mp (hf n)).2 m (by omega)
-  rw [hempty] at hx_mem
-  exact hx_mem
+  let E : ℕ → Set (LoebProduct.FullSpace (StageType N k) U) :=
+    fun m ↦ LoebProduct.intSet (StageType N k) U Finset.univ (toCoordSet (A m))
+  have hE : ∀ m, E m = ofFull ⁻¹' internalSet U (A m) := fun m ↦
+    (ofFull_preimage_internalSet (A m)).symm
+  have hInt : ∀ m, LoebProduct.IsInternal (StageType N k) U Finset.univ (E m) := fun m ↦
+    LoebProduct.isInternal_intSet _ _ _ _
+  have hFin : ∀ M : ℕ, (⋂ m ≤ M, E m).Nonempty := by
+    intro M
+    obtain ⟨x, hx⟩ := hne (M + 1)
+    refine ⟨toFull x, Set.mem_iInter₂.mpr fun m hm ↦ ?_⟩
+    rw [hE m, Set.mem_preimage, ofFull_toFull]
+    exact Set.mem_iInter₂.mp hx m (Nat.lt_succ_of_le hm)
+  obtain ⟨z, hz⟩ := LoebProduct.loeb_saturation (StageType N k) U hU Finset.univ E hInt hFin
+  have hz' : ofFull z ∈ ⋂ m : ℕ, internalSet U (A m) := by
+    refine Set.mem_iInter.mpr fun m ↦ ?_
+    have hzm := Set.mem_iInter.mp hz m
+    rwa [hE m] at hzm
+  rw [hempty] at hz'
+  exact hz'
 
 /-- Real-valued stage-`n` normalized density of `A n ⊆ (Fin k → Fin (N n))`. -/
-noncomputable def internalDensity (N : ℕ → ℕ) (U : Ultrafilter ℕ) {k : ℕ}
+@[expose] noncomputable def internalDensity (N : ℕ → ℕ) (U : Ultrafilter ℕ) {k : ℕ}
     (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) : ℝ :=
   ultraLim U (fun n ↦ (#(A n) : ℝ) / (N n : ℝ) ^ k)
 
@@ -409,115 +448,179 @@ lemma internalDensity_union_disjoint (hN : ∀ n, 0 < N n)
 
 /-- The finitely additive content on internal subsets of `UltraTuple N U k`. -/
 noncomputable def internalAddContent (hN : ∀ n, 0 < N n) (U : Ultrafilter ℕ) (k : ℕ) :
-    AddContent ℝ≥0∞ {S : Set (UltraTuple N U k) | IsInternal N U k S} := by
-  classical
-  refine (isSetRing_isInternal N U k).addContent_of_union
-    (fun S ↦ if h : IsInternal N U k S then ENNReal.ofReal (internalDensity N U h.choose) else 0)
-    ?_ ?_
-  · have hemp : IsInternal N U k ∅ := ⟨fun _ ↦ ∅, internalSet_empty.symm⟩
-    simp only [hemp, ↓reduceDIte]
-    have hEq : internalDensity N U hemp.choose = internalDensity N U (fun _ ↦ ∅) :=
-      internalDensity_congr hN (hemp.choose_spec.symm.trans internalSet_empty.symm)
-    rw [hEq, internalDensity]
-    simp [zero_div]
-  · intro s t hs ht hdisj
-    have hs' : IsInternal N U k s := hs
-    have ht' : IsInternal N U k t := ht
-    have hst : IsInternal N U k (s ∪ t) := (isSetRing_isInternal N U k).union_mem hs ht
-    simp only [hst, hs', ht', ↓reduceDIte]
-    have hEq : internalDensity N U hst.choose =
-        internalDensity N U (fun n ↦ hs.choose n ∪ ht.choose n) := by
-      refine internalDensity_congr hN ?_
-      rw [← internalSet_union, ← hs.choose_spec, ← ht.choose_spec, ← hst.choose_spec]
-    rw [hEq, internalDensity_union_disjoint hN (by rwa [← hs.choose_spec, ← ht.choose_spec]),
-      ENNReal.ofReal_add (internalDensity_nonneg hN _) (internalDensity_nonneg hN _)]
+    AddContent ℝ≥0∞ {S : Set (UltraTuple N U k) | IsInternal N U k S} :=
+  let inst : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  { toFun := fun S ↦
+      @LoebProduct.loebContent k (StageType N k) inferInstance inst U Finset.univ (ofFull ⁻¹' S)
+    empty' := by
+      rw [Set.preimage_empty]
+      exact addContent_empty
+    sUnion' := by
+      classical
+      intro I hI hdisj hU
+      let g : Set (UltraTuple N U k) → Set (LoebProduct.FullSpace (StageType N k) U) :=
+        fun s ↦ ofFull ⁻¹' s
+      have hI' : (↑(I.image g) :
+          Set (Set (LoebProduct.FullSpace (StageType N k) U))) ⊆
+          {E | LoebProduct.IsInternal (StageType N k) U Finset.univ E} := by
+        intro E hE
+        rw [Finset.mem_coe, Finset.mem_image] at hE
+        rcases hE with ⟨s, hs, rfl⟩
+        rcases hI hs with ⟨A, rfl⟩
+        dsimp only [g]
+        rw [ofFull_preimage_internalSet]
+        exact LoebProduct.isInternal_intSet _ _ _ _
+      have hdisj' : (↑(I.image g) :
+          Set (Set (LoebProduct.FullSpace (StageType N k) U))).PairwiseDisjoint id := by
+        intro E₁ hE₁ E₂ hE₂ hne
+        rw [Finset.mem_coe, Finset.mem_image] at hE₁ hE₂
+        rcases hE₁ with ⟨s₁, hs₁, rfl⟩
+        rcases hE₂ with ⟨s₂, hs₂, rfl⟩
+        have hsne : s₁ ≠ s₂ := fun h ↦ hne (congrArg g h)
+        exact (hdisj hs₁ hs₂ hsne).preimage ofFull
+      have hpre : g (⋃₀ ↑I) = ⋃₀ (↑(I.image g) :
+          Set (Set (LoebProduct.FullSpace (StageType N k) U))) := by
+        dsimp only [g]
+        rw [Finset.coe_image, Set.sUnion_image, Set.preimage_sUnion]
+      have hU' : ⋃₀ (↑(I.image g) :
+          Set (Set (LoebProduct.FullSpace (StageType N k) U))) ∈
+          {E | LoebProduct.IsInternal (StageType N k) U Finset.univ E} := by
+        rw [← hpre]
+        rcases hU with ⟨B, hB⟩
+        dsimp only [g]
+        rw [hB, ofFull_preimage_internalSet]
+        exact LoebProduct.isInternal_intSet _ _ _ _
+      have hsum := (@LoebProduct.loebContent k (StageType N k) inferInstance inst
+        U Finset.univ).sUnion' (I.image g) hI' hdisj' hU'
+      have hinj : ∀ s₁ ∈ I, ∀ s₂ ∈ I, g s₁ = g s₂ → s₁ = s₂ :=
+        fun _ _ _ _ h ↦ Set.preimage_injective.mpr ofFull_surjective h
+      change (@LoebProduct.loebContent k (StageType N k) inferInstance inst U Finset.univ)
+          (g (⋃₀ ↑I)) = _
+      rw [hpre]
+      exact hsum.trans (Finset.sum_image hinj) }
 
 lemma internalAddContent_apply (hN : ∀ n, 0 < N n)
     (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
     internalAddContent hN U k (internalSet U A) = ENNReal.ofReal (internalDensity N U A) := by
-  classical
-  have hmem : IsInternal N U k (internalSet U A) := ⟨A, rfl⟩
-  change (if h : IsInternal N U k (internalSet U A) then
-    ENNReal.ofReal (internalDensity N U h.choose) else 0) = _
-  simp only [hmem, ↓reduceDIte]
+  have : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  change @LoebProduct.loebContent k (StageType N k) inferInstance this U Finset.univ
+      (ofFull ⁻¹' internalSet U A) = _
+  rw [ofFull_preimage_internalSet, LoebProduct.loebContent_apply, LoebProduct.loebPreVal_intSet]
   congr 1
-  exact internalDensity_congr hN hmem.choose_spec.symm
+  simp only [internalDensity, ultraLim]
+  exact congrArg (LoebProduct.ultralimIcc U) (funext fun n ↦ finProb_toCoordSet A n)
 
 lemma internalAddContent_isSigmaSubadditive (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop) :
     (internalAddContent hN U k).IsSigmaSubadditive := by
+  have : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
   intro f hf hfU
-  have hf' : ∀ m, IsInternal N U k (f m) := hf
-  choose A hA using hf'
-  have ⟨B, hB⟩ := hfU
-  have hempty : (⋂ m : ℕ, internalSet U (fun n ↦ B n \ A m n)) = ∅ := by
-    ext x
-    simp only [Set.mem_iInter, Set.mem_empty_iff_false, iff_false, not_forall]
-    by_cases hxB : x ∈ internalSet U B
-    · have hxU : x ∈ ⋃ m, f m := hB ▸ hxB
-      obtain ⟨m, hxm⟩ := Set.mem_iUnion.mp hxU
-      refine ⟨m, ?_⟩
-      rw [← internalSet_sdiff]
-      exact fun h ↦ h.2 (hA m ▸ hxm)
-    · refine ⟨0, ?_⟩
-      rw [← internalSet_sdiff]
-      exact fun h ↦ hxB h.1
-  obtain ⟨M, hM⟩ := exists_iInter_internalSet_eq_empty hN hU hempty
-  have hsub : (⋃ m, f m) ⊆ ⋃ m ∈ Finset.range M, f m := by
-    intro x hx
-    have hxB : x ∈ internalSet U B := hB ▸ hx
-    by_contra hnot
-    have hxI : x ∈ ⋂ m < M, internalSet U (fun n ↦ B n \ A m n) := by
-      simp only [Set.mem_iInter]
-      intro m hm
-      rw [← internalSet_sdiff]
-      refine ⟨hxB, fun hxm ↦ hnot ?_⟩
-      exact Set.mem_biUnion (Finset.mem_range.mpr hm) (hA m ▸ hxm)
-    rw [hM] at hxI
-    exact hxI
-  have hle_fin : internalAddContent hN U k (⋃ m, f m) ≤
-      ∑ m ∈ Finset.range M, internalAddContent hN U k (f m) := by
-    have hmem_fin : (⋃ m ∈ Finset.range M, f m) ∈
-        {S : Set (UltraTuple N U k) | IsInternal N U k S} :=
-      (isSetRing_isInternal N U k).biUnion_mem (Finset.range M) (fun m _ ↦ hf m)
-    have h1 : internalAddContent hN U k (⋃ m, f m) ≤
-        internalAddContent hN U k (⋃ m ∈ Finset.range M, f m) :=
-      addContent_mono (isSetSemiring_isInternal N U k) hfU hmem_fin hsub
-    have h2 : internalAddContent hN U k (⋃ m ∈ Finset.range M, f m) ≤
-        ∑ m ∈ Finset.range M, internalAddContent hN U k (f m) :=
-      addContent_biUnion_le (isSetRing_isInternal N U k) (fun m _ ↦ hf m)
-    exact h1.trans h2
-  exact hle_fin.trans (sum_le_tsum (Finset.range M))
+  have hf' : ∀ i, LoebProduct.IsInternal (StageType N k) U Finset.univ (ofFull ⁻¹' f i) := by
+    intro i
+    rcases hf i with ⟨A, hA⟩
+    rw [hA, ofFull_preimage_internalSet]
+    exact LoebProduct.isInternal_intSet _ _ _ _
+  have hfU' : LoebProduct.IsInternal (StageType N k) U Finset.univ (⋃ i, ofFull ⁻¹' f i) := by
+    rcases hfU with ⟨B, hB⟩
+    rw [← Set.preimage_iUnion, hB, ofFull_preimage_internalSet]
+    exact LoebProduct.isInternal_intSet _ _ _ _
+  have hsub := @LoebProduct.loebContent_isSigmaSubadditive k (StageType N k) inferInstance this
+    U hU Finset.univ (fun i ↦ ofFull ⁻¹' f i) hf' hfU'
+  change @LoebProduct.loebContent k (StageType N k) inferInstance this U Finset.univ
+      (ofFull ⁻¹' (⋃ i, f i)) ≤
+    ∑' i, @LoebProduct.loebContent k (StageType N k) inferInstance this U Finset.univ
+      (ofFull ⁻¹' f i)
+  rw [Set.preimage_iUnion]
+  exact hsub
 
 /-- The Loeb outer measure on `UltraTuple N U k`. -/
 noncomputable def loebOuterMeasure (hN : ∀ n, 0 < N n) (U : Ultrafilter ℕ) (k : ℕ) :
     OuterMeasure (UltraTuple N U k) :=
-  inducedOuterMeasure (fun S _ ↦ internalAddContent hN U k S)
-    (isSetSemiring_isInternal N U k).empty_mem addContent_empty
+  let inst : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  OuterMeasure.map ofFull
+    (@LoebProduct.loebOuter k (StageType N k) inferInstance inst U Finset.univ)
 
 /-- The complete Loeb `σ`-algebra on `UltraTuple N U k`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def loebMeasurableSpace (hN : ∀ n, 0 < N n) (U : Ultrafilter ℕ) (k : ℕ) :
     MeasurableSpace (UltraTuple N U k) :=
   (loebOuterMeasure hN U k).caratheodory
 
+private lemma isCaratheodory_internalSet (hN : ∀ n, 0 < N n) (U : Ultrafilter ℕ)
+    (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
+    MeasurableSet[loebMeasurableSpace hN U k] (internalSet U A) := by
+  have : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  rw [loebMeasurableSpace, OuterMeasure.isCaratheodory_iff_le]
+  intro t
+  rw [loebOuterMeasure, OuterMeasure.map_apply, OuterMeasure.map_apply, OuterMeasure.map_apply,
+    Set.preimage_inter, Set.preimage_sdiff, ofFull_preimage_internalSet]
+  have hcar : MeasurableSet[(LoebProduct.loebOuter (StageType N k) U Finset.univ).caratheodory]
+      (LoebProduct.intSet (StageType N k) U Finset.univ (toCoordSet A)) :=
+    LoebProduct.measurableSet_of_isInternal (StageType N k) U Finset.univ
+      (LoebProduct.isInternal_intSet _ _ _ _)
+  exact (OuterMeasure.isCaratheodory_iff_le _).mp hcar (ofFull ⁻¹' t)
+
 /-- The complete Loeb probability measure on `(UltraTuple N U k, loebMeasurableSpace hN U k)`. -/
-noncomputable def loebMeasure (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop) (k : ℕ) :
+noncomputable def loebMeasure (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop)
+    (k : ℕ) :
     @Measure (UltraTuple N U k) (loebMeasurableSpace hN U k) :=
-  (internalAddContent hN U k).measureCaratheodory
-    (isSetSemiring_isInternal N U k) (internalAddContent_isSigmaSubadditive hN hU)
+  let inst : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  let _ : MeasurableSpace (UltraTuple N U k) := loebMeasurableSpace hN U k
+  { toOuterMeasure := loebOuterMeasure hN U k
+    m_iUnion := fun f hf hdisj ↦ @OuterMeasure.iUnion_eq_of_caratheodory _
+      (loebOuterMeasure hN U k) f hf hdisj
+    trim_le := by
+      have : ∀ n (t : Fin k), Nonempty (StageType N k n t) := inst
+      have hgen_le : MeasurableSpace.generateFrom
+          {s : Set (LoebProduct.FullSpace (StageType N k) U) |
+            LoebProduct.IsInternal (StageType N k) U Finset.univ s} ≤
+          (loebMeasurableSpace hN U k).comap ofFull := by
+        refine MeasurableSpace.generateFrom_le ?_
+        rintro s ⟨D, rfl⟩
+        classical
+        let A : ∀ n : ℕ, Finset (Fin k → Fin (N n)) := fun n ↦
+          Finset.univ.filter fun t ↦ (fun i : (Finset.univ : Finset (Fin k)) ↦ t i.val) ∈ D n
+        refine ⟨internalSet U A, isCaratheodory_internalSet hN U A, ?_⟩
+        rw [ofFull_preimage_internalSet]
+        congr 1
+        funext n
+        ext u
+        simp only [toCoordSet, A, Finset.mem_filter, Finset.mem_univ, true_and]
+        rfl
+      intro S
+      rw [@OuterMeasure.trim_eq_iInf _ (loebMeasurableSpace hN U k)]
+      obtain ⟨B, hBm, hSB, hBμ⟩ := LoebProduct.exists_generateFrom_superset
+        (StageType N k) U hU Finset.univ (ofFull ⁻¹' S)
+      obtain ⟨C, hCm, hCB⟩ := hgen_le B hBm
+      have hSC : S ⊆ C := by
+        intro x hx
+        have hmem : ofFull (toFull x) ∈ C := by
+          rw [← Set.mem_preimage, hCB]
+          exact hSB (by simpa [Set.mem_preimage, ofFull_toFull] using hx)
+        rwa [ofFull_toFull] at hmem
+      refine (iInf₂_le C hSC).trans ((iInf_le _ hCm).trans ?_)
+      refine le_of_eq ?_
+      change (@LoebProduct.loebOuter k (StageType N k) inferInstance inst U Finset.univ)
+          (ofFull ⁻¹' C) =
+        (@LoebProduct.loebOuter k (StageType N k) inferInstance inst U Finset.univ)
+          (ofFull ⁻¹' S)
+      rw [hCB]
+      simpa [LoebProduct.loebMeasure_eq_loebOuter] using hBμ }
 
 lemma measurableSet_internalSet (hN : ∀ n, 0 < N n)
     (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
     MeasurableSet[loebMeasurableSpace hN U k] (internalSet U A) :=
-  AddContent.isCaratheodory_inducedOuterMeasure_of_mem
-    (isSetSemiring_isInternal N U k) (internalAddContent hN U k) ⟨A, rfl⟩
+  isCaratheodory_internalSet hN U A
 
 lemma loebMeasure_internalSet (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop)
     (A : ∀ n : ℕ, Finset (Fin k → Fin (N n))) :
     loebMeasure hN hU k (internalSet U A) = ENNReal.ofReal (internalDensity N U A) := by
-  have hmem : internalSet U A ∈ {S : Set (UltraTuple N U k) | IsInternal N U k S} := ⟨A, rfl⟩
-  exact ((internalAddContent hN U k).measureCaratheodory_eq (isSetSemiring_isInternal N U k)
-    (internalAddContent_isSigmaSubadditive hN hU) hmem).trans (internalAddContent_apply hN A)
+  have : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  change (@LoebProduct.loebMeasure k (StageType N k) inferInstance this U hU Finset.univ)
+      (ofFull ⁻¹' internalSet U A) = _
+  rw [ofFull_preimage_internalSet, LoebProduct.loebMeasure_intSet]
+  congr 1
+  simp only [internalDensity, ultraLim]
+  exact congrArg (LoebProduct.ultralimIcc U) (funext fun n ↦ finProb_toCoordSet A n)
 
 lemma loebMeasure_univ (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop) :
     loebMeasure hN hU k Set.univ = 1 := by
@@ -538,7 +641,8 @@ lemma isProbabilityMeasure_loebMeasure (hN : ∀ n, 0 < N n) (hU : (U : Filter �
 
 lemma loebMeasure_eq_outerMeasure (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop)
     (S : Set (UltraTuple N U k)) :
-    loebMeasure hN hU k S = loebOuterMeasure hN U k S := rfl
+    loebMeasure hN hU k S = loebOuterMeasure hN U k S := by
+  rfl
 
 lemma measurableSet_of_loebMeasure_eq_zero (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop)
     {S : Set (UltraTuple N U k)} (hS : loebMeasure hN hU k S = 0) :
@@ -568,44 +672,36 @@ lemma exists_internal_cover (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atT
     ∃ A : ℕ → ∀ n : ℕ, Finset (Fin k → Fin (N n)),
       S ⊆ ⋃ m, internalSet U (A m) ∧
       ∑' m, loebMeasure hN hU k (internalSet U (A m)) ≤ loebMeasure hN hU k S + ε := by
-  have hlt : loebMeasure hN hU k S < loebMeasure hN hU k S + ε :=
-    ENNReal.lt_add_right (loebMeasure_ne_top hN hU S) hε
-  have hlt_outer : loebOuterMeasure hN U k S < loebMeasure hN hU k S + ε := hlt
-  rw [loebOuterMeasure, inducedOuterMeasure, OuterMeasure.ofFunction_apply] at hlt_outer
-  simp only [iInf_lt_iff] at hlt_outer
-  obtain ⟨f, hSf, hsum_lt⟩ := hlt_outer
-  let mfun : ∀ T : Set (UltraTuple N U k),
-      T ∈ {S : Set (UltraTuple N U k) | IsInternal N U k S} → ℝ≥0∞ :=
-    fun T _ ↦ internalAddContent hN U k T
-  by_cases hεtop : ε = ⊤
-  · refine ⟨fun _ _ ↦ Finset.univ, ?_, ?_⟩
-    · intro x _; exact Set.mem_iUnion.mpr ⟨0, by rw [internalSet_univ]; trivial⟩
-    · rw [hεtop, add_top]; exact le_top
-  · have hsum_ne_top : ∑' i, extend mfun (f i) ≠ ⊤ :=
-      ne_of_lt (lt_trans hsum_lt
-        (ENNReal.add_lt_top.mpr
-          ⟨(loebMeasure_ne_top hN hU S).lt_top, lt_top_iff_ne_top.mpr hεtop⟩))
-    have hf_int : ∀ m, IsInternal N U k (f m) := by
-      intro m
-      by_contra hnot
-      have htop : extend mfun (f m) = ⊤ := by
-        simp [extend, hnot]
-      have hle : extend mfun (f m) ≤ ∑' i, extend mfun (f i) :=
-        le_tsum (fun i ↦ extend mfun (f i)) m
-      rw [htop, top_le_iff] at hle
-      exact hsum_ne_top hle
-    choose A hA using hf_int
-    refine ⟨A, ?_, ?_⟩
-    · intro x hx
-      obtain ⟨m, hxm⟩ := Set.mem_iUnion.mp (hSf hx)
-      exact Set.mem_iUnion.mpr ⟨m, hA m ▸ hxm⟩
-    · refine le_trans ?_ hsum_lt.le
-      refine le_of_eq ?_
-      refine tsum_congr fun m ↦ ?_
-      have hm : f m ∈ {T : Set (UltraTuple N U k) | IsInternal N U k T} := ⟨A m, hA m⟩
-      rw [extend_eq mfun hm]
-      dsimp only [mfun]
-      rw [hA m, loebMeasure_internalSet hN hU, internalAddContent_apply hN]
+  classical
+  have : ∀ n (t : Fin k), Nonempty (StageType N k n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  obtain ⟨f, hfInt, hCov, hSum⟩ := LoebProduct.exists_internal_cover_lt
+    (StageType N k) U hU Finset.univ (ofFull ⁻¹' S) (pos_iff_ne_zero.mpr hε)
+  choose D hD using hfInt
+  let A : ℕ → ∀ n : ℕ, Finset (Fin k → Fin (N n)) := fun m n ↦
+    Finset.univ.filter fun t ↦ (fun i : (Finset.univ : Finset (Fin k)) ↦ t i.val) ∈ D m n
+  have hA : ∀ m, ofFull ⁻¹' internalSet U (A m) = f m := fun m ↦ by
+    rw [ofFull_preimage_internalSet, hD m]
+    congr 1
+    funext n
+    ext u
+    simp only [toCoordSet, A, Finset.mem_filter, Finset.mem_univ, true_and]
+    rfl
+  refine ⟨A, ?_, ?_⟩
+  · intro x hx
+    have hx' : toFull x ∈ ⋃ m, f m := hCov (by simpa [Set.mem_preimage, ofFull_toFull] using hx)
+    obtain ⟨m, hm⟩ := Set.mem_iUnion.mp hx'
+    rw [← hA m, Set.mem_preimage, ofFull_toFull] at hm
+    exact Set.mem_iUnion.mpr ⟨m, hm⟩
+  · have hS : loebMeasure hN hU k S =
+        (@LoebProduct.loebMeasure k (StageType N k) inferInstance this U hU Finset.univ)
+          (ofFull ⁻¹' S) := rfl
+    rw [hS]
+    refine le_trans (le_of_eq ?_) hSum.le
+    refine tsum_congr fun m ↦ ?_
+    change (@LoebProduct.loebMeasure k (StageType N k) inferInstance this U hU Finset.univ)
+        (ofFull ⁻¹' internalSet U (A m)) =
+      (@LoebProduct.loebMeasure k (StageType N k) inferInstance this U hU Finset.univ) (f m)
+    rw [hA m]
 
 lemma exists_internal_approx_of_measurable (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop)
     {S : Set (UltraTuple N U k)} (hS : MeasurableSet[loebMeasurableSpace hN U k] S)
@@ -781,8 +877,8 @@ theorem exists_internal_ae_eq (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ a
     have hge : ∀ᶠ n in (U : Filter ℕ), m ≤ n := hU (Filter.Ici_mem_atTop m)
     have hall : ∀ᶠ n in (U : Filter ℕ), good n m := by
       have hfin : ∀ j : Fin m, ∀ᶠ n in (U : Filter ℕ),
-          (#(symmDiff (a j.1 n) (a (j.1 + 1) n)) : ℝ) / (N n : ℝ) ^ k ≤ (1 / 2 : ℝ) ^ j.1 :=
-        fun j ↦ hstep j.1
+          (#(symmDiff (a j.val n) (a (j.val + 1) n)) : ℝ) / (N n : ℝ) ^ k ≤ (1 / 2 : ℝ) ^ j.val :=
+        fun j ↦ hstep j.val
       exact (Filter.eventually_all.mpr hfin).mono fun n hn j hj ↦ hn ⟨j, hj⟩
     exact (hge.and hall).mono fun n ⟨hmn, hg⟩ ↦
       Finset.le_sup (f := id)
@@ -1014,7 +1110,7 @@ theorem loebMeasure_not_injective_eq_zero (hN : ∀ n, 0 < N n) (hU : (U : Filte
   let _ : MeasurableSpace (UltraTuple N U k) := loebMeasurableSpace hN U k
   have hsub : {x : UltraTuple N U k | ¬ Function.Injective x.coords} ⊆
       ⋃ p : {p : Fin k × Fin k // p.1 ≠ p.2},
-        {x : UltraTuple N U k | x.coords p.1.1 = x.coords p.1.2} := by
+        {x : UltraTuple N U k | x.coords p.val.1 = x.coords p.val.2} := by
     intro x hx
     simp only [Function.Injective, not_forall] at hx
     obtain ⟨i, j, hij, hne⟩ := hx
@@ -1036,7 +1132,7 @@ theorem loebMeasure_not_injective_eq_zero (hN : ∀ n, 0 < N n) (hU : (U : Filte
       intro n
       have hcard_eq : #(Finset.univ.filter fun t : Fin k → Fin (N n) ↦ t i = t j) =
           #(Finset.univ : Finset ({l : Fin k // l ≠ j} → Fin (N n))) := by
-        refine Finset.card_bij (fun t _ l ↦ t l.1) ?_ ?_ ?_
+        refine Finset.card_bij (fun t _ l ↦ t l.val) ?_ ?_ ?_
         · intro _ _; exact Finset.mem_univ _
         · intro t₁ ht₁ t₂ ht₂ h
           rw [Finset.mem_filter] at ht₁ ht₂

@@ -40,6 +40,12 @@ spaces, and for vector-valued mappings.
   `NeuralNetwork.exists_hadamardSumVec_approx_compact`.
 - **Polynomial activation sharpness witness (`namespace NeuralNetwork`)**:
   `NeuralNetwork.not_exists_singleHiddenLayer1D_poly_approx_Icc`.
+
+## References
+
+* Ziqian Li, Kang Liu, Lorenzo Liverani, Enrique Zuazua, *Universal Approximation of Dynamical
+  Systems by Semi-Autonomous Neural ODEs and Applications*, arXiv:2407.17092 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,22 +281,22 @@ private lemma exists_iteratedDeriv_ne_zero_of_not_polynomial {ψ : ℝ → ℝ}
 
 private noncomputable def ridgeC (σ : ℝ → ℝ) (hσ : Continuous σ) (R w θ : ℝ) :
     C(Set.Icc (-R) R, ℝ) :=
-  ⟨fun t ↦ σ (w * t.1 + θ), by fun_prop⟩
+  ⟨fun t ↦ σ (w * t.val + θ), by fun_prop⟩
 
 private noncomputable def ridgeSpan (σ : ℝ → ℝ) (hσ : Continuous σ) (R : ℝ) :
     Submodule ℝ C(Set.Icc (-R) R, ℝ) :=
   Submodule.span ℝ {g | ∃ w θ, g = ridgeC σ hσ R w θ}
 
 private noncomputable def monomC (R : ℝ) (k : ℕ) : C(Set.Icc (-R) R, ℝ) :=
-  ⟨fun t ↦ t.1 ^ k, by fun_prop⟩
+  ⟨fun t ↦ t.val ^ k, by fun_prop⟩
 
 private lemma iteratedDeriv_ridge_mem_ridgeSpan_closure {σ : ℝ → ℝ} (hσ : Continuous σ)
     {R : ℝ} (hR : 0 < R) {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
     (hψ_mem : ∀ w θ : ℝ,
-      (⟨fun t : Set.Icc (-R) R ↦ ψ (w * t.1 + θ), by fun_prop⟩ : C(Set.Icc (-R) R, ℝ)) ∈
+      (⟨fun t : Set.Icc (-R) R ↦ ψ (w * t.val + θ), by fun_prop⟩ : C(Set.Icc (-R) R, ℝ)) ∈
         (ridgeSpan σ hσ R).topologicalClosure) :
     ∀ (k : ℕ) (w θ : ℝ),
-      (⟨fun t : Set.Icc (-R) R ↦ t.1 ^ k * iteratedDeriv k ψ (w * t.1 + θ), by
+      (⟨fun t : Set.Icc (-R) R ↦ t.val ^ k * iteratedDeriv k ψ (w * t.val + θ), by
           have := (contDiff_iteratedDeriv_infty hψ k).continuous
           fun_prop⟩ : C(Set.Icc (-R) R, ℝ)) ∈ (ridgeSpan σ hσ R).topologicalClosure
   | 0, w, θ => by
@@ -305,7 +311,7 @@ private lemma iteratedDeriv_ridge_mem_ridgeSpan_closure {σ : ℝ → ℝ} (hσ 
     have hdk1_cont : Continuous (iteratedDeriv (k + 1) ψ) :=
       (contDiff_iteratedDeriv_infty hψ (k + 1)).continuous
     let F : C(Set.Icc (-R) R, ℝ) :=
-      ⟨fun t ↦ t.1 ^ (k + 1) * iteratedDeriv (k + 1) ψ (w * t.1 + θ), by fun_prop⟩
+      ⟨fun t ↦ t.val ^ (k + 1) * iteratedDeriv (k + 1) ψ (w * t.val + θ), by fun_prop⟩
     rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Metric.mem_closure_iff]
     intro ε hε
     let M : ℝ := (|w| + 1) * R + |θ|
@@ -328,9 +334,9 @@ private lemma iteratedDeriv_ridge_mem_ridgeSpan_closure {σ : ℝ → ℝ} (hσ 
           nlinarith
     have hg_cont : Continuous g := hg_smooth.continuous
     let F₁ : C(Set.Icc (-R) R, ℝ) :=
-      ⟨fun t ↦ t.1 ^ k * g ((w + h) * t.1 + θ), by fun_prop⟩
+      ⟨fun t ↦ t.val ^ k * g ((w + h) * t.val + θ), by fun_prop⟩
     let F₀ : C(Set.Icc (-R) R, ℝ) :=
-      ⟨fun t ↦ t.1 ^ k * g (w * t.1 + θ), by fun_prop⟩
+      ⟨fun t ↦ t.val ^ k * g (w * t.val + θ), by fun_prop⟩
     have hF₁ : F₁ ∈ Vbar := iteratedDeriv_ridge_mem_ridgeSpan_closure hσ hR hψ hψ_mem k (w + h) θ
     have hF₀ : F₀ ∈ Vbar := iteratedDeriv_ridge_mem_ridgeSpan_closure hσ hR hψ hψ_mem k w θ
     let Q : C(Set.Icc (-R) R, ℝ) := h⁻¹ • (F₁ - F₀)
@@ -342,24 +348,24 @@ private lemma iteratedDeriv_ridge_mem_ridgeSpan_closure {σ : ℝ → ℝ} (hσ 
       refine lt_of_le_of_lt ?_ (half_lt_self (half_pos hε))
       rw [dist_eq_norm, ContinuousMap.norm_le _ (by positivity)]
       intro t
-      have ht_abs : |t.1| ≤ R := abs_le.mpr (Set.mem_Icc.mp t.2)
-      have hy₀_mem : w * t.1 + θ ∈ Set.Icc (-M) M := by
+      have ht_abs : |t.val| ≤ R := abs_le.mpr (Set.mem_Icc.mp t.property)
+      have hy₀_mem : w * t.val + θ ∈ Set.Icc (-M) M := by
         rw [Set.mem_Icc, ← abs_le]
         calc
-          |w * t.1 + θ| ≤ |w * t.1| + |θ| := abs_add_le _ _
-          _ = |w| * |t.1| + |θ| := by rw [abs_mul]
+          |w * t.val + θ| ≤ |w * t.val| + |θ| := abs_add_le _ _
+          _ = |w| * |t.val| + |θ| := by rw [abs_mul]
           _ ≤ |w| * R + |θ| := by gcongr
           _ ≤ M := by dsimp [M]; nlinarith
-      rcases eq_or_ne t.1 0 with ht0 | ht0
+      rcases eq_or_ne t.val 0 with ht0 | ht0
       · have h0 : ‖(Q - F) t‖ = 0 := by simp [Q, F, F₁, F₀, ht0]
         rw [h0]
         positivity
-      · let y₀ : ℝ := w * t.1 + θ
-        let y₁ : ℝ := (w + h) * t.1 + θ
-        have hy₁_sub : y₁ - y₀ = h * t.1 := by dsimp [y₀, y₁]; ring
+      · let y₀ : ℝ := w * t.val + θ
+        let y₁ : ℝ := (w + h) * t.val + θ
+        have hy₁_sub : y₁ - y₀ = h * t.val := by dsimp [y₀, y₁]; ring
         have hy_ne : y₀ ≠ y₁ := by
           intro heq
-          have : h * t.1 = 0 := by linarith
+          have : h * t.val = 0 := by linarith
           exact mul_ne_zero hh_ne ht0 this
         have hg_diff : Differentiable ℝ g :=
           (hg_smooth.of_le (WithTop.coe_le_coe.mpr le_top)).differentiable one_ne_zero
@@ -389,40 +395,40 @@ private lemma iteratedDeriv_ridge_mem_ridgeSpan_closure {σ : ℝ → ℝ} (hσ 
           rw [Real.dist_eq]
           calc
             |ξ - y₀| ≤ |y₁ - y₀| := hξ_le
-            _ = |h| * |t.1| := by rw [hy₁_sub, abs_mul]
+            _ = |h| * |t.val| := by rw [hy₁_sub, abs_mul]
             _ ≤ |h| * R := by gcongr
             _ < δ₁ := hh_R_lt
         have hξ_mem : ξ ∈ Set.Icc (-M) M := by
           rw [Set.mem_Icc, ← abs_le]
           have hy₀_abs : |y₀| ≤ |w| * R + |θ| := by
             calc
-              |w * t.1 + θ| ≤ |w * t.1| + |θ| := abs_add_le _ _
-              _ = |w| * |t.1| + |θ| := by rw [abs_mul]
+              |w * t.val + θ| ≤ |w * t.val| + |θ| := abs_add_le _ _
+              _ = |w| * |t.val| + |θ| := by rw [abs_mul]
               _ ≤ |w| * R + |θ| := by gcongr
           calc
             |ξ| = |(ξ - y₀) + y₀| := by ring_nf
             _ ≤ |ξ - y₀| + |y₀| := abs_add_le _ _
             _ ≤ |y₁ - y₀| + |y₀| := add_le_add_left hξ_le _
-            _ = |h| * |t.1| + |y₀| := by rw [hy₁_sub, abs_mul]
+            _ = |h| * |t.val| + |y₀| := by rw [hy₁_sub, abs_mul]
             _ ≤ 1 * R + (|w| * R + |θ|) := by gcongr
             _ = M := by dsimp [M]; ring
         have hderiv_diff : |deriv g ξ - deriv g y₀| < ε / (4 * (R ^ (k + 1) + 1)) := by
           simpa [Real.dist_eq] using hmod ξ hξ_mem y₀ hy₀_mem hξ_dist
-        have hQ_eq : Q t = t.1 ^ (k + 1) * deriv g ξ := by
-          have h1 : h⁻¹ * (t.1 ^ k * g y₁ - t.1 ^ k * g y₀) =
-              t.1 ^ (k + 1) * ((g y₁ - g y₀) / (y₁ - y₀)) := by
+        have hQ_eq : Q t = t.val ^ (k + 1) * deriv g ξ := by
+          have h1 : h⁻¹ * (t.val ^ k * g y₁ - t.val ^ k * g y₀) =
+              t.val ^ (k + 1) * ((g y₁ - g y₀) / (y₁ - y₀)) := by
             rw [hy₁_sub, pow_succ]
             field_simp [hh_ne, ht0]
           calc
-            Q t = h⁻¹ * (t.1 ^ k * g y₁ - t.1 ^ k * g y₀) := rfl
-            _ = t.1 ^ (k + 1) * ((g y₁ - g y₀) / (y₁ - y₀)) := h1
-            _ = t.1 ^ (k + 1) * deriv g ξ := by rw [hsl]
-        have hF_eq : F t = t.1 ^ (k + 1) * deriv g y₀ := by
+            Q t = h⁻¹ * (t.val ^ k * g y₁ - t.val ^ k * g y₀) := rfl
+            _ = t.val ^ (k + 1) * ((g y₁ - g y₀) / (y₁ - y₀)) := h1
+            _ = t.val ^ (k + 1) * deriv g ξ := by rw [hsl]
+        have hF_eq : F t = t.val ^ (k + 1) * deriv g y₀ := by
           simp [F, g, y₀, iteratedDeriv_succ]
-        rw [ContinuousMap.sub_apply, Real.norm_eq_abs, hF_eq, hQ_eq, ← mul_sub, abs_mul, abs_pow]
-        have hpow_le : |t.1| ^ (k + 1) ≤ R ^ (k + 1) := pow_le_pow_left₀ (abs_nonneg _) ht_abs _
+        rw [sub_apply, Real.norm_eq_abs, hF_eq, hQ_eq, ← mul_sub, abs_mul, abs_pow]
+        have hpow_le : |t.val| ^ (k + 1) ≤ R ^ (k + 1) := pow_le_pow_left₀ (abs_nonneg _) ht_abs _
         calc
-          |t.1| ^ (k + 1) * |deriv g ξ - deriv g y₀|
+          |t.val| ^ (k + 1) * |deriv g ξ - deriv g y₀|
             ≤ R ^ (k + 1) * |deriv g ξ - deriv g y₀| :=
               mul_le_mul_of_nonneg_right hpow_le (abs_nonneg _)
           _ ≤ R ^ (k + 1) * (ε / (4 * (R ^ (k + 1) + 1))) :=
@@ -441,7 +447,7 @@ private lemma monom_mem_ridgeSpan_closure_of_contDiff {σ : ℝ → ℝ} (hσ : 
     {R : ℝ} (hR : 0 < R) {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
     (hψ_nonpoly : ¬ ∃ p : Polynomial ℝ, ∀ x : ℝ, ψ x = p.eval x)
     (hψ_mem : ∀ w θ : ℝ,
-      (⟨fun t : Set.Icc (-R) R ↦ ψ (w * t.1 + θ), by fun_prop⟩ : C(Set.Icc (-R) R, ℝ)) ∈
+      (⟨fun t : Set.Icc (-R) R ↦ ψ (w * t.val + θ), by fun_prop⟩ : C(Set.Icc (-R) R, ℝ)) ∈
         (ridgeSpan σ hσ R).topologicalClosure) (k : ℕ) :
     monomC R k ∈ (ridgeSpan σ hσ R).topologicalClosure := by
   obtain ⟨θ, hθ⟩ := exists_iteratedDeriv_ne_zero_of_not_polynomial hψ hψ_nonpoly k
@@ -449,7 +455,7 @@ private lemma monom_mem_ridgeSpan_closure_of_contDiff {σ : ℝ → ℝ} (hσ : 
     (contDiff_iteratedDeriv_infty hψ k).continuous
   have hmem := iteratedDeriv_ridge_mem_ridgeSpan_closure hσ hR hψ hψ_mem k 0 θ
   have hsmul : (iteratedDeriv k ψ θ)⁻¹ •
-      (⟨fun t : Set.Icc (-R) R ↦ t.1 ^ k * iteratedDeriv k ψ (0 * t.1 + θ), by fun_prop⟩ :
+      (⟨fun t : Set.Icc (-R) R ↦ t.val ^ k * iteratedDeriv k ψ (0 * t.val + θ), by fun_prop⟩ :
         C(Set.Icc (-R) R, ℝ)) ∈ (ridgeSpan σ hσ R).topologicalClosure :=
     (ridgeSpan σ hσ R).topologicalClosure.smul_mem _ hmem
   convert hsmul using 1
@@ -703,7 +709,7 @@ private lemma exists_radius_not_polynomial_bumpConv {σ : ℝ → ℝ}
 
 private lemma bumpConv_ridge_mem_ridgeSpan_closure {σ : ℝ → ℝ} (hσ : Continuous σ)
     {R : ℝ} (hR : 0 < R) {δ : ℝ} (hδ : 0 < δ) (w θ : ℝ) :
-    (⟨fun t : Set.Icc (-R) R ↦ bumpConv (bumpOfRadius hδ) σ (w * t.1 + θ), by
+    (⟨fun t : Set.Icc (-R) R ↦ bumpConv (bumpOfRadius hδ) σ (w * t.val + θ), by
         have := (contDiff_bumpConv hσ (bumpOfRadius hδ)).continuous
         fun_prop⟩ : C(Set.Icc (-R) R, ℝ)) ∈
       (ridgeSpan σ hσ R).topologicalClosure := by
@@ -754,12 +760,12 @@ private lemma bumpConv_ridge_mem_ridgeSpan_closure {σ : ℝ → ℝ} (hσ : Con
   refine lt_of_le_of_lt ?_ (half_lt_self hε)
   rw [dist_eq_norm, ContinuousMap.norm_le _ (by positivity)]
   intro t
-  let y : ℝ := w * t.1 + θ
+  let y : ℝ := w * t.val + θ
   have hy_abs : |y| ≤ |w| * R + |θ| := by
-    have ht_abs : |t.1| ≤ R := abs_le.mpr (Set.mem_Icc.mp t.2)
+    have ht_abs : |t.val| ≤ R := abs_le.mpr (Set.mem_Icc.mp t.property)
     calc
-      |w * t.1 + θ| ≤ |w * t.1| + |θ| := abs_add_le _ _
-      _ = |w| * |t.1| + |θ| := by rw [abs_mul]
+      |w * t.val + θ| ≤ |w * t.val| + |θ| := abs_add_le _ _
+      _ = |w| * |t.val| + |θ| := by rw [abs_mul]
       _ ≤ |w| * R + |θ| := by gcongr
   have hy_sub_mem : ∀ s ∈ Set.Icc (-δ) δ, y - s ∈ Set.Icc (-M) M := fun s hs ↦ by
     rw [Set.mem_Icc, ← abs_le]
@@ -791,16 +797,16 @@ private lemma bumpConv_ridge_mem_ridgeSpan_closure {σ : ℝ → ℝ} (hσ : Con
         (hσ.comp (continuous_const.sub continuous_id))).intervalIntegrable _ _
   have hS_apply : S t = ∑ j ∈ Finset.range m,
       ∫ _s in (pt j)..(pt (j + 1)), ψ (pt j) * σ (y - pt j) := by
-    simp only [S, ContinuousMap.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, ridgeC,
+    simp only [S, sum_apply, smul_apply, smul_eq_mul, ridgeC,
       ContinuousMap.coe_mk]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [intervalIntegral.integral_const, smul_eq_mul]
     have hstep : pt (j + 1) - pt j = h := by dsimp [pt]; push_cast; ring
     rw [hstep]
-    have hy_pt : w * t.1 + (θ - pt j) = y - pt j := by dsimp [y]; ring
+    have hy_pt : w * t.val + (θ - pt j) = y - pt j := by dsimp [y]; ring
     rw [hy_pt]
     ring
-  rw [ContinuousMap.sub_apply, Real.norm_eq_abs, ContinuousMap.coe_mk,
+  rw [sub_apply, Real.norm_eq_abs, ContinuousMap.coe_mk,
     hconv_eq, hsum_int, hS_apply, ← Finset.sum_sub_distrib]
   calc
     |∑ j ∈ Finset.range m, ((∫ s in (pt j)..(pt (j + 1)), ψ s * σ (y - s)) -
@@ -919,9 +925,9 @@ theorem exists_singleHiddenLayer1D_approx_Icc {σ : ℝ → ℝ}
     have hf_ext_cont : Continuous (fun t : ℝ ↦ f (clamp t)) :=
       hf.comp_continuous (by fun_prop) hclamp_mem
     let fC : C(Set.Icc (-R) R, ℝ) :=
-      ⟨fun t ↦ f (clamp t.1), hf_ext_cont.comp continuous_subtype_val⟩
+      ⟨fun t ↦ f (clamp t.val), hf_ext_cont.comp continuous_subtypeVal⟩
     let evalPoly : Polynomial ℝ → C(Set.Icc (-R) R, ℝ) :=
-      fun p ↦ ⟨fun t ↦ p.eval t.1, by fun_prop⟩
+      fun p ↦ ⟨fun t ↦ p.eval t.val, by fun_prop⟩
     let polyAlg : Subalgebra ℝ C(Set.Icc (-R) R, ℝ) :=
       { carrier := Set.range evalPoly
         mul_mem' := by
@@ -981,11 +987,11 @@ theorem exists_singleHiddenLayer1D_approx_Icc {σ : ℝ → ℝ}
       rw [dist_comm, dist_eq_norm] at hg_near
       have hle := ContinuousMap.norm_coe_le_norm
         ((∑ k : Fin N, w₂ k • ridgeC σ hσ R (w₁ k) (b₁ k)) - evalPoly p) ⟨x, hxR⟩
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs] at hle
+      rw [sub_apply, Real.norm_eq_abs] at hle
       simpa [evalPoly] using lt_of_le_of_lt hle hg_near
     have hp_pt : |p.eval x - f x| < ε / 2 := by
       have hle := ContinuousMap.norm_coe_le_norm (evalPoly p - fC) ⟨x, hxR⟩
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs] at hle
+      rw [sub_apply, Real.norm_eq_abs] at hle
       simpa [evalPoly, fC, hclamp_eq] using lt_of_le_of_lt hle hp_near
     have hreal : (ANN.singleHiddenLayer1D w₁ b₁ w₂ 0).realize σ (fun _ ↦ x) 0 =
         (∑ k : Fin N, w₂ k • ridgeC σ hσ R (w₁ k) (b₁ k)) ⟨x, hxR⟩ := by
@@ -1004,7 +1010,7 @@ theorem exists_singleHiddenLayer1D_approx_Icc {σ : ℝ → ℝ}
 
 private noncomputable def cosRidgeMap {d : ℕ} (K : Set (EuclideanSpace ℝ (Fin d)))
     (u : EuclideanSpace ℝ (Fin d)) (c : ℝ) : C(K, ℝ) :=
-  ⟨fun x ↦ Real.cos (@inner ℝ _ _ u x.1 + c), by fun_prop⟩
+  ⟨fun x ↦ Real.cos (@inner ℝ _ _ u x.val + c), by fun_prop⟩
 
 private lemma cos_mul_cos_eq (α β : ℝ) :
     Real.cos α * Real.cos β = 2⁻¹ * Real.cos (α + β) + 2⁻¹ * Real.cos (α - β) := by
@@ -1026,7 +1032,7 @@ private lemma mul_mem_cosRidgeSpan {d : ℕ} (K : Set (EuclideanSpace ℝ (Fin d
           (2⁻¹ : ℝ) • cosRidgeMap K (u₁ + u₂) (c₁ + c₂) +
             (2⁻¹ : ℝ) • cosRidgeMap K (u₁ - u₂) (c₁ - c₂) := by
         ext x
-        simp only [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+        simp only [mul_apply, add_apply, smul_apply,
           smul_eq_mul, cosRidgeMap, ContinuousMap.coe_mk]
         rw [cos_mul_cos_eq, inner_add_left, inner_sub_left]
         congr 2 <;> congr 1 <;> ring
@@ -1062,12 +1068,12 @@ theorem exists_singleHiddenLayer_approx_compact {d : ℕ} {σ : ℝ → ℝ}
     let A : Subalgebra ℝ C(K, ℝ) :=
       (Submodule.span ℝ G).toSubalgebra hone fun _ _ ha hb ↦ mul_mem_cosRidgeSpan K rfl ha hb
     have hA_sep : A.SeparatesPoints := fun x y hxy ↦ by
-      have hnorm : 0 < ‖x.1 - y.1‖ ^ 2 :=
+      have hnorm : 0 < ‖x.val - y.val‖ ^ 2 :=
         sq_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr (Subtype.coe_ne_coe.mpr hxy)))
-      let u : EuclideanSpace ℝ (Fin d) := (Real.pi / ‖x.1 - y.1‖ ^ 2) • (x.1 - y.1)
-      let c : ℝ := -@inner ℝ _ _ u y.1
+      let u : EuclideanSpace ℝ (Fin d) := (Real.pi / ‖x.val - y.val‖ ^ 2) • (x.val - y.val)
+      let c : ℝ := -@inner ℝ _ _ u y.val
       refine ⟨cosRidgeMap K u c, ⟨cosRidgeMap K u c, Submodule.subset_span ⟨u, c, rfl⟩, rfl⟩, ?_⟩
-      have hin : @inner ℝ _ _ u x.1 + c = Real.pi := by
+      have hin : @inner ℝ _ _ u x.val + c = Real.pi := by
         dsimp [c]; rw [← sub_eq_add_neg, ← inner_sub_right]
         simp only [u, inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq]
         exact div_mul_cancel₀ Real.pi hnorm.ne'
@@ -1076,14 +1082,14 @@ theorem exists_singleHiddenLayer_approx_compact {d : ℕ} {σ : ℝ → ℝ}
       norm_num
     let approx : C(K, ℝ) → Prop := fun g ↦
       ∀ δ > 0, ∃ (N : ℕ) (W₁ : Matrix (Fin N) (Fin d) ℝ) (b₁ w₂ : Fin N → ℝ) (b₂ : ℝ),
-        ∀ x : K, |(ANN.singleHiddenLayer W₁ b₁ w₂ b₂).realizeEuclidScalar σ rfl rfl x.1 - g x| < δ
+        ∀ x : K, |(ANN.singleHiddenLayer W₁ b₁ w₂ b₂).realizeEuclidScalar σ rfl rfl x.val - g x| < δ
     have hgen : ∀ g ∈ G, approx g := by
       rintro _ ⟨u, c, rfl⟩ δ hδ
       have hu_cont : Continuous (fun z : EuclideanSpace ℝ (Fin d) ↦ @inner ℝ _ _ u z) :=
         continuous_const.inner (𝕜 := ℝ) continuous_id
       obtain ⟨M, hM⟩ := (hK.image hu_cont).isBounded.subset_closedBall 0
-      have hmem_Icc : ∀ x : K, @inner ℝ _ _ u x.1 ∈ Set.Icc (-M) M := fun x ↦ by
-        have hx_ball := hM ⟨x.1, x.2, rfl⟩
+      have hmem_Icc : ∀ x : K, @inner ℝ _ _ u x.val ∈ Set.Icc (-M) M := fun x ↦ by
+        have hx_ball := hM ⟨x.val, x.property, rfl⟩
         rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at hx_ball
         exact abs_le.mp hx_ball
       obtain ⟨N, w₁, b₁, w₂, b₂, h1D⟩ :=
@@ -1091,16 +1097,17 @@ theorem exists_singleHiddenLayer_approx_compact {d : ℕ} {σ : ℝ → ℝ}
           (f := fun t : ℝ ↦ Real.cos (t + c)) (by fun_prop) hδ
       let W₁ : Matrix (Fin N) (Fin d) ℝ := Matrix.of fun k j ↦ w₁ k * u.ofLp j
       refine ⟨N, W₁, b₁, w₂, b₂, fun x ↦ ?_⟩
-      have hmul_vec : ∀ k : Fin N, (W₁.mulVec x.1.ofLp) k = w₁ k * @inner ℝ _ _ u x.1 := fun k ↦ by
+      have hmul_vec : ∀ k : Fin N, (W₁.mulVec x.val.ofLp) k = w₁ k * @inner ℝ _ _ u x.val :=
+          fun k ↦ by
         simp only [W₁, Matrix.mulVec, dotProduct, Matrix.of_apply, mul_assoc, ← Finset.mul_sum,
           EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
         congr 1; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-      have heval : (ANN.singleHiddenLayer W₁ b₁ w₂ b₂).realizeEuclidScalar σ rfl rfl x.1 =
-          (ANN.singleHiddenLayer1D w₁ b₁ w₂ b₂).realize σ (fun _ ↦ @inner ℝ _ _ u x.1) 0 := by
+      have heval : (ANN.singleHiddenLayer W₁ b₁ w₂ b₂).realizeEuclidScalar σ rfl rfl x.val =
+          (ANN.singleHiddenLayer1D w₁ b₁ w₂ b₂).realize σ (fun _ ↦ @inner ℝ _ _ u x.val) 0 := by
         rw [ANN.realizeEuclidScalar_singleHiddenLayer, ANN.realize_singleHiddenLayer1D]
         simp only [hmul_vec]
       rw [heval]
-      exact h1D (@inner ℝ _ _ u x.1) (hmem_Icc x)
+      exact h1D (@inner ℝ _ _ u x.val) (hmem_Icc x)
     have hspan : ∀ p ∈ Submodule.span ℝ G, approx p := fun p hp ↦ by
       induction hp using Submodule.span_induction with
       | mem g hg => exact hgen g hg
@@ -1117,20 +1124,22 @@ theorem exists_singleHiddenLayer_approx_compact {d : ℕ} {σ : ℝ → ℝ}
           Matrix.of fun k j ↦ Fin.addCases (fun i ↦ W₁ i j) (fun i ↦ W₁' i j) k
         refine ⟨N₁ + N₂, W, Fin.addCases b₁ b₁', Fin.addCases w₂ w₂', b₂ + b₂', fun x ↦ ?_⟩
         rw [ANN.realizeEuclidScalar_singleHiddenLayer, Fin.sum_univ_add]
-        have hl : ∀ i : Fin N₁, (W.mulVec x.1.ofLp) (Fin.castAdd N₂ i) = (W₁.mulVec x.1.ofLp) i :=
+        have hl : ∀ i : Fin N₁, (W.mulVec x.val.ofLp) (Fin.castAdd N₂ i) =
+            (W₁.mulVec x.val.ofLp) i :=
           fun i ↦ by simp [W, Matrix.mulVec, dotProduct]
-        have hr : ∀ i : Fin N₂, (W.mulVec x.1.ofLp) (Fin.natAdd N₁ i) = (W₁'.mulVec x.1.ofLp) i :=
+        have hr : ∀ i : Fin N₂, (W.mulVec x.val.ofLp) (Fin.natAdd N₁ i) =
+            (W₁'.mulVec x.val.ofLp) i :=
           fun i ↦ by simp [W, Matrix.mulVec, dotProduct]
         have h1' := h₁ x
         have h2' := h₂ x
         rw [ANN.realizeEuclidScalar_singleHiddenLayer] at h1' h2'
-        simp only [Fin.addCases_left, Fin.addCases_right, hl, hr, ContinuousMap.add_apply]
+        simp only [Fin.addCases_left, Fin.addCases_right, hl, hr, add_apply]
         calc
-          |(∑ i : Fin N₁, w₂ i * σ ((W₁.mulVec x.1.ofLp) i + b₁ i) +
-              ∑ i : Fin N₂, w₂' i * σ ((W₁'.mulVec x.1.ofLp) i + b₁' i)) + (b₂ + b₂') -
+          |(∑ i : Fin N₁, w₂ i * σ ((W₁.mulVec x.val.ofLp) i + b₁ i) +
+              ∑ i : Fin N₂, w₂' i * σ ((W₁'.mulVec x.val.ofLp) i + b₁' i)) + (b₂ + b₂') -
               (_ + _)|
-            = |((∑ i : Fin N₁, w₂ i * σ ((W₁.mulVec x.1.ofLp) i + b₁ i) + b₂) - _) +
-                ((∑ i : Fin N₂, w₂' i * σ ((W₁'.mulVec x.1.ofLp) i + b₁' i) + b₂') - _)| := by
+            = |((∑ i : Fin N₁, w₂ i * σ ((W₁.mulVec x.val.ofLp) i + b₁ i) + b₂) - _) +
+                ((∑ i : Fin N₂, w₂' i * σ ((W₁'.mulVec x.val.ofLp) i + b₁' i) + b₂') - _)| := by
               ring_nf
           _ ≤ _ := abs_add_le _ _
           _ < δ / 2 + δ / 2 := add_lt_add h1' h2'
@@ -1146,14 +1155,14 @@ theorem exists_singleHiddenLayer_approx_compact {d : ℕ} {σ : ℝ → ℝ}
           refine ⟨N, W₁, b₁, fun k ↦ c * w₂ k, c * b₂, fun x ↦ ?_⟩
           have hx := h x
           rw [ANN.realizeEuclidScalar_singleHiddenLayer] at hx ⊢
-          simp only [ContinuousMap.smul_apply, smul_eq_mul]
-          have hsum_c : (∑ k : Fin N, c * w₂ k * σ ((W₁.mulVec x.1.ofLp) k + b₁ k)) =
-              c * ∑ k : Fin N, w₂ k * σ ((W₁.mulVec x.1.ofLp) k + b₁ k) := by
+          simp only [smul_apply, smul_eq_mul]
+          have hsum_c : (∑ k : Fin N, c * w₂ k * σ ((W₁.mulVec x.val.ofLp) k + b₁ k)) =
+              c * ∑ k : Fin N, w₂ k * σ ((W₁.mulVec x.val.ofLp) k + b₁ k) := by
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun k _ ↦ by ring
           have hfac :
-              (∑ k : Fin N, c * w₂ k * σ ((W₁.mulVec x.1.ofLp) k + b₁ k) + c * b₂) - c * g x =
-                c * ((∑ k : Fin N, w₂ k * σ ((W₁.mulVec x.1.ofLp) k + b₁ k) + b₂) - g x) := by
+              (∑ k : Fin N, c * w₂ k * σ ((W₁.mulVec x.val.ofLp) k + b₁ k) + c * b₂) - c * g x =
+                c * ((∑ k : Fin N, w₂ k * σ ((W₁.mulVec x.val.ofLp) k + b₁ k) + b₂) - g x) := by
             rw [hsum_c]
             ring
           rw [hfac, abs_mul]
@@ -1166,7 +1175,7 @@ theorem exists_singleHiddenLayer_approx_compact {d : ℕ} {σ : ℝ → ℝ}
     refine ⟨N, W₁, b₁, w₂, b₂, fun x hx ↦ ?_⟩
     have hp_pt : |p ⟨x, hx⟩ - f x| < ε / 2 := by
       have hle := ContinuousMap.norm_coe_le_norm (p - fK) ⟨x, hx⟩
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs] at hle
+      rw [sub_apply, Real.norm_eq_abs] at hle
       exact lt_of_le_of_lt hle hpf
     calc
       |(ANN.singleHiddenLayer W₁ b₁ w₂ b₂).realizeEuclidScalar σ rfl rfl x - f x|

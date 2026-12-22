@@ -666,7 +666,7 @@ private lemma lintegral_pi_mul_of_pred {n : ℕ} {ν : Measure ℝ} [IsProbabili
     (P : Fin n → Prop) [DecidablePred P]
     {f : ({i : Fin n // P i} → ℝ) → ℝ≥0∞} {g : ({i : Fin n // ¬ P i} → ℝ) → ℝ≥0∞}
     (hf : Measurable f) (hg : Measurable g) :
-    ∫⁻ x : Fin n → ℝ, f (fun i ↦ x i.1) * g (fun i ↦ x i.1) ∂(Measure.pi fun _ : Fin n ↦ ν) =
+    ∫⁻ x : Fin n → ℝ, f (fun i ↦ x i.val) * g (fun i ↦ x i.val) ∂(Measure.pi fun _ : Fin n ↦ ν) =
       (∫⁻ y : {i : Fin n // P i} → ℝ, f y ∂(Measure.pi fun _ ↦ ν)) *
       (∫⁻ z : {i : Fin n // ¬ P i} → ℝ, g z ∂(Measure.pi fun _ ↦ ν)) := by
   have hmp := MeasureTheory.measurePreserving_piEquivPiSubtypeProd (fun _ : Fin n ↦ ν) P
@@ -676,7 +676,7 @@ private lemma lintegral_pi_mul_of_pred {n : ℕ} {ν : Measure ℝ} [IsProbabili
   have hmap : ∫⁻ q : ({i : Fin n // P i} → ℝ) × ({i : Fin n // ¬ P i} → ℝ),
       f q.1 * g q.2 ∂((Measure.pi fun _ : {i : Fin n // P i} ↦ ν).prod
         (Measure.pi fun _ : {i : Fin n // ¬ P i} ↦ ν)) =
-      ∫⁻ x : Fin n → ℝ, f (fun i ↦ x i.1) * g (fun i ↦ x i.1)
+      ∫⁻ x : Fin n → ℝ, f (fun i ↦ x i.val) * g (fun i ↦ x i.val)
         ∂(Measure.pi fun _ : Fin n ↦ ν) := by
     rw [← hmp.map_eq, lintegral_map hm e.measurable]
     rfl
@@ -688,17 +688,18 @@ private lemma lintegral_pi_mul_of_pred {n : ℕ} {ν : Measure ℝ} [IsProbabili
 private lemma lintegral_pi_Ico_eq_fin {n : ℕ} {ν : Measure ℝ} [IsProbabilityMeasure ν]
     {p : ℕ × ℕ} (hp : p.1 < p.2 ∧ p.2 ≤ n)
     {h : (Fin (p.2 - p.1) → ℝ) → ℝ≥0∞} (hh : Measurable h) :
-    ∫⁻ y : {i : Fin n // p.1 ≤ i.1 ∧ i.1 < p.2} → ℝ,
-        h (fun j : Fin (p.2 - p.1) ↦ y ⟨⟨p.1 + j.1, by omega⟩, by dsimp; omega⟩)
+    ∫⁻ y : {i : Fin n // p.1 ≤ i.val ∧ i.val < p.2} → ℝ,
+        h (fun j : Fin (p.2 - p.1) ↦ y ⟨⟨p.1 + j.val, by omega⟩, by dsimp; omega⟩)
         ∂(Measure.pi fun _ ↦ ν) =
       ∫⁻ w : Fin (p.2 - p.1) → ℝ, h w ∂(Measure.pi fun _ ↦ ν) := by
-  let e : {i : Fin n // p.1 ≤ i.1 ∧ i.1 < p.2} ≃ Fin (p.2 - p.1) :=
-    { toFun := fun i ↦ ⟨i.1.1 - p.1, by omega⟩
-      invFun := fun j ↦ ⟨⟨p.1 + j.1, by omega⟩, by dsimp; omega⟩
+  let e : {i : Fin n // p.1 ≤ i.val ∧ i.val < p.2} ≃ Fin (p.2 - p.1) :=
+    { toFun := fun i ↦ ⟨i.val.val - p.1, by omega⟩
+      invFun := fun j ↦ ⟨⟨p.1 + j.val, by omega⟩, by dsimp; omega⟩
       left_inv := fun i ↦ Subtype.ext (Fin.ext (by dsimp; omega))
       right_inv := fun j ↦ Fin.ext (by dsimp; omega) }
   have hmp := MeasureTheory.measurePreserving_piCongrLeft (fun _ : Fin (p.2 - p.1) ↦ ν) e
-  have hmap := lintegral_map (μ := Measure.pi fun _ : {i : Fin n // p.1 ≤ i.1 ∧ i.1 < p.2} ↦ ν) hh
+  have hmap := lintegral_map (μ :=
+      Measure.pi fun _ : {i : Fin n // p.1 ≤ i.val ∧ i.val < p.2} ↦ ν) hh
     (MeasurableEquiv.piCongrLeft (fun _ : Fin (p.2 - p.1) ↦ ℝ) e).measurable
   rw [hmp.map_eq] at hmap
   rw [hmap]
@@ -717,7 +718,7 @@ private lemma lintegral_pi_prod_disjoint_Ico {n : ℕ} {ν : Measure ℝ} [IsPro
       ∫⁻ x : Fin n → ℝ,
           (L.map fun p ↦
             if hp : p.2 ≤ n then
-              h (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩)
+              h (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩)
             else 1).prod
           ∂(Measure.pi fun _ : Fin n ↦ ν) =
         (L.map fun p ↦
@@ -731,16 +732,16 @@ private lemma lintegral_pi_prod_disjoint_Ico {n : ℕ} {ν : Measure ℝ} [IsPro
     have hrest_val : ∀ q ∈ rest, q.1 < q.2 ∧ q.2 ≤ n :=
       fun q hq ↦ hval q (List.mem_cons_of_mem _ hq)
     rw [List.pairwise_cons] at hpw
-    let P : Fin n → Prop := fun i ↦ p.1 ≤ i.1 ∧ i.1 < p.2
+    let P : Fin n → Prop := fun i ↦ p.1 ≤ i.val ∧ i.val < p.2
     let f : ({i : Fin n // P i} → ℝ) → ℝ≥0∞ := fun y ↦
-      h (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ y ⟨⟨p.1 + j.1, by omega⟩, by dsimp [P]; omega⟩)
+      h (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ y ⟨⟨p.1 + j.val, by omega⟩, by dsimp [P]; omega⟩)
     let g : ({i : Fin n // ¬ P i} → ℝ) → ℝ≥0∞ := fun z ↦
       (rest.map fun q ↦
         if hq : q.1 < q.2 ∧ q.2 ≤ n ∧ Disjoint (Finset.Ico p.1 p.2) (Finset.Ico q.1 q.2) then
           h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦
-            z ⟨⟨q.1 + j.1, by omega⟩, fun hP ↦ by
+            z ⟨⟨q.1 + j.val, by omega⟩, fun hP ↦ by
               have hd := Finset.disjoint_left.mp hq.2.2
-              have hj := j.2
+              have hj := j.isLt
               dsimp [P] at hP
               exact hd (Finset.mem_Ico.mpr hP) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)⟩)
         else 1).prod
@@ -752,9 +753,9 @@ private lemma lintegral_pi_prod_disjoint_Ico {n : ℕ} {ν : Measure ℝ} [IsPro
             (L'.map fun q ↦
               if hq : q.1 < q.2 ∧ q.2 ≤ n ∧ Disjoint (Finset.Ico p.1 p.2) (Finset.Ico q.1 q.2) then
                 h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦
-                  z ⟨⟨q.1 + j.1, by omega⟩, fun hP ↦ by
+                  z ⟨⟨q.1 + j.val, by omega⟩, fun hP ↦ by
                     have hd := Finset.disjoint_left.mp hq.2.2
-                    have hj := j.2
+                    have hj := j.isLt
                     dsimp [P] at hP
                     exact hd (Finset.mem_Ico.mpr hP) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)⟩)
               else 1).prod) := by
@@ -772,8 +773,8 @@ private lemma lintegral_pi_prod_disjoint_Ico {n : ℕ} {ν : Measure ℝ} [IsPro
     have hrest_eq (x : Fin n → ℝ) :
         (rest.map fun q ↦
           if hq : q.2 ≤ n then
-            h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦ x ⟨q.1 + j.1, by omega⟩)
-          else 1).prod = g (fun i ↦ x i.1) := by
+            h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦ x ⟨q.1 + j.val, by omega⟩)
+          else 1).prod = g (fun i ↦ x i.val) := by
       dsimp only [g]
       congr 1
       refine List.map_congr_left fun q hq ↦ ?_
@@ -785,7 +786,7 @@ private lemma lintegral_pi_prod_disjoint_Ico {n : ℕ} {ν : Measure ℝ} [IsPro
         ∫⁻ x : Fin n → ℝ,
           ((p :: rest).map fun q ↦
             if hq : q.2 ≤ n then
-              h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦ x ⟨q.1 + j.1, by omega⟩)
+              h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦ x ⟨q.1 + j.val, by omega⟩)
             else 1).prod
           ∂(Measure.pi fun _ : Fin n ↦ ν) =
         (∫⁻ y : {i : Fin n // P i} → ℝ, f y ∂(Measure.pi fun _ ↦ ν)) *
@@ -793,8 +794,8 @@ private lemma lintegral_pi_prod_disjoint_Ico {n : ℕ} {ν : Measure ℝ} [IsPro
       have hcongr : ∀ x : Fin n → ℝ,
           ((p :: rest).map fun q ↦
             if hq : q.2 ≤ n then
-              h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦ x ⟨q.1 + j.1, by omega⟩)
-            else 1).prod = f (fun i ↦ x i.1) * g (fun i ↦ x i.1) := fun x ↦ by
+              h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦ x ⟨q.1 + j.val, by omega⟩)
+            else 1).prod = f (fun i ↦ x i.val) * g (fun i ↦ x i.val) := fun x ↦ by
         simp only [List.map_cons, List.prod_cons, hp.2, dite_true, hrest_eq x, f]
       simp_rw [hcongr]
       exact lintegral_pi_mul_of_pred P hf_meas hg_meas
@@ -803,7 +804,7 @@ private lemma lintegral_pi_prod_disjoint_Ico {n : ℕ} {ν : Measure ℝ} [IsPro
         ∫⁻ x : Fin n → ℝ,
           (rest.map fun q ↦
             if hq : q.2 ≤ n then
-              h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦ x ⟨q.1 + j.1, by omega⟩)
+              h (q.2 - q.1) (fun j : Fin (q.2 - q.1) ↦ x ⟨q.1 + j.val, by omega⟩)
             else 1).prod
           ∂(Measure.pi fun _ : Fin n ↦ ν) := by
       have h1 := lintegral_pi_mul_of_pred (n := n) (ν := ν) P (f := fun _ ↦ (1 : ℝ≥0∞))
@@ -926,7 +927,7 @@ private lemma boundedTreeBridgeKernel_fixed_r_exp_moment {ν : Measure ℝ} [IsP
       ∫⁻ x : Fin n → ℝ,
         (L.map fun p ↦
           if hp : p.2 ≤ n then
-            hS (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩)
+            hS (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩)
           else 1).prod
         ∂(Measure.pi fun _ : Fin n ↦ ν) ≤ ENNReal.ofReal (2 * (n : ℝ) ^ 2) := by
     rw [lintegral_pi_prod_disjoint_Ico hS hhS L hval hpw]
@@ -938,7 +939,7 @@ private lemma boundedTreeBridgeKernel_fixed_r_exp_moment {ν : Measure ℝ} [IsP
       ∫⁻ x : Fin n → ℝ,
         (L.map fun p ↦
           if hp : p.2 ≤ n then
-            hQ (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩)
+            hQ (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩)
           else 1).prod
         ∂(Measure.pi fun _ : Fin n ↦ ν) ≤ ENNReal.ofReal (2 * (n : ℝ) ^ 2) := by
     rw [lintegral_pi_prod_disjoint_Ico hQ hhQ L hval hpw]
@@ -970,11 +971,11 @@ private lemma boundedTreeBridgeKernel_fixed_r_exp_moment {ν : Measure ℝ} [IsP
       ENNReal.ofReal (C_step * (n : ℝ) ^ (2 * m₀)) *
         ((L.map fun p ↦
             if hp : p.2 ≤ n then
-              hS (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩)
+              hS (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩)
             else 1).prod +
          (L.map fun p ↦
             if hp : p.2 ≤ n then
-              hQ (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩)
+              hQ (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩)
             else 1).prod) := by
     filter_upwards [hae_x] with x hx
     refine (hbridge hx).trans ?_
@@ -982,7 +983,7 @@ private lemma boundedTreeBridgeKernel_fixed_r_exp_moment {ν : Measure ℝ} [IsP
     have hprodS_eq :
         (L.map fun p ↦
           if hp : p.2 ≤ n then
-            hS (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩)
+            hS (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩)
           else 1).prod =
         ENNReal.ofReal (Real.exp (130 * C_q * lam_b *
           (L.map fun p ↦ blkSum n x p ^ 2 / ((p.2 - p.1 : ℕ) : ℝ)).sum)) := by
@@ -995,7 +996,7 @@ private lemma boundedTreeBridgeKernel_fixed_r_exp_moment {ν : Measure ℝ} [IsP
     have hprodQ_eq :
         (L.map fun p ↦
           if hp : p.2 ≤ n then
-            hQ (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩)
+            hQ (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩)
           else 1).prod =
         ENNReal.ofReal (Real.exp (130 * C_q * lam_b *
           (L.map fun p ↦ blkQSum n x p ^ 2 / ((p.2 - p.1 : ℕ) : ℝ)).sum)) := by
@@ -1029,7 +1030,7 @@ private lemma boundedTreeBridgeKernel_fixed_r_exp_moment {ν : Measure ℝ} [IsP
       ∀ L' : List (ℕ × ℕ), Measurable (fun x : Fin n → ℝ ↦
         (L'.map fun p ↦
           if hp : p.2 ≤ n then
-            h (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩)
+            h (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩)
           else 1).prod) := by
     intro h hh L'
     induction L' with
@@ -1045,9 +1046,9 @@ private lemma boundedTreeBridgeKernel_fixed_r_exp_moment {ν : Measure ℝ} [IsP
   have hm_prodQ := hm_prod hQ hhQ L
   have hm_add : Measurable (fun x : Fin n → ℝ ↦
       (L.map fun p ↦ if hp : p.2 ≤ n then
-        hS (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩) else 1).prod +
+        hS (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩) else 1).prod +
       (L.map fun p ↦ if hp : p.2 ≤ n then
-        hQ (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.1, by omega⟩) else 1).prod) :=
+        hQ (p.2 - p.1) (fun j : Fin (p.2 - p.1) ↦ x ⟨p.1 + j.val, by omega⟩) else 1).prod) :=
     hm_prodS.add hm_prodQ
   refine (lintegral_mono_ae hpt_x).trans ?_
   rw [lintegral_const_mul _ hm_add, lintegral_add_left hm_prodS]

@@ -129,7 +129,7 @@ theorem sum_rightTranslation [Fintype G] (f : UCB G) :
   refine ext fun x ↦ ?_
   simp only [AddSubmonoidClass.coe_finsetSum, FunLike.coe_sum, Finset.sum_apply,
     rightTranslation_apply, SubalgebraClass.coe_algebraMap,
-    BoundedContinuousFunction.algebraMap_apply, smul_eq_mul, mul_one]
+    algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
   exact Fintype.sum_equiv (Equiv.mulLeft x) _ _ fun _ ↦ rfl
 
 end Conj
@@ -215,39 +215,25 @@ section DiscreteWitnesses
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [DiscreteTopology G]
 
-/-- Helper constructing the indicator in `UCB G` of a singleton `{x}` on a discrete group. -/
-private def discreteIndicatorSingleton (x : G) : UCB G := by
-  classical
-  exact (UCB.discreteAlgEquiv G).symm
-    (BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-      (fun y : G ↦ if y = x then (1 : ℝ) else 0) 1
-      (fun y ↦ by split_ifs <;> norm_num))
-
-private theorem discreteIndicatorSingleton_apply_self (x : G) :
-    (discreteIndicatorSingleton x : G →ᵇ ℝ) x = 1 := by simp [discreteIndicatorSingleton]
-
-private theorem discreteIndicatorSingleton_apply_of_ne {x y : G} (hyx : y ≠ x) :
-    (discreteIndicatorSingleton x : G →ᵇ ℝ) y = 0 := by simp [discreteIndicatorSingleton, hyx]
-
 /-- On a nontrivial discrete group `G`, `Mean.eval G x` is not left-invariant. -/
 theorem not_isLeftInvariant_eval [Nontrivial G] (x : G) : ¬ (eval G x).IsLeftInvariant := by
   intro hm
   obtain ⟨g, hg⟩ := exists_ne (1 : G)
-  have hval := isLeftInvariant_iff.1 hm g (discreteIndicatorSingleton x)
+  have hval := isLeftInvariant_iff.1 hm g
+    ((UCB.discreteAlgEquiv G).symm
+      (BoundedContinuousFunction.indicator {x} (isClopen_discrete {x})))
   have hne : g⁻¹ * x ≠ x := by simpa [inv_eq_one] using hg
-  rw [eval_apply, eval_apply, UCB.leftTranslation_apply,
-    discreteIndicatorSingleton_apply_of_ne hne, discreteIndicatorSingleton_apply_self] at hval
-  exact zero_ne_one hval
+  simp [UCB.coe_discreteAlgEquiv_symm, BoundedContinuousFunction.indicator_apply, hne] at hval
 
 /-- On a nontrivial discrete group `G`, `Mean.eval G x` is not right-invariant. -/
 theorem not_isRightInvariant_eval [Nontrivial G] (x : G) : ¬ (eval G x).IsRightInvariant := by
   intro hm
   obtain ⟨g, hg⟩ := exists_ne (1 : G)
-  have hval := isRightInvariant_iff.1 hm g (discreteIndicatorSingleton x)
+  have hval := isRightInvariant_iff.1 hm g
+    ((UCB.discreteAlgEquiv G).symm
+      (BoundedContinuousFunction.indicator {x} (isClopen_discrete {x})))
   have hne : x * g ≠ x := by simpa using hg
-  rw [eval_apply, eval_apply, UCB.rightTranslation_apply,
-    discreteIndicatorSingleton_apply_of_ne hne, discreteIndicatorSingleton_apply_self] at hval
-  exact zero_ne_one hval
+  simp [UCB.coe_discreteAlgEquiv_symm, BoundedContinuousFunction.indicator_apply, hne] at hval
 
 /-- On a nontrivial discrete group `G`, `Mean.eval G x` is not bi-invariant. -/
 theorem not_isBiInvariant_eval [Nontrivial G] (x : G) : ¬ (eval G x).IsBiInvariant :=
@@ -265,10 +251,10 @@ conjugation-invariant. -/
 theorem not_isConjInvariant_eval_of_conj_ne {g x : G} (hgx : g⁻¹ * x * g ≠ x) :
     ¬ (eval G x).IsConjInvariant := by
   intro hm
-  have hval := isConjInvariant_iff.1 hm g (discreteIndicatorSingleton x)
-  rw [eval_apply, eval_apply, UCB.conj_apply,
-    discreteIndicatorSingleton_apply_of_ne hgx, discreteIndicatorSingleton_apply_self] at hval
-  exact zero_ne_one hval
+  have hval := isConjInvariant_iff.1 hm g
+    ((UCB.discreteAlgEquiv G).symm
+      (BoundedContinuousFunction.indicator {x} (isClopen_discrete {x})))
+  simp [UCB.coe_discreteAlgEquiv_symm, BoundedContinuousFunction.indicator_apply, hgx] at hval
 
 /-- On a discrete group `G`, any non-commuting pair `g * x ≠ x * g` yields a mean `Mean.eval G x`
 that is not conjugation-invariant. -/
@@ -354,7 +340,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 private theorem eventually_dist_orbitMean_lt (n : Mean G) (f : UCB G) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ u in 𝓝 (1 : G), ∀ x : G,
       dist (n (leftTranslation (u * x)⁻¹ f)) (n (leftTranslation x⁻¹ f)) < ε := by
-  filter_upwards [mem_ucb_iff.1 f.2 (ε / 2) (half_pos hε)] with u hu x
+  filter_upwards [mem_ucb_iff.1 f.property (ε / 2) (half_pos hε)] with u hu x
   rw [Real.dist_eq]
   refine (n.abs_apply_sub_apply_le _ _).trans_lt ?_
   refine lt_of_le_of_lt ?_ (half_lt_self hε)

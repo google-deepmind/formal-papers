@@ -12,7 +12,8 @@ import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.WeakDeriv.AbsolutelyContinuous
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Local Stoïlow Factorization for Analytic Quasiconformal Beltrami Solutions
@@ -529,7 +530,8 @@ private theorem exists_eLpNorm_two_exp_deriv_bound {p : ℝ≥0} (hp2 : (2 : ℝ
     linear_combination h1
   -- Bound `eLpNorm (exp ∘ s) 2 (volume.restrict B)` via triangle inequality and Hölder.
   have h1_mem : MemLp (fun _ : ℂ ↦ (1 : ℂ)) 2 (volume.restrict B) := by
-    rw [memLp_iff, eLpNorm_const' _ (by norm_num) ENNReal.ofNat_ne_top, Measure.restrict_apply_univ]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+      eLpNorm_const' _ (by norm_num) ENNReal.ofNat_ne_top, Measure.restrict_apply_univ]
     exact ENNReal.mul_lt_top eNorm_lt_top
       (ENNReal.rpow_lt_top_of_nonneg (by positivity) hB_fin.ne)
   have hB_mem_p : MemLp (Bop (hh_mem.toLp h) : ℂ → ℂ) (p : ℝ≥0∞) (volume.restrict B) :=
@@ -659,7 +661,7 @@ theorem stoilow_local_differentiableOn_comp_symm {p : ℝ≥0} (hp2 : (2 : ℝ�
   have hf_B₂_mem2 : MemLp f 2 (volume.restrict B₂) := by
     obtain ⟨Mf, hMf⟩ := (isCompact_closedBall z₀ (2 * r)).exists_bound_of_continuousOn
       (hf_cont.mono hclB₂_sub)
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     have hle : eLpNorm f 2 (volume.restrict B₂) ≤
         eLpNorm (fun _ : ℂ ↦ max Mf 0) 2 (volume.restrict B₂) := by
       refine eLpNorm_mono_ae_real
@@ -754,7 +756,7 @@ theorem stoilow_local_differentiableOn_comp_symm {p : ℝ≥0} (hp2 : (2 : ℝ�
   have hD_B_mem2 : MemLp (fderiv ℝ f) 2 (volume.restrict B) :=
     hD_B₂_mem2.mono_measure (Measure.restrict_mono hB_sub_B₂ le_rfl)
   have hEv_mem2 : ∀ v : ℂ, MemLp (fun z ↦ fderiv ℝ f z v) 2 (volume.restrict B) := fun v ↦ by
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     have hle : eLpNorm (fun z ↦ fderiv ℝ f z v) 2 (volume.restrict B) ≤
         eLpNorm (‖v‖ • fderiv ℝ f) 2 (volume.restrict B) := by
       refine eLpNorm_mono_ae
@@ -1015,7 +1017,7 @@ theorem stoilow_local_differentiableOn_comp_symm {p : ℝ≥0} (hp2 : (2 : ℝ�
     -- Bounded continuous weights on `B` for `m → ∞`.
     have hmem_cont_B : ∀ g : ℂ → ℂ, Continuous g → MemLp g 2 (volume.restrict B) := fun g hg ↦ by
       obtain ⟨Mg, hMg⟩ := (isCompact_closedBall z₀ r).exists_bound_of_continuousOn hg.continuousOn
-      rw [memLp_iff]
+      rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
       have hle : eLpNorm g 2 (volume.restrict B) ≤
           eLpNorm (fun _ : ℂ ↦ max Mg 0) 2 (volume.restrict B) := by
         refine eLpNorm_mono_ae_real hg.aestronglyMeasurable.restrict ?_
@@ -1316,7 +1318,7 @@ theorem stoilow_local_differentiableOn_comp_symm {p : ℝ≥0} (hp2 : (2 : ℝ�
     have hexp_mem2 : MemLp (fun z ↦ Complex.exp (sn n z)) 2 (volume.restrict B) := by
       obtain ⟨Me, hMe⟩ := (isCompact_closedBall z₀ r).exists_bound_of_continuousOn
         (Complex.continuous_exp.comp (hsn_cont n)).continuousOn
-      rw [memLp_iff]
+      rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
       have hle : eLpNorm (fun z ↦ Complex.exp (sn n z)) 2 (volume.restrict B) ≤
           eLpNorm (fun _ : ℂ ↦ max Me 0) 2 (volume.restrict B) := by
         refine eLpNorm_mono_ae_real

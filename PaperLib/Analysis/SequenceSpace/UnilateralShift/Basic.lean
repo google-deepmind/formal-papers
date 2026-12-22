@@ -35,6 +35,11 @@ witnesses.
   `SequenceSpace.surjective_lpUniBackwardShiftCLM_iff`,
   `SequenceSpace.norm_lpUniForwardShiftCLM_pow_le_add_ker`,
   `SequenceSpace.norm_lpUniForwardShiftCLM_pow_apply_le`.
+
+## References
+
+* Martin Liu, David Walmsley, James Xue, *Ultra hypercyclicity and its connections to mixing
+  properties*, arXiv:2312.02899 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,7 +131,7 @@ noncomputable instance instIsFrechetSequenceSpaceLpNat (𝕜 : Type*) [RCLike �
     (fun i j ↦ by rw [seqCoord_lp_nat_apply, lp.single_apply, Pi.single_apply])
     (fun f ↦ (lp.hasSum_single hp f).congr fun s ↦ Finset.sum_congr rfl fun j _ ↦
       lp.ext <| funext fun i ↦ by
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, seqCoord_lp_nat_apply, lp.single_apply,
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, seqCoord_lp_nat_apply, lp.single_apply,
           lp.single_apply, Pi.single_apply, Pi.single_apply, mul_ite, mul_one, mul_zero])
 
 /-- The `j`-th canonical unilateral basis vector of `hasCanonicalBasisNatLp` is `single p j 1`. -/
@@ -145,8 +150,7 @@ theorem separableSpace_lp_nat (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) [Fac
 /-- `lp (fun _ : ℕ ↦ 𝕜) p` is nontrivial for every `[RCLike 𝕜]` and `p : ℝ≥0∞`. -/
 theorem lp_nat_nontrivial (𝕜 : Type*) [RCLike 𝕜] (p : ℝ≥0∞) :
     Nontrivial (lp (fun _ : ℕ ↦ 𝕜) p) :=
-  ⟨lp.single p 0 (1 : 𝕜), 0, fun h ↦ (one_ne_zero : (1 : 𝕜) ≠ 0) (by
-    simpa using congrArg (fun f : lp (fun _ : ℕ ↦ 𝕜) p ↦ f 0) h)⟩
+  inferInstance
 
 end LpNatInstances
 
@@ -647,17 +651,17 @@ theorem isUniBackwardInv_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact 
     exact mul_le_mul_of_nonneg_right (le_ciSup hw_bdd n) (norm_nonneg _)
   have hmem : Memℓp (fun n : ℕ ↦ (w (n + 1) : 𝕜) * f (n + 1)) p := by
     rcases eq_or_ne p ⊤ with rfl | hp_top
-    · obtain ⟨B, hB⟩ := f.2.bddAbove
+    · obtain ⟨B, hB⟩ := f.memℓp.bddAbove
       refine memℓp_infty ⟨M * max B 0, fun _ ⟨n, hn⟩ ↦ hn ▸ (hpt n).trans ?_⟩
       exact mul_le_mul_of_nonneg_left ((hB ⟨n + 1, rfl⟩).trans (le_max_left B 0)) hM0
     · have hp_pos : 0 < p.toReal :=
         ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp_top
-      refine memℓp_gen (((summable_nat_add_iff 1).mpr (f.2.summable hp_pos) |>.mul_left
+      refine memℓp_gen (((summable_nat_add_iff 1).mpr (f.memℓp.summable hp_pos) |>.mul_left
         (M ^ p.toReal)).of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_)
       calc ‖(w (n + 1) : 𝕜) * f (n + 1)‖ ^ p.toReal ≤ (M * ‖f (n + 1)‖) ^ p.toReal :=
             Real.rpow_le_rpow (norm_nonneg _) (hpt n) hp_pos.le
         _ = M ^ p.toReal * ‖f (n + 1)‖ ^ p.toReal := Real.mul_rpow hM0 (norm_nonneg _)
-  exact ⟨⟨_, hmem⟩, fun j ↦ by rw [seqCoord_lp_nat_apply, seqCoord_lp_nat_apply]⟩
+  exact ⟨⟨_, hmem⟩, fun j ↦ by rw [seqCoord_lp_nat_apply, seqCoord_lp_nat_apply, lp.coe_mk]⟩
 
 private theorem bddAbove_of_lp_clm {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)] {w : ℕ → ℝ}
     (hw_nonneg : ∀ n : ℕ, 0 ≤ w (n + 1))
@@ -736,7 +740,7 @@ theorem lpUniBackwardShiftCLM_pow_single {𝕜 : Type*} [RCLike 𝕜] (p : ℝ�
   refine lp.ext (funext fun m ↦ ?_)
   rw [lpUniBackwardShiftCLM_pow_apply, lp.single_apply, Pi.single_apply]
   by_cases hnj : n ≤ j
-  · simp only [hnj, ↓reduceIte, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
+  · simp only [hnj, ↓reduceIte, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply,
       Pi.single_apply]
     by_cases hm : m = j - n
     · subst hm; simp [Nat.sub_add_cancel hnj]
@@ -784,7 +788,7 @@ theorem isUniForwardInv_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (
     exact mul_le_mul_of_nonneg_right (inv_anti₀ hw_lb (iInf_le_of_pos_iInf hw_lb n)) (norm_nonneg _)
   have hg_mem : Memℓp g p := by
     rcases eq_or_ne p ⊤ with rfl | hp_top
-    · obtain ⟨B, hB⟩ := f.2.bddAbove
+    · obtain ⟨B, hB⟩ := f.memℓp.bddAbove
       refine memℓp_infty ⟨δ⁻¹ * max B 0, fun _ ⟨k, hk⟩ ↦ hk ▸ ?_⟩
       cases k with
       | zero => change ‖(0 : 𝕜)‖ ≤ _; rw [norm_zero]; positivity
@@ -792,7 +796,7 @@ theorem isUniForwardInv_lp {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (
           ((hB ⟨n, rfl⟩).trans (le_max_left B 0)) (inv_nonneg.mpr hw_lb.le))
     · have hp_pos : 0 < p.toReal :=
         ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp_top
-      refine memℓp_gen ((summable_nat_add_iff 1).mp (((f.2.summable hp_pos).mul_left
+      refine memℓp_gen ((summable_nat_add_iff 1).mp (((f.memℓp.summable hp_pos).mul_left
         (δ⁻¹ ^ p.toReal)).of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_))
       calc ‖g (n + 1)‖ ^ p.toReal ≤ (δ⁻¹ * ‖f n‖) ^ p.toReal :=
             Real.rpow_le_rpow (norm_nonneg _) (hstep n) hp_pos.le
@@ -834,7 +838,7 @@ theorem lpUniForwardShiftCLM_pow_single {𝕜 : Type*} [RCLike 𝕜] (p : ℝ≥
     (lpUniForwardShiftCLM p w hw_lb ^ n) (lp.single p j (1 : 𝕜)) =
       ((blockProd w (j + 1) n : ℝ) : 𝕜)⁻¹ • lp.single p (j + n) (1 : 𝕜) := by
   refine lp.ext (funext fun k ↦ ?_)
-  rw [lpUniForwardShiftCLM_pow_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  rw [lpUniForwardShiftCLM_pow_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     lp.single_apply, Pi.single_apply, lp.single_apply, Pi.single_apply]
   by_cases hk : k < n
   · simp [hk, show k ≠ j + n by omega]

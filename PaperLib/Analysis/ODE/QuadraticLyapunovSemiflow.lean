@@ -38,6 +38,11 @@ Lyapunov function:
 4. **Non-vacuity witness**: `ODE.linearDampingODE` and
    `ODE.isCompactGlobalAttractor_linearDamping` instantiate the framework for $\dot{x} = -x$ on
    $\mathbb{R}$ with $V(x) = x^2$.
+
+## References
+
+* Yuncheng You, *Approximate Synchronization of Memristive Hopfield Neural Networks*,
+  arXiv:2506.23279 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

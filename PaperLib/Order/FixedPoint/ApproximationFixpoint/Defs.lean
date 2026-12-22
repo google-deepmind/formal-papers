@@ -78,6 +78,8 @@ standard Lean axioms:
   (2018), 421–437. DOI: `10.1017/s1471068418000108`.
 - B. A. Davey, H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge University
   Press, 2002. DOI: `10.1017/cbo9780511809088`.
+* Samuele Pollaci, *Fixpoint Semantics for DatalogMTL with Negation*, arXiv:2601.03841 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,26 +135,26 @@ private lemma cSup_mem_cpoPrefixSet {C : Type*} [ChainCompletePartialOrder C] (f
     cSup (cpoChainLift c) ∈ cpoPrefixSet f := by
   refine ⟨cSup_le (cpoChainLift c) _ ?_, fun y hy ↦ cSup_le (cpoChainLift c) y ?_⟩
   · rintro _ ⟨x, hx, rfl⟩
-    exact x.2.1.trans (f.mono (le_cSup (cpoChainLift c) x.1 ⟨x, hx, rfl⟩))
+    exact x.property.1.trans (f.mono (le_cSup (cpoChainLift c) x.val ⟨x, hx, rfl⟩))
   · rintro _ ⟨x, hx, rfl⟩
-    exact x.2.2 y hy
+    exact x.property.2 y hy
 
 @[instance_reducible]
 private def cpoPrefixChainComplete {C : Type*} [ChainCompletePartialOrder C]
     (f : C →o C) : ChainCompletePartialOrder { x : C // x ∈ cpoPrefixSet f } where
   toPartialOrder := inferInstance
   cSup c := ⟨cSup (cpoChainLift c), cSup_mem_cpoPrefixSet f c⟩
-  le_cSup c x hx := le_cSup (cpoChainLift c) x.1 ⟨x, hx, rfl⟩
-  cSup_le c b h := cSup_le (cpoChainLift c) b.1 fun _ ⟨x, hx, hEq⟩ ↦ hEq ▸ h x hx
+  le_cSup c x hx := le_cSup (cpoChainLift c) x.val ⟨x, hx, rfl⟩
+  cSup_le c b h := cSup_le (cpoChainLift c) b.val fun _ ⟨x, hx, hEq⟩ ↦ hEq ▸ h x hx
 
 lemma exists_least_prefixpt_cpo {C : Type*} [ChainCompletePartialOrder C] [OrderBot C]
     (f : C →o C) : ∃ u : C, f u = u ∧ ∀ y : C, f y ≤ y → u ≤ y := by
   let g : { x : C // x ∈ cpoPrefixSet f } → { x : C // x ∈ cpoPrefixSet f } :=
-    fun x ↦ ⟨f x.1, map_mem_cpoPrefixSet f x.2⟩
+    fun x ↦ ⟨f x.val, map_mem_cpoPrefixSet f x.property⟩
   obtain ⟨u, hu⟩ := @nonempty_fixedPoints_of_inflationary
     { x : C // x ∈ cpoPrefixSet f } (cpoPrefixChainComplete f) g
-    ⟨⟨⊥, bot_mem_cpoPrefixSet f⟩⟩ fun x ↦ x.2.1
-  exact ⟨u.1, congrArg _root_.Subtype.val hu, u.2.2⟩
+    ⟨⟨⊥, bot_mem_cpoPrefixSet f⟩⟩ fun x ↦ x.property.1
+  exact ⟨u.val, congrArg _root_.Subtype.val hu, u.property.2⟩
 
 /-- The least fixpoint (equivalently, least pre-fixpoint) of a monotone operator `f : C →o C` on
 a chain-complete partial order with bottom element. -/
@@ -271,18 +273,18 @@ theorem ext {p q : ConsistentPair L} (h₁ : p.fst = q.fst) (h₂ : p.snd = q.sn
 @[expose]
 def equivSubtype : ConsistentPair L ≃ { p : ProductBilattice L L // p.fst ≤ p.snd } where
   toFun p := ⟨p.toProductBilattice, p.fst_le_snd⟩
-  invFun p := ⟨p.1, p.2⟩
+  invFun p := ⟨p.val, p.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Evaluation of `PaperLib.Order.ConsistentPair.equivSubtype`. -/
 @[simp, grind =] lemma equivSubtype_apply (p : ConsistentPair L) :
-    (equivSubtype p).1 = p.toProductBilattice := rfl
+    (equivSubtype p).val = p.toProductBilattice := rfl
 
 /-- Evaluation of `PaperLib.Order.ConsistentPair.equivSubtype.symm`. -/
 @[simp, grind =] lemma equivSubtype_symm_apply
     (p : { p : ProductBilattice L L // p.fst ≤ p.snd }) :
-    (equivSubtype.symm p).toProductBilattice = p.1 := rfl
+    (equivSubtype.symm p).toProductBilattice = p.val := rfl
 
 /-- Precision order $\le_p$ on `PaperLib.Order.ConsistentPair L` inherited from
 `ProductBilattice L L`:

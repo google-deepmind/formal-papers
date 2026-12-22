@@ -197,7 +197,7 @@ lemma mvQDeriv_monomial (q : R) (i : σ) (s : σ →₀ ℕ) (c : R) :
 /-- Constant polynomials have zero multivariable Jackson $q$-partial derivative. -/
 @[simp, grind =]
 lemma mvQDeriv_C (q c : R) (i : σ) : mvQDeriv q i (MvPolynomial.C c) = 0 := by
-  rw [MvPolynomial.C_apply, mvQDeriv_monomial, Finsupp.zero_apply, qInt_zero, mul_zero, map_zero]
+  rw [MvPolynomial.C_apply, mvQDeriv_monomial, zero_apply, qInt_zero, mul_zero, map_zero]
 
 /-- The multivariable Jackson $q$-partial derivative of `1` vanishes. -/
 @[simp, grind =]
@@ -236,7 +236,7 @@ lemma coeff_mvQDeriv (q : R) (i : σ) (f : MvPolynomial σ R) (m : σ →₀ ℕ
     simp [ihg, ihh, add_mul]
   | monomial s c =>
     rw [mvQDeriv_monomial, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
-    by_cases h : s = m + Finsupp.single i 1
+    by_cases h : m + Finsupp.single i 1 = s
     · subst h
       simp
     · rw [ite_eq_right h, zero_mul]
@@ -245,7 +245,7 @@ lemma coeff_mvQDeriv (q : R) (i : σ) (f : MvPolynomial σ R) (m : σ →₀ ℕ
         · simp [hsi]
         · exfalso
           apply h
-          rw [← hsub, Finsupp.sub_add_single_one_cancel hsi]
+          rw [hsub, Finsupp.sub_add_single_one_cancel hsi]
       · rfl
 
 /-- Specialization of `QAnalogue.mvQDeriv` at $q = 1$ recovers the classical formal partial
@@ -260,7 +260,7 @@ private lemma finsupp_add_sub_single_left {s t : σ →₀ ℕ} {i : σ} (hs : s
     s + t - Finsupp.single i 1 = s - Finsupp.single i 1 + t := by
   classical
   ext j
-  simp only [Finsupp.coe_tsub, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply, Finsupp.single_apply]
+  simp only [Finsupp.coe_tsub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply, Finsupp.single_apply]
   split_ifs with h
   · subst h
     omega
@@ -286,7 +286,7 @@ theorem mvQDeriv_mul (q : R) (i : σ) (f g : MvPolynomial σ R) :
     | monomial t b =>
       rw [MvPolynomial.monomial_mul_monomial, mvQDeriv_monomial, mvQDeriv_monomial,
         mvQScale_monomial, mvQDeriv_monomial, MvPolynomial.monomial_mul_monomial,
-        MvPolynomial.monomial_mul_monomial, Finsupp.add_apply]
+        MvPolynomial.monomial_mul_monomial, add_apply]
       by_cases hs : s i = 0
       · by_cases ht : t i = 0
         · simp [hs, ht]
@@ -388,9 +388,10 @@ $\sum_{j \in J} (-1)^{|\{a \in J \mid a < j\}|} \partial_{q, j}(\omega_{J \setmi
 noncomputable def qDeRhamDiff (R : Type*) [CommRing R] (q : R) (n k : ℕ) :
     qDeRhamForm R n k →ₗ[R] qDeRhamForm R n (k + 1) where
   toFun ω s :=
-    ∑ j : s.1,
-      ((-1 : R) ^ (s.1.filter (· < j.1)).card) •
-        mvQDeriv q j.1 (ω ⟨s.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, s.2,
+    ∑ j : s.val,
+      ((-1 : R) ^ (s.val.filter (· < j.val)).card) •
+        mvQDeriv q j.val (ω ⟨s.val.erase j.val, by rw [Finset.card_erase_of_mem j.property,
+          s.property,
           Nat.add_sub_cancel]⟩)
   map_add' ω₁ ω₂ := by
     ext s m
@@ -404,9 +405,10 @@ noncomputable def qDeRhamDiff (R : Type*) [CommRing R] (q : R) (n k : ℕ) :
 lemma qDeRhamDiff_apply (R : Type*) [CommRing R] (q : R) (n k : ℕ)
     (ω : qDeRhamForm R n k) (s : { s : Finset (Fin n) // s.card = k + 1 }) :
     qDeRhamDiff R q n k ω s =
-      ∑ j : s.1,
-        ((-1 : R) ^ (s.1.filter (· < j.1)).card) •
-          mvQDeriv q j.1 (ω ⟨s.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, s.2,
+      ∑ j : s.val,
+        ((-1 : R) ^ (s.val.filter (· < j.val)).card) •
+          mvQDeriv q j.val (ω ⟨s.val.erase j.val, by rw [Finset.card_erase_of_mem j.property,
+            s.property,
             Nat.add_sub_cancel]⟩) := rfl
 
 /-- At $q = 1$, `QAnalogue.qDeRhamDiff` specializes to the classical exterior de Rham differential
@@ -414,9 +416,10 @@ computed with `MvPolynomial.pderiv`. -/
 lemma qDeRhamDiff_one_param (R : Type*) [CommRing R] (n k : ℕ)
     (ω : qDeRhamForm R n k) (s : { s : Finset (Fin n) // s.card = k + 1 }) :
     qDeRhamDiff R (1 : R) n k ω s =
-      ∑ j : s.1,
-        ((-1 : R) ^ (s.1.filter (· < j.1)).card) •
-          MvPolynomial.pderiv j.1 (ω ⟨s.1.erase j.1, by rw [Finset.card_erase_of_mem j.2, s.2,
+      ∑ j : s.val,
+        ((-1 : R) ^ (s.val.filter (· < j.val)).card) •
+          MvPolynomial.pderiv j.val (ω ⟨s.val.erase j.val,
+            by rw [Finset.card_erase_of_mem j.property, s.property,
             Nat.add_sub_cancel]⟩) := by
   rw [qDeRhamDiff_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -429,10 +432,10 @@ theorem qDeRhamDiff_qDeRhamDiff (R : Type*) [CommRing R] (q : R) (n k : ℕ)
     qDeRhamDiff R q n (k + 1) (qDeRhamDiff R q n k ω) = 0 := by
   funext s
   change qDeRhamDiff R q n (k + 1) (qDeRhamDiff R q n k ω) s = 0
-  let K : Finset (Fin n) := s.1
+  let K : Finset (Fin n) := s.val
   let hcard : ∀ {a b : Fin n}, a ∈ K → b ∈ K.erase a → ((K.erase a).erase b).card = k :=
     fun ha hb ↦ by
-      rw [Finset.card_erase_of_mem hb, Finset.card_erase_of_mem ha, s.2, Nat.add_sub_cancel,
+      rw [Finset.card_erase_of_mem hb, Finset.card_erase_of_mem ha, s.property, Nat.add_sub_cancel,
         Nat.add_sub_cancel]
   let T : Fin n × Fin n → MvPolynomial (Fin n) R := fun p ↦
     if h : p.1 ∈ K ∧ p.2 ∈ K.erase p.1 then
@@ -444,17 +447,17 @@ theorem qDeRhamDiff_qDeRhamDiff (R : Type*) [CommRing R] (q : R) (n k : ℕ)
     rw [qDeRhamDiff_apply]
     have h1 :
         ∑ a : K,
-            ((-1 : R) ^ (K.filter (· < a.1)).card) •
-              mvQDeriv q a.1
-                (qDeRhamDiff R q n k ω ⟨K.erase a.1, by
-                  rw [Finset.card_erase_of_mem a.2, s.2, Nat.add_sub_cancel]⟩) =
+            ((-1 : R) ^ (K.filter (· < a.val)).card) •
+              mvQDeriv q a.val
+                (qDeRhamDiff R q n k ω ⟨K.erase a.val, by
+                  rw [Finset.card_erase_of_mem a.property, s.property, Nat.add_sub_cancel]⟩) =
         ∑ a ∈ K, ∑ b ∈ K.erase a, T (a, b) := by
       rw [← Finset.sum_attach K]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
-      rw [qDeRhamDiff_apply, map_sum, Finset.smul_sum, ← Finset.sum_attach (K.erase a.1)]
+      rw [qDeRhamDiff_apply, map_sum, Finset.smul_sum, ← Finset.sum_attach (K.erase a.val)]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
       rw [LinearMap.map_smul, smul_smul, ← pow_add]
-      simp only [T, dite_eq_left (And.intro a.2 b.2)]
+      simp only [T, dite_eq_left (And.intro a.property b.property)]
     rw [h1]
     have hsig :
         ∑ a ∈ K, ∑ b ∈ K.erase a, T (a, b) =
@@ -668,7 +671,7 @@ noncomputable def qHodgeFiltrationDiff (R : Type*) [CommRing R] (q : R) (n : ℕ
 lemma qHodgeFiltrationDiff_coe (R : Type*) [CommRing R] (q : R) (n : ℕ) (i : ℤ) (k : ℕ)
     (ω : qHodgeFiltrationSubmodule R q n i k) :
     ((qHodgeFiltrationDiff R q n i k ω : qHodgeFiltrationSubmodule R q n i (k + 1)) :
-      qDeRhamForm R n (k + 1)) = qDeRhamDiff R q n k ω.1 := rfl
+      qDeRhamForm R n (k + 1)) = qDeRhamDiff R q n k ω.val := rfl
 
 /-- The $i$-th step of Raksit's $q$-Hodge filtration bundled as a
 `CochainComplex (ModuleCat R) ℕ`. -/
@@ -929,9 +932,9 @@ theorem isRegular_quotient_C_of_monic {R : Type*} [CommRing R] {g : R[X]} (hg : 
     IsRegular (Ideal.Quotient.mk (Ideal.span {g}) (Polynomial.C c)) := by
   have hleft : IsLeftRegular (Ideal.Quotient.mk (Ideal.span {g}) (Polynomial.C c)) := by
     intro u v huv
-    induction u using Quotient.inductionOn' with
+    induction u using Quotient.inductionOn with
     | h f₁ =>
-      induction v using Quotient.inductionOn' with
+      induction v using Quotient.inductionOn with
       | h f₂ =>
         change Ideal.Quotient.mk (Ideal.span {g}) (Polynomial.C c) *
             Ideal.Quotient.mk (Ideal.span {g}) f₁ =
@@ -1133,7 +1136,7 @@ theorem qHodgeFiltrationSubmodule_strict_lt_top_witness :
   rcases hmem with ⟨η, hη⟩
   have heval := congrArg (fun f : qDeRhamForm ℤ 2 0 ↦ (f ⟨∅, rfl⟩).coeff 0) hη
   have h2 : (2 : ℤ) * (η ⟨∅, rfl⟩).coeff 0 = 1 := by
-    simp only [Pi.smul_apply, MvPolynomial.coeff_smul, smul_eq_mul, ω,
+    simp only [Pi.smul_apply, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, ω,
       MvPolynomial.coeff_one] at heval
     norm_num at heval
     exact heval

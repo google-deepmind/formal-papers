@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.SublinearExpectation.Basic
+import Mathlib.Analysis.Convex.Cone.Extension
 
 /-!
 # Peng's Algebraic Hahn–Banach Envelope Representation and Dual Credal Convexity
@@ -32,6 +33,12 @@ topological or vector-lattice hypotheses.
   `ProbabilityTheory.exists_two_mem_dominatingExpectations_max_fin2`,
   `ProbabilityTheory.exists_not_mem_dominatingExpectations_fin2`: concrete positive and negative
   credal dual witnesses for `dominatingExpectations`.
+
+## References
+
+* Mingshang Hu, Xiaojuan Li, Xinpeng Li, *A note on the convergence rate of Peng's law of large
+  numbers under sublinear expectations*, arXiv:2107.02465 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

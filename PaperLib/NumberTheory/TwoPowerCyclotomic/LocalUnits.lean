@@ -70,9 +70,10 @@ private lemma zeta_sub_one_dvd_two {n : ℕ} (hn : 1 ≤ n) :
 
 private lemma twoPowComplexConj_eq_one_of_le_one {n : ℕ} (hn : n ≤ 1) :
     twoPowComplexConj n = 1 := by
-  rw [twoPowComplexConj_def]
   have hneg1 : (-1 : (ZMod (2 ^ n))ˣ) = 1 := by interval_cases n <;> decide
-  rw [hneg1, map_one]
+  have h : (galEquivZMod (2 ^ n) (CyclotomicField (2 ^ n) ℚ)).symm (-1) = 1 := by
+    rw [hneg1, map_one]
+  exact h
 
 /-- For `1 ≤ n`, the torsion unit order of `CyclotomicField (2 ^ n) ℚ` is `2 ^ n`. -/
 theorem torsionOrder_twoPowCyclotomic (n : ℕ) (hn : 1 ≤ n) :
@@ -121,17 +122,16 @@ private lemma liftUnitToRealTwoPow (n : ℕ) (wK : (𝓞 (CyclotomicField (2 ^ n
   have hy : realRingOfIntegersMapTwoPow n yO = ((wK⁻¹ : (𝓞 K)ˣ) : 𝓞 K) :=
     RingOfIntegers.coe_injective rfl
   exact ⟨⟨xO, yO,
-    realRingOfIntegersMapTwoPow_injective n (by rw [map_mul, map_one, hx, hy]; exact wK.3),
-    realRingOfIntegersMapTwoPow_injective n (by rw [map_mul, map_one, hy, hx]; exact wK.4)⟩,
+    realRingOfIntegersMapTwoPow_injective n (by rw [map_mul, map_one, hx, hy]; exact wK.val_inv),
+    realRingOfIntegersMapTwoPow_injective n (by rw [map_mul, map_one, hy, hx]; exact wK.inv_val)⟩,
     Units.ext hx⟩
 
 private lemma complexConj_sub_mem_sq_ideal {n : ℕ} (hn : 2 ≤ n)
     (x : 𝓞 (CyclotomicField (2 ^ n) ℚ)) :
-    (MulSemiringAction.toRingEquiv Gal(CyclotomicField (2 ^ n) ℚ/ℚ)
-      (𝓞 (CyclotomicField (2 ^ n) ℚ)) (twoPowComplexConj n)) x - x ∈
+    (RingOfIntegers.mapRingEquiv (twoPowComplexConj n).toRingEquiv) x - x ∈
       Ideal.span ({(twoPowZetaInt n - 1) ^ 2} : Set (𝓞 (CyclotomicField (2 ^ n) ℚ))) := by
   let K := CyclotomicField (2 ^ n) ℚ
-  let τO := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) (twoPowComplexConj n)
+  let τO : 𝓞 K ≃+* 𝓞 K := RingOfIntegers.mapRingEquiv (twoPowComplexConj n).toRingEquiv
   set π : 𝓞 K := twoPowZetaInt n - 1
   set I : Ideal (𝓞 K) := Ideal.span {π ^ 2}
   have hπ2 : π ^ 2 ∣ twoPowZetaInt n ^ 2 - 1 := by
@@ -172,7 +172,7 @@ theorem units_twoPow_eq_zeta_pow_mul_real (n : ℕ)
   let K := CyclotomicField (2 ^ n) ℚ
   by_cases hn : 2 ≤ n
   · set τ : Gal(K/ℚ) := twoPowComplexConj n
-    let τO : 𝓞 K ≃+* 𝓞 K := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) τ
+    let τO : 𝓞 K ≃+* 𝓞 K := RingOfIntegers.mapRingEquiv τ.toRingEquiv
     let u' : (𝓞 K)ˣ := Units.map τO.toRingHom.toMonoidHom u
     set v : (𝓞 K)ˣ := u * u'⁻¹
     have hv' : (v : 𝓞 K) * τO (u : 𝓞 K) = (u : 𝓞 K) := by
@@ -184,10 +184,11 @@ theorem units_twoPow_eq_zeta_pow_mul_real (n : ℕ)
       rw [NumberField.Units.mem_torsion]; intro w; let φ := w.embedding
       rw [← NumberField.InfinitePlace.norm_embedding_eq w]; change ‖φ ((v : 𝓞 K) : K)‖ = 1
       have hne_u : ((u : 𝓞 K) : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr u.ne_zero
-      rw [(eq_mul_inv_iff_mul_eq₀ ((map_ne_zero_iff τ τ.injective).mpr hne_u)).mpr hv_mul,
-        map_mul, map_inv₀, show τ = (galEquivZMod (2 ^ n) K).symm (-1) from twoPowComplexConj_def n,
+      have hconj : φ (τ ((u : 𝓞 K) : K)) = starRingEnd ℂ (φ ((u : 𝓞 K) : K)) :=
         TauCeti.IsCyclotomicExtension.Rat.complexEmbedding_galEquivZMod_symm_neg_one_apply
-          (2 ^ n) φ _, norm_mul, norm_inv, Complex.norm_conj]
+          (2 ^ n) φ _
+      rw [(eq_mul_inv_iff_mul_eq₀ ((map_ne_zero_iff τ τ.injective).mpr hne_u)).mpr hv_mul,
+        map_mul, map_inv₀, hconj, norm_mul, norm_inv, Complex.norm_conj]
       exact mul_inv_cancel₀ (norm_ne_zero_iff.mpr ((map_ne_zero_iff φ φ.injective).mpr hne_u))
     rw [torsion_twoPowCyclotomic_eq_zpowers n (by omega)] at hv_tors
     obtain ⟨z, hz⟩ := Subgroup.mem_zpowers_iff.mp hv_tors
@@ -372,9 +373,7 @@ private lemma coeff_one_ofAdd {R : Type*} [Semiring R] (n : ℕ) (j : ZMod (2 ^ 
     (1 : MonoidAlgebra R (Multiplicative (ZMod (2 ^ n)))).coeff (ofAdd j) =
       if j = 0 then 1 else 0 := by
   rw [one_def, coeff_single, Finsupp.single_apply]
-  have h1 : ((1 : Multiplicative (ZMod (2 ^ n))) = ofAdd j) ↔ j = 0 :=
-    ⟨fun h ↦ by simpa using (congrArg toAdd h).symm, fun h ↦ by rw [h]; rfl⟩
-  simp [h1]
+  simp
 
 /-- The `j`-th coefficient of Aleev's local unit `u_{χ_1}(β)` in `ℚ[C_{2^n}]`:
 `(if j = 0 then 1 else 0) + Tr((β - 1) * α_n^{-j.val}) / 2 ^ n`. -/
@@ -405,8 +404,9 @@ private lemma coeff_finset_sum_single {ι R M : Type*} [Semiring R] [DecidableEq
   induction s using Finset.induction with
   | empty => simp
   | insert i s his ih =>
-    rw [Finset.sum_insert his, coeff_add, Finsupp.add_apply, coeff_single, Finsupp.single_apply,
+    rw [Finset.sum_insert his, coeff_add, add_apply, coeff_single, Finsupp.single_apply,
       ih, Finset.sum_insert his]
+    exact congrArg (· + _) (if_congr eq_comm rfl rfl)
 
 @[simp]
 theorem coeff_twoPowLocalUnitElem (n : ℕ) (β : CyclotomicField (2 ^ n) ℚ)
@@ -435,18 +435,16 @@ private lemma twoPowIdempotent_mul_self {n : ℕ} (hn : 1 ≤ n) :
       0 by rw [← Nat.cast_add, ← two_mul, mul_comm, ← pow_succ, Nat.sub_add_cancel hn,
         ZMod.natCast_self]]; rfl
   simp only [twoPowIdempotent, sub_mul, mul_sub, single_mul_single, one_mul, mul_one, hsq]
-  ext g; simp only [coeff_sub, Finsupp.sub_apply, coeff_single, Finsupp.single_apply]
+  ext g; simp only [coeff_sub, sub_apply, coeff_single, Finsupp.single_apply]
   split_ifs <;> ring
 
 private lemma twoPowIdempotent_coeff {n : ℕ} (hn : 1 ≤ n) (j : ZMod (2 ^ n)) :
     (twoPowIdempotent n).coeff (ofAdd j) =
       if j = 0 then (1 / 2 : ℚ)
       else if j = ((2 ^ (n - 1) : ℕ) : ZMod (2 ^ n)) then -(1 / 2 : ℚ) else 0 := by
-  rw [twoPowIdempotent, coeff_sub, Finsupp.sub_apply, coeff_single, coeff_single,
+  rw [twoPowIdempotent, coeff_sub, sub_apply, coeff_single, coeff_single,
     Finsupp.single_apply, Finsupp.single_apply]
-  have h1 : ((1 : Multiplicative (ZMod (2 ^ n))) = ofAdd j) ↔ j = 0 :=
-    ⟨fun h ↦ by simpa using (congrArg toAdd h).symm, fun h ↦ by rw [h]; rfl⟩
-  simp only [h1, ofAdd.injective.eq_iff, eq_comm (b := j)]
+  simp only [ofAdd_eq_one, ofAdd.injective.eq_iff]
   by_cases h0 : j = 0
   · subst h0; rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_right (half_twoPow_ne_zero hn).symm,
       sub_zero]
@@ -470,7 +468,7 @@ private lemma coeff_twoPowTraceElem (n : ℕ) (β : CyclotomicField (2 ^ n) ℚ)
 private lemma twoPowTraceElem_add (n : ℕ) (a b : CyclotomicField (2 ^ n) ℚ) :
     twoPowTraceElem n (a + b) = twoPowTraceElem n a + twoPowTraceElem n b := by
   ext g; obtain ⟨j, rfl⟩ : ∃ j, ofAdd j = g := ⟨g.toAdd, rfl⟩
-  rw [coeff_add, Finsupp.add_apply, coeff_twoPowTraceElem, coeff_twoPowTraceElem,
+  rw [coeff_add, add_apply, coeff_twoPowTraceElem, coeff_twoPowTraceElem,
     coeff_twoPowTraceElem, add_mul, map_add, add_div]
 
 private lemma twoPowTraceElem_ratCast_mul (n : ℕ) (q : ℚ) (a : CyclotomicField (2 ^ n) ℚ) :
@@ -491,7 +489,7 @@ private lemma twoPowTraceElem_ratCast_mul (n : ℕ) (q : ℚ) (a : CyclotomicFie
 private lemma twoPowTraceElem_neg (n : ℕ) (a : CyclotomicField (2 ^ n) ℚ) :
     twoPowTraceElem n (-a) = -twoPowTraceElem n a := by
   ext g; obtain ⟨j, rfl⟩ : ∃ j, ofAdd j = g := ⟨g.toAdd, rfl⟩
-  rw [coeff_neg, Finsupp.neg_apply, coeff_twoPowTraceElem, coeff_twoPowTraceElem, neg_mul,
+  rw [coeff_neg, _root_.neg_apply, coeff_twoPowTraceElem, coeff_twoPowTraceElem, neg_mul,
     map_neg, neg_div]
 
 private lemma coeff_mul_single_one {R : Type*} [CommRing R] {n : ℕ}
@@ -500,12 +498,12 @@ private lemma coeff_mul_single_one {R : Type*} [CommRing R] {n : ℕ}
   induction f using MonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy =>
-    rw [add_mul, coeff_add, Finsupp.add_apply, hx, hy, coeff_add, Finsupp.add_apply]
+    rw [add_mul, coeff_add, add_apply, hx, hy, coeff_add, add_apply]
   | single g r =>
     obtain ⟨a, rfl⟩ : ∃ a, ofAdd a = g := ⟨g.toAdd, rfl⟩
     rw [single_mul_single, mul_one, ← ofAdd_add, coeff_single, coeff_single, Finsupp.single_apply,
       Finsupp.single_apply]
-    simp only [ofAdd.injective.eq_iff, eq_sub_iff_add_eq]
+    simp only [ofAdd.injective.eq_iff, sub_eq_iff_eq_add]
 
 private lemma twoPowTraceElem_mul_zeta_pow (n : ℕ) (a : CyclotomicField (2 ^ n) ℚ) (k : ℕ) :
     twoPowTraceElem n (a * twoPowZeta n ^ k) =
@@ -569,7 +567,7 @@ private lemma twoPowTraceElem_mul_idempotent {n : ℕ} (hn : 1 ≤ n)
   have hhalf : twoPowIdempotent n = (1 / 2 : ℚ) •
       (1 - single (ofAdd ((2 ^ (n - 1) : ℕ) : ZMod (2 ^ n))) (1 : ℚ)) := by
     ext g; simp only [twoPowIdempotent, one_def, coeff_smul_apply, smul_eq_mul, coeff_sub,
-      Finsupp.sub_apply, coeff_single, Finsupp.single_apply]; split_ifs <;> ring
+      sub_apply, coeff_single, Finsupp.single_apply]; split_ifs <;> ring
   rw [hhalf, mul_smul_comm, mul_sub, mul_one, hneg, sub_neg_eq_add, ← two_smul ℚ, smul_smul]
   norm_num
 
@@ -599,8 +597,8 @@ private lemma twoPowLocalUnitElem_eq_one_sub_idempotent_add {n : ℕ} (hn : 1 �
     (β : CyclotomicField (2 ^ n) ℚ) :
     twoPowLocalUnitElem n β = (1 - twoPowIdempotent n) + twoPowTraceElem n β := by
   ext g; obtain ⟨j, rfl⟩ : ∃ j, ofAdd j = g := ⟨g.toAdd, rfl⟩
-  rw [coeff_twoPowLocalUnitElem_ofAdd, twoPowLocalUnitCoeff_def, coeff_add, Finsupp.add_apply,
-    coeff_sub, Finsupp.sub_apply, ← twoPowTraceElem_one hn, coeff_twoPowTraceElem,
+  rw [coeff_twoPowLocalUnitElem_ofAdd, twoPowLocalUnitCoeff_def, coeff_add, add_apply,
+    coeff_sub, sub_apply, ← twoPowTraceElem_one hn, coeff_twoPowTraceElem,
     coeff_twoPowTraceElem, coeff_one_ofAdd, sub_mul, map_sub, sub_div]
   ring
 
@@ -679,7 +677,7 @@ theorem twoPowLocalUnitCoeff_of_sum {n : ℕ} (hn : 1 ≤ n) (c : Fin (2 ^ (n - 
       induction s using Finset.induction with
       | empty => simp [coeff_twoPowTraceElem]
       | insert k s hks ih =>
-        rw [Finset.sum_insert hks, twoPowTraceElem_add, coeff_add, Finsupp.add_apply, ih,
+        rw [Finset.sum_insert hks, twoPowTraceElem_add, coeff_add, add_apply, ih,
           Finset.sum_insert hks, twoPowTraceElem_ratCast_mul, coeff_smul_apply, smul_eq_mul,
           show twoPowZeta n ^ k.val = 1 * twoPowZeta n ^ k.val by rw [one_mul],
           twoPowTraceElem_mul_zeta_pow, twoPowTraceElem_one hn, coeff_mul_single_one]
@@ -716,7 +714,7 @@ theorem twoPowLocalUnitCoeff_of_sum {n : ℕ} (hn : 1 ≤ n) (c : Fin (2 ^ (n - 
             have := hsubh.mp h; change k.val = j.val - 2 ^ (n - 1); omega), mul_zero]
     simp_rw [hterm]; split_ifs <;> simp
   rw [← coeff_twoPowLocalUnitElem_ofAdd, twoPowLocalUnitElem_eq_one_sub_idempotent_add hn,
-    coeff_add, Finsupp.add_apply, coeff_sub, Finsupp.sub_apply, htrace_sum,
+    coeff_add, add_apply, coeff_sub, sub_apply, htrace_sum,
     twoPowIdempotent_coeff hn, coeff_one_ofAdd]
   by_cases h0 : j = 0
   · subst h0; simp only [↓reduceIte, ZMod.val_zero, hpos_half, ↓reduceDIte]; ring
@@ -825,7 +823,7 @@ induced by `Int.castRingHom ℚ`. -/
           (mapRingHom (Multiplicative (ZMod (2 ^ n))) (Int.castRingHom ℚ)
             ((u : (MonoidAlgebra ℤ (Multiplicative (ZMod (2 ^ n))))ˣ) :
               MonoidAlgebra ℤ (Multiplicative (ZMod (2 ^ n))))) = 1
-        rw [augmentation_mapRingHom_intCast, mem_normalizedUnits_iff.mp u.2, Int.cast_one]⟩
+        rw [augmentation_mapRingHom_intCast, mem_normalizedUnits_iff.mp u.property, Int.cast_one]⟩
   map_one' := Subtype.ext (Units.ext (map_one _))
   map_mul' _ _ := Subtype.ext (Units.ext (map_mul
     (mapRingHom (Multiplicative (ZMod (2 ^ n))) (Int.castRingHom ℚ)) _ _))
@@ -936,10 +934,10 @@ theorem mem_realUnits_of_twoPowFullModTwoMk_eq_one (n : ℕ)
   by_cases hn : 2 ≤ n
   · obtain ⟨m, w, _, hβ⟩ := units_twoPow_eq_zeta_pow_mul_real n β₁
     set τ : Gal(K/ℚ) := twoPowComplexConj n
-    let τO : 𝓞 K ≃+* 𝓞 K := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) τ
+    let τO : 𝓞 K ≃+* 𝓞 K := RingOfIntegers.mapRingEquiv τ.toRingEquiv
     have hτw : τO (realRingOfIntegersMapTwoPow n (w : 𝓞 (realCyclotomicFieldTwoPow n))) =
         realRingOfIntegersMapTwoPow n (w : 𝓞 (realCyclotomicFieldTwoPow n)) :=
-      RingOfIntegers.coe_injective ((mem_realCyclotomicFieldTwoPow_iff n _).mp w.1.1.2)
+      RingOfIntegers.coe_injective ((mem_realCyclotomicFieldTwoPow_iff n _).mp w.val.val.property)
     have hτβ_mod : twoPowFullModTwoMk n (τO (β₁ : 𝓞 K)) = 1 := by
       have hsub : twoPowFullModTwoMk n ((β₁ : 𝓞 K) - 1) = 0 := by
         rw [map_sub, hmod, map_one, sub_self]
@@ -1008,7 +1006,7 @@ theorem mem_realUnits_of_twoPowFullModTwoMk_eq_one (n : ℕ)
           rw [mul_add, mul_one, pow_add, ← mul_assoc, pow_mul, pow_mul, hi_sq]
         have hw_fix : τ ((w : realCyclotomicFieldTwoPow n) : K) =
             ((w : realCyclotomicFieldTwoPow n) : K) :=
-          (mem_realCyclotomicFieldTwoPow_iff n _).mp w.1.1.2
+          (mem_realCyclotomicFieldTwoPow_iff n _).mp w.val.val.property
         rw [hβ_coe, hζq, map_mul, map_mul, map_pow, map_neg, map_one, map_pow,
           twoPowComplexConj_zeta, inv_pow, hi_inv, hw_fix]; ring
       have htr_zero : Algebra.trace ℚ K ((β₁ : 𝓞 K) : K) = 0 := by
@@ -1017,7 +1015,8 @@ theorem mem_realUnits_of_twoPowFullModTwoMk_eq_one (n : ℕ)
           have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {2 ^ n} ℚ K
           apply (algebraMap ℚ K).injective
           rw [trace_eq_sum_automorphisms, trace_eq_sum_automorphisms]
-          exact Fintype.sum_equiv (Equiv.mulRight τ) _ _ fun _ ↦ rfl
+          exact Fintype.sum_equiv (Equiv.mulRight ((galEquivZMod (2 ^ n) K).symm (-1))) _ _
+            fun _ ↦ rfl
         rw [hτβ_neg, map_neg] at htr_inv; linarith
       have htr_b0 := trace_mul_twoPowZeta_inv_pow (n := n) (by omega) (β₁ : 𝓞 K)
         ⟨0, twoPowIntegralPowerBasis_dim_pos n⟩
@@ -1130,17 +1129,17 @@ private lemma twoPowLocalUnitRat_real_mem_range {n : ℕ} (hn : 1 ≤ n)
     (u : congruentRealUnitsTwoPow n) :
     twoPowLocalUnitRat n hn
         (Units.map ((algebraMap (𝓞 (CyclotomicField (2 ^ n) ℚ))
-          (CyclotomicField (2 ^ n) ℚ)).comp (realRingOfIntegersMapTwoPow n)).toMonoidHom u.1) ∈
+          (CyclotomicField (2 ^ n) ℚ)).comp (realRingOfIntegersMapTwoPow n)).toMonoidHom u.val) ∈
       (castNormalizedUnits n).range := by
   have hmap : Units.map ((algebraMap (𝓞 (CyclotomicField (2 ^ n) ℚ))
-      (CyclotomicField (2 ^ n) ℚ)).comp (realRingOfIntegersMapTwoPow n)).toMonoidHom u.1 =
+      (CyclotomicField (2 ^ n) ℚ)).comp (realRingOfIntegersMapTwoPow n)).toMonoidHom u.val =
       Units.map (algebraMap (𝓞 (CyclotomicField (2 ^ n) ℚ))
         (CyclotomicField (2 ^ n) ℚ)).toMonoidHom
-        (Units.map (realRingOfIntegersMapTwoPow n).toMonoidHom u.1) := by ext; rfl
+        (Units.map (realRingOfIntegersMapTwoPow n).toMonoidHom u.val) := by ext; rfl
   rw [hmap, twoPowLocalUnitRat_mem_intNormalizedUnits_iff]
-  refine ⟨⟨u.1, rfl⟩, ?_⟩
-  change twoPowFullModTwoMk n (realRingOfIntegersMapTwoPow n u.1) = 1
-  rw [← twoPowModTwoIncl_mk, (mem_congruentRealUnitsTwoPow_iff n u.1).mp u.2, map_one]
+  refine ⟨⟨u.val, rfl⟩, ?_⟩
+  change twoPowFullModTwoMk n (realRingOfIntegersMapTwoPow n u.val) = 1
+  rw [← twoPowModTwoIncl_mk, (mem_congruentRealUnitsTwoPow_iff n u.val).mp u.property, map_one]
 
 /-- **Aleev's integral local unit homomorphism `u_{χ_1}`**: for `1 ≤ n`, the injective group
 homomorphism `congruentRealUnitsTwoPow n →* normalizedUnits ℤ C_{2^n}` lifting
@@ -1163,7 +1162,7 @@ theorem castNormalizedUnits_twoPowLocalUnitInt (n : ℕ) (hn : 1 ≤ n)
     castNormalizedUnits n (twoPowLocalUnitInt n hn u) =
       twoPowLocalUnitRat n hn
         (Units.map ((algebraMap (𝓞 (CyclotomicField (2 ^ n) ℚ))
-          (CyclotomicField (2 ^ n) ℚ)).comp (realRingOfIntegersMapTwoPow n)).toMonoidHom u.1) :=
+          (CyclotomicField (2 ^ n) ℚ)).comp (realRingOfIntegersMapTwoPow n)).toMonoidHom u.val) :=
   (twoPowLocalUnitRat_real_mem_range hn u).choose_spec
 
 /-- `twoPowLocalUnitInt n hn` is injective for every `1 ≤ n`. -/
@@ -1190,19 +1189,19 @@ theorem twoPowLocalUnitInt_neg_one (n : ℕ) (hn : 1 ≤ n) :
       (CyclotomicField (2 ^ n) ℚ)).comp (realRingOfIntegersMapTwoPow n)).toMonoidHom (-1) :
       (CyclotomicField (2 ^ n) ℚ)ˣ) : CyclotomicField (2 ^ n) ℚ) = -1 := by simp
   rw [hcoe, ← coeff_twoPowLocalUnitElem_ofAdd, twoPowLocalUnitElem_eq_one_sub_idempotent_add hn,
-    twoPowTraceElem_neg, twoPowTraceElem_one hn, coeff_add, Finsupp.add_apply, coeff_sub,
-    Finsupp.sub_apply, coeff_neg, Finsupp.neg_apply, twoPowIdempotent_coeff hn, coeff_one_ofAdd]
+    twoPowTraceElem_neg, twoPowTraceElem_one hn, coeff_add, add_apply, coeff_sub,
+    sub_apply, coeff_neg, _root_.neg_apply, twoPowIdempotent_coeff hn, coeff_one_ofAdd]
   rw [MonoidHom.coe_toHomUnits, of_apply, coeff_single, Finsupp.single_apply]
   by_cases h0 : j = 0
   · subst h0
-    have hne : ofAdd ((2 ^ (n - 1) : ℕ) : ZMod (2 ^ n)) ≠ ofAdd (0 : ZMod (2 ^ n)) :=
-      fun h ↦ half_twoPow_ne_zero hn (ofAdd.injective h)
+    have hne : ofAdd (0 : ZMod (2 ^ n)) ≠ ofAdd ((2 ^ (n - 1) : ℕ) : ZMod (2 ^ n)) :=
+      fun h ↦ half_twoPow_ne_zero hn (ofAdd.injective h).symm
     rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_right hne, Int.cast_zero]; ring
   · rw [ite_eq_right h0, ite_eq_right h0]
     by_cases hh : j = ((2 ^ (n - 1) : ℕ) : ZMod (2 ^ n))
     · subst hh; simp; ring
-    · have hne : ofAdd ((2 ^ (n - 1) : ℕ) : ZMod (2 ^ n)) ≠ ofAdd j :=
-        fun h ↦ hh (ofAdd.injective h).symm
+    · have hne : ofAdd j ≠ ofAdd ((2 ^ (n - 1) : ℕ) : ZMod (2 ^ n)) :=
+        fun h ↦ hh (ofAdd.injective h)
       rw [ite_eq_right hh, ite_eq_right hne, Int.cast_zero]; ring
 
 /-- **Aleev's local unit subgroup `W_1 ≤ V(ℤ[C_{2^n}])`**, defined as the range
@@ -1232,7 +1231,7 @@ theorem subgroupW1_eq_comap_range (n : ℕ) (hn : 1 ≤ n) :
   ext u; rw [mem_subgroupW1_iff, Subgroup.mem_comap, MonoidHom.mem_range]
   constructor
   · rintro ⟨w, rfl⟩
-    exact ⟨Units.map (realRingOfIntegersMapTwoPow n).toMonoidHom w.1,
+    exact ⟨Units.map (realRingOfIntegersMapTwoPow n).toMonoidHom w.val,
       by rw [castNormalizedUnits_twoPowLocalUnitInt]; rfl⟩
   · rintro ⟨β₁, hβ₁⟩
     obtain ⟨⟨w, rfl⟩, hmod⟩ := (twoPowLocalUnitRat_mem_intNormalizedUnits_iff n hn β₁).mp

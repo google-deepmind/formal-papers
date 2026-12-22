@@ -49,6 +49,11 @@ biholomorphism onto `UpperHalfPlane.upperHalfPlaneSet` via the scaled sine map
   domain preservation, two-sided inversion identities, and `Set.BijOn` equivalence.
 * `Complex.tendsto_halfChannelToUpperHalfPlane_mul_exp`:
   exponential scaling along vertical rays `x + i y` as `y → +∞`.
+
+## References
+
+* Miguel A. Durán, Giovani L. Vasconcelos, *Interface growth in the channel geometry and
+  tripolar Loewner evolutions*, arXiv:1107.1915 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -246,7 +251,7 @@ private lemma sqrt_sq_eq_of_re_pos {c : ℂ} (hc : 0 < c.re) : sqrt (c ^ 2) = c 
   rw [sqrt, cpow_def_of_ne_zero (pow_ne_zero 2 hc0)]
   have hlog : log (c ^ 2) = (2 : ℂ) * log c := by
     have h2 : c ^ (2 : ℕ) = exp ((2 : ℂ) * log c) := by
-      have hexp := exp_nat_mul (log c) 2
+      have hexp := exp_natCast_mul 2 (log c)
       rw [exp_log hc0] at hexp
       exact hexp.symm
     rw [h2, log_exp]

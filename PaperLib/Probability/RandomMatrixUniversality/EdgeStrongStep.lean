@@ -352,7 +352,7 @@ def MinorOffBdd {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4) (z : ℂ) (C : Finset (Fin N))
     (I_G M_G M_off : ℝ) : Set (Fin N × Fin N → ℝ) :=
   MinorBdd E z C I_G M_G ∩
-    {g | ∀ k l : {k // k ∉ C}, ¬ twoStepAdj E.T k.1 l.1 →
+    {g | ∀ k l : {k // k ∉ C}, ¬ twoStepAdj E.T k.val l.val →
       ‖((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l‖ ≤ M_off}
 
@@ -362,7 +362,7 @@ def MinorOffBdd {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (I_G M_G M_off : ℝ) (g : Fin N × Fin N → ℝ) :
     g ∈ MinorOffBdd E z C I_G M_G M_off ↔
       g ∈ MinorBdd E z C I_G M_G ∧
-      ∀ k l : {k // k ∉ C}, ¬ twoStepAdj E.T k.1 l.1 →
+      ∀ k l : {k // k ∉ C}, ¬ twoStepAdj E.T k.val l.val →
         ‖((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l‖ ≤ M_off := Iff.rfl
 
@@ -372,10 +372,10 @@ theorem measurableSet_minorOffBdd {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 :
     (C : Finset (Fin N)) (I_G M_G M_off : ℝ) :
     MeasurableSet (MinorOffBdd E z C I_G M_G M_off) := by
   refine (measurableSet_minorBdd E hz C I_G M_G).inter ?_
-  have heq : {g : Fin N × Fin N → ℝ | ∀ k l : {k // k ∉ C}, ¬ twoStepAdj E.T k.1 l.1 →
+  have heq : {g : Fin N × Fin N → ℝ | ∀ k l : {k // k ∉ C}, ¬ twoStepAdj E.T k.val l.val →
       ‖((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l‖ ≤ M_off} =
-      ⋂ k : {k // k ∉ C}, ⋂ l : {k // k ∉ C}, ⋂ (_ : ¬ twoStepAdj E.T k.1 l.1),
+      ⋂ k : {k // k ∉ C}, ⋂ l : {k // k ∉ C}, ⋂ (_ : ¬ twoStepAdj E.T k.val l.val),
         {g | ‖((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l‖ ≤ M_off} := by
     ext g; simp
@@ -457,50 +457,51 @@ theorem minorOffBdd_of_strong_apriori {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C
       rw [div_le_iff₀ (by positivity : (0 : ℝ) < z.re ^ 2)]; nlinarith
     have hnn : 0 ≤ (N : ℝ) ^ (-stage2OffExp ε) := Real.rpow_nonneg hNpos.le _
     exact (hoff_re a b hab).trans (add_le_add le_rfl (mul_le_mul_of_nonneg_right hdiv hnn))
-  have hnot_adj (k : {k // k ∉ C}) (c : {c // c ∈ C}) : ¬ twoStepAdj E.T k.1 c.1 := fun h ↦ by
-    have hc_mem : c.1 ∈ comp E.T i := c.2
+  have hnot_adj (k : {k // k ∉ C}) (c : {c // c ∈ C}) : ¬ twoStepAdj E.T k.val c.val := fun h ↦ by
+    have hc_mem : c.val ∈ comp E.T i := c.property
     rw [comp_def, Finset.mem_filter] at hc_mem
-    have hik : twoStepAdj E.T i k.1 := heq_rel.trans hc_mem.2 (heq_rel.symm h)
-    have hk_mem : k.1 ∈ comp E.T i := by
+    have hik : twoStepAdj E.T i k.val := heq_rel.trans hc_mem.2 (heq_rel.symm h)
+    have hk_mem : k.val ∈ comp E.T i := by
       rw [comp_def, Finset.mem_filter]; exact ⟨Finset.mem_univ _, hik⟩
-    exact k.2 hk_mem
-  have hnot_adj' (c : {c // c ∈ C}) (k : {k // k ∉ C}) : ¬ twoStepAdj E.T c.1 k.1 :=
+    exact k.property hk_mem
+  have hnot_adj' (c : {c // c ∈ C}) (k : {k // k ∉ C}) : ¬ twoStepAdj E.T c.val k.val :=
     fun h ↦ hnot_adj k c (heq_rel.symm h)
   have hdiff_res (k l : {k // k ∉ C}) :
-      E.res g z k.1 l.1 - ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
+      E.res g z k.val l.val - ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l =
-        ∑ d : {d // d ∈ C}, ∑ c : {c // c ∈ C}, E.res g z k.1 c.1 *
+        ∑ d : {d // d ∈ C}, ∑ c : {c // c ∈ C}, E.res g z k.val c.val *
           ((E.res g z).submatrix (Subtype.val : {a // a ∈ C} → Fin N)
-            (Subtype.val : {a // a ∈ C} → Fin N))⁻¹ c d * E.res g z d.1 l.1 := by
+            (Subtype.val : {a // a ∈ C} → Fin N))⁻¹ c d * E.res g z d.val l.val := by
     have hsub := congrFun (congrFun
       (submatrix_inv_sub_smul_one_sub_minor (E.isHermitian_mat g) hz.ne' C) k) l
     simp only [Matrix.sub_apply, Matrix.submatrix_apply, Matrix.mul_apply,
       EdgeEnsembleHyp.res_def, Finset.sum_mul] at hsub ⊢
     exact hsub
   have hclose_off (k : {k // k ∉ C}) (c : {c // c ∈ C}) :
-      ‖E.res g z c.1 k.1‖ ≤ 1 / (50 * z.re) := by
-    have hM2 : blockResolvent E.B z c.1 k.1 = 0 :=
+      ‖E.res g z c.val k.val‖ ≤ 1 / (50 * z.re) := by
+    have hM2 : blockResolvent E.B z c.val k.val = 0 :=
       blockResolvent_apply_eq_zero_of_not_rel heq_rel E.hB_herm
         (fun x y hxy ↦ E.b_eq_zero_of_not_twoStepAdj hxy) hz (hnot_adj' c k)
-    have h1 := hclose c.1 k.1; rw [hM2, sub_zero] at h1
+    have h1 := hclose c.val k.val; rw [hM2, sub_zero] at h1
     rw [le_div_iff₀ (by positivity : (0 : ℝ) < 50 * z.re)]; linarith
   rw [mem_minorOffBdd_iff, mem_minorBdd_iff]
   refine ⟨⟨fun k ↦ ?_, hmin_bdd⟩, fun k l hkl ↦ ?_⟩
   · set u : ℝ := Λ + (432 / z.re ^ 2) * (N : ℝ) ^ (-stage2OffExp ε)
     have hu_nn : 0 ≤ u := by positivity
-    have hdiff_le : ‖E.res g z k.1 k.1 - ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
+    have hdiff_le : ‖E.res g z k.val k.val - ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} →
+        Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k k‖ ≤ 90 * z.re * u ^ 2 := by
       rw [hdiff_res k k]
-      calc ‖∑ d : {d // d ∈ C}, ∑ c : {c // c ∈ C}, E.res g z k.1 c.1 *
+      calc ‖∑ d : {d // d ∈ C}, ∑ c : {c // c ∈ C}, E.res g z k.val c.val *
               ((E.res g z).submatrix (Subtype.val : {a // a ∈ C} → Fin N)
-                (Subtype.val : {a // a ∈ C} → Fin N))⁻¹ c d * E.res g z d.1 k.1‖
+                (Subtype.val : {a // a ∈ C} → Fin N))⁻¹ c d * E.res g z d.val k.val‖
           ≤ ∑ _d : {d // d ∈ C}, ∑ _c : {c // c ∈ C}, (u * (10 * z.re) * u) :=
             (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦
               (norm_sum_le _ _).trans (Finset.sum_le_sum fun c _ ↦ by
                 rw [norm_mul, norm_mul]
-                exact mul_le_mul (mul_le_mul (hoff_re k.1 c.1 (hnot_adj k c))
+                exact mul_le_mul (mul_le_mul (hoff_re k.val c.val (hnot_adj k c))
                   ((Matrix.norm_apply_le_l2_opNorm _ c d).trans hGC_inv)
-                  (norm_nonneg _) hu_nn) (hoff_re d.1 k.1 (hnot_adj' d k))
+                  (norm_nonneg _) hu_nn) (hoff_re d.val k.val (hnot_adj' d k))
                   (norm_nonneg _) (by positivity)))
         _ = (Fintype.card {c // c ∈ C} : ℝ) ^ 2 * (10 * z.re * u ^ 2) := by
             simp [Finset.sum_const, nsmul_eq_mul]; ring
@@ -524,24 +525,25 @@ theorem minorOffBdd_of_strong_apriori {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C
         rw [hre_div]; exact (div_le_self (by positivity) hz3).trans hN_sq
       nlinarith
     have him_sub : (((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
-        (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k k).im - (E.res g z k.1 k.1).im ≤
+        (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k k).im - (E.res g z k.val k.val).im ≤
         90 * z.re * u ^ 2 := by
       have h1 := abs_le.mp ((Complex.abs_im_le_norm _).trans hdiff_le)
       rw [Complex.sub_im] at h1; linarith [h1.1]
-    dsimp only [I_G]; linarith [hdiag_im k.1, h90_le, him_sub]
+    dsimp only [I_G]; linarith [hdiag_im k.val, h90_le, him_sub]
   · set u : ℝ := Λ + 192 * (N : ℝ) ^ (-stage2OffExp ε)
     have hu_nn : 0 ≤ u := by positivity
-    have hdiff_le : ‖E.res g z k.1 l.1 - ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
+    have hdiff_le : ‖E.res g z k.val l.val - ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} →
+        Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l‖ ≤ 2 * u := by
       rw [hdiff_res k l]
-      calc ‖∑ d : {d // d ∈ C}, ∑ c : {c // c ∈ C}, E.res g z k.1 c.1 *
+      calc ‖∑ d : {d // d ∈ C}, ∑ c : {c // c ∈ C}, E.res g z k.val c.val *
               ((E.res g z).submatrix (Subtype.val : {a // a ∈ C} → Fin N)
-                (Subtype.val : {a // a ∈ C} → Fin N))⁻¹ c d * E.res g z d.1 l.1‖
+                (Subtype.val : {a // a ∈ C} → Fin N))⁻¹ c d * E.res g z d.val l.val‖
           ≤ ∑ _d : {d // d ∈ C}, ∑ _c : {c // c ∈ C}, (u * (10 * z.re) * (1 / (50 * z.re))) :=
             (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦
               (norm_sum_le _ _).trans (Finset.sum_le_sum fun c _ ↦ by
                 rw [norm_mul, norm_mul]
-                exact mul_le_mul (mul_le_mul (hoff_unif k.1 c.1 (hnot_adj k c))
+                exact mul_le_mul (mul_le_mul (hoff_unif k.val c.val (hnot_adj k c))
                   ((Matrix.norm_apply_le_l2_opNorm _ c d).trans hGC_inv)
                   (norm_nonneg _) hu_nn) (hclose_off l d)
                   (norm_nonneg _) (by positivity)))
@@ -553,11 +555,11 @@ theorem minorOffBdd_of_strong_apriori {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C
             mul_le_mul_of_nonneg_right
               (pow_le_pow_left₀ (Nat.cast_nonneg _) hcardC 2) (by positivity)
         _ ≤ 2 * u := by linarith
-    have htri := norm_sub_le (E.res g z k.1 l.1)
-      (E.res g z k.1 l.1 - ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
+    have htri := norm_sub_le (E.res g z k.val l.val)
+      (E.res g z k.val l.val - ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l)
     rw [sub_sub_cancel] at htri
-    have hkl_bd := hoff_unif k.1 l.1 hkl
+    have hkl_bd := hoff_unif k.val l.val hkl
     dsimp only [M_off]; linarith
 
 private lemma iIndepFun_cut_row {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -565,8 +567,8 @@ private lemma iIndepFun_cut_row {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
     (g₂ : {p // p ∉ rowCutCoords C} → ℝ) {a : Fin N} (ha : a ∈ C) :
     iIndepFun (fun (k : {k // k ∉ C}) (g₁ : {p // p ∈ rowCutCoords C} → ℝ) ↦
         hermOfCoord ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ)
-          (· ∈ rowCutCoords C)).symm (g₁, g₂)) a k.1)
-      (Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)) :=
+          (· ∈ rowCutCoords C)).symm (g₁, g₂)) a k.val)
+      (Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)) :=
   (iIndepFun_hermOfCoord_cut E C g₂).precomp
     (g := fun k : {k // k ∉ C} ↦ ((⟨a, ha⟩ : {u // u ∈ C}), k)) fun _ _ h ↦
       (Prod.mk.inj h).2
@@ -579,8 +581,8 @@ theorem prob_offdiag_peeled_linear_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C
     {I_G M_G M_off t : ℝ} (hM : 0 ≤ M_off) (ht : 0 < t) {m : ℕ} (hm : 1 ≤ m) :
     let C := comp E.T i
     (Measure.pi E.ν).real (MinorOffBdd E z C I_G M_G M_off ∩ {g |
-      t < ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.1 j),
-        hermOfCoord g a k.1 * ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
+      t < ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.val j),
+        hermOfCoord g a k.val * ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k ⟨j, hj⟩‖}) ≤
       (8 * (m : ℝ) * (Real.sqrt (2 * C_v * I_G / (N * z.im)) +
         3 * (N : ℝ) ^ (-stage2OffExp ε) * M_off) / t) ^ (2 * m) := by
@@ -589,7 +591,7 @@ theorem prob_offdiag_peeled_linear_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C
   refine prob_inter_le_of_fiber (rowCutCoords C)
     (measurableSet_minorOffBdd E hz.ne' C I_G M_G M_off)
     (measurableSet_lt measurable_const (continuous_norm.measurable.comp
-      (Finset.measurable_sum _ fun k _ ↦ (continuous_hermOfCoord_apply a k.1).measurable.mul
+      (Finset.measurable_sum _ fun k _ ↦ (continuous_hermOfCoord_apply a k.val).measurable.mul
         (continuous_minorResolvent_apply E hz.ne' C k ⟨j, hj⟩).measurable)))
     (fun g g' heq ↦ by
       simp only [mem_minorOffBdd_iff, mem_minorBdd_iff,
@@ -602,30 +604,30 @@ theorem prob_offdiag_peeled_linear_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C
       ((E.mat (e.symm (g₁, g₂))).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ = R := by
     congr 2; refine mat_submatrix_compl_eq_of_eq_compl E C fun p hp ↦ by simp [e, hp]
-  let w (k : {k // k ∉ C}) : ℂ := if twoStepAdj E.T k.1 j then 0 else R k ⟨j, hj⟩
+  let w (k : {k // k ∉ C}) : ℂ := if twoStepAdj E.T k.val j then 0 else R k ⟨j, hj⟩
   have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k ∈ Finset.univ.filter
-      (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.1 j),
-      hermOfCoord g a k.1 * ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
+      (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.val j),
+      hermOfCoord g a k.val * ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k ⟨j, hj⟩‖}} =
-      {g₁ | t < ‖∑ k : {k // k ∉ C}, w k * hermOfCoord (e.symm (g₁, g₂)) a k.1‖} := by
+      {g₁ | t < ‖∑ k : {k // k ∉ C}, w k * hermOfCoord (e.symm (g₁, g₂)) a k.val‖} := by
     ext g₁; change (t < ‖∑ k ∈ Finset.univ.filter
-      (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.1 j),
-      hermOfCoord (e.symm (g₁, g₂)) a k.1 * ((E.mat (e.symm (g₁, g₂))).submatrix
+      (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.val j),
+      hermOfCoord (e.symm (g₁, g₂)) a k.val * ((E.mat (e.symm (g₁, g₂))).submatrix
         (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
           k ⟨j, hj⟩‖) ↔ _
     refine iff_of_eq (congrArg (t < ‖·‖) ?_)
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     dsimp only [w]
-    by_cases hkj : twoStepAdj E.T k.1 j
+    by_cases hkj : twoStepAdj E.T k.val j
     · rw [ite_eq_right (fun h ↦ h hkj), ite_eq_left hkj, zero_mul]
     · rw [ite_eq_left hkj, ite_eq_right hkj, congrFun (congrFun (hR_eq g₁) k) ⟨j, hj⟩, mul_comm]
   change (Measure.pi _).real {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k ∈ Finset.univ.filter
-      (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.1 j),
-      hermOfCoord g a k.1 * ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
+      (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.val j),
+      hermOfCoord g a k.val * ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k ⟨j, hj⟩‖}} ≤ _
   rw [hset]
-  have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.2
+  have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.property
   have hw_bdd (k : {k // k ∉ C}) : ‖w k‖ ≤ M_off := by
     dsimp only [w]
     split_ifs with hkj
@@ -666,8 +668,8 @@ theorem prob_block_linear_M2_left_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
     {I_G M_G t : ℝ} (hI : 0 ≤ I_G) (ht : 0 < t) {m : ℕ} (hm : 1 ≤ m) :
     let C := comp E.T i
     (Measure.pi E.ν).real (MinorBdd E z C I_G M_G ∩ {g |
-      t < ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b l.1) *
-        ∑ k : {k // k ∉ C}, E.M₂ a k.1 *
+      t < ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b l.val) *
+        ∑ k : {k // k ∉ C}, E.M₂ a k.val *
           ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
             (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l‖}) ≤
       (8 * (m : ℝ) * (Real.sqrt (2 * C_v * C_M * I_G / ((N : ℝ) ^ 2 * z.im)) +
@@ -678,7 +680,7 @@ theorem prob_block_linear_M2_left_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
   refine prob_inter_le_of_fiber (rowCutCoords C) (measurableSet_minorBdd E hz.ne' C I_G M_G)
     (measurableSet_lt measurable_const (continuous_norm.measurable.comp
       (Finset.measurable_sum _ fun l _ ↦
-        (continuous_star.comp (continuous_hermOfCoord_apply b l.1)).measurable.mul
+        (continuous_star.comp (continuous_hermOfCoord_apply b l.val)).measurable.mul
         (Finset.measurable_sum _ fun k _ ↦
           measurable_const.mul (continuous_minorResolvent_apply E hz.ne' C k l).measurable))))
     (fun g g' heq ↦ by simp only [mem_minorBdd_iff, mat_submatrix_compl_eq_of_eq_compl E C heq])
@@ -690,19 +692,19 @@ theorem prob_block_linear_M2_left_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
       ((E.mat (e.symm (g₁, g₂))).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ = R := by
     congr 2; refine mat_submatrix_compl_eq_of_eq_compl E C fun p hp ↦ by simp [e, hp]
-  let w (l : {l // l ∉ C}) : ℂ := star (∑ k : {k // k ∉ C}, E.M₂ a k.1 * R k l)
+  let w (l : {l // l ∉ C}) : ℂ := star (∑ k : {k // k ∉ C}, E.M₂ a k.val * R k l)
   have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ l : {l // l ∉ C},
-      star (hermOfCoord g b l.1) * ∑ k : {k // k ∉ C}, E.M₂ a k.1 *
+      star (hermOfCoord g b l.val) * ∑ k : {k // k ∉ C}, E.M₂ a k.val *
         ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l‖}} =
-      {g₁ | t < ‖∑ l : {l // l ∉ C}, w l * hermOfCoord (e.symm (g₁, g₂)) b l.1‖} := by
-    ext g₁; change (t < ‖∑ l : {l // l ∉ C}, star (hermOfCoord (e.symm (g₁, g₂)) b l.1) *
-      ∑ k : {k // k ∉ C}, E.M₂ a k.1 * ((E.mat (e.symm (g₁, g₂))).submatrix
+      {g₁ | t < ‖∑ l : {l // l ∉ C}, w l * hermOfCoord (e.symm (g₁, g₂)) b l.val‖} := by
+    ext g₁; change (t < ‖∑ l : {l // l ∉ C}, star (hermOfCoord (e.symm (g₁, g₂)) b l.val) *
+      ∑ k : {k // k ∉ C}, E.M₂ a k.val * ((E.mat (e.symm (g₁, g₂))).submatrix
         (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
           k l‖) ↔ _
-    have hst : ‖∑ l : {l // l ∉ C}, star (hermOfCoord (e.symm (g₁, g₂)) b l.1) *
-        ∑ k : {k // k ∉ C}, E.M₂ a k.1 * R k l‖ =
-        ‖∑ l : {l // l ∉ C}, w l * hermOfCoord (e.symm (g₁, g₂)) b l.1‖ := by
+    have hst : ‖∑ l : {l // l ∉ C}, star (hermOfCoord (e.symm (g₁, g₂)) b l.val) *
+        ∑ k : {k // k ∉ C}, E.M₂ a k.val * R k l‖ =
+        ‖∑ l : {l // l ∉ C}, w l * hermOfCoord (e.symm (g₁, g₂)) b l.val‖ := by
       rw [← norm_star, star_sum]
       congr 1; refine Finset.sum_congr rfl fun l _ ↦ ?_
       rw [star_mul, star_star]
@@ -711,17 +713,17 @@ theorem prob_block_linear_M2_left_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
     exact Finset.sum_congr rfl fun l _ ↦ by
       congr 1; exact Finset.sum_congr rfl fun k _ ↦ by rw [congrFun (congrFun (hR_eq g₁) k) l]
   change (Measure.pi _).real {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ l : {l // l ∉ C},
-      star (hermOfCoord g b l.1) * ∑ k : {k // k ∉ C}, E.M₂ a k.1 *
+      star (hermOfCoord g b l.val) * ∑ k : {k // k ∉ C}, E.M₂ a k.val *
         ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l‖}} ≤ _
   rw [hset]
-  have hmom (l : {l // l ∉ C}) := hermOfCoord_cut_moments E g₂ hb l.2
-  have hM2_sq : ∑ k : {k // k ∉ C}, ‖E.M₂ a k.1‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
-    have hsub : ∑ k : {k // k ∉ C}, ‖E.M₂ a k.1‖ ^ 2 = ∑ k ∈ Cᶜ, ‖E.M₂ a k‖ ^ 2 := by
+  have hmom (l : {l // l ∉ C}) := hermOfCoord_cut_moments E g₂ hb l.property
+  have hM2_sq : ∑ k : {k // k ∉ C}, ‖E.M₂ a k.val‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
+    have hsub : ∑ k : {k // k ∉ C}, ‖E.M₂ a k.val‖ ^ 2 = ∑ k ∈ Cᶜ, ‖E.M₂ a k‖ ^ 2 := by
       rw [← Finset.sum_coe_sort Cᶜ]
-      exact Finset.sum_bij (fun k _ ↦ ⟨k.1, Finset.mem_compl.mpr k.2⟩)
+      exact Finset.sum_bij (fun k _ ↦ ⟨k.val, Finset.mem_compl.mpr k.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
+        (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mp y.property⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ rfl
     rw [hsub]
     exact (Finset.sum_le_sum_of_subset_of_nonneg (fun k hk ↦ Finset.mem_erase.mpr
       ⟨fun hka ↦ Finset.mem_compl.mp hk (hka ▸ ha), Finset.mem_univ k⟩)
@@ -729,22 +731,22 @@ theorem prob_block_linear_M2_left_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_
   have hAherm := (E.isHermitian_mat (e.symm (0, g₂))).submatrix
     (Subtype.val : {k // k ∉ C} → Fin N)
   have hw_pt (l : {l // l ∉ C}) : ‖w l‖ ≤ Real.sqrt (C_M * I_G / ((N : ℝ) ^ 2 * z.im)) := by
-    rw [show ‖w l‖ = ‖∑ k : {k // k ∉ C}, E.M₂ a k.1 * R k l‖ by
+    rw [show ‖w l‖ = ‖∑ k : {k // k ∉ C}, E.M₂ a k.val * R k l‖ by
       dsimp only [w]; exact norm_star _]
     have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-      (fun k : {k // k ∉ C} ↦ ‖E.M₂ a k.1‖) (fun k : {k // k ∉ C} ↦ ‖R k l‖)
+      (fun k : {k // k ∉ C} ↦ ‖E.M₂ a k.val‖) (fun k : {k // k ∉ C} ↦ ‖R k l‖)
     have hward : ∑ k : {k // k ∉ C}, ‖R k l‖ ^ 2 ≤ I_G / z.im :=
       (sum_norm_inv_sub_smul_one_col_sq hAherm hz.ne' l).le.trans
         (div_le_div_of_nonneg_right (((mem_minorBdd_iff E z C I_G M_G _).mp hg₂).1 l) hz.le)
-    have hnorm : ‖∑ k : {k // k ∉ C}, E.M₂ a k.1 * R k l‖ ≤
-        ∑ k : {k // k ∉ C}, ‖E.M₂ a k.1‖ * ‖R k l‖ :=
+    have hnorm : ‖∑ k : {k // k ∉ C}, E.M₂ a k.val * R k l‖ ≤
+        ∑ k : {k // k ∉ C}, ‖E.M₂ a k.val‖ * ‖R k l‖ :=
       (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ by rw [norm_mul])
-    have hsq : ‖∑ k : {k // k ∉ C}, E.M₂ a k.1 * R k l‖ ^ 2 ≤
+    have hsq : ‖∑ k : {k // k ∉ C}, E.M₂ a k.val * R k l‖ ^ 2 ≤
         C_M * I_G / ((N : ℝ) ^ 2 * z.im) := by
-      calc ‖∑ k : {k // k ∉ C}, E.M₂ a k.1 * R k l‖ ^ 2
-          ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ a k.1‖ * ‖R k l‖) ^ 2 :=
+      calc ‖∑ k : {k // k ∉ C}, E.M₂ a k.val * R k l‖ ^ 2
+          ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ a k.val‖ * ‖R k l‖) ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-        _ ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ a k.1‖ ^ 2) * (∑ k : {k // k ∉ C}, ‖R k l‖ ^ 2) := hcs
+        _ ≤ (∑ k : {k // k ∉ C}, ‖E.M₂ a k.val‖ ^ 2) * (∑ k : {k // k ∉ C}, ‖R k l‖ ^ 2) := hcs
         _ ≤ (C_M / (N : ℝ) ^ 2) * (I_G / z.im) :=
             mul_le_mul hM2_sq hward (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
               (div_nonneg E.hC_M.le (sq_nonneg _))
@@ -794,23 +796,23 @@ def StrongPointLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
       (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
     (g ∈ MinorOffBdd E z C I_G M_G M_off →
       ∀ (a : {a // a ∈ C}) (j : {j // j ∉ C}),
-        ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.1 j.1),
-          hermOfCoord g a.1 k.1 * R k j‖ ≤ τ_L) ∧
+        ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.val j.val),
+          hermOfCoord g a.val k.val * R k j‖ ≤ τ_L) ∧
     (g ∈ MinorBdd E z C I_G M_G →
       (∀ a b : {a // a ∈ C},
-        ‖∑ k : {k // k ∉ C}, hermOfCoord g a.1 k.1 *
-          ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖ ≤ τ_M ∧
-        ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b.1 l.1) *
-          ∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ≤ τ_M) ∧
+        ‖∑ k : {k // k ∉ C}, hermOfCoord g a.val k.val *
+          ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖ ≤ τ_M ∧
+        ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b.val l.val) *
+          ∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ≤ τ_M) ∧
       (∀ a b : {a // a ∈ C},
         ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-          (if a.1 = b.1 ∧ k = l then (0 : ℂ) else R k l) *
-            hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)‖ ≤ τ_Q) ∧
+          (if a.val = b.val ∧ k = l then (0 : ℂ) else R k l) *
+            hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)‖ ≤ τ_Q) ∧
       (∀ a : {a // a ∈ C},
         ‖∑ k : {k // k ∉ C}, R k k *
-          ((‖hermOfCoord g a.1 k.1‖ ^ 2 -
-            ((∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) +
-              ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))) : ℝ) : ℂ)‖ ≤ τ_D))}
+          ((‖hermOfCoord g a.val k.val‖ ^ 2 -
+            ((∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) +
+              ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))) : ℝ) : ℂ)‖ ≤ τ_D))}
 
 /-- Definitional membership characterization of `StrongPointLdi`. -/
 @[simp] theorem mem_strongPointLdi_iff {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -823,23 +825,23 @@ def StrongPointLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
         (g ∈ MinorOffBdd E z C I_G M_G M_off →
           ∀ (a : {a // a ∈ C}) (j : {j // j ∉ C}),
-            ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.1 j.1),
-              hermOfCoord g a.1 k.1 * R k j‖ ≤ τ_L) ∧
+            ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ C} ↦ ¬ twoStepAdj E.T k.val j.val),
+              hermOfCoord g a.val k.val * R k j‖ ≤ τ_L) ∧
         (g ∈ MinorBdd E z C I_G M_G →
           (∀ a b : {a // a ∈ C},
-            ‖∑ k : {k // k ∉ C}, hermOfCoord g a.1 k.1 *
-              ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b.1‖ ≤ τ_M ∧
-            ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b.1 l.1) *
-              ∑ k : {k // k ∉ C}, E.M₂ a.1 k.1 * R k l‖ ≤ τ_M) ∧
+            ‖∑ k : {k // k ∉ C}, hermOfCoord g a.val k.val *
+              ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b.val‖ ≤ τ_M ∧
+            ‖∑ l : {l // l ∉ C}, star (hermOfCoord g b.val l.val) *
+              ∑ k : {k // k ∉ C}, E.M₂ a.val k.val * R k l‖ ≤ τ_M) ∧
           (∀ a b : {a // a ∈ C},
             ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-              (if a.1 = b.1 ∧ k = l then (0 : ℂ) else R k l) *
-                hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)‖ ≤ τ_Q) ∧
+              (if a.val = b.val ∧ k = l then (0 : ℂ) else R k l) *
+                hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)‖ ≤ τ_Q) ∧
           (∀ a : {a // a ∈ C},
             ‖∑ k : {k // k ∉ C}, R k k *
-              ((‖hermOfCoord g a.1 k.1‖ ^ 2 -
-                ((∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) +
-                  ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))) : ℝ) : ℂ)‖ ≤ τ_D)) := Iff.rfl
+              ((‖hermOfCoord g a.val k.val‖ ^ 2 -
+                ((∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) +
+                  ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))) : ℝ) : ℂ)‖ ≤ τ_D)) := Iff.rfl
 
 /-- `StrongPointLdi` is measurable whenever `z.im ≠ 0`. -/
 theorem measurableSet_strongPointLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
@@ -848,31 +850,32 @@ theorem measurableSet_strongPointLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
     MeasurableSet (StrongPointLdi E z I_G M_G M_off τ_L τ_M τ_Q τ_D) := by
   let S_L (i : Fin N) := (MinorOffBdd E z (comp E.T i) I_G M_G M_off)ᶜ ∪
     ⋂ a : {a // a ∈ comp E.T i}, ⋂ j : {j // j ∉ comp E.T i}, {g |
-      ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ comp E.T i} ↦ ¬ twoStepAdj E.T k.1 j.1),
-        hermOfCoord g a.1 k.1 * ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
+      ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ comp E.T i} ↦ ¬ twoStepAdj E.T k.val j.val),
+        hermOfCoord g a.val k.val * ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} →
+            Fin N)
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k j‖ ≤ τ_L}
   let S_M1 (i : Fin N) := ⋂ a : {a // a ∈ comp E.T i}, ⋂ b : {b // b ∈ comp E.T i}, {g |
-    ‖∑ k : {k // k ∉ comp E.T i}, hermOfCoord g a.1 k.1 *
+    ‖∑ k : {k // k ∉ comp E.T i}, hermOfCoord g a.val k.val *
       ∑ l : {l // l ∉ comp E.T i}, ((E.mat g).submatrix
         (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
-        (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.1 b.1‖ ≤ τ_M}
+        (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.val b.val‖ ≤ τ_M}
   let S_M2 (i : Fin N) := ⋂ a : {a // a ∈ comp E.T i}, ⋂ b : {b // b ∈ comp E.T i}, {g |
-    ‖∑ l : {l // l ∉ comp E.T i}, star (hermOfCoord g b.1 l.1) *
-      ∑ k : {k // k ∉ comp E.T i}, E.M₂ a.1 k.1 * ((E.mat g).submatrix
+    ‖∑ l : {l // l ∉ comp E.T i}, star (hermOfCoord g b.val l.val) *
+      ∑ k : {k // k ∉ comp E.T i}, E.M₂ a.val k.val * ((E.mat g).submatrix
         (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
         (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l‖ ≤ τ_M}
   let S_Q (i : Fin N) := ⋂ a : {a // a ∈ comp E.T i}, ⋂ b : {b // b ∈ comp E.T i}, {g |
     ‖∑ k : {k // k ∉ comp E.T i}, ∑ l : {l // l ∉ comp E.T i},
-      (if a.1 = b.1 ∧ k = l then (0 : ℂ) else ((E.mat g).submatrix
+      (if a.val = b.val ∧ k = l then (0 : ℂ) else ((E.mat g).submatrix
         (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
         (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l) *
-        hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)‖ ≤ τ_Q}
+        hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)‖ ≤ τ_Q}
   let S_D (i : Fin N) := ⋂ a : {a // a ∈ comp E.T i}, {g |
     ‖∑ k : {k // k ∉ comp E.T i}, ((E.mat g).submatrix
         (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
         (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k k *
-      ((‖hermOfCoord g a.1 k.1‖ ^ 2 -
-        ((∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) + ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))) : ℝ) : ℂ)‖ ≤ τ_D}
+      ((‖hermOfCoord g a.val k.val‖ ^ 2 -
+        ((∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) + ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))) : ℝ) : ℂ)‖ ≤ τ_D}
   have heq : StrongPointLdi E z I_G M_G M_off τ_L τ_M τ_Q τ_D =
       ⋂ i : Fin N, S_L i ∩ ((MinorBdd E z (comp E.T i) I_G M_G)ᶜ ∪
         ((S_M1 i ∩ S_M2 i) ∩ (S_Q i ∩ S_D i))) := by
@@ -887,17 +890,17 @@ theorem measurableSet_strongPointLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
   · exact (measurableSet_minorOffBdd E hz _ _ _ _).compl.union
       (MeasurableSet.iInter fun a ↦ MeasurableSet.iInter fun j ↦
         measurableSet_le (continuous_norm.measurable.comp (Finset.measurable_sum _ fun k _ ↦
-          (continuous_hermOfCoord_apply a.1 k.1).measurable.mul
+          (continuous_hermOfCoord_apply a.val k.val).measurable.mul
             (continuous_minorResolvent_apply E hz _ k j).measurable)) measurable_const)
   · exact MeasurableSet.iInter fun a ↦ MeasurableSet.iInter fun b ↦
       measurableSet_le (continuous_norm.measurable.comp (Finset.measurable_sum _ fun k _ ↦
-        (continuous_hermOfCoord_apply a.1 k.1).measurable.mul
+        (continuous_hermOfCoord_apply a.val k.val).measurable.mul
           (Finset.measurable_sum _ fun l _ ↦
             (continuous_minorResolvent_apply E hz _ k l).measurable.mul measurable_const)))
         measurable_const
   · exact MeasurableSet.iInter fun a ↦ MeasurableSet.iInter fun b ↦
       measurableSet_le (continuous_norm.measurable.comp (Finset.measurable_sum _ fun l _ ↦
-        (continuous_star.comp (continuous_hermOfCoord_apply b.1 l.1)).measurable.mul
+        (continuous_star.comp (continuous_hermOfCoord_apply b.val l.val)).measurable.mul
           (Finset.measurable_sum _ fun k _ ↦
             measurable_const.mul (continuous_minorResolvent_apply E hz _ k l).measurable)))
         measurable_const
@@ -905,20 +908,21 @@ theorem measurableSet_strongPointLdi {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
       measurableSet_le (continuous_norm.measurable.comp (Finset.measurable_sum _ fun k _ ↦
         Finset.measurable_sum _ fun l _ ↦ by
           have hmR : Measurable (fun g : Fin N × Fin N → ℝ ↦
-              if a.1 = b.1 ∧ k = l then (0 : ℂ) else ((E.mat g).submatrix
+              if a.val = b.val ∧ k = l then (0 : ℂ) else ((E.mat g).submatrix
                 (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
                 (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l) := by
             split_ifs
             · exact measurable_const
             · exact (continuous_minorResolvent_apply E hz _ k l).measurable
-          exact (hmR.mul (continuous_hermOfCoord_apply a.1 k.1).measurable).mul
-            (continuous_star.comp (continuous_hermOfCoord_apply b.1 l.1)).measurable))
+          exact (hmR.mul (continuous_hermOfCoord_apply a.val k.val).measurable).mul
+            (continuous_star.comp (continuous_hermOfCoord_apply b.val l.val)).measurable))
         measurable_const
   · exact MeasurableSet.iInter fun a ↦
       measurableSet_le (continuous_norm.measurable.comp (Finset.measurable_sum _ fun k _ ↦
         (continuous_minorResolvent_apply E hz _ k k).measurable.mul
           (Complex.continuous_ofReal.measurable.comp
-            (((continuous_norm.comp (continuous_hermOfCoord_apply a.1 k.1)).pow 2).measurable.sub
+            (((continuous_norm.comp
+                (continuous_hermOfCoord_apply a.val k.val)).pow 2).measurable.sub
               measurable_const)))) measurable_const
 
 /-- Union bound on the failure probability of `StrongPointLdi`. -/
@@ -959,35 +963,37 @@ theorem prob_compl_strongPointLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
   have hpD_nn : 0 ≤ pD := by positivity
   let bL (i : Fin N) := ⋃ (a : {a // a ∈ comp E.T i}) (j : {j // j ∉ comp E.T i}),
     MinorOffBdd E z (comp E.T i) I_G M_G M_off ∩ {g |
-      τ_L < ‖∑ k ∈ Finset.univ.filter (fun k : {k // k ∉ comp E.T i} ↦ ¬ twoStepAdj E.T k.1 j.1),
-        hermOfCoord g a.1 k.1 * ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
+      τ_L < ‖∑ k ∈ Finset.univ.filter
+          (fun k : {k // k ∉ comp E.T i} ↦ ¬ twoStepAdj E.T k.val j.val),
+        hermOfCoord g a.val k.val * ((E.mat g).submatrix (Subtype.val : {k // k ∉ comp E.T i} →
+            Fin N)
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k j‖}
   let bM1 (i : Fin N) := ⋃ (a : {a // a ∈ comp E.T i}) (b : {b // b ∈ comp E.T i}),
     MinorBdd E z (comp E.T i) I_G M_G ∩ {g |
-      τ_M < ‖∑ k : {k // k ∉ comp E.T i}, hermOfCoord g a.1 k.1 *
+      τ_M < ‖∑ k : {k // k ∉ comp E.T i}, hermOfCoord g a.val k.val *
         ∑ l : {l // l ∉ comp E.T i}, ((E.mat g).submatrix
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
-          (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.1 b.1‖}
+          (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.val b.val‖}
   let bM2 (i : Fin N) := ⋃ (a : {a // a ∈ comp E.T i}) (b : {b // b ∈ comp E.T i}),
     MinorBdd E z (comp E.T i) I_G M_G ∩ {g |
-      τ_M < ‖∑ l : {l // l ∉ comp E.T i}, star (hermOfCoord g b.1 l.1) *
-        ∑ k : {k // k ∉ comp E.T i}, E.M₂ a.1 k.1 * ((E.mat g).submatrix
+      τ_M < ‖∑ l : {l // l ∉ comp E.T i}, star (hermOfCoord g b.val l.val) *
+        ∑ k : {k // k ∉ comp E.T i}, E.M₂ a.val k.val * ((E.mat g).submatrix
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l‖}
   let bQ (i : Fin N) := ⋃ (a : {a // a ∈ comp E.T i}) (b : {b // b ∈ comp E.T i}),
     MinorBdd E z (comp E.T i) I_G M_G ∩ {g |
       τ_Q < ‖∑ k : {k // k ∉ comp E.T i}, ∑ l : {l // l ∉ comp E.T i},
-        (if a.1 = b.1 ∧ k = l then (0 : ℂ) else ((E.mat g).submatrix
+        (if a.val = b.val ∧ k = l then (0 : ℂ) else ((E.mat g).submatrix
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k l) *
-          hermOfCoord g a.1 k.1 * star (hermOfCoord g b.1 l.1)‖}
+          hermOfCoord g a.val k.val * star (hermOfCoord g b.val l.val)‖}
   let bD (i : Fin N) := ⋃ (a : {a // a ∈ comp E.T i}),
     MinorBdd E z (comp E.T i) I_G M_G ∩ {g |
       τ_D < ‖∑ k : {k // k ∉ comp E.T i}, ((E.mat g).submatrix
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N)
           (Subtype.val : {k // k ∉ comp E.T i} → Fin N) - z • 1)⁻¹ k k *
-        ((‖hermOfCoord g a.1 k.1‖ ^ 2 -
-          ((∫ x, x ^ 2 ∂(E.ν (a.1, k.1))) + ∫ x, x ^ 2 ∂(E.ν (k.1, a.1))) : ℝ) : ℂ)‖}
+        ((‖hermOfCoord g a.val k.val‖ ^ 2 -
+          ((∫ x, x ^ 2 ∂(E.ν (a.val, k.val))) + ∫ x, x ^ 2 ∂(E.ν (k.val, a.val))) : ℝ) : ℂ)‖}
   have hsub : (StrongPointLdi E z I_G M_G M_off τ_L τ_M τ_Q τ_D)ᶜ ⊆
       ⋃ i : Fin N, ((bL i ∪ (bM1 i ∪ bM2 i)) ∪ (bQ i ∪ bD i)) := by
     intro g hg
@@ -1015,7 +1021,7 @@ theorem prob_compl_strongPointLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
           ≤ ∑ a : {a // a ∈ comp E.T i}, ∑ j : {j // j ∉ comp E.T i}, pL :=
             (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun a _ ↦
               (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun j _ ↦
-                prob_offdiag_peeled_linear_bad_le E hz a.2 j.2 hMoff hL hm))
+                prob_offdiag_peeled_linear_bad_le E hz a.property j.property hMoff hL hm))
         _ = (Fintype.card {a // a ∈ comp E.T i} : ℝ) *
               (Fintype.card {j // j ∉ comp E.T i} : ℝ) * pL := by
             simp [Finset.sum_const, nsmul_eq_mul]; ring
@@ -1026,7 +1032,7 @@ theorem prob_compl_strongPointLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
           ≤ ∑ _a : {a // a ∈ comp E.T i}, ∑ _b : {b // b ∈ comp E.T i}, pM :=
             (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun a _ ↦
               (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun b _ ↦
-                prob_block_linear_M2_bad_le E hz a.2 b.2 hI hM hm))
+                prob_block_linear_M2_bad_le E hz a.property b.property hI hM hm))
         _ = (Fintype.card {a // a ∈ comp E.T i} : ℝ) ^ 2 * pM := by
             simp [Finset.sum_const, nsmul_eq_mul]; ring
         _ ≤ 3 ^ 2 * pM := mul_le_mul_of_nonneg_right
@@ -1037,7 +1043,7 @@ theorem prob_compl_strongPointLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
           ≤ ∑ _a : {a // a ∈ comp E.T i}, ∑ _b : {b // b ∈ comp E.T i}, pM :=
             (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun a _ ↦
               (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun b _ ↦
-                prob_block_linear_M2_left_bad_le E hz a.2 b.2 hI hM hm))
+                prob_block_linear_M2_left_bad_le E hz a.property b.property hI hM hm))
         _ = (Fintype.card {a // a ∈ comp E.T i} : ℝ) ^ 2 * pM := by
             simp [Finset.sum_const, nsmul_eq_mul]; ring
         _ ≤ 3 ^ 2 * pM := mul_le_mul_of_nonneg_right
@@ -1048,7 +1054,7 @@ theorem prob_compl_strongPointLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
           ≤ ∑ _a : {a // a ∈ comp E.T i}, ∑ _b : {b // b ∈ comp E.T i}, pQ :=
             (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun a _ ↦
               (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun b _ ↦
-                prob_block_offdiag_quad_bad_le E hz a.2 b.2 hI hMG hQ hr))
+                prob_block_offdiag_quad_bad_le E hz a.property b.property hI hMG hQ hr))
         _ = (Fintype.card {a // a ∈ comp E.T i} : ℝ) ^ 2 * pQ := by
             simp [Finset.sum_const, nsmul_eq_mul]; ring
         _ ≤ 3 ^ 2 * pQ := mul_le_mul_of_nonneg_right
@@ -1058,7 +1064,7 @@ theorem prob_compl_strongPointLdi_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_
       calc (Measure.pi E.ν).real (bD i)
           ≤ ∑ _a : {a // a ∈ comp E.T i}, pD :=
             (measureReal_iUnion_fintype_le _).trans (Finset.sum_le_sum fun a _ ↦
-              prob_block_diag_quad_bad_le E hz a.2 hMG hD hm)
+              prob_block_diag_quad_bad_le E hz a.property hMG hD hm)
         _ = (Fintype.card {a // a ∈ comp E.T i} : ℝ) * pD := by
             simp [Finset.sum_const, nsmul_eq_mul]
         _ ≤ 3 * pD := mul_le_mul_of_nonneg_right hcardC hpD_nn

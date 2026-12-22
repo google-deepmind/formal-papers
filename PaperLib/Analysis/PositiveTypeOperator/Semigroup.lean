@@ -5,7 +5,7 @@ public import PaperLib.Analysis.PositiveTypeOperator.Basic
 import PaperLib.Analysis.SpecialFunctions.CotangentIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Semigroup Law and Exponential Growth Bound for Positive-Type Operators
@@ -24,6 +24,12 @@ a real Banach space $E$, without requiring $G$ to have dense range.
   $p \mapsto G^p$ on $(0, 1)$ and left limit $\lim_{r \uparrow 1} G^r = G$.
 * `ContinuousLinearMap.posTypePow_comp_posTypePow`: full semigroup law $G^p \circ G^q = G^{p + q}$
   for all $p, q \ge 0$.
+
+## References
+
+* Bernd Hofmann, Chantal Klinkhammer, Robert Plato, *New results for variational regularization
+  with oversmoothing penalty term in Banach spaces*, arXiv:2305.00232 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +67,7 @@ theorem norm_posTypePow_le_exp [CompleteSpace E] {G : E →L[ℝ] E} {κ p : ℝ
       exact norm_id_le
     · calc ‖G ^ n‖ ≤ ‖G‖ ^ n := norm_pow_le' G hn
         _ ≤ (Real.exp ω) ^ n := pow_le_pow_left₀ (norm_nonneg G) hG_le_exp n
-        _ = Real.exp ((n : ℝ) * ω) := (Real.exp_nat_mul ω n).symm
+        _ = Real.exp ((n : ℝ) * ω) := (Real.exp_natCast_mul n ω).symm
         _ = Real.exp (ω * (n : ℝ)) := by ring_nf
   rw [posTypePow_def, ite_eq_right (not_lt.mpr hp)]
   split_ifs with hfl

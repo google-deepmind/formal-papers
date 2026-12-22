@@ -35,6 +35,11 @@ building on the probability space and local support machinery of
 ## Formalization notes
 
 None.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ private lemma nibble_tail_params {k : ℕ} {D_t ε_t δ L : ℝ} (hk3 : 3 ≤ k)
 private lemma isolatedMatching_update_true_sdiff_false (H : UniformHypergraph k V)
     (ω : ↥H.edges → Bool) (e₀ : ↥H.edges) :
     isolatedMatching H (Function.update ω e₀ true) \
-      isolatedMatching H (Function.update ω e₀ false) ⊆ {e₀.1} := by
+      isolatedMatching H (Function.update ω e₀ false) ⊆ {e₀.val} := by
   intro e he; rcases Finset.mem_sdiff.mp he with ⟨hT, hF⟩
   rcases mem_isolatedMatching_iff.mp hT with ⟨he_edges, htrue, hisol⟩
   rw [Finset.mem_singleton]; by_contra hne
@@ -137,18 +142,18 @@ private lemma card_isolatedMatching_update_false_sdiff_true_le (H : UniformHyper
   let S := isolatedMatching H (Function.update ω e₀ false) \
     isolatedMatching H (Function.update ω e₀ true)
   let fiber : V → Finset (Finset V) := fun u ↦ S.filter (u ∈ ·)
-  have hsub : S ⊆ e₀.1.biUnion fiber := fun e he ↦ by
+  have hsub : S ⊆ e₀.val.biUnion fiber := fun e he ↦ by
     obtain ⟨_, hc, _⟩ := isolatedMatching_update_false_sdiff_true_spec H ω e₀ he
     obtain ⟨u, hue₀, hue⟩ := Finset.not_disjoint_iff.mp (mem_edgeConflictFinset_iff.mp hc).2
     exact Finset.mem_biUnion.mpr ⟨u, hue₀, Finset.mem_filter.mpr ⟨he, hue⟩⟩
-  have hfib : ∀ u ∈ e₀.1, #(fiber u) ≤ 1 := fun u _ ↦ Finset.card_le_one.mpr fun e₁ h₁ e₂ h₂ ↦ by
+  have hfib : ∀ u ∈ e₀.val, #(fiber u) ≤ 1 := fun u _ ↦ Finset.card_le_one.mpr fun e₁ h₁ e₂ h₂ ↦ by
     by_contra hne
     exact Finset.disjoint_left.mp (isolatedMatching_pairwiseDisjoint H (Function.update ω e₀ false)
       (Finset.mem_sdiff.mp (Finset.mem_filter.mp h₁).1).1
       (Finset.mem_sdiff.mp (Finset.mem_filter.mp h₂).1).1 hne)
       (Finset.mem_filter.mp h₁).2 (Finset.mem_filter.mp h₂).2
   exact (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans
-    ((Finset.sum_le_sum hfib).trans_eq (by simp [H.edge_card e₀.1 e₀.2])))
+    ((Finset.sum_le_sum hfib).trans_eq (by simp [H.edge_card e₀.val e₀.property])))
 
 private lemma card_incEdges_filter_not_disjoint_le (H : UniformHypergraph k V) (hlin : H.IsLinear)
     (v : V) (A : Finset V) : #((H.incEdges v).filter fun e ↦ ¬ Disjoint (e.erase v) A) ≤ #A := by
@@ -428,7 +433,7 @@ private lemma nibbleSurvivingVertices_update_inl (H : UniformHypergraph k V) {m 
     let ω₀ : ↥H.edges → Bool := fun e ↦ ω (e_fin (Sum.inl e))
     let S := isolatedMatching H (Function.update ω₀ e₀ false) \
       isolatedMatching H (Function.update ω₀ e₀ true)
-    nibbleSurvivingVertices H fF \ nibbleSurvivingVertices H fT ⊆ e₀.1 ∧
+    nibbleSurvivingVertices H fF \ nibbleSurvivingVertices H fT ⊆ e₀.val ∧
       nibbleSurvivingVertices H fT \ nibbleSurvivingVertices H fF ⊆ S.biUnion id := by
   intro fT fF ω₀ S
   have hj : j = e_fin (Sum.inl e₀) := (Equiv.symm_apply_eq e_fin).mp hsym
@@ -507,12 +512,14 @@ private lemma nibbleIncidentAfter_update_bounds (H : UniformHypergraph k V)
       isolatedMatching H (Function.update ω₀ e₀ true)
     let badG := (nibbleDirectEdges H v ∩ edgeConflictFinset H e₀).filter fun g ↦
       ω (e_fin (Sum.inl g)) = true
-    have hFT_sub : sFT ⊆ (H.incEdges v).filter fun e ↦ ¬ Disjoint (e.erase v) e₀.1 := fun e he ↦ by
-      obtain ⟨u, hu_er, huF, huT⟩ := nibbleIncidentAfter_sdiff_witness H v he
-      exact Finset.mem_filter.mpr ⟨(mem_nibbleIncidentAfter_iff.mp (Finset.mem_sdiff.mp he).1).1,
-        Finset.not_disjoint_iff.mpr ⟨u, hu_er, hFT_s (Finset.mem_sdiff.mpr ⟨huF, huT⟩)⟩⟩
+    have hFT_sub : sFT ⊆ (H.incEdges v).filter fun e ↦ ¬ Disjoint (e.erase v) e₀.val :=
+      fun e he ↦ by
+        obtain ⟨u, hu_er, huF, huT⟩ := nibbleIncidentAfter_sdiff_witness H v he
+        exact Finset.mem_filter.mpr ⟨(mem_nibbleIncidentAfter_iff.mp (Finset.mem_sdiff.mp he).1).1,
+          Finset.not_disjoint_iff.mpr ⟨u, hu_er, hFT_s (Finset.mem_sdiff.mpr ⟨huF, huT⟩)⟩⟩
     have hFT_le : #sFT ≤ k := (Finset.card_le_card hFT_sub).trans
-      ((card_incEdges_filter_not_disjoint_le H hlin v e₀.1).trans_eq (H.edge_card e₀.1 e₀.2))
+      ((card_incEdges_filter_not_disjoint_le H hlin v e₀.val).trans_eq
+        (H.edge_card e₀.val e₀.property))
     have hTF_sub1 : sTF ⊆ M_sd.biUnion fun g ↦
         (H.incEdges v).filter fun e ↦ ¬ Disjoint (e.erase v) g := fun e he ↦ by
       obtain ⟨u, hu_er, huT, huF⟩ := nibbleIncidentAfter_sdiff_witness H v he
@@ -527,7 +534,7 @@ private lemma nibbleIncidentAfter_update_bounds (H : UniformHypergraph k V)
         ((Nat.mul_le_mul_right k
           (card_isolatedMatching_update_false_sdiff_true_le H ω₀ e₀)).trans_eq (sq k).symm)
     have hTF_sub2 : sTF ⊆ badG.biUnion fun g ↦
-        (H.incEdges v).filter fun e ↦ ¬ Disjoint (e.erase v) g.1 := fun e he ↦ by
+        (H.incEdges v).filter fun e ↦ ¬ Disjoint (e.erase v) g.val := fun e he ↦ by
       rcases Finset.mem_biUnion.mp (hTF_sub1 he) with ⟨gv, hg_sd, he_f⟩
       obtain ⟨hg_e, hg_c, hg_ω⟩ := isolatedMatching_update_false_sdiff_true_spec H ω₀ e₀ hg_sd
       have hm := Finset.mem_filter.mp he_f
@@ -535,7 +542,8 @@ private lemma nibbleIncidentAfter_update_bounds (H : UniformHypergraph k V)
         ⟨Finset.mem_inter.mpr ⟨mem_nibbleDirectEdges_iff.mpr ⟨e, hm.1, hm.2⟩, hg_c⟩, hg_ω⟩, he_f⟩
     have hTF_lin : (#sTF : ℝ) ≤ (#badG : ℝ) * (k : ℝ) := by
       exact_mod_cast (Finset.card_le_card hTF_sub2).trans
-        (card_biUnion_filter_incEdges_le H hlin v badG Subtype.val fun g _ ↦ H.edge_card g.1 g.2)
+        (card_biUnion_filter_incEdges_le H hlin v badG Subtype.val fun g _ ↦
+          H.edge_card g.val g.property)
     have hFT_lin : (#sFT : ℝ) ≤ if e₀ ∈ nibbleDirectEdges H v then (k : ℝ) else 0 := by
       by_cases hmem : e₀ ∈ nibbleDirectEdges H v
       · simp only [hmem, ↓reduceIte]; exact_mod_cast hFT_le
@@ -606,11 +614,11 @@ private lemma nibbleIncidentAfter_condVar_le (H : UniformHypergraph k V) (hk3 : 
   have hconf_card : ∀ g_e : ↥H.edges, (#(edgeConflictFinset H g_e) : ℝ) ≤ 2 * (k : ℝ) * D_t :=
     fun g_e ↦ by
       rw [card_edgeConflictFinset_eq_of_isLinear hlin g_e, Nat.cast_sum]
-      calc _ ≤ ∑ _z ∈ g_e.1, 2 * D_t := Finset.sum_le_sum fun z _ ↦
+      calc _ ≤ ∑ _z ∈ g_e.val, 2 * D_t := Finset.sum_le_sum fun z _ ↦
             (by exact_mod_cast Nat.sub_le (H.degree z) 1 :
               ((H.degree z - 1 : ℕ) : ℝ) ≤ (H.degree z : ℝ)).trans (hdeg_real z)
         _ = 2 * (k : ℝ) * D_t := by
-            rw [Finset.sum_const, H.edge_card g_e.1 g_e.2, nsmul_eq_mul]; ring
+            rw [Finset.sum_const, H.edge_card g_e.val g_e.property, nsmul_eq_mul]; ring
   have hsum_inl_c : (∑ e₀ : ↥H.edges, q (e_fin (Sum.inl e₀)) *
       ∑ g : Fin m, nibbleIncC H v e_fin (e_fin (Sum.inl e₀)) g *
         ((if ω g then (1 : ℝ) else 0) + q g)) ≤ (k : ℝ) * D_t := by
@@ -877,7 +885,8 @@ theorem card_nibbleSurvivingVertices_tail_bound {H : UniformHypergraph k V} (hk3
       obtain ⟨hFT, hTF⟩ := nibbleSurvivingVertices_update_inl H e_fin hsym ω
       let ω₀ : ↥H.edges → Bool := fun e ↦ ω (e_fin (Sum.inl e))
       have hFT_le : (#(nibbleSurvivingVertices H fF \ nibbleSurvivingVertices H fT) : ℝ) ≤
-          (k : ℝ) := by exact_mod_cast (Finset.card_le_card hFT).trans_eq (H.edge_card e₀.1 e₀.2)
+          (k : ℝ) := by
+        exact_mod_cast (Finset.card_le_card hFT).trans_eq (H.edge_card e₀.val e₀.property)
       have hTF_le : (#(nibbleSurvivingVertices H fT \ nibbleSurvivingVertices H fF) : ℝ) ≤
           (k : ℝ) ^ 2 := by
         exact_mod_cast (Finset.card_le_card hTF).trans (Finset.card_biUnion_le.trans

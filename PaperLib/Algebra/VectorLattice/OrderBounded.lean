@@ -56,6 +56,8 @@ All results are proved unconditionally under standard Lean axioms.
   DOI: 10.1007/978-3-642-76724-1, ISBN: 9783540542018.
 - Kenneth Goodearl, *Partially Ordered Abelian Groups with Interpolation*, Mathematical Surveys and
   Monographs, American Mathematical Society, 2010, DOI: 10.1090/surv/020, ISBN: 9780821849804.
+* Eduard Emelyanov, Svetlana Gorokhova, *On automatic continuity of operators from ordered to
+  topological vector spaces*, arXiv:2601.00283 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -554,31 +556,31 @@ instance instNontrivial : Nontrivial EventuallyConstSeq :=
 
 /-- Coordinatewise binary operations preserve eventual constancy. -/
 lemma binary_mem (op : ℝ → ℝ → ℝ) (f g : EventuallyConstSeq) :
-    (fun n ↦ op (f.1 n) (g.1 n)) ∈ eventuallyConstSubmodule := by
-  obtain ⟨cf, hcf⟩ := f.2; obtain ⟨cg, hcg⟩ := g.2
+    (fun n ↦ op (f.val n) (g.val n)) ∈ eventuallyConstSubmodule := by
+  obtain ⟨cf, hcf⟩ := f.property; obtain ⟨cg, hcg⟩ := g.property
   refine ⟨op cf cg, (hcf.union hcg).subset fun n hn ↦ ?_⟩; by_contra hnot
   exact hn (congrArg₂ op (by_contra fun h ↦ hnot (Or.inl h)) (by_contra fun h ↦ hnot (Or.inr h)))
 
 /-- Coordinatewise lattice structure on `EventuallyConstSeq`. -/
 instance instLattice : Lattice EventuallyConstSeq where
-  sup f g := ⟨fun n ↦ f.1 n ⊔ g.1 n, binary_mem (· ⊔ ·) f g⟩
+  sup f g := ⟨fun n ↦ f.val n ⊔ g.val n, binary_mem (· ⊔ ·) f g⟩
   le_sup_left _ _ _ := le_sup_left; le_sup_right _ _ _ := le_sup_right
   sup_le _ _ _ h1 h2 n := sup_le (h1 n) (h2 n)
-  inf f g := ⟨fun n ↦ f.1 n ⊓ g.1 n, binary_mem (· ⊓ ·) f g⟩
+  inf f g := ⟨fun n ↦ f.val n ⊓ g.val n, binary_mem (· ⊓ ·) f g⟩
   inf_le_left _ _ _ := inf_le_left; inf_le_right _ _ _ := inf_le_right
   le_inf _ _ _ h1 h2 n := le_inf (h1 n) (h2 n)
 
 /-- Pointwise evaluation of binary joins in `EventuallyConstSeq`. -/
 @[simp, grind =] lemma coe_sup (f g : EventuallyConstSeq) (n : ℕ) :
-    ((f ⊔ g : EventuallyConstSeq) : ℕ → ℝ) n = f.1 n ⊔ g.1 n := rfl
+    ((f ⊔ g : EventuallyConstSeq) : ℕ → ℝ) n = f.val n ⊔ g.val n := rfl
 
 /-- Pointwise evaluation of binary meets in `EventuallyConstSeq`. -/
 @[simp, grind =] lemma coe_inf (f g : EventuallyConstSeq) (n : ℕ) :
-    ((f ⊓ g : EventuallyConstSeq) : ℕ → ℝ) n = f.1 n ⊓ g.1 n := rfl
+    ((f ⊓ g : EventuallyConstSeq) : ℕ → ℝ) n = f.val n ⊓ g.val n := rfl
 
 /-- Translation-invariant ordered additive monoid structure on `EventuallyConstSeq`. -/
 instance instIsOrderedAddMonoid : IsOrderedAddMonoid EventuallyConstSeq where
-  add_le_add_left _ _ h c n := add_le_add_left (h n) (c.1 n)
+  add_le_add_left _ _ h c n := add_le_add_left (h n) (c.val n)
 
 /-- Nonnegative real scalar monotonicity on `EventuallyConstSeq`. -/
 instance instPosSMulMono : PosSMulMono ℝ EventuallyConstSeq where
@@ -586,8 +588,8 @@ instance instPosSMulMono : PosSMulMono ℝ EventuallyConstSeq where
 
 /-- Every eventually constant real sequence admits a unique eventual constant value. -/
 lemma existsUnique_eventualLimit (f : EventuallyConstSeq) :
-    ∃! c : ℝ, {n : ℕ | f.1 n ≠ c}.Finite := by
-  obtain ⟨c, hc⟩ := f.2; refine ⟨c, hc, fun c' hc' ↦ ?_⟩; by_contra hne
+    ∃! c : ℝ, {n : ℕ | f.val n ≠ c}.Finite := by
+  obtain ⟨c, hc⟩ := f.property; refine ⟨c, hc, fun c' hc' ↦ ?_⟩; by_contra hne
   exact Set.infinite_univ <| (hc.union hc').subset fun n _ ↦ by
     by_contra hnot
     exact hne ((by_contra fun h ↦ hnot (Or.inr h)).symm.trans (by_contra fun h ↦ hnot (Or.inl h)))
@@ -596,27 +598,27 @@ lemma existsUnique_eventualLimit (f : EventuallyConstSeq) :
 noncomputable def eventualLimit (f : EventuallyConstSeq) : ℝ := f.existsUnique_eventualLimit.choose
 
 /-- The set of indices where `f` differs from `f.eventualLimit` is finite. -/
-lemma eventualLimit_spec (f : EventuallyConstSeq) : {n : ℕ | f.1 n ≠ f.eventualLimit}.Finite :=
+lemma eventualLimit_spec (f : EventuallyConstSeq) : {n : ℕ | f.val n ≠ f.eventualLimit}.Finite :=
   f.existsUnique_eventualLimit.choose_spec.1
 
 /-- Uniqueness of `EventuallyConstSeq.eventualLimit` from eventual equality to `c`. -/
 lemma eq_eventualLimit_of_finite {f : EventuallyConstSeq} {c : ℝ}
-    (hc : {n : ℕ | f.1 n ≠ c}.Finite) : c = f.eventualLimit :=
+    (hc : {n : ℕ | f.val n ≠ c}.Finite) : c = f.eventualLimit :=
   f.existsUnique_eventualLimit.choose_spec.2 c hc
 
 /-- Residual finitely supported sequence `n ↦ f n - f.eventualLimit` in `ℕ →₀ ℝ`. -/
 @[expose] noncomputable def residualFinsupp (f : EventuallyConstSeq) : ℕ →₀ ℝ :=
-  ⟨f.eventualLimit_spec.toFinset, fun n ↦ f.1 n - f.eventualLimit, fun _ ↦ by simp [sub_ne_zero]⟩
+  ⟨f.eventualLimit_spec.toFinset, fun n ↦ f.val n - f.eventualLimit, fun _ ↦ by simp [sub_ne_zero]⟩
 
 /-- Pointwise evaluation of `f.residualFinsupp` at `n` gives `f.1 n - f.eventualLimit`. -/
 @[simp, grind =] lemma residualFinsupp_apply (f : EventuallyConstSeq) (n : ℕ) :
-    f.residualFinsupp n = f.1 n - f.eventualLimit := rfl
+    f.residualFinsupp n = f.val n - f.eventualLimit := rfl
 
 /-- The eventual limit of `c • 1 + ofFinsupp u` is `c`. -/
 @[simp] lemma eventualLimit_decomp (c : ℝ) (u : ℕ →₀ ℝ) :
     (c • (1 : EventuallyConstSeq) + ofFinsupp u).eventualLimit = c :=
   (eq_eventualLimit_of_finite <| u.support.finite_toSet.subset fun n hn ↦ by
-    change (c • (1 : EventuallyConstSeq) + ofFinsupp u).1 n ≠ c at hn
+    change (c • (1 : EventuallyConstSeq) + ofFinsupp u).val n ≠ c at hn
     simpa [Finsupp.mem_support_iff] using hn).symm
 
 /-- The finitely supported residual of `c • 1 + ofFinsupp u` is `u`. -/

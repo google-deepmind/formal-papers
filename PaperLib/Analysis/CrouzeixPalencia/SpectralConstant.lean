@@ -45,6 +45,11 @@ disk-algebra characterizations on convex planar domains:
   `Matrix.isCSpectralSet_optimalSpectralConst_closure`,
   `Matrix.norm_holoCalc_le_optimalSpectralConst_closure`,
   `Matrix.optimalSpectralConst_closure_eq_sSup`, `Matrix.nontrivial_of_one_lt_optimalSpectralConst`.
+
+## References
+
+* Mohamed Amine Aouichaoui, Ryan O'Loughlin, *Sharp spectral constants for scaled $q$-numerical
+  ranges*, arXiv:2608.09866 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -475,13 +480,13 @@ theorem exists_isCSpectralSet_closure {D : Set ℂ} (hD_open : IsOpen D)
   have hres_cont : ContinuousOn (fun s ↦ _root_.resolvent T s) Γ.trace :=
     ((T.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
       (TauCeti.Contour.Cycle.isIn_iff.mp hΓ.isIn_resolventSet)).congr fun s hs ↦
-      (T.resolvent_toPMap_top ((T.mem_resolventSet_toPMap_top_iff s).mp
+      (T.resolvent_toPMap_top ((T.mem_continuousResolventSet_toPMap_top_iff s).mp
         (TauCeti.Contour.Cycle.isIn_iff.mp hΓ.isIn_resolventSet hs))).symm
   obtain ⟨MR, hMR⟩ :=
     (TauCeti.Contour.Cycle.isCompact_trace Γ).exists_bound_of_continuousOn hres_cont
   let MR' : ℝ := max MR 0
-  let LΓ : ℝ := (2 * Real.pi)⁻¹ * (∑ γ ∈ FreeAbelianGroup.support Γ,
-    |(FreeAbelianGroup.coeff γ Γ : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖)
+  let LΓ : ℝ := (2 * Real.pi)⁻¹ * (∑ γ ∈ FreeAddCommGroup.support Γ,
+    |(FreeAddCommGroup.coeff γ Γ : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖)
   refine ⟨max 1 (LΓ * MR'), isCSpectralSet_iff.mpr ⟨hD_bdd.isCompact_closure,
     hAD.trans subset_closure, le_max_left 1 _, fun f hf ↦ ?_⟩⟩
   have hfD : DifferentiableOn ℂ f D :=

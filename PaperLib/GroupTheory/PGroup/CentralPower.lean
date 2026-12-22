@@ -33,6 +33,11 @@ Functoriality, commutativity, associativity, and center computation for central 
   `Group.centralPow.natCard_mul_prime_pow`, `Group.centralPow.natCard`,
   `Group.centralPow.natCard_of_card_eq_prime_cube`:
   iterated central powers $H^{\circ k}$ along prime-order centers.
+
+## References
+
+* Mihai-Silviu Lazorec, *A set theoretic version of equations on groups*, arXiv:2603.27026
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,22 +86,22 @@ theorem mulEquiv_eq_of_natCard_eq_two {A B : Type*} [Group A] [Group B]
 -/
 def centerEquivOfMulEquiv {G G' : Type*} [Group G] [Group G'] (e : G ≃* G') :
     ↥(Subgroup.center G) ≃* ↥(Subgroup.center G') where
-  toFun z := ⟨e z.1, Subgroup.mem_center_iff.mpr fun g' ↦ by
-    rw [← e.apply_symm_apply g', ← map_mul, ← map_mul, Subgroup.mem_center_iff.mp z.2]⟩
-  invFun w := ⟨e.symm w.1, Subgroup.mem_center_iff.mpr fun g ↦ e.injective <| by
-    rw [map_mul, map_mul, e.apply_symm_apply, Subgroup.mem_center_iff.mp w.2]⟩
-  left_inv z := Subtype.ext (e.symm_apply_apply z.1)
-  right_inv w := Subtype.ext (e.apply_symm_apply w.1)
-  map_mul' a b := Subtype.ext (map_mul e a.1 b.1)
+  toFun z := ⟨e z.val, Subgroup.mem_center_iff.mpr fun g' ↦ by
+    rw [← e.apply_symm_apply g', ← map_mul, ← map_mul, Subgroup.mem_center_iff.mp z.property]⟩
+  invFun w := ⟨e.symm w.val, Subgroup.mem_center_iff.mpr fun g ↦ e.injective <| by
+    rw [map_mul, map_mul, e.apply_symm_apply, Subgroup.mem_center_iff.mp w.property]⟩
+  left_inv z := Subtype.ext (e.symm_apply_apply z.val)
+  right_inv w := Subtype.ext (e.apply_symm_apply w.val)
+  map_mul' a b := Subtype.ext (map_mul e a.val b.val)
 
 @[simp, grind =]
 theorem coe_centerEquivOfMulEquiv_apply {G G' : Type*} [Group G] [Group G'] (e : G ≃* G')
-    (z : Subgroup.center G) : (centerEquivOfMulEquiv e z : G') = e z.1 := by
+    (z : Subgroup.center G) : (centerEquivOfMulEquiv e z : G') = e z.val := by
   rw [centerEquivOfMulEquiv]; rfl
 
 @[simp, grind =]
 theorem coe_centerEquivOfMulEquiv_symm_apply {G G' : Type*} [Group G] [Group G'] (e : G ≃* G')
-    (w : Subgroup.center G') : ((centerEquivOfMulEquiv e).symm w : G) = e.symm w.1 := by
+    (w : Subgroup.center G') : ((centerEquivOfMulEquiv e).symm w : G) = e.symm w.val := by
   rw [centerEquivOfMulEquiv]; rfl
 
 /-- Canonical isomorphism between two centers of prime order $p$ via chosen generators. -/
@@ -139,15 +144,15 @@ noncomputable def congr {G₁ G₂ G₁' G₂' : Type*} [Group G₁] [Group G₂
     (e₁ : G₁ ≃* G₁') (e₂ : G₂ ≃* G₂')
     (hmap₁ : Z₁.map e₁.toMonoidHom = Z₁')
     (hcompat : ∀ z : Z₁,
-      e₂ (θ z : G₂) = (θ' ⟨e₁ z, hmap₁ ▸ ⟨z, z.2, rfl⟩⟩ : G₂')) :
+      e₂ (θ z : G₂) = (θ' ⟨e₁ z, hmap₁ ▸ ⟨z, z.property, rfl⟩⟩ : G₂')) :
     CentralProduct hZ₁ hZ₂ θ ≃* CentralProduct hZ₁' hZ₂' θ' := by
   let g : G₁ × G₂ ≃* G₁' × G₂' := MulEquiv.prodCongr e₁ e₂
   let pull (z' : Z₁') : Z₁ := ⟨e₁.symm z', by
-    have hz' : (z' : G₁') ∈ Z₁.map e₁.toMonoidHom := by rw [hmap₁]; exact z'.2
+    have hz' : (z' : G₁') ∈ Z₁.map e₁.toMonoidHom := by rw [hmap₁]; exact z'.property
     obtain ⟨w, hw, hwe⟩ := hz'
     rwa [← hwe, MulEquiv.coe_toMonoidHom, e₁.symm_apply_apply]⟩
   have hcompat' : ∀ z' : Z₁', e₂.symm (θ' z' : G₂') = (θ (pull z') : G₂) := fun z' ↦ by
-    have hz' : (z' : G₁') ∈ Z₁.map e₁.toMonoidHom := by rw [hmap₁]; exact z'.2
+    have hz' : (z' : G₁') ∈ Z₁.map e₁.toMonoidHom := by rw [hmap₁]; exact z'.property
     obtain ⟨z, hz, hze⟩ := hz'
     rw [show pull z' = ⟨z, hz⟩ from Subtype.ext (by simp [pull, ← hze])]
     apply e₂.injective; rw [e₂.apply_symm_apply]
@@ -159,7 +164,7 @@ noncomputable def congr {G₁ G₂ G₁' G₂' : Type*} [Group G₁] [Group G₂
     simp only [Subgroup.mem_map, Subgroup.mem_centralProductDiag_iff, MulEquiv.coe_toMonoidHom, g]
     constructor
     · rintro ⟨_, ⟨z, rfl⟩, hxy⟩
-      have hz' : (e₁ z : G₁') ∈ Z₁' := by rw [← hmap₁]; exact ⟨z, z.2, rfl⟩
+      have hz' : (e₁ z : G₁') ∈ Z₁' := by rw [← hmap₁]; exact ⟨z, z.property, rfl⟩
       have hfst : e₁ z = x := congrArg Prod.fst hxy
       have hsnd : e₂ (θ z : G₂)⁻¹ = y := congrArg Prod.snd hxy
       refine ⟨⟨e₁ z, hz'⟩, Prod.ext ?_ ?_⟩
@@ -183,7 +188,7 @@ theorem congr_mkHom {G₁ G₂ G₁' G₂' : Type*} [Group G₁] [Group G₂] [G
     (e₁ : G₁ ≃* G₁') (e₂ : G₂ ≃* G₂')
     (hmap₁ : Z₁.map e₁.toMonoidHom = Z₁')
     (hcompat : ∀ z : Z₁,
-      e₂ (θ z : G₂) = (θ' ⟨e₁ z, hmap₁ ▸ ⟨z, z.2, rfl⟩⟩ : G₂'))
+      e₂ (θ z : G₂) = (θ' ⟨e₁ z, hmap₁ ▸ ⟨z, z.property, rfl⟩⟩ : G₂'))
     (p : G₁ × G₂) :
     congr e₁ e₂ hmap₁ hcompat (mkHom hZ₁ hZ₂ θ p) =
       mkHom hZ₁' hZ₂' θ' (e₁ p.1, e₂ p.2) := by
@@ -291,7 +296,7 @@ theorem center_eq_map_inl {G₁ G₂ : Type*} [Group G₁] [Group G₂]
       have hι₂ : ι₂ z₂ = ι₁ (θ.symm ⟨z₂, hz₂⟩ : G₁) := by
         simpa [ι₁, ι₂] using
           (inl_coe_eq_inr_theta (le_refl _) (le_refl _) θ (θ.symm ⟨z₂, hz₂⟩)).symm
-      exact hι₂ ▸ mul_mem ⟨z₁, hz₁, rfl⟩ ⟨_, (θ.symm ⟨z₂, hz₂⟩).2, rfl⟩
+      exact hι₂ ▸ mul_mem ⟨z₁, hz₁, rfl⟩ ⟨_, (θ.symm ⟨z₂, hz₂⟩).property, rfl⟩
     · rintro _ ⟨z₁, hz₁, rfl⟩
       exact ⟨(z₁, 1), ⟨hz₁, one_mem _⟩, by change π (z₁, 1) = ι₁ z₁; rw [inl_apply]⟩
   refine le_antisymm ?_ ?_
@@ -396,7 +401,7 @@ noncomputable def assoc {G₁ G₂ G₃ : Type*} [Group G₁] [Group G₂] [Grou
     intro p hp; obtain ⟨z, rfl⟩ := Subgroup.mem_centralProductDiag_iff.mp hp
     have hzR := inl_coe_eq_inr_theta (le_refl _) (le_refl _) θR z
     rw [hR z, coe_centerInlEquiv_apply] at hzR
-    change ιL₁ z.1 * ιL₂ (θ₁₂ z : G₂)⁻¹ = 1
+    change ιL₁ z.val * ιL₂ (θ₁₂ z : G₂)⁻¹ = 1
     dsimp only [ιL₂]; rw [MonoidHom.comp_apply, hzR, map_inv, map_inv, mul_inv_cancel]
   let φ₁₂ : P₁₂ →* PR := QuotientGroup.lift _ φ₁₂₀ hker₁₂
   have hφ₁₂_mk (g₁ g₂) : φ₁₂ (mkHom (le_refl _) (le_refl _) θ₁₂ (g₁, g₂)) = ιL₁ g₁ * ιL₂ g₂ := by
@@ -426,13 +431,13 @@ noncomputable def assoc {G₁ G₂ G₃ : Type*} [Group G₁] [Group G₂] [Grou
   have hker₂₃ : Subgroup.centralProductDiag (le_refl _) (le_refl _) θ₂₃ ≤ ψ₂₃₀.ker := by
     intro p hp; obtain ⟨z, rfl⟩ := Subgroup.mem_centralProductDiag_iff.mp hp
     let z₁ := θ₁₂.symm z
-    have h12 : ιR₂ z.1 = ιR₁ z₁.1 := by
+    have h12 : ιR₂ z.val = ιR₁ z₁.val := by
       have h := inl_coe_eq_inr_theta (le_refl _) (le_refl _) θ₁₂ z₁
       rw [θ₁₂.apply_symm_apply] at h; exact (congrArg (inl (le_refl _) (le_refl _) θL) h).symm
-    have h13 : ιR₁ z₁.1 = ιR₃ (θ₂₃ z : G₃) := by
+    have h13 : ιR₁ z₁.val = ιR₃ (θ₂₃ z : G₃) := by
       have h := inl_coe_eq_inr_theta (le_refl _) (le_refl _) θL (centerInlEquiv θ₁₂ z₁)
       rwa [coe_centerInlEquiv_apply, hL z₁, θ₁₂.apply_symm_apply] at h
-    change ιR₂ z.1 * ιR₃ (θ₂₃ z : G₃)⁻¹ = 1; rw [h12, h13, map_inv, mul_inv_cancel]
+    change ιR₂ z.val * ιR₃ (θ₂₃ z : G₃)⁻¹ = 1; rw [h12, h13, map_inv, mul_inv_cancel]
   let ψ₂₃ : P₂₃ →* PL := QuotientGroup.lift _ ψ₂₃₀ hker₂₃
   have hψ₂₃_mk (g₂ g₃) : ψ₂₃ (mkHom (le_refl _) (le_refl _) θ₂₃ (g₂, g₃)) = ιR₂ g₂ * ιR₃ g₃ := by
     rw [mkHom_def]; rfl
@@ -442,11 +447,11 @@ noncomputable def assoc {G₁ G₂ G₃ : Type*} [Group G₁] [Group G₂] [Grou
       (commute_inl_inr _ _ θL _ g₃)
   have hkerR : Subgroup.centralProductDiag (le_refl _) (le_refl _) θR ≤ ψR₀.ker := by
     intro p hp; obtain ⟨z, rfl⟩ := Subgroup.mem_centralProductDiag_iff.mp hp
-    have h12 : ιR₁ z.1 = ιR₂ (θ₁₂ z : G₂) :=
+    have h12 : ιR₁ z.val = ιR₂ (θ₁₂ z : G₂) :=
       congrArg (inl (le_refl _) (le_refl _) θL) (inl_coe_eq_inr_theta (le_refl _) (le_refl _) θ₁₂ z)
     have hR2 : ψ₂₃ (θR z : P₂₃) = ιR₂ (θ₁₂ z : G₂) := by
       rw [hR z, coe_centerInlEquiv_apply, inl_apply, hψ₂₃_mk, map_one, mul_one]
-    change ιR₁ z.1 * ψ₂₃ (θR z : P₂₃)⁻¹ = 1; rw [h12, map_inv, hR2, mul_inv_cancel]
+    change ιR₁ z.val * ψ₂₃ (θR z : P₂₃)⁻¹ = 1; rw [h12, map_inv, hR2, mul_inv_cancel]
   let G : PR →* PL := QuotientGroup.lift _ ψR₀ hkerR
   have hG_mk (g₁ y) : G (mkHom (le_refl _) (le_refl _) θR (g₁, y)) = ιR₁ g₁ * ψ₂₃ y := by
     rw [mkHom_def]; rfl

@@ -28,6 +28,11 @@ pairwise-disjoint subcontinua, and `IsTopologicalArc.isTopologicalTree`.
   `IsTopologicalGraph.finite_diam_ge_of_pairwise_disjoint`.
 - `IsTopologicalTree`, `IsTopologicalTree.of_homeomorph`, `Homeomorph.isTopologicalTree_iff`,
   `IsTopologicalArc.isTopologicalTree`, `isTopologicalTree_unitInterval`, `isTopologicalTree_Icc`.
+
+## References
+
+* Jonathan Meddaugh, Elyssa Stephens, *Shadowing and inverse shadowing in spaces retractable
+  onto graphs*, arXiv:2608.28845 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -631,10 +636,10 @@ theorem finite_inter_nonempty_of_pairwise_disjoint {X ι : Type*} {V : Set X} (h
     {i : ι | (K i ∩ V).Nonempty}.Finite := by
   have : Finite V := hV.to_subtype
   let φ : {i : ι | (K i ∩ V).Nonempty} → V := fun i ↦
-    ⟨Classical.choose i.2, (Classical.choose_spec i.2).2⟩
+    ⟨Classical.choose i.property, (Classical.choose_spec i.property).2⟩
   refine Finite.of_injective φ fun i j hij ↦ by_contra fun hne ↦ ?_
-  have hxi : (φ i : X) ∈ K i.1 := (Classical.choose_spec i.2).1
-  have hxj : (φ i : X) ∈ K j.1 := congrArg Subtype.val hij ▸ (Classical.choose_spec j.2).1
+  have hxi : (φ i : X) ∈ K i.val := (Classical.choose_spec i.property).1
+  have hxj : (φ i : X) ∈ K j.val := congrArg Subtype.val hij ▸ (Classical.choose_spec j.property).1
   exact (hdisj fun h ↦ hne (Subtype.ext h)).le_bot ⟨hxi, hxj⟩
 
 /-- Any pairwise-disjoint family of subsets of `X` has at most finitely many members meeting
@@ -697,15 +702,15 @@ theorem IsTopologicalGraph.finite_diam_ge_of_pairwise_disjoint
         hf.continuous.continuousOn hf.injective.injOn).mp
         ((image_preimage_eq_of_subset (hrng ▸ hi_sub)).symm ▸ (hK i).isPreconnected)
     have hSi_ord : OrdConnected (S i) :=
-      (hpre_conn.image Subtype.val continuous_subtype_val.continuousOn).ordConnected
+      (hpre_conn.image Subtype.val continuous_subtypeVal.continuousOn).ordConnected
     have hs_mem : (s : ℝ) ∈ S i := ⟨s, hxK, rfl⟩
     have ht_mem : (t : ℝ) ∈ S i := ⟨t, hyK, rfl⟩
     have hex_ab : ∃ a b : ℝ, a ∈ S i ∧ b ∈ S i ∧ 0 ≤ a ∧ b ≤ 1 ∧ a + δ ≤ b := by
       rcases le_total (s : ℝ) (t : ℝ) with hle | hge
       · rw [abs_of_nonpos (sub_nonpos.mpr hle)] at hst_ge
-        exact ⟨s.1, t.1, hs_mem, ht_mem, s.2.1, t.2.2, by linarith⟩
+        exact ⟨s.val, t.val, hs_mem, ht_mem, s.property.1, t.property.2, by linarith⟩
       · rw [abs_of_nonneg (sub_nonneg.mpr hge)] at hst_ge
-        exact ⟨t.1, s.1, ht_mem, hs_mem, t.2.1, s.2.2, by linarith⟩
+        exact ⟨t.val, s.val, ht_mem, hs_mem, t.property.1, s.property.2, by linarith⟩
     obtain ⟨a, b, haS, hbS, ha0, hb1, hab_δ⟩ := hex_ab
     let k : ℕ := Nat.floor (a / d) + 1
     have hk_gt : a < (k : ℝ) * d := by

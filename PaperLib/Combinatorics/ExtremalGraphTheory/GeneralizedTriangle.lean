@@ -665,9 +665,10 @@ private lemma sum_degree_triple_le_of_cliqueFree_four {V : Type*} [Fintype V] [D
     (H : UniformHypergraph 3 V) {e : Finset V} (he_card : #e = 3)
     (G : SimpleGraph {v : V // v ∈ univ \ e})
     (hG_adj : ∀ u v : {v : V // v ∈ univ \ e},
-      G.Adj u v ↔ u ≠ v ∧ ∃ r ∈ e, ({u.1, v.1, r} : Finset V) ∈ H.edges)
+      G.Adj u v ↔ u ≠ v ∧ ∃ r ∈ e, ({u.val, v.val, r} : Finset V) ∈ H.edges)
     (hlink_unique : ∀ u v : {v : V // v ∈ univ \ e}, u ≠ v → ∀ r₁ ∈ e, ∀ r₂ ∈ e,
-      ({u.1, v.1, r₁} : Finset V) ∈ H.edges → ({u.1, v.1, r₂} : Finset V) ∈ H.edges → r₁ = r₂)
+      ({u.val, v.val, r₁} : Finset V) ∈ H.edges → ({u.val, v.val, r₂} : Finset V) ∈ H.edges →
+          r₁ = r₂)
     (hcf : G.CliqueFree 4) :
     (∑ v ∈ e, (H.degree v : ℝ)) ≤
       (if #e = 3 then (2 / 3 : ℝ) else 1) * (((Fintype.card V - #e).choose 2 : ℕ) : ℝ) +
@@ -740,20 +741,22 @@ theorem exists_dense_subset_sum_degree_le_of_not_embeds_generalizedTriangle
   obtain ⟨x₀, x₁, x₂, hx01, hx02, hx12, rfl⟩ := card_eq_three.mp he_card
   set e : Finset V := {x₀, x₁, x₂}; set V' : Finset V := univ \ e
   let G : SimpleGraph {v : V // v ∈ V'} :=
-    SimpleGraph.fromRel fun u v ↦ ∃ r ∈ e, ({u.1, v.1, r} : Finset V) ∈ H.edges
+    SimpleGraph.fromRel fun u v ↦ ∃ r ∈ e, ({u.val, v.val, r} : Finset V) ∈ H.edges
   classical
   have hG_adj : ∀ u v : {v : V // v ∈ V'},
-      G.Adj u v ↔ u ≠ v ∧ ∃ r ∈ e, ({u.1, v.1, r} : Finset V) ∈ H.edges := fun u v ↦ by
+      G.Adj u v ↔ u ≠ v ∧ ∃ r ∈ e, ({u.val, v.val, r} : Finset V) ∈ H.edges := fun u v ↦ by
     rw [SimpleGraph.fromRel_adj]
     refine ⟨fun ⟨hne_uv, h⟩ ↦ ⟨hne_uv, ?_⟩,
       fun ⟨hne_uv, r, hr, hmem⟩ ↦ ⟨hne_uv, Or.inl ⟨r, hr, hmem⟩⟩⟩
     rcases h with ⟨r, hr, hmem⟩ | ⟨r, hr, hmem⟩
     · exact ⟨r, hr, hmem⟩
-    · exact ⟨r, hr, (triple_swap12 u.1 v.1 r).symm ▸ hmem⟩
+    · exact ⟨r, hr, (triple_swap12 u.val v.val r).symm ▸ hmem⟩
   have hlink_unique : ∀ u v : {v : V // v ∈ V'}, u ≠ v → ∀ r₁ ∈ e, ∀ r₂ ∈ e,
-      ({u.1, v.1, r₁} : Finset V) ∈ H.edges → ({u.1, v.1, r₂} : Finset V) ∈ H.edges → r₁ = r₂ := by
+      ({u.val, v.val, r₁} : Finset V) ∈ H.edges → ({u.val, v.val, r₂} : Finset V) ∈ H.edges →
+          r₁ = r₂ := by
     intro u v huv r₁ hr₁ r₂ hr₂ hm₁ hm₂; by_contra hne_r
-    have hu_not : u.1 ∉ e := (mem_sdiff.mp u.2).2; have hv_not : v.1 ∉ e := (mem_sdiff.mp v.2).2
+    have hu_not : u.val ∉ e := (mem_sdiff.mp u.property).2; have hv_not : v.val ∉ e :=
+        (mem_sdiff.mp v.property).2
     obtain ⟨r₃, hr₃e, hr13, hr23, he_eq⟩ := third_of_triple he_card hne_r hr₁ hr₂
     exact not_embeds_generalizedTriangle_elim hfree (fun h ↦ huv (Subtype.ext h))
       (fun h ↦ hu_not (h ▸ hr₁)) (fun h ↦ hu_not (h ▸ hr₂)) (fun h ↦ hu_not (h ▸ hr₃e))
@@ -780,31 +783,31 @@ theorem exists_dense_subset_sum_degree_le_of_not_embeds_generalizedTriangle
       exact ⟨fun h ↦ by rcases h with rfl | rfl | rfl; exacts [⟨0, rfl⟩, ⟨1, rfl⟩, ⟨2, rfl⟩],
         fun ⟨c, h⟩ ↦ by subst h; fin_cases c <;> simp [rVec]⟩
     have hex_col : ∀ i j : Fin 4, i ≠ j →
-        ∃ c : Fin 3, ({(u i).1, (u j).1, rVec c} : Finset V) ∈ H.edges := fun i j hij ↦ by
+        ∃ c : Fin 3, ({(u i).val, (u j).val, rVec c} : Finset V) ∈ H.edges := fun i j hij ↦ by
       obtain ⟨r, hre, hm⟩ :=
         ((hG_adj (u i) (u j)).mp (hK.isClique (hu_mem i) (hu_mem j) (hu_inj.ne hij))).2
       obtain ⟨c, rfl⟩ := (hmem_e r).mp hre; exact ⟨c, hm⟩
     let col : Fin 4 → Fin 4 → Fin 3 := fun i j ↦
       if hij : i = j then 0 else (hex_col i j hij).choose
     have hcol_edge : ∀ i j : Fin 4, i ≠ j →
-        ({(u i).1, (u j).1, rVec (col i j)} : Finset V) ∈ H.edges := fun i j hij ↦ by
+        ({(u i).val, (u j).val, rVec (col i j)} : Finset V) ∈ H.edges := fun i j hij ↦ by
       simp only [col, dite_eq_right (fun h ↦ absurd h hij)]; exact (hex_col i j hij).choose_spec
     have hcol_sym : ∀ i j : Fin 4, col i j = col j i := fun i j ↦ by
       by_cases hij : i = j
       · subst hij; rfl
       · exact hrVec_inj (hlink_unique (u i) (u j) (hu_inj.ne hij) _ (hrVec_mem _) _ (hrVec_mem _)
-          (hcol_edge i j hij) ((triple_swap12 (u j).1 (u i).1 _) ▸ hcol_edge j i (Ne.symm hij)))
+          (hcol_edge i j hij) ((triple_swap12 (u j).val (u i).val _) ▸ hcol_edge j i (Ne.symm hij)))
     have no_wedge : ∀ a b d : Fin 4, a ≠ b → a ≠ d → b ≠ d →
         col a b = col a d → col a b = col b d := fun a b d hab had hbd heq_ab_ad ↦ by
       by_contra hne_col; set c₁ := col a b; set c₂ := col b d
-      have hnot : ∀ k : Fin 4, ∀ c : Fin 3, (u k).1 ≠ rVec c :=
-        fun k c h ↦ (mem_sdiff.mp (u k).2).2 (h ▸ hrVec_mem c)
+      have hnot : ∀ k : Fin 4, ∀ c : Fin 3, (u k).val ≠ rVec c :=
+        fun k c h ↦ (mem_sdiff.mp (u k).property).2 (h ▸ hrVec_mem c)
       exact not_embeds_generalizedTriangle_elim hfree
         (hnot a c₁) (fun h ↦ hu_inj.ne hab (Subtype.ext h)) (fun h ↦ hu_inj.ne had (Subtype.ext h))
         (hnot a c₂) (hnot b c₁).symm (hnot d c₁).symm (hrVec_inj.ne hne_col)
         (fun h ↦ hu_inj.ne hbd (Subtype.ext h)) (hnot b c₂) (hnot d c₂)
-        ((triple_swap23 (u a).1 (u b).1 (rVec c₁)) ▸ hcol_edge a b hab)
-        ((triple_swap23 (u a).1 (u d).1 (rVec c₁)) ▸ (heq_ab_ad ▸ hcol_edge a d had))
+        ((triple_swap23 (u a).val (u b).val (rVec c₁)) ▸ hcol_edge a b hab)
+        ((triple_swap23 (u a).val (u d).val (rVec c₁)) ▸ (heq_ab_ad ▸ hcol_edge a d had))
         (hcol_edge b d hbd)
     have hcol_tri : ∀ i j k : Fin 4, i ≠ j → i ≠ k → j ≠ k →
         (col i j = col i k ∧ col i k = col j k) ∨
@@ -825,7 +828,7 @@ theorem exists_dense_subset_sum_degree_le_of_not_embeds_generalizedTriangle
     have hn_ge_7 : 7 ≤ Fintype.card V := by
       have h7 : #(Kval ∪ e) = 7 := by rw [card_union_of_disjoint hdisj_Ke, hKval_card, he_card]
       rw [← h7]; exact (card_le_card (subset_univ _)).trans_eq card_univ
-    have hmem_Kval : ∀ w : V, w ∈ Kval ↔ ∃ i : Fin 4, w = (u i).1 := fun w ↦ by
+    have hmem_Kval : ∀ w : V, w ∈ Kval ↔ ∃ i : Fin 4, w = (u i).val := fun w ↦ by
       rw [Finset.mem_map]
       refine ⟨fun ⟨w', hwK, hw⟩ ↦ ?_, fun ⟨i, hw⟩ ↦ ⟨u i, hu_mem i, hw.symm⟩⟩
       rw [hK_eq] at hwK; simp only [mem_insert, mem_singleton] at hwK
@@ -840,12 +843,12 @@ theorem exists_dense_subset_sum_degree_le_of_not_embeds_generalizedTriangle
         rcases ha with rfl | ⟨i, rfl⟩ <;> rcases hb with rfl | ⟨j, rfl⟩
         · exact absurd rfl hab
         · obtain ⟨i, _, _, hji, _⟩ := fin4_others j
-          exact ⟨(u i).1, mem_insert.mpr (Or.inr ((hmem_Kval _).mpr ⟨i, rfl⟩)),
-            (triple_rot (u j).1 (u i).1 (rVec c)) ▸ (hmono j i hji ▸ hcol_edge j i hji)⟩
+          exact ⟨(u i).val, mem_insert.mpr (Or.inr ((hmem_Kval _).mpr ⟨i, rfl⟩)),
+            (triple_rot (u j).val (u i).val (rVec c)) ▸ (hmono j i hji ▸ hcol_edge j i hji)⟩
         · obtain ⟨j, _, _, hij, _⟩ := fin4_others i
-          exact ⟨(u j).1, mem_insert.mpr (Or.inr ((hmem_Kval _).mpr ⟨j, rfl⟩)),
-            (triple_swap23 (u i).1 (u j).1 (rVec c)) ▸ (hmono i j hij ▸ hcol_edge i j hij)⟩
-        · have hij : i ≠ j := fun h ↦ hab (congrArg (fun k ↦ (u k).1) h)
+          exact ⟨(u j).val, mem_insert.mpr (Or.inr ((hmem_Kval _).mpr ⟨j, rfl⟩)),
+            (triple_swap23 (u i).val (u j).val (rVec c)) ▸ (hmono i j hij ▸ hcol_edge i j hij)⟩
+        · have hij : i ≠ j := fun h ↦ hab (congrArg (fun k ↦ (u k).val) h)
           exact ⟨rVec c, mem_insert_self _ _, hmono i j hij ▸ hcol_edge i j hij⟩
       exact ⟨S, Or.inr (Or.inl hS_card), hdense,
         sum_degree_le_of_dense_subset_five_or_seven hfree hn_ge_7 (Or.inl hS_card) hdense⟩
@@ -855,13 +858,13 @@ theorem exists_dense_subset_sum_degree_le_of_not_embeds_generalizedTriangle
         intro a ha b hb hab; rw [mem_union, hmem_Kval, hmem_e] at ha hb
         rcases ha with ⟨i, rfl⟩ | ⟨c₁, rfl⟩ <;> rcases hb with ⟨j, rfl⟩ | ⟨c₂, rfl⟩
         · exact ⟨rVec (col i j), mem_union_right _ (hrVec_mem _),
-            hcol_edge i j fun h ↦ hab (congrArg (fun k ↦ (u k).1) h)⟩
+            hcol_edge i j fun h ↦ hab (congrArg (fun k ↦ (u k).val) h)⟩
         · obtain ⟨j, hij, hcol_ij⟩ := hproper i c₂
-          exact ⟨(u j).1, mem_union_left _ ((hmem_Kval _).mpr ⟨j, rfl⟩),
-            (triple_swap23 (u i).1 (u j).1 (rVec c₂)) ▸ (hcol_ij ▸ hcol_edge i j hij)⟩
+          exact ⟨(u j).val, mem_union_left _ ((hmem_Kval _).mpr ⟨j, rfl⟩),
+            (triple_swap23 (u i).val (u j).val (rVec c₂)) ▸ (hcol_ij ▸ hcol_edge i j hij)⟩
         · obtain ⟨i, hji, hcol_ji⟩ := hproper j c₁
-          exact ⟨(u i).1, mem_union_left _ ((hmem_Kval _).mpr ⟨i, rfl⟩),
-            (triple_rot (u j).1 (u i).1 (rVec c₁)) ▸ (hcol_ji ▸ hcol_edge j i hji)⟩
+          exact ⟨(u i).val, mem_union_left _ ((hmem_Kval _).mpr ⟨i, rfl⟩),
+            (triple_rot (u j).val (u i).val (rVec c₁)) ▸ (hcol_ji ▸ hcol_edge j i hji)⟩
         · obtain ⟨c₃, hc3e, _, _, he_eq⟩ := third_of_triple he_card
             (hrVec_inj.ne fun h ↦ hab (congrArg rVec h)) (hrVec_mem c₁) (hrVec_mem c₂)
           exact ⟨c₃, mem_union_right _ hc3e, he_eq ▸ heH⟩
@@ -931,13 +934,13 @@ theorem card_edges_le_two_ninths_choose_three_add_of_not_embeds_generalizedTrian
         · have hsub : K.edges.filter (fun f ↦ Disjoint f S) ⊆
               K'.edges.image (fun e' ↦ e'.map ⟨Subtype.val, Subtype.val_injective⟩) := fun f hf ↦ by
             rw [mem_filter] at hf
-            have hmap_eq : (univ.filter fun w : W' ↦ w.1 ∈ f).map
+            have hmap_eq : (univ.filter fun w : W' ↦ w.val ∈ f).map
                 ⟨Subtype.val, Subtype.val_injective⟩ = f := by
               ext x; simp only [Finset.mem_map, mem_filter, mem_univ, true_and,
                 Function.Embedding.coeFn_mk, Subtype.exists]
               exact ⟨by rintro ⟨_, _, hxf, rfl⟩; exact hxf,
                 fun hxf ↦ ⟨x, Finset.disjoint_left.mp hf.2 hxf, hxf, rfl⟩⟩
-            exact mem_image.mpr ⟨univ.filter fun w : W' ↦ w.1 ∈ f, mem_filter.mpr
+            exact mem_image.mpr ⟨univ.filter fun w : W' ↦ w.val ∈ f, mem_filter.mpr
               ⟨mem_powersetCard.mpr ⟨subset_univ _, by
                 rw [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩, hmap_eq]
                 exact K.edge_card f hf.1⟩, hmap_eq.symm ▸ hf.1⟩, hmap_eq⟩

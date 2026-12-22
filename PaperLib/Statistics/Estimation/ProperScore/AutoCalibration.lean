@@ -55,6 +55,8 @@ coupling (`ProbabilityTheory.IsMartingaleCoupling`) under `P`, meaning `P` is a 
 * T. Gneiting and J. Resin, *Regression diagnostics meets forecast evaluation: conditional
   calibration, reliability diagrams, and coefficient of determination*, Electronic Journal of
   Statistics (2023), doi:10.1214/23-ejs2180.
+* Mario V. Wüthrich, Johanna Ziegel, *Isotonic Recalibration under a Low Signal-to-Noise Ratio*,
+  arXiv:2301.02692 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -344,9 +346,9 @@ theorem isAutoCalibrated_of_finite_range {Ω χ : Type*} [MeasurableSpace Ω]
     IsAutoCalibrated P X Y μ := by
   have : Finite (Set.range (fun ω ↦ μ (X ω))) := hfin
   refine isAutoCalibrated_of_finite_partition hY
-    (fun c : Set.range (fun ω ↦ μ (X ω)) ↦ (fun ω ↦ μ (X ω)) ⁻¹' {c.1})
-    (fun c : Set.range (fun ω ↦ μ (X ω)) ↦ c.1)
-    (fun c ↦ hmeas (measurableSet_singleton c.1)) ?_ ?_ ?_ ?_
+    (fun c : Set.range (fun ω ↦ μ (X ω)) ↦ (fun ω ↦ μ (X ω)) ⁻¹' {c.val})
+    (fun c : Set.range (fun ω ↦ μ (X ω)) ↦ c.val)
+    (fun c ↦ hmeas (measurableSet_singleton c.val)) ?_ ?_ ?_ ?_
   · intro c₁ c₂ hne
     rw [Set.disjoint_left]
     intro ω h1 h2
@@ -359,7 +361,7 @@ theorem isAutoCalibrated_of_finite_range {Ω χ : Type*} [MeasurableSpace Ω]
   · intro c ω hω
     simpa [Set.mem_preimage, Set.mem_singleton_iff] using hω
   · intro c
-    exact hfiber c.1 c.2
+    exact hfiber c.val c.property
 
 /-- For a measurable forecast `μ ∘ X` with finite range and an integrable response `Y` on a
 finite measure space, auto-calibration is equivalent to the fiberwise conditional-mean identity on

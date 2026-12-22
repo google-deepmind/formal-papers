@@ -52,6 +52,11 @@ arbitrary measure space $(\Omega, \mu)$:
   `MeasureTheory.IsQSidonSystemWith.of_sup_le_of_nonneg`: structural calculus.
 * `MeasureTheory.rademacherUnit_isQSidonSystemWith`, `MeasureTheory.rademacherUnit_isSidonSystem`,
   `MeasureTheory.not_isQSidonSystem_const_bool`: positive and negative witnesses.
+
+## References
+
+* Anna Kazakova, *Sidon-type inequalities for $p$-adic analogues of Rademacher chaos*,
+  arXiv:2604.27181 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +199,7 @@ theorem IsQSidonSystemWith.mono_const {ι Ω : Type*} [MeasurableSpace Ω] {q C�
 
 end Definitions
 
-/-! ### Structural Properties (`\label{prop:fsc-sidon-basic}`) -/
+/-! ### Structural Properties -/
 
 section Structural
 

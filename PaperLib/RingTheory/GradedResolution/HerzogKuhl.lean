@@ -373,7 +373,7 @@ theorem IsPureOfShifts.add {P₁ P₂ : Series} {c : ℕ} {d : Fin (c + 1) → �
     (h₁ : IsPureOfShifts P₁ d) (h₂ : IsPureOfShifts P₂ d) :
     IsPureOfShifts (P₁ + P₂) d := by
   intro m a hne
-  rw [coeff_add, Finsupp.add_apply] at hne
+  rw [coeff_add, add_apply] at hne
   by_cases hp₁ : P₁.coeff (m, a) = 0
   · exact h₂ m a fun hp₂ ↦ hne (by rw [hp₁, hp₂])
   · exact h₁ m a hp₁
@@ -383,10 +383,11 @@ theorem isPureOfShifts_single {c : ℕ} (d : Fin (c + 1) → ℤ) (i : Fin (c + 
     IsPureOfShifts (single ((i : ℤ), d i) r) d := by
   intro m a hne
   rw [coeff_single, Finsupp.single_apply] at hne
-  by_cases heq : ((i : ℤ), d i) = (m, a)
+  by_cases heq : (m, a) = ((i : ℤ), d i)
   · obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
     exact ⟨i, rfl, rfl⟩
-  · simp [heq] at hne
+  · simp only [heq, ↓reduceIte] at hne
+    exact absurd rfl hne
 
 /-- A pure series `P` of shifts `d` vanishes if and only if its entries $P_{i, d_i}$ vanish for all
 $0 \le i \le c$. -/
@@ -565,7 +566,7 @@ theorem IsPureOfShifts.laurentEval_one_pos_iff_ne_zero
   · intro hpos hP0
     have h0 := hpure.prod_abs_mul_coeff_eq_factorial_mul_laurentEval hd heuler 0
     rw [hP0] at h0
-    simp only [coeff_zero, Finsupp.zero_apply, CharP.cast_eq_zero, mul_zero] at h0
+    simp only [coeff_zero, zero_apply, CharP.cast_eq_zero, mul_zero] at h0
     have hrhs : 0 < (c.factorial : ℤ) * TauCeti.laurentEval (1 : ℤˣ) Q :=
       mul_pos (Nat.cast_pos.mpr c.factorial_pos) hpos
     omega
@@ -744,17 +745,18 @@ theorem isPureOfShifts_quadraticArtinianSeries :
     IsPureOfShifts quadraticArtinianSeries ![0, 2, 3] := by
   intro m a hne
   rw [quadraticArtinianSeries_def, coeff_add, coeff_add] at hne
-  simp only [Finsupp.add_apply, coeff_single, Finsupp.single_apply] at hne
-  by_cases h0 : (0, 0) = (m, a)
+  simp only [add_apply, coeff_single, Finsupp.single_apply] at hne
+  by_cases h0 : (m, a) = (0, 0)
   · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h0
     exact ⟨0, rfl, rfl⟩
-  · by_cases h1 : (1, 2) = (m, a)
+  · by_cases h1 : (m, a) = (1, 2)
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h1
       exact ⟨1, rfl, rfl⟩
-    · by_cases h2 : (2, 3) = (m, a)
+    · by_cases h2 : (m, a) = (2, 3)
       · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h2
         exact ⟨2, rfl, rfl⟩
-      · simp [h0, h1, h2] at hne
+      · simp only [h0, h1, h2, ↓reduceIte] at hne
+        exact absurd rfl hne
 
 /-- The Alexander-graded Euler Laurent polynomial of `TauCeti.Bigraded.quadraticArtinianSeries`
 factors as $(1 - T)^2 (1 + 2 T)$. -/

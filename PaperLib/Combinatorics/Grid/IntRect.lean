@@ -43,6 +43,11 @@ interval refinement, and the $n$-dimensional generalized rectangle grid division
   `Combinatorics.Grid.exists_partition_sdiff_genIntRect_finset`: 1D interval refinement into at
   most $2L + 1$ pairwise disjoint generalized intervals and $n$-D rectangle grid division into at
   most $(2L + 1)^n$ pairwise disjoint generalized rectangles.
+
+## References
+
+* Thomas Garrison, Marijn J. H. Heule, Bernardo Subercaseaux, *PackIt! Gamified Rectangle
+  Packing*, arXiv:2403.12195 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -618,26 +623,26 @@ point $k \in \mathbb{Z}$ increases the cardinality by at most $1$, preserves pai
 and the union, refines every original interval, and separates every resulting interval from $k$. -/
 private lemma exists_interval_split_at (P : Finset { p : ℤ × ℤ // p.1 ≤ p.2 })
     (hdisj : (P : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint
-      (fun p ↦ Set.Icc p.1.1 p.1.2)) (k : ℤ) :
+      (fun p ↦ Set.Icc p.val.1 p.val.2)) (k : ℤ) :
     ∃ P' : Finset { p : ℤ × ℤ // p.1 ≤ p.2 },
       P'.card ≤ P.card + 1 ∧
-      (P' : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint (fun p ↦ Set.Icc p.1.1 p.1.2) ∧
-      (⋃ p ∈ P', Set.Icc p.1.1 p.1.2) = (⋃ p ∈ P, Set.Icc p.1.1 p.1.2) ∧
-      (∀ q ∈ P', ∃ p ∈ P, Set.Icc q.1.1 q.1.2 ⊆ Set.Icc p.1.1 p.1.2) ∧
-      (∀ q ∈ P', q.1.2 < k ∨ k ≤ q.1.1) := by
+      (P' : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint (fun p ↦ Set.Icc p.val.1 p.val.2) ∧
+      (⋃ p ∈ P', Set.Icc p.val.1 p.val.2) = (⋃ p ∈ P, Set.Icc p.val.1 p.val.2) ∧
+      (∀ q ∈ P', ∃ p ∈ P, Set.Icc q.val.1 q.val.2 ⊆ Set.Icc p.val.1 p.val.2) ∧
+      (∀ q ∈ P', q.val.2 < k ∨ k ≤ q.val.1) := by
   classical
-  by_cases hsplit : ∃ p ∈ P, p.1.1 < k ∧ k ≤ p.1.2
+  by_cases hsplit : ∃ p ∈ P, p.val.1 < k ∧ k ≤ p.val.2
   · obtain ⟨p₀, hp₀, hlt, hle⟩ := hsplit
-    have huniq : ∀ q ∈ P, q ≠ p₀ → ¬ (q.1.1 < k ∧ k ≤ q.1.2) := fun q hq hne ⟨hq1, hq2⟩ ↦
+    have huniq : ∀ q ∈ P, q ≠ p₀ → ¬ (q.val.1 < k ∧ k ≤ q.val.2) := fun q hq hne ⟨hq1, hq2⟩ ↦
       Set.disjoint_left.mp (hdisj hq hp₀ hne) ⟨le_of_lt hq1, hq2⟩ ⟨le_of_lt hlt, hle⟩
-    let pL : { p : ℤ × ℤ // p.1 ≤ p.2 } := ⟨(p₀.1.1, k - 1), by omega⟩
-    let pR : { p : ℤ × ℤ // p.1 ≤ p.2 } := ⟨(k, p₀.1.2), hle⟩
+    let pL : { p : ℤ × ℤ // p.1 ≤ p.2 } := ⟨(p₀.val.1, k - 1), by omega⟩
+    let pR : { p : ℤ × ℤ // p.1 ≤ p.2 } := ⟨(k, p₀.val.2), hle⟩
     let P' : Finset { p : ℤ × ℤ // p.1 ≤ p.2 } := insert pL (insert pR (P.erase p₀))
-    have hpL_sub : Set.Icc pL.1.1 pL.1.2 ⊆ Set.Icc p₀.1.1 p₀.1.2 := fun x hx ↦ by
+    have hpL_sub : Set.Icc pL.val.1 pL.val.2 ⊆ Set.Icc p₀.val.1 p₀.val.2 := fun x hx ↦ by
       simp only [Set.mem_Icc, pL] at hx ⊢; omega
-    have hpR_sub : Set.Icc pR.1.1 pR.1.2 ⊆ Set.Icc p₀.1.1 p₀.1.2 := fun x hx ↦ by
+    have hpR_sub : Set.Icc pR.val.1 pR.val.2 ⊆ Set.Icc p₀.val.1 p₀.val.2 := fun x hx ↦ by
       simp only [Set.mem_Icc, pR] at hx ⊢; omega
-    have hdisjLR : Disjoint (Set.Icc pL.1.1 pL.1.2) (Set.Icc pR.1.1 pR.1.2) := by
+    have hdisjLR : Disjoint (Set.Icc pL.val.1 pL.val.2) (Set.Icc pR.val.1 pR.val.2) := by
       rw [Set.disjoint_left]; intro x hxL hxR; simp only [Set.mem_Icc, pL, pR] at hxL hxR; omega
     have hcard : P'.card ≤ P.card + 1 := by
       have hpos : 1 ≤ P.card := Finset.one_le_card.mpr ⟨p₀, hp₀⟩
@@ -646,7 +651,7 @@ private lemma exists_interval_split_at (P : Finset { p : ℤ × ℤ // p.1 ≤ p
       have h3 := Finset.card_erase_of_mem hp₀
       omega
     have hdisj' : (P' : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint
-        (fun p ↦ Set.Icc p.1.1 p.1.2) := by
+        (fun p ↦ Set.Icc p.val.1 p.val.2) := by
       intro q₁ hq₁ q₂ hq₂ hne
       simp only [Finset.mem_coe, P', Finset.mem_insert, Finset.mem_erase] at hq₁ hq₂
       rcases hq₁ with rfl | rfl | ⟨hne₁, hq₁P⟩ <;> rcases hq₂ with rfl | rfl | ⟨hne₂, hq₂P⟩
@@ -659,7 +664,7 @@ private lemma exists_interval_split_at (P : Finset { p : ℤ × ℤ // p.1 ≤ p
       · exact (hdisj hq₁P hp₀ hne₁).mono_right hpL_sub
       · exact (hdisj hq₁P hp₀ hne₁).mono_right hpR_sub
       · exact hdisj hq₁P hq₂P hne
-    have hunion : (⋃ p ∈ P', Set.Icc p.1.1 p.1.2) = (⋃ p ∈ P, Set.Icc p.1.1 p.1.2) := by
+    have hunion : (⋃ p ∈ P', Set.Icc p.val.1 p.val.2) = (⋃ p ∈ P, Set.Icc p.val.1 p.val.2) := by
       ext x
       simp only [Set.mem_iUnion, exists_prop, P', Finset.mem_insert, Finset.mem_erase]
       refine ⟨?_, ?_⟩
@@ -674,13 +679,13 @@ private lemma exists_interval_split_at (P : Finset { p : ℤ × ℤ // p.1 ≤ p
           · exact ⟨pL, Or.inl rfl, by simp only [Set.mem_Icc, pL] at hx ⊢; omega⟩
           · exact ⟨pR, Or.inr (Or.inl rfl), by simp only [Set.mem_Icc, pR] at hx ⊢; omega⟩
         · exact ⟨p, Or.inr (Or.inr ⟨hpeq, hpP⟩), hx⟩
-    have href : ∀ q ∈ P', ∃ p ∈ P, Set.Icc q.1.1 q.1.2 ⊆ Set.Icc p.1.1 p.1.2 := by
+    have href : ∀ q ∈ P', ∃ p ∈ P, Set.Icc q.val.1 q.val.2 ⊆ Set.Icc p.val.1 p.val.2 := by
       intro q hq; simp only [P', Finset.mem_insert, Finset.mem_erase] at hq
       rcases hq with rfl | rfl | ⟨_, hqP⟩
       · exact ⟨p₀, hp₀, hpL_sub⟩
       · exact ⟨p₀, hp₀, hpR_sub⟩
       · exact ⟨q, hqP, subset_rfl⟩
-    have hsep : ∀ q ∈ P', q.1.2 < k ∨ k ≤ q.1.1 := by
+    have hsep : ∀ q ∈ P', q.val.2 < k ∨ k ≤ q.val.1 := by
       intro q hq; simp only [P', Finset.mem_insert, Finset.mem_erase] at hq
       rcases hq with rfl | rfl | ⟨hne, hqP⟩
       · left; simp only [pL]; omega
@@ -698,11 +703,11 @@ theorem exists_interval_grid_partition (A B : ℤ) (hAB : A ≤ B) (L : ℕ)
     (I : Fin L → ℤ × ℤ) :
     ∃ P : Finset { p : ℤ × ℤ // p.1 ≤ p.2 },
       P.card ≤ 2 * L + 1 ∧
-      (P : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint (fun p ↦ Set.Icc p.1.1 p.1.2) ∧
-      (⋃ p ∈ P, Set.Icc p.1.1 p.1.2) = Set.Icc A B ∧
+      (P : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint (fun p ↦ Set.Icc p.val.1 p.val.2) ∧
+      (⋃ p ∈ P, Set.Icc p.val.1 p.val.2) = Set.Icc A B ∧
       ∀ ℓ : Fin L, ∀ p ∈ P,
-        Set.Icc p.1.1 p.1.2 ⊆ Set.Icc (I ℓ).1 (I ℓ).2 ∨
-        Disjoint (Set.Icc p.1.1 p.1.2) (Set.Icc (I ℓ).1 (I ℓ).2) := by
+        Set.Icc p.val.1 p.val.2 ⊆ Set.Icc (I ℓ).1 (I ℓ).2 ∨
+        Disjoint (Set.Icc p.val.1 p.val.2) (Set.Icc (I ℓ).1 (I ℓ).2) := by
   induction L with
   | zero => exact ⟨{⟨(A, B), hAB⟩}, by simp, by simp, by simp, fun ℓ ↦ Fin.elim0 ℓ⟩
   | succ L ih =>
@@ -714,9 +719,9 @@ theorem exists_interval_grid_partition (A B : ℤ) (hAB : A ≤ B) (L : ℕ)
     obtain ⟨q, hq₁, hpq⟩ := href₂ p hp₂
     obtain ⟨r, hr₀, hqr⟩ := href₁ q hq₁
     refine Fin.lastCases ?_ (fun ℓ' ↦ ?_) ℓ
-    · have hsep_c : p.1.2 < c ∨ c ≤ p.1.1 := by
-        have hp_low : q.1.1 ≤ p.1.1 := (hpq ⟨le_rfl, p.2⟩).1
-        have hp_high : p.1.2 ≤ q.1.2 := (hpq ⟨p.2, le_rfl⟩).2
+    · have hsep_c : p.val.2 < c ∨ c ≤ p.val.1 := by
+        have hp_low : q.val.1 ≤ p.val.1 := (hpq ⟨le_rfl, p.property⟩).1
+        have hp_high : p.val.2 ≤ q.val.2 := (hpq ⟨p.property, le_rfl⟩).2
         rcases hsep₁ q hq₁ with h1 | h2 <;> [left; right] <;> omega
       rcases hsep_c with hlt_c | hge_c
       · right; rw [Set.disjoint_left]; intro x hx₁ hx₂
@@ -733,10 +738,10 @@ theorem exists_interval_grid_partition (A B : ℤ) (hAB : A ≤ B) (L : ℕ)
 $[c, d] \cap [A, B]$ equals the union of the partition pieces contained in $[c, d]$. -/
 lemma biUnion_filter_subset_eq_inter {A B c d : ℤ}
     {P : Finset { p : ℤ × ℤ // p.1 ≤ p.2 }}
-    (hunion : (⋃ p ∈ P, Set.Icc p.1.1 p.1.2) = Set.Icc A B)
+    (hunion : (⋃ p ∈ P, Set.Icc p.val.1 p.val.2) = Set.Icc A B)
     (halign : ∀ p ∈ P,
-      Set.Icc p.1.1 p.1.2 ⊆ Set.Icc c d ∨ Disjoint (Set.Icc p.1.1 p.1.2) (Set.Icc c d)) :
-    (⋃ p ∈ P, ⋃ (_ : Set.Icc p.1.1 p.1.2 ⊆ Set.Icc c d), Set.Icc p.1.1 p.1.2) =
+      Set.Icc p.val.1 p.val.2 ⊆ Set.Icc c d ∨ Disjoint (Set.Icc p.val.1 p.val.2) (Set.Icc c d)) :
+    (⋃ p ∈ P, ⋃ (_ : Set.Icc p.val.1 p.val.2 ⊆ Set.Icc c d), Set.Icc p.val.1 p.val.2) =
       Set.Icc c d ∩ Set.Icc A B := by
   ext x
   simp only [Set.mem_iUnion, exists_prop, Set.mem_inter_iff]
@@ -762,25 +767,25 @@ theorem exists_genIntRect_grid_partition {n : ℕ} (R : GenIntRect n) (L : ℕ)
   classical
   have h1D : ∀ i : Fin n, ∃ Pi : Finset { p : ℤ × ℤ // p.1 ≤ p.2 },
       Pi.card ≤ 2 * L + 1 ∧
-      (Pi : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint (fun p ↦ Set.Icc p.1.1 p.1.2) ∧
-      (⋃ p ∈ Pi, Set.Icc p.1.1 p.1.2) = Set.Icc (R.lower i) (R.upper i) ∧
+      (Pi : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint (fun p ↦ Set.Icc p.val.1 p.val.2) ∧
+      (⋃ p ∈ Pi, Set.Icc p.val.1 p.val.2) = Set.Icc (R.lower i) (R.upper i) ∧
       ∀ ℓ : Fin L, ∀ p ∈ Pi,
-        Set.Icc p.1.1 p.1.2 ⊆ Set.Icc ((S ℓ).lower i) ((S ℓ).upper i) ∨
-        Disjoint (Set.Icc p.1.1 p.1.2) (Set.Icc ((S ℓ).lower i) ((S ℓ).upper i)) :=
+        Set.Icc p.val.1 p.val.2 ⊆ Set.Icc ((S ℓ).lower i) ((S ℓ).upper i) ∨
+        Disjoint (Set.Icc p.val.1 p.val.2) (Set.Icc ((S ℓ).lower i) ((S ℓ).upper i)) :=
     fun i ↦ exists_interval_grid_partition (R.lower i) (R.upper i) (R.le i) L
       (fun ℓ ↦ ((S ℓ).lower i, (S ℓ).upper i))
   let Pi : Fin n → Finset { p : ℤ × ℤ // p.1 ≤ p.2 } := fun i ↦ (h1D i).choose
   have hPi_card : ∀ i, (Pi i).card ≤ 2 * L + 1 := fun i ↦ (h1D i).choose_spec.1
   have hPi_disj : ∀ i, (Pi i : Set { p : ℤ × ℤ // p.1 ≤ p.2 }).PairwiseDisjoint
-      (fun p ↦ Set.Icc p.1.1 p.1.2) := fun i ↦ (h1D i).choose_spec.2.1
-  have hPi_union : ∀ i, (⋃ p ∈ Pi i, Set.Icc p.1.1 p.1.2) = Set.Icc (R.lower i) (R.upper i) :=
+      (fun p ↦ Set.Icc p.val.1 p.val.2) := fun i ↦ (h1D i).choose_spec.2.1
+  have hPi_union : ∀ i, (⋃ p ∈ Pi i, Set.Icc p.val.1 p.val.2) = Set.Icc (R.lower i) (R.upper i) :=
     fun i ↦ (h1D i).choose_spec.2.2.1
   have hPi_align : ∀ i ℓ, ∀ p ∈ Pi i,
-      Set.Icc p.1.1 p.1.2 ⊆ Set.Icc ((S ℓ).lower i) ((S ℓ).upper i) ∨
-      Disjoint (Set.Icc p.1.1 p.1.2) (Set.Icc ((S ℓ).lower i) ((S ℓ).upper i)) :=
+      Set.Icc p.val.1 p.val.2 ⊆ Set.Icc ((S ℓ).lower i) ((S ℓ).upper i) ∨
+      Disjoint (Set.Icc p.val.1 p.val.2) (Set.Icc ((S ℓ).lower i) ((S ℓ).upper i)) :=
     fun i ↦ (h1D i).choose_spec.2.2.2
   let toRect : (Fin n → { p : ℤ × ℤ // p.1 ≤ p.2 }) → GenIntRect n :=
-    fun f ↦ ⟨fun i ↦ (f i).1.1, fun i ↦ (f i).1.2, fun i ↦ (f i).2⟩
+    fun f ↦ ⟨fun i ↦ (f i).val.1, fun i ↦ (f i).val.2, fun i ↦ (f i).property⟩
   let P : Finset (GenIntRect n) := (Fintype.piFinset Pi).image toRect
   refine ⟨P, ?_, ?_, ?_, ?_⟩
   · calc
@@ -805,7 +810,7 @@ theorem exists_genIntRect_grid_partition {n : ℕ} (R : GenIntRect n) (L : ℕ)
       obtain ⟨f, hf, rfl⟩ := hQP
       intro i
       exact Set.mem_Icc.mp (hPi_union i ▸ Set.mem_biUnion (hf i) (hxQ i))
-    · have hex : ∀ i : Fin n, ∃ p ∈ Pi i, x i ∈ Set.Icc p.1.1 p.1.2 := by
+    · have hex : ∀ i : Fin n, ∃ p ∈ Pi i, x i ∈ Set.Icc p.val.1 p.val.2 := by
         intro i
         have hxi : x i ∈ Set.Icc (R.lower i) (R.upper i) := hxR i
         rw [← hPi_union i] at hxi
@@ -818,7 +823,7 @@ theorem exists_genIntRect_grid_partition {n : ℕ} (R : GenIntRect n) (L : ℕ)
     simp only [P, Finset.mem_image, Fintype.mem_piFinset] at hQP
     obtain ⟨f, hf, rfl⟩ := hQP
     by_cases hall : ∀ i : Fin n,
-        Set.Icc (f i).1.1 (f i).1.2 ⊆ Set.Icc ((S ℓ).lower i) ((S ℓ).upper i)
+        Set.Icc (f i).val.1 (f i).val.2 ⊆ Set.Icc ((S ℓ).lower i) ((S ℓ).upper i)
     · exact Or.inl fun x hx i ↦ hall i (hx i)
     · right
       push Not at hall; obtain ⟨i, hi⟩ := hall

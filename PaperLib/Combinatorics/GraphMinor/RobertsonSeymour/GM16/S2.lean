@@ -296,7 +296,7 @@ theorem IsCompleteGraphOn.edgeSet_finite {K : Graph α β} {W : Set α}
   classical
   have : Fintype W := hW.fintype
   let f : W × W → Option β := fun p =>
-    if h : ∃ e, K.IsLink e p.1.1 p.2.1 then some h.choose else none
+    if h : ∃ e, K.IsLink e p.1.val p.2.val then some h.choose else none
   have hsub : Option.some '' E(K) ⊆ Set.range f := by
     rintro _ ⟨e, he, rfl⟩
     obtain ⟨x, y, hlink⟩ := exists_isLink_of_mem_edgeSet he
@@ -407,7 +407,7 @@ theorem theorem_2_2_proof {ι : Type*} [Fintype ι] {G : Graph α (β ⊕ ℕ)}
     omega
   let enc := Fintype.equivFin (Sym2 ι × Sym2 V(G))
   let freshEdge (eT : Sym2 ι) (x y : V(G)) : β ⊕ ℕ :=
-    Sum.inr (B₀ + (enc (eT, s(x, y))).1)
+    Sum.inr (B₀ + (enc (eT, s(x, y))).val)
   have hfresh_symm : ∀ (eT : Sym2 ι) (x y : V(G)), freshEdge eT x y = freshEdge eT y x := by
     intro eT x y
     dsimp [freshEdge]
@@ -419,7 +419,7 @@ theorem theorem_2_2_proof {ι : Type*} [Fintype ι] {G : Graph α (β ⊕ ℕ)}
     intro eT₁ eT₂ x₁ y₁ x₂ y₂
     constructor
     · intro h
-      have h1 : B₀ + (enc (eT₁, s(x₁, y₁))).1 = B₀ + (enc (eT₂, s(x₂, y₂))).1 :=
+      have h1 : B₀ + (enc (eT₁, s(x₁, y₁))).val = B₀ + (enc (eT₂, s(x₂, y₂))).val :=
         Sum.inr.inj h
       have h2 : enc (eT₁, s(x₁, y₁)) = enc (eT₂, s(x₂, y₂)) :=
         Fin.ext (Nat.add_left_cancel h1)
@@ -595,10 +595,10 @@ theorem theorem_2_2_proof {ι : Type*} [Fintype ι] {G : Graph α (β ⊕ ℕ)}
         obtain ⟨x₁, hadj_ind, hx₁_uniq⟩ :=
           (SimpleGraph.degree_eq_one_iff_existsUnique_adj (G := T.induce (s : Set ι))
             (v := x₀)).mp hdeg1
-        let t₀ : ι := x₀.1
-        let t₁ : ι := x₁.1
-        have ht₀_s : t₀ ∈ s := x₀.2
-        have ht₁_s : t₁ ∈ s := x₁.2
+        let t₀ : ι := x₀.val
+        let t₁ : ι := x₁.val
+        have ht₀_s : t₀ ∈ s := x₀.property
+        have ht₁_s : t₁ ∈ s := x₁.property
         have hadj_t₀t₁ : T.Adj t₀ t₁ := hadj_ind
         have ht₀_ne_t₁ : t₀ ≠ t₁ := hadj_t₀t₁.ne
         have ht₁_uniq : ∀ u ∈ s, T.Adj t₀ u → u = t₁ := by
@@ -615,10 +615,11 @@ theorem theorem_2_2_proof {ι : Type*} [Fintype ι] {G : Graph α (β ⊕ ℕ)}
             ⟨hconn_compl, hs_tree.isAcyclic.induce {x₀}ᶜ⟩
           let e_equiv : (s' : Set ι) ≃ ({x₀}ᶜ : Set (s : Set ι)) :=
             { toFun := fun y =>
-                ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩,
-                  fun h => (Finset.ne_of_mem_erase y.2) (congrArg Subtype.val h)⟩
+                ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩,
+                  fun h => (Finset.ne_of_mem_erase y.property) (congrArg Subtype.val h)⟩
               invFun := fun z =>
-                ⟨z.1.1, Finset.mem_erase.mpr ⟨fun h => z.2 (Subtype.ext h), z.1.2⟩⟩
+                ⟨z.val.val, Finset.mem_erase.mpr ⟨fun h => z.property
+                    (Subtype.ext h), z.val.property⟩⟩
               left_inv := fun _ => Subtype.ext rfl
               right_inv := fun _ => Subtype.ext (Subtype.ext rfl) }
           let iso_ind : T.induce (s' : Set ι) ≃g (T.induce (s : Set ι)).induce {x₀}ᶜ :=
@@ -799,8 +800,8 @@ theorem theorem_2_2_proof {ι : Type*} [Fintype ι] {G : Graph α (β ⊕ ℕ)}
         have htree_t₀ : (T.induce (({t₀} : Finset ι) : Set ι)).IsTree := by
           have : Nonempty (({t₀} : Finset ι) : Set ι) := ⟨⟨t₀, Finset.mem_singleton_self t₀⟩⟩
           have : Subsingleton (({t₀} : Finset ι) : Set ι) :=
-            ⟨fun a b => Subtype.ext ((Finset.mem_singleton.mp a.2).trans
-              (Finset.mem_singleton.mp b.2).symm)⟩
+            ⟨fun a b => Subtype.ext ((Finset.mem_singleton.mp a.property).trans
+              (Finset.mem_singleton.mp b.property).symm)⟩
           exact SimpleGraph.IsTree.of_subsingleton
         exact HasTreeStructureOver.cliqueSum hsum
           (ih 1 (by omega) {t₀} (Finset.card_singleton t₀) htree_t₀)
@@ -850,7 +851,7 @@ theorem exists_cliqueFilledTorso_of_treeDecomposition {ι : Type*} [Fintype ι]
     have hle : B₀ + n ≤ hN_fin.toFinset.sup id := Finset.le_sup (f := id) hn_mem
     omega
   let enc := Fintype.equivFin (Sym2 V(τ t₀))
-  let freshEdge (x y : V(τ t₀)) : β ⊕ ℕ := Sum.inr (B₀ + (enc s(x, y)).1)
+  let freshEdge (x y : V(τ t₀)) : β ⊕ ℕ := Sum.inr (B₀ + (enc s(x, y)).val)
   have hfresh_symm : ∀ x y : V(τ t₀), freshEdge x y = freshEdge y x := by
     intro x y; dsimp [freshEdge]; rw [Sym2.eq_swap]
   have hfresh_notMem : ∀ x y : V(τ t₀), freshEdge x y ∉ E(τ t₀) := fun _ _ => hB₀_notMem _
@@ -859,7 +860,7 @@ theorem exists_cliqueFilledTorso_of_treeDecomposition {ι : Type*} [Fintype ι]
     intro x₁ y₁ x₂ y₂
     constructor
     · intro h
-      have h1 : B₀ + (enc s(x₁, y₁)).1 = B₀ + (enc s(x₂, y₂)).1 := Sum.inr.inj h
+      have h1 : B₀ + (enc s(x₁, y₁)).val = B₀ + (enc s(x₂, y₂)).val := Sum.inr.inj h
       exact enc.injective (Fin.ext (Nat.add_left_cancel h1))
     · intro h; dsimp [freshEdge]; rw [h]
   let adhPair (x y : α) : Prop :=
@@ -900,7 +901,7 @@ theorem exists_cliqueFilledTorso_of_treeDecomposition {ι : Type*} [Fintype ι]
         · exact h.left_mem
         · exact hu }
   have hnew_fin : newEdges.Finite := by
-    have hsub : newEdges ⊆ Set.range (fun p : Sym2 V(τ t₀) => Sum.inr (B₀ + (enc p).1)) := by
+    have hsub : newEdges ⊆ Set.range (fun p : Sym2 V(τ t₀) => Sum.inr (B₀ + (enc p).val)) := by
       rintro e ⟨u, v, hu, hv, _, _, rfl⟩
       exact ⟨s(⟨u, hu⟩, ⟨v, hv⟩), rfl⟩
     exact (Set.finite_range _).subset hsub

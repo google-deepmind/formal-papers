@@ -6,7 +6,12 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Lp
+import TauCeti.MeasureTheory.Integral.Prod.MulLog
+import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.MeasureTheory.Integral.Prod.Swap
+import TauCeti.MeasureTheory.Integral.Prod.WeightedSeries
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
@@ -144,9 +149,9 @@ lemma integrable_log_pertExtPartition_gz (N m : ℕ) (β_eff h s : ℝ) (u : Fin
     |β_eff| * ((Real.sqrt (2 * ((N + m : ℕ) : ℝ)))⁻¹ *
         ∑ p : Fin (N + m) × Fin (N + m), |q.1 p|) +
       |h| * ((N + m : ℕ) : ℝ) +
-      |s| * ∑ p : Fin N, pertWeight p.1 * |u p| *
-        ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-          ∑ α : Fin (p.1 + 1) → Fin N, |q.2 ⟨p, α⟩|)
+      |s| * ∑ p : Fin N, pertWeight p.val * |u p| *
+        ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+          ∑ α : Fin (p.val + 1) → Fin N, |q.2 ⟨p, α⟩|)
   have hg_int (p : Fin (N + m) × Fin (N + m)) :
       Integrable (fun q : (Fin (N + m) × Fin (N + m) → ℝ) × (PertSpinIdx N N → ℝ) ↦
         |q.1 p|) (pertExtGZMeasure N m) := by
@@ -185,23 +190,23 @@ lemma integrable_log_pertExtPartition_gz (N m : ℕ) (β_eff h s : ℝ) (u : Fin
     have hmag : |∑ i : Fin (N + m), isingSpin (σ i)| ≤ ((N + m : ℕ) : ℝ) :=
       (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp [abs_isingSpin])
     have hpert : |pertHamiltonian s u q.2 (pertExtSpinRestr σ)| ≤
-        |s| * ∑ p : Fin N, pertWeight p.1 * |u p| *
-          ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-            ∑ α : Fin (p.1 + 1) → Fin N, |q.2 ⟨p, α⟩|) := by
+        |s| * ∑ p : Fin N, pertWeight p.val * |u p| *
+          ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+            ∑ α : Fin (p.val + 1) → Fin N, |q.2 ⟨p, α⟩|) := by
       rw [pertHamiltonian_def, abs_mul]
       refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg _)
       refine Finset.sum_le_sum fun p _ ↦ ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.1)]
+      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.val)]
       have hp_abs : |pertTermField p q.2 (pertExtSpinRestr σ)| ≤
-          (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-            ∑ α : Fin (p.1 + 1) → Fin N, |q.2 ⟨p, α⟩| := by
+          (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+            ∑ α : Fin (p.val + 1) → Fin N, |q.2 ⟨p, α⟩| := by
         rw [pertTermField_def, abs_mul, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
         refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans_eq ?_)
           (inv_nonneg.mpr (Real.sqrt_nonneg _))
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         rw [abs_mul, Finset.abs_prod]
         simp [abs_isingSpin]
-      exact mul_le_mul_of_nonneg_left hp_abs (mul_nonneg (pertWeight_nonneg p.1) (abs_nonneg _))
+      exact mul_le_mul_of_nonneg_left hp_abs (mul_nonneg (pertWeight_nonneg p.val) (abs_nonneg _))
     calc |β_eff * skHamiltonian q.1 σ + h * ∑ i : Fin (N + m), isingSpin (σ i) +
             pertHamiltonian s u q.2 (pertExtSpinRestr σ)|
         ≤ |β_eff * skHamiltonian q.1 σ| + |h * ∑ i : Fin (N + m), isingSpin (σ i)| +

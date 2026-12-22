@@ -61,6 +61,12 @@ witness showing that consistency near $\theta = 0$ does not imply $h$-ellipticit
   `PaperLib.NumericalAnalysis.not_isHEllipticSymbol_twoDxCentral`,
   `PaperLib.NumericalAnalysis.symmetricDiffComb_twoDxCentral_alternating`,
   `PaperLib.NumericalAnalysis.diffusionSymbol_twoDxCentral_taylor_isBigO`.
+
+## References
+
+* Amareshwara Sainadh Chamarthi, Sean Bokor, Steven H. Frankel, *On the Importance of
+  High-Frequency Damping in High-Order Conservative Finite-Difference Schemes for Viscous
+  Fluxes*, arXiv:2204.00393 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

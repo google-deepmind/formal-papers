@@ -40,6 +40,12 @@ finite element space `V^N`. (The global nodal basis and global Lagrange interpol
   `TensorMesh.IsPiecewiseC1`, `MemPolyQkOn`, `TensorMesh.IsPiecewiseQk`,
   `TensorMesh.MemFiniteElementSpace`, `TensorMesh.finiteElementSubmodule`,
   `TensorMesh.energyNorm_add_le_of_isPiecewiseC1`.
+
+## References
+
+* Jin Zhang, Yanhui Lv, *Finite element method for singularly perturbed problems with two
+  parameters on a Bakhvalov-type mesh in 2D*, arXiv:2011.12718 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

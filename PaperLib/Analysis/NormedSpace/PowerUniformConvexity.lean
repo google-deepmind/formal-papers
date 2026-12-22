@@ -1,12 +1,15 @@
 module
 
+public import PaperLib.Analysis.NormedSpace.FrechetSmoothness
+public import PaperLib.Analysis.NormedSpace.SmulyanSmoothness
 public import PaperLib.Analysis.NormedSpace.UniformSmoothness
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.InnerProductSpace.Clarkson
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -16,11 +19,12 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 This module develops power-type ($r$-)uniform convexity on real seminormed and normed vector spaces
 (`NormedSpace.IsRUniformConvexWith`, `NormedSpace.IsRUniformConvex`,
-(`NormedSpace.HasMidpointRUniformConvexity`), quantitative equivalence with power-type lower
+`NormedSpace.HasMidpointRUniformConvexity`), quantitative equivalence with power-type lower
 bounds on `TauCeti.modulusOfConvexity`, unique metric projections onto nonempty closed convex
 subsets with quantitative $r$-uniformly convex projection inequalities (`NormedSpace.metricProj`),
-and Fréchet differentiability of the norm (`NormedSpace.HasFrechetDiffNorm`) deduced from
-`NormedSpace.IsUniformlySmooth`. Concrete realizations on `MeasureTheory.Lp`, `lp`, and `PiLp`
+and the explicit Fréchet derivative of the norm (`NormedSpace.IsUniformlySmooth.hasFDerivAt_norm`)
+deduced from `NormedSpace.IsUniformlySmooth`, together with compatibility aliases onto
+`NormedSpace.IsFrechetSmoothNorm`. Concrete realizations on `MeasureTheory.Lp`, `lp`, and `PiLp`
 for $1 < p < \infty$ live in `PaperLib.Analysis.NormedSpace.LpPowerConvexity`.
 
 ## Main declarations
@@ -40,10 +44,17 @@ for $1 < p < \infty$ live in `PaperLib.Analysis.NormedSpace.LpPowerConvexity`.
 * `NormedSpace.HasFrechetDiffNorm`, `NormedSpace.HasFrechetDiffNorm.toIsSmoothNorm`,
   `NormedSpace.IsUniformlySmooth.norm_add_sub_le`,
   `NormedSpace.IsUniformlySmooth.hasFDerivAt_norm`,
-  `NormedSpace.IsUniformlySmooth.toHasFrechetDiffNorm`: Fréchet differentiability of the norm.
+  `NormedSpace.IsUniformlySmooth.toHasFrechetDiffNorm`: Fréchet differentiability of the norm
+  (factored onto `NormedSpace.IsFrechetSmoothNorm`) and quantitative uniform-smoothness error
+  bound.
+
+## References
+
+* Arian Bërdëllima, Gabriele Steidl, *On $α$-Firmly Nonexpansive Operators in $r$-Uniformly
+  Convex Spaces*, arXiv:2104.05304 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Metric Real Set
 open scoped Topology
@@ -59,21 +70,21 @@ variable (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A real seminormed space `E` is **$r$-uniformly convex with constant `c`** if `2 ≤ r`, `0 < c`,
 and `‖(1 - w) • x + w • y‖ ^ r ≤ (1 - w) * ‖x‖ ^ r + w * ‖y‖ ^ r - c/2 * w * (1 - w) * ‖x - y‖ ^ r`
 for all `w ∈ [0, 1]` and `x, y : E`. -/
-def IsRUniformConvexWith (r c : ℝ) : Prop :=
+@[expose] def IsRUniformConvexWith (r c : ℝ) : Prop :=
   2 ≤ r ∧ 0 < c ∧ ∀ w ∈ Set.Icc (0 : ℝ) 1, ∀ x y : E,
     ‖(1 - w) • x + w • y‖ ^ r ≤
       (1 - w) * ‖x‖ ^ r + w * ‖y‖ ^ r - c / 2 * w * (1 - w) * ‖x - y‖ ^ r
 
 /-- A real seminormed space `E` is **$r$-uniformly convex** if it is $r$-uniformly convex with
 some constant `c > 0`. -/
-def IsRUniformConvex (r : ℝ) : Prop :=
+@[expose] def IsRUniformConvex (r : ℝ) : Prop :=
   ∃ c, IsRUniformConvexWith E r c
 
 /-- A real seminormed space `E` satisfies **two-point midpoint $r$-uniform convexity with constant
 `K`** if `2 ≤ r`, `0 < K`, and
 `‖(2 : ℝ)⁻¹ • (x + y)‖ ^ r + (2 * K)⁻¹ ^ r * ‖x - y‖ ^ r ≤ (‖x‖ ^ r + ‖y‖ ^ r) / 2`
 for all `x, y : E`. -/
-def HasMidpointRUniformConvexity (r K : ℝ) : Prop :=
+@[expose] def HasMidpointRUniformConvexity (r K : ℝ) : Prop :=
   2 ≤ r ∧ 0 < K ∧ ∀ x y : E,
     ‖(2 : ℝ)⁻¹ • (x + y)‖ ^ r + (2 * K)⁻¹ ^ r * ‖x - y‖ ^ r ≤ (‖x‖ ^ r + ‖y‖ ^ r) / 2
 
@@ -799,7 +810,7 @@ theorem existsUnique_metricProj [NormedSpace ℝ E] [CompleteSpace E] {r c : ℝ
 
 /-- The **metric projection** onto a subset `C : Set E`, returning the unique best approximation
 when it exists and `x` otherwise. -/
-noncomputable def metricProj (C : Set E) (x : E) : E := by
+@[expose] noncomputable def metricProj (C : Set E) (x : E) : E := by
   classical
   exact if h : ∃! p : E, p ∈ C ∧ ∀ y ∈ C, ‖x - p‖ ≤ ‖x - y‖ then h.choose else x
 
@@ -899,44 +910,29 @@ end MetricProjection
 
 section FrechetDiffNorm
 
-/-- A real seminormed space `E` has a **Fréchet differentiable norm** (away from `0`) if
-`z ↦ ‖z‖` is Fréchet differentiable over `ℝ` at every nonzero `x : E`. -/
-@[mk_iff]
-class HasFrechetDiffNorm (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] : Prop where
-  /-- The norm functional is Fréchet differentiable at every nonzero vector. -/
-  differentiableAt_norm : ∀ ⦃x : E⦄, x ≠ 0 → DifferentiableAt ℝ (fun z : E ↦ ‖z‖) x
+/-- Compatibility alias for `NormedSpace.IsFrechetSmoothNorm`: a real seminormed space `E` has
+a **Fréchet differentiable norm** (away from `0`) if `z ↦ ‖z‖` is Fréchet differentiable over `ℝ`
+at every nonzero `x : E`. -/
+abbrev HasFrechetDiffNorm (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] :
+    Prop :=
+  IsFrechetSmoothNorm E
+
+/-- Defining equivalence for `NormedSpace.HasFrechetDiffNorm`. -/
+theorem hasFrechetDiffNorm_iff (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] :
+    HasFrechetDiffNorm E ↔ ∀ ⦃x : E⦄, x ≠ 0 → DifferentiableAt ℝ (fun z : E ↦ ‖z‖) x :=
+  ⟨fun h _ hx ↦ h.differentiableAt_norm _ hx, fun h ↦ ⟨fun _ hx ↦ h hx⟩⟩
+
+/-- The norm functional is Fréchet differentiable at every nonzero vector. -/
+theorem HasFrechetDiffNorm.differentiableAt_norm {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] [HasFrechetDiffNorm E] ⦃x : E⦄ (hx : x ≠ 0) :
+    DifferentiableAt ℝ (fun z : E ↦ ‖z‖) x :=
+  IsFrechetSmoothNorm.differentiableAt_norm x hx
 
 /-- Every real seminormed space with a Fréchet differentiable norm away from `0` has a smooth
 norm (`NormedSpace.IsSmoothNorm`). -/
 theorem HasFrechetDiffNorm.toIsSmoothNorm (E : Type*) [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] [HasFrechetDiffNorm E] : IsSmoothNorm E := by
-  rw [isSmoothNorm_iff]
-  intro x
-  rcases eq_or_lt_of_le (norm_nonneg x) with hx0 | hx_pos
-  · intro f₁ hf₁ f₂ hf₂
-    have hn1 : ‖f₁‖ = 0 := (TauCeti.mem_dualitySet_iff.mp hf₁).2.trans hx0.symm
-    have hn2 : ‖f₂‖ = 0 := (TauCeti.mem_dualitySet_iff.mp hf₂).2.trans hx0.symm
-    ext y
-    have h1 : f₁ y = 0 := norm_le_zero_iff.mp (by simpa [hn1] using f₁.le_opNorm y)
-    have h2 : f₂ y = 0 := norm_le_zero_iff.mp (by simpa [hn2] using f₂.le_opNorm y)
-    rw [h1, h2]
-  · have hx_ne : x ≠ 0 := by rintro rfl; simp at hx_pos
-    have hdiff := HasFrechetDiffNorm.differentiableAt_norm hx_ne
-    rw [dualitySet_subsingleton_iff_exists_hasDerivAt hx_pos]
-    refine ⟨fderiv ℝ (fun z : E ↦ ‖z‖) x, fun y ↦ ?_⟩
-    rw [hasDerivAt_iff_isLittleO_nhds_zero]
-    have hf : (fun z : E ↦ ‖z‖ - ‖x‖ - (fderiv ℝ (fun z : E ↦ ‖z‖) x) (z - x)) =o[𝓝 x]
-        fun z ↦ z - x := hdiff.hasFDerivAt.isLittleO
-    have htend : Tendsto (fun t : ℝ ↦ x + t • y) (𝓝 (0 : ℝ)) (𝓝 x) := by
-      have hc : Continuous (fun t : ℝ ↦ x + t • y) :=
-        continuous_const.add (continuous_id.smul continuous_const)
-      simpa using hc.tendsto (0 : ℝ)
-    have hcomp := hf.comp_tendsto htend
-    have ho : ((fun z : E ↦ z - x) ∘ fun t : ℝ ↦ x + t • y) =O[𝓝 (0 : ℝ)] (fun t : ℝ ↦ t) := by
-      refine Asymptotics.IsBigO.of_bound ‖y‖ (Eventually.of_forall fun t ↦ ?_)
-      simp [norm_smul, mul_comm]
-    have h1 := hcomp.trans_isBigO ho
-    simpa [Function.comp_def, add_sub_cancel_left, map_smul, smul_eq_mul] using h1
+    [NormedSpace ℝ E] [HasFrechetDiffNorm E] : IsSmoothNorm E :=
+  IsFrechetSmoothNorm.toIsSmoothNorm
 
 section UniformlySmooth
 
@@ -1015,8 +1011,8 @@ theorem IsUniformlySmooth.hasFDerivAt_norm {x : E} (hx : x ≠ 0) :
       _ = c * ‖h‖ := by field_simp [hxn.ne']
 
 /-- Every uniformly smooth real normed space has a Fréchet differentiable norm away from `0`. -/
-instance (priority := 100) IsUniformlySmooth.toHasFrechetDiffNorm : HasFrechetDiffNorm E where
-  differentiableAt_norm _ hx := (IsUniformlySmooth.hasFDerivAt_norm hx).differentiableAt
+theorem IsUniformlySmooth.toHasFrechetDiffNorm : HasFrechetDiffNorm E :=
+  IsUniformlySmooth.toIsFrechetSmoothNorm
 
 end UniformlySmooth
 

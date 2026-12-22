@@ -27,6 +27,11 @@ Lean axioms.
   identity for non-negative real numbers.
 - `MeasureTheory.VariableLebesgue.lintegral_midpoint_add_mul_le`: integrated Clarkson midpoint
   inequality on $E \cap B$ for variable exponents $p$.
+
+## References
+
+* David Cruz-Uribe, Michael Penrod, Scott Rodney, *Poincaré Inequalities and Neumann Problems
+  for the Variable Exponent Setting*, arXiv:2108.09514 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

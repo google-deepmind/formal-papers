@@ -73,6 +73,11 @@ spaces `ι → ℝ`:
   `PaperLib.Optimization.cgIter_fin_r_eq_zero`,
   `PaperLib.Optimization.mulVec_cgIter_fin_x`,
   `PaperLib.Optimization.cgIter_fin_x_eq_inv_mulVec`.
+
+## References
+
+* Avinash Kumar, *Choosing Augmentation Parameters in OSQP- A New Approach based on Conjugate
+  Directions*, arXiv:2503.05941 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,15 +317,15 @@ lemma cdIterate_eq_of_le (A : Matrix ι ι ℝ) (b : ι → ℝ) {m : ℕ}
 directions `{p j | j.1 < k}`. -/
 theorem cdIterate_sub_mem_span (A : Matrix ι ι ℝ) (b : ι → ℝ) {m : ℕ}
     (p : Fin m → ι → ℝ) (x₀ : ι → ℝ) (k : ℕ) :
-    cdIterate A b p x₀ k - x₀ ∈ Submodule.span ℝ ((fun j : Fin m ↦ p j) '' {j | j.1 < k}) := by
+    cdIterate A b p x₀ k - x₀ ∈ Submodule.span ℝ ((fun j : Fin m ↦ p j) '' {j | j.val < k}) := by
   induction k with
   | zero =>
     rw [cdIterate_zero, sub_self]
     exact Submodule.zero_mem _
   | succ k ih =>
     have hmono :
-        Submodule.span ℝ ((fun j : Fin m ↦ p j) '' {j | j.1 < k}) ≤
-          Submodule.span ℝ ((fun j : Fin m ↦ p j) '' {j | j.1 < k + 1}) :=
+        Submodule.span ℝ ((fun j : Fin m ↦ p j) '' {j | j.val < k}) ≤
+          Submodule.span ℝ ((fun j : Fin m ↦ p j) '' {j | j.val < k + 1}) :=
       Submodule.span_mono (Set.image_mono fun j hj ↦ Nat.lt_succ_of_lt hj)
     by_cases hk : k < m
     · rw [cdIterate_succ_of_lt A b p x₀ hk, cdStep_def,
@@ -340,7 +345,7 @@ theorem cdStepSize_cdIterate_eq {A : Matrix ι ι ℝ} (b : ι → ℝ) {m : ℕ
     cdStepSize A b (cdIterate A b p x₀ k) (p ⟨k, hk⟩) = cdStepSize A b x₀ (p ⟨k, hk⟩) := by
   have hmem := cdIterate_sub_mem_span A b p x₀ k
   have horth_sub :
-      ∀ v ∈ Submodule.span ℝ ((fun j : Fin m ↦ p j) '' {j | j.1 < k}),
+      ∀ v ∈ Submodule.span ℝ ((fun j : Fin m ↦ p j) '' {j | j.val < k}),
         (A *ᵥ v) ⬝ᵥ p ⟨k, hk⟩ = 0 := by
     intro v hv
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hv
@@ -368,7 +373,7 @@ theorem cdStepSize_cdIterate_eq {A : Matrix ι ι ℝ} (b : ι → ℝ) {m : ℕ
 for every `k ≤ m` and `j : Fin m` with `j.1 < k`, `(A *ᵥ cdIterate A b p x₀ k - b) ⬝ᵥ p j = 0`. -/
 theorem cdIterate_residual_orthog {A : Matrix ι ι ℝ} (hA : A.PosDef) (b : ι → ℝ)
     {m : ℕ} {p : Fin m → ι → ℝ} (hp : IsConjugateDirections A p) (x₀ : ι → ℝ)
-    {k : ℕ} (hk : k ≤ m) (j : Fin m) (hj : j.1 < k) :
+    {k : ℕ} (hk : k ≤ m) (j : Fin m) (hj : j.val < k) :
     (A *ᵥ cdIterate A b p x₀ k - b) ⬝ᵥ p j = 0 := by
   induction k with
   | zero => exact absurd hj (Nat.not_lt_zero _)
@@ -805,8 +810,8 @@ theorem cgIter_p_dotProduct_mulVec_p_eq_zero_of_ne {A : Matrix ι ι ℝ} (hA : 
 `fun k : Fin m ↦ (cgIter A b x₀ k.1).p` form an `A`-conjugate family. -/
 theorem isConjugateDirections_cgIter_p {A : Matrix ι ι ℝ} (hA : A.PosDef) {b x₀ : ι → ℝ}
     {m : ℕ} (hr : ∀ k < m, (cgIter A b x₀ k).r ≠ 0) :
-    IsConjugateDirections A (fun k : Fin m ↦ (cgIter A b x₀ k.1).p) :=
-  ⟨fun k ↦ cgIter_p_ne_zero_of_r_ne_zero hA (hr k.1 k.isLt), fun _ _ hij ↦
+    IsConjugateDirections A (fun k : Fin m ↦ (cgIter A b x₀ k.val).p) :=
+  ⟨fun k ↦ cgIter_p_ne_zero_of_r_ne_zero hA (hr k.val k.isLt), fun _ _ hij ↦
     cgIter_p_dotProduct_mulVec_p_eq_zero_of_ne hA b x₀ (Fin.val_ne_of_ne hij)⟩
 
 /-- Exact finite termination of Hestenes–Stiefel CG residuals in at most `Fintype.card ι` steps:

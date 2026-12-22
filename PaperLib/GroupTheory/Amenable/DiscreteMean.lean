@@ -2,6 +2,9 @@ module
 
 public import PaperLib.GroupTheory.Amenable.Coamenable
 public import Mathlib.Analysis.Normed.Module.WeakDual
+public import TauCeti.GroupTheory.Amenable.Content
+
+import Mathlib.Analysis.Normed.Lp.LpEquiv
 
 /-!
 # Discrete Means, Subset Correspondence, Weak-`*` Compactness, and Diffuse Means
@@ -12,8 +15,11 @@ positive `ℝ`-linear functionals on `ℓ^∞(X, ℝ)`, requiring no topology or
 evaluation (`lp.DiscreteMean.setMeasure`), pushforward along arbitrary maps
 (`lp.DiscreteMean.map`), the canonical bijection between means on a subset `S : Set X` and means
 `m` on `X` satisfying `m.setMeasure S = 1` (`lp.DiscreteMean.subtypeEquiv`), Banach–Alaoglu
-weak-`*` compactness and asymptotic cluster-point invariance, and diffuse means
-(`lp.DiscreteMean.IsDiffuse`). All results are proved unconditionally under standard Lean axioms.
+weak-`*` compactness and asymptotic cluster-point invariance, diffuse means
+(`lp.DiscreteMean.IsDiffuse`), and the canonical identification on discrete groups with
+`TauCeti.Mean G` and finitely additive probability contents (`lp.DiscreteMean.tauCetiMeanEquiv`,
+`lp.DiscreteMean.probContentEquiv`). All results are proved unconditionally under standard Lean
+axioms.
 
 ## Main declarations
 
@@ -50,6 +56,18 @@ weak-`*` compactness and asymptotic cluster-point invariance, and diffuse means
   `lp.DiscreteMean.IsDiffuse.map_of_finite_preimage`, `lp.DiscreteMean.not_isDiffuse_eval`:
   diffuse means, weak-`*` closedness and compactness, finite-fiber pushforward preservation, and
   non-diffuseness of Dirac evaluations.
+* `lp.DiscreteMean.ofTauCetiMean`, `lp.DiscreteMean.toTauCetiMean`,
+  `lp.DiscreteMean.tauCetiMeanEquiv`, `lp.DiscreteMean.probContentEquiv`,
+  `lp.DiscreteMean.isLeftInvariant_tauCetiMean_iff_forall_map_mul`,
+  `lp.DiscreteMean.tauCetiAmenable_iff_exists_forall_map_mul`:
+  canonical identification between `TauCeti.Mean G`, `lp.DiscreteMean G`, and finitely additive
+  probability contents on any discrete group `G`, preserving left invariance and Dirac evaluations.
+
+## References
+
+* Tom Hutchcroft, Nicolas Monod, Omer Tamuz, *A fixed-point theorem for face maps, or
+  deletion-tolerant random finite sets*, arXiv:2505.21484 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -57,7 +75,7 @@ public section
 noncomputable section
 
 open Filter Function Set Topology Finset
-open scoped lp ENNReal NNReal
+open scoped lp ENNReal NNReal BoundedContinuousFunction
 
 universe u v w
 
@@ -188,10 +206,10 @@ def ofFinsupp (p : X →₀ ℝ) (hp0 : 0 ≤ p) (hp1 : p.sum (fun _ w ↦ w) = 
   mk₀
     { toFun := fun f ↦ p.sum fun x w ↦ w * f x
       map_add' := fun f g ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, mul_add]
         exact Finset.sum_add_distrib
       map_smul' := fun c f ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum]
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun x _ ↦ by ring }
     (fun f hf ↦ Finset.sum_nonneg fun x _ ↦ mul_nonneg (hp0 x) (lp.nonneg_def.1 hf x))
@@ -211,9 +229,9 @@ def finsetUniform {s : Finset X} (hs : s.Nonempty) : DiscreteMean X :=
   mk₀
     { toFun := fun f ↦ (#s : ℝ)⁻¹ * ∑ x ∈ s, f x
       map_add' := fun f g ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, Finset.sum_add_distrib, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, Finset.sum_add_distrib, mul_add]
       map_smul' := fun c f ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, ← Finset.mul_sum]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, ← Finset.mul_sum]
         ring }
     (fun f hf ↦ mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _))
       (Finset.sum_nonneg fun x _ ↦ lp.nonneg_def.1 hf x))
@@ -294,7 +312,8 @@ private theorem lp_norm_one_le_one : ‖(1 : ℓ^∞(X, ℝ))‖ ≤ 1 :=
 
 /-- Every discrete mean is bounded in absolute value by the supremum norm. -/
 theorem abs_apply_le_norm (m : DiscreteMean X) (f : ℓ^∞(X, ℝ)) : |m f| ≤ ‖f‖ := by
-  simpa using PositiveLinearMap.abs_apply_le_mul_norm m lp_le_norm_smul_one f
+  simpa using PositiveLinearMap.abs_apply_le_mul_norm m (OrderHomClass.mono m)
+    lp_le_norm_smul_one f
 
 /-- Every discrete mean changes by at most the supremum norm of the difference of its inputs. -/
 theorem abs_apply_sub_apply_le (m : DiscreteMean X) (f g : ℓ^∞(X, ℝ)) :
@@ -402,13 +421,13 @@ theorem indicatorInfty_mono {A B : Set X} (h : A ⊆ B) : indicatorInfty A ≤ i
 theorem indicatorInfty_union_disjoint {A B : Set X} (h : Disjoint A B) :
     indicatorInfty (A ∪ B) = indicatorInfty A + indicatorInfty B :=
   lp.ext <| funext fun x ↦ by
-    simp only [indicatorInfty_apply, lp.coeFn_add, Pi.add_apply]
+    simp only [indicatorInfty_apply, FunLike.coe_add, Pi.add_apply]
     exact congrFun (Set.indicator_union_of_disjoint h 1) x
 
 /-- Complement identity `indicatorInfty Aᶜ = 1 - indicatorInfty A` in `ℓ^∞(X, ℝ)`. -/
 theorem indicatorInfty_compl (A : Set X) : indicatorInfty Aᶜ = 1 - indicatorInfty A :=
   lp.ext <| funext fun x ↦ by
-    rw [indicatorInfty_apply, lp.coeFn_sub, lp.infty_coeFn_one, Pi.sub_apply, Pi.one_apply,
+    rw [indicatorInfty_apply, FunLike.coe_sub, FunLike.coe_one, Pi.sub_apply, Pi.one_apply,
       indicatorInfty_apply]
     by_cases hx : x ∈ A <;> simp [hx]
 
@@ -644,7 +663,7 @@ def subtypeEquiv (S : Set X) : {m : DiscreteMean X // m.setMeasure S = 1} ≃ Di
     have hle2 : -(‖f‖ • indicatorInfty Sᶜ) ≤
         f - extendZeroInfty S (lp.compRightInfty Subtype.val f) :=
       lp.le_def.2 fun x ↦ by
-        rw [lp.coeFn_neg, lp.coeFn_smul, lp.coeFn_sub, Pi.neg_apply, Pi.smul_apply,
+        rw [FunLike.coe_neg, FunLike.coe_smul, FunLike.coe_sub, Pi.neg_apply, Pi.smul_apply,
           Pi.sub_apply, indicatorInfty_apply, smul_eq_mul]
         by_cases hx : x ∈ S
         · rw [extendZeroInfty_apply_of_mem _ hx, lp.compRightInfty_apply]; simp [hx]
@@ -661,7 +680,7 @@ def subtypeEquiv (S : Set X) : {m : DiscreteMean X // m.setMeasure S = 1} ≃ Di
 
 /-- Definitional evaluation of `lp.DiscreteMean.subtypeEquiv`. -/
 theorem subtypeEquiv_apply (S : Set X) (m : {m : DiscreteMean X // m.setMeasure S = 1})
-    (f : ℓ^∞(S, ℝ)) : subtypeEquiv S m f = m.1 (extendZeroInfty S f) := (rfl)
+    (f : ℓ^∞(S, ℝ)) : subtypeEquiv S m f = m.val (extendZeroInfty S f) := (rfl)
 
 /-- Inverse of `lp.DiscreteMean.subtypeEquiv` via pushforward along `Subtype.val`. -/
 @[simp, grind =] theorem subtypeEquiv_symm_coe (S : Set X) (n : DiscreteMean S) :
@@ -670,20 +689,20 @@ theorem subtypeEquiv_apply (S : Set X) (m : {m : DiscreteMean X // m.setMeasure 
 /-- Evaluating `subtypeEquiv S m` on the restriction of `f : ℓ^∞(X, ℝ)` to `S` equals `m.1 f`. -/
 @[simp, grind =] theorem subtypeEquiv_apply_compRightInfty (S : Set X)
     (m : {m : DiscreteMean X // m.setMeasure S = 1}) (f : ℓ^∞(X, ℝ)) :
-    subtypeEquiv S m (lp.compRightInfty Subtype.val f) = m.1 f := by
+    subtypeEquiv S m (lp.compRightInfty Subtype.val f) = m.val f := by
   have h := DFunLike.congr_fun (congrArg Subtype.val ((subtypeEquiv S).symm_apply_apply m)) f
   simpa only [subtypeEquiv_symm_coe, map_apply] using h
 
 /-- Subset measure on `S` under `subtypeEquiv S m` agrees with `m.1.setMeasure` of the image. -/
 @[simp, grind =] theorem setMeasure_subtypeEquiv (S : Set X)
     (m : {m : DiscreteMean X // m.setMeasure S = 1}) (B : Set S) :
-    (subtypeEquiv S m).setMeasure B = m.1.setMeasure (Subtype.val '' B) := by
+    (subtypeEquiv S m).setMeasure B = m.val.setMeasure (Subtype.val '' B) := by
   rw [setMeasure_def, subtypeEquiv_apply, extendZeroInfty_indicatorInfty, ← setMeasure_def]
 
 /-- Subset measure of `Subtype.val ⁻¹' A` under `subtypeEquiv S m` equals `m.1.setMeasure A`. -/
 @[grind =] theorem setMeasure_preimage_subtypeEquiv (S : Set X)
     (m : {m : DiscreteMean X // m.setMeasure S = 1}) (A : Set X) :
-    (subtypeEquiv S m).setMeasure (Subtype.val ⁻¹' A) = m.1.setMeasure A := by
+    (subtypeEquiv S m).setMeasure (Subtype.val ⁻¹' A) = m.val.setMeasure A := by
   rw [setMeasure_def, ← compRightInfty_indicatorInfty, subtypeEquiv_apply_compRightInfty,
     ← setMeasure_def]
 
@@ -746,8 +765,9 @@ theorem isClosed_range_toWeakDual :
     simp only [Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
   rw [h]
   exact (isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦
-    isClosed_le continuous_const (WeakDual.eval_continuous (𝕜 := ℝ) f)).inter
-      (isClosed_eq (WeakDual.eval_continuous (𝕜 := ℝ) (1 : ℓ^∞(X, ℝ))) continuous_const)
+    isClosed_le continuous_const (WeakDual.continuous_eval (𝕜 := ℝ) continuous_id f)).inter
+      (isClosed_eq (WeakDual.continuous_eval (𝕜 := ℝ) continuous_id (1 : ℓ^∞(X, ℝ)))
+        continuous_const)
 
 /-- The image of `lp.DiscreteMean X` in `WeakDual ℝ ℓ^∞(X, ℝ)` is weak-`*` compact by the
 Banach–Alaoglu theorem. -/
@@ -773,8 +793,7 @@ theorem isEmbedding_toWeakDual :
 /-- Evaluation of discrete means at any fixed `f : ℓ^∞(X, ℝ)` is weak-`*` continuous. -/
 instance instContinuousEvalConst : ContinuousEvalConst (DiscreteMean X) ℓ^∞(X, ℝ) ℝ where
   continuous_eval_const f := by
-    simpa only [Function.comp_def, toWeakDual_apply] using
-      (WeakDual.eval_continuous f).comp continuous_toWeakDual
+    simpa only [toWeakDual_apply] using WeakDual.continuous_eval continuous_toWeakDual f
 
 /-- The space of discrete means is Hausdorff. -/
 instance instT2Space : T2Space (DiscreteMean X) :=
@@ -791,7 +810,7 @@ theorem tendsto_iff_forall_apply_tendsto {α : Type*} {l : Filter α} {ms : α �
     {m : DiscreteMean X} :
     Tendsto ms l (𝓝 m) ↔ ∀ f : ℓ^∞(X, ℝ), Tendsto (fun a ↦ ms a f) l (𝓝 (m f)) := by
   rw [isEmbedding_toWeakDual.isInducing.tendsto_nhds_iff,
-    tendsto_iff_forall_eval_tendsto_topDualPairing]
+    WeakDual.tendsto_iff_forall_eval_tendsto]
   exact forall_congr' fun f ↦ by simp only [← toWeakDual_apply]; rfl
 
 /-- Pushforward `lp.DiscreteMean.map g` along any map `g : X → Y` is weak-`*` continuous. -/
@@ -894,6 +913,203 @@ theorem not_isDiffuse_eval (x : X) : ¬ (eval x).IsDiffuse := by
   simp at h0
 
 end Diffuse
+
+/-! ### 7. Canonical identification with `TauCeti.Mean` on discrete groups -/
+
+section DiscreteGroup
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [DiscreteTopology G]
+
+/-- Convert a topological mean `m : TauCeti.Mean G` on a discrete group `G` into the canonical
+discrete mean `lp.DiscreteMean G` on `ℓ^∞(G, ℝ)`. -/
+def ofTauCetiMean (m : TauCeti.Mean G) : DiscreteMean G :=
+  mk₀
+    ((TauCeti.Mean.boundedContinuousFunctionEquiv G m).val.toLinearMap.comp
+      (AlgEquiv.lpBCF G ℝ).toLinearMap)
+    (fun f hf ↦ map_nonneg (TauCeti.Mean.boundedContinuousFunctionEquiv G m).val
+      fun x ↦ by simpa [coe_algEquiv_lpBCF] using lp.nonneg_def.1 hf x)
+    (by
+      have h1 : (AlgEquiv.lpBCF G ℝ) (1 : ℓ^∞(G, ℝ)) = (1 : G →ᵇ ℝ) := by ext x; simp
+      change (TauCeti.Mean.boundedContinuousFunctionEquiv G m).val (AlgEquiv.lpBCF G ℝ 1) = 1
+      rw [h1]
+      exact (TauCeti.Mean.boundedContinuousFunctionEquiv G m).property)
+
+/-- Convert a discrete mean `μ : lp.DiscreteMean G` on a discrete group `G` into a topological
+mean `TauCeti.Mean G` on `TauCeti.UCB G`. -/
+def toTauCetiMean (μ : DiscreteMean G) : TauCeti.Mean G :=
+  (TauCeti.Mean.boundedContinuousFunctionEquiv G).symm
+    ⟨{ toLinearMap := μ.toPositiveLinearMap.toLinearMap.comp (AlgEquiv.lpBCF G ℝ).symm.toLinearMap
+       monotone' := fun _ _ hfg ↦ OrderHomClass.mono μ (lp.le_def.2 fun x ↦ by
+         simpa [coe_algEquiv_lpBCF_symm] using hfg x) },
+     by
+       have h1 : (AlgEquiv.lpBCF G ℝ).symm (1 : G →ᵇ ℝ) = (1 : ℓ^∞(G, ℝ)) := by ext x; simp
+       change μ ((AlgEquiv.lpBCF G ℝ).symm 1) = 1
+       rw [h1, μ.map_one]⟩
+
+/-- Evaluation formula for `lp.DiscreteMean.ofTauCetiMean`. -/
+@[simp, grind =]
+theorem ofTauCetiMean_apply (m : TauCeti.Mean G) (f : ℓ^∞(G, ℝ)) :
+    ofTauCetiMean m f =
+      m ((TauCeti.UCB.discreteAlgEquiv G).symm
+        (BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun x ↦ f x) ‖f‖
+          fun x ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero f x)) := by
+  change (TauCeti.Mean.boundedContinuousFunctionEquiv G m).val ((AlgEquiv.lpBCF G ℝ) f) = _
+  rw [TauCeti.Mean.boundedContinuousFunctionEquiv_apply]
+  congr 2
+
+/-- Evaluation formula for `lp.DiscreteMean.toTauCetiMean`. -/
+@[simp, grind =]
+theorem toTauCetiMean_apply (μ : DiscreteMean G) (f : TauCeti.UCB G) :
+    toTauCetiMean μ f =
+      μ (lp.ofForallNormLe (fun x ↦ (f : G →ᵇ ℝ) x) ‖(f : G →ᵇ ℝ)‖
+        (BoundedContinuousFunction.norm_coe_le_norm _)) := by
+  rw [toTauCetiMean, TauCeti.Mean.boundedContinuousFunctionEquiv_symm_apply]
+  change μ ((AlgEquiv.lpBCF G ℝ).symm (f : G →ᵇ ℝ)) = _
+  congr 1
+  ext x
+  simp [coe_algEquiv_lpBCF_symm]
+
+variable (G) in
+/-- Canonical equivalence between `TauCeti.Mean G` and `lp.DiscreteMean G` on any discrete group
+`G`. -/
+def tauCetiMeanEquiv : TauCeti.Mean G ≃ DiscreteMean G where
+  toFun := ofTauCetiMean
+  invFun := toTauCetiMean
+  left_inv m := by
+    ext f
+    rw [toTauCetiMean_apply, ofTauCetiMean_apply]
+    have hcoe : BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
+          (fun x ↦ (lp.ofForallNormLe (fun x ↦ (f : G →ᵇ ℝ) x) ‖(f : G →ᵇ ℝ)‖
+            (BoundedContinuousFunction.norm_coe_le_norm _)) x)
+          ‖lp.ofForallNormLe (fun x ↦ (f : G →ᵇ ℝ) x) ‖(f : G →ᵇ ℝ)‖
+            (BoundedContinuousFunction.norm_coe_le_norm _)‖
+          (fun x ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero _ x) =
+        TauCeti.UCB.discreteAlgEquiv G f := by
+      ext x
+      simp [TauCeti.UCB.discreteAlgEquiv_apply]
+    rw [hcoe, (TauCeti.UCB.discreteAlgEquiv G).symm_apply_apply]
+  right_inv μ := by
+    ext f
+    rw [ofTauCetiMean_apply, toTauCetiMean_apply]
+    congr 1
+    ext x
+    simp [TauCeti.UCB.coe_discreteAlgEquiv_symm]
+
+/-- Forward evaluation of `lp.DiscreteMean.tauCetiMeanEquiv`. -/
+@[simp]
+theorem tauCetiMeanEquiv_apply (m : TauCeti.Mean G) :
+    tauCetiMeanEquiv G m = ofTauCetiMean m := (rfl)
+
+/-- Backward evaluation of `lp.DiscreteMean.tauCetiMeanEquiv`. -/
+@[simp]
+theorem tauCetiMeanEquiv_symm_apply (μ : DiscreteMean G) :
+    (tauCetiMeanEquiv G).symm μ = toTauCetiMean μ := (rfl)
+
+variable (G) in
+/-- Canonical equivalence between `lp.DiscreteMean G` and finitely additive probability contents
+`{ν : MeasureTheory.AddContent ℝ≥0∞ Set.univ // ν Set.univ = 1}` via
+`TauCeti.Mean.contentEquiv`. -/
+def probContentEquiv :
+    DiscreteMean G ≃
+      {ν : MeasureTheory.AddContent ℝ≥0∞ (Set.univ : Set (Set G)) // ν Set.univ = 1} :=
+  (tauCetiMeanEquiv G).symm.trans (TauCeti.Mean.contentEquiv G)
+
+/-- Forward evaluation of `lp.DiscreteMean.probContentEquiv`. -/
+@[simp]
+theorem probContentEquiv_apply (μ : DiscreteMean G) :
+    (probContentEquiv G μ : MeasureTheory.AddContent ℝ≥0∞ (Set.univ : Set (Set G))) =
+      (toTauCetiMean μ).toContent :=
+  TauCeti.Mean.coe_contentEquiv_apply (toTauCetiMean μ)
+
+/-- Backward evaluation of `lp.DiscreteMean.probContentEquiv`. -/
+@[simp]
+theorem probContentEquiv_symm_apply
+    (ν : {ν : MeasureTheory.AddContent ℝ≥0∞ (Set.univ : Set (Set G)) // ν Set.univ = 1}) :
+    (probContentEquiv G).symm ν = ofTauCetiMean ((TauCeti.Mean.contentEquiv G).symm ν) := (rfl)
+
+/-- Converting a Dirac evaluation `TauCeti.Mean.eval G x` yields `lp.DiscreteMean.eval x`. -/
+@[simp, grind =]
+theorem ofTauCetiMean_eval (x : G) :
+    ofTauCetiMean (TauCeti.Mean.eval G x) = eval x := by
+  ext f
+  rw [ofTauCetiMean_apply, TauCeti.Mean.eval_apply, TauCeti.UCB.coe_discreteAlgEquiv_symm,
+    eval_apply]
+  rfl
+
+/-- Converting a Dirac evaluation `lp.DiscreteMean.eval x` yields `TauCeti.Mean.eval G x`. -/
+@[simp, grind =]
+theorem toTauCetiMean_eval (x : G) :
+    toTauCetiMean (eval x) = TauCeti.Mean.eval G x := by
+  ext f
+  rw [toTauCetiMean_apply, eval_apply, lp.ofForallNormLe_apply, TauCeti.Mean.eval_apply]
+
+/-- The finitely additive probability `setMeasure` of `ofTauCetiMean m` agrees with
+`(m.toContent A).toReal` on every subset `A ⊆ G`. -/
+theorem setMeasure_ofTauCetiMean_eq_toReal_toContent (m : TauCeti.Mean G) (A : Set G) :
+    (ofTauCetiMean m).setMeasure A = (m.toContent A).toReal := by
+  rw [setMeasure_def, ofTauCetiMean_apply, TauCeti.Mean.toReal_toContent]
+  congr 2
+  ext x
+  simp [indicatorInfty_apply, BoundedContinuousFunction.indicator_apply]
+
+/-- Evaluating the probability content associated to a discrete mean `μ` via `probContentEquiv`
+recovers `μ.setMeasure` on every subset `A ⊆ G`. -/
+theorem toReal_probContentEquiv_apply (μ : DiscreteMean G) (A : Set G) :
+    ((probContentEquiv G μ).val A).toReal = μ.setMeasure A := by
+  rw [probContentEquiv_apply, ← setMeasure_ofTauCetiMean_eq_toReal_toContent]
+  have h : ofTauCetiMean (toTauCetiMean μ) = μ := (tauCetiMeanEquiv G).apply_symm_apply μ
+  rw [h]
+
+/-- A `TauCeti.Mean G` on a discrete group `G` is left-invariant if and only if
+`ofTauCetiMean m` is invariant under pushforward along left multiplication `(g * ·)`. -/
+theorem isLeftInvariant_tauCetiMean_iff_forall_map_mul (m : TauCeti.Mean G) :
+    m.IsLeftInvariant ↔ ∀ g : G, (ofTauCetiMean m).map (g * ·) = ofTauCetiMean m := by
+  rw [TauCeti.Mean.isLeftInvariant_iff_boundedContinuousFunction]
+  constructor
+  · intro hm g
+    ext f
+    rw [map_apply, ofTauCetiMean_apply, ofTauCetiMean_apply]
+    have hcomp : BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
+          (fun x ↦ (lp.compRightInfty (g * ·) f) x) ‖lp.compRightInfty (g * ·) f‖
+          (fun x ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero _ x) =
+        (BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun x ↦ f x) ‖f‖
+          fun x ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero f x).compContinuous
+            (ContinuousMap.mulLeft g⁻¹⁻¹) := by
+      ext x
+      simp
+    have hmg := hm g⁻¹ (BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun x ↦ f x) ‖f‖
+      fun x ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero f x)
+    simpa only [TauCeti.Mean.boundedContinuousFunctionEquiv_apply, hcomp] using hmg
+  · intro hm g f
+    let F : ℓ^∞(G, ℝ) := lp.ofForallNormLe (fun x ↦ f x) ‖f‖ fun x ↦ f.norm_coe_le_norm x
+    have hmg := congrArg (fun μ : DiscreteMean G ↦ μ F) (hm g⁻¹)
+    rw [map_apply, ofTauCetiMean_apply, ofTauCetiMean_apply] at hmg
+    have h1 : BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
+          (fun x ↦ (lp.compRightInfty (g⁻¹ * ·) F) x) ‖lp.compRightInfty (g⁻¹ * ·) F‖
+          (fun x ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero _ x) =
+        f.compContinuous (ContinuousMap.mulLeft g⁻¹) := by
+      ext x
+      simp [F]
+    have h2 : BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun x ↦ F x) ‖F‖
+        (fun x ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero F x) = f := by
+      ext x
+      simp [F]
+    rw [h1, h2] at hmg
+    simpa only [TauCeti.Mean.boundedContinuousFunctionEquiv_apply] using hmg
+
+/-- A discrete group `G` is `TauCeti.Amenable G` if and only if it admits a discrete mean
+`μ : lp.DiscreteMean G` invariant under pushforward along left multiplication `(g * ·)`. -/
+theorem tauCetiAmenable_iff_exists_forall_map_mul :
+    TauCeti.Amenable G ↔ ∃ μ : DiscreteMean G, ∀ g : G, μ.map (g * ·) = μ := by
+  rw [TauCeti.amenable_iff]
+  refine ⟨fun ⟨m, hm⟩ ↦ ⟨ofTauCetiMean m,
+      (isLeftInvariant_tauCetiMean_iff_forall_map_mul m).mp hm⟩,
+    fun ⟨μ, hμ⟩ ↦ ⟨toTauCetiMean μ, ?_⟩⟩
+  rw [isLeftInvariant_tauCetiMean_iff_forall_map_mul]
+  have h : ofTauCetiMean (toTauCetiMean μ) = μ := (tauCetiMeanEquiv G).apply_symm_apply μ
+  rwa [h]
+
+end DiscreteGroup
 
 end DiscreteMean
 

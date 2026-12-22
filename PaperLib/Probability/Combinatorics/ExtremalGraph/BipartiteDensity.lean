@@ -10,7 +10,8 @@ import PaperLib.Probability.Combinatorics.ExtremalGraph.MaxCut
 import PaperLib.Probability.Combinatorics.SchwartzJanson
 import PaperLib.Probability.Concentration.MultiplicativeChernoff
 import TauCeti.Combinatorics.SimpleGraph.Counting
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Bipartite Density, Cut Concentration in `G(V, p)`, and Erdős's Triangle-Free Max-Cut Theorem
@@ -66,6 +67,12 @@ improved even for triangle-free graphs:
 ## Formalization notes
 
 None.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +92,7 @@ theorem measureReal_ge_one_add_mul_le_exp_of_hasLaw_binomial_of_le
     P.real {ω | (1 + η) * m₀ ≤ (X ω : ℝ)} ≤
       Real.exp (-m₀ * η ^ 2 / (2 + 2 * η / 3)) := by
   set m : ℝ := (p : ℝ) * n
-  have hm_nonneg : 0 ≤ m := mul_nonneg p.2.1 (Nat.cast_nonneg n)
+  have hm_nonneg : 0 ≤ m := mul_nonneg p.property.1 (Nat.cast_nonneg n)
   rcases eq_or_lt_of_le hm_nonneg with hm_zero | hm_pos
   · have hm0 : (p : ℝ) = 0 ∨ (n : ℝ) = 0 := mul_eq_zero.mp hm_zero.symm
     have hbin0 : Bin(n, p).real {0} = 1 := by
@@ -518,7 +525,7 @@ theorem binomialRandom_real_ncard_edgeSet_between_compl_ge {V : Type*} [Fintype 
       exact_mod_cast four_mul_ncard_mul_compl_le_sq S
     linarith
   have hm_le : (p : ℝ) * ((S.ncard * Sᶜ.ncard : ℕ) : ℝ) ≤ m₀ :=
-    (mul_le_mul_of_nonneg_left hle_prod p.2.1).trans hm₀
+    (mul_le_mul_of_nonneg_left hle_prod p.property.1).trans hm₀
   exact measureReal_ge_one_add_mul_le_exp_of_hasLaw_binomial_of_le
     (hasLaw_ncard_edgeSet_between_compl_binomialRandom p S) hm_le hm₀_pos hη
 
@@ -588,7 +595,7 @@ theorem binomialRandom_real_ncard_cliqueSet_three_ge_le {V : Type*} [Fintype V]
   have hmean_le : ∫ G : SimpleGraph V, ((G.cliqueSet 3).ncard : ℝ) ∂G(V, p) ≤
       ((Fintype.card V : ℝ) * (p : ℝ)) ^ 3 / 6 := by
     rw [hint_copy, mul_pow]
-    have hp3 : 0 ≤ (p : ℝ) ^ 3 := pow_nonneg p.2.1 3
+    have hp3 : 0 ≤ (p : ℝ) ^ 3 := pow_nonneg p.property.1 3
     have hmul : ((Fintype.card V).descFactorial 3 : ℝ) * (p : ℝ) ^ 3 ≤
         (Fintype.card V : ℝ) ^ 3 * (p : ℝ) ^ 3 :=
       mul_le_mul_of_nonneg_right hdesc hp3
@@ -617,7 +624,7 @@ private lemma exists_edge_in_isNClique_three {V : Type*} [Fintype V] [DecidableE
 private noncomputable def triangleDeletedEdges {V : Type*} [Fintype V] [DecidableEq V]
     (G₀ : SimpleGraph V) [DecidableRel G₀.Adj] : Finset (Sym2 V) :=
   (G₀.cliqueFinset 3).attach.image fun t ↦
-    (exists_edge_in_isNClique_three G₀ t.2).choose
+    (exists_edge_in_isNClique_three G₀ t.property).choose
 
 private lemma triangleDeletedEdges_spec {V : Type*} [Fintype V] [DecidableEq V]
     (G₀ : SimpleGraph V) [DecidableRel G₀.Adj] {t : Finset V} (ht : t ∈ G₀.cliqueFinset 3) :
@@ -633,7 +640,7 @@ private lemma card_triangleDeletedEdges_le {V : Type*} [Fintype V] [DecidableEq 
     #(triangleDeletedEdges G₀) ≤ #(G₀.cliqueFinset 3) := by
   simpa [triangleDeletedEdges] using
     (Finset.card_image_le (s := (G₀.cliqueFinset 3).attach)
-      (f := fun t ↦ (exists_edge_in_isNClique_three G₀ t.2).choose))
+      (f := fun t ↦ (exists_edge_in_isNClique_three G₀ t.property).choose))
 
 private lemma cliqueFree_three_deleteEdges_triangleDeletedEdges {V : Type*} [Fintype V]
     [DecidableEq V] (G₀ : SimpleGraph V) [DecidableRel G₀.Adj] :
@@ -842,7 +849,7 @@ theorem exists_cliqueFree_three_ncard_edgeSet_between_compl_le {ε : ℝ} (hε :
       have h2exp : (2 : ℝ) ^ (m ^ 3) = Real.exp ((m : ℝ) ^ 3 * Real.log 2) := by
         calc (2 : ℝ) ^ (m ^ 3) = (Real.exp (Real.log 2)) ^ (m ^ 3) := by
               rw [Real.exp_log (by norm_num)]
-          _ = Real.exp (((m ^ 3 : ℕ) : ℝ) * Real.log 2) := (Real.exp_nat_mul _ _).symm
+          _ = Real.exp (((m ^ 3 : ℕ) : ℝ) * Real.log 2) := (Real.exp_natCast_mul _ _).symm
           _ = Real.exp ((m : ℝ) ^ 3 * Real.log 2) := by push_cast; rfl
       rw [h2exp, ← Real.exp_add]
       refine Real.exp_le_exp.mpr ?_

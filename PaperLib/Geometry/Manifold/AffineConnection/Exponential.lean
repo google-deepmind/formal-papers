@@ -2,11 +2,13 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CurveInTotalSpace
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
+import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -37,6 +39,8 @@ without choosing any fibre norm).
 
 - S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, 1963, Ch. III, §§6–8.
 - J. M. Lee, *Introduction to Riemannian Manifolds*, GTM 176, Springer, 2018, Chapters 4–5.
+* Chengjie Yu, *Canonical connection and a geometric proof of the Frobenius theorem*,
+  arXiv:2504.19092 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,13 +285,13 @@ variable (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
 
 /-- **The affine geodesic spray** of `cov`: `(x, v) ↦ (v, -Γ_x(v, v))` on `TangentBundle I M`. -/
 def affineSpray (z : TangentBundle I M) : TangentSpace I.tangent z :=
-  (z.2, -christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn
-    (s := (trivializationAt E (TangentSpace I) z.proj).baseSet)) z.proj z.2 z.2)
+  (z.snd, -christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn
+    (s := (trivializationAt E (TangentSpace I) z.proj).baseSet)) z.proj z.snd z.snd)
 
 /-- Preferred-chart formula for `affineSpray`. -/
 theorem affineSpray_apply (z : TangentBundle I M) :
-    affineSpray cov z = (z.2, -christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn
-      (s := (trivializationAt E (TangentSpace I) z.proj).baseSet)) z.proj z.2 z.2) := by rfl
+    affineSpray cov z = (z.snd, -christoffelMap (finBasis ℝ E) (cov.isCovariantDerivativeOn
+      (s := (trivializationAt E (TangentSpace I) z.proj).baseSet)) z.proj z.snd z.snd) := by rfl
 
 /-- The affine geodesic spray vanishes along the zero section of `TangentBundle I M`. -/
 @[simp] theorem affineSpray_zero (x : M) : affineSpray cov (TotalSpace.mk' E x 0) = 0 := by
@@ -346,7 +350,7 @@ private theorem trivializationAt_affineSpray_coord (z₀ z : TangentBundle I M)
     ← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hze,
     TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hz,
     TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hzT]
-  exact tangentCoordChange_affineSpray cov hbase z.2
+  exact tangentCoordChange_affineSpray cov hbase z.snd
 
 /-- **The affine geodesic spray of a smooth affine connection is smooth.** -/
 theorem contMDiff_infty_affineSpray [T2Space M] [ContMDiffCovariantDerivative cov ∞] :
@@ -407,7 +411,7 @@ theorem hasMFDerivWithinAt_curveVelocityLiftWithin_iff_affine {γ : ℝ → M} {
   have hγd : MDifferentiableOn 𝓘(ℝ, ℝ) I γ s := hγ.mdifferentiableOn (by norm_num)
   rw [affineSpray_apply, curveVelocityLiftWithin_snd, curveVelocityLiftWithin_proj,
     accelerationWithin_eq_zero_iff cov γ hγd ht,
-    derivWithin_extChartAt_comp_curve (hγd t ht) (hs t ht)]
+    derivWithin_extChartAt_comp_curve (hγd t ht).continuousWithinAt]
   have hsec : (fun r ↦ (trivializationAt E (TangentSpace I) (γ t)
       (curveVelocityLiftWithin I γ s r)).2) =ᶠ[𝓝[s] t]
       derivWithin (extChartAt I (γ t) ∘ γ) s := by
@@ -418,8 +422,8 @@ theorem hasMFDerivWithinAt_curveVelocityLiftWithin_iff_affine {γ : ℝ → M} {
     exact (Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hr _).symm
   have hcont := ContMDiffOn.continuousOn_curveVelocityLiftWithin (hγ.of_le one_le_two)
     hs.uniqueMDiffOn t ht
-  refine (hasMFDerivWithinAt_totalSpace_curve_iff_of_continuousWithinAt
-    (F := E) (V := fun x : M ↦ TangentSpace I x) hcont).trans ?_
+  refine (hasMFDerivWithinAt_totalSpace_curve_iff
+    (F := E) (V := fun x : M ↦ TangentSpace I x)).trans ((and_iff_right hcont).trans ?_)
   simp only [curveVelocityLiftWithin_proj]
   refine (and_iff_right (hasDerivWithinAt_extChartAt_comp_curve
     (hasMFDerivWithinAt_curveVelocityWithin (hγd t ht)))).trans <|
@@ -448,21 +452,21 @@ theorem eq_curveVelocityLiftWithin_of_isMIntegralCurveOn_affine
   have hproj : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I (fun r ↦ (z r).proj) s t :=
     (Bundle.mdifferentiableAt_proj (fun x : M ↦ TangentSpace I x)).comp_mdifferentiableWithinAt t
       (h t ht).mdifferentiableWithinAt
-  have hd := (hasMFDerivWithinAt_totalSpace_curve_iff_of_continuousWithinAt
-    (F := E) (V := fun x : M ↦ TangentSpace I x) (IB := I) (z := z) (a := (z t).2)
+  have hd := (hasMFDerivWithinAt_totalSpace_curve_iff
+    (F := E) (V := fun x : M ↦ TangentSpace I x) (IB := I) (z := z) (a := (z t).snd)
     (b := -christoffelMap (finBasis ℝ E)
       (cov.isCovariantDerivativeOn
         (s := (trivializationAt E (TangentSpace I) (z t).proj).baseSet)) (z t).proj
-      (z t).2 (z t).2) (h t ht).continuousWithinAt).1 (h t ht)
+      (z t).snd (z t).snd)).1 (h t ht)
   rw [curveVelocityLiftWithin_apply,
-    (derivWithin_extChartAt_comp_curve hproj hs).symm.trans (hd.1.derivWithin hs)]
+    (derivWithin_extChartAt_comp_curve hproj.continuousWithinAt).symm.trans (hd.2.1.derivWithin hs)]
 
 /-- **Every integral curve of `affineSpray cov` projects to an affine geodesic.** -/
 theorem isAffineGeodesicOn_proj_of_isMIntegralCurveOn [I.Boundaryless] [T2Space M]
     [ContMDiffCovariantDerivative cov ∞] {z : ℝ → TangentBundle I M} {s : Set ℝ}
     (hs : UniqueDiffOn ℝ s) (hz : IsMIntegralCurveOn z (affineSpray cov) s) :
     IsAffineGeodesicOn cov (fun t ↦ (z t).proj) s := by
-  have hz2 := contMDiffOn_two_of_isMIntegralCurveOn hs hz
+  have hz2 := contMDiffOn_two_of_isMIntegralCurveOn hz
     (fun _ _ ↦ (contMDiff_one_affineSpray cov).contMDiffAt)
   have hbase : ContMDiffOn 𝓘(ℝ, ℝ) I 2 (fun t ↦ (z t).proj) s :=
     (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x)
@@ -486,7 +490,7 @@ theorem IsAffineGeodesicOn.contMDiffOn_infty [I.Boundaryless] [T2Space M]
   have hspray : CMDiff n (fun z : TangentBundle I M ↦
       (⟨z, affineSpray cov z⟩ : TangentBundle I.tangent (TangentBundle I M))) :=
     (contMDiff_infty_affineSpray cov).of_le (by exact_mod_cast le_top)
-  have hreg := contMDiffOn_succ_of_isMIntegralCurveOn n h.uniqueDiffOn hlift
+  have hreg := contMDiffOn_succ_of_isMIntegralCurveOn n hlift
     (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) (fun _ _ ↦ hspray.contMDiffAt)
   exact (contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin h.uniqueDiffOn
     h.mdifferentiableOn hreg).of_le (by exact_mod_cast Nat.le_add_right n 2)
@@ -651,20 +655,20 @@ theorem isAffineGeodesicOnFrom_maximalAffineGeodesic (p : M) (v : TangentSpace I
 /-- Flow domain of `affineSpray cov` as `{q | q.2 ∈ affineGeodesicInterval cov q.1.proj q.1.2}`. -/
 theorem maximalIntegralCurveFlowDomain_affineSpray :
     maximalIntegralCurveFlowDomain (affineSpray cov) =
-      {q : TangentBundle I M × ℝ | q.2 ∈ affineGeodesicInterval cov q.1.proj q.1.2} := by
+      {q : TangentBundle I M × ℝ | q.2 ∈ affineGeodesicInterval cov q.1.proj q.1.snd} := by
   ext ⟨z, t⟩; simp [mem_maximalIntegralCurveFlowDomain, ← maximalIntegralCurveInterval_affineSpray]
 
 /-- **Openness of the affine geodesic flow domain** in `TangentBundle I M × ℝ`. -/
 theorem isOpen_setOfPred_mem_affineGeodesicInterval :
-    IsOpen {q : TangentBundle I M × ℝ | q.2 ∈ affineGeodesicInterval cov q.1.proj q.1.2} :=
+    IsOpen {q : TangentBundle I M × ℝ | q.2 ∈ affineGeodesicInterval cov q.1.proj q.1.snd} :=
   maximalIntegralCurveFlowDomain_affineSpray cov ▸
     isOpen_maximalIntegralCurveFlowDomain (contMDiff_one_affineSpray cov)
 
 /-- **Joint smoothness of maximal affine geodesics** in initial tangent data and time. -/
 theorem contMDiffOn_maximalAffineGeodesic :
     ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I ∞
-      (fun q : TangentBundle I M × ℝ ↦ maximalAffineGeodesic cov q.1.proj q.1.2 q.2)
-      {q | q.2 ∈ affineGeodesicInterval cov q.1.proj q.1.2} :=
+      (fun q : TangentBundle I M × ℝ ↦ maximalAffineGeodesic cov q.1.proj q.1.snd q.2)
+      {q | q.2 ∈ affineGeodesicInterval cov q.1.proj q.1.snd} :=
   ((Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x) (n := ∞)).comp_contMDiffOn
     (maximalIntegralCurveFlowDomain_affineSpray cov ▸ contMDiffOn_maximalIntegralCurve
       (I := I.tangent) (n := (⊤ : ℕ∞)) (by simp) (contMDiff_infty_affineSpray cov))).congr
@@ -720,9 +724,9 @@ theorem acceleration_maximalAffineGeodesic_eq_zero {t : ℝ}
 /-- Composing `maximalAffineGeodesic cov` with a `C^n` curve `σ` is jointly `C^n` at `(0, t)`. -/
 theorem contMDiffAt_maximalAffineGeodesic_comp {σ : ℝ → TangentBundle I M} {n : ℕ∞}
     (hσ : ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n σ 0)
-    {t : ℝ} (ht : t ∈ affineGeodesicInterval cov (σ 0).proj (σ 0).2) :
+    {t : ℝ} (ht : t ∈ affineGeodesicInterval cov (σ 0).proj (σ 0).snd) :
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
-      (fun z : ℝ × ℝ ↦ maximalAffineGeodesic cov (σ z.1).proj (σ z.1).2 z.2) (0, t) :=
+      (fun z : ℝ × ℝ ↦ maximalAffineGeodesic cov (σ z.1).proj (σ z.1).snd z.2) (0, t) :=
   (((contMDiffOn_maximalAffineGeodesic cov).contMDiffAt
     ((isOpen_setOfPred_mem_affineGeodesicInterval cov).mem_nhds ht)).of_le (by simp)).comp (0, t)
     ((hσ.comp (0, t) (contMDiff_iff_contDiff.mpr contDiff_fst).contMDiffAt).prodMk
@@ -798,17 +802,17 @@ theorem affineExp_smul (p : M) (v : TangentSpace I p) (t : ℝ) :
 
 /-- The subset `{z : TangentBundle I M | z.2 ∈ affineExpDomain cov z.proj}` is open in `TM`. -/
 theorem isOpen_setOfPred_mem_affineExpDomain :
-    IsOpen {z : TangentBundle I M | z.2 ∈ affineExpDomain cov z.proj} := by
+    IsOpen {z : TangentBundle I M | z.snd ∈ affineExpDomain cov z.proj} := by
   simp only [mem_affineExpDomain_iff]
   exact (isOpen_setOfPred_mem_affineGeodesicInterval cov).preimage
     (continuous_id.prodMk continuous_const)
 
 /-- **Smoothness of the bundled affine exponential map** on its open domain in `TM`. -/
 theorem contMDiffOn_affineExp_tangentBundle :
-    ContMDiffOn I.tangent I ∞ (fun z : TangentBundle I M ↦ affineExp cov z.proj z.2)
-      {z | z.2 ∈ affineExpDomain cov z.proj} :=
+    ContMDiffOn I.tangent I ∞ (fun z : TangentBundle I M ↦ affineExp cov z.proj z.snd)
+      {z | z.snd ∈ affineExpDomain cov z.proj} :=
   ((contMDiffOn_maximalAffineGeodesic cov).comp (contMDiff_id.prodMk contMDiff_const).contMDiffOn
-    fun _ hz ↦ mem_affineExpDomain_iff.1 hz).congr fun z _ ↦ affineExp_def cov z.proj z.2
+    fun _ hz ↦ mem_affineExpDomain_iff.1 hz).congr fun z _ ↦ affineExp_def cov z.proj z.snd
 
 /-- The natural domain `affineExpDomain cov p` is open in `TangentSpace I p`. -/
 theorem isOpen_affineExpDomain (p : M) : IsOpen (affineExpDomain cov p) :=

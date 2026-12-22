@@ -54,6 +54,12 @@ Reusable optimization infrastructure over `ℝ` for hierarchical product-grid pa
   `fullTree`, `fullTree_def`, `isPathDistinct_fullTree`, `castLeaf`, `castLeaf_def`,
   `castLeaf_apply`, `castLeaf_symm_apply`, `fullTreeSuffixEquiv`, `fullTreeLeafEquiv`,
   `leafCell_fullTreeLeafEquiv`, `exists_pathDistinct_and_repeated_supportPartitionTree`.
+
+## References
+
+* Hugh Medal, Samuel Affar, *A Successive Refinement for Solving Stochastic Programs with
+  Decision-Dependent Random Capacities*, arXiv:2409.08403 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

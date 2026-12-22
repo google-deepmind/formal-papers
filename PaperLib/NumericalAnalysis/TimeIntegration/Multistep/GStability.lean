@@ -28,6 +28,11 @@ sharpness witnesses on $\mathbb{R}$.
   `LinearMultistep.discrete_gronwall_cumulative_implicit`: implicit discrete Grönwall bounds.
 - `LinearMultistep.exists_gStability_witness_bdf1`,
   `LinearMultistep.not_exists_posDef_gStability_of_neg_bdf1`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Fukeng Huang, Jie Shen, *On a new class of BDF and IMEX schemes for parabolic type equations*,
+  arXiv:2405.00300 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

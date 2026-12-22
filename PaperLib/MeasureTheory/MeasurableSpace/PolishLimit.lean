@@ -64,6 +64,8 @@ All results are proved under standard Lean axioms.
   `doi:10.1007/978-3-540-34514-5`, `ISBN 978-3-540-34513-8`.
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer Nature Switzerland, 2021.
   `doi:10.1007/978-3-030-61871-1`, `ISBN 978-3-030-61871-1`.
+* Torey Hilbert, *Predictive Inference via Kernel Density Estimates*, arXiv:2605.14008 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

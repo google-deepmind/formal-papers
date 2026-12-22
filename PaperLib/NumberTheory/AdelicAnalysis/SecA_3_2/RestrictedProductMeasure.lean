@@ -106,7 +106,7 @@ theorem secondCountableTopology_of_countable {ι : Type*} [Countable ι]
     fun S ↦ isOpen_forall_imp_mem hAopen
   have hUcov : ⋃ S : Finset ι, U S = Set.univ := by
     refine Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ?_
-    have hfin : ({i : ι | x i ∉ A i}).Finite := Filter.eventually_cofinite.mp x.2
+    have hfin : ({i : ι | x i ∉ A i}).Finite := Filter.eventually_cofinite.mp x.property
     refine ⟨hfin.toFinset, fun i hi ↦ ?_⟩
     by_contra hx
     exact hi (hfin.mem_toFinset.mpr hx)
@@ -115,7 +115,7 @@ theorem secondCountableTopology_of_countable {ι : Type*} [Countable ι]
     have hS : (cofinite : Filter ι) ≤ 𝓟 ((S : Set ι)ᶜ) :=
       le_principal_iff.mpr S.finite_toSet.compl_mem_cofinite
     let e : U S → Πʳ i, [G i, A i]_[𝓟 ((S : Set ι)ᶜ)] :=
-      fun x ↦ ⟨x.1.1, eventually_principal.mpr fun i hi ↦ x.2 i hi⟩
+      fun x ↦ ⟨x.val.val, eventually_principal.mpr fun i hi ↦ x.property i hi⟩
     have he_emb : IsEmbedding e := by
       have hincl : IsEmbedding (inclusion G A hS) := isEmbedding_inclusion_principal hS
       have hcomp : inclusion G A hS ∘ e = Subtype.val := rfl
@@ -219,10 +219,10 @@ topology. -/
 instance IdeleGroup.instDiscreteTopologyPrincipalSubgroup :
     DiscreteTopology (IdeleGroup.principalSubgroup (𝓞 K) K) := by
   let f : IdeleGroup.principalSubgroup (𝓞 K) K → AdeleRing.principalSubgroup (𝓞 K) K :=
-    fun x ↦ ⟨(x.1 : AdeleRing (𝓞 K) K),
-      (IdeleGroup.mem_principalSubgroup_iff (𝓞 K) K x.1).mp x.2⟩
+    fun x ↦ ⟨(x.val : AdeleRing (𝓞 K) K),
+      (IdeleGroup.mem_principalSubgroup_iff (𝓞 K) K x.val).mp x.property⟩
   have hf_cont : Continuous f :=
-    (Units.continuous_val.comp continuous_subtype_val).subtype_mk _
+    (Units.continuous_val.comp continuous_subtypeVal).subtype_mk _
   have hf_inj : Function.Injective f := fun x y hxy ↦
     Subtype.ext (Units.ext (congrArg Subtype.val hxy))
   exact DiscreteTopology.of_continuous_injective hf_cont hf_inj
@@ -302,13 +302,13 @@ private lemma finprod_measure_compl_ne_top {ι : Type*} {G : ι → Type*}
     (K : ∀ i, Subgroup (G i)) (hKcompact : ∀ i, IsCompact (K i : Set (G i)))
     (μ : ∀ i, Measure (G i)) [∀ i, (μ i).IsHaarMeasure]
     (hμ_ev : ∀ᶠ i in cofinite, μ i (K i : Set (G i)) = 1) (S : Finset ι) :
-    ∏ᶠ i : {i // i ∉ S}, μ i.1 (K i.1 : Set (G i.1)) ≠ ∞ := by
+    ∏ᶠ i : {i // i ∉ S}, μ i.val (K i.val : Set (G i.val)) ≠ ∞ := by
   classical
   have hfin : Function.HasFiniteMulSupport
-      (fun i : {i // i ∉ S} ↦ μ i.1 (K i.1 : Set (G i.1))) :=
+      (fun i : {i // i ∉ S} ↦ μ i.val (K i.val : Set (G i.val))) :=
     (hasFiniteMulSupport_measure K μ hμ_ev).preimage Subtype.val_injective.injOn
   rw [finprod_eq_prod _ hfin]
-  exact (ENNReal.prod_lt_top fun i _ ↦ (hKcompact i.1).measure_lt_top).ne
+  exact (ENNReal.prod_lt_top fun i _ ↦ (hKcompact i.val).measure_lt_top).ne
 
 private lemma finprod_measure_eq_prod_mul_compl {ι : Type*} {G : ι → Type*}
     [∀ i, Group (G i)] [∀ i, MeasurableSpace (G i)]
@@ -316,7 +316,7 @@ private lemma finprod_measure_eq_prod_mul_compl {ι : Type*} {G : ι → Type*}
     (hμ_ev : ∀ᶠ i in cofinite, μ i (K i : Set (G i)) = 1) (S : Finset ι) :
     ∏ᶠ i, μ i (K i : Set (G i)) =
       (∏ i ∈ S, μ i (K i : Set (G i))) *
-        ∏ᶠ i : {i // i ∉ S}, μ i.1 (K i.1 : Set (G i.1)) := by
+        ∏ᶠ i : {i // i ∉ S}, μ i.val (K i.val : Set (G i.val)) := by
   classical
   let f : ι → ℝ≥0∞ := fun i ↦ μ i (K i : Set (G i))
   have hfin : Function.HasFiniteMulSupport f := hasFiniteMulSupport_measure K μ hμ_ev
@@ -326,7 +326,7 @@ private lemma finprod_measure_eq_prod_mul_compl {ι : Type*} {G : ι → Type*}
     rw [← finprod_mem_union' hdisj (S.finite_toSet.inter_of_left _) (hfin.inter_of_right _),
       hunion, finprod_mem_univ]
   have h2 : ∏ᶠ i ∈ (S : Set ι), f i = ∏ i ∈ S, f i := finprod_mem_coe_finset f S
-  have h3 : ∏ᶠ i ∈ (S : Set ι)ᶜ, f i = ∏ᶠ i : {i // i ∉ S}, f i.1 := by
+  have h3 : ∏ᶠ i ∈ (S : Set ι)ᶜ, f i = ∏ᶠ i : {i // i ∉ S}, f i.val := by
     simpa [Set.mem_compl_iff, Finset.mem_coe] using
       (finprod_subtype_eq_finprod_cond (f := f) (fun i ↦ i ∉ S)).symm
   rw [h1, h2, h3]
@@ -499,10 +499,10 @@ private def stageOpenSubgroup {ι : Type*} {G : ι → Type*}
 private noncomputable def stageEquiv {ι : Type*} {G : ι → Type*}
     [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)]
     (K : ∀ i, Subgroup (G i)) (hKopen : ∀ i, IsOpen (K i : Set (G i))) (S : Finset ι) :
-    ((∀ i : S, G i.1) × (∀ i : {i // i ∉ S}, K i.1)) ≃ₜ* stageOpenSubgroup K hKopen S := by
+    ((∀ i : S, G i.val) × (∀ i : {i // i ∉ S}, K i.val)) ≃ₜ* stageOpenSubgroup K hKopen S := by
   classical
   let H := stageOpenSubgroup K hKopen S
-  let P := (∀ i : S, G i.1) × (∀ i : {i // i ∉ S}, K i.1)
+  let P := (∀ i : S, G i.val) × (∀ i : {i // i ∉ S}, K i.val)
   let φ_toFun : P → H := fun p ↦
     ⟨⟨fun i ↦ if hi : i ∈ S then p.1 ⟨i, hi⟩ else (p.2 ⟨i, hi⟩ : G i),
       Filter.eventually_cofinite.mpr <| S.finite_toSet.subset fun i hi ↦ by
@@ -510,19 +510,19 @@ private noncomputable def stageEquiv {ι : Type*} {G : ι → Type*}
         have hnot' : i ∉ S := hnot
         have hmem : (if h : i ∈ S then p.1 ⟨i, h⟩ else (p.2 ⟨i, h⟩ : G i)) ∈ K i := by
           rw [dite_eq_right hnot']
-          exact (p.2 ⟨i, hnot'⟩).2
+          exact (p.2 ⟨i, hnot'⟩).property
         exact hi hmem⟩,
       fun i hi ↦ by
         change (if h : i ∈ S then p.1 ⟨i, h⟩ else (p.2 ⟨i, h⟩ : G i)) ∈ K i
         rw [dite_eq_right hi]
-        exact (p.2 ⟨i, hi⟩).2⟩
+        exact (p.2 ⟨i, hi⟩).property⟩
   let φ_invFun : H → P := fun x ↦
-    (fun i : S ↦ x.1 i.1, fun i : {i // i ∉ S} ↦ ⟨x.1 i.1, x.2 i.1 i.2⟩)
+    (fun i : S ↦ x.val i.val, fun i : {i // i ∉ S} ↦ ⟨x.val i.val, x.property i.val i.property⟩)
   have hS_le : (cofinite : Filter ι) ≤ 𝓟 ((S : Set ι)ᶜ) :=
     le_principal_iff.mpr S.finite_toSet.compl_mem_cofinite
-  have h_emb_H : IsEmbedding (fun x : H ↦ (x.1 : ∀ i, G i)) := by
+  have h_emb_H : IsEmbedding (fun x : H ↦ (x.val : ∀ i, G i)) := by
     let g : H → Πʳ i, [G i, (K i : Set (G i))]_[𝓟 ((S : Set ι)ᶜ)] :=
-      fun x ↦ ⟨x.1.1, eventually_principal.mpr fun i hi ↦ x.2 i hi⟩
+      fun x ↦ ⟨x.val.val, eventually_principal.mpr fun i hi ↦ x.property i hi⟩
     have hg : IsEmbedding g := by
       have hincl := RestrictedProduct.isEmbedding_inclusion_principal (R := G)
         (A := fun i ↦ (K i : Set (G i))) hS_le
@@ -538,19 +538,20 @@ private noncomputable def stageEquiv {ι : Type*} {G : ι → Type*}
       invFun := φ_invFun
       left_inv := fun ⟨a, b⟩ ↦ by
         refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ Subtype.ext ?_)
-        · change (if h : i.1 ∈ S then a ⟨i.1, h⟩ else (b ⟨i.1, h⟩ : G i.1)) = a i
-          rw [dite_eq_left i.2]
-        · change (if h : i.1 ∈ S then a ⟨i.1, h⟩ else (b ⟨i.1, h⟩ : G i.1)) = (b i : G i.1)
-          rw [dite_eq_right i.2]
+        · change (if h : i.val ∈ S then a ⟨i.val, h⟩ else (b ⟨i.val, h⟩ : G i.val)) = a i
+          rw [dite_eq_left i.property]
+        · change (if h : i.val ∈ S then a ⟨i.val, h⟩ else (b ⟨i.val, h⟩ : G i.val)) =
+          (b i : G i.val)
+          rw [dite_eq_right i.property]
       right_inv := fun x ↦ by
         refine Subtype.ext (DFunLike.ext _ _ fun i ↦ ?_)
-        change (if h : i ∈ S then x.1 i else x.1 i) = x.1 i
+        change (if h : i ∈ S then x.val i else x.val i) = x.val i
         split_ifs <;> rfl
       map_mul' := fun p q ↦ by
         refine Subtype.ext (DFunLike.ext _ _ fun i ↦ ?_)
-        have hval (r : P) : (φ_toFun r).1 i =
+        have hval (r : P) : (φ_toFun r).val i =
             if h : i ∈ S then r.1 ⟨i, h⟩ else (r.2 ⟨i, h⟩ : G i) := rfl
-        change (φ_toFun (p * q)).1 i = (φ_toFun p).1 i * (φ_toFun q).1 i
+        change (φ_toFun (p * q)).val i = (φ_toFun p).val i * (φ_toFun q).val i
         rw [hval (p * q), hval p, hval q]
         by_cases hi : i ∈ S
         · rw [dite_eq_left hi, dite_eq_left hi, dite_eq_left hi]
@@ -561,27 +562,27 @@ private noncomputable def stageEquiv {ι : Type*} {G : ι → Type*}
         rw [h_emb_H.continuous_iff]
         refine continuous_pi fun i ↦ ?_
         by_cases hi : i ∈ S
-        · have heq : (fun p : P ↦ ((fun x : H ↦ (x.1 : ∀ j, G j)) ∘ φ_toFun) p i) =
+        · have heq : (fun p : P ↦ ((fun x : H ↦ (x.val : ∀ j, G j)) ∘ φ_toFun) p i) =
               fun p : P ↦ p.1 ⟨i, hi⟩ := by
             funext p
             change (if h : i ∈ S then p.1 ⟨i, h⟩ else (p.2 ⟨i, h⟩ : G i)) = p.1 ⟨i, hi⟩
             rw [dite_eq_left hi]
           rw [heq]
           exact (continuous_apply (⟨i, hi⟩ : S)).comp continuous_fst
-        · have heq : (fun p : P ↦ ((fun x : H ↦ (x.1 : ∀ j, G j)) ∘ φ_toFun) p i) =
+        · have heq : (fun p : P ↦ ((fun x : H ↦ (x.val : ∀ j, G j)) ∘ φ_toFun) p i) =
               fun p : P ↦ (p.2 ⟨i, hi⟩ : G i) := by
             funext p
             change (if h : i ∈ S then p.1 ⟨i, h⟩ else (p.2 ⟨i, h⟩ : G i)) = (p.2 ⟨i, hi⟩ : G i)
             rw [dite_eq_right hi]
           rw [heq]
-          exact continuous_subtype_val.comp
+          exact continuous_subtypeVal.comp
             ((continuous_apply (⟨i, hi⟩ : {j // j ∉ S})).comp continuous_snd)
       continuous_invFun := by
         refine Continuous.prodMk ?_ ?_
         · exact continuous_pi fun i ↦
-            (RestrictedProduct.continuous_eval i.1).comp continuous_subtype_val
+            (RestrictedProduct.continuous_eval i.val).comp continuous_subtypeVal
         · exact continuous_pi fun i ↦
-            ((RestrictedProduct.continuous_eval i.1).comp continuous_subtype_val).subtype_mk _ }
+            ((RestrictedProduct.continuous_eval i.val).comp continuous_subtypeVal).subtype_mk _ }
 
 /-- **Finite-box factorization of restricted product Haar measure**: for any finite set `S` and
 sets `E i` agreeing with `K i` outside `S`, the restricted product Haar measure of the box
@@ -597,52 +598,52 @@ theorem restrictedProductHaar_box [∀ i, BorelSpace (G i)]
     (S : Finset ι) (E : ∀ i, Set (G i))
     (hEout : ∀ i ∉ S, E i = (K i : Set (G i))) :
     restrictedProductHaar K hKopen hKcompact μ {x | ∀ i, x i ∈ E i} =
-      (∏ i ∈ S, μ i (E i)) * ∏ᶠ i : {i // i ∉ S}, μ i.1 (K i.1 : Set (G i.1)) := by
+      (∏ i ∈ S, μ i (E i)) * ∏ᶠ i : {i // i ∉ S}, μ i.val (K i.val : Set (G i.val)) := by
   classical
   let _ := isTopologicalGroupRG K hKopen
   let _ := locallyCompactSpaceRG K hKopen hKcompact
   let _ := secondCountableTopologyRG K hKopen
   let H := stageOpenSubgroup K hKopen S
-  let P := (∀ i : S, G i.1) × (∀ i : {i // i ∉ S}, K i.1)
+  let P := (∀ i : S, G i.val) × (∀ i : {i // i ∉ S}, K i.val)
   let φ : P ≃ₜ* H := stageEquiv K hKopen S
   -- Measurability / Borel structure on `P`.
-  have _ : ∀ i : {i // i ∉ S}, SecondCountableTopology (K i.1) := fun _ ↦
+  have _ : ∀ i : {i // i ∉ S}, SecondCountableTopology (K i.val) := fun _ ↦
     IsEmbedding.subtypeVal.secondCountableTopology
-  have _ : SecondCountableTopology (∀ i : S, G i.1) := inferInstance
-  have _ : SecondCountableTopology (∀ i : {i // i ∉ S}, K i.1) := inferInstance
-  have _ : BorelSpace (∀ i : S, G i.1) := inferInstance
-  have _ : BorelSpace (∀ i : {i // i ∉ S}, K i.1) := inferInstance
+  have _ : SecondCountableTopology (∀ i : S, G i.val) := inferInstance
+  have _ : SecondCountableTopology (∀ i : {i // i ∉ S}, K i.val) := inferInstance
+  have _ : BorelSpace (∀ i : S, G i.val) := inferInstance
+  have _ : BorelSpace (∀ i : {i // i ∉ S}, K i.val) := inferInstance
   have _ : BorelSpace P := Prod.borelSpace
   -- Normalized probability Haar measures on each `K i` (`i ∉ S`).
-  let νK : ∀ i : {i // i ∉ S}, Measure (K i.1) := fun i ↦
-    (μ i.1 (K i.1 : Set (G i.1)))⁻¹ • (μ i.1).comap ((↑) : K i.1 → G i.1)
+  let νK : ∀ i : {i // i ∉ S}, Measure (K i.val) := fun i ↦
+    (μ i.val (K i.val : Set (G i.val)))⁻¹ • (μ i.val).comap ((↑) : K i.val → G i.val)
   have _ : ∀ i : {i // i ∉ S}, IsProbabilityMeasure (νK i) := fun i ↦ by
     refine ⟨?_⟩
-    have hKemb : MeasurableEmbedding ((↑) : K i.1 → G i.1) :=
-      MeasurableEmbedding.subtype_coe (hKopen i.1).measurableSet
+    have hKemb : MeasurableEmbedding ((↑) : K i.val → G i.val) :=
+      MeasurableEmbedding.subtypeVal (hKopen i.val).measurableSet
     simp only [νK, smul_apply, smul_eq_mul, hKemb.comap_apply, Set.image_univ,
       Subtype.range_coe_subtype]
-    exact ENNReal.inv_mul_cancel (measure_K_ne_zero K hKopen μ i.1)
-      (measure_K_ne_top K hKcompact μ i.1)
+    exact ENNReal.inv_mul_cancel (measure_K_ne_zero K hKopen μ i.val)
+      (measure_K_ne_top K hKcompact μ i.val)
   have _ : ∀ i : {i // i ∉ S}, (νK i).IsMulLeftInvariant := fun _ ↦
     isMulLeftInvariant_smul _
   -- Infinite product probability measure on `∀ i : {i // i ∉ S}, K i`.
-  let μ_out : Measure (∀ i : {i // i ∉ S}, K i.1) := Measure.infinitePi νK
+  let μ_out : Measure (∀ i : {i // i ∉ S}, K i.val) := Measure.infinitePi νK
   have _ : μ_out.IsMulLeftInvariant := by
     refine ⟨fun g ↦ ?_⟩
     refine Measure.eq_infinitePi νK fun t s hs ↦ ?_
     rw [Measure.map_apply (measurable_const_mul g)
-      (MeasurableSet.pi t.countable_toSet fun i _ ↦ hs i)]
-    have hpre : (fun x : ∀ i : {i // i ∉ S}, K i.1 ↦ g * x) ⁻¹' Set.pi (t : Set _) s =
+      (MeasurableSet.pi t.countable_toSet fun i hi ↦ hs i hi)]
+    have hpre : (fun x : ∀ i : {i // i ∉ S}, K i.val ↦ g * x) ⁻¹' Set.pi (t : Set _) s =
         Set.pi (t : Set _) (fun i ↦ (g i * ·) ⁻¹' s i) := by
       ext x
       simp [Set.mem_pi]
-    rw [hpre, Measure.infinitePi_pi νK fun i _ ↦ (measurable_const_mul (g i)) (hs i)]
+    rw [hpre, Measure.infinitePi_pi νK fun i hi ↦ (measurable_const_mul (g i)) (hs i hi)]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     exact measure_preimage_mul (νK i) (g i) (s i)
   -- Product measure on `P = (∀ i : S, G i) × (∀ i : {i // i ∉ S}, K i)`.
-  let c_out : ℝ≥0∞ := ∏ᶠ i : {i // i ∉ S}, μ i.1 (K i.1 : Set (G i.1))
-  let μ_S : Measure (∀ i : S, G i) := Measure.pi fun i : S ↦ μ i.1
+  let c_out : ℝ≥0∞ := ∏ᶠ i : {i // i ∉ S}, μ i.val (K i.val : Set (G i.val))
+  let μ_S : Measure (∀ i : S, G i) := Measure.pi fun i : S ↦ μ i.val
   let μ_P : Measure P := μ_S.prod (c_out • μ_out)
   have hc_out_ne_top : c_out ≠ ∞ := finprod_measure_compl_ne_top K hKcompact μ hμ_ev S
   have _ : SigmaFinite (c_out • μ_out) := by
@@ -668,20 +669,20 @@ theorem restrictedProductHaar_box [∀ i, BorelSpace (G i)]
   have _ : μ_RH_P.IsMulLeftInvariant :=
     isMulLeftInvariant_map φ.symm.toMulEquiv.toMulHom φ.symm.continuous.measurable
       φ.symm.surjective
-  have _ : ∀ i : {i // i ∉ S}, CompactSpace (K i.1) := fun i ↦
-    isCompact_iff_compactSpace.mp (hKcompact i.1)
+  have _ : ∀ i : {i // i ∉ S}, CompactSpace (K i.val) := fun i ↦
+    isCompact_iff_compactSpace.mp (hKcompact i.val)
   -- The compact open box `U₀_P = (Set.univ.pi (K ·)) ×ˢ Set.univ` in `P`.
-  let U₀_P_set : Set P := (Set.univ.pi fun i : S ↦ (K i.1 : Set (G i.1))) ×ˢ Set.univ
+  let U₀_P_set : Set P := (Set.univ.pi fun i : S ↦ (K i.val : Set (G i.val))) ×ˢ Set.univ
   have hU₀_P_open : IsOpen U₀_P_set :=
-    (isOpen_set_pi Set.finite_univ fun i _ ↦ hKopen i.1).prod isOpen_univ
+    (isOpen_set_pi Set.finite_univ fun i _ ↦ hKopen i.val).prod isOpen_univ
   have hU₀_P_compact : IsCompact U₀_P_set :=
-    (isCompact_univ_pi fun i : S ↦ hKcompact i.1).prod isCompact_univ
+    (isCompact_univ_pi fun i : S ↦ hKcompact i.val).prod isCompact_univ
   let U₀_P : TopologicalSpace.PositiveCompacts P :=
     ⟨⟨U₀_P_set, hU₀_P_compact⟩, by
       rw [hU₀_P_open.interior_eq]
-      exact ⟨(1, 1), fun i _ ↦ (K i.1).one_mem, trivial⟩⟩
+      exact ⟨(1, 1), fun i _ ↦ (K i.val).one_mem, trivial⟩⟩
   have hφ_symm_fst : ∀ (y : H) (i : S),
-      (φ.symm.toHomeomorph.toMeasurableEquiv y).1 i = y.1 i.1 := fun _ _ ↦ rfl
+      (φ.symm.toHomeomorph.toMeasurableEquiv y).1 i = y.val i.val := fun _ _ ↦ rfl
   -- Compute `μ_P U₀_P` and `μ_RH_P U₀_P`; both equal `∏ᶠ i, μ i (K i)`.
   have hμ_P_U₀ : μ_P U₀_P = ∏ᶠ i, μ i (K i : Set (G i)) := by
     change (μ_S.prod (c_out • μ_out)) U₀_P_set = _
@@ -691,7 +692,7 @@ theorem restrictedProductHaar_box [∀ i, BorelSpace (G i)]
     rw [Finset.univ_eq_attach, Finset.prod_attach S fun i ↦ μ i (K i : Set (G i))]
   have hμ_RH_P_U₀ : μ_RH_P U₀_P = ∏ᶠ i, μ i (K i : Set (G i)) := by
     have hHemb : MeasurableEmbedding ((↑) : H → Πʳ i, [G i, (K i : Set (G i))]) :=
-      MeasurableEmbedding.subtype_coe H.isOpen.measurableSet
+      MeasurableEmbedding.subtypeVal H.isOpen.measurableSet
     change μ_RH.map φ.symm.toHomeomorph.toMeasurableEquiv (U₀_P : Set P) = _
     rw [φ.symm.toHomeomorph.toMeasurableEquiv.map_apply, hHemb.comap_apply]
     have himg : ((↑) : H → Πʳ i, [G i, (K i : Set (G i))]) ''
@@ -704,12 +705,12 @@ theorem restrictedProductHaar_box [∀ i, BorelSpace (G i)]
         · have hy' : (φ.symm.toHomeomorph.toMeasurableEquiv y).1 ⟨i, hi⟩ ∈ K i :=
             hyU.1 ⟨i, hi⟩ trivial
           rwa [hφ_symm_fst] at hy'
-        · exact y.2 i hi
+        · exact y.property i hi
       · intro hx
         have hxH : x ∈ H := fun i _ ↦ hx i
         refine ⟨⟨x, hxH⟩, ⟨fun i _ ↦ ?_, trivial⟩, rfl⟩
         rw [hφ_symm_fst]
-        exact hx i.1
+        exact hx i.val
     rw [himg, restrictedProductHaar_integralSubgroup K hKopen hKcompact μ]
   -- By uniqueness of left-invariant σ-finite measures on second-countable locally compact `P`,
   -- `μ_RH_P = μ_P`.
@@ -717,11 +718,11 @@ theorem restrictedProductHaar_box [∀ i, BorelSpace (G i)]
     rw [Measure.haarMeasure_unique μ_RH_P U₀_P, Measure.haarMeasure_unique μ_P U₀_P,
       hμ_RH_P_U₀, hμ_P_U₀]
   -- Evaluate both sides on the box `(Set.univ.pi (E ·)) ×ˢ Set.univ`.
-  let box_P : Set P := (Set.univ.pi fun i : S ↦ E i.1) ×ˢ Set.univ
+  let box_P : Set P := (Set.univ.pi fun i : S ↦ E i.val) ×ˢ Set.univ
   have hbox_lhs : μ_RH_P box_P =
       restrictedProductHaar K hKopen hKcompact μ {x | ∀ i, x i ∈ E i} := by
     have hHemb : MeasurableEmbedding ((↑) : H → Πʳ i, [G i, (K i : Set (G i))]) :=
-      MeasurableEmbedding.subtype_coe H.isOpen.measurableSet
+      MeasurableEmbedding.subtypeVal H.isOpen.measurableSet
     change μ_RH.map φ.symm.toHomeomorph.toMeasurableEquiv box_P = _
     rw [φ.symm.toHomeomorph.toMeasurableEquiv.map_apply, hHemb.comap_apply]
     congr 1
@@ -733,7 +734,7 @@ theorem restrictedProductHaar_box [∀ i, BorelSpace (G i)]
           hyB.1 ⟨i, hi⟩ trivial
         rwa [hφ_symm_fst] at hy'
       · rw [hEout i hi]
-        exact y.2 i hi
+        exact y.property i hi
     · intro hx
       have hxH : x ∈ H := fun i hi ↦ by
         change x i ∈ (K i : Set (G i))
@@ -741,9 +742,9 @@ theorem restrictedProductHaar_box [∀ i, BorelSpace (G i)]
         exact hx i
       refine ⟨⟨x, hxH⟩, ⟨fun i _ ↦ ?_, trivial⟩, rfl⟩
       rw [hφ_symm_fst]
-      exact hx i.1
+      exact hx i.val
   have hbox_rhs : μ_P box_P =
-      (∏ i ∈ S, μ i (E i)) * ∏ᶠ i : {i // i ∉ S}, μ i.1 (K i.1 : Set (G i.1)) := by
+      (∏ i ∈ S, μ i (E i)) * ∏ᶠ i : {i // i ∉ S}, μ i.val (K i.val : Set (G i.val)) := by
     change (μ_S.prod (c_out • μ_out)) box_P = _
     rw [Measure.prod_prod, Measure.pi_pi, smul_apply, smul_eq_mul,
       measure_univ, mul_one]
@@ -767,7 +768,7 @@ theorem prod_restrictedProductHaar_box [∀ i, BorelSpace (G i)]
     (A : Set H) (S : Finset ι) (E : ∀ i, Set (G i))
     (hEout : ∀ i ∉ S, E i = (K i : Set (G i))) :
     (ν_inf.prod (restrictedProductHaar K hKopen hKcompact μ)) (A ×ˢ {x | ∀ i, x i ∈ E i}) =
-      ν_inf A * (∏ i ∈ S, μ i (E i)) * ∏ᶠ i : {i // i ∉ S}, μ i.1 (K i.1 : Set (G i.1)) := by
+      ν_inf A * (∏ i ∈ S, μ i (E i)) * ∏ᶠ i : {i // i ∉ S}, μ i.val (K i.val : Set (G i.val)) := by
   let _ := isTopologicalGroupRG K hKopen
   let _ := locallyCompactSpaceRG K hKopen hKcompact
   let _ := secondCountableTopologyRG K hKopen

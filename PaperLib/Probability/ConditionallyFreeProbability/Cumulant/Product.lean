@@ -48,8 +48,8 @@ variable {R A α β : Type*} [CommRing R] [Monoid A] [LinearOrder α] [LinearOrd
   {s : Finset α} {f : α → β}
 
 private lemma card_lt_of_mem_parts_of_ne_top {π : NoncrossingPartition s} (hπ : π ≠ ⊤)
-    {B : Finset α} (hB : B ∈ π.1.parts) : #B < #s := by
-  refine card_lt_card (ssubset_of_subset_of_ne (π.1.le hB) fun hBs ↦ hπ ?_)
+    {B : Finset α} (hB : B ∈ π.val.parts) : #B < #s := by
+  refine card_lt_card (ssubset_of_subset_of_ne (π.val.le hB) fun hBs ↦ hπ ?_)
   exact Subtype.ext ((Finpartition.eq_top_of_mem_parts (hBs ▸ hB)).trans
     NoncrossingPartition.coe_top.symm)
 
@@ -59,11 +59,11 @@ private lemma mem_parts_of_mem_restrict {P Q : Finpartition s} (hle : Q ≤ P)
   rw [← Finpartition.bind_restrict hle, Finpartition.mem_bind]; exact ⟨D, hD, hB⟩
 
 private lemma restrict_comap_bot (hf : MonotoneOn f s) (ρ : NoncrossingPartition (s.image f))
-    {D : Finset α} (hD : D ∈ (NoncrossingPartition.comap hf ρ).1.parts) :
-    (NoncrossingPartition.comap hf ⊥).1.restrict ((NoncrossingPartition.comap hf ρ).1.le hD) =
+    {D : Finset α} (hD : D ∈ (NoncrossingPartition.comap hf ρ).val.parts) :
+    (NoncrossingPartition.comap hf ⊥).val.restrict ((NoncrossingPartition.comap hf ρ).val.le hD) =
       (NoncrossingPartition.comap
-        (hf.mono (coe_subset.2 ((NoncrossingPartition.comap hf ρ).1.le hD))) ⊥).1 := by
-  have hDs : D ⊆ s := (NoncrossingPartition.comap hf ρ).1.le hD
+        (hf.mono (coe_subset.2 ((NoncrossingPartition.comap hf ρ).val.le hD))) ⊥).val := by
+  have hDs : D ⊆ s := (NoncrossingPartition.comap hf ρ).val.le hD
   refine Finpartition.ext_of_part fun x hx ↦ ?_
   rw [Finpartition.part_restrict _ _ hx, NoncrossingPartition.coe_comap,
     NoncrossingPartition.coe_bot, Finpartition.part_comap_bot (hDs hx),
@@ -74,44 +74,45 @@ private lemma restrict_comap_bot (hf : MonotoneOn f s) (ρ : NoncrossingPartitio
 private lemma sup_comap_bot_eq_iff (hf : MonotoneOn f s) (ρ : NoncrossingPartition (s.image f))
     (π : NoncrossingPartition s) (hπle : π ≤ NoncrossingPartition.comap hf ρ) :
     π ⊔ NoncrossingPartition.comap hf ⊥ = NoncrossingPartition.comap hf ρ ↔
-      ∀ D : (NoncrossingPartition.comap hf ρ).1.parts,
+      ∀ D : (NoncrossingPartition.comap hf ρ).val.parts,
         (NoncrossingPartition.comap hf ρ).iicOrderIso ⟨π, Set.mem_Iic.2 hπle⟩ D ⊔
           NoncrossingPartition.comap
-            (hf.mono (coe_subset.2 ((NoncrossingPartition.comap hf ρ).1.le D.2))) ⊥ = ⊤ := by
+            (hf.mono (coe_subset.2 ((NoncrossingPartition.comap hf ρ).val.le D.property))) ⊥ =
+                ⊤ := by
   set e := NoncrossingPartition.comap hf
   set iso := (e ρ).iicOrderIso
   have hσle : e ⊥ ≤ e ρ := e.monotone bot_le
-  have hisoσ : ∀ D : (e ρ).1.parts, iso ⟨e ⊥, Set.mem_Iic.2 hσle⟩ D =
-      NoncrossingPartition.comap (hf.mono (coe_subset.2 ((e ρ).1.le D.2))) ⊥ := fun D ↦
+  have hisoσ : ∀ D : (e ρ).val.parts, iso ⟨e ⊥, Set.mem_Iic.2 hσle⟩ D =
+      NoncrossingPartition.comap (hf.mono (coe_subset.2 ((e ρ).val.le D.property))) ⊥ := fun D ↦
     Subtype.ext <| (NoncrossingPartition.coe_iicOrderIso_apply _ _ D).trans
-      (restrict_comap_bot hf ρ D.2)
-  have hiso_top : ∀ D : (e ρ).1.parts, iso ⟨e ρ, Set.mem_Iic.2 le_rfl⟩ D = ⊤ := fun D ↦
+      (restrict_comap_bot hf ρ D.property)
+  have hiso_top : ∀ D : (e ρ).val.parts, iso ⟨e ρ, Set.mem_Iic.2 le_rfl⟩ D = ⊤ := fun D ↦
     Subtype.ext <| by
       rw [NoncrossingPartition.coe_iicOrderIso_apply, NoncrossingPartition.coe_top]
       exact Finpartition.eq_top_of_mem_parts (by
         rw [Finpartition.parts_restrict, mem_erase]
-        exact ⟨((e ρ).1.nonempty_of_mem_parts D.2).ne_empty,
-          mem_image.2 ⟨D.1, D.2, inter_self D.1⟩⟩)
+        exact ⟨((e ρ).val.nonempty_of_mem_parts D.property).ne_empty,
+          mem_image.2 ⟨D.val, D.property, inter_self D.val⟩⟩)
   constructor
   · intro hsup D
     rw [← hisoσ D, eq_top_iff]
-    let Q : (B : (e ρ).1.parts) → NoncrossingPartition B.1 := fun B ↦
+    let Q : (B : (e ρ).val.parts) → NoncrossingPartition B.val := fun B ↦
       iso ⟨π, Set.mem_Iic.2 hπle⟩ B ⊔ iso ⟨e ⊥, Set.mem_Iic.2 hσle⟩ B
     have hπQ : (⟨π, Set.mem_Iic.2 hπle⟩ : Set.Iic (e ρ)) ≤ iso.symm Q := by
       rw [← iso.le_iff_le, OrderIso.apply_symm_apply]; exact fun _ ↦ le_sup_left
     have hσQ : (⟨e ⊥, Set.mem_Iic.2 hσle⟩ : Set.Iic (e ρ)) ≤ iso.symm Q := by
       rw [← iso.le_iff_le, OrderIso.apply_symm_apply]; exact fun _ ↦ le_sup_right
-    have htop : e ρ ≤ (iso.symm Q).1 :=
+    have htop : e ρ ≤ (iso.symm Q).val :=
       hsup.symm.trans_le (sup_le (Subtype.coe_le_coe.2 hπQ) (Subtype.coe_le_coe.2 hσQ))
     have heq : iso.symm Q = ⟨e ρ, Set.mem_Iic.2 le_rfl⟩ :=
-      Subtype.ext (le_antisymm (Set.mem_Iic.1 (iso.symm Q).2) htop)
+      Subtype.ext (le_antisymm (Set.mem_Iic.1 (iso.symm Q).property) htop)
     have hQD : Q D = iso ⟨e ρ, Set.mem_Iic.2 le_rfl⟩ D := by
       rw [← heq, OrderIso.apply_symm_apply]
     rw [hiso_top D] at hQD; exact hQD.ge
   · intro hall
     refine le_antisymm (sup_le hπle hσle) ?_
     let τ : Set.Iic (e ρ) := ⟨π ⊔ e ⊥, Set.mem_Iic.2 (sup_le hπle hσle)⟩
-    have htop : ∀ D : (e ρ).1.parts, iso τ D = ⊤ := fun D ↦ le_antisymm le_top <| by
+    have htop : ∀ D : (e ρ).val.parts, iso τ D = ⊤ := fun D ↦ le_antisymm le_top <| by
       rw [← hall D, ← hisoσ D]
       exact sup_le (iso.monotone (Subtype.coe_le_coe.1 (le_sup_left : π ≤ π ⊔ e ⊥)) D)
         (iso.monotone (Subtype.coe_le_coe.1 (le_sup_right : e ⊥ ≤ π ⊔ e ⊥)) D)
@@ -121,9 +122,9 @@ private lemma sup_comap_bot_eq_iff (hf : MonotoneOn f s) (ρ : NoncrossingPartit
 
 private lemma image_mem_parts_of_mem_comap (hf : MonotoneOn f s)
     {ρ : NoncrossingPartition (s.image f)} {D : Finset α}
-    (hD : D ∈ (NoncrossingPartition.comap hf ρ).1.parts) :
-    D.image f ∈ ρ.1.parts ∧ D = {x ∈ s | f x ∈ D.image f} := by
-  obtain ⟨D₀, rfl, hD₀⟩ : ∃ D₀, D₀ = D ∧ D₀ ∈ (NoncrossingPartition.comap hf ρ).1.parts :=
+    (hD : D ∈ (NoncrossingPartition.comap hf ρ).val.parts) :
+    D.image f ∈ ρ.val.parts ∧ D = {x ∈ s | f x ∈ D.image f} := by
+  obtain ⟨D₀, rfl, hD₀⟩ : ∃ D₀, D₀ = D ∧ D₀ ∈ (NoncrossingPartition.comap hf ρ).val.parts :=
     ⟨D, rfl, hD⟩
   rw [NoncrossingPartition.coe_comap, Finpartition.parts_comap, mem_image] at hD₀
   obtain ⟨C, hC, rfl⟩ := hD₀
@@ -133,16 +134,16 @@ private lemma image_mem_parts_of_mem_comap (hf : MonotoneOn f s)
 private lemma isInnerBlock_iff_restrict_of_outer (hf : MonotoneOn f s)
     {ρ : NoncrossingPartition (s.image f)} {π : NoncrossingPartition s}
     (hπle : π ≤ NoncrossingPartition.comap hf ρ)
-    {D : Finset α} (hD : D ∈ (NoncrossingPartition.comap hf ρ).1.parts)
-    (houter : ¬ ρ.1.IsInnerBlock (D.image f))
-    {B : Finset α} (hB : B ∈ (π.1.restrict ((NoncrossingPartition.comap hf ρ).1.le hD)).parts) :
-    π.1.IsInnerBlock B ↔
-      (π.1.restrict ((NoncrossingPartition.comap hf ρ).1.le hD)).IsInnerBlock B := by
+    {D : Finset α} (hD : D ∈ (NoncrossingPartition.comap hf ρ).val.parts)
+    (houter : ¬ ρ.val.IsInnerBlock (D.image f))
+    {B : Finset α} (hB : B ∈ (π.val.restrict ((NoncrossingPartition.comap hf ρ).val.le hD)).parts) :
+    π.val.IsInnerBlock B ↔
+      (π.val.restrict ((NoncrossingPartition.comap hf ρ).val.le hD)).IsInnerBlock B := by
   set e := NoncrossingPartition.comap hf
-  have hDs : D ⊆ s := (e ρ).1.le hD
-  have hBπ : B ∈ π.1.parts := mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) hD hB
+  have hDs : D ⊆ s := (e ρ).val.le hD
+  have hBπ : B ∈ π.val.parts := mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) hD hB
   obtain ⟨hC, hDeq⟩ := image_mem_parts_of_mem_comap hf hD
-  rw [π.2.isInnerBlock_iff_forall, (π.2.restrict hDs).isInnerBlock_iff_forall]
+  rw [π.property.isInnerBlock_iff_forall, (π.property.restrict hDs).isInnerBlock_iff_forall]
   refine ⟨fun ⟨_, A, hA, hAB, u, hu, v, hv, hfor⟩ ↦ ?_,
     fun ⟨_, A, hA, hAB, u, hu, v, hv, hfor⟩ ↦ ?_⟩
   · obtain ⟨D', hD', hAD'⟩ := (Subtype.coe_le_coe.2 hπle) hA
@@ -150,32 +151,33 @@ private lemma isInnerBlock_iff_restrict_of_outer (hf : MonotoneOn f s)
     · subst hDD'
       refine ⟨hB, A, ?_, hAB, u, hu, v, hv, hfor⟩
       rw [Finpartition.parts_restrict, mem_erase]
-      exact ⟨(π.1.nonempty_of_mem_parts hA).ne_empty,
+      exact ⟨(π.val.nonempty_of_mem_parts hA).ne_empty,
         mem_image.2 ⟨A, hA, inter_eq_left.2 hAD'⟩⟩
     · exfalso
       apply houter
       obtain ⟨hC', hD'eq⟩ := image_mem_parts_of_mem_comap hf hD'
       have hCC' : D'.image f ≠ D.image f := fun heq ↦ hDD' (by rw [hD'eq, heq, ← hDeq])
-      obtain ⟨x₀, hx₀B⟩ := π.1.nonempty_of_mem_parts hBπ
-      have hx₀D : x₀ ∈ D := (π.1.restrict hDs).le hB hx₀B
+      obtain ⟨x₀, hx₀B⟩ := π.val.nonempty_of_mem_parts hBπ
+      have hx₀D : x₀ ∈ D := (π.val.restrict hDs).le hB hx₀B
       obtain ⟨hux₀, hx₀v⟩ := hfor x₀ hx₀B
       have huD' : u ∈ D' := hAD' hu
       have hvD' : v ∈ D' := hAD' hv
       have hfu_ne : f u ≠ f x₀ := fun heq ↦
-        hCC' (ρ.1.eq_of_mem_parts hC' hC (mem_image_of_mem f huD') (heq ▸ mem_image_of_mem f hx₀D))
+        hCC' (ρ.val.eq_of_mem_parts hC' hC (mem_image_of_mem f huD')
+            (heq ▸ mem_image_of_mem f hx₀D))
       have hfv_ne : f x₀ ≠ f v := fun heq ↦
-        hCC' (ρ.1.eq_of_mem_parts hC' hC (mem_image_of_mem f hvD')
+        hCC' (ρ.val.eq_of_mem_parts hC' hC (mem_image_of_mem f hvD')
           (heq.symm ▸ mem_image_of_mem f hx₀D))
-      refine (ρ.1.isInnerBlock_iff _).2 ⟨hC, f x₀, mem_image_of_mem f hx₀D,
-        f u, mem_image_of_mem f ((e ρ).1.le hD' huD'),
-        f v, mem_image_of_mem f ((e ρ).1.le hD' hvD'),
-        lt_of_le_of_ne (hf ((e ρ).1.le hD' huD') (hDs hx₀D) hux₀.le) hfu_ne,
-        lt_of_le_of_ne (hf (hDs hx₀D) ((e ρ).1.le hD' hvD') hx₀v.le) hfv_ne,
-        (ρ.1.sameBlock_iff _ _).2 ⟨D'.image f, hC', mem_image_of_mem f huD',
+      refine (ρ.val.isInnerBlock_iff _).2 ⟨hC, f x₀, mem_image_of_mem f hx₀D,
+        f u, mem_image_of_mem f ((e ρ).val.le hD' huD'),
+        f v, mem_image_of_mem f ((e ρ).val.le hD' hvD'),
+        lt_of_le_of_ne (hf ((e ρ).val.le hD' huD') (hDs hx₀D) hux₀.le) hfu_ne,
+        lt_of_le_of_ne (hf (hDs hx₀D) ((e ρ).val.le hD' hvD') hx₀v.le) hfv_ne,
+        (ρ.val.sameBlock_iff _ _).2 ⟨D'.image f, hC', mem_image_of_mem f huD',
           mem_image_of_mem f hvD'⟩, fun hsame ↦ ?_⟩
-      obtain ⟨E, hE, hfvE, hfx₀E⟩ := (ρ.1.sameBlock_iff _ _).1 hsame
-      exact hCC' ((ρ.1.eq_of_mem_parts hC' hE (mem_image_of_mem f hvD') hfvE).trans
-        (ρ.1.eq_of_mem_parts hE hC hfx₀E (mem_image_of_mem f hx₀D)))
+      obtain ⟨E, hE, hfvE, hfx₀E⟩ := (ρ.val.sameBlock_iff _ _).1 hsame
+      exact hCC' ((ρ.val.eq_of_mem_parts hC' hE (mem_image_of_mem f hvD') hfvE).trans
+        (ρ.val.eq_of_mem_parts hE hC hfx₀E (mem_image_of_mem f hx₀D)))
   · exact ⟨hBπ, A, mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) hD hA, hAB,
       u, hu, v, hv, hfor⟩
 
@@ -192,24 +194,24 @@ private def splitFinpartition {V : Finset α} (L U : Finset α) (hLU : Disjoint 
 private lemma isInnerBlock_of_comap_inner (hf : MonotoneOn f s)
     {ρ : NoncrossingPartition (s.image f)} {π : NoncrossingPartition s}
     (hπ : π ⊔ NoncrossingPartition.comap hf ⊥ = NoncrossingPartition.comap hf ρ)
-    {D : Finset α} (hD : D ∈ (NoncrossingPartition.comap hf ρ).1.parts)
-    (hinner : ρ.1.IsInnerBlock (D.image f))
-    {B : Finset α} (hB : B ∈ (π.1.restrict ((NoncrossingPartition.comap hf ρ).1.le hD)).parts) :
-    π.1.IsInnerBlock B := by
+    {D : Finset α} (hD : D ∈ (NoncrossingPartition.comap hf ρ).val.parts)
+    (hinner : ρ.val.IsInnerBlock (D.image f))
+    {B : Finset α} (hB : B ∈ (π.val.restrict ((NoncrossingPartition.comap hf ρ).val.le hD)).parts) :
+    π.val.IsInnerBlock B := by
   set e := NoncrossingPartition.comap hf
   have hπle : π ≤ e ρ := le_sup_left.trans_eq hπ
-  have hDs : D ⊆ s := (e ρ).1.le hD
-  have hBπ : B ∈ π.1.parts := mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) hD hB
+  have hDs : D ⊆ s := (e ρ).val.le hD
+  have hBπ : B ∈ π.val.parts := mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) hD hB
   obtain ⟨_, C', hC', hC'ne, y₁, hy₁C', y₂, hy₂C', hfor⟩ :=
-    (ρ.2.isInnerBlock_iff_forall _).1 hinner
+    (ρ.property.isInnerBlock_iff_forall _).1 hinner
   set D' : Finset α := {x ∈ s | f x ∈ C'}
-  have hD' : D' ∈ (e ρ).1.parts := by
+  have hD' : D' ∈ (e ρ).val.parts := by
     rw [NoncrossingPartition.coe_comap, Finpartition.parts_comap]; exact mem_image_of_mem _ hC'
-  have hD's : D' ⊆ s := (e ρ).1.le hD'
+  have hD's : D' ⊆ s := (e ρ).val.le hD'
   have hD'img : D'.image f = C' := Finpartition.image_filter_mem_of_mem_parts hC'
   have hD'ne : D' ≠ D := fun heq ↦ hC'ne (by rw [← hD'img, heq])
-  obtain ⟨x₀, hx₀B⟩ := π.1.nonempty_of_mem_parts hBπ
-  have hx₀D : x₀ ∈ D := (π.1.restrict hDs).le hB hx₀B
+  obtain ⟨x₀, hx₀B⟩ := π.val.nonempty_of_mem_parts hBπ
+  have hx₀D : x₀ ∈ D := (π.val.restrict hDs).le hB hx₀B
   have hy₀C : f x₀ ∈ D.image f := mem_image_of_mem f hx₀D
   obtain ⟨hy₁y₀, hy₀y₂⟩ := hfor (f x₀) hy₀C
   set L : Finset α := {x ∈ D' | f x < f x₀}
@@ -220,14 +222,14 @@ private lemma isInnerBlock_of_comap_inner (hf : MonotoneOn f s)
     ext x; simp only [L, U, mem_union, mem_filter]
     refine ⟨fun h ↦ h.elim And.left And.left, fun hxD' ↦ ?_⟩
     have hfx_ne : f x ≠ f x₀ := fun heq ↦
-      hC'ne (ρ.1.eq_of_mem_parts hC' hinner.mem_parts (hD'img ▸ mem_image_of_mem f hxD')
+      hC'ne (ρ.val.eq_of_mem_parts hC' hinner.mem_parts (hD'img ▸ mem_image_of_mem f hxD')
         (heq ▸ hy₀C))
     exact (lt_or_gt_of_ne hfx_ne).imp (⟨hxD', ·⟩) (⟨hxD', ·⟩)
   have hLne : L.Nonempty := by
-    obtain ⟨x₁, hx₁s, rfl⟩ := mem_image.1 (ρ.1.le hC' hy₁C')
+    obtain ⟨x₁, hx₁s, rfl⟩ := mem_image.1 (ρ.val.le hC' hy₁C')
     exact ⟨x₁, mem_filter.2 ⟨mem_filter.2 ⟨hx₁s, hy₁C'⟩, hy₁y₀⟩⟩
   have hUne : U.Nonempty := by
-    obtain ⟨x₂, hx₂s, rfl⟩ := mem_image.1 (ρ.1.le hC' hy₂C')
+    obtain ⟨x₂, hx₂s, rfl⟩ := mem_image.1 (ρ.val.le hC' hy₂C')
     exact ⟨x₂, mem_filter.2 ⟨mem_filter.2 ⟨hx₂s, hy₂C'⟩, hy₀y₂⟩⟩
   let P : Finpartition D' :=
     splitFinpartition L U hLU_disj hLU_union hLne.ne_empty hUne.ne_empty
@@ -251,34 +253,34 @@ private lemma isInnerBlock_of_comap_inner (hf : MonotoneOn f s)
     obtain ⟨_, hmem, rfl⟩ := hF
     obtain ⟨y, hy, rfl⟩ := mem_map.1 hmem
     have hy_ne : y ≠ f x₀ := fun heq ↦
-      hC'ne (ρ.1.eq_of_mem_parts hC' hinner.mem_parts (hD'img ▸ hy) (heq ▸ hy₀C))
+      hC'ne (ρ.val.eq_of_mem_parts hC' hinner.mem_parts (hD'img ▸ hy) (heq ▸ hy₀C))
     rcases lt_or_gt_of_ne hy_ne with hlt | hgt
     · exact ⟨L, mem_insert_self L {U}, fun x hx ↦
         mem_filter.2 ⟨(mem_filter.1 hx).1, (mem_singleton.1 (mem_filter.1 hx).2).symm ▸ hlt⟩⟩
     · exact ⟨U, mem_insert_of_mem (mem_singleton_self U), fun x hx ↦
         mem_filter.2 ⟨(mem_filter.1 hx).1, (mem_singleton.1 (mem_filter.1 hx).2).symm ▸ hgt⟩⟩
-  have hnotle' : ¬ π.1.restrict hD's ≤ P := fun hle ↦
+  have hnotle' : ¬ π.val.restrict hD's ≤ P := fun hle ↦
     hQne (top_le_iff.1 (((sup_comap_bot_eq_iff hf ρ π hπle).1 hπ ⟨D', hD'⟩) ▸
       sup_le (Subtype.coe_le_coe.1 (by rwa [NoncrossingPartition.coe_iicOrderIso_apply])) hσQ))
-  have hex : ∃ A ∈ (π.1.restrict hD's).parts, ¬ A ⊆ L ∧ ¬ A ⊆ U := by
+  have hex : ∃ A ∈ (π.val.restrict hD's).parts, ¬ A ⊆ L ∧ ¬ A ⊆ U := by
     by_contra! hall
     exact hnotle' fun A hA ↦ if hAL : A ⊆ L then ⟨L, mem_insert_self L {U}, hAL⟩
       else ⟨U, mem_insert_of_mem (mem_singleton_self U), hall A hA hAL⟩
   obtain ⟨A, hA, hAnL, hAnU⟩ := hex
-  have hAD' : A ⊆ D' := (π.1.restrict hD's).le hA
+  have hAD' : A ⊆ D' := (π.val.restrict hD's).le hA
   obtain ⟨v, hvA, hvL⟩ := not_subset.1 hAnL
   obtain ⟨u, huA, huU⟩ := not_subset.1 hAnU
   have hvU : v ∈ U := (mem_union.1 (hLU_union.symm ▸ hAD' hvA)).resolve_left hvL
   have huL : u ∈ L := (mem_union.1 (hLU_union.symm ▸ hAD' huA)).resolve_right huU
-  have hAπ : A ∈ π.1.parts := mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) hD' hA
+  have hAπ : A ∈ π.val.parts := mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) hD' hA
   have hAB : A ≠ B := fun heq ↦
-    hD'ne ((e ρ).1.eq_of_mem_parts hD' hD (hAD' (heq ▸ hx₀B)) hx₀D)
-  refine (π.1.isInnerBlock_iff B).2 ⟨hBπ, x₀, hx₀B, u, hD's (hAD' huA), v, hD's (hAD' hvA),
+    hD'ne ((e ρ).val.eq_of_mem_parts hD' hD (hAD' (heq ▸ hx₀B)) hx₀D)
+  refine (π.val.isInnerBlock_iff B).2 ⟨hBπ, x₀, hx₀B, u, hD's (hAD' huA), v, hD's (hAD' hvA),
     hf.reflect_lt (hD's (hAD' huA)) (hDs hx₀D) (mem_filter.1 huL).2,
     hf.reflect_lt (hDs hx₀D) (hD's (hAD' hvA)) (mem_filter.1 hvU).2,
-    (π.1.sameBlock_iff _ _).2 ⟨A, hAπ, huA, hvA⟩, fun hsame ↦ ?_⟩
-  obtain ⟨E, hE, hvE, hx₀E⟩ := (π.1.sameBlock_iff _ _).1 hsame
-  exact hAB ((π.1.eq_of_mem_parts hAπ hE hvA hvE).trans (π.1.eq_of_mem_parts hE hBπ hx₀E hx₀B))
+    (π.val.sameBlock_iff _ _).2 ⟨A, hAπ, huA, hvA⟩, fun hsame ↦ ?_⟩
+  obtain ⟨E, hE, hvE, hx₀E⟩ := (π.val.sameBlock_iff _ _).1 hsame
+  exact hAB ((π.val.eq_of_mem_parts hAπ hE hvA hvE).trans (π.val.eq_of_mem_parts hE hBπ hx₀E hx₀B))
 
 private lemma fiberProd_eqOn_filter (a : α → A) (s : Finset α) (f : α → β) (C : Finset β) :
     Set.EqOn (fiberProd a {x ∈ s | f x ∈ C} f) (fiberProd a s f) C := fun y hy ↦ by
@@ -289,122 +291,128 @@ private lemma fiberProd_eqOn_filter (a : α → A) (s : Finset α) (f : α → �
 private lemma sum_filter_sup_comap_bot_eq (φ ψ : A → R) (a : α → A) (hf : MonotoneOn f s)
     (ρ : NoncrossingPartition (s.image f)) :
     (∑ π : NoncrossingPartition s with π ⊔ NoncrossingPartition.comap hf ⊥ =
-        NoncrossingPartition.comap hf ρ, partitionCFreeCumulant φ ψ a π.1) =
-      ∏ C ∈ ρ.1.parts,
-        if ρ.1.IsOuterBlock C then
+        NoncrossingPartition.comap hf ρ, partitionCFreeCumulant φ ψ a π.val) =
+      ∏ C ∈ ρ.val.parts,
+        if ρ.val.IsOuterBlock C then
           ∑ τ : NoncrossingPartition {x ∈ s | f x ∈ C} with
               τ ⊔ NoncrossingPartition.comap (hf.mono (coe_subset.2 (filter_subset _ s))) ⊥ = ⊤,
-            partitionCFreeCumulant φ ψ a τ.1
+            partitionCFreeCumulant φ ψ a τ.val
         else
           freeCumulant ψ (fiberProd a s f) C := by
   set e := NoncrossingPartition.comap hf
   set iso := (e ρ).iicOrderIso
-  let T : (D : (e ρ).1.parts) → Type _ := fun D ↦
-    {τ : NoncrossingPartition D.1 //
-      τ ⊔ NoncrossingPartition.comap (hf.mono (coe_subset.2 ((e ρ).1.le D.2))) ⊥ = ⊤}
-  let equiv : {π : NoncrossingPartition s // π ⊔ e ⊥ = e ρ} ≃ ((D : (e ρ).1.parts) → T D) :=
+  let T : (D : (e ρ).val.parts) → Type _ := fun D ↦
+    {τ : NoncrossingPartition D.val //
+      τ ⊔ NoncrossingPartition.comap (hf.mono (coe_subset.2 ((e ρ).val.le D.property))) ⊥ = ⊤}
+  let equiv : {π : NoncrossingPartition s // π ⊔ e ⊥ = e ρ} ≃ ((D : (e ρ).val.parts) → T D) :=
     { toFun := fun π D ↦
-        ⟨iso ⟨π.1, Set.mem_Iic.2 (le_sup_left.trans_eq π.2)⟩ D,
-          (sup_comap_bot_eq_iff hf ρ π.1 (le_sup_left.trans_eq π.2)).1 π.2 D⟩
+        ⟨iso ⟨π.val, Set.mem_Iic.2 (le_sup_left.trans_eq π.property)⟩ D,
+          (sup_comap_bot_eq_iff hf ρ π.val (le_sup_left.trans_eq π.property)).1 π.property D⟩
       invFun := fun Q ↦
-        ⟨(iso.symm fun D ↦ (Q D).1).1,
-          (sup_comap_bot_eq_iff hf ρ (iso.symm fun D ↦ (Q D).1).1
-            (Set.mem_Iic.1 (iso.symm fun D ↦ (Q D).1).2)).2 fun D ↦ by
-            rw [congrFun (iso.apply_symm_apply fun D ↦ (Q D).1) D]; exact (Q D).2⟩
+        ⟨(iso.symm fun D ↦ (Q D).val).val,
+          (sup_comap_bot_eq_iff hf ρ (iso.symm fun D ↦ (Q D).val).val
+            (Set.mem_Iic.1 (iso.symm fun D ↦ (Q D).val).property)).2 fun D ↦ by
+            rw [congrFun (iso.apply_symm_apply fun D ↦ (Q D).val) D]; exact (Q D).property⟩
       left_inv := fun π ↦ Subtype.ext <| by
-        change (iso.symm (iso ⟨π.1, Set.mem_Iic.2 (le_sup_left.trans_eq π.2)⟩)).1 = π.1
+        change (iso.symm (iso ⟨π.val, Set.mem_Iic.2 (le_sup_left.trans_eq π.property)⟩)).val = π.val
         exact congrArg Subtype.val
-          (iso.symm_apply_apply ⟨π.1, Set.mem_Iic.2 (le_sup_left.trans_eq π.2)⟩)
+          (iso.symm_apply_apply ⟨π.val, Set.mem_Iic.2 (le_sup_left.trans_eq π.property)⟩)
       right_inv := fun Q ↦ funext fun D ↦ Subtype.ext
-        (congrFun (iso.apply_symm_apply fun D ↦ (Q D).1) D) }
+        (congrFun (iso.apply_symm_apply fun D ↦ (Q D).val) D) }
   have hsub0 :
-      (∑ π : NoncrossingPartition s with π ⊔ e ⊥ = e ρ, partitionCFreeCumulant φ ψ a π.1) =
+      (∑ π : NoncrossingPartition s with π ⊔ e ⊥ = e ρ, partitionCFreeCumulant φ ψ a π.val) =
         ∑ π : {π : NoncrossingPartition s // π ⊔ e ⊥ = e ρ},
-          partitionCFreeCumulant φ ψ a π.1.1 :=
+          partitionCFreeCumulant φ ψ a π.val.val :=
     sum_subtype _ (fun π : NoncrossingPartition s ↦ by rw [mem_filter, and_iff_right (mem_univ π)])
-      (fun π : NoncrossingPartition s ↦ partitionCFreeCumulant φ ψ a π.1)
+      (fun π : NoncrossingPartition s ↦ partitionCFreeCumulant φ ψ a π.val)
   rw [hsub0]
   have hprod_eval : ∀ π : {π : NoncrossingPartition s // π ⊔ e ⊥ = e ρ},
-      partitionCFreeCumulant φ ψ a π.1.1 =
-        ∏ D : (e ρ).1.parts,
-          if ρ.1.IsOuterBlock (D.1.image f) then
-            partitionCFreeCumulant φ ψ a (equiv π D).1.1
+      partitionCFreeCumulant φ ψ a π.val.val =
+        ∏ D : (e ρ).val.parts,
+          if ρ.val.IsOuterBlock (D.val.image f) then
+            partitionCFreeCumulant φ ψ a (equiv π D).val.val
           else
-            ∏ B ∈ (equiv π D).1.1.parts, freeCumulant ψ a B := fun π ↦ by
-    have hπle : π.1 ≤ e ρ := le_sup_left.trans_eq π.2
+            ∏ B ∈ (equiv π D).val.val.parts, freeCumulant ψ a B := fun π ↦ by
+    have hπle : π.val ≤ e ρ := le_sup_left.trans_eq π.property
     rw [partitionCFreeCumulant_eq_prod_parts]
     conv_lhs => arg 1; rw [← Finpartition.bind_restrict (Subtype.coe_le_coe.2 hπle)]
     rw [Finpartition.prod_parts_bind, ← univ_eq_attach]
     refine prod_congr rfl fun D _ ↦ ?_
-    obtain ⟨hCmem, _⟩ := image_mem_parts_of_mem_comap hf D.2
-    have hequiv_coe : (equiv π D).1.1 = π.1.1.restrict ((e ρ).1.le D.2) :=
-      NoncrossingPartition.coe_iicOrderIso_apply (e ρ) ⟨π.1, Set.mem_Iic.2 hπle⟩ D
-    by_cases houter : ρ.1.IsOuterBlock (D.1.image f)
+    obtain ⟨hCmem, _⟩ := image_mem_parts_of_mem_comap hf D.property
+    have hequiv_coe : (equiv π D).val.val = π.val.val.restrict ((e ρ).val.le D.property) :=
+      NoncrossingPartition.coe_iicOrderIso_apply (e ρ) ⟨π.val, Set.mem_Iic.2 hπle⟩ D
+    by_cases houter : ρ.val.IsOuterBlock (D.val.image f)
     · rw [ite_eq_left houter, partitionCFreeCumulant_eq_prod_parts]
       refine prod_congr (congrArg Finpartition.parts hequiv_coe.symm) fun B hB ↦ ?_
-      have hB' : B ∈ (π.1.1.restrict ((e ρ).1.le D.2)).parts := hequiv_coe ▸ hB
-      have hBπ : B ∈ π.1.1.parts := mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) D.2 hB'
-      have hiff : π.1.1.IsOuterBlock B ↔ (equiv π D).1.1.IsOuterBlock B := by
+      have hB' : B ∈ (π.val.val.restrict ((e ρ).val.le D.property)).parts := hequiv_coe ▸ hB
+      have hBπ : B ∈ π.val.val.parts :=
+          mem_parts_of_mem_restrict (Subtype.coe_le_coe.2 hπle) D.property hB'
+      have hiff : π.val.val.IsOuterBlock B ↔ (equiv π D).val.val.IsOuterBlock B := by
         rw [hequiv_coe]
         simp only [Finpartition.isOuterBlock_iff, hB', hBπ, true_and]
-        exact not_congr (isInnerBlock_iff_restrict_of_outer hf hπle D.2 houter.not_isInnerBlock hB')
+        exact not_congr (isInnerBlock_iff_restrict_of_outer hf hπle D.property
+            houter.not_isInnerBlock hB')
       rw [if_congr hiff rfl rfl]
     · rw [ite_eq_right houter]
-      have hinner : ρ.1.IsInnerBlock (D.1.image f) := by
+      have hinner : ρ.val.IsInnerBlock (D.val.image f) := by
         rw [Finpartition.isOuterBlock_iff, not_and_or, not_not] at houter
         exact houter.resolve_left (not_not.2 hCmem)
       refine prod_congr (congrArg Finpartition.parts hequiv_coe.symm) fun B hB ↦ ?_
       exact ite_eq_right fun h ↦
-        h.not_isInnerBlock (isInnerBlock_of_comap_inner hf π.2 D.2 hinner (hequiv_coe ▸ hB))
-  let g : (D : (e ρ).1.parts) → T D → R := fun D τ ↦
-    if ρ.1.IsOuterBlock (D.1.image f) then partitionCFreeCumulant φ ψ a τ.1.1
-    else ∏ B ∈ τ.1.1.parts, freeCumulant ψ a B
+        h.not_isInnerBlock (isInnerBlock_of_comap_inner hf π.property D.property hinner
+            (hequiv_coe ▸ hB))
+  let g : (D : (e ρ).val.parts) → T D → R := fun D τ ↦
+    if ρ.val.IsOuterBlock (D.val.image f) then partitionCFreeCumulant φ ψ a τ.val.val
+    else ∏ B ∈ τ.val.val.parts, freeCumulant ψ a B
   rw [sum_congr rfl fun π _ ↦ hprod_eval π,
-    Fintype.sum_equiv equiv _ (fun Q ↦ ∏ D : (e ρ).1.parts, g D (Q D)) (fun _ ↦ rfl),
+    Fintype.sum_equiv equiv _ (fun Q ↦ ∏ D : (e ρ).val.parts, g D (Q D)) (fun _ ↦ rfl),
     ← Fintype.prod_sum g]
   let F₀ : (D : Finset α) → D ⊆ s → R := fun D hD ↦
-    if ρ.1.IsOuterBlock (D.image f) then
+    if ρ.val.IsOuterBlock (D.image f) then
       ∑ τ : NoncrossingPartition D with
           τ ⊔ NoncrossingPartition.comap (hf.mono (coe_subset.2 hD)) ⊥ = ⊤,
-        partitionCFreeCumulant φ ψ a τ.1
+        partitionCFreeCumulant φ ψ a τ.val
     else freeCumulant ψ (fiberProd a s f) (D.image f)
-  have hfactor : ∀ D : (e ρ).1.parts, (∑ τ : T D, g D τ) = F₀ D.1 ((e ρ).1.le D.2) := fun D ↦ by
-    obtain ⟨_, hDeq⟩ := image_mem_parts_of_mem_comap hf D.2
+  have hfactor : ∀ D : (e ρ).val.parts, (∑ τ : T D, g D τ) =
+      F₀ D.val ((e ρ).val.le D.property) := fun D ↦ by
+    obtain ⟨_, hDeq⟩ := image_mem_parts_of_mem_comap hf D.property
     dsimp only [F₀]
-    by_cases houter : ρ.1.IsOuterBlock (D.1.image f)
+    by_cases houter : ρ.val.IsOuterBlock (D.val.image f)
     · rw [ite_eq_left houter,
-        sum_congr rfl fun τ _ ↦ show g D τ = partitionCFreeCumulant φ ψ a τ.1.1 from
+        sum_congr rfl fun τ _ ↦ show g D τ = partitionCFreeCumulant φ ψ a τ.val.val from
           ite_eq_left houter]
-      exact (sum_subtype _ (fun τ : NoncrossingPartition D.1 ↦
+      exact (sum_subtype _ (fun τ : NoncrossingPartition D.val ↦
         by rw [mem_filter, and_iff_right (mem_univ τ)])
-        (fun τ : NoncrossingPartition D.1 ↦ partitionCFreeCumulant φ ψ a τ.1)).symm
+        (fun τ : NoncrossingPartition D.val ↦ partitionCFreeCumulant φ ψ a τ.val)).symm
     · rw [ite_eq_right houter,
-        sum_congr rfl fun τ _ ↦ show g D τ = ∏ B ∈ τ.1.1.parts, freeCumulant ψ a B from
+        sum_congr rfl fun τ _ ↦ show g D τ = ∏ B ∈ τ.val.val.parts, freeCumulant ψ a B from
           ite_eq_right houter]
-      have hsub : (∑ τ : T D, ∏ B ∈ τ.1.1.parts, freeCumulant ψ a B) =
-          ∑ τ : NoncrossingPartition D.1 with
-              τ ⊔ NoncrossingPartition.comap (hf.mono (coe_subset.2 ((e ρ).1.le D.2))) ⊥ = ⊤,
-            ∏ B ∈ τ.1.parts, freeCumulant ψ a B :=
-        (sum_subtype _ (fun τ : NoncrossingPartition D.1 ↦
+      have hsub : (∑ τ : T D, ∏ B ∈ τ.val.val.parts, freeCumulant ψ a B) =
+          ∑ τ : NoncrossingPartition D.val with
+              τ ⊔ NoncrossingPartition.comap (hf.mono (coe_subset.2
+                  ((e ρ).val.le D.property))) ⊥ = ⊤,
+            ∏ B ∈ τ.val.parts, freeCumulant ψ a B :=
+        (sum_subtype _ (fun τ : NoncrossingPartition D.val ↦
           by rw [mem_filter, and_iff_right (mem_univ τ)])
-          (fun τ : NoncrossingPartition D.1 ↦ ∏ B ∈ τ.1.parts, freeCumulant ψ a B)).symm
-      have heqOn : Set.EqOn (fiberProd a D.1 f) (fiberProd a s f) (D.1.image f) := by
-        have h := fiberProd_eqOn_filter a s f (D.1.image f); rwa [← hDeq] at h
-      rw [hsub, ← freeCumulant_fiberProd_eq_sum_prod ψ a (hf.mono (coe_subset.2 ((e ρ).1.le D.2))),
+          (fun τ : NoncrossingPartition D.val ↦ ∏ B ∈ τ.val.parts, freeCumulant ψ a B)).symm
+      have heqOn : Set.EqOn (fiberProd a D.val f) (fiberProd a s f) (D.val.image f) := by
+        have h := fiberProd_eqOn_filter a s f (D.val.image f); rwa [← hDeq] at h
+      rw [hsub, ← freeCumulant_fiberProd_eq_sum_prod ψ a (hf.mono (coe_subset.2
+          ((e ρ).val.le D.property))),
         freeCumulant_congr ψ heqOn]
   let F : Finset α → R := fun D ↦ if hD : D ⊆ s then F₀ D hD else 0
-  have hatt : (∏ D ∈ (e ρ).1.parts.attach, F₀ D.1 ((e ρ).1.le D.2)) =
-      ∏ D ∈ (ρ.1.comap f).parts, F D := by
-    have hstep := (prod_congr rfl fun D (_ : D ∈ (e ρ).1.parts.attach) ↦
-      (dite_eq_left ((e ρ).1.le D.2) (t := F₀ D.1) (e := fun _ ↦ 0)).symm).trans
-        (prod_attach (e ρ).1.parts F)
+  have hatt : (∏ D ∈ (e ρ).val.parts.attach, F₀ D.val ((e ρ).val.le D.property)) =
+      ∏ D ∈ (ρ.val.comap f).parts, F D := by
+    have hstep := (prod_congr rfl fun D (_ : D ∈ (e ρ).val.parts.attach) ↦
+      (dite_eq_left ((e ρ).val.le D.property) (t := F₀ D.val) (e := fun _ ↦ 0)).symm).trans
+        (prod_attach (e ρ).val.parts F)
     rw [hstep, NoncrossingPartition.coe_comap]
   rw [prod_congr rfl fun D _ ↦ hfactor D, univ_eq_attach, hatt, Finpartition.prod_parts_comap]
   refine prod_congr rfl fun C hC ↦ ?_
   have himg : ({x ∈ s | f x ∈ C}).image f = C := Finpartition.image_filter_mem_of_mem_parts hC
   dsimp only [F, F₀]
   rw [dite_eq_left (filter_subset (fun x ↦ f x ∈ C) s)]
-  by_cases hC_out : ρ.1.IsOuterBlock C
+  by_cases hC_out : ρ.val.IsOuterBlock C
   · rw [ite_eq_left (himg.symm ▸ hC_out), ite_eq_left hC_out]
   · rw [ite_eq_right (himg.symm ▸ hC_out), ite_eq_right hC_out, himg]
 
@@ -415,7 +423,7 @@ private lemma sum_filter_sup_comap_bot_eq (φ ψ : A → R) (a : α → A) (hf :
 theorem cFreeCumulant_fiberProd (φ ψ : A → R) (a : α → A) (hf : MonotoneOn f s) :
     cFreeCumulant φ ψ (fiberProd a s f) (s.image f) =
       ∑ π : NoncrossingPartition s with π ⊔ NoncrossingPartition.comap hf ⊥ = ⊤,
-        partitionCFreeCumulant φ ψ a π.1 := by
+        partitionCFreeCumulant φ ψ a π.val := by
   induction hn : #(s.image f) using Nat.strong_induction_on generalizing s with | _ n ih =>
   rcases s.eq_empty_or_nonempty with rfl | hs
   · have huniv : (univ.filter fun π : NoncrossingPartition (∅ : Finset α) ↦
@@ -430,9 +438,9 @@ theorem cFreeCumulant_fiberProd (φ ψ : A → R) (a : α → A) (hf : MonotoneO
     set e := NoncrossingPartition.comap hf
     have htot :
         ∑ ρ : NoncrossingPartition (s.image f),
-          (∑ π : NoncrossingPartition s with π ⊔ e ⊥ = e ρ, partitionCFreeCumulant φ ψ a π.1) =
+          (∑ π : NoncrossingPartition s with π ⊔ e ⊥ = e ρ, partitionCFreeCumulant φ ψ a π.val) =
         ∑ ρ : NoncrossingPartition (s.image f),
-          partitionCFreeCumulant φ ψ (fiberProd a s f) ρ.1 := by
+          partitionCFreeCumulant φ ψ (fiberProd a s f) ρ.val := by
       rw [← apply_prod_eq_sum_partitionCFreeCumulant φ ψ (fiberProd a s f) himg_ne,
         ← partitionMoment_top φ (fiberProd a s f) himg_ne, ← partitionMoment_comap φ a hf ⊤,
         Finpartition.comap_top, partitionMoment_top φ a hs,
@@ -447,8 +455,8 @@ theorem cFreeCumulant_fiberProd (φ ψ : A → R) (a : α → A) (hf : MonotoneO
         ext ρ; rw [mem_filter, mem_singleton, ← hρ₀, e.injective.eq_iff, eq_comm]
         exact ⟨And.right, fun h ↦ ⟨mem_univ _, h⟩⟩, sum_singleton]
     have hproper : ∀ ρ ∈ (univ : Finset (NoncrossingPartition (s.image f))).erase ⊤,
-        (∑ π : NoncrossingPartition s with π ⊔ e ⊥ = e ρ, partitionCFreeCumulant φ ψ a π.1) =
-        partitionCFreeCumulant φ ψ (fiberProd a s f) ρ.1 := fun ρ hρ ↦ by
+        (∑ π : NoncrossingPartition s with π ⊔ e ⊥ = e ρ, partitionCFreeCumulant φ ψ a π.val) =
+        partitionCFreeCumulant φ ψ (fiberProd a s f) ρ.val := fun ρ hρ ↦ by
       rw [sum_filter_sup_comap_bot_eq φ ψ a hf ρ, partitionCFreeCumulant_eq_prod_parts]
       refine prod_congr rfl fun C hC ↦ ?_
       split_ifs
@@ -472,9 +480,9 @@ on `s` and any non-crossing partition `ρ` of `s.image f`,
 `NoncrossingPartition.comap hf ρ, partitionCFreeCumulant φ ψ a π.1`. -/
 theorem partitionCFreeCumulant_fiberProd (φ ψ : A → R) (a : α → A) (hf : MonotoneOn f s)
     (ρ : NoncrossingPartition (s.image f)) :
-    partitionCFreeCumulant φ ψ (fiberProd a s f) ρ.1 =
+    partitionCFreeCumulant φ ψ (fiberProd a s f) ρ.val =
       ∑ π : NoncrossingPartition s with π ⊔ NoncrossingPartition.comap hf ⊥ =
-        NoncrossingPartition.comap hf ρ, partitionCFreeCumulant φ ψ a π.1 := by
+        NoncrossingPartition.comap hf ρ, partitionCFreeCumulant φ ψ a π.val := by
   symm
   rw [sum_filter_sup_comap_bot_eq φ ψ a hf ρ, partitionCFreeCumulant_eq_prod_parts]
   refine prod_congr rfl fun C hC ↦ ?_
@@ -563,19 +571,20 @@ private lemma cFreeCumulant_fin_three [Monoid A] (φ ψ : A → R) (a : Fin 3 �
       rw [Finpartition.isNoncrossing_iff_sameBlock]
       intro _ _ _ _ _ _ _ _ hab hbc hcd; omega⟩
   have hdiff : ∀ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin 3)))).erase ⊤,
-      partitionCFreeCumulant φ ψ a π.1 - partitionCFreeCumulant φ (fun _ ↦ 0) a π.1 =
+      partitionCFreeCumulant φ ψ a π.val - partitionCFreeCumulant φ (fun _ ↦ 0) a π.val =
         if π = π₃ then (φ (a 0 * a 2) - φ (a 0) * φ (a 2)) * ψ (a 1) else 0 :=
     fun π hπ ↦ by
-      by_cases hint : π.1.IsIntervalPartition
+      by_cases hint : π.val.IsIntervalPartition
       · have hne : π ≠ π₃ := fun h ↦ by
           rw [h, Finpartition.isIntervalPartition_iff] at hint
           exact absurd hint (by decide)
-        have hout_eq : ∏ B ∈ π.1.outerBlocks, cFreeCumulant φ ψ a B =
-            ∏ B ∈ π.1.outerBlocks, cFreeCumulant φ (fun _ ↦ 0) a B :=
+        have hout_eq : ∏ B ∈ π.val.outerBlocks, cFreeCumulant φ ψ a B =
+            ∏ B ∈ π.val.outerBlocks, cFreeCumulant φ (fun _ ↦ 0) a B :=
           prod_congr rfl fun B hB ↦ by
             have hlt := card_lt_of_mem_parts_of_ne_top (mem_erase.1 hπ).1
-              (π.1.outerBlocks_subset_parts hB)
-            have hpos := card_pos.2 (π.1.nonempty_of_mem_parts (π.1.outerBlocks_subset_parts hB))
+              (π.val.outerBlocks_subset_parts hB)
+            have hpos := card_pos.2 (π.val.nonempty_of_mem_parts
+                (π.val.outerBlocks_subset_parts hB))
             rw [card_univ, Fintype.card_fin] at hlt
             rcases (by omega : #B = 1 ∨ #B = 2) with h1 | h2
             · obtain ⟨x, rfl⟩ := card_eq_one.1 h1; simp
@@ -586,11 +595,11 @@ private lemma cFreeCumulant_fin_three [Monoid A] (φ ψ : A → R) (a : Fin 3 �
         rw [ite_eq_right hne, partitionCFreeCumulant_def, partitionCFreeCumulant_def,
           Finpartition.innerBlocks_eq_empty_of_isIntervalPartition hint, prod_empty, prod_empty,
           mul_one, mul_one, hout_eq, sub_self]
-      · obtain ⟨B, hB⟩ := nonempty_iff_ne_empty.2
-          (mt π.2.innerBlocks_eq_empty_iff_isIntervalPartition.1 hint)
+      · obtain ⟨B, hB⟩ := ne_empty_iff_nonempty.1
+          (mt π.property.innerBlocks_eq_empty_iff_isIntervalPartition.1 hint)
         obtain ⟨hBp, A, hAp, hAB, i, hiA, k, hkA, hfor⟩ :=
-          (π.2.isInnerBlock_iff_forall B).1 ((π.1.mem_innerBlocks_iff B).1 hB)
-        obtain ⟨j, hjB⟩ := π.1.nonempty_of_mem_parts hBp
+          (π.property.isInnerBlock_iff_forall B).1 ((π.val.mem_innerBlocks_iff B).1 hB)
+        obtain ⟨j, hjB⟩ := π.val.nonempty_of_mem_parts hBp
         obtain ⟨hij, hjk⟩ := hfor j hjB
         obtain ⟨rfl, rfl, rfl⟩ : i = 0 ∧ j = 1 ∧ k = 2 := by
           fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all
@@ -602,18 +611,18 @@ private lemma cFreeCumulant_fin_three [Monoid A] (φ ψ : A → R) (a : Fin 3 �
           · intro hx
             fin_cases x
             · exact Or.inl rfl
-            · exact absurd hx (fun h1A ↦ hAB (π.1.eq_of_mem_parts hAp hBp h1A hjB))
+            · exact absurd hx (fun h1A ↦ hAB (π.val.eq_of_mem_parts hAp hBp h1A hjB))
             · exact Or.inr rfl
           · rintro (rfl | rfl) <;> assumption
         have heqπ : π = π₃ := Subtype.ext (Finpartition.ext (by
           ext C; simp only [π₃, splitFinpartition, mem_insert, mem_singleton]
           refine ⟨fun hC ↦ ?_, fun hC ↦ by
             rcases hC with rfl | rfl <;> [exact hA02 ▸ hAp; exact hB1 ▸ hBp]⟩
-          obtain ⟨x, hx⟩ := π.1.nonempty_of_mem_parts hC
+          obtain ⟨x, hx⟩ := π.val.nonempty_of_mem_parts hC
           fin_cases x
-          · exact Or.inl (π.1.eq_of_mem_parts hC hAp hx hiA |>.trans hA02)
-          · exact Or.inr (π.1.eq_of_mem_parts hC hBp hx hjB |>.trans hB1)
-          · exact Or.inl (π.1.eq_of_mem_parts hC hAp hx hkA |>.trans hA02)))
+          · exact Or.inl (π.val.eq_of_mem_parts hC hAp hx hiA |>.trans hA02)
+          · exact Or.inr (π.val.eq_of_mem_parts hC hBp hx hjB |>.trans hB1)
+          · exact Or.inl (π.val.eq_of_mem_parts hC hAp hx hkA |>.trans hA02)))
         subst heqπ
         have hmin_eq : ∀ hV : (univ : Finset (Fin 3)).Nonempty,
             (univ : Finset (Fin 3)).min' hV = 0 := fun hV ↦
@@ -621,16 +630,17 @@ private lemma cFreeCumulant_fin_three [Monoid A] (φ ψ : A → R) (a : Fin 3 �
         have hmax_eq : ∀ hV : (univ : Finset (Fin 3)).Nonempty,
             (univ : Finset (Fin 3)).max' hV = 2 := fun hV ↦
           (max'_eq_iff _ _ _).2 ⟨mem_univ 2, fun x _ ↦ by fin_cases x <;> decide⟩
-        have hprime : π₃.1.IsNCPrime := (Finpartition.isNCPrime_iff π₃.1).2 ⟨π₃.2, fun hV ↦ by
-          rw [hmin_eq hV, hmax_eq hV, π₃.1.sameBlock_iff]
+        have hprime : π₃.val.IsNCPrime :=
+            (Finpartition.isNCPrime_iff π₃.val).2 ⟨π₃.property, fun hV ↦ by
+          rw [hmin_eq hV, hmax_eq hV, π₃.val.sameBlock_iff]
           exact ⟨{0, 2}, by simp [π₃, splitFinpartition], by decide, by decide⟩⟩
-        have hob : π₃.1.outerBlockPrime univ_nonempty = {0, 2} := by
+        have hob : π₃.val.outerBlockPrime univ_nonempty = {0, 2} := by
           rw [Finpartition.outerBlockPrime_def, hmin_eq univ_nonempty]
-          exact π₃.1.part_eq_of_mem (by simp [π₃, splitFinpartition]) (by decide)
+          exact π₃.val.part_eq_of_mem (by simp [π₃, splitFinpartition]) (by decide)
         rw [ite_eq_left rfl, partitionCFreeCumulant_def, partitionCFreeCumulant_def,
           Finpartition.outerBlocks_eq_singleton_outerBlockPrime hprime univ_nonempty,
           Finpartition.innerBlocks_eq_erase_outerBlockPrime hprime univ_nonempty, hob,
-          show π₃.1.parts.erase {0, 2} = {{1}} by
+          show π₃.val.parts.erase {0, 2} = {{1}} by
             change ({{0, 2}, {1}} : Finset (Finset (Fin 3))).erase {0, 2} = {{1}}; decide,
           prod_singleton, prod_singleton, prod_singleton, prod_singleton,
           cFreeCumulant_pair φ ψ a (by decide : (0 : Fin 3) < 2),
@@ -638,10 +648,10 @@ private lemma cFreeCumulant_fin_three [Monoid A] (φ ψ : A → R) (a : Fin 3 �
           freeCumulant_singleton, freeCumulant_singleton, mul_zero, sub_zero]
   have hπ₃_mem : π₃ ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin 3)))).erase ⊤ := by
     refine mem_erase.2 ⟨fun h ↦ ?_, mem_univ _⟩
-    have htc : #(⊤ : NoncrossingPartition (univ : Finset (Fin 3))).1.parts = 1 := by
+    have htc : #(⊤ : NoncrossingPartition (univ : Finset (Fin 3))).val.parts = 1 := by
       rw [NoncrossingPartition.coe_top, Finpartition.parts_top univ_nonempty.ne_empty,
         card_singleton]
-    exact absurd (htc ▸ congrArg (fun P : NoncrossingPartition _ ↦ #P.1.parts) h)
+    exact absurd (htc ▸ congrArg (fun P : NoncrossingPartition _ ↦ #P.val.parts) h)
       (by change #({{0, 2}, {1}} : Finset (Finset (Fin 3))) ≠ 1; decide)
   have hsub : cFreeCumulant φ (fun _ ↦ 0) a univ - cFreeCumulant φ ψ a univ =
       (φ (a 0 * a 2) - φ (a 0) * φ (a 2)) * ψ (a 1) := by
@@ -652,7 +662,7 @@ private lemma cFreeCumulant_fin_three [Monoid A] (φ ψ : A → R) (a : Fin 3 �
       freeCumulant (fun _ : A ↦ (0 : R)) a B = 0 := fun B _ hB ↦ by
     rw [freeCumulant_eq_sum_mu_mul_partitionMoment]
     exact sum_eq_zero fun σ _ ↦ by
-      obtain ⟨C, hC⟩ := Finpartition.parts_nonempty σ.1 hB.ne_empty
+      obtain ⟨C, hC⟩ := Finpartition.parts_nonempty σ.val hB.ne_empty
       rw [partitionMoment_def, prod_eq_zero hC rfl, mul_zero]
   have hbool : cFreeCumulant φ (fun _ ↦ 0) a univ =
       φ (a 0 * a 1 * a 2) - φ (a 0 * a 1) * φ (a 2) - φ (a 0) * φ (a 1 * a 2) +

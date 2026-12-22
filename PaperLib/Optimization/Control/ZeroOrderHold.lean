@@ -5,6 +5,8 @@ public import PaperLib.Optimization.Control.DirectTranscription
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Zero-Order Hold Discretization of Linear Systems
@@ -53,6 +55,12 @@ contrasted with large-step forward Euler instability:
   `Dynamics.posDef_zohDynamicsTailMat_transpose_mul`, `Dynamics.zoh_ivp_unique_leftInv`.
 - `Dynamics.zoh_vs_forwardEuler_scalar_stability`,
   `Dynamics.witness_zoh_exact_and_euler_instability`.
+
+## References
+
+* Danylo Malyuta, Yue Yu, Purnanand Elango, Behçet Açıkmeşe, *Advances in Trajectory
+  Optimization for Space Vehicle Control*, arXiv:2108.02335 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -509,14 +517,14 @@ def zohStackedStateMat [DecidableEq n] (N : ℕ) (A : Matrix n n ℝ) :
     Matrix (Fin (N + 1) × n) (Fin (N + 1) × n) ℝ :=
   Matrix.of fun p q ↦
     if p.1 = 0 then (if q.1 = 0 ∧ p.2 = q.2 then 1 else 0)
-    else if p.1.1 = q.1.1 + 1 then A p.2 q.2
+    else if p.1.val = q.1.val + 1 then A p.2 q.2
     else 0
 
 /-- Definitional entrywise formula for `Dynamics.zohStackedStateMat`. -/
 theorem zohStackedStateMat_def [DecidableEq n] (N : ℕ) (A : Matrix n n ℝ) :
     zohStackedStateMat N A = Matrix.of fun p q ↦
       if p.1 = 0 then (if q.1 = 0 ∧ p.2 = q.2 then 1 else 0)
-      else if p.1.1 = q.1.1 + 1 then A p.2 q.2
+      else if p.1.val = q.1.val + 1 then A p.2 q.2
       else 0 := rfl
 
 /-- Entrywise evaluation of `Dynamics.zohStackedStateMat`. -/
@@ -525,7 +533,7 @@ lemma zohStackedStateMat_apply [DecidableEq n] (N : ℕ) (A : Matrix n n ℝ)
     (p q : Fin (N + 1) × n) :
     zohStackedStateMat N A p q =
       if p.1 = 0 then (if q.1 = 0 ∧ p.2 = q.2 then 1 else 0)
-      else if p.1.1 = q.1.1 + 1 then A p.2 q.2
+      else if p.1.val = q.1.val + 1 then A p.2 q.2
       else 0 := rfl
 
 /-- Top-left $n \times n$ block of `Dynamics.zohStackedStateMat` equals $I_n$. -/
@@ -544,18 +552,18 @@ theorem zohStackedStateMat_submatrix_succ_castSucc [DecidableEq n] (N : ℕ) (A 
 /-- Stacked ZOH input matrix $\mathsf{B}$ with zero top block row and $I_N \otimes B$ below. -/
 def zohStackedInputMat (N : ℕ) (B : Matrix n m ℝ) :
     Matrix (Fin (N + 1) × n) (Fin N × m) ℝ :=
-  Matrix.of fun p q ↦ if p.1.1 = q.1.1 + 1 then B p.2 q.2 else 0
+  Matrix.of fun p q ↦ if p.1.val = q.1.val + 1 then B p.2 q.2 else 0
 
 /-- Definitional entrywise formula for `Dynamics.zohStackedInputMat`. -/
 theorem zohStackedInputMat_def (N : ℕ) (B : Matrix n m ℝ) :
-    zohStackedInputMat N B = Matrix.of fun p q ↦ if p.1.1 = q.1.1 + 1 then B p.2 q.2 else 0 :=
+    zohStackedInputMat N B = Matrix.of fun p q ↦ if p.1.val = q.1.val + 1 then B p.2 q.2 else 0 :=
   rfl
 
 /-- Entrywise evaluation of `Dynamics.zohStackedInputMat`. -/
 @[simp, grind =]
 lemma zohStackedInputMat_apply (N : ℕ) (B : Matrix n m ℝ)
     (p : Fin (N + 1) × n) (q : Fin N × m) :
-    zohStackedInputMat N B p q = if p.1.1 = q.1.1 + 1 then B p.2 q.2 else 0 := rfl
+    zohStackedInputMat N B p q = if p.1.val = q.1.val + 1 then B p.2 q.2 else 0 := rfl
 
 /-- Top block row of `Dynamics.zohStackedInputMat` vanishes identically. -/
 theorem zohStackedInputMat_submatrix_zero (N : ℕ) (B : Matrix n m ℝ) :
@@ -608,7 +616,7 @@ theorem zohInputStackedMat_def (N : ℕ) (B : Matrix n m ℝ) :
 @[simp, grind =]
 lemma zohInputStackedMat_apply (N : ℕ) (B : Matrix n m ℝ)
     (p : Fin (N + 1) × n) (q : Fin N × m) :
-    zohInputStackedMat N B p q = if p.1.1 = q.1.1 + 1 then B p.2 q.2 else 0 := rfl
+    zohInputStackedMat N B p q = if p.1.val = q.1.val + 1 then B p.2 q.2 else 0 := rfl
 
 /-- Every entry in the top block row of `Dynamics.zohInputStackedMat` vanishes. -/
 theorem zohInputStackedMat_zero_row (N : ℕ) (B : Matrix n m ℝ) (i : n) (q : Fin N × m) :
@@ -735,7 +743,7 @@ theorem zohInputStackedMat_mulVec_succ {N : ℕ} (B : Matrix n m ℝ) (U : Fin N
   rw [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Finset.sum_eq_single k]
   · simp [zohInputStackedMat_apply, Matrix.mulVec, dotProduct]
   · intro l _ hl
-    have hne : k.1 ≠ l.1 := fun heq ↦ hl (Fin.ext heq.symm)
+    have hne : k.val ≠ l.val := fun heq ↦ hl (Fin.ext heq.symm)
     simp [zohInputStackedMat_apply, hne]
   · intro hmem
     exact (hmem (Finset.mem_univ _)).elim
@@ -773,7 +781,7 @@ theorem zohDynamicsMat_mulVec_succ {N : ℕ} (A : Matrix n n ℝ) (X : Fin (N + 
     rw [Finset.sum_eq_single k.castSucc]
     · simp [zohStackedStateMat_apply, Fin.succ_ne_zero, Matrix.mulVec, dotProduct]
     · intro c _ hc
-      have hne : k.1 ≠ c.1 := fun heq ↦ hc (Fin.ext heq.symm)
+      have hne : k.val ≠ c.val := fun heq ↦ hc (Fin.ext heq.symm)
       simp [zohStackedStateMat_apply, Fin.succ_ne_zero, hne]
     · intro hmem
       exact (hmem (Finset.mem_univ _)).elim
@@ -814,7 +822,7 @@ theorem zohDynamicsMat_mulVec_eq_iff_controlTrajectory {N : ℕ} (A : Matrix n n
     zohDynamicsMat N A *ᵥ X = zohInputStackedMat N B *ᵥ U ↔
       ∀ k : Fin (N + 1), (fun i ↦ X (k, i)) =
         Matrix.controlTrajectory A B (zohInitState X)
-          (fun t ↦ if ht : t < N then fun j ↦ U (⟨t, ht⟩, j) else 0) k.1 := by
+          (fun t ↦ if ht : t < N then fun j ↦ U (⟨t, ht⟩, j) else 0) k.val := by
   rw [zohDynamicsMat_mulVec_eq_iff]
   let u : ℕ → m → ℝ := fun t ↦ if ht : t < N then fun j ↦ U (⟨t, ht⟩, j) else 0
   refine ⟨fun h k ↦ ?_, fun h k ↦ ?_⟩
@@ -887,7 +895,7 @@ theorem zohDynamicsTailMat_mulVec_injective (N : ℕ) (A : Matrix n n ℝ) :
       have hk_val := congr_fun (hstep k) i
       rw [hk_eq, hk_val, hprev, Matrix.mulVec_zero, Pi.zero_apply]
   ext ⟨k, i⟩
-  have hk := hzero (k.1 + 1) k.isLt i
+  have hk := hzero (k.val + 1) k.isLt i
   simpa [X, zohStackState_apply, Fin.succ] using hk
 
 /-- Kernel characterization of $F_{2:}$: $\ker(F_{2:}) = \{0\}$. -/
@@ -1136,8 +1144,8 @@ theorem witness_zoh_exact_and_euler_instability :
     let u : ℕ → Fin 1 → ℝ := fun k _ ↦ if k = 0 then 1 else 0
     let x : ℝ → Fin 1 → ℝ := fun t _ ↦
       if t ≤ 3 then 1 - Real.exp (-t) else (1 - Real.exp (-3)) * Real.exp (-(t - 3))
-    let X : Fin 3 × Fin 1 → ℝ := fun p ↦ x (timeGridNode 0 6 2 p.1.1) p.2
-    let U : Fin 2 × Fin 1 → ℝ := fun q ↦ u q.1.1 q.2
+    let X : Fin 3 × Fin 1 → ℝ := fun p ↦ x (timeGridNode 0 6 2 p.1.val) p.2
+    let U : Fin 2 × Fin 1 → ℝ := fun q ↦ u q.1.val q.2
     h = 3 ∧
       ContinuousOn x (Set.Icc 0 6) ∧
       (∀ t ∈ Set.Ioo (0 : ℝ) 6 \ (gridNodesFinset 0 6 2 : Set ℝ),
@@ -1250,9 +1258,9 @@ theorem witness_zoh_exact_and_euler_instability :
     rw [zohDynamicsMat_mulVec_eq_iff]
     intro k
     have hstep := eq_zoh_step_of_piecewiseConstFun (A := A) (B := B) (a := 0) (b := 6)
-      (N := 2) (u := u) (by norm_num) hx_cont hx_deriv k.1 k.isLt
-    change (fun i ↦ x (timeGridNode 0 6 2 (k.1 + 1)) i) =
-      Ad *ᵥ (fun i ↦ x (timeGridNode 0 6 2 k.1) i) + Bd *ᵥ (fun j ↦ u k.1 j)
+      (N := 2) (u := u) (by norm_num) hx_cont hx_deriv k.val k.isLt
+    change (fun i ↦ x (timeGridNode 0 6 2 (k.val + 1)) i) =
+      Ad *ᵥ (fun i ↦ x (timeGridNode 0 6 2 k.val) i) + Bd *ᵥ (fun j ↦ u k.val j)
     simpa [Ad, Bd, h] using hstep
   have hx0_init : zohInitState X = 0 := by
     ext i

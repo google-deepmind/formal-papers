@@ -31,6 +31,11 @@ and dyadic iteration on powers of `T = X' ∘L X`, avoiding operator-monotonicit
 * `ContinuousLinearMap.exists_isDeformedAdjoint_krein_sharp_finTwo`,
   `ContinuousLinearMap.exists_not_isDeformedAdjoint_unbounded_finTwo`,
   `ContinuousLinearMap.exists_not_nonneg_krein_fails_finTwo`
+
+## References
+
+* Michael Anshelevich, Jacob Mashburn, *Some Fock spaces with depth two action*,
+  arXiv:2103.13936 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

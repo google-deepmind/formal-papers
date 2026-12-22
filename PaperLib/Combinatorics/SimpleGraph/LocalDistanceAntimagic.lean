@@ -82,6 +82,11 @@ open-neighborhood sums `SimpleGraph.neighborSum` and proper neighbor-sum predica
   `SimpleGraph.localDistanceAntimagicChromaticNumber_bistar`.
 - **Concrete `[Nontrivial]` witnesses**: positive, optimal, separation, negative, and complete
   graph witnesses on `pathGraph 3`, `pathGraph 4`, and `⊤ : SimpleGraph (Fin 3)`.
+
+## References
+
+* Maurice Genevieva Almeida, Tarkeshwar Singh, *Some Results on Local Distance Antimagic
+  Chromatic Number of Graphs*, arXiv:2410.19674 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,7 +267,7 @@ def IsLocalDistanceAntimagicLabeling.toColoring {G : SimpleGraph V} [Fintype V]
 @[simp]
 lemma IsLocalDistanceAntimagicLabeling.toColoring_apply {G : SimpleGraph V} [Fintype V]
     [DecidableRel G.Adj] {f : V → ℕ} (hf : G.IsLocalDistanceAntimagicLabeling f) (v : V) :
-    (hf.toColoring v).1 = G.neighborSum f v := by rfl
+    (hf.toColoring v).val = G.neighborSum f v := by rfl
 
 /-- Any local distance antimagic labeling `f` witnesses `(G.localDistanceWeightSet f).ncard`-
 colorability of `G`. -/
@@ -511,7 +516,7 @@ noncomputable def localDistanceAntimagicChromaticNumber (G : SimpleGraph V) [Fin
   let _ : Fintype V := Fintype.ofFinite V
   let _ : DecidableRel G.Adj := Classical.decRel G.Adj
   ⨅ f : {f : V → ℕ // G.IsLocalDistanceAntimagicLabeling f},
-    ((G.localDistanceWeightSet f.1).ncard : ℕ∞)
+    ((G.localDistanceWeightSet f.val).ncard : ℕ∞)
 
 /-- Definitional expansion of `SimpleGraph.localDistanceAntimagicChromaticNumber`. -/
 lemma localDistanceAntimagicChromaticNumber_def (G : SimpleGraph V) [Finite V] :
@@ -519,7 +524,7 @@ lemma localDistanceAntimagicChromaticNumber_def (G : SimpleGraph V) [Finite V] :
       (let _ : Fintype V := Fintype.ofFinite V
         let _ : DecidableRel G.Adj := Classical.decRel G.Adj
         ⨅ f : {f : V → ℕ // G.IsLocalDistanceAntimagicLabeling f},
-          ((G.localDistanceWeightSet f.1).ncard : ℕ∞)) := by rfl
+          ((G.localDistanceWeightSet f.val).ncard : ℕ∞)) := by rfl
 
 /-- Any local distance antimagic labeling `f` gives an upper bound on
 `G.localDistanceAntimagicChromaticNumber`. -/
@@ -533,7 +538,7 @@ theorem localDistanceAntimagicChromaticNumber_le_of_labeling {G : SimpleGraph V}
   have hle := iInf_le (fun g : {g : V → ℕ // @IsLocalDistanceAntimagicLabeling V G
       (Fintype.ofFinite V) (Classical.decRel G.Adj) g} ↦
     ((@localDistanceWeightSet V G (Fintype.ofFinite V) (Classical.decRel G.Adj)
-      g.1).ncard : ℕ∞)) ⟨f, hf'⟩
+      g.val).ncard : ℕ∞)) ⟨f, hf'⟩
   simpa only [localDistanceWeightSet_congr_inst G f (Fintype.ofFinite V) _
     (Classical.decRel G.Adj) _] using hle
 

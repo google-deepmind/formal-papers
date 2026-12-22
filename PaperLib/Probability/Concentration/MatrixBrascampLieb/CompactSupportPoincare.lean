@@ -26,7 +26,13 @@ import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.Topology.Instances.Matrix
 
@@ -59,6 +65,8 @@ $L^2(\mathbb{R}^n; \mathbb{R}^d)$, and the distributional constancy theorem.
   Chapters 5 and 6, doi:10.1090/gsm/019, ISBN 978-0-8218-4974-3.
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I* (2003), Classics in
   Mathematics, Section 3.1, doi:10.1007/978-3-642-61497-2, ISBN 978-3-540-00662-6.
+* Nikhil Bansal, Yunbum Kook, *A simpler proof of the Matrix Spencer Theorem*, arXiv:2609.16100
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -318,7 +326,7 @@ private lemma weak_subseq_of_bounded_L2 {n d : ℕ}
   refine ⟨w₀, σ, hσ, fun y ↦ ?_⟩
   have hcont : Continuous (fun z : WeakSpace ℝ H ↦ (InnerProductSpace.toDual ℝ H y)
       ((toWeakSpace ℝ H).symm z)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ H).flip (InnerProductSpace.toDual ℝ H y)
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ H) (InnerProductSpace.toDual ℝ H y)
   have ht := (hcont.continuousAt.tendsto.comp hlim)
   exact ht.congr fun k ↦ by simp [InnerProductSpace.toDual_apply_apply]
 

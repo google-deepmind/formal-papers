@@ -74,6 +74,11 @@ and concrete witnesses for `C^r` embedded submanifolds (`Manifold.IsEmbeddedSubm
   `Manifold.diffeomorphGraphOn_symm_apply`, `Manifold.exists_inducedManifold_diffeomorph_graphOn`.
 - `Manifold.isEmbeddedSubmanifold_parabola`, `Manifold.mem_submanifoldTangentSubspace_parabola_iff`,
   `Manifold.not_isEmbeddedSubmanifold_halfParabola`.
+
+## References
+
+* Arda Bayer, *Trajectory Manifolds for Nonlinear Data-Enabled Predictive Control*,
+  arXiv:2609.19079 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,16 +492,16 @@ theorem submanifoldTangentSubspace_graphOn
 theorem isSmoothEmbedding_graphOn {U : Set E₁} (hU : IsOpen U) {g : E₁ → E₂} {r : ℕ∞ω}
     (hg : ContDiffOn ℝ r g U) :
     IsSmoothEmbedding 𝓘(ℝ, E₁) 𝓘(ℝ, E₁ × E₂) r
-      (fun x : TopologicalSpace.Opens.mk U hU ↦ (x.1, g x.1)) := by
+      (fun x : TopologicalSpace.Opens.mk U hU ↦ (x.val, g x.val)) := by
   have himm : IsImmersion 𝓘(ℝ, E₁) 𝓘(ℝ, E₁ × E₂) r
-      (fun x : TopologicalSpace.Opens.mk U hU ↦ (x.1, g x.1)) := by
+      (fun x : TopologicalSpace.Opens.mk U hU ↦ (x.val, g x.val)) := by
     refine IsImmersionOfComplement.isImmersion (F := E₂) fun x ↦ ?_
     exact TauCeti.isImmersionAtOfComplement_comp_isLocalDiffeomorphAt
       (TauCeti.isLocalDiffeomorph_subtype_val x)
-      (hg.isImmersionAtOfComplement_graph hU x.2)
-  have hemb : IsEmbedding (fun x : TopologicalSpace.Opens.mk U hU ↦ (x.1, g x.1)) := by
-    have hcont : Continuous (fun x : TopologicalSpace.Opens.mk U hU ↦ (x.1, g x.1)) :=
-      continuous_subtype_val.prodMk (continuousOn_iff_continuous_domRestrict.mp hg.continuousOn)
+      (hg.isImmersionAtOfComplement_graph hU x.property)
+  have hemb : IsEmbedding (fun x : TopologicalSpace.Opens.mk U hU ↦ (x.val, g x.val)) := by
+    have hcont : Continuous (fun x : TopologicalSpace.Opens.mk U hU ↦ (x.val, g x.val)) :=
+      continuous_subtypeVal.prodMk (continuousOn_iff_continuous_domRestrict.mp hg.continuousOn)
     exact IsEmbedding.of_comp hcont continuous_fst IsEmbedding.subtypeVal
   exact ⟨himm, hemb⟩
 
@@ -528,18 +533,18 @@ def diffeomorphOfIsSmoothEmbeddingLeftInverse
     (hΨΦ : ∀ x : N, Ψ (Φ x) = x) :
     N ≃ₘ^r⟮J, I_Z⟯ Z where
   toFun x := ⟨Φ x, hΦ_range ▸ Set.mem_range_self x⟩
-  invFun z := Ψ z.1
+  invFun z := Ψ z.val
   left_inv x := hΨΦ x
   right_inv z := by
-    have hz : z.1 ∈ Set.range Φ := hΦ_range ▸ z.2
+    have hz : z.val ∈ Set.range Φ := hΦ_range ▸ z.property
     obtain ⟨x, hx⟩ := hz
     apply Subtype.ext
-    change Φ (Ψ z.1) = z.1
+    change Φ (Ψ z.val) = z.val
     rw [← hx, hΨΦ x]
   contMDiff_toFun :=
     (ContMDiff.iff_comp_isImmersion hEmb.isImmersion).2
       ⟨hEmb.isEmbedding.continuous_iff.2 hΦ.continuous, hΦ⟩
-  contMDiff_invFun := hΨ.comp_contMDiff hEmb.contMDiff fun z ↦ hZW z.2
+  contMDiff_invFun := hΨ.comp_contMDiff hEmb.contMDiff fun z ↦ hZW z.property
 
 @[simp]
 theorem diffeomorphOfIsSmoothEmbeddingLeftInverse_apply
@@ -574,7 +579,7 @@ theorem diffeomorphOfIsSmoothEmbeddingLeftInverse_symm_apply
     (Ψ : M → N) {W : Set M} (hZW : Z ⊆ W) (hΨ : ContMDiffOn I J r Ψ W)
     (hΨΦ : ∀ x : N, Ψ (Φ x) = x) (z : Z) :
     (diffeomorphOfIsSmoothEmbeddingLeftInverse hEmb Φ hΦ hΦ_range Ψ hZW hΨ hΨΦ).symm z =
-      Ψ z.1 :=
+      Ψ z.val :=
   rfl
 
 /-- Canonical `C^r` diffeomorphism between an open domain `Opens.mk U hU` and the graph
@@ -592,12 +597,12 @@ noncomputable def diffeomorphGraphOn
   classical
   refine if hne : Nonempty (TopologicalSpace.Opens.mk U hU) then ?_ else ?_
   · let u₀ : TopologicalSpace.Opens.mk U hU := Classical.arbitrary _
-    let Φ : TopologicalSpace.Opens.mk U hU → E₁ × E₂ := fun x ↦ (x.1, g x.1)
+    let Φ : TopologicalSpace.Opens.mk U hU → E₁ × E₂ := fun x ↦ (x.val, g x.val)
     let Ψ : E₁ × E₂ → TopologicalSpace.Opens.mk U hU :=
       fun p ↦ if hp : p.1 ∈ U then ⟨p.1, hp⟩ else u₀
     have hΦ : ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₁ × E₂) r Φ :=
-      contMDiff_subtype_val.prodMk_space
-        (hg.contMDiffOn.comp_contMDiff contMDiff_subtype_val fun x ↦ x.2)
+      contMDiff_subtypeVal.prodMk_space
+        (hg.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property)
     have hΦ_range : Set.range Φ = graphOn g U := by
       ext ⟨x, y⟩
       simp only [Φ, mem_range, Subtype.exists, TopologicalSpace.Opens.mem_mk, Prod.mk.injEq,
@@ -619,10 +624,10 @@ noncomputable def diffeomorphGraphOn
       exact hfst.contMDiffOn.congr hcongr
     exact diffeomorphOfIsSmoothEmbeddingLeftInverse hEmb Φ hΦ hΦ_range Ψ hZW hPsi fun x ↦ by
       simp only [Ψ, Φ]
-      exact dite_eq_left x.2
+      exact dite_eq_left x.property
   · have : IsEmpty (TopologicalSpace.Opens.mk U hU) := not_nonempty_iff.1 hne
     have : IsEmpty (graphOn g U) :=
-      ⟨fun z ↦ hne ⟨⟨z.1.1, (mem_graphOn.1 z.2).1⟩⟩⟩
+      ⟨fun z ↦ hne ⟨⟨z.val.1, (mem_graphOn.1 z.property).1⟩⟩⟩
     exact
       { toEquiv := Equiv.equivOfIsEmpty _ _
         contMDiff_toFun := isEmptyElim
@@ -639,7 +644,7 @@ theorem diffeomorphGraphOn_apply
     [ChartedSpace H_Z (graphOn g U)]
     (hEmb : IsSmoothEmbedding I_Z 𝓘(ℝ, E₁ × E₂) r (Subtype.val : graphOn g U → E₁ × E₂))
     (x : TopologicalSpace.Opens.mk U hU) :
-    diffeomorphGraphOn hU hg hEmb x = ⟨(x.1, g x.1), mem_graphOn.2 ⟨x.2, rfl⟩⟩ := by
+    diffeomorphGraphOn hU hg hEmb x = ⟨(x.val, g x.val), mem_graphOn.2 ⟨x.property, rfl⟩⟩ := by
   classical
   have hne : Nonempty (TopologicalSpace.Opens.mk U hU) := ⟨x⟩
   dsimp only [diffeomorphGraphOn]
@@ -657,12 +662,12 @@ theorem diffeomorphGraphOn_symm_apply
     [ChartedSpace H_Z (graphOn g U)]
     (hEmb : IsSmoothEmbedding I_Z 𝓘(ℝ, E₁ × E₂) r (Subtype.val : graphOn g U → E₁ × E₂))
     (z : graphOn g U) :
-    (diffeomorphGraphOn hU hg hEmb).symm z = ⟨z.1.1, (mem_graphOn.1 z.2).1⟩ := by
+    (diffeomorphGraphOn hU hg hEmb).symm z = ⟨z.val.1, (mem_graphOn.1 z.property).1⟩ := by
   classical
-  have hne : Nonempty (TopologicalSpace.Opens.mk U hU) := ⟨⟨z.1.1, (mem_graphOn.1 z.2).1⟩⟩
+  have hne : Nonempty (TopologicalSpace.Opens.mk U hU) := ⟨⟨z.val.1, (mem_graphOn.1 z.property).1⟩⟩
   dsimp only [diffeomorphGraphOn]
   rw [dite_eq_left hne]
-  exact dite_eq_left (mem_graphOn.1 z.2).1
+  exact dite_eq_left (mem_graphOn.1 z.property).1
 
 /-- **Induced manifold structure and graph diffeomorphism.** For any `C^r` map `g : E₁ → E₂` on an
 open subset `U ⊆ E₁` between finite-dimensional real normed spaces, the graph `graphOn g U` carries
@@ -681,8 +686,8 @@ theorem exists_inducedManifold_diffeomorph_graphOn
       ∃ Φ : TopologicalSpace.Opens.mk U hU ≃ₘ^r⟮𝓘(ℝ, E₁),
           𝓘(ℝ, Fin (Module.finrank ℝ E₁) → ℝ)⟯ (graphOn g U),
         (∀ x : TopologicalSpace.Opens.mk U hU,
-          Φ x = ⟨(x.1, g x.1), mem_graphOn.2 ⟨x.2, rfl⟩⟩) ∧
-        (∀ z : graphOn g U, Φ.symm z = ⟨z.1.1, (mem_graphOn.1 z.2).1⟩) := by
+          Φ x = ⟨(x.val, g x.val), mem_graphOn.2 ⟨x.property, rfl⟩⟩) ∧
+        (∀ z : graphOn g U, Φ.symm z = ⟨z.val.1, (mem_graphOn.1 z.property).1⟩) := by
   obtain ⟨C, hman, hEmb⟩ :=
     (isEmbeddedSubmanifold_graphOn hU hg).exists_inducedManifold_smoothEmbedding
   refine ⟨C, hman, hEmb, diffeomorphGraphOn hU hg hEmb, ?_, ?_⟩

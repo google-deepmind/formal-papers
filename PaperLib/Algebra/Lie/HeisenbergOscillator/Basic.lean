@@ -49,6 +49,12 @@ properties, singleton matrix realization, and universal Lie homomorphism lifting
   non-nilpotency, and non-reductivity of the oscillator Lie algebra.
 * `PaperLib.LieAlgebra.OscillatorLie.liftLieHom`: universal Lie algebra homomorphism out of
   `OscillatorLie R I` into any `R`-Lie algebra `L` (in particular `Module.End R V`).
+
+## References
+
+* A. A. Gerasimov, D. R. Lebedev, S. V. Oblezin, *On a matrix element representation of special
+  functions associated with toric varieties*, arXiv:2112.15013 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

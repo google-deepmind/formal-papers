@@ -89,8 +89,8 @@ theorem mem_compDiagram_iff (α : Composition n) (p : ℕ × ℕ) :
     exact ⟨p.1, hp₁, rfl, hp₂⟩
 
 private lemma getD_blocks_eq_blocksFun (α : Composition n) (i : Fin α.length) :
-    α.blocks.getD i.1 0 = α.blocksFun i := by
-  have hi : i.1 < α.blocks.length := i.2
+    α.blocks.getD i.val 0 = α.blocksFun i := by
+  have hi : i.val < α.blocks.length := i.isLt
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
   rfl
 
@@ -143,13 +143,13 @@ $\mathscr{T}_\alpha$, filling $\mathrm{cd}(\alpha)$ from left to right along eac
 to bottom across rows. -/
 noncomputable def sourceEquiv (α : Composition n) : α.compDiagram ≃ Fin n where
   toFun p :=
-    let hp := (α.mem_compDiagram_iff p.1).mp p.2
-    α.embedding ⟨p.1.1, hp.1⟩
-      ⟨p.1.2, by rw [← α.getD_blocks_eq_blocksFun ⟨p.1.1, hp.1⟩]; exact hp.2⟩
+    let hp := (α.mem_compDiagram_iff p.val).mp p.property
+    α.embedding ⟨p.val.1, hp.1⟩
+      ⟨p.val.2, by rw [← α.getD_blocks_eq_blocksFun ⟨p.val.1, hp.1⟩]; exact hp.2⟩
   invFun k :=
     ⟨((α.index k : ℕ), (α.invEmbedding k : ℕ)),
-      (α.mem_compDiagram_iff _).mpr ⟨(α.index k).2, by
-        rw [α.getD_blocks_eq_blocksFun (α.index k)]; exact (α.invEmbedding k).2⟩⟩
+      (α.mem_compDiagram_iff _).mpr ⟨(α.index k).isLt, by
+        rw [α.getD_blocks_eq_blocksFun (α.index k)]; exact (α.invEmbedding k).isLt⟩⟩
   left_inv p := by
     rcases p with ⟨⟨i, j⟩, hp⟩
     have hp' := (α.mem_compDiagram_iff (i, j)).mp hp
@@ -162,16 +162,16 @@ noncomputable def sourceEquiv (α : Composition n) : α.compDiagram ≃ Fin n wh
 /-- Definitional unfolding of `Composition.sourceEquiv` on a box $p \in \mathrm{cd}(\alpha)$. -/
 theorem sourceEquiv_def (α : Composition n) (p : α.compDiagram) :
     α.sourceEquiv p =
-      let hp := (α.mem_compDiagram_iff p.1).mp p.2
-      α.embedding ⟨p.1.1, hp.1⟩
-        ⟨p.1.2, by rw [← α.getD_blocks_eq_blocksFun ⟨p.1.1, hp.1⟩]; exact hp.2⟩ :=
+      let hp := (α.mem_compDiagram_iff p.val).mp p.property
+      α.embedding ⟨p.val.1, hp.1⟩
+        ⟨p.val.2, by rw [← α.getD_blocks_eq_blocksFun ⟨p.val.1, hp.1⟩]; exact hp.2⟩ :=
   rfl
 
 /-- Evaluating `Composition.sourceEquiv` on $\alpha$ at $p = (i, j) \in \mathrm{cd}(\alpha)$ yields
 $\bigl(\sum_{r < i} \alpha_r\bigr) + j$. -/
 @[simp, grind =]
 theorem sourceEquiv_apply (α : Composition n) (p : α.compDiagram) :
-    (α.sourceEquiv p : ℕ) = α.sizeUpTo p.1.1 + p.1.2 := by
+    (α.sourceEquiv p : ℕ) = α.sizeUpTo p.val.1 + p.val.2 := by
   simp [sourceEquiv]
 
 /-- Applying the inverse `Equiv.symm` of `Composition.sourceEquiv` on $\alpha$ to
@@ -187,25 +187,25 @@ theorem sourceEquiv_symm_apply (α : Composition n) (k : Fin n) :
 the same row and strictly to the left. -/
 theorem sourceEquiv_lt_sourceEquiv_iff (α : Composition n) (p₁ p₂ : α.compDiagram) :
     α.sourceEquiv p₁ < α.sourceEquiv p₂ ↔
-      p₁.1.1 < p₂.1.1 ∨ (p₁.1.1 = p₂.1.1 ∧ p₁.1.2 < p₂.1.2) := by
-  have hp₁ := (α.mem_compDiagram_iff p₁.1).mp p₁.2
-  have hp₂ := (α.mem_compDiagram_iff p₂.1).mp p₂.2
-  have hb₁ : α.blocks.getD p₁.1.1 0 = α.blocks[p₁.1.1]'hp₁.1 :=
-    α.getD_blocks_eq_blocksFun ⟨p₁.1.1, hp₁.1⟩
-  have hb₂ : α.blocks.getD p₂.1.1 0 = α.blocks[p₂.1.1]'hp₂.1 :=
-    α.getD_blocks_eq_blocksFun ⟨p₂.1.1, hp₂.1⟩
+      p₁.val.1 < p₂.val.1 ∨ (p₁.val.1 = p₂.val.1 ∧ p₁.val.2 < p₂.val.2) := by
+  have hp₁ := (α.mem_compDiagram_iff p₁.val).mp p₁.property
+  have hp₂ := (α.mem_compDiagram_iff p₂.val).mp p₂.property
+  have hb₁ : α.blocks.getD p₁.val.1 0 = α.blocks[p₁.val.1]'hp₁.1 :=
+    α.getD_blocks_eq_blocksFun ⟨p₁.val.1, hp₁.1⟩
+  have hb₂ : α.blocks.getD p₂.val.1 0 = α.blocks[p₂.val.1]'hp₂.1 :=
+    α.getD_blocks_eq_blocksFun ⟨p₂.val.1, hp₂.1⟩
   rw [Fin.lt_def, sourceEquiv_apply, sourceEquiv_apply]
-  rcases lt_trichotomy p₁.1.1 p₂.1.1 with hlt | heq | hgt
-  · have hsucc : α.sizeUpTo (p₁.1.1 + 1) = α.sizeUpTo p₁.1.1 + α.blocks[p₁.1.1]'hp₁.1 :=
+  rcases lt_trichotomy p₁.val.1 p₂.val.1 with hlt | heq | hgt
+  · have hsucc : α.sizeUpTo (p₁.val.1 + 1) = α.sizeUpTo p₁.val.1 + α.blocks[p₁.val.1]'hp₁.1 :=
       α.sizeUpTo_succ hp₁.1
-    have hmono : α.sizeUpTo (p₁.1.1 + 1) ≤ α.sizeUpTo p₂.1.1 :=
+    have hmono : α.sizeUpTo (p₁.val.1 + 1) ≤ α.sizeUpTo p₂.val.1 :=
       α.monotone_sizeUpTo (Nat.succ_le_of_lt hlt)
     omega
   · rw [heq]
     omega
-  · have hsucc : α.sizeUpTo (p₂.1.1 + 1) = α.sizeUpTo p₂.1.1 + α.blocks[p₂.1.1]'hp₂.1 :=
+  · have hsucc : α.sizeUpTo (p₂.val.1 + 1) = α.sizeUpTo p₂.val.1 + α.blocks[p₂.val.1]'hp₂.1 :=
       α.sizeUpTo_succ hp₂.1
-    have hmono : α.sizeUpTo (p₂.1.1 + 1) ≤ α.sizeUpTo p₁.1.1 :=
+    have hmono : α.sizeUpTo (p₂.val.1 + 1) ≤ α.sizeUpTo p₁.val.1 :=
       α.monotone_sizeUpTo (Nat.succ_le_of_lt hgt)
     omega
 
@@ -214,7 +214,7 @@ theorem sourceEquiv_lt_sourceEquiv_iff (α : Composition n) (p₁ p₂ : α.comp
 the same row and weakly to the left. -/
 theorem sourceEquiv_le_sourceEquiv_iff (α : Composition n) (p₁ p₂ : α.compDiagram) :
     α.sourceEquiv p₁ ≤ α.sourceEquiv p₂ ↔
-      p₁.1.1 < p₂.1.1 ∨ (p₁.1.1 = p₂.1.1 ∧ p₁.1.2 ≤ p₂.1.2) := by
+      p₁.val.1 < p₂.val.1 ∨ (p₁.val.1 = p₂.val.1 ∧ p₁.val.2 ≤ p₂.val.2) := by
   rw [← not_lt, sourceEquiv_lt_sourceEquiv_iff]
   omega
 
@@ -266,7 +266,7 @@ instance instDecidablePredIsRowStrictMono (α : Composition n) :
     DecidablePred (IsRowStrictMono α) := fun f ↦
   decidable_of_iff
     (∀ p₁ : α.compDiagram, ∀ p₂ : α.compDiagram,
-      p₁.1.1 = p₂.1.1 → p₁.1.2 < p₂.1.2 → f p₁ < f p₂)
+      p₁.val.1 = p₂.val.1 → p₁.val.2 < p₂.val.2 → f p₁ < f p₂)
     ⟨fun h i j₁ j₂ h₁ h₂ hj ↦ h ⟨(i, j₁), h₁⟩ ⟨(i, j₂), h₂⟩ rfl hj,
       fun h ⟨⟨i₁, j₁⟩, h₁⟩ ⟨⟨i₂, j₂⟩, h₂⟩ hi hj ↦ by subst hi; exact h i₁ j₁ j₂ h₁ h₂ hj⟩
 
@@ -276,7 +276,7 @@ instance instDecidablePredIsFirstColStrictMono (α : Composition n) :
     DecidablePred (IsFirstColStrictMono α) := fun f ↦
   decidable_of_iff
     (∀ p₁ : α.compDiagram, ∀ p₂ : α.compDiagram,
-      p₁.1.2 = 0 → p₂.1.2 = 0 → p₁.1.1 < p₂.1.1 → f p₁ < f p₂)
+      p₁.val.2 = 0 → p₂.val.2 = 0 → p₁.val.1 < p₂.val.1 → f p₁ < f p₂)
     ⟨fun h i₁ i₂ h₁ h₂ hi ↦ h ⟨(i₁, 0), h₁⟩ ⟨(i₂, 0), h₂⟩ rfl rfl hi,
       fun h ⟨⟨i₁, j₁⟩, h₁⟩ ⟨⟨i₂, j₂⟩, h₂⟩ hj₁ hj₂ hi ↦ by
         subst hj₁; subst hj₂; exact h i₁ i₂ h₁ h₂ hi⟩
@@ -338,7 +338,7 @@ def subtypeEquiv (α : Composition n) :
     StandardImmaculateTableau α ≃
       {f : α.compDiagram → Fin n // α.IsStandardImmaculateFilling f} where
   toFun T := ⟨T, T.isStandardImmaculateFilling⟩
-  invFun f := ⟨f.1, f.2.1, f.2.2.1, f.2.2.2⟩
+  invFun f := ⟨f.val, f.property.1, f.property.2.1, f.property.2.2⟩
   left_inv T := by cases T; rfl
   right_inv f := by rcases f with ⟨f, _, _, _⟩; rfl
 
@@ -353,7 +353,7 @@ theorem subtypeEquiv_apply (α : Composition n) (T : StandardImmaculateTableau �
 theorem subtypeEquiv_symm_apply (α : Composition n)
     (f : {f : α.compDiagram → Fin n // α.IsStandardImmaculateFilling f})
     (p : α.compDiagram) :
-    (subtypeEquiv α).symm f p = f.1 p :=
+    (subtypeEquiv α).symm f p = f.val p :=
   rfl
 
 /-- Finite type instance on `StandardImmaculateTableau` for a composition $\alpha$. -/

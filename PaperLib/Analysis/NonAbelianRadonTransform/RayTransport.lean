@@ -39,6 +39,12 @@ pure-Higgs, and $(n + 1) \times (n + 1)$ block upper-triangular specializations.
   `MeasureTheory.matrixAttenuatedRayIntegral`, `MeasureTheory.planarMatrixAttenuatedRayIntegral`,
   `MeasureTheory.rayFundamentalMatrix_blockUpperPotential_shift`,
   `MeasureTheory.nonAbelianRadonTransform_blockUpperPotential`.
+
+## References
+
+* Naeem M. Desai, William R. B. Lionheart, Morten Sales, Markus Strobl, Søren Schmidt,
+  *Polarimetric Neutron Tomography of Magnetic Fields: Uniqueness of Solution and
+  Reconstruction*, arXiv:1903.10884 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -935,7 +941,7 @@ theorem norm_nonAbelianRadonTransform_duhamel_remainder_le :
     (fun t ↦ (norm_rayPropagator_le_exp hB t (-L)).trans
       (Real.exp_le_exp.mpr
         (abs_intervalIntegral_le_integral (fun _ ↦ norm_nonneg _) hIB (-L) t)))).trans_eq ?_
-  rw [← Real.exp_nat_mul, mul_assoc (1 / 2 : ℝ), ← Real.exp_add]; norm_num
+  rw [← Real.exp_natCast_mul, mul_assoc (1 / 2 : ℝ), ← Real.exp_add]; norm_num
 
 /-- Isometric/unit-norm quadratic Duhamel remainder bound. -/
 theorem norm_nonAbelianRadonTransform_duhamel_remainder_le_of_norm_le_one

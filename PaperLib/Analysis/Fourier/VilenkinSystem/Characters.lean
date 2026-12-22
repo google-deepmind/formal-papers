@@ -44,6 +44,11 @@ identity, Pontryagin dual exhaustion, and the Riemann--Lebesgue lemma.
   (`PaperLib.VilenkinSystem.tsum_norm_vilenkinFourierCoeff_sq_eq`), Pontryagin dual exhaustion
   (`PaperLib.VilenkinSystem.existsUnique_eq_vilenkinChar_of_character`), and Riemann--Lebesgue
   (`PaperLib.VilenkinSystem.tendsto_vilenkinFourierCoeff_zero`).
+
+## References
+
+* George Tephnadze, *A note on the Vilenkin-Fourier coefficients*, arXiv:1410.7075 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 open scoped ENNReal Topology InnerProductSpace BoundedContinuousFunction
@@ -154,7 +159,7 @@ theorem vilenkinRademacher_sub [IsVilenkinSeq m] (k : ℕ) (x y : VilenkinGroup 
 theorem vilenkinRademacher_pow_modulus (m : ℕ → ℕ) [IsVilenkinSeq m] (k : ℕ)
     (x : VilenkinGroup m) : vilenkinRademacher m k x ^ m k = 1 := by
   have hm0 : (m k : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (IsVilenkinSeq.ne_zero k)
-  rw [vilenkinRademacher_def, ← Complex.exp_nat_mul]
+  rw [vilenkinRademacher_def, ← Complex.exp_natCast_mul]
   have hmul : (m k : ℂ) * (2 * ↑Real.pi * Complex.I * ↑(x k).val / ↑(m k)) =
       ↑(x k).val * (2 * ↑Real.pi * Complex.I) := by field_simp [hm0]
   rw [hmul, Complex.exp_nat_mul_two_pi_mul_I]

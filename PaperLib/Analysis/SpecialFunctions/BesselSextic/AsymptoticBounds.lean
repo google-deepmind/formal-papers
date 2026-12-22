@@ -32,6 +32,11 @@ Virial diagonal bound in `PaperLib.Analysis.SpecialFunctions.BesselSextic.Virial
 * `Real.besselSexticDiag_nat_nat_zero_le`.
 * `Real.besselSexticDiag_le_of_two_mul_le_eight`, `Real.besselSexticDiag_le_of_two_mul_le`,
   `Real.besselSexticDiag_nat_nat_le_of_two_mul_le`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,10 +289,10 @@ private lemma exp_one_fifth_pow_bounds :
     exact inv_anti₀ (by norm_num) (by linarith [(abs_sub_le_iff.mp hb).2])
   constructor
   · exact (mul_le_mul_of_nonneg_left ((show exp (4 / 5 : ℝ) = (exp (1 / 5 : ℝ)) ^ 4 by
-      rw [← exp_nat_mul]; congr 1; norm_num).trans_le (pow_le_pow_left₀ (exp_pos _).le h1 4))
+      rw [← exp_natCast_mul]; congr 1; norm_num).trans_le (pow_le_pow_left₀ (exp_pos _).le h1 4))
       (by norm_num)).trans (by norm_num)
   · exact (mul_le_mul_of_nonneg_left ((show exp (3 / 5 : ℝ) = (exp (1 / 5 : ℝ)) ^ 3 by
-      rw [← exp_nat_mul]; congr 1; norm_num).trans_le (pow_le_pow_left₀ (exp_pos _).le h1 3))
+      rw [← exp_natCast_mul]; congr 1; norm_num).trans_le (pow_le_pow_left₀ (exp_pos _).le h1 3))
       (by norm_num)).trans (by norm_num)
 
 private lemma integral_Ioc_besselJ_sq_mul_r_le {n : ℕ} (hn : 1 ≤ n) {p q : ℝ} (hp : 0 < p)

@@ -79,6 +79,11 @@ and identical parallel-machine scheduling (`1 || ∑ w_j C_j` and `P_M || ∑ w_
   `Scheduling.eastman_machinePartition_lower_bound`,
   `Scheduling.weightedSum_le_diag_add_strictPrefix_div`,
   `Scheduling.weightedSum_le_diag_add_singleMachineCost_div`.
+
+## References
+
+* Ilan Reuven Cohen, Izack Cohen, Iyar Zaks, *Weighted completion time minimization for
+  capacitated parallel machines*, arXiv:2105.00440 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

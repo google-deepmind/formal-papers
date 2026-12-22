@@ -63,7 +63,7 @@ private lemma gaussianReal_map_inv_sqrt_mul {v : ℝ≥0} (hv : 0 < v) :
   rw [gaussianReal_map_const_mul]
   congr 1
   · ring
-  · apply Subtype.ext
+  · apply NNReal.eq
     change ((Real.sqrt (v : ℝ))⁻¹) ^ 2 * (v : ℝ) = 1
     rw [inv_pow, Real.sq_sqrt hv_pos.le, inv_mul_cancel₀ hv_pos.ne']
 

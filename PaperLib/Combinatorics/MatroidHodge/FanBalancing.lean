@@ -5,7 +5,12 @@ public import PaperLib.Combinatorics.MatroidHodge.SimplicialFan
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Balancing, Normalized Degree Maps, Base Fans, and Ample/Nef Cones
@@ -39,7 +44,7 @@ variable {V : Type} [Fintype V] [DecidableEq V]
 
 lemma insert_starLift_insert (S : SimplicialFan V) (v : V) (w : S.StarVert v)
     (τ : Finset (S.StarVert v)) :
-    insert w.1 (insert v (S.starLift v τ)) = insert v (S.starLift v (insert w τ)) := by
+    insert w.val (insert v (S.starLift v τ)) = insert v (S.starLift v (insert w τ)) := by
   ext x
   simp only [Finset.mem_insert, mem_starLift_iff]
   constructor
@@ -80,10 +85,10 @@ lemma IsBalanced.star {S : SimplicialFan V} (hbal : S.IsBalanced) (v : V) :
   refine Finset.sum_nbij Subtype.val ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_ (fun w _ ↦ hgf w)
   · intro w hw
     obtain ⟨hw_not, hw_ins⟩ := (Finset.mem_filter.mp hw).2
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ w.1, ?_, ?_⟩
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ w.val, ?_, ?_⟩
     · intro hmem
       rcases Finset.mem_insert.mp hmem with h1 | h2
-      · exact w.2.1 h1
+      · exact w.property.1 h1
       · obtain ⟨u, huτ, hEq⟩ := Finset.mem_map.mp h2
         exact hw_not (Subtype.ext hEq ▸ huτ)
     · rw [S.insert_starLift_insert v w τ]
@@ -169,58 +174,12 @@ private lemma finsupp_degree_add' {V : Type} (a b : V →₀ ℕ) :
     (a + b).degree = a.degree + b.degree := by
   rw [Finsupp.degree_eq_weight_one, map_add]
 
-omit [Fintype V] [DecidableEq V] in
-private lemma homogeneousComponent_mul_eq_sum (n : ℕ) (a b : MvPolynomial V ℝ) :
-    MvPolynomial.homogeneousComponent n (a * b) =
-      ∑ ij ∈ Finset.antidiagonal n,
-        MvPolynomial.homogeneousComponent ij.1 a * MvPolynomial.homogeneousComponent ij.2 b := by
-  classical
-  ext d
-  rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_sum]
-  split_ifs with hdeg
-  · rw [MvPolynomial.coeff_mul]
-    have hRHS : ∑ ij ∈ Finset.antidiagonal n,
-        (MvPolynomial.homogeneousComponent ij.1 a *
-          MvPolynomial.homogeneousComponent ij.2 b).coeff d =
-        ∑ ij ∈ Finset.antidiagonal n, ∑ xy ∈ Finset.antidiagonal d,
-          (if xy.1.degree = ij.1 then a.coeff xy.1 else 0) *
-          (if xy.2.degree = ij.2 then b.coeff xy.2 else 0) := by
-      refine Finset.sum_congr rfl fun ij _ ↦ ?_
-      rw [MvPolynomial.coeff_mul]
-      refine Finset.sum_congr rfl fun xy _ ↦ ?_
-      rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_homogeneousComponent]
-    rw [hRHS, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun xy hxy ↦ ?_
-    have hsum : xy.1.degree + xy.2.degree = n := by
-      rw [← finsupp_degree_add', Finset.mem_antidiagonal.mp hxy, hdeg]
-    rw [Finset.sum_eq_single (xy.1.degree, xy.2.degree)]
-    · simp
-    · intro ij _ hne
-      by_cases h1 : xy.1.degree = ij.1
-      · have h2 : xy.2.degree ≠ ij.2 := fun h2 ↦ hne (Prod.ext h1.symm h2.symm)
-        simp [h1, h2]
-      · simp [h1]
-    · intro hnot
-      exact absurd (Finset.mem_antidiagonal.mpr hsum) hnot
-  · symm
-    refine Finset.sum_eq_zero fun ij hij ↦ ?_
-    rw [MvPolynomial.coeff_mul]
-    refine Finset.sum_eq_zero fun xy hxy ↦ ?_
-    rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_homogeneousComponent]
-    split_ifs with h1 h2
-    · exfalso; apply hdeg
-      rw [← Finset.mem_antidiagonal.mp hxy, finsupp_degree_add', h1, h2,
-        Finset.mem_antidiagonal.mp hij]
-    · simp
-    · simp
-    · simp
-
 private lemma exists_descendPiece (S : SimplicialFan V) (φ : MvPolynomial V ℝ →ₗ[ℝ] ℝ)
     (hvan : ∀ p : MvPolynomial V ℝ, p.IsHomogeneous S.dim → p ∈ S.chowIdeal → φ p = 0)
     (x : S.piece S.dim) :
     ∃ r : ℝ, ∀ p : MvPolynomial V ℝ, p.IsHomogeneous S.dim →
-      Ideal.Quotient.mk S.chowIdeal p = x.1 → φ p = r := by
-  obtain ⟨p₀, hp₀, hmk₀⟩ := S.mem_piece_iff.mp x.2
+      Ideal.Quotient.mk S.chowIdeal p = x.val → φ p = r := by
+  obtain ⟨p₀, hp₀, hmk₀⟩ := S.mem_piece_iff.mp x.property
   refine ⟨φ p₀, fun p hp hmk ↦ ?_⟩
   have h0 := hvan (p - p₀) (hp.sub hp₀) (Ideal.Quotient.eq.mp (hmk.trans hmk₀.symm))
   rwa [map_sub, sub_eq_zero] at h0
@@ -231,15 +190,15 @@ private noncomputable def descendPieceFunctional (S : SimplicialFan V)
     S.piece S.dim →ₗ[ℝ] ℝ where
   toFun x := (exists_descendPiece S φ hvan x).choose
   map_add' x y := by
-    obtain ⟨px, hpx, hmx⟩ := S.mem_piece_iff.mp x.2
-    obtain ⟨py, hpy, hmy⟩ := S.mem_piece_iff.mp y.2
+    obtain ⟨px, hpx, hmx⟩ := S.mem_piece_iff.mp x.property
+    obtain ⟨py, hpy, hmy⟩ := S.mem_piece_iff.mp y.property
     have hx := (exists_descendPiece S φ hvan x).choose_spec px hpx hmx
     have hy := (exists_descendPiece S φ hvan y).choose_spec py hpy hmy
     have hxy := (exists_descendPiece S φ hvan (x + y)).choose_spec (px + py) (hpx.add hpy)
       (by rw [map_add, hmx, hmy]; rfl)
     rw [← hx, ← hy, ← hxy, map_add]
   map_smul' c x := by
-    obtain ⟨px, hpx, hmx⟩ := S.mem_piece_iff.mp x.2
+    obtain ⟨px, hpx, hmx⟩ := S.mem_piece_iff.mp x.property
     have hx := (exists_descendPiece S φ hvan x).choose_spec px hpx hmx
     have hcx := (exists_descendPiece S φ hvan (c • x)).choose_spec (MvPolynomial.C c * px)
       (by simpa only [zero_add] using (MvPolynomial.isHomogeneous_C V c).mul hpx)
@@ -270,11 +229,11 @@ theorem exists_balancedDeg_aux :
             deg_v ⟨(S.star v).coneMonomial τ,
               hτ ▸ (S.star v).coneMonomial_mem_piece τ⟩ = 1) →
           ∀ y : S.piece (S.dim - 1),
-            deg ⟨S.rayClass v * y.1, by
+            deg ⟨S.rayClass v * y.val, by
                 have hpos : 1 ≤ S.dim := by simpa using S.card_le_dim (S.singleton_mem v)
-                have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.2
+                have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.property
                 rwa [Nat.add_sub_of_le hpos] at hm⟩ =
-              deg_v ⟨S.starPull v y.1, S.starPull_mem_piece v y.2⟩) := by
+              deg_v ⟨S.starPull v y.val, S.starPull_mem_piece v y.property⟩) := by
   intro d
   induction d using Nat.strong_induction_on with
   | ind d ih =>
@@ -294,11 +253,12 @@ theorem exists_balancedDeg_aux :
     · rcases d' with _ | d''
       · -- d = 1
         let linSum : MvPolynomial V ℝ →ₗ[ℝ] ℝ :=
-          { toFun := fun p ↦ ∑ v : V, p.coeff (Finsupp.single v 1)
+          { toFun := fun p : MvPolynomial V ℝ ↦ ∑ v : V, p.coeff (Finsupp.single v 1)
             map_add' := fun p q ↦ by
-              simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Finset.sum_add_distrib]
+              simp only [AddMonoidAlgebra.coeff_add, add_apply, Finset.sum_add_distrib]
             map_smul' := fun c p ↦ by
-              simp only [MvPolynomial.coeff_smul, smul_eq_mul, Finset.mul_sum, RingHom.id_apply] }
+              simp only [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+                Finset.mul_sum, RingHom.id_apply] }
         have hvan : ∀ p : MvPolynomial V ℝ, p.IsHomogeneous 1 → p ∈ S.chowIdeal →
             linSum p = 0 := by
           intro p hp hmem
@@ -326,7 +286,7 @@ theorem exists_balancedDeg_aux :
               rw [hEq, MvPolynomial.homogeneousComponent_of_mem hhom]
               simp [show (1 : ℕ) ≠ τ.card by omega]
             · have hant : Finset.antidiagonal 1 = {(0, 1), (1, 0)} := by decide
-              rw [smul_eq_mul, homogeneousComponent_mul_eq_sum, hant,
+              rw [smul_eq_mul, MvPolynomial.homogeneousComponent_mul, hant,
                 Finset.sum_pair (by decide), hb, mul_zero, zero_add,
                 S.homogeneousComponent_zero_eq_zero_of_mem_chowIdeal (Ideal.mem_sup_left hb_mem),
                 mul_zero]
@@ -336,23 +296,22 @@ theorem exists_balancedDeg_aux :
               (fun a b hb_mem hb ↦ ?_) hq
             · rw [hEq, MvPolynomial.homogeneousComponent_eq_self (isHomogeneous_linFormPoly f)]
               have hval : linSum (linFormPoly f) = ∑ v : V, f v := by
-                simp only [linSum, LinearMap.coe_mk, AddHom.coe_mk, linFormPoly_def,
-                  MvPolynomial.coeff_sum]
+                change ∑ v : V, (linFormPoly f).coeff (Finsupp.single v 1) = ∑ v : V, f v
                 refine Finset.sum_congr rfl fun v _ ↦ ?_
-                rw [Finset.sum_eq_single v]
+                rw [linFormPoly_def, MvPolynomial.coeff_sum, Finset.sum_eq_single v]
                 · simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
                 · intro w _ hne
                   have hsing : Finsupp.single w (1 : ℕ) ≠ Finsupp.single v 1 := fun h ↦
                     hne (by
                       have := congrArg (fun g : V →₀ ℕ ↦ g w) h
                       simp [Finsupp.single_eq_of_ne hne] at this)
-                  simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, hsing]
+                  simp [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X, hsing.symm]
                 · intro h; exact absurd (Finset.mem_univ v) h
               rw [hval]
               have hbal0 := hbal ∅ S.empty_mem (by simp [hd]) f hf (by simp)
               simpa [S.singleton_mem] using hbal0
             · have hant : Finset.antidiagonal 1 = {(0, 1), (1, 0)} := by decide
-              rw [smul_eq_mul, homogeneousComponent_mul_eq_sum, hant,
+              rw [smul_eq_mul, MvPolynomial.homogeneousComponent_mul, hant,
                 Finset.sum_pair (by decide),
                 S.homogeneousComponent_zero_eq_zero_of_mem_chowIdeal (Ideal.mem_sup_right hb_mem),
                 mul_zero, add_zero, MvPolynomial.homogeneousComponent_zero,
@@ -376,21 +335,21 @@ theorem exists_balancedDeg_aux :
               hne (by
                 have := congrArg (fun g : V →₀ ℕ ↦ g w) h
                 simp [Finsupp.single_eq_of_ne hne] at this)
-            simp [MvPolynomial.coeff_X, hsing]
+            simp [MvPolynomial.coeff_X, hsing.symm]
           · intro h; exact absurd (Finset.mem_univ v) h
         refine ⟨deg, fun σ _ hcard ↦ ?_, fun v deg_v hdeg_v y ↦ ?_⟩
         · obtain ⟨v, rfl⟩ := Finset.card_eq_one.mp (hcard.trans hd1)
           simpa using hdeg_ray v
-        · have hy0 : y.1 ∈ S.piece 0 := by simpa [hd1] using y.2
+        · have hy0 : y.val ∈ S.piece 0 := by simpa [hd1] using y.property
           rw [S.piece_zero_eq_span_one] at hy0
           obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hy0
-          have hL : (⟨S.rayClass v * y.1, by
+          have hL : (⟨S.rayClass v * y.val, by
               have hpos : 1 ≤ S.dim := by omega
-              have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.2
+              have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.property
               rwa [Nat.add_sub_of_le hpos] at hm⟩ : S.piece S.dim) =
               r • ⟨S.rayClass v, hd1.symm ▸ S.rayClass_mem_one v⟩ := by
             ext; simp [← hr, mul_one]
-          have hR : (⟨S.starPull v y.1, S.starPull_mem_piece v y.2⟩ :
+          have hR : (⟨S.starPull v y.val, S.starPull_mem_piece v y.property⟩ :
               (S.star v).piece (S.star v).dim) =
               r • ⟨(S.star v).coneMonomial ∅, by
                 have hc : (∅ : Finset (S.StarVert v)).card = (S.star v).dim := by
@@ -411,11 +370,12 @@ theorem exists_balancedDeg_aux :
                 deg_u ⟨((S.star v).star u').coneMonomial τ,
                   hc ▸ ((S.star v).star u').coneMonomial_mem_piece τ⟩ = 1) →
               ∀ z : (S.star v).piece ((S.star v).dim - 1),
-                deg_v ⟨(S.star v).rayClass u' * z.1, by
+                deg_v ⟨(S.star v).rayClass u' * z.val, by
                     have hpos : 1 ≤ (S.star v).dim := by simp [hd2]
-                    have hm := SetLike.GradedMul.mul_mem ((S.star v).rayClass_mem_one u') z.2
+                    have hm := SetLike.GradedMul.mul_mem ((S.star v).rayClass_mem_one u') z.property
                     rwa [Nat.add_sub_of_le hpos] at hm⟩ =
-                  deg_u ⟨(S.star v).starPull u' z.1, (S.star v).starPull_mem_piece u' z.2⟩) :=
+                  deg_u ⟨(S.star v).starPull u' z.val,
+                      (S.star v).starPull_mem_piece u' z.property⟩) :=
           fun v ↦ ih (d'' + 1) (by omega) (S.star v) (by simp [hd2]) (hbal.star v)
         let degStar (v : V) : (S.star v).piece (d'' + 1) →ₗ[ℝ] ℝ :=
           (hstar_ex v).choose.comp (LinearEquiv.ofEq _ _
@@ -429,12 +389,12 @@ theorem exists_balancedDeg_aux :
           exact (congrArg (hstar_ex v).choose (Subtype.ext rfl)).trans
             ((hstar_ex v).choose_spec.1 τ hτ hc')
         have hswap : ∀ (u v : V) (y : S.piece d''),
-            degStar v ⟨S.starPull v (S.rayClass u * y.1),
+            degStar v ⟨S.starPull v (S.rayClass u * y.val),
               S.starPull_mem_piece v (by simpa [add_comm] using
-                SetLike.GradedMul.mul_mem (S.rayClass_mem_one u) y.2)⟩ =
-            degStar u ⟨S.starPull u (S.rayClass v * y.1),
+                SetLike.GradedMul.mul_mem (S.rayClass_mem_one u) y.property)⟩ =
+            degStar u ⟨S.starPull u (S.rayClass v * y.val),
               S.starPull_mem_piece u (by simpa [add_comm] using
-                SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.2)⟩ := by
+                SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.property)⟩ := by
           intro u v y
           by_cases huv_eq : u = v
           · subst huv_eq; rfl
@@ -464,55 +424,55 @@ theorem exists_balancedDeg_aux :
                       hc' ▸ ((S.star u).star v').coneMonomial_mem_piece _⟩ := by
                   ext; exact e.chowEquiv_coneMonomial τ
                 exact (congrArg deg_uv hEq).trans (hdeg_uv _ hτ' hc')
-              have hL_eq : degStar v ⟨S.starPull v (S.rayClass u * y.1),
+              have hL_eq : degStar v ⟨S.starPull v (S.rayClass u * y.val),
                     S.starPull_mem_piece v (by simpa [add_comm] using
-                      SetLike.GradedMul.mul_mem (S.rayClass_mem_one u) y.2)⟩ =
-                  deg_vu ⟨(S.star v).starPull u' (S.starPull v y.1),
+                      SetLike.GradedMul.mul_mem (S.rayClass_mem_one u) y.property)⟩ =
+                  deg_vu ⟨(S.star v).starPull u' (S.starPull v y.val),
                     (S.star v).starPull_mem_piece u' (by
                       have hdim : ((S.star v).star u').dim = d'' := by simp [hd2]
-                      exact hdim.symm ▸ S.starPull_mem_piece v y.2)⟩ := by
+                      exact hdim.symm ▸ S.starPull_mem_piece v y.property)⟩ := by
                 have h1 := (hstar_ex v).choose_spec.2 u' deg_vu hdeg_vu
-                  ⟨S.starPull v y.1, by
+                  ⟨S.starPull v y.val, by
                     have hdim : (S.star v).dim - 1 = d'' := by simp [hd2]
-                    exact hdim.symm ▸ S.starPull_mem_piece v y.2⟩
+                    exact hdim.symm ▸ S.starPull_mem_piece v y.property⟩
                 refine (congrArg (hstar_ex v).choose ?_).trans h1
                 ext
-                change S.starPull v (S.rayClass u'.1 * y.1) =
-                  (S.star v).rayClass u' * S.starPull v y.1
+                change S.starPull v (S.rayClass u'.val * y.val) =
+                  (S.star v).rayClass u' * S.starPull v y.val
                 rw [map_mul, S.starPull_rayClass_of_mem v u']
-              have hR_eq : degStar u ⟨S.starPull u (S.rayClass v * y.1),
+              have hR_eq : degStar u ⟨S.starPull u (S.rayClass v * y.val),
                     S.starPull_mem_piece u (by simpa [add_comm] using
-                      SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.2)⟩ =
-                  deg_uv ⟨(S.star u).starPull v' (S.starPull u y.1),
+                      SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.property)⟩ =
+                  deg_uv ⟨(S.star u).starPull v' (S.starPull u y.val),
                     (S.star u).starPull_mem_piece v' (by
                       have hdim : ((S.star u).star v').dim = d'' := by simp [hd2]
-                      exact hdim.symm ▸ S.starPull_mem_piece u y.2)⟩ := by
+                      exact hdim.symm ▸ S.starPull_mem_piece u y.property)⟩ := by
                 have h1 := (hstar_ex u).choose_spec.2 v' deg_uv hdeg_uv
-                  ⟨S.starPull u y.1, by
+                  ⟨S.starPull u y.val, by
                     have hdim : (S.star u).dim - 1 = d'' := by simp [hd2]
-                    exact hdim.symm ▸ S.starPull_mem_piece u y.2⟩
+                    exact hdim.symm ▸ S.starPull_mem_piece u y.property⟩
                 refine (congrArg (hstar_ex u).choose ?_).trans h1
                 ext
-                change S.starPull u (S.rayClass v'.1 * y.1) =
-                  (S.star u).rayClass v' * S.starPull u y.1
+                change S.starPull u (S.rayClass v'.val * y.val) =
+                  (S.star u).rayClass v' * S.starPull u y.val
                 rw [map_mul, S.starPull_rayClass_of_mem u v']
-              have hMid : deg_vu ⟨(S.star v).starPull u' (S.starPull v y.1),
+              have hMid : deg_vu ⟨(S.star v).starPull u' (S.starPull v y.val),
                     (S.star v).starPull_mem_piece u' (by
                       have hdim : ((S.star v).star u').dim = d'' := by simp [hd2]
-                      exact hdim.symm ▸ S.starPull_mem_piece v y.2)⟩ =
-                  deg_uv ⟨(S.star u).starPull v' (S.starPull u y.1),
+                      exact hdim.symm ▸ S.starPull_mem_piece v y.property)⟩ =
+                  deg_uv ⟨(S.star u).starPull v' (S.starPull u y.val),
                     (S.star u).starPull_mem_piece v' (by
                       have hdim : ((S.star u).star v').dim = d'' := by simp [hd2]
-                      exact hdim.symm ▸ S.starPull_mem_piece u y.2)⟩ := by
+                      exact hdim.symm ▸ S.starPull_mem_piece u y.property)⟩ := by
                 refine congrArg deg_uv ?_
-                ext; exact S.doubleStarIso_chowEquiv_starPull huv huv_eq y.1
+                ext; exact S.doubleStarIso_chowEquiv_starPull huv huv_eq y.val
               exact hL_eq.trans (hMid.trans hR_eq.symm)
             · have h1 : S.starPull v (S.rayClass u) = 0 :=
                 S.starPull_rayClass_of_notMem v u huv_eq (by rwa [Finset.pair_comm])
               have h2 : S.starPull u (S.rayClass v) = 0 :=
                 S.starPull_rayClass_of_notMem u v (Ne.symm huv_eq) huv
-              have hL : S.starPull v (S.rayClass u * y.1) = 0 := by rw [map_mul, h1, zero_mul]
-              have hR : S.starPull u (S.rayClass v * y.1) = 0 := by rw [map_mul, h2, zero_mul]
+              have hL : S.starPull v (S.rayClass u * y.val) = 0 := by rw [map_mul, h1, zero_mul]
+              have hR : S.starPull u (S.rayClass v * y.val) = 0 := by rw [map_mul, h2, zero_mul]
               trans 0
               · exact (congrArg (degStar v) (Subtype.ext hL)).trans (map_zero _)
               · exact ((congrArg (degStar u) (Subtype.ext hR)).trans (map_zero _)).symm
@@ -530,7 +490,7 @@ theorem exists_balancedDeg_aux :
           intro a v ha hv
           have hpos : 1 ≤ a v := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hv)
           have hEq : Finsupp.single v 1 + (a - Finsupp.single v 1) = a := by
-            ext x; simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+            ext x; simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
             by_cases hxv : x = v
             · subst hxv; rw [Finsupp.single_eq_same]; omega
             · rw [Finsupp.single_eq_of_ne hxv]; omega
@@ -550,7 +510,7 @@ theorem exists_balancedDeg_aux :
                 a - Finsupp.single p 1 =
                   Finsupp.single q 1 + (a - Finsupp.single p 1 - Finsupp.single q 1) := by
               intro p q hpq hq
-              ext x; simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+              ext x; simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
               by_cases hxp : x = p
               · subst hxp; rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hpq]; omega
               · by_cases hxq : x = q
@@ -611,13 +571,13 @@ theorem exists_balancedDeg_aux :
           have ha : (Finsupp.single v 1 + b).degree = d'' + 2 := by
             rw [finsupp_degree_add', Finsupp.degree_single, hb]; omega
           have hv : v ∈ (Finsupp.single v 1 + b).support := by
-            rw [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
+            rw [Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same]
             omega
           dsimp only [monDeg]
           split_ifs
           refine (heval_indep (Finsupp.single v 1 + b) ha _ v (Exists.choose_spec _) hv).trans ?_
           have hsub : Finsupp.single v 1 + b - Finsupp.single v 1 = b := by
-            ext x; simp only [Finsupp.coe_tsub, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply]
+            ext x; simp only [Finsupp.coe_tsub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply]
             omega
           simp only [evalAt, hsub]
         let degPoly : MvPolynomial V ℝ →ₗ[ℝ] ℝ :=
@@ -637,17 +597,17 @@ theorem exists_balancedDeg_aux :
                     rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]),
                 ← Finset.sum_add_distrib]
               refine Finset.sum_congr rfl fun a _ ↦ ?_
-              rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_mul]
+              rw [AddMonoidAlgebra.coeff_add, add_apply, add_mul]
             map_smul' := fun c p ↦ by
               have hsub : (c • p).support ⊆ p.support := fun a ha ↦ by
                 rw [MvPolynomial.mem_support_iff] at ha ⊢
-                rw [MvPolynomial.coeff_smul, smul_eq_mul] at ha
+                rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at ha
                 exact right_ne_zero_of_mul ha
               rw [Finset.sum_subset hsub (fun a _ hnot ↦ by
                     rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]),
                 RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
               refine Finset.sum_congr rfl fun a _ ↦ ?_
-              rw [MvPolynomial.coeff_smul, smul_eq_mul, mul_assoc] }
+              rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_assoc] }
         have hdegPoly_monomial : ∀ (a : V →₀ ℕ) (c : ℝ),
             degPoly (MvPolynomial.monomial a c) = c * monDeg a := by
           intro a c
@@ -664,10 +624,10 @@ theorem exists_balancedDeg_aux :
           have hR_sum :
               (⟨Ideal.Quotient.mk S.chowIdeal q, S.mem_piece_iff.mpr ⟨q, hq, rfl⟩⟩ :
                 S.piece (d'' + 1)) =
-              ∑ b ∈ q.support.attach, q.coeff b.1 •
-                ⟨Ideal.Quotient.mk S.chowIdeal (MvPolynomial.monomial b.1 1),
-                  hmon_mem b.1 (d'' + 1) (by
-                    have := hq (MvPolynomial.mem_support_iff.mp b.2)
+              ∑ b ∈ q.support.attach, q.coeff b.val •
+                ⟨Ideal.Quotient.mk S.chowIdeal (MvPolynomial.monomial b.val 1),
+                  hmon_mem b.val (d'' + 1) (by
+                    have := hq (MvPolynomial.mem_support_iff.mp b.property)
                     rwa [Finsupp.degree_eq_weight_one])⟩ := by
             ext
             rw [Submodule.coe_sum]
@@ -675,19 +635,19 @@ theorem exists_balancedDeg_aux :
             conv_lhs => rw [q.as_sum, map_sum]
             rw [← Finset.sum_attach q.support]
             refine Finset.sum_congr rfl fun b _ ↦ ?_
-            have h1 : MvPolynomial.monomial b.1 (q.coeff b.1) =
-                MvPolynomial.C (q.coeff b.1) * MvPolynomial.monomial b.1 1 := by
+            have h1 : MvPolynomial.monomial b.val (q.coeff b.val) =
+                MvPolynomial.C (q.coeff b.val) * MvPolynomial.monomial b.val 1 := by
               rw [MvPolynomial.C_mul_monomial, mul_one]
             rw [h1, S.mk_C_mul]; rfl
           rw [hR_sum, map_sum, map_sum, ← Finset.sum_attach q.support]
           refine Finset.sum_congr rfl fun b _ ↦ ?_
-          have hbdeg : b.1.degree = d'' + 1 := by
-            have := hq (MvPolynomial.mem_support_iff.mp b.2)
+          have hbdeg : b.val.degree = d'' + 1 := by
+            have := hq (MvPolynomial.mem_support_iff.mp b.property)
             rwa [Finsupp.degree_eq_weight_one]
-          have hXmul : MvPolynomial.X v * MvPolynomial.monomial b.1 (q.coeff b.1) =
-              MvPolynomial.monomial (Finsupp.single v 1 + b.1) (q.coeff b.1) := by
+          have hXmul : MvPolynomial.X v * MvPolynomial.monomial b.val (q.coeff b.val) =
+              MvPolynomial.monomial (Finsupp.single v 1 + b.val) (q.coeff b.val) := by
             rw [MvPolynomial.X, MvPolynomial.monomial_mul_monomial, one_mul]
-          rw [hXmul, hdegPoly_monomial, hmonDeg_eq v b.1 hbdeg, map_smul, map_smul, smul_eq_mul]
+          rw [hXmul, hdegPoly_monomial, hmonDeg_eq v b.val hbdeg, map_smul, map_smul, smul_eq_mul]
         have hdegPoly_mul_chow : ∀ {i j : ℕ} {a b : MvPolynomial V ℝ},
             1 ≤ i → i + j = d'' + 2 → a.IsHomogeneous i → b.IsHomogeneous j →
             b ∈ S.chowIdeal → degPoly (a * b) = 0 := by
@@ -707,7 +667,7 @@ theorem exists_balancedDeg_aux :
           have hpos : 1 ≤ m v := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hv)
           let m' := m - Finsupp.single v 1
           have hm_eq : m = Finsupp.single v 1 + m' := by
-            ext x; simp only [m', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+            ext x; simp only [m', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
             by_cases hxv : x = v
             · subst hxv; rw [Finsupp.single_eq_same]; omega
             · rw [Finsupp.single_eq_of_ne hxv]; omega
@@ -743,7 +703,7 @@ theorem exists_balancedDeg_aux :
               degPoly (MvPolynomial.homogeneousComponent (d'' + 2) b) = 0 →
               degPoly (MvPolynomial.homogeneousComponent (d'' + 2) (a * b)) = 0 := by
             intro a b hbm ihb
-            rw [homogeneousComponent_mul_eq_sum, map_sum]
+            rw [MvPolynomial.homogeneousComponent_mul, map_sum]
             refine Finset.sum_eq_zero fun ij hij ↦ ?_
             have hij_eq : ij.1 + ij.2 = d'' + 2 := Finset.mem_antidiagonal.mp hij
             rcases Nat.eq_zero_or_pos ij.1 with h0 | hpos
@@ -800,29 +760,29 @@ theorem exists_balancedDeg_aux :
             degPoly p = 0 := fun p hp ↦ hvan p (hd2 ▸ hp)
         let deg := descendPieceFunctional S degPoly hvan'
         have hdeg_mul_star : ∀ (v : V) (y : S.piece (S.dim - 1)),
-            deg ⟨S.rayClass v * y.1, by
+            deg ⟨S.rayClass v * y.val, by
                 have hpos : 1 ≤ S.dim := by omega
-                have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.2
+                have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.property
                 rwa [Nat.add_sub_of_le hpos] at hm⟩ =
               degStar v (S.starPullPiece v (d'' + 1)
-                ⟨y.1, by
+                ⟨y.val, by
                   have h1 : S.dim - 1 = d'' + 1 := by omega
-                  exact h1 ▸ y.2⟩) := by
+                  exact h1 ▸ y.property⟩) := by
           intro v y
-          have hy1 : y.1 ∈ S.piece (d'' + 1) := by
+          have hy1 : y.val ∈ S.piece (d'' + 1) := by
             have h1 : S.dim - 1 = d'' + 1 := by omega
-            exact h1 ▸ y.2
+            exact h1 ▸ y.property
           obtain ⟨q, hq, hqmk⟩ := S.mem_piece_iff.mp hy1
           have hXq_hom : (MvPolynomial.X v * q).IsHomogeneous (d'' + 2) := by
             have h1 := (MvPolynomial.isHomogeneous_X ℝ v).mul hq
             have hdeg : 1 + (d'' + 1) = d'' + 2 := by omega
             exact hdeg ▸ h1
           have hXq_mk : Ideal.Quotient.mk S.chowIdeal (MvPolynomial.X v * q) =
-              S.rayClass v * y.1 := by
+              S.rayClass v * y.val := by
             rw [map_mul, hqmk]; rfl
-          have hEq : (⟨S.rayClass v * y.1, by
+          have hEq : (⟨S.rayClass v * y.val, by
               have hpos : 1 ≤ S.dim := by omega
-              have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.2
+              have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.property
               rwa [Nat.add_sub_of_le hpos] at hm⟩ : S.piece S.dim) =
               ⟨Ideal.Quotient.mk S.chowIdeal (MvPolynomial.X v * q),
                 S.mem_piece_iff.mpr ⟨MvPolynomial.X v * q, hd2.symm ▸ hXq_hom, rfl⟩⟩ :=
@@ -854,14 +814,14 @@ theorem exists_balancedDeg_aux :
               · exact hv
               · rw [Finset.mem_singleton.mp hz']; exact Finset.mem_of_mem_erase hw⟩
           let emb : {x : V // x ∈ σ.erase v} ↪ S.StarVert v :=
-            ⟨fun x ↦ ⟨x.1, hpair x.1 x.2⟩,
-              fun _ _ h ↦ Subtype.ext (congrArg (fun z : S.StarVert v ↦ z.1) h)⟩
+            ⟨fun x ↦ ⟨x.val, hpair x.val x.property⟩,
+              fun _ _ h ↦ Subtype.ext (congrArg (fun z : S.StarVert v ↦ z.val) h)⟩
           let τ' : Finset (S.StarVert v) := (σ.erase v).attach.map emb
           have hlift : S.starLift v τ' = σ.erase v := by
             ext x
             simp only [mem_starLift_iff, Finset.mem_map, Finset.mem_attach, true_and, τ']
             constructor
-            · rintro ⟨w, ⟨a, rfl⟩, rfl⟩; exact a.2
+            · rintro ⟨w, ⟨a, rfl⟩, rfl⟩; exact a.property
             · intro hx; exact ⟨emb ⟨x, hx⟩, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
           have hτ'_mem : τ' ∈ (S.star v).cones := by
             rw [mem_star_cones_iff, hlift, Finset.insert_erase hv]; exact hσ
@@ -895,11 +855,12 @@ noncomputable def balancedDeg {S : SimplicialFan V} (hbal : S.IsBalanced) :
 /-- Star compatibility of `balancedDeg`: `deg_S(x_v · y) = deg_{star v}(ι_v^*(y))`. -/
 theorem balancedDeg_rayClass_mul {S : SimplicialFan V} (hbal : S.IsBalanced)
     (v : V) (y : S.piece (S.dim - 1)) :
-    S.balancedDeg hbal ⟨S.rayClass v * y.1, by
+    S.balancedDeg hbal ⟨S.rayClass v * y.val, by
         have hpos : 1 ≤ S.dim := by simpa using S.card_le_dim (S.singleton_mem v)
-        have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.2
+        have hm := SetLike.GradedMul.mul_mem (S.rayClass_mem_one v) y.property
         rwa [Nat.add_sub_of_le hpos] at hm⟩ =
-      (S.star v).balancedDeg (hbal.star v) ⟨S.starPull v y.1, S.starPull_mem_piece v y.2⟩ :=
+      (S.star v).balancedDeg
+          (hbal.star v) ⟨S.starPull v y.val, S.starPull_mem_piece v y.property⟩ :=
   (exists_balancedDeg_aux S.dim S rfl hbal).choose_spec.2 v
     ((S.star v).balancedDeg (hbal.star v))
     (fun _ hτ hc ↦ (S.star v).balancedDeg_coneMonomial (hbal.star v) hτ hc) y
@@ -919,7 +880,7 @@ theorem balancedDeg_fanIso {V₁ V₂ : Type} [Fintype V₁] [DecidableEq V₁] 
     [DecidableEq V₂] {S₁ : SimplicialFan V₁} {S₂ : SimplicialFan V₂}
     (e : FanIso S₁ S₂) (hbal₁ : S₁.IsBalanced) (hbal₂ : S₂.IsBalanced)
     (x : S₁.piece S₁.dim) :
-    S₂.balancedDeg hbal₂ ⟨e.chowEquiv x.1, e.dim_eq ▸ e.chowEquiv_mem_piece x.2⟩ =
+    S₂.balancedDeg hbal₂ ⟨e.chowEquiv x.val, e.dim_eq ▸ e.chowEquiv_mem_piece x.property⟩ =
       S₁.balancedDeg hbal₁ x := by
   let φ : S₁.piece S₁.dim →ₗ[ℝ] ℝ :=
     (S₂.balancedDeg hbal₂).comp
@@ -941,7 +902,7 @@ theorem balancedDeg_fanIso {V₁ V₂ : Type} [Fintype V₁] [DecidableEq V₁] 
         (S₂.balancedDeg_coneMonomial hbal₂ hσ₂ hc₂)
   have hx := congrArg (fun f : S₁.piece S₁.dim →ₗ[ℝ] ℝ ↦ f x) hφ
   have hEq : (LinearEquiv.ofEq _ _ (congrArg S₂.piece e.dim_eq)) (e.pieceEquiv S₁.dim x) =
-      ⟨e.chowEquiv x.1, e.dim_eq ▸ e.chowEquiv_mem_piece x.2⟩ := Subtype.ext rfl
+      ⟨e.chowEquiv x.val, e.dim_eq ▸ e.chowEquiv_mem_piece x.property⟩ := Subtype.ext rfl
   rw [← hEq]; exact hx
 
 end Balancing
@@ -1048,8 +1009,8 @@ lemma projLineFan_rayClass_false_eq_true :
 /-- Every star of `projLineFan` is isomorphic to `pointFan`. -/
 def projLineFanStarIso (b : Bool) : FanIso (projLineFan.star b) pointFan := by
   have hempty : IsEmpty (projLineFan.StarVert b) := ⟨fun w ↦ by
-    have hc := projLineFan.card_le_dim w.2.2
-    rw [Finset.card_pair (Ne.symm w.2.1), projLineFan_dim] at hc
+    have hc := projLineFan.card_le_dim w.property.2
+    rw [Finset.card_pair (Ne.symm w.property.1), projLineFan_dim] at hc
     omega⟩
   exact
     { toEquiv := Equiv.equivOfIsEmpty (projLineFan.StarVert b) Empty
@@ -1166,7 +1127,7 @@ lemma IsNef.exists_nonneg_rayClass_sum {S : SimplicialFan V} {h : S.piece 1}
 lemma starPull_sum_smul_rayClass_of_zero (S : SimplicialFan V) (v : V) (c : V → ℝ)
     (hcv : c v = 0) :
     S.starPull v (∑ x : V, c x • S.rayClass x) =
-      ∑ w : S.StarVert v, c w.1 • (S.star v).rayClass w := by
+      ∑ w : S.StarVert v, c w.val • (S.star v).rayClass w := by
   rw [map_sum]; exact S.sum_starPull_smul v c hcv
 
 private lemma hasConeRep_starPull {S : SimplicialFan V} {P : ℝ → Prop} {h : S.piece 1}
@@ -1176,15 +1137,15 @@ private lemma hasConeRep_starPull {S : SimplicialFan V} {P : ℝ → Prop} {h : 
   have hτ : insert v (S.starLift v τ') ∈ S.cones := (S.mem_star_cones_iff v).mp hτ'
   obtain ⟨c, heq, hz, hp⟩ := hh _ hτ
   have hcv : c v = 0 := hz v (Finset.mem_insert_self v _)
-  refine ⟨fun w ↦ c w.1, ?_,
-    fun w hw ↦ hz w.1 (Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨w, hw, rfl⟩)),
+  refine ⟨fun w ↦ c w.val, ?_,
+    fun w hw ↦ hz w.val (Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨w, hw, rfl⟩)),
     fun w hw hi ↦ ?_⟩
-  · change S.starPull v h.1 = _
+  · change S.starPull v h.val = _
     rw [heq, S.starPull_sum_smul_rayClass_of_zero v c hcv]
-  · refine hp w.1 ?_ ?_
+  · refine hp w.val ?_ ?_
     · intro hm
       rcases Finset.mem_insert.mp hm with h1 | h2
-      · exact w.2.1 h1
+      · exact w.property.1 h1
       · obtain ⟨u, hu, hEq⟩ := Finset.mem_map.mp h2
         exact hw (Subtype.ext hEq ▸ hu)
     · rw [S.insert_starLift_insert v w τ']
@@ -1212,7 +1173,7 @@ private lemma hasConeRep_fanIso {V₁ V₂ : Type} [Fintype V₁] [DecidableEq V
       exact hv (e.toEquiv.symm.injective hEq ▸ hw)) (by
       have h1 := (e.symm.cones_iff (insert v τ)).mp hi
       simpa [τ₁, Finset.map_insert] using h1)⟩
-  change e.chowEquiv h.1 = _
+  change e.chowEquiv h.val = _
   rw [heq, map_sum]
   refine Fintype.sum_equiv e.toEquiv _ _ fun x ↦ ?_
   simp

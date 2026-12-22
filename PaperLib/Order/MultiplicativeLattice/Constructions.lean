@@ -43,6 +43,11 @@ sense of Dilworth, Anderson, and Alarc\'on--Anderson--Jayaram.
   `MultiplicativeLattice.instPiIsCompactlyGeneratedMul`,
   `MultiplicativeLattice.isCompactElement_pi_iff`, `MultiplicativeLattice.residual_pi`,
   `MultiplicativeLattice.radical_pi`: direct products.
+
+## References
+
+* Sachin Sarode, Chetan Patil, Vinayak Joshi, *On $S$-prime and $S$-primary elements in
+  multiplicative lattices*, arXiv:2606.11932 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -331,13 +336,13 @@ variable {L : Type*} [PartialOrder L]
 
 /-- Canonical equivalence between `Quotient a` and the upper interval `Set.Ici a`. -/
 def equivIci (a : L) : Quotient a ≃ Set.Ici a :=
-  ⟨fun x ↦ ⟨x.val, x.le_val⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun x ↦ ⟨x.val, x.le_val⟩, fun x ↦ ⟨x.val, x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 @[simp, grind =] lemma equivIci_apply (a : L) (x : Quotient a) :
     equivIci a x = ⟨x.val, x.le_val⟩ := rfl
 
 @[simp, grind =] lemma equivIci_symm_apply (a : L) (x : Set.Ici a) :
-    (equivIci a).symm x = ⟨x.1, x.2⟩ := rfl
+    (equivIci a).symm x = ⟨x.val, x.property⟩ := rfl
 
 /-- Partial order on `Quotient a` inherited from `L`. -/
 instance instPartialOrder {a : L} : PartialOrder (Quotient a) where
@@ -359,7 +364,7 @@ def orderIsoIci (a : L) : Quotient a ≃o Set.Ici a := ⟨equivIci a, Iff.rfl⟩
     orderIsoIci a x = ⟨x.val, x.le_val⟩ := rfl
 
 @[simp, grind =] lemma orderIsoIci_symm_apply (a : L) (x : Set.Ici a) :
-    (orderIsoIci a).symm x = ⟨x.1, x.2⟩ := rfl
+    (orderIsoIci a).symm x = ⟨x.val, x.property⟩ := rfl
 
 end PartialOrder
 

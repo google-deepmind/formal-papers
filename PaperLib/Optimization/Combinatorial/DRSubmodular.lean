@@ -18,7 +18,8 @@ import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 
 /-!
 # Continuous Submodular and DR-Submodular Functions on Boxes
@@ -85,6 +86,12 @@ $[l, u] \subseteq \mathbb{R}^\iota$:
   optimization: submodular maximization over continuous domains*, Proc. AISTATS (2017), 111--120;
   Y. Bian, K. Levy, A. Krause, and J. M. Buhmann, *Continuous DR-submodular maximization:
   structure and algorithms*, Adv. Neural Inf. Process. Syst. 30 (2017), 486--496.
+
+## References
+
+* Shengminjie Chen, Donglei Du, Wenguo Yang, Dachuan Xu, Suixiang Gao, *Continuous Non-monotone
+  DR-submodular Maximization with Down-closed Convex Constraint*, arXiv:2307.09616 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

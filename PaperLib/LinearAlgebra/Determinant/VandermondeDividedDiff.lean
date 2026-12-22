@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.RingTheory.Polynomial.Vieta
 
@@ -61,6 +62,12 @@ symmetric-function and Lagrange divided-difference infrastructure:
 * `Matrix.det_sub_pow_succ_witness_fin_two`, `Matrix.det_sub_pow_succ_witness_fin_three`,
   `Matrix.det_dividedDiffEval_witness_fin_two`, `Finset.dividedDiffEval_zpow_neg_witness_fin_two`,
   `Finset.dividedDiffEval_zpow_zero_node_counterexample`
+
+## References
+
+* Florian Aigner, Ilse Fischer, *The relation between alternating sign matrices and descending
+  plane partitions: $n+3$ pairs of equivalent statistics*, arXiv:2106.11568 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,8 +104,8 @@ private lemma prod_sub_eq_sum_esymm {m : ℕ} (x : Fin m → R) (z : R) :
 
 private lemma sum_esymm_mul_sub_pow_succ {m : ℕ} (x y : Fin (m + 1) → R) (i : Fin (m + 1)) :
     ∑ j : Fin (m + 1),
-        ((-1 : R) ^ (m - j.1) * (Finset.univ.val.map x).esymm (m - j.1)) *
-          (x i ^ (j.1 + 1) - y i ^ (j.1 + 1)) =
+        ((-1 : R) ^ (m - j.val) * (Finset.univ.val.map x).esymm (m - j.val)) *
+          (x i ^ (j.val + 1) - y i ^ (j.val + 1)) =
       (-1 : R) ^ m * ∏ k : Fin (m + 1), (x k - y i) := by
   have hx : ∏ k : Fin (m + 1), (x i - x k) = 0 :=
     Finset.prod_eq_zero (Finset.mem_univ i) (sub_self (x i))
@@ -129,10 +136,10 @@ private lemma sum_esymm_mul_sub_pow_succ {m : ℕ} (x y : Fin (m + 1) → R) (i 
   rw [hdiff, ← Fin.sum_univ_eq_sum_range]
   refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans
     (Equiv.sum_comp Fin.revPerm (fun r : Fin (m + 1) ↦
-      (-1 : R) ^ r.1 * (Finset.univ.val.map x).esymm r.1 *
-        (x i ^ (m + 1 - r.1) - y i ^ (m + 1 - r.1))))
-  have hrev : (Fin.revPerm j).1 = m - j.1 := by simp [Fin.val_rev]
-  have hexp : m + 1 - (m - j.1) = j.1 + 1 := by omega
+      (-1 : R) ^ r.val * (Finset.univ.val.map x).esymm r.val *
+        (x i ^ (m + 1 - r.val) - y i ^ (m + 1 - r.val))))
+  have hrev : (Fin.revPerm j).val = m - j.val := by simp [Fin.val_rev]
+  have hexp : m + 1 - (m - j.val) = j.val + 1 := by omega
   rw [hrev, hexp]
 
 private lemma det_updateCol_add_sum_eq {m : ℕ} (A : Matrix (Fin (m + 1)) (Fin (m + 1)) R)
@@ -173,7 +180,7 @@ private lemma det_updateCol_add_sum_eq {m : ℕ} (A : Matrix (Fin (m + 1)) (Fin 
 private lemma sum_perm_prod_sub_succ {n : ℕ} (x y : Fin (n + 2) → R) :
     ∑ σ : Equiv.Perm (Fin (n + 2)), (Equiv.Perm.sign σ : R) *
         ∏ i : Fin (n + 2), ∏ j ∈ Finset.Ici i, (x (σ j) - y (σ i)) =
-      ∑ i : Fin (n + 2), (-1 : R) ^ i.1 * (∏ k : Fin (n + 2), (x k - y i)) *
+      ∑ i : Fin (n + 2), (-1 : R) ^ i.val * (∏ k : Fin (n + 2), (x k - y i)) *
         ∑ τ : Equiv.Perm (Fin (n + 1)), (Equiv.Perm.sign τ : R) *
           ∏ a : Fin (n + 1), ∏ b ∈ Finset.Ici a,
             (x (i.succAbove (τ b)) - y (i.succAbove (τ a))) := by
@@ -184,7 +191,7 @@ private lemma sum_perm_prod_sub_succ {n : ℕ} (x y : Fin (n + 2) → R) :
   simp only [Equiv.Perm.decomposeFin'_symm]
   have hsign :
       (Equiv.Perm.sign (Equiv.Perm.decomposeFin'Symm i τ) : R) =
-        (-1 : R) ^ i.1 * (Equiv.Perm.sign τ : R) := by
+        (-1 : R) ^ i.val * (Equiv.Perm.sign τ : R) := by
     rw [Equiv.Perm.sign_decomposeFin'Symm]
     push_cast
     rfl
@@ -220,7 +227,7 @@ over any commutative ring `R`, the determinant of the `n × n` matrix with `(i, 
 `x i ^ (j + 1) - y i ^ (j + 1)` equals the signed permutation sum
 `∑ σ, sign σ * ∏ i, ∏ j ≥ i, (x (σ j) - y (σ i))`. -/
 theorem det_sub_pow_succ_eq_sum_perm {n : ℕ} (x y : Fin n → R) :
-    (Matrix.of fun i j : Fin n ↦ x i ^ (j.1 + 1) - y i ^ (j.1 + 1)).det =
+    (Matrix.of fun i j : Fin n ↦ x i ^ (j.val + 1) - y i ^ (j.val + 1)).det =
       ∑ σ : Equiv.Perm (Fin n), (Equiv.Perm.sign σ : R) *
         ∏ i : Fin n, ∏ j ∈ Finset.Ici i, (x (σ j) - y (σ i)) := by
   induction n with
@@ -232,9 +239,9 @@ theorem det_sub_pow_succ_eq_sum_perm {n : ℕ} (x y : Fin n → R) :
       simp [Matrix.det_unique]
     | succ k =>
       set A : Matrix (Fin (k + 2)) (Fin (k + 2)) R :=
-        Matrix.of fun i j ↦ x i ^ (j.1 + 1) - y i ^ (j.1 + 1)
+        Matrix.of fun i j ↦ x i ^ (j.val + 1) - y i ^ (j.val + 1)
       let c : Fin (k + 1) → R := fun j ↦
-        (-1 : R) ^ (k + 1 - j.1) * (Finset.univ.val.map x).esymm (k + 1 - j.1)
+        (-1 : R) ^ (k + 1 - j.val) * (Finset.univ.val.map x).esymm (k + 1 - j.val)
       set B : Matrix (Fin (k + 2)) (Fin (k + 2)) R :=
         A.updateCol (Fin.last (k + 1))
           (fun i ↦ A i (Fin.last (k + 1)) + ∑ j : Fin (k + 1), c j * A i j.castSucc)
@@ -245,8 +252,8 @@ theorem det_sub_pow_succ_eq_sum_perm {n : ℕ} (x y : Fin n → R) :
         have hsum := sum_esymm_mul_sub_pow_succ x y i
         rw [Fin.sum_univ_castSucc] at hsum
         have hlast_c :
-            (-1 : R) ^ (k + 1 - (Fin.last (k + 1)).1) *
-              (Finset.univ.val.map x).esymm (k + 1 - (Fin.last (k + 1)).1) = 1 := by
+            (-1 : R) ^ (k + 1 - (Fin.last (k + 1)).val) *
+              (Finset.univ.val.map x).esymm (k + 1 - (Fin.last (k + 1)).val) = 1 := by
           simp
         rw [hlast_c, one_mul] at hsum
         rw [show B i (Fin.last (k + 1)) =
@@ -257,7 +264,7 @@ theorem det_sub_pow_succ_eq_sum_perm {n : ℕ} (x y : Fin n → R) :
       have hBsub : ∀ i : Fin (k + 2),
           B.submatrix i.succAbove (Fin.last (k + 1)).succAbove =
             Matrix.of fun a b : Fin (k + 1) ↦
-              x (i.succAbove a) ^ (b.1 + 1) - y (i.succAbove a) ^ (b.1 + 1) := by
+              x (i.succAbove a) ^ (b.val + 1) - y (i.succAbove a) ^ (b.val + 1) := by
         intro i
         ext a b
         have hne : (Fin.last (k + 1)).succAbove b ≠ Fin.last (k + 1) :=
@@ -267,22 +274,22 @@ theorem det_sub_pow_succ_eq_sum_perm {n : ℕ} (x y : Fin n → R) :
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [hBlast i, hBsub i, ih (fun a ↦ x (i.succAbove a)) (fun a ↦ y (i.succAbove a))]
       have hsign :
-          (-1 : R) ^ (i.1 + (Fin.last (k + 1)).1) * (-1 : R) ^ (k + 1) = (-1 : R) ^ i.1 := by
-        rw [Fin.val_last, ← pow_add, show i.1 + (k + 1) + (k + 1) = i.1 + 2 * (k + 1) by omega,
+          (-1 : R) ^ (i.val + (Fin.last (k + 1)).val) * (-1 : R) ^ (k + 1) = (-1 : R) ^ i.val := by
+        rw [Fin.val_last, ← pow_add, show i.val + (k + 1) + (k + 1) = i.val + 2 * (k + 1) by omega,
           pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
       calc
-        (-1 : R) ^ (i.1 + (Fin.last (k + 1)).1) *
+        (-1 : R) ^ (i.val + (Fin.last (k + 1)).val) *
             ((-1 : R) ^ (k + 1) * ∏ t : Fin (k + 2), (x t - y i)) *
             ∑ σ : Equiv.Perm (Fin (k + 1)), (Equiv.Perm.sign σ : R) *
               ∏ a : Fin (k + 1), ∏ b ∈ Finset.Ici a,
                 (x (i.succAbove (σ b)) - y (i.succAbove (σ a)))
-            = ((-1 : R) ^ (i.1 + (Fin.last (k + 1)).1) * (-1 : R) ^ (k + 1)) *
+            = ((-1 : R) ^ (i.val + (Fin.last (k + 1)).val) * (-1 : R) ^ (k + 1)) *
                 (∏ t : Fin (k + 2), (x t - y i)) *
                 ∑ σ : Equiv.Perm (Fin (k + 1)), (Equiv.Perm.sign σ : R) *
                   ∏ a : Fin (k + 1), ∏ b ∈ Finset.Ici a,
                     (x (i.succAbove (σ b)) - y (i.succAbove (σ a))) := by
               ring
-        _ = (-1 : R) ^ i.1 * (∏ t : Fin (k + 2), (x t - y i)) *
+        _ = (-1 : R) ^ i.val * (∏ t : Fin (k + 2), (x t - y i)) *
               ∑ σ : Equiv.Perm (Fin (k + 1)), (Equiv.Perm.sign σ : R) *
                 ∏ a : Fin (k + 1), ∏ b ∈ Finset.Ici a,
                   (x (i.succAbove (σ b)) - y (i.succAbove (σ a))) := by
@@ -304,10 +311,10 @@ variable {ι R S : Type*} [CommSemiring R] [CommSemiring S] [DecidableEq ι]
 set `s`: the sum over all multisets of size `d` supported in `s` of the product of their `x`-values.
 -/
 def completeHomog (s : Finset ι) (x : ι → R) (d : ℕ) : R :=
-  ∑ m ∈ s.sym d, (m.1.map x).prod
+  ∑ m ∈ s.sym d, (m.val.map x).prod
 
 theorem completeHomog_def (s : Finset ι) (x : ι → R) (d : ℕ) :
-    completeHomog s x d = ∑ m ∈ s.sym d, (m.1.map x).prod := rfl
+    completeHomog s x d = ∑ m ∈ s.sym d, (m.val.map x).prod := rfl
 
 @[simp]
 theorem completeHomog_zero (s : Finset ι) (x : ι → R) : completeHomog s x 0 = 1 := by
@@ -342,17 +349,17 @@ theorem completeHomog_insert {s : Finset ι} {a : ι} (ha : a ∉ s) (x : ι →
       ∑ j ∈ Finset.range (d + 1), x a ^ j * completeHomog s x (d - j) := by
   rw [completeHomog, ← Fin.sum_univ_eq_sum_range]
   have heq :
-      ∑ m ∈ (insert a s).sym d, (m.1.map x).prod =
-        ∑ m : (insert a s).sym d, (m.1.1.map x).prod :=
-    (Finset.sum_coe_sort ((insert a s).sym d) fun m ↦ (m.1.map x).prod).symm
+      ∑ m ∈ (insert a s).sym d, (m.val.map x).prod =
+        ∑ m : (insert a s).sym d, (m.val.val.map x).prod :=
+    (Finset.sum_coe_sort ((insert a s).sym d) fun m ↦ (m.val.map x).prod).symm
   rw [heq, ← Equiv.sum_comp (Finset.symInsertEquiv ha).symm, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [completeHomog, Finset.mul_sum,
-    ← Finset.sum_coe_sort (s.sym (d - j.1)) fun m ↦ x a ^ j.1 * (m.1.map x).prod]
+    ← Finset.sum_coe_sort (s.sym (d - j.val)) fun m ↦ x a ^ j.val * (m.val.map x).prod]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  have hval : (((Finset.symInsertEquiv ha).symm ⟨j, m⟩).1 : Sym ι d).1 =
-      m.1.1 + Multiset.replicate j.1 a := by
-    change (m.1.fill a j).1 = m.1.1 + Multiset.replicate j.1 a
+  have hval : (((Finset.symInsertEquiv ha).symm ⟨j, m⟩).val : Sym ι d).val =
+      m.val.val + Multiset.replicate j.val a := by
+    change (m.val.fill a j).val = m.val.val + Multiset.replicate j.val a
     rfl
   rw [hval, Multiset.map_add, Multiset.prod_add, Multiset.map_replicate, Multiset.prod_replicate,
     mul_comm]
@@ -1047,14 +1054,15 @@ section Witnesses
 /-- Nontrivial `Fin 2` integer witness for `Matrix.det_sub_pow_succ_eq_sum_perm` with nonzero
 determinant `2`. -/
 theorem det_sub_pow_succ_witness_fin_two :
-    (Matrix.of fun i j : Fin 2 ↦ (![(1 : ℤ), 2] i) ^ (j.1 + 1) - (![(0 : ℤ), 0] i) ^ (j.1 + 1)).det
+    (Matrix.of fun i j : Fin 2 ↦ (![(1 : ℤ), 2] i) ^ (j.val + 1) - (![(0 : ℤ), 0] i) ^ (j.val +
+      1)).det
       = 2 ∧
     (∑ σ : Equiv.Perm (Fin 2), (Equiv.Perm.sign σ : ℤ) *
       ∏ i : Fin 2, ∏ j ∈ Finset.Ici i, (![(1 : ℤ), 2] (σ j) - ![(0 : ℤ), 0] (σ i))) = 2 := by
   have h := det_sub_pow_succ_eq_sum_perm ![(1 : ℤ), 2] ![(0 : ℤ), 0]
   have hdet :
       (Matrix.of fun i j : Fin 2 ↦
-        (![(1 : ℤ), 2] i) ^ (j.1 + 1) - (![(0 : ℤ), 0] i) ^ (j.1 + 1)).det = 2 := by
+        (![(1 : ℤ), 2] i) ^ (j.val + 1) - (![(0 : ℤ), 0] i) ^ (j.val + 1)).det = 2 := by
     rw [Matrix.det_fin_two]
     norm_num
   exact ⟨hdet, h.symm.trans hdet⟩
@@ -1063,13 +1071,13 @@ theorem det_sub_pow_succ_witness_fin_two :
 determinant `12`. -/
 theorem det_sub_pow_succ_witness_fin_three :
     (Matrix.of fun i j : Fin 3 ↦
-      (![(1 : ℤ), 2, 3] i) ^ (j.1 + 1) - (![(0 : ℤ), 0, 0] i) ^ (j.1 + 1)).det = 12 ∧
+      (![(1 : ℤ), 2, 3] i) ^ (j.val + 1) - (![(0 : ℤ), 0, 0] i) ^ (j.val + 1)).det = 12 ∧
     (∑ σ : Equiv.Perm (Fin 3), (Equiv.Perm.sign σ : ℤ) *
       ∏ i : Fin 3, ∏ j ∈ Finset.Ici i, (![(1 : ℤ), 2, 3] (σ j) - ![(0 : ℤ), 0, 0] (σ i))) = 12 := by
   have h := det_sub_pow_succ_eq_sum_perm ![(1 : ℤ), 2, 3] ![(0 : ℤ), 0, 0]
   have hdet :
       (Matrix.of fun i j : Fin 3 ↦
-        (![(1 : ℤ), 2, 3] i) ^ (j.1 + 1) - (![(0 : ℤ), 0, 0] i) ^ (j.1 + 1)).det = 12 := by
+        (![(1 : ℤ), 2, 3] i) ^ (j.val + 1) - (![(0 : ℤ), 0, 0] i) ^ (j.val + 1)).det = 12 := by
     rw [Matrix.det_fin_three]
     norm_num
   exact ⟨hdet, h.symm.trans hdet⟩

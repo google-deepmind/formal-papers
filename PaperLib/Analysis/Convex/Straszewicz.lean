@@ -883,7 +883,7 @@ theorem not_isMaximalProperFace_Ici_zero_empty :
     ¬ Set.IsMaximalProperFace (Set.Ici (0 : ℝ)) (∅ : Set ℝ) := by
   intro h
   have h0 := isMaximalProperFace_Ici_zero_singleton
-  exact Set.singleton_ne_empty (0 : ℝ)
+  exact (Set.singleton_nonempty (0 : ℝ)).ne_empty
     (h.eq_of_subset h0.isConvexFace h0.ne_self (empty_subset _))
 
 /-- Sharpness witness for `Set.exists_dual_exposing_of_isMaximalProperFace_cone`: on the improper
@@ -895,7 +895,7 @@ theorem isMaximalProperFace_univ_empty_and_no_dual :
   refine ⟨⟨Set.isConvexFace_empty _, empty_ne_univ, fun G hG hGu _ ↦ ?_⟩, ?_⟩
   · by_contra hGne
     exact hGu (hG.eq_self_of_inter_interior_nonempty
-      (by simpa [interior_univ] using nonempty_iff_ne_empty.mpr hGne))
+      (by simpa [interior_univ] using Set.ne_empty_iff_nonempty.mp hGne))
   · rintro ⟨ℓ, hℓne, hnonneg⟩
     refine hℓne (ContinuousLinearMap.ext fun x ↦ ?_)
     have h2 := hnonneg (-x)

@@ -195,7 +195,7 @@ theorem EdgeLabeling.isUnionVertexDistinguishing_pullback_iso_iff {V V' α : Typ
   · rintro ⟨he, hv, hinj⟩
     refine ⟨fun ⟨e, heG⟩ ↦ ?_, fun v ↦ ?_, fun u v huv ↦ ?_⟩
     · induction e using Sym2.inductionOn with
-      | hf x y =>
+      | mk x y =>
         have hxy : G'.Adj (f.symm x) (f.symm y) := by
           rw [← f.map_adj_iff, f.apply_symm_apply, f.apply_symm_apply]
           exact heG

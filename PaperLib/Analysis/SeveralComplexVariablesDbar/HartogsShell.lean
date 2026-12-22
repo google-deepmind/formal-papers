@@ -6,6 +6,7 @@ public import PaperLib.Analysis.SeveralComplexVariables.Plurisubharmonic.Basic
 public import PaperLib.Analysis.SeveralComplexVariables.Plurisubharmonic.MaximumPrinciple
 public import PaperLib.Analysis.SeveralComplexVariablesDbar.BargmannExtension
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc

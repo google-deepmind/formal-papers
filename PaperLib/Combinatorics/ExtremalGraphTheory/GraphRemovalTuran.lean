@@ -16,11 +16,11 @@ public import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
 
 import PaperLib.Combinatorics.ExtremalGraphTheory.BondySimonovits
 import PaperLib.Combinatorics.ExtremalGraphTheory.HypergraphTuran
+import PaperLib.Combinatorics.ExtremalGraphTheory.ZykovSymmetrization
 import PaperLib.Combinatorics.HypergraphRegularity.HypergraphRemoval
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
-import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -48,7 +48,6 @@ canonical `Mathlib` `SimpleGraph` carriers:
 
 ## Main declarations
 
-* `SimpleGraph.copyCount_top_fin`
 * `SimpleGraph.exists_cliqueFree_sub_of_free_card_edgeFinset`
 * `SimpleGraph.copyCount_le_copyCount_sub_add_card_edgeFinset_sdiff`
 * `SimpleGraph.eventually_generalizedExtremalNumber_le_top_add`
@@ -58,6 +57,10 @@ canonical `Mathlib` `SimpleGraph` carriers:
 * `SimpleGraph.card_cliqueFinset_three_le_of_free_cycleGraph_odd`
 * `SimpleGraph.isBigO_generalizedExtremalNumber_top_fin_three_cycleGraph_odd`
 * `SimpleGraph.isLittleO_generalizedExtremalNumber_top_fin_three_cycleGraph_odd`
+
+## References
+
+* Dániel Gerbner, *On Turán-good graphs*, arXiv:2012.12646 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,29 +69,6 @@ open Filter Finset
 open scoped Topology Asymptotics
 
 namespace SimpleGraph
-
-/-! ### 0. Clique-Count Bridge for `copyCount` -/
-
-/-- The unlabelled copies of `K_k` in a finite simple graph `G` are counted by `G.cliqueFinset k`.
--/
-theorem copyCount_top_fin {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℕ) :
-    G.copyCount (⊤ : SimpleGraph (Fin k)) = #(G.cliqueFinset k) := by
-  have hlab := labelledCopyCount_top (V := Fin k) G
-  rw [Fintype.card_fin] at hlab
-  have horb := labelledCopyCount_eq_card_iso_mul_copyCount G (⊤ : SimpleGraph (Fin k))
-  have haut : Nat.card ((⊤ : SimpleGraph (Fin k)) ≃g (⊤ : SimpleGraph (Fin k))) = k.factorial := by
-    let eAut :
-        ((⊤ : SimpleGraph (Fin k)) ≃g (⊤ : SimpleGraph (Fin k))) ≃ Equiv.Perm (Fin k) :=
-      { toFun := fun φ ↦ φ.toEquiv
-        invFun := fun σ ↦
-          { toEquiv := σ
-            map_rel_iff' := fun {a b} ↦ by simp }
-        left_inv := fun φ ↦ by ext x; rfl
-        right_inv := fun σ ↦ by ext x; rfl }
-    rw [Nat.card_congr eAut, Nat.card_eq_fintype_card, Fintype.card_perm, Fintype.card_fin]
-  rw [haut] at horb
-  exact Nat.eq_of_mul_eq_mul_left (Nat.factorial_pos k) (horb.symm.trans hlab)
 
 /-! ### 1. Gerbner–Palmer Copy-Count Reduction -/
 
@@ -112,7 +92,7 @@ private lemma not_embeds_completeMultipartite_cliqueHypergraph
   refine hfree ⟨⟨⟨φ, fun {p₁ p₂} hp ↦ ?_⟩, hφ_inj⟩⟩
   rw [completeEquipartiteGraph_adj] at hp
   let g : Fin r → Fin m := fun i ↦ if i = p₁.1 then p₁.2 else if i = p₂.1 then p₂.2 else ⟨0, hm⟩
-  exact (mem_cliqueFinset_iff.mp (hf_edges g)).1
+  exact (mem_cliqueFinset_iff.mp (hf_edges g)).isClique
     (mem_image.mpr ⟨p₁.1, mem_univ _, by simp [φ, g]⟩)
     (mem_image.mpr ⟨p₂.1, mem_univ _, by simp [φ, g, hp.symm]⟩)
     (hφ_inj.ne (fun h ↦ hp (congrArg Prod.fst h)))
@@ -195,7 +175,7 @@ private lemma copyCount_eq_natCard {V W : Type*} [Fintype V]
     (G : SimpleGraph V) (H : SimpleGraph W) :
     G.copyCount H = Nat.card {G₁ : G.Subgraph // Nonempty (H ≃g G₁.coe)} := by
   classical
-  rw [copyCount, ← Fintype.card_subtype, Fintype.card_eq_nat_card]
+  rw [copyCount, Fintype.card_eq_nat_card]
 
 private lemma sigma_fun_apply_eq {α W V : Type*} {p : α → W → Prop} {a₁ a₂ : α}
     {F₁ : {w : W // p a₁ w} → V} {F₂ : {w : W // p a₂ w} → V}
@@ -219,29 +199,29 @@ theorem copyCount_le_copyCount_sub_add_card_edgeFinset_sdiff
     rw [copyCount_eq_natCard, Fintype.card_eq_nat_card]
   rw [hG, hG']
   let T := {G₁ : G.Subgraph // Nonempty (H ≃g G₁.coe)}
-  let P : T → Prop := fun G₁ ↦ G₁.1 ≤ G.toSubgraph G' hle
+  let P : T → Prop := fun G₁ ↦ G₁.val ≤ G.toSubgraph G' hle
   rw [← Fintype.card_congr (Equiv.sumCompl P), Fintype.card_sum]
   have hle1 : Fintype.card {G₁ : T // P G₁} ≤
       Fintype.card {G₂ : G'.Subgraph // Nonempty (H ≃g G₂.coe)} := by
     refine Fintype.card_le_of_injective
-      (fun x ↦ ⟨⟨x.1.1.verts, x.1.1.Adj, fun huv ↦ x.2.2 huv,
-        fun huv ↦ x.1.1.edge_vert huv, x.1.1.symm⟩, x.1.2⟩) ?_
+      (fun x ↦ ⟨⟨x.val.val.verts, x.val.val.Adj, fun huv ↦ x.property.2 huv,
+        fun huv ↦ x.val.val.edge_vert huv, x.val.val.symm⟩, x.val.property⟩) ?_
     rintro ⟨⟨G₁, h₁⟩, hp₁⟩ ⟨⟨G₂, h₂⟩, hp₂⟩ hEq
-    have hverts : G₁.verts = G₂.verts := congrArg (fun z ↦ z.1.verts) hEq
+    have hverts : G₁.verts = G₂.verts := congrArg (fun z ↦ z.val.verts) hEq
     have hadj : ∀ u v, G₁.Adj u v = G₂.Adj u v := fun u v ↦
-      congrArg (fun z ↦ z.1.Adj u v) hEq
+      congrArg (fun z ↦ z.val.Adj u v) hEq
     exact Subtype.ext (Subtype.ext (Subgraph.ext hverts (funext₂ hadj)))
   let Target := Σ eH : H.edgeFinset,
-    {eG : Sym2 V // eG ∈ G.edgeFinset \ G'.edgeFinset} × Bool × ({w : W // w ∉ eH.1} → V)
+    {eG : Sym2 V // eG ∈ G.edgeFinset \ G'.edgeFinset} × Bool × ({w : W // w ∉ eH.val} → V)
   have hTarget_card : Fintype.card Target =
       (#H.edgeFinset * 2 * #(G.edgeFinset \ G'.edgeFinset)) *
         (Fintype.card V) ^ (Fintype.card W - 2) := by
     have hrest : ∀ eH : H.edgeFinset,
-        Fintype.card ({w : W // w ∉ eH.1} → V) = (Fintype.card V) ^ (Fintype.card W - 2) := by
+        Fintype.card ({w : W // w ∉ eH.val} → V) = (Fintype.card V) ^ (Fintype.card W - 2) := by
       intro eH
       rw [Fintype.card_fun]
       congr 1
-      have hsub : ({w : W // w ∉ eH.1} : Type _) ≃ {w : W // w ∉ eH.1.toFinset} :=
+      have hsub : ({w : W // w ∉ eH.val} : Type _) ≃ {w : W // w ∉ eH.val.toFinset} :=
         Equiv.subtypeEquivRight (fun w ↦ by simp [Sym2.mem_toFinset])
       rw [Fintype.card_congr hsub, Fintype.card_subtype_compl, Fintype.card_coe,
         H.card_toFinset_mem_edgeFinset eH]
@@ -251,32 +231,33 @@ theorem copyCount_le_copyCount_sub_add_card_edgeFinset_sdiff
     ring
   have hle2 : Fintype.card {G₁ : T // ¬ P G₁} ≤ Fintype.card Target := by
     let repH (eH : H.edgeFinset) : W × W :=
-      let a := (exists_mk_eq_sym2 eH.1).choose
-      let b := (exists_mk_eq_sym2 eH.1).choose_spec.choose
+      let a := (exists_mk_eq_sym2 eH.val).choose
+      let b := (exists_mk_eq_sym2 eH.val).choose_spec.choose
       (a, b)
-    have hrepH (eH : H.edgeFinset) : s((repH eH).1, (repH eH).2) = eH.1 :=
-      (exists_mk_eq_sym2 eH.1).choose_spec.choose_spec
+    have hrepH (eH : H.edgeFinset) : s((repH eH).1, (repH eH).2) = eH.val :=
+      (exists_mk_eq_sym2 eH.val).choose_spec.choose_spec
     let repG (eG : {eG : Sym2 V // eG ∈ G.edgeFinset \ G'.edgeFinset}) : V × V :=
-      let u := (exists_mk_eq_sym2 eG.1).choose
-      let v := (exists_mk_eq_sym2 eG.1).choose_spec.choose
+      let u := (exists_mk_eq_sym2 eG.val).choose
+      let v := (exists_mk_eq_sym2 eG.val).choose_spec.choose
       (u, v)
     have hrepG (eG : {eG : Sym2 V // eG ∈ G.edgeFinset \ G'.edgeFinset}) :
-        s((repG eG).1, (repG eG).2) = eG.1 :=
-      (exists_mk_eq_sym2 eG.1).choose_spec.choose_spec
+        s((repG eG).1, (repG eG).2) = eG.val :=
+      (exists_mk_eq_sym2 eG.val).choose_spec.choose_spec
     have hneG (eG : {eG : Sym2 V // eG ∈ G.edgeFinset \ G'.edgeFinset}) :
         (repG eG).1 ≠ (repG eG).2 := by
-      have hnd := G.not_isDiag_of_mem_edgeFinset (mem_sdiff.mp eG.2).1
+      have hnd := G.not_isDiag_of_mem_edgeFinset (mem_sdiff.mp eG.property).1
       rw [← hrepG eG, Sym2.mk_isDiag_iff] at hnd
       exact hnd
     have not_P_exists (x : {G₁ : T // ¬ P G₁}) :
-        ∃ u v : V, x.1.1.Adj u v ∧ ¬ G'.Adj u v := by
+        ∃ u v : V, x.val.val.Adj u v ∧ ¬ G'.Adj u v := by
       by_contra hnone
       push Not at hnone
-      exact x.2 ⟨Set.subset_univ _, fun {u v} huv ↦ hnone u v huv⟩
-    let copyOf (x : {G₁ : T // ¬ P G₁}) : Copy H G := x.1.1.coeCopy.comp x.1.2.some.toCopy
+      exact x.property ⟨Set.subset_univ _, fun {u v} huv ↦ hnone u v huv⟩
+    let copyOf (x : {G₁ : T // ¬ P G₁}) : Copy H G :=
+        x.val.val.coeCopy.comp x.val.property.some.toCopy
     let eHOf (x : {G₁ : T // ¬ P G₁}) : H.edgeFinset :=
-      let G₁ := x.1.1
-      let φ : H ≃g G₁.coe := x.1.2.some
+      let G₁ := x.val.val
+      let φ : H ≃g G₁.coe := x.val.property.some
       let hex := not_P_exists x
       let u := hex.choose
       let v := hex.choose_spec.choose
@@ -286,7 +267,7 @@ theorem copyCount_le_copyCount_sub_add_card_edgeFinset_sdiff
       have hx₀y₀ : H.Adj x₀ y₀ := φ.symm.map_rel_iff.mpr huv₁
       ⟨s(x₀, y₀), H.mem_edgeFinset.mpr (H.mem_edgeSet.mpr hx₀y₀)⟩
     let eGOf (x : {G₁ : T // ¬ P G₁}) : {eG : Sym2 V // eG ∈ G.edgeFinset \ G'.edgeFinset} :=
-      let G₁ := x.1.1
+      let G₁ := x.val.val
       let hex := not_P_exists x
       let u := hex.choose
       let v := hex.choose_spec.choose
@@ -298,16 +279,16 @@ theorem copyCount_le_copyCount_sub_add_card_edgeFinset_sdiff
     let bitOf (x : {G₁ : T // ¬ P G₁}) : Bool :=
       decide (copyOf x (repH (eHOf x)).1 = (repG (eGOf x)).1)
     let mapFn (x : {G₁ : T // ¬ P G₁}) : Target :=
-      ⟨eHOf x, eGOf x, bitOf x, fun w ↦ copyOf x w.1⟩
+      ⟨eHOf x, eGOf x, bitOf x, fun w ↦ copyOf x w.val⟩
     refine Fintype.card_le_of_injective mapFn ?_
     intro x₁ x₂ hEq
-    have hf₁_sub (x : {G₁ : T // ¬ P G₁}) : (copyOf x).toSubgraph = x.1.1 := by
-      change Subgraph.map (x.1.1.hom.comp x.1.2.some.toHom) ⊤ = x.1.1
+    have hf₁_sub (x : {G₁ : T // ¬ P G₁}) : (copyOf x).toSubgraph = x.val.val := by
+      change Subgraph.map (x.val.val.hom.comp x.val.property.some.toHom) ⊤ = x.val.val
       rw [Subgraph.map_comp, Subgraph.map_iso_top, Subgraph.map_hom_top]
     have hmap_pair (x : {G₁ : T // ¬ P G₁}) :
-        s(copyOf x (repH (eHOf x)).1, copyOf x (repH (eHOf x)).2) = (eGOf x).1 := by
-      let G₁ := x.1.1
-      let φ : H ≃g G₁.coe := x.1.2.some
+        s(copyOf x (repH (eHOf x)).1, copyOf x (repH (eHOf x)).2) = (eGOf x).val := by
+      let G₁ := x.val.val
+      let φ : H ≃g G₁.coe := x.val.property.some
       let hex := not_P_exists x
       let u := hex.choose
       let v := hex.choose_spec.choose
@@ -324,14 +305,14 @@ theorem copyCount_le_copyCount_sub_add_card_edgeFinset_sdiff
     have heH : eHOf x₁ = eHOf x₂ := congrArg Sigma.fst hEq
     have heG : eGOf x₁ = eGOf x₂ := congrArg (fun z : Target ↦ z.2.1) hEq
     have hbit : bitOf x₁ = bitOf x₂ := congrArg (fun z : Target ↦ z.2.2.1) hEq
-    have hrest_heq : HEq (fun w : {w : W // w ∉ (eHOf x₁).1} ↦ copyOf x₁ w.1)
-        (fun w : {w : W // w ∉ (eHOf x₂).1} ↦ copyOf x₂ w.1) := by
+    have hrest_heq : HEq (fun w : {w : W // w ∉ (eHOf x₁).val} ↦ copyOf x₁ w.val)
+        (fun w : {w : W // w ∉ (eHOf x₂).val} ↦ copyOf x₂ w.val) := by
       have hsub_eq :
-          (⟨eHOf x₁, fun w ↦ copyOf x₁ w.1⟩ :
-            Σ eH : H.edgeFinset, {w : W // w ∉ eH.1} → V) =
-          ⟨eHOf x₂, fun w ↦ copyOf x₂ w.1⟩ :=
+          (⟨eHOf x₁, fun w ↦ copyOf x₁ w.val⟩ :
+            Σ eH : H.edgeFinset, {w : W // w ∉ eH.val} → V) =
+          ⟨eHOf x₂, fun w ↦ copyOf x₂ w.val⟩ :=
         congrArg
-          (fun z : Target ↦ (⟨z.1, z.2.2.2⟩ : Σ eH : H.edgeFinset, {w : W // w ∉ eH.1} → V))
+          (fun z : Target ↦ (⟨z.1, z.2.2.2⟩ : Σ eH : H.edgeFinset, {w : W // w ∉ eH.val} → V))
           hEq
       exact (Sigma.ext_iff.mp hsub_eq).2
     have hs₁ : s(copyOf x₁ (repH (eHOf x₁)).1, copyOf x₁ (repH (eHOf x₁)).2) =
@@ -375,15 +356,15 @@ theorem copyCount_le_copyCount_sub_add_card_edgeFinset_sdiff
           · exact ⟨ha₁.trans ha₂.symm, hb₁.trans hb₂.symm⟩
     have hf_eq : copyOf x₁ = copyOf x₂ := by
       ext w
-      by_cases hw : w ∈ (eHOf x₁).1
+      by_cases hw : w ∈ (eHOf x₁).val
       · have hw' : w ∈ s((repH (eHOf x₁)).1, (repH (eHOf x₁)).2) := (hrepH (eHOf x₁)).symm ▸ hw
         rw [Sym2.mem_iff] at hw'
         rcases hw' with rfl | rfl
         · exact hfa.1
         · exact hfa.2
-      · exact sigma_fun_apply_eq (p := fun (eH : H.edgeFinset) (w : W) ↦ w ∉ eH.1)
+      · exact sigma_fun_apply_eq (p := fun (eH : H.edgeFinset) (w : W) ↦ w ∉ eH.val)
           heH hrest_heq w hw
-    have hsub_eq : x₁.1.1 = x₂.1.1 := by
+    have hsub_eq : x₁.val.val = x₂.val.val := by
       rw [← hf₁_sub x₁, ← hf₁_sub x₂]
       exact congrArg Copy.toSubgraph hf_eq
     exact Subtype.ext (Subtype.ext hsub_eq)
@@ -729,7 +710,7 @@ theorem isLittleO_generalizedExtremalNumber_top_fin_three_bookGraph
   obtain ⟨G, hG_free, hG_count⟩ :=
     exists_free_copyCount_eq_generalizedExtremalNumber (n := n)
       (H := (⊤ : SimpleGraph (Fin 3))) ⟨⊥, free_bot hbook_ne_bot⟩
-  rw [copyCount_top_fin] at hG_count
+  rw [copyCount_top_eq_card_cliqueFinset] at hG_count
   rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (by positivity), ← hG_count]
   simpa only [Fintype.card_fin] using hN₀ G (by simpa only [Fintype.card_fin] using hn) hG_free
 
@@ -750,39 +731,39 @@ private lemma isContained_cycleGraph_of_succ {V : Type*} {G : SimpleGraph V}
 
 private lemma cycle_succ_extend {V : Type*} {R : V → V → Prop}
     {m : ℕ} (hm : 2 ≤ m) (f : Fin m → V) (hinj : Function.Injective f)
-    (hadj : ∀ i : Fin m, R (f i) (f ⟨(i.1 + 1) % m, Nat.mod_lt _ (by omega)⟩))
+    (hadj : ∀ i : Fin m, R (f i) (f ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩))
     (w : V) (hw : ∀ i : Fin m, f i ≠ w)
     (hlast : R (f ⟨m - 1, by omega⟩) w) (hfirst : R w (f ⟨0, by omega⟩)) :
     ∃ g : Fin (m + 1) → V, Function.Injective g ∧
-      ∀ i : Fin (m + 1), R (g i) (g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (by omega)⟩) := by
-  let g : Fin (m + 1) → V := fun i ↦ if hi : i.1 < m then f ⟨i.1, hi⟩ else w
+      ∀ i : Fin (m + 1), R (g i) (g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (by omega)⟩) := by
+  let g : Fin (m + 1) → V := fun i ↦ if hi : i.val < m then f ⟨i.val, hi⟩ else w
   refine ⟨g, ?_, ?_⟩
   · intro i j hEq
-    by_cases hi : i.1 < m <;> by_cases hj : j.1 < m
+    by_cases hi : i.val < m <;> by_cases hj : j.val < m
     · simp only [g, hi, hj, ↓reduceDIte] at hEq
       exact Fin.ext (congrArg (Fin.val : Fin m → ℕ) (hinj hEq))
     · simp only [g, hi, hj, ↓reduceDIte] at hEq; exact absurd hEq (hw _)
     · simp only [g, hi, hj, ↓reduceDIte] at hEq; exact absurd hEq.symm (hw _)
     · exact Fin.ext (by omega)
   · intro i
-    have hi_le : i.1 ≤ m := Nat.lt_succ_iff.mp i.2
-    rcases (by omega : i.1 + 1 < m ∨ i.1 + 1 = m ∨ i.1 = m) with h1 | h2 | h3
-    · have hi : i.1 < m := by omega
-      have hnext : (i.1 + 1) % (m + 1) = i.1 + 1 := Nat.mod_eq_of_lt (by omega)
-      have hi1 : (i.1 + 1) % (m + 1) < m := by omega
-      have heq1 : (⟨(i.1 + 1) % (m + 1), hi1⟩ : Fin m) =
-          ⟨(i.1 + 1) % m, Nat.mod_lt _ (by omega)⟩ := by
+    have hi_le : i.val ≤ m := Nat.lt_succ_iff.mp i.isLt
+    rcases (by omega : i.val + 1 < m ∨ i.val + 1 = m ∨ i.val = m) with h1 | h2 | h3
+    · have hi : i.val < m := by omega
+      have hnext : (i.val + 1) % (m + 1) = i.val + 1 := Nat.mod_eq_of_lt (by omega)
+      have hi1 : (i.val + 1) % (m + 1) < m := by omega
+      have heq1 : (⟨(i.val + 1) % (m + 1), hi1⟩ : Fin m) =
+          ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩ := by
         ext; dsimp only; rw [hnext, Nat.mod_eq_of_lt h1]
-      simpa only [g, hi, hi1, ↓reduceDIte, heq1] using hadj ⟨i.1, hi⟩
-    · have hi : i.1 < m := by omega
-      have hnext : (i.1 + 1) % (m + 1) = m := by rw [h2]; exact Nat.mod_eq_of_lt (by omega)
-      have hi1 : ¬ (i.1 + 1) % (m + 1) < m := by omega
-      have heq0 : (⟨i.1, hi⟩ : Fin m) = ⟨m - 1, by omega⟩ := Fin.ext (by dsimp; omega)
+      simpa only [g, hi, hi1, ↓reduceDIte, heq1] using hadj ⟨i.val, hi⟩
+    · have hi : i.val < m := by omega
+      have hnext : (i.val + 1) % (m + 1) = m := by rw [h2]; exact Nat.mod_eq_of_lt (by omega)
+      have hi1 : ¬ (i.val + 1) % (m + 1) < m := by omega
+      have heq0 : (⟨i.val, hi⟩ : Fin m) = ⟨m - 1, by omega⟩ := Fin.ext (by dsimp; omega)
       simpa only [g, hi, hi1, ↓reduceDIte, heq0] using hlast
-    · have hi : ¬ i.1 < m := by omega
-      have hnext : (i.1 + 1) % (m + 1) = 0 := by rw [h3, Nat.mod_self]
-      have hi1 : (i.1 + 1) % (m + 1) < m := by omega
-      have heq0 : (⟨(i.1 + 1) % (m + 1), hi1⟩ : Fin m) = ⟨0, by omega⟩ := Fin.ext hnext
+    · have hi : ¬ i.val < m := by omega
+      have hnext : (i.val + 1) % (m + 1) = 0 := by rw [h3, Nat.mod_self]
+      have hi1 : (i.val + 1) % (m + 1) < m := by omega
+      have heq0 : (⟨(i.val + 1) % (m + 1), hi1⟩ : Fin m) = ⟨0, by omega⟩ := Fin.ext hnext
       simpa only [g, hi, hi1, ↓reduceDIte, heq0] using hfirst
 
 private lemma exists_tripartite_sub_card_cliqueFinset
@@ -806,7 +787,8 @@ private lemma exists_tripartite_sub_card_cliqueFinset
       let e : {c : V → Fin 3 // Set.InjOn c (T : Set V)} ≃
           (T ↪ Fin 3) × ({v : V // v ∉ T} → Fin 3) :=
         { toFun := fun ⟨c, hc⟩ ↦
-            (⟨fun x ↦ c x.1, fun x₁ x₂ h ↦ Subtype.ext (hc x₁.2 x₂.2 h)⟩, fun v ↦ c v.1)
+            (⟨fun x ↦ c x.val, fun x₁ x₂ h ↦ Subtype.ext
+                (hc x₁.property x₂.property h)⟩, fun v ↦ c v.val)
           invFun := fun ⟨f, g⟩ ↦
             ⟨fun v ↦ if hv : v ∈ T then f ⟨v, hv⟩ else g ⟨v, hv⟩, fun x hx y hy h ↦ by
               simp only [mem_coe] at hx hy
@@ -888,15 +870,15 @@ private lemma colorSub_free_cycleGraph_two_mul
   have : NeZero m := ⟨by omega⟩
   have h1m : ((1 : Fin m) : ℕ) = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < m)]
   have hadj : ∀ r : Fin m, (colorSub G' c i j).Adj (f r)
-      (f ⟨(r.1 + 1) % m, Nat.mod_lt _ (by omega)⟩) := fun r ↦ by
-    have hr1 : r + 1 = ⟨(r.1 + 1) % m, Nat.mod_lt _ (by omega)⟩ := by
+      (f ⟨(r.val + 1) % m, Nat.mod_lt _ (by omega)⟩) := fun r ↦ by
+    have hr1 : r + 1 = ⟨(r.val + 1) % m, Nat.mod_lt _ (by omega)⟩ := by
       ext; rw [Fin.val_add, h1m]
     rw [← hr1]
     exact f.toHom.map_adj (TauCeti.cycleGraph_adj_add_one (by omega) r)
   have hcol_f : ∀ r : Fin m, c (f r) = i ∨ c (f r) = j := fun r ↦ by
     rcases (hadj r).2.1 with ⟨h, _⟩ | ⟨h, _⟩ <;> [exact Or.inl h; exact Or.inr h]
   let r₀ : Fin m := ⟨m - 1, by omega⟩
-  have hr₀_succ : (⟨(r₀.1 + 1) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = ⟨0, by omega⟩ := by
+  have hr₀_succ : (⟨(r₀.val + 1) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = ⟨0, by omega⟩ := by
     ext; simp [r₀, Nat.sub_add_cancel (by omega : 1 ≤ m)]
   have hadj_end := hadj r₀
   rw [hr₀_succ] at hadj_end
@@ -929,7 +911,7 @@ private lemma colorSub_free_cycleGraph_two_mul
   have hg_succ : ∀ r : Fin (2 * ℓ + 1), G'.Adj (g r) (g (r + 1)) := fun r ↦ by
     have h1s : ((1 : Fin (2 * ℓ + 1)) : ℕ) = 1 :=
       by simp [Nat.mod_eq_of_lt (by omega : 1 < 2 * ℓ + 1)]
-    have hr1 : r + 1 = ⟨(r.1 + 1) % (m + 1), Nat.mod_lt _ (by omega)⟩ := by
+    have hr1 : r + 1 = ⟨(r.val + 1) % (m + 1), Nat.mod_lt _ (by omega)⟩ := by
       ext; rw [Fin.val_add, h1s]
     simpa only [hr1] using hg_adj r
   exact hfree (isContained_cycleGraph_of_succ g hg_inj hg_succ)
@@ -988,7 +970,7 @@ private lemma cycle_succ_of_dense_triangles
     (hdense : ∀ e ∈ E_T, 2 * ℓ - 1 ≤ #(T.filter fun S ↦ ∀ x ∈ e, x ∈ S)) :
     ∀ (m : ℕ) (hm : 3 ≤ m), m ≤ 2 * ℓ + 1 →
       ∃ f : Fin m → V, Function.Injective f ∧
-        ∀ i : Fin m, s(f i, f ⟨(i.1 + 1) % m, Nat.mod_lt _ (by omega)⟩) ∈ E_T := by
+        ∀ i : Fin m, s(f i, f ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩) ∈ E_T := by
   intro m hm3 hm_le
   induction m, hm3 using Nat.le_induction with
   | base =>
@@ -1138,7 +1120,7 @@ private lemma card_le_two_mul_sub_two_mul_card_of_free_cycleGraph_odd
         have h1s : ((1 : Fin (2 * ℓ + 1)) : ℕ) = 1 :=
           by simp [Nat.mod_eq_of_lt (by omega : 1 < 2 * ℓ + 1)]
         have hf_G' : ∀ i : Fin (2 * ℓ + 1), G'.Adj (f i) (f (i + 1)) := fun i ↦ by
-          have hi1 : i + 1 = ⟨(i.1 + 1) % (2 * ℓ + 1), Nat.mod_lt _ (by omega)⟩ := by
+          have hi1 : i + 1 = ⟨(i.val + 1) % (2 * ℓ + 1), Nat.mod_lt _ (by omega)⟩ := by
             ext; rw [Fin.val_add, h1s]
           rw [hi1]
           exact mem_edgeFinset.mp (hE_sub (mem_filter.mp (hf_adj i)).1)
@@ -1216,7 +1198,7 @@ theorem isBigO_generalizedExtremalNumber_top_fin_three_cycleGraph_odd
   obtain ⟨G, hG_free, hG_count⟩ :=
     exists_free_copyCount_eq_generalizedExtremalNumber (n := n)
       (H := (⊤ : SimpleGraph (Fin 3))) ⟨⊥, free_bot hcyc_ne_bot⟩
-  rw [copyCount_top_fin] at hG_count
+  rw [copyCount_top_eq_card_cliqueFinset] at hG_count
   rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (by positivity), ← hG_count]
   simpa only [Fintype.card_fin] using card_cliqueFinset_three_le_of_free_cycleGraph_odd hℓ G hG_free
 
@@ -1271,7 +1253,7 @@ section Witnesses
 
 /-- Positive witness: `C_5` (`cycleGraph 5`) is nontrivial (`≠ ⊥`), `C_3`-free, and has
 `copyCount K_3 = 0`. -/
-theorem cycleGraph_five_copyCount_top_fin_three_witness :
+private theorem cycleGraph_five_copyCount_top_fin_three_witness :
     cycleGraph 5 ≠ ⊥ ∧ (cycleGraph 3).Free (cycleGraph 5) ∧
       (cycleGraph 5).copyCount (⊤ : SimpleGraph (Fin 3)) = 0 := by
   have hadj : (cycleGraph 5).Adj 0 1 := TauCeti.cycleGraph_adj_add_one (by omega) 0
@@ -1292,20 +1274,20 @@ theorem cycleGraph_five_copyCount_top_fin_three_witness :
 
 /-- Positive book-free witness: the Turán graph `T(6, 3)` (`K_{2,2,2}`) is `B_3`-free and
 contains `8` triangles (`copyCount K_3 = 8`). -/
-theorem turanGraph_six_three_bookGraph_witness :
+private theorem turanGraph_six_three_bookGraph_witness :
     (bookGraph 3).Free (turanGraph 6 3) ∧
       (turanGraph 6 3).copyCount (⊤ : SimpleGraph (Fin 3)) = 8 := by
   have hfree : (bookGraph 3).Free (turanGraph 6 3) := by
     rw [free_bookGraph_iff (by omega : 1 ≤ 3)]
     decide
   have htri : (turanGraph 6 3).copyCount (⊤ : SimpleGraph (Fin 3)) = 8 := by
-    rw [copyCount_top_fin]
+    rw [copyCount_top_eq_card_cliqueFinset]
     decide
   exact ⟨hfree, htri⟩
 
 /-- Positive odd-cycle-free witness: `K_4` is `C_5`-free (`4 < 5`) and has `4` triangles,
 satisfying the Győri–Li bound for `ℓ = 2`. -/
-theorem completeGraph_fin_four_cycleGraph_five_witness :
+private theorem completeGraph_fin_four_cycleGraph_five_witness :
     (cycleGraph 5).Free (⊤ : SimpleGraph (Fin 4)) ∧
       (⊤ : SimpleGraph (Fin 4)).copyCount (⊤ : SimpleGraph (Fin 3)) = 4 := by
   have hfree : (cycleGraph 5).Free (⊤ : SimpleGraph (Fin 4)) := by
@@ -1313,7 +1295,7 @@ theorem completeGraph_fin_four_cycleGraph_five_witness :
     have hle := Fintype.card_le_of_injective f f.injective
     simp at hle
   have htri : (⊤ : SimpleGraph (Fin 4)).copyCount (⊤ : SimpleGraph (Fin 3)) = 4 := by
-    rw [copyCount_top_fin]
+    rw [copyCount_top_eq_card_cliqueFinset]
     decide
   exact ⟨hfree, htri⟩
 

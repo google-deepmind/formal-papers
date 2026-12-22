@@ -50,6 +50,11 @@ or meets its expectation `n * p`:
   `ProbabilityTheory.binomial_real_prob_one_gt_mean_eq_zero`,
   `ProbabilityTheory.binomial_real_three_ge_mean_lt_self_witness`:
   attainment and hypothesis-sharpness witnesses.
+
+## References
+
+* Reese Pathak, Cong Ma, *On the design-dependent suboptimality of the Lasso*, arXiv:2402.00382
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -452,7 +457,7 @@ theorem one_fourth_le_binomial_real_gt_mean {n : ℕ} {p : unitInterval}
 theorem one_fourth_le_binomial_real_ge_mean_of_inv_lt {n : ℕ} {p : unitInterval}
     (hn : 1 ≤ n) (hp_gt : 1 / (n : ℝ) < (p : ℝ)) :
     (1 / 4 : ℝ) ≤ Bin(n, p).real {k : ℕ | (n : ℝ) * (p : ℝ) ≤ (k : ℝ)} := by
-  rcases eq_or_lt_of_le p.2.2 with hp1 | hp_lt
+  rcases eq_or_lt_of_le p.property.2 with hp1 | hp_lt
   · have hp_eq : p = 1 := Subtype.ext hp1
     subst hp_eq
     have hsub : ({n} : Set ℕ) ⊆ {k : ℕ | (n : ℝ) * ((1 : unitInterval) : ℝ) ≤ (k : ℝ)} := by
@@ -471,7 +476,7 @@ theorem min_le_binomial_real_ge_mean {n : ℕ} (hn : 1 ≤ n) (p : unitInterval)
     min (p : ℝ) (1 / 4) ≤ Bin(n, p).real {k : ℕ | (n : ℝ) * (p : ℝ) ≤ (k : ℝ)} := by
   rcases lt_or_ge (1 / (n : ℝ)) (p : ℝ) with hp_gt | hp_le
   · exact (min_le_right _ _).trans (one_fourth_le_binomial_real_ge_mean_of_inv_lt hn hp_gt)
-  · rcases eq_or_lt_of_le p.2.1 with hp0 | hp_pos
+  · rcases eq_or_lt_of_le p.property.1 with hp0 | hp_pos
     · rw [← hp0, min_eq_left (by norm_num)]
       exact measureReal_nonneg
     · have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
@@ -486,7 +491,7 @@ theorem min_le_binomial_real_ge_mean {n : ℕ} (hn : 1 ≤ n) (p : unitInterval)
         rw [hcompl, probReal_compl_eq_one_sub .of_discrete, binomial_real_singleton]
         simp
       have hpow : (1 - (p : ℝ)) ^ n ≤ 1 - (p : ℝ) :=
-        pow_le_of_le_one (sub_nonneg.mpr p.2.2) (by linarith) (by omega)
+        pow_le_of_le_one (sub_nonneg.mpr p.property.2) (by linarith) (by omega)
       have hp_le_tail : (p : ℝ) ≤ Bin(n, p).real (Set.Ici 1) := by linarith
       exact (min_le_left _ _).trans (hp_le_tail.trans (measureReal_mono hsub))
 

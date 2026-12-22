@@ -30,6 +30,11 @@ bound and complex-order / state-space positivity corollaries.
   `LinearMap.IsSchwarzMap.exists_apply_pow_pos_of_isStarProjection_of_mem_stateSpace`.
 - `LinearMap.IsSchwarzMap.apply_mem_corner`: corner-map invariance helper shared with
   `CyclicPartition`.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,8 +147,8 @@ theorem apply_mem_corner {Φ : A →ₗ[ℂ] A} (hΦ : Φ.IsSchwarzMap)
         rw [← Complex.coe_smul]; norm_num]
     exact hp.corner.smul_mem (-Complex.I)
       (hp.corner.smul_mem (2 : ℂ)⁻¹ (hp.corner.sub_mem hx (hp.corner.star_mem' hx)))
-  obtain ⟨hrp, hrm⟩ := hx_sa (realPart x : A) hre_mem (realPart x).2
-  obtain ⟨hip, him⟩ := hx_sa (imaginaryPart x : A) him_mem (imaginaryPart x).2
+  obtain ⟨hrp, hrm⟩ := hx_sa (realPart x : A) hre_mem (realPart x).property
+  obtain ⟨hip, him⟩ := hx_sa (imaginaryPart x : A) him_mem (imaginaryPart x).property
   rw [← CStarAlgebra.linear_combination_nonneg x, map_add, map_sub, map_sub, map_smul, map_smul]
   refine hq.corner.add_mem (hq.corner.sub_mem ?_ ?_)
     (hq.corner.sub_mem (hq.corner.smul_mem _ ?_) (hq.corner.smul_mem _ ?_))
@@ -257,8 +262,8 @@ private lemma isHarmonicProj_iff_ker_sub_id [FiniteDimensional ℂ A] {Φ : A �
             rw [← Complex.coe_smul]; norm_num]
         exact S.smul_mem
           (S.smul_mem (S.sub_mem hx (S.star_mem' hx)) (2 : ℂ)⁻¹) (-Complex.I)
-      have hre_span := hmem_sa (realPart x : A) hre_mem (realPart x).2
-      have him_span := hmem_sa (imaginaryPart x : A) him_mem (imaginaryPart x).2
+      have hre_span := hmem_sa (realPart x : A) hre_mem (realPart x).property
+      have him_span := hmem_sa (imaginaryPart x : A) him_mem (imaginaryPart x).property
       rw [← realPart_add_I_smul_imaginaryPart x]
       exact Submodule.add_mem _ hre_span (Submodule.smul_mem _ Complex.I him_span)
     · rw [Submodule.span_singleton_le_iff_mem]; change (1 : A) ∈ S; exact S.one_mem

@@ -47,6 +47,11 @@ weighted Robin energy decompositions on balls.
   mass split, and weighted Robin energy lower bound.
 * `TauCeti.sphere_poincare_witness_coord_fin2`,
   `TauCeti.sphere_poincare_counterexample_const_fin2`: equality and sharpness witnesses on `ℝ²`.
+
+## References
+
+* Yi Gao, Kui Wang, Anqiang Zhu, *An isoperimetric inequality for the second Robin eigenvalue of
+  the Weighted Laplacian*, arXiv:2602.19456 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,8 +199,9 @@ private lemma integrableOn_sphere_zero_one_of_continuousOn {F : Type*} [NormedAd
     {g : E → F} (hg : ContinuousOn g (sphere (0 : E) 1)) :
     IntegrableOn g (sphere (0 : E) 1) μHE[finrank ℝ E - 1] := by
   rw [IntegrableOn, euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integrable_map_iff]
-  exact (hg.comp_continuous continuous_subtype_val fun θ ↦ θ.2).integrable_of_hasCompactSupport
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff]
+  exact (hg.comp_continuous continuous_subtypeVal fun θ ↦
+    θ.property).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 /-- Transport of `variance_le_sum_integral_fderiv_sq_pi` to `stdGaussian E` for compactly supported
@@ -664,7 +670,7 @@ private lemma volume_toSphere_univ_toReal :
     ((volume : Measure E).toSphere univ).toReal = μHE[finrank ℝ E - 1].real (sphere (0 : E) 1) := by
   rw [measureReal_def, ← Measure.restrict_apply_univ (s := sphere (0 : E) 1),
     euclideanHausdorffMeasure_restrict_sphere,
-    Measure.map_apply measurable_subtype_coe MeasurableSet.univ, preimage_univ]
+    Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ]
 
 /-- Every linear form `θ ↦ ⟪v, θ⟫_ℝ` has zero integral over `Metric.sphere (0 : E) 1` against
 `μHE[Module.finrank ℝ E - 1]`. -/
@@ -673,7 +679,7 @@ theorem setIntegral_sphere_inner_left_eq_zero (v : E) :
   rcases subsingleton_or_nontrivial E with hE | hE
   · rw [sphere_eq_empty_of_subsingleton one_ne_zero]; simp
   rw [euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map,
     volume_toSphere_eq_smul_uniformSphereMeasure, integral_smul_measure,
     integral_inner ((Probability.memLp_coe_uniformSphereMeasure 1).integrable le_rfl),
     Probability.integral_coe_uniformSphereMeasure, inner_zero_right, smul_zero]
@@ -686,7 +692,7 @@ theorem setIntegral_sphere_inner_left_sq (v : E) :
   rcases subsingleton_or_nontrivial E with hE | hE
   · rw [sphere_eq_empty_of_subsingleton one_ne_zero, Subsingleton.elim v 0]; simp
   rw [euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map,
     volume_toSphere_eq_smul_uniformSphereMeasure, integral_smul_measure, smul_eq_mul,
     volume_toSphere_univ_toReal]
   have hsq : (fun x : sphere (0 : E) 1 ↦ ⟪v, (x : E)⟫_ℝ ^ 2) =
@@ -818,10 +824,9 @@ private lemma setAverage_sphere_zero_one_eq_integral_uniformSphereMeasure (g : E
     ⨍ θ in sphere (0 : E) 1, g θ ∂μHE[finrank ℝ E - 1] =
       ∫ θ : sphere (0 : E) 1, g (θ : E) ∂Probability.uniformSphereMeasure E := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · simp [sphere_eq_empty_of_subsingleton one_ne_zero,
-      Subsingleton.elim (Probability.uniformSphereMeasure E) 0]
+  · simp [sphere_eq_empty_of_subsingleton one_ne_zero]
   rw [setAverage_eq, smul_eq_mul, euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map,
     volume_toSphere_eq_smul_uniformSphereMeasure, integral_smul_measure, smul_eq_mul,
     volume_toSphere_univ_toReal, ← mul_assoc,
     inv_mul_cancel₀ (euclideanHausdorffMeasure_sphere_zero_one_pos (E := E)).ne', one_mul]
@@ -883,7 +888,7 @@ theorem polarSphericalMean_add {u v : E → ℝ} (hu : Continuous u) (hv : Conti
       Integrable (fun θ : sphere (0 : E) 1 ↦ w (r • (θ : E)))
         (Probability.uniformSphereMeasure E) :=
     integrableOn_univ.mp ((hw.comp (continuous_const.smul
-      continuous_subtype_val)).continuousOn.integrableOn_compact isCompact_univ)
+      continuous_subtypeVal)).continuousOn.integrableOn_compact isCompact_univ)
   simp only [polarSphericalMean_eq_integral_uniformSphereMeasure, Pi.add_apply]
   exact integral_add (hi hu) (hi hv)
 
@@ -934,7 +939,7 @@ theorem contDiff_polarSphericalMean {n : ℕ∞} {u : E → ℝ} (hu : ContDiff 
       ∫ θ : sphere (0 : E) 1, (1 : ℝ) • u (r • (θ : E)) ∂Probability.uniformSphereMeasure E :=
     funext fun r ↦ by simp [polarSphericalMean_eq_integral_uniformSphereMeasure]
   rw [heq, ← contDiffOn_univ]
-  exact contDiffOn_integral_smul_of_contDiffOn (integrable_const (1 : ℝ)) continuous_subtype_val
+  exact contDiffOn_integral_smul_of_contDiffOn (integrable_const (1 : ℝ)) continuous_subtypeVal
     isOpen_univ (hu.comp (contDiff_fst.smul contDiff_snd)).contDiffOn (fun _ _ _ ↦ mem_univ _)
 
 /-- **Radial derivative of the spherical mean.** If `u : E → ℝ` is `C¹`, then
@@ -956,7 +961,7 @@ theorem hasDerivAt_polarSphericalMean {u : E → ℝ} (hu : ContDiff ℝ 1 u) (r
   obtain ⟨B, hB⟩ := ((isCompact_closedBall r 1).prod (isCompact_univ : IsCompact
     (univ : Set (sphere (0 : E) 1)))).exists_bound_of_continuousOn
       ((hgrad_cont.comp (continuous_fst.smul
-        (continuous_subtype_val.comp continuous_snd))).norm.continuousOn)
+        (continuous_subtypeVal.comp continuous_snd))).norm.continuousOn)
   have hdiff (t : ℝ) (θ : sphere (0 : E) 1) : HasDerivAt (fun s ↦ F s θ) (F' t θ) t :=
     (HasFDerivAt.comp_hasDerivAt t ((hu.differentiable one_ne_zero _).hasGradientAt)
       (by simpa using (hasDerivAt_id t).smul_const (θ : E))).congr_deriv (by simp [F'])
@@ -965,15 +970,15 @@ theorem hasDerivAt_polarSphericalMean {u : E → ℝ} (hu : ContDiff ℝ 1 u) (r
       have hle := hB (t, θ) ⟨ball_subset_closedBall ht, mem_univ _⟩
       rw [Real.norm_of_nonneg (norm_nonneg _)] at hle
       exact (Real.norm_eq_abs _).symm ▸ (abs_real_inner_le_norm _ _).trans
-        (by simpa [mem_sphere_zero_iff_norm.mp θ.2] using hle)
+        (by simpa [mem_sphere_zero_iff_norm.mp θ.property] using hle)
   exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds r zero_lt_one)
     (Eventually.of_forall fun t ↦
-      (hu.continuous.comp (continuous_const.smul continuous_subtype_val)).aestronglyMeasurable)
+      (hu.continuous.comp (continuous_const.smul continuous_subtypeVal)).aestronglyMeasurable)
     (integrableOn_univ.mp ((hu.continuous.comp
-      (continuous_const.smul continuous_subtype_val)).continuousOn.integrableOn_compact
+      (continuous_const.smul continuous_subtypeVal)).continuousOn.integrableOn_compact
       isCompact_univ))
-    ((hgrad_cont.comp (continuous_const.smul continuous_subtype_val)).inner
-      continuous_subtype_val).aestronglyMeasurable
+    ((hgrad_cont.comp (continuous_const.smul continuous_subtypeVal)).inner
+      continuous_subtypeVal).aestronglyMeasurable
     hbound (integrable_const B) (ae_of_all _ fun θ t _ ↦ hdiff t θ)).2
 
 /-- Explicit formula for `deriv (polarSphericalMean u) r` when `u` is `C¹`. -/

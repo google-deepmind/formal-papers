@@ -73,17 +73,28 @@ row-combination kernel) of the stacked coefficient matrix.
   `PaperLib.InformationTheory.Coding.twistedPolyLinearMap_mem_degreeLT`: coefficient separation,
   injectivity, dimension, and degree bounds for twisted polynomials.
 * `PaperLib.InformationTheory.Coding.injective_tgrsEvalLinearMap`,
+  `PaperLib.InformationTheory.Coding.tgrsEncodingEquiv`,
+  `PaperLib.InformationTheory.Coding.trsEncodingEquiv`,
   `PaperLib.InformationTheory.Coding.finrank_tgrsCode`,
   `PaperLib.InformationTheory.Coding.finrank_trsCode`,
   `PaperLib.InformationTheory.Coding.tgrsCode_ne_bot`,
   `PaperLib.InformationTheory.Coding.trsCode_ne_bot`,
+  `PaperLib.InformationTheory.Coding.le_hammingMinDist_tgrsCode`,
+  `PaperLib.InformationTheory.Coding.le_hammingMinDist_trsCode`,
+  `PaperLib.InformationTheory.Coding.tgrsCode_le_grsCode`,
+  `PaperLib.InformationTheory.Coding.trsCode_le_reedSolomonCode`,
+  `PaperLib.InformationTheory.Coding.tgrsCode_reindex`,
+  `PaperLib.InformationTheory.Coding.trsCode_reindex`,
+  `PaperLib.InformationTheory.Coding.isPermutationEquivalent_tgrsCode_comp`,
+  `PaperLib.InformationTheory.Coding.isPermutationEquivalent_trsCode_comp`,
   `PaperLib.InformationTheory.Coding.generatedBy_tgrsGeneratorMatrix`,
   `PaperLib.InformationTheory.Coding.generatedBy_trsGeneratorMatrix`,
   `PaperLib.InformationTheory.Coding.isGeneratorMatrix_tgrsGeneratorMatrix`,
   `PaperLib.InformationTheory.Coding.isGeneratorMatrix_trsGeneratorMatrix`,
   `PaperLib.InformationTheory.Coding.linearIndependent_row_tgrsGeneratorMatrix`,
   `PaperLib.InformationTheory.Coding.linearIndependent_row_trsGeneratorMatrix`: TGRS and TRS
-  dimensions, generated subspaces, and full-rank generator matrices.
+  encoding isomorphisms, dimensions, distance bounds, GRS containment, permutation transport, and
+  full-rank generator matrices.
 * `PaperLib.InformationTheory.Coding.tgrsCode_eq_map_trsCode`,
   `PaperLib.InformationTheory.Coding.isMonomialEquivalent_tgrsCode_trsCode`,
   `PaperLib.InformationTheory.Coding.hammingMinDist_tgrsCode_eq_trsCode`,
@@ -111,6 +122,9 @@ row-combination kernel) of the stacked coefficient matrix.
   Press, 2003, ISBN 978-0-521-78280-7.
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland,
   1977, ISBN 0-444-85193-3, doi:10.1016/s0924-6509(08)x7030-8.
+* Shuo Sun, Wenwen Chen, Chao Liu, Yaozong Zhang, Xiaoqiang Wang, *Constructions of LCPs and LCD
+  codes from twisted Reed-Solomon codes*, arXiv:2609.16921 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -428,21 +442,21 @@ variable {F : Type*} [Field F]
 counterpart `p + ∑ j, η_j p_{h_j} X^{k - 1 + t_j}`. -/
 def twistedPolyLinearMap (k : ℕ) {ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) :
     Polynomial.degreeLT F k →ₗ[F] F[X] where
-  toFun p := p.1 + ∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.1.coeff (h j))
+  toFun p := p.val + ∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.val.coeff (h j))
   map_add' p q := by
     simp only [Submodule.coe_add, Polynomial.coeff_add, mul_add, map_add, Finset.sum_add_distrib]
     abel
   map_smul' c p := by
     simp only [SetLike.val_smul, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, RingHom.id_apply,
       smul_add, Finset.smul_sum, Polynomial.smul_monomial]
-    refine congrArg (c • p.1 + ·) (Finset.sum_congr rfl fun j _ ↦ ?_)
+    refine congrArg (c • p.val + ·) (Finset.sum_congr rfl fun j _ ↦ ?_)
     exact congrArg (Polynomial.monomial _) (by ring)
 
 /-- Explicit constructor equation for `twistedPolyLinearMap`. -/
 theorem twistedPolyLinearMap_def (k : ℕ) {ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) :
     twistedPolyLinearMap k t h η =
       { toFun := fun p ↦
-          p.1 + ∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.1.coeff (h j))
+          p.val + ∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.val.coeff (h j))
         map_add' := fun p q ↦ by
           simp only [Submodule.coe_add, Polynomial.coeff_add, mul_add, map_add,
             Finset.sum_add_distrib]
@@ -450,7 +464,7 @@ theorem twistedPolyLinearMap_def (k : ℕ) {ℓ : ℕ} (t h : Fin ℓ → ℕ) (
         map_smul' := fun c p ↦ by
           simp only [SetLike.val_smul, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul,
             RingHom.id_apply, smul_add, Finset.smul_sum, Polynomial.smul_monomial]
-          refine congrArg (c • p.1 + ·) (Finset.sum_congr rfl fun j _ ↦ ?_)
+          refine congrArg (c • p.val + ·) (Finset.sum_congr rfl fun j _ ↦ ?_)
           exact congrArg (Polynomial.monomial _) (by ring) } := (rfl)
 
 /-- Pointwise formula for `twistedPolyLinearMap`. -/
@@ -458,12 +472,13 @@ theorem twistedPolyLinearMap_def (k : ℕ) {ℓ : ℕ} (t h : Fin ℓ → ℕ) (
 theorem twistedPolyLinearMap_apply (k : ℕ) {ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ)
     (p : Polynomial.degreeLT F k) :
     twistedPolyLinearMap k t h η p =
-      p.1 + ∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.1.coeff (h j)) := (rfl)
+      p.val + ∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.val.coeff (h j)) :=
+          (rfl)
 
 /-- With zero twists (`ℓ = 0`), `twistedPolyLinearMap` reduces to the underlying polynomial. -/
 theorem twistedPolyLinearMap_zero (k : ℕ) (t h : Fin 0 → ℕ) (η : Fin 0 → Fˣ)
     (p : Polynomial.degreeLT F k) :
-    twistedPolyLinearMap k t h η p = p.1 := by
+    twistedPolyLinearMap k t h η p = p.val := by
   simp [twistedPolyLinearMap_apply]
 
 /-- The subspace of `(k, t, h, η)`-twisted polynomials in `F[X]`. -/
@@ -488,19 +503,19 @@ theorem twistedPolySubspace_zero (k : ℕ) (t h : Fin 0 → ℕ) (η : Fin 0 →
     twistedPolySubspace k t h η = Polynomial.degreeLT F k := by
   ext f
   simp only [mem_twistedPolySubspace_iff, twistedPolyLinearMap_zero]
-  exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ p.2, fun hf ↦ ⟨⟨f, hf⟩, rfl⟩⟩
+  exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ p.property, fun hf ↦ ⟨⟨f, hf⟩, rfl⟩⟩
 
 /-- When `1 ≤ k` and every twist position satisfies `1 ≤ t j`, all coefficients of degree `< k`
 of `twistedPolyLinearMap k t h η p` agree with those of `p`. -/
 theorem coeff_twistedPolyLinearMap_of_lt {k ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ)
     (hk : 1 ≤ k) (ht : ∀ j, 1 ≤ t j) (p : Polynomial.degreeLT F k) {i : ℕ} (hi : i < k) :
-    (twistedPolyLinearMap k t h η p).coeff i = p.1.coeff i := by
+    (twistedPolyLinearMap k t h η p).coeff i = p.val.coeff i := by
   rw [twistedPolyLinearMap_apply, Polynomial.coeff_add]
   have hsum :
-      (∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.1.coeff (h j))).coeff i =
+      (∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.val.coeff (h j))).coeff i =
         0 := by
     change Polynomial.lcoeff F i
-      (∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.1.coeff (h j))) = 0
+      (∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.val.coeff (h j))) = 0
     rw [map_sum]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply]
@@ -518,7 +533,7 @@ theorem injective_twistedPolyLinearMap {k ℓ : ℕ} (t h : Fin ℓ → ℕ) (η
   ext i
   by_cases hi : i < k
   · simp [← coeff_twistedPolyLinearMap_of_lt t h η hk ht p hi, hp]
-  · have hdeg : p.1.degree < k := Polynomial.mem_degreeLT.mp p.2
+  · have hdeg : p.val.degree < k := Polynomial.mem_degreeLT.mp p.property
     simp [Polynomial.coeff_eq_zero_of_degree_lt
       (hdeg.trans_le (Nat.cast_le.mpr (not_lt.mp hi)))]
 
@@ -536,7 +551,8 @@ theorem twistedPolyLinearMap_mem_degreeLT {n k ℓ : ℕ} (t h : Fin ℓ → ℕ
     (hk1 : 1 ≤ k) (hkn : k ≤ n) (ht : ∀ j, t j ≤ n - k) (p : Polynomial.degreeLT F k) :
     twistedPolyLinearMap k t h η p ∈ Polynomial.degreeLT F n := by
   rw [twistedPolyLinearMap_apply]
-  refine Submodule.add_mem _ (Polynomial.degreeLT_mono hkn p.2) (Submodule.sum_mem _ fun j _ ↦ ?_)
+  refine Submodule.add_mem _ (Polynomial.degreeLT_mono hkn p.property)
+      (Submodule.sum_mem _ fun j _ ↦ ?_)
   rw [Polynomial.mem_degreeLT]
   have htj := ht j
   exact (Polynomial.degree_monomial_le _ _).trans_lt (Nat.cast_lt.mpr (by omega))
@@ -626,7 +642,7 @@ theorem tgrsCode_zero (α : ι → F) (v : ι → Fˣ) (k : ℕ) (t h : Fin 0 �
   ext x
   rw [mem_tgrsCode, mem_grsCode]
   simp only [twistedPolyLinearMap_zero]
-  exact ⟨fun ⟨p, hp⟩ ↦ ⟨p.1, p.2, hp⟩, fun ⟨f, hf, hfx⟩ ↦ ⟨⟨f, hf⟩, hfx⟩⟩
+  exact ⟨fun ⟨p, hp⟩ ↦ ⟨p.val, p.property, hp⟩, fun ⟨f, hf, hfx⟩ ↦ ⟨⟨f, hf⟩, hfx⟩⟩
 
 /-- With zero twists (`ℓ = 0`), `trsCode` reduces to `reedSolomonCode`. -/
 @[simp]
@@ -668,6 +684,60 @@ theorem isMDS_tgrsCode_iff_trsCode [Fintype ι] [DecidableEq F]
     IsMDS (tgrsCode α v k t h η) ↔ IsMDS (trsCode α k t h η) :=
   (isMonomialEquivalent_tgrsCode_trsCode α v k t h η).isMDS_iff
 
+/-- `tgrsCode α v k t h η` is contained in `grsCode α v (k + d)` whenever `1 ≤ k` and every
+twist satisfies `t j ≤ d`. -/
+theorem tgrsCode_le_grsCode (α : ι → F) (v : ι → Fˣ) {k d ℓ : ℕ} (t h : Fin ℓ → ℕ)
+    (η : Fin ℓ → Fˣ) (hk : 1 ≤ k) (htd : ∀ j, t j ≤ d) :
+    tgrsCode α v k t h η ≤ grsCode α v (k + d) := by
+  rintro x hx
+  obtain ⟨p, hp⟩ := mem_tgrsCode.mp hx
+  refine mem_grsCode.mpr ⟨twistedPolyLinearMap k t h η p,
+    twistedPolyLinearMap_mem_degreeLT t h η hk (Nat.le_add_right k d)
+      (fun j ↦ by simpa [Nat.add_sub_cancel_left] using htd j) p, hp⟩
+
+/-- `trsCode α k t h η` is contained in `reedSolomonCode α (k + d)` whenever `1 ≤ k` and every
+twist satisfies `t j ≤ d`. -/
+theorem trsCode_le_reedSolomonCode (α : ι → F) {k d ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ)
+    (hk : 1 ≤ k) (htd : ∀ j, t j ≤ d) :
+    trsCode α k t h η ≤ reedSolomonCode α (k + d) := by
+  rw [trsCode_def, reedSolomonCode_def]
+  exact tgrsCode_le_grsCode α 1 t h η hk htd
+
+/-- Coordinate `reindex` transports `tgrsCode α v k t h η` to `α ∘ e` and `v ∘ e`. -/
+theorem tgrsCode_reindex {κ : Type*} (α : ι → F) (v : ι → Fˣ) (k : ℕ) {ℓ : ℕ} (t h : Fin ℓ → ℕ)
+    (η : Fin ℓ → Fˣ) (e : κ ≃ ι) :
+    reindex (tgrsCode α v k t h η) e = tgrsCode (α ∘ e) (v ∘ e) k t h η := by
+  ext y
+  simp only [mem_reindex, mem_tgrsCode, Function.comp_apply]
+  exact ⟨fun ⟨x, ⟨p, hpx⟩, hyx⟩ ↦ ⟨p, fun j ↦ by rw [← hyx j, hpx (e j)]⟩,
+    fun ⟨p, hpy⟩ ↦
+      ⟨fun i ↦ (v i : F) * (twistedPolyLinearMap k t h η p).eval (α i), ⟨p, fun _ ↦ rfl⟩, hpy⟩⟩
+
+/-- Coordinate `reindex` transports `trsCode α k t h η` to `α ∘ e`. -/
+theorem trsCode_reindex {κ : Type*} (α : ι → F) (k : ℕ) {ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ)
+    (e : κ ≃ ι) :
+    reindex (trsCode α k t h η) e = trsCode (α ∘ e) k t h η :=
+  tgrsCode_reindex α 1 k t h η e
+
+/-- Permuting the evaluation locus and multipliers by `e : κ ≃ ι` yields a permutation-equivalent
+TGRS code. -/
+theorem isPermutationEquivalent_tgrsCode_comp {κ : Type*} (α : ι → F) (v : ι → Fˣ) (k : ℕ)
+    {ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) (e : κ ≃ ι) :
+    IsPermutationEquivalent (tgrsCode (α ∘ e) (v ∘ e) k t h η) (tgrsCode α v k t h η) := by
+  refine isPermutationEquivalent_iff.mpr ⟨e, ?_⟩
+  ext x
+  rw [Submodule.mem_map_equiv]
+  simp only [LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply,
+    LinearMap.funLeft_apply, Equiv.symm_symm, mem_tgrsCode, Function.comp_apply]
+  exact ⟨fun ⟨p, hp⟩ ↦ ⟨p, fun i ↦ by simpa using hp (e.symm i)⟩,
+    fun ⟨p, hp⟩ ↦ ⟨p, fun j ↦ hp (e j)⟩⟩
+
+/-- Permuting the evaluation locus by `e : κ ≃ ι` yields a permutation-equivalent TRS code. -/
+theorem isPermutationEquivalent_trsCode_comp {κ : Type*} (α : ι → F) (k : ℕ) {ℓ : ℕ}
+    (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) (e : κ ≃ ι) :
+    IsPermutationEquivalent (trsCode (α ∘ e) k t h η) (trsCode α k t h η) :=
+  isPermutationEquivalent_tgrsCode_comp α 1 k t h η e
+
 section Dimension
 
 variable [Fintype ι]
@@ -691,6 +761,43 @@ theorem injective_tgrsEvalLinearMap {α : ι → F} (hα : Function.Injective α
   have htw0 : twistedPolyLinearMap k t h η p = 0 := congrArg Subtype.val hq0
   exact (injective_iff_map_eq_zero _).mp
     (injective_twistedPolyLinearMap t h η hk1 (fun j ↦ (ht j).1)) p htw0
+
+/-- Bundled `F`-linear encoding isomorphism `Polynomial.degreeLT F k ≃ₗ[F] tgrsCode α v k t h η`
+in the degree-bound regime. -/
+def tgrsEncodingEquiv {α : ι → F} (hα : Function.Injective α) (v : ι → Fˣ) {n k ℓ : ℕ}
+    (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) (hk1 : 1 ≤ k) (hkn : k ≤ n) (hn : n ≤ Fintype.card ι)
+    (ht : ∀ j, 1 ≤ t j ∧ t j ≤ n - k) :
+    Polynomial.degreeLT F k ≃ₗ[F] tgrsCode α v k t h η :=
+  LinearEquiv.ofInjective (tgrsEvalLinearMap α v k t h η)
+    (injective_tgrsEvalLinearMap hα v t h η hk1 hkn hn ht)
+
+/-- Coercing `tgrsEncodingEquiv` to a codeword agrees with `tgrsEvalLinearMap`. -/
+@[simp]
+theorem coe_tgrsEncodingEquiv_apply {α : ι → F} (hα : Function.Injective α) (v : ι → Fˣ)
+    {n k ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) (hk1 : 1 ≤ k) (hkn : k ≤ n)
+    (hn : n ≤ Fintype.card ι) (ht : ∀ j, 1 ≤ t j ∧ t j ≤ n - k)
+    (p : Polynomial.degreeLT F k) :
+    (tgrsEncodingEquiv hα v t h η hk1 hkn hn ht p : ι → F) =
+      tgrsEvalLinearMap α v k t h η p := by
+  rfl
+
+/-- Bundled `F`-linear encoding isomorphism `Polynomial.degreeLT F k ≃ₗ[F] trsCode α k t h η`
+in the degree-bound regime. -/
+def trsEncodingEquiv {α : ι → F} (hα : Function.Injective α) {n k ℓ : ℕ}
+    (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) (hk1 : 1 ≤ k) (hkn : k ≤ n) (hn : n ≤ Fintype.card ι)
+    (ht : ∀ j, 1 ≤ t j ∧ t j ≤ n - k) :
+    Polynomial.degreeLT F k ≃ₗ[F] trsCode α k t h η :=
+  tgrsEncodingEquiv hα 1 t h η hk1 hkn hn ht
+
+/-- Coercing `trsEncodingEquiv` to a codeword agrees with `tgrsEvalLinearMap α 1`. -/
+@[simp]
+theorem coe_trsEncodingEquiv_apply {α : ι → F} (hα : Function.Injective α) {n k ℓ : ℕ}
+    (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) (hk1 : 1 ≤ k) (hkn : k ≤ n)
+    (hn : n ≤ Fintype.card ι) (ht : ∀ j, 1 ≤ t j ∧ t j ≤ n - k)
+    (p : Polynomial.degreeLT F k) :
+    (trsEncodingEquiv hα t h η hk1 hkn hn ht p : ι → F) =
+      tgrsEvalLinearMap α 1 k t h η p := by
+  rfl
 
 /-- Under standard parameter bounds (`1 ≤ k ≤ n ≤ Fintype.card ι` and `1 ≤ t j ≤ n - k`), a TGRS
 code has exact dimension `k`. -/
@@ -728,6 +835,67 @@ theorem trsCode_ne_bot {α : ι → F} (hα : Function.Injective α)
     trsCode α k t h η ≠ ⊥ := by
   rw [trsCode_def]
   exact tgrsCode_ne_bot hα 1 t h η hk1 hkn hn ht
+
+/-- **Degree-bound minimum-distance lower bound for TGRS codes**: for injective `α : ι → F`,
+`1 ≤ k`, `k + d ≤ Fintype.card ι`, and `1 ≤ t j ≤ d` for all `j`, the minimum Hamming distance of
+`tgrsCode α v k t h η` is at least `Fintype.card ι - (k + d) + 1`. -/
+theorem le_hammingMinDist_tgrsCode [DecidableEq F] {α : ι → F} (hα : Function.Injective α)
+    (v : ι → Fˣ) {k d ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) (hk : 1 ≤ k)
+    (hcard : k + d ≤ Fintype.card ι) (ht : ∀ j, 1 ≤ t j ∧ t j ≤ d) :
+    Fintype.card ι - (k + d) + 1 ≤ (tgrsCode α v k t h η : Set (ι → F)).hammingMinDist := by
+  have ht' : ∀ j, 1 ≤ t j ∧ t j ≤ (k + d) - k := fun j ↦ by
+    simpa [Nat.add_sub_cancel_left] using ht j
+  have hbot := tgrsCode_ne_bot hα v t h η hk (Nat.le_add_right k d) hcard ht'
+  have hC' : (tgrsCode α v k t h η).toAddSubgroup ≠ ⊥ :=
+    fun h0 ↦ hbot (Submodule.toAddSubgroup_injective h0)
+  rw [show (tgrsCode α v k t h η : Set (ι → F)) =
+      ((tgrsCode α v k t h η).toAddSubgroup : Set (ι → F)) from rfl,
+    Set.le_hammingMinDist_iff_hammingNorm hC']
+  intro x hx hx0
+  obtain ⟨p, hpx⟩ := mem_tgrsCode.mp hx
+  let q := twistedPolyLinearMap k t h η p
+  have hq0 : q ≠ 0 := by
+    intro hq
+    apply hx0
+    ext i
+    simpa [q, hq] using (hpx i).symm
+  have hqdeg : q ∈ Polynomial.degreeLT F (k + d) :=
+    twistedPolyLinearMap_mem_degreeLT t h η hk (Nat.le_add_right k d) (fun j ↦ (ht' j).2) p
+  have hqnat : q.natDegree ≤ k + d - 1 := by
+    have hlt := (Polynomial.natDegree_lt_iff_degree_lt hq0).mpr (Polynomial.mem_degreeLT.mp hqdeg)
+    omega
+  classical
+  let Z : Finset ι := Finset.univ.filter fun i ↦ x i = 0
+  have hZ_roots : Finset.image α Z ⊆ q.roots.toFinset := by
+    intro a ha
+    obtain ⟨i, hiZ, rfl⟩ := Finset.mem_image.mp ha
+    have hxi : x i = 0 := (Finset.mem_filter.mp hiZ).2
+    have hev : q.eval (α i) = 0 := by
+      have hmul : (v i : F) * q.eval (α i) = 0 := (hpx i).trans hxi
+      exact (mul_eq_zero.mp hmul).resolve_left (v i).ne_zero
+    rwa [Multiset.mem_toFinset, Polynomial.mem_roots hq0, Polynomial.IsRoot.def]
+  have hZ_card : Z.card ≤ k + d - 1 := by
+    calc Z.card
+        = (Finset.image α Z).card := (Finset.card_image_of_injective Z hα).symm
+      _ ≤ q.roots.toFinset.card := Finset.card_le_card hZ_roots
+      _ ≤ Multiset.card q.roots := Multiset.toFinset_card_le q.roots
+      _ ≤ q.natDegree := Polynomial.card_roots' q
+      _ ≤ k + d - 1 := hqnat
+  have hpart : hammingNorm x + Z.card = Fintype.card ι := by
+    have hcompl := Finset.card_filter_add_card_filter_not
+      (s := (Finset.univ : Finset ι)) (fun i ↦ x i ≠ 0)
+    simpa [Z, hammingNorm] using hcompl
+  omega
+
+/-- **Degree-bound minimum-distance lower bound for TRS codes**: for injective `α : ι → F`,
+`1 ≤ k`, `k + d ≤ Fintype.card ι`, and `1 ≤ t j ≤ d` for all `j`, the minimum Hamming distance of
+`trsCode α k t h η` is at least `Fintype.card ι - (k + d) + 1`. -/
+theorem le_hammingMinDist_trsCode [DecidableEq F] {α : ι → F} (hα : Function.Injective α)
+    {k d ℓ : ℕ} (t h : Fin ℓ → ℕ) (η : Fin ℓ → Fˣ) (hk : 1 ≤ k)
+    (hcard : k + d ≤ Fintype.card ι) (ht : ∀ j, 1 ≤ t j ∧ t j ≤ d) :
+    Fintype.card ι - (k + d) + 1 ≤ (trsCode α k t h η : Set (ι → F)).hammingMinDist := by
+  rw [trsCode_def]
+  exact le_hammingMinDist_tgrsCode hα 1 t h η hk hcard ht
 
 end Dimension
 
@@ -819,7 +987,7 @@ theorem trsGeneratorMatrix_apply_of_injective (α : ι → F) (k : ℕ) {ℓ : �
 
 private theorem sum_ite_eq_coeff {k : ℕ} (p : Polynomial.degreeLT F k) (m : ℕ) :
     (∑ r : Fin k, if m = (r : ℕ) then Polynomial.degreeLTEquiv F k p r else 0) =
-      p.1.coeff m := by
+      p.val.coeff m := by
   by_cases hm : m < k
   · let r₀ : Fin k := ⟨m, hm⟩
     rw [Finset.sum_eq_single r₀]
@@ -833,8 +1001,8 @@ private theorem sum_ite_eq_coeff {k : ℕ} (p : Polynomial.degreeLT F k) (m : �
         (∑ r : Fin k, if m = (r : ℕ) then Polynomial.degreeLTEquiv F k p r else 0) = 0 :=
       Finset.sum_eq_zero fun r _ ↦ ite_eq_right_iff.mpr fun hmr ↦ absurd hmr (by omega)
     rw [hsum]
-    have hdeg : p.1.degree < m :=
-      (Polynomial.mem_degreeLT.mp p.2).trans_le (Nat.cast_le.mpr (not_lt.mp hm))
+    have hdeg : p.val.degree < m :=
+      (Polynomial.mem_degreeLT.mp p.property).trans_le (Nat.cast_le.mpr (not_lt.mp hm))
     exact (Polynomial.coeff_eq_zero_of_degree_lt hdeg).symm
 
 /-- The row space of `tgrsGeneratorMatrix α v k t h η` equals `tgrsCode α v k t h η`. -/
@@ -848,12 +1016,14 @@ theorem generatedBy_tgrsGeneratorMatrix (α : ι → F) (v : ι → Fˣ) (k : �
       (Polynomial.degreeLTEquiv F k p ᵥ* tgrsGeneratorMatrix α v k t h η) i =
         (v i : F) * (twistedPolyLinearMap k t h η p).eval (α i) := by
     have heval_sum :
-        (∑ j : Fin ℓ, Polynomial.monomial (k - 1 + t j) ((η j : F) * p.1.coeff (h j))).eval (α i) =
+        (∑ j : Fin ℓ, Polynomial.monomial (k - 1 +
+            t j) ((η j : F) * p.val.coeff (h j))).eval (α i) =
           ∑ j : Fin ℓ,
-            (Polynomial.monomial (k - 1 + t j) ((η j : F) * p.1.coeff (h j))).eval (α i) :=
+            (Polynomial.monomial (k - 1 + t j) ((η j : F) * p.val.coeff (h j))).eval (α i) :=
       map_sum (Polynomial.evalRingHom (α i)) _ _
-    have hpeval : p.1.eval (α i) = ∑ r : Fin k, Polynomial.degreeLTEquiv F k p r * α i ^ (r : ℕ) :=
-      Polynomial.eval_eq_sum_degreeLTEquiv p.2 (α i)
+    have hpeval : p.val.eval (α i) =
+        ∑ r : Fin k, Polynomial.degreeLTEquiv F k p r * α i ^ (r : ℕ) :=
+      Polynomial.eval_eq_sum_degreeLTEquiv p.property (α i)
     rw [Matrix.vecMul_apply, dotProduct, twistedPolyLinearMap_apply, Polynomial.eval_add,
       heval_sum, hpeval, mul_add, Finset.mul_sum, Finset.mul_sum]
     simp_rw [Matrix.col_apply, tgrsGeneratorMatrix_apply, mul_add, Finset.sum_add_distrib]
@@ -903,7 +1073,7 @@ theorem linearIndependent_row_tgrsGeneratorMatrix [Fintype ι] {α : ι → F}
   have hrk : (tgrsGeneratorMatrix α v k t h η).rank = k := by
     rw [← Matrix.finrank_generatedBy, generatedBy_tgrsGeneratorMatrix,
       finrank_tgrsCode hα v t h η hk1 hkn hn ht]
-  rw [Matrix.rank_eq_finrank_span_row] at hrk
+  rw [← Matrix.finrank_span_range_row] at hrk
   rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Fintype.card_fin]
   exact hrk.symm
 
@@ -942,7 +1112,7 @@ theorem vandermondeRow_apply {ι : Type*} (α : ι → F) (m : ℕ) (i : ι) :
 /-- Row `r` of the unweighted `n`-row Vandermonde matrix `grsVandermonde α 1 n` is
 `vandermondeRow α r.1`. -/
 theorem grsVandermonde_one_row {ι : Type*} (α : ι → F) (n : ℕ) (r : Fin n) :
-    (grsVandermonde α 1 n).row r = vandermondeRow α r.1 := by
+    (grsVandermonde α 1 n).row r = vandermondeRow α r.val := by
   ext i
   simp [grsVandermonde_apply, vandermondeRow_apply]
 
@@ -959,7 +1129,7 @@ for an injective locus `α : Fin n → F`. -/
 def vandermondeBasis {n : ℕ} {α : Fin n → F} (hα : Function.Injective α) :
     Module.Basis (Fin n) F (Fin n → F) :=
   Module.Basis.mk
-    (v := fun m : Fin n ↦ vandermondeRow α m.1)
+    (v := fun m : Fin n ↦ vandermondeRow α m.val)
     (by
       have hli := linearIndependent_row_grsVandermonde hα 1 (by simp : n ≤ Fintype.card (Fin n))
       convert hli using 1
@@ -969,7 +1139,7 @@ def vandermondeBasis {n : ℕ} {α : Fin n → F} (hα : Function.Injective α) 
       have htop : Submodule.span F (Set.range (grsVandermonde α 1 n).row) = ⊤ := by
         rw [← Matrix.generatedBy_eq_span_rows, generatedBy_grsVandermonde, ← reedSolomonCode_def]
         exact reedSolomonCode_eq_top_of_card_le hα (by simp : Fintype.card (Fin n) ≤ n)
-      have hr : Set.range (fun m : Fin n ↦ vandermondeRow α m.1) =
+      have hr : Set.range (fun m : Fin n ↦ vandermondeRow α m.val) =
           Set.range (grsVandermonde α 1 n).row := by
         ext x
         simp [grsVandermonde_one_row]
@@ -978,7 +1148,7 @@ def vandermondeBasis {n : ℕ} {α : Fin n → F} (hα : Function.Injective α) 
 /-- The `m`-th vector of `vandermondeBasis hα` is `vandermondeRow α m.1`. -/
 @[simp]
 theorem vandermondeBasis_apply {n : ℕ} {α : Fin n → F} (hα : Function.Injective α) (m : Fin n) :
-    vandermondeBasis hα m = vandermondeRow α m.1 :=
+    vandermondeBasis hα m = vandermondeRow α m.val :=
   Module.Basis.mk_apply _ _ m
 
 /-- The `k × n` coefficient matrix expressing the rows of `trsGeneratorMatrix α k t h η` in the
@@ -1140,7 +1310,7 @@ below without leaking a global instance. -/
 local instance instFactPrimeFiveTRS : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
 private theorem injective_zmod_five_fin3 :
-    Function.Injective (fun i : Fin 3 ↦ (i.1 : ZMod 5)) := by
+    Function.Injective (fun i : Fin 3 ↦ (i.val : ZMod 5)) := by
   intro i j hij
   fin_cases i <;> fin_cases j <;> first | rfl | exact absurd hij (by decide)
 
@@ -1161,9 +1331,9 @@ spanned by `{1 + X^2, X}` and the `[3, 1]` single-twist TRS code spanned by `{1 
 linear complementary pair. -/
 private theorem isLCP_trsCode_zmod_five_witness :
     PaperLib.Submodule.IsLCP
-      (trsCode (fun i : Fin 3 ↦ (i.1 : ZMod 5)) 2
+      (trsCode (fun i : Fin 3 ↦ (i.val : ZMod 5)) 2
         (fun _ : Fin 1 ↦ 1) (fun _ : Fin 1 ↦ 0) (fun _ ↦ 1))
-      (trsCode (fun i : Fin 3 ↦ (i.1 : ZMod 5)) 1
+      (trsCode (fun i : Fin 3 ↦ (i.val : ZMod 5)) 1
         (fun _ : Fin 1 ↦ 2) (fun _ : Fin 1 ↦ 0) (fun _ ↦ Units.mk0 (2 : ZMod 5) (by decide))) := by
   rw [isLCP_trsCode_iff_forall_vecMul_eq_zero injective_zmod_five_fin3 (by omega) (by omega)
     (by omega) _ _ _ (fun _ ↦ by omega) _ _ _ (fun _ ↦ by omega)]
@@ -1186,9 +1356,9 @@ private theorem isLCP_trsCode_zmod_five_witness :
 polynomial `1 + X^2`, they intersect nontrivially and fail to form a linear complementary pair. -/
 private theorem not_isLCP_trsCode_zmod_five_witness :
     ¬ PaperLib.Submodule.IsLCP
-      (trsCode (fun i : Fin 3 ↦ (i.1 : ZMod 5)) 2
+      (trsCode (fun i : Fin 3 ↦ (i.val : ZMod 5)) 2
         (fun _ : Fin 1 ↦ 1) (fun _ : Fin 1 ↦ 0) (fun _ ↦ 1))
-      (trsCode (fun i : Fin 3 ↦ (i.1 : ZMod 5)) 1
+      (trsCode (fun i : Fin 3 ↦ (i.val : ZMod 5)) 1
         (fun _ : Fin 1 ↦ 2) (fun _ : Fin 1 ↦ 0) (fun _ ↦ 1)) := by
   rw [isLCP_trsCode_iff_forall_vecMul_eq_zero injective_zmod_five_fin3 (by omega) (by omega)
     (by omega) _ _ _ (fun _ ↦ by omega) _ _ _ (fun _ ↦ by omega)]

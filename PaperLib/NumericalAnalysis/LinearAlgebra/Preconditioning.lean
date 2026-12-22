@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Conditioning
-public import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.Basic
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Splitting
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
@@ -75,17 +74,18 @@ namespace Matrix
 section AlgebraicPreconditioning
 variable {I R : Type*} [Fintype I] [DecidableEq I] [CommRing R]
 
-private lemma map_krylovSubspace_of_intertwine {M N : Type*} [AddCommMonoid M] [Module R M]
+private lemma map_krylovSpan_of_intertwine {M N : Type*} [AddCommMonoid M] [Module R M]
     [AddCommMonoid N] [Module R N] {ψ : M →ₗ[R] N} {f : Module.End R M} {g : Module.End R N}
     (hψ : ψ ∘ₗ f = g ∘ₗ ψ) (v : M) (k : ℕ) :
-    (f.krylovSubspace v k).map ψ = g.krylovSubspace (ψ v) k := by
+    (Submodule.span R ((fun j : ℕ ↦ (f ^ j) v) '' Set.Iio k)).map ψ =
+      Submodule.span R ((fun j : ℕ ↦ (g ^ j) (ψ v)) '' Set.Iio k) := by
   have hpow : ∀ j : ℕ, ψ ((f ^ j) v) = (g ^ j) (ψ v) := fun j ↦ by
     induction j with
     | zero => simp
     | succ j ih =>
       rw [pow_succ', mul_apply_eq_comp, pow_succ', mul_apply_eq_comp]
       simpa only [LinearMap.comp_apply, ih] using LinearMap.congr_fun hψ ((f ^ j) v)
-  rw [Module.End.krylovSubspace_def, Module.End.krylovSubspace_def, Submodule.map_span]
+  rw [Submodule.map_span]
   congr 1; ext y; simp only [Set.mem_image, Set.mem_Iio]
   exact ⟨fun ⟨_, ⟨j, hj, rfl⟩, hy⟩ ↦ ⟨j, hj, (hpow j).symm.trans hy⟩,
     fun ⟨j, hj, hy⟩ ↦ ⟨(f ^ j) v, ⟨j, hj, rfl⟩, (hpow j).trans hy⟩⟩
@@ -152,20 +152,19 @@ theorem spectrum_leftPrecond_eq_rightPrecond {A M : Matrix I I R} (hM : IsUnit M
           rw [nonsing_inv_mul M hdet, Matrix.mul_one, Matrix.mul_assoc M X Y]]
         simp only [Matrix.mul_assoc]
       map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-      commutes' := fun r ↦ by
-        simp only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul,
-          Matrix.mul_one, mul_nonsing_inv M hdet] }
+      map_smul' := fun r X ↦ by simp only [Matrix.mul_smul, Matrix.smul_mul] }
   have hspec := AlgEquiv.spectrum_eq e (M⁻¹ * A)
   rw [show e (M⁻¹ * A) = A * M⁻¹ from leftPrecond_conj_eq_rightPrecond hM] at hspec
   exact hspec.symm
 
 /-- **Order-$k$ Krylov subspace intertwining (algebraic form)**: mapping the right-preconditioned
-Krylov subspace $\mathcal{K}_k(A M^{-1}, b)$ by $M^{-1}$ yields the left-preconditioned Krylov
-subspace $\mathcal{K}_k(M^{-1} A, M^{-1} b)$. -/
+Krylov subspace $\mathcal{K}_k(A M^{-1}, b) = \mathrm{span}_R \{(A M^{-1})^j b \mid j < k\}$ by
+$M^{-1}$ yields the left-preconditioned Krylov subspace $\mathcal{K}_k(M^{-1} A, M^{-1} b)$. -/
 theorem map_krylovSubspace_rightPrecond_mulVecLin (A M : Matrix I I R) (b : I → R) (k : ℕ) :
-    (Module.End.krylovSubspace (A * M⁻¹).mulVecLin b k).map M⁻¹.mulVecLin =
-      Module.End.krylovSubspace (M⁻¹ * A).mulVecLin (M⁻¹ *ᵥ b) k := by
-  refine map_krylovSubspace_of_intertwine ?_ b k
+    (Submodule.span R ((fun j : ℕ ↦ ((A * M⁻¹).mulVecLin ^ j) b) '' Set.Iio k)).map
+        M⁻¹.mulVecLin =
+      Submodule.span R ((fun j : ℕ ↦ ((M⁻¹ * A).mulVecLin ^ j) (M⁻¹ *ᵥ b)) '' Set.Iio k) := by
+  refine map_krylovSpan_of_intertwine ?_ b k
   ext v i; simp only [LinearMap.comp_apply, mulVecLin_apply, mulVec_mulVec, Matrix.mul_assoc]
 
 end AlgebraicPreconditioning
@@ -280,13 +279,16 @@ theorem norm_linearResidual_rightPrecond (A M : Matrix I I 𝕜) (b y : Euclidea
   rw [linearResidual_rightPrecond]
 
 /-- **Order-$k$ Krylov subspace intertwining (Euclidean form)**: mapping the right-preconditioned
-Euclidean Krylov subspace $\mathcal{K}_k(A M^{-1}, b)$ by $M^{-1}$ yields the left-preconditioned
-Euclidean Krylov subspace $\mathcal{K}_k(M^{-1} A, M^{-1} b)$. -/
+Euclidean Krylov subspace $\mathcal{K}_k(A M^{-1}, b) =
+\mathrm{span}_{\mathbb{k}} \{(A M^{-1})^j b \mid j < k\}$ by $M^{-1}$ yields the
+left-preconditioned Euclidean Krylov subspace $\mathcal{K}_k(M^{-1} A, M^{-1} b)$. -/
 theorem map_krylovSubspace_rightPrecond_toEuclideanLin (A M : Matrix I I 𝕜)
     (b : EuclideanSpace 𝕜 I) (k : ℕ) :
-    (Module.End.krylovSubspace (A * M⁻¹).toEuclideanLin b k).map M⁻¹.toEuclideanLin =
-      Module.End.krylovSubspace (M⁻¹ * A).toEuclideanLin (M⁻¹.toEuclideanLin b) k := by
-  refine map_krylovSubspace_of_intertwine ?_ b k
+    (Submodule.span 𝕜 ((fun j : ℕ ↦ ((A * M⁻¹).toEuclideanLin ^ j) b) '' Set.Iio k)).map
+        M⁻¹.toEuclideanLin =
+      Submodule.span 𝕜
+        ((fun j : ℕ ↦ ((M⁻¹ * A).toEuclideanLin ^ j) (M⁻¹.toEuclideanLin b)) '' Set.Iio k) := by
+  refine map_krylovSpan_of_intertwine ?_ b k
   ext v; simp only [LinearMap.comp_apply, ← toEuclideanLin_mul_apply, Matrix.mul_assoc]
 
 end EuclideanPreconditioning

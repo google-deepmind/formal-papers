@@ -105,7 +105,7 @@ theorem linearIndependent_chevalleyVec :
     · rw [LieSubmodule.mem_toSubmodule, rootSpace_zero_eq ℚ (t.lieAlgebra ht) H,
         LieSubalgebra.mem_toLieSubmodule]
       refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
-      rw [← t.coe_cartanBasis ht i]; exact (t.cartanBasis ht i).2
+      rw [← t.coe_cartanBasis ht i]; exact (t.cartanBasis ht i).property
     · exact Submodule.smul_mem _ _ (t.chevalleySystem_mem_rootSpace ht γ)
   have hzero : ∀ o ∈ (Finset.univ : Finset (Option (Fin t.numRoots))), v o = 0 :=
     (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp hindep Finset.univ v
@@ -517,7 +517,7 @@ private theorem parabolicSubmoduleRat_lie_mem (J : Set (Fin t.rank))
             rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self]
             exact eq_neg_of_add_eq_zero_right hzero
           rw [hβ_eq, t.lie_chevalleySystem_reflectionPerm_self ht α]
-          exact hcartan_le (coroot _).2
+          exact hcartan_le (coroot _).property
         · rw [lie_chevalleySystem_eq_zero hsum hzero]; exact P.zero_mem
   have hleft : ∀ a ∈ Set.range (fun i : Fin t.rank ↦ (t.lieBasis ht).h i) ∪
         t.chevalleySystem ht '' t.parabolicRootSet ht J,
@@ -671,7 +671,7 @@ theorem finrank_parabolicLieSubalgebra (K : Type u) [Field K] [CharZero K]
   classical
   let b := t.chevalleyBasisK ht K
   let idx : Type := Fin t.rank ⊕ {γ : Fin t.numRoots // γ ∈ t.parabolicRootSet ht J}
-  let f : idx → Fin t.rank ⊕ Fin t.numRoots := Sum.elim Sum.inl (fun γ ↦ Sum.inr γ.1)
+  let f : idx → Fin t.rank ⊕ Fin t.numRoots := Sum.elim Sum.inl (fun γ ↦ Sum.inr γ.val)
   have hf_inj : Function.Injective f := by
     rintro (i | ⟨α, hα⟩) (j | ⟨β, hβ⟩) h
     · exact congrArg Sum.inl (Sum.inl.inj h)
@@ -831,12 +831,12 @@ theorem map_lie_of_mem_innerAutGroup
 /-- View an element of `t.innerAutGroup ht K` as a `K`-Lie algebra automorphism. -/
 @[expose] def innerAutLieEquiv (g : t.innerAutGroup ht K) :
     (K ⊗[ℚ] t.lieAlgebra ht) ≃ₗ⁅K⁆ (K ⊗[ℚ] t.lieAlgebra ht) :=
-  { (g.1 : LinearMap.GeneralLinearGroup K (K ⊗[ℚ] t.lieAlgebra ht)).toLinearEquiv with
-    map_lie' := fun {x y} ↦ t.map_lie_of_mem_innerAutGroup ht K g.2 x y }
+  { (g.val : LinearMap.GeneralLinearGroup K (K ⊗[ℚ] t.lieAlgebra ht)).toLinearEquiv with
+    map_lie' := fun {x y} ↦ t.map_lie_of_mem_innerAutGroup ht K g.property x y }
 
 /-- Applying `innerAutLieEquiv K g` equals scalar multiplication by `g.1`. -/
 @[simp] theorem innerAutLieEquiv_apply (g : t.innerAutGroup ht K) (x : K ⊗[ℚ] t.lieAlgebra ht) :
-    t.innerAutLieEquiv ht K g x = g.1 • x := rfl
+    t.innerAutLieEquiv ht K g x = g.val • x := rfl
 
 /-- The Weyl element `w_α = exp(ad e_α) ∘ exp(ad (-e_{-α})) ∘ exp(ad e_α)` in
 `GL_K(K ⊗[ℚ] t.lieAlgebra ht)`. -/
@@ -938,7 +938,7 @@ theorem weylGL_tmul (α : Fin t.numRoots) (a : K) (x : t.lieAlgebra ht) :
         (1 : K) ⊗ₜ[ℚ] TauCeti.expAd (K := ℚ)
           (-t.chevalleySystem ht ((t.simplyConnectedRootDatum ht).reflectionPerm α α))
           (fun z ↦ ((t.isNilpotent_ad_chevalleySystem ht _).exists_pow_apply_eq_zero z).imp
-            fun _ ↦ ad_neg_pow_apply_eq_zero) y := fun y ↦ by
+            fun _ ↦ TauCeti.ad_neg_pow_apply_eq_zero_iff.mpr) y := fun y ↦ by
     have h := t.rootExpGL_rat_tmul ht K
       ((t.simplyConnectedRootDatum ht).reflectionPerm α α) (-1) y hnilneg1
     rw [map_neg, map_one] at h
@@ -1001,7 +1001,7 @@ theorem rootExpGL_mem_innerAutGroup (γ : Fin t.numRoots) (c : K) :
     let w : t.innerAutGroup ht K := ⟨t.weylGL ht K (t.simpleIndex ht i), hsimple_weyl i⟩
     let φ := t.innerAutLieEquiv ht K w
     let ε : ℤˣ := t.chevalleyWeylSign ht (t.simpleIndex ht i) β
-    have hφ_of : LinearMap.GeneralLinearGroup.ofLinearEquiv φ.toLinearEquiv = w.1 := by
+    have hφ_of : LinearMap.GeneralLinearGroup.ofLinearEquiv φ.toLinearEquiv = w.val := by
       apply Units.ext; apply LinearMap.ext; intro z; rfl
     have hφ_apply : φ ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht β) =
         ((ε : ℤ) : K) • ((1 : K) ⊗ₜ[ℚ] t.chevalleySystem ht
@@ -1015,7 +1015,7 @@ theorem rootExpGL_mem_innerAutGroup (γ : Fin t.numRoots) (c : K) :
     have hconj := t.conj_rootExpGL_eq_rootExpGL ht K hφ_apply (d * ((ε : ℤ) : K))
     rw [hφ_of, hd] at hconj
     rw [reflectionPerm_rationalRootSystem, ← hconj]
-    exact Subgroup.mul_mem _ (Subgroup.mul_mem _ w.2 (hβ _)) (Subgroup.inv_mem _ w.2)
+    exact Subgroup.mul_mem _ (Subgroup.mul_mem _ w.property (hβ _)) (Subgroup.inv_mem _ w.property)
 
 /-- Every Weyl element `t.weylGL ht K α` lies in `t.innerAutGroup ht K`. -/
 theorem weylGL_mem_innerAutGroup (α : Fin t.numRoots) :
@@ -1082,7 +1082,7 @@ def IsLieSphericalDoubleFlag (J : Set (Fin t.rank)) : Prop :=
       ∃ x ∈ t.borelLieSubalgebra ht K,
       ∃ y₁ ∈ t.parabolicLieSubalgebra ht K J,
       ∃ y₂ ∈ t.parabolicLieSubalgebra ht K J,
-        x - φ₁.1 • y₁ = z₁ ∧ x - φ₂.1 • y₂ = z₂
+        x - φ₁.val • y₁ = z₁ ∧ x - φ₂.val • y₂ = z₂
 
 /-- Intersection reformulation of `IsLieSphericalDoubleFlag`: there exist `φ₁, φ₂ ∈ Int(g_K)`
 with `φ₁(𝔭_J) + φ₂(𝔭_J) = 𝔤` and `𝔟 + (φ₁(𝔭_J) ∩ φ₂(𝔭_J)) = 𝔤`. -/
@@ -1090,27 +1090,27 @@ theorem isLieSphericalDoubleFlag_iff_sup_and_inf (J : Set (Fin t.rank)) :
     t.IsLieSphericalDoubleFlag ht K J ↔
       ∃ φ₁ φ₂ : t.innerAutGroup ht K,
         ((t.parabolicLieSubalgebra ht K J).toSubmodule.map
-            (φ₁.1 : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))) ⊔
+            (φ₁.val : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))) ⊔
           ((t.parabolicLieSubalgebra ht K J).toSubmodule.map
-            (φ₂.1 : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))) = ⊤ ∧
+            (φ₂.val : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))) = ⊤ ∧
         (t.borelLieSubalgebra ht K).toSubmodule ⊔
           (((t.parabolicLieSubalgebra ht K J).toSubmodule.map
-              (φ₁.1 : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))) ⊓
+              (φ₁.val : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))) ⊓
             ((t.parabolicLieSubalgebra ht K J).toSubmodule.map
-              (φ₂.1 : Module.End K (K ⊗[ℚ] t.lieAlgebra ht)))) = ⊤ := by
+              (φ₂.val : Module.End K (K ⊗[ℚ] t.lieAlgebra ht)))) = ⊤ := by
   constructor
   · rintro ⟨φ₁, φ₂, hsurj⟩
     refine ⟨φ₁, φ₂, (exists_sub_pair_iff_sup_and_inf K _ _ _).mp fun z₁ z₂ ↦ ?_⟩
     obtain ⟨x, hx, y₁, hy₁, y₂, hy₂, h1, h2⟩ := hsurj z₁ z₂
-    exact ⟨x, hx, φ₁.1 • y₁, ⟨y₁, hy₁, rfl⟩, φ₂.1 • y₂, ⟨y₂, hy₂, rfl⟩, h1, h2⟩
+    exact ⟨x, hx, φ₁.val • y₁, ⟨y₁, hy₁, rfl⟩, φ₂.val • y₂, ⟨y₂, hy₂, rfl⟩, h1, h2⟩
   · rintro ⟨φ₁, φ₂, hV, hW⟩
     refine ⟨φ₁, φ₂, fun z₁ z₂ ↦ ?_⟩
     have hsurj := (exists_sub_pair_iff_sup_and_inf K
       (t.borelLieSubalgebra ht K).toSubmodule
       ((t.parabolicLieSubalgebra ht K J).toSubmodule.map
-        (φ₁.1 : Module.End K (K ⊗[ℚ] t.lieAlgebra ht)))
+        (φ₁.val : Module.End K (K ⊗[ℚ] t.lieAlgebra ht)))
       ((t.parabolicLieSubalgebra ht K J).toSubmodule.map
-        (φ₂.1 : Module.End K (K ⊗[ℚ] t.lieAlgebra ht)))).mpr ⟨hV, hW⟩
+        (φ₂.val : Module.End K (K ⊗[ℚ] t.lieAlgebra ht)))).mpr ⟨hV, hW⟩
     obtain ⟨x, hx, w₁, hw₁, w₂, hw₂, h1, h2⟩ := hsurj z₁ z₂
     obtain ⟨y₁, hy₁, rfl⟩ := Submodule.mem_map.mp hw₁
     obtain ⟨y₂, hy₂, rfl⟩ := Submodule.mem_map.mp hw₂
@@ -1136,13 +1136,13 @@ theorem ncard_posRoots_le_two_mul_ncard_leviPosRootSet_add_rank_of_isLieSpherica
   let P : Submodule K (K ⊗[ℚ] t.lieAlgebra ht) := (t.parabolicLieSubalgebra ht K J).toSubmodule
   let W : Submodule K (K ⊗[ℚ] t.lieAlgebra ht) := (t.borelLieSubalgebra ht K).toSubmodule
   let V₁ : Submodule K (K ⊗[ℚ] t.lieAlgebra ht) :=
-    P.map (φ₁.1 : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))
+    P.map (φ₁.val : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))
   let V₂ : Submodule K (K ⊗[ℚ] t.lieAlgebra ht) :=
-    P.map (φ₂.1 : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))
+    P.map (φ₂.val : Module.End K (K ⊗[ℚ] t.lieAlgebra ht))
   have hdim1 : Module.finrank K V₁ = Module.finrank K P :=
-    LinearEquiv.finrank_eq (φ₁.1.toLinearEquiv.submoduleMap P).symm
+    LinearEquiv.finrank_eq (φ₁.val.toLinearEquiv.submoduleMap P).symm
   have hdim2 : Module.finrank K V₂ = Module.finrank K P :=
-    LinearEquiv.finrank_eq (φ₂.1.toLinearEquiv.submoduleMap P).symm
+    LinearEquiv.finrank_eq (φ₂.val.toLinearEquiv.submoduleMap P).symm
   have hsup1 := Submodule.finrank_sup_add_finrank_inf_eq V₁ V₂
   rw [hV, finrank_top, hdim1, hdim2] at hsup1
   have hsup2 := Submodule.finrank_sup_add_finrank_inf_eq W (V₁ ⊓ V₂)
@@ -1224,7 +1224,7 @@ private theorem parabolicHeight_diagramRootPerm {τ : Equiv.Perm (Fin t.rank)}
   have hcomp : (t.parabolicHeight ht (τ '' S)).comp F = t.parabolicHeight ht S := by
     apply (t.rationalBase ht).toWeightBasis.ext
     intro s
-    obtain ⟨i, hi⟩ := exists_simpleIndex_eq_of_mem_support s.2
+    obtain ⟨i, hi⟩ := exists_simpleIndex_eq_of_mem_support s.property
     have hsb : (t.rationalBase ht).toWeightBasis s =
         (t.rationalRootSystem ht).root (t.simpleIndex ht i) := by
       rw [RootPairing.Base.toWeightBasis_apply, hi]
@@ -1295,8 +1295,8 @@ private theorem isLieSphericalDoubleFlag_diagramSymmetry_fwd {τ : Equiv.Perm (F
       rw [map_add]; exact (t.parabolicLieSubalgebra ht K (τ '' S)).add_mem hu hv
     · intro c u _ hu
       rw [map_smul]; exact (t.parabolicLieSubalgebra ht K (τ '' S)).smul_mem c hu
-  refine ⟨⟨ψGL * φ₁.1 * ψGL⁻¹, hψ_conj φ₁.1 φ₁.2⟩,
-    ⟨ψGL * φ₂.1 * ψGL⁻¹, hψ_conj φ₂.1 φ₂.2⟩, fun z₁ z₂ ↦ ?_⟩
+  refine ⟨⟨ψGL * φ₁.val * ψGL⁻¹, hψ_conj φ₁.val φ₁.property⟩,
+    ⟨ψGL * φ₂.val * ψGL⁻¹, hψ_conj φ₂.val φ₂.property⟩, fun z₁ z₂ ↦ ?_⟩
   obtain ⟨x, hx, y₁, hy₁, y₂, hy₂, h1, h2⟩ := hsurj (ψ.symm z₁) (ψ.symm z₂)
   have hxB : ψ x ∈ t.borelLieSubalgebra ht K := by
     have h := hψ_parab ∅ x hx; rwa [Set.image_empty] at h
@@ -1353,7 +1353,7 @@ theorem witness_A1_and_A2_rat :
     let nα := (DynkinType.A 1).negSimpleIndex ht i0
     have htr := (DynkinType.A 1).isSl2Triple_chevalleySystem ht α
     let h0c := LieAlgebra.IsKilling.coroot (L := (DynkinType.A 1).lieAlgebra ht)
-      (H := (DynkinType.A 1).cartanSubalgebra ht) (((DynkinType.A 1).rootEquiv ht α).1)
+      (H := (DynkinType.A 1).cartanSubalgebra ht) (((DynkinType.A 1).rootEquiv ht α).val)
     let h0 : (DynkinType.A 1).lieAlgebra ht := h0c
     let e0 := (DynkinType.A 1).chevalleySystem ht α
     let f0 := (DynkinType.A 1).chevalleySystem ht nα
@@ -1362,7 +1362,7 @@ theorem witness_A1_and_A2_rat :
     let fK : ℚ ⊗[ℚ] (DynkinType.A 1).lieAlgebra ht := (1 : ℚ) ⊗ₜ[ℚ] f0
     let c0 : ℚ := ((DynkinType.A 1).cartanBasis ht).repr h0c i0
     have hrank1 : ∀ j : Fin (DynkinType.A 1).rank, j = i0 := fun j ↦
-      Fin.ext (by have hj : j.1 < 1 := j.2; change j.1 = 0; omega)
+      Fin.ext (by have hj : j.val < 1 := j.isLt; change j.val = 0; omega)
     have hh0_eq : h0 = c0 • ((DynkinType.A 1).lieBasis ht).h i0 := by
       have hr := congrArg ((DynkinType.A 1).cartanSubalgebra ht).incl
         (((DynkinType.A 1).cartanBasis ht).sum_repr h0c)
@@ -1398,9 +1398,9 @@ theorem witness_A1_and_A2_rat :
           rw [hh0_eq, TensorProduct.tmul_smul, inv_smul_smul₀ hc0]
         simpa only [chevalleyBasisK_inl, hrank1 i, heq] using S.smul_mem c0⁻¹ hh
       · have hγ : γ = α ∨ γ = nα := by
-          have : γ.1 < 2 := γ.2; have : α.1 < 2 := α.2; have : nα.1 < 2 := nα.2
-          have : α.1 ≠ nα.1 := fun he ↦ hα_ne (Fin.ext he)
-          by_cases hga : γ.1 = α.1
+          have : γ.val < 2 := γ.isLt; have : α.val < 2 := α.isLt; have : nα.val < 2 := nα.isLt
+          have : α.val ≠ nα.val := fun he ↦ hα_ne (Fin.ext he)
+          by_cases hga : γ.val = α.val
           · exact Or.inl (Fin.ext hga)
           · exact Or.inr (Fin.ext (by omega))
         rcases hγ with rfl | rfl
@@ -1411,20 +1411,20 @@ theorem witness_A1_and_A2_rat :
     let φ₂ : (DynkinType.A 1).innerAutGroup ht ℚ :=
       ⟨(DynkinType.A 1).rootExpGL ht ℚ nα (-1),
         (DynkinType.A 1).rootExpGL_mem_innerAutGroup ht ℚ nα (-1)⟩
-    have hφ₁_h : φ₁.1 • hK = -hK := by
+    have hφ₁_h : φ₁.val • hK = -hK := by
       change (DynkinType.A 1).weylGL ht ℚ α • ((1 : ℚ) ⊗ₜ[ℚ] h0) = -((1 : ℚ) ⊗ₜ[ℚ] h0)
       rw [(DynkinType.A 1).weylGL_tmul ht ℚ α 1 h0,
         TauCeti.weylAut_apply_h (t := htr) _ _, TensorProduct.tmul_neg]
-    have hφ₁_e : φ₁.1 • eK = -fK := by
+    have hφ₁_e : φ₁.val • eK = -fK := by
       change (DynkinType.A 1).weylGL ht ℚ α • ((1 : ℚ) ⊗ₜ[ℚ] e0) = -((1 : ℚ) ⊗ₜ[ℚ] f0)
       rw [(DynkinType.A 1).weylGL_tmul ht ℚ α 1 e0,
         TauCeti.weylAut_apply_e (t := htr) _ _, TensorProduct.tmul_neg]; rfl
     have hnil_neg : ∀ z, ∃ k,
         ((LieAlgebra.ad ℚ ((DynkinType.A 1).lieAlgebra ht) (-f0)) ^ k) z = 0 := fun z ↦
       (((DynkinType.A 1).isNilpotent_ad_chevalleySystem ht nα).exists_pow_apply_eq_zero z).imp
-        fun _ ↦ ad_neg_pow_apply_eq_zero
+        fun _ ↦ TauCeti.ad_neg_pow_apply_eq_zero_iff.mpr
     have hφ₂_eq : ∀ y : (DynkinType.A 1).lieAlgebra ht,
-        φ₂.1 • ((1 : ℚ) ⊗ₜ[ℚ] y) = (1 : ℚ) ⊗ₜ[ℚ] TauCeti.expAd (K := ℚ) (-f0) hnil_neg y := by
+        φ₂.val • ((1 : ℚ) ⊗ₜ[ℚ] y) = (1 : ℚ) ⊗ₜ[ℚ] TauCeti.expAd (K := ℚ) (-f0) hnil_neg y := by
       intro y
       have hq : ∀ z, ∃ k,
           ((LieAlgebra.ad ℚ ((DynkinType.A 1).lieAlgebra ht) ((-1 : ℚ) • f0)) ^ k) z = 0 := by
@@ -1434,19 +1434,19 @@ theorem witness_A1_and_A2_rat :
         rintro u _ hu hv rfl; rfl
       exact ((DynkinType.A 1).rootExpGL_rat_tmul ht ℚ nα (-1) y hq).trans
         (congrArg ((1 : ℚ) ⊗ₜ[ℚ] ·) (hcongr (neg_one_smul ℚ f0)))
-    have hφ₂_h : φ₂.1 • hK = hK - (2 : ℚ) • fK := by
+    have hφ₂_h : φ₂.val • hK = hK - (2 : ℚ) • fK := by
       rw [hφ₂_eq h0, TauCeti.expAd_neg_f_apply_h (t := htr) hnil_neg, TensorProduct.tmul_sub]
       simp only [hK, fK, two_smul, TensorProduct.tmul_add]; rfl
-    have hφ₂_e : φ₂.1 • eK = eK + hK - fK := by
+    have hφ₂_e : φ₂.val • eK = eK + hK - fK := by
       rw [hφ₂_eq e0, TauCeti.expAd_neg_f_apply_e (t := htr) hnil_neg,
         TensorProduct.tmul_sub, TensorProduct.tmul_add]
     let B : Submodule ℚ (ℚ ⊗[ℚ] (DynkinType.A 1).lieAlgebra ht) :=
       ((DynkinType.A 1).parabolicLieSubalgebra ht ℚ ∅).toSubmodule
-    let V₁ := B.map (φ₁.1 : Module.End ℚ _); let V₂ := B.map (φ₂.1 : Module.End ℚ _)
+    let V₁ := B.map (φ₁.val : Module.End ℚ _); let V₂ := B.map (φ₂.val : Module.End ℚ _)
     have hhV₁ : hK ∈ V₁ := ⟨-hK, B.neg_mem hhK_B, by
-      change φ₁.1 • (-hK) = hK; rw [smul_neg, hφ₁_h, neg_neg]⟩
+      change φ₁.val • (-hK) = hK; rw [smul_neg, hφ₁_h, neg_neg]⟩
     have hfV₁ : fK ∈ V₁ := ⟨-eK, B.neg_mem heK_B, by
-      change φ₁.1 • (-eK) = fK; rw [smul_neg, hφ₁_e, neg_neg]⟩
+      change φ₁.val • (-eK) = fK; rw [smul_neg, hφ₁_e, neg_neg]⟩
     refine ⟨φ₁, φ₂, ?_, ?_⟩
     · refine htop (V₁ ⊔ V₂) (Submodule.mem_sup_left hhV₁) ?_ (Submodule.mem_sup_left hfV₁)
       have hsum := (V₁ ⊔ V₂).add_mem ((V₁ ⊔ V₂).sub_mem (Submodule.mem_sup_right ⟨eK, heK_B, hφ₂_e⟩)

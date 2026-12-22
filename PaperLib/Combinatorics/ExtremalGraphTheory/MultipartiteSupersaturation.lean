@@ -64,6 +64,11 @@ every bipartite pattern graph `H` from dense edge counts).
   supersaturation for arbitrary finite bipartite pattern graphs.
 * `SimpleGraph.card_hom_cycleGraph_four_top_fin_four_ge`,
   `SimpleGraph.copyCount_cycleGraph_four_bot_fin_four`: positive and negative witnesses on `C_4`.
+
+## References
+
+* Lior Gishboliner, Asaf Shapira, Yuval Wigderson, *An efficient asymmetric removal lemma and
+  its limitations*, arXiv:2301.07693 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -362,7 +367,7 @@ private lemma card_not_injective_le {W V : Type*} [Fintype W] [Fintype V] [Decid
   have hSp : ∀ p ∈ Pairs, #(Sp p) ≤ (Fintype.card V) ^ (Fintype.card W - 1) := by
     intro p hp
     have hne : p.1 ≠ p.2 := (mem_filter.mp hp).2
-    let rest (ψ : W → V) : {w : W // w ≠ p.2} → V := fun w ↦ ψ w.1
+    let rest (ψ : W → V) : {w : W // w ≠ p.2} → V := fun w ↦ ψ w.val
     have hinj : Set.InjOn rest (Sp p) := by
       intro ψ₁ hψ₁ ψ₂ hψ₂ h
       rw [mem_coe, mem_filter] at hψ₁ hψ₂
@@ -542,7 +547,7 @@ theorem card_hom_pow_le_of_hom {W₁ W₂ V : Type*} [Fintype W₁] [Fintype W�
         rw [card_product, card_univ, Fintype.card_fun, hcard_ComplB]
       rw [← hcard_prod]
       refine Finset.card_le_card_of_injOn
-        (fun ψ ↦ (fun x ↦ ψ (ιFun x), fun b : ComplB ↦ ψ b.1))
+        (fun ψ ↦ (fun x ↦ ψ (ιFun x), fun b : ComplB ↦ ψ b.val))
         (fun ψ hψ ↦ ?_) (fun ψ₁ _ ψ₂ _ heq ↦ ?_)
       · rw [mem_coe] at hψ ⊢
         exact mem_product.mpr ⟨hres_mem ψ hψ, mem_univ _⟩

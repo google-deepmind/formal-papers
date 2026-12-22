@@ -1,16 +1,19 @@
 module
 
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
+public import TauCeti.Analysis.Distribution.TemperedDistribution.PlaneWave
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
 # Conjugation, Plane Waves, and Discrete Dirac Delta Combinations
 
-This module develops complex conjugation on complex-valued Schwartz functions and scalar tempered
-distributions, the temperate-growth and `L^∞` plane-wave representations of the Fourier and inverse
-Fourier transforms of translated Dirac delta distributions, and the linear independence, exact
+This module develops additional identities for complex conjugation on scalar tempered
+distributions (`TemperedDistribution.conjPostcompCLM`), the Fourier transform of translated Dirac
+delta distributions in terms of `Real.fourierChar`, and the linear independence, exact
 distributional support, and conjugation-invariance characterization of finite linear combinations of
 Dirac deltas on finite-dimensional real spaces.
 
@@ -18,16 +21,14 @@ All declarations in this module hold under standard Lean axioms.
 
 ## Main declarations
 
-* `SchwartzMap.conjMap`: pointwise complex conjugation `φ ↦ (x ↦ star (φ x))` on `𝓢(E, ℂ)`.
-* `TemperedDistribution.conjDist`: complex conjugation `u ↦ (φ ↦ star (u (conjMap φ)))` on scalar
-  tempered distributions `𝓢'(E, ℂ)`, together with continuity (`continuous_conjDist`), algebraic
-  simplification rules, `conjDist_delta`, and the `L^∞` inverse-Fourier intertwining identity
-  `conjDist_fourierInv_toLp_top`.
-* `TemperedDistribution.planeWave`: the Euclidean plane wave
-  `ξ ↦ exp (-2 * π * I * ⟪ξ, x⟫_ℝ)` associated with a spatial frequency `x : E`, with regularity,
-  unit-modulus, `L^∞`, and temperate-growth lemmas.
-* `TemperedDistribution.fourier_delta`, `TemperedDistribution.fourierInv_delta`,
-  `TemperedDistribution.fourierInv_planeWave`, `TemperedDistribution.fourierInv_toLp_top_planeWave`:
+* `TemperedDistribution.conjPostcompCLM_starL_delta`,
+  `TemperedDistribution.conjPostcompCLM_starL_fourierInv_toLp_top`: delta invariance and the `L^∞`
+  inverse-Fourier reflection intertwining identity under complex conjugation.
+* `TemperedDistribution.fourier_delta`,
+  `TemperedDistribution.fourier_hasTemperateGrowth_fourierChar_inner`,
+  `TemperedDistribution.fourierInv_hasTemperateGrowth_fourierChar_inner_neg`,
+  `TemperedDistribution.fourier_toLp_top_fourierChar_inner`,
+  `TemperedDistribution.fourierInv_toLp_top_fourierChar_inner_neg`:
   distributional Fourier and inverse Fourier transforms of `delta x` and plane waves.
 * `TemperedDistribution.exists_schwartz_eval_one_zero_of_notMem`,
   `TemperedDistribution.sum_smul_delta_eq_zero_iff`, `TemperedDistribution.linearIndependent_delta`:
@@ -35,44 +36,23 @@ All declarations in this module hold under standard Lean axioms.
 * `TemperedDistribution.dsupport_sum_smul_delta`,
   `TemperedDistribution.dsupport_sum_smul_delta_filter`,
   `TemperedDistribution.dsupport_sum_smul_delta_subset`,
-  `TemperedDistribution.conjDist_sum_smul_delta_eq_self_iff`: exact distributional support and
-  real-coefficient characterization of finite linear combinations `∑ x ∈ s, c x • delta x`, plus
-  planar two-point benchmarks on `EuclideanSpace ℝ (Fin 2)`.
+  `TemperedDistribution.conjPostcompCLM_starL_sum_smul_delta_eq_self_iff`: exact distributional
+  support and real-coefficient characterization of `∑ x ∈ s, c x • delta x`, plus planar
+  two-point benchmarks on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Shun Umekawa, Jaeha Lee, Naomichi Hatano, *Advantages of the Kirkwood-Dirac distribution among
+  general quasi-probabilities for finite-state quantum systems*, arXiv:2309.06836 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Set TopologicalSpace
+open Complex Filter FourierTransform MeasureTheory Set TopologicalSpace
 open scoped ContDiff ENNReal FourierTransform InnerProductSpace SchwartzMap Topology
-
-/-! ### Complex conjugation of Schwartz functions and scalar tempered distributions -/
-
-namespace SchwartzMap
-
-section Conjugation
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Pointwise complex conjugation of a complex-valued Schwartz function, realized by
-postcomposing with the continuous `ℝ`-linear equivalence `Complex.conjCLE`. -/
-def conjMap (φ : 𝓢(E, ℂ)) : 𝓢(E, ℂ) :=
-  φ.postcompCLM (Complex.conjCLE : ℂ →L[ℝ] ℂ)
-
-/-- Unapplied definition of `SchwartzMap.conjMap` via postcomposition with `Complex.conjCLE`. -/
-theorem conjMap_def (φ : 𝓢(E, ℂ)) :
-    conjMap φ = φ.postcompCLM (Complex.conjCLE : ℂ →L[ℝ] ℂ) := by rfl
-
-@[simp]
-theorem conjMap_apply (φ : 𝓢(E, ℂ)) (x : E) : conjMap φ x = star (φ x) := by rfl
-
-@[simp]
-theorem conjMap_conjMap (φ : 𝓢(E, ℂ)) : conjMap (conjMap φ) = φ := by ext x; simp
-
-end Conjugation
-
-end SchwartzMap
 
 namespace TemperedDistribution
 
@@ -80,63 +60,10 @@ section Conjugation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Complex conjugation of a scalar tempered distribution `u : 𝓢'(E, ℂ)`, defined by
-`conjDist u φ = star (u (conjMap φ))`. -/
-def conjDist (u : 𝓢'(E, ℂ)) : 𝓢'(E, ℂ) :=
-  ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(E, ℂ) ℂ
-    { toFun := fun φ ↦ star (u (SchwartzMap.conjMap φ))
-      map_add' := fun φ ψ ↦ by
-        have hadd : (φ + ψ).conjMap = φ.conjMap + ψ.conjMap := by ext x; simp
-        rw [hadd, map_add, star_add]
-      map_smul' := fun c φ ↦ by
-        have hsmul : (c • φ).conjMap = star c • φ.conjMap := by ext x; simp
-        rw [hsmul, map_smul, smul_eq_mul, star_mul', star_star]
-        rfl
-      cont := continuous_star.comp
-        ((map_continuous u).comp
-          (SchwartzMap.postcompCLM (Complex.conjCLE : ℂ →L[ℝ] ℂ)).continuous) }
-
 @[simp]
-theorem conjDist_apply (u : 𝓢'(E, ℂ)) (φ : 𝓢(E, ℂ)) :
-    conjDist u φ = star (u (SchwartzMap.conjMap φ)) := by rfl
-
-/-- Complex conjugation is continuous on scalar tempered distributions with respect to the
-topology of pointwise convergence. -/
-theorem continuous_conjDist : Continuous (conjDist (E := E)) := by
-  refine PointwiseConvergenceCLM.continuous_of_continuous_eval fun φ ↦ ?_
-  simp_rw [conjDist_apply]
-  exact continuous_star.comp (continuous_eval_const (SchwartzMap.conjMap φ))
-
-@[simp]
-theorem conjDist_conjDist (u : 𝓢'(E, ℂ)) : conjDist (conjDist u) = u := by ext φ; simp
-
-@[simp]
-theorem conjDist_zero : conjDist (0 : 𝓢'(E, ℂ)) = 0 := by ext φ; simp
-
-@[simp]
-theorem conjDist_add (u v : 𝓢'(E, ℂ)) : conjDist (u + v) = conjDist u + conjDist v := by
+theorem conjPostcompCLM_starL_delta (x : E) :
+    conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap (delta x) = delta x := by
   ext φ; simp
-
-@[simp]
-theorem conjDist_neg (u : 𝓢'(E, ℂ)) : conjDist (-u) = -conjDist u := by ext φ; simp
-
-@[simp]
-theorem conjDist_sub (u v : 𝓢'(E, ℂ)) : conjDist (u - v) = conjDist u - conjDist v := by
-  ext φ; simp
-
-@[simp]
-theorem conjDist_smul (c : ℂ) (u : 𝓢'(E, ℂ)) : conjDist (c • u) = star c • conjDist u := by
-  ext φ; simp
-
-/-- Distributional complex conjugation commutes with finite sums. -/
-theorem conjDist_sum {ι : Type*} (s : Finset ι) (f : ι → 𝓢'(E, ℂ)) :
-    conjDist (∑ i ∈ s, f i) = ∑ i ∈ s, conjDist (f i) := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons a s _ ih => simp [ih]
-
-@[simp]
-theorem conjDist_delta (x : E) : conjDist (delta x) = delta x := by ext φ; simp
 
 private theorem sum_apply {ι : Type*} (s : Finset ι) (g : ι → 𝓢'(E, ℂ)) (φ : 𝓢(E, ℂ)) :
     (∑ i ∈ s, g i) φ = ∑ i ∈ s, g i φ :=
@@ -149,37 +76,29 @@ section ConjFourierInv
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private theorem star_fourierInv_conjMap_apply (φ : 𝓢(E, ℂ)) (ξ : E) :
-    star ((𝓕⁻ φ.conjMap) ξ) = (𝓕⁻ φ) (-ξ) := by
-  rw [SchwartzMap.fourierInv_coe, SchwartzMap.fourierInv_coe, Real.fourierInv_eq',
-    Real.fourierInv_eq']
-  change (starRingEnd ℂ) (∫ v, cexp (↑(2 * Real.pi * ⟪v, ξ⟫_ℝ) * I) • (φ.conjMap : E → ℂ) v) =
-    ∫ v, cexp (↑(2 * Real.pi * ⟪v, -ξ⟫_ℝ) * I) • (φ : E → ℂ) v
-  rw [← integral_conj]
+private theorem star_fourierInv_conjCLM_apply (φ : 𝓢(E, ℂ)) (ξ : E) :
+    star ((𝓕⁻ (SchwartzMap.conjCLM φ)) ξ) = (𝓕⁻ φ) (-ξ) := by
+  rw [SchwartzMap.fourierInv_conjCLM_apply, Complex.star_def, Complex.conj_conj,
+    SchwartzMap.fourier_coe, SchwartzMap.fourierInv_coe, Real.fourier_eq, Real.fourierInv_eq]
   refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
-  dsimp only
-  rw [SchwartzMap.conjMap_apply, smul_eq_mul, smul_eq_mul, map_mul, ← Complex.exp_conj,
-    map_mul, Complex.conj_ofReal, Complex.conj_I]
-  change cexp (↑(2 * Real.pi * ⟪v, ξ⟫_ℝ) * -I) * star (star (φ v)) =
-    cexp (↑(2 * Real.pi * ⟪v, -ξ⟫_ℝ) * I) * φ v
-  rw [star_star, inner_neg_right]
-  congr 2
-  push_cast
-  ring
+  simp [inner_neg_right]
 
 /-- Complex conjugation of the distributional inverse Fourier transform of an `L^∞` function `f`
 coincides with the distributional inverse Fourier transform of `ξ ↦ star (f (-ξ))`. -/
-theorem conjDist_fourierInv_toLp_top {f : E → ℂ}
+theorem conjPostcompCLM_starL_fourierInv_toLp_top {f : E → ℂ}
     (hf : MeasureTheory.MemLp f ⊤ (MeasureTheory.volume : MeasureTheory.Measure E))
     (hf_neg : MeasureTheory.MemLp (fun ξ ↦ star (f (-ξ))) ⊤
       (MeasureTheory.volume : MeasureTheory.Measure E)) :
-    conjDist (𝓕⁻ ((hf.toLp f :
-      MeasureTheory.Lp ℂ ⊤ (MeasureTheory.volume : MeasureTheory.Measure E)) : 𝓢'(E, ℂ))) =
+    conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap
+      (𝓕⁻ ((hf.toLp f :
+        MeasureTheory.Lp ℂ ⊤ (MeasureTheory.volume : MeasureTheory.Measure E)) : 𝓢'(E, ℂ))) =
     𝓕⁻ ((hf_neg.toLp (fun ξ ↦ star (f (-ξ))) :
       MeasureTheory.Lp ℂ ⊤ (MeasureTheory.volume : MeasureTheory.Measure E)) : 𝓢'(E, ℂ)) := by
   ext φ
-  simp only [conjDist_apply, fourierInv_apply, MeasureTheory.Lp.toTemperedDistribution_apply]
-  have hL : ∫ x, (𝓕⁻ φ.conjMap) x • (hf.toLp f : E → ℂ) x = ∫ x, (𝓕⁻ φ.conjMap) x * f x := by
+  simp only [conjPostcompCLM_apply_apply, ContinuousLinearEquiv.coe_coe, starL_apply,
+    fourierInv_apply, MeasureTheory.Lp.toTemperedDistribution_apply]
+  have hL : ∫ x, (𝓕⁻ (SchwartzMap.conjCLM φ)) x • (hf.toLp f : E → ℂ) x =
+      ∫ x, (𝓕⁻ (SchwartzMap.conjCLM φ)) x * f x := by
     refine integral_congr_ae ?_
     filter_upwards [hf.coeFn_toLp] with x hx
     rw [smul_eq_mul, hx]
@@ -190,142 +109,69 @@ theorem conjDist_fourierInv_toLp_top {f : E → ℂ}
     filter_upwards [hf_neg.coeFn_toLp] with x hx
     rw [smul_eq_mul, hx]
   rw [hL, hR]
-  change (starRingEnd ℂ) (∫ x, (𝓕⁻ φ.conjMap) x * f x) = ∫ x, (𝓕⁻ φ) x * star (f (-x))
+  change (starRingEnd ℂ) (∫ x, (𝓕⁻ (SchwartzMap.conjCLM φ)) x * f x) =
+    ∫ x, (𝓕⁻ φ) x * star (f (-x))
   have hneg := MeasureTheory.integral_neg_eq_self
-    (fun x : E ↦ (starRingEnd ℂ) ((𝓕⁻ φ.conjMap) x * f x)) MeasureTheory.volume
+    (fun x : E ↦ (starRingEnd ℂ) ((𝓕⁻ (SchwartzMap.conjCLM φ)) x * f x)) MeasureTheory.volume
   rw [← integral_conj, ← hneg]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   dsimp only
   rw [map_mul]
-  change star ((𝓕⁻ φ.conjMap) (-x)) * star (f (-x)) = (𝓕⁻ φ) x * star (f (-x))
-  rw [star_fourierInv_conjMap_apply, neg_neg]
+  change star ((𝓕⁻ (SchwartzMap.conjCLM φ)) (-x)) * star (f (-x)) = (𝓕⁻ φ) x * star (f (-x))
+  rw [star_fourierInv_conjCLM_apply, neg_neg]
 
 end ConjFourierInv
 
 /-! ### Plane waves and the distributional Fourier transform of `delta x` -/
-
-section PlaneWaveBasic
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The Euclidean plane wave `ξ ↦ exp (-2 * π * I * ⟪ξ, x⟫_ℝ)` of spatial frequency `x : E`. -/
-def planeWave (x : E) : E → ℂ :=
-  fun ξ ↦ Complex.exp (-2 * Real.pi * Complex.I * ⟪ξ, x⟫_ℝ)
-
-/-- Unapplied definition of `TemperedDistribution.planeWave`. -/
-theorem planeWave_def (x : E) :
-    planeWave x = fun ξ ↦ Complex.exp (-2 * Real.pi * Complex.I * ⟪ξ, x⟫_ℝ) := by rfl
-
-@[simp]
-theorem planeWave_apply (x ξ : E) :
-    planeWave x ξ = Complex.exp (-2 * Real.pi * Complex.I * ⟪ξ, x⟫_ℝ) := by rfl
-
-@[simp]
-theorem planeWave_zero : planeWave (0 : E) = fun _ ↦ 1 := by ext ξ; simp
-
-private theorem planeWave_eq_exp_ofReal_mul_I (x ξ : E) :
-    planeWave x ξ = Complex.exp (↑(-2 * Real.pi * ⟪ξ, x⟫_ℝ) * Complex.I) := by
-  rw [planeWave_apply]
-  congr 1
-  push_cast
-  ring
-
-/-- Every Euclidean plane wave has unit modulus everywhere. -/
-theorem norm_planeWave (x ξ : E) : ‖planeWave x ξ‖ = 1 := by
-  rw [planeWave_eq_exp_ofReal_mul_I]
-  exact Complex.norm_exp_ofReal_mul_I (-2 * Real.pi * ⟪ξ, x⟫_ℝ)
-
-/-- Every Euclidean plane wave `planeWave x` is continuous. -/
-theorem continuous_planeWave (x : E) : Continuous (planeWave x) := by
-  rw [planeWave_def]
-  fun_prop
-
-/-- Every Euclidean plane wave `planeWave x` has temperate growth. -/
-theorem hasTemperateGrowth_planeWave (x : E) : (planeWave x).HasTemperateGrowth := by
-  have hlin : (fun ξ : E ↦ (-2 * Real.pi) * ⟪ξ, x⟫_ℝ).HasTemperateGrowth :=
-    (Function.HasTemperateGrowth.const (-2 * Real.pi)).mul
-      (Function.hasTemperateGrowth_inner_left x)
-  have hcomp :
-      ((fun t : ℝ ↦ Complex.exp (↑t * Complex.I)) ∘
-        fun ξ : E ↦ (-2 * Real.pi) * ⟪ξ, x⟫_ℝ).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_exp_mul_I.comp hlin
-  convert hcomp using 1
-  ext ξ
-  simp only [Function.comp_apply, planeWave_apply]
-  congr 1
-  push_cast
-  ring
-
-end PlaneWaveBasic
 
 section FourierDelta
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Every Euclidean plane wave `planeWave x` belongs to `L^∞` with respect to Lebesgue measure. -/
-theorem memLp_top_planeWave (x : E) :
-    MeasureTheory.MemLp (planeWave x) ⊤ (MeasureTheory.volume : MeasureTheory.Measure E) :=
-  MeasureTheory.memLp_top_of_bound (continuous_planeWave x).aestronglyMeasurable 1
-    (Filter.Eventually.of_forall fun ξ ↦ (norm_planeWave x ξ).le)
-
-/-- The tempered distribution induced by `planeWave x` as an `L^∞` class coincides with its
-temperate-growth distributional embedding. -/
-theorem toLp_top_planeWave_toTemperedDistribution (x : E) :
-    (((memLp_top_planeWave x).toLp (planeWave x) :
-      MeasureTheory.Lp ℂ ⊤ (MeasureTheory.volume : MeasureTheory.Measure E)) : 𝓢'(E, ℂ)) =
-    (hasTemperateGrowth_planeWave x).toTemperedDistribution := by
-  ext φ
-  simp only [MeasureTheory.Lp.toTemperedDistribution_apply,
-    Function.HasTemperateGrowth.toTemperedDistribution_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [(memLp_top_planeWave x).coeFn_toLp] with ξ hξ
-  rw [hξ]
-
 /-- Pairing `𝓕 (delta x)` with a Schwartz function `φ` evaluates `𝓕 φ` at `x`. -/
 theorem fourier_delta_apply (x : E) (φ : 𝓢(E, ℂ)) : 𝓕 (delta x) φ = 𝓕 φ x := by rfl
 
 /-- The distributional Fourier transform of `delta x` is the temperate-growth tempered distribution
-generated by `planeWave x`. -/
+generated by `ξ ↦ 𝐞 ⟪ξ, -x⟫`. -/
 theorem fourier_delta (x : E) :
-    𝓕 (delta x) = (hasTemperateGrowth_planeWave x).toTemperedDistribution := by
+    𝓕 (delta x) = (Real.hasTemperateGrowth_fourierChar_inner (-x)).toTemperedDistribution := by
   ext φ
-  rw [fourier_delta_apply, SchwartzMap.fourier_coe, Real.fourier_eq']
-  simp only [Function.HasTemperateGrowth.toTemperedDistribution_apply]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ ↦ ?_)
-  dsimp only
-  rw [← planeWave_eq_exp_ofReal_mul_I, smul_eq_mul, smul_eq_mul, mul_comm]
+  simp [SchwartzMap.fourier_coe, Real.fourier_eq, Circle.smul_def, mul_comm, inner_neg_right]
 
 /-- Pairing `𝓕⁻ (delta x)` with a Schwartz function `φ` evaluates `𝓕⁻ φ` at `x`. -/
 theorem fourierInv_delta_apply (x : E) (φ : 𝓢(E, ℂ)) : 𝓕⁻ (delta x) φ = 𝓕⁻ φ x := by rfl
 
-/-- The distributional inverse Fourier transform of `delta x` is the temperate-growth tempered
-distribution generated by `planeWave (-x)`. -/
-theorem fourierInv_delta (x : E) :
-    𝓕⁻ (delta x) = (hasTemperateGrowth_planeWave (-x)).toTemperedDistribution := by
-  ext φ
-  rw [fourierInv_delta_apply, SchwartzMap.fourierInv_coe, Real.fourierInv_eq']
-  simp only [Function.HasTemperateGrowth.toTemperedDistribution_apply]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ ↦ ?_)
-  dsimp only
-  rw [planeWave_eq_exp_ofReal_mul_I, inner_neg_right, smul_eq_mul, smul_eq_mul, mul_comm]
-  congr 2
-  push_cast
-  ring
-
-/-- The distributional inverse Fourier transform of the temperate-growth plane wave `planeWave x`
+/-- The distributional Fourier transform of the temperate-growth plane wave `ξ ↦ 𝐞 ⟪ξ, x⟫`
 is the Dirac delta distribution `delta x`. -/
-theorem fourierInv_planeWave (x : E) :
-    𝓕⁻ ((hasTemperateGrowth_planeWave x).toTemperedDistribution) = delta x := by
+theorem fourier_hasTemperateGrowth_fourierChar_inner (x : E) :
+    𝓕 ((Real.hasTemperateGrowth_fourierChar_inner x).toTemperedDistribution) = delta x := by
+  rw [← fourierInv_delta, FourierTransform.fourier_fourierInv_eq]
+
+/-- The distributional inverse Fourier transform of the temperate-growth plane wave `ξ ↦ 𝐞 ⟪ξ, -x⟫`
+is the Dirac delta distribution `delta x`. -/
+theorem fourierInv_hasTemperateGrowth_fourierChar_inner_neg (x : E) :
+    𝓕⁻ ((Real.hasTemperateGrowth_fourierChar_inner (-x)).toTemperedDistribution) = delta x := by
   rw [← fourier_delta, FourierTransform.fourierInv_fourier_eq]
 
-/-- The distributional inverse Fourier transform of `planeWave x` viewed in `L^∞` is the Dirac
+/-- The distributional Fourier transform of `ξ ↦ 𝐞 ⟪ξ, x⟫` viewed in `L^∞` is the Dirac
 delta distribution `delta x`. -/
-theorem fourierInv_toLp_top_planeWave (x : E) :
-    𝓕⁻ (((memLp_top_planeWave x).toLp (planeWave x) :
+theorem fourier_toLp_top_fourierChar_inner (x : E) :
+    𝓕 (((Real.memLp_top_fourierChar_inner x).toLp _ :
       MeasureTheory.Lp ℂ ⊤ (MeasureTheory.volume : MeasureTheory.Measure E)) : 𝓢'(E, ℂ)) =
     delta x := by
-  rw [toLp_top_planeWave_toTemperedDistribution, fourierInv_planeWave]
+  rw [TauCeti.toTemperedDistribution_toLp_fourierChar_inner,
+    FourierTransform.fourier_fourierInv_eq]
+
+/-- The distributional inverse Fourier transform of `ξ ↦ 𝐞 ⟪ξ, -x⟫` viewed in `L^∞` is the Dirac
+delta distribution `delta x`. -/
+theorem fourierInv_toLp_top_fourierChar_inner_neg (x : E) :
+    𝓕⁻ (((Real.memLp_top_fourierChar_inner (-x)).toLp _ :
+      MeasureTheory.Lp ℂ ⊤ (MeasureTheory.volume : MeasureTheory.Measure E)) : 𝓢'(E, ℂ)) =
+    delta x := by
+  rw [MeasureTheory.MemLp.toTemperedDistribution_toLp _
+      (Real.hasTemperateGrowth_fourierChar_inner (-x)),
+    fourierInv_hasTemperateGrowth_fourierChar_inner_neg]
 
 end FourierDelta
 
@@ -450,11 +296,15 @@ theorem dsupport_coe_sum_smul_delta_subset (s : Finset E) (c : E → ℂ) :
 
 /-- A finite linear combination `∑ x ∈ s, c x • delta x` is fixed by distributional complex
 conjugation if and only if every coefficient `c x` (`x ∈ s`) has zero imaginary part. -/
-theorem conjDist_sum_smul_delta_eq_self_iff (s : Finset E) (c : E → ℂ) :
-    conjDist (∑ x ∈ s, c x • delta x) = ∑ x ∈ s, c x • delta x ↔ ∀ x ∈ s, (c x).im = 0 := by
-  rw [conjDist_sum]
-  have hterm : (∑ x ∈ s, conjDist (c x • delta x)) = ∑ x ∈ s, star (c x) • delta x :=
-    Finset.sum_congr rfl fun x _ ↦ by rw [conjDist_smul, conjDist_delta]
+theorem conjPostcompCLM_starL_sum_smul_delta_eq_self_iff (s : Finset E) (c : E → ℂ) :
+    conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap (∑ x ∈ s, c x • delta x) =
+      ∑ x ∈ s, c x • delta x ↔ ∀ x ∈ s, (c x).im = 0 := by
+  rw [map_sum]
+  have hterm :
+      (∑ x ∈ s, conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap (c x • delta x)) =
+        ∑ x ∈ s, star (c x) • delta x :=
+    Finset.sum_congr rfl fun x _ ↦ by
+      rw [map_smulₛₗ, conjPostcompCLM_starL_delta, starRingEnd_apply]
   rw [hterm, sum_smul_delta_eq_iff]
   exact forall_congr' fun _ ↦ imp_congr_right fun _ ↦ Complex.conj_eq_iff_im
 
@@ -484,14 +334,15 @@ theorem dsupport_planar_two_point_delta {p q : EuclideanSpace ℝ (Fin 2)} (hpq 
 /-- Explicit planar witness on `EuclideanSpace ℝ (Fin 2)` exhibiting distinct points `p ≠ q`, a
 two-point `Finset` `s` containing both `p` and `q`, and weights with `c p ≠ 0` and `c q = 0` whose
 Dirac delta sum is conjugation-invariant, has distributional support `{p}`, and satisfies Fourier
-inversion from `planeWave p`. -/
+inversion from the plane wave `ξ ↦ 𝐞 ⟪ξ, -p⟫`. -/
 theorem exists_planar_two_point_delta_dsupport :
     ∃ (p q : EuclideanSpace ℝ (Fin 2)) (s : Finset (EuclideanSpace ℝ (Fin 2)))
       (c : EuclideanSpace ℝ (Fin 2) → ℂ),
       p ≠ q ∧ p ∈ s ∧ q ∈ s ∧ c p ≠ 0 ∧ c q = 0 ∧
       Distribution.dsupport (∑ x ∈ s, c x • delta x : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) = {p} ∧
-      conjDist (∑ x ∈ s, c x • delta x) = ∑ x ∈ s, c x • delta x ∧
-      𝓕⁻ ((hasTemperateGrowth_planeWave p).toTemperedDistribution) = delta p := by
+      conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap (∑ x ∈ s, c x • delta x) =
+        ∑ x ∈ s, c x • delta x ∧
+      𝓕⁻ ((Real.hasTemperateGrowth_fourierChar_inner (-p)).toTemperedDistribution) = delta p := by
   let p : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
   let q : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 1
   have hpq : p ≠ q := fun h ↦ by
@@ -504,8 +355,9 @@ theorem exists_planar_two_point_delta_dsupport :
   have hcq : c q = 0 := by simp [c, q]
   refine ⟨p, q, s, c, hpq, Finset.mem_cons_self p {q},
     Finset.mem_cons.mpr (Or.inr (Finset.mem_singleton_self q)), hcp, hcq,
-    dsupport_planar_two_point_delta hpq hcp hcq, ?_, fourierInv_planeWave p⟩
-  rw [conjDist_sum_smul_delta_eq_self_iff]
+    dsupport_planar_two_point_delta hpq hcp hcq, ?_,
+    fourierInv_hasTemperateGrowth_fourierChar_inner_neg p⟩
+  rw [conjPostcompCLM_starL_sum_smul_delta_eq_self_iff]
   exact fun _ _ ↦ by simp [c]
 
 end PlanarBenchmarks

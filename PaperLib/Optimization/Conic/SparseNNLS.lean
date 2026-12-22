@@ -30,6 +30,11 @@ consequences for Non-Negative Least Squares (NNLS), $\min_{x \in \mathbb{R}_{\ge
 - `NNLS.exists_sparse_mulVec_eq`
 - `NNLS.exists_isPrimalOptimal_card_support_le`
 - `NNLS.exists_isPrimalOptimal_eq_of_mem_cone`
+
+## References
+
+* Alvise Sommariva, Marco Vianello, *TetraFreeQ: tetrahedra-free quadrature on polyhedral
+  elements*, arXiv:2211.16620 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +62,7 @@ private lemma exists_injective_support_mulVec_eq {m n : Type*} [Fintype n] [Deci
     intro z hz hcard; let S := supp z
     by_cases hinj : Function.Injective (reducedMatrix A S).toEuclideanLin
     · refine ⟨S, restrict S z, hinj, fun j ↦ ?_, ?_⟩
-      · exact lt_of_le_of_ne (hz j.1) (Ne.symm (Finset.mem_filter.mp j.2).2)
+      · exact lt_of_le_of_ne (hz j.val) (Ne.symm (Finset.mem_filter.mp j.property).2)
       · rw [reducedMatrix_mul_eq_mul_zeroPad, zeroPad_restrict_of_eq_zero S]
         exact fun j hj ↦ by_contra fun hne ↦
           hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩)
@@ -74,10 +79,10 @@ private lemma exists_injective_support_mulVec_eq {m n : Type*} [Fintype n] [Deci
         dsimp only [w]; split_ifs with hgt
         · exact hgt
         · simpa using neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hgt) hj₁)⟩⟩
-      obtain ⟨j₀, hj₀_P, hj₀_min⟩ := P.exists_min_image (fun j : S ↦ z j.1 / w j) hP_ne
-      let t := z j₀.1 / w j₀; have hwj₀ : 0 < w j₀ := (Finset.mem_filter.mp hj₀_P).2
+      obtain ⟨j₀, hj₀_P, hj₀_min⟩ := P.exists_min_image (fun j : S ↦ z j.val / w j) hP_ne
+      let t := z j₀.val / w j₀; have hwj₀ : 0 < w j₀ := (Finset.mem_filter.mp hj₀_P).2
       have ht_pos : 0 < t :=
-        div_pos (lt_of_le_of_ne (hz j₀.1) (Ne.symm (Finset.mem_filter.mp j₀.2).2)) hwj₀
+        div_pos (lt_of_le_of_ne (hz j₀.val) (Ne.symm (Finset.mem_filter.mp j₀.property).2)) hwj₀
       let z' := z - t • zeroPad S w
       have hz'_nn : z' ∈ ProperCone.nonnegOrthant n := fun j ↦ by
         simp only [z', WithLp.ofLp_sub, Pi.sub_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
@@ -99,9 +104,9 @@ private lemma exists_injective_support_mulVec_eq {m n : Type*} [Fintype n] [Deci
         exact (Finset.mem_filter.mp hj).2 (by
           change z.ofLp j - t * (zeroPad S w).ofLp j = 0
           rw [zeroPad_apply_of_notMem S w hnotS, mul_zero, sub_zero]; exact hzj0), fun heq ↦
-        (Finset.mem_filter.mp (heq.symm ▸ j₀.2 : j₀.1 ∈ supp z')).2 (by
-          change z.ofLp j₀.1 - t * (zeroPad S w).ofLp j₀.1 = 0
-          rw [zeroPad_apply_of_mem S w j₀.2]; dsimp only [t]
+        (Finset.mem_filter.mp (heq.symm ▸ j₀.property : j₀.val ∈ supp z')).2 (by
+          change z.ofLp j₀.val - t * (zeroPad S w).ofLp j₀.val = 0
+          rw [zeroPad_apply_of_mem S w j₀.property]; dsimp only [t]
           rw [div_mul_cancel₀ _ hwj₀.ne', sub_self])⟩
       obtain ⟨T, u, hT_inj, hu_pos, hT_eq⟩ :=
         ih (supp z').card (hcard ▸ Finset.card_lt_card hsupp_sub) z' hz'_nn rfl

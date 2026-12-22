@@ -5,7 +5,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.AwayConductor.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
 
 /-!
@@ -117,9 +117,9 @@ theorem mem_integralIdealsAwayConductor_comap_iff {I : Ideal O.toSubalgebra} :
     Ideal.map_comap_of_surjective _ e.surjective I
   refine ⟨fun ⟨hne, hsup⟩ ↦ ⟨fun hI ↦ hne (hI ▸ Ideal.comap_bot_of_injective _ e.injective), ?_⟩,
     fun ⟨hne, hsup⟩ ↦ ⟨fun h0 ↦ hne (by rw [← he, h0, Ideal.map_bot]), ?_⟩⟩
-  · have h := congrArg (Ideal.map e) hsup
+  · have h := congrArg (Ideal.map (e : O.toRingOfIntegers →+* O.toSubalgebra)) hsup
     rwa [Ideal.map_sup, he, Ideal.map_top, ← conductorContraction_def] at h
-  · have h := congrArg (Ideal.map e.symm) hsup
+  · have h := congrArg (Ideal.map (e.symm : O.toSubalgebra →+* O.toRingOfIntegers)) hsup
     rw [Ideal.map_sup, Ideal.map_top, Ideal.map_symm, Ideal.map_symm] at h
     exact O.comap_toRingOfIntegersEquiv_conductorContraction ▸ h
 
@@ -162,7 +162,7 @@ theorem isMaximal_of_isPrime_ne_bot {P : Ideal O.toSubalgebra} (hP0 : P ≠ ⊥)
     P.IsMaximal :=
   Ideal.isMaximal_of_isIntegral_of_isMaximal_comap (algebraMap ℤ O.toSubalgebra)
     (Algebra.IsIntegral.isIntegral (R := ℤ) (A := O.toSubalgebra)) P
-    ((Ideal.comap_isPrime (algebraMap ℤ O.toSubalgebra) P).isMaximal
+    ((Ideal.comap_isPrime P (algebraMap ℤ O.toSubalgebra)).isMaximal
       (mt Ideal.eq_bot_of_under_eq_bot hP0))
 
 /-- Every order in a number field has Krull dimension at most one. -/
@@ -179,7 +179,7 @@ theorem existsUnique_prime_int_mem {P : Ideal O.toSubalgebra} (hP0 : P ≠ ⊥) 
     ∃! p : ℕ, p.Prime ∧ P.comap (algebraMap ℤ O.toSubalgebra) = Ideal.span {(p : ℤ)} := by
   set J : Ideal ℤ := P.comap (algebraMap ℤ O.toSubalgebra)
   have hJ0 : J ≠ ⊥ := mt Ideal.eq_bot_of_under_eq_bot hP0
-  have hJp : J.IsPrime := Ideal.comap_isPrime (algebraMap ℤ O.toSubalgebra) P
+  have hJp : J.IsPrime := Ideal.comap_isPrime P (algebraMap ℤ O.toSubalgebra)
   have hspan : J = Ideal.span {(J.absNorm : ℤ)} := (Int.ideal_span_absNorm_eq_self J).symm
   have hp0 : (J.absNorm : ℤ) ≠ 0 := fun h0 ↦ hJ0 (by rw [hspan, h0, Ideal.span_singleton_eq_bot])
   have hp : J.absNorm.Prime :=
@@ -213,7 +213,7 @@ theorem isIntegrallyClosed_toSubalgebra_iff :
     rw [mem_integralClosure_iff] at hx
     obtain ⟨y, rfl⟩ := (IsIntegrallyClosed.isIntegral_iff (R := O.toSubalgebra) (K := K)).mp
       (IsIntegral.tower_top hx)
-    exact y.2
+    exact y.property
   · rintro rfl
     rw [maximalNumberFieldOrder_toSubalgebra]
     exact integralClosure.isIntegrallyClosedOfFiniteExtension ℚ
@@ -256,7 +256,8 @@ theorem isFundamentalDiscr_discr_iff_of_finrank_eq_two (hK : Module.finrank ℚ 
     · simp [hd]
     · simp only [hd, mul_one]; omega
   · rw [O.discr_eq_index_sq_mul, h1]
-    simpa using TauCeti.Multiquadratic.isFundamentalDiscr_discr hK
+    have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+    simpa using NumberField.QuadraticField.isFundamentalDiscr_discr K
 
 /-- In a quadratic number field `K`, `O` is Dedekind iff `O.discr` is fundamental. -/
 theorem isDedekindDomain_iff_isFundamentalDiscr (hK : Module.finrank ℚ K = 2) :

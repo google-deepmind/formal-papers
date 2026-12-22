@@ -26,6 +26,11 @@ quantitative alternating remainder bounds with geometric-series instantiations.
   iterated-averaging equivalence and finite/remainder forward-difference identities.
 - `abs_eulerAccel_alternatingPartialSum_sub_le`, `abs_eulerAccel_geometric_alternating_le`:
   quantitative alternating remainder bound and closed-form geometric alternating bound.
+
+## References
+
+* Mark Fackrell, Hritika Gupta, Peter G. Taylor, *Performance Evaluation of Small Call Centres
+  in a Transient Regime*, arXiv:2403.16399 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

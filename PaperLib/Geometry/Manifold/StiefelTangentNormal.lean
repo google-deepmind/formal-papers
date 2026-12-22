@@ -62,6 +62,12 @@ the Frobenius inner product $\langle A, B \rangle_{\mathbb{C}} = \mathrm{tr}(A^H
   `Matrix.re_trace_conjTranspose_mul_le_sum_of_thinSVD`,
   `Matrix.le_re_trace_conjTranspose_mul_of_thinSVD`,
   `Matrix.mul_conjTranspose_mem_metricProjSet_semiUnitarySet`.
+
+## References
+
+* Zhenting Luan, Defeng Sun, Haoning Wang, Liping Zhang, *Efficient Online Prediction for
+  High-Dimensional Time Series via Joint Tensor Tucker Decomposition*, arXiv:2403.18320 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -696,7 +702,7 @@ theorem exists_complex_thinSVD_of_card_le {m n : Type*} [Fintype m] [Fintype n] 
   obtain ⟨w₀, hw₀⟩ := T.exists_orthonormalBasis_apply_eq_leftSingularVector
   let w := w₀.reindex (finCongr finrank_euclideanSpace)
   let emb : Fin (Fintype.card n) ↪ Fin (Fintype.card m) :=
-    ⟨fun k ↦ ⟨k.1, lt_of_lt_of_le k.2 hcard⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
+    ⟨fun k ↦ ⟨k.val, lt_of_lt_of_le k.isLt hcard⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
   let U : Matrix m (Fin (Fintype.card n)) ℂ := Matrix.of fun i k ↦ (w (emb k)).ofLp i
   let V : Matrix n (Fin (Fintype.card n)) ℂ := Matrix.of fun j k ↦ (v k).ofLp j
   have hU_orth : U ∈ semiUnitarySet m (Fin (Fintype.card n)) :=
@@ -719,17 +725,17 @@ theorem exists_complex_thinSVD_of_card_le {m n : Type*} [Fintype m] [Fintype n] 
     simpa [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply, V,
       mul_comm, eq_comm] using h
   have hv_eq : ∀ k : Fin (Fintype.card n),
-      v k = T.rightSingularBasis ⟨k.1, by simp [finrank_euclideanSpace]⟩ := fun k ↦ by
+      v k = T.rightSingularBasis ⟨k.val, by simp [finrank_euclideanSpace]⟩ := fun k ↦ by
     simp only [v, OrthonormalBasis.reindex_apply, finCongr_symm]
     exact congrArg T.rightSingularBasis (Fin.ext rfl)
   have hTv : ∀ k : Fin (Fintype.card n), T (v k) = (σ k : ℂ) • w (emb k) := fun k ↦ by
-    rw [hv_eq k, T.apply_rightSingularBasis ⟨k.1, by simp [finrank_euclideanSpace]⟩]
+    rw [hv_eq k, T.apply_rightSingularBasis ⟨k.val, by simp [finrank_euclideanSpace]⟩]
     by_cases hσ0 : σ k = 0
     · simp [σ, hσ0]
-    have hw_eq : w (emb k) = w₀ ⟨k.1, by simp [finrank_euclideanSpace]; omega⟩ := by
+    have hw_eq : w (emb k) = w₀ ⟨k.val, by simp [finrank_euclideanSpace]; omega⟩ := by
       simp only [w, emb, OrthonormalBasis.reindex_apply, finCongr_symm]
       exact congrArg w₀ (Fin.ext rfl)
-    rw [hw_eq, hw₀ ⟨k.1, by simp [finrank_euclideanSpace]⟩ _ rfl hσ0]
+    rw [hw_eq, hw₀ ⟨k.val, by simp [finrank_euclideanSpace]⟩ _ rfl hσ0]
     rfl
   have hA : A = U * Matrix.diagonal (fun k ↦ (σ k : ℂ)) * Vᴴ := by
     apply toEuclideanLin.injective

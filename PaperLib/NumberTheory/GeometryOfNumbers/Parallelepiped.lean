@@ -19,9 +19,9 @@ parallelepipeds:
    `ZLattice.covolume (PaperLib.EuclideanLattice.stdIntLattice k) = 1`.
 2. **Cassels sublattice inclusions**: for sublattices `Λ' ≤ Λ`, the index annihilation law
    `(Λ'.toAddSubgroup.relIndex Λ.toAddSubgroup : ℤ) • Λ ≤ Λ'` (`ZLattice.relIndex_smul_le`),
-   strict positivity of finite sublattice index (`ZLattice.relIndex_pos`), a counterexample
-   showing why the reversed inclusion `Λ ≤ Λ'` fails (`ZLattice.not_stdIntLattice_le_two_smul`),
-   and the bijection between `ZSpan.fundamentalDomain b ∩ Λ` and cosets
+   a counterexample showing why the reversed inclusion `Λ ≤ Λ'` fails
+   (`ZLattice.not_stdIntLattice_le_two_smul`), and the bijection between
+   `ZSpan.fundamentalDomain b ∩ Λ` and cosets
    (`ZLattice.ncard_fundamentalDomain_inter_eq_relIndex`).
 3. **Fundamental Parallelepiped Criterion**: open parallelepiped and vertex APIs on Mathlib's
    `parallelepiped`, proving `ZLattice.span_eq_of_parallelepiped_inter`,
@@ -33,8 +33,8 @@ parallelepipeds:
 - `EuclideanLattice.coe_stdIntLattice_eq_range_intToEuclidean`,
   `EuclideanLattice.intToEuclidean_mem_stdIntLattice`,
   `EuclideanLattice.covolume_stdIntLattice`.
-- `ZLattice.relIndex_nsmul_mem`, `ZLattice.relIndex_smul_le`, `ZLattice.relIndex_pos`,
-  `ZLattice.not_stdIntLattice_le_two_smul`, `ZLattice.ncard_fundamentalDomain_inter_eq_relIndex`.
+- `ZLattice.relIndex_smul_le`, `ZLattice.not_stdIntLattice_le_two_smul`,
+  `ZLattice.ncard_fundamentalDomain_inter_eq_relIndex`.
 - `ZLattice.openParallelepiped`, `ZLattice.parallelepipedVertices`,
   `ZLattice.openParallelepiped_subset_parallelepiped`,
   `ZLattice.parallelepipedVertices_subset_parallelepiped`,
@@ -42,6 +42,11 @@ parallelepipeds:
   `ZLattice.span_eq_of_parallelepiped_inter`, `ZLattice.basisOfParallelepipedInter`,
   `ZLattice.parallelepiped_inter_subset_parallelepipedVertices_iff`,
   `ZLattice.interior_parallelepiped`.
+
+## References
+
+* Max Aldrich, Daniel Gulbrandsen, Clara Keddy, *Enumerating Integral Points on Triangles in
+  $\mathbb{R}^3$*, arXiv:2610.20899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,13 +101,6 @@ namespace ZLattice
 
 section Cassels
 
-/-- For any two `ℤ`-submodules `Λ'` and `Λ` of an additive commutative group `E`, scaling any
-element `x ∈ Λ` by the relative index `Λ'.toAddSubgroup.relIndex Λ.toAddSubgroup` lands in `Λ'`. -/
-theorem relIndex_nsmul_mem {E : Type*} [AddCommGroup E] (Λ' Λ : Submodule ℤ E)
-    {x : E} (hx : x ∈ Λ) :
-    (Λ'.toAddSubgroup.relIndex Λ.toAddSubgroup) • x ∈ Λ' :=
-  AddSubgroup.nsmul_relIndex_mem Λ'.toAddSubgroup hx
-
 /-- **Cassels sublattice inclusion**: for any `ℤ`-submodules `Λ'` and `Λ` of `E`,
 `(Λ'.toAddSubgroup.relIndex Λ.toAddSubgroup : ℤ) • Λ ≤ Λ'`. In particular, when `Λ' ≤ Λ`,
 `[Λ : Λ'] • Λ ≤ Λ' ≤ Λ`. -/
@@ -110,7 +108,7 @@ theorem relIndex_smul_le {E : Type*} [AddCommGroup E] (Λ' Λ : Submodule ℤ E)
     ((Λ'.toAddSubgroup.relIndex Λ.toAddSubgroup : ℤ) • Λ) ≤ Λ' := by
   rintro _ ⟨x, hx, rfl⟩
   simp only [DistribSMul.toLinearMap_apply, natCast_zsmul]
-  exact relIndex_nsmul_mem Λ' Λ hx
+  exact AddSubgroup.nsmul_relIndex_mem Λ'.toAddSubgroup hx
 
 /-- **Fundamental domain index count**: for any `ℝ`-basis `b : Basis ι ℝ E` with `∀ i, b i ∈ Λ`,
 the number of points of `Λ` in `ZSpan.fundamentalDomain b` equals the relative index of
@@ -128,7 +126,7 @@ theorem ncard_fundamentalDomain_inter_eq_relIndex {E ι : Type*}
     refine Nat.card_congr (Equiv.ofBijective ?_ ⟨?_, ?_⟩).symm
     · refine fun q ↦ Quotient.liftOn q
         (fun x : Λ ↦ (⟨ZSpan.fract b (x : E), ZSpan.fract_mem_fundamentalDomain b x,
-          Λ.sub_mem x.2 (hle (ZSpan.floor b (x : E)).2)⟩ :
+          Λ.sub_mem x.property (hle (ZSpan.floor b (x : E)).property)⟩ :
             (ZSpan.fundamentalDomain b ∩ (Λ : Set E) : Set E)))
         (fun x y hxy ↦ ?_)
       have hxy' : (-(y : E) + (x : E)) ∈ Λ' := by
@@ -151,27 +149,6 @@ theorem ncard_fundamentalDomain_inter_eq_relIndex {E ι : Type*}
       exact ZSpan.fract_eq_self.mpr hx_dom
   rw [← Nat.card_coe_set_eq, hcard]
   rfl
-
-/-- If `Λ' ≤ Λ` is a full `ℤ`-sublattice of a discrete `ℤ`-submodule `Λ` in a finite-dimensional
-real normed space, then the index `[Λ : Λ']` is strictly positive (finite). -/
-theorem relIndex_pos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {Λ' Λ : Submodule ℤ E} [DiscreteTopology Λ] [DiscreteTopology Λ'] [IsZLattice ℝ Λ']
-    (h : Λ' ≤ Λ) : 0 < Λ'.toAddSubgroup.relIndex Λ.toAddSubgroup := by
-  have := ZLattice.module_free ℝ Λ'
-  let b := (Module.Free.chooseBasis ℤ Λ').ofZLatticeBasis ℝ Λ'
-  have hspan : Submodule.span ℤ (Set.range b) = Λ' :=
-    (Module.Free.chooseBasis ℤ Λ').ofZLatticeBasis_span ℝ Λ'
-  have hb : ∀ i, b i ∈ Λ := fun i ↦ h (by
-    have hmem : b i ∈ Submodule.span ℤ (Set.range b) := Submodule.subset_span ⟨i, rfl⟩
-    rwa [hspan] at hmem)
-  have hfin : (ZSpan.fundamentalDomain b ∩ (Λ : Set E)).Finite := by
-    have : DiscreteTopology Λ.toAddSubgroup := inferInstanceAs (DiscreteTopology Λ)
-    exact Metric.finite_isBounded_inter_isClosed DiscreteTopology.isDiscrete
-      (ZSpan.fundamentalDomain_isBounded b) Λ.toAddSubgroup.isClosed_of_discreteTopology
-  have hne : (ZSpan.fundamentalDomain b ∩ (Λ : Set E)).Nonempty :=
-    ⟨0, fun i ↦ by simp [Set.mem_Ico], Λ.zero_mem⟩
-  rw [← hspan, ← ncard_fundamentalDomain_inter_eq_relIndex b Λ hb]
-  exact (Set.ncard_pos hfin).mpr hne
 
 /-- Sharpness counterexample for Cassels' reversed inclusion: for
 `Λ = PaperLib.EuclideanLattice.stdIntLattice 2` and `Λ' = (2 : ℤ) • Λ`, we have `Λ' ≤ Λ` and
@@ -213,7 +190,7 @@ theorem not_stdIntLattice_le_two_smul :
       fin_cases k <;> simp
     conv_lhs => rw [hxb]
     simp only [Fin.sum_univ_two, Fin.isValue, map_add, map_smul, Basis.repr_self,
-      Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.coe_add, Pi.add_apply]
+      Finsupp.smul_single, smul_eq_mul, mul_one, FunLike.coe_add, Pi.add_apply]
     fin_cases i <;> simp
   have hdom : ZSpan.fundamentalDomain b2 ∩ (Λ : Set (EuclideanSpace ℝ (Fin 2))) =
       {!₂[0, 0], !₂[1, 0], !₂[0, 1], !₂[1, 1]} := by
@@ -347,16 +324,16 @@ theorem mem_openParallelepiped_iff {v : ι → E} {x : E} :
     x ∈ openParallelepiped v ↔ ∃ c : ι → ℝ, (∀ i, 0 < c i ∧ c i < 1) ∧ x = ∑ i, c i • v i := by
   rfl
 
-/-- Every point of `openParallelepiped v` lies in Mathlib's closed `parallelepiped v`. -/
+/-- Every point of `openParallelepiped v` lies in Mathlib's closed `parallelepiped ℝ v`. -/
 theorem openParallelepiped_subset_parallelepiped (v : ι → E) :
-    openParallelepiped v ⊆ parallelepiped v := by
+    openParallelepiped v ⊆ parallelepiped ℝ v := by
   rintro x ⟨c, hc, rfl⟩
   rw [mem_parallelepiped_iff]
   exact ⟨c, ⟨fun i ↦ (hc i).1.le, fun i ↦ (hc i).2.le⟩, rfl⟩
 
-/-- Every vertex of the parallelepiped lies in Mathlib's closed `parallelepiped v`. -/
+/-- Every vertex of the parallelepiped lies in Mathlib's closed `parallelepiped ℝ v`. -/
 theorem parallelepipedVertices_subset_parallelepiped (v : ι → E) :
-    parallelepipedVertices v ⊆ parallelepiped v := by
+    parallelepipedVertices v ⊆ parallelepiped ℝ v := by
   classical
   rintro _ ⟨s, rfl⟩
   rw [mem_parallelepiped_iff]
@@ -370,7 +347,7 @@ theorem mem_openParallelepiped_basis_iff (b : Basis ι ℝ E) {x : E} :
   classical
   refine ⟨fun ⟨c, hc, hx⟩ i ↦ ?_, fun h ↦ ⟨fun i ↦ b.repr x i, h, (b.sum_repr x).symm⟩⟩
   rw [hx, map_sum]
-  simpa [Finset.sum_apply', b.repr_self, Finsupp.smul_single, Finsupp.single_apply] using hc i
+  simpa [sum_apply, b.repr_self, Finsupp.smul_single, Finsupp.single_apply] using hc i
 
 /-- When `ι` is nonempty, the open parallelepiped of an `ℝ`-basis `b` contains no points of
 `Submodule.span ℤ (Set.range b)`. -/
@@ -394,39 +371,39 @@ section NormedSpace
 variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
 
 /-- **Fundamental Parallelepiped Criterion**: if `b : Basis ι ℝ E` consists of vectors of a
-`ℤ`-submodule `Λ` and `parallelepiped b ∩ (Λ : Set E) ⊆ parallelepipedVertices b`, then
+`ℤ`-submodule `Λ` and `parallelepiped ℝ b ∩ (Λ : Set E) ⊆ parallelepipedVertices b`, then
 `Submodule.span ℤ (Set.range b) = Λ`. -/
 theorem span_eq_of_parallelepiped_inter (b : Basis ι ℝ E) (Λ : Submodule ℤ E)
     (hb : ∀ i, b i ∈ Λ)
-    (hinter : parallelepiped b ∩ (Λ : Set E) ⊆ parallelepipedVertices b) :
+    (hinter : parallelepiped ℝ b ∩ (Λ : Set E) ⊆ parallelepipedVertices b) :
     Submodule.span ℤ (Set.range b) = Λ := by
   classical
   have hle : Submodule.span ℤ (Set.range b) ≤ Λ :=
     Submodule.span_le.mpr (Set.range_subset_iff.mpr hb)
   refine le_antisymm hle fun y hy ↦ ?_
-  have hr_mem : ZSpan.fract b y ∈ parallelepiped b ∩ (Λ : Set E) :=
+  have hr_mem : ZSpan.fract b y ∈ parallelepiped ℝ b ∩ (Λ : Set E) :=
     ⟨ZSpan.fundamentalDomain_subset_parallelepiped b (ZSpan.fract_mem_fundamentalDomain b y),
-      Λ.sub_mem hy (hle (ZSpan.floor b y).2)⟩
+      Λ.sub_mem hy (hle (ZSpan.floor b y).property)⟩
   obtain ⟨s, hs⟩ := hinter hr_mem
   have hs_empty : s = ∅ := by
     by_contra hs_ne
-    obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr hs_ne
+    obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp hs_ne
     have hrepr_lt : b.repr (ZSpan.fract b y) i < 1 :=
       ((ZSpan.mem_fundamentalDomain b).mp (ZSpan.fract_mem_fundamentalDomain b y) i).2
     have hrepr_eq : b.repr (ZSpan.fract b y) i = 1 := by
       rw [hs, map_sum]
-      simp [Finset.sum_apply', b.repr_self, Finsupp.single_apply, Finset.sum_ite_eq', hi]
+      simp [sum_apply, b.repr_self, Finsupp.single_apply, hi]
     linarith
   have hfr0 : ZSpan.fract b y = 0 := by rw [hs, hs_empty, Finset.sum_empty]
   have hy_eq : y = ZSpan.floor b y := sub_eq_zero.mp hfr0
   rw [hy_eq]
-  exact (ZSpan.floor b y).2
+  exact (ZSpan.floor b y).property
 
-/-- Characterization of when `parallelepiped b ∩ Λ ⊆ parallelepipedVertices b`: assuming
+/-- Characterization of when `parallelepiped ℝ b ∩ Λ ⊆ parallelepipedVertices b`: assuming
 `∀ i, b i ∈ Λ`, it holds if and only if `Submodule.span ℤ (Set.range b) = Λ`. -/
 theorem parallelepiped_inter_subset_parallelepipedVertices_iff
     (b : Basis ι ℝ E) (Λ : Submodule ℤ E) (hb : ∀ i, b i ∈ Λ) :
-    parallelepiped b ∩ (Λ : Set E) ⊆ parallelepipedVertices b ↔
+    parallelepiped ℝ b ∩ (Λ : Set E) ⊆ parallelepipedVertices b ↔
       Submodule.span ℤ (Set.range b) = Λ := by
   classical
   refine ⟨span_eq_of_parallelepiped_inter b Λ hb, fun hspan x ⟨hx_par, hx_Λ⟩ ↦ ?_⟩
@@ -443,7 +420,7 @@ theorem parallelepiped_inter_subset_parallelepipedVertices_iff
   refine ⟨s, b.repr.injective ?_⟩
   ext i
   rw [map_sum]
-  simp only [Finset.sum_apply', Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq']
+  simp only [sum_apply, Basis.repr_self, Finsupp.single_apply]
   by_cases hi : i ∈ s
   · have h1 : b.repr x i = 1 := (Finset.mem_filter.mp hi).2
     simp [hi, h1]
@@ -454,7 +431,7 @@ theorem parallelepiped_inter_subset_parallelepipedVertices_iff
 Parallelepiped Criterion. -/
 noncomputable def basisOfParallelepipedInter (b : Basis ι ℝ E) (Λ : Submodule ℤ E)
     (hb : ∀ i, b i ∈ Λ)
-    (hinter : parallelepiped b ∩ (Λ : Set E) ⊆ parallelepipedVertices b) :
+    (hinter : parallelepiped ℝ b ∩ (Λ : Set E) ⊆ parallelepipedVertices b) :
     Basis ι ℤ Λ :=
   (Basis.span (b.linearIndependent.restrict_scalars' ℤ)).map
     (LinearEquiv.ofEq _ _ (span_eq_of_parallelepiped_inter b Λ hb hinter))
@@ -463,20 +440,20 @@ noncomputable def basisOfParallelepipedInter (b : Basis ι ℝ E) (Λ : Submodul
 @[simp, grind =]
 theorem coe_basisOfParallelepipedInter (b : Basis ι ℝ E) (Λ : Submodule ℤ E)
     (hb : ∀ i, b i ∈ Λ)
-    (hinter : parallelepiped b ∩ (Λ : Set E) ⊆ parallelepipedVertices b) (i : ι) :
+    (hinter : parallelepiped ℝ b ∩ (Λ : Set E) ⊆ parallelepipedVertices b) (i : ι) :
     (basisOfParallelepipedInter b Λ hb hinter i : E) = b i := by
   simp [basisOfParallelepipedInter]
 
-/-- In a normed real vector space, the interior of `parallelepiped b` for any `ℝ`-basis `b`
+/-- In a normed real vector space, the interior of `parallelepiped ℝ b` for any `ℝ`-basis `b`
 equals `openParallelepiped b`. -/
 theorem interior_parallelepiped (b : Basis ι ℝ E) :
-    interior (parallelepiped b) = openParallelepiped b := by
-  have hcl : parallelepiped b =
+    interior (parallelepiped ℝ b) = openParallelepiped b := by
+  have hcl : parallelepiped ℝ b =
       b.equivFunL.toHomeomorph ⁻¹' Set.pi Set.univ fun _ ↦ Set.Icc (0 : ℝ) 1 := by
     ext x
     simp only [parallelepiped_basis_eq, Set.mem_ofPred_eq, Set.mem_preimage,
-      ContinuousLinearEquiv.coe_toHomeomorph, Basis.equivFunL_apply, Set.mem_pi,
-      Set.mem_univ, Set.mem_Icc, forall_true_left]
+      ContinuousLinearEquiv.coe_toHomeomorph, Basis.equivFunL_apply, Set.mem_pi, Set.mem_univ,
+      Set.mem_Icc, forall_true_left]
   have hop : openParallelepiped b =
       b.equivFunL.toHomeomorph ⁻¹' Set.pi Set.univ fun _ ↦ Set.Ioo (0 : ℝ) 1 := by
     ext x

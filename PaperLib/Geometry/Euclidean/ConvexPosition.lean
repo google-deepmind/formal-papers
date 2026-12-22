@@ -43,6 +43,11 @@ and caps (`EuclideanGeometry.IsCup`, `EuclideanGeometry.IsCap`):
   `EuclideanGeometry.IsCup.isInPlanarConvexPosition`,
   `EuclideanGeometry.IsCap.isInPlanarConvexPosition`,
   `EuclideanGeometry.HasCup.hasConvexNGon`, `EuclideanGeometry.HasCap.hasConvexNGon`.
+
+## References
+
+* Gábor Damásdi, Zichao Dong, Manfred Scheucher, Ji Zeng, *Saturation results around the
+  Erdős–Szekeres problem*, arXiv:2312.01223 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +117,7 @@ theorem IsStrictlyPosConvex.inAffineGeneralPosition
         dsimp only
         rw [Fin.val_one, Nat.mod_add_mod, Nat.add_mod_mod, Nat.mod_add_mod]
         rw [Nat.add_comm r.val 1, ← Nat.add_assoc]
-    let poly' : Polygon (EuclideanSpace ℝ (Fin 2)) (m + 3) := Polygon.rotate^[a.1] poly
+    let poly' : Polygon (EuclideanSpace ℝ (Fin 2)) (m + 3) := Polygon.rotate^[a.val] poly
     have h' : poly'.IsStrictlyPosConvex o := by
       have aux : ∀ t : ℕ, (Polygon.rotate^[t] poly).IsStrictlyPosConvex o := by
         intro t
@@ -121,10 +126,10 @@ theorem IsStrictlyPosConvex.inAffineGeneralPosition
         | succ t ih =>
           simpa [Function.iterate_succ_apply'] using
             (isStrictlyPosConvex_rotate_iff o (Polygon.rotate^[t] poly)).mpr ih
-      exact aux a.1
-    let b' : Fin (m + 3) := ⟨b.1 - a.1, by omega⟩
-    let c' : Fin (m + 3) := ⟨c.1 - a.1, by omega⟩
-    have hb'_pos : 0 < b'.val := by change 0 < b.1 - a.1; omega
+      exact aux a.val
+    let b' : Fin (m + 3) := ⟨b.val - a.val, by omega⟩
+    let c' : Fin (m + 3) := ⟨c.val - a.val, by omega⟩
+    have hb'_pos : 0 < b'.val := by change 0 < b.val - a.val; omega
     have hb'c' : b' < c' := Fin.mk_lt_mk.mpr (by omega)
     have hpos := h'.areaForm_vsub_zero_pos hb'_pos hb'c'
     have hp0 : poly' 0 = poly a := by
@@ -597,7 +602,7 @@ theorem IsCupSeq.convexIndependent {k : ℕ} {p : Fin k → EuclideanSpace ℝ (
   intro s j hj
   rw [@Finset.coe_image _ _ (Classical.decEq _) p s] at hj
   by_contra hjs
-  rcases eq_or_lt_of_le (Nat.zero_le j.1) with hj0 | hjpos
+  rcases eq_or_lt_of_le (Nat.zero_le j.val) with hj0 | hjpos
   · have hsub : p '' (s : Set (Fin k)) ⊆
         {x : EuclideanSpace ℝ (Fin 2) | (p j) 0 < x 0} := by
       rintro _ ⟨i, hi, rfl⟩
@@ -608,7 +613,7 @@ theorem IsCupSeq.convexIndependent {k : ℕ} {p : Fin k → EuclideanSpace ℝ (
     have hcvx : Convex ℝ {x : EuclideanSpace ℝ (Fin 2) | (p j) 0 < x 0} :=
       (convex_Ioi ((p j) 0)).linear_preimage (EuclideanSpace.projₗ 0)
     exact lt_irrefl ((p j) 0) (convexHull_min hsub hcvx hj)
-  · by_cases hjlast : j.1 + 1 = k
+  · by_cases hjlast : j.val + 1 = k
     · have hsub : p '' (s : Set (Fin k)) ⊆
           {x : EuclideanSpace ℝ (Fin 2) | x 0 < (p j) 0} := by
         rintro _ ⟨i, hi, rfl⟩
@@ -618,8 +623,8 @@ theorem IsCupSeq.convexIndependent {k : ℕ} {p : Fin k → EuclideanSpace ℝ (
       have hcvx : Convex ℝ {x : EuclideanSpace ℝ (Fin 2) | x 0 < (p j) 0} :=
         (convex_Iio ((p j) 0)).linear_preimage (EuclideanSpace.projₗ 0)
       exact lt_irrefl ((p j) 0) (convexHull_min hsub hcvx hj)
-    · let a : Fin k := ⟨j.1 - 1, by omega⟩
-      let b : Fin k := ⟨j.1 + 1, by omega⟩
+    · let a : Fin k := ⟨j.val - 1, by omega⟩
+      let b : Fin k := ⟨j.val + 1, by omega⟩
       have haj : a < j := Fin.mk_lt_mk.mpr (by omega)
       have hjb : j < b := Fin.mk_lt_mk.mpr (by omega)
       have hab : (p a) 0 < (p b) 0 := hp.1 (haj.trans hjb)

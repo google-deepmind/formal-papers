@@ -54,6 +54,11 @@ divisor/subfield inheritance of cyclotomic irreducibility.
   `PaperLib.NumberTheory.cyclotomic_irreducible_of_ringHom`,
   `PaperLib.NumberTheory.cyclotomic_irreducible_of_le`: divisor and subfield inheritance of
   cyclotomic irreducibility.
+
+## References
+
+* Pingzhi Yuan, Juan Li, *On the transcendence of some infinite sums*, arXiv:0909.2387 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -249,33 +254,33 @@ section SmoothPartialSums
 /-- The $q$-smooth partial sum $F_a = \sum_{m \in M} f(am)/m$ associated to modulus `q`,
 arithmetic sequence `f : ℕ → ℂ`, and unit representative `a : ℕ`. -/
 noncomputable def okadaSmoothPartialSum (q : ℕ) (f : ℕ → ℂ) (a : ℕ) : ℂ :=
-  ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.1) / (m.1 : ℂ)
+  ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.val) / (m.val : ℂ)
 
 /-- Explicit definition of `PaperLib.NumberTheory.okadaSmoothPartialSum`. -/
 theorem okadaSmoothPartialSum_def (q : ℕ) (f : ℕ → ℂ) (a : ℕ) :
     okadaSmoothPartialSum q f a =
-      ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.1) / (m.1 : ℂ) := by rfl
+      ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.val) / (m.val : ℂ) := by rfl
 
 /-- Unfolded evaluation form of `PaperLib.NumberTheory.okadaSmoothPartialSum`. -/
 @[grind =]
 theorem okadaSmoothPartialSum_apply (q : ℕ) (f : ℕ → ℂ) (a : ℕ) :
     okadaSmoothPartialSum q f a =
-      ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.1) / (m.1 : ℂ) := by rfl
+      ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.val) / (m.val : ℂ) := by rfl
 
 /-- The holomorphic $q$-smooth Dirichlet series $F_a(s) = \sum_{m \in M} f(am) m^{-s}$. -/
 noncomputable def okadaSmoothSeries (q : ℕ) (f : ℕ → ℂ) (a : ℕ) (s : ℂ) : ℂ :=
-  ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.1) * (m.1 : ℂ) ^ (-s)
+  ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.val) * (m.val : ℂ) ^ (-s)
 
 /-- Explicit definition of `PaperLib.NumberTheory.okadaSmoothSeries`. -/
 theorem okadaSmoothSeries_def (q : ℕ) (f : ℕ → ℂ) (a : ℕ) (s : ℂ) :
     okadaSmoothSeries q f a s =
-      ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.1) * (m.1 : ℂ) ^ (-s) := by rfl
+      ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.val) * (m.val : ℂ) ^ (-s) := by rfl
 
 /-- Unfolded evaluation form of `PaperLib.NumberTheory.okadaSmoothSeries`. -/
 @[grind =]
 theorem okadaSmoothSeries_apply (q : ℕ) (f : ℕ → ℂ) (a : ℕ) (s : ℂ) :
     okadaSmoothSeries q f a s =
-      ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.1) * (m.1 : ℂ) ^ (-s) := by rfl
+      ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.val) * (m.val : ℂ) ^ (-s) := by rfl
 
 /-- At `s = 1`, `okadaSmoothSeries q f a 1` equals `okadaSmoothPartialSum q f a`. -/
 @[simp]
@@ -291,7 +296,7 @@ theorem okadaSmoothSeries_congr_zmod {q : ℕ} {f : ℕ → ℂ} (hper : ∀ n, 
   rw [okadaSmoothSeries_def, okadaSmoothSeries_def]
   refine tsum_congr fun m ↦ ?_
   rw [periodic_eq_of_zmod_eq hper
-    (show ((a * m.1 : ℕ) : ZMod q) = ((b * m.1 : ℕ) : ZMod q) by push_cast; rw [hab])]
+    (show ((a * m.val : ℕ) : ZMod q) = ((b * m.val : ℕ) : ZMod q) by push_cast; rw [hab])]
 
 /-- Congruence modulo `q` for `okadaSmoothPartialSum` when `f` is `q`-periodic. -/
 theorem okadaSmoothPartialSum_congr_zmod {q : ℕ} {f : ℕ → ℂ} (hper : ∀ n, f (n + q) = f n)
@@ -302,31 +307,32 @@ theorem okadaSmoothPartialSum_congr_zmod {q : ℕ} {f : ℕ → ℂ} (hper : ∀
 /-- Absolute summability of `okadaSmoothSeries` for `0 < q`, `q`-periodic `f`, and `0 < s.re`. -/
 theorem summable_norm_okadaSmoothSeries {q : ℕ} (hq : 0 < q) {f : ℕ → ℂ}
     (hper : ∀ n, f (n + q) = f n) (a : ℕ) {s : ℂ} (hs : 0 < s.re) :
-    Summable (fun m : Nat.factoredNumbers q.primeFactors ↦ ‖f (a * m.1) * (m.1 : ℂ) ^ (-s)‖) := by
+    Summable (fun m : Nat.factoredNumbers q.primeFactors ↦ ‖f (a * m.val) * (m.val : ℂ) ^
+        (-s)‖) := by
   let C : ℝ := ∑ r ∈ Finset.Icc 1 q, ‖f r‖
   have hF : ∀ p ∈ q.primeFactors, p.Prime := fun _ hp ↦ (Nat.mem_primeFactors.mp hp).1
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun m ↦ ?_)
     ((summable_norm_factoredNumbers_cpow_neg hF hs).mul_left C)
   rw [norm_mul]
-  exact mul_le_mul_of_nonneg_right (norm_periodic_le hq hper (a * m.1)) (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_right (norm_periodic_le hq hper (a * m.val)) (norm_nonneg _)
 
 /-- Summability of `okadaSmoothSeries` for `0 < q`, `q`-periodic `f`, and `0 < s.re`. -/
 theorem summable_okadaSmoothSeries {q : ℕ} (hq : 0 < q) {f : ℕ → ℂ}
     (hper : ∀ n, f (n + q) = f n) (a : ℕ) {s : ℂ} (hs : 0 < s.re) :
-    Summable (fun m : Nat.factoredNumbers q.primeFactors ↦ f (a * m.1) * (m.1 : ℂ) ^ (-s)) :=
+    Summable (fun m : Nat.factoredNumbers q.primeFactors ↦ f (a * m.val) * (m.val : ℂ) ^ (-s)) :=
   (summable_norm_okadaSmoothSeries hq hper a hs).of_norm
 
 /-- Absolute summability of `okadaSmoothPartialSum` for `0 < q` and `q`-periodic `f`. -/
 theorem summable_norm_okadaSmoothPartialSum {q : ℕ} (hq : 0 < q) {f : ℕ → ℂ}
     (hper : ∀ n, f (n + q) = f n) (a : ℕ) :
-    Summable (fun m : Nat.factoredNumbers q.primeFactors ↦ ‖f (a * m.1) / (m.1 : ℂ)‖) := by
+    Summable (fun m : Nat.factoredNumbers q.primeFactors ↦ ‖f (a * m.val) / (m.val : ℂ)‖) := by
   simpa only [div_eq_mul_inv, ← Complex.cpow_neg_one] using
     summable_norm_okadaSmoothSeries hq hper a (s := 1) (by norm_num)
 
 /-- Summability of `okadaSmoothPartialSum` for `0 < q` and `q`-periodic `f`. -/
 theorem summable_okadaSmoothPartialSum {q : ℕ} (hq : 0 < q) {f : ℕ → ℂ}
     (hper : ∀ n, f (n + q) = f n) (a : ℕ) :
-    Summable (fun m : Nat.factoredNumbers q.primeFactors ↦ f (a * m.1) / (m.1 : ℂ)) :=
+    Summable (fun m : Nat.factoredNumbers q.primeFactors ↦ f (a * m.val) / (m.val : ℂ)) :=
   (summable_norm_okadaSmoothPartialSum hq hper a).of_norm
 
 /-- Expansion of `okadaSmoothSeries q f a s` into `f a` plus `okadaNonUnits q` terms
@@ -337,33 +343,34 @@ theorem okadaSmoothSeries_eq_add_sum_nonUnits {q : ℕ} (hq : 0 < q) {f : ℕ �
   classical
   let M_res (r : ℕ) :=
     {m : ℕ // m ∈ Nat.factoredNumbers q.primeFactors ∧ ((a * m : ℕ) : ZMod q) = (r : ZMod q)}
-  let e : Nat.factoredNumbers q.primeFactors ≃ Σ r : Finset.Icc 1 q, M_res r.1 :=
-    { toFun := fun m ↦ ⟨⟨repIcc q (a * m.1), repIcc_mem_Icc hq (a * m.1)⟩,
-        ⟨m.1, m.2, (zmod_repIcc q (a * m.1)).symm⟩⟩
-      invFun := fun p ↦ ⟨p.2.1, p.2.2.1⟩
+  let e : Nat.factoredNumbers q.primeFactors ≃ Σ r : Finset.Icc 1 q, M_res r.val :=
+    { toFun := fun m ↦ ⟨⟨repIcc q (a * m.val), repIcc_mem_Icc hq (a * m.val)⟩,
+        ⟨m.val, m.property, (zmod_repIcc q (a * m.val)).symm⟩⟩
+      invFun := fun p ↦ ⟨p.2.val, p.2.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨r, hr⟩, ⟨m, hm, hcong⟩⟩ ↦ by
         have hr_eq : repIcc q (a * m) = r := repIcc_inj_of_mem_Icc
           (repIcc_mem_Icc hq (a * m)) hr ((zmod_repIcc q (a * m)).trans hcong)
         cases hr_eq; rfl }
-  have hsumm : Summable (fun p : Σ r : Finset.Icc 1 q, M_res r.1 ↦
-      f (a * p.2.1) * (p.2.1 : ℂ) ^ (-s)) :=
+  have hsumm : Summable (fun p : Σ r : Finset.Icc 1 q, M_res r.val ↦
+      f (a * p.2.val) * (p.2.val : ℂ) ^ (-s)) :=
     (e.symm.summable_iff).mpr (summable_okadaSmoothSeries hq hper a hs)
-  have he : ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.1) * (m.1 : ℂ) ^ (-s) =
-      ∑' p : Σ r : Finset.Icc 1 q, M_res r.1, f (a * p.2.1) * (p.2.1 : ℂ) ^ (-s) :=
+  have he : ∑' m : Nat.factoredNumbers q.primeFactors, f (a * m.val) * (m.val : ℂ) ^ (-s) =
+      ∑' p : Σ r : Finset.Icc 1 q, M_res r.val, f (a * p.2.val) * (p.2.val : ℂ) ^ (-s) :=
     (e.symm.tsum_eq fun m : Nat.factoredNumbers q.primeFactors ↦
-      f (a * m.1) * (m.1 : ℂ) ^ (-s)).symm
+      f (a * m.val) * (m.val : ℂ) ^ (-s)).symm
   rw [okadaSmoothSeries_def, he, hsumm.tsum_sigma, tsum_fintype]
-  let g : ℕ → ℂ := fun r ↦ ∑' m : M_res r, f (a * m.1) * (m.1 : ℂ) ^ (-s)
-  change ∑ b : Finset.Icc 1 q, g b.1 = _
+  let g : ℕ → ℂ := fun r ↦ ∑' m : M_res r, f (a * m.val) * (m.val : ℂ) ^ (-s)
+  change ∑ b : Finset.Icc 1 q, g b.val = _
   rw [Finset.sum_coe_sort (Finset.Icc 1 q) g]
   dsimp only [g]
-  have hterm : ∀ r ∈ Finset.Icc 1 q, (∑' m : M_res r, f (a * m.1) * (m.1 : ℂ) ^ (-s)) =
+  have hterm : ∀ r ∈ Finset.Icc 1 q, (∑' m : M_res r, f (a * m.val) * (m.val : ℂ) ^ (-s)) =
       if r = a then f a else if r ∈ okadaNonUnits q then f r * okadaSeriesFactor q r a s else 0 :=
     fun r hr ↦ by
-      rw [show (∑' m : M_res r, f (a * m.1) * (m.1 : ℂ) ^ (-s)) =
-          f r * ∑' m : M_res r, (m.1 : ℂ) ^ (-s) by
-        rw [← tsum_mul_left]; exact tsum_congr fun m ↦ by rw [periodic_eq_of_zmod_eq hper m.2.2]]
+      rw [show (∑' m : M_res r, f (a * m.val) * (m.val : ℂ) ^ (-s)) =
+          f r * ∑' m : M_res r, (m.val : ℂ) ^ (-s) by
+        rw [← tsum_mul_left]; exact tsum_congr fun m ↦ by rw [periodic_eq_of_zmod_eq hper
+            m.property.2]]
       by_cases hrunit : r ∈ okadaUnits q
       · by_cases hra : r = a
         · subst hra
@@ -374,8 +381,8 @@ theorem okadaSmoothSeries_eq_add_sum_nonUnits {q : ℕ} (hq : 0 < q) {f : ℕ �
               left_inv := fun ⟨m, hm, hcong⟩ ↦ Subtype.ext
                 ((mem_factoredNumbers_and_zmod_eq_iff_of_coprime hq ha ha hm).mp hcong).1.symm
               right_inv := fun _ ↦ rfl }
-          have hsum1 : (∑' m : M_res r, (m.1 : ℂ) ^ (-s)) = 1 :=
-            (e1.symm.tsum_eq (fun m : M_res r ↦ (m.1 : ℂ) ^ (-s))).symm.trans
+          have hsum1 : (∑' m : M_res r, (m.val : ℂ) ^ (-s)) = 1 :=
+            (e1.symm.tsum_eq (fun m : M_res r ↦ (m.val : ℂ) ^ (-s))).symm.trans
               (by rw [tsum_fintype, Fintype.sum_unique]; simp [e1])
           rw [hsum1, mul_one, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
         · have : IsEmpty (M_res r) := ⟨fun ⟨m, hm, hcong⟩ ↦
@@ -589,8 +596,8 @@ private lemma tendsto_tsum_periodic_block_rpow {q : ℕ} (hq : 0 < q) {f : ℕ �
   exact tendsto_tsum_of_dominated_convergence hbound_sum hlim hdom
 
 private def equivNatProdIccPos (q : ℕ) (hq : 0 < q) : ℕ × Finset.Icc 1 q ≃ {n : ℕ // 0 < n} where
-  toFun := fun ⟨n, r⟩ ↦ ⟨q * n + r.1, by have := (Finset.mem_Icc.mp r.2).1; omega⟩
-  invFun := fun k ↦ ⟨(k.1 - 1) / q, ⟨(k.1 - 1) % q + 1,
+  toFun := fun ⟨n, r⟩ ↦ ⟨q * n + r.val, by have := (Finset.mem_Icc.mp r.property).1; omega⟩
+  invFun := fun k ↦ ⟨(k.val - 1) / q, ⟨(k.val - 1) % q + 1,
     Finset.mem_Icc.mpr ⟨by omega, Nat.succ_le_of_lt (Nat.mod_lt _ hq)⟩⟩⟩
   left_inv := fun ⟨n, ⟨r, hr⟩⟩ ↦ by
     have hr1 := (Finset.mem_Icc.mp hr).1; have hrq := (Finset.mem_Icc.mp hr).2
@@ -604,11 +611,12 @@ private def equivNatProdIccPos (q : ℕ) (hq : 0 < q) : ℕ × Finset.Icc 1 q �
 private def equivSmoothCoprime (q : ℕ) (hq : 0 < q) :
     Nat.factoredNumbers q.primeFactors × {k : ℕ // 0 < k ∧ k.Coprime q} ≃ {n : ℕ // 0 < n} where
   toFun := fun ⟨m, k⟩ ↦
-    ⟨m.1 * k.1, mul_pos (Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_factoredNumbers m.2)) k.2.1⟩
+    ⟨m.val * k.val, mul_pos (Nat.pos_of_ne_zero
+        (Nat.ne_zero_of_mem_factoredNumbers m.property)) k.property.1⟩
   invFun := fun n ↦
-    ⟨⟨Nat.radicalPart q n.1, radicalPart_mem_factoredNumbers hq.ne'⟩,
-      ⟨Nat.radicalCoprimePart q n.1, Nat.radicalCoprimePart_pos q n.1,
-        Nat.coprime_radicalCoprimePart q n.1⟩⟩
+    ⟨⟨Nat.radicalPart q n.val, radicalPart_mem_factoredNumbers hq.ne'⟩,
+      ⟨Nat.radicalCoprimePart q n.val, Nat.radicalCoprimePart_pos q n.val,
+        Nat.coprime_radicalCoprimePart q n.val⟩⟩
   left_inv := fun ⟨⟨m, hm⟩, ⟨k, hk0, hkc⟩⟩ ↦ by
     have hm0 := Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_factoredNumbers hm)
     have h := eq_radicalPart_and_radicalCoprimePart_of_factoredNumbers_mul_eq hq.ne'
@@ -619,7 +627,7 @@ private def equivSmoothCoprime (q : ℕ) (hq : 0 < q) :
 private lemma LFunction_eq_tsum_coprime {q : ℕ} [NeZero q]
     (χ : DirichletCharacter ℂ q) {s : ℂ} (hs : 1 < s.re) :
     χ.LFunction s =
-      ∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, χ (k.1 : ZMod q) * (k.1 : ℂ) ^ (-s) := by
+      ∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, χ (k.val : ZMod q) * (k.val : ℂ) ^ (-s) := by
   rw [DirichletCharacter.LFunction_eq_LSeries χ hs, LSeries]
   let f : ℕ → ℂ := fun n ↦ LSeries.term (χ ·) s n
   have hsupp : Function.support f ⊆
@@ -633,12 +641,12 @@ private lemma LFunction_eq_tsum_coprime {q : ℕ} [NeZero q]
         exact fun hcop ↦ hnot ⟨⟨n, Nat.pos_of_ne_zero hn0, hcop⟩, rfl⟩
       rw [LSeries.term_of_ne_zero hn0, MulChar.map_nonunit χ hnu, zero_div] at hn
       exact hn rfl
-  have hts : (∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, f k.1) = ∑' n : ℕ, f n :=
+  have hts : (∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, f k.val) = ∑' n : ℕ, f n :=
     Function.Injective.tsum_eq Subtype.val_injective hsupp
   change ∑' n : ℕ, f n = _
   rw [← hts]
   exact tsum_congr fun k ↦ by
-    dsimp only [f]; rw [LSeries.term_of_ne_zero k.2.1.ne', Complex.cpow_neg, div_eq_mul_inv]
+    dsimp only [f]; rw [LSeries.term_of_ne_zero k.property.1.ne', Complex.cpow_neg, div_eq_mul_inv]
 
 private lemma summable_norm_nat_cpow_neg {s : ℂ} (hs : 1 < s.re) :
     Summable (fun n : ℕ ↦ ‖(n : ℂ) ^ (-s)‖) := by
@@ -653,7 +661,7 @@ private lemma summable_norm_nat_cpow_neg {s : ℂ} (hs : 1 < s.re) :
 
 private lemma summable_coprime_dirichletChar {q : ℕ} (χ : DirichletCharacter ℂ q)
     {s : ℂ} (hs : 1 < s.re) :
-    Summable (fun k : {k : ℕ // 0 < k ∧ k.Coprime q} ↦ χ (k.1 : ZMod q) * (k.1 : ℂ) ^ (-s)) :=
+    Summable (fun k : {k : ℕ // 0 < k ∧ k.Coprime q} ↦ χ (k.val : ZMod q) * (k.val : ℂ) ^ (-s)) :=
   Summable.of_norm_bounded ((summable_norm_nat_cpow_neg hs).subtype _) fun k ↦ by
     rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (χ.norm_le_one _)
 
@@ -666,65 +674,69 @@ private lemma tsum_periodic_block_eq_char_LFunction {q : ℕ} [NeZero q] (hq : 0
   let s : ℂ := (x : ℂ)
   have hs : 1 < s.re := by simpa [s] using hx
   let C : ℝ := ∑ r ∈ Finset.Icc 1 q, ‖f r‖
-  have hnat_summ : Summable (fun n : {n : ℕ // 0 < n} ↦ ‖f n.1 * (n.1 : ℂ) ^ (-s)‖) :=
+  have hnat_summ : Summable (fun n : {n : ℕ // 0 < n} ↦ ‖f n.val * (n.val : ℂ) ^ (-s)‖) :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ by
       rw [norm_mul]
-      exact mul_le_mul_of_nonneg_right (norm_periodic_le hq hper n.1) (norm_nonneg _))
+      exact mul_le_mul_of_nonneg_right (norm_periodic_le hq hper n.val) (norm_nonneg _))
       (((summable_norm_nat_cpow_neg hs).subtype _).mul_left C)
   have hprod1 : Summable (fun p : ℕ × Finset.Icc 1 q ↦
-      f (q * p.1 + p.2.1) * ((q * p.1 + p.2.1 : ℕ) : ℂ) ^ (-s)) :=
+      f (q * p.1 + p.2.val) * ((q * p.1 + p.2.val : ℕ) : ℂ) ^ (-s)) :=
     ((equivNatProdIccPos q hq).summable_iff.mpr hnat_summ.of_norm).congr fun _ ↦ rfl
   have hprod2 : Summable (fun p : Nat.factoredNumbers q.primeFactors ×
-      {k : ℕ // 0 < k ∧ k.Coprime q} ↦ f (p.1.1 * p.2.1) * ((p.1.1 * p.2.1 : ℕ) : ℂ) ^ (-s)) :=
+      {k : ℕ // 0 < k ∧
+          k.Coprime q} ↦ f (p.1.val * p.2.val) * ((p.1.val * p.2.val : ℕ) : ℂ) ^ (-s)) :=
     ((equivSmoothCoprime q hq).summable_iff.mpr hnat_summ.of_norm).congr fun _ ↦ rfl
   have hLHS : ∑' n : ℕ, ∑ r ∈ Finset.Icc 1 q, f r * ((q * n + r : ℕ) : ℂ) ^ (-s) =
-      ∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, (k.1 : ℂ) ^ (-s) * okadaSmoothSeries q f k.1 s := by
+      ∑' k : {k : ℕ // 0 < k ∧
+          k.Coprime q}, (k.val : ℂ) ^ (-s) * okadaSmoothSeries q f k.val s := by
     calc ∑' n : ℕ, ∑ r ∈ Finset.Icc 1 q, f r * ((q * n + r : ℕ) : ℂ) ^ (-s)
-      _ = ∑' n : ℕ, ∑ r : Finset.Icc 1 q, f (q * n + r.1) * ((q * n + r.1 : ℕ) : ℂ) ^ (-s) :=
+      _ = ∑' n : ℕ, ∑ r : Finset.Icc 1 q, f (q * n + r.val) * ((q * n + r.val : ℕ) : ℂ) ^ (-s) :=
           tsum_congr fun n ↦ by
             rw [← Finset.sum_coe_sort (Finset.Icc 1 q)]
             exact Finset.sum_congr rfl fun r _ ↦ by rw [periodic_mul_add hper]
       _ = ∑' p : ℕ × Finset.Icc 1 q,
-            f (q * p.1 + p.2.1) * ((q * p.1 + p.2.1 : ℕ) : ℂ) ^ (-s) := by
+            f (q * p.1 + p.2.val) * ((q * p.1 + p.2.val : ℕ) : ℂ) ^ (-s) := by
           rw [hprod1.tsum_prod]; exact tsum_congr fun n ↦ (tsum_fintype _).symm
-      _ = ∑' n : {n : ℕ // 0 < n}, f n.1 * (n.1 : ℂ) ^ (-s) :=
-          (equivNatProdIccPos q hq).tsum_eq (fun n : {n : ℕ // 0 < n} ↦ f n.1 * (n.1 : ℂ) ^ (-s))
+      _ = ∑' n : {n : ℕ // 0 < n}, f n.val * (n.val : ℂ) ^ (-s) :=
+          (equivNatProdIccPos q hq).tsum_eq (fun n : {n : ℕ // 0 < n} ↦ f n.val * (n.val : ℂ) ^
+              (-s))
       _ = ∑' p : Nat.factoredNumbers q.primeFactors × {k : ℕ // 0 < k ∧ k.Coprime q},
-            f (p.1.1 * p.2.1) * ((p.1.1 * p.2.1 : ℕ) : ℂ) ^ (-s) :=
+            f (p.1.val * p.2.val) * ((p.1.val * p.2.val : ℕ) : ℂ) ^ (-s) :=
           ((equivSmoothCoprime q hq).tsum_eq
-            (fun n : {n : ℕ // 0 < n} ↦ f n.1 * (n.1 : ℂ) ^ (-s))).symm
+            (fun n : {n : ℕ // 0 < n} ↦ f n.val * (n.val : ℂ) ^ (-s))).symm
       _ = ∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, ∑' m : Nat.factoredNumbers q.primeFactors,
-            f (m.1 * k.1) * ((m.1 * k.1 : ℕ) : ℂ) ^ (-s) := by
+            f (m.val * k.val) * ((m.val * k.val : ℕ) : ℂ) ^ (-s) := by
           rw [hprod2.tsum_prod]
           exact (hprod2 : Summable (Function.uncurry fun
             (m : Nat.factoredNumbers q.primeFactors) (k : {k : ℕ // 0 < k ∧ k.Coprime q}) ↦
-              f (m.1 * k.1) * ((m.1 * k.1 : ℕ) : ℂ) ^ (-s))).tsum_comm.symm
+              f (m.val * k.val) * ((m.val * k.val : ℕ) : ℂ) ^ (-s))).tsum_comm.symm
       _ = ∑' k : {k : ℕ // 0 < k ∧ k.Coprime q},
-            (k.1 : ℂ) ^ (-s) * okadaSmoothSeries q f k.1 s := tsum_congr fun k ↦ by
+            (k.val : ℂ) ^ (-s) * okadaSmoothSeries q f k.val s := tsum_congr fun k ↦ by
           rw [okadaSmoothSeries_def, ← tsum_mul_left]
           exact tsum_congr fun m ↦ by
-            rw [mul_comm m.1 k.1, Nat.cast_mul, Complex.natCast_mul_natCast_cpow]; ring
+            rw [mul_comm m.val k.val, Nat.cast_mul, Complex.natCast_mul_cpow]; ring
   have hRHS : (q.totient : ℂ)⁻¹ * ∑ χ : DirichletCharacter ℂ q,
       (∑ a ∈ okadaUnits q, χ⁻¹ (a : ZMod q) * okadaSmoothSeries q f a s) * χ.LFunction s =
-      ∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, (k.1 : ℂ) ^ (-s) * okadaSmoothSeries q f k.1 s := by
+      ∑' k : {k : ℕ // 0 < k ∧
+          k.Coprime q}, (k.val : ℂ) ^ (-s) * okadaSmoothSeries q f k.val s := by
     simp_rw [LFunction_eq_tsum_coprime _ hs]
     have hsumm_term : ∀ χ : DirichletCharacter ℂ q, ∀ a ∈ okadaUnits q,
         Summable (fun k : {k : ℕ // 0 < k ∧ k.Coprime q} ↦
           (χ⁻¹ (a : ZMod q) * okadaSmoothSeries q f a s) *
-            (χ (k.1 : ZMod q) * (k.1 : ℂ) ^ (-s))) :=
+            (χ (k.val : ZMod q) * (k.val : ℂ) ^ (-s))) :=
       fun χ _ _ ↦ (summable_coprime_dirichletChar χ hs).mul_left _
     have hpull : ∑ χ : DirichletCharacter ℂ q,
         (∑ a ∈ okadaUnits q, χ⁻¹ (a : ZMod q) * okadaSmoothSeries q f a s) *
-          (∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, χ (k.1 : ZMod q) * (k.1 : ℂ) ^ (-s)) =
+          (∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, χ (k.val : ZMod q) * (k.val : ℂ) ^ (-s)) =
         ∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, ∑ χ : DirichletCharacter ℂ q,
           ∑ a ∈ okadaUnits q, (χ⁻¹ (a : ZMod q) * okadaSmoothSeries q f a s) *
-            (χ (k.1 : ZMod q) * (k.1 : ℂ) ^ (-s)) := by
+            (χ (k.val : ZMod q) * (k.val : ℂ) ^ (-s)) := by
       have h1 : ∀ χ : DirichletCharacter ℂ q,
           (∑ a ∈ okadaUnits q, χ⁻¹ (a : ZMod q) * okadaSmoothSeries q f a s) *
-            (∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, χ (k.1 : ZMod q) * (k.1 : ℂ) ^ (-s)) =
+            (∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, χ (k.val : ZMod q) * (k.val : ℂ) ^ (-s)) =
           ∑' k : {k : ℕ // 0 < k ∧ k.Coprime q}, ∑ a ∈ okadaUnits q,
             (χ⁻¹ (a : ZMod q) * okadaSmoothSeries q f a s) *
-              (χ (k.1 : ZMod q) * (k.1 : ℂ) ^ (-s)) := fun χ ↦ by
+              (χ (k.val : ZMod q) * (k.val : ℂ) ^ (-s)) := fun χ ↦ by
         rw [Finset.sum_mul]; simp_rw [← tsum_mul_left]
         exact (Summable.tsum_finsetSum fun a ha ↦ hsumm_term χ a ha).symm
       rw [Finset.sum_congr rfl fun χ _ ↦ h1 χ]
@@ -733,24 +745,24 @@ private lemma tsum_periodic_block_eq_char_LFunction {q : ℕ} [NeZero q] (hq : 0
     refine tsum_congr fun k ↦ ?_
     rw [Finset.sum_comm]
     have hinner : ∑ a ∈ okadaUnits q, ∑ χ : DirichletCharacter ℂ q,
-        (χ⁻¹ (a : ZMod q) * okadaSmoothSeries q f a s) * (χ (k.1 : ZMod q) * (k.1 : ℂ) ^ (-s)) =
-        (k.1 : ℂ) ^ (-s) * ∑ a ∈ okadaUnits q, okadaSmoothSeries q f a s *
-          (∑ χ : DirichletCharacter ℂ q, χ⁻¹ (a : ZMod q) * χ (k.1 : ZMod q)) := by
+        (χ⁻¹ (a : ZMod q) * okadaSmoothSeries q f a s) * (χ (k.val : ZMod q) * (k.val : ℂ) ^ (-s)) =
+        (k.val : ℂ) ^ (-s) * ∑ a ∈ okadaUnits q, okadaSmoothSeries q f a s *
+          (∑ χ : DirichletCharacter ℂ q, χ⁻¹ (a : ZMod q) * χ (k.val : ZMod q)) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun a _ ↦ ?_
       rw [Finset.mul_sum, Finset.mul_sum]; exact Finset.sum_congr rfl fun χ _ ↦ by ring
     have horth : ∀ a ∈ okadaUnits q,
-        ∑ χ : DirichletCharacter ℂ q, χ⁻¹ (a : ZMod q) * χ (k.1 : ZMod q) =
-          if (a : ZMod q) = (k.1 : ZMod q) then (q.totient : ℂ) else 0 := fun a ha ↦ by
+        ∑ χ : DirichletCharacter ℂ q, χ⁻¹ (a : ZMod q) * χ (k.val : ZMod q) =
+          if (a : ZMod q) = (k.val : ZMod q) then (q.totient : ℂ) else 0 := fun a ha ↦ by
       have ha_u : IsUnit (a : ZMod q) :=
         (ZMod.isUnit_iff_coprime a q).mpr (mem_okadaUnits.mp ha).2.2
       simp_rw [zmod_char_inv_apply _ ha_u]
-      exact DirichletCharacter.sum_char_inv_mul_char_eq ℂ ha_u (k.1 : ZMod q)
-    let a₀ := repIcc q k.1
-    have ha₀_mem : a₀ ∈ okadaUnits q := repIcc_mem_okadaUnits hq k.2.2
-    have ha₀_zmod : (a₀ : ZMod q) = (k.1 : ZMod q) := zmod_repIcc q k.1
+      exact DirichletCharacter.sum_char_inv_mul_char_eq ℂ ha_u (k.val : ZMod q)
+    let a₀ := repIcc q k.val
+    have ha₀_mem : a₀ ∈ okadaUnits q := repIcc_mem_okadaUnits hq k.property.2
+    have ha₀_zmod : (a₀ : ZMod q) = (k.val : ZMod q) := zmod_repIcc q k.val
     have hcollapse : ∑ a ∈ okadaUnits q, okadaSmoothSeries q f a s *
-        (if (a : ZMod q) = (k.1 : ZMod q) then (q.totient : ℂ) else 0) =
-        okadaSmoothSeries q f k.1 s * (q.totient : ℂ) :=
+        (if (a : ZMod q) = (k.val : ZMod q) then (q.totient : ℂ) else 0) =
+        okadaSmoothSeries q f k.val s * (q.totient : ℂ) :=
       Finset.sum_eq_single a₀
         (fun a ha hne ↦ by
           rw [ite_eq_right_iff.mpr fun heq ↦ absurd (repIcc_inj_of_mem_Icc
@@ -927,23 +939,24 @@ private lemma periodicHarmonicSum_comp_mul_eq_zero_of_eq_zero {q t : ℕ} (hq : 
   let φ : E →ₐ[ℚ] ℂ := E.val.restrictScalars ℚ
   let ψ : E →ₐ[ℚ] ℂ := (E.val.comp σ.toAlgHom).restrictScalars ℚ
   let ι := ↥(Finset.Icc 1 (q - 1))
-  let l : ι → ℂ := fun j ↦ Complex.log (1 - stdRootOfUnity q ^ j.1)
+  let l : ι → ℂ := fun j ↦ Complex.log (1 - stdRootOfUnity q ^ j.val)
   let β : ι → E := fun j ↦
-    ∑ a ∈ (Finset.Icc 1 q).attach, algebraMap K E ⟨f a.1, hfK a.1 a.2⟩ * ζE ^ (-(a.1 * j.1 : ℤ))
+    ∑ a ∈ (Finset.Icc 1 q).attach, algebraMap K E ⟨f a.val, hfK a.val a.property⟩ * ζE ^
+        (-(a.val * j.val : ℤ))
   have hl : ∀ j : ι, l j ∈ TauCeti.algebraicLogs := fun j ↦
-    log_one_sub_stdRootOfUnity_pow_mem_algebraicLogs (Finset.mem_Icc.mp j.2).1
-      (by have := (Finset.mem_Icc.mp j.2).2; omega)
+    log_one_sub_stdRootOfUnity_pow_mem_algebraicLogs (Finset.mem_Icc.mp j.property).1
+      (by have := (Finset.mem_Icc.mp j.property).2; omega)
   have hφβ : ∀ j : ι,
-      φ (β j) = ∑ a ∈ Finset.Icc 1 q, f a * stdRootOfUnity q ^ (-(a * j.1 : ℤ)) := fun j ↦ by
+      φ (β j) = ∑ a ∈ Finset.Icc 1 q, f a * stdRootOfUnity q ^ (-(a * j.val : ℤ)) := fun j ↦ by
     dsimp only [β, φ]; rw [map_sum, Finset.sum_congr rfl fun a _ ↦ by rw [map_mul, map_zpow₀]]
-    exact Finset.sum_attach (Finset.Icc 1 q) fun a ↦ f a * stdRootOfUnity q ^ (-(a * j.1 : ℤ))
+    exact Finset.sum_attach (Finset.Icc 1 q) fun a ↦ f a * stdRootOfUnity q ^ (-(a * j.val : ℤ))
   have hβ_alg : ∀ j : ι, IsAlgebraic ℚ (φ (β j)) := fun j ↦ by
     rw [hφβ j]
     refine Finset.sum_induction _ (fun x ↦ IsAlgebraic ℚ x)
       (fun _ _ hx hy ↦ hx.add hy) isAlgebraic_zero fun a ha ↦ ?_
-    have hpow : IsAlgebraic ℚ (stdRootOfUnity q ^ (-(a * j.1 : ℤ))) := by
-      rw [zpow_neg, show (a * j.1 : ℤ) = ((a * j.1 : ℕ) : ℤ) by push_cast; rfl, zpow_natCast]
-      exact ((isAlgebraic_stdRootOfUnity hq0).pow (a * j.1)).inv
+    have hpow : IsAlgebraic ℚ (stdRootOfUnity q ^ (-(a * j.val : ℤ))) := by
+      rw [zpow_neg, show (a * j.val : ℤ) = ((a * j.val : ℕ) : ℤ) by push_cast; rfl, zpow_natCast]
+      exact ((isAlgebraic_stdRootOfUnity hq0).pow (a * j.val)).inv
     exact (halg a ha).mul hpow
   have hsum_φ : ∑ j : ι, φ (β j) * l j = 0 := by
     have hfl := periodicHarmonicSum_eq_fourier_log hq hper hsum
@@ -954,12 +967,12 @@ private lemma periodicHarmonicSum_comp_mul_eq_zero_of_eq_zero {q t : ℕ} (hq : 
     simpa only [hφβ, l] using hsum0
   have hsum_ψ := sum_algHom_mul_eq_zero_of_sum_mul_eq_zero φ ψ hl hβ_alg hsum_φ
   have hψβ : ∀ j : ι, ψ (β j) =
-      ∑ b ∈ Finset.Icc 1 q, f (t * b) * stdRootOfUnity q ^ (-(b * j.1 : ℤ)) := fun j ↦ by
+      ∑ b ∈ Finset.Icc 1 q, f (t * b) * stdRootOfUnity q ^ (-(b * j.val : ℤ)) := fun j ↦ by
     have hterm : ∀ a : {a : ℕ // a ∈ Finset.Icc 1 q},
-        ψ (algebraMap K E ⟨f a.1, hfK a.1 a.2⟩ * ζE ^ (-(a.1 * j.1 : ℤ))) =
-          f a.1 * stdRootOfUnity q ^ (-((tinv * a.1 : ℕ) * j.1 : ℤ)) := fun a ↦ by
+        ψ (algebraMap K E ⟨f a.val, hfK a.val a.property⟩ * ζE ^ (-(a.val * j.val : ℤ))) =
+          f a.val * stdRootOfUnity q ^ (-((tinv * a.val : ℕ) * j.val : ℤ)) := fun a ↦ by
       rw [map_mul, map_zpow₀]
-      have hK : ψ (algebraMap K E ⟨f a.1, hfK a.1 a.2⟩) = f a.1 := by
+      have hK : ψ (algebraMap K E ⟨f a.val, hfK a.val a.property⟩) = f a.val := by
         dsimp only [ψ]
         rw [AlgHom.coe_restrictScalars', AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, σ.commutes]
         rfl
@@ -969,22 +982,22 @@ private lemma periodicHarmonicSum_comp_mul_eq_zero_of_eq_zero {q t : ℕ} (hq : 
         rfl
       rw [hK, hζ, ← zpow_natCast, ← zpow_mul]; congr 2; push_cast; ring
     have hsum1 : ψ (β j) =
-        ∑ a ∈ Finset.Icc 1 q, f a * stdRootOfUnity q ^ (-((tinv * a : ℕ) * j.1 : ℤ)) := by
+        ∑ a ∈ Finset.Icc 1 q, f a * stdRootOfUnity q ^ (-((tinv * a : ℕ) * j.val : ℤ)) := by
       dsimp only [β]; rw [map_sum, Finset.sum_congr rfl fun a _ ↦ hterm a]
       exact Finset.sum_attach (Finset.Icc 1 q)
-        fun a ↦ f a * stdRootOfUnity q ^ (-((tinv * a : ℕ) * j.1 : ℤ))
-    have hreidx : ∑ a ∈ Finset.Icc 1 q, f a * stdRootOfUnity q ^ (-((tinv * a : ℕ) * j.1 : ℤ)) =
+        fun a ↦ f a * stdRootOfUnity q ^ (-((tinv * a : ℕ) * j.val : ℤ))
+    have hreidx : ∑ a ∈ Finset.Icc 1 q, f a * stdRootOfUnity q ^ (-((tinv * a : ℕ) * j.val : ℤ)) =
         ∑ a ∈ Finset.Icc 1 q, f (t * repIcc q (tinv * a)) *
-          stdRootOfUnity q ^ (-(repIcc q (tinv * a) * j.1 : ℤ)) :=
+          stdRootOfUnity q ^ (-(repIcc q (tinv * a) * j.val : ℤ)) :=
       Finset.sum_congr rfl fun a _ ↦ by
         have hzb : (repIcc q (tinv * a) : ZMod q) = ((tinv * a : ℕ) : ZMod q) := zmod_repIcc q _
         have hfa : f a = f (t * repIcc q (tinv * a)) := periodic_eq_of_zmod_eq hper (by
           rw [Nat.cast_mul, hzb, Nat.cast_mul, ← mul_assoc, ← Nat.cast_mul,
             mul_unitInvNat_zmod hq0 ht, one_mul])
         have hdvd : (q : ℤ) ∣
-            (-((tinv * a : ℕ) * j.1 : ℤ)) - (-(repIcc q (tinv * a) * j.1 : ℤ)) := by
-          rw [show (-((tinv * a : ℕ) * j.1 : ℤ)) - (-(repIcc q (tinv * a) * j.1 : ℤ)) =
-            ((repIcc q (tinv * a) : ℤ) - (tinv * a : ℕ)) * j.1 by push_cast; ring]
+            (-((tinv * a : ℕ) * j.val : ℤ)) - (-(repIcc q (tinv * a) * j.val : ℤ)) := by
+          rw [show (-((tinv * a : ℕ) * j.val : ℤ)) - (-(repIcc q (tinv * a) * j.val : ℤ)) =
+            ((repIcc q (tinv * a) : ℤ) - (tinv * a : ℕ)) * j.val by push_cast; ring]
           exact dvd_mul_of_dvd_left
             (Nat.modEq_iff_dvd.mp ((ZMod.natCast_eq_natCast_iff _ _ q).mp hzb.symm)) _
         rw [hfa, zpow_stdRootOfUnity_eq_of_dvd hq0 hdvd]
@@ -994,13 +1007,13 @@ private lemma periodicHarmonicSum_comp_mul_eq_zero_of_eq_zero {q t : ℕ} (hq : 
       (fun r _ ↦ by
         change repIcc q (unitInvNat q tinv (unitInvNat_coprime ht) * r) ∈ Finset.Icc 1 q
         exact repIcc_mem_Icc hq0 _)
-      (fun b ↦ f (t * b) * stdRootOfUnity q ^ (-(b * j.1 : ℤ)))
+      (fun b ↦ f (t * b) * stdRootOfUnity q ^ (-(b * j.val : ℤ)))
   have hsum_t : ∑ b ∈ Finset.Icc 1 q, f (t * b) = 0 := by rw [sum_Icc_comp_mul hq0 ht hper, hsum]
   rw [periodicHarmonicSum_eq_fourier_log hq (periodic_comp_mul hper) hsum_t,
     ← Finset.sum_coe_sort (Finset.Icc 1 (q - 1))]
   have hsum_eq : ∑ j : ι,
-      (∑ b ∈ Finset.Icc 1 q, f (t * b) * stdRootOfUnity q ^ (-(b * j.1 : ℤ))) *
-        Complex.log (1 - stdRootOfUnity q ^ j.1) = 0 := by simpa only [hψβ, l] using hsum_ψ
+      (∑ b ∈ Finset.Icc 1 q, f (t * b) * stdRootOfUnity q ^ (-(b * j.val : ℤ))) *
+        Complex.log (1 - stdRootOfUnity q ^ j.val) = 0 := by simpa only [hψβ, l] using hsum_ψ
   rw [hsum_eq, mul_zero]
 
 /-- **Saradha–Tijdeman decomposition criterion (2003)** over an arbitrary subfield `K ⊂ ℂ`
@@ -1042,8 +1055,8 @@ theorem periodicHarmonicSum_eq_zero_iff_saradhaTijdeman {q : ℕ} (hq : 1 < q)
               okadaSmoothPartialSum q f (repIcc q (t * a)) := fun a _ ↦ by
             rw [okadaSmoothPartialSum_def, okadaSmoothPartialSum_def]
             exact tsum_congr fun m ↦ by
-              rw [periodic_eq_of_zmod_eq hper (show ((t * (a * m.1) : ℕ) : ZMod q) =
-                ((repIcc q (t * a) * m.1 : ℕ) : ZMod q) by
+              rw [periodic_eq_of_zmod_eq hper (show ((t * (a * m.val) : ℕ) : ZMod q) =
+                ((repIcc q (t * a) * m.val : ℕ) : ZMod q) by
                 push_cast; rw [zmod_repIcc]; push_cast; ring)]
           have hmul_id : ∀ a ∈ okadaUnits q,
               χ⁻¹ (a : ZMod q) * okadaSmoothPartialSum q (fun n ↦ f (t * n)) a =
@@ -1107,12 +1120,12 @@ theorem periodicHarmonicSum_eq_zero_iff_saradhaTijdeman {q : ℕ} (hq : 1 < q)
       have hlog_sum := (mul_eq_zero.mp hΛP).resolve_left hqC0
       let ιP := ↥q.primeFactors
       have hli := Real.linearIndependent_algebraic_log_of_prime
-        (fun p : ιP ↦ Nat.prime_of_mem_primeFactors p.2) Subtype.val_injective
+        (fun p : ιP ↦ Nat.prime_of_mem_primeFactors p.property) Subtype.val_injective
       let βP : ιP → integralClosure ℚ ℂ := fun p ↦ ⟨∑ r ∈ okadaNonUnits q,
-        f r * (okadaWeight q r p.1 : ℂ), IsIntegral.sum _ fun r hr ↦
+        f r * (okadaWeight q r p.val : ℂ), IsIntegral.sum _ fun r hr ↦
           ((halg r (Finset.mem_Icc.mpr ⟨(mem_okadaNonUnits.mp hr).1,
             (mem_okadaNonUnits.mp hr).2.1⟩)).mul (isAlgebraic_ratCast ℚ _)).isIntegral⟩
-      have hrel : ∑ p : ιP, βP p • (Real.log p.1 : ℂ) = 0 := by
+      have hrel : ∑ p : ιP, βP p • (Real.log p.val : ℂ) = 0 := by
         rw [← Finset.sum_coe_sort q.primeFactors] at hlog_sum
         simpa only [βP, Subalgebra.smul_def, smul_eq_mul] using hlog_sum
       intro p hp

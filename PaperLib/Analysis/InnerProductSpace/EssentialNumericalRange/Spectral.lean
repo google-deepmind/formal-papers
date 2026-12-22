@@ -46,6 +46,11 @@ and supplies concrete witnesses on $\ell^2(\mathbb{N}, \mathbb{C})$.
   `ContinuousLinearMap.essentialInf_altSignOp`, `ContinuousLinearMap.essentialSup_altSignOp`,
   `ContinuousLinearMap.essentialNumericalRange_altSignOp`: concrete witnesses on
   $\ell^2(\mathbb{N}, \mathbb{C})$.
+
+## References
+
+* Vladimir Müller, Yuri Tomilov, *On regularity of compressions and diagonals of operator
+  functions*, arXiv:2512.15467 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,7 +210,7 @@ private lemma finiteDimensional_ker_and_isClosed_range_of_bounded_below
     rw [← LinearMap.ker_eq_bot, eq_bot_iff]
     intro x hx
     have hxM : (x : H) ∈ M := (Submodule.Quotient.mk_eq_zero M).mp hx
-    have hxbot : (x : H) ∈ LinearMap.ker (S : H →ₗ[ℂ] H) ⊓ M := ⟨x.2, hxM⟩
+    have hxbot : (x : H) ∈ LinearMap.ker (S : H →ₗ[ℂ] H) ⊓ M := ⟨x.property, hxM⟩
     rw [hker_inf] at hxbot
     exact Subtype.ext hxbot
   have hSM_closed : IsClosed ((M.map (S : H →ₗ[ℂ] H)) : Set H) := by
@@ -268,11 +273,11 @@ private noncomputable def diagOrthoStepSeq (T : H →L[ℂ] H) (M : Submodule �
   | 0 => ⟨Fin.elim0, fun i ↦ Fin.elim0 i, by simp, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩
   | n + 1 =>
     let prev := diagOrthoStepSeq T M step hM n
-    let S : Set H := Set.range prev.1 ∪ Set.range (T ∘ prev.1) ∪
-      Set.range (ContinuousLinearMap.adjoint T ∘ prev.1)
+    let S : Set H := Set.range prev.val ∪ Set.range (T ∘ prev.val) ∪
+      Set.range (ContinuousLinearMap.adjoint T ∘ prev.val)
     let F : Submodule ℂ H := Submodule.span ℂ S
     have hSfin : S.Finite :=
-      ((Set.finite_range prev.1).union (Set.finite_range _)).union (Set.finite_range _)
+      ((Set.finite_range prev.val).union (Set.finite_range _)).union (Set.finite_range _)
     have : FiniteDimensional ℂ F := FiniteDimensional.span_of_finite ℂ hSfin
     have : FiniteDimensional ℂ (H ⧸ Fᗮ) :=
       finiteDimensional_quotient_orthogonal_of_finiteDimensional F
@@ -283,15 +288,15 @@ private noncomputable def diagOrthoStepSeq (T : H →L[ℂ] H) (M : Submodule �
     have hxM : x ∈ M := hx.1.1
     have hx1 : ‖x‖ = 1 := hx.2.1
     have hxP : P n x := hx.2.2
-    have hx_orth : ∀ i : Fin n, ⟪prev.1 i, x⟫_ℂ = 0 := fun i ↦
-      hx.1.2 (prev.1 i) (Submodule.subset_span (Or.inl (Or.inl ⟨i, rfl⟩)))
-    have hx_Torth : ∀ i : Fin n, ⟪T (prev.1 i), x⟫_ℂ = 0 := fun i ↦
-      hx.1.2 (T (prev.1 i)) (Submodule.subset_span (Or.inl (Or.inr ⟨i, rfl⟩)))
-    have hx_adjorth : ∀ i : Fin n, ⟪ContinuousLinearMap.adjoint T (prev.1 i), x⟫_ℂ = 0 := fun i ↦
-      hx.1.2 (ContinuousLinearMap.adjoint T (prev.1 i)) (Submodule.subset_span (Or.inr ⟨i, rfl⟩))
-    ⟨Fin.snoc prev.1 x, by
+    have hx_orth : ∀ i : Fin n, ⟪prev.val i, x⟫_ℂ = 0 := fun i ↦
+      hx.1.2 (prev.val i) (Submodule.subset_span (Or.inl (Or.inl ⟨i, rfl⟩)))
+    have hx_Torth : ∀ i : Fin n, ⟪T (prev.val i), x⟫_ℂ = 0 := fun i ↦
+      hx.1.2 (T (prev.val i)) (Submodule.subset_span (Or.inl (Or.inr ⟨i, rfl⟩)))
+    have hx_adjorth : ∀ i : Fin n, ⟪ContinuousLinearMap.adjoint T (prev.val i), x⟫_ℂ = 0 := fun i ↦
+      hx.1.2 (ContinuousLinearMap.adjoint T (prev.val i)) (Submodule.subset_span (Or.inr ⟨i, rfl⟩))
+    ⟨Fin.snoc prev.val x, by
       refine ⟨fun i ↦ Fin.lastCases (by simpa [Fin.snoc_last] using hxM)
-          (fun i' ↦ by simpa [Fin.snoc_castSucc] using prev.2.1 i') i,
+          (fun i' ↦ by simpa [Fin.snoc_castSucc] using prev.property.1 i') i,
         orthonormal_iff_ite.mpr fun i j ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩
       · refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j
         · simp only [Fin.snoc_last, ↓reduceIte, inner_self_eq_norm_sq_to_K]
@@ -301,7 +306,7 @@ private noncomputable def diagOrthoStepSeq (T : H →L[ℂ] H) (M : Submodule �
         · simp only [Fin.snoc_castSucc, Fin.snoc_last, Fin.castSucc_ne_last, ↓reduceIte]
           exact hx_orth i'
         · simp only [Fin.snoc_castSucc, Fin.castSucc_inj]
-          exact orthonormal_iff_ite.mp prev.2.2.1 i' j'
+          exact orthonormal_iff_ite.mp prev.property.2.1 i' j'
       · revert hij
         refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j
         · intro hij; exact absurd rfl hij
@@ -311,10 +316,10 @@ private noncomputable def diagOrthoStepSeq (T : H →L[ℂ] H) (M : Submodule �
           rw [← ContinuousLinearMap.adjoint_inner_left]
           exact hx_adjorth i'
         · intro hij; simp only [Fin.snoc_castSucc]
-          exact prev.2.2.2.1 i' j' (fun h ↦ hij (congrArg Fin.castSucc h))
+          exact prev.property.2.2.1 i' j' (fun h ↦ hij (congrArg Fin.castSucc h))
       · refine Fin.lastCases ?_ (fun i' ↦ ?_) i
         · simpa [Fin.snoc_last] using hxP
-        · simpa [Fin.snoc_castSucc, Fin.val_castSucc] using prev.2.2.2.2 i'⟩
+        · simpa [Fin.snoc_castSucc, Fin.val_castSucc] using prev.property.2.2.2 i'⟩
 
 /-- Extract an infinite orthonormal sequence `e : ℕ → H` in `M` with `⟪e i, T (e j)⟫_ℂ = 0` for
 `i ≠ j` and `P n (e n)` for all `n`. -/
@@ -326,49 +331,53 @@ private lemma exists_diagOrtho_nat (T : H →L[ℂ] H) {M : Submodule ℂ H}
     ∃ e : ℕ → H, (∀ n, e n ∈ M) ∧ Orthonormal ℂ e ∧
       (∀ i j, i ≠ j → ⟪e i, T (e j)⟫_ℂ = 0) ∧ ∀ n, P n (e n) := by
   have hcompat : ∀ (n : ℕ) (i : Fin n),
-      (diagOrthoStepSeq T M step hM (n + 1)).1 i.castSucc = (diagOrthoStepSeq T M step hM n).1 i :=
+      (diagOrthoStepSeq T M step hM (n + 1)).val i.castSucc =
+          (diagOrthoStepSeq T M step hM n).val i :=
     fun _ _ ↦ by simp [diagOrthoStepSeq, Fin.snoc_castSucc]
   have hle : ∀ {m n : ℕ} (h : m ≤ n) (i : Fin m),
-      (diagOrthoStepSeq T M step hM n).1 (Fin.castLE h i) = (diagOrthoStepSeq T M step hM m).1 i :=
+      (diagOrthoStepSeq T M step hM n).val (Fin.castLE h i) =
+          (diagOrthoStepSeq T M step hM m).val i :=
     fun {m n} h ↦ by
       induction h with
       | refl => intro i; rfl
       | @step k hk ih =>
         intro i; simpa [Fin.castLE_succ] using (hcompat k (Fin.castLE hk i)).trans (ih i)
-  refine ⟨fun n ↦ (diagOrthoStepSeq T M step hM (n + 1)).1 (Fin.last n),
-    fun n ↦ (diagOrthoStepSeq T M step hM (n + 1)).2.1 (Fin.last n),
+  refine ⟨fun n ↦ (diagOrthoStepSeq T M step hM (n + 1)).val (Fin.last n),
+    fun n ↦ (diagOrthoStepSeq T M step hM (n + 1)).property.1 (Fin.last n),
     orthonormal_iff_ite.mpr fun i j ↦ ?_, fun i j hij ↦ ?_,
-    fun n ↦ (diagOrthoStepSeq T M step hM (n + 1)).2.2.2.2 (Fin.last n)⟩
+    fun n ↦ (diagOrthoStepSeq T M step hM (n + 1)).property.2.2.2 (Fin.last n)⟩
   · rcases lt_trichotomy i j with hlt | rfl | hgt
-    · have hi : (diagOrthoStepSeq T M step hM (j + 1)).1 ⟨i, Nat.lt_succ_of_lt hlt⟩ =
-          (diagOrthoStepSeq T M step hM (i + 1)).1 (Fin.last i) :=
+    · have hi : (diagOrthoStepSeq T M step hM (j + 1)).val ⟨i, Nat.lt_succ_of_lt hlt⟩ =
+          (diagOrthoStepSeq T M step hM (i + 1)).val (Fin.last i) :=
         hle (Nat.succ_le_succ hlt.le) (Fin.last i)
-      rw [← hi, orthonormal_iff_ite.mp (diagOrthoStepSeq T M step hM (j + 1)).2.2.1
+      rw [← hi, orthonormal_iff_ite.mp (diagOrthoStepSeq T M step hM (j + 1)).property.2.1
         ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)]
       simp [Fin.ext_iff, hlt.ne]
-    · rw [orthonormal_iff_ite.mp (diagOrthoStepSeq T M step hM (i + 1)).2.2.1
+    · rw [orthonormal_iff_ite.mp (diagOrthoStepSeq T M step hM (i + 1)).property.2.1
         (Fin.last i) (Fin.last i)]
       simp
-    · have hj : (diagOrthoStepSeq T M step hM (i + 1)).1 ⟨j, Nat.lt_succ_of_lt hgt⟩ =
-          (diagOrthoStepSeq T M step hM (j + 1)).1 (Fin.last j) :=
+    · have hj : (diagOrthoStepSeq T M step hM (i + 1)).val ⟨j, Nat.lt_succ_of_lt hgt⟩ =
+          (diagOrthoStepSeq T M step hM (j + 1)).val (Fin.last j) :=
         hle (Nat.succ_le_succ hgt.le) (Fin.last j)
-      rw [← hj, orthonormal_iff_ite.mp (diagOrthoStepSeq T M step hM (i + 1)).2.2.1
+      rw [← hj, orthonormal_iff_ite.mp (diagOrthoStepSeq T M step hM (i + 1)).property.2.1
         (Fin.last i) ⟨j, Nat.lt_succ_of_lt hgt⟩]
       simp [Fin.ext_iff, hgt.ne']
   · rcases lt_or_gt_of_ne hij with hlt | hgt
-    · have hi : (diagOrthoStepSeq T M step hM (j + 1)).1 ⟨i, Nat.lt_succ_of_lt hlt⟩ =
-          (diagOrthoStepSeq T M step hM (i + 1)).1 (Fin.last i) :=
+    · have hi : (diagOrthoStepSeq T M step hM (j + 1)).val ⟨i, Nat.lt_succ_of_lt hlt⟩ =
+          (diagOrthoStepSeq T M step hM (i + 1)).val (Fin.last i) :=
         hle (Nat.succ_le_succ hlt.le) (Fin.last i)
       dsimp only
       rw [← hi]
-      exact (diagOrthoStepSeq T M step hM (j + 1)).2.2.2.1 ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)
+      exact (diagOrthoStepSeq T M step hM (j +
+          1)).property.2.2.1 ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)
         (by simp [Fin.ext_iff, hlt.ne])
-    · have hj : (diagOrthoStepSeq T M step hM (i + 1)).1 ⟨j, Nat.lt_succ_of_lt hgt⟩ =
-          (diagOrthoStepSeq T M step hM (j + 1)).1 (Fin.last j) :=
+    · have hj : (diagOrthoStepSeq T M step hM (i + 1)).val ⟨j, Nat.lt_succ_of_lt hgt⟩ =
+          (diagOrthoStepSeq T M step hM (j + 1)).val (Fin.last j) :=
         hle (Nat.succ_le_succ hgt.le) (Fin.last j)
       dsimp only
       rw [← hj]
-      exact (diagOrthoStepSeq T M step hM (i + 1)).2.2.2.1 (Fin.last i) ⟨j, Nat.lt_succ_of_lt hgt⟩
+      exact (diagOrthoStepSeq T M step hM (i +
+          1)).property.2.2.1 (Fin.last i) ⟨j, Nat.lt_succ_of_lt hgt⟩
         (by simp [Fin.ext_iff, hgt.ne'])
 
 end SpectralHelpers
@@ -671,9 +680,10 @@ theorem exists_unit_mem_inner_eq_of_mem_interior_essentialNumericalRange (T : H 
     (M.smul_mem _ he₂MF.1)
   have hx1 : ‖x‖ = 1 := by
     have horth01 : ⟪v₀, v₁⟫_ℂ = 0 := by
-      simp [v₀, v₁, h01]
+      simp only [v₀, v₁, inner_smul_left, inner_smul_right, h01, mul_zero]
     have horth012 : ⟪v₀ + v₁, v₂⟫_ℂ = 0 := by
-      simp [v₀, v₁, v₂, h02, h12]
+      simp only [v₀, v₁, v₂, inner_add_left, inner_smul_left, inner_smul_right, h02, h12,
+        mul_zero, add_zero]
     have hsq1 := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (v₀ + v₁) v₂ horth012
     have hsq0 := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero v₀ v₁ horth01
     have hn0 : ‖v₀‖ ^ 2 = t₀ := by
@@ -1084,8 +1094,8 @@ theorem realEssentialSpectrum_altSignOp : realEssentialSpectrum altSignOp = {-1,
       have h0 : ∀ k, altSignOp (lp.single 2 (2 * k + 1) (1 : ℂ)) -
           ((-1 : ℝ) : ℂ) • lp.single 2 (2 * k + 1) (1 : ℂ) = 0 := fun k ↦ by
         ext n
-        simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-          altSignOp_apply, lp.single_apply, Pi.single_apply, lp.coeFn_zero, Pi.zero_apply]
+        simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+          altSignOp_apply, lp.single_apply, Pi.single_apply, FunLike.coe_zero, Pi.zero_apply]
         split_ifs with h
         · subst h; simp [pow_add]
         · simp
@@ -1097,8 +1107,8 @@ theorem realEssentialSpectrum_altSignOp : realEssentialSpectrum altSignOp = {-1,
       have h0 : ∀ k, altSignOp (lp.single 2 (2 * k) (1 : ℂ)) -
           ((1 : ℝ) : ℂ) • lp.single 2 (2 * k) (1 : ℂ) = 0 := fun k ↦ by
         ext n
-        simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-          altSignOp_apply, lp.single_apply, Pi.single_apply, lp.coeFn_zero, Pi.zero_apply]
+        simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+          altSignOp_apply, lp.single_apply, Pi.single_apply, FunLike.coe_zero, Pi.zero_apply]
         split_ifs with h
         · subst h; simp
         · simp
@@ -1107,12 +1117,12 @@ theorem realEssentialSpectrum_altSignOp : realEssentialSpectrum altSignOp = {-1,
 
 /-- `essentialInf altSignOp = -1`. -/
 theorem essentialInf_altSignOp : essentialInf altSignOp = -1 := by
-  rw [essentialInf_def, realEssentialSpectrum_altSignOp, csInf_pair]
+  rw [essentialInf_def, realEssentialSpectrum_altSignOp, sInf_pair]
   norm_num
 
 /-- `essentialSup altSignOp = 1`. -/
 theorem essentialSup_altSignOp : essentialSup altSignOp = 1 := by
-  rw [essentialSup_def, realEssentialSpectrum_altSignOp, csSup_pair]
+  rw [essentialSup_def, realEssentialSpectrum_altSignOp, sSup_pair]
   norm_num
 
 /-- `altSignOp.essentialNumericalRange = ofReal '' [-1, 1]`. -/

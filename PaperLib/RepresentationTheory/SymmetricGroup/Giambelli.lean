@@ -381,10 +381,10 @@ private lemma norm_outerIndProd_derangement_le {a b : ℕ}
     (f : TauCeti.ClassFunction ℂ (Equiv.Perm (Fin a)))
     (g : TauCeti.ClassFunction ℂ (Equiv.Perm (Fin b)))
     {Bf Bg : ℝ} (hBf : 0 ≤ Bf) (hBg : 0 ≤ Bg)
-    (hf : ∀ τ ∈ derangements (Fin a), ‖f.1 τ‖ ≤ Bf)
-    (hg : ∀ τ ∈ derangements (Fin b), ‖g.1 τ‖ ≤ Bg)
+    (hf : ∀ τ ∈ derangements (Fin a), ‖f.val τ‖ ≤ Bf)
+    (hg : ∀ τ ∈ derangements (Fin b), ‖g.val τ‖ ≤ Bg)
     {σ : Equiv.Perm (Fin (a + b))} (hσ : σ ∈ derangements (Fin (a + b))) :
-    ‖(TauCeti.ClassFunction.outerIndProd f g).1 σ‖ ≤
+    ‖(TauCeti.ClassFunction.outerIndProd f g).val σ‖ ≤
       Real.sqrt ((a + b).choose a : ℝ) * Bf * Bg := by
   classical
   let S := Equiv.Perm.finBlockSubgroup a b
@@ -392,13 +392,13 @@ private lemma norm_outerIndProd_derangement_le {a b : ℕ}
     (TauCeti.ClassFunction.externalProd f g)
   have hcard : Nat.card S = a.factorial * b.factorial := Equiv.Perm.natCard_finBlockSubgroup a b
   have hcard_pos : (0 : ℝ) < (a.factorial * b.factorial : ℕ) := by positivity
-  have hsum := Subgroup.natCard_nsmul_indClassFun S (TauCeti.ClassFunction.mem_iff.mp ψ.2) σ
+  have hsum := Subgroup.natCard_nsmul_indClassFun S (TauCeti.ClassFunction.mem_iff.mp ψ.property) σ
   let leftImg : Equiv.Perm (Fin (a + b)) → Finset (Fin (a + b)) :=
     fun x ↦ Finset.univ.map ((Fin.castAddEmb b).trans x.toEmbedding)
   let invSets := Finset.univ.filter fun A : Finset (Fin (a + b)) ↦
     A.card = a ∧ A.map σ.toEmbedding = A
   have hterm_bound : ∀ x : Equiv.Perm (Fin (a + b)),
-      ‖(if h : x⁻¹ * σ * x ∈ S then ψ.1 ⟨x⁻¹ * σ * x, h⟩ else 0)‖ ≤
+      ‖(if h : x⁻¹ * σ * x ∈ S then ψ.val ⟨x⁻¹ * σ * x, h⟩ else 0)‖ ≤
         if leftImg x ∈ invSets then Bf * Bg else 0 := by
     intro x
     split_ifs with h hmem
@@ -417,7 +417,7 @@ private lemma norm_outerIndProd_derangement_le {a b : ℕ}
         simp only [Equiv.Perm.mul_apply] at happ
         rw [← Equiv.Perm.mul_apply x x⁻¹, mul_inv_cancel, Equiv.Perm.one_apply] at happ
         exact hσ _ happ.symm
-      have hψ_eq : ψ.1 ⟨x⁻¹ * σ * x, h⟩ = f.1 p.1 * g.1 p.2 := by
+      have hψ_eq : ψ.val ⟨x⁻¹ * σ * x, h⟩ = f.val p.1 * g.val p.2 := by
         dsimp only [ψ]
         rw [TauCeti.ClassFunction.comap_apply, MulEquiv.coe_toMonoidHom,
           TauCeti.ClassFunction.externalProd_apply]
@@ -447,12 +447,12 @@ private lemma norm_outerIndProd_derangement_le {a b : ℕ}
     · rw [norm_zero]; exact mul_nonneg hBf hBg
     · simp
   have hnorm_sum : ((a.factorial * b.factorial : ℕ) : ℝ) *
-      ‖(TauCeti.ClassFunction.outerIndProd f g).1 σ‖ ≤
+      ‖(TauCeti.ClassFunction.outerIndProd f g).val σ‖ ≤
       ((a.factorial * b.factorial : ℕ) : ℝ) * ((invSets.card : ℝ) * (Bf * Bg)) := by
     have hlhs : ((a.factorial * b.factorial : ℕ) : ℝ) *
-        ‖(TauCeti.ClassFunction.outerIndProd f g).1 σ‖ =
+        ‖(TauCeti.ClassFunction.outerIndProd f g).val σ‖ =
         ‖∑ x : Equiv.Perm (Fin (a + b)),
-          if h : x⁻¹ * σ * x ∈ S then ψ.1 ⟨x⁻¹ * σ * x, h⟩ else 0‖ := by
+          if h : x⁻¹ * σ * x ∈ S then ψ.val ⟨x⁻¹ * σ * x, h⟩ else 0‖ := by
       rw [TauCeti.ClassFunction.outerIndProd_apply, ← hcard, ← hsum, nsmul_eq_mul, norm_mul,
         Complex.norm_natCast]
     rw [hlhs]
@@ -479,7 +479,7 @@ private lemma norm_outerIndProd_derangement_le {a b : ℕ}
     have hsqR : ((invSets.card : ℝ)) ^ 2 ≤ ((a + b).choose a : ℝ) := by exact_mod_cast hsq
     have hle := Real.sqrt_le_sqrt hsqR
     rwa [Real.sqrt_sq (by positivity)] at hle
-  calc ‖(TauCeti.ClassFunction.outerIndProd f g).1 σ‖
+  calc ‖(TauCeti.ClassFunction.outerIndProd f g).val σ‖
       ≤ (invSets.card : ℝ) * (Bf * Bg) := hdiv
     _ ≤ Real.sqrt ((a + b).choose a : ℝ) * (Bf * Bg) :=
         mul_le_mul_of_nonneg_right hinv_le (mul_nonneg hBf hBg)
@@ -491,7 +491,7 @@ private def evalClassFun {G : Type*} [Group G] (σ : G) :
 
 @[simp]
 private lemma evalClassFun_apply {G : Type*} [Group G] (σ : G)
-    (f : TauCeti.ClassFunction ℂ G) : evalClassFun σ f = f.1 σ := rfl
+    (f : TauCeti.ClassFunction ℂ G) : evalClassFun σ f = f.val σ := rfl
 
 private noncomputable def castPermClassFun {a b : ℕ} (h : a = b)
     (f : TauCeti.ClassFunction ℂ (Equiv.Perm (Fin a))) :
@@ -506,8 +506,8 @@ private lemma frobeniusCharacteristicPoly_castPermClassFun (X : Type*) [Fintype 
 
 private lemma norm_castPermClassFun_derangement_le {a b : ℕ} (h : a = b)
     (f : TauCeti.ClassFunction ℂ (Equiv.Perm (Fin a))) {B : ℝ}
-    (hf : ∀ τ ∈ derangements (Fin a), ‖f.1 τ‖ ≤ B) :
-    ∀ σ ∈ derangements (Fin b), ‖(castPermClassFun h f).1 σ‖ ≤ B := by
+    (hf : ∀ τ ∈ derangements (Fin a), ‖f.val τ‖ ≤ B) :
+    ∀ σ ∈ derangements (Fin b), ‖(castPermClassFun h f).val σ‖ ≤ B := by
   subst h; exact hf
 
 private noncomputable def trivClassFun (m : ℕ) :
@@ -529,7 +529,7 @@ private lemma frobeniusCharacteristicPoly_signClassFun (X : Type*) [Fintype X] (
   rw [signClassFun, TauCeti.frobeniusCharacteristicPoly_spechtCharacter, TauCeti.schurPoly_ones]
 
 private lemma norm_trivClassFun_derangement_le (m : ℕ) :
-    ∀ τ ∈ derangements (Fin m), ‖(trivClassFun m).1 τ‖ ≤ if m = 1 then 0 else 1 := by
+    ∀ τ ∈ derangements (Fin m), ‖(trivClassFun m).val τ‖ ≤ if m = 1 then 0 else 1 := by
   intro τ hτ
   split_ifs with hm
   · subst hm
@@ -538,7 +538,7 @@ private lemma norm_trivClassFun_derangement_le (m : ℕ) :
       TauCeti.character_spechtModuleℂ_intCast]
 
 private lemma norm_signClassFun_derangement_le (m : ℕ) :
-    ∀ τ ∈ derangements (Fin m), ‖(signClassFun m).1 τ‖ ≤ if m = 1 then 0 else 1 := by
+    ∀ τ ∈ derangements (Fin m), ‖(signClassFun m).val τ‖ ≤ if m = 1 then 0 else 1 := by
   intro τ hτ
   split_ifs with hm
   · subst hm
@@ -637,7 +637,7 @@ private lemma frobeniusCharacteristicPoly_giambelliHookClassFun
 
 private lemma norm_giambelliHookClassFun_derangement_le (a b : ℕ)
     {σ : Equiv.Perm (Fin (a + b + 1))} (hσ : σ ∈ derangements (Fin (a + b + 1))) :
-    ‖(giambelliHookClassFun a b).1 σ‖ ≤
+    ‖(giambelliHookClassFun a b).val σ‖ ≤
       hookDerangementPrefactor (min a b) * Real.sqrt ((a + b).choose a : ℝ) := by
   by_cases hab0 : a = 0 ∧ b = 0
   · rcases hab0 with ⟨rfl, rfl⟩
@@ -803,10 +803,10 @@ private lemma norm_multiOuterInd_derangement_le :
       (F : ∀ i : Fin k, TauCeti.ClassFunction ℂ (Equiv.Perm (Fin (m i))))
       (B : Fin k → ℝ),
       (∀ i, 0 ≤ B i) →
-      (∀ i, ∀ τ ∈ derangements (Fin (m i)), ‖(F i).1 τ‖ ≤ B i) →
+      (∀ i, ∀ τ ∈ derangements (Fin (m i)), ‖(F i).val τ‖ ≤ B i) →
       ∀ {σ : Equiv.Perm (Fin (∑ i : Fin k, m i))},
         σ ∈ derangements (Fin (∑ i : Fin k, m i)) →
-        ‖(multiOuterInd m F).1 σ‖ * Real.sqrt (∏ i : Fin k, ((m i).factorial : ℝ)) ≤
+        ‖(multiOuterInd m F).val σ‖ * Real.sqrt (∏ i : Fin k, ((m i).factorial : ℝ)) ≤
           Real.sqrt ((∑ i : Fin k, m i).factorial : ℝ) * ∏ i : Fin k, B i
   | 0, m, _, _, _, _, σ, hσ => by
     have htriv := norm_castPermClassFun_derangement_le (Fin.sum_univ_zero m).symm
@@ -828,7 +828,7 @@ private lemma norm_multiOuterInd_derangement_le :
       exact div_nonneg (mul_nonneg (by positivity) (Finset.prod_nonneg fun j _ ↦ hB_nn j.succ))
         hD'_pos.le
     have hF'_bound : ∀ τ ∈ derangements (Fin (∑ j : Fin k, m' j)),
-        ‖(multiOuterInd m' F').1 τ‖ ≤ Bg := fun τ hτ ↦ by
+        ‖(multiOuterInd m' F').val τ‖ ≤ Bg := fun τ hτ ↦ by
       rw [le_div_iff₀ hD'_pos]
       exact norm_multiOuterInd_derangement_le m' F' B' (fun j ↦ hB_nn j.succ)
         (fun j ↦ hF_le j.succ) hτ
@@ -855,7 +855,7 @@ private lemma norm_multiOuterInd_derangement_le :
     dsimp only [multiOuterInd]
     rw [hsqrt_split]
     change ‖(castPermClassFun (Fin.sum_univ_succ m).symm
-        (TauCeti.ClassFunction.outerIndProd (F 0) (multiOuterInd m' F'))).1 σ‖ *
+        (TauCeti.ClassFunction.outerIndProd (F 0) (multiOuterInd m' F'))).val σ‖ *
         (Real.sqrt ((m 0).factorial : ℝ) * D') ≤ _
     have hmul := mul_le_mul_of_nonneg_right hstep
       (mul_nonneg (Real.sqrt_nonneg ((m 0).factorial : ℝ)) hD'_pos.le)
@@ -917,7 +917,7 @@ private lemma norm_giambelliPermClassFun_mul_sqrt_vandermonde_le {n : ℕ} (μ :
     (w : Equiv.Perm (Fin (ofPartition μ).durfee)) :
     let D := ofPartition μ
     let d := D.durfee
-    ‖(giambelliPermClassFun μ w).1 σ‖ *
+    ‖(giambelliPermClassFun μ w).val σ‖ *
         Real.sqrt ((∏ i ∈ Finset.range d, ∏ j ∈ Finset.Ico (i + 1) d,
           (D.frobeniusArm i - D.frobeniusArm j) * (D.frobeniusLeg i - D.frobeniusLeg j) : ℕ) : ℝ) ≤
       Real.sqrt (Module.finrank ℚ (TauCeti.spechtModule (R := ℚ) μ) : ℝ) *
@@ -939,7 +939,7 @@ private lemma norm_giambelliPermClassFun_mul_sqrt_vandermonde_le {n : ℕ} (μ :
       Real.sqrt (C_fn i : ℝ)
   have hM_pos : 0 < Real.sqrt (M_fac : ℝ) :=
     Real.sqrt_pos.mpr (Nat.cast_pos.mpr (Finset.prod_pos fun i _ ↦ Nat.factorial_pos _))
-  have hmulti : ‖(giambelliPermClassFun μ w).1 σ‖ * Real.sqrt (M_fac : ℝ) ≤
+  have hmulti : ‖(giambelliPermClassFun μ w).val σ‖ * Real.sqrt (M_fac : ℝ) ≤
       Real.sqrt (n.factorial : ℝ) * ∏ i : Fin d, B i := by
     have hcast := norm_castPermClassFun_derangement_le (sum_giambelliHookSize μ w)
       (multiOuterInd m_w fun i ↦
@@ -1032,13 +1032,13 @@ private lemma norm_giambelliPermClassFun_mul_sqrt_vandermonde_le {n : ℕ} (μ :
     repeat rw [← Real.sqrt_mul (by positivity)]
     congr 1
     exact_mod_cast hnat_id
-  have hineq : (‖(giambelliPermClassFun μ w).1 σ‖ * Real.sqrt (V_nat : ℝ)) *
+  have hineq : (‖(giambelliPermClassFun μ w).val σ‖ * Real.sqrt (V_nat : ℝ)) *
         Real.sqrt (M_fac : ℝ) ≤
       (Real.sqrt (f_nat : ℝ) *
         (∏ j ∈ Finset.range d, hookDerangementPrefactor (D.frobeniusLeg j)) *
         Real.sqrt (P_w : ℝ)) * Real.sqrt (M_fac : ℝ) := by
-    calc (‖(giambelliPermClassFun μ w).1 σ‖ * Real.sqrt (V_nat : ℝ)) * Real.sqrt (M_fac : ℝ)
-        = (‖(giambelliPermClassFun μ w).1 σ‖ * Real.sqrt (M_fac : ℝ)) *
+    calc (‖(giambelliPermClassFun μ w).val σ‖ * Real.sqrt (V_nat : ℝ)) * Real.sqrt (M_fac : ℝ)
+        = (‖(giambelliPermClassFun μ w).val σ‖ * Real.sqrt (M_fac : ℝ)) *
             Real.sqrt (V_nat : ℝ) := by ring
       _ ≤ (Real.sqrt (n.factorial : ℝ) * ∏ i : Fin d, B i) * Real.sqrt (V_nat : ℝ) :=
           mul_le_mul_of_nonneg_right hmulti (Real.sqrt_nonneg _)
@@ -1112,11 +1112,11 @@ theorem abs_spechtChar_derangement_le_giambelli {n : ℕ} (μ : n.Partition)
     exact (TauCeti.frobeniusCharacteristic (Fin n) n hle).injective (Subtype.ext hfrob_eq)
   have hval_eq : ((TauCeti.spechtChar μ σ : ℤ) : ℂ) = evalClassFun σ rhsCF := by
     have happ := congrArg (evalClassFun σ) hcf_eq
-    change (TauCeti.ClassFunction.ofCharacter (TauCeti.spechtModuleℂ μ).ρ).1 σ = _ at happ
+    change (TauCeti.ClassFunction.ofCharacter (TauCeti.spechtModuleℂ μ).ρ).val σ = _ at happ
     rwa [TauCeti.ClassFunction.ofCharacter_apply, FDRep.character_ρ,
       TauCeti.character_spechtModuleℂ_intCast] at happ
   have habs_le_sum : |(TauCeti.spechtChar μ σ : ℝ)| ≤
-      ∑ w : Equiv.Perm (Fin d), ‖(giambelliPermClassFun μ w).1 σ‖ := by
+      ∑ w : Equiv.Perm (Fin d), ‖(giambelliPermClassFun μ w).val σ‖ := by
     have hnorm := congrArg norm hval_eq
     rw [Complex.norm_intCast] at hnorm
     rw [hnorm]
@@ -1142,9 +1142,9 @@ theorem abs_spechtChar_derangement_le_giambelli {n : ℕ} (μ : n.Partition)
     rw [TauCeti.spechtChar_one]; rfl
   rw [hf_eq, ← hV_cast]
   calc |(TauCeti.spechtChar μ σ : ℝ)| * Real.sqrt (V_nat : ℝ)
-      ≤ (∑ w : Equiv.Perm (Fin d), ‖(giambelliPermClassFun μ w).1 σ‖) * Real.sqrt (V_nat : ℝ) :=
+      ≤ (∑ w : Equiv.Perm (Fin d), ‖(giambelliPermClassFun μ w).val σ‖) * Real.sqrt (V_nat : ℝ) :=
         mul_le_mul_of_nonneg_right habs_le_sum (Real.sqrt_nonneg _)
-    _ = ∑ w : Equiv.Perm (Fin d), ‖(giambelliPermClassFun μ w).1 σ‖ * Real.sqrt (V_nat : ℝ) :=
+    _ = ∑ w : Equiv.Perm (Fin d), ‖(giambelliPermClassFun μ w).val σ‖ * Real.sqrt (V_nat : ℝ) :=
         Finset.sum_mul _ _ _
     _ ≤ ∑ w : Equiv.Perm (Fin d),
           Real.sqrt (f_nat : ℝ) *

@@ -30,11 +30,10 @@ namespace Dynamics
 section ClopenPartitionHelpers
 
 private lemma isPathConnected_Ioi_zero : IsPathConnected (Set.Ioi (0 : ℝ)) :=
-  ⟨1, zero_lt_one, fun {x} hx ↦ ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) + (t : ℝ) * x,
-    (continuous_const.sub continuous_subtype_val).add
-      (continuous_subtype_val.mul continuous_const)⟩, by simp, by simp⟩, fun t ↦ by
-    change 0 < (1 - (t : ℝ)) + (t : ℝ) * x
-    rcases eq_or_lt_of_le t.2.1 with h | h <;> nlinarith [t.2.2, show (0 : ℝ) < x from hx]⟩⟩
+  ⟨1, zero_lt_one, fun {x} hx ↦ ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) + (t : ℝ) * x, by fun_prop⟩,
+    by simp, by simp⟩, fun t ↦ by
+    have ⟨ht0, ht1⟩ := t.property; change 0 < (1 - (t : ℝ)) + (t : ℝ) * x
+    rcases eq_or_lt_of_le ht0 with h | h <;> nlinarith [show (0 : ℝ) < x from hx]⟩⟩
 
 private lemma components_eq_range_of_clopen_partition {S ι : Type*} [TopologicalSpace S]
     {X : Set S} {C V : ι → Set S}
@@ -95,8 +94,8 @@ theorem ncard_punctured_eq_two_of_retraction {S : Type*} [TopologicalSpace S]
     (hpreL : IsPreconnected (I ∩ Set.Iio (π x))) (hpreR : IsPreconnected (I ∩ Set.Ioi (π x)))
     (hneL : (I ∩ Set.Iio (π x)).Nonempty) (hneR : (I ∩ Set.Ioi (π x)).Nonempty) (hx : x ∈ P) :
     {D : Set S | ∃ y ∈ P \ {x}, D = connectedComponentIn (P \ {x}) y}.ncard = 2 := by
-  let C : Fin 2 → Set S := fun i ↦ if i.1 = 0 then {p ∈ P | π p < π x} else {p ∈ P | π x < π p}
-  let V : Fin 2 → Set S := fun i ↦ if i.1 = 0 then {p | π p < π x} else {p | π x < π p}
+  let C : Fin 2 → Set S := fun i ↦ if i.val = 0 then {p ∈ P | π p < π x} else {p ∈ P | π x < π p}
+  let V : Fin 2 → Set S := fun i ↦ if i.val = 0 then {p | π p < π x} else {p | π x < π p}
   have himgL : ι '' (I ∩ Set.Iio (π x)) = C 0 := Set.ext fun p ↦
     ⟨fun ⟨t, ⟨htI, htx⟩, htp⟩ ↦ ⟨htp ▸ hιP t htI, htp ▸ (hleft t htI).symm ▸ htx⟩,
       fun ⟨hpP, hpx⟩ ↦ ⟨π p, ⟨hπI p hpP, hpx⟩, hright p hpP⟩⟩
@@ -466,8 +465,8 @@ noncomputable def planarFourProngFoliation : SingularFoliation (ℝ × ℝ) wher
     · rw [planarFourProngLeaf_of_mul_eq_zero hp₀]
       exact ⟨(0, 0), by simp, fun {p} (hp : p.1 * p.2 = 0) ↦
         ⟨⟨⟨fun t ↦ ((t : ℝ) * p.1, (t : ℝ) * p.2),
-          (continuous_subtype_val.mul continuous_const).prodMk
-            (continuous_subtype_val.mul continuous_const)⟩, by simp, by simp⟩,
+          (continuous_subtypeVal.mul continuous_const).prodMk
+            (continuous_subtypeVal.mul continuous_const)⟩, by simp, by simp⟩,
           fun t ↦ mul_eq_zero.mpr (by rcases mul_eq_zero.mp hp with h | h <;> simp [h])⟩⟩
     · have himg : (fun t : ℝ ↦ (p₀.1 * t, p₀.2 / t)) '' Set.Ioi 0 = planarFourProngLeaf p₀ :=
         Set.ext fun p ↦ ⟨fun ⟨t, (ht : 0 < t), htp⟩ ↦ htp ▸
@@ -607,12 +606,11 @@ theorem planarFourProngFoliation_local_prongs_zero {r : ℝ} (hr : 0 < r) :
   have hpc : IsPathConnected cross :=
     ⟨(0, 0), ⟨by simp, ⟨by linarith, hr⟩, ⟨by linarith, hr⟩⟩,
       fun {p} ⟨hp0, ⟨hx1, hx2⟩, ⟨hy1, hy2⟩⟩ ↦
-        ⟨⟨⟨fun t ↦ ((t : ℝ) * p.1, (t : ℝ) * p.2),
-          (continuous_subtype_val.mul continuous_const).prodMk
-            (continuous_subtype_val.mul continuous_const)⟩, by simp, by simp⟩, fun t ↦
-          ⟨mul_eq_zero.mpr (by rcases mul_eq_zero.mp hp0 with h | h <;> simp [h]),
-            ⟨by dsimp; nlinarith [t.2.1, t.2.2], by dsimp; nlinarith [t.2.1, t.2.2]⟩,
-            ⟨by dsimp; nlinarith [t.2.1, t.2.2], by dsimp; nlinarith [t.2.1, t.2.2]⟩⟩⟩⟩
+        ⟨⟨⟨fun t ↦ ((t : ℝ) * p.1, (t : ℝ) * p.2), by fun_prop⟩, by simp, by simp⟩, fun t ↦ by
+          have ⟨ht0, ht1⟩ := t.property
+          refine ⟨mul_eq_zero.mpr (by rcases mul_eq_zero.mp hp0 with h | h <;> simp [h]),
+            ⟨by dsimp; nlinarith, by dsimp; nlinarith⟩,
+            ⟨by dsimp; nlinarith, by dsimp; nlinarith⟩⟩⟩⟩
   have hcomp : connectedComponentIn cross (0, 0) = cross :=
     hpc.isConnected.isPreconnected.connectedComponentIn
       ⟨by simp, ⟨by linarith, hr⟩, ⟨by linarith, hr⟩⟩
@@ -643,10 +641,7 @@ theorem isTransverseArc_planarHorizontalFoliation_verticalSeg (x₀ : ℝ) :
   refine SingularFoliation.IsTransverseArc.of_leaf_injOn
     (Continuous.prodMk_right x₀).continuousOn (fun _ _ _ _ h ↦ (Prod.ext_iff.mp h).2)
     (by simp) fun s₁ _ s₂ _ hleaf ↦ ?_
-  have hmem : (x₀, s₁) ∈ planarHorizontalFoliation.leaf (x₀, s₁) := rfl
-  rw [show planarHorizontalFoliation.leaf (x₀, s₁) = planarHorizontalFoliation.leaf (x₀, s₂) from
-    hleaf] at hmem
-  exact hmem
+  exact (Set.ext_iff.mp hleaf (x₀, s₁)).mp rfl
 
 /-- Horizontal unit segment `s ↦ (s, y₀)` is not transverse to `planarHorizontalFoliation`. -/
 theorem not_isTransverseArc_planarHorizontalFoliation_horizontalSeg (y₀ : ℝ) :
@@ -666,8 +661,6 @@ theorem not_isTransverseArc_planarHorizontalFoliation_horizontalSeg (y₀ : ℝ)
   have heq : planarHorizontalFoliation.plaqueComponent U (s, y₀) =
       planarHorizontalFoliation.plaqueComponent U (0, y₀) := by
     simp only [planarHorizontalFoliation.plaqueComponent_def] at hmem ⊢
-    rw [show planarHorizontalFoliation.leaf (s, y₀) = planarHorizontalFoliation.leaf (0, y₀) from
-      rfl]
     exact (connectedComponentIn_eq hmem).symm
   exact hs0.ne' (hinj ⟨⟨hs0.le, hs1⟩, ⟨by linarith, by linarith⟩⟩
     ⟨⟨le_rfl, zero_le_one⟩, ⟨by linarith, by linarith⟩⟩ heq)
@@ -696,10 +689,10 @@ private def clampUnit (t : ℝ) : UnitI :=
   ⟨max 0 (min 1 t), le_max_left 0 _, max_le zero_le_one (min_le_left 1 t)⟩
 private lemma continuous_clampUnit : Continuous clampUnit :=
   (continuous_const.max (continuous_const.min continuous_id)).subtype_mk _
-private lemma clampUnit_val_of_mem {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) : (clampUnit t).1 = t := by
-  simp [clampUnit, min_eq_right ht.2, max_eq_right ht.1]
-private lemma clampUnit_eq_self (x : UnitI) : clampUnit x.1 = x :=
-  Subtype.ext (clampUnit_val_of_mem x.2)
+private lemma clampUnit_val_of_mem {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    (clampUnit t).val = t := by simp [clampUnit, min_eq_right ht.2, max_eq_right ht.1]
+private lemma clampUnit_eq_self (x : UnitI) : clampUnit x.val = x :=
+  Subtype.ext (clampUnit_val_of_mem x.property)
 
 private structure RectGlueData where
   numVertices : ℕ
@@ -749,7 +742,7 @@ private abbrev Raw (G : RectGlueData) := Fin G.numFaces × (UnitI × UnitI)
 
 private noncomputable def cellKey (G : RectGlueData) (p : Raw G) : CellKey G := by
   classical
-  let f := p.1; let x := p.2.1.1; let y := p.2.2.1
+  let f := p.1; let x := p.2.1.val; let y := p.2.2.val
   exact if x = 0 then
     if y = 0 then .vertex (G.cornerVertex f false false)
     else if y = 1 then .vertex (G.cornerVertex f false true) else .edge (G.sideEdge f .left) y
@@ -883,15 +876,11 @@ private lemma joinedIn_faceMap_horiz (G : RectGlueData) (f : Fin G.numFaces) {x�
     (hx₁ : x₁ ∈ Set.Icc (0 : ℝ) 1) (hx₂ : x₂ ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
     JoinedIn {r : G.Surface | G.leafKey r = G.leafKey (G.faceMap f (x₁, y))}
       (G.faceMap f (x₁, y)) (G.faceMap f (x₂, y)) := by
-  refine ⟨{
-    toFun := fun t ↦ G.faceMap f ((1 - (t : ℝ)) * x₁ + (t : ℝ) * x₂, y)
-    continuous_toFun := (G.continuous_faceMap f).comp <|
-      (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-        (continuous_subtype_val.mul continuous_const)).prodMk continuous_const
-    source' := by simp
-    target' := by simp }, fun t ↦ ?_⟩
+  refine ⟨⟨⟨fun t ↦ G.faceMap f ((1 - (t : ℝ)) * x₁ + (t : ℝ) * x₂, y),
+    (G.continuous_faceMap f).comp (by fun_prop)⟩, by simp, by simp⟩, fun t ↦ ?_⟩
+  have ⟨ht0, ht1⟩ := t.property
   have hxt : (1 - (t : ℝ)) * x₁ + (t : ℝ) * x₂ ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by nlinarith [t.2.1, t.2.2, hx₁.1, hx₂.1], by nlinarith [t.2.1, t.2.2, hx₁.2, hx₂.2]⟩
+    ⟨by nlinarith [hx₁.1, hx₂.1], by nlinarith [hx₁.2, hx₂.2]⟩
   dsimp only [Set.mem_ofPred_eq, Path.coe_mk_mk, Function.comp_apply]
   rw [G.leafKey_faceMap f hxt hy, G.leafKey_faceMap f hx₁ hy]
 
@@ -901,11 +890,11 @@ private lemma joinedIn_edgeMap_horiz (G : RectGlueData) {e : Fin G.numEdges}
       (G.vertexPt (G.edgeStart e)) (G.vertexPt (G.edgeEnd e)) := by
   refine ⟨{
     toFun := fun t ↦ G.edgeMap e (t : ℝ)
-    continuous_toFun := (G.continuous_edgeMap e).comp continuous_subtype_val
+    continuous_toFun := (G.continuous_edgeMap e).comp continuous_subtypeVal
     source' := G.edgeMap_zero e
     target' := G.edgeMap_one e }, fun t ↦ ?_⟩
   dsimp only [Set.mem_ofPred_eq, Path.coe_mk_mk, Function.comp_apply, leafKey]
-  rw [G.keyOf_edgeMap e t.2]; split_ifs <;> simp [leafKeyOfKey, he, G.critComp_horiz e he]
+  rw [G.keyOf_edgeMap e t.property]; split_ifs <;> simp [leafKeyOfKey, he, G.critComp_horiz e he]
 
 private lemma joinedIn_faceMap_crit (G : RectGlueData) (f : Fin G.numFaces) {x y : ℝ}
     (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) (hy01 : y = 0 ∨ y = 1) :
@@ -937,22 +926,23 @@ private lemma isPathConnected_leaf (G : RectGlueData) (q₀ : G.Surface) :
   obtain ⟨⟨f₀, x₀, y₀⟩, rfl⟩ := Quotient.exists_rep q₀
   obtain ⟨⟨f, x, y⟩, rfl⟩ := Quotient.exists_rep q
   have hmk : ∀ (f' : Fin G.numFaces) (a b : UnitI),
-      Quotient.mk G.rectSetoid (f', a, b) = G.faceMap f' (a.1, b.1) :=
+      Quotient.mk G.rectSetoid (f', a, b) = G.faceMap f' (a.val, b.val) :=
     fun _ _ _ ↦ by simp only [faceMap, clampUnit_eq_self]
   rw [hmk, hmk] at hq ⊢
-  set L := {r : G.Surface | G.leafKey r = G.leafKey (G.faceMap f₀ (x₀.1, y₀.1))}
-  have hq' : G.leafKey (G.faceMap f (x.1, y.1)) = G.leafKey (G.faceMap f₀ (x₀.1, y₀.1)) := hq
-  have hL_f : {r : G.Surface | G.leafKey r = G.leafKey (G.faceMap f (x.1, y.1))} = L := by
+  set L := {r : G.Surface | G.leafKey r = G.leafKey (G.faceMap f₀ (x₀.val, y₀.val))}
+  have hq' : G.leafKey (G.faceMap f (x.val, y.val)) =
+      G.leafKey (G.faceMap f₀ (x₀.val, y₀.val)) := hq
+  have hL_f : {r : G.Surface | G.leafKey r = G.leafKey (G.faceMap f (x.val, y.val))} = L := by
     ext r; simp [L, hq']
-  by_cases hy₀ : y₀.1 = 0 ∨ y₀.1 = 1
-  · obtain ⟨v₀, hv₀_key, hjoin₀⟩ := G.joinedIn_faceMap_crit f₀ x₀.2 y₀.2 hy₀
+  by_cases hy₀ : y₀.val = 0 ∨ y₀.val = 1
+  · obtain ⟨v₀, hv₀_key, hjoin₀⟩ := G.joinedIn_faceMap_crit f₀ x₀.property y₀.property hy₀
     have hL : {r : G.Surface | G.leafKey r = Sum.inl (G.critComp v₀)} = L := by
       ext r; simp [L, hv₀_key]
-    have hy : y.1 = 0 ∨ y.1 = 1 := by
+    have hy : y.val = 0 ∨ y.val = 1 := by
       by_contra hne; rcases not_or.mp hne with ⟨h0, h1⟩
-      have hk := G.leafKey_faceMap f x.2 y.2; simp only [h0, h1, ↓reduceIte] at hk
+      have hk := G.leafKey_faceMap f x.property y.property; simp only [h0, h1, ↓reduceIte] at hk
       rw [hk, hv₀_key] at hq'; cases hq'
-    obtain ⟨v, hv_key, hjoin⟩ := G.joinedIn_faceMap_crit f x.2 y.2 hy
+    obtain ⟨v, hv_key, hjoin⟩ := G.joinedIn_faceMap_crit f x.property y.property hy
     have hcomp : G.critComp v₀ = G.critComp v :=
       Sum.inl.inj (hv₀_key.symm.trans (hq'.symm.trans hv_key))
     rw [hL] at hjoin₀; rw [← hcomp, hL] at hjoin
@@ -963,27 +953,25 @@ private lemma isPathConnected_leaf (G : RectGlueData) (q₀ : G.Surface) :
     · have hje := (G.joinedIn_edgeMap_horiz he).symm; rw [hs, he', ← hcomp, hL] at hje
       exact (hjoin₀.trans hje).trans hjoin.symm
   · rcases not_or.mp hy₀ with ⟨hy₀0, hy₀1⟩
-    have hk₀ := G.leafKey_faceMap f₀ x₀.2 y₀.2; simp only [hy₀0, hy₀1, ↓reduceIte] at hk₀
-    have hk := G.leafKey_faceMap f x.2 y.2
-    have hy : y.1 ≠ 0 ∧ y.1 ≠ 1 := by
+    have hk₀ := G.leafKey_faceMap f₀ x₀.property y₀.property
+    simp only [hy₀0, hy₀1, ↓reduceIte] at hk₀
+    have hk := G.leafKey_faceMap f x.property y.property
+    have hy : y.val ≠ 0 ∧ y.val ≠ 1 := by
       constructor <;> intro h <;> rw [hk, hk₀] at hq' <;> simp [h] at hq'
     simp only [hy.1, hy.2, ↓reduceIte] at hk
-    have hpair := Sum.inr.inj (hk.symm.trans (hq'.trans hk₀))
-    rcases G.cyl_adj f₀ f (Prod.mk.inj hpair).1.symm with rfl | ⟨s₁, s₂, hs₁, hs₂, hside⟩
-    · rw [(Prod.mk.inj hpair).2]; exact G.joinedIn_faceMap_horiz f₀ x₀.2 x.2 y₀.2
-    · have hpt : G.faceMap f₀ (s₁.point y₀.1) = G.faceMap f (s₂.point y.1) := by
-        rw [(Prod.mk.inj hpair).2, G.faceMap_side f₀ s₁ y₀.2, G.faceMap_side f s₂ y₀.2, hside]
-      have h1 : JoinedIn L (G.faceMap f₀ (x₀.1, y₀.1)) (G.faceMap f₀ (s₁.point y₀.1)) := by
-        cases s₁ with
-        | bottom | top => cases hs₁
-        | left => exact G.joinedIn_faceMap_horiz f₀ x₀.2 ⟨le_rfl, zero_le_one⟩ y₀.2
-        | right => exact G.joinedIn_faceMap_horiz f₀ x₀.2 ⟨zero_le_one, le_rfl⟩ y₀.2
-      have h2 : JoinedIn L (G.faceMap f (s₂.point y.1)) (G.faceMap f (x.1, y.1)) := by
-        cases s₂ with
-        | bottom | top => cases hs₂
-        | left => exact (hL_f ▸ G.joinedIn_faceMap_horiz f x.2 ⟨le_rfl, zero_le_one⟩ y.2).symm
-        | right => exact (hL_f ▸ G.joinedIn_faceMap_horiz f x.2 ⟨zero_le_one, le_rfl⟩ y.2).symm
-      exact h1.trans (hpt ▸ h2)
+    rcases Prod.mk.inj (Sum.inr.inj (hk.symm.trans (hq'.trans hk₀))) with ⟨hcyl, hy_eq⟩
+    rcases G.cyl_adj f₀ f hcyl.symm with rfl | ⟨s₁, s₂, hs₁, hs₂, hside⟩
+    · rw [hy_eq]; exact G.joinedIn_faceMap_horiz f₀ x₀.property x.property y₀.property
+    · have hpt : G.faceMap f₀ (s₁.point y₀.val) = G.faceMap f (s₂.point y.val) := by
+        rw [hy_eq, G.faceMap_side f₀ s₁ y₀.property, G.faceMap_side f s₂ y₀.property, hside]
+      have hsideJ {f'} {x' y' : UnitI} {s : RectSide} (hs : s.isHoriz = false) :
+          JoinedIn {r | G.leafKey r = G.leafKey (G.faceMap f' (x'.val, y'.val))}
+            (G.faceMap f' (x'.val, y'.val)) (G.faceMap f' (s.point y'.val)) := by
+        cases s with
+        | bottom | top => cases hs
+        | left => exact G.joinedIn_faceMap_horiz f' x'.property ⟨le_rfl, zero_le_one⟩ y'.property
+        | right => exact G.joinedIn_faceMap_horiz f' x'.property ⟨zero_le_one, le_rfl⟩ y'.property
+      exact (hsideJ hs₁).trans (hpt ▸ (hL_f ▸ hsideJ hs₂).symm)
 
 private noncomputable def foliation (G : RectGlueData) : SingularFoliation G.Surface where
   leaf q := {r : G.Surface | G.leafKey r = G.leafKey q}
@@ -1028,10 +1016,10 @@ private lemma isOpen_vertexOpen (G : RectGlueData) (v : Fin G.numVertices) :
   rw [isOpen_coinduced]
   have hpre : Quotient.mk G.rectSetoid ⁻¹' G.vertexOpen v =
       {p : Raw G |
-        (p.2.1.1 < 1 / 3 ∧ p.2.2.1 < 1 / 3 ∧ G.cornerVertex p.1 false false = v) ∨
-        (2 / 3 < p.2.1.1 ∧ p.2.2.1 < 1 / 3 ∧ G.cornerVertex p.1 true false = v) ∨
-        (p.2.1.1 < 1 / 3 ∧ 2 / 3 < p.2.2.1 ∧ G.cornerVertex p.1 false true = v) ∨
-        (2 / 3 < p.2.1.1 ∧ 2 / 3 < p.2.2.1 ∧ G.cornerVertex p.1 true true = v)} := by
+        (p.2.1.val < 1 / 3 ∧ p.2.2.val < 1 / 3 ∧ G.cornerVertex p.1 false false = v) ∨
+        (2 / 3 < p.2.1.val ∧ p.2.2.val < 1 / 3 ∧ G.cornerVertex p.1 true false = v) ∨
+        (p.2.1.val < 1 / 3 ∧ 2 / 3 < p.2.2.val ∧ G.cornerVertex p.1 false true = v) ∨
+        (2 / 3 < p.2.1.val ∧ 2 / 3 < p.2.2.val ∧ G.cornerVertex p.1 true true = v)} := by
     ext ⟨f, ⟨x, _, _⟩, ⟨y, _, _⟩⟩
     simp only [Set.mem_preimage, vertexOpen, Set.mem_ofPred_eq, keyOf_mk, cellKey]
     split_ifs <;>
@@ -1053,8 +1041,8 @@ private lemma isOpen_vertexOpen (G : RectGlueData) (v : Fin G.numVertices) :
             | exact Or.inr ⟨by linarith, h⟩ | linarith))
   change IsOpen (Quotient.mk G.rectSetoid ⁻¹' G.vertexOpen v)
   rw [hpre]; refine isOpen_raw_of_fiber fun f ↦ ?_; dsimp only [Set.mem_ofPred_eq]
-  have hx : Continuous (fun q : UnitI × UnitI ↦ q.1.1) := continuous_subtype_val.comp continuous_fst
-  have hy : Continuous (fun q : UnitI × UnitI ↦ q.2.1) := continuous_subtype_val.comp continuous_snd
+  have hx : Continuous (fun q : UnitI × UnitI ↦ q.1.val) := by fun_prop
+  have hy : Continuous (fun q : UnitI × UnitI ↦ q.2.val) := by fun_prop
   have mk {P Q : UnitI × UnitI → Prop} {R : Prop} (hP : IsOpen {q | P q}) (hQ : IsOpen {q | Q q}) :
       IsOpen {q | P q ∧ Q q ∧ R} := by simpa [and_assoc] using isOpen_and_prop (hP.inter hQ)
   exact (mk (isOpen_lt hx continuous_const) (isOpen_lt hy continuous_const)).union
@@ -1079,9 +1067,9 @@ private lemma isOpen_halfEdgeOpen (G : RectGlueData) {e : Fin G.numEdges}
   have hP : ¬ P 0 ∧ ¬ P 1 :=
     ⟨by cases isEnd <;> simp [P]; norm_num, by cases isEnd <;> simp [P]; norm_num⟩
   have hpre : Quotient.mk G.rectSetoid ⁻¹' G.halfEdgeOpen e isEnd =
-      {p : Raw G | P p.2.1.1 ∧
-        ((p.2.2.1 < 1 / 3 ∧ G.sideEdge p.1 .bottom = e) ∨
-          (2 / 3 < p.2.2.1 ∧ G.sideEdge p.1 .top = e))} := by
+      {p : Raw G | P p.2.1.val ∧
+        ((p.2.2.val < 1 / 3 ∧ G.sideEdge p.1 .bottom = e) ∨
+          (2 / 3 < p.2.2.val ∧ G.sideEdge p.1 .top = e))} := by
     ext ⟨f, ⟨x, _, _⟩, ⟨y, _, _⟩⟩
     have hneL : G.sideEdge f .left ≠ e := fun h ↦ by
       have := G.isHoriz_sideEdge f .left; rw [h, he] at this; cases this
@@ -1096,9 +1084,9 @@ private lemma isOpen_halfEdgeOpen (G : RectGlueData) {e : Fin G.numEdges}
       | (rcases h with ⟨hx, ⟨_, hs⟩ | ⟨_, hs⟩⟩ <;> first | exact ⟨hs, hx⟩ | linarith)
   change IsOpen (Quotient.mk G.rectSetoid ⁻¹' G.halfEdgeOpen e isEnd)
   rw [hpre]; refine isOpen_raw_of_fiber fun f ↦ ?_; dsimp only [Set.mem_ofPred_eq]
-  have hx : Continuous (fun q : UnitI × UnitI ↦ q.1.1) := continuous_subtype_val.comp continuous_fst
-  have hy : Continuous (fun q : UnitI × UnitI ↦ q.2.1) := continuous_subtype_val.comp continuous_snd
-  have hx_open : IsOpen {q : UnitI × UnitI | P q.1.1} := by
+  have hx : Continuous (fun q : UnitI × UnitI ↦ q.1.val) := by fun_prop
+  have hy : Continuous (fun q : UnitI × UnitI ↦ q.2.val) := by fun_prop
+  have hx_open : IsOpen {q : UnitI × UnitI | P q.1.val} := by
     cases isEnd <;> exact (isOpen_lt continuous_const hx).inter (isOpen_lt hx continuous_const)
   exact hx_open.inter ((isOpen_and_prop (isOpen_lt hy continuous_const)).union
     (isOpen_and_prop (isOpen_lt continuous_const hy)))
@@ -1119,13 +1107,14 @@ private lemma local_separatrices_vertex (G : RectGlueData) (v : Fin G.numVertice
           G.isHoriz p.1 = true ∧ G.edgeMap p.1 (orientUnit p.2 0) = G.vertexPt v} := by
   let ι := {p : Fin G.numEdges × Bool //
     G.isHoriz p.1 = true ∧ (if p.2 then G.edgeEnd p.1 else G.edgeStart p.1) = v}
-  let C : ι → Set G.Surface := fun p ↦ G.edgeMap p.1.1 '' (orientUnit p.1.2 '' Set.Ioo 0 (1 / 3))
+  let C : ι → Set G.Surface :=
+      fun p ↦ G.edgeMap p.val.1 '' (orientUnit p.val.2 '' Set.Ioo 0 (1 / 3))
   have hEndEq : ∀ p : Fin G.numEdges × Bool, G.edgeMap p.1 (orientUnit p.2 0) = G.vertexPt v ↔
       (if p.2 then G.edgeEnd p.1 else G.edgeStart p.1) = v := fun ⟨e, b⟩ ↦ by
     cases b <;> simp [G.edgeMap_zero, G.edgeMap_one, G.vertexPt_injective.eq_iff]
   have hcont_or : ∀ b : Bool, Continuous (orientUnit b) := fun b ↦ by
     cases b with | false => exact continuous_id | true => exact continuous_const.sub continuous_id
-  have hmem_leaf_U : ∀ p : ι, G.edgeMap p.1.1 '' (orientUnit p.1.2 '' Set.Ico 0 (1 / 3)) ⊆
+  have hmem_leaf_U : ∀ p : ι, G.edgeMap p.val.1 '' (orientUnit p.val.2 '' Set.Ico 0 (1 / 3)) ⊆
       G.foliation.leaf (G.vertexPt v) ∩ G.vertexOpen v := by
     rintro ⟨⟨e, b⟩, he, hve⟩ _ ⟨_, ⟨t, ⟨ht0, ht3⟩, rfl⟩, rfl⟩
     have hu_Icc := orientUnit_mem_Icc b ⟨ht0, by linarith⟩
@@ -1148,7 +1137,7 @@ private lemma local_separatrices_vertex (G : RectGlueData) (v : Fin G.numVertice
         · exact Or.inl ⟨ht3, hve⟩
         · exact Or.inr ⟨by linarith, hve⟩
   have hleaf_U_eq : G.foliation.leaf (G.vertexPt v) ∩ G.vertexOpen v =
-      ⋃ p : ι, G.edgeMap p.1.1 '' (orientUnit p.1.2 '' Set.Ico 0 (1 / 3)) := by
+      ⋃ p : ι, G.edgeMap p.val.1 '' (orientUnit p.val.2 '' Set.Ico 0 (1 / 3)) := by
     refine Set.Subset.antisymm ?_ (Set.iUnion_subset hmem_leaf_U)
     intro q ⟨hql, hqU⟩; obtain ⟨p, rfl⟩ := Quotient.exists_rep q
     simp only [foliation, Set.mem_ofPred_eq, leafKey, keyOf_mk, G.keyOf_vertexPt,
@@ -1180,24 +1169,25 @@ private lemma local_separatrices_vertex (G : RectGlueData) (v : Fin G.numVertice
       ⟨rfl, by simp [vertexOpen, G.keyOf_vertexPt, vertexOpenPred]⟩
     rw [hleaf_U_eq]
     exact isPreconnected_iUnion ⟨G.vertexPt v, Set.mem_iInter.mpr fun p ↦
-      ⟨orientUnit p.1.2 0, ⟨0, ⟨le_rfl, by norm_num⟩, rfl⟩, (hEndEq p.1).mpr p.2.2⟩⟩ fun p ↦
-      (isPreconnected_Ico.image _ (hcont_or p.1.2).continuousOn).image _
-        (G.continuous_edgeMap p.1.1).continuousOn
+      ⟨orientUnit p.val.2 0, ⟨0, ⟨le_rfl, by norm_num⟩, rfl⟩,
+          (hEndEq p.val).mpr p.property.2⟩⟩ fun p ↦
+      (isPreconnected_Ico.image _ (hcont_or p.val.2).continuousOn).image _
+        (G.continuous_edgeMap p.val.1).continuousOn
   have hpunc_eq : (G.foliation.plaqueComponent (G.vertexOpen v) (G.vertexPt v)) \
       {G.vertexPt v} = ⋃ p : ι, C p := by
     rw [hplaque, hleaf_U_eq]; ext q
     simp only [Set.mem_sdiff, Set.mem_iUnion, Set.mem_singleton_iff, C]
     constructor
     · rintro ⟨⟨p, _, ⟨t, ⟨ht0, ht3⟩, rfl⟩, rfl⟩, hne⟩
-      exact ⟨p, orientUnit p.1.2 t, ⟨t, ⟨lt_of_le_of_ne ht0 fun h0 ↦
-        hne (by rw [← h0]; exact (hEndEq p.1).mpr p.2.2), ht3⟩, rfl⟩, rfl⟩
+      exact ⟨p, orientUnit p.val.2 t, ⟨t, ⟨lt_of_le_of_ne ht0 fun h0 ↦
+        hne (by rw [← h0]; exact (hEndEq p.val).mpr p.property.2), ht3⟩, rfl⟩, rfl⟩
     · rintro ⟨p, _, ⟨t, ⟨ht0, ht3⟩, rfl⟩, rfl⟩
-      refine ⟨⟨p, orientUnit p.1.2 t, ⟨t, ⟨ht0.le, ht3⟩, rfl⟩, rfl⟩, fun hEq ↦ ?_⟩
+      refine ⟨⟨p, orientUnit p.val.2 t, ⟨t, ⟨ht0.le, ht3⟩, rfl⟩, rfl⟩, fun hEq ↦ ?_⟩
       have hk := congr_arg G.keyOf hEq
-      rw [G.keyOf_edgeMap_Ioo p.1.1 (orientUnit_mem_Ioo p.1.2 ⟨ht0, by linarith⟩),
+      rw [G.keyOf_edgeMap_Ioo p.val.1 (orientUnit_mem_Ioo p.val.2 ⟨ht0, by linarith⟩),
         G.keyOf_vertexPt] at hk; cases hk
   have hC_ne : ∀ p : ι, (C p).Nonempty := fun p ↦
-    ⟨_, orientUnit p.1.2 (1 / 6), ⟨1 / 6, ⟨by norm_num, by norm_num⟩, rfl⟩, rfl⟩
+    ⟨_, orientUnit p.val.2 (1 / 6), ⟨1 / 6, ⟨by norm_num, by norm_num⟩, rfl⟩, rfl⟩
   have hC_disj : Pairwise fun p₁ p₂ : ι ↦ Disjoint (C p₁) (C p₂) := fun p₁ p₂ hne ↦
     Set.disjoint_left.mpr fun _ h₁ h₂ ↦ by
       rcases h₁ with ⟨_, ⟨t₁, ht₁, rfl⟩, rfl⟩; rcases h₂ with ⟨_, ⟨t₂, ht₂, hEq⟩, hpt⟩
@@ -1205,36 +1195,37 @@ private lemma local_separatrices_vertex (G : RectGlueData) (v : Fin G.numVertice
       rw [G.keyOf_edgeMap_Ioo _ (orientUnit_mem_Ioo _ ⟨ht₁.1, by linarith [ht₁.2]⟩),
         G.keyOf_edgeMap_Ioo _ (hEq ▸ orientUnit_mem_Ioo _ ⟨ht₂.1, by linarith [ht₂.2]⟩)] at hk
       rcases CellKey.edge.inj hk with ⟨heq_e, heq_u⟩; rw [← hEq] at heq_u
-      have heq_b : p₂.1.2 = p₁.1.2 := by
-        cases h1b : p₁.1.2 <;> cases h2b : p₂.1.2 <;>
+      have heq_b : p₂.val.2 = p₁.val.2 := by
+        cases h1b : p₁.val.2 <;> cases h2b : p₂.val.2 <;>
           simp only [h1b, h2b, orientUnit_false, orientUnit_true] at heq_u <;>
           first | rfl | linarith [ht₁.2, ht₂.2]
       exact hne (Subtype.ext (Prod.ext heq_e.symm heq_b.symm))
   have hV_inter : ∀ p : ι,
       ((G.foliation.plaqueComponent (G.vertexOpen v) (G.vertexPt v)) \ {G.vertexPt v}) ∩
-        G.halfEdgeOpen p.1.1 p.1.2 = C p := fun p ↦ by
+        G.halfEdgeOpen p.val.1 p.val.2 = C p := fun p ↦ by
     rw [hpunc_eq]; ext q
     simp only [Set.mem_inter_iff, Set.mem_iUnion, halfEdgeOpen, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨⟨p', _, ⟨t, ht, rfl⟩, rfl⟩, hqV⟩
       rw [G.keyOf_edgeMap_Ioo _ (orientUnit_mem_Ioo _ ⟨ht.1, by linarith [ht.2]⟩)] at hqV
-      have heq_b : p'.1.2 = p.1.2 := by
-        cases h1b : p'.1.2 <;> cases h2b : p.1.2 <;>
+      have heq_b : p'.val.2 = p.val.2 := by
+        cases h1b : p'.val.2 <;> cases h2b : p.val.2 <;>
           simp only [h1b, h2b, orientUnit_false, orientUnit_true] at hqV <;>
           first | rfl | linarith [ht.2, hqV.2.1, hqV.2.2]
       obtain rfl : p' = p := Subtype.ext (Prod.ext hqV.1 heq_b)
-      exact ⟨orientUnit p'.1.2 t, ⟨t, ht, rfl⟩, rfl⟩
+      exact ⟨orientUnit p'.val.2 t, ⟨t, ht, rfl⟩, rfl⟩
     · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-      refine ⟨⟨p, orientUnit p.1.2 t, ⟨t, ht, rfl⟩, rfl⟩, ?_⟩
+      refine ⟨⟨p, orientUnit p.val.2 t, ⟨t, ht, rfl⟩, rfl⟩, ?_⟩
       rw [G.keyOf_edgeMap_Ioo _ (orientUnit_mem_Ioo _ ⟨ht.1, by linarith [ht.2]⟩)]
       refine ⟨rfl, ?_⟩
-      cases p.1.2 <;> simp only [Bool.false_eq_true, ↓reduceIte, orientUnit_false, orientUnit_true]
+      cases p.val.2 <;> simp only [Bool.false_eq_true, ↓reduceIte, orientUnit_false,
+          orientUnit_true]
       · exact ⟨ht.1, ht.2⟩
       · exact ⟨by linarith [ht.2], by linarith [ht.1]⟩
   have hsep_eq := components_eq_range_of_clopen_partition hpunc_eq hC_ne
-    (fun p ↦ (isPreconnected_Ioo.image _ (hcont_or p.1.2).continuousOn).image _
-      (G.continuous_edgeMap p.1.1).continuousOn)
-    (fun p ↦ G.isOpen_halfEdgeOpen p.2.1 p.1.2) hV_inter hC_disj
+    (fun p ↦ (isPreconnected_Ioo.image _ (hcont_or p.val.2).continuousOn).image _
+      (G.continuous_edgeMap p.val.1).continuousOn)
+    (fun p ↦ G.isOpen_halfEdgeOpen p.property.1 p.val.2) hV_inter hC_disj
   have hC_inj : Function.Injective C := fun p₁ p₂ hEq ↦ by_contra fun hne ↦
     let ⟨y, hy⟩ := hC_ne p₁; Set.disjoint_left.mp (hC_disj hne) hy (hEq ▸ hy)
   refine ⟨?_, ?_⟩
@@ -1293,7 +1284,8 @@ private noncomputable def complex (G : RectGlueData) : FoliatedRectComplex G.fol
     rw [G.keyOf_faceMap_Ioo f hp.1 hp.2, G.keyOf_edgeMap e ht] at hk; split_ifs at hk
   cover := Set.eq_univ_of_forall fun q ↦ by
     obtain ⟨⟨f, x, y⟩, rfl⟩ := Quotient.exists_rep q
-    exact Set.mem_iUnion.mpr ⟨f, (x.1, y.1), ⟨x.2, y.2⟩, by simp only [faceMap, clampUnit_eq_self]⟩
+    exact Set.mem_iUnion.mpr ⟨f,
+        (x.val, y.val), ⟨x.property, y.property⟩, by simp only [faceMap, clampUnit_eq_self]⟩
   sideEdge := G.sideEdge
   sideRev _ _ := false
   faceMap_side f s t ht := by simpa using G.faceMap_side f s ht
@@ -1352,7 +1344,7 @@ end RectGlueData
 
 private def torusOneGlue : RectGlueData := {
   numVertices := 1, numEdges := 2, numFaces := 1, numCritComps := 1, numCyls := 1
-  numVertices_pos := le_rfl, numFaces_pos := le_rfl, isHoriz e := e.1 == 0
+  numVertices_pos := le_rfl, numFaces_pos := le_rfl, isHoriz e := e.val == 0
   edgeStart _ := 0, edgeEnd _ := 0, sideEdge _ s := if s.isHoriz then 0 else 1
   isHoriz_sideEdge := by decide, card_incident_sides := by decide, corner_bl := by decide
   corner_br := by decide, corner_tl := by decide, corner_tr := by decide, vertex_surj := by decide
@@ -1360,25 +1352,25 @@ private def torusOneGlue : RectGlueData := {
   crit_adj := by decide, cyl_adj := by decide }
 private def pillowcaseGlue : RectGlueData := {
   numVertices := 4, numEdges := 4, numFaces := 2, numCritComps := 2, numCyls := 1
-  numVertices_pos := by decide, numFaces_pos := by decide, isHoriz e := e.1 < 2
-  edgeStart e := match e.1 with | 0 => 0 | 1 => 2 | 2 => 0 | _ => 1
-  edgeEnd e := match e.1 with | 0 => 1 | 1 => 3 | 2 => 2 | _ => 3
+  numVertices_pos := by decide, numFaces_pos := by decide, isHoriz e := e.val < 2
+  edgeStart e := match e.val with | 0 => 0 | 1 => 2 | 2 => 0 | _ => 1
+  edgeEnd e := match e.val with | 0 => 1 | 1 => 3 | 2 => 2 | _ => 3
   sideEdge _ s := match s with | .bottom => 0 | .top => 1 | .left => 2 | .right => 3
   isHoriz_sideEdge := by decide, card_incident_sides := by decide, corner_bl := by decide
   corner_br := by decide, corner_tl := by decide, corner_tr := by decide, vertex_surj := by decide
-  critComp v := if v.1 < 2 then 0 else 1, horizCyl _ := 0, critComp_horiz := by decide
+  critComp v := if v.val < 2 then 0 else 1, horizCyl _ := 0, critComp_horiz := by decide
   horizCyl_vert := by decide, crit_adj := by decide, cyl_adj := by decide }
 private def genusTwoGlue : RectGlueData := {
   numVertices := 1, numEdges := 6, numFaces := 3, numCritComps := 1, numCyls := 2
-  numVertices_pos := le_rfl, numFaces_pos := by decide, isHoriz e := e.1 < 3
+  numVertices_pos := le_rfl, numFaces_pos := by decide, isHoriz e := e.val < 3
   edgeStart _ := 0, edgeEnd _ := 0
-  sideEdge f s := match f.1, s with
+  sideEdge f s := match f.val, s with
     | 0, .bottom => 1 | 0, .top => 0 | 0, .left => 4 | 0, .right => 3
     | 1, .bottom | 1, .top => 2 | 1, .left => 3 | 1, .right => 4
     | _, .bottom => 0 | _, .top => 1 | _, .left | _, .right => 5
   isHoriz_sideEdge := by decide, card_incident_sides := by decide, corner_bl := by decide
   corner_br := by decide, corner_tl := by decide, corner_tr := by decide, vertex_surj := by decide
-  critComp _ := 0, horizCyl f := if f.1 < 2 then 0 else 1, critComp_horiz := by decide
+  critComp _ := 0, horizCyl f := if f.val < 2 then 0 else 1, critComp_horiz := by decide
   horizCyl_vert := by decide, crit_adj := by decide, cyl_adj := by decide }
 
 /-- The compact flat torus `T²` obtained from `[0, 1] × [0, 1]` by opposite-side gluing. -/
@@ -1461,7 +1453,7 @@ scoped instance instNontrivialFoliatedRectComplexTorus :
   refine ⟨C₁, C₂, fun h ↦ ?_⟩
   have hpt : C₁.edgeMap e₀ (1 / 4) = C₂.edgeMap e₀ (1 / 4) :=
     (show ∀ {C : FoliatedRectComplex torusHorizontalFoliation} (hC : C₁ = C),
-      C₁.edgeMap e₀ (1 / 4) = C.edgeMap ⟨0, hC ▸ e₀.2⟩ (1 / 4) by rintro _ rfl; rfl) h
+      C₁.edgeMap e₀ (1 / 4) = C.edgeMap ⟨0, hC ▸ e₀.isLt⟩ (1 / 4) by rintro _ rfl; rfl) h
   have hk := congr_arg torusOneGlue.keyOf hpt
   have h1 : C₁.edgeMap e₀ (1 / 4) = torusOneGlue.edgeMap ⟨0, by decide⟩ (1 / 4) := rfl
   have h2 : C₂.edgeMap e₀ (1 / 4) = torusOneGlue.edgeMap ⟨0, by decide⟩ (1 - 1 / 4) := by

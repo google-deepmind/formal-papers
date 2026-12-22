@@ -4,7 +4,7 @@ public import PaperLib.NumberTheory.LegendreSymbol.GaussSum
 
 import PaperLib.NumberTheory.LegendreSymbol.KroneckerReciprocity
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Generalized Quadratic and Half-Period Gauss Sums, CRT Factorization, and Kronecker Evaluation
@@ -31,6 +31,11 @@ linear term, and completion of the square modulo powers of `2`.
   twisted multiplicativity $G(a, b, c d) = G(a c, b, d)\,G(a d, b, c)$.
 - `GaussSum.genQuadGaussSum_zero_linear`, `GaussSum.genQuadGaussSum_two_pow_even_linear`: unified
   Kronecker-symbol evaluation of $G(a, 0, c)$ and completion of the square modulo $2^k$.
+
+## References
+
+* Fanping Du, *Efficient DFT of Zadoff-Chu Sequences using lmFH Pattern*, arXiv:2507.23200
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -712,7 +717,7 @@ private lemma genQuadGaussSum_odd_four {u : ℤ} (hu : Odd u) :
       show (2 : ZMod 4) ^ 2 = 0 by decide, show (3 : ZMod 4) ^ 2 = 1 by decide,
       mul_zero, mul_one, AddChar.map_zero_eq_one]
     rw [ZMod.stdAddChar_coe, show 2 * π * I * (((2 * k + 1 : ℕ) : ℤ) : ℂ) / (4 : ℕ) =
-      (2 * k + 1 : ℕ) * (π / 2 * I) by push_cast; ring, exp_nat_mul, exp_pi_div_two_mul_I]; ring
+      (2 * k + 1 : ℕ) * (π / 2 * I) by push_cast; ring, exp_natCast_mul, exp_pi_div_two_mul_I]; ring
   rcases odd_emod_four_eq_one_or_three hu with h1 | h3
   · rw [genQuadGaussSum_congr_coeffs (a₂ := (2 * 0 + 1 : ℕ)) (by rw [Int.ModEq]; omega)
       Int.ModEq.rfl, eval4 0, oddGaussSign_of_emod_four_eq_one h1]; simp
@@ -746,12 +751,12 @@ private lemma genQuadGaussSum_odd_eight {u : ℤ} (hu : Odd u) :
           show 2 * π * I * ((4 : ℤ) : ℂ) / (8 : ℕ) = π * I by push_cast; ring, exp_pi_mul_I]]
     rw [ZMod.stdAddChar_coe, show 2 * π * I * (((2 * k + 1 : ℕ) : ℤ) : ℂ) / (8 : ℕ) =
       (k : ℕ) * (π / 2 * I) + ((π / 4 : ℝ) : ℂ) * I by push_cast; ring,
-      exp_add, exp_nat_mul, exp_pi_div_two_mul_I, exp_mul_I, ← ofReal_cos, ← ofReal_sin,
+      exp_add, exp_natCast_mul, exp_pi_div_two_mul_I, exp_mul_I, ← ofReal_cos, ← ofReal_sin,
       Real.cos_pi_div_four, Real.sin_pi_div_four]; push_cast; ring
   have hsqrt8 : (Real.sqrt 8 : ℂ) = 2 * (Real.sqrt 2 : ℂ) := by
     rw [show (8 : ℝ) = 2 ^ 2 * 2 by norm_num, Real.sqrt_mul (by positivity),
       Real.sqrt_sq zero_le_two, ofReal_mul, ofReal_ofNat]
-  rw [TauCeti.kroneckerSym_two_left_of_odd hu, ZMod.χ₈_int_eq_if_mod_eight, hsqrt8]
+  rw [TauCeti.kroneckerSym_two_left u, ZMod.χ₈_int_eq_if_mod_eight, hsqrt8]
   obtain ⟨k, hk⟩ := hu
   have hred (r : ℕ) (h : k % 4 = r) : genQuadGaussSum u 0 8 =
       2 * (Real.sqrt 2 : ℂ) * (1 + I) * I ^ r := by

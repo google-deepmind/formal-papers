@@ -48,6 +48,11 @@ under standard Lean axioms:
   `ContinuousLinearMap.essentialTaylorSpectrum_eq_empty_of_finiteDimensional`,
   `ContinuousLinearMap.essentialTaylorSpectrum_add_of_isCompactOperator`: nonemptiness in infinite
   dimensions, vanishing in finite dimensions, and compact-perturbation invariance.
+
+## References
+
+* Sameer Chavan, Md. Ramiz Reza, Shanola S. Sequeira, *Sum of self-commutators of commuting
+  operators*, arXiv:2609.19287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +185,7 @@ theorem isFredholm_vasilescuOp_iff_finiteDimensional_cohomology {d : ℕ}
     have hsurj : Function.Surjective
         (fun x : LinearMap.ker α.toLinearMap ↦
           Submodule.Quotient.mk (p := Submodule.comap K.subtype R)
-            (⟨x.1, (show x.1 ∈ K ⊓ Rᗮ from hker_α ▸ x.2).1⟩ : K)) := by
+            (⟨x.val, (show x.val ∈ K ⊓ Rᗮ from hker_α ▸ x.property).1⟩ : K)) := by
       intro q
       obtain ⟨⟨y, hyK⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
       let z := y - R.starProjection y
@@ -338,12 +343,12 @@ theorem essentialTaylorSpectrum_fin_one (T : Fin 1 → H →L[ℂ] H) :
             ext U
             by_cases h0 : (0 : Fin 1) ∈ U
             · have hU : U = {0} := Finset.ext fun x ↦ by rw [Fin.eq_zero x]; simp [h0]
-              subst hU; simp [s0, s1, Finset.singleton_ne_empty]
+              subst hU; simp [s0, s1]
             · have hU : U = ∅ := Finset.ext fun x ↦ by rw [Fin.eq_zero x]; simp [h0]
-              subst hU; simp [s0, s1, (Finset.singleton_ne_empty (0 : Fin 1)).symm]
+              subst hU; simp [s0, s1, (Finset.singleton_nonempty (0 : Fin 1)).ne_empty.symm]
           right_inv := fun ⟨x, y⟩ ↦ Prod.ext
-            (by simp [s0, s1, (Finset.singleton_ne_empty (0 : Fin 1)).symm])
-            (by simp [s0, s1, Finset.singleton_ne_empty]) }
+            (by simp [s0, s1, (Finset.singleton_nonempty (0 : Fin 1)).ne_empty.symm])
+            (by simp [s0, s1]) }
       continuous_toFun := p0.continuous.prodMk p1.continuous
       continuous_invFun :=
         (s0.continuous.comp continuous_fst).add (s1.continuous.comp continuous_snd) }
@@ -357,10 +362,10 @@ theorem essentialTaylorSpectrum_fin_one (T : Fin 1 → H →L[ℂ] H) :
     refine ContinuousLinearMap.ext fun p ↦ Prod.ext ?_ ?_
     · have he1 : (e.symm p).ofLp ∅ = p.1 := by
         change ((s0 p.1 + s1 p.2).ofLp ∅) = p.1
-        simp [s0, s1, (Finset.singleton_ne_empty (0 : Fin 1)).symm]
+        simp [s0, s1, (Finset.singleton_nonempty (0 : Fin 1)).ne_empty.symm]
       have he2 : (e.symm p).ofLp {0} = p.2 := by
         change ((s0 p.1 + s1 p.2).ofLp {0}) = p.2
-        simp [s0, s1, Finset.singleton_ne_empty]
+        simp [s0, s1]
       have h1 : koszulDiff (fun _ : Fin 1 ↦ B) (e.symm p) {0} = B p.1 := by
         rw [koszulDiff_apply, Finset.sum_singleton, Finset.erase_singleton, koszulSign_empty]
         simp [he1]
@@ -373,7 +378,7 @@ theorem essentialTaylorSpectrum_fin_one (T : Fin 1 → H →L[ℂ] H) :
       rw [vasilescuOp_apply, h1, h2, add_zero]
     · have he2 : (e.symm p).ofLp {0} = p.2 := by
         change ((s0 p.1 + s1 p.2).ofLp {0}) = p.2
-        simp [s0, s1, Finset.singleton_ne_empty]
+        simp [s0, s1]
       have h1 : koszulDiff (fun _ : Fin 1 ↦ B) (e.symm p) ∅ = 0 := by
         rw [koszulDiff_apply, Finset.sum_empty]
       have h2 : (koszulDiff (fun _ : Fin 1 ↦ B)).adjoint (e.symm p) ∅ = B.adjoint p.2 := by
@@ -506,7 +511,7 @@ private noncomputable def koszulCalkinHom (H₁ : Type*) [NormedAddCommGroup H�
     ext U V
     have ha : (X + Y).piLpEntry U V = X.piLpEntry U V + Y.piLpEntry U V := by
       ext x; simp [ContinuousLinearMap.piLpEntry_apply]
-    simp [ha]
+    simp
   commutes' c := by
     rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
     ext U V

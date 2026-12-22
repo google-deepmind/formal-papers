@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.NumberTheory.SmoothNumbers.FactoredNumbers
 public import Mathlib.NumberTheory.EulerProduct.Basic
 
 import Mathlib.Data.Finset.NatDivisors
@@ -132,14 +133,6 @@ theorem coprime_of_mem_primeSupportSet {P : Set ℕ} {s r : ℕ} (hs : s ∈ pri
     (hr : r ∈ primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P}) : s.Coprime r :=
   Nat.coprime_of_dvd fun p hp hps hpr ↦ (hr.2 p hp hpr).2 (hs.2 p hp hps)
 
-/-- Any `s ∈ Nat.factoredNumbers F` is coprime to any `r` satisfying `∀ p ∈ F, r.Coprime p`. -/
-theorem coprime_of_mem_factoredNumbers {F : Finset ℕ} {s r : ℕ}
-    (hs : s ∈ Nat.factoredNumbers F) (hr : ∀ p ∈ F, r.Coprime p) : s.Coprime r := by
-  refine Nat.coprime_of_dvd fun p hp hps hpr ↦ ?_
-  rw [Nat.mem_factoredNumbers_iff_primeFactors_subset] at hs
-  exact hp.not_dvd_one ((hr p (hs.2 (Nat.mem_primeFactors.mpr ⟨hp, hps, hs.1⟩))) ▸
-    Nat.dvd_gcd hpr dvd_rfl)
-
 /-- The set of prime numbers dividing at least one element of `S : Set ℕ`. -/
 def supportPrimes (S : Set ℕ) : Set ℕ := {p : ℕ | p.Prime ∧ ∃ s ∈ S, p ∣ s}
 
@@ -215,12 +208,11 @@ private lemma factorization_prod_filter_primeFactors (S : ℕ → Prop) [Decidab
     pow_ne_zero _ (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).ne_zero
   rw [Nat.factorization_prod_apply hnz]
   have hterm : ∀ p ∈ n.primeFactors.filter S,
-      (p ^ n.factorization p).factorization q = if p = q then n.factorization q else 0 := by
-    intro p hp
-    rw [(Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).factorization_pow,
-      Finsupp.single_apply]
-    by_cases hqp : p = q <;> simp [hqp]
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
+      (p ^ n.factorization p).factorization q = if q = p then n.factorization p else 0 :=
+    fun p hp ↦ by
+      rw [(Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).factorization_pow,
+        Finsupp.single_apply]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq]
   by_cases hq : q ∈ n.primeFactors.filter S
   · simp [hq, (Finset.mem_filter.mp hq).2]
   · by_cases hqS : S q
@@ -247,12 +239,12 @@ private lemma split_left_inv_aux (P : Set ℕ) [DecidablePred (· ∈ P)] {s r :
   refine ⟨Nat.eq_of_factorization_eq h1 hs.1.ne' fun q ↦ ?_,
     Nat.eq_of_factorization_eq h2 hr.1.ne' fun q ↦ ?_⟩
   · rw [factorization_prod_filter_primeFactors (· ∈ P), Nat.factorization_mul hs.1.ne' hr.1.ne',
-      Finsupp.add_apply]
+      add_apply]
     split_ifs with hqP
     · rw [factorization_eq_zero_of_not_mem_primeSupportSet hr fun h ↦ h.2 hqP, add_zero]
     · exact (factorization_eq_zero_of_not_mem_primeSupportSet hs hqP).symm
   · rw [factorization_prod_filter_primeFactors (· ∉ P), Nat.factorization_mul hs.1.ne' hr.1.ne',
-      Finsupp.add_apply]
+      add_apply]
     split_ifs with hqP
     · exact (factorization_eq_zero_of_not_mem_primeSupportSet hr fun h ↦ h.2 hqP).symm
     · rw [factorization_eq_zero_of_not_mem_primeSupportSet hs hqP, zero_add]
@@ -261,13 +253,13 @@ private lemma split_left_inv_aux (P : Set ℕ) [DecidablePred (· ∈ P)] {s r :
 Nat.primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P} ≃ {q : ℕ // 0 < q}` for arbitrary `P : Set ℕ`. -/
 noncomputable def primeSupportSetEquiv (P : Set ℕ) :
     primeSupportSet P × primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P} ≃ {q : ℕ // 0 < q} where
-  toFun sr := ⟨(sr.1 : ℕ) * sr.2, mul_pos sr.1.2.1 sr.2.2.1⟩
+  toFun sr := ⟨(sr.1 : ℕ) * sr.2, mul_pos sr.1.property.1 sr.2.property.1⟩
   invFun q :=
     let _ := Classical.decPred (· ∈ P)
-    (⟨∏ p ∈ q.1.primeFactors with p ∈ P, p ^ q.1.factorization p,
-        prod_filter_primeFactors_mem_primeSupportSet q.1 fun _ _ h ↦ h⟩,
-      ⟨∏ p ∈ q.1.primeFactors with p ∉ P, p ^ q.1.factorization p,
-        prod_filter_primeFactors_mem_primeSupportSet q.1 fun _ hp h ↦ ⟨hp, h⟩⟩)
+    (⟨∏ p ∈ q.val.primeFactors with p ∈ P, p ^ q.val.factorization p,
+        prod_filter_primeFactors_mem_primeSupportSet q.val fun _ _ h ↦ h⟩,
+      ⟨∏ p ∈ q.val.primeFactors with p ∉ P, p ^ q.val.factorization p,
+        prod_filter_primeFactors_mem_primeSupportSet q.val fun _ hp h ↦ ⟨hp, h⟩⟩)
   left_inv := by
     rintro ⟨⟨s, hs⟩, ⟨r, hr⟩⟩
     let _ := Classical.decPred (· ∈ P)
@@ -275,7 +267,7 @@ noncomputable def primeSupportSetEquiv (P : Set ℕ) :
     exact Prod.ext (Subtype.ext h1) (Subtype.ext h2)
   right_inv q := by
     let _ := Classical.decPred (· ∈ P)
-    exact Subtype.ext (prod_filter_primeFactors_mul_prod_filter_not (· ∈ P) q.2.ne')
+    exact Subtype.ext (prod_filter_primeFactors_mul_prod_filter_not (· ∈ P) q.property.ne')
 
 @[simp] theorem primeSupportSetEquiv_apply (P : Set ℕ)
     (sr : primeSupportSet P × primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P}) :
@@ -284,53 +276,54 @@ noncomputable def primeSupportSetEquiv (P : Set ℕ) :
 @[simp] theorem primeSupportSetEquiv_symm_apply_fst (P : Set ℕ) [DecidablePred (· ∈ P)]
     (q : {n : ℕ // 0 < n}) :
     (((primeSupportSetEquiv P).symm q).1 : ℕ) =
-      ∏ p ∈ q.1.primeFactors with p ∈ P, p ^ q.1.factorization p := by
+      ∏ p ∈ q.val.primeFactors with p ∈ P, p ^ q.val.factorization p := by
   dsimp only [primeSupportSetEquiv, Equiv.coe_fn_symm_mk]
   exact Finset.prod_congr (by ext p; simp) fun _ _ ↦ rfl
 
 @[simp] theorem primeSupportSetEquiv_symm_apply_snd (P : Set ℕ) [DecidablePred (· ∈ P)]
     (q : {n : ℕ // 0 < n}) :
     (((primeSupportSetEquiv P).symm q).2 : ℕ) =
-      ∏ p ∈ q.1.primeFactors with p ∉ P, p ^ q.1.factorization p := by
+      ∏ p ∈ q.val.primeFactors with p ∉ P, p ^ q.val.factorization p := by
   dsimp only [primeSupportSetEquiv, Equiv.coe_fn_symm_mk]
   exact Finset.prod_congr (by ext p; simp) fun _ _ ↦ rfl
 
 theorem primeSupportSetEquiv_symm_mul (P : Set ℕ) (q : {n : ℕ // 0 < n}) :
-    (((primeSupportSetEquiv P).symm q).1 : ℕ) * ((primeSupportSetEquiv P).symm q).2 = q.1 := by
+    (((primeSupportSetEquiv P).symm q).1 : ℕ) * ((primeSupportSetEquiv P).symm q).2 = q.val := by
   rw [← primeSupportSetEquiv_apply P ((primeSupportSetEquiv P).symm q)]
   exact congrArg Subtype.val ((primeSupportSetEquiv P).apply_symm_apply q)
 
 /-- Uniqueness of the `P`-supported left factor in `Nat.primeSupportSetEquiv`. -/
 theorem eq_primeSupportSetEquiv_symm_fst_of_mul {P : Set ℕ} {s r : ℕ} {q : {n : ℕ // 0 < n}}
     (hs : s ∈ primeSupportSet P) (hr : r ∈ primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P})
-    (hmul : s * r = q.1) : s = (((primeSupportSetEquiv P).symm q).1 : ℕ) := by
+    (hmul : s * r = q.val) : s = (((primeSupportSetEquiv P).symm q).1 : ℕ) := by
   have hq : q = primeSupportSetEquiv P (⟨s, hs⟩, ⟨r, hr⟩) := Subtype.ext hmul.symm
   rw [hq, Equiv.symm_apply_apply]
 
 /-- Uniqueness of the `P`-coprime right factor in `Nat.primeSupportSetEquiv`. -/
 theorem eq_primeSupportSetEquiv_symm_snd_of_mul {P : Set ℕ} {s r : ℕ} {q : {n : ℕ // 0 < n}}
     (hs : s ∈ primeSupportSet P) (hr : r ∈ primeSupportSet {p : ℕ | p.Prime ∧ p ∉ P})
-    (hmul : s * r = q.1) : r = (((primeSupportSetEquiv P).symm q).2 : ℕ) := by
+    (hmul : s * r = q.val) : r = (((primeSupportSetEquiv P).symm q).2 : ℕ) := by
   have hq : q = primeSupportSetEquiv P (⟨s, hs⟩, ⟨r, hr⟩) := Subtype.ext hmul.symm
   rw [hq, Equiv.symm_apply_apply]
 
 /-- Constructive coprime splitting bijection for finite prime set `F : Finset ℕ`. -/
 def factoredNumbersCoprimeEquiv (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime) :
     Nat.factoredNumbers F × {r : ℕ // 0 < r ∧ ∀ p ∈ F, r.Coprime p} ≃ {q : ℕ // 0 < q} where
-  toFun sr := ⟨(sr.1 : ℕ) * sr.2, mul_pos (Nat.pos_of_ne_zero sr.1.2.1) sr.2.2.1⟩
+  toFun sr := ⟨(sr.1 : ℕ) * sr.2, mul_pos (Nat.pos_of_ne_zero sr.1.property.1) sr.2.property.1⟩
   invFun q :=
-    (⟨∏ p ∈ q.1.primeFactors with p ∈ F, p ^ q.1.factorization p, (primeSupportSet_coe_finset F) ▸
-        prod_filter_primeFactors_mem_primeSupportSet q.1 fun _ _ h ↦ h⟩,
-      ⟨∏ p ∈ q.1.primeFactors with p ∉ F, p ^ q.1.factorization p,
+    (⟨∏ p ∈ q.val.primeFactors with p ∈ F, p ^ q.val.factorization p,
+      (primeSupportSet_coe_finset F) ▸
+        prod_filter_primeFactors_mem_primeSupportSet q.val fun _ _ h ↦ h⟩,
+      ⟨∏ p ∈ q.val.primeFactors with p ∉ F, p ^ q.val.factorization p,
         (mem_primeSupportSet_compl_iff_coprime fun p hp ↦ hF p hp).mp
-          (prod_filter_primeFactors_mem_primeSupportSet q.1 fun _ hp h ↦ ⟨hp, h⟩)⟩)
+          (prod_filter_primeFactors_mem_primeSupportSet q.val fun _ hp h ↦ ⟨hp, h⟩)⟩)
   left_inv := by
     rintro ⟨⟨s, hs⟩, ⟨r, hr⟩⟩
     obtain ⟨h1, h2⟩ := split_left_inv_aux (F : Set ℕ) ((primeSupportSet_coe_finset F).symm ▸ hs)
       ((mem_primeSupportSet_compl_iff_coprime fun p hp ↦ hF p hp).mpr hr)
     exact Prod.ext (Subtype.ext h1) (Subtype.ext h2)
   right_inv q := by
-    exact Subtype.ext (prod_filter_primeFactors_mul_prod_filter_not (· ∈ F) q.2.ne')
+    exact Subtype.ext (prod_filter_primeFactors_mul_prod_filter_not (· ∈ F) q.property.ne')
 
 @[simp] theorem factoredNumbersCoprimeEquiv_apply (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime)
     (sr : Nat.factoredNumbers F × {r : ℕ // 0 < r ∧ ∀ p ∈ F, r.Coprime p}) :
@@ -338,16 +331,16 @@ def factoredNumbersCoprimeEquiv (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime) :
 
 @[simp] theorem factoredNumbersCoprimeEquiv_symm_apply_fst (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime)
     (q : {n : ℕ // 0 < n}) : (((factoredNumbersCoprimeEquiv F hF).symm q).1 : ℕ) =
-      ∏ p ∈ q.1.primeFactors with p ∈ F, p ^ q.1.factorization p := rfl
+      ∏ p ∈ q.val.primeFactors with p ∈ F, p ^ q.val.factorization p := rfl
 
 @[simp] theorem factoredNumbersCoprimeEquiv_symm_apply_snd (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime)
     (q : {n : ℕ // 0 < n}) : (((factoredNumbersCoprimeEquiv F hF).symm q).2 : ℕ) =
-      ∏ p ∈ q.1.primeFactors with p ∉ F, p ^ q.1.factorization p := rfl
+      ∏ p ∈ q.val.primeFactors with p ∉ F, p ^ q.val.factorization p := rfl
 
 theorem factoredNumbersCoprimeEquiv_symm_mul (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime)
     (q : {n : ℕ // 0 < n}) : (((factoredNumbersCoprimeEquiv F hF).symm q).1 : ℕ) *
-      ((factoredNumbersCoprimeEquiv F hF).symm q).2 = q.1 :=
-  prod_filter_primeFactors_mul_prod_filter_not (· ∈ F) q.2.ne'
+      ((factoredNumbersCoprimeEquiv F hF).symm q).2 = q.val :=
+  prod_filter_primeFactors_mul_prod_filter_not (· ∈ F) q.property.ne'
 
 /-- Finite bijection splitting `q ∈ Finset.Icc 1 Q` into `(s, r)` with `s ∈ Nat.factoredNumbers F`,
 `0 < r`, `∀ p ∈ F, r.Coprime p`, and `r ≤ Q / s`. -/
@@ -355,34 +348,36 @@ def factoredNumbersIccEquiv (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime) (Q : �
     {sr : ℕ × ℕ //
       sr.1 ∈ Nat.factoredNumbers F ∧ 0 < sr.2 ∧ (∀ p ∈ F, sr.2.Coprime p) ∧ sr.2 ≤ Q / sr.1} ≃
       {q : ℕ // q ∈ Finset.Icc 1 Q} where
-  toFun sr := ⟨sr.1.1 * sr.1.2, Finset.mem_Icc.mpr ⟨Nat.mul_pos (Nat.pos_of_ne_zero sr.2.1.1)
-    sr.2.2.1, mul_comm sr.1.1 sr.1.2 ▸
-      (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero sr.2.1.1)).mp sr.2.2.2.2⟩⟩
+  toFun sr := ⟨sr.val.1 * sr.val.2,
+    Finset.mem_Icc.mpr ⟨Nat.mul_pos (Nat.pos_of_ne_zero sr.property.1.1)
+    sr.property.2.1, mul_comm sr.val.1 sr.val.2 ▸
+      (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero sr.property.1.1)).mp sr.property.2.2.2⟩⟩
   invFun q :=
-    let sp := (factoredNumbersCoprimeEquiv F hF).symm ⟨q.1, (Finset.mem_Icc.mp q.2).1⟩
-    ⟨(sp.1.1, sp.2.1), ⟨sp.1.2, sp.2.2.1, sp.2.2.2,
-      (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero sp.1.2.1)).mpr
-        (by rw [mul_comm, factoredNumbersCoprimeEquiv_symm_mul]; exact (Finset.mem_Icc.mp q.2).2)⟩⟩
+    let sp := (factoredNumbersCoprimeEquiv F hF).symm ⟨q.val, (Finset.mem_Icc.mp q.property).1⟩
+    ⟨(sp.1.val, sp.2.val), ⟨sp.1.property, sp.2.property.1, sp.2.property.2,
+      (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero sp.1.property.1)).mpr
+        (by rw [mul_comm,
+          factoredNumbersCoprimeEquiv_symm_mul]; exact (Finset.mem_Icc.mp q.property).2)⟩⟩
   left_inv sr := by
     apply Subtype.ext
     have hinv := (factoredNumbersCoprimeEquiv F hF).left_inv
-      (⟨sr.1.1, sr.2.1⟩, ⟨sr.1.2, sr.2.2.1, sr.2.2.2.1⟩)
-    exact Prod.ext (congrArg (fun x ↦ x.1.1) hinv) (congrArg (fun x ↦ x.2.1) hinv)
+      (⟨sr.val.1, sr.property.1⟩, ⟨sr.val.2, sr.property.2.1, sr.property.2.2.1⟩)
+    exact Prod.ext (congrArg (fun x ↦ x.1.val) hinv) (congrArg (fun x ↦ x.2.val) hinv)
   right_inv q := Subtype.ext
-    (factoredNumbersCoprimeEquiv_symm_mul F hF ⟨q.1, (Finset.mem_Icc.mp q.2).1⟩)
+    (factoredNumbersCoprimeEquiv_symm_mul F hF ⟨q.val, (Finset.mem_Icc.mp q.property).1⟩)
 
 @[simp] theorem factoredNumbersIccEquiv_apply (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime) (Q : ℕ)
     (sr : {sr : ℕ × ℕ // sr.1 ∈ Nat.factoredNumbers F ∧ 0 < sr.2 ∧
       (∀ p ∈ F, sr.2.Coprime p) ∧ sr.2 ≤ Q / sr.1}) :
-    (factoredNumbersIccEquiv F hF Q sr : ℕ) = sr.1.1 * sr.1.2 := rfl
+    (factoredNumbersIccEquiv F hF Q sr : ℕ) = sr.val.1 * sr.val.2 := rfl
 
 @[simp] theorem factoredNumbersIccEquiv_symm_apply_fst (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime)
-    (Q : ℕ) (q : {q : ℕ // q ∈ Finset.Icc 1 Q}) : ((factoredNumbersIccEquiv F hF Q).symm q).1.1 =
-      ∏ p ∈ q.1.primeFactors with p ∈ F, p ^ q.1.factorization p := rfl
+    (Q : ℕ) (q : {q : ℕ // q ∈ Finset.Icc 1 Q}) : ((factoredNumbersIccEquiv F hF Q).symm q).val.1 =
+      ∏ p ∈ q.val.primeFactors with p ∈ F, p ^ q.val.factorization p := rfl
 
 @[simp] theorem factoredNumbersIccEquiv_symm_apply_snd (F : Finset ℕ) (hF : ∀ p ∈ F, p.Prime)
-    (Q : ℕ) (q : {q : ℕ // q ∈ Finset.Icc 1 Q}) : ((factoredNumbersIccEquiv F hF Q).symm q).1.2 =
-      ∏ p ∈ q.1.primeFactors with p ∉ F, p ^ q.1.factorization p := rfl
+    (Q : ℕ) (q : {q : ℕ // q ∈ Finset.Icc 1 Q}) : ((factoredNumbersIccEquiv F hF Q).symm q).val.2 =
+      ∏ p ∈ q.val.primeFactors with p ∉ F, p ^ q.val.factorization p := rfl
 
 /-- Reindexes `∑ q ∈ Finset.Icc 1 Q, h q` along the coprime splitting `q = s * r` with
 `s ∈ Nat.factoredNumbers F` and `∀ p ∈ F, r.Coprime p`. -/
@@ -393,16 +388,18 @@ theorem sum_Icc_eq_sum_factoredNumbers_mul {M : Type*} [AddCommMonoid M]
         ∑ r ∈ (Finset.Icc 1 (Q / s)).filter (fun r ↦ ∀ p ∈ F, r.Coprime p), h (s * r) := by
   rw [Finset.sum_sigma' _ _ (fun s r ↦ h (s * r))]
   refine Finset.sum_nbij' (fun q ↦ if hq : 0 < q then
-      let sp := (factoredNumbersCoprimeEquiv F hF).symm ⟨q, hq⟩; ⟨sp.1.1, sp.2.1⟩ else ⟨1, 1⟩)
+      let sp := (factoredNumbersCoprimeEquiv F hF).symm ⟨q, hq⟩; ⟨sp.1.val, sp.2.val⟩ else ⟨1, 1⟩)
     (fun sr ↦ sr.1 * sr.2) ?_ ?_ ?_ ?_ ?_
   · intro q hq; have hq_icc := Finset.mem_Icc.mp hq; have hq_pos : 0 < q := hq_icc.1
     simp only [hq_pos, ↓reduceDIte, Finset.mem_sigma, Finset.mem_filter, Finset.mem_Icc]
     set sp := (factoredNumbersCoprimeEquiv F hF).symm ⟨q, hq_pos⟩
-    have hmul : sp.1.1 * sp.2.1 = q := factoredNumbersCoprimeEquiv_symm_mul F hF ⟨q, hq_pos⟩
-    have hs_pos : 0 < sp.1.1 := Nat.pos_of_ne_zero sp.1.2.1
-    exact ⟨⟨⟨hs_pos, (Nat.le_mul_of_pos_right _ sp.2.2.1).trans (hmul.symm ▸ hq_icc.2)⟩, sp.1.2⟩,
-      ⟨sp.2.2.1, (Nat.le_div_iff_mul_le hs_pos).mpr (by rw [mul_comm, hmul]; exact hq_icc.2)⟩,
-      sp.2.2.2⟩
+    have hmul : sp.1.val * sp.2.val = q := factoredNumbersCoprimeEquiv_symm_mul F hF ⟨q, hq_pos⟩
+    have hs_pos : 0 < sp.1.val := Nat.pos_of_ne_zero sp.1.property.1
+    exact ⟨⟨⟨hs_pos, (Nat.le_mul_of_pos_right _ sp.2.property.1).trans (hmul.symm ▸ hq_icc.2)⟩,
+      sp.1.property⟩,
+      ⟨sp.2.property.1, (Nat.le_div_iff_mul_le hs_pos).mpr <| by
+        rw [mul_comm, hmul]; exact hq_icc.2⟩,
+      sp.2.property.2⟩
   · intro sr hsr; simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_Icc] at hsr
     exact Finset.mem_Icc.mpr ⟨Nat.mul_pos hsr.1.1.1 hsr.2.1.1,
       mul_comm sr.1 sr.2 ▸ (Nat.le_div_iff_mul_le hsr.1.1.1).mp hsr.2.1.2⟩
@@ -412,7 +409,7 @@ theorem sum_Icc_eq_sum_factoredNumbers_mul {M : Type*} [AddCommMonoid M]
     simp only [Nat.mul_pos hsr.1.1.1 hsr.2.1.1, ↓reduceDIte]
     have hinv := (factoredNumbersCoprimeEquiv F hF).left_inv
       (⟨sr.1, hsr.1.2⟩, ⟨sr.2, hsr.2.1.1, hsr.2.2⟩)
-    exact Sigma.ext (congrArg (fun x ↦ x.1.1) hinv) (heq_of_eq (congrArg (fun x ↦ x.2.1) hinv))
+    exact Sigma.ext (congrArg (fun x ↦ x.1.val) hinv) (heq_of_eq (congrArg (fun x ↦ x.2.val) hinv))
   · intro q hq; have hq_pos : 0 < q := (Finset.mem_Icc.mp hq).1
     simp only [hq_pos, ↓reduceDIte]; rw [factoredNumbersCoprimeEquiv_symm_mul F hF ⟨q, hq_pos⟩]
 
@@ -536,16 +533,16 @@ theorem hasSum_factoredNumbers_eq_prod_Iic {A : Type*} [CommSemiring A] [Topolog
       (∏ p ∈ F, ∑ k ∈ Finset.Iic (B p), f (p ^ k)) := by
   let D : Finset (Nat.factoredNumbers F) :=
     (∏ p ∈ F, p ^ B p).divisors.attach.map
-      ⟨fun (d : (∏ p ∈ F, p ^ B p).divisors) ↦ ⟨d.1, Nat.mem_factoredNumbers_of_dvd
-        (prod_pow_mem_factoredNumbers hF B) (Nat.dvd_of_mem_divisors d.2)⟩,
+      ⟨fun (d : (∏ p ∈ F, p ^ B p).divisors) ↦ ⟨d.val, Nat.mem_factoredNumbers_of_dvd
+        (prod_pow_mem_factoredNumbers hF B) (Nat.dvd_of_mem_divisors d.property)⟩,
         fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : Nat.factoredNumbers F → ℕ) h)⟩
   have hzero : ∀ s : Nat.factoredNumbers F, s ∉ D → f s = 0 := fun s hsD ↦ by
     by_contra hfs
-    exact hsD (Finset.mem_map.mpr ⟨⟨s.1, Nat.mem_divisors.mpr
-      ⟨dvd_prod_pow_of_mem_factoredNumbers_of_ne_zero hf₁ hmul hB s.2 hfs,
+    exact hsD (Finset.mem_map.mpr ⟨⟨s.val, Nat.mem_divisors.mpr
+      ⟨dvd_prod_pow_of_mem_factoredNumbers_of_ne_zero hf₁ hmul hB s.property hfs,
         prod_pow_ne_zero hF B⟩⟩, Finset.mem_attach _ _, rfl⟩)
   have hsum_eq : ∑ s ∈ D, f s = ∏ p ∈ F, ∑ k ∈ Finset.Iic (B p), f (p ^ k) := by
-    rw [Finset.sum_map]; change ∑ d ∈ (∏ p ∈ F, p ^ B p).divisors.attach, f d.1 = _
+    rw [Finset.sum_map]; change ∑ d ∈ (∏ p ∈ F, p ^ B p).divisors.attach, f d.val = _
     rw [Finset.sum_attach (∏ p ∈ F, p ^ B p).divisors (fun d ↦ f d)]
     exact sum_divisors_prod_pow_eq_prod_Iic hf₁ hmul hF B
   rw [← hsum_eq]; exact hasSum_sum_of_ne_finset_zero hzero
@@ -573,11 +570,16 @@ theorem sum_Icc_eq_sum_factoredNumbers_mul_coprime {A : Type*} [CommSemiring A]
       f s * ∑ r ∈ (Finset.Icc 1 (Q / s)).filter (fun r ↦ ∀ p ∈ F, r.Coprime p), f r := by
   classical
   rw [Nat.sum_Icc_eq_sum_factoredNumbers_mul F hF Q f]
+  have hF_sub : F ⊆ (∏ p ∈ F, p).primeFactors := fun p hp ↦
+    Nat.mem_primeFactors.mpr ⟨hF p hp, Finset.dvd_prod_of_mem _ hp,
+      Finset.prod_ne_zero_iff.mpr fun q hq ↦ (hF q hq).ne_zero⟩
   have hmul_inner : ∀ s ∈ (Finset.Icc 1 Q).filter (· ∈ Nat.factoredNumbers F),
       (∑ r ∈ (Finset.Icc 1 (Q / s)).filter (fun r ↦ ∀ p ∈ F, r.Coprime p), f (s * r)) =
         f s * ∑ r ∈ (Finset.Icc 1 (Q / s)).filter (fun r ↦ ∀ p ∈ F, r.Coprime p), f r := by
-    intro s hs; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r hr ↦ hmul
-      (Nat.coprime_of_mem_factoredNumbers (Finset.mem_filter.mp hs).2 (Finset.mem_filter.mp hr).2)
+    intro s hs; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r hr ↦ hmul <|
+      Nat.coprime_of_mem_factoredNumbers
+        (Nat.factoredNumbers_mono hF_sub (Finset.mem_filter.mp hs).2)
+        (Nat.Coprime.prod_right (Finset.mem_filter.mp hr).2)
   rw [Finset.sum_congr rfl hmul_inner]
   let g : ℕ → A := fun s ↦
     f s * ∑ r ∈ (Finset.Icc 1 (Q / s)).filter (fun r ↦ ∀ p ∈ F, r.Coprime p), f r
@@ -717,7 +719,7 @@ theorem hasSum_split_of_summable {R : Type*} [NormedCommRing R] [CompleteSpace R
     refine (hs_norm.of_norm.hasSum.mul hr_norm.of_norm.hasSum
       (summable_mul_of_summable_norm hs_norm hr_norm)).congr_fun fun sr ↦ ?_
     rw [Nat.primeSupportSetEquiv_apply]
-    exact hmul (Nat.coprime_of_mem_primeSupportSet sr.1.2 sr.2.2)
+    exact hmul (Nat.coprime_of_mem_primeSupportSet sr.1.property sr.2.property)
   refine (Subtype.val_injective (p := fun n : ℕ ↦ 0 < n) |>.hasSum_iff ?_).mp
     ((Nat.primeSupportSetEquiv P).hasSum_iff.mp hmul_hasSum)
   intro n hn; have hn0 : n = 0 := by by_contra hne; exact hn ⟨⟨n, Nat.pos_of_ne_zero hne⟩, rfl⟩
@@ -782,18 +784,19 @@ theorem hasProd_compl_primeSupportSet_of_summable {R : Type*} [NormedCommRing R]
     HasSum.tsum_eq ((Subtype.val_injective.hasSum_iff (f := g) fun n hn ↦
       ite_eq_right fun h ↦ hn ⟨⟨n, h⟩, rfl⟩).mp
       ((hsum.subtype _).of_norm.hasSum.congr_fun fun r ↦ by
-        dsimp only [g, Function.comp_def]; exact ite_eq_left r.2))
+        dsimp only [g, Function.comp_def]; exact ite_eq_left r.property))
   have hep := eulerProduct_hasProd hg₁ hg_mul hg_sum hg₀
   rw [htsum_g] at hep
   refine (hasProd_subtype_iff_mulIndicator (f := fun p : Nat.Primes ↦ ∑' k : ℕ, f ((p : ℕ) ^ k))
     (s := {p : Nat.Primes | (p : ℕ) ∉ P})).mpr (hep.congr_fun fun p ↦ ?_)
   by_cases hpP : (p : ℕ) ∈ P
   · have h_zero : ∀ k : ℕ, k ≠ 0 → g ((p : ℕ) ^ k) = 0 := fun k hk ↦
-      ite_eq_right fun hmem ↦ (hmem.2 (p : ℕ) p.2 (dvd_pow_self _ hk)).2 hpP
+      ite_eq_right fun hmem ↦ (hmem.2 (p : ℕ) p.property (dvd_pow_self _ hk)).2 hpP
     have hts : (∑' k : ℕ, g ((p : ℕ) ^ k)) = 1 := by rw [tsum_eq_single 0 h_zero, pow_zero, hg₁]
     simp [hpP, hts]
   · have hts : (∑' k : ℕ, g ((p : ℕ) ^ k)) = ∑' k : ℕ, f ((p : ℕ) ^ k) := tsum_congr fun k ↦
-      ite_eq_left (Nat.prime_pow_mem_primeSupportSet p.2 (⟨p.2, hpP⟩ : (p : ℕ) ∈ Pcomp) k)
+      ite_eq_left (Nat.prime_pow_mem_primeSupportSet p.property (⟨p.property,
+        hpP⟩ : (p : ℕ) ∈ Pcomp) k)
     simp [hpP, hts]
 
 end AbsoluteConvergence

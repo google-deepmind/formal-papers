@@ -30,6 +30,11 @@ abelian / center characterizations with `𝔤𝔩₂(ℝ)` separation witnesses.
 - `LinearMap.IsPoissonBracket.liePoissonMomentumMap`,
   `LinearMap.IsPoissonBracket.isPoissonSmoothMap_liePoissonMomentumMap`,
   `LinearMap.IsPoissonBracket.apply_comp_liePoissonMomentumMap_eq_zero_of_mem_poissonCenter`.
+
+## References
+
+* E. Fernández-Saiz, J. de Lucas, X. Rivas, M. Zajac, *Hamiltonian stochastic Lie systems and
+  applications*, arXiv:2307.06232 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

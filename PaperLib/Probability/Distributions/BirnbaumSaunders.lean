@@ -6,10 +6,12 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import PaperLib.Probability.Distributions.MonotonePushforward
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -60,6 +62,12 @@ the standard Gaussian CDF.
 * `ProbabilityTheory.isProbabilityMeasure_birnbaumSaundersMeasure_one_one`,
   `ProbabilityTheory.not_isProbabilityMeasure_birnbaumSaundersMeasure_zero`: concrete
   non-vacuity and parameter-sharpness witnesses.
+
+## References
+
+* Pouya Agheli, Hamzeh Beyranvand, Mohammad Javad Emadi, *UAV-Assisted Underwater Sensor
+  Networks using RF and Optical Wireless Links*, arXiv:2104.13236 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,7 +253,7 @@ theorem integrable_birnbaumSaundersMeasure_iff (α β : ℝ) {g : ℝ → E} :
     Integrable g (birnbaumSaundersMeasure α β) ↔
       Integrable (fun x ↦ birnbaumSaundersPDFReal α β x • g x) := by
   rw [birnbaumSaundersMeasure_def, funext (birnbaumSaundersPDF_def α β)]
-  exact integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_birnbaumSaundersPDFReal α β).aemeasurable
     (ae_of_all _ (birnbaumSaundersPDFReal_nonneg α β))
 
@@ -255,7 +263,7 @@ theorem integral_birnbaumSaundersMeasure_eq (α β : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂birnbaumSaundersMeasure α β =
       ∫ x, birnbaumSaundersPDFReal α β x • g x := by
   rw [birnbaumSaundersMeasure_def, funext (birnbaumSaundersPDF_def α β)]
-  exact integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_birnbaumSaundersPDFReal α β).aemeasurable
     (ae_of_all _ (birnbaumSaundersPDFReal_nonneg α β)) g
 
@@ -291,7 +299,7 @@ theorem hasPDF_of_hasLaw_birnbaumSaundersMeasure {Ω : Type*} [MeasurableSpace �
     {X : Ω → ℝ} (hX : HasLaw X (birnbaumSaundersMeasure α β) P) :
     HasPDF X P volume := by
   rw [birnbaumSaundersMeasure_def] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_birnbaumSaundersPDF α β).aemeasurable hX
+  exact hX.hasPDF (measurable_birnbaumSaundersPDF α β).aemeasurable
 
 /-- The Lebesgue PDF of any random variable with law `birnbaumSaundersMeasure α β` agrees almost
 everywhere with `birnbaumSaundersPDF α β`. -/
@@ -299,7 +307,7 @@ theorem pdf_eq_birnbaumSaundersPDF_of_hasLaw {Ω : Type*} [MeasurableSpace Ω] {
     {X : Ω → ℝ} (hX : HasLaw X (birnbaumSaundersMeasure α β) P) :
     pdf X P volume =ᵐ[volume] birnbaumSaundersPDF α β := by
   rw [birnbaumSaundersMeasure_def] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_birnbaumSaundersPDF α β).aemeasurable hX
+  exact hX.pdf_eq (measurable_birnbaumSaundersPDF α β).aemeasurable
 
 /-- The totalized Birnbaum–Saunders family is jointly measurable in its parameters. -/
 @[fun_prop]
@@ -528,8 +536,8 @@ theorem support_birnbaumSaundersMeasure (hα : 0 < α) (hβ : 0 < β) :
 private lemma measureReal_birnbaumSaundersMeasure {S : Set ℝ} (hS : MeasurableSet S) :
     (birnbaumSaundersMeasure α β).real S = ∫ y in S, birnbaumSaundersPDFReal α β y := by
   rw [birnbaumSaundersMeasure_def, funext (birnbaumSaundersPDF_def α β)]
-  exact measureReal_withDensity_ofReal
-    (ae_of_all _ (birnbaumSaundersPDFReal_nonneg α β)) hS
+  exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (birnbaumSaundersPDFReal_nonneg α β)) hS.nullMeasurableSet
     (integrable_birnbaumSaundersPDFReal α β).aemeasurable.restrict
 
 /-- On `(0, ∞)`, the CDF of `birnbaumSaundersMeasure α β` equals

@@ -36,6 +36,14 @@ reachability reduction for regular safety verification, two-state invariant-viol
   `LabelledTS.prodInvariantSucc`, `LabelledTS.mem_prodInvariantSucc_iff`,
   `LabelledTS.prodInvariantInits`, `LabelledTS.mem_prodInvariantInits_iff`,
   `LabelledTS.dfsFindPath_prodInvariant_sound`, `LabelledTS.dfsFindPath_prodInvariant_eq_none_iff`.
+
+## References
+
+* Related mechanization: Isabelle/HOL (Archive of Formal Proofs): Esparza, Lammich, Neumann, &
+  Nipkow (2013/2014), CAVA LTL Model Checker (CAVA_LTL_Modelchecker / DFS_Framework)
+* Christopher Chandler, Bernd Porr, Alice Miller, Giulia Lafratta, *Model Checking for
+  Closed-Loop Robot Reactive Planning*, arXiv:2311.09780 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -874,12 +882,13 @@ theorem forall_isInfRun_satisfiesSet_always_iff (TS : LabelledTS S Act AP)
     intro t ⟨s₀, hs₀, acts, ⟨p⟩⟩
     let seq : ℕ → {x : S // TS.Reachable x} :=
       Nat.rec ⟨t, Reachable.of_path TS hs₀ p⟩ fun _ prev =>
-        ⟨(hserial prev.1 prev.2).choose_spec.choose,
-          prev.2.step TS (hserial prev.1 prev.2).choose_spec.choose_spec⟩
-    have hseq : ∀ k : ℕ, ∃ a : Act, ((seq k).1, (seq (k + 1)).1) ∈ TS.trans a := fun k =>
-      ⟨(hserial (seq k).1 (seq k).2).choose, (hserial (seq k).1 (seq k).2).choose_spec.choose_spec⟩
+        ⟨(hserial prev.val prev.property).choose_spec.choose,
+          prev.property.step TS (hserial prev.val prev.property).choose_spec.choose_spec⟩
+    have hseq : ∀ k : ℕ, ∃ a : Act, ((seq k).val, (seq (k + 1)).val) ∈ TS.trans a := fun k =>
+      ⟨(hserial (seq k).val (seq k).property).choose, (hserial (seq k).val
+          (seq k).property).choose_spec.choose_spec⟩
     let r : ℕ → S := fun i =>
-      if hi : i < p.states.length then p.states[i] else (seq (i - acts.length)).1
+      if hi : i < p.states.length then p.states[i] else (seq (i - acts.length)).val
     have hr_len (k : ℕ) (hk : k ≤ acts.length) : r k = p.states[k]'(by simp; omega) := by
       have hlt : k < p.states.length := by rw [Path.length_states]; omega
       dsimp only [r]; split_ifs; rfl
@@ -895,7 +904,7 @@ theorem forall_isInfRun_satisfiesSet_always_iff (TS : LabelledTS S Act AP)
         · subst heq; rw [hr_len acts.length le_rfl, p.getElem_states_last]
           have hge1 : ¬ (acts.length + 1 < p.states.length) := by simp
           dsimp only [r]; split_ifs
-          have h0 : ∃ a : Act, (t, (seq 1).1) ∈ TS.trans a := hseq 0
+          have h0 : ∃ a : Act, (t, (seq 1).val) ∈ TS.trans a := hseq 0
           have hsub : acts.length + 1 - acts.length = 1 := by omega
           simpa [hsub] using h0
         · have hni : ¬ (i < p.states.length) := by rw [Path.length_states]; omega

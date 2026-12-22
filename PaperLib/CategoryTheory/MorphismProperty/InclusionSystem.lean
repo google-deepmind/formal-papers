@@ -43,6 +43,11 @@ intermediate image objects.
 * `CategoryTheory.MorphismProperty.trivialInc` and
   `CategoryTheory.MorphismProperty.instIsInclusionFactorizationTrivialIncTop`: the canonical
   trivial inclusion system `(trivialInc C, ⊤)` on any category `C`.
+
+## References
+
+* Răzvan Diaconescu, *Generic partiality for $\frac{3}{2}$-institutions*, arXiv:1711.04666
+  (2017) (source licensed under CC BY 4.0).
 -/
 
 namespace CategoryTheory.MorphismProperty

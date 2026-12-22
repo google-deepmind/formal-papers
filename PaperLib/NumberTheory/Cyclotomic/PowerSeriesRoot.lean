@@ -128,7 +128,7 @@ theorem coeff_mem_ringOfIntegers_of_pow_mem_of_bounded_den
   let l₀ : ℕ →₀ ℕ := (Finset.range ℓ).sum fun i ↦ Finsupp.single i n₀
   have hl₀_apply : ∀ i : ℕ, l₀ i = if i < ℓ then n₀ else 0 := fun i ↦ by
     rw [show l₀ i = ∑ j ∈ Finset.range ℓ, Finsupp.single j n₀ i from
-      map_sum (Finsupp.applyAddHom i) _ _]
+      map_sum (FunLike.evalAddMonoidHom (ℕ →₀ ℕ) i) _ _]
     split_ifs with hi
     · rw [Finset.sum_eq_single i]
       · simp
@@ -245,28 +245,31 @@ theorem coeff_mem_ringOfIntegers_of_mul_mem_of_pow_mem
   | ind n ih =>
     let Q : PowerSeries R :=
       ∑ j ∈ (Finset.range n).attach,
-        PowerSeries.monomial j.1 (RingHom.mem_range.mp (ih j.1 (Finset.mem_range.mp j.2))).choose
+        PowerSeries.monomial j.val (RingHom.mem_range.mp (ih j.val
+            (Finset.mem_range.mp j.property))).choose
     have hQ_coeff : ∀ j < n, (Q.map ι).coeff j = U.coeff j := fun j hj ↦ by
       rw [PowerSeries.coeff_map, show Q.coeff j =
           ∑ i ∈ (Finset.range n).attach,
-            (PowerSeries.monomial i.1
-              (RingHom.mem_range.mp (ih i.1 (Finset.mem_range.mp i.2))).choose).coeff j from
+            (PowerSeries.monomial i.val
+              (RingHom.mem_range.mp (ih i.val
+                  (Finset.mem_range.mp i.property))).choose).coeff j from
         map_sum (PowerSeries.coeff j) _ _, map_sum]
       rw [Finset.sum_eq_single ⟨j, Finset.mem_range.mpr hj⟩]
       · rw [PowerSeries.coeff_monomial, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
         exact (RingHom.mem_range.mp (ih j hj)).choose_spec
       · intro i _ hij
-        have hij' : j ≠ i.1 := fun h ↦ hij (Subtype.ext h.symm)
+        have hij' : j ≠ i.val := fun h ↦ hij (Subtype.ext h.symm)
         rw [PowerSeries.coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h hij', map_zero]
       · intro hnot; exact absurd (Finset.mem_attach _ _) hnot
     have hQ_coeff_ge : ∀ j ≥ n, (Q.map ι).coeff j = 0 := fun j hj ↦ by
       rw [PowerSeries.coeff_map, show Q.coeff j =
           ∑ i ∈ (Finset.range n).attach,
-            (PowerSeries.monomial i.1
-              (RingHom.mem_range.mp (ih i.1 (Finset.mem_range.mp i.2))).choose).coeff j from
+            (PowerSeries.monomial i.val
+              (RingHom.mem_range.mp (ih i.val
+                  (Finset.mem_range.mp i.property))).choose).coeff j from
         map_sum (PowerSeries.coeff j) _ _, map_sum]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hij : j ≠ i.1 := by have := Finset.mem_range.mp i.2; omega
+      have hij : j ≠ i.val := by have := Finset.mem_range.mp i.property; omega
       rw [PowerSeries.coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h hij, map_zero]
     let W : PowerSeries K := U - Q.map ι
     have hW_lt : ∀ j < n, W.coeff j = 0 := fun j hj ↦ by
@@ -784,46 +787,46 @@ private lemma two_mul_half_pred {p : ℕ} (hp : p.Prime) (hp2 : 2 < p) :
 theorem prod_siegelEIntSeries_mul_siegelFSeries {R : Type*} [CommRing R]
     {p : ℕ} (hp : p.Prime) (hp2 : 2 < p) {ζ : R}
     (hζsum : ∑ j ∈ Finset.range p, ζ ^ j = 0) :
-    (∏ a : Fin ((p - 1) / 2), (siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R)) *
-      (∏ a : Fin ((p - 1) / 2), siegelFSeries p ζ (a.1 + 1)) = 1 := by
+    (∏ a : Fin ((p - 1) / 2), (siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R)) *
+      (∏ a : Fin ((p - 1) / 2), siegelFSeries p ζ (a.val + 1)) = 1 := by
   have h2h := two_mul_half_pred hp hp2
   ext M
   let E_M : Polynomial R :=
-    ∏ a : Fin ((p - 1) / 2), (siegelETruncPoly p (a.1 + 1) M).map (Int.castRingHom R)
-  let F_M : Polynomial R := ∏ a : Fin ((p - 1) / 2), siegelFTruncPoly p ζ (a.1 + 1) M
+    ∏ a : Fin ((p - 1) / 2), (siegelETruncPoly p (a.val + 1) M).map (Int.castRingHom R)
+  let F_M : Polynomial R := ∏ a : Fin ((p - 1) / 2), siegelFTruncPoly p ζ (a.val + 1) M
   let D_M : Polynomial R := ∏ n ∈ Finset.Icc 1 M, (1 - Polynomial.X ^ n)
   have hE_agree : ∀ k ≤ M,
       (∏ a : Fin ((p - 1) / 2),
-        (siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R)).coeff k =
+        (siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R)).coeff k =
       (E_M : PowerSeries R).coeff k := fun k hk ↦ by
     have hE_coe :
         (∏ a : Fin ((p - 1) / 2),
-          ((siegelETruncPoly p (a.1 + 1) M).map (Int.castRingHom R) : PowerSeries R)) =
+          ((siegelETruncPoly p (a.val + 1) M).map (Int.castRingHom R) : PowerSeries R)) =
           (E_M : PowerSeries R) :=
       (map_prod (Polynomial.coeToPowerSeries.ringHom (R := R))
         (fun a : Fin ((p - 1) / 2) ↦
-          (siegelETruncPoly p (a.1 + 1) M).map (Int.castRingHom R)) Finset.univ).symm
+          (siegelETruncPoly p (a.val + 1) M).map (Int.castRingHom R)) Finset.univ).symm
     rw [agreeUpTo_prod (M := M) Finset.univ _
       (fun a : Fin ((p - 1) / 2) ↦
-        ((siegelETruncPoly p (a.1 + 1) M).map (Int.castRingHom R) : PowerSeries R))
+        ((siegelETruncPoly p (a.val + 1) M).map (Int.castRingHom R) : PowerSeries R))
       (fun a _ j hj ↦ by
         rw [PowerSeries.coeff_map, siegelEIntSeries_coeff_eq_trunc hj, Polynomial.coeff_coe,
           Polynomial.coeff_map]) k hk,
       hE_coe]
   have hF_agree : ∀ k ≤ M,
-      (∏ a : Fin ((p - 1) / 2), siegelFSeries p ζ (a.1 + 1)).coeff k =
+      (∏ a : Fin ((p - 1) / 2), siegelFSeries p ζ (a.val + 1)).coeff k =
       (F_M : PowerSeries R).coeff k := fun k hk ↦ by
     have hF_coe :
-        (∏ a : Fin ((p - 1) / 2), (siegelFTruncPoly p ζ (a.1 + 1) M : PowerSeries R)) =
+        (∏ a : Fin ((p - 1) / 2), (siegelFTruncPoly p ζ (a.val + 1) M : PowerSeries R)) =
           (F_M : PowerSeries R) :=
       (map_prod (Polynomial.coeToPowerSeries.ringHom (R := R))
-        (fun a : Fin ((p - 1) / 2) ↦ siegelFTruncPoly p ζ (a.1 + 1) M) Finset.univ).symm
+        (fun a : Fin ((p - 1) / 2) ↦ siegelFTruncPoly p ζ (a.val + 1) M) Finset.univ).symm
     rw [agreeUpTo_prod (M := M) Finset.univ _
-      (fun a : Fin ((p - 1) / 2) ↦ (siegelFTruncPoly p ζ (a.1 + 1) M : PowerSeries R))
-      (fun a _ j hj ↦ by rw [siegelFSeries_coeff_eq_trunc p ζ (a.1 + 1) hj, Polynomial.coeff_coe])
+      (fun a : Fin ((p - 1) / 2) ↦ (siegelFTruncPoly p ζ (a.val + 1) M : PowerSeries R))
+      (fun a _ j hj ↦ by rw [siegelFSeries_coeff_eq_trunc p ζ (a.val + 1) hj, Polynomial.coeff_coe])
       k hk, hF_coe]
   have hE_eq : E_M = ∏ m ∈ (Finset.Icc 1 M).filter (fun m ↦ ¬ p ∣ m), (1 - Polynomial.X ^ m) := by
-    have hZ : ∏ a : Fin ((p - 1) / 2), siegelETruncPoly p (a.1 + 1) M =
+    have hZ : ∏ a : Fin ((p - 1) / 2), siegelETruncPoly p (a.val + 1) M =
         ∏ m ∈ (Finset.Icc 1 M).filter (fun m ↦ ¬ p ∣ m), (1 - Polynomial.X ^ m) := by
       simp only [siegelETruncPoly_def]
       rw [← Finset.prod_biUnion]
@@ -840,7 +843,7 @@ theorem prod_siegelEIntSeries_mul_siegelFSeries {R : Type*} [CommRing R]
         rw [Function.onFun, Finset.disjoint_left]
         intro m hma hmb
         have ha := (Finset.mem_filter.mp hma).2; have hb := (Finset.mem_filter.mp hmb).2
-        have : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h); omega
+        have : a.val ≠ b.val := fun h ↦ hab (Fin.ext h); omega
     simpa [E_M, Polynomial.map_prod] using congr_arg (Polynomial.map (Int.castRingHom R)) hZ
   have hDF : D_M * F_M = ∏ n ∈ Finset.Icc 1 M, (1 - Polynomial.X ^ (p * n)) := by
     have hF_eq : F_M = ∏ n ∈ Finset.Icc 1 M,
@@ -854,12 +857,12 @@ theorem prod_siegelEIntSeries_mul_siegelFSeries {R : Type*} [CommRing R]
         rw [Finset.disjoint_left]; intro j h1 h2; simp only [Finset.mem_Icc] at h1 h2; omega
       rw [Finset.prod_mul_distrib, hsplit, Finset.prod_union hdisj]
       congr 1
-      · refine Finset.prod_bij (fun (a : Fin h) _ ↦ a.1 + 1)
+      · refine Finset.prod_bij (fun (a : Fin h) _ ↦ a.val + 1)
           (fun a _ ↦ Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
           (fun a _ b _ hab ↦ Fin.ext (by omega))
           (fun j hj ↦ ⟨⟨j - 1, by simp only [Finset.mem_Icc] at hj; omega⟩, Finset.mem_univ _,
             by simp only [Finset.mem_Icc] at hj; dsimp; omega⟩) (fun _ _ ↦ rfl)
-      · refine Finset.prod_bij (fun (a : Fin h) _ ↦ p - (a.1 + 1))
+      · refine Finset.prod_bij (fun (a : Fin h) _ ↦ p - (a.val + 1))
           (fun a _ ↦ Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
           (fun a _ b _ hab ↦ Fin.ext (by omega))
           (fun j hj ↦ ⟨⟨p - j - 1, by simp only [Finset.mem_Icc] at hj; omega⟩, Finset.mem_univ _,
@@ -948,18 +951,18 @@ private def unitOneSubgroup (R : Type*) [CommRing R] : Subgroup (PowerSeries R)�
     exact h
 
 private def coeffOneHom (R : Type*) [CommRing R] : unitOneSubgroup R →* Multiplicative R where
-  toFun u := Multiplicative.ofAdd ((u.1 : PowerSeries R).coeff 1)
+  toFun u := Multiplicative.ofAdd ((u.val : PowerSeries R).coeff 1)
   map_one' := by
     change Multiplicative.ofAdd ((1 : PowerSeries R).coeff 1) = Multiplicative.ofAdd 0
     simp
   map_mul' a b := by
-    change Multiplicative.ofAdd (((a.1 : PowerSeries R) * (b.1 : PowerSeries R)).coeff 1) =
-      Multiplicative.ofAdd ((a.1 : PowerSeries R).coeff 1) *
-        Multiplicative.ofAdd ((b.1 : PowerSeries R).coeff 1)
-    have hmul : ((a.1 : PowerSeries R) * (b.1 : PowerSeries R)).coeff 1 =
-        (a.1 : PowerSeries R).coeff 1 + (b.1 : PowerSeries R).coeff 1 := by
-      have ha : PowerSeries.constantCoeff (a.1 : PowerSeries R) = 1 := a.2
-      have hb : PowerSeries.constantCoeff (b.1 : PowerSeries R) = 1 := b.2
+    change Multiplicative.ofAdd (((a.val : PowerSeries R) * (b.val : PowerSeries R)).coeff 1) =
+      Multiplicative.ofAdd ((a.val : PowerSeries R).coeff 1) *
+        Multiplicative.ofAdd ((b.val : PowerSeries R).coeff 1)
+    have hmul : ((a.val : PowerSeries R) * (b.val : PowerSeries R)).coeff 1 =
+        (a.val : PowerSeries R).coeff 1 + (b.val : PowerSeries R).coeff 1 := by
+      have ha : PowerSeries.constantCoeff (a.val : PowerSeries R) = 1 := a.property
+      have hb : PowerSeries.constantCoeff (b.val : PowerSeries R) = 1 := b.property
       rw [PowerSeries.coeff_mul, show Finset.antidiagonal 1 = {(0, 1), (1, 0)} by decide,
         Finset.sum_pair (by decide)]
       dsimp only
@@ -1035,14 +1038,14 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
     (hU : (PowerSeries.unitOfConstantCoeffOne U hU0) ^ ℓ =
       (∏ a : Fin ((p - 1) / 2),
         (PowerSeries.unitOfConstantCoeffOne
-          ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom (NumberField.RingOfIntegers K)))
+          ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom (NumberField.RingOfIntegers K)))
           (by
             rw [← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_map,
               PowerSeries.coeff_zero_eq_constantCoeff, siegelEIntSeries_constantCoeff,
               map_one])) ^ e a) *
       (∏ a : Fin ((p - 1) / 2),
         (PowerSeries.unitOfConstantCoeffOne
-          (siegelFSeries p hζ.toInteger (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a)) :
+          (siegelFSeries p hζ.toInteger (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a)) :
     ∃ c : ℤ, ∀ a : Fin ((p - 1) / 2), (ℓ : ℤ) ∣ e a - c ∧ (ℓ : ℤ) ∣ f a - c := by
   classical
   let h : ℕ := (p - 1) / 2
@@ -1054,14 +1057,14 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
   let pb : PowerBasis ℤ R := hζ.integralPowerBasis
   have hpb_dim : pb.dim = p - 1 := by rw [hζ.integralPowerBasis_dim, Nat.totient_prime hp]
   have hrepr_pow : ∀ (k : ℕ) (hk : k < pb.dim) (i : Fin pb.dim),
-      pb.basis.repr (ζO ^ k) i = if i.1 = k then 1 else 0 := fun k hk i ↦ by
+      pb.basis.repr (ζO ^ k) i = if i.val = k then 1 else 0 := fun k hk i ↦ by
     rw [show ζO ^ k = pb.basis ⟨k, hk⟩ by rw [PowerBasis.basis_eq_pow, hζ.integralPowerBasis_gen],
       Module.Basis.repr_self, Finsupp.single_apply]
-    by_cases hik : i.1 = k
-    · have hfin : (⟨k, hk⟩ : Fin pb.dim) = i := Fin.ext hik.symm
+    by_cases hik : i.val = k
+    · have hfin : i = (⟨k, hk⟩ : Fin pb.dim) := Fin.ext hik
       rw [ite_eq_left_iff.mpr (fun h0 ↦ absurd hfin h0),
         ite_eq_left_iff.mpr (fun h0 ↦ absurd hik h0)]
-    · have hfin : (⟨k, hk⟩ : Fin pb.dim) ≠ i := fun h0 ↦ hik (congr_arg Fin.val h0.symm)
+    · have hfin : i ≠ (⟨k, hk⟩ : Fin pb.dim) := fun h0 ↦ hik (congr_arg Fin.val h0)
       rw [ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 hfin),
         ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 hik)]
   have hrepr_top : ∀ i : Fin pb.dim, pb.basis.repr (ζO ^ (p - 1)) i = -1 := fun i ↦ by
@@ -1069,21 +1072,21 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
       eq_neg_of_add_eq_zero_right <| by
         have hp1 : p = (p - 1) + 1 := by omega
         rwa [hp1, Finset.sum_range_succ] at hζO_sum
-    rw [htop, map_neg, Finsupp.neg_apply, map_sum,
+    rw [htop, map_neg, neg_apply, map_sum,
       show (∑ j ∈ Finset.range (p - 1), pb.basis.repr (ζO ^ j)) i =
           ∑ j ∈ Finset.range (p - 1), pb.basis.repr (ζO ^ j) i from
-        map_sum (Finsupp.applyAddHom i) _ _,
-      Finset.sum_eq_single i.1]
-    · rw [hrepr_pow i.1 i.2 i, ite_eq_left_iff.mpr (fun h0 ↦ absurd rfl h0)]
+        map_sum (FunLike.evalAddMonoidHom (Fin pb.dim →₀ ℤ) i) _ _,
+      Finset.sum_eq_single i.val]
+    · rw [hrepr_pow i.val i.isLt i, ite_eq_left_iff.mpr (fun h0 ↦ absurd rfl h0)]
     · intro j hj hji
       have hjlt : j < pb.dim := by have := Finset.mem_range.mp hj; omega
       rw [hrepr_pow j hjlt i, ite_eq_right_iff.mpr (fun h0 ↦ absurd h0.symm hji)]
     · intro hi
-      have hilt : i.1 < p - 1 := by have := i.2; omega
+      have hilt : i.val < p - 1 := by have := i.isLt; omega
       exact absurd (Finset.mem_range.mpr hilt) hi
   have hE0 : ∀ a : Fin h,
       PowerSeries.constantCoeff
-        ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R)) = 1 := fun a ↦ by
+        ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R)) = 1 := fun a ↦ by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_map,
       PowerSeries.coeff_zero_eq_constantCoeff, siegelEIntSeries_constantCoeff, map_one]
   let uU : unitOneSubgroup R :=
@@ -1093,11 +1096,11 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
       rw [PowerSeries.val_unitOfConstantCoeffOne, hU0]⟩
   let uE : Fin h → unitOneSubgroup R := fun a ↦
     ⟨PowerSeries.unitOfConstantCoeffOne
-      ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R)) (hE0 a), by
+      ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R)) (hE0 a), by
       change PowerSeries.constantCoeff _ = 1
       rw [PowerSeries.val_unitOfConstantCoeffOne, hE0 a]⟩
   let uF : Fin h → unitOneSubgroup R := fun a ↦
-    ⟨PowerSeries.unitOfConstantCoeffOne (siegelFSeries p ζO (a.1 + 1))
+    ⟨PowerSeries.unitOfConstantCoeffOne (siegelFSeries p ζO (a.val + 1))
       (siegelFSeries_constantCoeff _ _ _), by
       change PowerSeries.constantCoeff _ = 1
       rw [PowerSeries.val_unitOfConstantCoeffOne, siegelFSeries_constantCoeff]⟩
@@ -1105,27 +1108,27 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
     apply Subtype.ext
     simpa [uU, uE, uF] using hU
   have hc1_eq : (ℓ : R) * U.coeff 1 = -(e ⟨0, by omega⟩ : R) -
-      ∑ a : Fin h, (f a : R) * (ζO ^ (a.1 + 1) + ζO ^ (p - (a.1 + 1))) := by
+      ∑ a : Fin h, (f a : R) * (ζO ^ (a.val + 1) + ζO ^ (p - (a.val + 1))) := by
     have h1 := congr_arg (fun x : Multiplicative R ↦ Multiplicative.toAdd x)
       (congr_arg (coeffOneHom R) hu_eq)
     simp only [map_pow, map_mul, map_prod, map_zpow, toAdd_pow, toAdd_zpow, toAdd_mul,
       toAdd_prod, coeffOneHom, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
       nsmul_eq_mul, zsmul_eq_mul] at h1
-    have hsumE : ∑ a : Fin h, (e a : R) * ((uE a).1 : PowerSeries R).coeff 1 =
+    have hsumE : ∑ a : Fin h, (e a : R) * ((uE a).val : PowerSeries R).coeff 1 =
         -(e ⟨0, by omega⟩ : R) := by
       rw [Finset.sum_eq_single ⟨0, by omega⟩]
       · simp only [uE, PowerSeries.val_unitOfConstantCoeffOne, PowerSeries.coeff_map, Nat.zero_add]
         rw [siegelEIntSeries_coeff_one (by omega) (by omega),
           ite_eq_left_iff.mpr (fun h0 ↦ absurd rfl h0), map_neg, map_one, mul_neg, mul_one]
       · intro a _ ha
-        have ha1 : a.1 + 1 ≠ 1 := fun h0 ↦ ha (Fin.ext (by dsimp; omega))
-        have halt : 2 * (a.1 + 1) < p := by have := a.2; dsimp [h] at this; omega
+        have ha1 : a.val + 1 ≠ 1 := fun h0 ↦ ha (Fin.ext (by dsimp; omega))
+        have halt : 2 * (a.val + 1) < p := by have := a.isLt; dsimp [h] at this; omega
         simp only [uE, PowerSeries.val_unitOfConstantCoeffOne, PowerSeries.coeff_map]
         rw [siegelEIntSeries_coeff_one (by omega) halt,
           ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 ha1), map_zero, mul_zero]
       · intro h0; exact absurd (Finset.mem_univ _) h0
-    have hsumF : ∑ a : Fin h, (f a : R) * ((uF a).1 : PowerSeries R).coeff 1 =
-        -∑ a : Fin h, (f a : R) * (ζO ^ (a.1 + 1) + ζO ^ (p - (a.1 + 1))) := by
+    have hsumF : ∑ a : Fin h, (f a : R) * ((uF a).val : PowerSeries R).coeff 1 =
+        -∑ a : Fin h, (f a : R) * (ζO ^ (a.val + 1) + ζO ^ (p - (a.val + 1))) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       simp only [uF, PowerSeries.val_unitOfConstantCoeffOne, siegelFSeries_coeff_one]; ring
@@ -1133,25 +1136,25 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
     simpa [uU, sub_eq_add_neg] using h1
   let c : ℤ := f ⟨0, by omega⟩
   have hf_dvd : ∀ a : Fin h, (ℓ : ℤ) ∣ f a - c := fun a ↦ by
-    by_cases ha0 : a.1 = 0
+    by_cases ha0 : a.val = 0
     · rw [show a = ⟨0, by omega⟩ from Fin.ext ha0, sub_self]; exact dvd_zero _
-    · let idx : Fin pb.dim := ⟨a.1 + 1, by omega⟩
+    · let idx : Fin pb.dim := ⟨a.val + 1, by omega⟩
       have hterm : ∀ b : Fin h,
-          pb.basis.repr ((f b : R) * (ζO ^ (b.1 + 1) + ζO ^ (p - (b.1 + 1)))) idx =
+          pb.basis.repr ((f b : R) * (ζO ^ (b.val + 1) + ζO ^ (p - (b.val + 1)))) idx =
             (if b = a then f a else 0) + (if b = ⟨0, by omega⟩ then -c else 0) := fun b ↦ by
-        rw [show (f b : R) * (ζO ^ (b.1 + 1) + ζO ^ (p - (b.1 + 1))) =
-            f b • (ζO ^ (b.1 + 1) + ζO ^ (p - (b.1 + 1))) by rw [zsmul_eq_mul],
-          map_zsmul, map_add, Finsupp.smul_apply, Finsupp.add_apply, smul_eq_mul]
-        have hblt : b.1 < h := b.2
-        have halt : a.1 < h := a.2
+        rw [show (f b : R) * (ζO ^ (b.val + 1) + ζO ^ (p - (b.val + 1))) =
+            f b • (ζO ^ (b.val + 1) + ζO ^ (p - (b.val + 1))) by rw [zsmul_eq_mul],
+          map_zsmul, map_add, smul_apply, add_apply, smul_eq_mul]
+        have hblt : b.val < h := b.isLt
+        have halt : a.val < h := a.isLt
         by_cases hba : b = a
         · subst hba
           have hne0 : b ≠ ⟨0, by omega⟩ := fun h0 ↦ ha0 (congr_arg Fin.val h0)
           rw [ite_eq_left_iff.mpr (fun h0 ↦ absurd rfl h0),
             ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 hne0), add_zero,
-            hrepr_pow (b.1 + 1) (by omega) idx,
+            hrepr_pow (b.val + 1) (by omega) idx,
             ite_eq_left_iff.mpr (fun h0 ↦ absurd rfl h0),
-            hrepr_pow (p - (b.1 + 1)) (by omega) idx,
+            hrepr_pow (p - (b.val + 1)) (by omega) idx,
             ite_eq_right_iff.mpr (by dsimp [idx]; omega)]
           ring
         · rw [ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 hba), zero_add]
@@ -1161,26 +1164,27 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
             rw [hrepr_pow 1 (by omega) idx, ite_eq_right_iff.mpr (by dsimp [idx]; omega),
               hrepr_top idx]
             simp [c]
-          · have hb1 : b.1 ≠ 0 := fun h0 ↦ hb0 (Fin.ext h0)
+          · have hb1 : b.val ≠ 0 := fun h0 ↦ hb0 (Fin.ext h0)
             rw [ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 hb0),
-              hrepr_pow (b.1 + 1) (by omega) idx,
+              hrepr_pow (b.val + 1) (by omega) idx,
               ite_eq_right_iff.mpr
                 (by dsimp [idx]; intro heq; exact absurd (Fin.ext (by omega)) hba),
-              hrepr_pow (p - (b.1 + 1)) (by omega) idx,
+              hrepr_pow (p - (b.val + 1)) (by omega) idx,
               ite_eq_right_iff.mpr (by dsimp [idx]; omega)]
             simp
       have hrhs : pb.basis.repr
           (-(e ⟨0, by omega⟩ : R) -
-            ∑ b : Fin h, (f b : R) * (ζO ^ (b.1 + 1) + ζO ^ (p - (b.1 + 1)))) idx = c - f a := by
-        rw [map_sub, map_neg, map_sum, Finsupp.sub_apply, Finsupp.neg_apply,
+            ∑ b : Fin h, (f b : R) * (ζO ^ (b.val + 1) + ζO ^ (p - (b.val + 1)))) idx =
+                c - f a := by
+        rw [map_sub, map_neg, map_sum, sub_apply, neg_apply,
           show (∑ b : Fin h, pb.basis.repr
-              ((f b : R) * (ζO ^ (b.1 + 1) + ζO ^ (p - (b.1 + 1))))) idx =
+              ((f b : R) * (ζO ^ (b.val + 1) + ζO ^ (p - (b.val + 1))))) idx =
             ∑ b : Fin h, pb.basis.repr
-              ((f b : R) * (ζO ^ (b.1 + 1) + ζO ^ (p - (b.1 + 1)))) idx from
-            map_sum (Finsupp.applyAddHom idx) _ _]
+              ((f b : R) * (ζO ^ (b.val + 1) + ζO ^ (p - (b.val + 1)))) idx from
+            map_sum (FunLike.evalAddMonoidHom (Fin pb.dim →₀ ℤ) idx) _ _]
         have he0 : pb.basis.repr (e ⟨0, by omega⟩ : R) idx = 0 := by
           rw [show (e ⟨0, by omega⟩ : R) = e ⟨0, by omega⟩ • (ζO ^ 0) by simp [zsmul_eq_mul],
-            map_zsmul, Finsupp.smul_apply, smul_eq_mul, hrepr_pow 0 (by omega) idx,
+            map_zsmul, smul_apply, smul_eq_mul, hrepr_pow 0 (by omega) idx,
             ite_eq_right_iff.mpr (by dsimp [idx]; omega)]
           simp
         simp_rw [hterm]
@@ -1188,17 +1192,17 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
         simp; ring
       have hdiv : (ℓ : ℤ) ∣ c - f a := ⟨pb.basis.repr (U.coeff 1) idx, by
         rw [← hrhs, ← hc1_eq, show (ℓ : R) * U.coeff 1 = (ℓ : ℤ) • U.coeff 1 by simp [zsmul_eq_mul],
-          map_zsmul, Finsupp.smul_apply, smul_eq_mul]⟩
+          map_zsmul, smul_apply, smul_eq_mul]⟩
       exact dvd_neg.mp (by simpa [neg_sub] using hdiv)
-  have hshift_unit : (∏ a : Fin h, (uE a).1 ^ c) * (∏ a : Fin h, (uF a).1 ^ c) = 1 := by
-    have hcancel : (∏ a : Fin h, (uE a).1) * (∏ a : Fin h, (uF a).1) = 1 := by
+  have hshift_unit : (∏ a : Fin h, (uE a).val ^ c) * (∏ a : Fin h, (uF a).val ^ c) = 1 := by
+    have hcancel : (∏ a : Fin h, (uE a).val) * (∏ a : Fin h, (uF a).val) = 1 := by
       ext1
       rw [Units.val_mul, Units.val_one,
-        show ((∏ a : Fin h, (uE a).1 : (PowerSeries R)ˣ) : PowerSeries R) =
-            ∏ a : Fin h, ((uE a).1 : PowerSeries R) from
+        show ((∏ a : Fin h, (uE a).val : (PowerSeries R)ˣ) : PowerSeries R) =
+            ∏ a : Fin h, ((uE a).val : PowerSeries R) from
           map_prod (Units.coeHom (PowerSeries R)) _ _,
-        show ((∏ a : Fin h, (uF a).1 : (PowerSeries R)ˣ) : PowerSeries R) =
-            ∏ a : Fin h, ((uF a).1 : PowerSeries R) from
+        show ((∏ a : Fin h, (uF a).val : (PowerSeries R)ˣ) : PowerSeries R) =
+            ∏ a : Fin h, ((uF a).val : PowerSeries R) from
           map_prod (Units.coeHom (PowerSeries R)) _ _]
       exact prod_siegelEIntSeries_mul_siegelFSeries hp (by omega) hζO_sum
     rw [Finset.prod_zpow, Finset.prod_zpow, ← mul_zpow, hcancel, one_zpow]
@@ -1212,15 +1216,15 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
   have he_eq : ∀ a : Fin h, e a - c = (ℓ : ℤ) * qe a + (r a : ℤ) := fun a ↦ by
     have hnn := Int.emod_nonneg (e a - c) (Nat.cast_ne_zero.mpr hℓ.ne_zero)
     simpa [qe, r, Int.toNat_of_nonneg hnn] using (Int.mul_ediv_add_emod (e a - c) (ℓ : ℤ)).symm
-  let w : (PowerSeries R)ˣ := (∏ a : Fin h, (uE a).1 ^ qe a) * (∏ a : Fin h, (uF a).1 ^ qf a)
+  let w : (PowerSeries R)ˣ := (∏ a : Fin h, (uE a).val ^ qe a) * (∏ a : Fin h, (uF a).val ^ qf a)
   let vU : (PowerSeries R)ˣ := PowerSeries.unitOfConstantCoeffOne U hU0 * w⁻¹
-  have hvU_pow : vU ^ ℓ = ∏ a : Fin h, (uE a).1 ^ r a := by
+  have hvU_pow : vU ^ ℓ = ∏ a : Fin h, (uE a).val ^ r a := by
     have hU_sh : (PowerSeries.unitOfConstantCoeffOne U hU0) ^ ℓ =
-        (∏ a : Fin h, (uE a).1 ^ (e a - c)) * (∏ a : Fin h, (uF a).1 ^ (f a - c)) := by
+        (∏ a : Fin h, (uE a).val ^ (e a - c)) * (∏ a : Fin h, (uF a).val ^ (f a - c)) := by
       rw [hU]
       calc
-        _ = ((∏ a : Fin h, (uE a).1 ^ e a) * (∏ a : Fin h, (uF a).1 ^ f a)) *
-            (((∏ a : Fin h, (uE a).1 ^ c) * (∏ a : Fin h, (uF a).1 ^ c))⁻¹) := by
+        _ = ((∏ a : Fin h, (uE a).val ^ e a) * (∏ a : Fin h, (uF a).val ^ f a)) *
+            (((∏ a : Fin h, (uE a).val ^ c) * (∏ a : Fin h, (uF a).val ^ c))⁻¹) := by
           rw [hshift_unit, inv_one, mul_one]
         _ = _ := by
           rw [mul_inv, ← Finset.prod_inv_distrib, ← Finset.prod_inv_distrib]
@@ -1228,29 +1232,29 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
           rw [mul_mul_mul_comm, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
           congr 1 <;> refine Finset.prod_congr rfl fun a _ ↦ by rw [← zpow_add, sub_eq_add_neg]
     have hw_pow : w ^ ℓ =
-        (∏ a : Fin h, (uE a).1 ^ ((ℓ : ℤ) * qe a)) * (∏ a : Fin h,
-          (uF a).1 ^ ((ℓ : ℤ) * qf a)) := by
+        (∏ a : Fin h, (uE a).val ^ ((ℓ : ℤ) * qe a)) * (∏ a : Fin h,
+          (uF a).val ^ ((ℓ : ℤ) * qf a)) := by
       simp only [w, mul_pow, ← Finset.prod_pow]
       congr 1 <;> refine Finset.prod_congr rfl fun a _ ↦ by rw [← zpow_natCast, ← zpow_mul,
         mul_comm]
-    have hF_eq : ∏ a : Fin h, (uF a).1 ^ (f a - c) =
-        ∏ a : Fin h, (uF a).1 ^ ((ℓ : ℤ) * qf a) :=
+    have hF_eq : ∏ a : Fin h, (uF a).val ^ (f a - c) =
+        ∏ a : Fin h, (uF a).val ^ ((ℓ : ℤ) * qf a) :=
       Finset.prod_congr rfl fun a _ ↦ by rw [hqf a]
     rw [show vU ^ ℓ = (PowerSeries.unitOfConstantCoeffOne U hU0) ^ ℓ * (w ^ ℓ)⁻¹ by
       simp [vU, mul_pow, inv_pow], hU_sh, hw_pow,
-      show ∏ a : Fin h, (uE a).1 ^ (e a - c) =
-          (∏ a : Fin h, (uE a).1 ^ r a) * (∏ a : Fin h, (uE a).1 ^ ((ℓ : ℤ) * qe a)) by
+      show ∏ a : Fin h, (uE a).val ^ (e a - c) =
+          (∏ a : Fin h, (uE a).val ^ r a) * (∏ a : Fin h, (uE a).val ^ ((ℓ : ℤ) * qe a)) by
         rw [← Finset.prod_mul_distrib]
         exact Finset.prod_congr rfl fun a _ ↦ by rw [he_eq a, zpow_add, zpow_natCast, mul_comm],
       hF_eq]
     group
   let V : PowerSeries R := (vU : PowerSeries R)
-  let Pint : PowerSeries ℤ := ∏ a : Fin h, (siegelEIntSeries p (a.1 + 1)) ^ r a
+  let Pint : PowerSeries ℤ := ∏ a : Fin h, (siegelEIntSeries p (a.val + 1)) ^ r a
   have hV_eq : V ^ ℓ = Pint.map (Int.castRingHom R) := by
     have hval := congr_arg (fun u : (PowerSeries R)ˣ ↦ (u : PowerSeries R)) hvU_pow
     rw [Units.val_pow_eq_pow_val,
-      show ((∏ a : Fin h, (uE a).1 ^ r a : (PowerSeries R)ˣ) : PowerSeries R) =
-          ∏ a : Fin h, ((uE a).1 ^ r a : PowerSeries R) from
+      show ((∏ a : Fin h, (uE a).val ^ r a : (PowerSeries R)ˣ) : PowerSeries R) =
+          ∏ a : Fin h, ((uE a).val ^ r a : PowerSeries R) from
         map_prod (Units.coeHom (PowerSeries R)) _ _] at hval
     simpa [V, Pint, uE, map_prod, map_pow] using hval
   have hPint_dvd : ∀ m : ℕ, ¬ ℓ ∣ m → (ℓ : ℤ) ∣ Pint.coeff m := fun m hm ↦ by
@@ -1261,21 +1265,21 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
     have h0 := congr_arg (fun y : R ↦ pb.basis.repr y ⟨0, by omega⟩) hx
     have hlhs0 : pb.basis.repr (Int.castRingHom R (Pint.coeff m)) ⟨0, by omega⟩ = Pint.coeff m := by
       rw [show Int.castRingHom R (Pint.coeff m) = Pint.coeff m • (ζO ^ 0) by simp [zsmul_eq_mul],
-        map_zsmul, Finsupp.smul_apply, smul_eq_mul, hrepr_pow 0 (by omega) ⟨0, by omega⟩,
+        map_zsmul, smul_apply, smul_eq_mul, hrepr_pow 0 (by omega) ⟨0, by omega⟩,
         ite_eq_left_iff.mpr (fun h0 ↦ absurd rfl h0), mul_one]
     have hrhs0 : pb.basis.repr ((ℓ : R) * x) ⟨0, by omega⟩ =
         (ℓ : ℤ) * pb.basis.repr x ⟨0, by omega⟩ := by
-      rw [show (ℓ : R) * x = (ℓ : ℤ) • x by simp [zsmul_eq_mul], map_zsmul, Finsupp.smul_apply,
+      rw [show (ℓ : R) * x = (ℓ : ℤ) • x by simp [zsmul_eq_mul], map_zsmul, smul_apply,
         smul_eq_mul]
     rwa [hlhs0, hrhs0] at h0
   have hr_zero : ∀ a : Fin h, r a = 0 := by
     by_contra hne; push Not at hne
     let Bad : ℕ → Prop := fun m ↦ 1 ≤ m ∧ ¬ p ∣ m ∧ ¬ ℓ ∣ m ∧
-      ∃ a : Fin h, (m % p = a.1 + 1 ∨ m % p = p - (a.1 + 1)) ∧ r a ≠ 0
+      ∃ a : Fin h, (m % p = a.val + 1 ∨ m % p = p - (a.val + 1)) ∧ r a ≠ 0
     have hBad_ex : ∃ m : ℕ, Bad m := by
       rcases hne with ⟨a, ha⟩
-      by_cases hdiv1 : ℓ ∣ a.1 + 1
-      · refine ⟨a.1 + 1 + p, by omega, fun hdvd ↦ ?_, fun hdiv2 ↦ ?_, a,
+      by_cases hdiv1 : ℓ ∣ a.val + 1
+      · refine ⟨a.val + 1 + p, by omega, fun hdvd ↦ ?_, fun hdiv2 ↦ ?_, a,
           Or.inl (by rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]), ha⟩
         · have hmod := Nat.mod_eq_zero_of_dvd hdvd
           rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hmod; omega
@@ -1283,41 +1287,41 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
           have hℓeq :=
             (hp.eq_one_or_self_of_dvd ℓ ((Nat.dvd_add_right hdiv1).mp hdiv2)).resolve_left hℓ.ne_one
           omega
-      · exact ⟨a.1 + 1, by omega, fun hdvd ↦ by have := Nat.le_of_dvd (by omega) hdvd; omega,
+      · exact ⟨a.val + 1, by omega, fun hdvd ↦ by have := Nat.le_of_dvd (by omega) hdvd; omega,
           hdiv1, a, Or.inl (Nat.mod_eq_of_lt (by omega)), ha⟩
     let m₀ : ℕ := Nat.find hBad_ex
     rcases Nat.find_spec hBad_ex with ⟨hm₀1, hm₀p, hm₀ℓ, a₀, ha₀_mod, ha₀_ne⟩
     have hm₀_min : ∀ m < m₀, ¬ Bad m := fun m hm ↦ Nat.find_min hBad_ex hm
     have hPint_trunc : Pint.coeff m₀ =
-        (∏ a : Fin h, (siegelETruncPoly p (a.1 + 1) m₀) ^ r a).coeff m₀ := by
+        (∏ a : Fin h, (siegelETruncPoly p (a.val + 1) m₀) ^ r a).coeff m₀ := by
       have hcoe_poly :
-          (∏ a : Fin h, ((siegelETruncPoly p (a.1 + 1) m₀ : PowerSeries ℤ) ^ r a)) =
-            ((∏ a : Fin h, (siegelETruncPoly p (a.1 + 1) m₀) ^ r a : Polynomial ℤ) :
+          (∏ a : Fin h, ((siegelETruncPoly p (a.val + 1) m₀ : PowerSeries ℤ) ^ r a)) =
+            ((∏ a : Fin h, (siegelETruncPoly p (a.val + 1) m₀) ^ r a : Polynomial ℤ) :
               PowerSeries ℤ) := by
         have hmp := (map_prod (Polynomial.coeToPowerSeries.ringHom (R := ℤ))
-          (fun a : Fin h ↦ (siegelETruncPoly p (a.1 + 1) m₀) ^ r a) Finset.univ).symm
+          (fun a : Fin h ↦ (siegelETruncPoly p (a.val + 1) m₀) ^ r a) Finset.univ).symm
         change (∏ a : Fin h, Polynomial.coeToPowerSeries.ringHom
-            (siegelETruncPoly p (a.1 + 1) m₀) ^ r a) =
+            (siegelETruncPoly p (a.val + 1) m₀) ^ r a) =
           Polynomial.coeToPowerSeries.ringHom
-            (∏ a : Fin h, (siegelETruncPoly p (a.1 + 1) m₀) ^ r a)
+            (∏ a : Fin h, (siegelETruncPoly p (a.val + 1) m₀) ^ r a)
         simpa only [map_pow] using hmp
       rw [agreeUpTo_prod (M := m₀) Finset.univ _
-        (fun a : Fin h ↦ ((siegelETruncPoly p (a.1 + 1) m₀ : PowerSeries ℤ) ^ r a))
+        (fun a : Fin h ↦ ((siegelETruncPoly p (a.val + 1) m₀ : PowerSeries ℤ) ^ r a))
         (fun a _ ↦ PowerSeries.coeff_pow_eq_of_agree
           (fun k hk ↦ by rw [siegelEIntSeries_coeff_eq_trunc hk, Polynomial.coeff_coe]) (r a))
         m₀ le_rfl, hcoe_poly, Polynomial.coeff_coe]
     let filt : Fin h → Finset ℕ := fun a ↦
-      (Finset.Icc 1 m₀).filter (fun m ↦ m % p = a.1 + 1 ∨ m % p = p - (a.1 + 1))
+      (Finset.Icc 1 m₀).filter (fun m ↦ m % p = a.val + 1 ∨ m % p = p - (a.val + 1))
     let Q₀ : Polynomial ℤ := ∏ m ∈ (filt a₀).erase m₀, (1 - Polynomial.X ^ m)
     let G : Polynomial ℤ :=
-      Q₀ ^ r a₀ * ∏ a ∈ Finset.univ.erase a₀, (siegelETruncPoly p (a.1 + 1) m₀) ^ r a
+      Q₀ ^ r a₀ * ∏ a ∈ Finset.univ.erase a₀, (siegelETruncPoly p (a.val + 1) m₀) ^ r a
     have hprod_split :
-        ∏ a : Fin h, (siegelETruncPoly p (a.1 + 1) m₀) ^ r a =
+        ∏ a : Fin h, (siegelETruncPoly p (a.val + 1) m₀) ^ r a =
           (1 - Polynomial.X ^ m₀) ^ r a₀ * G := by
       have hm₀_mem : m₀ ∈ filt a₀ :=
         Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hm₀1, le_rfl⟩, ha₀_mod⟩
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ a₀),
-        show siegelETruncPoly p (a₀.1 + 1) m₀ = (1 - Polynomial.X ^ m₀) * Q₀ from by
+        show siegelETruncPoly p (a₀.val + 1) m₀ = (1 - Polynomial.X ^ m₀) * Q₀ from by
           rw [siegelETruncPoly_def]
           exact (Finset.mul_prod_erase (filt a₀) (fun m ↦ (1 - Polynomial.X ^ m : Polynomial ℤ))
             hm₀_mem).symm, mul_pow]
@@ -1352,9 +1356,9 @@ theorem dvd_sub_of_pow_prime_eq_siegelProd
                 lt_of_le_of_ne (Finset.mem_Icc.mp (Finset.mem_filter.mp hm).1).2 fun heq ↦
                   (Finset.mem_erase.mp ha).1 (Fin.ext (by
                     have hma := (Finset.mem_filter.mp hm).2
-                    have hm₀_mod : m₀ % p = a₀.1 + 1 ∨ m₀ % p = p - (a₀.1 + 1) := ha₀_mod
-                    have ha_lt : a.1 < (p - 1) / 2 := a.2
-                    have ha₀_lt : a₀.1 < (p - 1) / 2 := a₀.2
+                    have hm₀_mod : m₀ % p = a₀.val + 1 ∨ m₀ % p = p - (a₀.val + 1) := ha₀_mod
+                    have ha_lt : a.val < (p - 1) / 2 := a.isLt
+                    have ha₀_lt : a₀.val < (p - 1) / 2 := a₀.isLt
                     rw [heq] at hma
                     omega)))) _)
     have hG0 : G.coeff 0 = 1 := by

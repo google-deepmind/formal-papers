@@ -74,6 +74,8 @@ Inside `PaperLib.RelationalConfiguration`:
   Springer-Verlag, New York, ISBN 0-387-94374-9, doi:10.1007/978-1-4612-4190-4, MR1321597.
 - S. Gao, *Invariant Descriptive Set Theory* (2008), Chapman & Hall/CRC,
   doi:10.1201/9781584887942.
+* Matthew Harrison-Trainor, Miles Kretschmer, *Infinitary Logic Has No Expressive Efficiency
+  Over Finitary Logic*, arXiv:2209.05615 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,14 +352,14 @@ instance instCountableRelationsAnalyticAuxLanguage (n : ℕ) :
 section VaughtMakkai
 
 private def baireCylinder (w : List ℕ) : Set (ℕ → ℕ) :=
-  {α | ∀ i : Fin w.length, α i.1 = w[i]}
+  {α | ∀ i : Fin w.length, α i.val = w[i]}
 
 private theorem eq_biUnion_baireCylinder_of_isOpen {U : Set (ℕ → ℕ)} (hU : IsOpen U) :
     U = ⋃ w ∈ {v : List ℕ | baireCylinder v ⊆ U}, baireCylinder w := by
   refine Subset.antisymm (fun α hα ↦ ?_) (iUnion₂_subset fun _ hw ↦ hw)
   obtain ⟨I, u, hu, hpi⟩ := isOpen_pi_iff.mp hU α hα
   obtain ⟨N, hN⟩ := Finset.exists_nat_subset_range I
-  let w : List ℕ := List.ofFn fun i : Fin N ↦ α i.1
+  let w : List ℕ := List.ofFn fun i : Fin N ↦ α i.val
   have hwU : baireCylinder w ⊆ U := fun β hβ ↦ hpi fun i hiI ↦ by
     have hi : i < N := Finset.mem_range.mp (hN hiI)
     have hlen : i < w.length := by simpa [w] using hi
@@ -385,7 +387,7 @@ private theorem realize_rel_auxRelP {L : Language.{u, v}} {M : Type w'}
 private def cylFormula (L : Language.{u, v}) (m : ℕ) (w : List ℕ) :
     (L.sum analyticAuxLanguage).BoundedFormulaω Empty m :=
   (List.ofFn fun i : Fin w.length ↦
-    (BoundedFormulaInf.rel (auxRelP L i.1 w[i]) Fin.elim0 :
+    (BoundedFormulaInf.rel (auxRelP L i.val w[i]) Fin.elim0 :
       (L.sum analyticAuxLanguage).BoundedFormulaω Empty m)).foldr (· ⊓ ·) ⊤
 
 private theorem realize_cylFormula {L : Language.{u, v}} {M : Type w'}
@@ -400,7 +402,7 @@ private noncomputable def openFormula (L : Language.{u, v}) (m : ℕ) (U : Set (
     (L.sum analyticAuxLanguage).BoundedFormulaω Empty m :=
   BoundedFormulaInf.iSupAlong
     (IndexCoding.ofEncodableWith (Encodable.ofCountable {w : List ℕ // baireCylinder w ⊆ U}))
-    fun w ↦ cylFormula L m w.1
+    fun w ↦ cylFormula L m w.val
 
 private theorem realize_openFormula {L : Language.{u, v}} {M : Type w'}
     [S : (L.sum analyticAuxLanguage).Structure M] {α : ℕ → ℕ}
@@ -461,8 +463,8 @@ private noncomputable def carrierBijectionSentence {V : Type w} (L : Language.{u
             (.equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1)))).all).all
   let θDisj : (L.sum analyticAuxLanguage).Sentenceω :=
     BoundedFormulaInf.iInfAlong codNeV fun p ↦
-      ((BoundedFormulaInf.rel (auxRelE L encV p.1.1) (fun _ ↦ Term.var (Sum.inr 0)) ⊓
-        BoundedFormulaInf.rel (auxRelE L encV p.1.2) (fun _ ↦ Term.var (Sum.inr 0))).not).all
+      ((BoundedFormulaInf.rel (auxRelE L encV p.val.1) (fun _ ↦ Term.var (Sum.inr 0)) ⊓
+        BoundedFormulaInf.rel (auxRelE L encV p.val.2) (fun _ ↦ Term.var (Sum.inr 0))).not).all
   let θSurj : (L.sum analyticAuxLanguage).Sentenceω :=
     (BoundedFormulaInf.iSupAlong codV fun v : V ↦
       BoundedFormulaInf.rel (auxRelE L encV v) (fun _ ↦ Term.var (Sum.inr 0))).all

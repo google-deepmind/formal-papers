@@ -41,6 +41,11 @@ simple graphs on canonical `Mathlib` carriers:
 - `SimpleGraph.cycleGraph_five_cliqueFree_three`, `SimpleGraph.not_isBipartite_cycleGraph_five`,
   `SimpleGraph.minDegree_cycleGraph_five`, `SimpleGraph.card_edgeFinset_cycleGraph_five`:
   sharpness witnesses on `C₅`.
+
+## References
+
+* Victor Falgas-Ravry, Klas Markström, Eero Räty, *Minimum degree conditions for rainbow
+  triangles*, arXiv:2305.12772 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,20 +340,20 @@ private lemma card_edgeFinset_induce_compl_pair {V : Type*} [Fintype V] [Decidab
     intro e he_in he_ab
     obtain ⟨e', _, rfl⟩ := Finset.mem_map.mp he_in
     induction e' using Sym2.ind with | _ x y =>
-    have hmap : emb s(x, y) = s(x.1, y.1) := rfl
+    have hmap : emb s(x, y) = s(x.val, y.val) := rfl
     rw [hmap] at he_ab
     simp only [E_a, E_b, Finset.mem_union, Finset.mem_image] at he_ab
     rcases he_ab with ⟨z, _, heq⟩ | ⟨z, _, heq⟩
-    · have ha_mem : a ∈ s(x.1, y.1) := heq ▸ Sym2.mem_mk_left a z
+    · have ha_mem : a ∈ s(x.val, y.val) := heq ▸ Sym2.mem_mk_left a z
       rw [Sym2.mem_iff] at ha_mem
       rcases ha_mem with h | h
-      · exact x.2 (h ▸ Or.inl rfl)
-      · exact y.2 (h ▸ Or.inl rfl)
-    · have hb_mem : b ∈ s(x.1, y.1) := heq ▸ Sym2.mem_mk_left b z
+      · exact x.property (h ▸ Or.inl rfl)
+      · exact y.property (h ▸ Or.inl rfl)
+    · have hb_mem : b ∈ s(x.val, y.val) := heq ▸ Sym2.mem_mk_left b z
       rw [Sym2.mem_iff] at hb_mem
       rcases hb_mem with h | h
-      · exact x.2 (h ▸ Or.inr rfl)
-      · exact y.2 (h ▸ Or.inr rfl)
+      · exact x.property (h ▸ Or.inr rfl)
+      · exact y.property (h ▸ Or.inr rfl)
   have h_union : E_in ∪ (E_a ∪ E_b) = G.edgeFinset := by
     ext e
     induction e using Sym2.ind with | _ u v =>
@@ -357,7 +362,7 @@ private lemma card_edgeFinset_induce_compl_pair {V : Type*} [Fintype V] [Decidab
     constructor
     · rintro (⟨e', he', heq⟩ | ⟨x, hax, heq⟩ | ⟨x, hbx, heq⟩)
       · induction e' using Sym2.ind with | _ x y =>
-        have hmap : emb s(x, y) = s(x.1, y.1) := rfl
+        have hmap : emb s(x, y) = s(x.val, y.val) := rfl
         rw [hmap] at heq
         rw [← heq]; exact he'
       · rw [← heq]; exact hax
@@ -575,7 +580,7 @@ theorem rademacher_triangle_count {V : Type*} [Fintype V] [DecidableEq V]
             · exact (mem_cliqueFinset_three_iff G _).mpr ⟨x, y, z, hxy, hyz, hxz, rfl⟩
             · obtain ⟨s', hs', rfl⟩ := Finset.mem_map.mp hs
               obtain ⟨p, q, r, hpq, hqr, hpr, rfl⟩ := (mem_cliqueFinset_three_iff G' s').mp hs'
-              refine (mem_cliqueFinset_three_iff G _).mpr ⟨p.1, q.1, r.1, hpq, hqr, hpr, ?_⟩
+              refine (mem_cliqueFinset_three_iff G _).mpr ⟨p.val, q.val, r.val, hpq, hqr, hpr, ?_⟩
               ext w
               change w ∈ Finset.map ⟨Subtype.val, Subtype.val_injective⟩ {p, q, r} ↔ _
               simp
@@ -586,7 +591,7 @@ theorem rademacher_triangle_count {V : Type*} [Fintype V] [DecidableEq V]
               have : x ∈ emb s' := heq.symm ▸ by simp
               exact this
             obtain ⟨w, _, hw⟩ := Finset.mem_map.mp hx_mem
-            exact w.2 (hw.symm ▸ Or.inl rfl)
+            exact w.property (hw.symm ▸ Or.inl rfl)
           have hle := Finset.card_le_card hsub
           rw [Finset.card_insert_of_notMem hnotmem, Finset.card_map] at hle
           omega
@@ -666,8 +671,8 @@ private lemma min_odd_cycle_props {V : Type*} {G : SimpleGraph V} [DecidableRel 
     (hc_adj : ∀ n, G.Adj (c n) (c (n + 1)))
     (hk_min : ∀ L : ℕ, L % 2 = 1 →
       (∃ c' : ℕ → V, (∀ n, c' (n + L) = c' n) ∧ (∀ n, G.Adj (c' n) (c' (n + 1)))) → k ≤ L) :
-    5 ≤ k ∧ Function.Injective (fun i : Fin k ↦ c i.1) ∧
-      ∀ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.1)).card ≤ 2 := by
+    5 ≤ k ∧ Function.Injective (fun i : Fin k ↦ c i.val) ∧
+      ∀ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.val)).card ≤ 2 := by
   have hk_ge_5 : 5 ≤ k := by
     by_contra hk_lt
     rcases (show k = 1 ∨ k = 3 by omega) with rfl | rfl
@@ -689,18 +694,18 @@ private lemma min_odd_cycle_props {V : Type*} {G : SimpleGraph V} [DecidableRel 
       have hstep : a + n % L + 1 = a + L := by omega
       rw [hmod, add_zero, ← heq, ← hstep]
       exact hc_adj (a + n % L)
-  have hinj : Function.Injective (fun i : Fin k ↦ c i.1) := by
+  have hinj : Function.Injective (fun i : Fin k ↦ c i.val) := by
     intro i j hij
     by_contra hne
-    wlog hlt : i.1 < j.1 generalizing i j
+    wlog hlt : i.val < j.val generalizing i j
     · exact this hij.symm (Ne.symm hne) (by omega)
-    let d := j.1 - i.1
-    have h1 : c (i.1 + d) = c i.1 := by rw [show i.1 + d = j.1 by omega]; exact hij.symm
-    have h2 : c (j.1 + (k - d)) = c j.1 := by
-      rw [show j.1 + (k - d) = i.1 + k by omega, hk_per i.1]; exact hij
+    let d := j.val - i.val
+    have h1 : c (i.val + d) = c i.val := by rw [show i.val + d = j.val by omega]; exact hij.symm
+    have h2 : c (j.val + (k - d)) = c j.val := by
+      rw [show j.val + (k - d) = i.val + k by omega, hk_per i.val]; exact hij
     by_cases hpar : d % 2 = 1
-    · have := hk_min d hpar (hshortcut i.1 d (by omega) h1); omega
-    · have := hk_min (k - d) (by omega) (hshortcut j.1 (k - d) (by omega) h2); omega
+    · have := hk_min d hpar (hshortcut i.val d (by omega) h1); omega
+    · have := hk_min (k - d) (by omega) (hshortcut j.val (k - d) (by omega) h2); omega
   have hchord : ∀ (u : V) (a L : ℕ), 1 ≤ L → G.Adj u (c a) → G.Adj u (c (a + L)) →
       ∃ c' : ℕ → V, (∀ n, c' (n + (L + 2)) = c' n) ∧ (∀ n, G.Adj (c' n) (c' (n + 1))) := by
     intro u a L hL hu1 hu2
@@ -744,20 +749,20 @@ private lemma min_odd_cycle_props {V : Type*} {G : SimpleGraph V} [DecidableRel 
   rw [Finset.two_lt_card] at hgt
   obtain ⟨a, ha, b, hb, d, hd, hab, had, hbd⟩ := hgt
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb hd
-  have hne_ab : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-  have hne_ad : a.1 ≠ d.1 := fun h ↦ had (Fin.ext h)
-  have hne_bd : b.1 ≠ d.1 := fun h ↦ hbd (Fin.ext h)
+  have hne_ab : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+  have hne_ad : a.val ≠ d.val := fun h ↦ had (Fin.ext h)
+  have hne_bd : b.val ≠ d.val := fun h ↦ hbd (Fin.ext h)
   rcases Nat.lt_or_gt_of_ne hne_ab with h1 | h1
   · rcases Nat.lt_or_gt_of_ne hne_bd with h2 | h2
-    · exact htriple u a.1 b.1 d.1 h1 h2 d.2 ha hb hd
+    · exact htriple u a.val b.val d.val h1 h2 d.isLt ha hb hd
     · rcases Nat.lt_or_gt_of_ne hne_ad with h3 | h3
-      · exact htriple u a.1 d.1 b.1 h3 h2 b.2 ha hd hb
-      · exact htriple u d.1 a.1 b.1 h3 h1 b.2 hd ha hb
+      · exact htriple u a.val d.val b.val h3 h2 b.isLt ha hd hb
+      · exact htriple u d.val a.val b.val h3 h1 b.isLt hd ha hb
   · rcases Nat.lt_or_gt_of_ne hne_bd with h2 | h2
     · rcases Nat.lt_or_gt_of_ne hne_ad with h3 | h3
-      · exact htriple u b.1 a.1 d.1 h1 h3 d.2 hb ha hd
-      · exact htriple u b.1 d.1 a.1 h2 h3 a.2 hb hd ha
-    · exact htriple u d.1 b.1 a.1 h2 h1 a.2 hd hb ha
+      · exact htriple u b.val a.val d.val h1 h3 d.isLt hb ha hd
+      · exact htriple u b.val d.val a.val h2 h3 a.isLt hb hd ha
+    · exact htriple u d.val b.val a.val h2 h1 a.isLt hd hb ha
 
 /-- **Andrásfai–Erdős–Sós theorem (integer form).** Every triangle-free finite simple graph `G`
 satisfying `2 * |V| < 5 * δ(G)` is bipartite. -/
@@ -769,20 +774,20 @@ theorem isBipartite_of_cliqueFree_three_of_two_mul_lt_five_mul_minDegree
   by_contra hnb
   obtain ⟨k, c, hk_odd, hk_per, hc_adj, hk_min⟩ := exists_min_odd_cycle G hnb
   obtain ⟨hk_ge_5, -, hle2⟩ := min_odd_cycle_props h_tri hk_odd hk_per hc_adj hk_min
-  have hsum_eq : ∑ i : Fin k, G.degree (c i.1) =
-      ∑ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.1)).card := by
-    have h1 : ∀ i : Fin k, G.degree (c i.1) =
-        ∑ u : V, if G.Adj u (c i.1) then 1 else 0 := fun i ↦ by
+  have hsum_eq : ∑ i : Fin k, G.degree (c i.val) =
+      ∑ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.val)).card := by
+    have h1 : ∀ i : Fin k, G.degree (c i.val) =
+        ∑ u : V, if G.Adj u (c i.val) then 1 else 0 := fun i ↦ by
       rw [← SimpleGraph.card_neighborFinset_eq_degree, ← Finset.card_filter]
       congr 1; ext u; simp [SimpleGraph.mem_neighborFinset, G.adj_comm]
     simp_rw [h1, Finset.card_filter]
     exact Finset.sum_comm
-  have hlow : k * G.minDegree ≤ ∑ i : Fin k, G.degree (c i.1) := by
+  have hlow : k * G.minDegree ≤ ∑ i : Fin k, G.degree (c i.val) := by
     calc k * G.minDegree = ∑ _i : Fin k, G.minDegree := by simp
-      _ ≤ ∑ i : Fin k, G.degree (c i.1) := Finset.sum_le_sum fun i _ ↦ G.minDegree_le_degree _
-  have hhigh : ∑ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.1)).card ≤
+      _ ≤ ∑ i : Fin k, G.degree (c i.val) := Finset.sum_le_sum fun i _ ↦ G.minDegree_le_degree _
+  have hhigh : ∑ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.val)).card ≤
       2 * Fintype.card V := by
-    calc ∑ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.1)).card
+    calc ∑ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.val)).card
         ≤ ∑ _u : V, 2 := Finset.sum_le_sum fun u _ ↦ hle2 u
       _ = 2 * Fintype.card V := by simp [mul_comm]
   have h5 : 5 * G.minDegree ≤ k * G.minDegree := Nat.mul_le_mul_right _ hk_ge_5
@@ -808,7 +813,7 @@ theorem card_edgeFinset_le_of_not_isBipartite_of_cliqueFree_three
   classical
   obtain ⟨k, c, hk_odd, hk_per, hc_adj, hk_min⟩ := exists_min_odd_cycle G h_nonbip
   obtain ⟨hk_ge_5, hc_inj, hle2⟩ := min_odd_cycle_props h_tri hk_odd hk_per hc_adj hk_min
-  let S : Finset V := Finset.univ.image fun i : Fin k ↦ c i.1
+  let S : Finset V := Finset.univ.image fun i : Fin k ↦ c i.val
   let R : Finset V := Finset.univ \ S
   have hS_card : S.card = k := by
     rw [Finset.card_image_of_injective _ hc_inj, Finset.card_univ, Fintype.card_fin]
@@ -818,9 +823,9 @@ theorem card_edgeFinset_le_of_not_isBipartite_of_cliqueFree_three
     change R.card + S.card = Fintype.card V at h
     omega
   have h_adj_S : ∀ u : V, (S.filter (G.Adj u)).card ≤ 2 := fun u ↦ by
-    have heq : (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.1)).card =
+    have heq : (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.val)).card =
         (S.filter (G.Adj u)).card := by
-      refine Finset.card_bij (fun i _ ↦ c i.1) ?_ (fun _ _ _ _ h ↦ hc_inj h) ?_
+      refine Finset.card_bij (fun i _ ↦ c i.val) ?_ (fun _ _ _ _ h ↦ hc_inj h) ?_
       · intro i hi
         exact Finset.mem_filter.mpr
           ⟨Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩, (Finset.mem_filter.mp hi).2⟩
@@ -866,24 +871,25 @@ theorem card_edgeFinset_le_of_not_isBipartite_of_cliqueFree_three
     let GR := G.induce (R : Set V)
     have hGR_tri : GR.CliqueFree 3 := by
       intro s hs
-      refine h_tri (s.map ⟨Subtype.val, Subtype.val_injective⟩) ⟨?_, by simp [hs.2]⟩
+      refine h_tri (s.map ⟨Subtype.val, Subtype.val_injective⟩) ⟨?_, by simp [hs.card_eq]⟩
       intro x hx y hy hxy
       simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image] at hx hy
       obtain ⟨a, ha, rfl⟩ := hx
       obtain ⟨b, hb, rfl⟩ := hy
-      exact hs.1 ha hb (fun hab ↦ hxy (congrArg Subtype.val hab))
+      exact hs.isClique ha hb (fun hab ↦ hxy (congrArg Subtype.val hab))
     have hmantel := mantel_card_edgeFinset_le GR hGR_tri
     have hcardR : Fintype.card (R : Set V) = R.card := Fintype.card_coe R
     rw [hcardR] at hmantel
     have hsumR : ∑ u ∈ R, ∑ v ∈ R, A u v = 2 * GR.edgeFinset.card := by
       rw [← GR.sum_degrees_eq_twice_card_edges]
       rw [← Finset.sum_attach R]
-      have h1 : ∀ u : {x // x ∈ R}, (∑ v ∈ R, A u.1 v) = GR.degree u := fun u ↦ by
+      have h1 : ∀ u : {x // x ∈ R}, (∑ v ∈ R, A u.val v) = GR.degree u := fun u ↦ by
         rw [← SimpleGraph.card_neighborFinset_eq_degree, ← Finset.card_filter]
         refine Finset.card_bij (fun v hv ↦ ⟨v, (Finset.mem_filter.mp hv).1⟩)
           (fun v hv ↦ (GR.mem_neighborFinset u _).mpr (Finset.mem_filter.mp hv).2)
           (fun _ _ _ _ heq ↦ congrArg Subtype.val heq)
-          (fun v hv ↦ ⟨v.1, Finset.mem_filter.mpr ⟨v.2, (GR.mem_neighborFinset u v).mp hv⟩, rfl⟩)
+          (fun v hv ↦ ⟨v.val, Finset.mem_filter.mpr ⟨v.property, (GR.mem_neighborFinset u v).mp hv⟩,
+            rfl⟩)
       simp_rw [h1]
       rw [← Finset.univ_eq_attach]
       rfl
@@ -920,11 +926,11 @@ theorem cycleGraph_five_cliqueFree_three : (cycleGraph 5).CliqueFree 3 := by
 at `δ(C₅) = 2 = 2 * 5 / 5`. -/
 theorem not_isBipartite_cycleGraph_five : ¬ (cycleGraph 5).IsBipartite := by
   rintro ⟨f⟩
-  have h01 : (f 0).1 ≠ (f 1).1 := fun h ↦ f.valid (by decide) (Fin.ext h)
-  have h12 : (f 1).1 ≠ (f 2).1 := fun h ↦ f.valid (by decide) (Fin.ext h)
-  have h23 : (f 2).1 ≠ (f 3).1 := fun h ↦ f.valid (by decide) (Fin.ext h)
-  have h34 : (f 3).1 ≠ (f 4).1 := fun h ↦ f.valid (by decide) (Fin.ext h)
-  have h40 : (f 4).1 ≠ (f 0).1 := fun h ↦ f.valid (by decide) (Fin.ext h)
+  have h01 : (f 0).val ≠ (f 1).val := fun h ↦ f.valid (by decide) (Fin.ext h)
+  have h12 : (f 1).val ≠ (f 2).val := fun h ↦ f.valid (by decide) (Fin.ext h)
+  have h23 : (f 2).val ≠ (f 3).val := fun h ↦ f.valid (by decide) (Fin.ext h)
+  have h34 : (f 3).val ≠ (f 4).val := fun h ↦ f.valid (by decide) (Fin.ext h)
+  have h40 : (f 4).val ≠ (f 0).val := fun h ↦ f.valid (by decide) (Fin.ext h)
   omega
 
 /-- Minimum degree of `cycleGraph 5` equals `2`. -/

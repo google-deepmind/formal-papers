@@ -91,6 +91,8 @@ Keevash's asymptotic existence theorem for simple combinatorial `t`-`(v, k, l)`-
   Bourbaki, Exp. No. 1100, 259–284.
 - W. T. Gowers, "Probabilistic combinatorics and the recent work of Peter Keevash," *Bulletin of
   the American Mathematical Society (N.S.)* **54** (2017), no. 1, 107–116.
+* Minquan Cheng, Kai Wan, Petros Elia, Giuseppe Caire, *Coded Caching Schemes for Multiaccess
+  Topologies via Combinatorial Design*, arXiv:2310.20239 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -369,9 +371,9 @@ theorem not_exists_isTGDD_self_of_two_le_lam {m q t lam : ℕ} (hq : 1 ≤ q) (h
     (hlam : 2 ≤ lam) :
     ¬ ∃ B : Finset (Finset (Fin m × Fin q)), B.IsTGDD t m q t lam Prod.fst := by
   rintro ⟨B, hB⟩
-  let f : Fin t → Fin m × Fin q := fun i ↦ (⟨i.1, lt_of_lt_of_le i.2 htm⟩, ⟨0, hq⟩)
+  let f : Fin t → Fin m × Fin q := fun i ↦ (⟨i.val, lt_of_lt_of_le i.isLt htm⟩, ⟨0, hq⟩)
   have hf_inj : Function.Injective f := fun i j h ↦
-    Fin.ext (congrArg (fun p : Fin m × Fin q ↦ p.1.1) h)
+    Fin.ext (congrArg (fun p : Fin m × Fin q ↦ p.1.val) h)
   let T : Finset (Fin m × Fin q) := (Finset.univ : Finset (Fin t)).image f
   have hT_card : T.card = t := by
     rw [Finset.card_image_of_injective _ hf_inj, Finset.card_fin]
@@ -380,7 +382,7 @@ theorem not_exists_isTGDD_self_of_two_le_lam {m q t lam : ℕ} (hq : 1 ≤ q) (h
     rw [Finset.mem_coe, Finset.mem_image] at ha hb
     rcases ha with ⟨i, -, rfl⟩
     rcases hb with ⟨j, -, rfl⟩
-    have hij : i = j := Fin.ext (congrArg (fun x : Fin m ↦ x.1) hfst)
+    have hij : i = j := Fin.ext (congrArg (fun x : Fin m ↦ x.val) hfst)
     subst hij; rfl
   have hfilt := (Finset.isTGDD_iff.mp hB).2.2.2.2.2.2.2 T hT_card hT_inj
   have hsub : B.filter (T ⊆ ·) ⊆ {T} := by

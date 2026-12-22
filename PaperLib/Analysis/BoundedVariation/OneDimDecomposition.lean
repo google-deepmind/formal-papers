@@ -67,6 +67,12 @@ and the three-part Lebesgue–atomic–Cantor function decomposition `u = u_a + 
   `MeasureTheory.comapSignedMeasureIoo`, `MeasureTheory.derivSignedMeasure_eq_comap_vectorMeasure`,
   `MeasureTheory.derivSignedMeasure_singleton_eq_approxJump_of_memBV`,
   `MeasureTheory.countable_approxJumpSet_and_summable_of_memBV`.
+
+## References
+
+* Veronika Auer-Volkmann, Lisa Beck, Bernd Schmidt, *Eigendamage: an Eigendeformation model for
+  the variational approximation of cohesive fracture -- a one-dimensional case study*,
+  arXiv:2106.06470 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,14 +127,14 @@ theorem map_coe_lebesgueIoo (a b : ℝ) :
 `Ioo a b` against `volume`. -/
 theorem integral_lebesgueIoo_eq_setIntegral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (a b : ℝ) (f : ℝ → E) :
-    ∫ x : Ioo a b, f x.1 ∂lebesgueIoo a b = ∫ x in Ioo a b, f x := by
+    ∫ x : Ioo a b, f x.val ∂lebesgueIoo a b = ∫ x in Ioo a b, f x := by
   rw [← map_coe_lebesgueIoo a b, (measurableEmbedding_coe_Ioo a b).integral_map]
 
 /-- Integrability on `Set.Ioo a b` against `lebesgueIoo a b` is equivalent to `IntegrableOn` on
 `Ioo a b` against `volume`. -/
 theorem integrable_lebesgueIoo_iff_integrableOn {E : Type*} [NormedAddCommGroup E]
     (a b : ℝ) (f : ℝ → E) :
-    Integrable (fun x : Ioo a b ↦ f x.1) (lebesgueIoo a b) ↔
+    Integrable (fun x : Ioo a b ↦ f x.val) (lebesgueIoo a b) ↔
       IntegrableOn f (Ioo a b) volume := by
   rw [IntegrableOn, ← map_coe_lebesgueIoo a b,
     (measurableEmbedding_coe_Ioo a b).integrable_map_iff]
@@ -136,7 +142,7 @@ theorem integrable_lebesgueIoo_iff_integrableOn {E : Type*} [NormedAddCommGroup 
 
 /-- Almost-everywhere congruence between `lebesgueIoo a b` and `volume.restrict (Ioo a b)`. -/
 theorem ae_lebesgueIoo_iff {a b : ℝ} {p : ℝ → Prop} :
-    (∀ᵐ x : Ioo a b ∂lebesgueIoo a b, p x.1) ↔ ∀ᵐ x ∂volume.restrict (Ioo a b), p x := by
+    (∀ᵐ x : Ioo a b ∂lebesgueIoo a b, p x.val) ↔ ∀ᵐ x ∂volume.restrict (Ioo a b), p x := by
   rw [← map_coe_lebesgueIoo a b, (measurableEmbedding_coe_Ioo a b).ae_map_iff]
 
 /-- The **signed derivative measure** `Du ∈ M(a, b)` of `u : ℝ → ℝ` on `Set.Ioo a b`, defined via
@@ -229,23 +235,23 @@ theorem radonNorm_derivSignedMeasure {a b : ℝ} {u : ℝ → ℝ}
 theorem integral_deriv_testFunction_eq_neg_integral_derivSignedMeasure {a b : ℝ} {u : ℝ → ℝ}
     (hu : MemBV volume ⟨Ioo a b, isOpen_Ioo⟩ u) (φ : 𝓓(⟨Ioo a b, isOpen_Ioo⟩, ℝ)) :
     ∫ x, deriv φ x * u x =
-      -∫ᵛ x : Ioo a b, φ x.1 ∂[mul ℝ ℝ; derivSignedMeasure a b u] := by
+      -∫ᵛ x : Ioo a b, φ x.val ∂[mul ℝ ℝ; derivSignedMeasure a b u] := by
   have hli := hu.integrableOn.locallyIntegrableOn
   have hfin := hfin_of_totalVariationOn_lt_top hu.totalVariationOn_lt_top
   have hint := integrable_polarDensity_Ioo hli hu.totalVariationOn_lt_top
   obtain ⟨C, hC⟩ := φ.hasCompactSupport.exists_bound_of_continuous φ.continuous
-  have hφ_int : (derivSignedMeasure a b u).Integrable (fun x : Ioo a b ↦ φ x.1) := by
+  have hφ_int : (derivSignedMeasure a b u).Integrable (fun x : Ioo a b ↦ φ x.val) := by
     rw [derivSignedMeasure_def]
     exact VectorMeasure.integrable_withDensityᵥ_of_bound
-      (φ.continuous.comp continuous_subtype_val).aestronglyMeasurable C
-      (Eventually.of_forall fun x ↦ hC x.1)
-  have hwd : ∫ᵛ x : Ioo a b, φ x.1 ∂[mul ℝ ℝ; derivSignedMeasure a b u] =
+      (φ.continuous.comp continuous_subtypeVal).aestronglyMeasurable C
+      (Eventually.of_forall fun x ↦ hC x.val)
+  have hwd : ∫ᵛ x : Ioo a b, φ x.val ∂[mul ℝ ℝ; derivSignedMeasure a b u] =
       ∫ x : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ),
-        φ x.1 * polarDensity volume ⟨Ioo a b, isOpen_Ioo⟩ u x
+        φ x.val * polarDensity volume ⟨Ioo a b, isOpen_Ioo⟩ u x
           ∂variationMeasure volume ⟨Ioo a b, isOpen_Ioo⟩ u := by
-    change ∫ᵛ x : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ), φ x.1 ∂[mul ℝ ℝ; derivSignedMeasure a b u] =
+    change ∫ᵛ x : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ), φ x.val ∂[mul ℝ ℝ; derivSignedMeasure a b u] =
       ∫ x : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ),
-        φ x.1 * polarDensity volume ⟨Ioo a b, isOpen_Ioo⟩ u x
+        φ x.val * polarDensity volume ⟨Ioo a b, isOpen_Ioo⟩ u x
           ∂variationMeasure volume ⟨Ioo a b, isOpen_Ioo⟩ u
     simpa [derivSignedMeasure_def] using
       VectorMeasure.integral_withDensityᵥ (mul ℝ ℝ) hint hφ_int
@@ -262,23 +268,23 @@ theorem integral_deriv_contDiff_eq_neg_integral_derivSignedMeasure {a b : ℝ} {
     (hu : MemBV volume ⟨Ioo a b, isOpen_Ioo⟩ u) {φ : ℝ → ℝ}
     (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ioo a b) :
     ∫ x, deriv φ x * u x =
-      -∫ᵛ x : Ioo a b, φ x.1 ∂[mul ℝ ℝ; derivSignedMeasure a b u] := by
+      -∫ᵛ x : Ioo a b, φ x.val ∂[mul ℝ ℝ; derivSignedMeasure a b u] := by
   have hli := hu.integrableOn.locallyIntegrableOn
   have hfin := hfin_of_totalVariationOn_lt_top hu.totalVariationOn_lt_top
   have hint := integrable_polarDensity_Ioo hli hu.totalVariationOn_lt_top
   obtain ⟨C, hC⟩ := hc.exists_bound_of_continuous hφ.continuous
-  have hφ_int : (derivSignedMeasure a b u).Integrable (fun x : Ioo a b ↦ φ x.1) := by
+  have hφ_int : (derivSignedMeasure a b u).Integrable (fun x : Ioo a b ↦ φ x.val) := by
     rw [derivSignedMeasure_def]
     exact VectorMeasure.integrable_withDensityᵥ_of_bound
-      (hφ.continuous.comp continuous_subtype_val).aestronglyMeasurable C
-      (Eventually.of_forall fun x ↦ hC x.1)
-  have hwd : ∫ᵛ x : Ioo a b, φ x.1 ∂[mul ℝ ℝ; derivSignedMeasure a b u] =
+      (hφ.continuous.comp continuous_subtypeVal).aestronglyMeasurable C
+      (Eventually.of_forall fun x ↦ hC x.val)
+  have hwd : ∫ᵛ x : Ioo a b, φ x.val ∂[mul ℝ ℝ; derivSignedMeasure a b u] =
       ∫ x : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ),
-        φ x.1 * polarDensity volume ⟨Ioo a b, isOpen_Ioo⟩ u x
+        φ x.val * polarDensity volume ⟨Ioo a b, isOpen_Ioo⟩ u x
           ∂variationMeasure volume ⟨Ioo a b, isOpen_Ioo⟩ u := by
-    change ∫ᵛ x : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ), φ x.1 ∂[mul ℝ ℝ; derivSignedMeasure a b u] =
+    change ∫ᵛ x : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ), φ x.val ∂[mul ℝ ℝ; derivSignedMeasure a b u] =
       ∫ x : (⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ),
-        φ x.1 * polarDensity volume ⟨Ioo a b, isOpen_Ioo⟩ u x
+        φ x.val * polarDensity volume ⟨Ioo a b, isOpen_Ioo⟩ u x
           ∂variationMeasure volume ⟨Ioo a b, isOpen_Ioo⟩ u
     simpa [derivSignedMeasure_def] using
       VectorMeasure.integral_withDensityᵥ (mul ℝ ℝ) hint hφ_int
@@ -829,7 +835,7 @@ theorem variation_comapSignedMeasureIoo (a b : ℝ) (μ : SignedMeasure ℝ) :
   obtain ⟨S, hSm, hSpos, hSneg⟩ := μ.toJordanDecomposition.mutuallySingular
   have hms : (μ.toJordanDecomposition.posPart.comap ((↑) : Ioo a b → ℝ)) ⟂ₘ
       (μ.toJordanDecomposition.negPart.comap ((↑) : Ioo a b → ℝ)) := by
-    refine ⟨((↑) : Ioo a b → ℝ) ⁻¹' S, hSm.preimage measurable_subtype_coe, ?_, ?_⟩
+    refine ⟨((↑) : Ioo a b → ℝ) ⁻¹' S, hSm.preimage measurable_subtypeVal, ?_, ?_⟩
     · rw [hemb.comap_apply]
       exact measure_mono_null (image_preimage_subset _ _) hSpos
     · rw [← preimage_compl, hemb.comap_apply]
@@ -847,7 +853,7 @@ theorem variation_comapSignedMeasureIoo (a b : ℝ) (μ : SignedMeasure ℝ) :
 theorem signedMeasure_ext_of_testFunction_Ioo {a b : ℝ}
     {μ₁ μ₂ : SignedMeasure (Ioo a b)}
     (h : ∀ ψ : 𝓓(⟨Ioo a b, isOpen_Ioo⟩, ℝ),
-      ∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; μ₁] = ∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; μ₂]) :
+      ∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; μ₁] = ∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; μ₂]) :
     μ₁ = μ₂ := by
   let Ω : Opens ℝ := ⟨Ioo a b, isOpen_Ioo⟩
   have _ : LocallyCompactSpace (Ioo a b) := isOpen_Ioo.locallyCompactSpace
@@ -856,14 +862,14 @@ theorem signedMeasure_ext_of_testFunction_Ioo {a b : ℝ}
   have _ : μ₂.variation.Regular := inferInstance
   refine VectorMeasure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_
   let f₀ : ℝ → ℝ := Function.extend Subtype.val f 0
-  have hf₀_val : ∀ x : Ioo a b, f₀ x.1 = f x := fun x ↦ Subtype.val_injective.extend_apply f 0 x
+  have hf₀_val : ∀ x : Ioo a b, f₀ x.val = f x := fun x ↦ Subtype.val_injective.extend_apply f 0 x
   have hf₀_cont : Continuous f₀ :=
     f.hasCompactSupport.continuous_extend_zero isOpen_Ioo f.continuous
   let K : Set ℝ := ((↑) : Ioo a b → ℝ) '' tsupport f
-  have hK : IsCompact K := f.hasCompactSupport.isCompact.image continuous_subtype_val
+  have hK : IsCompact K := f.hasCompactSupport.isCompact.image continuous_subtypeVal
   have hKΩ : K ⊆ (Ω : Set ℝ) := Subtype.coe_image_subset _ _
   have hf₀_supp : tsupport f₀ ⊆ K :=
-    f.hasCompactSupport.tsupport_extend_zero_subset continuous_subtype_val
+    f.hasCompactSupport.tsupport_extend_zero_subset continuous_subtypeVal
   obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open isOpen_Ioo hKΩ
   refine dist_le_zero.mp (le_of_forall_pos_le_add fun ε hε ↦ ?_)
   let C : ℝ := μ₁.variation.real univ + μ₂.variation.real univ + 1
@@ -874,18 +880,18 @@ theorem signedMeasure_ext_of_testFunction_Ioo {a b : ℝ}
     hf₀_cont.exists_testFunction_dist_le (Ω := Ω) hK hf₀_supp hδ hδΩ hη_pos
   have hbound (σ : SignedMeasure (Ioo a b)) :
       dist (∫ᵛ x : Ioo a b, (f x : ℝ) ∂[mul ℝ ℝ; σ])
-        (∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; σ]) ≤ η * σ.variation.real univ := by
+        (∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; σ]) ≤ η * σ.variation.real univ := by
     have hf_int : σ.Integrable f := f.integrable
-    have hψ_int : σ.Integrable (fun x : Ioo a b ↦ ψ x.1) := by
+    have hψ_int : σ.Integrable (fun x : Ioo a b ↦ ψ x.val) := by
       let ψc : C_c(Ioo a b, ℝ) :=
-        { toFun := fun x ↦ ψ x.1
-          continuous_toFun := ψ.continuous.comp continuous_subtype_val
+        { toFun := fun x ↦ ψ x.val
+          continuous_toFun := ψ.continuous.comp continuous_subtypeVal
           hasCompactSupport' := by
             refine HasCompactSupport.intro'
               (isOpen_Ioo.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage'
                 ψ.hasCompactSupport.isCompact (by
                   rw [Subtype.range_coe_subtype, ofPred_mem_eq]; exact ψ.tsupport_subset))
-              ((isClosed_tsupport ψ).preimage continuous_subtype_val)
+              ((isClosed_tsupport ψ).preimage continuous_subtypeVal)
               fun x hx ↦ image_eq_zero_of_notMem_tsupport hx }
       exact ψc.integrable
     rw [dist_eq_norm, ← VectorMeasure.integral_sub hf_int hψ_int]
@@ -894,26 +900,26 @@ theorem signedMeasure_ext_of_testFunction_Ioo {a b : ℝ}
       refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
       simp [Real.norm_eq_abs]
     calc
-      ‖∫ᵛ x : Ioo a b, (f x - ψ x.1) ∂[mul ℝ ℝ; σ]‖
+      ‖∫ᵛ x : Ioo a b, (f x - ψ x.val) ∂[mul ℝ ℝ; σ]‖
           ≤ η * ‖(mul ℝ ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)‖ * σ.variation.real univ := by
             refine VectorMeasure.norm_integral_le_of_norm_le_const (Eventually.of_forall fun x ↦ ?_)
             rw [← hf₀_val x, ← dist_eq_norm, dist_comm]
-            exact hψ_dist x.1
+            exact hψ_dist x.val
       _ ≤ η * 1 * σ.variation.real univ := by gcongr
       _ = η * σ.variation.real univ := by ring
   calc
     dist (∫ᵛ x : Ioo a b, (f x : ℝ) ∂[mul ℝ ℝ; μ₁])
         (∫ᵛ x : Ioo a b, (f x : ℝ) ∂[mul ℝ ℝ; μ₂])
         ≤ dist (∫ᵛ x : Ioo a b, (f x : ℝ) ∂[mul ℝ ℝ; μ₁])
-            (∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; μ₁]) +
-          dist (∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; μ₁])
+            (∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; μ₁]) +
+          dist (∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; μ₁])
             (∫ᵛ x : Ioo a b, (f x : ℝ) ∂[mul ℝ ℝ; μ₂]) :=
           dist_triangle _ _ _
     _ = dist (∫ᵛ x : Ioo a b, (f x : ℝ) ∂[mul ℝ ℝ; μ₁])
-          (∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; μ₁]) +
+          (∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; μ₁]) +
         dist (∫ᵛ x : Ioo a b, (f x : ℝ) ∂[mul ℝ ℝ; μ₂])
-          (∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; μ₂]) := by
-          rw [h ψ, dist_comm (∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; μ₂])]
+          (∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; μ₂]) := by
+          rw [h ψ, dist_comm (∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; μ₂])]
     _ ≤ η * μ₁.variation.real univ + η * μ₂.variation.real univ :=
           add_le_add (hbound μ₁) (hbound μ₂)
     _ ≤ 0 + ε := by
@@ -925,7 +931,7 @@ theorem signedMeasure_ext_of_testFunction_Ioo {a b : ℝ}
 private lemma integral_comapSignedMeasureIoo_eq {a b : ℝ} (μ : SignedMeasure ℝ)
     {φ : ℝ → ℝ} (hφ_cont : Continuous φ) (hφ_supp : HasCompactSupport φ)
     (hφ_sub : tsupport φ ⊆ Ioo a b) :
-    ∫ᵛ x : Ioo a b, φ x.1 ∂[mul ℝ ℝ; comapSignedMeasureIoo a b μ] =
+    ∫ᵛ x : Ioo a b, φ x.val ∂[mul ℝ ℝ; comapSignedMeasureIoo a b μ] =
       ∫ᵛ x : ℝ, φ x ∂[mul ℝ ℝ; μ] := by
   have hemb := measurableEmbedding_coe_Ioo a b
   let j := μ.toJordanDecomposition
@@ -936,18 +942,18 @@ private lemma integral_comapSignedMeasureIoo_eq {a b : ℝ} (μ : SignedMeasure 
   have hK_pre : IsCompact (((↑) : Ioo a b → ℝ) ⁻¹' tsupport φ) :=
     isOpen_Ioo.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hφ_supp.isCompact
       (by rwa [Subtype.range_coe_subtype, ofPred_mem_eq])
-  have hcs_sub : HasCompactSupport (fun x : Ioo a b ↦ φ x.1) :=
-    HasCompactSupport.intro' hK_pre ((isClosed_tsupport φ).preimage continuous_subtype_val)
+  have hcs_sub : HasCompactSupport (fun x : Ioo a b ↦ φ x.val) :=
+    HasCompactSupport.intro' hK_pre ((isClosed_tsupport φ).preimage continuous_subtypeVal)
       fun x hx ↦ image_eq_zero_of_notMem_tsupport hx
-  have hφ_int_p : Integrable (fun x : Ioo a b ↦ φ x.1) (j.posPart.comap ((↑) : Ioo a b → ℝ)) :=
-    (hφ_cont.comp continuous_subtype_val).integrable_of_hasCompactSupport hcs_sub
-  have hφ_int_n : Integrable (fun x : Ioo a b ↦ φ x.1) (j.negPart.comap ((↑) : Ioo a b → ℝ)) :=
-    (hφ_cont.comp continuous_subtype_val).integrable_of_hasCompactSupport hcs_sub
+  have hφ_int_p : Integrable (fun x : Ioo a b ↦ φ x.val) (j.posPart.comap ((↑) : Ioo a b → ℝ)) :=
+    (hφ_cont.comp continuous_subtypeVal).integrable_of_hasCompactSupport hcs_sub
+  have hφ_int_n : Integrable (fun x : Ioo a b ↦ φ x.val) (j.negPart.comap ((↑) : Ioo a b → ℝ)) :=
+    (hφ_cont.comp continuous_subtypeVal).integrable_of_hasCompactSupport hcs_sub
   have hφ_int_μ : μ.Integrable φ := hφ_cont.integrable_of_hasCompactSupport hφ_supp
   rw [comapSignedMeasureIoo, VectorMeasure.integral_mul_toSignedMeasure_sub hφ_int_p hφ_int_n,
     VectorMeasure.integral_mul_eq_integral_posPart_sub_integral_negPart μ hφ_int_μ]
   have hcalc (ρ : Measure ℝ) [IsFiniteMeasure ρ] :
-      ∫ x : Ioo a b, φ x.1 ∂ρ.comap ((↑) : Ioo a b → ℝ) = ∫ x : ℝ, φ x ∂ρ := by
+      ∫ x : Ioo a b, φ x.val ∂ρ.comap ((↑) : Ioo a b → ℝ) = ∫ x : ℝ, φ x ∂ρ := by
     have hmap : (ρ.comap ((↑) : Ioo a b → ℝ)).map ((↑) : Ioo a b → ℝ) = ρ.restrict (Ioo a b) := by
       rw [hemb.map_comap, Subtype.range_coe_subtype, ofPred_mem_eq]
     rw [← hemb.integral_map, hmap]
@@ -979,9 +985,10 @@ theorem derivSignedMeasure_eq_comap_vectorMeasure {a b : ℝ} {v : ℝ → ℝ}
 every `x : Set.Ioo a b`, `(derivSignedMeasure a b u) {x} = approxJump u x.1`. -/
 theorem derivSignedMeasure_singleton_eq_approxJump_of_memBV {a b : ℝ} (hab : a < b) {u : ℝ → ℝ}
     (hu : MemBV volume ⟨Ioo a b, isOpen_Ioo⟩ u) (x : Ioo a b) :
-    derivSignedMeasure a b u {x} = approxJump u x.1 := by
+    derivSignedMeasure a b u {x} = approxJump u x.val := by
   obtain ⟨uR, huR_bv, -, -, -, -, huR_ae, -, -⟩ := exists_rightContinuous_univ_bv_rep_Ioo hab hu
-  have hjump := (hasApproxRightLim_and_hasApproxLeftLim_Ioo_of_memBV hu huR_bv huR_ae).2.2 x.1 x.2
+  have hjump := (hasApproxRightLim_and_hasApproxLeftLim_Ioo_of_memBV hu huR_bv huR_ae).2.2 x.val
+      x.property
   rw [derivSignedMeasure_congr_ae huR_ae.symm,
     derivSignedMeasure_eq_comap_vectorMeasure huR_bv,
     comapSignedMeasureIoo_apply a b _ (measurableSet_singleton x),
@@ -993,32 +1000,32 @@ and `∑' x : approxJumpSet a b u, |approxJump u x.1| ≤ (totalVariationOn ...)
 theorem countable_approxJumpSet_and_summable_of_memBV {a b : ℝ} (hab : a < b) {u : ℝ → ℝ}
     (hu : MemBV volume ⟨Ioo a b, isOpen_Ioo⟩ u) :
     (approxJumpSet a b u).Countable ∧
-      Summable (fun x : approxJumpSet a b u ↦ |approxJump u x.1|) ∧
-      (∑' x : approxJumpSet a b u, |approxJump u x.1|) ≤
+      Summable (fun x : approxJumpSet a b u ↦ |approxJump u x.val|) ∧
+      (∑' x : approxJumpSet a b u, |approxJump u x.val|) ≤
         (totalVariationOn volume ⟨Ioo a b, isOpen_Ioo⟩ u).toReal := by
   let μ := derivSignedMeasure a b u
   have hpos_cnt : (Measure.positiveSingletons μ.totalVariation).Countable :=
     Measure.countable_positiveSingletons μ.totalVariation
   have hsub_pos : ∀ x : approxJumpSet a b u,
-      (⟨x.1, x.2.1⟩ : Ioo a b) ∈ Measure.positiveSingletons μ.totalVariation := fun x ↦ by
+      (⟨x.val, x.property.1⟩ : Ioo a b) ∈ Measure.positiveSingletons μ.totalVariation := fun x ↦ by
     rw [Measure.mem_positiveSingletons_iff, SignedMeasure.totalVariation_eq_variation,
       VectorMeasure.variation_apply_singleton, eNorm_ne_zero,
-      derivSignedMeasure_singleton_eq_approxJump_of_memBV hab hu ⟨x.1, x.2.1⟩]
-    exact x.2.2
+      derivSignedMeasure_singleton_eq_approxJump_of_memBV hab hu ⟨x.val, x.property.1⟩]
+    exact x.property.2
   let emb : approxJumpSet a b u → Measure.positiveSingletons μ.totalVariation :=
-    fun x ↦ ⟨⟨x.1, x.2.1⟩, hsub_pos x⟩
+    fun x ↦ ⟨⟨x.val, x.property.1⟩, hsub_pos x⟩
   have hemb_inj : Function.Injective emb := fun x₁ x₂ heq ↦
-    Subtype.ext (congrArg (fun z : Measure.positiveSingletons μ.totalVariation ↦ z.1.1) heq)
+    Subtype.ext (congrArg (fun z : Measure.positiveSingletons μ.totalVariation ↦ z.val.val) heq)
   have _ : Countable (Measure.positiveSingletons μ.totalVariation) := hpos_cnt.to_subtype
   have hcnt_sub : Countable (approxJumpSet a b u) := hemb_inj.countable
   have hcnt : (approxJumpSet a b u).Countable := Set.countable_coe_iff.mp hcnt_sub
-  let g : approxJumpSet a b u → Ioo a b := fun x ↦ ⟨x.1, x.2.1⟩
+  let g : approxJumpSet a b u → Ioo a b := fun x ↦ ⟨x.val, x.property.1⟩
   have hg_inj : Function.Injective g := fun x₁ x₂ h ↦
-    Subtype.ext (congrArg (fun z : Ioo a b ↦ z.1) h)
-  have hsum_enn : (∑' x : approxJumpSet a b u, ‖approxJump u x.1‖ₑ) ≤
+    Subtype.ext (congrArg (fun z : Ioo a b ↦ z.val) h)
+  have hsum_enn : (∑' x : approxJumpSet a b u, ‖approxJump u x.val‖ₑ) ≤
       totalVariationOn volume ⟨Ioo a b, isOpen_Ioo⟩ u := by
     have hterm (x : approxJumpSet a b u) :
-        ‖approxJump u x.1‖ₑ = μ.totalVariation {g x} := by
+        ‖approxJump u x.val‖ₑ = μ.totalVariation {g x} := by
       rw [SignedMeasure.totalVariation_eq_variation, VectorMeasure.variation_apply_singleton,
         derivSignedMeasure_singleton_eq_approxJump_of_memBV hab hu (g x)]
     simp_rw [hterm]
@@ -1032,11 +1039,11 @@ theorem countable_approxJumpSet_and_summable_of_memBV {a b : ℝ} (hab : a < b) 
           rw [totalVariation_derivSignedMeasure hu,
             variationMeasure_univ hu.integrableOn.locallyIntegrableOn
               (hfin_of_totalVariationOn_lt_top hu.totalVariationOn_lt_top)]
-  have hne_top : (∑' x : approxJumpSet a b u, ‖approxJump u x.1‖ₑ) ≠ ⊤ :=
+  have hne_top : (∑' x : approxJumpSet a b u, ‖approxJump u x.val‖ₑ) ≠ ⊤ :=
     (hsum_enn.trans_lt hu.totalVariationOn_lt_top).ne
-  have hsummable : Summable (fun x : approxJumpSet a b u ↦ |approxJump u x.1|) := by
+  have hsummable : Summable (fun x : approxJumpSet a b u ↦ |approxJump u x.val|) := by
     simpa [Real.norm_eq_abs] using tsum_eNorm_ne_top_iff_summable_norm.mp hne_top
-  have htsum_le : (∑' x : approxJumpSet a b u, |approxJump u x.1|) ≤
+  have htsum_le : (∑' x : approxJumpSet a b u, |approxJump u x.val|) ≤
       (totalVariationOn volume ⟨Ioo a b, isOpen_Ioo⟩ u).toReal := by
     have hto := ENNReal.toReal_mono hu.totalVariationOn_lt_top.ne hsum_enn
     rw [ENNReal.tsum_toReal_eq fun _ ↦ eNorm_ne_top] at hto

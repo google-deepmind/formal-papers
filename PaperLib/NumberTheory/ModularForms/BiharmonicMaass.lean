@@ -36,6 +36,11 @@ transformation of `∂/∂τ`, and biharmonic Maass forms `IsBiharmonicMaassForm
   `ModularForm.not_isHarmonicWeakMaassForm_zpowers_T_inv_im_mul_log_im`,
   `ModularForm.not_isBiharmonicMaassForm_top_coe`: weight-`k` biharmonic Maass forms, linear
   closure, subgroup monotonicity, and strict non-harmonic and negative witnesses.
+
+## References
+
+* James Cogdell, Jay Jorgenson, Lejla Smajlovic, *Kronecker limit functions and an extension of
+  the Rohrlich-Jensen formula*, arXiv:2101.09599 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

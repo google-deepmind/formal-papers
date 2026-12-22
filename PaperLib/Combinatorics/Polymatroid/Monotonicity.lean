@@ -52,6 +52,12 @@ fails on two-element ground sets:
 * `BasePolymatroid.exists_tuttePoly_coeff_lt_of_basesFinset_subset`,
   `BasePolymatroid.exists_tuttePoly_coeff_lt_delete_singleton`,
   `BasePolymatroid.exists_tuttePoly_coeff_lt_of_isMinor`.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tamás Kálmán, *A deletion-contraction formula and monotonicity
+  properties for the polymatroid Tutte polynomial*, arXiv:2309.13639 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -469,23 +475,23 @@ private lemma exteriorPoly_coeffLe_aux :
           rw [Finset.mem_Ico] at hj ⊢; exact ⟨hmin_leQ.trans hj.1, hj.2.trans_le hmaxQ.symm.le⟩
         let emb : {j // j ∈ Finset.Ico (P'.minCoord t) (P'.maxCoord t)} ↪
             {j // j ∈ Finset.Ico (Q.minCoord t) (Q.maxCoord t)} :=
-          ⟨fun x ↦ ⟨x.1, hIco_sub x.2⟩, fun a b h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+          ⟨fun x ↦ ⟨x.val, hIco_sub x.property⟩, fun a b h ↦ Subtype.ext (Subtype.mk.inj h)⟩
         have hsum_le :
             (∑ j ∈ (Finset.Ico (P'.minCoord t) (P'.maxCoord t)).attach,
-              (P'.eraseSlice ht' (P'.mem_coordRange_of_mem_Ico j.2)).exteriorPoly).CoeffLe
+              (P'.eraseSlice ht' (P'.mem_coordRange_of_mem_Ico j.property)).exteriorPoly).CoeffLe
             (∑ j ∈ (Finset.Ico (Q.minCoord t) (Q.maxCoord t)).attach,
-              (Q.eraseSlice htQ (Q.mem_coordRange_of_mem_Ico j.2)).exteriorPoly) :=
+              (Q.eraseSlice htQ (Q.mem_coordRange_of_mem_Ico j.property)).exteriorPoly) :=
           Polynomial.coeffLe_iff.mpr fun k ↦ by
             rw [Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff]
             let fQ : {j // j ∈ Finset.Ico (Q.minCoord t) (Q.maxCoord t)} → ℤ := fun y ↦
-              (Q.eraseSlice htQ (Q.mem_coordRange_of_mem_Ico y.2)).exteriorPoly.coeff k
+              (Q.eraseSlice htQ (Q.mem_coordRange_of_mem_Ico y.property)).exteriorPoly.coeff k
             calc
               ∑ j ∈ (Finset.Ico (P'.minCoord t) (P'.maxCoord t)).attach,
-                  (P'.eraseSlice ht' (P'.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff k
+                  (P'.eraseSlice ht' (P'.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff k
                 ≤ ∑ j ∈ (Finset.Ico (P'.minCoord t) (P'.maxCoord t)).attach, fQ (emb j) := by
                   refine Finset.sum_le_sum fun j _ ↦ ?_
-                  have hj' : j.1 ∈ P'.coordRange t := P'.mem_coordRange_of_mem_Ico j.2
-                  have hjQ : j.1 ∈ Q.coordRange t := Q.mem_coordRange_of_mem_Ico (emb j).2
+                  have hj' : j.val ∈ P'.coordRange t := P'.mem_coordRange_of_mem_Ico j.property
+                  have hjQ : j.val ∈ Q.coordRange t := Q.mem_coordRange_of_mem_Ico (emb j).property
                   have her_E : (P'.eraseSlice ht' hj').E = (Q.eraseSlice htQ hjQ).E := by
                     rw [eraseSlice_E, eraseSlice_E, hE, hEQ]
                   have her_card : (Q.eraseSlice htQ hjQ).E.card = m := by
@@ -753,17 +759,19 @@ private lemma coeff_exteriorPoly_pos_aux :
       exact lt_of_lt_of_le (coeff_exteriorPoly_pos_aux m hcard_con hik hcon)
         (P.coeff_exteriorPoly_contract_singleton_le t (i + 1))
     · have hsum_pos : 0 < ∑ j ∈ (Finset.Ico (P.minCoord t) (P.maxCoord t)).attach,
-          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff k := by omega
+          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff k := by
+              omega
       obtain ⟨j₀, hj₀_mem, hj₀_pos⟩ :
           ∃ j₀ ∈ (Finset.Ico (P.minCoord t) (P.maxCoord t)).attach,
-            0 < (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j₀.2)).exteriorPoly.coeff k := by
+            0 < (P.eraseSlice ht
+                (P.mem_coordRange_of_mem_Ico j₀.property)).exteriorPoly.coeff k := by
         by_contra! hle; have := Finset.sum_nonpos hle; omega
-      have hcard_er : (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j₀.2)).E.card = m := by
+      have hcard_er : (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j₀.property)).E.card = m := by
         rw [eraseSlice_E, Finset.card_erase_of_mem ht]; omega
       have hpos_er := coeff_exteriorPoly_pos_aux m hcard_er (by omega : i ≤ k) hj₀_pos
       have hle_sum := Finset.single_le_sum
         (f := fun j : {z // z ∈ Finset.Ico (P.minCoord t) (P.maxCoord t)} ↦
-          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.2)).exteriorPoly.coeff i)
+          (P.eraseSlice ht (P.mem_coordRange_of_mem_Ico j.property)).exteriorPoly.coeff i)
         (fun _ _ ↦ coeff_exteriorPoly_nonneg _ i) hj₀_mem
       have hcon_nn := coeff_exteriorPoly_nonneg (P.contract {t}) (i + 1); omega
 
@@ -831,10 +839,10 @@ private lemma uniformTop_pair_tuttePoly [DecidableEq α] {x y : α} (hxy : x ≠
   have hIoo : Finset.Ioo (P.minCoord x) (P.maxCoord x) = {1} := by
     rw [hmin, hmax]; ext j; simp only [Finset.mem_Ioo, Finset.mem_singleton]; omega
   have hsum : (∑ j ∈ (Finset.Ioo (P.minCoord x) (P.maxCoord x)).attach,
-      (P.eraseSlice hx (P.mem_coordRange_of_mem_Ioo j.2)).tuttePoly) =
+      (P.eraseSlice hx (P.mem_coordRange_of_mem_Ioo j.property)).tuttePoly) =
       MvPolynomial.X 0 + MvPolynomial.X 1 - 1 := by
     have hcongr : ∀ j : {z // z ∈ Finset.Ioo (P.minCoord x) (P.maxCoord x)},
-        (P.eraseSlice hx (P.mem_coordRange_of_mem_Ioo j.2)).tuttePoly =
+        (P.eraseSlice hx (P.mem_coordRange_of_mem_Ioo j.property)).tuttePoly =
           MvPolynomial.X 0 + MvPolynomial.X 1 - 1 := fun j ↦ by
       refine tuttePoly_of_card_eq_one ?_
       rw [eraseSlice_E, show P.E = {x, y} from rfl, Finset.erase_insert (by simp [hxy])]; simp
@@ -920,14 +928,12 @@ theorem exists_tuttePoly_coeff_single_lt_delete_singleton [Nontrivial α] :
   let P := uniformTop ({x, y} : Finset α) 2 (by omega)
   have hx : x ∈ P.E := by simp [P]
   obtain ⟨hP_poly, hdel_poly⟩ := uniformTop_pair_tuttePoly hxy
-  have hm_ne : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single (0 : Fin 2) 1 := fun h ↦ by
-    have := Finsupp.ext_iff.mp h 0; simp at this
   refine ⟨P, x, hx, ?_, ?_⟩
   · have hexp : (MvPolynomial.X 0 + MvPolynomial.X 1 + 1) *
         (MvPolynomial.X 0 + MvPolynomial.X 1 - (1 : MvPolynomial (Fin 2) ℤ)) =
         MvPolynomial.X 0 * (MvPolynomial.X 0 + MvPolynomial.X 1 + MvPolynomial.X 1) +
           MvPolynomial.X 1 * MvPolynomial.X 1 - 1 := by ring
-    rw [hP_poly, hexp, MvPolynomial.coeff_sub, mvCoeff_add]
+    rw [hP_poly, hexp, AddMonoidAlgebra.coeff_sub_apply, mvCoeff_add]
     have h1 : (MvPolynomial.X 0 *
         (MvPolynomial.X 0 + MvPolynomial.X 1 + MvPolynomial.X 1 : MvPolynomial (Fin 2) ℤ)).coeff
           (Finsupp.single 0 1) = 0 := by
@@ -937,10 +943,10 @@ theorem exists_tuttePoly_coeff_single_lt_delete_singleton [Nontrivial α] :
     have h2 : (MvPolynomial.X 1 * MvPolynomial.X 1 : MvPolynomial (Fin 2) ℤ).coeff
         (Finsupp.single 0 1) = 0 := by rw [MvPolynomial.coeff_X_mul']; simp
     have h3 : (1 : MvPolynomial (Fin 2) ℤ).coeff (Finsupp.single 0 1) = 0 := by
-      rw [MvPolynomial.coeff_one]; simp [hm_ne]
+      rw [MvPolynomial.coeff_one]; simp
     omega
-  · rw [hdel_poly, MvPolynomial.coeff_sub, mvCoeff_add, MvPolynomial.coeff_single_X,
-      MvPolynomial.coeff_single_X, MvPolynomial.coeff_one]; simp [hm_ne]
+  · rw [hdel_poly, AddMonoidAlgebra.coeff_sub_apply, mvCoeff_add, MvPolynomial.coeff_single_X,
+      MvPolynomial.coeff_single_X, MvPolynomial.coeff_one]; simp
 
 /-- Deletion monotonicity fails for the bivariate polymatroid Tutte polynomial `tuttePoly`: on any
 `[Nontrivial α]`, there exist `P`, `t ∈ P.E`, and a monomial `m` such that

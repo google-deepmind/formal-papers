@@ -55,6 +55,11 @@ allowing multiplicities) under standard Lean axioms.
 * `MeasureTheory.CountingMeasure.tendsto_dirac_neg_inv_add_dirac_inv_two_nsmul_dirac_zero`,
   `MeasureTheory.LocallyFiniteMeasure.not_isIntegerValued_one_half_smul_dirac_zero`:
   concrete vague multiplicity-coalescence and fractional-atom separation witnesses on `ℝ`.
+
+## References
+
+* Yan Ru Pei, *Uniform displacement bounds and Gibbs limits for periodic one-dimensional Riesz
+  gases*, arXiv:2609.28503 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

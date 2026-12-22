@@ -58,6 +58,11 @@ residue classes modulo `m₀ + 1`:
 * `ProbabilityTheory.exists_nontrivial_isMDependent_witness`,
   `ProbabilityTheory.exists_nontrivial_movingSum_isMDependent_one_not_zero_witness`,
   `ProbabilityTheory.exists_nontrivial_not_isPermMDependent_zero_witness`
+
+## References
+
+* Rui-Ray Zhang, *When Janson meets McDiarmid: Bounded difference inequalities under
+  graph-dependence*, arXiv:2110.05374 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,14 +83,14 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 def IsMDependent (P : Measure Ω) (m₀ : ℕ) {d : ℕ} (X : Fin d → Ω → α) : Prop :=
   ∀ A B : Finset (Fin d),
     (∀ i ∈ A, ∀ j ∈ B, m₀ < ((i : ℤ) - (j : ℤ)).natAbs) →
-      IndepFun (fun ω (i : A) ↦ X i.1 ω) (fun ω (j : B) ↦ X j.1 ω) P
+      IndepFun (fun ω (i : A) ↦ X i.val ω) (fun ω (j : B) ↦ X j.val ω) P
 
 /-- Definitional unfolding of `ProbabilityTheory.IsMDependent`. -/
 lemma isMDependent_def (P : Measure Ω) (m₀ : ℕ) {d : ℕ} (X : Fin d → Ω → α) :
     IsMDependent P m₀ X =
       ∀ A B : Finset (Fin d),
         (∀ i ∈ A, ∀ j ∈ B, m₀ < ((i : ℤ) - (j : ℤ)).natAbs) →
-          IndepFun (fun ω (i : A) ↦ X i.1 ω) (fun ω (j : B) ↦ X j.1 ω) P := by rfl
+          IndepFun (fun ω (i : A) ↦ X i.val ω) (fun ω (j : B) ↦ X j.val ω) P := by rfl
 
 /-- Characterization of `ProbabilityTheory.IsMDependent`. -/
 @[simp, grind =]
@@ -93,7 +98,7 @@ lemma isMDependent_iff {P : Measure Ω} {m₀ d : ℕ} {X : Fin d → Ω → α}
     IsMDependent P m₀ X ↔
       ∀ A B : Finset (Fin d),
         (∀ i ∈ A, ∀ j ∈ B, m₀ < ((i : ℤ) - (j : ℤ)).natAbs) →
-          IndepFun (fun ω (i : A) ↦ X i.1 ω) (fun ω (j : B) ↦ X j.1 ω) P := by rfl
+          IndepFun (fun ω (i : A) ↦ X i.val ω) (fun ω (j : B) ↦ X j.val ω) P := by rfl
 
 /-- A finite family `X : Fin d → Ω → α` is permutation `m₀`-dependent under `P` if there exists
 `σ : Equiv.Perm (Fin d)` such that `X ∘ σ` is `m₀`-dependent under `P`. -/
@@ -121,7 +126,7 @@ variable {P : Measure Ω} {m₀ m₁ d : ℕ} {X Y : Fin d → Ω → α}
 /-- Any two separated finite blocks of an `m₀`-dependent family have independent tuple maps. -/
 theorem IsMDependent.indepFun_finset (h : IsMDependent P m₀ X) {A B : Finset (Fin d)}
     (hsep : ∀ i ∈ A, ∀ j ∈ B, m₀ < ((i : ℤ) - (j : ℤ)).natAbs) :
-    IndepFun (fun ω (i : A) ↦ X i.1 ω) (fun ω (j : B) ↦ X j.1 ω) P :=
+    IndepFun (fun ω (i : A) ↦ X i.val ω) (fun ω (j : B) ↦ X j.val ω) P :=
   (isMDependent_iff.mp h) A B hsep
 
 /-- Coordinates separated by more than `m₀` in an `m₀`-dependent family are independent. -/
@@ -143,17 +148,17 @@ theorem IsMDependent.mono (h : IsMDependent P m₀ X) (hle : m₀ ≤ m₁) : Is
 theorem IsMDependent.congr (h : IsMDependent P m₀ X) (hXY : ∀ i, X i =ᵐ[P] Y i) :
     IsMDependent P m₀ Y :=
   isMDependent_iff.mpr fun _ _ hsep ↦ (h.indepFun_finset hsep).congr
-    ((ae_all_iff.mpr hXY).mono fun _ hω ↦ funext fun i ↦ hω i.1)
-    ((ae_all_iff.mpr hXY).mono fun _ hω ↦ funext fun j ↦ hω j.1)
+    ((ae_all_iff.mpr hXY).mono fun _ hω ↦ funext fun i ↦ hω i.val)
+    ((ae_all_iff.mpr hXY).mono fun _ hω ↦ funext fun j ↦ hω j.val)
 
 /-- Coordinatewise measurable postcomposition preserves `IsMDependent`. -/
 theorem IsMDependent.comp (h : IsMDependent P m₀ X) {f : Fin d → α → β}
     (hf : ∀ i, Measurable (f i)) : IsMDependent P m₀ (fun i ω ↦ f i (X i ω)) :=
   isMDependent_iff.mpr fun A B hsep ↦ (h.indepFun_finset hsep).comp
-    (show Measurable (fun (g : A → α) (i : A) ↦ f i.1 (g i)) from
-      Measurable.of_eval fun i ↦ (hf i.1).comp (measurable_pi_apply i))
-    (show Measurable (fun (g : B → α) (j : B) ↦ f j.1 (g j)) from
-      Measurable.of_eval fun j ↦ (hf j.1).comp (measurable_pi_apply j))
+    (show Measurable (fun (g : A → α) (i : A) ↦ f i.val (g i)) from
+      Measurable.of_eval fun i ↦ (hf i.val).comp (measurable_pi_apply i))
+    (show Measurable (fun (g : B → α) (j : B) ↦ f j.val (g j)) from
+      Measurable.of_eval fun j ↦ (hf j.val).comp (measurable_pi_apply j))
 
 /-- Any mutually independent family of a.e.-measurable random variables is `0`-dependent. -/
 theorem IsMDependent.of_iIndepFun (hind : iIndepFun X P)
@@ -195,20 +200,20 @@ theorem IsMDependent.prod_of_indep [IsProbabilityMeasure P] {Y : Fin d → Ω �
     (hX_meas : ∀ i, AEMeasurable (X i) P) (hY_meas : ∀ i, AEMeasurable (Y i) P)
     (hXY : IndepFun (fun ω i ↦ X i ω) (fun ω i ↦ Y i ω) P) :
     IsMDependent P m₀ (fun i ω ↦ (X i ω, Y i ω)) := isMDependent_iff.mpr fun A B hsep ↦ by
-  let XA : Ω → A → α := fun ω i ↦ X i.1 ω
-  let XB : Ω → B → α := fun ω j ↦ X j.1 ω
-  let YA : Ω → A → β := fun ω i ↦ Y i.1 ω
-  let YB : Ω → B → β := fun ω j ↦ Y j.1 ω
-  have hmXA : AEMeasurable XA P := AEMeasurable.of_eval fun i ↦ hX_meas i.1
-  have hmXB : AEMeasurable XB P := AEMeasurable.of_eval fun j ↦ hX_meas j.1
-  have hmYA : AEMeasurable YA P := AEMeasurable.of_eval fun i ↦ hY_meas i.1
-  have hmYB : AEMeasurable YB P := AEMeasurable.of_eval fun j ↦ hY_meas j.1
+  let XA : Ω → A → α := fun ω i ↦ X i.val ω
+  let XB : Ω → B → α := fun ω j ↦ X j.val ω
+  let YA : Ω → A → β := fun ω i ↦ Y i.val ω
+  let YB : Ω → B → β := fun ω j ↦ Y j.val ω
+  have hmXA : AEMeasurable XA P := AEMeasurable.of_eval fun i ↦ hX_meas i.val
+  have hmXB : AEMeasurable XB P := AEMeasurable.of_eval fun j ↦ hX_meas j.val
+  have hmYA : AEMeasurable YA P := AEMeasurable.of_eval fun i ↦ hY_meas i.val
+  have hmYB : AEMeasurable YB P := AEMeasurable.of_eval fun j ↦ hY_meas j.val
   have hX_Y : IndepFun (fun ω ↦ (XA ω, XB ω)) (fun ω ↦ (YA ω, YB ω)) P :=
     hXY.comp
-      ((Measurable.of_eval fun i : A ↦ measurable_pi_apply i.1).prodMk
-        (Measurable.of_eval fun j : B ↦ measurable_pi_apply j.1))
-      ((Measurable.of_eval fun i : A ↦ measurable_pi_apply i.1).prodMk
-        (Measurable.of_eval fun j : B ↦ measurable_pi_apply j.1))
+      ((Measurable.of_eval fun i : A ↦ measurable_pi_apply i.val).prodMk
+        (Measurable.of_eval fun j : B ↦ measurable_pi_apply j.val))
+      ((Measurable.of_eval fun i : A ↦ measurable_pi_apply i.val).prodMk
+        (Measurable.of_eval fun j : B ↦ measurable_pi_apply j.val))
   have hpair : IndepFun (fun ω ↦ (XA ω, YA ω)) (fun ω ↦ (XB ω, YB ω)) P := by
     rw [indepFun_iff_map_prod_eq_prod_map_map (hmXA.prodMk hmYA) (hmXB.prodMk hmYB)]
     have hmap_joint : P.map (fun ω ↦ ((XA ω, XB ω), (YA ω, YB ω))) =
@@ -255,17 +260,17 @@ private lemma measure_biInter_preimage_of_spaced [IsProbabilityMeasure P]
       intro a ha b hb; rw [Finset.mem_singleton] at ha; rw [ha]
       exact hS i₀ (Finset.mem_insert_self i₀ T) b (Finset.mem_insert_of_mem hb)
         (fun h_eq ↦ hi₀ (h_eq ▸ hb))
-    have hind : IndepFun (X i₀) (fun ω (t : T) ↦ X t.1 ω) P :=
+    have hind : IndepFun (X i₀) (fun ω (t : T) ↦ X t.val ω) P :=
       (h.indepFun_finset hsep).comp
         (measurable_pi_apply (⟨i₀, Finset.mem_singleton_self i₀⟩ : ({i₀} : Finset (Fin d))))
         measurable_id
-    have hpre : (fun ω (t : T) ↦ X t.1 ω) ⁻¹' (Set.univ.pi fun t : T ↦ sets t.1) =
+    have hpre : (fun ω (t : T) ↦ X t.val ω) ⁻¹' (Set.univ.pi fun t : T ↦ sets t.val) =
         ⋂ i ∈ T, X i ⁻¹' sets i := by ext ω; simp
     have hinter : (⋂ i ∈ insert i₀ T, X i ⁻¹' sets i) =
         X i₀ ⁻¹' sets i₀ ∩ ⋂ i ∈ T, X i ⁻¹' sets i := by ext ω; simp
     rw [hinter, Finset.prod_insert hi₀, ← hpre,
       hind.measure_inter_preimage_eq_mul _ _ (hsets i₀ (Finset.mem_insert_self i₀ T))
-        (MeasurableSet.univ_pi fun t ↦ hsets t.1 (Finset.mem_insert_of_mem t.2)),
+        (MeasurableSet.univ_pi fun t ↦ hsets t.val (Finset.mem_insert_of_mem t.property)),
       hpre, ih hT (fun i hi ↦ hsets i (Finset.mem_insert_of_mem hi))]
 
 /-- On a probability space, any `(m₀ + 1)`-spaced subset of an `m₀`-dependent family is mutually
@@ -273,26 +278,26 @@ independent (`iIndepFun`). -/
 theorem IsMDependent.iIndepFun_of_spaced [IsProbabilityMeasure P] (h : IsMDependent P m₀ X)
     {S : Finset (Fin d)}
     (hS : ∀ i ∈ S, ∀ j ∈ S, i ≠ j → m₀ < ((i : ℤ) - (j : ℤ)).natAbs) :
-    iIndepFun (fun i : S ↦ X i.1) P := by
+    iIndepFun (fun i : S ↦ X i.val) P := by
   classical
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
   intro T sets hsets
   let T' : Finset (Fin d) := T.map ⟨Subtype.val, Subtype.val_injective⟩
   let sets' : Fin d → Set α := fun i ↦ if hi : i ∈ S then sets ⟨i, hi⟩ else Set.univ
-  have hsets'_coe : ∀ x : S, sets' x.1 = sets x := fun x ↦ by simp [sets', x.2]
+  have hsets'_coe : ∀ x : S, sets' x.val = sets x := fun x ↦ by simp [sets', x.property]
   have hT'_sub : T' ⊆ S := fun i hi ↦ by
-    rcases Finset.mem_map.mp hi with ⟨x, _, rfl⟩; exact x.2
+    rcases Finset.mem_map.mp hi with ⟨x, _, rfl⟩; exact x.property
   have hsets' : ∀ i ∈ T', MeasurableSet (sets' i) := fun i hi ↦ by
     rcases Finset.mem_map.mp hi with ⟨x, hx, rfl⟩
-    change MeasurableSet (sets' x.1); rw [hsets'_coe x]; exact hsets x hx
-  have hinter : (⋂ x ∈ T, X x.1 ⁻¹' sets x) = ⋂ i ∈ T', X i ⁻¹' sets' i := by
+    change MeasurableSet (sets' x.val); rw [hsets'_coe x]; exact hsets x hx
+  have hinter : (⋂ x ∈ T, X x.val ⁻¹' sets x) = ⋂ i ∈ T', X i ⁻¹' sets' i := by
     ext ω; simp only [Set.mem_iInter, Finset.mem_map, T', Function.Embedding.coeFn_mk]
-    refine ⟨?_, fun hω x hx ↦ by simpa only [hsets'_coe x] using hω x.1 ⟨x, hx, rfl⟩⟩
+    refine ⟨?_, fun hω x hx ↦ by simpa only [hsets'_coe x] using hω x.val ⟨x, hx, rfl⟩⟩
     rintro hω _ ⟨x, hx, rfl⟩; rw [hsets'_coe x]; exact hω x hx
-  have hprod : (∏ x ∈ T, P (X x.1 ⁻¹' sets x)) = ∏ i ∈ T', P (X i ⁻¹' sets' i) := by
+  have hprod : (∏ x ∈ T, P (X x.val ⁻¹' sets x)) = ∏ i ∈ T', P (X i ⁻¹' sets' i) := by
     rw [Finset.prod_map]
     exact Finset.prod_congr rfl fun x _ ↦ by
-      change _ = P (X x.1 ⁻¹' sets' x.1); rw [hsets'_coe x]
+      change _ = P (X x.val ⁻¹' sets' x.val); rw [hsets'_coe x]
   rw [hinter, hprod]
   exact measure_biInter_preimage_of_spaced h
     (fun i hi j hj hij ↦ hS i (hT'_sub hi) j (hT'_sub hj) hij) hsets'
@@ -302,17 +307,18 @@ every residue `r : Fin (m₀ + 1)`, the subfamily of coordinates with `k.1 % (m�
 mutually independent (`iIndepFun`). -/
 theorem IsMDependent.iIndepFun_mod [IsProbabilityMeasure P] (h : IsMDependent P m₀ X)
     (r : Fin (m₀ + 1)) :
-    iIndepFun (fun i : Finset.univ.filter (fun k : Fin d ↦ k.1 % (m₀ + 1) = r.1) ↦ X i.1) P := by
+    iIndepFun (fun i : Finset.univ.filter (fun k : Fin d ↦ k.val % (m₀ + 1) =
+        r.val) ↦ X i.val) P := by
   refine h.iIndepFun_of_spaced fun i hi j hj hij ↦ ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi hj
-  have hdiv_i := Nat.div_add_mod i.1 (m₀ + 1)
-  have hdiv_j := Nat.div_add_mod j.1 (m₀ + 1)
-  have hq_ne : i.1 / (m₀ + 1) ≠ j.1 / (m₀ + 1) := fun hq ↦ hij <| Fin.ext <| by
+  have hdiv_i := Nat.div_add_mod i.val (m₀ + 1)
+  have hdiv_j := Nat.div_add_mod j.val (m₀ + 1)
+  have hq_ne : i.val / (m₀ + 1) ≠ j.val / (m₀ + 1) := fun hq ↦ hij <| Fin.ext <| by
     rw [← hdiv_i, ← hdiv_j, hq, hi, hj]
   rcases lt_or_gt_of_ne hq_ne with hlt | hgt
-  · have : i.1 + (m₀ + 1) ≤ j.1 := by nlinarith
+  · have : i.val + (m₀ + 1) ≤ j.val := by nlinarith
     omega
-  · have : j.1 + (m₀ + 1) ≤ i.1 := by nlinarith
+  · have : j.val + (m₀ + 1) ≤ i.val := by nlinarith
     omega
 
 /-- Every `m₀`-dependent family is permutation `m₀`-dependent (via the identity permutation). -/
@@ -354,18 +360,19 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {m₀ d : ℕ}
 private lemma sum_eq_sum_mod {M : Type*} [AddCommMonoid M] (m₀ d : ℕ) (f : Fin d → M) :
     ∑ q : Fin d, f q =
       ∑ r : Fin (m₀ + 1),
-        ∑ i : Finset.univ.filter (fun k : Fin d ↦ k.1 % (m₀ + 1) = r.1), f i.1 := by
+        ∑ i : Finset.univ.filter (fun k : Fin d ↦ k.val % (m₀ + 1) = r.val), f i.val := by
   rw [← Finset.sum_fiberwise_of_maps_to (g := fun k : Fin d ↦
-    (⟨k.1 % (m₀ + 1), Nat.mod_lt _ (Nat.succ_pos m₀)⟩ : Fin (m₀ + 1)))
+    (⟨k.val % (m₀ + 1), Nat.mod_lt _ (Nat.succ_pos m₀)⟩ : Fin (m₀ + 1)))
     (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [show Finset.univ.filter (fun k : Fin d ↦ (⟨k.1 % (m₀ + 1),
+  rw [show Finset.univ.filter (fun k : Fin d ↦ (⟨k.val % (m₀ + 1),
       Nat.mod_lt _ (Nat.succ_pos m₀)⟩ : Fin (m₀ + 1)) = r) =
-      Finset.univ.filter (fun k : Fin d ↦ k.1 % (m₀ + 1) = r.1) by ext k; simp [Fin.ext_iff],
+      Finset.univ.filter (fun k : Fin d ↦ k.val % (m₀ + 1) = r.val) by ext k; simp [Fin.ext_iff],
     Finset.sum_coe_sort]
 
 private lemma sum_card_mod (m₀ d : ℕ) :
-    ∑ r : Fin (m₀ + 1), (Finset.univ.filter (fun k : Fin d ↦ k.1 % (m₀ + 1) = r.1)).card = d := by
+    ∑ r : Fin (m₀ + 1), (Finset.univ.filter (fun k : Fin d ↦ k.val % (m₀ + 1) = r.val)).card =
+        d := by
   simpa [Finset.sum_const, Finset.card_univ, Fintype.card_coe] using
     (sum_eq_sum_mod m₀ d fun _ : Fin d ↦ (1 : ℕ)).symm
 
@@ -414,16 +421,16 @@ theorem IsMDependent.hasSubgaussianMGF_sum_mul [IsProbabilityMeasure P] {X : Fin
     HasSubgaussianMGF (fun ω ↦ ∑ q : Fin d, w q * X q ω)
       (((m₀ + 1 : ℕ) : ℝ≥0) * c * ∑ q : Fin d, ‖w q‖₊ ^ 2) P := by
   let cls (r : Fin (m₀ + 1)) : Finset (Fin d) :=
-    Finset.univ.filter fun k : Fin d ↦ k.1 % (m₀ + 1) = r.1
-  let S (r : Fin (m₀ + 1)) (ω : Ω) : ℝ := ∑ i : cls r, w i.1 * X i.1 ω
-  let v (r : Fin (m₀ + 1)) : ℝ≥0 := ∑ i : cls r, ‖w i.1‖₊ ^ 2 * c
+    Finset.univ.filter fun k : Fin d ↦ k.val % (m₀ + 1) = r.val
+  let S (r : Fin (m₀ + 1)) (ω : Ω) : ℝ := ∑ i : cls r, w i.val * X i.val ω
+  let v (r : Fin (m₀ + 1)) : ℝ≥0 := ∑ i : cls r, ‖w i.val‖₊ ^ 2 * c
   have hS : ∀ r : Fin (m₀ + 1), HasSubgaussianMGF (S r) (v r) P := fun r ↦ by
-    have hind : iIndepFun (fun i : cls r ↦ fun ω ↦ w i.1 * X i.1 ω) P :=
-      (h.iIndepFun_mod r).comp (fun i x ↦ w i.1 * x) fun i ↦ measurable_const.mul measurable_id
+    have hind : iIndepFun (fun i : cls r ↦ fun ω ↦ w i.val * X i.val ω) P :=
+      (h.iIndepFun_mod r).comp (fun i x ↦ w i.val * x) fun i ↦ measurable_const.mul measurable_id
     refine HasSubgaussianMGF.sum_of_iIndepFun hind (s := Finset.univ) fun i _ ↦ ?_
-    have hmul := (hX i.1).const_mul (w i.1)
-    have hpar : (⟨w i.1 ^ 2, sq_nonneg (w i.1)⟩ : ℝ≥0) = ‖w i.1‖₊ ^ 2 := by
-      ext; exact (sq_abs (w i.1)).symm
+    have hmul := (hX i.val).const_mul (w i.val)
+    have hpar : (⟨w i.val ^ 2, sq_nonneg (w i.val)⟩ : ℝ≥0) = ‖w i.val‖₊ ^ 2 := by
+      ext; exact (sq_abs (w i.val)).symm
     rwa [hpar] at hmul
   have hsum_sg := hasSubgaussianMGF_finset_sum_sqrt hS
   have hrew : (fun ω ↦ ∑ r : Fin (m₀ + 1), S r ω) = fun ω ↦ ∑ q : Fin d, w q * X q ω := by
@@ -495,12 +502,12 @@ private lemma hasSubGammaMGF_sum_of_isMDependent [IsProbabilityMeasure P]
     HasSubGammaMGF (fun ω ↦ ∑ q : Fin d, Y q ω)
       (((m₀ + 1 : ℕ) : ℝ≥0) * (d : ℝ≥0) * v) (((m₀ + 1 : ℕ) : ℝ≥0) * b) P := by
   let cls (r : Fin (m₀ + 1)) : Finset (Fin d) :=
-    Finset.univ.filter fun k : Fin d ↦ k.1 % (m₀ + 1) = r.1
-  let S (r : Fin (m₀ + 1)) (ω : Ω) : ℝ := ∑ i : cls r, Y i.1 ω
+    Finset.univ.filter fun k : Fin d ↦ k.val % (m₀ + 1) = r.val
+  let S (r : Fin (m₀ + 1)) (ω : Ω) : ℝ := ∑ i : cls r, Y i.val ω
   have hm_pos : (0 : ℝ) < ((m₀ + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos m₀)
   have hS_sg (r : Fin (m₀ + 1)) : HasSubGammaMGF (S r) (((cls r).card : ℝ≥0) * v) b P := by
     have hsum := HasSubGammaMGF.sum_of_iIndepFun (h.iIndepFun_mod r) (v := fun _ ↦ v)
-      (c := fun _ ↦ b) (s := Finset.univ) fun i _ ↦ hY i.1
+      (c := fun _ ↦ b) (s := Finset.univ) fun i _ ↦ hY i.val
     refine (hsum.mono le_rfl (Finset.sup_le fun _ _ ↦ le_rfl)).mono ?_ le_rfl
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]; exact le_rfl
   have hsum_meas : AEMeasurable (fun ω ↦ ∑ q : Fin d, Y q ω) P := by
@@ -884,8 +891,8 @@ theorem exists_nontrivial_movingSum_isMDependent_one_not_zero_witness :
   have hind_coord : iIndepFun (fun (i : Fin 3) (ω : Fin 3 → Bool) ↦ ω i) P :=
     iIndepFun_pi (μ := fun _ : Fin 3 ↦ μ) (X := fun _ b ↦ b)
       fun _ ↦ measurable_id.aemeasurable
-  have h02 : IndepFun (fun ω (i : ({0} : Finset (Fin 3))) ↦ X i.1 ω)
-      (fun ω (j : ({2} : Finset (Fin 3))) ↦ X j.1 ω) P := by
+  have h02 : IndepFun (fun ω (i : ({0} : Finset (Fin 3))) ↦ X i.val ω)
+      (fun ω (j : ({2} : Finset (Fin 3))) ↦ X j.val ω) P := by
     have hind_blk := hind_coord.indepFun_finset₀ ({0} : Finset (Fin 3)) ({1, 2} : Finset (Fin 3))
       (by decide) fun i ↦ (measurable_pi_apply i).aemeasurable
     let f₁ : (({0} : Finset (Fin 3)) → Bool) → (({0} : Finset (Fin 3)) → ℝ) :=
@@ -902,13 +909,13 @@ theorem exists_nontrivial_movingSum_isMDependent_one_not_zero_witness :
     by_cases hA : A = ∅
     · subst hA
       exact (indepFun_const_left (fun _ : (∅ : Finset (Fin 3)) ↦ (0 : ℝ)) _).congr
-        (.of_forall fun _ ↦ funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim) .rfl
+        (.of_forall fun _ ↦ funext fun i ↦ (Finset.notMem_empty i.val i.property).elim) .rfl
     by_cases hB : B = ∅
     · subst hB
       exact (indepFun_const_right _ (fun _ : (∅ : Finset (Fin 3)) ↦ (0 : ℝ))).congr
-        .rfl (.of_forall fun _ ↦ funext fun j ↦ (Finset.notMem_empty j.1 j.2).elim)
-    obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr hA
-    obtain ⟨b, hb⟩ := Finset.nonempty_iff_ne_empty.mpr hB
+        .rfl (.of_forall fun _ ↦ funext fun j ↦ (Finset.notMem_empty j.val j.property).elim)
+    obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.mp hA
+    obtain ⟨b, hb⟩ := Finset.ne_empty_iff_nonempty.mp hB
     have hcases : (A = {0} ∧ B = {2}) ∨ (A = {2} ∧ B = {0}) := by
       have hab := hsep a ha b hb
       fin_cases a <;> fin_cases b <;> simp at hab
@@ -985,12 +992,12 @@ theorem exists_nontrivial_not_isPermMDependent_zero_witness :
       have hB : B = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun j hj ↦ by
         have := hsep i hi j hj; omega
       subst hB
-      rw [show (fun ω (j : (∅ : Finset (Fin 2))) ↦ X j.1 ω) = fun _ _ ↦ (0 : ℝ) by
-        funext ω j; exact False.elim (Finset.notMem_empty j.1 j.2)]
+      rw [show (fun ω (j : (∅ : Finset (Fin 2))) ↦ X j.val ω) = fun _ _ ↦ (0 : ℝ) by
+        funext ω j; exact False.elim (Finset.notMem_empty j.val j.property)]
       exact indepFun_const_right _ _
     · rw [Finset.not_nonempty_iff_eq_empty] at hA; subst hA
-      rw [show (fun ω (i : (∅ : Finset (Fin 2))) ↦ X i.1 ω) = fun _ _ ↦ (0 : ℝ) by
-        funext ω i; exact False.elim (Finset.notMem_empty i.1 i.2)]
+      rw [show (fun ω (i : (∅ : Finset (Fin 2))) ↦ X i.val ω) = fun _ _ ↦ (0 : ℝ) by
+        funext ω i; exact False.elim (Finset.notMem_empty i.val i.property)]
       exact indepFun_const_left _ _
   have hnot_perm : ¬ IsPermMDependent P 0 X := by
     rintro ⟨σ, hσ⟩

@@ -51,6 +51,11 @@ computability conjecture for $\sigma^-(G)$:
   `SimpleGraph.rnaPolyTimeConjecture_iff`.
 * `SimpleGraph.rnaNumber_pathGraph_four`, `SimpleGraph.rnaNumber_wheelGraph_four`,
   `SimpleGraph.not_rnaNumber_eq_one_cycleGraph_four`.
+
+## References
+
+* Deepak Sehrawat, Bikash Bhattacharjya, *RNA Number of Some Parity Signed Generalized Petersen
+  Graphs*, arXiv:2110.03264 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,12 +79,12 @@ theorem rnaNumber_pathGraph {n : ℕ} (hn : 2 ≤ n) : (pathGraph n).rnaNumber =
   have hconn : (pathGraph n).Connected := connected_pathGraph.mpr (by omega)
   let S : Finset (Fin n) := Finset.univ.filter fun i ↦ i.val < n / 2
   have hS_eq : S = (Finset.range (n / 2)).attach.map
-      ⟨fun i ↦ ⟨i.1, by have := Finset.mem_range.mp i.2; omega⟩,
+      ⟨fun i ↦ ⟨i.val, by have := Finset.mem_range.mp i.property; omega⟩,
         fun a b h ↦ Subtype.ext (congrArg Fin.val h)⟩ := by
     ext x
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Finset.mem_attach, Fin.ext_iff, true_and, Subtype.exists, Finset.mem_range]
-    exact ⟨fun hx ↦ ⟨x.1, hx, rfl⟩, fun ⟨a, ha, hae⟩ ↦ hae ▸ ha⟩
+    exact ⟨fun hx ↦ ⟨x.val, hx, rfl⟩, fun ⟨a, ha, hae⟩ ↦ hae ▸ ha⟩
   have hS_card : S.card = Fintype.card (Fin n) / 2 := by
     rw [hS_eq, Finset.card_map, Finset.card_attach, Finset.card_range, Fintype.card_fin]
   have hcut_sub : (pathGraph n).edgeBoundaryFinset S ⊆
@@ -614,12 +619,12 @@ private lemma exists_bridge_of_edgeBoundary_singleton {V : Type*} [Fintype V] [D
     · intro hx
       obtain ⟨p⟩ := hconn u x
       let q := p.toPath
-      have hsub : ∀ y ∈ q.1.support, y ∈ S := fun y hy ↦
-        walk_subset_of_edgeBoundary_singleton huS hvS hbd hx q.2 hy
-      refine ⟨q.1.toDeleteEdges {s(u, v)} fun e he heF ↦ ?_⟩
+      have hsub : ∀ y ∈ q.val.support, y ∈ S := fun y hy ↦
+        walk_subset_of_edgeBoundary_singleton huS hvS hbd hx q.property hy
+      refine ⟨q.val.toDeleteEdges {s(u, v)} fun e he heF ↦ ?_⟩
       rw [Set.mem_singleton_iff] at heF
       subst heF
-      exact absurd (hsub _ (q.1.snd_mem_support_of_mem_edges he)) hvS
+      exact absurd (hsub _ (q.val.snd_mem_support_of_mem_edges he)) hvS
   refine ⟨hbr, ?_⟩
   rw [bridgeSide_swap_eq_compl hconn hbr, hside]
   exact (isHararySet_iff_card_eq_half_or_compl S).mpr (Or.inl hScard)

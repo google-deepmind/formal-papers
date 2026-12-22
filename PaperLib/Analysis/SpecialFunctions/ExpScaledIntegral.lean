@@ -60,6 +60,11 @@ for $x \le 0$):
   `Real.concaveOn_expScaledE1`.
 - `Real.expScaledE1_zero`, `Real.expScaledE1_neg_one`, `Real.expScaledE1_one`,
   `Real.expScaledE1_one_pos`, `Real.expScaledE1_one_lt_one`, `Real.expScaledE1_midpoint_gt`.
+
+## References
+
+* Zhiguo Ding, H. Vincent Poor, *Advantages of NOMA for Multi-User BackCom Networks*,
+  arXiv:2105.14830 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

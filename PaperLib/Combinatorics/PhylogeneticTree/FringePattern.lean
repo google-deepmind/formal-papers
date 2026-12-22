@@ -32,6 +32,11 @@ and Yu (*Random Structures & Algorithms* 64(2):305–325, 2024).
   `PhylogeneticTree.map_rtcMeasure_liftFlipInvariant`: uniform measure and equidistribution.
 * `PhylogeneticTree.FringePattern`, `PhylogeneticTree.PhylogeneticNetwork.fringeOccurrenceCount`,
   `PhylogeneticTree.FringePatternLimitConjecture`: fringe patterns and limit law conjecture.
+
+## References
+
+* Michael Fuchs, Hexuan Liu, Tsan-Cheng Yu, *Limit Theorems for Patterns in Ranked Tree-Child
+  Networks*, arXiv:2204.07676 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,23 +120,24 @@ preserving leaf taxon labels, to `h.toLabeledNetwork π` for some `h` and `π`. 
     (φ : N.digraph.Iso (h.toLabeledNetwork π).digraph),
     ∀ v : {u : V // N.digraph.inDegree u = 1 ∧ N.digraph.outDegree u = 0},
       (h.toLabeledNetwork π).leafEquiv
-        ⟨φ v.1, (φ.inDegree_eq v.1).trans v.2.1, (φ.outDegree_eq v.1).trans v.2.2⟩ = N.leafEquiv v
+        ⟨φ v.val, (φ.inDegree_eq v.val).trans v.property.1,
+            (φ.outDegree_eq v.val).trans v.property.2⟩ = N.leafEquiv v
 /-- Unfolding characterization of `PhylogeneticNetwork.IsRankable`. -/
 theorem isRankable_def {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ}
     (N : PhylogeneticNetwork V n) : N.IsRankable =
     ∃ (h : ForwardHistory n) (π : Equiv.Perm (Fin n))
       (φ : N.digraph.Iso (h.toLabeledNetwork π).digraph),
       ∀ v : {u : V // N.digraph.inDegree u = 1 ∧ N.digraph.outDegree u = 0},
-        (h.toLabeledNetwork π).leafEquiv ⟨φ v.1, (φ.inDegree_eq v.1).trans v.2.1,
-          (φ.outDegree_eq v.1).trans v.2.2⟩ = N.leafEquiv v := rfl
+        (h.toLabeledNetwork π).leafEquiv ⟨φ v.val, (φ.inDegree_eq v.val).trans v.property.1,
+          (φ.outDegree_eq v.val).trans v.property.2⟩ = N.leafEquiv v := rfl
 /-- Logical equivalence characterization of `PhylogeneticNetwork.IsRankable`. -/
 theorem isRankable_iff {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ}
     (N : PhylogeneticNetwork V n) : N.IsRankable ↔
     ∃ (h : ForwardHistory n) (π : Equiv.Perm (Fin n))
       (φ : N.digraph.Iso (h.toLabeledNetwork π).digraph),
       ∀ v : {u : V // N.digraph.inDegree u = 1 ∧ N.digraph.outDegree u = 0},
-        (h.toLabeledNetwork π).leafEquiv ⟨φ v.1, (φ.inDegree_eq v.1).trans v.2.1,
-          (φ.outDegree_eq v.1).trans v.2.2⟩ = N.leafEquiv v := Iff.rfl
+        (h.toLabeledNetwork π).leafEquiv ⟨φ v.val, (φ.inDegree_eq v.val).trans v.property.1,
+          (φ.outDegree_eq v.val).trans v.property.2⟩ = N.leafEquiv v := Iff.rfl
 /-- Every rankable phylogenetic network satisfies the tree-child condition. -/
 theorem IsRankable.isTreeChild {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ}
     {N : PhylogeneticNetwork V n} (hN : N.IsRankable) : N.IsTreeChild :=
@@ -183,7 +189,7 @@ private theorem rawEdge_reticMid {n : ℕ} (h : FH n) (u : RV n) (e : Fin (n - 1
 /-- Event rank of a vertex in `ForwardVertex h`: `none` on the root and leaves, and `some e` on
 internal vertices introduced at event `e : Fin (n - 1)`. -/
 @[expose] def ForwardHistory.vertexEventRank {n : ℕ} {h : ForwardHistory n}
-    (v : ForwardVertex h) : Option (Fin (n - 1)) := match v.1 with
+    (v : ForwardVertex h) : Option (Fin (n - 1)) := match v.val with
   | .root | .leaf _ => none | .branchNode e | .reticLeft e | .reticRight e | .reticMid e => some e
 @[simp] theorem ForwardHistory.vertexEventRank_root {n : ℕ} {h : ForwardHistory n}
     (hv : h.isValidVertex .root = true) : vertexEventRank ⟨.root, hv⟩ = none := rfl
@@ -468,17 +474,19 @@ private theorem flipHistory_rawEdge {n : ℕ} (h : FH n) (σ : Fin (n - 1) → B
 theorem rankedNetworkIso_flipAction {n : ℕ} (σ : Fin (n - 1) → Bool)
     (x : ForwardHistory n × Equiv.Perm (Fin n)) : RankedNetworkIso x (flipAction σ x) := by
   have hinv : ∀ w : FV (x.1.flipHistory σ).1,
-      x.1.isValidVertex (flipRV σ (x.1.flipHistory σ).2.symm w.1) = true := fun w ↦ by
-    rw [← flipHistory_isValidVertex x.1 σ (flipRV σ (x.1.flipHistory σ).2.symm w.1),
-      show flipRV σ (x.1.flipHistory σ).2 (flipRV σ (x.1.flipHistory σ).2.symm w.1) = w.1 by
-        simpa using flipRV_left_inv σ (x.1.flipHistory σ).2.symm w.1]; exact w.2
+      x.1.isValidVertex (flipRV σ (x.1.flipHistory σ).2.symm w.val) = true := fun w ↦ by
+    rw [← flipHistory_isValidVertex x.1 σ (flipRV σ (x.1.flipHistory σ).2.symm w.val),
+      show flipRV σ (x.1.flipHistory σ).2 (flipRV σ (x.1.flipHistory σ).2.symm w.val) = w.val by
+        simpa using flipRV_left_inv σ (x.1.flipHistory σ).2.symm w.val]; exact w.property
   let ev : FV x.1 ≃ FV (x.1.flipHistory σ).1 :=
-    ⟨fun v ↦ ⟨flipRV σ (x.1.flipHistory σ).2 v.1, (flipHistory_isValidVertex x.1 σ v.1).trans v.2⟩,
-      fun w ↦ ⟨flipRV σ (x.1.flipHistory σ).2.symm w.1, hinv w⟩,
-      fun v ↦ Subtype.ext (flipRV_left_inv σ (x.1.flipHistory σ).2 v.1),
-      fun w ↦ Subtype.ext (by simpa using flipRV_left_inv σ (x.1.flipHistory σ).2.symm w.1)⟩
+    ⟨fun v ↦ ⟨flipRV σ (x.1.flipHistory σ).2 v.val,
+        (flipHistory_isValidVertex x.1 σ v.val).trans v.property⟩,
+      fun w ↦ ⟨flipRV σ (x.1.flipHistory σ).2.symm w.val, hinv w⟩,
+      fun v ↦ Subtype.ext (flipRV_left_inv σ (x.1.flipHistory σ).2 v.val),
+      fun w ↦ Subtype.ext (by simpa using flipRV_left_inv σ (x.1.flipHistory σ).2.symm w.val)⟩
   refine ⟨⟨ev, fun {u w} ↦ ?_⟩, fun _ ↦ Subtype.ext rfl, fun ⟨vr, hvr⟩ ↦ ?_⟩
-  · simp only [ForwardHistory.toPhylogeneticNetwork_adj]; exact flipHistory_rawEdge x.1 σ u.1 w.1
+  · simp only [ForwardHistory.toPhylogeneticNetwork_adj]; exact flipHistory_rawEdge x.1 σ u.val
+      w.val
   · change vertexEventRank ⟨flipRV σ (x.1.flipHistory σ).2 vr, _⟩ = vertexEventRank ⟨vr, hvr⟩
     cases vr with
     | root | leaf _ | branchNode _ | reticMid _ => rfl
@@ -554,7 +562,7 @@ private theorem embedStepRaw_leaf_cases {k : ℕ} (hk : 2 ≤ k) (i j m : Fin k)
   · by_cases hmi : m = i; · simp [embedStepRaw, hij, hmi]
     · by_cases hmj : m = j <;> simp [embedStepRaw, hij, Ne.symm hij, hmi, hmj]
 private theorem embedStepRaw_valid {k : ℕ} (h : FH k) (i j : Fin k) (v : FV h) :
-    (step h (i, j)).isValidVertex (embedStepRaw h.two_le i j v.1) = true := by
+    (step h (i, j)).isValidVertex (embedStepRaw h.two_le i j v.val) = true := by
   rcases v with ⟨vr, hv⟩; cases vr with
   | root => rfl
   | leaf m =>
@@ -568,7 +576,7 @@ private theorem embedStepRaw_valid {k : ℕ} (h : FH k) (i j : Fin k) (v : FV h)
     dsimp only [embedStepRaw]; simp only [valid_branchNode, valid_reticLeft, valid_reticRight,
       valid_reticMid] at hv ⊢; rwa [events_step_lt h i j _ e.isLt]
 private def embedStep {k : ℕ} (h : FH k) (i j : Fin k) (v : FV h) : FV (step h (i, j)) :=
-  ⟨embedStepRaw h.two_le i j v.1, embedStepRaw_valid h i j v⟩
+  ⟨embedStepRaw h.two_le i j v.val, embedStepRaw_valid h i j v⟩
 private theorem embedStepRaw_leaf_ne_old {k : ℕ} (hk : 2 ≤ k) (i j m : Fin k) {vr : RV k}
     (hvr : ∀ m', vr ≠ .leaf m') : embedStepRaw hk i j (.leaf m) ≠ embedStepRaw hk i j vr := by
   rcases embedStepRaw_leaf_cases hk i j m with
@@ -609,7 +617,7 @@ private theorem embedStep_injective {k : ℕ} (h : FH k) (i j : Fin k) :
   fun _ _ hEq ↦ Subtype.ext (embedStepRaw_injective h.two_le i j (congrArg Subtype.val hEq))
 private theorem srcRaw_embedStep_iff {k : ℕ} (h : FH k) (i j : Fin k) {l : Lineage}
     (hl : l.1 < k - 1) (u : FV h) :
-    srcRaw (k + 1) l = some (embedStep h i j u).1 ↔ srcRaw k l = some u.1 := by
+    srcRaw (k + 1) l = some (embedStep h i j u).val ↔ srcRaw k l = some u.val := by
   have hk := h.two_le; rcases l with ⟨r, s⟩; dsimp only at hl
   have ⟨hl1, hne⟩ : r < (k + 1) - 1 ∧ r ≠ k - 1 := by omega
   rw [srcRaw_eq, srcRaw_eq]; simp only [hl1, hl, ↓reduceDIte]; rcases u with ⟨ur, _⟩; cases ur with
@@ -621,16 +629,17 @@ private theorem srcRaw_embedStep_iff {k : ℕ} (h : FH k) (i j : Fin k) {l : Lin
   | branchNode _ | reticLeft _ | reticRight _ | reticMid _ =>
     cases s <;> simp [embedStep, embedStepRaw, Fin.ext_iff]
 private theorem embedStep_rawEdge {k : ℕ} (h : FH k) (i j : Fin k) (u v : FV h) :
-    (step h (i, j)).rawEdge (embedStep h i j u).1 (embedStep h i j v).1 ↔ h.rawEdge u.1 v.1 := by
+    (step h (i, j)).rawEdge (embedStep h i j u).val (embedStep h i j v).val ↔
+        h.rawEdge u.val v.val := by
   have hk := h.two_le; rcases v with ⟨vr, hvr⟩
   have hp : ∀ (e : Fin (k - 1)) {l : Lineage}, l ∈ (h.events e).parents →
-      (srcRaw (k + 1) l = some (embedStep h i j u).1 ↔ srcRaw k l = some u.1) :=
+      (srcRaw (k + 1) l = some (embedStep h i j u).val ↔ srcRaw k l = some u.val) :=
     fun e {l} hl ↦ srcRaw_embedStep_iff h i j (Nat.lt_trans (h.event_parent_lt e hl) e.isLt) u
   cases vr with
   | root => rfl
   | leaf m =>
-    have h_step : (step h (i, j)).rawEdge (embedStep h i j u).1 (embedStepRaw hk i j (.leaf m)) ↔
-        srcRaw (k + 1) (h.extLineages m) = some (embedStep h i j u).1 := by
+    have h_step : (step h (i, j)).rawEdge (embedStep h i j u).val (embedStepRaw hk i j (.leaf m)) ↔
+        srcRaw (k + 1) (h.extLineages m) = some (embedStep h i j u).val := by
       rcases embedStepRaw_leaf_cases hk i j m with
         ⟨rfl, rfl, hE⟩ | ⟨hij, rfl, hE⟩ | ⟨hij, _, rfl, hE⟩ | ⟨h1, h2, hE⟩ <;> rw [hE]
       · simp [rawEdge_branchNode]
@@ -640,7 +649,7 @@ private theorem embedStep_rawEdge {k : ℕ} (h : FH k) (i j : Fin k) (u v : FV h
         · rcases hij with rfl; simp [h1 rfl]
         · simp [hij, (h2 hij).1, (h2 hij).2]
     exact h_step.trans ((srcRaw_embedStep_iff h i j (h.extLineages_fst_lt m) u).trans
-      (rawEdge_leaf h u.1 m).symm.to_iff)
+      (rawEdge_leaf h u.val m).symm.to_iff)
   | branchNode e =>
     dsimp only [embedStep, embedStepRaw]
     rw [rawEdge_branchNode, rawEdge_branchNode, events_step_lt h i j _ e.isLt]
@@ -663,12 +672,12 @@ private theorem embedStep_rawEdge {k : ℕ} (h : FH k) (i j : Fin k) (u v : FV h
     | initBranch | branch _ => rfl
     | retic p1 p2 => exact hp e (hev ▸ List.mem_cons_of_mem _ (List.mem_singleton_self _))
   | reticMid e =>
-    change (step h (i, j)).rawEdge (embedStepRaw hk i j u.1) (.reticMid ⟨e.val, _⟩) ↔
-      h.rawEdge u.1 (.reticMid e)
+    change (step h (i, j)).rawEdge (embedStepRaw hk i j u.val) (.reticMid ⟨e.val, _⟩) ↔
+      h.rawEdge u.val (.reticMid e)
     rw [rawEdge_reticMid, rawEdge_reticMid, events_step_lt h i j _ e.isLt]
-    suffices hlr : (embedStepRaw hk i j u.1 = .reticLeft ⟨e.val, by omega⟩ ∨
-        embedStepRaw hk i j u.1 = .reticRight ⟨e.val, by omega⟩) ↔
-        (u.1 = .reticLeft e ∨ u.1 = .reticRight e) by rw [hlr]
+    suffices hlr : (embedStepRaw hk i j u.val = .reticLeft ⟨e.val, by omega⟩ ∨
+        embedStepRaw hk i j u.val = .reticRight ⟨e.val, by omega⟩) ↔
+        (u.val = .reticLeft e ∨ u.val = .reticRight e) by rw [hlr]
     rcases u with ⟨ur, _⟩; dsimp only; cases ur with
     | root | branchNode _ | reticMid _ => simp [embedStepRaw]
     | reticLeft _ | reticRight _ => simp [embedStepRaw, Fin.ext_iff]
@@ -720,7 +729,7 @@ private theorem step_branch_leaf_iff {k : ℕ} (h : FH k) (i : Fin k) (x : Fin (
     exact srcRaw_old_extLineage_ne_top h m (by simp [rawVertexRank])
 private theorem step_reticMid_leaf_iff {k : ℕ} (h : FH k) {i j : Fin k} (hij : i ≠ j)
     (z : FV (step h (i, j))) :
-    (step h (i, j)).rawEdge (.reticMid ⟨k - 1, by have := h.two_le; omega⟩) z.1 ↔
+    (step h (i, j)).rawEdge (.reticMid ⟨k - 1, by have := h.two_le; omega⟩) z.val ↔
       z = ⟨.leaf (Fin.last k), rfl⟩ := by
   have hk := h.two_le; refine ⟨fun hadj ↦ ?_, fun hEq ↦ by
     rw [hEq, rawEdge_leaf]; simp [srcRaw_eq, hij, show k - 1 < k by omega]⟩
@@ -759,7 +768,7 @@ private theorem step_reticRight_leaf_iff {k : ℕ} (h : FH k) {i j : Fin k} (hij
       (.leaf x) ↔ x = Fin.castSucc j := step_retic_leaf_iff h hij true x
 private theorem iso_rawEdge_iff {n : ℕ} {h₁ h₂ : FH n}
     (φ : h₁.toPhylogeneticNetwork.digraph.Iso h₂.toPhylogeneticNetwork.digraph) (u v : FV h₁) :
-    h₂.rawEdge (φ u).1 (φ v).1 ↔ h₁.rawEdge u.1 v.1 := by
+    h₂.rawEdge (φ u).val (φ v).val ↔ h₁.rawEdge u.val v.val := by
   simpa using φ.map_rel_iff (a := u) (b := v)
 
 private theorem pullBackStepIso {k : ℕ} (h₁ h₂ : FH k) (i₁ j₁ i₂ j₂ : Fin k)
@@ -802,8 +811,8 @@ private theorem pullBackStepIso {k : ℕ} (h₁ h₂ : FH k) (i₁ j₁ i₂ j�
   refine ⟨⟨eIso, fun {u v} ↦ ?_⟩, fun m ↦ ?_, fun u ↦ (h_fwd u).choose_spec.2⟩
   · simp only [ForwardHistory.toPhylogeneticNetwork_adj]
     rw [← embedStep_rawEdge h₂ i₂ j₂ (eIso u) (eIso v), ← embedStep_rawEdge h₁ i₁ j₁ u v]
-    change (step h₂ (i₂, j₂)).rawEdge (embedStep h₂ i₂ j₂ (toF u)).1
-        (embedStep h₂ i₂ j₂ (toF v)).1 ↔ _; rw [htoF u, htoF v]
+    change (step h₂ (i₂, j₂)).rawEdge (embedStep h₂ i₂ j₂ (toF u)).val
+        (embedStep h₂ i₂ j₂ (toF v)).val ↔ _; rw [htoF u, htoF v]
     exact iso_rawEdge_iff φ (embedStep h₁ i₁ j₁ u) (embedStep h₁ i₁ j₁ v)
   · apply embedStep_injective h₂ i₂ j₂; change embedStep h₂ i₂ j₂ (toF ⟨.leaf m, rfl⟩) = _
     rw [htoF, hleaf_emb]
@@ -1019,23 +1028,23 @@ theorem card_rankedTreeChildNetwork (n : ℕ) (hn : 2 ≤ n) :
 
 /-- Uniform probability measure on `RankedTreeChildNetwork n.1` for `n : {m : ℕ // 2 ≤ m}`. -/
 @[expose] noncomputable def rtcMeasure (n : {m : ℕ // 2 ≤ m}) :
-    Measure (RankedTreeChildNetwork n.1) := Measure.uniformOfFinset Finset.univ
+    Measure (RankedTreeChildNetwork n.val) := Measure.uniformOfFinset Finset.univ
 /-- Unfolding characterization of `rtcMeasure`. -/
 theorem rtcMeasure_def (n : {m : ℕ // 2 ≤ m}) :
-    rtcMeasure n = Measure.uniformOfFinset (Finset.univ : Finset (RankedTreeChildNetwork n.1)) :=
+    rtcMeasure n = Measure.uniformOfFinset (Finset.univ : Finset (RankedTreeChildNetwork n.val)) :=
   rfl
 /-- `rtcMeasure n` is a probability measure for every `n : {m : ℕ // 2 ≤ m}`. -/
 instance instIsProbabilityMeasureRtcMeasure (n : {m : ℕ // 2 ≤ m}) :
     IsProbabilityMeasure (rtcMeasure n) where
   measure_univ := by
-    have _ := RankedTreeChildNetwork.nonempty_of_two_le n.2
+    have _ := RankedTreeChildNetwork.nonempty_of_two_le n.property
     rw [rtcMeasure_def, Measure.uniformOfFinset_apply]; simp only [Set.mem_univ, Finset.filter_true,
       Finset.card_univ]; exact ENNReal.div_self (by exact_mod_cast Fintype.card_ne_zero)
       (ENNReal.natCast_ne_top _)
 /-- Expectation under `rtcMeasure n` as the uniform finite average over `RankedTreeChildNetwork`. -/
-theorem integral_rtcMeasure_eq_sum (n : {m : ℕ // 2 ≤ m}) (f : RankedTreeChildNetwork n.1 → ℝ) :
-    ∫ R, f R ∂(rtcMeasure n) = (∑ R : RankedTreeChildNetwork n.1, f R) /
-      (Fintype.card (RankedTreeChildNetwork n.1) : ℝ) := by
+theorem integral_rtcMeasure_eq_sum (n : {m : ℕ // 2 ≤ m}) (f : RankedTreeChildNetwork n.val → ℝ) :
+    ∫ R, f R ∂(rtcMeasure n) = (∑ R : RankedTreeChildNetwork n.val, f R) /
+      (Fintype.card (RankedTreeChildNetwork n.val) : ℝ) := by
   rw [integral_fintype Integrable.of_finite]
   simp only [Measure.real, rtcMeasure_def, Finset.card_univ, ENNReal.toReal_inv,
     Measure.uniformOfFinset_apply_singleton_of_mem (Finset.mem_univ _), ENNReal.toReal_natCast,
@@ -1078,8 +1087,8 @@ private theorem nsmul_sum_liftFlipInvariant {n : ℕ} {M : Type*} [AddCommMonoid
 Structures & Algorithms* 60(4):653–689, 2022): for any orientation-flip-invariant observable `f`,
 its pushforward law under `rtcMeasure n` equals that of `f` under `forwardMeasure n`. -/
 theorem map_rtcMeasure_liftFlipInvariant {α : Type*} [MeasurableSpace α]
-    (n : {m : ℕ // 2 ≤ m}) (f : ForwardHistory n.1 → α)
-    (hf : ∀ (h : ForwardHistory n.1) (σ : Fin (n.1 - 1) → Bool), f (h.flipHistory σ).1 = f h) :
+    (n : {m : ℕ // 2 ≤ m}) (f : ForwardHistory n.val → α)
+    (hf : ∀ (h : ForwardHistory n.val) (σ : Fin (n.val - 1) → Bool), f (h.flipHistory σ).1 = f h) :
     (rtcMeasure n).map (RankedTreeChildNetwork.liftFlipInvariant f hf) =
       (forwardMeasure n).map f := by
   classical
@@ -1090,36 +1099,38 @@ theorem map_rtcMeasure_liftFlipInvariant {α : Type*} [MeasurableSpace α]
     Measure.uniformOfFinset_apply, Measure.uniformOfFinset_apply]; simp only [Finset.card_univ]
   have hnat := nsmul_sum_liftFlipInvariant (fun h ↦ if f h ∈ S then (1 : ℕ) else 0)
     fun h σ ↦ by rw [hf h σ]
-  have hcnt₁ : (∑ R : RankedTreeChildNetwork n.1, RankedTreeChildNetwork.liftFlipInvariant
+  have hcnt₁ : (∑ R : RankedTreeChildNetwork n.val, RankedTreeChildNetwork.liftFlipInvariant
         (fun h ↦ if f h ∈ S then (1 : ℕ) else 0) (fun h σ ↦ by rw [hf h σ]) R) =
       (Finset.univ.filter
         fun R ↦ R ∈ RankedTreeChildNetwork.liftFlipInvariant f hf ⁻¹' S).card := by
     rw [Finset.card_filter]; exact Finset.sum_congr rfl fun R _ ↦ Quotient.inductionOn R fun _ ↦ rfl
-  have hcnt₂ : (∑ h : FH n.1, if f h ∈ S then (1 : ℕ) else 0) =
+  have hcnt₂ : (∑ h : FH n.val, if f h ∈ S then (1 : ℕ) else 0) =
       (Finset.univ.filter fun h ↦ h ∈ f ⁻¹' S).card := by rw [Finset.card_filter]; rfl
   rw [hcnt₁, hcnt₂, smul_eq_mul, smul_eq_mul] at hnat
-  have _ := RankedTreeChildNetwork.nonempty_of_two_le n.2
-  have _ := ForwardHistory.nonempty_of_two_le n.2
-  have hcard : Fintype.card (RankedTreeChildNetwork n.1) * 2 ^ (n.1 - 1) =
-      n.1.factorial * Fintype.card (FH n.1) := by
-    rw [ForwardHistory.card_forwardHistory n.1 n.2]; exact card_rankedTreeChildNetwork n.1 n.2
+  have _ := RankedTreeChildNetwork.nonempty_of_two_le n.property
+  have _ := ForwardHistory.nonempty_of_two_le n.property
+  have hcard : Fintype.card (RankedTreeChildNetwork n.val) * 2 ^ (n.val - 1) =
+      n.val.factorial * Fintype.card (FH n.val) := by
+    rw [ForwardHistory.card_forwardHistory n.val n.property]; exact card_rankedTreeChildNetwork
+        n.val n.property
   rw [ENNReal.div_eq_div_iff (by exact_mod_cast Fintype.card_ne_zero) (ENNReal.natCast_ne_top _)
     (by exact_mod_cast Fintype.card_ne_zero) (ENNReal.natCast_ne_top _)]
-  exact_mod_cast Nat.eq_of_mul_eq_mul_right (by positivity : 0 < 2 ^ (n.1 - 1)) (by
-    calc Fintype.card (FH n.1) * (Finset.univ.filter fun R ↦
-            R ∈ RankedTreeChildNetwork.liftFlipInvariant f hf ⁻¹' S).card * 2 ^ (n.1 - 1)
-        = Fintype.card (FH n.1) * (2 ^ (n.1 - 1) * (Finset.univ.filter fun R ↦
+  exact_mod_cast Nat.eq_of_mul_eq_mul_right (by positivity : 0 < 2 ^ (n.val - 1)) (by
+    calc Fintype.card (FH n.val) * (Finset.univ.filter fun R ↦
+            R ∈ RankedTreeChildNetwork.liftFlipInvariant f hf ⁻¹' S).card * 2 ^ (n.val - 1)
+        = Fintype.card (FH n.val) * (2 ^ (n.val - 1) * (Finset.univ.filter fun R ↦
             R ∈ RankedTreeChildNetwork.liftFlipInvariant f hf ⁻¹' S).card) := by ring
-      _ = (n.1.factorial * Fintype.card (FH n.1)) *
+      _ = (n.val.factorial * Fintype.card (FH n.val)) *
             (Finset.univ.filter fun h ↦ h ∈ f ⁻¹' S).card := by rw [hnat]; ring
-      _ = Fintype.card (RankedTreeChildNetwork n.1) *
-            (Finset.univ.filter fun h ↦ h ∈ f ⁻¹' S).card * 2 ^ (n.1 - 1) := by rw [← hcard]; ring)
+      _ = Fintype.card (RankedTreeChildNetwork n.val) *
+            (Finset.univ.filter fun h ↦ h ∈ f ⁻¹' S).card * 2 ^ (n.val - 1) := by
+                rw [← hcard]; ring)
 
 /-- Post-composed Bienvenu–Lambert–Steel equidistribution identity for
 `g ∘ liftFlipInvariant f hf`. -/
 theorem map_rtcMeasure_comp_liftFlipInvariant {α β : Type*} [MeasurableSpace β]
-    (n : {m : ℕ // 2 ≤ m}) (f : ForwardHistory n.1 → α)
-    (hf : ∀ (h : ForwardHistory n.1) (σ : Fin (n.1 - 1) → Bool), f (h.flipHistory σ).1 = f h)
+    (n : {m : ℕ // 2 ≤ m}) (f : ForwardHistory n.val → α)
+    (hf : ∀ (h : ForwardHistory n.val) (σ : Fin (n.val - 1) → Bool), f (h.flipHistory σ).1 = f h)
     (g : α → β) : (rtcMeasure n).map (g ∘ RankedTreeChildNetwork.liftFlipInvariant f hf) =
       (forwardMeasure n).map (g ∘ f) := by
   have hcomp : g ∘ RankedTreeChildNetwork.liftFlipInvariant f hf =
@@ -1129,8 +1140,8 @@ theorem map_rtcMeasure_comp_liftFlipInvariant {α β : Type*} [MeasurableSpace �
 
 /-- Bienvenu–Lambert–Steel expectation identity for `g ∘ liftFlipInvariant f hf`. -/
 theorem integral_rtcMeasure_liftFlipInvariant {α : Type*} (n : {m : ℕ // 2 ≤ m})
-    (f : ForwardHistory n.1 → α)
-    (hf : ∀ (h : ForwardHistory n.1) (σ : Fin (n.1 - 1) → Bool), f (h.flipHistory σ).1 = f h)
+    (f : ForwardHistory n.val → α)
+    (hf : ∀ (h : ForwardHistory n.val) (σ : Fin (n.val - 1) → Bool), f (h.flipHistory σ).1 = f h)
     (g : α → ℝ) : ∫ R, g (RankedTreeChildNetwork.liftFlipInvariant f hf R) ∂(rtcMeasure n) =
       ∫ h, g (f h) ∂(forwardMeasure n) := by
   have hm₁ : Measurable (g ∘ RankedTreeChildNetwork.liftFlipInvariant f hf) := fun _ _ ↦ trivial
@@ -1436,42 +1447,42 @@ uniform ranked tree-child phylogenetic networks (Fuchs, Liu, and Yu, *Random Str
 Algorithms* 64(2):305–325, 2024, Conjecture 1). -/
 @[expose] def FringePatternLimitConjecture : Prop :=
   ∀ {k : ℕ} (F : FringePattern k), 1 ≤ F.height →
-    let X : (n : {m : ℕ // 2 ≤ m}) → RankedTreeChildNetwork n.1 → ℝ :=
+    let X : (n : {m : ℕ // 2 ≤ m}) → RankedTreeChildNetwork n.val → ℝ :=
       fun _ R ↦ (R.fringeOccurrenceCount F : ℝ)
     match F.predictedRegime with
     | .degenerate => Tendsto (fun n ↦ ∫ R, |X n R| ∂(rtcMeasure n)) atTop (𝓝 0)
     | .poisson => ∃ lam : ℝ≥0, 0 < lam ∧ TendstoInDistribution
-        (fun n : {m : ℕ // 2 ≤ m} ↦ RankedTreeChildNetwork.fringeOccurrenceCount (n := n.1) F)
+        (fun n : {m : ℕ // 2 ≤ m} ↦ RankedTreeChildNetwork.fringeOccurrenceCount (n := n.val) F)
         atTop id rtcMeasure (ProbabilityTheory.poissonMeasure lam)
     | .normal => ∃ μ σ : ℝ, 0 < μ ∧ 0 < σ ∧ TendstoInDistribution
-        (fun n ↦ fun R ↦ (X n R - μ * (n.1 : ℝ)) / (σ * Real.sqrt (n.1 : ℝ)))
+        (fun n ↦ fun R ↦ (X n R - μ * (n.val : ℝ)) / (σ * Real.sqrt (n.val : ℝ)))
         atTop id rtcMeasure (ProbabilityTheory.gaussianReal 0 1)
 /-- Unfolding characterization of `FringePatternLimitConjecture`. -/
 theorem fringePatternLimitConjecture_def : FringePatternLimitConjecture =
     (∀ {k : ℕ} (F : FringePattern k), 1 ≤ F.height →
-      let X : (n : {m : ℕ // 2 ≤ m}) → RankedTreeChildNetwork n.1 → ℝ :=
+      let X : (n : {m : ℕ // 2 ≤ m}) → RankedTreeChildNetwork n.val → ℝ :=
         fun _ R ↦ (R.fringeOccurrenceCount F : ℝ)
       match F.predictedRegime with
       | .degenerate => Tendsto (fun n ↦ ∫ R, |X n R| ∂(rtcMeasure n)) atTop (𝓝 0)
       | .poisson => ∃ lam : ℝ≥0, 0 < lam ∧ TendstoInDistribution
           (fun n : {m : ℕ // 2 ≤ m} ↦
-            RankedTreeChildNetwork.fringeOccurrenceCount (n := n.1) F)
+            RankedTreeChildNetwork.fringeOccurrenceCount (n := n.val) F)
           atTop id rtcMeasure (ProbabilityTheory.poissonMeasure lam)
       | .normal => ∃ μ σ : ℝ, 0 < μ ∧ 0 < σ ∧ TendstoInDistribution
-          (fun n ↦ fun R ↦ (X n R - μ * (n.1 : ℝ)) / (σ * Real.sqrt (n.1 : ℝ)))
+          (fun n ↦ fun R ↦ (X n R - μ * (n.val : ℝ)) / (σ * Real.sqrt (n.val : ℝ)))
           atTop id rtcMeasure (ProbabilityTheory.gaussianReal 0 1)) := rfl
 @[simp, grind =] theorem fringePatternLimitConjecture_iff : FringePatternLimitConjecture ↔
     ∀ {k : ℕ} (F : FringePattern k), 1 ≤ F.height →
-      let X : (n : {m : ℕ // 2 ≤ m}) → RankedTreeChildNetwork n.1 → ℝ :=
+      let X : (n : {m : ℕ // 2 ≤ m}) → RankedTreeChildNetwork n.val → ℝ :=
         fun _ R ↦ (R.fringeOccurrenceCount F : ℝ)
       match F.predictedRegime with
       | .degenerate => Tendsto (fun n ↦ ∫ R, |X n R| ∂(rtcMeasure n)) atTop (𝓝 0)
       | .poisson => ∃ lam : ℝ≥0, 0 < lam ∧ TendstoInDistribution
           (fun n : {m : ℕ // 2 ≤ m} ↦
-            RankedTreeChildNetwork.fringeOccurrenceCount (n := n.1) F)
+            RankedTreeChildNetwork.fringeOccurrenceCount (n := n.val) F)
           atTop id rtcMeasure (ProbabilityTheory.poissonMeasure lam)
       | .normal => ∃ μ σ : ℝ, 0 < μ ∧ 0 < σ ∧ TendstoInDistribution
-          (fun n ↦ fun R ↦ (X n R - μ * (n.1 : ℝ)) / (σ * Real.sqrt (n.1 : ℝ)))
+          (fun n ↦ fun R ↦ (X n R - μ * (n.val : ℝ)) / (σ * Real.sqrt (n.val : ℝ)))
           atTop id rtcMeasure (ProbabilityTheory.gaussianReal 0 1) := Iff.rfl
 
 end PhylogeneticTree

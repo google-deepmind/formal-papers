@@ -71,6 +71,9 @@ linear and real-analytic examples, proved unconditionally under standard Lean ax
   Cambridge University Press, 1995, ISBN `978-0-521-34187-5`, `doi:10.1017/cbo9780511809187`.
 - P. Walters, *An Introduction to Ergodic Theory*, Springer, New York, 1982,
   ISBN `978-0-387-95152-2`, `doi:10.1007/978-1-4612-5775-2`.
+* Kostiantyn Drach, Zhi Fu, Vadim Kaloshin, Zhiqiang Li, Carlangelo Liverani, *Normal
+  distribution of Lyapunov exponents of periodic orbits for expanding circle maps*,
+  arXiv:2511.15662 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -129,7 +132,7 @@ private noncomputable def halfContractionPt {E : Type*} [NormedAddCommGroup E]
     {w : E // w ∈ S ∧ F w = w ∧ ‖w‖ ≤ 2 * ‖F 0‖} := by
   let K : ContractingWith (1 / 2 : NNReal) (hmap.restrict F S S) :=
     ⟨by norm_num, LipschitzWith.of_dist_le_mul fun a b ↦
-      (show ((1 / 2 : NNReal) : ℝ) = 1 / 2 by norm_num) ▸ hdist a.1 a.2 b.1 b.2⟩
+      (show ((1 / 2 : NNReal) : ℝ) = 1 / 2 by norm_num) ▸ hdist a.val a.property b.val b.property⟩
   let w := ContractingWith.efixedPoint' F hS.isComplete hmap K 0 h0 (edist_ne_top _ _)
   have hm := ContractingWith.efixedPoint_mem' hS.isComplete hmap K h0 (edist_ne_top _ _)
   have hfp := ContractingWith.efixedPoint_isFixedPt' hS.isComplete hmap K h0 (edist_ne_top _ _)
@@ -329,7 +332,7 @@ private noncomputable def dualFixedPt {f : UnitAddCircle → UnitAddCircle}
   (halfContractionPt (Metric.isClosed_closedBall.inter (isClosed_singleton.preimage
     (ContinuousLinearMap.apply ℂ ℂ (1 : CircleC1ComplexMap)).continuous))
     ⟨Metric.mem_closedBall_self zero_le_one, by simp⟩ (dualPsiMap f η t)
-    (dualPsiMap_mapsTo hf η ht) fun _ _ _ _ ↦ dualPsiMap_dist_le hf η ht _ _).1
+    (dualPsiMap_mapsTo hf η ht) fun _ _ _ _ ↦ dualPsiMap_dist_le hf η ht _ _).val
 
 private lemma dualFixedPt_spec {f : UnitAddCircle → UnitAddCircle}
     (hf : IsExpandingCircleMap 2 f) (η : CircleC1VectorField) {t : ℝ}
@@ -342,7 +345,7 @@ private lemma dualFixedPt_spec {f : UnitAddCircle → UnitAddCircle}
       (ContinuousLinearMap.apply ℂ ℂ (1 : CircleC1ComplexMap)).continuous)
   obtain ⟨hm, hfp, hle⟩ := (halfContractionPt hclosed
     ⟨Metric.mem_closedBall_self zero_le_one, by simp⟩ (dualPsiMap f η t)
-    (dualPsiMap_mapsTo hf η ht) fun _ _ _ _ ↦ dualPsiMap_dist_le hf η ht _ _).2
+    (dualPsiMap_mapsTo hf η ht) fun _ _ _ _ ↦ dualPsiMap_dist_le hf η ht _ _).property
   exact ⟨hm, hfp, hle.trans (by linarith [norm_dualPsiMap_zero_le f η t])⟩
 
 /-- Left/dual eigenfunctional $\ell_{f, \eta, t} : C^1(\mathbb{S}^1; \mathbb{C}) \to \mathbb{C}$

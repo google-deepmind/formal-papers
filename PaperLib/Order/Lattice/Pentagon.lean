@@ -34,6 +34,11 @@ and separating witnesses between modularity and $0$-distributivity.
   `IsZeroDistributive.exists_not_isModularLattice`,
   `IsModularLattice.exists_not_isZeroDistributive`: failure of $0$-distributivity on
   $\mathcal{M}_3$ and separation of modularity from $0$-distributivity.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Quasimodules over bounded lattices*, arXiv:2411.00730 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

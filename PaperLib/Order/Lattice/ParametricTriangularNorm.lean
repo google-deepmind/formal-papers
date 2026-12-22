@@ -51,6 +51,11 @@ interval $[0, 1]$ together with finite iterated conjunctions:
 - `TNorm.prodList`, `TNorm.prodList_nil`, `TNorm.prodList_singleton`, `TNorm.prodList_cons`,
   `TNorm.prodList_append`, `TNorm.prodList_perm`, `TNorm.prodList_le_of_mem`,
   `TNorm.prodList_eq_one_iff`, `TNorm.prodList_mono`: $n$-ary iterated t-norm conjunctions on lists.
+
+## References
+
+* Amir Saki, Usef Faghihi, *A Fundamental Probabilistic Fuzzy Logic Framework Suitable for
+  Causal Reasoning*, arXiv:2205.15016 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,34 +71,34 @@ section HamacherProduct
 is strictly positive. -/
 lemma hamacherDenom_pos {a b : unitInterval} (hab : ¬ (a = 0 ∧ b = 0)) :
     0 < (a : ℝ) + (b : ℝ) - (a : ℝ) * (b : ℝ) := by
-  have h1 : 0 ≤ (a : ℝ) * (1 - (b : ℝ)) := mul_nonneg a.2.1 (sub_nonneg.mpr b.2.2)
+  have h1 : 0 ≤ (a : ℝ) * (1 - (b : ℝ)) := mul_nonneg a.property.1 (sub_nonneg.mpr b.property.2)
   have hrew : (a : ℝ) + (b : ℝ) - (a : ℝ) * (b : ℝ) = (a : ℝ) * (1 - (b : ℝ)) + (b : ℝ) := by
     ring
   rw [hrew]
   by_cases hb : (b : ℝ) = 0
   · have hb0 : b = 0 := Subtype.ext hb
     have ha0 : a ≠ 0 := fun ha0 ↦ hab ⟨ha0, hb0⟩
-    have ha_pos : 0 < (a : ℝ) := lt_of_le_of_ne a.2.1 (fun h ↦ ha0 (Subtype.ext h.symm))
+    have ha_pos : 0 < (a : ℝ) := lt_of_le_of_ne a.property.1 (fun h ↦ ha0 (Subtype.ext h.symm))
     rw [hb, sub_zero, mul_one, add_zero]
     exact ha_pos
-  · have hb_pos : 0 < (b : ℝ) := lt_of_le_of_ne b.2.1 (Ne.symm hb)
+  · have hb_pos : 0 < (b : ℝ) := lt_of_le_of_ne b.property.1 (Ne.symm hb)
     linarith
 
 /-- For all $a, b \in [0, 1]$, the Hamacher denominator satisfies $a + b - ab \le 1$. -/
 lemma hamacherDenom_le_one (a b : unitInterval) :
     (a : ℝ) + (b : ℝ) - (a : ℝ) * (b : ℝ) ≤ 1 := by
   have h : 0 ≤ (1 - (a : ℝ)) * (1 - (b : ℝ)) :=
-    mul_nonneg (sub_nonneg.mpr a.2.2) (sub_nonneg.mpr b.2.2)
+    mul_nonneg (sub_nonneg.mpr a.property.2) (sub_nonneg.mpr b.property.2)
   linarith
 
 /-- For $(a, b) \in [0, 1]^2 \setminus \{(0, 0)\}$, the quotient $\frac{ab}{a + b - ab}$ lies in
 $[0, 1]$. -/
 lemma hamacher_div_mem_unitInterval {a b : unitInterval} (hab : ¬ (a = 0 ∧ b = 0)) :
     ((a : ℝ) * (b : ℝ)) / ((a : ℝ) + (b : ℝ) - (a : ℝ) * (b : ℝ)) ∈ unitInterval := by
-  refine ⟨div_nonneg (mul_nonneg a.2.1 b.2.1) (hamacherDenom_pos hab).le,
+  refine ⟨div_nonneg (mul_nonneg a.property.1 b.property.1) (hamacherDenom_pos hab).le,
     (div_le_one (hamacherDenom_pos hab)).mpr ?_⟩
-  have h1 : 0 ≤ (a : ℝ) * (1 - (b : ℝ)) := mul_nonneg a.2.1 (sub_nonneg.mpr b.2.2)
-  have h2 : 0 ≤ (b : ℝ) * (1 - (a : ℝ)) := mul_nonneg b.2.1 (sub_nonneg.mpr a.2.2)
+  have h1 : 0 ≤ (a : ℝ) * (1 - (b : ℝ)) := mul_nonneg a.property.1 (sub_nonneg.mpr b.property.2)
+  have h2 : 0 ≤ (b : ℝ) * (1 - (a : ℝ)) := mul_nonneg b.property.1 (sub_nonneg.mpr a.property.2)
   linarith
 
 private noncomputable def hamacherFun (a b : unitInterval) : unitInterval := by
@@ -193,7 +198,7 @@ private lemma hamacherFun_mono {a₁ a₂ b₁ b₂ : unitInterval} (ha : a₁ �
         rw [hamacherGen_hamacherFun ha₂_pos hb₂_pos, hamacherGen_hamacherFun ha₁_pos hb₁_pos]
         exact add_le_add (hamacherGen_anti ha₁_pos ha) (hamacherGen_anti hb₁_pos hb)
       have hgen_nonneg : 0 ≤ hamacherGen (hamacherFun a₂ b₂ : ℝ) :=
-        div_nonneg (sub_nonneg.mpr (hamacherFun a₂ b₂).2.2) hc₂_pos.le
+        div_nonneg (sub_nonneg.mpr (hamacherFun a₂ b₂).property.2) hc₂_pos.le
       rw [← Subtype.coe_le_coe, ← hamacherGen_inv hc₁_pos, ← hamacherGen_inv hc₂_pos]
       exact one_div_le_one_div_of_le (by linarith) (add_le_add_right hgen 1)
 
@@ -287,8 +292,8 @@ theorem product_le_hamacherProduct : product ≤ hamacherProduct := by
   · have hden : 0 < (a : ℝ) + (b : ℝ) - (a : ℝ) * (b : ℝ) := hamacherDenom_pos hab
     rw [le_div_iff₀ hden]
     have h : 0 ≤ (a : ℝ) * (b : ℝ) * (1 - (a : ℝ)) * (1 - (b : ℝ)) :=
-      mul_nonneg (mul_nonneg (mul_nonneg a.2.1 b.2.1) (sub_nonneg.mpr a.2.2))
-        (sub_nonneg.mpr b.2.2)
+      mul_nonneg (mul_nonneg (mul_nonneg a.property.1 b.property.1) (sub_nonneg.mpr a.property.2))
+        (sub_nonneg.mpr b.property.2)
     have hid : (a : ℝ) * (b : ℝ) - (a : ℝ) * (b : ℝ) *
         ((a : ℝ) + (b : ℝ) - (a : ℝ) * (b : ℝ)) =
         (a : ℝ) * (b : ℝ) * (1 - (a : ℝ)) * (1 - (b : ℝ)) := by ring
@@ -454,11 +459,15 @@ noncomputable def sugenoWeber (p : ℝ) (hp : -1 < p) : TNorm where
   toFun a b :=
     ⟨max 0 (((a : ℝ) + (b : ℝ) - 1 + p * (a : ℝ) * (b : ℝ)) / (1 + p)),
       le_max_left 0 _,
-      max_le zero_le_one (by exact sugenoWeber_div_le_one hp a.2.1 a.2.2 b.2.2)⟩
+      max_le zero_le_one
+        (by exact sugenoWeber_div_le_one hp a.property.1 a.property.2 b.property.2)⟩
   assoc' a b c := by
-    exact Subtype.ext (sugenoWeberRaw_assoc hp a.2.1 a.2.2 b.2.1 b.2.2 c.2.1 c.2.2)
+    exact Subtype.ext
+      (sugenoWeberRaw_assoc hp a.property.1 a.property.2 b.property.1 b.property.2
+        c.property.1 c.property.2)
   comm' a b := by exact Subtype.ext (sugenoWeberRaw_comm p a b)
-  mono' a₁ a₂ b₁ _ ha hb := by exact sugenoWeberRaw_mono hp a₁.2.1 a₂.2.2 b₁.2.1 b₁.2.2 ha hb
+  mono' a₁ a₂ b₁ _ ha hb := by
+    exact sugenoWeberRaw_mono hp a₁.property.1 a₂.property.2 b₁.property.1 b₁.property.2 ha hb
   one_left' a := by
     apply Subtype.ext
     dsimp
@@ -466,7 +475,7 @@ noncomputable def sugenoWeber (p : ℝ) (hp : -1 < p) : TNorm where
       have hp_ne : 1 + p ≠ 0 := by linarith
       field_simp
       ring
-    rw [h, max_eq_right a.2.1]
+    rw [h, max_eq_right a.property.1]
 
 /-- Real-valued formula for the Sugeno--Weber t-norm $T_p^{\mathrm{SW}}$. -/
 @[simp, grind =]
@@ -488,9 +497,9 @@ lemma continuous_sugenoWeber (p : ℝ) (hp : -1 < p) :
     Continuous (fun q : unitInterval × unitInterval ↦ sugenoWeber p hp q.1 q.2) := by
   refine Continuous.subtype_mk ?_ _
   have ha : Continuous (fun q : unitInterval × unitInterval ↦ (q.1 : ℝ)) :=
-    continuous_fst.subtype_val
+    continuous_fst.subtypeVal
   have hb : Continuous (fun q : unitInterval × unitInterval ↦ (q.2 : ℝ)) :=
-    continuous_snd.subtype_val
+    continuous_snd.subtypeVal
   exact continuous_const.max
     ((((ha.add hb).sub continuous_const).add ((continuous_const.mul ha).mul hb)).div_const
       (1 + p))
@@ -505,7 +514,8 @@ theorem sugenoWeber_mono_param {p₁ p₂ : ℝ} (hp₁ : -1 < p₁) (hp₁₂ :
   have hp₂ : -1 < p₂ := lt_of_lt_of_le hp₁ hp₁₂
   rw [div_le_div_iff₀ (by linarith) (by linarith)]
   have h : 0 ≤ (p₂ - p₁) * (1 - (a : ℝ)) * (1 - (b : ℝ)) :=
-    mul_nonneg (mul_nonneg (sub_nonneg.mpr hp₁₂) (sub_nonneg.mpr a.2.2)) (sub_nonneg.mpr b.2.2)
+    mul_nonneg (mul_nonneg (sub_nonneg.mpr hp₁₂) (sub_nonneg.mpr a.property.2))
+      (sub_nonneg.mpr b.property.2)
   linarith [show ((a : ℝ) + (b : ℝ) - 1 + p₂ * (a : ℝ) * (b : ℝ)) * (1 + p₁) -
       ((a : ℝ) + (b : ℝ) - 1 + p₁ * (a : ℝ) * (b : ℝ)) * (1 + p₂) =
       (p₂ - p₁) * (1 - (a : ℝ)) * (1 - (b : ℝ)) by ring]
@@ -515,10 +525,10 @@ $T_p^{\mathrm{SW}} \le T_{\mathrm{P}}$. -/
 theorem sugenoWeber_le_product (p : ℝ) (hp : -1 < p) : sugenoWeber p hp ≤ product := by
   intro a b
   rw [← Subtype.coe_le_coe, coe_sugenoWeber, coe_product]
-  refine max_le (mul_nonneg a.2.1 b.2.1) ?_
+  refine max_le (mul_nonneg a.property.1 b.property.1) ?_
   rw [div_le_iff₀ (by linarith)]
   have h : 0 ≤ (1 - (a : ℝ)) * (1 - (b : ℝ)) :=
-    mul_nonneg (sub_nonneg.mpr a.2.2) (sub_nonneg.mpr b.2.2)
+    mul_nonneg (sub_nonneg.mpr a.property.2) (sub_nonneg.mpr b.property.2)
   linarith [show (a : ℝ) * (b : ℝ) * (1 + p) - ((a : ℝ) + (b : ℝ) - 1 + p * (a : ℝ) * (b : ℝ)) =
     (1 - (a : ℝ)) * (1 - (b : ℝ)) by ring]
 
@@ -695,11 +705,11 @@ private lemma aczelAlsinaFun_one_left {p : ℝ} (hp : 0 < p) (a : unitInterval) 
   · subst ha; exact aczelAlsinaFun_zero_right p 1
   · apply Subtype.ext
     rw [coe_aczelAlsinaFun_of_ne one_ne_zero ha]
-    have ha_pos : (0 : ℝ) < a := lt_of_le_of_ne a.2.1 (fun h ↦ ha (Subtype.ext h.symm))
+    have ha_pos : (0 : ℝ) < a := lt_of_le_of_ne a.property.1 (fun h ↦ ha (Subtype.ext h.symm))
     change Real.exp (-((|Real.log 1| ^ p + |Real.log (a : ℝ)| ^ p) ^ (1 / p))) = (a : ℝ)
     rw [Real.log_one, abs_zero, Real.zero_rpow hp.ne', zero_add,
       ← Real.rpow_mul (abs_nonneg _), mul_one_div_cancel hp.ne', Real.rpow_one,
-      abs_log_eq_neg_log ha_pos a.2.2, neg_neg, Real.exp_log ha_pos]
+      abs_log_eq_neg_log ha_pos a.property.2, neg_neg, Real.exp_log ha_pos]
 
 private lemma aczelAlsinaFun_pos_iff (p : ℝ) (a b : unitInterval) :
     0 < aczelAlsinaFun p a b ↔ 0 < a ∧ 0 < b := by
@@ -735,8 +745,8 @@ private lemma aczelAlsinaGen_aczelAlsinaFun {p : ℝ} (hp : 0 < p) {a b : unitIn
     (ha : a ≠ 0) (hb : b ≠ 0) :
     aczelAlsinaGen p (aczelAlsinaFun p a b : ℝ) =
       aczelAlsinaGen p (a : ℝ) + aczelAlsinaGen p (b : ℝ) := by
-  have ha_pos : (0 : ℝ) < a := lt_of_le_of_ne a.2.1 (fun h ↦ ha (Subtype.ext h.symm))
-  have hb_pos : (0 : ℝ) < b := lt_of_le_of_ne b.2.1 (fun h ↦ hb (Subtype.ext h.symm))
+  have ha_pos : (0 : ℝ) < a := lt_of_le_of_ne a.property.1 (fun h ↦ ha (Subtype.ext h.symm))
+  have hb_pos : (0 : ℝ) < b := lt_of_le_of_ne b.property.1 (fun h ↦ hb (Subtype.ext h.symm))
   rw [coe_aczelAlsinaFun_of_ne ha hb]
   change
     (-Real.log (Real.exp (-((|Real.log (a : ℝ)| ^ p + |Real.log (b : ℝ)| ^ p) ^ (1 / p))))) ^ p =
@@ -744,7 +754,7 @@ private lemma aczelAlsinaGen_aczelAlsinaFun {p : ℝ} (hp : 0 < p) {a b : unitIn
   rw [Real.log_exp, neg_neg, ← Real.rpow_mul (add_nonneg (Real.rpow_nonneg (abs_nonneg _) p)
       (Real.rpow_nonneg (abs_nonneg _) p)),
     one_div_mul_cancel hp.ne', Real.rpow_one,
-    abs_log_eq_neg_log ha_pos a.2.2, abs_log_eq_neg_log hb_pos b.2.2]
+    abs_log_eq_neg_log ha_pos a.property.2, abs_log_eq_neg_log hb_pos b.property.2]
 
 private lemma aczelAlsinaFun_mono {p : ℝ} (hp : 0 < p) {a₁ a₂ b₁ b₂ : unitInterval}
     (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
@@ -765,10 +775,10 @@ private lemma aczelAlsinaFun_mono {p : ℝ} (hp : 0 < p) {a₁ a₂ b₁ b₂ : 
         (add_nonneg (Real.rpow_nonneg (abs_nonneg _) p) (Real.rpow_nonneg (abs_nonneg _) p))
         (add_le_add ?_ ?_) (one_div_nonneg.mpr hp.le)))
       · refine Real.rpow_le_rpow (abs_nonneg _) ?_ hp.le
-        rw [abs_log_eq_neg_log ha₂_pos a₂.2.2, abs_log_eq_neg_log ha₁_pos a₁.2.2]
+        rw [abs_log_eq_neg_log ha₂_pos a₂.property.2, abs_log_eq_neg_log ha₁_pos a₁.property.2]
         exact neg_le_neg (Real.log_le_log ha₁_pos ha)
       · refine Real.rpow_le_rpow (abs_nonneg _) ?_ hp.le
-        rw [abs_log_eq_neg_log hb₂_pos b₂.2.2, abs_log_eq_neg_log hb₁_pos b₁.2.2]
+        rw [abs_log_eq_neg_log hb₂_pos b₂.property.2, abs_log_eq_neg_log hb₁_pos b₁.property.2]
         exact neg_le_neg (Real.log_le_log hb₁_pos hb)
 
 private lemma aczelAlsinaFun_assoc {p : ℝ} (hp : 0 < p) (a b c : unitInterval) :
@@ -798,8 +808,8 @@ private lemma aczelAlsinaFun_assoc {p : ℝ} (hp : 0 < p) (a b c : unitInterval)
             aczelAlsinaGen_aczelAlsinaFun hp ha hbc, aczelAlsinaGen_aczelAlsinaFun hp hb hc,
             add_assoc]
         exact Subtype.ext (aczelAlsinaGen_injOn hp
-          ⟨hlhs_pos, (aczelAlsinaFun p (aczelAlsinaFun p a b) c).2.2⟩
-          ⟨hrhs_pos, (aczelAlsinaFun p a (aczelAlsinaFun p b c)).2.2⟩ hgen)
+          ⟨hlhs_pos, (aczelAlsinaFun p (aczelAlsinaFun p a b) c).property.2⟩
+          ⟨hrhs_pos, (aczelAlsinaFun p a (aczelAlsinaFun p b c)).property.2⟩ hgen)
 
 /-- The Acz\'el--Alsina t-norm $T_p^{\mathrm{AA}}$ on $[0, 1]$ for $p > 0$, defined as $0$ when
 $a = 0 \lor b = 0$ and $\exp(-(|\log a|^p + |\log b|^p)^{1/p})$ otherwise. -/
@@ -863,11 +873,11 @@ lemma aczelAlsina_one (hp : 0 < (1 : ℝ) := zero_lt_one) :
   · subst ha; simp
   · by_cases hb : b = 0
     · subst hb; simp
-    · have ha_pos : (0 : ℝ) < a := lt_of_le_of_ne a.2.1 (fun h ↦ ha (Subtype.ext h.symm))
-      have hb_pos : (0 : ℝ) < b := lt_of_le_of_ne b.2.1 (fun h ↦ hb (Subtype.ext h.symm))
+    · have ha_pos : (0 : ℝ) < a := lt_of_le_of_ne a.property.1 (fun h ↦ ha (Subtype.ext h.symm))
+      have hb_pos : (0 : ℝ) < b := lt_of_le_of_ne b.property.1 (fun h ↦ hb (Subtype.ext h.symm))
       rw [coe_aczelAlsina_of_ne_zero hp ha hb, coe_product, div_one, Real.rpow_one,
-        Real.rpow_one, Real.rpow_one, abs_log_eq_neg_log ha_pos a.2.2,
-        abs_log_eq_neg_log hb_pos b.2.2,
+        Real.rpow_one, Real.rpow_one, abs_log_eq_neg_log ha_pos a.property.2,
+        abs_log_eq_neg_log hb_pos b.property.2,
         show -(-Real.log (a : ℝ) + -Real.log (b : ℝ)) =
           Real.log ((a : ℝ) * (b : ℝ)) by rw [Real.log_mul ha_pos.ne' hb_pos.ne']; ring,
         Real.exp_log (mul_pos ha_pos hb_pos)]

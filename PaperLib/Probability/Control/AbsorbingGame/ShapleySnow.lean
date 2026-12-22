@@ -56,6 +56,8 @@ minimal support submatrices alone may have identically vanishing perturbed deter
   doi:10.1017/cbo9781139020411.
 * L. Attia and M. Oliu-Barton, *A formula for the value of a stochastic game*,
   Proc. Natl. Acad. Sci. (2019), doi:10.1073/pnas.1908643116.
+* Miquel Oliu-Barton, *Absorbing games with irrational values*, arXiv:2307.03570 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,40 +300,27 @@ private lemma fin_snoc_injective {n : ℕ} {α : Type*} {f : Fin n → α} (hf :
       simp only [Fin.snoc_castSucc] at hab
       exact congr_arg Fin.castSucc (hf hab)
 
-private lemma rank_eq_finrank_span_row {m n : Type*} [Finite m] [Fintype n] (B : Matrix m n ℝ) :
-    B.rank = Module.finrank ℝ (Submodule.span ℝ (Set.range B.row)) := by
-  let _ := Fintype.ofFinite m
-  rw [← B.rank_transpose, Matrix.rank]
-  have hsub : LinearMap.range Bᵀ.mulVecLin = Submodule.span ℝ (Set.range B.row) := by
-    ext v
-    simp only [LinearMap.mem_range, Submodule.mem_span_range_iff_exists_fun,
-      Matrix.mulVecLin_apply]
-    refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩, fun ⟨c, hc⟩ ↦ ⟨c, ?_⟩⟩
-    · ext j; simpa [Matrix.mulVec, dotProduct, mul_comm] using congr_fun hy j
-    · ext j; simpa [Matrix.mulVec, dotProduct, mul_comm] using congr_fun hc j
-  rw [hsub]
-
-private lemma exists_row_basis_submatrix_supset {m n : Type*} [Finite m] [Fintype n]
+private lemma exists_row_basis_submatrix_supset {m n : Type*} [Finite m] [Finite n]
     (A : Matrix m n ℝ) (S₀ : Finset m)
-    (hli₀ : LinearIndependent ℝ (A.submatrix (fun i : S₀ ↦ i.1) id).row) :
+    (hli₀ : LinearIndependent ℝ (A.submatrix (fun i : S₀ ↦ i.val) id).row) :
     ∃ ρ : Fin A.rank ↪ m, (∀ i ∈ S₀, i ∈ Set.range ρ) ∧ (A.submatrix ρ id).rank = A.rank ∧
       LinearIndependent ℝ (A.submatrix ρ id).row := by
   let _ := Fintype.ofFinite m
   classical
-  let P : Finset m → Prop := fun S ↦ LinearIndependent ℝ (A.submatrix (fun i : S ↦ i.1) id).row
+  let P : Finset m → Prop := fun S ↦ LinearIndependent ℝ (A.submatrix (fun i : S ↦ i.val) id).row
   let cand : Finset (Finset m) := Finset.univ.filter fun S ↦ S₀ ⊆ S ∧ P S
   have hcand0 : S₀ ∈ cand := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.Subset.refl _, hli₀⟩
   obtain ⟨Smax, hSmax_mem, hSmax_max⟩ := Finset.exists_max_image cand Finset.card ⟨S₀, hcand0⟩
   have hSmax_prop := Finset.mem_filter.mp hSmax_mem
-  have hSmax_li : LinearIndependent ℝ (A.submatrix (fun i : Smax ↦ i.1) id).row := hSmax_prop.2.2
-  have hSmax_rank : (A.submatrix (fun i : Smax ↦ i.1) id).rank = Smax.card := by
-    rw [rank_eq_finrank_span_row, finrank_span_eq_card hSmax_li, Fintype.card_coe]
+  have hSmax_li : LinearIndependent ℝ (A.submatrix (fun i : Smax ↦ i.val) id).row := hSmax_prop.2.2
+  have hSmax_rank : (A.submatrix (fun i : Smax ↦ i.val) id).rank = Smax.card := by
+    rw [← Matrix.finrank_span_range_row, finrank_span_eq_card hSmax_li, Fintype.card_coe]
   have hle_rank : Smax.card ≤ A.rank := hSmax_rank ▸ Matrix.rank_submatrix_le A _ id
   have hcard_eq : Smax.card = A.rank := by
     refine le_antisymm hle_rank ?_
     by_contra! hlt
     let VS : Submodule ℝ (n → ℝ) :=
-      Submodule.span ℝ (Set.range (A.submatrix (fun i : Smax ↦ i.1) id).row)
+      Submodule.span ℝ (Set.range (A.submatrix (fun i : Smax ↦ i.val) id).row)
     let VA : Submodule ℝ (n → ℝ) := Submodule.span ℝ (Set.range A.row)
     have hVS_le : VS ≤ VA := by
       refine Submodule.span_le.mpr ?_
@@ -339,13 +328,13 @@ private lemma exists_row_basis_submatrix_supset {m n : Type*} [Finite m] [Fintyp
       exact Submodule.subset_span ⟨i, rfl⟩
     have hfin_VS : Module.finrank ℝ VS ≤ Smax.card := by
       have h1 := finrank_span_le_card (R := ℝ)
-        (Set.range (A.submatrix (fun i : Smax ↦ i.1) id).row)
+        (Set.range (A.submatrix (fun i : Smax ↦ i.val) id).row)
       have h2 :
-          (Set.range (A.submatrix (fun i : Smax ↦ i.1) id).row).toFinset.card ≤ Smax.card := by
+          (Set.range (A.submatrix (fun i : Smax ↦ i.val) id).row).toFinset.card ≤ Smax.card := by
         rw [Set.toFinset_range]
         exact Finset.card_image_le.trans (by simp)
       exact h1.trans h2
-    have hfin_VA : Module.finrank ℝ VA = A.rank := (rank_eq_finrank_span_row A).symm
+    have hfin_VA : Module.finrank ℝ VA = A.rank := Matrix.finrank_span_range_row A
     have hne : VS ≠ VA := fun heq ↦ by
       have h1 : Module.finrank ℝ VA ≤ Smax.card := heq ▸ hfin_VS
       omega
@@ -359,33 +348,33 @@ private lemma exists_row_basis_submatrix_supset {m n : Type*} [Finite m] [Fintyp
       rw [Fintype.linearIndependent_iff]
       intro g hg
       let emb : Smax ↪ S' :=
-        ⟨fun x ↦ ⟨x.1, Finset.mem_insert_of_mem x.2⟩,
+        ⟨fun x ↦ ⟨x.val, Finset.mem_insert_of_mem x.property⟩,
           fun x₁ x₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
       have herase : (Finset.univ : Finset S').erase ⟨i₁, Finset.mem_insert_self i₁ Smax⟩ =
           Finset.univ.map emb := by
         ext y
         simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_map]
         refine ⟨fun hy ↦ ?_,
-          fun ⟨x, _, hx⟩ ↦ fun h ↦ hi₁_not_S (Subtype.mk.inj (hx.trans h) ▸ x.2)⟩
-        have hy_ne : y.1 ≠ i₁ := fun h ↦ hy (Subtype.ext h)
-        have hy_mem : y.1 ∈ insert i₁ Smax := y.2
-        have hy_S : y.1 ∈ Smax := (Finset.mem_insert.mp hy_mem).resolve_left hy_ne
-        exact ⟨⟨y.1, hy_S⟩, trivial, Subtype.ext rfl⟩
-      have hsum_split : (∑ x : S', g x • (A.submatrix (fun i : S' ↦ i.1) id).row x) =
+          fun ⟨x, _, hx⟩ ↦ fun h ↦ hi₁_not_S (Subtype.mk.inj (hx.trans h) ▸ x.property)⟩
+        have hy_ne : y.val ≠ i₁ := fun h ↦ hy (Subtype.ext h)
+        have hy_mem : y.val ∈ insert i₁ Smax := y.property
+        have hy_S : y.val ∈ Smax := (Finset.mem_insert.mp hy_mem).resolve_left hy_ne
+        exact ⟨⟨y.val, hy_S⟩, trivial, Subtype.ext rfl⟩
+      have hsum_split : (∑ x : S', g x • (A.submatrix (fun i : S' ↦ i.val) id).row x) =
           g ⟨i₁, Finset.mem_insert_self i₁ Smax⟩ • A.row i₁ +
-          ∑ x : Smax, g ⟨x.1, Finset.mem_insert_of_mem x.2⟩ • A.row x.1 := by
+          ∑ x : Smax, g ⟨x.val, Finset.mem_insert_of_mem x.property⟩ • A.row x.val := by
         rw [← Finset.add_sum_erase Finset.univ
-          (fun x : S' ↦ g x • (A.submatrix (fun i : S' ↦ i.1) id).row x)
+          (fun x : S' ↦ g x • (A.submatrix (fun i : S' ↦ i.val) id).row x)
           (Finset.mem_univ ⟨i₁, Finset.mem_insert_self i₁ Smax⟩), herase, Finset.sum_map]
         rfl
       have hg' : g ⟨i₁, Finset.mem_insert_self i₁ Smax⟩ • A.row i₁ +
-          ∑ x : Smax, g ⟨x.1, Finset.mem_insert_of_mem x.2⟩ • A.row x.1 = 0 :=
+          ∑ x : Smax, g ⟨x.val, Finset.mem_insert_of_mem x.property⟩ • A.row x.val = 0 :=
         hsum_split.symm.trans hg
       have hgi₁ : g ⟨i₁, Finset.mem_insert_self i₁ Smax⟩ = 0 := by
         by_contra hne0
         have hmem : A.row i₁ ∈ VS := by
           have heq1 : A.row i₁ = -(g ⟨i₁, Finset.mem_insert_self i₁ Smax⟩)⁻¹ •
-              ∑ x : Smax, g ⟨x.1, Finset.mem_insert_of_mem x.2⟩ • A.row x.1 := by
+              ∑ x : Smax, g ⟨x.val, Finset.mem_insert_of_mem x.property⟩ • A.row x.val := by
             calc A.row i₁
               _ = (g ⟨i₁, Finset.mem_insert_self i₁ Smax⟩)⁻¹ •
                   (g ⟨i₁, Finset.mem_insert_self i₁ Smax⟩ • A.row i₁) := by
@@ -396,12 +385,12 @@ private lemma exists_row_basis_submatrix_supset {m n : Type*} [Finite m] [Fintyp
           exact Submodule.smul_mem VS _ (Submodule.sum_mem VS fun x _ ↦
             Submodule.smul_mem VS _ (Submodule.subset_span (Set.mem_range_self x)))
         exact hi₁_not hmem
-      have hg_rest : ∑ x : Smax, g ⟨x.1, Finset.mem_insert_of_mem x.2⟩ •
-          (A.submatrix (fun i : Smax ↦ i.1) id).row x = 0 := by
-        change ∑ x : Smax, g ⟨x.1, Finset.mem_insert_of_mem x.2⟩ • A.row x.1 = 0
+      have hg_rest : ∑ x : Smax, g ⟨x.val, Finset.mem_insert_of_mem x.property⟩ •
+          (A.submatrix (fun i : Smax ↦ i.val) id).row x = 0 := by
+        change ∑ x : Smax, g ⟨x.val, Finset.mem_insert_of_mem x.property⟩ • A.row x.val = 0
         simpa [hgi₁] using hg'
       have hrest0 := Fintype.linearIndependent_iff.mp hSmax_li
-        (fun x : Smax ↦ g ⟨x.1, Finset.mem_insert_of_mem x.2⟩) hg_rest
+        (fun x : Smax ↦ g ⟨x.val, Finset.mem_insert_of_mem x.property⟩) hg_rest
       rintro ⟨x, hx⟩
       rcases Finset.mem_insert.mp hx with rfl | hxS
       · exact hgi₁
@@ -413,24 +402,23 @@ private lemma exists_row_basis_submatrix_supset {m n : Type*} [Finite m] [Fintyp
     omega
   let e : Fin A.rank ≃ Smax :=
     (Fintype.equivFinOfCardEq ((Fintype.card_coe Smax).trans hcard_eq)).symm
-  let ρ : Fin A.rank ↪ m := ⟨fun t ↦ (e t).1, Subtype.val_injective.comp e.injective⟩
+  let ρ : Fin A.rank ↪ m := ⟨fun t ↦ (e t).val, Subtype.val_injective.comp e.injective⟩
   refine ⟨ρ, fun i hi ↦ ?_, ?_, ?_⟩
   · have hiS : i ∈ Smax := hSmax_prop.2.1 hi
     exact ⟨e.symm ⟨i, hiS⟩, by simp [ρ]⟩
-  · have hsub : A.submatrix ρ id = (A.submatrix (fun i : Smax ↦ i.1) id).submatrix e id := rfl
+  · have hsub : A.submatrix ρ id = (A.submatrix (fun i : Smax ↦ i.val) id).submatrix e id := rfl
     rw [hsub]
     exact (Matrix.rank_submatrix _ e (Equiv.refl n)).trans (hSmax_rank.trans hcard_eq)
-  · have hrow : (A.submatrix ρ id).row = (A.submatrix (fun i : Smax ↦ i.1) id).row ∘ e := rfl
+  · have hrow : (A.submatrix ρ id).row = (A.submatrix (fun i : Smax ↦ i.val) id).row ∘ e := rfl
     rw [hrow]
     exact hSmax_li.comp e e.injective
 
-private lemma exists_col_basis_submatrix_supset {m n : Type*} [Finite m] [Fintype n]
+private lemma exists_col_basis_submatrix_supset {m n : Type*} [Finite m] [Finite n]
     (A : Matrix m n ℝ) (T₀ : Finset n)
-    (hli₀ : LinearIndependent ℝ (A.submatrix id (fun j : T₀ ↦ j.1)).col) :
+    (hli₀ : LinearIndependent ℝ (A.submatrix id (fun j : T₀ ↦ j.val)).col) :
     ∃ γ : Fin A.rank ↪ n, (∀ j ∈ T₀, j ∈ Set.range γ) ∧ (A.submatrix id γ).rank = A.rank ∧
       LinearIndependent ℝ (A.submatrix id γ).col := by
-  let _ := Fintype.ofFinite m
-  have hli₀' : LinearIndependent ℝ (Aᵀ.submatrix (fun j : T₀ ↦ j.1) id).row := hli₀
+  have hli₀' : LinearIndependent ℝ (Aᵀ.submatrix (fun j : T₀ ↦ j.val) id).row := hli₀
   obtain ⟨γ₀, hrange₀, hrank₀, hli_row⟩ := exists_row_basis_submatrix_supset Aᵀ T₀ hli₀'
   let fc : Fin A.rank ≃ Fin Aᵀ.rank := finCongr A.rank_transpose.symm
   let γ : Fin A.rank ↪ n := fc.toEmbedding.trans γ₀
@@ -507,14 +495,14 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
     linarith [hq_ext.1.2.1]
   let i₀s : Istar := ⟨i₀, hcomp_row i₀ hi₀_pos⟩
   let j₀s : Jstar := ⟨j₀, hcomp_col j₀ hj₀_pos⟩
-  let S₀ : Finset Istar := Finset.univ.filter fun i : Istar ↦ 0 < p i.1 ∧ i ≠ i₀s
-  have hli_S₀ : LinearIndependent ℝ (Mstar.submatrix (fun a : S₀ ↦ a.1) id).row := by
+  let S₀ : Finset Istar := Finset.univ.filter fun i : Istar ↦ 0 < p i.val ∧ i ≠ i₀s
+  have hli_S₀ : LinearIndependent ℝ (Mstar.submatrix (fun a : S₀ ↦ a.val) id).row := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     let s : ℝ := ∑ a : S₀, c a
     let u : I → ℝ := fun i ↦
       (if h : ∃ hi : ∑ j, M i j * q j = 0, (⟨i, hi⟩ : Istar) ∈ S₀ then
-        ∑ a : S₀, if a.1.1 = i then c a else 0 else 0) - s * p i
+        ∑ a : S₀, if a.val.val = i then c a else 0 else 0) - s * p i
     have hu_supp : ∀ i, p i = 0 → u i = 0 := by
       intro i hpi0
       dsimp only [u]; rw [hpi0, mul_zero, sub_zero]
@@ -525,47 +513,47 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
       · rfl
     have hu_sum : ∑ i : I, u i = 0 := by
       have hfirst : (∑ i : I, if h : ∃ hi : ∑ j, M i j * q j = 0, (⟨i, hi⟩ : Istar) ∈ S₀ then
-          ∑ a : S₀, if a.1.1 = i then c a else 0 else 0) = s := by
-        calc _ = ∑ i : I, ∑ a : S₀, if a.1.1 = i then c a else 0 := by
+          ∑ a : S₀, if a.val.val = i then c a else 0 else 0) = s := by
+        calc _ = ∑ i : I, ∑ a : S₀, if a.val.val = i then c a else 0 := by
               refine Finset.sum_congr rfl fun i _ ↦ ?_
               split_ifs with h
               · rfl
               · symm; refine Finset.sum_eq_zero fun a _ ↦ ite_eq_right_iff.mpr fun heq ↦ ?_
-                have hmem : (⟨i, heq ▸ a.1.2⟩ : Istar) ∈ S₀ := by
-                  have hsub : (⟨i, heq ▸ a.1.2⟩ : Istar) = a.1 := Subtype.ext heq.symm
+                have hmem : (⟨i, heq ▸ a.val.property⟩ : Istar) ∈ S₀ := by
+                  have hsub : (⟨i, heq ▸ a.val.property⟩ : Istar) = a.val := Subtype.ext heq.symm
                   rw [hsub]
-                  exact a.2
-                exact False.elim (h ⟨heq ▸ a.1.2, hmem⟩)
-          _ = ∑ a : S₀, ∑ i : I, if a.1.1 = i then c a else 0 := Finset.sum_comm
+                  exact a.property
+                exact False.elim (h ⟨heq ▸ a.val.property, hmem⟩)
+          _ = ∑ a : S₀, ∑ i : I, if a.val.val = i then c a else 0 := Finset.sum_comm
           _ = s := Finset.sum_congr rfl fun a _ ↦ by simp
       simp only [u, Finset.sum_sub_distrib, hfirst, ← Finset.mul_sum, hp_ext.1.2.1, mul_one,
         sub_self]
     have hu_orth : ∀ j, (∑ i, p i * M i j = 0) → ∑ i, u i * M i j = 0 := by
       intro j hj
       let js : Jstar := ⟨j, hj⟩
-      have hrow_comb : ∑ a : S₀, c a * M a.1.1 j = 0 := by
+      have hrow_comb : ∑ a : S₀, c a * M a.val.val j = 0 := by
         have hcj := congr_fun hc js
         simpa [Mstar, Matrix.submatrix_apply, Matrix.row_apply, Pi.smul_apply, smul_eq_mul,
           Finset.sum_apply, js] using hcj
       have hfirst : (∑ i : I, (if h : ∃ hi : ∑ j, M i j * q j = 0, (⟨i, hi⟩ : Istar) ∈ S₀ then
-          ∑ a : S₀, if a.1.1 = i then c a else 0 else 0) * M i j) = 0 := by
-        calc _ = ∑ i : I, (∑ a : S₀, if a.1.1 = i then c a else 0) * M i j := by
+          ∑ a : S₀, if a.val.val = i then c a else 0 else 0) * M i j) = 0 := by
+        calc _ = ∑ i : I, (∑ a : S₀, if a.val.val = i then c a else 0) * M i j := by
               refine Finset.sum_congr rfl fun i _ ↦ ?_
               split_ifs with h
               · rfl
               · rw [zero_mul]; symm; rw [Finset.sum_mul]
                 refine Finset.sum_eq_zero fun a _ ↦ ?_
-                have hzero : (if a.1.1 = i then c a else 0) = 0 := by
-                  refine ite_eq_right_iff.mpr fun heq ↦ False.elim (h ⟨heq ▸ a.1.2, ?_⟩)
-                  have hsub : (⟨i, heq ▸ a.1.2⟩ : Istar) = a.1 := Subtype.ext heq.symm
+                have hzero : (if a.val.val = i then c a else 0) = 0 := by
+                  refine ite_eq_right_iff.mpr fun heq ↦ False.elim (h ⟨heq ▸ a.val.property, ?_⟩)
+                  have hsub : (⟨i, heq ▸ a.val.property⟩ : Istar) = a.val := Subtype.ext heq.symm
                   rw [hsub]
-                  exact a.2
+                  exact a.property
                 rw [hzero, zero_mul]
-          _ = ∑ i : I, ∑ a : S₀, (if a.1.1 = i then c a else 0) * M i j :=
+          _ = ∑ i : I, ∑ a : S₀, (if a.val.val = i then c a else 0) * M i j :=
               Finset.sum_congr rfl fun _ _ ↦ Finset.sum_mul _ _ _
-          _ = ∑ a : S₀, ∑ i : I, (if a.1.1 = i then c a else 0) * M i j := Finset.sum_comm
-          _ = ∑ a : S₀, c a * M a.1.1 j := Finset.sum_congr rfl fun a _ ↦ by
-              rw [Finset.sum_eq_single a.1.1]
+          _ = ∑ a : S₀, ∑ i : I, (if a.val.val = i then c a else 0) * M i j := Finset.sum_comm
+          _ = ∑ a : S₀, c a * M a.val.val j := Finset.sum_congr rfl fun a _ ↦ by
+              rw [Finset.sum_eq_single a.val.val]
               · simp
               · intro i _ hne; simp [hne.symm]
               · intro hi; exact False.elim (hi (Finset.mem_univ _))
@@ -585,8 +573,9 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
         mul_eq_zero] at hi₀_eq
       exact hi₀_eq.resolve_right hi₀_pos.ne'
     intro a
-    have ha_eq : u a.1.1 = 0 := congr_fun hu0 a.1.1
-    have ha_in : ∃ hi : ∑ j, M a.1.1 j * q j = 0, (⟨a.1.1, hi⟩ : Istar) ∈ S₀ := ⟨a.1.2, a.2⟩
+    have ha_eq : u a.val.val = 0 := congr_fun hu0 a.val.val
+    have ha_in : ∃ hi : ∑ j, M a.val.val j * q j = 0, (⟨a.val.val, hi⟩ : Istar) ∈ S₀ :=
+        ⟨a.val.property, a.property⟩
     dsimp only [u] at ha_eq
     rw [dite_eq_left ha_in, hs0, zero_mul, sub_zero, Finset.sum_eq_single a] at ha_eq
     · simpa using ha_eq
@@ -596,21 +585,21 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
   obtain ⟨ρ, hρ_range, hρ_rank, hlin_ρ⟩ := exists_row_basis_submatrix_supset Mstar S₀ hli_S₀
   have hi₀_not_range : i₀s ∉ Set.range ρ := by
     rintro ⟨t₀, ht₀⟩
-    have hall_I₀ : ∀ i : Istar, 0 < p i.1 → i ∈ Set.range ρ := by
+    have hall_I₀ : ∀ i : Istar, 0 < p i.val → i ∈ Set.range ρ := by
       intro i hpi
       by_cases heq : i = i₀s
       · exact ⟨t₀, ht₀.trans heq.symm⟩
       · exact hρ_range i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpi, heq⟩)
-    let coeff : Fin k → ℝ := fun t ↦ p (ρ t).1
+    let coeff : Fin k → ℝ := fun t ↦ p (ρ t).val
     have hsum_zero : ∑ t : Fin k, coeff t • (Mstar.submatrix ρ id).row t = 0 := by
       ext js
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, coeff, Mstar, Matrix.submatrix_apply,
         Matrix.row_apply, id_eq, Pi.zero_apply]
-      have hpart : (∑ t : Fin k, p (ρ t).1 * M (ρ t).1 js.1) = ∑ i : I, p i * M i js.1 := by
-        have hsum_img : (∑ t : Fin k, p (ρ t).1 * M (ρ t).1 js.1) =
-            ∑ i ∈ Finset.univ.image (fun t : Fin k ↦ (ρ t).1), p i * M i js.1 :=
-          (Finset.sum_image (s := Finset.univ) (f := fun i ↦ p i * M i js.1)
-            (fun t₁ _ t₂ _ (heq : (ρ t₁).1 = (ρ t₂).1) ↦ ρ.injective (Subtype.ext heq))).symm
+      have hpart : (∑ t : Fin k, p (ρ t).val * M (ρ t).val js.val) = ∑ i : I, p i * M i js.val := by
+        have hsum_img : (∑ t : Fin k, p (ρ t).val * M (ρ t).val js.val) =
+            ∑ i ∈ Finset.univ.image (fun t : Fin k ↦ (ρ t).val), p i * M i js.val :=
+          (Finset.sum_image (s := Finset.univ) (f := fun i ↦ p i * M i js.val)
+            (fun t₁ _ t₂ _ (heq : (ρ t₁).val = (ρ t₂).val) ↦ ρ.injective (Subtype.ext heq))).symm
         rw [hsum_img]
         refine Finset.sum_subset (Finset.subset_univ _) fun i _ hi_not ↦ ?_
         have hpi0 : p i = 0 := by
@@ -619,19 +608,19 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
           obtain ⟨t, ht⟩ := hall_I₀ ⟨i, hcomp_row i hpos⟩ hpos
           exact hi_not (Finset.mem_image.mpr ⟨t, Finset.mem_univ _, congr_arg Subtype.val ht⟩)
         rw [hpi0, zero_mul]
-      rw [hpart, js.2]
+      rw [hpart, js.property]
     have hcoeff0 := Fintype.linearIndependent_iff.mp hlin_ρ coeff hsum_zero t₀
     dsimp only [coeff] at hcoeff0
     rw [ht₀] at hcoeff0
     linarith [hi₀_pos]
-  let T₀ : Finset Jstar := Finset.univ.filter fun j : Jstar ↦ 0 < q j.1 ∧ j ≠ j₀s
-  have hli_T₀ : LinearIndependent ℝ (Mstar.submatrix id (fun b : T₀ ↦ b.1)).col := by
+  let T₀ : Finset Jstar := Finset.univ.filter fun j : Jstar ↦ 0 < q j.val ∧ j ≠ j₀s
+  have hli_T₀ : LinearIndependent ℝ (Mstar.submatrix id (fun b : T₀ ↦ b.val)).col := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     let s : ℝ := ∑ b : T₀, c b
     let v : J → ℝ := fun j ↦
       (if h : ∃ hj : ∑ i, p i * M i j = 0, (⟨j, hj⟩ : Jstar) ∈ T₀ then
-        ∑ b : T₀, if b.1.1 = j then c b else 0 else 0) - s * q j
+        ∑ b : T₀, if b.val.val = j then c b else 0 else 0) - s * q j
     have hv_supp : ∀ j, q j = 0 → v j = 0 := by
       intro j hqj0
       dsimp only [v]; rw [hqj0, mul_zero, sub_zero]
@@ -642,47 +631,47 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
       · rfl
     have hv_sum : ∑ j : J, v j = 0 := by
       have hfirst : (∑ j : J, if h : ∃ hj : ∑ i, p i * M i j = 0, (⟨j, hj⟩ : Jstar) ∈ T₀ then
-          ∑ b : T₀, if b.1.1 = j then c b else 0 else 0) = s := by
-        calc _ = ∑ j : J, ∑ b : T₀, if b.1.1 = j then c b else 0 := by
+          ∑ b : T₀, if b.val.val = j then c b else 0 else 0) = s := by
+        calc _ = ∑ j : J, ∑ b : T₀, if b.val.val = j then c b else 0 := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
               split_ifs with h
               · rfl
               · symm; refine Finset.sum_eq_zero fun b _ ↦ ite_eq_right_iff.mpr fun heq ↦ ?_
-                have hmem : (⟨j, heq ▸ b.1.2⟩ : Jstar) ∈ T₀ := by
-                  have hsub : (⟨j, heq ▸ b.1.2⟩ : Jstar) = b.1 := Subtype.ext heq.symm
+                have hmem : (⟨j, heq ▸ b.val.property⟩ : Jstar) ∈ T₀ := by
+                  have hsub : (⟨j, heq ▸ b.val.property⟩ : Jstar) = b.val := Subtype.ext heq.symm
                   rw [hsub]
-                  exact b.2
-                exact False.elim (h ⟨heq ▸ b.1.2, hmem⟩)
-          _ = ∑ b : T₀, ∑ j : J, if b.1.1 = j then c b else 0 := Finset.sum_comm
+                  exact b.property
+                exact False.elim (h ⟨heq ▸ b.val.property, hmem⟩)
+          _ = ∑ b : T₀, ∑ j : J, if b.val.val = j then c b else 0 := Finset.sum_comm
           _ = s := Finset.sum_congr rfl fun b _ ↦ by simp
       simp only [v, Finset.sum_sub_distrib, hfirst, ← Finset.mul_sum, hq_ext.1.2.1, mul_one,
         sub_self]
     have hv_orth : ∀ i, (∑ j, M i j * q j = 0) → ∑ j, M i j * v j = 0 := by
       intro i hi
       let is : Istar := ⟨i, hi⟩
-      have hcol_comb : ∑ b : T₀, c b * M i b.1.1 = 0 := by
+      have hcol_comb : ∑ b : T₀, c b * M i b.val.val = 0 := by
         have hci := congr_fun hc is
         simpa [Mstar, Matrix.submatrix_apply, Matrix.col_apply, Pi.smul_apply, smul_eq_mul,
           Finset.sum_apply, is] using hci
       have hfirst : (∑ j : J, M i j * (if h : ∃ hj : ∑ i, p i * M i j = 0,
-          (⟨j, hj⟩ : Jstar) ∈ T₀ then ∑ b : T₀, if b.1.1 = j then c b else 0 else 0)) = 0 := by
-        calc _ = ∑ j : J, M i j * ∑ b : T₀, if b.1.1 = j then c b else 0 := by
+          (⟨j, hj⟩ : Jstar) ∈ T₀ then ∑ b : T₀, if b.val.val = j then c b else 0 else 0)) = 0 := by
+        calc _ = ∑ j : J, M i j * ∑ b : T₀, if b.val.val = j then c b else 0 := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
               split_ifs with h
               · rfl
               · rw [mul_zero]; symm; rw [Finset.mul_sum]
                 refine Finset.sum_eq_zero fun b _ ↦ ?_
-                have hzero : (if b.1.1 = j then c b else 0) = 0 := by
-                  refine ite_eq_right_iff.mpr fun heq ↦ False.elim (h ⟨heq ▸ b.1.2, ?_⟩)
-                  have hsub : (⟨j, heq ▸ b.1.2⟩ : Jstar) = b.1 := Subtype.ext heq.symm
+                have hzero : (if b.val.val = j then c b else 0) = 0 := by
+                  refine ite_eq_right_iff.mpr fun heq ↦ False.elim (h ⟨heq ▸ b.val.property, ?_⟩)
+                  have hsub : (⟨j, heq ▸ b.val.property⟩ : Jstar) = b.val := Subtype.ext heq.symm
                   rw [hsub]
-                  exact b.2
+                  exact b.property
                 rw [hzero, mul_zero]
-          _ = ∑ j : J, ∑ b : T₀, M i j * (if b.1.1 = j then c b else 0) :=
+          _ = ∑ j : J, ∑ b : T₀, M i j * (if b.val.val = j then c b else 0) :=
               Finset.sum_congr rfl fun _ _ ↦ Finset.mul_sum _ _ _
-          _ = ∑ b : T₀, ∑ j : J, M i j * (if b.1.1 = j then c b else 0) := Finset.sum_comm
-          _ = ∑ b : T₀, c b * M i b.1.1 := Finset.sum_congr rfl fun b _ ↦ by
-              rw [Finset.sum_eq_single b.1.1]
+          _ = ∑ b : T₀, ∑ j : J, M i j * (if b.val.val = j then c b else 0) := Finset.sum_comm
+          _ = ∑ b : T₀, c b * M i b.val.val := Finset.sum_congr rfl fun b _ ↦ by
+              rw [Finset.sum_eq_single b.val.val]
               · simp [mul_comm]
               · intro j _ hne; simp [hne.symm]
               · intro hj; exact False.elim (hj (Finset.mem_univ _))
@@ -702,8 +691,9 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
         mul_eq_zero] at hj₀_eq
       exact hj₀_eq.resolve_right hj₀_pos.ne'
     intro b
-    have hb_eq : v b.1.1 = 0 := congr_fun hv0 b.1.1
-    have hb_in : ∃ hj : ∑ i, p i * M i b.1.1 = 0, (⟨b.1.1, hj⟩ : Jstar) ∈ T₀ := ⟨b.1.2, b.2⟩
+    have hb_eq : v b.val.val = 0 := congr_fun hv0 b.val.val
+    have hb_in : ∃ hj : ∑ i, p i * M i b.val.val = 0, (⟨b.val.val, hj⟩ : Jstar) ∈ T₀ :=
+        ⟨b.val.property, b.property⟩
     dsimp only [v] at hb_eq
     rw [dite_eq_left hb_in, hs0, zero_mul, sub_zero, Finset.sum_eq_single b] at hb_eq
     · simpa using hb_eq
@@ -713,21 +703,21 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
   obtain ⟨γ, hγ_range, hγ_rank, hlin_γ⟩ := exists_col_basis_submatrix_supset Mstar T₀ hli_T₀
   have hj₀_not_range : j₀s ∉ Set.range γ := by
     rintro ⟨t₀, ht₀⟩
-    have hall_J₀ : ∀ j : Jstar, 0 < q j.1 → j ∈ Set.range γ := by
+    have hall_J₀ : ∀ j : Jstar, 0 < q j.val → j ∈ Set.range γ := by
       intro j hqj
       by_cases heq : j = j₀s
       · exact ⟨t₀, ht₀.trans heq.symm⟩
       · exact hγ_range j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqj, heq⟩)
-    let coeff : Fin k → ℝ := fun t ↦ q (γ t).1
+    let coeff : Fin k → ℝ := fun t ↦ q (γ t).val
     have hsum_zero : ∑ t : Fin k, coeff t • (Mstar.submatrix id γ).col t = 0 := by
       ext is
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, coeff, Mstar, Matrix.submatrix_apply,
         Matrix.col_apply, id_eq, Pi.zero_apply]
-      have hpart : (∑ t : Fin k, q (γ t).1 * M is.1 (γ t).1) = ∑ j : J, M is.1 j * q j := by
-        have hsum_img : (∑ t : Fin k, q (γ t).1 * M is.1 (γ t).1) =
-            ∑ j ∈ Finset.univ.image (fun t : Fin k ↦ (γ t).1), q j * M is.1 j :=
-          (Finset.sum_image (s := Finset.univ) (f := fun j ↦ q j * M is.1 j)
-            (fun t₁ _ t₂ _ (heq : (γ t₁).1 = (γ t₂).1) ↦ γ.injective (Subtype.ext heq))).symm
+      have hpart : (∑ t : Fin k, q (γ t).val * M is.val (γ t).val) = ∑ j : J, M is.val j * q j := by
+        have hsum_img : (∑ t : Fin k, q (γ t).val * M is.val (γ t).val) =
+            ∑ j ∈ Finset.univ.image (fun t : Fin k ↦ (γ t).val), q j * M is.val j :=
+          (Finset.sum_image (s := Finset.univ) (f := fun j ↦ q j * M is.val j)
+            (fun t₁ _ t₂ _ (heq : (γ t₁).val = (γ t₂).val) ↦ γ.injective (Subtype.ext heq))).symm
         rw [hsum_img]
         refine (Finset.sum_subset (Finset.subset_univ _) fun j _ hj_not ↦ ?_).trans
           (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
@@ -737,7 +727,7 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
           obtain ⟨t, ht⟩ := hall_J₀ ⟨j, hcomp_col j hpos⟩ hpos
           exact hj_not (Finset.mem_image.mpr ⟨t, Finset.mem_univ _, congr_arg Subtype.val ht⟩)
         rw [hqj0, zero_mul]
-      rw [hpart, is.2]
+      rw [hpart, is.property]
     have hcoeff0 := Fintype.linearIndependent_iff.mp hlin_γ coeff hsum_zero t₀
     dsimp only [coeff] at hcoeff0
     rw [ht₀] at hcoeff0
@@ -800,7 +790,7 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
       rw [hyj0, mul_zero]
     rw [hpart]
     simp only [hy_w]
-    exact (ρ' a).2
+    exact (ρ' a).property
   · ext b
     simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.submatrix_apply,
       Pi.zero_apply]
@@ -820,7 +810,7 @@ private lemma exists_corank_one_support_submatrix {I J : Type*} [Fintype I] [Non
         exact hi_not (Finset.mem_image.mpr ⟨a, Finset.mem_univ _, ha⟩)
       rw [hxi0, mul_zero]
     rw [hpart]
-    exact (γ' b).2
+    exact (γ' b).property
 
 end BasisExtension
 
@@ -837,14 +827,12 @@ private lemma adjugate_eq_smul_vecMulVec_of_corank_one {r : ℕ} (A : Matrix (Fi
     Matrix.exists_adjugate_eq_vecMulVec_of_rank_add_one_eq_card hA'
   have hker_right : Module.finrank ℝ (LinearMap.ker A.mulVecLin) = 1 := by
     have hrn := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
-    rw [Module.finrank_pi, Fintype.card_fin] at hrn
-    change A.rank + Module.finrank ℝ (LinearMap.ker A.mulVecLin) = r at hrn
+    rw [Module.finrank_pi, Fintype.card_fin, Matrix.finrank_range_mulVecLin] at hrn
     omega
   have hker_left : Module.finrank ℝ (LinearMap.ker Aᵀ.mulVecLin) = 1 := by
     have hrn := LinearMap.finrank_range_add_finrank_ker Aᵀ.mulVecLin
-    rw [Module.finrank_pi, Fintype.card_fin] at hrn
-    change Aᵀ.rank + Module.finrank ℝ (LinearMap.ker Aᵀ.mulVecLin) = r at hrn
-    rw [A.rank_transpose] at hrn
+    rw [Module.finrank_pi, Fintype.card_fin, Matrix.finrank_range_mulVecLin,
+      A.rank_transpose] at hrn
     omega
   let η' : LinearMap.ker A.mulVecLin := ⟨η, LinearMap.mem_ker.mpr hAη⟩
   let u' : LinearMap.ker A.mulVecLin := ⟨u, LinearMap.mem_ker.mpr hAu⟩
@@ -1281,7 +1269,7 @@ section Sharpness
 
 private def unequalSupportMatrix : Matrix (Fin 3) (Fin 2) ℝ :=
   Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, _ => 0
     | 1, 0 => 1
     | 1, 1 => -2
@@ -1354,7 +1342,7 @@ theorem exists_unequal_support_zero_val_matrix :
 
 private def blockCycleMatrix : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 2 => -1
     | 0, 3 => 2
     | 1, 2 => 2
@@ -1366,7 +1354,7 @@ private def blockCycleMatrix : Matrix (Fin 4) (Fin 4) ℝ :=
     | _, _ => 0
 
 private noncomputable def halfFirstTwoSimplex : StdSimplex ℝ (Fin 4) :=
-  simplexOfFun (fun i : Fin 4 ↦ if i.1 < 2 then (1 / 2 : ℝ) else 0)
+  simplexOfFun (fun i : Fin 4 ↦ if i.val < 2 then (1 / 2 : ℝ) else 0)
     (fun i ↦ by split_ifs <;> norm_num)
     (by simp [Fin.sum_univ_four]; norm_num)
 
@@ -1389,7 +1377,7 @@ theorem exists_vanishing_support_submatrix_zero_val_matrix :
         Polynomial.C (M (e a) (e b)) - Polynomial.C (B (e a) (e b)) * Polynomial.X).det = 0 := by
   let B : Matrix (Fin 4) (Fin 4) ℝ := Matrix.of fun _ _ ↦ 1
   let e : Fin 2 ↪ Fin 4 := ⟨Fin.castAdd 2, Fin.castAdd_injective 2 2⟩
-  have hw : ∀ i : Fin 4, halfFirstTwoSimplex.weights i = if i.1 < 2 then (1 / 2 : ℝ) else 0 :=
+  have hw : ∀ i : Fin 4, halfFirstTwoSimplex.weights i = if i.val < 2 then (1 / 2 : ℝ) else 0 :=
     simplexOfFun_weights _ _ _
   have hs₀ : IsMatrixGameSaddle blockCycleMatrix halfFirstTwoSimplex halfFirstTwoSimplex ∧
       matrixRowMaxVal blockCycleMatrix = 0 := by

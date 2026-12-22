@@ -38,6 +38,11 @@ codimension-$1$ and separation, Casagrande's two-positive-rays theorem, and conc
   `IsFacetOf.finrank_linearSpan_add_one_eq`, `IsFacetOf.linearSpan_eq_inf_ker`,
   `FG.exists_isFacetOf_le_not_le`, `FG.exists_two_pos_extremalRayGens`,
   `finThreeOrthantCone`, `finThreeSquarePyramidGen`, `finThreeSquarePyramidCone`.
+
+## References
+
+* Cinzia Casagrande, *Fano 4-folds with $b_2>12$ are products of surfaces*, arXiv:2301.11953
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -334,7 +339,8 @@ theorem FG.exists_extremalRayGen_pos_of_exists_pos {C : PointedCone K V} (hfg : 
     | mem v hv => exact hno v (hgen v hv) | zero => simp
     | add _ _ _ _ ha hb => rw [map_add]; exact add_nonpos ha hb
     | smul c _ _ ha =>
-      rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]; exact mul_nonpos_of_nonneg_of_nonpos c.2 ha
+      rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]
+      exact mul_nonpos_of_nonneg_of_nonpos c.val_nonneg ha
   exact not_lt_of_ge (hle x hxC) hx_pos
 
 /-! ### 3. Quotient cone modulo an extremal ray and Ewald's Lemma -/
@@ -578,7 +584,7 @@ private lemma exists_irredundant_facets_of_linearSpan_eq_top {W : Type*} [AddCom
       fun h ↦ hS_min (S.erase f) (Finset.card_erase_lt_of_mem hf)
         (le_antisymm (hCS ▸ PointedCone.dual_anti (Finset.coe_subset.mpr (Finset.erase_subset f S)))
           h)
-    obtain ⟨y, hy_er, hy_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+    obtain ⟨y, hy_er, hy_not⟩ := not_le_iff_exists_mem_notMem.mp hnot
     have hgy : ∀ g ∈ S, g ≠ f → 0 ≤ g y := fun g hg hne ↦
       hy_er (Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hne, hg⟩))
     refine ⟨y, ?_, hgy⟩; by_contra hge; push Not at hge
@@ -598,7 +604,7 @@ private lemma exists_irredundant_facets_of_linearSpan_eq_top {W : Type*} [AddCom
     (LinearMap.mem_ker.mp (show x₀ ∈ τ by rw [show τ = C from hEq]; exact hx₀C).2),
     fun F hF hτF ↦ if hFτ : F = τ then Or.inl hFτ else Or.inr <| le_antisymm hF.le fun v hvC ↦ by
       obtain ⟨w, hwF, hw_notτ⟩ :=
-        IsConcreteLE.not_le_iff_exists.mp fun h ↦ hFτ (le_antisymm h hτF)
+        not_le_iff_exists_mem_notMem.mp fun h ↦ hFτ (le_antisymm h hτF)
       have hfw_pos : 0 < f w :=
         lt_of_le_of_ne (hS_nn f hf w (hF.le hwF)) fun h0 ↦ hw_notτ ⟨hF.le hwF, h0.symm⟩
       have hgqpt : ∀ g ∈ S, 0 < g (z + w) := fun g hg ↦ by
@@ -632,12 +638,12 @@ private lemma comap_subtype_fg_and_span {C : PointedCone K V} (hfg : C.FG) :
   have hinj := Submodule.subtype_injective C.linearSpan; have hmap := map_comap_subtype (le_refl C)
   obtain ⟨s, hs⟩ := hfg
   let sW : Finset C.linearSpan :=
-    s.attach.image fun v ↦ ⟨v.1, mem_linearSpan_of_mem (hs ▸ subset_hull v.2)⟩
+    s.attach.image fun v ↦ ⟨v.val, mem_linearSpan_of_mem (hs ▸ subset_hull v.property)⟩
   refine ⟨⟨sW, Submodule.map_injective_of_injective
       (f := (C.linearSpan.subtype : C.linearSpan →ₗ[Nonneg K] V)) hinj ?_⟩, eq_top_iff.mpr fun x _ ↦
     let ⟨y, hy, hyx⟩ := Submodule.mem_map.mp
       (show C.linearSpan.subtype x ∈ (C.comap C.linearSpan.subtype).linearSpan.map
-          C.linearSpan.subtype by rw [← linearSpan_map, hmap]; exact x.2)
+          C.linearSpan.subtype by rw [← linearSpan_map, hmap]; exact x.property)
     (hinj hyx) ▸ hy⟩
   change (hull K (sW : Set C.linearSpan)).map C.linearSpan.subtype =
     (C.comap C.linearSpan.subtype).map C.linearSpan.subtype
@@ -645,7 +651,7 @@ private lemma comap_subtype_fg_and_span {C : PointedCone K V} (hfg : C.FG) :
   have himg : (C.linearSpan.subtype : C.linearSpan →ₗ[Nonneg K] V) ''
       (sW : Set C.linearSpan) = (s : Set V) := by
     ext y; refine ⟨fun ⟨_, hx, h⟩ ↦ let ⟨v, _, hv⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
-        h ▸ hv ▸ v.2,
+        h ▸ hv ▸ v.property,
       fun hy ↦ ⟨⟨y, mem_linearSpan_of_mem (hs ▸ subset_hull hy)⟩,
         Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨⟨y, hy⟩, Finset.mem_attach _ _, rfl⟩), rfl⟩⟩
   rw [himg, hs]
@@ -710,7 +716,7 @@ theorem IsFacetOf.finrank_linearSpan_add_one_eq {C τ : PointedCone K V} (hfg : 
     Module.finrank K τ.linearSpan + 1 = Module.finrank K C.linearSpan := by
   have _ : Module.Finite K C.linearSpan := finite_linearSpan_of_fg hfg
   obtain ⟨v, hvC, hvτ⟩ :=
-    IsConcreteLE.not_le_iff_exists.mp fun h ↦ hτ.ne (le_antisymm hτ.isFaceOf.le h)
+    not_le_iff_exists_mem_notMem.mp fun h ↦ hτ.ne (le_antisymm hτ.isFaceOf.le h)
   obtain ⟨f, hf_ne, hFf_fac, hFf_span, hτ_le, _⟩ :=
     exists_irredundant_facet_sep hfg hτ.isFaceOf hvC hvτ
   have hτ_eq := (hτ.eq_or_eq_of_le hFf_fac.isFaceOf hτ_le).resolve_right hFf_fac.ne
@@ -953,8 +959,10 @@ theorem salient_finThreeSquarePyramidCone :
     | add a b _ _ ha hb => exact ⟨(abs_add_le _ _).trans (add_le_add ha.1 hb.1),
         (abs_add_le _ _).trans (add_le_add ha.2 hb.2)⟩
     | smul c a _ ha =>
-      simp only [← Nonneg.coe_smul, Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_nonneg c.2]
-      exact ⟨mul_le_mul_of_nonneg_left ha.1 c.2, mul_le_mul_of_nonneg_left ha.2 c.2⟩
+      simp only [← Nonneg.coe_smul, Pi.smul_apply, smul_eq_mul, abs_mul,
+        abs_of_nonneg c.val_nonneg]
+      exact ⟨mul_le_mul_of_nonneg_left ha.1 c.val_nonneg,
+        mul_le_mul_of_nonneg_left ha.2 c.val_nonneg⟩
   intro x hx hne hnx
   have h1 := hle x hx; have h2 := hle (-x) hnx; simp only [Pi.neg_apply, abs_neg] at h2
   have hx2 : x 2 = 0 := by linarith [abs_nonneg (x 0)]
@@ -980,7 +988,9 @@ theorem isExtremalRayGen_finThreeSquarePyramidCone (i : Fin 4) :
     induction hy using Submodule.span_induction with
     | mem _ hv => obtain ⟨j, rfl⟩ := hv; exact hl_gen j
     | zero => simp | add _ _ _ _ ha hb => rw [map_add]; exact add_nonneg ha hb
-    | smul c _ _ ha => rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]; exact mul_nonneg c.2 ha
+    | smul c _ _ ha =>
+      rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]
+      exact mul_nonneg c.val_nonneg ha
   have hEq : finThreeSquarePyramidCone ⊓ PointedCone.ofSubmodule (LinearMap.ker (l i)) =
       ℝ ∙₊ finThreeSquarePyramidGen i := le_antisymm
     (hface_ker.eq_hull_inter_of_eq_hull finThreeSquarePyramidCone_def ▸ Submodule.span_le.mpr

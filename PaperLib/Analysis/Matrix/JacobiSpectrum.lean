@@ -32,6 +32,11 @@ tridiagonal matrices with strictly positive off-diagonal entries:
    and `Matrix.IsJacobiMatrix.eigenvector_endpoint_sign`.
 4. **Witnesses**: `Matrix.jacobiWitnessFin2`, `Matrix.jacobiWitnessFin3`, and
    `Matrix.not_isJacobiMatrix_zero_fin2`.
+
+## References
+
+* Mia Gabriella Escobar, Valentin Garcia, Anastasiia Minenkova, *Early State Exclusion in
+  7-Qubit Spin Chains*, arXiv:2507.18767 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,20 +55,20 @@ section JacobiDefinition
 /-- A real `n × n` matrix `J` is a *Jacobi matrix* if it is symmetric, tridiagonal, and has
 strictly positive superdiagonal (hence subdiagonal) entries `J (i, i + 1) > 0`. -/
 def IsJacobiMatrix {n : ℕ} (J : Matrix (Fin n) (Fin n) ℝ) : Prop :=
-  J.IsSymm ∧ J.IsTridiagonal ∧ ∀ i : Fin (n - 1), 0 < J ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩
+  J.IsSymm ∧ J.IsTridiagonal ∧ ∀ i : Fin (n - 1), 0 < J ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩
 
 /-- Definitional characterization of `Matrix.IsJacobiMatrix`. -/
 theorem isJacobiMatrix_def {n : ℕ} (J : Matrix (Fin n) (Fin n) ℝ) :
     J.IsJacobiMatrix =
       (J.IsSymm ∧ J.IsTridiagonal ∧
-        ∀ i : Fin (n - 1), 0 < J ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩) := rfl
+        ∀ i : Fin (n - 1), 0 < J ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) := rfl
 
 /-- Pointwise equivalence characterization of `Matrix.IsJacobiMatrix`. -/
 @[simp, grind =]
 theorem isJacobiMatrix_iff {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ} :
     J.IsJacobiMatrix ↔
       J.IsSymm ∧ J.IsTridiagonal ∧
-        ∀ i : Fin (n - 1), 0 < J ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ := Iff.rfl
+        ∀ i : Fin (n - 1), 0 < J ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ := Iff.rfl
 
 theorem IsJacobiMatrix.isSymm {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ} (hJ : J.IsJacobiMatrix) :
     J.IsSymm := hJ.1
@@ -76,20 +81,20 @@ theorem IsJacobiMatrix.isTridiagonal {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
 
 theorem IsJacobiMatrix.superdiag_pos {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
     (hJ : J.IsJacobiMatrix) (i : Fin (n - 1)) :
-    0 < J ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ := hJ.2.2 i
+    0 < J ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ := hJ.2.2 i
 
 theorem IsJacobiMatrix.superdiag_ne_zero {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
     (hJ : J.IsJacobiMatrix) (i : Fin (n - 1)) :
-    J ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ ≠ 0 := (hJ.superdiag_pos i).ne'
+    J ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ ≠ 0 := (hJ.superdiag_pos i).ne'
 
 theorem IsJacobiMatrix.subdiag_pos {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
     (hJ : J.IsJacobiMatrix) (i : Fin (n - 1)) :
-    0 < J ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ := by
+    0 < J ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ := by
   rw [hJ.isSymm.apply]; exact hJ.2.2 i
 
 theorem IsJacobiMatrix.subdiag_ne_zero {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
     (hJ : J.IsJacobiMatrix) (i : Fin (n - 1)) :
-    J ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ ≠ 0 := (hJ.subdiag_pos i).ne'
+    J ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ ≠ 0 := (hJ.subdiag_pos i).ne'
 
 /-- Every symmetric tridiagonal matrix `Matrix.symTridiag n a b` is tridiagonal. -/
 theorem isTridiagonal_symTridiag (n : ℕ) (a : Fin n → ℝ) (b : Fin (n - 1) → ℝ) :
@@ -109,21 +114,21 @@ theorem isJacobiMatrix_symTridiag_iff (n : ℕ) (a : Fin n → ℝ) (b : Fin (n 
 /-- Every Jacobi matrix equals `symTridiag n (diag J) (fun i ↦ J i (i + 1))`. -/
 theorem IsJacobiMatrix.eq_symTridiag {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
     (hJ : J.IsJacobiMatrix) :
-    J = symTridiag n (diag J) (fun i ↦ J ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩) := by
+    J = symTridiag n (diag J) (fun i ↦ J ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) := by
   ext i j
   by_cases hij : i = j
   · subst hij; simp [symTridiag_apply_self]
-  · by_cases h1 : i.1 + 1 = j.1
+  · by_cases h1 : i.val + 1 = j.val
     · have hk := symTridiag_succ (diag J)
-        (fun k : Fin (n - 1) ↦ J ⟨k.1, by omega⟩ ⟨k.1 + 1, by omega⟩) ⟨i.1, by omega⟩
-      rw [show (⟨i.1, by omega⟩ : Fin n) = i from Fin.ext rfl,
-        show (⟨i.1 + 1, by omega⟩ : Fin n) = j from Fin.ext h1] at hk
+        (fun k : Fin (n - 1) ↦ J ⟨k.val, by omega⟩ ⟨k.val + 1, by omega⟩) ⟨i.val, by omega⟩
+      rw [show (⟨i.val, by omega⟩ : Fin n) = i from Fin.ext rfl,
+        show (⟨i.val + 1, by omega⟩ : Fin n) = j from Fin.ext h1] at hk
       exact hk.symm
-    · by_cases h2 : j.1 + 1 = i.1
+    · by_cases h2 : j.val + 1 = i.val
       · have hk := symTridiag_pred (diag J)
-          (fun k : Fin (n - 1) ↦ J ⟨k.1, by omega⟩ ⟨k.1 + 1, by omega⟩) ⟨j.1, by omega⟩
-        rw [show (⟨j.1 + 1, by omega⟩ : Fin n) = i from Fin.ext h2,
-          show (⟨j.1, by omega⟩ : Fin n) = j from Fin.ext rfl] at hk
+          (fun k : Fin (n - 1) ↦ J ⟨k.val, by omega⟩ ⟨k.val + 1, by omega⟩) ⟨j.val, by omega⟩
+        rw [show (⟨j.val + 1, by omega⟩ : Fin n) = i from Fin.ext h2,
+          show (⟨j.val, by omega⟩ : Fin n) = j from Fin.ext rfl] at hk
         rw [hk, hJ.isSymm.apply]
       · rw [symTridiag_eq_zero_of_dist_gt_one _ _ hij h1 h2]
         exact hJ.isTridiagonal i j (by omega)
@@ -132,7 +137,7 @@ theorem IsJacobiMatrix.eq_symTridiag {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
 theorem isJacobiMatrix_iff_exists_symTridiag {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ} :
     J.IsJacobiMatrix ↔
       ∃ (a : Fin n → ℝ) (b : Fin (n - 1) → ℝ), (∀ i, 0 < b i) ∧ J = symTridiag n a b :=
-  ⟨fun hJ ↦ ⟨diag J, fun i ↦ J ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩, hJ.superdiag_pos,
+  ⟨fun hJ ↦ ⟨diag J, fun i ↦ J ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩, hJ.superdiag_pos,
       hJ.eq_symTridiag⟩,
     fun ⟨a, b, hb, hJ⟩ ↦ hJ ▸ (isJacobiMatrix_symTridiag_iff n a b).mpr hb⟩
 
@@ -148,7 +153,7 @@ theorem IsJacobiMatrix.smul_add_smul_one {n : ℕ} {J : Matrix (Fin n) (Fin n) �
     have hne : i ≠ j := fun h ↦ by subst h; omega
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_ne hne,
       mul_zero, add_zero, hJ.isTridiagonal i j hij]
-  · have hne : (⟨i.1, by omega⟩ : Fin n) ≠ ⟨i.1 + 1, by omega⟩ :=
+  · have hne : (⟨i.val, by omega⟩ : Fin n) ≠ ⟨i.val + 1, by omega⟩ :=
       fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_ne hne,
       mul_zero, add_zero]
@@ -163,10 +168,10 @@ theorem IsJacobiMatrix.submatrix_rev {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
     intro i j hij; rw [submatrix_apply]
     exact hJ.isTridiagonal _ _ (by simp only [Fin.val_rev]; omega)
   · rw [submatrix_apply]
-    let k : Fin (n - 1) := ⟨n - 2 - i.1, by omega⟩
-    rw [show (Fin.rev ⟨i.1, by omega⟩ : Fin n) = ⟨k.1 + 1, by omega⟩ from
+    let k : Fin (n - 1) := ⟨n - 2 - i.val, by omega⟩
+    rw [show (Fin.rev ⟨i.val, by omega⟩ : Fin n) = ⟨k.val + 1, by omega⟩ from
         Fin.ext (by simp [k, Fin.val_rev]; omega),
-      show (Fin.rev ⟨i.1 + 1, by omega⟩ : Fin n) = ⟨k.1, by omega⟩ from
+      show (Fin.rev ⟨i.val + 1, by omega⟩ : Fin n) = ⟨k.val, by omega⟩ from
         Fin.ext (by simp [k, Fin.val_rev]; omega)]
     exact hJ.subdiag_pos k
 
@@ -228,31 +233,31 @@ private lemma symTridiag_mulVec_single {n : ℕ} (a : Fin n → ℝ) (b : Fin (n
   ext i
   rw [mulVec_single_one, col_apply, Pi.add_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   have hL : (if h0 : 0 < k then b ⟨k - 1, by omega⟩ • Pi.single ⟨k - 1, by omega⟩ (1 : ℝ)
-      else 0) i = if _ : i.1 + 1 = k then b ⟨i.1, by omega⟩ else 0 := by
+      else 0) i = if _ : i.val + 1 = k then b ⟨i.val, by omega⟩ else 0 := by
     split_ifs with h0 h0'
     · have hi : i = ⟨k - 1, by omega⟩ := Fin.ext (by dsimp; omega); simp [hi]
-    · simp [Fin.ext_iff, show i.1 ≠ k - 1 by omega]
+    · simp [Fin.ext_iff, show i.val ≠ k - 1 by omega]
     · omega
     · rfl
   have hR : (if h1 : k + 1 < n then b ⟨k, by omega⟩ • Pi.single ⟨k + 1, h1⟩ (1 : ℝ)
-      else 0) i = if _ : k + 1 = i.1 then b ⟨k, by omega⟩ else 0 := by
+      else 0) i = if _ : k + 1 = i.val then b ⟨k, by omega⟩ else 0 := by
     split_ifs with h1 h1'
     · have hi : i = ⟨k + 1, h1⟩ := Fin.ext (by dsimp; omega); simp [hi]
-    · simp [Fin.ext_iff, show i.1 ≠ k + 1 by omega]
+    · simp [Fin.ext_iff, show i.val ≠ k + 1 by omega]
     · omega
     · rfl
   rw [hL, hR]
   by_cases hik : i = ⟨k, hk⟩
   · subst hik; rw [symTridiag_apply_self, Pi.single_eq_same, mul_one]
-    have h1 : ¬ ((⟨k, hk⟩ : Fin n).1 + 1 = k) := Nat.succ_ne_self k
+    have h1 : ¬ ((⟨k, hk⟩ : Fin n).val + 1 = k) := Nat.succ_ne_self k
     simp only [h1, ↓reduceDIte, zero_add, add_zero]
   · rw [Pi.single_eq_of_ne hik, mul_zero, add_zero]
-    by_cases hprev : i.1 + 1 = k
-    · have hs := symTridiag_succ a b ⟨i.1, by omega⟩
-      rw [show (⟨i.1, by omega⟩ : Fin n) = i from rfl,
-        show (⟨i.1 + 1, by omega⟩ : Fin n) = ⟨k, hk⟩ from Fin.ext (by dsimp; omega)] at hs
-      rw [hs]; simp [hprev, show ¬ (k + 1 = i.1) by omega]
-    · by_cases hnext : k + 1 = i.1
+    by_cases hprev : i.val + 1 = k
+    · have hs := symTridiag_succ a b ⟨i.val, by omega⟩
+      rw [show (⟨i.val, by omega⟩ : Fin n) = i from rfl,
+        show (⟨i.val + 1, by omega⟩ : Fin n) = ⟨k, hk⟩ from Fin.ext (by dsimp; omega)] at hs
+      rw [hs]; simp [hprev, show ¬ (k + 1 = i.val) by omega]
+    · by_cases hnext : k + 1 = i.val
       · have hp := symTridiag_pred a b ⟨k, by omega⟩
         rw [show (⟨k + 1, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega),
           show (⟨k, by omega⟩ : Fin n) = ⟨k, hk⟩ from rfl] at hp
@@ -264,7 +269,7 @@ private lemma aeval_jacobiRecPoly_mulVec_single_zero_aux {n : ℕ} [NeZero n]
     (a : Fin n → ℝ) (b : Fin (n - 1) → ℝ) :
     ∀ k : ℕ, k ≤ n →
       (Polynomial.aeval (symTridiag n a b) (jacobiRecPoly a b k)) *ᵥ Pi.single 0 1 =
-        if hlt : k < n then (∏ m : Fin k, b ⟨m.1, by omega⟩) • Pi.single ⟨k, hlt⟩ 1 else 0 := by
+        if hlt : k < n then (∏ m : Fin k, b ⟨m.val, by omega⟩) • Pi.single ⟨k, hlt⟩ 1 else 0 := by
   intro k
   induction k using Nat.twoStepInduction with
   | zero =>
@@ -295,12 +300,12 @@ private lemma aeval_jacobiRecPoly_mulVec_single_zero_aux {n : ℕ} [NeZero n]
       Algebra.algebraMap_eq_smul_one, sub_mulVec, ← mulVec_mulVec, ih_m1, ih_m,
       mulVec_smul, smul_mulVec, one_mulVec, symTridiag_mulVec_single a b (m + 1) hm1,
       Nat.succ_pos, Nat.add_sub_cancel]
-    have hP1 : (∏ r : Fin (m + 1), b ⟨r.1, by omega⟩) =
-        (∏ r : Fin m, b ⟨r.1, by omega⟩) * b ⟨m, by omega⟩ := by
+    have hP1 : (∏ r : Fin (m + 1), b ⟨r.val, by omega⟩) =
+        (∏ r : Fin m, b ⟨r.val, by omega⟩) * b ⟨m, by omega⟩ := by
       simp [Fin.prod_univ_castSucc]
     split_ifs with hm2
-    · have hP2 : (∏ r : Fin (m + 2), b ⟨r.1, by omega⟩) =
-          (∏ r : Fin m, b ⟨r.1, by omega⟩) * b ⟨m, by omega⟩ * b ⟨m + 1, by omega⟩ := by
+    · have hP2 : (∏ r : Fin (m + 2), b ⟨r.val, by omega⟩) =
+          (∏ r : Fin m, b ⟨r.val, by omega⟩) * b ⟨m, by omega⟩ * b ⟨m + 1, by omega⟩ := by
         simp [Fin.prod_univ_castSucc]
       rw [hP1, hP2]
       ext i; simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]; ring
@@ -312,7 +317,7 @@ private lemma aeval_jacobiRecPoly_mulVec_single_zero_aux {n : ℕ} [NeZero n]
 theorem aeval_jacobiRecPoly_mulVec_single_zero {n : ℕ} [NeZero n]
     (a : Fin n → ℝ) (b : Fin (n - 1) → ℝ) {k : ℕ} (hk : k < n) :
     (Polynomial.aeval (symTridiag n a b) (jacobiRecPoly a b k)) *ᵥ Pi.single 0 1 =
-      (∏ m : Fin k, b ⟨m.1, by omega⟩) • Pi.single ⟨k, hk⟩ 1 := by
+      (∏ m : Fin k, b ⟨m.val, by omega⟩) • Pi.single ⟨k, hk⟩ 1 := by
   have h := aeval_jacobiRecPoly_mulVec_single_zero_aux a b k hk.le
   simp only [hk, ↓reduceDIte] at h; exact h
 
@@ -326,7 +331,7 @@ theorem aeval_jacobiRecPoly_last_mulVec_single_zero {n : ℕ} [NeZero n]
 
 private lemma isTridiagonal_pow_mulVec_single_zero_apply_eq_zero {n : ℕ} [NeZero n]
     {T : Matrix (Fin n) (Fin n) ℝ} (hT : T.IsTridiagonal) (r : ℕ) :
-    ∀ i : Fin n, r < i.1 → ((T ^ r) *ᵥ Pi.single 0 1) i = 0 := by
+    ∀ i : Fin n, r < i.val → ((T ^ r) *ᵥ Pi.single 0 1) i = 0 := by
   induction r with
   | zero =>
     intro i hi; simp only [pow_zero, one_mulVec]
@@ -334,13 +339,13 @@ private lemma isTridiagonal_pow_mulVec_single_zero_apply_eq_zero {n : ℕ} [NeZe
   | succ r ih =>
     intro i hi; rw [_root_.pow_succ', ← mulVec_mulVec, mulVec, dotProduct]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    by_cases hj : r < j.1
+    by_cases hj : r < j.val
     · rw [ih j hj, mul_zero]
     · rw [hT i j (Or.inr (by omega)), zero_mul]
 
 private lemma isTridiagonal_aeval_poly_mulVec_single_zero_apply_eq_zero {n : ℕ} [NeZero n]
     {T : Matrix (Fin n) (Fin n) ℝ} (hT : T.IsTridiagonal) {k : Fin n} {q : ℝ[X]}
-    (hq : q.degree < k.1) :
+    (hq : q.degree < k.val) :
     ((Polynomial.aeval T q) *ᵥ Pi.single 0 1) k = 0 := by
   by_cases hq0 : q = 0
   · simp [hq0]
@@ -443,17 +448,17 @@ theorem IsJacobiMatrix.mulVec_eq_smul_single_zero_ne_zero {n : ℕ} [NeZero n]
             J ⟨m, hm⟩ ⟨m + 1, hk⟩ * v ⟨m + 1, hk⟩ := by
           rw [Finset.sum_eq_single ⟨m + 1, hk⟩]
           · intro j _ hj_ne
-            by_cases hlt : j.1 ≤ m
+            by_cases hlt : j.val ≤ m
             · rcases eq_or_lt_of_le hlt with h_eq | h_lt
               · rw [show j = ⟨m, hm⟩ from Fin.ext h_eq, ih m (Nat.lt_succ_self m) hm, mul_zero]
-              · rw [ih j.1 (lt_trans h_lt (Nat.lt_succ_self m)) (by omega), mul_zero]
-            · have hgt : m + 1 < j.1 := by
-                have hjv : j.1 ≠ m + 1 := fun h ↦ hj_ne (Fin.ext h); omega
+              · rw [ih j.val (lt_trans h_lt (Nat.lt_succ_self m)) (by omega), mul_zero]
+            · have hgt : m + 1 < j.val := by
+                have hjv : j.val ≠ m + 1 := fun h ↦ hj_ne (Fin.ext h); omega
               rw [hJ.isTridiagonal ⟨m, hm⟩ j (Or.inl hgt), zero_mul]
           · intro hmem; exact absurd (Finset.mem_univ _) hmem
         rw [hsum] at hrow
         exact (mul_eq_zero.mp hrow).resolve_left (hJ.superdiag_ne_zero ⟨m, by omega⟩)
-  exact hv0 (funext fun i ↦ hzero i.1 i.2)
+  exact hv0 (funext fun i ↦ hzero i.val i.isLt)
 
 /-- Every nonzero eigenvector `v` of a Jacobi matrix `J` satisfies `v (n - 1) ≠ 0`. -/
 theorem IsJacobiMatrix.mulVec_eq_smul_single_last_ne_zero {n : ℕ} [NeZero n]
@@ -500,14 +505,19 @@ theorem IsJacobiMatrix.eigenspace_dim_le_one {n : ℕ} {J : Matrix (Fin n) (Fin 
   rw [finrank_le_one_iff]
   by_cases hbot : Module.End.eigenspace (Matrix.toLin' J) μ = ⊥
   · refine ⟨0, fun w ↦ ⟨0, ?_⟩⟩
-    have hw : w.1 ∈ (⊥ : Submodule ℝ (Fin n → ℝ)) := hbot ▸ w.2
+    have hw : w.val ∈ (⊥ : Submodule ℝ (Fin n → ℝ)) := hbot ▸ w.property
     rw [Submodule.mem_bot] at hw; rw [zero_smul]; exact Subtype.ext hw.symm
   · obtain ⟨v, hv_mem, hv_ne⟩ := (Submodule.ne_bot_iff _).mp hbot
     refine ⟨⟨v, hv_mem⟩, fun w ↦ ?_⟩
     have hv_eq : J *ᵥ v = μ • v := by
-      rwa [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply] at hv_mem
-    have hw_eq : J *ᵥ w.1 = μ • w.1 := by
-      have hm := w.2; rwa [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply] at hm
+      rw [Module.End.mem_eigenspace_iff] at hv_mem
+      change J.mulVecLin v = μ • v at hv_mem
+      rwa [Matrix.mulVecLin_apply] at hv_mem
+    have hw_eq : J *ᵥ w.val = μ • w.val := by
+      have hm := w.property
+      rw [Module.End.mem_eigenspace_iff] at hm
+      change J.mulVecLin w.val = μ • w.val at hm
+      rwa [Matrix.mulVecLin_apply] at hm
     obtain ⟨c, hc⟩ := hJ.eq_smul_of_mulVec_eq hw_eq hv_eq hv_ne
     exact ⟨c, Subtype.ext hc.symm⟩
 
@@ -539,7 +549,7 @@ theorem IsJacobiMatrix.eigenvalues₀_injective {n : ℕ} {J : Matrix (Fin n) (F
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin n)))
   intro i j hij
   have h1 : hJ.isHermitian.eigenvalues (e i) = hJ.isHermitian.eigenvalues (e j) := by
-    simpa [e, IsHermitian.eigenvalues_apply_equivOfCardEq] using hij
+    simpa [e, IsHermitian.eigenvalues] using hij
   exact e.injective (hJ.eigenvalues_injective h1)
 
 /-- Strictly increasing enumeration of the `n` distinct real eigenvalues of a Jacobi matrix `J`,
@@ -577,7 +587,7 @@ theorem IsJacobiMatrix.charpoly_eq_prod_orderedEigenvalues {n : ℕ} {J : Matrix
   have h1 : (∏ i : Fin n, (X - C (hJ.isHermitian.eigenvalues i))) =
       ∏ k : Fin (Fintype.card (Fin n)), (X - C (hJ.isHermitian.eigenvalues₀ k)) :=
     (Fintype.prod_equiv e _ _ fun k ↦ by
-      simp [e, IsHermitian.eigenvalues_apply_equivOfCardEq]).symm
+      simp [e, IsHermitian.eigenvalues]).symm
   rw [h1]
   let σ : Fin n ≃ Fin (Fintype.card (Fin n)) :=
     Fin.revPerm.trans (finCongr (Fintype.card_fin n).symm)
@@ -607,7 +617,7 @@ theorem IsJacobiMatrix.orderedEigenvector_mulVec {n : ℕ} {J : Matrix (Fin n) (
   have h := hJ.isHermitian.mulVec_eigenvectorBasis
     ((Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin n))))
       (Fin.cast (Fintype.card_fin n).symm k.rev))
-  rwa [hJ.isHermitian.eigenvalues_apply_equivOfCardEq] at h
+  simpa [IsHermitian.eigenvalues] using h
 
 /-- The ordered eigenvectors form an orthonormal family in `EuclideanSpace ℝ (Fin n)`. -/
 theorem IsJacobiMatrix.orderedEigenvector_orthonormal {n : ℕ} {J : Matrix (Fin n) (Fin n) ℝ}
@@ -749,7 +759,7 @@ theorem IsJacobiMatrix.eigenvector_endpoint_sign {N : ℕ}
     {J : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ} (hJ : J.IsJacobiMatrix) (k : Fin (N + 1)) :
     let u := hJ.orderedEigenvector k
     u 0 * u (Fin.last N) =
-      (-1 : ℝ) ^ (N - k.1) *
+      (-1 : ℝ) ^ (N - k.val) *
         ((∏ i : Fin N, J i.castSucc i.succ) /
           ∏ i ∈ Finset.univ.erase k, |hJ.orderedEigenvalues k - hJ.orderedEigenvalues i|) := by
   dsimp only
@@ -758,7 +768,7 @@ theorem IsJacobiMatrix.eigenvector_endpoint_sign {N : ℕ}
   have hu : hJ.orderedEigenvector k = hJ.isHermitian.eigenvectorBasis j :=
     hJ.orderedEigenvector_def k
   have hlam : hJ.isHermitian.eigenvalues j = hJ.orderedEigenvalues k := by
-    simp [j, e, IsJacobiMatrix.orderedEigenvalues_def, IsHermitian.eigenvalues_apply_equivOfCardEq]
+    simp [j, e, IsJacobiMatrix.orderedEigenvalues_def, IsHermitian.eigenvalues]
   rw [hu, hJ.eigenvector_endpoint_prod j, hlam]
   have hderiv : J.charpoly.derivative.eval (hJ.orderedEigenvalues k) =
       ∏ i ∈ Finset.univ.erase k, (hJ.orderedEigenvalues k - hJ.orderedEigenvalues i) := by
@@ -773,7 +783,7 @@ theorem IsJacobiMatrix.eigenvector_endpoint_sign {N : ℕ}
   have hdisj : Disjoint S_lt S_gt := Finset.disjoint_filter.mpr fun i _ h1 h2 ↦ h1.not_gt h2
   have hprod_split : (∏ i ∈ Finset.univ.erase k,
         (hJ.orderedEigenvalues k - hJ.orderedEigenvalues i)) =
-      (-1 : ℝ) ^ (N - k.1) *
+      (-1 : ℝ) ^ (N - k.val) *
         ∏ i ∈ Finset.univ.erase k, |hJ.orderedEigenvalues k - hJ.orderedEigenvalues i| := by
     rw [hsplit, Finset.prod_union hdisj, Finset.prod_union hdisj]
     have hlt : ∏ i ∈ S_lt, (hJ.orderedEigenvalues k - hJ.orderedEigenvalues i) =
@@ -788,21 +798,21 @@ theorem IsJacobiMatrix.eigenvector_endpoint_sign {N : ℕ}
         rw [abs_of_neg (sub_neg.mpr (hJ.orderedEigenvalues_strictMono
           (Finset.mem_filter.mp hi).2))]; ring
       rw [Finset.prod_congr rfl hterm, Finset.prod_mul_distrib, Finset.prod_const]
-    have hcard : S_gt.card = N - k.1 := by
-      rw [← Finset.card_range (N - k.1)]
-      refine Finset.card_bij (fun i _ ↦ i.1 - k.1 - 1) ?_ ?_ ?_
+    have hcard : S_gt.card = N - k.val := by
+      rw [← Finset.card_range (N - k.val)]
+      refine Finset.card_bij (fun i _ ↦ i.val - k.val - 1) ?_ ?_ ?_
       · intro i hi; have := (Finset.mem_filter.mp hi).2; rw [Finset.mem_range]; omega
       · intro i₁ hi₁ i₂ hi₂ heq
         have := (Finset.mem_filter.mp hi₁).2; have := (Finset.mem_filter.mp hi₂).2
         exact Fin.ext (by omega)
       · intro m hm; rw [Finset.mem_range] at hm
-        exact ⟨⟨k.1 + 1 + m, by omega⟩, Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, Fin.lt_def.mpr (show k.1 < k.1 + 1 + m by omega)⟩,
+        exact ⟨⟨k.val + 1 + m, by omega⟩, Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, Fin.lt_def.mpr (show k.val < k.val + 1 + m by omega)⟩,
           by dsimp; omega⟩
     rw [hlt, hgt, hcard]; ring
-  have hsq : (-1 : ℝ) ^ (N - k.1) * (-1 : ℝ) ^ (N - k.1) = 1 := by
+  have hsq : (-1 : ℝ) ^ (N - k.val) * (-1 : ℝ) ^ (N - k.val) = 1 := by
     rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-  rw [hprod_split, mul_comm ((-1 : ℝ) ^ (N - k.1)), ← div_div, div_eq_mul_inv,
+  rw [hprod_split, mul_comm ((-1 : ℝ) ^ (N - k.val)), ← div_div, div_eq_mul_inv,
     inv_eq_of_mul_eq_one_right hsq, mul_comm]
 
 end SpectrumAndEndpoint

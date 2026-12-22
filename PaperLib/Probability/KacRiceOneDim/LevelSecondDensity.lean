@@ -43,6 +43,12 @@ their off-diagonal regularity, and uniform 4D finite-difference Gaussian probabi
   `continuousOn_offDiag_upcrossingDensity2`, `continuousOn_offDiag_levelCrossingDensity2`,
   `aestronglyMeasurable_upcrossingDensity2_Icc`, `aestronglyMeasurable_levelCrossingDensity2_Icc`,
   `tendsto_dyadic_upcross_diffQuotient_two`, `tendsto_dyadic_levelCross_diffQuotient_two`
+
+## References
+
+* Shivang Rawat, Flaviano Morone, David J. Heeger, Stefano Martiniani, *Exact Variance and Fano
+  Factor for Arbitrary Level Crossings in Stationary Gaussian Processes*, arXiv:2605.25278
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,7 +170,7 @@ private lemma integrable_abs_mul_pdf_quad_slice
     have hq_w : c₀ * (y.1 ^ 2 + y.2 ^ 2) ≤ ⟪w, M⁻¹.toEuclideanLin w⟫ := by
       have h := (hq_lo () w).1
       rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
-        Matrix.toLin'_apply, dotProduct_comm]
+        dotProduct_comm]
       rw [Matrix.toQuadraticForm'_apply] at h
       exact (mul_le_mul_of_nonneg_left hw_norm hc₀_pos.le).trans h
     rw [TauCeti.Probability.multivariateGaussianPDFReal_def]; dsimp only; rw [sub_zero]
@@ -413,8 +419,7 @@ private lemma continuousAt_quadKernelAux (S : Set (EuclideanSpace ℝ (Fin 2))) 
   have hquad_M₀ : ∀ w : EuclideanSpace ℝ (Fin 2 ⊕ Fin 2),
       c₀ * ‖w‖ ^ 2 ≤ ⟪w, M₀⁻¹.toEuclideanLin w⟫ := fun w ↦ by
     have h := (hq_lo () w).1
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
-      Matrix.toLin'_apply, dotProduct_comm]
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin, dotProduct_comm]
     rwa [Matrix.toQuadraticForm'_apply] at h
   have hcinv : ContinuousAt (fun M : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℝ ↦ M⁻¹) M₀ :=
     continuousAt_matrix_inv M₀ (by

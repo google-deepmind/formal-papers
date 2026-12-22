@@ -16,6 +16,12 @@ nonzero nilpotent rank-one matrix and `A = rankOne ℂ u v` (`u ≠ 0`, `v ≠ 0
 - `Matrix.isStrongNumericalRadiusOrthogonal_finTwo_of_sq_eq_zero_rankOne`: dichotomy and kernel
   characterization for `T ⊥_w^s A` when `T = c • rankOne ℂ e₁ e₂` (`c ≠ 0`) and
   `A = rankOne ℂ u v` (`u ≠ 0`, `v ≠ 0`).
+
+## References
+
+* Shaoxing Sun, Jinchuan Hou, Xiaofei Qi, *Orthograph related to mutual (strong) numerical
+  radius orthogonality on operator algebra*, arXiv:2610.33422 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

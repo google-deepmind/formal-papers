@@ -9,8 +9,10 @@ public import TauCeti.MeasureTheory.Measure.FrechetMean.Selection
 import PaperLib.Geometry.Riemannian.GeodesicConvexity
 import PaperLib.Geometry.Metric.ReshetnyakGluing.MetricGlue
 import Mathlib.Analysis.Matrix.Hermitian
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
@@ -63,6 +65,12 @@ manifolds for first-order Riemannian optimization under standard Lean axioms:
   `Optimization.frechetVariance_weightedFrechetMean_le_sq_mul`.
 - `Optimization.isHorosphericallyConvex_dist_model_space`,
   `Optimization.isStronglyHorosphericallyConvex_half_dist_sq_model_space`.
+
+## References
+
+* Zhanyuan Cai, Emre Sahinoglu, Shahin Shahrampour, *Curvature-Independent Regret Bounds for
+  Distributed Online Optimization on Hadamard Manifolds*, arXiv:2609.13646 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -579,7 +587,7 @@ private theorem hasDerivAt_dist_sq_riemannianExp_smul
   let F (s t : ℝ) : M := TauCeti.Manifold.riemannianExp I M q (t • Φq.symm (x_of s))
   have hexp_md (p : M) :
       ContMDiff 𝓘(ℝ, TangentSpace I p) I ∞ (TauCeti.Manifold.riemannianExp I M p) := by
-    rw [← contMDiffOn_univ, ← hM.expDomain_eq_univ p]
+    rw [← contMDiffOn_univ, ← TauCeti.Manifold.expDomain_eq_univ_of_completeSpace p]
     exact TauCeti.Manifold.contMDiffOn_riemannianExp p
   have hx_md : ContMDiff 𝓘(ℝ, ℝ) I ∞ x_of := by
     refine (hexp_md m).comp ?_
@@ -604,7 +612,7 @@ private theorem hasDerivAt_dist_sq_riemannianExp_smul
       TauCeti.Manifold.zero_mem_geodesicInterval
     have h1mem : (1 : ℝ) ∈ TauCeti.Manifold.geodesicInterval I M q (Φq.symm (x_of s)) := by
       rw [TauCeti.Manifold.mem_geodesicInterval_iff_smul_mem_expDomain,
-        hM.expDomain_eq_univ q]
+        TauCeti.Manifold.expDomain_eq_univ_of_completeSpace q]
       exact mem_univ _
     rw [hFs_eq, TauCeti.Manifold.energy_maximalGeodesic h0mem h1mem, sub_zero, one_mul,
       hΦq_symm (x_of s),
@@ -622,7 +630,7 @@ private theorem hasDerivAt_dist_sq_riemannianExp_smul
       exact TauCeti.Manifold.riemannianExp_smul q (Φq.symm (x_of 0)) r
     have htmem : t ∈ TauCeti.Manifold.geodesicInterval I M q (Φq.symm (x_of 0)) := by
       rw [TauCeti.Manifold.mem_geodesicInterval_iff_smul_mem_expDomain,
-        hM.expDomain_eq_univ q]
+        TauCeti.Manifold.expDomain_eq_univ_of_completeSpace q]
       exact mem_univ _
     rw [hF0_eq]
     exact TauCeti.Manifold.acceleration_maximalGeodesic_eq_zero htmem
@@ -962,7 +970,7 @@ private theorem norm_toEuclideanLin_sq_le_singularValue_one_sq {n : ℕ}
         · rintro (rfl | rfl)
           · exact ⟨0, rfl⟩
           · exact ⟨1, rfl⟩
-      have hV_dim : Module.finrank ℝ V = (⟨1, hn2⟩ : Fin n).1 + 1 := by
+      have hV_dim : Module.finrank ℝ V = (⟨1, hn2⟩ : Fin n).val + 1 := by
         rw [finrank_span_eq_card horth.linearIndependent, Fintype.card_fin]
       obtain ⟨x, hxV, hx_norm, hx_le⟩ :=
         hG_symm.exists_unit_vector_re_inner_le_eigenvalue hn ⟨1, hn2⟩ V hV_dim

@@ -79,6 +79,11 @@ This module develops:
   `MeasureTheory.dirac_left_measureReal_Ioc_eq_zero`,
   `MeasureTheory.dirac_left_measureReal_Icc_eq_one`,
   `MeasureTheory.exists_probabilityMeasure_levyInversionIntegral_tendsto_half`.
+
+## References
+
+* Jonas Berx, *Hierarchical deposition and scale-free networks: a visibility algorithm
+  approach*, arXiv:2202.05125 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

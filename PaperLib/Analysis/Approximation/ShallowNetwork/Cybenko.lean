@@ -54,6 +54,11 @@ neural networks on `EuclideanSpace ℝ (Fin d)`:
 * `ShallowNetwork.witness_sigmoid_approx_fin2`,
   `ShallowNetwork.witness_noncompact_not_uniform_approx_fin1`,
   `ShallowNetwork.witness_noncompact_not_sigmoid_approx_fin1`: positive and sharpness witnesses.
+
+## References
+
+* Yves Rychener, Daniel Kuhn, Tobias Sutter, *End-to-End Learning for Stochastic Optimization: A
+  Bayesian Perspective*, arXiv:2306.04174 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

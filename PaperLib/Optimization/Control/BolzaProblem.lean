@@ -8,7 +8,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -44,6 +44,12 @@ weak optimality, Cesari--Clarke time-Lipschitz Condition `(S)`, and radial conve
   (1993), 655--673.
 * P. Bettiol and C. Mariconda, *Regularity and necessary conditions for a Bolza optimal control
   problem*, J. Math. Anal. Appl. 489 (2020), no. 1, 124123.
+
+## References
+
+* Piernicola Bettiol, Carlo Mariconda, *Uniform boundedness for the optimal controls of a
+  discontinuous, non-convex Bolza problem*, arXiv:2201.06158 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

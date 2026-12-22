@@ -35,6 +35,11 @@ labelings of a finite simple graph `G : SimpleGraph V`.
 - Witnesses: `SimpleGraph.toricOrbitLength_top_fin_three`,
   `SimpleGraph.toricOrbitLength_pathGraph_three`,
   `SimpleGraph.toricOrbitLength_pathGraph_three_cyc`.
+
+## References
+
+* Kerry Seekamp, *Orbits of toric promotion on bridge sums*, arXiv:2512.00692 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,11 +88,11 @@ theorem neZeroCard (s : ToricState V) : NeZero (Fintype.card V) := ⟨s.label.po
 
 /-- The cyclically next label after `s.label` in `Fin (Fintype.card V)`. -/
 def nextLabel (s : ToricState V) : Fin (Fintype.card V) :=
-  ⟨(s.label.1 + 1) % Fintype.card V, Nat.mod_lt _ s.label.pos⟩
+  ⟨(s.label.val + 1) % Fintype.card V, Nat.mod_lt _ s.label.pos⟩
 
 /-- The cyclically previous label before `s.label` in `Fin (Fintype.card V)`. -/
 def prevLabel (s : ToricState V) : Fin (Fintype.card V) :=
-  ⟨(s.label.1 + (Fintype.card V - 1)) % Fintype.card V, Nat.mod_lt _ s.label.pos⟩
+  ⟨(s.label.val + (Fintype.card V - 1)) % Fintype.card V, Nat.mod_lt _ s.label.pos⟩
 
 private lemma fin_subsingleton_of_card_one (h1 : Fintype.card V = 1) :
     Subsingleton (Fin (Fintype.card V)) :=
@@ -108,7 +113,7 @@ private lemma fin_subsingleton_of_card_one (h1 : Fintype.card V = 1) :
   · exact @Subsingleton.elim _ (fin_subsingleton_of_card_one h1) _ _
   · ext; have h2 : 2 ≤ Fintype.card V := by have := s.label.pos; omega
     simp only [prevLabel]
-    rw [Fin.val_sub, Fin.val_one_of_two_le h2, add_comm (Fintype.card V - 1) s.label.1]
+    rw [Fin.val_sub, Fin.val_one_of_two_le h2, add_comm (Fintype.card V - 1) s.label.val]
 
 /-- Advancing the label after stepping back recovers the original label. -/
 @[simp] theorem nextLabel_prevLabel (s : ToricState V) :
@@ -140,9 +145,9 @@ def nextCoin (s : ToricState V) : V := s.labeling.symm s.nextLabel
 theorem coin_ne_nextCoin (s : ToricState V) (hcard : 2 ≤ Fintype.card V) :
     s.coin ≠ s.nextCoin := by
   intro h
-  have hlbl := congrArg (fun x : Fin (Fintype.card V) ↦ x.1) (s.labeling.symm.injective h)
+  have hlbl := congrArg (fun x : Fin (Fintype.card V) ↦ x.val) (s.labeling.symm.injective h)
   simp only [nextLabel] at hlbl; have hlt := s.label.isLt
-  by_cases heq : s.label.1 + 1 = Fintype.card V
+  by_cases heq : s.label.val + 1 = Fintype.card V
   · rw [heq, Nat.mod_self] at hlbl; omega
   · rw [Nat.mod_eq_of_lt (by omega)] at hlbl; omega
 
@@ -615,18 +620,18 @@ theorem toricOrbitLength_top [DecidableRel (⊤ : SimpleGraph V).Adj] (s : Toric
         intro x; rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hstep, ih]
         ext v <;> [rfl; rw [ToricState.advanceLabel_label, ← x.finRotate_label]]
     have hpow : ∀ k (i : Fin (Fintype.card V)),
-        ((finRotate (Fintype.card V))^[k] i).1 = (i.1 + k) % Fintype.card V := fun k i ↦ by
+        ((finRotate (Fintype.card V))^[k] i).val = (i.val + k) % Fintype.card V := fun k i ↦ by
       rw [show (finRotate (Fintype.card V))^[k] i = ((finRotate (Fintype.card V)) ^ k) i by
         simp [Equiv.Perm.coe_pow], Fin.coe_finRotate_pow]
     refine toricOrbitLength_eq_of_first_return _ s.label.pos ?_ ?_
     · rw [hiter]; ext v <;> [rfl; rw [hpow, Nat.add_mod_right, Nat.mod_eq_of_lt s.label.isLt]]
     · intro m hm hlt heq
-      rw [hiter] at heq; have hlbl := congrArg (fun x : ToricState V ↦ x.label.1) heq
+      rw [hiter] at heq; have hlbl := congrArg (fun x : ToricState V ↦ x.label.val) heq
       dsimp only at hlbl; rw [hpow] at hlbl
-      have hcong : s.label.1 + m ≡ s.label.1 + 0 [MOD Fintype.card V] := by
+      have hcong : s.label.val + m ≡ s.label.val + 0 [MOD Fintype.card V] := by
         simpa [Nat.ModEq, Nat.mod_eq_of_lt s.label.isLt] using hlbl
       exact Nat.not_dvd_of_pos_of_lt hm hlt
-        (Nat.modEq_zero_iff_dvd.mp (Nat.ModEq.add_left_cancel' s.label.1 hcong))
+        (Nat.modEq_zero_iff_dvd.mp (Nat.ModEq.add_left_cancel' s.label.val hcong))
 
 end IsoAndComplete
 
@@ -702,7 +707,7 @@ theorem cumDisp_mod_card_eq_labeling (s : ToricState V) (t : ℕ) (v : V) :
     set s' := G.toricPromotion^[t] s
     have hlt := Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr (s'.labeling v).isLt)
     rw [cumDisp_succ, ← Int.emod_add_emod, ih, Function.iterate_succ_apply']
-    change (((s'.labeling v).1 : ℤ) + s'.stepDelta G v) % (Fintype.card V : ℤ) = _
+    change (((s'.labeling v).val : ℤ) + s'.stepDelta G v) % (Fintype.card V : ℤ) = _
     by_cases hadj : G.Adj s'.coin s'.nextCoin
     · rw [toricPromotion_labeling_of_adj G s' hadj]; simpa [ToricState.stepDelta, hadj] using hlt
     · rw [toricPromotion_labeling_of_not_adj G s' hadj]
@@ -716,12 +721,12 @@ theorem cumDisp_mod_card_eq_labeling (s : ToricState V) (t : ℕ) (v : V) :
             ToricState.nextLabel]; norm_cast
         · by_cases hvn : v = s'.nextCoin
           · subst hvn
-            have hnl : ((s'.nextLabel.1 : ℕ) : ℤ) =
-                ((s'.label.1 : ℕ) + 1 : ℤ) % (Fintype.card V : ℤ) := by
+            have hnl : ((s'.nextLabel.val : ℕ) : ℤ) =
+                ((s'.label.val : ℕ) + 1 : ℤ) % (Fintype.card V : ℤ) := by
               simp only [ToricState.nextLabel]; norm_cast
             rw [show s'.stepDelta G s'.nextCoin = -1 by simp [ToricState.stepDelta, hadj, hvc],
               Equiv.trans_apply, ToricState.labeling_nextCoin, Equiv.swap_apply_right, hnl,
-              Int.emod_add_emod, show ((s'.label.1 : ℤ) + 1 + (-1)) = s'.label.1 by omega]
+              Int.emod_add_emod, show ((s'.label.val : ℤ) + 1 + (-1)) = s'.label.val by omega]
             exact Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr s'.label.isLt)
           · rw [show s'.stepDelta G v = 0 by simp [ToricState.stepDelta, hadj, hvc, hvn], add_zero,
               Equiv.trans_apply, Equiv.swap_apply_of_ne_of_ne
@@ -748,14 +753,14 @@ theorem cumDisp_anti_of_never_coin (s : ToricState V) {t : ℕ} {v : V}
 omit [DecidableEq V] G [DecidableRel G.Adj] in
 private lemma emod_sub_bounds (s : ToricState V) {u v : V} (huv : u ≠ v) :
     let N : ℤ := Fintype.card V
-    let r : ℤ := (((s.labeling u).1 : ℤ) - ((s.labeling v).1 : ℤ)) % N
+    let r : ℤ := (((s.labeling u).val : ℤ) - ((s.labeling v).val : ℤ)) % N
     2 ≤ N ∧ 1 ≤ r ∧ r ≤ N - 1 ∧
       (u = s.coin → (r = N - 1 ↔ v = s.nextCoin)) ∧
       (v = s.nextCoin → (r = N - 1 ↔ u = s.coin)) ∧
       (u = s.nextCoin → (r = 1 ↔ v = s.coin)) ∧
       (v = s.coin → (r = 1 ↔ u = s.nextCoin)) := by
   intro N r; have hN : 2 ≤ N := Int.ofNat_le.mpr (Fintype.one_lt_card_iff.mpr ⟨u, v, huv⟩)
-  set a : ℤ := ((s.labeling u).1 : ℤ); set b : ℤ := ((s.labeling v).1 : ℤ)
+  set a : ℤ := ((s.labeling u).val : ℤ); set b : ℤ := ((s.labeling v).val : ℤ)
   have haN : 0 ≤ a ∧ a < N := ⟨Int.natCast_nonneg _, Int.ofNat_lt.mpr (s.labeling u).isLt⟩
   have hbN : 0 ≤ b ∧ b < N := ⟨Int.natCast_nonneg _, Int.ofNat_lt.mpr (s.labeling v).isLt⟩
   have hab : a ≠ b := fun h ↦ huv (s.labeling.injective (Fin.ext (Int.natCast_inj.mp h)))
@@ -763,21 +768,21 @@ private lemma emod_sub_bounds (s : ToricState V) {u v : V} (huv : u ≠ v) :
     dsimp only [r]; split_ifs with hba
     · exact Int.emod_eq_of_lt (by omega) (by omega)
     · rw [← Int.add_emod_right (a - b) N]; exact Int.emod_eq_of_lt (by omega) (by omega)
-  have hLN : 0 ≤ (s.label.1 : ℤ) ∧ (s.label.1 : ℤ) < N :=
+  have hLN : 0 ≤ (s.label.val : ℤ) ∧ (s.label.val : ℤ) < N :=
     ⟨Int.natCast_nonneg _, Int.ofNat_lt.mpr s.label.isLt⟩
-  have hLnext : ((s.nextLabel.1 : ℕ) : ℤ) =
-      if (s.label.1 : ℤ) + 1 = N then 0 else (s.label.1 : ℤ) + 1 := by
+  have hLnext : ((s.nextLabel.val : ℕ) : ℤ) =
+      if (s.label.val : ℤ) + 1 = N then 0 else (s.label.val : ℤ) + 1 := by
     simp only [ToricState.nextLabel]; split_ifs with heq
     · simp [Int.natCast_inj.mp heq]
-    · have hlt' : s.label.1 + 1 < Fintype.card V := by
+    · have hlt' : s.label.val + 1 < Fintype.card V := by
         have := s.label.isLt
-        have hne : s.label.1 + 1 ≠ Fintype.card V := fun h ↦ heq (congrArg Nat.cast h); omega
+        have hne : s.label.val + 1 ≠ Fintype.card V := fun h ↦ heq (congrArg Nat.cast h); omega
       rw [Nat.mod_eq_of_lt hlt']; rfl
-  have hcoin : ∀ w : V, w = s.coin ↔ ((s.labeling w).1 : ℤ) = (s.label.1 : ℤ) := fun w ↦
+  have hcoin : ∀ w : V, w = s.coin ↔ ((s.labeling w).val : ℤ) = (s.label.val : ℤ) := fun w ↦
     ⟨by rintro rfl; simp, fun h ↦ s.labeling.injective
       (by rw [s.labeling_coin]; exact Fin.ext (Int.natCast_inj.mp h))⟩
   have hnext : ∀ w : V, w = s.nextCoin ↔
-      ((s.labeling w).1 : ℤ) = ((s.nextLabel.1 : ℕ) : ℤ) := fun w ↦
+      ((s.labeling w).val : ℤ) = ((s.nextLabel.val : ℕ) : ℤ) := fun w ↦
     ⟨by rintro rfl; simp, fun h ↦ s.labeling.injective
       (by rw [s.labeling_nextCoin]; exact Fin.ext (Int.natCast_inj.mp h))⟩
   refine ⟨hN, by rw [hr_eq]; split_ifs <;> omega, by rw [hr_eq]; split_ifs <;> omega,
@@ -789,7 +794,7 @@ private lemma emod_sub_bounds (s : ToricState V) {u v : V} (huv : u ≠ v) :
 private lemma stepDelta_sub_in_range (s : ToricState V) {u v : V} (huv : u ≠ v)
     (h1 : ¬ (s.coin = u ∧ s.nextCoin = v)) (h2 : ¬ (s.coin = v ∧ s.nextCoin = u)) :
     let N : ℤ := Fintype.card V
-    let r : ℤ := (((s.labeling u).1 : ℤ) - ((s.labeling v).1 : ℤ)) % N
+    let r : ℤ := (((s.labeling u).val : ℤ) - ((s.labeling v).val : ℤ)) % N
     0 ≤ r + (s.stepDelta G u - s.stepDelta G v) ∧
       r + (s.stepDelta G u - s.stepDelta G v) < N := by
   obtain ⟨hN, _, _, huC, hvNC, huNC, hvC⟩ := emod_sub_bounds s huv
@@ -825,7 +830,7 @@ theorem div_sub_cumDisp_succ (s : ToricState V) (t : ℕ) {u v : V} (huv : u ≠
   set δ : ℤ := s'.stepDelta G u - s'.stepDelta G v
   have hXY : cumDisp G s (t + 1) u - cumDisp G s (t + 1) v = (X - Y) + δ := by
     simp only [X, Y, δ, cumDisp_succ, s']; omega
-  set r : ℤ := (((s'.labeling u).1 : ℤ) - ((s'.labeling v).1 : ℤ)) % (Fintype.card V : ℤ)
+  set r : ℤ := (((s'.labeling u).val : ℤ) - ((s'.labeling v).val : ℤ)) % (Fintype.card V : ℤ)
   have hr_mod : (X - Y) % (Fintype.card V : ℤ) = r := by
     dsimp only [r, X, Y, s']; rw [Int.sub_emod, cumDisp_mod_card_eq_labeling,
       cumDisp_mod_card_eq_labeling]
@@ -932,7 +937,7 @@ theorem sum_inr_swapCount_eq_of_cyc {V W : Type*} [Fintype V] [DecidableEq V]
   let q : V ⊕ W → ℤ := fun x ↦ (cumDisp H s k x - cumDisp H s 0 x - d) / N
   have hmod : ∀ x : V ⊕ W, (cumDisp H s k x - cumDisp H s 0 x - d) % N = 0 := fun x ↦ by
     have h1 := cumDisp_mod_card_eq_labeling H s k x
-    change cumDisp H s k x % N = ((H.toricPromotion^[k] s).labeling x).1 at h1
+    change cumDisp H s k x % N = ((H.toricPromotion^[k] s).labeling x).val at h1
     rw [hcyc, ToricState.cyc_iterate_labeling_apply] at h1
     rw [show (finRotate (Fintype.card (V ⊕ W)))^[d] (s.labeling x) =
         ((finRotate (Fintype.card (V ⊕ W))) ^ d) (s.labeling x) by simp [Equiv.Perm.coe_pow],

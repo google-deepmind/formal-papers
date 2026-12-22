@@ -77,6 +77,9 @@ sequential/subsequential convergence-reflecting self-mappings:
   Mappings*, preprint (2009).
 - W. Kirk and N. Shahzad, *Fixed Point Theory in Distance Spaces*, Springer, 2014,
   doi:10.1007/978-3-319-10927-5.
+* S. Moradi, *Kannan Fixed-Point Theorem On Complete Metric Spaces And On Generalized Metric
+  Spaces Depended an Another Function*, arXiv:0903.1577 (2009) (source licensed under CC BY
+  3.0).
 -/
 
 public section
@@ -241,7 +244,7 @@ theorem isRectangularMetric_of_card_le_three [Fintype X] (hcard : Fintype.card X
   rw [isRectangularMetric_iff_pairwise_ne]
   refine ⟨hnonneg, heq, hsymm, fun x y w z hxy hwx hwy hzx hzy hwz ↦ ?_⟩
   let f : Fin 4 → X := fun i ↦
-    match i.1 with
+    match i.val with
     | 0 => x
     | 1 => y
     | 2 => w
@@ -304,7 +307,7 @@ theorem IsRectangularMetric.comp_injective {Y : Type*} {d : X → X → ℝ}
 /-- Restricting a rectangular metric on $X$ to any subset $Y \subseteq X$ yields a rectangular
 metric on $Y$. -/
 theorem IsRectangularMetric.restrict {d : X → X → ℝ} (hd : IsRectangularMetric d) (Y : Set X) :
-    IsRectangularMetric (fun x y : Y ↦ d x.1 y.1) :=
+    IsRectangularMetric (fun x y : Y ↦ d x.val y.val) :=
   hd.comp_injective Subtype.val_injective
 
 /-- Scaling a rectangular metric by a positive real constant $c > 0$ yields a rectangular metric. -/
@@ -515,7 +518,7 @@ $a$. -/
 theorem IsRectangularMetric.eventually_eq_of_convergesTo_of_finite [Finite X] {d : X → X → ℝ}
     (hd : IsRectangularMetric d) {u : ℕ → X} {a : X} (hu : ConvergesTo d u a) :
     ∀ᶠ n in atTop, u n = a := by
-  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.1 := fun ⟨x, hxa⟩ ↦ by
+  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.val := fun ⟨x, hxa⟩ ↦ by
     rcases (hd.convergesTo_iff_eps.mp hu) (d x a) (hd.pos_of_ne hxa) with ⟨N, hN⟩
     exact eventually_atTop.mpr ⟨N, fun n hn hun ↦ lt_irrefl _ (hun ▸ hN n hn)⟩
   exact (eventually_all.mpr hall).mono fun n hn ↦ by_contra fun hne ↦ hn ⟨u n, hne⟩ rfl
@@ -525,7 +528,7 @@ theorem IsRectangularMetric.eventually_const_of_isCauchySeq_of_finite [Finite X]
     (hd : IsRectangularMetric d) {u : ℕ → X} (hu : IsCauchySeq d u) :
     ∃ a : X, ∀ᶠ n in atTop, u n = a := by
   rcases exists_frequently_eq_of_finite u with ⟨a, ha⟩
-  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.1 := fun ⟨x, hxa⟩ ↦ by
+  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.val := fun ⟨x, hxa⟩ ↦ by
     rcases hu (d a x) (hd.pos_of_ne hxa.symm) with ⟨N, hN⟩
     rcases (frequently_atTop.mp ha) N with ⟨m, hm, hum⟩
     refine eventually_atTop.mpr ⟨N, fun n hn hun ↦ ?_⟩

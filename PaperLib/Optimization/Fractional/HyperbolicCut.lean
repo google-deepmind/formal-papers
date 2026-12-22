@@ -66,6 +66,11 @@ programming:
   `PaperLib.Optimization.mem_secondOrderCone_euclideanSpace_iff`,
   `PaperLib.Optimization.mem_rotatedSecondOrderCone_euclideanSpace_iff`,
   `PaperLib.Optimization.mem_secondOrderCone_rotatedSecondOrderEquiv_euclideanSpace_iff`.
+
+## References
+
+* Md Isfakul Anam, Tuyen Vu, *An Advanced Fuel Efficiency Optimization Model with Fractional
+  Programming*, arXiv:2310.17913 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

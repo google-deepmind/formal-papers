@@ -52,6 +52,11 @@ This module formalizes the exponential-race / uniform-power **grand coupling** o
 * `ProbabilityTheory.grandCoupling_bool_sharpness`,
   `ProbabilityTheory.grandCoupling_fin3_sharpness`: exact tightness of the disagreement bound
   on `Bool` and `Fin 3`.
+
+## References
+
+* Ron Peretz, Dean Kraizberg, *Entropy Bounds for Local Coordination and Graph Amenability*,
+  arXiv:2606.01963 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,17 +150,17 @@ theorem probTvDist_eq_half_sum_abs {κ : Type*} [Fintype κ] [MeasurableSpace κ
     · congr 1
       ext k
       simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      have hk : k ∈ (⟨.univ, .univ⟩ : Subtype (MeasurableSet (α := κ))).1 := mem_univ k
+      have hk : k ∈ (⟨.univ, .univ⟩ : Subtype (MeasurableSet (α := κ))).val := mem_univ k
       rw [← P.sup_parts] at hk
-      change k ∈ (P.parts.sup id : Subtype (MeasurableSet (α := κ))).1 at hk
-      have hsup : (P.parts.sup id : Subtype (MeasurableSet (α := κ))).1 =
+      change k ∈ (P.parts.sup id : Subtype (MeasurableSet (α := κ))).val at hk
+      have hsup : (P.parts.sup id : Subtype (MeasurableSet (α := κ))).val =
           ⋃ p ∈ P.parts, (p : Set κ) := by
         induction P.parts using Finset.induction with
         | empty => simp
         | insert a s ha ih =>
           rw [Finset.sup_insert]
           simp only [Finset.mem_insert, Set.iUnion_iUnion_eq_or_left]
-          change a.1 ∪ (s.sup id).1 = a.1 ∪ ⋃ p ∈ s, p.1
+          change a.val ∪ (s.sup id).val = a.val ∪ ⋃ p ∈ s, p.val
           rw [ih]
       rw [hsup, Set.mem_iUnion₂] at hk
       obtain ⟨p, hp, hkp⟩ := hk
@@ -189,22 +194,22 @@ theorem probTvDist_eq_half_sum_abs {κ : Type*} [Fintype κ] [MeasurableSpace κ
       sup_parts := by
         ext k
         simp only [Finset.sup_image, Function.comp_def, mem_univ, iff_true]
-        have hsup : (Finset.univ.sup f : Subtype (MeasurableSet (α := κ))).1 =
+        have hsup : (Finset.univ.sup f : Subtype (MeasurableSet (α := κ))).val =
             ⋃ j ∈ (Finset.univ : Finset κ), ({j} : Set κ) := by
           induction (Finset.univ : Finset κ) using Finset.induction with
           | empty => simp
           | insert a s ha ih =>
             rw [Finset.sup_insert]
             simp only [Finset.mem_insert, Set.iUnion_iUnion_eq_or_left]
-            change ({a} : Set κ) ∪ (s.sup f).1 = ({a} : Set κ) ∪ ⋃ j ∈ s, ({j} : Set κ)
+            change ({a} : Set κ) ∪ (s.sup f).val = ({a} : Set κ) ∪ ⋃ j ∈ s, ({j} : Set κ)
             rw [ih]
-        change k ∈ (Finset.univ.sup f : Subtype (MeasurableSet (α := κ))).1
+        change k ∈ (Finset.univ.sup f : Subtype (MeasurableSet (α := κ))).val
         rw [hsup, Set.mem_iUnion₂]
         exact ⟨k, Finset.mem_univ k, rfl⟩
       bot_notMem := by
         intro hbot
         rcases Finset.mem_image.mp hbot with ⟨k, -, hk⟩
-        have : k ∈ (⊥ : Subtype (MeasurableSet (α := κ))).1 := hk ▸ mem_singleton k
+        have : k ∈ (⊥ : Subtype (MeasurableSet (α := κ))).val := hk ▸ mem_singleton k
         exact this }
   have hlower : ∑ k : κ, |μ.real {k} - ν.real {k}| ≤
       ⨆ (P : Finpartition (⟨.univ, .univ⟩ : Subtype (MeasurableSet (α := κ)))),
@@ -428,18 +433,21 @@ private lemma grandCouplingMeasure_raceSet_aux {κ : Type*} [Fintype κ] [Decida
       ∀ j ≠ k, ω j ∈ Ioo 0 1 ∧ (if useLt then ω j < (ω k) ^ r j else ω j ≤ (ω k) ^ r j)}
   have hS_eq : S = ((fun ω : κ → ℝ ↦ ω k) ⁻¹' Ioo 0 1) ∩
       ⋂ j : {j : κ // j ≠ k},
-        (((fun ω : κ → ℝ ↦ ω j.1) ⁻¹' Ioo 0 1) ∩
-          {ω : κ → ℝ | if useLt then ω j.1 < (ω k) ^ r j.1 else ω j.1 ≤ (ω k) ^ r j.1}) := by
+        (((fun ω : κ → ℝ ↦ ω j.val) ⁻¹' Ioo 0 1) ∩
+          {ω : κ → ℝ | if useLt then ω j.val < (ω k) ^ r j.val else ω j.val ≤
+              (ω k) ^ r j.val}) := by
     ext ω
     simp [S]
   have hS_meas : MeasurableSet S := by
     rw [hS_eq]
     refine (measurableSet_Ioo.preimage (measurable_pi_apply k)).inter
       (MeasurableSet.iInter fun j ↦ ?_)
-    refine (measurableSet_Ioo.preimage (measurable_pi_apply j.1)).inter ?_
+    refine (measurableSet_Ioo.preimage (measurable_pi_apply j.val)).inter ?_
     cases useLt
-    · exact measurableSet_le (measurable_pi_apply j.1) ((measurable_pi_apply k).pow_const (r j.1))
-    · exact measurableSet_lt (measurable_pi_apply j.1) ((measurable_pi_apply k).pow_const (r j.1))
+    · exact measurableSet_le (measurable_pi_apply j.val) ((measurable_pi_apply k).pow_const
+        (r j.val))
+    · exact measurableSet_lt (measurable_pi_apply j.val) ((measurable_pi_apply k).pow_const
+        (r j.val))
   let p : κ → Prop := fun j ↦ j ∈ ({k} : Finset κ)
   let e₁ := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : κ ↦ ℝ) p
   let _ : Unique {j : κ // p j} :=
@@ -471,30 +479,30 @@ private lemma grandCouplingMeasure_raceSet_aux {κ : Type*} [Fintype κ] [Decida
     simp [p]
     rfl
   have hsymm_ne : ∀ x : ℝ, ∀ y : {j : κ // ¬ p j} → ℝ, ∀ j : {j : κ // ¬ p j},
-      (e.symm (x, y)) j.1 = y j := by
+      (e.symm (x, y)) j.val = y j := by
     intro x y j
-    change (Equiv.piEquivPiSubtypeProd p (fun _ : κ ↦ ℝ)).symm (e₂.symm x, y) j.1 = y j
+    change (Equiv.piEquivPiSubtypeProd p (fun _ : κ ↦ ℝ)).symm (e₂.symm x, y) j.val = y j
     rw [Equiv.piEquivPiSubtypeProd_symm_apply]
-    simp [j.2]
+    simp [j.property]
   have hae : (fun x : ℝ ↦ (Measure.pi fun _ : {j : κ // ¬ p j} ↦ u)
       (Prod.mk x ⁻¹' (e.symm ⁻¹' S))) =ᵐ[u]
-      (fun x : ℝ ↦ ENNReal.ofReal (x ^ ∑ j : {j : κ // ¬ p j}, r j.1)) := by
+      (fun x : ℝ ↦ ENNReal.ofReal (x ^ ∑ j : {j : κ // ¬ p j}, r j.val)) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
     let seg : {j : κ // ¬ p j} → Set ℝ := fun j ↦
-      if useLt then Set.Ioo (0 : ℝ) (x ^ r j.1)
-      else Set.Ioc (0 : ℝ) (x ^ r j.1) ∩ Set.Ioo (0 : ℝ) 1
+      if useLt then Set.Ioo (0 : ℝ) (x ^ r j.val)
+      else Set.Ioc (0 : ℝ) (x ^ r j.val) ∩ Set.Ioo (0 : ℝ) 1
     have hslice : Prod.mk x ⁻¹' (e.symm ⁻¹' S) = Set.pi Set.univ seg := by
       ext y
       have he_k : (e.symm (x, y)) k = x := hsymm_k x y
-      have he_ne : ∀ j : {j : κ // ¬ p j}, (e.symm (x, y)) j.1 = y j := hsymm_ne x y
+      have he_ne : ∀ j : {j : κ // ¬ p j}, (e.symm (x, y)) j.val = y j := hsymm_ne x y
       simp only [mem_preimage, mem_ofPred_eq, S, he_k, hx, true_and, mem_univ_pi]
       cases useLt
       · simp only [Bool.false_eq_true, ↓reduceIte, seg, mem_inter_iff, mem_Ioc, mem_Ioo]
         constructor
         · intro hy j
           rw [← he_ne j]
-          have hj_ne : j.1 ≠ k := by simpa [p] using j.2
-          exact ⟨⟨(hy j.1 hj_ne).1.1, (hy j.1 hj_ne).2⟩, (hy j.1 hj_ne).1⟩
+          have hj_ne : j.val ≠ k := by simpa [p] using j.property
+          exact ⟨⟨(hy j.val hj_ne).1.1, (hy j.val hj_ne).2⟩, (hy j.val hj_ne).1⟩
         · intro hy j hj
           have hjp : ¬ p j := by simpa [p] using hj
           have hj' := hy ⟨j, hjp⟩
@@ -504,31 +512,31 @@ private lemma grandCouplingMeasure_raceSet_aux {κ : Type*} [Fintype κ] [Decida
         constructor
         · intro hy j
           rw [← he_ne j]
-          have hj_ne : j.1 ≠ k := by simpa [p] using j.2
-          exact ⟨(hy j.1 hj_ne).1.1, (hy j.1 hj_ne).2⟩
+          have hj_ne : j.val ≠ k := by simpa [p] using j.property
+          exact ⟨(hy j.val hj_ne).1.1, (hy j.val hj_ne).2⟩
         · intro hy j hj
           have hjp : ¬ p j := by simpa [p] using hj
           have hj' := hy ⟨j, hjp⟩
           rw [he_ne ⟨j, hjp⟩]
           exact ⟨⟨hj'.1, hj'.2.trans_le (Real.rpow_le_one hx.1.le hx.2.le (hr j))⟩, hj'.2⟩
     rw [hslice, Measure.pi_pi]
-    have hfac : ∀ j : {j : κ // ¬ p j}, u (seg j) = ENNReal.ofReal (x ^ r j.1) := by
+    have hfac : ∀ j : {j : κ // ¬ p j}, u (seg j) = ENNReal.ofReal (x ^ r j.val) := by
       intro j
-      have hle1 : x ^ r j.1 ≤ 1 := Real.rpow_le_one hx.1.le hx.2.le (hr j.1)
+      have hle1 : x ^ r j.val ≤ 1 := Real.rpow_le_one hx.1.le hx.2.le (hr j.val)
       cases useLt
       · simp only [seg, Bool.false_eq_true, ↓reduceIte]
         dsimp only [u]
         rw [Measure.restrict_apply (measurableSet_Ioc.inter measurableSet_Ioo)]
-        have hsub1 : Set.Ioo (0 : ℝ) (x ^ r j.1) ⊆
-            (Set.Ioc (0 : ℝ) (x ^ r j.1) ∩ Set.Ioo (0 : ℝ) 1) ∩ Set.Ioo (0 : ℝ) 1 := by
+        have hsub1 : Set.Ioo (0 : ℝ) (x ^ r j.val) ⊆
+            (Set.Ioc (0 : ℝ) (x ^ r j.val) ∩ Set.Ioo (0 : ℝ) 1) ∩ Set.Ioo (0 : ℝ) 1 := by
           intro z hz
           exact ⟨⟨Ioo_subset_Ioc_self hz, Set.Ioo_subset_Ioo_right hle1 hz⟩,
             Set.Ioo_subset_Ioo_right hle1 hz⟩
-        have hsub2 : (Set.Ioc (0 : ℝ) (x ^ r j.1) ∩ Set.Ioo (0 : ℝ) 1) ∩ Set.Ioo (0 : ℝ) 1 ⊆
-            Set.Ioc (0 : ℝ) (x ^ r j.1) :=
+        have hsub2 : (Set.Ioc (0 : ℝ) (x ^ r j.val) ∩ Set.Ioo (0 : ℝ) 1) ∩ Set.Ioo (0 : ℝ) 1 ⊆
+            Set.Ioc (0 : ℝ) (x ^ r j.val) :=
           Set.inter_subset_left.trans Set.inter_subset_left
         refine le_antisymm ((measure_mono hsub2).trans_eq (by rw [Real.volume_Ioc, sub_zero])) ?_
-        have hvol : ENNReal.ofReal (x ^ r j.1) = volume (Set.Ioo (0 : ℝ) (x ^ r j.1)) := by
+        have hvol : ENNReal.ofReal (x ^ r j.val) = volume (Set.Ioo (0 : ℝ) (x ^ r j.val)) := by
           rw [Real.volume_Ioo, sub_zero]
         exact hvol ▸ measure_mono hsub1
       · simp only [seg, ↓reduceIte]
@@ -536,18 +544,19 @@ private lemma grandCouplingMeasure_raceSet_aux {κ : Type*} [Fintype κ] [Decida
         rw [Measure.restrict_apply measurableSet_Ioo,
           Set.inter_eq_left.mpr (Set.Ioo_subset_Ioo_right hle1), Real.volume_Ioo, sub_zero]
     simp_rw [hfac]
-    rw [← ENNReal.ofReal_prod_of_nonneg (fun j _ ↦ Real.rpow_nonneg hx.1.le (r j.1)),
+    rw [← ENNReal.ofReal_prod_of_nonneg (fun j _ ↦ Real.rpow_nonneg hx.1.le (r j.val)),
       Real.rpow_sum_of_pos hx.1]
   rw [lintegral_congr_ae hae,
-    lintegral_Ioo_rpow (Finset.sum_nonneg fun j _ ↦ hr j.1)]
+    lintegral_Ioo_rpow (Finset.sum_nonneg fun j _ ↦ hr j.val)]
   congr 2
-  have hsum_eq : ∑ j : {j : κ // ¬ p j}, r j.1 = ∑ j ∈ Finset.univ.erase k, r j := by
+  have hsum_eq : ∑ j : {j : κ // ¬ p j}, r j.val = ∑ j ∈ Finset.univ.erase k, r j := by
     let eSub : {j : κ // ¬ p j} ≃ (Finset.univ.erase k : Finset κ) :=
-      { toFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨by simpa [p] using j.2, Finset.mem_univ _⟩⟩
-        invFun := fun j ↦ ⟨j.1, by simpa [p] using (Finset.mem_erase.mp j.2).1⟩
+      { toFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨by simpa [p] using j.property,
+          Finset.mem_univ _⟩⟩
+        invFun := fun j ↦ ⟨j.val, by simpa [p] using (Finset.mem_erase.mp j.property).1⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
-    rw [Fintype.sum_equiv eSub (fun j ↦ r j.1) (fun j ↦ r j.1) (fun _ ↦ rfl)]
+    rw [Fintype.sum_equiv eSub (fun j ↦ r j.val) (fun j ↦ r j.val) (fun _ ↦ rfl)]
     exact Finset.sum_coe_sort (Finset.univ.erase k) r
   rw [hsum_eq, add_comm]
 
@@ -701,25 +710,25 @@ theorem measureReal_ne_grandCouplingMap_le {κ : Type*} [Fintype κ] [Nonempty �
     intro k
     have hA_eq : A k = ((fun ω : κ → ℝ ↦ ω k) ⁻¹' Ioo 0 1) ∩
         ⋂ j : {j : κ // j ≠ k},
-          (((fun ω : κ → ℝ ↦ ω j.1) ⁻¹' Ioo 0 1) ∩
+          (((fun ω : κ → ℝ ↦ ω j.val) ⁻¹' Ioo 0 1) ∩
             {ω : κ → ℝ |
               (if μ.real {k} ≤ 0 then ⊤ else ENNReal.ofReal (-Real.log (ω k) / μ.real {k})) <
-                (if μ.real {j.1} ≤ 0 then ⊤
-                  else ENNReal.ofReal (-Real.log (ω j.1) / μ.real {j.1}))} ∩
+                (if μ.real {j.val} ≤ 0 then ⊤
+                  else ENNReal.ofReal (-Real.log (ω j.val) / μ.real {j.val}))} ∩
             {ω : κ → ℝ |
               (if ν.real {k} ≤ 0 then ⊤ else ENNReal.ofReal (-Real.log (ω k) / ν.real {k})) <
-                (if ν.real {j.1} ≤ 0 then ⊤
-                  else ENNReal.ofReal (-Real.log (ω j.1) / ν.real {j.1}))}) := by
+                (if ν.real {j.val} ≤ 0 then ⊤
+                  else ENNReal.ofReal (-Real.log (ω j.val) / ν.real {j.val}))}) := by
       ext ω
       simp [A, and_assoc]
     rw [hA_eq]
     refine (measurableSet_Ioo.preimage (measurable_pi_apply k)).inter
       (MeasurableSet.iInter fun j ↦ ?_)
-    refine ((measurableSet_Ioo.preimage (measurable_pi_apply j.1)).inter ?_).inter ?_
+    refine ((measurableSet_Ioo.preimage (measurable_pi_apply j.val)).inter ?_).inter ?_
     · exact measurableSet_lt (measurable_grandCouplingScore μ k)
-        (measurable_grandCouplingScore μ j.1)
+        (measurable_grandCouplingScore μ j.val)
     · exact measurableSet_lt (measurable_grandCouplingScore ν k)
-        (measurable_grandCouplingScore ν j.1)
+        (measurable_grandCouplingScore ν j.val)
   have hA_disj : Pairwise fun k₁ k₂ ↦ Disjoint (A k₁) (A k₂) := by
     intro k₁ k₂ hne
     rw [Set.disjoint_left]

@@ -51,6 +51,11 @@ and homomorphisms into finite products of permutation wreath products:
   `SplitMetacyclicGroup.trivialUnitProj`,
   `SplitMetacyclicGroup.trivialUnit_proj_map_a_ne_one`,
   `SplitMetacyclicGroup.trivialUnit_proj_not_injective`: positive and negative witnesses.
+
+## References
+
+* Benson Farb, *Irrationality of the general smooth quartic $3$-fold using intermediate
+  Jacobians*, arXiv:2407.16084 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

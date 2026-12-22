@@ -465,8 +465,8 @@ theorem exists_isCompleteMapping_image_eq_of_normal [Finite G]
   have hA_inj : Function.Injective A := by
     rintro ⟨t₁, n₁⟩ ⟨t₂, n₂⟩ h
     have hq : (A (t₁, n₁) : G ⧸ N) = (A (t₂, n₂) : G ⧸ N) := congrArg QuotientGroup.mk h
-    have hconj1 : y t₁ * (n₁ : G) * (y t₁)⁻¹ ∈ N := ‹N.Normal›.conj_mem n₁ n₁.2 (y t₁)
-    have hconj2 : y t₂ * (n₂ : G) * (y t₂)⁻¹ ∈ N := ‹N.Normal›.conj_mem n₂ n₂.2 (y t₂)
+    have hconj1 : y t₁ * (n₁ : G) * (y t₁)⁻¹ ∈ N := ‹N.Normal›.conj_mem n₁ n₁.property (y t₁)
+    have hconj2 : y t₂ * (n₂ : G) * (y t₂)⁻¹ ∈ N := ‹N.Normal›.conj_mem n₂ n₂.property (y t₂)
     have hmk1 : (A (t₁, n₁) : G ⧸ N) = t₁ := by
       change ((x t₁ * (y t₁ * (n₁ : G) * (y t₁)⁻¹) : G) : G ⧸ N) = t₁
       rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr hconj1, mul_one, hx_mk]
@@ -483,10 +483,10 @@ theorem exists_isCompleteMapping_image_eq_of_normal [Finite G]
     have hq : (B (t₁, n₁) : G ⧸ N) = (B (t₂, n₂) : G ⧸ N) := congrArg QuotientGroup.mk h
     have hmk1 : (B (t₁, n₁) : G ⧸ N) = θbar t₁ := by
       change ((y t₁ * (φ n₁ : G) : G) : G ⧸ N) = θbar t₁
-      rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr (φ n₁).2, mul_one, hy_mk]
+      rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr (φ n₁).property, mul_one, hy_mk]
     have hmk2 : (B (t₂, n₂) : G ⧸ N) = θbar t₂ := by
       change ((y t₂ * (φ n₂ : G) : G) : G ⧸ N) = θbar t₂
-      rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr (φ n₂).2, mul_one, hy_mk]
+      rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr (φ n₂).property, mul_one, hy_mk]
     have ht : t₁ = t₂ := hθbar.1.1 (hmk1.symm.trans (hq.trans hmk2))
     subst ht
     exact Prod.ext rfl (hφ.1.1 (Subtype.ext (mul_left_cancel h)))
@@ -496,12 +496,14 @@ theorem exists_isCompleteMapping_image_eq_of_normal [Finite G]
     have hmk1 : (C (t₁, n₁) : G ⧸ N) = t₁ * θbar t₁ := by
       change ((x t₁ * y t₁ * (n₁ : G) * (φ n₁ : G) : G) : G ⧸ N) = t₁ * θbar t₁
       rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_mul,
-        (QuotientGroup.eq_one_iff _).mpr n₁.2, (QuotientGroup.eq_one_iff _).mpr (φ n₁).2,
+        (QuotientGroup.eq_one_iff _).mpr n₁.property, (QuotientGroup.eq_one_iff _).mpr
+            (φ n₁).property,
         mul_one, mul_one, hx_mk, hy_mk]
     have hmk2 : (C (t₂, n₂) : G ⧸ N) = t₂ * θbar t₂ := by
       change ((x t₂ * y t₂ * (n₂ : G) * (φ n₂ : G) : G) : G ⧸ N) = t₂ * θbar t₂
       rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_mul,
-        (QuotientGroup.eq_one_iff _).mpr n₂.2, (QuotientGroup.eq_one_iff _).mpr (φ n₂).2,
+        (QuotientGroup.eq_one_iff _).mpr n₂.property, (QuotientGroup.eq_one_iff _).mpr
+            (φ n₂).property,
         mul_one, mul_one, hx_mk, hy_mk]
     have ht : t₁ = t₂ := hθbar.2.1 (hmk1.symm.trans (hq.trans hmk2))
     subst ht
@@ -518,10 +520,10 @@ theorem exists_isCompleteMapping_image_eq_of_normal [Finite G]
     ⟨(hbij A hA_inj).bijOn_univ, (hbij B hB_inj).bijOn_univ, (hbij C hC_inj).bijOn_univ, hABC⟩
   obtain ⟨θ, hθ, hθ_eq⟩ := htriple.exists_isCompleteMapping_eq
   refine ⟨θ, hθ, ?_⟩
-  have hAP_mem : ∀ p : Pbar × P0, A (p.1.1, p.2.1) ∈ P := fun ⟨⟨t, ht⟩, ⟨n, hn⟩⟩ ↦ by
+  have hAP_mem : ∀ p : Pbar × P0, A (p.1.val, p.2.val) ∈ P := fun ⟨⟨t, ht⟩, ⟨n, hn⟩⟩ ↦ by
     dsimp only [A]
     exact P.mul_mem (hx_P ht) (P.mul_mem (P.mul_mem (hy_P ht) hn) (P.inv_mem (hy_P ht)))
-  have hBP_mem : ∀ p : Pbar × P0, B (p.1.1, p.2.1) ∈ P := fun ⟨⟨t, ht⟩, ⟨n, hn⟩⟩ ↦ by
+  have hBP_mem : ∀ p : Pbar × P0, B (p.1.val, p.2.val) ∈ P := fun ⟨⟨t, ht⟩, ⟨n, hn⟩⟩ ↦ by
     dsimp only [B]
     have hφn : φ n ∈ P0 := by
       rw [← SetLike.mem_coe, ← hφP]
@@ -544,7 +546,7 @@ theorem exists_isCompleteMapping_image_eq_of_normal [Finite G]
     have hmul := f.ker.card_mul_index
     rw [Subgroup.index_ker, hcard_ker, hcard_range, mul_comm] at hmul
     rw [Nat.card_prod, hmul]
-  let AR : Pbar × P0 → P := fun p ↦ ⟨A (p.1.1, p.2.1), hAP_mem p⟩
+  let AR : Pbar × P0 → P := fun p ↦ ⟨A (p.1.val, p.2.val), hAP_mem p⟩
   have hAR_inj : Function.Injective AR := fun p₁ p₂ h ↦ by
     have h1 := hA_inj (congrArg Subtype.val h)
     exact Prod.ext (Subtype.ext (congrArg Prod.fst h1)) (Subtype.ext (congrArg Prod.snd h1))
@@ -556,7 +558,7 @@ theorem exists_isCompleteMapping_image_eq_of_normal [Finite G]
   have hsub : θ '' (P : Set G) ⊆ (P : Set G) := by
     rintro _ ⟨g, hg, rfl⟩
     obtain ⟨p, hp⟩ := hAR_surj ⟨g, hg⟩
-    have hg_eq : g = A (p.1.1, p.2.1) := (congrArg Subtype.val hp).symm
+    have hg_eq : g = A (p.1.val, p.2.val) := (congrArg Subtype.val hp).symm
     rw [hg_eq, hθ_eq]
     exact hBP_mem p
   let _ := Fintype.ofFinite G
@@ -664,7 +666,7 @@ theorem exists_isCompleteMappingTriple_local_wilcox [Finite G]
     fun i ↦ hcoset_eq (htz.mapsTo (Set.mem_univ i)) (hz_mem i)
   have hy_in_S : ∀ i, y i ∈ S := fun i ↦ hcoset_sub (hty.mapsTo (Set.mem_univ i)) (hy_mem i)
   have hy_mul_in_S : ∀ i j, y i * (a j : G) ∈ S :=
-    fun i j ↦ hS_right (y i) (hy_in_S i) (a j) (a j).2
+    fun i j ↦ hS_right (y i) (hy_in_S i) (a j) (a j).property
   let dr : I → J → H × I := fun i j ↦ (hy_right (y i * (a j : G)) (hy_mul_in_S i j)).choose
   let d : I → J → H := fun i j ↦ (dr i j).1
   let r : I → J → I := fun i j ↦ (dr i j).2
@@ -693,17 +695,17 @@ theorem exists_isCompleteMappingTriple_local_wilcox [Finite G]
         calc (f i₁)⁻¹ * f i₂ = (f i₁)⁻¹ * (f i₂ * (h₂ : G)) * (h₂ : G)⁻¹ := by group
           _ = (f i₁)⁻¹ * (f i₁ * (h₁ : G)) * (h₂ : G)⁻¹ := by rw [← heq]
           _ = (h₁ : G) * (h₂ : G)⁻¹ := by group
-      exact h1 ▸ H.mul_mem h₁.2 (H.inv_mem h₂.2)
+      exact h1 ▸ H.mul_mem h₁.property (H.inv_mem h₂.property)
     have hi : i₁ = i₂ :=
       htf.injOn (Set.mem_univ i₁) (Set.mem_univ i₂) ((hf i₁).symm.trans (hcos.trans (hf i₂)))
     subst hi
     exact ⟨rfl, Subtype.ext (mul_left_cancel heq)⟩
   have hA_maps : Set.MapsTo A Set.univ S := fun ⟨i, j⟩ _ ↦
-    hcoset_sub (htx.mapsTo (Set.mem_univ i)) (hx_coset i ▸ ⟨d i j, (d i j).2, rfl⟩)
+    hcoset_sub (htx.mapsTo (Set.mem_univ i)) (hx_coset i ▸ ⟨d i j, (d i j).property, rfl⟩)
   have hB_maps : Set.MapsTo B Set.univ S := fun ⟨i, j⟩ _ ↦
-    hcoset_sub (hty.mapsTo (Set.mem_univ (r i j))) (hy_coset (r i j) ▸ ⟨b j, (b j).2, rfl⟩)
+    hcoset_sub (hty.mapsTo (Set.mem_univ (r i j))) (hy_coset (r i j) ▸ ⟨b j, (b j).property, rfl⟩)
   have hC_maps : Set.MapsTo C Set.univ S := fun ⟨i, j⟩ _ ↦
-    hcoset_sub (htz.mapsTo (Set.mem_univ i)) (hz_coset i ▸ ⟨c j, (c j).2, rfl⟩)
+    hcoset_sub (htz.mapsTo (Set.mem_univ i)) (hz_coset i ▸ ⟨c j, (c j).property, rfl⟩)
   have ha_inj : Function.Injective a := (Set.bijOn_univ.mp habc.1).1
   have hb_inj : Function.Injective b := (Set.bijOn_univ.mp habc.2.1).1
   have hc_inj : Function.Injective c := (Set.bijOn_univ.mp habc.2.2.1).1
@@ -746,7 +748,7 @@ theorem exists_isCompleteMappingTriple_local_wilcox [Finite G]
           _ = y (r i₂ j₁) * (a j₁ : G)⁻¹ := by group
       simpa [Subgroup.coe_inv] using h1.trans (by rw [hr, ← h2])
     have hs_mem : ((d i₁ j₁)⁻¹ : G) * y i₁ ∈ S :=
-      hS_left (y i₁) (hy_in_S i₁) ((d i₁ j₁)⁻¹ : H) ((d i₁ j₁)⁻¹).2
+      hS_left (y i₁) (hy_in_S i₁) ((d i₁ j₁)⁻¹ : H) ((d i₁ j₁)⁻¹).property
     have huniq := (hy_right _ hs_mem).unique (y₁ := ((d i₁ j₁)⁻¹, i₁)) (y₂ := ((d i₂ j₁)⁻¹, i₂))
       rfl hy_same.symm
     exact Prod.ext (congrArg Prod.snd huniq) rfl
@@ -882,7 +884,7 @@ theorem exists_isCompleteMapping_eqOn_of_isComplement' [Finite G]
       {C : Set G | ∃ s ∈ (Set.univ : Set G), C = s • (K : Set G)} := by
     refine ⟨fun h _ ↦ ⟨(h : G), trivial, rfl⟩, fun h₁ _ h₂ _ heq ↦ ?_, ?_⟩
     · have h12 : (h₁ : G)⁻¹ * (h₂ : G) ∈ K := (leftCoset_eq_iff K).mp heq
-      have h12' : (h₁ : G)⁻¹ * (h₂ : G) ∈ H := H.mul_mem (H.inv_mem h₁.2) h₂.2
+      have h12' : (h₁ : G)⁻¹ * (h₂ : G) ∈ H := H.mul_mem (H.inv_mem h₁.property) h₂.property
       have hdisj : Disjoint H K := hHK.disjoint
       have he1 : (h₁ : G)⁻¹ * (h₂ : G) = 1 := Subgroup.disjoint_def.mp hdisj h12' h12
       exact Subtype.ext (inv_mul_eq_one.mp he1)
@@ -988,11 +990,11 @@ theorem hasCompleteMappingTriple_doubleCoset [Finite G] (H : Subgroup G)
     intro w hw U hU
     have hD_eq : D = DoubleCoset.doubleCoset w (H : Set G) H :=
       (DoubleCoset.doubleCoset_eq_of_mem hw).symm
-    refine ⟨fun t _ ↦ ⟨((t : H) : G) * w, hD_left w hw (t : H) (t : H).2, rfl⟩,
+    refine ⟨fun t _ ↦ ⟨((t : H) : G) * w, hD_left w hw (t : H) (t : H).property, rfl⟩,
       fun t₁ _ t₂ _ heq ↦ ?_, fun C hC ↦ ?_⟩
     · have hinv : (t₁ : H)⁻¹ * (t₂ : H) ∈ Hsub w := by
         have hm := (leftCoset_eq_iff H).mp heq
-        refine ⟨((t₁ : H)⁻¹ * (t₂ : H)).2,
+        refine ⟨((t₁ : H)⁻¹ * (t₂ : H)).property,
           w⁻¹ * (((t₁ : H) : G)⁻¹ * ((t₂ : H) : G)) * w, ?_,
           by simp [MulAut.conj_apply]; group⟩
         simpa [mul_assoc] using hm
@@ -1022,7 +1024,7 @@ theorem hasCompleteMappingTriple_doubleCoset [Finite G] (H : Subgroup G)
   have htz : Set.BijOn tz Set.univ cosetsD := hbij_from_trans hzD hTcommon.isComplement_right
   have hmul : ∀ t : T, tz t ⊆ tx t * ty t := fun t _ ⟨h, hh, hheq⟩ ↦ by
     refine ⟨((t : H) : G) * x * ((μ t : H) : G)⁻¹,
-      ⟨((μ t : H) : G)⁻¹, H.inv_mem (μ t : H).2, rfl⟩,
+      ⟨((μ t : H) : G)⁻¹, H.inv_mem (μ t : H).property, rfl⟩,
       ((μ t : H) : G) * y * h, ⟨h, hh, rfl⟩, ?_⟩
     dsimp only at hheq ⊢
     rw [← hheq, ← hxy, smul_eq_mul]; group
@@ -1052,8 +1054,8 @@ theorem hasCompleteMappingTriple_doubleCoset [Finite G] (H : Subgroup G)
           rw [← hkeq]
           exact hD_right s hs k hk⟩
         invFun := fun q ↦ by
-          have hqD : q.1.out ∈ D := q.2 (by simp)
-          exact (hty.surjOn ⟨q.1.out, hqD, rfl⟩).choose
+          have hqD : q.val.out ∈ D := q.property (by simp)
+          exact (hty.surjOn ⟨q.val.out, hqD, rfl⟩).choose
         left_inv := fun t ↦ by
           dsimp only
           set q : G ⧸ H := ((((μ t : H) : G) * y : G) : G ⧸ H)
@@ -1071,27 +1073,27 @@ theorem hasCompleteMappingTriple_doubleCoset [Finite G] (H : Subgroup G)
           exact hty.injOn (Set.mem_univ _) (Set.mem_univ _) (hspec.trans hqcos)
         right_inv := fun q ↦ by
           apply Subtype.ext
-          have hqD : q.1.out ∈ D := q.2 (by simp)
-          have hspec := (hty.surjOn ⟨q.1.out, hqD, rfl⟩).choose_spec.2
-          change ((((μ _ : H) : G) * y : G) : G ⧸ H) = q.1
-          rw [← QuotientGroup.out_eq' q.1, QuotientGroup.eq]
+          have hqD : q.val.out ∈ D := q.property (by simp)
+          have hspec := (hty.surjOn ⟨q.val.out, hqD, rfl⟩).choose_spec.2
+          change ((((μ _ : H) : G) * y : G) : G ⧸ H) = q.val
+          rw [← QuotientGroup.out_eq' q.val, QuotientGroup.eq]
           exact (leftCoset_eq_iff H).mp hspec }
     exact Nat.card_congr eTL
   let _ := Fintype.ofFinite Rcos
   let eTR : T ≃ Rcos := Fintype.equivOfCardEq (by
     rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hcard_TL, hcard_LR])
-  have hinter : ∀ t : T, (ty t ∩ (Quotient.mk'' ⁻¹' {(eTR t).1})).Nonempty := fun t ↦ by
-    have h1 : ((μ t : H) : G) * y ∈ D := hD_left y hyD (μ t : H) (μ t : H).2
-    have h2 : (eTR t).1.out ∈ D := (eTR t).2 (by simp)
+  have hinter : ∀ t : T, (ty t ∩ (Quotient.mk'' ⁻¹' {(eTR t).val})).Nonempty := fun t ↦ by
+    have h1 : ((μ t : H) : G) * y ∈ D := hD_left y hyD (μ t : H) (μ t : H).property
+    have h2 : (eTR t).val.out ∈ D := (eTR t).property (by simp)
     obtain ⟨w, hwL, hwR⟩ := Subgroup.leftCoset_inter_rightCoset_nonempty_of_mem_doubleCoset h1 h2
     refine ⟨w, hwL, ?_⟩
-    rw [Set.mem_preimage, Set.mem_singleton_iff, ← Quotient.out_eq' (eTR t).1, Quotient.eq'',
+    rw [Set.mem_preimage, Set.mem_singleton_iff, ← Quotient.out_eq' (eTR t).val, Quotient.eq'',
       QuotientGroup.rightRel_apply]
     simpa using H.inv_mem ((mem_rightCoset_iff _).mp hwR)
   let yRep : T → G := fun t ↦ (hinter t).choose
   have hyRep_mem : ∀ t, yRep t ∈ ty t := fun t ↦ (hinter t).choose_spec.1
   have hyRep_rcos : ∀ t,
-      (Quotient.mk'' (yRep t) : Quotient (QuotientGroup.rightRel H)) = (eTR t).1 :=
+      (Quotient.mk'' (yRep t) : Quotient (QuotientGroup.rightRel H)) = (eTR t).val :=
     fun t ↦ Set.mem_singleton_iff.mp (Set.mem_preimage.mp (hinter t).choose_spec.2)
   have hy_right : ∀ s ∈ D, ∃! q : H × T, (q.1 : G) * yRep q.2 = s := fun s hsD ↦ by
     let r : Rcos := ⟨Quotient.mk'' s, fun w hw ↦ by
@@ -1105,7 +1107,7 @@ theorem hasCompleteMappingTriple_doubleCoset [Finite G] (H : Subgroup G)
       rw [← Quotient.eq'', hyRep_rcos t₀, eTR.apply_symm_apply]
     have hs_inv : s * (yRep t₀)⁻¹ ∈ H := QuotientGroup.rightRel_apply.mp hrel
     refine ⟨(⟨s * (yRep t₀)⁻¹, hs_inv⟩, t₀), by simp [mul_assoc], fun ⟨h, t⟩ hht ↦ ?_⟩
-    have hr_eq : (eTR t).1 = r.1 := by
+    have hr_eq : (eTR t).val = r.val := by
       rw [← hyRep_rcos t, Quotient.eq'', QuotientGroup.rightRel_apply, ← hht]
       simp [mul_assoc]
     have ht_eq : t = t₀ := eTR.injective (Subtype.ext hr_eq |>.trans (eTR.apply_symm_apply r).symm)
@@ -1132,22 +1134,22 @@ theorem hasCompleteMappingTriple_biUnion {ι : Type*} (s : Set ι) (S : ι → S
     (hS : ∀ i ∈ s, HasCompleteMappingTriple (S i)) :
     HasCompleteMappingTriple (⋃ i ∈ s, S i) := by
   classical
-  let I : Type _ := Σ i : s, S i.1
-  let A : I → G := fun p ↦ (hS p.1.1 p.1.2).choose p.2
-  let B : I → G := fun p ↦ (hS p.1.1 p.1.2).choose_spec.choose p.2
-  let C : I → G := fun p ↦ (hS p.1.1 p.1.2).choose_spec.choose_spec.choose p.2
-  have hspec : ∀ i : s, IsCompleteMappingTriple (S i.1)
+  let I : Type _ := Σ i : s, S i.val
+  let A : I → G := fun p ↦ (hS p.1.val p.1.property).choose p.2
+  let B : I → G := fun p ↦ (hS p.1.val p.1.property).choose_spec.choose p.2
+  let C : I → G := fun p ↦ (hS p.1.val p.1.property).choose_spec.choose_spec.choose p.2
+  have hspec : ∀ i : s, IsCompleteMappingTriple (S i.val)
       (fun x ↦ A ⟨i, x⟩) (fun x ↦ B ⟨i, x⟩) (fun x ↦ C ⟨i, x⟩) :=
-    fun i ↦ (hS i.1 i.2).choose_spec.choose_spec.choose_spec
-  have hbij : ∀ (F : I → G), (∀ i : s, Set.BijOn (fun x ↦ F ⟨i, x⟩) Set.univ (S i.1)) →
+    fun i ↦ (hS i.val i.property).choose_spec.choose_spec.choose_spec
+  have hbij : ∀ (F : I → G), (∀ i : s, Set.BijOn (fun x ↦ F ⟨i, x⟩) Set.univ (S i.val)) →
       Set.BijOn F Set.univ (⋃ i ∈ s, S i) := fun F hF ↦ by
-    refine ⟨fun ⟨i, x⟩ _ ↦ Set.mem_biUnion i.2 ((hF i).mapsTo (Set.mem_univ x)),
+    refine ⟨fun ⟨i, x⟩ _ ↦ Set.mem_biUnion i.property ((hF i).mapsTo (Set.mem_univ x)),
       fun ⟨i₁, x₁⟩ _ ⟨i₂, x₂⟩ _ heq ↦ ?_, fun g hg ↦ ?_⟩
-    · have hm1 : F ⟨i₁, x₁⟩ ∈ S i₁.1 := (hF i₁).mapsTo (Set.mem_univ x₁)
-      have hm2 : F ⟨i₁, x₁⟩ ∈ S i₂.1 := heq ▸ (hF i₂).mapsTo (Set.mem_univ x₂)
+    · have hm1 : F ⟨i₁, x₁⟩ ∈ S i₁.val := (hF i₁).mapsTo (Set.mem_univ x₁)
+      have hm2 : F ⟨i₁, x₁⟩ ∈ S i₂.val := heq ▸ (hF i₂).mapsTo (Set.mem_univ x₂)
       have hi : i₁ = i₂ := Subtype.ext <| by
         by_contra hne
-        exact Set.disjoint_left.mp (hdisj i₁.2 i₂.2 hne) hm1 hm2
+        exact Set.disjoint_left.mp (hdisj i₁.property i₂.property hne) hm1 hm2
       subst hi
       exact congrArg (Sigma.mk i₁) ((hF i₁).injOn (Set.mem_univ x₁) (Set.mem_univ x₂) heq)
     · obtain ⟨i, hi, hgi⟩ := Set.mem_iUnion₂.mp hg

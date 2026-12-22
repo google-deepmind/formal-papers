@@ -81,6 +81,12 @@ unconditional plain ($C$) and prefix-free ($K$) Kolmogorov complexity over binar
   `Computability.exists_computable₂_ge_plainComplexityCond`,
   `Computability.exists_computable₂_ge_prefixComplexityCond`: positive contrast showing existence of
   computable upper bounds on $C$ and $K$.
+
+## References
+
+* Kamal Dingle, Boumediene Hamzi, Marcus Hutter, Houman Owhadi, *Retrodicting Chaotic Systems:
+  An Algorithmic Information Theory Approach*, arXiv:2507.04780 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

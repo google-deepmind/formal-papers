@@ -68,6 +68,12 @@ Berge's maximum-degree lower bound on canonical Mathlib `SimpleGraph` carriers.
   `SimpleGraph.indepNum_pathGraph_four`,
   `SimpleGraph.ceil_card_div_one_add_maxDegree_pathGraph_four`,
   `SimpleGraph.indepDominationNumber_lt_indepNum_pathGraph_three`.
+
+## References
+
+* Abel Cabrera-Martínez, José Luis López-Carmona, Ismael Rios-Villamar, Alejandro Serrano-Díaz,
+  *Independent domination in central graphs*, arXiv:2609.16357 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -220,14 +226,14 @@ finsets. -/
 def Iso.indepDominatingFinsetsEquiv [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) :
     G.indepDominatingFinsets ≃ H.indepDominatingFinsets where
-  toFun S := ⟨S.1.map e.toEquiv.toEmbedding, by
+  toFun S := ⟨S.val.map e.toEquiv.toEmbedding, by
     rw [mem_indepDominatingFinsets]
-    simpa [Finset.coe_map] using (e.isIndepDominatingSet_image_iff (S.1 : Set V)).mpr
-      ((G.mem_indepDominatingFinsets S.1).mp S.2)⟩
-  invFun T := ⟨T.1.map e.symm.toEquiv.toEmbedding, by
+    simpa [Finset.coe_map] using (e.isIndepDominatingSet_image_iff (S.val : Set V)).mpr
+      ((G.mem_indepDominatingFinsets S.val).mp S.property)⟩
+  invFun T := ⟨T.val.map e.symm.toEquiv.toEmbedding, by
     rw [mem_indepDominatingFinsets]
-    simpa [Finset.coe_map] using (e.symm.isIndepDominatingSet_image_iff (T.1 : Set W)).mpr
-      ((H.mem_indepDominatingFinsets T.1).mp T.2)⟩
+    simpa [Finset.coe_map] using (e.symm.isIndepDominatingSet_image_iff (T.val : Set W)).mpr
+      ((H.mem_indepDominatingFinsets T.val).mp T.property)⟩
   left_inv S := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp
   right_inv T := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp
 
@@ -431,19 +437,19 @@ def indepDominatingFinsetsSumEquiv [Fintype V] [Fintype W]
     (G ⊕g H).indepDominatingFinsets ≃
       G.indepDominatingFinsets × H.indepDominatingFinsets where
   toFun S :=
-    (⟨S.1.toLeft, (G.mem_indepDominatingFinsets _).mpr <| by
+    (⟨S.val.toLeft, (G.mem_indepDominatingFinsets _).mpr <| by
         simpa [preimage_inl_coe_finset] using
-          ((G.isIndepDominatingSet_sum_iff H (S.1 : Set (V ⊕ W))).mp
-            (((G ⊕g H).mem_indepDominatingFinsets _).mp S.2)).1⟩,
-     ⟨S.1.toRight, (H.mem_indepDominatingFinsets _).mpr <| by
+          ((G.isIndepDominatingSet_sum_iff H (S.val : Set (V ⊕ W))).mp
+            (((G ⊕g H).mem_indepDominatingFinsets _).mp S.property)).1⟩,
+     ⟨S.val.toRight, (H.mem_indepDominatingFinsets _).mpr <| by
         simpa [preimage_inr_coe_finset] using
-          ((G.isIndepDominatingSet_sum_iff H (S.1 : Set (V ⊕ W))).mp
-            (((G ⊕g H).mem_indepDominatingFinsets _).mp S.2)).2⟩)
+          ((G.isIndepDominatingSet_sum_iff H (S.val : Set (V ⊕ W))).mp
+            (((G ⊕g H).mem_indepDominatingFinsets _).mp S.property)).2⟩)
   invFun p :=
-    ⟨p.1.1.disjSum p.2.1, ((G ⊕g H).mem_indepDominatingFinsets _).mpr <|
-      (G.isIndepDominatingSet_sum_disjSum_iff H p.1.1 p.2.1).mpr
-        ⟨(G.mem_indepDominatingFinsets _).mp p.1.2,
-          (H.mem_indepDominatingFinsets _).mp p.2.2⟩⟩
+    ⟨p.1.val.disjSum p.2.val, ((G ⊕g H).mem_indepDominatingFinsets _).mpr <|
+      (G.isIndepDominatingSet_sum_disjSum_iff H p.1.val p.2.val).mpr
+        ⟨(G.mem_indepDominatingFinsets _).mp p.1.property,
+          (H.mem_indepDominatingFinsets _).mp p.2.property⟩⟩
   left_inv S := Subtype.ext Finset.toLeft_disjSum_toRight
   right_inv p := Prod.ext (Subtype.ext Finset.toLeft_disjSum) (Subtype.ext Finset.toRight_disjSum)
 

@@ -34,6 +34,12 @@ the Beyl--Tappe epicenter, and sharpness witnesses.
   (1938), 387--412.
 - F. R. Beyl, U. Felgner, and P. Schmid, *On groups occurring as center factor groups*, J. Algebra
   61 (1979), 161--177.
+
+## References
+
+* Ammu E. Antony, Sathasivam K, Viji Z. Thomas, *Invariance of Schur multiplier, Bogomolov
+  multiplier and the minimal number of generators under a variant of isoclinism*,
+  arXiv:2207.06005 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +170,8 @@ private lemma isCapable_pi_multiplicative_zmod_of_eq_last_aux {k : ℕ} (n : Fin
           have hinj := zmodScaleHom_injective (hn_pos i.castSucc) hm_pos (hn_dvd i.castSucc)
           exact Multiplicative.toAdd.injective (by simpa using hinj (hzero.trans (map_zero _).symm))
       · rw [← TauCeti.FactorSet.range_inl_eq_ker_rightHom]
-        exact α.inl_range_le_center TauCeti.trivialMulDistribMulAction_smul
+        exact (TauCeti.FactorSet.range_inl_le_center_iff α).mpr
+          TauCeti.trivialMulDistribMulAction_smul
     refine ⟨⟨α.Extension, inferInstance, ⟨?_⟩⟩⟩
     exact (QuotientGroup.quotientMulEquivOfEq hcenter).trans
       (QuotientGroup.quotientKerEquivOfSurjective (TauCeti.FactorSet.rightHom α)
@@ -247,7 +254,7 @@ theorem isCapable_iff_invariantFactors (G : Type u) [CommGroup G] [Finite G] :
             Pi.mul_apply, Pi.inv_apply, Pi.pow_apply, Pi.one_apply]
           by_cases hi : i = i₁
           · subst hi
-            have : NeZero d[i₁] := ⟨(hd.pos (List.getElem_mem i₁.2)).ne'⟩
+            have : NeZero d[i₁] := ⟨(hd.pos (List.getElem_mem i₁.isLt)).ne'⟩
             have hpowj : (g_last i₁) ^ j = φ u i₁ := by
               dsimp only [g_last]
               rw [Pi.mulSingle_eq_same]
@@ -257,7 +264,7 @@ theorem isCapable_iff_invariantFactors (G : Type u) [CommGroup G] [Finite G] :
           · dsimp only [g_last]
             rw [Pi.mulSingle_eq_of_ne hi, one_pow, inv_one, mul_one]
             have hdi_dvd : d[i] ∣ a := hd.dvd_of_le (Fin.mk_le_mk.mpr (by
-              have hval : i.1 ≠ d.length - 1 := fun h ↦ hi (Fin.ext h)
+              have hval : i.val ≠ d.length - 1 := fun h ↦ hi (Fin.ext h)
               omega))
             have hpow_zmod : ∀ z : ZMod d[i], a • z = 0 := fun z ↦ by
               obtain ⟨q, hq⟩ := hdi_dvd
@@ -294,9 +301,9 @@ theorem isCapable_iff_invariantFactors (G : Type u) [CommGroup G] [Finite G] :
       have hkm : k + 2 = d.length := Nat.sub_add_cancel hlen2'
       let f : Fin d.length → ℕ := fun i ↦ d[i]
       let n : Fin (k + 2) → ℕ := fun i ↦ f (i.cast hkm)
-      have hn_pos : ∀ i, 0 < n i := fun i ↦ hd.pos (List.getElem_mem (i.cast hkm).2)
+      have hn_pos : ∀ i, 0 < n i := fun i ↦ hd.pos (List.getElem_mem (i.cast hkm).isLt)
       have hn_dvd : ∀ i, n i ∣ n (Fin.last (k + 1)) := fun i ↦
-        hd.dvd_of_le (Fin.le_iff_val_le_val.mpr (Nat.le_of_lt_succ i.2))
+        hd.dvd_of_le (Fin.le_iff_val_le_val.mpr (Nat.le_of_lt_succ i.isLt))
       have hn_eq : n (Fin.castSucc (Fin.last k)) = n (Fin.last (k + 1)) := by
         have hidx1 : Fin.cast hkm (Fin.castSucc (Fin.last k)) = ⟨d.length - 2, by omega⟩ :=
           Fin.ext (by simp only [Fin.val_cast, Fin.val_castSucc, Fin.val_last, k])
@@ -371,7 +378,7 @@ theorem isCapable_quotient_agemo_pi_zmod {k : ℕ} (n : Fin (k + 2) → ℕ)
   let H₀ := ∀ i : Fin (k + 2), Multiplicative (ZMod (n' i))
   have hm_pos : 0 < m := hn_pos (Fin.castSucc (Fin.last k))
   have hn_chain : ∀ {i j : Fin (k + 2)}, i ≤ j → n i ∣ n j := fun {i j} hij ↦
-    dvd_of_le_succ_chain hn_dvd i.2 j.2 hij
+    dvd_of_le_succ_chain hn_dvd i.isLt j.isLt hij
   have hn'_pos : ∀ i, 0 < n' i := fun i ↦ by
     dsimp only [n']; split_ifs <;> [exact hm_pos; exact hn_pos i]
   have hn'_last : n' (Fin.last (k + 1)) = m := by simp [n']
@@ -379,8 +386,8 @@ theorem isCapable_quotient_agemo_pi_zmod {k : ℕ} (n : Fin (k + 2) → ℕ)
     dsimp only [n']; split_ifs with h
     · exact dvd_rfl
     · exact hn_chain (Fin.mk_le_mk.mpr (by
-        have hi : i.1 ≠ k + 1 := fun hv ↦ h (Fin.ext hv)
-        have hi_lt := i.2
+        have hi : i.val ≠ k + 1 := fun hv ↦ h (Fin.ext hv)
+        have hi_lt := i.isLt
         simp only [Fin.val_last]; omega))
   have hn'_dvd_n : ∀ i, n' i ∣ n i := fun i ↦ by
     dsimp only [n']; split_ifs with h
@@ -558,7 +565,7 @@ theorem epicenter_lt_top_of_not_isCyclic {G : Type u} [CommGroup G] [Finite G]
     rwa [hcomm_bot, bot_sup_eq] at hle
   refine lt_of_le_of_lt hepi_le (lt_top_iff_ne_top.mpr fun htop ↦ ?_)
   let b := n (Fin.last (k + 1))
-  have hm_gt1 : 1 < m := hd.one_lt (List.getElem_mem ((Fin.castSucc (Fin.last k)).cast hkm).2)
+  have hm_gt1 : 1 < m := hd.one_lt (List.getElem_mem ((Fin.castSucc (Fin.last k)).cast hkm).isLt)
   have hm_dvd_b : m ∣ b := hn_dvd (Fin.last k)
   let g_last : ∀ i : Fin (k + 2), Multiplicative (ZMod (n i)) :=
     Pi.mulSingle (Fin.last (k + 1)) (Multiplicative.ofAdd (1 : ZMod b))

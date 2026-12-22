@@ -44,6 +44,11 @@ cumulant-generating functions:
   `ProbabilityTheory.IsLevyProcess.cgf_eq_mul_realLevyCumulant`,
   `ProbabilityTheory.realLevyCumulant_le_of_nonpos`,
   `ProbabilityTheory.exists_pos_measure_Ici_pos_and_singleton_zero`.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +190,7 @@ theorem IsLevyProcess.charFun_map_eq {Ω : Type*} [MeasurableSpace Ω] {P : Meas
     have hm : P.map (ξ (((m : ℝ) / (2 ^ k : ℝ)))) =
         (P.map (ξ (δ : ℝ))).convolutionPower m := by
       simpa [δ, div_eq_mul_inv, mul_comm] using hSδ.natCast_eq_convolutionPower m
-    rw [hm, Measure.charFun_convolutionPower, hroot, ← Complex.exp_nat_mul]
+    rw [hm, Measure.charFun_convolutionPower, hroot, ← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   have hcont : ContinuousOn (fun s : ℝ ↦ charFun (P.map (ξ s)) u) (Ici 0) := by
     intro s hs; rw [ContinuousWithinAt, Metric.tendsto_nhdsWithin_nhds]; intro ε hε

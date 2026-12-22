@@ -38,6 +38,12 @@ Abstract energy-form theory of multiplicative Schwarz subspace correction method
   `Matrix.IsSchwarzProjection.multiplicativeSchwarzErrorOp_energy_le_of_twoLevel_coloring`.
 - `Matrix.exists_twoLevel_multiplicativeSchwarz_witness_fin_two`,
   `Matrix.exists_not_contraction_multiplicativeSchwarz_fin_two`.
+
+## References
+
+* Stefan Meggendorfer, Guido Kanschat, Johannes Kraus, *Monolithic two-level Schwarz
+  preconditioner for Biot's consolidation model in two space dimensions*, arXiv:2404.16684
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -406,7 +412,7 @@ private lemma step_offdiag_bound {ι : Type*}
 
 private lemma fin_sum_lt_eq_range_ite {n : ℕ} {M : Type*} [AddCommMonoid M]
     (f : Fin n → M) (k : ℕ) (hk : k ≤ n) :
-    (∑ s : Fin k, f ⟨s.1, Nat.lt_of_lt_of_le s.2 hk⟩) =
+    (∑ s : Fin k, f ⟨s.val, Nat.lt_of_lt_of_le s.isLt hk⟩) =
       ∑ s ∈ Finset.range k, if hs : s < n then f ⟨s, hs⟩ else 0 := by
   induction k with
   | zero => simp
@@ -420,8 +426,8 @@ private lemma fin_sum_lt_eq_range_ite {n : ℕ} {M : Type*} [AddCommMonoid M]
       · exact (hlt hk).elim
 
 private lemma fin_sum_lt_eq_univ_ite {n : ℕ} (f : Fin n → ℝ) (k : ℕ) (hk : k ≤ n) :
-    (∑ s : Fin k, f ⟨s.1, Nat.lt_of_lt_of_le s.2 hk⟩) =
-      ∑ s : Fin n, if s.1 < k then f s else 0 := by
+    (∑ s : Fin k, f ⟨s.val, Nat.lt_of_lt_of_le s.isLt hk⟩) =
+      ∑ s : Fin n, if s.val < k then f s else 0 := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -429,22 +435,22 @@ private lemma fin_sum_lt_eq_univ_ite {n : ℕ} (f : Fin n → ℝ) (k : ℕ) (hk
       simp only [Fin.val_castSucc, Fin.val_last]
       rw [ih (Nat.le_of_succ_le hk)]
       let sk : Fin n := ⟨k, hk⟩
-      rw [← Finset.add_sum_erase Finset.univ (fun s : Fin n ↦ if s.1 < k then f s else 0)
+      rw [← Finset.add_sum_erase Finset.univ (fun s : Fin n ↦ if s.val < k then f s else 0)
         (Finset.mem_univ sk)]
-      rw [← Finset.add_sum_erase Finset.univ (fun s : Fin n ↦ if s.1 < k + 1 then f s else 0)
+      rw [← Finset.add_sum_erase Finset.univ (fun s : Fin n ↦ if s.val < k + 1 then f s else 0)
         (Finset.mem_univ sk)]
-      have hsk1 : (if sk.1 < k + 1 then f sk else 0) = f sk := by
+      have hsk1 : (if sk.val < k + 1 then f sk else 0) = f sk := by
         split_ifs with h
         · rfl
         · exact (h (Nat.lt_succ_self k)).elim
-      have hsk0 : (if sk.1 < k then f sk else 0) = 0 := by
+      have hsk0 : (if sk.val < k then f sk else 0) = 0 := by
         split_ifs with h
         · exact (Nat.lt_irrefl k h).elim
         · rfl
       rw [hsk1, hsk0, zero_add, add_comm (f sk)]
       congr 1
       refine Finset.sum_congr rfl fun s hs ↦ ?_
-      have hne : s.1 ≠ k := fun h ↦ (Finset.ne_of_mem_erase hs) (Fin.ext h)
+      have hne : s.val ≠ k := fun h ↦ (Finset.ne_of_mem_erase hs) (Fin.ext h)
       split_ifs with hlt1 hlt2 hlt3
       · rfl
       · omega
@@ -568,10 +574,10 @@ private lemma schur_step_matrix_bounds {ι : Type*} [Fintype ι]
   have hg_eq : ∀ s : Fin order.length,
       g s = R order[s] (P order[s] (multiplicativeSchwarzStepError R P order s u)) :=
     fun s ↦ congrArg (fun z ↦ R order[s] (P order[s] z)) (he_def s)
-  have hu_eq : u = e r + ∑ s : Fin r.1, g ⟨s.1, Nat.lt_trans s.2 r.2⟩ := by
-    rw [fin_sum_lt_eq_range_ite g r.1 r.isLt.le]
-    have hcongr : (∑ s ∈ Finset.range r.1, if hs : s < order.length then g ⟨s, hs⟩ else 0) =
-        ∑ s ∈ Finset.range r.1,
+  have hu_eq : u = e r + ∑ s : Fin r.val, g ⟨s.val, Nat.lt_trans s.isLt r.isLt⟩ := by
+    rw [fin_sum_lt_eq_range_ite g r.val r.isLt.le]
+    have hcongr : (∑ s ∈ Finset.range r.val, if hs : s < order.length then g ⟨s, hs⟩ else 0) =
+        ∑ s ∈ Finset.range r.val,
           if hs : s < order.length then
             R order[s] (P order[s] (multiplicativeSchwarzStepError R P order s u))
           else 0 := by
@@ -583,27 +589,29 @@ private lemma schur_step_matrix_bounds {ι : Type*} [Fintype ι]
     abel
   have hlin : a u (R order[r] (P order[r] u)) =
       b order[r] (P order[r] (e r)) (P order[r] u) +
-        ∑ s : Fin r.1, a (g ⟨s.1, Nat.lt_trans s.2 r.2⟩) (R order[r] (P order[r] u)) := by
+        ∑ s : Fin r.val, a (g ⟨s.val, Nat.lt_trans s.isLt r.isLt⟩) (R order[r] (P order[r] u)) := by
     have ha_split : a u (R order[r] (P order[r] u)) =
-        a (e r + ∑ s : Fin r.1, g ⟨s.1, Nat.lt_trans s.2 r.2⟩) (R order[r] (P order[r] u)) :=
+        a (e r + ∑ s : Fin r.val, g ⟨s.val, Nat.lt_trans s.isLt r.isLt⟩) (R order[r]
+            (P order[r] u)) :=
       congrArg (fun z ↦ a z (R order[r] (P order[r] u))) hu_eq
     rw [ha_split, map_add, LinearMap.add_apply, hP order[r] (e r) (P order[r] u)]
     congr 1
     rw [map_sum, LinearMap.sum_apply]
   conv_lhs => rw [hlin]
   have hdiag := step_diag_bound P hb_symm hb_psd order[r] (e r) u
-  have hoff : ∑ s : Fin r.1, a (g ⟨s.1, Nat.lt_trans s.2 r.2⟩) (R order[r] (P order[r] u)) ≤
+  have hoff : ∑ s : Fin r.val, a (g ⟨s.val, Nat.lt_trans s.isLt r.isLt⟩) (R order[r]
+      (P order[r] u)) ≤
       ∑ s : Fin order.length,
         (if s < r then ω * ε order[r] order[s] else 0) *
           Real.sqrt (b order[r] (P order[r] u) (P order[r] u)) *
           Real.sqrt (b order[s] (P order[s] (e s)) (P order[s] (e s))) := by
-    rw [fin_sum_lt_eq_univ_ite (fun s ↦ a (g s) (R order[r] (P order[r] u))) r.1 r.isLt.le]
+    rw [fin_sum_lt_eq_univ_ite (fun s ↦ a (g s) (R order[r] (P order[r] u))) r.val r.isLt.le]
     refine Finset.sum_le_sum fun s _ ↦ ?_
     by_cases hsr : s < r
-    · have hsr' : s.1 < r.1 := hsr
+    · have hsr' : s.val < r.val := hsr
       simp only [hsr, hsr', ↓reduceIte]
       exact step_offdiag_bound ha_symm hω_pos hω hε_nonneg hε_scs order[r] order[s] (e s) u
-    · have hsr' : ¬ s.1 < r.1 := hsr
+    · have hsr' : ¬ s.val < r.val := hsr
       simp only [hsr, hsr', ↓reduceIte, zero_mul, le_refl]
   exact (add_le_add hdiag hoff).trans_eq
     (sum_ite_eq_add_offdiag r (fun s ↦ if s < r then ω * ε order[r] order[s] else 0)
@@ -701,18 +709,18 @@ theorem multiplicativeSchwarz_contraction_factor_lt_one
 private abbrev TwoLevelColorSpace {ι : Type u_1} (W : Option ι → Type u_3)
     {nc : ℕ} (color : ι → Fin nc) : Option (Fin nc) → Type (max u_1 u_3)
   | none => ULift.{u_1} (W none)
-  | some c => ∀ i : {i : ι // color i = c}, W (some i.1)
+  | some c => ∀ i : {i : ι // color i = c}, W (some i.val)
 
 private instance {ι : Type u_1} {W : Option ι → Type u_3} [∀ k, AddCommGroup (W k)]
     {nc : ℕ} {color : ι → Fin nc} : ∀ k, AddCommGroup (TwoLevelColorSpace W color k)
   | none => inferInstanceAs (AddCommGroup (ULift.{u_1} (W none)))
-  | some _ => inferInstanceAs (AddCommGroup (∀ i : {i : ι // color i = _}, W (some i.1)))
+  | some _ => inferInstanceAs (AddCommGroup (∀ i : {i : ι // color i = _}, W (some i.val)))
 
 private instance {ι : Type u_1} {W : Option ι → Type u_3}
     [∀ k, AddCommGroup (W k)] [∀ k, Module ℝ (W k)]
     {nc : ℕ} {color : ι → Fin nc} : ∀ k, Module ℝ (TwoLevelColorSpace W color k)
   | none => inferInstanceAs (Module ℝ (ULift.{u_1} (W none)))
-  | some _ => inferInstanceAs (Module ℝ (∀ i : {i : ι // color i = _}, W (some i.1)))
+  | some _ => inferInstanceAs (Module ℝ (∀ i : {i : ι // color i = _}, W (some i.val)))
 
 /-- **Two-level finite-coloring multiplicative Schwarz contraction** (independent of subdomain
 count): given coarse space `none` followed by color-grouped sweeps over `nc`-colored local spaces
@@ -750,7 +758,7 @@ theorem IsSchwarzProjection.multiplicativeSchwarzErrorOp_energy_le_of_twoLevel_c
   let Rcol : ∀ k, TwoLevelColorSpace W color k →ₗ[ℝ] V
     | none => (R none).comp (ULift.moduleEquiv (R := ℝ) (M := W none)).toLinearMap
     | some c =>
-        { toFun := fun w ↦ ∑ i : {i : ι // color i = c}, R (some i.1) (w i)
+        { toFun := fun w ↦ ∑ i : {i : ι // color i = c}, R (some i.val) (w i)
           map_add' := fun w₁ w₂ ↦ by simp [Finset.sum_add_distrib]
           map_smul' := fun r w ↦ by simp [Finset.smul_sum] }
   let bcol : ∀ k, TwoLevelColorSpace W color k →ₗ[ℝ] TwoLevelColorSpace W color k →ₗ[ℝ] ℝ
@@ -763,7 +771,7 @@ theorem IsSchwarzProjection.multiplicativeSchwarzErrorOp_energy_le_of_twoLevel_c
           map_smul' := fun r w₁ ↦ by ext w₃; simp }
     | some c =>
         { toFun := fun w₁ ↦
-            { toFun := fun w₂ ↦ ∑ i : {i : ι // color i = c}, b (some i.1) (w₁ i) (w₂ i)
+            { toFun := fun w₂ ↦ ∑ i : {i : ι // color i = c}, b (some i.val) (w₁ i) (w₂ i)
               map_add' := fun w₂ w₃ ↦ by simp [Finset.sum_add_distrib]
               map_smul' := fun r w₂ ↦ by simp [← Finset.mul_sum, smul_eq_mul] }
           map_add' := fun w₁ w₂ ↦ by ext w₃; simp [Finset.sum_add_distrib]
@@ -771,9 +779,9 @@ theorem IsSchwarzProjection.multiplicativeSchwarzErrorOp_energy_le_of_twoLevel_c
   let Pcol : ∀ k, V →ₗ[ℝ] TwoLevelColorSpace W color k
     | none => (ULift.moduleEquiv (R := ℝ) (M := W none)).symm.toLinearMap.comp (P none)
     | some c =>
-        { toFun := fun v i ↦ P (some i.1) v
-          map_add' := fun v₁ v₂ ↦ by ext i; exact map_add (P (some i.1)) v₁ v₂
-          map_smul' := fun r v ↦ by ext i; exact map_smul (P (some i.1)) r v }
+        { toFun := fun v i ↦ P (some i.val) v
+          map_add' := fun v₁ v₂ ↦ by ext i; exact map_add (P (some i.val)) v₁ v₂
+          map_smul' := fun r v ↦ by ext i; exact map_smul (P (some i.val)) r v }
   have hPcol : IsSchwarzProjection a Rcol bcol Pcol := by
     intro k v w
     cases k with
@@ -781,21 +789,21 @@ theorem IsSchwarzProjection.multiplicativeSchwarzErrorOp_energy_le_of_twoLevel_c
     | some c =>
         dsimp [Rcol, bcol, Pcol]
         rw [map_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ hP (some i.1) v (w i)
+        exact Finset.sum_congr rfl fun i _ ↦ hP (some i.val) v (w i)
   have hbcol_symm : ∀ k w₁ w₂, bcol k w₁ w₂ = bcol k w₂ w₁ := by
     intro k w₁ w₂
     cases k with
     | none => exact hb_symm none w₁.down w₂.down
     | some c =>
         dsimp [bcol]
-        exact Finset.sum_congr rfl fun i _ ↦ hb_symm (some i.1) (w₁ i) (w₂ i)
+        exact Finset.sum_congr rfl fun i _ ↦ hb_symm (some i.val) (w₁ i) (w₂ i)
   have hbcol_psd : ∀ k w, 0 ≤ bcol k w w := by
     intro k w
     cases k with
     | none => exact hb_psd none w.down
     | some c =>
         dsimp [bcol]
-        exact Finset.sum_nonneg fun i _ ↦ hb_psd (some i.1) (w i)
+        exact Finset.sum_nonneg fun i _ ↦ hb_psd (some i.val) (w i)
   have hωcol : ∀ k (w : TwoLevelColorSpace W color k),
       a (Rcol k w) (Rcol k w) ≤ ω * bcol k w w := by
     intro k w
@@ -805,19 +813,20 @@ theorem IsSchwarzProjection.multiplicativeSchwarzErrorOp_energy_le_of_twoLevel_c
         dsimp [Rcol, bcol]
         simp_rw [map_sum, LinearMap.sum_apply]
         have hdiag : ∑ i : {i : ι // color i = c},
-              ∑ j : {i : ι // color i = c}, a (R (some j.1) (w j)) (R (some i.1) (w i)) =
-            ∑ i : {i : ι // color i = c}, a (R (some i.1) (w i)) (R (some i.1) (w i)) := by
+              ∑ j : {i : ι // color i = c}, a (R (some j.val) (w j)) (R (some i.val) (w i)) =
+            ∑ i : {i : ι // color i = c}, a (R (some i.val) (w i)) (R (some i.val) (w i)) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           refine Finset.sum_eq_single i (fun j _ hji ↦ ?_)
             (fun hni ↦ (hni (Finset.mem_univ i)).elim)
-          exact horth j.1 i.1 (j.2.trans i.2.symm) (fun h ↦ hji (Subtype.ext h)) (w j) (w i)
+          exact horth j.val i.val (j.property.trans i.property.symm) (fun h ↦ hji
+              (Subtype.ext h)) (w j) (w i)
         rw [hdiag, Finset.mul_sum]
-        exact Finset.sum_le_sum fun i _ ↦ hω (some i.1) (w i)
+        exact Finset.sum_le_sum fun i _ ↦ hω (some i.val) (w i)
   have hstab_col : ∀ v : V, ∃ w_k : ∀ k, TwoLevelColorSpace W color k,
       v = ∑ k, Rcol k (w_k k) ∧ ∑ k, bcol k (w_k k) (w_k k) ≤ C0 ^ 2 * a v v := by
     intro v
     obtain ⟨u_k, hdec, hst⟩ := hstab v
-    refine ⟨Option.rec (ULift.up (u_k none)) (fun c i ↦ u_k (some i.1)), ?_, ?_⟩
+    refine ⟨Option.rec (ULift.up (u_k none)) (fun c i ↦ u_k (some i.val)), ?_, ?_⟩
     · rw [Fintype.sum_option] at hdec ⊢
       dsimp [Rcol]
       simp only [ULift.moduleEquiv_apply]
@@ -857,8 +866,8 @@ theorem IsSchwarzProjection.multiplicativeSchwarzErrorOp_energy_le_of_twoLevel_c
       rw [hlist_sum]
       refine (Finset.sum_bij (s := (Finset.univ : Finset {i : ι // color i = c}))
         (t := (colorLists c).toFinset)
-        (fun i _ ↦ i.1)
-        (fun i _ ↦ List.mem_toFinset.mpr ((h_mem_iff c i.1).mpr i.2))
+        (fun i _ ↦ i.val)
+        (fun i _ ↦ List.mem_toFinset.mpr ((h_mem_iff c i.val).mpr i.property))
         (fun i₁ _ i₂ _ h ↦ Subtype.ext h)
         (fun i hi ↦ ⟨⟨i, (h_mem_iff c i).mp (List.mem_toFinset.mp hi)⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)).symm

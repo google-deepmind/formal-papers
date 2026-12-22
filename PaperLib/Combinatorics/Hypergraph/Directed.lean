@@ -40,6 +40,12 @@ multiplicity and contraction formulas, Perron–Frobenius uniqueness, and concre
   `DirectedHypergraph.existsUnique_isEigenvector_bUniformReductionTensor`.
 - `DirectedHypergraph.mixedFinThree`, `DirectedHypergraph.mixedFinThree_properties`,
   `DirectedHypergraph.tailUniformFinFour`, `DirectedHypergraph.tailUniformFinFour_properties`.
+
+## References
+
+* Gonzalo Contreras-Aso, Regino Criado, Miguel Romance, *Beyond directed hypergraphs:
+  heterogeneous hypergraphs and spectral centralities*, arXiv:2403.11825 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -619,7 +625,7 @@ private lemma card_injective_image_eq [Fintype V] [DecidableEq V] {k : ℕ} (s :
       (fun e _ ↦ ⟨fun a ↦ (e a : V), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         fun _ _ h ↦ e.injective (Subtype.ext h), by
           ext v; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (e a).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩⟩,
+          exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ (e a).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩⟩,
         by ext a; rfl⟩)
   rw [heq, Fintype.card_equiv (Fintype.equivOfCardEq (by simp [hs])), Fintype.card_fin]
 

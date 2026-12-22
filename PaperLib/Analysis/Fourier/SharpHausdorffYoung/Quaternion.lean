@@ -48,6 +48,11 @@ and Minkowski's integral inequality (`MeasureTheory.lintegral_rpow_lintegral_le`
   integral on `L¹(ℝ², ℍ) ∩ L^p(ℝ², ℍ)`.
 * `Quaternion.eLpNorm_twoSidedQFT_gaussian_eq`: exact quaternionic Gaussian extremizer
   `x ↦ exp (-π ‖x‖²) * q₀` attaining equality for all `1 ≤ p ≤ 2`.
+
+## References
+
+* Bivek Gupta, Amit K. Verma, *Short time quaternion quadratic phase Fourier transform and its
+  uncertainty principles*, arXiv:2204.09017 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -680,7 +685,8 @@ theorem Integrable.eLpNorm_twoSidedQFT_le_becknerYoungConst
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hC_pos).ne']
     exact le_top
   · have : Fact (1 ≤ p) := ⟨hp₁⟩
-    have hfp : MemLp f p volume := memLp_iff.mpr (lt_top_iff_ne_top.mpr htop)
+    have hfp : MemLp f p volume :=
+      (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp₁)).mpr (lt_top_iff_ne_top.mpr htop)
     rw [← eLpNorm_congr_ae (coeFn_twoSidedQFTLp_toLp hp₂ hf hfp), ← eLpNorm_congr_ae hfp.coeFn_toLp]
     exact eLpNorm_twoSidedQFTLp_le_becknerYoungConst hp₂ (hfp.toLp f)
 
@@ -689,7 +695,8 @@ theorem Integrable.memLp_twoSidedQFT
     {f : EuclideanSpace ℝ (Fin 2) → ℍ} (hf₁ : Integrable f volume) {p : ℝ≥0∞}
     (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) (hfp : MemLp f p volume) :
     MemLp (twoSidedQFT f) p.conjExponent volume :=
-  memLp_iff.mpr ((Integrable.eLpNorm_twoSidedQFT_le_becknerYoungConst hf₁ hp₁ hp₂).trans_lt
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le le_self_add)).mpr
+    ((Integrable.eLpNorm_twoSidedQFT_le_becknerYoungConst hf₁ hp₁ hp₂).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfp.eLpNorm_lt_top))
 
 /-! ### Section 3: Exact Quaternionic Gaussian Extremizer Witness -/

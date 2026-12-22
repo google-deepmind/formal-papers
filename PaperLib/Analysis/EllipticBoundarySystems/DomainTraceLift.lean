@@ -291,7 +291,7 @@ private theorem pullback_chart_memLp
       _ = ENNReal.ofReal ((M * ‖g‖) ^ 2) := by
             rw [← ENNReal.ofReal_mul (sq_nonneg M), mul_pow]
   have hmem : MemLp h_fun 2 (volume : Measure E) := by
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
       eLpNorm_eq_eLpNorm' (by norm_num) ENNReal.ofNat_ne_top hh_smeas.aestronglyMeasurable,
       eLpNorm'_eq_lintegral_eNorm]
     have hsq_eq :

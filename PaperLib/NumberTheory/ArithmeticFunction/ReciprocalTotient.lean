@@ -43,6 +43,11 @@ bound $\sum_{m = 1}^{N} m^{-1} \le 1 + \log N$.
   Landau's logarithmic upper bound with explicit constant $4$ for natural and real cutoffs.
 - `Nat.totient_mul_lt_two_two`, `Nat.reciprocalTotientSum_four`: concrete non-vacuity and
   strict-inequality witnesses.
+
+## References
+
+* Jacob Fox, Max Wenqiang Xu, Yunkun Zhou, *Discrepancy in modular arithmetic progressions*,
+  arXiv:2104.03929 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

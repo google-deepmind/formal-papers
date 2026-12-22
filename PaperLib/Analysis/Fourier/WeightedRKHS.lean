@@ -10,6 +10,7 @@ import PaperLib.Analysis.Fourier.TorusMultiplier
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Weighted Fourier RKHS, Optimal Kernel Interpolation, Circulant DFT, and Bernoulli Kernels
@@ -42,6 +43,12 @@ Korobov kernels.
 * `UnitAddTorus.WeightedFourierSpace.korobovWitness_dimOne`,
   `UnitAddTorus.WeightedFourierSpace.korobovWitness_dimTwo`,
   `Matrix.circulant_dft_finTwo_witnesses`.
+
+## References
+
+* Felix Bartel, Alexander D. Gilbert, Frances Y. Kuo, Ian H. Sloan, *Minimal Subsampled Rank-1
+  Lattices for Multivariate Approximation with Optimal Convergence Rate*, arXiv:2506.07729
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +192,7 @@ instance instModuleComplex : Module ℂ (WeightedFourierSpace d r) :=
 /-- Complex-linear weighting map `WeightedFourierSpace d r →ₗ[ℂ] ℓ²(ℤᵈ, ℂ)`. -/
 def toLpLin : WeightedFourierSpace d r →ₗ[ℂ] lp (fun _ : Fin d → ℤ ↦ ℂ) 2 where
   toFun f := ⟨fun h ↦ ((Real.sqrt (r h) : ℝ) : ℂ) * f.coeff h, by
-    change Memℓp _ 2; rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
+    rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
     exact f.summable_weighted_sq.congr fun h ↦ by
       simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, Complex.norm_real, Real.norm_eq_abs,
         abs_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt (hr.out h).le]⟩
@@ -221,7 +228,7 @@ instance instInnerProductSpace : InnerProductSpace ℂ (WeightedFourierSpace d r
 def toLpEquiv : WeightedFourierSpace d r ≃ₗᵢ[ℂ] lp (fun _ : Fin d → ℤ ↦ ℂ) 2 where
   toLinearMap := toLpLin
   invFun u := ⟨fun h ↦ (((Real.sqrt (r h))⁻¹ : ℝ) : ℂ) * u h, by
-    refine ((memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).mp u.2).congr fun h ↦ ?_
+    refine ((memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).mp u.memℓp).congr fun h ↦ ?_
     have hrpos := hr.out h
     simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, Complex.norm_real, Real.norm_eq_abs,
       abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)), mul_pow, inv_pow, Real.sq_sqrt hrpos.le]
@@ -882,7 +889,7 @@ private lemma sum_dft_character {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) / (n : ℂ))
   simp_rw [show ∀ j : Fin n,
     Complex.exp (2 * Real.pi * Complex.I * (j : ℂ) * (m : ℂ) / (n : ℂ)) = ζ ^ (j : ℕ) from
-      fun j ↦ by rw [← Complex.exp_nat_mul]; congr 1; ring]
+      fun j ↦ by rw [← Complex.exp_natCast_mul]; congr 1; ring]
   split_ifs with hdvd
   · obtain ⟨q, rfl⟩ := hdvd
     have hζ1 : ζ = 1 := by
@@ -902,8 +909,10 @@ private lemma sum_dft_character {n : ℕ} (hn : 1 ≤ n) (m : ℤ) :
           (2 * Real.pi * Complex.I) * ((n : ℂ) * (q : ℂ)) := by linear_combination hmul
       exact hdvd ⟨q, Int.cast_injective ((mul_left_cancel₀ h2piI hfac).trans (by push_cast; rfl))⟩
     have hζn : ζ ^ n = 1 := by
-      rw [← Complex.exp_nat_mul, show (n : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (n : ℂ)) =
-        (m : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hn0], Complex.exp_int_mul_two_pi_mul_I]
+      rw [← Complex.exp_natCast_mul,
+        show (n : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (n : ℂ)) =
+          (m : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hn0],
+        Complex.exp_int_mul_two_pi_mul_I]
     rw [Fin.sum_univ_eq_sum_range (fun j ↦ ζ ^ j), geom_sum_eq hζ_ne, hζn, sub_self, zero_div]
 
 private lemma dvd_int_sub_fin_iff {n : ℕ} (a b : Fin n) :
@@ -1113,19 +1122,19 @@ theorem continuous_bernoulliEta (α : ℕ) :
 theorem hasSum_bernoulliEta {α : ℕ} (hα : 1 ≤ α) (x y : UnitAddCircle) :
     HasSum
       (fun h : ℤ ↦ if h = 0 then (0 : ℂ) else
-        (((|(h : ℝ)| ^ (2 * α))⁻¹ : ℝ) : ℂ) * fourier h (x - y))
+        (((|(h : ℝ)| ^ (2 * α))⁻¹ : ℝ) : ℂ) * AddCircle.fourier h (x - y))
       (bernoulliEta α x y : ℂ) := by
-  let t : ℝ := (AddCircle.equivIco (1 : ℝ) 0 (x - y)).1
+  let t : ℝ := (AddCircle.equivIco (1 : ℝ) 0 (x - y)).val
   have ht_mem : t ∈ Set.Ico (0 : ℝ) 1 := by
-    simpa only [zero_add] using (AddCircle.equivIco (1 : ℝ) 0 (x - y)).2
+    simpa only [zero_add] using (AddCircle.equivIco (1 : ℝ) 0 (x - y)).property
   have ht_coe : (t : UnitAddCircle) = x - y := by simp [t]
   have hper : periodizedBernoulli (2 * α) (x - y) = bernoulliFun (2 * α) t := by
     rw [← ht_coe, periodizedBernoulli]; exact AddCircle.liftIco_zero_coe_apply ht_mem
   have hbase := hasSum_one_div_pow_mul_fourier_mul_bernoulliFun (k := 2 * α) (by omega)
     (Set.Ico_subset_Icc_self ht_mem)
-  have hterm : (fun h : ℤ ↦ 1 / (h : ℂ) ^ (2 * α) * fourier h (t : UnitAddCircle)) =
+  have hterm : (fun h : ℤ ↦ 1 / (h : ℂ) ^ (2 * α) * AddCircle.fourier h (t : UnitAddCircle)) =
       fun h : ℤ ↦ if h = 0 then (0 : ℂ) else
-        (((|(h : ℝ)| ^ (2 * α))⁻¹ : ℝ) : ℂ) * fourier h (x - y) := funext fun h ↦ by
+        (((|(h : ℝ)| ^ (2 * α))⁻¹ : ℝ) : ℂ) * AddCircle.fourier h (x - y) := funext fun h ↦ by
     rw [ht_coe]; split_ifs with hh
     · subst hh; simp [show 2 * α ≠ 0 by omega]
     · rw [show (|(h : ℝ)| ^ (2 * α) : ℝ) = (h : ℝ) ^ (2 * α) by rw [pow_mul, sq_abs, ← pow_mul],
@@ -1143,65 +1152,67 @@ theorem hasSum_bernoulliEta {α : ℕ} (hα : 1 ≤ α) (x y : UnitAddCircle) :
   rwa [hterm, hrhs] at hbase
 
 private lemma summable_inv_abs_pow_int {α : ℕ} (hα : 1 ≤ α) :
-    Summable fun k : {k : ℤ // k ≠ 0} ↦ (|(k.1 : ℝ)| ^ (2 * α))⁻¹ := by
+    Summable fun k : {k : ℤ // k ≠ 0} ↦ (|(k.val : ℝ)| ^ (2 * α))⁻¹ := by
   have h1 : Summable fun k : ℤ ↦ ((k : ℝ) ^ (2 * α))⁻¹ := by
     simpa only [one_div] using (Real.summable_one_div_int_pow (p := 2 * α)).mpr (by omega)
   refine (h1.comp_injective Subtype.val_injective).congr fun k ↦ ?_
-  dsimp only [Function.comp_apply]; rw [pow_mul, ← sq_abs (k.1 : ℝ), ← pow_mul]
+  dsimp only [Function.comp_apply]; rw [pow_mul, ← sq_abs (k.val : ℝ), ← pow_mul]
 
 private lemma hasSum_bernoulliEta_subtype {α : ℕ} (hα : 1 ≤ α) (x y : UnitAddCircle) :
     HasSum (fun k : {k : ℤ // k ≠ 0} ↦
-        (((|(k.1 : ℝ)| ^ (2 * α))⁻¹ : ℝ) : ℂ) * fourier k.1 (x - y))
+        (((|(k.val : ℝ)| ^ (2 * α))⁻¹ : ℝ) : ℂ) * AddCircle.fourier k.val (x - y))
       (bernoulliEta α x y : ℂ) := by
   have h := hasSum_bernoulliEta hα x y
   rw [← hasSum_subtype_iff_of_support_subset
     (s := {k : ℤ | k ≠ 0}) (fun k hk ↦ by simp at hk; simp [hk])] at h
   exact h.congr_fun fun k ↦ by
-    dsimp only [Function.comp_apply]; rw [ite_eq_right_iff.mpr fun h0 ↦ (k.2 h0).elim]
+    dsimp only [Function.comp_apply]; rw [ite_eq_right_iff.mpr fun h0 ↦ (k.property h0).elim]
 
 private lemma summable_norm_finset_prod {d : ℕ} {κ : Type*} (a : Fin d → κ → ℂ)
     (ha : ∀ j, Summable fun k ↦ ‖a j k‖) (u : Finset (Fin d)) :
-    Summable (fun g : ↥u → κ ↦ ‖∏ j : ↥u, a j.1 (g j)‖) ∧
-      (∑' g : ↥u → κ, ∏ j : ↥u, a j.1 (g j)) = ∏ j ∈ u, ∑' k : κ, a j k := by
+    Summable (fun g : ↥u → κ ↦ ‖∏ j : ↥u, a j.val (g j)‖) ∧
+      (∑' g : ↥u → κ, ∏ j : ↥u, a j.val (g j)) = ∏ j ∈ u, ∑' k : κ, a j k := by
   classical
   induction u using Finset.induction_on with
   | empty =>
       have : Unique (↥(∅ : Finset (Fin d)) → κ) :=
-        ⟨⟨fun j ↦ (Finset.notMem_empty j.1 j.2).elim⟩, fun _ ↦ funext fun j ↦
-          (Finset.notMem_empty j.1 j.2).elim⟩
+        ⟨⟨fun j ↦ (Finset.notMem_empty j.val j.property).elim⟩, fun _ ↦ funext fun j ↦
+          (Finset.notMem_empty j.val j.property).elim⟩
       exact ⟨(hasSum_fintype _).summable, by rw [tsum_fintype, Finset.univ_unique]; simp⟩
   | insert j₀ u hj₀ ih =>
       let e : (↥(insert j₀ u) → κ) ≃ κ × (↥u → κ) :=
         { toFun := fun g ↦ (g ⟨j₀, Finset.mem_insert_self j₀ u⟩,
-            fun j ↦ g ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+            fun j ↦ g ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
           invFun := fun p j ↦
-            if h : j.1 = j₀ then p.1
-            else p.2 ⟨j.1, (Finset.mem_insert.mp j.2).resolve_left h⟩
+            if h : j.val = j₀ then p.1
+            else p.2 ⟨j.val, (Finset.mem_insert.mp j.property).resolve_left h⟩
           left_inv := fun g ↦ funext fun ⟨x, hx⟩ ↦ by by_cases h : x = j₀ <;> simp [h]
           right_inv := fun ⟨k₀, g⟩ ↦ Prod.ext (by simp) (funext fun ⟨x, hx⟩ ↦ by
             have hne : x ≠ j₀ := fun heq ↦ hj₀ (heq ▸ hx)
             simp [hne]) }
       have hprod (g : ↥(insert j₀ u) → κ) :
-          (∏ j : ↥(insert j₀ u), a j.1 (g j)) = a j₀ (e g).1 * ∏ j : ↥u, a j.1 ((e g).2 j) := by
+          (∏ j : ↥(insert j₀ u), a j.val (g j)) =
+            a j₀ (e g).1 * ∏ j : ↥u, a j.val ((e g).2 j) := by
         let F : Fin d → ℂ := fun x ↦ if hx : x ∈ insert j₀ u then a x (g ⟨x, hx⟩) else 1
-        have hL : (∏ j : ↥(insert j₀ u), a j.1 (g j)) = ∏ x ∈ insert j₀ u, F x := by
+        have hL : (∏ j : ↥(insert j₀ u), a j.val (g j)) = ∏ x ∈ insert j₀ u, F x := by
           rw [← Finset.prod_coe_sort (insert j₀ u) F]
-          exact Finset.prod_congr rfl fun j _ ↦ by have hj := j.2; simp only [F, hj, ↓reduceDIte]
+          exact Finset.prod_congr rfl fun j _ ↦ by
+            have hj := j.property; simp only [F, hj, ↓reduceDIte]
         rw [hL, Finset.prod_insert hj₀, show F j₀ = a j₀ (e g).1 by simp [F, e]]
         congr 1; rw [← Finset.prod_coe_sort u F]
         exact Finset.prod_congr rfl fun j _ ↦ by
-          have hj : j.1 ∈ insert j₀ u := Finset.mem_insert_of_mem j.2
+          have hj : j.val ∈ insert j₀ u := Finset.mem_insert_of_mem j.property
           simp only [F, hj, ↓reduceDIte]; rfl
       have hsum_norm := (ha j₀).mul_norm ih.1
       refine ⟨(hsum_norm.comp_injective e.injective).congr fun g ↦ by
         dsimp only [Function.comp_apply]; rw [← hprod g], ?_⟩
       calc
-        (∑' g : ↥(insert j₀ u) → κ, ∏ j : ↥(insert j₀ u), a j.1 (g j))
-            = ∑' g : ↥(insert j₀ u) → κ, a j₀ (e g).1 * ∏ j : ↥u, a j.1 ((e g).2 j) :=
+        (∑' g : ↥(insert j₀ u) → κ, ∏ j : ↥(insert j₀ u), a j.val (g j))
+            = ∑' g : ↥(insert j₀ u) → κ, a j₀ (e g).1 * ∏ j : ↥u, a j.val ((e g).2 j) :=
               tsum_congr hprod
-        _ = ∑' p : κ × (↥u → κ), a j₀ p.1 * ∏ j : ↥u, a j.1 (p.2 j) :=
-              e.tsum_eq (fun p : κ × (↥u → κ) ↦ a j₀ p.1 * ∏ j : ↥u, a j.1 (p.2 j))
-        _ = (∑' k : κ, a j₀ k) * ∑' g : ↥u → κ, ∏ j : ↥u, a j.1 (g j) :=
+        _ = ∑' p : κ × (↥u → κ), a j₀ p.1 * ∏ j : ↥u, a j.val (p.2 j) :=
+              e.tsum_eq (fun p : κ × (↥u → κ) ↦ a j₀ p.1 * ∏ j : ↥u, a j.val (p.2 j))
+        _ = (∑' k : κ, a j₀ k) * ∑' g : ↥u → κ, ∏ j : ↥u, a j.val (g j) :=
               (tsum_mul_tsum_of_summable_norm (ha j₀) ih.1).symm
         _ = ∏ j ∈ insert j₀ u, ∑' k : κ, a j k := by rw [ih.2, Finset.prod_insert hj₀]
 
@@ -1216,12 +1227,12 @@ theorem hasSum_korobov_kernel_bernoulli {d α : ℕ} (hα : 1 ≤ α)
           UnitAddTorus.mFourier h (x - y))
       (∑ u : Finset (Fin d), (γ u : ℂ) * ∏ j ∈ u, (bernoulliEta α (x j) (y j) : ℂ)) := by
   let a : Fin d → {k : ℤ // k ≠ 0} → ℂ :=
-    fun j k ↦ (((|(k.1 : ℝ)| ^ (2 * α))⁻¹ : ℝ) : ℂ) * fourier k.1 (x j - y j)
+    fun j k ↦ (((|(k.val : ℝ)| ^ (2 * α))⁻¹ : ℝ) : ℂ) * AddCircle.fourier k.val (x j - y j)
   have ha_norm (j : Fin d) : Summable fun k : {k : ℤ // k ≠ 0} ↦ ‖a j k‖ :=
     (summable_inv_abs_pow_int hα).congr fun k ↦ by
-      have hnn : 0 ≤ (|(k.1 : ℝ)| ^ (2 * α))⁻¹ := inv_nonneg.mpr (pow_nonneg (abs_nonneg _) _)
+      have hnn : 0 ≤ (|(k.val : ℝ)| ^ (2 * α))⁻¹ := inv_nonneg.mpr (pow_nonneg (abs_nonneg _) _)
       simp only [a, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnn,
-        fourier_apply, Circle.norm_coe, mul_one]
+        AddCircle.fourier_apply, Circle.norm_coe, mul_one]
   have ha_tsum (j : Fin d) : (∑' k : {k : ℤ // k ≠ 0}, a j k) = (bernoulliEta α (x j) (y j) : ℂ) :=
     (hasSum_bernoulliEta_subtype hα (x j) (y j)).tsum_eq
   let term : (Fin d → ℤ) → ℂ := fun h ↦
@@ -1233,38 +1244,38 @@ theorem hasSum_korobov_kernel_bernoulli {d α : ℕ} (hα : 1 ≤ α)
   have hslice (u : Finset (Fin d)) :
       HasSum (slice u) ((γ u : ℂ) * ∏ j ∈ u, (bernoulliEta α (x j) (y j) : ℂ)) := by
     let extU : (↥u → {k : ℤ // k ≠ 0}) → (Fin d → ℤ) :=
-      fun v j ↦ if hj : j ∈ u then (v ⟨j, hj⟩).1 else 0
+      fun v j ↦ if hj : j ∈ u then (v ⟨j, hj⟩).val else 0
     have hext_inj : Function.Injective extU := fun v₁ v₂ h ↦ funext fun j ↦ Subtype.ext <| by
-      have hj := congrFun h j.1; simpa [extU, j.2] using hj
+      have hj := congrFun h j.val; simpa [extU, j.property] using hj
     have hsupp_ext (v : ↥u → {k : ℤ // k ≠ 0}) :
         Finset.univ.filter (fun j ↦ extU v j ≠ 0) = u := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, extU]
       split_ifs with hj
-      · exact ⟨fun _ ↦ hj, fun _ ↦ (v ⟨j, hj⟩).2⟩
+      · exact ⟨fun _ ↦ hj, fun _ ↦ (v ⟨j, hj⟩).property⟩
       · simp [hj]
     have hvanish : ∀ h ∉ Set.range extU, slice u h = 0 := fun h hh ↦
-      ite_eq_right_iff.mpr fun hfilt ↦ (hh ⟨fun j ↦ ⟨h j.1,
-        (Finset.mem_filter.mp (show j.1 ∈ Finset.univ.filter (fun i ↦ h i ≠ 0) by
-          rw [hfilt]; exact j.2)).2⟩, funext fun j ↦ by
+      ite_eq_right_iff.mpr fun hfilt ↦ (hh ⟨fun j ↦ ⟨h j.val,
+        (Finset.mem_filter.mp (show j.val ∈ Finset.univ.filter (fun i ↦ h i ≠ 0) by
+          rw [hfilt]; exact j.property)).2⟩, funext fun j ↦ by
         dsimp only [extU]; split_ifs with hj
         · rfl
         · by_contra hne
           exact hj (hfilt ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ j, Ne.symm hne⟩)⟩).elim
     rw [← hext_inj.hasSum_iff hvanish]
     have hprod := summable_norm_finset_prod a ha_norm u
-    have hsum : HasSum (fun v : ↥u → {k : ℤ // k ≠ 0} ↦ (γ u : ℂ) * ∏ j : ↥u, a j.1 (v j))
+    have hsum : HasSum (fun v : ↥u → {k : ℤ // k ≠ 0} ↦ (γ u : ℂ) * ∏ j : ↥u, a j.val (v j))
         ((γ u : ℂ) * ∏ j ∈ u, (bernoulliEta α (x j) (y j) : ℂ)) := by
       have h1 := hprod.1.of_norm.hasSum; rw [hprod.2] at h1
       simpa only [ha_tsum] using h1.mul_left (γ u : ℂ)
     refine hsum.congr_fun fun v ↦ ?_
     simp only [Function.comp_apply, slice, hsupp_ext, ↓reduceIte, term]
     have hmF : UnitAddTorus.mFourier (extU v) (x - y) =
-        ∏ j ∈ u, fourier (extU v j) (x j - y j) := by
-      change (∏ j : Fin d, fourier (extU v j) (x j - y j)) = _
+        ∏ j ∈ u, AddCircle.fourier (extU v j) (x j - y j) := by
+      change (∏ j : Fin d, AddCircle.fourier (extU v j) (x j - y j)) = _
       exact (Finset.prod_subset (Finset.subset_univ u) fun j _ hj ↦ by simp [extU, hj]).symm
     rw [hmF, Complex.ofReal_mul, Complex.ofReal_prod, mul_assoc, ← Finset.prod_mul_distrib,
       ← Finset.prod_coe_sort]
-    congr 1; exact Finset.prod_congr rfl fun j _ ↦ by simp [a, extU, j.2]
+    congr 1; exact Finset.prod_congr rfl fun j _ ↦ by simp [a, extU, j.property]
   refine (hasSum_sum fun u (_ : u ∈ Finset.univ) ↦ hslice u).congr_fun fun h ↦ ?_
   rw [Finset.sum_eq_single (Finset.univ.filter fun j ↦ h j ≠ 0)]
   · simp only [slice, ↓reduceIte]; rfl
@@ -1320,7 +1331,7 @@ private lemma summable_inv_stdKorobovWeight (d : ℕ) :
     (hasSum_korobov_kernel_bernoulli (d := d) (α := 1) le_rfl (fun _ ↦ 1) 0 0)
   refine h.summable.congr fun h0 ↦ ?_
   simp only [Complex.reCLM_apply, sub_self, UnitAddTorus.mFourier, ContinuousMap.coe_mk,
-    Pi.zero_apply, fourier_eval_zero, Finset.prod_const_one, mul_one, one_mul,
+    Pi.zero_apply, AddCircle.fourier_eval_zero, Finset.prod_const_one, mul_one, one_mul,
     Complex.ofReal_re, stdKorobovWeight, Finset.prod_inv_distrib]
 
 private lemma kernel_stdKorobov_zero_zero (d : ℕ)
@@ -1365,7 +1376,7 @@ theorem korobovWitness_dimOne :
       by_cases h0 : h 0 = 0
       · have hempty : Finset.univ.filter (fun j : Fin 1 ↦ h j ≠ 0) = ∅ := by
           ext j; fin_cases j; simp [h0]
-        simp [hempty]
+        rw [hempty, Finset.prod_empty]
       · have hsing : Finset.univ.filter (fun j : Fin 1 ↦ h j ≠ 0) = {0} := by
           ext j; fin_cases j; simp [h0]
         rw [hsing, Finset.prod_singleton]

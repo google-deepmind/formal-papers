@@ -100,6 +100,9 @@ base-case ($d = 1$) and sharpness theorems:
   der Ideale*, 2nd ed., Chelsea Publishing Co., New York, 1949.
 * W. Narkiewicz, *Elementary and Analytic Theory of Algebraic Numbers*, Monografie Matematyczne
   57, PWN, Warsaw, 1974.
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -529,29 +532,29 @@ theorem classGroupIdealCount_rat_eq_floor {x : ℝ} (hx : 0 ≤ x) :
       ClassGroup.mk0 I = 1 ∧ (Ideal.absNorm (I : Ideal (𝓞 ℚ)) : ℝ) ≤ x} ≃
       Finset.Icc 1 ⌊x⌋₊ :=
     { toFun := fun I ↦
-        ⟨Ideal.absNorm (I.1 : Ideal (𝓞 ℚ)), Finset.mem_Icc.mpr
-          ⟨Ideal.absNorm_pos_of_nonZeroDivisors I.1, (Nat.le_floor_iff hx).mpr I.2.2⟩⟩
+        ⟨Ideal.absNorm (I.val : Ideal (𝓞 ℚ)), Finset.mem_Icc.mpr
+          ⟨Ideal.absNorm_pos_of_nonZeroDivisors I.val, (Nat.le_floor_iff hx).mpr I.property.2⟩⟩
       invFun := fun k ↦
-        have hk1 : 1 ≤ k.1 := (Finset.mem_Icc.mp k.2).1
-        have hk2 : k.1 ≤ ⌊x⌋₊ := (Finset.mem_Icc.mp k.2).2
-        have hne : Ideal.span {(k.1 : 𝓞 ℚ)} ≠ ⊥ := by
+        have hk1 : 1 ≤ k.val := (Finset.mem_Icc.mp k.property).1
+        have hk2 : k.val ≤ ⌊x⌋₊ := (Finset.mem_Icc.mp k.property).2
+        have hne : Ideal.span {(k.val : 𝓞 ℚ)} ≠ ⊥ := by
           intro hbot
-          have h0 : Ideal.absNorm (Ideal.span {(k.1 : 𝓞 ℚ)}) = 0 := by simp [hbot]
+          have h0 : Ideal.absNorm (Ideal.span {(k.val : 𝓞 ℚ)}) = 0 := by simp [hbot]
           rw [absNorm_span_natCast_rat] at h0
           omega
-        ⟨⟨Ideal.span {(k.1 : 𝓞 ℚ)}, mem_nonZeroDivisors_of_ne_zero hne⟩,
+        ⟨⟨Ideal.span {(k.val : 𝓞 ℚ)}, mem_nonZeroDivisors_of_ne_zero hne⟩,
           Subsingleton.elim _ _,
           by
-            change (Ideal.absNorm (Ideal.span {(k.1 : 𝓞 ℚ)}) : ℝ) ≤ x
+            change (Ideal.absNorm (Ideal.span {(k.val : 𝓞 ℚ)}) : ℝ) ≤ x
             rw [absNorm_span_natCast_rat]
             exact (Nat.cast_le.mpr hk2).trans (Nat.floor_le hx)⟩
       left_inv := fun I ↦ by
         ext1
         ext1
-        exact Rat.RingOfIntegers.ideal_span_absNorm_eq_self (I.1 : Ideal (𝓞 ℚ))
+        exact Rat.RingOfIntegers.ideal_span_absNorm_eq_self (I.val : Ideal (𝓞 ℚ))
       right_inv := fun k ↦ by
         ext1
-        exact absNorm_span_natCast_rat k.1 }
+        exact absNorm_span_natCast_rat k.val }
   rw [classGroupIdealCount_def, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe,
     Nat.card_Icc]
   omega

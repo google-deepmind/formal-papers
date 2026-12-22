@@ -371,14 +371,14 @@ theorem exists_wave_leibniz_expansion {n : ℕ} (l : List (Fin n))
       else if hlast : (r : ℕ) = m + 1 then
         ξ a * g (Fin.last m) x
       else
-        partialCoord a (g ⟨r.1, by omega⟩) x + ξ a * g ⟨r.1 - 1, by omega⟩ x
+        partialCoord a (g ⟨r.val, by omega⟩) x + ξ a * g ⟨r.val - 1, by omega⟩ x
     have hc_cd (r : Fin (m + 2)) : ContDiff ℝ ∞ (c r) := by
       dsimp only [c]
       split_ifs with h0 hlast
       · exact contDiff_partialCoord (hg_cd 0) a
       · exact contDiff_const.mul (hg_cd (Fin.last m))
-      · exact (contDiff_partialCoord (hg_cd ⟨r.1, by omega⟩) a).add
-          (contDiff_const.mul (hg_cd ⟨r.1 - 1, by omega⟩))
+      · exact (contDiff_partialCoord (hg_cd ⟨r.val, by omega⟩) a).add
+          (contDiff_const.mul (hg_cd ⟨r.val - 1, by omega⟩))
     have hc_supp (r : Fin (m + 2)) : tsupport (c r) ⊆ tsupport η := by
       dsimp only [c]
       split_ifs with h0 hlast
@@ -386,10 +386,10 @@ theorem exists_wave_leibniz_expansion {n : ℕ} (l : List (Fin n))
       · exact (tsupport_mul_subset_right (f := fun _ ↦ ξ a) (g := g (Fin.last m))).trans
           (hg_supp (Fin.last m))
       · refine (tsupport_add _ _).trans (union_subset ?_ ?_)
-        · exact (tsupport_partialCoord_subset a (g ⟨r.1, by omega⟩)).trans
-            (hg_supp ⟨r.1, by omega⟩)
-        · exact (tsupport_mul_subset_right (f := fun _ ↦ ξ a) (g := g ⟨r.1 - 1, by omega⟩)).trans
-            (hg_supp ⟨r.1 - 1, by omega⟩)
+        · exact (tsupport_partialCoord_subset a (g ⟨r.val, by omega⟩)).trans
+            (hg_supp ⟨r.val, by omega⟩)
+        · exact (tsupport_mul_subset_right (f := fun _ ↦ ξ a) (g := g ⟨r.val - 1, by omega⟩)).trans
+            (hg_supp ⟨r.val - 1, by omega⟩)
     have hc_last : c (Fin.last (m + 1)) =
         fun x ↦ (((a :: t).map fun i ↦ ξ i).prod) * η x := by
       ext x
@@ -688,8 +688,8 @@ theorem finite_multiIndex (n k : ℕ) :
     Finite {α : Fin n → ℕ // ∑ i, α i = k} :=
   Finite.of_injective
     (f := fun α : {α : Fin n → ℕ // ∑ i, α i = k} ↦ fun i : Fin n ↦
-      (⟨α.1 i, Nat.lt_succ_of_le (by
-        have hle := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (α.1 j)) (Finset.mem_univ i)
+      (⟨α.val i, Nat.lt_succ_of_le (by
+        have hle := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (α.val j)) (Finset.mem_univ i)
         omega)⟩ : Fin (k + 1)))
     fun α β h ↦ by ext i; exact congrArg Fin.val (congrFun h i)
 
@@ -697,13 +697,13 @@ theorem finite_multiIndex (n k : ℕ) :
 `ξ ≠ 0` span `{α : Fin n → ℕ // ∑ i, α i = k} → ℝ`. -/
 private theorem span_scalar_rankOne_eq_top {n k : ℕ} (hn : 1 ≤ n) :
     Submodule.span ℝ (Set.range fun ξ : {ξ : EuclideanSpace ℝ (Fin n) // ξ ≠ 0} ↦
-      (fun α : {α : Fin n → ℕ // ∑ i, α i = k} ↦ ∏ i : Fin n, (ξ.1 i) ^ (α.1 i))) = ⊤ := by
+      (fun α : {α : Fin n → ℕ // ∑ i, α i = k} ↦ ∏ i : Fin n, (ξ.val i) ^ (α.val i))) = ⊤ := by
   let I := {α : Fin n → ℕ // ∑ i, α i = k}
   have _ : Finite I := finite_multiIndex n k
   let _ : Fintype I := Fintype.ofFinite I
   let S : Submodule ℝ (I → ℝ) :=
     Submodule.span ℝ (Set.range fun ξ : {ξ : EuclideanSpace ℝ (Fin n) // ξ ≠ 0} ↦
-      (fun α : I ↦ ∏ i : Fin n, (ξ.1 i) ^ (α.1 i)))
+      (fun α : I ↦ ∏ i : Fin n, (ξ.val i) ^ (α.val i)))
   by_contra hne
   let e := (EuclideanSpace.equiv I ℝ).symm.toLinearEquiv
   let S' : Submodule ℝ (EuclideanSpace ℝ I) := S.map e.toLinearMap
@@ -720,7 +720,7 @@ private theorem span_scalar_rankOne_eq_top {n k : ℕ} (hn : 1 ≤ n) :
     exact hS'_ne (by simpa [hbot] using S'.orthogonal_orthogonal.symm)
   obtain ⟨c, hc_mem, hc_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot horth_ne
   let p : MvPolynomial (Fin n) ℝ :=
-    ∑ α : I, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm α.1) (c α)
+    ∑ α : I, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm α.val) (c α)
   have hp_zero : p = 0 := by
     refine MvPolynomial.funext_set (fun _ : Fin n ↦ Set.Ioi (0 : ℝ))
       (fun _ ↦ Set.Ioi_infinite (0 : ℝ)) ?_
@@ -731,14 +731,14 @@ private theorem span_scalar_rankOne_eq_top {n k : ℕ} (hn : 1 ≤ n) :
       have hpos : (0 : ℝ) < x ⟨0, hn⟩ := hx ⟨0, hn⟩ (mem_univ _)
       have hval : ξ ⟨0, hn⟩ = 0 := by rw [h0]; rfl
       exact hpos.ne' hval
-    have hmem_S : (fun α : I ↦ ∏ i : Fin n, (ξ i) ^ (α.1 i)) ∈ S :=
+    have hmem_S : (fun α : I ↦ ∏ i : Fin n, (ξ i) ^ (α.val i)) ∈ S :=
       Submodule.subset_span ⟨⟨ξ, hξ_ne⟩, rfl⟩
-    have hmem_S' : e (fun α : I ↦ ∏ i : Fin n, (ξ i) ^ (α.1 i)) ∈ S' :=
+    have hmem_S' : e (fun α : I ↦ ∏ i : Fin n, (ξ i) ^ (α.val i)) ∈ S' :=
       ⟨_, hmem_S, rfl⟩
-    have hip : ⟪e (fun α : I ↦ ∏ i : Fin n, (ξ i) ^ (α.1 i)), c⟫_ℝ = 0 :=
+    have hip : ⟪e (fun α : I ↦ ∏ i : Fin n, (ξ i) ^ (α.val i)), c⟫_ℝ = 0 :=
       (Submodule.mem_orthogonal S' c).mp hc_mem _ hmem_S'
     have heval : MvPolynomial.eval x p =
-        ∑ α : I, c α * ∏ i : Fin n, (x i) ^ (α.1 i) := by
+        ∑ α : I, c α * ∏ i : Fin n, (x i) ^ (α.val i) := by
       simp only [p, map_sum, MvPolynomial.eval_monomial]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       congr 1
@@ -746,24 +746,22 @@ private theorem span_scalar_rankOne_eq_top {n k : ℕ} (hn : 1 ≤ n) :
       rfl
     rw [heval, map_zero]
     rw [PiLp.inner_apply] at hip
-    have hsum_eq : (∑ α : I, c α * ∏ i : Fin n, (x i) ^ (α.1 i)) =
-        ∑ α : I, ⟪(e fun β : I ↦ ∏ i : Fin n, (ξ i) ^ (β.1 i)) α, c α⟫_ℝ := by
+    have hsum_eq : (∑ α : I, c α * ∏ i : Fin n, (x i) ^ (α.val i)) =
+        ∑ α : I, ⟪(e fun β : I ↦ ∏ i : Fin n, (ξ i) ^ (β.val i)) α, c α⟫_ℝ := by
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       simp [RCLike.inner_apply, e, ξ]
     rw [hsum_eq]
     exact hip
   apply hc_ne
   ext α
-  have hcoeff : p.coeff (Finsupp.equivFunOnFinite.symm α.1) = 0 := by
+  have hcoeff : p.coeff (Finsupp.equivFunOnFinite.symm α.val) = 0 := by
     rw [hp_zero]; simp
   rw [MvPolynomial.coeff_sum] at hcoeff
   simp_rw [MvPolynomial.coeff_monomial] at hcoeff
   rw [Finset.sum_eq_single α] at hcoeff
   · simpa using hcoeff
   · intro β _ hβα
-    have hne' : Finsupp.equivFunOnFinite.symm β.1 ≠ Finsupp.equivFunOnFinite.symm α.1 :=
-      fun h ↦ hβα (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h))
-    simp [hne']
+    simp [Subtype.coe_ne_coe.mpr hβα.symm]
   · intro h; exact absurd (Finset.mem_univ α) h
 
 /-- In dimension `n ≥ 1`, there exists a finite basis of `{α : Fin n → ℕ // ∑ i, α i = k} → V`
@@ -792,11 +790,11 @@ theorem exists_rankOne_basis {n k : ℕ} (hn : 1 ≤ n)
     let δ : I → ℝ := fun β ↦ if β = α then 1 else 0
     have hδ_mem : δ ∈ Submodule.span ℝ
         (Set.range fun ξ : {ξ : EuclideanSpace ℝ (Fin n) // ξ ≠ 0} ↦
-          (fun β : I ↦ ∏ i : Fin n, (ξ.1 i) ^ (β.1 i))) := by
+          (fun β : I ↦ ∏ i : Fin n, (ξ.val i) ^ (β.val i))) := by
       rw [span_scalar_rankOne_eq_top hn]; trivial
     have hmul_mem (f : I → ℝ) (hf : f ∈ Submodule.span ℝ
         (Set.range fun ξ : {ξ : EuclideanSpace ℝ (Fin n) // ξ ≠ 0} ↦
-          (fun β : I ↦ ∏ i : Fin n, (ξ.1 i) ^ (β.1 i)))) :
+          (fun β : I ↦ ∏ i : Fin n, (ξ.val i) ^ (β.val i)))) :
         (fun β : I ↦ f β • M α) ∈ Submodule.span ℝ Rset := by
       refine Submodule.span_induction
         (p := fun f _ ↦ (fun β : I ↦ f β • M α) ∈ Submodule.span ℝ Rset) ?_ ?_ ?_ ?_ hf
@@ -1149,30 +1147,31 @@ theorem abs_integral_kthOrder_sub_frozen_le {n k : ℕ} {V Y : Type*}
     HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall x₀ (r * R))
       (subset_closure.trans hψ_supp_ball)
   have hderiv_ψ (α : I) (x : EuclideanSpace ℝ (Fin n)) :
-      seqDeriv (multiIndexList α.1) ψ x = seqDeriv (multiIndexList α.1) φ (r⁻¹ • (x - x₀)) := by
-    have hsm := congrFun (seqDeriv_smul (multiIndexList α.1) (r ^ k) hcomp_cd) x
-    have hcomp := congrFun (seqDeriv_comp_smul_add (multiIndexList α.1) hφ_cd r⁻¹ (-(r⁻¹ • x₀))) x
-    rw [hψ_eq, hsm, hcomp, length_multiIndexList, α.2, smul_smul, ← mul_pow,
+      seqDeriv (multiIndexList α.val) ψ x = seqDeriv (multiIndexList α.val) φ (r⁻¹ • (x - x₀)) := by
+    have hsm := congrFun (seqDeriv_smul (multiIndexList α.val) (r ^ k) hcomp_cd) x
+    have hcomp := congrFun (seqDeriv_comp_smul_add (multiIndexList α.val) hφ_cd r⁻¹ (-(r⁻¹ • x₀))) x
+    rw [hψ_eq, hsm, hcomp, length_multiIndexList, α.property, smul_smul, ← mul_pow,
       mul_inv_cancel₀ hr.ne', one_pow, one_smul, ← sub_eq_add_neg, ← smul_sub]
   have hfrozen_int :
-      (∫ x, ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖) =
-        r ^ n * ∫ y, ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) φ y)‖ := by
+      (∫ x, ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) ψ x)‖) =
+        r ^ n * ∫ y, ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) φ y)‖ := by
     simp_rw [hderiv_ψ]
     rw [integral_sub_right_eq_self
       (fun z : EuclideanSpace ℝ (Fin n) ↦
-        ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) φ (r⁻¹ • z))‖) x₀,
+        ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) φ (r⁻¹ • z))‖) x₀,
       Measure.integral_comp_inv_smul_of_nonneg volume
         (fun y : EuclideanSpace ℝ (Fin n) ↦
-          ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) φ y)‖) hr.le,
+          ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) φ y)‖) hr.le,
       finrank_euclideanSpace_fin, smul_eq_mul]
-  change |(∫ x, ‖∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)‖) -
-      r ^ n * ∫ y, ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) φ y)‖| ≤ _
+  change |(∫ x, ‖∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)‖) -
+      r ^ n * ∫ y, ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) φ y)‖| ≤ _
   rw [← hfrozen_int]
   have hA₀ : ∀ α : I, LocallyIntegrable (fun _ : EuclideanSpace ℝ (Fin n) ↦ A α x₀) volume :=
     fun _ ↦ locallyIntegrable_const _
-  have hint1 : Integrable (fun x ↦ ‖∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)‖) volume :=
+  have hint1 : Integrable (fun x ↦ ‖∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)‖) volume :=
     (integrable_locInt_kthOrder hA hψ_cd hψ_supp).norm
-  have hint2 : Integrable (fun x ↦ ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖) volume :=
+  have hint2 : Integrable (fun x ↦ ‖∑ α : I, A α x₀ (seqDeriv
+      (multiIndexList α.val) ψ x)‖) volume :=
     (integrable_locInt_kthOrder hA₀ hψ_cd hψ_supp).norm
   have hball_meas : MeasurableSet (closedBall x₀ (r * R)) := isClosed_closedBall.measurableSet
   have hball_comp : IsCompact (closedBall x₀ (r * R)) := isCompact_closedBall x₀ (r * R)
@@ -1186,43 +1185,43 @@ theorem abs_integral_kthOrder_sub_frozen_le {n k : ℕ} {V Y : Type*}
       (closedBall x₀ (r * R)).indicator (fun y ↦ Mφ α * ‖A α y - A α x₀‖) x) volume :=
     integrable_finset_sum_aux Finset.univ fun α _ ↦ hint_err α
   have hpt (x : EuclideanSpace ℝ (Fin n)) :
-      |‖∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)‖ -
-        ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖| ≤
+      |‖∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)‖ -
+        ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) ψ x)‖| ≤
         ∑ α : I, (closedBall x₀ (r * R)).indicator (fun y ↦ Mφ α * ‖A α y - A α x₀‖) x := by
-    calc |‖∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)‖ -
-            ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖|
-        ≤ ‖(∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)) -
-            ∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖ :=
+    calc |‖∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)‖ -
+            ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) ψ x)‖|
+        ≤ ‖(∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)) -
+            ∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) ψ x)‖ :=
           abs_norm_sub_norm_le _ _
-      _ = ‖∑ α : I, (A α x - A α x₀) (seqDeriv (multiIndexList α.1) ψ x)‖ := by
+      _ = ‖∑ α : I, (A α x - A α x₀) (seqDeriv (multiIndexList α.val) ψ x)‖ := by
           rw [← Finset.sum_sub_distrib]; rfl
-      _ ≤ ∑ α : I, ‖(A α x - A α x₀) (seqDeriv (multiIndexList α.1) ψ x)‖ :=
+      _ ≤ ∑ α : I, ‖(A α x - A α x₀) (seqDeriv (multiIndexList α.val) ψ x)‖ :=
           norm_sum_le _ _
       _ ≤ ∑ α : I, (closedBall x₀ (r * R)).indicator (fun y ↦ Mφ α * ‖A α y - A α x₀‖) x := by
           refine Finset.sum_le_sum fun α _ ↦ ?_
           by_cases hx : x ∈ closedBall x₀ (r * R)
           · rw [Set.indicator_of_mem hx, hderiv_ψ α x]
-            calc ‖(A α x - A α x₀) (seqDeriv (multiIndexList α.1) φ (r⁻¹ • (x - x₀)))‖
-                ≤ ‖A α x - A α x₀‖ * ‖seqDeriv (multiIndexList α.1) φ (r⁻¹ • (x - x₀))‖ :=
+            calc ‖(A α x - A α x₀) (seqDeriv (multiIndexList α.val) φ (r⁻¹ • (x - x₀)))‖
+                ≤ ‖A α x - A α x₀‖ * ‖seqDeriv (multiIndexList α.val) φ (r⁻¹ • (x - x₀))‖ :=
                   (A α x - A α x₀).le_opNorm _
               _ ≤ ‖A α x - A α x₀‖ * Mφ α :=
                   mul_le_mul_of_nonneg_left (hMφ α _) (norm_nonneg _)
               _ = Mφ α * ‖A α x - A α x₀‖ := mul_comm _ _
-          · have hnot : x ∉ tsupport (seqDeriv (multiIndexList α.1) ψ) :=
+          · have hnot : x ∉ tsupport (seqDeriv (multiIndexList α.val) ψ) :=
               fun h ↦ hx (hψ_supp_ball (tsupport_seqDeriv_subset _ _ h))
             rw [Set.indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport hnot,
               map_zero, norm_zero]
   have hsub_int :
-      (∫ x, ‖∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)‖) -
-        (∫ x, ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖) =
-        ∫ x, (‖∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)‖ -
-          ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖) :=
+      (∫ x, ‖∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)‖) -
+        (∫ x, ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) ψ x)‖) =
+        ∫ x, (‖∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)‖ -
+          ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) ψ x)‖) :=
     (integral_sub hint1 hint2).symm
   rw [hsub_int]
-  calc |∫ x, (‖∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)‖ -
-          ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖)|
-      ≤ ∫ x, |‖∑ α : I, A α x (seqDeriv (multiIndexList α.1) ψ x)‖ -
-          ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.1) ψ x)‖| :=
+  calc |∫ x, (‖∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)‖ -
+          ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) ψ x)‖)|
+      ≤ ∫ x, |‖∑ α : I, A α x (seqDeriv (multiIndexList α.val) ψ x)‖ -
+          ‖∑ α : I, A α x₀ (seqDeriv (multiIndexList α.val) ψ x)‖| :=
         abs_integral_le_integral_abs
     _ ≤ ∫ x, ∑ α : I,
           (closedBall x₀ (r * R)).indicator (fun y ↦ Mφ α * ‖A α y - A α x₀‖) x :=

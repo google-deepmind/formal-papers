@@ -60,6 +60,8 @@ trigonometric sum alongside its integer divisor-sum counterpart:
   Duke Math. J. **23** (1956), 623–630, `doi:10.1215/s0012-7094-56-02362-6`.
 - P. J. McCarthy, *Introduction to Arithmetical Functions*, Springer, 1986,
   `doi:10.1007/978-1-4613-8620-9`.
+* Arya Chandran, K Vishnu Namboothiri, *Some asymptotic formulae involving Cohen-Ramanujan
+  expansions*, arXiv:2303.09363 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -573,7 +575,7 @@ theorem cohenRamanujanSum_zero_arg (s r : ℕ) :
 /-- Evaluation at $n = 0$ for $1 \le s$ in terms of Jordan's totient $J_s(r)$. -/
 theorem cohenRamanujanSum_zero_arg_eq_jordanTotient {s : ℕ} (hs : 1 ≤ s) (r : ℕ) :
     cohenRamanujanSum s r 0 = (ArithmeticFunction.jordanTotient s r : ℂ) := by
-  rw [cohenRamanujanSum_zero_arg, ArithmeticFunction.kleeTotient_pow_eq_jordanTotient hs]
+  rw [cohenRamanujanSum_eq_int, Int.cohenRamanujanSum_zero_right_arg_eq_jordanTotient hs]
 
 /-- At order $s = 1$, `Complex.cohenRamanujanSum 1 r n` equals `(ZMod.intRamanujanSum r n : ℂ)`. -/
 theorem cohenRamanujanSum_one_order_int (r : ℕ) (n : ℤ) :

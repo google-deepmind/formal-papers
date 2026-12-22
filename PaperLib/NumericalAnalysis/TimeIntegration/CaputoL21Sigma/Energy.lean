@@ -43,6 +43,12 @@ ratios satisfy $r_k \ge r_* = 4036 / 10000$:
   `NumericalAnalysis.l21EnergyFunctional_nonneg`.
 - `NumericalAnalysis.l21EnergyKernel_first_le_prev`,
   `NumericalAnalysis.l21EnergyKernel_diff_antitone`.
+
+## References
+
+* Bingyin Zhang, Hong Wang, Hongfei Fu, *High-order nonuniform time-stepping and MBP-preserving
+  linear schemes for the time-fractional Allen-Cahn equation*, arXiv:2508.19965 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,17 +227,17 @@ private lemma log_bound_small {q p : ℝ} (hq : 0 < q)
   have he : (2.71 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   rcases h with ⟨hq5, rfl⟩ | ⟨hq3, rfl⟩ | ⟨hq2, rfl⟩
   · refine le_of_pow_le_pow_left₀ (n := 5) (by norm_num) (Real.exp_pos _).le ?_
-    rw [← Real.exp_nat_mul]; norm_num
+    rw [← exp_natCast_mul]; norm_num
     exact hq5.trans (pow_lt_pow_left₀ he (by norm_num) (by norm_num) |>.le.trans_eq
-      (by rw [← Real.exp_nat_mul]; norm_num))
+      (by rw [← exp_natCast_mul]; norm_num))
   · refine le_of_pow_le_pow_left₀ (n := 3) (by norm_num) (Real.exp_pos _).le ?_
-    rw [← Real.exp_nat_mul]; norm_num
+    rw [← exp_natCast_mul]; norm_num
     exact hq3.trans (pow_lt_pow_left₀ he (by norm_num) (by norm_num) |>.le.trans_eq
-      (by rw [← Real.exp_nat_mul]; norm_num))
+      (by rw [← exp_natCast_mul]; norm_num))
   · refine le_of_pow_le_pow_left₀ (n := 2) (by norm_num) (Real.exp_pos _).le ?_
-    rw [← Real.exp_nat_mul]; norm_num
+    rw [← exp_natCast_mul]; norm_num
     exact hq2.trans (pow_lt_pow_left₀ he (by norm_num) (by norm_num) |>.le.trans_eq
-      (by rw [← Real.exp_nat_mul]; norm_num))
+      (by rw [← exp_natCast_mul]; norm_num))
 
 private lemma rescaled_avg_le_seven_sixths {α r : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
     (hr : 2 / 5 ≤ r) :

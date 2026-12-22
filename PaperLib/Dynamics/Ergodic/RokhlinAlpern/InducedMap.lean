@@ -28,6 +28,11 @@ This module develops foundational infrastructure for Rokhlin–Alpern tower cons
   aperiodic.
 - `MeasureTheory.exists_inducedMeasurableEquiv_of_exhaustive`: exact co-null Kakutani induced
   automorphism.
+
+## References
+
+* Valery V. Ryzhikov, *Slow convergences of ergodic averages*, arXiv:2211.06599 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -308,10 +313,10 @@ theorem exists_inducedMeasurableEquiv_of_exhaustive {X : Type*} [MeasurableSpace
       IsExhaustiveSet T μ D₀ ∧
       MeasurePreserving S (μ.comap (Subtype.val : D₀ → X)) (μ.comap Subtype.val) ∧
       IsAperiodic S (μ.comap (Subtype.val : D₀ → X)) ∧
-      (∀ x : D₀, 1 ≤ (firstReturnTime T D x.1).toNat ∧
-        firstReturnTime T D x.1 = ((firstReturnTime T D x.1).toNat : ℕ∞) ∧
-        (S x).1 = (T : X → X)^[(firstReturnTime T D x.1).toNat] x.1 ∧
-        (∀ m : ℕ, 1 ≤ m → m < (firstReturnTime T D x.1).toNat → (T : X → X)^[m] x.1 ∉ D)) := by
+      (∀ x : D₀, 1 ≤ (firstReturnTime T D x.val).toNat ∧
+        firstReturnTime T D x.val = ((firstReturnTime T D x.val).toNat : ℕ∞) ∧
+        (S x).val = (T : X → X)^[(firstReturnTime T D x.val).toNat] x.val ∧
+        (∀ m : ℕ, 1 ≤ m → m < (firstReturnTime T D x.val).toNat → (T : X → X)^[m] x.val ∉ D)) := by
   obtain ⟨f, hf_meas, hf_inj⟩ :=
     MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated X
   let Dfwd : Set X := {x ∈ D | firstReturnTime T D x ≠ ⊤}
@@ -432,14 +437,15 @@ theorem exists_inducedMeasurableEquiv_of_exhaustive {X : Type*} [MeasurableSpace
     rw [hind_bwd y hy, hind_fwd ((T.symm : X → X)^[m] y) hx, hret_x, ENat.toNat_natCast,
       measurableEquiv_iterate_symm_apply]
   let S : D₀ ≃ᵐ D₀ :=
-    { toFun := fun x ↦ ⟨inducedMap T D₀ x.1, mapsTo_inducedMap (T : X → X) D₀ x.2⟩
-      invFun := fun y ↦ ⟨inducedMap T.symm D₀ y.1, mapsTo_inducedMap (T.symm : X → X) D₀ y.2⟩
-      left_inv := fun x ↦ Subtype.ext (hleft x.1 x.2)
-      right_inv := fun y ↦ Subtype.ext (hright y.1 y.2)
+    { toFun := fun x ↦ ⟨inducedMap T D₀ x.val, mapsTo_inducedMap (T : X → X) D₀ x.property⟩
+      invFun := fun y ↦ ⟨inducedMap T.symm D₀ y.val, mapsTo_inducedMap (T.symm : X →
+          X) D₀ y.property⟩
+      left_inv := fun x ↦ Subtype.ext (hleft x.val x.property)
+      right_inv := fun y ↦ Subtype.ext (hright y.val y.property)
       measurable_toFun :=
-        ((measurable_inducedMap T.measurable hD₀m).comp measurable_subtype_coe).subtype_mk
+        ((measurable_inducedMap T.measurable hD₀m).comp measurable_subtypeVal).subtype_mk
       measurable_invFun :=
-        ((measurable_inducedMap T.symm.measurable hD₀m).comp measurable_subtype_coe).subtype_mk }
+        ((measurable_inducedMap T.symm.measurable hD₀m).comp measurable_subtypeVal).subtype_mk }
   have hExh_D₀ : IsExhaustiveSet T μ D₀ := by
     rw [isExhaustiveSet_iff_measure_compl_orbitSaturation_eq_zero hT]
     refine ⟨hD₀m, ?_⟩
@@ -458,7 +464,7 @@ theorem exists_inducedMeasurableEquiv_of_exhaustive {X : Type*} [MeasurableSpace
     exact measure_mono_null hsub_compl (measure_union_null
       ((isExhaustiveSet_iff_measure_compl_orbitSaturation_eq_zero hT).mp hDexh).2 hNsat_zero)
   let μ₀ : Measure D₀ := μ.comap (Subtype.val : D₀ → X)
-  have hemb : MeasurableEmbedding (Subtype.val : D₀ → X) := MeasurableEmbedding.subtype_coe hD₀m
+  have hemb : MeasurableEmbedding (Subtype.val : D₀ → X) := MeasurableEmbedding.subtypeVal hD₀m
   have hSmp : MeasurePreserving S μ₀ μ₀ := by
     refine ⟨S.measurable, ?_⟩
     have hmap_val : Measure.map (Subtype.val : D₀ → X) μ₀ = μ.restrict D₀ := by
@@ -474,28 +480,28 @@ theorem exists_inducedMeasurableEquiv_of_exhaustive {X : Type*} [MeasurableSpace
     have hper_sub : (Subtype.val : D₀ → X) '' PerS ⊆
         {z : X | ∃ n : ℕ, 1 ≤ n ∧ (T : X → X)^[n] z = z} := by
       rintro _ ⟨x, ⟨p, hp1, hp⟩, rfl⟩
-      have hiter : ∀ k : ℕ, ∃ N : ℕ, k ≤ N ∧ ((S : D₀ → D₀)^[k] x).1 = (T : X → X)^[N] x.1 := by
+      have hiter : ∀ k : ℕ, ∃ N : ℕ, k ≤ N ∧ ((S : D₀ → D₀)^[k] x).val = (T : X → X)^[N] x.val := by
         intro k
         induction k with
         | zero => exact ⟨0, le_rfl, rfl⟩
         | succ k ih =>
           obtain ⟨N, hNk, hSk⟩ := ih
           set y : D₀ := (S : D₀ → D₀)^[k] x
-          obtain ⟨m1, _, _, _⟩ := hfwd_spec y.1 y.2
-          set m := (firstReturnTime T D y.1).toNat
+          obtain ⟨m1, _, _, _⟩ := hfwd_spec y.val y.property
+          set m := (firstReturnTime T D y.val).toNat
           refine ⟨m + N, by omega, ?_⟩
           rw [iterate_succ_apply', iterate_add_apply, ← hSk]
-          exact hind_fwd y.1 y.2
+          exact hind_fwd y.val y.property
       obtain ⟨N, hNp, hSN⟩ := hiter p
       refine ⟨N, hp1.trans hNp, ?_⟩
-      have hval : ((S : D₀ → D₀)^[p] x).1 = x.1 := congrArg Subtype.val hp
+      have hval : ((S : D₀ → D₀)^[p] x).val = x.val := congrArg Subtype.val hp
       exact hSN.symm.trans hval
     have hmeas_per : MeasurableSet PerS := by
       have hEq : PerS = ⋃ p : ℕ, ⋃ (_ : 1 ≤ p), {x : D₀ | (S : D₀ → D₀)^[p] x = x} := by
         ext x; simp [PerS]
       rw [hEq]
       exact MeasurableSet.iUnion fun p ↦ MeasurableSet.iUnion fun _ ↦
-        measurableSet_eq_of_nat_bool (f ∘ Subtype.val) (hf_meas.comp measurable_subtype_coe)
+        measurableSet_eq_of_nat_bool (f ∘ Subtype.val) (hf_meas.comp measurable_subtypeVal)
           (hf_inj.comp Subtype.val_injective) (S.measurable.iterate p) measurable_id
     have hzero : μ₀ PerS = 0 := by
       have hpre : (Subtype.val : D₀ → X) ⁻¹' ((Subtype.val : D₀ → X) '' PerS) = PerS :=
@@ -507,8 +513,8 @@ theorem exists_inducedMeasurableEquiv_of_exhaustive {X : Type*} [MeasurableSpace
         (isAperiodic_iff.mp ‹IsAperiodic T μ›)
     exact hzero
   refine ⟨D₀, hD₀m, S, hD₀_sub, hD₀_disj, hD_diff, hExh_D₀, hSmp, hSaper, fun x ↦ ?_⟩
-  obtain ⟨hn1, hn_eq, _, hnmin⟩ := hfwd_spec x.1 x.2
-  exact ⟨hn1, hn_eq, hind_fwd x.1 x.2, hnmin⟩
+  obtain ⟨hn1, hn_eq, _, hnmin⟩ := hfwd_spec x.val x.property
+  exact ⟨hn1, hn_eq, hind_fwd x.val x.property, hnmin⟩
 
 end ErgodicAperiodicAndInduced
 

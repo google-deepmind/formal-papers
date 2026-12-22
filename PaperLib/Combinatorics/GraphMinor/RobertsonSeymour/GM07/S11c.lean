@@ -128,7 +128,7 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
         U (z₀ ⟨0, hn⟩) ∪ U (z₀ ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩) := by
       rw [range_concatLoop]
       refine iUnion_subset fun i y hy => ?_
-      have hi : i.1 = 0 ∨ i.1 = n - 1 := by omega
+      have hi : i.val = 0 ∨ i.val = n - 1 := by omega
       rcases hi with h0 | hn1
       · left
         have heq : i = ⟨0, hn⟩ := Fin.ext h0
@@ -140,7 +140,7 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
   -- Helper: rotating a `GoodChain` gives a `GoodChain`.
   have hGood_rotate : ∀ (k : ℕ) {γ hmatch z}, GoodChain n hn γ hmatch z →
       GoodChain n hn (rotateChain hn k γ) (rotateChain_match hn k γ hmatch)
-        (fun i => z ⟨(i.1 + k) % n, Nat.mod_lt _ hn⟩) := by
+        (fun i => z ⟨(i.val + k) % n, Nat.mod_lt _ hn⟩) := by
     intro k γ hmatch z ⟨hφ_sub, hU_sub, hnot_null⟩
     refine ⟨fun i => hφ_sub _, fun i => hU_sub _, fun hnull => hnot_null ?_⟩
     exact closedCurveIsNullHomotopicIn_of_homotopic
@@ -149,13 +149,14 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
   have hGood_nonconst : ∀ {γ hmatch z}, GoodChain n hn γ hmatch z →
       ∀ i : Fin n, ¬ (∀ t : unitInterval, γ i t = γ i 0) := by
     intro γ hmatch z hgood i hconst
-    have hrot := hGood_rotate (i.1 + 1) hgood
-    let γ_r := rotateChain hn (i.1 + 1) γ
-    let hmatch_r := rotateChain_match hn (i.1 + 1) γ hmatch
-    let z_r : Fin n → S := fun j => z ⟨(j.1 + (i.1 + 1)) % n, Nat.mod_lt _ hn⟩
-    have hlast_eq : (⟨(n - 1 + (i.1 + 1)) % n, Nat.mod_lt _ hn⟩ : Fin n) = i := by
+    have hrot := hGood_rotate (i.val + 1) hgood
+    let γ_r := rotateChain hn (i.val + 1) γ
+    let hmatch_r := rotateChain_match hn (i.val + 1) γ hmatch
+    let z_r : Fin n → S := fun j => z ⟨(j.val + (i.val + 1)) % n, Nat.mod_lt _ hn⟩
+    have hlast_eq : (⟨(n - 1 + (i.val + 1)) % n, Nat.mod_lt _ hn⟩ : Fin n) = i := by
       ext
-      simp only [show n - 1 + (i.1 + 1) = i.1 + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+      simp only [show n - 1 + (i.val + 1) =
+          i.val + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
     have hconst_r : ∀ t : unitInterval, γ_r ⟨n - 1, by omega⟩ t = γ_r ⟨0, hn⟩ 0 := by
       intro t
       have h1 : γ_r ⟨n - 1, by omega⟩ t = γ i t := by
@@ -171,8 +172,9 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
     have hhom_drop := concatLoop_drop_last_const (by omega : 2 ≤ n) γ_r hmatch_r hconst_r
     have hn' : 0 < n - 1 := by omega
     refine hn_min (n - 1) (by omega) ⟨hn', dropLastChain γ_r,
-      dropLastChain_match (by omega) γ_r hmatch_r hconst_r, fun j => z_r ⟨j.1, by omega⟩,
-      fun j => hrot.1 ⟨j.1, by omega⟩, fun j => hrot.2.1 ⟨j.1, by omega⟩, fun hnull => hrot.2.2 ?_⟩
+      dropLastChain_match (by omega) γ_r hmatch_r hconst_r, fun j => z_r ⟨j.val, by omega⟩,
+      fun j => hrot.1 ⟨j.val, by omega⟩, fun j => hrot.2.1 ⟨j.val, by omega⟩, fun hnull =>
+          hrot.2.2 ?_⟩
     exact closedCurveIsNullHomotopicIn_of_homotopic hhom_drop hnull
   -- Helper: every piece of a `GoodChain` of length `n` has distinct endpoints `γ i 0 ≠ γ i 1`.
   have hGood_ends_ne : ∀ {γ hmatch z}, GoodChain n hn γ hmatch z →
@@ -223,7 +225,7 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
           intro hnext
           have := congrArg Fin.val hnext
           dsimp [finNext] at this
-          by_cases hlast : i.1 + 1 = n
+          by_cases hlast : i.val + 1 = n
           · rw [hlast, Nat.mod_self] at this; omega
           · rw [Nat.mod_eq_of_lt (by omega)] at this; omega
         by_cases hm : m = i
@@ -254,38 +256,38 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
       ∀ (i j : Fin n), j ≠ i → j ≠ finNext hn i → i ≠ finNext hn j →
         ∀ s t : unitInterval, γ i s ≠ γ j t := by
     intro γ hmatch z hgood i j hji hj_next hi_next s t heq
-    have hrot := hGood_rotate i.1 hgood
-    let γ_r := rotateChain hn i.1 γ
-    let hmatch_r := rotateChain_match hn i.1 γ hmatch
-    let z_r : Fin n → S := fun k => z ⟨(k.1 + i.1) % n, Nat.mod_lt _ hn⟩
-    let d : ℕ := (j.1 + n - i.1) % n
+    have hrot := hGood_rotate i.val hgood
+    let γ_r := rotateChain hn i.val γ
+    let hmatch_r := rotateChain_match hn i.val γ hmatch
+    let z_r : Fin n → S := fun k => z ⟨(k.val + i.val) % n, Nat.mod_lt _ hn⟩
+    let d : ℕ := (j.val + n - i.val) % n
     have hd_lt : d < n := Nat.mod_lt _ hn
     let j' : Fin n := ⟨d, hd_lt⟩
-    have hj'_val : (d + i.1) % n = j.1 := by
+    have hj'_val : (d + i.val) % n = j.val := by
       dsimp [d]
-      rw [Nat.mod_add_mod, show j.1 + n - i.1 + i.1 = j.1 + n by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+      rw [Nat.mod_add_mod, show j.val + n - i.val + i.val = j.val + n by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
     have hd_ge2 : 2 ≤ d := by
       by_contra hlt2
       have h01 : d = 0 ∨ d = 1 := by omega
       rcases h01 with hd0 | hd1
-      · rw [hd0, zero_add, Nat.mod_eq_of_lt i.2] at hj'_val
+      · rw [hd0, zero_add, Nat.mod_eq_of_lt i.isLt] at hj'_val
         exact hji (Fin.ext hj'_val.symm)
-      · rw [hd1, add_comm 1 i.1] at hj'_val
+      · rw [hd1, add_comm 1 i.val] at hj'_val
         exact hj_next (Fin.ext hj'_val.symm)
     have hd_le : d + 2 ≤ n := by
       by_contra hgt
       have hd_n1 : d = n - 1 := by omega
-      have h1 : (j.1 + 1) % n = i.1 := by
-        have h2 : (d + 1 + i.1) % n = (j.1 + 1) % n := by
-          rw [show d + 1 + i.1 = d + i.1 + 1 by omega, ← Nat.mod_add_mod, hj'_val]
-        rw [hd_n1, show n - 1 + 1 + i.1 = i.1 + n by omega, Nat.add_mod_right,
-          Nat.mod_eq_of_lt i.2] at h2
+      have h1 : (j.val + 1) % n = i.val := by
+        have h2 : (d + 1 + i.val) % n = (j.val + 1) % n := by
+          rw [show d + 1 + i.val = d + i.val + 1 by omega, ← Nat.mod_add_mod, hj'_val]
+        rw [hd_n1, show n - 1 + 1 + i.val = i.val + n by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt i.isLt] at h2
         exact h2.symm
       exact hi_next (Fin.ext h1.symm)
     have heq_r : γ_r ⟨0, hn⟩ s = γ_r j' t := by
       dsimp [γ_r, rotateChain, j']
-      simp only [zero_add, Nat.mod_eq_of_lt i.2, hj'_val]
+      simp only [zero_add, Nat.mod_eq_of_lt i.isLt, hj'_val]
       exact heq
     -- Both sub-loops have `< n` pieces and satisfy `GoodChain` except for null-homotopy, so by
     -- `hn_min` they are null-homotopic!
@@ -295,16 +297,16 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
       by_contra hnot₁
       refine hn_min (d + 1) (by omega) ⟨by omega, splitChain₁ hn γ_r j' s t,
         splitChain₁_match hn γ_r hmatch_r j' hd_ge2 s t heq_r,
-        fun k => if k.1 = 0
-            then z_r ⟨0, hn⟩ else if hkj : k.1 < d then z_r ⟨k.1, by omega⟩ else z_r j',
+        fun k => if k.val = 0
+            then z_r ⟨0, hn⟩ else if hkj : k.val < d then z_r ⟨k.val, by omega⟩ else z_r j',
         fun k => ?_, fun k => ?_, hnot₁⟩
       · dsimp [splitChain₁]; split_ifs with hk0 hkj
         · exact (range_subPathSeg_subset _ _ _).trans (hrot.1 ⟨0, hn⟩)
-        · exact hrot.1 ⟨k.1, by omega⟩
+        · exact hrot.1 ⟨k.val, by omega⟩
         · exact (range_subPathSeg_subset _ _ _).trans (hrot.1 j')
       · dsimp [splitChain₁]; split_ifs with hk0 hkj
         · exact (range_subPathSeg_subset _ _ _).trans (hrot.2.1 ⟨0, hn⟩)
-        · exact hrot.2.1 ⟨k.1, by omega⟩
+        · exact hrot.2.1 ⟨k.val, by omega⟩
         · exact (range_subPathSeg_subset _ _ _).trans (hrot.2.1 j')
     have hnull₂ : ClosedCurveIsNullHomotopicIn univ
         (concatLoop (by omega : 0 < n - d + 1) (splitChain₂ hn γ_r j' s t)
@@ -312,16 +314,16 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
       by_contra hnot₂
       refine hn_min (n - d + 1) (by omega) ⟨by omega, splitChain₂ hn γ_r j' s t,
         splitChain₂_match hn γ_r hmatch_r j' hd_le s t heq_r,
-        fun k => if k.1 = 0
-            then z_r j' else if hkn : k.1 < n - d then z_r ⟨d + k.1, by omega⟩ else z_r ⟨0, hn⟩,
+        fun k => if k.val = 0
+            then z_r j' else if hkn : k.val < n - d then z_r ⟨d + k.val, by omega⟩ else z_r ⟨0, hn⟩,
         fun k => ?_, fun k => ?_, hnot₂⟩
       · dsimp [splitChain₂, j']; split_ifs with hk0 hkn
         · exact (range_subPathSeg_subset _ _ _).trans (hrot.1 j')
-        · exact hrot.1 ⟨d + k.1, by omega⟩
+        · exact hrot.1 ⟨d + k.val, by omega⟩
         · exact (range_subPathSeg_subset _ _ _).trans (hrot.1 ⟨0, hn⟩)
       · dsimp [splitChain₂, j']; split_ifs with hk0 hkn
         · exact (range_subPathSeg_subset _ _ _).trans (hrot.2.1 j')
-        · exact hrot.2.1 ⟨d + k.1, by omega⟩
+        · exact hrot.2.1 ⟨d + k.val, by omega⟩
         · exact (range_subPathSeg_subset _ _ _).trans (hrot.2.1 ⟨0, hn⟩)
     exact hrot.2.2
       (nullHomotopic_of_split_nonadjacent hn γ_r hmatch_r j' hd_ge2 hd_le s t heq_r hnull₁ hnull₂)
@@ -360,13 +362,14 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
       ∃ (γ : Fin n → C(unitInterval, S)) (hmatch : ∀ i, γ i 1 = γ (finNext hn i) 0),
         GoodChain n hn γ hmatch z₀ ∧
         (∀ i : Fin n, Injective (γ i)) ∧
-        (∀ k : Fin n, k.1 < m → ∀ s t : unitInterval, γ k s = γ (finNext hn k) t → s = 1 ∧ t = 0) :=
+        (∀ k : Fin n, k.val < m → ∀ s t : unitInterval, γ k s = γ (finNext hn k) t →
+            s = 1 ∧ t = 0) :=
             by
     intro m
     induction m with
     | zero =>
       intro _
-      exact ⟨γ₁, hmatch₁, hγ₁_good, hγ₁_inj, fun k hk => absurd hk (Nat.not_lt_zero k.1)⟩
+      exact ⟨γ₁, hmatch₁, hγ₁_good, hγ₁_inj, fun k hk => absurd hk (Nat.not_lt_zero k.val)⟩
     | succ m ih =>
       intro hm_le
       obtain ⟨γ, hmatch, hgood, hinj, hadj⟩ := ih (by omega)
@@ -409,7 +412,7 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
         intro heq
         have := congrArg Fin.val heq
         dsimp [finNext] at this
-        by_cases hlast : i'.1 + 1 = n
+        by_cases hlast : i'.val + 1 = n
         · rw [hlast, Nat.mod_self] at this; omega
         · rw [Nat.mod_eq_of_lt (by omega)] at this; omega
       have hmatch' : ∀ k : Fin n, γ' k 1 = γ' (finNext hn k) 0 := by
@@ -503,12 +506,12 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
          fun k => (hγ'_sub k).trans (hgood.2.1 k),
          fun hnull => hgood.2.2 (closedCurveIsNullHomotopicIn_of_homotopic hhom hnull)⟩
       have hs₀_pos : (0 : ℝ) < (s₀ : ℝ) := by
-        refine lt_of_le_of_ne s₀.2.1 fun h0 => ?_
+        refine lt_of_le_of_ne s₀.property.1 fun h0 => ?_
         have hs₀_eq : s₀ = 0 := Subtype.ext h0.symm
         refine hGood_nonconst hgood' i (fun u => ?_)
         dsimp [γ', γ_i]; simp only [↓reduceIte, hs₀_eq, subPathSeg_self]
       have ht₀_lt1 : (t₀ : ℝ) < 1 := by
-        refine lt_of_le_of_ne t₀.2.2 fun h1 => ?_
+        refine lt_of_le_of_ne t₀.property.2 fun h1 => ?_
         have ht₀_eq : t₀ = 1 := Subtype.ext h1
         refine hGood_nonconst hgood' i' (fun u => ?_)
         dsimp [γ', γ_i']; simp only [hii', ↓reduceIte, ht₀_eq, subPathSeg_self]
@@ -518,38 +521,43 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
         · subst h2; exact injective_subPathSeg (hinj i') ht₀_lt1
         · exact hinj k
       refine ⟨γ', hmatch', hgood', hinj', fun k hk u v huv => ?_⟩
-      by_cases hk_eq_m : k.1 = m
+      by_cases hk_eq_m : k.val = m
       · have hki : k = i := Fin.ext hk_eq_m
         subst hki
         have huv_orig : γ' i u = γ' i' v := huv
         have hγ'i_u : γ' i u = γ i ⟨(1 - (u : ℝ)) * 0 + (u : ℝ) * (s₀ : ℝ),
-            by nlinarith [u.2.1, u.2.2, s₀.2.1], by nlinarith [u.2.1, u.2.2, s₀.2.2]⟩ := by
+            by nlinarith [u.property.1, u.property.2, s₀.property.1], by nlinarith [u.property.1,
+                u.property.2, s₀.property.2]⟩ := by
           dsimp [γ', γ_i]; simp only [↓reduceIte]; rfl
         have hγ'i'_v : γ' i' v = γ i' ⟨(1 - (v : ℝ)) * (t₀ : ℝ) + (v : ℝ) * 1,
-            by nlinarith [v.2.1, v.2.2, t₀.2.1], by nlinarith [v.2.1, v.2.2, t₀.2.2]⟩ := by
+            by nlinarith [v.property.1, v.property.2, t₀.property.1], by nlinarith [v.property.1,
+                v.property.2, t₀.property.2]⟩ := by
           dsimp [γ', γ_i']; simp only [hii', ↓reduceIte]; rfl
         rw [hγ'i_u, hγ'i'_v] at huv
         have hmem_Pre : (⟨(1 - (u : ℝ)) * 0 + (u : ℝ) * (s₀ : ℝ),
-            by nlinarith [u.2.1, u.2.2, s₀.2.1], by nlinarith [u.2.1, u.2.2, s₀.2.2]⟩ :
+            by nlinarith [u.property.1, u.property.2, s₀.property.1], by nlinarith [u.property.1,
+                u.property.2, s₀.property.2]⟩ :
                 unitInterval) ∈ Pre :=
           ⟨_, huv.symm⟩
         have hle_s₀ : (s₀ : ℝ) ≤ (1 - (u : ℝ)) * 0 + (u : ℝ) * (s₀ : ℝ) := hs₀_le _ hmem_Pre
         have hu1 : u = 1 := by
           ext; change (u : ℝ) = 1
-          nlinarith [u.2.2]
+          nlinarith [u.property.2]
         rw [hu1, hmatch' i] at huv_orig
         exact ⟨hu1, hinj' i' huv_orig.symm⟩
-      · have hk_lt_m : k.1 < m := by omega
+      · have hk_lt_m : k.val < m := by omega
         have hki : k ≠ i := fun h => hk_eq_m (congrArg Fin.val h)
         have hnext_ne_i' : finNext hn k ≠ i' := fun h =>
           hki ((finPrev_finNext hn k).symm.trans (by rw [h]; exact finPrev_finNext hn i))
         let paramMap : Fin n → unitInterval → unitInterval := fun q u =>
           if q = i then
             ⟨(1 - (u : ℝ)) * 0 + (u : ℝ) * (s₀ : ℝ),
-              by nlinarith [u.2.1, u.2.2, s₀.2.1], by nlinarith [u.2.1, u.2.2, s₀.2.2]⟩
+              by nlinarith [u.property.1, u.property.2, s₀.property.1], by nlinarith
+                  [u.property.1, u.property.2, s₀.property.2]⟩
           else if q = i' then
             ⟨(1 - (u : ℝ)) * (t₀ : ℝ) + (u : ℝ) * 1,
-              by nlinarith [u.2.1, u.2.2, t₀.2.1], by nlinarith [u.2.1, u.2.2, t₀.2.2]⟩
+              by nlinarith [u.property.1, u.property.2, t₀.property.1], by nlinarith
+                  [u.property.1, u.property.2, t₀.property.2]⟩
           else u
         have hγ'_param : ∀ (q : Fin n) (u : unitInterval), γ' q u = γ q (paramMap q u) := by
           intro q u; dsimp [γ', γ_i, γ_i', paramMap]; split_ifs with h1 h2
@@ -582,7 +590,7 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
   obtain ⟨γ, hmatch, hgood, hinj, hadj⟩ := htrim n le_rfl
   let ψ : C(Circle, S) := concatLoop hn γ hmatch
   have hψ_rep : ∀ z : Circle, ∃ (i : Fin n) (t : unitInterval),
-      (t : ℝ) < 1 ∧ z = Circle.exp (2 * Real.pi * ((i.1 : ℝ) + (t : ℝ)) / (n : ℝ)) ∧
+      (t : ℝ) < 1 ∧ z = Circle.exp (2 * Real.pi * ((i.val : ℝ) + (t : ℝ)) / (n : ℝ)) ∧
       ψ z = γ i t := by
     intro z
     obtain ⟨u₀, rfl⟩ := exists_unitInterval_exp z
@@ -590,13 +598,13 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
     have hu_lt1 : (u : ℝ) < 1 := by
       dsimp [u]; split_ifs with h1
       · exact zero_lt_one
-      · exact lt_of_le_of_ne u₀.2.2 h1
+      · exact lt_of_le_of_ne u₀.property.2 h1
     have hu_exp : Circle.exp (2 * Real.pi * (u₀ : ℝ)) = Circle.exp (2 * Real.pi * (u : ℝ)) := by
       dsimp [u]; split_ifs with h1
       · rw [h1, mul_one, Set.Icc.coe_zero, mul_zero, Circle.exp_two_pi, Circle.exp_zero]
       · rfl
     let y : ℝ := (u : ℝ) * (n : ℝ)
-    have hy0 : 0 ≤ y := mul_nonneg u.2.1 (by positivity)
+    have hy0 : 0 ≤ y := mul_nonneg u.property.1 (by positivity)
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
     have hy_lt : y < (n : ℝ) := by simpa [y] using mul_lt_of_lt_one_left hn_pos hu_lt1
     have hfl_nn : 0 ≤ ⌊y⌋ := Int.floor_nonneg.mpr hy0
@@ -604,12 +612,12 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
     let i : Fin n := ⟨⌊y⌋.toNat, by omega⟩
     let t : unitInterval := unitFract y
     have ht_lt1 : (t : ℝ) < 1 := Int.fract_lt_one y
-    have hi_eq : (i.1 : ℝ) + (t : ℝ) = y := by
-      have hfl_eq : (i.1 : ℤ) = ⌊y⌋ := Int.toNat_of_nonneg hfl_nn
-      change ((i.1 : ℤ) : ℝ) + Int.fract y = y
+    have hi_eq : (i.val : ℝ) + (t : ℝ) = y := by
+      have hfl_eq : (i.val : ℤ) = ⌊y⌋ := Int.toNat_of_nonneg hfl_nn
+      change ((i.val : ℤ) : ℝ) + Int.fract y = y
       rw [hfl_eq, Int.floor_add_fract]
     have hz_eq : Circle.exp (2 * Real.pi * (u₀ : ℝ)) =
-        Circle.exp (2 * Real.pi * ((i.1 : ℝ) + (t : ℝ)) / (n : ℝ)) := by
+        Circle.exp (2 * Real.pi * ((i.val : ℝ) + (t : ℝ)) / (n : ℝ)) := by
       have hdiv : 2 * Real.pi * y / (n : ℝ) = 2 * Real.pi * (u : ℝ) := by
         dsimp [y]
         rw [← mul_assoc, mul_div_cancel_right₀ _ (ne_of_gt hn_pos)]
@@ -627,11 +635,11 @@ theorem nonNullHomotopicOArc_in_curve (hS : IsSurface S) (φ : C(Circle, S))
       rw [hinj _ heq]
     · by_cases hnext1 : i₂ = finNext hn i₁
       · subst hnext1
-        obtain ⟨ht₁_1, _⟩ := hadj i₁ i₁.2 t₁ t₂ heq
+        obtain ⟨ht₁_1, _⟩ := hadj i₁ i₁.isLt t₁ t₂ heq
         exact absurd (congrArg Subtype.val ht₁_1) (ne_of_lt ht₁_lt)
       · by_cases hnext2 : i₁ = finNext hn i₂
         · subst hnext2
-          obtain ⟨ht₂_1, _⟩ := hadj i₂ i₂.2 t₂ t₁ heq.symm
+          obtain ⟨ht₂_1, _⟩ := hadj i₂ i₂.isLt t₂ t₁ heq.symm
           exact absurd (congrArg Subtype.val ht₂_1) (ne_of_lt ht₂_lt)
         · exact absurd heq (hGood_nonadj_disj hgood i₁ i₂ hi12 hnext1 hnext2 t₁ t₂)
   have hψ_emb : IsEmbedding ψ := (ψ.continuous.isClosedEmbedding hψ_inj).isEmbedding

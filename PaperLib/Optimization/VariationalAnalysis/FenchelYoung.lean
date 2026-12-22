@@ -7,7 +7,6 @@ public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
 import TauCeti.Data.EReal.Operations
 
 /-!
@@ -36,8 +35,7 @@ subject to mixed linear inequality and equality constraints:
    `qpAffineFeasibleSet`, `qpAffineInequalityMatrix`, `qpAffineInequalityRhs`,
    `isQPAffineFeasible_iff_isQPFeasible`, `isConvexPolyhedron_qpAffineFeasibleSet`,
    `isClosed_qpAffineFeasibleSet`, `convex_qpAffineFeasibleSet`, `qpExtendedObj`,
-   `inGamma0_qpExtendedObj`, `eq_of_isMinOn_qpObj_of_posDef_direction`,
-   `posDef_add_smul_one_of_posSemidef`, `IsQPAffineKKT`,
+   `inGamma0_qpExtendedObj`, `eq_of_isMinOn_qpObj_of_posDef_direction`, `IsQPAffineKKT`,
    `isQPPrimalOpt_iff_exists_isQPAffineKKT`, `qpConjugateDualObj`, `le_qpConjugateDualObj`,
    `fenchelConjugate_qpExtendedObj_eq_attained`, and `convexOn_qpConjugateDualObj`.
 4. **Concrete `Fin 2` witnesses**: coupled strictly convex mixed-constraint positive witness
@@ -59,7 +57,6 @@ subject to mixed linear inequality and equality constraints:
 - `VariationalAnalysis.IsQPAffineFeasible`, `VariationalAnalysis.qpAffineFeasibleSet`,
   `VariationalAnalysis.qpExtendedObj`, `VariationalAnalysis.inGamma0_qpExtendedObj`,
   `VariationalAnalysis.eq_of_isMinOn_qpObj_of_posDef_direction`,
-  `VariationalAnalysis.posDef_add_smul_one_of_posSemidef`,
   `VariationalAnalysis.IsQPAffineKKT`,
   `VariationalAnalysis.isQPPrimalOpt_iff_exists_isQPAffineKKT`,
   `VariationalAnalysis.qpConjugateDualObj`, `VariationalAnalysis.le_qpConjugateDualObj`,
@@ -67,6 +64,12 @@ subject to mixed linear inequality and equality constraints:
   `VariationalAnalysis.convexOn_qpConjugateDualObj`.
 - `VariationalAnalysis.exists_qpExtendedObj_fenchelYoungGap_zero_witness_fin2`,
   `VariationalAnalysis.exists_qpExtendedObj_fenchelYoungGap_pos_and_top_witness_fin2`.
+
+## References
+
+* Reza Rahimi Baghbadorani, Ali Nikseresht, Jehum Cho, Yashar Ghiassi-Farrokhfal, *Dynamic
+  Congestion Pricing in Distribution Networks via a Convex-Analytic Bilevel Reformulation*,
+  arXiv:2607.03359 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -557,12 +560,6 @@ theorem qpAffineInequalityRhs_def (b : κ₁ → ℝ) (d : κ₂ → ℝ) :
 /-- Negated equality component of `VariationalAnalysis.qpAffineInequalityRhs`. -/
 @[simp] theorem qpAffineInequalityRhs_inr_inr (b : κ₁ → ℝ) (d : κ₂ → ℝ) (i : κ₂) :
     qpAffineInequalityRhs b d (Sum.inr (Sum.inr i)) = -d i := rfl
-
-/-- Tikhonov regularization: adding any positive scalar multiple of the identity to a positive
-semidefinite matrix yields a positive definite matrix. -/
-theorem posDef_add_smul_one_of_posSemidef [DecidableEq ι] {Q : Matrix ι ι ℝ} (hQ : Q.PosSemidef)
-    {ε : ℝ} (hε : 0 < ε) : (Q + ε • (1 : Matrix ι ι ℝ)).PosDef :=
-  Matrix.PosDef.posSemidef_add hQ (Matrix.PosDef.one.smul hε)
 
 end StackDefs
 

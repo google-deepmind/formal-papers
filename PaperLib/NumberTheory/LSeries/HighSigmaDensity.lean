@@ -43,6 +43,11 @@ Both theorems combine the dichotomy and Class~II fourth-moment bound of
 `PaperLib.NumberTheory.LSeries.DivisorPowerBounds` and the large-values bounds of
 `PaperLib.DirichletCharacter.exists_large_values_fourthMoment_le` and
 `PaperLib.DirichletCharacter.exists_large_values_convexity_le`.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -407,7 +412,7 @@ private lemma exists_sum_zeroDensityOrder_floor_bucket_le :
         rw [← changeLevel_one (one_dvd l)] at hL
         rw [← LFunction_modOne_eq (χ := (1 : DirichletCharacter ℂ 1))]
         exact (LFunction_changeLevel_eq_zero_iff (1 : DirichletCharacter ℂ 1) (one_dvd l)
-          h0 (.inr hρ1)).mp hL
+          h0.ne' (.inr hρ1)).mp hL
       refine RiemannZeta.mem_zetaZerosInClosedBall.mpr ⟨?_, (RiemannZeta.riemannZeta₁_eq_zero_iff
         hρ1).mpr hζ_zero⟩
       rw [Metric.mem_closedBall, dist_eq_norm]
@@ -451,7 +456,8 @@ private lemma exists_sum_zeroDensityOrder_floor_bucket_le :
       have h0 : 0 < ρ.re := hσ.trans_le hre_lo
       have hL₀ : χ₀.LFunction ρ = 0 := by
         rw [← χ.changeLevel_primitiveCharacter] at hL
-        exact (LFunction_changeLevel_eq_zero_iff χ₀ χ.conductor_dvd_level h0 (.inl hχ₀_ne)).mp hL
+        exact (LFunction_changeLevel_eq_zero_iff χ₀ χ.conductor_dvd_level h0.ne'
+          (.inl hχ₀_ne)).mp hL
       have hk_lo : (k : ℝ) ≤ ρ.im := hρ_k ▸ Int.floor_le ρ.im
       have hk_hi : ρ.im < (k : ℝ) + 1 := hρ_k ▸ Int.lt_floor_add_one ρ.im
       exact (mem_dirichletZeroFinset hχ₀_ne).mpr ⟨hL₀, h0, hre_hi, by linarith, by linarith⟩

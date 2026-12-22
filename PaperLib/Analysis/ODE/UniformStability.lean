@@ -9,6 +9,7 @@ public import PaperLib.Analysis.ODE.FilippovSignum
 
 import PaperLib.Analysis.ODE.SqrtDissipation
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -58,6 +59,11 @@ finite-time dissipative Lyapunov stability:
 - `ODE.uniformGlobalAsympStable_damped_witness`,
   `ODE.not_uniformGlobalAsympStable_undamped_witness`,
   `ODE.sqrt_finiteTime_witness`, `ODE.not_finiteTime_when_zero_rate`.
+
+## References
+
+* Michael Ruderman, Denis Efimov, *Modified global finite-time quasi-continuous second-order
+  robust feedback control*, arXiv:2512.05727 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

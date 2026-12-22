@@ -1,13 +1,11 @@
 module
 
-public import CslibFrontier.Probability.PMF.Coin
-public import CslibFrontier.Probability.Product
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
+public import Mathlib.Topology.UnitInterval
 
-import CslibFrontier.Probability.PMF.Bool
-import CslibFrontier.Probability.PMF.Expect
-import CslibFrontier.Probability.PMF.ToReal
 import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Data.Fintype.Pi
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -90,16 +88,80 @@ private lemma fintype_sum_congr {β : Type*} {i₁ i₂ : Fintype β} (f g : β 
 
 section BernoulliTable
 
+/-- Bernoulli coin with heads probability `p ∈ [0, 1]`. -/
+def bernoulliCoin (p : I) : PMF Bool :=
+  PMF.ofFintype (fun b : Bool ↦ if b then ENNReal.ofReal (p : ℝ) else ENNReal.ofReal (1 - (p : ℝ)))
+    (by
+      rw [Fintype.sum_bool]
+      simp [← ENNReal.ofReal_add p.property.1 (sub_nonneg.mpr p.property.2)])
+
+private theorem bernoulliCoin_apply_toReal (p : I) (b : Bool) :
+    (bernoulliCoin p b).toReal = if b then (p : ℝ) else 1 - (p : ℝ) := by
+  cases b
+  · simp [bernoulliCoin, PMF.ofFintype_apply, ENNReal.toReal_ofReal (sub_nonneg.mpr p.property.2)]
+  · simp [bernoulliCoin, PMF.ofFintype_apply, ENNReal.toReal_ofReal p.property.1]
+
+private def pmfPi {ι : Type*} [Fintype ι] {β : ι → Type*} [∀ i, Finite (β i)]
+    (μ : ∀ i, PMF (β i)) : PMF (∀ i, β i) := by
+  classical
+  haveI : ∀ i, Fintype (β i) := fun i ↦ Fintype.ofFinite (β i)
+  exact PMF.ofFintype (fun f ↦ ∏ i, μ i (f i)) (by
+    rw [← Fintype.prod_sum (fun i x ↦ μ i x)]
+    exact Finset.prod_eq_one fun i _ ↦ by
+      rw [← tsum_fintype (L := SummationFilter.unconditional (β i)), (μ i).tsum_coe])
+
+private theorem pmfPi_apply {ι : Type*} [Fintype ι] {β : ι → Type*} [∀ i, Finite (β i)]
+    (μ : ∀ i, PMF (β i)) (f : ∀ i, β i) :
+    pmfPi μ f = ∏ i, μ i (f i) := by
+  classical
+  simp [pmfPi, PMF.ofFintype_apply]
+
+private theorem pmf_sum_toReal {β : Type*} [Fintype β] (μ : PMF β) :
+    ∑ x : β, (μ x).toReal = 1 := by
+  rw [← ENNReal.toReal_sum (fun x _ ↦ PMF.apply_ne_top μ x),
+    ← tsum_fintype (L := SummationFilter.unconditional β), μ.tsum_coe, ENNReal.toReal_one]
+
+private theorem pmf_toReal_apply_le_one {β : Type*} (μ : PMF β) (x : β) :
+    (μ x).toReal ≤ 1 := by
+  simpa using ENNReal.toReal_mono ENNReal.one_ne_top (PMF.coe_le_one μ x)
+
+private theorem pmf_toReal_true_add_false (μ : PMF Bool) :
+    (μ true).toReal + (μ false).toReal = 1 := by
+  simpa [Fintype.sum_bool] using pmf_sum_toReal μ
+
+private theorem pmf_sum_map_mul {α β : Type*} [Fintype α] [Fintype β]
+    (μ : PMF α) (f : α → β) (g : β → ℝ) :
+    ∑ y : β, (μ.map f y).toReal * g y = ∑ x : α, (μ x).toReal * g (f x) := by
+  classical
+  have hmap : ∀ y : β, (μ.map f y).toReal = ∑ x : α, if y = f x then (μ x).toReal else 0 :=
+    fun y ↦ by
+      rw [PMF.map_apply, tsum_fintype, ENNReal.toReal_sum (fun x _ ↦ by
+        split_ifs; exacts [PMF.apply_ne_top μ x, ENNReal.zero_ne_top])]
+      exact Finset.sum_congr rfl fun x _ ↦ by split_ifs <;> simp
+  simp_rw [hmap, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  simp [ite_mul]
+
+private def pmfUniform (α : Type*) [Fintype α] [Nonempty α] : PMF α :=
+  PMF.ofFintype (fun _ ↦ (Fintype.card α : ℝ≥0∞)⁻¹) (by
+    simp [ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+      (ENNReal.natCast_ne_top _)])
+
+private theorem pmfUniform_apply (α : Type*) [Fintype α] [Nonempty α] (a : α) :
+    pmfUniform α a = (Fintype.card α : ℝ≥0∞)⁻¹ :=
+  PMF.ofFintype_apply _ _
+
 /-- Independent `Bernoulli(p)` Boolean table on a finite type `α`, sampling each coordinate
-independently from `Cslib.Probability.PMF.coin p`. -/
+independently from `bernoulliCoin p`. -/
 def bernoulliTable (α : Type*) [Fintype α] (p : I) : PMF (α → Bool) :=
-  Cslib.Probability.PMF.pi (fun _ : α ↦ Cslib.Probability.PMF.coin p)
+  pmfPi (fun _ : α ↦ bernoulliCoin p)
 
 /-- Real-valued probability mass of a single table `M` under `bernoulliTable α p`. -/
 theorem bernoulliTable_apply_toReal {α : Type*} [Fintype α] (p : I) (M : α → Bool) :
     (bernoulliTable α p M).toReal =
-      ∏ x : α, (Cslib.Probability.PMF.coin p (M x)).toReal := by
-  rw [bernoulliTable, Cslib.Probability.PMF.pi_apply, ENNReal.toReal_prod]
+      ∏ x : α, (bernoulliCoin p (M x)).toReal := by
+  rw [bernoulliTable, pmfPi_apply, ENNReal.toReal_prod]
 
 /-- Probability under a Boolean-table distribution `μ` that every element of `S` is marked
 `true`. -/
@@ -119,7 +181,7 @@ theorem setContainedProb_empty {α : Type*} [Fintype α] (μ : PMF (α → Bool)
     setContainedProb μ ∅ = 1 := by
   classical
   rw [setContainedProb]
-  convert Cslib.Probability.PMF.sum_toReal μ using 1
+  convert pmf_sum_toReal μ using 1
   refine Finset.sum_congr rfl fun M _ ↦ ?_
   exact ite_eq_left (fun x hx ↦ False.elim (Finset.notMem_empty x hx))
 
@@ -130,12 +192,12 @@ theorem bernoulliTable_prescribed_prob {α : Type*} [Fintype α]
     (by classical exact
       ∑ M : α → Bool,
         if ∀ x ∈ S, M x = target x then (bernoulliTable α p M).toReal else 0) =
-      ∏ x ∈ S, (Cslib.Probability.PMF.coin p (target x)).toReal := by
+      ∏ x ∈ S, (bernoulliCoin p (target x)).toReal := by
   classical
   let factor : α → Bool → ℝ := fun x b ↦
     if x ∈ S then
-      if b = target x then (Cslib.Probability.PMF.coin p b).toReal else 0
-    else (Cslib.Probability.PMF.coin p b).toReal
+      if b = target x then (bernoulliCoin p b).toReal else 0
+    else (bernoulliCoin p b).toReal
   have hsum_congr :
       (∑ M : α → Bool,
         if ∀ x ∈ S, M x = target x then (bernoulliTable α p M).toReal else 0) =
@@ -158,14 +220,14 @@ theorem bernoulliTable_prescribed_prob {α : Type*} [Fintype α]
   rw [hsum_congr, ← Fintype.prod_sum factor]
   have hcoord : ∀ x : α,
       (∑ b : Bool, factor x b) =
-        if x ∈ S then (Cslib.Probability.PMF.coin p (target x)).toReal else 1 := by
+        if x ∈ S then (bernoulliCoin p (target x)).toReal else 1 := by
     intro x
     dsimp only [factor]
     by_cases hx : x ∈ S
     · simp only [hx, ↓reduceIte, Fintype.sum_bool]
       cases target x <;> simp
     · simp only [hx, ↓reduceIte, Fintype.sum_bool]
-      exact Cslib.Probability.PMF.toReal_true_add_toReal_false (Cslib.Probability.PMF.coin p)
+      exact pmf_toReal_true_add_false (bernoulliCoin p)
   simp_rw [hcoord]
   simp only [Finset.prod_ite_mem, Finset.univ_inter]
 
@@ -175,8 +237,8 @@ theorem setContainedProb_bernoulliTable {α : Type*} [Fintype α]
     (p : I) (S : Finset α) :
     setContainedProb (bernoulliTable α p) S = (p : ℝ) ^ S.card := by
   rw [setContainedProb, bernoulliTable_prescribed_prob p S (fun _ ↦ true)]
-  have htrue : (Cslib.Probability.PMF.coin p true).toReal = (p : ℝ) := by
-    simp only [Cslib.Probability.PMF.coin_apply_toReal, ↓reduceIte]
+  have htrue : (bernoulliCoin p true).toReal = (p : ℝ) := by
+    simp only [bernoulliCoin_apply_toReal, ↓reduceIte]
   simp_rw [htrue]
   exact Finset.prod_const (p : ℝ)
 
@@ -240,7 +302,7 @@ theorem subsetIncompressibilityCondProb_le_envelope {Ω R M X : Type*} [Fintype 
   rw [subsetIncompressibilityCondProb, subsetIncompressibilityEnvelope]
   refine Finset.sum_le_sum fun r _ ↦ mul_le_mul_of_nonneg_left ?_ ENNReal.toReal_nonneg
   refine Finset.sum_le_sum fun m _ ↦ ?_
-  have hle1 : (Enc H r m).toReal ≤ 1 := Cslib.Probability.PMF.toReal_apply_le_one (Enc H r) m
+  have hle1 : (Enc H r m).toReal ≤ 1 := pmf_toReal_apply_le_one (Enc H r) m
   have hsum_nn : 0 ≤ ∑ T : Finset X,
       if T.card = t ∧ ∀ x ∈ T, valid H x = true then (Dec m r T).toReal else 0 :=
     Finset.sum_nonneg fun T _ ↦ by split_ifs <;> positivity
@@ -310,11 +372,11 @@ private lemma sum_envelope_le {Ω R M X : Type*} [Fintype Ω] [Fintype R] [Finty
               exact hfixed T hcard
             · rw [ite_eq_right hcard]
               exact hb_nn
-        _ = b := by rw [← Finset.sum_mul, Cslib.Probability.PMF.sum_toReal, one_mul]
+        _ = b := by rw [← Finset.sum_mul, pmf_sum_toReal, one_mul]
     calc (∑ r : R, (ρ r).toReal * ∑ T : Finset X, (Dec m r T).toReal * innerProb T)
         ≤ ∑ r : R, (ρ r).toReal * b :=
           Finset.sum_le_sum fun r _ ↦ mul_le_mul_of_nonneg_left (hr_le r) ENNReal.toReal_nonneg
-      _ = b := by rw [← Finset.sum_mul, Cslib.Probability.PMF.sum_toReal, one_mul]
+      _ = b := by rw [← Finset.sum_mul, pmf_sum_toReal, one_mul]
   calc (∑ m : M, ∑ r : R, (ρ r).toReal * ∑ T : Finset X, (Dec m r T).toReal * innerProb T)
       ≤ ∑ _m : M, b := Finset.sum_le_sum fun m _ ↦ hm_le m
     _ = (Fintype.card M : ℝ) * b := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -369,7 +431,7 @@ theorem independent_marking_incompressibility {α R : Type*} [Fintype α] [Decid
             (bernoulliTable α p M).toReal
           else 0) ≤ ((2 : ℝ) ^ s * (p : ℝ) ^ t) / ε) := by
   classical
-  have hb_nn : 0 ≤ (p : ℝ) ^ t := pow_nonneg p.2.1 t
+  have hb_nn : 0 ≤ (p : ℝ) ^ t := pow_nonneg p.property.1 t
   have hfixed : ∀ T : Finset α, T.card = t →
       (∑ M : α → Bool, if ∀ x ∈ T, M x = true then (bernoulliTable α p M).toReal else 0) ≤
         (p : ℝ) ^ t := by
@@ -473,7 +535,7 @@ theorem random_set_containment_second_moment {α : Type*} [Fintype α]
   have _ := hK
   have _ := hδ
   set δ₀ : ℝ := (p₀ : ℝ)
-  have hδ₀_le_one : δ₀ ≤ 1 := p₀.2.2
+  have hδ₀_le_one : δ₀ ≤ 1 := p₀.property.2
   have hinv_ge_one : 1 ≤ δ₀⁻¹ := one_le_inv₀ hp₀_pos |>.mpr hδ₀_le_one
   let Z : (α → Bool) → ℝ := fun M ↦
     ∑ T : Finset α, if ∀ x ∈ T, M x = true then (π T).toReal / (δ₀ ^ T.card) else 0
@@ -499,7 +561,7 @@ theorem random_set_containment_second_moment {α : Type*} [Fintype α]
       rw [hpull, setContainedProb_bernoulliTable]
       exact div_mul_cancel₀ _ (pow_ne_zero T.card hp₀_pos.ne')
     simp_rw [hterm]
-    exact Cslib.Probability.PMF.sum_toReal π
+    exact pmf_sum_toReal π
   -- Step 2: Chebyshev bound `noSupportContainedProb ≤ 𝔼[Z^2] - 1`.
   have hfail_le :
       noSupportContainedProb π (bernoulliTable α p₀) ≤
@@ -541,7 +603,7 @@ theorem random_set_containment_second_moment {α : Type*} [Fintype α]
                   (bernoulliTable α p₀ M).toReal := fun M ↦ by ring
           simp_rw [hexp_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
       _ = (∑ M : α → Bool, (bernoulliTable α p₀ M).toReal * Z M ^ 2) - 1 := by
-          rw [hEZ, Cslib.Probability.PMF.sum_toReal]
+          rw [hEZ, pmf_sum_toReal]
           ring
   -- Step 3: Compute `𝔼[Z^2] = ∑ T₁, ∑ T₂, π(T₁) π(T₂) (δ₀⁻¹) ^ |T₁ ∩ T₂|`.
   have hEZ2 :
@@ -629,8 +691,8 @@ theorem random_set_containment_second_moment {α : Type*} [Fintype α]
             ∑ U ∈ T₁.powerset.erase ∅, c ^ U.card *
               (∑ T₂ : Finset α, if U ⊆ T₂ then (π T₂).toReal else 0) := by
       have h1 : (∑ T₁ : Finset α, ∑ T₂ : Finset α, (π T₁).toReal * (π T₂).toReal) = 1 := by
-        simp_rw [← Finset.mul_sum, Cslib.Probability.PMF.sum_toReal, mul_one,
-          Cslib.Probability.PMF.sum_toReal]
+        simp_rw [← Finset.mul_sum, pmf_sum_toReal, mul_one,
+          pmf_sum_toReal]
       calc (∑ T₁ : Finset α, ∑ T₂ : Finset α,
               (π T₁).toReal * (π T₂).toReal *
                 (1 + ∑ U ∈ T₁.powerset.erase ∅, if U ⊆ T₂ then c ^ U.card else 0)) - 1
@@ -673,7 +735,7 @@ theorem random_set_containment_second_moment {α : Type*} [Fintype α]
               refine Finset.sum_le_sum fun U hU ↦
                 mul_le_mul_of_nonneg_left ?_ (pow_nonneg hc_nn _)
               have hne : U.Nonempty :=
-                Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hU)
+                Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hU)
               have hUK : U.card ≤ K :=
                 (Finset.card_le_card (Finset.mem_powerset.mp (Finset.mem_of_mem_erase hU))).trans
                   hTK
@@ -709,7 +771,8 @@ theorem random_set_containment_second_moment {α : Type*} [Fintype α]
               have hpow_exp : (1 + δ ^ 2 / δ₀) ^ K ≤ Real.exp ((K : ℝ) * δ ^ 2 / δ₀) := by
                 calc (1 + δ ^ 2 / δ₀) ^ K
                     ≤ (Real.exp (δ ^ 2 / δ₀)) ^ K := pow_le_pow_left₀ hnn hexp1 K
-                  _ = Real.exp ((K : ℝ) * (δ ^ 2 / δ₀)) := (Real.exp_nat_mul _ K).symm
+                  _ = Real.exp ((K : ℝ) * (δ ^ 2 / δ₀)) :=
+                      (Real.exp_natCast_mul K (δ ^ 2 / δ₀)).symm
                   _ = Real.exp ((K : ℝ) * δ ^ 2 / δ₀) := by ring_nf
               linarith
           _ ≤ 4 * (K : ℝ) * δ ^ 2 / δ₀ := by
@@ -728,7 +791,7 @@ theorem random_set_containment_second_moment {α : Type*} [Fintype α]
         ≤ ∑ T₁ : Finset α, (π T₁).toReal * (4 * (K : ℝ) * δ ^ 2 / δ₀) :=
           Finset.sum_le_sum fun T₁ _ ↦ hT₁_bound T₁
       _ = 4 * (K : ℝ) * δ ^ 2 / δ₀ := by
-          rw [← Finset.sum_mul, Cslib.Probability.PMF.sum_toReal, one_mul]
+          rw [← Finset.sum_mul, pmf_sum_toReal, one_mul]
   rw [hEZ2] at hfail_le
   exact hfail_le.trans hvar_le
 
@@ -737,20 +800,20 @@ private def orTables {α : Type*} (s : ℕ) (Ms : Fin s → α → Bool) : α �
 
 private lemma bernoulliTable_or_eq {α : Type*} [Fintype α] (s : ℕ) (p₀ p : I)
     (hp : (p : ℝ) = 1 - (1 - (p₀ : ℝ)) ^ s) :
-    (Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀)).map (orTables s) =
+    (pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀)).map (orTables s) =
       bernoulliTable α p := by
   classical
   ext M
   refine (ENNReal.toReal_eq_toReal_iff' (PMF.apply_ne_top _ _) (PMF.apply_ne_top _ _)).mp ?_
   have hmap_toReal :
-      (((Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀)).map
+      (((pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀)).map
         (orTables s)) M).toReal =
         ∑ Ms : Fin s → α → Bool,
           if orTables s Ms = M then
-            (Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀) Ms).toReal
+            (pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀) Ms).toReal
           else 0 := by
-    have hscore := Cslib.Probability.PMF.sum_map_mul
-      (Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀)) (orTables s)
+    have hscore := pmf_sum_map_mul
+      (pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀)) (orTables s)
       (fun M' ↦ if M' = M then (1 : ℝ) else 0)
     simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
       ↓reduceIte] at hscore
@@ -760,17 +823,17 @@ private lemma bernoulliTable_or_eq {α : Type*} [Fintype α] (s : ℕ) (p₀ p :
   rw [← Equiv.sum_comp e.symm]
   let colFactor : α → (Fin s → Bool) → ℝ := fun x col ↦
     if (List.finRange s).any (fun j : Fin s ↦ col j) = M x then
-      ∏ j : Fin s, (Cslib.Probability.PMF.coin p₀ (col j)).toReal
+      ∏ j : Fin s, (bernoulliCoin p₀ (col j)).toReal
     else 0
   have hpoint : ∀ cols : α → Fin s → Bool,
       (if orTables s (e.symm cols) = M then
-        (Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀) (e.symm cols)).toReal
+        (pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀) (e.symm cols)).toReal
       else 0) = ∏ x : α, colFactor x (cols x) := by
     intro cols
     have hmass :
-        (Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀) (e.symm cols)).toReal =
-          ∏ x : α, ∏ j : Fin s, (Cslib.Probability.PMF.coin p₀ (cols x j)).toReal := by
-      rw [Cslib.Probability.PMF.pi_apply, ENNReal.toReal_prod]
+        (pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀) (e.symm cols)).toReal =
+          ∏ x : α, ∏ j : Fin s, (bernoulliCoin p₀ (cols x j)).toReal := by
+      rw [pmfPi_apply, ENNReal.toReal_prod]
       simp_rw [bernoulliTable_apply_toReal]
       rw [Finset.prod_comm]
       rfl
@@ -798,7 +861,7 @@ private lemma bernoulliTable_or_eq {α : Type*} [Fintype α] (s : ℕ) (p₀ p :
   have hall_false :
       (∑ col : Fin s → Bool,
         if (List.finRange s).any (fun j : Fin s ↦ col j) = false then
-          ∏ j : Fin s, (Cslib.Probability.PMF.coin p₀ (col j)).toReal
+          ∏ j : Fin s, (bernoulliCoin p₀ (col j)).toReal
         else 0) = (1 - (p₀ : ℝ)) ^ s := by
     have hsingle : ∀ col : Fin s → Bool,
         (List.finRange s).any (fun j : Fin s ↦ col j) = false ↔ col = fun _ ↦ false := by
@@ -807,31 +870,31 @@ private lemma bernoulliTable_or_eq {α : Type*} [Fintype α] (s : ℕ) (p₀ p :
       exact ⟨funext, fun h j ↦ congrFun h j⟩
     simp_rw [hsingle]
     rw [Finset.sum_ite_eq' Finset.univ (fun _ : Fin s ↦ false)]
-    simp only [Finset.mem_univ, ↓reduceIte, Cslib.Probability.PMF.coin_apply_toReal,
+    simp only [Finset.mem_univ, ↓reduceIte, bernoulliCoin_apply_toReal,
       Bool.false_eq_true, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   have hsum_all :
       (∑ col : Fin s → Bool,
-        ∏ j : Fin s, (Cslib.Probability.PMF.coin p₀ (col j)).toReal) = 1 := by
+        ∏ j : Fin s, (bernoulliCoin p₀ (col j)).toReal) = 1 := by
     simp_rw [← bernoulliTable_apply_toReal p₀]
-    exact Cslib.Probability.PMF.sum_toReal (bernoulliTable (Fin s) p₀)
+    exact pmf_sum_toReal (bernoulliTable (Fin s) p₀)
   cases hMx : M x
-  · rw [hall_false, Cslib.Probability.PMF.coin_apply_toReal]
+  · rw [hall_false, bernoulliCoin_apply_toReal]
     simp only [Bool.false_eq_true, ↓reduceIte, hp]
     ring
   · have hcomp :
         (∑ col : Fin s → Bool,
           if (List.finRange s).any (fun j : Fin s ↦ col j) = true then
-            ∏ j : Fin s, (Cslib.Probability.PMF.coin p₀ (col j)).toReal
+            ∏ j : Fin s, (bernoulliCoin p₀ (col j)).toReal
           else 0) +
         (∑ col : Fin s → Bool,
           if (List.finRange s).any (fun j : Fin s ↦ col j) = false then
-            ∏ j : Fin s, (Cslib.Probability.PMF.coin p₀ (col j)).toReal
+            ∏ j : Fin s, (bernoulliCoin p₀ (col j)).toReal
           else 0) = 1 := by
       rw [← Finset.sum_add_distrib, ← hsum_all]
       refine Finset.sum_congr rfl fun col _ ↦ ?_
       cases (List.finRange s).any (fun j : Fin s ↦ col j) <;> simp
     rw [hall_false] at hcomp
-    rw [Cslib.Probability.PMF.coin_apply_toReal]
+    rw [bernoulliCoin_apply_toReal]
     simp only [↓reduceIte, hp]
     linarith
 
@@ -930,15 +993,15 @@ theorem containment_in_independent_marked_set {α : Type*} [Fintype α]
   have hpush :
       (∑ M : α → Bool,
         if ∀ T ∈ π.support, ¬(∀ x ∈ T, M x = true) then
-          (((Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀)).map
+          (((pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀)).map
             (orTables s)) M).toReal
         else 0) =
         ∑ Ms : Fin s → α → Bool,
           if ∀ T ∈ π.support, ¬(∀ x ∈ T, orTables s Ms x = true) then
-            (Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀) Ms).toReal
+            (pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀) Ms).toReal
           else 0 := by
-    have hscore := Cslib.Probability.PMF.sum_map_mul
-      (Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀)) (orTables s)
+    have hscore := pmf_sum_map_mul
+      (pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀)) (orTables s)
       (fun M ↦ if ∀ T ∈ π.support, ¬(∀ x ∈ T, M x = true) then (1 : ℝ) else 0)
     simpa only [mul_ite, mul_one, mul_zero] using hscore
   rw [hpush]
@@ -947,7 +1010,7 @@ theorem containment_in_independent_marked_set {α : Type*} [Fintype α]
     exact Finset.sum_nonneg fun _ _ ↦ by split_ifs <;> positivity
   calc (∑ Ms : Fin s → α → Bool,
           if ∀ T ∈ π.support, ¬(∀ x ∈ T, orTables s Ms x = true) then
-            (Cslib.Probability.PMF.pi (fun _ : Fin s ↦ bernoulliTable α p₀) Ms).toReal
+            (pmfPi (fun _ : Fin s ↦ bernoulliTable α p₀) Ms).toReal
           else 0)
       ≤ ∑ Ms : Fin s → α → Bool,
           ∏ j : Fin s,
@@ -962,7 +1025,7 @@ theorem containment_in_independent_marked_set {α : Type*} [Fintype α]
             refine hfail_or T hT fun x hx ↦ ?_
             dsimp only [orTables]
             exact List.any_eq_true.mpr ⟨j, List.mem_finRange j, hTMs x hx⟩
-          rw [Cslib.Probability.PMF.pi_apply, ENNReal.toReal_prod]
+          rw [pmfPi_apply, ENNReal.toReal_prod]
           refine le_of_eq (Finset.prod_congr rfl fun j _ ↦ ?_)
           rw [ite_eq_left (hall j)]
         · rw [ite_eq_right hfail_or]
@@ -984,13 +1047,13 @@ theorem containment_in_independent_marked_set {α : Type*} [Fintype α]
 example :
     1 ≤ ⌊1 / (8 * ((1 : ℕ) : ℝ) * ((⟨1 / 16, by norm_num, by norm_num⟩ : I) : ℝ))⌋₊ ∧
       noSupportContainedProb
-        ((Cslib.Probability.PMF.uniformOfFintype (Fin 256)).map (fun i ↦ ({i} : Finset (Fin 256))))
+        ((pmfUniform (Fin 256)).map (fun i ↦ ({i} : Finset (Fin 256))))
         (bernoulliTable (Fin 256) ⟨1 / 16, by norm_num, by norm_num⟩) ≤
         (1 / 2 : ℝ) ^
           ⌊1 / (8 * ((1 : ℕ) : ℝ) * ((⟨1 / 16, by norm_num, by norm_num⟩ : I) : ℝ))⌋₊ := by
   let p : I := ⟨1 / 16, by norm_num, by norm_num⟩
   let π : PMF (Finset (Fin 256)) :=
-    (Cslib.Probability.PMF.uniformOfFintype (Fin 256)).map (fun i ↦ ({i} : Finset (Fin 256)))
+    (pmfUniform (Fin 256)).map (fun i ↦ ({i} : Finset (Fin 256)))
   refine containment_in_independent_marked_set π (le_refl 1) p (by norm_num [p])
     (by norm_num [p]) ?_ ?_
   · intro T hT
@@ -1002,14 +1065,14 @@ example :
     have hprob :
         (∑ T : Finset (Fin 256), if ({a} : Finset (Fin 256)) ⊆ T then (π T).toReal else 0) =
           1 / 256 := by
-      have hscore := Cslib.Probability.PMF.sum_map_mul
-        (Cslib.Probability.PMF.uniformOfFintype (Fin 256))
+      have hscore := pmf_sum_map_mul
+        (pmfUniform (Fin 256))
         (fun i : Fin 256 ↦ ({i} : Finset (Fin 256)))
         (fun T ↦ if ({a} : Finset (Fin 256)) ⊆ T then (1 : ℝ) else 0)
       simp only [mul_ite, mul_one, mul_zero] at hscore
       rw [hscore]
       simp only [Finset.singleton_subset_iff, Finset.mem_singleton, Finset.sum_ite_eq,
-        Finset.mem_univ, ↓reduceIte, Cslib.Probability.PMF.uniformOfFintype_apply,
+        Finset.mem_univ, ↓reduceIte, pmfUniform_apply,
         Fintype.card_fin, Nat.cast_ofNat, ENNReal.toReal_inv, ENNReal.toReal_ofNat]
       norm_num
     refine (le_of_eq ((fintype_sum_congr _ _ fun T ↦ by split_ifs <;> rfl).trans hprob)).trans ?_

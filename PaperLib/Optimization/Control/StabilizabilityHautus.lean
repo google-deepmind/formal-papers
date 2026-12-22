@@ -93,6 +93,9 @@ All results are proved unconditionally under standard Lean axioms:
   Ch. 1–5, ISBN 978-0-19-853795-3.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   Ch. 2, 5, 7, ISBN 978-0-521-54823-6.
+* Amir Shakouri, Marieke Heidema, Henk J. van Waarde, *Robust stabilization of discrete-time
+  linear systems requires nonlinear dynamic feedback*, arXiv:2608.19010 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -309,7 +312,7 @@ theorem rank_fromRows_sub_smul_one_eq_card_iff (A : Matrix n n K) (C : Matrix p 
 /-- **Horizontal Hautus pencil rank duality**: over any field `K`, the augmented controllability
 pencil `fromCols (A - μ • 1) B` has full row rank `Fintype.card n` if and only if no nonzero left
 eigenvector of `A` (`Aᵀ *ᵥ v = μ • v`) lies in the kernel of `Bᵀ`. -/
-theorem rank_fromCols_sub_smul_one_eq_card_iff [Fintype m] (A : Matrix n n K) (B : Matrix n m K)
+theorem rank_fromCols_sub_smul_one_eq_card_iff [Finite m] (A : Matrix n n K) (B : Matrix n m K)
     (μ : K) :
     (fromCols (A - μ • 1) B).rank = Fintype.card n ↔
       ∀ v : n → K, v ≠ 0 → Aᵀ *ᵥ v = μ • v → Bᵀ *ᵥ v ≠ 0 := by
@@ -393,31 +396,31 @@ private lemma isObservable_kalman_quotient_of_decomposition {d q : ℕ}
     rw [← hC_blk, hpow, submatrix_mul_equiv _ _ _ e, hmid]
   -- Step 2: Transport the unobservable subspace along `P` and compute its finrank
   let ψ : unobservableSubmodule A' C' ≃ₗ[ℝ] unobservableSubmodule Mhat Ghat :=
-    { toFun := fun x ↦ ⟨(P *ᵥ x.1) ∘ e, mem_unobservableSubmodule_iff.mpr fun k ↦ by
-        have hxk := mem_unobservableSubmodule_iff.mp x.2 k
-        have he : ((P *ᵥ x.1) ∘ e) ∘ e.symm = P *ᵥ x.1 := by ext i; simp
+    { toFun := fun x ↦ ⟨(P *ᵥ x.val) ∘ e, mem_unobservableSubmodule_iff.mpr fun k ↦ by
+        have hxk := mem_unobservableSubmodule_iff.mp x.property k
+        have he : ((P *ᵥ x.val) ∘ e) ∘ e.symm = P *ᵥ x.val := by ext i; simp
         rw [hGM k, mulVec_submatrix_id_equiv, he, mulVec_mulVec, Matrix.mul_assoc, hPinvP,
           Matrix.mul_one]
         exact hxk⟩
       map_add' := fun x y ↦ by ext s; simp [mulVec_add]
       map_smul' := fun c x ↦ by ext s; simp [mulVec_smul]
-      invFun := fun z ↦ ⟨P⁻¹ *ᵥ (z.1 ∘ e.symm), mem_unobservableSubmodule_iff.mpr fun k ↦ by
-        have hzk := mem_unobservableSubmodule_iff.mp z.2 k
+      invFun := fun z ↦ ⟨P⁻¹ *ᵥ (z.val ∘ e.symm), mem_unobservableSubmodule_iff.mpr fun k ↦ by
+        have hzk := mem_unobservableSubmodule_iff.mp z.property k
         rw [hGM k, mulVec_submatrix_id_equiv] at hzk
-        have hPx : P *ᵥ (P⁻¹ *ᵥ (z.1 ∘ e.symm)) = z.1 ∘ e.symm := by
+        have hPx : P *ᵥ (P⁻¹ *ᵥ (z.val ∘ e.symm)) = z.val ∘ e.symm := by
           rw [mulVec_mulVec, hPPinv, one_mulVec]
         rw [← hPx, mulVec_mulVec, Matrix.mul_assoc, hPinvP, Matrix.mul_one] at hzk
         exact hzk⟩
       left_inv := fun x ↦ by
         ext i
-        have he : ((P *ᵥ x.1) ∘ e) ∘ e.symm = P *ᵥ x.1 := by ext j; simp
-        change (P⁻¹ *ᵥ (((P *ᵥ x.1) ∘ e) ∘ e.symm)) i = x.1 i
+        have he : ((P *ᵥ x.val) ∘ e) ∘ e.symm = P *ᵥ x.val := by ext j; simp
+        change (P⁻¹ *ᵥ (((P *ᵥ x.val) ∘ e) ∘ e.symm)) i = x.val i
         rw [he, mulVec_mulVec, hPinvP, one_mulVec]
       right_inv := fun z ↦ by
         ext s
-        have hPs : P *ᵥ (P⁻¹ *ᵥ (z.1 ∘ e.symm)) = z.1 ∘ e.symm := by
+        have hPs : P *ᵥ (P⁻¹ *ᵥ (z.val ∘ e.symm)) = z.val ∘ e.symm := by
           rw [mulVec_mulVec, hPPinv, one_mulVec]
-        change ((P *ᵥ (P⁻¹ *ᵥ (z.1 ∘ e.symm))) ∘ e) s = z.1 s
+        change ((P *ᵥ (P⁻¹ *ᵥ (z.val ∘ e.symm))) ∘ e) s = z.val s
         simp [hPs] }
   have hdim_Mhat : Module.finrank ℝ (unobservableSubmodule Mhat Ghat) = d - r := by
     rw [← ψ.finrank_eq]
@@ -425,10 +428,10 @@ private lemma isObservable_kalman_quotient_of_decomposition {d q : ℕ}
   -- Step 3: Split `unobservableSubmodule Mhat Ghat` and conclude `unobservableSubmodule M₃ G₁ = ⊥`
   let θ : ((Fin (d - r) → ℝ) × unobservableSubmodule M₃ G₁) ≃ₗ[ℝ]
       unobservableSubmodule Mhat Ghat :=
-    { toFun := fun p ↦ ⟨Sum.elim p.1 p.2.1, mem_unobservableSubmodule_iff.mpr fun k ↦ by
-        have hu₂ := mem_unobservableSubmodule_iff.mp p.2.2 k
+    { toFun := fun p ↦ ⟨Sum.elim p.1 p.2.val, mem_unobservableSubmodule_iff.mpr fun k ↦ by
+        have hu₂ := mem_unobservableSubmodule_iff.mp p.2.property k
         rw [← mulVec_mulVec]
-        obtain ⟨y₁, hy₁⟩ := fromBlocks_zero_botLeft_pow_mulVec_inr M₁ M₂ M₃ k p.1 p.2.1
+        obtain ⟨y₁, hy₁⟩ := fromBlocks_zero_botLeft_pow_mulVec_inr M₁ M₂ M₃ k p.1 p.2.val
         rw [hy₁]
         dsimp [Ghat]
         rw [fromCols_mulVec, zero_mulVec, zero_add, Sum.elim_comp_inr, mulVec_mulVec]
@@ -436,14 +439,15 @@ private lemma isObservable_kalman_quotient_of_decomposition {d q : ℕ}
       map_add' := fun p q ↦ by ext (i | j) <;> rfl
       map_smul' := fun c p ↦ by ext (i | j) <;> rfl
       invFun := fun z ↦
-        (fun i ↦ z.1 (Sum.inl i),
-          ⟨fun j ↦ z.1 (Sum.inr j), mem_unobservableSubmodule_iff.mpr fun k ↦ by
-            have hzk := mem_unobservableSubmodule_iff.mp z.2 k
-            have hz_eq : z.1 = Sum.elim (fun i ↦ z.1 (Sum.inl i)) (fun j ↦ z.1 (Sum.inr j)) := by
+        (fun i ↦ z.val (Sum.inl i),
+          ⟨fun j ↦ z.val (Sum.inr j), mem_unobservableSubmodule_iff.mpr fun k ↦ by
+            have hzk := mem_unobservableSubmodule_iff.mp z.property k
+            have hz_eq : z.val =
+                Sum.elim (fun i ↦ z.val (Sum.inl i)) (fun j ↦ z.val (Sum.inr j)) := by
               ext (i | j) <;> rfl
             rw [hz_eq, ← mulVec_mulVec] at hzk
             obtain ⟨y₁, hy₁⟩ := fromBlocks_zero_botLeft_pow_mulVec_inr M₁ M₂ M₃ k
-              (fun i ↦ z.1 (Sum.inl i)) (fun j ↦ z.1 (Sum.inr j))
+              (fun i ↦ z.val (Sum.inl i)) (fun j ↦ z.val (Sum.inr j))
             rw [hy₁] at hzk
             dsimp [Ghat] at hzk
             rw [fromCols_mulVec, zero_mulVec, zero_add, Sum.elim_comp_inr, mulVec_mulVec] at hzk
@@ -755,9 +759,9 @@ theorem not_isDiskStabilizable_of_nonpos [Nonempty n] {α : ℝ} {A : Matrix n n
   rintro ⟨K, hK⟩
   let Mℂ : Matrix n n ℂ := (A + B * K).map (algebraMap ℝ ℂ)
   have : Nontrivial (n → ℂ) := Function.nontrivial
-  obtain ⟨μ, hμ_eig⟩ := Module.End.exists_eigenvalue (toLin' Mℂ)
+  obtain ⟨μ, hμ_eig⟩ := Module.End.exists_eigenvalue Mℂ.mulVecLin
   have hμ_mem : μ ∈ spectrum ℂ Mℂ := by
-    rwa [← spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum]
+    rwa [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum]
   have hlt : ‖μ‖ < α := hK μ hμ_mem
   linarith [norm_nonneg μ]
 

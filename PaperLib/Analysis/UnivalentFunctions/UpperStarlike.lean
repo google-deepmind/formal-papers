@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.UnivalentFunctions.CloseToConvex
 
 import PaperLib.Analysis.UnivalentFunctions.Nunokawa
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -42,6 +43,11 @@ sharpness counterexamples.
   `Complex.exists_isLambdaUpperConvex_not_injOn`,
   `Complex.exists_isNonnegativeTaylor_tsum_le_not_isLambdaUpperStarlikePos`,
   `Complex.exists_isNonnegativeTaylor_tsum_le_not_isLambdaUpperConvexPos`.
+
+## References
+
+* K. Chandrasekran, D. J. Prabhakaran, *Univalent Functions involving Generalized Hypergeometric
+  Series*, arXiv:2308.04165 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

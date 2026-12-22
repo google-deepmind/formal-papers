@@ -96,9 +96,10 @@ private lemma exists_closed_subset_le_aleph {I : Type u} {n : ℕ}
       (by rw [Cardinal.mul_eq_self (Cardinal.aleph0_le_aleph _)]))
   · choose idx hidx using fun x (hx : x ∈ F) ↦ Set.mem_iUnion.mp (hFS hx)
     have hmono : Monotone seq := monotone_nat_of_le_succ fun _ ↦ Set.subset_union_left
-    let K : ℕ := F.attach.sup fun z ↦ idx z.1 z.2
+    let K : ℕ := F.attach.sup fun z ↦ idx z.val z.property
     have hFK : (↑F : Set I) ⊆ seq K := fun x hx ↦
-      hmono (Finset.le_sup (f := fun z : {z // z ∈ F} ↦ idx z.1 z.2) (Finset.mem_attach F ⟨x, hx⟩))
+      hmono (Finset.le_sup (f :=
+        fun z : {z // z ∈ F} ↦ idx z.val z.property) (Finset.mem_attach F ⟨x, hx⟩))
         (hidx x hx)
     exact Set.mem_iUnion.mpr ⟨K + 1, Set.mem_union_right _
       (Set.mem_iUnion.mpr ⟨F, Set.mem_iUnion.mpr ⟨hF, Set.mem_iUnion.mpr ⟨hFK, hy⟩⟩⟩)⟩
@@ -340,7 +341,7 @@ def barCoboundary {I : Type u} [Preorder I] {A : I → Type v} [∀ i, AddCommGr
     (ρ : ∀ ⦃i j : I⦄, i ≤ j → A j →+ A i) {p : ℕ} (c : BarCochain A p) : BarCochain A (p + 1) :=
   fun σ ↦
     ρ (σ.monotone (Fin.zero_le 1)) (cast (congrArg A (barFace_zero_zero σ)) (c (barFace 0 σ))) +
-      ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 1)) •
+      ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 1)) •
         cast (congrArg A (barFace_succ_zero j σ)) (c (barFace j.succ σ))
 
 /-- Definitional expansion of `Order.barCoboundary`. -/
@@ -348,7 +349,7 @@ lemma barCoboundary_def {I : Type u} [Preorder I] {A : I → Type v} [∀ i, Add
     (ρ : ∀ ⦃i j : I⦄, i ≤ j → A j →+ A i) {p : ℕ} (c : BarCochain A p) (σ : BarSimplex I (p + 1)) :
     barCoboundary ρ c σ =
       ρ (σ.monotone (Fin.zero_le 1)) (cast (congrArg A (barFace_zero_zero σ)) (c (barFace 0 σ))) +
-        ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 1)) •
+        ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 1)) •
           cast (congrArg A (barFace_succ_zero j σ)) (c (barFace j.succ σ)) := rfl
 
 private lemma barCoboundary_sub {I : Type u} [Preorder I] {A : I → Type v} [∀ i, AddCommGroup (A i)]
@@ -356,12 +357,12 @@ private lemma barCoboundary_sub {I : Type u} [Preorder I] {A : I → Type v} [�
     barCoboundary ρ (c₁ - c₂) = barCoboundary ρ c₁ - barCoboundary ρ c₂ := by
   funext σ; simp only [barCoboundary_def, Pi.sub_apply]
   rw [cast_A_sub (barFace_zero_zero σ), map_sub]
-  have hsum : (∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 1)) •
+  have hsum : (∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 1)) •
         cast (congrArg A (barFace_succ_zero j σ))
           (c₁ (barFace j.succ σ) - c₂ (barFace j.succ σ))) =
-      ∑ j : Fin (p + 1), (((-1 : ℤ) ^ (j.1 + 1)) •
+      ∑ j : Fin (p + 1), (((-1 : ℤ) ^ (j.val + 1)) •
         cast (congrArg A (barFace_succ_zero j σ)) (c₁ (barFace j.succ σ)) -
-        ((-1 : ℤ) ^ (j.1 + 1)) •
+        ((-1 : ℤ) ^ (j.val + 1)) •
         cast (congrArg A (barFace_succ_zero j σ)) (c₂ (barFace j.succ σ))) :=
     Finset.sum_congr rfl fun j _ ↦ by rw [cast_A_sub (barFace_succ_zero j σ), smul_sub]
   rw [hsum, Finset.sum_sub_distrib]; abel
@@ -379,7 +380,7 @@ theorem barCoboundary_barCoboundary {I : Type u} [Preorder I] {A : I → Type v}
       (c (barFace j.succ (barFace 0 σ))))
   have hterm0 : ρ (σ.monotone (Fin.zero_le 1))
         (cast (congrArg A (barFace_zero_zero σ)) (barCoboundary ρ c (barFace 0 σ))) =
-      t00 + ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 1)) • t0s j := by
+      t00 + ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 1)) • t0s j := by
     have h12 : (barFace 0 σ) 1 = σ 2 := rfl
     have hρ2 : ∀ {b c' : I} (hb : b = σ 1) (hc : c' = σ 2) (h01 : σ 0 ≤ b) (h12' : b ≤ c')
         (u : A c'), ρ (σ.monotone (Fin.zero_le 1)) (cast (congrArg A hb) (ρ h12' u)) =
@@ -392,14 +393,14 @@ theorem barCoboundary_barCoboundary {I : Type u} [Preorder I] {A : I → Type v}
         cast_A_cast (barFace_succ_zero j (barFace 0 σ)) (barFace_zero_zero σ)])
     rw [hρ2 (barFace_zero_zero σ) h12 (σ.monotone (Fin.zero_le 1))
       ((barFace 0 σ).monotone (Fin.zero_le 1)), cast_A_cast (barFace_zero_zero (barFace 0 σ)) h12]
-  let F (i : Fin (p + 2)) (j : Fin (p + 1)) : A (σ 0) := ((-1 : ℤ) ^ (i.1 + 1 + (j.1 + 1))) •
+  let F (i : Fin (p + 2)) (j : Fin (p + 1)) : A (σ 0) := ((-1 : ℤ) ^ (i.val + 1 + (j.val + 1))) •
     cast (congrArg A ((barFace_succ_zero j (barFace i.succ σ)).trans (barFace_succ_zero i σ)))
       (c (barFace j.succ (barFace i.succ σ)))
-  let R1 (i : Fin (p + 2)) : A (σ 0) := ((-1 : ℤ) ^ (i.1 + 1)) •
+  let R1 (i : Fin (p + 2)) : A (σ 0) := ((-1 : ℤ) ^ (i.val + 1)) •
     cast (congrArg A (barFace_succ_zero i σ)) (ρ ((barFace i.succ σ).monotone (Fin.zero_le 1))
       (cast (congrArg A (barFace_zero_zero (barFace i.succ σ)))
         (c (barFace 0 (barFace i.succ σ)))))
-  have hterm1 : (∑ i : Fin (p + 2), ((-1 : ℤ) ^ (i.1 + 1)) •
+  have hterm1 : (∑ i : Fin (p + 2), ((-1 : ℤ) ^ (i.val + 1)) •
         cast (congrArg A (barFace_succ_zero i σ)) (barCoboundary ρ c (barFace i.succ σ))) =
       (∑ i : Fin (p + 2), R1 i) + ∑ i : Fin (p + 2), ∑ j : Fin (p + 1), F i j := by
     rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -409,7 +410,7 @@ theorem barCoboundary_barCoboundary {I : Type u} [Preorder I] {A : I → Type v}
       rw [cast_A_zsmul (barFace_succ_zero i σ), ← mul_zsmul, ← pow_add,
         cast_A_cast (barFace_succ_zero j (barFace i.succ σ)) (barFace_succ_zero i σ)]
   have hsplit_rho : ∑ i : Fin (p + 2), R1 i =
-      (-1 : ℤ) • t00 + ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 2)) • t0s j := by
+      (-1 : ℤ) • t00 + ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 2)) • t0s j := by
     rw [Fin.sum_univ_succ]; refine congrArg₂ (· + ·) (congrArg ((-1 : ℤ) • ·) ?_) ?_
     · have hρ0 : ∀ {a b : I} (ha : a = σ 0) (hb : b = σ 2) (h1 : a ≤ b) (h2 : σ 0 ≤ σ 2)
           (u : A b), cast (congrArg A ha) (ρ h1 u) = ρ h2 (cast (congrArg A hb) u) := by
@@ -442,14 +443,14 @@ theorem barCoboundary_barCoboundary {I : Type u} [Preorder I] {A : I → Type v}
         (cast_barCochain_eq c (barFace_barFace 0 j.succ (Fin.zero_le _) σ)
           ((barFace_zero_zero (barFace j.succ.succ σ)).trans hbj)
           ((barFace_succ_zero j (barFace 0 σ)).trans (barFace_zero_zero σ)))
-  have hcancel1 : (t00 + ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 1)) • t0s j) +
-      ((-1 : ℤ) • t00 + ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 2)) • t0s j) = 0 := by
-    have hsum : (∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 1)) • t0s j) +
-        ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 2)) • t0s j = 0 := by
+  have hcancel1 : (t00 + ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 1)) • t0s j) +
+      ((-1 : ℤ) • t00 + ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 2)) • t0s j) = 0 := by
+    have hsum : (∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 1)) • t0s j) +
+        ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 2)) • t0s j = 0 := by
       rw [← Finset.sum_add_distrib]; refine Finset.sum_eq_zero fun j _ ↦ ?_
-      rw [← add_zsmul, show (-1 : ℤ) ^ (j.1 + 1) + (-1 : ℤ) ^ (j.1 + 2) = 0 by ring, zero_zsmul]
-    calc _ = (t00 + (-1 : ℤ) • t00) + ((∑ j, ((-1 : ℤ) ^ (j.1 + 1)) • t0s j) +
-          ∑ j, ((-1 : ℤ) ^ (j.1 + 2)) • t0s j) := by abel
+      rw [← add_zsmul, show (-1 : ℤ) ^ (j.val + 1) + (-1 : ℤ) ^ (j.val + 2) = 0 by ring, zero_zsmul]
+    calc _ = (t00 + (-1 : ℤ) • t00) + ((∑ j, ((-1 : ℤ) ^ (j.val + 1)) • t0s j) +
+          ∑ j, ((-1 : ℤ) ^ (j.val + 2)) • t0s j) := by abel
       _ = 0 := by rw [neg_one_zsmul, add_neg_cancel, hsum, add_zero]
   have hdouble : ∑ i : Fin (p + 2), ∑ j : Fin (p + 1), F i j = 0 := by
     have hpair (i j : Fin (p + 1)) (hij : i ≤ j) : F j.succ i + F i.castSucc j = 0 := by
@@ -463,7 +464,7 @@ theorem barCoboundary_barCoboundary {I : Type u} [Preorder I] {A : I → Type v}
           ((barFace_succ_zero j (barFace i.castSucc.succ σ)).trans
             (barFace_succ_zero i.castSucc σ)),
         ← add_zsmul,
-        show j.succ.1 + 1 + (i.1 + 1) = (i.castSucc.1 + 1 + (j.1 + 1)) + 1 by simp; omega,
+        show j.succ.val + 1 + (i.val + 1) = (i.castSucc.val + 1 + (j.val + 1)) + 1 by simp; omega,
         pow_succ, mul_neg_one, neg_add_cancel, zero_zsmul]
     rw [Finset.sum_sigma' Finset.univ fun _ ↦ Finset.univ]
     let sLe : Finset ((_ : Fin (p + 2)) × Fin (p + 1)) :=
@@ -474,13 +475,13 @@ theorem barCoboundary_barCoboundary {I : Type u} [Preorder I] {A : I → Type v}
         Finset.univ from rfl, ← Finset.sum_filter_add_sum_filter_not Finset.univ
         (fun q : (_ : Fin (p + 2)) × Fin (p + 1) ↦ q.1 ≤ q.2.castSucc)]
     have hbij : ∑ q ∈ sGt, F q.1 q.2 = ∑ q ∈ sLe, -F q.1 q.2 := by
-      refine Finset.sum_nbij' (fun q ↦ ⟨q.2.castSucc, ⟨q.1.1 - 1, by have := q.1.isLt; omega⟩⟩)
-        (fun q ↦ ⟨q.2.succ, ⟨min q.1.1 p, by omega⟩⟩) ?_ ?_ ?_ ?_ ?_
+      refine Finset.sum_nbij' (fun q ↦ ⟨q.2.castSucc, ⟨q.1.val - 1, by have := q.1.isLt; omega⟩⟩)
+        (fun q ↦ ⟨q.2.succ, ⟨min q.1.val p, by omega⟩⟩) ?_ ?_ ?_ ?_ ?_
       · rintro ⟨a, b⟩ hq; simp only [sGt, sLe, Finset.mem_filter, Finset.mem_univ, true_and,
-          not_le, Fin.le_def, Fin.val_castSucc] at hq ⊢; have : b.1 < a.1 := hq; omega
+          not_le, Fin.le_def, Fin.val_castSucc] at hq ⊢; have : b.val < a.val := hq; omega
       · rintro ⟨a, b⟩ hq; simp only [sGt, sLe, Finset.mem_filter, Finset.mem_univ, true_and,
           not_le, Fin.le_def, Fin.val_succ, Fin.val_castSucc] at hq ⊢
-        change min a.1 p < b.1 + 1; have := b.isLt; omega
+        change min a.val p < b.val + 1; have := b.isLt; omega
       · rintro ⟨a, b⟩ hq; simp only [sGt, Finset.mem_filter, Finset.mem_univ, true_and, not_le,
           Fin.lt_def, Fin.val_castSucc] at hq; have := b.isLt; have := a.isLt
         exact Sigma.ext (Fin.ext (by dsimp; omega)) (heq_of_eq (Fin.ext (by dsimp; omega)))
@@ -489,7 +490,7 @@ theorem barCoboundary_barCoboundary {I : Type u} [Preorder I] {A : I → Type v}
         exact Sigma.ext (Fin.ext (by dsimp; omega)) (heq_of_eq (Fin.ext rfl))
       · rintro ⟨a, b⟩ hq; simp only [sGt, Finset.mem_filter, Finset.mem_univ, true_and, not_le,
           Fin.lt_def, Fin.val_castSucc] at hq
-        let a' : Fin (p + 1) := ⟨a.1 - 1, by have := a.isLt; omega⟩
+        let a' : Fin (p + 1) := ⟨a.val - 1, by have := a.isLt; omega⟩
         have hsum := hpair b a' (by simp only [Fin.le_def, a']; omega)
         rw [show a'.succ = a from Fin.ext (by dsimp [a']; omega)] at hsum
         exact eq_neg_of_add_eq_zero_left hsum
@@ -497,7 +498,7 @@ theorem barCoboundary_barCoboundary {I : Type u} [Preorder I] {A : I → Type v}
     rw [hbij, Finset.sum_neg_distrib, add_neg_cancel]
   change ρ (σ.monotone (Fin.zero_le 1))
       (cast (congrArg A (barFace_zero_zero σ)) (barCoboundary ρ c (barFace 0 σ))) +
-      ∑ i : Fin (p + 2), ((-1 : ℤ) ^ (i.1 + 1)) •
+      ∑ i : Fin (p + 2), ((-1 : ℤ) ^ (i.val + 1)) •
         cast (congrArg A (barFace_succ_zero i σ)) (barCoboundary ρ c (barFace i.succ σ)) = 0
   rw [hterm0, hterm1, hsplit_rho, ← add_assoc, hcancel1, zero_add, hdouble]
 
@@ -532,18 +533,18 @@ private lemma bar_cohomology_vanishing_of_top {I : Type u} [Preorder I]
         ((barFace_zero_zero (cone σ)).trans hcone_1)
         ((barCone_zero (barFace 0 σ) t (ht _)).trans (barFace_zero_zero σ)))
   have hts (j : Fin (p + 1)) :
-      cast (congrArg A hcone_0) (((-1 : ℤ) ^ (j.castSucc.1 + 1)) •
+      cast (congrArg A hcone_0) (((-1 : ℤ) ^ (j.castSucc.val + 1)) •
           cast (congrArg A (barFace_succ_zero j.castSucc (cone σ)))
             (x (barFace j.castSucc.succ (cone σ)))) =
-        ((-1 : ℤ) ^ (j.1 + 1)) • cast (congrArg A
+        ((-1 : ℤ) ^ (j.val + 1)) • cast (congrArg A
           ((barCone_zero (barFace j.succ σ) t (ht _)).trans (barFace_succ_zero j σ)))
             (x (cone (barFace j.succ σ))) := by
     rw [cast_A_zsmul hcone_0, cast_A_cast (barFace_succ_zero j.castSucc (cone σ)) hcone_0]
-    exact congrArg (((-1 : ℤ) ^ (j.1 + 1)) • ·) (cast_barCochain_eq x
+    exact congrArg (((-1 : ℤ) ^ (j.val + 1)) • ·) (cast_barCochain_eq x
       (by simpa only [Fin.castSucc_succ] using barFace_castSucc_barCone j.succ σ t (ht _) (ht _))
       ((barFace_succ_zero j.castSucc (cone σ)).trans hcone_0)
       ((barCone_zero (barFace j.succ σ) t (ht _)).trans (barFace_succ_zero j σ)))
-  have htlast : cast (congrArg A hcone_0) (((-1 : ℤ) ^ ((Fin.last (p + 1)).1 + 1)) •
+  have htlast : cast (congrArg A hcone_0) (((-1 : ℤ) ^ ((Fin.last (p + 1)).val + 1)) •
         cast (congrArg A (barFace_succ_zero (Fin.last (p + 1)) (cone σ)))
           (x (barFace (Fin.last (p + 1)).succ (cone σ)))) = ((-1 : ℤ) ^ (p + 2)) • x σ := by
     rw [cast_A_zsmul hcone_0, cast_A_cast (barFace_succ_zero (Fin.last (p + 1)) (cone σ)) hcone_0,
@@ -562,40 +563,40 @@ private lemma bar_cohomology_vanishing_of_top {I : Type u} [Preorder I]
   rw [cast_A_zsmul (barFace_zero_zero σ), map_zsmul, congrArg (ρ (σ.monotone (Fin.zero_le 1)))
     (cast_A_cast (barCone_zero (barFace 0 σ) t (ht _)) (barFace_zero_zero σ)
       (x (cone (barFace 0 σ))))]
-  have hsum : (∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 1)) •
+  have hsum : (∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 1)) •
         cast (congrArg A (barFace_succ_zero j σ))
           (((-1 : ℤ) ^ (p + 1)) • cast (congrArg A (barCone_zero (barFace j.succ σ) t (ht _)))
             (x (cone (barFace j.succ σ))))) =
-      ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (p + 1 + (j.1 + 1))) •
+      ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (p + 1 + (j.val + 1))) •
         cast (congrArg A
           ((barCone_zero (barFace j.succ σ) t (ht _)).trans (barFace_succ_zero j σ)))
             (x (cone (barFace j.succ σ))) :=
     Finset.sum_congr rfl fun j _ ↦ by
-      rw [cast_A_zsmul (barFace_succ_zero j σ), ← mul_zsmul, ← pow_add, add_comm (j.1 + 1),
+      rw [cast_A_zsmul (barFace_succ_zero j σ), ← mul_zsmul, ← pow_add, add_comm (j.val + 1),
         cast_A_cast (barCone_zero (barFace j.succ σ) t (ht _)) (barFace_succ_zero j σ)]
   rw [hsum]
   exact hmul
 
 private def barRestrict {I : Type u} [Preorder I] {A : I → Type v} {S T : Set I} (hST : S ⊆ T)
-    {p : ℕ} (c : BarCochain (fun x : T ↦ A x.1) p) : BarCochain (fun x : S ↦ A x.1) p :=
-  fun σ ↦ c ⟨fun k ↦ ⟨(σ k).1, hST (σ k).2⟩, fun _ _ h ↦ σ.monotone h⟩
+    {p : ℕ} (c : BarCochain (fun x : T ↦ A x.val) p) : BarCochain (fun x : S ↦ A x.val) p :=
+  fun σ ↦ c ⟨fun k ↦ ⟨(σ k).val, hST (σ k).property⟩, fun _ _ h ↦ σ.monotone h⟩
 
 private noncomputable def barExtendZero {I : Type u} [Preorder I]
     {A : I → Type v} [∀ i, AddCommGroup (A i)] {S T : Set I} {p : ℕ}
-    (c : BarCochain (fun x : S ↦ A x.1) p) : BarCochain (fun x : T ↦ A x.1) p := by
+    (c : BarCochain (fun x : S ↦ A x.val) p) : BarCochain (fun x : T ↦ A x.val) p := by
   classical
-  exact fun σ ↦ if h : ∀ k : Fin (p + 1), (σ k).1 ∈ S then
-    c ⟨fun k ↦ ⟨(σ k).1, h k⟩, fun _ _ hab ↦ σ.monotone hab⟩ else 0
+  exact fun σ ↦ if h : ∀ k : Fin (p + 1), (σ k).val ∈ S then
+    c ⟨fun k ↦ ⟨(σ k).val, h k⟩, fun _ _ hab ↦ σ.monotone hab⟩ else 0
 
 private lemma barRestrict_barExtendZero {I : Type u} [Preorder I]
     {A : I → Type v} [∀ i, AddCommGroup (A i)] {S T : Set I} (hST : S ⊆ T) {p : ℕ}
-    (c : BarCochain (fun x : S ↦ A x.1) p) :
+    (c : BarCochain (fun x : S ↦ A x.val) p) :
     barRestrict hST (barExtendZero (T := T) c) = c := by
   classical
   funext σ
-  change (if h : ∀ k : Fin (p + 1), (σ k).1 ∈ S then
-      c ⟨fun k ↦ ⟨(σ k).1, h k⟩, fun _ _ hab ↦ σ.monotone hab⟩ else 0) = c σ
-  split_ifs with h; exacts [rfl, absurd (fun k ↦ (σ k).2) h]
+  change (if h : ∀ k : Fin (p + 1), (σ k).val ∈ S then
+      c ⟨fun k ↦ ⟨(σ k).val, h k⟩, fun _ _ hab ↦ σ.monotone hab⟩ else 0) = c σ
+  split_ifs with h; exacts [rfl, absurd (fun k ↦ (σ k).property) h]
 
 private lemma bar_cohomology_vanishing_of_smooth_union {I : Type u} [Preorder I]
     {A : I → Type v} [∀ i, AddCommGroup (A i)] {ρ : ∀ ⦃i j : I⦄, i ≤ j → A j →+ A i}
@@ -604,23 +605,23 @@ private lemma bar_cohomology_vanishing_of_smooth_union {I : Type u} [Preorder I]
     {κ : Ordinal.{u}} (S : Ordinal.{u} → Set I) (hS_mono : Monotone S)
     (hS_lim : ∀ ⦃α : Ordinal.{u}⦄, α < κ → Order.IsSuccLimit α → S α = ⋃ β < α, S β)
     (hS_cover : ∀ i : I, ∃ α < κ, i ∈ S α) {p : ℕ}
-    (hHp : ∀ α < κ, ∀ z : BarCochain (fun x : S α ↦ A x.1) (p + 1),
-      barCoboundary (I := S α) (A := fun x : S α ↦ A x.1) (fun _ _ h ↦ ρ h) z = 0 →
-      ∃ w, barCoboundary (I := S α) (A := fun x : S α ↦ A x.1) (fun _ _ h ↦ ρ h) w = z)
-    (hHp1 : ∀ α < κ, ∀ z : BarCochain (fun x : S α ↦ A x.1) (p + 2),
-      barCoboundary (I := S α) (A := fun x : S α ↦ A x.1) (fun _ _ h ↦ ρ h) z = 0 →
-      ∃ w, barCoboundary (I := S α) (A := fun x : S α ↦ A x.1) (fun _ _ h ↦ ρ h) w = z)
+    (hHp : ∀ α < κ, ∀ z : BarCochain (fun x : S α ↦ A x.val) (p + 1),
+      barCoboundary (I := S α) (A := fun x : S α ↦ A x.val) (fun _ _ h ↦ ρ h) z = 0 →
+      ∃ w, barCoboundary (I := S α) (A := fun x : S α ↦ A x.val) (fun _ _ h ↦ ρ h) w = z)
+    (hHp1 : ∀ α < κ, ∀ z : BarCochain (fun x : S α ↦ A x.val) (p + 2),
+      barCoboundary (I := S α) (A := fun x : S α ↦ A x.val) (fun _ _ h ↦ ρ h) z = 0 →
+      ∃ w, barCoboundary (I := S α) (A := fun x : S α ↦ A x.val) (fun _ _ h ↦ ρ h) w = z)
     (x : BarCochain A (p + 2)) (hx : barCoboundary ρ x = 0) :
     ∃ y : BarCochain A (p + 1), barCoboundary ρ y = x := by
   classical
-  let ρS (α : Ordinal.{u}) : ∀ ⦃a b : S α⦄, a ≤ b → A b.1 →+ A a.1 := fun _ _ h ↦ ρ h
-  let xS (α : Ordinal.{u}) : BarCochain (fun z : S α ↦ A z.1) (p + 2) :=
-    fun σ ↦ x ⟨fun k ↦ (σ k).1, fun _ _ h ↦ σ.monotone h⟩
+  let ρS (α : Ordinal.{u}) : ∀ ⦃a b : S α⦄, a ≤ b → A b.val →+ A a.val := fun _ _ h ↦ ρ h
+  let xS (α : Ordinal.{u}) : BarCochain (fun z : S α ↦ A z.val) (p + 2) :=
+    fun σ ↦ x ⟨fun k ↦ (σ k).val, fun _ _ h ↦ σ.monotone h⟩
   have hxS (α : Ordinal.{u}) : barCoboundary (ρS α) (xS α) = 0 := funext fun σ ↦
-    congrFun hx ⟨fun k ↦ (σ k).1, fun _ _ h ↦ σ.monotone h⟩
+    congrFun hx ⟨fun k ↦ (σ k).val, fun _ _ h ↦ σ.monotone h⟩
   let liftSucc (α : Ordinal.{u}) (hα1 : α + 1 < κ)
-      (yα : BarCochain (fun z : S α ↦ A z.1) (p + 1)) (hyα : barCoboundary (ρS α) yα = xS α) :
-      { y1 : BarCochain (fun z : S (α + 1) ↦ A z.1) (p + 1) //
+      (yα : BarCochain (fun z : S α ↦ A z.val) (p + 1)) (hyα : barCoboundary (ρS α) yα = xS α) :
+      { y1 : BarCochain (fun z : S (α + 1) ↦ A z.val) (p + 1) //
         barCoboundary (ρS (α + 1)) y1 = xS (α + 1) ∧
         barRestrict (hS_mono (Order.le_succ α)) y1 = yα } := by
     let y' := (hHp1 (α + 1) hα1 (xS (α + 1)) (hxS (α + 1))).choose
@@ -646,22 +647,22 @@ private lemma bar_cohomology_vanishing_of_smooth_union {I : Type u} [Preorder I]
         barRestrict (hS_mono (Order.le_succ α)) (barCoboundary (ρS (α + 1)) wtilde) σ = yα σ
       rw [hbr, hw]; simp [Pi.sub_apply]
   have hsimplex_lim {α : Ordinal.{u}} (hα : α < κ) (hlim : Order.IsSuccLimit α) {q : ℕ}
-      (σ : BarSimplex (S α) q) : ∃ β < α, ∀ k : Fin (q + 1), (σ k).1 ∈ S β := by
+      (σ : BarSimplex (S α) q) : ∃ β < α, ∀ k : Fin (q + 1), (σ k).val ∈ S β := by
     choose β hβ hmemβ using fun k : Fin (q + 1) ↦ by
-      simpa only [Set.mem_iUnion, exists_prop] using (hS_lim hα hlim ▸ (σ k).2 :
-        (σ k).1 ∈ ⋃ β < α, S β)
+      simpa only [Set.mem_iUnion, exists_prop] using (hS_lim hα hlim ▸ (σ k).property :
+        (σ k).val ∈ ⋃ β < α, S β)
     obtain ⟨k, _, hk⟩ := Finset.exists_mem_eq_sup (s := (Finset.univ : Finset (Fin (q + 1))))
       Finset.univ_nonempty β
     exact ⟨Finset.univ.sup β, hk.symm ▸ hβ k, fun j ↦
       hS_mono (Finset.le_sup (f := β) (Finset.mem_univ j)) (hmemβ j)⟩
-  let Y (α : Ordinal.{u}) : BarCochain (fun z : S α ↦ A z.1) (p + 1) :=
+  let Y (α : Ordinal.{u}) : BarCochain (fun z : S α ↦ A z.val) (p + 1) :=
     Ordinal.limitRecOn α
       (if h0 : (0 : Ordinal.{u}) < κ then (hHp1 0 h0 (xS 0) (hxS 0)).choose else 0)
       (fun β yβ ↦ if hβ1 : β + 1 < κ then
-        if hyβ : barCoboundary (ρS β) yβ = xS β then (liftSucc β hβ1 yβ hyβ).1 else 0 else 0)
+        if hyβ : barCoboundary (ρS β) yβ = xS β then (liftSucc β hβ1 yβ hyβ).val else 0 else 0)
       (fun α hlim f ↦ if hα : α < κ then fun σ ↦
         f (hsimplex_lim hα hlim σ).choose (hsimplex_lim hα hlim σ).choose_spec.1
-          ⟨fun k ↦ ⟨(σ k).1, (hsimplex_lim hα hlim σ).choose_spec.2 k⟩, fun _ _ h ↦ σ.monotone h⟩
+          ⟨fun k ↦ ⟨(σ k).val, (hsimplex_lim hα hlim σ).choose_spec.2 k⟩, fun _ _ h ↦ σ.monotone h⟩
         else 0)
   have hY (α : Ordinal.{u}) : α < κ → barCoboundary (ρS α) (Y α) = xS α ∧
       ∀ β, ∀ hβα : β ≤ α, barRestrict (hS_mono hβα) (Y α) = Y β := by
@@ -673,17 +674,18 @@ private lemma bar_cohomology_vanishing_of_smooth_union {I : Type u} [Preorder I]
         fun β hβ0 ↦ by obtain rfl := nonpos_iff_eq_zero.mp hβ0; rfl⟩
     | add_one β ih =>
       intro hβ1; obtain ⟨hdβ, hcompβ⟩ := ih ((Order.lt_succ β).trans hβ1)
-      have hYβ1 : Y (β + 1) = (liftSucc β hβ1 (Y β) hdβ).1 := by
+      have hYβ1 : Y (β + 1) = (liftSucc β hβ1 (Y β) hdβ).val := by
         dsimp only [Y]; rw [Ordinal.limitRecOn_add_one]
         change (if h : β + 1 < κ then
-          if hy : barCoboundary (ρS β) (Y β) = xS β then (liftSucc β h (Y β) hy).1 else 0
+          if hy : barCoboundary (ρS β) (Y β) = xS β then (liftSucc β h (Y β) hy).val else 0
           else 0) = _; simp only [hβ1, hdβ, dite_true]; rfl
-      refine ⟨hYβ1 ▸ (liftSucc β hβ1 (Y β) hdβ).2.1, fun γ hγ ↦ ?_⟩
+      refine ⟨hYβ1 ▸ (liftSucc β hβ1 (Y β) hdβ).property.1, fun γ hγ ↦ ?_⟩
       rcases eq_or_lt_of_le hγ with rfl | hγlt
       · rfl
       · have hγle : γ ≤ β := Order.le_of_lt_succ hγlt
         funext σ; rw [hYβ1]
-        exact (congrFun (liftSucc β hβ1 (Y β) hdβ).2.2 ⟨fun k ↦ ⟨(σ k).1, hS_mono hγle (σ k).2⟩,
+        exact (congrFun (liftSucc β hβ1 (Y β) hdβ).property.2 ⟨fun k ↦ ⟨(σ k).val,
+          hS_mono hγle (σ k).property⟩,
           fun _ _ h ↦ σ.monotone h⟩).trans (congrFun (hcompβ γ hγle) σ)
     | limit α hlim ih =>
       intro hα
@@ -691,9 +693,9 @@ private lemma bar_cohomology_vanishing_of_smooth_union {I : Type u} [Preorder I]
           barRestrict (hS_mono hβα.le) (Y α) = Y β := by
         funext σ
         let σ_in : BarSimplex (S α) (p + 1) :=
-          ⟨fun k ↦ ⟨(σ k).1, hS_mono hβα.le (σ k).2⟩, fun _ _ h ↦ σ.monotone h⟩
+          ⟨fun k ↦ ⟨(σ k).val, hS_mono hβα.le (σ k).property⟩, fun _ _ h ↦ σ.monotone h⟩
         have hYα : Y α σ_in = Y (hsimplex_lim hα hlim σ_in).choose
-            ⟨fun k ↦ ⟨(σ k).1, (hsimplex_lim hα hlim σ_in).choose_spec.2 k⟩,
+            ⟨fun k ↦ ⟨(σ k).val, (hsimplex_lim hα hlim σ_in).choose_spec.2 k⟩,
               fun _ _ h ↦ σ.monotone h⟩ := by
           dsimp only [Y]; rw [Ordinal.limitRecOn_limit _ _ _ _ hlim]; simp only [hα, dite_true]; rfl
         change Y α σ_in = Y β σ; rw [hYα]
@@ -702,13 +704,13 @@ private lemma bar_cohomology_vanishing_of_smooth_union {I : Type u} [Preorder I]
         rcases le_total β β' with hle | hle
         · exact congrFun ((ih β' hβ'α (hβ'α.trans hα)).2 β hle) σ
         · exact (congrFun ((ih β hβα (hβα.trans hα)).2 β' hle)
-            ⟨fun k ↦ ⟨(σ k).1, (hsimplex_lim hα hlim σ_in).choose_spec.2 k⟩,
+            ⟨fun k ↦ ⟨(σ k).val, (hsimplex_lim hα hlim σ_in).choose_spec.2 k⟩,
               fun _ _ h ↦ σ.monotone h⟩).symm
       refine ⟨funext fun σ ↦ ?_, fun β hβα ↦
         (eq_or_lt_of_le hβα).elim (fun h ↦ by subst h; rfl) (hcompat_lt β)⟩
       obtain ⟨β, hβα, hmem⟩ := hsimplex_lim hα hlim σ
       change barCoboundary (ρS β) (barRestrict (hS_mono hβα.le) (Y α))
-        ⟨fun k ↦ ⟨(σ k).1, hmem k⟩, fun _ _ h ↦ σ.monotone h⟩ = xS α σ
+        ⟨fun k ↦ ⟨(σ k).val, hmem k⟩, fun _ _ h ↦ σ.monotone h⟩ = xS α σ
       rw [hcompat_lt β hβα, (ih β hβα (hβα.trans hα)).1]; rfl
   have hsimplex_I {q : ℕ} (σ : BarSimplex I q) : ∃ α < κ, ∀ k : Fin (q + 1), σ k ∈ S α := by
     choose α hα hmemα using fun k ↦ hS_cover (σ k)
@@ -732,10 +734,10 @@ private lemma bar_cohomology_vanishing_of_smooth_union {I : Type u} [Preorder I]
     simp only [barCoboundary_def]; refine congrArg₂ (· + ·) (congrArg _ ?_)
       (Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_)
     · change cast (congrArg A (barFace_zero_zero σ)) (y (barFace 0 σ)) =
-        cast (congrArg (fun z : S α ↦ A z.1) (barFace_zero_zero σα)) (Y α (barFace 0 σα))
+        cast (congrArg (fun z : S α ↦ A z.val) (barFace_zero_zero σα)) (Y α (barFace 0 σα))
       rw [hy_eq α hα (barFace 0 σ) (fun k ↦ hmem _)]; rfl
     · change cast (congrArg A (barFace_succ_zero j σ)) (y (barFace j.succ σ)) =
-        cast (congrArg (fun z : S α ↦ A z.1) (barFace_succ_zero j σα)) (Y α (barFace j.succ σα))
+        cast (congrArg (fun z : S α ↦ A z.val) (barFace_succ_zero j σα)) (Y α (barFace j.succ σα))
       rw [hy_eq α hα (barFace j.succ σ) (fun k ↦ hmem _)]; rfl
   rw [hcb, (hY α hα).1]; rfl
 
@@ -752,7 +754,7 @@ private lemma exists_smooth_directed_filtration {I : Type u} [Preorder I] [IsDir
     exact ⟨Function.invFun f, Function.invFun_surjective f.injective⟩
   choose ub hub1 hub2 using fun x y : I ↦ exists_ge_ge x y
   let dirIter (T : Set I) : ℕ → Set I :=
-    Nat.rec T fun _ U ↦ U ∪ (fun p : U × U ↦ ub p.1.1 p.2.1) '' Set.univ
+    Nat.rec T fun _ U ↦ U ∪ (fun p : U × U ↦ ub p.1.val p.2.val) '' Set.univ
   let dirCl (T : Set I) : Set I := ⋃ n : ℕ, dirIter T n
   have hsub_dirCl (T : Set I) : T ⊆ dirCl T := Set.subset_iUnion (dirIter T) 0
   have hdir_dirCl (T : Set I) : DirectedOn (· ≤ ·) (dirCl T) := fun x hx y hy ↦ by
@@ -829,18 +831,19 @@ private lemma exists_smooth_directed_filtration {I : Type u} [Preorder I] [IsDir
       have hα_card : #α.ToType ≤ ℵ_ (m : Ordinal.{u}) := by
         rwa [Cardinal.mk_toType, Ordinal.card_le_aleph_iff]
       have hsub : (⋃ (β : Ordinal.{u}) (_ : β < α), S β) =
-          ⋃ x : α.ToType, S (Ordinal.ToType.toOrd x).1 := by
+          ⋃ x : α.ToType, S (Ordinal.ToType.toOrd x).val := by
         ext z; simp only [Set.mem_iUnion]
         exact ⟨fun ⟨β, hβ, hz⟩ ↦ ⟨Ordinal.ToType.mk ⟨β, hβ⟩, by simpa using hz⟩,
-          fun ⟨x, hx⟩ ↦ ⟨(Ordinal.ToType.toOrd x).1, (Ordinal.ToType.toOrd x).2, hx⟩⟩
+          fun ⟨x, hx⟩ ↦ ⟨(Ordinal.ToType.toOrd x).val, (Ordinal.ToType.toOrd x).property, hx⟩⟩
       rw [hsub]; exact (Cardinal.mk_iUnion_le _).trans ((mul_le_mul' hα_card
-        (ciSup_le' fun x ↦ ih _ (Ordinal.ToType.toOrd x).2
-          ((Ordinal.ToType.toOrd x).2.trans hα))).trans
+        (ciSup_le' fun x ↦ ih _ (Ordinal.ToType.toOrd x).property
+          ((Ordinal.ToType.toOrd x).property.trans hα))).trans
         (by rw [Cardinal.mul_eq_self (Cardinal.aleph0_le_aleph _)]))
   refine ⟨S, hS_ne, hS_dir, hS_card, hS_mono,
     fun α hlim ↦ by dsimp only [S]; rw [Ordinal.limitRecOn_limit _ _ _ _ hlim], fun i ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := he i; have hβ : (Ordinal.ToType.toOrd x).1 < κ := (Ordinal.ToType.toOrd x).2
-  refine ⟨(Ordinal.ToType.toOrd x).1 + 1, (Cardinal.isSuccLimit_omega _).add_one_lt hβ, ?_⟩
+  obtain ⟨x, rfl⟩ := he i; have hβ : (Ordinal.ToType.toOrd x).val < κ :=
+    (Ordinal.ToType.toOrd x).property
+  refine ⟨(Ordinal.ToType.toOrd x).val + 1, (Cardinal.isSuccLimit_omega _).add_one_lt hβ, ?_⟩
   dsimp only [S]; rw [Ordinal.limitRecOn_add_one]; simp only [hβ, dite_true]
   refine hsub_dirCl _ (Set.mem_union_right _ ?_)
   change e x = e (Ordinal.ToType.mk (Ordinal.ToType.toOrd x)); rw [OrderIso.apply_symm_apply]
@@ -850,7 +853,7 @@ private lemma goblot_induction (d : ℕ)
       (∀ ⦃i j : I⦄, i ≤ j → A j →+ A i) → Prop)
     (hP_sub : ∀ {I : Type u} [Preorder I] {A : I → Type v} [∀ i, AddCommGroup (A i)]
       {ρ : ∀ ⦃i j : I⦄, i ≤ j → A j →+ A i} (S : Set I),
-      P ρ → P (I := S) (A := fun x : S ↦ A x.1) (fun _ _ h ↦ ρ h))
+      P ρ → P (I := S) (A := fun x : S ↦ A x.val) (fun _ _ h ↦ ρ h))
     (h0 : ∀ {I : Type u} [Preorder I] [IsDirectedOrder I] [Nonempty I],
       #I ≤ ℵ_ (0 : Ordinal.{u}) → ∀ {A : I → Type v} [∀ i, AddCommGroup (A i)]
         {ρ : ∀ ⦃i j : I⦄, i ≤ j → A j →+ A i},
@@ -874,12 +877,13 @@ private lemma goblot_induction (d : ℕ)
     · obtain ⟨S, hS_ne, hS_dir, hS_card, hS_mono, hS_lim, hS_cover⟩ :=
         exists_smooth_directed_filtration m hI
       have hstage (α : Ordinal.{u}) (hα : α < ω_ ((m + 1 : ℕ) : Ordinal.{u})) {r : ℕ}
-          (hr : m + d ≤ r) (z : BarCochain (fun x : S α ↦ A x.1) (r + 1))
-          (hz : barCoboundary (I := S α) (A := fun x : S α ↦ A x.1) (fun _ _ h ↦ ρ h) z = 0) :
-          ∃ w, barCoboundary (I := S α) (A := fun x : S α ↦ A x.1) (fun _ _ h ↦ ρ h) w = z := by
+          (hr : m + d ≤ r) (z : BarCochain (fun x : S α ↦ A x.val) (r + 1))
+          (hz : barCoboundary (I := S α) (A := fun x : S α ↦ A x.val) (fun _ _ h ↦ ρ h) z = 0) :
+          ∃ w, barCoboundary (I := S α) (A := fun x : S α ↦ A x.val) (fun _ _ h ↦ ρ h) w = z := by
         have : Nonempty (S α) := (hS_ne α).to_subtype
         have : IsDirectedOrder (S α) := ⟨fun a b ↦ by
-          obtain ⟨c, hc, hac, hbc⟩ := hS_dir α a.1 a.2 b.1 b.2; exact ⟨⟨c, hc⟩, hac, hbc⟩⟩
+          obtain ⟨c, hc, hac, hbc⟩ :=
+            hS_dir α a.val a.property b.val b.property; exact ⟨⟨c, hc⟩, hac, hbc⟩⟩
         exact ih (hS_card α hα) (fun _ _ _ hij hjk v ↦ hρ_comp hij hjk v) (hP_sub (S α) hP) hr z hz
       exact bar_cohomology_vanishing_of_smooth_union hρ_comp S hS_mono (fun _ _ hlim ↦ hS_lim hlim)
         hS_cover (fun α hα ↦ hstage α hα (by omega)) (fun α hα ↦ hstage α hα (by omega)) x hx
@@ -925,8 +929,8 @@ theorem goblot_bar_cohomology_vanishing {I : Type u} [Preorder I] [IsDirectedOrd
       · dsimp only [S]; simp only [hβ, dite_false]; exact Set.subset_univ _
     have hS_top (α : Ordinal.{u}) (hα : α < ω) : ∃ t : S α, ∀ z : S α, z ≤ t := by
       obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp hα
-      exact ⟨⟨c n, by rw [hS_eq]; exact le_rfl⟩, fun z ↦ show z.1 ∈ {i : J | i ≤ c n} from
-        hS_eq n ▸ z.2⟩
+      exact ⟨⟨c n, by rw [hS_eq]; exact le_rfl⟩, fun z ↦ show z.val ∈ {i : J | i ≤ c n} from
+        hS_eq n ▸ z.property⟩
     exact bar_cohomology_vanishing_of_smooth_union (κ := ω) hρB S hS_mono
       (fun α hα hlim ↦ by
         obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp hα
@@ -1011,10 +1015,10 @@ theorem goblot_bar_cohomology_vanishing_of_surjective {I : Type u} [Preorder I] 
     refine ⟨fun σ ↦ y0 (σ 0), funext fun σ ↦ ?_⟩
     obtain ⟨n, hn⟩ := hc_cof (σ 1); have h01 : σ 0 ≤ σ 1 := σ.monotone (Fin.zero_le 1)
     have h0n : σ 0 ≤ c n := h01.trans hn; rw [barCoboundary_def, Fin.sum_univ_one]
-    have hterm : ((-1 : ℤ) ^ ((0 : Fin 1).1 + 1)) •
+    have hterm : ((-1 : ℤ) ^ ((0 : Fin 1).val + 1)) •
         cast (congrArg B (barFace_succ_zero 0 σ)) (y0 ((barFace 1 σ) 0)) = -(y0 (σ 0)) := by
       simp only [Fin.val_zero, zero_add, pow_one, neg_one_zsmul]; rfl
-    change ρB h01 (y0 (σ 1)) + ((-1 : ℤ) ^ ((0 : Fin 1).1 + 1)) •
+    change ρB h01 (y0 (σ 1)) + ((-1 : ℤ) ^ ((0 : Fin 1).val + 1)) •
       cast (congrArg B (barFace_succ_zero 0 σ)) (y0 ((barFace 1 σ) 0)) = xB σ
     have hxσ : xB (s1 h01) = xB σ :=
       cast_barCochain_eq xB (show s1 h01 = σ by ext k; fin_cases k <;> rfl) rfl rfl
@@ -1070,7 +1074,7 @@ private noncomputable def barDiff {R : Type w} [Ring R] {I : Type u} [Preorder I
     (DirectSum.lof R (Order.BarSimplex I p) (fun τ ↦ P (τ 0)) (Order.barFace 0 σ)).comp
         ((castLinear (Order.barFace_zero_zero σ).symm).comp
           (f (σ 0) (σ 1) (Order.barMono σ (Fin.zero_le 1)))) +
-      ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.1 + 1)) •
+      ∑ j : Fin (p + 1), ((-1 : ℤ) ^ (j.val + 1)) •
         (DirectSum.lof R (Order.BarSimplex I p) (fun τ ↦ P (τ 0)) (Order.barFace j.succ σ)).comp
           (castLinear (Order.barFace_succ_zero j σ).symm)
 
@@ -1100,7 +1104,7 @@ private lemma barCochain_comp_barDiff {R : Type w} [Ring R] {I : Type u} [Preord
     (hcast (Order.barFace_zero_zero σ)
       (φ.comp (DirectSum.lof R (Order.BarSimplex I p) (fun η ↦ P (η 0)) (Order.barFace 0 σ)))
       (f (σ 0) (σ 1) (Order.barMono σ (Fin.zero_le 1)) x)).symm
-    (Finset.sum_congr rfl fun j _ ↦ congrArg (((-1 : ℤ) ^ (j.1 + 1)) • ·)
+    (Finset.sum_congr rfl fun j _ ↦ congrArg (((-1 : ℤ) ^ (j.val + 1)) • ·)
       (hcast (Order.barFace_succ_zero j σ)
         (φ.comp (DirectSum.lof R (Order.BarSimplex I p) (fun η ↦ P (η 0))
           (Order.barFace j.succ σ))) x).symm)
@@ -1148,7 +1152,7 @@ private lemma barExact_aug {R : Type w} [Ring R] {I : Type u} [Preorder I] [IsDi
   · intro z hz; rw [LinearMap.mem_ker] at hz; let s := z.support
     obtain ⟨t, ht⟩ := exists_finset_ub s fun σ ↦ σ 0
     have hsum : Module.DirectLimit.of R I P f t
-        (∑ σ ∈ s.attach, f (σ.1 0) t (ht σ.1 σ.2) (z σ.1)) = 0 := by
+        (∑ σ ∈ s.attach, f (σ.val 0) t (ht σ.val σ.property) (z σ.val)) = 0 := by
       rw [map_sum]; simp_rw [Module.DirectLimit.of_f]
       rw [Finset.sum_attach s fun σ ↦ Module.DirectLimit.of R I P f (σ 0) (z σ)]
       have happ := congrArg (barAug f) (DirectSum.sum_support_of z)
@@ -1157,36 +1161,38 @@ private lemma barExact_aug {R : Type w} [Ring R] {I : Type u} [Preorder I] [IsDi
     obtain ⟨t', htt', hkill⟩ := Module.DirectLimit.of.zero_exact hsum
     let pt (j : I) : Order.BarSimplex I 0 := ⟨fun _ ↦ j, fun _ _ _ ↦ le_rfl⟩
     let pσ (σ : {σ // σ ∈ s}) : Order.BarSimplex I 1 :=
-      ⟨fun k ↦ match k with | ⟨0, _⟩ => σ.1 0 | ⟨1, _⟩ => t',
-        fun a b hab ↦ by fin_cases a <;> fin_cases b <;> simp_all [(ht σ.1 σ.2).trans htt']⟩
+      ⟨fun k ↦ match k with | ⟨0, _⟩ => σ.val 0 | ⟨1, _⟩ => t',
+        fun a b hab ↦
+          by fin_cases a <;> fin_cases b <;> simp_all [(ht σ.val σ.property).trans htt']⟩
     refine ⟨-∑ σ ∈ s.attach, DirectSum.lof R (Order.BarSimplex I 1) (fun τ ↦ P (τ 0))
-      (pσ σ) (z σ.1), ?_⟩
+      (pσ σ) (z σ.val), ?_⟩
     rw [map_neg, map_sum]; simp_rw [barDiff_zero_lof]
     have hterm1 (σ : {σ // σ ∈ s}) :
         DirectSum.lof R (Order.BarSimplex I 0) (fun τ ↦ P (τ 0)) (Order.barFace 0 (pσ σ))
           (castLinear (R := R) (Order.barFace_zero_zero (pσ σ)).symm
-            (f (pσ σ 0) (pσ σ 1) (Order.barMono (pσ σ) (Fin.zero_le 1)) (z σ.1))) =
+            (f (pσ σ 0) (pσ σ 1) (Order.barMono (pσ σ) (Fin.zero_le 1)) (z σ.val))) =
         DirectSum.lof R (Order.BarSimplex I 0) (fun τ ↦ P (τ 0)) (pt t')
-          (f t t' htt' (f (σ.1 0) t (ht σ.1 σ.2) (z σ.1))) := by
-      have hds : f (pσ σ 0) (pσ σ 1) (Order.barMono (pσ σ) (Fin.zero_le 1)) (z σ.1) =
-          f t t' htt' (f (σ.1 0) t (ht σ.1 σ.2) (z σ.1)) :=
-        (DirectedSystem.map_map' f (ht σ.1 σ.2) htt' (z σ.1)).symm
+          (f t t' htt' (f (σ.val 0) t (ht σ.val σ.property) (z σ.val))) := by
+      have hds : f (pσ σ 0) (pσ σ 1) (Order.barMono (pσ σ) (Fin.zero_le 1)) (z σ.val) =
+          f t t' htt' (f (σ.val 0) t (ht σ.val σ.property) (z σ.val)) :=
+        (DirectedSystem.map_map' f (ht σ.val σ.property) htt' (z σ.val)).symm
       rw [hds]
       have hv : ∀ {τ : Order.BarSimplex I 0} (hτ : τ = pt t') (h0 : τ 0 = t'),
           DirectSum.lof R (Order.BarSimplex I 0) (fun η ↦ P (η 0)) τ
-            (castLinear (R := R) h0.symm (f t t' htt' (f (σ.1 0) t (ht σ.1 σ.2) (z σ.1)))) =
+            (castLinear (R :=
+              R) h0.symm (f t t' htt' (f (σ.val 0) t (ht σ.val σ.property) (z σ.val)))) =
           DirectSum.lof R (Order.BarSimplex I 0) (fun η ↦ P (η 0)) (pt t')
-            (f t t' htt' (f (σ.1 0) t (ht σ.1 σ.2) (z σ.1))) := by rintro _ rfl _; rfl
+            (f t t' htt' (f (σ.val 0) t (ht σ.val σ.property) (z σ.val))) := by rintro _ rfl _; rfl
       exact hv (by ext k; fin_cases k; rfl) (Order.barFace_zero_zero _)
     have hterm2 (σ : {σ // σ ∈ s}) :
         DirectSum.lof R (Order.BarSimplex I 0) (fun τ ↦ P (τ 0)) (Order.barFace 1 (pσ σ))
-          (castLinear (R := R) (Order.barFace_succ_zero 0 (pσ σ)).symm (z σ.1)) =
-        DirectSum.of (fun τ : Order.BarSimplex I 0 ↦ P (τ 0)) σ.1 (z σ.1) := by
+          (castLinear (R := R) (Order.barFace_succ_zero 0 (pσ σ)).symm (z σ.val)) =
+        DirectSum.of (fun τ : Order.BarSimplex I 0 ↦ P (τ 0)) σ.val (z σ.val) := by
       rw [DirectSum.lof_eq_of]
-      have hv : ∀ {τ : Order.BarSimplex I 0} (hτ : τ = σ.1) (h0 : τ 0 = σ.1 0),
+      have hv : ∀ {τ : Order.BarSimplex I 0} (hτ : τ = σ.val) (h0 : τ 0 = σ.val 0),
           DirectSum.of (fun η : Order.BarSimplex I 0 ↦ P (η 0)) τ
-            (castLinear (R := R) h0.symm (z σ.1)) =
-          DirectSum.of (fun η : Order.BarSimplex I 0 ↦ P (η 0)) σ.1 (z σ.1) := by
+            (castLinear (R := R) h0.symm (z σ.val)) =
+          DirectSum.of (fun η : Order.BarSimplex I 0 ↦ P (η 0)) σ.val (z σ.val) := by
         rintro _ rfl _; rfl
       exact hv (by ext k; fin_cases k; rfl) (Order.barFace_succ_zero 0 _)
     rw [Finset.sum_sub_distrib]; simp_rw [hterm1, hterm2, ← map_sum, hkill, map_zero, zero_sub,
@@ -1240,14 +1246,14 @@ private lemma barExact_diff {R : Type w} [Ring R] {I : Type u} [Preorder I] [IsD
     have hcc : ∀ {a b c : I} (h₁ : b = a) (h₂ : c = b) (u : P c),
         castLinear (R := R) h₁ (castLinear (R := R) h₂ u) =
           castLinear (R := R) (h₂.trans h₁) u := by rintro _ _ _ rfl rfl _; rfl
-    have ht_last : ((-1 : ℤ) ^ (p + 2 + ((Fin.last (p + 1)).1 + 1))) •
+    have ht_last : ((-1 : ℤ) ^ (p + 2 + ((Fin.last (p + 1)).val + 1))) •
         (DirectSum.lof R (Order.BarSimplex I (p + 1)) (fun τ ↦ P (τ 0))
           (Order.barFace (Fin.last (p + 1)).succ (Order.barCone σ t hσ)))
           (castLinear (R := R)
             (Order.barFace_succ_zero (Fin.last (p + 1)) (Order.barCone σ t hσ)).symm
             (castLinear (R := R) (Order.barCone_zero σ t hσ).symm x)) =
         DirectSum.lof R (Order.BarSimplex I (p + 1)) (fun τ ↦ P (τ 0)) σ x := by
-      have hp : (-1 : ℤ) ^ (p + 2 + ((Fin.last (p + 1)).1 + 1)) = 1 := by
+      have hp : (-1 : ℤ) ^ (p + 2 + ((Fin.last (p + 1)).val + 1)) = 1 := by
         rw [Fin.val_last, show p + 2 + (p + 1 + 1) = 2 * (p + 2) by omega, pow_mul]; norm_num
       rw [hp, one_zsmul, hcc]
       exact hlof_eq (by simpa only [Fin.succ_last] using Order.barFace_last_barCone σ t hσ) _ rfl x
@@ -1277,12 +1283,12 @@ private lemma barExact_diff {R : Type w} [Ring R] {I : Type u} [Preorder I] [IsD
         ((Order.barFace_zero_zero σ).symm.trans (Order.barCone_zero _ t hf0_le).symm)
         (f (σ 0) (σ 1) (Order.barMono σ (Fin.zero_le 1)) x)
       rw [hl0, ← add_zsmul, show (-1 : ℤ) ^ (p + 2) + (-1 : ℤ) ^ (p + 1) = 0 by ring, zero_zsmul]
-    have ht_j (j : Fin (p + 1)) : ((-1 : ℤ) ^ (p + 2 + (j.castSucc.1 + 1))) •
+    have ht_j (j : Fin (p + 1)) : ((-1 : ℤ) ^ (p + 2 + (j.castSucc.val + 1))) •
         (DirectSum.lof R (Order.BarSimplex I (p + 1)) (fun τ ↦ P (τ 0))
           (Order.barFace j.castSucc.succ (Order.barCone σ t hσ)))
           (castLinear (R := R) (Order.barFace_succ_zero j.castSucc (Order.barCone σ t hσ)).symm
             (castLinear (R := R) (Order.barCone_zero σ t hσ).symm x)) +
-        ((-1 : ℤ) ^ (j.1 + 1)) •
+        ((-1 : ℤ) ^ (j.val + 1)) •
           K ((DirectSum.lof R (Order.BarSimplex I p) (fun τ ↦ P (τ 0)) (Order.barFace j.succ σ))
             (castLinear (R := R) (Order.barFace_succ_zero j σ).symm x)) = 0 := by
       have hfj_le : Order.barFace j.succ σ (Fin.last p) ≤ t :=
@@ -1292,7 +1298,8 @@ private lemma barExact_diff {R : Type w} [Ring R] {I : Type u} [Preorder I] [IsD
       rw [hcc, hcc, hlof_eq (by simpa only [Fin.castSucc_succ] using
           Order.barFace_castSucc_barCone j.succ σ t hσ hfj_le) _
           ((Order.barFace_succ_zero j σ).symm.trans (Order.barCone_zero _ t hfj_le).symm) x,
-        ← add_zsmul, show (-1 : ℤ) ^ (p + 2 + (j.castSucc.1 + 1)) + (-1 : ℤ) ^ (j.1 + 1 + (p + 1)) =
+        ← add_zsmul, show (-1 : ℤ) ^ (p + 2 + (j.castSucc.val + 1)) + (-1 : ℤ) ^ (j.val + 1 + (p +
+          1)) =
           0 by simp only [Fin.val_castSucc]; ring, zero_zsmul]
     rw [ht_last]
     have hrearr : ∀ (a₀ b₀ x₀ : barChainMod I P (p + 1))
@@ -1311,10 +1318,10 @@ private lemma barExact_diff {R : Type w} [Ring R] {I : Type u} [Preorder I] [IsD
     rw [← Finset.sum_attach z.support fun σ ↦ DirectSum.of (fun τ ↦ P (τ 0)) σ (z σ)]
     simp only [← DirectSum.lof_eq_of R, map_sum, ← Finset.sum_add_distrib]
     have hstep (σ : {σ // σ ∈ z.support}) :
-        barDiff f (p + 1) (K (DirectSum.lof R _ (fun τ ↦ P (τ 0)) σ.1 (z σ.1))) +
-          K (barDiff f p (DirectSum.lof R _ (fun τ ↦ P (τ 0)) σ.1 (z σ.1))) =
-          DirectSum.of (fun τ ↦ P (τ 0)) σ.1 (z σ.1) := by
-      rw [hhom σ.1 (ht σ.1 σ.2) (z σ.1), DirectSum.lof_eq_of]
+        barDiff f (p + 1) (K (DirectSum.lof R _ (fun τ ↦ P (τ 0)) σ.val (z σ.val))) +
+          K (barDiff f p (DirectSum.lof R _ (fun τ ↦ P (τ 0)) σ.val (z σ.val))) =
+          DirectSum.of (fun τ ↦ P (τ 0)) σ.val (z σ.val) := by
+      rw [hhom σ.val (ht σ.val σ.property) (z σ.val), DirectSum.lof_eq_of]
     rw [Finset.sum_congr rfl fun σ _ ↦ hstep σ,
       Finset.sum_attach z.support fun σ ↦ DirectSum.of (fun τ ↦ P (τ 0)) σ (z σ)]
     exact hsupp
@@ -1358,9 +1365,9 @@ private lemma projective_of_surjective_ker_eq_range_barDiff {R : Type w} [Ring R
   refine Module.Projective.of_split s g (LinearMap.ext fun w ↦ ?_)
   obtain ⟨z, rfl⟩ := hg w
   have hq : eqv.symm (g z) = Submodule.Quotient.mk z := eqv.injective (by simp [eqv])
-  simp only [s, LinearMap.comp_apply, LinearEquiv.coe_coe, hq, Submodule.liftQ_apply, pMap,
+  simp only [s, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hq, Submodule.liftQ_apply, pMap,
     LinearMap.sub_apply, LinearMap.id_apply, map_sub]
-  have h0 : g (N.subtype (φ z)) = 0 := LinearMap.mem_ker.mp (by rw [hex]; exact (φ z).2)
+  have h0 : g (N.subtype (φ z)) = 0 := LinearMap.mem_ker.mp (by rw [hex]; exact (φ z).property)
   rw [h0, sub_zero]
 
 private lemma hasProjectiveDimensionLE_directLimit_of_bar_vanishing {R : Type w} [Ring R]

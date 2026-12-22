@@ -72,6 +72,12 @@ and the one-dimensional half-line Hardy inequality:
   `ODE.isHypergeometricTypeSolOn_witness`, `ODE.not_isHypergeometricTypeSolOn_const_one`,
   `ODE.not_isHypergeometricTypeSolOn_zero_at_root`,
   `ODE.not_integrableOn_rpow_half_add_sq_Ioo_neg_one`, `ODE.hardy_ineq_halfline_witness`.
+
+## References
+
+* Sameer M. Ikhdair, Ramazan Sever, *Relativistic and nonrelativistic bound states of the
+  isotonic oscillator by Nikiforov-Uvarov method*, arXiv:1203.1736 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section

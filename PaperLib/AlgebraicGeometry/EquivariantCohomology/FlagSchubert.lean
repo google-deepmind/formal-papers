@@ -51,27 +51,10 @@ private lemma transposition_apply_transposition (r : Fin (n - 1)) (k : Fin n) :
     transposition r (transposition r k) = k := by
   rw [transposition_eq_swap, Equiv.swap_apply_self]
 
-lemma rev_strand (r : Fin (n - 1)) :
-    (strand r).rev = strandSucc r.rev := by
-  ext; simp [Fin.val_rev, val_strand, val_strandSucc]; omega
-
-lemma rev_strandSucc (r : Fin (n - 1)) :
-    (strandSucc r).rev = strand r.rev := by
-  ext; simp [Fin.val_rev, val_strand, val_strandSucc]; omega
-
 lemma rev_transposition (r : Fin (n - 1)) (k : Fin n) :
     (transposition r k).rev = transposition r.rev k.rev := by
-  rw [transposition_eq_swap, transposition_eq_swap, ← rev_strand, ← rev_strandSucc]
-  by_cases h1 : k = strand r
-  · subst h1; simp
-  · by_cases h2 : k = strandSucc r
-    · subst h2; simp
-    · rw [Equiv.swap_apply_of_ne_of_ne h1 h2,
-        Equiv.swap_apply_of_ne_of_ne (Fin.rev_injective.ne h2) (Fin.rev_injective.ne h1)]
-
-lemma revPerm_mul_transposition (r : Fin (n - 1)) :
-    (Fin.revPerm : Equiv.Perm (Fin n)) * transposition r = transposition r.rev * Fin.revPerm := by
-  ext k; simp [Equiv.Perm.mul_apply, rev_transposition]
+  simpa [Equiv.Perm.mul_apply, Fin.revPerm_apply] using
+    congrArg (· k) (TauCeti.BraidGroup.revPerm_mul_transposition r)
 
 lemma transposition_mul_revPerm (r : Fin (n - 1)) :
     transposition r * (Fin.revPerm : Equiv.Perm (Fin n)) = Fin.revPerm * transposition r.rev := by
@@ -461,7 +444,7 @@ theorem equivOppSchubertClass_sub_rename_swap (u v : Equiv.Perm (Fin n)) (r : Fi
   by_cases h1 : (permCoxeterSystem n).length (transposition r * (Fin.revPerm * u)) <
       (permCoxeterSystem n).length (Fin.revPerm * u)
   · rw [ite_eq_left h1, ite_eq_left (hlu.mp h1), map_mul, map_sub, rename_X, rename_X,
-      rev_strand, rev_strandSucc, Fin.rev_rev,
+      strandSucc_rev, strand_rev, Fin.rev_rev, Fin.rev_rev,
       show transposition r * (Fin.revPerm * u) = Fin.revPerm * (transposition r.rev * u) by
         rw [← mul_assoc, transposition_mul_revPerm, mul_assoc],
       ← equivOppSchubertClass_def]
@@ -653,7 +636,7 @@ theorem equivSchubertClass_self (w : Equiv.Perm (Fin n)) :
         simp [p₀, w', Equiv.Perm.mul_apply, transposition_eq_swap]
       have h2 : w' p₀.2 = strand r.rev := by
         simp [p₀, w', Equiv.Perm.mul_apply, transposition_eq_swap]
-      rw [h1, h2]; simp [Fin.lt_def, val_strand, val_strandSucc]
+      rw [h1, h2, Fin.lt_def, val_strand, val_strandSucc]; exact Nat.lt_succ_self _
     have hS_eq : S'.erase p₀ = S := by
       ext ⟨a, b⟩
       rw [Finset.mem_erase, Finset.mem_filter, Finset.mem_filter]
@@ -671,10 +654,10 @@ theorem equivSchubertClass_self (w : Equiv.Perm (Fin n)) :
         · omega
         · have ha : a = w⁻¹ (strand r.rev) := w.injective <| by
             change w a = w (w.symm (strand r.rev))
-            rw [w.apply_symm_apply]; exact Fin.ext (by simp [val_strand, h5])
+            rw [w.apply_symm_apply]; exact Fin.ext (by rw [h5, val_strand])
           have hb : b = w⁻¹ (strandSucc r.rev) := w.injective <| by
             change w b = w (w.symm (strandSucc r.rev))
-            rw [w.apply_symm_apply]; exact Fin.ext (by simp [val_strandSucc, h4])
+            rw [w.apply_symm_apply]; exact Fin.ext (by rw [h4, val_strandSucc])
           exact hne (Prod.ext ha hb)
         all_goals omega
       · rintro ⟨hab, hlt_w⟩
@@ -684,17 +667,18 @@ theorem equivSchubertClass_self (w : Equiv.Perm (Fin n)) :
           have hwa : w a = strand r.rev := by rw [ha]; exact w.apply_symm_apply _
           have hwb : w b = strandSucc r.rev := by rw [hb]; exact w.apply_symm_apply _
           rw [hwa, hwb] at hlt_w
-          exact absurd hlt_w (not_lt.mpr (by simp [Fin.le_def, val_strand, val_strandSucc]))
+          exact absurd hlt_w <| not_lt.mpr <| by
+            rw [Fin.le_def, val_strand, val_strandSucc]; exact Nat.le_succ _
         · rw [Fin.lt_def, val_transposition_apply, val_transposition_apply]
           have : (w b).val < (w a).val := hlt_w
           split_ifs with h1 h2 h3 h4 h5 h6
           · omega
           · have ha : a = w⁻¹ (strandSucc r.rev) := w.injective <| by
               change w a = w (w.symm (strandSucc r.rev))
-              rw [w.apply_symm_apply]; exact Fin.ext (by simp [val_strandSucc, h3])
+              rw [w.apply_symm_apply]; exact Fin.ext (by rw [h3, val_strandSucc])
             have hb : b = w⁻¹ (strand r.rev) := w.injective <| by
               change w b = w (w.symm (strand r.rev))
-              rw [w.apply_symm_apply]; exact Fin.ext (by simp [val_strand, h1])
+              rw [w.apply_symm_apply]; exact Fin.ext (by rw [h1, val_strand])
             rw [ha, hb] at hab; exact absurd (hab.trans hpos_pair) (lt_irrefl _)
           all_goals omega
     rw [← Finset.mul_prod_erase S' _ hp₀S', hS_eq] at hstep
@@ -704,8 +688,8 @@ theorem equivSchubertClass_self (w : Equiv.Perm (Fin n)) :
         simp [p₀, w', Equiv.Perm.mul_apply, transposition_eq_swap]
       have hw'2 : w' p₀.2 = strand r.rev := by
         simp [p₀, w', Equiv.Perm.mul_apply, transposition_eq_swap]
-      rw [hw'1, hw'2, rev_strand, rev_strandSucc, Fin.rev_rev, map_sub, rename_X, rename_X,
-        transposition_eq_swap, Equiv.swap_apply_right, Equiv.swap_apply_left]
+      rw [hw'1, hw'2, strand_rev, strandSucc_rev, Fin.rev_rev, Fin.rev_rev, map_sub, rename_X,
+        rename_X, transposition_eq_swap, Equiv.swap_apply_right, Equiv.swap_apply_left]
       ring
     have hrest : (∏ p ∈ S, rename (transposition r) (X (w' p.2).rev - X (w' p.1).rev :
         MvPolynomial (Fin n) R)) = ∏ p ∈ S, (X (w p.2).rev - X (w p.1).rev) :=

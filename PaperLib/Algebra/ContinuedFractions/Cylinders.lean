@@ -69,6 +69,11 @@ Using `0`-safe predecessors `cfDenPrev` (`q_{-1} = 0`) and `cfNumZeroPrev` (`p_{
 every identity uniform across `n = 0` and `n ≥ 1`; `*_of_pos` corollaries rewrite directly to
 `cfDenSeq a (n - 1)` when `1 ≤ n`. Image formulas are derived algebraically via the Möbius inverse
 `t = (x * q_n - p_n) / (p_{n-1} - x * q_{n-1})` and set-difference injectivity.
+
+## References
+
+* Hiroki Takahasi, *Hausdorff dimension of sets with restricted, slowly growing partial
+  quotients*, arXiv:2111.02694 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,7 +43,7 @@ corollary for row-orthonormal Itô integral transformations and concrete `[Nontr
    equivalence between `IsFilteredIndepPreBrownian ℱ W P`, the joint complex Lévy exponential
    martingale family `∀ θ : ι → ℝ, Martingale (jointLevyComplexExp θ W) ℱ P`, and the
    square-integrable coordinate/cross-product martingale characterization, plus the direct
-   `IsIndepBrownian` criterion (`ProbabilityTheory.isIndepBrownian_of_martingale_cross`).
+   `IsBrownianVector` criterion (`ProbabilityTheory.isBrownianVector_of_martingale_cross`).
 4. **Row-orthonormal Itô integral transformation
    (`ProbabilityTheory.isFilteredIndepPreBrownian_of_rowOrthonormal_itoIntegral`)**:
    row-orthonormal strongly predictable Itô integrals against an independent filtered Brownian
@@ -56,18 +56,23 @@ corollary for row-orthonormal Itô integral transformations and concrete `[Nontr
 ## Main declarations
 
 * `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_jointLevyComplexExp`
-* `ProbabilityTheory.IsFilteredIndepPreBrownian.toIsIndepPreBrownian`
+* `ProbabilityTheory.IsFilteredIndepPreBrownian.toIsPreBrownianVector`
 * `ProbabilityTheory.isFilteredIndepPreBrownian_of_forall_martingale_jointLevyComplexExp`
 * `ProbabilityTheory.isFilteredIndepPreBrownian_iff_forall_martingale_jointLevyComplexExp`
-* `ProbabilityTheory.isIndepBrownian_of_forall_martingale_jointLevyComplexExp`
+* `ProbabilityTheory.isBrownianVector_of_forall_martingale_jointLevyComplexExp`
 * `ProbabilityTheory.martingale_jointLevyComplexExp_of_cross_martingale`
 * `ProbabilityTheory.multidim_levy_characterization_tfae`
 * `ProbabilityTheory.isFilteredIndepPreBrownian_iff_martingale_cross`
 * `ProbabilityTheory.forall_martingale_jointLevyComplexExp_iff_martingale_cross`
-* `ProbabilityTheory.isIndepBrownian_of_martingale_cross`
+* `ProbabilityTheory.isBrownianVector_of_martingale_cross`
 * `ProbabilityTheory.isFilteredIndepPreBrownian_of_rowOrthonormal_itoIntegral`
 * `ProbabilityTheory.exists_nontrivial_multidim_levy_characterization`
 * `ProbabilityTheory.exists_nontrivial_coord_brownian_not_isFilteredIndepPreBrownian`
+
+## References
+
+* F. Fatehi, Y. N. Kyrychko, K. B. Blyuss, *A new approach to simulating stochastic delayed
+  systems*, arXiv:2305.04056 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +223,7 @@ theorem IsFilteredIndepPreBrownian.martingale_jointLevyComplexExp
     (hW : IsFilteredIndepPreBrownian ℱ W P) (θ : ι → ℝ) :
     Martingale (jointLevyComplexExp θ W) ℱ P := by
   have := hW.isProbabilityMeasure
-  refine ⟨stronglyAdapted_jointLevyComplexExp hW.2.2.1 θ, fun s t hst ↦ ?_⟩
+  refine ⟨stronglyAdapted_jointLevyComplexExp hW.2.2.1 θ, fun {s t} hst ↦ ?_⟩
   let D : Ω → ι → ℝ := fun ω i ↦ W i t ω - W i s ω
   have hDm_i (i : ι) : Measurable (fun ω ↦ D ω i) :=
     ((hW.2.2.1 i t).mono (ℱ.le t) le_rfl).sub ((hW.2.2.1 i s).mono (ℱ.le s) le_rfl)
@@ -440,9 +445,9 @@ theorem isFilteredIndepPreBrownian_iff_forall_martingale_jointLevyComplexExp
 
 end JointLevyExponential
 
-private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : MeasurableSpace Ω}
+private lemma isPreBrownianVector_of_finite {ι Ω : Type*} [Finite ι] {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {W : ι → ℝ≥0 → Ω → ℝ}
-    (hW : IsFilteredIndepPreBrownian ℱ W P) : IsIndepPreBrownian W P := by
+    (hW : IsFilteredIndepPreBrownian ℱ W P) : IsPreBrownianVector W P := by
   cases nonempty_fintype ι
   classical
   have := hW.isProbabilityMeasure
@@ -513,13 +518,13 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
         simpa only [setIntegral_univ, probReal_univ, Complex.ofReal_one, one_mul] using hce
       rw [hY_int, Fin.prod_univ_castSucc]
       simp only [t', c', s, u, Function.comp_apply, Fin.succ_castSucc]
-  have hfin_indep (J : Finset ℝ≥0) : iIndepFun (fun i ω (j : J) ↦ W i j.1 ω) P := by
+  have hfin_indep (J : Finset ℝ≥0) : iIndepFun (fun i ω (j : J) ↦ W i j.val ω) P := by
     let S : Finset ℝ≥0 := insert 0 J
     have hScard : S.card = (S.card - 1) + 1 :=
       (Nat.sub_add_cancel (Finset.card_pos.mpr ⟨0, Finset.mem_insert_self 0 J⟩)).symm
     let M : ℕ := S.card - 1
     let e : Fin (M + 1) ≃o S := S.orderIsoOfFin hScard
-    let t : Fin (M + 1) → ℝ≥0 := fun k ↦ (e k).1
+    let t : Fin (M + 1) → ℝ≥0 := fun k ↦ (e k).val
     have ht_mono : Monotone t := fun a b hab ↦ e.monotone hab
     let k0 : Fin (M + 1) := e.symm ⟨0, Finset.mem_insert_self 0 J⟩
     have ht0 : t 0 = 0 := by
@@ -528,37 +533,37 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
         congrArg Subtype.val (e.apply_symm_apply ⟨0, Finset.mem_insert_self 0 J⟩)
       rw [hk0] at hle
       exact le_bot_iff.mp hle
-    let kOf (j : J) : Fin (M + 1) := e.symm ⟨j.1, Finset.mem_insert_of_mem j.2⟩
-    have hkOf_eq (j : J) : t (kOf j) = j.1 :=
-      congrArg Subtype.val (e.apply_symm_apply ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
-    let X (i : ι) (ω : Ω) : EuclideanSpace ℝ J := WithLp.toLp 2 (fun j : J ↦ W i j.1 ω)
+    let kOf (j : J) : Fin (M + 1) := e.symm ⟨j.val, Finset.mem_insert_of_mem j.property⟩
+    have hkOf_eq (j : J) : t (kOf j) = j.val :=
+      congrArg Subtype.val (e.apply_symm_apply ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
+    let X (i : ι) (ω : Ω) : EuclideanSpace ℝ J := WithLp.toLp 2 (fun j : J ↦ W i j.val ω)
     have hX_m (i : ι) : Measurable (X i) :=
       (PiLp.continuous_toLp 2 (fun _ : J ↦ ℝ)).measurable.comp
-        (measurable_pi_iff.mpr fun j ↦ hW_m i j.1)
+        (measurable_pi_iff.mpr fun j ↦ hW_m i j.val)
     have hX_ind : iIndepFun X P := by
       rw [iIndepFun_iff_charFun_pi (fun i ↦ (hX_m i).aemeasurable)]
       intro θ
       let c (i : ι) (j : J) : ℝ := (θ.ofLp i).ofLp j
-      let d (i : ι) (k : Fin M) : ℝ := ∑ j : J, if k.1 < (kOf j).1 then c i j else 0
+      let d (i : ι) (k : Fin M) : ℝ := ∑ j : J, if k.val < (kOf j).val then c i j else 0
       have hlin (c' : ι → J → ℝ) (d' : ι → Fin M → ℝ)
-          (hd : ∀ i k, d' i k = ∑ j : J, if k.1 < (kOf j).1 then c' i j else 0) :
-          ∫ ω, Complex.exp (Complex.I * ∑ i : ι, ∑ j : J, (c' i j : ℂ) * (W i j.1 ω : ℂ)) ∂P =
+          (hd : ∀ i k, d' i k = ∑ j : J, if k.val < (kOf j).val then c' i j else 0) :
+          ∫ ω, Complex.exp (Complex.I * ∑ i : ι, ∑ j : J, (c' i j : ℂ) * (W i j.val ω : ℂ)) ∂P =
             ∏ k : Fin M, ∏ i : ι, Complex.exp (-(1 / 2 : ℂ) * (d' i k : ℂ) ^ 2 *
               (((t k.succ : ℝ) - (t k.castSucc : ℝ) : ℝ) : ℂ)) := by
         have hae : (fun ω ↦ Complex.exp (Complex.I * ∑ i : ι, ∑ j : J,
-              (c' i j : ℂ) * (W i j.1 ω : ℂ))) =ᵐ[P]
+              (c' i j : ℂ) * (W i j.val ω : ℂ))) =ᵐ[P]
             fun ω ↦ Complex.exp (Complex.I * ∑ k : Fin M, ∑ i : ι, (d' i k : ℂ) *
               ((W i (t k.succ) ω - W i (t k.castSucc) ω : ℝ) : ℂ)) := by
           filter_upwards [ae_all_iff.mpr h0] with ω hω0
           congr 2
           have hcoord (i : ι) :
-              (∑ j : J, (c' i j : ℂ) * (W i j.1 ω : ℂ)) =
+              (∑ j : J, (c' i j : ℂ) * (W i j.val ω : ℂ)) =
               ∑ k : Fin M, (d' i k : ℂ) *
                 ((W i (t k.succ) ω - W i (t k.castSucc) ω : ℝ) : ℂ) := by
-            have htele (j : J) : (W i j.1 ω : ℂ) = ∑ k : Fin M, if k.1 < (kOf j).1 then
+            have htele (j : J) : (W i j.val ω : ℂ) = ∑ k : Fin M, if k.val < (kOf j).val then
                 ((W i (t k.succ) ω - W i (t k.castSucc) ω : ℝ) : ℂ) else 0 := by
               have hsub (m : ℕ) (hm : m ≤ M) :
-                  (∑ k : Fin M, if k.1 < m then
+                  (∑ k : Fin M, if k.val < m then
                     (W i (t k.succ) ω - W i (t k.castSucc) ω) else 0) =
                   W i (t ⟨m, Nat.lt_succ_of_le hm⟩) ω - W i (t 0) ω := by
                 induction m with
@@ -566,15 +571,15 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
                 | succ m ihm =>
                   let km : Fin M := ⟨m, hm⟩
                   have hsplit (k : Fin M) :
-                      (if k.1 < m + 1 then W i (t k.succ) ω - W i (t k.castSucc) ω else 0) =
-                        (if k.1 < m then W i (t k.succ) ω - W i (t k.castSucc) ω else 0) +
+                      (if k.val < m + 1 then W i (t k.succ) ω - W i (t k.castSucc) ω else 0) =
+                        (if k.val < m then W i (t k.succ) ω - W i (t k.castSucc) ω else 0) +
                           if k = km then W i (t km.succ) ω - W i (t km.castSucc) ω else 0 := by
-                    by_cases h1 : k.1 < m
+                    by_cases h1 : k.val < m
                     · have hne : k ≠ km := fun h ↦ h1.not_ge (congrArg Fin.val h).ge
                       simp [h1, Nat.lt_succ_of_lt h1, hne]
                     · by_cases h2 : k = km
                       · subst h2; simp [km]
-                      · have hnot : ¬ k.1 < m + 1 := by
+                      · have hnot : ¬ k.val < m + 1 := by
                           intro hlt; exact h2 (Fin.ext (by dsimp [km]; omega))
                         simp [h1, h2, hnot]
                   simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ,
@@ -584,10 +589,10 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
                       W i (t ⟨m, Nat.lt_succ_of_le (Nat.le_of_lt hm)⟩) ω) = _
                   ring
               have h0W : W i (t 0) ω = 0 := by rw [ht0]; exact hω0 i
-              have hreal := hsub (kOf j).1 (Nat.le_of_lt_succ (kOf j).isLt)
-              rw [show (⟨(kOf j).1, Nat.lt_succ_of_le (Nat.le_of_lt_succ (kOf j).isLt)⟩ :
+              have hreal := hsub (kOf j).val (Nat.le_of_lt_succ (kOf j).isLt)
+              rw [show (⟨(kOf j).val, Nat.lt_succ_of_le (Nat.le_of_lt_succ (kOf j).isLt)⟩ :
                   Fin (M + 1)) = kOf j from Fin.ext rfl, hkOf_eq j, h0W, sub_zero] at hreal
-              have hc : (W i j.1 ω : ℂ) = ((∑ k : Fin M, if k.1 < (kOf j).1 then
+              have hc : (W i j.val ω : ℂ) = ((∑ k : Fin M, if k.val < (kOf j).val then
                   (W i (t k.succ) ω - W i (t k.castSucc) ω) else 0 : ℝ) : ℂ) :=
                 congrArg ((↑) : ℝ → ℂ) hreal.symm
               rw [hc]; push_cast
@@ -611,10 +616,11 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
         rw [charFun_eq_integral_innerProbChar, integral_map hm_all.aemeasurable
           (Continuous.aestronglyMeasurable (by fun_prop))]
         have hin (ω : Ω) : BoundedContinuousFunction.innerProbChar θ (WithLp.toLp 2 (X · ω)) =
-            Complex.exp (Complex.I * ∑ i : ι, ∑ j : J, (c i j : ℂ) * (W i j.1 ω : ℂ)) := by
+            Complex.exp (Complex.I * ∑ i : ι, ∑ j : J, (c i j : ℂ) * (W i j.val ω : ℂ)) := by
           rw [BoundedContinuousFunction.innerProbChar_apply, PiLp.inner_apply]
           have hsum (i : ι) :
-              inner ℝ ((WithLp.toLp 2 (X · ω)).ofLp i) (θ.ofLp i) = ∑ j : J, c i j * W i j.1 ω := by
+              inner ℝ ((WithLp.toLp 2 (X · ω)).ofLp i) (θ.ofLp i) =
+                  ∑ j : J, c i j * W i j.val ω := by
             rw [PiLp.inner_apply]
             exact Finset.sum_congr rfl fun j _ ↦ by simp [RCLike.inner_apply, c, X]
           simp_rw [hsum]; congr 1; push_cast; ring
@@ -627,10 +633,10 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
         have hin (ω : Ω) : BoundedContinuousFunction.innerProbChar (θ i₀) (X i₀ ω) =
             Complex.exp (Complex.I * ∑ i : ι, ∑ j : J,
               ((Function.update (0 : ι → J → ℝ) i₀ (c i₀) i j : ℝ) : ℂ) *
-                (W i j.1 ω : ℂ)) := by
+                (W i j.val ω : ℂ)) := by
           rw [BoundedContinuousFunction.innerProbChar_apply, PiLp.inner_apply]
           have hsum : (∑ j : J, inner ℝ ((X i₀ ω).ofLp j) ((θ i₀).ofLp j)) =
-              ∑ i : ι, ∑ j : J, Function.update (0 : ι → J → ℝ) i₀ (c i₀) i j * W i j.1 ω := by
+              ∑ i : ι, ∑ j : J, Function.update (0 : ι → J → ℝ) i₀ (c i₀) i j * W i j.val ω := by
             rw [Finset.sum_eq_single i₀ (fun i _ hi ↦ by simp [Function.update_of_ne hi])
               (fun h ↦ absurd (Finset.mem_univ i₀) h), Function.update_self]
             exact Finset.sum_congr rfl fun j _ ↦ by simp [RCLike.inner_apply, c, X]
@@ -638,7 +644,7 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
         simp_rw [hin]
         have hd_upd (i : ι) (k : Fin M) :
             Function.update (0 : ι → Fin M → ℝ) i₀ (d i₀) i k =
-              ∑ j : J, if k.1 < (kOf j).1 then
+              ∑ j : J, if k.val < (kOf j).val then
                 Function.update (0 : ι → J → ℝ) i₀ (c i₀) i j else 0 := by
           by_cases hi : i = i₀
           · subst hi; simp [d]
@@ -652,7 +658,7 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
     have hof_m : Measurable (WithLp.ofLp : EuclideanSpace ℝ J → (J → ℝ)) :=
       measurable_pi_iff.mpr fun j ↦ (PiLp.continuous_apply 2 (fun _ : J ↦ ℝ) j).measurable
     exact hX_ind.comp (fun _ ↦ WithLp.ofLp) (fun _ ↦ hof_m)
-  refine ⟨this, fun i ↦ (hW.coord_isFilteredPreBrownianReal i).toIsPreBrownianReal, ?_⟩
+  refine ⟨fun i ↦ (hW.coord_isFilteredPreBrownianReal i).toIsPreBrownianReal, ?_⟩
   rw [iIndepFun_iff_map_fun_eq_pi_map (fun i ↦ (hW_path_m i).aemeasurable)]
   let μ₁ : Measure (ι × ℝ≥0 → ℝ) :=
     (P.map (fun ω i t ↦ W i t ω)).map (Function.uncurry : (ι → ℝ≥0 → ℝ) → (ι × ℝ≥0 → ℝ))
@@ -673,39 +679,39 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
     obtain ⟨I, S, hS, rfl⟩ := (mem_measurableCylinders _).mp hs
     let J : Finset ℝ≥0 := I.image Prod.snd
     let proj (x : ι → J → ℝ) (p : I) : ℝ :=
-      x p.1.1 ⟨p.1.2, Finset.mem_image_of_mem _ p.2⟩
+      x p.val.1 ⟨p.val.2, Finset.mem_image_of_mem _ p.property⟩
     have hproj_m : Measurable proj := measurable_pi_iff.mpr fun p ↦
       (measurable_pi_apply _).comp (measurable_pi_apply _)
     have hcyl_1 : μ₁ (MeasureTheory.cylinder I S) =
-        (P.map (fun ω i (j : J) ↦ W i j.1 ω)) (proj ⁻¹' S) := by
+        (P.map (fun ω i (j : J) ↦ W i j.val ω)) (proj ⁻¹' S) := by
       dsimp only [μ₁]
       rw [Measure.map_map hunc_m (measurable_pi_iff.mpr hW_path_m),
         Measure.map_apply (hunc_m.comp (measurable_pi_iff.mpr hW_path_m))
           (MeasurableSet.cylinder I hS),
         Measure.map_apply (measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦
-          hW_m i j.1) (hS.preimage hproj_m)]
+          hW_m i j.val) (hS.preimage hproj_m)]
       rfl
     have hcyl_2 : μ₂ (MeasureTheory.cylinder I S) =
-        (Measure.pi fun i ↦ P.map (fun ω (j : J) ↦ W i j.1 ω)) (proj ⁻¹' S) := by
-      have hm_pi : Measurable (fun (x : ι → ℝ≥0 → ℝ) (i : ι) (j : J) ↦ x i j.1) :=
+        (Measure.pi fun i ↦ P.map (fun ω (j : J) ↦ W i j.val ω)) (proj ⁻¹' S) := by
+      have hm_pi : Measurable (fun (x : ι → ℝ≥0 → ℝ) (i : ι) (j : J) ↦ x i j.val) :=
         measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦
-          (measurable_pi_apply j.1).comp (measurable_pi_apply i)
+          (measurable_pi_apply j.val).comp (measurable_pi_apply i)
       dsimp only [μ₂]
       rw [Measure.map_apply hunc_m (MeasurableSet.cylinder I hS)]
-      have hpi_map : (Measure.pi fun i ↦ P.map (fun ω (j : J) ↦ W i j.1 ω)) =
+      have hpi_map : (Measure.pi fun i ↦ P.map (fun ω (j : J) ↦ W i j.val ω)) =
           (Measure.pi fun i ↦ P.map (fun ω t ↦ W i t ω)).map
-            (fun x i (j : J) ↦ x i j.1) := by
-        have hcomp (i : ι) : P.map (fun ω (j : J) ↦ W i j.1 ω) =
-            (P.map (fun ω t ↦ W i t ω)).map (fun f (j : J) ↦ f j.1) :=
-          (Measure.map_map (measurable_pi_iff.mpr fun j : J ↦ measurable_pi_apply j.1)
+            (fun x i (j : J) ↦ x i j.val) := by
+        have hcomp (i : ι) : P.map (fun ω (j : J) ↦ W i j.val ω) =
+            (P.map (fun ω t ↦ W i t ω)).map (fun f (j : J) ↦ f j.val) :=
+          (Measure.map_map (measurable_pi_iff.mpr fun j : J ↦ measurable_pi_apply j.val)
             (hW_path_m i)).symm
         simp_rw [hcomp]; exact (Measure.pi_map_pi fun _ ↦
-          (measurable_pi_iff.mpr fun j : J ↦ measurable_pi_apply j.1).aemeasurable).symm
+          (measurable_pi_iff.mpr fun j : J ↦ measurable_pi_apply j.val).aemeasurable).symm
       rw [hpi_map, Measure.map_apply hm_pi (hS.preimage hproj_m)]; rfl
     rw [hcyl_1, hcyl_2]
     exact congrArg (fun ν : Measure (ι → J → ℝ) ↦ ν (proj ⁻¹' S))
       ((hfin_indep J).map_fun_eq_pi_map fun i ↦
-        (measurable_pi_iff.mpr fun j : J ↦ hW_m i j.1).aemeasurable)
+        (measurable_pi_iff.mpr fun j : J ↦ hW_m i j.val).aemeasurable)
   have hcur := congrArg (Measure.map (Function.curry : (ι × ℝ≥0 → ℝ) → (ι → ℝ≥0 → ℝ))) hμ_eq
   dsimp only [μ₁, μ₂] at hcur
   rw [Measure.map_map hcur_m hunc_m, Measure.map_map hcur_m hunc_m,
@@ -714,37 +720,36 @@ private lemma isIndepPreBrownian_of_finite {ι Ω : Type*} [Finite ι] {mΩ : Me
   exact hcur
 
 /-- Every filtered independent pre-Brownian motion `W` relative to `ℱ` under `P` induces an
-underlying independent pre-Brownian motion `IsIndepPreBrownian W P`. -/
-theorem IsFilteredIndepPreBrownian.toIsIndepPreBrownian {ι Ω : Type*} {mΩ : MeasurableSpace Ω}
+underlying independent pre-Brownian motion `IsPreBrownianVector W P`. -/
+theorem IsFilteredIndepPreBrownian.toIsPreBrownianVector {ι Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {W : ι → ℝ≥0 → Ω → ℝ}
-    (hW : IsFilteredIndepPreBrownian ℱ W P) : IsIndepPreBrownian W P := by
-  refine ⟨hW.isProbabilityMeasure,
-    fun i ↦ (hW.coord_isFilteredPreBrownianReal i).toIsPreBrownianReal,
+    (hW : IsFilteredIndepPreBrownian ℱ W P) : IsPreBrownianVector W P := by
+  refine ⟨fun i ↦ (hW.coord_isFilteredPreBrownianReal i).toIsPreBrownianReal,
     iIndepFun_iff_finset.mpr fun s ↦ ?_⟩
-  have hs : IsFilteredIndepPreBrownian ℱ (fun (i : s) ↦ W i.1) P := by
-    refine ⟨hW.isProbabilityMeasure, fun i ↦ hW.2.1 i.1, fun i ↦ hW.2.2.1 i.1,
+  have hs : IsFilteredIndepPreBrownian ℱ (fun (i : s) ↦ W i.val) P := by
+    refine ⟨hW.isProbabilityMeasure, fun i ↦ hW.2.1 i.val, fun i ↦ hW.2.2.1 i.val,
       fun a b hab ↦ ⟨?_, ?_⟩⟩
     · exact (hW.2.2.2 hab).1.precomp Subtype.val_injective
     · refine indep_of_indep_of_le_left (hW.2.2.2 hab).2 ?_
-      rw [show (fun ω (i : s) ↦ W i.1 b ω - W i.1 a ω) =
-          (fun (f : ι → ℝ) (i : s) ↦ f i.1) ∘ (fun ω i ↦ W i b ω - W i a ω) from rfl,
+      rw [show (fun ω (i : s) ↦ W i.val b ω - W i.val a ω) =
+          (fun (f : ι → ℝ) (i : s) ↦ f i.val) ∘ (fun ω i ↦ W i b ω - W i a ω) from rfl,
         ← MeasurableSpace.comap_comp]
       exact MeasurableSpace.comap_mono
-        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).comap_le
-  exact (isIndepPreBrownian_of_finite hs).iIndepFun
+        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).comap_le
+  exact (isPreBrownianVector_of_finite hs).iIndepFun
 
-/-- **Joint exponential-martingale criterion for `IsIndepBrownian`**: an `ℱ`-adapted family `W`
+/-- **Joint exponential-martingale criterion for `IsBrownianVector`**: an `ℱ`-adapted family `W`
 with `P`-almost surely continuous sample paths, `W i 0 =ᵐ[P] 0`, and `jointLevyComplexExp θ W`
 an `(ℱ, P)`-martingale for every `θ : ι → ℝ` is an independent Brownian motion. -/
-theorem isIndepBrownian_of_forall_martingale_jointLevyComplexExp
+theorem isBrownianVector_of_forall_martingale_jointLevyComplexExp
     {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {W : ι → ℝ≥0 → Ω → ℝ} [IsProbabilityMeasure P]
     (hadp : ∀ i, Adapted ℱ (W i)) (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ W i t ω))
     (h0 : ∀ i, W i 0 =ᵐ[P] 0)
     (hmart : ∀ θ : ι → ℝ, Martingale (jointLevyComplexExp θ W) ℱ P) :
-    IsIndepBrownian W P :=
+    IsBrownianVector W P :=
   ⟨(isFilteredIndepPreBrownian_of_forall_martingale_jointLevyComplexExp hadp h0
-    hmart).toIsIndepPreBrownian, hc⟩
+    hmart).toIsPreBrownianVector, hc⟩
 
 /-! ### Multidimensional Lévy martingale characterization -/
 
@@ -932,21 +937,21 @@ theorem isFilteredIndepPreBrownian_iff_martingale_cross {ι Ω : Type*} [Finite 
   · rintro ⟨hadp, h0, hrest⟩
     exact ((multidim_levy_characterization_tfae hadp hc h0).out 3 1).mp hrest
 
-/-- **Multidimensional Lévy Criterion for `IsIndepBrownian`**: any finite family `W` of
+/-- **Multidimensional Lévy Criterion for `IsBrownianVector`**: any finite family `W` of
 `P`-almost surely continuous square-integrable `(ℱ, P)`-martingales with `W i 0 =ᵐ[P] 0`,
 `W i ^ 2 - t` an `ℱ`-martingale, and `W i * W j` an `ℱ`-martingale for all `i ≠ j` is an
-independent Brownian motion (`IsIndepBrownian W P`). -/
-theorem isIndepBrownian_of_martingale_cross {ι Ω : Type*} [Finite ι]
+independent Brownian motion (`IsBrownianVector W P`). -/
+theorem isBrownianVector_of_martingale_cross {ι Ω : Type*} [Finite ι]
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
     {W : ι → ℝ≥0 → Ω → ℝ} [IsProbabilityMeasure P]
     (hc : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ W i t ω)) (h0 : ∀ i, W i 0 =ᵐ[P] 0)
     (hM : ∀ i, Martingale (W i) ℱ P) (hL2 : ∀ i t, MemLp (W i t) 2 P)
     (hsq : ∀ i, Martingale (fun t ω ↦ W i t ω ^ 2 - (t : ℝ)) ℱ P)
     (hcross : ∀ i j, i ≠ j → Martingale (fun t ω ↦ W i t ω * W j t ω) ℱ P) :
-    IsIndepBrownian W P :=
+    IsBrownianVector W P :=
   ⟨((isFilteredIndepPreBrownian_iff_martingale_cross hc).mpr
     ⟨fun i t ↦ ((hM i).stronglyAdapted t).measurable,
-      h0, hM, hL2, hsq, hcross⟩).toIsIndepPreBrownian, hc⟩
+      h0, hM, hL2, hsq, hcross⟩).toIsPreBrownianVector, hc⟩
 
 /-! ### Row-orthonormal Itô integral transformation -/
 
@@ -1091,14 +1096,14 @@ section Witnesses
 `MultiWienerSpace (Fin 2)`, the 45-degree orthogonal rotation
 `V 0 = (W 0 + W 1) / √2`, `V 1 = (W 0 - W 1) / √2` of the canonical coordinate Brownian motions
 satisfies all three equivalent conditions of the multidimensional Lévy characterization and
-`IsIndepBrownian V P`. -/
+`IsBrownianVector V P`. -/
 theorem exists_nontrivial_multidim_levy_characterization :
     ∃ (Ω : Type) (mΩ : MeasurableSpace Ω) (P : @Measure Ω mΩ)
       (_ : @IsProbabilityMeasure Ω mΩ P) (ℱ : Filtration ℝ≥0 mΩ)
       (V : Fin 2 → ℝ≥0 → Ω → ℝ),
       Nontrivial Ω ∧ (∀ i, Adapted ℱ (V i)) ∧ (∀ i ω, Continuous (fun t ↦ V i t ω)) ∧
       (∀ i, V i 0 = 0) ∧
-      IsFilteredIndepPreBrownian ℱ V P ∧ IsIndepBrownian V P ∧
+      IsFilteredIndepPreBrownian ℱ V P ∧ IsBrownianVector V P ∧
       (∀ θ : Fin 2 → ℝ, Martingale (jointLevyComplexExp θ V) ℱ P) ∧
       (∀ i, Martingale (V i) ℱ P) ∧ (∀ i t, MemLp (V i t) 2 P) ∧
       (∀ i, Martingale (fun t ω ↦ V i t ω ^ 2 - (t : ℝ)) ℱ P) ∧
@@ -1182,7 +1187,7 @@ theorem exists_nontrivial_multidim_levy_characterization :
     (isFilteredIndepPreBrownian_iff_martingale_cross (fun i ↦ .of_forall (hV_cont i))).mpr
       ⟨hV_ad, fun i ↦ hV_0 i ▸ Filter.EventuallyEq.rfl, hV_mart, hV_L2, hV_sq, hV_cross⟩
   exact ⟨Ω, inferInstance, P, inferInstance, ℱ, V, hnt, hV_ad, hV_cont, hV_0, hV_filt,
-    ⟨hV_filt.toIsIndepPreBrownian, fun i ↦ .of_forall (hV_cont i)⟩,
+    ⟨hV_filt.toIsPreBrownianVector, fun i ↦ .of_forall (hV_cont i)⟩,
     hV_filt.martingale_jointLevyComplexExp, hV_mart, hV_L2, hV_sq, hV_cross⟩
 
 /-- **Negative witness**: on the same nontrivial two-dimensional Wiener space
@@ -1191,7 +1196,7 @@ theorem exists_nontrivial_multidim_levy_characterization :
 and a square-integrable martingale with `X i ^ 2 - t` a martingale, yet the cross-product
 `X 0 * X 1 = (W 0)^2` fails the martingale condition, `jointLevyComplexExp θ X` fails to be a
 martingale for every `θ`, and `X` is neither `IsFilteredIndepPreBrownian` nor
-`IsIndepBrownian`. -/
+`IsBrownianVector`. -/
 theorem exists_nontrivial_coord_brownian_not_isFilteredIndepPreBrownian :
     ∃ (Ω : Type) (mΩ : MeasurableSpace Ω) (P : @Measure Ω mΩ)
       (_ : @IsProbabilityMeasure Ω mΩ P) (ℱ : Filtration ℝ≥0 mΩ)
@@ -1202,7 +1207,7 @@ theorem exists_nontrivial_coord_brownian_not_isFilteredIndepPreBrownian :
       (∀ i, Martingale (fun t ω ↦ X i t ω ^ 2 - (t : ℝ)) ℱ P) ∧
       ¬ Martingale (fun t ω ↦ X 0 t ω * X 1 t ω) ℱ P ∧
       ¬ (∀ θ : Fin 2 → ℝ, Martingale (jointLevyComplexExp θ X) ℱ P) ∧
-      ¬ IsFilteredIndepPreBrownian ℱ X P ∧ ¬ IsIndepBrownian X P := by
+      ¬ IsFilteredIndepPreBrownian ℱ X P ∧ ¬ IsBrownianVector X P := by
   let Ω := MultiWienerSpace (Fin 2)
   let P := multiWienerMeasure (Fin 2)
   let ℱ := multiWienerFiltration (Fin 2)
@@ -1238,9 +1243,11 @@ theorem exists_nontrivial_coord_brownian_not_isFilteredIndepPreBrownian :
   have hnot_levy : ¬ (∀ θ : Fin 2 → ℝ, Martingale (jointLevyComplexExp θ X) ℱ P) := fun hm ↦
     hnot_filt (isFilteredIndepPreBrownian_of_forall_martingale_jointLevyComplexExp
       hX_ad (fun i ↦ hX_0 i ▸ Filter.EventuallyEq.rfl) hm)
-  have hnot_indep : ¬ IsIndepBrownian X P := by
+  have hnot_indep : ¬ IsBrownianVector X P := by
     intro hX
-    have hcov0 := hX.toIsIndepPreBrownian.covariance_eval_of_ne (by decide : (0 : Fin 2) ≠ 1) 1 1
+    have hcov0 : cov[multiWienerCoord (κ := Fin 2) 0 1,
+        multiWienerCoord (κ := Fin 2) 0 1; P] = 0 := by
+      simpa [X] using hX.toIsPreBrownianVector.covariance_eval (0 : Fin 2) 1 1 1
     have hcov1 : cov[multiWienerCoord (κ := Fin 2) 0 1,
         multiWienerCoord (κ := Fin 2) 0 1; P] = 1 := by
       rw [covariance_self (hB0.memLp_eval (p := 2) 1 (by simp)).aemeasurable,

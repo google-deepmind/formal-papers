@@ -376,31 +376,31 @@ theorem rotMatrix_mem_specialOrthogonalGroup {q : ℍ[ℝ]} (hq : Quaternion.nor
 
 /-- The quaternionic double-cover group homomorphism `unitary ℍ[ℝ] →* SO(3)`. -/
 def toSO3Hom : unitary ℍ[ℝ] →* Matrix.specialOrthogonalGroup (Fin 3) ℝ where
-  toFun q := ⟨rotMatrix q.1, rotMatrix_mem_specialOrthogonalGroup
-    ((mem_unitary_iff_normSq_eq_one q.1).mp q.2)⟩
+  toFun q := ⟨rotMatrix q.val, rotMatrix_mem_specialOrthogonalGroup
+    ((mem_unitary_iff_normSq_eq_one q.val).mp q.property)⟩
   map_one' := Subtype.ext rotMatrix_one
-  map_mul' q₁ q₂ := Subtype.ext (rotMatrix_mul q₁.1 q₂.1)
+  map_mul' q₁ q₂ := Subtype.ext (rotMatrix_mul q₁.val q₂.val)
 
 theorem toSO3Hom_def (q : unitary ℍ[ℝ]) :
-    (toSO3Hom q : Matrix (Fin 3) (Fin 3) ℝ) = rotMatrix q.1 := (rfl)
+    (toSO3Hom q : Matrix (Fin 3) (Fin 3) ℝ) = rotMatrix q.val := (rfl)
 
 @[simp, grind =] theorem toSO3Hom_val (q : unitary ℍ[ℝ]) :
-    (toSO3Hom q).1 = rotMatrix q.1 := (rfl)
+    (toSO3Hom q).val = rotMatrix q.val := (rfl)
 
 /-- Kernel characterization of `toSO3Hom`: `toSO3Hom q = 1 ↔ q = 1 ∨ q = -1`. -/
 theorem toSO3Hom_eq_one_iff (q : unitary ℍ[ℝ]) : toSO3Hom q = 1 ↔ q = 1 ∨ q = -1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have htr := congrArg Matrix.trace (congrArg Subtype.val h)
-    have hn : Quaternion.normSq q.1 = 1 := (mem_unitary_iff_normSq_eq_one q.1).mp q.2
+    have hn : Quaternion.normSq q.val = 1 := (mem_unitary_iff_normSq_eq_one q.val).mp q.property
     simp only [toSO3Hom_val, OneMemClass.coe_one, Matrix.trace_one, Fintype.card_fin,
       Nat.cast_ofNat] at htr
     rw [trace_rotMatrix, hn] at htr
-    have hre : q.1.re ^ 2 = 1 := by linarith
-    have hn' : q.1.re ^ 2 + q.1.imI ^ 2 + q.1.imJ ^ 2 + q.1.imK ^ 2 = 1 := by
+    have hre : q.val.re ^ 2 = 1 := by linarith
+    have hn' : q.val.re ^ 2 + q.val.imI ^ 2 + q.val.imJ ^ 2 + q.val.imK ^ 2 = 1 := by
       simpa [normSq_def'] using hn
-    have himI : q.1.imI = 0 := by nlinarith [sq_nonneg q.1.imJ, sq_nonneg q.1.imK]
-    have himJ : q.1.imJ = 0 := by nlinarith [sq_nonneg q.1.imI, sq_nonneg q.1.imK]
-    have himK : q.1.imK = 0 := by nlinarith [sq_nonneg q.1.imI, sq_nonneg q.1.imJ]
+    have himI : q.val.imI = 0 := by nlinarith [sq_nonneg q.val.imJ, sq_nonneg q.val.imK]
+    have himJ : q.val.imJ = 0 := by nlinarith [sq_nonneg q.val.imI, sq_nonneg q.val.imK]
+    have himK : q.val.imK = 0 := by nlinarith [sq_nonneg q.val.imI, sq_nonneg q.val.imJ]
     rcases sq_eq_one_iff.mp hre with h1 | hm1
     · left; exact Subtype.ext <| by ext <;> simp [h1, himI, himJ, himK]
     · right

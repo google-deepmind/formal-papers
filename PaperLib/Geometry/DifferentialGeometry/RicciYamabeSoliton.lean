@@ -70,6 +70,11 @@ Riemannian manifolds over `PaperLib.Geometry.DifferentialGeometry.RicciSolitonCa
   `TauCeti.Manifold.not_isRicciYamabeSoliton_euclideanAnisotropic`,
   `TauCeti.Manifold.not_isGradientRicciYamabeSoliton_norm_pow_four_euclideanSpace`: Euclidean
   soliton and non-soliton witnesses.
+
+## References
+
+* Dibakar Dey, *Almost Kenmotsu metric as Ricci-Yamabe soliton*, arXiv:2005.02322 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,7 +198,8 @@ theorem mdifferentiableAt_ricciYamabeMap_apply (alpha beta : ℝ)
     funext fun y ↦ ricciYamabeMap_apply alpha beta y (σ y) (τ y)
   rw [hfun]
   exact (mdifferentiableAt_const.mul (cov.mdifferentiableAt_ricciTensor_apply hσ hτ)).add
-    ((mdifferentiableAt_const.mul (cov.contMDiff_scalarCurvature.mdifferentiableAt (by simp))).mul
+    ((mdifferentiableAt_const.mul
+        ((cov.contMDiff_scalarCurvature (n := ⊤)).mdifferentiableAt (by simp))).mul
       (mdifferentiableAt_inner hσ hτ))
 
 /-- Shared directional derivative helper for linear combinations of `g`, `Scal * g`, and `Ric`
@@ -220,7 +226,7 @@ private theorem mvfderiv_scalarCurvature_mul_inner_add_ricci
   have hR : MDiffAt (fun y ↦ cov.ricciTensor y (A y) (B y)) x :=
     cov.mdifferentiableAt_ricciTensor_apply hA hB
   have hS : MDiffAt cov.scalarCurvature x :=
-    cov.contMDiff_scalarCurvature.mdifferentiableAt (by simp)
+    (cov.contMDiff_scalarCurvature (n := ⊤)).mdifferentiableAt (by simp)
   have hI : MDiffAt (fun y ↦ inner ℝ (A y) (B y)) x := mdifferentiableAt_inner hA hB
   have hS1 : MDiffAt (fun y ↦ c₁ * cov.scalarCurvature y) x :=
     (mdifferentiableAt_const (c := c₁)).mul hS
@@ -860,8 +866,8 @@ theorem isGradientRicciYamabeSoliton_one_neg_two_mul_iff {f : M → ℝ} {lam rh
 theorem isRhoEinsteinSoliton_half_iff_isEinsteinSoliton {V : Π x : M, TangentSpace I x}
     {lam : ℝ} :
     IsRhoEinsteinSoliton I V lam (1 / 2) ↔ IsEinsteinSoliton I V lam := by
-  rw [← isRicciYamabeSoliton_one_neg_two_mul_iff, ← isRicciYamabeSoliton_one_neg_one_iff]
-  norm_num
+  rw [← isRicciYamabeSoliton_one_neg_two_mul_iff, ← isRicciYamabeSoliton_one_neg_one_iff,
+    show (-2 : ℝ) * (1 / 2) = -1 by norm_num]
 
 /-- `0`-Einstein solitons coincide with Ricci solitons. -/
 theorem isRhoEinsteinSoliton_zero_iff_isRicciSoliton {V : Π x : M, TangentSpace I x} {lam : ℝ} :
@@ -1166,7 +1172,10 @@ theorem IsGradientRicciYamabeSoliton.inner_leviCivitaConnection_mgradient {f : M
       (lam - (1 / 2 : ℝ) * beta *
           (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x) * inner ℝ u v -
         alpha * (CovariantDerivative.leviCivitaConnection I M).ricciTensor x u v := by
-  rw [← hessian_def]; linarith [hsol.soliton_eq x u v]
+  have h := hsol.soliton_eq x u v
+  rw [← ModelWithCorners.hessianForm_apply, ModelWithCorners.hessianForm_def,
+    ContinuousLinearMap.comp_apply, innerSL_apply_apply] at h
+  linarith
 
 /-- **GRYS curvature identity**: for any gradient $(\alpha, \beta)$-Ricci–Yamabe soliton,
 `⟪R(u, v)(grad f), w⟫ = α ((∇_v Ric)(u, w) - (∇_u Ric)(v, w)) +

@@ -42,6 +42,11 @@ measures, and finitely additive probability charges on arbitrary sample spaces:
   and impossibility of unrestricted union additivity.
 * `ProbabilityTheory.PossibilityMeasure`, `ProbabilityTheory.PossibilityMeasure.map`,
   `ProbabilityTheory.PossibilityMeasure.dirac`: bundled possibility measures and pushforwards.
+
+## References
+
+* Oliver J. Maclaren, *Is profile likelihood a true likelihood? An argument in favor*,
+  arXiv:1801.04369 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,7 +143,8 @@ theorem IsPossibilityMeasure.biUnion_finset {ι : Type*} {P : Set Ω → ℝ}
     (hP : IsPossibilityMeasure P) (s : Finset ι) (f : ι → Set Ω) :
     P (⋃ i ∈ s, f i) = s.fold max 0 (fun i ↦ P (f i)) := by
   induction s using Finset.cons_induction with
-  | empty => simp [hP.empty]
+  | empty =>
+    rw [show (⋃ i ∈ (∅ : Finset ι), f i) = ∅ by ext; simp, hP.map_empty, Finset.fold_empty]
   | cons a t hat ih => rw [biUnion_cons_eq, hP.map_union, ih, Finset.fold_cons]
 
 /-- Finite-union maxitivity over a nonempty `Finset` expressed via `Finset.sup'`. -/
@@ -205,7 +211,9 @@ theorem necessity_biInter_finset {ι : Type*} {P : Set Ω → ℝ} [IsPossibilit
     (s : Finset ι) (f : ι → Set Ω) :
     necessity P (⋂ i ∈ s, f i) = s.fold min 1 (fun i ↦ necessity P (f i)) := by
   induction s using Finset.cons_induction with
-  | empty => simp
+  | empty =>
+    rw [show (⋂ i ∈ (∅ : Finset ι), f i) = Set.univ by ext; simp, necessity_univ,
+      Finset.fold_empty]
   | cons a t hat ih => rw [biInter_cons_eq, necessity_inter, ih, Finset.fold_cons]
 
 /-- Finite-intersection minitivity over a nonempty `Finset` expressed via `Finset.inf'`. -/
@@ -344,7 +352,9 @@ theorem IsENNRealPossibilityMeasure.biUnion_finset {ι : Type*} {P : Set Ω → 
     (hP : IsENNRealPossibilityMeasure P) (s : Finset ι) (f : ι → Set Ω) :
     P (⋃ i ∈ s, f i) = s.sup (fun i ↦ P (f i)) := by
   induction s using Finset.cons_induction with
-  | empty => simp [hP.empty]
+  | empty =>
+    rw [show (⋃ i ∈ (∅ : Finset ι), f i) = ∅ by ext; simp, hP.map_empty, Finset.sup_empty]
+    rfl
   | cons a t hat ih => rw [biUnion_cons_eq, hP.map_union, ih, Finset.sup_cons]
 
 /-- Composing a real-valued possibility measure with `ENNReal.ofReal` yields an

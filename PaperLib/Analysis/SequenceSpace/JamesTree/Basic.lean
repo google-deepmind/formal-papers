@@ -60,6 +60,11 @@ norm, and subtree-restriction theory:
 
 * Self-contained reusable Banach-space infrastructure for the James tree space `JT` built on
   `PaperLib.Analysis.SequenceSpace.JamesTree.DyadicTree`.
+
+## References
+
+* Spiros A. Argyros, *A Study of the Extreme Points in the Unit Ball of $JT$*, arXiv:2602.23207
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,51 +176,53 @@ private lemma finsuppSegmentSum_filter (f : DyadicTree →₀ ℝ) (S K : Set Dy
 
 /-- Sum of squared segment sums of `f : DyadicTree →₀ ℝ` over a tree partition `P`. -/
 def finsuppPartitionNormSq (f : DyadicTree →₀ ℝ) (P : TreePartition) : ℝ :=
-  ∑' S : P.segments, (finsuppSegmentSum f S.1) ^ 2
+  ∑' S : P.segments, (finsuppSegmentSum f S.val) ^ 2
 
 theorem finsuppPartitionNormSq_def (f : DyadicTree →₀ ℝ) (P : TreePartition) :
-    finsuppPartitionNormSq f P = ∑' S : P.segments, (finsuppSegmentSum f S.1) ^ 2 := by
+    finsuppPartitionNormSq f P = ∑' S : P.segments, (finsuppSegmentSum f S.val) ^ 2 := by
   rfl
 
 /-- The finite set of segments in `P` that intersect a finite node set `F : Finset DyadicTree`. -/
 def activeSegFinset (P : TreePartition) (F : Finset DyadicTree) : Finset P.segments := by
   classical
-  have hfin : {S : P.segments | (S.1 ∩ (F : Set DyadicTree)).Nonempty}.Finite := by
-    choose g hg using fun S : {S : P.segments | (S.1 ∩ (F : Set DyadicTree)).Nonempty} ↦ S.2
+  have hfin : {S : P.segments | (S.val ∩ (F : Set DyadicTree)).Nonempty}.Finite := by
+    choose g hg using fun S : {S : P.segments | (S.val ∩
+        (F : Set DyadicTree)).Nonempty} ↦ S.property
     refine Finite.of_injective (fun S ↦ (⟨g S, (hg S).2⟩ : F)) fun S₁ S₂ h ↦ ?_
     have hval : g S₁ = g S₂ := congrArg Subtype.val h
-    have h2 : g S₁ ∈ S₂.1.1 := by rw [hval]; exact (hg S₂).1
+    have h2 : g S₁ ∈ S₂.val.val := by rw [hval]; exact (hg S₂).1
     exact Subtype.ext (Subtype.ext
-      (P.pairwiseDisjoint.eq S₁.1.2 S₂.1.2 (Set.not_disjoint_iff.mpr ⟨g S₁, (hg S₁).1, h2⟩)))
+      (P.pairwiseDisjoint.eq S₁.val.property S₂.val.property (Set.not_disjoint_iff.mpr ⟨g S₁,
+          (hg S₁).1, h2⟩)))
   exact hfin.toFinset
 
 theorem mem_activeSegFinset {P : TreePartition} {F : Finset DyadicTree} {S : P.segments} :
-    S ∈ activeSegFinset P F ↔ (S.1 ∩ (F : Set DyadicTree)).Nonempty := by
+    S ∈ activeSegFinset P F ↔ (S.val ∩ (F : Set DyadicTree)).Nonempty := by
   classical
   exact Set.Finite.mem_toFinset _
 
 private lemma finsuppSegmentSum_eq_zero_of_notMem_activeSegFinset {f : DyadicTree →₀ ℝ}
     {P : TreePartition} {F : Finset DyadicTree} (hF : f.support ⊆ F) {S : P.segments}
     (hS : S ∉ activeSegFinset P F) :
-    finsuppSegmentSum f S.1 = 0 := by
+    finsuppSegmentSum f S.val = 0 := by
   rw [mem_activeSegFinset, Set.not_nonempty_iff_eq_empty] at hS
   rw [finsuppSegmentSum_eq_sum_indicator]
   refine Finset.sum_eq_zero fun u hu ↦ ?_
-  have huS : u ∉ S.1 := fun huS ↦ by
-    have hmem : u ∈ S.1 ∩ (F : Set DyadicTree) := ⟨huS, hF hu⟩
+  have huS : u ∉ S.val := fun huS ↦ by
+    have hmem : u ∈ S.val ∩ (F : Set DyadicTree) := ⟨huS, hF hu⟩
     rw [hS] at hmem
     exact hmem
   simp [huS]
 
 /-- For any finitely supported `f` and partition `P`, the squared segment sums are summable. -/
 theorem summable_sq_finsuppSegmentSum (f : DyadicTree →₀ ℝ) (P : TreePartition) :
-    Summable (fun S : P.segments ↦ (finsuppSegmentSum f S.1) ^ 2) := by
+    Summable (fun S : P.segments ↦ (finsuppSegmentSum f S.val) ^ 2) := by
   refine summable_of_ne_finset_zero (s := activeSegFinset P f.support) fun S hS ↦ ?_
   rw [finsuppSegmentSum_eq_zero_of_notMem_activeSegFinset Subset.rfl hS, sq, mul_zero]
 
 private lemma finsuppPartitionNormSq_eq_sum_of_subset {f : DyadicTree →₀ ℝ} (P : TreePartition)
     {F : Finset DyadicTree} (hF : f.support ⊆ F) :
-    finsuppPartitionNormSq f P = ∑ S ∈ activeSegFinset P F, (finsuppSegmentSum f S.1) ^ 2 := by
+    finsuppPartitionNormSq f P = ∑ S ∈ activeSegFinset P F, (finsuppSegmentSum f S.val) ^ 2 := by
   rw [finsuppPartitionNormSq]
   refine tsum_eq_sum fun S hS ↦ ?_
   rw [finsuppSegmentSum_eq_zero_of_notMem_activeSegFinset hF hS, sq, mul_zero]
@@ -223,7 +230,7 @@ private lemma finsuppPartitionNormSq_eq_sum_of_subset {f : DyadicTree →₀ ℝ
 /-- Finite-sum representation of `finsuppPartitionNormSq f P` over segments meeting `f.support`. -/
 theorem finsuppPartitionNormSq_eq_sum (f : DyadicTree →₀ ℝ) (P : TreePartition) :
     finsuppPartitionNormSq f P =
-      ∑ S ∈ activeSegFinset P f.support, (finsuppSegmentSum f S.1) ^ 2 :=
+      ∑ S ∈ activeSegFinset P f.support, (finsuppSegmentSum f S.val) ^ 2 :=
   finsuppPartitionNormSq_eq_sum_of_subset P Subset.rfl
 
 /-- Cauchy--Schwarz upper bound on `finsuppPartitionNormSq f P`. -/
@@ -231,19 +238,19 @@ theorem finsuppPartitionNormSq_le (f : DyadicTree →₀ ℝ) (P : TreePartition
     finsuppPartitionNormSq f P ≤ (f.support.card : ℝ) * ∑ u ∈ f.support, (f u) ^ 2 := by
   classical
   rw [finsuppPartitionNormSq_eq_sum]
-  let A : P.segments → Finset DyadicTree := fun S ↦ f.support.filter (· ∈ S.1)
-  have hsum1 : ∑ S ∈ activeSegFinset P f.support, (finsuppSegmentSum f S.1) ^ 2 ≤
+  let A : P.segments → Finset DyadicTree := fun S ↦ f.support.filter (· ∈ S.val)
+  have hsum1 : ∑ S ∈ activeSegFinset P f.support, (finsuppSegmentSum f S.val) ^ 2 ≤
       (f.support.card : ℝ) * ∑ S ∈ activeSegFinset P f.support, ∑ u ∈ A S, (f u) ^ 2 := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun S _ ↦ ?_
-    rw [finsuppSegmentSum_def f S.1]
+    rw [finsuppSegmentSum_def f S.val]
     exact (sq_sum_le_card_mul_sum_sq (s := A S) (f := fun u ↦ f u)).trans
       (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Finset.card_le_card (Finset.filter_subset _ _)))
         (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
   have hdisj : (activeSegFinset P f.support : Set P.segments).PairwiseDisjoint A :=
     fun S₁ _ S₂ _ hne ↦ Finset.disjoint_left.mpr fun u hu₁ hu₂ ↦ by
       rw [Finset.mem_filter] at hu₁ hu₂
-      exact hne (Subtype.ext (P.pairwiseDisjoint.eq S₁.2 S₂.2
+      exact hne (Subtype.ext (P.pairwiseDisjoint.eq S₁.property S₂.property
         (Set.not_disjoint_iff.mpr ⟨u, hu₁.2, hu₂.2⟩)))
   have hsub : (activeSegFinset P f.support).biUnion A ⊆ f.support := fun u hu ↦ by
     rcases Finset.mem_biUnion.mp hu with ⟨S, _, huS⟩
@@ -263,28 +270,29 @@ theorem continuous_finsuppPartitionNormSq (f : DyadicTree →₀ ℝ) :
     fun P ↦ {T | ∃ S ∈ P.segments, T = S ∩ (f.support : Set DyadicTree) ∧ T.Nonempty}
   have hfin : ∀ P : TreePartition, (traceSet P).Finite := fun P ↦
     (Set.finite_range (fun S : activeSegFinset P f.support ↦
-      S.1.1 ∩ (f.support : Set DyadicTree))).subset
+      S.val.val ∩ (f.support : Set DyadicTree))).subset
       (by rintro T ⟨S, hS, rfl, hne⟩; exact ⟨⟨⟨S, hS⟩, mem_activeSegFinset.mpr hne⟩, rfl⟩)
   have hrewrite : ∀ P : TreePartition,
       finsuppPartitionNormSq f P = ∑ T ∈ (hfin P).toFinset, (finsuppSegmentSum f T) ^ 2 := by
     intro P
     rw [finsuppPartitionNormSq_eq_sum]
-    refine Finset.sum_bij (fun S _ ↦ S.1 ∩ (f.support : Set DyadicTree))
-      (fun S hS ↦ (Set.Finite.mem_toFinset _).mpr ⟨S.1, S.2, rfl, mem_activeSegFinset.mp hS⟩)
+    refine Finset.sum_bij (fun S _ ↦ S.val ∩ (f.support : Set DyadicTree))
+      (fun S hS ↦ (Set.Finite.mem_toFinset _).mpr ⟨S.val, S.property, rfl, mem_activeSegFinset.mp
+          hS⟩)
       (fun S₁ hS₁ S₂ _ heq ↦ by
         rcases mem_activeSegFinset.mp hS₁ with ⟨u, hu₁, huF⟩
-        have hu₂ : u ∈ S₂.1 := by
-          have hmem : u ∈ S₂.1 ∩ (f.support : Set DyadicTree) := by rw [← heq]; exact ⟨hu₁, huF⟩
+        have hu₂ : u ∈ S₂.val := by
+          have hmem : u ∈ S₂.val ∩ (f.support : Set DyadicTree) := by rw [← heq]; exact ⟨hu₁, huF⟩
           exact hmem.1
-        exact Subtype.ext (P.pairwiseDisjoint.eq S₁.2 S₂.2
+        exact Subtype.ext (P.pairwiseDisjoint.eq S₁.property S₂.property
           (Set.not_disjoint_iff.mpr ⟨u, hu₁, hu₂⟩)))
       (fun T hT ↦ by
         rcases (Set.Finite.mem_toFinset _).mp hT with ⟨S, hS, rfl, hne⟩
         exact ⟨⟨S, hS⟩, mem_activeSegFinset.mpr hne, rfl⟩)
       (fun S _ ↦ by
         congr 1
-        rw [finsuppSegmentSum_def f S.1,
-          finsuppSegmentSum_def f (S.1 ∩ (f.support : Set DyadicTree))]
+        rw [finsuppSegmentSum_def f S.val,
+          finsuppSegmentSum_def f (S.val ∩ (f.support : Set DyadicTree))]
         congr 1; ext u; simp only [Finset.mem_filter, Set.mem_inter_iff, Finset.mem_coe]; tauto)
   rw [hrewrite P₁, hrewrite P₂]
   have hfinset : (hfin P₁).toFinset = (hfin P₂).toFinset := by
@@ -334,7 +342,7 @@ theorem sqrt_finsuppPartitionNormSq_add_le (f g : DyadicTree →₀ ℝ) (P : Tr
     finsuppPartitionNormSq_eq_sum_of_subset P h3]
   simp_rw [finsuppSegmentSum_add]
   exact sqrt_sum_sq_add_le (activeSegFinset P F)
-    (fun S ↦ finsuppSegmentSum f S.1) (fun S ↦ finsuppSegmentSum g S.1)
+    (fun S ↦ finsuppSegmentSum f S.val) (fun S ↦ finsuppSegmentSum g S.val)
 
 /-- The squared James tree norm of a finitely supported function `f : DyadicTree →₀ ℝ`, defined as
 the supremum of `finsuppPartitionNormSq f P` over all tree partitions `P : TreePartition`. -/
@@ -396,13 +404,13 @@ theorem sqrt_finsuppNormSq_add_le (f g : DyadicTree →₀ ℝ) :
 
 private def singletonsEquiv : DyadicTree ≃ TreePartition.singletons.segments where
   toFun u := ⟨{u}, ⟨u, rfl⟩⟩
-  invFun S := Classical.choose S.2
+  invFun S := Classical.choose S.property
   left_inv u := by
     have h : ({u} : Set DyadicTree) = {Classical.choose (⟨u, rfl⟩ :
         ∃ v : DyadicTree, ({u} : Set DyadicTree) = {v})} :=
       Classical.choose_spec (⟨u, rfl⟩ : ∃ v : DyadicTree, ({u} : Set DyadicTree) = {v})
     exact (Set.singleton_eq_singleton_iff.mp h).symm
-  right_inv S := Subtype.ext (Classical.choose_spec S.2).symm
+  right_inv S := Subtype.ext (Classical.choose_spec S.property).symm
 
 theorem finsuppPartitionNormSq_singletons (f : DyadicTree →₀ ℝ) :
     finsuppPartitionNormSq f TreePartition.singletons = ∑' u : DyadicTree, (f u) ^ 2 := by
@@ -428,19 +436,19 @@ theorem finsuppNormSq_single (u : DyadicTree) (a : ℝ) :
   classical
   refine le_antisymm ?_ ?_
   · refine ciSup_le fun P ↦ ?_
-    by_cases hex : ∃ S : P.segments, u ∈ S.1
+    by_cases hex : ∃ S : P.segments, u ∈ S.val
     · rcases hex with ⟨S₀, huS₀⟩
       rw [finsuppPartitionNormSq]
       have hother : ∀ S : P.segments, S ≠ S₀ →
-          (finsuppSegmentSum (Finsupp.single u a) S.1) ^ 2 = 0 := fun S hne ↦ by
-        have huS : u ∉ S.1 := fun hu ↦
-          hne (Subtype.ext (P.pairwiseDisjoint.eq S.2 S₀.2
+          (finsuppSegmentSum (Finsupp.single u a) S.val) ^ 2 = 0 := fun S hne ↦ by
+        have huS : u ∉ S.val := fun hu ↦
+          hne (Subtype.ext (P.pairwiseDisjoint.eq S.property S₀.property
             (Set.not_disjoint_iff.mpr ⟨u, hu, huS₀⟩)))
         rw [finsuppSegmentSum_single, ite_eq_right huS, sq, mul_zero]
       rw [tsum_eq_single S₀ hother, finsuppSegmentSum_single, ite_eq_left huS₀]
     · push Not at hex
       rw [finsuppPartitionNormSq]
-      have hzero : ∀ S : P.segments, (finsuppSegmentSum (Finsupp.single u a) S.1) ^ 2 = 0 :=
+      have hzero : ∀ S : P.segments, (finsuppSegmentSum (Finsupp.single u a) S.val) ^ 2 = 0 :=
         fun S ↦ by rw [finsuppSegmentSum_single, ite_eq_right (hex S), sq, mul_zero]
       simp [hzero, sq_nonneg]
   · have h1 : a ^ 2 = (finsuppSegmentSum (Finsupp.single u a) {u}) ^ 2 := by simp
@@ -470,26 +478,26 @@ private lemma finsuppNormSq_filter_le (f : DyadicTree →₀ ℝ) {K : Set Dyadi
     exact Finsupp.mem_support_iff.mp hu (Finsupp.filter_apply_neg (· ∈ K) f huK)
   rw [finsuppPartitionNormSq_eq_sum_of_subset P (Subset.rfl : F ⊆ F)]
   let φ : activeSegFinset P F → P_K.segments := fun S ↦
-    ⟨S.1.1 ∩ K, ⟨S.1.1, S.1.2, rfl, by
-      rcases mem_activeSegFinset.mp S.2 with ⟨u, huS, huF⟩
+    ⟨S.val.val ∩ K, ⟨S.val.val, S.val.property, rfl, by
+      rcases mem_activeSegFinset.mp S.property with ⟨u, huS, huF⟩
       exact ⟨u, huS, hmemK u huF⟩⟩⟩
   have hφ_inj : Function.Injective φ := fun S₁ S₂ heq ↦ by
-    rcases mem_activeSegFinset.mp S₁.2 with ⟨u, hu₁, huF⟩
-    have hval : S₁.1.1 ∩ K = S₂.1.1 ∩ K := congrArg Subtype.val heq
-    have hu₂ : u ∈ S₂.1.1 := by
-      have hmem : u ∈ S₂.1.1 ∩ K := by rw [← hval]; exact ⟨hu₁, hmemK u huF⟩
+    rcases mem_activeSegFinset.mp S₁.property with ⟨u, hu₁, huF⟩
+    have hval : S₁.val.val ∩ K = S₂.val.val ∩ K := congrArg Subtype.val heq
+    have hu₂ : u ∈ S₂.val.val := by
+      have hmem : u ∈ S₂.val.val ∩ K := by rw [← hval]; exact ⟨hu₁, hmemK u huF⟩
       exact hmem.1
-    exact Subtype.ext (Subtype.ext (P.pairwiseDisjoint.eq S₁.1.2 S₂.1.2
+    exact Subtype.ext (Subtype.ext (P.pairwiseDisjoint.eq S₁.val.property S₂.val.property
       (Set.not_disjoint_iff.mpr ⟨u, hu₁, hu₂⟩)))
   rw [← Finset.sum_coe_sort (activeSegFinset P F)]
   have hterm : ∀ S : activeSegFinset P F,
-      (finsuppSegmentSum (f.filter (· ∈ K)) S.1.1) ^ 2 = (finsuppSegmentSum f (φ S).1) ^ 2 :=
+      (finsuppSegmentSum (f.filter (· ∈ K)) S.val.val) ^ 2 = (finsuppSegmentSum f (φ S).val) ^ 2 :=
     fun S ↦ by rw [finsuppSegmentSum_filter]
   simp_rw [hterm]
-  have hsum_le : ∑ S : activeSegFinset P F, (finsuppSegmentSum f (φ S).1) ^ 2 ≤
+  have hsum_le : ∑ S : activeSegFinset P F, (finsuppSegmentSum f (φ S).val) ^ 2 ≤
       finsuppPartitionNormSq f P_K := by
     rw [finsuppPartitionNormSq, ← Finset.sum_image (f := fun T : P_K.segments ↦
-      (finsuppSegmentSum f T.1) ^ 2) fun S₁ _ S₂ _ h ↦ hφ_inj h]
+      (finsuppSegmentSum f T.val) ^ 2) fun S₁ _ S₂ _ h ↦ hφ_inj h]
     exact Summable.sum_le_tsum _ (fun _ _ ↦ sq_nonneg _) (summable_sq_finsuppSegmentSum f P_K)
   exact hsum_le.trans (finsuppPartitionNormSq_le_finsuppNormSq f P_K)
 
@@ -753,6 +761,7 @@ theorem norm_coordCLM_le (u : DyadicTree) : ‖coordCLM u‖ ≤ 1 := by
 theorem coordCLM_basisVec (u v : DyadicTree) :
     coordCLM u (basisVec v) = if v = u then 1 else 0 := by
   rw [basisVec, coordCLM_ofFinsupp, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 private lemma eq_zero_of_forall_coordCLM_eq_zero {x : JamesTree}
     (hx : ∀ u : DyadicTree, coordCLM u x = 0) : x = 0 := by
@@ -794,7 +803,7 @@ private lemma eq_zero_of_forall_coordCLM_eq_zero {x : JamesTree}
     by_cases hv : v ∈ K_fin
     · rw [Finsupp.filter_apply_pos (· ∈ K) g (hK_fin.mem_toFinset.mp hv),
         ← Finset.add_sum_erase K_fin _ hv]
-      simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_eq_same, mul_one]
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_eq_same, mul_one]
       rw [Finset.sum_eq_zero (fun u hu ↦ by
         have huv : u ≠ v := Finset.ne_of_mem_erase hu
         simp [huv]), add_zero]
@@ -821,7 +830,7 @@ private lemma eq_zero_of_forall_coordCLM_eq_zero {x : JamesTree}
       _ ≤ ε / 4 := by rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith
   have hfgK : f - g_K = (f - g).filter (· ∈ K) := by
     ext u
-    simp only [Finsupp.coe_sub, Pi.sub_apply, g_K, Finsupp.filter_apply]
+    simp only [FunLike.coe_sub, Pi.sub_apply, g_K, Finsupp.filter_apply]
     split_ifs with hu
     · rfl
     · have hfu : f u = 0 := by
@@ -1107,21 +1116,23 @@ theorem segmentSum_mono {x y : JamesTree} (hxy : x ≤ y) (S : Set DyadicTree)
 /-- The partition norm `√(∑' S : P.segments, (segmentSum x S.1) ^ 2)` of `x : JamesTree` with
 respect to a tree partition `P : TreePartition`. -/
 def partitionNorm (x : JamesTree) (P : TreePartition) : ℝ :=
-  √(∑' S : P.segments, (segmentSum x S.1 (P.isSegment_mem S.1 S.2)) ^ 2)
+  √(∑' S : P.segments, (segmentSum x S.val (P.isSegment_mem S.val S.property)) ^ 2)
 
 theorem partitionNorm_def (x : JamesTree) (P : TreePartition) :
-    partitionNorm x P = √(∑' S : P.segments, (segmentSum x S.1 (P.isSegment_mem S.1 S.2)) ^ 2) := by
+    partitionNorm x P =
+        √(∑' S : P.segments, (segmentSum x S.val (P.isSegment_mem S.val S.property)) ^ 2) := by
   rfl
 
 private lemma finset_sum_sq_segmentSum_le (x : JamesTree) (P : TreePartition)
     (F : Finset P.segments) :
-    ∑ S ∈ F, (segmentSum x S.1 (P.isSegment_mem S.1 S.2)) ^ 2 ≤ ‖x‖ ^ 2 := by
+    ∑ S ∈ F, (segmentSum x S.val (P.isSegment_mem S.val S.property)) ^ 2 ≤ ‖x‖ ^ 2 := by
   have hcont : Continuous (fun y : JamesTree ↦
-      ∑ S ∈ F, (segmentSum y S.1 (P.isSegment_mem S.1 S.2)) ^ 2) := by
+      ∑ S ∈ F, (segmentSum y S.val (P.isSegment_mem S.val S.property)) ^ 2) := by
     simp_rw [← segmentSumCLM_apply]
     fun_prop
   refine induction_on x (isClosed_le hcont (continuous_norm.pow 2)) fun f ↦ ?_
-  change ∑ S ∈ F, (segmentSum (ofFinsupp f) S.1 (P.isSegment_mem S.1 S.2)) ^ 2 ≤ ‖ofFinsupp f‖ ^ 2
+  change ∑ S ∈ F, (segmentSum (ofFinsupp f) S.val (P.isSegment_mem S.val S.property)) ^ 2 ≤
+      ‖ofFinsupp f‖ ^ 2
   rw [norm_ofFinsupp, Real.sq_sqrt (finsuppNormSq_nonneg f)]
   simp_rw [segmentSum_ofFinsupp]
   exact (Summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
@@ -1129,12 +1140,12 @@ private lemma finset_sum_sq_segmentSum_le (x : JamesTree) (P : TreePartition)
 
 /-- For any `x : JamesTree` and `P : TreePartition`, the squared segment sums are summable. -/
 theorem summable_sq_segmentSum (x : JamesTree) (P : TreePartition) :
-    Summable (fun S : P.segments ↦ (segmentSum x S.1 (P.isSegment_mem S.1 S.2)) ^ 2) :=
+    Summable (fun S : P.segments ↦ (segmentSum x S.val (P.isSegment_mem S.val S.property)) ^ 2) :=
   summable_of_sum_le (fun _ ↦ sq_nonneg _) (finset_sum_sq_segmentSum_le x P)
 
 theorem partitionNorm_sq (x : JamesTree) (P : TreePartition) :
     (partitionNorm x P) ^ 2 =
-      ∑' S : P.segments, (segmentSum x S.1 (P.isSegment_mem S.1 S.2)) ^ 2 :=
+      ∑' S : P.segments, (segmentSum x S.val (P.isSegment_mem S.val S.property)) ^ 2 :=
   Real.sq_sqrt (tsum_nonneg fun _ ↦ sq_nonneg _)
 
 theorem partitionNorm_nonneg (x : JamesTree) (P : TreePartition) : 0 ≤ partitionNorm x P :=
@@ -1154,22 +1165,22 @@ theorem partitionNorm_ofFinsupp (f : DyadicTree →₀ ℝ) (P : TreePartition) 
 theorem partitionNorm_add_le (x y : JamesTree) (P : TreePartition) :
     partitionNorm (x + y) P ≤ partitionNorm x P + partitionNorm y P := by
   have hfin : ∀ F : Finset P.segments,
-      ∑ S ∈ F, (segmentSum (x + y) S.1 (P.isSegment_mem S.1 S.2)) ^ 2 ≤
+      ∑ S ∈ F, (segmentSum (x + y) S.val (P.isSegment_mem S.val S.property)) ^ 2 ≤
         (partitionNorm x P + partitionNorm y P) ^ 2 := by
     intro F
-    have h1 : √(∑ S ∈ F, (segmentSum (x + y) S.1 (P.isSegment_mem S.1 S.2)) ^ 2) ≤
+    have h1 : √(∑ S ∈ F, (segmentSum (x + y) S.val (P.isSegment_mem S.val S.property)) ^ 2) ≤
         partitionNorm x P + partitionNorm y P := by
       simp_rw [segmentSum_add]
       exact (sqrt_sum_sq_add_le F
-        (fun S ↦ segmentSum x S.1 (P.isSegment_mem S.1 S.2))
-        (fun S ↦ segmentSum y S.1 (P.isSegment_mem S.1 S.2))).trans
+        (fun S ↦ segmentSum x S.val (P.isSegment_mem S.val S.property))
+        (fun S ↦ segmentSum y S.val (P.isSegment_mem S.val S.property))).trans
         (add_le_add
           (Real.sqrt_le_sqrt (Summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
             (summable_sq_segmentSum x P)))
           (Real.sqrt_le_sqrt (Summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
             (summable_sq_segmentSum y P))))
-    calc ∑ S ∈ F, (segmentSum (x + y) S.1 (P.isSegment_mem S.1 S.2)) ^ 2
-        = (√(∑ S ∈ F, (segmentSum (x + y) S.1 (P.isSegment_mem S.1 S.2)) ^ 2)) ^ 2 :=
+    calc ∑ S ∈ F, (segmentSum (x + y) S.val (P.isSegment_mem S.val S.property)) ^ 2
+        = (√(∑ S ∈ F, (segmentSum (x + y) S.val (P.isSegment_mem S.val S.property)) ^ 2)) ^ 2 :=
           (Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).symm
       _ ≤ (partitionNorm x P + partitionNorm y P) ^ 2 :=
           pow_le_pow_left₀ (Real.sqrt_nonneg _) h1 2
@@ -1276,13 +1287,13 @@ def preRestrictSubtree (K : Set DyadicTree)
         ext u
         change (x.toFinsupp + y.toFinsupp).filter (· ∈ K) u =
           x.toFinsupp.filter (· ∈ K) u + y.toFinsupp.filter (· ∈ K) u
-        simp only [Finsupp.filter_apply, Finsupp.coe_add, Pi.add_apply]
+        simp only [Finsupp.filter_apply, FunLike.coe_add, Pi.add_apply]
         split_ifs <;> ring
       map_smul' := fun c x ↦ by
         classical
         ext u
         change (c • x.toFinsupp).filter (· ∈ K) u = c * x.toFinsupp.filter (· ∈ K) u
-        simp only [Finsupp.filter_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+        simp only [Finsupp.filter_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         split_ifs <;> ring }
     1
     fun x ↦ by
@@ -1377,37 +1388,38 @@ theorem partitionNorm_restrictSubtree (K : Set DyadicTree) (hK : DyadicTree.IsCo
   rw [partitionNorm, partitionNorm]
   congr 1
   let f : P.segments → ℝ := fun S ↦
-    (segmentSum x (S.1 ∩ K)
-      (DyadicTree.isSegment_inter_of_isCompleteSubtree (P.isSegment_mem S.1 S.2) hK)) ^ 2
+    (segmentSum x (S.val ∩ K)
+      (DyadicTree.isSegment_inter_of_isCompleteSubtree (P.isSegment_mem S.val S.property) hK)) ^ 2
   let g : (P.restrict K hK).segments → ℝ := fun T ↦
-    (segmentSum x T.1 ((P.restrict K hK).isSegment_mem T.1 T.2)) ^ 2
+    (segmentSum x T.val ((P.restrict K hK).isSegment_mem T.val T.property)) ^ 2
   have hseg : ∀ S : P.segments,
-      (segmentSum (restrictSubtree K hK x) S.1 (P.isSegment_mem S.1 S.2)) ^ 2 = f S :=
+      (segmentSum (restrictSubtree K hK x) S.val (P.isSegment_mem S.val S.property)) ^ 2 = f S :=
     fun S ↦ by rw [segmentSum_restrictSubtree]
   simp_rw [hseg]
-  let s : Set P.segments := {S : P.segments | (S.1 ∩ K).Nonempty}
+  let s : Set P.segments := {S : P.segments | (S.val ∩ K).Nonempty}
   let e : s ≃ (P.restrict K hK).segments :=
-    { toFun := fun S ↦ ⟨S.1.1 ∩ K, ⟨S.1.1, S.1.2, rfl, S.2⟩⟩
+    { toFun := fun S ↦ ⟨S.val.val ∩ K, ⟨S.val.val, S.val.property, rfl, S.property⟩⟩
       invFun := fun T ↦
-        ⟨⟨Classical.choose T.2, (Classical.choose_spec T.2).1⟩, by
-          change (Classical.choose T.2 ∩ K).Nonempty
-          rw [← (Classical.choose_spec T.2).2.1]
-          exact (Classical.choose_spec T.2).2.2⟩
+        ⟨⟨Classical.choose T.property, (Classical.choose_spec T.property).1⟩, by
+          change (Classical.choose T.property ∩ K).Nonempty
+          rw [← (Classical.choose_spec T.property).2.1]
+          exact (Classical.choose_spec T.property).2.2⟩
       left_inv := fun S ↦ by
-        have hT : S.1.1 ∩ K ∈ (P.restrict K hK).segments := ⟨S.1.1, S.1.2, rfl, S.2⟩
+        have hT : S.val.val ∩ K ∈ (P.restrict K hK).segments :=
+            ⟨S.val.val, S.val.property, rfl, S.property⟩
         have hspec := Classical.choose_spec hT
-        rcases S.2 with ⟨u, huS, huK⟩
+        rcases S.property with ⟨u, huS, huK⟩
         have hu_inter : u ∈ Classical.choose hT ∩ K := hspec.2.1 ▸ ⟨huS, huK⟩
-        exact Subtype.ext (Subtype.ext (P.pairwiseDisjoint.eq hspec.1 S.1.2
+        exact Subtype.ext (Subtype.ext (P.pairwiseDisjoint.eq hspec.1 S.val.property
           (Set.not_disjoint_iff.mpr ⟨u, hu_inter.1, huS⟩)))
-      right_inv := fun T ↦ Subtype.ext (Classical.choose_spec T.2).2.1.symm }
+      right_inv := fun T ↦ Subtype.ext (Classical.choose_spec T.property).2.1.symm }
   have hsum_s : Summable (f ∘ (↑) : s → ℝ) :=
     (e.summable_iff).mpr (summable_sq_segmentSum x (P.restrict K hK))
-  have hcompl_zero : ∀ S : ↑sᶜ, f S.1 = 0 := fun ⟨S, hS⟩ ↦ by
-    have hempty : S.1 ∩ K = ∅ := Set.not_nonempty_iff_eq_empty.mp hS
+  have hcompl_zero : ∀ S : ↑sᶜ, f S.val = 0 := fun ⟨S, hS⟩ ↦ by
+    have hempty : S.val ∩ K = ∅ := Set.not_nonempty_iff_eq_empty.mp hS
     simp only [f, hempty, segmentSum_empty, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
       zero_pow]
-  have htsum_s : ∑' S : s, f S.1 = ∑' T : (P.restrict K hK).segments, g T := by
+  have htsum_s : ∑' S : s, f S.val = ∑' T : (P.restrict K hK).segments, g T := by
     simpa [f, g, e] using e.tsum_eq g
   have hsum_compl : Summable (f ∘ (↑) : ↑sᶜ → ℝ) := by
     rw [show (f ∘ (↑) : ↑sᶜ → ℝ) = 0 from funext hcompl_zero]
@@ -1455,10 +1467,10 @@ theorem l2Norm_def (x : JamesTree) : l2Norm x = √(∑' u : DyadicTree, (x u) ^
 `DyadicTree`. -/
 theorem summable_sq_coord (x : JamesTree) : Summable (fun u : DyadicTree ↦ (x u) ^ 2) := by
   have h := summable_sq_segmentSum x TreePartition.singletons
-  have h' : Summable (fun u : DyadicTree ↦ (segmentSum x (singletonsEquiv u).1
-      (TreePartition.singletons.isSegment_mem _ (singletonsEquiv u).2)) ^ 2) :=
+  have h' : Summable (fun u : DyadicTree ↦ (segmentSum x (singletonsEquiv u).val
+      (TreePartition.singletons.isSegment_mem _ (singletonsEquiv u).property)) ^ 2) :=
     (singletonsEquiv.summable_iff (f := fun S : TreePartition.singletons.segments ↦
-      (segmentSum x S.1 (TreePartition.singletons.isSegment_mem S.1 S.2)) ^ 2)).mpr h
+      (segmentSum x S.val (TreePartition.singletons.isSegment_mem S.val S.property)) ^ 2)).mpr h
   exact h'.congr fun u ↦ by simp [singletonsEquiv]
 
 theorem l2Norm_sq (x : JamesTree) : (l2Norm x) ^ 2 = ∑' u : DyadicTree, (x u) ^ 2 :=

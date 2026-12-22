@@ -35,6 +35,12 @@ closed set of endpoints contains a free subarc.
   `TopologicalSpace.isDendrite_topologicalTriod`,
   `TopologicalSpace.exists_isDendrite_isClosed_endPoints_branchPoints_nonempty`: interval and triod
   witnesses.
+
+## References
+
+* Jorge M. Martínez-Montejano, Héctor Méndez, Yajaida N. Velázquez-Inzunza, *The hyperspace ω(f)
+  when f is a transitive dendrite mapping*, arXiv:2502.02778 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -80,16 +86,16 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 /-- Homeomorphisms map `subEndPoints A` onto `subEndPoints (e '' A)`. -/
 theorem image_subEndPoints (e : X ≃ₜ Y) (A : Set X) :
     e '' subEndPoints A = subEndPoints (e '' A) := by
-  have hmem : ∀ y : ↥(e '' A), e.symm y.1 ∈ A := fun y ↦ by
-    obtain ⟨x, hx, hxy⟩ := y.2
+  have hmem : ∀ y : ↥(e '' A), e.symm y.val ∈ A := fun y ↦ by
+    obtain ⟨x, hx, hxy⟩ := y.property
     rwa [← hxy, e.symm_apply_apply]
   let eA : A ≃ₜ ↥(e '' A) :=
-    { toFun := fun x ↦ ⟨e x, mem_image_of_mem e x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, hmem y⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk hmem }
+    { toFun := fun x ↦ ⟨e x, mem_image_of_mem e x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, hmem y⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk hmem }
   ext y
   simp only [mem_image, mem_subEndPoints_iff]
   constructor
@@ -97,7 +103,7 @@ theorem image_subEndPoints (e : X ≃ₜ Y) (A : Set X) :
     exact ⟨eA a, eA.mem_endPoints_iff.mpr ha, rfl⟩
   · rintro ⟨b, hb, rfl⟩
     refine ⟨(eA.symm b : X), ⟨eA.symm b, (eA.symm.mem_endPoints_iff).mpr hb, rfl⟩, ?_⟩
-    exact e.apply_symm_apply b.1
+    exact e.apply_symm_apply b.val
 
 /-- Homeomorphisms map `arcOpenInterior A` onto `arcOpenInterior (e '' A)`. -/
 theorem image_arcOpenInterior (e : X ≃ₜ Y) (A : Set X) :
@@ -151,11 +157,11 @@ theorem IsDendrite.isOpen_arcOpenInterior_iff_disjoint_branchPoints (hX : IsDend
     have hV' : V ∩ arcOpenInterior A ∈ 𝓝 (f t) := Filter.inter_mem hV (hopen.mem_nhds hc)
     obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (hf.continuous.continuousAt hV')
     let s₁ : unitInterval := ⟨max ((t : ℝ) / 2) ((t : ℝ) - ε / 2),
-      le_max_of_le_left (div_nonneg t.2.1 zero_le_two),
-      max_le (by linarith [t.2.2]) (by linarith [t.2.2, hε])⟩
+      le_max_of_le_left (div_nonneg t.property.1 zero_le_two),
+      max_le (by linarith [t.property.2]) (by linarith [t.property.2, hε])⟩
     let s₂ : unitInterval := ⟨min (((t : ℝ) + 1) / 2) ((t : ℝ) + ε / 2),
-      le_min (by linarith [t.2.1]) (by linarith [t.2.1, hε]),
-      min_le_of_left_le (by linarith [t.2.2])⟩
+      le_min (by linarith [t.property.1]) (by linarith [t.property.1, hε]),
+      min_le_of_left_le (by linarith [t.property.2])⟩
     have hs₁_pos : (0 : unitInterval) < s₁ := by
       rw [← Subtype.coe_lt_coe]
       exact lt_max_of_lt_left (half_pos ht0)
@@ -225,8 +231,8 @@ theorem IsDendrite.isOpen_arcOpenInterior_iff_disjoint_branchPoints (hX : IsDend
     obtain ⟨a, b, hab, harc, hsub_end⟩ := hA.exists_isArcBetween
     obtain ⟨e⟩ := hA.nonempty_homeomorph_Ioo
     let half : Ioo (0 : ℝ) 1 := ⟨1 / 2, by norm_num, by norm_num⟩
-    let c : X := (e.symm half).1
-    have hc_int : c ∈ arcOpenInterior A := (e.symm half).2
+    let c : X := (e.symm half).val
+    have hc_int : c ∈ arcOpenInterior A := (e.symm half).property
     let U : Set X := connectedComponentIn (({a, b} : Set X)ᶜ) c
     have h_ab_closed : IsClosed ({a, b} : Set X) := isClosed_singleton.union isClosed_singleton
     have hUo : IsOpen U := h_ab_closed.isOpen_compl.connectedComponentIn
@@ -239,7 +245,7 @@ theorem IsDendrite.isOpen_arcOpenInterior_iff_disjoint_branchPoints (hX : IsDend
           have : ConnectedSpace (arcOpenInterior A) :=
             e.symm.surjective.connectedSpace e.symm.continuous
           have himg := (isConnected_univ (α := arcOpenInterior A)).image Subtype.val
-            continuous_subtype_val.continuousOn
+            continuous_subtypeVal.continuousOn
           rwa [Set.image_univ, Subtype.range_coe] at himg
         have hint_sub : arcOpenInterior A ⊆ ({a, b} : Set X)ᶜ := fun z hz hzab ↦
           hz.2 (hsub_end ▸ hzab)
@@ -568,7 +574,7 @@ theorem IsDendrite.discreteTopology_branchPoints_of_isClosed_endPoints
     simp only [mem_preimage, mem_singleton_iff, Subtype.mk.injEq]
     exact ⟨fun hzW ↦ by_contra fun hzr ↦ hno ⟨z, hzW, hz, hzr⟩, by rintro rfl; exact hrW⟩
   rw [← hpre]
-  exact hWo.preimage continuous_subtype_val
+  exact hWo.preimage continuous_subtypeVal
 
 /-- When `endPoints X` is closed in a dendrite `X`, every branch point `r` admits a connected open
 neighborhood `V` such that `V ∩ branchPoints X = {r}`. -/
@@ -609,8 +615,8 @@ theorem IsDendrite.exists_isFreeArc_subset_of_isClosed_endPoints (hX : IsDendrit
     obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp
       ((hVo.preimage hf.continuous).mem_nhds hxV)
     let s : unitInterval := ⟨min (((t : ℝ) + 1) / 2) ((t : ℝ) + ε / 2),
-      le_min (by linarith [t.2.1]) (by linarith [t.2.1, hε]),
-      min_le_of_left_le (by linarith [t.2.2])⟩
+      le_min (by linarith [t.property.1]) (by linarith [t.property.1, hε]),
+      min_le_of_left_le (by linarith [t.property.2])⟩
     have hts : t < s := by
       rw [← Subtype.coe_lt_coe]
       exact lt_min (by linarith [show (t : ℝ) < 1 from ht1]) (by linarith)
@@ -647,12 +653,13 @@ theorem isFreeArc_Icc_unitInterval {a b : unitInterval} (hab : a < b) :
     have hsub : IsArcSubset (Set.Icc (a : ℝ) b) := isArcSubset_Icc (Subtype.coe_lt_coe.mpr hab)
     obtain ⟨e⟩ := hsub
     let eI : ↥(Set.Icc a b) ≃ₜ ↥(Set.Icc (a : ℝ) b) :=
-      { toFun := fun u ↦ ⟨u.1, u.2⟩
-        invFun := fun v ↦ ⟨⟨v.1, a.2.1.trans v.2.1, v.2.2.trans b.2.2⟩, v.2⟩
+      { toFun := fun u ↦ ⟨u.val, u.property⟩
+        invFun := fun v ↦ ⟨⟨v.val, a.property.1.trans v.property.1,
+          v.property.2.trans b.property.2⟩, v.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
-        continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-        continuous_invFun := ((continuous_subtype_val.subtype_mk _).subtype_mk _) }
+        continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+        continuous_invFun := ((continuous_subtypeVal.subtype_mk _).subtype_mk _) }
     exact ⟨eI.trans e⟩
   exact (isDendrite_unitInterval.isFreeArc_iff_disjoint_branchPoints).mpr
     ⟨harc, by simp [branchPoints_unitInterval]⟩

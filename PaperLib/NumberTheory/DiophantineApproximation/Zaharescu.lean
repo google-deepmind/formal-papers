@@ -49,6 +49,8 @@ arguments $\xi = p / q$.
   Cambridge University Press, 1997 (DOI: `10.1017/CBO9780511470929`, ISBN `978-0-521-57347-4`).
 * G. Harman, *Metric Number Theory*, London Mathematical Society Monographs, New Series **18**,
   Oxford University Press, 1998 (DOI: `10.1093/oso/9780198500834.001.0001`).
+* Chance Sanford, *On a Notion of Density Related to Restricted Diophantine Approximation*,
+  arXiv:2610.27497 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

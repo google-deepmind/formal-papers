@@ -33,6 +33,11 @@ planes:
   `Polygon.IsStrictlyPosConvex.isWeaklyPosConvex`, `Polygon.IsStrictlyPosConvex.injective`,
   `Polygon.IsStrictlyPosConvex.isSimple`, `Polygon.IsStrictlyPosConvex.isJordanCurve_boundary`,
   `Polygon.IsStrictlyPosConvex.signedArea_pos`, `Affine.Triangle.toPolygon_isStrictlyPosConvex_iff`.
+
+## References
+
+* Marko Slapar, *Polynomial convexity with degree bounds*, arXiv:2403.14529 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ support at all vertices. -/
 @[grind =] theorem isWeaklyPosConvex_iff {o : Orientation ℝ E (Fin 2)} {poly : Polygon P n} :
     poly.IsWeaklyPosConvex o ↔
       poly.HasNondegenerateEdges ∧ ∀ i k : Fin n, poly k ∈ poly.closedEdgeHalfPlane o i :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.hasNondegenerateEdges, h.vertex_mem_closedEdgeHalfPlane⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 /-- Cyclic vertex relabelling preserves and reflects weak positive convexity. -/
 @[simp] theorem isWeaklyPosConvex_rotate_iff (o : Orientation ℝ E (Fin 2)) (poly : Polygon P n) :
@@ -183,7 +188,7 @@ support at all non-incident vertices. -/
 @[grind =] theorem isStrictlyPosConvex_iff {o : Orientation ℝ E (Fin 2)} {poly : Polygon P n} :
     poly.IsStrictlyPosConvex o ↔
       3 ≤ n ∧ ∀ i k : Fin n, k ≠ i → k ≠ finRotate n i → poly k ∈ poly.openEdgeHalfPlane o i :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.three_le, h.vertex_mem_openEdgeHalfPlane⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 /-- Cyclic vertex relabelling preserves and reflects strict positive convexity. -/
 @[simp] theorem isStrictlyPosConvex_rotate_iff (o : Orientation ℝ E (Fin 2)) (p : Polygon P n) :

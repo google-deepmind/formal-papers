@@ -138,6 +138,9 @@ certification lemmas for base-$10$ decibel ($\mathrm{dB}$) and milliwatt-referen
   `doi:10.1561/9781601982995`.
 - M. Haenggi, *Stochastic Geometry for Wireless Networks*, Cambridge University Press, 2012,
   `doi:10.1017/cbo9781139043816`.
+* Yunchou Xing, Theodore S. Rappaport, *Terahertz Wireless Communications: Co-sharing for
+  Terrestrial and Satellite Systems above 100 GHz*, arXiv:2103.00604 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

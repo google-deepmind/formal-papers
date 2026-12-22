@@ -41,6 +41,11 @@ Björner–Lovász–Shor (1991):
    Engel's theorem `passTheBuckWinProb_eq_abacusRestoration` and
    `markovChainLaw_passTheBuck_eq_abacusRestoration`, isomorphism equivariance, and concrete
    witnesses on `pathGraph 2` and `completeGraph (Fin 3)`.
+
+## References
+
+* Kenneth Levasseur, *"Pass the Buck" on a Rooted Tree*, arXiv:2101.02572 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -411,7 +416,7 @@ theorem markovChainLaw_passTheBuck_hittingAfter_eq [MeasurableSpace (V ⊕ V)]
     [MeasurableSingletonClass (V ⊕ V)] (r v : V) :
     TauCeti.Probability.markovChainLaw
         (MeasureTheory.Measure.dirac (Sum.inl r)) G.passTheBuckKernel
-        {ω : ℕ → V ⊕ V | MeasureTheory.hittingAfter (fun k ω ↦ ω k) {Sum.inr v} 0 ω ≠ ⊤} =
+        {ω : ℕ → V ⊕ V | Function.hittingAfter ω {Sum.inr v} 0 ≠ ⊤} =
       ENNReal.ofReal (G.passTheBuckWinProb r v) := by
   rw [passTheBuckWinProb_apply, passTheBuckWinMatrix_def]
   simpa only [passTheBuckKernel_def] using
@@ -1121,7 +1126,7 @@ theorem markovChainLaw_passTheBuck_eq_abacusRestoration [MeasurableSpace (V ⊕ 
     [MeasurableSingletonClass (V ⊕ V)] (r v : V) :
     TauCeti.Probability.markovChainLaw
         (MeasureTheory.Measure.dirac (Sum.inl r)) G.passTheBuckKernel
-        {ω : ℕ → V ⊕ V | MeasureTheory.hittingAfter (fun k ω ↦ ω k) {Sum.inr v} 0 ω ≠ ⊤} =
+        {ω : ℕ → V ⊕ V | Function.hittingAfter ω {Sum.inr v} 0 ≠ ⊤} =
       ENNReal.ofReal ((G.abacusRestoration r v : ℝ) / (G.restorationTotal r : ℝ)) := by
   rw [G.markovChainLaw_passTheBuck_hittingAfter_eq, G.passTheBuckWinProb_eq_abacusRestoration]
 

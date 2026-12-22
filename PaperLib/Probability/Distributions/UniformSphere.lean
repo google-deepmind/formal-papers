@@ -454,7 +454,7 @@ theorem variance_eq_one_of_Icc_neg_sqrt_three
   have hlaw : HasLaw X (TauCeti.Probability.uniformMeasure (-Real.sqrt 3) (Real.sqrt 3)) P :=
     (isUniform_Icc_iff_hasLaw_uniformMeasure (-Real.sqrt 3) (Real.sqrt 3)).mp hX
   rw [← variance_id_map hlaw.aemeasurable, hlaw.map_eq,
-    TauCeti.Probability.variance_id_uniformMeasure neg_sqrt_three_lt_sqrt_three]
+    TauCeti.Probability.variance_id_uniformMeasure neg_sqrt_three_lt_sqrt_three.le]
   have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   nlinarith
 

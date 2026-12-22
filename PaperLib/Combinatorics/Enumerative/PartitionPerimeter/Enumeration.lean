@@ -41,6 +41,11 @@ exact finite enumeration formula $2^{k - 1}$ for partitions and Young diagrams o
   `YoungDiagram.mem_perimeterFinset`, `YoungDiagram.card_perimeterFinset`,
   `Composition.partitionPerimeter_witnesses`: finite set of Young diagrams of perimeter `k`,
   its cardinality `2 ^ (k - 1)`, and concrete numerical witnesses.
+
+## References
+
+* Hunter Waldron, *A combinatorial proof of a partition perimeter inequality*, arXiv:2302.00645
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ theorem toComposition_toYoungDiagram {k : ℕ} (c : Composition k) :
 /-- Canonical equivalence between compositions of `k` and Young diagrams of perimeter `k`. -/
 def youngPerimeterEquiv (k : ℕ) : Composition k ≃ { μ : YoungDiagram // μ.perimeter = k } where
   toFun c := ⟨c.toYoungDiagram, c.perimeter_toYoungDiagram⟩
-  invFun μ := μ.1.toComposition.cast μ.2
+  invFun μ := μ.val.toComposition.cast μ.property
   left_inv c := c.toComposition_toYoungDiagram
   right_inv := by
     rintro ⟨μ, hμ⟩
@@ -170,7 +175,7 @@ theorem youngPerimeterEquiv_apply (k : ℕ) (c : Composition k) :
 diagram. -/
 @[simp]
 theorem youngPerimeterEquiv_symm_apply (k : ℕ) (μ : { μ : YoungDiagram // μ.perimeter = k }) :
-    (youngPerimeterEquiv k).symm μ = μ.1.toComposition.cast μ.2 := by
+    (youngPerimeterEquiv k).symm μ = μ.val.toComposition.cast μ.property := by
   rfl
 
 end Composition

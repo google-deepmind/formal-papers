@@ -76,6 +76,8 @@ $\mathbb{R}$, handling empty state or input index types (`IsEmpty n`, `IsEmpty m
   Anal. 45 (1972), 321–351, `doi:10.1007/bf00276493`.
 - J. C. Willems, *Dissipative dynamical systems part II: Linear systems with quadratic supply
   rates*, Arch. Rational Mech. Anal. 45 (1972), 352–393, `doi:10.1007/bf00276494`.
+* Florian Dörfler, Pietro Tesi, Claudio De Persis, *On the Certainty-Equivalence Approach to
+  Direct Data-Driven LQR Design*, arXiv:2109.06643 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

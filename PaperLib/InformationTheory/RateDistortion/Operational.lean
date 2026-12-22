@@ -33,6 +33,12 @@ excess-distortion criteria.
   `InformationTheory.opIndirectRDF_le_opIndirectExcessRDF`,
   `InformationTheory.opIndirectRDF_le_opIndirectExcessRDF_of_limsup_lt_top`,
   `InformationTheory.opDirectRDF_le_opDirectExcessRDF`.
+
+## References
+
+* Photios A. Stavrou, Yanina Shkel, Marios Kountouris, *Indirect Rate Distortion Functions with
+  $f$-Separable Distortion Criterion*, arXiv:2305.10549 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

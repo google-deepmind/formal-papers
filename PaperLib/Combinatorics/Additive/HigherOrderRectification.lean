@@ -53,6 +53,11 @@ Freiman order `2` to arbitrary Freiman order `ℓ`, proved completely under stan
   `ZMod.exists_isAddFreimanIso_int_of_prime_factors_gt`: specializations to `ZMod p` and `ZMod k`.
 * `ZMod.isAddFreimanIso_two_int_five`, `ZMod.not_exists_isAddFreimanIso_three_int_five`,
   `ZMod.isAddFreimanIso_two_int_five_and_not_three`: sharpness witness on `{0, 1, 2} ⊆ ZMod 5`.
+
+## References
+
+* Simone Costa, *Anticoncentration of Random Sums in $\mathbb{Z}_p$*, arXiv:2602.16595 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +239,7 @@ private lemma exists_tuple_of_multiset_subset {G : Type*} [AddCommMonoid G] {k �
       s.sum = ∑ r : Fin ℓ, (e.symm (a r) : G) ∧
       (s.map φ).sum = ∑ r : Fin ℓ, w (a r) := by
   obtain ⟨L, hL⟩ := Quot.exists_rep s
-  rw [Multiset.quot_mk_to_coe''] at hL
+  rw [Multiset.quot_mk_to_coe'] at hL
   subst hL
   have hlen : L.length = ℓ := by simpa using hs
   let a : Fin ℓ → Fin k := fun r ↦
@@ -406,9 +411,9 @@ private lemma exists_fullRank_relSubmatrix
   have hrowQ_span : Submodule.span ℚ (Set.range rowQ) = W := by
     have hrange : Set.range rowQ = B := by
       ext x; simp only [rowQ, Set.mem_range]
-      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ (eB.symm t).2, fun hx ↦ ⟨eB ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ (eB.symm t).property, fun hx ↦ ⟨eB ⟨x, hx⟩, by simp⟩⟩
     exact hrange ▸ hBspan
-  have hrowQ_memR : ∀ t : Fin m, rowQ t ∈ R := fun t ↦ hBR (eB.symm t).2
+  have hrowQ_memR : ∀ t : Fin m, rowQ t ∈ R := fun t ↦ hBR (eB.symm t).property
   let pickPair : Fin m → (Fin ℓ → Fin k) × (Fin ℓ → Fin k) := fun t ↦
     Classical.choose (hR (rowQ t) (hrowQ_memR t))
   have hpickPair_rel : ∀ t,
@@ -453,9 +458,9 @@ private lemma exists_fullRank_relSubmatrix
     rw [hsp, finrank_top, Module.finrank_pi, Fintype.card_fin] at hfr
     exact hfr.symm
   let eT : T ≃ Fin m := Fintype.equivFinOfCardEq hT_card
-  let col : Fin m → Fin k := fun j ↦ Classical.choose (hT_sub (eT.symm j).2)
+  let col : Fin m → Fin k := fun j ↦ Classical.choose (hT_sub (eT.symm j).property)
   have hcol_spec : ∀ j : Fin m, MQ.col (col j) = (eT.symm j : Fin m → ℚ) :=
-    fun j ↦ Classical.choose_spec (hT_sub (eT.symm j).2)
+    fun j ↦ Classical.choose_spec (hT_sub (eT.symm j).property)
   have hcol_li : LinearIndependent ℚ (fun j : Fin m ↦ MQ.col (col j)) := by
     simpa [Function.comp_def, hcol_spec] using hT_li.comp eT.symm eT.symm.injective
   have hcol_inj : Function.Injective col := fun j₁ j₂ h ↦ by

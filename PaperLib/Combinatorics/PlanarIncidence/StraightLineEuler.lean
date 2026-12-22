@@ -72,7 +72,7 @@ private lemma arg_unitVec {V : Type u} {G : SimpleGraph V} {pos : V → ℂ}
   have hpos : 0 < ‖pos d.snd - pos d.fst‖ := norm_pos_iff.mpr (pos_sub_ne_zero hP d.adj)
   have hrew : unitVec pos d = ((‖pos d.snd - pos d.fst‖⁻¹ : ℝ) : ℂ) * (pos d.snd - pos d.fst) := by
     simp only [unitVec, Complex.ofReal_inv, div_eq_inv_mul]
-  rw [hrew, Complex.arg_real_mul _ (inv_pos.mpr hpos)]
+  rw [hrew, Complex.arg_ofReal_mul (inv_pos.mpr hpos)]
   rfl
 
 private lemma exp_arg_unitVec {V : Type u} {G : SimpleGraph V} {pos : V → ℂ}
@@ -522,7 +522,7 @@ private lemma exists_offset_facial_paths {V : Type u} [Finite V]
       target' := by simp [p1_end] }
   have hγ₁_off : ∀ t, γ₁ t ∉ graphLocus G pos := fun t ↦
     hoff_trim hε hε_trim d _ ((convex_segment _ _) (hmid_mem_T d) (right_mem_segment ℝ _ _)
-      (sub_nonneg.mpr t.2.2) t.2.1 (by ring))
+      (sub_nonneg.mpr t.property.2) t.property.1 (by ring))
   set p3_start : ℂ := (pos d'.fst + (r : ℂ) * unitVec pos d') - (ε : ℂ) * Complex.I * unitVec pos d'
   let γ₃ : _root_.Path p3_start (rightMid pos ε d') :=
     { toFun := fun t ↦
@@ -534,7 +534,7 @@ private lemma exists_offset_facial_paths {V : Type u} [Finite V]
       target' := by simp [rightMid] }
   have hγ₃_off : ∀ t, γ₃ t ∉ graphLocus G pos := fun t ↦
     hoff_trim hε hε_trim d' _ ((convex_segment _ _) (left_mem_segment ℝ _ _) (hmid_mem_T d')
-      (sub_nonneg.mpr t.2.2) t.2.1 (by ring))
+      (sub_nonneg.mpr t.property.2) t.property.1 (by ring))
   set b : ℂ := pos d.snd
   set R₀ : ℝ := Real.sqrt (r ^ 2 + ε ^ 2)
   have hR₀_pos : 0 < R₀ := Real.sqrt_pos.mpr (by positivity)
@@ -599,11 +599,11 @@ private lemma exists_offset_facial_paths {V : Type u} [Finite V]
   have hγ₂_off : ∀ t, γ₂ t ∉ graphLocus G pos := fun t ↦
     arc_point_notMem_graphLocus hP hR₀_pos hR₀_lt hr_vert hr_seg d
       (by
-        have hlo : φ₁ ≤ φ₁ + (t : ℝ) * (φ₂ - φ₁) := by nlinarith [t.2.1, hφ_lt]
+        have hlo : φ₁ ≤ φ₁ + (t : ℝ) * (φ₂ - φ₁) := by nlinarith [t.property.1, hφ_lt]
         change θ₁ < _
         linarith)
       (by
-        have hhi : φ₁ + (t : ℝ) * (φ₂ - φ₁) ≤ φ₂ := by nlinarith [t.2.2, hφ_lt]
+        have hhi : φ₁ + (t : ℝ) * (φ₂ - φ₁) ≤ φ₂ := by nlinarith [t.property.2, hφ_lt]
         change _ < θ₁ + Δ d
         linarith)
   refine ⟨(γ₁.trans γ₂).trans γ₃, fun t ↦ ?_⟩
@@ -794,7 +794,7 @@ theorem isPlanarMap_geomCCWRotationScheme {V : Type u} [Finite V]
       have he : G ≃g (⊥ : SimpleGraph V) := isoOfEq hGbot
       exact (he.isPlanarMap_mapRotationScheme).mp
         (isPlanarMap_bot (he.mapRotationScheme (geomCCWRotationScheme G pos hP)))
-    · obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hempty
       rcases e with ⟨u, v⟩
       let d₁ : G.Dart := ⟨(u, v), he⟩
       set H : SimpleGraph V := G.deleteEdges {d₁.edge}

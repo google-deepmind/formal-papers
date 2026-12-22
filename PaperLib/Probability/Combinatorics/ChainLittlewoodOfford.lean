@@ -53,6 +53,8 @@ open-interval `k`-step Littlewood–Offord anti-concentration inequalities in `{
   `doi:10.1017/cbo9780511755149`.
 - N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley (2000),
   `doi:10.1002/0471722154`.
+* Vojtěch Dvořák, Ohad Klein, *Probability Mass of Rademacher Sums Beyond One Standard
+  Deviation*, arXiv:2104.10005 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -332,38 +334,39 @@ section ChainLittlewoodOfford
 
 private lemma boolSignSum_sub_of_subset {ι : Type*} [Fintype ι] [DecidableEq ι] {T : Finset ι}
     {w : ι → ℝ} {x₁ x₂ : ι → Bool} (hout : ∀ i, i ∉ T → x₁ i = x₂ i)
-    (hsub : Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.1 then !x₁ j.1 else x₁ j.1) ⊆
-      Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.1 then !x₂ j.1 else x₂ j.1)) :
+    (hsub : Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.val then !x₁ j.val else x₁ j.val) ⊆
+      Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.val then !x₂ j.val else x₂ j.val)) :
     (∑ i, w i * boolSign (x₂ i)) - (∑ i, w i * boolSign (x₁ i)) =
-      2 * ∑ j ∈ Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.1 then !x₂ j.1 else x₂ j.1) \
-        Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.1 then !x₁ j.1 else x₁ j.1), |w j.1| := by
-  let A := Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.1 then !x₁ j.1 else x₁ j.1)
-  let B := Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.1 then !x₂ j.1 else x₂ j.1)
-  change _ = 2 * ∑ j ∈ B \ A, |w j.1|
+      2 * ∑ j ∈ Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.val then !x₂ j.val else x₂ j.val) \
+        Finset.univ.filter (fun j : T ↦ if 0 ≤
+            w j.val then !x₁ j.val else x₁ j.val), |w j.val| := by
+  let A := Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.val then !x₁ j.val else x₁ j.val)
+  let B := Finset.univ.filter (fun j : T ↦ if 0 ≤ w j.val then !x₂ j.val else x₂ j.val)
+  change _ = 2 * ∑ j ∈ B \ A, |w j.val|
   have hdiff : (∑ i, w i * boolSign (x₂ i)) - (∑ i, w i * boolSign (x₁ i)) =
-      ∑ j : T, (w j.1 * boolSign (x₂ j.1) - w j.1 * boolSign (x₁ j.1)) := by
+      ∑ j : T, (w j.val * boolSign (x₂ j.val) - w j.val * boolSign (x₁ j.val)) := by
     rw [← Finset.sum_sub_distrib, ← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ T)]
     have h0 : ∑ i ∈ Finset.univ.filter (· ∉ T),
         (w i * boolSign (x₂ i) - w i * boolSign (x₁ i)) = 0 :=
       Finset.sum_eq_zero fun i hi ↦ by rw [hout i (Finset.mem_filter.mp hi).2, sub_self]
     rw [h0, add_zero, Finset.filter_mem_eq_inter, Finset.univ_inter, ← Finset.sum_coe_sort T]
   rw [hdiff, Finset.mul_sum]
-  have hterm (j : T) : w j.1 * boolSign (x₂ j.1) - w j.1 * boolSign (x₁ j.1) =
-      if j ∈ B \ A then 2 * |w j.1| else 0 := by
+  have hterm (j : T) : w j.val * boolSign (x₂ j.val) - w j.val * boolSign (x₁ j.val) =
+      if j ∈ B \ A then 2 * |w j.val| else 0 := by
     have hjAB : j ∈ A → j ∈ B := fun h ↦ hsub h
-    by_cases hnn : 0 ≤ w j.1
-    · have hjA : j ∈ A ↔ x₁ j.1 = false := by simp [A, hnn]
-      have hjB : j ∈ B ↔ x₂ j.1 = false := by simp [B, hnn]
-      cases hx₁ : x₁ j.1 <;> cases hx₂ : x₂ j.1
+    by_cases hnn : 0 ≤ w j.val
+    · have hjA : j ∈ A ↔ x₁ j.val = false := by simp [A, hnn]
+      have hjB : j ∈ B ↔ x₂ j.val = false := by simp [B, hnn]
+      cases hx₁ : x₁ j.val <;> cases hx₂ : x₂ j.val
       · simp [hjA, hjB, hx₁, hx₂]
       · exact absurd (hjAB (hjA.mpr hx₁)) (by simp [hjB, hx₂])
       · simp only [hjA, hjB, hx₁, hx₂, Finset.mem_sdiff, Bool.true_eq_false, not_false_eq_true,
           and_self, ↓reduceIte, boolSign_false, boolSign_true, abs_of_nonneg hnn]
         ring
       · simp [hjA, hjB, hx₁, hx₂]
-    · have hjA : j ∈ A ↔ x₁ j.1 = true := by simp [A, hnn]
-      have hjB : j ∈ B ↔ x₂ j.1 = true := by simp [B, hnn]
-      cases hx₁ : x₁ j.1 <;> cases hx₂ : x₂ j.1
+    · have hjA : j ∈ A ↔ x₁ j.val = true := by simp [A, hnn]
+      have hjB : j ∈ B ↔ x₂ j.val = true := by simp [B, hnn]
+      cases hx₁ : x₁ j.val <;> cases hx₂ : x₂ j.val
       · simp [hjA, hjB, hx₁, hx₂]
       · simp only [hjA, hjB, hx₁, hx₂, Finset.mem_sdiff, Bool.false_eq_true, not_false_eq_true,
           and_self, ↓reduceIte, boolSign_true, boolSign_false, abs_of_neg (not_le.mp hnn)]
@@ -410,9 +413,9 @@ theorem ncard_boolCube_boolSignSum_mem_Ioo_le {ι : Type*} [Fintype ι]
     ext x
     simp [E]
   rw [hEc]
-  let outside : (ι → Bool) → ({j : ι // j ∉ T} → Bool) := fun x j ↦ x j.1
+  let outside : (ι → Bool) → ({j : ι // j ∉ T} → Bool) := fun x j ↦ x j.val
   let toSubset : (ι → Bool) → Finset T :=
-    fun x ↦ Finset.univ.filter fun j : T ↦ if 0 ≤ w j.1 then !x j.1 else x j.1
+    fun x ↦ Finset.univ.filter fun j : T ↦ if 0 ≤ w j.val then !x j.val else x j.val
   -- Step 2: Show each fiber image is `(k + 1)`-chain-free and bounded by Erdős's theorem.
   have hfiber (y : {j : ι // j ∉ T} → Bool) :
       (E.filter fun x ↦ outside x = y).card ≤ Nat.sumLargestChoose k T.card := by
@@ -437,10 +440,10 @@ theorem ncard_boolCube_boolSignSum_mem_Ioo_le {ι : Type*} [Fintype ι]
       let D : Finset ι := (ch (Fin.last k) \ ch 0).map ⟨Subtype.val, Subtype.val_injective⟩
       have hDT : D ⊆ T := fun i hi ↦ by
         obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
-        exact j.2
+        exact j.property
       obtain ⟨K, hKD, hKc⟩ := Finset.exists_subset_card_eq
         (show k ≤ D.card by simpa [D] using le_card_sdiff_of_strictMono hmono (Fin.last k))
-      have hge : α ≤ ∑ j ∈ toSubset x₁ \ toSubset x₀, |w j.1| :=
+      have hge : α ≤ ∑ j ∈ toSubset x₁ \ toSubset x₀, |w j.val| :=
         (hsum K (hKD.trans hDT) hKc).trans <|
           (Finset.sum_le_sum_of_subset_of_nonneg hKD fun _ _ _ ↦ abs_nonneg _).trans_eq
             (by simp [D, hx₀eq, hx₁eq])

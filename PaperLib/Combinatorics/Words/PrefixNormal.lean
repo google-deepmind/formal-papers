@@ -22,6 +22,11 @@ functions on finite lists `List α`.
   suffix normality, and prefix-normal equivalence on binary words.
 - `List.prefixNormalForm`, `List.suffixNormalForm`: canonical prefix-normal and suffix-normal
   representatives in each prefix-normal equivalence class, with existence and uniqueness theorems.
+
+## References
+
+* Pamela Fleischmann, Mitja Kulczynski, Dirk Nowotka, Danny Bøgsted Poulsen, *On Collapsing
+  Prefix Normal Words*, arXiv:1905.11847 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,7 +403,10 @@ theorem eq_of_prefOnes_eq {u v : List (Fin 2)} (hlen : u.length = v.length)
   · exact hu.trans hv.symm
   · simp [hu, hv] at h1
   · simp [hu, hv] at h1
-  · exact Fin.ext (by have h1u := u[i].2; have h1v := v[i].2; simp [Fin.ext_iff] at hu hv; omega)
+  · exact Fin.ext (by
+      have h1u := u[i].isLt
+      have h1v := v[i].isLt
+      simp [Fin.ext_iff] at hu hv; omega)
 
 /-- A binary word `w` is *prefix normal* if every prefix achieves the maximum number of `1`s among
 all factors of the same length. -/
@@ -511,11 +519,12 @@ theorem eq_of_isSuffixNormal_of_prefixNormalEquiv {u v : List (Fin 2)}
 
 /-- Canonical prefix-normal word constructed from the increments of `w.maxOnes`. -/
 @[expose] def prefixNormalForm (w : List (Fin 2)) : List (Fin 2) :=
-  List.ofFn fun i : Fin w.length ↦ if w.maxOnes i.1 < w.maxOnes (i.1 + 1) then 1 else 0
+  List.ofFn fun i : Fin w.length ↦ if w.maxOnes i.val < w.maxOnes (i.val + 1) then 1 else 0
 
 lemma prefixNormalForm_def (w : List (Fin 2)) :
     prefixNormalForm w =
-      List.ofFn fun i : Fin w.length ↦ if w.maxOnes i.1 < w.maxOnes (i.1 + 1) then 1 else 0 := rfl
+      List.ofFn fun i : Fin w.length ↦ if w.maxOnes i.val < w.maxOnes (i.val + 1) then 1 else 0 :=
+        rfl
 
 /-- The canonical prefix-normal form has the same length as `w`. -/
 @[simp] theorem prefixNormalForm_length (w : List (Fin 2)) :

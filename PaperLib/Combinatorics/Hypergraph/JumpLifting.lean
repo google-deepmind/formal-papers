@@ -36,6 +36,11 @@ densities over `TauCeti.UniformHypergraph`, proved under standard Lean axioms:
   `IsNonJump.mul_factorial_div_pow_of_le`
 - `TauCeti.UniformHypergraph.card_edges_coneExt_complete_two_one`,
   `edgeDensity_coneExt_complete_two_one`, `isNonJump_four_fifteen_sixtyfourths_of_three`
+
+## References
+
+* Zilong Yan, Yuejian Peng, *Non-jumping Tur\'an densities of hypergraphs*, arXiv:2112.14943
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +187,7 @@ private lemma card_edges_induceFinset_eq_induce_local {r : ℕ} {V : Type*} [Dec
     #(G.induceFinset U).edges = #(G.induce U).edges := by
   refine card_bij (fun e _ ↦ e.map (Embedding.subtype _))
     (fun e he ↦ mem_induce_edges_iff.mpr ⟨mem_edges_induceFinset_iff.mp he, fun v hv ↦ by
-      rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩; exact u.2⟩)
+      rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩; exact u.property⟩)
     (fun _ _ _ _ h ↦ Finset.map_injective (Embedding.subtype _) h) fun f hf ↦ ?_
   rcases mem_induce_edges_iff.mp hf with ⟨hfG, hfU⟩
   have hmap : (f.subtype (· ∈ U)).map (Embedding.subtype _) = f := by

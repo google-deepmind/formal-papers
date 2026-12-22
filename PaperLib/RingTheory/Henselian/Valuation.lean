@@ -4,17 +4,18 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.RingTheory.Norm.Basic
+public import TauCeti.RingTheory.Valuation.ValuationSubring
 
 import PaperLib.RingTheory.Henselian.LocalAlgebra.Characterization
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.Huber.LaurentSeries
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.PowerSeries.Hensel
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Henselian Valuation Subrings, Unique Valuation Extensions, and the Hensel–Rychlík Lemma
@@ -23,10 +24,11 @@ This module develops Henselian valuation subrings, unique valuation extensions a
 extensions, the norm criterion for integrality, and rank-free Hensel–Rychlík root lifting:
 
 1. **Unique valuation extensions (`ValuationSubring`)**: every `O : ValuationSubring K` extends to
-   any field extension `L / K` (`exists_comap_eq`). When `[HenselianLocalRing O]` and
-   `[Algebra.IsAlgebraic K L]`, the unique extension `O.algebraicExtension L` equals
-   `integralClosure O L` as a subring and is Henselian; conversely, uniqueness over finite
-   extensions in the same universe characterizes `HenselianLocalRing O` (`henselianLocalRing_tfae`).
+   any field extension `L / K` (`ValuationSubring.exists_comap_eq` from `TauCeti`). When
+   `[HenselianLocalRing O]` and `[Algebra.IsAlgebraic K L]`, the unique extension
+   `O.algebraicExtension L` equals `integralClosure O L` as a subring and is Henselian; conversely,
+   uniqueness over finite extensions in the same universe characterizes `HenselianLocalRing O`
+   (`henselianLocalRing_tfae`).
 2. **Norm criterion**: for finite `L / K` over Henselian `O`, `x ∈ O.algebraicExtension L ↔
    Algebra.norm K x ∈ O`, with matching `nonunits`, `maximalIdeal`, `IsUnit`, and `valuation` laws.
 3. **Hensel–Rychlík root lifting (`Valuation`, `ValuationSubring`)**: for `v : Valuation K Γ₀` with
@@ -39,7 +41,7 @@ extensions, the norm criterion for integrality, and rank-free Hensel–Rychlík 
 
 ## Main declarations
 
-* **Unique algebraic extension (`ValuationSubring`)**: `exists_comap_eq`, `eq_of_comap_eq`,
+* **Unique algebraic extension (`ValuationSubring`)**: `eq_of_comap_eq`,
   `existsUnique_comap_eq`, `algebraicExtension`, `algebraicExtension_def`,
   `comap_algebraicExtension`, `eq_algebraicExtension_iff`, `toSubring_algebraicExtension`,
   `mem_algebraicExtension_iff`, `henselianLocalRing_algebraicExtension`,
@@ -82,18 +84,6 @@ section GeneralExtension
 
 variable {K : Type u} {L : Type v} [Field K] [Field L] [Algebra K L]
 
-/-- Every valuation subring `O` of `K` extends to at least one valuation subring `OL` of `L`
-satisfying `OL.comap (algebraMap K L) = O`, without any algebraicity or Henselian hypothesis. -/
-theorem exists_comap_eq (O : ValuationSubring K) :
-    ∃ OL : ValuationSubring L, OL.comap (algebraMap K L) = O := by
-  let ι : O →+* L := (algebraMap K L).comp O.subtype
-  obtain ⟨OL, hOL, hloc⟩ := IsLocalRing.exists_factor_valuationRing ι
-  let ιOL : O →+* OL := ι.codRestrict OL hOL
-  have hloc' : IsLocalHom ιOL := hloc
-  exact ⟨OL, comap_eq_of_map_maximalIdeal_le ιOL OL.subtype
-    (((local_hom_tfae ιOL).out 1 3).mp hloc')
-    (fun s ↦ s.2) (fun s hs ↦ coe_mem_nonunits_iff.mpr hs) (algebraMap K L) fun _ ↦ rfl⟩
-
 private theorem integralClosure_le_of_comap_eq {O : ValuationSubring K} {W : ValuationSubring L}
     (hW : W.comap (algebraMap K L) = O) :
     (integralClosure O L).toSubring ≤ W.toSubring := by
@@ -103,7 +93,7 @@ private theorem integralClosure_le_of_comap_eq {O : ValuationSubring K} {W : Val
   obtain ⟨p, hp_mon, hp_eval⟩ := hx
   refine Subring.isIntegrallyClosedIn_iff.mp hcl
     ⟨p.map ((algebraMap K L).comp O.subtype |>.codRestrict W.toSubring
-      fun y ↦ mem_comap.mp (hW ▸ y.2)), hp_mon.map _, ?_⟩
+      fun y ↦ mem_comap.mp (hW ▸ y.property)), hp_mon.map _, ?_⟩
   rw [eval₂_map]
   exact hp_eval
 
@@ -121,7 +111,7 @@ theorem eq_of_comap_eq {O₁ O₂ : ValuationSubring L}
     O₁ = O₂ := by
   by_contra hne
   let A : Subalgebra O L := integralClosure O L
-  have hA_loc : IsLocalRing A := TauCeti.HenselianLocalRing.isLocalRing_integralClosure O L
+  have hA_loc : IsLocalRing A := TauCeti.IsIntegralClosure.isLocalRing O L A
   obtain ⟨u, hu₁, hu₂, huW⟩ := exists_mem_nonunits_valuation_eq_one hne (h₁.trans h₂.symm)
   have : IsIntegrallyClosedIn A.toSubring L := inferInstanceAs (IsIntegrallyClosedIn A L)
   have huA : u ∈ A := by
@@ -154,7 +144,7 @@ theorem eq_of_comap_eq {O₁ O₂ : ValuationSubring L}
 field extension `L / K` contracting to `O`. -/
 theorem existsUnique_comap_eq :
     ∃! OL : ValuationSubring L, OL.comap (algebraMap K L) = O := by
-  obtain ⟨OL, hOL⟩ := exists_comap_eq (L := L) O
+  obtain ⟨OL, hOL⟩ := O.exists_comap_eq (algebraMap K L)
   exact ⟨OL, hOL, fun W hW ↦ eq_of_comap_eq O hW hOL⟩
 
 variable (L) in
@@ -184,7 +174,7 @@ theorem eq_algebraicExtension_iff {OL : ValuationSubring L} :
 theorem toSubring_algebraicExtension :
     (O.algebraicExtension L).toSubring = (integralClosure O L).toSubring := by
   let A : Subalgebra O L := integralClosure O L
-  have hA_loc : IsLocalRing A := TauCeti.HenselianLocalRing.isLocalRing_integralClosure O L
+  have hA_loc : IsLocalRing A := TauCeti.IsIntegralClosure.isLocalRing O L A
   let AL : LocalSubring L := { toSubring := A.toSubring, isLocalRing := hA_loc }
   have : IsIntegrallyClosedIn AL.toSubring L := inferInstanceAs (IsIntegrallyClosedIn A L)
   apply le_antisymm _ (integralClosure_le_of_comap_eq (comap_algebraicExtension O))
@@ -198,7 +188,7 @@ theorem toSubring_algebraicExtension :
       exact (Ideal.comap_eq_maximalIdeal_of_isIntegral (maximalIdeal A)).ge
     have hloc_AW : IsLocalHom (Subring.inclusion hW.1) := hW.2
     refine comap_eq_of_map_maximalIdeal_le ((Subring.inclusion hW.1).comp ιOA) W.subtype
-      ?_ (fun s ↦ s.2) (fun s hs ↦ coe_mem_nonunits_iff.mpr hs) (algebraMap K L) fun _ ↦ rfl
+      ?_ (fun s ↦ s.property) (fun s hs ↦ coe_mem_nonunits_iff.mpr hs) (algebraMap K L) fun _ ↦ rfl
     rw [← Ideal.map_map]
     exact (Ideal.map_mono hmap_OA).trans
       (((local_hom_tfae (Subring.inclusion hW.1)).out 1 3).mp hloc_AW)
@@ -217,7 +207,7 @@ instance henselianLocalRing_algebraicExtension : HenselianLocalRing (O.algebraic
   let e : integralClosure O L ≃+* O.algebraicExtension L :=
     RingEquiv.subringCongr (toSubring_algebraicExtension O).symm
   have : HenselianLocalRing (integralClosure O L) :=
-    TauCeti.HenselianLocalRing.henselianLocalRing_integralClosure O L
+    TauCeti.integralClosure.henselianLocalRing O L
   exact e.toRingHom.henselianLocalRing_of_surjective e.surjective
 
 /-- Any valuation subring `OL` of `L` contracting to `O` has underlying subring equal to the
@@ -399,7 +389,7 @@ theorem mem_of_comap_eq_iff_norm_mem {OL : ValuationSubring L}
       rw [aeval_eq_sum_range]
       refine OL.sum_mem fun i _ ↦ ?_
       rw [Algebra.smul_def]
-      exact OL.mul_mem _ _ (mem_comap.mp (hOL.symm ▸ (Q.coeff i).2)) (OL.pow_mem hxinv_mem i)
+      exact OL.mul_mem _ _ (mem_comap.mp (hOL.symm ▸ (Q.coeff i).property)) (OL.pow_mem hxinv_mem i)
     have hc0_non_L : algebraMap K L (P.coeff 0 : K) ∈ OL.nonunits := by
       rw [hc0_eq]
       refine OL.nonunits.neg_mem ?_
@@ -454,7 +444,7 @@ theorem mem_nonunits_algebraicExtension_iff_norm_mem_nonunits {x : L} :
 theorem mem_maximalIdeal_algebraicExtension_iff_norm_mem_maximalIdeal
     (x : O.algebraicExtension L) :
     x ∈ maximalIdeal (O.algebraicExtension L) ↔
-      (⟨Algebra.norm K (x : L), (mem_algebraicExtension_iff_norm_mem O).mp x.2⟩ : O) ∈
+      (⟨Algebra.norm K (x : L), (mem_algebraicExtension_iff_norm_mem O).mp x.property⟩ : O) ∈
         maximalIdeal O := by
   rw [← coe_mem_nonunits_iff, ← coe_mem_nonunits_iff,
     mem_nonunits_algebraicExtension_iff_norm_mem_nonunits]
@@ -462,7 +452,8 @@ theorem mem_maximalIdeal_algebraicExtension_iff_norm_mem_maximalIdeal
 /-- Unit characterization of the norm criterion for `x : O.algebraicExtension L`. -/
 theorem isUnit_algebraicExtension_iff_isUnit_norm (x : O.algebraicExtension L) :
     IsUnit x ↔
-      IsUnit (⟨Algebra.norm K (x : L), (mem_algebraicExtension_iff_norm_mem O).mp x.2⟩ : O) := by
+      IsUnit (⟨Algebra.norm K (x : L),
+          (mem_algebraicExtension_iff_norm_mem O).mp x.property⟩ : O) := by
   rw [← notMem_maximalIdeal, ← notMem_maximalIdeal,
     mem_maximalIdeal_algebraicExtension_iff_norm_mem_maximalIdeal]
 
@@ -534,7 +525,7 @@ private theorem hensel_rychlik_core (f : v.valuationSubring[X]) (a₀ : v.valuat
   set d : O := f.derivative.eval a₀
   have hdK : (d : K) ≠ 0 := v.coe_eval_derivative_ne_zero_of_lt_sq hlt
   have hd : d ≠ 0 := v.eval_derivative_ne_zero_of_lt_sq hlt
-  have hv_pos : 0 < v (d : K) := zero_lt_iff.mpr (v.ne_zero_iff.mpr hdK)
+  have hv_pos : 0 < v (d : K) := pos_iff_ne_zero.mpr (v.ne_zero_iff.mpr hdK)
   have hdvd : C (d * d) ∣ (taylor a₀ f).comp (C d * X) := by
     refine (C_dvd_iff_dvd_coeff _ _).mpr fun k ↦ ?_
     rw [comp_C_mul_X_coeff]
@@ -581,7 +572,7 @@ private theorem hensel_rychlik_core (f : v.valuationSubring[X]) (a₀ : v.valuat
     have hv1 : v (1 + (k : K) * (t : K)) = 1 := by
       refine (v.map_add_eq_of_lt_left ?_).trans (map_one v)
       rw [map_one, map_mul, mul_comm]
-      exact mul_lt_one_of_lt_of_le hv_t_lt k.2
+      exact mul_lt_one_of_lt_of_le hv_t_lt k.property
     rw [hK, Valuation.map_neg, map_mul, hv1, mul_one]
   have ha_val_eq : v ((a : K) - (a₀ : K)) = v (f.eval a₀ : O) / v (d : K) := by
     rw [ha_sub, map_mul, hv_t_eq, hv_g0, sq, mul_assoc, mul_div_cancel_left₀ _ hv_pos.ne']

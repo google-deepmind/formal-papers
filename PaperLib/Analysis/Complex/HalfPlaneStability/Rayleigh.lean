@@ -134,7 +134,7 @@ private lemma finTwo_multiAffine_expand {R : Type*} [CommRing R] (q : MvPolynomi
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp [e₀₁] at this
       have hne3 : (0 : Fin 2 →₀ ℕ) ≠ e₁₁ := fun h ↦ by
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp [e₁₁] at this
-      simp [hne1.symm, hne2.symm, hne3.symm]
+      simp [hne1, hne2, hne3]
     · have hm_eq : m = e₀₁ := by ext k; fin_cases k <;> simp [e₀₁, h0, h1]
       subst hm_eq
       have hne0 : e₀₁ ≠ 0 := fun h ↦ by
@@ -143,7 +143,7 @@ private lemma finTwo_multiAffine_expand {R : Type*} [CommRing R] (q : MvPolynomi
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp [e₀₁, e₁₀] at this
       have hne3 : e₀₁ ≠ e₁₁ := fun h ↦ by
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp [e₀₁, e₁₁] at this
-      simp [hne0.symm, hne1.symm, hne3.symm]
+      simp [hne0, hne1, hne3]
     · have hm_eq : m = e₁₀ := by ext k; fin_cases k <;> simp [e₁₀, h0, h1]
       subst hm_eq
       have hne0 : e₁₀ ≠ 0 := fun h ↦ by
@@ -152,7 +152,7 @@ private lemma finTwo_multiAffine_expand {R : Type*} [CommRing R] (q : MvPolynomi
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp [e₁₀, e₀₁] at this
       have hne3 : e₁₀ ≠ e₁₁ := fun h ↦ by
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp [e₁₀, e₁₁] at this
-      simp [hne0.symm, hne2.symm, hne3.symm]
+      simp [hne0, hne2, hne3]
     · have hm_eq : m = e₁₁ := by ext k; fin_cases k <;> simp [e₁₁, h0, h1]
       subst hm_eq
       have hne0 : e₁₁ ≠ 0 := fun h ↦ by
@@ -161,29 +161,22 @@ private lemma finTwo_multiAffine_expand {R : Type*} [CommRing R] (q : MvPolynomi
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp [e₁₁, e₁₀] at this
       have hne2 : e₁₁ ≠ e₀₁ := fun h ↦ by
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h; simp [e₁₁, e₀₁] at this
-      simp [hne0.symm, hne1.symm, hne2.symm]
+      simp [hne0, hne1, hne2]
   · rw [notMem_support_iff.mp hm]
     symm
-    have h0 : ∀ v : Fin 2 →₀ ℕ, (if v = m then q.coeff v else 0) = 0 := fun v ↦ by
+    have h0 : ∀ v : Fin 2 →₀ ℕ, (if m = v then q.coeff v else 0) = 0 := fun v ↦ by
       split_ifs with hv
       · subst hv; exact notMem_support_iff.mp hm
       · rfl
     simp [h0]
 
-private lemma bind₁_eq_aeval_mv {σ τ R : Type*} [CommSemiring R] (f : σ → MvPolynomial τ R)
-    (P : MvPolynomial σ R) : bind₁ f P = aeval f P := by
-  induction P using MvPolynomial.induction_on with
-  | C r => simp
-  | add p q hp hq => rw [map_add, map_add, hp, hq]
-  | mul_X p u hp => rw [map_mul, map_mul, hp, bind₁_X_right, aeval_X]
-
-private lemma eval_bind₁_shift_complex {σ : Type*} (Q : MvPolynomial σ ℂ) (a z : σ → ℂ) :
-    eval z (bind₁ (fun u : σ ↦ X u + C (a u)) Q) = eval (fun u ↦ z u + a u) Q := by
+private lemma eval_aeval_shift_complex {σ : Type*} (Q : MvPolynomial σ ℂ) (a z : σ → ℂ) :
+    eval z (aeval (fun u : σ ↦ X u + C (a u)) Q) = eval (fun u ↦ z u + a u) Q := by
   induction Q using MvPolynomial.induction_on with
   | C c => simp
   | add p₁ p₂ h1 h2 => rw [map_add, map_add, h1, h2, map_add]
   | mul_X p u h =>
-    rw [map_mul, bind₁_X_right, map_mul, h, map_add, eval_X, eval_C, map_mul, eval_X]
+    rw [map_mul, aeval_X, map_mul, h, map_add, eval_X, eval_C, map_mul, eval_X]
 
 /-- **Borcea--Brändén Rayleigh inequality.**
 If `f : MvPolynomial ι ℝ` has half-plane stable complexification and coordinate degrees at most `1`
@@ -197,10 +190,10 @@ theorem IsHalfPlaneStable.rayleigh_eval_le {f : MvPolynomial ι ℝ}
   classical
   let φ : ι → MvPolynomial (Fin 2) ℝ := fun k ↦
     if k = i then C (x i) + X 0 else if k = j then C (x j) + X 1 else C (x k)
-  let q : MvPolynomial (Fin 2) ℝ := bind₁ φ f
-  have hderiv0 : ∀ P : MvPolynomial ι ℝ, pderiv (0 : Fin 2) (bind₁ φ P) = bind₁ φ (pderiv i P) := by
+  let q : MvPolynomial (Fin 2) ℝ := aeval φ f
+  have hderiv0 : ∀ P : MvPolynomial ι ℝ, pderiv (0 : Fin 2) (aeval φ P) = aeval φ (pderiv i P) := by
     intro P
-    rw [bind₁_eq_aeval_mv, bind₁_eq_aeval_mv, pderiv_aeval_of_vars_subset φ 0 subset_rfl]
+    rw [pderiv_aeval_of_vars_subset φ 0 subset_rfl]
     have hcongr : ∀ k ∈ P.vars, aeval φ (pderiv k P) * pderiv (0 : Fin 2) (φ k) =
         if k = i then aeval φ (pderiv i P) else 0 := fun k _ ↦ by
       by_cases hki : k = i
@@ -212,9 +205,9 @@ theorem IsHalfPlaneStable.rayleigh_eval_le {f : MvPolynomial ι ℝ}
     split_ifs with hi
     · rfl
     · rw [pderiv_eq_zero_of_notMem_vars hi, map_zero]
-  have hderiv1 : ∀ P : MvPolynomial ι ℝ, pderiv (1 : Fin 2) (bind₁ φ P) = bind₁ φ (pderiv j P) := by
+  have hderiv1 : ∀ P : MvPolynomial ι ℝ, pderiv (1 : Fin 2) (aeval φ P) = aeval φ (pderiv j P) := by
     intro P
-    rw [bind₁_eq_aeval_mv, bind₁_eq_aeval_mv, pderiv_aeval_of_vars_subset φ 1 subset_rfl]
+    rw [pderiv_aeval_of_vars_subset φ 1 subset_rfl]
     have hcongr : ∀ k ∈ P.vars, aeval φ (pderiv k P) * pderiv (1 : Fin 2) (φ k) =
         if k = j then aeval φ (pderiv j P) else 0 := fun k _ ↦ by
       by_cases hkj : k = j
@@ -226,8 +219,8 @@ theorem IsHalfPlaneStable.rayleigh_eval_le {f : MvPolynomial ι ℝ}
     split_ifs with hj
     · rfl
     · rw [pderiv_eq_zero_of_notMem_vars hj, map_zero]
-  have hev0 : ∀ P : MvPolynomial ι ℝ, eval 0 (bind₁ φ P) = eval x P := fun P ↦ by
-    have h := aeval_bind₁ (0 : Fin 2 → ℝ) φ P
+  have hev0 : ∀ P : MvPolynomial ι ℝ, eval 0 (aeval φ P) = eval x P := fun P ↦ by
+    have h := comp_aeval_apply φ (aeval (0 : Fin 2 → ℝ)) P
     simp only [aeval_eq_eval] at h
     have hfun : (fun k : ι ↦ eval (0 : Fin 2 → ℝ) (φ k)) = x := by
       ext k
@@ -245,13 +238,13 @@ theorem IsHalfPlaneStable.rayleigh_eval_le {f : MvPolynomial ι ℝ}
   have hq_deg : ∀ (a : Fin 2) (u₀ : ι),
       (∀ k, (φ k).degreeOf a ≤ if k = u₀ then 1 else 0) → f.degreeOf u₀ ≤ 1 →
       q.degreeOf a ≤ 1 := fun a u₀ hφa hdu₀ ↦ by
-    have hsum : q = ∑ m ∈ f.support, bind₁ φ (monomial m (f.coeff m)) := by
+    have hsum : q = ∑ m ∈ f.support, aeval φ (monomial m (f.coeff m)) := by
       dsimp [q]; conv_lhs => rw [← f.support_sum_monomial_coeff, map_sum]
     rw [hsum, degreeOf_eq_sup]
     refine Finset.sup_le fun u hu ↦ ?_
     obtain ⟨m, hm, hum⟩ := Finset.mem_biUnion.mp (support_sum hu)
     refine (monomial_le_degreeOf a hum).trans ?_
-    rw [bind₁_monomial]
+    rw [aeval_monomial, algebraMap_eq, Finsupp.prod]
     refine (degreeOf_C_mul_le _ _ _).trans ?_
     have hmu₀ : m u₀ ≤ 1 := (monomial_le_degreeOf u₀ hm).trans hdu₀
     have hprod_deg : ∀ T : Finset ι,
@@ -294,25 +287,26 @@ theorem IsHalfPlaneStable.rayleigh_eval_le {f : MvPolynomial ι ℝ}
     have h2 : eval 0 (pderiv 0 q) = 0 := by rw [hq_zero, map_zero, map_zero]
     rw [← hq0, ← hq_i, h1, h2, zero_mul, zero_mul]
   · set F_C : MvPolynomial ι ℂ := f.map (algebraMap ℝ ℂ)
-    let G_C : MvPolynomial ι ℂ := bind₁ (fun k : ι ↦ X k + C (x k : ℂ)) F_C
+    let G_C : MvPolynomial ι ℂ := aeval (fun k : ι ↦ X k + C (x k : ℂ)) F_C
     have hG_stab : G_C.IsHalfPlaneStable :=
       isHalfPlaneStable_iff_forall.mpr fun z hz ↦ by
-        change eval z (bind₁ (fun k : ι ↦ X k + C (x k : ℂ)) F_C) ≠ 0
-        rw [eval_bind₁_shift_complex]
+        change eval z (aeval (fun k : ι ↦ X k + C (x k : ℂ)) F_C) ≠ 0
+        rw [eval_aeval_shift_complex]
         exact hf.eval_ne_zero fun k ↦ by simpa using hz k
     let φ_C : ι → MvPolynomial (Fin 2) ℂ := fun k ↦ (φ k).map (algebraMap ℝ ℂ)
-    have hq_map_eq : q.map (algebraMap ℝ ℂ) = bind₁ φ_C F_C := map_bind₁ _ φ f
+    have hq_map_eq : q.map (algebraMap ℝ ℂ) = aeval φ_C F_C :=
+      map_aeval_eq_aeval_map_map _ φ f
     let ψ : Fin 2 → MvPolynomial (Fin 3) ℂ := fun m ↦ if m = 0 then X 0 else X 1
     let ρ : ι → Fin 3 := fun k ↦ if k = i then 0 else if k = j then 1 else 2
     have hren_stab : (MvPolynomial.rename ρ G_C).IsHalfPlaneStable := hG_stab.rename ρ
     have hspec_eq : MvPolynomial.coordSpecialize (2 : Fin 3) 0 (MvPolynomial.rename ρ G_C) =
-        bind₁ ψ (bind₁ φ_C F_C) := by
+        aeval ψ (aeval φ_C F_C) := by
       dsimp [G_C]
       induction F_C using MvPolynomial.induction_on with
       | C c => simp
       | add p₁ p₂ h1 h2 => rw [map_add, map_add, map_add, h1, h2, map_add, map_add]
       | mul_X p k hp =>
-        rw [map_mul, map_mul, map_mul, hp, map_mul, map_mul, bind₁_X_right, bind₁_X_right]
+        rw [map_mul, map_mul, map_mul, hp, map_mul, map_mul, aeval_X, aeval_X]
         congr 1
         have hc : MvPolynomial.coordSpecialize (2 : Fin 3) 0 (C (x k : ℂ)) = C (x k : ℂ) := by
           simp
@@ -325,18 +319,18 @@ theorem IsHalfPlaneStable.rayleigh_eval_le {f : MvPolynomial ι ℝ}
             simp [ρ, φ_C, φ, ψ, hki, add_comm,
               coordSpecialize_X_of_ne (by decide : (1 : Fin 3) ≠ 2) 0]
           · simp [ρ, φ_C, φ, hki, hkj, coordSpecialize_X_self]
-    have hψ_inj : Function.Injective (bind₁ ψ) := by
+    have hψ_inj : Function.Injective (aeval (R := ℂ) ψ) := by
       intro P₁ P₂ h
       let π : Fin 3 → MvPolynomial (Fin 2) ℂ := fun t ↦
         match t with | 0 => X 0 | 1 => X 1 | 2 => 0
-      have hleft : ∀ P : MvPolynomial (Fin 2) ℂ, bind₁ π (bind₁ ψ P) = P := fun P ↦ by
+      have hleft : ∀ P : MvPolynomial (Fin 2) ℂ, aeval π (aeval ψ P) = P := fun P ↦ by
         induction P using MvPolynomial.induction_on with
         | C c => simp
         | add a b ha hb => rw [map_add, map_add, ha, hb]
         | mul_X a m ha =>
-          rw [map_mul, map_mul, ha, bind₁_X_right]
+          rw [map_mul, map_mul, ha, aeval_X]
           fin_cases m <;> simp [ψ, π]
-      have := congrArg (bind₁ π) h
+      have := congrArg (aeval π) h
       rwa [hleft, hleft] at this
     rcases hren_stab.coordSpecialize_eq_zero_or_isHalfPlaneStable (2 : Fin 3) (w := 0) (by simp)
       with h0 | hstab_spec
@@ -352,9 +346,9 @@ theorem IsHalfPlaneStable.rayleigh_eval_le {f : MvPolynomial ι ℝ}
           let z₃ : Fin 3 → ℂ := fun t ↦ match t with | 0 => z 0 | 1 => z 1 | 2 => Complex.I
           have hz₃ : ∀ t : Fin 3, 0 < (z₃ t).im := fun t ↦ by
             fin_cases t <;> [exact hz 0; exact hz 1; simp [z₃]]
-          have hev_z₃ : eval z₃ (bind₁ ψ (q.map (algebraMap ℝ ℂ))) =
+          have hev_z₃ : eval z₃ (aeval ψ (q.map (algebraMap ℝ ℂ))) =
               eval z (q.map (algebraMap ℝ ℂ)) := by
-            have hb := aeval_bind₁ z₃ ψ (q.map (algebraMap ℝ ℂ))
+            have hb := comp_aeval_apply ψ (aeval z₃) (q.map (algebraMap ℝ ℂ))
             simp only [aeval_eq_eval] at hb
             have hfun : (fun m : Fin 2 ↦ eval z₃ (ψ m)) = z := by
               ext m; fin_cases m <;> simp [ψ, z₃]

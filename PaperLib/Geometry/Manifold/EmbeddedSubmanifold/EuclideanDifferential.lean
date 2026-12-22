@@ -74,6 +74,11 @@ Intrinsic differential calculus on subsets and embedded submanifolds
   `Manifold.not_mem_euclideanTangentSubspace_coordLine`,
   `Manifold.submanifoldC1Norm_smul_coordLine`,
   `Manifold.submanifoldFDeriv_normalProj_coordLine_eq_zero`.
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,8 +165,8 @@ noncomputable def euclideanTangentSubspaceEquiv {n : ℕ}
     (N : Set (EuclideanSpace ℝ (Fin n))) (x : EuclideanSpace ℝ (Fin n)) :
     submanifoldTangentSubspace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) N x ≃ₗ[ℝ]
       euclideanTangentSubspace N x where
-  toFun u := ⟨u.1, mem_submanifoldTangentSubspace_iff_mem_euclideanTangentSubspace.1 u.2⟩
-  invFun u := ⟨u.1, mem_submanifoldTangentSubspace_iff_mem_euclideanTangentSubspace.2 u.2⟩
+  toFun u := ⟨u.val, mem_submanifoldTangentSubspace_iff_mem_euclideanTangentSubspace.1 u.property⟩
+  invFun u := ⟨u.val, mem_submanifoldTangentSubspace_iff_mem_euclideanTangentSubspace.2 u.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -174,7 +179,7 @@ theorem coe_euclideanTangentSubspaceEquiv_apply {n : ℕ}
     (N : Set (EuclideanSpace ℝ (Fin n))) (x : EuclideanSpace ℝ (Fin n))
     (u : submanifoldTangentSubspace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) N x) :
     ((euclideanTangentSubspaceEquiv N x u : euclideanTangentSubspace N x) :
-      EuclideanSpace ℝ (Fin n)) = u.1 := by
+      EuclideanSpace ℝ (Fin n)) = u.val := by
   rfl
 
 /-- Inverse application of `Manifold.euclideanTangentSubspaceEquiv` preserves underlying
@@ -186,7 +191,7 @@ theorem coe_euclideanTangentSubspaceEquiv_symm_apply {n : ℕ}
     (((euclideanTangentSubspaceEquiv N x).symm u :
       submanifoldTangentSubspace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) N x) :
         TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) =
-      (u.1 : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) := by
+      (u.val : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) := by
   rfl
 
 /-- At every point `x ∈ N` of a `d`-dimensional `C^r` embedded submanifold (`1 ≤ r`),

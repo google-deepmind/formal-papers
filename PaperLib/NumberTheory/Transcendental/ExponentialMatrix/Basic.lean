@@ -63,19 +63,19 @@ theorem IsHomogeneousBaker.linearIndependent_iff {E : AddChar F F} (hE : E.IsHom
     {ι : Type*} {l : ι → F} (hl : ∀ i, l i ∈ E.algebraicLogs) :
     LinearIndependent (integralClosure ℚ F) l ↔ LinearIndependent ℚ l := by
   refine ⟨fun hbar ↦ hbar.restrict_scalars' ℚ, fun hq ↦ ?_⟩
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro s
-  let e : s ≃ Fin (Fintype.card s) := Fintype.equivFin s
-  let l' : Fin (Fintype.card s) → F := (l ∘ Subtype.val) ∘ e.symm
-  have hl' : ∀ j, l' j ∈ E.algebraicLogs := fun j ↦ hl (e.symm j).1
+  let e : (s : Set ι) ≃ Fin (Fintype.card (s : Set ι)) := Fintype.equivFin (s : Set ι)
+  let l' : Fin (Fintype.card (s : Set ι)) → F := fun j ↦ l (e.symm j).val
+  have hl' : ∀ j, l' j ∈ E.algebraicLogs := fun j ↦ hl (e.symm j).val
   have hq' : LinearIndependent ℚ l' :=
     (hq.comp Subtype.val Subtype.val_injective).comp e.symm e.symm.injective
   have hbar' : LinearIndependent (integralClosure ℚ F) l' :=
-    isHomogeneousBaker_iff.mp hE (Fintype.card s) l' hl' hq'
-  have hcomp : l' ∘ e = l ∘ Subtype.val := by
+    isHomogeneousBaker_iff.mp hE (Fintype.card (s : Set ι)) l' hl' hq'
+  have hcomp : l' ∘ e = fun x : (s : Set ι) ↦ l x.val := by
     ext x
     simp [l']
-  rw [← hcomp]
+  rw [LinearIndepOn, ← hcomp]
   exact hbar'.comp e e.injective
 
 /-- Arbitrary-index characterization of `AddChar.IsHomogeneousBaker`: $E$ satisfies Baker's
@@ -182,9 +182,9 @@ private lemma log_three_div_log_two_ne_ratCast (q : ℚ) :
       _ = (m : ℝ) * Real.log 2 := by rw [hq_num]
   have hexp : (3 : ℝ) ^ q.den = (2 : ℝ) ^ m := by
     have he1 : Real.exp ((q.den : ℝ) * Real.log 3) = (3 : ℝ) ^ q.den := by
-      rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
     have he2 : Real.exp ((m : ℝ) * Real.log 2) = (2 : ℝ) ^ m := by
-      rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
     rw [← he1, ← he2, hmul]
   have hnat : 3 ^ q.den = 2 ^ m := by exact_mod_cast hexp
   have hdvd : 2 ∣ 3 ^ q.den := by
@@ -211,15 +211,15 @@ theorem not_hasMatrixExponentials_one_two : ¬ expAddChar.HasMatrixExponentials 
   · intro j k
     fin_cases j
     fin_cases k
-    · change ¬ Transcendental ℚ (Complex.exp ((Real.log 2 : ℂ) * 1))
+    · change IsAlgebraic ℚ (Complex.exp ((Real.log 2 : ℂ) * 1))
       rw [mul_one, ← Complex.ofReal_exp, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
-      exact not_not.mpr (by simpa using isAlgebraic_natCast (R := ℚ) (A := ℂ) 2)
-    · change ¬ Transcendental ℚ
+      simpa using isAlgebraic_natCast (R := ℚ) (A := ℂ) 2
+    · change IsAlgebraic ℚ
         (Complex.exp ((Real.log 2 : ℂ) * ((Real.log 3 / Real.log 2 : ℝ) : ℂ)))
       have hprod : (Real.log 2 : ℂ) * ((Real.log 3 / Real.log 2 : ℝ) : ℂ) = (Real.log 3 : ℂ) := by
         rw [← Complex.ofReal_mul, mul_div_cancel₀ _ hlog2_pos.ne']
       rw [hprod, ← Complex.ofReal_exp, Real.exp_log (by norm_num : (0 : ℝ) < 3)]
-      exact not_not.mpr (by simpa using isAlgebraic_natCast (R := ℚ) (A := ℂ) 3)
+      simpa using isAlgebraic_natCast (R := ℚ) (A := ℂ) 3
 
 /-- Unconditional failure of the $(2 \times 1)$-exponentials property on $(\mathbb{C}, \exp)$. -/
 theorem not_hasMatrixExponentials_two_one : ¬ expAddChar.HasMatrixExponentials 2 1 := by
@@ -245,9 +245,7 @@ over $\mathbb{Q}$. -/
 theorem exists_transcendental_exp_mul_of_linearIndependent {x₁ : ℂ} {y : Fin 2 → ℂ}
     (hx₁ : x₁ ≠ 0) (hy_alg : ∀ k, IsAlgebraic ℚ (y k)) (hy_li : LinearIndependent ℚ y) :
     ∃ k : Fin 2, Transcendental ℚ (Complex.exp (x₁ * y k)) := by
-  by_contra! hall
-  have halg : ∀ k : Fin 2, IsAlgebraic ℚ (Complex.exp (x₁ * y k)) :=
-    fun k ↦ not_not.mp (hall k)
+  by_contra! halg
   have hy0_ne : y 0 ≠ 0 := hy_li.ne_zero (0 : Fin 2)
   have hx₁y0_ne : x₁ * y 0 ≠ 0 := mul_ne_zero hx₁ hy0_ne
   let β : ℂ := y 1 / y 0
@@ -310,7 +308,7 @@ theorem not_hasMatrixExponentials_one (r c : ℕ) :
     transcendental_rat_pi.linearIndependent_pow.comp _ Fin.val_injective,
     transcendental_rat_pi.linearIndependent_pow.comp _ Fin.val_injective, fun _ _ ↦ ?_⟩
   rw [one_apply]
-  exact not_not.mpr isAlgebraic_one
+  exact isAlgebraic_one
 
 /-- Negative witness on $\mathbb{C}$: the trivial additive character `1 : AddChar ℂ ℂ` fails
 Schanuel's predimension inequality `AddChar.IsSchanuelExp`. -/
@@ -331,7 +329,7 @@ theorem not_isSchanuelExp_one : ¬ (1 : AddChar ℂ ℂ).IsSchanuelExp := by
         exact one_mem ⊥
     rw [hbot]
     have : Algebra.IsAlgebraic ℚ (⊥ : IntermediateField ℚ ℂ) := ⟨fun x ↦ by
-      rcases IntermediateField.mem_bot.mp x.2 with ⟨q, hq⟩
+      rcases IntermediateField.mem_bot.mp x.property with ⟨q, hq⟩
       exact (Subtype.ext hq.symm : x = algebraMap ℚ _ q) ▸ isAlgebraic_algebraMap q⟩
     exact trdeg_eq_zero
   have hdim1 : Submodule.fgDimNat ⟨A, hA_fg⟩ = 1 := by

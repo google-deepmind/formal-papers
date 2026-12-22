@@ -60,6 +60,11 @@ Kemper–Lopatin–Reimers (2022) exact minimum cardinality formula over finite 
   `FiniteField.sInf_ncard_isSeparating_perm_zmod_three_two`,
   `FiniteField.sInf_ncard_isSeparating_perm_zmod_two_three`,
   `FiniteField.orbitSeparation_zmod_three_two`
+
+## References
+
+* Mátyás Domokos, Botond Miklósi, *Symmetric polynomials over finite fields*, arXiv:2211.08124
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,9 +157,9 @@ theorem orbitRelQuotient_eval_injective_of_isSeparating {G V A R : Type*} [Group
     {eval : V → A → R} {T : Set A}
     (hinv : ∀ (g : G) (v : V) (f : A), f ∈ T → eval (g • v) f = eval v f)
     (hsep : IsSeparating G eval T) :
-    Function.Injective (Quotient.lift (fun (v : V) (f : T) ↦ eval v f.1) fun v w h ↦
+    Function.Injective (Quotient.lift (fun (v : V) (f : T) ↦ eval v f.val) fun v w h ↦
       funext fun f ↦ by
-        obtain ⟨g, rfl⟩ := (orbitRel_apply (G := G)).mp h; exact hinv g w f.1 f.2) := by
+        obtain ⟨g, rfl⟩ := (orbitRel_apply (G := G)).mp h; exact hinv g w f.val f.property) := by
   intro q₁ q₂ hq
   induction q₁ using Quotient.inductionOn with
   | h v =>
@@ -351,7 +356,7 @@ theorem exists_finite_subset_forall_aeval_eq {σ R : Type*} [CommRing R] [IsNoet
   let S : Set (MvPolynomial (σ ⊕ σ) R) := {p | ∃ f ∈ T, diffMap f = p}
   obtain ⟨s', hs'S, hspan⟩ :=
     (Submodule.fg_span_iff_fg_span_finset_subset S).mp (IsNoetherian.noetherian (Ideal.span S))
-  choose g hgT hgd using fun p : s' ↦ hs'S p.2
+  choose g hgT hgd using fun p : s' ↦ hs'S p.property
   refine ⟨Set.range g, Set.finite_range g, ?_, ?_⟩
   · rintro _ ⟨p, rfl⟩; exact hgT p
   · intro v w heq f hfT

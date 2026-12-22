@@ -47,7 +47,7 @@ theorem exists_dirichlet_laplacian_solution {m : ℕ} {α : ℝ≥0} (hα : 0 < 
     {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))} (hΩ : IsC2AlphaDomain (Nat.succ_pos m) Ω α)
     (f : HolderSpace α Ω ℝ) :
     ∃ u : DirichletC2AlphaSpace α hΩ.isOpen,
-      ∀ x : Ω, Δ (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x.1 = f x := by
+      ∀ x : Ω, Δ (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x.val = f x := by
   let f0 : EuclideanSpace ℝ (Fin (m + 1)) → ℝ := extendZero Ω f
   have hf0_eq : ∀ x (hx : x ∈ Ω), f0 x = f ⟨x, hx⟩ := fun x hx ↦ extendZero_of_mem f hx
   have hf0_bdd : ∀ x ∈ Ω, |f0 x| ≤ ‖f‖ := fun x hx ↦ by
@@ -101,11 +101,11 @@ theorem exists_dirichlet_laplacian_solution {m : ℕ} {α : ℝ≥0} (hα : 0 < 
     DirichletC2AlphaSpace.mkOfContDiffOn hα hu_cont hu_cd (fun z hz ↦ hu_fr hz)
       hu_bdd0_cl hu_bdd1 hu_bdd2 hu_hol2
   refine ⟨u, fun x ↦ ?_⟩
-  have hev : (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᶠ[𝓝 x.1] u_raw :=
-    Filter.eventually_of_mem (hΩ.isOpen.mem_nhds x.2) fun y hy ↦
+  have hev : (u : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᶠ[𝓝 x.val] u_raw :=
+    Filter.eventually_of_mem (hΩ.isOpen.mem_nhds x.property) fun y hy ↦
       DirichletC2AlphaSpace.mkOfContDiffOn_apply hα hu_cont hu_cd (fun z hz ↦ hu_fr hz)
         hu_bdd0_cl hu_bdd1 hu_bdd2 hu_hol2 (subset_closure hy)
-  rw [(laplacian_congr_nhds hev).eq_of_nhds, hu_Δ x.1 x.2, hf0_eq x.1 x.2]
+  rw [(laplacian_congr_nhds hev).eq_of_nhds, hu_Δ x.val x.property, hf0_eq x.val x.property]
 
 end TauCeti.PDE
 

@@ -43,6 +43,11 @@ metric on `Bool`, and the zero extended metric on `Bool`.
   $\mathbb{R}$ (finite, asymmetric, weakly separating, not strongly separating, with monotone maps
   as geodesics), discrete $\top$-off-diagonal metric on `Bool` (symmetric, strongly separating, not
   finite), and zero metric on `Bool` (symmetric, finite, not weakly separating).
+
+## References
+
+* Athanase Papadopoulos, Marc Troyanov, *Weak Finsler Strutures and the Funk Metric*,
+  arXiv:0804.0705 (2008) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -9,10 +9,11 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Variation
 
-import PaperLib.Analysis.OperatorDilation.MonotoneLimit
 import Mathlib.Analysis.Complex.Order
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.MeasureTheory.Measure.DisjointUnion
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
@@ -72,6 +73,8 @@ measurable space acting on a complex Hilbert space `H`.
   inequality*, Pacific J. Math. **103** (1982), 135–161, DOI: `10.2140/pjm.1982.103.135`.
 - V. Kaftal, D. R. Larson, S. Zhang, *Operator-valued frames*, Trans. Amer. Math. Soc. **361**
   (2009), DOI: `10.1090/s0002-9947-09-04915-0`.
+* Palle E. T. Jorgensen, James Tian, *From Classical to Quantum: Polymorphisms in
+  Non-Commutative Probability*, arXiv:2407.11846 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,15 +196,15 @@ private lemma op_finset_biUnion_aux {ι : Type*} (F : SemispectralMeasure Ω H) 
     {f : ι → Set Ω} (hd : Set.PairwiseDisjoint (↑s) f)
     (hm : ∀ b ∈ s, MeasurableSet (f b)) :
     F.op (⋃ b ∈ s, f b) (Finset.measurableSet_biUnion s hm) =
-      ∑ p ∈ s.attach, F.op (f p.1) (hm p.1 p.2) := by
+      ∑ p ∈ s.attach, F.op (f p.val) (hm p.val p.property) := by
   apply ContinuousLinearMap.eq_of_diagonal
   intro ξ
   have hfin : ∀ p ∈ s, F.diag ξ (f p) ≠ ⊤ := fun p _ ↦ measure_ne_top (F.diag ξ) (f p)
   rw [_root_.sum_apply, inner_sum]
-  have hsum_eq : (∑ p ∈ s.attach, ⟪ξ, F.op (f p.1) (hm p.1 p.2) ξ⟫_ℂ) =
+  have hsum_eq : (∑ p ∈ s.attach, ⟪ξ, F.op (f p.val) (hm p.val p.property) ξ⟫_ℂ) =
       ∑ p ∈ s, (((F.diag ξ) (f p)).toReal : ℂ) := by
     rw [← Finset.sum_attach s fun p ↦ (((F.diag ξ) (f p)).toReal : ℂ)]
-    exact Finset.sum_congr rfl fun p _ ↦ F.inner_op (f p.1) (hm p.1 p.2) ξ
+    exact Finset.sum_congr rfl fun p _ ↦ F.inner_op (f p.val) (hm p.val p.property) ξ
   rw [F.inner_op, hsum_eq, measure_biUnion_finset hd hm, ENNReal.toReal_sum hfin,
     Complex.ofReal_sum]
 
@@ -213,31 +216,17 @@ theorem op_biUnion_finset {ι : Type*} (F : SemispectralMeasure Ω H) (s : Finse
   rw [F.op_finset_biUnion_aux s (fun i _ j _ hij ↦ hdisj hij) (fun i _ ↦ hΔ i),
     ← Finset.sum_attach s fun p ↦ F.op (Δ p) (hΔ p)]
 
-private lemma re_inner_le_univ_norm (F : SemispectralMeasure Ω H) (Δ : Set Ω)
-    (hΔ : MeasurableSet Δ) (y : H) :
-    RCLike.re ⟪F.op Δ hΔ y, y⟫_ℂ ≤ ‖F.op Set.univ MeasurableSet.univ‖ * ‖y‖ ^ 2 := by
-  have h1 : RCLike.re ⟪F.op Δ hΔ y, y⟫_ℂ ≤ RCLike.re ⟪F.op Set.univ MeasurableSet.univ y, y⟫_ℂ := by
-    have h0 := (ContinuousLinearMap.le_def.mp (F.op_le_univ Δ hΔ)).re_inner_nonneg_left y
-    simp only [_root_.sub_apply, inner_sub_left, map_sub] at h0; linarith
-  calc RCLike.re ⟪F.op Δ hΔ y, y⟫_ℂ
-      ≤ RCLike.re ⟪F.op Set.univ MeasurableSet.univ y, y⟫_ℂ := h1
-    _ ≤ ‖F.op Set.univ MeasurableSet.univ y‖ * ‖y‖ :=
-        (RCLike.re_le_norm _).trans (norm_inner_le_norm _ _)
-    _ ≤ (‖F.op Set.univ MeasurableSet.univ‖ * ‖y‖) * ‖y‖ :=
-        mul_le_mul_of_nonneg_right ((F.op Set.univ MeasurableSet.univ).le_opNorm y) (norm_nonneg y)
-    _ = ‖F.op Set.univ MeasurableSet.univ‖ * ‖y‖ ^ 2 := by ring
-
 /-- Uniform operator-norm bound `‖F(Δ)‖ ≤ ‖F(Ω)‖`. -/
 theorem norm_op_le_univ (F : SemispectralMeasure Ω H) (Δ : Set Ω) (hΔ : MeasurableSet Δ) :
     ‖F.op Δ hΔ‖ ≤ ‖F.op Set.univ MeasurableSet.univ‖ :=
-  (F.isPositive_op Δ hΔ).opNorm_le_of_re_inner_le (norm_nonneg _) (F.re_inner_le_univ_norm Δ hΔ)
+  ContinuousLinearMap.norm_le_norm_of_nonneg_of_le (F.op_nonneg Δ hΔ) (F.op_le_univ Δ hΔ)
 
 /-- Quadratic norm bound `‖F(Δ) ξ‖ ^ 2 ≤ ‖F(Ω)‖ * (F.diag ξ).real Δ`. -/
 theorem norm_sq_op_apply_le (F : SemispectralMeasure Ω H) (Δ : Set Ω) (hΔ : MeasurableSet Δ)
     (ξ : H) :
     ‖F.op Δ hΔ ξ‖ ^ 2 ≤ ‖F.op Set.univ MeasurableSet.univ‖ * (F.diag ξ).real Δ := by
-  have hsq := (F.isPositive_op Δ hΔ).norm_apply_sq_le_mul_re_inner
-    (F.re_inner_le_univ_norm Δ hΔ) ξ
+  have hsq := ContinuousLinearMap.norm_apply_sq_le_of_nonneg_of_le
+    (F.op_nonneg Δ hΔ) (F.op_le_univ Δ hΔ) ξ
   rwa [F.inner_op_apply_left Δ hΔ ξ, RCLike.re_eq_complex_re, Complex.ofReal_re,
     ← measureReal_def] at hsq
 
@@ -677,7 +666,8 @@ def polarizedComplexMeasure (F : SemispectralMeasure Ω H) (ψ ξ : H) : Complex
 @[simp] theorem polarizedComplexMeasure_apply (F : SemispectralMeasure Ω H) (ψ ξ : H)
     (Δ : Set Ω) (hΔ : MeasurableSet Δ) :
     F.polarizedComplexMeasure ψ ξ Δ = ⟪ψ, F.op Δ hΔ ξ⟫_ℂ := by
-  have hpol := ContinuousLinearMap.inner_polarization (F.op Δ hΔ) ψ ξ
+  have hpol := LinearMap.inner_polarization (F.op Δ hΔ).toLinearMap ψ ξ
+  simp only [ContinuousLinearMap.coe_coe] at hpol
   rw [F.inner_op Δ hΔ (ξ + ψ), F.inner_op Δ hΔ (ξ + Complex.I • ψ),
     F.inner_op Δ hΔ (ξ - ψ), F.inner_op Δ hΔ (ξ - Complex.I • ψ)] at hpol
   simpa only [polarizedComplexMeasure, _root_.smul_apply, _root_.add_apply, _root_.sub_apply,
@@ -736,27 +726,72 @@ private theorem norm_polarizedComplexMeasure_apply_le_of_ne_zero (F : Semispectr
       (‖ξ‖ / (2 * ‖ψ‖)) * (F.diag ψ).real Δ + (‖ψ‖ / (2 * ‖ξ‖)) * (F.diag ξ).real Δ := by
   have hψ : 0 < ‖ψ‖ := norm_pos_iff.mpr hψz
   have hξ : 0 < ‖ξ‖ := norm_pos_iff.mpr hξz
-  let S := (F.op Δ hΔ).posSqrt
-  have hS : S.adjoint ∘L S = F.op Δ hΔ := by
-    rw [ContinuousLinearMap.adjoint_posSqrt]
-    exact ContinuousLinearMap.posSqrt_comp_posSqrt (F.op_nonneg Δ hΔ)
-  have hcs : ‖F.polarizedComplexMeasure ψ ξ Δ‖ ≤ ‖S ψ‖ * ‖S ξ‖ := by
-    rw [F.polarizedComplexMeasure_apply ψ ξ Δ hΔ, ← hS, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.adjoint_inner_right]
-    exact norm_inner_le_norm (S ψ) (S ξ)
-  have hnorm_sq : ∀ u : H, ‖S u‖ ^ 2 = (F.diag u).real Δ := fun u ↦ by
-    rw [ContinuousLinearMap.norm_posSqrt_apply_sq (F.op_nonneg Δ hΔ) u,
-      F.inner_op_apply_left Δ hΔ u, RCLike.re_eq_complex_re, Complex.ofReal_re, measureReal_def]
-  have hy : ‖S ψ‖ * ‖S ξ‖ ≤
-      (‖ξ‖ / (2 * ‖ψ‖)) * ‖S ψ‖ ^ 2 + (‖ψ‖ / (2 * ‖ξ‖)) * ‖S ξ‖ ^ 2 := by
-    have hYoung := two_mul_le_add_mul_sq (a := ‖S ψ‖) (b := ‖S ξ‖)
-      (ε := ‖ξ‖ / ‖ψ‖) (div_pos hξ hψ)
-    have hscale : (‖ξ‖ / ‖ψ‖) * ‖S ψ‖ ^ 2 + (‖ξ‖ / ‖ψ‖)⁻¹ * ‖S ξ‖ ^ 2 =
-        2 * ((‖ξ‖ / (2 * ‖ψ‖)) * ‖S ψ‖ ^ 2 + (‖ψ‖ / (2 * ‖ξ‖)) * ‖S ξ‖ ^ 2) := by
-      field_simp [hψ.ne', hξ.ne']
-    nlinarith only [hYoung, hscale]
-  rw [hnorm_sq ψ, hnorm_sq ξ] at hy
-  exact hcs.trans hy
+  set z : ℂ := F.polarizedComplexMeasure ψ ξ Δ
+  by_cases hz : z = 0
+  · rw [hz, norm_zero]
+    have := measureReal_nonneg (μ := F.diag ψ) (s := Δ)
+    have := measureReal_nonneg (μ := F.diag ξ) (s := Δ)
+    positivity
+  have hzn : 0 < ‖z‖ := norm_pos_iff.mpr hz
+  set t : ℝ := Real.sqrt (‖ξ‖ / ‖ψ‖)
+  have ht : 0 < t := Real.sqrt_pos.mpr (div_pos hξ hψ)
+  set c : ℂ := star z / (‖z‖ : ℂ)
+  have hnorm_ne : (‖z‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hzn.ne'
+  have hc_mul : c * z = (‖z‖ : ℂ) := by
+    have hmul : star z * z = (‖z‖ : ℂ) ^ 2 := by
+      rw [RCLike.star_def, Complex.conj_mul']
+    calc c * z = (star z * z) / (‖z‖ : ℂ) := div_mul_eq_mul_div _ _ _
+      _ = (‖z‖ : ℂ) ^ 2 / (‖z‖ : ℂ) := by rw [hmul]
+      _ = (‖z‖ : ℂ) := by field_simp [hnorm_ne]
+  have hc_norm : star c * c = 1 := by
+    have hmul : z * star z = (‖z‖ : ℂ) ^ 2 := by
+      rw [RCLike.star_def, Complex.mul_conj']
+    simp only [c, star_div₀, star_star]
+    rw [show star (‖z‖ : ℂ) = (‖z‖ : ℂ) by rw [RCLike.star_def, Complex.conj_ofReal]]
+    calc z / (‖z‖ : ℂ) * (star z / (‖z‖ : ℂ))
+        = (z * star z) / (‖z‖ : ℂ) ^ 2 := by ring
+      _ = (‖z‖ : ℂ) ^ 2 / (‖z‖ : ℂ) ^ 2 := by rw [hmul]
+      _ = 1 := div_self (pow_ne_zero 2 hnorm_ne)
+  have hpos : LinearMap.IsPositive (F.op Δ hΔ).toLinearMap := F.isPositive_op Δ hΔ
+  set s : ℂ := ((t⁻¹ : ℝ) : ℂ)
+  have hineq := hpos.two_mul_re_inner_le ((t : ℂ) • ψ) ((s * c) • ξ)
+  have hlhs : RCLike.re ⟪(t : ℂ) • ψ, (F.op Δ hΔ).toLinearMap ((s * c) • ξ)⟫_ℂ = ‖z‖ := by
+    change (⟪(t : ℂ) • ψ, F.op Δ hΔ ((s * c) • ξ)⟫_ℂ).re = ‖z‖
+    rw [map_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal,
+      ← F.polarizedComplexMeasure_apply ψ ξ Δ hΔ]
+    have hsimp : (t : ℂ) * (s * c * z) = (‖z‖ : ℂ) := by
+      have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+      calc (t : ℂ) * (s * c * z)
+          = ((t : ℂ) * (t : ℂ)⁻¹) * (c * z) := by
+              rw [show s = (t : ℂ)⁻¹ from Complex.ofReal_inv t]; ring
+        _ = 1 * (‖z‖ : ℂ) := by rw [mul_inv_cancel₀ ht_ne, hc_mul]
+        _ = (‖z‖ : ℂ) := one_mul _
+    rw [hsimp, Complex.ofReal_re]
+  have hrhs1 : RCLike.re ⟪(t : ℂ) • ψ, (F.op Δ hΔ).toLinearMap ((t : ℂ) • ψ)⟫_ℂ =
+      (‖ξ‖ / ‖ψ‖) * (F.diag ψ).real Δ := by
+    change (⟪(t : ℂ) • ψ, F.op Δ hΔ ((t : ℂ) • ψ)⟫_ℂ).re = _
+    rw [map_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal,
+      F.inner_op Δ hΔ ψ, ← measureReal_def]
+    have hsq : t * t = ‖ξ‖ / ‖ψ‖ := Real.mul_self_sqrt (div_pos hξ hψ).le
+    rw [← mul_assoc, ← Complex.ofReal_mul, hsq, ← Complex.ofReal_mul, Complex.ofReal_re]
+  have hrhs2 : RCLike.re ⟪(s * c) • ξ, (F.op Δ hΔ).toLinearMap ((s * c) • ξ)⟫_ℂ =
+      (‖ψ‖ / ‖ξ‖) * (F.diag ξ).real Δ := by
+    change (⟪(s * c) • ξ, F.op Δ hΔ ((s * c) • ξ)⟫_ℂ).re = _
+    rw [map_smul, inner_smul_left, inner_smul_right, F.inner_op Δ hΔ ξ, ← measureReal_def]
+    have hstar : (starRingEnd ℂ) (s * c) * (s * c) = ((‖ψ‖ / ‖ξ‖ : ℝ) : ℂ) := by
+      have hsq : t⁻¹ * t⁻¹ = ‖ψ‖ / ‖ξ‖ := by
+        rw [← mul_inv, Real.mul_self_sqrt (div_pos hξ hψ).le, inv_div]
+      calc (starRingEnd ℂ) (s * c) * (s * c)
+          = (s * s) * (star c * c) := by
+              rw [map_mul, Complex.conj_ofReal, RCLike.star_def]; ring
+        _ = ((t⁻¹ * t⁻¹ : ℝ) : ℂ) * 1 := by rw [hc_norm, Complex.ofReal_mul]
+        _ = ((‖ψ‖ / ‖ξ‖ : ℝ) : ℂ) := by rw [mul_one, hsq]
+    rw [← mul_assoc, hstar, ← Complex.ofReal_mul, Complex.ofReal_re]
+  rw [hlhs, hrhs1, hrhs2] at hineq
+  have h1 : ‖ξ‖ / ‖ψ‖ = 2 * (‖ξ‖ / (2 * ‖ψ‖)) := by field_simp [hψ.ne']
+  have h2 : ‖ψ‖ / ‖ξ‖ = 2 * (‖ψ‖ / (2 * ‖ξ‖)) := by field_simp [hξ.ne']
+  rw [h1, h2] at hineq
+  linarith
 
 /-- Pointwise Young-type inequality for matrix elements of `F(Δ)`. -/
 theorem norm_polarizedComplexMeasure_apply_le (F : SemispectralMeasure Ω H) {ψ ξ : H}
@@ -801,8 +836,8 @@ theorem polarizedComplexMeasure_variation_univ_le (F : SemispectralMeasure Ω H)
     calc (a : ℝ) * (F.diag ψ).real Set.univ + (b : ℝ) * (F.diag ξ).real Set.univ
         ≤ (a : ℝ) * (‖F.op Set.univ MeasurableSet.univ‖ * ‖ψ‖ ^ 2) +
             (b : ℝ) * (‖F.op Set.univ MeasurableSet.univ‖ * ‖ξ‖ ^ 2) :=
-          add_le_add (mul_le_mul_of_nonneg_left (F.diag_real_univ_le ψ) a.2)
-            (mul_le_mul_of_nonneg_left (F.diag_real_univ_le ξ) b.2)
+          add_le_add (mul_le_mul_of_nonneg_left (F.diag_real_univ_le ψ) a.val_nonneg)
+            (mul_le_mul_of_nonneg_left (F.diag_real_univ_le ξ) b.val_nonneg)
       _ = ‖F.op Set.univ MeasurableSet.univ‖ * ‖ψ‖ * ‖ξ‖ := by
           rw [show (a : ℝ) = ‖ξ‖ / (2 * ‖ψ‖) from rfl,
             show (b : ℝ) = ‖ψ‖ / (2 * ‖ξ‖) from rfl]
@@ -1073,7 +1108,7 @@ lemma op_union (Q : PosOpValMeasure X H) {B₁ B₂ : Set X}
 theorem op_finset_biUnion (Q : PosOpValMeasure X H) {ι : Type*} (s : Finset ι)
     {f : ι → Set X} (hd : Set.PairwiseDisjoint (↑s) f) (hm : ∀ b ∈ s, MeasurableSet (f b)) :
     Q.op (⋃ b ∈ s, f b) (Finset.measurableSet_biUnion s hm) =
-      ∑ p ∈ s.attach, Q.op (f p.1) (hm p.1 p.2) :=
+      ∑ p ∈ s.attach, Q.op (f p.val) (hm p.val p.property) :=
   Q.toSemispectralMeasure.op_finset_biUnion_aux s hd hm
 
 @[simp] lemma op_compl (Q : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :

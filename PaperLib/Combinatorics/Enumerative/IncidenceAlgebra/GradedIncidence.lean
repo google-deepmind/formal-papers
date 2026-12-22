@@ -54,6 +54,11 @@ partial orders and the polynomial grade-reflection involution on incidence algeb
 - `PaperLib.IncidenceAlgebra.IsGradePalindromic`,
   `PaperLib.IncidenceAlgebra.isGradePalindromic_zeta_add_rankZeta`: grade-palindromic elements and
   their algebraic closure properties.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Incidence Coalgebras: Automorphisms and Derivations*,
+  arXiv:2312.05504 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,15 +143,15 @@ private def unitriangularInvFun (f : IncidenceAlgebra 𝕜 α) (a : α) : α →
     if a = b then 1
     else
       -∑ x ∈ (Ico a b).attach,
-          let h := mem_Ico.1 x.2
-          have : #(Icc a x.1) < #(Icc a b) :=
+          let h := mem_Ico.1 x.property
+          have : #(Icc a x.val) < #(Icc a b) :=
             card_lt_card (Icc_ssubset_Icc_right (h.1.trans h.2.le) le_rfl h.2)
-          unitriangularInvFun f a x.1 * f x.1 b
+          unitriangularInvFun f a x.val * f x.val b
 termination_by b => #(Icc a b)
 
 private lemma unitriangularInvFun_apply (f : IncidenceAlgebra 𝕜 α) (a b : α) :
     unitriangularInvFun f a b =
-      if a = b then 1 else -∑ x ∈ (Ico a b).attach, unitriangularInvFun f a x.1 * f x.1 b := by
+      if a = b then 1 else -∑ x ∈ (Ico a b).attach, unitriangularInvFun f a x.val * f x.val b := by
   rw [unitriangularInvFun]
 
 /-- Recursive unitriangular inverse of an element $f$ in the incidence algebra over a locally
@@ -202,15 +207,16 @@ private def unitriangularInvRightFun (f : IncidenceAlgebra 𝕜 α) (b : α) : �
     if a = b then 1
     else
       -∑ x ∈ (Ioc a b).attach,
-          let h := mem_Ioc.1 x.2
-          have : #(Icc x.1 b) < #(Icc a b) :=
+          let h := mem_Ioc.1 x.property
+          have : #(Icc x.val b) < #(Icc a b) :=
             card_lt_card (Icc_ssubset_Icc_left (h.1.le.trans h.2) h.1 le_rfl)
-          f a x.1 * unitriangularInvRightFun f b x.1
+          f a x.val * unitriangularInvRightFun f b x.val
 termination_by a => #(Icc a b)
 
 private lemma unitriangularInvRightFun_apply (f : IncidenceAlgebra 𝕜 α) (a b : α) :
     unitriangularInvRightFun f b a =
-      if a = b then 1 else -∑ x ∈ (Ioc a b).attach, f a x.1 * unitriangularInvRightFun f b x.1 := by
+      if a = b then 1 else -∑ x ∈ (Ioc a b).attach,
+        f a x.val * unitriangularInvRightFun f b x.val := by
   rw [unitriangularInvRightFun]
 
 private def unitriangularInvRight (f : IncidenceAlgebra 𝕜 α) : IncidenceAlgebra 𝕜 α where
@@ -760,12 +766,12 @@ variable (R α : Type*) [Ring R] [PartialOrder α] [LocallyFiniteOrder α] [Grad
 /-- Grade reflection as an involutive ring automorphism of
 `PaperLib.IncidenceAlgebra.gradedSubring`. -/
 noncomputable def gradedSubringReflectEquiv : gradedSubring R α ≃+* gradedSubring R α where
-  toFun x := ⟨gradeReflect x.1, x.2.gradeReflect⟩
-  invFun x := ⟨gradeReflect x.1, x.2.gradeReflect⟩
-  left_inv x := Subtype.ext (gradeReflect_gradeReflect x.1)
-  right_inv x := Subtype.ext (gradeReflect_gradeReflect x.1)
-  map_mul' x y := Subtype.ext (x.2.gradeReflect_mul y.2)
-  map_add' x y := Subtype.ext (gradeReflect_add x.1 y.1)
+  toFun x := ⟨gradeReflect x.val, x.property.gradeReflect⟩
+  invFun x := ⟨gradeReflect x.val, x.property.gradeReflect⟩
+  left_inv x := Subtype.ext (gradeReflect_gradeReflect x.val)
+  right_inv x := Subtype.ext (gradeReflect_gradeReflect x.val)
+  map_mul' x y := Subtype.ext (x.property.gradeReflect_mul y.property)
+  map_add' x y := Subtype.ext (gradeReflect_add x.val y.val)
 
 variable {R α}
 
@@ -791,7 +797,7 @@ lemma gradedSubringReflectEquiv_symm_eq :
 @[simp]
 lemma gradedSubringReflectEquiv_apply_apply (x : gradedSubring R α) :
     gradedSubringReflectEquiv R α (gradedSubringReflectEquiv R α x) = x :=
-  Subtype.ext (gradeReflect_gradeReflect x.1)
+  Subtype.ext (gradeReflect_gradeReflect x.val)
 
 /-- Self-composition of `PaperLib.IncidenceAlgebra.gradedSubringReflectEquiv` is the identity ring
 equivalence. -/

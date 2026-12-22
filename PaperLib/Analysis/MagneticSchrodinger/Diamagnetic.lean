@@ -381,22 +381,16 @@ private theorem hasWeakFDerivOn_abs (u : ComplexW12 μ ⊤) :
   obtain ⟨bn, hbn_mem, hbn⟩ := mem_closure_iff_seq_limit.1
     (TauCeti.W1p.denseRange_ofTestFunctionₗ_top (mu := μ) (p := 2) ENNReal.ofNat_ne_top u.im)
   choose φn hφn using han_mem; choose ψn hψn using hbn_mem
-  have hva : Tendsto (fun n ↦ TauCeti.W1p.value (an n)) atTop (𝓝 (TauCeti.W1p.value u.re)) := by
-    have h := (TauCeti.W1p.valueL.continuous.tendsto u.re).comp han
-    rw [TauCeti.W1p.valueL_apply] at h
-    exact h.congr fun n ↦ TauCeti.W1p.valueL_apply (an n)
-  have hvb : Tendsto (fun n ↦ TauCeti.W1p.value (bn n)) atTop (𝓝 (TauCeti.W1p.value u.im)) := by
-    have h := (TauCeti.W1p.valueL.continuous.tendsto u.im).comp hbn
-    rw [TauCeti.W1p.valueL_apply] at h
-    exact h.congr fun n ↦ TauCeti.W1p.valueL_apply (bn n)
+  have hva : Tendsto (fun n ↦ TauCeti.W1p.value (an n)) atTop (𝓝 (TauCeti.W1p.value u.re)) :=
+    (TauCeti.W1p.value.continuous.tendsto u.re).comp han
+  have hvb : Tendsto (fun n ↦ TauCeti.W1p.value (bn n)) atTop (𝓝 (TauCeti.W1p.value u.im)) :=
+    (TauCeti.W1p.value.continuous.tendsto u.im).comp hbn
   have hga : Tendsto (fun n ↦ TauCeti.W1p.gradient (an n)) atTop (𝓝 (ComplexW12.reGrad u)) := by
-    have h := (TauCeti.W1p.gradientL.continuous.tendsto u.re).comp han
-    rw [TauCeti.W1p.gradientL_apply, ← ComplexW12.reGrad_apply] at h
-    exact h.congr fun n ↦ TauCeti.W1p.gradientL_apply (an n)
+    rw [ComplexW12.reGrad_apply]
+    exact (TauCeti.W1p.gradient.continuous.tendsto u.re).comp han
   have hgb : Tendsto (fun n ↦ TauCeti.W1p.gradient (bn n)) atTop (𝓝 (ComplexW12.imGrad u)) := by
-    have h := (TauCeti.W1p.gradientL.continuous.tendsto u.im).comp hbn
-    rw [TauCeti.W1p.gradientL_apply, ← ComplexW12.imGrad_apply] at h
-    exact h.congr fun n ↦ TauCeti.W1p.gradientL_apply (bn n)
+    rw [ComplexW12.imGrad_apply]
+    exact (TauCeti.W1p.gradient.continuous.tendsto u.im).comp hbn
   obtain ⟨ns, hns, hns_a⟩ := (tendstoInMeasure_of_tendsto_Lp hva).exists_seq_tendsto_ae
   obtain ⟨ms, hms, hms_b⟩ :=
     (tendstoInMeasure_of_tendsto_Lp (hvb.comp hns.tendsto_atTop)).exists_seq_tendsto_ae
@@ -577,8 +571,7 @@ theorem W1p_value_absW12_ae (u : ComplexW12 μ ⊤) :
 
 @[simp] theorem absW12_zero : absW12 (0 : ComplexW12 μ ⊤) = 0 := by
   refine TauCeti.W1p.ext_value (Lp.ext ?_)
-  have h0 : TauCeti.W1p.value (0 : TauCeti.W1p μ ⊤ 2) = 0 := by
-    rw [← TauCeti.W1p.valueL_apply]; exact map_zero _
+  have h0 : TauCeti.W1p.value (0 : TauCeti.W1p μ ⊤ 2) = 0 := map_zero _
   filter_upwards [W1p_value_absW12_ae (0 : ComplexW12 μ ⊤),
     Lp.coeFn_zero ℂ 2 (μ.restrict (⊤ : Opens E)),
     Lp.coeFn_zero ℝ 2 (μ.restrict (⊤ : Opens E))] with x hx hzc hzr
@@ -931,9 +924,9 @@ def weightMul : ConfinedW12 E →L[ℂ] Lp ℂ 2 (volume : Measure E) :=
 def toLp : ConfinedW12 E →L[ℂ] Lp ℂ 2 (volume : Measure E) :=
   lpTopₗᵢ.toContinuousLinearMap.comp (ComplexW12.toLp.comp toComplexW12)
 
-theorem toComplexW12_apply (u : ConfinedW12 E) : toComplexW12 u = WithLp.fst u.1 := (rfl)
+theorem toComplexW12_apply (u : ConfinedW12 E) : toComplexW12 u = WithLp.fst u.val := (rfl)
 
-theorem weightMul_apply (u : ConfinedW12 E) : weightMul u = WithLp.snd u.1 := (rfl)
+theorem weightMul_apply (u : ConfinedW12 E) : weightMul u = WithLp.snd u.val := (rfl)
 
 /-- Almost-everywhere identification of `ConfinedW12.toLp u` with
 `ComplexW12.toLp (toComplexW12 u)`. -/
@@ -943,12 +936,12 @@ theorem toLp_apply_ae (u : ConfinedW12 E) :
 /-- Almost-everywhere identity `(weightMul u)(x) = ‖x‖ · (toLp u)(x)`. -/
 theorem weightMul_ae (u : ConfinedW12 E) :
     (weightMul u : E → ℂ) =ᵐ[volume] fun x ↦ (‖x‖ : ℂ) * toLp u x := by
-  filter_upwards [mem_confinedW12Submodule_iff.1 u.2, toLp_apply_ae u] with x h1 h2
+  filter_upwards [mem_confinedW12Submodule_iff.1 u.property, toLp_apply_ae u] with x h1 h2
   rw [weightMul_apply, h1, h2, toComplexW12_apply]
 
 /-- The squared norm on `ConfinedW12 E` is `‖toComplexW12 u‖² + ‖weightMul u‖²`. -/
 theorem norm_sq_eq (u : ConfinedW12 E) : ‖u‖ ^ 2 = ‖toComplexW12 u‖ ^ 2 + ‖weightMul u‖ ^ 2 := by
-  simpa [toComplexW12_apply, weightMul_apply] using WithLp.prod_norm_sq_eq_of_L2 u.1
+  simpa [toComplexW12_apply, weightMul_apply] using WithLp.prod_norm_sq_eq_of_L2 u.val
 
 /-- The canonical embedding `ConfinedW12.toLp` is injective. -/
 theorem toLp_injective : Function.Injective (toLp (E := E)) := by
@@ -1007,7 +1000,7 @@ private def confinedBallOp (n : ℕ) :
       Metric.isOpen_ball.measurableSet.nullMeasurableSet (subset_univ _)).toContinuousLinearMap
   let valRes : TauCeti.W1p (volume : Measure E) ⊤ 2 →L[ℝ]
       Lp ℝ 2 ((volume : Measure E).restrict B) :=
-    (TauCeti.W1p.valueL (mu := (volume : Measure E)) (Omega := B) (p := 2)).comp
+    (TauCeti.W1p.value (mu := (volume : Measure E)) (Omega := B) (p := 2)).comp
       (TauCeti.W1p.restrictL (le_top : B ≤ ⊤))
   ofRealTop.comp (ext.comp valRes)
 
@@ -1031,13 +1024,13 @@ private theorem isCompactOperator_confinedBallOp (n : ℕ) :
       Metric.isOpen_ball.measurableSet.nullMeasurableSet (subset_univ _)).toContinuousLinearMap
   let valRes : TauCeti.W1p (volume : Measure E) ⊤ 2 →L[ℝ]
       Lp ℝ 2 ((volume : Measure E).restrict B) :=
-    (TauCeti.W1p.valueL (mu := (volume : Measure E)) (Omega := B) (p := 2)).comp
+    (TauCeti.W1p.value (mu := (volume : Measure E)) (Omega := B) (p := 2)).comp
       (TauCeti.W1p.restrictL (le_top : B ≤ ⊤))
   have hVc : IsCompact (closure ((B : Opens E) : Set E)) :=
     (isCompact_closedBall (0 : E) ((n : ℝ) + 1)).of_isClosed_subset isClosed_closure
       closure_ball_subset_closedBall
   have hcore : IsCompactOperator valRes :=
-    TauCeti.W1p.isCompactOperator_valueL_restrictL (mu := (volume : Measure E))
+    TauCeti.W1p.isCompactOperator_value_restrictL (mu := (volume : Measure E))
       (Omega := ⊤) (V := B) (p := 2) hVc (subset_univ _)
   have h1 : IsCompactOperator (ext.comp valRes) := by
     rw [ContinuousLinearMap.coe_comp]
@@ -1054,7 +1047,7 @@ private theorem confinedBallOp_ae (n : ℕ) (w : TauCeti.W1p (volume : Measure E
   let B : Opens E := ⟨Metric.ball 0 ((n : ℝ) + 1), Metric.isOpen_ball⟩
   let valRes : TauCeti.W1p (volume : Measure E) ⊤ 2 →L[ℝ]
       Lp ℝ 2 ((volume : Measure E).restrict B) :=
-    (TauCeti.W1p.valueL (mu := (volume : Measure E)) (Omega := B) (p := 2)).comp
+    (TauCeti.W1p.value (mu := (volume : Measure E)) (Omega := B) (p := 2)).comp
       (TauCeti.W1p.restrictL (le_top : B ≤ ⊤))
   let ext : Lp ℝ 2 ((volume : Measure E).restrict B) →L[ℝ]
       Lp ℝ 2 ((volume : Measure E).restrict (⊤ : Opens E)) :=
@@ -1062,7 +1055,7 @@ private theorem confinedBallOp_ae (n : ℕ) (w : TauCeti.W1p (volume : Measure E
       Metric.isOpen_ball.measurableSet.nullMeasurableSet (subset_univ _)).toContinuousLinearMap
   have hres : (valRes w : E → ℝ) =ᵐ[(volume : Measure E).restrict B]
       (TauCeti.W1p.value w : E → ℝ) := by
-    simpa [valRes, TauCeti.W1p.valueL_apply] using TauCeti.W1p.value_restrictL_ae (le_top : B ≤ ⊤) w
+    simpa [valRes] using TauCeti.W1p.value_restrictL_ae (le_top : B ≤ ⊤) w
   have hind : (ext (valRes w) : E → ℝ) =ᵐ[volume]
       (Metric.ball (0 : E) ((n : ℝ) + 1)).indicator (TauCeti.W1p.value w : E → ℝ) :=
     (aeEq_of_aeEq_restrict_top (TauCeti.coeFn_extendByZeroLpₗᵢ ℝ

@@ -42,6 +42,11 @@ intervals `[a, b]`:
   for even `Q ≥ 2` and `N ≥ 1`.
 * `Quadrature.abs_integral_sub_compositeNewtonCotes_le`: uniform derivative bound on `[a, b]`.
 * `Quadrature.compositeNewtonCotes_two_error`: composite Simpson `Q = 2` specialization.
+
+## References
+
+* A. H. Nzokem, *Enhanced Fractional Fourier Transform (FRFT) scheme based on closed
+  Newton-Cotes rules*, arXiv:2311.16379 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1236,7 +1241,7 @@ theorem exists_integral_sub_compositeNewtonCotes_eq {Q N : ℕ} (hQeven : Even Q
   have hsum_int := intervalIntegral.sum_integral_adjacent_intervals hint_f
   rw [hx0, hxN] at hsum_int
   have hsum_err : (∫ t in a..b, f t) - compositeNewtonCotes Q N f a b =
-      -((h ^ (Q + 3) * (∑ p : Fin N, iteratedDeriv (Q + 2) f (c p.1 p.2)) /
+      -((h ^ (Q + 3) * (∑ p : Fin N, iteratedDeriv (Q + 2) f (c p.val p.isLt)) /
         ((Q + 2).factorial : ℝ)) * ∫ y in (0 : ℝ)..Q, newtonCotesErrorKernel Q y) := by
     rw [← hsum_int, compositeNewtonCotes_apply]
     simp only [smul_eq_mul, Finset.mul_sum]
@@ -1246,9 +1251,9 @@ theorem exists_integral_sub_compositeNewtonCotes_eq {Q N : ℕ} (hQeven : Even Q
           ∑ j ∈ Finset.range (Q + 1),
             h * (newtonCotesWeight Q j * f (a + ((Q * p + j : ℕ) : ℝ) * h))) =
         ∑ p : Fin N,
-          ((∫ t in x p.1..x (p.1 + 1), f t) -
+          ((∫ t in x p.val..x (p.val + 1), f t) -
             h * ∑ j ∈ Finset.range (Q + 1),
-              newtonCotesWeight Q j * f (a + ((Q * p.1 + j : ℕ) : ℝ) * h)) := by
+              newtonCotesWeight Q j * f (a + ((Q * p.val + j : ℕ) : ℝ) * h)) := by
       rw [← Fin.sum_univ_eq_sum_range _ N]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [← Finset.mul_sum]
@@ -1257,21 +1262,21 @@ theorem exists_integral_sub_compositeNewtonCotes_eq {Q N : ℕ} (hQeven : Even Q
           h * (newtonCotesWeight Q j * f (a + ((Q * p + j : ℕ) : ℝ) * h))) = _
     rw [hrange_eq]
     have hterm : ∑ p : Fin N,
-        ((∫ t in x p.1..x (p.1 + 1), f t) -
+        ((∫ t in x p.val..x (p.val + 1), f t) -
           h * ∑ j ∈ Finset.range (Q + 1),
-            newtonCotesWeight Q j * f (a + ((Q * p.1 + j : ℕ) : ℝ) * h)) =
+            newtonCotesWeight Q j * f (a + ((Q * p.val + j : ℕ) : ℝ) * h)) =
         ∑ p : Fin N,
-          -((h ^ (Q + 3) * iteratedDeriv (Q + 2) f (c p.1 p.2) / ((Q + 2).factorial : ℝ)) *
+          -((h ^ (Q + 3) * iteratedDeriv (Q + 2) f (c p.val p.isLt) / ((Q + 2).factorial : ℝ)) *
             ∫ y in (0 : ℝ)..Q, newtonCotesErrorKernel Q y) :=
-      Finset.sum_congr rfl fun p _ ↦ hc_eq p.1 p.2
+      Finset.sum_congr rfl fun p _ ↦ hc_eq p.val p.isLt
     have hpull : ∑ p : Fin N,
-        (h ^ (Q + 3) * iteratedDeriv (Q + 2) f (c p.1 p.2) / ((Q + 2).factorial : ℝ)) =
-        h ^ (Q + 3) * (∑ p : Fin N, iteratedDeriv (Q + 2) f (c p.1 p.2)) /
+        (h ^ (Q + 3) * iteratedDeriv (Q + 2) f (c p.val p.isLt) / ((Q + 2).factorial : ℝ)) =
+        h ^ (Q + 3) * (∑ p : Fin N, iteratedDeriv (Q + 2) f (c p.val p.isLt)) /
           ((Q + 2).factorial : ℝ) := by
       simp only [div_eq_mul_inv, ← Finset.sum_mul, ← Finset.mul_sum]
     rw [hterm, Finset.sum_neg_distrib, ← Finset.sum_mul, hpull, ← Finset.mul_sum]
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.mp (by omega)
-  let vals : Fin N → ℝ := fun p ↦ iteratedDeriv (Q + 2) f (c p.1 p.2)
+  let vals : Fin N → ℝ := fun p ↦ iteratedDeriv (Q + 2) f (c p.val p.isLt)
   obtain ⟨pmin, _, hpmin⟩ := Finset.exists_min_image Finset.univ vals Finset.univ_nonempty
   obtain ⟨pmax, _, hpmax⟩ := Finset.exists_max_image Finset.univ vals Finset.univ_nonempty
   set avg : ℝ := (∑ p : Fin N, vals p) / (N : ℝ)
@@ -1287,8 +1292,8 @@ theorem exists_integral_sub_compositeNewtonCotes_eq {Q N : ℕ} (hQeven : Even Q
       simp [Finset.sum_const, nsmul_eq_mul]
     rw [hc]
     exact Finset.sum_le_sum fun p _ ↦ hpmax p (Finset.mem_univ p)
-  have hc_Ioo : ∀ p : Fin N, c p.1 p.2 ∈ Set.Ioo a b := fun p ↦
-    Set.Ioo_subset_Ioo (hx_mem p.1 p.2.le).1 (hx_mem (p.1 + 1) p.2).2 (hc_in p.1 p.2)
+  have hc_Ioo : ∀ p : Fin N, c p.val p.isLt ∈ Set.Ioo a b := fun p ↦
+    Set.Ioo_subset_Ioo (hx_mem p.val p.isLt.le).1 (hx_mem (p.val + 1) p.isLt).2 (hc_in p.val p.isLt)
   have hu_ab : UniqueDiffOn ℝ (Set.Icc a b) := uniqueDiffOn_Icc hab
   have hcont_fderiv : ContinuousOn (iteratedDeriv (Q + 2) f) (Set.Ioo a b) := by
     have hc_within := hf.continuousOn_iteratedDerivWithin (le_refl _) hu_ab
@@ -1296,8 +1301,8 @@ theorem exists_integral_sub_compositeNewtonCotes_eq {Q N : ℕ} (hQeven : Even Q
     exact (iteratedDerivWithin_eq_iteratedDeriv hu_ab
       ((hf.contDiffAt (Icc_mem_nhds hz.1 hz.2)).of_le le_rfl)
       (Set.Ioo_subset_Icc_self hz)).symm
-  let cmin := c pmin.1 pmin.2
-  let cmax := c pmax.1 pmax.2
+  let cmin := c pmin.val pmin.isLt
+  let cmax := c pmax.val pmax.isLt
   have hcmin_Ioo : cmin ∈ Set.Ioo a b := hc_Ioo pmin
   have hcmax_Ioo : cmax ∈ Set.Ioo a b := hc_Ioo pmax
   have hsub_ab : Set.Icc (min cmin cmax) (max cmin cmax) ⊆ Set.Ioo a b :=

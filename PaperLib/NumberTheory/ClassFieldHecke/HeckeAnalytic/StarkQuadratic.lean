@@ -16,7 +16,8 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.PartialSum
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.NumberTheory.LSeries.SumCoeff
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 import TauCeti.NumberTheory.NumberField.Units.Regulator.Basic
@@ -50,12 +51,13 @@ private theorem abs_residue_sub_sum_char_div_le {E : Type*} [Field E] [NumberFie
     |NumberField.dedekindZeta_residue E -
       ∑ d ∈ Finset.Icc 1 Y,
         ((TauCeti.Multiquadratic.fundamentalDiscriminantChar (NumberField.discr E)
-          (TauCeti.Multiquadratic.isFundamentalDiscr_discr hdeg) d : ℤ) : ℝ) / (d : ℝ)| ≤
+          (@NumberField.QuadraticField.isFundamentalDiscr_discr E _ _ ⟨hdeg⟩) d : ℤ) : ℝ) /
+          (d : ℝ)| ≤
       2 * ((NumberField.discr E).natAbs : ℝ) / (Y : ℝ) := by
   set D : ℕ := (NumberField.discr E).natAbs
   let _ : NeZero D := ⟨(Int.natAbs_pos.mpr (NumberField.discr_ne_zero E)).ne'⟩
   let ψ := TauCeti.Multiquadratic.fundamentalDiscriminantChar (NumberField.discr E)
-    (TauCeti.Multiquadratic.isFundamentalDiscr_discr hdeg)
+    (@NumberField.QuadraticField.isFundamentalDiscr_discr E _ _ ⟨hdeg⟩)
   let χ : DirichletCharacter ℂ D := ψ.ringHomComp (Int.castRingHom ℂ)
   have hχ : χ ≠ 1 :=
     TauCeti.Multiquadratic.ringHomComp_fundamentalDiscriminantChar_discr_ne_one hdeg
@@ -155,7 +157,7 @@ private theorem abs_sum_dedekindZetaCoeff_sub_le {E : Type*} [Field E] [NumberFi
   set D : ℕ := (NumberField.discr E).natAbs
   let _ : NeZero D := ⟨(Int.natAbs_pos.mpr (NumberField.discr_ne_zero E)).ne'⟩
   let ψ := TauCeti.Multiquadratic.fundamentalDiscriminantChar (NumberField.discr E)
-    (TauCeti.Multiquadratic.isFundamentalDiscr_discr hdeg)
+    (@NumberField.QuadraticField.isFundamentalDiscr_discr E _ _ ⟨hdeg⟩)
   let χ : DirichletCharacter ℂ D := ψ.ringHomComp (Int.castRingHom ℂ)
   have hχ : χ ≠ 1 :=
     TauCeti.Multiquadratic.ringHomComp_fundamentalDiscriminantChar_discr_ne_one hdeg
@@ -167,7 +169,8 @@ private theorem abs_sum_dedekindZetaCoeff_sub_le {E : Type*} [Field E] [NumberFi
     exact DirichletCharacter.norm_sum_Icc_le_level χ hχ n
   have hψ_abs (d : ℕ) : |((ψ d : ℤ) : ℝ)| ≤ 1 := by
     rcases TauCeti.Multiquadratic.fundamentalDiscriminantChar_isQuadratic
-      (TauCeti.Multiquadratic.isFundamentalDiscr_discr hdeg) d with h | h | h <;> simp [ψ, h]
+      (@NumberField.QuadraticField.isFundamentalDiscr_discr E _ _ ⟨hdeg⟩) d with h | h | h <;>
+      simp [ψ, h]
   have hconv : ∑ n ∈ Finset.Icc 1 N, (TauCeti.dedekindZetaCoeff E n : ℝ) =
       ∑ d ∈ Finset.Icc 1 N, ((ψ d : ℤ) : ℝ) * ((N / d : ℕ) : ℝ) := by
     have hint : ∑ n ∈ Finset.Icc 1 N, (TauCeti.dedekindZetaCoeff E n : ℤ) =
@@ -445,9 +448,10 @@ private theorem dedekindZetaC_sub_L_mul_riemannZeta_eq {E : Type*} [Field E] [Nu
   intro D L g
   have hO := norm_sum_cutoff_isBigO hdeg
   let _ : NeZero D := ⟨(Int.natAbs_pos.mpr (NumberField.discr_ne_zero E)).ne'⟩
-  let χ : DirichletCharacter ℂ D := (TauCeti.Multiquadratic.fundamentalDiscriminantChar
-    (NumberField.discr E) (TauCeti.Multiquadratic.isFundamentalDiscr_discr hdeg)).ringHomComp
-    (Int.castRingHom ℂ)
+  let χ : DirichletCharacter ℂ D :=
+    (TauCeti.Multiquadratic.fundamentalDiscriminantChar (NumberField.discr E)
+      (@NumberField.QuadraticField.isFundamentalDiscr_discr E _ _ ⟨hdeg⟩)).ringHomComp
+      (Int.castRingHom ℂ)
   have hχ : χ ≠ 1 :=
     TauCeti.Multiquadratic.ringHomComp_fundamentalDiscriminantChar_discr_ne_one hdeg
   have hopen : IsOpen {z : ℂ | 1 / 2 < z.re} := isOpen_lt continuous_const Complex.continuous_re

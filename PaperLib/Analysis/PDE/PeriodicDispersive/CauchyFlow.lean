@@ -55,6 +55,11 @@ regularized long wave, and Rosenau equations) combining
 `PeriodicDispersive.smooth_of_dispersive_ode`, `H¹`/`H²` energy conservation, and
 `PeriodicDispersive.periodic_abs_sq_le_of_helmholtz_energy` /
 `PeriodicDispersive.periodic_abs_le_of_biharmonic_energy`.
+
+## References
+
+* Qifeng Zhang, Tong Yan, Guang-hua Gao, *The energy method for high-order invariants in shallow
+  water wave equations*, arXiv:2301.00990 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

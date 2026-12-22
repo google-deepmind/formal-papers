@@ -42,6 +42,11 @@ $q_0 \neq q_1$, and sharpness counterexamples at $q_0 = q_1 = 0$ and $h \equiv 0
   `RabinowitzFloer.cotangentRabinowitzPosCrit_planarCoriolis_zero_eq_empty`: sharpness
   counterexamples showing $\mathrm{Crit}^+$ can be empty when $q_0 = q_1$ (even for
   $h \equiv c > 0$) or when $h \equiv 0$ (violating $h > 0$).
+
+## References
+
+* Jagna Wiśniewska, *Two-boost problem for the Newtonian potential at the infinity*,
+  arXiv:2512.13373 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,12 +183,12 @@ theorem exists_posTime_reebChord_planarCoriolis_sub_of_ne
   have hchord := isCotangentReebChord_of_isCotangentRabinowitzCrit hH_cd1 hx.1
   have hact := cotangentRabinowitzAction_planarCoriolis_sub_eq (hh_cd.of_le hle1) hchord
   have hpos_prod : 0 < η * ∫ t in (0 : ℝ)..1,
-      (1 / 2 * ‖(v.1 t).2‖ ^ 2 + h (v.1 t) -
-        fderiv ℝ h (v.1 t) (TauCeti.cotangentLiouvilleField (v.1 t))) :=
+      (1 / 2 * ‖(v.val t).2‖ ^ 2 + h (v.val t) -
+        fderiv ℝ h (v.val t) (TauCeti.cotangentLiouvilleField (v.val t))) :=
     hact ▸ hx.2
   have hη : 0 < η :=
-    pos_of_mul_pos_left hpos_prod (integral_planarCoriolis_sub_action_pos hh v.1).le
-  exact ⟨v.1, η, hη, hchord⟩
+    pos_of_mul_pos_left hpos_prod (integral_planarCoriolis_sub_action_pos hh v.val).le
+  exact ⟨v.val, η, hη, hchord⟩
 
 end Corollaries
 
@@ -821,13 +826,13 @@ theorem cotangentRabinowitzPosCrit_planarCoriolis_sub_const_self_zero {c : ℝ} 
     exact hx.2.false
   have hsol := (planarCoriolis_chord_solution c hchord 1 (right_mem_Icc.mpr zero_le_one)).2
   rw [hchord.left_eq, hchord.right_eq, map_zero, zero_add, mul_one] at hsol
-  have hp0_vec : planarMomVec (x.1.1 0).2 = 0 :=
+  have hp0_vec : planarMomVec (x.1.val 0).2 = 0 :=
     (smul_eq_zero.mp hsol.symm).resolve_left hη_ne
-  have hp0 : (x.1.1 0).2 = 0 := by
+  have hp0 : (x.1.val 0).2 = 0 := by
     have := congrArg (InnerProductSpace.toDual ℝ E₂) hp0_vec
     simpa [toDual_planarMomVec] using this
   have hlev := hchord.level_eq (left_mem_Icc.mpr zero_le_one)
-  have hH0_0 : planarCoriolisHam (x.1.1 0) = 0 := by
+  have hH0_0 : planarCoriolisHam (x.1.val 0) = 0 := by
     rw [planarCoriolisHam_def, planarAngMom_def, hchord.left_eq, hp0]
     simp
   linarith
@@ -844,18 +849,18 @@ theorem cotangentRabinowitzPosCrit_planarCoriolis_zero_eq_empty (q₁ : E₂) :
   have hchord := isCotangentReebChord_of_isCotangentRabinowitzCrit
     (contDiff_planarCoriolisHam.sub contDiff_const) hx.1
   have hlev0 := hchord.level_eq (left_mem_Icc.mpr zero_le_one)
-  have hang0 : planarAngMom (x.1.1 0) = 0 := by
+  have hang0 : planarAngMom (x.1.val 0) = 0 := by
     rw [planarAngMom_def, hchord.left_eq]
     simp
-  have hnorm0 : ‖(x.1.1 0).2‖ = 0 := by
+  have hnorm0 : ‖(x.1.val 0).2‖ = 0 := by
     rw [planarCoriolisHam_def, hang0, add_zero, sub_zero] at hlev0
-    have hsq : ‖(x.1.1 0).2‖ ^ 2 = 0 := by linarith
+    have hsq : ‖(x.1.val 0).2‖ ^ 2 = 0 := by linarith
     exact sq_eq_zero_iff.mp hsq
-  have hp0 : (x.1.1 0).2 = 0 := norm_eq_zero.mp hnorm0
+  have hp0 : (x.1.val 0).2 = 0 := norm_eq_zero.mp hnorm0
   have hpm0 : planarMomVec (0 : StrongDual ℝ E₂) = 0 := by
     rw [planarMomVec_def]
     simp
-  have hp_all : ∀ t ∈ Set.Icc (0 : ℝ) 1, (x.1.1 t).2 = 0 := fun t ht ↦ by
+  have hp_all : ∀ t ∈ Set.Icc (0 : ℝ) 1, (x.1.val t).2 = 0 := fun t ht ↦ by
     have hm := (planarCoriolis_chord_solution 0 hchord t ht).1
     rw [hp0, hpm0, map_zero] at hm
     have := congrArg (InnerProductSpace.toDual ℝ E₂) hm
@@ -863,13 +868,13 @@ theorem cotangentRabinowitzPosCrit_planarCoriolis_zero_eq_empty (q₁ : E₂) :
   have hact := cotangentRabinowitzAction_planarCoriolis_sub_eq
     (h := fun _ ↦ (0 : ℝ)) contDiff_const hchord
   have hint_zero : (∫ t in (0 : ℝ)..1,
-      (1 / 2 * ‖(x.1.1 t).2‖ ^ 2 + 0 -
-        fderiv ℝ (fun _ : T*E₂ ↦ (0 : ℝ)) (x.1.1 t)
-          (TauCeti.cotangentLiouvilleField (x.1.1 t)))) = 0 := by
+      (1 / 2 * ‖(x.1.val t).2‖ ^ 2 + 0 -
+        fderiv ℝ (fun _ : T*E₂ ↦ (0 : ℝ)) (x.1.val t)
+          (TauCeti.cotangentLiouvilleField (x.1.val t)))) = 0 := by
     have hcongr : Set.EqOn
-        (fun t ↦ 1 / 2 * ‖(x.1.1 t).2‖ ^ 2 + 0 -
-          fderiv ℝ (fun _ : T*E₂ ↦ (0 : ℝ)) (x.1.1 t)
-            (TauCeti.cotangentLiouvilleField (x.1.1 t)))
+        (fun t ↦ 1 / 2 * ‖(x.1.val t).2‖ ^ 2 + 0 -
+          fderiv ℝ (fun _ : T*E₂ ↦ (0 : ℝ)) (x.1.val t)
+            (TauCeti.cotangentLiouvilleField (x.1.val t)))
         (fun _ ↦ 0) (uIcc 0 1) := by
       intro t ht
       rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] at ht

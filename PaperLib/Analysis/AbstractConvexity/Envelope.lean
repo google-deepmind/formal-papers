@@ -55,6 +55,11 @@ the axiomatic closure spaces and convexity structures of
   `Convex.not_exists_convexStructure_convexityExtensionOn_noncompactLipFamily`,
   `Convex.classicalAffine`, `Convex.hingedExp`,
   `Convex.notMem_convexityExtension_iUnion_hingedExp`.
+
+## References
+
+* Reinier Díaz Millán, Nadezda Sukhorukova, Julien Ugon, *Application and issues in abstract
+  convexity*, arXiv:2202.09959 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,46 +81,47 @@ closed sets are the `L`-support sets `{l : L | l.1 ≤ f}` of extended-real `L`-
 functions. -/
 def erealSupportClosureSpaceOn (L : Set (X → EReal)) (hbot : (⊥ : X → EReal) ∉ L) :
     ClosureSpace L where
-  sets := {S : Set L | ∃ f : X → EReal, IsERealAbstractConvex L f ∧ {l : L | l.1 ≤ f} = S}
+  sets := {S : Set L | ∃ f : X → EReal, IsERealAbstractConvex L f ∧ {l : L | l.val ≤ f} = S}
   empty_mem := ⟨⊥, isERealAbstractConvex_bot L, by
     ext l; simp only [mem_ofPred_eq, le_bot_iff, mem_empty_iff_false, iff_false]
-    exact fun hl ↦ hbot (hl ▸ l.2)⟩
+    exact fun hl ↦ hbot (hl ▸ l.property)⟩
   univ_mem := ⟨erealEnvelope L, isERealAbstractConvex_erealEnvelope Subset.rfl,
-    by ext l; simp [le_erealEnvelope l.2]⟩
+    by ext l; simp [le_erealEnvelope l.property]⟩
   sInter_mem := by
     intro D hD; rcases D.eq_empty_or_nonempty with rfl | _
     · simpa using ⟨erealEnvelope L, isERealAbstractConvex_erealEnvelope Subset.rfl,
-        by ext l; simp [le_erealEnvelope l.2]⟩
+        by ext l; simp [le_erealEnvelope l.property]⟩
     · classical
       choose F hF using fun S : D ↦
-        let ⟨f, _, hf⟩ := hD S.2; (⟨f, hf⟩ : ∃ f, {l : L | l.1 ≤ f} = S.1)
+        let ⟨f, _, hf⟩ := hD S.property; (⟨f, hf⟩ : ∃ f, {l : L | l.val ≤ f} = S.val)
       let f : X → EReal := ⨅ S : D, F S
       refine ⟨erealEnvelope (abstractSupp L f),
         isERealAbstractConvex_erealEnvelope (abstractSupp_subset L f), ?_⟩
       ext l
-      have hmem : l.1 ≤ erealEnvelope (abstractSupp L f) ↔ l.1 ≤ f := by
-        have h := congrArg (fun T : Set (X → EReal) ↦ l.1 ∈ T)
+      have hmem : l.val ≤ erealEnvelope (abstractSupp L f) ↔ l.val ≤ f := by
+        have h := congrArg (fun T : Set (X → EReal) ↦ l.val ∈ T)
           (abstractSupp_erealEnvelope_abstractSupp L f)
-        simp only [mem_abstractSupp_iff, l.2, true_and] at h; exact h.to_iff
+        simp only [mem_abstractSupp_iff, l.property, true_and] at h; exact h.to_iff
       simp only [mem_ofPred_eq, hmem, f, le_iInf_iff, mem_sInter]
-      refine ⟨fun h S hS ↦ ?_, fun h S ↦ by have hl := h S.1 S.2; rw [← hF S] at hl; exact hl⟩
+      refine ⟨fun h S hS ↦ ?_, fun h S ↦ by
+        have hl := h S.val S.property; rw [← hF S] at hl; exact hl⟩
       have hFS := hF ⟨S, hS⟩; dsimp only at hFS; rw [← hFS]; exact h ⟨S, hS⟩
 
 /-- Characterization of closed sets in `Convex.erealSupportClosureSpaceOn`. -/
 theorem mem_erealSupportClosureSpaceOn_iff {L : Set (X → EReal)} (hbot : (⊥ : X → EReal) ∉ L)
     {S : Set L} : S ∈ (erealSupportClosureSpaceOn L hbot).sets ↔
-      ∃ f : X → EReal, IsERealAbstractConvex L f ∧ {l : L | l.1 ≤ f} = S := Iff.rfl
+      ∃ f : X → EReal, IsERealAbstractConvex L f ∧ {l : L | l.val ≤ f} = S := Iff.rfl
 
 /-- Arbitrary-function characterization of closed sets in `Convex.erealSupportClosureSpaceOn`. -/
 theorem mem_erealSupportClosureSpaceOn_iff_exists {L : Set (X → EReal)}
     (hbot : (⊥ : X → EReal) ∉ L) {S : Set L} :
-    S ∈ (erealSupportClosureSpaceOn L hbot).sets ↔ ∃ f : X → EReal, {l : L | l.1 ≤ f} = S := by
+    S ∈ (erealSupportClosureSpaceOn L hbot).sets ↔ ∃ f : X → EReal, {l : L | l.val ≤ f} = S := by
   refine ⟨fun ⟨f, _, hf⟩ ↦ ⟨f, hf⟩, fun ⟨f, hf⟩ ↦ ⟨erealEnvelope (abstractSupp L f),
     isERealAbstractConvex_erealEnvelope (abstractSupp_subset L f), ?_⟩⟩
   rw [← hf]; ext l
-  have h := congrArg (fun T : Set (X → EReal) ↦ l.1 ∈ T)
+  have h := congrArg (fun T : Set (X → EReal) ↦ l.val ∈ T)
     (abstractSupp_erealEnvelope_abstractSupp L f)
-  simp only [mem_abstractSupp_iff, l.2, true_and] at h; exact h.to_iff
+  simp only [mem_abstractSupp_iff, l.property, true_and] at h; exact h.to_iff
 
 /-- Closed sets of `Convex.erealSupportClosureSpaceOn` correspond to `IsERealAbstractConvexSet`. -/
 theorem mem_erealSupportClosureSpaceOn_iff_isERealAbstractConvexSet {L : Set (X → EReal)}
@@ -127,70 +133,71 @@ theorem mem_erealSupportClosureSpaceOn_iff_isERealAbstractConvexSet {L : Set (X 
   · rintro rfl; ext v; simp only [mem_image, mem_ofPred_eq, Subtype.exists, exists_and_right,
       exists_eq_right, mem_abstractSupp_iff]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
-  · ext l; have hl := congrArg (fun T : Set (X → EReal) ↦ l.1 ∈ T) h
-    simp only [mem_image, Subtype.coe_inj, exists_eq_right, mem_abstractSupp_iff, l.2,
+  · ext l; have hl := congrArg (fun T : Set (X → EReal) ↦ l.val ∈ T) h
+    simp only [mem_image, Subtype.coe_inj, exists_eq_right, mem_abstractSupp_iff, l.property,
       true_and] at hl; exact hl.to_iff
 
 /-- `Convex.erealSupportClosureSpaceOn` satisfies the $T_0$ separation axiom. -/
 theorem isT0_erealSupportClosureSpaceOn (L : Set (X → EReal)) (hbot : (⊥ : X → EReal) ∉ L) :
     (erealSupportClosureSpaceOn L hbot).IsT0 := by
   intro l₁ l₂ h
-  have h1 : ({u : L | u.1 ≤ l₁.1} : Set L) ∈ (erealSupportClosureSpaceOn L hbot).sets :=
-    ⟨l₁.1, isERealAbstractConvex_of_mem l₁.2, rfl⟩
-  have h2 : ({u : L | u.1 ≤ l₂.1} : Set L) ∈ (erealSupportClosureSpaceOn L hbot).sets :=
-    ⟨l₂.1, isERealAbstractConvex_of_mem l₂.2, rfl⟩
-  exact Subtype.ext (le_antisymm ((h _ h2).mpr (show l₂.1 ≤ l₂.1 from le_rfl))
-    ((h _ h1).mp (show l₁.1 ≤ l₁.1 from le_rfl)))
+  have h1 : ({u : L | u.val ≤ l₁.val} : Set L) ∈ (erealSupportClosureSpaceOn L hbot).sets :=
+    ⟨l₁.val, isERealAbstractConvex_of_mem l₁.property, rfl⟩
+  have h2 : ({u : L | u.val ≤ l₂.val} : Set L) ∈ (erealSupportClosureSpaceOn L hbot).sets :=
+    ⟨l₂.val, isERealAbstractConvex_of_mem l₂.property, rfl⟩
+  exact Subtype.ext (le_antisymm ((h _ h2).mpr (show l₂.val ≤ l₂.val from le_rfl))
+    ((h _ h1).mp (show l₁.val ≤ l₁.val from le_rfl)))
 
 /-- The closure space on a real-valued family `L : Set (X → ℝ)` over a nonempty domain `X`,
 whose closed sets are `{l : L | ∀ x, (l.1 x : EReal) ≤ f x}` for `realCoeSet L`-convex `f`. -/
 def supportClosureSpace [Nonempty X] (L : Set (X → ℝ)) : ClosureSpace L where
   sets := {S : Set L | ∃ f : X → EReal, IsERealAbstractConvex (realCoeSet L) f ∧
-    {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x} = S}
+    {l : L | ∀ x : X, (l.val x : EReal) ≤ f x} = S}
   empty_mem := ⟨⊥, isERealAbstractConvex_bot _, by
     ext l; simp only [mem_ofPred_eq, Pi.bot_apply, le_bot_iff, EReal.coe_ne_bot,
       mem_empty_iff_false, iff_false, not_forall, not_false_eq_true]
     exact ⟨Classical.arbitrary X, trivial⟩⟩
   univ_mem := ⟨erealEnvelope (realCoeSet L), isERealAbstractConvex_erealEnvelope Subset.rfl, by
     ext l; simp only [mem_ofPred_eq, mem_univ, iff_true]
-    exact fun x ↦ le_erealEnvelope_apply (U := realCoeSet L) ⟨l.1, l.2, rfl⟩ x⟩
+    exact fun x ↦ le_erealEnvelope_apply (U := realCoeSet L) ⟨l.val, l.property, rfl⟩ x⟩
   sInter_mem := by
     intro D hD; rcases D.eq_empty_or_nonempty with rfl | _
     · refine ⟨erealEnvelope (realCoeSet L), isERealAbstractConvex_erealEnvelope Subset.rfl, ?_⟩
       ext l; simp only [mem_ofPred_eq, sInter_empty, mem_univ, iff_true]
-      exact fun x ↦ le_erealEnvelope_apply (U := realCoeSet L) ⟨l.1, l.2, rfl⟩ x
+      exact fun x ↦ le_erealEnvelope_apply (U := realCoeSet L) ⟨l.val, l.property, rfl⟩ x
     · classical
-      choose F hF using fun S : D ↦ let ⟨f, _, hf⟩ := hD S.2;
-        (⟨f, hf⟩ : ∃ f : X → EReal, {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x} = S.1)
+      choose F hF using fun S : D ↦ let ⟨f, _, hf⟩ := hD S.property;
+        (⟨f, hf⟩ : ∃ f : X → EReal, {l : L | ∀ x : X, (l.val x : EReal) ≤ f x} = S.val)
       let f : X → EReal := ⨅ S : D, F S
       refine ⟨erealEnvelope (realCoeSet (erealRealSupp L f)),
         isERealAbstractConvex_erealEnvelope (realCoeSet_mono (erealRealSupp_subset L f)), ?_⟩
       ext l
-      have hmem : (∀ x : X, (l.1 x : EReal) ≤ erealEnvelope (realCoeSet (erealRealSupp L f)) x) ↔
-          ∀ x : X, (l.1 x : EReal) ≤ f x := by
-        have h := congrArg (fun T : Set (X → ℝ) ↦ l.1 ∈ T)
+      have hmem : (∀ x : X, (l.val x : EReal) ≤ erealEnvelope (realCoeSet (erealRealSupp L f)) x) ↔
+          ∀ x : X, (l.val x : EReal) ≤ f x := by
+        have h := congrArg (fun T : Set (X → ℝ) ↦ l.val ∈ T)
           (erealRealSupp_erealEnvelope_realCoeSet_erealRealSupp L f)
-        simp only [mem_erealRealSupp_iff, l.2, true_and] at h; exact h.to_iff
+        simp only [mem_erealRealSupp_iff, l.property, true_and] at h; exact h.to_iff
       simp only [mem_ofPred_eq, hmem, f, iInf_apply, le_iInf_iff, mem_sInter]
-      refine ⟨fun h S hS ↦ ?_, fun h x S ↦ by have hl := h S.1 S.2; rw [← hF S] at hl; exact hl x⟩
+      refine ⟨fun h S hS ↦ ?_, fun h x S ↦ by
+        have hl := h S.val S.property; rw [← hF S] at hl; exact hl x⟩
       have hFS := hF ⟨S, hS⟩; dsimp only at hFS; rw [← hFS]; exact fun x ↦ h x ⟨S, hS⟩
 
 /-- Characterization of closed sets in `Convex.supportClosureSpace`. -/
 theorem mem_supportClosureSpace_iff [Nonempty X] {L : Set (X → ℝ)} {S : Set L} :
     S ∈ (supportClosureSpace L).sets ↔ ∃ f : X → EReal,
-      IsERealAbstractConvex (realCoeSet L) f ∧ {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x} = S :=
+      IsERealAbstractConvex (realCoeSet L) f ∧ {l : L | ∀ x : X, (l.val x : EReal) ≤ f x} = S :=
   Iff.rfl
 
 /-- Arbitrary-function characterization of closed sets in `Convex.supportClosureSpace`. -/
 theorem mem_supportClosureSpace_iff_exists [Nonempty X] {L : Set (X → ℝ)} {S : Set L} :
     S ∈ (supportClosureSpace L).sets ↔
-      ∃ f : X → EReal, {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x} = S := by
+      ∃ f : X → EReal, {l : L | ∀ x : X, (l.val x : EReal) ≤ f x} = S := by
   refine ⟨fun ⟨f, _, hf⟩ ↦ ⟨f, hf⟩, fun ⟨f, hf⟩ ↦ ⟨erealEnvelope (realCoeSet (erealRealSupp L f)),
     isERealAbstractConvex_erealEnvelope (realCoeSet_mono (erealRealSupp_subset L f)), ?_⟩⟩
   rw [← hf]; ext l
-  have h := congrArg (fun T : Set (X → ℝ) ↦ l.1 ∈ T)
+  have h := congrArg (fun T : Set (X → ℝ) ↦ l.val ∈ T)
     (erealRealSupp_erealEnvelope_realCoeSet_erealRealSupp L f)
-  simp only [mem_erealRealSupp_iff, l.2, true_and] at h; exact h.to_iff
+  simp only [mem_erealRealSupp_iff, l.property, true_and] at h; exact h.to_iff
 
 /-- Image characterization of closed sets in `Convex.supportClosureSpace`. -/
 theorem mem_supportClosureSpace_iff_erealRealSupp [Nonempty X] {L : Set (X → ℝ)} {S : Set L} :
@@ -200,20 +207,20 @@ theorem mem_supportClosureSpace_iff_erealRealSupp [Nonempty X] {L : Set (X → �
   · rintro rfl; ext u; simp only [mem_image, mem_ofPred_eq, Subtype.exists, exists_and_right,
       exists_eq_right, mem_erealRealSupp_iff]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
-  · ext l; have hl := congrArg (fun T : Set (X → ℝ) ↦ l.1 ∈ T) h
-    simp only [mem_image, Subtype.coe_inj, exists_eq_right, mem_erealRealSupp_iff, l.2,
+  · ext l; have hl := congrArg (fun T : Set (X → ℝ) ↦ l.val ∈ T) h
+    simp only [mem_image, Subtype.coe_inj, exists_eq_right, mem_erealRealSupp_iff, l.property,
       true_and] at hl; exact hl.symm.to_iff
 
 /-- The closure hull of `S : Set L` in `Convex.supportClosureSpace L` is the support set of
 `erealEnvelope (realCoeSet (Subtype.val '' S))`. -/
 theorem supportClosureSpace_hull_eq [Nonempty X] (L : Set (X → ℝ)) (S : Set L) :
     (supportClosureSpace L).hull S =
-      {l : L | ∀ x : X, (l.1 x : EReal) ≤ erealEnvelope (realCoeSet (Subtype.val '' S)) x} := by
+      {l : L | ∀ x : X, (l.val x : EReal) ≤ erealEnvelope (realCoeSet (Subtype.val '' S)) x} := by
   refine Subset.antisymm ?_ ?_
   · refine (supportClosureSpace L).hull_min (fun l hlS x ↦ ?_)
       ((mem_supportClosureSpace_iff_exists (L := L)).mpr
         ⟨erealEnvelope (realCoeSet (Subtype.val '' S)), rfl⟩)
-    exact le_erealEnvelope_apply (U := realCoeSet (Subtype.val '' S)) ⟨l.1, ⟨l, hlS, rfl⟩, rfl⟩ x
+    exact le_erealEnvelope_apply (U := realCoeSet (Subtype.val '' S)) ⟨l.val, ⟨l, hlS, rfl⟩, rfl⟩ x
   · intro l hl; rw [ClosureSpace.mem_hull_iff]; rintro T ⟨f, _, rfl⟩ hST x
     refine (hl x).trans (erealEnvelope_le_iff.mpr ?_ x)
     rintro _ ⟨_, ⟨lu, hluS, rfl⟩, rfl⟩ y; exact hST hluS y
@@ -222,8 +229,8 @@ theorem supportClosureSpace_hull_eq [Nonempty X] (L : Set (X → ℝ)) (S : Set 
 theorem isT0_supportClosureSpace [Nonempty X] (L : Set (X → ℝ)) :
     (supportClosureSpace L).IsT0 := by
   intro l₁ l₂ h
-  have h1 := (mem_supportClosureSpace_iff_exists (L := L)).mpr ⟨fun x ↦ (l₁.1 x : EReal), rfl⟩
-  have h2 := (mem_supportClosureSpace_iff_exists (L := L)).mpr ⟨fun x ↦ (l₂.1 x : EReal), rfl⟩
+  have h1 := (mem_supportClosureSpace_iff_exists (L := L)).mpr ⟨fun x ↦ (l₁.val x : EReal), rfl⟩
+  have h2 := (mem_supportClosureSpace_iff_exists (L := L)).mpr ⟨fun x ↦ (l₂.val x : EReal), rfl⟩
   exact Subtype.ext (le_antisymm
     (fun x ↦ EReal.coe_le_coe_iff.mp ((h _ h2).mpr (fun _ ↦ le_rfl) x))
     (fun x ↦ EReal.coe_le_coe_iff.mp ((h _ h1).mp (fun _ ↦ le_rfl) x)))
@@ -241,16 +248,17 @@ instance instNonemptyClosedSubsets (C : ClosureSpace Y) : Nonempty {B : Set Y //
 /-- Dual evaluation functional on `{B : Set Y // B ∈ C.sets}`, `0` on `B` and `1` off `B`. -/
 noncomputable def closureDualEval (C : ClosureSpace Y) (y : Y)
     (B : {B : Set Y // B ∈ C.sets}) : ℝ := by
-  classical exact if y ∈ B.1 then 0 else 1
+  classical exact if y ∈ B.val then 0 else 1
 
 theorem closureDualEval_def (C : ClosureSpace Y) (y : Y) (B : {B : Set Y // B ∈ C.sets}) :
-    closureDualEval C y B = @ite ℝ (y ∈ B.1) (Classical.propDecidable _) 0 1 := rfl
+    closureDualEval C y B = @ite ℝ (y ∈ B.val) (Classical.propDecidable _) 0 1 := rfl
 
 @[simp] theorem closureDualEval_of_mem {C : ClosureSpace Y} {y : Y} {B : {B : Set Y // B ∈ C.sets}}
-    (hy : y ∈ B.1) : closureDualEval C y B = 0 := by rw [closureDualEval_def]; exact ite_eq_left hy
+    (hy : y ∈ B.val) : closureDualEval C y B = 0 := by
+  rw [closureDualEval_def]; exact ite_eq_left hy
 
 @[simp] theorem closureDualEval_of_notMem {C : ClosureSpace Y} {y : Y}
-    {B : {B : Set Y // B ∈ C.sets}} (hy : y ∉ B.1) : closureDualEval C y B = 1 := by
+    {B : {B : Set Y // B ∈ C.sets}} (hy : y ∉ B.val) : closureDualEval C y B = 1 := by
   rw [closureDualEval_def]; exact ite_eq_right hy
 
 /-- The dual family `{closureDualEval C y | y : Y}` on `{B : Set Y // B ∈ C.sets}`. -/
@@ -292,7 +300,7 @@ theorem image_closureDualMap_mem_supportClosureSpace (C : ClosureSpace Y) {A : S
     closureDualMap C '' A ∈ (supportClosureSpace (closureDualFamily C)).sets := by
   classical
   rw [mem_supportClosureSpace_iff_exists]
-  let f : {B : Set Y // B ∈ C.sets} → EReal := fun B ↦ if A ⊆ B.1 then 0 else 1
+  let f : {B : Set Y // B ∈ C.sets} → EReal := fun B ↦ if A ⊆ B.val then 0 else 1
   refine ⟨f, ?_⟩
   ext ⟨_, ⟨y, rfl⟩⟩; simp only [mem_ofPred_eq, mem_image]
   constructor
@@ -305,10 +313,10 @@ theorem image_closureDualMap_mem_supportClosureSpace (C : ClosureSpace Y) {A : S
       exact absurd hle (by norm_num)
     exact ⟨y, hyA, rfl⟩
   · rintro ⟨a, haA, ha⟩ B
-    have hyB : a ∈ B.1 ↔ y ∈ B.1 := (closureDualMap_eq_iff C).mp ha B.1 B.2
+    have hyB : a ∈ B.val ↔ y ∈ B.val := (closureDualMap_eq_iff C).mp ha B.val B.property
     simp only [f]; split_ifs with hAB
     · simp [hyB.mp (hAB haA)]
-    · by_cases hy : y ∈ B.1 <;> simp [hy]
+    · by_cases hy : y ∈ B.val <;> simp [hy]
 
 /-- Preimages of closed sets in `Convex.supportClosureSpace (Convex.closureDualFamily C)` are
 closed in `C` and satisfy `image ∘ preimage = id`. -/
@@ -321,33 +329,33 @@ theorem preimage_closureDualMap_mem_of_mem_supportClosureSpace (C : ClosureSpace
   by_cases hneg : ∃ B : {B : Set Y // B ∈ C.sets}, f B < 0
   · obtain ⟨B, hB⟩ := hneg
     have hnonneg : ∀ y : Y, (0 : EReal) ≤ (closureDualEval C y B : EReal) := fun y ↦ by
-      by_cases hy : y ∈ B.1 <;> simp [hy]
-    have hpre : closureDualMap C ⁻¹' {l : closureDualFamily C | ∀ B, (l.1 B : EReal) ≤ f B} =
+      by_cases hy : y ∈ B.val <;> simp [hy]
+    have hpre : closureDualMap C ⁻¹' {l : closureDualFamily C | ∀ B, (l.val B : EReal) ≤ f B} =
         ∅ := by
       ext y; simp only [mem_preimage, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_forall]
       exact ⟨B, not_le_of_gt (hB.trans_le (hnonneg y))⟩
-    have himg : {l : closureDualFamily C | ∀ B, (l.1 B : EReal) ≤ f B} = ∅ := by
+    have himg : {l : closureDualFamily C | ∀ B, (l.val B : EReal) ≤ f B} = ∅ := by
       ext ⟨_, ⟨y, rfl⟩⟩; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_forall]
       exact ⟨B, not_le_of_gt (hB.trans_le (hnonneg y))⟩
     rw [hpre, himg, image_empty]; exact ⟨C.empty_mem, rfl⟩
   · push Not at hneg
-    let A : Set Y := ⋂ (B : {B : Set Y // B ∈ C.sets}) (_ : f B < 1), B.1
+    let A : Set Y := ⋂ (B : {B : Set Y // B ∈ C.sets}) (_ : f B < 1), B.val
     have hA_mem : A ∈ C.sets := C.iInter_mem fun B ↦ by
-      by_cases hlt : f B < 1 <;> simp [hlt, B.2, C.univ_mem]
+      by_cases hlt : f B < 1 <;> simp [hlt, B.property, C.univ_mem]
     have hmem_iff : ∀ y : Y, (∀ B, (closureDualEval C y B : EReal) ≤ f B) ↔ y ∈ A := by
       intro y
-      have hA_iff : y ∈ A ↔ ∀ B : {B : Set Y // B ∈ C.sets}, f B < 1 → y ∈ B.1 := by
+      have hA_iff : y ∈ A ↔ ∀ B : {B : Set Y // B ∈ C.sets}, f B < 1 → y ∈ B.val := by
         dsimp only [A]; simp_rw [Set.mem_iInter]
       rw [hA_iff]
       refine ⟨fun hy B hlt ↦ ?_, fun hy B ↦ ?_⟩
       · by_contra hyB
         have hle := hy B; simp only [closureDualEval_of_notMem hyB, EReal.coe_one] at hle
         exact absurd (hle.trans_lt hlt) (lt_irrefl 1)
-      · by_cases hyB : y ∈ B.1
+      · by_cases hyB : y ∈ B.val
         · simp [hyB, hneg B]
         · have hge : (1 : EReal) ≤ f B := not_lt.mp fun hlt ↦ hyB (hy B hlt)
           simpa [hyB] using hge
-    have hpre : closureDualMap C ⁻¹' {l : closureDualFamily C | ∀ B, (l.1 B : EReal) ≤ f B} =
+    have hpre : closureDualMap C ⁻¹' {l : closureDualFamily C | ∀ B, (l.val B : EReal) ≤ f B} =
         A := by ext y; exact hmem_iff y
     refine ⟨hpre ▸ hA_mem, ?_⟩
     rw [hpre]; ext ⟨_, ⟨y, rfl⟩⟩; simp only [mem_image, mem_ofPred_eq]
@@ -360,14 +368,14 @@ of `Convex.supportClosureSpace (Convex.closureDualFamily C)`. -/
 noncomputable def setsOrderIsoSupportClosureSpace (C : ClosureSpace Y) :
     {A : Set Y // A ∈ C.sets} ≃o
       {S : Set (closureDualFamily C) // S ∈ (supportClosureSpace (closureDualFamily C)).sets} where
-  toFun A := ⟨closureDualMap C '' A.1, image_closureDualMap_mem_supportClosureSpace C A.2⟩
-  invFun S := ⟨closureDualMap C ⁻¹' S.1,
-    (preimage_closureDualMap_mem_of_mem_supportClosureSpace C S.2).1⟩
-  left_inv A := Subtype.ext (closureDualMap_preimage_image_of_mem C A.2)
-  right_inv S := Subtype.ext (preimage_closureDualMap_mem_of_mem_supportClosureSpace C S.2).2
+  toFun A := ⟨closureDualMap C '' A.val, image_closureDualMap_mem_supportClosureSpace C A.property⟩
+  invFun S := ⟨closureDualMap C ⁻¹' S.val,
+    (preimage_closureDualMap_mem_of_mem_supportClosureSpace C S.property).1⟩
+  left_inv A := Subtype.ext (closureDualMap_preimage_image_of_mem C A.property)
+  right_inv S := Subtype.ext (preimage_closureDualMap_mem_of_mem_supportClosureSpace C S.property).2
   map_rel_iff' {A₁ A₂} := by
     refine ⟨fun h y hy₁ ↦ ?_, fun h ↦ image_mono h⟩
-    rw [← closureDualMap_preimage_image_of_mem C A₂.2]; exact h ⟨y, hy₁, rfl⟩
+    rw [← closureDualMap_preimage_image_of_mem C A₂.property]; exact h ⟨y, hy₁, rfl⟩
 
 /-- **Minkowski closure-space duality ($T_0$ equivalence)**: when `C : ClosureSpace Y` is $T_0$,
 `Convex.closureDualMap C` gives a bijection `Y ≃ Convex.closureDualFamily C` preserving and
@@ -622,7 +630,7 @@ theorem not_exists_convexStructure_supportClosureSpace_linearForms1D :
   rintro ⟨C, hC⟩
   let 𝒟 : Set (Set linearForms1D) :=
     {S : Set linearForms1D | ∃ α ∈ Set.Ioo (0 : ℝ) 1,
-      S = {l : linearForms1D | ∀ x : ℝ, (l.1 x : EReal) ≤ ((α * |x| : ℝ) : EReal)}}
+      S = {l : linearForms1D | ∀ x : ℝ, (l.val x : EReal) ≤ ((α * |x| : ℝ) : EReal)}}
   have h𝒟_sub : 𝒟 ⊆ C.sets := by
     rintro _ ⟨α, -, rfl⟩
     rw [show C.sets = (supportClosureSpace linearForms1D).sets from congrArg ClosureSpace.sets hC]
@@ -683,17 +691,17 @@ theorem mem_convexityExtension_iff {L : Set (X → ℝ)} {A : Set (X → ℝ)} :
 /-- The *convexity extension* of `L : Set (X → ℝ)` on the subtype `L`. -/
 def convexityExtensionOn (L : Set (X → ℝ)) : Set (Set L) :=
   {S : Set L | ∃ f : X → EReal, IsERealAbstractConvex (realCoeSet L) f ∧
-    {l : L | ∀ x : X, (l.1 x : EReal) < f x} ⊆ S ∧ S ⊆ {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x}}
+    {l : L | ∀ x : X, (l.val x : EReal) < f x} ⊆ S ∧ S ⊆ {l : L | ∀ x : X, (l.val x : EReal) ≤ f x}}
 
 theorem convexityExtensionOn_def (L : Set (X → ℝ)) : convexityExtensionOn L =
     {S : Set L | ∃ f : X → EReal, IsERealAbstractConvex (realCoeSet L) f ∧
-      {l : L | ∀ x : X, (l.1 x : EReal) < f x} ⊆ S ∧
-      S ⊆ {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x}} := rfl
+      {l : L | ∀ x : X, (l.val x : EReal) < f x} ⊆ S ∧
+      S ⊆ {l : L | ∀ x : X, (l.val x : EReal) ≤ f x}} := rfl
 
 theorem mem_convexityExtensionOn_iff {L : Set (X → ℝ)} {S : Set L} :
     S ∈ convexityExtensionOn L ↔ ∃ f : X → EReal, IsERealAbstractConvex (realCoeSet L) f ∧
-      {l : L | ∀ x : X, (l.1 x : EReal) < f x} ⊆ S ∧
-      S ⊆ {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x} := Iff.rfl
+      {l : L | ∀ x : X, (l.val x : EReal) < f x} ⊆ S ∧
+      S ⊆ {l : L | ∀ x : X, (l.val x : EReal) ≤ f x} := Iff.rfl
 
 /-- Membership in `Convex.convexityExtension L` is unchanged for arbitrary `f : X → EReal`. -/
 theorem mem_convexityExtension_iff_exists_arbitrary {L : Set (X → ℝ)} {A : Set (X → ℝ)} :
@@ -708,13 +716,13 @@ theorem mem_convexityExtension_iff_exists_arbitrary {L : Set (X → ℝ)} {A : S
 /-- Membership in `Convex.convexityExtensionOn L` is unchanged for arbitrary `f : X → EReal`. -/
 theorem mem_convexityExtensionOn_iff_exists_arbitrary {L : Set (X → ℝ)} {S : Set L} :
     S ∈ convexityExtensionOn L ↔ ∃ f : X → EReal,
-      {l : L | ∀ x : X, (l.1 x : EReal) < f x} ⊆ S ∧
-      S ⊆ {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x} := by
+      {l : L | ∀ x : X, (l.val x : EReal) < f x} ⊆ S ∧
+      S ⊆ {l : L | ∀ x : X, (l.val x : EReal) ≤ f x} := by
   refine ⟨fun ⟨f, _, h1, h2⟩ ↦ ⟨f, h1, h2⟩, fun ⟨g, h1, h2⟩ ↦ ⟨erealEnvelope
     (realCoeSet (erealRealSupp L g)), isERealAbstractConvex_erealEnvelope
     (realCoeSet_mono (erealRealSupp_subset L g)), fun l hl ↦ h1 fun x ↦
       (hl x).trans_le (erealEnvelope_realCoeSet_erealRealSupp_le L g x), fun l hl x ↦ ?_⟩⟩
-  have hle : l.1 ∈ erealRealSupp L g := ⟨l.2, h2 hl⟩
+  have hle : l.val ∈ erealRealSupp L g := ⟨l.property, h2 hl⟩
   rw [← erealRealSupp_erealEnvelope_realCoeSet_erealRealSupp L g] at hle; exact hle.2 x
 
 /-- Bridge between `Convex.convexityExtensionOn` and `Convex.convexityExtension`. -/
@@ -723,9 +731,10 @@ theorem mem_convexityExtensionOn_iff_convexityExtension {L : Set (X → ℝ)} {S
   rw [mem_convexityExtensionOn_iff_exists_arbitrary, mem_convexityExtension_iff_exists_arbitrary]
   refine exists_congr fun f ↦ ⟨fun ⟨h1, h2⟩ ↦ ?_, fun ⟨h1, h2⟩ ↦ ?_⟩
   · refine ⟨fun u ⟨hu, hlt⟩ ↦ ⟨⟨u, hu⟩, h1 hlt, rfl⟩, ?_⟩
-    rintro _ ⟨l, hl, rfl⟩; exact ⟨l.2, h2 hl⟩
+    rintro _ ⟨l, hl, rfl⟩; exact ⟨l.property, h2 hl⟩
   · refine ⟨fun l hl ↦ ?_, fun l hl ↦ (h2 ⟨l, hl, rfl⟩).2⟩
-    obtain ⟨l', hl'S, hl'eq⟩ := h1 ⟨l.2, hl⟩; have hl' : l' = l := Subtype.ext hl'eq; rwa [← hl']
+    obtain ⟨l', hl'S, hl'eq⟩ := h1 ⟨l.property, hl⟩
+    have hl' : l' = l := Subtype.ext hl'eq; rwa [← hl']
 
 /-- Every closed set of `Convex.supportClosureSpace L` belongs to `Convex.convexityExtensionOn L`.
 -/
@@ -747,56 +756,60 @@ noncomputable def convexityExtensionConvexStructure {X : Type*} [TopologicalSpac
   empty_mem := ⟨⊥, isERealAbstractConvex_bot _, fun _ hl ↦
     False.elim (not_lt_bot (hl (Classical.arbitrary X))), Set.empty_subset _⟩
   univ_mem := ⟨erealEnvelope (realCoeSet L), isERealAbstractConvex_erealEnvelope Subset.rfl,
-    Set.subset_univ _, fun l _ x ↦ le_erealEnvelope_apply (U := realCoeSet L) ⟨l.1, l.2, rfl⟩ x⟩
+    Set.subset_univ _, fun l _ x ↦
+      le_erealEnvelope_apply (U := realCoeSet L) ⟨l.val, l.property, rfl⟩ x⟩
   sInter_mem := by
     intro D hD; rcases D.eq_empty_or_nonempty with rfl | _
     · rw [sInter_empty]
       exact ⟨erealEnvelope (realCoeSet L), isERealAbstractConvex_erealEnvelope Subset.rfl,
         Set.subset_univ _, fun l _ x ↦
-          le_erealEnvelope_apply (U := realCoeSet L) ⟨l.1, l.2, rfl⟩ x⟩
+          le_erealEnvelope_apply (U := realCoeSet L) ⟨l.val, l.property, rfl⟩ x⟩
     · classical
-      choose F hF1 hF2 using fun A : D ↦ let ⟨f, _, h1, h2⟩ := hD A.2;
-        (⟨f, h1, h2⟩ : ∃ f : X → EReal, {l : L | ∀ x : X, (l.1 x : EReal) < f x} ⊆ A.1 ∧
-          A.1 ⊆ {l : L | ∀ x : X, (l.1 x : EReal) ≤ f x})
+      choose F hF1 hF2 using fun A : D ↦ let ⟨f, _, h1, h2⟩ := hD A.property;
+        (⟨f, h1, h2⟩ : ∃ f : X → EReal, {l : L | ∀ x : X, (l.val x : EReal) < f x} ⊆ A.val ∧
+          A.val ⊆ {l : L | ∀ x : X, (l.val x : EReal) ≤ f x})
       let g : X → EReal := ⨅ A : D, F A
       refine (mem_convexityExtensionOn_iff_exists_arbitrary).mpr ⟨g, fun l hl A hA ↦ ?_, ?_⟩
       · exact hF1 ⟨A, hA⟩ fun x ↦ (hl x).trans_le (by
           dsimp only [g]; rw [iInf_apply]; exact iInf_le (fun B : D ↦ F B x) ⟨A, hA⟩)
-      · intro l hl x; simp only [g, iInf_apply, le_iInf_iff]; exact fun A ↦ hF2 A (hl A.1 A.2) x
+      · intro l hl x; simp only [g, iInf_apply, le_iInf_iff]
+        exact fun A ↦ hF2 A (hl A.val A.property) x
   sUnion_chain_mem := by
     intro D hD hchain; rcases D.eq_empty_or_nonempty with rfl | hne
     · rw [sUnion_empty]
       exact ⟨⊥, isERealAbstractConvex_bot _, fun _ hl ↦
         False.elim (not_lt_bot (hl (Classical.arbitrary X))), Set.empty_subset _⟩
     · classical
-      let h : D → X → EReal := fun A ↦ erealEnvelope (realCoeSet (Subtype.val '' A.1))
-      have hh1 : ∀ A : D, {l : L | ∀ x : X, (l.1 x : EReal) < h A x} ⊆ A.1 := fun A l hl ↦ by
-        obtain ⟨gA, _, hg1, hg2⟩ := hD A.2
+      let h : D → X → EReal := fun A ↦ erealEnvelope (realCoeSet (Subtype.val '' A.val))
+      have hh1 : ∀ A : D, {l : L | ∀ x : X, (l.val x : EReal) < h A x} ⊆ A.val := fun A l hl ↦ by
+        obtain ⟨gA, _, hg1, hg2⟩ := hD A.property
         have hle : h A ≤ gA := by
           rw [erealEnvelope_le_iff]; rintro _ ⟨_, ⟨_, hluA, rfl⟩, rfl⟩ x; exact hg2 hluA x
         exact hg1 fun x ↦ (hl x).trans_le (hle x)
       let S : Set L := ⋃₀ D
       let f : X → EReal := erealEnvelope (realCoeSet (Subtype.val '' S))
       refine ⟨f, isERealAbstractConvex_erealEnvelope (realCoeSet_mono (by
-        rintro _ ⟨l, _, rfl⟩; exact l.2)), ?_, fun l hl x ↦
-          le_erealEnvelope_apply (U := realCoeSet (Subtype.val '' S)) ⟨l.1, ⟨l, hl, rfl⟩, rfl⟩ x⟩
+        rintro _ ⟨l, _, rfl⟩; exact l.property)), ?_, fun l hl x ↦
+          le_erealEnvelope_apply (U := realCoeSet (Subtype.val '' S))
+            ⟨l.val, ⟨l, hl, rfl⟩, rfl⟩ x⟩
       intro u hu; by_contra huS
-      let K : D → Set X := fun A ↦ {x : X | h A x ≤ (u.1 x : EReal)}
+      let K : D → Set X := fun A ↦ {x : X | h A x ≤ (u.val x : EReal)}
       have hK_ne : ∀ A : D, (K A).Nonempty := fun A ↦ by
         by_contra hKempty; rw [Set.not_nonempty_iff_eq_empty] at hKempty
-        have hlt : ∀ x : X, (u.1 x : EReal) < h A x := fun x ↦ by
+        have hlt : ∀ x : X, (u.val x : EReal) < h A x := fun x ↦ by
           by_contra hle; have : x ∈ K A := le_of_not_gt hle; rw [hKempty] at this; exact this
-        exact huS (Set.mem_sUnion.mpr ⟨A.1, A.2, hh1 A hlt⟩)
-      have hK_eq : ∀ A : D, K A = ⋂ (v : L) (_ : v ∈ A.1), {x : X | v.1 x ≤ u.1 x} := by
+        exact huS (Set.mem_sUnion.mpr ⟨A.val, A.property, hh1 A hlt⟩)
+      have hK_eq : ∀ A : D, K A = ⋂ (v : L) (_ : v ∈ A.val), {x : X | v.val x ≤ u.val x} := by
         intro A; ext x
         simp only [K, h, mem_ofPred_eq, mem_iInter, erealEnvelope_apply, iSup₂_le_iff]
         refine ⟨fun hx v hvA ↦ EReal.coe_le_coe_iff.mp
-          (hx (fun y ↦ (v.1 y : EReal)) ⟨v.1, ⟨v, hvA, rfl⟩, rfl⟩), ?_⟩
+          (hx (fun y ↦ (v.val y : EReal)) ⟨v.val, ⟨v, hvA, rfl⟩, rfl⟩), ?_⟩
         rintro hx _ ⟨_, ⟨lv, hlvA, rfl⟩, rfl⟩; exact EReal.coe_le_coe (hx lv hlvA)
       have hK_closed : ∀ A : D, IsClosed (K A) := fun A ↦ by
-        rw [hK_eq A]; exact isClosed_biInter fun v _ ↦ isClosed_le (hL v.1 v.2) (hL u.1 u.2)
+        rw [hK_eq A]
+        exact isClosed_biInter fun v _ ↦ isClosed_le (hL v.val v.property) (hL u.val u.property)
       have hK_dir : Directed (· ⊇ ·) K := fun A B ↦ by
-        rcases hchain.total A.2 B.2 with hAB | hBA
+        rcases hchain.total A.property B.property with hAB | hBA
         · exact ⟨B, fun x hxB ↦ (erealEnvelope_mono (realCoeSet_mono (image_mono hAB)) x).trans hxB,
             Subset.rfl⟩
         · exact ⟨A, Subset.rfl,
@@ -804,12 +817,12 @@ noncomputable def convexityExtensionConvexStructure {X : Type*} [TopologicalSpac
       have : Nonempty D := hne.to_subtype
       obtain ⟨x₀, hx₀⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
         K hK_dir hK_ne (fun A ↦ (hK_closed A).isCompact) hK_closed
-      have hf_le : f x₀ ≤ (u.1 x₀ : EReal) := by
+      have hf_le : f x₀ ≤ (u.val x₀ : EReal) := by
         dsimp only [f]; rw [erealEnvelope_apply, iSup₂_le_iff]
         rintro _ ⟨_, ⟨lv, hlvS, rfl⟩, rfl⟩
         obtain ⟨A, hAD, hlvA⟩ := Set.mem_sUnion.mp hlvS
         exact (le_erealEnvelope_apply (U := realCoeSet (Subtype.val '' A))
-          ⟨lv.1, ⟨lv, hlvA, rfl⟩, rfl⟩ x₀).trans (Set.mem_iInter.mp hx₀ ⟨A, hAD⟩)
+          ⟨lv.val, ⟨lv, hlvA, rfl⟩, rfl⟩ x₀).trans (Set.mem_iInter.mp hx₀ ⟨A, hAD⟩)
       exact (not_le_of_gt (hu x₀)) hf_le
 
 @[simp] theorem convexityExtensionConvexStructure_sets {X : Type*} [TopologicalSpace X]
@@ -907,7 +920,7 @@ theorem not_exists_convexStructure_convexityExtensionOn_noncompactLipFamily :
       C.sets = convexityExtensionOn noncompactLipFamily := by
   rintro ⟨C, hC⟩
   let A : ℕ → Set noncompactLipFamily := fun N ↦
-    {l : noncompactLipFamily | ∀ x : ℝ, (l.1 x : EReal) ≤ (noncompactTentFn N x : EReal)}
+    {l : noncompactLipFamily | ∀ x : ℝ, (l.val x : EReal) ≤ (noncompactTentFn N x : EReal)}
   have hA_mem : ∀ N : ℕ, A N ∈ C.sets := fun N ↦ by
     rw [hC]; exact (mem_convexityExtensionOn_iff_exists_arbitrary).mpr
       ⟨fun x ↦ (noncompactTentFn N x : EReal), fun _ hl x ↦ (hl x).le, Subset.rfl⟩

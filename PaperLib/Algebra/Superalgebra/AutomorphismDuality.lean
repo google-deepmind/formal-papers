@@ -88,6 +88,8 @@ involutions, and exterior algebras, all proved unconditionally under standard Le
 - N. Bourbaki, *Algebra I: Chapters 1–3*, Springer, 1998, `ISBN 3-540-64243-9`.
 - V. S. Varadarajan, *Supersymmetry for Mathematicians: An Introduction*, Courant Lecture Notes
   in Mathematics **11**, American Mathematical Society, 2004, `doi:10.1090/cln/011`.
+* Alan Guimarães, *Interplay between $\mathbb{Z}_2$-gradings and automorphisms in the Grassmann
+  algebra: a survey*, arXiv:2508.15628 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -468,12 +470,12 @@ noncomputable def mapBasisEquiv (b : Module.Basis ι R M) (b' : Module.Basis ι'
     (by
       ext m
       simp only [AlgHom.comp_apply, AlgHom.id_apply, AlgHom.toLinearMap_apply,
-        LinearMap.comp_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_coe,
+        LinearMap.comp_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply])
     (by
       ext m
       simp only [AlgHom.comp_apply, AlgHom.id_apply, AlgHom.toLinearMap_apply,
-        LinearMap.comp_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_coe,
+        LinearMap.comp_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_toLinearMap,
         LinearEquiv.symm_apply_apply])
 
 /-- Definitional unfolding of `mapBasisEquiv`. -/
@@ -485,12 +487,12 @@ theorem mapBasisEquiv_def (b : Module.Basis ι R M) (b' : Module.Basis ι' R N) 
         (by
           ext m
           simp only [AlgHom.comp_apply, AlgHom.id_apply, AlgHom.toLinearMap_apply,
-            LinearMap.comp_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_coe,
+            LinearMap.comp_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_toLinearMap,
             LinearEquiv.apply_symm_apply])
         (by
           ext m
           simp only [AlgHom.comp_apply, AlgHom.id_apply, AlgHom.toLinearMap_apply,
-            LinearMap.comp_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_coe,
+            LinearMap.comp_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_toLinearMap,
             LinearEquiv.symm_apply_apply]) := rfl
 
 /-- Pointwise evaluation of `mapBasisEquiv` agrees with `ExteriorAlgebra.map (b.equiv b' e)`. -/
@@ -504,7 +506,7 @@ theorem mapBasisEquiv_ι (b : Module.Basis ι R M) (b' : Module.Basis ι' R N) (
     (i : ι) :
     mapBasisEquiv b b' e (_root_.ExteriorAlgebra.ι R (b i)) =
       _root_.ExteriorAlgebra.ι R (b' (e i)) := by
-  rw [mapBasisEquiv_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_coe, b.equiv_apply]
+  rw [mapBasisEquiv_apply, ExteriorAlgebra.map_apply_ι, LinearEquiv.coe_toLinearMap, b.equiv_apply]
 
 /-- The inverse of `mapBasisEquiv b b' e` is `mapBasisEquiv b' b e.symm`. -/
 @[simp, grind =]

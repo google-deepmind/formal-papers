@@ -56,22 +56,27 @@ minorant kernel under standard Lean axioms.
 H. Prawitz, *Limits for a distribution, if the characteristic function is given in a finite
 domain*, Scandinavian Actuarial Journal 1972(2):138–154, 1972; J. D. Vaaler, *Some extremal
 functions in Fourier analysis*, Bull. Amer. Math. Soc. 12(2):183–216, 1985:
-- `\label{def:prawitz-smoothing-kernel}`, `\label{prop:prawitz-smoothing-kernel-regularity}`:
+-:
   `ProbabilityTheory.prawitzKernel`, `ProbabilityTheory.continuousOn_prawitzKernel_uncurry`,
   `ProbabilityTheory.continuousOn_prawitzKernel`, `ProbabilityTheory.measurable_prawitzKernel`,
   `ProbabilityTheory.intervalIntegrable_prawitzKernel`.
-- `\label{def:prawitz-beurling-integrand}`, `\label{lem:prawitz-cosine-averaging}`,
-  `\label{thm:prawitz-beurling-minorant}`:
+-
+:
   `ProbabilityTheory.beurlingKernelIntegrand`,
   `ProbabilityTheory.prawitzKernel_mul_cos_eq_beurlingKernelIntegrand`,
   `ProbabilityTheory.continuous_integral_beurlingKernelIntegrand`,
   `ProbabilityTheory.one_half_sub_integral_beurlingKernelIntegrand_le`.
-- `\label{thm:prawitz-symmetric-smoothing}`, `\label{prop:prawitz-smoothing-witnesses}`:
+-:
   `ProbabilityTheory.charFun_re_eq_integral_cos`,
   `ProbabilityTheory.charFun_eq_integral_cos_of_isNegInvariant`,
   `ProbabilityTheory.le_measureReal_Ioi_of_isNegInvariant`,
   `ProbabilityTheory.prawitz_smoothing_rademacherMeasure_witness`,
   `ProbabilityTheory.not_prawitz_smoothing_dirac_neg_one`.
+
+## References
+
+* Vojtěch Dvořák, Ohad Klein, *Probability Mass of Rademacher Sums Beyond One Standard
+  Deviation*, arXiv:2104.10005 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

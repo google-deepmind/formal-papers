@@ -432,9 +432,9 @@ namespace Base
 
 private def disjSumEquiv {α₁ α₂ : Type*} (s₁ : Finset α₁) (s₂ : Finset α₂) :
     s₁ ⊕ s₂ ≃ (s₁.disjSum s₂ : Finset (α₁ ⊕ α₂)) where
-  toFun := Sum.elim (fun i₁ ↦ ⟨Sum.inl i₁.1, Finset.inl_mem_disjSum.mpr i₁.2⟩)
-    (fun i₂ ↦ ⟨Sum.inr i₂.1, Finset.inr_mem_disjSum.mpr i₂.2⟩)
-  invFun x := match x.1, x.2 with
+  toFun := Sum.elim (fun i₁ ↦ ⟨Sum.inl i₁.val, Finset.inl_mem_disjSum.mpr i₁.property⟩)
+    (fun i₂ ↦ ⟨Sum.inr i₂.val, Finset.inr_mem_disjSum.mpr i₂.property⟩)
+  invFun x := match x.val, x.property with
     | Sum.inl i₁, h => Sum.inl ⟨i₁, Finset.inl_mem_disjSum.mp h⟩
     | Sum.inr i₂, h => Sum.inr ⟨i₂, Finset.inr_mem_disjSum.mp h⟩
   left_inv := by rintro (⟨i₁, _⟩ | ⟨i₂, _⟩) <;> rfl
@@ -847,7 +847,8 @@ recovers `(w₁, w₂)`. -/
 @[simp, grind =] lemma weylGroupProdEquiv_symm_autProdHom (w₁ : P₁.weylGroup) (w₂ : P₂.weylGroup) :
     (weylGroupProdEquiv P₁ P₂).symm
         ⟨autProdHom P₁ P₂ (w₁, w₂),
-          map_autProdHom_weylGroup_prod P₁ P₂ ▸ ⟨(w₁, w₂), ⟨w₁.2, w₂.2⟩, rfl⟩⟩ = (w₁, w₂) :=
+          map_autProdHom_weylGroup_prod P₁ P₂ ▸ ⟨(w₁, w₂), ⟨w₁.property, w₂.property⟩, rfl⟩⟩ =
+            (w₁, w₂) :=
   (weylGroupProdEquiv P₁ P₂).injective <| by rw [MulEquiv.apply_symm_apply]; rfl
 
 /-- The root-index bijection of `weylGroupProdEquiv P₁ P₂ w` decomposes via `Equiv.sumCongr`. -/

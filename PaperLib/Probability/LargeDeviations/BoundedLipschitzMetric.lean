@@ -61,6 +61,11 @@ This module develops the bounded-Lipschitz ($F$-metric) API and weak-topology me
   `MeasureTheory.dirac_one_notMem_boundedLipClosedBall_dirac_zero_half_real`,
   `MeasureTheory.boundedLipDist_hasLaw_coupling_witness_real`,
   `MeasureTheory.tendsto_sInf_boundedLipBall_diracIndicator_real`.
+
+## References
+
+* Rangel Baldasso, Roberto I. Oliveira, Alan Pereira, Guilherme Reis, *A proof of Sanov's
+  Theorem via discretizations*, arXiv:2112.04280 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

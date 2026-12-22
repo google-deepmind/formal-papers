@@ -25,6 +25,11 @@ multiplicative Hom-Lie algebras over an arbitrary commutative ring `R`.
   `HomLieAlgebra.isNilpotentOfClass_prod`, `HomLieAlgebra.IsNilpotent.isSolvable`:
   functoriality, subalgebras, quotients, direct products (exact class `max k m`), and
   nilpotency implies solvability.
+
+## References
+
+* Shadi Shaqaqha, Nadeen Kdaisat, *Extraction Algorithm of Hom-Lie Algebras Based on Solvable
+  and Nilpotent Groups*, arXiv:2303.14826 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -191,15 +191,15 @@ theorem isSymm_voigtToMatrix (v : Fin 6 → ℝ) : (voigtToMatrix v).IsSymm := b
 
 /-- Linear isomorphism between symmetric `3 × 3` real matrices and `Fin 6 → ℝ`. -/
 def voigtLinearEquiv : SymmMatrix3 ≃ₗ[ℝ] (Fin 6 → ℝ) where
-  toFun A := voigtVec A.1
-  map_add' A B := voigtVec_add A.1 B.1
-  map_smul' c A := voigtVec_smul c A.1
+  toFun A := voigtVec A.val
+  map_add' A B := voigtVec_add A.val B.val
+  map_smul' c A := voigtVec_smul c A.val
   invFun v := ⟨voigtToMatrix v, isSymm_voigtToMatrix v⟩
-  left_inv A := Subtype.ext (voigtToMatrix_voigtVec A.2)
+  left_inv A := Subtype.ext (voigtToMatrix_voigtVec A.property)
   right_inv v := voigtVec_voigtToMatrix v
 
 @[simp, grind =] theorem voigtLinearEquiv_apply (A : SymmMatrix3) :
-    voigtLinearEquiv A = voigtVec A.1 := by rfl
+    voigtLinearEquiv A = voigtVec A.val := by rfl
 
 @[simp, grind =] theorem voigtLinearEquiv_symm_apply (v : Fin 6 → ℝ) :
     (voigtLinearEquiv.symm v : Matrix (Fin 3) (Fin 3) ℝ) = voigtToMatrix v := by rfl

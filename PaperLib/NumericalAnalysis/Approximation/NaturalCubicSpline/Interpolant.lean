@@ -38,6 +38,12 @@ proved under standard Lean axioms:
   `NumericalAnalysis.naturalCubicSpline_witness_quadratic_not_exact`,
   `NumericalAnalysis.naturalCubicSpline_witness_fin3_affine`,
   `NumericalAnalysis.naturalCubicSpline_witness_fin2_affine`.
+
+## References
+
+* Sundar Ganesh, Fabio Nobile, *Gradient-based optimisation of the conditional-value-at-risk
+  using the multi-level Monte Carlo method*, arXiv:2210.03485 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

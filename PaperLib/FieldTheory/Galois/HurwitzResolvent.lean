@@ -63,6 +63,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Wellesley, MA, 2008, ISBN 978-1-56881-412-4, `MR2363329`, `Zbl 1128.12001`.
 * N. Bourbaki, *Algebra. II. Chapters 4--7*, Springer-Verlag, Berlin, 1990, ISBN 3-540-19375-8,
   `MR1080964`.
+* Math Dicker, *Adolf Hurwitz and the Fundamental Theorem of Galois Theorie: The Königsberg
+  Lectures of 1890-1891*, arXiv:2604.16122 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -165,7 +167,7 @@ theorem esymm_mem_subfield_of_prod_eq_map {n : ℕ} {L : Type*} [Field L] (R : S
       rw [← mul_assoc, ← pow_add, ← two_mul, pow_mul]
       norm_num
     rw [← hsign, hcoeff_eq]
-    exact R.mul_mem (R.pow_mem (R.neg_mem R.one_mem) k) (g.coeff (n - k)).2
+    exact R.mul_mem (R.pow_mem (R.neg_mem R.one_mem) k) (g.coeff (n - k)).property
   · have hzero : s.esymm k = 0 := by
       rw [Multiset.esymm]
       refine Multiset.sum_eq_zero fun r hr ↦ ?_
@@ -342,7 +344,7 @@ theorem prod_X_sub_C_mem_subfield_of_distinct_roots {n : ℕ} {K L : Type*} [Fie
   refine ⟨∑ k ∈ Finset.range (P.natDegree + 1), Polynomial.monomial k (c k), ?_⟩
   ext k
   rw [Polynomial.coeff_map, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hk
   · exact (hc k).symm
   · have hlt : P.natDegree < k := Nat.not_lt.mp hk

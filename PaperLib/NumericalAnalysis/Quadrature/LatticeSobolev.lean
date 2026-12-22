@@ -56,6 +56,11 @@ subcritical `m = 0 < d` sharpness witnesses.
 - `Quadrature.periodic_const_quadrature_exact`, `Quadrature.dim_one_hat_quadrature_witness`,
   `Quadrature.subcritical_lattice_trace_unbounded_witness`: exactness, `d = 1` hat witness, and
   `m = 0 < d` subcritical sharpness witness.
+
+## References
+
+* Rafael Bailo, Julie Binard, Pierre Degond, Pascal Noble, *A Particle method for stationary
+  transport equations*, arXiv:2511.08774 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

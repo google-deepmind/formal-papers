@@ -59,9 +59,9 @@ commutative ring `R`, extending `TauCeti.Algebra.Vertex`:
   `PaperLib.Algebra.Vertex.VertexOperator.IsTranslationCovariant.nthProduct`,
   `PaperLib.Algebra.Vertex.VertexOperator.exists_not_isTranslationCovariant_zero`
 
-- `\label{alg:vtx:hasse:def:scalar_field}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.scalarField`.
-- `\label{alg:vtx:hasse:prop:scalar_field}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.scalarField_def`,
   `PaperLib.Algebra.Vertex.VertexOperator.ncoeff_scalarField`,
   `PaperLib.Algebra.Vertex.VertexOperator.ncoeff_neg_one_scalarField`,
@@ -73,9 +73,9 @@ commutative ring `R`, extending `TauCeti.Algebra.Vertex`:
   `PaperLib.Algebra.Vertex.VertexOperator.normalOrder_scalarField_right`,
   `PaperLib.Algebra.Vertex.VertexOperator.nonnegResidueProduct_scalarField_left`,
   `PaperLib.Algebra.Vertex.VertexOperator.nonnegResidueProduct_scalarField_right`.
-- `\label{alg:vtx:hasse:def:hasse_deriv}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv`.
-- `\label{alg:vtx:hasse:prop:hasse_deriv}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv_def`,
   `PaperLib.Algebra.Vertex.VertexOperator.ncoeff_hasseDeriv`,
   `PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv_zero`,
@@ -88,15 +88,15 @@ commutative ring `R`, extending `TauCeti.Algebra.Vertex`:
   `PaperLib.Algebra.Vertex.VertexOperator.factorial_smul_hasseDeriv`,
   `PaperLib.Algebra.Vertex.VertexOperator.choose_smul_hasseDeriv_add`,
   `PaperLib.Algebra.Vertex.VertexOperator.hasseDeriv_eq_inv_factorial_smul`.
-- `\label{alg:vtx:hasse:prop:leibniz_residue}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.derivative_normalOrder_hasse`,
   `PaperLib.Algebra.Vertex.VertexOperator.nonnegResidueProduct_zero_derivative_left`,
   `PaperLib.Algebra.Vertex.VertexOperator.nonnegResidueProduct_succ_derivative_left`,
   `PaperLib.Algebra.Vertex.VertexOperator.derivative_nonnegResidueProduct`,
   `PaperLib.Algebra.Vertex.VertexOperator.residue_mulSub_pow_commutatorDistribution`.
-- `\label{alg:vtx:hasse:def:nth_product}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.nthProduct`.
-- `\label{alg:vtx:hasse:prop:nth_product}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.nthProduct_def`,
   `PaperLib.Algebra.Vertex.VertexOperator.nthProduct_natCast`,
   `PaperLib.Algebra.Vertex.VertexOperator.nthProduct_zero`,
@@ -112,9 +112,9 @@ commutative ring `R`, extending `TauCeti.Algebra.Vertex`:
   `PaperLib.Algebra.Vertex.VertexOperator.ncoeff_nthProduct_apply_eq_zero_of_nonneg`,
   `PaperLib.Algebra.Vertex.VertexOperator.ncoeff_neg_one_nthProduct_apply_of_nonneg`,
   `PaperLib.Algebra.Vertex.VertexOperator.ncoeff_nthProduct_apply`.
-- `\label{alg:vtx:hasse:def:translation_covariant}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.IsTranslationCovariant`.
-- `\label{alg:vtx:hasse:prop:translation_covariant}`:
+-
   `PaperLib.Algebra.Vertex.VertexOperator.isTranslationCovariant_iff`,
   `PaperLib.Algebra.Vertex.VertexOperator.IsTranslationCovariant.apply_ncoeff_apply`,
   `PaperLib.Algebra.Vertex.VertexOperator.IsTranslationCovariant.factorial_smul_ncoeff_apply_eq`,

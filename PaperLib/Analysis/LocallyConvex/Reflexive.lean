@@ -8,13 +8,16 @@ module
 public import PaperLib.Analysis.LocallyConvex.Bornological
 public import PaperLib.Analysis.LocallyConvex.Completion
 public import PaperLib.Analysis.LocallyConvex.MackeyTopology
-public import PaperLib.Analysis.LocallyConvex.OpenMapping.Ptak
+public import PaperLib.Analysis.LocallyConvex.SemiReflexive
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.LocallyConvex.Montel
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import Mathlib.Analysis.Normed.Module.WeakDual
+public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -24,44 +27,52 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.LocallyConvex.StrongTopology
 import Mathlib.Analysis.LocallyConvex.WeakSpace
-import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.UniformSpace.Ascoli
 import TauCeti.Analysis.LocallyConvex.Bipolar
+import TauCeti.Analysis.LocallyConvex.DoubleDual
+import TauCeti.Analysis.LocallyConvex.IsWeak
+import TauCeti.Analysis.LocallyConvex.Polar
+import TauCeti.Analysis.LocallyConvex.Separation
+import TauCeti.Analysis.LocallyConvex.WeakDual.BanachAlaoglu
 import TauCeti.Analysis.Normed.Lp.Reflexive
 import TauCeti.Analysis.Normed.Module.DoubleDual
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Reflexive
 
 /-!
 # Semireflexive and Reflexive Locally Convex Spaces
 
 This module develops the duality theory of semireflexive and reflexive topological vector spaces
-over nontrivially normed fields and `RCLike` fields (`ℝ` and `ℂ`):
+over nontrivially normed fields and `RCLike` fields (`ℝ` and `ℂ`), building on the canonical
+semireflexivity class `LocallyConvex.IsSemiReflexive` from
+`PaperLib.Analysis.LocallyConvex.SemiReflexive` and Mathlib's canonical evaluation map
+`ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)`:
 
-1. **Bourbaki–Alaoglu compactness, dual equicontinuity, and uniform convergence**: general
-   proper-field Bourbaki–Alaoglu compactness
-   (`WeakDual.isCompact_polar_of_mem_nhds_of_properSpace`), the equicontinuity predicate
+1. **Dual equicontinuity and uniform convergence**: the equicontinuity predicate
    `WeakDual.isEquicontinuous` and its polar characterization
    `WeakDual.isEquicontinuous_iff_subset_polar`, relative weak-$*$ compactness of equicontinuous
-   sets (`WeakDual.isCompact_closure_of_isEquicontinuous`,
-   `WeakDual.isCompact_of_isEquicontinuous`), uniform convergence on compact sets for
-   equicontinuous families (`Equicontinuous.tendstoUniformlyOn_of_isCompact`) and on von Neumann
-   bounded sets in Montel spaces (`MontelSpace.tendstoUniformlyOn_of_isVonNBounded`), weak-$*$
-   boundedness characterization (`WeakDual.isVonNBounded_weakDual_iff`), and Banach–Steinhaus
-   equicontinuity on barrelled spaces (`BarrelledSpace.isEquicontinuous_of_isVonNBounded_weakDual`).
-2. **Canonical bidual evaluation, `SemiReflexiveSpace`, and `ReflexiveSpace`**: the canonical
-   evaluation map `StrongDual.canonicalEval : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)`, its
-   injectivity under point separation (`StrongDual.canonicalEval_injective_iff`), continuity on
-   barrelled spaces (`StrongDual.canonicalEvalL`), open-mapping property on locally convex spaces
-   when bijective, and the classes `SemiReflexiveSpace 𝕜 E` and `ReflexiveSpace 𝕜 E` with
-   `SemiReflexiveSpace.bidualEquiv` and `ReflexiveSpace.bidualStrongDualEquiv`.
+   sets via TauCeti's Bourbaki–Alaoglu theorem `WeakDual.isCompact_polar_of_mem_nhds`
+   (`WeakDual.isCompact_closure_of_isEquicontinuous`, `WeakDual.isCompact_of_isEquicontinuous`),
+   uniform convergence on compact sets for equicontinuous families
+   (`Equicontinuous.tendstoUniformlyOn_of_isCompact`) and on von Neumann bounded sets in Montel
+   spaces (`MontelSpace.tendstoUniformlyOn_of_isVonNBounded`), and Banach–Steinhaus equicontinuity
+   on barrelled spaces (`BarrelledSpace.isEquicontinuous_of_isVonNBounded_weakDual`).
+2. **Canonical bidual evaluation, `SemiReflexiveSpace`, and `ReflexiveSpace`**: injectivity of
+   `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` under point separation
+   (`StrongDual.injective_applyₗ_iff`), continuity on barrelled spaces (`TauCeti.continuous_applyₗ`
+   / `TauCeti.strongEval`), open-mapping property on locally convex spaces when bijective
+   (`StrongDual.isOpenMap_applyₗ_of_bijective`), the abbreviation `SemiReflexiveSpace 𝕜 E` for
+   `LocallyConvex.IsSemiReflexive 𝕜 E`, and the class `ReflexiveSpace 𝕜 E` extending
+   `LocallyConvex.IsSemiReflexive 𝕜 E` with `SemiReflexiveSpace.bidualEquiv` and
+   `ReflexiveSpace.bidualStrongDualEquiv`.
 3. **Strong-dual barrelledness and characterizations**: the strong dual of a semireflexive locally
    convex space is barrelled (`SemiReflexiveSpace.barrelledSpace_strongDual`); every reflexive
    locally convex space is barrelled (`ReflexiveSpace.barrelledSpace`); a Hausdorff locally convex
    space is reflexive iff it is semireflexive and barrelled
    (`reflexiveSpace_iff_semireflexiveSpace_and_barreled`), iff it is semireflexive and every
-   `β(E', E)`-bounded set is equicontinuous; and a Hausdorff locally convex space is semireflexive
-   iff every von Neumann bounded subset has weakly compact closure
-   (`semiReflexiveSpace_iff_isCompact_closure_toWeakSpace`), identifying `σ(E', E)` with
+   `β(E', E)`-bounded set is equicontinuous; and a locally convex space is semireflexive iff every
+   von Neumann bounded subset has weakly compact closure
+   (`semiReflexiveSpace_iff_isCompact_closure_toWeakSpace`, factored through
+   `LocallyConvex.isSemiReflexive_iff_weakCompact_bounded`), identifying `σ(E', E)` with
    `σ(E', E'')` (`SemiReflexiveSpace.weakDualEquiv`) and `τ(E', E)` with `β(E', E)`
    (`SemiReflexiveSpace.mackeyTopology_strongDual_eq`).
 4. **Permanence, Montel/Hilbert/Banach criteria, and separation witnesses**: closed subspaces and
@@ -73,14 +84,14 @@ over nontrivially normed fields and `RCLike` fields (`ℝ` and `ℂ`):
 
 ## Main declarations
 
-- `WeakDual.isCompact_polar_of_mem_nhds_of_properSpace`, `WeakDual.isEquicontinuous`,
-  `WeakDual.isEquicontinuous_iff_subset_polar`, `WeakDual.isCompact_closure_of_isEquicontinuous`,
-  `WeakDual.isCompact_of_isEquicontinuous`, `Equicontinuous.tendstoUniformlyOn_of_isCompact`,
-  `MontelSpace.tendstoUniformlyOn_of_isVonNBounded`, `WeakDual.isVonNBounded_weakDual_iff`,
+- `WeakDual.isEquicontinuous`, `WeakDual.isEquicontinuous_iff_subset_polar`,
+  `WeakDual.isCompact_closure_of_isEquicontinuous`, `WeakDual.isCompact_of_isEquicontinuous`,
+  `Equicontinuous.tendstoUniformlyOn_of_isCompact`,
+  `MontelSpace.tendstoUniformlyOn_of_isVonNBounded`,
   `BarrelledSpace.isEquicontinuous_of_isVonNBounded_weakDual`,
   `BarrelledSpace.isVonNBounded_strongDual_iff_isEquicontinuous`
-- `StrongDual.canonicalEval`, `StrongDual.canonicalEval_apply`,
-  `StrongDual.canonicalEval_injective`, `StrongDual.canonicalEvalL`,
+- `StrongDual.injective_applyₗ_iff`, `PaperLib.StrongDual.injective_applyₗ`,
+  `StrongDual.isOpenMap_applyₗ_of_bijective`,
   `SemiReflexiveSpace`, `SemiReflexiveSpace.bidualEquiv`,
   `ReflexiveSpace`, `ReflexiveSpace.bidualStrongDualEquiv`
 - `SemiReflexiveSpace.barrelledSpace_strongDual`, `SemiReflexiveSpace.barreled_of_semireflexive`,
@@ -99,9 +110,14 @@ over nontrivially normed fields and `RCLike` fields (`ℝ` and `ℂ`):
   `not_reflexiveSpace_c0_real`, `barrelledSpace_lp_one_real`,
   `not_semiReflexiveSpace_lp_one_real`, `not_reflexiveSpace_lp_one_real`,
   `semiReflexiveSpace_weakSpace_lp_two_real`, `not_reflexiveSpace_weakSpace_lp_two_real`
+
+## References
+
+* Daniel Santacreu, Pablo Sevilla-Peris, *Transference of ergodic properties of operators via
+  matrix actions*, arXiv:2605.25684 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Bornology Filter Function Set Topology UniformSpace
 open scoped ComplexOrder ENNReal Pointwise Uniformity ZeroAtInfty
@@ -134,110 +150,9 @@ private lemma strongDual_polar_mem_nhds_zero {𝕜 E : Type*} [NontriviallyNorme
   rw [Metric.mem_ball, dist_zero_right] at hmem
   exact hmem.le
 
-private lemma isVonNBounded_strongDual_polar_nhds {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {V : Set E} (hV : V ∈ 𝓝 (0 : E)) :
-    IsVonNBounded 𝕜 (StrongDual.polar 𝕜 V) := by
-  rw [ContinuousLinearMap.isVonNBounded_iff]
-  intro B hB
-  obtain ⟨r, _, hr⟩ := (hB hV).exists_pos
-  obtain ⟨c, hc_lt⟩ := NormedField.exists_lt_norm 𝕜 (max r 1)
-  have hc_pos : 0 < ‖c‖ := (lt_of_lt_of_le one_pos (le_max_right r 1)).trans hc_lt
-  have hBc : B ⊆ c • V := hr c ((le_max_left r 1).trans hc_lt.le)
-  refine (NormedSpace.isVonNBounded_iff 𝕜).mpr (isBounded_iff_forall_norm_le.mpr ⟨‖c‖, ?_⟩)
-  rintro _ ⟨φ, hφ, x, hx, rfl⟩
-  obtain ⟨v, hv, rfl⟩ := hBc hx
-  change ‖φ (c • v)‖ ≤ ‖c‖
-  rw [map_smul, norm_smul]
-  exact mul_le_of_le_one_right hc_pos.le (hφ v hv)
-
-private lemma separatingDual_of_rclike_locallyConvex {𝕜 E : Type*} [RCLike 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
-    [LocallyConvexSpace ℝ E] [T1Space E] : SeparatingDual 𝕜 E := by
-  have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  refine ⟨fun x hx ↦ ?_⟩
-  obtain ⟨f, hf⟩ := RCLike.geometric_hahn_banach_point_point (𝕜 := 𝕜) hx
-  exact ⟨f, fun hf0 ↦ by simp [hf0] at hf⟩
-
-private lemma isVonNBounded_closedAbsConvexHull {𝕜 E : Type*} [RCLike 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
-    [LocallyConvexSpace ℝ E] {S : Set E} (hS : Bornology.IsVonNBounded 𝕜 S) :
-    Bornology.IsVonNBounded 𝕜 (closedAbsConvexHull 𝕜 S) := by
-  have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
-  rw [Bornology.isVonNBounded_iff_forall_strongDual_isBounded (𝕜 := 𝕜)]
-  intro φ
-  obtain ⟨C₀, hC₀⟩ := isBounded_iff_forall_norm_le.mp
-    ((Bornology.isVonNBounded_iff_forall_strongDual_isBounded (𝕜 := 𝕜)).mp hS φ)
-  set C : ℝ := max C₀ 1
-  have hsub : S ⊆ {y : E | ‖φ y‖ ≤ C} :=
-    fun y hy ↦ (hC₀ (φ y) (mem_image_of_mem _ hy)).trans (le_max_left C₀ 1)
-  have hconv : Convex ℝ {y : E | ‖φ y‖ ≤ C} := fun y hy z hz a b ha hb hab ↦ by
-    change ‖φ (a • y + b • z)‖ ≤ C
-    rw [map_add, RCLike.real_smul_eq_coe_smul (K := 𝕜), RCLike.real_smul_eq_coe_smul (K := 𝕜),
-      map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-    calc ‖(a : 𝕜) * φ y + (b : 𝕜) * φ z‖
-        ≤ ‖(a : 𝕜) * φ y‖ + ‖(b : 𝕜) * φ z‖ := norm_add_le _ _
-      _ = a * ‖φ y‖ + b * ‖φ z‖ := by
-          rw [norm_mul, norm_mul, RCLike.norm_ofReal, RCLike.norm_ofReal,
-            abs_of_nonneg ha, abs_of_nonneg hb]
-      _ ≤ a * C + b * C :=
-          add_le_add (mul_le_mul_of_nonneg_left hy ha) (mul_le_mul_of_nonneg_left hz hb)
-      _ = C := by rw [← add_mul, hab, one_mul]
-  have habs : AbsConvex 𝕜 {y : E | ‖φ y‖ ≤ C} :=
-    ⟨fun a ha z hz ↦ by
-      rcases hz with ⟨y, hy, rfl⟩
-      change ‖φ (a • y)‖ ≤ C
-      rw [map_smul, norm_smul]
-      exact (mul_le_of_le_one_left (norm_nonneg _) ha).trans hy,
-      convex_RCLike_iff_convex_real.mpr hconv⟩
-  have hclosed : IsClosed {y : E | ‖φ y‖ ≤ C} := isClosed_le φ.continuous.norm continuous_const
-  exact isBounded_iff_forall_norm_le.mpr
-    ⟨C, forall_mem_image.mpr (closedAbsConvexHull_min hsub habs hclosed)⟩
-
-/-! ### Section 1: Bourbaki–Alaoglu, dual equicontinuity, and uniform convergence -/
+/-! ### Section 1: Dual equicontinuity and uniform convergence -/
 
 section AlaogluAndEquicontinuity
-
-/-- **Bourbaki–Alaoglu Theorem** over any proper nontrivially normed field: for any neighborhood
-`s ∈ 𝓝 (0 : M)` in a topological vector space `M` over
-`[NontriviallyNormedField 𝕜] [ProperSpace 𝕜]`, the polar `WeakDual.polar 𝕜 s` is compact in
-`WeakDual 𝕜 M`. -/
-theorem WeakDual.isCompact_polar_of_mem_nhds_of_properSpace {𝕜 M : Type*}
-    [NontriviallyNormedField 𝕜] [ProperSpace 𝕜] [AddCommGroup M] [TopologicalSpace M]
-    [IsTopologicalAddGroup M] [Module 𝕜 M] [ContinuousSMul 𝕜 M] {s : Set M}
-    (hs : s ∈ 𝓝 (0 : M)) : IsCompact (WeakDual.polar 𝕜 s) := by
-  have hemb : Topology.IsEmbedding ((↑) : WeakDual 𝕜 M → M → 𝕜) :=
-    WeakBilin.isEmbedding ContinuousLinearMap.coe_injective
-  rw [hemb.isCompact_iff]
-  have habs : Absorbent 𝕜 s := absorbent_nhds_zero hs
-  choose r _ hr using fun x : M ↦ (habs x).exists_pos
-  choose c hc_lt using fun x : M ↦ NormedField.exists_lt_norm 𝕜 (r x)
-  let K : Set (M → 𝕜) := Set.pi univ fun x ↦ Metric.closedBall (0 : 𝕜) ‖c x‖
-  have hK_cpt : IsCompact K :=
-    isCompact_univ_pi fun x ↦ ProperSpace.isCompact_closedBall (0 : 𝕜) ‖c x‖
-  let S : Set (M → 𝕜) :=
-    Set.range ((↑) : (M →ₗ[𝕜] 𝕜) → M → 𝕜) ∩ {f : M → 𝕜 | ∀ x ∈ s, ‖f x‖ ≤ 1}
-  have hS_closed : IsClosed S := by
-    refine (LinearMap.isClosed_range_coe M 𝕜 (.id 𝕜)).inter ?_
-    have heq : {f : M → 𝕜 | ∀ x ∈ s, ‖f x‖ ≤ 1} = ⋂ x ∈ s, {f : M → 𝕜 | ‖f x‖ ≤ 1} := by ext; simp
-    exact heq ▸ isClosed_biInter fun x _ ↦ isClosed_le (continuous_apply x).norm continuous_const
-  have himg_eq : ((↑) : WeakDual 𝕜 M → M → 𝕜) '' WeakDual.polar 𝕜 s = S := by
-    ext f
-    simp only [S, mem_image, mem_inter_iff, mem_range, mem_ofPred_eq]
-    refine ⟨fun ⟨φ, hφ, h⟩ ↦ h ▸ ⟨⟨φ.toStrongDual.toLinearMap, rfl⟩, fun x hx ↦ hφ x hx⟩, ?_⟩
-    rintro ⟨⟨g, rfl⟩, hgs⟩
-    exact ⟨StrongDual.toWeakDual (g.clmOfExistsBoundedImage ⟨s, hs,
-      (NormedSpace.isVonNBounded_iff 𝕜).mpr (isBounded_iff_forall_norm_le.mpr
-        ⟨1, forall_mem_image.mpr hgs⟩)⟩), hgs, rfl⟩
-  rw [himg_eq]
-  refine hK_cpt.of_isClosed_subset hS_closed ?_
-  rintro _ ⟨⟨g, rfl⟩, hgs⟩ x -
-  obtain ⟨u, hu, hxu⟩ := hr x (c x) (hc_lt x).le (mem_singleton x)
-  have hgx : g x = c x • g u := (congr_arg g hxu.symm).trans (g.map_smul (c x) u)
-  rw [Metric.mem_closedBall, dist_zero_right, hgx, norm_smul]
-  exact mul_le_of_le_one_right (norm_nonneg _) (hgs u hu)
 
 namespace WeakDual
 
@@ -252,12 +167,12 @@ def isEquicontinuous (H : Set (WeakDual 𝕜 E)) : Prop :=
 
 /-- Definitional unfolding of `WeakDual.isEquicontinuous`. -/
 theorem isEquicontinuous_def (H : Set (WeakDual 𝕜 E)) :
-    isEquicontinuous H = Equicontinuous (fun (φ : H) (x : E) ↦ (φ : WeakDual 𝕜 E) x) := rfl
+    isEquicontinuous H = Equicontinuous (fun (φ : H) (x : E) ↦ (φ : WeakDual 𝕜 E) x) := by rfl
 
 /-- Equivalence characterization of `WeakDual.isEquicontinuous`. -/
 @[simp, grind =]
 theorem isEquicontinuous_iff {H : Set (WeakDual 𝕜 E)} :
-    isEquicontinuous H ↔ Equicontinuous (fun (φ : H) (x : E) ↦ (φ : WeakDual 𝕜 E) x) := Iff.rfl
+    isEquicontinuous H ↔ Equicontinuous (fun (φ : H) (x : E) ↦ (φ : WeakDual 𝕜 E) x) := by rfl
 
 /-- Every subset of an equicontinuous subset of `WeakDual 𝕜 E` is equicontinuous. -/
 theorem isEquicontinuous.subset {H₁ H₂ : Set (WeakDual 𝕜 E)} (hH₂ : isEquicontinuous H₂)
@@ -295,7 +210,7 @@ theorem isEquicontinuous_iff_subset_polar {H : Set (WeakDual 𝕜 E)} :
     rcases hx with ⟨_, ⟨u, hu, rfl⟩, rfl⟩
     dsimp only
     rw [map_add, dist_eq_norm, sub_add_cancel_left, norm_neg, map_smul, norm_smul]
-    exact (mul_le_of_le_one_right hc0.le (hHU φ.2 u hu)).trans_lt hcε
+    exact (mul_le_of_le_one_right hc0.le (hHU φ.property u hu)).trans_lt hcε
 
 /-- The polar `WeakDual.polar 𝕜 U` of any `0`-neighborhood `U ∈ 𝓝 (0 : E)` is equicontinuous. -/
 theorem isEquicontinuous_polar_nhds {U : Set E} (hU : U ∈ 𝓝 (0 : E)) :
@@ -312,10 +227,8 @@ theorem isEquicontinuous.closure {H : Set (WeakDual 𝕜 E)} (hH : isEquicontinu
 theorem isEquicontinuous.isVonNBounded {H : Set (WeakDual 𝕜 E)} (hH : isEquicontinuous H) :
     Bornology.IsVonNBounded 𝕜 H := by
   obtain ⟨U, hU, hHU⟩ := isEquicontinuous_iff_subset_polar.mp hH
-  let q : E → Seminorm 𝕜 (WeakDual 𝕜 E) :=
-    LinearMap.toSeminormFamily (E := WeakDual 𝕜 E) (topDualPairing 𝕜 E)
-  have hw : WithSeminorms q := LinearMap.weakBilin_withSeminorms (topDualPairing 𝕜 E)
-  rw [hw.isVonNBounded_iff_seminorm_bddAbove]
+  have := WeakDual.isWeak (𝕜 := 𝕜) (E := E)
+  rw [LinearMap.IsWeak.isVonNBounded_iff (WeakDual.pairing 𝕜 E)]
   intro x
   obtain ⟨r, _, hr⟩ := (absorbent_nhds_zero (𝕜 := 𝕜) hU x).exists_pos
   obtain ⟨c, hc_lt⟩ := NormedField.exists_lt_norm 𝕜 r
@@ -331,7 +244,7 @@ theorem isEquicontinuous.isVonNBounded {H : Set (WeakDual 𝕜 E)} (hH : isEquic
 theorem isEquicontinuous.isVonNBounded_strongDual {H : Set (StrongDual 𝕜 E)}
     (hH : isEquicontinuous (StrongDual.toWeakDual '' H)) : Bornology.IsVonNBounded 𝕜 H := by
   obtain ⟨U, hU, hHU⟩ := isEquicontinuous_iff_subset_polar.mp hH
-  refine (isVonNBounded_strongDual_polar_nhds hU).subset fun φ hφ ↦ ?_
+  refine (StrongDual.isVonNBounded_polar hU).subset fun φ hφ ↦ ?_
   exact hHU (mem_image_of_mem StrongDual.toWeakDual hφ)
 
 end EquicontinuousPolar
@@ -345,7 +258,7 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [ProperSpace 𝕜]
 theorem isCompact_closure_of_isEquicontinuous {H : Set (WeakDual 𝕜 E)}
     (hH : isEquicontinuous H) : IsCompact (closure H) := by
   obtain ⟨U, hU, hHU⟩ := isEquicontinuous_iff_subset_polar.mp hH
-  exact (isCompact_polar_of_mem_nhds_of_properSpace hU).of_isClosed_subset isClosed_closure
+  exact (WeakDual.isCompact_polar_of_mem_nhds hU).of_isClosed_subset isClosed_closure
     (closure_minimal hHU (WeakDual.isClosed_polar 𝕜 U))
 
 /-- Every weak-$*$ closed equicontinuous subset `H ⊆ WeakDual 𝕜 E` is compact in `WeakDual 𝕜 E`. -/
@@ -357,22 +270,10 @@ theorem isCompact_of_isEquicontinuous {H : Set (WeakDual 𝕜 E)} (hH : isEquico
 /-- An equicontinuous subset `H ⊆ WeakDual 𝕜 E` is compact if and only if it is weak-$*$ closed. -/
 theorem isCompact_iff_isClosed_of_isEquicontinuous {H : Set (WeakDual 𝕜 E)}
     (hH : isEquicontinuous H) : IsCompact H ↔ IsClosed H :=
-  have : T2Space (WeakDual 𝕜 E) :=
-    (WeakBilin.isEmbedding ContinuousLinearMap.coe_injective).t2Space
+  have : T2Space (WeakDual 𝕜 E) := inferInstance
   ⟨IsCompact.isClosed, isCompact_of_isEquicontinuous hH⟩
 
 end EquicontinuousCompact
-
-/-- A subset `H ⊆ WeakDual 𝕜 E` is von Neumann bounded in `σ(E', E)` if and only if it is
-pointwise bounded on every `x : E`. -/
-theorem isVonNBounded_weakDual_iff {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {H : Set (WeakDual 𝕜 E)} :
-    Bornology.IsVonNBounded 𝕜 H ↔ ∀ x : E, BddAbove ((fun φ : WeakDual 𝕜 E ↦ ‖φ x‖) '' H) := by
-  let q : E → Seminorm 𝕜 (WeakDual 𝕜 E) :=
-    LinearMap.toSeminormFamily (E := WeakDual 𝕜 E) (topDualPairing 𝕜 E)
-  have hw : WithSeminorms q := LinearMap.weakBilin_withSeminorms (topDualPairing 𝕜 E)
-  rw [hw.isVonNBounded_iff_seminorm_bddAbove]
-  exact forall_congr' fun x ↦ Iff.rfl
 
 end WeakDual
 
@@ -388,9 +289,9 @@ theorem _root_.Equicontinuous.tendstoUniformlyOn_of_isCompact {ι X α : Type*}
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have hFK : Equicontinuous (fun i (x : K) ↦ F i x) := by
     rw [equicontinuous_iff_continuous] at hF ⊢
-    exact hF.comp continuous_subtype_val
+    exact hF.comp continuous_subtypeVal
   have hpi : Tendsto (fun i (x : K) ↦ F i x) l (𝓝 (f ∘ (↑))) :=
-    tendsto_pi_nhds.mpr fun x ↦ hpt x x.2
+    tendsto_pi_nhds.mpr fun x ↦ hpt x x.property
   have hunif : Tendsto (UniformFun.ofFun ∘ fun i (x : K) ↦ F i x) l
       (𝓝 (UniformFun.ofFun (f ∘ (↑)))) :=
     (hFK.tendsto_uniformFun_iff_pi l (f ∘ (↑))).mpr hpi
@@ -421,7 +322,7 @@ theorem MontelSpace.tendsto_strongDual_of_tendsto_weakDual {ι 𝕜 E : Type*}
     (hconv : Tendsto (fun i ↦ StrongDual.toWeakDual (F i)) l (𝓝 (StrongDual.toWeakDual φ₀))) :
     Tendsto F l (𝓝 φ₀) := by
   have hpt : ∀ x : E, Tendsto (fun i ↦ F i x) l (𝓝 (φ₀ x)) := fun x ↦
-    (WeakDual.eval_continuous x).tendsto (StrongDual.toWeakDual φ₀) |>.comp hconv
+    (WeakDual.continuous_eval continuous_id x).tendsto (StrongDual.toWeakDual φ₀) |>.comp hconv
   rw [← tendsto_sub_nhds_zero_iff]
   refine ContinuousLinearMap.hasBasis_nhds_zero.tendsto_right_iff.mpr fun ⟨B, V⟩ ⟨hB, hV⟩ ↦ ?_
   have hunif : TendstoUniformlyOn (fun i (x : E) ↦ F i x) (fun x ↦ φ₀ x) l B :=
@@ -438,16 +339,18 @@ theorem BarrelledSpace.isEquicontinuous_of_isVonNBounded_weakDual {𝕜 E : Type
     [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E]
     {H : Set (WeakDual 𝕜 E)} (hH : Bornology.IsVonNBounded 𝕜 H) :
     WeakDual.isEquicontinuous H := by
-  rw [WeakDual.isVonNBounded_weakDual_iff] at hH
+  have := WeakDual.isWeak (𝕜 := 𝕜) (E := E)
+  rw [LinearMap.IsWeak.isVonNBounded_iff (WeakDual.pairing 𝕜 E)] at hH
   let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
   have : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
   have hpt : ∀ x : E, Bornology.IsVonNBounded 𝕜
-      (Set.range fun φ : H ↦ (φ.1.toStrongDual : E →L[𝕜] 𝕜) x) := fun x ↦ by
+      (Set.range fun φ : H ↦ (φ.val.toStrongDual : E →L[𝕜] 𝕜) x) := fun x ↦ by
     obtain ⟨M, hM⟩ := hH x
     refine (NormedSpace.isVonNBounded_iff 𝕜).mpr (isBounded_iff_forall_norm_le.mpr ⟨M, ?_⟩)
     rintro _ ⟨⟨φ, hφ⟩, rfl⟩
     exact hM (mem_image_of_mem _ hφ)
-  exact (PolynormableSpace.banach_steinhaus (𝓕 := fun φ : H ↦ φ.1.toStrongDual) hpt).equicontinuous
+  exact (PolynormableSpace.banach_steinhaus (𝓕 :=
+      fun φ : H ↦ φ.val.toStrongDual) hpt).equicontinuous
 
 /-- On a barrelled space `E`, `σ(E', E)`-boundedness and equicontinuity coincide for subsets of
 `WeakDual 𝕜 E`. -/
@@ -468,7 +371,8 @@ theorem BarrelledSpace.isVonNBounded_strongDual_iff_isEquicontinuous {𝕜 E : T
     Bornology.IsVonNBounded 𝕜 H ↔ WeakDual.isEquicontinuous (StrongDual.toWeakDual '' H) := by
   refine ⟨fun hH ↦ BarrelledSpace.isEquicontinuous_of_isVonNBounded_weakDual ?_,
     WeakDual.isEquicontinuous.isVonNBounded_strongDual⟩
-  rw [WeakDual.isVonNBounded_weakDual_iff]
+  have := WeakDual.isWeak (𝕜 := 𝕜) (E := E)
+  rw [LinearMap.IsWeak.isVonNBounded_iff (WeakDual.pairing 𝕜 E)]
   intro x
   have hb := ContinuousLinearMap.isVonNBounded_image2_apply hH (isVonNBounded_singleton x)
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp ((NormedSpace.isVonNBounded_iff 𝕜).mp hb)
@@ -496,185 +400,173 @@ section CanonicalEvalAndClasses
 
 section CanonicalEval
 
-variable (𝕜 E : Type*) [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [TopologicalSpace E] [ContinuousSMul 𝕜 E]
 
-/-- Canonical evaluation map `J_E : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` sending `x : E` to
-`φ ↦ φ x`. -/
-def StrongDual.canonicalEval : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
-  ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)
-
-/-- Definitional unfolding of `StrongDual.canonicalEval`. -/
-theorem StrongDual.canonicalEval_def :
-    StrongDual.canonicalEval 𝕜 E = ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) := rfl
-
-/-- Evaluation of `StrongDual.canonicalEval 𝕜 E x` at `φ : StrongDual 𝕜 E`. -/
-@[simp, grind =]
-theorem StrongDual.canonicalEval_apply (x : E) (φ : StrongDual 𝕜 E) :
-    StrongDual.canonicalEval 𝕜 E x φ = φ x := rfl
-
-variable {𝕜 E}
-
-/-- `StrongDual.canonicalEval 𝕜 E` is injective if and only if `SeparatingDual 𝕜 E` holds. -/
-theorem StrongDual.canonicalEval_injective_iff :
-    Function.Injective (StrongDual.canonicalEval 𝕜 E) ↔ SeparatingDual 𝕜 E := by
+/-- Canonical bidual evaluation `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` is injective if and
+only if `SeparatingDual 𝕜 E` holds. -/
+theorem StrongDual.injective_applyₗ_iff :
+    Function.Injective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) ↔ SeparatingDual 𝕜 E := by
   rw [injective_iff_map_eq_zero, separatingDual_def]
-  simp only [ContinuousLinearMap.ext_iff, StrongDual.canonicalEval_apply, zero_apply]
+  simp only [ContinuousLinearMap.ext_iff, ContinuousLinearMap.applyₗ_apply_apply, zero_apply]
   exact ⟨fun h x hx ↦ by_contra fun hnot ↦ hx (h x (by simpa using hnot)),
     fun h x hx ↦ by_contra fun hx0 ↦ let ⟨f, hf⟩ := h x hx0; hf (hx f)⟩
 
-/-- When `SeparatingDual 𝕜 E` holds, `StrongDual.canonicalEval 𝕜 E` is injective. -/
-theorem StrongDual.canonicalEval_injective [SeparatingDual 𝕜 E] :
-    Function.Injective (StrongDual.canonicalEval 𝕜 E) :=
-  StrongDual.canonicalEval_injective_iff.mpr inferInstance
+/-- When `SeparatingDual 𝕜 E` holds, canonical bidual evaluation
+`ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` is injective. -/
+theorem _root_.PaperLib.StrongDual.injective_applyₗ [SeparatingDual 𝕜 E] :
+    Function.Injective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
+  StrongDual.injective_applyₗ_iff.mpr inferInstance
 
 end CanonicalEval
 
 section CanonicalEvalTopology
 
-/-- On any `T1` locally convex space over `[RCLike 𝕜]`, `StrongDual.canonicalEval 𝕜 E` is
-injective. -/
-theorem StrongDual.canonicalEval_injective_of_locallyConvex {𝕜 E : Type*} [RCLike 𝕜]
+/-- On any `T1` locally convex space over `[RCLike 𝕜]`, canonical bidual evaluation
+`ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` is injective. -/
+theorem StrongDual.injective_applyₗ_of_locallyConvex {𝕜 E : Type*} [RCLike 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
     [LocallyConvexSpace ℝ E] [T1Space E] :
-    Function.Injective (StrongDual.canonicalEval 𝕜 E) :=
-  have : SeparatingDual 𝕜 E := separatingDual_of_rclike_locallyConvex
-  StrongDual.canonicalEval_injective
+    Function.Injective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
+  PaperLib.StrongDual.injective_applyₗ
 
-/-- On any barrelled space `E` over `[NontriviallyNormedField 𝕜]`, the canonical evaluation map
-`StrongDual.canonicalEval 𝕜 E : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` is continuous. -/
-theorem StrongDual.canonicalEval_continuous_of_barrelledSpace {𝕜 E : Type*}
-    [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E] :
-    Continuous (StrongDual.canonicalEval 𝕜 E) := by
-  have : IsTopologicalAddGroup (StrongDual 𝕜 (StrongDual 𝕜 E)) :=
-    ContinuousLinearMap.isTopologicalAddGroup
-  refine continuous_of_continuousAt_zero (StrongDual.canonicalEval 𝕜 E) ?_
-  rw [ContinuousAt, map_zero]
-  refine ContinuousLinearMap.hasBasis_nhds_zero.tendsto_right_iff.mpr fun ⟨H, V⟩ ⟨hH, hV⟩ ↦ ?_
-  obtain ⟨U, hU, hHU⟩ := WeakDual.isEquicontinuous_iff_subset_polar.mp
-    (BarrelledSpace.isVonNBounded_strongDual_iff_isEquicontinuous.mp hH)
-  obtain ⟨δ, hδ_pos, hδV⟩ := Metric.mem_nhds_iff.mp hV
-  obtain ⟨c, hc0, hcδ⟩ := NormedField.exists_norm_lt 𝕜 hδ_pos
-  filter_upwards [(set_smul_mem_nhds_zero_iff (norm_pos_iff.mp hc0)).mpr hU] with x hx φ hφ
-  rcases hx with ⟨u, hu, rfl⟩
-  have hlt : ‖(StrongDual.canonicalEval 𝕜 E (c • u)) φ‖ < δ := by
-    rw [StrongDual.canonicalEval_apply, map_smul, norm_smul]
-    exact (mul_le_of_le_one_right hc0.le (hHU (mem_image_of_mem _ hφ) u hu)).trans_lt hcδ
-  exact hδV (by simpa only [Metric.mem_ball, dist_zero_right] using hlt)
-
-/-- Bundled continuous canonical evaluation map `E →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` on a
-barrelled space `E`. -/
-def StrongDual.canonicalEvalL (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-    [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E] :
-    E →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
-  ⟨StrongDual.canonicalEval 𝕜 E, StrongDual.canonicalEval_continuous_of_barrelledSpace⟩
-
-/-- Evaluation of `StrongDual.canonicalEvalL 𝕜 E x` at `φ : StrongDual 𝕜 E`. -/
-@[simp, grind =]
-theorem StrongDual.canonicalEvalL_apply {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-    [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E] (x : E) (φ : StrongDual 𝕜 E) :
-    StrongDual.canonicalEvalL 𝕜 E x φ = φ x := rfl
-
-/-- In any locally convex space `E` over `[RCLike 𝕜]`, if `StrongDual.canonicalEval 𝕜 E` is
-bijective, then it is an open mapping onto `StrongDual 𝕜 (StrongDual 𝕜 E)`. -/
-theorem StrongDual.isOpenMap_canonicalEval_of_bijective {𝕜 E : Type*} [RCLike 𝕜]
+/-- In any locally convex space `E` over `[RCLike 𝕜]`, if canonical bidual evaluation
+`ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` is bijective, then it is an open mapping onto
+`StrongDual 𝕜 (StrongDual 𝕜 E)`. -/
+theorem StrongDual.isOpenMap_applyₗ_of_bijective {𝕜 E : Type*} [RCLike 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
-    [LocallyConvexSpace ℝ E] (hbij : Function.Bijective (StrongDual.canonicalEval 𝕜 E)) :
-    IsOpenMap (StrongDual.canonicalEval 𝕜 E) := by
-  have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+    [LocallyConvexSpace ℝ E]
+    (hbij : Function.Bijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))) :
+    IsOpenMap (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) := by
   let e : E ≃ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
-    LinearEquiv.ofBijective (StrongDual.canonicalEval 𝕜 E) hbij
+    LinearEquiv.ofBijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)) hbij
   suffices hcont : Continuous e.symm from
     IsOpenMap.of_inverse hcont (fun Φ ↦ e.right_inv Φ) (fun x ↦ e.left_inv x)
   refine continuous_of_continuousAt_zero e.symm ?_
   rw [ContinuousAt, map_zero]
   intro U hU
-  obtain ⟨V, ⟨hV_nhds, hV_closed, hV_abs⟩, hVU⟩ :=
-    (nhds_hasBasis_absConvex_closed 𝕜 E).mem_iff.mp hU
-  have hH_bdd : Bornology.IsVonNBounded 𝕜 (StrongDual.polar 𝕜 V) :=
-    isVonNBounded_strongDual_polar_nhds hV_nhds
+  obtain ⟨V, hV, hVU⟩ := TauCeti.comap_applyₗ_le_nhds_zero (E := E) 𝕜 hU
   rw [Filter.mem_map]
-  refine mem_of_superset (strongDual_ball_mem_nhds_zero hH_bdd) fun Φ hΦ ↦ hVU ?_
-  have hbip : e.symm Φ ∈ (topDualPairing 𝕜 E).polar (StrongDual.polar 𝕜 V) := fun φ hφ ↦ by
-    have hev : φ (e.symm Φ) = Φ φ := DFunLike.congr_fun (e.apply_symm_apply Φ) φ
-    have hΦφ : Φ φ ∈ Metric.ball (0 : 𝕜) 1 := hΦ φ hφ
-    rw [Metric.mem_ball, dist_zero_right] at hΦφ
-    change ‖φ (e.symm Φ)‖ ≤ 1
-    rw [hev]
-    exact hΦφ.le
-  rwa [hV_abs.bipolar_eq_closure ⟨0, mem_of_mem_nhds hV_nhds⟩, hV_closed.closure_eq] at hbip
+  refine mem_of_superset hV fun Φ hΦ ↦ hVU ?_
+  simpa only [mem_preimage] using show (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+    E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) (e.symm Φ) ∈ V by
+    simpa [e] using hΦ
 
 end CanonicalEvalTopology
 
 section ClassDefs
 
 /-- A topological vector space `E` over `𝕜` is **semireflexive** (`SemiReflexiveSpace 𝕜 E`) if the
-canonical evaluation map `StrongDual.canonicalEval 𝕜 E : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` is
-surjective. -/
-class SemiReflexiveSpace (𝕜 E : Type*) [NormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] : Prop where
-  /-- Every strongly continuous linear functional on `StrongDual 𝕜 E` is evaluation at a vector of
-  `E`. -/
-  surjective_canonicalEval : Function.Surjective (StrongDual.canonicalEval 𝕜 E)
+canonical evaluation map
+`ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` is
+surjective. Abbreviation for `LocallyConvex.IsSemiReflexive 𝕜 E`. -/
+abbrev SemiReflexiveSpace (𝕜 E : Type*) [NormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] : Prop :=
+  LocallyConvex.IsSemiReflexive 𝕜 E
+
+/-- Every strongly continuous linear functional on `StrongDual 𝕜 E` is evaluation at a vector of
+`E`. -/
+theorem SemiReflexiveSpace.surjective_canonicalEval {𝕜 E : Type*} [NormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
+    [SemiReflexiveSpace 𝕜 E] :
+    Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
+  LocallyConvex.IsSemiReflexive.surjective_canonicalEval
 
 /-- Definitional unfolding of `SemiReflexiveSpace`. -/
 theorem semiReflexiveSpace_def (𝕜 E : Type*) [NormedField 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] :
-    SemiReflexiveSpace 𝕜 E = Function.Surjective (StrongDual.canonicalEval 𝕜 E) :=
+    SemiReflexiveSpace 𝕜 E =
+      Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+        E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
   propext ⟨fun h ↦ h.surjective_canonicalEval, fun h ↦ ⟨h⟩⟩
 
 /-- Equivalence characterization of `SemiReflexiveSpace`. -/
-@[simp, grind =]
+@[grind =]
 theorem semiReflexiveSpace_iff {𝕜 E : Type*} [NormedField 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] :
-    SemiReflexiveSpace 𝕜 E ↔ Function.Surjective (StrongDual.canonicalEval 𝕜 E) :=
+    SemiReflexiveSpace 𝕜 E ↔
+      Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+        E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
   ⟨fun h ↦ h.surjective_canonicalEval, fun h ↦ ⟨h⟩⟩
 
-/-- A topological vector space `E` over `𝕜` is **reflexive** (`ReflexiveSpace 𝕜 E`) if the
-canonical evaluation map `StrongDual.canonicalEval 𝕜 E : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` is
-a topological linear isomorphism (bijective, continuous, and an open mapping). -/
+/-- A topological vector space `E` over `𝕜` is **reflexive** (`ReflexiveSpace 𝕜 E`) if it is
+semireflexive (`LocallyConvex.IsSemiReflexive 𝕜 E`) and the canonical evaluation map
+`ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` is
+injective, continuous, and an open mapping (equivalently, a topological linear isomorphism). -/
 class ReflexiveSpace (𝕜 E : Type*) [NormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] : Prop where
-  /-- The canonical evaluation map `E → StrongDual 𝕜 (StrongDual 𝕜 E)` is bijective. -/
-  bijective_canonicalEval : Function.Bijective (StrongDual.canonicalEval 𝕜 E)
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] : Prop
+    extends LocallyConvex.IsSemiReflexive 𝕜 E where
+  /-- The canonical evaluation map `E → StrongDual 𝕜 (StrongDual 𝕜 E)` is injective. -/
+  injective_canonicalEval :
+    Function.Injective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
   /-- The canonical evaluation map `E → StrongDual 𝕜 (StrongDual 𝕜 E)` is continuous. -/
-  continuous_canonicalEval : Continuous (StrongDual.canonicalEval 𝕜 E)
+  continuous_canonicalEval :
+    Continuous (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
   /-- The canonical evaluation map `E → StrongDual 𝕜 (StrongDual 𝕜 E)` is an open mapping. -/
-  isOpenMap_canonicalEval : IsOpenMap (StrongDual.canonicalEval 𝕜 E)
+  isOpenMap_canonicalEval :
+    IsOpenMap (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
+
+/-- The canonical evaluation map `E → StrongDual 𝕜 (StrongDual 𝕜 E)` is bijective for a reflexive
+space. -/
+theorem ReflexiveSpace.bijective_canonicalEval {𝕜 E : Type*} [NormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
+    [ReflexiveSpace 𝕜 E] :
+    Function.Bijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
+  ⟨ReflexiveSpace.injective_canonicalEval, LocallyConvex.IsSemiReflexive.surjective_canonicalEval⟩
 
 /-- Every reflexive topological vector space is semireflexive. -/
-instance (priority := 100) ReflexiveSpace.toSemiReflexiveSpace {𝕜 E : Type*} [NormedField 𝕜]
+theorem ReflexiveSpace.toSemiReflexiveSpace {𝕜 E : Type*} [NormedField 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E]
     [ReflexiveSpace 𝕜 E] : SemiReflexiveSpace 𝕜 E :=
-  ⟨ReflexiveSpace.bijective_canonicalEval.2⟩
+  inferInstance
 
 /-- Definitional unfolding of `ReflexiveSpace`. -/
 theorem reflexiveSpace_def (𝕜 E : Type*) [NormedField 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] :
     ReflexiveSpace 𝕜 E =
-      (Function.Bijective (StrongDual.canonicalEval 𝕜 E) ∧
-        Continuous (StrongDual.canonicalEval 𝕜 E) ∧
-        IsOpenMap (StrongDual.canonicalEval 𝕜 E)) :=
+      (Function.Bijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+          E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) ∧
+        Continuous (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+          E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) ∧
+        IsOpenMap (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+          E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))) :=
   propext
     ⟨fun h ↦ ⟨h.bijective_canonicalEval, h.continuous_canonicalEval, h.isOpenMap_canonicalEval⟩,
-      fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+      fun ⟨h1, h2, h3⟩ ↦
+        { toIsSemiReflexive := ⟨h1.2⟩
+          injective_canonicalEval := h1.1
+          continuous_canonicalEval := h2
+          isOpenMap_canonicalEval := h3 }⟩
 
 /-- Equivalence characterization of `ReflexiveSpace`. -/
-@[simp, grind =]
+@[grind =]
 theorem reflexiveSpace_iff {𝕜 E : Type*} [NormedField 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousSMul 𝕜 E] :
     ReflexiveSpace 𝕜 E ↔
-      Function.Bijective (StrongDual.canonicalEval 𝕜 E) ∧
-        Continuous (StrongDual.canonicalEval 𝕜 E) ∧
-        IsOpenMap (StrongDual.canonicalEval 𝕜 E) :=
+      Function.Bijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+          E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) ∧
+        Continuous (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+          E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) ∧
+        IsOpenMap (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+          E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
   ⟨fun h ↦ ⟨h.bijective_canonicalEval, h.continuous_canonicalEval, h.isOpenMap_canonicalEval⟩,
-    fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+    fun ⟨h1, h2, h3⟩ ↦
+      { toIsSemiReflexive := ⟨h1.2⟩
+        injective_canonicalEval := h1.1
+        continuous_canonicalEval := h2
+        isOpenMap_canonicalEval := h3 }⟩
 
 end ClassDefs
 
@@ -689,19 +581,21 @@ variable (𝕜 E : Type*) [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
 space with separating dual. -/
 noncomputable def SemiReflexiveSpace.bidualEquiv [SeparatingDual 𝕜 E] [SemiReflexiveSpace 𝕜 E] :
     E ≃ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
-  LinearEquiv.ofBijective (StrongDual.canonicalEval 𝕜 E)
-    ⟨StrongDual.canonicalEval_injective, SemiReflexiveSpace.surjective_canonicalEval⟩
+  LinearEquiv.ofBijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜))
+    ⟨PaperLib.StrongDual.injective_applyₗ, SemiReflexiveSpace.surjective_canonicalEval⟩
 
 /-- Canonical topological linear isomorphism `E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` for a
 reflexive space. -/
 noncomputable def ReflexiveSpace.bidualStrongDualEquiv [ReflexiveSpace 𝕜 E] :
     E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
-  let e := LinearEquiv.ofBijective (StrongDual.canonicalEval 𝕜 E)
+  let e := LinearEquiv.ofBijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
     ReflexiveSpace.bijective_canonicalEval
   { toLinearEquiv := e
     continuous_toFun := ReflexiveSpace.continuous_canonicalEval
     continuous_invFun := by
-      have hq : Topology.IsQuotientMap (StrongDual.canonicalEval 𝕜 E) :=
+      have hq : Topology.IsQuotientMap (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+          E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
         ReflexiveSpace.isOpenMap_canonicalEval.isQuotientMap
           ReflexiveSpace.continuous_canonicalEval ReflexiveSpace.bijective_canonicalEval.2
       rw [hq.continuous_iff]
@@ -716,15 +610,17 @@ section BasicProps
 variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [TopologicalSpace E] [ContinuousSMul 𝕜 E]
 
-/-- In a semireflexive space with separating dual, `StrongDual.canonicalEval 𝕜 E` is bijective. -/
+/-- In a semireflexive space with separating dual, canonical bidual evaluation
+`ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` is bijective. -/
 theorem SemiReflexiveSpace.canonicalEval_bijective [SeparatingDual 𝕜 E] [SemiReflexiveSpace 𝕜 E] :
-    Function.Bijective (StrongDual.canonicalEval 𝕜 E) :=
-  ⟨StrongDual.canonicalEval_injective, SemiReflexiveSpace.surjective_canonicalEval⟩
+    Function.Bijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
+  ⟨PaperLib.StrongDual.injective_applyₗ, SemiReflexiveSpace.surjective_canonicalEval⟩
 
 /-- Application of `SemiReflexiveSpace.bidualEquiv`. -/
 @[simp, grind =]
 theorem SemiReflexiveSpace.bidualEquiv_apply [SeparatingDual 𝕜 E] [SemiReflexiveSpace 𝕜 E]
-    (x : E) (φ : StrongDual 𝕜 E) : SemiReflexiveSpace.bidualEquiv 𝕜 E x φ = φ x := rfl
+    (x : E) (φ : StrongDual 𝕜 E) : SemiReflexiveSpace.bidualEquiv 𝕜 E x φ = φ x := by rfl
 
 /-- Evaluation of `φ` on `(SemiReflexiveSpace.bidualEquiv 𝕜 E).symm Φ` recovers `Φ φ`. -/
 theorem SemiReflexiveSpace.bidualEquiv_symm_apply_apply [SeparatingDual 𝕜 E]
@@ -736,7 +632,7 @@ theorem SemiReflexiveSpace.bidualEquiv_symm_apply_apply [SeparatingDual 𝕜 E]
 /-- Application of `ReflexiveSpace.bidualStrongDualEquiv`. -/
 @[simp, grind =]
 theorem ReflexiveSpace.bidualStrongDualEquiv_apply [ReflexiveSpace 𝕜 E]
-    (x : E) (φ : StrongDual 𝕜 E) : ReflexiveSpace.bidualStrongDualEquiv 𝕜 E x φ = φ x := rfl
+    (x : E) (φ : StrongDual 𝕜 E) : ReflexiveSpace.bidualStrongDualEquiv 𝕜 E x φ = φ x := by rfl
 
 /-- Evaluation of `φ` on `(ReflexiveSpace.bidualStrongDualEquiv 𝕜 E).symm Φ` recovers `Φ φ`. -/
 theorem ReflexiveSpace.bidualStrongDualEquiv_symm_apply_apply [ReflexiveSpace 𝕜 E]
@@ -749,18 +645,19 @@ theorem ReflexiveSpace.bidualStrongDualEquiv_symm_apply_apply [ReflexiveSpace �
 `e : E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` agreeing with canonical evaluation. -/
 theorem ReflexiveSpace.of_continuousLinearEquiv
     (e : E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
-    (he : ∀ x : E, e x = StrongDual.canonicalEval 𝕜 E x) :
+    (he : ∀ x : E, e x = ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) x) :
     ReflexiveSpace 𝕜 E :=
-  have heq : (StrongDual.canonicalEval 𝕜 E : E → StrongDual 𝕜 (StrongDual 𝕜 E)) = e :=
+  have heq : ((ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) : E → StrongDual 𝕜 (StrongDual 𝕜 E)) = e :=
     funext fun x ↦ (he x).symm
-  ⟨heq ▸ e.bijective, heq ▸ e.continuous, heq ▸ e.toHomeomorph.isOpenMap⟩
+  reflexiveSpace_iff.mpr ⟨heq ▸ e.bijective, heq ▸ e.continuous, heq ▸ e.toHomeomorph.isOpenMap⟩
 
 /-- A topological vector space `E` over `𝕜` is reflexive if and only if there exists a continuous
 linear equivalence `E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` agreeing with canonical evaluation. -/
 theorem reflexiveSpace_iff_exists_continuousLinearEquiv :
     ReflexiveSpace 𝕜 E ↔
       ∃ e : E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E),
-        ∀ x : E, e x = StrongDual.canonicalEval 𝕜 E x :=
+        ∀ x : E, e x = ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) x :=
   ⟨fun _ ↦ ⟨ReflexiveSpace.bidualStrongDualEquiv 𝕜 E, fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl⟩,
     fun ⟨e, he⟩ ↦ ReflexiveSpace.of_continuousLinearEquiv e he⟩
 
@@ -790,7 +687,7 @@ convex space `E` over `𝕜` (`ℝ` or `ℂ`) is barrelled. -/
 theorem SemiReflexiveSpace.barrelledSpace_strongDual [SemiReflexiveSpace 𝕜 E] :
     BarrelledSpace 𝕜 (StrongDual 𝕜 E) := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   rw [barrelledSpace_iff_forall_isBarrel_mem_nhds (𝕜 := 𝕜)]
   intro T hT
   let B : Set E := {x : E | ∀ φ ∈ T, ‖φ x‖ ≤ 1}
@@ -812,9 +709,9 @@ theorem SemiReflexiveSpace.barrelledSpace_strongDual [SemiReflexiveSpace 𝕜 E]
       obtain ⟨x, hx⟩ := SemiReflexiveSpace.surjective_canonicalEval (𝕜 := 𝕜) (E := E) Φ
       have hxB : x ∈ B := fun ψ hψ ↦ by
         have h1 := (StrongDual.mem_polar_iff (𝕜 := 𝕜) T).mp hΦ ψ hψ
-        rwa [← hx, StrongDual.canonicalEval_apply] at h1
+        rwa [← hx, ContinuousLinearMap.applyₗ_apply_apply] at h1
       change ‖Φ φ‖ ≤ 1
-      rw [← hx, StrongDual.canonicalEval_apply]
+      rw [← hx, ContinuousLinearMap.applyₗ_apply_apply]
       exact (StrongDual.mem_polar_iff (𝕜 := 𝕜) B).mp hφ x hxB
     rw [hT.absConvex.bipolar_eq_closure hT.nonempty, hT.isClosed.closure_eq] at hbip
     exact hbip
@@ -826,7 +723,7 @@ alias SemiReflexiveSpace.barreled_of_semireflexive := SemiReflexiveSpace.barrell
 /-- Every reflexive locally convex space over `𝕜` (`ℝ` or `ℂ`) is barrelled. -/
 theorem ReflexiveSpace.barrelledSpace [ReflexiveSpace 𝕜 E] : BarrelledSpace 𝕜 E := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   rw [barrelledSpace_iff_forall_isBarrel_mem_nhds (𝕜 := 𝕜)]
   intro T hT
   have hpol_pt : ∀ x : E, BddAbove ((fun φ : StrongDual 𝕜 E ↦ ‖φ x‖) '' StrongDual.polar 𝕜 T) := by
@@ -844,9 +741,10 @@ theorem ReflexiveSpace.barrelledSpace [ReflexiveSpace 𝕜 E] : BarrelledSpace �
     obtain ⟨M, hM⟩ := hpol_pt x
     refine isBounded_iff_forall_norm_le.mpr ⟨M, ?_⟩
     rintro _ ⟨φ, hφ, rfl⟩
-    rw [← hx, StrongDual.canonicalEval_apply]
+    rw [← hx, ContinuousLinearMap.applyₗ_apply_apply]
     exact hM (mem_image_of_mem _ hφ)
-  have hpre : StrongDual.canonicalEval 𝕜 E ⁻¹'
+  have hpre : (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) ⁻¹'
       {Φ : StrongDual 𝕜 (StrongDual 𝕜 E) |
         ∀ φ ∈ StrongDual.polar 𝕜 T, Φ φ ∈ Metric.ball (0 : 𝕜) 1} ∈ 𝓝 (0 : E) := by
     have hcont := ReflexiveSpace.continuous_canonicalEval (𝕜 := 𝕜) (E := E)
@@ -856,7 +754,7 @@ theorem ReflexiveSpace.barrelledSpace [ReflexiveSpace 𝕜 E] : BarrelledSpace �
   refine mem_of_superset hpre fun x hx ↦ ?_
   have hbip : x ∈ (topDualPairing 𝕜 E).polar (StrongDual.polar 𝕜 T) := fun φ hφ ↦ by
     have hx' := hx φ hφ
-    rw [StrongDual.canonicalEval_apply, Metric.mem_ball, dist_zero_right] at hx'
+    rw [ContinuousLinearMap.applyₗ_apply_apply, Metric.mem_ball, dist_zero_right] at hx'
     exact hx'.le
   rwa [hT.absConvex.bipolar_eq_closure hT.nonempty, hT.isClosed.closure_eq] at hbip
 
@@ -869,11 +767,12 @@ theorem reflexiveSpace_iff_semireflexiveSpace_and_barreled [T2Space E] :
     ReflexiveSpace 𝕜 E ↔ SemiReflexiveSpace 𝕜 E ∧ BarrelledSpace 𝕜 E := by
   refine ⟨fun h ↦ ⟨h.toSemiReflexiveSpace, h.barrelledSpace⟩, ?_⟩
   rintro ⟨_, _⟩
-  have hbij : Function.Bijective (StrongDual.canonicalEval 𝕜 E) :=
-    ⟨StrongDual.canonicalEval_injective_of_locallyConvex,
+  have hbij : Function.Bijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
+    ⟨StrongDual.injective_applyₗ_of_locallyConvex,
       SemiReflexiveSpace.surjective_canonicalEval⟩
-  exact ⟨hbij, StrongDual.canonicalEval_continuous_of_barrelledSpace,
-    StrongDual.isOpenMap_canonicalEval_of_bijective hbij⟩
+  exact reflexiveSpace_iff.mpr ⟨hbij, TauCeti.continuous_applyₗ,
+    StrongDual.isOpenMap_applyₗ_of_bijective hbij⟩
 
 /-- A Hausdorff locally convex space `E` over `𝕜` is reflexive if and only if it is semireflexive
 and every `β(E', E)`-bounded subset of `StrongDual 𝕜 E` is equicontinuous. -/
@@ -894,7 +793,7 @@ theorem reflexiveSpace_iff_isEquicontinuous_of_isVonNBounded_strongDual [T2Space
     obtain ⟨M, hM⟩ := hH x
     refine isBounded_iff_forall_norm_le.mpr ⟨M, ?_⟩
     rintro _ ⟨φ, hφ, rfl⟩
-    rw [← hx, StrongDual.canonicalEval_apply]
+    rw [← hx, ContinuousLinearMap.applyₗ_apply_apply]
     exact hM (mem_image_of_mem _ hφ)
   obtain ⟨U, hU, hHU⟩ := WeakDual.isEquicontinuous_iff_subset_polar.mp (heq H hH_bdd)
   exact ⟨U, hU, fun φ hφ ↦ hHU (mem_image_of_mem StrongDual.toWeakDual hφ)⟩
@@ -904,80 +803,17 @@ omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [IsTopologicalAddGroup E] [Locall
 closure in `WeakSpace 𝕜 E`. -/
 theorem SemiReflexiveSpace.isCompact_closure_toWeakSpace [SemiReflexiveSpace 𝕜 E]
     {B : Set E} (hB : Bornology.IsVonNBounded 𝕜 B) :
-    IsCompact (closure (toWeakSpace 𝕜 E '' B)) := by
-  let j : WeakSpace 𝕜 E → WeakDual 𝕜 (StrongDual 𝕜 E) :=
-    fun x ↦ StrongDual.toWeakDual (StrongDual.canonicalEval 𝕜 E ((toWeakSpace 𝕜 E).symm x))
-  have hj_ind : Topology.IsInducing j :=
-    ⟨(induced_compose
-      (f := j)
-      (g := fun (Ψ : WeakDual 𝕜 (StrongDual 𝕜 E)) (φ : StrongDual 𝕜 E) ↦ Ψ φ)
-      (tγ := Pi.topologicalSpace)).symm⟩
-  have hj_range : Set.range j = Set.univ := eq_univ_iff_forall.mpr fun Φ ↦ by
-    obtain ⟨x, hx⟩ := SemiReflexiveSpace.surjective_canonicalEval (𝕜 := 𝕜) (E := E)
-      (WeakDual.toStrongDual Φ)
-    exact ⟨toWeakSpace 𝕜 E x, StrongDual.toWeakDual.symm.injective hx⟩
-  rw [hj_ind.closure_eq_preimage_closure_image]
-  refine hj_ind.isCompact_preimage' ?_ (by rw [hj_range]; exact subset_univ _)
-  have hK_cpt : IsCompact (WeakDual.polar 𝕜 (StrongDual.polar 𝕜 B)) :=
-    WeakDual.isCompact_polar_of_mem_nhds (strongDual_polar_mem_nhds_zero hB)
-  have himg_sub : j '' (toWeakSpace 𝕜 E '' B) ⊆ WeakDual.polar 𝕜 (StrongDual.polar 𝕜 B) := by
-    rintro _ ⟨_, ⟨b, hb, rfl⟩, rfl⟩ φ hφ
-    exact hφ b hb
-  exact hK_cpt.of_isClosed_subset isClosed_closure
-    (closure_minimal himg_sub (WeakDual.isClosed_polar 𝕜 _))
+    IsCompact (closure (toWeakSpace 𝕜 E '' B)) :=
+  LocallyConvex.IsSemiReflexive.isCompact_closure_toWeakSpace hB
 
-/-- **Characterization of Semireflexive Spaces**: a Hausdorff locally convex space `E` over `𝕜`
-(`ℝ` or `ℂ`) is semireflexive if and only if every von Neumann bounded subset `B ⊆ E` has compact
-closure in `WeakSpace 𝕜 E`. -/
+omit [IsTopologicalAddGroup E] in
+/-- **Characterization of Semireflexive Spaces**: a locally convex space `E` over `𝕜` (`ℝ` or `ℂ`)
+is semireflexive if and only if every von Neumann bounded subset `B ⊆ E` has compact closure in
+`WeakSpace 𝕜 E`. -/
 theorem semiReflexiveSpace_iff_isCompact_closure_toWeakSpace :
     SemiReflexiveSpace 𝕜 E ↔
-      ∀ B : Set E, Bornology.IsVonNBounded 𝕜 B → IsCompact (closure (toWeakSpace 𝕜 E '' B)) := by
-  refine ⟨fun _ _ hB ↦ SemiReflexiveSpace.isCompact_closure_toWeakSpace hB, fun hcmp ↦ ⟨fun Φ ↦ ?_⟩⟩
-  have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
-  have hW : Φ ⁻¹' Metric.ball (0 : 𝕜) 1 ∈ 𝓝 (0 : StrongDual 𝕜 E) :=
-    Φ.continuous.continuousAt.preimage_mem_nhds
-      (by simpa only [map_zero] using Metric.ball_mem_nhds 0 one_pos)
-  obtain ⟨⟨B₀, V⟩, ⟨hB₀, hV⟩, hsub⟩ :=
-    ContinuousLinearMap.hasBasis_nhds_zero.mem_iff.mp hW
-  obtain ⟨δ, hδ_pos, hδV⟩ := Metric.mem_nhds_iff.mp hV
-  set r : ℝ := δ / 2
-  have hr_pos : 0 < r := half_pos hδ_pos
-  have hrV : Metric.closedBall (0 : 𝕜) r ⊆ V :=
-    (Metric.closedBall_subset_ball (half_lt_self hδ_pos)).trans
-      (by simpa only [zero_add] using hδV)
-  let B₁ : Set E := insert (0 : E) (((r⁻¹ : ℝ) : 𝕜) • B₀)
-  have hB₁ : Bornology.IsVonNBounded 𝕜 B₁ :=
-    (hB₀.image (((r⁻¹ : ℝ) : 𝕜) • ContinuousLinearMap.id 𝕜 E)).insert 0
-  let K : Set E := closedAbsConvexHull 𝕜 B₁
-  have hK_bdd : Bornology.IsVonNBounded 𝕜 K := isVonNBounded_closedAbsConvexHull hB₁
-  have hK_conv : Convex ℝ K := convex_RCLike_iff_convex_real.mp absConvex_convexClosedHull.2
-  have hK_weak_closed : IsClosed (toWeakSpace 𝕜 E '' K) :=
-    closure_eq_iff_isClosed.mp
-      ((Convex.toWeakSpace_closure 𝕜 hK_conv).symm.trans
-        (congr_arg _ isClosed_closedAbsConvexHull.closure_eq))
-  have hK_weak_cpt : IsCompact (toWeakSpace 𝕜 E '' K) := by
-    rw [← hK_weak_closed.closure_eq]
-    exact hcmp K hK_bdd
-  let P := topDualPairing 𝕜 E
-  have hK_disk : P.IsMackeyDisk K :=
-    ⟨subset_closedAbsConvexHull (mem_insert 0 (((r⁻¹ : ℝ) : 𝕜) • B₀)),
-      absConvex_convexClosedHull.1, hK_conv, hK_weak_cpt⟩
-  have hΦ_le : ∀ φ : StrongDual 𝕜 E, P.mackeySeminorm K hK_disk φ ≤ 1 → ‖Φ φ‖ ≤ 1 := by
-    intro φ hφ
-    have hmem : ∀ x ∈ B₀, φ x ∈ V := fun x hx ↦ by
-      have hxK : ((r⁻¹ : ℝ) : 𝕜) • x ∈ K :=
-        subset_closedAbsConvexHull (mem_insert_of_mem 0 (smul_mem_smul_set hx))
-      have h1 := ((P.mackeySeminorm_le_iff hK_disk).mp hφ) _ hxK
-      change ‖φ (((r⁻¹ : ℝ) : 𝕜) • x)‖ ≤ 1 at h1
-      rw [map_smul, norm_smul, RCLike.norm_ofReal, abs_of_pos (inv_pos.mpr hr_pos),
-        inv_mul_le_iff₀ hr_pos, mul_one] at h1
-      exact hrV (by simpa only [Metric.mem_closedBall, dist_zero_right] using h1)
-    have hball : Φ φ ∈ Metric.ball (0 : 𝕜) 1 := hsub hmem
-    rw [Metric.mem_ball, dist_zero_right] at hball
-    exact hball.le
-  obtain ⟨x, _, hx⟩ := hK_disk.exists_mem_forall_apply_eq (φ := Φ.toLinearMap) hΦ_le
-  exact ⟨x, ContinuousLinearMap.ext fun φ ↦ (hx φ).symm⟩
+      ∀ B : Set E, Bornology.IsVonNBounded 𝕜 B → IsCompact (closure (toWeakSpace 𝕜 E '' B)) :=
+  LocallyConvex.isSemiReflexive_iff_weakCompact_bounded
 
 /-- A Hausdorff locally convex space `E` over `𝕜` is reflexive if and only if it is barrelled and
 every von Neumann bounded subset has weakly compact closure in `WeakSpace 𝕜 E`. -/
@@ -1015,22 +851,32 @@ noncomputable def SemiReflexiveSpace.weakDualEquiv (𝕜 E : Type*) [RCLike 𝕜
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   continuous_toFun := by
-    refine WeakBilin.continuous_of_continuous_eval _ fun Φ ↦ ?_
+    refine WeakSpace.continuous_of_continuous_eval fun Φ ↦ ?_
     obtain ⟨x, hx⟩ := SemiReflexiveSpace.surjective_canonicalEval (𝕜 := 𝕜) (E := E) Φ
     have hfun : (fun φ : WeakDual 𝕜 E ↦
-        (topDualPairing 𝕜 (StrongDual 𝕜 E)).flip
+        WeakSpace.pairing 𝕜 (StrongDual 𝕜 E)
           (toWeakSpace 𝕜 (StrongDual 𝕜 E) (WeakDual.toStrongDual φ)) Φ) =
         fun φ : WeakDual 𝕜 E ↦ φ x := by
       ext φ
+      rw [WeakSpace.pairing_apply_toWeakSpace_apply]
       change Φ (WeakDual.toStrongDual φ) = φ x
-      rw [← hx, StrongDual.canonicalEval_apply]
+      rw [← hx, ContinuousLinearMap.applyₗ_apply_apply]
       rfl
     rw [hfun]
-    exact WeakDual.eval_continuous x
+    exact WeakDual.continuous_eval continuous_id x
   continuous_invFun := by
-    refine WeakBilin.continuous_of_continuous_eval _ fun x ↦ ?_
-    exact WeakBilin.eval_continuous (topDualPairing 𝕜 (StrongDual 𝕜 E)).flip
-      (StrongDual.canonicalEval 𝕜 E x)
+    refine WeakDual.continuous_of_continuous_eval fun x ↦ ?_
+    have hfun : (fun φ : WeakSpace 𝕜 (StrongDual 𝕜 E) ↦
+        (StrongDual.toWeakDual ((toWeakSpace 𝕜 (StrongDual 𝕜 E)).symm φ)) x) =
+        fun φ ↦ WeakSpace.pairing 𝕜 (StrongDual 𝕜 E) φ
+          (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) x) := by
+      ext φ
+      rw [← WeakSpace.pairing_apply_apply]
+      rfl
+    rw [hfun]
+    have := WeakSpace.isWeak (𝕜 := 𝕜) (E := StrongDual 𝕜 E)
+    exact LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 (StrongDual 𝕜 E))
+      (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) x)
 
 section WeakDualEquivProps
 
@@ -1044,21 +890,21 @@ omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [IsTopologicalAddGroup E] [Locall
 theorem SemiReflexiveSpace.weakDualEquiv_apply [SemiReflexiveSpace 𝕜 E]
     (φ : WeakDual 𝕜 E) :
     SemiReflexiveSpace.weakDualEquiv 𝕜 E φ =
-      toWeakSpace 𝕜 (StrongDual 𝕜 E) (WeakDual.toStrongDual φ) := rfl
+      toWeakSpace 𝕜 (StrongDual 𝕜 E) (WeakDual.toStrongDual φ) := by rfl
 
 omit [Module ℝ E] [IsScalarTower ℝ 𝕜 E] [IsTopologicalAddGroup E] [LocallyConvexSpace ℝ E] in
 /-- Evaluation of `(SemiReflexiveSpace.weakDualEquiv 𝕜 E).symm φ` at `x : E`. -/
 theorem SemiReflexiveSpace.weakDualEquiv_symm_apply [SemiReflexiveSpace 𝕜 E]
     (φ : WeakSpace 𝕜 (StrongDual 𝕜 E)) (x : E) :
     (SemiReflexiveSpace.weakDualEquiv 𝕜 E).symm φ x =
-      ((toWeakSpace 𝕜 (StrongDual 𝕜 E)).symm φ) x := rfl
+      ((toWeakSpace 𝕜 (StrongDual 𝕜 E)).symm φ) x := by rfl
 
 /-- In a semireflexive locally convex space `E`, the Mackey topology `τ(E', E)` on `StrongDual 𝕜 E`
 coincides with the strong topology `β(E', E)`. -/
 theorem SemiReflexiveSpace.mackeyTopology_strongDual_eq [SemiReflexiveSpace 𝕜 E] :
     (topDualPairing 𝕜 E).mackeyTopology = (inferInstance : TopologicalSpace (StrongDual 𝕜 E)) := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   have hle : (topDualPairing 𝕜 E).mackeyTopology ≤
       (inferInstance : TopologicalSpace (StrongDual 𝕜 E)) := by
     refine ((LinearMap.forall_continuous_iff_mackeyTopology_le_and_le_weakBilin
@@ -1067,10 +913,13 @@ theorem SemiReflexiveSpace.mackeyTopology_strongDual_eq [SemiReflexiveSpace 𝕜
     · let Φc : StrongDual 𝕜 (StrongDual 𝕜 E) := { toLinearMap := Φ, cont := hΦ }
       obtain ⟨x, hx⟩ := SemiReflexiveSpace.surjective_canonicalEval (𝕜 := 𝕜) (E := E) Φc
       exact ⟨x, fun φ ↦ (DFunLike.congr_fun hx φ).symm⟩
-    · have hfun : (Φ : StrongDual 𝕜 E → 𝕜) = fun φ ↦ StrongDual.canonicalEval 𝕜 E x φ :=
+    · have hfun : (Φ : StrongDual 𝕜 E → 𝕜) =
+          fun φ ↦ (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) x :
+            StrongDual 𝕜 (StrongDual 𝕜 E)) φ :=
         funext hx
       rw [hfun]
-      exact (StrongDual.canonicalEval 𝕜 E x).continuous
+      exact (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) x :
+        StrongDual 𝕜 (StrongDual 𝕜 E)).continuous
   refine le_antisymm hle ?_
   have hcont : Continuous (toMackeySpace (topDualPairing 𝕜 E)).toLinearMap := by
     refine (MackeySpace.withSeminorms (topDualPairing 𝕜 E)).continuous_of_continuous_comp
@@ -1116,7 +965,7 @@ semireflexive. -/
 theorem SemiReflexiveSpace.submodule_of_isClosed [SemiReflexiveSpace 𝕜 E]
     (S : Submodule 𝕜 E) (hS : IsClosed (S : Set E)) : SemiReflexiveSpace 𝕜 S := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   have : PolynormableSpace 𝕜 E := LocallyConvexSpace.toPolynormableSpace
   refine ⟨fun Φ ↦ ?_⟩
   obtain ⟨x, hx⟩ := SemiReflexiveSpace.surjective_canonicalEval (𝕜 := 𝕜) (E := E)
@@ -1131,7 +980,7 @@ theorem SemiReflexiveSpace.submodule_of_isClosed [SemiReflexiveSpace 𝕜 E]
       by_contra hy0
       change g y ≠ 0 at hy0
       let c : 𝕜 := (((max u 0 + 1) : ℝ) : 𝕜) * (g y)⁻¹
-      have hcy : c • (y : E) ∈ S := S.smul_mem c y.2
+      have hcy : c • (y : E) ∈ S := S.smul_mem c y.property
       have hle := hgu (c • (y : E)) hcy
       have hval : g (c • (y : E)) = (((max u 0 + 1) : ℝ) : 𝕜) := by
         rw [map_smul, smul_eq_mul, mul_assoc, inv_mul_cancel₀ hy0, mul_one]
@@ -1139,7 +988,7 @@ theorem SemiReflexiveSpace.submodule_of_isClosed [SemiReflexiveSpace 𝕜 E]
       linarith [le_max_left u 0]
     have hgx : g x = 0 := by
       have h1 := DFunLike.congr_fun hx g
-      rw [StrongDual.canonicalEval_apply] at h1
+      rw [ContinuousLinearMap.applyₗ_apply_apply] at h1
       simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
         hg0, map_zero] using h1
     have h0 := hgu 0 S.zero_mem
@@ -1150,7 +999,7 @@ theorem SemiReflexiveSpace.submodule_of_isClosed [SemiReflexiveSpace 𝕜 E]
   obtain ⟨g, hg⟩ := StrongDual.exists_extension S f
   have hcomp : g.comp S.subtypeL = f := ContinuousLinearMap.ext fun y ↦ hg y
   have h1 := DFunLike.congr_fun hx g
-  rw [StrongDual.canonicalEval_apply, ContinuousLinearMap.comp_apply,
+  rw [ContinuousLinearMap.applyₗ_apply_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.precomp_apply, hcomp] at h1
   change f ⟨x, hxS⟩ = Φ f
   rw [← hg ⟨x, hxS⟩]
@@ -1161,12 +1010,19 @@ semireflexive. -/
 theorem SemiReflexiveSpace.weakSpace [SemiReflexiveSpace 𝕜 E] :
     SemiReflexiveSpace 𝕜 (WeakSpace 𝕜 E) := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   let e : WeakSpace 𝕜 E ≃ₗ[𝕜] E := (toWeakSpace 𝕜 E).symm
+  have hcont : ∀ φ : StrongDual 𝕜 E, Continuous fun x : WeakSpace 𝕜 E ↦ φ (e x) := fun φ ↦ by
+    have := WeakSpace.isWeak (𝕜 := 𝕜) (E := E)
+    have hfun : (fun x : WeakSpace 𝕜 E ↦ φ (e x)) = fun x ↦ WeakSpace.pairing 𝕜 E x φ := by
+      ext x
+      exact WeakSpace.pairing_apply_apply x φ
+    rw [hfun]
+    exact LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) φ
   let eDual : StrongDual 𝕜 E ≃L[𝕜] StrongDual 𝕜 (WeakSpace 𝕜 E) :=
     { toFun φ :=
         { toLinearMap := φ.toLinearMap.comp e.toLinearMap
-          cont := WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip φ }
+          cont := hcont φ }
       invFun ψ :=
         { toLinearMap := ψ.toLinearMap.comp (toWeakSpace 𝕜 E).toLinearMap
           cont := ψ.continuous.comp (toWeakSpaceCLM 𝕜 E).continuous }
@@ -1178,7 +1034,7 @@ theorem SemiReflexiveSpace.weakSpace [SemiReflexiveSpace 𝕜 E] :
         let F : StrongDual 𝕜 E →ₗ[𝕜] StrongDual 𝕜 (WeakSpace 𝕜 E) :=
           { toFun φ :=
               { toLinearMap := φ.toLinearMap.comp e.toLinearMap
-                cont := WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip φ }
+                cont := hcont φ }
             map_add' _ _ := by ext x; rfl
             map_smul' _ _ := by ext x; rfl }
         have : IsTopologicalAddGroup (StrongDual 𝕜 (WeakSpace 𝕜 E)) :=
@@ -1212,29 +1068,29 @@ theorem SemiReflexiveSpace.weakSpace [SemiReflexiveSpace 𝕜 E] :
             (i := (toWeakSpace 𝕜 E '' B, V)) ⟨hS, hV⟩
         refine mem_of_superset hmem fun ψ hψ x hx ↦
           hψ (toWeakSpace 𝕜 E x) (mem_image_of_mem _ hx) }
-  refine ⟨fun Φ ↦ ?_⟩
+  refine semiReflexiveSpace_iff.mpr fun Φ ↦ ?_
   obtain ⟨x, hx⟩ := SemiReflexiveSpace.surjective_canonicalEval (𝕜 := 𝕜) (E := E)
     (Φ.comp eDual.toContinuousLinearMap)
   refine ⟨toWeakSpace 𝕜 E x, ContinuousLinearMap.ext fun ψ ↦ ?_⟩
   have h1 := DFunLike.congr_fun hx (eDual.symm ψ)
-  rw [StrongDual.canonicalEval_apply] at h1
+  rw [ContinuousLinearMap.applyₗ_apply_apply] at h1
   change ψ (toWeakSpace 𝕜 E x) = (Φ.comp eDual.toContinuousLinearMap) (eDual.symm ψ) at h1
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    eDual.apply_symm_apply, StrongDual.canonicalEval_apply] using h1
+    eDual.apply_symm_apply, ContinuousLinearMap.applyₗ_apply_apply] using h1
 
 /-- The strong dual `StrongDual 𝕜 E` of a reflexive locally convex space `E` over `𝕜` (`ℝ` or `ℂ`)
 is reflexive. -/
 theorem ReflexiveSpace.strongDual [ReflexiveSpace 𝕜 E] :
     ReflexiveSpace 𝕜 (StrongDual 𝕜 E) := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   have : BarrelledSpace 𝕜 (StrongDual 𝕜 E) := SemiReflexiveSpace.barrelledSpace_strongDual
   have hsemi : SemiReflexiveSpace 𝕜 (StrongDual 𝕜 E) := by
-    refine ⟨fun Ψ ↦ ?_⟩
+    refine semiReflexiveSpace_iff.mpr fun Ψ ↦ ?_
     let e := ReflexiveSpace.bidualStrongDualEquiv 𝕜 E
     refine ⟨Ψ.comp e.toContinuousLinearMap, ContinuousLinearMap.ext fun Φ ↦ ?_⟩
     have heq : Φ = e (e.symm Φ) := (e.apply_symm_apply Φ).symm
-    conv_lhs => rw [heq, StrongDual.canonicalEval_apply]
+    conv_lhs => rw [heq, ContinuousLinearMap.applyₗ_apply_apply]
     change Ψ (e (e.symm Φ)) = Ψ Φ
     rw [e.apply_symm_apply]
   exact reflexiveSpace_iff_semireflexiveSpace_and_barreled.mpr ⟨hsemi, inferInstance⟩
@@ -1243,17 +1099,18 @@ theorem ReflexiveSpace.strongDual [ReflexiveSpace 𝕜 E] :
 theorem ReflexiveSpace.of_isMontel [T2Space E] [BarrelledSpace 𝕜 E] [MontelSpace 𝕜 E] :
     ReflexiveSpace 𝕜 E := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have hsep : SeparatingDual 𝕜 E := separatingDual_of_rclike_locallyConvex
+  have hsep : SeparatingDual 𝕜 E := inferInstance
   have : T2Space (WeakSpace 𝕜 E) :=
-    (WeakBilin.isEmbedding (B := (topDualPairing 𝕜 E).flip) fun x y hxy ↦ by
+    have := WeakSpace.isWeak (𝕜 := 𝕜) (E := E)
+    (LinearMap.IsWeak.isEmbedding (B := WeakSpace.pairing 𝕜 E) fun x y hxy ↦ by
       by_contra hne
-      obtain ⟨f, hf⟩ := hsep.exists_separating_of_ne hne
-      exact hf (DFunLike.congr_fun hxy f)).t2Space
+      obtain ⟨f, hf⟩ := hsep.exists_separating_of_ne ((toWeakSpace 𝕜 E).symm.injective.ne hne)
+      apply hf
+      simpa only [WeakSpace.pairing_apply_apply] using DFunLike.congr_fun hxy f).t2Space
   refine reflexiveSpace_iff_barrelledSpace_and_isCompact_closure_toWeakSpace.mpr
     ⟨inferInstance, fun B hB ↦ ?_⟩
   have hK : IsCompact (closure B) :=
-    MontelSpace.isCompact_of_isClosed_of_isVonNBounded 𝕜 isClosed_closure
-      (isVonNBounded_closure_of_nhds hB)
+    MontelSpace.isCompact_of_isClosed_of_isVonNBounded 𝕜 isClosed_closure hB.closure
   have hcl_sub : closure (toWeakSpace 𝕜 E '' B) ⊆ toWeakSpace 𝕜 E '' closure B :=
     closure_minimal (image_mono subset_closure)
       (hK.image (toWeakSpaceCLM 𝕜 E).continuous).isClosed
@@ -1265,7 +1122,7 @@ theorem ReflexiveSpace.submodule_of_isClosed_of_barrelled [T2Space E] [Reflexive
     (S : Submodule 𝕜 E) (hS : IsClosed (S : Set E)) [BarrelledSpace 𝕜 S] :
     ReflexiveSpace 𝕜 S := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   let _ : Module ℝ S := Submodule.module' S
   let _ : IsScalarTower ℝ 𝕜 S := Submodule.isScalarTower S
   have : LocallyConvexSpace ℝ S :=
@@ -1306,9 +1163,8 @@ theorem ReflexiveSpace.of_surjective_inclusionInDoubleDual {𝕜 E : Type*} [RCL
 theorem ReflexiveSpace.of_normedSpace_completeSpace {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] :
     ReflexiveSpace 𝕜 E ↔ Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 E) :=
-  ⟨fun h Φ ↦ by
-    obtain ⟨x, hx⟩ := h.toSemiReflexiveSpace.surjective_canonicalEval Φ
-    exact ⟨x, ContinuousLinearMap.ext fun φ ↦ DFunLike.congr_fun hx φ⟩,
+  ⟨fun _ ↦ (LocallyConvex.isSemiReflexive_iff_surjective_inclusionInDoubleDual 𝕜 E).mp
+      inferInstance,
     ReflexiveSpace.of_surjective_inclusionInDoubleDual⟩
 
 /-- Every closed linear subspace of a reflexive normed space over `𝕜` (`ℝ` or `ℂ`) is reflexive. -/
@@ -1316,9 +1172,8 @@ theorem ReflexiveSpace.normed_submodule_of_isClosed {𝕜 E : Type*} [RCLike �
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [ReflexiveSpace 𝕜 E]
     (S : Submodule 𝕜 E) (hS : IsClosed (S : Set E)) : ReflexiveSpace 𝕜 S := by
   have : CompleteSpace E :=
-    TauCeti.completeSpace_of_surjective_inclusionInDoubleDual fun Φ ↦ by
-      obtain ⟨x, hx⟩ := SemiReflexiveSpace.surjective_canonicalEval (𝕜 := 𝕜) (E := E) Φ
-      exact ⟨x, ContinuousLinearMap.ext fun φ ↦ DFunLike.congr_fun hx φ⟩
+    TauCeti.completeSpace_of_surjective_inclusionInDoubleDual
+      ((LocallyConvex.isSemiReflexive_iff_surjective_inclusionInDoubleDual 𝕜 E).mp inferInstance)
   let _ : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   let _ : Module ℝ E := .restrictScalars ℝ 𝕜 E
   let _ : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
@@ -1352,7 +1207,7 @@ theorem ReflexiveSpace.of_finiteDimensional {𝕜 E : Type*} [RCLike 𝕜]
     [LocallyConvexSpace ℝ E] [T2Space E] [FiniteDimensional 𝕜 E] :
     ReflexiveSpace 𝕜 E := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   have : BarrelledSpace 𝕜 E :=
     have : BaireSpace E :=
       (ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun 𝕜)).toHomeomorph.baireSpace
@@ -1412,7 +1267,7 @@ theorem reflexiveSpace_lp_two_real :
   have hnontriv : Nontrivial (lp (fun _ : ℕ ↦ ℝ) 2) :=
     ⟨⟨lp.single 2 0 (1 : ℝ), 0, fun h ↦ by
       have h0 := congr_arg (fun f : lp (fun _ : ℕ ↦ ℝ) 2 ↦ f 0) h
-      rw [lp.single_apply_self, lp.coeFn_zero, Pi.zero_apply] at h0
+      rw [lp.single_apply_self, FunLike.coe_zero, Pi.zero_apply] at h0
       exact one_ne_zero h0⟩⟩
   have hrefl : ReflexiveSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2) :=
     ReflexiveSpace.of_innerProductSpace (𝕜 := ℝ) (E := lp (fun _ : ℕ ↦ ℝ) 2)
@@ -1428,10 +1283,8 @@ theorem reflexiveSpace_lp_two_real :
 theorem barrelledSpace_c0_real : BarrelledSpace ℝ C₀(ℕ, ℝ) := inferInstance
 
 /-- Separation witness: `C₀(ℕ, ℝ)` is barrelled yet not semireflexive over `ℝ`. -/
-theorem not_semiReflexiveSpace_c0_real : ¬ SemiReflexiveSpace ℝ C₀(ℕ, ℝ) := fun h ↦
-  ZeroAtInftyContinuousMap.not_surjective_inclusionInDoubleDual (𝕜 := ℝ) (ι := ℕ) fun Φ ↦ by
-    obtain ⟨x, hx⟩ := h.surjective_canonicalEval Φ
-    exact ⟨x, ContinuousLinearMap.ext fun φ ↦ DFunLike.congr_fun hx φ⟩
+theorem not_semiReflexiveSpace_c0_real : ¬ SemiReflexiveSpace ℝ C₀(ℕ, ℝ) :=
+  LocallyConvex.not_isSemiReflexive_zeroAtInfty_nat ℝ
 
 /-- Separation witness: `C₀(ℕ, ℝ)` is barrelled yet not reflexive over `ℝ`. -/
 theorem not_reflexiveSpace_c0_real : ¬ ReflexiveSpace ℝ C₀(ℕ, ℝ) := fun h ↦
@@ -1442,9 +1295,7 @@ theorem barrelledSpace_lp_one_real : BarrelledSpace ℝ (lp (fun _ : ℕ ↦ ℝ
 
 /-- Separation witness: `lp (fun _ : ℕ ↦ ℝ) 1` is barrelled yet not semireflexive over `ℝ`. -/
 theorem not_semiReflexiveSpace_lp_one_real : ¬ SemiReflexiveSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1) :=
-  fun h ↦ lp.not_surjective_inclusionInDoubleDual_one (𝕜 := ℝ) (ι := ℕ) fun Φ ↦ by
-    obtain ⟨x, hx⟩ := h.surjective_canonicalEval Φ
-    exact ⟨x, ContinuousLinearMap.ext fun φ ↦ DFunLike.congr_fun hx φ⟩
+  LocallyConvex.not_isSemiReflexive_lp_one ℝ
 
 /-- Separation witness: `lp (fun _ : ℕ ↦ ℝ) 1` is barrelled yet not reflexive over `ℝ`. -/
 theorem not_reflexiveSpace_lp_one_real : ¬ ReflexiveSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1) := fun h ↦
@@ -1455,8 +1306,7 @@ semireflexive over `ℝ`. -/
 theorem semiReflexiveSpace_weakSpace_lp_two_real :
     SemiReflexiveSpace ℝ (WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) := by
   have : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
-  have : SemiReflexiveSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2) :=
-    (ReflexiveSpace.of_innerProductSpace (𝕜 := ℝ) (E := lp (fun _ : ℕ ↦ ℝ) 2)).toSemiReflexiveSpace
+  have : SemiReflexiveSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2) := LocallyConvex.isSemiReflexive_lp_two ℝ
   exact SemiReflexiveSpace.weakSpace
 
 /-- Separation witness: the weak Hilbert space `(lp (fun _ : ℕ ↦ ℝ) 2, σ(ℓ², ℓ²))` is

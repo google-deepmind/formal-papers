@@ -7,11 +7,15 @@ public import PaperLib.Analysis.UnivalentFunctions.Starlike
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import PaperLib.Analysis.UnivalentFunctions.DifferentialSubordinationExt
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Holomorphic Disc Logarithms, Marx–Strohhäcker Slit-Plane Theory, and Principal Powers
@@ -49,7 +53,7 @@ univalent functions on concentric discs `Metric.ball (0 : ℂ) R`:
   `Complex.IsConvexAnalytic.isStarlikeOfOrder_half`,
   `Complex.IsConvexAnalytic.isStarlikeOfOrder_of_le_half`,
   `Complex.isStarlikeOfOrder_zero_of_isConvexAnalytic`,
-  `Complex.IsStarlikeOfOrder.isCloseToConvex`, `Complex.exp_mem_slitPlane_of_abs_im_lt_pi`,
+  `Complex.IsStarlikeOfOrder.isCloseToConvex`,
   `Complex.IsStarlikeOfOrder.abs_im_holomorphicLogBall_dslope_lt_pi`,
   `Complex.IsStarlikeOfOrder.dslope_mem_slitPlane`,
   `Complex.IsStarlikeOfOrder.holomorphicLogBall_dslope_eq_log`.
@@ -59,6 +63,11 @@ univalent functions on concentric discs `Metric.ball (0 : ℂ) R`:
   `Complex.bazilevicExpr_eq_add_mul_deriv`,
   `Complex.not_continuousAt_cpow_half_one_sub_two_mul`,
   `Complex.not_continuousOn_cpow_half_one_sub_two_mul`.
+
+## References
+
+* Om Ahuja, Asena Çetinkaya, Naveen Kumar Jain, *Mittag-Leffler Operator Connected with Certain
+  Subclasses of Bazilevič functions*, arXiv:2109.13509 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,23 +446,6 @@ theorem IsStarlikeOfOrder.isCloseToConvex {α : ℝ} (hα : 0 ≤ α) {f : ℂ �
     rw [hlog_eq]
     exact hα.trans_lt (hf.2.2 z hz)
 
-/-- If `|w.im| < π`, then `Complex.exp w` lies in `Complex.slitPlane`. -/
-theorem exp_mem_slitPlane_of_abs_im_lt_pi {w : ℂ} (hw : |w.im| < Real.pi) :
-    Complex.exp w ∈ Complex.slitPlane := by
-  rw [Complex.mem_slitPlane_iff]
-  rcases lt_trichotomy w.im 0 with him | him | him
-  · right
-    rw [Complex.exp_im]
-    exact mul_ne_zero (Real.exp_pos w.re).ne'
-      (Real.sin_neg_of_neg_of_neg_pi_lt him (abs_lt.mp hw).1).ne
-  · left
-    rw [Complex.exp_re, him, Real.cos_zero, mul_one]
-    exact Real.exp_pos w.re
-  · right
-    rw [Complex.exp_im]
-    exact mul_ne_zero (Real.exp_pos w.re).ne'
-      (Real.sin_pos_of_pos_of_lt_pi him (abs_lt.mp hw).2).ne'
-
 /-- **Starlike slit-plane logarithmic bound.** For `f ∈ IsStarlikeOfOrder α` (`0 ≤ α`) and
 `z ∈ Metric.ball 0 1`, `|(holomorphicLogBall (dslope f 0) z).im| < Real.pi`. -/
 theorem IsStarlikeOfOrder.abs_im_holomorphicLogBall_dslope_lt_pi {α : ℝ} (hα : 0 ≤ α)
@@ -628,7 +620,7 @@ theorem IsStarlikeOfOrder.dslope_mem_slitPlane {α : ℝ} (hα : 0 ≤ α) {f : 
     exp_holomorphicLogBall hfA.differentiableOn_dslope (by simp [dslope_same, hfA.deriv_zero])
       hf.2.1 hz
   rw [← hexp]
-  exact exp_mem_slitPlane_of_abs_im_lt_pi (hf.abs_im_holomorphicLogBall_dslope_lt_pi hα hz)
+  exact exp_mem_slitPlane_of_abs_im_lt (hf.abs_im_holomorphicLogBall_dslope_lt_pi hα hz)
 
 /-- For `f ∈ IsStarlikeOfOrder α` (`0 ≤ α`), `holomorphicLogBall (dslope f 0)` agrees with the
 principal logarithm `Complex.log (dslope f 0 z)` throughout `Metric.ball 0 1`. -/

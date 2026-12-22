@@ -48,6 +48,7 @@ axioms.
   theorem*, Proc. Japan Acad. **52**, 273--275.
 - K. Sono (2020), *Small gaps between the set of products of at most two primes*, J. Math. Soc.
   Japan **72**, 81--118, eqs. (1.10)--(1.11).
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (CC BY 4.0).
 -/
 
 public section

@@ -161,12 +161,13 @@ theorem card_filter_support_eq (S : Finset ι) :
   have hpi : (Fintype.piFinset fun _ : S ↦ nz).card = (Fintype.card α - 1) ^ S.card := by
     rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_coe, hnz]
   rw [← hpi]
-  refine Finset.card_nbij' (fun x (i : S) ↦ x i.1) (fun f i ↦ if h : i ∈ S then f ⟨i, h⟩ else 0)
-    ?_ ?_ ?_ fun _ _ ↦ funext fun i ↦ by simp [i.2]
+  refine Finset.card_nbij' (fun x (i : S) ↦ x i.val) (fun f i ↦ if h : i ∈ S then f ⟨i, h⟩ else 0)
+    ?_ ?_ ?_ fun _ _ ↦ funext fun i ↦ by simp [i.property]
   · intro x hx
     have hsupp : (Finset.univ.filter fun i ↦ x i ≠ 0) = S := (Finset.mem_filter.mp hx).2
     exact Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      (Finset.mem_filter.mp (hsupp.symm ▸ i.2 : i.1 ∈ Finset.univ.filter fun j ↦ x j ≠ 0)).2⟩
+      (Finset.mem_filter.mp
+          (hsupp.symm ▸ i.property : i.val ∈ Finset.univ.filter fun j ↦ x j ≠ 0)).2⟩
   · intro f hf
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.ext fun i ↦ ?_⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]

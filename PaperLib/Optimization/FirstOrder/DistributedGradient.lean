@@ -79,6 +79,11 @@ product spaces (without completeness or finite-dimensionality assumptions).
   `Optimization.distGradSeq_neighborhood_convergence_of_nontrivial`,
   `Optimization.distGrad_twoAgent_exact_witness`,
   `Optimization.distGrad_nonvanishing_offset_witness`.
+
+## References
+
+* Iyanuoluwa Emiola, *Q-linear Convergence of Distributed Optimization with Barzilai-Borwein
+  Step Sizes*, arXiv:2206.09285 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

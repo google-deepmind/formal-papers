@@ -453,14 +453,14 @@ theorem isMultiplicityFree_sum_monomial_one_iff [CharZero R] {s : Finset ι} {w 
   classical
   refine ⟨fun h i hi j hj hij ↦ ?_, isMultiplicityFree_sum_monomial_one_of_injOn⟩
   by_contra hne
-  let t : Finset ι := s.filter fun k ↦ w k = w i
+  let t : Finset ι := s.filter fun k ↦ w i = w k
   have hcard_ge : 2 ≤ t.card := by
     have hsub : ({i, j} : Finset ι) ⊆ t := by
       intro k hk
       simp only [Finset.mem_insert, Finset.mem_singleton] at hk
       rcases hk with rfl | rfl
       · exact Finset.mem_filter.mpr ⟨hi, rfl⟩
-      · exact Finset.mem_filter.mpr ⟨hj, hij.symm⟩
+      · exact Finset.mem_filter.mpr ⟨hj, hij⟩
     calc
       2 = ({i, j} : Finset ι).card := (Finset.card_pair hne).symm
       _ ≤ t.card := Finset.card_le_card hsub

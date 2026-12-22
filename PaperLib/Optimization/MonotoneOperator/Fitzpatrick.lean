@@ -3,9 +3,11 @@ module
 public import PaperLib.Optimization.MonotoneOperator.ResolventCalculus
 public import Mathlib.Analysis.Convex.Intrinsic
 
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
 
 /-!
 # Fitzpatrick Functions, Rectangularity, Paramonotonicity, Cyclic Monotonicity, and Brezis–Haraux
@@ -188,12 +190,12 @@ semicontinuous. -/
 theorem lowerSemicontinuous_fitzpatrick (A : H → Set H) :
     LowerSemicontinuous (fun p : H × H ↦ fitzpatrick A p.1 p.2) := by
   let g : graph A → H × H → EReal := fun q p ↦
-    ((⟪p.1, q.1.2⟫_ℝ + ⟪q.1.1, p.2⟫_ℝ - ⟪q.1.1, q.1.2⟫_ℝ : ℝ) : EReal)
+    ((⟪p.1, q.val.2⟫_ℝ + ⟪q.val.1, p.2⟫_ℝ - ⟪q.val.1, q.val.2⟫_ℝ : ℝ) : EReal)
   have heq : (fun p : H × H ↦ fitzpatrick A p.1 p.2) = fun p ↦ ⨆ q : graph A, g q p := by
     funext p
     exact le_antisymm
       (fitzpatrick_le_iff.mpr fun y v hv ↦ le_iSup (fun q : graph A ↦ g q p) ⟨(y, v), hv⟩)
-      (iSup_le fun q ↦ le_fitzpatrick q.2)
+      (iSup_le fun q ↦ le_fitzpatrick q.property)
   rw [heq]
   exact lowerSemicontinuous_iSup fun q ↦
     (EReal.continuous_coe_iff.mpr <|
@@ -959,7 +961,7 @@ theorem mem_closedRelInterior_iff_exists_ball {S : Set E} {x : E} :
   · rintro ⟨hxM, r, hr, hsub⟩
     refine ⟨⟨x, hxM⟩, ?_, rfl⟩
     rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff]
-    exact ⟨r, hr, fun z hz ↦ hsub ⟨hz, z.2⟩⟩
+    exact ⟨r, hr, fun z hz ↦ hsub ⟨hz, z.property⟩⟩
 theorem closedRelInterior_subset (S : Set E) : closedRelInterior S ⊆ S := by
   rintro x ⟨_, hy, rfl⟩; exact Set.mem_preimage.mp (interior_subset hy)
 theorem interior_subset_closedRelInterior (S : Set E) : interior S ⊆ closedRelInterior S := by
@@ -978,7 +980,7 @@ theorem closedRelInterior_eq_intrinsicInterior_of_isClosed {S : Set E}
   constructor
   · rintro ⟨hxM, r, hr, hsub⟩; rw [hclosed.closure_eq] at hxM hsub
     exact ⟨⟨x, hxM⟩, (mem_interior_iff_mem_nhds.mpr <| Metric.mem_nhds_iff.mpr
-      ⟨r, hr, fun z hz ↦ hsub ⟨hz, z.2⟩⟩), rfl⟩
+      ⟨r, hr, fun z hz ↦ hsub ⟨hz, z.property⟩⟩), rfl⟩
   · rintro ⟨⟨y, hy⟩, hyint, rfl⟩
     rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff] at hyint
     rcases hyint with ⟨r, hr, hball⟩; rw [hclosed.closure_eq]
@@ -1055,26 +1057,6 @@ private lemma closedRelInterior_eq_interior_of_univ {S : Set E}
   rw [mem_closedRelInterior_iff_exists_ball, mem_interior_iff_mem_nhds, Metric.mem_nhds_iff, h]
   simp
 
-private lemma affineSpan_eq_top_of_interior_nonempty {S : Set E} (h : (interior S).Nonempty) :
-    affineSpan ℝ S = ⊤ := by
-  rcases h with ⟨x, hx⟩; have hxS : x ∈ S := interior_subset hx
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
-  rw [eq_top_iff]; intro y _
-  let t : ℝ := r / (2 * (‖y - x‖ + 1)); have ht : 0 < t := by positivity
-  have hmem : x + t • (y - x) ∈ S := hball <| by
-    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.le]
-    have : ‖y - x‖ < ‖y - x‖ + 1 := by linarith
-    have : t * ‖y - x‖ < t * (‖y - x‖ + 1) := by nlinarith
-    have : t * (‖y - x‖ + 1) = r / 2 := by dsimp [t]; field_simp
-    linarith
-  have hv : t • (y - x) ∈ (affineSpan ℝ S).direction := by
-    simpa [vsub_eq_sub] using AffineSubspace.vsub_mem_direction
-      (subset_affineSpan ℝ S hmem) (subset_affineSpan ℝ S hxS)
-  have hdir := (affineSpan ℝ S).direction.smul_mem t⁻¹ hv
-  rw [inv_smul_smul₀ ht.ne'] at hdir
-  simpa [vadd_eq_add] using
-    AffineSubspace.vadd_mem_of_mem_direction hdir (subset_affineSpan ℝ S hxS)
-
 /-- In any real normed space, `IsNearlyEqual S T` implies `IsTopNearlyEqual S T`. -/
 theorem IsNearlyEqual.isTopNearlyEqual {S T : Set E} (h : IsNearlyEqual S T) :
     IsTopNearlyEqual S T := by
@@ -1084,7 +1066,8 @@ theorem IsNearlyEqual.isTopNearlyEqual {S T : Set E} (h : IsNearlyEqual S T) :
       (hUV : closure (affineSpan ℝ U : Set E) = closure (affineSpan ℝ V : Set E))
       (hri : closedRelInterior U = closedRelInterior V) : interior U ⊆ interior V := fun x hx ↦ by
     have hU : closure (affineSpan ℝ U : Set E) = Set.univ := by
-      rw [affineSpan_eq_top_of_interior_nonempty ⟨x, hx⟩]; simp
+      rw [affineSpan_eq_top_of_nonempty_interior ⟨x, interior_mono (subset_convexHull ℝ U) hx⟩]
+      simp
     have hV : closure (affineSpan ℝ V : Set E) = Set.univ := hUV.symm.trans hU
     rw [← closedRelInterior_eq_interior_of_univ hV, ← hri, closedRelInterior_eq_interior_of_univ hU]
     exact hx
@@ -1100,19 +1083,6 @@ theorem operatorRange_opSum_subset_sum {ι α β : Type*} [AddCommMonoid β] (s 
   exact (Set.mem_finsetSum s (fun i ↦ operatorRange (A i)) _).mpr ⟨u, fun hi ↦ ⟨x, hu _ hi⟩, rfl⟩
 
 variable {ι H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-private lemma surjective_inclusionInDoubleDual_hilbert [CompleteSpace H] :
-    Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ H) := by
-  intro Φ
-  let e : H ≃L[ℝ] StrongDual ℝ H := (InnerProductSpace.toDual ℝ H).toContinuousLinearEquiv
-  refine ⟨e.symm (Φ.comp e.toContinuousLinearMap), ContinuousLinearMap.ext fun f ↦ ?_⟩
-  have hfe : f = e (e.symm f) := (e.apply_symm_apply f).symm
-  conv_lhs => rw [hfe]
-  conv_rhs => rw [hfe]
-  change (InnerProductSpace.toDual ℝ H (e.symm f)) (e.symm (Φ.comp e.toContinuousLinearMap)) =
-    (Φ.comp e.toContinuousLinearMap) (e.symm f)
-  simp only [InnerProductSpace.toDual_apply_apply]; rw [real_inner_comm]
-  exact DFunLike.congr_fun (e.apply_symm_apply (Φ.comp e.toContinuousLinearMap)) (e.symm f)
 
 private lemma exists_lower_bound_opSum {s : Finset ι} {A : ι → H → Set H}
     (hrect : ∀ i ∈ s, IsRectangular (A i)) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain (opSum s A))
@@ -1155,11 +1125,12 @@ private lemma baire_uniform_bound [CompleteSpace H] {V : Submodule ℝ H}
   let F : ℕ → Set V := fun n ↦
     {w : V | ∀ ⦃x u : H⦄, u ∈ B x → ⟪x - x₀, (w : H) - (u - y)⟫_ℝ ≤ (n : ℝ)}
   have hF_closed : ∀ n : ℕ, IsClosed (F n) := fun n ↦ by
-    have heq : F n = ⋂ p : graph B, {w : V | ⟪p.1.1 - x₀, (w : H) - (p.1.2 - y)⟫_ℝ ≤ (n : ℝ)} := by
+    have heq : F n =
+        ⋂ p : graph B, {w : V | ⟪p.val.1 - x₀, (w : H) - (p.val.2 - y)⟫_ℝ ≤ (n : ℝ)} := by
       ext w; simp only [F, mem_iInter, Set.mem_ofPred_eq]
-      exact ⟨fun h p ↦ h p.2, fun h x u hu ↦ h ⟨(x, u), hu⟩⟩
+      exact ⟨fun h p ↦ h p.property, fun h x u hu ↦ h ⟨(x, u), hu⟩⟩
     rw [heq]; exact isClosed_iInter fun _ ↦ isClosed_le
-      (continuous_const.inner (continuous_subtype_val.sub continuous_const)) continuous_const
+      (continuous_const.inner (continuous_subtypeVal.sub continuous_const)) continuous_const
   let C : ℕ → Set V := fun n ↦ F n ∩ Metric.closedBall (0 : V) (r / 2)
   have hC_int : ∃ n₀ : ℕ, (interior (C n₀)).Nonempty := by
     by_contra hnone; push Not at hnone
@@ -1236,7 +1207,7 @@ theorem closedRelInterior_sum_subset_operatorRange_opSum [CompleteSpace H] {s : 
       (Submodule.isClosed_topologicalClosure V₀) hr fun w hwnorm ↦ by
         have hwy_M : (w : H) + y ∈ closure (affineSpan ℝ S : Set H) := by
           rw [mem_closure_affineSpan_iff_sub_mem_topologicalClosure hyS, add_sub_cancel_right]
-          exact w.2
+          exact w.property
         have hwy_ball : (w : H) + y ∈ Metric.ball y r := by
           rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_right]; exact hwnorm
         obtain ⟨M, hM⟩ := exists_lower_bound_opSum hrect ⟨u₀, hu₀⟩ (hball ⟨hwy_ball, hwy_M⟩)
@@ -1285,7 +1256,8 @@ theorem closedRelInterior_sum_subset_operatorRange_opSum [CompleteSpace H] {s : 
         real_inner_smul_right x₀ (xs k) (eps k)] at hmain
       exact le_trans ((le_div_iff₀ hδ_pos).mpr (by linarith)) (le_max_right _ _)
   obtain ⟨-, ⟨xbar, -, rfl⟩, φ, hφ, hweak⟩ := TauCeti.isSeqCompact_toWeakSpace_of_isCompact
-    (TauCeti.isCompact_toWeakSpace_closedBall surjective_inclusionInDoubleDual_hilbert (0 : H) B)
+    (TauCeti.isCompact_toWeakSpace_closedBall
+      (TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace (𝕜 := ℝ)) (0 : H) B)
     (fun k ↦ mem_image_of_mem _ (by simpa [Metric.mem_closedBall, dist_zero_right] using hxs_bdd k))
   have hus_lim : Tendsto us atTop (𝓝 y) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
@@ -1455,7 +1427,7 @@ theorem isNearlyEqual_ball_closedBall (E : Type*) [NormedAddCommGroup E] [Normed
   have hcl : closure (Metric.ball (0 : E) 1) = closure (Metric.closedBall (0 : E) 1) := by
     rw [closure_ball _ one_ne_zero, Metric.isClosed_closedBall.closure_eq]
   have hb_univ : closure (affineSpan ℝ (Metric.ball (0 : E) 1) : Set E) = Set.univ := by
-    rw [affineSpan_eq_top_of_interior_nonempty ⟨0, by simp [Metric.isOpen_ball.interior_eq]⟩]; simp
+    rw [Metric.isOpen_ball.affineSpan_eq_top ⟨0, Metric.mem_ball_self one_pos⟩]; simp
   have hcb_univ := (closure_affineSpan_eq_of_closure_eq hcl).symm.trans hb_univ
   refine ⟨⟨hcl, by rw [closedRelInterior_eq_interior_of_univ hb_univ,
       closedRelInterior_eq_interior_of_univ hcb_univ, Metric.isOpen_ball.interior_eq,

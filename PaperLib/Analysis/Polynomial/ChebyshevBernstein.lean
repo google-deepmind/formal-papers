@@ -31,6 +31,11 @@ $\binom{2d}{2m}$ as a positive sum of powers of $4$ and a quadratic Chebyshev sh
   with the $4^j$-weighted binomial sum.
 - `Polynomial.exists_bernstein_coeff_chebyshev_equality`: sharp equality witness for $d = 2$,
   $m = 1$, $b = (1, -3, 1)$, and $M = 1$.
+
+## References
+
+* Daniel M. Pellegrino, Anselmo Raposo Junior, *Subexponential Bohnenblust-Hille Inequalities on
+  Finite Cyclic Groups*, arXiv:2608.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -480,7 +485,7 @@ private lemma chebNode_strictAnti {d : ℕ} (hd : 1 ≤ d) : StrictAnti (chebNod
   have hi0 : 0 ≤ (i : ℝ) * Real.pi / d := by positivity
   have hjπ : (j : ℝ) * Real.pi / d ≤ Real.pi := by
     rw [div_le_iff₀ hd_pos]
-    have : (j : ℝ) ≤ d := Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.2)
+    have : (j : ℝ) ≤ d := Nat.cast_le.mpr (Nat.lt_succ_iff.mp j.isLt)
     nlinarith [Real.pi_pos]
   have hlt : (i : ℝ) * Real.pi / d < (j : ℝ) * Real.pi / d := by
     gcongr; exact Nat.cast_lt.mpr hij
@@ -499,11 +504,11 @@ private lemma sign_prod_chebNode_sub {d : ℕ} (hd : 1 ≤ d) (j : Fin (d + 1)) 
     (Finset.prod_filter_mul_prod_filter_not (Finset.univ.erase j) (fun k ↦ k < j) _).symm
   have hcardLt : #sLt = (j : ℕ) := by
     have hmap : sLt = (Finset.range j).attach.map
-        ⟨fun x ↦ ⟨x.1, lt_trans (mem_range.mp x.2) j.2⟩,
+        ⟨fun x ↦ ⟨x.val, lt_trans (mem_range.mp x.property) j.isLt⟩,
           fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩ := by
       ext k
       simp only [sLt, mem_filter, mem_erase, mem_univ, and_true, mem_map, mem_attach, true_and]
-      exact ⟨fun ⟨_, hlt⟩ ↦ ⟨⟨k.1, mem_range.mpr hlt⟩, Fin.ext rfl⟩,
+      exact ⟨fun ⟨_, hlt⟩ ↦ ⟨⟨k.val, mem_range.mpr hlt⟩, Fin.ext rfl⟩,
         fun ⟨⟨x, hx⟩, h⟩ ↦ h ▸ ⟨Fin.ne_of_val_ne (ne_of_lt (mem_range.mp hx)), mem_range.mp hx⟩⟩
     rw [hmap, card_map, card_attach, card_range]
   have hprodLt : ∏ k ∈ sLt, (chebNode d j - chebNode d k) =
@@ -574,7 +579,7 @@ private lemma cos_nat_mul_eq_sum_choose (d : ℕ) (θ : ℝ) :
   have hdeMoivre :
       (((Real.cos (θ / 2) : ℂ) + (Real.sin (θ / 2) : ℂ) * Complex.I) ^ (2 * d)).re =
         Real.cos ((d : ℝ) * θ) := by
-    rw [← Complex.exp_ofReal_mul_I (θ / 2), ← Complex.exp_nat_mul]
+    rw [← Complex.exp_ofReal_mul_I (θ / 2), ← Complex.exp_natCast_mul]
     have harg : ((2 * d : ℕ) : ℂ) * ((θ / 2 : ℝ) * Complex.I) =
         (((d : ℝ) * θ : ℝ) : ℂ) * Complex.I := by push_cast; ring
     rw [harg, Complex.exp_ofReal_mul_I, Complex.add_re, Complex.ofReal_re,
@@ -776,7 +781,7 @@ private lemma eval_bernsteinChebPoly (d : ℕ) (b : Fin (d + 1) → ℂ) (s : �
     eval_pow, eval_add, eval_one, eval_X, eval_sub, Complex.ofReal_div, Complex.ofReal_add,
     Complex.ofReal_one, Complex.ofReal_ofNat, Complex.ofReal_sub, mul_sum]
   refine sum_congr rfl fun r _ ↦ ?_
-  have hr : (r : ℕ) ≤ d := Nat.lt_succ_iff.mp r.2
+  have hr : (r : ℕ) ≤ d := Nat.lt_succ_iff.mp r.isLt
   have hu : (1 + (s : ℂ)) / 2 = (1 / 2 : ℂ) * (1 + (s : ℂ)) := by ring
   have hv : (1 : ℂ) - 1 / 2 * (1 + (s : ℂ)) = (1 / 2 : ℂ) * (1 - (s : ℂ)) := by ring
   rw [hu, hv, mul_pow, mul_pow,
@@ -790,7 +795,7 @@ private lemma natDegree_bernsteinChebPoly_le (d : ℕ) (b : Fin (d + 1) → ℂ)
   refine (natDegree_C_mul_le _ _).trans ((natDegree_sum_le _ _).trans ?_)
   rw [Finset.fold_max_le]
   refine ⟨Nat.zero_le d, fun r _ ↦ ?_⟩
-  have hr : (r : ℕ) ≤ d := Nat.lt_succ_iff.mp r.2
+  have hr : (r : ℕ) ≤ d := Nat.lt_succ_iff.mp r.isLt
   have h1 : (C (b r * (Nat.choose d r : ℂ)) * (1 + X) ^ (r : ℕ)).natDegree ≤ (r : ℕ) :=
     (natDegree_C_mul_le _ _).trans
       (natDegree_pow_le.trans (by simp))
@@ -810,7 +815,7 @@ private lemma chebCoeffFunctional_bernsteinChebPoly {d m : ℕ} (hm : m ≤ d)
         if (r : ℕ) = m then b r * (Nat.choose d r : ℂ) * (2 : ℂ) ^ d else 0 := fun r ↦ by
     rw [mul_assoc, chebCoeffFunctional_C_mul]
     unfold chebCoeffFunctional
-    rw [homogPoly_one_add_X_pow_mul_one_sub_X_pow ℂ (Nat.lt_succ_iff.mp r.2),
+    rw [homogPoly_one_add_X_pow_mul_one_sub_X_pow ℂ (Nat.lt_succ_iff.mp r.isLt),
       coeff_C_mul, coeff_X_pow]
     by_cases hrm : (r : ℕ) = m
     · subst hrm; simp

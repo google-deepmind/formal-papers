@@ -82,6 +82,9 @@ interval index of a simple graph `G : SimpleGraph V`.
   `doi:10.1016/0012-365x(78)90199-1`.
 * F. Harary and J. Nieminen, "Convexity in graphs", *Journal of Differential Geometry* (1981),
   `doi:10.4310/jdg/1214436096`.
+* Carlos Salvatierra, Pedro Huidobro, Raquel Fernandez-Peralta, *A lattice-theoretic framework
+  for hesitant fuzzy convexity beyond scalar observables*, arXiv:2606.12466 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

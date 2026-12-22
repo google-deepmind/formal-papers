@@ -51,6 +51,11 @@ This module extends `PaperLib.Combinatorics.SetFamily.CancellativePairs` with pr
     `Finset.cancellativeGrowthRate_le_nine_div_four`,
     `Finset.recoveringGrowthRate_le_nine_div_four`: finite ground-type bounds, subset-restriction
     bounds, symmetric family bounds, extremal product bounds, and growth-rate upper bounds.
+
+## References
+
+* Simone Costa, *An Improved Upper Bound for Recovering Pairs*, arXiv:2610.03851 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ private lemma exists_nonempty_mem_of_not_subset_singleton_empty {α : Type*}
     ∃ A ∈ 𝒜, 1 ≤ #A := by
   classical
   obtain ⟨A, hA, hAne⟩ := not_subset.mp h
-  exact ⟨A, hA, card_pos.mpr (nonempty_iff_ne_empty.mpr (mem_singleton.not.mp hAne))⟩
+  exact ⟨A, hA, card_pos.mpr (ne_empty_iff_nonempty.mp (mem_singleton.not.mp hAne))⟩
 
 private lemma card_le_pow_pred_of_two_le_card {n : ℕ} {𝒜 ℬ : Finset (Finset (Fin n))}
     (h : IsCancellativePair 𝒜 ℬ) (hℬ : 2 ≤ #ℬ) : #𝒜 ≤ 2 ^ (n - 1) := by
@@ -172,7 +177,7 @@ private lemma notMem_of_empty_mem_of_singleton_mem {α : Type*} [DecidableEq α]
     {x : α} (hx : ({x} : Finset α) ∈ 𝒟) {C : Finset α} (hC : C ∈ 𝒞) : x ∉ C := fun hxC ↦ by
   have hEq : C ∪ ∅ = C ∪ {x} := by
     rw [union_empty, union_eq_left.mpr (singleton_subset_iff.mpr hxC)]
-  exact (singleton_ne_empty x).symm (h.2 hC he hx hEq)
+  exact (singleton_nonempty x).ne_empty.symm (h.2 hC he hx hEq)
 
 private lemma card_le_two_or_three_of_rank_one {𝒞 𝒟 : Finset (Finset (Fin 3))}
     (h : IsCancellativePair 𝒞 𝒟) (h𝒟_rank : ∀ D ∈ 𝒟, #D ≤ 1) (h𝒟3 : 3 ≤ #𝒟) :
@@ -189,9 +194,9 @@ private lemma card_le_two_or_three_of_rank_one {𝒞 𝒟 : Finset (Finset (Fin 
     have hB₁_mem : B₁ ∈ 𝒟 := (mem_erase.mp hB₁).2
     have hB₂_mem : B₂ ∈ 𝒟 := (mem_erase.mp hB₂).2
     have hB₁_card : #B₁ = 1 :=
-      le_antisymm (h𝒟_rank B₁ hB₁_mem) (card_pos.mpr (nonempty_iff_ne_empty.mpr hB₁_ne))
+      le_antisymm (h𝒟_rank B₁ hB₁_mem) (card_pos.mpr (ne_empty_iff_nonempty.mp hB₁_ne))
     have hB₂_card : #B₂ = 1 :=
-      le_antisymm (h𝒟_rank B₂ hB₂_mem) (card_pos.mpr (nonempty_iff_ne_empty.mpr hB₂_ne))
+      le_antisymm (h𝒟_rank B₂ hB₂_mem) (card_pos.mpr (ne_empty_iff_nonempty.mp hB₂_ne))
     obtain ⟨i, rfl⟩ := card_eq_one.mp hB₁_card
     obtain ⟨j, rfl⟩ := card_eq_one.mp hB₂_card
     have hij : i ≠ j := fun hEq ↦ hBne (congrArg singleton hEq)
@@ -213,7 +218,7 @@ private lemma card_le_two_or_three_of_rank_one {𝒞 𝒟 : Finset (Finset (Fin 
     have hsub : 𝒟 ⊆ singletonsFinThree := fun D hD ↦ by
       have hDne : D ≠ ∅ := fun h0 ↦ he (h0 ▸ hD)
       have hD1 : #D = 1 :=
-        le_antisymm (h𝒟_rank D hD) (card_pos.mpr (nonempty_iff_ne_empty.mpr hDne))
+        le_antisymm (h𝒟_rank D hD) (card_pos.mpr (ne_empty_iff_nonempty.mp hDne))
       obtain ⟨x, rfl⟩ := card_eq_one.mp hD1
       fin_cases x <;> simp [singletonsFinThree_def]
     have hle : #𝒟 ≤ 3 := (card_le_card hsub).trans_eq card_singletonsFinThree
@@ -320,7 +325,7 @@ theorem exists_isLeftCancellativePair_four_pow_mul_gt_nine_pow :
     have heD : (∅ : Finset (Fin 2)) ∈ 𝒟 := by simp [𝒟]
     have h0D : ({0} : Finset (Fin 2)) ∈ 𝒟 := by simp [𝒟]
     have hEq : ({0} : Finset (Fin 2)) ∪ ∅ = {0} ∪ {0} := by simp
-    exact (singleton_ne_empty (0 : Fin 2)).symm (hcan.2 h0C heD h0D hEq)
+    exact (singleton_nonempty (0 : Fin 2)).ne_empty.symm (hcan.2 h0C heD h0D hEq)
   · have hcard𝒞 : #𝒞 = 2 := by decide
     have hcard𝒟 : #𝒟 = 3 := by decide
     rw [hcard𝒞, hcard𝒟]
@@ -533,11 +538,11 @@ private lemma condMutualInfo_X_Y_M_eq_zero {m k n : ℕ} (A : Fin m → Finset (
 
 private def coordSplitEquiv {n : ℕ} (i : Fin n) :
     {c : Fin n → Fin 2 // c i = 0} × Fin 2 ≃ (Fin n → Fin 2) where
-  toFun p := Function.update p.1.1 i p.2
+  toFun p := Function.update p.1.val i p.2
   invFun c := (⟨Function.update c i 0, Function.update_self i 0 c⟩, c i)
   left_inv p := by
     ext1
-    · ext1; simp [p.1.2]
+    · ext1; simp [p.1.property]
     · simp
   right_inv c := by simp
 
@@ -559,53 +564,54 @@ private lemma jointMeasure_inter_coord_eq {m k n : ℕ} (A : Fin m → Finset (F
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   let rest (c₀ : {c : Fin n → Fin 2 // c i = 0}) : ℝ :=
     (3 : ℝ)⁻¹ ^ #(A a ∪ B b) * r a * s b *
-      ∏ j ∈ Finset.univ.erase i, bitWeight (uBit A B a b j) (c₀.1 j)
+      ∏ j ∈ Finset.univ.erase i, bitWeight (uBit A B a b j) (c₀.val j)
   have hmass_split : ∀ (c₀ : {c : Fin n → Fin 2 // c i = 0}) (v : Fin 2),
-      jointMass A B r s (a, b, Function.update c₀.1 i v) =
+      jointMass A B r s (a, b, Function.update c₀.val i v) =
         bitWeight (uBit A B a b i) v * rest c₀ := fun c₀ v ↦ by
     dsimp only [jointMass, rest]
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), Function.update_self]
     have hcong :
-        ∏ j ∈ Finset.univ.erase i, bitWeight (uBit A B a b j) (Function.update c₀.1 i v j) =
-        ∏ j ∈ Finset.univ.erase i, bitWeight (uBit A B a b j) (c₀.1 j) :=
+        ∏ j ∈ Finset.univ.erase i, bitWeight (uBit A B a b j) (Function.update c₀.val i v j) =
+        ∏ j ∈ Finset.univ.erase i, bitWeight (uBit A B a b j) (c₀.val j) :=
       Finset.prod_congr rfl fun j hj ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
     rw [hcong]; ring
   have hlhs : ∑ c : Fin n → Fin 2,
       ((fun ω ↦ ω.2.2 i) ⁻¹' {m_val} ∩ S).indicator (jointMass A B r s) (a, b, c) =
       bitWeight u_val m_val * ∑ c₀ : {c : Fin n → Fin 2 // c i = 0},
-        S.indicator (fun _ ↦ rest c₀) (a, b, c₀.1) := by
+        S.indicator (fun _ ↦ rest c₀) (a, b, c₀.val) := by
     rw [← (coordSplitEquiv i).sum_comp, Fintype.sum_prod_type, Finset.mul_sum]
     refine Finset.sum_congr rfl fun c₀ _ ↦ ?_
     rw [Finset.sum_eq_single m_val (fun v _ hv ↦ by
       simp [coordSplitEquiv, Set.indicator, hv]) (by simp)]
     simp only [coordSplitEquiv, Equiv.coe_fn_mk]
-    by_cases hmem : (a, b, c₀.1) ∈ S
-    · have hmem' : (a, b, Function.update c₀.1 i m_val) ∈
+    by_cases hmem : (a, b, c₀.val) ∈ S
+    · have hmem' : (a, b, Function.update c₀.val i m_val) ∈
           (fun ω : Fin m × Fin k × (Fin n → Fin 2) ↦ ω.2.2 i) ⁻¹' {m_val} ∩ S :=
-        ⟨by simp, (hS_indep a b c₀.1 m_val).2 hmem⟩
-      have hu : uBit A B a b i = u_val := hS_u (a, b, c₀.1) hmem
+        ⟨by simp, (hS_indep a b c₀.val m_val).2 hmem⟩
+      have hu : uBit A B a b i = u_val := hS_u (a, b, c₀.val) hmem
       rw [Set.indicator_of_mem hmem', Set.indicator_of_mem hmem, hmass_split, hu]
-    · have hmem' : (a, b, Function.update c₀.1 i m_val) ∉
+    · have hmem' : (a, b, Function.update c₀.val i m_val) ∉
           (fun ω : Fin m × Fin k × (Fin n → Fin 2) ↦ ω.2.2 i) ⁻¹' {m_val} ∩ S :=
-        fun h ↦ hmem ((hS_indep a b c₀.1 m_val).1 h.2)
+        fun h ↦ hmem ((hS_indep a b c₀.val m_val).1 h.2)
       rw [Set.indicator_of_notMem hmem', Set.indicator_of_notMem hmem, mul_zero]
   have hrhs : ∑ c : Fin n → Fin 2, S.indicator (jointMass A B r s) (a, b, c) =
-      ∑ c₀ : {c : Fin n → Fin 2 // c i = 0}, S.indicator (fun _ ↦ rest c₀) (a, b, c₀.1) := by
+      ∑ c₀ : {c : Fin n → Fin 2 // c i = 0}, S.indicator (fun _ ↦ rest c₀) (a, b, c₀.val) := by
     rw [← (coordSplitEquiv i).sum_comp, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun c₀ _ ↦ ?_
     simp only [coordSplitEquiv, Equiv.coe_fn_mk]
-    by_cases hmem : (a, b, c₀.1) ∈ S
-    · have hmem' : ∀ v : Fin 2, (a, b, Function.update c₀.1 i v) ∈ S := fun v ↦
-        (hS_indep a b c₀.1 v).2 hmem
-      have hu : uBit A B a b i = u_val := hS_u (a, b, c₀.1) hmem
-      have hterm : ∀ v : Fin 2, S.indicator (jointMass A B r s) (a, b, Function.update c₀.1 i v) =
+    by_cases hmem : (a, b, c₀.val) ∈ S
+    · have hmem' : ∀ v : Fin 2, (a, b, Function.update c₀.val i v) ∈ S := fun v ↦
+        (hS_indep a b c₀.val v).2 hmem
+      have hu : uBit A B a b i = u_val := hS_u (a, b, c₀.val) hmem
+      have hterm : ∀ v : Fin 2,
+          S.indicator (jointMass A B r s) (a, b, Function.update c₀.val i v) =
           bitWeight u_val v * rest c₀ := fun v ↦ by
         rw [Set.indicator_of_mem (hmem' v), hmass_split, hu]
       simp_rw [hterm, ← Finset.sum_mul, sum_bitWeight, one_mul, Set.indicator_of_mem hmem]
-    · have hmem' : ∀ v : Fin 2, (a, b, Function.update c₀.1 i v) ∉ S := fun v h ↦
-        hmem ((hS_indep a b c₀.1 v).1 h)
+    · have hmem' : ∀ v : Fin 2, (a, b, Function.update c₀.val i v) ∉ S := fun v h ↦
+        hmem ((hS_indep a b c₀.val v).1 h)
       have hterm : ∀ v : Fin 2,
-          S.indicator (jointMass A B r s) (a, b, Function.update c₀.1 i v) = 0 := fun v ↦
+          S.indicator (jointMass A B r s) (a, b, Function.update c₀.val i v) = 0 := fun v ↦
         Set.indicator_of_notMem (hmem' v) _
       simp_rw [hterm, Finset.sum_const_zero, Set.indicator_of_notMem hmem]
   rw [hlhs, hrhs]
@@ -648,14 +654,14 @@ private lemma markov_bound_left {m k n : ℕ} (A : Fin m → Finset (Fin n))
   have hcoord : ∀ i : Fin n,
       shannonEntropyRVTwo (fun ω ↦ ω.2.2 i) P -
         condEntropyRVTwo (fun ω ↦ ω.2.2 i)
-          (fun ω ↦ (ω.1, fun j : Fin i.1 ↦ ω.2.2 ⟨j.1, j.isLt.trans i.isLt⟩)) P +
+          (fun ω ↦ (ω.1, fun j : Fin i.val ↦ ω.2.2 ⟨j.val, j.isLt.trans i.isLt⟩)) P +
         condEntropyRVTwo (fun ω ↦ uBit A B ω.1 ω.2.1 i)
-          (fun ω ↦ ((ω.1, fun j : Fin i.1 ↦ ω.2.2 ⟨j.1, j.isLt.trans i.isLt⟩), ω.2.2 i)) P ≤
+          (fun ω ↦ ((ω.1, fun j : Fin i.val ↦ ω.2.2 ⟨j.val, j.isLt.trans i.isLt⟩), ω.2.2 i)) P ≤
         Real.logb 2 (3 / 2) := fun i ↦ by
     let Mi : Fin m × Fin k × (Fin n → Fin 2) → Fin 2 := fun ω ↦ ω.2.2 i
     let Ui : Fin m × Fin k × (Fin n → Fin 2) → Fin 2 := fun ω ↦ uBit A B ω.1 ω.2.1 i
-    let Ri : Fin m × Fin k × (Fin n → Fin 2) → Fin m × (Fin i.1 → Fin 2) :=
-      fun ω ↦ (ω.1, fun j : Fin i.1 ↦ ω.2.2 ⟨j.1, j.isLt.trans i.isLt⟩)
+    let Ri : Fin m × Fin k × (Fin n → Fin 2) → Fin m × (Fin i.val → Fin 2) :=
+      fun ω ↦ (ω.1, fun j : Fin i.val ↦ ω.2.2 ⟨j.val, j.isLt.trans i.isLt⟩)
     have hU_cond : ∀ (u_val m_val : Fin 2), P (Ui ⁻¹' {u_val}) ≠ 0 →
         P[Mi ⁻¹' {m_val} | Ui ⁻¹' {u_val}] = ENNReal.ofReal (bitWeight u_val m_val) :=
       fun u_val m_val hne ↦ cond_coord_eq A B r s hr hs hsum i u_val m_val (Ui ⁻¹' {u_val})
@@ -677,7 +683,7 @@ private lemma markov_bound_left {m k n : ℕ} (A : Fin m → Finset (Fin n))
           ext1
           · rfl
           · funext j
-            have hne : (⟨j.1, j.isLt.trans i.isLt⟩ : Fin n) ≠ i := fun hji ↦
+            have hne : (⟨j.val, j.isLt.trans i.isLt⟩ : Fin n) ≠ i := fun hji ↦
               Nat.ne_of_lt j.isLt (congrArg Fin.val hji)
             exact Function.update_of_ne hne v c
         simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff, hRi]
@@ -687,9 +693,9 @@ private lemma markov_bound_left {m k n : ℕ} (A : Fin m → Finset (Fin n))
   have hsum_le :
       (∑ i : Fin n, shannonEntropyRVTwo (fun ω ↦ ω.2.2 i) P) -
       (∑ i : Fin n, condEntropyRVTwo (fun ω ↦ ω.2.2 i)
-        (fun ω ↦ (ω.1, fun j : Fin i.1 ↦ ω.2.2 ⟨j.1, j.isLt.trans i.isLt⟩)) P) +
+        (fun ω ↦ (ω.1, fun j : Fin i.val ↦ ω.2.2 ⟨j.val, j.isLt.trans i.isLt⟩)) P) +
       (∑ i : Fin n, condEntropyRVTwo (fun ω ↦ uBit A B ω.1 ω.2.1 i)
-        (fun ω ↦ ((ω.1, fun j : Fin i.1 ↦ ω.2.2 ⟨j.1, j.isLt.trans i.isLt⟩), ω.2.2 i)) P) ≤
+        (fun ω ↦ ((ω.1, fun j : Fin i.val ↦ ω.2.2 ⟨j.val, j.isLt.trans i.isLt⟩), ω.2.2 i)) P) ≤
       (n : ℝ) * Real.logb 2 (3 / 2) := by
     rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
     calc ∑ i : Fin n, _ ≤ ∑ _i : Fin n, Real.logb 2 (3 / 2) := Finset.sum_le_sum fun i _ ↦ hcoord i
@@ -845,14 +851,14 @@ private lemma card_mul_le_nine_div_four_pow_fin {n : ℕ}
   · subst h𝒞; simp only [card_empty, CharP.cast_eq_zero, zero_mul]; positivity
   by_cases h𝒟 : 𝒟 = ∅
   · subst h𝒟; simp only [card_empty, CharP.cast_eq_zero, mul_zero]; positivity
-  have hm : 0 < #𝒞 := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr h𝒞)
-  have hk : 0 < #𝒟 := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr h𝒟)
+  have hm : 0 < #𝒞 := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp h𝒞)
+  have hk : 0 < #𝒟 := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp h𝒟)
   have hne𝒞 : Nonempty (Fin #𝒞) := Fin.pos_iff_nonempty.mp hm
   have hne𝒟 : Nonempty (Fin #𝒟) := Fin.pos_iff_nonempty.mp hk
   let eA : Fin #𝒞 ≃ ↥𝒞 := (Fintype.equivFinOfCardEq (Fintype.card_coe 𝒞)).symm
   let eB : Fin #𝒟 ≃ ↥𝒟 := (Fintype.equivFinOfCardEq (Fintype.card_coe 𝒟)).symm
-  let A : Fin #𝒞 → Finset (Fin n) := fun a ↦ (eA a).1
-  let B : Fin #𝒟 → Finset (Fin n) := fun b ↦ (eB b).1
+  let A : Fin #𝒞 → Finset (Fin n) := fun a ↦ (eA a).val
+  let B : Fin #𝒟 → Finset (Fin n) := fun b ↦ (eB b).val
   have hA_inj : Function.Injective A := Subtype.val_injective.comp eA.injective
   have hB_inj : Function.Injective B := Subtype.val_injective.comp eB.injective
   obtain ⟨r, s, hr, hs, hrow, hcol⟩ :=
@@ -905,7 +911,7 @@ private lemma card_mul_le_nine_div_four_pow_fin {n : ℕ}
     · have hX : X ω₁ = X ω₂ := (Prod.mk.inj hXM).1
       have hunion := hU_eq_union ω₁ ω₂ hU
       rw [hX] at hunion
-      exact hB_inj (h.2 (eA (X ω₂)).2 (eB (Y ω₁)).2 (eB (Y ω₂)).2 hunion)
+      exact hB_inj (h.2 (eA (X ω₂)).property (eB (Y ω₁)).property (eB (Y ω₂)).property hunion)
   have hX_eq_U : condEntropyRVTwo X (fun ω ↦ (Y ω, M ω)) P =
       condEntropyRVTwo U (fun ω ↦ (Y ω, M ω)) P := by
     refine condEntropyRVTwo_eq_of_det Measurable.of_discrete Measurable.of_discrete
@@ -916,7 +922,7 @@ private lemma card_mul_le_nine_div_four_pow_fin {n : ℕ}
     · have hY : Y ω₁ = Y ω₂ := (Prod.mk.inj hYM).1
       have hunion := hU_eq_union ω₁ ω₂ hU
       rw [hY] at hunion
-      exact hA_inj (h.1 (eA (X ω₁)).2 (eA (X ω₂)).2 (eB (Y ω₂)).2 hunion)
+      exact hA_inj (h.1 (eA (X ω₁)).property (eA (X ω₂)).property (eB (Y ω₂)).property hunion)
   have hboundX : shannonEntropyRVTwo M P - condEntropyRVTwo M X P +
       condEntropyRVTwo U (fun ω ↦ (X ω, M ω)) P ≤ (n : ℝ) * Real.logb 2 (3 / 2) :=
     markov_bound_left A B r s hr_nn hs_nn hsum

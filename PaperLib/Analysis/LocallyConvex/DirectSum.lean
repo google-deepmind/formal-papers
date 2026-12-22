@@ -1,11 +1,18 @@
 module
 
-public import PaperLib.Analysis.LocallyConvex.InductiveSeminorms
+public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Grothendieck
+public import Mathlib.Analysis.LocallyConvex.Bounded
+public import Mathlib.Analysis.LocallyConvex.SeparatingDual
+public import Mathlib.Analysis.LocallyConvex.WeakDual
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import TauCeti.Analysis.LocallyConvex.FinalTopology
+public import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Basic
 
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Analysis.LocallyConvex.Separation
+import TauCeti.Analysis.Matrix.Grothendieck
 import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
@@ -36,6 +43,11 @@ factorization, and Grothendieck's `1`-summing inclusion `ℓ¹ → ℓ²` under 
   `lp.ofLECLM_one_two_summingENorm_lt_top`.
 - `LocallyConvex.LCVSDirectSum.directSum_nat_real_witness`, `Pi.weakDual_nat_real_witness`,
   `lp.ofLECLM_one_two_real_witness`.
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -218,7 +230,8 @@ theorem iotaLinear_def [Semiring R] [∀ i, Module R (E i)] [DecidableEq ι] (i 
       (toDFinsuppEquiv R).symm.toLinearMap.comp (DFinsupp.lsingle (R := R) (M := E) i) := by
   ext v j
   have h1 : iotaLinear (E := E) R i v j = (@DFinsupp.single ι E _ (Classical.decEq ι) i v) j := rfl
-  rw [h1, LinearMap.comp_apply, LinearEquiv.coe_coe, toDFinsuppEquiv_symm_apply, ofDFinsupp_apply,
+  rw [h1, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toDFinsuppEquiv_symm_apply,
+      ofDFinsupp_apply,
     DFinsupp.lsingle_apply]
   by_cases hj : i = j
   · subst hj; rw [@DFinsupp.single_eq_same ι E _ (Classical.decEq ι), DFinsupp.single_eq_same]
@@ -231,7 +244,7 @@ theorem iotaLinear_def [Semiring R] [∀ i, Module R (E i)] [DecidableEq ι] (i 
 theorem iotaLinear_apply_of_ne [Semiring R] [∀ i, Module R (E i)] {i j : ι} (v : E i)
     (hji : j ≠ i) : iotaLinear (E := E) R i v j = 0 := by
   classical
-  rw [iotaLinear_def, LinearMap.comp_apply, LinearEquiv.coe_coe, toDFinsuppEquiv_symm_apply,
+  rw [iotaLinear_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toDFinsuppEquiv_symm_apply,
     ofDFinsupp_apply, DFinsupp.lsingle_apply]; exact DFinsupp.single_eq_of_ne hji
 
 @[simp] theorem projLinear_comp_iotaLinear_same [Semiring R] [∀ i, Module R (E i)] (i : ι) :
@@ -361,18 +374,15 @@ variable {𝕜 : Type*} [RCLike 𝕜] [∀ i, AddCommGroup (E i)] [∀ i, Module
   [∀ i, Module ℝ (E i)] [∀ i, IsScalarTower ℝ 𝕜 (E i)] [∀ i, TopologicalSpace (E i)]
 /-- `LCVSDirectSum ι E` is locally convex over any `[RCLike 𝕜]`. -/
 instance instLocallyConvexSpace : LocallyConvexSpace 𝕜 (LCVSDirectSum ι E) :=
-  LocallyConvexSpace.of_real
+  TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
 
 /-- Joint continuity of scalar multiplication by `𝕜` on `LCVSDirectSum ι E`. -/
 instance instContinuousSMul [∀ i, ContinuousSMul 𝕜 (E i)] :
-    ContinuousSMul 𝕜 (LCVSDirectSum ι E) := by
-  have hfun : (fun i ↦ iotaLinear (E := E) ℝ i) =
-      fun i ↦ (iotaLinear (E := E) 𝕜 i).restrictScalars ℝ :=
-    funext fun i ↦ (iotaLinear_restrictScalars_eq (𝕜 := 𝕜) i).symm
-  change @ContinuousSMul 𝕜 (LCVSDirectSum ι E) _ _
-    (TauCeti.finalLocallyConvexTopology fun i ↦ iotaLinear (E := E) ℝ i)
-  rw [hfun]
-  exact TauCeti.FinalLocallyConvexTopology.continuousSMul (fun i ↦ iotaLinear (E := E) 𝕜 i)
+    ContinuousSMul 𝕜 (LCVSDirectSum ι E) :=
+  TauCeti.FinalLocallyConvexTopology.continuousSMul (fun i ↦ iotaLinear (E := E) ℝ i)
+    fun i c x ↦ by
+      rw [← iotaLinear_restrictScalars_eq (𝕜 := 𝕜) i]
+      exact (iotaLinear (E := E) 𝕜 i).map_smul c x
 
 variable (𝕜) in
 /-- Continuous `𝕜`-linear `i`-th coordinate inclusion `E i →L[𝕜] LCVSDirectSum ι E`. -/
@@ -683,8 +693,8 @@ theorem exists_finset_support_of_tendsto_weakDual {ι 𝕜 : Type*} {E : ι → 
     (hχ : Tendsto (StrongDual.toWeakDual ∘ χ) atTop (𝓝 0)) :
     ∃ S : Finset ι, ∀ (n : ℕ) (y : Π i, E i), (∀ i ∈ S, y i = 0) → χ n y = 0 := by
   classical
-  have hpt : ∀ y : (Π i, E i), Tendsto (fun n ↦ χ n y) atTop (𝓝 0) := fun y ↦
-    (WeakDual.eval_continuous (𝕜 := 𝕜) (E := Π i, E i) y).continuousAt.tendsto.comp hχ
+  have hpt : ∀ y : (Π i, E i), Tendsto (fun n ↦ χ n y) atTop (𝓝 0) :=
+    WeakDual.tendsto_iff_forall_eval_tendsto.mp hχ
   choose S_of hS_of using fun n ↦ exists_finset_support_of_strongDual (χ n)
   let suppSet : Set ι := {i : ι | ∃ (n : ℕ) (v : E i), χ n (Pi.single i v) ≠ 0}
   have hsupp_fin : suppSet.Finite := by
@@ -792,12 +802,12 @@ variable {ι 𝕜 : Type*} {E : ι → Type*} [NontriviallyNormedField 𝕜]
 variable (𝕜 E) in
 /-- The natural contractive continuous `𝕜`-linear inclusion `lp E p →L[𝕜] lp E q` (`1 ≤ p ≤ q`). -/
 def ofLECLM (hpq : p ≤ q) : lp E p →L[𝕜] lp E q :=
-  (lp.linearMapOfLE 𝕜 E hpq).mkContinuous 1 fun x ↦ by
+  (lp.inclusionLinearMap 𝕜 E hpq).mkContinuous 1 fun x ↦ by
     rw [one_mul]; exact lp.norm_le_norm_of_exponent_le (zero_lt_one.trans_le Fact.out).ne' hpq
-      fun _ ↦ rfl
+      fun _ ↦ le_rfl
 
 theorem ofLECLM_def (hpq : p ≤ q) :
-    (ofLECLM 𝕜 E hpq).toLinearMap = lp.linearMapOfLE 𝕜 E hpq := rfl
+    (ofLECLM 𝕜 E hpq).toLinearMap = lp.inclusionLinearMap 𝕜 E hpq := rfl
 
 @[simp, grind =] theorem coeFn_ofLECLM (hpq : p ≤ q) (x : lp E p) :
     ⇑(ofLECLM 𝕜 E hpq x) = ⇑x := rfl
@@ -839,11 +849,11 @@ def lpOneCountLinearEquiv : lp (fun _ : ℕ ↦ 𝕜) 1 ≃ₗ[𝕜] Lp 𝕜 1 (
     refine Lp.ext ?_; filter_upwards [(memLp_one_count (x + y)).coeFn_toLp,
       Lp.coeFn_add ((memLp_one_count x).toLp _) ((memLp_one_count y).toLp _),
       (memLp_one_count x).coeFn_toLp, (memLp_one_count y).coeFn_toLp] with n hxy hadd hx hy
-    rw [hxy, hadd, Pi.add_apply, hx, hy, lp.coeFn_add, Pi.add_apply]
+    rw [hxy, hadd, Pi.add_apply, hx, hy, FunLike.coe_add, Pi.add_apply]
   map_smul' c x := by
     refine Lp.ext ?_; filter_upwards [(memLp_one_count (c • x)).coeFn_toLp,
       Lp.coeFn_smul c ((memLp_one_count x).toLp _), (memLp_one_count x).coeFn_toLp] with n hcx hs hx
-    rw [RingHom.id_apply, hcx, hs, Pi.smul_apply, hx, lp.coeFn_smul, Pi.smul_apply]
+    rw [RingHom.id_apply, hcx, hs, Pi.smul_apply, hx, FunLike.coe_smul, Pi.smul_apply]
 
 variable (𝕜) in
 /-- Canonical isometric equivalence `lp (fun _ : ℕ ↦ 𝕜) 1 ≃ₗᵢ[𝕜] Lp 𝕜 1 Measure.count`. -/
@@ -865,26 +875,104 @@ def lpOneCountEquiv : lp (fun _ : ℕ ↦ 𝕜) 1 ≃ₗᵢ[𝕜] Lp 𝕜 1 (Mea
 theorem ofLECLM_one_two_summingENorm_le :
     (ofLECLM 𝕜 (fun _ : ℕ ↦ 𝕜) (by norm_num : (1 : ℝ≥0∞) ≤ 2)).summingENorm 1 ≤ 16 := by
   let incl := ofLECLM 𝕜 (fun _ : ℕ ↦ 𝕜) (by norm_num : (1 : ℝ≥0∞) ≤ 2)
-  let e := lpOneCountEquiv 𝕜; let eCLM := e.toLinearIsometry.toContinuousLinearMap
-  let T : Lp 𝕜 1 (Measure.count : Measure ℕ) →L[𝕜] lp (fun _ : ℕ ↦ 𝕜) 2 :=
-    incl ∘L e.symm.toLinearIsometry.toContinuousLinearMap
-  have hcomp : incl = T ∘L eCLM := by
-    ext x n; change x n = e.symm (e x) n; rw [e.symm_apply_apply]
-  have hnorm_e : ‖eCLM‖ₑ ≤ 1 := by
-    rw [← ofReal_norm]
-    exact (ENNReal.ofReal_le_ofReal e.toLinearIsometry.norm_toContinuousLinearMap_le).trans_eq
-      ENNReal.ofReal_one
-  have hnorm_T : ‖T‖ ≤ 1 := (ContinuousLinearMap.opNorm_comp_le _ _).trans
-    ((mul_le_mul (norm_ofLECLM_le _) e.symm.toLinearIsometry.norm_toContinuousLinearMap_le
-      (norm_nonneg _) zero_le_one).trans_eq (one_mul 1))
-  calc incl.summingENorm 1 = (T ∘L eCLM).summingENorm 1 := by rw [← hcomp]
-    _ ≤ T.summingENorm 1 * ‖eCLM‖ₑ := T.summingENorm_comp_right_le eCLM
-    _ ≤ ENNReal.ofReal (16 * ‖T‖) * 1 :=
-        mul_le_mul T.summingENorm_one_le_ofReal_sixteen_mul_norm hnorm_e zero_le zero_le
-    _ ≤ ENNReal.ofReal (16 * 1) := by
-        rw [mul_one]
-        exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hnorm_T (by positivity))
-    _ = 16 := by norm_num
+  change incl.summingENorm 1 ≤ 16
+  rw [show (16 : ℝ≥0∞) = ENNReal.ofReal 16 by norm_num,
+    ContinuousLinearMap.summingENorm_le_ofReal_iff (by norm_num)]
+  intro n x
+  classical
+  have hnorm_lhs : ‖WithLp.toLp 1 fun i : Fin n ↦ incl (x i)‖ = ∑ i : Fin n, ‖incl (x i)‖ := by
+    rw [PiLp.norm_eq_sum (by norm_num)]
+    simp
+  rw [hnorm_lhs]
+  let u : Fin n → lp (fun _ : ℕ ↦ 𝕜) 2 := fun i ↦
+    if incl (x i) = 0 then 0 else ((‖incl (x i)‖ : 𝕜)⁻¹) • incl (x i)
+  have hu_norm : ∀ i : Fin n, ‖u i‖ ≤ 1 := fun i ↦ by
+    dsimp only [u]; split_ifs with h0
+    · simp
+    · rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg _),
+        inv_mul_cancel₀ (norm_ne_zero_iff.mpr h0)]
+  have hu_inner : ∀ i : Fin n, inner 𝕜 (u i) (incl (x i)) = (‖incl (x i)‖ : 𝕜) := fun i ↦ by
+    dsimp only [u]; split_ifs with h0
+    · simp [h0]
+    · rw [inner_smul_left, map_inv₀, RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K, sq,
+        ← mul_assoc, inv_mul_cancel₀ (RCLike.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr h0)), one_mul]
+  have hweak_nonneg : 0 ≤ TauCeti.weakLpNorm (𝕜 := 𝕜) 1 x := by
+    have h1 := TauCeti.norm_eval_le_weakLpNorm (𝕜 := 𝕜) 1 x
+      (lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) 1 0)
+    have hle : ‖lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) 1 0‖ = 1 := by
+      refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ ?_) ?_
+      · rw [one_mul]; exact lp.norm_apply_le_norm (by norm_num) y 0
+      · have h := (lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) 1 0).le_opNorm
+          (lp.single (E := fun _ : ℕ ↦ 𝕜) 1 0 (1 : 𝕜))
+        simpa [lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 1)] using h
+    rw [hle, mul_one] at h1
+    exact (norm_nonneg _).trans h1
+  have hbound : ∀ N : ℕ,
+      ‖∑ i : Fin n, inner 𝕜 (u i) (incl (∑ j ∈ Finset.range N, lp.single 1 j (x i j)))‖ ≤
+        16 * TauCeti.weakLpNorm (𝕜 := 𝕜) 1 x := fun N ↦ by
+    let a : Matrix (Fin n) (Fin N) 𝕜 := fun i j ↦ x i j.val
+    let v : Fin N → lp (fun _ : ℕ ↦ 𝕜) 2 := fun j ↦ incl (lp.single 1 j.val (1 : 𝕜))
+    have hv_norm : ∀ j : Fin N, ‖v j‖ ≤ 1 := fun j ↦ by
+      dsimp only [v]
+      rw [ofLECLM_single, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2), norm_one]
+    have hsum_eq :
+        ∑ i : Fin n, inner 𝕜 (u i) (incl (∑ j ∈ Finset.range N, lp.single 1 j (x i j))) =
+          ∑ i : Fin n, ∑ j : Fin N, a i j * inner 𝕜 (u i) (v j) := by
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [map_sum, inner_sum, ← Fin.sum_univ_eq_sum_range]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      have hsing : lp.single (E := fun _ : ℕ ↦ 𝕜) 1 j.val (x i j.val) =
+          x i j.val • lp.single (E := fun _ : ℕ ↦ 𝕜) 1 j.val (1 : 𝕜) := by
+        rw [← lp.single_smul, smul_eq_mul, mul_one]
+      rw [hsing, map_smul, inner_smul_right]
+    rw [hsum_eq]
+    refine Matrix.norm_sum_sum_mul_inner_le_sixteen_mul a (fun s t hs ht ↦ ?_) hu_norm hv_norm
+    let φ : StrongDual 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) :=
+      ∑ j : Fin N, t j • lp.evalCLM 𝕜 (fun _ : ℕ ↦ 𝕜) 1 j.val
+    have hφ_apply : ∀ y : lp (fun _ : ℕ ↦ 𝕜) 1, φ y = ∑ j : Fin N, t j * y j.val := fun y ↦ by
+      simp [φ, smul_eq_mul]
+    have hφ_norm : ‖φ‖ ≤ 1 := by
+      refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ ?_
+      rw [one_mul, hφ_apply]
+      calc ‖∑ j : Fin N, t j * y j.val‖
+          ≤ ∑ j : Fin N, ‖t j * y j.val‖ := norm_sum_le _ _
+        _ ≤ ∑ j : Fin N, ‖y j.val‖ := Finset.sum_le_sum fun j _ ↦ by
+            rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (ht j)
+        _ = ∑ j ∈ Finset.range N, ‖y j‖ := Fin.sum_univ_eq_sum_range (fun j ↦ ‖y j‖) N
+        _ ≤ ‖y‖ := by
+            simpa using lp.sum_rpow_le_norm_rpow (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)
+              y (Finset.range N)
+    have hbilin : ∑ i : Fin n, ∑ j : Fin N, a i j * s i * t j = ∑ i : Fin n, s i * φ (x i) := by
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [hφ_apply, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ ↦ by dsimp only [a]; ring
+    rw [hbilin]
+    calc ‖∑ i : Fin n, s i * φ (x i)‖
+        ≤ ∑ i : Fin n, ‖s i * φ (x i)‖ := norm_sum_le _ _
+      _ ≤ ∑ i : Fin n, ‖φ (x i)‖ := Finset.sum_le_sum fun i _ ↦ by
+          rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hs i)
+      _ = ‖WithLp.toLp 1 fun i : Fin n ↦ φ (x i)‖ := by
+          rw [PiLp.norm_eq_sum (by norm_num)]; simp
+      _ ≤ TauCeti.weakLpNorm (𝕜 := 𝕜) 1 x * ‖φ‖ := TauCeti.norm_eval_le_weakLpNorm 1 x φ
+      _ ≤ TauCeti.weakLpNorm (𝕜 := 𝕜) 1 x := mul_le_of_le_one_right hweak_nonneg hφ_norm
+  have htend : Tendsto
+      (fun N : ℕ ↦
+        ‖∑ i : Fin n, inner 𝕜 (u i) (incl (∑ j ∈ Finset.range N, lp.single 1 j (x i j)))‖)
+      atTop (𝓝 (∑ i : Fin n, ‖incl (x i)‖)) := by
+    have hsum_tend : Tendsto
+        (fun N : ℕ ↦
+          ∑ i : Fin n, inner 𝕜 (u i) (incl (∑ j ∈ Finset.range N, lp.single 1 j (x i j))))
+        atTop (𝓝 (∑ i : Fin n, (‖incl (x i)‖ : 𝕜))) := by
+      refine tendsto_finsetSum Finset.univ fun i _ ↦ ?_
+      rw [← hu_inner i]
+      have hxN : Tendsto (fun N : ℕ ↦ ∑ j ∈ Finset.range N, lp.single 1 j (x i j))
+          atTop (𝓝 (x i)) := (lp.hasSum_single (p := 1) (by norm_num) (x i)).tendsto_sum_nat
+      exact ((continuous_const.inner incl.continuous).tendsto (x i)).comp hxN
+    have hnorm_sum : ‖∑ i : Fin n, (‖incl (x i)‖ : 𝕜)‖ = ∑ i : Fin n, ‖incl (x i)‖ := by
+      rw [← map_sum (algebraMap ℝ 𝕜), RCLike.algebraMap_eq_ofReal, RCLike.norm_ofReal,
+        abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+    simpa only [hnorm_sum] using hsum_tend.norm
+  exact le_of_tendsto htend (Eventually.of_forall hbound)
 
 /-- **Grothendieck's Theorem for `ℓ¹ → ℓ²`**: the natural contractive inclusion
 `lp.ofLECLM 𝕜 (fun _ : ℕ ↦ 𝕜) (1 ≤ 2)` is absolutely `1`-summing (`summingENorm 1 < ⊤`). -/
@@ -927,7 +1015,7 @@ theorem weakDual_nat_real_witness :
           ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ℕ ↦ ℝ) n) atTop (𝓝 0) := by
   refine ⟨⟨0, ContinuousLinearMap.proj 0, fun h ↦
     one_ne_zero (DFunLike.congr_fun h.symm (fun _ ↦ (1 : ℝ)))⟩, ?_, fun hshift ↦ ?_⟩
-  · rw [tendsto_iff_forall_eval_tendsto_topDualPairing]; intro y
+  · rw [WeakDual.tendsto_iff_forall_eval_tendsto]; intro y
     change Tendsto (fun n : ℕ ↦ (((n : ℝ) + 1)⁻¹) * y 0) atTop (𝓝 0)
     have hinv : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
       tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)

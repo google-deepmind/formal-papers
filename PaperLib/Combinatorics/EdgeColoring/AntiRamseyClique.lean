@@ -48,6 +48,8 @@ for rainbow cliques in edge-labeled simple graphs, proved under standard Lean ax
 - J. J. Montellano-Ballesteros and V. Neumann-Lara (2005), *An anti-Ramsey theorem on cliques*.
 - B. Li, B. Ning, C. Xu, and S. Zhang (2014), *Rainbow triangles in edge-colored graphs*.
 - C. Xu, X. Hu, W. Wang, and S. Zhang (2016), *Rainbow cliques in edge-colored graphs*.
+* Jürgen Kritschgau, tahda queer, Cyrus Young, Wohua Zhou, *Note on vertex disjoint rainbow
+  triangles in edge-colored graphs*, arXiv:2402.18053 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -308,17 +310,17 @@ theorem card_colorFinset_gallaiColoring {n : ℕ} (hn : 1 ≤ n) :
       change gallaiColoring n ⟨s(a, b), hab⟩ ≠ topV
       rw [gallaiColoring_apply]
       intro hmin
-      have h1 : n - 1 ≤ a.1 := Fin.le_def.mp (hmin ▸ min_le_left a b)
-      have h2 : n - 1 ≤ b.1 := Fin.le_def.mp (hmin ▸ min_le_right a b)
-      have ha : a.1 = n - 1 := by omega
-      have hb : b.1 = n - 1 := by omega
+      have h1 : n - 1 ≤ a.val := Fin.le_def.mp (hmin ▸ min_le_left a b)
+      have h2 : n - 1 ≤ b.val := Fin.le_def.mp (hmin ▸ min_le_right a b)
+      have ha : a.val = n - 1 := by omega
+      have hb : b.val = n - 1 := by omega
       exact hab (Fin.ext (ha.trans hb.symm))
     · intro hne
-      have hrlt : r.1 < n - 1 := by
+      have hrlt : r.val < n - 1 := by
         have := Fin.val_ne_of_ne hne
-        change r.1 ≠ n - 1 at this
+        change r.val ≠ n - 1 at this
         omega
-      let s : Fin n := ⟨r.1 + 1, by omega⟩
+      let s : Fin n := ⟨r.val + 1, by omega⟩
       have hrs : r ≠ s := Fin.ne_of_val_ne (by simp [s])
       refine ⟨⟨s(r, s), hrs⟩, ?_⟩
       rw [gallaiColoring_apply, min_eq_left]
@@ -616,7 +618,7 @@ theorem not_hasRainbowClique_turanRainbowColoring {n k : ℕ} (hk : 4 ≤ k) :
   rintro ⟨f, hf⟩
   let r := k - 2
   have hr_pos : 0 < r := by omega
-  let g : Fin k → Fin r := fun x ↦ ⟨(f x).1 % r, Nat.mod_lt _ hr_pos⟩
+  let g : Fin k → Fin r := fun x ↦ ⟨(f x).val % r, Nat.mod_lt _ hr_pos⟩
   have hlt1 : Fintype.card (Fin r) < Fintype.card (Fin k) := by
     simp only [Fintype.card_fin]
     omega
@@ -984,8 +986,8 @@ private lemma isRainbow_induce_compl_of_multiColors_eq_singleton {V K : Type*} {
   simp only [ι, Hom.mapEdgeSet_coe, RelEmbedding.coe_toRelHom, Embedding.induce,
     Embedding.comap_apply, Function.Embedding.coe_subtype, Sym2.map_mk, Sym2.mem_iff] at hue
   rcases hue with h1 | h2
-  · exact a.2 (h1 ▸ Set.mem_singleton u)
-  · exact b.2 (h2 ▸ Set.mem_singleton u)
+  · exact a.property (h1 ▸ Set.mem_singleton u)
+  · exact b.property (h2 ▸ Set.mem_singleton u)
 
 private lemma arith_s_zero {n n' q t D M : ℕ} (hn : n = n' + 1) (hn2 : 2 ≤ n)
     (hq1 : 1 ≤ q) (hqn : q - 1 ≤ n') (h2t : 2 * t + q * n = n ^ 2)
@@ -1357,7 +1359,7 @@ theorem exists_nontrivial_rainbow_fin_four :
     Nontrivial (Fin 4) ∧
       ∃ C : (⊤ : SimpleGraph (Fin 4)).EdgeLabeling (Sym2 (Fin 4)),
         #C.colorFinset = 6 ∧ C.HasRainbowClique 4 := by
-  let C : (⊤ : SimpleGraph (Fin 4)).EdgeLabeling (Sym2 (Fin 4)) := fun e ↦ e.1
+  let C : (⊤ : SimpleGraph (Fin 4)).EdgeLabeling (Sym2 (Fin 4)) := fun e ↦ e.val
   have hcard : #C.colorFinset = 6 := by
     have hinj : Function.Injective C := fun _ _ h ↦ Subtype.ext h
     rw [EdgeLabeling.colorFinset_def, Finset.card_image_of_injective _ hinj, Finset.card_univ,

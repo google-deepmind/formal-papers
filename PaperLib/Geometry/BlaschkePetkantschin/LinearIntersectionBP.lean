@@ -17,6 +17,12 @@ Theorem 7.2.5) for `1 ≤ n`, `p₁ ≤ n`, `p₂ ≤ n`, and `n ≤ p₁ + p₂
 
 - `EuclideanSpace.Grassmannian.probMeasure_self_eq_dirac`
 - `EuclideanSpace.Grassmannian.lintegral_inter_blaschke_petkantschin`
+
+## References
+
+* Emil Dare, Markus Kiderlen, Christoph Thäle, *A Blaschke–Petkantschin formula for linear and
+  affine subspaces with application to intersection probabilities*, arXiv:2404.14253 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,13 +88,13 @@ private def unique_containing_top {n γ : ℕ} (_hγ : γ ≤ n) (L : Grassmanni
     have htop : (stdCoord n n le_rfl).toSubmodule = ⊤ :=
       Submodule.eq_top_of_finrank_eq (by rw [(stdCoord n n le_rfl).finrank_eq,
         finrank_euclideanSpace_fin])
-    rw [htop]; exact Submodule.mem_top⟩⟩, fun A ↦ Subtype.ext (Subsingleton.elim A.1 _)⟩
+    rw [htop]; exact Submodule.mem_top⟩⟩, fun A ↦ Subtype.ext (Subsingleton.elim A.val _)⟩
 
 @[instance_reducible]
 private def unique_containing_self {n p : ℕ} (L : Grassmannian n p) :
     Unique (Containing L.toSubmodule p) :=
   ⟨⟨⟨L, le_rfl⟩⟩, fun A ↦ Subtype.ext (Grassmannian.ext
-    (Submodule.eq_of_le_of_finrank_eq A.2 (by rw [A.1.finrank_eq, L.finrank_eq])).symm)⟩
+    (Submodule.eq_of_le_of_finrank_eq A.property (by rw [A.val.finrank_eq, L.finrank_eq])).symm)⟩
 
 private lemma lintegral_inter_bp_lt {n p₁ p₂ : ℕ} (hn : 1 ≤ n) (hp₁ : p₁ ≤ n) (hp₂ : p₂ ≤ n)
     (hp : n ≤ p₁ + p₂) (h1 : p₁ < n) (h2 : p₂ < n)
@@ -99,8 +105,8 @@ private lemma lintegral_inter_bp_lt {n p₁ p₂ : ℕ} (hn : 1 ≤ n) (hp₁ : 
         ∫⁻ L : Grassmannian n (p₁ + p₂ - n),
           ∫⁻ A : Containing L.toSubmodule p₁,
             (∫⁻ B : Containing L.toSubmodule p₂,
-              F (A.1, B.1) *
-                ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (p₁ + p₂ - n))
+              F (A.val, B.val) *
+                ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (p₁ + p₂ - n))
               ∂containingProbMeasure L.toSubmodule p₂
                 (by rw [L.finrank_eq]; omega) hp₂)
             ∂containingProbMeasure L.toSubmodule p₁
@@ -151,7 +157,7 @@ private lemma lintegral_inter_bp_lt {n p₁ p₂ : ℕ} (hn : 1 ≤ n) (hp₁ : 
   have hm_K : Measurable fun K : Grassmannian n (a + b) ↦
       ∫⁻ A' : ContainedIn K.toSubmodule a,
         (∫⁻ B' : ContainedIn K.toSubmodule b,
-          F' (A'.1, B'.1) * ENNReal.ofReal (subspaceDet A'.1.toSubmodule B'.1.toSubmodule ^
+          F' (A'.val, B'.val) * ENNReal.ofReal (subspaceDet A'.val.toSubmodule B'.val.toSubmodule ^
             (n - (a + b)))
           ∂containedInProbMeasure K.toSubmodule b
             ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm))
@@ -166,13 +172,13 @@ private lemma lintegral_inter_bp_lt {n p₁ p₂ : ℕ} (hn : 1 ≤ n) (hp₁ : 
       (haM : a ≤ Module.finrank ℝ M) (hbM : b ≤ Module.finrank ℝ M),
       (∫⁻ A' : ContainedIn M a,
         (∫⁻ B' : ContainedIn M b,
-          F' (A'.1, B'.1) * ENNReal.ofReal (subspaceDet A'.1.toSubmodule B'.1.toSubmodule ^
+          F' (A'.val, B'.val) * ENNReal.ofReal (subspaceDet A'.val.toSubmodule B'.val.toSubmodule ^
             (n - (a + b)))
           ∂containedInProbMeasure M b hbM)
         ∂containedInProbMeasure M a haM) =
       ∫⁻ A' : ContainedIn L.toSubmoduleᗮ a,
         (∫⁻ B' : ContainedIn L.toSubmoduleᗮ b,
-          F' (A'.1, B'.1) * ENNReal.ofReal (subspaceDet A'.1.toSubmodule B'.1.toSubmodule ^
+          F' (A'.val, B'.val) * ENNReal.ofReal (subspaceDet A'.val.toSubmodule B'.val.toSubmodule ^
             (n - (a + b)))
           ∂containedInProbMeasure L.toSubmoduleᗮ b
             (by have h := Submodule.finrank_add_finrank_orthogonal L.toSubmodule
@@ -194,33 +200,33 @@ private lemma lintegral_inter_bp_lt {n p₁ p₂ : ℕ} (hn : 1 ≤ n) (hp₁ : 
     (by rw [L.finrank_eq]; omega) hp₂ hbL
   have hm_A : Measurable fun A' : ContainedIn L.toSubmoduleᗮ a ↦
       ∫⁻ B' : ContainedIn L.toSubmoduleᗮ b,
-        F' (A'.1, B'.1) * ENNReal.ofReal (subspaceDet A'.1.toSubmodule B'.1.toSubmodule ^
+        F' (A'.val, B'.val) * ENNReal.ofReal (subspaceDet A'.val.toSubmodule B'.val.toSubmodule ^
           (n - (a + b)))
         ∂containedInProbMeasure L.toSubmoduleᗮ b hbL :=
-    ((hF'.comp (measurable_subtype_coe.prodMap measurable_subtype_coe)).mul
+    ((hF'.comp (measurable_subtypeVal.prodMap measurable_subtypeVal)).mul
       (((measurable_subspaceDet_grassmannian n a b).comp
-        (measurable_subtype_coe.prodMap measurable_subtype_coe)).pow_const
+        (measurable_subtypeVal.prodMap measurable_subtypeVal)).pow_const
           _).ennreal_ofReal).lintegral_prod_right'
   rw [← hmpA.map_eq, lintegral_map hm_A hmpA.measurable]
   refine lintegral_congr fun A ↦ ?_
   have hm_B : Measurable fun B' : ContainedIn L.toSubmoduleᗮ b ↦
-      F' ((orthComplContainingEquiv L.toSubmodule hp₁ A).1, B'.1) *
-        ENNReal.ofReal (subspaceDet (orthComplContainingEquiv L.toSubmodule hp₁ A).1.toSubmodule
-          B'.1.toSubmodule ^ (n - (a + b))) :=
-    ((hF'.comp (measurable_const.prodMk measurable_subtype_coe)).mul
+      F' ((orthComplContainingEquiv L.toSubmodule hp₁ A).val, B'.val) *
+        ENNReal.ofReal (subspaceDet (orthComplContainingEquiv L.toSubmodule hp₁ A).val.toSubmodule
+          B'.val.toSubmodule ^ (n - (a + b))) :=
+    ((hF'.comp (measurable_const.prodMk measurable_subtypeVal)).mul
       (((measurable_subspaceDet_grassmannian n a b).comp
-        (measurable_const.prodMk measurable_subtype_coe)).pow_const _).ennreal_ofReal)
+        (measurable_const.prodMk measurable_subtypeVal)).pow_const _).ennreal_ofReal)
   rw [← hmpB.map_eq, lintegral_map hm_B hmpB.measurable]
   refine lintegral_congr fun B ↦ ?_
-  have hF_eq : F' ((orthComplContainingEquiv L.toSubmodule hp₁ A).1,
-      (orthComplContainingEquiv L.toSubmodule hp₂ B).1) = F (A.1, B.1) := by
+  have hF_eq : F' ((orthComplContainingEquiv L.toSubmodule hp₁ A).val,
+      (orthComplContainingEquiv L.toSubmodule hp₂ B).val) = F (A.val, B.val) := by
     dsimp only [F']
     rw [coe_orthComplContainingEquiv, coe_orthComplContainingEquiv,
       Homeomorph.symm_apply_apply, Homeomorph.symm_apply_apply]
   have hdet_eq :
-      subspaceDet (orthComplContainingEquiv L.toSubmodule hp₁ A).1.toSubmodule
-        (orthComplContainingEquiv L.toSubmodule hp₂ B).1.toSubmodule =
-      subspaceDet A.1.toSubmodule B.1.toSubmodule := by
+      subspaceDet (orthComplContainingEquiv L.toSubmodule hp₁ A).val.toSubmodule
+        (orthComplContainingEquiv L.toSubmodule hp₂ B).val.toSubmodule =
+      subspaceDet A.val.toSubmodule B.val.toSubmodule := by
     rw [coe_orthComplContainingEquiv, coe_orthComplContainingEquiv,
       toSubmodule_orthComplEquiv, toSubmodule_orthComplEquiv, subspaceDet_orthogonal]
   rw [hF_eq, hdet_eq, show n - (a + b) = p₁ + p₂ - n by omega]
@@ -238,8 +244,8 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
         ∫⁻ L : Grassmannian n (p₁ + p₂ - n),
           ∫⁻ A : Containing L.toSubmodule p₁,
             (∫⁻ B : Containing L.toSubmodule p₂,
-              F (A.1, B.1) *
-                ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (p₁ + p₂ - n))
+              F (A.val, B.val) *
+                ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (p₁ + p₂ - n))
               ∂containingProbMeasure L.toSubmodule p₂
                 (by rw [L.finrank_eq]; omega) hp₂)
             ∂containingProbMeasure L.toSubmodule p₁
@@ -258,8 +264,8 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
     have hm_rhs : Measurable fun L : Grassmannian n (n + p₂ - n) ↦
         ∫⁻ A : Containing L.toSubmodule n,
           (∫⁻ B : Containing L.toSubmodule p₂,
-            F (A.1, B.1) *
-              ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (n + p₂ - n))
+            F (A.val, B.val) *
+              ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (n + p₂ - n))
             ∂containingProbMeasure L.toSubmodule p₂
               (by rw [L.finrank_eq]; omega) hp₂)
           ∂containingProbMeasure L.toSubmodule n
@@ -267,8 +273,8 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
       have heq : (fun L : Grassmannian n (n + p₂ - n) ↦
           ∫⁻ A : Containing L.toSubmodule n,
             (∫⁻ B : Containing L.toSubmodule p₂,
-              F (A.1, B.1) *
-                ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (n + p₂ - n))
+              F (A.val, B.val) *
+                ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (n + p₂ - n))
               ∂containingProbMeasure L.toSubmodule p₂
                 (by rw [L.finrank_eq]; omega) hp₂)
             ∂containingProbMeasure L.toSubmodule n
@@ -277,28 +283,28 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
         let _ : Unique (Containing L.toSubmodule n) := unique_containing_top (by omega) L
         rw [lintegral_unique]
         simp only [measure_univ, mul_one]
-        have hA : (default : Containing L.toSubmodule n).1 = stdCoord n n le_rfl :=
+        have hA : (default : Containing L.toSubmodule n).val = stdCoord n n le_rfl :=
           (subsingleton_self n).elim _ _
         let L' : Grassmannian n p₂ := eL.symm L
         have hL'_sub : L'.toSubmodule = L.toSubmodule := rfl
         have hcongr : ∀ (M : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (hM : M = L'.toSubmodule)
             (hpM : Module.finrank ℝ M ≤ p₂),
             (∫⁻ B : Containing M p₂,
-              F ((default : Containing L.toSubmodule n).1, B.1) *
-                ENNReal.ofReal (subspaceDet (default : Containing L.toSubmodule n).1.toSubmodule
-                  B.1.toSubmodule ^ (n + p₂ - n))
+              F ((default : Containing L.toSubmodule n).val, B.val) *
+                ENNReal.ofReal (subspaceDet (default : Containing L.toSubmodule n).val.toSubmodule
+                  B.val.toSubmodule ^ (n + p₂ - n))
               ∂containingProbMeasure M p₂ hpM hp₂) =
             ∫⁻ B : Containing L'.toSubmodule p₂,
-              F ((default : Containing L.toSubmodule n).1, B.1) *
-                ENNReal.ofReal (subspaceDet (default : Containing L.toSubmodule n).1.toSubmodule
-                  B.1.toSubmodule ^ (n + p₂ - n))
+              F ((default : Containing L.toSubmodule n).val, B.val) *
+                ENNReal.ofReal (subspaceDet (default : Containing L.toSubmodule n).val.toSubmodule
+                  B.val.toSubmodule ^ (n + p₂ - n))
               ∂containingProbMeasure L'.toSubmodule p₂ L'.finrank_eq.le hp₂ := by
           rintro _ rfl _; rfl
         rw [hcongr _ hL'_sub.symm _]
         let _ : Unique (Containing L'.toSubmodule p₂) := unique_containing_self L'
         rw [lintegral_unique]
         simp only [measure_univ, mul_one]
-        have hB : (default : Containing L'.toSubmodule p₂).1 = L' := rfl
+        have hB : (default : Containing L'.toSubmodule p₂).val = L' := rfl
         have htop : (stdCoord n n le_rfl).toSubmodule = ⊤ :=
           Submodule.eq_top_of_finrank_eq (by rw [(stdCoord n n le_rfl).finrank_eq,
             finrank_euclideanSpace_fin])
@@ -308,26 +314,26 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
     refine lintegral_congr fun L ↦ ?_
     let _ : Unique (Containing (eL L).toSubmodule n) := unique_containing_top (by omega) (eL L)
     rw [lintegral_unique]; simp only [measure_univ, mul_one]
-    have hA : (default : Containing (eL L).toSubmodule n).1 = stdCoord n n le_rfl :=
+    have hA : (default : Containing (eL L).toSubmodule n).val = stdCoord n n le_rfl :=
       (subsingleton_self n).elim _ _
     have hL_sub : (eL L).toSubmodule = L.toSubmodule := rfl
     have hcongr : ∀ (M : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (hM : M = L.toSubmodule)
         (hpM : Module.finrank ℝ M ≤ p₂),
         (∫⁻ B : Containing M p₂,
-          F ((default : Containing (eL L).toSubmodule n).1, B.1) *
-            ENNReal.ofReal (subspaceDet (default : Containing (eL L).toSubmodule n).1.toSubmodule
-              B.1.toSubmodule ^ (n + p₂ - n))
+          F ((default : Containing (eL L).toSubmodule n).val, B.val) *
+            ENNReal.ofReal (subspaceDet (default : Containing (eL L).toSubmodule n).val.toSubmodule
+              B.val.toSubmodule ^ (n + p₂ - n))
           ∂containingProbMeasure M p₂ hpM hp₂) =
         ∫⁻ B : Containing L.toSubmodule p₂,
-          F ((default : Containing (eL L).toSubmodule n).1, B.1) *
-            ENNReal.ofReal (subspaceDet (default : Containing (eL L).toSubmodule n).1.toSubmodule
-              B.1.toSubmodule ^ (n + p₂ - n))
+          F ((default : Containing (eL L).toSubmodule n).val, B.val) *
+            ENNReal.ofReal (subspaceDet (default : Containing (eL L).toSubmodule n).val.toSubmodule
+              B.val.toSubmodule ^ (n + p₂ - n))
           ∂containingProbMeasure L.toSubmodule p₂ L.finrank_eq.le hp₂ := by
       rintro _ rfl _; rfl
     rw [hcongr _ hL_sub _]
     let _ : Unique (Containing L.toSubmodule p₂) := unique_containing_self L
     rw [lintegral_unique]; simp only [measure_univ, mul_one]
-    have hB : (default : Containing L.toSubmodule p₂).1 = L := rfl
+    have hB : (default : Containing L.toSubmodule p₂).val = L := rfl
     have htop : (stdCoord n n le_rfl).toSubmodule = ⊤ :=
       Submodule.eq_top_of_finrank_eq (by rw [(stdCoord n n le_rfl).finrank_eq,
         finrank_euclideanSpace_fin])
@@ -350,8 +356,8 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
     have hm_rhs : Measurable fun L : Grassmannian n (p₁ + n - n) ↦
         ∫⁻ A : Containing L.toSubmodule p₁,
           (∫⁻ B : Containing L.toSubmodule n,
-            F (A.1, B.1) *
-              ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (p₁ + n - n))
+            F (A.val, B.val) *
+              ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (p₁ + n - n))
             ∂containingProbMeasure L.toSubmodule n
               (by rw [L.finrank_eq]; omega) le_rfl)
           ∂containingProbMeasure L.toSubmodule p₁
@@ -359,8 +365,8 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
       have heq : (fun L : Grassmannian n (p₁ + n - n) ↦
           ∫⁻ A : Containing L.toSubmodule p₁,
             (∫⁻ B : Containing L.toSubmodule n,
-              F (A.1, B.1) *
-                ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (p₁ + n - n))
+              F (A.val, B.val) *
+                ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (p₁ + n - n))
               ∂containingProbMeasure L.toSubmodule n
                 (by rw [L.finrank_eq]; omega) le_rfl)
             ∂containingProbMeasure L.toSubmodule p₁
@@ -372,14 +378,14 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
             (hpM : Module.finrank ℝ M ≤ p₁) (hnM : Module.finrank ℝ M ≤ n),
             (∫⁻ A : Containing M p₁,
               (∫⁻ B : Containing M n,
-                F (A.1, B.1) *
-                  ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (p₁ + n - n))
+                F (A.val, B.val) *
+                  ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (p₁ + n - n))
                 ∂containingProbMeasure M n hnM le_rfl)
               ∂containingProbMeasure M p₁ hpM hp₁) =
             ∫⁻ A : Containing L'.toSubmodule p₁,
               (∫⁻ B : Containing L'.toSubmodule n,
-                F (A.1, B.1) *
-                  ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (p₁ + n - n))
+                F (A.val, B.val) *
+                  ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (p₁ + n - n))
                 ∂containingProbMeasure L'.toSubmodule n (L'.finrank_eq.trans_le hp₁) le_rfl)
               ∂containingProbMeasure L'.toSubmodule p₁ L'.finrank_eq.le hp₁ := by
           rintro _ rfl _ _; rfl
@@ -388,8 +394,8 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
         let _ : Unique (Containing L'.toSubmodule n) := unique_containing_top hp₁ L'
         rw [lintegral_unique]; simp only [measure_univ, mul_one]
         rw [lintegral_unique]; simp only [measure_univ, mul_one]
-        have hA : (default : Containing L'.toSubmodule p₁).1 = L' := rfl
-        have hB : (default : Containing L'.toSubmodule n).1 = stdCoord n n le_rfl :=
+        have hA : (default : Containing L'.toSubmodule p₁).val = L' := rfl
+        have hB : (default : Containing L'.toSubmodule n).val = stdCoord n n le_rfl :=
           (subsingleton_self n).elim _ _
         have htop : (stdCoord n n le_rfl).toSubmodule = ⊤ :=
           Submodule.eq_top_of_finrank_eq (by rw [(stdCoord n n le_rfl).finrank_eq,
@@ -403,14 +409,14 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
         (hpM : Module.finrank ℝ M ≤ p₁) (hnM : Module.finrank ℝ M ≤ n),
         (∫⁻ A : Containing M p₁,
           (∫⁻ B : Containing M n,
-            F (A.1, B.1) *
-              ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (p₁ + n - n))
+            F (A.val, B.val) *
+              ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (p₁ + n - n))
             ∂containingProbMeasure M n hnM le_rfl)
           ∂containingProbMeasure M p₁ hpM hp₁) =
         ∫⁻ A : Containing L.toSubmodule p₁,
           (∫⁻ B : Containing L.toSubmodule n,
-            F (A.1, B.1) *
-              ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (p₁ + n - n))
+            F (A.val, B.val) *
+              ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (p₁ + n - n))
             ∂containingProbMeasure L.toSubmodule n (L.finrank_eq.trans_le hp₁) le_rfl)
           ∂containingProbMeasure L.toSubmodule p₁ L.finrank_eq.le hp₁ := by
       rintro _ rfl _ _; rfl
@@ -419,8 +425,8 @@ theorem lintegral_inter_blaschke_petkantschin {n p₁ p₂ : ℕ} (hn : 1 ≤ n)
     let _ : Unique (Containing L.toSubmodule n) := unique_containing_top hp₁ L
     rw [lintegral_unique]; simp only [measure_univ, mul_one]
     rw [lintegral_unique]; simp only [measure_univ, mul_one]
-    have hA : (default : Containing L.toSubmodule p₁).1 = L := rfl
-    have hB : (default : Containing L.toSubmodule n).1 = stdCoord n n le_rfl :=
+    have hA : (default : Containing L.toSubmodule p₁).val = L := rfl
+    have hB : (default : Containing L.toSubmodule n).val = stdCoord n n le_rfl :=
       (subsingleton_self n).elim _ _
     have htop : (stdCoord n n le_rfl).toSubmodule = ⊤ :=
       Submodule.eq_top_of_finrank_eq (by rw [(stdCoord n n le_rfl).finrank_eq,

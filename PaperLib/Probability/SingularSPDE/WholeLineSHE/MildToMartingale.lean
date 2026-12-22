@@ -465,8 +465,9 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω]
 private noncomputable def wholeLinePairedKernel {T : ℝ} (α lam : ℝ)
     (Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))) (r : Icc (0 : ℝ) T) (ψ : ℝ → ℝ)
     (z : ℝ × ℝ) (om : Ω) : ℝ :=
-  if hz : 0 < z.1 ∧ z.1 < r.1 then
-    lam * lineHeatPropagator α (r.1 - z.1) ψ z.2 * Z om ⟨z.1, hz.1.le, hz.2.le.trans r.2.2⟩ z.2
+  if hz : 0 < z.1 ∧ z.1 < r.val then
+    lam * lineHeatPropagator α (r.val -
+        z.1) ψ z.2 * Z om ⟨z.1, hz.1.le, hz.2.le.trans r.property.2⟩ z.2
   else 0
 
 private noncomputable def wholeLineTestIntegrand (T lam : ℝ)
@@ -482,11 +483,11 @@ private lemma wholeLine_spatial_pairing_ae {μ : Measure Ω} {ℱ : Filtration �
     (hJ : IsLineWalshIntegralFor μ ℱ T W J)
     {z₀ : C(ℝ, ℝ)} (hz₀ : HasSubexpGrowth z₀) {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ : IsWholeLineMildSheSolution μ ℱ T J α lam z₀ Z)
-    {r : Icc (0 : ℝ) T} (hr : 0 < r.1) {ψ : ℝ → ℝ} (hψ : Continuous ψ)
+    {r : Icc (0 : ℝ) T} (hr : 0 < r.val) {ψ : ℝ → ℝ} (hψ : Continuous ψ)
     (hsupp : HasCompactSupport ψ) :
     IsLinePredictableWalshIntegrand μ ℱ T (wholeLinePairedKernel α lam Z r ψ) ∧
       (fun om ↦ lineSpatialPairing (Z om r) ψ -
-        lineSpatialPairing (lineHeatPropagator α r.1 z₀) ψ) =ᵐ[μ]
+        lineSpatialPairing (lineHeatPropagator α r.val z₀) ψ) =ᵐ[μ]
         J (wholeLinePairedKernel α lam Z r ψ) := by
   have : IsProbabilityMeasure μ := hJ.whiteNoise.isProbabilityMeasure
   obtain ⟨R, hR, hzero⟩ := exists_support_radius hsupp
@@ -495,22 +496,22 @@ private lemma wholeLine_spatial_pairing_ae {μ : Measure Ω} {ℱ : Filtration �
   obtain ⟨hpred_x, hcont_x⟩ :=
     continuous_lineSheMildIntegrand_toLp (lam := lam) hα hZ.measurable hZ.adapted hZ.growth r
   let H : ℝ → ℝ × ℝ → Ω → ℝ := fun x z om ↦ ψ x * lineSheMildIntegrand α lam Z r x z om
-  let G : ℝ → Ω → ℝ := fun x om ↦ ψ x * (Z om r x - lineHeatPropagator α r.1 z₀ x)
+  let G : ℝ → Ω → ℝ := fun x om ↦ ψ x * (Z om r x - lineHeatPropagator α r.val z₀ x)
   have hH_pred : ∀ x : ℝ, IsLinePredictableWalshIntegrand μ ℱ T (H x) := fun x ↦
     (hpred_x x).smul (ψ x)
   have hH_meas : AEStronglyMeasurable (fun p : ℝ × ((ℝ × ℝ) × Ω) ↦ H p.1 p.2.1 p.2.2)
       (σ.prod (posHalfLineSpaceTimeMeasure.prod μ)) := by
     let clampT : ℝ → Icc (0 : ℝ) T := fun s ↦
-      ⟨max 0 (min T s), le_max_left _ _, max_le (r.2.1.trans r.2.2) (min_le_left _ _)⟩
-    have hset : MeasurableSet {p : ℝ × ((ℝ × ℝ) × Ω) | 0 < p.2.1.1 ∧ p.2.1.1 ≤ r.1} :=
+      ⟨max 0 (min T s), le_max_left _ _, max_le (r.property.1.trans r.property.2) (min_le_left _ _)⟩
+    have hset : MeasurableSet {p : ℝ × ((ℝ × ℝ) × Ω) | 0 < p.2.1.1 ∧ p.2.1.1 ≤ r.val} :=
       (measurableSet_lt measurable_const (measurable_fst.comp (measurable_fst.comp measurable_snd)))
         |>.inter (measurableSet_le (measurable_fst.comp (measurable_fst.comp measurable_snd))
           measurable_const)
     have hbody : Measurable (fun p : ℝ × ((ℝ × ℝ) × Ω) ↦
-        ψ p.1 * (lam * lineHeatKernel α (r.1 - p.2.1.1) (p.1 - p.2.1.2) *
+        ψ p.1 * (lam * lineHeatKernel α (r.val - p.2.1.1) (p.1 - p.2.1.2) *
           Z p.2.2 (clampT p.2.1.1) p.2.1.2)) := by
       have hK : Measurable (fun p : ℝ × ((ℝ × ℝ) × Ω) ↦
-          lineHeatKernel α (r.1 - p.2.1.1) (p.1 - p.2.1.2)) :=
+          lineHeatKernel α (r.val - p.2.1.1) (p.1 - p.2.1.2)) :=
         (measurable_lineHeatKernel α).comp
           ((measurable_const.sub (measurable_fst.comp (measurable_fst.comp measurable_snd))).prodMk
             (measurable_fst.sub (measurable_snd.comp (measurable_fst.comp measurable_snd))))
@@ -522,14 +523,14 @@ private lemma wholeLine_spatial_pairing_ae {μ : Measure Ω} {ℱ : Filtration �
             (measurable_snd.comp measurable_snd))
       exact (hψ.measurable.comp measurable_fst).mul ((measurable_const.mul hK).mul hZm)
     have heq : (fun p : ℝ × ((ℝ × ℝ) × Ω) ↦ H p.1 p.2.1 p.2.2) = fun p ↦
-        if 0 < p.2.1.1 ∧ p.2.1.1 ≤ r.1 then
-          ψ p.1 * (lam * lineHeatKernel α (r.1 - p.2.1.1) (p.1 - p.2.1.2) *
+        if 0 < p.2.1.1 ∧ p.2.1.1 ≤ r.val then
+          ψ p.1 * (lam * lineHeatKernel α (r.val - p.2.1.1) (p.1 - p.2.1.2) *
             Z p.2.2 (clampT p.2.1.1) p.2.1.2) else 0 := by
       ext p; dsimp only [H]; rw [lineSheMildIntegrand_def]
-      by_cases h : 0 < p.2.1.1 ∧ p.2.1.1 ≤ r.1
+      by_cases h : 0 < p.2.1.1 ∧ p.2.1.1 ≤ r.val
       · rw [dite_eq_left h, ite_eq_left h]
-        have hcl : clampT p.2.1.1 = ⟨p.2.1.1, ⟨h.1.le, h.2.trans r.2.2⟩⟩ := by
-          ext; dsimp only [clampT]; rw [min_eq_right (h.2.trans r.2.2), max_eq_right h.1.le]
+        have hcl : clampT p.2.1.1 = ⟨p.2.1.1, ⟨h.1.le, h.2.trans r.property.2⟩⟩ := by
+          ext; dsimp only [clampT]; rw [min_eq_right (h.2.trans r.property.2), max_eq_right h.1.le]
         rw [hcl]
       · rw [dite_eq_right h, ite_eq_right h, mul_zero]
     rw [heq]; exact (hbody.ite hset measurable_const).aestronglyMeasurable
@@ -537,7 +538,7 @@ private lemma wholeLine_spatial_pairing_ae {μ : Measure Ω} {ℱ : Filtration �
     have hZ_m : Measurable (fun p : ℝ × Ω ↦ Z p.2 r p.1) :=
       (measurable_eval_Icc_path hZ.measurable).comp
         ((measurable_const.prodMk measurable_fst).prodMk measurable_snd)
-    have hP_c : Continuous (fun x : ℝ ↦ lineHeatPropagator α r.1 z₀ x) :=
+    have hP_c : Continuous (fun x : ℝ ↦ lineHeatPropagator α r.val z₀ x) :=
       (lineHeatPropagatorPath α T z₀ r).continuous.congr fun x ↦
         lineHeatPropagatorPath_of_pos hα hz₀ hr x
     exact ((hψ.measurable.comp measurable_fst).mul
@@ -569,29 +570,29 @@ private lemma wholeLine_spatial_pairing_ae {μ : Measure Ω} {ℱ : Filtration �
   have hkern_ae : Function.uncurry (fun z om ↦ ∫ x, H x z om ∂σ) =ᵐ[
       posHalfLineSpaceTimeMeasure.prod μ]
       Function.uncurry (wholeLinePairedKernel α lam Z r ψ) := by
-    have hne : ∀ᵐ z : ℝ × ℝ ∂posHalfLineSpaceTimeMeasure, z.1 ≠ r.1 := by
+    have hne : ∀ᵐ z : ℝ × ℝ ∂posHalfLineSpaceTimeMeasure, z.1 ≠ r.val := by
       rw [posHalfLineSpaceTimeMeasure_def]
       exact Measure.quasiMeasurePreserving_fst.ae (ae_restrict_of_ae
-        (compl_mem_ae_iff.mpr (measure_singleton r.1)))
+        (compl_mem_ae_iff.mpr (measure_singleton r.val)))
     filter_upwards [Measure.quasiMeasurePreserving_fst.ae hne] with p hp
     dsimp only [Function.uncurry, H, wholeLinePairedKernel]
-    by_cases h1 : 0 < p.1.1 ∧ p.1.1 < r.1
+    by_cases h1 : 0 < p.1.1 ∧ p.1.1 < r.val
     · rw [dite_eq_left h1]
       have hcongr : (fun x : ℝ ↦ ψ x * lineSheMildIntegrand α lam Z r x p.1 p.2) = fun x ↦
-          (lam * Z p.2 ⟨p.1.1, h1.1.le, h1.2.le.trans r.2.2⟩ p.1.2) *
-            (lineHeatKernel α (r.1 - p.1.1) (p.1.2 - x) * ψ x) := by
+          (lam * Z p.2 ⟨p.1.1, h1.1.le, h1.2.le.trans r.property.2⟩ p.1.2) *
+            (lineHeatKernel α (r.val - p.1.1) (p.1.2 - x) * ψ x) := by
         ext x; rw [lineSheMildIntegrand_def, dite_eq_left ⟨h1.1, h1.2.le⟩,
-          show lineHeatKernel α (r.1 - p.1.1) (x - p.1.2) =
-            lineHeatKernel α (r.1 - p.1.1) (p.1.2 - x) by rw [← lineHeatKernel_neg, neg_sub]]
+          show lineHeatKernel α (r.val - p.1.1) (x - p.1.2) =
+            lineHeatKernel α (r.val - p.1.1) (p.1.2 - x) by rw [← lineHeatKernel_neg, neg_sub]]
         ring
       rw [hcongr, MeasureTheory.integral_const_mul]
-      have hind : ∫ x in Icc (-R) R, lineHeatKernel α (r.1 - p.1.1) (p.1.2 - x) * ψ x =
-          ∫ x : ℝ, lineHeatKernel α (r.1 - p.1.1) (p.1.2 - x) * ψ x :=
+      have hind : ∫ x in Icc (-R) R, lineHeatKernel α (r.val - p.1.1) (p.1.2 - x) * ψ x =
+          ∫ x : ℝ, lineHeatKernel α (r.val - p.1.1) (p.1.2 - x) * ψ x :=
         setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
           rw [hzero x (lt_of_not_ge fun h ↦ hx (abs_le.mp h)), mul_zero]
       rw [hind, ← lineHeatPropagator_def]; ring
     · rw [dite_eq_right h1]
-      have hnot : ¬ (0 < p.1.1 ∧ p.1.1 ≤ r.1) := fun h ↦ h1 ⟨h.1, lt_of_le_of_ne h.2 hp⟩
+      have hnot : ¬ (0 < p.1.1 ∧ p.1.1 ≤ r.val) := fun h ↦ h1 ⟨h.1, lt_of_le_of_ne h.2 hp⟩
       simp_rw [lineSheMildIntegrand_def, dite_eq_right hnot, mul_zero]
       exact integral_zero _ _
   have hpred_out : IsLinePredictableWalshIntegrand μ ℱ T (wholeLinePairedKernel α lam Z r ψ) :=
@@ -600,18 +601,18 @@ private lemma wholeLine_spatial_pairing_ae {μ : Measure Ω} {ℱ : Filtration �
   have hJ_congr := hJ.ae_eq_of_ae_eq hint_pred hpred_out hkern_ae
   filter_upwards [hint_ae, hJ_congr] with om h1 h2
   have hG_eq_om : (∫ x, G x om ∂σ) =
-      lineSpatialPairing (Z om r) ψ - lineSpatialPairing (lineHeatPropagator α r.1 z₀) ψ := by
+      lineSpatialPairing (Z om r) ψ - lineSpatialPairing (lineHeatPropagator α r.val z₀) ψ := by
     dsimp only [G, σ]
-    have hfull : (∫ x in Icc (-R) R, ψ x * (Z om r x - lineHeatPropagator α r.1 z₀ x)) =
-        ∫ x : ℝ, (Z om r x * ψ x - lineHeatPropagator α r.1 z₀ x * ψ x) := by
-      have heq : (fun x : ℝ ↦ ψ x * (Z om r x - lineHeatPropagator α r.1 z₀ x)) =
-          fun x ↦ Z om r x * ψ x - lineHeatPropagator α r.1 z₀ x * ψ x := funext fun x ↦ by ring
+    have hfull : (∫ x in Icc (-R) R, ψ x * (Z om r x - lineHeatPropagator α r.val z₀ x)) =
+        ∫ x : ℝ, (Z om r x * ψ x - lineHeatPropagator α r.val z₀ x * ψ x) := by
+      have heq : (fun x : ℝ ↦ ψ x * (Z om r x - lineHeatPropagator α r.val z₀ x)) =
+          fun x ↦ Z om r x * ψ x - lineHeatPropagator α r.val z₀ x * ψ x := funext fun x ↦ by ring
       rw [heq]
       exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
         rw [hzero x (lt_of_not_ge fun h ↦ hx (abs_le.mp h)), mul_zero, mul_zero, sub_self]
     have hiZ : Integrable (fun x : ℝ ↦ Z om r x * ψ x) :=
       ((Z om r).continuous.mul hψ).integrable_of_hasCompactSupport hsupp.mul_left
-    have hP_int : Integrable (fun x : ℝ ↦ lineHeatPropagator α r.1 z₀ x * ψ x) := by
+    have hP_int : Integrable (fun x : ℝ ↦ lineHeatPropagator α r.val z₀ x * ψ x) := by
       refine (((lineHeatPropagatorPath α T z₀ r).continuous.mul hψ).integrable_of_hasCompactSupport
         hsupp.mul_left).congr (.of_forall fun x ↦ ?_)
       dsimp only [Pi.mul_apply]; rw [lineHeatPropagatorPath_of_pos hα hz₀ hr x]
@@ -624,45 +625,47 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
     (hJ : IsLineWalshIntegralFor μ ℱ T W J)
     {z₀ : C(ℝ, ℝ)} (hz₀ : HasSubexpGrowth z₀) {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ : IsWholeLineMildSheSolution μ ℱ T J α lam z₀ Z)
-    {t : Icc (0 : ℝ) T} (ht : 0 < t.1) {ψ : ℝ → ℝ} (hψ : Continuous ψ)
+    {t : Icc (0 : ℝ) T} (ht : 0 < t.val) {ψ : ℝ → ℝ} (hψ : Continuous ψ)
     (hsupp : HasCompactSupport ψ) :
     let H_int : ℝ × ℝ → Ω → ℝ := fun z om ↦
-      if hz : 0 < z.1 ∧ z.1 < t.1 then
-        lam * (∫ r in z.1..t.1, lineHeatPropagator α (r - z.1) ψ z.2) *
-          Z om ⟨z.1, hz.1.le, hz.2.le.trans t.2.2⟩ z.2
+      if hz : 0 < z.1 ∧ z.1 < t.val then
+        lam * (∫ r in z.1..t.val, lineHeatPropagator α (r - z.1) ψ z.2) *
+          Z om ⟨z.1, hz.1.le, hz.2.le.trans t.property.2⟩ z.2
       else 0
     IsLinePredictableWalshIntegrand μ ℱ T H_int ∧
-      (fun om ↦ (∫ r in (0 : ℝ)..t.1,
+      (fun om ↦ (∫ r in (0 : ℝ)..t.val,
           lineSpatialPairing (if hr : r ∈ Icc (0 : ℝ) T then Z om ⟨r, hr⟩ else 0) ψ) -
-        ∫ r in (0 : ℝ)..t.1, lineSpatialPairing (lineHeatPropagator α r z₀) ψ) =ᵐ[μ] J H_int := by
+        ∫ r in (0 : ℝ)..t.val, lineSpatialPairing (lineHeatPropagator α r z₀) ψ) =ᵐ[μ] J H_int := by
   intro H_int
   have : IsProbabilityMeasure μ := hJ.whiteNoise.isProbabilityMeasure
   let ν := posHalfLineSpaceTimeMeasure
-  let σ : Measure ℝ := volume.restrict (Ioo (0 : ℝ) t.1)
+  let σ : Measure ℝ := volume.restrict (Ioo (0 : ℝ) t.val)
   have : IsFiniteMeasure σ := isFiniteMeasure_restrict.mpr measure_Ioo_lt_top.ne
   let H : ℝ → ℝ × ℝ → Ω → ℝ := fun r z om ↦
-    if hr : r ∈ Ioo (0 : ℝ) t.1 then
-      wholeLinePairedKernel α lam Z ⟨r, hr.1.le, hr.2.le.trans t.2.2⟩ ψ z om
+    if hr : r ∈ Ioo (0 : ℝ) t.val then
+      wholeLinePairedKernel α lam Z ⟨r, hr.1.le, hr.2.le.trans t.property.2⟩ ψ z om
     else 0
   let G : ℝ → Ω → ℝ := fun r om ↦
-    if hr : r ∈ Ioo (0 : ℝ) t.1 then
-      lineSpatialPairing (Z om ⟨r, hr.1.le, hr.2.le.trans t.2.2⟩) ψ -
+    if hr : r ∈ Ioo (0 : ℝ) t.val then
+      lineSpatialPairing (Z om ⟨r, hr.1.le, hr.2.le.trans t.property.2⟩) ψ -
         lineSpatialPairing (lineHeatPropagator α r z₀) ψ
     else 0
   have hH_pred : ∀ r : ℝ, IsLinePredictableWalshIntegrand μ ℱ T (H r) := fun r ↦ by
-    by_cases hr : r ∈ Ioo (0 : ℝ) t.1
-    · have heq : H r = wholeLinePairedKernel α lam Z ⟨r, hr.1.le, hr.2.le.trans t.2.2⟩ ψ := by
+    by_cases hr : r ∈ Ioo (0 : ℝ) t.val
+    · have heq : H r =
+        wholeLinePairedKernel α lam Z ⟨r, hr.1.le, hr.2.le.trans t.property.2⟩ ψ := by
         ext z om; dsimp only [H]; exact dite_eq_left hr
       rw [heq]
       exact (wholeLine_spatial_pairing_ae hα hJ hz₀ hZ hr.1 hψ hsupp).1
     · have heq : H r = 0 := by ext z om; dsimp only [H]; exact dite_eq_right hr
       rw [heq]; exact isLinePredictableWalshIntegrand_zero μ ℱ T
   have hG_eq : ∀ r : ℝ, G r =ᵐ[μ] J (H r) := fun r ↦ by
-    by_cases hr : r ∈ Ioo (0 : ℝ) t.1
-    · have heqH : H r = wholeLinePairedKernel α lam Z ⟨r, hr.1.le, hr.2.le.trans t.2.2⟩ ψ := by
+    by_cases hr : r ∈ Ioo (0 : ℝ) t.val
+    · have heqH : H r =
+        wholeLinePairedKernel α lam Z ⟨r, hr.1.le, hr.2.le.trans t.property.2⟩ ψ := by
         ext z om; dsimp only [H]; exact dite_eq_left hr
       have heqG : G r = fun om ↦
-          lineSpatialPairing (Z om ⟨r, hr.1.le, hr.2.le.trans t.2.2⟩) ψ -
+          lineSpatialPairing (Z om ⟨r, hr.1.le, hr.2.le.trans t.property.2⟩) ψ -
             lineSpatialPairing (lineHeatPropagator α r z₀) ψ := by
         ext om; dsimp only [G]; exact dite_eq_left hr
       rw [heqH, heqG]
@@ -679,7 +682,7 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
   have hH_meas : AEStronglyMeasurable (fun p : ℝ × ((ℝ × ℝ) × Ω) ↦ H p.1 p.2.1 p.2.2)
       (σ.prod (ν.prod μ)) := by
     have hset : MeasurableSet
-        {p : ℝ × ((ℝ × ℝ) × Ω) | p.1 ∈ Ioo (0 : ℝ) t.1 ∧ 0 < p.2.1.1 ∧ p.2.1.1 < p.1} :=
+        {p : ℝ × ((ℝ × ℝ) × Ω) | p.1 ∈ Ioo (0 : ℝ) t.val ∧ 0 < p.2.1.1 ∧ p.2.1.1 < p.1} :=
       (measurableSet_Ioo.preimage measurable_fst).inter
         ((measurableSet_lt measurable_const
           (measurable_fst.comp (measurable_fst.comp measurable_snd))).inter
@@ -698,30 +701,30 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
           (measurable_snd.comp (measurable_fst.comp measurable_snd))).prodMk
           (measurable_snd.comp measurable_snd))
     have heq : (fun p : ℝ × ((ℝ × ℝ) × Ω) ↦ H p.1 p.2.1 p.2.2) = fun p ↦
-        if p.1 ∈ Ioo (0 : ℝ) t.1 ∧ 0 < p.2.1.1 ∧ p.2.1.1 < p.1 then
+        if p.1 ∈ Ioo (0 : ℝ) t.val ∧ 0 < p.2.1.1 ∧ p.2.1.1 < p.1 then
           lam * Pψ (clampT (p.1 - p.2.1.1)) p.2.1.2 * Z p.2.2 (clampT p.2.1.1) p.2.1.2
         else 0 := by
       ext p; dsimp only [H, wholeLinePairedKernel]
-      by_cases h1 : p.1 ∈ Ioo (0 : ℝ) t.1 ∧ 0 < p.2.1.1 ∧ p.2.1.1 < p.1
+      by_cases h1 : p.1 ∈ Ioo (0 : ℝ) t.val ∧ 0 < p.2.1.1 ∧ p.2.1.1 < p.1
       · rw [ite_eq_left h1, dite_eq_left h1.1, dite_eq_left h1.2]
         have hcl1 : clampT (p.1 - p.2.1.1) = ⟨p.1 - p.2.1.1,
-            ⟨(sub_pos.mpr h1.2.2).le, by linarith [h1.1.2, h1.2.1, t.2.2]⟩⟩ := by
+            ⟨(sub_pos.mpr h1.2.2).le, by linarith [h1.1.2, h1.2.1, t.property.2]⟩⟩ := by
           ext; dsimp only [clampT]
-          rw [min_eq_right (by linarith [h1.1.2, h1.2.1, t.2.2]),
+          rw [min_eq_right (by linarith [h1.1.2, h1.2.1, t.property.2]),
             max_eq_right (sub_pos.mpr h1.2.2).le]
         have hcl2 : clampT p.2.1.1 = ⟨p.2.1.1, ⟨h1.2.1.le, h1.2.2.le.trans
-            (h1.1.2.le.trans t.2.2)⟩⟩ := by
+            (h1.1.2.le.trans t.property.2)⟩⟩ := by
           ext; dsimp only [clampT]
-          rw [min_eq_right (h1.2.2.le.trans (h1.1.2.le.trans t.2.2)), max_eq_right h1.2.1.le]
+          rw [min_eq_right (h1.2.2.le.trans (h1.1.2.le.trans t.property.2)), max_eq_right h1.2.1.le]
         rw [hcl1, hcl2, lineHeatPropagatorPath_of_pos hα hψg (sub_pos.mpr h1.2.2) p.2.1.2]; rfl
       · rw [ite_eq_right h1]
-        by_cases hr : p.1 ∈ Ioo (0 : ℝ) t.1
+        by_cases hr : p.1 ∈ Ioo (0 : ℝ) t.val
         · rw [dite_eq_left hr, dite_eq_right (fun h2 ↦ h1 ⟨hr, h2⟩)]
         · exact dite_eq_right hr
     rw [heq]
     exact (((measurable_const.mul hP_m).mul hZ_m).ite hset measurable_const).aestronglyMeasurable
   have hG_meas : AEStronglyMeasurable (Function.uncurry G) (σ.prod μ) := by
-    have hset : MeasurableSet {p : ℝ × Ω | p.1 ∈ Ioo (0 : ℝ) t.1} :=
+    have hset : MeasurableSet {p : ℝ × Ω | p.1 ∈ Ioo (0 : ℝ) t.val} :=
       measurableSet_Ioo.preimage measurable_fst
     have hZ_pair : Measurable (fun p : ℝ × Ω ↦ ∫ x : ℝ, Z p.2 (clampT p.1) x * ψ x) := by
       have hm : Measurable (Function.uncurry fun (p : ℝ × Ω) (x : ℝ) ↦
@@ -741,15 +744,16 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
           (hψ.measurable.comp measurable_snd)
       exact hm.stronglyMeasurable.integral_prod_right.measurable
     have heq : Function.uncurry G = fun p : ℝ × Ω ↦
-        if p.1 ∈ Ioo (0 : ℝ) t.1 then
+        if p.1 ∈ Ioo (0 : ℝ) t.val then
           (∫ x : ℝ, Z p.2 (clampT p.1) x * ψ x) -
             ∫ x : ℝ, lineHeatPropagatorPath α T z₀ (clampT p.1) x * ψ x
         else 0 := by
       ext p; dsimp only [Function.uncurry, G]
-      by_cases hr : p.1 ∈ Ioo (0 : ℝ) t.1
+      by_cases hr : p.1 ∈ Ioo (0 : ℝ) t.val
       · rw [dite_eq_left hr, ite_eq_left hr, lineSpatialPairing_def, lineSpatialPairing_def]
-        have hcl : clampT p.1 = ⟨p.1, hr.1.le, hr.2.le.trans t.2.2⟩ := by
-          ext; dsimp only [clampT]; rw [min_eq_right (hr.2.le.trans t.2.2), max_eq_right hr.1.le]
+        have hcl : clampT p.1 = ⟨p.1, hr.1.le, hr.2.le.trans t.property.2⟩ := by
+          ext; dsimp only [clampT]; rw [min_eq_right
+              (hr.2.le.trans t.property.2), max_eq_right hr.1.le]
         rw [hcl]; congr 2; ext x; rw [lineHeatPropagatorPath_of_pos hα hz₀ hr.1 x]
       · rw [dite_eq_right hr, ite_eq_right hr]
     rw [heq]
@@ -815,7 +819,7 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
           ext om; dsimp only [Dom]; rw [dite_eq_left hz]
           have hex : Real.exp (-((a_Z / 2 + 1) * |z.2|)) ^ 2 =
               Real.exp (-((a_Z + 2) * |z.2|)) := by
-            rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+            rw [← exp_natCast_mul]; congr 1; push_cast; ring
           calc (lam * C_tail * Real.exp (-((a_Z / 2 + 1) * |z.2|)) *
                 Z om ⟨z.1, hz.1.le, hz.2⟩ z.2) ^ 2
               = lam ^ 2 * C_tail ^ 2 * Real.exp (-((a_Z / 2 + 1) * |z.2|)) ^ 2 *
@@ -878,19 +882,20 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
             exact ENNReal.ofReal_lt_top
   have hH_le_Dom : ∀ (r : ℝ) (p : (ℝ × ℝ) × Ω), H r p.1 p.2 ^ 2 ≤ Dom p := fun r p ↦ by
     dsimp only [H, wholeLinePairedKernel, Dom]
-    by_cases hr : r ∈ Ioo (0 : ℝ) t.1
+    by_cases hr : r ∈ Ioo (0 : ℝ) t.val
     · rw [dite_eq_left hr]
       by_cases hz : 0 < p.1.1 ∧ p.1.1 < r
-      · have hzT : p.1.1 ∈ Ioc (0 : ℝ) T := ⟨hz.1, hz.2.le.trans (hr.2.le.trans t.2.2)⟩
+      · have hzT : p.1.1 ∈ Ioc (0 : ℝ) T := ⟨hz.1, hz.2.le.trans (hr.2.le.trans t.property.2)⟩
         rw [dite_eq_left hz, dite_eq_left hzT, ← sq_abs,
           ← sq_abs (lam * C_tail * Real.exp (-((a_Z / 2 + 1) * |p.1.2|)) *
             Z p.2 ⟨p.1.1, hzT.1.le, hzT.2⟩ p.1.2)]
         refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
         rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_mul,
           abs_of_nonneg hCt, abs_of_pos (Real.exp_pos _)]
-        have hbd := htail (r - p.1.1) ⟨sub_pos.mpr hz.2, by linarith [hr.2, hz.1, t.2.2]⟩ p.1.2
+        have hbd := htail (r -
+            p.1.1) ⟨sub_pos.mpr hz.2, by linarith [hr.2, hz.1, t.property.2]⟩ p.1.2
         calc |lam| * |lineHeatPropagator α (r - p.1.1) ψ p.1.2| *
-              |Z p.2 ⟨p.1.1, hz.1.le, hz.2.le.trans (hr.2.le.trans t.2.2)⟩ p.1.2|
+              |Z p.2 ⟨p.1.1, hz.1.le, hz.2.le.trans (hr.2.le.trans t.property.2)⟩ p.1.2|
             ≤ |lam| * (C_tail * Real.exp (-((a_Z / 2 + 1) * |p.1.2|))) *
                 |Z p.2 ⟨p.1.1, hzT.1.le, hzT.2⟩ p.1.2| := by gcongr
           _ = _ := by ring
@@ -898,13 +903,13 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
     · rw [dite_eq_right hr, sq, mul_zero]; split_ifs <;> positivity
   let φ_map : ℝ → lineWalshPredictableSubspace μ ℱ T := fun r ↦
     ⟨(hH_pred r).memLp.toLp (Function.uncurry (H r)), (hH_pred r).choose_spec⟩
-  have hφ_contOn : ContinuousOn φ_map (Ioo (0 : ℝ) t.1) := by
+  have hφ_contOn : ContinuousOn φ_map (Ioo (0 : ℝ) t.val) := by
     intro r₀ hr₀
     rw [Metric.continuousWithinAt_iff]
     have hsq_lim : Tendsto (fun r : ℝ ↦ ∫ p, (H r p.1 p.2 - H r₀ p.1 p.2) ^ 2 ∂(ν.prod μ))
-        (𝓝[Ioo (0 : ℝ) t.1] r₀) (𝓝 0) := by
+        (𝓝[Ioo (0 : ℝ) t.val] r₀) (𝓝 0) := by
       suffices hlim : Tendsto (fun r : ℝ ↦ ∫ p, (H r p.1 p.2 - H r₀ p.1 p.2) ^ 2 ∂(ν.prod μ))
-          (𝓝[Ioo (0 : ℝ) t.1] r₀) (𝓝 (∫ _ : (ℝ × ℝ) × Ω, (0 : ℝ) ∂(ν.prod μ))) by
+          (𝓝[Ioo (0 : ℝ) t.val] r₀) (𝓝 (∫ _ : (ℝ × ℝ) × Ω, (0 : ℝ) ∂(ν.prod μ))) by
         simpa only [integral_zero] using hlim
       refine tendsto_integral_filter_of_dominated_convergence (fun p ↦ 4 * Dom p)
         (Eventually.of_forall fun r ↦
@@ -921,40 +926,40 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
               (compl_mem_ae_iff.mpr (measure_singleton r₀)))
           exact Measure.quasiMeasurePreserving_fst.ae hne_z
         filter_upwards [hne] with p hp
-        have hpt_lim : Tendsto (fun r : ℝ ↦ H r p.1 p.2) (𝓝[Ioo (0 : ℝ) t.1] r₀)
+        have hpt_lim : Tendsto (fun r : ℝ ↦ H r p.1 p.2) (𝓝[Ioo (0 : ℝ) t.val] r₀)
             (𝓝 (H r₀ p.1 p.2)) := by
           by_cases h1 : 0 < p.1.1 ∧ p.1.1 < r₀
-          · have hev : ∀ᶠ r in 𝓝[Ioo (0 : ℝ) t.1] r₀,
+          · have hev : ∀ᶠ r in 𝓝[Ioo (0 : ℝ) t.val] r₀,
                 H r p.1 p.2 = lam * Pψ (clampT (r - p.1.1)) p.1.2 *
-                  Z p.2 ⟨p.1.1, h1.1.le, h1.2.le.trans (hr₀.2.le.trans t.2.2)⟩ p.1.2 := by
+                  Z p.2 ⟨p.1.1, h1.1.le, h1.2.le.trans (hr₀.2.le.trans t.property.2)⟩ p.1.2 := by
               filter_upwards [self_mem_nhdsWithin,
                 nhdsWithin_le_nhds (Ioi_mem_nhds h1.2)] with r hr (hpr : p.1.1 < r)
               dsimp only [H, wholeLinePairedKernel]
               rw [dite_eq_left hr, dite_eq_left ⟨h1.1, hpr⟩]
               have hcl : clampT (r - p.1.1) = ⟨r - p.1.1,
-                  ⟨(sub_pos.mpr hpr).le, by linarith [hr.2, h1.1, t.2.2]⟩⟩ := by
+                  ⟨(sub_pos.mpr hpr).le, by linarith [hr.2, h1.1, t.property.2]⟩⟩ := by
                 ext; dsimp only [clampT]
-                rw [min_eq_right (by linarith [hr.2, h1.1, t.2.2]),
+                rw [min_eq_right (by linarith [hr.2, h1.1, t.property.2]),
                   max_eq_right (sub_pos.mpr hpr).le]
               rw [hcl, lineHeatPropagatorPath_of_pos hα hψg (sub_pos.mpr hpr) p.1.2]; rfl
             have hval : H r₀ p.1 p.2 = lam * Pψ (clampT (r₀ - p.1.1)) p.1.2 *
-                Z p.2 ⟨p.1.1, h1.1.le, h1.2.le.trans (hr₀.2.le.trans t.2.2)⟩ p.1.2 := by
+                Z p.2 ⟨p.1.1, h1.1.le, h1.2.le.trans (hr₀.2.le.trans t.property.2)⟩ p.1.2 := by
               dsimp only [H, wholeLinePairedKernel]
               rw [dite_eq_left hr₀, dite_eq_left h1]
               have hcl : clampT (r₀ - p.1.1) = ⟨r₀ - p.1.1,
-                  ⟨(sub_pos.mpr h1.2).le, by linarith [hr₀.2, h1.1, t.2.2]⟩⟩ := by
+                  ⟨(sub_pos.mpr h1.2).le, by linarith [hr₀.2, h1.1, t.property.2]⟩⟩ := by
                 ext; dsimp only [clampT]
-                rw [min_eq_right (by linarith [hr₀.2, h1.1, t.2.2]),
+                rw [min_eq_right (by linarith [hr₀.2, h1.1, t.property.2]),
                   max_eq_right (sub_pos.mpr h1.2).le]
               rw [hcl, lineHeatPropagatorPath_of_pos hα hψg (sub_pos.mpr h1.2) p.1.2]; rfl
             rw [hval]
             have hc : Continuous (fun r : ℝ ↦ lam * Pψ (clampT (r - p.1.1)) p.1.2 *
-                Z p.2 ⟨p.1.1, h1.1.le, h1.2.le.trans (hr₀.2.le.trans t.2.2)⟩ p.1.2) :=
+                Z p.2 ⟨p.1.1, h1.1.le, h1.2.le.trans (hr₀.2.le.trans t.property.2)⟩ p.1.2) :=
               (continuous_const.mul (((continuous_eval_const p.1.2).comp Pψ.continuous).comp
                 (hclamp_c.comp (continuous_id.sub continuous_const)))).mul continuous_const
             exact (hc.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr'
               (hev.mono fun _ h ↦ h.symm)
-          · have hzero_ev : ∀ᶠ r in 𝓝[Ioo (0 : ℝ) t.1] r₀, H r p.1 p.2 = 0 := by
+          · have hzero_ev : ∀ᶠ r in 𝓝[Ioo (0 : ℝ) t.val] r₀, H r p.1 p.2 = 0 := by
               by_cases hpos : 0 < p.1.1
               · have hgt : r₀ < p.1.1 :=
                   lt_of_le_of_ne (le_of_not_gt fun hlt ↦ h1 ⟨hpos, hlt⟩) hp.symm
@@ -1010,37 +1015,37 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
       Function.uncurry H_int := by
     filter_upwards with p
     dsimp only [Function.uncurry, H, wholeLinePairedKernel, H_int, σ]
-    by_cases hz : 0 < p.1.1 ∧ p.1.1 < t.1
+    by_cases hz : 0 < p.1.1 ∧ p.1.1 < t.val
     · rw [dite_eq_left hz, intervalIntegral.integral_of_le hz.2.le, integral_Ioc_eq_integral_Ioo]
-      have hcongr : (∫ r in Ioo (0 : ℝ) t.1, if hr : r ∈ Ioo (0 : ℝ) t.1 then
+      have hcongr : (∫ r in Ioo (0 : ℝ) t.val, if hr : r ∈ Ioo (0 : ℝ) t.val then
           if hz' : 0 < p.1.1 ∧ p.1.1 < r then
             lam * lineHeatPropagator α (r - p.1.1) ψ p.1.2 *
-              Z p.2 ⟨p.1.1, hz'.1.le, hz'.2.le.trans (hr.2.le.trans t.2.2)⟩ p.1.2
+              Z p.2 ⟨p.1.1, hz'.1.le, hz'.2.le.trans (hr.2.le.trans t.property.2)⟩ p.1.2
           else 0 else 0) =
-          ∫ r in Ioo p.1.1 t.1, lam * lineHeatPropagator α (r - p.1.1) ψ p.1.2 *
-            Z p.2 ⟨p.1.1, hz.1.le, hz.2.le.trans t.2.2⟩ p.1.2 := by
+          ∫ r in Ioo p.1.1 t.val, lam * lineHeatPropagator α (r - p.1.1) ψ p.1.2 *
+            Z p.2 ⟨p.1.1, hz.1.le, hz.2.le.trans t.property.2⟩ p.1.2 := by
         rw [← integral_indicator measurableSet_Ioo, ← integral_indicator measurableSet_Ioo]
         congr 1 with r
-        by_cases hr : r ∈ Ioo p.1.1 t.1
-        · have hr0 : r ∈ Ioo (0 : ℝ) t.1 := ⟨hz.1.trans hr.1, hr.2⟩
+        by_cases hr : r ∈ Ioo p.1.1 t.val
+        · have hr0 : r ∈ Ioo (0 : ℝ) t.val := ⟨hz.1.trans hr.1, hr.2⟩
           rw [indicator_of_mem hr0, indicator_of_mem hr, dite_eq_left hr0,
             dite_eq_left ⟨hz.1, hr.1⟩]
         · rw [indicator_of_notMem hr]
-          by_cases hr0 : r ∈ Ioo (0 : ℝ) t.1
+          by_cases hr0 : r ∈ Ioo (0 : ℝ) t.val
           · rw [indicator_of_mem hr0, dite_eq_left hr0,
               dite_eq_right (fun h ↦ hr ⟨h.2, hr0.2⟩)]
           · rw [indicator_of_notMem hr0]
       rw [hcongr]
       have hfact : (fun r : ℝ ↦ lam * lineHeatPropagator α (r - p.1.1) ψ p.1.2 *
-          Z p.2 ⟨p.1.1, hz.1.le, hz.2.le.trans t.2.2⟩ p.1.2) = fun r ↦
-          (lam * Z p.2 ⟨p.1.1, hz.1.le, hz.2.le.trans t.2.2⟩ p.1.2) *
+          Z p.2 ⟨p.1.1, hz.1.le, hz.2.le.trans t.property.2⟩ p.1.2) = fun r ↦
+          (lam * Z p.2 ⟨p.1.1, hz.1.le, hz.2.le.trans t.property.2⟩ p.1.2) *
             lineHeatPropagator α (r - p.1.1) ψ p.1.2 := funext fun r ↦ by ring
       rw [hfact, MeasureTheory.integral_const_mul]; ring
     · rw [dite_eq_right hz]
-      have h0 : ∀ r ∈ Ioo (0 : ℝ) t.1, (if hr : r ∈ Ioo (0 : ℝ) t.1 then
+      have h0 : ∀ r ∈ Ioo (0 : ℝ) t.val, (if hr : r ∈ Ioo (0 : ℝ) t.val then
           if hz' : 0 < p.1.1 ∧ p.1.1 < r then
             lam * lineHeatPropagator α (r - p.1.1) ψ p.1.2 *
-              Z p.2 ⟨p.1.1, hz'.1.le, hz'.2.le.trans (hr.2.le.trans t.2.2)⟩ p.1.2
+              Z p.2 ⟨p.1.1, hz'.1.le, hz'.2.le.trans (hr.2.le.trans t.property.2)⟩ p.1.2
           else 0 else 0) = 0 := fun r hr ↦ by
         rw [dite_eq_left hr, dite_eq_right (fun h ↦ hz ⟨h.1, h.2.trans hr.2⟩)]
       rw [setIntegral_congr_fun measurableSet_Ioo h0, integral_zero]
@@ -1049,9 +1054,9 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
   have hJ_congr := hJ.ae_eq_of_ae_eq hint_pred hpred_out hkern_ae
   filter_upwards [hint_ae, hJ_congr] with om h1 h2
   have hG_om : (∫ r, G r om ∂σ) =
-      (∫ r in (0 : ℝ)..t.1,
+      (∫ r in (0 : ℝ)..t.val,
         lineSpatialPairing (if hr : r ∈ Icc (0 : ℝ) T then Z om ⟨r, hr⟩ else 0) ψ) -
-      ∫ r in (0 : ℝ)..t.1, lineSpatialPairing (lineHeatPropagator α r z₀) ψ := by
+      ∫ r in (0 : ℝ)..t.val, lineSpatialPairing (lineHeatPropagator α r z₀) ψ := by
     dsimp only [G, σ]
     obtain ⟨R, _, hzero⟩ := exists_support_radius hsupp
     have hcontZ : Continuous (fun r : Icc (0 : ℝ) T ↦ lineSpatialPairing (Z om r) ψ) := by
@@ -1101,19 +1106,19 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
           (lineHeatPropagatorPath α T z₀).continuous).mul continuous_const)
     have hiZ : IntegrableOn (fun r : ℝ ↦
         lineSpatialPairing (if hr : r ∈ Icc (0 : ℝ) T then Z om ⟨r, hr⟩ else 0) ψ)
-        (Ioo (0 : ℝ) t.1) := by
+        (Ioo (0 : ℝ) t.val) := by
       refine ((hcontZ.comp hclamp_c).integrableOn_Icc.mono_set Ioo_subset_Icc_self).congr_fun
         (fun r hr ↦ ?_) measurableSet_Ioo
-      have hrT : r ∈ Icc (0 : ℝ) T := ⟨hr.1.le, hr.2.le.trans t.2.2⟩
+      have hrT : r ∈ Icc (0 : ℝ) T := ⟨hr.1.le, hr.2.le.trans t.property.2⟩
       rw [dite_eq_left hrT]
       have hcl : clampT r = ⟨r, hrT⟩ := by
         ext; dsimp only [clampT]; rw [min_eq_right hrT.2, max_eq_right hrT.1]
       dsimp only [Function.comp_apply]; rw [hcl]
     have hiP : IntegrableOn (fun r : ℝ ↦ lineSpatialPairing (lineHeatPropagator α r z₀) ψ)
-        (Ioo (0 : ℝ) t.1) := by
+        (Ioo (0 : ℝ) t.val) := by
       refine ((hcontP.comp hclamp_c).integrableOn_Icc.mono_set Ioo_subset_Icc_self).congr_fun
         (fun r hr ↦ ?_) measurableSet_Ioo
-      have hrT : r ∈ Icc (0 : ℝ) T := ⟨hr.1.le, hr.2.le.trans t.2.2⟩
+      have hrT : r ∈ Icc (0 : ℝ) T := ⟨hr.1.le, hr.2.le.trans t.property.2⟩
       have hcl : clampT r = ⟨r, hrT⟩ := by
         ext; dsimp only [clampT]; rw [min_eq_right hrT.2, max_eq_right hrT.1]
       dsimp only [Function.comp_apply]; rw [hcl]
@@ -1121,7 +1126,7 @@ private lemma wholeLine_time_pairing_ae {μ : Measure Ω} {ℱ : Filtration ℝ 
     rw [intervalIntegral.integral_of_le ht.le, intervalIntegral.integral_of_le ht.le,
       integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo, ← integral_sub hiZ hiP]
     refine setIntegral_congr_fun measurableSet_Ioo fun r hr ↦ ?_
-    have hrT : r ∈ Icc (0 : ℝ) T := ⟨hr.1.le, hr.2.le.trans t.2.2⟩
+    have hrT : r ∈ Icc (0 : ℝ) T := ⟨hr.1.le, hr.2.le.trans t.property.2⟩
     rw [dite_eq_left hr, dite_eq_left hrT]
   exact hG_om.symm.trans (h1.trans h2)
 
@@ -1130,7 +1135,7 @@ private lemma wholeLine_testIntegrand_pred {μ : Measure Ω} [IsProbabilityMeasu
     {ℱ : Filtration ℝ mΩ} {T lam : ℝ} (hT : 0 < T) {Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))}
     (hZ_m : Measurable Z)
     (hZ_ad : ∀ (s : Icc (0 : ℝ) T) (x : ℝ),
-      ∃ Y : Ω → ℝ, Measurable[ℱ s.1] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
+      ∃ Y : Ω → ℝ, Measurable[ℱ s.val] Y ∧ (fun om ↦ Z om s x) =ᵐ[μ] Y)
     (hZ_growth : HasExpGrowthBound μ T Z) {φ : ℝ → ℝ} (hφ : Continuous φ)
     (hsupp : HasCompactSupport φ) :
     IsLinePredictableWalshIntegrand μ ℱ T (wholeLineTestIntegrand T lam Z φ) := by

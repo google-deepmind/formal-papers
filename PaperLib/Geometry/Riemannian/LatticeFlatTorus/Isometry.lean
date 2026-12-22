@@ -54,6 +54,11 @@ and concrete rectangular and two-dimensional hexagonal lattice examples.
   `UnitAddTorus.not_nonempty_riemannianIsometry_hexLatticeMatrix_one`: rectangular torus volume
   and dual Gram matrix, plus the unimodular hexagonal $2$-torus non-isometry witness against the
   unit square torus.
+
+## References
+
+* Chiu-Yen Kao, Braxton Osting, Jackson C. Turner, *Flat tori with large Laplacian eigenvalues
+  in dimensions up to eight*, arXiv:2202.08351 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,15 +466,15 @@ private lemma contMDiff_mFourier_re (hd : 1 ≤ d) (n : ℕ) :
   have hu_comp : u ∘ ofEuclidean d =
       fun x : EuclideanSpace ℝ (Fin d) ↦ Real.cos (2 * π * (n : ℝ) * L x) := by
     ext x
-    have hprod : ∏ i : Fin d, fourier (k₀ i) (ofEuclidean d x i) =
-        fourier (n : ℤ) (ofEuclidean d x i₀) := by
+    have hprod : ∏ i : Fin d, AddCircle.fourier (k₀ i) (ofEuclidean d x i) =
+        AddCircle.fourier (n : ℤ) (ofEuclidean d x i₀) := by
       rw [Finset.prod_eq_single i₀]
       · simp [k₀, i₀]
       · intro i _ hi; simp [k₀, Pi.single_eq_of_ne hi]
       · simp
     simp only [u, Function.comp_apply, UnitAddTorus.mFourier, ContinuousMap.coe_mk]
     rw [hprod]
-    simp only [ofEuclidean_apply, fourier_coe_apply]
+    simp only [ofEuclidean_apply, AddCircle.fourier_coe_apply]
     rw [show (2 * ↑π * Complex.I * ↑(n : ℤ) * ↑(x.ofLp i₀) / ↑(1 : ℝ) : ℂ) =
         ↑(2 * π * (n : ℝ) * L x) * Complex.I by simp [L]; ring,
       Complex.exp_mul_I, Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im,
@@ -493,7 +498,7 @@ private lemma fourierMode_ofEuclidean_single (hd : 1 ≤ d) (n : ℕ) (t : ℝ) 
   simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk]
   rw [Finset.prod_eq_single i₀]
   · simp only [Pi.smul_apply, Pi.single_eq_same, smul_eq_mul, mul_one, ofEuclidean_apply,
-      fourier_coe_apply]
+      AddCircle.fourier_coe_apply]
     have hx0 : x.ofLp i₀ = t := by simp [x, i₀]
     rw [hx0, show (2 * ↑π * Complex.I * ↑(n : ℤ) * ↑t / ↑(1 : ℝ) : ℂ) =
         ↑(2 * π * (n : ℝ) * t) * Complex.I by push_cast; ring,
@@ -865,19 +870,19 @@ private def latticeGLZIsometry {A B : Matrix (Fin d) (Fin d) ℝ} (hA : A.det �
       let U_R : Matrix (Fin d) (Fin d) ℝ := (U : Matrix (Fin d) (Fin d) ℤ).map Int.cast
       have hsmul := AddCircle.hasMFDerivAt_generalLinearGroup_smul 1 U z.ofWithMetric
       have hcomp : HasMFDerivAt (TorusModel d) (TorusModel d) Φ_diff z
-          (LinearMap.toContinuousLinearMap (Matrix.toLin' U_R)) := by
+          (LinearMap.toContinuousLinearMap (Matrix.mulVecLin U_R)) := by
         have h1 := (WithMetric.hasMFDerivAt_toWithMetric (g := latticeFlatMetric hB)
           (U • z.ofWithMetric)).comp z (hsmul.comp z (WithMetric.hasMFDerivAt_ofWithMetric z))
         exact h1.congr_mfderiv (ContinuousLinearMap.ext fun _ ↦ rfl)
       have hmf (u : TangentSpace (TorusModel d) z) :
           (mfderiv (TorusModel d) (TorusModel d) Φ_diff z u : Fin d → ℝ) =
             U_R *ᵥ (u : Fin d → ℝ) := by
-        rw [hcomp.mfderiv]; exact Matrix.toLin'_apply U_R u
+        rw [hcomp.mfderiv]; exact Matrix.mulVecLin_apply U_R u
       rw [inner_latticeTorus hB, inner_latticeTorus hA, hmf v, hmf w]
       let v' : Fin d → ℝ := v
       let w' : Fin d → ℝ := w
       have hQ : (Q : Matrix (Fin d) (Fin d) ℝ)ᵀ * (Q : Matrix (Fin d) (Fin d) ℝ) = 1 :=
-        (Matrix.mem_orthogonalGroup_iff' (Fin d) ℝ).mp Q.2
+        (Matrix.mem_orthogonalGroup_iff' (Fin d) ℝ).mp Q.property
       have hAv : A *ᵥ v' = (Q : Matrix (Fin d) (Fin d) ℝ) *ᵥ (B *ᵥ (U_R *ᵥ v')) := by
         rw [hAB]; simp only [Matrix.mul_assoc, Matrix.mulVec_mulVec]; rfl
       have hAw : A *ᵥ w' = (Q : Matrix (Fin d) (Fin d) ℝ) *ᵥ (B *ᵥ (U_R *ᵥ w')) := by
@@ -1184,7 +1189,7 @@ theorem nonempty_riemannianIsometry_latticeTorus_iff {A B : Matrix (Fin d) (Fin 
       rw [Matrix.mul_apply, Matrix.one_apply]
       simpa [L₁, Matrix.mulVec, dotProduct] using hpt
     have hQR' : (Q' : Matrix (Fin d) (Fin d) ℝ) * (R' : Matrix (Fin d) (Fin d) ℝ) = 1 := by
-      have hQ'inv := (Matrix.mem_orthogonalGroup_iff (Fin d) ℝ).mp Q'.2
+      have hQ'inv := (Matrix.mem_orthogonalGroup_iff (Fin d) ℝ).mp Q'.property
       calc (Q' : Matrix (Fin d) (Fin d) ℝ) * (R' : Matrix (Fin d) (Fin d) ℝ)
           = (Q' : Matrix (Fin d) (Fin d) ℝ) * (R' : Matrix (Fin d) (Fin d) ℝ) *
               ((Q' : Matrix (Fin d) (Fin d) ℝ) * (Q' : Matrix (Fin d) (Fin d) ℝ)ᵀ) := by
@@ -1347,7 +1352,7 @@ theorem not_nonempty_riemannianIsometry_hexLatticeMatrix_one :
   let U_R : Matrix (Fin 2) (Fin 2) ℝ := (U : Matrix (Fin 2) (Fin 2) ℤ).map Int.cast
   have hgram : hexLatticeMatrixᵀ * hexLatticeMatrix = U_Rᵀ * U_R := by
     have hQ : (Q : Matrix (Fin 2) (Fin 2) ℝ)ᵀ * (Q : Matrix (Fin 2) (Fin 2) ℝ) = 1 :=
-      (Matrix.mem_orthogonalGroup_iff' (Fin 2) ℝ).mp Q.2
+      (Matrix.mem_orthogonalGroup_iff' (Fin 2) ℝ).mp Q.property
     calc hexLatticeMatrixᵀ * hexLatticeMatrix
         = ((Q : Matrix (Fin 2) (Fin 2) ℝ) * 1 * U_R)ᵀ *
             ((Q : Matrix (Fin 2) (Fin 2) ℝ) * 1 * U_R) := by rw [← hAB]

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Analysis.Matrix.Normed
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Meromorphic.Conj
 
 /-!
@@ -32,6 +33,12 @@ Finite complex matrices carry Mathlib's `ℓ^∞` operator norm (`open scoped Ma
 * `Matrix.realifyCols`, `Matrix.range_mulVecLin_le_realifyCols`,
   `Matrix.range_map_star_mulVecLin_le_realifyCols`,
   `Matrix.structuredTransfer_realifyCols_iteratedDeriv_eq_conjPair`.
+
+## References
+
+* Quirin Aumann, Steffen W. R. Werner, *Structured model order reduction for vibro-acoustic
+  problems using interpolation and balancing methods*, arXiv:2201.06518 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

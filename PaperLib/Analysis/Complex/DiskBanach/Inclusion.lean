@@ -17,7 +17,7 @@ import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Topology.Sequences
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Normed.Group.LocallyBounded
 
 /-!
@@ -75,6 +75,8 @@ compactness criteria on disc Banach spaces, all under standard Lean axioms.
   1993. ISBN 978-0-387-94067-0, DOI 10.1007/978-1-4612-0887-7.
 * John B. Conway, *Functions of One Complex Variable II*, Graduate Texts in Mathematics, vol. 159,
   Springer, 1995. DOI 10.1007/978-1-4612-0817-4.
+* Fangmei Sun, Fangqin Ye, Liuchang Zhou, *A Cesàro-like operator from Besov spaces to some
+  spaces of analytic functions*, arXiv:2305.02717 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -492,11 +494,11 @@ theorem exists_norm_le_on_compact_of_isBounded
     {K : Set ℂ} (hKsub : K ⊆ ball (0 : ℂ) 1) (hKcomp : IsCompact K) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ i : ι, ∀ z ∈ K, ‖u i z‖ ≤ C := by
   obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp hu
-  have hpt : ∀ f : Y, ∃ C : ℝ, ∀ z : K, ‖evalCLM z.1 (hKsub z.2) f‖ ≤ C := by
+  have hpt : ∀ f : Y, ∃ C : ℝ, ∀ z : K, ‖evalCLM z.val (hKsub z.property) f‖ ≤ C := by
     intro f
     obtain ⟨C, hC⟩ := hKcomp.exists_bound_of_continuousOn ((continuousOn f).mono hKsub)
-    exact ⟨C, fun z ↦ hC z.1 z.2⟩
-  obtain ⟨C', hC'⟩ := banach_steinhaus (g := fun z : K ↦ evalCLM z.1 (hKsub z.2)) hpt
+    exact ⟨C, fun z ↦ hC z.val z.property⟩
+  obtain ⟨C', hC'⟩ := banach_steinhaus (g := fun z : K ↦ evalCLM z.val (hKsub z.property)) hpt
   refine ⟨max C' 0 * max M 0, mul_nonneg (le_max_right _ _) (le_max_right _ _), fun i z hz ↦ ?_⟩
   calc ‖u i z‖
       = ‖evalCLM z (hKsub hz) (u i)‖ := by rw [evalCLM_apply]

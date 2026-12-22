@@ -39,6 +39,12 @@ ergodicity, two-sided Morse–Hedlund finiteness and sublinear sharpness, and `B
   `not_asymptoticEquiv_biComplexity_of_sublinear_unbounded`.
 * `isStrictlyErgodic_hull_const_false`, `not_isMinimalSubset_twoConstSubshift`,
   `not_isUniquelyErgodic_twoConstSubshift`.
+
+## References
+
+* Thomas Garrity, Otto Vaughn Osterman, *On the Factor Complexity Associated with a Family of
+  Multidimensional Continued Fraction Algorithms*, arXiv:2410.02032 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +74,7 @@ theorem Subshift.restrictShift_iterate [TopologicalSpace α] (X : Subshift α �
 
 /-- Underlying configuration of the `n`-th iterate of the unit restricted shift on `X`. -/
 @[simp] theorem Subshift.coe_restrictShift_iterate [TopologicalSpace α] (X : Subshift α ℤ) (n : ℕ)
-    (x : X) : (((X.restrictShift (1 : ℤ))^[n] x : X) : ℤ → α) = shift (n : ℤ) x.1 := by
+    (x : X) : (((X.restrictShift (1 : ℤ))^[n] x : X) : ℤ → α) = shift (n : ℤ) x.val := by
   rw [Subshift.restrictShift_iterate, Subshift.coe_restrictShift]
 
 /-- Every subshift over a metrizable alphabet and countable additive monoid is metrizable. -/
@@ -479,11 +485,11 @@ theorem Subshift.isMinimalSubset_restrictShift_iff_forall_subshift (X : Subshift
     Dynamics.IsMinimalSubset (X.restrictShift (1 : ℤ)) Set.univ ↔
       (X : Set (ℤ → α)).Nonempty ∧
         ∀ Y : Subshift α ℤ, (Y : Set (ℤ → α)).Nonempty → Y ≤ X → Y = X := by
-  refine ⟨fun hmin ↦ ⟨let ⟨x, _⟩ := hmin.nonempty; ⟨x.1, x.2⟩, fun Y ⟨y, hyY⟩ hYX ↦ ?_⟩,
+  refine ⟨fun hmin ↦ ⟨let ⟨x, _⟩ := hmin.nonempty; ⟨x.val, x.property⟩, fun Y ⟨y, hyY⟩ hYX ↦ ?_⟩,
     fun ⟨⟨x₀, hx₀⟩, hsub⟩ ↦ ?_⟩
   · have hKuniv : Subtype.val ⁻¹' (Y : Set (ℤ → α)) = (Set.univ : Set X) :=
       hmin.eq_of_subset (subset_univ _) ⟨⟨y, hYX hyY⟩, hyY⟩
-        (Y.isClosed.preimage continuous_subtype_val) (fun _ hx ↦ Y.mapsTo 1 hx)
+        (Y.isClosed.preimage continuous_subtypeVal) (fun _ hx ↦ Y.mapsTo 1 hx)
     exact le_antisymm hYX fun x hxX ↦
       show (⟨x, hxX⟩ : X) ∈ Subtype.val ⁻¹' (Y : Set (ℤ → α)) from hKuniv.symm ▸ mem_univ _
   · refine ⟨⟨⟨x₀, hx₀⟩, mem_univ _⟩, isClosed_univ, mapsTo_univ _ _, fun K _ hKne hKcl hKinv ↦ ?_⟩
@@ -502,12 +508,12 @@ theorem Subshift.isMinimalSubset_restrictShift_iff_forall_subshift (X : Subshift
         intro x hx; rw [sub_eq_add_neg, Subshift.restrictShift_add]; exact hMinv_neg (ih hx)
     let Y : Subshift α ℤ :=
       { carrier := Subtype.val '' M
-        isClosed := (hM.isClosed.isCompact.image continuous_subtype_val).isClosed
+        isClosed := (hM.isClosed.isCompact.image continuous_subtypeVal).isClosed
         mapsTo := fun g _ ⟨x, hxM, h⟩ ↦ h ▸ ⟨X.restrictShift g x, hMinv_all g hxM, rfl⟩ }
     have hYeq : Y = X :=
       hsub Y (hM.nonempty.image Subtype.val) (Subtype.coe_image_subset (X : Set (ℤ → α)) M)
     refine eq_univ_of_forall fun x ↦ hMK ?_
-    obtain ⟨y, hyM, hyx⟩ : x.1 ∈ (Y : Set (ℤ → α)) := hYeq.symm ▸ x.2
+    obtain ⟨y, hyM, hyx⟩ : x.val ∈ (Y : Set (ℤ → α)) := hYeq.symm ▸ x.property
     exact Subtype.ext hyx ▸ hyM
 
 /-- A two-sided subshift over a finite discrete alphabet is minimal iff it is nonempty and every
@@ -530,15 +536,15 @@ theorem Subshift.isMinimalSubset_restrictShift_iff_forall_exists_infix (X : Subs
     Dynamics.IsMinimalSubset (X.restrictShift (1 : ℤ)) Set.univ ↔
       (X : Set (ℤ → α)).Nonempty ∧
         ∀ u ∈ X.biLanguage, ∃ R : ℕ, ∀ v ∈ X.biLanguageOfLength R, u <:+: v := by
-  refine ⟨fun hmin ↦ ⟨let ⟨x, _⟩ := hmin.nonempty; ⟨x.1, x.2⟩, fun u hu ↦ ?_⟩,
+  refine ⟨fun hmin ↦ ⟨let ⟨x, _⟩ := hmin.nonempty; ⟨x.val, x.property⟩, fun u hu ↦ ?_⟩,
     fun ⟨hXne, hwin⟩ ↦ ?_⟩
   · let T := X.restrictShift (1 : ℤ)
-    let U : Set X := {x : X | InfiniteWord.biSlice x.1 0 u.length = u}
+    let U : Set X := {x : X | InfiniteWord.biSlice x.val 0 u.length = u}
     have hUo : IsOpen U := by
       rw [show U = (Subtype.val ⁻¹'
           {x : ℤ → α | InfiniteWord.biSlice x 0 u.length ∈ ({u} : Set (List α))ᶜ})ᶜ by
         ext; simp [U]]
-      exact ((isClosed_biSlice_mem 0 u.length ({u}ᶜ)).preimage continuous_subtype_val).isOpen_compl
+      exact ((isClosed_biSlice_mem 0 u.length ({u}ᶜ)).preimage continuous_subtypeVal).isOpen_compl
     obtain ⟨x₀, hx₀, hx₀0⟩ := Subshift.mem_biLanguage_iff_zero.mp hu
     have hcover : (Set.univ : Set X) ⊆ ⋃ n : ℕ, T^[n] ⁻¹' U := fun x _ ↦ by
       obtain ⟨_, hmemU, ⟨n, rfl⟩⟩ :=
@@ -605,37 +611,39 @@ section OxtobyHelpers
 variable {α : Type*} [TopologicalSpace α] [DiscreteTopology α] [DecidableEq α]
 
 private def cylIndicator (X : Subshift α ℤ) (a : ℤ) (u : List α) : C(X, ℝ) where
-  toFun x := if InfiniteWord.biSlice x.1 a u.length = u then (1 : ℝ) else 0
+  toFun x := if InfiniteWord.biSlice x.val a u.length = u then (1 : ℝ) else 0
   continuous_toFun := IsLocallyConstant.continuous <|
     (IsLocallyConstant.iff_eventually_eq _).mpr fun x ↦
       Filter.mem_of_superset
-        (((isOpen_cylinder (Finset.Ico a (a + (u.length : ℤ))) x.1).preimage
-          continuous_subtype_val).mem_nhds fun _ _ ↦ rfl)
+        (((isOpen_cylinder (Finset.Ico a (a + (u.length : ℤ))) x.val).preimage
+          continuous_subtypeVal).mem_nhds fun _ _ ↦ rfl)
         fun y hy ↦ by
-          change (if InfiniteWord.biSlice y.1 a u.length = u then (1 : ℝ) else 0) =
-            if InfiniteWord.biSlice x.1 a u.length = u then (1 : ℝ) else 0
+          change (if InfiniteWord.biSlice y.val a u.length = u then (1 : ℝ) else 0) =
+            if InfiniteWord.biSlice x.val a u.length = u then (1 : ℝ) else 0
           rw [biSlice_eq_of_mem_cylinder_Ico hy]
 
 private lemma cylIndicator_apply (X : Subshift α ℤ) (a : ℤ) (u : List α) (x : X) :
-    cylIndicator X a u x = if InfiniteWord.biSlice x.1 a u.length = u then (1 : ℝ) else 0 := rfl
+    cylIndicator X a u x = if InfiniteWord.biSlice x.val a u.length = u then (1 : ℝ) else 0 := rfl
 
 private lemma cylIndicator_nil (X : Subshift α ℤ) (a : ℤ) : cylIndicator X a [] = 1 := by
   ext x; simp [cylIndicator_apply]
 
 private lemma birkhoffSum_cylIndicator_bounds (X : Subshift α ℤ) (u : List α) (n : ℕ) (x : X) :
-    (InfiniteWord.wordOccurrenceCount u (InfiniteWord.biSlice x.1 0 n) : ℝ) ≤
+    (InfiniteWord.wordOccurrenceCount u (InfiniteWord.biSlice x.val 0 n) : ℝ) ≤
       birkhoffSum (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x ∧
     birkhoffSum (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x ≤
-      (InfiniteWord.wordOccurrenceCount u (InfiniteWord.biSlice x.1 0 n) : ℝ) + (u.length : ℝ) := by
-  let S : Finset ℕ := (Finset.range n).filter fun k ↦ InfiniteWord.biSlice x.1 (k : ℤ) u.length = u
+      (InfiniteWord.wordOccurrenceCount u (InfiniteWord.biSlice x.val 0 n) : ℝ) +
+          (u.length : ℝ) := by
+  let S : Finset ℕ :=
+      (Finset.range n).filter fun k ↦ InfiniteWord.biSlice x.val (k : ℤ) u.length = u
   let A : Finset ℕ := (Finset.range n).filter fun k ↦
-    k + u.length ≤ n ∧ ((InfiniteWord.biSlice x.1 0 n).drop k).take u.length = u
+    k + u.length ≤ n ∧ ((InfiniteWord.biSlice x.val 0 n).drop k).take u.length = u
   have hsum : birkhoffSum (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x = (S.card : ℝ) := by
     rw [birkhoffSum, Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [cylIndicator_apply, Subshift.coe_restrictShift_iterate, biSlice_shift_int, zero_add]
     split_ifs <;> simp
-  have hocc : (InfiniteWord.wordOccurrenceCount u (InfiniteWord.biSlice x.1 0 n) : ℝ) =
+  have hocc : (InfiniteWord.wordOccurrenceCount u (InfiniteWord.biSlice x.val 0 n) : ℝ) =
       (A.card : ℝ) := by rw [InfiniteWord.wordOccurrenceCount_def, InfiniteWord.length_biSlice]
   have hAS : A ⊆ S := fun k hk ↦ by
     simp only [A, S, Finset.mem_filter, Finset.mem_range] at hk ⊢
@@ -655,7 +663,7 @@ private lemma birkhoffSum_cylIndicator_bounds (X : Subshift α ℤ) (u : List α
 private lemma abs_birkhoffAverage_cylIndicator_sub_wordFrequency (X : Subshift α ℤ) (u : List α)
     (n : ℕ) (x : X) :
     |birkhoffAverage ℝ (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x -
-        InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.1 0 n)| ≤
+        InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.val 0 n)| ≤
       (u.length : ℝ) / (n : ℝ) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [birkhoffAverage, birkhoffSum, InfiniteWord.wordFrequency_def]
@@ -664,8 +672,8 @@ private lemma abs_birkhoffAverage_cylIndicator_sub_wordFrequency (X : Subshift �
     rw [show birkhoffAverage ℝ (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x =
         birkhoffSum (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x / (n : ℝ) by
           rw [birkhoffAverage, smul_eq_mul, inv_mul_eq_div],
-      show InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.1 0 n) =
-        (InfiniteWord.wordOccurrenceCount u (InfiniteWord.biSlice x.1 0 n) : ℝ) / (n : ℝ) by
+      show InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.val 0 n) =
+        (InfiniteWord.wordOccurrenceCount u (InfiniteWord.biSlice x.val 0 n) : ℝ) / (n : ℝ) by
           rw [InfiniteWord.wordFrequency_def, InfiniteWord.length_biSlice],
       ← sub_div, abs_of_nonneg (div_nonneg (by linarith) hn_pos.le)]
     exact div_le_div_of_nonneg_right (by linarith) hn_pos.le
@@ -675,7 +683,7 @@ private lemma tendstoUniformly_birkhoffAverage_cylIndicator_iff (X : Subshift α
     TendstoUniformly (fun (n : ℕ) (x : X) ↦
         birkhoffAverage ℝ (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x) (fun _ ↦ L) atTop ↔
       TendstoUniformly (fun (n : ℕ) (x : X) ↦
-        InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.1 0 n)) (fun _ ↦ L) atTop := by
+        InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.val 0 n)) (fun _ ↦ L) atTop := by
   have hzero : Tendsto (fun n : ℕ ↦ (u.length : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
     tendsto_const_div_atTop_nhds_zero_nat (u.length : ℝ)
   simp only [Metric.tendstoUniformly_iff, Real.dist_eq, Filter.eventually_atTop]
@@ -687,8 +695,8 @@ private lemma tendstoUniformly_birkhoffAverage_cylIndicator_iff (X : Subshift α
      have h2 := abs_birkhoffAverage_cylIndicator_sub_wordFrequency X u n x
      have h3 := hN₂ n ((le_max_right _ _).trans hn))
   · have := abs_sub_le L (birkhoffAverage ℝ (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x)
-      (InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.1 0 n)); linarith
-  · have := abs_sub_le L (InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.1 0 n))
+      (InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.val 0 n)); linarith
+  · have := abs_sub_le L (InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.val 0 n))
       (birkhoffAverage ℝ (X.restrictShift (1 : ℤ)) (cylIndicator X 0 u) n x)
     rw [abs_sub_comm (InfiniteWord.wordFrequency u _)] at this; linarith
 
@@ -714,24 +722,24 @@ private lemma cylIndicator_mul_mem_span [Finite α] (X : Subshift α ℤ) (a b :
     ((List.ofFn w).drop da).take u.length = u ∧ ((List.ofFn w).drop db).take v.length = v
   have hsum : cylIndicator X a u * cylIndicator X b v =
       ∑ w ∈ S, cylIndicator X m (List.ofFn w) := by
-    ext x; simp only [ContinuousMap.mul_apply, ContinuousMap.coe_sum, Finset.sum_apply,
+    ext x; simp only [mul_apply, FunLike.coe_sum, Finset.sum_apply,
       cylIndicator_apply, List.length_ofFn]
-    let wx : Fin L → α := fun k ↦ x.1 (m + (k : ℤ))
-    have hwx : InfiniteWord.biSlice x.1 m L = List.ofFn wx := rfl
-    have hsa : ((List.ofFn wx).drop da).take u.length = InfiniteWord.biSlice x.1 a u.length := by
+    let wx : Fin L → α := fun k ↦ x.val (m + (k : ℤ))
+    have hwx : InfiniteWord.biSlice x.val m L = List.ofFn wx := rfl
+    have hsa : ((List.ofFn wx).drop da).take u.length = InfiniteWord.biSlice x.val a u.length := by
       rw [← hwx, InfiniteWord.biSlice_drop, hda, InfiniteWord.biSlice_take,
         Nat.min_eq_left (by omega)]
-    have hsb : ((List.ofFn wx).drop db).take v.length = InfiniteWord.biSlice x.1 b v.length := by
+    have hsb : ((List.ofFn wx).drop db).take v.length = InfiniteWord.biSlice x.val b v.length := by
       rw [← hwx, InfiniteWord.biSlice_drop, hdb, InfiniteWord.biSlice_take,
         Nat.min_eq_left (by omega)]
-    simp_rw [show ∀ w : Fin L → α, (InfiniteWord.biSlice x.1 m L = List.ofFn w) ↔ w = wx from
+    simp_rw [show ∀ w : Fin L → α, (InfiniteWord.biSlice x.val m L = List.ofFn w) ↔ w = wx from
       fun w ↦ by rw [hwx, List.ofFn_inj]; exact eq_comm]
     have hmemS : wx ∈ S ↔
-        InfiniteWord.biSlice x.1 a u.length = u ∧ InfiniteWord.biSlice x.1 b v.length = v := by
+        InfiniteWord.biSlice x.val a u.length = u ∧ InfiniteWord.biSlice x.val b v.length = v := by
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, hsa, hsb]
     rw [Finset.sum_ite_eq' S wx]
-    by_cases ha : InfiniteWord.biSlice x.1 a u.length = u <;>
-      by_cases hb : InfiniteWord.biSlice x.1 b v.length = v <;>
+    by_cases ha : InfiniteWord.biSlice x.val a u.length = u <;>
+      by_cases hb : InfiniteWord.biSlice x.val b v.length = v <;>
       simp [ha, hb, hmemS]
   rw [hsum]; exact Submodule.sum_mem _ fun w _ ↦ Submodule.subset_span ⟨m, List.ofFn w, rfl⟩
 end OxtobyHelpers
@@ -761,10 +769,10 @@ private def cylSubalgebra (X : Subshift α ℤ) : Subalgebra ℝ C(X, ℝ) :=
 
 private lemma dense_cylSubalgebra (X : Subshift α ℤ) : Dense (cylSubalgebra X : Set C(X, ℝ)) := by
   have hsep : (cylSubalgebra X).SeparatesPoints := fun x y hxy ↦ by
-    obtain ⟨a, ha⟩ : ∃ a : ℤ, x.1 a ≠ y.1 a := by
+    obtain ⟨a, ha⟩ : ∃ a : ℤ, x.val a ≠ y.val a := by
       by_contra h; push Not at h; exact hxy (Subtype.ext (funext h))
-    refine ⟨cylIndicator X a [x.1 a],
-      ⟨cylIndicator X a [x.1 a], Submodule.subset_span ⟨a, [x.1 a], rfl⟩, rfl⟩, ?_⟩
+    refine ⟨cylIndicator X a [x.val a],
+      ⟨cylIndicator X a [x.val a], Submodule.subset_span ⟨a, [x.val a], rfl⟩, rfl⟩, ?_⟩
     simp only [cylIndicator_apply, List.length_singleton, InfiniteWord.biSlice_one,
       List.cons.injEq, and_true, ↓reduceIte, ite_eq_right ha.symm]
     exact one_ne_zero
@@ -788,15 +796,15 @@ private lemma birkhoffAverage_linear_tendsto {X : Subshift α ℤ}
     exact ⟨L, fun x ↦ (hL (X.restrictShift a x)).congr fun n ↦
       (birkhoffAverage_cylIndicator_shift X a u n x).symm⟩
   · exact ⟨0, fun x ↦ tendsto_const_nhds.congr fun n ↦ by
-      simp only [birkhoffAverage, birkhoffSum, ContinuousMap.coe_zero, Pi.zero_apply,
+      simp only [birkhoffAverage, birkhoffSum, FunLike.coe_zero, Pi.zero_apply,
         Finset.sum_const_zero, smul_zero]⟩
   · rintro f₁ f₂ _ _ ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩
     exact ⟨c₁ + c₂, fun x ↦ ((hc₁ x).add (hc₂ x)).congr fun n ↦ by
-      simp only [birkhoffAverage, birkhoffSum, ContinuousMap.coe_add, Pi.add_apply,
+      simp only [birkhoffAverage, birkhoffSum, FunLike.coe_add, Pi.add_apply,
         Finset.sum_add_distrib, smul_add]⟩
   · rintro r f _ ⟨c, hc⟩
     exact ⟨r * c, fun x ↦ ((hc x).const_mul r).congr fun n ↦ by
-      simp only [birkhoffAverage, birkhoffSum, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul,
+      simp only [birkhoffAverage, birkhoffSum, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         ← Finset.mul_sum]; ring⟩
 
 /-- **Oxtoby's combinatorial criterion for unique ergodicity** (uniform convergence form): a
@@ -807,7 +815,7 @@ theorem Subshift.isUniquelyErgodic_restrictShift_iff_uniform_wordFrequency (X : 
     MeasureTheory.IsUniquelyErgodic (X.restrictShift (1 : ℤ)) ↔
       ∀ u : List α, ∃ L : ℝ,
         TendstoUniformly
-          (fun (n : ℕ) (x : X) ↦ InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.1 0 n))
+          (fun (n : ℕ) (x : X) ↦ InfiniteWord.wordFrequency u (InfiniteWord.biSlice x.val 0 n))
           (fun _ ↦ L) atTop := by
   have hcont : Continuous (X.restrictShift (1 : ℤ)) := X.continuous_restrictShift 1
   refine ⟨fun hue u ↦ ?_, fun hfreq ↦ ?_⟩
@@ -837,7 +845,7 @@ theorem Subshift.isUniquelyErgodic_restrictShift_iff_forall_eps (X : Subshift α
   · obtain ⟨x, hx, rfl⟩ := Subshift.mem_biLanguageOfLength_iff_zero.mp hv
     simpa only [Real.dist_eq, abs_sub_comm] using h ⟨x, hx⟩
   · simpa only [Real.dist_eq, abs_sub_comm] using
-      h (InfiniteWord.biSlice x.1 0 N) ⟨x.1, x.2, 0, rfl⟩
+      h (InfiniteWord.biSlice x.val 0 N) ⟨x.val, x.property, 0, rfl⟩
 
 /-- **Oxtoby's criterion for an orbit closure** (`ε–N₀` form): `Subshift.hull {w}` is uniquely
 ergodic iff for every `u`, the frequency of `u` in `biSlice w i N` converges uniformly in `i : ℤ`.
@@ -1042,8 +1050,8 @@ theorem isStrictlyErgodic_hull_const_false :
       ((Subshift.hull ({fun _ : ℤ ↦ false} : Set (ℤ → Bool))).restrictShift (1 : ℤ)) := by
   let X := Subshift.hull ({constFalse} : Set (ℤ → Bool))
   have hsub : Subsingleton X := ⟨fun x y ↦ Subtype.ext <| by
-    have hx : x.1 ∈ ({constFalse} : Set (ℤ → Bool)) := hull_constFalse_eq ▸ x.2
-    have hy : y.1 ∈ ({constFalse} : Set (ℤ → Bool)) := hull_constFalse_eq ▸ y.2
+    have hx : x.val ∈ ({constFalse} : Set (ℤ → Bool)) := hull_constFalse_eq ▸ x.property
+    have hy : y.val ∈ ({constFalse} : Set (ℤ → Bool)) := hull_constFalse_eq ▸ y.property
     exact (mem_singleton_iff.mp hx).trans (mem_singleton_iff.mp hy).symm⟩
   let x₀ : X := ⟨constFalse, Subshift.subset_hull _ rfl⟩
   have hmin : Dynamics.IsMinimalSubset (X.restrictShift (1 : ℤ)) Set.univ :=
@@ -1085,7 +1093,7 @@ theorem not_isUniquelyErgodic_twoConstSubshift :
   let x₀ : X := ⟨constFalse, Subshift.subset_hull _ (Or.inl rfl)⟩
   let x₁ : X := ⟨constTrue, Subshift.subset_hull _ (Or.inr rfl)⟩
   have hne : x₀ ≠ x₁ := fun h ↦ by
-    have h0 := congrArg (fun z : X ↦ z.1 0) h; simp [x₀, x₁, constFalse, constTrue] at h0
+    have h0 := congrArg (fun z : X ↦ z.val 0) h; simp [x₀, x₁, constFalse, constTrue] at h0
   have hT_meas : Measurable (X.restrictShift (1 : ℤ)) := (X.continuous_restrictShift 1).measurable
   have hmp : ∀ x : X, X.restrictShift (1 : ℤ) x = x →
       MeasureTheory.MeasurePreserving (X.restrictShift (1 : ℤ))

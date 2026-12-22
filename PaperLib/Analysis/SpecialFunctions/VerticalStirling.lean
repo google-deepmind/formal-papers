@@ -3,20 +3,19 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 
 /-!
 # Vertical-Line Stirling Bounds and Gamma Quotient Asymptotics
 
-This module establishes exact imaginary-axis modulus identities, quantitative vertical-line
-Stirling asymptotics, uniform two-sided bounds on compact vertical strips, vertical Gamma-quotient
-bounds and limits, and sharpness witnesses for the complex Euler Gamma function `Γ(a + b * I)`.
+This module establishes exact imaginary-axis modulus identities, vertical-line Stirling limits,
+uniform two-sided bounds on compact vertical strips, vertical Gamma-quotient bounds and limits,
+and sharpness witnesses for the complex Euler Gamma function `Γ(a + b * I)`.
 
-Building directly on `TauCeti.abs_log_norm_Gamma_sub_stirling_le` with sector margin `δ = π / 4`,
-we obtain explicit logarithmic Stirling error bounds for all `a, b ∈ ℝ` with `b ≠ 0` and
-`|a| ≤ |b|`, requiring no sign restriction on `a`. Combining this tail bound with compactness on
-the pole-free rectangle `[a₀, a₁] × [1, R]` gives uniform two-sided bounds on every compact
-vertical strip.
+Building directly on `TauCeti.abs_log_norm_Gamma_vertical_sub_le`, we obtain the exact vertical-line
+Stirling limit and, combining the logarithmic tail bound with compactness on the pole-free rectangle
+`[a₀, a₁] × [1, R]`, uniform two-sided bounds on every compact vertical strip without any sign
+restriction on the real part.
 
 ## Main declarations
 
@@ -31,8 +30,6 @@ vertical strip.
   `Complex.norm_Gamma_mul_I_le`, `Complex.exists_norm_Gamma_mul_I_bounds`:
   explicit sharp two-sided bounds for `‖Γ(b * I)‖` on `b ≠ 0` and `1 ≤ |b|`.
 * `Complex.arg_add_mul_I_of_pos`: `(a + b * I).arg = π / 2 - arctan (a / b)` for `0 < b`.
-* `Complex.abs_log_norm_Gamma_add_mul_I_sub_le`: explicit logarithmic Stirling bound on vertical
-  lines for `b ≠ 0` and `|a| ≤ |b|`.
 * `Complex.tendsto_norm_Gamma_add_mul_I_div`: exact vertical-line Stirling limit
   `‖Γ(a + b * I)‖ / (√(2 * π) * |b| ^ (a - 1 / 2) * exp (-π * |b| / 2)) → 1` as `|b| → ∞`.
 * `Complex.exists_vertical_strip_Gamma_bounds`, `Complex.exists_vertical_Gamma_bounds`:
@@ -134,7 +131,7 @@ private lemma imag_axis_scale_sq_eq {c b : ℝ} (hc : 0 ≤ c) (hb : b ≠ 0) :
       c / (|b| * Real.exp (π * |b|)) := by
   have hba : 0 < |b| := abs_pos.mpr hb
   rw [mul_assoc, mul_pow, Real.sq_sqrt hc, mul_pow, ← Real.rpow_natCast _ 2, ← Real.rpow_mul hba.le,
-    show -(1 / 2 : ℝ) * (2 : ℕ) = -1 by norm_num, Real.rpow_neg_one, ← Real.exp_nat_mul,
+    show -(1 / 2 : ℝ) * (2 : ℕ) = -1 by norm_num, Real.rpow_neg_one, ← Real.exp_natCast_mul,
     show (2 : ℕ) * (-π * |b| / 2) = -(π * |b|) by push_cast; ring, Real.exp_neg]
   field_simp
 
@@ -212,11 +209,6 @@ end SymmetryAndReflection
 
 section VerticalStirling
 
-private lemma one_sub_cos_pi_div_four_pos : 0 < 1 - Real.cos (π / 4) := by
-  rw [Real.cos_pi_div_four]
-  have : Real.sqrt 2 < 2 := by rw [Real.sqrt_lt' two_pos]; norm_num
-  linarith
-
 /-- Exact formula for the principal argument in the upper half-plane: for every `a ∈ ℝ` and
 `b > 0`, `(a + b * I).arg = π / 2 - arctan (a / b)`. -/
 theorem arg_add_mul_I_of_pos {a b : ℝ} (hb : 0 < b) :
@@ -237,27 +229,6 @@ theorem arg_add_mul_I_of_pos {a b : ℝ} (hb : 0 < b) :
     field_simp
   rw [← hcos, Real.arccos_cos hmem.1 hmem.2]
 
-private lemma abs_arctan_sub_le (u : ℝ) : |Real.arctan u - u| ≤ |u| ^ 3 := by
-  let f : ℝ → ℝ := fun t ↦ t - Real.arctan t
-  have hmv := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := f) (f' := fun t ↦ 1 - (1 + t ^ 2)⁻¹) (C := u ^ 2)
-    (fun t _ ↦ ((hasDerivAt_id t).sub (Real.hasDerivAt_arctan' t)).hasDerivWithinAt)
-    (fun t ht ↦ by
-      rw [Real.norm_eq_abs, show 1 - (1 + t ^ 2)⁻¹ = t ^ 2 / (1 + t ^ 2) by field_simp; ring,
-        abs_of_nonneg (by positivity)]
-      have htsq : t ^ 2 ≤ u ^ 2 := by
-        rw [← sq_abs t, ← sq_abs u]
-        have htu : |t| ≤ |u| := abs_le.mpr ⟨ht.1, ht.2⟩
-        nlinarith [abs_nonneg t]
-      exact (div_le_self (sq_nonneg t) (by linarith [sq_nonneg t])).trans htsq)
-    (convex_Icc (-|u|) |u|) ⟨by linarith [abs_nonneg u], abs_nonneg u⟩
-    ⟨neg_abs_le u, le_abs_self u⟩
-  have hf0 : f 0 = 0 := by simp [f]
-  rw [hf0, sub_zero, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at hmv
-  rw [abs_sub_comm]
-  calc |u - Real.arctan u| ≤ u ^ 2 * |u| := hmv
-    _ = |u| ^ 3 := by rw [← sq_abs u]; ring
-
 private lemma exp_vertical_stirling_main (a b : ℝ) (hb : b ≠ 0) :
     Real.exp ((a - 1 / 2) * Real.log |b| - π * |b| / 2 + Real.log (2 * π) / 2) =
       Real.sqrt (2 * π) * |b| ^ (a - 1 / 2) * Real.exp (-π * |b| / 2) := by
@@ -268,62 +239,6 @@ private lemma exp_vertical_stirling_main (a b : ℝ) (hb : b ≠ 0) :
     show -π * |b| / 2 = -(π * |b| / 2) by ring, Real.exp_neg, div_eq_mul_inv]
   ring
 
-/-- Explicit quantitative vertical-line Stirling bound: for every `a, b ∈ ℝ` with `b ≠ 0` and
-`|a| ≤ |b|`,
-`|log ‖Gamma (a + b * I)‖ - ((a - 1 / 2) * log |b| - π * |b| / 2 + log (2 * π) / 2)|` is bounded by
-`2 / ((1 - cos (π / 4)) ^ 3 * |b|) + |a - 1 / 2| / 2 * (a ^ 2 / b ^ 2) + |a| ^ 3 / b ^ 2`. -/
-theorem abs_log_norm_Gamma_add_mul_I_sub_le {a b : ℝ} (hb : b ≠ 0) (hab : |a| ≤ |b|) :
-    |Real.log ‖Gamma (a + b * I)‖ -
-      ((a - 1 / 2) * Real.log |b| - π * |b| / 2 + Real.log (2 * π) / 2)| ≤
-      2 / ((1 - Real.cos (π / 4)) ^ 3 * |b|) +
-        |a - 1 / 2| / 2 * (a ^ 2 / b ^ 2) + |a| ^ 3 / b ^ 2 := by
-  set t : ℝ := |b|
-  have ht : 0 < t := abs_pos.mpr hb
-  set s : ℂ := (a : ℂ) + (t : ℂ) * I
-  rw [(norm_Gamma_add_abs_mul_I a b).symm]
-  have hs0 : s ≠ 0 := fun h ↦ ht.ne' (by simpa [s] using congrArg Complex.im h)
-  have hnorm_ge : t ≤ ‖s‖ := by simpa [s, abs_of_pos ht] using Complex.abs_im_le_norm s
-  have harg : s.arg = π / 2 - Real.arctan (a / t) := arg_add_mul_I_of_pos ht
-  have harctan : |Real.arctan (a / t)| ≤ π / 4 := by
-    have h1 := abs_le.mp (show |a / t| ≤ 1 by rwa [abs_div, abs_of_pos ht, div_le_one ht])
-    exact abs_le.mpr ⟨by rw [← Real.arctan_one, ← Real.arctan_neg]; exact Real.arctan_mono h1.1,
-      by rw [← Real.arctan_one]; exact Real.arctan_mono h1.2⟩
-  have harg_bound : |s.arg| ≤ π - π / 4 := by
-    rw [harg, abs_le]; have h := abs_le.mp harctan; constructor <;> linarith [Real.pi_pos]
-  have hcos_pos : 0 < 1 - Real.cos (π / 4) := one_sub_cos_pi_div_four_pos
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (by positivity)
-    (by linarith [Real.pi_pos]) harg_bound hs0
-  rw [show s.re = a by simp [s], show s.im = t by simp [s]] at hst
-  have hst' := hst.trans (div_le_div_of_nonneg_left zero_le_two (by positivity)
-    (mul_le_mul_of_nonneg_left hnorm_ge (by positivity)))
-  have hlog_bound : |Real.log ‖s‖ - Real.log t| ≤ a ^ 2 / t ^ 2 / 2 := by
-    have hdiff : Real.log ‖s‖ - Real.log t = Real.log (1 + a ^ 2 / t ^ 2) / 2 := by
-      rw [Complex.norm_add_mul_I, Real.log_sqrt (by positivity),
-        show Real.log t = Real.log (t ^ 2) / 2 by rw [Real.log_pow]; ring,
-        ← sub_div, ← Real.log_div (by positivity) (by positivity)]
-      congr 2; field_simp; ring
-    have hnn : 0 ≤ Real.log (1 + a ^ 2 / t ^ 2) :=
-      Real.log_nonneg (by linarith [div_nonneg (sq_nonneg a) (sq_nonneg t)])
-    rw [hdiff, abs_of_nonneg (div_nonneg hnn zero_le_two)]
-    linarith [Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + a ^ 2 / t ^ 2)]
-  have hatan_bound : |t * Real.arctan (a / t) - a| ≤ |a| ^ 3 / t ^ 2 := by
-    rw [show t * Real.arctan (a / t) - a = t * (Real.arctan (a / t) - a / t) by field_simp,
-      abs_mul, abs_of_pos ht]
-    calc t * |Real.arctan (a / t) - a / t|
-        ≤ t * |a / t| ^ 3 := mul_le_mul_of_nonneg_left (abs_arctan_sub_le (a / t)) ht.le
-      _ = |a| ^ 3 / t ^ 2 := by rw [abs_div, abs_of_pos ht, div_pow]; field_simp
-  have hmid : |(a - 1 / 2) * (Real.log ‖s‖ - Real.log t)| ≤ |a - 1 / 2| / 2 * (a ^ 2 / t ^ 2) := by
-    rw [abs_mul]; nlinarith [abs_nonneg (a - 1 / 2)]
-  rw [show Real.log ‖Gamma s‖ - ((a - 1 / 2) * Real.log t - π * t / 2 + Real.log (2 * π) / 2) =
-      (Real.log ‖Gamma s‖ - ((a - 1 / 2) * Real.log ‖s‖ - t * s.arg - a + Real.log (2 * π) / 2)) +
-      (a - 1 / 2) * (Real.log ‖s‖ - Real.log t) + (t * Real.arctan (a / t) - a) by rw [harg]; ring,
-    ← sq_abs b]
-  refine (abs_add_le _ _).trans ?_
-  have h1 := abs_add_le
-    (Real.log ‖Gamma s‖ - ((a - 1 / 2) * Real.log ‖s‖ - t * s.arg - a + Real.log (2 * π) / 2))
-    ((a - 1 / 2) * (Real.log ‖s‖ - Real.log t))
-  linarith
-
 /-- Exact vertical-line Stirling limit: for every real `a`,
 `‖Gamma (a + b * I)‖ / (√(2 * π) * |b| ^ (a - 1 / 2) * exp (-π * |b| / 2)) → 1` as `|b| → ∞`. -/
 theorem tendsto_norm_Gamma_add_mul_I_div (a : ℝ) :
@@ -331,27 +246,20 @@ theorem tendsto_norm_Gamma_add_mul_I_div (a : ℝ) :
       ‖Gamma (a + b * I)‖ /
         (Real.sqrt (2 * π) * |b| ^ (a - 1 / 2) * Real.exp (-π * |b| / 2)))
       (Filter.comap abs Filter.atTop) (𝓝 1) := by
-  have hcos_pos : 0 < 1 - Real.cos (π / 4) := one_sub_cos_pi_div_four_pos
   have hlog : Tendsto (fun b : ℝ ↦
       Real.log ‖Gamma (a + b * I)‖ -
         ((a - 1 / 2) * Real.log |b| - π * |b| / 2 + Real.log (2 * π) / 2))
       (Filter.comap abs Filter.atTop) (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun b : ℝ ↦
-        2 / ((1 - Real.cos (π / 4)) ^ 3 * |b|) +
-          |a - 1 / 2| / 2 * (a ^ 2 / b ^ 2) + |a| ^ 3 / b ^ 2) ?_ ?_
-    · filter_upwards [Filter.preimage_mem_comap (Filter.eventually_ge_atTop (max 1 |a|))] with b hb
-      have hb' : max 1 |a| ≤ |b| := hb
-      exact abs_log_norm_Gamma_add_mul_I_sub_le
-        (abs_pos.mp (lt_of_lt_of_le one_pos (le_trans (le_max_left _ _) hb')))
-        (le_trans (le_max_right _ _) hb')
-    · have habs : Tendsto (fun b : ℝ ↦ |b|) (Filter.comap abs Filter.atTop) atTop := tendsto_comap
-      have hsq : Tendsto (fun b : ℝ ↦ b ^ 2) (Filter.comap abs Filter.atTop) atTop :=
-        ((tendsto_pow_atTop (by norm_num : 2 ≠ 0)).comp habs).congr fun b ↦ sq_abs b
-      have h1 := tendsto_const_nhds (x := (2 : ℝ)).div_atTop
-        (Filter.Tendsto.const_mul_atTop (pow_pos hcos_pos 3) habs)
-      have h2 := (tendsto_const_nhds (x := a ^ 2).div_atTop hsq).const_mul (|a - 1 / 2| / 2)
-      have h3 := tendsto_const_nhds (x := |a| ^ 3).div_atTop hsq
-      simpa using (h1.add h2).add h3
+    let C : ℝ := 1 / (12 * Real.sin (π / 8) ^ 2) + |a - 1 / 2| * |a| + a ^ 2
+    refine squeeze_zero_norm' (a := fun b : ℝ ↦ C / |b|) ?_
+      (tendsto_const_nhds.div_atTop tendsto_comap)
+    filter_upwards [Filter.preimage_mem_comap (Filter.eventually_ge_atTop (max 1 |a|))] with b hb
+    have hb' : max 1 |a| ≤ |b| := hb
+    have hb0 : b ≠ 0 := abs_pos.mp (lt_of_lt_of_le one_pos (le_trans (le_max_left _ _) hb'))
+    have hre : |a| ≤ |b| := le_trans (le_max_right _ _) hb'
+    have hst := TauCeti.abs_log_norm_Gamma_vertical_sub_le (s := (a : ℂ) + (b : ℂ) * I)
+      (by simpa using hb0) (by simpa using hre)
+    simpa [C] using hst
   have hexp := (Real.continuous_exp.tendsto 0).comp hlog
   rw [Real.exp_zero] at hexp
   refine hexp.congr' ?_
@@ -363,7 +271,7 @@ theorem tendsto_norm_Gamma_add_mul_I_div (a : ℝ) :
 
 private lemma vertical_strip_tail_bounds {a₀ a₁ : ℝ} :
     let A := max |a₀| |a₁|
-    let E := 2 / (1 - Real.cos (π / 4)) ^ 3 + (A + 1 / 2) / 2 * A ^ 2 + A ^ 3
+    let E := 1 / (12 * Real.sin (π / 8) ^ 2) + (A + 1 / 2) * A + A ^ 2
     ∀ a ∈ Icc a₀ a₁, ∀ b : ℝ, max 1 A ≤ |b| →
       Real.sqrt (2 * π) * Real.exp (-E) * |b| ^ (a - 1 / 2) * Real.exp (-π * |b| / 2) ≤
         ‖Gamma (a + b * I)‖ ∧
@@ -375,25 +283,24 @@ private lemma vertical_strip_tail_bounds {a₀ a₁ : ℝ} :
   have haA : |a| ≤ A := abs_le.mpr
     ⟨by linarith [neg_abs_le a₀, le_max_left |a₀| |a₁|, ha.1],
      by linarith [le_abs_self a₁, le_max_right |a₀| |a₁|, ha.2]⟩
-  have hcos_pos : 0 < 1 - Real.cos (π / 4) := one_sub_cos_pi_div_four_pos
-  have hbsq : 1 ≤ b ^ 2 := by rw [← sq_abs]; nlinarith
-  have h1 : 2 / ((1 - Real.cos (π / 4)) ^ 3 * |b|) ≤ 2 / (1 - Real.cos (π / 4)) ^ 3 := by
-    rw [← div_div]; exact div_le_self (by positivity) hb1
-  have h2 : |a - 1 / 2| / 2 * (a ^ 2 / b ^ 2) ≤ (A + 1 / 2) / 2 * A ^ 2 := by
+  have hA_nn : 0 ≤ A := (abs_nonneg a₀).trans (le_max_left _ _)
+  have hst := TauCeti.abs_log_norm_Gamma_vertical_sub_le (s := (a : ℂ) + (b : ℂ) * I)
+    (by simpa using hb0) (by simpa using haA.trans ((le_max_right 1 A).trans hbR))
+  rw [show ((a : ℂ) + (b : ℂ) * I).re = a by simp,
+    show ((a : ℂ) + (b : ℂ) * I).im = b by simp] at hst
+  have hnum : 1 / (12 * Real.sin (π / 8) ^ 2) + |a - 1 / 2| * |a| + a ^ 2 ≤ E := by
     have ha12 : |a - 1 / 2| ≤ A + 1 / 2 := by
       have h := abs_le.mp haA
       exact abs_le.mpr ⟨by linarith, by linarith⟩
-    have hasq : a ^ 2 / b ^ 2 ≤ A ^ 2 :=
-      (div_le_self (sq_nonneg a) hbsq).trans
-        (by rw [← sq_abs a]; exact pow_le_pow_left₀ (abs_nonneg a) haA 2)
-    have hA_nn : 0 ≤ A := (abs_nonneg a₀).trans (le_max_left _ _)
-    exact mul_le_mul (by linarith) hasq (by positivity) (by positivity)
-  have h3 : |a| ^ 3 / b ^ 2 ≤ A ^ 3 :=
-    (div_le_self (by positivity) hbsq).trans (pow_le_pow_left₀ (abs_nonneg a) haA 3)
+    have hasq : a ^ 2 ≤ A ^ 2 := by
+      rw [← sq_abs a]; exact pow_le_pow_left₀ (abs_nonneg a) haA 2
+    have hmul : |a - 1 / 2| * |a| ≤ (A + 1 / 2) * A :=
+      mul_le_mul ha12 haA (abs_nonneg a) (by linarith)
+    dsimp only [E]; linarith
   have hE : |Real.log ‖Gamma (a + b * I)‖ -
       ((a - 1 / 2) * Real.log |b| - π * |b| / 2 + Real.log (2 * π) / 2)| ≤ E :=
-    (abs_log_norm_Gamma_add_mul_I_sub_le hb0 (haA.trans ((le_max_right 1 A).trans hbR))).trans
-      (by dsimp only [E]; linarith)
+    hst.trans <| (div_le_div_of_nonneg_right hnum (abs_nonneg b)).trans
+      (div_le_self (by dsimp only [E]; positivity) hb1)
   have hgn : 0 < ‖Gamma (a + b * I)‖ := norm_pos_iff.mpr (Gamma_add_mul_I_ne_zero hb0)
   have ⟨hlo, hhi⟩ := abs_le.mp hE
   have hmain := exp_vertical_stirling_main a b hb0
@@ -420,7 +327,7 @@ theorem exists_vertical_strip_Gamma_bounds (a₀ a₁ : ℝ) :
   · exact ⟨1, 1, one_pos, one_pos, fun _ ha _ _ ↦ absurd (ha.1.trans ha.2) (not_le.mpr hlt)⟩
   set A : ℝ := max |a₀| |a₁|
   set R : ℝ := max 1 A
-  set E : ℝ := 2 / (1 - Real.cos (π / 4)) ^ 3 + (A + 1 / 2) / 2 * A ^ 2 + A ^ 3
+  set E : ℝ := 1 / (12 * Real.sin (π / 8) ^ 2) + (A + 1 / 2) * A + A ^ 2
   let K : Set (ℝ × ℝ) := Icc a₀ a₁ ×ˢ Icc 1 R
   let q : ℝ × ℝ → ℝ := fun p ↦
     ‖Gamma ((p.1 : ℂ) + (p.2 : ℂ) * I)‖ / (p.2 ^ (p.1 - 1 / 2) * Real.exp (-π * p.2 / 2))

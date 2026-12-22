@@ -41,6 +41,11 @@ theorem into the Łukasiewicz $t$-algebra `TAlgebra TNorm.lukasiewicz` on $[0, 1
   a partial order- and operation-preserving embedding into `TAlgebra TNorm.lukasiewicz`.
 - `ChangGroup.exists_nontrivial_strongOrderUnit`: concrete non-vacuity witness via
   `ChangGroup (TAlgebra TNorm.lukasiewicz)`.
+
+## References
+
+* Andrew Lewis-Smith, *A Kripke Semantics for Hajek's BL*, arXiv:2308.04518 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +182,8 @@ lemma coe_val_mul_lukasiewicz (x y : TAlgebra TNorm.lukasiewicz) :
 theorem val_resid_lukasiewicz (x y : TAlgebra TNorm.lukasiewicz) :
     (BLAlgebra.resid x y).val =
       ⟨min 1 ((y.val : ℝ) - (x.val : ℝ) + 1),
-        le_min zero_le_one (by linarith [x.val.2.2, y.val.2.1]), min_le_left _ _⟩ := by
+        le_min zero_le_one (by linarith [x.val.property.2, y.val.property.1]), min_le_left _ _⟩ :=
+            by
   apply Subtype.ext
   have hres := BLAlgebra.isMVAlgebra_tAlgebra_lukasiewicz.resid_eq_neg_mul_neg x y
   have hval := congrArg (fun z : TAlgebra TNorm.lukasiewicz ↦ (z.val : ℝ)) hres
@@ -738,7 +744,7 @@ noncomputable def orderIsoIcc [Std.Total (α := M) (· ≤ ·)] [Nontrivial M] :
   toFun a := ⟨embed a, zero_le_embed a, embed_le_unit a⟩
   invFun x := by
     classical
-    exact if x.1 = unit then 1 else x.1.remVal
+    exact if x.val = unit then 1 else x.val.remVal
   left_inv a := by
     classical
     dsimp only
@@ -758,19 +764,19 @@ noncomputable def orderIsoIcc [Std.Total (α := M) (· ≤ ·)] [Nontrivial M] :
     classical
     apply Subtype.ext
     dsimp only
-    by_cases hxu : x.1 = unit
+    by_cases hxu : x.val = unit
     · split_ifs
       rw [embed_one, hxu]
     · split_ifs
-      rcases x.2 with ⟨hx0, hxu'⟩
-      have hq : x.1.quot = 0 := by
+      rcases x.property with ⟨hx0, hxu'⟩
+      have hq : x.val.quot = 0 := by
         rcases le_iff.mp hx0 with h0 | ⟨h0, _⟩
         · rcases le_iff.mp hxu' with h1 | ⟨h1, hr0⟩
           · simp only [zero_quot, unit_quot] at h0 h1
             omega
           · exact absurd (ChangGroup.ext h1 (le_antisymm hr0 (BLAlgebra.zero_le _))) hxu
         · exact h0.symm
-      rw [embed_lt_one x.1.rem_lt_one]
+      rw [embed_lt_one x.val.rem_lt_one]
       exact ChangGroup.ext hq.symm rfl
   map_rel_iff' := embed_le_embed_iff
 
@@ -782,7 +788,7 @@ lemma coe_orderIsoIcc_apply [Std.Total (α := M) (· ≤ ·)] [Nontrivial M] (a 
 /-- Applying `ChangGroup.embed` to `ChangGroup.orderIsoIcc.symm x` recovers `x.1`. -/
 @[simp, grind =]
 lemma embed_orderIsoIcc_symm [Std.Total (α := M) (· ≤ ·)] [Nontrivial M]
-    (x : Set.Icc (0 : ChangGroup M) unit) : embed (orderIsoIcc.symm x) = x.1 :=
+    (x : Set.Icc (0 : ChangGroup M) unit) : embed (orderIsoIcc.symm x) = x.val :=
   congrArg Subtype.val (orderIsoIcc.apply_symm_apply x)
 
 /-- `ChangGroup.embed` translates residual negation into `unit - embed a`. -/
@@ -919,10 +925,10 @@ private lemma exists_addMonoidHom_real_strictMonoOn_finset_of_pos {G : Type*} [A
   have hD_ne : ∀ d ∈ D, (ofLex (h d)).orderTop ≠ ⊤ := fun d hd ↦
     HahnSeries.orderTop_ne_top.mpr fun heq ↦ (h_pos (hD_pos d hd)).ne' (ofLex.injective heq)
   let κ : {d : G // d ∈ D} → FiniteArchimedeanClass G := fun d ↦
-    (ofLex (h d.1)).orderTop.untop (hD_ne d.1 d.2)
+    (ofLex (h d.val)).orderTop.untop (hD_ne d.val d.property)
   let K : Finset (FiniteArchimedeanClass G) := D.attach.image κ
   have hK_nonempty : K.Nonempty := ⟨κ ⟨u, huD⟩, Finset.mem_image_of_mem κ (Finset.mem_attach _ _)⟩
-  let L : Finset ℝ := D.attach.image (fun d ↦ (ofLex (h d.1)).leadingCoeff)
+  let L : Finset ℝ := D.attach.image (fun d ↦ (ofLex (h d.val)).leadingCoeff)
   have hL_nonempty : L.Nonempty :=
     ⟨(ofLex (h u)).leadingCoeff,
       Finset.mem_image.mpr ⟨⟨u, huD⟩, Finset.mem_attach _ _, rfl⟩⟩

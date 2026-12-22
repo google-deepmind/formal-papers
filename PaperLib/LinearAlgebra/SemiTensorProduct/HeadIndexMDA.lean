@@ -93,7 +93,6 @@ theorem iteratedSemiTensorVec_eq_lexVecEquiv_coordSegreMap (x : (s : Fin d) → 
     iteratedSemiTensorVec x =
       lexVecEquiv n R (PiTensorProduct.coordSegreMap R (fun s ↦ Fin (n s)) x) := by
   rw [iteratedSemiTensorVec_def]; congr 1
-  ext i; rw [outerProd_apply, PiTensorProduct.coordSegreMap_apply]
 
 theorem isKroneckerDecomposableVec_iff_mem_coordSegreCone {V : Fin (∏ s, n s) → R} :
     IsKroneckerDecomposableVec V ↔

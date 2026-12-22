@@ -530,18 +530,18 @@ private lemma natCard_nodup_enum_eq_factorial (S : Finset V) :
       have hfin : l.toFinset = S := by ext y; simp [hmem y]
       rw [← List.toFinset_card_of_nodup hnd, hfin]
   let φ : Equiv.Perm (Fin k) → { l : List V // l.Nodup ∧ ∀ y : V, y ∈ l ↔ y ∈ S } := fun σ ↦
-    ⟨(List.finRange k).map fun i ↦ (e (σ i)).1, by
+    ⟨(List.finRange k).map fun i ↦ (e (σ i)).val, by
       refine (List.nodup_map_iff_inj_on (List.nodup_finRange k)).mpr fun i _ j _ hEq ↦ ?_
       exact σ.injective (e.injective (Subtype.ext hEq)),
       fun y ↦ by
         simp only [List.mem_map, List.mem_finRange, true_and]
-        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e (σ i)).2, fun hy ↦
+        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e (σ i)).property, fun hy ↦
           ⟨σ.symm (e.symm ⟨y, hy⟩), by simp⟩⟩⟩
   have hbij : Bijective φ := by
     refine ⟨fun σ₁ σ₂ hEq ↦ ?_, fun ⟨l, hnd, hmem⟩ ↦ ?_⟩
     · ext i
-      have h1 : i.val < (φ σ₁).1.length := by simp [φ]
-      have h2 : i.val < (φ σ₂).1.length := by simp [φ]
+      have h1 : i.val < (φ σ₁).val.length := by simp [φ]
+      have h2 : i.val < (φ σ₂).val.length := by simp [φ]
       have hget := congrArg (fun x : List V ↦ x[i.val]?) (congrArg Subtype.val hEq)
       rw [List.getElem?_eq_getElem h1, List.getElem?_eq_getElem h2, Option.some.injEq] at hget
       simp only [φ, List.getElem_map, List.getElem_finRange] at hget
@@ -559,7 +559,7 @@ private lemma natCard_nodup_enum_eq_factorial (S : Finset V) :
       refine ⟨σ, Subtype.ext (List.ext_getElem (by simp [φ, hl]) fun i hi₁ _ ↦ ?_)⟩
       have hik : i < k := by simpa [φ] using hi₁
       simp only [φ, List.getElem_map, List.getElem_finRange]
-      change (e (g ⟨i, hik⟩)).1 = l[i]
+      change (e (g ⟨i, hik⟩)).val = l[i]
       simp [g]
   rw [← Nat.card_congr (Equiv.ofBijective φ hbij), Nat.card_eq_fintype_card,
     Fintype.card_perm, Fintype.card_fin]
@@ -600,29 +600,30 @@ private lemma natCard_anchored_rotorList_head {D : Digraph V} {u z : V} (huz : D
       outDegree_eq_card_filter]
   rw [← hS_card, ← natCard_nodup_enum_eq_factorial S]
   refine Nat.card_congr
-    { toFun := fun l ↦ ⟨l.1.tail, ?_⟩
-      invFun := fun r ↦ ⟨z :: r.1, ?_⟩
+    { toFun := fun l ↦ ⟨l.val.tail, ?_⟩
+      invFun := fun r ↦ ⟨z :: r.val, ?_⟩
       left_inv := fun l ↦ Subtype.ext (by
-        rcases hl : l.1 with _ | ⟨a, rest⟩
-        · have h := l.2.2; simp [hl] at h
-        · have ha : a = z := Option.some.inj (by simpa [hl] using l.2.2)
+        rcases hl : l.val with _ | ⟨a, rest⟩
+        · have h := l.property.2; simp [hl] at h
+        · have ha : a = z := Option.some.inj (by simpa [hl] using l.property.2)
           simp [hl, ha])
       right_inv := fun _ ↦ rfl }
-  · rcases hl : l.1 with _ | ⟨a, rest⟩
-    · have h := l.2.2; simp [hl] at h
-    · have ha : a = z := Option.some.inj (by simpa [hl] using l.2.2)
+  · rcases hl : l.val with _ | ⟨a, rest⟩
+    · have h := l.property.2; simp [hl] at h
+    · have ha : a = z := Option.some.inj (by simpa [hl] using l.property.2)
       rw [ha] at hl
-      have hnd_all := l.2.1.1
+      have hnd_all := l.property.1.1
       rw [hl] at hnd_all
       obtain ⟨hz_not, hnd_rest⟩ := List.nodup_cons.mp hnd_all
       refine ⟨hnd_rest, fun y ↦ ?_⟩
       simp only [List.tail_cons, S, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
       refine ⟨fun hy ↦ ⟨fun hyz ↦ hz_not (hyz ▸ hy),
-        (l.2.1.2 y).mp (hl ▸ List.mem_cons_of_mem z hy)⟩, fun ⟨hyz, huy⟩ ↦ ?_⟩
-      exact (List.mem_cons.mp (hl ▸ (l.2.1.2 y).mpr huy)).resolve_left hyz
-  · refine ⟨⟨List.nodup_cons.mpr ⟨fun hz ↦ (Finset.mem_erase.mp ((r.2.2 z).mp hz)).1 rfl, r.2.1⟩,
+        (l.property.1.2 y).mp (hl ▸ List.mem_cons_of_mem z hy)⟩, fun ⟨hyz, huy⟩ ↦ ?_⟩
+      exact (List.mem_cons.mp (hl ▸ (l.property.1.2 y).mpr huy)).resolve_left hyz
+  · refine ⟨⟨List.nodup_cons.mpr ⟨fun hz ↦ (Finset.mem_erase.mp ((r.property.2 z).mp hz)).1 rfl,
+    r.property.1⟩,
       fun y ↦ ?_⟩, rfl⟩
-    simp only [List.mem_cons, r.2.2, S, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ,
+    simp only [List.mem_cons, r.property.2, S, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ,
       true_and]
     by_cases hyz : y = z
     · subst hyz; simp [huz]
@@ -633,14 +634,14 @@ private lemma natCard_anchored_rotorList_last {D : Digraph V} {u z : V} (huz : D
       (D.outDegree u - 1).factorial := by
   rw [← natCard_anchored_rotorList_head huz]
   exact Nat.card_congr
-    { toFun := fun l ↦ ⟨l.1.reverse, ⟨List.nodup_reverse.mpr l.2.1.1,
-        fun y ↦ List.mem_reverse.trans (l.2.1.2 y)⟩,
-        by rw [List.head?_reverse]; exact l.2.2⟩
-      invFun := fun l ↦ ⟨l.1.reverse, ⟨List.nodup_reverse.mpr l.2.1.1,
-        fun y ↦ List.mem_reverse.trans (l.2.1.2 y)⟩,
-        by rw [List.getLast?_reverse]; exact l.2.2⟩
-      left_inv := fun l ↦ Subtype.ext l.1.reverse_reverse
-      right_inv := fun l ↦ Subtype.ext l.1.reverse_reverse }
+    { toFun := fun l ↦ ⟨l.val.reverse, ⟨List.nodup_reverse.mpr l.property.1.1,
+        fun y ↦ List.mem_reverse.trans (l.property.1.2 y)⟩,
+        by rw [List.head?_reverse]; exact l.property.2⟩
+      invFun := fun l ↦ ⟨l.val.reverse, ⟨List.nodup_reverse.mpr l.property.1.1,
+        fun y ↦ List.mem_reverse.trans (l.property.1.2 y)⟩,
+        by rw [List.getLast?_reverse]; exact l.property.2⟩
+      left_inv := fun l ↦ Subtype.ext l.val.reverse_reverse
+      right_inv := fun l ↦ Subtype.ext l.val.reverse_reverse }
 
 private lemma natCard_rotorAt_eq {D : Digraph V} {v w : V} (he : D.Adj v w) :
     Nat.card { L : V → List V // RotorAt D v w L } =
@@ -650,7 +651,7 @@ private lemma natCard_rotorAt_eq {D : Digraph V} {v w : V} (he : D.Adj v w) :
   let Fiber (T : Arb) (u : V) : Type _ :=
     { l : List V // IsRotorList D u l ∧
       if h : u = v then l.head? = some w
-      else l.getLast? = some (T.2.2.existsUnique_adj_of_ne h).choose }
+      else l.getLast? = some (T.property.2.existsUnique_adj_of_ne h).choose }
   have hcard_fiber : ∀ (T : Arb) (u : V),
       Nat.card (Fiber T u) = (D.outDegree u - 1).factorial := fun T u ↦ by
     by_cases huv : u = v
@@ -658,7 +659,7 @@ private lemma natCard_rotorAt_eq {D : Digraph V} {v w : V} (he : D.Adj v w) :
       rw [← natCard_anchored_rotorList_head he]
       exact Nat.card_congr (Equiv.subtypeEquivRight fun l ↦ by simp)
     · rw [← natCard_anchored_rotorList_last
-        (T.2.1 (T.2.2.existsUnique_adj_of_ne huv).choose_spec.1)]
+        (T.property.1 (T.property.2.existsUnique_adj_of_ne huv).choose_spec.1)]
       exact Nat.card_congr (Equiv.subtypeEquivRight fun l ↦ by simp [huv])
   have hequiv : { L : V → List V // RotorAt D v w L } ≃ Σ T : Arb, ∀ u : V, Fiber T u :=
     { toFun := fun ⟨L, hrot, hhead, harb⟩ ↦
@@ -669,36 +670,38 @@ private lemma natCard_rotorAt_eq {D : Digraph V} {v w : V} (he : D.Adj v w) :
             · exact huv ▸ hhead
             · exact (harb.existsUnique_adj_of_ne huv).choose_spec.1.2⟩⟩
       invFun := fun ⟨T, f⟩ ↦
-        have hhead' : (f v).1.head? = some w := by
-          have hv := (f v).2.2
+        have hhead' : (f v).val.head? = some w := by
+          have hv := (f v).property.2
           split_ifs at hv with h
           · exact hv
           · exact absurd rfl h
-        have hT_eq : lastExitDigraph v (fun u ↦ (f u).1) = T.1 := by
+        have hT_eq : lastExitDigraph v (fun u ↦ (f u).val) = T.val := by
           ext u y
           by_cases huv : u = v
-          · subst huv; exact iff_of_false (fun h ↦ h.1 rfl) (T.2.2.isSink_root.not_adj y)
-          · have hlast : (f u).1.getLast? = some (T.2.2.existsUnique_adj_of_ne huv).choose := by
-              have hu := (f u).2.2; split_ifs at hu; exact hu
-            have hspec := (T.2.2.existsUnique_adj_of_ne huv).choose_spec
+          · subst huv; exact iff_of_false (fun h ↦ h.1 rfl) (T.property.2.isSink_root.not_adj y)
+          · have hlast : (f u).val.getLast? =
+            some (T.property.2.existsUnique_adj_of_ne huv).choose := by
+              have hu := (f u).property.2; split_ifs at hu; exact hu
+            have hspec := (T.property.2.existsUnique_adj_of_ne huv).choose_spec
             simp only [lastExitDigraph, huv, ne_eq, not_false_eq_true, true_and, hlast,
               Option.some.injEq]
             exact ⟨fun hy ↦ hy ▸ hspec.1, fun huy ↦ (hspec.2 y huy).symm⟩
-        ⟨fun u ↦ (f u).1, fun u ↦ (f u).2.1, hhead', by rw [hT_eq]; exact T.2.2⟩
+        ⟨fun u ↦ (f u).val, fun u ↦ (f u).property.1, hhead', by rw [hT_eq]; exact T.property.2⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨T, f⟩ ↦ by
-        have hT_eq : lastExitDigraph v (fun u ↦ (f u).1) = T.1 := by
+        have hT_eq : lastExitDigraph v (fun u ↦ (f u).val) = T.val := by
           ext u y
           by_cases huv : u = v
-          · subst huv; exact iff_of_false (fun h ↦ h.1 rfl) (T.2.2.isSink_root.not_adj y)
-          · have hlast : (f u).1.getLast? = some (T.2.2.existsUnique_adj_of_ne huv).choose := by
-              have hu := (f u).2.2; split_ifs at hu; exact hu
-            have hspec := (T.2.2.existsUnique_adj_of_ne huv).choose_spec
+          · subst huv; exact iff_of_false (fun h ↦ h.1 rfl) (T.property.2.isSink_root.not_adj y)
+          · have hlast : (f u).val.getLast? =
+            some (T.property.2.existsUnique_adj_of_ne huv).choose := by
+              have hu := (f u).property.2; split_ifs at hu; exact hu
+            have hspec := (T.property.2.existsUnique_adj_of_ne huv).choose_spec
             simp only [lastExitDigraph, huv, ne_eq, not_false_eq_true, true_and, hlast,
               Option.some.injEq]
             exact ⟨fun hy ↦ hy ▸ hspec.1, fun huy ↦ (hspec.2 y huy).symm⟩
         have hstep : ∀ (T' : Arb) (_ : T' = T) (f' : ∀ u, Fiber T' u)
-            (_ : ∀ u, (f' u).1 = (f u).1),
+            (_ : ∀ u, (f' u).val = (f u).val),
             (⟨T', f'⟩ : Σ T : Arb, ∀ u : V, Fiber T u) = ⟨T, f⟩ := by
           rintro T' rfl f' hval
           exact congrArg (Sigma.mk T') (funext fun u ↦ Subtype.ext (hval u))

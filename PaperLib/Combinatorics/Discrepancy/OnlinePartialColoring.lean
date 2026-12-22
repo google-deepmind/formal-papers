@@ -31,6 +31,8 @@ online sign-accepting Markov walk.
 ## References
 
 * Smirnov, G. and Vershynin, R. (2026), *Discrepancy and Fisher information*.
+* Gleb Smirnov, Roman Vershynin, *Random sets are close to low-discrepancy sets*,
+  arXiv:2607.12263 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -449,7 +451,7 @@ private lemma walkState_succ_not_lt {r : ℕ} (hr : ¬ r < m) :
   classical
   rw [walkState_succ]; exact dite_false_eq hr _ _
 
-private lemma walkState_snd_lt (r : ℕ) : ∀ i ∈ (walkState L v ε Z U r).2, i.1 < r := by
+private lemma walkState_snd_lt (r : ℕ) : ∀ i ∈ (walkState L v ε Z U r).2, i.val < r := by
   classical
   induction r with
   | zero => intro i hi; rw [walkState_zero] at hi; exact False.elim (Finset.notMem_empty i hi)
@@ -476,14 +478,14 @@ private lemma walkState_fst_eq_add_sum {r : ℕ} (hr : r ≤ m) :
     · exact ih'
 
 private lemma walkState_snd_filter {r k : ℕ} (hrk : r ≤ k) :
-    (walkState L v ε Z U k).2.filter (fun i : Fin m ↦ i.1 < r) = (walkState L v ε Z U r).2 := by
+    (walkState L v ε Z U k).2.filter (fun i : Fin m ↦ i.val < r) = (walkState L v ε Z U r).2 := by
   classical
   induction k, hrk using Nat.le_induction with
   | base => exact Finset.filter_true_of_mem fun i hi ↦ walkState_snd_lt L v ε Z U r i hi
   | succ k hk ih =>
     by_cases hkm : k < m
     · rw [walkState_succ_lt L v ε Z U hkm]; dsimp only; split_ifs
-      · rw [Finset.filter_insert, ite_false_eq (not_lt.mpr hk : ¬ (⟨k, hkm⟩ : Fin m).1 < r), ih]
+      · rw [Finset.filter_insert, ite_false_eq (not_lt.mpr hk : ¬ (⟨k, hkm⟩ : Fin m).val < r), ih]
       · exact ih
     · rw [walkState_succ_not_lt L v ε Z U hkm]; exact ih
 
@@ -559,20 +561,20 @@ private lemma measurePreserving_prodProdProdComm {α β γ δ : Type*} [Measurab
       measurePreserving_prodAssoc μ₁ μ₂ (ν₁.prod ν₂)
 
 private noncomputable def walkSplice {m : ℕ} {α : Type} (r : ℕ) (a' a : Fin m → α) : Fin m → α :=
-  fun k ↦ if k.1 < r then a' k else a k
+  fun k ↦ if k.val < r then a' k else a k
 
 private lemma walkSplice_succ_eq_update {m : ℕ} {α : Type} {r : ℕ} (hr : r < m) (a' a : Fin m → α) :
     walkSplice (r + 1) a' a = Function.update (walkSplice r a' a) ⟨r, hr⟩ (a' ⟨r, hr⟩) := by
   ext k; by_cases hk : k = ⟨r, hr⟩
   · subst hk; rw [Function.update_self, walkSplice, ite_true_eq (Nat.lt_succ_self r)]
-  · rw [Function.update_of_ne hk]; by_cases hlt : k.1 < r
+  · rw [Function.update_of_ne hk]; by_cases hlt : k.val < r
     · rw [walkSplice, walkSplice, ite_true_eq (hlt.trans (Nat.lt_succ_self r)), ite_true_eq hlt]
     · rw [walkSplice, walkSplice, ite_false_eq hlt, ite_false_eq (fun h ↦ hlt
         (lt_of_le_of_ne (Nat.lt_succ_iff.mp h) fun heq ↦ hk (Fin.ext heq)))]
 
 private lemma measurable_walkSplice {m : ℕ} {α : Type} [MeasurableSpace α] (r : ℕ) :
     Measurable (fun q : (Fin m → α) × (Fin m → α) ↦ walkSplice r q.1 q.2) := by
-  rw [measurable_pi_iff]; intro j; by_cases hj : j.1 < r
+  rw [measurable_pi_iff]; intro j; by_cases hj : j.val < r
   · rw [show (fun q : (Fin m → α) × (Fin m → α) ↦ walkSplice r q.1 q.2 j) = fun q ↦ q.1 j from
       funext fun q ↦ ite_true_eq hj _ _]; exact (measurable_pi_apply j).comp measurable_fst
   · rw [show (fun q : (Fin m → α) × (Fin m → α) ↦ walkSplice r q.1 q.2 j) = fun q ↦ q.2 j from
@@ -613,7 +615,7 @@ private lemma piFinSuccAbove_symm_update {n : ℕ} {α : Type} [MeasurableSpace 
 private lemma walkSplice_piFinSuccAbove_symm {n : ℕ} {α : Type} [MeasurableSpace α] {r : ℕ}
     (hr : r < n + 1) (c : α) (a' a : Fin (n + 1) → α) : let i : Fin (n + 1) := ⟨r, hr⟩
     let e := piFinEquiv α i; walkSplice r a' a = walkSplice r (e.symm (c, (e a').2)) a := by
-  intro i e; ext k; by_cases hk : k.1 < r
+  intro i e; ext k; by_cases hk : k.val < r
   · rw [walkSplice, walkSplice, ite_true_eq hk, ite_true_eq hk]
     obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq (show k ≠ i from fun h ↦
       Nat.lt_irrefl r (by subst h; exact hk))
@@ -629,11 +631,11 @@ private lemma measurable_walkProj {n D : ℕ} (i : Fin (n + 1)) : Measurable (wa
 
 private noncomputable def walkMarginalProj {n D : ℕ} (L : ℝ) (v : Fin (n + 1) → Fin D → ℝ)
     (i : Fin (n + 1)) (q : WalkTriple (n + 1) D) : StepTriple D :=
-  ((walkState L v q.2.1 q.1 q.2.2 i.1).1, (q.2.1 i, q.2.2 i))
+  ((walkState L v q.2.1 q.1 q.2.2 i.val).1, (q.2.1 i, q.2.2 i))
 
 private lemma measurable_walkMarginalProj {n D : ℕ} {L : ℝ} (hL : 0 < L)
     (v : Fin (n + 1) → Fin D → ℝ) (i : Fin (n + 1)) : Measurable (walkMarginalProj L v i) :=
-  (measurable_fst.comp (measurable_walkState_triple hL v i.1)).prodMk
+  (measurable_fst.comp (measurable_walkState_triple hL v i.val)).prodMk
     (((measurable_pi_apply i).comp (measurable_fst.comp measurable_snd)).prodMk
       ((measurable_pi_apply i).comp (measurable_snd.comp measurable_snd)))
 
@@ -717,7 +719,8 @@ private lemma walkState_law_induction {n D : ℕ} {L : ℝ} (hL : 0 < L)
         fun p ↦ walkUpdateStep L (v i) i (F_r p, (p.2.1 i, p.2.2 i)) := funext fun p ↦ Prod.ext (by
       dsimp only [walkUpdateStep, F_r, walkSplice, i]
       rw [walkState_succ_lt L v p.1.2.1 p.1.1 p.1.2.2 hr']; dsimp only
-      rw [ite_false_eq (Nat.lt_irrefl r : ¬ i.1 < r), ite_false_eq (Nat.lt_irrefl r : ¬ i.1 < r),
+      rw [ite_false_eq (Nat.lt_irrefl r : ¬ i.val < r), ite_false_eq
+          (Nat.lt_irrefl r : ¬ i.val < r),
         metropolisStep_apply]
       by_cases hacc : acceptPred D L (((p.1.2.1 i : ℤ) : ℝ) • v i)
           (walkState L v p.1.2.1 p.1.1 p.1.2.2 r).1 (p.1.2.2 i)
@@ -780,12 +783,13 @@ private lemma walkState_marginal_law {n D : ℕ} {L : ℝ} (hL : 0 < L)
       rademacherUnitsPi_def]
     dsimp only [unitUniformPi, stepLaw]
     rw [hmp₁.map_eq, hmp₂.map_eq]
-  have hmap_lhs := congrArg (Measure.map (walkProj i)) (walkState_law_induction hL v i.1 i.2.le)
-  rw [Measure.map_map (measurable_walkProj i) (measurable_walkState_splice hL v i.1),
+  have hmap_lhs :=
+      congrArg (Measure.map (walkProj i)) (walkState_law_induction hL v i.val i.isLt.le)
+  rw [Measure.map_map (measurable_walkProj i) (measurable_walkState_splice hL v i.val),
     show walkProj i ∘ (fun p : WalkTriple (n + 1) D × WalkSample (n + 1) ↦ ((walkState L v p.1.2.1
-      p.1.1 p.1.2.2 i.1).1, (walkSplice i.1 p.2.1 p.1.2.1, walkSplice i.1 p.2.2 p.1.2.2))) =
+      p.1.1 p.1.2.2 i.val).1, (walkSplice i.val p.2.1 p.1.2.1, walkSplice i.val p.2.2 p.1.2.2))) =
         walkMarginalProj L v i ∘ Prod.fst from funext fun p ↦ Prod.ext rfl (Prod.ext
-      (ite_false_eq (Nat.lt_irrefl i.1) _ _) (ite_false_eq (Nat.lt_irrefl i.1) _ _)),
+      (ite_false_eq (Nat.lt_irrefl i.val) _ _) (ite_false_eq (Nat.lt_irrefl i.val) _ _)),
     ← Measure.map_map (measurable_walkMarginalProj hL v i) measurable_fst,
     measurePreserving_fst.map_eq, hmap_proj] at hmap_lhs; exact hmap_lhs
 
@@ -831,7 +835,7 @@ theorem onlineFisherPartialColoring : OnlineFisherPartialColoring := by
       (hZ_ae.mono fun _ hZ ↦ hU_ae.mono fun _ hU ↦ ⟨hZ, hU⟩)
     change ∀ᵐ A ∂((μ.prod U_pi).map _), _; rw [ae_map_iff (hmw ε).aemeasurable .of_discrete]
     filter_upwards [hZU_ae] with ⟨Z, U⟩ ⟨hZ, hU⟩ r hr j
-    have hsum_eq : ∑ i ∈ (walkState L v' ε Z U (n + 1)).2.filter (fun i : Fin (n + 1) ↦ i.1 < r),
+    have hsum_eq : ∑ i ∈ (walkState L v' ε Z U (n + 1)).2.filter (fun i : Fin (n + 1) ↦ i.val < r),
         ((ε i : ℤ) : ℝ) * v i j = (walkState L v' ε Z U r).1 j - Z j := by
       rw [walkState_snd_filter L v' ε Z U hr, walkState_fst_eq_add_sum L v' ε Z U hr,
         Pi.add_apply, Finset.sum_apply]; simp only [Pi.smul_apply, smul_eq_mul]
@@ -843,7 +847,7 @@ theorem onlineFisherPartialColoring : OnlineFisherPartialColoring := by
     have hacc_eq : {q : WalkTriple (n + 1) D | i ∉ (walkState L v' q.2.1 q.1 q.2.2 (n + 1)).2} =
         (walkMarginalProj L v' i) ⁻¹' {p : StepTriple D |
           ¬ acceptPred D L (((p.2.1 : ℤ) : ℝ) • v' i) p.1 p.2.2} := by
-      ext q; exact not_congr (walkState_mem_snd_iff L v' q.2.1 q.1 q.2.2 i.2)
+      ext q; exact not_congr (walkState_mem_snd_iff L v' q.2.1 q.1 q.2.2 i.isLt)
     have hm_rej : MeasurableSet {p : StepTriple D |
         ¬ acceptPred D L (((p.2.1 : ℤ) : ℝ) • v' i) p.1 p.2.2} :=
       measurableSet_rademacher_triple (measurableSet_acceptPred_pair hL (v' i)).compl
@@ -883,7 +887,7 @@ end MetropolisWalk
 example : let v : Fin 2 → EuclideanSpace ℝ (Fin 2) := fun _ ↦ WithLp.toLp 2 (fun _ ↦ (1 : ℝ))
     ∃ (κ : Kernel (Fin 2 → ℤˣ) (Finset (Fin 2))), IsMarkovKernel κ ∧
       (∀ ε : Fin 2 → ℤˣ, ∀ᵐ A ∂(κ ε), ∀ r ≤ 2, ∀ j : Fin 2,
-        |∑ i ∈ A.filter (fun i ↦ i.1 < r), ((ε i : ℤ) : ℝ) * v i j| ≤ 4) ∧
+        |∑ i ∈ A.filter (fun i ↦ i.val < r), ((ε i : ℤ) : ℝ) * v i j| ≤ 4) ∧
       (∀ i : Fin 2, (rademacherUnitsPi 2 ⊗ₘ κ).real {p | i ∉ p.2} ≤ Real.pi / 4 * ‖v i‖) :=
   onlineFisherPartialColoring 2 2 (fun _ ↦ WithLp.toLp 2 (fun _ ↦ (1 : ℝ))) 4 (by positivity)
 

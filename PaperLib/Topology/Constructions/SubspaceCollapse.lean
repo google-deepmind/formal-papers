@@ -123,7 +123,7 @@ private lemma locallyCompactSpace_of_isProperMap {X Y : Type*} [TopologicalSpace
     (hsurj : Surjective f) : LocallyCompactSpace Y where
   local_compact_nhds y n hn := by
     choose K hK using fun x : f ⁻¹' {y} ↦
-      local_compact_nhds (hf.continuous.continuousAt (mem_singleton_iff.mp x.2 ▸ hn))
+      local_compact_nhds (hf.continuous.continuousAt (mem_singleton_iff.mp x.property ▸ hn))
     obtain ⟨I, _, hIfin, hIcov⟩ :=
       (hf.isCompact_preimage isCompact_singleton).elim_finite_subcover_image
         (b := (univ : Set (f ⁻¹' {y}))) (c := fun x ↦ interior (K x))

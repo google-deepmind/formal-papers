@@ -32,6 +32,12 @@ Jackson–Woerdeman conjecture.
 - `Matrix.JacksonWoerdemanConjecture`, `Matrix.jacksonWoerdemanConjecture_def`,
   `Matrix.exists_strictJContraction_detRep_of_torus_zero_free`: canonical statement of Conjecture
   3.1 of Jackson and Woerdeman (2022) and its conditional consequence.
+
+## References
+
+* Gilbert J. Groenewald, Sanne ter Horst, Hugo J. Woerdeman, *Indefinite determinantal
+  representations versus nonsingularities on the noncommutative d-torus*, arXiv:2411.05385
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

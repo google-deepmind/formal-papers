@@ -96,7 +96,7 @@ theorem exists_tight_hamilton_cycle_of_dirac.{u} {k : ℕ} (hk : 3 ≤ k) {γ : 
     nlinarith [hdeg (σ.map emb) hσV]
   obtain ⟨s, fm, hfi, hfe, hunc⟩ := hCov Hm hVmN hHmd
   choose Q hQl hQnd hQfin hQw using fun i : Fin s ↦
-    tightWalk_of_complete_kpartite (by omega : 1 ≤ k) (by omega) (fun a b ↦ (fm i a b).1)
+    tightWalk_of_complete_kpartite (by omega : 1 ≤ k) (by omega) (fun a b ↦ (fm i a b).val)
       (fun p q h ↦ (Prod.mk.inj (hfi (a₁ := (i, p)) (a₂ := (i, q)) (Subtype.ext h))).2)
       (fun σ ↦ by convert (mem_filter.mp (hfe i σ)).2 using 1; ext x; simp [emb])
   have hQ2 : ∀ i, 2 * (k - 1) ≤ (Q i).length := fun i ↦ by
@@ -106,7 +106,7 @@ theorem exists_tight_hamilton_cycle_of_dirac.{u} {k : ℕ} (hk : 3 ≤ k) {γ : 
     rcases mem_image.mp h1 with ⟨p, _, rfl⟩; rcases mem_image.mp h2 with ⟨q, _, h⟩
     exact hne (Prod.mk.inj (hfi (a₁ := (i, p)) (a₂ := (j, q)) (Subtype.ext h.symm))).1
   have hQV : ∀ i, (Q i).toFinset ⊆ Vm := fun i x hx ↦ by
-    rw [hQfin] at hx; rcases mem_image.mp hx with ⟨p, _, rfl⟩; exact (fm i p.1 p.2).2
+    rw [hQfin] at hx; rcases mem_image.mp hx with ⟨p, _, rfl⟩; exact (fm i p.1 p.2).property
   have hskM : s * (k * M) ≤ #Vm := by
     simpa [mul_assoc] using Fintype.card_le_of_injective _ hfi
   set As := absPre (k - 1) (A ⟨0, by omega⟩)

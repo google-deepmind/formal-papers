@@ -60,6 +60,12 @@ All theorems are proved unconditionally under standard Lean axioms (`propext`, `
   `TopologicalSpace.FrechetUrysohnFan.isCompact_finite_fibers`: construction and properties of the
   Fréchet--Urysohn fan $V(\iota)$, together with separation witnesses on `unitInterval`, `ℝ`, and
   `FrechetUrysohnFan ι`.
+
+## References
+
+* Saak Gabriyelyan, Evgenii Reznichenko, *Functions on products $X \times Y$ with applications
+  to Ascoli spaces, $k_{\mathbb{R}}$-spaces and $s_{\mathbb{R}}$-spaces*, arXiv:2507.09670
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,23 +314,23 @@ theorem OmegaBoundedSpace.union [T2Space X] (S K : Set X)
   have hAS : AS.Countable := (hA.image ι).preimage Subtype.val_injective
   have hAK : AK.Countable := (hA.image ι).preimage Subtype.val_injective
   have hCS : IsCompact (ιS '' closure AS) :=
-    (OmegaBoundedSpace.isCompact_closure_of_countable AS hAS).image continuous_subtype_val
+    (OmegaBoundedSpace.isCompact_closure_of_countable AS hAS).image continuous_subtypeVal
   have hCK : IsCompact (ιK '' closure AK) :=
-    (OmegaBoundedSpace.isCompact_closure_of_countable AK hAK).image continuous_subtype_val
+    (OmegaBoundedSpace.isCompact_closure_of_countable AK hAK).image continuous_subtypeVal
   let F : Set X := (ιS '' closure AS) ∪ (ιK '' closure AK)
   have hF_comp : IsCompact F := hCS.union hCK
   have hF_sub : F ⊆ S ∪ K := union_subset
     ((image_subset_range _ _).trans (by simp [ιS]))
     ((image_subset_range _ _).trans (by simp [ιK]))
   let L : Set ↥(S ∪ K) := ι ⁻¹' F
-  have hL_closed : IsClosed L := hF_comp.isClosed.preimage continuous_subtype_val
+  have hL_closed : IsClosed L := hF_comp.isClosed.preimage continuous_subtypeVal
   have hL_comp : IsCompact L := isCompact_preimage_subtypeVal_of_isCompact_image
     (by rw [Subtype.image_preimage_coe, inter_eq_right.mpr hF_sub]; exact hF_comp)
   have hAL : A ⊆ L := by
     intro x hx
-    rcases x.2 with hxS | hxK
-    · exact Or.inl ⟨⟨x.1, hxS⟩, subset_closure ⟨x, hx, rfl⟩, rfl⟩
-    · exact Or.inr ⟨⟨x.1, hxK⟩, subset_closure ⟨x, hx, rfl⟩, rfl⟩
+    rcases x.property with hxS | hxK
+    · exact Or.inl ⟨⟨x.val, hxS⟩, subset_closure ⟨x, hx, rfl⟩, rfl⟩
+    · exact Or.inr ⟨⟨x.val, hxK⟩, subset_closure ⟨x, hx, rfl⟩, rfl⟩
   exact hL_comp.of_isClosed_subset isClosed_closure (closure_minimal hAL hL_closed)⟩
 
 /-- In a Hausdorff space, the union of two totally countably compact subsets is totally countably
@@ -332,36 +338,36 @@ compact. -/
 theorem TotallyCountablyCompactSpace.union [T2Space X] (S K : Set X)
     [TotallyCountablyCompactSpace S] [TotallyCountablyCompactSpace K] :
     TotallyCountablyCompactSpace ↥(S ∪ K) := ⟨fun u ↦ by
-  have huniv : {n : ℕ | (u n).1 ∈ S} ∪ {n : ℕ | (u n).1 ∈ K} = univ :=
-    eq_univ_iff_forall.mpr fun n ↦ (u n).2
+  have huniv : {n : ℕ | (u n).val ∈ S} ∪ {n : ℕ | (u n).val ∈ K} = univ :=
+    eq_univ_iff_forall.mpr fun n ↦ (u n).property
   rcases infinite_or_infinite_of_union_univ huniv with hSinf | hKinf
   · obtain ⟨ψ, hψ_mono, hψ_mem⟩ := exists_strictMono_of_infinite hSinf
-    let v : ℕ → S := fun k ↦ ⟨(u (ψ k)).1, hψ_mem k⟩
+    let v : ℕ → S := fun k ↦ ⟨(u (ψ k)).val, hψ_mem k⟩
     obtain ⟨ρ, hρ_mono, hC⟩ := TotallyCountablyCompactSpace.exists_strictMono_isCompact_closure v
     have hC_img : IsCompact ((Subtype.val : S → X) '' closure (range (v ∘ ρ))) :=
-      hC.image continuous_subtype_val
+      hC.image continuous_subtypeVal
     let L : Set ↥(S ∪ K) := Subtype.val ⁻¹' ((Subtype.val : S → X) '' closure (range (v ∘ ρ)))
     have hL_sub : ((Subtype.val : S → X) '' closure (range (v ∘ ρ))) ⊆ S ∪ K :=
       (image_subset_range _ _).trans (by simp)
     have hL_comp : IsCompact L := isCompact_preimage_subtypeVal_of_isCompact_image
       (by rw [Subtype.image_preimage_coe, inter_eq_right.mpr hL_sub]; exact hC_img)
-    have hL_closed : IsClosed L := hC_img.isClosed.preimage continuous_subtype_val
+    have hL_closed : IsClosed L := hC_img.isClosed.preimage continuous_subtypeVal
     have hrng : range (u ∘ (ψ ∘ ρ)) ⊆ L := by
       rintro _ ⟨j, rfl⟩
       exact ⟨(v ∘ ρ) j, subset_closure (mem_range_self j), rfl⟩
     exact ⟨ψ ∘ ρ, hψ_mono.comp hρ_mono,
       hL_comp.of_isClosed_subset isClosed_closure (closure_minimal hrng hL_closed)⟩
   · obtain ⟨ψ, hψ_mono, hψ_mem⟩ := exists_strictMono_of_infinite hKinf
-    let v : ℕ → K := fun k ↦ ⟨(u (ψ k)).1, hψ_mem k⟩
+    let v : ℕ → K := fun k ↦ ⟨(u (ψ k)).val, hψ_mem k⟩
     obtain ⟨ρ, hρ_mono, hC⟩ := TotallyCountablyCompactSpace.exists_strictMono_isCompact_closure v
     have hC_img : IsCompact ((Subtype.val : K → X) '' closure (range (v ∘ ρ))) :=
-      hC.image continuous_subtype_val
+      hC.image continuous_subtypeVal
     let L : Set ↥(S ∪ K) := Subtype.val ⁻¹' ((Subtype.val : K → X) '' closure (range (v ∘ ρ)))
     have hL_sub : ((Subtype.val : K → X) '' closure (range (v ∘ ρ))) ⊆ S ∪ K :=
       (image_subset_range _ _).trans (by simp)
     have hL_comp : IsCompact L := isCompact_preimage_subtypeVal_of_isCompact_image
       (by rw [Subtype.image_preimage_coe, inter_eq_right.mpr hL_sub]; exact hC_img)
-    have hL_closed : IsClosed L := hC_img.isClosed.preimage continuous_subtype_val
+    have hL_closed : IsClosed L := hC_img.isClosed.preimage continuous_subtypeVal
     have hrng : range (u ∘ (ψ ∘ ρ)) ⊆ L := by
       rintro _ ⟨j, rfl⟩
       exact ⟨(v ∘ ρ) j, subset_closure (mem_range_self j), rfl⟩
@@ -374,16 +380,16 @@ theorem NearSequentiallyCompactSpace.union {S K : Set X}
     NearSequentiallyCompactSpace ↥(S ∪ K) := by
   classical
   intro U hUo hUne
-  let ιS : S → ↥(S ∪ K) := fun s ↦ ⟨s.1, Or.inl s.2⟩
-  let ιK : K → ↥(S ∪ K) := fun k ↦ ⟨k.1, Or.inr k.2⟩
-  have hιS_cont : Continuous ιS := continuous_subtype_val.subtype_mk _
-  have hιK_cont : Continuous ιK := continuous_subtype_val.subtype_mk _
+  let ιS : S → ↥(S ∪ K) := fun s ↦ ⟨s.val, Or.inl s.property⟩
+  let ιK : K → ↥(S ∪ K) := fun k ↦ ⟨k.val, Or.inr k.property⟩
+  have hιS_cont : Continuous ιS := continuous_subtypeVal.subtype_mk _
+  have hιK_cont : Continuous ιK := continuous_subtypeVal.subtype_mk _
   have huniv : {n : ℕ | (ιS ⁻¹' U n).Nonempty} ∪ {n : ℕ | (ιK ⁻¹' U n).Nonempty} = univ := by
     refine eq_univ_iff_forall.mpr fun n ↦ ?_
     obtain ⟨x, hxU⟩ := hUne n
-    rcases x.2 with hxS | hxK
-    · exact Or.inl ⟨⟨x.1, hxS⟩, hxU⟩
-    · exact Or.inr ⟨⟨x.1, hxK⟩, hxU⟩
+    rcases x.property with hxS | hxK
+    · exact Or.inl ⟨⟨x.val, hxS⟩, hxU⟩
+    · exact Or.inr ⟨⟨x.val, hxK⟩, hxU⟩
   rcases infinite_or_infinite_of_union_univ huniv with hSinf | hKinf
   · obtain ⟨ψ, hψ_mono, hψ_mem⟩ := exists_strictMono_of_infinite hSinf
     obtain ⟨z, hzV, y, ρ, hρ_mono, hlim⟩ := hS (fun k ↦ ιS ⁻¹' U (ψ k))
@@ -431,16 +437,16 @@ theorem SelectivelyOmegaBoundedSpace.union_of_seqCompactSpace {S K : Set X}
     [SeqCompactSpace S] (hK : SelectivelyOmegaBoundedSpace K) :
     SelectivelyOmegaBoundedSpace ↥(S ∪ K) := by
   intro U hUo hUne hdisj
-  let ιS : S → ↥(S ∪ K) := fun s ↦ ⟨s.1, Or.inl s.2⟩
-  let ιK : K → ↥(S ∪ K) := fun k ↦ ⟨k.1, Or.inr k.2⟩
-  have hιS_cont : Continuous ιS := continuous_subtype_val.subtype_mk _
-  have hιK_cont : Continuous ιK := continuous_subtype_val.subtype_mk _
+  let ιS : S → ↥(S ∪ K) := fun s ↦ ⟨s.val, Or.inl s.property⟩
+  let ιK : K → ↥(S ∪ K) := fun k ↦ ⟨k.val, Or.inr k.property⟩
+  have hιS_cont : Continuous ιS := continuous_subtypeVal.subtype_mk _
+  have hιK_cont : Continuous ιK := continuous_subtypeVal.subtype_mk _
   have huniv : {n : ℕ | (ιS ⁻¹' U n).Nonempty} ∪ {n : ℕ | (ιK ⁻¹' U n).Nonempty} = univ := by
     refine eq_univ_iff_forall.mpr fun n ↦ ?_
     obtain ⟨x, hxU⟩ := hUne n
-    rcases x.2 with hxS | hxK
-    · exact Or.inl ⟨⟨x.1, hxS⟩, hxU⟩
-    · exact Or.inr ⟨⟨x.1, hxK⟩, hxU⟩
+    rcases x.property with hxS | hxK
+    · exact Or.inl ⟨⟨x.val, hxS⟩, hxU⟩
+    · exact Or.inr ⟨⟨x.val, hxK⟩, hxU⟩
   rcases infinite_or_infinite_of_union_univ huniv with hSinf | hKinf
   · obtain ⟨ψ, hψ_mono, hψ_mem⟩ := exists_strictMono_of_infinite hSinf
     choose s hs using hψ_mem
@@ -460,21 +466,21 @@ theorem SelectivelyOmegaBoundedSpace.union_of_seqCompactSpace {S K : Set X}
 /-- The union of two sequentially compact subsets is sequentially compact. -/
 theorem SeqCompactSpace.union {S K : Set X} [SeqCompactSpace S] [SeqCompactSpace K] :
     SeqCompactSpace ↥(S ∪ K) := ⟨fun u _ ↦ by
-  let ιS : S → ↥(S ∪ K) := fun s ↦ ⟨s.1, Or.inl s.2⟩
-  let ιK : K → ↥(S ∪ K) := fun k ↦ ⟨k.1, Or.inr k.2⟩
-  have hιS_cont : Continuous ιS := continuous_subtype_val.subtype_mk _
-  have hιK_cont : Continuous ιK := continuous_subtype_val.subtype_mk _
-  have huniv : {n : ℕ | (u n).1 ∈ S} ∪ {n : ℕ | (u n).1 ∈ K} = univ :=
-    eq_univ_iff_forall.mpr fun n ↦ (u n).2
+  let ιS : S → ↥(S ∪ K) := fun s ↦ ⟨s.val, Or.inl s.property⟩
+  let ιK : K → ↥(S ∪ K) := fun k ↦ ⟨k.val, Or.inr k.property⟩
+  have hιS_cont : Continuous ιS := continuous_subtypeVal.subtype_mk _
+  have hιK_cont : Continuous ιK := continuous_subtypeVal.subtype_mk _
+  have huniv : {n : ℕ | (u n).val ∈ S} ∪ {n : ℕ | (u n).val ∈ K} = univ :=
+    eq_univ_iff_forall.mpr fun n ↦ (u n).property
   rcases infinite_or_infinite_of_union_univ huniv with hSinf | hKinf
   · obtain ⟨ψ, hψ_mono, hψ_mem⟩ := exists_strictMono_of_infinite hSinf
-    let v : ℕ → S := fun k ↦ ⟨(u (ψ k)).1, hψ_mem k⟩
+    let v : ℕ → S := fun k ↦ ⟨(u (ψ k)).val, hψ_mem k⟩
     obtain ⟨y, -, ρ, hρ_mono, hlim⟩ := isSeqCompact_univ (fun k ↦ mem_univ (v k))
     have hcomp : u ∘ (ψ ∘ ρ) = ιS ∘ (v ∘ ρ) := funext fun j ↦ Subtype.ext rfl
     exact ⟨ιS y, mem_univ _, ψ ∘ ρ, hψ_mono.comp hρ_mono,
       hcomp ▸ (hιS_cont.tendsto y).comp hlim⟩
   · obtain ⟨ψ, hψ_mono, hψ_mem⟩ := exists_strictMono_of_infinite hKinf
-    let v : ℕ → K := fun k ↦ ⟨(u (ψ k)).1, hψ_mem k⟩
+    let v : ℕ → K := fun k ↦ ⟨(u (ψ k)).val, hψ_mem k⟩
     obtain ⟨y, -, ρ, hρ_mono, hlim⟩ := isSeqCompact_univ (fun k ↦ mem_univ (v k))
     have hcomp : u ∘ (ψ ∘ ρ) = ιK ∘ (v ∘ ρ) := funext fun j ↦ Subtype.ext rfl
     exact ⟨ιK y, mem_univ _, ψ ∘ ρ, hψ_mono.comp hρ_mono,
@@ -485,10 +491,10 @@ theorem CountablyCompactSpace.union {S K : Set X}
     [CountablyCompactSpace S] [CountablyCompactSpace K] : CountablyCompactSpace ↥(S ∪ K) := by
   have hS : IsCountablyCompact S := by
     simpa using (CountablyCompactSpace.isCountablyCompact_univ (E := S)).image
-      continuous_subtype_val
+      continuous_subtypeVal
   have hK : IsCountablyCompact K := by
     simpa using (CountablyCompactSpace.isCountablyCompact_univ (E := K)).image
-      continuous_subtype_val
+      continuous_subtypeVal
   exact isCountablyCompact_univ_iff.mp (isCountablyCompact_iff_isCountablyCompact_univ.mp
     (hS.union hK))
 
@@ -630,8 +636,8 @@ theorem isCompact_finite_fibers {ι : Type*} {L : Set (FrechetUrysohnFan ι)} (h
     {i : ι | ∃ n : ℕ, .leaf i n ∈ L}.Finite := by
   classical
   let F : Set ι := {i : ι | ∃ n : ℕ, .leaf i n ∈ L}
-  choose n_of hn_of using fun i : F ↦ i.2
-  let E : Set (FrechetUrysohnFan ι) := {x | ∃ i : F, x = .leaf i.1 (n_of i)}
+  choose n_of hn_of using fun i : F ↦ i.property
+  let E : Set (FrechetUrysohnFan ι) := {x | ∃ i : F, x = .leaf i.val (n_of i)}
   have hEL : E ⊆ L := by
     rintro _ ⟨i, rfl⟩
     exact hn_of i
@@ -640,9 +646,9 @@ theorem isCompact_finite_fibers {ι : Type*} {L : Set (FrechetUrysohnFan ι)} (h
     intro _
     refine ⟨fun i ↦ if h : i ∈ F then n_of ⟨i, h⟩ + 1 else 0, fun i n hn hE ↦ ?_⟩
     obtain ⟨j, hj⟩ := hE
-    have hij : i = j.1 := (FrechetUrysohnFan.leaf.inj hj).1
+    have hij : i = j.val := (FrechetUrysohnFan.leaf.inj hj).1
     have hnj : n = n_of j := (FrechetUrysohnFan.leaf.inj hj).2
-    have hiF : i ∈ F := hij ▸ j.2
+    have hiF : i ∈ F := hij ▸ j.property
     have hsub : (⟨i, hiF⟩ : F) = j := Subtype.ext hij
     dsimp only at hn
     split_ifs at hn
@@ -650,12 +656,12 @@ theorem isCompact_finite_fibers {ι : Type*} {L : Set (FrechetUrysohnFan ι)} (h
     omega
   have hE_comp : IsCompact E := hL.of_isClosed_subset (isOpen_compl_iff.mp hEc_open) hEL
   obtain ⟨t, ht⟩ := hE_comp.elim_finite_subcover
-    (fun i : F ↦ ({.leaf i.1 (n_of i)} : Set (FrechetUrysohnFan ι)))
-    (fun i ↦ isOpen_singleton i.1 (n_of i))
+    (fun i : F ↦ ({.leaf i.val (n_of i)} : Set (FrechetUrysohnFan ι)))
+    (fun i ↦ isOpen_singleton i.val (n_of i))
     (by rintro _ ⟨i, rfl⟩; exact mem_iUnion.mpr ⟨i, mem_singleton _⟩)
   refine (t.image Subtype.val).finite_toSet.subset fun i hi ↦ ?_
   obtain ⟨j, hjt, hj_eq⟩ := mem_iUnion₂.mp (ht ⟨⟨i, hi⟩, rfl⟩)
-  have hij : i = j.1 := (FrechetUrysohnFan.leaf.inj (mem_singleton_iff.mp hj_eq)).1
+  have hij : i = j.val := (FrechetUrysohnFan.leaf.inj (mem_singleton_iff.mp hj_eq)).1
   exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨j, hjt, hij.symm⟩)
 
 /-- For any infinite index type $\iota$, `FrechetUrysohnFan ι` is not selectively

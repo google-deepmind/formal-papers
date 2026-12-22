@@ -32,6 +32,11 @@ concrete non-abelian witnesses on $M_2(\mathbb{C}) \cong \mathcal{B}(\mathbb{C}^
   peripheral semisimplicity, mean ergodic convergence, and spectral ergodicity criterion.
 - `CStarAlgebra.normalizedTraceFinTwo`, `CStarAlgebra.diagSignChannel`,
   `CStarAlgebra.strictDepolarizingChannel`: non-abelian witnesses on $\mathcal{B}(\mathbb{C}^2)$.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -590,7 +595,7 @@ private lemma l2_opNorm_le_one {Φ : A →ₗ[ℂ] A} (hΦ : Φ.IsSchwarzMap)
     ‖((e.toLinearMap.comp Φ).comp e.symm.toLinearMap).toContinuousLinearMap‖ ≤ 1 := by
   intro e; refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
   rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
-  simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply]
   rw [CStarAlgebra.norm_sq_faithfulStateL2_eq, CStarAlgebra.norm_sq_faithfulStateL2_eq]
   exact hΦ.re_state_star_map_mul_map_le hφ hinv (e.symm v)
@@ -662,7 +667,8 @@ theorem state_star_mul_eq_zero_of_mem_ker_of_mem_range {Φ : A →ₗ[ℂ] A} (h
   have hyT : e z = (T - (LinearMap.id : L →ₗ[ℂ] L)) (μ • e y) := by
     rw [← hy, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, map_sub, map_smul]
     simp only [T, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.coe_comp,
-      LinearEquiv.coe_coe, Function.comp_apply, LinearMap.id_apply, LinearEquiv.symm_apply_apply,
+      LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearMap.id_apply,
+          LinearEquiv.symm_apply_apply,
       map_smul, smul_sub, smul_smul]
     rw [mul_comm μ (star μ), hstar_mul, one_smul]
   have hinner : ⟪e x, e z⟫_ℂ = 0 := by
@@ -1074,7 +1080,9 @@ theorem forall_tendsto_pow_iff_forall_mem_spectrum_norm_eq_one {Φ : A →ₗ[�
           have hμΦ := mem_spectrum_of_apply_eq_smul hv_apply (fun h0 ↦ hvne (Subtype.ext h0))
           exact lt_of_le_of_ne (hΦ.norm_le_one_of_mem_spectrum hφ hfaith hinv hμΦ)
             (fun heq ↦ h1_not_mem (hperiph μ hμΦ (congrArg NNReal.toReal heq) ▸ hμ))
-        have hρ : spectralRadius ℂ T < 1 := spectrum.spectralRadius_lt_of_forall_lt T hspec_sub
+        have hρ : spectralRadius ℂ T < 1 :=
+          spectrum.spectralRadius_lt_of_forall_lt T
+            fun μ hμ ↦ ENNReal.coe_lt_coe.mpr (hspec_sub μ hμ)
         rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.ofReal_lt_one] at hρ
         set r : ℝ := (gelfandRadius T + 1) / 2
         have hg_lt : gelfandRadius T < r := by dsimp [r]; linarith

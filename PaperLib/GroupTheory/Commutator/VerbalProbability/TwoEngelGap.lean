@@ -67,6 +67,8 @@ combining:
   Society, Providence, RI, 2008, `doi:10.1090/gsm/092`.
 * D. J. S. Robinson, *A Course in the Theory of Groups*, 2nd ed., Graduate Texts in Mathematics
   80, Springer-Verlag, New York, 1996, `doi:10.1007/978-1-4419-8594-1`.
+* Andrea Lucchini, *A generalization of a question asked by B. H. Neumann*, arXiv:2201.13244
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

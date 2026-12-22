@@ -32,6 +32,11 @@ on `UnitAddCircle`) together with its converse,
 * `Hardy.isNearlyBackwardShiftInvariant_of_hitt_factorization`: converse of Hitt's theorem —
   every isometric multiplier image $u K$ of a closed $S^\dagger$-invariant subspace $K$ with
   $F_u(0) \neq 0$ is closed and nearly $S^\dagger$-invariant.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,8 +155,8 @@ private lemma one_sub_mul_conj_ne_zero (w₁ w₂ : Metric.ball (0 : ℂ) 1) :
   intro h0
   have hmul := congrArg norm (sub_eq_zero.mp h0)
   rw [norm_one, norm_mul, Complex.norm_conj] at hmul
-  have h1 : ‖(w₁ : ℂ)‖ < 1 := mem_ball_zero_iff.mp w₁.2
-  have h2 : ‖(w₂ : ℂ)‖ < 1 := mem_ball_zero_iff.mp w₂.2
+  have h1 : ‖(w₁ : ℂ)‖ < 1 := mem_ball_zero_iff.mp w₁.property
+  have h2 : ‖(w₂ : ℂ)‖ < 1 := mem_ball_zero_iff.mp w₂.property
   have hlt : ‖(w₁ : ℂ)‖ * ‖(w₂ : ℂ)‖ < 1 := by
     nlinarith [norm_nonneg (w₁ : ℂ), norm_nonneg (w₂ : ℂ)]
   linarith
@@ -226,7 +231,7 @@ private lemma hitt_PK_norm_le {M : Submodule ℂ HardySpace} [CompleteSpace M]
   rw [h1, h2, h3, ← Complex.ofReal_sub] at hid0
   have hid := congrArg Complex.re hid0
   rw [Complex.ofReal_re, Complex.ofReal_re] at hid
-  have hw1 : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.2
+  have hw1 : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.property
   have hnn : 0 ≤ (1 - ‖(w : ℂ)‖ ^ 2) * ‖kM‖ ^ 2 :=
     mul_nonneg (by nlinarith [norm_nonneg (w : ℂ)]) (sq_nonneg _)
   linarith
@@ -357,7 +362,7 @@ private lemma exists_inner_of_hitt_ker_unit {M : Submodule ℂ HardySpace} [Comp
     ring
   have hSe_le : ∀ w : Metric.ball (0 : ℂ) 1,
       ‖(hardyShift (e : HardySpace)).diskFunction w‖ ^ 2 ≤ ‖u.diskFunction w‖ ^ 2 := fun w ↦ by
-    rw [diskFunction_hardyShift _ (mem_ball_zero_iff.mp w.2), norm_mul, mul_pow]
+    rw [diskFunction_hardyShift _ (mem_ball_zero_iff.mp w.property), norm_mul, mul_pow]
     have h1 := hitt_PK_norm_le hM_closed hM_inv huM hu_norm hu_orth w
     change ‖(w : ℂ)‖ ^ 2 * ‖K.starProjection (hittKernel w : M)‖ ^ 2 ≤ _ at h1
     rw [hPK_eq w, norm_smul, Complex.norm_conj, he_norm, mul_one] at h1
@@ -410,14 +415,14 @@ private lemma exists_inner_of_hitt_ker_unit {M : Submodule ℂ HardySpace} [Comp
   have hθ_in : IsInnerMultiplier θ := by
     rw [isInnerMultiplier_iff]
     refine ⟨(mem_hardyMultiplierAlgebra_iff θ).mpr fun n hn ↦ ?_, ?_⟩
-    · rw [fourierCoeff_congr_ae hθ_ae]; exact HardySpace.fourierCoeff_eq_zero θH hn
+    · rw [AddCircle.fourierCoeff_congr_ae hθ_ae]; exact HardySpace.fourierCoeff_eq_zero θH hn
     · filter_upwards [hθ_ae, hθH_bd_ae] with t ht h1; rwa [ht]
   refine ⟨θ, hθ_in, Subtype.ext ?_⟩
   rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra hθ_in.mem_hardyMultiplierAlgebra]
   apply Lp.ext
   filter_upwards [Lp.multiplicationOperator_ae θ ((hardyBasis 0 : HardySpace) : L2T),
-    hθ_ae, coeFn_fourierLp (T := 1) 2 0] with t h1 h2 h0
-  rw [h1, h2, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero,
+    hθ_ae, AddCircle.coeFn_fourierLp (T := 1) 2 0] with t h1 h2 h0
+  rw [h1, h2, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
     smul_eq_mul, mul_one]
 
 /-- **Exact isometry of the Hitt quotient map $J : M \to H^2(\mathbb{T})$.** -/
@@ -471,12 +476,12 @@ private lemma norm_hittQuotient_eq {M : Submodule ℂ HardySpace}
       intro w₁ w₂
       rw [hJ_kM w₁, hJ_kM w₂, inner_smul_left, inner_smul_right,
         HardySpace.inner_reproducingKernel,
-        HardySpace.diskFunction_reproducingKernel w₂ (mem_ball_zero_iff.mp w₁.2),
+        HardySpace.diskFunction_reproducingKernel w₂ (mem_ball_zero_iff.mp w₁.property),
         inner_hittKernel w₁ (hittKernel w₂ : M),
         hittQuotient_diskFunction_mul hM_closed hM_inv huM hu_norm hu_orth
-          (hittKernel w₂ : M) w₁.2,
+          (hittKernel w₂ : M) w₁.property,
         hJ_kM w₂, HardySpace.diskFunction_smul,
-        HardySpace.diskFunction_reproducingKernel w₂ (mem_ball_zero_iff.mp w₁.2)]
+        HardySpace.diskFunction_reproducingKernel w₂ (mem_ball_zero_iff.mp w₁.property)]
       simp only [RingHomCompTriple.comp_apply, RingHom.id_apply]
     · obtain ⟨e₀, he₀K, he₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hK_bot
       let e : M := ((‖e₀‖⁻¹ : ℝ) : ℂ) • e₀
@@ -532,7 +537,7 @@ private lemma norm_hittQuotient_eq {M : Submodule ℂ HardySpace}
         have hze := hθH_mul z hz
         have hwe_conj : starRingEnd ℂ (w : ℂ) * starRingEnd ℂ ((e : HardySpace).diskFunction w) =
             starRingEnd ℂ (u.diskFunction w) * starRingEnd ℂ (θH.diskFunction w) := by
-          rw [← map_mul, hθH_mul w w.2, map_mul]
+          rw [← map_mul, hθH_mul w w.property, map_mul]
         have hrhs : u.diskFunction z * starRingEnd ℂ (u.diskFunction w) -
             z * starRingEnd ℂ (w : ℂ) *
               ((e : HardySpace).diskFunction z * starRingEnd ℂ ((e : HardySpace).diskFunction w)) =
@@ -566,7 +571,7 @@ private lemma norm_hittQuotient_eq {M : Submodule ℂ HardySpace}
         inner_modelSpaceKernel θ w₁ (modelSpaceKernel_mem_modelSpace hθ_in w₂),
         inner_hittKernel w₁ (hittKernel w₂ : M),
         hittQuotient_diskFunction_mul hM_closed hM_inv huM hu_norm hu_orth
-          (hittKernel w₂ : M) w₁.2,
+          (hittKernel w₂ : M) w₁.property,
         hJ_kM w₂, HardySpace.diskFunction_smul]
       simp only [RingHomCompTriple.comp_apply, RingHom.id_apply]
   let S : Submodule ℂ M := Submodule.span ℂ (Set.range (hittKernel : Metric.ball (0 : ℂ) 1 → M))
@@ -670,7 +675,7 @@ theorem exists_hitt_factorization {M : Submodule ℂ HardySpace}
     ext x
     simp only [LinearMap.mem_range, LinearIsometry.coe_toLinearMap]
     constructor
-    · rintro ⟨k, rfl⟩; exact (eJM.symm k).2
+    · rintro ⟨k, rfl⟩; exact (eJM.symm k).property
     · intro hx; exact ⟨eJM ⟨x, hx⟩, hΦ_apply ⟨x, hx⟩⟩
   have hΦ_disk : ∀ (k : K) (z : ℂ), z ∈ Metric.ball (0 : ℂ) 1 →
       (Φ k).diskFunction z = u.diskFunction z * (k : HardySpace).diskFunction z := fun k z hz ↦ by
@@ -716,7 +721,7 @@ theorem isNearlyBackwardShiftInvariant_of_hitt_factorization
   change (Φ k).diskFunction 0 = 0 at hf0
   rw [hΦ k 0 (mem_ball_self zero_lt_one)] at hf0
   have hk0 : (k : HardySpace).diskFunction 0 = 0 := (mul_eq_zero.mp hf0).resolve_left hu0
-  let k₁ : K := ⟨ContinuousLinearMap.adjoint hardyShift (k : HardySpace), hK_inv k.1 k.2⟩
+  let k₁ : K := ⟨ContinuousLinearMap.adjoint hardyShift (k : HardySpace), hK_inv k.val k.property⟩
   have hSk₁ : hardyShift (k₁ : HardySpace) = (k : HardySpace) := by
     have h := eq_smul_add_hardyShift (k : HardySpace)
     rw [hk0, zero_smul, zero_add] at h

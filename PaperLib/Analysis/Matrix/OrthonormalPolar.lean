@@ -69,6 +69,11 @@ of rectangular orthonormal polar decompositions over `𝕜 ∈ {ℝ, ℂ}` (`[RC
   `Matrix.isGreatest_re_trace_isUnitaryCols`.
 - `Matrix.exists_unique_orthonormalPolarDecomp_complex_fin_two`,
   `Matrix.exists_distinct_isOrthonormalPolarFactor_complex_fin_two`.
+
+## References
+
+* Ren-Cang Li, *Approximations of extremal eigenspace and orthonormal polar factor*,
+  arXiv:2601.04479 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,10 +142,10 @@ theorem re_trace_conjTranspose_mul_le_sum_mul_singularValues (B C : Matrix m n �
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (Fin.castLE hrd)))]
     · exact Finset.sum_image fun _ _ _ _ h ↦ Fin.castLE_injective hrd h
     · intro k _ hk
-      have hge : r ≤ k.1 := by
+      have hge : r ≤ k.val := by
         by_contra hlt
         exact hk (Finset.mem_image.mpr
-          ⟨⟨k.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          ⟨⟨k.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       rw [TB.singularValues_eq_zero_iff_le_finrank_range.mpr hge, zero_mul]
   rw [htrunc]
   have hne (i : Fin r) : TB.singularValues (Fin.castLE hrd i) ≠ 0 :=
@@ -232,7 +237,7 @@ theorem minSingularValue_pos_iff_rank_eq_card [Nonempty n] {B : Matrix m n 𝕜}
 /-- Left multiplication by a unitary matrix preserves `Matrix.minSingularValue`. -/
 theorem minSingularValue_unitary_mul [DecidableEq m] (U : unitaryGroup m 𝕜) (B : Matrix m n 𝕜) :
     ((U : Matrix m m 𝕜) * B).minSingularValue = B.minSingularValue :=
-  (IsUnitaryCols.of_mem_unitaryGroup U.2).minSingularValue_mul B
+  (IsUnitaryCols.of_mem_unitaryGroup U.property).minSingularValue_mul B
 
 /-- Right multiplication by a unitary matrix preserves `Matrix.minSingularValue`. -/
 theorem minSingularValue_mul_unitary (B : Matrix m n 𝕜) (V : unitaryGroup n 𝕜) :

@@ -35,6 +35,12 @@ $\lvert \tau \rvert \in (N - Z, N)$ (type-II ZCCS), specializing to Complete Com
   `PaperLib.InformationTheory.pmepr_le_card_of_mem_isGolayComplementarySet`: trigonometric
   polynomial expansion, Davis–Jedwab AACS PMEPR bound, and the GCS PMEPR upper bound
   $\mathrm{PMEPR} \le p$.
+
+## References
+
+* Rajen Kumar, Prashant Kumar Srivastava, Sudhan Majhi, *A Construction of Arbitrarily Large
+  Type-II $Z$ Complementary Code Set*, arXiv:2305.01290 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

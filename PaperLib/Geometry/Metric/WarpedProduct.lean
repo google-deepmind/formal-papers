@@ -65,6 +65,8 @@ Lipschitz curves on `unitInterval`.
   the American Mathematical Society 351 (1999), 4727–4740, doi:10.1090/s0002-9947-99-02154-6.
 - M. R. Bridson and A. Haefliger, *Metric Spaces of Non-Positive Curvature*, Grundlehren der
   mathematischen Wissenschaften 319, Springer, 1999, doi:10.1007/978-3-662-12494-9.
+* Luca Lombardini, Francesco Rossi, *Obstructions to extension of Wasserstein distances for
+  variable masses*, arXiv:2112.04763 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -385,9 +387,9 @@ theorem dist_fst_le_warpedCurveLength_of_mem {g : B → ℝ} {K : ℝ≥0} {γ :
       Set.IccExtend_val zero_le_one (Prod.fst ∘ γ) t₀
     rw [← h0, ← ht₀]
     exact hAC.edist_le_lintegral_metricDerivative (by simp)
-      (by simpa only [uIcc_of_le zero_le_one] using t₀.2)
+      (by simpa only [uIcc_of_le zero_le_one] using t₀.property)
   have hsub : Ι (0 : ℝ) t₀ ⊆ Ioc (0 : ℝ) 1 := by
-    rw [uIoc_of_le t₀.2.1]; exact Ioc_subset_Ioc_right t₀.2.2
+    rw [uIoc_of_le t₀.property.1]; exact Ioc_subset_Ioc_right t₀.property.2
   have hle : ENNReal.ofReal (dist (γ 0).1 (γ t₀).1) ≤ ENNReal.ofReal (warpedCurveLength g γ) := by
     rw [← edist_dist, ofReal_warpedCurveLength_eq_lintegral hg hγ]
     refine hed.trans ((lintegral_mono_set hsub).trans (lintegral_mono fun r ↦ ?_))
@@ -889,7 +891,7 @@ theorem isGeodesicSpace_of_convex {E : Type*} [SeminormedAddCommGroup E] [Normed
     {s : Set E} (hs : Convex ℝ s) : TauCeti.IsGeodesicSpace s where
   exists_isGeodesicSegment x y := by
     refine ⟨fun t ↦ ⟨AffineMap.lineMap (x : E) (y : E) (Set.projIcc 0 1 zero_le_one t : ℝ),
-      hs.lineMap_mem x.2 y.2 (Set.projIcc 0 1 zero_le_one t).2⟩, ?_, ?_, ?_⟩
+      hs.lineMap_mem x.property y.property (Set.projIcc 0 1 zero_le_one t).property⟩, ?_, ?_, ?_⟩
     · apply Subtype.ext; simp only [Set.projIcc_left, AffineMap.lineMap_apply_zero]
     · apply Subtype.ext; simp only [Set.projIcc_right, AffineMap.lineMap_apply_one]
     · intro a ha b hb
@@ -917,7 +919,7 @@ theorem warpedCurveLength_eq_deriv_Ioi {B : Type*} [PseudoMetricSpace B] {g : B 
   have hm_lip : LipschitzWith K mℝ := by
     rw [hm_eq]
     simpa only [one_mul] using
-      isometry_subtype_coe.lipschitzWith.comp (lipschitzWith_IccExtend_snd hγ)
+      isometry_subtypeVal.lipschitzWith.comp (lipschitzWith_IccExtend_snd hγ)
   have hm_AC : AbsolutelyContinuousOnInterval mℝ 0 1 :=
     hm_lip.lipschitzOnWith.absolutelyContinuousOnInterval
   rw [warpedCurveLength_def]
@@ -925,7 +927,7 @@ theorem warpedCurveLength_eq_deriv_Ioi {B : Type*} [PseudoMetricSpace B] {g : B 
   filter_upwards [hm_AC.ae_differentiableAt] with t ht htmem
   have hdiff : DifferentiableAt ℝ mℝ t := ht (uIoc_subset_uIcc htmem)
   have hmd_eq : TauCeti.metricDerivative m t = ‖deriv mℝ t‖ₑ := by
-    rw [← isometry_subtype_coe.metricDerivative_comp m t, ← hm_eq,
+    rw [← isometry_subtypeVal.metricDerivative_comp m t, ← hm_eq,
       hdiff.hasDerivAt.metricDerivative_eq]
   have hreal : (TauCeti.metricDerivative m t).toReal = |deriv mℝ t| := by
     rw [hmd_eq, toReal_eNorm, Real.norm_eq_abs]

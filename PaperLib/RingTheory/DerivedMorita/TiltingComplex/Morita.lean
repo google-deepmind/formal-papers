@@ -55,6 +55,11 @@ tilting realizations `ofTiltingRealization` and `ofPerfectTiltingRealization`.
   `PaperLib.RingTheory.Morita.DerivedMoritaEquivalence.ofPerfectTiltingRealization`,
   `PaperLib.RingTheory.Morita.IsDerivedMoritaEquivalent.of_perfectTiltingRealization`:
   classical Morita/matrix lifts and converse tilting realizations.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -264,14 +269,14 @@ theorem isTilting_tiltingObj (E : DerivedMoritaEquivalence R A B) : IsTilting E.
   (boundedProjectiveRegularEndOpAlgEquiv A R).trans
     (AlgEquiv.op (AlgEquiv.ofBijective
       (E.eqv.functor.mapEndAlgHom R (boundedProjectiveRegularGenerator A))
-      (E.eqv.functor.mapEndAlgHom_bijective R _
+      ((E.eqv.functor.mapEndAlgHom_bijective_iff R _).mpr
         ⟨E.eqv.functor.map_injective, E.eqv.functor.map_surjective⟩)))
 
 theorem endOpAlgEquiv_def (E : DerivedMoritaEquivalence R A B) :
     E.endOpAlgEquiv = (boundedProjectiveRegularEndOpAlgEquiv A R).trans
       (AlgEquiv.op (AlgEquiv.ofBijective
         (E.eqv.functor.mapEndAlgHom R (boundedProjectiveRegularGenerator A))
-        (E.eqv.functor.mapEndAlgHom_bijective R _
+        ((E.eqv.functor.mapEndAlgHom_bijective_iff R _).mpr
           ⟨E.eqv.functor.map_injective, E.eqv.functor.map_surjective⟩))) := rfl
 
 @[simp, grind =] theorem endOpAlgEquiv_apply_unop_asHom (E : DerivedMoritaEquivalence R A B)
@@ -310,7 +315,8 @@ induced by an `R`-linear equivalence `e : Perf(A) ≌ Perf(B)`. -/
     A ≃ₐ[R] (End (e.functor.obj (perfectRegularGenerator A)))ᵐᵒᵖ :=
   (perfectRegularEndOpAlgEquiv A R).trans (AlgEquiv.op (AlgEquiv.ofBijective
     (e.functor.mapEndAlgHom R (perfectRegularGenerator A))
-    (e.functor.mapEndAlgHom_bijective R _ ⟨e.functor.map_injective, e.functor.map_surjective⟩)))
+    ((e.functor.mapEndAlgHom_bijective_iff R _).mpr
+      ⟨e.functor.map_injective, e.functor.map_surjective⟩)))
 
 theorem perfectEquivalenceEndOpAlgEquiv_def (R : Type w) [CommSemiring R]
     {A : Type u} [Ring A] [Algebra R A] {B : Type u'} [Ring B] [Algebra R B]
@@ -320,7 +326,7 @@ theorem perfectEquivalenceEndOpAlgEquiv_def (R : Type w) [CommSemiring R]
     [e.functor.Additive] [e.functor.Linear R] :
     perfectEquivalenceEndOpAlgEquiv R e = (perfectRegularEndOpAlgEquiv A R).trans
       (AlgEquiv.op (AlgEquiv.ofBijective (e.functor.mapEndAlgHom R (perfectRegularGenerator A))
-        (e.functor.mapEndAlgHom_bijective R _
+        ((e.functor.mapEndAlgHom_bijective_iff R _).mpr
           ⟨e.functor.map_injective, e.functor.map_surjective⟩))) := rfl
 end TiltingTransport
 end TauCeti
@@ -487,11 +493,8 @@ private instance (e : MoritaEquivalence R A B) :
   let PB' := finiteProjInUniv.{max u u', u'} B; let PB := finiteProjInUniv.{max u' u, u'} B
   let hInv := finiteProjInUniv_inverseImage_morita e
   let eMid : PA.FullSubcategory ≌ PB'.FullSubcategory := e.eqv.congrFullSubcategory hInv
-  have hMidIso : eMid.functor ⋙ PB'.ι ≅ PA.ι ⋙ e.eqv.functor :=
-    NatIso.ofComponents (fun M ↦ eqToIso (e.eqv.congrFullSubcategory_functor_obj_obj hInv M))
-      fun f ↦ by dsimp [eMid]; rw [e.eqv.congrFullSubcategory_functor_map_hom hInv f]; simp
-  have : (eMid.functor ⋙ PB'.ι).Linear R := Functor.linear_of_iso R hMidIso.symm
-  have : eMid.functor.Linear R := Functor.linear_of_comp_faithful R eMid.functor PB'.ι
+  have : eMid.functor.Linear R :=
+    ⟨fun f r ↦ ObjectProperty.hom_ext _ (e.eqv.functor.map_smul r f.hom)⟩
   have hLinB : ((uliftFiniteProjFunctor.{u, u'} B).asEquivalence).functor.Linear R :=
     CategoryTheory.ObjectProperty.instLinearLift _ _ _
   have hLinA : ((uliftFiniteProjFunctor.{u', u} A).asEquivalence).functor.Linear R :=

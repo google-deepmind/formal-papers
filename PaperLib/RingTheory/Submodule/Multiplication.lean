@@ -56,6 +56,11 @@ submodule products and powers (`Submodule.mulSubmodule`, `Submodule.powSubmodule
   `Submodule.not_isPrime_maximalIdeal_sq_localization_span_two_int`,
   `Module.not_isMultiplication_int_prod`, `Module.not_isValuation_int_prod`,
   `Submodule.isTwoAbsorbing_colon_univ_bot_prod_int_quotient_six`.
+
+## References
+
+* Abuzer Gündüz, *On 2-absorbing submodules and their Amalgamations*, arXiv:2510.09863 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,7 +133,7 @@ instance instIsMultiplicationOfSubsingleton [Subsingleton M] : IsMultiplication 
 /-- Every cyclic module (`(⊤ : Submodule R M).IsPrincipal`) is a multiplication module. -/
 theorem IsMultiplication.of_isPrincipal_top (h : (⊤ : Submodule R M).IsPrincipal) :
     IsMultiplication R M := by
-  obtain ⟨x₀, hx₀⟩ := h.1
+  obtain ⟨x₀, hx₀⟩ := h.principal
   refine isMultiplication_iff_colon_univ_smul_top.mpr fun F ↦
     le_antisymm F.colon_univ_smul_top_le fun x hx ↦ ?_
   obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp (hx₀ ▸ Submodule.mem_top : x ∈ _)
@@ -188,7 +193,7 @@ theorem isPrincipal_top_of_isLocalRing {R M : Type*} [CommRing R] [IsLocalRing R
     (⊤ : Submodule R M).IsPrincipal := by
   by_cases hex : ∃ x : M, ¬ (Submodule.span R {x}).colon Set.univ ≤ IsLocalRing.maximalIdeal R
   · obtain ⟨x, hx⟩ := hex
-    obtain ⟨u, hu_mem, hu_not⟩ := IsConcreteLE.not_le_iff_exists.mp hx
+    obtain ⟨u, hu_mem, hu_not⟩ := not_le_iff_exists_mem_notMem.mp hx
     have htop : (Submodule.span R {x}).colon Set.univ = ⊤ :=
       Ideal.eq_top_of_isUnit_mem _ hu_mem (IsLocalRing.notMem_maximalIdeal.mp hu_not)
     exact ⟨⟨x, by rw [← (Submodule.span R {x}).colon_univ_smul_top_eq, htop, Submodule.top_smul]⟩⟩
@@ -219,7 +224,7 @@ theorem isPrincipal_top_of_isLocalRing {R M : Type*} [CommRing R] [IsLocalRing R
 /-- Every multiplication module over a commutative local ring is finitely generated. -/
 theorem finite_of_isLocalRing {R M : Type*} [CommRing R] [IsLocalRing R]
     [AddCommGroup M] [Module R M] [Module.IsMultiplication R M] : Module.Finite R M := by
-  obtain ⟨x, hx⟩ := (isPrincipal_top_of_isLocalRing (R := R) (M := M)).1
+  obtain ⟨x, hx⟩ := (isPrincipal_top_of_isLocalRing (R := R) (M := M)).principal
   exact ⟨⟨{x}, by simpa only [Finset.coe_singleton] using hx.symm⟩⟩
 
 end Module.IsMultiplication
@@ -293,7 +298,7 @@ private lemma annihilator_smul_top : Module.annihilator R M • (⊤ : Submodule
 
 private lemma colon_univ_smul_top_of_isPrincipal_top (hprin : (⊤ : Submodule R M).IsPrincipal)
     (I : Ideal R) : (I • (⊤ : Submodule R M)).colon Set.univ = I ⊔ Module.annihilator R M := by
-  obtain ⟨x₀, hx₀⟩ := hprin.1
+  obtain ⟨x₀, hx₀⟩ := hprin.principal
   refine le_antisymm (fun r hr ↦ ?_) (sup_le
     (fun _ hr ↦ mem_colon_univ_iff.mpr fun _ ↦ smul_mem_smul hr mem_top)
     (fun _ hr ↦ mem_colon_univ_iff.mpr fun x ↦ by
@@ -598,7 +603,7 @@ theorem isValuation_iff_span_singleton_le_total {R M : Type*} [CommSemiring R]
   by_cases hNK : N ≤ K
   · exact Or.inl hNK
   · right
-    obtain ⟨m, hmN, hmK⟩ := IsConcreteLE.not_le_iff_exists.mp hNK
+    obtain ⟨m, hmN, hmK⟩ := not_le_iff_exists_mem_notMem.mp hNK
     have hm0 : m ≠ 0 := fun h0 ↦ hmK (h0 ▸ K.zero_mem)
     intro n hnK
     by_cases hn0 : n = 0
@@ -774,7 +779,7 @@ theorem isTwoAbsorbing_iff_of_valuationRing {I : Ideal R} :
   by_cases hIp : I = p
   · exact ⟨p, hp, Or.inl hIp⟩
   · refine ⟨p, hp, Or.inr (le_antisymm (fun y hy ↦ ?_) hI.radical_sq_le)⟩
-    obtain ⟨x, hxp, hxI⟩ := IsConcreteLE.not_le_iff_exists.mp
+    obtain ⟨x, hxp, hxI⟩ := not_le_iff_exists_mem_notMem.mp
       (fun h ↦ hIp (le_antisymm Ideal.le_radical h))
     obtain ⟨b, rfl⟩ := (ValuationRing.dvd_total y x).resolve_left
       fun ⟨k, hk⟩ ↦ hxI (hk ▸ I.mul_mem_right k hy)
@@ -919,7 +924,7 @@ theorem Submodule.not_isPrime_maximalIdeal_sq_localization_span_two_int :
     rw [hJ_def, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_pow]
   obtain ⟨u, hu⟩ := Ideal.mem_span_singleton.mp (hJ_eq ▸ ht_mem)
   obtain ⟨a, b, rfl⟩ := IsLocalization.exists_mk'_eq (Ideal.span {(2 : ℤ)}).primeCompl u
-  have hb2 : ¬ (2 : ℤ) ∣ (b : ℤ) := fun hdvd ↦ b.2 (Ideal.mem_span_singleton.mpr hdvd)
+  have hb2 : ¬ (2 : ℤ) ∣ (b : ℤ) := fun hdvd ↦ b.property (Ideal.mem_span_singleton.mpr hdvd)
   have hmk : IsLocalization.mk' S 2 (1 : (Ideal.span {(2 : ℤ)}).primeCompl) =
       IsLocalization.mk' S (4 * a) b := by
     calc
@@ -931,7 +936,7 @@ theorem Submodule.not_isPrime_maximalIdeal_sq_localization_span_two_int :
       _ = IsLocalization.mk' S (4 * a) b := IsLocalization.mul_mk'_eq_mk'_of_mul 4 a b
   obtain ⟨c, hc⟩ := (IsLocalization.eq_iff_exists (Ideal.span {(2 : ℤ)}).primeCompl S).mp
     (IsLocalization.mk'_eq_iff_eq.mp hmk)
-  have hc2 : ¬ (2 : ℤ) ∣ (c : ℤ) := fun hdvd ↦ c.2 (Ideal.mem_span_singleton.mpr hdvd)
+  have hc2 : ¬ (2 : ℤ) ∣ (c : ℤ) := fun hdvd ↦ c.property (Ideal.mem_span_singleton.mpr hdvd)
   have hdvd : (2 : ℤ) ∣ (c : ℤ) * (b : ℤ) :=
     ⟨(c : ℤ) * a, by simp only [Submonoid.coe_one, one_mul] at hc; linarith⟩
   exact (Int.prime_two.dvd_or_dvd hdvd).elim hc2 hb2

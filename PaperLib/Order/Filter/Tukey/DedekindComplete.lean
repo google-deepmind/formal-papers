@@ -41,12 +41,12 @@ posets via monotone maps with cofinal images.
 
 ## Source correspondence
 
-- `\label{def:monotone_tukey_and_dedekind_complete}`:
+-
   `PaperLib.Order.IsMonotoneRelativeTukeyQuotient`, `PaperLib.Order.IsMonotoneTukeyQuotient`,
   `PaperLib.Order.isMonotoneTukeyQuotient_iff_isMonotoneRelativeTukeyQuotient_univ`,
   `PaperLib.Order.IsDedekindCompletePoset`,
   `PaperLib.Order.IsDedekindCompletePoset.exists_isLUB`.
-- `\label{prop:dedekind_complete_examples}`:
+-
   `PaperLib.Order.IsDedekindCompletePoset.of_completeLattice`,
   `PaperLib.Order.instIsDedekindCompletePosetOfCompleteLattice`,
   `PaperLib.Order.IsDedekindCompletePoset.of_conditionallyCompleteLattice`,
@@ -61,7 +61,7 @@ posets via monotone maps with cofinal images.
   `PaperLib.Order.not_isDedekindCompletePoset_subtype_ne_pair`,
   `PaperLib.Order.exists_not_isDedekindCompletePoset_orderBot_orderTop`,
   `PaperLib.Order.exists_not_isDedekindCompletePoset_nontrivial`.
-- `\label{thm:monotone_tukey_dedekind_complete}`:
+-
   `PaperLib.Order.IsMonotoneRelativeTukeyQuotient.isRelativeTukeyQuotient`,
   `PaperLib.Order.IsMonotoneRelativeTukeyQuotient.relTukeyGe`,
   `PaperLib.Order.RelTukeyGe.of_monotone_isCofinalFor`,
@@ -259,7 +259,7 @@ theorem IsDedekindCompletePoset.of_conditionallyCompleteLattice (Q : Type*)
   ⟨fun A hA ↦ by
     rcases A.eq_empty_or_nonempty with rfl | hne
     · exact ⟨⊥, isLUB_empty⟩
-    · exact ⟨sSup A, ConditionallyCompleteLattice.isLUB_csSup A hne hA⟩⟩
+    · exact ⟨sSup A, isLUB_csSup hne hA⟩⟩
 
 /-- Low-priority instance equipping every conditionally complete lattice with `OrderBot` with
 `IsDedekindCompletePoset`. -/
@@ -464,12 +464,12 @@ theorem not_isDedekindCompletePoset_subtype_ne_pair :
   have hbdd3 : u₃ ∈ upperBounds ({q₀, q₁} : Set Q) := by
     rintro q (rfl | rfl) x hx <;> simp_all [q₀, q₁, u₃]
   rcases h.exists_isLUB ⟨u₂, hbdd2⟩ with ⟨s, hs⟩
-  have hs0 : (0 : ℕ) ∈ s.1 := hs.1 (Set.mem_insert q₀ {q₁}) (Set.mem_singleton 0)
-  have hs1 : (1 : ℕ) ∈ s.1 :=
+  have hs0 : (0 : ℕ) ∈ s.val := hs.1 (Set.mem_insert q₀ {q₁}) (Set.mem_singleton 0)
+  have hs1 : (1 : ℕ) ∈ s.val :=
     hs.1 (Set.mem_insert_of_mem q₀ (Set.mem_singleton q₁)) (Set.mem_singleton 1)
-  have hsu2 : s.1 ⊆ {0, 1, 2} := hs.2 hbdd2
-  have hsu3 : s.1 ⊆ {0, 1, 3} := hs.2 hbdd3
-  apply s.2
+  have hsu2 : s.val ⊆ {0, 1, 2} := hs.2 hbdd2
+  have hsu3 : s.val ⊆ {0, 1, 3} := hs.2 hbdd3
+  apply s.property
   ext x
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
   refine ⟨fun hx ↦ ?_, fun hx ↦ by rcases hx with rfl | rfl <;> assumption⟩
@@ -491,10 +491,10 @@ theorem exists_not_isDedekindCompletePoset_orderBot_orderTop :
     simp at hmem
   let instBot : OrderBot Q :=
     { bot := ⟨∅, hempty⟩
-      bot_le := fun s ↦ Set.empty_subset s.1 }
+      bot_le := fun s ↦ Set.empty_subset s.val }
   let instTop : OrderTop Q :=
     { top := ⟨Set.univ, huniv⟩
-      le_top := fun s ↦ Set.subset_univ s.1 }
+      le_top := fun s ↦ Set.subset_univ s.val }
   have hnt : Nontrivial Q :=
     ⟨⟨∅, hempty⟩, ⟨Set.univ, huniv⟩, fun h ↦ by
       have hval : (∅ : Set ℕ) = Set.univ := congrArg Subtype.val h

@@ -321,7 +321,7 @@ theorem exists_exp_decaying_vec_sl2 (M : ℕ → Mat2ℝ) (hdet : ∀ k : ℕ, (
   have hq_lt1 : q < 1 := Real.exp_lt_one_iff.mpr (by linarith)
   have hq_pow : ∀ m : ℕ, q ^ m = Real.exp (-(7 / 4) * L * (m : ℝ)) := fun m ↦ by
     dsimp only [q]
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1; ring
   let A : ℝ := Real.sqrt 2 * C * q ^ N1
   have hgeom : ∀ k : ℕ, dist (v (N1 + k)) (v (N1 + (k + 1))) ≤ A * q ^ k := fun k ↦ by

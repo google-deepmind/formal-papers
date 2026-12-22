@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.LFunctions.GammaFactor.Order
 import TauCeti.NumberTheory.NumberField.DedekindZeta
+public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
 
 /-!
 # Global Hecke–Tate Continuation and `AnalyticLFunctionData` for Ray Class Characters
@@ -43,7 +44,7 @@ finite order (`OrderLE · 1`), and identification with `heckeLFunctionC` and `de
 * `TauCeti.LFunctions.heckeTate_rayClass_continuation`: bundled global Hecke–Tate continuation
   package for primitive ray class characters.
 * `TauCeti.LFunctions.analyticOnNhd_dedekindZetaC_compl_one`,
-  `TauCeti.LFunctions.dedekindZetaC_eq_dedekindZeta`,
+  
   `TauCeti.LFunctions.differentiable_heckeLFunctionC`,
   `TauCeti.LFunctions.heckeLFunctionC_eq_LSeries`.
 -/
@@ -111,13 +112,8 @@ theorem rayClassLFunctionData_polarOrder (χ : PrimitiveRayClassCharacter K) :
       if χ = 1 then Finsupp.single 0 1 + Finsupp.single 1 1 else 0 := by rfl
 
 theorem primitive_character_eq_one_iff (χ : PrimitiveRayClassCharacter K) :
-    χ.character = 1 ↔ χ = 1 := by
-  constructor
-  · intro h1
-    refine PrimitiveRayClassCharacter.eq_of_induced_eq (Modulus.dvd_refl _)
-      (Modulus.one_dvd χ.conductor) ?_
-    rw [RayClassCharacter.induced_refl, h1, PrimitiveRayClassCharacter.character_one, map_one]
-  · rintro rfl; exact PrimitiveRayClassCharacter.character_one
+    χ.character = 1 ↔ χ = 1 :=
+  PrimitiveRayClassCharacter.character_eq_one_iff χ
 
 private theorem infinitePart_card_le_nrRealPlaces (χ : PrimitiveRayClassCharacter K) :
     χ.conductor.infinitePart.card ≤ nrRealPlaces K := by
@@ -219,7 +215,7 @@ theorem rayClassLFunctionData_hasMeromorphicContinuation (χ : PrimitiveRayClass
       simp only [rayClassLFunctionData_polarOrder, ↓reduceIte] at hp ⊢
       by_cases hp0 : p = 0
       · subst hp0
-        simp only [Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte, one_ne_zero, add_zero,
+        simp only [add_apply, Finsupp.single_apply, ↓reduceIte, zero_ne_one, add_zero,
           Nat.cast_one]
         have hdecomp : (rayClassLFunctionData (1 : PrimitiveRayClassCharacter K)).completed =
             (fun w : ℂ ↦ -f₀ * (w - 0)⁻¹) +
@@ -250,8 +246,7 @@ theorem rayClassLFunctionData_hasMeromorphicContinuation (χ : PrimitiveRayClass
         rfl
       · by_cases hp1 : p = 1
         · subst hp1
-          have h01 : (0 : ℂ) ≠ 1 := zero_ne_one
-          simp only [Finsupp.add_apply, Finsupp.single_apply, h01, ↓reduceIte, zero_add,
+          simp only [add_apply, Finsupp.single_apply, one_ne_zero, ↓reduceIte, zero_add,
             Nat.cast_one]
           have hdecomp : (rayClassLFunctionData (1 : PrimitiveRayClassCharacter K)).completed =
               (fun w : ℂ ↦ εg₀ * (w - 1)⁻¹) +
@@ -316,17 +311,16 @@ theorem rayClassLFunctionData_hasFunctionalEquation (χ : PrimitiveRayClassChara
   polarOrder_one_sub_conj s := by
     by_cases h1 : χ = 1
     · subst h1
-      have e0 : (0 : ℂ) = 1 - conj s ↔ 1 = s := by
+      have e0 : (1 - conj s : ℂ) = 0 ↔ s = 1 := by
         constructor
         · intro h
-          have hc : conj s = 1 := (sub_eq_zero.mp h.symm).symm
+          have hc : conj s = 1 := (sub_eq_zero.mp h).symm
           have h2 := congrArg (starRingEnd ℂ) hc
-          simp only [Complex.conj_conj, map_one] at h2
-          exact h2.symm
+          simpa using h2
         · rintro rfl; simp
-      have e1 : (1 : ℂ) = 1 - conj s ↔ 0 = s := by
-        rw [eq_comm, sub_eq_self, map_eq_zero, eq_comm]
-      simp only [rayClassLFunctionData_polarOrder, ↓reduceIte, Finsupp.add_apply,
+      have e1 : (1 - conj s : ℂ) = 1 ↔ s = 0 := by
+        rw [sub_eq_self, map_eq_zero]
+      simp only [rayClassLFunctionData_polarOrder, ↓reduceIte, add_apply,
         Finsupp.single_apply, e0, e1]
       rw [add_comm]
     · simp [h1]
@@ -367,12 +361,12 @@ theorem rayClassLFunctionData_isFiniteOrder (χ : PrimitiveRayClassCharacter K) 
       have hsupp : d.polarOrder.support = {0, 1} := by
         ext p
         simp only [d, rayClassLFunctionData_polarOrder, ↓reduceIte, Finsupp.mem_support_iff,
-          Finsupp.add_apply, Finsupp.single_apply, Finset.mem_insert, Finset.mem_singleton]
+          add_apply, Finsupp.single_apply, Finset.mem_insert, Finset.mem_singleton]
         by_cases hp0 : p = 0
         · subst hp0; simp
         · by_cases hp1 : p = 1
           · subst hp1; simp
-          · simp [Ne.symm hp0, Ne.symm hp1, hp0, hp1]
+          · simp [hp0, hp1]
       rw [hsupp, Finset.prod_pair (by norm_num : (0 : ℂ) ≠ 1)]
       simp [d]
     let G : ℂ → ℂ := fun z ↦
@@ -471,7 +465,7 @@ entire. -/
 theorem differentiable_rayClassLFunctionData_lFunction {χ : PrimitiveRayClassCharacter K}
     (hχ : χ.character ≠ 1) : Differentiable ℂ (lFunction (rayClassLFunctionData χ)) := by
   have hM := rayClassLFunctionData_hasMeromorphicContinuation χ
-  have h1 : χ ≠ 1 := (primitive_character_eq_one_iff χ).not.mp hχ
+  have h1 : χ ≠ 1 := (PrimitiveRayClassCharacter.character_eq_one_iff χ).not.mp hχ
   intro s
   exact (HasMeromorphicContinuation.analyticAt_lFunction_of_polarOrder_eq_zero hM
     (by simp [h1])).differentiableAt
@@ -547,22 +541,22 @@ theorem heckeTate_rayClass_continuation (χ : PrimitiveRayClassCharacter K) :
   refine ⟨rayClassLFunctionData χ, rayClassLFunctionData_degree χ,
     rayClassLFunctionData_conductor χ, rayClassLFunctionData_coeff χ,
     fun s hs ↦ rayClassLFunctionData_gammaFactor_ne_zero χ hs,
-    fun hne ↦ by simp [(primitive_character_eq_one_iff χ).not.mp hne],
-    fun heq ↦ by simp [(primitive_character_eq_one_iff χ).mp heq],
+    fun hne ↦ by simp [(PrimitiveRayClassCharacter.character_eq_one_iff χ).not.mp hne],
+    fun heq ↦ by simp [(PrimitiveRayClassCharacter.character_eq_one_iff χ).mp heq],
     rayClassLFunctionData_hasDirichletAgreement χ,
     rayClassLFunctionData_hasMeromorphicContinuation χ,
     rayClassLFunctionData_hasFunctionalEquation χ,
     rayClassLFunctionData_isFiniteOrder χ,
     fun hne ↦ differentiable_rayClassLFunctionData_lFunction hne,
     fun heq s hs ↦ ?_⟩
-  have h1 : χ = 1 := (primitive_character_eq_one_iff χ).mp heq
+  have h1 : χ = 1 := (PrimitiveRayClassCharacter.character_eq_one_iff χ).mp heq
   subst h1
   exact analyticAt_rayClassLFunctionData_lFunction_one hs
 
 private theorem heckeLFunctionC_one_modulus_one_eq_dedekindZetaC :
     heckeLFunctionC (1 : RayClassCharacter (Modulus.one K)) = dedekindZetaC K := by
   rw [heckeLFunctionC_def, dedekindZetaC_def,
-    RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1; funext s; exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
 
@@ -574,26 +568,6 @@ theorem analyticOnNhd_dedekindZetaC_compl_one :
     ← PrimitiveRayClassCharacter.character_one,
     ← rayClassLFunctionData_lFunction_eq_heckeLFunctionC (1 : PrimitiveRayClassCharacter K)]
   exact analyticAt_rayClassLFunctionData_lFunction_one hs
-
-/-- On `Re s > 1`, `dedekindZetaC K s` equals `NumberField.dedekindZeta K s`. -/
-theorem dedekindZetaC_eq_dedekindZeta {s : ℂ} (hs : 1 < s.re) :
-    dedekindZetaC K s = NumberField.dedekindZeta K s := by
-  have hD := rayClassLFunctionData_hasDirichletAgreement (1 : PrimitiveRayClassCharacter K)
-  have hM := rayClassLFunctionData_hasMeromorphicContinuation (1 : PrimitiveRayClassCharacter K)
-  have hp : (rayClassLFunctionData (1 : PrimitiveRayClassCharacter K)).polarOrder s = 0 := by
-    have hs0 : s ≠ 0 := by rintro rfl; norm_num at hs
-    have hs1 : s ≠ 1 := by rintro rfl; norm_num at hs
-    simp [Ne.symm hs0, Ne.symm hs1]
-  have hγ := rayClassLFunctionData_gammaFactor_ne_zero (1 : PrimitiveRayClassCharacter K)
-    (zero_lt_one.trans hs)
-  rw [← heckeLFunctionC_one_modulus_one_eq_dedekindZetaC,
-    ← PrimitiveRayClassCharacter.character_one,
-    ← rayClassLFunctionData_lFunction_eq_heckeLFunctionC (1 : PrimitiveRayClassCharacter K),
-    HasDirichletAgreement.lFunction_eq_LSeries hD hM hs hp hγ, rayClassLFunctionData_coeff,
-    PrimitiveRayClassCharacter.character_one,
-    RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
-    TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
-    TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
 
 /-- Every nontrivial ray class character (primitive or imprimitive) has an entire
 `heckeLFunctionC`. -/

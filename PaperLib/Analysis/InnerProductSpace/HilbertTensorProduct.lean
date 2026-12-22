@@ -59,7 +59,7 @@ concrete non-vacuity witnesses on `lp (fun _ : ℕ ↦ ℂ) 2` and `EuclideanSpa
   without finiteness assumptions, coordinate factorization, Parseval identity, and matrix-entry
   extensionality.
 * `HilbertBasis.countable_of_separableSpace`,
-  `lp.not_separableSpace_of_not_countable`, `HilbertBasis.separableSpace_of_countable`,
+  `HilbertBasis.separableSpace_of_countable`,
   `InnerProductSpace.HilbertTensorProduct.separableSpace`: countability of Hilbert bases in
   separable spaces, non-separability of uncountable `ℓ^p` spaces, and separability of Hilbert
   tensor products.
@@ -79,6 +79,11 @@ concrete non-vacuity witnesses on `lp (fun _ : ℕ ↦ ℂ) 2` and `EuclideanSpa
   Hilbert-space and separability instances, and separability of the completed Fock space.
 * `InnerProductSpace.HilbertTensorProduct.exists_nontrivial_witness`: concrete non-vacuity witness
   on `lp (fun _ : ℕ ↦ ℂ) 2` and `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Miguel Gallego, *Hilbert space separability and the Einstein-Podolsky-Rosen state*,
+  arXiv:2412.01897 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -432,7 +437,7 @@ theorem HilbertBasis.tsum_norm_sq_inner_hilbertTensorProduct
         ‖inner 𝕜 (InnerProductSpace.tmulH 𝕜 (b₁ ij.1) (b₂ ij.2))
           (InnerProductSpace.tmulH 𝕜 x y)‖ ^ 2 =
       ‖x‖ ^ 2 * ‖y‖ ^ 2 := by
-  have h := (b₁.hilbertTensorProduct b₂).tsum_norm_sq_inner (InnerProductSpace.tmulH 𝕜 x y)
+  have h := (b₁.hilbertTensorProduct b₂).tsum_norm_inner_sq (InnerProductSpace.tmulH 𝕜 x y)
   simpa only [HilbertBasis.hilbertTensorProduct_apply', InnerProductSpace.norm_tmulH, mul_pow]
     using h
 
@@ -464,51 +469,6 @@ theorem HilbertBasis.countable_of_separableSpace {ι 𝕜 E : Type*} [RCLike �
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [TopologicalSpace.SeparableSpace E]
     (b : HilbertBasis ι 𝕜 E) : Countable ι :=
   b.orthonormal.countable_of_separableSpace
-
-/-- An `ℓ^p` space over an uncountable index type with nontrivial fibers is not separable. -/
-theorem lp.not_separableSpace_of_not_countable {α : Type*} {E : α → Type*}
-    [∀ i, NormedAddCommGroup (E i)] [∀ i, Nontrivial (E i)]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hα : ¬ Countable α) :
-    ¬ TopologicalSpace.SeparableSpace (lp E p) := by
-  classical
-  intro hsep
-  choose y hy using fun i : α ↦ exists_ne (0 : E i)
-  have hy_pos : ∀ i, 0 < ‖y i‖ := fun i ↦ norm_pos_iff.mpr (hy i)
-  let S : ℕ → Set α := fun n ↦ { i : α | (1 : ℝ) / (n + 1) ≤ ‖y i‖ }
-  have huniv : (Set.univ : Set α) = ⋃ n : ℕ, S n := by
-    ext i
-    simp only [Set.mem_univ, Set.mem_iUnion, S, Set.mem_ofPred_eq, true_iff]
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (hy_pos i)
-    exact ⟨n, hn.le⟩
-  have hex : ∃ n : ℕ, ¬ (S n).Countable := by
-    by_contra hcnt
-    push Not at hcnt
-    exact hα (Set.countable_univ_iff.mp (huniv ▸ Set.countable_iUnion hcnt))
-  obtain ⟨n, hn⟩ := hex
-  have hpos : (0 : ℝ) < 1 / (2 * (n + 1)) := by positivity
-  have hsub : Countable (S n) := by
-    refine Pairwise.countable_of_isOpen_disjoint
-      (s := fun i : S n ↦ Metric.ball (lp.single p i.1 (y i.1)) (1 / (2 * (n + 1)))) ?_
-      (fun _ ↦ Metric.isOpen_ball) (fun i ↦ ⟨_, Metric.mem_ball_self hpos⟩)
-    intro i j hij
-    have hij' : i.1 ≠ j.1 := Subtype.coe_ne_coe.mpr hij
-    rw [Function.onFun]
-    refine Metric.ball_disjoint_ball ?_
-    rw [dist_eq_norm]
-    have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-    have hnorm : (1 : ℝ) / (n + 1) ≤ ‖lp.single p i.1 (y i.1) - lp.single p j.1 (y j.1)‖ := by
-      calc (1 : ℝ) / (n + 1)
-          ≤ ‖y i.1‖ := i.2
-        _ = ‖(lp.single p i.1 (y i.1) - lp.single p j.1 (y j.1)) i.1‖ := by
-            rw [lp.coeFn_sub, Pi.sub_apply, lp.single_apply_self,
-              lp.single_apply_ne p j.1 (y j.1) hij', sub_zero]
-        _ ≤ ‖lp.single p i.1 (y i.1) - lp.single p j.1 (y j.1)‖ :=
-            lp.norm_apply_le_norm hp0 _ i.1
-    have hhalf : (1 : ℝ) / (2 * (n + 1)) + 1 / (2 * (n + 1)) = 1 / (n + 1) := by
-      field_simp
-      ring
-    linarith
-  exact hn hsub
 
 /-- An inner product space admitting a countable Hilbert basis is separable. -/
 theorem HilbertBasis.separableSpace_of_countable {ι 𝕜 E : Type*} [RCLike 𝕜]

@@ -38,6 +38,11 @@ empty and singleton alphabets (`isLeftPrimitive_bot_of_isEmpty`,
   empty-alphabet primitivity and singleton-alphabet non-primitivity via `K[X]`.
 * `FreeAlgebra.rank_le_aleph0_of_countable`: `Module.rank R (FreeAlgebra R ι) ≤ Cardinal.aleph0`
   for any `[CommSemiring R]` and `[Countable ι]`.
+
+## References
+
+* Alexey Petukhov, *Countable separation property for associative algebras*, arXiv:2510.25455
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,13 +57,13 @@ section Graph
 block vertices `(r, j)` along the `r`-th nonempty word (`0 ≤ j ≤ |(eW r).1|`) and return spine
 vertices `inr k` (`k ∈ ℕ`). -/
 private abbrev PrimVertex {ι : Type v} (eW : ℕ ≃ {w : List ι // w ≠ []}) : Type :=
-  (Σ r : ℕ, Fin ((eW r).1.length + 1)) ⊕ ℕ
+  (Σ r : ℕ, Fin ((eW r).val.length + 1)) ⊕ ℕ
 
 private def step {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w : List ι // w ≠ []})
     [DecidableEq ι] (x : ι) : PrimVertex eW → Option (PrimVertex eW)
   | .inl ⟨r, j⟩ =>
     if hj : 0 < j.val then
-      if x = (eW r).1[j.val - 1]'(by omega) then some (.inl ⟨r, ⟨j.val - 1, by omega⟩⟩)
+      if x = (eW r).val[j.val - 1]'(by omega) then some (.inl ⟨r, ⟨j.val - 1, by omega⟩⟩)
       else none
     else if x = a₀ then some (.inl ⟨r + 1, Fin.last _⟩)
     else if x = a₁ then some (.inr r) else none
@@ -68,7 +73,7 @@ private def step {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w : List ι // w 
 private def invStep {ι : Type v} (a₀ : ι) (eW : ℕ ≃ {w : List ι // w ≠ []})
     [DecidableEq ι] (x : ι) : PrimVertex eW → PrimVertex eW
   | .inl ⟨r, j⟩ =>
-    if hj : j.val < (eW r).1.length then
+    if hj : j.val < (eW r).val.length then
       .inl ⟨r, ⟨j.val + 1, by omega⟩⟩
     else match r with
       | 0 => .inr 0
@@ -84,7 +89,7 @@ private lemma eq_invStep_of_step_eq_some {ι : Type v} {a₀ a₁ : ι}
   · dsimp [step] at hu
     split_ifs at hu with hj hc h0 h1
     · obtain rfl := Option.some.inj hu
-      have hlen : j.val - 1 < (eW r).1.length := by omega
+      have hlen : j.val - 1 < (eW r).val.length := by omega
       dsimp [invStep]; split_ifs with hlen'
       · congr 2; ext; dsimp; omega
       · exact absurd hlen hlen'
@@ -169,32 +174,32 @@ private lemma stepList_replicate_a₀_inr {ι : Type v} (a₀ a₁ : ι)
     simp [stepList, step_a₀_inr_succ]
 
 private lemma stepList_take_word {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w : List ι // w ≠ []})
-    [DecidableEq ι] (r k : ℕ) (hk : k ≤ (eW r).1.length) :
-    stepList a₀ a₁ eW ((eW r).1.take k) (.inl ⟨r, ⟨k, by omega⟩⟩) = some (.inl ⟨r, 0⟩) := by
+    [DecidableEq ι] (r k : ℕ) (hk : k ≤ (eW r).val.length) :
+    stepList a₀ a₁ eW ((eW r).val.take k) (.inl ⟨r, ⟨k, by omega⟩⟩) = some (.inl ⟨r, 0⟩) := by
   induction k with
   | zero => simp [stepList]
   | succ k ih =>
-    have hk' : k < (eW r).1.length := by omega
+    have hk' : k < (eW r).val.length := by omega
     rw [List.take_add_one, List.getElem?_eq_getElem hk', Option.toList_some]
     refine stepList_append_eq_some a₀ a₁ eW ?_ (ih (by omega))
     simp [stepList, step]
 
 private lemma stepList_drop_word {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w : List ι // w ≠ []})
-    [DecidableEq ι] (r k : ℕ) (hk : k ≤ (eW r).1.length) :
-    stepList a₀ a₁ eW ((eW r).1.drop ((eW r).1.length - k)) (.inl ⟨r, Fin.last _⟩) =
-      some (.inl ⟨r, ⟨(eW r).1.length - k, by omega⟩⟩) := by
+    [DecidableEq ι] (r k : ℕ) (hk : k ≤ (eW r).val.length) :
+    stepList a₀ a₁ eW ((eW r).val.drop ((eW r).val.length - k)) (.inl ⟨r, Fin.last _⟩) =
+      some (.inl ⟨r, ⟨(eW r).val.length - k, by omega⟩⟩) := by
   induction k with
   | zero => simp [stepList, Fin.last]
   | succ k ih =>
-    have hk' : (eW r).1.length - (k + 1) < (eW r).1.length := by omega
-    have hsucc : (eW r).1.length - (k + 1) + 1 = (eW r).1.length - k := by omega
+    have hk' : (eW r).val.length - (k + 1) < (eW r).val.length := by omega
+    have hsucc : (eW r).val.length - (k + 1) + 1 = (eW r).val.length - k := by omega
     rw [List.drop_eq_getElem_cons hk', stepList, hsucc, ih (by omega)]
     simp [step, ← hsucc]
 
 private lemma stepList_word {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w : List ι // w ≠ []})
     [DecidableEq ι] (r : ℕ) :
-    stepList a₀ a₁ eW (eW r).1 (.inl ⟨r, Fin.last _⟩) = some (.inl ⟨r, 0⟩) := by
-  simpa [Fin.last] using stepList_take_word a₀ a₁ eW r (eW r).1.length le_rfl
+    stepList a₀ a₁ eW (eW r).val (.inl ⟨r, Fin.last _⟩) = some (.inl ⟨r, 0⟩) := by
+  simpa [Fin.last] using stepList_take_word a₀ a₁ eW r (eW r).val.length le_rfl
 
 private lemma stepList_reach_zero_top {ι : Type v} {a₀ a₁ : ι} (hab : a₀ ≠ a₁)
     (eW : ℕ ≃ {w : List ι // w ≠ []}) [DecidableEq ι] (u : PrimVertex eW) :
@@ -206,7 +211,7 @@ private lemma stepList_reach_zero_top {ι : Type v} {a₀ a₁ : ι} (hab : a₀
       simp [stepList, step_a₁_inl_zero hab]
     have h2 : stepList a₀ a₁ eW (List.replicate r a₀) (.inr r) = some (.inr 0) := by
       simpa using stepList_replicate_a₀_inr a₀ a₁ eW r 0
-    exact ⟨[a₁] ++ List.replicate r a₀ ++ [a₁] ++ (eW r).1.take j.val,
+    exact ⟨[a₁] ++ List.replicate r a₀ ++ [a₁] ++ (eW r).val.take j.val,
       stepList_append_eq_some a₀ a₁ eW (stepList_take_word a₀ a₁ eW r j.val (by omega))
         (stepList_append_eq_some a₀ a₁ eW h1 (stepList_append_eq_some a₀ a₁ eW h2 h0))⟩
   · have h2 : stepList a₀ a₁ eW (List.replicate k a₀) (.inr k) = some (.inr 0) := by
@@ -221,7 +226,7 @@ private lemma stepList_reach_block_top {ι : Type v} (a₀ a₁ : ι)
   | zero => exact ⟨[], rfl⟩
   | succ r ih =>
     rcases ih with ⟨l, hl⟩
-    exact ⟨[a₀] ++ (eW r).1 ++ l, stepList_append_eq_some a₀ a₁ eW hl
+    exact ⟨[a₀] ++ (eW r).val ++ l, stepList_append_eq_some a₀ a₁ eW hl
       (stepList_append_eq_some a₀ a₁ eW (stepList_word a₀ a₁ eW r)
         (by simp [stepList, step_a₀_inl_zero]))⟩
 
@@ -231,20 +236,20 @@ private lemma stepList_reach {ι : Type v} {a₀ a₁ : ι} (hab : a₀ ≠ a₁
   obtain ⟨l₁, hl₁⟩ := stepList_reach_zero_top hab eW u
   rcases v with ⟨r, j⟩ | k
   · obtain ⟨l₂, hl₂⟩ := stepList_reach_block_top a₀ a₁ eW r
-    refine ⟨(eW r).1.drop j.val ++ l₂ ++ l₁,
+    refine ⟨(eW r).val.drop j.val ++ l₂ ++ l₁,
       stepList_append_eq_some a₀ a₁ eW hl₁ (stepList_append_eq_some a₀ a₁ eW hl₂ ?_)⟩
-    have h := stepList_drop_word a₀ a₁ eW r ((eW r).1.length - j.val) (Nat.sub_le _ _)
-    simpa [show (eW r).1.length - ((eW r).1.length - j.val) = j.val by omega] using h
+    have h := stepList_drop_word a₀ a₁ eW r ((eW r).val.length - j.val) (Nat.sub_le _ _)
+    simpa [show (eW r).val.length - ((eW r).val.length - j.val) = j.val by omega] using h
   · obtain ⟨l₂, hl₂⟩ := stepList_reach_block_top a₀ a₁ eW k
-    exact ⟨[a₁] ++ (eW k).1 ++ l₂ ++ l₁,
+    exact ⟨[a₁] ++ (eW k).val ++ l₂ ++ l₁,
       stepList_append_eq_some a₀ a₁ eW hl₁ (stepList_append_eq_some a₀ a₁ eW hl₂
         (stepList_append_eq_some a₀ a₁ eW (stepList_word a₀ a₁ eW k)
           (by simp [stepList, step_a₁_inl_zero hab])))⟩
 
 private def exitPath {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w : List ι // w ≠ []}) :
     PrimVertex eW → List ι
-  | .inl ⟨r, j⟩ => (eW r).1.take j.val
-  | .inr k => (eW 0).1 ++ [a₁] ++ List.replicate k a₀
+  | .inl ⟨r, j⟩ => (eW r).val.take j.val
+  | .inr k => (eW 0).val ++ [a₁] ++ List.replicate k a₀
 
 private def exitBlock {ι : Type v} (eW : ℕ ≃ {w : List ι // w ≠ []}) :
     PrimVertex eW → ℕ
@@ -255,7 +260,7 @@ private lemma exitPath_length {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w : 
     ∀ v : PrimVertex eW,
       (exitPath a₀ a₁ eW v).length = match v with
         | .inl ⟨_, j⟩ => j.val
-        | .inr k => (eW 0).1.length + 1 + k
+        | .inr k => (eW 0).val.length + 1 + k
   | .inl ⟨r, j⟩ => by simp [exitPath]; omega
   | .inr k => by simp [exitPath]; omega
 
@@ -264,7 +269,7 @@ private lemma stepList_exitPath {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w 
     stepList a₀ a₁ eW (exitPath a₀ a₁ eW v) v = some (.inl ⟨exitBlock eW v, 0⟩) := by
   rcases v with ⟨r, j⟩ | k
   · exact stepList_take_word a₀ a₁ eW r j.val (by omega)
-  · change stepList a₀ a₁ eW (((eW 0).1 ++ [a₁]) ++ List.replicate k a₀) (.inr k) =
+  · change stepList a₀ a₁ eW (((eW 0).val ++ [a₁]) ++ List.replicate k a₀) (.inr k) =
       some (.inl ⟨0, 0⟩)
     exact stepList_append_eq_some a₀ a₁ eW
       (by simpa using stepList_replicate_a₀_inr a₀ a₁ eW k 0)
@@ -272,12 +277,12 @@ private lemma stepList_exitPath {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w 
         (stepList_word a₀ a₁ eW 0))
 
 private lemma stepList_inl_le {ι : Type v} (a₀ a₁ : ι) (eW : ℕ ≃ {w : List ι // w ≠ []})
-    [DecidableEq ι] {r : ℕ} {j : Fin ((eW r).1.length + 1)} {l : List ι}
+    [DecidableEq ι] {r : ℕ} {j : Fin ((eW r).val.length + 1)} {l : List ι}
     {z : PrimVertex eW} (hl : l.length ≤ j.val)
     (hstep : stepList a₀ a₁ eW l (.inl ⟨r, j⟩) = some z) :
     z = .inl ⟨r, ⟨j.val - l.length, by omega⟩⟩ ∧
       ∀ (i : ℕ) (hi : i < l.length),
-        l[i] = (eW r).1[j.val - l.length + i]'(by omega) := by
+        l[i] = (eW r).val[j.val - l.length + i]'(by omega) := by
   induction l generalizing z with
   | nil =>
     simp only [stepList, Option.some.injEq] at hstep
@@ -367,15 +372,15 @@ private lemma stepList_before_exit {ι : Type v} {a₀ a₁ : ι}
     · by_cases hlk : l.length ≤ k
       · obtain ⟨hz, _⟩ := stepList_inr_le eW hlk hstep; rw [hz] at hEq; cases hEq
       · obtain ⟨_, h1⟩ := stepList_inr_gt eW (by omega) hstep
-        have htake_len : (l.take (l.length - (k + 1))).length < (eW 0).1.length := by
+        have htake_len : (l.take (l.length - (k + 1))).length < (eW 0).val.length := by
           simp; omega
         obtain ⟨hz, _⟩ := stepList_inl_le a₀ a₁ eW htake_len.le h1
         have hval := congrArg (vertexHeight (eW := eW)) (hz.symm.trans hEq)
         dsimp [vertexHeight, Fin.last] at hval; omega
     · obtain ⟨hdrop, h1⟩ := stepList_inr_gt eW (by omega) hstep
-      have htake_len : (l.take (l.length - (k + 1))).length = (eW 0).1.length := by simp; omega
+      have htake_len : (l.take (l.length - (k + 1))).length = (eW 0).val.length := by simp; omega
       obtain ⟨_, hget⟩ := stepList_inl_le a₀ a₁ eW htake_len.le h1
-      have htake_eq : l.take (l.length - (k + 1)) = (eW 0).1 :=
+      have htake_eq : l.take (l.length - (k + 1)) = (eW 0).val :=
         List.ext_getElem htake_len fun i hi₁ _ ↦ by rw [hget i hi₁]; simp [Fin.last, htake_len]
       rw [← List.take_append_drop (l.length - (k + 1)) l, htake_eq, hdrop]; simp [exitPath]
 
@@ -388,9 +393,9 @@ private lemma not_both_step_isSome {ι : Type v} {a₀ a₁ : ι} (hab : a₀ �
       by_contra h0
       obtain rfl : j = 0 := Fin.ext (by rw [Fin.val_zero]; omega); exact hz r rfl
     dsimp [step]; simp only [hpos, ↓reduceDIte]
-    by_cases h0 : a₀ = (eW r).1[j.val - 1]'(by omega)
+    by_cases h0 : a₀ = (eW r).val[j.val - 1]'(by omega)
     · right
-      have h1 : a₁ ≠ (eW r).1[j.val - 1]'(by omega) := fun h ↦ hab (h0.trans h.symm)
+      have h1 : a₁ ≠ (eW r).val[j.val - 1]'(by omega) := fun h ↦ hab (h0.trans h.symm)
       simp [h1]
     · left; simp [h0]
   · left; simp [step, hab]
@@ -533,7 +538,7 @@ private lemma graphAlgHom_word_apply (K : Type u) {ι : Type v} [Field K]
     graphAlgHom K a₀ a₁ eW (word K l) f z =
       ∑ u ∈ f.support,
         (Option.elim (stepList a₀ a₁ eW l u) 0 fun y ↦ Finsupp.single y (f u)) z := by
-  conv_lhs => rw [← Finsupp.sum_single f, Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+  conv_lhs => rw [← Finsupp.sum_single f, Finsupp.sum, map_sum, sum_apply]
   exact Finset.sum_congr rfl fun u _ ↦ by rw [graphAlgHom_word_single]
 
 private lemma graphAlgHom_word_apply_eq (K : Type u) {ι : Type v} [Field K]
@@ -554,7 +559,7 @@ private lemma graphAlgHom_word_apply_eq (K : Type u) {ι : Type v} [Field K]
       · subst hyz; simp [stepList_injective a₀ a₁ eW l hu hstep]
       · have huv : u ≠ v := fun h ↦ by
           subst h; rw [hstep] at hu; exact hyz (Option.some.inj hu).symm
-        simp [hyz, huv]
+        simp [Ne.symm hyz, huv]
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
   split_ifs with hv
   · rfl
@@ -679,48 +684,48 @@ private lemma graphModule_annihilator_eq_bot (K : Type u) {ι : Type v} [Field K
   · let m₀ : PrimVertex eW →₀ K := Finsupp.single (.inr 0) 1
     have hm₀ : graphAlgHom K a₀ a₁ eW P m₀ = 0 := Module.mem_annihilator.mp hP m₀
     have hcoeff : (graphAlgHom K a₀ a₁ eW P m₀) (.inr 0) = Q.coeff u₀ := by
-      rw [hP_eq, map_sum, LinearMap.sum_apply, Finsupp.finsetSum_apply]
+      rw [hP_eq, map_sum, LinearMap.sum_apply, sum_apply]
       have hterm : ∀ u ∈ Q.coeff.support,
           (graphAlgHom K a₀ a₁ eW (Q.coeff u • word K u.toList) m₀) (.inr 0) =
             if u = u₀ then Q.coeff u else 0 := fun u hu ↦ by
         have hu_nil := List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero (hlen ▸ hmax u hu))
         have hu_eq : u = u₀ := FreeMonoid.toListEquiv.injective
           (hu_nil.trans (List.eq_nil_of_length_eq_zero hlen).symm)
-        rw [map_smul, LinearMap.smul_apply, Finsupp.smul_apply, hu_nil, word_nil, map_one,
+        rw [map_smul, LinearMap.smul_apply, smul_apply, hu_nil, word_nil, map_one,
           one_apply_eq_self]
         simp [m₀, hu_eq]
       rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']; simp [hu₀]
     exact (Finsupp.mem_support_iff.mp hu₀) (by rw [hm₀] at hcoeff; exact hcoeff.symm)
   · have hne : u₀.toList ≠ [] := fun h ↦ hlen (by simp [h])
     let r : ℕ := eW.symm ⟨u₀.toList, hne⟩
-    have hr_val : (eW r).1 = u₀.toList :=
+    have hr_val : (eW r).val = u₀.toList :=
       congrArg Subtype.val (eW.apply_symm_apply ⟨u₀.toList, hne⟩)
     let m₀ : PrimVertex eW →₀ K := Finsupp.single (.inl ⟨r, Fin.last _⟩) 1
     have hm₀ : graphAlgHom K a₀ a₁ eW P m₀ = 0 := Module.mem_annihilator.mp hP m₀
     have hcoeff : (graphAlgHom K a₀ a₁ eW P m₀) (.inl ⟨r, 0⟩) = Q.coeff u₀ := by
-      rw [hP_eq, map_sum, LinearMap.sum_apply, Finsupp.finsetSum_apply]
+      rw [hP_eq, map_sum, LinearMap.sum_apply, sum_apply]
       have hterm : ∀ u ∈ Q.coeff.support,
           (graphAlgHom K a₀ a₁ eW (Q.coeff u • word K u.toList) m₀) (.inl ⟨r, 0⟩) =
             if u = u₀ then Q.coeff u else 0 := fun u hu ↦ by
-        rw [map_smul, LinearMap.smul_apply, Finsupp.smul_apply, graphAlgHom_word_single]
+        rw [map_smul, LinearMap.smul_apply, smul_apply, graphAlgHom_word_single]
         by_cases hu_eq : u = u₀
         · subst hu_eq
           have hword : stepList a₀ a₁ eW u.toList (.inl ⟨r, Fin.last _⟩) =
               some (.inl ⟨r, 0⟩) := by
             rw [← hr_val]
-            simpa [Fin.last] using stepList_take_word a₀ a₁ eW r (eW r).1.length le_rfl
+            simpa [Fin.last] using stepList_take_word a₀ a₁ eW r (eW r).val.length le_rfl
           simp [hword]
         · cases hstep : stepList a₀ a₁ eW u.toList (.inl ⟨r, Fin.last _⟩) with
           | none => simp [hu_eq]
           | some z =>
             by_cases hz : z = .inl ⟨r, 0⟩
             · exfalso
-              have hle : u.toList.length ≤ (Fin.last (eW r).1.length).val := by
+              have hle : u.toList.length ≤ (Fin.last (eW r).val.length).val := by
                 simpa [Fin.last, hr_val] using hmax u hu
               obtain ⟨hz_eq, hget⟩ := stepList_inl_le a₀ a₁ eW hle hstep
               have hval := congrArg (vertexHeight (eW := eW)) (hz_eq.symm.trans hz)
               dsimp [vertexHeight, Fin.last] at hval
-              have hlen_eq : u.toList.length = (eW r).1.length := by omega
+              have hlen_eq : u.toList.length = (eW r).val.length := by omega
               exact hu_eq (FreeMonoid.toListEquiv.injective
                 ((List.ext_getElem hlen_eq fun i hi₁ _ ↦ by
                   rw [hget i hi₁]; simp [Fin.last, hlen_eq]).trans hr_val))
@@ -754,7 +759,7 @@ theorem exists_isSimpleModule_annihilator_bot {K : Type u} {ι : Type v}
     (fun n : ℕ ↦ (⟨List.replicate (n + 1) a₀, by simp [List.replicate_succ]⟩ :
       {w : List ι // w ≠ []}))
     fun m n hmn ↦ by
-      have hlen := congrArg (fun x : {w : List ι // w ≠ []} ↦ x.1.length) hmn
+      have hlen := congrArg (fun x : {w : List ι // w ≠ []} ↦ x.val.length) hmn
       simp only [List.length_replicate, Nat.add_right_cancel_iff] at hlen; exact hlen
   obtain ⟨eW⟩ := nonempty_equiv_of_countable (α := ℕ) (β := {w : List ι // w ≠ []})
   exact ⟨PrimVertex eW →₀ K, inferInstance, graphModule K a₀ a₁ eW,
@@ -809,7 +814,7 @@ theorem isRightPrimitive_bot {K : Type u} {ι : Type v}
       map_add' := fun _ _ ↦ by simp }
   rw [TwoSidedIdeal.isRightPrimitive_iff,
     show (⊥ : TwoSidedIdeal (FreeAlgebra K ι)).op = ⊥ from by
-      ext y; simp [TwoSidedIdeal.mem_op_iff]]
+      ext y; simp]
   exact isLeftPrimitive_bot_of_ringEquiv revEquiv isLeftPrimitive_bot
 
 /-- **Empty-alphabet boundary case**: over any field `K` and empty alphabet `ι`,

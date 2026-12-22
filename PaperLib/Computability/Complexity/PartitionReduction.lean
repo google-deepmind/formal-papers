@@ -32,6 +32,12 @@ Formalizes the classical base-8 (3-bit chunk, zero-carry) polynomial-time Karp r
   `threeSATLanguage ≤_m^p posPartitionLanguage`.
 - `Computability.threeSATToPartition_satWitnessThreeSAT_mem`,
   `Computability.threeSATToPartition_unsatWitnessThreeSAT_not_mem`: concrete non-vacuity witnesses.
+
+## References
+
+* Junior Michel, Anier Soria Lorente, Jean Marie-Vilaire, *Sharp Gromov Hyperbolicity Constants
+  for Cartesian Products of Finitely Many Trees*, arXiv:2610.24253 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

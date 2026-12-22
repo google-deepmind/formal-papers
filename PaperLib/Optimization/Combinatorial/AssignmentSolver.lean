@@ -31,6 +31,12 @@ for the minimum-cost `π`-assignment problem over any linearly ordered abelian g
 - `Optimization.MinCostAssignment.solveFin`, `Optimization.MinCostAssignment.solveFin_spec`.
 - `Optimization.MinCostAssignment.solve`, `Optimization.MinCostAssignment.solve_def`,
   `Optimization.MinCostAssignment.solve_spec`.
+
+## References
+
+* Peng Wang, Huikang Liu, Zirui Zhou, Anthony Man-Cho So, *Optimal Non-Convex Exact Recovery in
+  Stochastic Block Model via Projected Power Method*, arXiv:2106.05644 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -241,13 +247,13 @@ private lemma argminCluster_le {n K : ℕ} {G : Type*} [LinearOrder G]
     (hK : 0 < K) (c : Fin n → Fin K → G) (i : Fin n) (l : Fin K) :
     c i (argminCluster hK c i) ≤ c i l :=
   finIdxLoop_ind (N := K) (fun best k ↦ if c i k < c i best then k else best)
-    ⟨0, hK⟩ (fun m best ↦ ∀ j : Fin K, j.1 < m → c i best ≤ c i j) (fun _ hj ↦ by omega)
+    ⟨0, hK⟩ (fun m best ↦ ∀ j : Fin K, j.val < m → c i best ≤ c i j) (fun _ hj ↦ by omega)
     (fun m hm best ih j hj ↦ by
       split_ifs with hlt <;> rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hltm | heqm
       · exact hlt.le.trans (ih j hltm)
       · rw [show j = ⟨m, hm⟩ from Fin.ext heqm]
       · exact ih j hltm
-      · rw [show j = ⟨m, hm⟩ from Fin.ext heqm]; exact le_of_not_gt hlt) K le_rfl l l.2
+      · rw [show j = ⟨m, hm⟩ from Fin.ext heqm]; exact le_of_not_gt hlt) K le_rfl l l.isLt
 
 private def insertAllTargets {n K : ℕ} {G : Type*} [AddCommGroup G] [LinearOrder G]
     (c : Fin n → Fin K → G) (i : Fin n) (k : Fin K) (heaps : HeapGrid n K G) :
@@ -277,22 +283,22 @@ private lemma insertAllTargets_spec {n K B : ℕ} {G : Type*} [AddCommGroup G] [
       let r := LeftistHeap.insertWithCost (toLex (c i l - c i k, i)) (st.1 k l)
       (fun k' l' ↦ if k' = k ∧ l' = l then r.1 else st.1 k' l', st.2 + r.2))
     (heaps, 0)
-    (fun m st ↦ (∀ k' l', st.1 k' l' = if k' = k ∧ l' ≠ k ∧ l'.1 < m then
+    (fun m st ↦ (∀ k' l', st.1 k' l' = if k' = k ∧ l' ≠ k ∧ l'.val < m then
         (LeftistHeap.insertWithCost (toLex (c i l' - c i k, i)) (heaps k' l')).1
       else heaps k' l') ∧ st.2 ≤ m * L) ⟨fun _ _ ↦ by simp, by simp⟩
     (fun m hm (hs, cost) ih ↦ by
       dsimp only at ih ⊢; let l : Fin K := ⟨m, hm⟩
       have hiff : ∀ k' l' : Fin K, ¬(k' = k ∧ l' = l) → l' ≠ k →
-          ((k' = k ∧ l'.1 < m + 1) ↔ (k' = k ∧ l'.1 < m)) := fun k' l' hne _ ↦
-        ⟨fun ⟨h1, h3⟩ ↦ ⟨h1, by have : l'.1 ≠ m := fun e ↦ hne ⟨h1, Fin.ext e⟩; omega⟩,
+          ((k' = k ∧ l'.val < m + 1) ↔ (k' = k ∧ l'.val < m)) := fun k' l' hne _ ↦
+        ⟨fun ⟨h1, h3⟩ ↦ ⟨h1, by have : l'.val ≠ m := fun e ↦ hne ⟨h1, Fin.ext e⟩; omega⟩,
           fun ⟨h1, h3⟩ ↦ ⟨h1, by omega⟩⟩
       split_ifs with hlk
       · refine ⟨fun k' l' ↦ (ih.1 k' l').trans ?_, ih.2.trans (Nat.mul_le_mul_right L (by omega))⟩
         by_cases h1 : k' = k ∧ l' ≠ k
         · have hne : ¬(k' = k ∧ l' = l) := fun ⟨_, h⟩ ↦ h1.2 (h.trans hlk)
-          have hlt_iff : l'.1 < m + 1 ↔ l'.1 < m :=
+          have hlt_iff : l'.val < m + 1 ↔ l'.val < m :=
             ⟨fun h ↦ ((hiff k' l' hne h1.2).mp ⟨h1.1, h⟩).2, fun h ↦ by omega⟩
-          by_cases hm' : l'.1 < m
+          by_cases hm' : l'.val < m
           · rw [ite_eq_left_iff.mpr fun h ↦ absurd ⟨h1.1, h1.2, hm'⟩ h,
               ite_eq_left_iff.mpr fun h ↦ absurd ⟨h1.1, h1.2, hlt_iff.mpr hm'⟩ h]
           · rw [ite_eq_right_iff.mpr (by tauto), ite_eq_right_iff.mpr (by tauto)]
@@ -317,7 +323,7 @@ private lemma insertAllTargets_spec {n K B : ℕ} {G : Type*} [AddCommGroup G] [
       if k' = k ∧ l' ≠ k then
         (LeftistHeap.insertWithCost (toLex (c i l' - c i k, i)) (heaps k' l')).1
       else heaps k' l' := fun k' l' ↦ by
-    dsimp only [insertAllTargets]; simpa [l'.2] using hloop.1 k' l'
+    dsimp only [insertAllTargets]; simpa [l'.isLt] using hloop.1 k' l'
   have hpt : ∀ k' l', ((insertAllTargets c i k heaps).1 k' l').size ≤
       (heaps k' l').size + if k' = k then 1 else 0 := fun k' l' ↦ by
     rw [heq k' l']
@@ -364,8 +370,8 @@ private lemma initSolver_spec {n K : ℕ} {G : Type*} [AddCommGroup G] [LinearOr
     let ins := insertAllTargets c i k st.2.1
     (counts', ins.1, st.2.2 + K + ins.2)) ((fun _ ↦ 0), (fun _ _ ↦ .leaf), 0)
     (fun m st ↦
-      (∀ k, st.1 k = (Finset.univ.filter fun i : Fin n ↦ i.1 < m ∧ assign i = k).card) ∧
-      HeapInv c assign (fun i ↦ i.1 < m) st.2.1 ∧ (∀ k l, (st.2.1 k l).size ≤ m) ∧
+      (∀ k, st.1 k = (Finset.univ.filter fun i : Fin n ↦ i.val < m ∧ assign i = k).card) ∧
+      HeapInv c assign (fun i ↦ i.val < m) st.2.1 ∧ (∀ k l, (st.2.1 k l).size ≤ m) ∧
       st.2.2 + L * totalHeapSize st.2.1 ≤ m * K + 2 * m * K * L)
     ⟨fun _ ↦ by simp, fun _ _ ↦ ⟨by simp, by simp, by simp, fun _ _ h _ ↦ by omega⟩,
       fun _ _ ↦ by simp, by simp [totalHeapSize]⟩
@@ -374,12 +380,12 @@ private lemma initSolver_spec {n K : ℕ} {G : Type*} [AddCommGroup G] [LinearOr
       obtain ⟨heq, hpt, hths, hcost⟩ := insertAllTargets_spec (B := 2 * n) c i k
         (fun k' l' ↦ (ih.2.1 k' l').1) (fun k' l' ↦ (ih.2.2.1 k' l').trans (by omega))
       refine ⟨fun k' ↦ ?_, fun k' l' ↦ ?_, fun k' l' ↦ ?_, ?_⟩
-      · have hstep : ∀ j : Fin n, (if j.1 < m + 1 ∧ assign j = k' then 1 else 0) =
-            (if j.1 < m ∧ assign j = k' then 1 else 0) +
+      · have hstep : ∀ j : Fin n, (if j.val < m + 1 ∧ assign j = k' then 1 else 0) =
+            (if j.val < m ∧ assign j = k' then 1 else 0) +
               if j = i then (if k' = k then 1 else 0) else 0 := fun j ↦ by
           by_cases hj : j = i
           · subst hj; simp [i, k, eq_comm]
-          · have : j.1 ≠ m := fun h ↦ hj (Fin.ext h)
+          · have : j.val ≠ m := fun h ↦ hj (Fin.ext h)
             simp [hj, Nat.lt_succ_iff, le_iff_lt_or_eq, this]
         rw [ih.1 k']
         simp only [Finset.card_filter, hstep, Finset.sum_add_distrib, Finset.sum_ite_eq',
@@ -440,9 +446,9 @@ private lemma pickMinUnvisited_spec {K : ℕ} {G : Type*} [LinearOrder G]
       ∀ v, visited v = false → dist u ≤ dist v := by
   have hloop := finIdxLoop_ind (N := K) (fun best k ↦ if visited k then best else match best with
       | none => some k | some b => if dist k < dist b then some k else some b) none
-    (fun m best ↦ (best = none → ∀ j : Fin K, j.1 < m → visited j = true) ∧
+    (fun m best ↦ (best = none → ∀ j : Fin K, j.val < m → visited j = true) ∧
       (∀ u, best = some u → visited u = false ∧
-        ∀ j : Fin K, j.1 < m → visited j = false → dist u ≤ dist j))
+        ∀ j : Fin K, j.val < m → visited j = false → dist u ≤ dist j))
     ⟨fun _ _ hj ↦ by omega, (fun _ h ↦ nomatch h)⟩
     (fun m hm best ih ↦ by
       let k : Fin K := ⟨m, hm⟩; split_ifs with hvis
@@ -469,8 +475,8 @@ private lemma pickMinUnvisited_spec {K : ℕ} {G : Type*} [LinearOrder G]
               (ihb.2 j · hv)
               fun e ↦ by rw [show j = k from Fin.ext e]; exact le_of_not_gt hlt⟩) K le_rfl
   cases hres : (pickMinUnvisited visited dist).1 with
-  | none => rcases hex with ⟨x, hx⟩; have := hloop.1 hres x x.2; simp [hx] at this
-  | some u => obtain ⟨hu1, hu2⟩ := hloop.2 u hres; exact ⟨u, rfl, hu1, fun v hv ↦ hu2 v v.2 hv⟩
+  | none => rcases hex with ⟨x, hx⟩; have := hloop.1 hres x x.isLt; simp [hx] at this
+  | some u => obtain ⟨hu1, hu2⟩ := hloop.2 u hres; exact ⟨u, rfl, hu1, fun v hv ↦ hu2 v v.isLt hv⟩
 
 private def dijkstraRelaxEdge {n K : ℕ} {G : Type*} [AddCommGroup G] [LinearOrder G]
     (assign : Fin n → Fin K) (w : Fin K → G) (u : Fin K)
@@ -571,7 +577,7 @@ private lemma dijkstraStep_preserves {n K B : ℕ} {G : Type*} [AddCommGroup G] 
       (∀ x, vis' x = true → cur.dist x = st.dist x ∧ cur.parent x = st.parent x) ∧
       (∀ x, cur.dist x ≤ st.dist x ∧ 0 ≤ cur.dist x) ∧
       (∀ x, vis' x = false → st.dist u ≤ cur.dist x) ∧
-      (∀ x : Fin K, x.1 < r → vis' x = false → ∀ j, assign j = u →
+      (∀ x : Fin K, x.val < r → vis' x = false → ∀ j, assign j = u →
         cur.dist x ≤ cur.dist u + ((c j x - c j u + w u - w x : G) : WithTop G)) ∧
       (∀ x a i, cur.parent x = some (a, i) →
         (cur.parent x = st.parent x ∧ cur.dist x = st.dist x) ∨
@@ -688,7 +694,7 @@ private lemma dijkstraStep_preserves {n K B : ℕ} {G : Type*} [AddCommGroup G] 
         · simp only [vis', hbu, ↓reduceIte] at hbv
           exact (hmono b u hbv hu_unvis).trans (le_add_of_nonneg_right
             (WithTop.coe_le_coe.mpr (hred_nonneg u j b (hau ▸ hj))))
-      · exact (erel b b.2 (Bool.eq_false_iff.mpr hbv) j (hau ▸ hj)).trans_eq (by rw [eu_dist])
+      · exact (erel b b.isLt (Bool.eq_false_iff.mpr hbv) j (hau ▸ hj)).trans_eq (by rw [eu_dist])
     · exact (edist_le b).1.trans (hrel a (by simpa [vis', hau] using ha) j hj b)
   · intro x a i hp; rcases epar x a i hp with ⟨hp', hd'⟩ | ⟨rfl, _, hai, hne, hd'⟩
     · obtain ⟨hsa, hne, hai, hsd⟩ := hpar x a i (hp'.symm.trans hp)
@@ -797,7 +803,7 @@ private lemma findDeficit_spec {K : ℕ} (counts π : Fin K → ℕ) (hdef : ∃
   have hloop := finIdxLoop_ind (N := K) (fun acc k ↦ match acc with
       | some _ => acc | none => if counts k < π k then some k else none) none
     (fun m acc ↦ (∀ t, acc = some t → counts t < π t) ∧
-      (acc = none → ∀ j : Fin K, j.1 < m → π j ≤ counts j))
+      (acc = none → ∀ j : Fin K, j.val < m → π j ≤ counts j))
     ⟨(fun _ h ↦ nomatch h), fun _ _ hj ↦ by omega⟩
     (fun m hm acc ih ↦ by
       cases acc with
@@ -808,7 +814,7 @@ private lemma findDeficit_spec {K : ℕ} (counts π : Fin K → ℕ) (hdef : ∃
         · exact ⟨(fun _ h ↦ nomatch h), fun _ j hj ↦ (Nat.lt_succ_iff_lt_or_eq.mp hj).elim
             (ih.2 rfl j) fun e ↦ by rw [show j = ⟨m, hm⟩ from Fin.ext e]; omega⟩) K le_rfl
   cases hres : (findDeficit counts π).1 with
-  | none => rcases hdef with ⟨t, ht⟩; have := hloop.2 hres t t.2; omega
+  | none => rcases hdef with ⟨t, ht⟩; have := hloop.2 hres t t.isLt; omega
   | some t => exact ⟨t, rfl, hloop.1 t hres⟩
 
 private def ValidMoves {n K : ℕ} {G : Type*} [Sub G] (c : Fin n → Fin K → G)

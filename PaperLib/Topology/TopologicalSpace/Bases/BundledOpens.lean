@@ -45,6 +45,11 @@ negative witnesses on `ℤ`.
   `PaperLib.TopologicalSpace.Opens.not_isBasis_pair_bot_top_int`, and
   `PaperLib.TopologicalSpace.Opens.exists_nontrivial_not_isBasis`: concrete non-vacuity and
   non-tautology witnesses on `ℤ`.
+
+## References
+
+* Michael Björklund, Tobias Hartnick, *Dynamics on spaces of quasimorphisms and applications to
+  approximate lattice theory*, arXiv:2312.14100 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +187,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 bundled open sets on the domain. -/
 theorem IsBasis.comap_image_of_isInducing {B : Set (Opens Y)} (hB : IsBasis B) (f : C(X, Y))
     (hf : Topology.IsInducing f) : IsBasis (Opens.comap f '' B) := by
-  have heq : Opens.comap f '' B = {⟨f ⁻¹' U, U.2.preimage hf.continuous⟩ | U ∈ B} := by
+  have heq : Opens.comap f '' B = {⟨f ⁻¹' U, U.is_open'.preimage hf.continuous⟩ | U ∈ B} := by
     ext U
     exact ⟨fun ⟨V, hV, hVU⟩ ↦ ⟨V, hV, hVU⟩, fun ⟨V, hV, hVU⟩ ↦ ⟨V, hV, hVU⟩⟩
   exact heq ▸ hB.of_isInducing hf
@@ -229,7 +234,7 @@ theorem singletons_int_ne_univ :
 bundled open sets that forms an `Opens.IsBasis`. -/
 theorem exists_nontrivial_isBasis :
     ∃ (X : Type) (t : TopologicalSpace X)
-      (B : {S : Set (@Opens X t) // S ≠ Set.univ}), Nontrivial X ∧ @IsBasis X t B.1 :=
+      (B : {S : Set (@Opens X t) // S ≠ Set.univ}), Nontrivial X ∧ @IsBasis X t B.val :=
   ⟨ℤ, inferInstance, ⟨_, singletons_int_ne_univ⟩, ⟨⟨0, 1, by decide⟩⟩, isBasis_singletons_int⟩
 
 /-- On discrete `ℤ`, the two-element family `{⊥, ⊤}` is not a basis of bundled open sets. -/
@@ -250,7 +255,7 @@ sets containing both `⊥` and `⊤` that fails to be an `Opens.IsBasis`. -/
 theorem exists_nontrivial_not_isBasis :
     ∃ (X : Type) (t : TopologicalSpace X)
       (B : {S : Set (@Opens X t) // (⊥ : @Opens X t) ∈ S ∧ (⊤ : @Opens X t) ∈ S}),
-      Nontrivial X ∧ ¬ @IsBasis X t B.1 :=
+      Nontrivial X ∧ ¬ @IsBasis X t B.val :=
   ⟨ℤ, inferInstance,
     ⟨{⊥, ⊤}, Set.mem_insert ⊥ {⊤}, Set.mem_insert_of_mem ⊥ (Set.mem_singleton ⊤)⟩,
     ⟨⟨0, 1, by decide⟩⟩,
@@ -273,7 +278,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 theorem isBasis_opensCongr_image (e : X ≃ₜ Y) {B : Set (Opens X)} (hB : IsBasis B) :
     IsBasis (e.opensCongr '' B) := by
   rw [_root_.Homeomorph.opensCongr_apply]
-  exact PaperLib.TopologicalSpace.Opens.IsBasis.comap_image_of_isInducing hB (e.symm : C(Y, X))
+  exact PaperLib.TopologicalSpace.Opens.IsBasis.comap_image_of_isInducing hB e.symm.toContinuousMap
     e.symm.isInducing
 
 /-- Transporting a family of bundled open sets along `Homeomorph.opensCongr` preserves and reflects

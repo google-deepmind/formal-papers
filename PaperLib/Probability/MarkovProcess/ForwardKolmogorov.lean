@@ -24,6 +24,12 @@ and the controlled probability flow `Matrix.markovFlow`.
 
 * `ProbabilityTheory.inhomogeneousJumpChain_prob_eq_markovEvolution`
 * `ProbabilityTheory.inhomogeneousJumpChain_prob_eq_markovFlow`
+
+## References
+
+* Bernd Heidergott, Frank den Hollander, Ines Lindner, Azadeh Parvaneh, *Optimal Structure of
+  Signal Networks for Efficient Information Aggregation*, arXiv:2505.21350 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +107,7 @@ private lemma jumpChainStep_factors_unif (Q : ℝ → Matrix S S ℝ) (Λ : ℝ)
     let _ : Nonempty S := ⟨i₀⟩
     obtain ⟨G, hG_meas, hG_eq⟩ := jumpChainStep_factors_unif Q Λ i₀ ξ m
     let proj : (↥({k : ℕ | k < m + 1}) → unitInterval) → (↥({k : ℕ | k < m}) → unitInterval) :=
-      fun w r ↦ w ⟨r.1, Nat.lt_succ_of_lt r.2⟩
+      fun w r ↦ w ⟨r.val, Nat.lt_succ_of_lt r.property⟩
     have hproj : Measurable proj := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
     let G' : (↥({k : ℕ | k < m + 1}) → unitInterval) → S := fun w ↦
       selectFromRow (Matrix.uniformizedChain (Q (clockArrivalReal (m + 1) ξ)) Λ (G (proj w)))
@@ -234,7 +240,7 @@ private lemma prefix_factors_clock {Q : ℝ → Matrix S S ℝ} (hQ : Measurable
   | m + 1 => by
     obtain ⟨F, hF_m, hF_eq⟩ := prefix_factors_clock hQ Λ m
     let proj : (↥({k : ℕ | k < m + 1}) → ℝ) → (↥({k : ℕ | k < m}) → ℝ) :=
-      fun w r ↦ w ⟨r.1, Nat.lt_succ_of_lt r.2⟩
+      fun w r ↦ w ⟨r.val, Nat.lt_succ_of_lt r.property⟩
     let gapAt : (↥({k : ℕ | k < m + 1}) → ℝ) → ℝ := fun w ↦
       let x := w ⟨m, Nat.lt_succ_self m⟩
       ((if 0 < x then Real.toNNReal x else 1 : ℝ≥0) : ℝ)

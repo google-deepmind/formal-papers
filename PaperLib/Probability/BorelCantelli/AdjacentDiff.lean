@@ -71,6 +71,11 @@ union upper bounds of Kounias and Hunter–Worsley on finite measure spaces:
   `ProbabilityTheory.measureReal_biUnion_Iic_eq_sum_sub_sum_inter_adj_of_monotoneOn`,
   `ProbabilityTheory.measureReal_biUnion_Iic_eq_sum_sub_sum_inter_adj_of_monotone`: Kounias and
   Hunter–Worsley finite union upper bounds and monotone chain sharpness.
+
+## References
+
+* Alexei Stepanov, *Note on the First Part of Borel-Cantelli Lemma*, arXiv:2301.12123 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,21 +189,21 @@ end Set
 namespace MeasureTheory
 
 private lemma tsum_subtype_ge_eq_tsum_add (f : ℕ → ℝ≥0∞) (m : ℕ) :
-    (∑' k : {k // m ≤ k}, f k.1) = ∑' k : ℕ, f (m + k) := by
+    (∑' k : {k // m ≤ k}, f k.val) = ∑' k : ℕ, f (m + k) := by
   let e : ℕ ≃ {k // m ≤ k} :=
     { toFun := fun k ↦ ⟨m + k, Nat.le_add_right m k⟩
-      invFun := fun k ↦ k.1 - m
+      invFun := fun k ↦ k.val - m
       left_inv := fun k ↦ Nat.add_sub_cancel_left m k
       right_inv := fun ⟨k, hk⟩ ↦ Subtype.ext (Nat.add_sub_of_le hk) }
-  exact (Equiv.tsum_eq e (fun k : {k // m ≤ k} ↦ f k.1)).symm
+  exact (Equiv.tsum_eq e (fun k : {k // m ≤ k} ↦ f k.val)).symm
 
 private lemma tendsto_tsum_subtype_ge_atTop_zero {f : ℕ → ℝ≥0∞} (hf : (∑' k, f k) ≠ ∞) :
-    Tendsto (fun m : ℕ ↦ ∑' k : {k // m ≤ k}, f k.1) atTop (𝓝 0) := by
+    Tendsto (fun m : ℕ ↦ ∑' k : {k // m ≤ k}, f k.val) atTop (𝓝 0) := by
   have h1 := (ENNReal.tendsto_tsum_compl_atTop_zero hf).comp tendsto_finset_range
   refine h1.congr fun m ↦ ?_
   let e : {k // k ∉ Finset.range m} ≃ {k // m ≤ k} :=
     Equiv.subtypeEquivRight fun k ↦ by simp
-  exact Equiv.tsum_eq e (fun k : {k // m ≤ k} ↦ f k.1)
+  exact Equiv.tsum_eq e (fun k : {k // m ≤ k} ↦ f k.val)
 
 private lemma measure_limsup_le_biUnion_Ici {Ω F : Type*} [FunLike F (Set Ω) ℝ≥0∞]
     [OuterMeasureClass F Ω] (μ : F) (E : ℕ → Set Ω) (m : ℕ) :
@@ -225,9 +230,9 @@ variable {Ω F : Type*} [FunLike F (Set Ω) ℝ≥0∞] [OuterMeasureClass F Ω]
 /-- Forward Barndorff-Nielsen tail-union bound for any outer measure `μ`:
 `μ (⋃ k ≥ m, E k) ≤ μ (E m) + ∑' k : {k // m ≤ k}, μ (E (k.1 + 1) \ E k.1)`. -/
 theorem measure_biUnion_Ici_le_add_tsum_diff_succ (μ : F) (E : ℕ → Set Ω) (m : ℕ) :
-    μ (⋃ k ≥ m, E k) ≤ μ (E m) + ∑' k : {k // m ≤ k}, μ (E (k.1 + 1) \ E k.1) := by
-  have hunion : (⋃ k ≥ m, (E (k + 1) \ E k)) = ⋃ k : {k // m ≤ k}, (E (k.1 + 1) \ E k.1) :=
-    (iUnion_subtype (fun k ↦ m ≤ k) (fun k ↦ E (k.1 + 1) \ E k.1)).symm
+    μ (⋃ k ≥ m, E k) ≤ μ (E m) + ∑' k : {k // m ≤ k}, μ (E (k.val + 1) \ E k.val) := by
+  have hunion : (⋃ k ≥ m, (E (k + 1) \ E k)) = ⋃ k : {k // m ≤ k}, (E (k.val + 1) \ E k.val) :=
+    (iUnion_subtype (fun k ↦ m ≤ k) (fun k ↦ E (k.val + 1) \ E k.val)).symm
   rw [Set.biUnion_Ici_eq_union_iUnion_diff_succ E m, hunion]
   exact (measure_union_le _ _).trans (add_le_add_right (measure_iUnion_le _) _)
 
@@ -244,14 +249,14 @@ transition series `∑' k, μ (E (k + 1) \ E k)` is finite,
 theorem measure_limsup_le_liminf_of_tsum_diff_succ_ne_top {E : ℕ → Set Ω}
     (hsum : (∑' k, μ (E (k + 1) \ E k)) ≠ ∞) :
     μ (limsup E atTop) ≤ liminf (fun n ↦ μ (E n)) atTop := by
-  have htail : Tendsto (fun m : ℕ ↦ ∑' k : {k // m ≤ k}, μ (E (k.1 + 1) \ E k.1)) atTop (𝓝 0) :=
+  have htail : Tendsto (fun m : ℕ ↦ ∑' k : {k // m ≤ k}, μ (E (k.val + 1) \ E k.val)) atTop (𝓝 0) :=
     tendsto_tsum_subtype_ge_atTop_zero hsum
   have hbound : ∀ m : ℕ, μ (limsup E atTop) ≤
-      μ (E m) + ∑' k : {k // m ≤ k}, μ (E (k.1 + 1) \ E k.1) := fun m ↦
+      μ (E m) + ∑' k : {k // m ≤ k}, μ (E (k.val + 1) \ E k.val) := fun m ↦
     (measure_limsup_le_biUnion_Ici μ E m).trans
       (measure_biUnion_Ici_le_add_tsum_diff_succ μ E m)
   have hlim : μ (limsup E atTop) ≤ liminf
-      ((fun m ↦ μ (E m)) + fun m ↦ ∑' k : {k // m ≤ k}, μ (E (k.1 + 1) \ E k.1)) atTop :=
+      ((fun m ↦ μ (E m)) + fun m ↦ ∑' k : {k // m ≤ k}, μ (E (k.val + 1) \ E k.val)) atTop :=
     le_liminf_of_le (by isBoundedDefault) (Eventually.of_forall hbound)
   rwa [ENNReal.liminf_add_of_right_tendsto_zero htail (fun m ↦ μ (E m))] at hlim
 
@@ -303,7 +308,7 @@ measurability hypotheses on the sets `E k`):
 theorem measure_biUnion_Ici_le_liminf_add_tsum_diff_pred (μ : Measure Ω) (E : ℕ → Set Ω)
     (m : ℕ) :
     μ (⋃ k ≥ m, E k) ≤
-      liminf (fun N ↦ μ (E N)) atTop + ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1)) := by
+      liminf (fun N ↦ μ (E N)) atTop + ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1)) := by
   let W : ℕ → Set Ω := fun n ↦ ⋃ k ∈ Finset.Icc m (m + n), E k
   have hW_mono : Monotone W := fun a b hab ↦
     biUnion_subset_biUnion_left (Finset.Icc_subset_Icc_right (Nat.add_le_add_left hab m))
@@ -316,14 +321,14 @@ theorem measure_biUnion_Ici_le_liminf_add_tsum_diff_pred (μ : Measure Ω) (E : 
     rw [← hW_union]
     exact tendsto_measure_iUnion_atTop hW_mono
   have hbound : ∀ n : ℕ, μ (W n) ≤
-      μ (E (m + n)) + ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1)) := fun n ↦ by
+      μ (E (m + n)) + ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1)) := fun n ↦ by
     calc μ (W n)
         = μ (E (m + n) ∪ ⋃ k ∈ Finset.Ico m (m + n), (E k \ E (k + 1))) := by
           dsimp only [W]
           rw [Set.biUnion_Icc_eq_right_union_biUnion_Ico_diff_pred E (Nat.le_add_right m n)]
       _ ≤ μ (E (m + n)) + ∑ k ∈ Finset.Ico m (m + n), μ (E k \ E (k + 1)) :=
           (measure_union_le _ _).trans (add_le_add_right (measure_biUnion_finset_le _ _) _)
-      _ ≤ μ (E (m + n)) + ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1)) := by
+      _ ≤ μ (E (m + n)) + ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1)) := by
           refine add_le_add_right ?_ _
           rw [tsum_subtype_ge_eq_tsum_add (fun k ↦ μ (E k \ E (k + 1))) m]
           have hsum_eq : ∑ k ∈ Finset.Ico m (m + n), μ (E k \ E (k + 1)) =
@@ -333,21 +338,22 @@ theorem measure_biUnion_Ici_le_liminf_add_tsum_diff_pred (μ : Measure Ω) (E : 
           rw [hsum_eq, Nat.add_sub_cancel_left]
           exact sum_le_tsum (Finset.range n)
   have hliminf_W : μ (⋃ k ≥ m, E k) ≤
-      liminf (fun n ↦ μ (E (m + n)) + ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1))) atTop := by
+      liminf (fun n ↦ μ (E (m + n)) + ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1))) atTop := by
     rw [← htend.liminf_eq]
     exact liminf_le_liminf (Eventually.of_forall hbound)
-  rcases eq_top_or_lt_top (∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1))) with htop | hR_lt
+  rcases eq_top_or_lt_top (∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1))) with htop | hR_lt
   · rw [htop]
     simp
-  · have hadd_cont : Continuous (fun x : ℝ≥0∞ ↦ x + ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1))) :=
+  · have hadd_cont : Continuous (fun x : ℝ≥0∞ ↦ x + ∑' k : {k // m ≤
+    k}, μ (E k.val \ E (k.val + 1))) :=
       by fun_prop
     have h_shift : liminf (fun n ↦ μ (E (m + n))) atTop = liminf (fun N ↦ μ (E N)) atTop := by
       simpa only [add_comm m] using Filter.liminf_nat_add (fun N ↦ μ (E N)) m
-    have h_comm : liminf (fun n ↦ μ (E (m + n)) + ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1)))
+    have h_comm : liminf (fun n ↦ μ (E (m + n)) + ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1)))
           atTop =
-        liminf (fun n ↦ μ (E (m + n))) atTop + ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1)) :=
+        liminf (fun n ↦ μ (E (m + n))) atTop + ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1)) :=
       (Monotone.map_limsInf_of_continuousAt (F := atTop.map (fun n ↦ μ (E (m + n))))
-        (f := fun x : ℝ≥0∞ ↦ x + ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1)))
+        (f := fun x : ℝ≥0∞ ↦ x + ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1)))
         (fun _ _ h ↦ add_le_add_left h _) hadd_cont.continuousAt).symm
     rw [h_comm, h_shift] at hliminf_W
     exact hliminf_W
@@ -367,10 +373,10 @@ exit transition series `∑' k, μ (E k \ E (k + 1))` is finite,
 theorem measure_limsup_le_liminf_of_tsum_diff_pred_ne_top {E : ℕ → Set Ω}
     (hsum : (∑' k, μ (E k \ E (k + 1))) ≠ ∞) :
     μ (limsup E atTop) ≤ liminf (fun n ↦ μ (E n)) atTop := by
-  have htail : Tendsto (fun m : ℕ ↦ ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1))) atTop (𝓝 0) :=
+  have htail : Tendsto (fun m : ℕ ↦ ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1))) atTop (𝓝 0) :=
     tendsto_tsum_subtype_ge_atTop_zero hsum
   have hlim : Tendsto (fun m : ℕ ↦ liminf (fun N ↦ μ (E N)) atTop +
-      ∑' k : {k // m ≤ k}, μ (E k.1 \ E (k.1 + 1))) atTop
+      ∑' k : {k // m ≤ k}, μ (E k.val \ E (k.val + 1))) atTop
       (𝓝 (liminf (fun N ↦ μ (E N)) atTop)) := by
     simpa only [add_zero] using tendsto_const_nhds.add htail
   refine ge_of_tendsto' hlim fun m ↦

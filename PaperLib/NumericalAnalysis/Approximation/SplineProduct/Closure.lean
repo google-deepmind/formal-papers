@@ -32,6 +32,12 @@ exact spline-product integration (`BSpline.bsplineIntegralVector`,
   `BSpline.bsplineIntegralVector`, `BSpline.integral_clampedBasisFun_eq_bsplineIntegralVector`,
   `BSpline.sum_mul_clampedBasisFun_mul_eq_vecMul_productMatrixOn`,
   `BSpline.integral_sum_mul_clampedBasisFun_mul_eq_dotProduct`
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

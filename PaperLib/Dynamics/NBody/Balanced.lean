@@ -48,6 +48,12 @@ configurations from `PaperLib.Dynamics.NBody.Basic`.
   `Dynamics.not_isBalancedConfig_triple_zero_one_four`,
   `Dynamics.not_isBalancedConfig_triple_anisotropic_two_dim`: general $1 \le d$ and concrete
   anisotropic $d = 2$ ($\sigma_x = 1, \sigma_y = 3/10$) positive and negative witnesses.
+
+## References
+
+* Alexandru Doicu, Lei Zhao, Adrian Doicu, *A numerical analysis of planar central and balanced
+  configurations in the (n+1)-body problem with a small mass*, arXiv:2207.04413 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,17 +81,17 @@ private lemma inner_toEuclideanLin_right (A : Matrix (Fin d) (Fin d) ℝ)
   exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
 
 private lemma orthogonalGroup_transpose_mul_self (O : Matrix.orthogonalGroup (Fin d) ℝ) :
-    O.1ᵀ * O.1 = 1 := by
-  have h := O.2
+    O.valᵀ * O.val = 1 := by
+  have h := O.property
   rwa [Matrix.mem_orthogonalGroup_iff'] at h
 
 private lemma orthogonalGroup_mul_transpose_self (O : Matrix.orthogonalGroup (Fin d) ℝ) :
-    O.1 * O.1ᵀ = 1 := by
-  have h := O.2
+    O.val * O.valᵀ = 1 := by
+  have h := O.property
   rwa [Matrix.mem_orthogonalGroup_iff] at h
 
 private lemma orthogonalGroup_inv_coe (O : Matrix.orthogonalGroup (Fin d) ℝ) :
-    (O⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).1 = O.1ᵀ := by
+    (O⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).val = O.valᵀ := by
   rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose,
     Matrix.conjTranspose_eq_transpose_of_trivial]
 
@@ -94,32 +100,32 @@ orthogonal matrix $O \in \mathrm{O}(d)$. -/
 @[expose] noncomputable def orthogonalLinearIsometryEquiv
     (O : Matrix.orthogonalGroup (Fin d) ℝ) :
     EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) where
-  toLinearMap := O.1.toEuclideanLin
-  invFun := O.1ᵀ.toEuclideanLin
+  toLinearMap := O.val.toEuclideanLin
+  invFun := O.valᵀ.toEuclideanLin
   left_inv x := by
-    change (O.1ᵀ.toEuclideanLin ∘ₗ O.1.toEuclideanLin) x = x
+    change (O.valᵀ.toEuclideanLin ∘ₗ O.val.toEuclideanLin) x = x
     rw [← Matrix.toLpLin_mul_same, orthogonalGroup_transpose_mul_self,
       Matrix.toLpLin_one, LinearMap.id_apply]
   right_inv x := by
-    change (O.1.toEuclideanLin ∘ₗ O.1ᵀ.toEuclideanLin) x = x
+    change (O.val.toEuclideanLin ∘ₗ O.valᵀ.toEuclideanLin) x = x
     rw [← Matrix.toLpLin_mul_same, orthogonalGroup_mul_transpose_self,
       Matrix.toLpLin_one, LinearMap.id_apply]
   norm_map' x := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
       ← real_inner_self_eq_norm_sq]
-    change ⟪O.1.toEuclideanLin x, O.1.toEuclideanLin x⟫_ℝ = ⟪x, x⟫_ℝ
+    change ⟪O.val.toEuclideanLin x, O.val.toEuclideanLin x⟫_ℝ = ⟪x, x⟫_ℝ
     rw [inner_toEuclideanLin_right]
-    change ⟪(O.1ᵀ.toEuclideanLin ∘ₗ O.1.toEuclideanLin) x, x⟫_ℝ = ⟪x, x⟫_ℝ
+    change ⟪(O.valᵀ.toEuclideanLin ∘ₗ O.val.toEuclideanLin) x, x⟫_ℝ = ⟪x, x⟫_ℝ
     rw [← Matrix.toLpLin_mul_same, orthogonalGroup_transpose_mul_self,
       Matrix.toLpLin_one, LinearMap.id_apply]
 
 @[simp] lemma orthogonalLinearIsometryEquiv_apply (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (x : EuclideanSpace ℝ (Fin d)) :
-    orthogonalLinearIsometryEquiv O x = O.1.toEuclideanLin x := rfl
+    orthogonalLinearIsometryEquiv O x = O.val.toEuclideanLin x := rfl
 
 @[simp] lemma orthogonalLinearIsometryEquiv_symm_apply (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (x : EuclideanSpace ℝ (Fin d)) :
-    (orthogonalLinearIsometryEquiv O).symm x = O.1ᵀ.toEuclideanLin x := rfl
+    (orthogonalLinearIsometryEquiv O).symm x = O.valᵀ.toEuclideanLin x := rfl
 
 @[simp] lemma orthogonalLinearIsometryEquiv_one :
     orthogonalLinearIsometryEquiv (1 : Matrix.orthogonalGroup (Fin d) ℝ) =
@@ -245,16 +251,16 @@ lemma matInner_eq_dotProduct (S : Matrix (Fin d) (Fin d) ℝ) (x y : EuclideanSp
 
 lemma matInner_orthogonal_conj (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix (Fin d) (Fin d) ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
-    matInner (O.1 * S * O.1ᵀ) (orthogonalLinearIsometryEquiv O x)
+    matInner (O.val * S * O.valᵀ) (orthogonalLinearIsometryEquiv O x)
         (orthogonalLinearIsometryEquiv O y) = matInner S x y := by
   rw [matInner_def, orthogonalLinearIsometryEquiv_apply, orthogonalLinearIsometryEquiv_apply,
     real_inner_comm, inner_toEuclideanLin_right, real_inner_comm]
-  have hS : O.1ᵀ * (O.1 * S * O.1ᵀ) * O.1 = S := by
-    calc O.1ᵀ * (O.1 * S * O.1ᵀ) * O.1
-        = (O.1ᵀ * O.1) * S * (O.1ᵀ * O.1) := by simp only [Matrix.mul_assoc]
+  have hS : O.valᵀ * (O.val * S * O.valᵀ) * O.val = S := by
+    calc O.valᵀ * (O.val * S * O.valᵀ) * O.val
+        = (O.valᵀ * O.val) * S * (O.valᵀ * O.val) := by simp only [Matrix.mul_assoc]
       _ = S := by simp [orthogonalGroup_transpose_mul_self]
-  change ⟪x, (O.1ᵀ.toEuclideanLin ∘ₗ ((O.1 * S * O.1ᵀ).toEuclideanLin ∘ₗ
-    O.1.toEuclideanLin)) y⟫_ℝ = matInner S x y
+  change ⟪x, (O.valᵀ.toEuclideanLin ∘ₗ ((O.val * S * O.valᵀ).toEuclideanLin ∘ₗ
+    O.val.toEuclideanLin)) y⟫_ℝ = matInner S x y
   rw [← Matrix.toLpLin_mul_same, ← Matrix.toLpLin_mul_same, ← Matrix.mul_assoc, hS, matInner_def]
 
 /-- $S$-weighted quadratic form $\|x\|_S^2 = \langle x, S x \rangle$ on
@@ -306,7 +312,7 @@ theorem matNormSq_eq_zero_iff {S : Matrix (Fin d) (Fin d) ℝ} (hS : S.PosDef)
 
 lemma matNormSq_orthogonal_conj (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix (Fin d) (Fin d) ℝ) (x : EuclideanSpace ℝ (Fin d)) :
-    matNormSq (O.1 * S * O.1ᵀ) (orthogonalLinearIsometryEquiv O x) = matNormSq S x :=
+    matNormSq (O.val * S * O.valᵀ) (orthogonalLinearIsometryEquiv O x) = matNormSq S x :=
   matInner_orthogonal_conj O S x x
 
 /-- Origin $S$-inertia $I_S(m, q) = \sum_j m_j \|q_j\|_S^2$ of an $N$-body configuration. -/
@@ -345,7 +351,7 @@ lemma matInertiaOrigin_def (S : Matrix (Fin d) (Fin d) ℝ) (m : Fin N → ℝ)
 
 lemma matInertiaOrigin_comp_orthogonal (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix (Fin d) (Fin d) ℝ) (m : Fin N → ℝ) (q : Fin N → EuclideanSpace ℝ (Fin d)) :
-    matInertiaOrigin (O.1 * S * O.1ᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) =
+    matInertiaOrigin (O.val * S * O.valᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) =
       matInertiaOrigin S m q := by
   simp only [matInertiaOrigin_def, Function.comp_apply, matNormSq_orthogonal_conj]
 
@@ -433,7 +439,7 @@ lemma matInertia_add_const (S : Matrix (Fin d) (Fin d) ℝ) {m : Fin N → ℝ}
 
 lemma matInertia_comp_orthogonal (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix (Fin d) (Fin d) ℝ) (m : Fin N → ℝ) (q : Fin N → EuclideanSpace ℝ (Fin d)) :
-    matInertia (O.1 * S * O.1ᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) = matInertia S m q := by
+    matInertia (O.val * S * O.valᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) = matInertia S m q := by
   let e := (orthogonalLinearIsometryEquiv O).toLinearIsometry
   have hb : barycenter m (orthogonalLinearIsometryEquiv O ∘ q) =
       orthogonalLinearIsometryEquiv O (barycenter m q) :=
@@ -913,18 +919,18 @@ $S$-balanced with multiplier $\lambda$. -/
 theorem isBalancedConfigWith_comp_orthogonal_iff (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix (Fin d) (Fin d) ℝ) (m : Fin N → ℝ) (q : Fin N → EuclideanSpace ℝ (Fin d))
     (lam : ℝ) :
-    IsBalancedConfigWith (O.1 * S * O.1ᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) lam ↔
+    IsBalancedConfigWith (O.val * S * O.valᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) lam ↔
       IsBalancedConfigWith S m q lam := by
   let e := (orthogonalLinearIsometryEquiv O).toLinearIsometry
   rw [isBalancedConfigWith_iff, isBalancedConfigWith_iff,
     show (⇑(orthogonalLinearIsometryEquiv O) ∘ q) = ⇑e ∘ q from rfl,
     isCollisionFree_comp_linearIsometry_iff e]
   refine and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
-  have hlin : (O.1 * S * O.1ᵀ).toEuclideanLin (e (q k) - barycenter m (e ∘ q)) =
+  have hlin : (O.val * S * O.valᵀ).toEuclideanLin (e (q k) - barycenter m (e ∘ q)) =
       e (S.toEuclideanLin (q k - barycenter m q)) := by
     rw [barycenter_comp_linearIsometry e m q, ← map_sub]
-    change ((O.1 * S * O.1ᵀ).toEuclideanLin ∘ₗ O.1.toEuclideanLin) (q k - barycenter m q) =
-      (O.1.toEuclideanLin ∘ₗ S.toEuclideanLin) (q k - barycenter m q)
+    change ((O.val * S * O.valᵀ).toEuclideanLin ∘ₗ O.val.toEuclideanLin) (q k - barycenter m q) =
+      (O.val.toEuclideanLin ∘ₗ S.toEuclideanLin) (q k - barycenter m q)
     rw [← Matrix.toLpLin_mul_same, Matrix.mul_assoc, Matrix.mul_assoc,
       orthogonalGroup_transpose_mul_self, Matrix.mul_one, Matrix.toLpLin_mul_same]
   have hgrad : newtonianGrad m (e ∘ q) k = e (newtonianGrad m q k) :=
@@ -935,14 +941,14 @@ theorem isBalancedConfigWith_comp_orthogonal_iff (O : Matrix.orthogonalGroup (Fi
 /-- Orthogonal conjugation equivariance of `Dynamics.IsBalancedConfig`. -/
 theorem isBalancedConfig_comp_orthogonal_iff (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix (Fin d) (Fin d) ℝ) (m : Fin N → ℝ) (q : Fin N → EuclideanSpace ℝ (Fin d)) :
-    IsBalancedConfig (O.1 * S * O.1ᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) ↔
+    IsBalancedConfig (O.val * S * O.valᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) ↔
       IsBalancedConfig S m q := by
   simp only [isBalancedConfig_iff, isBalancedConfigWith_comp_orthogonal_iff]
 
 /-- Orthogonal conjugation equivariance of `Dynamics.IsNormalizedBalancedConfig`. -/
 theorem isNormalizedBalancedConfig_comp_orthogonal_iff (O : Matrix.orthogonalGroup (Fin d) ℝ)
     (S : Matrix (Fin d) (Fin d) ℝ) (m : Fin N → ℝ) (q : Fin N → EuclideanSpace ℝ (Fin d)) :
-    IsNormalizedBalancedConfig (O.1 * S * O.1ᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) ↔
+    IsNormalizedBalancedConfig (O.val * S * O.valᵀ) m (orthogonalLinearIsometryEquiv O ∘ q) ↔
       IsNormalizedBalancedConfig S m q := by
   let e := (orthogonalLinearIsometryEquiv O).toLinearIsometry
   have hb : barycenter m (orthogonalLinearIsometryEquiv O ∘ q) = 0 ↔ barycenter m q = 0 := by
@@ -1024,7 +1030,7 @@ theorem isCentralConfigWith_comp_orthogonal_iff (O : Matrix.orthogonalGroup (Fin
     (m : Fin N → ℝ) (q : Fin N → EuclideanSpace ℝ (Fin d)) (lam : ℝ) :
     IsCentralConfigWith m (orthogonalLinearIsometryEquiv O ∘ q) lam ↔
       IsCentralConfigWith m q lam := by
-  have h1 : O.1 * (1 : Matrix (Fin d) (Fin d) ℝ) * O.1ᵀ = 1 := by
+  have h1 : O.val * (1 : Matrix (Fin d) (Fin d) ℝ) * O.valᵀ = 1 := by
     rw [Matrix.mul_one, orthogonalGroup_mul_transpose_self]
   rw [← isBalancedConfigWith_one_iff, ← isBalancedConfigWith_one_iff]
   nth_rw 1 [← h1]
@@ -1044,16 +1050,16 @@ theorem isCentralConfiguration_comp_orthogonal_iff (O : Matrix.orthogonalGroup (
 
 private lemma isHermitian_eigenvectorUnitary_conj {S : Matrix (Fin d) (Fin d) ℝ}
     (hHerm : S.IsHermitian) :
-    (hHerm.eigenvectorUnitary⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).1 * S *
-        (hHerm.eigenvectorUnitary⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).1ᵀ =
+    (hHerm.eigenvectorUnitary⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).val * S *
+        (hHerm.eigenvectorUnitary⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).valᵀ =
       Matrix.diagonal hHerm.eigenvalues := by
   have hspec := hHerm.conjStarAlgAut_star_eigenvectorUnitary
   rw [Unitary.conjStarAlgAut_apply] at hspec
-  have hcoe : (hHerm.eigenvectorUnitary⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).1 =
-      hHerm.eigenvectorUnitary.1ᵀ := orthogonalGroup_inv_coe hHerm.eigenvectorUnitary
+  have hcoe : (hHerm.eigenvectorUnitary⁻¹ : Matrix.orthogonalGroup (Fin d) ℝ).val =
+      hHerm.eigenvectorUnitary.valᵀ := orthogonalGroup_inv_coe hHerm.eigenvectorUnitary
   have hstar : ((star hHerm.eigenvectorUnitary : Matrix.unitaryGroup (Fin d) ℝ) :
-      Matrix (Fin d) (Fin d) ℝ) = hHerm.eigenvectorUnitary.1ᵀ := by
-    change star hHerm.eigenvectorUnitary.1 = hHerm.eigenvectorUnitary.1ᵀ
+      Matrix (Fin d) (Fin d) ℝ) = hHerm.eigenvectorUnitary.valᵀ := by
+    change star hHerm.eigenvectorUnitary.val = hHerm.eigenvectorUnitary.valᵀ
     rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
   rw [hstar, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial,
     Matrix.transpose_transpose] at hspec
@@ -1062,7 +1068,7 @@ private lemma isHermitian_eigenvectorUnitary_conj {S : Matrix (Fin d) (Fin d) �
 /-- Orthogonal diagonalization of real symmetric matrices via `eigenvectorUnitary`. -/
 theorem exists_orthogonal_diagonal_of_isSymm {S : Matrix (Fin d) (Fin d) ℝ} (hS : S.IsSymm) :
     ∃ (O : Matrix.orthogonalGroup (Fin d) ℝ) (σ : Fin d → ℝ),
-      O.1 * S * O.1ᵀ = Matrix.diagonal σ := by
+      O.val * S * O.valᵀ = Matrix.diagonal σ := by
   have hHerm := Matrix.isHermitian_iff_isSymm.mpr hS
   exact ⟨hHerm.eigenvectorUnitary⁻¹, hHerm.eigenvalues, isHermitian_eigenvectorUnitary_conj hHerm⟩
 
@@ -1071,7 +1077,7 @@ theorem exists_orthogonal_diagonal_of_isSymm {S : Matrix (Fin d) (Fin d) ℝ} (h
 $O S O^T = \mathrm{diag}(\sigma)$ with $O \in \mathrm{O}(d)$ and $\sigma_i > 0$. -/
 theorem exists_orthogonal_diagonal_of_posDef {S : Matrix (Fin d) (Fin d) ℝ} (hS : S.PosDef) :
     ∃ (O : Matrix.orthogonalGroup (Fin d) ℝ) (σ : Fin d → ℝ),
-      (∀ i, 0 < σ i) ∧ O.1 * S * O.1ᵀ = Matrix.diagonal σ :=
+      (∀ i, 0 < σ i) ∧ O.val * S * O.valᵀ = Matrix.diagonal σ :=
   ⟨hS.isHermitian.eigenvectorUnitary⁻¹, hS.isHermitian.eigenvalues,
     hS.eigenvalues_pos, isHermitian_eigenvectorUnitary_conj hS.isHermitian⟩
 

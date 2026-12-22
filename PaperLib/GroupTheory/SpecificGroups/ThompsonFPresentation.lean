@@ -42,6 +42,11 @@ elementary dyadic interval $(p / 2^q, (p + 1) / 2^q) \subseteq [0, 1]$.
   `ThompsonFPresented.toIccHomeomorph`, `ThompsonFPresented.toIccHomeomorph_injective`
 - `ThompsonGroupFReal.bumpZeroThree`, `ThompsonFPresented.exists_bump_pos_on_Ioo`,
   `ThompsonFPresented.exists_bump_neg_on_Ioo`, `ThompsonFPresented.dyadicBumpPos`
+
+## References
+
+* Filippo Calderoni, Adam Clay, *Condensation and left-orderable groups*, arXiv:2312.04993
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -679,49 +684,49 @@ noncomputable def extendIooToIccOrderIso (f : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (
     Set.Icc (0 : ℝ) 1 ≃o Set.Icc (0 : ℝ) 1 where
   toFun t :=
     if h : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1 then
-      ⟨(f ⟨t.1, h⟩).1, Set.Ioo_subset_Icc_self (f ⟨t.1, h⟩).2⟩
+      ⟨(f ⟨t.val, h⟩).val, Set.Ioo_subset_Icc_self (f ⟨t.val, h⟩).property⟩
     else t
   invFun t :=
     if h : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1 then
-      ⟨(f.symm ⟨t.1, h⟩).1, Set.Ioo_subset_Icc_self (f.symm ⟨t.1, h⟩).2⟩
+      ⟨(f.symm ⟨t.val, h⟩).val, Set.Ioo_subset_Icc_self (f.symm ⟨t.val, h⟩).property⟩
     else t
   left_inv t := by
     dsimp only
     by_cases h1 : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1
     · rw [dite_eq_left h1]
-      have h2 : (f ⟨t.1, h1⟩ : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := (f ⟨t.1, h1⟩).2
+      have h2 : (f ⟨t.val, h1⟩ : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := (f ⟨t.val, h1⟩).property
       rw [dite_eq_left h2]
-      exact Subtype.ext (show (f.symm (f ⟨t.1, h1⟩) : ℝ) = t.1 from
-        congrArg Subtype.val (f.symm_apply_apply ⟨t.1, h1⟩))
+      exact Subtype.ext (show (f.symm (f ⟨t.val, h1⟩) : ℝ) = t.val from
+        congrArg Subtype.val (f.symm_apply_apply ⟨t.val, h1⟩))
     · rw [dite_eq_right h1, dite_eq_right h1]
   right_inv t := by
     dsimp only
     by_cases h1 : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1
     · rw [dite_eq_left h1]
-      have h2 : (f.symm ⟨t.1, h1⟩ : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := (f.symm ⟨t.1, h1⟩).2
+      have h2 : (f.symm ⟨t.val, h1⟩ : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := (f.symm ⟨t.val, h1⟩).property
       rw [dite_eq_left h2]
-      exact Subtype.ext (show (f (f.symm ⟨t.1, h1⟩) : ℝ) = t.1 from
-        congrArg Subtype.val (f.apply_symm_apply ⟨t.1, h1⟩))
+      exact Subtype.ext (show (f (f.symm ⟨t.val, h1⟩) : ℝ) = t.val from
+        congrArg Subtype.val (f.apply_symm_apply ⟨t.val, h1⟩))
     · rw [dite_eq_right h1, dite_eq_right h1]
   map_rel_iff' := by
     intro a b
     change (if h : (a : ℝ) ∈ Set.Ioo (0 : ℝ) 1 then
-      ⟨(f ⟨a.1, h⟩).1, Set.Ioo_subset_Icc_self (f ⟨a.1, h⟩).2⟩ else a) ≤
+      ⟨(f ⟨a.val, h⟩).val, Set.Ioo_subset_Icc_self (f ⟨a.val, h⟩).property⟩ else a) ≤
       (if h : (b : ℝ) ∈ Set.Ioo (0 : ℝ) 1 then
-        ⟨(f ⟨b.1, h⟩).1, Set.Ioo_subset_Icc_self (f ⟨b.1, h⟩).2⟩ else b) ↔ a ≤ b
+        ⟨(f ⟨b.val, h⟩).val, Set.Ioo_subset_Icc_self (f ⟨b.val, h⟩).property⟩ else b) ↔ a ≤ b
     by_cases ha : (a : ℝ) ∈ Set.Ioo (0 : ℝ) 1 <;> by_cases hb : (b : ℝ) ∈ Set.Ioo (0 : ℝ) 1
     · rw [dite_eq_left ha, dite_eq_left hb]
-      exact f.map_rel_iff (a := ⟨a.1, ha⟩) (b := ⟨b.1, hb⟩)
+      exact f.map_rel_iff (a := ⟨a.val, ha⟩) (b := ⟨b.val, hb⟩)
     · rw [dite_eq_left ha, dite_eq_right hb]
       rcases eq_zero_or_one_of_not_mem_Ioo hb with hb0 | hb1 <;>
-        change (f ⟨a.1, ha⟩ : ℝ) ≤ (b : ℝ) ↔ (a : ℝ) ≤ (b : ℝ)
-      · rw [hb0]; exact iff_of_false (not_le.mpr (f ⟨a.1, ha⟩).2.1) (not_le.mpr ha.1)
-      · rw [hb1]; exact iff_of_true (f ⟨a.1, ha⟩).2.2.le ha.2.le
+        change (f ⟨a.val, ha⟩ : ℝ) ≤ (b : ℝ) ↔ (a : ℝ) ≤ (b : ℝ)
+      · rw [hb0]; exact iff_of_false (not_le.mpr (f ⟨a.val, ha⟩).property.1) (not_le.mpr ha.1)
+      · rw [hb1]; exact iff_of_true (f ⟨a.val, ha⟩).property.2.le ha.2.le
     · rw [dite_eq_right ha, dite_eq_left hb]
       rcases eq_zero_or_one_of_not_mem_Ioo ha with ha0 | ha1 <;>
-        change (a : ℝ) ≤ (f ⟨b.1, hb⟩ : ℝ) ↔ (a : ℝ) ≤ (b : ℝ)
-      · rw [ha0]; exact iff_of_true (f ⟨b.1, hb⟩).2.1.le hb.1.le
-      · rw [ha1]; exact iff_of_false (not_le.mpr (f ⟨b.1, hb⟩).2.2) (not_le.mpr hb.2)
+        change (a : ℝ) ≤ (f ⟨b.val, hb⟩ : ℝ) ↔ (a : ℝ) ≤ (b : ℝ)
+      · rw [ha0]; exact iff_of_true (f ⟨b.val, hb⟩).property.1.le hb.1.le
+      · rw [ha1]; exact iff_of_false (not_le.mpr (f ⟨b.val, hb⟩).property.2) (not_le.mpr hb.2)
     · rw [dite_eq_right ha, dite_eq_right hb]
 
 /-- Canonical endpoint-fixing extension homomorphism from order automorphisms of $(0, 1)$
@@ -743,7 +748,7 @@ noncomputable def extendIooToIcc :
       extendIooToIccOrderIso f (extendIooToIccOrderIso g t)
     dsimp only [extendIooToIccOrderIso, RelIso.coe_fn_mk, Equiv.coe_fn_mk]
     by_cases ht : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1
-    · rw [dite_eq_left ht, dite_eq_left ht, dite_eq_left (g ⟨t.1, ht⟩).2]; rfl
+    · rw [dite_eq_left ht, dite_eq_left ht, dite_eq_left (g ⟨t.val, ht⟩).property]; rfl
     · rw [dite_eq_right ht, dite_eq_right ht, dite_eq_right ht]
 
 @[simp, grind =] theorem extendIooToIcc_zero (f : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1) :
@@ -761,7 +766,7 @@ noncomputable def extendIooToIcc :
 /-- On interior points $t \in (0, 1)$, `OrderIso.extendIooToIcc f` agrees with `f`. -/
 theorem extendIooToIcc_of_mem_Ioo (f : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ) 1)
     {t : Set.Icc (0 : ℝ) 1} (ht : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1) :
-    (extendIooToIcc f t : ℝ) = (f ⟨t.1, ht⟩ : ℝ) := by
+    (extendIooToIcc f t : ℝ) = (f ⟨t.val, ht⟩ : ℝ) := by
   dsimp only [extendIooToIcc, extendIooToIccOrderIso, MonoidHom.coe_mk, OneHom.coe_mk,
     RelIso.coe_fn_mk, Equiv.coe_fn_mk]
   rw [dite_eq_left ht]
@@ -770,8 +775,8 @@ theorem extendIooToIcc_of_mem_Ioo (f : Set.Ioo (0 : ℝ) 1 ≃o Set.Ioo (0 : ℝ
 theorem extendIooToIcc_injective : Function.Injective extendIooToIcc := by
   intro f g hfg; ext x
   have hx := congrArg Subtype.val
-    (DFunLike.congr_fun hfg ⟨x.1, Set.Ioo_subset_Icc_self x.2⟩)
-  rw [extendIooToIcc_of_mem_Ioo f x.2, extendIooToIcc_of_mem_Ioo g x.2] at hx
+    (DFunLike.congr_fun hfg ⟨x.val, Set.Ioo_subset_Icc_self x.property⟩)
+  rw [extendIooToIcc_of_mem_Ioo f x.property, extendIooToIcc_of_mem_Ioo g x.property] at hx
   exact hx
 
 end OrderIso
@@ -804,8 +809,8 @@ theorem toIccOrderIso_injective : Function.Injective toIccOrderIso :=
 /-- On interior points $t \in (0, 1)$, `toIccOrderIso g` agrees with `mulEquivUnit g`. -/
 theorem toIccOrderIso_of_mem_Ioo (g : ThompsonFPresented) {t : Set.Icc (0 : ℝ) 1}
     (ht : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1) :
-    (toIccOrderIso g t : ℝ) = ((mulEquivUnit g).1 ⟨t.1, ht⟩ : ℝ) :=
-  OrderIso.extendIooToIcc_of_mem_Ioo (mulEquivUnit g).1 ht
+    (toIccOrderIso g t : ℝ) = ((mulEquivUnit g).val ⟨t.val, ht⟩ : ℝ) :=
+  OrderIso.extendIooToIcc_of_mem_Ioo (mulEquivUnit g).val ht
 
 /-- Canonical faithful representation of `ThompsonFPresented` by homeomorphisms of $[0, 1]$. -/
 noncomputable def toIccHomeomorph :
@@ -864,10 +869,10 @@ namespace ThompsonFPresented
 private theorem toIccOrderIso_eq_kappa_conj (g : ThompsonFPresented) {t : Set.Icc (0 : ℝ) 1}
     (ht : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1) :
     (toIccOrderIso g t : ℝ) =
-      (thompsonKappa.symm ((mulEquivReal g : ℝ ≃o ℝ) (thompsonKappa ⟨t.1, ht⟩)) : ℝ) := by
+      (thompsonKappa.symm ((mulEquivReal g : ℝ ≃o ℝ) (thompsonKappa ⟨t.val, ht⟩)) : ℝ) := by
   rw [toIccOrderIso_of_mem_Ioo g ht]
   have hconj : (mulEquivReal g : ℝ ≃o ℝ) =
-      (thompsonKappa.symm.trans (mulEquivUnit g).1).trans thompsonKappa := by
+      (thompsonKappa.symm.trans (mulEquivUnit g).val).trans thompsonKappa := by
     have h1 := ThompsonGroupFUnit.mulEquivReal_apply_coe (mulEquivUnit g)
     have h2 : ThompsonGroupFUnit.mulEquivReal (mulEquivUnit g) = mulEquivReal g := by
       simp [mulEquivUnit]
@@ -917,21 +922,22 @@ theorem exists_bump_pos_on_Ioo {a b : UnitDyadicRational} (hab : a < b) :
     by_cases hIoo : (t : ℝ) ∈ Set.Ioo (0 : ℝ) 1
     · apply Subtype.ext
       rw [toIccOrderIso_eq_kappa_conj _ hIoo, MulEquiv.apply_symm_apply]
-      have hfixR : (fR : ℝ ≃o ℝ) (thompsonKappa ⟨t.1, hIoo⟩) = thompsonKappa ⟨t.1, hIoo⟩ := by
+      have hfixR : (fR : ℝ ≃o ℝ) (thompsonKappa ⟨t.val, hIoo⟩) = thompsonKappa ⟨t.val, hIoo⟩ := by
         simp only [fR, Subgroup.coe_mul, InvMemClass.coe_inv, RelIso.mul_apply]
         rcases ht with hta | hbt
-        · have hle : (h : ℝ ≃o ℝ) (thompsonKappa ⟨t.1, hIoo⟩) ≤ 0 :=
-            (h.1.monotone (thompsonKappa.monotone (show (⟨t.1, hIoo⟩ : Set.Ioo (0 : ℝ) 1) ≤ a.toIoo
+        · have hle : (h : ℝ ≃o ℝ) (thompsonKappa ⟨t.val, hIoo⟩) ≤ 0 :=
+            (h.val.monotone (thompsonKappa.monotone (show (⟨t.val, hIoo⟩ : Set.Ioo (0 : ℝ) 1) ≤
+                a.toIoo
               from hta))).trans_eq hha
           rw [ThompsonGroupFReal.bumpZeroThree_eq_self_of_nonpos hle]
-          exact h.1.symm_apply_apply _
-        · have hge : 3 ≤ (h : ℝ ≃o ℝ) (thompsonKappa ⟨t.1, hIoo⟩) :=
-            hhb.symm.trans_le (h.1.monotone (thompsonKappa.monotone
-              (show b.toIoo ≤ (⟨t.1, hIoo⟩ : Set.Ioo (0 : ℝ) 1) from hbt)))
+          exact h.val.symm_apply_apply _
+        · have hge : 3 ≤ (h : ℝ ≃o ℝ) (thompsonKappa ⟨t.val, hIoo⟩) :=
+            hhb.symm.trans_le (h.val.monotone (thompsonKappa.monotone
+              (show b.toIoo ≤ (⟨t.val, hIoo⟩ : Set.Ioo (0 : ℝ) 1) from hbt)))
           rw [ThompsonGroupFReal.bumpZeroThree_eq_self_of_three_le hge]
-          exact h.1.symm_apply_apply _
+          exact h.val.symm_apply_apply _
       rw [hfixR]
-      exact congrArg Subtype.val (thompsonKappa.symm_apply_apply ⟨t.1, hIoo⟩)
+      exact congrArg Subtype.val (thompsonKappa.symm_apply_apply ⟨t.val, hIoo⟩)
     · rcases OrderIso.eq_zero_or_one_of_not_mem_Ioo hIoo with ht0 | ht1
       · have hteq : t = 0 := Subtype.ext ht0
         rw [hteq, toIccOrderIso_zero]
@@ -942,19 +948,19 @@ theorem exists_bump_pos_on_Ioo {a b : UnitDyadicRational} (hab : a < b) :
       ⟨lt_trans a.mem_Ioo.1 hta, lt_trans htb b.mem_Ioo.2⟩
     change (t : ℝ) < (toIccOrderIso (mulEquivReal.symm fR) t : ℝ)
     rw [toIccOrderIso_eq_kappa_conj _ hIoo, MulEquiv.apply_symm_apply]
-    have hltR : thompsonKappa ⟨t.1, hIoo⟩ < (fR : ℝ ≃o ℝ) (thompsonKappa ⟨t.1, hIoo⟩) := by
+    have hltR : thompsonKappa ⟨t.val, hIoo⟩ < (fR : ℝ ≃o ℝ) (thompsonKappa ⟨t.val, hIoo⟩) := by
       simp only [fR, Subgroup.coe_mul, InvMemClass.coe_inv, RelIso.mul_apply]
-      have hgt0 : 0 < (h : ℝ ≃o ℝ) (thompsonKappa ⟨t.1, hIoo⟩) :=
-        hha.symm.trans_lt (h.1.strictMono (thompsonKappa.strictMono
-          (show a.toIoo < (⟨t.1, hIoo⟩ : Set.Ioo (0 : ℝ) 1) from hta)))
-      have hlt3 : (h : ℝ ≃o ℝ) (thompsonKappa ⟨t.1, hIoo⟩) < 3 :=
-        (h.1.strictMono (thompsonKappa.strictMono
-          (show (⟨t.1, hIoo⟩ : Set.Ioo (0 : ℝ) 1) < b.toIoo from htb))).trans_eq hhb
+      have hgt0 : 0 < (h : ℝ ≃o ℝ) (thompsonKappa ⟨t.val, hIoo⟩) :=
+        hha.symm.trans_lt (h.val.strictMono (thompsonKappa.strictMono
+          (show a.toIoo < (⟨t.val, hIoo⟩ : Set.Ioo (0 : ℝ) 1) from hta)))
+      have hlt3 : (h : ℝ ≃o ℝ) (thompsonKappa ⟨t.val, hIoo⟩) < 3 :=
+        (h.val.strictMono (thompsonKappa.strictMono
+          (show (⟨t.val, hIoo⟩ : Set.Ioo (0 : ℝ) 1) < b.toIoo from htb))).trans_eq hhb
       have hbump := ThompsonGroupFReal.lt_bumpZeroThree_of_mem_Ioo hgt0 hlt3
-      have hstep := h.1.symm.strictMono hbump
-      rwa [h.1.symm_apply_apply] at hstep
-    have hstep : (⟨t.1, hIoo⟩ : Set.Ioo (0 : ℝ) 1) <
-        thompsonKappa.symm ((fR : ℝ ≃o ℝ) (thompsonKappa ⟨t.1, hIoo⟩)) := by
+      have hstep := h.val.symm.strictMono hbump
+      rwa [h.val.symm_apply_apply] at hstep
+    have hstep : (⟨t.val, hIoo⟩ : Set.Ioo (0 : ℝ) 1) <
+        thompsonKappa.symm ((fR : ℝ ≃o ℝ) (thompsonKappa ⟨t.val, hIoo⟩)) := by
       have h1 := thompsonKappa.symm.strictMono hltR
       rwa [thompsonKappa.symm_apply_apply] at h1
     exact hstep
@@ -1131,15 +1137,15 @@ $(p / 2^q, (p + 1) / 2^q)$, with slopes $2, 1, 1/2$ on the three subintervals of
 $[p / 2^q, (p + 1) / 2^q]$ and fourth branch $(1 / 2) t + (p + 1) / 2^{q + 1}$. -/
 noncomputable def dyadicBumpPos (p q : ℕ) (hp : p < 2 ^ q) :
     Set.Icc (0 : ℝ) 1 ≃o Set.Icc (0 : ℝ) 1 where
-  toFun t := ⟨dyadicBumpPosVal p q t.1, by
+  toFun t := ⟨dyadicBumpPosVal p q t.val, by
     have h2q : (0 : ℝ) < (2 : ℝ) ^ q := pow_pos (by norm_num) q
     have hp1 : ((p : ℝ) + 1) ≤ (2 : ℝ) ^ q := by exact_mod_cast hp
     have hp0 : (0 : ℝ) ≤ (p : ℝ) := Nat.cast_nonneg p
     rw [dyadicBumpPosVal_eq_unit, ← add_div]
-    set u := (2 : ℝ) ^ q * t.1 - p
+    set u := (2 : ℝ) ^ q * t.val - p
     obtain ⟨h0, h1, hle, hge⟩ := unitBumpVal_bounds u
-    have hu_lo : 0 ≤ p + u := by dsimp only [u]; nlinarith [t.2.1]
-    have hu_hi : p + u ≤ (2 : ℝ) ^ q := by dsimp only [u]; nlinarith [t.2.2]
+    have hu_lo : 0 ≤ p + u := by dsimp only [u]; nlinarith [t.property.1]
+    have hu_hi : p + u ≤ (2 : ℝ) ^ q := by dsimp only [u]; nlinarith [t.property.2]
     constructor
     · refine div_nonneg ?_ h2q.le
       rcases le_or_gt u 0 with h | h
@@ -1149,15 +1155,15 @@ noncomputable def dyadicBumpPos (p q : ℕ) (hp : p < 2 ^ q) :
       rcases le_or_gt u 1 with h | h
       · linarith [h1 h]
       · rw [hge h.le]; linarith⟩
-  invFun y := ⟨dyadicBumpPosInvVal p q y.1, by
+  invFun y := ⟨dyadicBumpPosInvVal p q y.val, by
     have h2q : (0 : ℝ) < (2 : ℝ) ^ q := pow_pos (by norm_num) q
     have hp1 : ((p : ℝ) + 1) ≤ (2 : ℝ) ^ q := by exact_mod_cast hp
     have hp0 : (0 : ℝ) ≤ (p : ℝ) := Nat.cast_nonneg p
     rw [dyadicBumpPosInvVal_eq_unit, ← add_div]
-    set v := (2 : ℝ) ^ q * y.1 - p
+    set v := (2 : ℝ) ^ q * y.val - p
     obtain ⟨h0, h1, hle, hge⟩ := unitBumpInvVal_bounds v
-    have hv_lo : 0 ≤ p + v := by dsimp only [v]; nlinarith [y.2.1]
-    have hv_hi : p + v ≤ (2 : ℝ) ^ q := by dsimp only [v]; nlinarith [y.2.2]
+    have hv_lo : 0 ≤ p + v := by dsimp only [v]; nlinarith [y.property.1]
+    have hv_hi : p + v ≤ (2 : ℝ) ^ q := by dsimp only [v]; nlinarith [y.property.2]
     constructor
     · refine div_nonneg ?_ h2q.le
       rcases le_or_gt v 0 with h | h
@@ -1172,16 +1178,16 @@ noncomputable def dyadicBumpPos (p q : ℕ) (hp : p < 2 ^ q) :
     have h2q : (2 : ℝ) ^ q ≠ 0 := pow_ne_zero q two_ne_zero
     rw [dyadicBumpPosInvVal_eq_unit, dyadicBumpPosVal_eq_unit]
     have harg : (2 : ℝ) ^ q * ((p : ℝ) / (2 : ℝ) ^ q +
-        unitBumpVal ((2 : ℝ) ^ q * t.1 - p) / (2 : ℝ) ^ q) - p =
-        unitBumpVal ((2 : ℝ) ^ q * t.1 - p) := by field_simp; ring
+        unitBumpVal ((2 : ℝ) ^ q * t.val - p) / (2 : ℝ) ^ q) - p =
+        unitBumpVal ((2 : ℝ) ^ q * t.val - p) := by field_simp; ring
     rw [harg, unitBumpVal_left_inv]; field_simp; ring
   right_inv y := by
     apply Subtype.ext; dsimp only
     have h2q : (2 : ℝ) ^ q ≠ 0 := pow_ne_zero q two_ne_zero
     rw [dyadicBumpPosVal_eq_unit, dyadicBumpPosInvVal_eq_unit]
     have harg : (2 : ℝ) ^ q * ((p : ℝ) / (2 : ℝ) ^ q +
-        unitBumpInvVal ((2 : ℝ) ^ q * y.1 - p) / (2 : ℝ) ^ q) - p =
-        unitBumpInvVal ((2 : ℝ) ^ q * y.1 - p) := by field_simp; ring
+        unitBumpInvVal ((2 : ℝ) ^ q * y.val - p) / (2 : ℝ) ^ q) - p =
+        unitBumpInvVal ((2 : ℝ) ^ q * y.val - p) := by field_simp; ring
     rw [harg, unitBumpVal_right_inv]; field_simp; ring
   map_rel_iff' := by
     intro a b
@@ -1211,13 +1217,13 @@ theorem dyadicBumpPos_eq_self_of_not_mem_Ioo (p q : ℕ) (hp : p < 2 ^ q)
     dyadicBumpPos p q hp t = t := by
   apply Subtype.ext
   have h2q : (0 : ℝ) < (2 : ℝ) ^ q := pow_pos (by norm_num) q
-  change dyadicBumpPosVal p q t.1 = t.1
+  change dyadicBumpPosVal p q t.val = t.val
   rw [dyadicBumpPosVal_eq_unit]; dsimp only [unitBumpVal]
   rcases ht with hle | hge
-  · have hu : (2 : ℝ) ^ q * t.1 - p ≤ 0 := by
+  · have hu : (2 : ℝ) ^ q * t.val - p ≤ 0 := by
       have := (le_div_iff₀ h2q).mp hle; linarith
     rw [ite_eq_left hu]; field_simp; ring
-  · have hu : 1 ≤ (2 : ℝ) ^ q * t.1 - p := by
+  · have hu : 1 ≤ (2 : ℝ) ^ q * t.val - p := by
       have := (div_le_iff₀ h2q).mp hge; linarith
     split_ifs <;> field_simp <;> linarith
 
@@ -1228,16 +1234,16 @@ theorem lt_dyadicBumpPos_of_mem_Ioo (p q : ℕ) (hp : p < 2 ^ q)
     (ht2 : (t : ℝ) < ((p : ℝ) + 1) / (2 : ℝ) ^ q) :
     t < dyadicBumpPos p q hp t := by
   have h2q : (0 : ℝ) < (2 : ℝ) ^ q := pow_pos (by norm_num) q
-  change (t : ℝ) < dyadicBumpPosVal p q t.1
+  change (t : ℝ) < dyadicBumpPosVal p q t.val
   rw [dyadicBumpPosVal_eq_unit]
-  have hu0 : 0 < (2 : ℝ) ^ q * t.1 - p := by
+  have hu0 : 0 < (2 : ℝ) ^ q * t.val - p := by
     have := (div_lt_iff₀ h2q).mp ht1; linarith
-  have hu1 : (2 : ℝ) ^ q * t.1 - p < 1 := by
+  have hu1 : (2 : ℝ) ^ q * t.val - p < 1 := by
     have := (lt_div_iff₀ h2q).mp ht2; linarith
-  have hlt : (2 : ℝ) ^ q * t.1 - p < unitBumpVal ((2 : ℝ) ^ q * t.1 - p) := by
+  have hlt : (2 : ℝ) ^ q * t.val - p < unitBumpVal ((2 : ℝ) ^ q * t.val - p) := by
     dsimp only [unitBumpVal]; split_ifs <;> linarith
   have hdiv := div_lt_div_of_pos_right hlt h2q
-  have hident : (p : ℝ) / (2 : ℝ) ^ q + ((2 : ℝ) ^ q * t.1 - p) / (2 : ℝ) ^ q = t.1 := by
+  have hident : (p : ℝ) / (2 : ℝ) ^ q + ((2 : ℝ) ^ q * t.val - p) / (2 : ℝ) ^ q = t.val := by
     field_simp; ring
   linarith
 

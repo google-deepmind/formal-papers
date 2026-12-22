@@ -55,6 +55,11 @@ disjunction DNF benchmarks together with their polynomial approximate degrees:
   `BooleanFunction.approxDegree_one_third_dictatorship`, `BooleanFunction.DNFFormula.orFormula`:
   coordinate dictatorship and $k$-variable disjunction DNF formulas and dictatorship approximate
   degree.
+
+## References
+
+* Sergiy Koshkin, *Functional completeness and primitive positive decomposition of relations on
+  finite domains*, arXiv:2606.19492 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

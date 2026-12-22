@@ -68,6 +68,9 @@ monomial equivalences, and coordinate permutations.
   doi:10.1109/TIT.2015.2509061.
 * Steven T. Dougherty, *Algebraic Coding Theory Over Finite Commutative Rings*, Springer, 2017,
   doi:10.1007/978-3-319-59806-2.
+* Dipak K. Bhunia, Cristina Fernández-Córdoba, Mercè Villanueva, *Construction and Linearity of
+  Z_pZ_{p^2}-Linear Generalized Hadamard Codes*, arXiv:2203.15657 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -559,11 +562,12 @@ private def coordZeroLineEquiv :
     ZMod 2 ≃ₗ[ZMod 2] zmodCodeKernelSubmodule 2 nonlinearKernelCode where
   toFun c := ⟨Pi.single 0 c, mem_zmodCodeKernelSubmodule_iff.mpr
     (mem_codeKernel_nonlinearKernelCode_iff.mpr (by simp))⟩
-  invFun x := x.1 0
+  invFun x := x.val 0
   left_inv c := by simp
   right_inv x := by
     ext i
-    have hx := mem_codeKernel_nonlinearKernelCode_iff.mp (mem_zmodCodeKernelSubmodule_iff.mp x.2)
+    have hx :=
+      mem_codeKernel_nonlinearKernelCode_iff.mp (mem_zmodCodeKernelSubmodule_iff.mp x.property)
     fin_cases i <;> simp [hx.1, hx.2]
   map_add' c d := by ext i; simp [Pi.single_add]
   map_smul' a c := by ext i; simp only [RingHom.id_apply, SetLike.mk_smul_mk, ← Pi.single_smul]

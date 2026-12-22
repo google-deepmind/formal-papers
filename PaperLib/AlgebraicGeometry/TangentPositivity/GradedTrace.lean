@@ -28,6 +28,11 @@ This module provides (unconditionally under standard Lean axioms):
 3. Graded finite-difference polynomiality (`poly_mul_traceSeries_of_gradedFinMod`) for finitely
    generated $\mathbb{N}$-graded $K[X_0, \dots, X_{s-1}]$-modules (`GradedFinMod`,
    `GradedFinMod.ofDecomposition`, `GradedFinMod.isInternal_deg`, `GradedEndo`, `IsPolySeries`).
+
+## References
+
+* Raghavendra N Bhat, Cristian Cobeli, Alexandru Zaharescu, *On Quasi-Periodicity in
+  Proth-Gilbreath Triangles*, arXiv:2307.11776 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -446,7 +451,7 @@ satisfying $X_i \cdot M_d \subseteq M_{d+1}$ induces a `GradedFinMod` with indep
     (deg d).subtype.comp
       ((DirectSum.component K ℕ (fun n ↦ deg n) d).comp
         (DirectSum.decomposeLinearEquiv deg).toLinearMap)
-  proj_mem d x := ((DirectSum.decomposeLinearEquiv deg x) d).2
+  proj_mem d x := ((DirectSum.decomposeLinearEquiv deg x) d).property
   proj_of_mem d {x} hx := by
     change ((DirectSum.decompose deg x) d : M) = x
     exact DirectSum.decompose_of_mem_same deg hx
@@ -505,7 +510,7 @@ structure GradedEndo {K : Type u} [Field K] {s : ℕ}
 @[simp]
 lemma GradedEndo.restrictDeg_coe {K : Type u} [Field K] {s : ℕ}
     {G : GradedFinMod.{u, v} K s} (E : GradedEndo G) (d : ℕ) (x : G.deg d) :
-    (E.restrictDeg d x : G.M) = E.toLinearMap x.1 := by
+    (E.restrictDeg d x : G.M) = E.toLinearMap x.val := by
   unfold GradedEndo.restrictDeg
   rfl
 
@@ -722,9 +727,9 @@ private lemma mulLastLinK_apply {K : Type u} [Field K] {s : ℕ} (G : GradedFinM
 
 private def mulLastDeg {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1)) (d : ℕ) :
     G.deg d →ₗ[K] G.deg (d + 1) where
-  toFun x := ⟨mulLastLinK G x.1, G.X_smul_mem (Fin.last s) d x.2⟩
-  map_add' x y := Subtype.ext (map_add (mulLastLinK G) x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul (mulLastLinK G) c x.1)
+  toFun x := ⟨mulLastLinK G x.val, G.X_smul_mem (Fin.last s) d x.property⟩
+  map_add' x y := Subtype.ext (map_add (mulLastLinK G) x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul (mulLastLinK G) c x.val)
 
 private lemma mulLast_mem_deg {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1))
     (d : ℕ) {x : G.M} (hx : x ∈ G.deg d) :
@@ -877,10 +882,10 @@ private def kerDeg {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1))
 
 private def kerProj {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1)) (d : ℕ) :
     KerCarrier G →ₗ[K] KerCarrier G where
-  toFun x := ⟨⟨G.proj d x.val.1, by
+  toFun x := ⟨⟨G.proj d x.val.val, by
     rw [LinearMap.mem_ker, mulLastLinP_apply, ← mulLastLinK_apply]
-    have h0 : mulLastLinK G x.val.1 = 0 := x.val.2
-    have hm := (proj_mulLast G x.val.1).2 d
+    have h0 : mulLastLinK G x.val.val = 0 := x.val.property
+    have hm := (proj_mulLast G x.val.val).2 d
     rw [h0, map_zero] at hm
     exact hm.symm⟩⟩
   map_add' _ _ := KerCarrier.ext (Subtype.ext (map_add (G.proj d) _ _))
@@ -888,8 +893,8 @@ private def kerProj {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1)
 
 private def kerDegEquiv {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1)) (d : ℕ) :
     kerDeg G d ≃ₗ[K] LinearMap.ker (mulLastDeg G d) where
-  toFun x := ⟨⟨x.1.val.1, x.2⟩, Subtype.ext x.1.val.2⟩
-  invFun y := ⟨⟨⟨y.1.1, congrArg Subtype.val y.2⟩⟩, y.1.2⟩
+  toFun x := ⟨⟨x.val.val.val, x.property⟩, Subtype.ext x.val.val.property⟩
+  invFun y := ⟨⟨⟨y.val.val, congrArg Subtype.val y.property⟩⟩, y.val.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -901,13 +906,13 @@ private def kerMod {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1))
   deg := kerDeg G
   proj := kerProj G
   finiteDeg d := Module.Finite.equiv (kerDegEquiv G d).symm
-  proj_mem d x := G.proj_mem d x.val.1
+  proj_mem d x := G.proj_mem d x.val.val
   proj_of_mem d {_x} hx := KerCarrier.ext (Subtype.ext (G.proj_of_mem d hx))
   proj_of_ne {_d _d' _x} hne hx := KerCarrier.ext (Subtype.ext (G.proj_of_ne hne hx))
   iSup_deg := by
     rw [eq_top_iff]
     intro x _
-    obtain ⟨D, hD⟩ := gradedFinMod_exists_finset_span G x.val.1
+    obtain ⟨D, hD⟩ := gradedFinMod_exists_finset_span G x.val.val
     have hsum : x = ∑ d ∈ Finset.range D, kerProj G d x := by
       apply KerCarrier.ext
       apply Subtype.ext
@@ -919,20 +924,20 @@ private def kerMod {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1))
         rw [Finset.sum_insert ha, Finset.sum_insert ha]
         exact congrArg₂ (· + ·) rfl ih
     rw [hsum]
-    exact Submodule.sum_mem _ fun d _ ↦ Submodule.mem_iSup_of_mem d (G.proj_mem d x.val.1)
+    exact Submodule.sum_mem _ fun d _ ↦ Submodule.mem_iSup_of_mem d (G.proj_mem d x.val.val)
   X_smul_mem i d {x} hx := by
-    change embedPoly K s (MvPolynomial.X i) • x.val.1 ∈ G.deg (d + 1)
+    change embedPoly K s (MvPolynomial.X i) • x.val.val ∈ G.deg (d + 1)
     simp only [embedPoly, MvPolynomial.rename_X]
     exact G.X_smul_mem (Fin.castSucc i) d hx
 
 private def kerEndo {K : Type u} [Field K] {s : ℕ} {G : GradedFinMod K (s + 1)}
     (E : GradedEndo G) : GradedEndo (kerMod G) where
   toLinearMap :=
-    { toFun := fun x ↦ (⟨⟨E.toLinearMap x.val.1, by
+    { toFun := fun x ↦ (⟨⟨E.toLinearMap x.val.val, by
         rw [LinearMap.mem_ker, mulLastLinP_apply]
-        have hx0 : (MvPolynomial.X (Fin.last s) : MvPolynomial (Fin (s + 1)) K) • x.val.1 = 0 :=
-          x.val.2
-        have hsm := E.smul_X (Fin.last s) x.val.1
+        have hx0 : (MvPolynomial.X (Fin.last s) : MvPolynomial (Fin (s + 1)) K) • x.val.val = 0 :=
+          x.val.property
+        have hsm := E.smul_X (Fin.last s) x.val.val
         rw [hx0, map_zero] at hsm
         exact (smul_eq_zero.mp hsm.symm).resolve_left (E.μ_ne_zero (Fin.last s))⟩⟩ : KerCarrier G)
       map_add' _ _ := KerCarrier.ext (Subtype.ext (map_add E.toLinearMap _ _))
@@ -943,10 +948,10 @@ private def kerEndo {K : Type u} [Field K] {s : ℕ} {G : GradedFinMod K (s + 1)
   smul_X i x := by
     apply KerCarrier.ext
     apply Subtype.ext
-    change E.toLinearMap (embedPoly K s (MvPolynomial.X i) • x.val.1) =
-      E.μ (Fin.castSucc i) • (embedPoly K s (MvPolynomial.X i) • E.toLinearMap x.val.1)
+    change E.toLinearMap (embedPoly K s (MvPolynomial.X i) • x.val.val) =
+      E.μ (Fin.castSucc i) • (embedPoly K s (MvPolynomial.X i) • E.toLinearMap x.val.val)
     simp only [embedPoly, MvPolynomial.rename_X]
-    exact E.smul_X (Fin.castSucc i) x.val.1
+    exact E.smul_X (Fin.castSucc i) x.val.val
 
 private structure QuotCarrier {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1)) where
   val : G.M ⧸ LinearMap.range (mulLastLinP G)
@@ -1174,24 +1179,24 @@ private def quotEndo {K : Type u} [Field K] {s : ℕ} {G : GradedFinMod K (s + 1
 private def quotDegZeroEquiv {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1)) :
     G.deg 0 ≃ₗ[K] (quotMod G).deg 0 := by
   let f : G.deg 0 →ₗ[K] (quotMod G).deg 0 :=
-    { toFun := fun x ↦ ⟨quotMap G x.1, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨quotMap G x.val, x.val, x.property, rfl⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   refine LinearEquiv.ofBijective f ⟨?_, ?_⟩
   · intro x y hxy
     apply Subtype.ext
-    have h0 : quotMap G (x.1 - y.1) = 0 := by
+    have h0 : quotMap G (x.val - y.val) = 0 := by
       rw [map_sub, sub_eq_zero]
       exact congrArg Subtype.val hxy
-    have hmem : x.1 - y.1 ∈ LinearMap.range (mulLastLinP G) := by
-      have h0' : Submodule.Quotient.mk (x.1 - y.1) =
+    have hmem : x.val - y.val ∈ LinearMap.range (mulLastLinP G) := by
+      have h0' : Submodule.Quotient.mk (x.val - y.val) =
           (0 : G.M ⧸ LinearMap.range (mulLastLinP G)) := QuotCarrier.mk.inj h0
       rwa [Submodule.Quotient.mk_eq_zero] at h0'
     obtain ⟨z, hz⟩ := hmem
-    have hproj : G.proj 0 (x.1 - y.1) = 0 := by
+    have hproj : G.proj 0 (x.val - y.val) = 0 := by
       rw [← hz]
       exact (proj_mulLast G z).1
-    rw [G.proj_of_mem 0 ((G.deg 0).sub_mem x.2 y.2)] at hproj
+    rw [G.proj_of_mem 0 ((G.deg 0).sub_mem x.property y.property)] at hproj
     exact sub_eq_zero.mp hproj
   · rintro ⟨y, x, hx, rfl⟩
     exact ⟨⟨x, hx⟩, rfl⟩
@@ -1200,7 +1205,7 @@ private def quotDegSuccEquiv {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod 
     (d : ℕ) :
     (G.deg (d + 1) ⧸ LinearMap.range (mulLastDeg G d)) ≃ₗ[K] (quotMod G).deg (d + 1) := by
   let f : G.deg (d + 1) →ₗ[K] (quotMod G).deg (d + 1) :=
-    { toFun := fun x ↦ ⟨quotMap G x.1, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨quotMap G x.val, x.val, x.property, rfl⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hker : LinearMap.ker f = LinearMap.range (mulLastDeg G d) := by
@@ -1231,20 +1236,20 @@ private def quotDegSuccEquiv {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod 
 
 private lemma quotDegSuccEquiv_mk {K : Type u} [Field K] {s : ℕ} (G : GradedFinMod K (s + 1))
     (d : ℕ) (x : G.deg (d + 1)) :
-    quotDegSuccEquiv G d (Submodule.Quotient.mk x) = ⟨quotMap G x.1, x.1, x.2, rfl⟩ := by
+    quotDegSuccEquiv G d (Submodule.Quotient.mk x) = ⟨quotMap G x.val, x.val, x.property, rfl⟩ := by
   simp [quotDegSuccEquiv, Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
   rfl
 
 private def kerDegEndo {K : Type u} [Field K] {s : ℕ} {G : GradedFinMod K (s + 1)}
     (E : GradedEndo G) (d : ℕ) :
     LinearMap.ker (mulLastDeg G d) →ₗ[K] LinearMap.ker (mulLastDeg G d) where
-  toFun x := ⟨E.restrictDeg d x.1, Subtype.ext (by
-    have hx0 : mulLastLinK G x.1.1 = 0 := congrArg Subtype.val x.2
-    have hsm := E.smul_X (Fin.last s) x.1.1
+  toFun x := ⟨E.restrictDeg d x.val, Subtype.ext (by
+    have hx0 : mulLastLinK G x.val.val = 0 := congrArg Subtype.val x.property
+    have hsm := E.smul_X (Fin.last s) x.val.val
     rw [← mulLastLinK_apply] at hsm
-    change mulLastLinK G (E.toLinearMap x.1.1) = 0
-    have h1 : E.toLinearMap (mulLastLinK G x.1.1) =
-        E.μ (Fin.last s) • mulLastLinK G (E.toLinearMap x.1.1) := hsm
+    change mulLastLinK G (E.toLinearMap x.val.val) = 0
+    have h1 : E.toLinearMap (mulLastLinK G x.val.val) =
+        E.μ (Fin.last s) • mulLastLinK G (E.toLinearMap x.val.val) := hsm
     rw [hx0, map_zero] at h1
     exact (smul_eq_zero.mp h1.symm).resolve_left (E.μ_ne_zero (Fin.last s)))⟩
   map_add' _ _ := Subtype.ext (Subtype.ext (map_add E.toLinearMap _ _))
@@ -1258,9 +1263,9 @@ private def quotDegEndo {K : Type u} [Field K] {s : ℕ} {G : GradedFinMod K (s 
     rintro x ⟨w, rfl⟩
     rw [Submodule.mem_comap]
     refine ⟨E.μ (Fin.last s) • (E.restrictDeg d) w, Subtype.ext ?_⟩
-    have hsm := E.smul_X (Fin.last s) w.1
-    change mulLastLinK G (E.μ (Fin.last s) • E.toLinearMap w.1) =
-      E.toLinearMap (mulLastLinK G w.1)
+    have hsm := E.smul_X (Fin.last s) w.val
+    change mulLastLinK G (E.μ (Fin.last s) • E.toLinearMap w.val) =
+      E.toLinearMap (mulLastLinK G w.val)
     rw [map_smul]
     exact hsm.symm)
 
@@ -1282,7 +1287,7 @@ private lemma trace_quotEndo_zero {K : Type u} [Field K] {s : ℕ} {G : GradedFi
   ext x
   obtain ⟨⟨y, hy⟩, rfl⟩ := e.surjective x
   rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe, e.symm_apply_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
   rfl
 
 private lemma trace_quotEndo_succ {K : Type u} [Field K] {s : ℕ} {G : GradedFinMod K (s + 1)}
@@ -1296,7 +1301,7 @@ private lemma trace_quotEndo_succ {K : Type u} [Field K] {s : ℕ} {G : GradedFi
   ext x
   obtain ⟨q, rfl⟩ := e.surjective x
   rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe, e.symm_apply_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
   obtain ⟨⟨y, hy⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
   rw [quotDegEndo, Submodule.mapQ_apply]
   dsimp only [e]

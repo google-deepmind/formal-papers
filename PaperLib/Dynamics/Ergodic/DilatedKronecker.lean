@@ -6,6 +6,7 @@ public import PaperLib.Dynamics.Ergodic.AbelianKroneckerFactor
 import PaperLib.Dynamics.Ergodic.FurstenbergCorrespondence
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
@@ -58,6 +59,12 @@ configurations over the Kronecker factor of an ergodic $\mathbb{Z}$-system:
   `MeasureTheory.tendsto_folnerSumAvg_of_dense_prod`: cardinality divergence of integer Følner
   sequences, diagonal $L^2$-to-pointwise subsequence extraction, and Stone--Weierstrass product
   observable extension.
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 @[expose] public section
@@ -840,14 +847,14 @@ private lemma root_of_unity_sum {m : ℕ} (hm : 1 ≤ m) {z₀ : ℂ} (hz₀ : �
   let ζ : ℕ → ℂ := fun r ↦ ζ₀ * ω ^ r
   have hζ₀_pow_m : ζ₀ ^ m = z₀ := by
     dsimp only [ζ₀]
-    rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hmC_ne, Complex.exp_log hz₀_ne]
+    rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ hmC_ne, Complex.exp_log hz₀_ne]
   have hζ₀_norm : ‖ζ₀‖ = 1 := by
     have hpow : ‖ζ₀‖ ^ m = 1 := by rw [← norm_pow, hζ₀_pow_m, hz₀]
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by omega : m ≠ 0)).mp hpow
   have hω_norm : ‖ω‖ = 1 := Complex.norm_exp_ofReal_mul_I _
   have hω_pow_m : ω ^ m = 1 := by
     dsimp only [ω]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have harg : (m : ℂ) * (((2 * Real.pi / (m : ℝ) : ℝ) : ℂ) * Complex.I) =
         2 * Real.pi * Complex.I := by
       push_cast
@@ -866,7 +873,7 @@ private lemma root_of_unity_sum {m : ℕ} (hm : 1 ≤ m) {z₀ : ℂ} (hz₀ : �
           have h1 : (ω ^ j)⁻¹ = 1 := by rwa [inv_pow] at heq1
           exact inv_eq_one.mp h1
         dsimp only [ω] at hωj
-        rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at hωj
+        rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff] at hωj
         obtain ⟨n, hn⟩ := hωj
         have hpi_ne : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
           simp [Real.pi_ne_zero, Complex.I_ne_zero]
@@ -1310,14 +1317,14 @@ theorem tendsto_folnerSumAvg_of_dense_prod {Y : Type*} [TopologicalSpace Y]
     { carrier := {F | Tendsto (fun N ↦ folnerSumAvg (Ψ N) fun γ ↦ F (orb₁ γ, orb₂ γ))
         atTop (𝓝 (∫ p, F p ∂ν))}
       add_mem' := fun {F G} hF hG ↦ by
-        simp only [Set.mem_ofPred_eq, ContinuousMap.add_apply] at hF hG ⊢
+        simp only [Set.mem_ofPred_eq, add_apply] at hF hG ⊢
         rw [integral_add (hintF F) (hintF G)]
         exact (hF.add hG).congr fun _ ↦ (folnerSumAvg_add _ _ _).symm
       zero_mem' := by
-        simp only [Set.mem_ofPred_eq, ContinuousMap.zero_apply, integral_zero]
+        simp only [Set.mem_ofPred_eq, zero_apply, integral_zero]
         exact tendsto_const_nhds.congr fun _ ↦ by simp [folnerSumAvg_def]
       smul_mem' := fun c {F} hF ↦ by
-        simp only [Set.mem_ofPred_eq, ContinuousMap.smul_apply, smul_eq_mul] at hF ⊢
+        simp only [Set.mem_ofPred_eq, smul_apply, smul_eq_mul] at hF ⊢
         rw [integral_const_mul]
         exact (hF.const_mul c).congr fun _ ↦ by
           simp [folnerSumAvg_def, Finset.mul_sum, mul_left_comm] }

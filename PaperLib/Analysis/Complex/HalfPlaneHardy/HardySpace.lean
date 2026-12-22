@@ -557,9 +557,9 @@ private lemma pi_mul_sq_mul_norm_sq_le_iterated_integral {g : ℂ → ℂ} {c : 
     integral_nonneg fun x ↦ integral_nonneg fun y ↦ sq_nonneg _
   exact (ENNReal.ofReal_le_ofReal_iff hnonneg_rhs).mp hfinal_ennreal
 
-/-- **Uniform half-plane boundedness of shifted slices (`\label{lem:shifted-slice-bounded}`).**
+/-- **Uniform half-plane boundedness of shifted slices.**
 If `(F, f)` belongs to the right-half-plane Hardy class at abscissa `σ₀`, then for every `ε > 0`,
-`F` is uniformly bounded on the closed shifted half-plane `{s : ℂ | σ₀ + ε ≤ s.re}`. -/
+`F` is uniformly bounded on the closed shifted half-plane `{s: ℂ | σ₀ + ε ≤ s.re}`. -/
 theorem exists_norm_le_on_re_ge {F : ℂ → ℂ} {f : ℝ → ℂ} {σ₀ : ℝ}
     (h : IsRightHalfPlaneHardy F f σ₀) {ε : ℝ} (hε : 0 < ε) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ s : ℂ, σ₀ + ε ≤ s.re → ‖F s‖ ≤ M := by
@@ -686,7 +686,7 @@ theorem isRightHalfPlaneHardy_exp_neg_sub (σ₀ : ℝ) :
       rw [Complex.norm_exp]
       have hre : (-(((σ₀ + ε : ℝ) : ℂ) + (t : ℂ) * I - (σ₀ : ℂ))).re = -ε := by
         simp
-      rw [hre, ← Real.exp_nat_mul]
+      rw [hre, ← Real.exp_natCast_mul]
       congr 1
       ring
     simp_rw [hnorm, intervalIntegral.integral_const, smul_eq_mul]

@@ -152,7 +152,7 @@ private lemma coveringNumber_le_ediamCover_le_externalCoveringNumber {r : ℝ≥
   · refine le_iInf₂ fun U hU_cov ↦ le_iInf fun hU_diam ↦ ?_
     classical
     let U' : Set (Set X) := {u ∈ U | (S ∩ u).Nonempty}
-    have hchoose : ∀ u : U', ∃ x : X, x ∈ S ∩ u.1 := fun u ↦ u.2.2
+    have hchoose : ∀ u : U', ∃ x : X, x ∈ S ∩ u.val := fun u ↦ u.property.2
     choose f hf using hchoose
     let C : Set X := range f
     have hCS : C ⊆ S := range_subset_iff.mpr fun u ↦ (hf u).1
@@ -162,7 +162,7 @@ private lemma coveringNumber_le_ediamCover_le_externalCoveringNumber {r : ℝ≥
       rcases mem_iUnion₂.mp (hU_cov hxS) with ⟨u, huU, hxu⟩
       let u' : U' := ⟨u, huU, ⟨x, hxS, hxu⟩⟩
       refine mem_iUnion₂.mpr ⟨f u', mem_range_self u', ?_⟩
-      rw [mem_closedBall, ← coe_nndist, NNReal.coe_le_coe, ← edist_le_coe]
+      rw [mem_closedBall, ← coe_nnDist, NNReal.coe_le_coe, ← edist_le_coe]
       exact (edist_le_ediam_of_mem hxu (hf u').2).trans (hU_diam u huU)
     have hcard : C.encard ≤ U.encard := by
       have himg : C = f '' (univ : Set U') := image_univ.symm
@@ -182,7 +182,7 @@ private lemma coveringNumber_le_ediamCover_le_externalCoveringNumber {r : ℝ≥
     have hU_diam : ∀ u ∈ U, ediam u ≤ r := by
       rintro _ ⟨y, _, rfl⟩
       refine ediam_le fun a ha b hb ↦ ?_
-      rw [mem_closedBall, ← coe_nndist, NNReal.coe_le_coe, ← edist_le_coe] at ha hb
+      rw [mem_closedBall, ← coe_nnDist, NNReal.coe_le_coe, ← edist_le_coe] at ha hb
       calc
         edist a b ≤ edist a y + edist y b := edist_triangle a y b
         _ = edist a y + edist b y := by rw [edist_comm y b]

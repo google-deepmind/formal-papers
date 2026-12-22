@@ -33,7 +33,7 @@ import Mathlib.Topology.Compactness.Compact
 # Small-Delay Spectral Correspondence and Frequency Uniqueness
 
 This module formalizes the small-delay asymptotic theory for delayed coupled-pair oscillators
-(`\label{thm:dsd-small-delay}`):
+:
 
 - `Dynamics.unscaledDelayedPairCharQuasipoly`,
   `Dynamics.sq_mul_unscaledDelayedPairCharQuasipoly`,
@@ -63,6 +63,11 @@ This module formalizes the small-delay asymptotic theory for delayed coupled-pai
 - `Dynamics.exists_smallDelay_eigenvalue_branch`
 - `Dynamics.existsUnique_inPhase_freq_of_small_delay`
 - `Dynamics.existsUnique_antiPhase_freq_of_small_delay`
+
+## References
+
+* Isam Al-Darabsah, Sue Ann Campbell, *A Phase Model with Large Time Delayed Coupling*,
+  arXiv:1910.03435 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,12 +239,12 @@ theorem exists_smallDelay_eigenvalue_branch {a b : ℝ} (hab_add : a + b ≠ 0) 
   have : CompactSpace α := isCompact_iff_compactSpace.mp isCompact_Icc
   let m : Measure α := Measure.comap Subtype.val volume
   have hemb : MeasurableEmbedding (Subtype.val : α → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   have hm_fin : IsFiniteMeasure m := ⟨by
     have hmeas : Measure.map Subtype.val m = volume.restrict α := by
       convert hemb.map_comap volume; simp
     have huniv : (Set.univ : Set α) = Subtype.val ⁻¹' Set.univ := rfl
-    rw [huniv, ← Measure.map_apply measurable_subtype_coe MeasurableSet.univ, hmeas,
+    rw [huniv, ← Measure.map_apply measurable_subtypeVal MeasurableSet.univ, hmeas,
       Measure.restrict_apply_univ, Real.volume_Icc]
     exact ENNReal.ofReal_lt_top⟩
   let g : α → ℝ := fun _ ↦ 1
@@ -252,14 +257,14 @@ theorem exists_smallDelay_eigenvalue_branch {a b : ℝ} (hab_add : a + b ≠ 0) 
   let I : ℝ × ℝ → ℝ := fun p ↦ ∫ t in (0 : ℝ)..1, Real.exp (-2 * t * p.1 * p.2)
   have hI_cd : ContDiff ℝ (⊤ : ℕ∞) I := by
     have hcd := TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := m) (g := g)
-      (ι := Subtype.val) (W := Set.univ) (U := Set.univ) hg continuous_subtype_val isOpen_univ
+      (ι := Subtype.val) (W := Set.univ) (U := Set.univ) hg continuous_subtypeVal isOpen_univ
       hF.contDiffOn (fun _ _ _ ↦ Set.mem_univ _)
     rw [← contDiffOn_univ]
     refine hcd.congr fun p _ ↦ ?_
     simp only [g, smul_eq_mul, one_mul, I]
     have hmeas : volume.restrict α = Measure.map Subtype.val m := by
       convert (hemb.map_comap volume).symm; simp
-    have hsub : (∫ y : α, F (p, y.1) ∂m) = ∫ t in α, F (p, t) := by rw [hmeas, hemb.integral_map]
+    have hsub : (∫ y : α, F (p, y.val) ∂m) = ∫ t in α, F (p, t) := by rw [hmeas, hemb.integral_map]
     rw [hsub, MeasureTheory.integral_Icc_eq_integral_Ioc,
       intervalIntegral.integral_of_le zero_le_one]
   have hI_zero : ∀ y : ℝ, I (0, y) = 1 := fun y ↦ by simp [I]

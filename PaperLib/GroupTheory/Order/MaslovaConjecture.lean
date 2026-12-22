@@ -33,6 +33,11 @@ witnesses on $\mathrm{Sym}(3)$ and $\mathbb{Z}/6\mathbb{Z}$.
 - `Group.cliqueFree_three_compl_primeGraph_perm_fin_three`,
   `Group.cliqueFree_three_compl_primeGraph_multiplicative_zmod_six`: concrete finite group
   witnesses satisfying the hypothesis and conclusion of Maslova's Conjecture.
+
+## References
+
+* Chris Florez, Jonathan Higgins, Kyle Huang, Thomas Michael Keller, Dawei Shen, *Minimal Prime
+  Graphs of Finite Solvable Groups*, arXiv:2011.10403 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,7 +168,7 @@ theorem cliqueFree_three_compl_primeGraph_perm_fin_three :
   have hsub : s.image (fun x : Monoid.primeSpectrum (Equiv.Perm (Fin 3)) ↦ (x : ℕ)) ⊆ {2, 3} := by
     intro p hp
     rcases Finset.mem_image.mp hp with ⟨x, _, rfl⟩
-    have hx : (x : ℕ) ∈ ({2, 3} : Set ℕ) := primeSpectrum_perm_fin_three ▸ x.2
+    have hx : (x : ℕ) ∈ ({2, 3} : Set ℕ) := primeSpectrum_perm_fin_three ▸ x.property
     simpa using hx
   have hcard :
       (s.image (fun x : Monoid.primeSpectrum (Equiv.Perm (Fin 3)) ↦ (x : ℕ))).card ≤ 2 :=

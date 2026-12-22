@@ -41,6 +41,11 @@ line unions when $q > 2$, and non-additivity obstructions when $q = 2$.
   `Finset.not_isAdditiveDesign_affineLines_of_card_eq_two`,
   `Finset.not_isStrictlyAdditiveDesign_affineLines_of_card_eq_two`: non-additivity obstructions
   over $\mathbb{F}_2$.
+
+## References
+
+* Anamari Nakic, *The first example of a simple $2-(81,6,2)$ design*, arXiv:2307.08784 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +109,7 @@ theorem IsAffineLine.disjoint_of_parallel_of_ne {L₁ L₂ : AffineSubspace F P}
     (hpar : L₁ ∥ L₂) (hne : L₁ ≠ L₂) : Disjoint (L₁ : Set P) (L₂ : Set P) := by
   rw [Set.disjoint_iff_inter_eq_empty]
   by_contra hne_empty
-  exact hne (ext_of_direction_eq hpar.direction_eq (Set.nonempty_iff_ne_empty.mpr hne_empty))
+  exact hne (ext_of_direction_eq hpar.direction_eq (Set.ne_empty_iff_nonempty.mp hne_empty))
 
 /-- The affine subspace `mk' a (F ∙ v)` with `v ≠ 0` is an affine line. -/
 theorem isAffineLine_mk'_span_singleton (a : P) {v : V} (hv : v ≠ 0) :
@@ -137,7 +142,7 @@ section AffineLineExplicit
 /-- For any finite field `F`, `Fintype.card F` annihilates every `F`-module element. -/
 lemma card_field_nsmul_eq_zero (F : Type*) [Field F] [Fintype F] {V : Type*}
     [AddCommGroup V] [Module F V] (x : V) : Fintype.card F • x = 0 := by
-  rw [← Nat.cast_smul_eq_nsmul F (Fintype.card F) x, FiniteField.cast_card_eq_zero, zero_smul]
+  rw [← Nat.cast_smul_eq_nsmul F (Fintype.card F) x, Nat.cast_card_eq_zero, zero_smul]
 
 private lemma add_smul_injective (F : Type*) [Field F] {V : Type*} [AddCommGroup V]
     [Module F V] (a : V) {v : V} (hv : v ≠ 0) :
@@ -520,10 +525,10 @@ theorem not_isAdditiveDesign_affineLines_of_card_eq_two (hF : Fintype.card F = 2
     mem_affineLines_iff.mpr ⟨x, y - x, sub_ne_zero.mpr hxy.symm, rfl⟩
   have hL₂ : affineLineFinset F x (z - x) ∈ affineLines F V :=
     mem_affineLines_iff.mpr ⟨x, z - x, sub_ne_zero.mpr hxz.symm, rfl⟩
-  have hb₁ : (⟨affineLineFinset F x (y - x), hL₁⟩ : ↥(affineLines F V)).1 = insert y {x} := by
+  have hb₁ : (⟨affineLineFinset F x (y - x), hL₁⟩ : ↥(affineLines F V)).val = insert y {x} := by
     change affineLineFinset F x (y - x) = insert y {x}
     rw [affineLineFinset_of_card_eq_two hF, add_sub_cancel, pair_comm]
-  have hb₂ : (⟨affineLineFinset F x (z - x), hL₂⟩ : ↥(affineLines F V)).1 = insert z {x} := by
+  have hb₂ : (⟨affineLineFinset F x (z - x), hL₂⟩ : ↥(affineLines F V)).val = insert z {x} := by
     change affineLineFinset F x (z - x) = insert z {x}
     rw [affineLineFinset_of_card_eq_two hF, add_sub_cancel, pair_comm]
   exact BlockIncidence.not_isAdditiveDesign_of_insert_eq hyz (by simp [hxy.symm])

@@ -48,6 +48,11 @@ the Hessian matrix `D² u(x)` of a `C²` function `u : EuclideanSpace ℝ (Fin N
   `Matrix.eigenEsymm_hessianMatrix_sum_sq_fin_two`: concrete `N = 2` benchmark witnesses showing
   that `x₁² + x₂` has `σ₁(D² u) = 2` and `σ₂(D² u) = 0`, whereas `x₁² + x₂²` has
   `σ₁(D² u) = 4` and `σ₂(D² u) = 4`.
+
+## References
+
+* François Hamel, Luca Rossi, *Asymptotic one-dimensional symmetry for the Fisher-KPP equation*,
+  arXiv:2207.05147 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,7 +164,7 @@ theorem tendsto_eigenEsymm_of_tendsto_entry {N : ℕ} {ι : Type*} {l : Filter �
     simp_rw [Matrix.det_apply']
     refine tendsto_finsetSum _ fun σ _ ↦ ?_
     refine Tendsto.const_mul _ ?_
-    exact tendsto_finsetProd _ fun i _ ↦ hconv (σ i).1 i.1
+    exact tendsto_finsetProd _ fun i _ ↦ hconv (σ i).val i.val
   · have hlt : N < k := Nat.lt_of_not_ge hk
     simp_rw [eigenEsymm_of_lt _ _ hlt]
     exact tendsto_const_nhds
@@ -208,7 +213,8 @@ private lemma rank_le_one_of_eq_outer {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ}
   calc
     (Matrix.of fun i j : Fin N ↦ c * (v i * v j)).rank
         = Module.finrank ℝ (LinearMap.range
-            (Matrix.of fun i j : Fin N ↦ c * (v i * v j)).mulVecLin) := rfl
+            (Matrix.of fun i j : Fin N ↦ c * (v i * v j)).mulVecLin) :=
+      (Matrix.finrank_range_mulVecLin _).symm
     _ ≤ Module.finrank ℝ (Submodule.span ℝ {u}) := Submodule.finrank_mono hrange
     _ ≤ 1 := hspan
 

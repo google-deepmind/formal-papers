@@ -44,6 +44,11 @@ densities `μ` on `[0, T]`, off-curve `C^{2,1}` regularity via causal kernel van
 - `PaperLib.PDE.tendsto_curvePotentialX_gt`,
   `PaperLib.PDE.tendsto_curvePotentialX_lt`.
 
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

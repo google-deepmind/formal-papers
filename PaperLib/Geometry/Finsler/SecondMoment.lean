@@ -72,6 +72,8 @@ linear automorphism via the Hilbert-space adjoint and Haar determinant rigidity.
   doi:10.1142/9789812811622.
 * R. Schneider, *Convex Bodies: The Brunn--Minkowski Theory*, Cambridge University Press, 2014,
   doi:10.1017/cbo9781139003858.
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie group*,
+  arXiv:2512.19353 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -624,7 +624,7 @@ theorem rotaBaxterOp_def (P : L →ₗ[R] L) (K : LieSubalgebra R L)
 @[simp, grind =]
 theorem rotaBaxterOp_apply (P : L →ₗ[R] L) (K : LieSubalgebra R L)
     (hK : IsRotaBaxterClosed P K) (x : K) :
-    rotaBaxterOp P K hK x = ⟨P x, hK x.2⟩ :=
+    rotaBaxterOp P K hK x = ⟨P x, hK x.property⟩ :=
   rfl
 
 /-- The restriction `LieSubalgebra.rotaBaxterOp` of a Rota–Baxter Lie operator of weight
@@ -635,7 +635,7 @@ theorem isRotaBaxterLieOperator_rotaBaxterOp {lam : R} {P : L →ₗ[R] L}
     LieAlgebra.IsRotaBaxterLieOperator lam (rotaBaxterOp P K hK) := by
   intro x y
   apply Subtype.ext
-  exact hP.map_lie_map x.1 y.1
+  exact hP.map_lie_map x.val y.val
 
 /-- Canonical inclusion of a Rota–Baxter closed Lie subalgebra $(K, P|_K)$ into $(L, P)$ as a
 Rota–Baxter Lie algebra morphism. -/

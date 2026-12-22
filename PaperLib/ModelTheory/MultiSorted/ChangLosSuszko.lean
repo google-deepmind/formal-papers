@@ -384,7 +384,7 @@ theorem MSTheory.exists_isChainClosed :
     (binaryRelLang.{u, v, w} S₀).MSStructure (fun _ ↦ ULift.{max u v w} (Fin (n + 1))) where
   funMap f _ := f.elim
   relMap {m _} _ :=
-    { xs | if hm : m = 2 then (xs (hm ▸ 0)).down.1 < (xs (hm ▸ 1)).down.1 else False }
+    { xs | if hm : m = 2 then (xs (hm ▸ 0)).down.val < (xs (hm ▸ 1)).down.val else False }
 
 attribute [local instance] instBinRelFinChain in
 /-- Negative witness: the $\exists\forall$ sentence asserting existence of a strictly maximal
@@ -423,7 +423,7 @@ theorem MSTheory.exists_not_isInductive :
     rw [MSBoundedFormula.realize_not, MSBoundedFormula.realize_rel]
     dsimp only [MSStructure.relMap, instBinRelFinChain]
     rw [Set.mem_ofPred]
-    exact Nat.not_lt_of_le (Nat.lt_succ_iff.mp y.down.2)
+    exact Nat.not_lt_of_le (Nat.lt_succ_iff.mp y.down.isLt)
   have hlim_mod := hind.models_msDirectLimit G (natChainEmbedding step)
     (isMSDirectedSystem_natChainEmbedding step) hmodG σ_max (Set.mem_singleton σ_max)
   rw [MSSentence.realize_iff] at hlim_mod; dsimp only [σ_max] at hlim_mod
@@ -437,7 +437,7 @@ theorem MSTheory.exists_not_isInductive :
       MSStructure.relMap (L := L₀) (M := G (n + 1)) R₀ := by
     dsimp only [MSStructure.relMap, instBinRelFinChain]
     rw [Set.mem_ofPred]
-    exact x₀.down.2
+    exact x₀.down.isLt
   have hrel_lim := (MSDirectLimit.relMap_ofStage_iff
     (isMSDirectedSystem_natChainEmbedding step) (n + 1) (R := R₀)
     (Fin.cases (step n s₀ x₀) (Fin.cases y_next fun i ↦ i.elim0))).mpr hrel_n1

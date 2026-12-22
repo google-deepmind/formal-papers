@@ -5,14 +5,12 @@ public import PaperLib.Order.Partition.Coarsening
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Nat.Factorial.Basic
 
-import PaperLib.Order.MobiusInversion.GaloisConnection
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Pi.Interval
 import Mathlib.Order.Hom.Set
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
 # Möbius Function, Block Enumeration, and Interval Coarsening for Finite Partitions
@@ -149,7 +147,7 @@ theorem restrictPart_eq_restrict (P : Finpartition s) {Q : Finpartition s} (hPQ 
     bot_eq_empty]
   refine ⟨fun ⟨hCP, hCB⟩ ↦ ⟨P.ne_empty hCP, C, hCP, inter_eq_left.mpr hCB⟩, ?_⟩
   rintro ⟨hCne, D, hDP, rfl⟩; obtain ⟨B', hB', hDB'⟩ := hPQ hDP
-  obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr hCne
+  obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.mp hCne
   have := Q.eq_of_mem_parts hB' hB (hDB' (mem_inter.mp hx).1) (mem_inter.mp hx).2
   subst this; rw [inter_eq_left.mpr hDB']; exact ⟨hDP, hDB'⟩
 
@@ -177,19 +175,19 @@ variable {s : Finset α} {t : Finset β}
 
 /-- Push a subset `B` forward along a subtype bijection `e : s ≃ t`. -/
 def mapBlock (e : s ≃ t) (B : Finset α) : Finset β :=
-  (s.attach.filter fun x ↦ x.1 ∈ B).image fun x ↦ (e x).1
+  (s.attach.filter fun x ↦ x.val ∈ B).image fun x ↦ (e x).val
 
 theorem mem_mapBlock (e : s ≃ t) {B : Finset α} {y : β} :
-    y ∈ mapBlock e B ↔ ∃ hy : y ∈ t, (e.symm ⟨y, hy⟩).1 ∈ B := by
+    y ∈ mapBlock e B ↔ ∃ hy : y ∈ t, (e.symm ⟨y, hy⟩).val ∈ B := by
   simp only [mapBlock, mem_image, mem_filter, mem_attach, true_and, Subtype.exists]
-  exact ⟨fun ⟨x, hx, hxB, hy⟩ ↦ ⟨hy ▸ (e ⟨x, hx⟩).2, by simpa [← hy] using hxB⟩,
-    fun ⟨hy, hmem⟩ ↦ ⟨(e.symm ⟨y, hy⟩).1, (e.symm ⟨y, hy⟩).2, hmem, by simp⟩⟩
+  exact ⟨fun ⟨x, hx, hxB, hy⟩ ↦ ⟨hy ▸ (e ⟨x, hx⟩).property, by simpa [← hy] using hxB⟩,
+    fun ⟨hy, hmem⟩ ↦ ⟨(e.symm ⟨y, hy⟩).val, (e.symm ⟨y, hy⟩).property, hmem, by simp⟩⟩
 
 theorem mapBlock_symm_self (e : s ≃ t) {B : Finset α} (hBs : B ⊆ s) :
     mapBlock e.symm (mapBlock e B) = B := by
   ext x; rw [mem_mapBlock]
   exact ⟨fun ⟨_, h⟩ ↦ by simpa using ((mem_mapBlock e).mp h).2, fun hxB ↦
-    ⟨hBs hxB, (mem_mapBlock e).mpr ⟨(e ⟨x, hBs hxB⟩).2, by simpa using hxB⟩⟩⟩
+    ⟨hBs hxB, (mem_mapBlock e).mpr ⟨(e ⟨x, hBs hxB⟩).property, by simpa using hxB⟩⟩⟩
 
 /-- Transport a finite partition of `s` along a subtype bijection `e : s ≃ t`. -/
 def mapSetEquiv (e : s ≃ t) (P : Finpartition s) : Finpartition t where
@@ -204,12 +202,12 @@ def mapSetEquiv (e : s ≃ t) (P : Finpartition s) : Finpartition t where
     ext y; rw [sup_eq_biUnion, mem_biUnion]
     refine ⟨fun ⟨_, hC, hy⟩ ↦ ?_, fun hyt ↦ ?_⟩
     · obtain ⟨_, -, rfl⟩ := mem_image.mp hC; exact ((mem_mapBlock e).mp hy).1
-    · obtain ⟨A, hA, hxA⟩ := P.exists_mem (e.symm ⟨y, hyt⟩).2
+    · obtain ⟨A, hA, hxA⟩ := P.exists_mem (e.symm ⟨y, hyt⟩).property
       exact ⟨mapBlock e A, mem_image_of_mem _ hA, (mem_mapBlock e).mpr ⟨hyt, hxA⟩⟩
   bot_notMem h := by
     obtain ⟨A, hA, hAe⟩ := mem_image.mp h; obtain ⟨x, hxA⟩ := P.nonempty_of_mem_parts hA
-    have hm : (e ⟨x, P.le hA hxA⟩).1 ∈ mapBlock e A :=
-      (mem_mapBlock e).mpr ⟨(e ⟨x, P.le hA hxA⟩).2, by simpa using hxA⟩
+    have hm : (e ⟨x, P.le hA hxA⟩).val ∈ mapBlock e A :=
+      (mem_mapBlock e).mpr ⟨(e ⟨x, P.le hA hxA⟩).property, by simpa using hxA⟩
     rw [hAe] at hm; exact notMem_empty _ hm
 
 theorem mapSetEquiv_def (e : s ≃ t) (P : Finpartition s) :
@@ -232,7 +230,7 @@ theorem mapSetEquiv_le_iff (e : s ≃ t) {P Q : Finpartition s} :
   refine ⟨fun h B hB ↦ ?_, fun h C hC ↦ ?_⟩
   · obtain ⟨D', hD', hBD'⟩ := h (mem_image_of_mem _ hB); obtain ⟨D, hD, rfl⟩ := mem_image.mp hD'
     exact ⟨D, hD, fun x hx ↦ by simpa using ((mem_mapBlock e).mp
-      (hBD' ((mem_mapBlock e).mpr ⟨(e ⟨x, P.le hB hx⟩).2, by simpa using hx⟩))).2⟩
+      (hBD' ((mem_mapBlock e).mpr ⟨(e ⟨x, P.le hB hx⟩).property, by simpa using hx⟩))).2⟩
   · obtain ⟨B, hB, rfl⟩ := mem_image.mp hC; obtain ⟨D, hD, hBD⟩ := h hB
     exact ⟨mapBlock e D, mem_image_of_mem _ hD, fun _ hy ↦
       let ⟨hyt, hm⟩ := (mem_mapBlock e).mp hy; (mem_mapBlock e).mpr ⟨hyt, hBD hm⟩⟩
@@ -253,10 +251,11 @@ end SetEquiv
 /-- Order isomorphism `Finpartition s ≃o Finpartition (s.map e.toEmbedding)` for `e : α ≃ β`. -/
 def orderIsoOfEquiv (e : α ≃ β) (s : Finset α) :
     Finpartition s ≃o Finpartition (s.map e.toEmbedding) := orderIsoOfSetEquiv
-  { toFun := fun x ↦ ⟨e x.1, mem_map_of_mem e.toEmbedding x.2⟩
-    invFun := fun y ↦ ⟨e.symm y.1, by obtain ⟨_, hx, hxy⟩ := mem_map.mp y.2; simpa [← hxy]⟩
-    left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-    right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+  { toFun := fun x ↦ ⟨e x.val, mem_map_of_mem e.toEmbedding x.property⟩
+    invFun := fun y ↦ ⟨e.symm y.val, by
+      obtain ⟨_, hx, hxy⟩ := mem_map.mp y.property; simpa [← hxy]⟩
+    left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+    right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
 
 @[simp, grind =] theorem parts_orderIsoOfEquiv (e : α ≃ β) (s : Finset α) (P : Finpartition s) :
     (orderIsoOfEquiv e s P).parts = P.parts.image (Finset.map e.toEmbedding) := by
@@ -275,21 +274,24 @@ section BlockEnumeration
 variable {α : Type*} [LinearOrder α] {s : Finset α}
 
 /-- The minimum element of a block `B : P.parts` in a linear order. -/
-def blockMin (P : Finpartition s) (B : P.parts) : α := B.1.min' (P.nonempty_of_mem_parts B.2)
+def blockMin (P : Finpartition s) (B : P.parts) : α :=
+  B.val.min' (P.nonempty_of_mem_parts B.property)
 
 theorem blockMin_def (P : Finpartition s) (B) :
-    P.blockMin B = B.1.min' (P.nonempty_of_mem_parts B.2) := rfl
+    P.blockMin B = B.val.min' (P.nonempty_of_mem_parts B.property) := rfl
 
-@[simp, grind .] theorem blockMin_mem (P : Finpartition s) (B) : P.blockMin B ∈ B.1 := min'_mem _ _
+@[simp, grind .] theorem blockMin_mem (P : Finpartition s) (B) : P.blockMin B ∈ B.val :=
+  min'_mem _ _
 
-theorem blockMin_le (P : Finpartition s) (B) {x : α} (hx : x ∈ B.1) : P.blockMin B ≤ x :=
+theorem blockMin_le (P : Finpartition s) (B) {x : α} (hx : x ∈ B.val) : P.blockMin B ≤ x :=
   min'_le _ _ hx
 
-@[simp] theorem part_blockMin (P : Finpartition s) (B) : P.part (P.blockMin B) = B.1 :=
-  P.part_eq_of_mem B.2 (P.blockMin_mem B)
+@[simp] theorem part_blockMin (P : Finpartition s) (B) : P.part (P.blockMin B) = B.val :=
+  P.part_eq_of_mem B.property (P.blockMin_mem B)
 
 theorem blockMin_injective (P : Finpartition s) : Function.Injective P.blockMin := fun B₁ B₂ h ↦
-  Subtype.ext (P.eq_of_mem_parts B₁.2 B₂.2 (P.blockMin_mem B₁) (h ▸ P.blockMin_mem B₂))
+  Subtype.ext
+    (P.eq_of_mem_parts B₁.property B₂.property (P.blockMin_mem B₁) (h ▸ P.blockMin_mem B₂))
 
 /-- The finset of minimum elements of all blocks of `P`. -/
 def blockMinSet (P : Finpartition s) : Finset α := P.parts.attach.image P.blockMin
@@ -301,7 +303,7 @@ theorem blockMinSet_def (P : Finpartition s) :
     x ∈ P.blockMinSet ↔ ∃ B : P.parts, P.blockMin B = x := by simp [blockMinSet_def]
 
 theorem blockMinSet_subset (P : Finpartition s) : P.blockMinSet ⊆ s := fun _ hx ↦
-  let ⟨B, hB⟩ := mem_blockMinSet_iff.mp hx; hB ▸ P.le B.2 (P.blockMin_mem B)
+  let ⟨B, hB⟩ := mem_blockMinSet_iff.mp hx; hB ▸ P.le B.property (P.blockMin_mem B)
 
 @[simp] theorem card_blockMinSet (P : Finpartition s) : #P.blockMinSet = #P.parts := by
   rw [blockMinSet_def, card_image_of_injective _ P.blockMin_injective, card_attach]
@@ -315,21 +317,22 @@ theorem blockMinEquiv_def (P : Finpartition s) :
 
 /-- Canonical equivalence enumerating blocks of `P` in strictly increasing order of `blockMin`. -/
 def blockEnumEquiv (P : Finpartition s) : Fin #P.parts ≃ P.parts where
-  toFun i := ⟨P.part (P.blockMinEquiv i).1,
-    P.part_mem.mpr (P.blockMinSet_subset (P.blockMinEquiv i).2)⟩
+  toFun i := ⟨P.part (P.blockMinEquiv i).val,
+    P.part_mem.mpr (P.blockMinSet_subset (P.blockMinEquiv i).property)⟩
   invFun B := P.blockMinEquiv.symm ⟨P.blockMin B, mem_blockMinSet_iff.mpr ⟨B, rfl⟩⟩
   left_inv i := by
-    obtain ⟨B, hB⟩ := mem_blockMinSet_iff.mp (P.blockMinEquiv i).2
-    have hsub : (⟨P.part (P.blockMinEquiv i).1, P.part_mem.mpr (P.blockMinSet_subset
-        (P.blockMinEquiv i).2)⟩ : P.parts) = B := Subtype.ext (by dsimp; rw [← hB, part_blockMin])
+    obtain ⟨B, hB⟩ := mem_blockMinSet_iff.mp (P.blockMinEquiv i).property
+    have hsub : (⟨P.part (P.blockMinEquiv i).val, P.part_mem.mpr (P.blockMinSet_subset
+        (P.blockMinEquiv i).property)⟩ : P.parts) = B :=
+      Subtype.ext (by dsimp; rw [← hB, part_blockMin])
     exact P.blockMinEquiv.injective (Subtype.ext (by simp [hsub, hB]))
   right_inv B := Subtype.ext (by simp [part_blockMin])
 
 @[simp] theorem blockMin_blockEnumEquiv (P : Finpartition s) (i) :
-    P.blockMin (P.blockEnumEquiv i) = (P.blockMinEquiv i).1 := by
-  obtain ⟨B, hB⟩ := mem_blockMinSet_iff.mp (P.blockMinEquiv i).2
+    P.blockMin (P.blockEnumEquiv i) = (P.blockMinEquiv i).val := by
+  obtain ⟨B, hB⟩ := mem_blockMinSet_iff.mp (P.blockMinEquiv i).property
   have hsub : P.blockEnumEquiv i = B := Subtype.ext (by
-    change P.part (P.blockMinEquiv i).1 = B.1; rw [← hB, part_blockMin])
+    change P.part (P.blockMinEquiv i).val = B.val; rw [← hB, part_blockMin])
   rw [hsub, hB]
 
 /-- The block minima of `P.blockEnumEquiv` are strictly increasing in `i : Fin #P.parts`. -/
@@ -338,7 +341,7 @@ theorem blockMin_blockEnumEquiv_strictMono (P : Finpartition s) :
   simp only [blockMin_blockEnumEquiv]; exact Subtype.coe_lt_coe.mpr (P.blockMinEquiv.strictMono hij)
 
 @[simp] theorem blockMinEquiv_blockEnumEquiv_symm (P : Finpartition s) (B) :
-    (P.blockMinEquiv (P.blockEnumEquiv.symm B)).1 = P.blockMin B := by
+    (P.blockMinEquiv (P.blockEnumEquiv.symm B)).val = P.blockMin B := by
   rw [← blockMin_blockEnumEquiv, Equiv.apply_symm_apply]
 
 /-- For nonempty `s`, the `0`-th enumerated block has minimum element `s.min' hs`. -/
@@ -347,14 +350,16 @@ theorem blockEnumEquiv_zero_min' (P : Finpartition s) (hs : s.Nonempty) :
   set hpos : 0 < #P.parts := (P.parts_nonempty hs.ne_empty).card_pos
   have hm := min'_mem s hs; let B₀ : P.parts := ⟨P.part (s.min' hs), P.part_mem.mpr hm⟩
   have hmin : P.blockMin B₀ = s.min' hs :=
-    le_antisymm (P.blockMin_le B₀ (P.mem_part hm)) (min'_le s _ (P.le B₀.2 (P.blockMin_mem B₀)))
-  refine le_antisymm ?_ (min'_le s _ (P.le (P.blockEnumEquiv ⟨0, hpos⟩).2 (P.blockMin_mem _)))
+    le_antisymm (P.blockMin_le B₀ (P.mem_part hm))
+      (min'_le s _ (P.le B₀.property (P.blockMin_mem B₀)))
+  refine le_antisymm ?_
+    (min'_le s _ (P.le (P.blockEnumEquiv ⟨0, hpos⟩).property (P.blockMin_mem _)))
   simpa [hmin] using P.blockMin_blockEnumEquiv_strictMono.monotone
     (show (⟨0, hpos⟩ : Fin #P.parts) ≤ P.blockEnumEquiv.symm B₀ from Nat.zero_le _)
 
 /-- For nonempty `s`, the global minimum `s.min' hs` belongs to the `0`-th enumerated block. -/
 theorem min'_mem_blockEnumEquiv_zero (P : Finpartition s) (hs : s.Nonempty) :
-    s.min' hs ∈ (P.blockEnumEquiv ⟨0, (P.parts_nonempty hs.ne_empty).card_pos⟩).1 := by
+    s.min' hs ∈ (P.blockEnumEquiv ⟨0, (P.parts_nonempty hs.ne_empty).card_pos⟩).val := by
   rw [← P.blockEnumEquiv_zero_min' hs]; exact P.blockMin_mem _
 end BlockEnumeration
 
@@ -428,7 +433,7 @@ def disjUnionComplOrderIso (hu : u ⊆ s) :
     Finpartition u × Finpartition (s \ u) ≃o Set.Iic (disjUnionCompl hu ⊤ ⊤) where
   toFun PQ := ⟨disjUnionCompl hu PQ.1 PQ.2,
     (disjUnionCompl_le_disjUnionCompl_iff hu).mpr ⟨le_top, le_top⟩⟩
-  invFun R := (R.1.restrict hu, R.1.restrict sdiff_subset)
+  invFun R := (R.val.restrict hu, R.val.restrict sdiff_subset)
   left_inv := fun ⟨P, Q⟩ ↦ Prod.ext
     (ext_of_part fun x hx ↦ by rw [part_restrict _ hu hx, part_disjUnionCompl_of_mem hu P Q hx,
       inter_eq_left.mpr (P.part_subset x)])
@@ -447,7 +452,7 @@ def disjUnionComplOrderIso (hu : u ⊆ s) :
   map_rel_iff' := disjUnionCompl_le_disjUnionCompl_iff hu
 
 @[simp, grind =] theorem coe_disjUnionComplOrderIso_apply (hu : u ⊆ s) (PQ) :
-    (disjUnionComplOrderIso hu PQ).1 = disjUnionCompl hu PQ.1 PQ.2 := rfl
+    (disjUnionComplOrderIso hu PQ).val = disjUnionCompl hu PQ.1 PQ.2 := rfl
 
 /-- Partition of `T.biUnion id` formed by selecting a subset `T ⊆ P.parts` of blocks of `P`. -/
 def restrictParts (P : Finpartition s) {T : Finset (Finset α)} (hT : T ⊆ P.parts) :
@@ -546,13 +551,13 @@ theorem card_parts_coarsenPartitionParts (R : Finpartition s) (Q : Finpartition 
 /-- Order isomorphism `Finpartition R.parts ≃o Set.Ici R` (requiring no linear order on `α`). -/
 def coarseningOrderIsoParts (R : Finpartition s) : Finpartition R.parts ≃o Set.Ici R where
   toFun Q := ⟨R.coarsenPartitionParts Q, R.le_coarsenPartitionParts Q⟩
-  invFun S := R.uncoarsenPartitionParts S.2
+  invFun S := R.uncoarsenPartitionParts S.property
   left_inv := R.uncoarsenPartitionParts_coarsenPartitionParts
-  right_inv S := Subtype.ext (R.coarsenPartitionParts_uncoarsenPartitionParts S.2)
+  right_inv S := Subtype.ext (R.coarsenPartitionParts_uncoarsenPartitionParts S.property)
   map_rel_iff' := R.coarsenPartitionParts_le_iff
 
 @[simp, grind =] theorem coe_coarseningOrderIsoParts_apply (R : Finpartition s) (Q) :
-    (R.coarseningOrderIsoParts Q).1 = R.coarsenPartitionParts Q := rfl
+    (R.coarseningOrderIsoParts Q).val = R.coarsenPartitionParts Q := rfl
 
 @[simp] theorem coarsenPartitionParts_bot (R : Finpartition s) : R.coarsenPartitionParts ⊥ = R := by
   rw [← coe_coarseningOrderIsoParts_apply, OrderIso.map_bot]; rfl
@@ -565,33 +570,33 @@ end CoarseningParts
 section CoarseningLinear
 variable {α : Type*} [LinearOrder α] {s : Finset α}
 
-/-- Union of the enumerated blocks `(R.blockEnumEquiv i).1` for `i ∈ B`. -/
+/-- Union of the enumerated blocks `(R.blockEnumEquiv i).val` for `i ∈ B`. -/
 def coarsenBlock (R : Finpartition s) (B : Finset (Fin #R.parts)) : Finset α :=
-  B.biUnion fun i ↦ (R.blockEnumEquiv i).1
+  B.biUnion fun i ↦ (R.blockEnumEquiv i).val
 
 theorem coarsenBlock_def (R : Finpartition s) (B : Finset (Fin #R.parts)) :
-    R.coarsenBlock B = B.biUnion fun i ↦ (R.blockEnumEquiv i).1 := rfl
+    R.coarsenBlock B = B.biUnion fun i ↦ (R.blockEnumEquiv i).val := rfl
 
 /-- Order isomorphism `Finpartition (univ : Finset (Fin #R.parts)) ≃o Set.Ici R` indexed by
 `R.blockEnumEquiv`. -/
 def coarseningOrderIso (R : Finpartition s) :
     Finpartition (univ : Finset (Fin #R.parts)) ≃o Set.Ici R :=
   (orderIsoOfSetEquiv
-    { toFun := fun i ↦ R.blockEnumEquiv i.1
+    { toFun := fun i ↦ R.blockEnumEquiv i.val
       invFun := fun B ↦ ⟨R.blockEnumEquiv.symm B, mem_univ _⟩
-      left_inv := fun i ↦ Subtype.ext (R.blockEnumEquiv.symm_apply_apply i.1)
+      left_inv := fun i ↦ Subtype.ext (R.blockEnumEquiv.symm_apply_apply i.val)
       right_inv := fun B ↦ R.blockEnumEquiv.apply_symm_apply B }).trans R.coarseningOrderIsoParts
 
 /-- Coarsen `R : Finpartition s` along `Q : Finpartition (univ : Finset (Fin #R.parts))`. -/
 def coarsenPartition (R : Finpartition s) (Q : Finpartition (univ : Finset (Fin #R.parts))) :
-    Finpartition s := (R.coarseningOrderIso Q).1
+    Finpartition s := (R.coarseningOrderIso Q).val
 
 /-- Inverse coarsening: express `S ≥ R` as a partition of `univ : Finset (Fin #R.parts)`. -/
 def uncoarsenPartition (R : Finpartition s) {S : Finpartition s} (hRS : R ≤ S) :
     Finpartition (univ : Finset (Fin #R.parts)) := R.coarseningOrderIso.symm ⟨S, hRS⟩
 
 @[simp, grind =] theorem coe_coarseningOrderIso_apply (R : Finpartition s) (Q) :
-    (R.coarseningOrderIso Q).1 = R.coarsenPartition Q := rfl
+    (R.coarseningOrderIso Q).val = R.coarsenPartition Q := rfl
 
 @[simp, grind =] theorem parts_coarsenPartition (R : Finpartition s) (Q) :
     (R.coarsenPartition Q).parts = Q.parts.image R.coarsenBlock := by
@@ -600,8 +605,8 @@ def uncoarsenPartition (R : Finpartition s) {S : Finpartition s} (hRS : R ≤ S)
   rw [parts_coarsenPartitionParts, orderIsoOfSetEquiv_apply, mapSetEquiv_def, image_image]
   refine image_congr fun B _ ↦ ?_; ext x
   simp only [Function.comp_apply, coarsenBlock_def, mem_biUnion, id_eq]
-  refine ⟨fun ⟨A, hA, hxA⟩ ↦ ?_, fun ⟨i, hi, hxi⟩ ↦ ⟨(R.blockEnumEquiv i).1,
-    (mem_mapBlock _).mpr ⟨(R.blockEnumEquiv i).2, by simpa using hi⟩, hxi⟩⟩
+  refine ⟨fun ⟨A, hA, hxA⟩ ↦ ?_, fun ⟨i, hi, hxi⟩ ↦ ⟨(R.blockEnumEquiv i).val,
+    (mem_mapBlock _).mpr ⟨(R.blockEnumEquiv i).property, by simpa using hi⟩, hxi⟩⟩
   obtain ⟨hAR, hm⟩ := (mem_mapBlock _).mp hA
   exact ⟨R.blockEnumEquiv.symm ⟨A, hAR⟩, hm, by simpa using hxA⟩
 
@@ -612,7 +617,7 @@ theorem card_parts_coarsenPartition (R : Finpartition s) (Q) :
   rw [card_parts_coarsenPartitionParts, orderIsoOfSetEquiv_apply, card_parts_mapSetEquiv]
 
 theorem le_coarsenPartition (R : Finpartition s) (Q) : R ≤ R.coarsenPartition Q :=
-  (R.coarseningOrderIso Q).2
+  (R.coarseningOrderIso Q).property
 
 @[simp] theorem coarsenPartition_uncoarsenPartition (R : Finpartition s) {S : Finpartition s}
     (hRS : R ≤ S) : R.coarsenPartition (R.uncoarsenPartition hRS) = S :=
@@ -630,11 +635,11 @@ theorem coarsenPartition_le_iff (R : Finpartition s) {Q₁ Q₂} :
 @[simp] theorem coarsenPartition_top (R : Finpartition s) : R.coarsenPartition ⊤ = ⊤ := by
   rw [← coe_coarseningOrderIso_apply, OrderIso.map_top]; rfl
 
-/-- The minimum element of `R.coarsenBlock B` is `(R.blockMinEquiv (B.min' hB)).1`. -/
+/-- The minimum element of `R.coarsenBlock B` is `(R.blockMinEquiv (B.min' hB)).val`. -/
 theorem min'_coarsenBlock (R : Finpartition s) {B : Finset (Fin #R.parts)} (hB : B.Nonempty) :
     (R.coarsenBlock B).min' (let ⟨i, hi⟩ := hB
-      let ⟨x, hx⟩ := R.nonempty_of_mem_parts (R.blockEnumEquiv i).2
-      ⟨x, mem_biUnion.mpr ⟨i, hi, hx⟩⟩) = (R.blockMinEquiv (B.min' hB)).1 := by
+      let ⟨x, hx⟩ := R.nonempty_of_mem_parts (R.blockEnumEquiv i).property
+      ⟨x, mem_biUnion.mpr ⟨i, hi, hx⟩⟩) = (R.blockMinEquiv (B.min' hB)).val := by
   refine le_antisymm (min'_le _ _ (mem_biUnion.mpr ⟨B.min' hB, min'_mem B hB, by
       rw [← R.blockMin_blockEnumEquiv]; exact R.blockMin_mem _⟩)) (le_min' _ _ _ fun x hx ↦ ?_)
   obtain ⟨i, hi, hxB⟩ := mem_biUnion.mp hx
@@ -642,13 +647,13 @@ theorem min'_coarsenBlock (R : Finpartition s) {B : Finset (Fin #R.parts)} (hB :
     ((R.blockMin_blockEnumEquiv_strictMono.monotone (min'_le B i hi)).trans (R.blockMin_le _ hxB))
 
 /-- Coarsening preserves the canonical `blockEnumEquiv` block ordering: the `i`-th block of
-`R.coarsenPartition Q` is `R.coarsenBlock (Q.blockEnumEquiv i).1`. -/
+`R.coarsenPartition Q` is `R.coarsenBlock (Q.blockEnumEquiv i).val`. -/
 theorem blockEnumEquiv_coarsenPartition (R : Finpartition s) (Q) (i : Fin #Q.parts) :
     ((R.coarsenPartition Q).blockEnumEquiv
-      (i.cast (R.card_parts_coarsenPartition Q).symm)).1 =
-      R.coarsenBlock (Q.blockEnumEquiv i).1 := by
+      (i.cast (R.card_parts_coarsenPartition Q).symm)).val =
+      R.coarsenBlock (Q.blockEnumEquiv i).val := by
   set S := R.coarsenPartition Q
-  have hset : S.blockMinSet = Q.blockMinSet.image (fun k ↦ (R.blockMinEquiv k).1) := by
+  have hset : S.blockMinSet = Q.blockMinSet.image (fun k ↦ (R.blockMinEquiv k).val) := by
     ext x; simp only [mem_blockMinSet_iff, mem_image]
     refine ⟨fun ⟨⟨C, hC⟩, hx⟩ ↦ ?_, fun ⟨k, ⟨⟨B, hBQ⟩, hk⟩, hx⟩ ↦ ?_⟩
     · obtain ⟨B, hBQ, rfl⟩ := mem_image.mp (parts_coarsenPartition R Q ▸ hC)
@@ -657,7 +662,8 @@ theorem blockEnumEquiv_coarsenPartition (R : Finpartition s) (Q) (i : Fin #Q.par
     · subst hk hx; exact ⟨⟨R.coarsenBlock B, parts_coarsenPartition R Q ▸ mem_image_of_mem _ hBQ⟩,
         min'_coarsenBlock R (Q.nonempty_of_mem_parts hBQ)⟩
   let f : Fin #Q.parts → S.blockMinSet := fun j ↦
-    ⟨(R.blockMinEquiv (Q.blockMinEquiv j).1).1, hset ▸ mem_image_of_mem _ (Q.blockMinEquiv j).2⟩
+    ⟨(R.blockMinEquiv (Q.blockMinEquiv j).val).val,
+      hset ▸ mem_image_of_mem _ (Q.blockMinEquiv j).property⟩
   have hf_m : StrictMono f := fun _ _ h ↦ Subtype.mk_lt_mk.mpr <| Subtype.coe_lt_coe.mpr <|
     R.blockMinEquiv.strictMono (Subtype.coe_lt_coe.mpr (Q.blockMinEquiv.strictMono h))
   have hf_s : Function.Surjective f := fun ⟨y, hy⟩ ↦ by
@@ -666,17 +672,17 @@ theorem blockEnumEquiv_coarsenPartition (R : Finpartition s) (Q) (i : Fin #Q.par
   let e : Fin #S.parts ≃o S.blockMinSet :=
     (Fin.castOrderIso (R.card_parts_coarsenPartition Q)).trans
       { toEquiv := Equiv.ofBijective f ⟨hf_m.injective, hf_s⟩, map_rel_iff' := hf_m.le_iff_le }
-  have heq : (S.blockMinEquiv (i.cast (R.card_parts_coarsenPartition Q).symm)).1 =
-      (R.blockMinEquiv (Q.blockMinEquiv i).1).1 := by
+  have heq : (S.blockMinEquiv (i.cast (R.card_parts_coarsenPartition Q).symm)).val =
+      (R.blockMinEquiv (Q.blockMinEquiv i).val).val := by
     have hcast : Fin.castOrderIso (R.card_parts_coarsenPartition Q)
         (i.cast (R.card_parts_coarsenPartition Q).symm) = i := by ext; rfl
     rw [Subsingleton.elim S.blockMinEquiv e]; dsimp only [e, OrderIso.trans_apply]; rw [hcast]; rfl
-  have hmin : S.blockMin ⟨R.coarsenBlock (Q.blockEnumEquiv i).1,
-      parts_coarsenPartition R Q ▸ mem_image_of_mem _ (Q.blockEnumEquiv i).2⟩ =
-      (R.blockMinEquiv (Q.blockMinEquiv i).1).1 := by
-    change (R.coarsenBlock (Q.blockEnumEquiv i).1).min' _ = _
-    rw [min'_coarsenBlock R (Q.nonempty_of_mem_parts (Q.blockEnumEquiv i).2)]
-    exact congrArg (fun k ↦ (R.blockMinEquiv k).1) (Q.blockMin_blockEnumEquiv i)
+  have hmin : S.blockMin ⟨R.coarsenBlock (Q.blockEnumEquiv i).val,
+      parts_coarsenPartition R Q ▸ mem_image_of_mem _ (Q.blockEnumEquiv i).property⟩ =
+      (R.blockMinEquiv (Q.blockMinEquiv i).val).val := by
+    change (R.coarsenBlock (Q.blockEnumEquiv i).val).min' _ = _
+    rw [min'_coarsenBlock R (Q.nonempty_of_mem_parts (Q.blockEnumEquiv i).property)]
+    exact congrArg (fun k ↦ (R.blockMinEquiv k).val) (Q.blockMin_blockEnumEquiv i)
   exact congrArg Subtype.val (S.blockMin_injective
     ((blockMin_blockEnumEquiv S _).trans (heq.trans hmin.symm)))
 
@@ -687,66 +693,70 @@ end CoarseningLinear
 section Intervals
 variable {α : Type*} [DecidableEq α] {s : Finset α}
 
-/-- Order isomorphism identifying `Set.Iic Q` with `∀ B : Q.parts, Finpartition B.1`. -/
-def IicOrderIso (Q : Finpartition s) : Set.Iic Q ≃o (∀ B : Q.parts, Finpartition B.1) where
-  toFun P B := P.1.restrict (Q.le B.2)
+/-- Order isomorphism identifying `Set.Iic Q` with `∀ B : Q.parts, Finpartition B.val`. -/
+def IicOrderIso (Q : Finpartition s) : Set.Iic Q ≃o (∀ B : Q.parts, Finpartition B.val) where
+  toFun P B := P.val.restrict (Q.le B.property)
   invFun f := ⟨Q.bind fun B hB ↦ f ⟨B, hB⟩, Q.bind_le _⟩
-  left_inv P := Subtype.ext (bind_restrict P.2)
-  right_inv f := funext fun B ↦ restrict_bind B.2
+  left_inv P := Subtype.ext (bind_restrict P.property)
+  right_inv f := funext fun B ↦ restrict_bind B.property
   map_rel_iff' {P₁ P₂} :=
     ⟨fun h ↦ by
-      change P₁.1 ≤ P₂.1; rw [← bind_restrict P₁.2, ← bind_restrict P₂.2]
+      change P₁.val ≤ P₂.val; rw [← bind_restrict P₁.property, ← bind_restrict P₂.property]
       exact bind_mono fun B hB ↦ h ⟨B, hB⟩, fun h B ↦ by
-      change P₁.1.restrict (Q.le B.2) ≤ P₂.1.restrict (Q.le B.2)
-      rw [← restrictPart_eq_restrict P₁.1 P₁.2 B.2, ← restrictPart_eq_restrict P₂.1 P₂.2 B.2]
-      exact restrictPart_mono h P₂.2 B.2⟩
+      change P₁.val.restrict (Q.le B.property) ≤ P₂.val.restrict (Q.le B.property)
+      rw [← restrictPart_eq_restrict P₁.val P₁.property B.property,
+        ← restrictPart_eq_restrict P₂.val P₂.property B.property]
+      exact restrictPart_mono h P₂.property B.property⟩
 
 @[simp, grind =] theorem IicOrderIso_apply (Q : Finpartition s) (P : Set.Iic Q) (B : Q.parts) :
-    Q.IicOrderIso P B = P.1.restrict (Q.le B.2) := rfl
+    Q.IicOrderIso P B = P.val.restrict (Q.le B.property) := rfl
 
 /-- Order isomorphism identifying `Set.Icc P Q` (`P ≤ Q`) with
-`∀ B : Q.parts, Finpartition (P.subparts B.1)`. -/
+`∀ B : Q.parts, Finpartition (P.subparts B.val)`. -/
 def IccOrderIso {P Q : Finpartition s} (hPQ : P ≤ Q) :
-    Set.Icc P Q ≃o (∀ B : Q.parts, Finpartition (P.subparts B.1)) where
-  toFun R B := (P.restrictPart hPQ B.2).coarseningOrderIsoParts.symm
-    ⟨R.1.restrictPart R.2.2 B.2, restrictPart_mono R.2.1 R.2.2 B.2⟩
-  invFun f := ⟨Q.bind fun B hB ↦ ((P.restrictPart hPQ hB).coarseningOrderIsoParts (f ⟨B, hB⟩)).1,
+    Set.Icc P Q ≃o (∀ B : Q.parts, Finpartition (P.subparts B.val)) where
+  toFun R B := (P.restrictPart hPQ B.property).coarseningOrderIsoParts.symm
+    ⟨R.val.restrictPart R.property.2 B.property,
+      restrictPart_mono R.property.1 R.property.2 B.property⟩
+  invFun f := ⟨Q.bind fun B hB ↦ ((P.restrictPart hPQ hB).coarseningOrderIsoParts (f ⟨B, hB⟩)).val,
     by conv_lhs => rw [← bind_restrict hPQ]
        exact bind_mono fun B hB ↦ by
          rw [← restrictPart_eq_restrict P hPQ hB]
-         exact ((P.restrictPart hPQ hB).coarseningOrderIsoParts _).2, Q.bind_le _⟩
+         exact ((P.restrictPart hPQ hB).coarseningOrderIsoParts _).property, Q.bind_le _⟩
   left_inv R := Subtype.ext <| by
     have h (B) (hB : B ∈ Q.parts) : ((P.restrictPart hPQ hB).coarseningOrderIsoParts
         ((P.restrictPart hPQ hB).coarseningOrderIsoParts.symm
-          ⟨R.1.restrictPart R.2.2 hB, restrictPart_mono R.2.1 R.2.2 hB⟩)).1 =
-        R.1.restrict (Q.le hB) := by
-      rw [OrderIso.apply_symm_apply]; exact restrictPart_eq_restrict R.1 R.2.2 hB
-    simpa only [h] using bind_restrict R.2.2
+          ⟨R.val.restrictPart R.property.2 hB,
+            restrictPart_mono R.property.1 R.property.2 hB⟩)).val =
+        R.val.restrict (Q.le hB) := by
+      rw [OrderIso.apply_symm_apply]; exact restrictPart_eq_restrict R.val R.property.2 hB
+    simpa only [h] using bind_restrict R.property.2
   right_inv f := funext fun B ↦ by
-    let e := (P.restrictPart hPQ B.2).coarseningOrderIsoParts
+    let e := (P.restrictPart hPQ B.property).coarseningOrderIsoParts
     have h : (Q.bind fun C hC ↦ ((P.restrictPart hPQ hC).coarseningOrderIsoParts
-        (f ⟨C, hC⟩)).1).restrictPart (Q.bind_le _) B.2 = (e (f B)).1 := by
-      rw [restrictPart_eq_restrict, restrict_bind B.2]
+        (f ⟨C, hC⟩)).val).restrictPart (Q.bind_le _) B.property = (e (f B)).val := by
+      rw [restrictPart_eq_restrict, restrict_bind B.property]
     exact (congrArg e.symm (Subtype.ext h)).trans (e.symm_apply_apply _)
   map_rel_iff' {R₁ R₂} :=
     ⟨fun h ↦ by
-      change R₁.1 ≤ R₂.1; rw [← bind_restrict R₁.2.2, ← bind_restrict R₂.2.2]
+      change R₁.val ≤ R₂.val; rw [← bind_restrict R₁.property.2, ← bind_restrict R₂.property.2]
       refine bind_mono fun B hB ↦ ?_
-      rw [← restrictPart_eq_restrict R₁.1 R₁.2.2 hB, ← restrictPart_eq_restrict R₂.1 R₂.2.2 hB]
+      rw [← restrictPart_eq_restrict R₁.val R₁.property.2 hB,
+        ← restrictPart_eq_restrict R₂.val R₂.property.2 hB]
       exact (P.restrictPart hPQ hB).coarseningOrderIsoParts.symm.map_rel_iff.mp (h ⟨B, hB⟩),
-    fun h B ↦ (P.restrictPart hPQ B.2).coarseningOrderIsoParts.symm.monotone
-      (restrictPart_mono h R₂.2.2 B.2)⟩
+    fun h B ↦ (P.restrictPart hPQ B.property).coarseningOrderIsoParts.symm.monotone
+      (restrictPart_mono h R₂.property.2 B.property)⟩
 
 @[simp] theorem IccOrderIso_left_endpoint {P Q : Finpartition s} (hPQ : P ≤ Q) :
     IccOrderIso hPQ ⟨P, le_rfl, hPQ⟩ = ⊥ := funext fun B ↦ le_bot_iff.mp <| by
   have h : (⟨P, le_rfl, hPQ⟩ : Set.Icc P Q) ≤ (IccOrderIso hPQ).symm ⊥ :=
-    Subtype.mk_le_mk.mpr ((IccOrderIso hPQ).symm ⊥).2.1
+    Subtype.mk_le_mk.mpr ((IccOrderIso hPQ).symm ⊥).property.1
   simpa using (IccOrderIso hPQ).monotone h B
 
 @[simp] theorem IccOrderIso_right_endpoint {P Q : Finpartition s} (hPQ : P ≤ Q) :
     IccOrderIso hPQ ⟨Q, hPQ, le_rfl⟩ = ⊤ := funext fun B ↦ top_le_iff.mp <| by
   have h : (IccOrderIso hPQ).symm ⊤ ≤ (⟨Q, hPQ, le_rfl⟩ : Set.Icc P Q) :=
-    Subtype.mk_le_mk.mpr ((IccOrderIso hPQ).symm ⊤).2.2
+    Subtype.mk_le_mk.mpr ((IccOrderIso hPQ).symm ⊤).property.2
   simpa using (IccOrderIso hPQ).monotone h B
 
 end Intervals
@@ -758,6 +768,7 @@ namespace IncidenceAlgebra
 open Finpartition OrderDual
 
 section Invariance
+
 variable {α β 𝕜 : Type*} [DecidableEq α] [DecidableEq β]
 
 /-- Transporting along a bijection `e : s ≃ t` preserves `IncidenceAlgebra.mu`. -/
@@ -784,7 +795,7 @@ theorem mu_disjUnionCompl [Ring 𝕜] {s u : Finset α} (hu : u ⊆ s)
   have hint : mu ℤ (disjUnionCompl hu P₁ Q₁) (disjUnionCompl hu P₂ Q₂) =
       mu ℤ P₁ P₂ * mu ℤ Q₁ Q₂ := by
     have hm := (disjUnionComplOrderIso hu).mu_map (𝕜 := ℤ) (P₁, Q₁) (P₂, Q₂)
-    rw [mu_subtype_Iic, coe_disjUnionComplOrderIso_apply, coe_disjUnionComplOrderIso_apply] at hm
+    rw [mu_subtype, coe_disjUnionComplOrderIso_apply, coe_disjUnionComplOrderIso_apply] at hm
     rw [hm, ← mu_prod_mu]; rfl
   rw [← intCast_mu (α := Finpartition s), ← intCast_mu (α := Finpartition u),
     ← intCast_mu (α := Finpartition (s \ u)), ← Int.cast_mul, hint]
@@ -794,14 +805,14 @@ theorem mu_coarsenPartitionParts [AddCommGroup 𝕜] [One 𝕜] {s : Finset α} 
     (Q₁ Q₂ : Finpartition R.parts) :
     mu 𝕜 (R.coarsenPartitionParts Q₁) (R.coarsenPartitionParts Q₂) = mu 𝕜 Q₁ Q₂ := by
   have h := R.coarseningOrderIsoParts.mu_map (𝕜 := 𝕜) Q₁ Q₂
-  rwa [mu_subtype_Ici, coe_coarseningOrderIsoParts_apply, coe_coarseningOrderIsoParts_apply] at h
+  rwa [mu_subtype, coe_coarseningOrderIsoParts_apply, coe_coarseningOrderIsoParts_apply] at h
 
 /-- Unconditional invariance of `IncidenceAlgebra.mu` under `Finpartition.coarsenPartition`. -/
 theorem mu_coarsenPartition {α 𝕜 : Type*} [LinearOrder α] [AddCommGroup 𝕜] [One 𝕜] {s : Finset α}
     (R : Finpartition s) (Q₁ Q₂ : Finpartition (univ : Finset (Fin #R.parts))) :
     mu 𝕜 (R.coarsenPartition Q₁) (R.coarsenPartition Q₂) = mu 𝕜 Q₁ Q₂ := by
   have h := R.coarseningOrderIso.mu_map (𝕜 := 𝕜) Q₁ Q₂
-  rwa [mu_subtype_Ici, coe_coarseningOrderIso_apply, coe_coarseningOrderIso_apply] at h
+  rwa [mu_subtype, coe_coarseningOrderIso_apply, coe_coarseningOrderIso_apply] at h
 
 end Invariance
 
@@ -817,8 +828,8 @@ variable {α : Type*} [DecidableEq α]
 private theorem sum_filter_inf_eq_bot_mu_top_eq_zero {s : Finset α} {a : Finpartition s}
     (ha : a ≠ ⊤) : ∑ y ∈ (Icc (⊥ : Finpartition s) ⊤).filter (fun y ↦ y ⊓ a = ⊥),
       (mu ℤ : IncidenceAlgebra ℤ (Finpartition s)) y ⊤ = 0 := by
-  refine Eq.trans ?_ (ClosureOperator.sum_Icc_bot_top_filter_sup_eq_top_mu_bot_eq_zero
-    (𝕜 := ℤ) (α := (Finpartition s)ᵒᵈ) (fun h ↦ ha (toDual.injective h)))
+  refine Eq.trans ?_ (sum_filter_sup_eq_mu_eq_zero (𝕜 := ℤ) (α := (Finpartition s)ᵒᵈ)
+    (a := toDual a) (c := ⊥) (d := ⊤) (fun h ↦ ha (toDual.injective (le_bot_iff.mp h))))
   exact sum_bij (fun y _ ↦ toDual y)
     (fun _ hy ↦ mem_filter.mpr ⟨mem_Icc.mpr ⟨bot_le, le_top⟩, congrArg toDual (mem_filter.mp hy).2⟩)
     (fun _ _ _ _ h ↦ toDual.injective h)
@@ -826,19 +837,9 @@ private theorem sum_filter_inf_eq_bot_mu_top_eq_zero {s : Finset α} {a : Finpar
       congrArg ofDual (mem_filter.mp hz).2⟩, toDual_ofDual z⟩)
     (fun y _ ↦ (mu_toDual (𝕜 := ℤ) (⊤ : Finpartition s) y).symm)
 
-private lemma part_pairPartition_other {s : Finset α} {x z w : α} (hxz : {x, z} ⊆ s)
-    (hw : w ∈ s) (hwx : w ≠ x) (hwz : w ≠ z) : (pairPartition s x z hxz).part w = {w} :=
-  part_eq_of_mem _ (mem_parts_pairPartition.mpr (Or.inr ⟨w,
-    mem_sdiff.mpr ⟨hw, by simp [hwx, hwz]⟩, rfl⟩)) (mem_singleton_self w)
-
-private lemma part_pairPartition_right {s : Finset α} {x z : α} (hxz : {x, z} ⊆ s) :
-    (pairPartition s x z hxz).part z = {x, z} :=
-  part_eq_of_mem _ (mem_parts_pairPartition.mpr (Or.inl rfl))
-    (mem_insert_of_mem (mem_singleton_self z))
-
 private theorem inf_splitPartition_singleton_eq_bot_iff {s : Finset α} {x : α} (hx : x ∈ s)
     {y : Finpartition s} :
-    y ⊓ splitPartition s {x} (singleton_nonempty x) (singleton_subset_iff.mpr hx) = ⊥ ↔
+    y ⊓ splitPartition s {x} = ⊥ ↔
       y = ⊥ ∨ ∃ z ∈ s.erase x, ∃ hxz : {x, z} ⊆ s, y = pairPartition s x z hxz := by
   refine ⟨fun hinf ↦ ?_, ?_⟩
   · have hother (w) (hw : w ∈ s) (hwx : w ≠ x) : y.part w ⊆ {x, w} := fun v hv ↦ by
@@ -864,23 +865,29 @@ private theorem inf_splitPartition_singleton_eq_bot_iff {s : Finset α} {x : α}
       have hyz : y.part x = {x, z} := Subset.antisymm (hpxz ▸ hother z hzs hzne)
         (insert_subset (y.mem_part hx) (singleton_subset_iff.mpr hzx))
       refine ⟨z, mem_erase.mpr ⟨hzne, hzs⟩, hxz, ext_of_part fun w hw ↦ ?_⟩
-      by_cases hwx : w = x; · rw [hwx, part_pairPartition hxz, hyz]
-      by_cases hwz : w = z; · rw [hwz, part_pairPartition_right hxz, hpxz, hyz]
-      rw [part_pairPartition_other hxz hw hwx hwz]
+      by_cases hwx : w = x; · rw [hwx, part_pairPartition_of_mem (mem_insert_self x {z}), hyz]
+      by_cases hwz : w = z
+      · rw [hwz, part_pairPartition_of_mem (mem_insert_of_mem (mem_singleton_self z)), hpxz, hyz]
+      rw [part_pairPartition_of_notMem hw (by simp [hwx, hwz])]
       refine hsing w hw hwx fun hxw ↦ (mem_insert.mp (hyz ▸
         ((y.mem_part_iff_part_eq_part hw hx).mp (mem_part_comm.mp hxw)) ▸ y.mem_part hw)).elim hwx
         (fun h ↦ hwz (mem_singleton.mp h))
   · rintro (rfl | ⟨z, _, hxz, rfl⟩); · exact bot_inf_eq _
     refine ext_of_part fun w hw ↦ ?_; rw [part_inf, part_bot hw]
     by_cases hwx : w = x
-    · subst hwx; rw [part_pairPartition hxz, part_splitPartition_of_mem (mem_singleton_self _)]
+    · subst hwx
+      rw [part_pairPartition_of_mem (mem_insert_self _ _),
+        part_splitPartition_of_subset_of_mem (singleton_subset_iff.mpr hx) (mem_singleton_self _)]
       ext; simp
     by_cases hwz : w = z
-    · subst hwz; rw [part_pairPartition_right hxz, part_splitPartition_of_notMem hw (by simp [hwx])]
+    · subst hwz
+      rw [part_pairPartition_of_mem (mem_insert_of_mem (mem_singleton_self _)),
+        part_splitPartition_of_notMem hw (by simp [hwx])]
       ext u; simp only [mem_inter, mem_insert, mem_singleton, mem_sdiff]
       exact ⟨fun ⟨h, _, hx⟩ ↦ h.elim (fun h' ↦ absurd h' hx) id,
         fun h ↦ ⟨Or.inr h, h ▸ hw, h ▸ hwx⟩⟩
-    · rw [part_pairPartition_other hxz hw hwx hwz, part_splitPartition_of_notMem hw (by simp [hwx])]
+    · rw [part_pairPartition_of_notMem hw (by simp [hwx, hwz]),
+        part_splitPartition_of_notMem hw (by simp [hwx])]
       exact inter_eq_left.mpr (singleton_subset_iff.mpr (mem_sdiff.mpr ⟨hw, by simp [hwx]⟩))
 
 private lemma card_parts_pairPartition {s : Finset α} {x z : α} (hxz : {x, z} ⊆ s) (hne : x ≠ z) :
@@ -903,7 +910,7 @@ private theorem mu_bot_top_fin_succ (n : ℕ) :
       rw [part_bot hx, part_top hx]; ext y; simp [Fin.eq_zero], mu_self]; simp
   | succ k ih =>
     let s : Finset (Fin (k + 2)) := univ
-    let a := splitPartition s {0} (singleton_nonempty 0) (subset_univ _)
+    let a := splitPartition s {0}
     have ha : a ≠ ⊤ := fun htop ↦ by
       have h := congrArg (fun P : Finpartition s ↦ (1 : Fin (k + 2)) ∈ P.part 0) htop
       simp [a, s, part_splitPartition_of_mem, part_top] at h
@@ -915,12 +922,14 @@ private theorem mu_bot_top_fin_succ (n : ℕ) :
     have hsum : ∑ y ∈ F.erase ⊥, (mu ℤ : IncidenceAlgebra ℤ (Finpartition s)) y ⊤ =
         ∑ _z ∈ s.erase 0, ((-1 : ℤ) ^ k * (k.factorial : ℤ)) :=
       (sum_bij (fun z _ ↦ p z)
-        (fun z hz ↦ mem_erase.mpr ⟨pairPartition_ne_bot (ne_of_mem_erase hz).symm,
+        (fun z hz ↦ mem_erase.mpr ⟨pairPartition_eq_bot_iff.not.mpr (ne_of_mem_erase hz).symm,
           mem_filter.mpr ⟨mem_Icc.mpr ⟨bot_le, le_top⟩, (inf_splitPartition_singleton_eq_bot_iff
             (mem_univ 0)).mpr (Or.inr ⟨z, hz, subset_univ _, rfl⟩)⟩⟩)
         (fun z₁ hz₁ z₂ _ heq ↦ by
           have hp := congrArg (fun P : Finpartition s ↦ P.part 0) heq
-          simp only [p, part_pairPartition] at hp
+          dsimp only [p] at hp
+          rw [part_pairPartition_of_mem (mem_insert_self 0 _),
+            part_pairPartition_of_mem (mem_insert_self 0 _)] at hp
           exact (mem_insert.mp (hp ▸ mem_insert_of_mem (mem_singleton_self z₁) :
             z₁ ∈ ({0, z₂} : Finset (Fin (k + 2))))).elim
             (fun h ↦ absurd h (ne_of_mem_erase hz₁)) mem_singleton.mp)
@@ -989,15 +998,16 @@ private lemma mu_pi_apply_aux {ι : Type*} {β : ι → Type*} [Fintype ι] [Dec
 theorem mu_finpartition_int {s : Finset α} (P Q : Finpartition s) (hPQ : P ≤ Q) :
     mu ℤ P Q = (-1 : ℤ) ^ (#P.parts - #Q.parts) *
       ∏ B ∈ Q.parts, ((P.subpartCount B - 1).factorial : ℤ) := by
-  have h1 := (mu_subtype_Icc (𝕜 := ℤ) (a := P) (b := Q) ⟨P, le_rfl, hPQ⟩ ⟨Q, hPQ, le_rfl⟩).symm
+  have h1 := (mu_subtype (𝕜 := ℤ) (s := Set.Icc P Q) ⟨P, le_rfl, hPQ⟩ ⟨Q, hPQ, le_rfl⟩).symm
   have h2 := (IccOrderIso hPQ).mu_map (𝕜 := ℤ) ⟨P, le_rfl, hPQ⟩ ⟨Q, hPQ, le_rfl⟩
   rw [IccOrderIso_left_endpoint, IccOrderIso_right_endpoint, mu_pi_apply_aux] at h2
   rw [h1, ← h2]; simp only [Pi.bot_apply, Pi.top_apply]
-  have hprod : ∏ B : Q.parts, mu ℤ (⊥ : Finpartition (P.subparts B.1)) ⊤ =
+  have hprod : ∏ B : Q.parts, mu ℤ (⊥ : Finpartition (P.subparts B.val)) ⊤ =
       ∏ B ∈ Q.parts, ((-1 : ℤ) ^ (P.subpartCount B - 1) *
         ((P.subpartCount B - 1).factorial : ℤ)) := by
     rw [← prod_coe_sort Q.parts]
-    exact prod_congr rfl fun B _ ↦ mu_bot_top_finpartition_int (subparts_nonempty_of_le hPQ B.2)
+    exact prod_congr rfl fun B _ ↦
+      mu_bot_top_finpartition_int (subparts_nonempty_of_le hPQ B.property)
   rw [hprod, prod_mul_distrib, prod_pow_eq_pow_sum, sum_subpartCount_sub_one_eq hPQ]
 
 /-- **Rota's Möbius function formula (unital ring)**: arbitrary noncommutative ring `𝕜`. -/
@@ -1057,12 +1067,12 @@ theorem exists_incomparable_mu_finpartition_eq_zero :
   let P : Finpartition (univ : Finset (Fin 3)) := pairPartition univ 0 1 (by simp)
   let Q : Finpartition (univ : Finset (Fin 3)) := pairPartition univ 1 2 (by simp)
   have hPQ : ¬ P ≤ Q := fun h ↦ by
-    have h0 : (1 : Fin 3) ∈ Q.part 0 := part_mono h 0 (by rw [part_pairPartition]; simp)
-    rw [part_pairPartition_other (s := univ) (by simp) (mem_univ 0) (by decide) (by decide)] at h0
+    have h0 : (1 : Fin 3) ∈ Q.part 0 := pairPartition_le_iff.mp h
+    rw [part_pairPartition_of_notMem (mem_univ 0) (by decide)] at h0
     exact absurd h0 (by decide)
   have hQP : ¬ Q ≤ P := fun h ↦ by
-    have h2 : (1 : Fin 3) ∈ P.part 2 := part_mono h 2 (by rw [part_pairPartition_right]; simp)
-    rw [part_pairPartition_other (s := univ) (by simp) (mem_univ 2) (by decide) (by decide)] at h2
+    have h2 : (1 : Fin 3) ∈ P.part 2 := mem_part_comm.mp (pairPartition_le_iff.mp h)
+    rw [part_pairPartition_of_notMem (mem_univ 2) (by decide)] at h2
     exact absurd h2 (by decide)
   exact ⟨P, Q, hPQ, hQP, apply_eq_zero_of_not_le hPQ _⟩
 end Witnesses

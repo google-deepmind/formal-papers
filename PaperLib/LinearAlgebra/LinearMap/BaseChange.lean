@@ -46,10 +46,10 @@ directions:
   `LinearMap.baseChangeEndAlgEquiv_symm_baseChange`, `LinearMap.baseChangeEndUnitsEquiv`,
   `LinearMap.baseChangeEndLinearEquivEquiv`: finite-projective endomorphism `A`-algebra
   isomorphism and induced unit/automorphism group isomorphisms.
-* `Submodule.baseChange_range`, `LinearMap.range_baseChange`, `Submodule.baseChange_ker`,
+* `Submodule.baseChange_range`, `Submodule.baseChange_ker`,
   `LinearMap.ker_baseChange_eq_baseChange_ker`: commutation of scalar extension with ranges and
   flat kernels.
-* `LinearMap.baseChange_eq_zero_iff`, `LinearMap.baseChange_inj`,
+* `LinearMap.baseChange_eq_zero_iff`, `LinearMap.baseChange_eq_iff`,
   `LinearMap.injective_baseChange_iff`, `LinearMap.surjective_baseChange_iff`,
   `LinearMap.bijective_baseChange_iff`, `LinearMap.exact_baseChange_iff`,
   `LinearMap.range_baseChange_le_iff`, `LinearMap.ker_baseChange_le_iff`: faithfully flat descent
@@ -190,9 +190,6 @@ extension upgrades `LinearMap.baseChangeTensorHomEquiv` to an `A`-algebra isomor
 noncomputable def baseChangeEndAlgEquiv :
     A ⊗[R] Module.End R M ≃ₐ[A] Module.End A (A ⊗[R] M) :=
   AlgEquiv.ofLinearEquiv (baseChangeTensorHomEquiv (R := R) (A := A) (M := M) (N := M))
-    (by
-      rw [Algebra.TensorProduct.one_def, baseChangeTensorHomEquiv_apply, Module.End.one_eq_id,
-        baseChangeTensorHom_one_tmul_id, Module.End.one_eq_id])
     (fun x y ↦ by
       induction x using TensorProduct.inductionOn with
       | tmul b g =>
@@ -361,7 +358,7 @@ variable {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 `(LinearMap.range f).baseChange A = LinearMap.range (f.baseChange A)`. -/
 theorem baseChange_range (f : M →ₗ[R] N) :
     (LinearMap.range f).baseChange A = LinearMap.range (f.baseChange A) :=
-  LinearMap.baseChange_range f
+  (LinearMap.range_baseChange f).symm
 
 end RangeCommSemiring
 
@@ -384,13 +381,6 @@ end Submodule
 namespace LinearMap
 
 section RangeAndKerBaseChange
-
-/-- Scalar extension commutes with the range of a linear map:
-`LinearMap.range (f.baseChange A) = (LinearMap.range f).baseChange A`. -/
-theorem range_baseChange {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) :
-    LinearMap.range (f.baseChange A) = (LinearMap.range f).baseChange A :=
-  (LinearMap.baseChange_range f).symm
 
 /-- Over a flat coefficient algebra `A`, the kernel of a scalar-extended linear map equals the
 scalar extension of its kernel:
@@ -416,9 +406,9 @@ theorem baseChange_eq_zero_iff (f : M →ₗ[R] N) :
   ⟨fun h ↦ baseChange_injective (by simpa using h), fun h ↦ by simp [h]⟩
 
 /-- Over a faithfully flat `R`-algebra `A`, scalar extension `LinearMap.baseChange A` reflects and
-preserves equality of linear maps. -/
+preserves equality of linear maps (without flatness hypotheses on the target module `N`). -/
 @[simp, grind =]
-theorem baseChange_inj {f₁ f₂ : M →ₗ[R] N} :
+theorem baseChange_eq_iff {f₁ f₂ : M →ₗ[R] N} :
     f₁.baseChange A = f₂.baseChange A ↔ f₁ = f₂ :=
   (baseChange_injective (R := R) (A := A)).eq_iff
 
@@ -457,7 +447,7 @@ equivalent to range inclusion over `R`. -/
 theorem range_baseChange_le_iff (f : M →ₗ[R] N) (f' : M' →ₗ[R] N) :
     LinearMap.range (f.baseChange A) ≤ LinearMap.range (f'.baseChange A) ↔
       LinearMap.range f ≤ LinearMap.range f' := by
-  rw [← baseChange_range, ← baseChange_range, Submodule.baseChange_le_iff]
+  rw [range_baseChange, range_baseChange, Submodule.baseChange_le_iff]
 
 /-- Over a faithfully flat `R`-algebra `A`, kernel inclusion between scalar-extended linear maps
 is equivalent to kernel inclusion over `R`. -/
@@ -767,9 +757,9 @@ def homIntoOrderIso [Module.Finite R M] [Module.Projective R M]
     Submodule R N ≃o
       {U : Submodule R (M →ₗ[R] N) // ∀ (b : Module.End R M) ⦃f⦄, f ∈ U → f ∘ₗ b ∈ U} where
   toFun W := ⟨W.homInto M, fun b _ hf ↦ end_comp_mem_homInto hf b⟩
-  invFun U := U.1.homEval
+  invFun U := U.val.homEval
   left_inv W := homEval_homInto_eq_of_exists_dual_eq_one hM W
-  right_inv U := Subtype.ext ((right_invariant_iff_eq_homInto_homEval U.1).mp U.2).symm
+  right_inv U := Subtype.ext ((right_invariant_iff_eq_homInto_homEval U.val).mp U.property).symm
   map_rel_iff' {W₁ W₂} := by
     refine ⟨fun h ↦ ?_, fun h ↦ homInto_mono h⟩
     rw [← homEval_homInto_eq_of_exists_dual_eq_one hM W₁,
@@ -796,7 +786,7 @@ theorem homIntoOrderIso_apply_coe [Module.Finite R M] [Module.Projective R M]
 theorem homIntoOrderIso_symm_apply [Module.Finite R M] [Module.Projective R M]
     (hM : ∃ (φ : Module.Dual R M) (m₀ : M), φ m₀ = 1)
     (U : {U : Submodule R (M →ₗ[R] N) // ∀ (b : Module.End R M) ⦃f⦄, f ∈ U → f ∘ₗ b ∈ U}) :
-    (homIntoOrderIso (N := N) hM).symm U = U.1.homEval := by
+    (homIntoOrderIso (N := N) hM).symm U = U.val.homEval := by
   simp [homIntoOrderIso]
 
 end HomIntoEval

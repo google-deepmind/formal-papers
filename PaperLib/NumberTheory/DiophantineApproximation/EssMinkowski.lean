@@ -101,19 +101,19 @@ private theorem linearIndependent_dotDual {m : ℕ} {A : Fin m → Fin m → K}
 omit [NumberField K] in
 private theorem det_pi_dotDual {m : ℕ} (A : Fin m → Fin m → K) :
     LinearMap.det (LinearMap.pi (fun i ↦ dotDual (A i))) = (Matrix.of A).det := by
-  have hpi : LinearMap.pi (fun i ↦ dotDual (A i)) = Matrix.toLin' (Matrix.of A) := by
+  have hpi : LinearMap.pi (fun i ↦ dotDual (A i)) = (Matrix.of A).mulVecLin := by
     ext x i
     rfl
-  rw [hpi, LinearMap.det_toLin']
+  rw [hpi, Matrix.det_mulVecLin]
 
 private theorem finitePlace_apply_eq_adicAbv (v : FinitePlace K) (x : K) :
     v x = NumberField.HeightOneSpectrum.adicAbv K v.maximalIdeal x := by
   rw [← FinitePlace.norm_embedding_eq, FinitePlace.norm_embedding]
 
 private theorem infinitePlace_ne_finitePlace (w : InfinitePlace K) (v : FinitePlace K) :
-    w.1 ≠ v.1 := by
+    w.val ≠ v.val := by
   intro h
-  have h2 : w.1 (2 : K) = v.1 (2 : K) := congrArg (fun f : AbsoluteValue K ℝ ↦ f 2) h
+  have h2 : w.val (2 : K) = v.val (2 : K) := congrArg (fun f : AbsoluteValue K ℝ ↦ f 2) h
   have hw2 : w (2 : K) = 2 := by
     rw [← InfinitePlace.norm_embedding_eq, map_ofNat]
     norm_num
@@ -127,7 +127,7 @@ private theorem finitePlace_nonarch_mulVec_le {m : ℕ} (v : FinitePlace K)
     (A : Matrix (Fin m) (Fin m) K) (x : Fin m → K)
     (hA : ∀ i j, v (A i j) ≤ 1) (hx : ∀ j, v (x j) ≤ 1) (i : Fin m) :
     v (A i ⬝ᵥ x) ≤ 1 := by
-  have hna : IsNonarchimedean v.1 := fun a b ↦ v.add_le a b
+  have hna : IsNonarchimedean v.val := fun a b ↦ v.add_le a b
   rcases Finset.eq_empty_or_nonempty (Finset.univ : Finset (Fin m)) with hemp | hne
   · simp [dotProduct, hemp]
   · obtain ⟨j, -, hj⟩ := hna.finset_image_add_of_nonempty (fun j ↦ A i j * x j) hne
@@ -139,15 +139,15 @@ private theorem finitePlace_nonarch_det_eq_one {m : ℕ} (v : FinitePlace K)
     (A : Matrix (Fin m) (Fin m) K) (hAunit : IsUnit A)
     (hA : ∀ i j, v (A i j) ≤ 1) (hAinv : ∀ i j, v (A⁻¹ i j) ≤ 1) :
     v A.det = 1 := by
-  have hna : IsNonarchimedean v.1 := fun a b ↦ v.add_le a b
+  have hna : IsNonarchimedean v.val := fun a b ↦ v.add_le a b
   have hle : ∀ B : Matrix (Fin m) (Fin m) K, (∀ i j, v (B i j) ≤ 1) → v B.det ≤ 1 := by
     intro B hB
     rw [Matrix.det_apply]
     obtain ⟨σ, -, hσ⟩ :=
       hna.finset_image_add_of_nonempty _ (Finset.univ_nonempty (α := Equiv.Perm (Fin m)))
     refine hσ.trans ?_
-    have hsign : v.1 (Equiv.Perm.sign σ • ∏ i : Fin m, B (σ i) i) =
-        v.1 (∏ i : Fin m, B (σ i) i) := by
+    have hsign : v.val (Equiv.Perm.sign σ • ∏ i : Fin m, B (σ i) i) =
+        v.val (∏ i : Fin m, B (σ i) i) := by
       rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with hs | hs <;> simp [hs]
     rw [hsign, map_prod]
     exact Finset.prod_le_one₀ (fun _ _ ↦ apply_nonneg _ _) (fun i _ ↦ hB (σ i) i)
@@ -226,7 +226,7 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
     (hLS : ∀ v : FinitePlace K, v ∉ S₀ → ∀ i j, v (L (Sum.inl v.maximalIdeal) i j) ≤ 1)
     (hLSinv : ∀ v : FinitePlace K, v ∉ S₀ → ∀ i j,
       v ((Matrix.of (L (Sum.inl v.maximalIdeal)))⁻¹ i j) ≤ 1) :
-    ∏ l : Fin m, rationalSuccessiveInfimum L c Q (l.1 + 1) ≤
+    ∏ l : Fin m, rationalSuccessiveInfimum L c Q (l.val + 1) ≤
       minkowskiFieldConst K S₀ ^ m * twistedDelta L c Q := by
   classical
   rcases Nat.eq_zero_or_pos m with rfl | hm
@@ -235,54 +235,54 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
   have hDpos : 0 < D := Module.finrank_pos
   have hDposR : (0 : ℝ) < D := Nat.cast_pos.mpr hDpos
   let L_abs : AbsoluteValue K ℝ → Fin m → Dual K (Fin m → K) := fun abv ↦
-    if hw : ∃ w : InfinitePlace K, w.1 = abv then
+    if hw : ∃ w : InfinitePlace K, w.val = abv then
       fun i ↦ dotDual (L (Sum.inr hw.choose) i)
-    else if hv : ∃ v : FinitePlace K, v.1 = abv then
+    else if hv : ∃ v : FinitePlace K, v.val = abv then
       fun i ↦ dotDual (L (Sum.inl hv.choose.maximalIdeal) i)
     else fun _ ↦ 0
   let c_abs : AbsoluteValue K ℝ → Fin m → ℝ := fun abv ↦
-    if hw : ∃ w : InfinitePlace K, w.1 = abv then
+    if hw : ∃ w : InfinitePlace K, w.val = abv then
       fun i ↦ c (Sum.inr hw.choose) i * (D : ℝ) / (hw.choose.mult : ℝ)
-    else if hv : ∃ v : FinitePlace K, v.1 = abv then
+    else if hv : ∃ v : FinitePlace K, v.val = abv then
       fun i ↦ c (Sum.inl hv.choose.maximalIdeal) i * (D : ℝ)
     else fun _ ↦ 0
-  have hL_inf : ∀ w : InfinitePlace K, L_abs w.1 = fun i ↦ dotDual (L (Sum.inr w) i) := by
+  have hL_inf : ∀ w : InfinitePlace K, L_abs w.val = fun i ↦ dotDual (L (Sum.inr w) i) := by
     intro w
-    have hw : ∃ w' : InfinitePlace K, w'.1 = w.1 := ⟨w, rfl⟩
+    have hw : ∃ w' : InfinitePlace K, w'.val = w.val := ⟨w, rfl⟩
     simp only [L_abs, hw, ↓reduceDIte]
     have heq : hw.choose = w := Subtype.ext hw.choose_spec
     rw [heq]
   have hc_inf : ∀ (w : InfinitePlace K) (i : Fin m),
-      c_abs w.1 i = c (Sum.inr w) i * (D : ℝ) / (w.mult : ℝ) := by
+      c_abs w.val i = c (Sum.inr w) i * (D : ℝ) / (w.mult : ℝ) := by
     intro w i
-    have hw : ∃ w' : InfinitePlace K, w'.1 = w.1 := ⟨w, rfl⟩
+    have hw : ∃ w' : InfinitePlace K, w'.val = w.val := ⟨w, rfl⟩
     simp only [c_abs, hw, ↓reduceDIte]
     have heq : hw.choose = w := Subtype.ext hw.choose_spec
     rw [heq]
   have hL_fin : ∀ v : FinitePlace K,
-      L_abs v.1 = fun i ↦ dotDual (L (Sum.inl v.maximalIdeal) i) := by
+      L_abs v.val = fun i ↦ dotDual (L (Sum.inl v.maximalIdeal) i) := by
     intro v
-    have hnot : ¬ ∃ w : InfinitePlace K, w.1 = v.1 := by
+    have hnot : ¬ ∃ w : InfinitePlace K, w.val = v.val := by
       rintro ⟨w, hw⟩
       exact infinitePlace_ne_finitePlace w v hw
-    have hv : ∃ v' : FinitePlace K, v'.1 = v.1 := ⟨v, rfl⟩
+    have hv : ∃ v' : FinitePlace K, v'.val = v.val := ⟨v, rfl⟩
     simp only [L_abs, hnot, hv, ↓reduceDIte]
     have heq : hv.choose = v := Subtype.ext hv.choose_spec
     rw [heq]
   have hc_fin : ∀ (v : FinitePlace K) (i : Fin m),
-      c_abs v.1 i = c (Sum.inl v.maximalIdeal) i * (D : ℝ) := by
+      c_abs v.val i = c (Sum.inl v.maximalIdeal) i * (D : ℝ) := by
     intro v i
-    have hnot : ¬ ∃ w : InfinitePlace K, w.1 = v.1 := by
+    have hnot : ¬ ∃ w : InfinitePlace K, w.val = v.val := by
       rintro ⟨w, hw⟩
       exact infinitePlace_ne_finitePlace w v hw
-    have hv : ∃ v' : FinitePlace K, v'.1 = v.1 := ⟨v, rfl⟩
+    have hv : ∃ v' : FinitePlace K, v'.val = v.val := ⟨v, rfl⟩
     simp only [c_abs, hnot, hv, ↓reduceDIte]
     have heq : hv.choose = v := Subtype.ext hv.choose_spec
     rw [heq]
-  have hLInf_li : ∀ w : InfinitePlace K, LinearIndependent K (L_abs w.1) := fun w ↦ by
+  have hLInf_li : ∀ w : InfinitePlace K, LinearIndependent K (L_abs w.val) := fun w ↦ by
     rw [hL_inf w]
     exact linearIndependent_dotDual (hL (Sum.inr w))
-  have hLFin_li : ∀ v ∈ S₀, LinearIndependent K (L_abs v.1) := fun v _ ↦ by
+  have hLFin_li : ∀ v ∈ S₀, LinearIndependent K (L_abs v.val) := fun v _ ↦ by
     rw [hL_fin v]
     exact linearIndependent_dotDual (hL (Sum.inl v.maximalIdeal))
   let Λ : Submodule (𝓞 K) (Fin m → K) := approxModule S₀ L_abs c_abs Q
@@ -308,15 +308,15 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
       intro w
       rw [twistedLocalHeight_def]
       refine Real.iSup_le (fun i ↦ ?_) (by positivity)
-      have hwi : w (L (Sum.inr w) i ⬝ᵥ x) ≤ t * Q ^ c_abs w.1 i := by
+      have hwi : w (L (Sum.inr w) i ⬝ᵥ x) ≤ t * Q ^ c_abs w.val i := by
         have h1 := mem_approxBody.mp hzB w i
-        have hsum : ∑ j, mixedEmbedding K (L_abs w.1 i (Pi.basisFun K (Fin m) j)) *
-            (t • z) j = t • ∑ j, mixedEmbedding K (L_abs w.1 i (Pi.basisFun K (Fin m) j)) *
+        have hsum : ∑ j, mixedEmbedding K (L_abs w.val i (Pi.basisFun K (Fin m) j)) *
+            (t • z) j = t • ∑ j, mixedEmbedding K (L_abs w.val i (Pi.basisFun K (Fin m) j)) *
               z j := by
           simp only [Pi.smul_apply, mul_smul_comm, Finset.smul_sum]
         have hxj : ∀ j, mixedEmbedding K (x j) = (t • z) j := fun j ↦ congrFun hz_eq.symm j
-        have h2 : normAtPlace w (∑ j, mixedEmbedding K (L_abs w.1 i (Pi.basisFun K (Fin m) j)) *
-            mixedEmbedding K (x j)) ≤ t * Q ^ c_abs w.1 i := by
+        have h2 : normAtPlace w (∑ j, mixedEmbedding K (L_abs w.val i (Pi.basisFun K (Fin m) j)) *
+            mixedEmbedding K (x j)) ≤ t * Q ^ c_abs w.val i := by
           simp_rw [hxj]
           rw [hsum, normAtPlace_smul, abs_of_pos ht]
           exact mul_le_mul_of_nonneg_left h1 ht.le
@@ -325,7 +325,7 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
       have hm_pos : (0 : ℝ) < w.mult := Nat.cast_pos.mpr w.mult_pos
       have hexp_pos : (0 : ℝ) < (w.mult : ℝ) / D := div_pos hm_pos hDposR
       have hpow : w (L (Sum.inr w) i ⬝ᵥ x) ^ ((w.mult : ℝ) / D) ≤
-          (t * Q ^ c_abs w.1 i) ^ ((w.mult : ℝ) / D) :=
+          (t * Q ^ c_abs w.val i) ^ ((w.mult : ℝ) / D) :=
         Real.rpow_le_rpow (apply_nonneg w _) hwi hexp_pos.le
       rw [Real.mul_rpow ht.le (Real.rpow_pos_of_pos hQ _).le,
         ← Real.rpow_mul hQ.le, hc_inf w i] at hpow
@@ -349,12 +349,12 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
       refine Real.iSup_le (fun i ↦ ?_) zero_le_one
       rw [normAbs_inl, ← hv_id, ← finitePlace_apply_eq_adicAbv]
       by_cases hvS : v ∈ S₀
-      · have hle : v (L (Sum.inl v.maximalIdeal) i ⬝ᵥ x) ≤ Q ^ c_abs v.1 i := by
+      · have hle : v (L (Sum.inl v.maximalIdeal) i ⬝ᵥ x) ≤ Q ^ c_abs v.val i := by
           have h1 := (mem_approxModule.mp hxΛ).1 v hvS i
           rw [hL_fin v, abs_of_pos hQ] at h1
           exact h1
         have hpow : v (L (Sum.inl v.maximalIdeal) i ⬝ᵥ x) ^ ((1 : ℝ) / D) ≤
-            (Q ^ c_abs v.1 i) ^ ((1 : ℝ) / D) :=
+            (Q ^ c_abs v.val i) ^ ((1 : ℝ) / D) :=
           Real.rpow_le_rpow (apply_nonneg v _) hle (div_nonneg zero_le_one hDposR.le)
         rw [← Real.rpow_mul hQ.le, hc_fin v i,
           show c (Sum.inl v.maximalIdeal) i * (D : ℝ) * ((1 : ℝ) / (D : ℝ)) =
@@ -398,26 +398,26 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
       (finprod_nonneg fun _ ↦ twistedLocalHeight_nonneg hQ.le _ _) zero_le_one).trans_eq
       (one_mul t)
   have hrat_le_mu : ∀ l : Fin m,
-      rationalSuccessiveInfimum L c Q (l.1 + 1) ≤
-        Submodule.successiveMinimum Λ (B : Set _) l.1 := by
+      rationalSuccessiveInfimum L c Q (l.val + 1) ≤
+        Submodule.successiveMinimum Λ (B : Set _) l.val := by
     intro l
-    have hl : l.1 < Fintype.card (Fin m) := by simp [l.2]
-    have hμpos : 0 < Submodule.successiveMinimum Λ (B : Set _) l.1 :=
+    have hl : l.val < Fintype.card (Fin m) := by simp [l.isLt]
+    have hμpos : 0 < Submodule.successiveMinimum Λ (B : Set _) l.val :=
       Submodule.successiveMinimum_pos (Λ := Λ) hB0 hl
     obtain ⟨x, hxli, hxΛB⟩ := (Submodule.successiveMinimum_le_iff (Λ := Λ) hB0 hl hμpos).mp le_rfl
     refine rationalSuccessiveInfimum_le L c Q hμpos.le ?_
-    have hmem : ∀ k : Fin (l.1 + 1), x k ∈ twistedHeightSpan L c Q
-        (Submodule.successiveMinimum Λ (B : Set _) l.1) := fun k ↦
+    have hmem : ∀ k : Fin (l.val + 1), x k ∈ twistedHeightSpan L c Q
+        (Submodule.successiveMinimum Λ (B : Set _) l.val) := fun k ↦
       mem_twistedHeightSpan_of_le L c Q
         (hheight_le hμpos (x k) (hxΛB k).1 (hxΛB k).2)
-    let v : Fin (l.1 + 1) → twistedHeightSpan L c Q
-        (Submodule.successiveMinimum Λ (B : Set _) l.1) := fun k ↦ ⟨x k, hmem k⟩
+    let v : Fin (l.val + 1) → twistedHeightSpan L c Q
+        (Submodule.successiveMinimum Λ (B : Set _) l.val) := fun k ↦ ⟨x k, hmem k⟩
     have hvli : LinearIndependent K v :=
       LinearIndependent.of_comp (twistedHeightSpan L c Q _).subtype hxli
     simpa [Fintype.card_fin] using hvli.fintype_card_le_finrank
   have hdim_eq : Module.finrank ℝ (Fin m → mixedSpace K) = D * m := by
     rw [mixedEmbedding.finrank_pi, Fintype.card_fin]
-  have hmu_pow_le : (∏ l : Fin m, Submodule.successiveMinimum Λ (B : Set _) l.1) ^ D ≤
+  have hmu_pow_le : (∏ l : Fin m, Submodule.successiveMinimum Λ (B : Set _) l.val) ^ D ≤
       ∏ i : Fin (Module.finrank ℝ (Fin m → mixedSpace K)),
         ZLattice.successiveMin Λ.mixedImage B i := by
     rw [← Finset.prod_pow]
@@ -426,29 +426,29 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
     rw [← Equiv.prod_comp e, Fintype.prod_prod_type]
     refine Finset.prod_le_prod₀
       (fun l _ ↦ pow_nonneg (Submodule.successiveMinimum_nonneg _ _ _) _) fun l _ ↦ ?_
-    have hl : l.1 < Fintype.card (Fin m) := by simp [l.2]
-    have hμle : Submodule.successiveMinimum Λ (B : Set _) l.1 ≤
-        ZLattice.successiveMinNat Λ.mixedImage B (D * l.1) :=
+    have hl : l.val < Fintype.card (Fin m) := by simp [l.isLt]
+    have hμle : Submodule.successiveMinimum Λ (B : Set _) l.val ≤
+        ZLattice.successiveMinNat Λ.mixedImage B (D * l.val) :=
       Submodule.successiveMinimum_le_successiveMin_mixedImage (Λ := Λ) hB0 hl
-    have hdl : D * l.1 < Module.finrank ℝ (Fin m → mixedSpace K) := by
+    have hdl : D * l.val < Module.finrank ℝ (Fin m → mixedSpace K) := by
       rw [hdim_eq]
-      exact Nat.mul_lt_mul_of_pos_left l.2 hDpos
+      exact Nat.mul_lt_mul_of_pos_left l.isLt hDpos
     rw [ZLattice.successiveMinNat_of_lt _ _ hdl] at hμle
-    calc Submodule.successiveMinimum Λ (B : Set _) l.1 ^ D
-        = ∏ _j : Fin D, Submodule.successiveMinimum Λ (B : Set _) l.1 := by
+    calc Submodule.successiveMinimum Λ (B : Set _) l.val ^ D
+        = ∏ _j : Fin D, Submodule.successiveMinimum Λ (B : Set _) l.val := by
           rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
       _ ≤ ∏ j : Fin D, ZLattice.successiveMin Λ.mixedImage B (e (l, j)) := by
           refine Finset.prod_le_prod₀ (fun _ _ ↦ Submodule.successiveMinimum_nonneg _ _ _)
             fun j _ ↦ hμle.trans (ZLattice.monotone_successiveMin Λ.mixedImage hB0 ?_)
-          change D * l.1 ≤ (e (l, j)).1
-          have heval : (e (l, j)).1 = D * l.1 + j.1 := by
+          change D * l.val ≤ (e (l, j)).val
+          have heval : (e (l, j)).val = D * l.val + j.val := by
             simp only [e, Equiv.trans_apply, finCongr_apply, Fin.val_cast,
               finProdFinEquiv_apply_val]
             ring
           omega
   have hweight_eq : approxWeight S₀ c_abs = (D : ℝ) * ∑ᶠ u : Place K, ∑ i : Fin m, c u i := by
     rw [approxWeight_def]
-    have hinf_sum : ∑ w : InfinitePlace K, (w.mult : ℝ) * ∑ i : Fin m, c_abs w.1 i =
+    have hinf_sum : ∑ w : InfinitePlace K, (w.mult : ℝ) * ∑ i : Fin m, c_abs w.val i =
         (D : ℝ) * ∑ w : InfinitePlace K, ∑ i : Fin m, c (Sum.inr w) i := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
@@ -456,7 +456,7 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
       simp_rw [hc_inf w]
       rw [← Finset.sum_div, ← Finset.sum_mul]
       field_simp [hm_ne]
-    have hfin_sum : ∑ v ∈ S₀, ∑ i : Fin m, c_abs v.1 i =
+    have hfin_sum : ∑ v ∈ S₀, ∑ i : Fin m, c_abs v.val i =
         (D : ℝ) * ∑ v ∈ S₀, ∑ i : Fin m, c (Sum.inl v.maximalIdeal) i := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -479,8 +479,8 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
     rw [hinf_sum, hfin_sum, hplace_sum]
     ring
   have hdet_prod_eq :
-      (∏ w : InfinitePlace K, w (LinearMap.det (LinearMap.pi (L_abs w.1))) ^ w.mult) *
-        (∏ v ∈ S₀, v (LinearMap.det (LinearMap.pi (L_abs v.1)))) =
+      (∏ w : InfinitePlace K, w (LinearMap.det (LinearMap.pi (L_abs w.val))) ^ w.mult) *
+        (∏ v ∈ S₀, v (LinearMap.det (LinearMap.pi (L_abs v.val)))) =
       deltaL (fun u ↦ Matrix.of (L u)) ^ D := by
     have hunit : ∀ u : Place K, IsUnit (Matrix.of (L u)) := fun u ↦
       (Matrix.linearIndependent_row_iff_isUnit (A := Matrix.of (L u))).mp (hL u)
@@ -533,10 +533,10 @@ theorem prod_rationalSuccessiveInfimum_le {m : ℕ}
     have hdiv_pos : 0 < volume.real (B : Set (Fin m → mixedSpace K)) /
         ZLattice.covolume Λ.mixedImage := hvol_lb_pos.trans_le hvol_lb
     exact (div_pos_iff_of_pos_right hcov_pos).mp hdiv_pos
-  have hprod_le_D : (∏ l : Fin m, rationalSuccessiveInfimum L c Q (l.1 + 1)) ^ D ≤
+  have hprod_le_D : (∏ l : Fin m, rationalSuccessiveInfimum L c Q (l.val + 1)) ^ D ≤
       (minkowskiFieldConst K S₀ ^ m * twistedDelta L c Q) ^ D := by
-    have h1 : (∏ l : Fin m, rationalSuccessiveInfimum L c Q (l.1 + 1)) ^ D ≤
-        (∏ l : Fin m, Submodule.successiveMinimum Λ (B : Set _) l.1) ^ D :=
+    have h1 : (∏ l : Fin m, rationalSuccessiveInfimum L c Q (l.val + 1)) ^ D ≤
+        (∏ l : Fin m, Submodule.successiveMinimum Λ (B : Set _) l.val) ^ D :=
       pow_le_pow_left₀ (Finset.prod_nonneg fun _ _ ↦ rationalSuccessiveInfimum_nonneg _ _ _ _)
         (Finset.prod_le_prod₀ (fun _ _ ↦ rationalSuccessiveInfimum_nonneg _ _ _ _)
           fun l _ ↦ hrat_le_mu l) D

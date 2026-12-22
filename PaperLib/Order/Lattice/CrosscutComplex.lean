@@ -140,7 +140,7 @@ noncomputable def crosscutComplex (L : Type*) [Lattice L] [BoundedOrder L] :
     refine ⟨hs.1, fun t hts ht ↦ ⟨ht, ?_⟩⟩
     have hle : t.sup (fun a ↦ (a : L)) ≤ s.sup (fun a ↦ (a : L)) := Finset.sup_mono hts
     exact (lt_of_le_of_lt hle (lt_top_iff_ne_top.mpr hs.2)).ne
-  singleton_mem v := ⟨Finset.singleton_nonempty v, by simpa using v.2.2⟩
+  singleton_mem v := ⟨Finset.singleton_nonempty v, by simpa using v.property.2⟩
 
 /-- Unfolding lemma for `Order.crosscutComplex`. -/
 theorem crosscutComplex_def (L : Type*) [Lattice L] [BoundedOrder L] :
@@ -160,8 +160,8 @@ theorem mem_crosscutComplex {L : Type*} [Lattice L] [BoundedOrder L]
 between `{a : L // ⊥ ⋖ a ∧ a ≠ ⊤}` and `{a : L // ⊥ ⋖ a}`. -/
 def properAtomEquivAtom {L : Type*} [PartialOrder L] [BoundedOrder L] (h : ¬ ⊥ ⋖ (⊤ : L)) :
     {a : L // ⊥ ⋖ a ∧ a ≠ ⊤} ≃ {a : L // ⊥ ⋖ a} where
-  toFun a := ⟨a.1, a.2.1⟩
-  invFun a := ⟨a.1, a.2, fun htop ↦ h (htop ▸ a.2)⟩
+  toFun a := ⟨a.val, a.property.1⟩
+  invFun a := ⟨a.val, a.property, fun htop ↦ h (htop ▸ a.property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -199,11 +199,11 @@ theorem isCrosscutSimplicial_iff (L : Type*) [Lattice L] [Finite L] :
   · constructor
     · intro _ s hs ⟨a, ha, hnot⟩
       obtain ⟨b, hb⟩ := hs
-      exact absurd ((eq_top_of_covBy_top hcov b.2).trans (eq_top_of_covBy_top hcov ha).symm)
+      exact absurd ((eq_top_of_covBy_top hcov b.property).trans (eq_top_of_covBy_top hcov ha).symm)
         (hnot b hb)
     · intro _ s hs _
       obtain ⟨a, ha⟩ := hs
-      exact absurd (eq_top_of_covBy_top hcov a.2.1) a.2.2
+      exact absurd (eq_top_of_covBy_top hcov a.property.1) a.property.2
   · let e := properAtomEquivAtom hcov
     constructor
     · intro h s hs ⟨a, ha, hnot⟩
@@ -226,7 +226,7 @@ theorem isCrosscutSimplicial_iff (L : Type*) [Lattice L] [Finite L] :
       rw [ne_eq, @Finset.eq_univ_iff_forall _ (Fintype.ofFinite _), not_forall] at huniv
       obtain ⟨a, ha⟩ := huniv
       let s' : Finset {x : Set.Icc u v // ⊥ ⋖ x} := s.map e.toEmbedding
-      have hmem := h s' hs.map ⟨a.1, a.2.1, fun b hb hba ↦ by
+      have hmem := h s' hs.map ⟨a.val, a.property.1, fun b hb hba ↦ by
         obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hb
         have hx_eq : x = a := Subtype.ext hba
         exact ha (hx_eq ▸ hx)⟩
@@ -421,25 +421,26 @@ private lemma mem_IooAtomFilter_iff {L : Type*} [Lattice L] [BoundedOrder L] [Fi
 private noncomputable def IooToCrosscutFace (L : Type*) [Lattice L] [BoundedOrder L] [Finite L] :
     Set.Ioo (⊥ : L) ⊤ →o Face (crosscutComplex L) where
   toFun x :=
-    ⟨IooAtomFilter L x.1, by
+    ⟨IooAtomFilter L x.val, by
       rw [mem_crosscutComplex]
       refine ⟨?_, ?_⟩
-      · obtain ⟨a, ha, hax⟩ := (IsAtomic.eq_bot_or_exists_atom_le x.1).resolve_left (ne_of_gt x.2.1)
-        exact ⟨⟨a, ha.bot_covBy, ne_of_lt (lt_of_le_of_lt hax x.2.2)⟩,
+      · obtain ⟨a, ha, hax⟩ :=
+          (IsAtomic.eq_bot_or_exists_atom_le x.val).resolve_left (ne_of_gt x.property.1)
+        exact ⟨⟨a, ha.bot_covBy, ne_of_lt (lt_of_le_of_lt hax x.property.2)⟩,
           mem_IooAtomFilter_iff.mpr hax⟩
-      · have hle : (IooAtomFilter L x.1).sup (fun a ↦ (a : L)) ≤ x.1 :=
+      · have hle : (IooAtomFilter L x.val).sup (fun a ↦ (a : L)) ≤ x.val :=
           Finset.sup_le fun a ha ↦ mem_IooAtomFilter_iff.mp ha
-        exact (lt_of_le_of_lt hle x.2.2).ne⟩
+        exact (lt_of_le_of_lt hle x.property.2).ne⟩
   monotone' _ _ hxy a ha :=
     mem_IooAtomFilter_iff.mpr ((mem_IooAtomFilter_iff.mp ha).trans hxy)
 
 private noncomputable def crosscutFaceToIoo (L : Type*) [Lattice L] [BoundedOrder L] :
     Face (crosscutComplex L) →o Set.Ioo (⊥ : L) ⊤ where
   toFun σ :=
-    ⟨σ.1.sup (fun a ↦ (a : L)), by
-      obtain ⟨a, ha⟩ := (mem_crosscutComplex.mp σ.2).1
-      exact ⟨lt_of_lt_of_le a.2.1.lt (Finset.le_sup ha),
-        lt_top_iff_ne_top.mpr (mem_crosscutComplex.mp σ.2).2⟩⟩
+    ⟨σ.val.sup (fun a ↦ (a : L)), by
+      obtain ⟨a, ha⟩ := (mem_crosscutComplex.mp σ.property).1
+      exact ⟨lt_of_lt_of_le a.property.1.lt (Finset.le_sup ha),
+        lt_top_iff_ne_top.mpr (mem_crosscutComplex.mp σ.property).2⟩⟩
   monotone' _ _ hστ := Finset.sup_mono hστ
 
 private lemma crosscutFaceToIoo_IooToCrosscutFace_le
@@ -492,16 +493,17 @@ end RotaCrosscut
 section BjornerCrosscut
 
 private def IccIccOrderIso {L : Type*} [Preorder L] {u v : L} (x y : Set.Icc u v) :
-    Set.Icc x y ≃o Set.Icc x.1 y.1 where
-  toFun z := ⟨z.1.1, z.2.1, z.2.2⟩
-  invFun z := ⟨⟨z.1, x.2.1.trans z.2.1, z.2.2.trans y.2.2⟩, z.2.1, z.2.2⟩
+    Set.Icc x y ≃o Set.Icc x.val y.val where
+  toFun z := ⟨z.val.val, z.property.1, z.property.2⟩
+  invFun z := ⟨⟨z.val, x.property.1.trans z.property.1, z.property.2.trans y.property.2⟩,
+      z.property.1, z.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
 private def IccBotTopOrderIso (L : Type*) [Preorder L] [BoundedOrder L] :
     Set.Icc (⊥ : L) ⊤ ≃o L where
-  toFun x := x.1
+  toFun x := x.val
   invFun x := ⟨x, bot_le, le_top⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -509,8 +511,8 @@ private def IccBotTopOrderIso (L : Type*) [Preorder L] [BoundedOrder L] :
 
 private def IooOrderIsoIooIcc {L : Type*} [PartialOrder L] {u v : L} [Fact (u ≤ v)] :
     Set.Ioo u v ≃o Set.Ioo (⊥ : Set.Icc u v) ⊤ where
-  toFun z := ⟨⟨z.1, z.2.1.le, z.2.2.le⟩, z.2.1, z.2.2⟩
-  invFun w := ⟨w.1.1, w.2.1, w.2.2⟩
+  toFun z := ⟨⟨z.val, z.property.1.le, z.property.2.le⟩, z.property.1, z.property.2⟩
+  invFun w := ⟨w.val.val, w.property.1, w.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -538,7 +540,7 @@ private lemma orderIso_atoms_crosscut {A B : Type*} [Lattice A] [BoundedOrder A]
   classical
   intro s hs ⟨a, ha, hnot⟩
   let f : {a : A // ⊥ ⋖ a} ↪ {b : B // ⊥ ⋖ b} :=
-    { toFun := fun x ↦ ⟨e x.1, e.map_bot ▸ orderIso_covBy e x.2⟩
+    { toFun := fun x ↦ ⟨e x.val, e.map_bot ▸ orderIso_covBy e x.property⟩
       inj' := fun _ _ hxy ↦ Subtype.ext (e.injective (congrArg Subtype.val hxy)) }
   have hmem := hB (s.map f) hs.map ⟨e a, e.map_bot ▸ orderIso_covBy e ha, by
     intro y hy heq
@@ -558,7 +560,7 @@ theorem IsCrosscutSimplicial.Icc {L : Type*} [Lattice L] [Finite L]
     IsCrosscutSimplicial (Set.Icc u v) := by
   rw [isCrosscutSimplicial_iff] at hL ⊢
   intro x y hxy
-  exact orderIso_atoms_crosscut (IccIccOrderIso x y) (@hL x.1 y.1 ⟨hxy.out⟩)
+  exact orderIso_atoms_crosscut (IccIccOrderIso x y) (@hL x.val y.val ⟨hxy.out⟩)
 
 /-- If the join of all proper atoms of a finite bounded lattice `L` is strictly below `⊤` (and
 at least one proper atom exists), then `Realization (orderComplex (Set.Ioo (⊥ : L) ⊤))` is
@@ -593,17 +595,18 @@ theorem IsCrosscutSimplicial.homeomorph_sphere_zero_of_isEmpty
     Nonempty (Realization (orderComplex (Set.Ioo (⊥ : L) ⊤)) ≃ₜ
       Metric.sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) := by
   have hIoo : IsEmpty (Set.Ioo (⊥ : L) ⊤) := ⟨fun x ↦ by
-    obtain ⟨a, ha, hax⟩ := (IsAtomic.eq_bot_or_exists_atom_le x.1).resolve_left (ne_of_gt x.2.1)
-    exact hemp.false ⟨a, ha.bot_covBy, ne_of_lt (lt_of_le_of_lt hax x.2.2)⟩⟩
+    obtain ⟨a, ha, hax⟩ :=
+        (IsAtomic.eq_bot_or_exists_atom_le x.val).resolve_left (ne_of_gt x.property.1)
+    exact hemp.false ⟨a, ha.bot_covBy, ne_of_lt (lt_of_le_of_lt hax x.property.2)⟩⟩
   have hReal : IsEmpty (Realization (orderComplex (Set.Ioo (⊥ : L) ⊤))) := ⟨fun x ↦ by
-    have hmem := x.2
+    have hmem := x.property
     rw [mem_realization_iff] at hmem
     obtain ⟨σ, hσ, _⟩ := hmem
     obtain ⟨v, _⟩ := ((orderComplex (Set.Ioo (⊥ : L) ⊤)).isRelLowerSet_faces hσ).1
     exact hIoo.false v⟩
   have hSph : IsEmpty (Metric.sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) := ⟨fun p ↦ by
-    have hp : dist p.1 (0 : EuclideanSpace ℝ (Fin 0)) = 1 := Metric.mem_sphere.mp p.2
-    have hp0 : p.1 = 0 := by ext i; exact Fin.elim0 i
+    have hp : dist p.val (0 : EuclideanSpace ℝ (Fin 0)) = 1 := Metric.mem_sphere.mp p.property
+    have hp0 : p.val = 0 := by ext i; exact Fin.elim0 i
     rw [hp0, dist_self] at hp
     exact zero_ne_one hp⟩
   exact ⟨⟨Equiv.equivOfIsEmpty _ _, continuous_of_discreteTopology, continuous_of_discreteTopology⟩⟩
@@ -634,9 +637,9 @@ private lemma crosscutComplex_iff_of_isCrosscutSimplicial
   rw [ne_eq, Finset.eq_univ_iff_forall, not_forall] at huniv
   obtain ⟨a, ha⟩ := huniv
   let f : {x : L // ⊥ ⋖ x ∧ x ≠ ⊤} ↪ {x : L // ⊥ ⋖ x} :=
-    { toFun := fun x ↦ ⟨x.1, x.2.1⟩
+    { toFun := fun x ↦ ⟨x.val, x.property.1⟩
       inj' := fun _ _ hxy ↦ Subtype.ext (congrArg (fun z : {x : L // ⊥ ⋖ x} ↦ (z : L)) hxy) }
-  have hmem := hL.atoms_sup_ne_top (s.map f) hs.map ⟨a.1, a.2.1, fun b hb hba ↦ by
+  have hmem := hL.atoms_sup_ne_top (s.map f) hs.map ⟨a.val, a.property.1, fun b hb hba ↦ by
     obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hb
     have hx_eq : x = a := Subtype.ext hba
     exact ha (hx_eq ▸ hx)⟩
@@ -673,7 +676,7 @@ theorem IsCrosscutSimplicial.homotopyEquiv_sphere_of_sup_eq_top
         (a₀ : L) = ({a₀} : Finset V).sup (fun a ↦ (a : L)) := (Finset.sup_singleton).symm
         _ = (@Finset.univ V instF).sup (fun a ↦ (a : L)) := by rw [huniv]
         _ = ⊤ := hsup
-    exact a₀.2.2 ha₀top
+    exact a₀.property.2 ha₀top
   let d : ℕ := @Fintype.card V instF - 2
   have hcard : @Fintype.card V instF = d + 2 := by omega
   let e : V ≃ Fin (d + 2) := @Fintype.equivFinOfCardEq V instF (d + 2) hcard
@@ -799,21 +802,21 @@ theorem isCrosscutSimplicial_fin_three : IsCrosscutSimplicial (Fin 3) := by
   exfalso
   have hu : u.val < 3 := u.isLt
   have hv : v.val < 3 := v.isLt
-  have ha_lt : a.1.val < 3 := a.1.isLt
-  have hb_lt : b.1.1.val < 3 := b.1.1.isLt
-  have h1 : u.val < a.1.val := Fin.lt_def.mp ha.lt
-  have h2 : a.1.val ≤ v.val := Fin.le_def.mp a.2.2
-  have h3 : u.val < b.1.1.val := Fin.lt_def.mp b.2.lt
-  have h4 : b.1.1.val ≤ v.val := Fin.le_def.mp b.1.2.2
-  have hne : a.1.val ≠ b.1.1.val := fun h ↦ hnot b hb (Subtype.ext (Fin.ext h.symm))
-  rcases (by omega : (u.val = 0 ∧ v.val = 2 ∧ a.1.val = 2) ∨
-      (u.val = 0 ∧ v.val = 2 ∧ b.1.1.val = 2)) with ⟨hu0, hv2, ha2⟩ | ⟨hu0, hv2, hb2⟩
+  have ha_lt : a.val.val < 3 := a.val.isLt
+  have hb_lt : b.val.val.val < 3 := b.val.val.isLt
+  have h1 : u.val < a.val.val := Fin.lt_def.mp ha.lt
+  have h2 : a.val.val ≤ v.val := Fin.le_def.mp a.property.2
+  have h3 : u.val < b.val.val.val := Fin.lt_def.mp b.property.lt
+  have h4 : b.val.val.val ≤ v.val := Fin.le_def.mp b.val.property.2
+  have hne : a.val.val ≠ b.val.val.val := fun h ↦ hnot b hb (Subtype.ext (Fin.ext h.symm))
+  rcases (by omega : (u.val = 0 ∧ v.val = 2 ∧ a.val.val = 2) ∨
+      (u.val = 0 ∧ v.val = 2 ∧ b.val.val.val = 2)) with ⟨hu0, hv2, ha2⟩ | ⟨hu0, hv2, hb2⟩
   · refine ha.2 (c := ⟨1, by omega, by omega⟩) ?_ ?_
     · change u < (1 : Fin 3); rw [Fin.lt_def]; omega
-    · change (1 : Fin 3) < a.1; rw [Fin.lt_def]; omega
-  · refine b.2.2 (c := ⟨1, by omega, by omega⟩) ?_ ?_
+    · change (1 : Fin 3) < a.val; rw [Fin.lt_def]; omega
+  · refine b.property.2 (c := ⟨1, by omega, by omega⟩) ?_ ?_
     · change u < (1 : Fin 3); rw [Fin.lt_def]; omega
-    · change (1 : Fin 3) < b.1.1; rw [Fin.lt_def]; omega
+    · change (1 : Fin 3) < b.val.val; rw [Fin.lt_def]; omega
 
 /-- On `Fin 3`, the open interval `(⊥, ⊤)` is a singleton and its order complex has a contractible
 geometric realization. -/
@@ -835,9 +838,9 @@ theorem contractible_orderComplex_Ioo_fin_three :
   let _ : Subsingleton (Realization (orderComplex (Set.Ioo (⊥ : Fin 3) ⊤))) := by
     refine ⟨fun x y ↦ Subtype.ext (Finsupp.ext fun z ↦ ?_)⟩
     obtain rfl : z = default := Subsingleton.elim z default
-    have hsumx : x.1 default = 1 := by
+    have hsumx : x.val default = 1 := by
       simpa [Finsupp.sum_fintype] using Realization.sum_eq_one _ x
-    have hsumy : y.1 default = 1 := by
+    have hsumy : y.val default = 1 := by
       simpa [Finsupp.sum_fintype] using Realization.sum_eq_one _ y
     exact hsumx.trans hsumy.symm
   exact inferInstance
@@ -869,8 +872,8 @@ private lemma boolProd_no_three_above (u v a b x : Bool × Bool)
     first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
 
 private lemma boolProd_lt_top_of_covBy (u v : Bool × Bool) [Fact (u ≤ v)]
-    (a b : Set.Icc u v) (ha : ⊥ ⋖ a) (hb : ⊥ ⋖ b) (hne : a ≠ b) : a.1 < v := by
-  refine lt_of_le_of_ne a.2.2 fun heq ↦ ?_
+    (a b : Set.Icc u v) (ha : ⊥ ⋖ a) (hb : ⊥ ⋖ b) (hne : a ≠ b) : a.val < v := by
+  refine lt_of_le_of_ne a.property.2 fun heq ↦ ?_
   have htop : a = ⊤ := Subtype.ext heq
   have hb_ne : b ≠ ⊤ := fun hbtop ↦ hne (htop.trans hbtop.symm)
   have hba : b < a := htop ▸ lt_top_iff_ne_top.mpr hb_ne
@@ -886,21 +889,21 @@ theorem isCrosscutSimplicial_bool_prod_bool : IsCrosscutSimplicial (Bool × Bool
   rw [isCrosscutSimplicial_iff]
   intro u v _ s hs ⟨a, ha, hnot⟩
   obtain ⟨b, hb⟩ := hs
-  have hne_ab : b.1 ≠ a := fun h ↦ hnot b hb h
-  have ha_top : a.1 < v := boolProd_lt_top_of_covBy u v a b.1 ha b.2 hne_ab.symm
-  have hb_top : b.1.1 < v := boolProd_lt_top_of_covBy u v b.1 a b.2 ha hne_ab
+  have hne_ab : b.val ≠ a := fun h ↦ hnot b hb h
+  have ha_top : a.val < v := boolProd_lt_top_of_covBy u v a b.val ha b.property hne_ab.symm
+  have hb_top : b.val.val < v := boolProd_lt_top_of_covBy u v b.val a b.property ha hne_ab
   have hs_eq : s = {b} := by
     refine Finset.eq_singleton_iff_unique_mem.mpr ⟨hb, fun x hx ↦ ?_⟩
-    have hne_xa : x.1 ≠ a := fun h ↦ hnot x hx h
-    have hx_top : x.1.1 < v := boolProd_lt_top_of_covBy u v x.1 a x.2 ha hne_xa
-    rcases boolProd_no_three_above u v a.1 b.1.1 x.1.1 ha.lt b.2.lt x.2.lt
+    have hne_xa : x.val ≠ a := fun h ↦ hnot x hx h
+    have hx_top : x.val.val < v := boolProd_lt_top_of_covBy u v x.val a x.property ha hne_xa
+    rcases boolProd_no_three_above u v a.val b.val.val x.val.val ha.lt b.property.lt x.property.lt
         ha_top hb_top hx_top with hab | hax | hbx
     · exact False.elim (hne_ab (Subtype.ext hab.symm))
     · exact False.elim (hne_xa (Subtype.ext hax.symm))
     · exact Subtype.ext (Subtype.ext hbx.symm)
   rw [hs_eq, Finset.sup_singleton]
   intro htop
-  have hbv : b.1.1 = v := congrArg Subtype.val htop
+  have hbv : b.val.val = v := congrArg Subtype.val htop
   exact hb_top.ne hbv
 
 private lemma bool_prod_bool_covBy_tf :
@@ -952,7 +955,7 @@ theorem not_contractible_and_homotopyEquiv_sphere_bool_prod_bool :
     rw [hbot] at hpc
     let := hpc
     let eBot := realizationBotHomeomorph (ι := Set.Ioo (⊥ : Bool × Bool) ⊤)
-    let g : Set.Ioo (⊥ : Bool × Bool) ⊤ → Bool := fun y ↦ y.1.1
+    let g : Set.Ioo (⊥ : Bool × Bool) ⊤ → Bool := fun y ↦ y.val.1
     have hf : Continuous (g ∘ eBot) := continuous_of_discreteTopology.comp eBot.continuous
     let x₀ := eBot.symm ⟨(true, false), mem_Ioo_bool_prod_bool_iff.mpr (Or.inl rfl)⟩
     let x₁ := eBot.symm ⟨(false, true), mem_Ioo_bool_prod_bool_iff.mpr (Or.inr rfl)⟩
@@ -978,7 +981,7 @@ theorem not_contractible_and_homotopyEquiv_sphere_bool_prod_bool :
   rw [hcard_eq] at hcard
   have hcard2 : @Fintype.card V instF = 2 := by
     refine (@Fintype.card_eq V (Fin 2) instF inferInstance).mpr ⟨{
-      toFun := fun x ↦ if x.1.1 then 0 else 1
+      toFun := fun x ↦ if x.val.1 then 0 else 1
       invFun := fun i ↦ if i = 0 then vtf else vft
       left_inv := fun x ↦ by
         rcases x with ⟨⟨b₁, b₂⟩, h1, h2⟩

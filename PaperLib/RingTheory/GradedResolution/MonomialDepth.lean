@@ -39,6 +39,11 @@ monomial ideals, and concrete `[Nontrivial]` witnesses over `ℚ`:
 * `MvPolynomial.depth_idealOfVars_ge_of_squarefree_degree_ge`
 * `MvPolynomial.witness_depth_idealOfVars_finTwo_rat`,
   `MvPolynomial.witness_rauf_herzog_finThree_rat`
+
+## References
+
+* Dorin Popescu, *Depth and minimal number of generators of square free monomial ideals*,
+  arXiv:1107.2621 (2011) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -123,7 +128,7 @@ private lemma mapDomain_comapDomain_subtype_ne {V : Type*} (v : V) {α : V →�
   by_cases huv : u = v
   · rw [huv, hα, Finsupp.mapDomain_of_notMem_range]
     rintro ⟨⟨w, hw⟩, hwu⟩; exact hw hwu
-  · rw [show u = (⟨u, huv⟩ : {w : V // w ≠ v}).1 from rfl,
+  · rw [show u = (⟨u, huv⟩ : {w : V // w ≠ v}).val from rfl,
       Finsupp.mapDomain_apply_of_injective Subtype.val_injective, Finsupp.comapDomain_apply]
 
 /-- **Monomial variable-addition identity.** For any monomial ideal `I` and variable `v : V`,
@@ -158,7 +163,7 @@ theorem IsMonomialIdeal.sup_X_eq_map_comap_rename_subtype_val {R V : Type*}
 
 private lemma sum_single_one_apply {ι : Type*} [DecidableEq ι] (A : Finset ι) (i : ι) :
     (∑ j ∈ A, Finsupp.single j 1) i = if i ∈ A then 1 else 0 := by
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   split_ifs with hi
   · rw [Finset.sum_eq_single i]
     · simp
@@ -205,8 +210,7 @@ theorem IsSquarefreeMonomialIdeal.colon_X_eq_map_comap_rename_subtype_val {R V :
     rw [sum_single_one_apply] at hβu ⊢
     by_cases huv : u = v
     · subst huv; split_ifs <;> simp
-    · simp only [Finsupp.add_apply, Finsupp.single_apply, Ne.symm huv, ↓reduceIte,
-        add_zero] at hβu
+    · simp only [add_apply, Finsupp.single_apply, huv, ↓reduceIte, add_zero] at hβu
       simpa [α', huv] using hβu
   let α'' : {u : V // u ≠ v} →₀ ℕ :=
     α'.comapDomain (Subtype.val : {u : V // u ≠ v} → V) Subtype.val_injective.injOn
@@ -280,9 +284,9 @@ theorem IsMonomialIdeal.depth_idealOfVars_quotient_le_colon_X {K : Type u} {V : 
     simp only [Set.mem_image, Set.mem_range]
     refine ⟨?_, ?_⟩
     · rintro ⟨_, ⟨⟨u, hu⟩, rfl⟩, rfl⟩
-      exact ⟨u, hu, by simp [ιRing]⟩
+      exact ⟨u, hu, (rename_X Subtype.val ⟨u, hu⟩).symm⟩
     · rintro ⟨u, hu, rfl⟩
-      exact ⟨X ⟨u, hu⟩, ⟨⟨u, hu⟩, rfl⟩, by simp [ιRing]⟩
+      exact ⟨X ⟨u, hu⟩, ⟨⟨u, hu⟩, rfl⟩, rename_X Subtype.val ⟨u, hu⟩⟩
   have hres : 𝔪S'.depth (ModuleCat.of S' (S ⧸ I)) = 𝔪'.depth (ModuleCat.of S (S ⧸ I)) :=
     hmap_mS' ▸ Ideal.depth_restrictScalars_eq_map 𝔪S'
   let ιQ_hom : S' ⧸ I' →+* S ⧸ I := Ideal.Quotient.lift I' ((Ideal.Quotient.mk I).comp ιRing)
@@ -439,11 +443,11 @@ private lemma colon_X_squarefree_eq_map_span {K : Type u} {V : Type v} [Field K]
     refine ⟨∑ u ∈ B, Finsupp.single u 1, ⟨B, hB_mem, rfl⟩, fun u ↦ ?_⟩
     rw [sum_single_one_apply]
     split_ifs with huB
-    · have hγu := hγ_le u.1
+    · have hγu := hγ_le u.val
       have huA := Finset.erase_subset v A (Finset.mem_subtype.mp huB)
-      simp only [sum_single_one_apply, huA, ↓reduceIte, Finsupp.add_apply,
+      simp only [sum_single_one_apply, huA, ↓reduceIte, add_apply,
         Finsupp.mapDomain_apply_of_injective Subtype.val_injective, Finsupp.single_apply,
-        u.2.symm, add_zero] at hγu
+        u.property, add_zero] at hγu
       exact hγu
     · exact Nat.zero_le _
   · rw [Finset.mem_singleton.mp (support_monomial_subset hm)]
@@ -455,13 +459,13 @@ private lemma colon_X_squarefree_eq_map_span {K : Type u} {V : Type v} [Field K]
         have hγu := hγ_le u
         simp only [sum_single_one_apply, huB, ↓reduceIte] at hγu
         dsimp [emb]
-        rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
+        rw [add_apply, Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
         exact hγu.trans (Nat.le_add_right _ _)
       · exact Nat.zero_le _
     · refine ⟨∑ i ∈ insert v (B.map emb), Finsupp.single i 1,
         ⟨insert v (B.map emb), hBs, rfl⟩, fun i ↦ ?_⟩
       rw [sum_single_one_apply]; split_ifs with hi
-      · rw [Finsupp.add_apply]
+      · rw [add_apply]
         rcases Finset.mem_insert.mp hi with rfl | hi_map
         · simp
         · obtain ⟨u, huB, rfl⟩ := Finset.mem_map.mp hi_map
@@ -514,7 +518,7 @@ private lemma comap_squarefree_eq_span {K : Type u} {V : Type v} [Field K]
         fun huA ↦ ⟨⟨u, fun h ↦ hvA (h ▸ huA)⟩, Finset.mem_subtype.mpr huA, rfl⟩⟩
     refine ⟨∑ u ∈ B, Finsupp.single u 1, ⟨B, by simpa [s', hB_map] using hAs, rfl⟩, fun u ↦ ?_⟩
     rw [sum_single_one_apply]; split_ifs with huB
-    · have hγu := hγ_le u.1
+    · have hγu := hγ_le u.val
       simp only [sum_single_one_apply, Finset.mem_subtype.mp huB, ↓reduceIte,
         Finsupp.mapDomain_apply_of_injective Subtype.val_injective] at hγu
       exact hγu
@@ -536,14 +540,14 @@ private noncomputable def colonXEquivInfX {K : Type u} {V : Type v} [Field K]
       (I ⊓ Ideal.span {X v} : Ideal (MvPolynomial V K)) :=
   let f : (I.colon {X v} : Ideal (MvPolynomial V K)) →ₗ[MvPolynomial V K]
       (I ⊓ Ideal.span {X v} : Ideal (MvPolynomial V K)) :=
-    { toFun := fun y ↦ ⟨X v * y.1,
-        ⟨mul_comm (X v) y.1 ▸ Submodule.mem_colon_singleton.mp y.2,
-          Ideal.mul_mem_right y.1 _ (Ideal.mem_span_singleton_self (X v))⟩⟩
-      map_add' := fun y₁ y₂ ↦ Subtype.ext (mul_add (X v) y₁.1 y₂.1)
-      map_smul' := fun r y ↦ Subtype.ext (by change X v * (r * y.1) = r * (X v * y.1); ring) }
+    { toFun := fun y ↦ ⟨X v * y.val,
+        ⟨mul_comm (X v) y.val ▸ Submodule.mem_colon_singleton.mp y.property,
+          Ideal.mul_mem_right y.val _ (Ideal.mem_span_singleton_self (X v))⟩⟩
+      map_add' := fun y₁ y₂ ↦ Subtype.ext (mul_add (X v) y₁.val y₂.val)
+      map_smul' := fun r y ↦ Subtype.ext (by change X v * (r * y.val) = r * (X v * y.val); ring) }
   LinearEquiv.ofBijective f
     ⟨fun y₁ y₂ h ↦ by
-      have h' : X v * y₁.1 = X v * y₂.1 := congrArg Subtype.val h
+      have h' : X v * y₁.val = X v * y₂.val := congrArg Subtype.val h
       exact Subtype.ext (mul_left_cancel₀ (X_ne_zero v) h'),
      fun ⟨z, hzI, hzX⟩ ↦ by
        obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.mp hzX
@@ -577,9 +581,9 @@ private lemma depth_ideal_quot_inf_X_eq_comap {K : Type u} {V : Type v} [Field K
   let ιRing : S' →+* S := (rename (Subtype.val : V' → V)).toRingHom
   let I' : Ideal S' := I.comap ιRing
   let φAdd : I →+ I' :=
-    { toFun := fun x ↦ ⟨evNe v x.1, eval_ne_mem_comap_of_isMonomialIdeal hI v x.1 x.2⟩
+    { toFun := fun x ↦ ⟨evNe v x.val, eval_ne_mem_comap_of_isMonomialIdeal hI v x.val x.property⟩
       map_zero' := Subtype.ext (map_zero (evNe v))
-      map_add' := fun x y ↦ Subtype.ext ((evNe v).map_add x.1 y.1) }
+      map_add' := fun x y ↦ Subtype.ext ((evNe v).map_add x.val y.val) }
   have hker : AddMonoidHom.ker φAdd = (idealInfSpanX I v).toAddSubgroup := by
     ext ⟨x, hx⟩
     rw [AddMonoidHom.mem_ker, Subtype.ext_iff, ZeroMemClass.coe_zero, Submodule.mem_toAddSubgroup,
@@ -607,8 +611,8 @@ private lemma depth_ideal_quot_inf_X_eq_comap {K : Type u} {V : Type v} [Field K
   induction x using Submodule.Quotient.induction_on with | H x =>
   change eAdd (Submodule.Quotient.mk (r • x)) = evNe v r • eAdd (Submodule.Quotient.mk x)
   apply Subtype.ext
-  change evNe v (r * x.1) = evNe v r * evNe v x.1
-  exact (evNe v).map_mul r x.1
+  change evNe v (r * x.val) = evNe v r * evNe v x.val
+  exact (evNe v).map_mul r x.val
 
 /-- **Herzog's squarefree depth lower bound.** Over a field `K` and finite variable type `V`, if
 every generator in `s : Set (Finset V)` has cardinality at least `d`, then the squarefree monomial
@@ -691,12 +695,12 @@ theorem depth_idealOfVars_ge_of_squarefree_degree_ge {K : Type u} {V : Type v} [
         · change (idealInfSpanX I v).mkQ x = 0 at hx
           rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, idealInfSpanX,
             Submodule.mem_comap] at hx
-          exact ⟨⟨x.1, hx⟩, rfl⟩
+          exact ⟨⟨x.val, hx⟩, rfl⟩
         · rw [← hy]
           change (idealInfSpanX I v).mkQ (incl y) = 0
           rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, idealInfSpanX,
             Submodule.mem_comap]
-          exact y.2
+          exact y.property
       exact (le_inf hinf_ge hquot_ge).trans
         (Ideal.depth_min_fst_trd_le_snd_of_exact 𝔪 incl proj hexact
           (Submodule.inclusion_injective inf_le_left) (Submodule.mkQ_surjective _))
@@ -781,7 +785,7 @@ theorem witness_depth_idealOfVars_finTwo_rat :
     rw [Submodule.mem_colon_singleton, smul_eq_mul, X, monomial_mul_monomial, one_mul,
       hI_mem_iff, ← coordVarIdeal_univ ℚ (ι := Fin 2), mem_coordVarIdeal_iff, support_monomial,
       ite_eq_right one_ne_zero]
-    simp only [Finset.mem_singleton, forall_eq, Set.mem_univ, true_and, Finsupp.add_apply,
+    simp only [Finset.mem_singleton, forall_eq, Set.mem_univ, true_and, add_apply,
       Finsupp.single_apply, Fin.isValue]
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · rcases h with h0 | ⟨_, h1⟩
@@ -803,7 +807,7 @@ theorem witness_depth_idealOfVars_finTwo_rat :
       hI_mem_iff, ← Set.image_singleton (f := X),
       mem_ideal_span_X_image, support_monomial, ite_eq_right one_ne_zero]
     simp only [Finset.mem_singleton, forall_eq, Set.mem_singleton_iff, exists_eq_left,
-      Finsupp.add_apply, Finsupp.single_apply, Fin.isValue]
+      add_apply, Finsupp.single_apply, Fin.isValue]
     simp only [Fin.reduceEq, ↓reduceIte, add_zero]
     omega
   have hdepth_I : 𝔪.depth (ModuleCat.of S (S ⧸ I)) = 0 := by
@@ -911,7 +915,7 @@ theorem witness_rauf_herzog_finThree_rat :
     rw [Submodule.mem_colon_singleton, smul_eq_mul, X, monomial_mul_monomial, one_mul, hI_mem_iff,
       mem_coordVarIdeal_iff, support_monomial, ite_eq_right one_ne_zero]
     simp only [Finset.mem_singleton, forall_eq, Set.mem_insert_iff, Set.mem_singleton_iff,
-      Finsupp.add_apply, Finsupp.single_apply]
+      add_apply, Finsupp.single_apply]
     refine ⟨fun h ↦ ?_, fun ⟨i, hi, hai⟩ ↦ ?_⟩
     · rcases h with ⟨h0, _⟩ | ⟨_, h2⟩
       · exact ⟨0, Or.inl rfl, by simp only [Fin.reduceEq, ↓reduceIte, add_zero] at h0; omega⟩
@@ -927,7 +931,7 @@ theorem witness_rauf_herzog_finThree_rat :
     rw [Submodule.mem_colon_singleton, smul_eq_mul, X, monomial_mul_monomial, one_mul, hI_mem_iff,
       mem_coordVarIdeal_iff, support_monomial, ite_eq_right one_ne_zero]
     simp only [Finset.mem_singleton, forall_eq, Set.mem_singleton_iff, exists_eq_left,
-      Finsupp.add_apply, Finsupp.single_apply]
+      add_apply, Finsupp.single_apply]
     refine ⟨fun h ↦ ?_, fun h1 ↦ Or.inl ⟨by simp, by simp; omega⟩⟩
     rcases h with ⟨_, h1⟩ | ⟨h1, _⟩ <;>
       · simp only [Fin.reduceEq, ↓reduceIte, add_zero] at h1; omega

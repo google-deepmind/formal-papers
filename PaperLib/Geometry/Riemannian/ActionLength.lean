@@ -21,10 +21,8 @@ speed on every `C¹` piece.
 * `TauCeti.Manifold.IsEnergyMinimizer`, `TauCeti.Manifold.IsLengthMinimizer`: predicates for
   piecewise `C¹` curves minimizing Riemannian energy or `Manifold.pathELength` among fixed-endpoint
   piecewise `C¹` competitors.
-* `TauCeti.Manifold.IsPiecewiseContMDiffOn.intervalIntegrable_norm_curveVelocity_sq`,
-  `TauCeti.Manifold.IsPiecewiseContMDiffOn.pathELength_eq_ofReal_integral`,
-  `TauCeti.Manifold.IsPiecewiseContMDiffOn.pathELength_le_ofReal_sqrt_energy`: speed integrability
-  and the Cauchy–Schwarz inequality for piecewise `C¹` curves.
+* `TauCeti.Manifold.IsPiecewiseContMDiffOn.pathELength_eq_ofReal_integral`:
+  speed integrability and integral formula for piecewise `C¹` curves.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.exists_reparametrization_energy_le`: `ε`-regularized
   reparametrization of a piecewise `C¹` curve onto any nondegenerate interval `[c, d]` with energy
   bounded by `L_ε(σ)² / (2 (d - c))`.
@@ -122,16 +120,6 @@ section PiecewiseIntegrability
 
 variable [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-/-- The squared Riemannian speed of a piecewise `C¹` curve is interval integrable. -/
-theorem IsPiecewiseContMDiffOn.intervalIntegrable_norm_curveVelocity_sq {γ : ℝ → M} {a b : ℝ}
-    (hγ : IsPiecewiseContMDiffOn I 1 γ a b) :
-    IntervalIntegrable (fun t ↦ ‖curveVelocity I γ t‖ ^ 2) volume a b :=
-  hγ.induction_on
-    (fun u v huv hpiece ↦
-      hpiece.intervalIntegrable_norm_curveVelocity_sq
-        (uniqueMDiffOn_iff_uniqueDiffOn.2 (uniqueDiffOn_Icc huv)) (by rw [uIcc_of_le huv.le]))
-    (fun _ _ _ _ _ h₁ h₂ ↦ h₁.trans h₂)
-
 /-- The Riemannian speed of a piecewise `C¹` curve is interval integrable. -/
 theorem IsPiecewiseContMDiffOn.intervalIntegrable_norm_curveVelocity {γ : ℝ → M} {a b : ℝ}
     (hγ : IsPiecewiseContMDiffOn I 1 γ a b) :
@@ -197,14 +185,6 @@ theorem IsPiecewiseContMDiffOn.pathELength_ne_top {γ : ℝ → M} {a b : ℝ}
     Manifold.pathELength I γ a b ≠ ⊤ := by
   rw [hγ.pathELength_eq_ofReal_integral]
   exact ENNReal.ofReal_ne_top
-
-/-- **Cauchy–Schwarz inequality for piecewise `C¹` curves:**
-`Manifold.pathELength I γ a b ≤ ENNReal.ofReal √(2 * (b - a) * energy I γ a b)`. -/
-theorem IsPiecewiseContMDiffOn.pathELength_le_ofReal_sqrt_energy {γ : ℝ → M} {a b : ℝ}
-    (hγ : IsPiecewiseContMDiffOn I 1 γ a b) :
-    Manifold.pathELength I γ a b ≤ ENNReal.ofReal √(2 * (b - a) * energy I γ a b) :=
-  pathELength_le_ofReal_sqrt_energy_of_intervalIntegrable hγ.lt.le
-    hγ.intervalIntegrable_norm_curveVelocity_sq
 
 /-- Real-valued Cauchy–Schwarz inequality for piecewise `C¹` curves:
 `L(γ)² ≤ 2 (b - a) E(γ)`. -/

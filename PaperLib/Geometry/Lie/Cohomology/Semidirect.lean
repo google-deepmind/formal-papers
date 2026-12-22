@@ -49,6 +49,11 @@ standard Lean axioms.
   `LieCohomology.continuousMonoidHom_circle_multiplicative_eq_one`,
   `LieCohomology.exists_lieHom_circle_multiplicative_not_integrable`: Euclidean additive base case
   and $S^1 \to \mathbb{R}$ sharpness counterexample.
+
+## References
+
+* Jun Jiang, *Deformations of crossed homomorphisms on Lie groups*, arXiv:2512.12973 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -353,7 +358,9 @@ theorem lie_lieMap_inr_lieMap_inl
     LinearMap.toContinuousLinearMap (lieMap (inl Θ)).toLinearMap
   have hf_eq : (fun a : G ↦ Ad (I := J.prod I) (inr Θ a) (lieMap (inl Θ) u)) =
       fun a ↦ inlL (Θ.toContRepresentation a u) := funext fun a ↦ by
-    rw [Ad_lieMap_inl Θ (inr Θ a) u, toProdEquiv_inr, Ad_one, LieEquiv.refl_apply]; rfl
+    rw [Ad_lieMap_inl Θ (inr Θ a) u, toProdEquiv_inr]
+    dsimp only
+    rw [_root_.map_one, one_apply_eq_self]; rfl
   let vX : TangentSpace I (1 : G) :=
     pointDerivationEquivTangentSpace (I := I) 1
       BoundarylessManifold.isInteriorPoint (LeftInvariantDerivation.evalAt 1 X)
@@ -620,7 +627,7 @@ smooth crossed homomorphism `D : SmoothCrossedHom Θ`, acting by
       map_mul' := fun a b ↦ ContinuousLinearMap.ext fun u ↦ by
         simp only [ContinuousLinearMap.comp_apply, continuousAdjointRepresentation_apply,
           SmoothAutHom.toContRepresentation_apply, mul_apply_eq_comp,
-          D.map_mul, Ad_mul, LieEquiv.trans_apply, SmoothAutHom.tilde_mul]
+          D.map_mul, _root_.map_mul (Ad (I := J)), SmoothAutHom.tilde_mul, LieEquiv.trans_apply]
         congr 1
         let c₁ := (SmoothAutHom.conj (I := J) (G := H)).toContMDiffMonoidMorphism (Θ a (D b))
         let c₂ := (SmoothAutHom.conj (I := J) (G := H)).toContMDiffMonoidMorphism (D b)
@@ -655,7 +662,7 @@ theorem twistedRep_inv_apply (D : SmoothCrossedHom Θ) (a : G) (u : LeftInvarian
   have h1 : Ad (I := J) (D a) (Θ.tilde a (D.twistedRep a⁻¹ u)) = u := by
     simpa [mul_apply_eq_comp, twistedRep_apply] using hmul.symm
   have h2 := congrArg (fun v ↦ (Θ.tilde a).symm (Ad (I := J) (D a)⁻¹ v)) h1
-  simpa only [Ad_inv, LieEquiv.symm_apply_apply] using h2
+  simpa only [_root_.map_inv, LieEquiv.inv_eq_symm, LieEquiv.symm_apply_apply] using h2
 
 /-- Under `lieMap (SemidirectLieGroup.inl Θ)`, `D.twistedRep a` coincides with the restriction of
 `Ad (D.graphHom a)` on `SemidirectLieGroup Θ`. -/
@@ -740,7 +747,7 @@ theorem twistedRep_conj_apply [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Sp
     (D : SmoothCrossedHom (SmoothAutHom.conj (I := I) (G := G)))
     (a : G) (u : LeftInvariantDerivation I G) :
     D.twistedRep a u = Ad (I := I) (D a * a) u := by
-  rw [twistedRep_apply, Ad_mul, LieEquiv.trans_apply]
+  rw [twistedRep_apply, _root_.map_mul, mul_apply_eq_comp]
   exact congrArg (Ad (I := I) (D a)) (SmoothAutHom.toContRepresentation_conj_apply a u)
 
 end SmoothCrossedHom
@@ -803,7 +810,7 @@ private lemma graphTangentSubmodule_fst_bijective [FiniteDimensional ℝ E] [Fin
     [LieGroup I ∞ G] [LieGroup J ∞ K]
     (φ : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ LeftInvariantDerivation J K) :
     Bijective (fun v : graphTangentSubmodule (I := I) (J := J) φ ↦
-      mfderiv (I.prod J) I (@Prod.fst G K) (1 : G × K) v.1) := by
+      mfderiv (I.prod J) I (@Prod.fst G K) (1 : G × K) v.val) := by
   let eG := leftInvariantDerivationLieEquivGroupLieAlgebra
     (I := I) (G := G) BoundarylessManifold.isInteriorPoint
   let eProd := leftInvariantDerivationLieEquivGroupLieAlgebra
@@ -888,9 +895,9 @@ private lemma exists_localIntegral_of_involutive
   let u : U := ⟨0, by simpa [U, p] using Φ.map_source hxe'⟩
   let f : U → M₀ := fun w ↦ Φ.symm (p w)
   have hf_sm : ContMDiff 𝓘(ℝ, W) I₀ ∞ f :=
-    Φ.symm.contMDiffOn.comp_contMDiff (hp.comp contMDiff_subtype_val) fun w ↦ w.2
-  have hfx (w : U) : f w ∈ Φ.source := Φ.map_target w.2
-  have hcomp : (Φ ∘ f : U → E₀) = p ∘ (Subtype.val : U → W) := funext fun w ↦ Φ.right_inv w.2
+    Φ.symm.contMDiffOn.comp_contMDiff (hp.comp contMDiff_subtypeVal) fun w ↦ w.property
+  have hfx (w : U) : f w ∈ Φ.source := Φ.map_target w.property
+  have hcomp : (Φ ∘ f : U → E₀) = p ∘ (Subtype.val : U → W) := funext fun w ↦ Φ.right_inv w.property
   have hchain (w : U) :
       (mfderiv I₀ 𝓘(ℝ, E₀) Φ (f w)).comp (mfderiv 𝓘(ℝ, W) I₀ f w) = W.subtypeL := by
     rw [← mfderiv_comp w (Φ.mdifferentiableAt (by simp) (hfx w))
@@ -914,8 +921,8 @@ private lemma exists_localIntegral_of_involutive
       using Φ.left_inv hxe'
   · intro w₁ w₂ hw
     have h := congrArg Φ hw
-    have h1 : Φ (f w₁) = p w₁ := Φ.toPartialEquiv.right_inv w₁.2
-    have h2 : Φ (f w₂) = p w₂ := Φ.toPartialEquiv.right_inv w₂.2
+    have h1 : Φ (f w₁) = p w₁ := Φ.toPartialEquiv.right_inv w₁.property
+    have h2 : Φ (f w₂) = p w₂ := Φ.toPartialEquiv.right_inv w₂.property
     rw [h1, h2] at h; exact Subtype.ext (Subtype.ext (add_left_cancel h))
   · rw [isIntegralManifold_iff]
     refine ⟨⟨u⟩, hf_imm, fun w ↦ ?_⟩
@@ -941,13 +948,13 @@ private lemma isCoveringMap_of_leftMulHomeo {X B : Type*}
   let W₀ : Set B := (g₀ * ·) '' e.target
   have hW₀_open : IsOpen W₀ := (Homeomorph.mulLeft g₀).isOpenMap _ e.open_target
   have hg₀W₀ : g₀ ∈ W₀ := ⟨1, by simpa [← he_on 1] using e.map_source h1e, mul_one g₀⟩
-  have hsheet_open (k : p.ker) : IsOpen (xMulHomeo (x₀ * k.1) '' e.source) :=
-    (xMulHomeo (x₀ * k.1)).isOpenMap _ e.open_source
-  have hsheet_sub (k : p.ker) : xMulHomeo (x₀ * k.1) '' e.source ⊆ p ⁻¹' W₀ := by
+  have hsheet_open (k : p.ker) : IsOpen (xMulHomeo (x₀ * k.val) '' e.source) :=
+    (xMulHomeo (x₀ * k.val)).isOpenMap _ e.open_source
+  have hsheet_sub (k : p.ker) : xMulHomeo (x₀ * k.val) '' e.source ⊆ p ⁻¹' W₀ := by
     rintro _ ⟨v, hv, rfl⟩
-    have hk : p k.1 = 1 := k.2
+    have hk : p k.val = 1 := k.property
     exact ⟨p v, (he_on v).symm ▸ e.map_source hv, by simp [hxMul, hx₀, hk]⟩
-  have hpre_eq : p ⁻¹' W₀ = ⋃ k : p.ker, xMulHomeo (x₀ * k.1) '' e.source := by
+  have hpre_eq : p ⁻¹' W₀ = ⋃ k : p.ker, xMulHomeo (x₀ * k.val) '' e.source := by
     refine Subset.antisymm (fun y hy ↦ ?_) (iUnion_subset hsheet_sub)
     rcases hy with ⟨w, hw, hgw⟩
     let v : X := e.symm w
@@ -960,48 +967,49 @@ private lemma isCoveringMap_of_leftMulHomeo {X B : Type*}
   let _ : TopologicalSpace p.ker := ⊥
   have hdisc : DiscreteTopology p.ker := ⟨rfl⟩
   let Φ : (W₀ × p.ker) → (p ⁻¹' W₀) := fun wk ↦
-    ⟨x₀ * wk.2.1 * e.symm (g₀⁻¹ * wk.1.1), by
-      rcases wk.1.2 with ⟨w, hw, hgw⟩
-      rw [show g₀⁻¹ * wk.1.1 = w by rw [← hgw, inv_mul_cancel_left], ← hxMul]
+    ⟨x₀ * wk.2.val * e.symm (g₀⁻¹ * wk.1.val), by
+      rcases wk.1.property with ⟨w, hw, hgw⟩
+      rw [show g₀⁻¹ * wk.1.val = w by rw [← hgw, inv_mul_cancel_left], ← hxMul]
       exact hsheet_sub wk.2 ⟨e.symm w, e.map_target hw, rfl⟩⟩
   have hΦ_bij : Bijective Φ := by
     refine ⟨fun ⟨⟨w₁, hw₁⟩, k₁⟩ ⟨⟨w₂, hw₂⟩, k₂⟩ heq ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
-    · have hval : x₀ * k₁.1 * e.symm (g₀⁻¹ * w₁) = x₀ * k₂.1 * e.symm (g₀⁻¹ * w₂) :=
+    · have hval : x₀ * k₁.val * e.symm (g₀⁻¹ * w₁) = x₀ * k₂.val * e.symm (g₀⁻¹ * w₂) :=
         congrArg Subtype.val heq
       have hpval := congrArg p hval
       rcases hw₁ with ⟨u₁, hu₁, rfl⟩; rcases hw₂ with ⟨u₂, hu₂, rfl⟩
       simp only [inv_mul_cancel_left] at hval hpval
       have he₁ : p (e.symm u₁) = u₁ := (he_on _).trans (e.right_inv hu₁)
       have he₂ : p (e.symm u₂) = u₂ := (he_on _).trans (e.right_inv hu₂)
-      have hk₁ : p k₁.1 = 1 := k₁.2; have hk₂ : p k₂.1 = 1 := k₂.2
+      have hk₁ : p k₁.val = 1 := k₁.property; have hk₂ : p k₂.val = 1 := k₂.property
       simp only [map_mul, hx₀, hk₁, hk₂, mul_one, he₁, he₂] at hpval
       have hu : u₁ = u₂ := mul_left_cancel hpval; subst hu
       exact Prod.ext rfl (Subtype.ext (mul_left_cancel (mul_right_cancel hval)))
     · have hy' := hy; rw [hpre_eq, mem_iUnion] at hy'
       rcases hy' with ⟨k, v, hv, rfl⟩
-      refine ⟨(⟨p (xMulHomeo (x₀ * k.1) v), hy⟩, k), Subtype.ext ?_⟩
-      have hk : p k.1 = 1 := k.2
-      have hgv : g₀⁻¹ * p (xMulHomeo (x₀ * k.1) v) = p v := by simp [hxMul, hx₀, hk]
+      refine ⟨(⟨p (xMulHomeo (x₀ * k.val) v), hy⟩, k), Subtype.ext ?_⟩
+      have hk : p k.val = 1 := k.property
+      have hgv : g₀⁻¹ * p (xMulHomeo (x₀ * k.val) v) = p v := by simp [hxMul, hx₀, hk]
       dsimp only [Φ]; rw [hgv, he_on v, e.left_inv hv, hxMul]
   have hΦ_cont : Continuous Φ := continuous_iff_continuousAt.mpr fun ⟨⟨w, hw⟩, k⟩ ↦ by
     have hconst : ∀ᶠ z : W₀ × p.ker in 𝓝 (⟨w, hw⟩, k), z.2 = k :=
       ((isOpen_discrete ({k} : Set p.ker)).preimage continuous_snd).mem_nhds rfl
     have hsingle : Continuous (fun w' : W₀ ↦ Φ (w', k)) := continuous_induced_rng.mpr <| by
-      have h1 : Continuous (fun w' : W₀ ↦ g₀⁻¹ * w'.1) :=
-        continuous_const.mul continuous_subtype_val
-      have h2 : Continuous (fun w' : W₀ ↦ e.symm (g₀⁻¹ * w'.1)) :=
+      have h1 : Continuous (fun w' : W₀ ↦ g₀⁻¹ * w'.val) :=
+        continuous_const.mul continuous_subtypeVal
+      have h2 : Continuous (fun w' : W₀ ↦ e.symm (g₀⁻¹ * w'.val)) :=
         e.continuousOn_symm.comp_continuous h1 fun w' ↦ by
-          rcases w'.2 with ⟨u, hu, hgu⟩; simpa [← hgu] using hu
+          rcases w'.property with ⟨u, hu, hgu⟩; simpa [← hgu] using hu
       have hfun : (Subtype.val ∘ fun w' : W₀ ↦ Φ (w', k)) =
-          fun w' ↦ xMulHomeo (x₀ * k.1) (e.symm (g₀⁻¹ * w'.1)) := funext fun _ ↦ (hxMul _ _).symm
-      rw [hfun]; exact (xMulHomeo (x₀ * k.1)).continuous.comp h2
+          fun w' ↦ xMulHomeo (x₀ * k.val) (e.symm (g₀⁻¹ * w'.val)) :=
+            funext fun _ ↦ (hxMul _ _).symm
+      rw [hfun]; exact (xMulHomeo (x₀ * k.val)).continuous.comp h2
     have hcomp : ContinuousAt (fun z : W₀ × p.ker ↦ Φ (z.1, k)) (⟨w, hw⟩, k) :=
       (hsingle.comp continuous_fst).continuousAt
     exact hcomp.congr (hconst.mono fun z hz ↦ congrArg Φ (Prod.ext rfl hz.symm))
   have hΦ_open : IsOpenMap Φ := fun s hs ↦ isOpen_induced_iff.mpr <| by
     refine ⟨Subtype.val '' (Φ '' s), ?_, by ext ⟨y, hy⟩; simp⟩
     have hEq : Subtype.val '' (Φ '' s) =
-        ⋃ k : p.ker, xMulHomeo (x₀ * k.1) ''
+        ⋃ k : p.ker, xMulHomeo (x₀ * k.val) ''
           (e.symm '' ((g₀⁻¹ * ·) '' (Subtype.val '' {w : W₀ | (w, k) ∈ s}))) := by
       ext y
       constructor
@@ -1012,24 +1020,24 @@ private lemma isCoveringMap_of_leftMulHomeo {X B : Type*}
         rcases mem_iUnion.mp hy with ⟨k, _, ⟨_, ⟨_, ⟨⟨w, hw⟩, hwk, rfl⟩, rfl⟩, rfl⟩, hyeq⟩
         exact ⟨Φ (⟨w, hw⟩, k), ⟨(⟨w, hw⟩, k), hwk, rfl⟩, (hxMul _ _).symm.trans hyeq⟩
     rw [hEq]
-    refine isOpen_iUnion fun k ↦ (xMulHomeo (x₀ * k.1)).isOpenMap _ ?_
+    refine isOpen_iUnion fun k ↦ (xMulHomeo (x₀ * k.val)).isOpenMap _ ?_
     have hs_k : IsOpen {w : W₀ | (w, k) ∈ s} := hs.preimage (continuous_id.prodMk continuous_const)
     have hmul_k : IsOpen ((g₀⁻¹ * ·) '' (Subtype.val '' {w : W₀ | (w, k) ∈ s})) :=
-      (Homeomorph.mulLeft g₀⁻¹).isOpenMap _ (hW₀_open.isOpenMap_subtype_val _ hs_k)
+      (Homeomorph.mulLeft g₀⁻¹).isOpenMap _ (hW₀_open.isOpenMap_subtypeVal _ hs_k)
     have hsub_t : (g₀⁻¹ * ·) '' (Subtype.val '' {w : W₀ | (w, k) ∈ s}) ⊆ e.target := by
       rintro _ ⟨_, ⟨⟨_, ⟨u, hu, rfl⟩⟩, _, rfl⟩, rfl⟩; simpa [inv_mul_cancel_left] using hu
     exact e.isOpen_image_symm_of_subset_target hmul_k hsub_t
   have hΦ_homeo : IsHomeomorph Φ := ⟨hΦ_cont, hΦ_open, hΦ_bij⟩
   let H := (hΦ_homeo.homeomorph Φ).symm
-  have hH_proj : ∀ y : p ⁻¹' W₀, (H y).1.1 = p y.1 := by
+  have hH_proj : ∀ y : p ⁻¹' W₀, (H y).1.val = p y.val := by
     intro y
     have hΦH : Φ (H y) = y := (hΦ_homeo.homeomorph Φ).apply_symm_apply y
-    have hval : p (Φ (H y)).1 = p y.1 := congrArg (fun z : p ⁻¹' W₀ ↦ p z.1) hΦH
-    rcases (H y).1.2 with ⟨u, hu, hgu⟩
+    have hval : p (Φ (H y)).val = p y.val := congrArg (fun z : p ⁻¹' W₀ ↦ p z.val) hΦH
+    rcases (H y).1.property with ⟨u, hu, hgu⟩
     have heu : p (e.symm u) = u := (he_on _).trans (e.right_inv hu)
-    have hk : p (H y).2.1 = 1 := (H y).2.2
-    have hΦval : (Φ (H y)).1 = x₀ * (H y).2.1 * e.symm (g₀⁻¹ * (H y).1.1) := rfl
-    rw [hΦval, show g₀⁻¹ * (H y).1.1 = u by rw [← hgu, inv_mul_cancel_left]] at hval
+    have hk : p (H y).2.val = 1 := (H y).2.property
+    have hΦval : (Φ (H y)).val = x₀ * (H y).2.val * e.symm (g₀⁻¹ * (H y).1.val) := rfl
+    rw [hΦval, show g₀⁻¹ * (H y).1.val = u by rw [← hgu, inv_mul_cancel_left]] at hval
     simp only [map_mul, hx₀, hk, mul_one, heu, hgu] at hval
     exact hval
   exact IsEvenlyCovered.to_isEvenlyCovered_preimage
@@ -1144,54 +1152,54 @@ theorem existsUnique_contMDiffMonoidMorphism_of_lieHom
   let X : TopologicalSpace.Opens (WithTopology (G × K) t) := ⟨C, isOpen_connectedComponent⟩
   have hX_mul_mem {x y : X} :
       WithTopology.toTopology t
-        (WithTopology.ofTopology x.1 * WithTopology.ofTopology y.1) ∈ C := by
-    rw [← hC_mul_left (WithTopology.ofTopology x.1) x.2]; exact ⟨y.1, y.2, rfl⟩
+        (WithTopology.ofTopology x.val * WithTopology.ofTopology y.val) ∈ C := by
+    rw [← hC_mul_left (WithTopology.ofTopology x.val) x.property]; exact ⟨y.val, y.property, rfl⟩
   have hX_inv_mem {x : X} :
-      WithTopology.toTopology t (WithTopology.ofTopology x.1)⁻¹ ∈ C := by
+      WithTopology.toTopology t (WithTopology.ofTopology x.val)⁻¹ ∈ C := by
     have h1 : WithTopology.toTopology t (1 : G × K) ∈
-        leftMulHomeo (WithTopology.ofTopology x.1) '' C :=
-      (hC_mul_left (WithTopology.ofTopology x.1) x.2).symm ▸ hC_one
+        leftMulHomeo (WithTopology.ofTopology x.val) '' C :=
+      (hC_mul_left (WithTopology.ofTopology x.val) x.property).symm ▸ hC_one
     rcases h1 with ⟨z, hz, hxz⟩
-    have hz_eq : z = WithTopology.toTopology t (WithTopology.ofTopology x.1)⁻¹ := by
-      simpa [leftMulHomeo] using congrArg (leftMulHomeo (WithTopology.ofTopology x.1)).symm hxz
+    have hz_eq : z = WithTopology.toTopology t (WithTopology.ofTopology x.val)⁻¹ := by
+      simpa [leftMulHomeo] using congrArg (leftMulHomeo (WithTopology.ofTopology x.val)).symm hxz
     exact hz_eq ▸ hz
   let _ : Group X :=
     { mul := fun x y ↦ ⟨WithTopology.toTopology t
-          (WithTopology.ofTopology x.1 * WithTopology.ofTopology y.1), hX_mul_mem⟩
+          (WithTopology.ofTopology x.val * WithTopology.ofTopology y.val), hX_mul_mem⟩
       one := ⟨WithTopology.toTopology t (1 : G × K), hC_one⟩
-      inv := fun x ↦ ⟨WithTopology.toTopology t (WithTopology.ofTopology x.1)⁻¹, hX_inv_mem⟩
+      inv := fun x ↦ ⟨WithTopology.toTopology t (WithTopology.ofTopology x.val)⁻¹, hX_inv_mem⟩
       mul_assoc := fun a b c ↦ Subtype.ext <| by
-        change WithTopology.toTopology t ((WithTopology.ofTopology a.1 *
-          WithTopology.ofTopology b.1) * WithTopology.ofTopology c.1) =
-          WithTopology.toTopology t (WithTopology.ofTopology a.1 *
-            (WithTopology.ofTopology b.1 * WithTopology.ofTopology c.1))
+        change WithTopology.toTopology t ((WithTopology.ofTopology a.val *
+          WithTopology.ofTopology b.val) * WithTopology.ofTopology c.val) =
+          WithTopology.toTopology t (WithTopology.ofTopology a.val *
+            (WithTopology.ofTopology b.val * WithTopology.ofTopology c.val))
         simp only [mul_assoc]
       one_mul := fun a ↦ Subtype.ext <| by
-        change WithTopology.toTopology t ((1 : G × K) * WithTopology.ofTopology a.1) = a.1
+        change WithTopology.toTopology t ((1 : G × K) * WithTopology.ofTopology a.val) = a.val
         simp only [one_mul, WithTopology.toTopology_ofTopology]
       mul_one := fun a ↦ Subtype.ext <| by
-        change WithTopology.toTopology t (WithTopology.ofTopology a.1 * (1 : G × K)) = a.1
+        change WithTopology.toTopology t (WithTopology.ofTopology a.val * (1 : G × K)) = a.val
         simp only [mul_one, WithTopology.toTopology_ofTopology]
       inv_mul_cancel := fun a ↦ Subtype.ext <| by
-        change WithTopology.toTopology t ((WithTopology.ofTopology a.1)⁻¹ *
-          WithTopology.ofTopology a.1) = WithTopology.toTopology t (1 : G × K)
+        change WithTopology.toTopology t ((WithTopology.ofTopology a.val)⁻¹ *
+          WithTopology.ofTopology a.val) = WithTopology.toTopology t (1 : G × K)
         simp only [inv_mul_cancel] }
   have hX_path : PathConnectedSpace X := by
     have hpc : IsPathConnected (connectedComponent (WithTopology.toTopology t (1 : G × K))) := by
       rw [← pathComponent_eq_connectedComponent]; exact isPathConnected_pathComponent
     exact isPathConnected_iff_pathConnectedSpace.mp hpc
   let p : X →* G :=
-    { toFun := fun x ↦ (WithTopology.ofTopology x.1).1
+    { toFun := fun x ↦ (WithTopology.ofTopology x.val).1
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   have hp_sm : ContMDiff 𝓘(ℝ, W) I ∞ p :=
-    contMDiff_fst.comp (hofTop_int.contMDiff.comp contMDiff_subtype_val)
+    contMDiff_fst.comp (hofTop_int.contMDiff.comp contMDiff_subtypeVal)
   have hp_mfderiv_inj (x : X) : Injective (mfderiv 𝓘(ℝ, W) I p x) := by
     intro v₁ v₂ hv
     have hsub_md : MDifferentiableAt 𝓘(ℝ, W) 𝓘(ℝ, W) (Subtype.val : X → WithTopology (G × K) t) x :=
-      (contMDiff_subtype_val (n := ∞)).mdifferentiable (by simp) x
-    have hof_md : MDifferentiableAt 𝓘(ℝ, W) (I.prod J) (WithTopology.ofTopology (t := t)) x.1 :=
-      hofTop_int.contMDiff.mdifferentiable (by simp) x.1
+      (contMDiff_subtypeVal (n := ∞)).mdifferentiable (by simp) x
+    have hof_md : MDifferentiableAt 𝓘(ℝ, W) (I.prod J) (WithTopology.ofTopology (t := t)) x.val :=
+      hofTop_int.contMDiff.mdifferentiable (by simp) x.val
     have hsub_inj :
         Injective (mfderiv 𝓘(ℝ, W) 𝓘(ℝ, W) (Subtype.val : X → WithTopology (G × K) t) x) :=
       ((isLocalDiffeomorph_subtype_val (I := 𝓘(ℝ, W)) (n := ∞) (U := X) x).isInvertible_mfderiv
@@ -1199,9 +1207,9 @@ theorem existsUnique_contMDiffMonoidMorphism_of_lieHom
     have hval_inj : Injective (mfderiv 𝓘(ℝ, W) (I.prod J)
         (WithTopology.ofTopology ∘ (Subtype.val : X → WithTopology (G × K) t)) x) := by
       rw [mfderiv_comp x hof_md hsub_md]
-      exact (hofTop_int.isImmersion.mfderiv_injective (by simp) x.1).comp hsub_inj
+      exact (hofTop_int.isImmersion.mfderiv_injective (by simp) x.val).comp hsub_inj
     apply hval_inj
-    let g := WithTopology.ofTopology x.1
+    let g := WithTopology.ofTopology x.val
     let w₁ := mfderiv 𝓘(ℝ, W) (I.prod J)
       (WithTopology.ofTopology ∘ (Subtype.val : X → WithTopology (G × K) t)) x v₁
     let w₂ := mfderiv 𝓘(ℝ, W) (I.prod J)
@@ -1210,7 +1218,7 @@ theorem existsUnique_contMDiffMonoidMorphism_of_lieHom
         mfderiv 𝓘(ℝ, W) (I.prod J)
           (WithTopology.ofTopology ∘ (Subtype.val : X → WithTopology (G × K) t)) x v ∈ D g := by
       rw [mfderiv_comp x hof_md hsub_md, ContinuousLinearMap.comp_apply,
-        ← hofTop_int.range_mfderiv x.1]
+        ← hofTop_int.range_mfderiv x.val]
       exact LinearMap.mem_range_self _ _
     have hcomp_p (v : TangentSpace 𝓘(ℝ, W) x) :
         mfderiv 𝓘(ℝ, W) I p x v = mfderiv (I.prod J) I (@Prod.fst G K) g
@@ -1255,9 +1263,9 @@ theorem existsUnique_contMDiffMonoidMorphism_of_lieHom
       left_inv := inv_mul_cancel_left x₀
       right_inv := mul_inv_cancel_left x₀
       continuous_toFun := continuous_induced_rng.mpr
-        ((leftMulHomeo (WithTopology.ofTopology x₀.1)).continuous.comp continuous_subtype_val)
+        ((leftMulHomeo (WithTopology.ofTopology x₀.val)).continuous.comp continuous_subtypeVal)
       continuous_invFun := continuous_induced_rng.mpr
-        ((leftMulHomeo (WithTopology.ofTopology x₀.1)⁻¹).continuous.comp continuous_subtype_val) }
+        ((leftMulHomeo (WithTopology.ofTopology x₀.val)⁻¹).continuous.comp continuous_subtypeVal) }
   have hp_cov : IsCoveringMap p :=
     isCoveringMap_of_leftMulHomeo p xMulHomeo (fun _ _ ↦ rfl) hp_locDiffeo.isLocalHomeomorph hp_surj
   have hp_bij : Bijective p := ⟨hp_cov.injective, hp_surj⟩
@@ -1270,11 +1278,11 @@ theorem existsUnique_contMDiffMonoidMorphism_of_lieHom
   have hΓ_mul (a b : G) : Γ (a * b) = Γ a * Γ b := hp_bij.1 (by rw [map_mul, hpΓ, hpΓ, hpΓ])
   have hΓ_one : Γ 1 = 1 := hp_bij.1 (by rw [map_one, hpΓ])
   let Φ : ContMDiffMonoidMorphism I J ∞ G K :=
-    { toFun := fun g ↦ (WithTopology.ofTopology (Γ g).1).2
-      map_one' := by change (WithTopology.ofTopology (Γ 1).1).2 = 1; rw [hΓ_one]; rfl
+    { toFun := fun g ↦ (WithTopology.ofTopology (Γ g).val).2
+      map_one' := by change (WithTopology.ofTopology (Γ 1).val).2 = 1; rw [hΓ_one]; rfl
       map_mul' := fun a b ↦ by rw [hΓ_mul]; rfl
       contMDiff_toFun :=
-        contMDiff_snd.comp (hofTop_int.contMDiff.comp (contMDiff_subtype_val.comp hΓ_sm)) }
+        contMDiff_snd.comp (hofTop_int.contMDiff.comp (contMDiff_subtypeVal.comp hΓ_sm)) }
   have hlie_Φ : lieMap Φ = φ := by
     let ψ : ContMDiffMonoidMorphism I (I.prod J) ∞ G (G × K) :=
       { toFun := fun g ↦ (g, Φ g)
@@ -1292,7 +1300,7 @@ theorem existsUnique_contMDiffMonoidMorphism_of_lieHom
       rw [leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap ψ X₀, hψ_eq]
       have h1 := mfderiv_comp_apply_of_eq (I := I) (I' := 𝓘(ℝ, W)) (I'' := I.prod J) (1 : G)
         (hofTop_int.contMDiff.mdifferentiable (by simp) (WithTopology.toTopology t (1 : G × K)))
-        ((contMDiff_subtype_val.comp hΓ_sm).mdifferentiable (by simp) 1)
+        ((contMDiff_subtypeVal.comp hΓ_sm).mdifferentiable (by simp) 1)
         (show (Subtype.val ∘ Γ) 1 = WithTopology.toTopology t (1 : G × K) from
           congrArg Subtype.val hΓ_one) (eG X₀)
       have hmemD : mfderiv 𝓘(ℝ, W) (I.prod J) WithTopology.ofTopology

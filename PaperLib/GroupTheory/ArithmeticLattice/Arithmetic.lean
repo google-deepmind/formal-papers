@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.Amenable.Extension
 import TauCeti.GroupTheory.PropertyT.Foelner
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Arithmetic Subgroups, Borel's Rational Commensurator Theorem, and Normal Subgroup Dichotomy
@@ -63,6 +64,11 @@ criterion with infinite dihedral separation witnesses.
   `DihedralGroup.hasFoelnerSets`, `DihedralGroup.amenable`, `DihedralGroup.instIsJustInfiniteZero`,
   `DihedralGroup.not_relativePropertyT_top_zero`, `DihedralGroup.center_prod_zero_eq_bot`,
   `DihedralGroup.not_hasMargulisNormalDichotomy_prod_zero`.
+
+## References
+
+* Philip Engel, Salim Tayou, *On the non-abelian Hodge locus I*, arXiv:2305.00943 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +95,7 @@ private lemma exists_normal_finiteIndex_isMulTorsionFree_of_commensurable {G G�
   let K := (Γ ⊓ P₀.map f).subgroupOf Γ; let Δ : Subgroup G := K.normalCore.map Γ.subtype
   have hΔP : Δ ≤ P₀.map f := fun _ ⟨y, hy, hxy⟩ ↦
     hxy ▸ (Subgroup.mem_subgroupOf.mp (K.normalCore_le hy)).2
-  have hΔΓ : Δ ≤ Γ := fun _ ⟨y, _, hxy⟩ ↦ hxy ▸ y.2
+  have hΔΓ : Δ ≤ Γ := fun _ ⟨y, _, hxy⟩ ↦ hxy ▸ y.property
   have hsub : Δ.subgroupOf Γ = K.normalCore := Subgroup.ext fun y ↦
     ⟨fun ⟨z, hz, hzy⟩ ↦ Γ.subtype_injective hzy ▸ hz, fun hy ↦ ⟨y, hy, rfl⟩⟩
   have hfin : (Δ.subgroupOf Γ).FiniteIndex := hsub ▸ inferInstance
@@ -697,7 +703,7 @@ private lemma amenable_of_derivedSeries_eq_bot :
     let N := Subgroup.derivedSeries G n; have : N.Normal := Subgroup.derivedSeries_normal G n
     have hcomm : ∀ x y : N, x * y = y * x := fun x y ↦ Subtype.ext (by
       have hmem : (x : G) * y * (x : G)⁻¹ * (y : G)⁻¹ ∈ Subgroup.derivedSeries G (n + 1) :=
-        Subgroup.commutator_mem_commutator x.2 y.2
+        Subgroup.commutator_mem_commutator x.property y.property
       exact commutatorElement_eq_one_iff_mul_comm.mp (Subgroup.mem_bot.mp (hn ▸ hmem)))
     let cg : CommGroup N := { (inferInstance : Group N) with mul_comm := hcomm }
     have : TauCeti.Amenable N := @TauCeti.Amenable.of_commGroup N cg _ _
@@ -982,9 +988,9 @@ private lemma finiteIndex_zpowers_r_zero {k : ℕ} (hk : 0 < k) :
     (Subgroup.zpowers (r (k : ZMod 0))).FiniteIndex := by
   let H := Subgroup.zpowers (r (k : ZMod 0))
   let f : Fin k ⊕ Fin k → DihedralGroup 0 ⧸ H := Sum.elim
-    (fun j ↦ QuotientGroup.mk (r (j.1 : ZMod 0))) (fun j ↦ QuotientGroup.mk (sr (j.1 : ZMod 0)))
+    (fun j ↦ QuotientGroup.mk (r (j.val : ZMod 0))) (fun j ↦ QuotientGroup.mk (sr (j.val : ZMod 0)))
   have hf : Function.Surjective f := fun x ↦ QuotientGroup.induction_on x fun g ↦ by
-    have hmod (i : ZMod 0) : ∃ (j : Fin k) (q : ℤ), (j.1 : ZMod 0) + q • (k : ZMod 0) = i := by
+    have hmod (i : ZMod 0) : ∃ (j : Fin k) (q : ℤ), (j.val : ZMod 0) + q • (k : ZMod 0) = i := by
       let z : ℤ := ZMod.cast i
       have hm0 : 0 ≤ z % (k : ℤ) := Int.emod_nonneg z (Nat.cast_ne_zero.mpr hk.ne')
       refine ⟨⟨(z % (k : ℤ)).toNat, ?_⟩, z / (k : ℤ), ?_⟩

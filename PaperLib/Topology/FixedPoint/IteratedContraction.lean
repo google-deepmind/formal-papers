@@ -1,41 +1,49 @@
 module
 
 public import PaperLib.Topology.FixedPoint.ClassicalContraction
+public import PaperLib.Topology.FixedPoint.SinghContraction
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 import PaperLib.Topology.FixedPoint.Maia
 
 /-!
-# Iterated Contractions: Singh and Singh–Chatterjea Extensions
+# Iterated Contractions: Iterate Bridges and Singh–Chatterjea Extensions
 
 Fixed-point and full-orbit convergence bridges for iterated self-mappings on topological and
-complete metric spaces, Singh (1977) iterated Kannan contractions, Singh–Chatterjea iterated
-Chatterjea contractions, eventual Singh–Chatterjea thresholds for Banach contractions, and
-discontinuous and sharp optimality counterexamples.
+complete metric spaces, Singh–Chatterjea iterated Chatterjea contractions (building on
+`FixedPoint.IsSinghContraction` in `PaperLib.Topology.FixedPoint.SinghContraction`), eventual
+Singh–Chatterjea thresholds for Banach contractions, and discontinuous and sharp optimality
+counterexamples.
 
 ## Main declarations
 
 - `isFixedPt_of_isFixedPt_iterate_unique`,
   `existsUnique_fixedPt_of_existsUnique_fixedPt_iterate`, `tendsto_iterate_of_tendsto_iterate_pow`,
   `isUniqueAlmostContraction_iterate_existsUnique_fixedPt`,
-  `isUniqueAlmostContraction_iterate_tendsto_iterate`, `contractingWith_iterate_tendsto_iterate`:
-  general fixed-point uniqueness transfer and full-orbit convergence bridges from $T^{[p]}$ to $T$.
-- `IsSinghContraction`, `IsSinghContraction.fixedPoint`, `IsSinghContraction.tendsto_iterate`:
-  Singh (1977) iterated Kannan contractions, reduction to `IsUniqueAlmostContraction`, unique
-  fixed points, full-orbit convergence, and standalone iterate theorems for all $p \in \mathbb{N}$.
+  `isUniqueAlmostContraction_iterate_tendsto_iterate`, `contractingWith_iterate_tendsto_iterate`,
+  `existsUnique_fixedPt_of_isKannanContraction_iterate`,
+  `tendsto_iterate_of_isKannanContraction_iterate`: general fixed-point uniqueness transfer and
+  full-orbit convergence bridges from $T^{[p]}$ to $T$.
 - `IsSinghChatterjeaContraction`, `IsSinghChatterjeaContraction.fixedPoint`,
-  `IsSinghChatterjeaContraction.tendsto_iterate`: Singh–Chatterjea iterated Chatterjea contractions,
-  Singh-to-Singh–Chatterjea and Banach-to-Singh–Chatterjea small-constant bridges, unique fixed
-  points, and full-orbit convergence for all $p \in \mathbb{N}$.
+  `IsSinghChatterjeaContraction.tendsto_iterate`,
+  `FixedPoint.IsSinghContraction.isSinghChatterjeaContraction`: Singh–Chatterjea iterated
+  Chatterjea contractions, Singh-to-Singh–Chatterjea and Banach-to-Singh–Chatterjea
+  small-constant bridges, unique fixed points, and full-orbit convergence for all
+  $p \in \mathbb{N}$.
 - `minIterPowLeThird`, `minIterPowLtThird`, `ContractingWith.exists_isSinghChatterjeaContraction`:
   exact logarithmic threshold orders for $c^p \le 1/3$ and $c^p < 1/3$, proving that every
   Banach contraction eventually satisfies the Singh–Chatterjea condition.
 - `singhChatterjeaSepMap`, `singhChatterjeaNonBanachMap`, `cyclicNegCycleMap`,
   `exists_banach_not_isSinghChatterjeaContraction_le`: discontinuous and continuous separating
   witnesses, sharpness of $c < 1/3$ and $\frac{c}{1 - c}$, and sharpness of `minIterPowLtThird`.
+
+## References
+
+* Zouaoui Bekri, Nicola Fabiano, *Fixed Point Theory For Singh-Chatterjea Type Contractive
+  Mappings*, arXiv:2510.11975 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section IterateBridges
 
@@ -69,7 +77,7 @@ theorem tendsto_iterate_of_tendsto_iterate_pow {X : Type*} [TopologicalSpace X] 
   rw [Filter.tendsto_def]
   intro s hs
   choose N hN using fun r : Fin p ↦
-    Filter.eventually_atTop.mp ((hpow (T^[r.1] x₀)).eventually hs)
+    Filter.eventually_atTop.mp ((hpow (T^[r.val] x₀)).eventually hs)
   refine Filter.eventually_atTop.mpr ⟨p * Finset.univ.sup N, fun n hn ↦ ?_⟩
   have hk : Finset.univ.sup N ≤ n / p :=
     (Nat.le_div_iff_mul_le hp).mpr (by simpa [mul_comm] using hn)
@@ -106,106 +114,6 @@ theorem contractingWith_iterate_tendsto_iterate {X : Type*} [MetricSpace X] [Com
     (hT.isUniqueAlmostContraction.eq_fixedPoint_of_isFixedPt hT.fixedPoint_isFixedPt).symm
   rwa [heq] at hlim
 
-end IterateBridges
-
-section SinghContraction
-
-open Set Filter Function
-open scoped Topology
-
-/-- A self-mapping $T : X \to X$ on a pseudometric space is a *Singh contraction* of order
-$p \ge 1$ and parameter $a \in [0, 1/2)$ if its $p$-th iterate $T^{[p]}$ is a Kannan contraction
-with parameter $a$. -/
-def IsSinghContraction {X : Type*} [PseudoMetricSpace X] (p : ℕ) (a : ℝ) (T : X → X) : Prop :=
-  1 ≤ p ∧ IsKannanContraction a (T^[p])
-
-/-- Unfolding characterization of `IsSinghContraction p a T`. -/
-@[grind =]
-lemma isSinghContraction_iff {X : Type*} [PseudoMetricSpace X] {p : ℕ} {a : ℝ} {T : X → X} :
-    IsSinghContraction p a T ↔ 1 ≤ p ∧ IsKannanContraction a (T^[p]) :=
-  Iff.rfl
-
-/-- Every Kannan contraction is a Singh contraction of order $p = 1$. -/
-lemma IsKannanContraction.isSinghContraction {X : Type*} [PseudoMetricSpace X] {a : ℝ}
-    {T : X → X} (h : IsKannanContraction a T) : IsSinghContraction 1 a T :=
-  ⟨le_rfl, by simpa using h⟩
-
-namespace IsSinghContraction
-
-/-- Order positivity $1 \le p$ of a Singh contraction. -/
-theorem pos_order {X : Type*} [PseudoMetricSpace X] {p : ℕ} {a : ℝ} {T : X → X}
-    (h : IsSinghContraction p a T) : 1 ≤ p :=
-  h.1
-
-/-- Underlying Kannan contraction on $T^{[p]}$. -/
-theorem isKannanContraction {X : Type*} [PseudoMetricSpace X] {p : ℕ} {a : ℝ} {T : X → X}
-    (h : IsSinghContraction p a T) : IsKannanContraction a (T^[p]) :=
-  h.2
-
-/-- Every Singh contraction satisfies `IsUniqueAlmostContraction` for $T^{[p]}$. -/
-theorem isUniqueAlmostContraction {X : Type*} [PseudoMetricSpace X] {p : ℕ} {a : ℝ} {T : X → X}
-    (h : IsSinghContraction p a T) :
-    IsUniqueAlmostContraction (a / (1 - a)) (2 * a / (1 - a)) (a / (1 - a)) (2 * a / (1 - a))
-      (T^[p]) :=
-  h.isKannanContraction.isUniqueAlmostContraction
-
-variable {X : Type*} [MetricSpace X] {p : ℕ} {a : ℝ} {T : X → X}
-
-/-- A Singh contraction has at most one fixed point. -/
-theorem eq_of_isFixedPt (h : IsSinghContraction p a T) {x y : X} (hx : IsFixedPt T x)
-    (hy : IsFixedPt T y) : x = y :=
-  h.isKannanContraction.eq_of_isFixedPt (hx.iterate p) (hy.iterate p)
-
-variable [CompleteSpace X] [Nonempty X]
-
-/-- Singh's fixed-point theorem: every Singh contraction on a nonempty complete metric space admits
-a unique fixed point. -/
-theorem existsUnique_fixedPt (h : IsSinghContraction p a T) : ∃! x : X, IsFixedPt T x :=
-  isUniqueAlmostContraction_iterate_existsUnique_fixedPt h.isUniqueAlmostContraction
-
-/-- Distinguished unique fixed point of a Singh contraction on a complete metric space. -/
-noncomputable def fixedPoint (h : IsSinghContraction p a T) : X :=
-  h.isKannanContraction.fixedPoint
-
-/-- Explicit definition of `IsSinghContraction.fixedPoint`. -/
-lemma fixedPoint_def (h : IsSinghContraction p a T) :
-    h.fixedPoint = h.isKannanContraction.fixedPoint :=
-  rfl
-
-/-- `IsSinghContraction.fixedPoint` is a fixed point of $T$. -/
-theorem isFixedPt_fixedPoint (h : IsSinghContraction p a T) : IsFixedPt T h.fixedPoint :=
-  isFixedPt_of_isFixedPt_iterate_unique h.isKannanContraction.isFixedPt_fixedPoint
-    fun _ hy ↦ h.isKannanContraction.eq_fixedPoint_of_isFixedPt hy
-
-/-- Uniqueness characterization of `IsSinghContraction.fixedPoint`. -/
-theorem eq_fixedPoint_of_isFixedPt (h : IsSinghContraction p a T) {y : X} (hy : IsFixedPt T y) :
-    y = h.fixedPoint :=
-  h.isKannanContraction.eq_fixedPoint_of_isFixedPt (hy.iterate p)
-
-/-- The fixed-point set of a Singh contraction is a singleton. -/
-theorem fixedPoints_eq_singleton (h : IsSinghContraction p a T) :
-    fixedPoints T = {h.fixedPoint} :=
-  Set.ext fun _ ↦
-    ⟨fun hy ↦ h.eq_fixedPoint_of_isFixedPt hy, fun hy ↦ hy.symm ▸ h.isFixedPt_fixedPoint⟩
-
-/-- Block-iterate convergence $(T^{[p]})^{[n]}(x_0) \to x^\ast$ for a Singh contraction. -/
-theorem tendsto_iterate_pow (h : IsSinghContraction p a T) (x₀ : X) :
-    Tendsto (fun n ↦ (T^[p])^[n] x₀) atTop (𝓝 h.fixedPoint) :=
-  h.isKannanContraction.tendsto_iterate x₀
-
-/-- Full-orbit convergence $T^{[n]}(x_0) \to x^\ast$ for a Singh contraction. -/
-theorem tendsto_iterate (h : IsSinghContraction p a T) (x₀ : X) :
-    Tendsto (fun n ↦ T^[n] x₀) atTop (𝓝 h.fixedPoint) :=
-  isUniqueAlmostContraction_iterate_tendsto_iterate h.isUniqueAlmostContraction x₀
-
-/-- Block geometric rate $d(T^{[p n]}(x_0), x^\ast) \le \bigl(\frac{a}{1 - a}\bigr)^n d(x_0,
-x^\ast)$ for a Singh contraction. -/
-theorem dist_iterate_mul_le_pow_mul (h : IsSinghContraction p a T) (x₀ : X) (n : ℕ) :
-    dist (T^[p * n] x₀) h.fixedPoint ≤ (a / (1 - a)) ^ n * dist x₀ h.fixedPoint := by
-  simpa only [iterate_mul, fixedPoint_def] using h.isKannanContraction.dist_iterate_le_pow_mul x₀ n
-
-end IsSinghContraction
-
 /-- Standalone fixed-point existence and uniqueness for any $p \in \mathbb{N}$ (including $p = 0$)
 when $T^{[p]}$ is a Kannan contraction on a nonempty complete metric space. -/
 theorem existsUnique_fixedPt_of_isKannanContraction_iterate {X : Type*} [MetricSpace X]
@@ -220,7 +128,7 @@ theorem tendsto_iterate_of_isKannanContraction_iterate {X : Type*} [MetricSpace 
     (x₀ : X) : Tendsto (fun n ↦ T^[n] x₀) atTop (𝓝 h.fixedPoint) :=
   isUniqueAlmostContraction_iterate_tendsto_iterate h.isUniqueAlmostContraction x₀
 
-end SinghContraction
+end IterateBridges
 
 section SinghChatterjeaContraction
 
@@ -247,12 +155,13 @@ lemma IsChatterjeaContraction.isSinghChatterjeaContraction {X : Type*} [PseudoMe
     IsSinghChatterjeaContraction 1 b T :=
   ⟨le_rfl, by simpa using h⟩
 
-/-- Every Singh contraction of order $p$ and parameter $a < 1/4$ is a Singh–Chatterjea contraction
-of order $p$ and parameter $\frac{a}{1 - 2a}$. -/
-theorem IsSinghContraction.isSinghChatterjeaContraction {X : Type*} [PseudoMetricSpace X] {p : ℕ}
-    {a : ℝ} {T : X → X} (h : IsSinghContraction p a T) (ha : a < 1 / 4) :
+/-- Every Singh contraction of order $p$ and parameter $a < 1/4$ is a Singh–Chatterjea
+contraction of order $p$ and parameter $\frac{a}{1 - 2a}$. -/
+theorem FixedPoint.IsSinghContraction.isSinghChatterjeaContraction {X : Type*}
+    [PseudoMetricSpace X] {p : ℕ} {a : ℝ} {T : X → X}
+    (h : FixedPoint.IsSinghContraction p a T) (ha : a < 1 / 4) :
     IsSinghChatterjeaContraction p (a / (1 - 2 * a)) T :=
-  ⟨h.pos_order, h.isKannanContraction.isChatterjeaContraction ha⟩
+  ⟨h.pos, h.isKannanContraction_iterate.isChatterjeaContraction ha⟩
 
 /-- If $T^{[p]}$ ($p \ge 1$) is a Banach contraction with constant $c \in [0, 1/3)$, then $T$ is a
 Singh–Chatterjea contraction of order $p$ and parameter $\frac{c}{1 - c}$. -/
@@ -301,7 +210,7 @@ noncomputable def fixedPoint (h : IsSinghChatterjeaContraction p b T) : X :=
 
 /-- Explicit definition of `IsSinghChatterjeaContraction.fixedPoint`. -/
 lemma fixedPoint_def (h : IsSinghChatterjeaContraction p b T) :
-    h.fixedPoint = h.isChatterjeaContraction.fixedPoint :=
+    h.fixedPoint = h.isChatterjeaContraction.fixedPoint := by
   rfl
 
 /-- `IsSinghChatterjeaContraction.fixedPoint` is a fixed point of $T$. -/
@@ -381,7 +290,7 @@ noncomputable def minIterPowLeThird (c : ℝ) : ℕ :=
 
 /-- Explicit definition of `minIterPowLeThird`. -/
 lemma minIterPowLeThird_def (c : ℝ) :
-    minIterPowLeThird c = Nat.ceil (Real.log 3 / (-Real.log c)) := rfl
+    minIterPowLeThird c = Nat.ceil (Real.log 3 / (-Real.log c)) := by rfl
 
 /-- Equivalence of `minIterPowLeThird c` with $\lceil \ln(1/3) / \ln c \rceil$. -/
 lemma minIterPowLeThird_eq_ceil_log_one_third (c : ℝ) :
@@ -418,7 +327,7 @@ noncomputable def minIterPowLtThird (c : ℝ) : ℕ := Nat.floor (Real.log 3 / (
 
 /-- Explicit definition of `minIterPowLtThird`. -/
 lemma minIterPowLtThird_def (c : ℝ) :
-    minIterPowLtThird c = Nat.floor (Real.log 3 / (-Real.log c)) + 1 := rfl
+    minIterPowLtThird c = Nat.floor (Real.log 3 / (-Real.log c)) + 1 := by rfl
 
 /-- `minIterPowLtThird c` is at least $1$ for every $c \in \mathbb{R}$. -/
 theorem one_le_minIterPowLtThird (c : ℝ) : 1 ≤ minIterPowLtThird c :=
@@ -502,12 +411,12 @@ noncomputable def singhChatterjeaSepMap (x : ℝ) : ℝ := if x = 1 then 2 else 
 
 /-- Explicit unfolding formula for `singhChatterjeaSepMap`. -/
 lemma singhChatterjeaSepMap_def :
-    singhChatterjeaSepMap = fun x : ℝ ↦ if x = 1 then 2 else 0 := rfl
+    singhChatterjeaSepMap = fun x : ℝ ↦ if x = 1 then 2 else 0 := by rfl
 
 /-- Evaluation formula for `singhChatterjeaSepMap x`. -/
 @[simp, grind =]
 lemma singhChatterjeaSepMap_apply (x : ℝ) :
-    singhChatterjeaSepMap x = if x = 1 then 2 else 0 := rfl
+    singhChatterjeaSepMap x = if x = 1 then 2 else 0 := by rfl
 
 /-- The second iterate of `singhChatterjeaSepMap` vanishes identically on $\mathbb{R}$. -/
 @[simp]
@@ -523,9 +432,10 @@ theorem isSinghChatterjeaContraction_singhChatterjeaSepMap {b : ℝ} (hb₀ : 0 
 
 /-- `singhChatterjeaSepMap` is a Singh contraction of order $2$ for any $a \in [0, 1/2)$. -/
 theorem isSinghContraction_singhChatterjeaSepMap {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a < 1 / 2) :
-    IsSinghContraction 2 a singhChatterjeaSepMap :=
-  ⟨by norm_num, isKannanContraction_iff.mpr
-    ⟨ha₀, ha₁, fun x y ↦ by simp only [singhChatterjeaSepMap_iterate_two, dist_self]; positivity⟩⟩
+    FixedPoint.IsSinghContraction 2 a singhChatterjeaSepMap :=
+  FixedPoint.isSinghContraction_iff.mpr
+    ⟨by norm_num, ha₀, ha₁, fun x y ↦ by
+      simp only [singhChatterjeaSepMap_iterate_two, dist_self]; positivity⟩
 
 /-- `singhChatterjeaSepMap` is not continuous on $\mathbb{R}$. -/
 theorem not_continuous_singhChatterjeaSepMap : ¬ Continuous singhChatterjeaSepMap :=
@@ -561,12 +471,12 @@ noncomputable def singhChatterjeaNonBanachMap (x : ℝ) : ℝ :=
 
 /-- Explicit unfolding formula for `singhChatterjeaNonBanachMap`. -/
 lemma singhChatterjeaNonBanachMap_def :
-    singhChatterjeaNonBanachMap = fun x : ℝ ↦ if x ≤ 1 / 2 then 1 - x else 1 / 2 := rfl
+    singhChatterjeaNonBanachMap = fun x : ℝ ↦ if x ≤ 1 / 2 then 1 - x else 1 / 2 := by rfl
 
 /-- Evaluation formula for `singhChatterjeaNonBanachMap x`. -/
 @[simp, grind =]
 lemma singhChatterjeaNonBanachMap_apply (x : ℝ) :
-    singhChatterjeaNonBanachMap x = if x ≤ 1 / 2 then 1 - x else 1 / 2 := rfl
+    singhChatterjeaNonBanachMap x = if x ≤ 1 / 2 then 1 - x else 1 / 2 := by rfl
 
 /-- `singhChatterjeaNonBanachMap` is continuous on $\mathbb{R}$. -/
 theorem continuous_singhChatterjeaNonBanachMap : Continuous singhChatterjeaNonBanachMap := by
@@ -625,21 +535,11 @@ theorem exists_nontrivial_isSinghChatterjeaContraction :
     not_isChatterjeaContraction_singhChatterjeaSepMap,
     isSinghChatterjeaContraction_singhChatterjeaSepMap le_rfl (by norm_num)⟩
 
-/-- The identity map on $\mathbb{R}$ is not a Singh contraction for any order $p$ and parameter
-$a$. -/
-theorem not_isSinghContraction_id (p : ℕ) (a : ℝ) : ¬ IsSinghContraction p a (id : ℝ → ℝ) :=
-  fun h ↦ zero_ne_one (h.eq_of_isFixedPt (isFixedPt_id 0) (isFixedPt_id 1))
-
 /-- The identity map on $\mathbb{R}$ is not a Singh–Chatterjea contraction for any order $p$ and
 parameter $b$. -/
 theorem not_isSinghChatterjeaContraction_id (p : ℕ) (b : ℝ) :
     ¬ IsSinghChatterjeaContraction p b (id : ℝ → ℝ) :=
   fun h ↦ zero_ne_one (h.eq_of_isFixedPt (isFixedPt_id 0) (isFixedPt_id 1))
-
-/-- Non-tautology witness: there exists a map on $\mathbb{R}$ failing `IsSinghContraction` for all
-$(p, a)$. -/
-theorem exists_not_isSinghContraction : ∃ T : ℝ → ℝ, ∀ p a, ¬ IsSinghContraction p a T :=
-  ⟨id, not_isSinghContraction_id⟩
 
 /-- Non-tautology witness: there exists a map on $\mathbb{R}$ failing `IsSinghChatterjeaContraction`
 for all $(p, b)$. -/
@@ -672,22 +572,22 @@ theorem neg_mul_fails_chatterjea_same_const {c : ℝ} (hc₀ : 0 < c) (hc₁ : c
 to $-c \, v_{p-1}$ and index $i > 0$ to $c \, v_{i-1}$. -/
 def cyclicNegCycleMap (p : ℕ) (hp : 1 ≤ p) (c : ℝ) (v : Fin p → ℝ) : Fin p → ℝ :=
   fun i ↦
-    if i.1 = 0 then -c * v ⟨p - 1, Nat.sub_lt hp Nat.zero_lt_one⟩
-    else c * v ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.2⟩
+    if i.val = 0 then -c * v ⟨p - 1, Nat.sub_lt hp Nat.zero_lt_one⟩
+    else c * v ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩
 
 /-- Explicit definition of `cyclicNegCycleMap`. -/
 lemma cyclicNegCycleMap_def (p : ℕ) (hp : 1 ≤ p) (c : ℝ) :
     cyclicNegCycleMap p hp c = fun v i ↦
-      if i.1 = 0 then -c * v ⟨p - 1, Nat.sub_lt hp Nat.zero_lt_one⟩
-      else c * v ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.2⟩ :=
+      if i.val = 0 then -c * v ⟨p - 1, Nat.sub_lt hp Nat.zero_lt_one⟩
+      else c * v ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩ := by
   rfl
 
 /-- Coordinate evaluation formula for `cyclicNegCycleMap p hp c v i`. -/
 @[simp, grind =]
 lemma cyclicNegCycleMap_apply (p : ℕ) (hp : 1 ≤ p) (c : ℝ) (v : Fin p → ℝ) (i : Fin p) :
     cyclicNegCycleMap p hp c v i =
-      if i.1 = 0 then -c * v ⟨p - 1, Nat.sub_lt hp Nat.zero_lt_one⟩
-      else c * v ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.2⟩ :=
+      if i.val = 0 then -c * v ⟨p - 1, Nat.sub_lt hp Nat.zero_lt_one⟩
+      else c * v ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩ := by
   rfl
 
 /-- The signed cyclic shift `cyclicNegCycleMap p hp c` satisfies the $\ell^\infty$ Lipschitz
@@ -719,8 +619,8 @@ private lemma cyclicNegCycleMap_zero (p : ℕ) (hp : 1 ≤ p) (c : ℝ) :
 private lemma cyclicNegCycleMap_iterate_aux (p : ℕ) (hp : 1 ≤ p) (c : ℝ) (k : ℕ) (hk : k ≤ p)
     (v : Fin p → ℝ) (i : Fin p) :
     (cyclicNegCycleMap p hp c)^[k] v i =
-      if hlt : i.1 < k then -(c ^ k) * v ⟨i.1 + p - k, by omega⟩
-      else c ^ k * v ⟨i.1 - k, by omega⟩ := by
+      if hlt : i.val < k then -(c ^ k) * v ⟨i.val + p - k, by omega⟩
+      else c ^ k * v ⟨i.val - k, by omega⟩ := by
   induction k generalizing i with
   | zero => simp
   | succ k ih =>
@@ -729,18 +629,18 @@ private lemma cyclicNegCycleMap_iterate_aux (p : ℕ) (hp : 1 ≤ p) (c : ℝ) (
     · rw [ih (by omega) ⟨p - 1, _⟩]
       split_ifs with hlt2
       · exfalso; dsimp only at hlt2; omega
-      · rw [show (⟨p - 1 - k, by omega⟩ : Fin p) = ⟨i.1 + p - (k + 1), by omega⟩ by
+      · rw [show (⟨p - 1 - k, by omega⟩ : Fin p) = ⟨i.val + p - (k + 1), by omega⟩ by
           ext; dsimp; omega, pow_succ']; ring
     · exfalso; omega
-    · rw [ih (by omega) ⟨i.1 - 1, _⟩]
+    · rw [ih (by omega) ⟨i.val - 1, _⟩]
       split_ifs with hlt2
-      · rw [show (⟨i.1 - 1 + p - k, by omega⟩ : Fin p) = ⟨i.1 + p - (k + 1), by omega⟩ by
+      · rw [show (⟨i.val - 1 + p - k, by omega⟩ : Fin p) = ⟨i.val + p - (k + 1), by omega⟩ by
           ext; dsimp; omega, pow_succ']; ring
       · exfalso; dsimp only at hlt2; omega
-    · rw [ih (by omega) ⟨i.1 - 1, _⟩]
+    · rw [ih (by omega) ⟨i.val - 1, _⟩]
       split_ifs with hlt2
       · exfalso; dsimp only at hlt2; omega
-      · rw [show (⟨i.1 - 1 - k, by omega⟩ : Fin p) = ⟨i.1 - (k + 1), by omega⟩ by
+      · rw [show (⟨i.val - 1 - k, by omega⟩ : Fin p) = ⟨i.val - (k + 1), by omega⟩ by
           ext; dsimp; omega, pow_succ']; ring
 
 /-- The $p$-th iterate of `cyclicNegCycleMap p hp c` acts on $\mathbb{R}^p$ by scalar
@@ -749,8 +649,8 @@ theorem cyclicNegCycleMap_iterate_eq (p : ℕ) (hp : 1 ≤ p) (c : ℝ) (v : Fin
     (cyclicNegCycleMap p hp c)^[p] v i = -(c ^ p) * v i := by
   have haux := cyclicNegCycleMap_iterate_aux p hp c p le_rfl v i
   split_ifs at haux with hlt
-  · rwa [show (⟨i.1 + p - p, by omega⟩ : Fin p) = i by ext; dsimp; omega] at haux
-  · exact absurd i.2 hlt
+  · rwa [show (⟨i.val + p - p, by omega⟩ : Fin p) = i by ext; dsimp; omega] at haux
+  · exact absurd i.isLt hlt
 
 private lemma iterate_pi_apply {ι : Type*} {α : ι → Type*} (f : ∀ i, α i → α i) (n : ℕ)
     (x : ∀ i, α i) (i : ι) : ((fun y j ↦ f j (y j))^[n] x) i = (f i)^[n] (x i) := by
@@ -764,72 +664,72 @@ that fails `IsSinghChatterjeaContraction p b` for every $1 \le p \le m$ and ever
 $b \in \mathbb{R}$. -/
 theorem exists_banach_not_isSinghChatterjeaContraction_le {c : ℝ} (hc₀ : 0 < c) (hc₁ : c < 1)
     {m : ℕ} (hm : 1 ≤ m) (hpow : 1 / 3 ≤ c ^ m) :
-    ∃ T : (∀ k : Fin m, Fin (k.1 + 1) → ℝ) → (∀ k : Fin m, Fin (k.1 + 1) → ℝ),
-      Nontrivial (∀ k : Fin m, Fin (k.1 + 1) → ℝ) ∧
-      CompleteSpace (∀ k : Fin m, Fin (k.1 + 1) → ℝ) ∧
+    ∃ T : (∀ k : Fin m, Fin (k.val + 1) → ℝ) → (∀ k : Fin m, Fin (k.val + 1) → ℝ),
+      Nontrivial (∀ k : Fin m, Fin (k.val + 1) → ℝ) ∧
+      CompleteSpace (∀ k : Fin m, Fin (k.val + 1) → ℝ) ∧
       ContractingWith ⟨c, hc₀.le⟩ T ∧
       (∀ x y, dist (T x) (T y) ≤ c * dist x y) ∧
       ∀ p, 1 ≤ p → p ≤ m → ∀ b, ¬ IsSinghChatterjeaContraction p b T := by
-  let X := ∀ k : Fin m, Fin (k.1 + 1) → ℝ
-  let T : X → X := fun x k ↦ cyclicNegCycleMap (k.1 + 1) (Nat.succ_pos k.1) c (x k)
+  let X := ∀ k : Fin m, Fin (k.val + 1) → ℝ
+  let T : X → X := fun x k ↦ cyclicNegCycleMap (k.val + 1) (Nat.succ_pos k.val) c (x k)
   have hnt : Nontrivial X := ⟨fun _ _ ↦ 0, fun _ _ ↦ 1, fun h ↦ by
     have h0 := congr_fun (congr_fun h ⟨0, hm⟩) ⟨0, Nat.succ_pos 0⟩
     norm_num at h0⟩
   have hlip : ∀ x y : X, dist (T x) (T y) ≤ c * dist x y := fun x y ↦
     (dist_pi_le_iff (mul_nonneg hc₀.le dist_nonneg)).mpr fun k ↦ by
-      have hk := dist_cyclicNegCycleMap_le (Nat.succ_pos k.1) c (x k) (y k)
+      have hk := dist_cyclicNegCycleMap_le (Nat.succ_pos k.val) c (x k) (y k)
       rw [abs_of_pos hc₀] at hk
       exact hk.trans (mul_le_mul_of_nonneg_left (dist_le_pi_dist x y k) hc₀.le)
   refine ⟨T, hnt, inferInstance, ⟨by exact_mod_cast hc₁, LipschitzWith.of_dist_le_mul hlip⟩,
     hlip, fun p hp1 hpm b hSC ↦ ?_⟩
   let k₀ : Fin m := ⟨p - 1, by omega⟩
-  have hq : k₀.1 + 1 = p := Nat.sub_add_cancel hp1
+  have hq : k₀.val + 1 = p := Nat.sub_add_cancel hp1
   rw [← hq] at hSC
   have hCh := hSC.isChatterjeaContraction
   have hblt : b < 1 / 2 := (isChatterjeaContraction_iff.mp hCh).2.1
   have hb_nonneg : 0 ≤ b := (isChatterjeaContraction_iff.mp hCh).1
   let x₀ : X := fun k ↦ if k = k₀ then (fun _ ↦ 1) else 0
   let y₀ : X := fun k ↦ if k = k₀ then (fun _ ↦ -1) else 0
-  have hzero : ∀ (k : Fin m) (n : ℕ), (cyclicNegCycleMap (k.1 + 1) (Nat.succ_pos k.1) c)^[n] 0 =
+  have hzero : ∀ (k : Fin m) (n : ℕ), (cyclicNegCycleMap (k.val + 1) (Nat.succ_pos k.val) c)^[n] 0 =
       0 := fun k n ↦ by
     induction n with
     | zero => rfl
     | succ r ih => rw [iterate_succ_apply', ih, cyclicNegCycleMap_zero]
-  have hx_k0 : (T^[k₀.1 + 1] x₀) k₀ = fun _ ↦ -(c ^ (k₀.1 + 1)) := by
+  have hx_k0 : (T^[k₀.val + 1] x₀) k₀ = fun _ ↦ -(c ^ (k₀.val + 1)) := by
     ext i; rw [iterate_pi_apply, cyclicNegCycleMap_iterate_eq]; simp [x₀]
-  have hy_k0 : (T^[k₀.1 + 1] y₀) k₀ = fun _ ↦ c ^ (k₀.1 + 1) := by
+  have hy_k0 : (T^[k₀.val + 1] y₀) k₀ = fun _ ↦ c ^ (k₀.val + 1) := by
     ext i; rw [iterate_pi_apply, cyclicNegCycleMap_iterate_eq]; simp [y₀]
   have hxy_other : ∀ k : Fin m, k ≠ k₀ →
-      (T^[k₀.1 + 1] x₀) k = 0 ∧ (T^[k₀.1 + 1] y₀) k = 0 := fun k hk ↦ by
+      (T^[k₀.val + 1] x₀) k = 0 ∧ (T^[k₀.val + 1] y₀) k = 0 := fun k hk ↦ by
     rw [iterate_pi_apply, iterate_pi_apply]; simp [x₀, y₀, hk, hzero]
-  have hcq_lt : c ^ (k₀.1 + 1) < 1 := pow_lt_one₀ hc₀.le hc₁ (Nat.succ_ne_zero k₀.1)
-  have hcq_ge : 1 / 3 ≤ c ^ (k₀.1 + 1) :=
+  have hcq_lt : c ^ (k₀.val + 1) < 1 := pow_lt_one₀ hc₀.le hc₁ (Nat.succ_ne_zero k₀.val)
+  have hcq_ge : 1 / 3 ≤ c ^ (k₀.val + 1) :=
     hpow.trans (pow_le_pow_of_le_one hc₀.le hc₁.le (hq ▸ hpm))
-  have hdist_lhs : 2 * c ^ (k₀.1 + 1) ≤ dist (T^[k₀.1 + 1] x₀) (T^[k₀.1 + 1] y₀) := by
-    have hi := dist_le_pi_dist ((T^[k₀.1 + 1] x₀) k₀) ((T^[k₀.1 + 1] y₀) k₀)
-      ⟨0, Nat.succ_pos k₀.1⟩
-    rw [hx_k0, hy_k0, Real.dist_eq, show -(c ^ (k₀.1 + 1)) - c ^ (k₀.1 + 1) =
-      -(2 * c ^ (k₀.1 + 1)) by ring, abs_neg, abs_of_nonneg (by positivity)] at hi
-    calc 2 * c ^ (k₀.1 + 1) ≤ dist ((T^[k₀.1 + 1] x₀) k₀) ((T^[k₀.1 + 1] y₀) k₀) := by
+  have hdist_lhs : 2 * c ^ (k₀.val + 1) ≤ dist (T^[k₀.val + 1] x₀) (T^[k₀.val + 1] y₀) := by
+    have hi := dist_le_pi_dist ((T^[k₀.val + 1] x₀) k₀) ((T^[k₀.val + 1] y₀) k₀)
+      ⟨0, Nat.succ_pos k₀.val⟩
+    rw [hx_k0, hy_k0, Real.dist_eq, show -(c ^ (k₀.val + 1)) - c ^ (k₀.val + 1) =
+      -(2 * c ^ (k₀.val + 1)) by ring, abs_neg, abs_of_nonneg (by positivity)] at hi
+    calc 2 * c ^ (k₀.val + 1) ≤ dist ((T^[k₀.val + 1] x₀) k₀) ((T^[k₀.val + 1] y₀) k₀) := by
           rw [hx_k0, hy_k0]; exact hi
-      _ ≤ dist (T^[k₀.1 + 1] x₀) (T^[k₀.1 + 1] y₀) := dist_le_pi_dist _ _ k₀
-  have hdist_xy : dist x₀ (T^[k₀.1 + 1] y₀) ≤ 1 - c ^ (k₀.1 + 1) :=
+      _ ≤ dist (T^[k₀.val + 1] x₀) (T^[k₀.val + 1] y₀) := dist_le_pi_dist _ _ k₀
+  have hdist_xy : dist x₀ (T^[k₀.val + 1] y₀) ≤ 1 - c ^ (k₀.val + 1) :=
     (dist_pi_le_iff (by linarith)).mpr fun k ↦ by
       by_cases hk : k = k₀
       · subst hk; rw [dist_pi_le_iff (by linarith)]
         intro i; rw [hy_k0, Real.dist_eq]; simp [x₀, abs_of_nonneg (by linarith : 0 ≤ 1 - c ^ _)]
-      · rw [(hxy_other k hk).2]; simp [x₀, hk, show (0 : ℝ) ≤ 1 - c ^ (k₀.1 + 1) by linarith]
-  have hdist_yx : dist y₀ (T^[k₀.1 + 1] x₀) ≤ 1 - c ^ (k₀.1 + 1) :=
+      · rw [(hxy_other k hk).2]; simp [x₀, hk, show (0 : ℝ) ≤ 1 - c ^ (k₀.val + 1) by linarith]
+  have hdist_yx : dist y₀ (T^[k₀.val + 1] x₀) ≤ 1 - c ^ (k₀.val + 1) :=
     (dist_pi_le_iff (by linarith)).mpr fun k ↦ by
       by_cases hk : k = k₀
       · subst hk; rw [dist_pi_le_iff (by linarith)]
         intro i; rw [hx_k0, Real.dist_eq, show y₀ k₀ i = -1 by simp [y₀],
-          show (-1 : ℝ) - -(c ^ (k₀.1 + 1)) = -(1 - c ^ (k₀.1 + 1)) by ring, abs_neg,
-          abs_of_nonneg (by linarith : 0 ≤ 1 - c ^ (k₀.1 + 1))]
-      · rw [(hxy_other k hk).1]; simp [y₀, hk, show (0 : ℝ) ≤ 1 - c ^ (k₀.1 + 1) by linarith]
+          show (-1 : ℝ) - -(c ^ (k₀.val + 1)) = -(1 - c ^ (k₀.val + 1)) by ring, abs_neg,
+          abs_of_nonneg (by linarith : 0 ≤ 1 - c ^ (k₀.val + 1))]
+      · rw [(hxy_other k hk).1]; simp [y₀, hk, show (0 : ℝ) ≤ 1 - c ^ (k₀.val + 1) by linarith]
   have hmain := (isChatterjeaContraction_iff.mp hCh).2.2 x₀ y₀
-  have hmul : b * (dist x₀ (T^[k₀.1 + 1] y₀) + dist y₀ (T^[k₀.1 + 1] x₀)) <
-      1 - c ^ (k₀.1 + 1) := by nlinarith
+  have hmul : b * (dist x₀ (T^[k₀.val + 1] y₀) + dist y₀ (T^[k₀.val + 1] x₀)) <
+      1 - c ^ (k₀.val + 1) := by nlinarith
   linarith
 
 end WitnessesAndSharpness

@@ -29,6 +29,11 @@ and hypothesis-sharpness theorems under standard Lean axioms.
   `not_isExcludedMinorOf_isBinaryOrTernary_unif_two_four`,
   `not_isExcludedMinorOf_isBinaryOrTernary_fanoMatroid`,
   `not_isExcludedMinorOf_isBinaryOrTernary_unif_two_six`, `not_even_ncard_ground_unif_two_five`.
+
+## References
+
+* Suyoung Choi, Mathieu Vallée, *Complement minimally non-totally unimodular matrices*,
+  arXiv:2608.08334 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,10 +61,10 @@ private lemma iso_exists_strict_minor_isIso {α : Type u} {β : Type v}
     by_contra h; push Not at h; exact hM'ne (by rw [h.1, h.2, contract_empty, delete_empty])
   rcases hneCD with ⟨c, hc⟩ | ⟨d, hd⟩
   · have hyN' : (e.toEquiv ⟨c, hC hc⟩ : β) ∈ (N ／ e.image C ＼ eC.image D).E :=
-      hEq.symm ▸ (e.toEquiv ⟨c, hC hc⟩).2
+      hEq.symm ▸ (e.toEquiv ⟨c, hC hc⟩).property
     exact hyN'.1.2 ⟨e.toEquiv ⟨c, hC hc⟩, ⟨⟨c, hC hc⟩, hc, rfl⟩, rfl⟩
   · have hyC : (eC.toEquiv ⟨d, hD' hd⟩ : β) ∈ (N ／ e.image C).E :=
-      (eC.toEquiv ⟨d, hD' hd⟩).2
+      (eC.toEquiv ⟨d, hD' hd⟩).property
     have hyN : (eC.toEquiv ⟨d, hD' hd⟩ : β) ∈ N.E :=
       ((contract_ground N (e.image C)).subset hyC).1
     have hyN' : (eC.toEquiv ⟨d, hD' hd⟩ : β) ∈ (N ／ e.image C ＼ eC.image D).E :=
@@ -149,13 +154,13 @@ private lemma isBinary_unif_one_four : (unif 1 4).IsBinary := by
   · have hsub := encard_le_one_iff_subsingleton.mp hI
     have := Set.toFinite I; have := Fintype.ofFinite I
     refine Fintype.linearIndependent_iff.mpr fun c hsum x₀ ↦ ?_
-    rw [Finset.sum_eq_single x₀ (fun x _ hx ↦ absurd (Subtype.ext (hsub x.2 x₀.2)) hx)
+    rw [Finset.sum_eq_single x₀ (fun x _ hx ↦ absurd (Subtype.ext (hsub x.property x₀.property)) hx)
       (fun h ↦ absurd (Finset.mem_univ x₀) h)] at hsum
     simpa [v] using congr_fun hsum 0
   · obtain ⟨a, b, ha, hb, hab⟩ := one_lt_encard_iff.mp (lt_of_not_ge hgt)
     let x₁ : I := ⟨a, ha⟩; let x₂ : I := ⟨b, hb⟩
     have hxne : x₁ ≠ x₂ := fun h ↦ hab (congr_arg Subtype.val h)
-    have hsum : ∑ x ∈ ({x₁, x₂} : Finset I), (1 : ZMod 2) • v x.1 = 0 := by
+    have hsum : ∑ x ∈ ({x₁, x₂} : Finset I), (1 : ZMod 2) • v x.val = 0 := by
       rw [Finset.sum_pair hxne]; ext; exact (by decide : (1 : ZMod 2) + 1 = 0)
     exact one_ne_zero (linearIndependent_iff'.mp hli {x₁, x₂} (fun _ ↦ 1) hsum x₁ (by simp))
 
@@ -253,10 +258,10 @@ private lemma isTernary_of_parallel_deleteElem {α : Type*} {M : Matroid α} {e 
         rintro _ ⟨x, hxI, rfl⟩; by_cases hxe : x = e
         · simp [f, hxe, delete_ground, hpar.mem_ground_right, hne.symm]
         · simp [f, hxe, delete_ground, hIE hxI]
-      have hcomp : (fun x : I ↦ (v₀ ∘ f) x.1) = (fun y : (f '' I : Set α) ↦ v₀ y.1) ∘ eIJ := rfl
+      have hcomp : (fun x : I ↦ (v₀ ∘ f) x.val) = (fun y : (f '' I : Set α) ↦ v₀ y.val) ∘ eIJ := rfl
       rw [hcomp, linearIndependent_equiv eIJ]
       have hv₀_ind : (M ＼ {e}).Indep (f '' I) ↔
-          LinearIndependent (ZMod 3) (fun y : (f '' I : Set α) ↦ v₀ y.1) := by
+          LinearIndependent (ZMod 3) (fun y : (f '' I : Set α) ↦ v₀ y.val) := by
         conv_lhs => rw [hv₀, vectorMatroid_indep_iff, and_iff_right hfI_sub]
       have hdisj : Disjoint (f '' I) {e} := disjoint_singleton_right.mpr fun ⟨x, _, hfx⟩ ↦ by
         by_cases hxe : x = e <;> simp [f, hxe, hne.symm] at hfx
@@ -282,12 +287,12 @@ private lemma isTernary_of_parallel_deleteElem {α : Type*} {M : Matroid α} {e 
       simp [K, hpar.mem_ground_left, hpar.mem_ground_right, htI]
   · have hIsub : I ⊆ (M ＼ {e}).E := by rw [delete_ground]; exact subset_sdiff_singleton hIE heI
     have hv₀_ind : (M ＼ {e}).Indep I ↔
-        LinearIndependent (ZMod 3) (fun x : I ↦ v₀ x.1) := by
+        LinearIndependent (ZMod 3) (fun x : I ↦ v₀ x.val) := by
       conv_lhs => rw [hv₀, vectorMatroid_indep_iff, and_iff_right hIsub]
-    have hveq : (fun x : I ↦ (v₀ ∘ f) x.1) = (fun x : I ↦ v₀ x.1) := funext fun x ↦ by
+    have hveq : (fun x : I ↦ (v₀ ∘ f) x.val) = (fun x : I ↦ v₀ x.val) := funext fun x ↦ by
       dsimp only [Function.comp_apply, f]
       split_ifs with hx
-      · exact absurd (hx ▸ x.2) heI
+      · exact absurd (hx ▸ x.property) heI
       · rfl
     rw [hveq, ← hv₀_ind, delete_indep_iff, and_iff_left (disjoint_singleton_right.mpr heI)]
 
@@ -330,9 +335,9 @@ private lemma isIso_unif_two_five_of_deleteElem_isIso {α : Type*} {M : Matroid 
     have : Finite M.E := M.ground_finite.to_subtype
     let eFin : M.E ≃ Fin 5 := Finite.equivFinOfCardEq (by rw [Nat.card_coe_set_eq, h5])
     let g : M.E ≃ (unif 2 5).E :=
-      { toFun := fun x ↦ ⟨eFin x, mem_univ _⟩, invFun := fun y ↦ eFin.symm y.1
+      { toFun := fun x ↦ ⟨eFin x, mem_univ _⟩, invFun := fun y ↦ eFin.symm y.val
         left_inv := eFin.symm_apply_apply
-        right_inv := fun y ↦ Subtype.ext (eFin.apply_symm_apply y.1) }
+        right_inv := fun y ↦ Subtype.ext (eFin.apply_symm_apply y.val) }
     refine ⟨Iso.ofForallIndep g fun I ↦ ?_⟩
     have hIfin : (Subtype.val '' I).Finite :=
       M.ground_finite.subset (Subtype.coe_image_subset M.E I)

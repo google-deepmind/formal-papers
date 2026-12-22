@@ -29,6 +29,11 @@ manifolds, together with a 2D Minkowski non-vacuity witness, under standard Lean
   push-up for `ChronoLt` and `LipCausalLe`.
 * `Manifold.exists_chronoLt_pushUp_minkowski_witness`: non-vacuity witness on 2D Minkowski space
   showing push-up from chronological + null pairs.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -991,9 +996,9 @@ theorem ChronoLtIn.trans_isLipFutureCausalCurveOn (hg : IsLorentzianMetric n g)
   classical
   have hab : a < b := ((isLipFutureCausalCurveOn_iff τ_or γ a b).mp hγ).1
   choose δ hδ_pos hδ_step using fun t : Icc a b ↦
-    exists_nhdsWithin_pushUp_step hg τ_or hU hγ hmaps t.1 t.2
+    exists_nhdsWithin_pushUp_step hg τ_or hU hγ hmaps t.val t.property
   obtain ⟨ε, hε_pos, hε_cov⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := a) (b := b))
-    (c := fun i : Icc a b ↦ Metric.ball i.1 (δ i)) (fun _ ↦ isOpen_ball) fun t ht ↦
+    (c := fun i : Icc a b ↦ Metric.ball i.val (δ i)) (fun _ ↦ isOpen_ball) fun t ht ↦
       mem_iUnion.mpr ⟨⟨t, ht⟩, Metric.mem_ball_self (hδ_pos ⟨t, ht⟩)⟩
   let M : ℕ := Nat.ceil ((b - a) / (ε / 2)) + 1
   have hM_pos : (0 : ℝ) < M := Nat.cast_pos.mpr (Nat.succ_pos _)
@@ -1050,8 +1055,8 @@ theorem IsLipFutureCausalCurveOn.trans_chronoLtIn (hg : IsLorentzianMetric n g)
 
 /-- **Global chronology push-up**: `x ≪ y` and Lipschitz causal `y ≤ z` imply `x ≪ z`. -/
 theorem ChronoLt.trans_lipCausalLe (hg : IsLorentzianMetric n g) {τ_or : TimeOrientation g}
-    {x y z : X} (hxy : ChronoLt τ_or x y) (hyz : LipCausalLe τ_or y z) :
-    ChronoLt τ_or x z := by
+    {x y z : X} (hxy : Lorentzian.ChronoLt τ_or x y) (hyz : LipCausalLe τ_or y z) :
+    Lorentzian.ChronoLt τ_or x z := by
   rcases (lipCausalLe_iff τ_or y z).mp hyz with rfl | ⟨γ, a, b, hγ, ha, hb⟩
   · exact hxy
   · exact (chronoLtIn_univ_iff τ_or x z).mp
@@ -1060,8 +1065,8 @@ theorem ChronoLt.trans_lipCausalLe (hg : IsLorentzianMetric n g) {τ_or : TimeOr
 
 /-- **Global chronology push-up**: Lipschitz causal `x ≤ y` and `y ≪ z` imply `x ≪ z`. -/
 theorem LipCausalLe.trans_chronoLt (hg : IsLorentzianMetric n g) {τ_or : TimeOrientation g}
-    {x y z : X} (hxy : LipCausalLe τ_or x y) (hyz : ChronoLt τ_or y z) :
-    ChronoLt τ_or x z := by
+    {x y z : X} (hxy : LipCausalLe τ_or x y) (hyz : Lorentzian.ChronoLt τ_or y z) :
+    Lorentzian.ChronoLt τ_or x z := by
   rcases (lipCausalLe_iff τ_or x y).mp hxy with rfl | ⟨γ, a, b, hγ, ha, hb⟩
   · exact hyz
   · exact (chronoLtIn_univ_iff τ_or x z).mp
@@ -1075,19 +1080,19 @@ section MinkowskiWitness
 /-- Non-vacuity witness on `2`-dimensional Minkowski space `(ℝ × ℝ, dx² - dt², ∂_t)`:
 `(0, 0) ≪ (0, 1)` and `(0, 1) ≤ (1, 2)` push up via `ChronoLt.trans_lipCausalLe` to
 `(0, 0) ≪ (1, 2)`, whereas `(0, 1)` and `(1, 2)` are null-separated and satisfy
-`¬ ChronoLt minkowskiTimeOrientation2 (0, 1) (1, 2)`. -/
+`¬ Lorentzian.ChronoLt minkowskiTimeOrientation2 (0, 1) (1, 2)`. -/
 theorem exists_chronoLt_pushUp_minkowski_witness :
     ∃ (p q r : ℝ × ℝ),
-      ChronoLt minkowskiTimeOrientation2 p q ∧
+      Lorentzian.ChronoLt minkowskiTimeOrientation2 p q ∧
       LipCausalLe minkowskiTimeOrientation2 q r ∧
-      ¬ ChronoLt minkowskiTimeOrientation2 q r ∧
-      ChronoLt minkowskiTimeOrientation2 p r := by
-  have hpq : ChronoLt minkowskiTimeOrientation2 (0, 0) (0, 1) := by
+      ¬ Lorentzian.ChronoLt minkowskiTimeOrientation2 q r ∧
+      Lorentzian.ChronoLt minkowskiTimeOrientation2 p r := by
+  have hpq : Lorentzian.ChronoLt minkowskiTimeOrientation2 (0, 0) (0, 1) := by
     let γ₁ : ℝ → ℝ × ℝ := fun t ↦ (0, t)
     have hsm₁ : ContMDiffOn 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ γ₁ (Icc 0 1) :=
       contMDiffOn_iff_contDiffOn.mpr (contDiff_const.prodMk contDiff_id).contDiffOn
-    refine (chronoLt_iff _ _ _).mpr ⟨γ₁, 0, 1, .of_contMDiffOn zero_lt_one hsm₁ fun t ht ↦ ?_,
-      rfl, rfl⟩
+    refine (Lorentzian.chronoLt_iff _ _ _).mpr
+      ⟨γ₁, 0, 1, .of_contMDiffOn zero_lt_one hsm₁ fun t ht ↦ ?_, rfl, rfl⟩
     have hd : derivWithin γ₁ (Icc 0 1) t = (0, 1) :=
       (((hasDerivWithinAt_id t (Icc 0 1)).smul_const ((0, 1) : ℝ × ℝ)).congr
         (fun s _ ↦ by ext <;> simp [γ₁]) (by ext <;> simp [γ₁])).congr_deriv
@@ -1113,9 +1118,9 @@ theorem exists_chronoLt_pushUp_minkowski_witness :
       norm_num
     exact (lipCausalLe_iff minkowskiTimeOrientation2 (0, 1) (1, 2)).mpr
       (Or.inr ⟨γ₂, 0, 1, hfc₂.isLipFutureCausalCurveOn, by simp [γ₂], by norm_num [γ₂]⟩)
-  have hnot_qr : ¬ ChronoLt minkowskiTimeOrientation2 (0, 1) (1, 2) := by
+  have hnot_qr : ¬ Lorentzian.ChronoLt minkowskiTimeOrientation2 (0, 1) (1, 2) := by
     intro h
-    obtain ⟨γ, a, b, hγ, ha, hb⟩ := (chronoLt_iff _ _ _).mp h
+    obtain ⟨γ, a, b, hγ, ha, hb⟩ := (Lorentzian.chronoLt_iff _ _ _).mp h
     have hlt : (γ a).2 - (γ a).1 < (γ b).2 - (γ b).1 := by
       refine hγ.induction_on (P := fun u v ↦ (γ u).2 - (γ u).1 < (γ v).2 - (γ v).1)
         (fun u v huv hsm hvel ↦ ?_) (fun _ _ _ _ _ h₁ h₂ ↦ h₁.trans h₂)
@@ -1138,7 +1143,7 @@ theorem exists_chronoLt_pushUp_minkowski_witness :
       nlinarith
     rw [ha, hb] at hlt; norm_num at hlt
   exact ⟨(0, 0), (0, 1), (1, 2), hpq, hqr, hnot_qr,
-    hpq.trans_lipCausalLe isLorentzianMetric_minkowskiMetric2 hqr⟩
+    ChronoLt.trans_lipCausalLe isLorentzianMetric_minkowskiMetric2 hpq hqr⟩
 
 end MinkowskiWitness
 

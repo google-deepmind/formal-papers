@@ -46,6 +46,11 @@ classification of finite Nordhaus–Gaddum extremal simple graphs (`IsNordhausGa
   `SimpleGraph.IsPseudoSplitPartition.isNordhausGaddum_of_iso_cycleGraph_five`
 - `SimpleGraph.isNordhausGaddum_iff_isPseudoSplit_and_not_isBalancedSplit`,
   `SimpleGraph.isNordhausGaddum_iff_isUnbalancedSplit_or_exists_isPseudoSplitPartition`
+
+## References
+
+* Hany Ibrahim, *Characterizations for split graphs and unbalanced split graphs*,
+  arXiv:2107.10660 (2021) (source licensed under CC BY 4.0).
 -/
 
 open scoped Finset
@@ -131,11 +136,11 @@ private lemma exists_pseudoSplitColoring [Finite V] {A B C : Set V}
     if hvA : v ∈ A then ⟨(eA ⟨v, hvA⟩).val + 3, by omega⟩
     else if hvC : v ∈ C then
       ⟨(cycleFivePinColor (e ⟨v, hvC⟩ - i₀)).val, by
-        have := (cycleFivePinColor (e ⟨v, hvC⟩ - i₀)).2; omega⟩
+        have := (cycleFivePinColor (e ⟨v, hvC⟩ - i₀)).isLt; omega⟩
     else ⟨1, by omega⟩
   have hlt3 : ∀ x ∉ A, (fn x).val < 3 := fun x hxA ↦ by
     dsimp [fn]; simp only [hxA, ↓reduceDIte]
-    split_ifs with hxC; · exact (cycleFivePinColor _).2
+    split_ifs with hxC; · exact (cycleFivePinColor _).isLt
     · change 1 < 3; omega
   have hge3 : ∀ x ∈ A, 3 ≤ (fn x).val := fun x hxA ↦ by
     dsimp [fn]; simp only [hxA, ↓reduceDIte]; omega
@@ -264,7 +269,7 @@ public theorem chromaticNumber_add_compl_le [Finite V] (G : SimpleGraph V) :
         have hdeg := hanti j i hji
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩
       have hcard_le := Finset.card_le_card hsub
-      rw [card_filter_val_lt (Nat.succ_le_of_lt i.2)] at hcard_le; omega
+      rw [card_filter_val_lt (Nat.succ_le_of_lt i.isLt)] at hcard_le; omega
     have hS_eq : S = Finset.univ.filter (fun i : Fin n ↦ i.val < r) :=
       Finset.eq_of_subset_of_card_le
         (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem_lt i hi⟩)
@@ -352,21 +357,21 @@ public theorem IsPseudoSplitPartition.chromaticNumber_eq_of_iso_cycleGraph_five 
   obtain ⟨col₀, -, -⟩ := exists_pseudoSplitColoring h e 0
   have hncol : ¬ G.Colorable (A.ncard + 2) := by
     rintro ⟨col⟩
-    let SA : Finset (Fin (A.ncard + 2)) := Finset.univ.image fun a : A ↦ col a.1
-    let SC : Finset (Fin (A.ncard + 2)) := Finset.univ.image fun c : C ↦ col c.1
+    let SA : Finset (Fin (A.ncard + 2)) := Finset.univ.image fun a : A ↦ col a.val
+    let SC : Finset (Fin (A.ncard + 2)) := Finset.univ.image fun c : C ↦ col c.val
     have hSA_card : #SA = A.ncard := by
       rw [Finset.card_image_of_injective _ fun x y hxy ↦ ?_, Finset.card_univ,
         ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
       by_contra hne
-      exact col.valid (h.isClique x.2 y.2 (Subtype.val_injective.ne hne)) hxy
+      exact col.valid (h.isClique x.property y.property (Subtype.val_injective.ne hne)) hxy
     have hdisj : Disjoint SA SC := Finset.disjoint_left.mpr fun _ ha hc ↦ by
       obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp ha
       obtain ⟨c, _, heq⟩ := Finset.mem_image.mp hc
-      exact col.valid (h.adj_AC a.2 c.2) heq.symm
+      exact col.valid (h.adj_AC a.property c.property) heq.symm
     have hSC_ge : 3 ≤ #SC := by
       by_contra! hlt
       let cC : (G.induce C).Coloring SC :=
-        Coloring.mk (fun c ↦ ⟨col c.1, Finset.mem_image_of_mem _ (Finset.mem_univ c)⟩)
+        Coloring.mk (fun c ↦ ⟨col c.val, Finset.mem_image_of_mem _ (Finset.mem_univ c)⟩)
           fun hadj heq ↦ col.valid hadj (congrArg Subtype.val heq)
       have hcolC : (G.induce C).Colorable #SC := by simpa using cC.colorable
       exact not_colorable_cycleGraph_five_two (((colorable_congr e).mp hcolC).mono (by omega))
@@ -382,7 +387,7 @@ public theorem IsPseudoSplitPartition.chromaticNumber_compl_eq_of_iso_cycleGraph
     (hC : Nonempty (G.induce C ≃g cycleGraph 5)) :
     Gᶜ.chromaticNumber = (B.ncard + 3 : ℕ) := by
   obtain ⟨e⟩ := hC
-  have hC_ne : C ≠ ∅ := fun hEq ↦ Set.eq_empty_iff_forall_notMem.mp hEq _ (e.symm 0).2
+  have hC_ne : C ≠ ∅ := fun hEq ↦ Set.eq_empty_iff_forall_notMem.mp hEq _ (e.symm 0).property
   exact h.compl.chromaticNumber_eq_of_iso_cycleGraph_five
     (h.compl.eq_empty_or_nonempty_iso.resolve_left hC_ne)
 
@@ -437,17 +442,17 @@ is the unique vertex receiving color `c₀`, then `v` cannot be adjacent in `G` 
 private lemma not_adj_of_unique_color_compl {G : SimpleGraph V} {v : V} {m : ℕ}
     (hncol : ¬ Gᶜ.Colorable m) (colH : (G.induce ({v}ᶜ : Set V))ᶜ.Coloring (Fin m))
     {u₀ : ({v}ᶜ : Set V)} {c₀ : Fin m} (huniq : ∀ u, colH u = c₀ → u = u₀) :
-    ¬ G.Adj v u₀.1 := fun hadj₀ ↦ by
+    ¬ G.Adj v u₀.val := fun hadj₀ ↦ by
   classical
   refine hncol ⟨Coloring.mk (fun x ↦ if hx : x = v then c₀ else colH ⟨x, hx⟩) ?_⟩
   intro x y hxy
   by_cases hx : x = v <;> by_cases hy : y = v
   · exact (hxy.ne (hx.trans hy.symm)).elim
   · subst hx; simp only [↓reduceDIte, hy]
-    intro heq; have hEq : y = u₀.1 := congrArg Subtype.val (huniq ⟨y, hy⟩ heq.symm)
+    intro heq; have hEq : y = u₀.val := congrArg Subtype.val (huniq ⟨y, hy⟩ heq.symm)
     rw [hEq] at hxy; exact hxy.2 hadj₀
   · subst hy; simp only [hx, ↓reduceDIte]
-    intro heq; have hEq : x = u₀.1 := congrArg Subtype.val (huniq ⟨x, hx⟩ heq)
+    intro heq; have hEq : x = u₀.val := congrArg Subtype.val (huniq ⟨x, hx⟩ heq)
     rw [hEq] at hxy; exact hxy.2 hadj₀.symm
   · simp only [hx, hy, ↓reduceDIte]
     exact colH.valid ⟨fun h ↦ hxy.1 (congrArg Subtype.val h), hxy.2⟩
@@ -513,7 +518,7 @@ private lemma ng_lift_of_induce_chromaticNumber_eq [Finite V] {G : SimpleGraph V
         · simp only [huS, hwS, ↓reduceDIte]; exact (Fin.castSucc_ne_last _).symm
         · exact (huw.2 (hKS.isClique ((hKS.mem_or_mem u).resolve_right huS)
             ((hKS.mem_or_mem w).resolve_right hwS) huw.1)).elim
-    have hno_adj_S : ∀ s ∈ S, ¬ G.Adj v s.1 := fun s₀ hs₀ ↦
+    have hno_adj_S : ∀ s ∈ S, ¬ G.Adj v s.val := fun s₀ hs₀ ↦
       not_adj_of_unique_color_compl (hlH_S ▸ hncol_Gc) colS (c₀ := (eS ⟨s₀, hs₀⟩).castSucc)
         fun u hu ↦ by
           change (if h : u ∈ S then (eS ⟨u, h⟩).castSucc else Fin.last _) = _ at hu
@@ -524,7 +529,7 @@ private lemma ng_lift_of_induce_chromaticNumber_eq [Finite V] {G : SimpleGraph V
       refine ⟨Subtype.val '' K, insert v (Subtype.val '' S),
         isSplitPartition_iff.mpr ⟨?_, ?_, ?_, ?_⟩⟩
       · rw [Set.disjoint_insert_right]
-        exact ⟨fun ⟨u, _, hu⟩ ↦ u.2 hu,
+        exact ⟨fun ⟨u, _, hu⟩ ↦ u.property hu,
           disjoint_image_of_injective Subtype.val_injective hKS.disjoint⟩
       · ext x; simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_image, Set.mem_univ, iff_true]
         exact if hxv : x = v then .inr (.inl hxv) else
@@ -542,12 +547,12 @@ private lemma ng_lift_of_induce_chromaticNumber_eq [Finite V] {G : SimpleGraph V
   · have hlH_B : lH = B.ncard + 3 := by
       have hch := hABC.chromaticNumber_compl_eq_of_iso_cycleGraph_five ⟨eC⟩
       rw [← hlH_coe] at hch; exact Nat.cast_injective hch
-    have hC_ne : C ≠ ∅ := fun hEq ↦ Set.eq_empty_iff_forall_notMem.mp hEq _ (eC.symm 0).2
+    have hC_ne : C ≠ ∅ := fun hEq ↦ Set.eq_empty_iff_forall_notMem.mp hEq _ (eC.symm 0).property
     obtain ⟨eCc⟩ := hABC.compl.eq_empty_or_nonempty_iso.resolve_left hC_ne
-    have hno_adj_B : ∀ b ∈ B, ¬ G.Adj v b.1 := fun b₀ hb₀ ↦ by
+    have hno_adj_B : ∀ b ∈ B, ¬ G.Adj v b.val := fun b₀ hb₀ ↦ by
       obtain ⟨colH, huniqB, -⟩ := exists_pseudoSplitColoring hABC.compl eCc 0
       exact not_adj_of_unique_color_compl (hlH_B ▸ hncol_Gc) colH (huniqB b₀ hb₀)
-    have hno_adj_C : ∀ c ∈ C, ¬ G.Adj v c.1 := fun c₀ hc₀ ↦ by
+    have hno_adj_C : ∀ c ∈ C, ¬ G.Adj v c.val := fun c₀ hc₀ ↦ by
       obtain ⟨colH, -, hzeroC⟩ := exists_pseudoSplitColoring hABC.compl eCc (eCc ⟨c₀, hc₀⟩)
       refine not_adj_of_unique_color_compl (hlH_B ▸ hncol_Gc) colH
         (c₀ := ⟨0, by omega⟩) fun u hu ↦ ?_
@@ -560,10 +565,10 @@ private lemma ng_lift_of_induce_chromaticNumber_eq [Finite V] {G : SimpleGraph V
     refine ⟨?_, disjoint_image_of_injective Subtype.val_injective hABC.disjoint_AC, ?_,
       ?_, ?_, ?_, .inr hIsoC', ?_, ?_⟩
     · rw [Set.disjoint_insert_right]
-      exact ⟨fun ⟨u, _, hu⟩ ↦ u.2 hu,
+      exact ⟨fun ⟨u, _, hu⟩ ↦ u.property hu,
         disjoint_image_of_injective Subtype.val_injective hABC.disjoint_AB⟩
     · rw [Set.disjoint_insert_left]
-      exact ⟨fun ⟨u, _, hu⟩ ↦ u.2 hu,
+      exact ⟨fun ⟨u, _, hu⟩ ↦ u.property hu,
         disjoint_image_of_injective Subtype.val_injective hABC.disjoint_BC⟩
     · ext x
       simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_image, Set.mem_univ, iff_true]
@@ -593,7 +598,7 @@ private lemma sub_one_le_degree_of_critical_at [Fintype V] {M : SimpleGraph V} [
   by_contra! hlt
   obtain ⟨c⟩ := hcol_v
   let used : Finset (Fin (m - 1)) := (M.neighborFinset v).attach.image fun w ↦
-    c ⟨w.1, (M.ne_of_adj ((mem_neighborFinset M v w.1).mp w.2)).symm⟩
+    c ⟨w.val, (M.ne_of_adj ((mem_neighborFinset M v w.val).mp w.property)).symm⟩
   have hlt_univ : #used < #(Finset.univ : Finset (Fin (m - 1))) := by
     calc #used ≤ #(M.neighborFinset v).attach := Finset.card_image_le
       _ = M.degree v := by rw [Finset.card_attach, card_neighborFinset_eq_degree]
@@ -770,10 +775,10 @@ private lemma not_doubly_critical_ge_four_lt [Fintype V] {G : SimpleGraph V} [De
     rw [Fintype.card_compl_set]; have hcK : Fintype.card (K : Set V) = k := by simp [hK.card_eq]
     rw [hcK]
   obtain ⟨y₀⟩ : Nonempty R := Fintype.card_pos_iff.mp (by omega)
-  obtain ⟨y₁_val, hy₁_nbr⟩ : (G.neighborFinset y₀.1).Nonempty :=
-    Finset.card_pos.mp (by rw [card_neighborFinset_eq_degree, hdegG y₀.1]; omega)
-  have hadj_y : G.Adj y₀.1 y₁_val := (mem_neighborFinset G y₀.1 y₁_val).mp hy₁_nbr
-  have hy₁R : y₁_val ∈ R := fun hy₁K ↦ hno_cross y₁_val hy₁K y₀.1 y₀.2 hadj_y.symm
+  obtain ⟨y₁_val, hy₁_nbr⟩ : (G.neighborFinset y₀.val).Nonempty :=
+    Finset.card_pos.mp (by rw [card_neighborFinset_eq_degree, hdegG y₀.val]; omega)
+  have hadj_y : G.Adj y₀.val y₁_val := (mem_neighborFinset G y₀.val y₁_val).mp hy₁_nbr
+  have hy₁R : y₁_val ∈ R := fun hy₁K ↦ hno_cross y₁_val hy₁K y₀.val y₀.property hadj_y.symm
   have hne_y : y₀ ≠ ⟨y₁_val, hy₁R⟩ := fun h ↦ hadj_y.ne (congrArg Subtype.val h)
   have hlt_R : (Gᶜ.induce R).chromaticNumber < (n - k : ℕ) :=
     lt_of_le_of_ne (hcardR ▸ (Gᶜ.induce R).chromaticNumber_le_card)

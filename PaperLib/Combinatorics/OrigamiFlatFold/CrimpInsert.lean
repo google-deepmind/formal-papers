@@ -35,10 +35,10 @@ section CrimpDefs
 /-- Embedding of kept sector/crease indices `Fin (2 * (n - 1)) → Fin (2 * n)` when crimping
 sector `1`: maps `0 ↦ 0` and `k + 1 ↦ k + 3`. -/
 def crimpKeepIdx {n : ℕ} (hn2 : 2 ≤ n) (u : Fin (2 * (n - 1))) : Fin (2 * n) :=
-  if u.1 = 0 then ⟨0, by omega⟩ else ⟨u.1 + 2, by omega⟩
+  if u.val = 0 then ⟨0, by omega⟩ else ⟨u.val + 2, by omega⟩
 
 lemma crimpKeepIdx_def {n : ℕ} (hn2 : 2 ≤ n) (u : Fin (2 * (n - 1))) :
-    crimpKeepIdx hn2 u = if u.1 = 0 then ⟨0, by omega⟩ else ⟨u.1 + 2, by omega⟩ := rfl
+    crimpKeepIdx hn2 u = if u.val = 0 then ⟨0, by omega⟩ else ⟨u.val + 2, by omega⟩ := rfl
 
 @[simp, grind =] lemma crimpKeepIdx_zero {n : ℕ} (hn2 : 2 ≤ n) :
     crimpKeepIdx hn2 ⟨0, by omega⟩ = ⟨0, by omega⟩ := rfl
@@ -48,7 +48,7 @@ lemma crimpKeepIdx_def {n : ℕ} (hn2 : 2 ≤ n) (u : Fin (2 * (n - 1))) :
     crimpKeepIdx hn2 ⟨m + 1, hm⟩ = ⟨m + 3, by omega⟩ := by simp [crimpKeepIdx]
 
 @[simp, grind =] lemma crimpKeepIdx_val {n : ℕ} (hn2 : 2 ≤ n) (u : Fin (2 * (n - 1))) :
-    (crimpKeepIdx hn2 u).1 = if u.1 = 0 then 0 else u.1 + 2 := by
+    (crimpKeepIdx hn2 u).val = if u.val = 0 then 0 else u.val + 2 := by
   simp only [crimpKeepIdx]; split_ifs <;> rfl
 
 lemma crimpKeepIdx_injective {n : ℕ} (hn2 : 2 ≤ n) : Function.Injective (crimpKeepIdx hn2) := by
@@ -77,52 +77,52 @@ lemma crimpKeepIdx_neg_one_pow {n : ℕ} (hn2 : 2 ≤ n) (u : Fin (2 * (n - 1)))
 
 lemma crimpKeepIdx_cyclicPred {n : ℕ} (hn2 : 2 ≤ n) (u : Fin (2 * (n - 1))) :
     crimpKeepIdx hn2 (cyclicPred (by omega) u) =
-      if u.1 = 0 then ⟨2 * n - 1, by omega⟩
-      else if u.1 = 1 then ⟨0, by omega⟩
-      else ⟨u.1 + 1, by omega⟩ := by
+      if u.val = 0 then ⟨2 * n - 1, by omega⟩
+      else if u.val = 1 then ⟨0, by omega⟩
+      else ⟨u.val + 1, by omega⟩ := by
   have hu := u.isLt; ext
-  by_cases h0 : u.1 = 0
+  by_cases h0 : u.val = 0
   · have hm : (2 * (n - 1) - 1) % (2 * (n - 1)) = 2 * (n - 1) - 1 := Nat.mod_eq_of_lt (by omega)
     simp [crimpKeepIdx_val, cyclicPred_val, h0, hm, show 2 * (n - 1) - 1 ≠ 0 by omega]; omega
-  · have hm : (u.1 + 2 * (n - 1) - 1) % (2 * (n - 1)) = u.1 - 1 := by
-      rw [show u.1 + 2 * (n - 1) - 1 = (u.1 - 1) + 2 * (n - 1) by omega,
+  · have hm : (u.val + 2 * (n - 1) - 1) % (2 * (n - 1)) = u.val - 1 := by
+      rw [show u.val + 2 * (n - 1) - 1 = (u.val - 1) + 2 * (n - 1) by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-    by_cases h1 : u.1 = 1
+    by_cases h1 : u.val = 1
     · simp [crimpKeepIdx_val, cyclicPred_val, h1]
-    · simp [crimpKeepIdx_val, cyclicPred_val, h0, h1, hm, show u.1 - 1 ≠ 0 by omega]; omega
+    · simp [crimpKeepIdx_val, cyclicPred_val, h0, h1, hm, show u.val - 1 ≠ 0 by omega]; omega
 
 lemma cyclicPred_crimpKeepIdx_of_ne_one {n : ℕ} (hn2 : 2 ≤ n)
-    {u : Fin (2 * (n - 1))} (hu1 : u.1 ≠ 1) :
+    {u : Fin (2 * (n - 1))} (hu1 : u.val ≠ 1) :
     cyclicPred (by omega) (crimpKeepIdx hn2 u) = crimpKeepIdx hn2 (cyclicPred (by omega) u) := by
   rw [crimpKeepIdx_cyclicPred hn2 u]; ext; simp only [cyclicPred_val, crimpKeepIdx_val]
-  by_cases hu0 : u.1 = 0
+  by_cases hu0 : u.val = 0
   · simp [hu0, Nat.mod_eq_of_lt (show 2 * n - 1 < 2 * n by omega)]
   · simp only [hu0, hu1, ↓reduceIte]
-    rw [show u.1 + 2 + 2 * n - 1 = (u.1 + 1) + 2 * n by omega,
+    rw [show u.val + 2 + 2 * n - 1 = (u.val + 1) + 2 * n by omega,
       Nat.add_mod_right, Nat.mod_eq_of_lt (by have := u.isLt; omega)]
 
 lemma crimpKeepIdx_cyclicSucc {n : ℕ} (hn2 : 2 ≤ n) (u : Fin (2 * (n - 1))) :
     crimpKeepIdx hn2 (cyclicSucc (by omega) u) =
-      if u.1 = 0 then ⟨3, by omega⟩
+      if u.val = 0 then ⟨3, by omega⟩
       else cyclicSucc (by omega) (crimpKeepIdx hn2 u) := by
   have hu := u.isLt; ext
-  by_cases h0 : u.1 = 0
+  by_cases h0 : u.val = 0
   · simp [crimpKeepIdx_val, cyclicSucc_val, h0, Nat.mod_eq_of_lt (show 1 < 2 * (n - 1) by omega)]
-  · by_cases hlast : u.1 + 1 < 2 * (n - 1)
+  · by_cases hlast : u.val + 1 < 2 * (n - 1)
     · simp [crimpKeepIdx_val, cyclicSucc_val, h0, Nat.mod_eq_of_lt hlast,
-        Nat.mod_eq_of_lt (show u.1 + 2 + 1 < 2 * n by omega)]
-    · have hm1 : (u.1 + 1) % (2 * (n - 1)) = 0 := by
-        rw [show u.1 + 1 = 2 * (n - 1) by omega, Nat.mod_self]
-      have hm2 : (u.1 + 2 + 1) % (2 * n) = 0 := by
-        rw [show u.1 + 2 + 1 = 2 * n by omega, Nat.mod_self]
+        Nat.mod_eq_of_lt (show u.val + 2 + 1 < 2 * n by omega)]
+    · have hm1 : (u.val + 1) % (2 * (n - 1)) = 0 := by
+        rw [show u.val + 1 = 2 * (n - 1) by omega, Nat.mod_self]
+      have hm2 : (u.val + 2 + 1) % (2 * n) = 0 := by
+        rw [show u.val + 2 + 1 = 2 * n by omega, Nat.mod_self]
       simp [crimpKeepIdx_val, cyclicSucc_val, h0, hm1, hm2]
 
 /-- Reduced sector angle sequence on `Fin (2 * (n - 1))` obtained by crimping sector `1`:
 sector `0` becomes `α 0 - α 1 + α 2`, and sector `m + 1` becomes `α (m + 3)`. -/
 def crimpAnglesAtOne {R : Type*} [AddCommGroup R] {n : ℕ} (hn2 : 2 ≤ n)
     (α : Fin (2 * n) → R) (u : Fin (2 * (n - 1))) : R :=
-  if u.1 = 0 then α ⟨0, by omega⟩ - α ⟨1, by omega⟩ + α ⟨2, by omega⟩
-  else α ⟨u.1 + 2, by omega⟩
+  if u.val = 0 then α ⟨0, by omega⟩ - α ⟨1, by omega⟩ + α ⟨2, by omega⟩
+  else α ⟨u.val + 2, by omega⟩
 
 /-- Reduced MV assignment on `Fin (2 * (n - 1))` obtained by crimping sector `1` (deleting creases
 `1` and `2`): maps `0 ↦ f 0` and `m + 1 ↦ f (m + 3)`. -/
@@ -133,27 +133,27 @@ def crimpMVAtOne {n : ℕ} (hn2 : 2 ≤ n) (f : MVAssignment (Fin (2 * n))) :
 /-- Reduced sector angle sequence obtained by crimping sector `i` (shifting `i` to `1`). -/
 def crimpAngles {R : Type*} [AddCommGroup R] {n : ℕ} (hn2 : 2 ≤ n) (i : Fin (2 * n))
     (α : Fin (2 * n) → R) : Fin (2 * (n - 1)) → R :=
-  crimpAnglesAtOne hn2 (shiftAngles (by omega) ((i.1 + 2 * n - 1) % (2 * n)) α)
+  crimpAnglesAtOne hn2 (shiftAngles (by omega) ((i.val + 2 * n - 1) % (2 * n)) α)
 
 /-- Reduced MV assignment obtained by crimping sector `i` (shifting `i` to `1`). -/
 def crimpMV {n : ℕ} (hn2 : 2 ≤ n) (i : Fin (2 * n)) (f : MVAssignment (Fin (2 * n))) :
     MVAssignment (Fin (2 * (n - 1))) :=
-  crimpMVAtOne hn2 (shiftMV (by omega) ((i.1 + 2 * n - 1) % (2 * n)) f)
+  crimpMVAtOne hn2 (shiftMV (by omega) ((i.val + 2 * n - 1) % (2 * n)) f)
 
 lemma crimpAnglesAtOne_def {R : Type*} [AddCommGroup R] {n : ℕ} (hn2 : 2 ≤ n)
     (α : Fin (2 * n) → R) (u : Fin (2 * (n - 1))) :
     crimpAnglesAtOne hn2 α u =
-      if u.1 = 0 then α ⟨0, by omega⟩ - α ⟨1, by omega⟩ + α ⟨2, by omega⟩
-      else α ⟨u.1 + 2, by omega⟩ := rfl
+      if u.val = 0 then α ⟨0, by omega⟩ - α ⟨1, by omega⟩ + α ⟨2, by omega⟩
+      else α ⟨u.val + 2, by omega⟩ := rfl
 
 lemma crimpAngles_def {R : Type*} [AddCommGroup R] {n : ℕ} (hn2 : 2 ≤ n) (i : Fin (2 * n))
     (α : Fin (2 * n) → R) :
     crimpAngles hn2 i α =
-      crimpAnglesAtOne hn2 (shiftAngles (by omega) ((i.1 + 2 * n - 1) % (2 * n)) α) := rfl
+      crimpAnglesAtOne hn2 (shiftAngles (by omega) ((i.val + 2 * n - 1) % (2 * n)) α) := rfl
 
 lemma crimpMV_def {n : ℕ} (hn2 : 2 ≤ n) (i : Fin (2 * n)) (f : MVAssignment (Fin (2 * n))) :
     crimpMV hn2 i f =
-      crimpMVAtOne hn2 (shiftMV (by omega) ((i.1 + 2 * n - 1) % (2 * n)) f) := rfl
+      crimpMVAtOne hn2 (shiftMV (by omega) ((i.val + 2 * n - 1) % (2 * n)) f) := rfl
 
 @[simp, grind =] lemma crimpAnglesAtOne_zero {R : Type*} [AddCommGroup R] {n : ℕ} (hn2 : 2 ≤ n)
     (α : Fin (2 * n) → R) :
@@ -176,21 +176,21 @@ lemma crimpMV_def {n : ℕ} (hn2 : 2 ≤ n) (i : Fin (2 * n)) (f : MVAssignment 
     crimpMV hn2 i f.flip = (crimpMV hn2 i f).flip := rfl
 
 lemma crimpAnglesAtOne_apply_of_ne_zero {R : Type*} [AddCommGroup R] {n : ℕ} (hn2 : 2 ≤ n)
-    (α : Fin (2 * n) → R) {u : Fin (2 * (n - 1))} (hu : u.1 ≠ 0) :
+    (α : Fin (2 * n) → R) {u : Fin (2 * (n - 1))} (hu : u.val ≠ 0) :
     crimpAnglesAtOne hn2 α u = α (crimpKeepIdx hn2 u) := by
   simp [crimpAnglesAtOne, crimpKeepIdx, hu]
 
 /-- Helper for shifting index `i` to position `1` by `s = (i.1 + 2 * n - 1) % (2 * n)`. -/
 lemma shiftToOne_indices {n : ℕ} (hn2 : 2 ≤ n) (i : Fin (2 * n)) :
-    let s := (i.1 + 2 * n - 1) % (2 * n)
+    let s := (i.val + 2 * n - 1) % (2 * n)
     (⟨(0 + s) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) = cyclicPred (by omega) i ∧
     (⟨(1 + s) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) = i ∧
     (⟨(2 + s) % (2 * n), Nat.mod_lt _ (by omega)⟩ : Fin (2 * n)) = cyclicSucc (by omega) i := by
   have hi := i.isLt
   refine ⟨by ext; simp [cyclicPred_val], by ext; dsimp; rw [Nat.add_mod_mod,
-    show 1 + (i.1 + 2 * n - 1) = i.1 + 2 * n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi],
+    show 1 + (i.val + 2 * n - 1) = i.val + 2 * n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi],
     by ext; dsimp; rw [Nat.add_mod_mod,
-      show 2 + (i.1 + 2 * n - 1) = (i.1 + 1) + 2 * n by omega, Nat.add_mod_right]⟩
+      show 2 + (i.val + 2 * n - 1) = (i.val + 1) + 2 * n by omega, Nat.add_mod_right]⟩
 
 /-- Crimping at sector `1` preserves the folded crease positions of all kept creases. -/
 theorem foldedCreasePos_crimpAnglesAtOne {R : Type*} [AddCommGroup R] {n : ℕ} (hn2 : 2 ≤ n)
@@ -228,7 +228,7 @@ theorem alternatingAngleSum_crimpAnglesAtOne {R : Type*} [AddCommGroup R] {n : �
       foldedCreasePos β ⟨k - 1, by omega⟩ + (-1 : ℤ) ^ (k - 1) • β ⟨k - 1, by omega⟩ := by
     intro k hk β
     have hset : Finset.univ = insert (⟨k - 1, by omega⟩ : Fin k)
-        (Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < (⟨k - 1, by omega⟩ : Fin k).1)) := by
+        (Finset.univ.filter (fun j : Fin k ↦ (j : ℕ) < (⟨k - 1, by omega⟩ : Fin k).val)) := by
       ext j; have := j.isLt; simp [Fin.ext_iff]; omega
     rw [alternatingAngleSum_def, hset, Finset.sum_insert (by simp), ← foldedCreasePos_def, add_comm]
   rw [hsum_eq (2 * (n - 1)) (by omega) (crimpAnglesAtOne hn2 α), hsum_eq (2 * n) (by omega) α]
@@ -256,7 +256,7 @@ theorem isPositiveAngleSeq_crimpAnglesAtOne {R : Type*} [AddCommGroup R] [Linear
     [IsOrderedAddMonoid R] {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) → R}
     (hpos : IsPositiveAngleSeq α) (hmin : IsWeakLocalMin (by omega) α ⟨1, by omega⟩) :
     IsPositiveAngleSeq (crimpAnglesAtOne hn2 α) := fun u ↦ by
-  by_cases hu : u.1 = 0
+  by_cases hu : u.val = 0
   · simp only [crimpAnglesAtOne, hu, ↓reduceIte]
     have hpred : cyclicPred (by omega : 0 < 2 * n) ⟨1, by omega⟩ = ⟨0, by omega⟩ := by
       ext; simp [cyclicPred_val, show 1 + 2 * n - 1 = 2 * n by omega]
@@ -268,7 +268,7 @@ theorem isPositiveAngleSeq_crimpAnglesAtOne {R : Type*} [AddCommGroup R] [Linear
 lemma isWeakLocalMin_one_shiftAngles {R : Type*} [Preorder R] {n : ℕ} (hn2 : 2 ≤ n)
     {α : Fin (2 * n) → R} {i : Fin (2 * n)} (hmin : IsWeakLocalMin (by omega) α i) :
     IsWeakLocalMin (by omega)
-      (shiftAngles (by omega) ((i.1 + 2 * n - 1) % (2 * n)) α) ⟨1, by omega⟩ := by
+      (shiftAngles (by omega) ((i.val + 2 * n - 1) % (2 * n)) α) ⟨1, by omega⟩ := by
   obtain ⟨h0, h1, h2⟩ := shiftToOne_indices hn2 i
   have hpred1 : cyclicPred (by omega : 0 < 2 * n) ⟨1, by omega⟩ = ⟨0, by omega⟩ := by
     ext; simp [cyclicPred_val, show 1 + 2 * n - 1 = 2 * n by omega]
@@ -325,8 +325,8 @@ theorem mvDiff_crimpMV {n : ℕ} (hn2 : 2 ≤ n) {i : Fin (2 * n)} {f : MVAssign
     (hne : f i ≠ f (cyclicSucc (by omega) i)) :
     (crimpMV hn2 i f).mvDiff = f.mvDiff := by
   obtain ⟨_, h1, h2⟩ := shiftToOne_indices hn2 i
-  have hne' : shiftMV (by omega) ((i.1 + 2 * n - 1) % (2 * n)) f ⟨1, by omega⟩ ≠
-      shiftMV (by omega) ((i.1 + 2 * n - 1) % (2 * n)) f ⟨2, by omega⟩ := by
+  have hne' : shiftMV (by omega) ((i.val + 2 * n - 1) % (2 * n)) f ⟨1, by omega⟩ ≠
+      shiftMV (by omega) ((i.val + 2 * n - 1) % (2 * n)) f ⟨2, by omega⟩ := by
     rw [shiftMV_apply, shiftMV_apply, h1, h2]; exact hne
   exact (mvDiff_crimpMVAtOne hn2 hne').trans (mvDiff_shiftMV (by omega) _ f)
 
@@ -345,18 +345,18 @@ variable {R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R]
 
 /-- Predecessor of a nonzero, non-one index in `Fin m` is nonzero. -/
 lemma cyclicPred_ne_zero_of_ne {m : ℕ} (hm : 0 < m) {u : Fin m}
-    (hu0 : u.1 ≠ 0) (hu1 : u.1 ≠ 1) : (cyclicPred hm u).1 ≠ 0 := by
+    (hu0 : u.val ≠ 0) (hu1 : u.val ≠ 1) : (cyclicPred hm u).val ≠ 0 := by
   simp only [cyclicPred_val]
-  rw [show u.1 + m - 1 = (u.1 - 1) + m by omega,
+  rw [show u.val + m - 1 = (u.val - 1) + m by omega,
     Nat.add_mod_right, Nat.mod_eq_of_lt (by have := u.isLt; omega)]; omega
 
 /-- In `Fin m` with `2 ≤ m`, no index equals its own cyclic predecessor. -/
 lemma cyclicPred_ne_self_of_two_le {m : ℕ} (hm : 2 ≤ m) (u : Fin m) :
     cyclicPred (by omega) u ≠ u := fun h ↦ by
   have hv := congrArg Fin.val h; simp only [cyclicPred_val] at hv
-  by_cases hu0 : u.1 = 0
+  by_cases hu0 : u.val = 0
   · rw [hu0, zero_add, Nat.mod_eq_of_lt (by omega)] at hv; omega
-  · rw [show u.1 + m - 1 = (u.1 - 1) + m by omega, Nat.add_mod_right,
+  · rw [show u.val + m - 1 = (u.val - 1) + m by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by have := u.isLt; omega)] at hv; omega
 
 /-- At a weak local minimum sector `1`, the folded crease positions satisfy
@@ -387,21 +387,21 @@ lemma foldedCreasePos_one_two_three {n : ℕ} (hn2 : 2 ≤ n) {α : Fin (2 * n) 
 
 private def crimpInsertVal {n : ℕ} (hn2 : 2 ≤ n) (σ' : Equiv.Perm (Fin (2 * (n - 1))))
     (i : Fin (2 * n)) : Fin (2 * n) :=
-  let h := (σ' ⟨0, by omega⟩).1
-  if i.1 = 0 then ⟨h, by have := (σ' ⟨0, by omega⟩).isLt; omega⟩
-  else if i.1 = 1 then ⟨h + 1, by have := (σ' ⟨0, by omega⟩).isLt; omega⟩
-  else if i.1 = 2 then ⟨h + 2, by have := (σ' ⟨0, by omega⟩).isLt; omega⟩
+  let h := (σ' ⟨0, by omega⟩).val
+  if i.val = 0 then ⟨h, by have := (σ' ⟨0, by omega⟩).isLt; omega⟩
+  else if i.val = 1 then ⟨h + 1, by have := (σ' ⟨0, by omega⟩).isLt; omega⟩
+  else if i.val = 2 then ⟨h + 2, by have := (σ' ⟨0, by omega⟩).isLt; omega⟩
   else
-    let r := (σ' ⟨i.1 - 2, by have := i.isLt; omega⟩).1
-    if r < h then ⟨r, by have := (σ' ⟨i.1 - 2, by have := i.isLt; omega⟩).isLt; omega⟩
-    else ⟨r + 2, by have := (σ' ⟨i.1 - 2, by have := i.isLt; omega⟩).isLt; omega⟩
+    let r := (σ' ⟨i.val - 2, by have := i.isLt; omega⟩).val
+    if r < h then ⟨r, by have := (σ' ⟨i.val - 2, by have := i.isLt; omega⟩).isLt; omega⟩
+    else ⟨r + 2, by have := (σ' ⟨i.val - 2, by have := i.isLt; omega⟩).isLt; omega⟩
 
 private lemma crimpInsertVal_val {n : ℕ} (hn2 : 2 ≤ n) (σ' : Equiv.Perm (Fin (2 * (n - 1))))
     (i : Fin (2 * n)) :
-    (crimpInsertVal hn2 σ' i).1 =
-      let h := (σ' ⟨0, by omega⟩).1
-      if i.1 = 0 then h else if i.1 = 1 then h + 1 else if i.1 = 2 then h + 2
-      else let r := (σ' ⟨i.1 - 2, by have := i.isLt; omega⟩).1; if r < h then r else r + 2 := by
+    (crimpInsertVal hn2 σ' i).val =
+      let h := (σ' ⟨0, by omega⟩).val
+      if i.val = 0 then h else if i.val = 1 then h + 1 else if i.val = 2 then h + 2
+      else let r := (σ' ⟨i.val - 2, by have := i.isLt; omega⟩).val; if r < h then r else r + 2 := by
   dsimp only [crimpInsertVal]; split_ifs <;> rfl
 
 private noncomputable def crimpInsertPerm {n : ℕ} (hn2 : 2 ≤ n)
@@ -410,12 +410,12 @@ private noncomputable def crimpInsertPerm {n : ℕ} (hn2 : 2 ≤ n)
     (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun i j hij ↦ by
       have hv := congrArg Fin.val hij
       rw [crimpInsertVal_val, crimpInsertVal_val] at hv; dsimp only at hv
-      have hinj_x : ∀ (x : Fin (2 * n)), x.1 ≠ 0 → x.1 ≠ 1 → x.1 ≠ 2 →
-          (σ' ⟨x.1 - 2, by have := x.isLt; omega⟩).1 ≠ (σ' ⟨0, by omega⟩).1 :=
+      have hinj_x : ∀ (x : Fin (2 * n)), x.val ≠ 0 → x.val ≠ 1 → x.val ≠ 2 →
+          (σ' ⟨x.val - 2, by have := x.isLt; omega⟩).val ≠ (σ' ⟨0, by omega⟩).val :=
         fun x hx0 _ _ heq ↦ by
           have hval := congrArg Fin.val (σ'.injective (Fin.ext heq)); dsimp at hval; omega
-      by_cases hi012 : i.1 = 0 ∨ i.1 = 1 ∨ i.1 = 2 <;>
-        by_cases hj012 : j.1 = 0 ∨ j.1 = 1 ∨ j.1 = 2
+      by_cases hi012 : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 <;>
+        by_cases hj012 : j.val = 0 ∨ j.val = 1 ∨ j.val = 2
       · rcases hi012 with hi | hi | hi <;> rcases hj012 with hj | hj | hj <;>
           simp [hi, hj] at hv <;> ext <;> omega
       · push Not at hj012; rcases hj012 with ⟨hj0, hj1, hj2⟩
@@ -429,8 +429,8 @@ private noncomputable def crimpInsertPerm {n : ℕ} (hn2 : 2 ≤ n)
       · push Not at hi012 hj012
         rcases hi012 with ⟨hi0, hi1, hi2⟩; rcases hj012 with ⟨hj0, hj1, hj2⟩
         simp only [hi0, hi1, hi2, hj0, hj1, hj2, ↓reduceIte] at hv
-        have hr_eq : (σ' ⟨i.1 - 2, by have := i.isLt; omega⟩).1 =
-            (σ' ⟨j.1 - 2, by have := j.isLt; omega⟩).1 := by split_ifs at hv <;> omega
+        have hr_eq : (σ' ⟨i.val - 2, by have := i.isLt; omega⟩).val =
+            (σ' ⟨j.val - 2, by have := j.isLt; omega⟩).val := by split_ifs at hv <;> omega
         have harg := congrArg Fin.val (σ'.injective (Fin.ext hr_eq)); dsimp at harg; ext; omega,
       rfl⟩
 
@@ -440,20 +440,20 @@ private lemma crimpInsertPerm_strictMono_rank {n : ℕ} (hn2 : 2 ≤ n)
       crimpInsertPerm hn2 σ' (crimpKeepIdx hn2 (σ'.symm r))) := by
   intro r₁ r₂ hr
   simp only [Fin.lt_def] at hr ⊢
-  change (crimpInsertVal hn2 σ' _).1 < (crimpInsertVal hn2 σ' _).1
+  change (crimpInsertVal hn2 σ' _).val < (crimpInsertVal hn2 σ' _).val
   have val_keep : ∀ w : Fin (2 * (n - 1)),
-      (crimpInsertVal hn2 σ' (crimpKeepIdx hn2 w)).1 =
-        if (σ' w).1 ≤ (σ' ⟨0, by omega⟩).1 then (σ' w).1 else (σ' w).1 + 2 := fun w ↦ by
+      (crimpInsertVal hn2 σ' (crimpKeepIdx hn2 w)).val =
+        if (σ' w).val ≤ (σ' ⟨0, by omega⟩).val then (σ' w).val else (σ' w).val + 2 := fun w ↦ by
     rw [crimpInsertVal_val]; dsimp only
-    by_cases hw0 : w.1 = 0
+    by_cases hw0 : w.val = 0
     · rw [show w = ⟨0, by omega⟩ from Fin.ext hw0]; simp
-    · have hsub : (⟨(crimpKeepIdx hn2 w).1 - 2, by have := (crimpKeepIdx hn2 w).isLt; omega⟩ :
+    · have hsub : (⟨(crimpKeepIdx hn2 w).val - 2, by have := (crimpKeepIdx hn2 w).isLt; omega⟩ :
           Fin (2 * (n - 1))) = w := by ext; simp [crimpKeepIdx_val, hw0]
-      have hne : (σ' w).1 ≠ (σ' ⟨0, by omega⟩).1 := fun heq ↦
+      have hne : (σ' w).val ≠ (σ' ⟨0, by omega⟩).val := fun heq ↦
         hw0 (congrArg Fin.val (σ'.injective (Fin.ext heq)))
-      simp only [show (crimpKeepIdx hn2 w).1 ≠ 0 by simp [crimpKeepIdx_val, hw0],
-        show (crimpKeepIdx hn2 w).1 ≠ 1 by simp [crimpKeepIdx_val, hw0],
-        show (crimpKeepIdx hn2 w).1 ≠ 2 by simp [crimpKeepIdx_val, hw0], ↓reduceIte, hsub]
+      simp only [show (crimpKeepIdx hn2 w).val ≠ 0 by simp [crimpKeepIdx_val, hw0],
+        show (crimpKeepIdx hn2 w).val ≠ 1 by simp [crimpKeepIdx_val, hw0],
+        show (crimpKeepIdx hn2 w).val ≠ 2 by simp [crimpKeepIdx_val, hw0], ↓reduceIte, hsub]
       split_ifs <;> omega
   rw [val_keep, val_keep, σ'.apply_symm_apply, σ'.apply_symm_apply]; split_ifs <;> omega
 
@@ -483,37 +483,37 @@ private lemma crimpInsertPerm_keep_between_iff {n : ℕ} (hn2 : 2 ≤ n)
       ← hm.monotone.map_min, ← hm.monotone.map_max, hm.lt_iff_lt, hm.lt_iff_lt]
 
 private lemma crimpInsertPerm_keep_out {n : ℕ} (hn2 : 2 ≤ n)
-    (σ' : Equiv.Perm (Fin (2 * (n - 1)))) {w : Fin (2 * (n - 1))} (hw0 : w.1 ≠ 0) :
-    (crimpInsertPerm hn2 σ' (crimpKeepIdx hn2 w)).1 < (σ' ⟨0, by omega⟩).1 ∨
-      (σ' ⟨0, by omega⟩).1 + 2 < (crimpInsertPerm hn2 σ' (crimpKeepIdx hn2 w)).1 := by
-  set h := (σ' ⟨0, by omega⟩).1
-  change (crimpInsertVal hn2 σ' _).1 < h ∨ h + 2 < (crimpInsertVal hn2 σ' _).1
+    (σ' : Equiv.Perm (Fin (2 * (n - 1)))) {w : Fin (2 * (n - 1))} (hw0 : w.val ≠ 0) :
+    (crimpInsertPerm hn2 σ' (crimpKeepIdx hn2 w)).val < (σ' ⟨0, by omega⟩).val ∨
+      (σ' ⟨0, by omega⟩).val + 2 < (crimpInsertPerm hn2 σ' (crimpKeepIdx hn2 w)).val := by
+  set h := (σ' ⟨0, by omega⟩).val
+  change (crimpInsertVal hn2 σ' _).val < h ∨ h + 2 < (crimpInsertVal hn2 σ' _).val
   rw [crimpInsertVal_val]; dsimp only
-  have hsub : (⟨(crimpKeepIdx hn2 w).1 - 2, by have := (crimpKeepIdx hn2 w).isLt; omega⟩ :
+  have hsub : (⟨(crimpKeepIdx hn2 w).val - 2, by have := (crimpKeepIdx hn2 w).isLt; omega⟩ :
       Fin (2 * (n - 1))) = w := by ext; simp [crimpKeepIdx_val, hw0]
-  have hne : (σ' w).1 ≠ h := fun heq ↦ hw0 (congrArg Fin.val (σ'.injective (Fin.ext heq)))
-  simp only [show (crimpKeepIdx hn2 w).1 ≠ 0 by simp [crimpKeepIdx_val, hw0],
-    show (crimpKeepIdx hn2 w).1 ≠ 1 by simp [crimpKeepIdx_val, hw0],
-    show (crimpKeepIdx hn2 w).1 ≠ 2 by simp [crimpKeepIdx_val, hw0], ↓reduceIte, hsub]
-  change (if (σ' w).1 < h then _ else _) < h ∨ h + 2 < (if (σ' w).1 < h then _ else _)
+  have hne : (σ' w).val ≠ h := fun heq ↦ hw0 (congrArg Fin.val (σ'.injective (Fin.ext heq)))
+  simp only [show (crimpKeepIdx hn2 w).val ≠ 0 by simp [crimpKeepIdx_val, hw0],
+    show (crimpKeepIdx hn2 w).val ≠ 1 by simp [crimpKeepIdx_val, hw0],
+    show (crimpKeepIdx hn2 w).val ≠ 2 by simp [crimpKeepIdx_val, hw0], ↓reduceIte, hsub]
+  change (if (σ' w).val < h then _ else _) < h ∨ h + 2 < (if (σ' w).val < h then _ else _)
   split_ifs <;> omega
 
 private lemma crimpInsertPerm_val_zero_one_two {n : ℕ} (hn2 : 2 ≤ n)
     (σ' : Equiv.Perm (Fin (2 * (n - 1)))) :
-    let h := (σ' ⟨0, by omega⟩).1
-    (crimpInsertPerm hn2 σ' ⟨0, by omega⟩).1 = h ∧
-    (crimpInsertPerm hn2 σ' ⟨1, by omega⟩).1 = h + 1 ∧
-    (crimpInsertPerm hn2 σ' ⟨2, by omega⟩).1 = h + 2 := by
+    let h := (σ' ⟨0, by omega⟩).val
+    (crimpInsertPerm hn2 σ' ⟨0, by omega⟩).val = h ∧
+    (crimpInsertPerm hn2 σ' ⟨1, by omega⟩).val = h + 1 ∧
+    (crimpInsertPerm hn2 σ' ⟨2, by omega⟩).val = h + 2 := by
   refine ⟨?_, ?_, ?_⟩ <;>
-    (change (crimpInsertVal hn2 σ' _).1 = _; simp [crimpInsertVal_val])
+    (change (crimpInsertVal hn2 σ' _).val = _; simp [crimpInsertVal_val])
 
 private lemma crimpKeepIdx_surj {n : ℕ} (hn2 : 2 ≤ n)
-    (j : Fin (2 * n)) (hj1 : j.1 ≠ 1) (hj2 : j.1 ≠ 2) :
+    (j : Fin (2 * n)) (hj1 : j.val ≠ 1) (hj2 : j.val ≠ 2) :
     ∃ u : Fin (2 * (n - 1)), crimpKeepIdx hn2 u = j := by
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · exact ⟨⟨0, by omega⟩, Fin.ext hj0.symm⟩
-  · exact ⟨⟨j.1 - 2, by have := j.isLt; omega⟩,
-      by ext; simp [crimpKeepIdx_val, show j.1 - 2 ≠ 0 by omega]; omega⟩
+  · exact ⟨⟨j.val - 2, by have := j.isLt; omega⟩,
+      by ext; simp [crimpKeepIdx_val, show j.val - 2 ≠ 0 by omega]; omega⟩
 
 private lemma crimpInsert_small_idx_lemmas {n : ℕ} (hn2 : 2 ≤ n) :
     cyclicPred (by omega : 0 < 2 * n) ⟨1, by omega⟩ = ⟨0, by omega⟩ ∧
@@ -541,19 +541,19 @@ private lemma crimpInsert_sign_iff {n : ℕ} (hn2 : 2 ≤ n)
       crimpInsertPerm hn2 σ' (cyclicPred (by omega) i) < crimpInsertPerm hn2 σ' i := by
   obtain ⟨hσ0, hσ1, hσ2⟩ := crimpInsertPerm_val_zero_one_two hn2 σ'
   obtain ⟨hpred1, hpred2, hpred3, hpred1', hkeep0, hkeep1⟩ := crimpInsert_small_idx_lemmas hn2
-  by_cases hi1 : i.1 = 1
+  by_cases hi1 : i.val = 1
   · have hi : i = ⟨1, by omega⟩ := Fin.ext hi1
     rw [hi, hpred1]; change (-1 : ℤ) ^ 1 * (f ⟨1, by omega⟩).toInt = 1 ↔ _
     rw [hf1]; simp only [CreaseSign.toInt_valley, pow_one, mul_neg, mul_one, neg_neg, true_iff]
     exact Fin.lt_def.mpr (by omega)
-  · by_cases hi2 : i.1 = 2
+  · by_cases hi2 : i.val = 2
     · have hi : i = ⟨2, by omega⟩ := Fin.ext hi2
       rw [hi, hpred2]; change (-1 : ℤ) ^ 2 * (f ⟨2, by omega⟩).toInt = 1 ↔ _
       rw [hf2]; simp only [CreaseSign.toInt_mountain, Int.reducePow, mul_one, true_iff]
       exact Fin.lt_def.mpr (by omega)
     · obtain ⟨u, rfl⟩ := crimpKeepIdx_surj hn2 i hi1 hi2
       rw [crimpKeepIdx_neg_one_pow hn2 u, ← crimpMVAtOne_apply hn2 f u, hσ'.sign_iff u]
-      by_cases hu1 : u.1 = 1
+      by_cases hu1 : u.val = 1
       · have hu : u = ⟨1, by omega⟩ := Fin.ext hu1
         rw [hu, hpred1', hkeep1, hpred3,
           ← crimpInsertPerm_keep_lt_iff hn2 σ' ⟨0, by omega⟩ ⟨1, by omega⟩, hkeep0, hkeep1]
@@ -603,16 +603,16 @@ private lemma crimpInsert_no_piercing {n : ℕ} (hn2 : 2 ≤ n)
   have hsucc0' : cyclicSucc h2n' u0 = u1 := by
     ext; simp [u0, u1, Nat.mod_eq_of_lt (by omega : 1 < 2 * (n - 1))]
   intro hbet
-  have hnot_i1 : i.1 ≠ 1 := fun hi1 ↦ by
+  have hnot_i1 : i.val ≠ 1 := fun hi1 ↦ by
     have hi : i = i1 := Fin.ext hi1; rw [hi, hpred1] at hbet
     simp only [Fin.lt_def, min_def, max_def] at hbet
     dsimp only [σ, i0, i1] at hσ0 hσ1 hbet; split_ifs at hbet <;> omega
-  have hnot_i2 : i.1 ≠ 2 := fun hi2 ↦ by
+  have hnot_i2 : i.val ≠ 2 := fun hi2 ↦ by
     have hi : i = i2 := Fin.ext hi2; rw [hi, hpred2] at hbet
     simp only [Fin.lt_def, min_def, max_def] at hbet
     dsimp only [σ, i1, i2] at hσ1 hσ2 hbet; split_ifs at hbet <;> omega
   obtain ⟨u, rfl⟩ := crimpKeepIdx_surj hn2 i hnot_i1 hnot_i2
-  by_cases hj012 : j.1 = 0 ∨ j.1 = 1 ∨ j.1 = 2
+  by_cases hj012 : j.val = 0 ∨ j.val = 1 ∨ j.val = 2
   · have hp_in_03 : foldedCreasePos α i0 < foldedCreasePos α (crimpKeepIdx hn2 u) ∧
         foldedCreasePos α (crimpKeepIdx hn2 u) < foldedCreasePos α i3 := by
       rcases hj012 with hj0 | hj1 | hj2
@@ -625,12 +625,12 @@ private lemma crimpInsert_no_piercing {n : ℕ} (hn2 : 2 ≤ n)
       · have hj : j = i2 := Fin.ext hj2
         rw [hj, hsucc2, min_eq_left (le_of_lt hp23), max_eq_right (le_of_lt hp23)] at hp
         exact ⟨lt_of_le_of_lt hp02 hp.1, hp.2⟩
-    have hu0 : u.1 ≠ 0 := fun hu0 ↦ by
+    have hu0 : u.val ≠ 0 := fun hu0 ↦ by
       have hu : u = u0 := Fin.ext hu0; rw [hu, hkeep0] at hp_in_03; exact lt_irrefl _ hp_in_03.1
-    have hu1 : u.1 ≠ 1 := fun hu1 ↦ by
+    have hu1 : u.val ≠ 1 := fun hu1 ↦ by
       have hu : u = u1 := Fin.ext hu1; rw [hu, hkeep1] at hp_in_03; exact lt_irrefl _ hp_in_03.2
     rw [cyclicPred_crimpKeepIdx_of_ne_one hn2 hu1] at hbet
-    have hj_in : (σ' u0).1 ≤ (σ j).1 ∧ (σ j).1 ≤ (σ' u0).1 + 2 := by
+    have hj_in : (σ' u0).val ≤ (σ j).val ∧ (σ j).val ≤ (σ' u0).val + 2 := by
       rcases hj012 with hj0 | hj1 | hj2
       · have hj : j = i0 := Fin.ext hj0; rw [hj]; dsimp only [σ, i0, u0] at hσ0 ⊢; omega
       · have hj : j = i1 := Fin.ext hj1; rw [hj]; dsimp only [σ, i1, u0] at hσ1 ⊢; omega
@@ -650,12 +650,12 @@ private lemma crimpInsert_no_piercing {n : ℕ} (hn2 : 2 ≤ n)
       ((crimpInsertPerm_keep_between_iff hn2 σ' (cyclicPred h2n' u) u u0).mp h0_bet)
   · push Not at hj012; rcases hj012 with ⟨hj0, hj1, hj2⟩
     obtain ⟨v, rfl⟩ := crimpKeepIdx_surj hn2 j hj1 hj2
-    have hv0 : v.1 ≠ 0 := fun hv0 ↦ hj0 (by simp [crimpKeepIdx_val, hv0])
+    have hv0 : v.val ≠ 0 := fun hv0 ↦ hj0 (by simp [crimpKeepIdx_val, hv0])
     have hv_out := crimpInsertPerm_keep_out hn2 σ' hv0
     have hv_bet : min (σ (crimpKeepIdx hn2 (cyclicPred h2n' u))) (σ (crimpKeepIdx hn2 u)) <
         σ (crimpKeepIdx hn2 v) ∧ σ (crimpKeepIdx hn2 v) <
         max (σ (crimpKeepIdx hn2 (cyclicPred h2n' u))) (σ (crimpKeepIdx hn2 u)) := by
-      by_cases hu1 : u.1 = 1
+      by_cases hu1 : u.val = 1
       · have hu : u = u1 := Fin.ext hu1
         rw [hu, hpred1', hkeep0, hkeep1]; rw [hu, hkeep1, hpred3] at hbet
         simp only [Fin.lt_def, min_def, max_def] at hbet hv_out ⊢
@@ -688,26 +688,26 @@ private lemma crimpInsert_no_crossing {n : ℕ} (hn2 : 2 ≤ n)
   let u1 : Fin (2 * (n - 1)) := ⟨1, by omega⟩
   obtain ⟨hσ0, hσ1, hσ2⟩ := crimpInsertPerm_val_zero_one_two hn2 σ'
   obtain ⟨hpred1, hpred2, hpred3, hpred1', hkeep0, hkeep1⟩ := crimpInsert_small_idx_lemmas hn2
-  set h := (σ' u0).1
+  set h := (σ' u0).val
   intro hcross
-  have hnot_consec : ∀ a b c d : Fin (2 * n), a.1 + 1 = b.1 → ¬ IntervalsCross a b c d := by
+  have hnot_consec : ∀ a b c d : Fin (2 * n), a.val + 1 = b.val → ¬ IntervalsCross a b c d := by
     intro a b c d hcon hc; rw [intervalsCross_iff] at hc
     simp only [Fin.lt_def, min_def, max_def] at hc
     rcases hc with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ <;> split_ifs at h1 h2 h3 <;> omega
-  by_cases hi1 : i.1 = 1
+  by_cases hi1 : i.val = 1
   · have hi : i = i1 := Fin.ext hi1
     exact hnot_consec _ _ _ _
       (by rw [hi, hpred1]; dsimp only [σ, i0, i1] at hσ0 hσ1 ⊢; omega) hcross
-  · by_cases hi2 : i.1 = 2
+  · by_cases hi2 : i.val = 2
     · have hi : i = i2 := Fin.ext hi2
       exact hnot_consec _ _ _ _
         (by rw [hi, hpred2]; dsimp only [σ, i1, i2] at hσ1 hσ2 ⊢; omega) hcross
-    · by_cases hj1 : j.1 = 1
+    · by_cases hj1 : j.val = 1
       · have hj : j = i1 := Fin.ext hj1
         exact hnot_consec _ _ _ _
           (by rw [hj, hpred1]; dsimp only [σ, i0, i1] at hσ0 hσ1 ⊢; omega)
           (intervalsCross_symm hcross)
-      · by_cases hj2 : j.1 = 2
+      · by_cases hj2 : j.val = 2
         · have hj : j = i2 := Fin.ext hj2
           exact hnot_consec _ _ _ _
             (by rw [hj, hpred2]; dsimp only [σ, i1, i2] at hσ1 hσ2 ⊢; omega)
@@ -717,8 +717,8 @@ private lemma crimpInsert_no_crossing {n : ℕ} (hn2 : 2 ≤ n)
           have heven' : Even ((u : ℕ) + (v : ℕ)) := by
             rwa [Nat.even_add, crimpKeepIdx_even_iff, crimpKeepIdx_even_iff,
               ← Nat.even_add] at heven
-          have hshift_end : ∀ a b c d : Fin (2 * n), a.1 = h + 2 → (b.1 < h ∨ h + 2 < b.1) →
-              (c.1 < h ∨ h + 2 < c.1) → (d.1 < h ∨ h + 2 < d.1) →
+          have hshift_end : ∀ a b c d : Fin (2 * n), a.val = h + 2 → (b.val < h ∨ h + 2 < b.val) →
+              (c.val < h ∨ h + 2 < c.val) → (d.val < h ∨ h + 2 < d.val) →
               IntervalsCross a b c d → IntervalsCross (σ i0) b c d := by
             intro a b c d ha hb hc hd hcr; rw [intervalsCross_iff] at hcr ⊢
             simp only [Fin.lt_def, min_def, max_def] at hcr ⊢
@@ -729,16 +729,17 @@ private lemma crimpInsert_no_crossing {n : ℕ} (hn2 : 2 ≤ n)
           have h3_out := crimpInsertPerm_keep_out hn2 σ' (w := u1) (by simp [u1])
           rw [hkeep1] at h3_out
           have hsep : ∀ (w z : Fin (2 * (n - 1))), Even ((w : ℕ) + (z : ℕ)) → w ≠ z →
-              w.1 = 1 → z.1 ≠ 0 ∧ z.1 ≠ 1 ∧ (cyclicPred h2n' z).1 ≠ 0 := fun w z hev hne hw1 ↦ by
-            have hz0 : z.1 ≠ 0 := fun hz0 ↦
+              w.val = 1 → z.val ≠ 0 ∧ z.val ≠ 1 ∧ (cyclicPred h2n' z).val ≠ 0 :=
+                  fun w z hev hne hw1 ↦ by
+            have hz0 : z.val ≠ 0 := fun hz0 ↦
               absurd (by rwa [hw1, hz0] at hev : Even (1 + 0)) (by decide)
-            have hz1 : z.1 ≠ 1 := fun hz1 ↦ hne (Fin.ext (hw1.trans hz1.symm))
+            have hz1 : z.val ≠ 1 := fun hz1 ↦ hne (Fin.ext (hw1.trans hz1.symm))
             exact ⟨hz0, hz1, cyclicPred_ne_zero_of_ne h2n' hz0 hz1⟩
           have hne_uv : u ≠ v := fun huv ↦ by subst huv; exact not_intervalsCross_self _ _ hcross
           have hcross1 : IntervalsCross (σ (crimpKeepIdx hn2 (cyclicPred h2n' u)))
               (σ (crimpKeepIdx hn2 u)) (σ (cyclicPred h2n (crimpKeepIdx hn2 v)))
               (σ (crimpKeepIdx hn2 v)) := by
-            by_cases hu1 : u.1 = 1
+            by_cases hu1 : u.val = 1
             · obtain ⟨hv0, hv1, hpv0⟩ := hsep u v heven' hne_uv hu1
               have hu : u = u1 := Fin.ext hu1
               rw [hu, hpred1', hkeep0, hkeep1, cyclicPred_crimpKeepIdx_of_ne_one hn2 hv1]
@@ -749,7 +750,7 @@ private lemma crimpInsert_no_crossing {n : ℕ} (hn2 : 2 ≤ n)
           have hcross2 : IntervalsCross (σ (crimpKeepIdx hn2 (cyclicPred h2n' u)))
               (σ (crimpKeepIdx hn2 u)) (σ (crimpKeepIdx hn2 (cyclicPred h2n' v)))
               (σ (crimpKeepIdx hn2 v)) := by
-            by_cases hv1 : v.1 = 1
+            by_cases hv1 : v.val = 1
             · obtain ⟨hu0, _, hpu0⟩ := hsep v u (by rwa [add_comm]) hne_uv.symm hv1
               have hv : v = u1 := Fin.ext hv1
               rw [hv, hpred1', hkeep0, hkeep1]; rw [hv, hkeep1, hpred3] at hcross1
@@ -801,10 +802,10 @@ theorem isFoldableFlatVertex_of_crimp {n : ℕ} (hn2 : 2 ≤ n) {i : Fin (2 * n)
     (hfold' : IsFoldableFlatVertex (by omega) (crimpAngles hn2 i α) (crimpMV hn2 i f)) :
     IsFoldableFlatVertex (by omega) α f := by
   obtain ⟨_, h1, h2⟩ := shiftToOne_indices hn2 i
-  have hne' : shiftMV (by omega) ((i.1 + 2 * n - 1) % (2 * n)) f ⟨1, by omega⟩ ≠
-      shiftMV (by omega) ((i.1 + 2 * n - 1) % (2 * n)) f ⟨2, by omega⟩ := by
+  have hne' : shiftMV (by omega) ((i.val + 2 * n - 1) % (2 * n)) f ⟨1, by omega⟩ ≠
+      shiftMV (by omega) ((i.val + 2 * n - 1) % (2 * n)) f ⟨2, by omega⟩ := by
     rw [shiftMV_apply, shiftMV_apply, h1, h2]; exact hne
-  rw [← isFoldableFlatVertex_shift_iff (by omega) ((i.1 + 2 * n - 1) % (2 * n)) hK f]
+  rw [← isFoldableFlatVertex_shift_iff (by omega) ((i.val + 2 * n - 1) % (2 * n)) hK f]
   exact isFoldableFlatVertex_of_crimpAtOne hn2 (isPositiveAngleSeq_shiftAngles (by omega) _ hpos)
     (isWeakLocalMin_one_shiftAngles hn2 hmin) hne' hfold'
 

@@ -39,6 +39,12 @@ bi-infinite Rademacher and moving-average separation witnesses.
   `ProbabilityTheory.isWeaklyStationary_maOneCoordProcess`,
   `ProbabilityTheory.not_isWhiteNoise_maOneCoordProcess`: nontrivial positive and negative
   separation witnesses on `ℤ → Bool`.
+
+## References
+
+* M. Karanasos, A. Paraskevopoulos, T. Magdalinos, A. Canepa, *A unified theory for ARMA models
+  with varying coefficients: One solution fits all*, arXiv:2110.06168 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

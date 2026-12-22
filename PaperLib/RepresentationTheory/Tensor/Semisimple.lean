@@ -11,68 +11,60 @@ public import TauCeti.RepresentationTheory.Tensor.Power
 
 import PaperLib.RepresentationTheory.Rep.FiniteIndexSemisimple
 import PaperLib.RepresentationTheory.Tensor.Power
-import PaperLib.RingTheory.Semisimple.Separable
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RepresentationTheory.Maschke
-import Mathlib.RingTheory.Artinian.Module
-import Mathlib.RingTheory.Jacobson.Semiprimary
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Faithful
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
-import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.BaseChange.Semisimple
+import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Chevalley's Theorem: Semisimplicity of Base Changes, Tensor Products, and Exterior Powers
 
-This module establishes base-change transfer of semisimplicity for linear representations and
+This module establishes base-change descent of semisimplicity for linear representations and
 Chevalley's theorem on semisimplicity of tensor products, finite indexed tensor products, tensor
 powers, and exterior powers of finite-dimensional semisimple group representations over fields of
 characteristic zero:
 
-1. **Functorial preservation of semisimplicity**: semisimplicity of representations is preserved
-   under surjective intertwining maps (`Representation.IsSemisimpleRepresentation.of_surjective`),
-   representation equivalences (`Representation.Equiv.isSemisimpleRepresentation_iff`), direct
-   products (`Representation.IsSemisimpleRepresentation.prod`), and holds for every irreducible
-   representation (`Representation.IsIrreducible.isSemisimpleRepresentation`).
-2. **Base change and descent of semisimplicity**:
+1. **Base change and descent of semisimplicity**:
    - **Faithful-retraction descent** (`Representation.isSemisimpleRepresentation_of_baseChange`):
      over any field extension `K / k` and any monoid `G` on an arbitrary (possibly
      infinite-dimensional) `k`-vector space `V`, if `ρ.baseChange K` is semisimple then `ρ` is
      semisimple, proved by contracting a `G`-equivariant projection on `K ⊗[k] V` against a
      `k`-linear functional `r : K →ₗ[k] k` with `r 1 = 1`.
-   - **Perfect-field ascent** (`Representation.IsSemisimpleRepresentation.baseChange`): over a
-     perfect field `k` (in particular any characteristic-zero field), any monoid `G`, and any
-     finite-dimensional `V`, if `ρ` is semisimple then `ρ.baseChange K` is semisimple, proved via
-     Artinian faithfulness of `A := ρ.asAlgebraHom.range ≤ Module.End k V` and associative
-     separability (`IsSemisimpleRing.tensorProduct_of_perfectField`).
-3. **Chevalley's theorem in characteristic zero**:
+   - **Perfect-field ascent** (`Representation.IsSemisimpleRepresentation.baseChange`): dot-notation
+     form of `Representation.isSemisimpleRepresentation_baseChange` from `TauCeti`.
+2. **Chevalley's theorem in characteristic zero**:
    - For any characteristic-zero field `k`, arbitrary group `G`, and finite-dimensional semisimple
      representations `ρ` and `σ`, the tensor product `ρ.tprod σ` is semisimple
      (`Representation.IsSemisimpleRepresentation.tprod`). Over an algebraically closed field on
      `Fin n → k`, the proof passes to the reduced Zariski closure `Q` of the image of `G` in `GL_n`,
-     shows that the identity component `Q⁰` has trivial unipotent radical via faithfulness and
-     complete reducibility of the standard representation, applies complete reducibility for
-     reductive groups (`TauCeti.Comodule.isCompletelyReducible_of_reductive`) to `(Fin n → k) ⊗
-     (Fin n → k)`, lifts across the finite component group `Q(k) / Q⁰(k)` via coset averaging, and
-     uses point separation of the vanishing ideal to recover `G`-invariant complements; general
-     carriers, general pairs `(ρ, σ)`, and arbitrary characteristic-zero base fields then follow via
-     coordinate transport, direct-sum projection, and base-change descent.
+     shows that the identity component `Q⁰` is reductive via triviality of its unipotent radical
+     (`FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_of_isFaithful`),
+     applies complete reducibility for reductive groups
+     (`TauCeti.Comodule.isCompletelyReducible_of_reductive`) to `(Fin n → k) ⊗ (Fin n → k)`, lifts
+     across the finite component group `Q(k) / Q⁰(k)` via coset averaging, and uses point separation
+     of the vanishing ideal to recover `G`-invariant complements; general carriers, general pairs
+     `(ρ, σ)`, and arbitrary characteristic-zero base fields then follow via coordinate transport,
+     direct-sum projection, and base-change descent.
    - Consequently, finite indexed tensor products (`IsSemisimpleRepresentation.piTensorProduct`),
      tensor powers (`IsSemisimpleRepresentation.tensorPower`), and exterior powers
      (`IsSemisimpleRepresentation.exteriorPower`,
      `IsIrreducible.isSemisimpleRepresentation_exteriorPower`) of finite-dimensional semisimple
      (or irreducible) representations over characteristic-zero fields are semisimple.
-4. **Concrete witnesses and characteristic-`2` sharpness**:
+3. **Concrete witnesses and characteristic-`2` sharpness**:
    - A nontrivial `3`-dimensional cyclic-shift representation of the infinite group
      `Multiplicative ℤ` over `ℚ` whose exterior square is semisimple.
    - The `2`-dimensional standard irreducible representation of `Equiv.Perm (Fin 3)` over `ZMod 2`,
@@ -81,10 +73,6 @@ characteristic zero:
 
 ## Main declarations
 
-- `Representation.IsSemisimpleRepresentation.of_surjective`,
-  `Representation.Equiv.isSemisimpleRepresentation_iff`,
-  `Representation.IsSemisimpleRepresentation.prod`,
-  `Representation.IsIrreducible.isSemisimpleRepresentation`
 - `Representation.isSemisimpleRepresentation_of_baseChange`,
   `Representation.IsSemisimpleRepresentation.baseChange`
 - `Representation.IsSemisimpleRepresentation.tprod`,
@@ -99,6 +87,11 @@ characteristic zero:
   `Representation.isIrreducible_stdS3Mod2Rep`,
   `Representation.isSemisimpleRepresentation_stdS3Mod2Rep`,
   `Representation.not_isSemisimpleRepresentation_stdS3Mod2Rep_tprod`
+
+## References
+
+* Hongsheng Hu, *On exterior powers of reflection representations, II*, arXiv:2401.08215 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,77 +99,6 @@ public section
 open scoped Matrix MonoidAlgebra TensorProduct
 
 namespace Representation
-
-/-! ### Functorial preservation of semisimplicity -/
-
-section Functorial
-
-variable {k G V W : Type*} [Field k] [Monoid G]
-  [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
-
-/-- A quotient of a semisimple representation along a surjective intertwining map is semisimple. -/
-theorem IsSemisimpleRepresentation.of_surjective {ρ : Representation k G V}
-    {σ : Representation k G W} (hρ : ρ.IsSemisimpleRepresentation)
-    (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
-    σ.IsSemisimpleRepresentation := by
-  have _ : IsSemisimpleModule k[G] ρ.asModule :=
-    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp hρ
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
-  let φ : ρ.asModule →ₗ[k[G]] σ.asModule := IntertwiningMap.equivLinearMapAsModule ρ σ f
-  have hφ : Function.Surjective φ := by
-    intro y
-    obtain ⟨v, hv⟩ := hf (σ.asModuleEquiv y)
-    refine ⟨ρ.asModuleEquiv.symm v, σ.asModuleEquiv.injective ?_⟩
-    have hφv : φ (ρ.asModuleEquiv.symm v) = σ.asModuleEquiv.symm (f v) := by
-      apply σ.asModuleEquiv.eq_symm_apply.mpr
-      dsimp only [φ]
-      rw [IntertwiningMap.equivLinearMapAsModule_apply, Representation.asModuleEquiv_symm_apply]
-      exact Representation.asModuleEquiv_apply (show σ.asModule from f v)
-    rw [hφv, LinearEquiv.apply_symm_apply, hv]
-  exact (LinearEquiv.isSemisimpleModule_iff (φ.quotKerEquivOfSurjective hφ)).mp inferInstance
-
-/-- Equivalent representations are simultaneously semisimple. -/
-theorem Equiv.isSemisimpleRepresentation_iff {ρ : Representation k G V}
-    {σ : Representation k G W} (e : ρ.Equiv σ) :
-    ρ.IsSemisimpleRepresentation ↔ σ.IsSemisimpleRepresentation :=
-  ⟨fun h ↦ h.of_surjective e.toIntertwiningMap e.surjective,
-   fun h ↦ h.of_surjective e.symm.toIntertwiningMap e.symm.surjective⟩
-
-/-- Every irreducible representation is semisimple. -/
-theorem IsIrreducible.isSemisimpleRepresentation {ρ : Representation k G V}
-    (hρ : ρ.IsIrreducible) : ρ.IsSemisimpleRepresentation := by
-  have _ : IsSimpleModule k[G] ρ.asModule :=
-    (irreducible_iff_isSimpleModule_asModule ρ).mp hρ
-  exact (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mpr inferInstance
-
-/-- The direct product of two semisimple representations is semisimple. -/
-theorem IsSemisimpleRepresentation.prod {ρ : Representation k G V}
-    {σ : Representation k G W} (hρ : ρ.IsSemisimpleRepresentation)
-    (hσ : σ.IsSemisimpleRepresentation) :
-    (ρ.prod σ).IsSemisimpleRepresentation := by
-  have _ : IsSemisimpleModule k[G] ρ.asModule :=
-    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp hρ
-  have _ : IsSemisimpleModule k[G] σ.asModule :=
-    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mp hσ
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
-  refine (LinearEquiv.isSemisimpleModule_iff (prodAsModuleEquiv ρ σ)).mpr ?_
-  let f : Bool → Submodule k[G] (ρ.asModule × σ.asModule) := fun b ↦
-    if b then LinearMap.range (LinearMap.inl k[G] ρ.asModule σ.asModule)
-    else LinearMap.range (LinearMap.inr k[G] ρ.asModule σ.asModule)
-  refine isSemisimpleModule_of_isSemisimpleModule_submodule (p := f) (s := Set.univ) ?_ ?_
-  · rintro (_ | _) -
-    · exact (LinearEquiv.isSemisimpleModule_iff
-        (LinearEquiv.ofInjective _ LinearMap.inr_injective)).mp inferInstance
-    · exact (LinearEquiv.isSemisimpleModule_iff
-        (LinearEquiv.ofInjective _ LinearMap.inl_injective)).mp inferInstance
-  · rw [eq_top_iff]; rintro ⟨x, y⟩ -
-    have hx : (x, (0 : σ.asModule)) ∈ ⨆ b ∈ (Set.univ : Set Bool), f b :=
-      Submodule.mem_iSup_of_mem true <| Submodule.mem_iSup_of_mem (Set.mem_univ true) ⟨x, rfl⟩
-    have hy : ((0 : ρ.asModule), y) ∈ ⨆ b ∈ (Set.univ : Set Bool), f b :=
-      Submodule.mem_iSup_of_mem false <| Submodule.mem_iSup_of_mem (Set.mem_univ false) ⟨y, rfl⟩
-    simpa using add_mem hx hy
-
-end Functorial
 
 /-! ### Base change and descent of semisimplicity -/
 
@@ -204,14 +126,14 @@ private theorem lid_rTensor_mem_of_mem_baseChange (S : Submodule k V) (r : K →
     _root_.TensorProduct.lid k V (r.rTensor V x) ∈ S := by
   have hx' : r.rTensor V x ∈ S.baseChange k := by
     rw [LinearMap.rTensor_def]
-    exact Submodule.map_mem_baseChange S r hx
+    simpa [Submodule.map_id] using Submodule.map_mem_baseChange S r LinearMap.id hx
   obtain ⟨y, hy_eq⟩ := hx'
   rw [← hy_eq]
   clear hy_eq
   induction y using _root_.TensorProduct.inductionOn with
   | tmul c s =>
     simp only [LinearMap.baseChange_tmul, Submodule.coe_subtype, _root_.TensorProduct.lid_tmul]
-    exact S.smul_mem c s.2
+    exact S.smul_mem c s.property
   | add y z hy hz =>
     simp only [map_add]
     exact S.add_mem hy hz
@@ -289,62 +211,6 @@ section BaseChangeAscent
 variable {k K G V : Type*} [Field k] [PerfectField k] [Field K] [Algebra k K]
   [Monoid G] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
 
-omit [PerfectField k] in
-private theorem isSemisimpleRing_asAlgebraHom_range (ρ : Representation k G V)
-    (hρ : ρ.IsSemisimpleRepresentation) :
-    IsSemisimpleRing ρ.asAlgebraHom.range := by
-  let A := ρ.asAlgebraHom.range
-  let _ : Module A V := Module.compHom V A.val.toRingHom
-  have hfaith : Module.annihilator A V = ⊥ := by
-    rw [eq_bot_iff]
-    intro a ha
-    rw [Ideal.mem_bot]
-    exact Subtype.ext (LinearMap.ext fun v ↦ (Module.mem_annihilator.mp ha) v)
-  have hssV : IsSemisimpleModule A V := by
-    let e : Subrepresentation ρ ≃o Submodule A V :=
-      { toFun := fun S ↦
-          { carrier := S.toSubmodule
-            zero_mem' := S.toSubmodule.zero_mem
-            add_mem' := fun ha hb ↦ S.toSubmodule.add_mem ha hb
-            smul_mem' := fun a v hv ↦ by
-              rcases a.2 with ⟨r, hr⟩
-              change a.1 v ∈ S.toSubmodule
-              rw [← hr]
-              clear hr
-              change ρ.asAlgebraHom r v ∈ S.toSubmodule
-              induction r using MonoidAlgebra.induction_linear with
-              | zero => simp
-              | add r₁ r₂ h₁ h₂ =>
-                rw [map_add, LinearMap.add_apply]
-                exact S.toSubmodule.add_mem h₁ h₂
-              | single g c =>
-                rw [Representation.asAlgebraHom_single, LinearMap.smul_apply]
-                exact S.toSubmodule.smul_mem c (S.apply_mem_toSubmodule g hv) }
-        invFun := fun N ↦
-          { toSubmodule :=
-              { carrier := N
-                zero_mem' := N.zero_mem
-                add_mem' := fun ha hb ↦ N.add_mem ha hb
-                smul_mem' := fun c v hv ↦ by
-                  have hc : c • (1 : Module.End k V) ∈ A := by
-                    simpa using A.smul_mem A.one_mem c
-                  have hmem : (⟨c • 1, hc⟩ : A) • v ∈ N := N.smul_mem ⟨c • 1, hc⟩ hv
-                  change (c • (1 : Module.End k V)) v ∈ N at hmem
-                  simpa using hmem }
-            apply_mem_toSubmodule := fun g v hv ↦ by
-              have hg : ρ g ∈ A := ⟨MonoidAlgebra.single g 1, by simp⟩
-              have hmem : (⟨ρ g, hg⟩ : A) • v ∈ N := N.smul_mem ⟨ρ g, hg⟩ hv
-              exact hmem }
-        left_inv := fun S ↦ Subrepresentation.toSubmodule_injective (by ext; rfl)
-        right_inv := fun N ↦ by ext; rfl
-        map_rel_iff' := Iff.rfl }
-    rw [isSemisimpleModule_iff]
-    exact e.complementedLattice_iff.mp hρ
-  have hjac : Ring.jacobson A = ⊥ :=
-    le_bot_iff.mp ((IsSemisimpleModule.jacobson_le_annihilator A V).trans hfaith.le)
-  have _ : IsArtinianRing A := isArtinian_of_tower k inferInstance
-  exact IsArtinianRing.isSemisimpleRing_iff_jacobson.mpr hjac
-
 /-- **Ascent of semisimplicity under field extension over a perfect field**: if `k` is a perfect
 field (in particular of characteristic zero) and `ρ` is a finite-dimensional semisimple
 representation of a monoid `G` over `k`, then its scalar extension `ρ.baseChange K` to any field
@@ -352,80 +218,8 @@ extension `K / k` is semisimple. -/
 theorem IsSemisimpleRepresentation.baseChange {ρ : Representation k G V}
     (hρ : ρ.IsSemisimpleRepresentation) :
     (ρ.baseChange K).IsSemisimpleRepresentation := by
-  let A := ρ.asAlgebraHom.range
-  have _ : IsSemisimpleRing A := isSemisimpleRing_asAlgebraHom_range ρ hρ
-  have _ : IsSemisimpleRing (A ⊗[k] K) := IsSemisimpleRing.tensorProduct_of_perfectField k A K
-  have _ : IsSemisimpleRing (K ⊗[k] A) :=
-    (Algebra.TensorProduct.comm k A K).toRingEquiv.isSemisimpleRing
-  let Φ : K ⊗[k] A →ₐ[k] Module.End K (K ⊗[k] V) :=
-    Algebra.TensorProduct.lift
-      ((Algebra.ofId K (Module.End K (K ⊗[k] V))).restrictScalars k)
-      ((Module.End.baseChangeHom k K V).comp A.val)
-      (fun c a ↦ LinearMap.ext fun z ↦ by
-        simp only [AlgHom.coe_restrictScalars', Algebra.ofId_apply, AlgHom.comp_apply,
-          Subalgebra.coe_val, mul_apply_eq_comp, Algebra.algebraMap_eq_smul_one,
-          LinearMap.smul_apply, one_apply_eq_self, map_smul])
-  have hΦ_tmul (c : K) (a : A) (z : K ⊗[k] V) :
-      Φ (c ⊗ₜ[k] a) z = c • (a.1.baseChange K z) := by
-    have h : Φ (c ⊗ₜ[k] a) =
-        ((Algebra.ofId K (Module.End K (K ⊗[k] V))).restrictScalars k c) *
-          (((Module.End.baseChangeHom k K V).comp A.val) a) :=
-      Algebra.TensorProduct.lift_tmul _ _ _ c a
-    rw [h, mul_apply_eq_comp, AlgHom.coe_restrictScalars', Algebra.ofId_apply,
-      Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
-    rfl
-  let _ : Module (K ⊗[k] A) (K ⊗[k] V) := Module.compHom (K ⊗[k] V) Φ.toRingHom
-  let e : Subrepresentation (ρ.baseChange K) ≃o Submodule (K ⊗[k] A) (K ⊗[k] V) :=
-    { toFun := fun S ↦
-        { carrier := S.toSubmodule
-          zero_mem' := S.toSubmodule.zero_mem
-          add_mem' := fun ha hb ↦ S.toSubmodule.add_mem ha hb
-          smul_mem' := fun t z hz ↦ by
-            change Φ t z ∈ S.toSubmodule
-            induction t using _root_.TensorProduct.inductionOn with
-            | add t₁ t₂ h₁ h₂ =>
-              rw [map_add, LinearMap.add_apply]
-              exact S.toSubmodule.add_mem h₁ h₂
-            | tmul c a =>
-              rw [hΦ_tmul]
-              refine S.toSubmodule.smul_mem c ?_
-              rcases a.2 with ⟨r, hr⟩
-              rw [← hr]
-              clear hr
-              change (ρ.asAlgebraHom r).baseChange K z ∈ S.toSubmodule
-              induction r using MonoidAlgebra.induction_linear with
-              | zero => simp
-              | add r₁ r₂ h₁ h₂ =>
-                rw [map_add, LinearMap.baseChange_add, LinearMap.add_apply]
-                exact S.toSubmodule.add_mem h₁ h₂
-              | single g r₀ =>
-                rw [Representation.asAlgebraHom_single, LinearMap.baseChange_smul,
-                  LinearMap.smul_apply]
-                have hmem : (ρ g).baseChange K z ∈ S.toSubmodule := by
-                  simpa [baseChange_apply] using S.apply_mem_toSubmodule g hz
-                simpa [Algebra.smul_def] using S.toSubmodule.smul_mem (algebraMap k K r₀) hmem }
-      invFun := fun N ↦
-        { toSubmodule :=
-            { carrier := N
-              zero_mem' := N.zero_mem
-              add_mem' := fun ha hb ↦ N.add_mem ha hb
-              smul_mem' := fun c z hz ↦ by
-                have h : (c ⊗ₜ[k] (1 : A)) • z ∈ N := N.smul_mem (c ⊗ₜ[k] (1 : A)) hz
-                change Φ (c ⊗ₜ[k] (1 : A)) z ∈ N at h
-                rw [hΦ_tmul] at h
-                simpa using h }
-          apply_mem_toSubmodule := fun g z hz ↦ by
-            have hg : ρ g ∈ A := ⟨MonoidAlgebra.single g 1, by simp⟩
-            have h : ((1 : K) ⊗ₜ[k] (⟨ρ g, hg⟩ : A)) • z ∈ N :=
-              N.smul_mem ((1 : K) ⊗ₜ[k] (⟨ρ g, hg⟩ : A)) hz
-            change Φ ((1 : K) ⊗ₜ[k] (⟨ρ g, hg⟩ : A)) z ∈ N at h
-            rw [hΦ_tmul] at h
-            simpa [baseChange_apply] using h }
-      left_inv := fun S ↦ Subrepresentation.toSubmodule_injective (by ext; rfl)
-      right_inv := fun N ↦ by ext; rfl
-      map_rel_iff' := Iff.rfl }
-  exact (OrderIso.complementedLattice_iff e).mpr
-    ((isSemisimpleModule_iff (K ⊗[k] A) (K ⊗[k] V)).mp inferInstance)
+  have _ := hρ
+  exact Representation.isSemisimpleRepresentation_baseChange K ρ
 
 end BaseChangeAscent
 
@@ -450,7 +244,7 @@ private theorem subcomodule_of_forall_liftQuotientPoint_stable
           (H := _root_.CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H)
             (HopfIdeal.vanishingIdeal S)) M
           (TauCeti.CommHopfAlgCat.liftQuotientPoint (_root_.CommHopfAlgCat.of k H)
-            (HopfIdeal.vanishingIdeal S) (CommAlgCat.of k k) s.1
+            (HopfIdeal.vanishingIdeal S) (CommAlgCat.of k k) s.val
             (fun y hy ↦ (HopfIdeal.mem_vanishingIdeal S y).mp hy s)) m ∈ N) :
     ∃ N' : Subcomodule k (_root_.CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H)
         (HopfIdeal.vanishingIdeal S)) M,
@@ -578,6 +372,7 @@ private theorem isSemisimpleRepresentation_basePoints_tensor_of_faithful
     exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_of_isFaithful
       k Q₀ M hcr₀ hfaith₀
   have hred : reductiveCommHopfAlgProperty k Q₀ := by
+    have _ : PerfectField k := PerfectField.ofCharZero
     rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation]
     exact ⟨(smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k Q₀.obj),
       FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent Q, hrad⟩
@@ -645,15 +440,15 @@ private theorem isSemisimpleRepresentation_tprod_self_fin
     FiniteTypeCommHopfAlgCat.toBialgHom (FiniteTypeCommHopfAlgCat.mkQuotient Hft I)
   have hπ_surj : Function.Surjective π := _root_.CommHopfAlgCat.mkQuotient_surjective Hft.obj I
   let liftPt (s : S) : WithConv (Q →ₐ[k] k) :=
-    TauCeti.CommHopfAlgCat.liftQuotientPoint Hft.obj I (CommAlgCat.of k k) s.1
+    TauCeti.CommHopfAlgCat.liftQuotientPoint Hft.obj I (CommAlgCat.of k k) s.val
       (fun y hy ↦ (HopfIdeal.mem_vanishingIdeal S y).mp hy s)
-  have hmapDomain_liftPt (s : S) : BialgHom.mapDomain π (liftPt s) = s.1 := by
+  have hmapDomain_liftPt (s : S) : BialgHom.mapDomain π (liftPt s) = s.val := by
     apply WithConv.ofConv_injective
     apply AlgHom.ext
     intro x
     rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply]
-    change (liftPt s).ofConv (Ideal.Quotient.mk I.toIdeal x) = s.1.ofConv x
-    exact TauCeti.CommHopfAlgCat.liftQuotientPoint_mk Hft.obj I (CommAlgCat.of k k) s.1
+    change (liftPt s).ofConv (Ideal.Quotient.mk I.toIdeal x) = s.val.ofConv x
+    exact TauCeti.CommHopfAlgCat.liftQuotientPoint_mk Hft.obj I (CommAlgCat.of k k) s.val
       (fun y hy ↦ (HopfIdeal.mem_vanishingIdeal S y).mp hy s) x
   let cQ : Comodule k Q (Fin n → k) := GeneralLinear.corestrictStandardComodule k n π
   have hfaith : (let _ := cQ; Comodule.IsFaithful (k := k) (H := Q) (V := Fin n → k)) :=
@@ -679,7 +474,7 @@ private theorem isSemisimpleRepresentation_tprod_self_fin
     obtain ⟨U_G, hU_G⟩ := exists_isCompl W_G
     obtain ⟨U_Q, hU_Q_eq⟩ := subcomodule_of_forall_liftQuotientPoint_stable (H := H) S
       U_G.toSubmodule fun s m hm ↦ by
-        rcases s.2 with ⟨g, hg⟩
+        rcases s.property with ⟨g, hg⟩
         have hs : s = ⟨φ g, ⟨g, rfl⟩⟩ := Subtype.ext hg.symm
         rw [hs, hQ_action g m]
         exact U_G.apply_mem_toSubmodule g hm
@@ -709,7 +504,7 @@ private theorem isSemisimpleRepresentation_tprod_self_fin
   refine ⟨fun W ↦ ?_⟩
   obtain ⟨W_com, hW_com⟩ := subcomodule_of_forall_liftQuotientPoint_stable (H := H) S
     W.toSubmodule fun s m hm ↦ by
-      rcases s.2 with ⟨g, hg⟩
+      rcases s.property with ⟨g, hg⟩
       have hs : s = ⟨φ g, ⟨g, rfl⟩⟩ := Subtype.ext hg.symm
       rw [hs, hQ_t_action g]
       exact W.apply_mem_toSubmodule g hm
@@ -758,9 +553,8 @@ private theorem isSemisimpleRepresentation_tprod_of_isAlgClosed
     (ρ : Representation k G V) (σ : Representation k G W)
     [ρ.IsSemisimpleRepresentation] [σ.IsSemisimpleRepresentation] :
     (ρ.tprod σ).IsSemisimpleRepresentation := by
-  have _ : (ρ.prod σ).IsSemisimpleRepresentation :=
-    IsSemisimpleRepresentation.prod inferInstance inferInstance
-  have hprod2 : ((ρ.prod σ).tprod (ρ.prod σ)).IsSemisimpleRepresentation :=
+  have _ : (ρ.prod σ).IsSemisimpleRepresentation := isSemisimpleRepresentation_prod ρ σ
+  have _ : ((ρ.prod σ).tprod (ρ.prod σ)).IsSemisimpleRepresentation :=
     isSemisimpleRepresentation_tprod_self_of_isAlgClosed (ρ.prod σ)
   let proj : IntertwiningMap ((ρ.prod σ).tprod (ρ.prod σ)) (ρ.tprod σ) :=
     { toLinearMap := _root_.TensorProduct.map (LinearMap.fst k V W) (LinearMap.snd k V W)
@@ -773,7 +567,7 @@ private theorem isSemisimpleRepresentation_tprod_of_isAlgClosed
     have hcomp : proj.toLinearMap.comp sect = LinearMap.id :=
       _root_.TensorProduct.ext' fun v w ↦ by simp [proj, sect]
     exact LinearMap.congr_fun hcomp z
-  exact hprod2.of_surjective proj hproj_surj
+  exact proj.isSemisimpleRepresentation_of_surjective hproj_surj
 
 end ChevalleyAlgClosed
 
@@ -808,8 +602,10 @@ theorem IsSemisimpleRepresentation.tprod {ρ : Representation k G V}
   let K := AlgebraicClosure k
   have _ : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
   have _ : PerfectField k := PerfectField.ofCharZero
-  have _ : (ρ.baseChange K).IsSemisimpleRepresentation := hρ.baseChange
-  have _ : (σ.baseChange K).IsSemisimpleRepresentation := hσ.baseChange
+  have _ := hρ
+  have _ := hσ
+  have _ : (ρ.baseChange K).IsSemisimpleRepresentation := isSemisimpleRepresentation_baseChange K ρ
+  have _ : (σ.baseChange K).IsSemisimpleRepresentation := isSemisimpleRepresentation_baseChange K σ
   have hK : ((ρ.baseChange K).tprod (σ.baseChange K)).IsSemisimpleRepresentation :=
     isSemisimpleRepresentation_tprod_of_isAlgClosed (ρ.baseChange K) (σ.baseChange K)
   have hbc : ((ρ.tprod σ).baseChange K).IsSemisimpleRepresentation :=
@@ -876,14 +672,17 @@ theorem IsSemisimpleRepresentation.exteriorPower {ρ : Representation k G V}
       isIntertwining' := fun g ↦ LinearMap.ext fun x ↦ by
         simpa [Representation.exteriorPower_apply, Representation.tensorPower_apply] using
           (LinearMap.congr_fun (_root_.exteriorPower.map_comp_fromTensorPower d (ρ g)) x).symm }
-  exact (hρ.tensorPower d).of_surjective f (_root_.exteriorPower.fromTensorPower_surjective d)
+  have _ := hρ.tensorPower d
+  exact f.isSemisimpleRepresentation_of_surjective
+    (_root_.exteriorPower.fromTensorPower_surjective d)
 
 /-- Over a field of characteristic zero, every exterior power of a finite-dimensional irreducible
 representation of a group `G` is semisimple. -/
 theorem IsIrreducible.isSemisimpleRepresentation_exteriorPower {ρ : Representation k G V}
     (hρ : ρ.IsIrreducible) (d : ℕ) :
-    (ρ.exteriorPower d).IsSemisimpleRepresentation :=
-  hρ.isSemisimpleRepresentation.exteriorPower d
+    (ρ.exteriorPower d).IsSemisimpleRepresentation := by
+  have _ := hρ
+  exact (inferInstance : ρ.IsSemisimpleRepresentation).exteriorPower d
 
 end Chevalley
 
@@ -978,7 +777,7 @@ private theorem perm_mem_stdS3Mod2Space (σ : Equiv.Perm (Fin 3)) {v : Fin 3 →
 coordinate permutation on the zero-sum hyperplane `stdS3Mod2Space`. -/
 def stdS3Mod2Rep : Representation (ZMod 2) (Equiv.Perm (Fin 3)) stdS3Mod2Space where
   toFun σ :=
-    { toFun := fun v ↦ ⟨fun i ↦ v.1 (σ⁻¹ i), perm_mem_stdS3Mod2Space σ v.2⟩
+    { toFun := fun v ↦ ⟨fun i ↦ v.val (σ⁻¹ i), perm_mem_stdS3Mod2Space σ v.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   map_one' := by
@@ -990,7 +789,7 @@ def stdS3Mod2Rep : Representation (ZMod 2) (Equiv.Perm (Fin 3)) stdS3Mod2Space w
 /-- Coordinate evaluation of `Representation.stdS3Mod2Rep`. -/
 @[simp]
 theorem stdS3Mod2Rep_apply (σ : Equiv.Perm (Fin 3)) (v : stdS3Mod2Space) (i : Fin 3) :
-    (stdS3Mod2Rep σ v : Fin 3 → ZMod 2) i = v.1 (σ⁻¹ i) :=
+    (stdS3Mod2Rep σ v : Fin 3 → ZMod 2) i = v.val (σ⁻¹ i) :=
   (rfl)
 
 private def stdS3E0 : stdS3Mod2Space := ⟨![1, 1, 0], (mem_stdS3Mod2Space _).mpr (by decide)⟩
@@ -998,9 +797,9 @@ private def stdS3E0 : stdS3Mod2Space := ⟨![1, 1, 0], (mem_stdS3Mod2Space _).mp
 private def stdS3E1 : stdS3Mod2Space := ⟨![0, 1, 1], (mem_stdS3Mod2Space _).mpr (by decide)⟩
 
 private theorem stdS3_decomp (v : stdS3Mod2Space) :
-    v = v.1 0 • stdS3E0 + v.1 2 • stdS3E1 := by
+    v = v.val 0 • stdS3E0 + v.val 2 • stdS3E1 := by
   apply Subtype.ext; ext i
-  have hsum : v.1 0 + v.1 1 + v.1 2 = 0 := (mem_stdS3Mod2Space _).mp v.2
+  have hsum : v.val 0 + v.val 1 + v.val 2 = 0 := (mem_stdS3Mod2Space _).mp v.property
   fin_cases i
   · simp [stdS3E0, stdS3E1]
   · simp only [Fin.mk_one, Submodule.coe_add, SetLike.val_smul, Pi.add_apply, Pi.smul_apply,
@@ -1012,14 +811,14 @@ private noncomputable def stdS3Basis : Module.Basis (Fin 2) (ZMod 2) stdS3Mod2Sp
   Module.Basis.mk (v := ![stdS3E0, stdS3E1])
     (by
       rw [Fintype.linearIndependent_iff]; intro g hg i
-      have h0 : (∑ j : Fin 2, g j • (![stdS3E0, stdS3E1] j : stdS3Mod2Space)).1 0 = 0 := by
+      have h0 : (∑ j : Fin 2, g j • (![stdS3E0, stdS3E1] j : stdS3Mod2Space)).val 0 = 0 := by
         rw [hg]; rfl
-      have h2 : (∑ j : Fin 2, g j • (![stdS3E0, stdS3E1] j : stdS3Mod2Space)).1 2 = 0 := by
+      have h2 : (∑ j : Fin 2, g j • (![stdS3E0, stdS3E1] j : stdS3Mod2Space)).val 2 = 0 := by
         rw [hg]; rfl
-      have he0_0 : stdS3E0.1 0 = 1 := rfl
-      have he0_2 : stdS3E0.1 2 = 0 := rfl
-      have he1_0 : stdS3E1.1 0 = 0 := rfl
-      have he1_2 : stdS3E1.1 2 = 1 := rfl
+      have he0_0 : stdS3E0.val 0 = 1 := rfl
+      have he0_2 : stdS3E0.val 2 = 0 := rfl
+      have he1_0 : stdS3E1.val 0 = 0 := rfl
+      have he1_2 : stdS3E1.val 2 = 1 := rfl
       simp only [Fin.sum_univ_two, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_fin_one, Submodule.coe_add, SetLike.val_smul, Pi.add_apply, Pi.smul_apply,
         smul_eq_mul, he0_0, he0_2, he1_0, he1_2, mul_one, mul_zero, add_zero, zero_add] at h0 h2
@@ -1044,13 +843,13 @@ theorem isIrreducible_stdS3Mod2Rep : stdS3Mod2Rep.IsIrreducible := by
       exact fun v hv ↦ (Submodule.mem_bot (ZMod 2)).mpr (h v hv)
     obtain ⟨v, hvW, hv0⟩ := hne
     have hcases : v = stdS3E0 ∨ v = stdS3E1 ∨ v = stdS3E0 + stdS3E1 := by
-      have hnz : v.1 0 ≠ 0 ∨ v.1 1 ≠ 0 ∨ v.1 2 ≠ 0 := by
+      have hnz : v.val 0 ≠ 0 ∨ v.val 1 ≠ 0 ∨ v.val 2 ≠ 0 := by
         by_contra h; push Not at h
         exact hv0 (Subtype.ext <| funext fun i ↦ by fin_cases i <;> simp [h])
       have hfin : ∀ a b c : ZMod 2, a + b + c = 0 → (a ≠ 0 ∨ b ≠ 0 ∨ c ≠ 0) →
           (a = 1 ∧ b = 1 ∧ c = 0) ∨ (a = 0 ∧ b = 1 ∧ c = 1) ∨ (a = 1 ∧ b = 0 ∧ c = 1) := by
         decide
-      rcases hfin (v.1 0) (v.1 1) (v.1 2) ((mem_stdS3Mod2Space _).mp v.2) hnz with
+      rcases hfin (v.val 0) (v.val 1) (v.val 2) ((mem_stdS3Mod2Space _).mp v.property) hnz with
         ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩
       · exact Or.inl (Subtype.ext <| funext fun i ↦ by fin_cases i <;> simp [stdS3E0, h0, h1, h2])
       · exact Or.inr <| Or.inl
@@ -1081,13 +880,14 @@ theorem isIrreducible_stdS3Mod2Rep : stdS3Mod2Rep.IsIrreducible := by
 
 /-- `Representation.stdS3Mod2Rep` is semisimple over `ZMod 2`. -/
 theorem isSemisimpleRepresentation_stdS3Mod2Rep :
-    stdS3Mod2Rep.IsSemisimpleRepresentation :=
-  isIrreducible_stdS3Mod2Rep.isSemisimpleRepresentation
+    stdS3Mod2Rep.IsSemisimpleRepresentation := by
+  have _ := isIrreducible_stdS3Mod2Rep
+  infer_instance
 
 private noncomputable def stdS3Pairing :
     stdS3Mod2Space ⊗[ZMod 2] stdS3Mod2Space →ₗ[ZMod 2] ZMod 2 :=
   _root_.TensorProduct.lift <| LinearMap.mk₂ (ZMod 2)
-    (fun u v ↦ ∑ i : Fin 3, u.1 i * v.1 i)
+    (fun u v ↦ ∑ i : Fin 3, u.val i * v.val i)
     (fun _ _ _ ↦ by simp [add_mul, Finset.sum_add_distrib])
     (fun _ _ _ ↦ by simp [mul_assoc, Finset.mul_sum])
     (fun _ _ _ ↦ by simp [mul_add, Finset.sum_add_distrib])
@@ -1100,7 +900,7 @@ private theorem stdS3Pairing_invariant (σ : Equiv.Perm (Fin 3))
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
   | tmul u v =>
     rw [tprod_apply, _root_.TensorProduct.map_tmul]
-    exact Equiv.sum_comp σ⁻¹ fun i ↦ u.1 i * v.1 i
+    exact Equiv.sum_comp σ⁻¹ fun i ↦ u.val i * v.val i
 
 private theorem stdS3Pairing_eq_zero_of_swap_fixed
     {z : stdS3Mod2Space ⊗[ZMod 2] stdS3Mod2Space}
@@ -1133,17 +933,17 @@ private theorem stdS3Pairing_eq_zero_of_swap_fixed
   have hd : d = 0 := by
     have h01 := congrArg (fun x ↦ b₂.repr x (0, 1)) hsz
     rw [hsz_exp] at h01
-    simp only [← hbasis0, ← hbasis1, map_add, map_smul, hrepr_tmul, Finsupp.add_apply,
-      Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, Prod.mk.injEq,
+    simp only [← hbasis0, ← hbasis1, map_add, map_smul, hrepr_tmul, add_apply,
+      smul_apply, Finsupp.single_apply, smul_eq_mul, Prod.mk.injEq,
       zero_ne_one, one_ne_zero, and_false, false_and, and_self, ite_true, ite_false,
       mul_zero, mul_one, zero_add, add_zero] at h01
     exact (by decide : ∀ x y : ZMod 2, x + y = x → y = 0) b d h01
   have hbc : b + c = 0 := by
     have h00 := congrArg (fun x ↦ b₂.repr x (0, 0)) hsz
     rw [hsz_exp, hd] at h00
-    simp only [← hbasis0, ← hbasis1, map_add, map_smul, hrepr_tmul, Finsupp.add_apply,
-      Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, Prod.mk.injEq,
-      one_ne_zero, and_false, false_and, and_self, ite_true, ite_false,
+    simp only [← hbasis0, ← hbasis1, map_add, map_smul, hrepr_tmul, add_apply,
+      smul_apply, Finsupp.single_apply, smul_eq_mul, Prod.mk.injEq,
+      zero_ne_one, and_false, false_and, and_self, ite_true, ite_false,
       mul_zero, mul_one, add_zero] at h00
     exact (by decide : ∀ x y z : ZMod 2, x + y + z = x → y + z = 0) a b c h00
   rw [hz_exp]

@@ -49,6 +49,8 @@ decomposition of initial simplicial segments shows both that the simplicial numb
   Press, 2004. DOI: `10.1017/cbo9780511616679`.
 * X. Wang, X. Wu, and S. Dumitrescu, *On explicit formulas for bandwidth and antibandwidth of
   hypercubes*, Discrete Appl. Math. 157(8) (2009), 1947–1952. DOI: `10.1016/j.dam.2008.12.011`.
+* Simone Costa, Stefano Della Fiore, *A bandwidth refinement of the Erdős distinct subset sums
+  bound*, arXiv:2609.27941 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -63,6 +63,12 @@ the operator norm among all continuous linear retractions onto $X$, yielding
   `[Nontrivial]` witnesses demonstrating equivariant symmetrization from a non-equivariant
   retraction ($\lambda = 1$ on $\ell_\infty^2(\mathbb{C})$) and exact non-unit relative projection
   constant ($\lambda = 4/3$ on the zero-sum hyperplane in $\ell_1^3(\mathbb{R})$).
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -547,7 +553,7 @@ theorem projectionConstant_submodule_eq_relativeProjectionConstant {𝕜 : Type 
             simp_rw [mul_add, Finset.sum_add_distrib]
           map_smul' := fun r u ↦ by
             ext y
-            simp only [ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.smul_apply,
+            simp only [ContinuousMap.coe_mk, RingHom.id_apply, smul_apply,
               smul_eq_mul, Finset.mul_sum]
             refine Finset.sum_congr rfl fun x _ ↦ ?_
             change (ψ x y : 𝕜) * (r * u.ofLp x) = r * ((ψ x y : 𝕜) * u.ofLp x)
@@ -918,7 +924,7 @@ theorem exists_nontrivial_relativeProjectionConstant_eq_four_thirds :
     rw [map_sub, map_smul, hu, smul_eq_mul]
     ring
   have hP₀_ret : ∀ x : M, P₀ x = x := fun x ↦ by
-    have hx : φ x = 0 := x.2
+    have hx : φ x = 0 := x.property
     apply Subtype.ext
     ext i
     change (x : Y).ofLp i - (φ x / 3) * 1 = (x : Y).ofLp i
@@ -939,7 +945,7 @@ theorem exists_nontrivial_relativeProjectionConstant_eq_four_thirds :
         (hPu_fixed (Multiplicative.ofAdd i))
       change (P u : Y).ofLp (i + 0) = (P u : Y).ofLp 0 at h
       simpa using h
-    have hPu_sum : ∑ i : ZMod 3, (P u : Y).ofLp i = 0 := (P u).2
+    have hPu_sum : ∑ i : ZMod 3, (P u : Y).ofLp i = 0 := (P u).property
     rw [hsum_zmod3, hPu_const 1, hPu_const 2] at hPu_sum
     have hPu0 : (P u : Y).ofLp 0 = 0 := by linarith
     have hPu_zero : P u = 0 := by

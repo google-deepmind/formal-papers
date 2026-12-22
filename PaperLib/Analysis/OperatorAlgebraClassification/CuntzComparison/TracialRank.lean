@@ -27,6 +27,11 @@ projection exactness, tracial invariance, Cuntz monotonicity, and orthogonal add
   `PositiveLinearMap.exists_cuntzRank_one_and_zero_complex`: tracial invariance, operator
   monotonicity, Cuntz invariance, orthogonal additivity, and a `[Nontrivial]` witness on
   $\mathbb{C}$.
+
+## References
+
+* Jamie Bell, *Nonamenable groups whose reduced group C*-algebras are not pure*,
+  arXiv:2609.10653 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -223,7 +228,7 @@ private lemma unitization_ratSatFun_inv_rep (w : A) (hw : 0 ≤ w) {η : ℝ} (h
   have hη_nn : (0 : A⁺¹) ≤ algebraMap ℝ A⁺¹ η := by
     rw [Algebra.algebraMap_eq_smul_one]; exact smul_nonneg hη.le zero_le_one
   have hsp : IsStrictlyPositive ((w : A⁺¹) + algebraMap ℝ A⁺¹ η) :=
-    IsStrictlyPositive.nonneg_add (Unitization.inr_nonneg w hw)
+    IsStrictlyPositive.nonneg_add (Unitization.inr_nonneg ℂ w hw)
       ⟨hη_nn, (isUnit_iff_ne_zero.mpr hη.ne').map (algebraMap ℝ A⁺¹)⟩
   let u : (A⁺¹)ˣ := hsp.isUnit.unit; refine ⟨u, rfl, hsp.nonneg, Units.mul_left_inj u |>.mp ?_⟩
   change cfc (ratSatFun η) (w : A⁺¹) * ((w : A⁺¹) + algebraMap ℝ A⁺¹ η) =
@@ -241,18 +246,18 @@ private lemma unitization_ratSatFun_inv_rep (w : A) (hw : 0 ≤ w) {η : ℝ} (h
     (continuous_ratSatFun hη).continuousOn (continuous_id.add continuous_const).continuousOn]
   conv_rhs => rw [← cfc_id' ℝ (w : A⁺¹) hw_sa]
   exact cfc_congr fun t ht ↦ by
-    have ht0 : 0 ≤ t := spectrum_nonneg_of_nonneg (Unitization.inr_nonneg w hw) ht
+    have ht0 : 0 ≤ t := spectrum_nonneg_of_nonneg (Unitization.inr_nonneg ℂ w hw) ht
     simp only [ratSatFun_apply, max_eq_left ht0]
     exact div_mul_cancel₀ t (ne_of_gt (add_pos_of_nonneg_of_pos ht0 hη))
 
 /-- Operator monotonicity of `cfcₙ (ratSatFun ε)` on $A_+$ for $\varepsilon > 0$. -/
 theorem _root_.CStarAlgebra.cfcₙ_ratSatFun_mono {y z : A} (hy : 0 ≤ y) (hyz : y ≤ z)
     {ε : ℝ} (hε : 0 < ε) : cfcₙ (ratSatFun ε) y ≤ cfcₙ (ratSatFun ε) z := by
-  rw [← Unitization.inr_le_inr_iff]
+  rw [← Unitization.inr_le_inr_iff ℂ]
   obtain ⟨uy, huy_eq, huy_pos, hy_rep⟩ := unitization_ratSatFun_inv_rep y hy hε
   obtain ⟨uz, huz_eq, _, hz_rep⟩ := unitization_ratSatFun_inv_rep z (hy.trans hyz) hε
   rw [hy_rep, hz_rep]; have huy_le_uz : (uy : A⁺¹) ≤ (uz : A⁺¹) := by
-    rw [huy_eq, huz_eq]; exact add_le_add_left (Unitization.inr_mono hyz) _
+    rw [huy_eq, huz_eq]; exact add_le_add_left (Unitization.inr_mono ℂ hyz) _
   exact sub_le_sub_left
     (smul_le_smul_of_nonneg_left (CStarAlgebra.inv_le_inv huy_pos huy_le_uz) hε.le) 1
 
@@ -268,7 +273,7 @@ private lemma unitization_ratSatFun_perturbation {a x : A} (ha : 0 ≤ a) (hx : 
   have hstep1 : 1 - ε • (↑ua⁻¹ : A⁺¹) ≤ 1 - ε • (↑ux⁻¹ : A⁺¹) := sub_le_sub_left
     (smul_le_smul_of_nonneg_left (CStarAlgebra.inv_le_inv hua_pos hua_le_ux) hε.le) 1
   have hfx_nn : (0 : A⁺¹) ≤ ((cfcₙ (ratSatFun (ε + δ)) x : A) : A⁺¹) :=
-    Unitization.inr_nonneg _ (cfcₙ_nonneg fun t _ ↦ ratSatFun_nonneg (add_pos hε hδ) t)
+    Unitization.inr_nonneg ℂ _ (cfcₙ_nonneg fun t _ ↦ ratSatFun_nonneg (add_pos hε hδ) t)
   have hpos : ε + δ ≠ 0 := (add_pos hε hδ).ne'; have hux_id : 1 - ε • (↑ux⁻¹ : A⁺¹) =
       algebraMap ℝ A⁺¹ (δ / (ε + δ)) + (ε / (ε + δ)) • (1 - (ε + δ) • (↑ux⁻¹ : A⁺¹)) := by
     rw [Algebra.algebraMap_eq_smul_one, smul_sub, smul_smul, div_mul_cancel₀ _ hpos]
@@ -331,7 +336,7 @@ private lemma cuntzRank_compression_step (τ : A →ₚ[ℂ] ℂ) (hτ : ∀ x y
     have hdd_le : ((d * star d : A) : A⁺¹) ≤ algebraMap ℝ A⁺¹ (‖d‖ ^ 2) := by
       simpa [Unitization.norm_inr, ← Unitization.inr_star, ← Unitization.inr_mul] using
         CStarAlgebra.mul_star_le_algebraMap_norm_sq (d : A⁺¹)
-    rw [← Unitization.inr_le_inr_iff]
+    rw [← Unitization.inr_le_inr_iff ℂ]
     have hconj := ((CFC.sqrt_nonneg b).isSelfAdjoint.inr ℂ).conjugate_le_conjugate hdd_le
     have hlhs : ((CFC.sqrt b : A) : A⁺¹) * ((d * star d : A) : A⁺¹) * ((CFC.sqrt b : A) : A⁺¹) =
         ((w * star w : A) : A⁺¹) := by
@@ -341,7 +346,7 @@ private lemma cuntzRank_compression_step (τ : A →ₚ[ℂ] ℂ) (hτ : ∀ x y
         (((‖d‖ ^ 2 : ℝ) • b : A) : A⁺¹) := by
       rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one,
         ← Unitization.inr_mul, CFC.sqrt_mul_sqrt_self b hb, Unitization.inr_smul]
-    rw [hlhs, hrhs] at hconj; exact hconj.trans (Unitization.inr_mono
+    rw [hlhs, hrhs] at hconj; exact hconj.trans (Unitization.inr_mono ℂ
       (smul_le_smul_of_nonneg_right (show ‖d‖ ^ 2 ≤ M by dsimp [M]; linarith) hb))
   have hax : (a : A⁺¹) ≤ (x : A⁺¹) + algebraMap ℝ A⁺¹ δ := by
     have hle_n := ((ha.isSelfAdjoint.sub hx_nn.isSelfAdjoint).inr ℂ).le_algebraMap_norm_self
@@ -359,7 +364,7 @@ private lemma cuntzRank_compression_step (τ : A →ₚ[ℂ] ℂ) (hτ : ∀ x y
     rw [Real.norm_of_nonneg (plateauFun_nonneg η t)]; exact plateauFun_le_one η t
   have hconj_pert : uη * cfcₙ (ratSatFun ε) a * uη ≤
       (δ / (ε + δ)) • (uη * uη) + uη * cfcₙ (ratSatFun (ε + δ)) x * uη := by
-    rw [← Unitization.inr_le_inr_iff]
+    rw [← Unitization.inr_le_inr_iff ℂ]
     simpa only [mul_add, add_mul, Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc,
       mul_one, ← Unitization.inr_mul, ← Unitization.inr_smul, ← Unitization.inr_add] using
       (((CFC.sqrt_nonneg _).isSelfAdjoint : IsSelfAdjoint uη).inr ℂ).conjugate_le_conjugate hpert

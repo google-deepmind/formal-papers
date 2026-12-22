@@ -86,7 +86,7 @@ private noncomputable def finsuppShrinkHomEquivPi (X M : Type v) [AddCommGroup M
   left_inv φ := by
     refine Finsupp.lhom_ext' fun x ↦ LinearMap.ext fun r ↦ ?_
     simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, Finsupp.lsum_single,
-      LinearMap.smulRight_apply, LinearEquiv.coe_coe]
+      LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap]
     have hr : r = (Shrink.linearEquiv R R r) • (Shrink.linearEquiv R R).symm 1 :=
       (Shrink.linearEquiv R R).injective (by simp)
     conv_rhs => rw [hr]
@@ -125,7 +125,7 @@ theorem two_le_depth_linearMap_of_two_le (N : ModuleCat.{v} R) (L M : Type v)
     refine ⟨fun hg ↦ ?_, fun ⟨f, hf⟩ ↦ ?_⟩
     · have hker : K ≤ LinearMap.ker g := fun z hz ↦ by
         obtain ⟨w, hw⟩ := hq ⟨z, hz⟩
-        have hgw : g (q w).1 = 0 := LinearMap.congr_fun hg w
+        have hgw : g (q w).val = 0 := LinearMap.congr_fun hg w
         change q w = ⟨z, hz⟩ at hw
         rw [hw] at hgw; exact hgw
       refine ⟨K.liftQ g hker ∘ₗ (p.quotKerEquivOfSurjective hp).symm.toLinearMap,
@@ -136,8 +136,8 @@ theorem two_le_depth_linearMap_of_two_le (N : ModuleCat.{v} R) (L M : Type v)
       rw [hsymm, Submodule.liftQ_apply]
     · subst hf
       refine LinearMap.ext fun w ↦ ?_
-      change f (p (q w).1) = 0
-      rw [LinearMap.mem_ker.1 (q w).2, map_zero]
+      change f (p (q w).val) = 0
+      rw [LinearMap.mem_ker.1 (q w).property, map_zero]
   let C := LinearMap.range uStar
   let S : ShortComplex (ModuleCat.{v} R) :=
     ShortComplex.moduleCatMk pStar uStar.rangeRestrict
@@ -300,13 +300,13 @@ private lemma depth_dual_coker_fin_three_of_span_maximalIdeal {R₃ : Type u} [C
           _ = 0 := by
               rw [hx, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2
                 (LinearMap.mem_range_self ι 1), map_zero]⟩
-      invFun a := (LinearMap.range ι).liftQ (Fintype.linearCombination R₃ a.1) (by
+      invFun a := (LinearMap.range ι).liftQ (Fintype.linearCombination R₃ a.val) (by
         rintro _ ⟨r, rfl⟩
         rw [LinearMap.mem_ker, Fintype.linearCombination_apply]
-        have ha0 : ∑ i : Fin 3, a.1 i * x i = 0 :=
-          (hπ_apply a.1).symm.trans (LinearMap.mem_ker.1 a.2)
-        calc ∑ i : Fin 3, ι r i • a.1 i
-            = r * ∑ i : Fin 3, a.1 i * x i := by
+        have ha0 : ∑ i : Fin 3, a.val i * x i = 0 :=
+          (hπ_apply a.val).symm.trans (LinearMap.mem_ker.1 a.property)
+        calc ∑ i : Fin 3, ι r i • a.val i
+            = r * ∑ i : Fin 3, a.val i * x i := by
               rw [Finset.mul_sum]
               exact Finset.sum_congr rfl fun i _ ↦ by simp [ι, smul_eq_mul]; ring
           _ = 0 := by rw [ha0, mul_zero])
@@ -338,7 +338,7 @@ private lemma depth_dual_coker_fin_three_of_span_maximalIdeal {R₃ : Type u} [C
     (LinearEquiv.ofEq _ _ hrange).surjective.comp π.surjective_rangeRestrict
   have hexactπ : Function.Exact (LinearMap.ker π).subtype qπ := fun v ↦ by
     refine ⟨fun hv ↦ ⟨⟨v, congrArg Subtype.val hv⟩, rfl⟩, fun ⟨w, hw⟩ ↦ ?_⟩
-    subst hw; ext; exact w.2
+    subst hw; ext; exact w.property
   have hdepthFree : IsLocalRing.depth (ModuleCat.of R₃ (Fin 3 → R₃)) = 3 := by
     rw [IsLocalRing.depth_pi, hdepthR, iInf_const]
   rw [IsLocalRing.depth_eq_of_linearEquiv eDual]

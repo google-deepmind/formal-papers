@@ -40,6 +40,11 @@ Sard theorems on $\mathbb{R}$ and $\mathbb{R}^n$:
   `exists_contDiff_one_hausdorffMeasure_criticalValues_pos`
 - `exists_contDiff_dimH_criticalValues_real_eq`,
   `exists_contDiff_dimH_criticalValues_pi_eq`, `exists_contDiff_dimH_criticalValues_eq`
+
+## References
+
+* Jiangtao Li, *Rational deformations of the set of multiple zeta-star values*, arXiv:2309.10259
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +274,7 @@ theorem selfSimilarCantorSet_one_third : selfSimilarCantorSet (1 / 3) = cantorSe
       change (1 - (3 : ℝ)⁻¹) * ((3 : ℝ) ^ k)⁻¹ = (2 : ℝ) * ((3 : ℝ) ^ (k + 1))⁻¹
       rw [pow_succ']; ring
   ext x; rw [selfSimilarCantorSet_def, Set.mem_range]
-  exact ⟨fun ⟨s, hs⟩ ↦ hs ▸ heval s ▸ (cantorSetEquivNatToBool.symm s).2,
+  exact ⟨fun ⟨s, hs⟩ ↦ hs ▸ heval s ▸ (cantorSetEquivNatToBool.symm s).property,
     fun hx ↦ ⟨cantorSetEquivNatToBool ⟨x, hx⟩, by rw [heval]; simp⟩⟩
 
 /-- The uniform self-similar probability measure on `selfSimilarCantorSet ρ`, defined as the
@@ -312,9 +317,9 @@ theorem isAhlforsRegularUpTo_selfSimilarCantorMeasure {ρ : ℝ} (hρ₀ : 0 < �
   have hr_lt1 : r < 1 := (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mp (ENNReal.ofReal_one ▸ hr1)
   obtain ⟨s, rfl⟩ := hx
   have hcyl : ∀ m : ℕ, MeasureTheory.cantorUniformMeasure
-      (PiNat.wordCylinder (List.ofFn fun i : Fin m ↦ s i.1)) = ((2 : ℝ≥0∞) ^ m)⁻¹ := fun m ↦ by
+      (PiNat.wordCylinder (List.ofFn fun i : Fin m ↦ s i.val)) = ((2 : ℝ≥0∞) ^ m)⁻¹ := fun m ↦ by
     rw [MeasureTheory.cantorUniformMeasure_wordCylinder, List.length_ofFn, ENNReal.inv_pow]
-  have hmem : ∀ m t, t ∈ PiNat.wordCylinder (List.ofFn fun i : Fin m ↦ s i.1) ↔
+  have hmem : ∀ m t, t ∈ PiNat.wordCylinder (List.ofFn fun i : Fin m ↦ s i.val) ↔
       ∀ i < m, t i = s i := fun m t ↦ by
     rw [PiNat.mem_wordCylinder_iff]; simp only [List.length_ofFn, List.getElem_ofFn]
   have hinter : selfSimilarCantorMeasure ρ
@@ -327,7 +332,7 @@ theorem isAhlforsRegularUpTo_selfSimilarCantorMeasure {ρ : ℝ} (hρ₀ : 0 < �
     congr 1; ext t; simp
   rw [hinter]; constructor
   · obtain ⟨m, hle, hlt⟩ := exists_pow_le_and_lt_pow hρ₀ hρ₁ hr hr_lt1
-    have hsub : PiNat.wordCylinder (List.ofFn fun i : Fin (m + 1) ↦ s i.1) ⊆
+    have hsub : PiNat.wordCylinder (List.ofFn fun i : Fin (m + 1) ↦ s i.val) ⊆
         (selfSimilarCantorEval ρ) ⁻¹' Metric.closedBall (selfSimilarCantorEval ρ s) r :=
       fun t ht ↦ by
         rw [Set.mem_preimage, Metric.mem_closedBall, Real.dist_eq]
@@ -346,7 +351,7 @@ theorem isAhlforsRegularUpTo_selfSimilarCantorMeasure {ρ : ℝ} (hρ₀ : 0 < �
     · obtain ⟨m, hle, hlt⟩ :=
         exists_pow_le_and_lt_pow hρ₀ hρ₁ (div_pos hr h12ρ) ((div_lt_one h12ρ).mpr hgap_r)
       have hsub : (selfSimilarCantorEval ρ) ⁻¹' Metric.closedBall (selfSimilarCantorEval ρ s) r ⊆
-          PiNat.wordCylinder (List.ofFn fun i : Fin m ↦ s i.1) := fun t ht ↦ by
+          PiNat.wordCylinder (List.ofFn fun i : Fin m ↦ s i.val) := fun t ht ↦ by
         rw [hmem m t]; by_contra hnot; push Not at hnot; classical
         have ⟨hk_lt, hk_ne⟩ := Nat.find_spec hnot
         have hsep := gap_le_abs_sub_selfSimilarCantorEval hρ₀ hρ
@@ -668,7 +673,7 @@ private lemma gapRight_eq_gapLeft_add_gapWidth {m : ℕ} (v : Fin m → Bool) :
 private lemma lexLE_gapLeft_or_gapRight_lexLE {m : ℕ} (v : Fin m → Bool) (s : ℕ → Bool) :
     lexLE s (extendAfter v false true) ∨ lexLE (extendAfter v true false) s := by
   classical
-  by_cases hp : ∀ i : Fin m, s i.1 = v i
+  by_cases hp : ∀ i : Fin m, s i.val = v i
   · cases hs : s m
     · exact Or.inl <| lexLE_of_tail (m := m + 1) (fun i hi ↦ by
         rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp hi) with him | rfl
@@ -679,7 +684,7 @@ private lemma lexLE_gapLeft_or_gapRight_lexLE {m : ℕ} (v : Fin m → Bool) (s 
         · rw [extendAfter_lt _ _ _ him]; exact (hp ⟨i, him⟩).symm
         · rw [extendAfter_eq, hs]) (Or.inl fun k hk ↦ extendAfter_gt _ _ _ hk)
   · push Not at hp
-    have hex : ∃ j : ℕ, ∃ hj : j < m, s j ≠ v ⟨j, hj⟩ := let ⟨i, hi⟩ := hp; ⟨i.1, i.2, hi⟩
+    have hex : ∃ j : ℕ, ∃ hj : j < m, s j ≠ v ⟨j, hj⟩ := let ⟨i, hi⟩ := hp; ⟨i.val, i.isLt, hi⟩
     set j := Nat.find hex; obtain ⟨hj, hjne⟩ := Nat.find_spec hex
     have hmin : ∀ i < j, ∀ hi : i < m, s i = v ⟨i, hi⟩ := fun i hij hi ↦ by
       by_contra h; exact Nat.find_min hex hij ⟨hi, h⟩
@@ -716,7 +721,8 @@ private lemma gap_disjoint_of_ne {m₁ m₂ : ℕ} {v₁ : Fin m₁ → Bool} {v
     · have := congrFun hext m₁; rw [extendAfter_eq, extendAfter_gt _ _ _ hgt] at this; cases this
   subst hm
   refine hne (congrArg (Sigma.mk m₁) (funext fun i ↦ ?_))
-  have := congrFun hext i.1; rwa [extendAfter_lt _ _ _ i.2, extendAfter_lt _ _ _ i.2] at this
+  have := congrFun hext i.val
+  rwa [extendAfter_lt _ _ _ i.isLt, extendAfter_lt _ _ _ i.isLt] at this
 
 private lemma continuous_stretchedCantorEval : Continuous stretchedCantorEval :=
   continuous_tsum (fun k ↦ ((continuous_finsetSum _ fun i _ ↦ (continuous_of_discreteTopology
@@ -745,7 +751,7 @@ private lemma mem_range_stretchedCantorEval_iff {t : ℝ} :
   have hltR : t < stretchedCantorEval sR := lt_of_le_of_ne hxR fun h ↦ hnot ⟨sR, h.symm⟩
   rcases stretchedCantorEval_le_iff_lexLE.mp (hltL.trans hltR).le with heq | ⟨m, hp, h1, h2⟩
   · linarith [congrArg stretchedCantorEval heq]
-  let v : Fin m → Bool := fun i ↦ sL i.1
+  let v : Fin m → Bool := fun i ↦ sL i.val
   have hL_le : stretchedCantorEval sL ≤ gapLeft v :=
     stretchedCantorEval_le_iff_lexLE.mpr <| lexLE_of_tail (m := m + 1) (fun i hi ↦ by
       rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp hi) with him | rfl
@@ -1434,14 +1440,14 @@ private lemma exists_contDiff_dimH_criticalValues_of_equiv {E : Type*} [NormedAd
 private noncomputable def prodEuclideanEquivPi {n : ℕ} (hn : 1 ≤ n) :
     (ℝ × EuclideanSpace ℝ (Fin (n - 1))) ≃L[ℝ] (Fin n → ℝ) :=
   LinearEquiv.toContinuousLinearEquiv
-    { toFun := fun p i ↦ if h : i.1 = 0 then p.1 else p.2 ⟨i.1 - 1, by omega⟩
+    { toFun := fun p i ↦ if h : i.val = 0 then p.1 else p.2 ⟨i.val - 1, by omega⟩
       invFun := fun x ↦ (x ⟨0, hn⟩, (EuclideanSpace.equiv (Fin (n - 1)) ℝ).symm
-        (fun k ↦ x ⟨k.1 + 1, by omega⟩))
-      map_add' := fun p q ↦ funext fun i ↦ by by_cases h : i.1 = 0 <;> simp [h]
-      map_smul' := fun c p ↦ funext fun i ↦ by by_cases h : i.1 = 0 <;> simp [h]
+        (fun k ↦ x ⟨k.val + 1, by omega⟩))
+      map_add' := fun p q ↦ funext fun i ↦ by by_cases h : i.val = 0 <;> simp [h]
+      map_smul' := fun c p ↦ funext fun i ↦ by by_cases h : i.val = 0 <;> simp [h]
       left_inv := fun ⟨t, y⟩ ↦ Prod.ext (by simp) (by ext k; simp [EuclideanSpace.equiv])
       right_inv := fun x ↦ funext fun i ↦ by
-        by_cases h : i.1 = 0
+        by_cases h : i.val = 0
         · simp only [h, ↓reduceDIte]; exact congrArg x (Fin.ext h.symm)
         · simp only [h, ↓reduceDIte, EuclideanSpace.equiv]
           exact congrArg x (Fin.ext (Nat.sub_add_cancel (Nat.pos_of_ne_zero h))) }

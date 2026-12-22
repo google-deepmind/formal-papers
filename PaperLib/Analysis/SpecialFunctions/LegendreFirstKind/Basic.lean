@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Associated Legendre Functions of the First Kind on $(1, \infty)$
@@ -43,6 +45,11 @@ hypergeometric function (`Complex.regularizedGaussHGFun`).
   `Real.assocLegendreFirst_neg_sub_one`: Pfaff equivalence with
   ${}_2F_1(-\nu, \nu + 1; 1 - \mu; (1 - z) / 2)$ and degree reflection symmetry
   $P_{-\nu - 1}^\mu = P_\nu^\mu$.
+
+## References
+
+* Howard S. Cohl, *Fourier expansions for a logarithmic fundamental solution of the polyharmonic
+  equation*, arXiv:1202.1811 (2012) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -95,23 +102,6 @@ private lemma add_one_div_two_re_pos {z : ℂ} (hz : 0 < z.re) :
     0 < ((z + 1) / 2).re := by
   rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, div_ofReal_re, add_re, one_re]; linarith
 
-/-- On `‖w‖ < 1`, `regularizedGaussHGFun a b c w` equals the infinite series sum of its
-coefficients times `w ^ n`. -/
-theorem hasSum_regularizedGaussHGFun (a b c : ℂ) {w : ℂ} (hw : ‖w‖ < 1) :
-    HasSum (fun n : ℕ ↦ ((ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval b) /
-        (n ! * Gamma (c + n)) * w ^ n)
-      (regularizedGaussHGFun a b c w) := by
-  have hrad := radius_regularizedGaussHGFunSeries_ge_one a b c
-  have hmem : w ∈ Metric.eball (0 : ℂ) (regularizedGaussHGFunSeries a b c).radius :=
-    Metric.eball_subset_eball hrad (by
-      rw [Metric.mem_eball, edist_dist, dist_zero_right]; exact ENNReal.ofReal_lt_one.mpr hw)
-  have hs := (regularizedGaussHGFunSeries a b c).hasSum hmem
-  refine hs.congr_fun fun n ↦ ?_
-  simp only [regularizedGaussHGFunSeries, FormalMultilinearSeries.apply_eq_pow_smul_coeff,
-    regularizedHGFunSeries_coeff, smul_eq_mul, mul_comm (w ^ n)]
-  congr 1
-  simp [regularizedHGFunCoeff]
-
 /-- Infinite series expansion of `Complex.assocLegendreFirst` valid for `0 < z.re`. -/
 theorem hasSum_assocLegendreFirst (ν μ : ℂ) {z : ℂ} (hz : 0 < z.re) :
     HasSum (fun n : ℕ ↦ ((z + 1) / (z - 1)) ^ (μ / 2) * ((z + 1) / 2) ^ ν *
@@ -119,8 +109,9 @@ theorem hasSum_assocLegendreFirst (ν μ : ℂ) {z : ℂ} (hz : 0 < z.re) :
           (n ! * Gamma (1 - μ + n)) * ((z - 1) / (z + 1)) ^ n))
       (assocLegendreFirst ν μ z) := by
   rw [assocLegendreFirst_def]
-  exact (hasSum_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ)
-    (norm_sub_one_div_add_one_lt_one hz)).mul_left _
+  exact ((Complex.hasSum_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ)
+    (norm_sub_one_div_add_one_lt_one hz)).congr_fun fun n ↦ by
+      rw [coeff_regularizedGaussHGFunSeries]).mul_left _
 
 private lemma ascPochhammer_ofReal (n : ℕ) (r : ℝ) :
     (((ascPochhammer ℝ n).eval r : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (r : ℂ) := by
@@ -150,9 +141,10 @@ theorem assocLegendreFirst_ofReal_im (ν μ : ℝ) {x : ℝ} (hx : 1 < x) :
       (regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - (μ : ℂ)) (1 - (μ : ℂ))
         (((x : ℂ) - 1) / ((x : ℂ) + 1))) := by
     rw [show (((x : ℂ) - 1) / ((x : ℂ) + 1)) = (((x - 1) / (x + 1) : ℝ) : ℂ) by push_cast; ring]
-    refine (hasSum_regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - (μ : ℂ)) (1 - (μ : ℂ))
+    refine (Complex.hasSum_regularizedGaussHGFun (-(ν : ℂ)) (-(ν : ℂ) - (μ : ℂ)) (1 - (μ : ℂ))
       hw).congr_fun fun n ↦ ?_
-    rw [ofReal_mul, ofReal_div, ofReal_mul, ofReal_mul, ofReal_pow, ofReal_natCast,
+    rw [coeff_regularizedGaussHGFunSeries, ofReal_mul, ofReal_div, ofReal_mul, ofReal_mul,
+      ofReal_pow, ofReal_natCast,
       show -(ν : ℂ) = ((-ν : ℝ) : ℂ) by push_cast; rfl, ascPochhammer_ofReal,
       show ((-ν : ℝ) : ℂ) - (μ : ℂ) = ((-ν - μ : ℝ) : ℂ) by push_cast; ring,
       ascPochhammer_ofReal,
@@ -298,7 +290,8 @@ private lemma summable_regularizedGaussHGFun_majorant (R M : ℝ) (hR : 0 ≤ R)
     Summable (fun n : ℕ ↦ (ascPochhammer ℝ n).eval R * (ascPochhammer ℝ n).eval (R + M) /
       (n ! * ‖Gamma (c + n)‖) * r ^ n) := by
   have hc : ‖(r : ℂ)‖ < 1 := by simpa [Complex.norm_real, Real.norm_of_nonneg hr0] using hr1
-  have hs := ((hasSum_regularizedGaussHGFun (R : ℂ) (R + M : ℂ) c hc).summable).norm
+  have hs := (((Complex.hasSum_regularizedGaussHGFun (R : ℂ) (R + M : ℂ) c hc).congr_fun
+    fun n ↦ by rw [coeff_regularizedGaussHGFunSeries]).summable).norm
   refine hs.congr fun n ↦ ?_
   have h1 : (ascPochhammer ℂ n).eval (R : ℂ) = (((ascPochhammer ℝ n).eval R : ℝ) : ℂ) :=
     (ascPochhammer_ofReal n R).symm
@@ -432,7 +425,8 @@ theorem hasDerivAt_regularizedGaussHGFun_degree (ν μ c : ℂ) {w : ℂ} (hw : 
       _ = C * ((ascPochhammer ℝ n).eval R * (ascPochhammer ℝ n).eval (R + ‖μ‖) /
             (n ! * ‖Gamma (c + n)‖) * r ^ n) := by ring
   have hg0 : Summable (fun n ↦ g n 0) :=
-    (hasSum_regularizedGaussHGFun (-0) (-0 - μ) c hw).summable.congr fun n ↦ by simp [g]
+    ((Complex.hasSum_regularizedGaussHGFun (-0) (-0 - μ) c hw).congr_fun fun n ↦ by
+      rw [coeff_regularizedGaussHGFunSeries]).summable.congr fun n ↦ by simp [g]
   have hνR : ν ∈ Metric.ball (0 : ℂ) R := by
     rw [Metric.mem_ball, dist_zero_right]
     exact lt_of_lt_of_le (lt_add_one ‖ν‖) (le_max_right _ _)
@@ -440,7 +434,8 @@ theorem hasDerivAt_regularizedGaussHGFun_degree (ν μ c : ℂ) {w : ℂ} (hw : 
     Metric.isOpen_ball (convex_ball (0 : ℂ) R).isPreconnected hg_deriv hg_bound
     (Metric.mem_ball_self (by linarith)) hg0 hνR
   have hfun : (fun t : ℂ ↦ regularizedGaussHGFun (-t) (-t - μ) c w) = fun t ↦ ∑' n, g n t :=
-    funext fun t ↦ (hasSum_regularizedGaussHGFun (-t) (-t - μ) c hw).tsum_eq.symm
+    funext fun t ↦ ((Complex.hasSum_regularizedGaussHGFun (-t) (-t - μ) c hw).congr_fun
+      fun n ↦ by rw [coeff_regularizedGaussHGFunSeries]).tsum_eq.symm
   rw [hfun]
   simpa only [g'] using hd
 
@@ -687,10 +682,10 @@ private lemma pfaff_summable (ν μ : ℂ) {w : ℂ} (hw : ‖w‖ < 1 / 2) :
     gcongr
   have hcol_bound : Summable (fun j : ℕ ↦ ∑' k : ℕ, ‖g (j, k)‖) := by
     have hq : ‖w‖ / (1 - ‖w‖) < 1 := (div_lt_one (by linarith)).mpr (by linarith)
-    have hC_sum := ((hasSum_regularizedGaussHGFun (‖ν‖ : ℂ) (‖ν‖ + ‖μ‖ : ℂ) (1 - μ)
-      (w := ((‖w‖ / (1 - ‖w‖) : ℝ) : ℂ)) (by
+    have hC_sum := (((Complex.hasSum_regularizedGaussHGFun (‖ν‖ : ℂ) (‖ν‖ + ‖μ‖ : ℂ) (1 - μ)
+      (z := ((‖w‖ / (1 - ‖w‖) : ℝ) : ℂ)) (by
         rw [Complex.norm_real, Real.norm_of_nonneg (div_nonneg hw0 (by linarith))]
-        exact hq)).summable).norm
+        exact hq)).congr_fun fun j ↦ by rw [coeff_regularizedGaussHGFunSeries]).summable).norm
       |>.mul_left ((1 - ‖w‖) ^ (-‖ν‖))
     refine hC_sum.of_nonneg_of_le (fun j ↦ tsum_nonneg fun k ↦ norm_nonneg _) fun j ↦ ?_
     have hle_col : ∑' k : ℕ, ‖g (j, k)‖ ≤
@@ -780,7 +775,8 @@ private lemma regularizedGaussHGFun_pfaff (ν μ : ℂ) {w : ℂ} (hw : ‖w‖ 
   have hLHS : ∑' p : ℕ × ℕ, g p =
       (1 - w) ^ ν * regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ) (-w / (1 - w)) := by
     rw [hsumm_g.tsum_prod' (fun j ↦ hsumm_g.comp_injective (Prod.mk_right_injective j)),
-      (hasSum_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ) hw_mob).tsum_eq.symm,
+      ((Complex.hasSum_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ) hw_mob).congr_fun fun n ↦ by
+        rw [coeff_regularizedGaussHGFunSeries]).tsum_eq.symm,
       ← tsum_mul_left]
     refine tsum_congr fun j ↦ ?_
     have hcol : ∑' k : ℕ, g (j, k) =
@@ -795,9 +791,10 @@ private lemma regularizedGaussHGFun_pfaff (ν μ : ℂ) {w : ℂ} (hw : ‖w‖ 
       cpow_natCast, div_pow, neg_eq_neg_one_mul w, mul_pow]
     ring
   have hRHS : ∑' p : ℕ × ℕ, g p = regularizedGaussHGFun (-ν) (ν + 1) (1 - μ) w := by
-    rw [(hasSum_regularizedGaussHGFun (-ν) (ν + 1) (1 - μ) hw1).tsum_eq.symm]
+    rw [((Complex.hasSum_regularizedGaussHGFun (-ν) (ν + 1) (1 - μ) hw1).congr_fun fun n ↦ by
+      rw [coeff_regularizedGaussHGFunSeries]).tsum_eq.symm]
     let e : (Σ n : ℕ, Fin (n + 1)) ≃ ℕ × ℕ :=
-      { toFun := fun q ↦ (q.2.1, q.1 - q.2.1)
+      { toFun := fun q ↦ (q.2.val, q.1 - q.2.val)
         invFun := fun p ↦ ⟨p.1 + p.2, ⟨p.1, by omega⟩⟩
         left_inv := fun ⟨n, ⟨j, hj⟩⟩ ↦ by
           refine Sigma.ext (by dsimp; omega) ?_
@@ -813,7 +810,7 @@ private lemma regularizedGaussHGFun_pfaff (ν μ : ℂ) {w : ℂ} (hw : ‖w‖ 
     rw [hsum_fin]
     have hterm : ∀ j ∈ range (n + 1), g (j, n - j) =
         (((ascPochhammer ℂ n).eval (-ν)) / (n ! * Gamma (1 - μ + n)) * w ^ n) *
-          ((n.choose j : ℂ) * (-1 : ℂ) ^ j * (ascPochhammer ℂ j).eval (-ν - μ) *
+          ((-1 : ℂ) ^ j * (n.choose j : ℂ) * (ascPochhammer ℂ j).eval (-ν - μ) *
             (ascPochhammer ℂ (n - j)).eval ((1 - μ) + j)) := by
       intro j hj
       have hjn : j ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hj)
@@ -836,8 +833,9 @@ private lemma regularizedGaussHGFun_pfaff (ν μ : ℂ) {w : ℂ} (hw : ‖w‖ 
               (-1) ^ j * eval (-ν - μ) (ascPochhammer ℂ j) * w ^ n := by
               simp only [div_eq_mul_inv, mul_inv]; ring
         _ = _ := by rw [hnu, hG]; field_simp [hn_ne]
-    rw [sum_congr rfl hterm, ← mul_sum, show -ν - μ = (1 - μ) - (ν + 1) by ring,
-      sum_choose_neg_one_pow_ascPochhammer (ν + 1) (1 - μ) n]
+    rw [sum_congr rfl hterm, ← mul_sum,
+      TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer n (-ν - μ) (1 - μ),
+      show (1 - μ) - (-ν - μ) = ν + 1 by ring]
     ring
   exact hLHS.symm.trans hRHS
 

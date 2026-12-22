@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Combinatorics.SpectralGraph.SignedSpectrum
-public import PaperLib.Combinatorics.SpectralGraph.GeneralizedCospectral
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
@@ -49,6 +48,12 @@ helpers:
   `SimpleGraph.coronal_const_one_adjMatrix_completeBipartiteGraph`,
   `SimpleGraph.coronalAt_adjMatrix_completeBipartiteGraph`
 * `Polynomial.eq_of_eval_eq_outside_finite`, `Polynomial.card_roots_eq_natDegree_of_dvd`
+
+## References
+
+* Indranil Mukherjee, Suvra Kanti Chakraborty, Arpita Das, *Spectra of T-vertex and T-edge
+  neighbourhood corona of Two Graphs*, arXiv:2509.12342 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -391,6 +396,13 @@ private lemma X_sq_sub_C_ne_zero {F : Type*} [Field F] (a : F) :
     omega
   rw [h0, Polynomial.natDegree_zero] at hdeg
   omega
+
+local instance instDecidableRelCompleteBipartiteGraphAdjCoronal (V W : Type*) :
+    DecidableRel (completeBipartiteGraph V W).Adj
+  | .inl _, .inl _ => isFalse (by simp)
+  | .inl _, .inr _ => isTrue (by simp)
+  | .inr _, .inl _ => isTrue (by simp)
+  | .inr _, .inr _ => isFalse (by simp)
 
 /-- Rational-function adjacency coronal of the complete bipartite graph $K_{p,q}$ on
 `Fin p ⊕ Fin q`:

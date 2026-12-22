@@ -50,6 +50,11 @@ Theorem for proximal groups.
   `CechProximity.not_isAddProximalGroup_discrete_int`: counterexamples on $\mathbb{R}$ and
   $\mathbb{Z}$ showing that `EfremovicProximity.ofNormalSpace` fails without compactness and
   `CechProximity.discrete` fails without finiteness.
+
+## References
+
+* Melih İs, *Topological Group Construction In Proximity And Descriptive Proximity Spaces*,
+  arXiv:2309.00634 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

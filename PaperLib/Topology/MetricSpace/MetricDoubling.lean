@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -8,7 +13,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 This module formalizes the Poláčik–Quittner–Souplet (2007) Metric Doubling Lemma in complete and
 compact metric spaces, together with its specializations to open subsets of Banach spaces, the
 segment-connectedness equality between complement and frontier distances, and concrete positive and
-sharpness witnesses on $\mathbb{R}$ and $\mathbb{R}^1$.
+sharpness witnesses on $\mathbb{R}$ and $\mathbb{R}^1$. All results are proved unconditionally
+under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 Unlike classical formulations requiring $M > 0$ globally on $D$, the hypotheses require only
 nonnegativity $0 \le M(x)$ on $D$; the threshold condition $2k < M(y)\,\mathrm{infDist}(y, \Gamma)$
@@ -44,9 +50,19 @@ of $\Gamma$ (guarding Mathlib's totalized convention $\mathrm{infDist}(y, \empty
   `Metric.not_exists_doubling_point_of_not_completeSpace`: sharpness counterexamples showing
   failure when boundedness on compact subsets of $D$ or completeness of the ambient space is
   dropped.
+
+## References
+
+* P. Poláčik, P. Quittner, and P. Souplet, *Singularity and decay estimates in superlinear
+  problems via Liouville-type theorems. I. Elliptic equations and systems*, Duke Math. J.
+  **139** (2007), no. 3, 555–579, `doi:10.1215/s0012-7094-07-13935-8`, Lemma 5.1.
+* D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
+  Mathematics, vol. 33, Amer. Math. Soc., Providence, RI, 2001, `doi:10.1090/gsm/033`.
+* Xiaoqiang Sun, Jiguang Bao, *Pointwise A Priori Estimates for Solutions to Some p-Laplacian
+  Equations*, arXiv:2107.12767 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology
@@ -128,14 +144,14 @@ theorem exists_doubling_point_of_completeSpace
     exact ⟨v, ⟨hvD, hv_cond, hv_pow⟩, huv⟩
   let seq : (n : ℕ) → { u : X // Q n u } :=
     Nat.rec ⟨y, hQ0⟩ fun n prev ↦
-      ⟨(hstep n prev.1 prev.2).choose, (hstep n prev.1 prev.2).choose_spec.1⟩
-  let x : ℕ → X := fun n ↦ (seq n).1
-  have hxD : ∀ n, x n ∈ D := fun n ↦ (seq n).2.1
-  have hx_pow : ∀ n, 2 ^ n * M y ≤ M (x n) := fun n ↦ (seq n).2.2.2
+      ⟨(hstep n prev.val prev.property).choose, (hstep n prev.val prev.property).choose_spec.1⟩
+  let x : ℕ → X := fun n ↦ (seq n).val
+  have hxD : ∀ n, x n ∈ D := fun n ↦ (seq n).property.1
+  have hx_pow : ∀ n, 2 ^ n * M y ≤ M (x n) := fun n ↦ (seq n).property.2.2
   have hx_dist : ∀ n, dist (x n) (x (n + 1)) ≤ (2 * k / M y) / 2 / (2 : ℝ) ^ n := by
     intro n
     have hstep_dist : dist (x n) (x (n + 1)) ≤ k / M (x n) :=
-      (hstep n (seq n).1 (seq n).2).choose_spec.2
+      (hstep n (seq n).val (seq n).property).choose_spec.2
     have hpow_pos : 0 < (2 : ℝ) ^ n * M y := by positivity
     have hdiv_le : k / M (x n) ≤ k / ((2 : ℝ) ^ n * M y) :=
       div_le_div_of_nonneg_left hk.le hpow_pos (hx_pow n)
@@ -233,8 +249,8 @@ theorem infDist_compl_eq_infDist_frontier_of_mem
       have hsub : y - γ t = (t : ℝ) • (y - z) := by
         simp only [γ, sub_smul, one_smul, smul_sub]
         abel
-      rw [dist_eq_norm, dist_eq_norm, hsub, norm_smul, Real.norm_of_nonneg t.2.1]
-      exact mul_le_of_le_one_left (norm_nonneg _) t.2.2
+      rw [dist_eq_norm, dist_eq_norm, hsub, norm_smul, Real.norm_of_nonneg t.property.1]
+      exact mul_le_of_le_one_left (norm_nonneg _) t.property.2
     have hDc_ne : Dᶜ.Nonempty := hDc
     obtain ⟨z₀, hz₀⟩ := hDc
     obtain ⟨w₀, hw₀, -⟩ := hseg z₀ hz₀
@@ -402,7 +418,7 @@ theorem exists_doubling_point_Icc_compact :
   have hM_bdd : ∀ K ⊆ D, IsCompact K → BddAbove (M '' K) := by
     intro K hKD hK
     have hcont : ContinuousOn M K :=
-      continuous_subtype_val.continuousOn.inv₀ fun x hx ↦ (hKD hx).ne'
+      continuous_subtypeVal.continuousOn.inv₀ fun x hx ↦ (hKD hx).ne'
     exact hK.bddAbove_image hcont
   have hyD : y ∈ D := by norm_num [D, y]
   have h0X : (0 : ℝ) ∈ X := by norm_num [X]
@@ -416,7 +432,7 @@ theorem exists_doubling_point_Icc_compact :
     · refine (le_infDist hSD_ne).mpr fun w hw ↦ ?_
       simp only [Set.mem_sdiff, Set.mem_univ, true_and] at hw
       have hw_le : (w : ℝ) ≤ 0 := not_lt.mp hw
-      have hw0 : (w : ℝ) = 0 := le_antisymm hw_le w.2.1
+      have hw0 : (w : ℝ) = 0 := le_antisymm hw_le w.property.1
       change 1 ≤ dist (y : ℝ) (w : ℝ)
       rw [hw0]
       norm_num [y]
@@ -585,8 +601,8 @@ theorem not_exists_doubling_point_of_not_completeSpace :
   intro X D M k y
   have hM_nonneg : ∀ x : X, 0 ≤ M x := fun x ↦ inv_nonneg.mpr (abs_nonneg _)
   have hM_cont : Continuous M := by
-    refine Continuous.inv₀ (continuous_subtype_val.sub continuous_const).abs fun x ↦ ?_
-    exact abs_ne_zero.mpr (sub_ne_zero.mpr x.2)
+    refine Continuous.inv₀ (continuous_subtypeVal.sub continuous_const).abs fun x ↦ ?_
+    exact abs_ne_zero.mpr (sub_ne_zero.mpr x.property)
   have hM_bdd : ∀ K ⊆ D, IsCompact K → BddAbove (M '' K) :=
     fun _ _ hK ↦ hK.bddAbove_image hM_cont.continuousOn
   have hyD : y ∈ D := by norm_num [D, y]
@@ -610,7 +626,7 @@ theorem not_exists_doubling_point_of_not_completeSpace :
     linarith [hinf_y]
   refine ⟨fun x _ ↦ hM_nonneg x, hM_bdd, by norm_num [k], hyD, hy_cond, ?_⟩
   rintro ⟨x, hxD, -, -, hball⟩
-  obtain ⟨hm_pos, hzD, hz_dist, hz_val⟩ := inv_pole_step_in_Ioo_closedBall hxD x.2
+  obtain ⟨hm_pos, hzD, hz_dist, hz_val⟩ := inv_pole_step_in_Ioo_closedBall hxD x.property
   have hz_ne1 : 1 + (3 * M x)⁻¹ ≠ 1 := by
     have : 0 < (3 * M x)⁻¹ := inv_pos.mpr (by positivity)
     linarith

@@ -22,6 +22,11 @@ $P \in \mathbb{R}[X]$ to a separable polynomial with strictly simple real roots
 
 - `KineticTransport.nodup_roots_heatPolyOp_neg`
 - `KineticTransport.separable_heatPolyOp_neg`
+
+## References
+
+* Huang Qian, Chen Yihong, Yong Wen-An, *Discrete-velocity-direction models of BGK-type with
+  minimum entropy: I. Basic idea*, arXiv:2206.00572 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

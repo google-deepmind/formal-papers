@@ -24,6 +24,11 @@ commuting root-block decomposition for cyclically reduced elements
   `SimpleGraph.RightAngledArtinGroup.commute_of_support_adj`,
   `SimpleGraph.RightAngledArtinGroup.complComponents_partition`,
   `SimpleGraph.RightAngledArtinGroup.blockDecomposition_of_isCyclicallyReduced`
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ theorem isRootElement_of_toFinsuppInt_eq_one_or_neg_one {Γ : SimpleGraph V}
     IsRootElement Γ g := by
   refine ⟨fun h1 ↦ by simp [h1] at hv, fun c k hc ↦ ?_⟩
   have hcoord := congrArg (fun x ↦ Multiplicative.toAdd (Γ.toFinsuppInt x) v) hc
-  simp only [map_zpow, toAdd_zpow, smul_eq_mul, Finsupp.coe_smul, Pi.smul_apply] at hcoord
+  simp only [map_zpow, toAdd_zpow, smul_eq_mul, FunLike.coe_smul, Pi.smul_apply] at hcoord
   have hdvd : k ∣ Multiplicative.toAdd (Γ.toFinsuppInt g) v :=
     ⟨Multiplicative.toAdd (Γ.toFinsuppInt c) v, hcoord⟩
   rcases hv with h1 | h1
@@ -169,17 +174,17 @@ theorem complComponents_partition (Γ : SimpleGraph V) (g : Γ.RightAngledArtinG
     have hreach : H.Reachable ⟨u, hu_s'⟩ ⟨w, hw_s'⟩ :=
       ConnectedComponent.exact (hcu.trans hcw.symm)
     obtain ⟨walk⟩ := hreach
-    have hwalk_in : ∀ {x y : support g}, H.Walk x y → ∀ (hx : x.1 ∈ C i) (hy : y.1 ∈ C i),
-        ((Γᶜ).induce (C i : Set V)).Reachable ⟨x.1, hx⟩ ⟨y.1, hy⟩ := by
+    have hwalk_in : ∀ {x y : support g}, H.Walk x y → ∀ (hx : x.val ∈ C i) (hy : y.val ∈ C i),
+        ((Γᶜ).induce (C i : Set V)).Reachable ⟨x.val, hx⟩ ⟨y.val, hy⟩ := by
       intro x y walk hx hy
       induction walk with
       | nil => exact .refl _
       | @cons a b c hadj rest ih =>
-        have hbC : b.1 ∈ C i := by
+        have hbC : b.val ∈ C i := by
           obtain ⟨_, _, hca⟩ := Finset.mem_filter.mp hx
-          exact Finset.mem_filter.mpr ⟨b.2, b.2,
+          exact Finset.mem_filter.mpr ⟨b.property, b.property,
             (ConnectedComponent.sound hadj.reachable).symm.trans hca⟩
-        have hadj' : ((Γᶜ).induce (C i : Set V)).Adj ⟨a.1, hx⟩ ⟨b.1, hbC⟩ := hadj
+        have hadj' : ((Γᶜ).induce (C i : Set V)).Adj ⟨a.val, hx⟩ ⟨b.val, hbC⟩ := hadj
         exact hadj'.reachable.trans (ih hbC hy)
     exact hwalk_in walk hu hw
   · intro i j hij
@@ -256,15 +261,15 @@ private lemma single_vertex_word_eq_raagGen_zpow {Γ : SimpleGraph V} {v : V}
   · exact (hne rfl).elim
   · rcases W' with _ | ⟨t, W''⟩
     · have hsv : s.1 = v := hv s List.mem_cons_self
-      exact ⟨s.2.1, s.2.2, by simp [evalSyllableWord_cons, hsv]⟩
+      exact ⟨s.2.val, s.2.property, by simp [evalSyllableWord_cons, hsv]⟩
     · exfalso
       rw [isReducedSyllableWord_iff] at hW
       have hs : s.1 = v := hv s List.mem_cons_self
       have ht : t.1 = v := hv t (List.mem_cons_of_mem _ List.mem_cons_self)
       obtain ⟨k, hk0, hk1, _⟩ :=
         hW ⟨0, by simp⟩ ⟨1, by simp⟩ (Fin.mk_lt_mk.mpr (by decide)) (by simp [hs, ht])
-      change 0 < k.1 at hk0
-      change k.1 < 1 at hk1
+      change 0 < k.val at hk0
+      change k.val < 1 at hk1
       omega
 
 /-- **Block Decomposition of Cyclically Reduced Elements**: every cyclically reduced element

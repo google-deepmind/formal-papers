@@ -24,6 +24,12 @@ $A : X \xrightarrow{\sim} X^*$, and dimension-$2$ sharpness and non-vacuity witn
 - `ContinuousLinearMap.WithRieszInner`, `IsRieszPreconditioner.precondMinresIterate`,
   `isLeast_rieszDualNorm_sub_precondMinres`, `sqrt_sub_precondMinres_le_condNumber`,
   `sqrt_sub_precondMinres_le_of_condNumber_le`, `exists_precondMinres_fin_two`.
+
+## References
+
+* Xue-Cheng Tai, Ragnar Winther, Xiaodi Zhang, Weiying Zheng, *A Uniform Preconditioner for a
+  Newton Algorithm for Total Variation Minimization and Minimum-Surface Problems*,
+  arXiv:2208.01390 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

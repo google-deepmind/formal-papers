@@ -42,6 +42,12 @@ conditions.
   `NumericalAnalysis.boxNeumannSobolev_two_alt_witness`,
   `NumericalAnalysis.boxNeumannSobolev_two_zero_h_witness`: non-vacuity and sharpness witnesses on
   `Fin 2 × Fin 2 × Fin 2`.
+
+## References
+
+* Yongyong Cai, Jingrun Chen, Cheng Wang, Changjian Xie, *Convergence Analysis of A Second-order
+  Accurate, Linear Numerical Scheme for The Landau-Lifshitz Equation with Large Damping
+  Parameters*, arXiv:2111.07537 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,49 +185,53 @@ theorem boxCellL4Norm3D_pow_four (N : ℕ) {h : ℝ} (hh : 0 ≤ h) (u : Fin N �
 (`0` at the right boundary `i = N - 1`). -/
 noncomputable def boxFwdDiffX3D (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ) :
     Fin N × Fin N × Fin N → ℝ :=
-  fun p ↦ if hi : p.1.1 + 1 < N then (u (⟨p.1.1 + 1, hi⟩, p.2.1, p.2.2) - u p) / h else 0
+  fun p ↦ if hi : p.1.val + 1 < N then (u (⟨p.1.val + 1, hi⟩, p.2.1, p.2.2) - u p) / h else 0
 
 theorem boxFwdDiffX3D_def (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ) :
     boxFwdDiffX3D N h u =
-      fun p ↦ if hi : p.1.1 + 1 < N then (u (⟨p.1.1 + 1, hi⟩, p.2.1, p.2.2) - u p) / h else 0 :=
+      fun p ↦ if hi : p.1.val + 1 < N then (u (⟨p.1.val + 1, hi⟩, p.2.1, p.2.2) - u p) / h else 0 :=
   by rfl
 
 @[simp, grind =] theorem boxFwdDiffX3D_apply (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ)
     (p : Fin N × Fin N × Fin N) :
     boxFwdDiffX3D N h u p =
-      if hi : p.1.1 + 1 < N then (u (⟨p.1.1 + 1, hi⟩, p.2.1, p.2.2) - u p) / h else 0 := by rfl
+      if hi : p.1.val + 1 < N then (u (⟨p.1.val + 1, hi⟩, p.2.1, p.2.2) - u p) / h else 0 := by rfl
 
 /-- Forward $y$-difference on `Fin N × Fin N × Fin N` with homogeneous Neumann boundary flux
 (`0` at the top boundary `j = N - 1`). -/
 noncomputable def boxFwdDiffY3D (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ) :
     Fin N × Fin N × Fin N → ℝ :=
-  fun p ↦ if hj : p.2.1.1 + 1 < N then (u (p.1, ⟨p.2.1.1 + 1, hj⟩, p.2.2) - u p) / h else 0
+  fun p ↦ if hj : p.2.1.val + 1 < N then (u (p.1, ⟨p.2.1.val + 1, hj⟩, p.2.2) - u p) / h else 0
 
 theorem boxFwdDiffY3D_def (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ) :
     boxFwdDiffY3D N h u =
-      fun p ↦ if hj : p.2.1.1 + 1 < N then (u (p.1, ⟨p.2.1.1 + 1, hj⟩, p.2.2) - u p) / h else 0 :=
+      fun p ↦ if hj : p.2.1.val + 1 < N then (u (p.1, ⟨p.2.1.val +
+          1, hj⟩, p.2.2) - u p) / h else 0 :=
   by rfl
 
 @[simp, grind =] theorem boxFwdDiffY3D_apply (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ)
     (p : Fin N × Fin N × Fin N) :
     boxFwdDiffY3D N h u p =
-      if hj : p.2.1.1 + 1 < N then (u (p.1, ⟨p.2.1.1 + 1, hj⟩, p.2.2) - u p) / h else 0 := by rfl
+      if hj : p.2.1.val + 1 < N then (u (p.1, ⟨p.2.1.val + 1, hj⟩, p.2.2) - u p) / h else 0 := by
+          rfl
 
 /-- Forward $z$-difference on `Fin N × Fin N × Fin N` with homogeneous Neumann boundary flux
 (`0` at the back boundary `k = N - 1`). -/
 noncomputable def boxFwdDiffZ3D (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ) :
     Fin N × Fin N × Fin N → ℝ :=
-  fun p ↦ if hk : p.2.2.1 + 1 < N then (u (p.1, p.2.1, ⟨p.2.2.1 + 1, hk⟩) - u p) / h else 0
+  fun p ↦ if hk : p.2.2.val + 1 < N then (u (p.1, p.2.1, ⟨p.2.2.val + 1, hk⟩) - u p) / h else 0
 
 theorem boxFwdDiffZ3D_def (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ) :
     boxFwdDiffZ3D N h u =
-      fun p ↦ if hk : p.2.2.1 + 1 < N then (u (p.1, p.2.1, ⟨p.2.2.1 + 1, hk⟩) - u p) / h else 0 :=
+      fun p ↦ if hk : p.2.2.val + 1 < N then (u (p.1, p.2.1, ⟨p.2.2.val +
+          1, hk⟩) - u p) / h else 0 :=
   by rfl
 
 @[simp, grind =] theorem boxFwdDiffZ3D_apply (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ)
     (p : Fin N × Fin N × Fin N) :
     boxFwdDiffZ3D N h u p =
-      if hk : p.2.2.1 + 1 < N then (u (p.1, p.2.1, ⟨p.2.2.1 + 1, hk⟩) - u p) / h else 0 := by rfl
+      if hk : p.2.2.val + 1 < N then (u (p.1, p.2.1, ⟨p.2.2.val + 1, hk⟩) - u p) / h else 0 := by
+          rfl
 
 /-- Squared discrete 3D gradient seminorm `h^3 * (u ⬝ᵥ (L_{3D} *ᵥ u))`. -/
 noncomputable def boxGradNormSq3D (N : ℕ) (h : ℝ) (u : Fin N × Fin N × Fin N → ℝ) : ℝ :=
@@ -265,7 +275,7 @@ theorem boxCellInner3D_neumannLaplacian3D_comm (N : ℕ) (h : ℝ)
   rw [dotProduct_comm, (Matrix.isSymm_neumannLaplacian3D N N N h h h).dotProduct_mulVec_comm]
 
 private lemma sum_fin_sq_split {N : ℕ} (f : Fin N → ℝ) (g : Fin (N - 1) → ℝ)
-    (hfg : ∀ i : Fin N, f i = if hi : i.1 + 1 < N then g ⟨i.1, by omega⟩ else 0) :
+    (hfg : ∀ i : Fin N, f i = if hi : i.val + 1 < N then g ⟨i.val, by omega⟩ else 0) :
     (∑ i : Fin N, f i ^ 2) = ∑ r : Fin (N - 1), g r ^ 2 := by
   cases N with
   | zero => simp
@@ -609,7 +619,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D {N : ℕ} (hN : 0 < N) (f : Fin N
       rw [foldIdx1D_neg hN ha.1 ha.2, foldIdx1D_neg hN hb.1 hb.2, Fin.mk.injEq] at hab
       omega
     · intro i _
-      refine ⟨-1 - (i.1 : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+      refine ⟨-1 - (i.val : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
       rw [foldIdx1D_neg hN (by omega) (by omega), Fin.mk.injEq]
       omega
   have hmid : ∑ z ∈ Finset.Ico 0 (N : ℤ), f (foldIdx1D N hN z) = ∑ i : Fin N, f i := by
@@ -620,7 +630,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D {N : ℕ} (hN : 0 < N) (f : Fin N
       rw [foldIdx1D_mid hN ha.1 ha.2, foldIdx1D_mid hN hb.1 hb.2, Fin.mk.injEq] at hab
       omega
     · intro i _
-      refine ⟨(i.1 : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+      refine ⟨(i.val : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
       rw [foldIdx1D_mid hN (by omega) (by omega), Fin.mk.injEq]
       omega
   have hpos : ∑ z ∈ Finset.Ico (N : ℤ) (2 * (N : ℤ)), f (foldIdx1D N hN z) =
@@ -632,7 +642,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D {N : ℕ} (hN : 0 < N) (f : Fin N
       rw [foldIdx1D_right hN ha.1 ha.2, foldIdx1D_right hN hb.1 hb.2, Fin.mk.injEq] at hab
       omega
     · intro i _
-      refine ⟨2 * (N : ℤ) - 1 - (i.1 : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+      refine ⟨2 * (N : ℤ) - 1 - (i.val : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
       rw [foldIdx1D_right hN (by omega) (by omega), Fin.mk.injEq]
       omega
   rw [hneg, hmid, hpos]; ring
@@ -641,7 +651,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq {N : ℕ} (hN : 0 < N) (g
     ∑ z ∈ Finset.Ico (-(N : ℤ)) (2 * (N : ℤ)),
         (if z + 1 < 2 * (N : ℤ) then
           (g (foldIdx1D N hN (z + 1)) - g (foldIdx1D N hN z)) ^ 2 else 0) =
-      3 * ∑ r : Fin (N - 1), (g ⟨r.1 + 1, by omega⟩ - g ⟨r.1, by omega⟩) ^ 2 := by
+      3 * ∑ r : Fin (N - 1), (g ⟨r.val + 1, by omega⟩ - g ⟨r.val, by omega⟩) ^ 2 := by
   have hs1 : Finset.Ico (-(N : ℤ)) (2 * (N : ℤ)) =
       Finset.Ico (-(N : ℤ)) 0 ∪ Finset.Ico 0 (N : ℤ) ∪ Finset.Ico (N : ℤ) (2 * (N : ℤ)) := by
     rw [Finset.Ico_union_Ico_eq_Ico (by omega) (by omega),
@@ -656,7 +666,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq {N : ℕ} (hN : 0 < N) (g
   have hneg : ∑ z ∈ Finset.Ico (-(N : ℤ)) 0,
       (if z + 1 < 2 * (N : ℤ) then
         (g (foldIdx1D N hN (z + 1)) - g (foldIdx1D N hN z)) ^ 2 else 0) =
-      ∑ r : Fin (N - 1), (g ⟨r.1 + 1, by omega⟩ - g ⟨r.1, by omega⟩) ^ 2 := by
+      ∑ r : Fin (N - 1), (g ⟨r.val + 1, by omega⟩ - g ⟨r.val, by omega⟩) ^ 2 := by
     have hsplit : Finset.Ico (-(N : ℤ)) 0 = insert (-1 : ℤ) (Finset.Ico (-(N : ℤ)) (-1)) := by
       ext z; simp only [Finset.mem_insert, Finset.mem_Ico]; omega
     have hm1 : (-1 : ℤ) ∉ Finset.Ico (-(N : ℤ)) (-1) := by simp
@@ -670,7 +680,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq {N : ℕ} (hN : 0 < N) (g
     · intro a ha b hb hab
       rw [Finset.mem_Ico] at ha hb; rw [Fin.mk.injEq] at hab; omega
     · intro r _
-      refine ⟨-2 - (r.1 : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+      refine ⟨-2 - (r.val : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
       rw [Fin.mk.injEq]; omega
     · intro z hz
       rw [Finset.mem_Ico] at hz; rw [ite_eq_left (by omega)]
@@ -682,7 +692,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq {N : ℕ} (hN : 0 < N) (g
   have hmid : ∑ z ∈ Finset.Ico 0 (N : ℤ),
       (if z + 1 < 2 * (N : ℤ) then
         (g (foldIdx1D N hN (z + 1)) - g (foldIdx1D N hN z)) ^ 2 else 0) =
-      ∑ r : Fin (N - 1), (g ⟨r.1 + 1, by omega⟩ - g ⟨r.1, by omega⟩) ^ 2 := by
+      ∑ r : Fin (N - 1), (g ⟨r.val + 1, by omega⟩ - g ⟨r.val, by omega⟩) ^ 2 := by
     have hsplit : Finset.Ico 0 (N : ℤ) =
         insert ((N : ℤ) - 1) (Finset.Ico 0 ((N : ℤ) - 1)) := by
       ext z; simp only [Finset.mem_insert, Finset.mem_Ico]; omega
@@ -697,7 +707,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq {N : ℕ} (hN : 0 < N) (g
     · intro a ha b hb hab
       rw [Finset.mem_Ico] at ha hb; rw [Fin.mk.injEq] at hab; omega
     · intro r _
-      refine ⟨(r.1 : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+      refine ⟨(r.val : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
       rw [Fin.mk.injEq]; omega
     · intro z hz
       rw [Finset.mem_Ico] at hz; rw [ite_eq_left (by omega)]
@@ -709,7 +719,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq {N : ℕ} (hN : 0 < N) (g
   have hpos : ∑ z ∈ Finset.Ico (N : ℤ) (2 * (N : ℤ)),
       (if z + 1 < 2 * (N : ℤ) then
         (g (foldIdx1D N hN (z + 1)) - g (foldIdx1D N hN z)) ^ 2 else 0) =
-      ∑ r : Fin (N - 1), (g ⟨r.1 + 1, by omega⟩ - g ⟨r.1, by omega⟩) ^ 2 := by
+      ∑ r : Fin (N - 1), (g ⟨r.val + 1, by omega⟩ - g ⟨r.val, by omega⟩) ^ 2 := by
     have hsplit : Finset.Ico (N : ℤ) (2 * (N : ℤ)) =
         insert (2 * (N : ℤ) - 1) (Finset.Ico (N : ℤ) (2 * (N : ℤ) - 1)) := by
       ext z; simp only [Finset.mem_insert, Finset.mem_Ico]; omega
@@ -721,7 +731,7 @@ private lemma sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq {N : ℕ} (hN : 0 < N) (g
     · intro a ha b hb hab
       rw [Finset.mem_Ico] at ha hb; rw [Fin.mk.injEq] at hab; omega
     · intro r _
-      refine ⟨2 * (N : ℤ) - 2 - (r.1 : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
+      refine ⟨2 * (N : ℤ) - 2 - (r.val : ℤ), Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
       rw [Fin.mk.injEq]; omega
     · intro z hz
       rw [Finset.mem_Ico] at hz; rw [ite_eq_left (by omega)]
@@ -739,20 +749,20 @@ private noncomputable def neumannTentExt {N : ℕ} (hN : 0 < N)
 
 private lemma neumannTentExt_embed {N : ℕ} (hN : 0 < N) (u : Fin N × Fin N × Fin N → ℝ)
     (p : Fin N × Fin N × Fin N) :
-    neumannTentExt hN u ![(p.1.1 : ℤ), (p.2.1.1 : ℤ), (p.2.2.1 : ℤ)] = u p := by
+    neumannTentExt hN u ![(p.1.val : ℤ), (p.2.1.val : ℤ), (p.2.2.val : ℤ)] = u p := by
   dsimp [neumannTentExt]
   rw [tentWeight1D_eq_one_of_mem (by omega) (by exact_mod_cast p.1.isLt),
     tentWeight1D_eq_one_of_mem (by omega) (by exact_mod_cast p.2.1.isLt),
     tentWeight1D_eq_one_of_mem (by omega) (by exact_mod_cast p.2.2.isLt),
     one_mul, one_mul, one_mul]
-  have h0 : foldIdx1D N hN (p.1.1 : ℤ) = p.1 := by
+  have h0 : foldIdx1D N hN (p.1.val : ℤ) = p.1 := by
     rw [foldIdx1D_mid hN (by omega) (by exact_mod_cast p.1.isLt)]; ext; simp
-  have h1 : foldIdx1D N hN (p.2.1.1 : ℤ) = p.2.1 := by
+  have h1 : foldIdx1D N hN (p.2.1.val : ℤ) = p.2.1 := by
     rw [foldIdx1D_mid hN (by omega) (by exact_mod_cast p.2.1.isLt)]; ext; simp
-  have h2 : foldIdx1D N hN (p.2.2.1 : ℤ) = p.2.2 := by
+  have h2 : foldIdx1D N hN (p.2.2.val : ℤ) = p.2.2 := by
     rw [foldIdx1D_mid hN (by omega) (by exact_mod_cast p.2.2.isLt)]; ext; simp
-  change u (foldIdx1D N hN (p.1.1 : ℤ), foldIdx1D N hN (p.2.1.1 : ℤ),
-    foldIdx1D N hN (p.2.2.1 : ℤ)) = u p
+  change u (foldIdx1D N hN (p.1.val : ℤ), foldIdx1D N hN (p.2.1.val : ℤ),
+    foldIdx1D N hN (p.2.2.val : ℤ)) = u p
   rw [h0, h1, h2]
 
 private lemma mul_le_one_of_nonneg {a b : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (_hb0 : 0 ≤ b)
@@ -1000,8 +1010,8 @@ private lemma neumannTentExt_bounds {N : ℕ} (hN : 0 < N) (u : Fin N × Fin N �
             (u (foldIdx1D N hN (a + 1), foldIdx1D N hN b, foldIdx1D N hN c) -
              u (foldIdx1D N hN a, foldIdx1D N hN b, foldIdx1D N hN c)) ^ 2 else 0) =
             3 * ∑ r : Fin (N - 1),
-              (u (⟨r.1 + 1, by omega⟩, foldIdx1D N hN b, foldIdx1D N hN c) -
-               u (⟨r.1, by omega⟩, foldIdx1D N hN b, foldIdx1D N hN c)) ^ 2 := fun b c ↦
+              (u (⟨r.val + 1, by omega⟩, foldIdx1D N hN b, foldIdx1D N hN c) -
+               u (⟨r.val, by omega⟩, foldIdx1D N hN b, foldIdx1D N hN c)) ^ 2 := fun b c ↦
           sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq hN
             (fun i ↦ u (i, foldIdx1D N hN b, foldIdx1D N hN c))
         have hswap1 : (∑ x ∈ B, ∑ y ∈ B, ∑ z ∈ B, if x + 1 < 2 * (N : ℤ) then
@@ -1015,21 +1025,21 @@ private lemma neumannTentExt_bounds {N : ℕ} (hN : 0 < N) (u : Fin N × Fin N �
         rw [← Finset.sum_comm, hswap1]
         simp_rw [hsum_a, ← Finset.mul_sum]
         have hsum_c : ∀ b : ℤ, ∑ c ∈ B, ∑ r : Fin (N - 1),
-            (u (⟨r.1 + 1, by omega⟩, foldIdx1D N hN b, foldIdx1D N hN c) -
-             u (⟨r.1, by omega⟩, foldIdx1D N hN b, foldIdx1D N hN c)) ^ 2 =
+            (u (⟨r.val + 1, by omega⟩, foldIdx1D N hN b, foldIdx1D N hN c) -
+             u (⟨r.val, by omega⟩, foldIdx1D N hN b, foldIdx1D N hN c)) ^ 2 =
             3 * ∑ k : Fin N, ∑ r : Fin (N - 1),
-              (u (⟨r.1 + 1, by omega⟩, foldIdx1D N hN b, k) -
-               u (⟨r.1, by omega⟩, foldIdx1D N hN b, k)) ^ 2 := fun b ↦
+              (u (⟨r.val + 1, by omega⟩, foldIdx1D N hN b, k) -
+               u (⟨r.val, by omega⟩, foldIdx1D N hN b, k)) ^ 2 := fun b ↦
           sum_Ico_neg_to_two_mul_foldIdx1D hN
-            (fun k ↦ ∑ r : Fin (N - 1), (u (⟨r.1 + 1, by omega⟩, foldIdx1D N hN b, k) -
-              u (⟨r.1, by omega⟩, foldIdx1D N hN b, k)) ^ 2)
+            (fun k ↦ ∑ r : Fin (N - 1), (u (⟨r.val + 1, by omega⟩, foldIdx1D N hN b, k) -
+              u (⟨r.val, by omega⟩, foldIdx1D N hN b, k)) ^ 2)
         simp_rw [hsum_c, ← Finset.mul_sum]
         rw [sum_Ico_neg_to_two_mul_foldIdx1D hN
           (fun j ↦ ∑ k : Fin N, ∑ r : Fin (N - 1),
-            (u (⟨r.1 + 1, by omega⟩, j, k) - u (⟨r.1, by omega⟩, j, k)) ^ 2)]
+            (u (⟨r.val + 1, by omega⟩, j, k) - u (⟨r.val, by omega⟩, j, k)) ^ 2)]
         simp only [Fintype.sum_prod_type]
         have hfin_eq : (∑ j : Fin N, ∑ k : Fin N, ∑ r : Fin (N - 1),
-            (u (⟨r.1 + 1, by omega⟩, j, k) - u (⟨r.1, by omega⟩, j, k)) ^ 2) =
+            (u (⟨r.val + 1, by omega⟩, j, k) - u (⟨r.val, by omega⟩, j, k)) ^ 2) =
             ∑ r : Fin (N - 1), ∑ j : Fin N, ∑ k : Fin N,
               (Matrix.neumannDiffX3D N N N *ᵥ u) (r, j, k) ^ 2 := by
           simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (Fin N)))
@@ -1047,8 +1057,8 @@ private lemma neumannTentExt_bounds {N : ℕ} (hN : 0 < N) (u : Fin N × Fin N �
             (u (foldIdx1D N hN a, foldIdx1D N hN (b + 1), foldIdx1D N hN c) -
              u (foldIdx1D N hN a, foldIdx1D N hN b, foldIdx1D N hN c)) ^ 2 else 0) =
             3 * ∑ r : Fin (N - 1),
-              (u (foldIdx1D N hN a, ⟨r.1 + 1, by omega⟩, foldIdx1D N hN c) -
-               u (foldIdx1D N hN a, ⟨r.1, by omega⟩, foldIdx1D N hN c)) ^ 2 := fun a c ↦
+              (u (foldIdx1D N hN a, ⟨r.val + 1, by omega⟩, foldIdx1D N hN c) -
+               u (foldIdx1D N hN a, ⟨r.val, by omega⟩, foldIdx1D N hN c)) ^ 2 := fun a c ↦
           sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq hN
             (fun j ↦ u (foldIdx1D N hN a, j, foldIdx1D N hN c))
         have hswap : ∀ a : ℤ, (∑ b ∈ B, ∑ c ∈ B, if b + 1 < 2 * (N : ℤ) then
@@ -1060,21 +1070,21 @@ private lemma neumannTentExt_bounds {N : ℕ} (hN : 0 < N) (u : Fin N × Fin N �
           fun _ ↦ Finset.sum_comm
         simp_rw [hswap, hsum_b, ← Finset.mul_sum]
         have hsum_c : ∀ a : ℤ, ∑ c ∈ B, ∑ r : Fin (N - 1),
-            (u (foldIdx1D N hN a, ⟨r.1 + 1, by omega⟩, foldIdx1D N hN c) -
-             u (foldIdx1D N hN a, ⟨r.1, by omega⟩, foldIdx1D N hN c)) ^ 2 =
+            (u (foldIdx1D N hN a, ⟨r.val + 1, by omega⟩, foldIdx1D N hN c) -
+             u (foldIdx1D N hN a, ⟨r.val, by omega⟩, foldIdx1D N hN c)) ^ 2 =
             3 * ∑ k : Fin N, ∑ r : Fin (N - 1),
-              (u (foldIdx1D N hN a, ⟨r.1 + 1, by omega⟩, k) -
-               u (foldIdx1D N hN a, ⟨r.1, by omega⟩, k)) ^ 2 := fun a ↦
+              (u (foldIdx1D N hN a, ⟨r.val + 1, by omega⟩, k) -
+               u (foldIdx1D N hN a, ⟨r.val, by omega⟩, k)) ^ 2 := fun a ↦
           sum_Ico_neg_to_two_mul_foldIdx1D hN
-            (fun k ↦ ∑ r : Fin (N - 1), (u (foldIdx1D N hN a, ⟨r.1 + 1, by omega⟩, k) -
-              u (foldIdx1D N hN a, ⟨r.1, by omega⟩, k)) ^ 2)
+            (fun k ↦ ∑ r : Fin (N - 1), (u (foldIdx1D N hN a, ⟨r.val + 1, by omega⟩, k) -
+              u (foldIdx1D N hN a, ⟨r.val, by omega⟩, k)) ^ 2)
         simp_rw [hsum_c, ← Finset.mul_sum]
         rw [sum_Ico_neg_to_two_mul_foldIdx1D hN
           (fun i ↦ ∑ k : Fin N, ∑ r : Fin (N - 1),
-            (u (i, ⟨r.1 + 1, by omega⟩, k) - u (i, ⟨r.1, by omega⟩, k)) ^ 2)]
+            (u (i, ⟨r.val + 1, by omega⟩, k) - u (i, ⟨r.val, by omega⟩, k)) ^ 2)]
         simp only [Fintype.sum_prod_type]
         have hfin_eq : (∑ i : Fin N, ∑ k : Fin N, ∑ r : Fin (N - 1),
-            (u (i, ⟨r.1 + 1, by omega⟩, k) - u (i, ⟨r.1, by omega⟩, k)) ^ 2) =
+            (u (i, ⟨r.val + 1, by omega⟩, k) - u (i, ⟨r.val, by omega⟩, k)) ^ 2) =
             ∑ i : Fin N, ∑ r : Fin (N - 1), ∑ k : Fin N,
               (Matrix.neumannDiffY3D N N N *ᵥ u) (i, r, k) ^ 2 := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -1091,27 +1101,27 @@ private lemma neumannTentExt_bounds {N : ℕ} (hN : 0 < N) (u : Fin N × Fin N �
             (u (foldIdx1D N hN a, foldIdx1D N hN b, foldIdx1D N hN (c + 1)) -
              u (foldIdx1D N hN a, foldIdx1D N hN b, foldIdx1D N hN c)) ^ 2 else 0) =
             3 * ∑ r : Fin (N - 1),
-              (u (foldIdx1D N hN a, foldIdx1D N hN b, ⟨r.1 + 1, by omega⟩) -
-               u (foldIdx1D N hN a, foldIdx1D N hN b, ⟨r.1, by omega⟩)) ^ 2 := fun a b ↦
+              (u (foldIdx1D N hN a, foldIdx1D N hN b, ⟨r.val + 1, by omega⟩) -
+               u (foldIdx1D N hN a, foldIdx1D N hN b, ⟨r.val, by omega⟩)) ^ 2 := fun a b ↦
           sum_Ico_neg_to_two_mul_foldIdx1D_diff_sq hN
             (fun k ↦ u (foldIdx1D N hN a, foldIdx1D N hN b, k))
         simp_rw [hsum_c, ← Finset.mul_sum]
         have hsum_b : ∀ a : ℤ, ∑ b ∈ B, ∑ r : Fin (N - 1),
-            (u (foldIdx1D N hN a, foldIdx1D N hN b, ⟨r.1 + 1, by omega⟩) -
-             u (foldIdx1D N hN a, foldIdx1D N hN b, ⟨r.1, by omega⟩)) ^ 2 =
+            (u (foldIdx1D N hN a, foldIdx1D N hN b, ⟨r.val + 1, by omega⟩) -
+             u (foldIdx1D N hN a, foldIdx1D N hN b, ⟨r.val, by omega⟩)) ^ 2 =
             3 * ∑ j : Fin N, ∑ r : Fin (N - 1),
-              (u (foldIdx1D N hN a, j, ⟨r.1 + 1, by omega⟩) -
-               u (foldIdx1D N hN a, j, ⟨r.1, by omega⟩)) ^ 2 := fun a ↦
+              (u (foldIdx1D N hN a, j, ⟨r.val + 1, by omega⟩) -
+               u (foldIdx1D N hN a, j, ⟨r.val, by omega⟩)) ^ 2 := fun a ↦
           sum_Ico_neg_to_two_mul_foldIdx1D hN
-            (fun j ↦ ∑ r : Fin (N - 1), (u (foldIdx1D N hN a, j, ⟨r.1 + 1, by omega⟩) -
-              u (foldIdx1D N hN a, j, ⟨r.1, by omega⟩)) ^ 2)
+            (fun j ↦ ∑ r : Fin (N - 1), (u (foldIdx1D N hN a, j, ⟨r.val + 1, by omega⟩) -
+              u (foldIdx1D N hN a, j, ⟨r.val, by omega⟩)) ^ 2)
         simp_rw [hsum_b, ← Finset.mul_sum]
         rw [sum_Ico_neg_to_two_mul_foldIdx1D hN
           (fun i ↦ ∑ j : Fin N, ∑ r : Fin (N - 1),
-            (u (i, j, ⟨r.1 + 1, by omega⟩) - u (i, j, ⟨r.1, by omega⟩)) ^ 2)]
+            (u (i, j, ⟨r.val + 1, by omega⟩) - u (i, j, ⟨r.val, by omega⟩)) ^ 2)]
         simp only [Fintype.sum_prod_type]
         have hfin_eq : (∑ i : Fin N, ∑ j : Fin N, ∑ r : Fin (N - 1),
-            (u (i, j, ⟨r.1 + 1, by omega⟩) - u (i, j, ⟨r.1, by omega⟩)) ^ 2) =
+            (u (i, j, ⟨r.val + 1, by omega⟩) - u (i, j, ⟨r.val, by omega⟩)) ^ 2) =
             ∑ i : Fin N, ∑ j : Fin N, ∑ r : Fin (N - 1),
               (Matrix.neumannDiffZ3D N N N *ᵥ u) (i, j, r) ^ 2 := by
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
@@ -1173,7 +1183,7 @@ theorem gridLinftyNorm_le_box_h1_inverse (N : ℕ) (hN : 0 < N) {LΩ : ℝ} (hL�
   intro p
   have hsingle : u p ^ 6 ≤ ∑' x : Fin 3 → ℤ, neumannTentExt hN u x ^ 6 := by
     rw [← neumannTentExt_embed hN u p]
-    exact h6_sum.le_tsum ![(p.1.1 : ℤ), (p.2.1.1 : ℤ), (p.2.2.1 : ℤ)] fun _ _ ↦ by positivity
+    exact h6_sum.le_tsum ![(p.1.val : ℤ), (p.2.1.val : ℤ), (p.2.2.val : ℤ)] fun _ _ ↦ by positivity
   have hpow6 : u p ^ 6 ≤ (18 * Real.sqrt E_sum) ^ 6 := by
     calc u p ^ 6 ≤ (64 / 27 : ℝ) * (∑ i : Fin 3,
           Combinatorics.Grid.latticeAxisDiffL2Sq (neumannTentExt hN u) i) ^ 3 :=
@@ -1258,22 +1268,23 @@ theorem boxCellL4Norm3D_le_sobolev (N : ℕ) (hN : 0 < N) {LΩ : ℝ} (hLΩ : 0 
   have hfin_le_tsum : (∑ p : Fin N × Fin N × Fin N, u p ^ 4) ≤
       ∑' x : Fin 3 → ℤ, |neumannTentExt hN u x| ^ (4 : ℝ) := by
     let emb : (Fin N × Fin N × Fin N) ↪ (Fin 3 → ℤ) :=
-      { toFun := fun p ↦ ![(p.1.1 : ℤ), (p.2.1.1 : ℤ), (p.2.2.1 : ℤ)]
+      { toFun := fun p ↦ ![(p.1.val : ℤ), (p.2.1.val : ℤ), (p.2.2.val : ℤ)]
         inj' := fun a b hab ↦ by
-          have h0 : a.1.1 = b.1.1 := by
+          have h0 : a.1.val = b.1.val := by
             have := congrFun hab 0
-            change (a.1.1 : ℤ) = (b.1.1 : ℤ) at this; omega
-          have h1 : a.2.1.1 = b.2.1.1 := by
+            change (a.1.val : ℤ) = (b.1.val : ℤ) at this; omega
+          have h1 : a.2.1.val = b.2.1.val := by
             have := congrFun hab 1
-            change (a.2.1.1 : ℤ) = (b.2.1.1 : ℤ) at this; omega
-          have h2 : a.2.2.1 = b.2.2.1 := by
+            change (a.2.1.val : ℤ) = (b.2.1.val : ℤ) at this; omega
+          have h2 : a.2.2.val = b.2.2.val := by
             have := congrFun hab 2
-            change (a.2.2.1 : ℤ) = (b.2.2.1 : ℤ) at this; omega
+            change (a.2.2.val : ℤ) = (b.2.2.val : ℤ) at this; omega
           ext <;> assumption }
     have hsum_emb : (∑ p : Fin N × Fin N × Fin N, u p ^ 4) =
         ∑ p : Fin N × Fin N × Fin N, |neumannTentExt hN u (emb p)| ^ (4 : ℝ) := by
       refine Finset.sum_congr rfl fun p _ ↦ ?_
-      change u p ^ 4 = |neumannTentExt hN u ![(p.1.1 : ℤ), (p.2.1.1 : ℤ), (p.2.2.1 : ℤ)]| ^ (4 : ℝ)
+      change u p ^ 4 = |neumannTentExt hN u ![(p.1.val : ℤ), (p.2.1.val : ℤ), (p.2.2.val : ℤ)]| ^
+          (4 : ℝ)
       rw [neumannTentExt_embed, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
       rw [show |u p| ^ 4 = (|u p| ^ 2) ^ 2 by ring, sq_abs]; ring
     have hmap : (∑ p : Fin N × Fin N × Fin N, |neumannTentExt hN u (emb p)| ^ (4 : ℝ)) =

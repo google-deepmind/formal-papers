@@ -1,13 +1,12 @@
 module
 
-public import CslibFrontier.Computability.Complexity.Parameterized.CrossComposition
+public import Mathlib.Computability.Partrec
+public import Mathlib.Data.Nat.Log
+public import PaperLib.Computability.ParameterizedComplexity.Basic
 
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Bounds
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Degree.Bounds
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Bounds
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.OPrimitives
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.ResourceFacts
-import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial.Automation
+import Mathlib.Algebra.Polynomial.Eval.Degree
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Polynomial Parameter Transformations and Compression Lower Bounds
@@ -25,10 +24,14 @@ compression (for instance unless `coNP ⊆ NP/poly`), then neither does `(B, κB
 
 ## Main definitions
 
+* `PaperLib.Computability.PolynomiallyBounded`: polynomial growth predicate on `ℕ → ℕ`.
 * `PaperLib.Computability.IsPolyParamTransform`: a polynomial-time reduction `f` from `(A, κA)` to
   `(B, κB)` satisfying `κB (f a) ≤ g (κA a)`.
 * `PaperLib.Computability.PolyParamTransformable`: existence of a polynomial parameter
   transformation with `PolynomiallyBounded g`.
+* `PaperLib.Computability.ORCrossComposes`: OR-cross-composition into a parameterized problem.
+* `PaperLib.Computability.HasPolyCompression`, `PaperLib.Computability.HasPolyKernel`:
+  polynomial compression and polynomial kernelization of parameterized problems.
 
 ## Main results
 
@@ -55,7 +58,161 @@ public section
 
 namespace PaperLib.Computability
 
-open Cslib Cslib.Complexity Turing.MultiTapeTM
+open _root_.Computability Turing
+
+/-! ### Polynomial Growth and Encoding Helpers -/
+
+/-- A function `g : ℕ → ℕ` is *polynomially bounded* if `g n ≤ p.eval n` for some polynomial
+`p : Polynomial ℕ`. -/
+@[expose] def PolynomiallyBounded (g : ℕ → ℕ) : Prop :=
+  ∃ p : Polynomial ℕ, ∀ n, g n ≤ p.eval n
+
+private lemma polynomiallyBounded_id : PolynomiallyBounded id :=
+  ⟨Polynomial.X, fun n ↦ by simp⟩
+
+private lemma polynomiallyBounded_const (c : ℕ) : PolynomiallyBounded (fun _ ↦ c) :=
+  ⟨Polynomial.C c, fun _ ↦ by simp⟩
+
+private lemma polynomiallyBounded_add {f g : ℕ → ℕ}
+    (hf : PolynomiallyBounded f) (hg : PolynomiallyBounded g) :
+    PolynomiallyBounded (fun n ↦ f n + g n) := by
+  obtain ⟨p, hp⟩ := hf
+  obtain ⟨q, hq⟩ := hg
+  exact ⟨p + q, fun n ↦ by simpa [Polynomial.eval_add] using Nat.add_le_add (hp n) (hq n)⟩
+
+private lemma polynomiallyBounded_mul {f g : ℕ → ℕ}
+    (hf : PolynomiallyBounded f) (hg : PolynomiallyBounded g) :
+    PolynomiallyBounded (fun n ↦ f n * g n) := by
+  obtain ⟨p, hp⟩ := hf
+  obtain ⟨q, hq⟩ := hg
+  exact ⟨p * q, fun n ↦ by simpa [Polynomial.eval_mul] using Nat.mul_le_mul (hp n) (hq n)⟩
+
+private lemma polynomiallyBounded_pow {f : ℕ → ℕ} (hf : PolynomiallyBounded f) (d : ℕ) :
+    PolynomiallyBounded (fun n ↦ (f n) ^ d) := by
+  obtain ⟨p, hp⟩ := hf
+  exact ⟨p ^ d, fun n ↦ by simpa [Polynomial.eval_pow] using Nat.pow_le_pow_left (hp n) d⟩
+
+private lemma polynomiallyBounded_comp_eval (p : Polynomial ℕ) {g : ℕ → ℕ}
+    (hg : PolynomiallyBounded g) : PolynomiallyBounded (fun n ↦ p.eval (g n)) := by
+  obtain ⟨q, hq⟩ := hg
+  exact ⟨p.comp q, fun n ↦ Polynomial.eval_le_eval_comp_of_le p q hq n⟩
+
+private lemma polynomiallyBounded_iff_le {g : ℕ → ℕ} :
+    PolynomiallyBounded g ↔ ∃ c d : ℕ, ∀ n, g n ≤ c * (n + 1) ^ d := by
+  constructor
+  · rintro ⟨p, hp⟩
+    refine ⟨p.eval 1, p.natDegree, fun n ↦ (hp n).trans ?_⟩
+    rw [Polynomial.eval_eq_sum, Polynomial.eval_eq_sum, Polynomial.sum_def, Polynomial.sum_def,
+      Finset.sum_mul]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    simp only [one_pow, mul_one]
+    exact Nat.mul_le_mul_left _ <| (Nat.pow_le_pow_left (Nat.le_succ n) i).trans
+      (Nat.pow_le_pow_right (Nat.succ_pos n) (Polynomial.le_natDegree_of_mem_supp i hi))
+  · rintro ⟨c, d, hc⟩
+    exact ⟨Polynomial.C c * (Polynomial.X + 1) ^ d, fun n ↦ by simpa using hc n⟩
+
+private lemma computable_poly_eval (p : Polynomial ℕ) :
+    Computable (fun n : ℕ ↦ p.eval n) := by
+  induction p using Polynomial.induction_on' with
+  | add r s hr hs =>
+    have h : (fun n : ℕ ↦ (r + s).eval n) = fun n ↦ r.eval n + s.eval n := by
+      funext n; simp
+    rw [h]
+    exact Primrec.nat_add.to_comp.comp hr hs
+  | monomial k c =>
+    have hpow : Computable (fun n : ℕ ↦ n ^ k) := by
+      induction k with
+      | zero => simpa using Computable.const 1
+      | succ k ih =>
+        have h : (fun n : ℕ ↦ n ^ (k + 1)) = fun n ↦ n ^ k * n := by
+          funext n; rw [pow_succ]
+        rw [h]
+        exact Primrec.nat_mul.to_comp.comp ih Computable.id
+    have h : (fun n : ℕ ↦ (Polynomial.monomial k c).eval n) = fun n ↦ c * n ^ k := by
+      funext n; simp
+    rw [h]
+    exact Primrec.nat_mul.to_comp.comp (Computable.const c) hpow
+
+/-- Self-delimiting bit-string framing used for list encodings. -/
+@[expose] def paramFrameBits : List Bool → List Bool
+  | [] => [false]
+  | b :: bs => true :: b :: paramFrameBits bs
+
+/-- Prefix-framed binary encoding of lists over an encoded element type `α`. -/
+@[expose] def encodeFramedList {α : Type} (enc : α ↪ List Bool) (l : List α) : List Bool :=
+  l.flatMap fun a ↦ paramFrameBits (enc a)
+
+/-- Polynomial-time equivalence relation on encoded instances `α` (Bodlaender–Jansen–Kratsch):
+an equivalence relation `r` decidable in polynomial time on pairs whose number of equivalence
+classes on instances of length at most `n` is polynomially bounded. -/
+structure IsPolyEquivRel {α : Type} (encA : α ↪ List Bool) (r : α → α → Prop) : Prop where
+  /-- `r` is an equivalence relation on `α`. -/
+  equiv : Equivalence r
+  /-- Membership in `r` is decidable in polynomial time. -/
+  decidable_polyTime :
+    ∃ d : α × α → Bool,
+      (∀ p, r p.1 p.2 ↔ d p = true) ∧
+      ComputableInPolyTime (encodeProdList encA encA) encodeBool d
+  /-- The number of equivalence classes among instances of length `≤ n` is polynomially bounded. -/
+  poly_classes :
+    ∃ p : Polynomial ℕ, ∀ n : ℕ, ∃ reps : Finset α,
+      reps.card ≤ p.eval n ∧ ∀ a : α, (encA a).length ≤ n → ∃ b ∈ reps, r a b
+
+/-- An **OR-cross-composition** from `A` into `(B, κB)` (Bodlaender–Jansen–Kratsch; Fomin et al.
+2019, Definition 15.10). -/
+structure IsORCrossComposition {α β : Type} (encA : α ↪ List Bool) (encB : β ↪ List Bool)
+    (A : Set α) (κB : β → ℕ) (B : Set β) (r : α → α → Prop)
+    (F : List α → β) (gF : ℕ → ℕ) : Prop where
+  /-- `F` runs in polynomial time on framed input lists. -/
+  polyTime : ComputableInPolyTime (encodeFramedList encA) encB F
+  /-- On nonempty pairwise `r`-equivalent lists, `F l ∈ B` iff some element lies in `A`. -/
+  mem_iff : ∀ l : List α, l ≠ [] → (∀ a ∈ l, ∀ b ∈ l, r a b) → (F l ∈ B ↔ ∃ a ∈ l, a ∈ A)
+  /-- Parameter bound in terms of max input size and `log₂ |l|`. -/
+  parameter_le : ∀ (n : ℕ) (l : List α), l ≠ [] → (∀ a ∈ l, ∀ b ∈ l, r a b) →
+    (∀ a ∈ l, (encA a).length ≤ n) → κB (F l) ≤ gF (n + Nat.log 2 l.length)
+
+/-- Existence of an OR-cross-composition from `A` into `(B, κB)`. -/
+def ORCrossComposes {α β : Type} (encA : α ↪ List Bool) (A : Set α)
+    (encB : β ↪ List Bool) (κB : β → ℕ) (B : Set β) : Prop :=
+  ∃ (r : α → α → Prop) (F : List α → β) (gF : ℕ → ℕ),
+    IsPolyEquivRel encA r ∧ PolynomiallyBounded gF ∧
+      IsORCrossComposition encA encB A κB B r F gF
+
+/-- A **polynomial compression** of `(A, κA)` into an unparameterized binary language `Z` with
+size bound `h`. -/
+structure IsPolyCompression {α : Type} (encA : α ↪ List Bool) (κA : α → ℕ) (A : Set α)
+    (Z : Set (List Bool)) (K : α → List Bool) (h : ℕ → ℕ) : Prop where
+  /-- `K` runs in time polynomial in `|encA a| + κA a`. -/
+  polyTime : ∃ T : ℕ → ℕ, PolynomiallyBounded T ∧
+    Nonempty (TM2ComputableInParamTime encA (id : List Bool → List Bool)
+      (fun a ↦ T ((encA a).length + κA a)) K)
+  /-- `K` preserves and reflects membership. -/
+  mem_iff : ∀ a, K a ∈ Z ↔ a ∈ A
+  /-- Compressed output bit-length is bounded by `h (κA a)`. -/
+  length_le : ∀ a, (K a).length ≤ h (κA a)
+
+/-- `(A, κA)` admits a *polynomial compression*. -/
+def HasPolyCompression {α : Type} (encA : α ↪ List Bool) (κA : α → ℕ) (A : Set α) : Prop :=
+  ∃ (Z : Set (List Bool)) (K : α → List Bool) (h : ℕ → ℕ),
+    PolynomiallyBounded h ∧ IsPolyCompression encA κA A Z K h
+
+/-- `(A, κA)` admits a *polynomial kernel* (a polynomial compression into `(A, κA)` itself). -/
+def HasPolyKernel {α : Type} (encA : α ↪ List Bool) (κA : α → ℕ) (A : Set α) : Prop :=
+  ∃ (K : α → α) (h : ℕ → ℕ), PolynomiallyBounded h ∧
+    (∃ T : ℕ → ℕ, PolynomiallyBounded T ∧
+      Nonempty (TM2ComputableInParamTime encA encA (fun a ↦ T ((encA a).length + κA a)) K)) ∧
+    (∀ a, K a ∈ A ↔ a ∈ A) ∧
+    (∀ a, (encA (K a)).length + κA (K a) ≤ h (κA a))
+
+/-- Every polynomial kernel yields a polynomial compression. -/
+theorem HasPolyKernel.hasPolyCompression {α : Type} {encA : α ↪ List Bool} {κA : α → ℕ}
+    {A : Set α} (hK : HasPolyKernel encA κA A) : HasPolyCompression encA κA A := by
+  obtain ⟨K, h, hh, ⟨T, hT, ⟨M⟩⟩, hmem, hlen⟩ := hK
+  refine ⟨encA '' A, fun a ↦ encA (K a), h, hh, ⟨T, hT, ⟨?_⟩⟩, fun a ↦ ?_, fun a ↦ ?_⟩
+  · exact { toTM2ComputableAux := M.toTM2ComputableAux, outputsFun := M.outputsFun }
+  · exact ⟨fun ⟨b, hb, hba⟩ ↦ (hmem a).mp (encA.injective hba ▸ hb),
+      fun ha ↦ ⟨K a, (hmem a).mpr ha, rfl⟩⟩
+  · exact (Nat.le_add_right _ _).trans (hlen a)
 
 section Defs
 
@@ -67,7 +224,7 @@ variable {α β : Type}
 structure IsPolyParamTransform (encA : α ↪ List Bool) (encB : β ↪ List Bool)
     (κA : α → ℕ) (κB : β → ℕ) (A : Set α) (B : Set β) (f : α → β) (g : ℕ → ℕ) : Prop where
   /-- The reduction runs in polynomial time in the input length. -/
-  polyTime : ComputableInPolyTime f encA encB
+  polyTime : ComputableInPolyTime encA encB f
   /-- The reduction preserves and reflects yes-instances. -/
   mem_iff : ∀ a, f a ∈ B ↔ a ∈ A
   /-- The output parameter is bounded by `g` of the input parameter. -/
@@ -104,29 +261,30 @@ theorem IsPolyParamTransform.polyParamTransformable {f : α → β} {g : ℕ →
     PolyParamTransformable encA encB κA κB A B :=
   ⟨f, g, hg, hf⟩
 
-/-- Every parameter transformation is an FPT reduction. -/
+/-- Every parameter transformation with a computable parameter bound is an FPT reduction. -/
 theorem IsPolyParamTransform.fptReducible {f : α → β} {g : ℕ → ℕ}
-    (hf : IsPolyParamTransform encA encB κA κB A B f g) :
+    (hf : IsPolyParamTransform encA encB κA κB A B f g) (hg : Computable g) :
     FPTReducible encA encB κA κB A B :=
-  FPTReducible.of_computableInPolyTime hf.polyTime hf.param_le fun a ↦ (hf.mem_iff a).symm
+  FPTReducible.of_polyTime hf.polyTime hg hf.param_le fun a ↦ (hf.mem_iff a).symm
 
 /-- Every polynomial parameter transformation is an FPT reduction. -/
 theorem PolyParamTransformable.fptReducible
     (h : PolyParamTransformable encA encB κA κB A B) :
-    FPTReducible encA encB κA κB A B :=
-  let ⟨_, _, _, hf⟩ := h
-  hf.fptReducible
+    FPTReducible encA encB κA κB A B := by
+  obtain ⟨f, g, ⟨p, hp⟩, hf⟩ := h
+  exact FPTReducible.of_polyTime hf.polyTime (computable_poly_eval p)
+    (fun a ↦ (hf.param_le a).trans (hp (κA a))) (fun a ↦ (hf.mem_iff a).symm)
 
 /-- Reflexivity of `PolyParamTransformable`. -/
 theorem PolyParamTransformable.refl (encA : α ↪ List Bool) (κA : α → ℕ) (A : Set α) :
     PolyParamTransformable encA encA κA κA A A :=
-  ⟨id, id, by fun_prop, ComputableInPolyTime.id', fun _ ↦ Iff.rfl, fun _ ↦ le_rfl⟩
+  ⟨id, id, polynomiallyBounded_id, computableInPolyTime_id encA, fun _ ↦ Iff.rfl, fun _ ↦ le_rfl⟩
 
 /-- Changing to a polynomially dominated parameter on the same problem is a PPT. -/
 theorem PolyParamTransformable.of_param_le {κ₁ κ₂ : α → ℕ} {g : ℕ → ℕ}
     (hg : PolynomiallyBounded g) (hle : ∀ a, κ₂ a ≤ g (κ₁ a)) :
     PolyParamTransformable encA encA κ₁ κ₂ A A :=
-  ⟨id, g, hg, ComputableInPolyTime.id', fun _ ↦ Iff.rfl, hle⟩
+  ⟨id, g, hg, computableInPolyTime_id encA, fun _ ↦ Iff.rfl, hle⟩
 
 /-- Transitivity of `PolyParamTransformable`. -/
 theorem PolyParamTransformable.trans
@@ -136,8 +294,10 @@ theorem PolyParamTransformable.trans
   obtain ⟨f₁, g₁, hg₁, hf₁⟩ := hAB
   obtain ⟨f₂, g₂, hg₂, hf₂⟩ := hBC
   obtain ⟨c₂, d₂, hc₂⟩ := polynomiallyBounded_iff_le.mp hg₂
-  refine ⟨f₂ ∘ f₁, fun n ↦ c₂ * (g₁ n + 1) ^ d₂, by fun_prop,
-    hf₂.polyTime.comp hf₁.polyTime,
+  refine ⟨f₂ ∘ f₁, fun n ↦ c₂ * (g₁ n + 1) ^ d₂,
+    polynomiallyBounded_mul (polynomiallyBounded_const c₂)
+      (polynomiallyBounded_pow (polynomiallyBounded_add hg₁ (polynomiallyBounded_const 1)) d₂),
+    hf₁.polyTime.comp hf₂.polyTime,
     fun a ↦ (hf₂.mem_iff (f₁ a)).trans (hf₁.mem_iff a),
     fun a ↦ (hf₂.param_le (f₁ a)).trans ((hc₂ _).trans ?_)⟩
   exact Nat.mul_le_mul_left c₂ (Nat.pow_le_pow_left (Nat.succ_le_succ (hf₁.param_le a)) d₂)
@@ -151,8 +311,10 @@ theorem PolyParamTransformable.orCrossComposes
   obtain ⟨r, F, gF, hr, hgF, hF⟩ := hcomp
   obtain ⟨f, gf, hgf, hf⟩ := hppt
   obtain ⟨cf, df, hcf⟩ := polynomiallyBounded_iff_le.mp hgf
-  refine ⟨r, f ∘ F, fun n ↦ cf * (gF n + 1) ^ df, hr, by fun_prop,
-    hf.polyTime.comp hF.polyTime,
+  refine ⟨r, f ∘ F, fun n ↦ cf * (gF n + 1) ^ df, hr,
+    polynomiallyBounded_mul (polynomiallyBounded_const cf)
+      (polynomiallyBounded_pow (polynomiallyBounded_add hgF (polynomiallyBounded_const 1)) df),
+    hF.polyTime.comp hf.polyTime,
     fun l hl hrel ↦ (hf.mem_iff (F l)).trans (hF.mem_iff l hl hrel),
     fun n l hl hrel hlen ↦ (hf.param_le (F l)).trans ((hcf _).trans ?_)⟩
   exact Nat.mul_le_mul_left cf
@@ -167,43 +329,40 @@ theorem PolyParamTransformable.hasPolyCompression
     HasPolyCompression encA κA A := by
   obtain ⟨f, g, hg, hf⟩ := hppt
   obtain ⟨Z, K, h, hh, hK⟩ := hcomp
-  obtain ⟨T, hT, hKT⟩ := hK.polyTime
-  obtain ⟨cT, dT, hcT⟩ := polynomiallyBounded_iff_le.mp hT
-  obtain ⟨cg, dg, hcg⟩ := polynomiallyBounded_iff_le.mp hg
+  obtain ⟨T, hT, ⟨MK⟩⟩ := hK.polyTime
+  obtain ⟨Mf⟩ := computableInPolyTime_iff.mp hf.polyTime
+  obtain ⟨pT, hpT⟩ := hT
+  obtain ⟨pg, hpg⟩ := hg
   obtain ⟨ch, dh, hch⟩ := polynomiallyBounded_iff_le.mp hh
-  obtain ⟨cS, hcS⟩ := hKT.exists_space_linear
-  have hKO : ComputableInO K encB encBits
-      (fun b ↦ T ((encB b).length + κB b))
-      (fun b ↦ T ((encB b).length + κB b)) :=
-    .of_bounds hcS (cS + 1) (fun _ ↦ by nlinarith) (fun _ ↦ by nlinarith)
-      fun b ↦ (hKT.length_le b).trans (by nlinarith)
-  obtain ⟨df, ef, hfd⟩ := hf.polyTime.exists_degree
-  obtain ⟨cO, hcompO, _⟩ := hKO.comp hfd.inO
-  obtain ⟨cf, hflen⟩ := hfd.2
-  let P (m : ℕ) : ℕ := cf * (m + 1) ^ ef + cg * (m + 1) ^ dg
-  let Q (m : ℕ) : ℕ := cO * ((m + 1) ^ df + cT * (P m + 1) ^ dT + 1)
-  have hP : PolynomiallyBounded P := by dsimp [P]; fun_prop
-  have hQ : PolynomiallyBounded Q := by dsimp [Q]; fun_prop
-  have hbound (a : α) :
-      T ((encB (f a)).length + κB (f a)) ≤ cT * (P ((encA a).length + κA a) + 1) ^ dT := by
-    have hlen : (encB (f a)).length ≤ cf * ((encA a).length + κA a + 1) ^ ef :=
-      (hflen a).trans (Nat.mul_le_mul_left cf (Nat.pow_le_pow_left (by dsimp; omega) ef))
-    have hpar : κB (f a) ≤ cg * ((encA a).length + κA a + 1) ^ dg :=
-      (hf.param_le a).trans ((hcg (κA a)).trans
-        (Nat.mul_le_mul_left cg (Nat.pow_le_pow_left (by omega) dg)))
-    exact (hcT _).trans (Nat.mul_le_mul_left cT (Nat.pow_le_pow_left (by dsimp [P]; omega) dT))
-  have hstep (a : α) :
-      cO * (((encA a).length + 1) ^ df + T ((encB (f a)).length + κB (f a)) + 1) ≤
-        Q ((encA a).length + κA a) := by
-    have ht1 : ((encA a).length + 1) ^ df ≤ ((encA a).length + κA a + 1) ^ df :=
-      Nat.pow_le_pow_left (by omega) df
-    have ht2 := hbound a
-    exact Nat.mul_le_mul_left cO (by omega)
-  refine ⟨Z, fun a ↦ K (f a), fun k ↦ ch * (g k + 1) ^ dh, by fun_prop,
-    ⟨Q, hQ, hcompO.mono hstep hstep⟩,
+  let B : Polynomial ℕ := Mf.outputBoundPoly
+  let P : Polynomial ℕ := B + pg
+  let Q : Polynomial ℕ := Mf.time + Polynomial.C 2 * B + Polynomial.C 2 + pT.comp P
+  refine ⟨Z, K ∘ f, fun k ↦ ch * (g k + 1) ^ dh,
+    polynomiallyBounded_mul (polynomiallyBounded_const ch)
+      (polynomiallyBounded_pow
+        (polynomiallyBounded_add ⟨pg, hpg⟩ (polynomiallyBounded_const 1)) dh),
+    ⟨fun m ↦ Q.eval m, ⟨Q, fun _ ↦ le_rfl⟩,
+      ⟨((TM2ComputableInParamTime.of_polyTime Mf).comp MK).mono fun a ↦ ?_⟩⟩,
     fun a ↦ (hK.mem_iff (f a)).trans (hf.mem_iff a),
     fun a ↦ (hK.length_le (f a)).trans ((hch _).trans
       (Nat.mul_le_mul_left ch (Nat.pow_le_pow_left (Nat.succ_le_succ (hf.param_le a)) dh)))⟩
+  set N := (encA a).length + κA a
+  have h1 : Mf.time.eval (encA a).length ≤ Mf.time.eval N :=
+    Mf.time.monotone_eval_nat (Nat.le_add_right _ _)
+  have hlen : (encB (f a)).length ≤ B.eval N :=
+    (Mf.length_output_le a).trans (B.monotone_eval_nat (Nat.le_add_right _ _))
+  have hpar : κB (f a) ≤ pg.eval N :=
+    (hf.param_le a).trans ((hpg (κA a)).trans (pg.monotone_eval_nat (Nat.le_add_left _ _)))
+  have hsum : (encB (f a)).length + κB (f a) ≤ P.eval N := by
+    simp only [P, Polynomial.eval_add]
+    exact Nat.add_le_add hlen hpar
+  have hTK : T ((encB (f a)).length + κB (f a)) ≤ (pT.comp P).eval N := by
+    rw [Polynomial.eval_comp]
+    exact (hpT _).trans (pT.monotone_eval_nat hsum)
+  have h2 : 2 * (encB (f a)).length ≤ (Polynomial.C 2 * B).eval N := by
+    simpa [Polynomial.eval_mul, Polynomial.eval_C] using Nat.mul_le_mul_left 2 hlen
+  simp only [Q, Polynomial.eval_add, Polynomial.eval_C]
+  omega
 
 /-- Contrapositive compression lower bound along a polynomial parameter transformation. -/
 theorem PolyParamTransformable.not_hasPolyCompression

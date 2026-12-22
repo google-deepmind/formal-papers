@@ -28,42 +28,38 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 # Hyperbolic Polynomials, Radial Nuij–Renegar Smoothing, and Gårding's Convexity Theorem
 
 Develops the univariate differential smoothing theory and multivariate cone geometry underlying
-hyperbolic programming under standard Lean axioms,
+hyperbolic programming under standard Lean axioms.
 
-- `\label{hp:lem:rolle_real_rooted}`: `Polynomial.splits_derivative_of_splits`,
-  `Polynomial.rootMultiplicity_derivative_of_isRoot`,
-  `Polynomial.hasInterlacingRoots_derivative_of_splits`,
-  `Polynomial.roots_derivative_nonneg_of_splits`, `Polynomial.roots_derivative_pos_of_splits`.
-- `\label{hp:def:radial_smooth}`, `\label{hp:thm:radial_nuij_renegar}`: `Polynomial.radialSmooth`,
-  `Polynomial.coeff_radialSmooth`, `Polynomial.radialSmooth_ne_zero`,
-  `Polynomial.natDegree_radialSmooth`, `Polynomial.leadingCoeff_radialSmooth`,
-  `Polynomial.splits_radialSmooth`, `Polynomial.rootMultiplicity_zero_radialSmooth`,
+## Main declarations
+
+- Rolle inheritance and radial Nuij–Renegar smoothing:
+  `Polynomial.splits_derivative_of_splits`, `Polynomial.hasInterlacingRoots_derivative_of_splits`,
+  `Polynomial.radialSmooth`, `Polynomial.splits_radialSmooth`,
   `Polynomial.rootMultiplicity_radialSmooth_of_isRoot`,
   `Polynomial.rootMultiplicity_radialSmooth_le_one_of_not_isRoot`,
   `Polynomial.exists_pos_isRoot_radialSmooth`, `Polynomial.not_isRoot_radialSmooth_of_gt_one`.
-- `\label{hp:def:hyperbolic_polynomial}`, `\label{hp:prop:hyperbolic_cone_basic}`:
-  `MvPolynomial.linePoly`, `MvPolynomial.natDegree_linePoly`,
-  `MvPolynomial.leadingCoeff_linePoly`, `MvPolynomial.IsHyperbolic`,
-  `MvPolynomial.openHyperbolicityCone`, `MvPolynomial.hyperbolicityCone`,
-  `MvPolynomial.self_mem_openHyperbolicityCone`, `MvPolynomial.zero_mem_hyperbolicityCone`,
-  `MvPolynomial.openHyperbolicityCone_subset_hyperbolicityCone`,
-  `MvPolynomial.mem_openHyperbolicityCone_iff_eval_ne_zero`,
+- Line polynomials, hyperbolicity, and hyperbolicity cones: `MvPolynomial.linePoly`,
+  `MvPolynomial.IsHyperbolic`, `MvPolynomial.openHyperbolicityCone`,
+  `MvPolynomial.hyperbolicityCone`, `MvPolynomial.mem_openHyperbolicityCone_iff_eval_ne_zero`,
   `MvPolynomial.mem_hyperbolicityCone_iff_eval_ne_zero`.
-- `\label{hp:thm:garding_hyperbolicity}`, `\label{hp:thm:garding_convexity}`:
-  `MvPolynomial.isOpen_openHyperbolicityCone`, `MvPolynomial.isClosed_hyperbolicityCone`,
+- Gårding's hyperbolicity and convexity theorems: `MvPolynomial.isOpen_openHyperbolicityCone`,
+  `MvPolynomial.isClosed_hyperbolicityCone`,
   `MvPolynomial.openHyperbolicityCone_eq_connectedComponentIn`,
   `MvPolynomial.isHyperbolic_of_mem_openHyperbolicityCone`,
-  `MvPolynomial.openHyperbolicityCone_eq_of_mem`, `MvPolynomial.hyperbolicityCone_eq_of_mem`,
-  `MvPolynomial.convex_openHyperbolicityCone`, `MvPolynomial.closure_openHyperbolicityCone`,
-  `MvPolynomial.interior_hyperbolicityCone`, `MvPolynomial.convex_hyperbolicityCone`.
-- `\label{hp:thm:esymm_hyperbolic_chain}`, `\label{hp:prop:witnesses}`:
-  `MvPolynomial.eval_one_esymm`, `MvPolynomial.derivative_linePoly_esymm`,
-  `MvPolynomial.isHyperbolic_esymm`, `MvPolynomial.hyperbolicityCone_esymm_subset`,
-  `MvPolynomial.openHyperbolicityCone_esymm_subset`, `MvPolynomial.hyperbolicityCone_esymm_card`,
-  `MvPolynomial.hyperbolicityCone_esymm_one`, `MvPolynomial.isHyperbolic_X_zero_sq_sub_X_one_sq`,
-  `MvPolynomial.not_isHyperbolic_X_zero_sq_add_X_one_sq`, `Polynomial.radialSmooth_X_sub_one_sq`,
-  `Polynomial.rootMultiplicity_one_radialSmooth_X_sub_one_sq`,
+  `MvPolynomial.convex_openHyperbolicityCone`, `MvPolynomial.convex_hyperbolicityCone`.
+- Elementary symmetric chain and witnesses: `MvPolynomial.isHyperbolic_esymm`,
+  `MvPolynomial.hyperbolicityCone_esymm_subset`, `MvPolynomial.isHyperbolic_X_zero_sq_sub_X_one_sq`,
+  `MvPolynomial.not_isHyperbolic_X_zero_sq_add_X_one_sq`,
   `Polynomial.nodup_roots_radialSmooth_X_sub_one_sq`.
+
+## References
+
+- L. Gårding, *An inequality for hyperbolic polynomials*, J. Math. Mech. **8** (1959), 957–965,
+  `doi:10.1512/iumj.1959.8.58061`.
+- W. Nuij, *A note on hyperbolic polynomials*, Math. Scand. **23** (1968), 69–72,
+  `doi:10.7146/math.scand.a-10898`.
+- J. Renegar, *Hyperbolic programs, and their derivative relaxations*, Found. Comput. Math. **6**
+  (2006), no. 1, 59–79, `doi:10.1007/s10208-004-0136-z`.
 -/
 
 public section

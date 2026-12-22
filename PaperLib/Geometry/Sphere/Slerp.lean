@@ -43,6 +43,11 @@ moving endpoints and parameters (`Metric.slerpDeriv`, `Metric.hasDerivAt_slerp`)
 * `Metric.coe_slerp_euclideanFinThree_half`, `Metric.sphereLog_euclideanFinThree_ortho`,
   `Metric.slerp_euclideanFinThree_antipodal_one_ne`: concrete `EuclideanSpace ℝ (Fin 3)` midpoint,
   logarithmic-velocity, and antipodal-sharpness benchmarks.
+
+## References
+
+* Shingyu Leung, *Analytic First Derivatives of SIDER Interpolation*, arXiv:2606.13998 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,22 +66,6 @@ theorem sinc_two_mul (x : ℝ) : sinc (2 * x) = cos x * sinc x := by
   · have h2x : 2 * x ≠ 0 := mul_ne_zero two_ne_zero hx
     rw [sinc_of_ne_zero h2x, sinc_of_ne_zero hx, sin_two_mul]
     field_simp [hx]
-
-/-- Uniform quadratic remainder bound `|sinc x - 1| ≤ x ^ 2 / 6` for all `x : ℝ`. -/
-theorem abs_sinc_sub_one_le (x : ℝ) : |sinc x - 1| ≤ x ^ 2 / 6 := by
-  have haux : ∀ y > 0, |sinc y - 1| ≤ y ^ 2 / 6 := fun y hy ↦ by
-    have hle1 : sinc y ≤ 1 := sinc_le_one y
-    have hgt : 1 - y ^ 2 / 6 < sinc y := by
-      rw [sinc_of_ne_zero hy.ne', lt_div_iff₀ hy]
-      linarith [sin_gt_sub_cube hy]
-    rw [abs_of_nonpos (sub_nonpos.2 hle1)]
-    linarith
-  rcases lt_trichotomy x 0 with hx | rfl | hx
-  · rw [← sinc_neg, ← neg_sq]
-    exact haux (-x) (neg_pos.2 hx)
-  · simp only [sinc_zero, sub_self, abs_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, zero_div, le_refl]
-  · exact haux x hx
 
 end Real
 
@@ -679,9 +668,9 @@ theorem continuousAt_coe_slerp {x₀ y₀ : sphere (0 : E) 1} (hxy : x₀ ≠ -y
       (x₀, y₀, lam₀)
     exact ContinuousAt.div (by fun_prop) (by fun_prop) hsinc_ne
   have hg_cont : ContinuousAt g (x₀, y₀, lam₀) :=
-    (hc0_cont.smul (continuous_subtype_val.comp continuous_fst).continuousAt).add
+    (hc0_cont.smul (continuous_subtypeVal.comp continuous_fst).continuousAt).add
       (hc1_cont.smul
-        (continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).continuousAt)
+        (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).continuousAt)
   exact hg_cont.congr_of_eventuallyEq hev
 
 /-- Joint continuity of `(x, y, lam) ↦ slerp x y lam` into `sphere (0 : E) 1` at `(x₀, y₀, lam₀)`

@@ -54,6 +54,11 @@ polynomials
   `Polynomial.exp_neg_mul_aeval_laguerre_eq_integral_besselJ`,
   `Polynomial.abs_exp_neg_mul_aeval_laguerre_le_rpow`: Hankel–Laplace integral representation and
   uniform `(n * u) ^ (-1 / 4)` decay of `exp (-u) * L_n(u)`.
+
+## References
+
+* K. Castillo, *On the positivity of a certain function related with the Digamma function*,
+  arXiv:2210.14693 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

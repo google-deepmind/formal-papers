@@ -32,6 +32,12 @@ nonincreasing positive coefficients `a : Fin m → ℝ` (`a₀ ≥ a₁ ≥ ⋯ 
   `Polynomial.one_lt_antitoneDominantRoot`, `Polynomial.lt_antitoneDominantRoot`,
   `Polynomial.antitoneDominantRoot_lt_add_one`: existence, uniqueness, and sharp interval bounds
   `max 1 (a 0) < α < a 0 + 1` for the unique positive real root.
+
+## References
+
+* Gersica Freitas, Alessandra Kreutz, Jean Lelis, Elaine Silva, *On the Sequences of
+  $(q,k)$-Generalized Fibonacci Numbers*, arXiv:2211.08941 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

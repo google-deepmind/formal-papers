@@ -69,6 +69,9 @@ compact interval, finite extreme-point convex-hull representations, multilinear 
   ISBN 9781441952356.
 - R. T. Rockafellar, *Convex Analysis*, Princeton University Press (1970),
   doi:10.1515/9781400873173, ISBN 0-691-08069-0.
+* Mohammad Rasoul Narimani, Daniel K. Molzahn, Katherine R. Davis, Mariesa L. Crow, *Tightening
+  QC Relaxations of AC Optimal Power Flow through Improved Linear Convex Envelopes*,
+  arXiv:2310.14463 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

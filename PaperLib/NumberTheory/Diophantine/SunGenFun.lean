@@ -38,6 +38,8 @@ coefficient `Nat.centralBinom N` and the power `2 ^ N` simultaneously using a si
   no. 2, 281–306, DOI: `10.1007/s11425-020-1813-5`.
 - J. P. Jones, *Universal Diophantine equation*, J. Symbolic Logic **47** (1982), no. 3,
   549–571, DOI: `10.2307/2273588`.
+* Yuchen Ding, Junfeng Li, *An AI Proof of 18-Variable Undecidability for Diophantine Equations
+  over $\mathbb Z[i]$*, arXiv:2606.12776 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

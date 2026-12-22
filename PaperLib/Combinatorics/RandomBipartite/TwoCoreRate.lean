@@ -40,6 +40,11 @@ All results hold under standard Lean axioms.
 - `SimpleGraph.cuckooDensityFunc`, `SimpleGraph.cuckooDensityFunc_cuckooRoot`,
   `SimpleGraph.strictMonoOn_cuckooDensityFunc`, `SimpleGraph.exists_subcritical_twoCore_params`:
   density monotonicity on `[k - 1, ∞)` and subcritical peeling constants.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +540,7 @@ private lemma exp_div_pow_ge {k : ℕ} (hk : 1 ≤ k) {ξ : ℝ} (hξ : 0 < ξ) 
       (Real.exp_pos 1).le
     rwa [← Real.exp_add, add_sub_cancel] at hmul
   have hpow := pow_le_pow_left₀ (by positivity) h2 k
-  rw [← Real.exp_nat_mul, mul_div_cancel₀ ξ hk_pos.ne'] at hpow
+  rw [← Real.exp_natCast_mul, mul_div_cancel₀ ξ hk_pos.ne'] at hpow
   rw [le_div_iff₀ (pow_pos hξ k)]
   calc
     (Real.exp 1 / k) ^ k * ξ ^ k = (Real.exp 1 * (ξ / k)) ^ k := by rw [← mul_pow]; congr 1; ring
@@ -605,7 +610,7 @@ private lemma twoCoreH_limit_pos {k : ℕ} (hk : 3 ≤ k) :
     have hinv3 : Real.exp (-(3 : ℝ)) ≤ (((65 : ℝ) / 24) ^ 3)⁻¹ := by
       rw [Real.exp_neg]
       exact inv_anti₀ (by positivity)
-        (by simpa [← Real.exp_nat_mul] using pow_le_pow_left₀ (by norm_num) he1 3)
+        (by simpa [← Real.exp_natCast_mul] using pow_le_pow_left₀ (by norm_num) he1 3)
     have hprod := mul_le_mul (mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ (by positivity) (show (65 / 24 : ℝ) / 4 ≤ Real.exp 1 / 4 by linarith) 4)
       (show (0 : ℝ) ≤ 2 * ((4 : ℝ) - 2) ^ 2 by norm_num))
@@ -621,7 +626,7 @@ private lemma twoCoreH_limit_pos {k : ℕ} (hk : 3 ≤ k) :
         have : 2 / ((k : ℝ) - 2) + 1 = k / ((k : ℝ) - 2) := by field_simp [hk2_pos.ne']; ring
         linarith
       have h2 := pow_le_pow_left₀ (by positivity) h1 (k - 2)
-      rw [← Real.exp_nat_mul, hk2_cast, mul_div_cancel₀ _ hk2_pos.ne'] at h2
+      rw [← Real.exp_natCast_mul, hk2_cast, mul_div_cancel₀ _ hk2_pos.ne'] at h2
       rw [Real.exp_neg]
       simpa [← inv_pow, inv_div] using inv_anti₀ (by positivity) h2
     have htail_ge : (3 : ℝ) / 4 ≤ 1 - (k : ℝ) * Real.exp (-((k : ℝ) - 1)) := by
@@ -652,7 +657,8 @@ private lemma twoCoreH_limit_pos {k : ℕ} (hk : 3 ≤ k) :
         2 * (((k : ℝ) - 2) / k) ^ (k - 2) * (Real.exp k / k ^ 2) := by
       have hk_pow : (k : ℝ) ^ k = (k : ℝ) ^ (k - 2) * (k : ℝ) ^ 2 := by
         rw [← pow_add, Nat.sub_add_cancel (by omega : 2 ≤ k)]
-      rw [div_pow, div_pow, show Real.exp 1 ^ k = Real.exp k by rw [← Real.exp_nat_mul, mul_one],
+      rw [div_pow, div_pow, show Real.exp 1 ^ k =
+          Real.exp k by rw [← Real.exp_natCast_mul, mul_one],
         hk_pow]
       field_simp [hk_ne, pow_ne_zero (k - 2) hk_ne]
     have hlb : 2 * Real.exp ((k : ℝ) - 2) / (k : ℝ) ^ 2 ≤

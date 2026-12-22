@@ -18,7 +18,13 @@ import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.W1p.Restriction
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -43,6 +49,11 @@ Helmholtz solutions `U` on `gratingSlab f h` belonging to `QuasiPeriodicGratingH
    as `δ → 0⁺`.
 
 Proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -309,7 +320,7 @@ private lemma exists_halfSpace_wkp2_of_shearBox
     let z₀ : TauCeti.W1p0 volume upperHalfE2 2 := TauCeti.W1p0.extendByZeroL hΩ_H₀ ⟨_, hw_box_zero⟩
     have heq : (z₀ : TauCeti.W1p volume upperHalfE2 2) = w_H := Subtype.ext <| by
       rw [TauCeti.W1p0.coe_extendByZeroL, TauCeti.W1p.coe_localizeL]
-    exact heq ▸ z₀.2
+    exact heq ▸ z₀.property
   obtain ⟨W_H, hW_H⟩ : ∃ W_H : TauCeti.Wkp volume upperHalfE2 2 2,
       TauCeti.Wkp.lowerOrder 1 W_H = w_H := by
     refine TauCeti.W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn w_H
@@ -589,9 +600,9 @@ private lemma exists_odd_wkp2_and_zeroAtInfty
   let ν : P₂ := WithLp.toLp 2 ((1 : ℝ), (0 : ℝ))
   let w_half := TauCeti.Wkp.firstOrder 1 W_half
   let w₀ : TauCeti.W1p volume ⊤ 2 :=
-    (TauCeti.W1p0.extendByZeroL (le_top : halfSpaceP2 ≤ ⊤) ⟨w_half, hw0⟩).1
+    (TauCeti.W1p0.extendByZeroL (le_top : halfSpaceP2 ≤ ⊤) ⟨w_half, hw0⟩).val
   let dt₀ : TauCeti.W1p volume ⊤ 2 :=
-    (TauCeti.W1p0.extendByZeroL (le_top : halfSpaceP2 ≤ ⊤) ⟨d_tan, hd_tan0⟩).1
+    (TauCeti.W1p0.extendByZeroL (le_top : halfSpaceP2 ≤ ⊤) ⟨d_tan, hd_tan0⟩).val
   let w_odd_Fun : P₂ → ℝ := fun z ↦ TauCeti.W1p.value w₀ z - TauCeti.W1p.value w₀ (ρ z)
   have hw₀_memLp : MemLp (TauCeti.W1p.value w₀) 2 volume := TauCeti.W1p.memLp_value w₀
   have hw_odd_memLp : MemLp w_odd_Fun 2 volume :=
@@ -937,7 +948,7 @@ theorem continuousOn_zeroExtension_of_quasiPeriodicGratingH1
       U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
         Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p) :
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p) :
     ContinuousOn (fun p : EuclideanSpace ℝ (Fin 2) ↦ if f (p 0) < p 1 then U p else 0)
       {p : EuclideanSpace ℝ (Fin 2) | f (p 0) ≤ p 1} := by
   obtain ⟨s₀, hs₀, hhs₀⟩ := exists_gratingGap_pos hΛ hf.continuous hf_per hfh
@@ -1072,7 +1083,7 @@ theorem exists_continuousOn_zero_boundary_of_quasiPeriodicGratingH1
       U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
         Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p) :
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p) :
     ∃ U_ext : EuclideanSpace ℝ (Fin 2) → ℂ,
       ContinuousOn U_ext {p : EuclideanSpace ℝ (Fin 2) | f (p 0) ≤ p 1} ∧
       (∀ p ∈ gratingUpperStrip f, U_ext p = U p) ∧
@@ -1177,13 +1188,13 @@ private lemma setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0
     rw [hz, Real.norm_eq_abs, sq_abs]
   have hs_closed : IsClosed {u : TauCeti.W1p volume halfSpaceP2 2 |
       ∫ z in S_δ, (TauCeti.W1p.value u z) ^ 2 ≤ δ ^ 2 * ‖TauCeti.W1p.gradient u‖ ^ 2} := by
-    simp_rw [hval_norm, ← TauCeti.W1p.valueL_apply, ← TauCeti.W1p.gradientL_apply]
+    simp_rw [hval_norm]
     have hc1 : Continuous fun u : TauCeti.W1p volume halfSpaceP2 2 ↦
-        ‖resL (TauCeti.W1p.valueL u)‖ ^ 2 :=
-      (continuous_pow 2).comp (resL.comp TauCeti.W1p.valueL).continuous.norm
+        ‖resL (TauCeti.W1p.value u)‖ ^ 2 :=
+      (continuous_pow 2).comp (resL.comp TauCeti.W1p.value).continuous.norm
     have hc2 : Continuous fun u : TauCeti.W1p volume halfSpaceP2 2 ↦
-        δ ^ 2 * ‖TauCeti.W1p.gradientL u‖ ^ 2 :=
-      continuous_const.mul ((continuous_pow 2).comp TauCeti.W1p.gradientL.continuous.norm)
+        δ ^ 2 * ‖TauCeti.W1p.gradient u‖ ^ 2 :=
+      continuous_const.mul ((continuous_pow 2).comp TauCeti.W1p.gradient.continuous.norm)
     exact isClosed_le hc1 hc2
   refine TauCeti.w1p0Submodule_subset_of_isClosed hs_closed (fun φ ↦ ?_) hv
   let u := TauCeti.W1p.ofTestFunctionₗ volume halfSpaceP2 2 φ
@@ -1309,7 +1320,7 @@ theorem tendsto_inv_mul_collar_integral_shear_eq_zero
       U (Elasticity.planarRealVecMk (p 0 + Λ) (p 1)) =
         Complex.exp (Complex.I * ((α * Λ : ℝ) : ℂ)) * U p)
     (hU_eq : ∀ᵐ p ∂volume.restrict (gratingCell f Λ h),
-      U p = MagneticSchrodinger.ComplexW12.toLp u.1 p) :
+      U p = MagneticSchrodinger.ComplexW12.toLp u.val p) :
     Filter.Tendsto
       (fun δ : ℝ ↦ δ⁻¹ * ∫ ε in Set.Ioo 0 δ, ∫ x in Set.Ioo 0 Λ,
         (‖Elasticity.planarPartial 0 (fun q ↦ U (gratingShearFwd f q))
@@ -1423,10 +1434,10 @@ theorem tendsto_inv_mul_collar_integral_shear_eq_zero
       linarith
     have hpoinc : ∫ z in S_δ, H_val z ≤ C * δ ^ 2 := by
       rw [hS_δ_split]
-      have p1 := setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0 dt_re.2 hδ_pos
-      have p2 := setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0 dt_im.2 hδ_pos
-      have p3 := setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0 w_re.2 hδ_pos
-      have p4 := setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0 w_im.2 hδ_pos
+      have p1 := setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0 dt_re.property hδ_pos
+      have p2 := setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0 dt_im.property hδ_pos
+      have p3 := setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0 w_re.property hδ_pos
+      have p4 := setIntegral_sq_le_sq_mul_norm_gradient_sq_of_mem_w1p0 w_im.property hδ_pos
       dsimp only [C]; linarith
     have hnn_int : 0 ≤ ∫ ε in Set.Ioo 0 δ, ∫ x in Set.Ioo 0 Λ,
         (‖Elasticity.planarPartial 0 (fun q ↦ U (gratingShearFwd f q))

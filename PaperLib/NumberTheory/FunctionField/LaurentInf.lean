@@ -68,6 +68,11 @@ exponents $n \ge 0$. Consequently:
   `LaurentSeries.existsUnique_sq_eq_of_infDeg_eq_two_mul`,
   `LaurentSeries.existsUnique_sq_eq_toLaurentInf_of_monic_even`,
   `LaurentSeries.exists_sq_eq_toLaurentInf_of_monic_even`
+
+## References
+
+* Xiyu Hu, *Lonely Runners over Function Fields: Quantized Phase--Riesz product*,
+  arXiv:2608.18818 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -344,7 +349,8 @@ theorem infDeg_coe_powerSeries_le_zero {k : Type*} [Semiring k] (f : PowerSeries
 theorem infDeg_coe_powerSeries_eq_zero {k : Type*} [Semiring k] {f : PowerSeries k}
     (hf : PowerSeries.constantCoeff f ≠ 0) : infDeg (f : LaurentSeries k) = 0 := by
   have hord : f.order = 0 :=
-    le_zero_iff.mp (PowerSeries.order_le 0 (by rwa [PowerSeries.coeff_zero_eq_constantCoeff]))
+    nonpos_iff_eq_zero.mp (PowerSeries.order_le 0
+        (by rwa [PowerSeries.coeff_zero_eq_constantCoeff]))
   rw [infDeg_coe_powerSeries, hord, ENat.toNat_zero, Nat.cast_zero, neg_zero]
 
 /-- The leading sign of a power series with nonzero constant term is its constant term. -/
@@ -647,7 +653,7 @@ theorem infSgn_principalUnitPart {x : LaurentSeries k} (hx : x ≠ 0) :
 @[simp, grind =] theorem principalUnitPart_of_mem_principalUnits (u : principalUnits k) :
     principalUnitPart ((u : (LaurentSeries k)ˣ) : LaurentSeries k) =
       ((u : (LaurentSeries k)ˣ) : LaurentSeries k) := by
-  obtain ⟨hdeg, hsgn⟩ := mem_principalUnits_iff_infDeg_and_infSgn.mp u.2
+  obtain ⟨hdeg, hsgn⟩ := mem_principalUnits_iff_infDeg_and_infSgn.mp u.property
   rw [infDeg_def, neg_eq_zero] at hdeg
   rw [principalUnitPart_def, hdeg, neg_zero, hsgn, inv_one, HahnSeries.single_zero_one, one_mul]
 
@@ -709,7 +715,7 @@ noncomputable def unitsMulEquiv :
   right_inv := by
     rintro ⟨c, d, p⟩
     have hp : ((p : (LaurentSeries k)ˣ) : LaurentSeries k) ≠ 0 := (p : (LaurentSeries k)ˣ).ne_zero
-    obtain ⟨hdegp, hsgnp⟩ := mem_principalUnits_iff_infDeg_and_infSgn.mp p.2
+    obtain ⟨hdegp, hsgnp⟩ := mem_principalUnits_iff_infDeg_and_infSgn.mp p.property
     have hsing : (HahnSeries.single (-(Multiplicative.toAdd d)) (c : k) : LaurentSeries k) ≠ 0 :=
       HahnSeries.single_ne_zero c.ne_zero
     refine Prod.ext (by ext; simp [Units.val_mul, hsgnp]) (Prod.ext ?_ ?_)
@@ -920,7 +926,7 @@ theorem infNorm_toLaurentInf_poly {k : Type*} [Field k] (q : ℝ) {p : k[X]} (hp
 @[simp, grind =] theorem infNorm_principalUnits {k : Type*} [CommRing k] [Nontrivial k]
     (q : ℝ) (u : principalUnits k) :
     infNorm q ((u : (LaurentSeries k)ˣ) : LaurentSeries k) = 1 := by
-  obtain ⟨hdeg, -⟩ := mem_principalUnits_iff_infDeg_and_infSgn.mp u.2
+  obtain ⟨hdeg, -⟩ := mem_principalUnits_iff_infDeg_and_infSgn.mp u.property
   rw [infNorm_of_ne_zero q (u : (LaurentSeries k)ˣ).ne_zero, hdeg, zpow_zero]
 
 /-- Every power series in $k\llbracket T^{-1} \rrbracket$ has absolute value at most `1`. -/
@@ -1145,7 +1151,7 @@ variable {k : Type*} [Field k]
 $U^{(1)}$. -/
 theorem existsUnique_sq_eq_of_mem_principalUnits (h2 : (2 : k) ≠ 0) (u : principalUnits k) :
     ∃! v : principalUnits k, v ^ 2 = u := by
-  obtain ⟨f, hf1, huf⟩ := mem_principalUnits_iff_exists_powerSeries.mp u.2
+  obtain ⟨f, hf1, huf⟩ := mem_principalUnits_iff_exists_powerSeries.mp u.property
   have h2' : ((2 : ℕ) : k) ≠ 0 := by simpa only [Nat.cast_ofNat] using h2
   obtain ⟨g, hgsq, hg1⟩ := PowerSeries.exists_pow_eq_of_constantCoeff_eq_pow (n := 2) h2'
     one_ne_zero (by rw [one_pow]; exact hf1)
@@ -1165,8 +1171,8 @@ theorem existsUnique_sq_eq_of_mem_principalUnits (h2 : (2 : k) ≠ 0) (u : princ
     · exact Subtype.ext (Units.ext heq)
     · exfalso
       have hc0 := congrArg (fun s : LaurentSeries k ↦ s.coeff 0) hneg
-      rw [HahnSeries.coeff_neg, (mem_principalUnits_iff.mp w.2).1,
-        (mem_principalUnits_iff.mp (principalUnitOfPowerSeries g hg1).2).1] at hc0
+      rw [HahnSeries.coeff_neg, (mem_principalUnits_iff.mp w.property).1,
+        (mem_principalUnits_iff.mp (principalUnitOfPowerSeries g hg1).property).1] at hc0
       apply h2
       have : (1 : k) + 1 = 0 := by
         calc (1 : k) + 1 = -1 + 1 := by rw [← hc0]
@@ -1184,7 +1190,7 @@ theorem existsUnique_sq_eq_of_infDeg_eq_two_mul (h2 : (2 : k) ≠ 0) {x : Lauren
   obtain ⟨v, hv, -⟩ := existsUnique_sq_eq_of_mem_principalUnits h2 u
   set s : LaurentSeries k := HahnSeries.single (-m) c * ((v : (LaurentSeries k)ˣ) : LaurentSeries k)
   have hvsgn : infSgn ((v : (LaurentSeries k)ˣ) : LaurentSeries k) = 1 :=
-    (mem_principalUnits_iff_infDeg_and_infSgn.mp v.2).2
+    (mem_principalUnits_iff_infDeg_and_infSgn.mp v.property).2
   have hs_sq : s ^ 2 = x := by
     have hvsq : ((v : (LaurentSeries k)ˣ) : LaurentSeries k) ^ 2 = principalUnitPart x := by
       have h := congrArg (fun y : principalUnits k ↦
@@ -1254,7 +1260,7 @@ theorem exists_ne_one_mem_principalUnits_rat :
     ∃ u : (LaurentSeries ℚ)ˣ, u ≠ 1 ∧ u ∈ principalUnits ℚ := by
   let f : PowerSeries ℚ := 1 + PowerSeries.X
   have hf1 : PowerSeries.constantCoeff f = 1 := by simp [f]
-  refine ⟨principalUnitOfPowerSeries f hf1, ?_, (principalUnitOfPowerSeries f hf1).2⟩
+  refine ⟨principalUnitOfPowerSeries f hf1, ?_, (principalUnitOfPowerSeries f hf1).property⟩
   intro h
   have hc := congrArg (fun u : (LaurentSeries ℚ)ˣ ↦ (u : LaurentSeries ℚ).coeff 1) h
   rw [coe_principalUnitOfPowerSeries, Units.val_one, HahnSeries.coeff_one,

@@ -37,6 +37,11 @@ pendant-path recurrences, and four-row linear relations.
   `det_distanceMatrix_attachPendantPaths_one_indep`, `det_distanceMatrix_bridgeJoin_eq`,
   `det_distanceMatrix_attachPendantPaths_add_two`, `det_fromBlocks_wedge_zero`,
   `det_fromBlocks_wedge_pendant`, `det_eq_zero_of_four_rows_relation`.
+
+## References
+
+* Shi-Cai Gong, Ju-Li Zhang, Guang-Hui Xu, *On the determinant of the distance matrix of a
+  bicyclic graph*, arXiv:1308.2281 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -84,9 +89,9 @@ def wedgeGraph (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) (v₁ : V₁)
     SimpleGraph (V₁ ⊕ {w : V₂ // w ≠ v₂}) where
   Adj
   | .inl a₁, .inl a₂ => G₁.Adj a₁ a₂
-  | .inr b₁, .inr b₂ => G₂.Adj b₁.1 b₂.1
-  | .inl a, .inr b => a = v₁ ∧ G₂.Adj v₂ b.1
-  | .inr b, .inl a => a = v₁ ∧ G₂.Adj v₂ b.1
+  | .inr b₁, .inr b₂ => G₂.Adj b₁.val b₂.val
+  | .inl a, .inr b => a = v₁ ∧ G₂.Adj v₂ b.val
+  | .inr b, .inl a => a = v₁ ∧ G₂.Adj v₂ b.val
   symm := ⟨by
     rintro (a₁ | b₁) (a₂ | b₂) h <;> simp_all [G₁.adj_comm, G₂.adj_comm]⟩
   loopless := ⟨by rintro (a | b) h <;> simp_all⟩
@@ -94,9 +99,9 @@ def wedgeGraph (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) (v₁ : V₁)
 theorem wedgeGraph_def (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) (v₁ : V₁) (v₂ : V₂) :
     (wedgeGraph G₁ G₂ v₁ v₂).Adj = fun
       | .inl a₁, .inl a₂ => G₁.Adj a₁ a₂
-      | .inr b₁, .inr b₂ => G₂.Adj b₁.1 b₂.1
-      | .inl a, .inr b => a = v₁ ∧ G₂.Adj v₂ b.1
-      | .inr b, .inl a => a = v₁ ∧ G₂.Adj v₂ b.1 := rfl
+      | .inr b₁, .inr b₂ => G₂.Adj b₁.val b₂.val
+      | .inl a, .inr b => a = v₁ ∧ G₂.Adj v₂ b.val
+      | .inr b, .inl a => a = v₁ ∧ G₂.Adj v₂ b.val := rfl
 
 @[simp, grind =] theorem wedgeGraph_adj_inl_inl (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (a₁ a₂ : V₁) :
@@ -104,24 +109,24 @@ theorem wedgeGraph_def (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) (v₁
 
 @[simp, grind =] theorem wedgeGraph_adj_inr_inr (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (b₁ b₂ : {w : V₂ // w ≠ v₂}) :
-    (wedgeGraph G₁ G₂ v₁ v₂).Adj (.inr b₁) (.inr b₂) ↔ G₂.Adj b₁.1 b₂.1 := Iff.rfl
+    (wedgeGraph G₁ G₂ v₁ v₂).Adj (.inr b₁) (.inr b₂) ↔ G₂.Adj b₁.val b₂.val := Iff.rfl
 
 @[simp, grind =] theorem wedgeGraph_adj_inl_inr (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (a : V₁) (b : {w : V₂ // w ≠ v₂}) :
-    (wedgeGraph G₁ G₂ v₁ v₂).Adj (.inl a) (.inr b) ↔ a = v₁ ∧ G₂.Adj v₂ b.1 := Iff.rfl
+    (wedgeGraph G₁ G₂ v₁ v₂).Adj (.inl a) (.inr b) ↔ a = v₁ ∧ G₂.Adj v₂ b.val := Iff.rfl
 
 @[simp, grind =] theorem wedgeGraph_adj_inr_inl (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) (b : {w : V₂ // w ≠ v₂}) (a : V₁) :
-    (wedgeGraph G₁ G₂ v₁ v₂).Adj (.inr b) (.inl a) ↔ a = v₁ ∧ G₂.Adj v₂ b.1 := Iff.rfl
+    (wedgeGraph G₁ G₂ v₁ v₂).Adj (.inr b) (.inl a) ↔ a = v₁ ∧ G₂.Adj v₂ b.val := Iff.rfl
 
 /-- Decidability of adjacency in `wedgeGraph G₁ G₂ v₁ v₂`. -/
 instance instDecidableRelWedgeGraphAdj (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂)
     (v₁ : V₁) (v₂ : V₂) [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] [DecidableEq V₁] :
     DecidableRel (wedgeGraph G₁ G₂ v₁ v₂).Adj
   | .inl a₁, .inl a₂ => inferInstanceAs (Decidable (G₁.Adj a₁ a₂))
-  | .inr b₁, .inr b₂ => inferInstanceAs (Decidable (G₂.Adj b₁.1 b₂.1))
-  | .inl a, .inr b => inferInstanceAs (Decidable (a = v₁ ∧ G₂.Adj v₂ b.1))
-  | .inr b, .inl a => inferInstanceAs (Decidable (a = v₁ ∧ G₂.Adj v₂ b.1))
+  | .inr b₁, .inr b₂ => inferInstanceAs (Decidable (G₂.Adj b₁.val b₂.val))
+  | .inl a, .inr b => inferInstanceAs (Decidable (a = v₁ ∧ G₂.Adj v₂ b.val))
+  | .inr b, .inl a => inferInstanceAs (Decidable (a = v₁ ∧ G₂.Adj v₂ b.val))
 
 /-- Canonical induced embedding of `G₁` into `wedgeGraph G₁ G₂ v₁ v₂`. -/
 def wedgeGraphInlEmb (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) (v₁ : V₁) (v₂ : V₂) :
@@ -155,8 +160,8 @@ def wedgeGraphInrEmb [DecidableEq V₂] (G₁ : SimpleGraph V₁) (G₂ : Simple
 
 @[simp] theorem wedgeGraphInrEmb_apply_ne [DecidableEq V₂] (G₁ : SimpleGraph V₁)
     (G₂ : SimpleGraph V₂) (v₁ : V₁) (v₂ : V₂) (b : {w : V₂ // w ≠ v₂}) :
-    wedgeGraphInrEmb G₁ G₂ v₁ v₂ b.1 = .inr b := by
-  exact (dite_eq_right b.2).trans rfl
+    wedgeGraphInrEmb G₁ G₂ v₁ v₂ b.val = .inr b := by
+  exact (dite_eq_right b.property).trans rfl
 
 /-- Wedging two connected graphs at single vertices yields a connected graph. -/
 theorem Connected.wedgeGraph {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
@@ -168,7 +173,7 @@ theorem Connected.wedgeGraph {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
   have hreach : ∀ z, (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).Reachable (.inl v₁) z := by
     rintro (a | b)
     · exact (h₁ v₁ a).map (wedgeGraphInlEmb G₁ G₂ v₁ v₂).toHom
-    · have hr := (h₂ v₂ b.1).map (wedgeGraphInrEmb G₁ G₂ v₁ v₂).toHom
+    · have hr := (h₂ v₂ b.val).map (wedgeGraphInrEmb G₁ G₂ v₁ v₂).toHom
       simpa using hr
   exact (hreach x).symm.trans (hreach y)
 
@@ -190,16 +195,17 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
       have hset : W.neighborFinset (.inl a) =
           (G₁.neighborFinset a).map ⟨Sum.inl, Sum.inl_injective⟩ ∪
           ((G₂.neighborFinset v₂).attach.map
-            ⟨fun x ↦ Sum.inr ⟨x.1, (G₂.ne_of_adj ((G₂.mem_neighborFinset v₂ x.1).mp x.2)).symm⟩,
+            ⟨fun x ↦ Sum.inr ⟨x.val, (G₂.ne_of_adj
+                ((G₂.mem_neighborFinset v₂ x.val).mp x.property)).symm⟩,
               fun x y h ↦ Subtype.ext (congrArg
-                (fun z : V₁ ⊕ {w : V₂ // w ≠ v₂} ↦ match z with | .inl _ => v₂ | .inr w => w.1)
+                (fun z : V₁ ⊕ {w : V₂ // w ≠ v₂} ↦ match z with | .inl _ => v₂ | .inr w => w.val)
                 h)⟩) := by
         ext (x | y)
         · simp [W, mem_neighborFinset]
         · simp only [W, mem_neighborFinset, wedgeGraph_adj_inl_inr, true_and, Finset.mem_union,
             Finset.mem_map, Function.Embedding.coeFn_mk, reduceCtorEq, and_false, exists_false,
             Finset.mem_attach, Subtype.exists, false_or]
-          exact ⟨fun h ↦ ⟨y.1, h, rfl⟩, fun ⟨z, hz, hzy⟩ ↦ by cases hzy; exact hz⟩
+          exact ⟨fun h ↦ ⟨y.val, h, rfl⟩, fun ⟨z, hz, hzy⟩ ↦ by cases hzy; exact hz⟩
       rw [hset, Finset.card_union_of_disjoint, Finset.card_map, Finset.card_map,
         Finset.card_attach, ← card_neighborFinset_eq_degree]
       rw [Finset.disjoint_left]; simp
@@ -209,10 +215,10 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
         ext (x | y) <;> simp [W, mem_neighborFinset, hav]
       rw [hset, Finset.card_map]
   have hdeg_inr : ∀ b : {w : V₂ // w ≠ v₂},
-      W.degree (.inr b) = G₂.degree b.1 := fun b ↦ by
+      W.degree (.inr b) = G₂.degree b.val := fun b ↦ by
     rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
     refine Finset.card_bij
-      (fun x _ ↦ match x with | .inl _ => v₂ | .inr y => y.1)
+      (fun x _ ↦ match x with | .inl _ => v₂ | .inr y => y.val)
       (fun x hx ↦ ?_) (fun x hx y hy h ↦ ?_) (fun z hz ↦ ?_)
     · rcases x with a | y
       · simp only [W, mem_neighborFinset, wedgeGraph_adj_inr_inl] at hx
@@ -222,8 +228,8 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
     · rcases x with a₁ | y₁ <;> rcases y with a₂ | y₂ <;>
         simp only [W, mem_neighborFinset, wedgeGraph_adj_inr_inl, wedgeGraph_adj_inr_inr] at hx hy
       · rw [hx.1, hy.1]
-      · exfalso; exact y₂.2 h.symm
-      · exfalso; exact y₁.2 h
+      · exfalso; exact y₂.property h.symm
+      · exfalso; exact y₁.property h
       · exact congrArg Sum.inr (Subtype.ext h)
     · rw [mem_neighborFinset] at hz
       by_cases hzv : z = v₂
@@ -273,10 +279,10 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
 @[simp] theorem Connected.dist_wedgeGraph_inr_inr {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     (h₁ : G₁.Connected) (h₂ : G₂.Connected) (v₁ : V₁) (v₂ : V₂)
     (b₁ b₂ : {w : V₂ // w ≠ v₂}) :
-    (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).dist (.inr b₁) (.inr b₂) = G₂.dist b₁.1 b₂.1 := by
+    (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).dist (.inr b₁) (.inr b₂) = G₂.dist b₁.val b₂.val := by
   classical
   refine le_antisymm ?_ ?_
-  · obtain ⟨w, hw⟩ := h₂.exists_walk_length_eq_dist b₁.1 b₂.1
+  · obtain ⟨w, hw⟩ := h₂.exists_walk_length_eq_dist b₁.val b₂.val
     have hle := (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).dist_le
       ((w.map (wedgeGraphInrEmb G₁ G₂ v₁ v₂).toHom).copy
         (wedgeGraphInrEmb_apply_ne G₁ G₂ v₁ v₂ b₁)
@@ -284,28 +290,28 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
     rw [Walk.length_copy, Walk.length_map, hw] at hle
     exact hle
   · let f : V₁ ⊕ {w : V₂ // w ≠ v₂} → ℤ
-      | .inl _ => (G₂.dist b₁.1 v₂ : ℤ)
-      | .inr b => (G₂.dist b₁.1 b.1 : ℤ)
+      | .inl _ => (G₂.dist b₁.val v₂ : ℤ)
+      | .inr b => (G₂.dist b₁.val b.val : ℤ)
     have hlip : ∀ x y, (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).Adj x y → (f x - f y).natAbs ≤ 1 := by
       rintro (x₁ | y₁) (x₂ | y₂) h <;> simp only [wedgeGraph_adj_inl_inl, wedgeGraph_adj_inr_inr,
         wedgeGraph_adj_inl_inr, wedgeGraph_adj_inr_inl] at h
       · dsimp only [f]; omega
       · obtain ⟨rfl, hvb⟩ := h
-        have d1 := h₂.dist_triangle (u := b₁.1) (v := y₂.1) (w := v₂)
-        have d2 := h₂.dist_triangle (u := b₁.1) (v := v₂) (w := y₂.1)
-        have e1 : G₂.dist v₂ y₂.1 = 1 := G₂.dist_eq_one_iff_adj.mpr hvb
-        have e2 : G₂.dist y₂.1 v₂ = 1 := G₂.dist_eq_one_iff_adj.mpr hvb.symm
+        have d1 := h₂.dist_triangle (u := b₁.val) (v := y₂.val) (w := v₂)
+        have d2 := h₂.dist_triangle (u := b₁.val) (v := v₂) (w := y₂.val)
+        have e1 : G₂.dist v₂ y₂.val = 1 := G₂.dist_eq_one_iff_adj.mpr hvb
+        have e2 : G₂.dist y₂.val v₂ = 1 := G₂.dist_eq_one_iff_adj.mpr hvb.symm
         dsimp only [f]; omega
       · obtain ⟨rfl, hvb⟩ := h
-        have d1 := h₂.dist_triangle (u := b₁.1) (v := y₁.1) (w := v₂)
-        have d2 := h₂.dist_triangle (u := b₁.1) (v := v₂) (w := y₁.1)
-        have e1 : G₂.dist v₂ y₁.1 = 1 := G₂.dist_eq_one_iff_adj.mpr hvb
-        have e2 : G₂.dist y₁.1 v₂ = 1 := G₂.dist_eq_one_iff_adj.mpr hvb.symm
+        have d1 := h₂.dist_triangle (u := b₁.val) (v := y₁.val) (w := v₂)
+        have d2 := h₂.dist_triangle (u := b₁.val) (v := v₂) (w := y₁.val)
+        have e1 : G₂.dist v₂ y₁.val = 1 := G₂.dist_eq_one_iff_adj.mpr hvb
+        have e2 : G₂.dist y₁.val v₂ = 1 := G₂.dist_eq_one_iff_adj.mpr hvb.symm
         dsimp only [f]; omega
-      · have d1 := h₂.dist_triangle (u := b₁.1) (v := y₂.1) (w := y₁.1)
-        have d2 := h₂.dist_triangle (u := b₁.1) (v := y₁.1) (w := y₂.1)
-        have e1 : G₂.dist y₁.1 y₂.1 = 1 := G₂.dist_eq_one_iff_adj.mpr h
-        have e2 : G₂.dist y₂.1 y₁.1 = 1 := G₂.dist_eq_one_iff_adj.mpr h.symm
+      · have d1 := h₂.dist_triangle (u := b₁.val) (v := y₂.val) (w := y₁.val)
+        have d2 := h₂.dist_triangle (u := b₁.val) (v := y₁.val) (w := y₂.val)
+        have e1 : G₂.dist y₁.val y₂.val = 1 := G₂.dist_eq_one_iff_adj.mpr h
+        have e2 : G₂.dist y₂.val y₁.val = 1 := G₂.dist_eq_one_iff_adj.mpr h.symm
         dsimp only [f]; omega
     have hlb := natAbs_sub_le_dist' (h₁.wedgeGraph h₂ v₁ v₂) f hlip (.inr b₁) (.inr b₂)
     dsimp only [f] at hlb; rw [G₂.dist_self] at hlb; omega
@@ -315,11 +321,11 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
     (h₁ : G₁.Connected) (h₂ : G₂.Connected) (v₁ : V₁) (v₂ : V₂)
     (a : V₁) (b : {w : V₂ // w ≠ v₂}) :
     (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).dist (.inl a) (.inr b) =
-      G₁.dist a v₁ + G₂.dist v₂ b.1 := by
+      G₁.dist a v₁ + G₂.dist v₂ b.val := by
   classical
   refine le_antisymm ?_ ?_
   · obtain ⟨w₁, hw₁⟩ := h₁.exists_walk_length_eq_dist a v₁
-    obtain ⟨w₂, hw₂⟩ := h₂.exists_walk_length_eq_dist v₂ b.1
+    obtain ⟨w₂, hw₂⟩ := h₂.exists_walk_length_eq_dist v₂ b.val
     let p₁ : (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).Walk (.inl a) (.inl v₁) :=
       w₁.map (wedgeGraphInlEmb G₁ G₂ v₁ v₂).toHom
     let p₂ : (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).Walk (.inl v₁) (.inr b) :=
@@ -327,14 +333,14 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
         (wedgeGraphInrEmb_apply_self G₁ G₂ v₁ v₂)
         (wedgeGraphInrEmb_apply_ne G₁ G₂ v₁ v₂ b)
     have hp₁ : p₁.length = G₁.dist a v₁ := (Walk.length_map _ _).trans hw₁
-    have hp₂ : p₂.length = G₂.dist v₂ b.1 := by
+    have hp₂ : p₂.length = G₂.dist v₂ b.val := by
       dsimp only [p₂]; rw [Walk.length_copy, Walk.length_map, hw₂]
     have hle := (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).dist_le (p₁.append p₂)
     rw [Walk.length_append, hp₁, hp₂] at hle
     exact hle
   · let f : V₁ ⊕ {w : V₂ // w ≠ v₂} → ℤ
       | .inl x => -(G₁.dist x v₁ : ℤ)
-      | .inr y => (G₂.dist v₂ y.1 : ℤ)
+      | .inr y => (G₂.dist v₂ y.val : ℤ)
     have hlip : ∀ x y, (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).Adj x y → (f x - f y).natAbs ≤ 1 := by
       rintro (x₁ | y₁) (x₂ | y₂) h <;> simp only [wedgeGraph_adj_inl_inl, wedgeGraph_adj_inr_inr,
         wedgeGraph_adj_inl_inr, wedgeGraph_adj_inr_inl] at h
@@ -344,15 +350,15 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
         have e2 : G₁.dist x₂ x₁ = 1 := G₁.dist_eq_one_iff_adj.mpr h.symm
         dsimp only [f]; omega
       · obtain ⟨rfl, hvb⟩ := h
-        have e1 : G₂.dist v₂ y₂.1 = 1 := G₂.dist_eq_one_iff_adj.mpr hvb
+        have e1 : G₂.dist v₂ y₂.val = 1 := G₂.dist_eq_one_iff_adj.mpr hvb
         dsimp only [f]; rw [G₁.dist_self, e1]; omega
       · obtain ⟨rfl, hvb⟩ := h
-        have e1 : G₂.dist v₂ y₁.1 = 1 := G₂.dist_eq_one_iff_adj.mpr hvb
+        have e1 : G₂.dist v₂ y₁.val = 1 := G₂.dist_eq_one_iff_adj.mpr hvb
         dsimp only [f]; rw [G₁.dist_self, e1]; omega
-      · have d1 := h₂.dist_triangle (u := v₂) (v := y₂.1) (w := y₁.1)
-        have d2 := h₂.dist_triangle (u := v₂) (v := y₁.1) (w := y₂.1)
-        have e1 : G₂.dist y₁.1 y₂.1 = 1 := G₂.dist_eq_one_iff_adj.mpr h
-        have e2 : G₂.dist y₂.1 y₁.1 = 1 := G₂.dist_eq_one_iff_adj.mpr h.symm
+      · have d1 := h₂.dist_triangle (u := v₂) (v := y₂.val) (w := y₁.val)
+        have d2 := h₂.dist_triangle (u := v₂) (v := y₁.val) (w := y₂.val)
+        have e1 : G₂.dist y₁.val y₂.val = 1 := G₂.dist_eq_one_iff_adj.mpr h
+        have e2 : G₂.dist y₂.val y₁.val = 1 := G₂.dist_eq_one_iff_adj.mpr h.symm
         dsimp only [f]; omega
     have hlb := natAbs_sub_le_dist' (h₁.wedgeGraph h₂ v₁ v₂) f hlip (.inl a) (.inr b)
     dsimp only [f] at hlb; omega
@@ -362,7 +368,7 @@ theorem card_edgeFinset_wedgeGraph [Fintype V₁] [Fintype V₂] [DecidableEq V�
     (h₁ : G₁.Connected) (h₂ : G₂.Connected) (v₁ : V₁) (v₂ : V₂)
     (b : {w : V₂ // w ≠ v₂}) (a : V₁) :
     (SimpleGraph.wedgeGraph G₁ G₂ v₁ v₂).dist (.inr b) (.inl a) =
-      G₁.dist a v₁ + G₂.dist v₂ b.1 := by
+      G₁.dist a v₁ + G₂.dist v₂ b.val := by
   rw [SimpleGraph.dist_comm, h₁.dist_wedgeGraph_inl_inr h₂ v₁ v₂ a b]
 
 end WedgeGraph
@@ -638,8 +644,8 @@ theorem det_distanceMatrix_bridgeJoin_eq {V₁ V₂ : Type*} [Fintype V₁] [Fin
     { toFun
       | .inl (.inl _) => .inl v₁
       | .inl (.inr _) => .inr v₂
-      | .inr (.inl a) => .inl a.1
-      | .inr (.inr b) => .inr b.1
+      | .inr (.inl a) => .inl a.val
+      | .inr (.inr b) => .inr b.val
       invFun
       | .inl a => if h : a = v₁ then .inl (.inl ()) else .inr (.inl ⟨a, h⟩)
       | .inr b => if h : b = v₂ then .inl (.inr ()) else .inr (.inr ⟨b, h⟩)
@@ -647,8 +653,8 @@ theorem det_distanceMatrix_bridgeJoin_eq {V₁ V₂ : Type*} [Fintype V₁] [Fin
         rintro ((_ | _) | (a | b))
         · simp
         · simp
-        · simp [a.2]
-        · simp [b.2]
+        · simp [a.property]
+        · simp [b.property]
       right_inv := by
         rintro (a | b)
         · by_cases h : a = v₁ <;> simp [h]
@@ -657,7 +663,7 @@ theorem det_distanceMatrix_bridgeJoin_eq {V₁ V₂ : Type*} [Fintype V₁] [Fin
     { toFun
       | .inl (.inl _) => .inl (.inl v₁)
       | .inl (.inr _) => .inr (.inl 0)
-      | .inr (.inl a) => .inl (.inl a.1)
+      | .inr (.inl a) => .inl (.inl a.val)
       | .inr (.inr b) => .inl (.inr b)
       invFun
       | .inl (.inl a) => if h : a = v₁ then .inl (.inl ()) else .inr (.inl ⟨a, h⟩)
@@ -668,7 +674,7 @@ theorem det_distanceMatrix_bridgeJoin_eq {V₁ V₂ : Type*} [Fintype V₁] [Fin
         rintro ((_ | _) | (a | b))
         · simp
         · rfl
-        · simp [a.2]
+        · simp [a.property]
         · rfl
       right_inv := by
         rintro ((a | b) | ⟨i, hi⟩ | j)
@@ -706,8 +712,8 @@ theorem det_distanceMatrix_bridgeJoin_eq {V₁ V₂ : Type*} [Fintype V₁] [Fin
     simp only [Matrix.det_mul, Matrix.det_transpose, hP₁, hP₂, one_mul, mul_one] at hdet
     exact hdet
   have hW : (G₁.wedgeGraph G₂ v₁ v₂).Connected := h₁.wedgeGraph h₂ v₁ v₂
-  let d₁ : {a : V₁ // a ≠ v₁} → R := fun a ↦ (G₁.dist a.1 v₁ : R)
-  let d₂ : {b : V₂ // b ≠ v₂} → R := fun b ↦ (G₂.dist b.1 v₂ : R)
+  let d₁ : {a : V₁ // a ≠ v₁} → R := fun a ↦ (G₁.dist a.val v₁ : R)
+  let d₂ : {b : V₂ // b ≠ v₂} → R := fun b ↦ (G₂.dist b.val v₂ : R)
   let A_t : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) R := Matrix.of fun
     | .inl _, .inl _ => 0
     | .inl _, .inr _ => 1
@@ -719,10 +725,10 @@ theorem det_distanceMatrix_bridgeJoin_eq {V₁ V₂ : Type*} [Fintype V₁] [Fin
     | .inr _, .inl a => d₁ a + 1
     | .inr _, .inr b => d₂ b
   let A_br : Matrix γ γ R := Matrix.of fun
-    | .inl a₁, .inl a₂ => (G₁.dist a₁.1 a₂.1 : R)
+    | .inl a₁, .inl a₂ => (G₁.dist a₁.val a₂.val : R)
     | .inl a, .inr b => d₁ a + d₂ b + 1
     | .inr b, .inl a => d₁ a + d₂ b + 1
-    | .inr b₁, .inr b₂ => (G₂.dist b₁.1 b₂.1 : R)
+    | .inr b₁, .inr b₂ => (G₂.dist b₁.val b₂.val : R)
   have hM₁_blocks : M₁ = Matrix.fromBlocks A_t A_tr A_trᵀ A_br := by
     ext (x₁ | y₁) (x₂ | y₂)
     · rcases x₁ with _ | _ <;> rcases x₂ with _ | _
@@ -751,10 +757,10 @@ theorem det_distanceMatrix_bridgeJoin_eq {V₁ V₂ : Type*} [Fintype V₁] [Fin
     | .inr _, .inl a => d₁ a + 1
     | .inr _, .inr b => d₂ b + 1
   let C_br : Matrix γ γ R := Matrix.of fun
-    | .inl a₁, .inl a₂ => (G₁.dist a₁.1 a₂.1 : R)
+    | .inl a₁, .inl a₂ => (G₁.dist a₁.val a₂.val : R)
     | .inl a, .inr b => d₁ a + d₂ b
     | .inr b, .inl a => d₁ a + d₂ b
-    | .inr b₁, .inr b₂ => (G₂.dist b₁.1 b₂.1 : R)
+    | .inr b₁, .inr b₂ => (G₂.dist b₁.val b₂.val : R)
   have hM₂_blocks : M₂ = Matrix.fromBlocks A_t C_tr C_trᵀ C_br := by
     ext (x₁ | y₁) (x₂ | y₂)
     · rcases x₁ with _ | _ <;> rcases x₂ with _ | _

@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Measure.Tilted
 
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Density
 
@@ -52,6 +53,11 @@ ouReverseKernel P σ` for `0 ≤ σ ∧ σ ≤ 1`.
   `PaperLib.ProbabilityTheory.integral_ouReverseKernel_eq_div`,
   `PaperLib.ProbabilityTheory.compProd_ouLaw_ouReverseKernel_eq`,
   `PaperLib.ProbabilityTheory.condDistrib_fst_ouPerturb_ae_eq`.
+
+## References
+
+* Curtis McDonald, *Technical Note on Relating Scores of Tilted Distributions*, arXiv:2604.27196
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,6 +261,17 @@ section
 
 variable [OpensMeasurableSpace E]
 
+/-- Integrability of `x ↦ ouKernelPDF σ u x` against any finite Borel measure `P` for
+`0 < σ`. -/
+theorem integrable_ouKernelPDF (P : Measure E) [IsFiniteMeasure P] {σ : ℝ} (hσ : 0 < σ)
+    (u : E) : Integrable (fun x ↦ ouKernelPDF σ u x) P := by
+  let c : ℝ := (2 * π * σ ^ 2) ^ (-(Module.finrank ℝ E : ℝ) / 2)
+  refine (integrable_const c).mono'
+    (continuous_ouKernelPDF_right σ u).measurable.aestronglyMeasurable ?_
+  filter_upwards with x
+  rw [Real.norm_of_nonneg (ouKernelPDF_nonneg σ u x)]
+  exact ouKernelPDF_le hσ u x
+
 /-- Strict positivity of `PaperLib.ProbabilityTheory.ouSmoothedPDF` for `0 < σ` under any finite
 nonzero measure `P`. -/
 theorem ouSmoothedPDF_pos (P : Measure E) [IsFiniteMeasure P] [NeZero P] {σ : ℝ} (hσ : 0 < σ)
@@ -281,12 +298,7 @@ theorem ouSmoothedPDF_le (P : Measure E) [IsProbabilityMeasure P] {σ : ℝ} (h�
     (u : E) :
     ouSmoothedPDF P σ u ≤ (2 * π * σ ^ 2) ^ (-(Module.finrank ℝ E : ℝ) / 2) := by
   let c : ℝ := (2 * π * σ ^ 2) ^ (-(Module.finrank ℝ E : ℝ) / 2)
-  have hint : Integrable (fun x ↦ ouKernelPDF σ u x) P := by
-    refine (integrable_const c).mono'
-      (continuous_ouKernelPDF_right σ u).measurable.aestronglyMeasurable ?_
-    filter_upwards with x
-    rw [Real.norm_of_nonneg (ouKernelPDF_nonneg σ u x)]
-    exact ouKernelPDF_le hσ u x
+  have hint := integrable_ouKernelPDF P hσ u
   rw [ouSmoothedPDF_def]
   calc ∫ x, ouKernelPDF σ u x ∂P ≤ ∫ _x, c ∂P :=
         integral_mono hint (integrable_const c) fun x ↦ ouKernelPDF_le hσ u x
@@ -407,7 +419,6 @@ theorem map_add_smul_stdGaussian {σ : ℝ} (hσ : 0 < σ) (c : E) :
 any probability measure `P` and `0 < σ`. -/
 theorem ouLaw_eq_withDensity (P : Measure E) [IsProbabilityMeasure P] {σ : ℝ} (hσ : 0 < σ) :
     ouLaw P σ = volume.withDensity fun u ↦ ENNReal.ofReal (ouSmoothedPDF P σ u) := by
-  let c : ℝ := (2 * π * σ ^ 2) ^ (-(Module.finrank ℝ E : ℝ) / 2)
   have hm_kern : Measurable (fun q : E × E ↦ ENNReal.ofReal (ouKernelPDF σ q.1 q.2)) :=
     (measurable_ouKernelPDF_uncurry σ).ennreal_ofReal
   refine Measure.ext fun A hA ↦ ?_
@@ -449,12 +460,7 @@ theorem ouLaw_eq_withDensity (P : Measure E) [IsProbabilityMeasure P] {σ : ℝ}
   refine lintegral_congr fun u ↦ ?_
   by_cases hu : u ∈ A
   · simp only [Set.indicator_of_mem hu]
-    have hint : Integrable (fun x ↦ ouKernelPDF σ u x) P := by
-      refine (integrable_const c).mono'
-        (continuous_ouKernelPDF_right σ u).measurable.aestronglyMeasurable ?_
-      exact ae_of_all P fun x ↦ by
-        rw [Real.norm_of_nonneg (ouKernelPDF_nonneg σ u x)]
-        exact ouKernelPDF_le hσ u x
+    have hint := integrable_ouKernelPDF P hσ u
     rw [← ofReal_integral_eq_lintegral_ofReal hint
       (ae_of_all P fun x ↦ ouKernelPDF_nonneg σ u x), ouSmoothedPDF_def]
   · simp [Set.indicator_of_notMem hu]
@@ -481,14 +487,14 @@ theorem pdf_ouLaw (P : Measure E) [IsProbabilityMeasure P] {σ : ℝ} (hσ : 0 <
 /-- Lebesgue integrability of `ouSmoothedPDF P σ` for any probability measure `P` and `0 < σ`. -/
 theorem integrable_ouSmoothedPDF (P : Measure E) [IsProbabilityMeasure P] {σ : ℝ} (hσ : 0 < σ) :
     Integrable (ouSmoothedPDF P σ) volume :=
-  TauCeti.Probability.integrable_of_eq_withDensity (ouLaw_eq_withDensity P hσ)
+  TauCeti.MeasureTheory.integrable_of_eq_withDensity (ouLaw_eq_withDensity P hσ)
     (measurable_ouSmoothedPDF P σ).aemeasurable (ae_of_all _ (ouSmoothedPDF_nonneg P σ))
 
 /-- Total integral normalization `∫ u, ouSmoothedPDF P σ u = 1` for any probability measure `P`
 and `0 < σ`. -/
 theorem integral_ouSmoothedPDF_eq_one (P : Measure E) [IsProbabilityMeasure P] {σ : ℝ}
     (hσ : 0 < σ) : ∫ u, ouSmoothedPDF P σ u = 1 := by
-  have h := TauCeti.Probability.integral_withDensity_ofReal
+  have h := TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_ouSmoothedPDF P σ).aemeasurable
     (ae_of_all (volume : Measure E) (ouSmoothedPDF_nonneg P σ)) (fun _ : E ↦ (1 : ℝ))
   simp only [smul_eq_mul, mul_one, ← ouLaw_eq_withDensity P hσ, integral_const,

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Real Dimension, Rank-One Splitting, and Rank Reduction for Separable Hermitian SDPs
@@ -32,6 +33,12 @@ rank reduction for separable complex Hermitian semidefinite programs:
 `exists_isPrimalOptimal_of_feasible_of_posDef_cost`, `exists_rankOneOptimal_witness_fin_two`,
 `exists_isPrimalOptimal_of_feasible_of_posSemidef_ker`, `exists_isPrimalOptimal_sum_rank_sq_le`,
 `exists_isPrimalOptimal_rank_le_one_of_card_le`, `exists_sicPovm_rankTwoOptimal_witness_fin_two`.
+
+## References
+
+* Zheng Zhang, Yuanwei Liu, Zhaolin Wang, Xidong Mu, Jian Chen, *Simultaneous Wireless
+  Information and Power Transfer in Near-Field Communications*, arXiv:2305.03775 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,15 +221,8 @@ private lemma star_rankOneVec_dotProduct (W : Matrix n n ℂ) (h x : n → ℂ) 
   refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [Complex.star_def, Complex.conj_ofReal]; ring
 
 /-- `Matrix.PosSemidef.rankOneProj W h` has matrix rank at most `1`. -/
-theorem rank_rankOneProj_le_one (W : Matrix n n ℂ) (h : n → ℂ) : (rankOneProj W h).rank ≤ 1 := by
-  by_cases hu : rankOneVec W h = 0
-  · simp [show rankOneProj W h = 0 from by
-      rw [rankOneProj_def, hu]; ext i j; simp [Matrix.vecMulVec_apply]]
-  · exact (Submodule.finrank_mono (show LinearMap.range (rankOneProj W h).mulVecLin ≤
-        Submodule.span ℂ {rankOneVec W h} from by
-      rintro _ ⟨x, rfl⟩; rw [Matrix.mulVecLin_apply, rankOneProj_def, vecMulVec_self_star_mulVec]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span rfl))).trans
-        (finrank_span_singleton hu).le
+theorem rank_rankOneProj_le_one (W : Matrix n n ℂ) (h : n → ℂ) : (rankOneProj W h).rank ≤ 1 :=
+  Matrix.rank_vecMulVec_le (rankOneVec W h) (star (rankOneVec W h))
 
 /-- When `W` is PSD and `0 < (star h ⬝ᵥ W *ᵥ h).re`, `rankOneProj W h *ᵥ h = W *ᵥ h`. -/
 theorem mulVec_rankOneProj_self {W : Matrix n n ℂ} (hW : W.PosSemidef) {h : n → ℂ}
@@ -258,10 +258,8 @@ theorem hermTraceInner_rankOneProj {W : Matrix n n ℂ} (hW : W.PosSemidef) {h :
 theorem rank_rankOneProj_eq_one {W : Matrix n n ℂ} (hW : W.PosSemidef) {h : n → ℂ}
     (hh : 0 < (star h ⬝ᵥ W *ᵥ h).re) : (rankOneProj W h).rank = 1 := by
   refine le_antisymm (rank_rankOneProj_le_one W h) ?_; by_contra hlt
-  have hmv : rankOneProj W h *ᵥ h = 0 := by
-    have hmem : rankOneProj W h *ᵥ h ∈ LinearMap.range (rankOneProj W h).mulVecLin := ⟨h, rfl⟩
-    rwa [Submodule.finrank_eq_zero.mp (Nat.lt_one_iff.mp (not_le.mp hlt)),
-      Submodule.mem_bot] at hmem
+  have h0 : rankOneProj W h = 0 := Matrix.rank_eq_zero_iff.mp (Nat.lt_one_iff.mp (not_le.mp hlt))
+  have hmv : rankOneProj W h *ᵥ h = 0 := by simp [h0]
   rw [mulVec_rankOneProj_self hW hh] at hmv; simp [hmv] at hh
 
 /-- **Cauchy–Schwarz rank-one PSD splitting**: `(W - rankOneProj W h).PosSemidef`. -/
@@ -334,7 +332,7 @@ theorem rank_sub_rankOneProj_lt {W : Matrix n n ℂ} (hW : W.PosSemidef) {h : n 
         rw [LinearMap.mem_ker, Matrix.mulVecLin_apply]; exact sub_rankOneProj_mulVec_self hW hh))
   have h1 := W.mulVecLin.finrank_range_add_finrank_ker
   have h2 := (W - rankOneProj W h).mulVecLin.finrank_range_add_finrank_ker
-  simp only [Matrix.rank]; omega
+  rw [Matrix.finrank_range_mulVecLin] at h1 h2; omega
 end RankOneSplitting
 end PosSemidef
 end Matrix
@@ -584,7 +582,7 @@ noncomputable def conicCone (κ μ : Type*) (N : κ → Type*) [Fintype κ] [Fin
       rw [map_zero]; exact Matrix.PosSemidef.zero, fun _ ↦ le_rfl⟩
   smul_mem' c {x} hx := ⟨fun k ↦ by
       change ((c : ℝ) • x.ofLp.1.ofLp k).toMatrix.PosSemidef
-      rw [map_smul]; exact (hx.1 k).smul c.2, fun m ↦ mul_nonneg c.2 (hx.2 m)⟩
+      rw [map_smul]; exact (hx.1 k).smul c.val_nonneg, fun m ↦ mul_nonneg c.val_nonneg (hx.2 m)⟩
   isClosed' := by
     have := completeSpace_piHermFrobenius N
     have := finiteDimensional_conicSpace (κ := κ) (μ := μ) N
@@ -954,7 +952,7 @@ private lemma posSemidef_ker_block_compression {n : Type*} [Fintype n]
   let ev : n → ℝ := hC.isHermitian.eigenvalues
   let B : Matrix n n ℂ := hC.isHermitian.eigenvectorUnitary
   let ePos := Fintype.equivFin {i : n // 0 < ev i}; let r := Fintype.card {i : n // 0 < ev i}
-  let emb (q : Fin r) : n := (ePos.symm q).1
+  let emb (q : Fin r) : n := (ePos.symm q).val
   have hemb_inj : Function.Injective emb := fun q₁ q₂ h ↦ ePos.symm.injective (Subtype.ext h)
   let U : Matrix n (Fin r) ℂ := Matrix.of fun i q ↦ B i (emb q)
   have hB_left : Bᴴ * B = 1 :=
@@ -993,10 +991,10 @@ private lemma posSemidef_ker_block_compression {n : Type*} [Fintype n]
         have hQ : Q t s = ∑ x ∈ Finset.univ with 0 < ev x, B t x * star (B s x) := by
           simp only [Q, Matrix.mul_apply, Matrix.conjTranspose_apply, U, Matrix.of_apply]
           rw [show (∑ q : Fin r, B t (emb q) * star (B s (emb q))) =
-              ∑ p : {x : n // 0 < ev x}, B t p.1 * star (B s p.1) from by
+              ∑ p : {x : n // 0 < ev x}, B t p.val * star (B s p.val) from by
             dsimp only [emb]
             exact Equiv.sum_comp ePos.symm fun p : {x : n // 0 < ev x} ↦
-              B t p.1 * star (B s p.1)]
+              B t p.val * star (B s p.val)]
           exact (Finset.sum_subtype (Finset.univ.filter fun x ↦ 0 < ev x)
             (fun _ ↦ by simp) (fun x ↦ B t x * star (B s x))).symm
         simp only [Matrix.sub_apply, h1, hQ]
@@ -1028,7 +1026,7 @@ private lemma posSemidef_ker_block_compression {n : Type*} [Fintype n]
       _ = U * (Uᴴ * M * U) * Uᴴ := by simp only [Q, Matrix.mul_assoc]
   refine ⟨r, U, by ext q₁ q₂; simpa [U, Matrix.mul_apply, Matrix.conjTranspose_apply,
       Matrix.one_apply, hemb_inj.eq_iff] using congrFun (congrFun hB_left (emb q₁)) (emb q₂),
-    by rw [hdiag, Matrix.posDef_diagonal_iff]; exact fun q ↦ by simpa using (ePos.symm q).2,
+    by rw [hdiag, Matrix.posDef_diagonal_iff]; exact fun q ↦ by simpa using (ePos.symm q).property,
     hM_fac C hC.isHermitian le_rfl, fun m ↦ ⟨?_, hM_fac _ (hA m).1 (hA m).2⟩⟩
   simp only [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
     (hA m).1.eq, Matrix.mul_assoc]
@@ -1209,23 +1207,17 @@ theorem exists_isPrimalOptimal_sum_rank_sq_le {P : SeparableHermitianSDP κ μ N
       obtain ⟨W', hW', hrank_le', hsq⟩ := ih _ (hs ▸ hsum_lt) W₁ rfl hW₁
       exact ⟨W', hW', fun k ↦ (hrank_le' k).trans (hrank_le k), hsq⟩
 
-private lemma rank_ne_zero_of_ne_zero {n : Type*} [Fintype n] {A : Matrix n n ℂ}
-    (hA : A ≠ 0) : A.rank ≠ 0 := by
-  classical
-  intro hr0; apply hA; ext i j
-  have hj : A *ᵥ Pi.single j (1 : ℂ) = 0 := by
-    have hmem : A *ᵥ Pi.single j (1 : ℂ) ∈ LinearMap.range A.mulVecLin := ⟨_, rfl⟩
-    rwa [Submodule.finrank_eq_zero.mp hr0, Submodule.mem_bot] at hmem
-  simpa [Matrix.mulVec_single_one] using congrFun hj i
+end RankReduction
 
 /-- If `∑ k : κ, (W k).rank ^ 2 ≤ Fintype.card κ + 2` and every block `W k` is nonzero, then
 every block has exact rank `1`. -/
-theorem rank_eq_one_of_sum_sq_le_card_add_two {W : ∀ k, Matrix (N k) (N k) ℂ}
+theorem rank_eq_one_of_sum_sq_le_card_add_two {κ : Type*} {N : κ → Type*} [Fintype κ]
+    [∀ k, Finite (N k)] {W : ∀ k, Matrix (N k) (N k) ℂ}
     (hpos : ∀ k : κ, W k ≠ 0) (hle : ∑ k : κ, (W k).rank ^ 2 ≤ Fintype.card κ + 2) (k : κ) :
     (W k).rank = 1 := by
   classical
   have hr_ge (j : κ) : 1 ≤ (W j).rank :=
-    Nat.one_le_iff_ne_zero.mpr (rank_ne_zero_of_ne_zero (hpos j))
+    Nat.one_le_iff_ne_zero.mpr (mt Matrix.rank_eq_zero_iff.mp (hpos j))
   by_contra hne
   have hge2 : 2 ≤ (W k).rank := by have := hr_ge k; omega
   have hsq4 : 4 ≤ (W k).rank ^ 2 := by nlinarith
@@ -1238,6 +1230,9 @@ theorem rank_eq_one_of_sum_sq_le_card_add_two {W : ∀ k, Matrix (N k) (N k) ℂ
       _ ≤ ∑ j ∈ Finset.univ.erase k, (W j).rank ^ 2 :=
           Finset.sum_le_sum fun j _ ↦ by nlinarith [hr_ge j]
   have hcard_pos : 1 ≤ Fintype.card κ := Fintype.card_pos_iff.mpr ⟨k⟩; omega
+
+section RankReductionCorollaries
+variable {κ μ : Type*} {N : κ → Type*} [Fintype κ] [Fintype μ] [∀ k, Fintype (N k)]
 
 /-- **Huang–Palomar rank-one corollary** when `Fintype.card μ ≤ Fintype.card κ + 2`. -/
 theorem exists_isPrimalOptimal_rank_le_one_of_card_le {P : SeparableHermitianSDP κ μ N}
@@ -1261,7 +1256,7 @@ theorem exists_isPrimalOptimal_rank_le_one_of_card_le_three {P : SeparableHermit
     (Finset.single_le_sum (fun j _ ↦ Nat.zero_le _) (Finset.mem_univ k)).trans (hsq.trans hμ)
   by_contra hlt; push Not at hlt; nlinarith
 
-end RankReduction
+end RankReductionCorollaries
 
 section Witnesses
 
@@ -1325,17 +1320,13 @@ theorem exists_rankOneOptimal_witness_fin_two :
       simp [A₀, mat2, Matrix.trace, Matrix.diag_apply, Fin.sum_univ_two,
         SeparableHermitianSDP.dualObjective_def, P, ystar]; norm_num)
   have hrank1 : (Wstar 0).rank = 1 := by
-    refine le_antisymm ((Submodule.finrank_mono (show LinearMap.range (Wstar 0).mulVecLin ≤
-        Submodule.span ℂ {u} from by
-      rintro _ ⟨x, rfl⟩
-      rw [Matrix.mulVecLin_apply,
-        show Wstar 0 *ᵥ x = (((1 / 2 : ℝ) : ℂ) * (star u ⬝ᵥ x)) • u from by
-          ext i; simp [Wstar, hA₀_vec, Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply,
-            Fin.sum_univ_two, Complex.real_smul]; ring]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span rfl))).trans
-        (finrank_span_singleton (fun h0 ↦ one_ne_zero (congrFun h0 0))).le)
-      (Nat.one_le_iff_ne_zero.mpr (rank_ne_zero_of_ne_zero fun h0 ↦ by
+    refine le_antisymm ?_
+      (Nat.one_le_iff_ne_zero.mpr (mt Matrix.rank_eq_zero_iff.mp fun h0 ↦ by
         have h00 := congrFun (congrFun h0 0) 0; simp [Wstar, A₀, mat2] at h00))
+    have hW0 : Wstar 0 = Matrix.vecMulVec (((1 / 2 : ℝ) : ℂ) • u) (star u) := by
+      ext i j; simp [Wstar, hA₀_vec, Matrix.vecMulVec_apply, Complex.real_smul, mul_assoc]
+    rw [hW0]
+    exact Matrix.rank_vecMulVec_le _ _
   exact ⟨P, W₀, Wstar, ystar, hP, fun _ ↦ Matrix.PosDef.one, hW₀, hWstar_opt, hystar_opt,
     hrank1, (SeparableHermitianSDP.dualValue_eq_primalValue_of_primalSlater hP hW₀ hystar_feas).1⟩
 

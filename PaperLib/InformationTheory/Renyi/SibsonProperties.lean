@@ -53,6 +53,11 @@ conditional Sibson mutual information $I_\alpha^{Y \mid Z}(X, Y \mid Z)$.
   `InformationTheory.condSibsonMutualInfo_top_eq_condMaximalLeakage`,
   `InformationTheory.condMaximalLeakage_eq_log_iSup_sum_sup`,
   `InformationTheory.exists_bool_condSibsonMutualInfo_pos_lt_top`.
+
+## References
+
+* Amedeo Roberto Esposito, Adrien Vandenbroucque, Michael Gastpar, *Lower Bounds on the Bayesian
+  Risk via Information Measures*, arXiv:2303.12497 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

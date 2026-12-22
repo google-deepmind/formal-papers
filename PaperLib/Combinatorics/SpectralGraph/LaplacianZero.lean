@@ -81,6 +81,12 @@ directly on `PaperLib.Combinatorics.Digraph.WeightedLaplacian`,
   `SimpleGraph.neg_lapMatrix_pow_pathGraph_three_witness`,
   `SimpleGraph.zeroDynamics_pathGraph_three_neg_shift_witness`,
   `SimpleGraph.zeroDynamics_bot_fin_two_witness`.
+
+## References
+
+* Anh Tung Nguyen, André M. H. Teixeira, Alexander Medvedev, *A Single-Adversary-Single-Detector
+  Zero-Sum Game in Networked Control Systems*, arXiv:2205.14001 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

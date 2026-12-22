@@ -220,7 +220,7 @@ theorem IsHurwitzGroup.exists_genus_natCard_eq (G : Type*) [Group G] [IsHurwitzG
   let e : G ≃ Fin n := Finite.equivFinOfCardEq rfl
   let regHom : G →* Equiv.Perm (Fin n) := e.permCongrHom.toMonoidHom.comp (MulAction.toPermHom G G)
   let ρ : TriangleGroup 2 3 7 →* Equiv.Perm (Fin n) := regHom.comp f
-  let t : PermutationTriple n := (permutationTripleEquiv ρ).1
+  let t : PermutationTriple n := (permutationTripleEquiv ρ).val
   have ht : t.IsConnected := by
     rw [isConnected_permutationTripleEquiv_iff]
     refine ⟨by omega, ⟨fun i j ↦ ?_⟩⟩

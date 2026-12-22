@@ -31,6 +31,11 @@ All proofs are constructive modulo standard Lean axioms (`propext`, `Classical.c
   integers $z : \text{GaussianInt}$.
 - `GaussianInt.isRevolvingSeq_one_neg_I`, `GaussianInt.not_isRevolvingSeq_one_one`,
   `GaussianInt.two_not_mem_revolvingDigits`: concrete positive and negative witnesses.
+
+## References
+
+* Tobey Mathis, Kiko Kawamura, *Revolving sequences and Terdragon*, arXiv:2106.10549 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

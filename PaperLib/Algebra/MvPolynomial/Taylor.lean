@@ -16,10 +16,10 @@ Leibniz and degree-reduction calculus, and coordinate Stirling and factorial pol
 building on `TauCeti.RingTheory.MvPolynomial.OrderAt`,
 `TauCeti.RingTheory.MvPolynomial.HasseDeriv.Taylor`, and `TauCeti.Algebra.Group.ForwardDiff`:
 
-1. **Taylor shift automorphisms and affine contravariant action (`MvPolynomial.taylorAlgEquiv`,
+1. **Taylor shift automorphisms and affine contravariant action (`MvPolynomial.taylorEquiv`,
    `MvPolynomial.taylorAutHom`, `MvPolynomial.comap_taylor`)**: over a commutative ring `R`, the
-   Taylor shifts `p ↦ p(X + a)` upgrade to `R`-algebra automorphisms `taylorAlgEquiv a` with inverse
-   `taylorAlgEquiv (-a)`, assembling into an injective group homomorphism
+   Taylor shift automorphisms `MvPolynomial.taylorEquiv a` from
+   `TauCeti.RingTheory.MvPolynomial.OrderAt` assemble into an injective group homomorphism
    `taylorAutHom R σ : Multiplicative (σ → R) →* (MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R)`. Under
    `MvPolynomial.comap`, `taylor a` acts on affine points `σ → R` by translation `x ↦ x + a` over
    every commutative semiring `R`.
@@ -44,9 +44,10 @@ building on `TauCeti.RingTheory.MvPolynomial.OrderAt`,
 * `MvPolynomial.taylor_injective_center`, `MvPolynomial.taylor_eq_taylor_iff`,
   `MvPolynomial.comap_taylor`: faithfulness and affine translation pullback of `MvPolynomial.taylor`
   over commutative semirings.
-* `MvPolynomial.taylorAlgEquiv`, `MvPolynomial.taylorAutHom`,
-  `MvPolynomial.taylorAutHom_injective`, `MvPolynomial.comapEquiv_taylorAlgEquiv`: Taylor shift
-  `R`-algebra automorphisms and faithful translation representation over commutative rings.
+* `MvPolynomial.taylorEquiv_zero`, `MvPolynomial.taylorEquiv_add`, `MvPolynomial.taylorEquiv_neg`,
+  `MvPolynomial.taylorEquiv_eq_iff`, `MvPolynomial.comapEquiv_taylorEquiv`,
+  `MvPolynomial.taylorAutHom`, `MvPolynomial.taylorAutHom_injective`: group-law lemmas and faithful
+  translation representation for `MvPolynomial.taylorEquiv` over commutative rings.
 * `MvPolynomial.fwdDiff`, `MvPolynomial.fwdDiffList`, `MvPolynomial.fwdDiff_comm`,
   `MvPolynomial.fwdDiff_mul`, `MvPolynomial.fwdDiff_mul_eq_add_mul`,
   `MvPolynomial.eval_iterate_fwdDiff`: directional and multi-increment forward difference operators,
@@ -111,7 +112,7 @@ theorem coeff_taylor_eq_coeff_of_totalDegree_le (h : σ → R) {p : MvPolynomial
     by_cases hk : k = 0
     · subst hk
       simp [Finsupp.prod]
-    · rw [ite_eq_right (Ne.symm hk)]
+    · rw [ite_eq_right hk]
       have hkpos : 0 < k.degree := Nat.pos_of_ne_zero (mt (Finsupp.degree_eq_zero_iff k).mp hk)
       have hdeg : p.totalDegree < ∑ i ∈ (k + m).support, (k + m) i := by
         rw [← Finsupp.degree_apply, map_add]
@@ -132,7 +133,7 @@ theorem taylor_piSingle_of_notMem_vars [DecidableEq σ] {i : σ} (a : R) {p : Mv
   rw [taylor_rename]
   have h0 : Pi.single i a ∘ ((↑) : {j : σ | j ≠ i} → σ) = 0 := by
     funext j
-    exact Pi.single_eq_of_ne (M := fun _ ↦ R) j.2 a
+    exact Pi.single_eq_of_ne (M := fun _ ↦ R) j.property a
   rw [h0, taylor_zero]
 
 end CommSemiring
@@ -141,93 +142,66 @@ section TaylorAut
 
 variable {R σ : Type*} [CommRing R]
 
-/-- The Taylor shift `R`-algebra automorphism `p ↦ p(X + a)` on `MvPolynomial σ R`, with inverse
-`p ↦ p(X - a)`. -/
-noncomputable def taylorAlgEquiv (a : σ → R) : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
-  AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
-    (AlgHom.ext fun p ↦ by rw [AlgHom.comp_apply, taylor_taylor, add_neg_cancel, taylor_zero]; rfl)
-    (AlgHom.ext fun p ↦ by rw [AlgHom.comp_apply, taylor_neg_taylor]; rfl)
-
-/-- Explicit construction of `MvPolynomial.taylorAlgEquiv` from `taylor a` and `taylor (-a)`. -/
-theorem taylorAlgEquiv_def (a : σ → R) :
-    taylorAlgEquiv a = AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
-      (AlgHom.ext fun p ↦ by
-        rw [AlgHom.comp_apply, taylor_taylor, add_neg_cancel, taylor_zero]; rfl)
-      (AlgHom.ext fun p ↦ by rw [AlgHom.comp_apply, taylor_neg_taylor]; rfl) :=
-  rfl
-
-@[simp, grind =]
-theorem taylorAlgEquiv_apply (a : σ → R) (p : MvPolynomial σ R) :
-    taylorAlgEquiv a p = taylor a p :=
-  rfl
-
 @[simp]
-theorem taylorAlgEquiv_toAlgHom (a : σ → R) :
-    (taylorAlgEquiv a : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) = taylor a :=
-  rfl
-
-/-- The inverse of the Taylor shift automorphism `taylorAlgEquiv a` is `taylorAlgEquiv (-a)`. -/
-@[simp, grind =]
-theorem taylorAlgEquiv_symm (a : σ → R) :
-    (taylorAlgEquiv a).symm = taylorAlgEquiv (-a) := by
-  ext p
-  simp [taylorAlgEquiv]
+theorem taylorEquiv_toAlgHom (a : σ → R) :
+    (taylorEquiv a : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) = taylor a :=
+  AlgHom.ext fun p ↦ congrFun (coe_taylorEquiv a) p
 
 /-- The Taylor shift automorphism at `0` is the identity automorphism `1`. -/
 @[simp]
-theorem taylorAlgEquiv_zero : taylorAlgEquiv (0 : σ → R) = 1 := by
+theorem taylorEquiv_zero : taylorEquiv (0 : σ → R) = 1 := by
   ext p
   simp [AlgEquiv.one_apply]
 
 /-- Taylor shift automorphisms convert addition of centers into automorphism composition (`*`). -/
-theorem taylorAlgEquiv_add (a b : σ → R) :
-    taylorAlgEquiv (a + b) = taylorAlgEquiv a * taylorAlgEquiv b := by
+theorem taylorEquiv_add (a b : σ → R) :
+    taylorEquiv (a + b) = taylorEquiv a * taylorEquiv b := by
   ext p
   simp [AlgEquiv.mul_apply, taylor_taylor]
 
 /-- Negating the shift center inverts the Taylor shift automorphism in the automorphism group. -/
-theorem taylorAlgEquiv_neg (a : σ → R) :
-    taylorAlgEquiv (-a) = (taylorAlgEquiv a)⁻¹ := by
-  ext p
-  rfl
+theorem taylorEquiv_neg (a : σ → R) :
+    taylorEquiv (-a) = (taylorEquiv a)⁻¹ :=
+  (taylorEquiv_symm a).symm
 
 /-- Two Taylor shift automorphisms are equal if and only if their shift centers are equal. -/
 @[simp, grind =]
-theorem taylorAlgEquiv_eq_iff {a b : σ → R} :
-    taylorAlgEquiv a = taylorAlgEquiv b ↔ a = b := by
+theorem taylorEquiv_eq_iff {a b : σ → R} :
+    taylorEquiv a = taylorEquiv b ↔ a = b := by
   refine ⟨fun h ↦ taylor_injective_center (AlgHom.ext fun p ↦ ?_), fun h ↦ h ▸ rfl⟩
   simpa using congr($h p)
 
-/-- The contravariant bijection `comapEquiv (taylorAlgEquiv a)` on affine space `σ → R` is
+/-- The contravariant bijection `comapEquiv (taylorEquiv a)` on affine space `σ → R` is
 translation by `a`. -/
 @[simp]
-theorem comapEquiv_taylorAlgEquiv (a x : σ → R) :
-    comapEquiv (taylorAlgEquiv a) x = x + a :=
-  comap_taylor a x
+theorem comapEquiv_taylorEquiv (a x : σ → R) :
+    comapEquiv (taylorEquiv a) x = x + a := by
+  change comap (taylorEquiv a : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) x = x + a
+  rw [taylorEquiv_toAlgHom, comap_taylor]
 
 variable (R σ) in
 /-- The Taylor translation representation sending each additive shift `a : σ → R` to the `R`-algebra
-automorphism `taylorAlgEquiv a` of `MvPolynomial σ R`. -/
+automorphism `taylorEquiv a` of `MvPolynomial σ R`. -/
 noncomputable def taylorAutHom :
     Multiplicative (σ → R) →* (MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) where
-  toFun a := taylorAlgEquiv a.toAdd
+  toFun a := taylorEquiv a.toAdd
   map_one' := by simp [toAdd_one]
-  map_mul' a b := by simp [toAdd_mul, taylorAlgEquiv_add]
+  map_mul' a b := by simp [toAdd_mul, taylorEquiv_add]
 
 /-- Explicit formula for `MvPolynomial.taylorAutHom` on elements of `Multiplicative (σ → R)`. -/
 theorem taylorAutHom_def (a : Multiplicative (σ → R)) :
-    taylorAutHom R σ a = taylorAlgEquiv a.toAdd :=
+    taylorAutHom R σ a = taylorEquiv a.toAdd :=
   rfl
 
 @[simp, grind =]
 theorem taylorAutHom_ofAdd (a : σ → R) :
-    taylorAutHom R σ (Multiplicative.ofAdd a) = taylorAlgEquiv a :=
+    taylorAutHom R σ (Multiplicative.ofAdd a) = taylorEquiv a :=
   rfl
 
 /-- The Taylor translation representation `taylorAutHom R σ` is faithful (injective). -/
 theorem taylorAutHom_injective : Function.Injective (taylorAutHom R σ) := by
   intro a b hab
-  exact Multiplicative.toAdd.injective (taylorAlgEquiv_eq_iff.mp hab)
+  exact Multiplicative.toAdd.injective (taylorEquiv_eq_iff.mp hab)
 
 end TaylorAut
 
@@ -360,7 +334,7 @@ theorem eval_iterate_fwdDiff (h : σ → R) (n : ℕ) (p : MvPolynomial σ R) (x
 theorem coeff_fwdDiff_eq_zero_of_totalDegree_le (h : σ → R) {p : MvPolynomial σ R}
     {m : σ →₀ ℕ} (hm : p.totalDegree ≤ m.degree) :
     (fwdDiff h p).coeff m = 0 := by
-  rw [fwdDiff_apply, coeff_sub, coeff_taylor_eq_coeff_of_totalDegree_le h hm, sub_self]
+  simp [fwdDiff_apply, coeff_taylor_eq_coeff_of_totalDegree_le h hm]
 
 /-- Applying `fwdDiff h` lowers the total degree of any multivariate polynomial by at least `1`
 (clamped at `0` for constants). -/

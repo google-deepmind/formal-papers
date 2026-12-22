@@ -2,25 +2,26 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Probability.Distributions.Beta.Basic
+public import TauCeti.Probability.Distributions.Uniform.Sphere.Dirichlet
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Probability.Distributions.Beta.Basic
-import TauCeti.Probability.Distributions.Uniform.Sphere.Dirichlet
 
 /-!
 # Quadratic and Fourth-Moment Identities on the Euclidean Unit Sphere
 
 Second- and fourth-moment formulas for `u ↦ ⟪u, M u⟫` and `u ↦ u uᵀ` under
 `TauCeti.Probability.uniformSphereMeasure` on `EuclideanSpace ℝ ι` and subspaces
-`W : Submodule ℝ (EuclideanSpace ℝ ι)`, proved under standard Lean axioms. Matrix Bochner
-integrals use `open scoped Matrix.Norms.L2Operator`; entrywise `ℝ` identities need no matrix norm.
+`W : Submodule ℝ (EuclideanSpace ℝ ι)`, proved under standard Lean axioms.
+Matrix Bochner integrals use `open scoped Matrix.Norms.L2Operator`; entrywise `ℝ` identities
+need no matrix norm.
 
 ## Main declarations (`ProbabilityTheory.*`)
-`integrable_continuous_uniformSphereMeasure`, `integral_coord_sq_uniformSphereMeasure`,
-`integral_coord_mul_coord_uniformSphereMeasure`, `integral_outer_uniformSphereMeasure`,
-`integral_quadratic_uniformSphereMeasure`, `integral_quadratic_symmPart_uniformSphereMeasure`,
-`HasLaw.integral_quadratic_uniformSphereMeasure`, `integral_coord_pow_four_uniformSphereMeasure`,
+`integrable_continuous_uniformSphereMeasure`, `integral_coord_mul_coord_uniformSphereMeasure`,
+`integral_outer_uniformSphereMeasure`, `integral_quadratic_uniformSphereMeasure`,
+`integral_quadratic_symmPart_uniformSphereMeasure`,
+`HasLaw.integral_quadratic_uniformSphereMeasure`,
 `integral_coord_sq_mul_sq_uniformSphereMeasure`, `integral_four_coords_uniformSphereMeasure`,
 `integral_quadratic_mul_coord_mul_coord_uniformSphereMeasure`,
 `integral_quadratic_mul_centeredCoord_uniformSphereMeasure`,
@@ -30,7 +31,12 @@ integrals use `open scoped Matrix.Norms.L2Operator`; entrywise `ℝ` identities 
 `HasLaw.integral_quadratic_smul_centeredOuter_uniformSphereMeasure`,
 `integral_subspaceSphere_quadratic`, `integral_subspaceSphere_quadratic_smul_outer`,
 `integral_subspaceSphere_quadratic_smul_centeredOuter`,
-`integral_orthogonalSphere_quadratic_smul_centeredOuter`, `sphereFourthMoments_fin_three_witness`.
+`integral_orthogonalSphere_quadratic_smul_centeredOuter`.
+
+## References
+
+* Jonas Bresch, *Generalization of Zeroth-Order Method for Quotients of Quadratic Functions*,
+  arXiv:2604.26913 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,7 +55,7 @@ section SecondMoments
 
 private lemma cont_coord {ι : Type*} [Fintype ι] (i : ι) :
     Continuous fun u : Sphere (Euc ι) ↦ (u : Euc ι) i :=
-  (PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) i).comp continuous_subtype_val
+  (PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) i).comp continuous_subtypeVal
 
 private lemma cont_outer {ι : Type*} [Fintype ι] :
     Continuous fun u : Sphere (Euc ι) ↦ Matrix.of fun i j ↦ (u : Euc ι) i * (u : Euc ι) j :=
@@ -57,8 +63,8 @@ private lemma cont_outer {ι : Type*} [Fintype ι] :
 
 private lemma cont_quad {ι : Type*} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) :
     Continuous fun u : Sphere (Euc ι) ↦ ⟪(u : Euc ι), Matrix.toEuclideanLin M (u : Euc ι)⟫ :=
-  continuous_subtype_val.inner
-    ((Matrix.toEuclideanCLM (𝕜 := ℝ) M).continuous.comp continuous_subtype_val)
+  continuous_subtypeVal.inner
+    ((Matrix.toEuclideanCLM (𝕜 := ℝ) M).continuous.comp continuous_subtypeVal)
 
 private lemma eval_int {α ι : Type*} [MeasurableSpace α] [Fintype ι] [DecidableEq ι]
     {μ : Measure α} {F : α → Matrix ι ι ℝ} (hF : Integrable F μ) (a b : ι) :
@@ -110,8 +116,8 @@ theorem integral_outer_uniformSphereMeasure {ι : Type*} [Fintype ι] [Decidable
 
 private lemma quad_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) (x : Euc ι) :
     ⟪x, Matrix.toEuclideanLin M x⟫ = ∑ i, ∑ j, M i j * (x i * x j) := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
-    Matrix.toLin'_apply]; simp only [dotProduct, mulVec, Finset.sum_mul]
+  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin]
+  simp only [dotProduct, mulVec, Finset.sum_mul]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- Expected quadratic form `∫ ⟪u, M.toEuclideanLin u⟫` equals `M.trace / Fintype.card ι`. -/
@@ -164,7 +170,7 @@ section CoordinateFourthMoments
 private lemma sphere_sum_sq {ι : Type*} [Fintype ι] (u : Sphere (Euc ι)) :
     ∑ r : ι, ((u : Euc ι) r) ^ 2 = 1 := by
   have h1 := EuclideanSpace.real_norm_sq_eq (u : Euc ι)
-  rw [mem_sphere_zero_iff_norm.mp u.2, one_pow] at h1; simpa using h1.symm
+  rw [mem_sphere_zero_iff_norm.mp u.property, one_pow] at h1; simpa using h1.symm
 
 private lemma sphere_map_int {ι : Type*} [Fintype ι] (f : Euc ι ≃ₗᵢ[ℝ] Euc ι)
     {g : Sphere (Euc ι) → ℝ} (hg : Continuous g) :
@@ -462,20 +468,20 @@ private lemma subMat_mul_t {ι : Type*} [Fintype ι] [DecidableEq ι] (W : Submo
     exact Finset.sum_congr rfl fun _ _ ↦ by simp [InnerProductSpace.rankOne_apply]
   rw [ContinuousLinearMap.coe_coe, hsum, euc_sum_apply]
   simp only [PiLp.smul_apply, smul_eq_mul, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-    dotProduct, Matrix.ofLp_toLpLin, Matrix.toLin'_apply, mulVec, Matrix.mul_apply,
-    Matrix.transpose_apply, subMat, Matrix.of_apply, b]
+    dotProduct, Matrix.ofLp_toLpLin, mulVec, Matrix.mul_apply, Matrix.transpose_apply, subMat,
+    Matrix.of_apply, b]
   simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 private lemma cont_subQuad {ι : Type*} [Fintype ι] [DecidableEq ι] (W : Submodule ℝ (Euc ι))
     (M : Matrix ι ι ℝ) : Continuous fun u : Sphere W ↦
       ⟪((u : W) : Euc ι), Matrix.toEuclideanLin M ((u : W) : Euc ι)⟫ :=
-  let h := W.subtypeL.continuous.comp continuous_subtype_val
+  let h := W.subtypeL.continuous.comp continuous_subtypeVal
   h.inner ((Matrix.toEuclideanCLM (𝕜 := ℝ) M).continuous.comp h)
 
 private lemma cont_subOuter {ι : Type*} [Fintype ι] (W : Submodule ℝ (Euc ι)) :
     Continuous fun u : Sphere W ↦ Matrix.of fun i j ↦ ((u : W) : Euc ι) i * ((u : W) : Euc ι) j :=
-  let h := W.subtypeL.continuous.comp continuous_subtype_val
+  let h := W.subtypeL.continuous.comp continuous_subtypeVal
   continuous_pi fun i ↦ continuous_pi fun j ↦ ((PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) i).comp
     h).mul ((PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) j).comp h)
 
@@ -496,8 +502,8 @@ private lemma subspace_pullback {ι F : Type*} [Fintype ι] [NormedAddCommGroup 
     rw [LinearIsometryEquiv.apply_symm_apply] at h1
     simpa only [W.coe_subtype, map_sum, map_smul] using congr_arg W.subtype h1.symm
   ext i; change ((b.repr.symm (z : Euc _) : W) : Euc ι) i = ((subMat W).toEuclideanLin _) i
-  rw [hrepr, euc_sum_apply]; simp only [PiLp.smul_apply, smul_eq_mul, Matrix.ofLp_toLpLin,
-    Matrix.toLin'_apply, mulVec, dotProduct, subMat, Matrix.of_apply, b]
+  rw [hrepr, euc_sum_apply]; simp only [PiLp.smul_apply, smul_eq_mul, Matrix.ofLp_toLpLin, mulVec,
+    dotProduct, subMat, Matrix.of_apply, b]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- Expected quadratic form `u ↦ ⟪u, M.toEuclideanLin u⟫` over the unit sphere of `W`. -/
@@ -546,8 +552,8 @@ theorem integral_subspaceSphere_quadratic_smul_outer {ι : Type*} [Fintype ι] [
       (V.toEuclideanLin z) i * (V.toEuclideanLin z) j) =
       congCLM (Matrix.of fun r s ↦ z r * z s) := by
     ext i j; simp only [congCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
-      AddHom.coe_mk, Matrix.of_apply, Matrix.ofLp_toLpLin, Matrix.toLin'_apply, mulVec,
-      dotProduct, Matrix.mul_apply, Matrix.transpose_apply]
+      AddHom.coe_mk, Matrix.of_apply, Matrix.ofLp_toLpLin, mulVec, dotProduct, Matrix.mul_apply,
+      Matrix.transpose_apply]
     simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   let φ : Sphere (Euc (Fin (Module.finrank ℝ W))) →
@@ -633,10 +639,9 @@ theorem integral_orthogonalSphere_quadratic_smul_centeredOuter {ι : Type*} [Fin
     apply Matrix.toEuclideanLin.injective; rw [LinearEquiv.apply_symm_apply]; ext x i
     rw [ContinuousLinearMap.coe_coe, Submodule.starProjection_orthogonal_val x,
       Submodule.starProjection_unit_singleton (𝕜 := ℝ) hv x, map_sub, LinearMap.sub_apply]
-    simp only [PiLp.sub_apply, Matrix.ofLp_toLpLin, Matrix.toLin'_apply, Matrix.one_apply,
-      Matrix.of_apply, mulVec, dotProduct, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-      ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
-      PiLp.smul_apply, smul_eq_mul, Finset.sum_mul]
+    simp only [PiLp.sub_apply, Matrix.ofLp_toLpLin, Matrix.one_apply, Matrix.of_apply, mulVec,
+      dotProduct, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, ite_mul, one_mul, zero_mul,
+      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, PiLp.smul_apply, smul_eq_mul, Finset.sum_mul]
     congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have h := integral_subspaceSphere_quadratic_smul_centeredOuter W M
   rwa [hproj, show (Module.finrank ℝ W : ℝ) = (Fintype.card ι : ℝ) - 1 by
@@ -650,7 +655,7 @@ end SubspaceSphere
 section Witnesses
 
 /-- Non-vacuity and sharpness witness on `EuclideanSpace ℝ (Fin 3)` for `M = 1 + 3 E_{0, 1}`. -/
-theorem sphereFourthMoments_fin_three_witness :
+example :
     let M : Matrix (Fin 3) (Fin 3) ℝ :=
       Matrix.of fun i j ↦ if i = 0 ∧ j = 1 then 3 else if i = j then 1 else 0
     M.trace = 3 ∧

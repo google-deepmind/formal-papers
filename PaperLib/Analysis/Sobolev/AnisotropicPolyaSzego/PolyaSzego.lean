@@ -52,6 +52,11 @@ plus translation) equality theorems on `W^{1,1}(E) ∩ W^{1,∞}(E)`.
   `AnisotropicSobolev.anisoHolderNegSeminorm_compAffineSL_schwarzSymmTop_eq`,
   `AnisotropicSobolev.anisoHolderSeminorm_compAffineSL_schwarzSymmTop_eq`,
   `AnisotropicSobolev.lintegral_anisoGagliardo_compAffineSL_schwarzSymmTop_eq`.
+
+## References
+
+* Trí Minh Lê, *Power-law asymptotics of fractional $L^p$ polar projection bodies*,
+  arXiv:2601.05153 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ theorem continuousRep_eq_zero_iff (u : W1p mu ⊤ ∞) : continuousRep u = 0 ↔
   refine ⟨fun h0 ↦ W1p.ext_value (Lp.ext ?_), fun h ↦ by rw [h, continuousRep_zero]⟩
   have hv0 : (W1p.value (0 : W1p mu ⊤ ∞) : E → ℝ) =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)]
       (0 : E → ℝ) := by
-    have hv : W1p.value (0 : W1p mu ⊤ ∞) = 0 := by rw [← W1p.valueL_apply, map_zero]
+    have hv : W1p.value (0 : W1p mu ⊤ ∞) = 0 := map_zero _
     rw [hv]; exact Lp.coeFn_zero ℝ ∞ (mu.restrict ((⊤ : Opens E) : Set E))
   have h1 := (continuousRep_ae_eq u).symm; rw [h0] at h1
   exact (h1.filter_mono (ae_mono Measure.restrict_le_self)).trans hv0.symm
@@ -98,34 +103,36 @@ variable {E : Type*} [AddCommGroup E] [SMul ℝ E]
 `sSup { max (f x - f y) 0 / (erayGauge K (x - y)).toReal ^ s | x ≠ y }`. -/
 def anisoHolderPosSeminorm (s : ℝ) (K : Set E) (f : E → ℝ) : ℝ :=
   sSup ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-    max (f p.1.1 - f p.1.2) 0 / (erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ)
+    max (f p.val.1 - f p.val.2) 0 / (erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ)
 
 /-- Negative one-sided anisotropic `s`-Hölder seminorm of `f : E → ℝ` with respect to `K : Set E`:
 `sSup { max (-(f x - f y)) 0 / (erayGauge K (x - y)).toReal ^ s | x ≠ y }`. -/
 def anisoHolderNegSeminorm (s : ℝ) (K : Set E) (f : E → ℝ) : ℝ :=
   sSup ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-    max (-(f p.1.1 - f p.1.2)) 0 / (erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ)
+    max (-(f p.val.1 - f p.val.2)) 0 / (erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ)
 
 /-- Symmetric anisotropic `s`-Hölder seminorm of `f : E → ℝ` with respect to `K : Set E`:
 `sSup { |f x - f y| / (erayGauge K (x - y)).toReal ^ s | x ≠ y }`. -/
 def anisoHolderSeminorm (s : ℝ) (K : Set E) (f : E → ℝ) : ℝ :=
   sSup ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-    |f p.1.1 - f p.1.2| / (erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ)
+    |f p.val.1 - f p.val.2| / (erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ)
 
 /-- Definitional formula for `Convex.anisoHolderPosSeminorm`. -/
 theorem anisoHolderPosSeminorm_def (s : ℝ) (K : Set E) (f : E → ℝ) :
     anisoHolderPosSeminorm s K f = sSup ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-      max (f p.1.1 - f p.1.2) 0 / (erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ) := rfl
+      max (f p.val.1 - f p.val.2) 0 /
+        (erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ) := rfl
 
 /-- Definitional formula for `Convex.anisoHolderNegSeminorm`. -/
 theorem anisoHolderNegSeminorm_def (s : ℝ) (K : Set E) (f : E → ℝ) :
     anisoHolderNegSeminorm s K f = sSup ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-      max (-(f p.1.1 - f p.1.2)) 0 / (erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ) := rfl
+      max (-(f p.val.1 - f p.val.2)) 0 /
+        (erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ) := rfl
 
 /-- Definitional formula for `Convex.anisoHolderSeminorm`. -/
 theorem anisoHolderSeminorm_def (s : ℝ) (K : Set E) (f : E → ℝ) :
     anisoHolderSeminorm s K f = sSup ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-      |f p.1.1 - f p.1.2| / (erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ) := rfl
+      |f p.val.1 - f p.val.2| / (erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ) := rfl
 
 /-- `anisoHolderPosSeminorm` is always nonnegative. -/
 theorem anisoHolderPosSeminorm_nonneg (s : ℝ) (K : Set E) (f : E → ℝ) :
@@ -178,8 +185,8 @@ quotient set defining `anisoHolderSeminorm s K (continuousRep u)` is bounded abo
 theorem bddAbove_anisoHolderSeminorm (u : W1p mu ⊤ ∞) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1)
     {K : Set E} (hK : Convex.IsBoundedStarBody K) :
     BddAbove ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-      |continuousRep u p.1.1 - continuousRep u p.1.2| /
-        (Convex.erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ) := by
+      |continuousRep u p.val.1 - continuousRep u p.val.2| /
+        (Convex.erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ) := by
   obtain ⟨L, hL⟩ := exists_lipschitzWith_continuousRep u
   obtain ⟨R, hR_pos, hR_sub⟩ := hK.exists_subset_closedBall
   refine ⟨max ((L : ℝ) * R) (2 * ‖W1p.value u‖), ?_⟩
@@ -229,8 +236,8 @@ quotient set defining `anisoHolderPosSeminorm s K (continuousRep u)` is bounded 
 theorem bddAbove_anisoHolderPosSeminorm (u : W1p mu ⊤ ∞) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1)
     {K : Set E} (hK : Convex.IsBoundedStarBody K) :
     BddAbove ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-      max (continuousRep u p.1.1 - continuousRep u p.1.2) 0 /
-        (Convex.erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ) := by
+      max (continuousRep u p.val.1 - continuousRep u p.val.2) 0 /
+        (Convex.erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ) := by
   obtain ⟨M, hM⟩ := bddAbove_anisoHolderSeminorm u hs hK
   refine ⟨M, ?_⟩; rintro _ ⟨p, -, rfl⟩
   exact (div_le_div_of_nonneg_right (max_le (le_abs_self _) (abs_nonneg _))
@@ -241,8 +248,8 @@ quotient set defining `anisoHolderNegSeminorm s K (continuousRep u)` is bounded 
 theorem bddAbove_anisoHolderNegSeminorm (u : W1p mu ⊤ ∞) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1)
     {K : Set E} (hK : Convex.IsBoundedStarBody K) :
     BddAbove ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-      max (-(continuousRep u p.1.1 - continuousRep u p.1.2)) 0 /
-        (Convex.erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ) := by
+      max (-(continuousRep u p.val.1 - continuousRep u p.val.2)) 0 /
+        (Convex.erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ) := by
   obtain ⟨M, hM⟩ := bddAbove_anisoHolderSeminorm u hs hK
   refine ⟨M, ?_⟩; rintro _ ⟨p, -, rfl⟩
   exact (div_le_div_of_nonneg_right (max_le (neg_le_abs _) (abs_nonneg _))
@@ -262,7 +269,7 @@ theorem anisoHolderSeminorm_eq_max (u : W1p mu ⊤ ∞) {s : ℝ} (hs : s ∈ Io
   · rw [anisoHolderSeminorm_def]
     refine Real.sSup_le ?_ (le_trans (anisoHolderPosSeminorm_nonneg _ _ _) (le_max_left _ _))
     rintro _ ⟨p, -, rfl⟩; dsimp only
-    rcases le_total 0 (continuousRep u p.1.1 - continuousRep u p.1.2) with h | h
+    rcases le_total 0 (continuousRep u p.val.1 - continuousRep u p.val.2) with h | h
     · rw [abs_of_nonneg h, ← max_eq_left h]
       exact (le_csSup hbdd_pos ⟨p, trivial, rfl⟩).trans (le_max_left _ _)
     · rw [abs_of_nonpos h, ← max_eq_left (neg_nonneg.2 h)]
@@ -1202,11 +1209,11 @@ private lemma sSup_offDiag_comp_affine_eq {E : Type*} [AddCommGroup E] [Module �
     (halign : ∀ z : E, (Convex.erayGauge K z).toReal = (Convex.erayGauge Kstar (φ z)).toReal)
     (g : E → ℝ) :
     sSup ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-      Φ (g (φ p.1.1 + b) - g (φ p.1.2 + b)) /
-        (Convex.erayGauge K (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ) =
+      Φ (g (φ p.val.1 + b) - g (φ p.val.2 + b)) /
+        (Convex.erayGauge K (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ) =
       sSup ((fun p : {p : E × E // p.1 ≠ p.2} ↦
-        Φ (g p.1.1 - g p.1.2) /
-          (Convex.erayGauge Kstar (p.1.1 - p.1.2)).toReal ^ s) '' Set.univ) := by
+        Φ (g p.val.1 - g p.val.2) /
+          (Convex.erayGauge Kstar (p.val.1 - p.val.2)).toReal ^ s) '' Set.univ) := by
   congr 1; ext q; simp only [mem_image, mem_univ, true_and]
   constructor
   · rintro ⟨⟨⟨x, y⟩, hxy⟩, rfl⟩

@@ -43,6 +43,11 @@ canonical factorization transfer for `f.comp g`, illustrated on the rational qua
   `Polynomial.irreducible_X_sq_sub_two_mul_X_add_two_rat`,
   `Polynomial.irreducible_X_sq_add_two_mul_X_add_two_rat`,
   `Polynomial.X_pow_four_add_four_eq_comp_and_mul_rat`: concrete rational witnesses over `ℚ`.
+
+## References
+
+* Malcolm Hoong Wai Chen, *Elementary characterization of the Galois groups of $x^{12}+ax^6+b$*,
+  arXiv:2410.00870 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,10 +72,10 @@ private lemma coeff_coordPoly {F K ι : Type*} [Field F] [Field K] [Algebra F K]
     (b : Module.Basis ι F K) (i : ι) (u : K[X]) (n : ℕ) :
     (coordPoly b i u).coeff n = b.repr (u.coeff n) i := by
   rw [coordPoly, coeff_sum, sum_def]
-  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', mem_support_iff, ne_eq]
+  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with h
   · rfl
-  · rw [notMem_support_iff.mp h, map_zero, Finsupp.zero_apply]
+  · rw [notMem_support_iff.mp h, map_zero, zero_apply]
 
 private lemma equivFunOnFinite_symm_apply_coe {α M : Type*} [Zero M] [Finite α]
     (g : α → M) (i : α) : Finsupp.equivFunOnFinite.symm g i = g i := rfl
@@ -80,7 +85,7 @@ private lemma finsupp_finset_sum_apply {α β M : Type*} [AddCommMonoid M]
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.sum_insert ha]
+  | insert a s ha ih => rw [Finset.sum_insert ha, add_apply, ih, Finset.sum_insert ha]
 
 /-- Lift an `F`-basis `b` of `K` indexed by a finite type `ι` to an `F[X]`-basis `i ↦ C (b i)` of
 `K[X]`. -/
@@ -91,18 +96,18 @@ private noncomputable def liftPolyBasis {F K ι : Type*} [Field F] [Field K] [Al
       invFun f := ∑ i, f i • C (b i)
       map_add' u v := by
         ext i n
-        rw [Finsupp.coe_add, Pi.add_apply, equivFunOnFinite_symm_apply_coe,
+        rw [FunLike.coe_add, Pi.add_apply, equivFunOnFinite_symm_apply_coe,
           equivFunOnFinite_symm_apply_coe, equivFunOnFinite_symm_apply_coe, coeff_add,
           coeff_coordPoly, coeff_coordPoly, coeff_coordPoly, coeff_add, map_add,
-          Finsupp.coe_add, Pi.add_apply]
+          FunLike.coe_add, Pi.add_apply]
       map_smul' p u := by
         ext i n
-        rw [RingHom.id_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+        rw [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           equivFunOnFinite_symm_apply_coe, equivFunOnFinite_symm_apply_coe, coeff_coordPoly,
           Algebra.smul_def, Polynomial.algebraMap_def, coe_mapRingHom, coeff_mul, coeff_mul,
           map_sum, finsupp_finset_sum_apply]
         refine Finset.sum_congr rfl fun kl _ ↦ ?_
-        rw [coeff_map, ← Algebra.smul_def, LinearEquiv.map_smul, Finsupp.coe_smul, Pi.smul_apply,
+        rw [coeff_map, ← Algebra.smul_def, LinearEquiv.map_smul, FunLike.coe_smul, Pi.smul_apply,
           smul_eq_mul, coeff_coordPoly]
       left_inv u := by
         ext n; rw [finsetSum_coeff]
@@ -120,7 +125,7 @@ private noncomputable def liftPolyBasis {F K ι : Type*} [Field F] [Field K] [Al
             Algebra.smul_def]
         simp_rw [hterm]; rw [map_sum, finsupp_finset_sum_apply]
         have hcoord (x : ι) : b.repr ((f x).coeff n • b x) i =
-            if x = i then (f x).coeff n else 0 := by
+            if i = x then (f x).coeff n else 0 := by
           rw [LinearEquiv.map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul,
             mul_one, Finsupp.single_apply]
         simp_rw [hcoord]; simp }
@@ -190,13 +195,11 @@ theorem algNorm_eq_of_algEquiv {L : Type*} [Field L] [Algebra F L]
     (e : K ≃ₐ[F] L) (u : K[X]) :
     algNorm F (u.map e.toRingHom) = algNorm F u := by
   let ePoly : K[X] ≃ₐ[F[X]] L[X] :=
-    { Polynomial.mapEquiv e.toRingEquiv with
-      commutes' p := by
-        simp only [RingEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe,
-          mapEquiv_apply, Polynomial.algebraMap_def, coe_mapRingHom, Polynomial.map_map]
-        congr 1
-        ext x
-        exact e.commutes x }
+    AlgEquiv.ofCommutes (Polynomial.mapEquiv e.toRingEquiv) fun p ↦ by
+      simp only [mapEquiv_apply, Polynomial.algebraMap_def, coe_mapRingHom, Polynomial.map_map]
+      congr 1
+      ext x
+      exact e.commutes x
   exact Algebra.norm_eq_of_algEquiv ePoly u
 
 variable [FiniteDimensional F K]
@@ -349,7 +352,7 @@ private lemma monic_and_natDegree_algNorm_of_monic {u : K[X]} (hu : u.Monic) :
   have hrk : r.coeff k = 0 :=
     coeff_eq_zero_of_degree_lt (hr_deg.trans_le (WithBot.coe_le_coe.mpr hk))
   change b.repr ((r * C (b j)).coeff k) i = 0
-  rw [coeff_mul_C, hrk, zero_mul, map_zero, Finsupp.zero_apply]
+  rw [coeff_mul_C, hrk, zero_mul, map_zero, zero_apply]
 
 variable {F} in
 /-- If `u : K[X]` is monic, then its polynomial extension norm `algNorm F u : F[X]` is monic. -/
@@ -832,12 +835,12 @@ theorem irreducible_X_sq_sub_C_root_X_sq_add_one_rat :
   have hc0 : a ^ 2 - b ^ 2 = 0 := by
     have h := congrArg (fun x ↦ pb.basis.repr x i0) hlin
     rw [map_add, LinearEquiv.map_smul, LinearEquiv.map_smul, pb.basis.repr_self,
-      pb.basis.repr_self, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply] at h
+      pb.basis.repr_self, add_apply, smul_apply, smul_apply] at h
     simpa [Finsupp.single_apply, hi01.symm] using h
   have hc1 : 2 * a * b - 1 = 0 := by
     have h := congrArg (fun x ↦ pb.basis.repr x i1) hlin
     rw [map_add, LinearEquiv.map_smul, LinearEquiv.map_smul, pb.basis.repr_self,
-      pb.basis.repr_self, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply] at h
+      pb.basis.repr_self, add_apply, smul_apply, smul_apply] at h
     simpa [Finsupp.single_apply, hi01] using h
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp (sub_eq_zero.mp hc0) with hab | hab
   · rw [hab] at hc1

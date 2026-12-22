@@ -4,7 +4,8 @@ public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.ConjugateGradient
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Preconditioning
 
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Sqrt
@@ -43,6 +44,12 @@ minimal generalized eigenspaces, and a concrete $2 \times 1$ optimal-versus-subo
   `Matrix.sInf_amgApproxSup_eq`, `Matrix.energyOpNorm_optimal_amg_le`,
   `Matrix.energyOpNorm_optimal_amg_eq`, `Matrix.energyOpNorm_optimal_amg_mul_one_sub_eq`,
   `Matrix.exists_optimal_vs_suboptimal_amg_fin_two`.
+
+## References
+
+* Ahsan Ali, James Brannick, Karsten Kahl, Oliver A. Krzysik, Jacob B. Schroder, et al.,
+  *Generalized Optimal AMG Convergence Theory for Nonsymmetric and Indefinite Problems*,
+  arXiv:2401.11146 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1050,7 +1057,7 @@ theorem range_mulVecLin_amgOptimalProlongation (V : Matrix I I 𝕜) (e : I ≃ 
   have hset : Set.range (fun j : J ↦ fun i : I ↦ P_opt i j) =
       {fun i ↦ V i (e.symm ⟨k, Nat.lt_trans hk hc⟩) | (k : ℕ) (hk : k < Fintype.card J)} := by
     ext colVec; constructor
-    · rintro ⟨j, rfl⟩; exact ⟨(eJ j).1, (eJ j).2, rfl⟩
+    · rintro ⟨j, rfl⟩; exact ⟨(eJ j).val, (eJ j).isLt, rfl⟩
     · rintro ⟨k, hk, rfl⟩
       exact ⟨eJ.symm ⟨k, hk⟩, funext fun i ↦ by simp [P_opt, amgOptimalProlongation_apply]⟩
   rw [← hset]; apply le_antisymm
@@ -1133,18 +1140,18 @@ theorem amgApproxSup_eq_inv_of_range_eq {A M_tilde V : Matrix I I 𝕜} (hA : A.
     set Q_M := S_M * amgErrorPropagation P_sharpᴴ M_tilde P_sharp * S_M⁻¹
     obtain ⟨hQM_herm, hQM_idem⟩ := isHermitian_and_idem_sqrt_amgErrorPropagation hM hP
     let y_head : EuclideanSpace 𝕜 I :=
-      WithLp.toLp 2 fun i ↦ if (e i).1 < Fintype.card J then y.ofLp i else 0
+      WithLp.toLp 2 fun i ↦ if (e i).val < Fintype.card J then y.ofLp i else 0
     let y_tail : EuclideanSpace 𝕜 I :=
-      WithLp.toLp 2 fun i ↦ if (e i).1 < Fintype.card J then 0 else y.ofLp i
+      WithLp.toLp 2 fun i ↦ if (e i).val < Fintype.card J then 0 else y.ofLp i
     have hy_split : y = y_head + y_tail := by
-      ext i; by_cases hi : (e i).1 < Fintype.card J <;> simp [y_head, y_tail, hi]
+      ext i; by_cases hi : (e i).val < Fintype.card J <;> simp [y_head, y_tail, hi]
     have hQM_head : Q_M.toEuclideanLin (U.toEuclideanLin y_head) = 0 := by
       have hVy_mem : V.mulVecLin y_head.ofLp ∈ LinearMap.range P_sharp.mulVecLin := by
         rw [hrange, show V.mulVecLin y_head.ofLp = ∑ i : I, y_head.ofLp i • (fun r : I ↦ V r i) by
           ext r; simp [mulVec, dotProduct, Finset.sum_apply, mul_comm]]
         refine Submodule.sum_mem _ fun i _ ↦ ?_
-        by_cases hi : (e i).1 < Fintype.card J
-        · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(e i).1, hi, by ext r; simp⟩)
+        by_cases hi : (e i).val < Fintype.card J
+        · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(e i).val, hi, by ext r; simp⟩)
         · simp [y_head, hi]
       obtain ⟨z_c, hzc⟩ := hVy_mem
       have hEM_V : amgErrorPropagation P_sharpᴴ M_tilde P_sharp *ᵥ (V *ᵥ y_head.ofLp) = 0 := by
@@ -1176,7 +1183,7 @@ theorem amgApproxSup_eq_inv_of_range_eq {A M_tilde V : Matrix I I 𝕜} (hA : A.
         RCLike.re ⟪(amgPencilMatrix A M_tilde).toEuclideanLin w, w⟫_𝕜 := by
       rw [hray_w, EuclideanSpace.norm_sq_eq, Finset.mul_sum]
       refine Finset.sum_le_sum fun i _ ↦ ?_
-      by_cases hi : (e i).1 < Fintype.card J
+      by_cases hi : (e i).val < Fintype.card J
       · simp only [y_tail, hi, ↓reduceIte, norm_zero, zero_pow two_ne_zero, mul_zero]
         exact mul_nonneg (sq_nonneg _) (hd_pos (e i)).le
       · have hle_idx : (⟨Fintype.card J, hc⟩ : Fin (Fintype.card I)) ≤ e i := by

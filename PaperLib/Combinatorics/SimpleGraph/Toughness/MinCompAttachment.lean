@@ -44,6 +44,11 @@ block-cut structure of `G[V(K)]` together with the attachment set `X = c.cycleAt
 * `SimpleGraph.isHamiltonian_of_one_le_isTough_of_div_sub_one_lt_minDegree`: every `t`-tough
   graph (`1 ≤ t`) on `3 ≤ Fintype.card V` vertices with
   `(Fintype.card V : ℝ) / (t + 1) - 1 < (G.minDegree : ℝ)` is Hamiltonian.
+
+## References
+
+* Lingjuan Shi, Songling Shan, *A note on hamiltonian cycles in $4$-tough $(P_2\cup kP_1)$-free
+  graphs*, arXiv:2202.06192 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,7 @@ private theorem exists_isPath_in_induce_of_preconnected {V : Type*} {G : SimpleG
     ∃ Q : G.Walk w₁ w₂, Q.IsPath ∧ (∀ z ∈ Q.support, z ∈ U) ∧ 1 ≤ Q.length := by
   classical
   obtain ⟨p⟩ := hpre ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩
-  obtain ⟨Q, hQ, hQU, _⟩ := isPath_map_induce p.toPath.2
+  obtain ⟨Q, hQ, hQU, _⟩ := isPath_map_induce p.toPath.property
   exact ⟨Q, hQ, hQU, by cases Q with | nil => exact absurd rfl hne | cons _ _ => simp⟩
 
 private theorem exists_isPath_ge_with_exceptional_set {V : Type*} [Finite V]
@@ -186,7 +191,7 @@ private theorem exists_isPath_ge_with_exceptional_set {V : Type*} [Finite V]
       D - (E_set.ncard - 1) ≤ Q.length := by
   classical
   have : Fintype V := Fintype.ofFinite V
-  let E : Finset ↑U := univ.filter fun z : ↑U ↦ z.1 ∈ E_set ∧ z.1 ≠ w₁ ∧ z.1 ≠ w₂
+  let E : Finset ↑U := univ.filter fun z : ↑U ↦ z.val ∈ E_set ∧ z.val ≠ w₁ ∧ z.val ≠ w₂
   have hE_le : E.card ≤ E_set.ncard := by
     have hle := Finset.card_le_card (show E.map ⟨Subtype.val, Subtype.val_injective⟩ ⊆
       E_set.toFinset from fun z hz ↦ by
@@ -203,7 +208,8 @@ private theorem exists_isPath_ge_with_exceptional_set {V : Type*} [Finite V]
     simp only [Finset.mem_insert, not_or] at hz; exact ⟨z, hz.1, hz.2.1, hz.2.2⟩
   obtain ⟨Q', hQ', hQ'len⟩ := hU.exists_isPath_length_ge_of_exceptional
     (u := ⟨w₁, hw₁⟩) (v := ⟨w₂, hw₂⟩) (by simp [hw12]) (by simp [E]) (by simp [E]) hne_z (D := D)
-    fun z hz1 hz2 hzE ↦ hdeg z.1 z.2 (fun h ↦ hz1 (Subtype.ext h)) (fun h ↦ hz2 (Subtype.ext h))
+    fun z hz1 hz2 hzE ↦ hdeg z.val z.property (fun h ↦ hz1 (Subtype.ext h)) (fun h ↦ hz2
+        (Subtype.ext h))
       fun hzS ↦ hzE (Finset.mem_filter.mpr
         ⟨mem_univ z, hzS, fun h ↦ hz1 (Subtype.ext h), fun h ↦ hz2 (Subtype.ext h)⟩)
   obtain ⟨Q, hQ, hQU, hlen_eq⟩ := isPath_map_induce hQ'
@@ -273,8 +279,7 @@ private theorem gap_of_forall_ne_extPath {V : Type*} [Finite V] {G : SimpleGraph
   have hab : a ≠ (a + j) % c.length := fun heq ↦ by
     rw [← heq, show a + c.length - a = c.length by omega, Nat.mod_self] at hmod; omega
   have hne_xy : c.getVert ((a + j) % c.length) ≠ x := fun heq ↦
-    hab (hc.getVert_injOn' (Nat.le_sub_one_of_lt ha) (Nat.le_sub_one_of_lt hb_lt)
-      (hax.trans heq.symm))
+    hab (hc.getVert_injOn' ha hb_lt (hax.trans heq.symm))
   obtain ⟨w₁, _, w₂, _, hw₁, hw₂, Q, hQ, hQH, hpQ⟩ := hpair _ hmemX hne_xy
   rw [← hax] at hw₁
   have hle := hc.length_ge_of_extPath hmax hdisj ha hb_lt hab hw₁ hw₂ hQ hQH
@@ -351,8 +356,7 @@ theorem false_of_isMinCompLongestCycle_of_goodPartition {V ι : Type*} [Fintype 
         (hXsh_sub (Set.mem_toFinset.mp hx))
         (fun y hy hyx ↦ hpair_sh x (Set.mem_toFinset.mp hx) y hy hyx.symm) ha hax
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-      have ha_eq : a = ai i :=
-        hc.getVert_injOn' (Nat.le_sub_one_of_lt ha) (Nat.le_sub_one_of_lt (hai_lt i)) hax
+      have ha_eq : a = ai i := hc.getVert_injOn' ha (hai_lt i) hax
       subst ha_eq
       obtain ⟨_, _, _, _, hw₁, hw₂, Q, hQ, hQH, hQp⟩ := hpair_A i _ (hai_mem i) _ (hdi_mem i)
       exact gap_of_next_notMem hc hmax hdisj (hai_lt i) (hdi1 i) (hdiL i) (hdi_free i)
@@ -599,8 +603,10 @@ private theorem bbhv_case_noCut_three {V : Type*} [Fintype V] {G : SimpleGraph V
   have hcard_R : Fintype.card ↑R = R.ncard := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   refine false_of_isMinCompLongestCycle_of_goodPartition (ι := ↑R) ht1 htough hn_lt hmin
-    (X_sh := X_sh) (A := fun v : ↑R ↦ X_v v.1) hXsh_sub (fun v ↦ hXv_sub v.1) (fun v ↦ v.2.2)
-    (fun v₁ v₂ hne ↦ hdisj_R v₁.2 v₂.2 (fun h ↦ hne (Subtype.ext h))) (fun v ↦ hdisj_sh_v v.1)
+    (X_sh := X_sh) (A :=
+        fun v : ↑R ↦ X_v v.val) hXsh_sub (fun v ↦ hXv_sub v.val) (fun v ↦ v.property.2)
+    (fun v₁ v₂ hne ↦ hdisj_R v₁.property v₂.property (fun h ↦ hne (Subtype.ext h)))
+        (fun v ↦ hdisj_sh_v v.val)
     (by rw [hcard_R]; exact hq'_ge_r) (by rw [hcard_R]; omega)
     (by rw [hcard_R]; exact show δ + 1 - (X_sh.ncard + R.ncard) ≤ H.ncard by omega) ?_ ?_
   · intro x₁ hx₁ x₂ hx₂ _
@@ -613,14 +619,14 @@ private theorem bbhv_case_noCut_three {V : Type*} [Fintype V] {G : SimpleGraph V
       obtain ⟨Q, hQ, hQH, hQp⟩ := hpath_H u₂ hu₂ w₂ hw₂ (h1 ▸ hu12.symm)
       exact ⟨u₂, hu₂, w₂, hw₂, ha₂, hxw₂, Q, hQ, hQH, by rw [hcard_R]; exact hQp⟩
   · intro v x₁ hx₁ x₂ ⟨hx₂X, hx₂nv⟩
-    have hother : ∃ w₂ ∈ H, w₂ ≠ v.1 ∧ G.Adj x₂ w₂ := by
+    have hother : ∃ w₂ ∈ H, w₂ ≠ v.val ∧ G.Adj x₂ w₂ := by
       by_contra! hall
       obtain ⟨_, w₀, hw₀, hxw₀⟩ := Walk.mem_cycleAttachSet_iff.mp hx₂X
-      have hw₀eq : w₀ = v.1 := by_contra fun hne ↦ hall w₀ hw₀ hne hxw₀
+      have hw₀eq : w₀ = v.val := by_contra fun hne ↦ hall w₀ hw₀ hne hxw₀
       exact hx₂nv ⟨hx₂X, hw₀eq ▸ hxw₀, fun w hwH hxw ↦ by_contra fun hne ↦ hall w hwH hne hxw⟩
     obtain ⟨w₂, hw₂H, hw2ne, hxw₂⟩ := hother
-    obtain ⟨Q, hQ, hQH, hQp⟩ := hpath_H v.1 (hRH v.2) w₂ hw₂H hw2ne.symm
-    exact ⟨v.1, hRH v.2, w₂, hw₂H, hx₁.2.1, hxw₂, Q, hQ, hQH, by rw [hcard_R]; exact hQp⟩
+    obtain ⟨Q, hQ, hQH, hQp⟩ := hpath_H v.val (hRH v.property) w₂ hw₂H hw2ne.symm
+    exact ⟨v.val, hRH v.property, w₂, hw₂H, hx₁.2.1, hxw₂, Q, hQ, hQH, by rw [hcard_R]; exact hQp⟩
 
 /-- Subcase B1 of Bauer–Broersma–van den Heuvel–Veldman: `G[V(K)]` has an end-block `B` of size
 `2` (a pendant edge `{v₀, w}`). -/
@@ -705,13 +711,13 @@ private theorem bbhv_case_endblock_two {V : Type*} [Fintype V] {G : SimpleGraph 
 private theorem bbhv_endblock_append_cross {V : Type*} {G : SimpleGraph V}
     {H : Set V} {Bstar : Set ↑H} {wstar : ↑H}
     (hcompl_conn : ((G.induce H).induce (Bstar \ {wstar})ᶜ).Connected)
-    {v₁ v₂ : V} (hv₂H : v₂ ∈ H) (hv₂nB' : v₂ ∉ (Subtype.val '' Bstar : Set V) \ {wstar.1})
-    {Q₁ : G.Walk v₁ wstar.1} (hQ₁ : Q₁.IsPath)
+    {v₁ v₂ : V} (hv₂H : v₂ ∈ H) (hv₂nB' : v₂ ∉ (Subtype.val '' Bstar : Set V) \ {wstar.val})
+    {Q₁ : G.Walk v₁ wstar.val} (hQ₁ : Q₁.IsPath)
     (hQ₁B : ∀ z ∈ Q₁.support, z ∈ (Subtype.val '' Bstar : Set V)) :
     ∃ Q : G.Walk v₁ v₂, Q.IsPath ∧ (∀ z ∈ Q.support, z ∈ H) ∧ Q₁.length ≤ Q.length := by
   classical
-  have hBH : (Subtype.val '' Bstar : Set V) ⊆ H := by rintro _ ⟨z, _, rfl⟩; exact z.2
-  have hmemB : ∀ z : ↑H, z.1 ∈ (Subtype.val '' Bstar : Set V) ↔ z ∈ Bstar := fun z ↦
+  have hBH : (Subtype.val '' Bstar : Set V) ⊆ H := by rintro _ ⟨z, _, rfl⟩; exact z.property
+  have hmemB : ∀ z : ↑H, z.val ∈ (Subtype.val '' Bstar : Set V) ↔ z ∈ Bstar := fun z ↦
     ⟨fun ⟨z', hz', hEq⟩ ↦ Subtype.ext hEq ▸ hz', fun hz ↦ ⟨z, hz, rfl⟩⟩
   have hw_compl : wstar ∈ (Bstar \ {wstar})ᶜ := fun h ↦ h.2 rfl
   have hv₂_compl : ⟨v₂, hv₂H⟩ ∈ (Bstar \ {wstar})ᶜ := fun ⟨hv₂B, hv₂w⟩ ↦
@@ -719,11 +725,11 @@ private theorem bbhv_endblock_append_cross {V : Type*} {G : SimpleGraph V}
   obtain ⟨p₂⟩ := hcompl_conn.preconnected ⟨wstar, hw_compl⟩ ⟨⟨v₂, hv₂H⟩, hv₂_compl⟩
   let f_emb : ((G.induce H).induce (Bstar \ {wstar})ᶜ) ↪g G :=
     (Embedding.induce (G := G.induce H) (Bstar \ {wstar})ᶜ).trans (Embedding.induce (G := G) H)
-  let Q₂ : G.Walk wstar.1 v₂ := p₂.toPath.1.map f_emb.toHom
-  have hQ₂ : Q₂.IsPath := p₂.toPath.2.map f_emb.injective
-  have hQ₂_supp : ∀ z ∈ Q₂.support, z ∈ H \ ((Subtype.val '' Bstar : Set V) \ {wstar.1}) := by
+  let Q₂ : G.Walk wstar.val v₂ := p₂.toPath.val.map f_emb.toHom
+  have hQ₂ : Q₂.IsPath := p₂.toPath.property.map f_emb.injective
+  have hQ₂_supp : ∀ z ∈ Q₂.support, z ∈ H \ ((Subtype.val '' Bstar : Set V) \ {wstar.val}) := by
     intro z hz
-    have hsupp : Q₂.support = p₂.toPath.1.support.map f_emb.toHom := Walk.support_map _ _
+    have hsupp : Q₂.support = p₂.toPath.val.support.map f_emb.toHom := Walk.support_map _ _
     rw [hsupp, List.mem_map] at hz
     obtain ⟨⟨⟨z', hz'H⟩, hz'c⟩, _, rfl⟩ := hz
     exact ⟨hz'H, fun ⟨hz'B, hz'w⟩ ↦ hz'c ⟨(hmemB ⟨z', hz'H⟩).mp hz'B,
@@ -734,9 +740,9 @@ private theorem bbhv_endblock_append_cross {V : Type*} {G : SimpleGraph V}
     subst heq
     have hzB := hQ₁B z hz₁
     have hzHB' := hQ₂_supp z (List.mem_of_mem_tail hz₂)
-    have hzw : z = wstar.1 := by_contra fun hne ↦ hzHB'.2 ⟨hzB, hne⟩
+    have hzw : z = wstar.val := by_contra fun hne ↦ hzHB'.2 ⟨hzB, hne⟩
     subst hzw
-    have hhead : Q₂.support = wstar.1 :: Q₂.support.tail := by cases Q₂ <;> rfl
+    have hhead : Q₂.support = wstar.val :: Q₂.support.tail := by cases Q₂ <;> rfl
     have hnod := hQ₂.support_nodup
     rw [hhead] at hnod
     exact (List.nodup_cons.mp hnod).1 hz₂
@@ -905,7 +911,7 @@ private theorem bbhv_case_endblock_three {V : Type*} [Fintype V] {G : SimpleGrap
   let H := c.componentVerts K
   let X := c.cycleAttachSet H
   let δ := G.minDegree
-  let w : V := wstar.1
+  let w : V := wstar.val
   let B : Set V := Subtype.val '' Bstar
   let B' : Set V := B \ {w}
   have hB3' : 3 ≤ B.ncard := hB3
@@ -914,12 +920,12 @@ private theorem bbhv_case_endblock_three {V : Type*} [Fintype V] {G : SimpleGrap
   obtain ⟨hc, hmax, _⟩ := isMinCompLongestCycle_iff.mp hmin
   have hdisj : Disjoint H {x | x ∈ c.support} := c.disjoint_componentVerts_support K
   have hdisjHX : Disjoint H X := hdisj.mono_right (c.cycleAttachSet_subset_support H)
-  have hBH : B ⊆ H := by rintro _ ⟨z, _, rfl⟩; exact z.2
+  have hBH : B ⊆ H := by rintro _ ⟨z, _, rfl⟩; exact z.property
   have hB'B : B' ⊆ B := Set.sdiff_subset
   have hB'H : B' ⊆ H := hB'B.trans hBH
   have hwB : w ∈ B := ⟨wstar, hwstarB, rfl⟩
-  have hwH : w ∈ H := wstar.2
-  have hmemB_iff : ∀ z : ↑H, z.1 ∈ B ↔ z ∈ Bstar := fun z ↦
+  have hwH : w ∈ H := wstar.property
+  have hmemB_iff : ∀ z : ↑H, z.val ∈ B ↔ z ∈ Bstar := fun z ↦
     ⟨fun ⟨z', hz', hEq⟩ ↦ Subtype.ext hEq ▸ hz', fun hz ↦ ⟨z, hz, rfl⟩⟩
   have hB'_nb : ∀ z ∈ B', ∀ v ∈ H, G.Adj z v → v ∈ B := fun z ⟨hzB, hzw⟩ v hvH hadj ↦ by
     have hzstar : ⟨z, hBH hzB⟩ ∈ Bstar := (hmemB_iff ⟨z, hBH hzB⟩).mp hzB
@@ -935,7 +941,7 @@ private theorem bbhv_case_endblock_three {V : Type*} [Fintype V] {G : SimpleGrap
     obtain ⟨z, hzC, hadj⟩ := hC.exists_adj_of_ne hBstar hCB hwC hwstarB
     have hznB : z ∉ Bstar := fun hzB ↦
       hadj.ne' (hBstar.inter_subsingleton hC hCB.symm ⟨hzB, hzC⟩ ⟨hwstarB, hwC⟩)
-    exact ⟨z.1, z.2, fun h ↦ hznB ((hmemB_iff z).mp h)⟩
+    exact ⟨z.val, z.property, fun h ↦ hznB ((hmemB_iff z).mp h)⟩
   have hB_card_eq : B.ncard = Bstar.ncard :=
     Set.ncard_image_of_injective Bstar Subtype.val_injective
   have hB'_card : B'.ncard + 1 = B.ncard := Set.ncard_sdiff_singleton_add_one hwB
@@ -949,8 +955,9 @@ private theorem bbhv_case_endblock_three {V : Type*} [Fintype V] {G : SimpleGrap
     have hcard_enc : 3 ≤ Bstar.encard := by
       rw [← Set.coe_ncard_eq_encard]; exact_mod_cast (hB_card_eq ▸ hB3')
     let e : (G.induce H).induce Bstar ≃g G.induce B :=
-      { toFun := fun x ↦ ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
-        invFun := fun x ↦ ⟨⟨x.1, hBH x.2⟩, (hmemB_iff ⟨x.1, hBH x.2⟩).mp x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
+        invFun := fun x ↦ ⟨⟨x.val, hBH x.property⟩,
+            (hmemB_iff ⟨x.val, hBH x.property⟩).mp x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
@@ -1156,21 +1163,21 @@ private theorem bbhv_case_endblock_three {V : Type*} [Fintype V] {G : SimpleGrap
         obtain ⟨u₁, hu₁, ha₁⟩ := hexB'
         obtain ⟨Q, hQ, hQH, hQp⟩ := hpath_cross u₁ hu₁ w₂ ⟨hw₂H, hw₂B'⟩
         exact ⟨u₁, hB'H hu₁, w₂, hw₂H, ha₁, hxw₂, Q, hQ, hQH, hQp⟩
-    have hpair_v : ∀ (v : ↑R) (x₁ x₂ : V), x₁ ∈ X_v v.1 → x₂ ∈ X \ X_v v.1 →
+    have hpair_v : ∀ (v : ↑R) (x₁ x₂ : V), x₁ ∈ X_v v.val → x₂ ∈ X \ X_v v.val →
         ∃ w₁ ∈ H, ∃ w₂ ∈ H, G.Adj x₁ w₁ ∧ G.Adj x₂ w₂ ∧
           ∃ Q : G.Walk w₁ w₂, Q.IsPath ∧ (∀ z ∈ Q.support, z ∈ H) ∧ p ≤ Q.length + 1 := by
       intro v x₁ x₂ hx₁ ⟨hx₂X, hx₂nv⟩
-      have hother : ∃ w₂ ∈ H, w₂ ≠ v.1 ∧ G.Adj x₂ w₂ := by
+      have hother : ∃ w₂ ∈ H, w₂ ≠ v.val ∧ G.Adj x₂ w₂ := by
         by_contra! hall
         obtain ⟨_, w₀, hw₀, hxw₀⟩ := Walk.mem_cycleAttachSet_iff.mp hx₂X
-        have hw₀eq : w₀ = v.1 := by_contra fun hne ↦ hall w₀ hw₀ hne hxw₀
+        have hw₀eq : w₀ = v.val := by_contra fun hne ↦ hall w₀ hw₀ hne hxw₀
         exact hx₂nv ⟨hx₂X, hw₀eq ▸ hxw₀, fun z hzH hxz ↦ by_contra fun hne ↦ hall z hzH hne hxz⟩
       obtain ⟨w₂, hw₂H, hw2ne, hxw₂⟩ := hother
       by_cases hw₂B' : w₂ ∈ B'
-      · obtain ⟨Q, hQ, hQH, hQp⟩ := hpath_B' v.1 (hRB' v.2) w₂ hw₂B' hw2ne.symm
-        exact ⟨v.1, hRH v.2, w₂, hw₂H, hx₁.2.1, hxw₂, Q, hQ, hQH, hQp⟩
-      · obtain ⟨Q, hQ, hQH, hQp⟩ := hpath_cross v.1 (hRB' v.2) w₂ ⟨hw₂H, hw₂B'⟩
-        exact ⟨v.1, hRH v.2, w₂, hw₂H, hx₁.2.1, hxw₂, Q, hQ, hQH, hQp⟩
+      · obtain ⟨Q, hQ, hQH, hQp⟩ := hpath_B' v.val (hRB' v.property) w₂ hw₂B' hw2ne.symm
+        exact ⟨v.val, hRH v.property, w₂, hw₂H, hx₁.2.1, hxw₂, Q, hQ, hQH, hQp⟩
+      · obtain ⟨Q, hQ, hQH, hQp⟩ := hpath_cross v.val (hRB' v.property) w₂ ⟨hw₂H, hw₂B'⟩
+        exact ⟨v.val, hRH v.property, w₂, hw₂H, hx₁.2.1, hxw₂, Q, hQ, hQH, hQp⟩
     have hpair_o : ∀ x₁ ∈ X_o, ∀ x₂ ∈ X \ X_o,
         ∃ w₁ ∈ H, ∃ w₂ ∈ H, G.Adj x₁ w₁ ∧ G.Adj x₂ w₂ ∧
           ∃ Q : G.Walk w₁ w₂, Q.IsPath ∧ (∀ z ∈ Q.support, z ∈ H) ∧ p ≤ Q.length + 1 := by
@@ -1189,16 +1196,16 @@ private theorem bbhv_case_endblock_three {V : Type*} [Fintype V] {G : SimpleGrap
       dsimp only [e_out]; split_ifs with ho <;> simp [ho]
     have hq'_eq_ι : X_m.ncard + Fintype.card ι = q' := by rw [hcard_ι]; omega
     refine false_of_isMinCompLongestCycle_of_goodPartition (ι := ι) ht1 htough hn_lt hmin
-      (X_sh := X_m) (A := Sum.elim (fun v : ↑R ↦ X_v v.1) (fun _ ↦ X_o))
-      hXm_sub (fun i ↦ by cases i with | inl v => exact hXv_sub v.1 | inr _ => exact hXo_sub)
-      (fun i ↦ by cases i with | inl v => exact v.2.2 | inr h => exact h.2)
+      (X_sh := X_m) (A := Sum.elim (fun v : ↑R ↦ X_v v.val) (fun _ ↦ X_o))
+      hXm_sub (fun i ↦ by cases i with | inl v => exact hXv_sub v.val | inr _ => exact hXo_sub)
+      (fun i ↦ by cases i with | inl v => exact v.property.2 | inr h => exact h.property)
       (fun i j hne ↦ by
         rcases i with v₁ | h₁ <;> rcases j with v₂ | h₂
-        · exact hdisj_R v₁.2 v₂.2 fun h ↦ hne (congrArg Sum.inl (Subtype.ext h))
-        · exact hdisj_v_o v₁.1 v₁.2
-        · exact (hdisj_v_o v₂.1 v₂.2).symm
+        · exact hdisj_R v₁.property v₂.property fun h ↦ hne (congrArg Sum.inl (Subtype.ext h))
+        · exact hdisj_v_o v₁.val v₁.property
+        · exact (hdisj_v_o v₂.val v₂.property).symm
         · exact absurd (congrArg Sum.inr (Subsingleton.elim h₁ h₂)) hne)
-      (fun i ↦ by cases i with | inl v => exact hdisj_m_v v.1 | inr _ => exact hdisj_m_o)
+      (fun i ↦ by cases i with | inl v => exact hdisj_m_v v.val | inr _ => exact hdisj_m_o)
       (by rw [hq'_eq_ι]; exact hq'_ge_r) (by omega) (by rw [hq'_eq_ι]; exact hph)
       (fun x₁ hx₁ x₂ hx₂ _ ↦ by rw [hq'_eq_ι]; exact hpair_m x₁ hx₁ x₂ hx₂)
       (fun i x₁ hx₁ x₂ hx₂ ↦ by
@@ -1305,17 +1312,17 @@ theorem isHamiltonian_of_one_le_isTough_of_div_sub_one_lt_minDegree
       have hle := Set.ncard_le_ncard hsub
       rwa [Set.ncard_pair hvstar_ne] at hle
     by_cases hB2 : (Subtype.val '' Bstar : Set V).ncard = 2
-    · have hB_eq : (Subtype.val '' Bstar : Set V) = {vstar.1, wstar.1} := by
-        have hsub : ({vstar.1, wstar.1} : Set V) ⊆ Subtype.val '' Bstar := by
+    · have hB_eq : (Subtype.val '' Bstar : Set V) = {vstar.val, wstar.val} := by
+        have hsub : ({vstar.val, wstar.val} : Set V) ⊆ Subtype.val '' Bstar := by
           intro z hz; rcases hz with rfl | rfl
           · exact ⟨vstar, hvstarB, rfl⟩
           · exact ⟨wstar, hwstarB, rfl⟩
-        have hne : vstar.1 ≠ wstar.1 := fun h ↦ hvstar_ne (Subtype.ext h)
+        have hne : vstar.val ≠ wstar.val := fun h ↦ hvstar_ne (Subtype.ext h)
         exact (Set.eq_of_subset_of_ncard_le hsub (by rw [Set.ncard_pair hne, hB2])).symm
       exact bbhv_case_endblock_two ht1 htough hconn hn_lt hmin hq_ge hq_le hh3
-        vstar.2 wstar.2 (fun h ↦ hvstar_ne (Subtype.ext h)) fun z hzH hadj ↦ by
+        vstar.property wstar.property (fun h ↦ hvstar_ne (Subtype.ext h)) fun z hzH hadj ↦ by
           have hzB : ⟨z, hzH⟩ ∈ Bstar := hBstar_nb vstar hvstarB hvstar_ne ⟨z, hzH⟩ hadj
-          have hzmem : z ∈ ({vstar.1, wstar.1} : Set V) := by
+          have hzmem : z ∈ ({vstar.val, wstar.val} : Set V) := by
             rw [← hB_eq]; exact ⟨⟨z, hzH⟩, hzB, rfl⟩
           exact hzmem.resolve_left hadj.ne'
     · exact bbhv_case_endblock_three ht1 htough hconn hn_lt hmin hq_ge hq_le

@@ -50,34 +50,39 @@ tail lower bounds.
 
 ## Source correspondence
 
-- `\label{sec:sp-jo-tridiagonal-interlacing}`: overview section.
-- `\label{def:sp-jo-ti-finite-jacobi}`: `finiteJacobiMatrix`, `finiteJacobiEigenvalue`,
+- overview section.
+- `finiteJacobiMatrix`, `finiteJacobiEigenvalue`,
   `finiteJacobiEigenvector`.
-- `\label{prop:sp-jo-ti-cauchy}`: `isHermitian_finiteJacobiMatrix`, `finiteJacobiMatrix_mulVec`,
+- `isHermitian_finiteJacobiMatrix`, `finiteJacobiMatrix_mulVec`,
   `finiteJacobiMatrix_submatrix_castSucc`, `finiteJacobiMatrix_eq_re_dirichletMatrix`,
   `finiteJacobiEigenvalue_mono_idx`, `orthonormal_finiteJacobiEigenvector`,
   `finiteJacobiMatrix_mulVec_eigenvector`, `exists_orthonormal_eigenbasis_finiteJacobiMatrix`,
   `finiteJacobiMatrix_interlaces_succ`, `finiteJacobiEigenvalue_succ_le`,
   `finiteJacobiEigenvalue_le_succ_succ`, `finiteJacobiEigenvalue_antitone_size`.
-- `\label{thm:sp-jo-ti-simplicity}`: `eq_zero_of_finiteJacobiMatrix_mulVec_eq_smul_of_zero`,
+- `eq_zero_of_finiteJacobiMatrix_mulVec_eq_smul_of_zero`,
   `eq_zero_of_finiteJacobiMatrix_mulVec_eq_smul_of_last`,
   `finiteJacobiMatrix_eigenvector_collinear`, `strictMono_finiteJacobiMatrix_eigenvaluesInc`,
   `finiteJacobiEigenvalue_strictMono_idx`.
-- `\label{def:sp-jo-ti-boundary-perturbed}`: `boundaryPerturbedJacobi`,
+- `boundaryPerturbedJacobi`,
   `boundaryPerturbedEigenvalue`.
-- `\label{thm:sp-jo-ti-boundary-interlacing}`: `isHermitian_boundaryPerturbedJacobi`,
+- `isHermitian_boundaryPerturbedJacobi`,
   `boundaryPerturbedJacobi_eq_sub_vecMulVec`, `boundaryPerturbedEigenvalue_le`,
   `finiteJacobiEigenvalue_le_boundaryPerturbedEigenvalue_succ`,
   `ne_eigenvalue_boundaryPerturbedJacobi`,
   `boundaryPerturbedEigenvalue_lt_finiteJacobiEigenvalue`,
   `finiteJacobiEigenvalue_lt_boundaryPerturbedEigenvalue_succ`.
-- `\label{def:sp-jo-ti-tilde}`: `tildeJacobiMatrix`, `tildeJacobiEigenvalue`.
-- `\label{thm:sp-jo-ti-tail-bounds}`: `tildeJacobiMatrix_succ_dotProduct_mulVec`,
+- `tildeJacobiMatrix`, `tildeJacobiEigenvalue`.
+- `tildeJacobiMatrix_succ_dotProduct_mulVec`,
   `tildeJacobiEigenvalue_le_succ_of_le_tail`,
   `tildeJacobiEigenvalue_le_succ_of_finiteJacobi_le_tail`,
   `finiteJacobiEigenvalue_ge_of_forall_ge`.
-- `\label{prop:sp-jo-ti-witnesses}`: `unreduced_fin_two_strict_interlacing_witness`,
+- `unreduced_fin_two_strict_interlacing_witness`,
   `reduced_fin_two_degenerate_counterexample`, `tildeJacobi_tail_monotone_witness`.
+
+## References
+
+* Mitchell Rimerman, Nate Strawn, *Numerical Approximation of Andrews Plots with Optimal
+  Spatial-Spectral Smoothing*, arXiv:2304.13239 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,15 +266,15 @@ theorem orthonormal_finiteJacobiEigenvector (a b : ℕ → ℝ) (N : ℕ) :
 /-- Eigenvalue equation for `finiteJacobiEigenvector`: `Q_N v_i = λ_i(Q_N) v_i`. -/
 theorem finiteJacobiMatrix_mulVec_eigenvector (a b : ℕ → ℝ) (N : ℕ) (i : Fin N) :
     finiteJacobiMatrix a b N *ᵥ (finiteJacobiEigenvector a b N i).ofLp =
-      finiteJacobiEigenvalue a b N i.1 • (finiteJacobiEigenvector a b N i).ofLp := by
+      finiteJacobiEigenvalue a b N i.val • (finiteJacobiEigenvector a b N i).ofLp := by
   let e : Fin (Fintype.card (Fin N)) ≃ Fin N :=
     Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin N)))
   let hQ := isHermitian_finiteJacobiMatrix a b N
   let idx : Fin (Fintype.card (Fin N)) := Fin.cast (Fintype.card_fin N).symm i
   have hvec : finiteJacobiEigenvector a b N i = hQ.eigenvectorBasis (e idx.rev) := by
     rw [finiteJacobiEigenvector_def]
-  rw [hvec, finiteJacobiEigenvalue_of_lt i.2]
-  have heig : hQ.eigenvalues (e idx.rev) = hQ.eigenvaluesInc ⟨i.1, by simp⟩ := by
+  rw [hvec, finiteJacobiEigenvalue_of_lt i.isLt]
+  have heig : hQ.eigenvalues (e idx.rev) = hQ.eigenvaluesInc ⟨i.val, by simp⟩ := by
     dsimp only [e]
     simp only [Matrix.IsHermitian.eigenvalues, Matrix.IsHermitian.eigenvaluesInc_def,
       Equiv.symm_apply_apply]
@@ -284,7 +289,7 @@ theorem exists_orthonormal_eigenbasis_finiteJacobiMatrix (a b : ℕ → ℝ) (N 
       (∀ i : Fin N, v i = finiteJacobiEigenvector a b N i) ∧
         ∀ i : Fin N,
           finiteJacobiMatrix a b N *ᵥ (v i).ofLp =
-            finiteJacobiEigenvalue a b N i.1 • (v i).ofLp := by
+            finiteJacobiEigenvalue a b N i.val • (v i).ofLp := by
   let e : Fin (Fintype.card (Fin N)) ≃ Fin N :=
     Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin N)))
   let σ : Fin N ≃ Fin N :=
@@ -1011,7 +1016,7 @@ theorem finiteJacobiEigenvalue_ge_of_forall_ge {a b : ℕ → ℝ} {M N k : ℕ}
     exact dite_eq_right (by omega)
   have hFquad : ∀ x ∈ F, R * (x ⬝ᵥ x) ≤ x ⬝ᵥ Q *ᵥ x := fun x hxF ↦ by
     let x' : ℕ → ℝ := fun n ↦ if hn : n < N then x ⟨n, hn⟩ else 0
-    have hx' : ∀ j : Fin N, x j = x' j := fun j ↦ by simp [x', j.2]
+    have hx' : ∀ j : Fin N, x j = x' j := fun j ↦ by simp [x', j.isLt]
     have hdot_expand : x ⬝ᵥ Q *ᵥ x = (∑ i : Fin N, b i * (x' i) ^ 2) +
         2 * ∑ i : Fin N, (if (i : ℕ) + 1 < N then a i * x' i * x' (i + 1) else 0) := by
       have hterm : ∀ i : Fin N, x i * (Q *ᵥ x) i =
@@ -1068,10 +1073,10 @@ theorem finiteJacobiEigenvalue_ge_of_forall_ge {a b : ℕ → ℝ} {M N k : ℕ}
         b j * (x' j) ^ 2 - (if (j : ℕ) + 1 < N then |a j| * (x' j) ^ 2 else 0) -
           (if (j : ℕ) = 0 then 0 else |a (j - 1)| * (x' j) ^ 2) := fun j ↦ by
       by_cases hjM : (j : ℕ) < M
-      · have hxj : x' j = 0 := by simpa [x', j.2] using hFzero x hxF j hjM
+      · have hxj : x' j = 0 := by simpa [x', j.isLt] using hFzero x hxF j hjM
         simp [hxj]
       · have hMle : M ≤ (j : ℕ) := by omega
-        have hjtail := htail j hMle j.2
+        have hjtail := htail j hMle j.isLt
         have hdrop : (if (j : ℕ) + 1 < N then |a j| else 0) ≤ |a j| := by
           split_ifs <;> simp [abs_nonneg]
         have hcoeff : R ≤ b j - (if (j : ℕ) + 1 < N then |a j| else 0) -

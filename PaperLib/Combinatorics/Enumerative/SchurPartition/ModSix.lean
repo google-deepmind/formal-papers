@@ -75,6 +75,8 @@ theorem `(modSixOneOrFive n).card = (schurPartitions n).card`.
   `doi:10.1017/cbo9780511805967`.
 - I. Pak, *Partition bijections, a survey*, Ramanujan J. **12** (2006), 5–75,
   `doi:10.1007/s11139-006-9576-1`.
+* Yazan Alamoudi, *On a nonnegativity conjecture of Andrews*, arXiv:2508.10871 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,21 +233,21 @@ private theorem pos_and_not_dvd_three_of_modSix {c : ℕ} (hc : c % 6 = 1 ∨ c 
 /-- Canonical `3`-adic factorization equivalence `(c, e) ↦ 3 ^ e * c` between pairs `(c, e)` with
 `c % 6 = 1 ∨ c % 6 = 5` and `e : ℕ` and positive odd integers `{b : ℕ // Odd b}`. -/
 def oddThreePowEquiv : {c : ℕ // c % 6 = 1 ∨ c % 6 = 5} × ℕ ≃ {b : ℕ // Odd b} where
-  toFun x := ⟨3 ^ x.2 * x.1.1, Odd.mul (Odd.pow (by decide))
-    (mod_six_eq_one_or_five_iff_odd_and_not_dvd_three.mp x.1.2).1⟩
-  invFun b := (⟨threeCompl b.1, modSix_threeCompl_of_odd b.2⟩, threeVal b.1)
+  toFun x := ⟨3 ^ x.2 * x.1.val, Odd.mul (Odd.pow (by decide))
+    (mod_six_eq_one_or_five_iff_odd_and_not_dvd_three.mp x.1.property).1⟩
+  invFun b := (⟨threeCompl b.val, modSix_threeCompl_of_odd b.property⟩, threeVal b.val)
   left_inv x := by
     rcases x with ⟨⟨c, hc⟩, e⟩
     obtain ⟨hc0, hc3⟩ := pos_and_not_dvd_three_of_modSix hc
     ext <;> dsimp
     · exact threeCompl_three_pow_mul hc0 hc3 e
     · exact threeVal_three_pow_mul hc0 hc3 e
-  right_inv b := Subtype.ext (threePow_mul_threeCompl b.1)
+  right_inv b := Subtype.ext (threePow_mul_threeCompl b.val)
 
 /-- Forward evaluation of `PaperLib.Nat.Partition.oddThreePowEquiv`: `(c, e) ↦ 3 ^ e * c`. -/
 @[simp, grind =]
 theorem oddThreePowEquiv_apply_coe (x : {c : ℕ // c % 6 = 1 ∨ c % 6 = 5} × ℕ) :
-    (oddThreePowEquiv x : ℕ) = 3 ^ x.2 * x.1.1 := by simp [oddThreePowEquiv]
+    (oddThreePowEquiv x : ℕ) = 3 ^ x.2 * x.1.val := by simp [oddThreePowEquiv]
 
 /-- Unique `3`-adic factorization of odd integers: every odd natural number `b` factors uniquely as
 `b = 3 ^ e * c` with `Odd c` and `¬ 3 ∣ c`. -/
@@ -513,11 +515,11 @@ private theorem count_glaisherInverseMultiset_of_modSix {n : ℕ} {t : Multiset 
 private def glaisherForwardPartition {n : ℕ}
     (p : {p : n.Partition // p ∈ modSixOneOrFive n}) :
     {q : n.Partition // q ∈ oddAtMostTwice n} := by
-  have hp := mem_modSixOneOrFive.mp p.2
-  have hodd : ∀ b ∈ glaisherForwardMultiset p.1.parts, Odd b :=
+  have hp := mem_modSixOneOrFive.mp p.property
+  have hodd : ∀ b ∈ glaisherForwardMultiset p.val.parts, Odd b :=
     fun _ hb ↦ odd_of_mem_glaisherForwardMultiset hp hb
-  refine ⟨⟨glaisherForwardMultiset p.1.parts, fun hb ↦ odd_pos (hodd _ hb),
-    (sum_glaisherForwardMultiset p.1.parts).trans p.1.parts_sum⟩, ?_⟩
+  refine ⟨⟨glaisherForwardMultiset p.val.parts, fun hb ↦ odd_pos (hodd _ hb),
+    (sum_glaisherForwardMultiset p.val.parts).trans p.val.parts_sum⟩, ?_⟩
   rw [mem_oddAtMostTwice, isOddAtMostTwice_iff]
   refine ⟨hodd, fun b hb ↦ ?_⟩
   have hb_odd : Odd b := hodd b hb
@@ -529,13 +531,13 @@ private def glaisherForwardPartition {n : ℕ}
 private def glaisherInversePartition {n : ℕ}
     (q : {q : n.Partition // q ∈ oddAtMostTwice n}) :
     {p : n.Partition // p ∈ modSixOneOrFive n} := by
-  have hq_odd : ∀ b ∈ q.1.parts, Odd b :=
-    (isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp q.2)).1
-  have hmod : ∀ c ∈ glaisherInverseMultiset q.1.parts, c % 6 = 1 ∨ c % 6 = 5 :=
+  have hq_odd : ∀ b ∈ q.val.parts, Odd b :=
+    (isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp q.property)).1
+  have hmod : ∀ c ∈ glaisherInverseMultiset q.val.parts, c % 6 = 1 ∨ c % 6 = 5 :=
     fun _ hc ↦ modSix_of_mem_glaisherInverseMultiset hq_odd hc
-  refine ⟨⟨glaisherInverseMultiset q.1.parts,
+  refine ⟨⟨glaisherInverseMultiset q.val.parts,
     fun hc ↦ (pos_and_not_dvd_three_of_modSix (hmod _ hc)).1,
-    (sum_glaisherInverseMultiset q.1.parts).trans q.1.parts_sum⟩, ?_⟩
+    (sum_glaisherInverseMultiset q.val.parts).trans q.val.parts_sum⟩, ?_⟩
   rwa [mem_modSixOneOrFive, isModSixOneOrFive_iff]
 
 /-- **Glaisher's ternary bijection**: expanding part multiplicities in base `3` establishes a
@@ -547,21 +549,21 @@ def glaisherTernaryEquiv (n : ℕ) :
   invFun := glaisherInversePartition
   left_inv p := by
     apply Subtype.ext; apply _root_.Nat.Partition.ext; ext c
-    have hp := mem_modSixOneOrFive.mp p.2
+    have hp := mem_modSixOneOrFive.mp p.property
     let q := glaisherForwardPartition p
-    have hq_odd := (isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp q.2)).1
-    change (glaisherInverseMultiset q.1.parts).count c = p.1.parts.count c
+    have hq_odd := (isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp q.property)).1
+    change (glaisherInverseMultiset q.val.parts).count c = p.val.parts.count c
     by_cases hc : c % 6 = 1 ∨ c % 6 = 5
-    · rw [count_glaisherInverseMultiset_of_modSix (fun _ hb ↦ q.1.parts_pos hb)
+    · rw [count_glaisherInverseMultiset_of_modSix (fun _ hb ↦ q.val.parts_pos hb)
         (fun _ hb ↦ le_of_mem_parts hb) hc]
       have hterms :
-          ∑ e ∈ Finset.range n, q.1.parts.count (3 ^ e * c) * 3 ^ e =
-            ∑ e ∈ Finset.range n, ((p.1.parts.count c / 3 ^ e) % 3) * 3 ^ e :=
+          ∑ e ∈ Finset.range n, q.val.parts.count (3 ^ e * c) * 3 ^ e =
+            ∑ e ∈ Finset.range n, ((p.val.parts.count c / 3 ^ e) % 3) * 3 ^ e :=
         Finset.sum_congr rfl fun e _ ↦ by
-          change (glaisherForwardMultiset p.1.parts).count (3 ^ e * c) * 3 ^ e = _
+          change (glaisherForwardMultiset p.val.parts).count (3 ^ e * c) * 3 ^ e = _
           rw [count_glaisherForwardMultiset_three_pow_mul hp hc e]
-      have hlt : p.1.parts.count c < 3 ^ n :=
-        lt_of_le_of_lt ((Multiset.count_le_card c p.1.parts).trans p.1.card_parts_le)
+      have hlt : p.val.parts.count c < 3 ^ n :=
+        lt_of_le_of_lt ((Multiset.count_le_card c p.val.parts).trans p.val.card_parts_le)
           (Nat.lt_pow_self (by decide))
       rw [hterms, sum_ternary_digits_eq_self hlt]
     · rw [Multiset.count_eq_zero.mpr fun hmem ↦
@@ -569,10 +571,10 @@ def glaisherTernaryEquiv (n : ℕ) :
         Multiset.count_eq_zero.mpr fun hmem ↦ hc (hp c hmem)]
   right_inv q := by
     apply Subtype.ext; apply _root_.Nat.Partition.ext; ext b
-    obtain ⟨hq_odd, hq_le2⟩ := isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp q.2)
+    obtain ⟨hq_odd, hq_le2⟩ := isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp q.property)
     let p := glaisherInversePartition q
-    have hp := mem_modSixOneOrFive.mp p.2
-    change (glaisherForwardMultiset p.1.parts).count b = q.1.parts.count b
+    have hp := mem_modSixOneOrFive.mp p.property
+    change (glaisherForwardMultiset p.val.parts).count b = q.val.parts.count b
     by_cases hev : Even b
     · rw [Multiset.count_eq_zero.mpr fun hmem ↦
           (Nat.not_even_iff_odd.mpr (odd_of_mem_glaisherForwardMultiset hp hmem)) hev,
@@ -585,31 +587,31 @@ def glaisherTernaryEquiv (n : ℕ) :
       have hbfac : b = 3 ^ e * c := (threePow_mul_threeCompl b).symm
       by_cases hen : e < n
       · rw [hbfac, count_glaisherForwardMultiset_three_pow_mul hp hc e]
-        have hp_cnt : p.1.parts.count c =
-            ∑ k ∈ Finset.range n, q.1.parts.count (3 ^ k * c) * 3 ^ k :=
-          count_glaisherInverseMultiset_of_modSix (fun _ hx ↦ q.1.parts_pos hx)
+        have hp_cnt : p.val.parts.count c =
+            ∑ k ∈ Finset.range n, q.val.parts.count (3 ^ k * c) * 3 ^ k :=
+          count_glaisherInverseMultiset_of_modSix (fun _ hx ↦ q.val.parts_pos hx)
             (fun _ hx ↦ le_of_mem_parts hx) hc
         rw [hp_cnt]
         refine ternary_digit_of_sum_lt_three (fun k _ ↦ ?_) hen
-        by_cases hmem : 3 ^ k * c ∈ q.1.parts
+        by_cases hmem : 3 ^ k * c ∈ q.val.parts
         · exact Nat.lt_succ_of_le (hq_le2 _ hmem)
         · rw [Multiset.count_eq_zero.mpr hmem]; decide
       · have hgt : n < b :=
           hbfac ▸ lt_three_pow_mul_of_le (Nat.lt_pow_self (by decide)) (Nat.not_lt.mp hen) hc0
-        have h0_lhs : (glaisherForwardMultiset p.1.parts).count b = 0 :=
+        have h0_lhs : (glaisherForwardMultiset p.val.parts).count b = 0 :=
           Multiset.count_eq_zero.mpr fun hmem ↦
-            not_lt_of_ge (le_of_mem_parts (p := (glaisherForwardPartition p).1) hmem) hgt
+            not_lt_of_ge (le_of_mem_parts (p := (glaisherForwardPartition p).val) hmem) hgt
         rw [h0_lhs, Multiset.count_eq_zero.mpr fun hmem ↦ not_lt_of_ge (le_of_mem_parts hmem) hgt]
 
 /-- At `n = 0`, `glaisherTernaryEquiv 0` sends the unique empty partition to `default`. -/
 @[simp]
 theorem glaisherTernaryEquiv_zero (p : {p : (0 : ℕ).Partition // p ∈ modSixOneOrFive 0}) :
-    (glaisherTernaryEquiv 0 p).1 = default := Subsingleton.elim _ _
+    (glaisherTernaryEquiv 0 p).val = default := Subsingleton.elim _ _
 
 /-- At `n = 0`, `(glaisherTernaryEquiv 0).symm` sends the unique empty partition to `default`. -/
 @[simp]
 theorem glaisherTernaryEquiv_zero_symm (q : {p : (0 : ℕ).Partition // p ∈ oddAtMostTwice 0}) :
-    ((glaisherTernaryEquiv 0).symm q).1 = default := Subsingleton.elim _ _
+    ((glaisherTernaryEquiv 0).symm q).val = default := Subsingleton.elim _ _
 
 /-- Forward multiplicity formula for `glaisherTernaryEquiv`: at `3 ^ e * c` with
 `c % 6 = 1 ∨ c % 6 = 5`, the multiplicity in `(glaisherTernaryEquiv n p).1` is the `e`-th ternary
@@ -618,17 +620,17 @@ digit `(p.1.parts.count c / 3 ^ e) % 3`. -/
 theorem count_parts_glaisherTernaryEquiv_three_pow_mul {n : ℕ}
     (p : {p : n.Partition // p ∈ modSixOneOrFive n}) {c : ℕ}
     (hc : c % 6 = 1 ∨ c % 6 = 5) (e : ℕ) :
-    (glaisherTernaryEquiv n p).1.parts.count (3 ^ e * c) =
-      (p.1.parts.count c / 3 ^ e) % 3 :=
-  count_glaisherForwardMultiset_three_pow_mul (mem_modSixOneOrFive.mp p.2) hc e
+    (glaisherTernaryEquiv n p).val.parts.count (3 ^ e * c) =
+      (p.val.parts.count c / 3 ^ e) % 3 :=
+  count_glaisherForwardMultiset_three_pow_mul (mem_modSixOneOrFive.mp p.property) hc e
 
 /-- Forward multiplicity formula at pure powers of `3`: the multiplicity of `3 ^ e` in
 `(glaisherTernaryEquiv n p).1` is `(p.1.parts.count 1 / 3 ^ e) % 3`. -/
 @[simp, grind =]
 theorem count_parts_glaisherTernaryEquiv_three_pow {n : ℕ}
     (p : {p : n.Partition // p ∈ modSixOneOrFive n}) (e : ℕ) :
-    (glaisherTernaryEquiv n p).1.parts.count (3 ^ e) =
-      (p.1.parts.count 1 / 3 ^ e) % 3 := by
+    (glaisherTernaryEquiv n p).val.parts.count (3 ^ e) =
+      (p.val.parts.count 1 / 3 ^ e) % 3 := by
   simpa using count_parts_glaisherTernaryEquiv_three_pow_mul p (c := 1) (by decide) e
 
 /-- Forward multiplicity formula at `e = 0`: for `c % 6 = 1 ∨ c % 6 = 5`, the multiplicity of `c`
@@ -636,7 +638,7 @@ in `(glaisherTernaryEquiv n p).1` is `p.1.parts.count c % 3`. -/
 theorem count_parts_glaisherTernaryEquiv_of_modSix {n : ℕ}
     (p : {p : n.Partition // p ∈ modSixOneOrFive n}) {c : ℕ}
     (hc : c % 6 = 1 ∨ c % 6 = 5) :
-    (glaisherTernaryEquiv n p).1.parts.count c = p.1.parts.count c % 3 := by
+    (glaisherTernaryEquiv n p).val.parts.count c = p.val.parts.count c % 3 := by
   simpa using count_parts_glaisherTernaryEquiv_three_pow_mul p hc 0
 
 /-- Forward multiplicity formula at even parts: every even integer `b` has multiplicity `0` in
@@ -644,8 +646,9 @@ theorem count_parts_glaisherTernaryEquiv_of_modSix {n : ℕ}
 @[simp, grind =]
 theorem count_parts_glaisherTernaryEquiv_of_even {n : ℕ}
     (p : {p : n.Partition // p ∈ modSixOneOrFive n}) {b : ℕ} (hb : Even b) :
-    (glaisherTernaryEquiv n p).1.parts.count b = 0 := by
-  have hodd := (isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp (glaisherTernaryEquiv n p).2)).1
+    (glaisherTernaryEquiv n p).val.parts.count b = 0 := by
+  have hodd := (isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp
+      (glaisherTernaryEquiv n p).property)).1
   exact Multiset.count_eq_zero.mpr fun hmem ↦ (Nat.not_even_iff_odd.mpr (hodd b hmem)) hb
 
 /-- Inverse multiplicity formula for `(glaisherTernaryEquiv n).symm`: each `c` with
@@ -654,36 +657,36 @@ theorem count_parts_glaisherTernaryEquiv_of_even {n : ℕ}
 @[simp, grind =]
 theorem count_parts_glaisherTernaryEquiv_symm {n : ℕ}
     (q : {p : n.Partition // p ∈ oddAtMostTwice n}) (c : ℕ) :
-    ((glaisherTernaryEquiv n).symm q).1.parts.count c =
+    ((glaisherTernaryEquiv n).symm q).val.parts.count c =
       if c % 6 = 1 ∨ c % 6 = 5 then
-        ∑ e ∈ Finset.range n, q.1.parts.count (3 ^ e * c) * 3 ^ e
+        ∑ e ∈ Finset.range n, q.val.parts.count (3 ^ e * c) * 3 ^ e
       else 0 := by
   split_ifs with hc
-  · exact count_glaisherInverseMultiset_of_modSix (fun _ hx ↦ q.1.parts_pos hx)
+  · exact count_glaisherInverseMultiset_of_modSix (fun _ hx ↦ q.val.parts_pos hx)
       (fun _ hx ↦ le_of_mem_parts hx) hc
-  · have hmod := mem_modSixOneOrFive.mp ((glaisherTernaryEquiv n).symm q).2
+  · have hmod := mem_modSixOneOrFive.mp ((glaisherTernaryEquiv n).symm q).property
     exact Multiset.count_eq_zero.mpr fun hmem ↦ hc (hmod c hmem)
 
 /-- Inverse multiplicity formula on parts congruent to `1` or `5` modulo `6`. -/
 theorem count_parts_glaisherTernaryEquiv_symm_of_modSix {n : ℕ}
     (q : {p : n.Partition // p ∈ oddAtMostTwice n}) {c : ℕ} (hc : c % 6 = 1 ∨ c % 6 = 5) :
-    ((glaisherTernaryEquiv n).symm q).1.parts.count c =
-      ∑ e ∈ Finset.range n, q.1.parts.count (3 ^ e * c) * 3 ^ e := by simp [hc]
+    ((glaisherTernaryEquiv n).symm q).val.parts.count c =
+      ∑ e ∈ Finset.range n, q.val.parts.count (3 ^ e * c) * 3 ^ e := by simp [hc]
 
 /-- Inverse multiplicity formula outside `{1, 5} mod 6`. -/
 theorem count_parts_glaisherTernaryEquiv_symm_of_not_modSix {n : ℕ}
     (q : {p : n.Partition // p ∈ oddAtMostTwice n}) {c : ℕ} (hc : ¬ (c % 6 = 1 ∨ c % 6 = 5)) :
-    ((glaisherTernaryEquiv n).symm q).1.parts.count c = 0 := by simp [hc]
+    ((glaisherTernaryEquiv n).symm q).val.parts.count c = 0 := by simp [hc]
 
 /-- Truncated range formula for `(glaisherTernaryEquiv n).symm`: whenever `n < 3 ^ K` and
 `c % 6 = 1 ∨ c % 6 = 5`, summing over `Finset.range K` captures all nonzero base-`3` digits. -/
 theorem count_parts_glaisherTernaryEquiv_symm_eq_sum_range {n K : ℕ} (hK : n < 3 ^ K)
     (q : {p : n.Partition // p ∈ oddAtMostTwice n}) {c : ℕ} (hc : c % 6 = 1 ∨ c % 6 = 5) :
-    ((glaisherTernaryEquiv n).symm q).1.parts.count c =
-      ∑ e ∈ Finset.range K, q.1.parts.count (3 ^ e * c) * 3 ^ e := by
+    ((glaisherTernaryEquiv n).symm q).val.parts.count c =
+      ∑ e ∈ Finset.range K, q.val.parts.count (3 ^ e * c) * 3 ^ e := by
   rw [count_parts_glaisherTernaryEquiv_symm_of_modSix q hc]
   obtain ⟨hc0, _⟩ := pos_and_not_dvd_three_of_modSix hc
-  have hzero : ∀ {M e : ℕ}, n < 3 ^ M → M ≤ e → q.1.parts.count (3 ^ e * c) * 3 ^ e = 0 :=
+  have hzero : ∀ {M e : ℕ}, n < 3 ^ M → M ≤ e → q.val.parts.count (3 ^ e * c) * 3 ^ e = 0 :=
     fun hM he ↦ by
       rw [Multiset.count_eq_zero.mpr (fun hmem ↦
         not_lt_of_ge (le_of_mem_parts hmem) (lt_three_pow_mul_of_le hM he hc0)), zero_mul]
@@ -697,24 +700,25 @@ theorem count_parts_glaisherTernaryEquiv_symm_eq_sum_range {n K : ℕ} (hK : n <
 only if every part of `p.1` already occurs with multiplicity at most `2`. -/
 theorem glaisherTernaryEquiv_eq_self_iff {n : ℕ}
     (p : {p : n.Partition // p ∈ modSixOneOrFive n}) :
-    (glaisherTernaryEquiv n p).1 = p.1 ↔ ∀ c ∈ p.1.parts, p.1.parts.count c ≤ 2 := by
+    (glaisherTernaryEquiv n p).val = p.val ↔ ∀ c ∈ p.val.parts, p.val.parts.count c ≤ 2 := by
   constructor
   · intro heq
-    have hq := (isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp (glaisherTernaryEquiv n p).2)).2
+    have hq := (isOddAtMostTwice_iff.mp (mem_oddAtMostTwice.mp
+        (glaisherTernaryEquiv n p).property)).2
     rwa [heq] at hq
   · intro hle2
-    have hp := mem_modSixOneOrFive.mp p.2
-    have hodd : ∀ c ∈ p.1.parts, Odd c :=
+    have hp := mem_modSixOneOrFive.mp p.property
+    have hodd : ∀ c ∈ p.val.parts, Odd c :=
       fun c hc ↦ (mod_six_eq_one_or_five_iff_odd_and_not_dvd_three.mp (hp c hc)).1
-    have hp_mem : p.1 ∈ oddAtMostTwice n :=
+    have hp_mem : p.val ∈ oddAtMostTwice n :=
       mem_oddAtMostTwice.mpr (isOddAtMostTwice_iff.mpr ⟨hodd, hle2⟩)
-    suffices p = (glaisherTernaryEquiv n).symm ⟨p.1, hp_mem⟩ by
+    suffices p = (glaisherTernaryEquiv n).symm ⟨p.val, hp_mem⟩ by
       have h := congr_arg (glaisherTernaryEquiv n) this
       rw [Equiv.apply_symm_apply] at h
       exact congr_arg Subtype.val h
     apply Subtype.ext; apply _root_.Nat.Partition.ext; ext c
     by_cases hc : c % 6 = 1 ∨ c % 6 = 5
-    · rw [count_parts_glaisherTernaryEquiv_symm_of_modSix ⟨p.1, hp_mem⟩ hc]
+    · rw [count_parts_glaisherTernaryEquiv_symm_of_modSix ⟨p.val, hp_mem⟩ hc]
       rcases Nat.eq_zero_or_pos n with rfl | hn
       · simp
       · rw [Finset.sum_eq_single 0]
@@ -722,11 +726,11 @@ theorem glaisherTernaryEquiv_eq_self_iff {n : ℕ}
         · intro e _ he0
           have hdiv3 : 3 ∣ 3 ^ e * c :=
             dvd_mul_of_dvd_left (dvd_pow_self 3 he0) c
-          have hnot : 3 ^ e * c ∉ p.1.parts := fun hmem ↦
+          have hnot : 3 ^ e * c ∉ p.val.parts := fun hmem ↦
             (mod_six_eq_one_or_five_iff_odd_and_not_dvd_three.mp (hp _ hmem)).2 hdiv3
           rw [Multiset.count_eq_zero.mpr hnot, zero_mul]
         · exact fun h0 ↦ absurd (Finset.mem_range.mpr hn) h0
-    · rw [count_parts_glaisherTernaryEquiv_symm_of_not_modSix ⟨p.1, hp_mem⟩ hc]
+    · rw [count_parts_glaisherTernaryEquiv_symm_of_not_modSix ⟨p.val, hp_mem⟩ hc]
       exact Multiset.count_eq_zero.mpr fun hmem ↦ hc (hp c hmem)
 
 /-! ### Section 4: Schur's Modulo-6 Partition Theorem -/
@@ -768,7 +772,7 @@ theorem mem_modSixOneOrFive_ones (n : ℕ) :
 `3 ^ k`-part partition `1^{3^k}` into the single-part partition `indiscrete (3 ^ k) = [3 ^ k]`. -/
 theorem glaisherTernaryEquiv_ones_three_pow (k : ℕ) :
     (glaisherTernaryEquiv (3 ^ k)
-      ⟨TauCeti.Nat.Partition.ones (3 ^ k), mem_modSixOneOrFive_ones (3 ^ k)⟩).1 =
+      ⟨TauCeti.Nat.Partition.ones (3 ^ k), mem_modSixOneOrFive_ones (3 ^ k)⟩).val =
       indiscrete (3 ^ k) := by
   have hk0 : 3 ^ k ≠ 0 := pow_ne_zero k (by decide)
   suffices hsymm :
@@ -813,7 +817,7 @@ theorem glaisherTernaryEquiv_ones_three_pow (k : ℕ) :
 `glaisherTernaryEquiv 9` to `[9]` (`indiscrete 9`). -/
 theorem glaisherTernaryEquiv_ones_nine :
     (glaisherTernaryEquiv 9
-      ⟨TauCeti.Nat.Partition.ones 9, mem_modSixOneOrFive_ones 9⟩).1 =
+      ⟨TauCeti.Nat.Partition.ones 9, mem_modSixOneOrFive_ones 9⟩).val =
       indiscrete 9 :=
   glaisherTernaryEquiv_ones_three_pow 2
 
@@ -852,8 +856,8 @@ private theorem glaisherTernaryEquiv_eq_of_symm_counts {n K : ℕ} (hK : n < 3 ^
     (p : {p : n.Partition // p ∈ modSixOneOrFive n})
     (q : {q : n.Partition // q ∈ oddAtMostTwice n})
     (hcnt : ∀ c : ℕ, (c % 6 = 1 ∨ c % 6 = 5) → c ≤ n →
-      ∑ e ∈ Finset.range K, q.1.parts.count (3 ^ e * c) * 3 ^ e = p.1.parts.count c) :
-    (glaisherTernaryEquiv n p).1 = q.1 := by
+      ∑ e ∈ Finset.range K, q.val.parts.count (3 ^ e * c) * 3 ^ e = p.val.parts.count c) :
+    (glaisherTernaryEquiv n p).val = q.val := by
   suffices hsymm : (glaisherTernaryEquiv n).symm q = p by
     have h := congr_arg (glaisherTernaryEquiv n) hsymm
     rw [Equiv.apply_symm_apply] at h
@@ -865,12 +869,12 @@ private theorem glaisherTernaryEquiv_eq_of_symm_counts {n K : ℕ} (hK : n < 3 ^
     · rw [Multiset.count_eq_zero.mpr fun hmem ↦ hcn (le_of_mem_parts hmem),
         Multiset.count_eq_zero.mpr fun hmem ↦ hcn (le_of_mem_parts hmem)]
   · rw [count_parts_glaisherTernaryEquiv_symm_of_not_modSix q hc,
-      Multiset.count_eq_zero.mpr fun hmem ↦ hc (mem_modSixOneOrFive.mp p.2 c hmem)]
+      Multiset.count_eq_zero.mpr fun hmem ↦ hc (mem_modSixOneOrFive.mp p.property c hmem)]
 
 /-- Mixed-residue base-`3` carry benchmark at `n = 9`: `glaisherTernaryEquiv 9` maps
 `[5, 1, 1, 1, 1]` to `[5, 3, 1]`. -/
 theorem glaisherTernaryEquiv_fiveFourOnes :
-    (glaisherTernaryEquiv 9 ⟨fiveFourOnes, mem_modSixOneOrFive_fiveFourOnes⟩).1 =
+    (glaisherTernaryEquiv 9 ⟨fiveFourOnes, mem_modSixOneOrFive_fiveFourOnes⟩).val =
       fiveThreeOne := by
   refine glaisherTernaryEquiv_eq_of_symm_counts (K := 3) (by decide)
     ⟨fiveFourOnes, mem_modSixOneOrFive_fiveFourOnes⟩
@@ -883,7 +887,7 @@ theorem glaisherTernaryEquiv_fiveFourOnes :
 under `glaisherTernaryEquiv 12` to `nineThree = [9, 3]`. -/
 theorem glaisherTernaryEquiv_ones_twelve :
     (glaisherTernaryEquiv 12
-      ⟨TauCeti.Nat.Partition.ones 12, mem_modSixOneOrFive_ones 12⟩).1 =
+      ⟨TauCeti.Nat.Partition.ones 12, mem_modSixOneOrFive_ones 12⟩).val =
       nineThree := by
   have h93_mem : nineThree ∈ oddAtMostTwice 12 := by
     rw [mem_oddAtMostTwice, isOddAtMostTwice_iff, nineThree_parts]; decide

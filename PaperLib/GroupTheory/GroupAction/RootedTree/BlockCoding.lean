@@ -30,6 +30,11 @@ left and right (`MulOpposite`) rooted tree actions under standard Lean axioms, b
   `TreeAut.blockEncodeIntertwineSubgroup`, `TreeAut.blockEncodeOpIntertwineSubgroup`,
   `TreeAut.eq_iff_of_blockEncode`, `TreeAut.op_eq_iff_of_blockEncode`,
   `TreeAut.blockEncodeRangeEquiv`, `TreeAut.blockEncodeOpRangeEquiv`
+
+## References
+
+* Andriy Oliynyk, Veronika Prokhorchuk, *On a finite state representation of
+  $GL(n,\mathbb{Z})$*, arXiv:2309.01241 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +115,7 @@ theorem blockEncodeInf_def (e : X ≃ List.Vector Y (d + 1)) (w : ℕ → X) :
 
 /-- Infinite-word block decoding inverse to `blockEncodeInf e`. -/
 def blockDecodeInf (e : X ≃ List.Vector Y (d + 1)) (v : ℕ → Y) : ℕ → X :=
-  fun m ↦ e.symm (List.Vector.ofFn fun k : Fin (d + 1) ↦ v (m * (d + 1) + k.1))
+  fun m ↦ e.symm (List.Vector.ofFn fun k : Fin (d + 1) ↦ v (m * (d + 1) + k.val))
 
 /-- Canonical bijection `blockEncodeEquiv e : (ℕ → X) ≃ (ℕ → Y)` on boundary infinite words. -/
 def blockEncodeEquiv (e : X ≃ List.Vector Y (d + 1)) : (ℕ → X) ≃ (ℕ → Y) where
@@ -122,11 +127,11 @@ def blockEncodeEquiv (e : X ≃ List.Vector Y (d + 1)) : (ℕ → X) ≃ (ℕ �
     apply List.Vector.ext
     intro k
     rw [List.Vector.get_ofFn, blockEncodeInf]
-    have hdiv : (m * (d + 1) + k.1) / (d + 1) = m := by
-      rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.succ_pos d), Nat.div_eq_of_lt k.2,
+    have hdiv : (m * (d + 1) + k.val) / (d + 1) = m := by
+      rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.succ_pos d), Nat.div_eq_of_lt k.isLt,
         Nat.zero_add]
-    have hmod : (m * (d + 1) + k.1) % (d + 1) = k.1 := by
-      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt k.2]
+    have hmod : (m * (d + 1) + k.val) % (d + 1) = k.val := by
+      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt k.isLt]
     congr 2
     exact congrArg w hdiv
   right_inv v := by
@@ -178,11 +183,11 @@ theorem wordPrefix_blockEncodeInf_mul (e : X ≃ List.Vector Y (d + 1)) (w : ℕ
     refine congrArg List.ofFn ?_
     funext k
     rw [wordDrop_apply, blockEncodeInf]
-    have hdiv : (m * (d + 1) + k.1) / (d + 1) = m := by
-      rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.succ_pos d), Nat.div_eq_of_lt k.2,
+    have hdiv : (m * (d + 1) + k.val) / (d + 1) = m := by
+      rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.succ_pos d), Nat.div_eq_of_lt k.isLt,
         Nat.zero_add]
-    have hmod : (m * (d + 1) + k.1) % (d + 1) = k.1 := by
-      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt k.2]
+    have hmod : (m * (d + 1) + k.val) % (d + 1) = k.val := by
+      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt k.isLt]
     congr 2
     exact congrArg w hdiv
 
@@ -330,21 +335,21 @@ noncomputable def blockEncodeRangeEquiv {G : Type*} [Group G] (e : X ≃ List.Ve
     {φ : G →* TreeAut X} {ψ : G →* TreeAut Y}
     (h : ∀ (a : G) (u : List X), ψ a (blockEncodeWord e u) = blockEncodeWord e (φ a u)) :
     φ.range ≃* ψ.range where
-  toFun g := ⟨ψ g.2.choose, MonoidHom.mem_range.mpr ⟨g.2.choose, rfl⟩⟩
-  invFun k := ⟨φ k.2.choose, MonoidHom.mem_range.mpr ⟨k.2.choose, rfl⟩⟩
+  toFun g := ⟨ψ g.property.choose, MonoidHom.mem_range.mpr ⟨g.property.choose, rfl⟩⟩
+  invFun k := ⟨φ k.property.choose, MonoidHom.mem_range.mpr ⟨k.property.choose, rfl⟩⟩
   left_inv g := by
     ext1
-    let k : ψ.range := ⟨ψ g.2.choose, MonoidHom.mem_range.mpr ⟨g.2.choose, rfl⟩⟩
-    exact ((eq_iff_of_blockEncode e h _ _).mp k.2.choose_spec).trans g.2.choose_spec
+    let k : ψ.range := ⟨ψ g.property.choose, MonoidHom.mem_range.mpr ⟨g.property.choose, rfl⟩⟩
+    exact ((eq_iff_of_blockEncode e h _ _).mp k.property.choose_spec).trans g.property.choose_spec
   right_inv k := by
     ext1
-    let g : φ.range := ⟨φ k.2.choose, MonoidHom.mem_range.mpr ⟨k.2.choose, rfl⟩⟩
-    exact ((eq_iff_of_blockEncode e h _ _).mpr g.2.choose_spec).trans k.2.choose_spec
+    let g : φ.range := ⟨φ k.property.choose, MonoidHom.mem_range.mpr ⟨k.property.choose, rfl⟩⟩
+    exact ((eq_iff_of_blockEncode e h _ _).mpr g.property.choose_spec).trans k.property.choose_spec
   map_mul' g₁ g₂ := by
     ext1
-    have hmul : φ (g₁.2.choose * g₂.2.choose) = (g₁ * g₂).1 := by
-      rw [map_mul, g₁.2.choose_spec, g₂.2.choose_spec]; rfl
-    have heq := (eq_iff_of_blockEncode e h _ _).mpr ((g₁ * g₂).2.choose_spec.trans hmul.symm)
+    have hmul : φ (g₁.property.choose * g₂.property.choose) = (g₁ * g₂).val := by
+      rw [map_mul, g₁.property.choose_spec, g₂.property.choose_spec]; rfl
+    have heq := (eq_iff_of_blockEncode e h _ _).mpr ((g₁ * g₂).property.choose_spec.trans hmul.symm)
     simpa [map_mul] using heq
 
 /-- Evaluating `blockEncodeRangeEquiv e h` on `⟨φ a, ha⟩` yields underlying element `ψ a`. -/
@@ -354,7 +359,7 @@ theorem coe_blockEncodeRangeEquiv_apply {G : Type*} [Group G]
     (h : ∀ (a : G) (u : List X), ψ a (blockEncodeWord e u) = blockEncodeWord e (φ a u))
     (a : G) (ha : φ a ∈ φ.range) :
     ((blockEncodeRangeEquiv e h ⟨φ a, ha⟩ : ψ.range) : TreeAut Y) = ψ a :=
-  (eq_iff_of_blockEncode e h _ _).mpr (⟨φ a, ha⟩ : φ.range).2.choose_spec
+  (eq_iff_of_blockEncode e h _ _).mpr (⟨φ a, ha⟩ : φ.range).property.choose_spec
 
 /-- Evaluating `(blockEncodeRangeEquiv e h).symm` on `⟨ψ a, ha⟩` yields underlying element `φ a`. -/
 @[simp]
@@ -363,7 +368,7 @@ theorem coe_blockEncodeRangeEquiv_symm_apply {G : Type*} [Group G]
     (h : ∀ (a : G) (u : List X), ψ a (blockEncodeWord e u) = blockEncodeWord e (φ a u))
     (a : G) (ha : ψ a ∈ ψ.range) :
     (((blockEncodeRangeEquiv e h).symm ⟨ψ a, ha⟩ : φ.range) : TreeAut X) = φ a :=
-  (eq_iff_of_blockEncode e h _ _).mp (⟨ψ a, ha⟩ : ψ.range).2.choose_spec
+  (eq_iff_of_blockEncode e h _ _).mp (⟨ψ a, ha⟩ : ψ.range).property.choose_spec
 
 /-- Subgroup range isomorphism `φ.range ≃* ψ.range` for right-action (`MulOpposite`)
 homomorphisms intertwining `blockEncodeWord e`. -/
@@ -372,21 +377,24 @@ noncomputable def blockEncodeOpRangeEquiv {G : Type*} [Group G] (e : X ≃ List.
     (h : ∀ (a : G) (u : List X),
       (ψ a).unop (blockEncodeWord e u) = blockEncodeWord e ((φ a).unop u)) :
     φ.range ≃* ψ.range where
-  toFun g := ⟨ψ g.2.choose, MonoidHom.mem_range.mpr ⟨g.2.choose, rfl⟩⟩
-  invFun k := ⟨φ k.2.choose, MonoidHom.mem_range.mpr ⟨k.2.choose, rfl⟩⟩
+  toFun g := ⟨ψ g.property.choose, MonoidHom.mem_range.mpr ⟨g.property.choose, rfl⟩⟩
+  invFun k := ⟨φ k.property.choose, MonoidHom.mem_range.mpr ⟨k.property.choose, rfl⟩⟩
   left_inv g := by
     ext1
-    let k : ψ.range := ⟨ψ g.2.choose, MonoidHom.mem_range.mpr ⟨g.2.choose, rfl⟩⟩
-    exact ((op_eq_iff_of_blockEncode e h _ _).mp k.2.choose_spec).trans g.2.choose_spec
+    let k : ψ.range := ⟨ψ g.property.choose, MonoidHom.mem_range.mpr ⟨g.property.choose, rfl⟩⟩
+    exact ((op_eq_iff_of_blockEncode e h _ _).mp k.property.choose_spec).trans
+        g.property.choose_spec
   right_inv k := by
     ext1
-    let g : φ.range := ⟨φ k.2.choose, MonoidHom.mem_range.mpr ⟨k.2.choose, rfl⟩⟩
-    exact ((op_eq_iff_of_blockEncode e h _ _).mpr g.2.choose_spec).trans k.2.choose_spec
+    let g : φ.range := ⟨φ k.property.choose, MonoidHom.mem_range.mpr ⟨k.property.choose, rfl⟩⟩
+    exact ((op_eq_iff_of_blockEncode e h _ _).mpr g.property.choose_spec).trans
+        k.property.choose_spec
   map_mul' g₁ g₂ := by
     ext1
-    have hmul : φ (g₁.2.choose * g₂.2.choose) = (g₁ * g₂).1 := by
-      rw [map_mul, g₁.2.choose_spec, g₂.2.choose_spec]; rfl
-    have heq := (op_eq_iff_of_blockEncode e h _ _).mpr ((g₁ * g₂).2.choose_spec.trans hmul.symm)
+    have hmul : φ (g₁.property.choose * g₂.property.choose) = (g₁ * g₂).val := by
+      rw [map_mul, g₁.property.choose_spec, g₂.property.choose_spec]; rfl
+    have heq := (op_eq_iff_of_blockEncode e h _ _).mpr
+        ((g₁ * g₂).property.choose_spec.trans hmul.symm)
     simpa [map_mul] using heq
 
 /-- Evaluating `blockEncodeOpRangeEquiv e h` on `⟨φ a, ha⟩` yields underlying element `ψ a`. -/
@@ -397,7 +405,7 @@ theorem coe_blockEncodeOpRangeEquiv_apply {G : Type*} [Group G]
       (ψ a).unop (blockEncodeWord e u) = blockEncodeWord e ((φ a).unop u))
     (a : G) (ha : φ a ∈ φ.range) :
     ((blockEncodeOpRangeEquiv e h ⟨φ a, ha⟩ : ψ.range) : (TreeAut Y)ᵐᵒᵖ) = ψ a :=
-  (op_eq_iff_of_blockEncode e h _ _).mpr (⟨φ a, ha⟩ : φ.range).2.choose_spec
+  (op_eq_iff_of_blockEncode e h _ _).mpr (⟨φ a, ha⟩ : φ.range).property.choose_spec
 
 /-- Evaluating `(blockEncodeOpRangeEquiv e h).symm` on `⟨ψ a, ha⟩` yields underlying element
 `φ a`. -/
@@ -408,7 +416,7 @@ theorem coe_blockEncodeOpRangeEquiv_symm_apply {G : Type*} [Group G]
       (ψ a).unop (blockEncodeWord e u) = blockEncodeWord e ((φ a).unop u))
     (a : G) (ha : ψ a ∈ ψ.range) :
     (((blockEncodeOpRangeEquiv e h).symm ⟨ψ a, ha⟩ : φ.range) : (TreeAut X)ᵐᵒᵖ) = φ a :=
-  (op_eq_iff_of_blockEncode e h _ _).mp (⟨ψ a, ha⟩ : ψ.range).2.choose_spec
+  (op_eq_iff_of_blockEncode e h _ _).mp (⟨ψ a, ha⟩ : ψ.range).property.choose_spec
 
 end BlockCoding
 

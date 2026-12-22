@@ -67,6 +67,8 @@ The entire proof is formalized under standard Lean axioms.
 * H. Whitney, *Differentiable manifolds*, Ann. of Math. (2) **37** (1936), 645–680.
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
   Springer, 2013, Theorem 6.15.
+* Yiting Duan, Yi Guo, Jack Yang, Ming Yin, *Causal Discovery in Symmetric Dynamic Systems with
+  Convergent Cross Mapping*, arXiv:2505.04815 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +105,7 @@ private theorem lindelofSpace_tangentBundle_of_compactSpace [IsManifold I 1 M] [
         (⟨x, (0 : TangentSpace I x)⟩ : TangentBundle I M)).source := by
     ext p
     simp only [mem_univ, mem_iUnion, true_iff]
-    have hp : p.1 ∈ ⋃ x ∈ s, (chartAt H x).source := hs (mem_univ p.1)
+    have hp : p.proj ∈ ⋃ x ∈ s, (chartAt H x).source := hs (mem_univ p.proj)
     simp only [mem_iUnion] at hp
     obtain ⟨x, hxs, hpx⟩ := hp
     refine ⟨x, hxs, ?_⟩
@@ -145,7 +147,7 @@ private theorem exists_injective_clm_euclidean_of_le {N d : ℕ} (hNd : N ≤ d)
     ∃ ι : EuclideanSpace ℝ (Fin N) →L[ℝ] EuclideanSpace ℝ (Fin d), Function.Injective ι := by
   let f : EuclideanSpace ℝ (Fin N) →ₗ[ℝ] EuclideanSpace ℝ (Fin d) :=
     { toFun := fun v ↦ WithLp.toLp 2 fun i : Fin d ↦
-        if hi : i.1 < N then v ⟨i.1, hi⟩ else 0
+        if hi : i.val < N then v ⟨i.val, hi⟩ else 0
       map_add' := fun v w ↦ by
         ext i
         simp only [WithLp.ofLp_add, Pi.add_apply]
@@ -157,7 +159,7 @@ private theorem exists_injective_clm_euclidean_of_le {N d : ℕ} (hNd : N ≤ d)
   refine ⟨f.toContinuousLinearMap, fun v w hvw ↦ ?_⟩
   ext j
   have hj := congrArg (fun u : EuclideanSpace ℝ (Fin d) ↦ u (Fin.castLE hNd j)) hvw
-  simpa [f, j.2] using hj
+  simpa [f, j.isLt] using hj
 
 omit [FiniteDimensional ℝ E] in
 /-- Postcomposing a smooth embedding into a Euclidean space with a continuous linear map whose
@@ -214,7 +216,7 @@ theorem exists_smoothEmbedding_euclidean_pred [I.Boundaryless] [IsManifold I ∞
     (hsecant_smooth.mdifferentiable (by simp)).isNullSet_range_of_finrank_lt_finrank hsecant_dim
   -- Step 2: The tangent image map `T : TM → F`, `p ↦ (tangentMap e p).2`, has null range in `F`
   -- because `dim (TM) = 2 * dim M < k + 1`.
-  let tangImg : TangentBundle I M → F := fun p ↦ (tangentMap I 𝓘(ℝ, F) e p).2
+  let tangImg : TangentBundle I M → F := fun p ↦ (tangentMap I 𝓘(ℝ, F) e p).snd
   have htang_smooth : ContMDiff I.tangent 𝓘(ℝ, F) ∞ tangImg :=
     (contMDiff_snd_tangentBundle_modelSpace F 𝓘(ℝ, F)).comp
       (e.contMDiff.contMDiff_tangentMap le_rfl)
@@ -268,9 +270,10 @@ theorem exists_smoothEmbedding_euclidean_pred [I.Boundaryless] [IsManifold I ∞
       exact hinj (by rw [← hc, map_zero])
     · exfalso
       refine hv_tang ⟨⟨x, c⁻¹ • u⟩, ?_⟩
-      change (tangentMap I 𝓘(ℝ, F) e ⟨x, c⁻¹ • u⟩).2 = v
-      rw [tangentMap_snd, ← mvfderiv_apply_eq_mfderiv_apply, map_smul, ← hc, smul_smul,
-        inv_mul_cancel₀ hc0, one_smul]
+      change (tangentMap I 𝓘(ℝ, F) e ⟨x, c⁻¹ • u⟩).snd = v
+      rw [tangentMap_snd, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+        map_smul, ← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul,
+        NormedSpace.fromTangentSpace_symm_apply]
 
 /-- **Weak Whitney Embedding Theorem (bundled form).**
 Every compact Hausdorff smooth boundaryless manifold `M` modelled on a finite-dimensional real

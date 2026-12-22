@@ -5,16 +5,15 @@ public import PaperLib.LinearAlgebra.Matrix.BlockBorder
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.ZMod.Basic
 
-import PaperLib.LinearAlgebra.Matrix.Adjugate
 import PaperLib.LinearAlgebra.Matrix.SmithNormalForm
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.GroupTheory.Torsion
-import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.InvariantFactor
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Bordered Determinants, Sylvester Extensions, and Integer Matrix Critical Groups
@@ -44,7 +43,7 @@ private def equivSumUnitOption (α : Type*) : α ⊕ Unit ≃ Option α :=
 private def equivSubNeSumUnit {ι : Type*} [DecidableEq ι] (v₀ : ι) :
     {x : ι // x ≠ v₀} ⊕ Unit ≃ ι :=
   ⟨Sum.elim Subtype.val fun _ ↦ v₀, fun x ↦ if hx : x = v₀ then Sum.inr () else Sum.inl ⟨x, hx⟩,
-   fun s ↦ by cases s with | inl x => simp [x.2] | inr _ => simp,
+   fun s ↦ by cases s with | inl x => simp [x.property] | inr _ => simp,
    fun x ↦ by by_cases hx : x = v₀ <;> simp [hx]⟩
 
 private lemma det_fromBlocks_border_single (N : Matrix n n R) (u : n → R) (j : n) :
@@ -139,9 +138,9 @@ theorem det_option_eq_submatrix_some (M : Matrix (Option n) (Option n) R) :
 theorem det_eq_submatrix_ne_mul_sub {ι : Type*} [Fintype ι] [DecidableEq ι]
     (M : Matrix ι ι R) (v₀ : ι) :
     M.det = (M.submatrix (Subtype.val : {x // x ≠ v₀} → ι) Subtype.val).det * M v₀ v₀ -
-      (fun j : {x // x ≠ v₀} ↦ M v₀ j.1) ⬝ᵥ
+      (fun j : {x // x ≠ v₀} ↦ M v₀ j.val) ⬝ᵥ
         ((M.submatrix (Subtype.val : {x // x ≠ v₀} → ι) Subtype.val).adjugate *ᵥ
-          (fun i : {x // x ≠ v₀} ↦ M i.1 v₀)) :=
+          (fun i : {x // x ≠ v₀} ↦ M i.val v₀)) :=
   det_eq_border_of_equiv (equivSubNeSumUnit v₀) M
 
 /-- Diagonal cofactor identity `M.adjugate v₀ v₀ = det M_{≠ v₀}` over any commutative ring. -/
@@ -150,9 +149,9 @@ theorem adjugate_apply_self_eq_det_submatrix_ne {ι : Type*} [Fintype ι] [Decid
     M.adjugate v₀ v₀ = (M.submatrix (Subtype.val : {x // x ≠ v₀} → ι) Subtype.val).det := by
   rw [adjugate_apply, det_eq_submatrix_ne_mul_sub _ v₀,
     show (M.updateRow v₀ (Pi.single v₀ 1)).submatrix Subtype.val Subtype.val =
-      M.submatrix (Subtype.val : {x // x ≠ v₀} → ι) Subtype.val by ext i j; simp [i.2],
-    show (fun j : {x // x ≠ v₀} ↦ (M.updateRow v₀ (Pi.single v₀ 1)) v₀ j.1) = 0 by
-      ext j; simp [Pi.single_eq_of_ne j.2]]; simp
+      M.submatrix (Subtype.val : {x // x ≠ v₀} → ι) Subtype.val by ext i j; simp [i.property],
+    show (fun j : {x // x ≠ v₀} ↦ (M.updateRow v₀ (Pi.single v₀ 1)) v₀ j.val) = 0 by
+      ext j; simp [Pi.single_eq_of_ne j.property]]; simp
 end BorderedDet
 /-! ### 2. Symmetric `ℤ`/`ℚ`/`ℝ` definiteness transfer and Sylvester one-step extensions -/
 /-- Positive semidefiniteness over `ℤ` agrees with positive semidefiniteness over `ℚ`. -/
@@ -179,33 +178,11 @@ theorem posSemidef_map_intCast_rat_iff {n : Type*} [Finite n] {A : Matrix n n �
     simp only [Finsupp.sum_mapRange_index, star_trivial, Matrix.map_apply, mul_zero,
       implies_true] at h; exact_mod_cast h
 
-/-- `PosSemidef` over `ℚ` agrees with any linearly ordered star-ordered field `K` (e.g. `ℝ`). -/
-theorem posSemidef_map_ratCast_iff {n K : Type*} [Finite n] [Field K] [LinearOrder K]
-    [StarRing K] [StarOrderedRing K] {A : Matrix n n ℚ} :
-    A.PosSemidef ↔ (A.map (Rat.cast : ℚ → K)).PosSemidef := by
-  classical
-  have _i : Fintype n := Fintype.ofFinite n
-  by_cases hA : A.IsSymm
-  · obtain ⟨P, d, hP, hPAP⟩ := hA.exists_isUnit_transpose_mul_mul_eq_diagonal
-    have hP' : IsUnit (P.map (Rat.cast : ℚ → K)) := hP.map (Rat.castHom K).mapMatrix
-    have hPAP' : star (P.map (Rat.cast : ℚ → K)) * A.map Rat.cast * P.map Rat.cast =
-        diagonal fun i ↦ (d i : K) := by
-      have h := congrArg (Rat.castHom K).mapMatrix hPAP
-      simp only [map_mul, RingHom.mapMatrix_apply, Rat.coe_castHom] at h
-      rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, ← transpose_map, h,
-        diagonal_map Rat.cast_zero]
-    rw [← IsUnit.posSemidef_star_left_conjugate_iff hP,
-      ← IsUnit.posSemidef_star_left_conjugate_iff hP', hPAP', star_eq_conjTranspose,
-      conjTranspose_eq_transpose_of_trivial, hPAP, posSemidef_diagonal_iff,
-      posSemidef_diagonal_iff]; simp only [Rat.cast_nonneg]
-  · refine iff_of_false (fun h ↦ hA ?_) (fun h ↦ hA ?_) <;>
-      (ext i j; simpa using h.isHermitian.apply i j)
-
 /-- Positive semidefiniteness of an integer matrix transfers to any star-ordered field `K`. -/
 theorem posSemidef_map_intCast_field_iff {n K : Type*} [Finite n] [Field K] [LinearOrder K]
     [StarRing K] [StarOrderedRing K] {A : Matrix n n ℤ} :
     A.PosSemidef ↔ (A.map (Int.cast : ℤ → K)).PosSemidef := by
-  rw [posSemidef_map_intCast_rat_iff, posSemidef_map_ratCast_iff (K := K)]
+  rw [posSemidef_map_intCast_rat_iff, ← Matrix.posSemidef_map_ratCast_iff (F := K)]
   simp [Matrix.map_map, Function.comp_def]
 
 /-- Positive semidefiniteness of an integer matrix over `ℤ` agrees with its cast to `ℝ`. -/
@@ -269,16 +246,12 @@ theorem posSemidef_iff_det_nonneg_of_toBlocks₁₁_posDef {n : Type*} [Fintype 
     show (0 ≤ M.det) ↔ (0 : ℚ) ≤ ((M.det : ℤ) : ℚ) by exact_mod_cast Iff.rfl,
     hcast, mul_nonneg_iff_of_pos_left hdet11]
 
-private lemma posDef_iff_submatrix_equiv {ι κ : Type*} (e : κ ≃ ι) (M : Matrix ι ι ℤ) :
-    M.PosDef ↔ (M.submatrix e e).PosDef :=
-  ⟨(·.submatrix e.injective), fun h ↦ by simpa using h.submatrix e.symm.injective⟩
-
 private lemma posDef_iff_det_pos_of_equiv {n ι : Type*} [Fintype ι] [DecidableEq ι]
     (e : n ⊕ Unit ≃ ι) {M : Matrix ι ι ℤ} (hM : M.IsSymm)
     (hsub : (M.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)).PosDef) : M.PosDef ↔ 0 < M.det := by
   classical
   have : Fintype n := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
-  rw [posDef_iff_submatrix_equiv e M,
+  rw [← posDef_submatrix_equiv e,
     posDef_iff_det_pos_of_toBlocks₁₁_posDef (hM.submatrix e) hsub, det_submatrix_equiv_self]
 
 private lemma posSemidef_iff_det_nonneg_of_equiv {n ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -286,8 +259,7 @@ private lemma posSemidef_iff_det_nonneg_of_equiv {n ι : Type*} [Fintype ι] [De
     (hsub : (M.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)).PosDef) : M.PosSemidef ↔ 0 ≤ M.det := by
   classical
   have : Fintype n := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
-  rw [show M.PosSemidef ↔ (M.submatrix e e).PosSemidef from
-      ⟨fun h ↦ h.submatrix e, fun h ↦ by simpa [submatrix_submatrix] using h.submatrix e.symm⟩,
+  rw [← posSemidef_submatrix_equiv e,
     posSemidef_iff_det_nonneg_of_toBlocks₁₁_posDef (hM.submatrix e) hsub, det_submatrix_equiv_self]
 
 /-- Sylvester one-step PD extension on `Option n` over `ℤ`. -/
@@ -348,23 +320,23 @@ theorem mem_intCriticalGroup_iff_isOfFinAddOrder (M : Matrix n n ℤ) (x : intCo
 
 private def torsionEquivOfAddEquiv {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     (e : G ≃+ H) : Submodule.torsion ℤ G ≃+ Submodule.torsion ℤ H :=
-  ⟨⟨fun x ↦ ⟨e x.1, let ⟨⟨c, hc⟩, hcx⟩ := x.2; ⟨⟨c, hc⟩, by
-      change c • e x.1 = 0; rw [← map_zsmul, show c • x.1 = 0 from hcx, map_zero]⟩⟩,
-    fun y ↦ ⟨e.symm y.1, let ⟨⟨c, hc⟩, hcy⟩ := y.2; ⟨⟨c, hc⟩, by
-      change c • e.symm y.1 = 0; rw [← map_zsmul, show c • y.1 = 0 from hcy, map_zero]⟩⟩,
-    fun x ↦ Subtype.ext (e.symm_apply_apply x.1), fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩,
-   fun x y ↦ Subtype.ext (e.map_add x.1 y.1)⟩
+  ⟨⟨fun x ↦ ⟨e x.val, let ⟨⟨c, hc⟩, hcx⟩ := x.property; ⟨⟨c, hc⟩, by
+      change c • e x.val = 0; rw [← map_zsmul, show c • x.val = 0 from hcx, map_zero]⟩⟩,
+    fun y ↦ ⟨e.symm y.val, let ⟨⟨c, hc⟩, hcy⟩ := y.property; ⟨⟨c, hc⟩, by
+      change c • e.symm y.val = 0; rw [← map_zsmul, show c • y.val = 0 from hcy, map_zero]⟩⟩,
+    fun x ↦ Subtype.ext (e.symm_apply_apply x.val), fun y ↦ Subtype.ext (e.apply_symm_apply y.val)⟩,
+   fun x y ↦ Subtype.ext (e.map_add x.val y.val)⟩
 
 private def torsionProdFreeEquiv {G F : Type*} [AddCommGroup G] [AddCommGroup F]
     (hF : ∀ c : ℤ, c ≠ 0 → ∀ x : F, c • x = 0 → x = 0) :
     Submodule.torsion ℤ (G × F) ≃+ Submodule.torsion ℤ G :=
-  ⟨⟨fun x ↦ ⟨x.1.1, let ⟨⟨c, hc⟩, hcx⟩ := x.2
-      ⟨⟨c, hc⟩, congrArg Prod.fst (show c • x.1 = 0 from hcx)⟩⟩,
-    fun y ↦ ⟨(y.1, 0), let ⟨⟨c, hc⟩, hcy⟩ := y.2
-      ⟨⟨c, hc⟩, Prod.ext (show c • y.1 = 0 from hcy) (smul_zero c)⟩⟩,
-    fun x ↦ let ⟨⟨c, hc⟩, hcx⟩ := x.2; Subtype.ext (Prod.ext rfl (hF c
-      (mem_nonZeroDivisors_iff_ne_zero.mp hc) x.1.2
-      (congrArg Prod.snd (show c • x.1 = 0 from hcx))).symm),
+  ⟨⟨fun x ↦ ⟨x.val.1, let ⟨⟨c, hc⟩, hcx⟩ := x.property
+      ⟨⟨c, hc⟩, congrArg Prod.fst (show c • x.val = 0 from hcx)⟩⟩,
+    fun y ↦ ⟨(y.val, 0), let ⟨⟨c, hc⟩, hcy⟩ := y.property
+      ⟨⟨c, hc⟩, Prod.ext (show c • y.val = 0 from hcy) (smul_zero c)⟩⟩,
+    fun x ↦ let ⟨⟨c, hc⟩, hcx⟩ := x.property; Subtype.ext (Prod.ext rfl (hF c
+      (mem_nonZeroDivisors_iff_ne_zero.mp hc) x.val.2
+      (congrArg Prod.snd (show c • x.val = 0 from hcx))).symm),
     fun _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
 
 /-- Two-sided unimodular invariance of `intCokernel`. -/
@@ -417,15 +389,16 @@ private noncomputable def intCokernelRectDiagonalEquiv {k r : ℕ} (hr : r ≤ k
     (hd_pos : ∀ i, 0 < d i) :
     intCokernel (rectDiagonal k k d) ≃+ (Fin (k - r) → ℤ) × (∀ i : Fin r, ZMod (d i).natAbs) := by
   let φ : (Fin k → ℤ) →+ (Fin (k - r) → ℤ) × (∀ i : Fin r, ZMod (d i).natAbs) :=
-    ⟨⟨fun x ↦ (fun j ↦ x ⟨r + j.1, by omega⟩, fun i ↦ (x (Fin.castLE hr i) : ZMod (d i).natAbs)),
+    ⟨⟨fun x ↦ (fun j ↦ x ⟨r + j.val, by omega⟩, fun i ↦ (x (Fin.castLE hr i) : ZMod (d i).natAbs)),
       by ext i <;> simp⟩, fun _ _ ↦ by ext i <;> simp⟩
   have hsurj : Function.Surjective φ := fun ⟨u, y⟩ ↦ by
     choose z hz using fun i ↦ ZMod.intCast_surjective (y i)
-    refine ⟨fun t ↦ if ht : t.1 < r then z ⟨t.1, ht⟩ else u ⟨t.1 - r, by omega⟩, ?_⟩
+    refine ⟨fun t ↦ if ht : t.val < r then z ⟨t.val, ht⟩ else u ⟨t.val - r, by omega⟩, ?_⟩
     ext j
-    · simp only [φ, AddMonoidHom.coe_mk, ZeroHom.coe_mk, show ¬ (r + j.1 < r) by omega, ↓reduceDIte]
+    · simp only [φ, AddMonoidHom.coe_mk, ZeroHom.coe_mk, show ¬ (r +
+        j.val < r) by omega, ↓reduceDIte]
       exact congrArg u (Fin.ext (by dsimp; omega))
-    · simpa [φ, j.2] using hz j
+    · simpa [φ, j.isLt] using hz j
   have hker : φ.ker = (LinearMap.range (rectDiagonal k k d).mulVecLin).toAddSubgroup := by
     ext x; simp only [AddMonoidHom.mem_ker, Prod.ext_iff, funext_iff, φ, AddMonoidHom.coe_mk,
       ZeroHom.coe_mk, Prod.fst_zero, Prod.snd_zero, Pi.zero_apply,
@@ -433,23 +406,23 @@ private noncomputable def intCokernelRectDiagonalEquiv {k r : ℕ} (hr : r ≤ k
       mulVecLin_apply, Int.natAbs_of_nonneg (hd_pos _).le]
     refine ⟨fun ⟨hf, ht⟩ ↦ ?_, fun ⟨v, hv⟩ ↦ ⟨fun j ↦ ?_, fun i ↦ ?_⟩⟩
     · choose q hq using ht
-      refine ⟨fun t ↦ if h : t.1 < r then q ⟨t.1, h⟩ else 0, fun t ↦ ?_⟩
-      rw [rectDiagonal_mulVec_apply]; by_cases h : t.1 < r
-      · simpa [h, t.2] using (hq ⟨t.1, h⟩).symm
-      · simpa [h] using ((Fin.ext (by dsimp; omega) : (⟨r + (t.1 - r), by omega⟩ : Fin k) = t) ▸
-          hf ⟨t.1 - r, by omega⟩).symm
-    · simpa [rectDiagonal_mulVec_apply, show ¬ (r + j.1 < r) by omega] using
-        (hv ⟨r + j.1, by omega⟩).symm
+      refine ⟨fun t ↦ if h : t.val < r then q ⟨t.val, h⟩ else 0, fun t ↦ ?_⟩
+      rw [rectDiagonal_mulVec_apply]; by_cases h : t.val < r
+      · simpa [h, t.isLt] using (hq ⟨t.val, h⟩).symm
+      · simpa [h] using ((Fin.ext (by dsimp; omega) : (⟨r + (t.val - r), by omega⟩ : Fin k) = t) ▸
+          hf ⟨t.val - r, by omega⟩).symm
+    · simpa [rectDiagonal_mulVec_apply, show ¬ (r + j.val < r) by omega] using
+        (hv ⟨r + j.val, by omega⟩).symm
     · have hi := hv (Fin.castLE hr i); rw [rectDiagonal_mulVec_apply] at hi
-      simp only [Fin.val_castLE, i.2, lt_of_lt_of_le i.2 hr, and_self, ↓reduceDIte] at hi
+      simp only [Fin.val_castLE, i.isLt, lt_of_lt_of_le i.isLt hr, and_self, ↓reduceDIte] at hi
       exact ⟨v (Fin.castLE hr i), hi.symm⟩
   exact (QuotientAddGroup.quotientAddEquivOfEq hker.symm).trans
     (QuotientAddGroup.quotientKerEquivOfSurjective φ hsurj)
 
 private lemma rectDiagonal_eq_diagonal_pad {k r : ℕ} (d : Fin r → ℤ) :
-    rectDiagonal k k d = diagonal (fun i : Fin k ↦ if h : i.1 < r then d ⟨i.1, h⟩ else 0) := by
+    rectDiagonal k k d = diagonal (fun i : Fin k ↦ if h : i.val < r then d ⟨i.val, h⟩ else 0) := by
   ext i j; by_cases hij : i = j
-  · subst hij; by_cases h : i.1 < r <;>
+  · subst hij; by_cases h : i.val < r <;>
       simp [rectDiagonal_apply_same, rectDiagonal_apply_of_ge, Nat.le_of_not_lt, h]
   · simp [rectDiagonal_apply_ne k k d (Fin.val_ne_of_ne hij), diagonal_apply_ne _ hij]
 
@@ -516,7 +489,8 @@ section NonsingularCriticalGroup
 /-- On an empty index type, `intCriticalGroup M` is trivial and hence cyclic. -/
 theorem isAddCyclic_intCriticalGroup_of_isEmpty {ι : Type*} [Fintype ι] [IsEmpty ι]
     (M : Matrix ι ι ℤ) : IsAddCyclic (intCriticalGroup M) :=
-  have : Subsingleton (intCriticalGroup M) := ⟨fun x y ↦ Subtype.ext (Subsingleton.elim x.1 y.1)⟩
+  have : Subsingleton (intCriticalGroup M) :=
+      ⟨fun x y ↦ Subtype.ext (Subsingleton.elim x.val y.val)⟩
   isAddCyclic_of_subsingleton
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- For a nonsingular square integer matrix, `intCriticalGroup M = ⊤`. -/
@@ -548,7 +522,7 @@ theorem natCard_intCokernel_of_det_ne_zero {M : Matrix ι ι ℤ} (hM : M.det �
   change Nat.card ((ι → ℤ) ⧸ (LinearMap.range M.mulVecLin).toAddSubgroup) = _
   rw [← AddSubgroup.index_eq_card, LinearMap.index_range_eq_natAbs_det_toMatrix
       (Pi.basisFun ℤ ι) (Pi.basisFun ℤ ι) M.mulVecLin,
-    LinearMap.det_toMatrix, ← toLin'_apply', LinearMap.det_toLin']
+    LinearMap.det_toMatrix, det_mulVecLin]
 
 /-- For nonsingular `M : Matrix ι ι ℤ`, `Nat.card (intCriticalGroup M) = M.det.natAbs`. -/
 theorem natCard_intCriticalGroup_of_det_ne_zero {M : Matrix ι ι ℤ} (hM : M.det ≠ 0) :
@@ -587,14 +561,6 @@ private lemma ne_zero_of_gcd_eq_one {ι : Type*} [Fintype ι] {R : ι → ℤ}
   have : Finset.univ.gcd (fun _ : ι ↦ (0 : ℕ)) = 0 := Finset.gcd_eq_zero_iff.mpr fun _ _ ↦ rfl
   simp [h0, this] at hprim
 
-private lemma gcd_prod_eq_one_of_gcd_eq_one {ι : Type*} [Fintype ι] (R : ι → ℤ)
-    (hprim : Finset.univ.gcd (fun i ↦ (R i).natAbs) = 1) :
-    Finset.univ.gcd (fun p : ι × ι ↦ (R p.1 * R p.2).natAbs) = 1 := by
-  by_contra hg; obtain ⟨p, hp, hpg⟩ := Nat.exists_prime_and_dvd hg
-  refine hp.not_dvd_one (hprim ▸ Finset.dvd_gcd_iff.mpr fun i _ ↦ hp.dvd_of_dvd_pow (n := 2) ?_)
-  simpa [Int.natAbs_mul, sq] using dvd_trans hpg
-    (Finset.gcd_dvd (f := fun q : ι × ι ↦ (R q.1 * R q.2).natAbs) (Finset.mem_univ (i, i)))
-
 private lemma minor_gcd_reidx {ι : Type*} [Fintype ι] (M : Matrix ι ι ℤ) (m : ℕ) :
     Finset.univ.gcd (fun p : (Fin m → ι) × (Fin m → ι) ↦ (M.submatrix p.1 p.2).det.natAbs) =
     Finset.univ.gcd (fun p : (Fin m → Fin (Fintype.card ι)) × (Fin m → Fin (Fintype.card ι)) ↦
@@ -615,13 +581,13 @@ private lemma corank_one_rank_eq_sub_one {k r : ℕ} (hr : r ≤ k) {U V : GL (F
   by_cases hfull : r = k
   · subst hfull; have h := congrArg Matrix.det hsnf
     simp only [det_mul, hdet, mul_zero, zero_mul, rectDiagonal_eq_diagonal_pad, det_diagonal] at h
-    exact absurd h.symm (Finset.prod_pos fun i _ ↦ by simpa [i.2] using hd_pos i).ne'
+    exact absurd h.symm (Finset.prod_pos fun i _ ↦ by simpa [i.isLt] using hd_pos i).ne'
   · by_contra hne
     have hadj_d : (rectDiagonal k k d).adjugate = 0 := by
       rw [rectDiagonal_eq_diagonal_pad, adjugate_diagonal]; ext i j
       rcases eq_or_ne i j with rfl | hij
       · rw [diagonal_apply_eq, Matrix.zero_apply]
-        have ⟨t, hti, ht⟩ : ∃ t : Fin k, t ≠ i ∧ ¬ t.1 < r := if hi : i.1 = r
+        have ⟨t, hti, ht⟩ : ∃ t : Fin k, t ≠ i ∧ ¬ t.val < r := if hi : i.val = r
           then ⟨⟨r + 1, by omega⟩, fun h ↦ by grind, by dsimp; omega⟩
           else ⟨⟨r, by omega⟩, fun h ↦ by grind, by dsimp; omega⟩
         exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hti, Finset.mem_univ _⟩) (by simp [ht])
@@ -632,11 +598,11 @@ private lemma corank_one_rank_eq_sub_one {k r : ℕ} (hr : r ≤ k) {U V : GL (F
 
 private lemma adjugateGcd_rectDiagonal_succ {r : ℕ} (d : Fin r → ℤ) :
     (rectDiagonal (r + 1) (r + 1) d).adjugateGcd = ∏ i : Fin r, (d i).natAbs := by
-  let s : Fin (r + 1) → ℤ := fun i ↦ if h : i.1 < r then d ⟨i.1, h⟩ else 0
+  let s : Fin (r + 1) → ℤ := fun i ↦ if h : i.val < r then d ⟨i.val, h⟩ else 0
   have hprod : ∏ j ∈ Finset.univ.erase (Fin.last r), s j = ∏ i : Fin r, d i := by
     rw [show Finset.univ.erase (Fin.last r) = Finset.univ.map ⟨_, Fin.castSucc_injective r⟩ by
       ext x; simp [Fin.exists_castSucc_eq], Finset.prod_map]
-    exact Finset.prod_congr rfl fun i _ ↦ by simp [s, i.2]
+    exact Finset.prod_congr rfl fun i _ ↦ by simp [s, i.isLt]
   rw [rectDiagonal_eq_diagonal_pad d]
   refine Nat.dvd_antisymm ?_ (dvd_adjugateGcd_iff.mpr fun i j ↦ ?_)
   · simpa [adjugate_diagonal, hprod, Int.natAbs_prod] using
@@ -664,14 +630,14 @@ private lemma minor_gcd_eq_prod_of_snf {n r m : ℕ} (hr : r ≤ n) (hm : m ≤ 
     (hsnf : (U : Matrix _ _ ℤ) * A * (V : Matrix _ _ ℤ) = rectDiagonal n n d) :
     Finset.univ.gcd (fun p : (Fin m → Fin n) × (Fin m → Fin n) ↦ (A.submatrix p.1 p.2).det.natAbs)
       = ∏ j : Fin m, (d (Fin.castLE hm j)).natAbs := by
-  let s : Fin n → ℤ := fun i ↦ if h : i.1 < r then d ⟨i.1, h⟩ else 0
+  let s : Fin n → ℤ := fun i ↦ if h : i.val < r then d ⟨i.val, h⟩ else 0
   have hsnf' : (U : Matrix _ _ ℤ) * A * (V : Matrix _ _ ℤ) = diagonal s :=
     hsnf.trans (rectDiagonal_eq_diagonal_pad d)
   have hmn : m ≤ n := le_trans hm hr
   have hpeq : (∏ j : Fin m, s (Fin.castLE hmn j)).natAbs =
       ∏ j : Fin m, (d (Fin.castLE hm j)).natAbs := by
     rw [Int.natAbs_prod]
-    exact Finset.prod_congr rfl fun j _ ↦ by simp [s, lt_of_lt_of_le j.2 hm]; rfl
+    exact Finset.prod_congr rfl fun j _ ↦ by simp [s, lt_of_lt_of_le j.isLt hm]; rfl
   refine Nat.dvd_antisymm ?_ (Finset.dvd_gcd_iff.mpr fun ⟨f, g⟩ _ ↦ ?_)
   · rw [← hpeq, ← Int.natCast_dvd]
     exact dvd_prod_of_mul_mul_eq_diagonal hsnf' hmn fun f g ↦ Int.natCast_dvd.mpr <|
@@ -679,9 +645,9 @@ private lemma minor_gcd_eq_prod_of_snf {n r m : ℕ} (hr : r ≤ n) (hm : m ≤ 
         (A.submatrix p.1 p.2).det.natAbs) (Finset.mem_univ (f, g))
   · rw [← hpeq, Int.natAbs_dvd_natAbs]
     have hch : ∀ ⦃i j : Fin n⦄, i ≤ j → s i ∣ s j := fun i j hij ↦ by
-      by_cases hj : j.1 < r
-      · have hi : i.1 < r := lt_of_le_of_lt hij hj
-        simp only [s, hi, hj, ↓reduceDIte]; exact hd_dvd ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij
+      by_cases hj : j.val < r
+      · have hi : i.val < r := lt_of_le_of_lt hij hj
+        simp only [s, hi, hj, ↓reduceDIte]; exact hd_dvd ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij
       · simp [s, hj]
     exact prod_dvd_det_submatrix_of_mul_mul_eq_diagonal
       (isUnit_det_gl U) (isUnit_det_gl V) hch hsnf' hmn f g
@@ -773,57 +739,117 @@ theorem exists_int_adjugate_eq_smul_vecMulVec_of_corank_one {M : Matrix ι ι �
     (hM : M.IsSymm) (hdet : M.det = 0) (hadj : M.adjugate ≠ 0) {R : ι → ℤ}
     (hker : M *ᵥ R = 0) (hprim : Finset.univ.gcd (fun i ↦ (R i).natAbs) = 1) :
     ∃ k : ℤ, k.natAbs = Nat.card (intCriticalGroup M) ∧ M.adjugate = k • vecMulVec R R := by
-  let MQ : Matrix ι ι ℚ := M.map (Int.cast : ℤ → ℚ)
-  have hMQ_adj : MQ.adjugate = M.adjugate.map (Int.cast : ℤ → ℚ) :=
-    ((Int.castRingHom ℚ).map_adjugate M).symm
-  have hcr : MQ.rank + 1 = Fintype.card ι :=
-    rank_add_one_eq_card_iff_det_eq_zero_and_adjugate_ne_zero.mpr
-      ⟨by rw [← show ((M.det : ℤ) : ℚ) = MQ.det by
-          simpa [MQ] using RingHom.map_det (Int.castRingHom ℚ) M, hdet, Int.cast_zero],
-       fun h0 ↦ hadj <| by ext i j; simpa using congrFun (congrFun (hMQ_adj.symm.trans h0) i) j⟩
-  obtain ⟨u, c, _, _, hu, hadj_u⟩ :=
-    (show MQ.IsSymm by ext i j; simp [MQ, hM.apply i j]).exists_adjugate_eq_smul_vecMulVec_self hcr
-  let RQ : ι → ℚ := fun i ↦ (R i : ℚ)
-  have hRQ : MQ *ᵥ RQ = 0 := by
-    ext i; simpa [mulVec, dotProduct, ← show ((∑ j, M i j * R j : ℤ) : ℚ) = ∑ j, MQ i j * RQ j
-      by simp [MQ, RQ]] using congrArg (Int.cast : ℤ → ℚ) (congrFun hker i)
-  obtain ⟨α, rfl⟩ : ∃ α : ℚ, u = α • RQ := by
-    have hdim : Module.finrank ℚ (LinearMap.ker MQ.mulVecLin) = 1 := by
-      have h := MQ.mulVecLin.finrank_range_add_finrank_ker
-      rw [← Matrix.rank, Module.finrank_fintype_fun_eq_card] at h; omega
-    have hne : (⟨RQ, hRQ⟩ : LinearMap.ker MQ.mulVecLin) ≠ 0 := fun h0 ↦
-      ne_zero_of_gcd_eq_one hprim <| funext fun i ↦ Int.cast_eq_zero.mp <|
-        congrFun (congrArg Subtype.val h0) i
-    have htop : Submodule.span ℚ {(⟨RQ, hRQ⟩ : LinearMap.ker MQ.mulVecLin)} = ⊤ :=
-      Submodule.eq_top_of_finrank_eq (by rw [finrank_span_singleton hne, hdim])
-    obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.mp
-      (htop.symm ▸ Submodule.mem_top : (⟨u, hu⟩ : LinearMap.ker MQ.mulVecLin) ∈ _)
-    exact ⟨α, congrArg Subtype.val hα.symm⟩
-  let q : ℚ := c * α ^ 2
-  have hq (i j : ι) : ((M.adjugate i j : ℤ) : ℚ) = q * ((R i * R j : ℤ) : ℚ) := by
-    have hij := congrFun (congrFun (hMQ_adj.symm.trans hadj_u) i) j
-    simp only [Matrix.map_apply, Matrix.smul_apply, vecMulVec_apply, Pi.smul_apply,
-      smul_eq_mul] at hij; push_cast [RQ, q] at hij ⊢; linear_combination hij
-  have hden : q.den = 1 := Nat.eq_one_of_dvd_one <| gcd_prod_eq_one_of_gcd_eq_one R hprim ▸
-    Finset.dvd_gcd_iff.mpr fun ⟨i, j⟩ _ ↦ by
-      have hrat := hq i j; rw [← Rat.num_div_den q] at hrat
-      have hmulZ : (q.den : ℤ) * M.adjugate i j = q.num * (R i * R j) := by
-        have : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
-        exact_mod_cast (by field_simp [this] at hrat; linarith :
-          (q.den : ℚ) * (M.adjugate i j : ℤ) = q.num * (R i * R j : ℤ))
-      exact q.reduced.symm.dvd_of_dvd_mul_left <| by
-        rw [← Int.natAbs_mul, ← hmulZ, Int.natAbs_mul, Int.natAbs_natCast]; exact dvd_mul_right _ _
-  have hmat : M.adjugate = q.num • vecMulVec R R := by
-    ext i j; exact_mod_cast ((by rw [← Rat.num_div_den q, hden]; simp : q = q.num) ▸ hq i j)
-  refine ⟨q.num, ?_, hmat⟩
-  rw [natCard_intCriticalGroup_eq_adjugateGcd_of_corank_one hdet hadj]; symm
-  refine Nat.dvd_antisymm ?_ (dvd_adjugateGcd_iff.mpr fun i j ↦ by
-    simp [hmat, vecMulVec_apply, Int.natAbs_mul])
-  have h1 : M.adjugateGcd ∣
-      Finset.univ.gcd (fun p : ι × ι ↦ q.num.natAbs * (R p.1 * R p.2).natAbs) :=
-    Finset.dvd_gcd_iff.mpr fun p _ ↦ by
-      simpa [hmat, vecMulVec_apply, Int.natAbs_mul] using M.adjugateGcd_dvd_natAbs_adjugate p.1 p.2
-  rw [Finset.gcd_mul_left] at h1; simpa [gcd_prod_eq_one_of_gcd_eq_one R hprim] using h1
+  obtain ⟨r, -, U, V, d, hcard_eq, hd_pos, -, hsnf⟩ := corank_one_smith_data hdet hadj
+  let e := (Fintype.equivFin ι).symm
+  let l : Fin (Fintype.card ι) := ⟨r, by omega⟩
+  let P : ℤ := ∏ i : Fin r, d i
+  have hD_adj : (rectDiagonal (Fintype.card ι) (Fintype.card ι) d).adjugate =
+      P • vecMulVec (Pi.single l 1) (Pi.single l 1) := by
+    rw [rectDiagonal_eq_diagonal_pad d, adjugate_diagonal]
+    ext a b
+    by_cases hab : a = b
+    · subst hab
+      by_cases ha : a = l
+      · subst ha
+        simp only [diagonal_apply_eq, Matrix.smul_apply, vecMulVec_apply, Pi.single_eq_same,
+          mul_one, smul_eq_mul]
+        let f : Fin r ↪ Fin (Fintype.card ι) :=
+          ⟨Fin.castLE (by omega), Fin.castLE_injective _⟩
+        have herase : Finset.univ.erase l = Finset.univ.map f := by
+          ext x
+          simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_map, true_and]
+          refine ⟨fun hx ↦ ⟨⟨x.val, by
+              have := x.isLt; have : x.val ≠ r := fun h ↦ hx (Fin.ext h); omega⟩, Fin.ext rfl⟩,
+            fun ⟨i, hi⟩ hxl ↦ by
+              subst hxl; have := congrArg Fin.val hi; dsimp [f, l] at this; omega⟩
+        rw [herase, Finset.prod_map]
+        exact Finset.prod_congr rfl fun i _ ↦ by dsimp [f]; simp [i.isLt]
+      · simp only [diagonal_apply_eq, Matrix.smul_apply, vecMulVec_apply, Pi.single_eq_of_ne ha,
+          mul_zero, smul_zero]
+        exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨Ne.symm ha, Finset.mem_univ l⟩)
+          (by simp [l])
+    · simp only [diagonal_apply_ne _ hab, Matrix.smul_apply, vecMulVec_apply]
+      by_cases ha : a = l <;> by_cases hb : b = l <;> simp_all
+  have hadj_inv (W : GL (Fin (Fintype.card ι)) ℤ) :
+      (W⁻¹).val.adjugate = (W⁻¹).val.det • W.val := by
+    have h1 : (W⁻¹).val * (W⁻¹).val.adjugate = (W⁻¹).val * ((W⁻¹).val.det • W.val) := by
+      rw [mul_adjugate, Matrix.mul_smul]; simp
+    have h2 := congrArg (W.val * ·) h1
+    simpa [← Matrix.mul_assoc] using h2
+  have hM' : M.submatrix e e =
+      (U⁻¹).val * rectDiagonal (Fintype.card ι) (Fintype.card ι) d * (V⁻¹).val := by
+    rw [← hsnf]; simp [Matrix.mul_assoc, e]
+  let c₀ : ℤ := (V⁻¹).val.det * (U⁻¹).val.det * P
+  let v : ι → ℤ := fun i ↦ V.val (e.symm i) l
+  let w : ι → ℤ := fun j ↦ U.val l (e.symm j)
+  have hM'_adj : (M.submatrix e e).adjugate =
+      c₀ • vecMulVec (fun a ↦ V.val a l) (fun b ↦ U.val l b) := by
+    rw [hM', adjugate_mul_distrib, adjugate_mul_distrib, hadj_inv V, hadj_inv U, hD_adj]
+    ext a b
+    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_apply, Matrix.mul_apply,
+      vecMulVec_apply, Pi.single_apply, smul_eq_mul, mul_ite, ite_mul, mul_zero, zero_mul,
+      mul_one, one_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, c₀]
+    ring
+  have hM_adj : M.adjugate = c₀ • vecMulVec v w := by
+    ext i j
+    have hij := congrFun (congrFun ((adjugate_submatrix_equiv_self e M).symm.trans hM'_adj)
+      (e.symm i)) (e.symm j)
+    simpa [v, w, vecMulVec_apply] using hij
+  have hdiag_ker (x : Fin (Fintype.card ι) → ℤ)
+      (hx : rectDiagonal (Fintype.card ι) (Fintype.card ι) d *ᵥ x = 0) :
+      x = x l • Pi.single l 1 := by
+    ext j; by_cases hj : j = l
+    · subst hj; simp
+    · have hjr : j.val < r := by
+        have := j.isLt; have : j.val ≠ r := fun h ↦ hj (Fin.ext h); omega
+      have h0 := congrFun hx j
+      rw [rectDiagonal_mulVec_apply] at h0
+      simp only [hjr, j.isLt, and_self, ↓reduceDIte, Pi.zero_apply] at h0
+      simp [Pi.single_eq_of_ne hj, (mul_eq_zero.mp h0).resolve_left (hd_pos ⟨j.val, hjr⟩).ne']
+  have hker' : M.submatrix e e *ᵥ (R ∘ e) = 0 := by
+    ext i; simpa [mulVec, dotProduct, ← e.sum_comp] using congrFun hker (e i)
+  let y : Fin (Fintype.card ι) → ℤ := (V⁻¹).val *ᵥ (R ∘ e)
+  have hy : y = y l • Pi.single l 1 := hdiag_ker y <| by
+    rw [← hsnf]
+    change (U.val * M.submatrix e e * V.val) *ᵥ ((V⁻¹).val *ᵥ (R ∘ e)) = 0
+    rw [mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc,
+      show V.val * (V⁻¹).val = 1 by simp,
+      Matrix.mul_one, ← mulVec_mulVec, hker', mulVec_zero]
+  have hRv (i : ι) : R i = y l * v i := by
+    have h1 : R ∘ e = V.val *ᵥ y := by simp [y, mulVec_mulVec]
+    have h2 := congrFun h1 (e.symm i)
+    rw [hy, mulVec_smul] at h2
+    simpa [v, mulVec_single, smul_eq_mul] using h2
+  let z : Fin (Fintype.card ι) → ℤ := (U⁻¹).valᵀ *ᵥ (R ∘ e)
+  have hz : z = z l • Pi.single l 1 := hdiag_ker z <| by
+    rw [← rectDiagonal_transpose, ← hsnf]
+    change (U.val * M.submatrix e e * V.val)ᵀ *ᵥ ((U⁻¹).valᵀ *ᵥ (R ∘ e)) = 0
+    rw [transpose_mul, transpose_mul, (hM.submatrix e).eq, mulVec_mulVec,
+      Matrix.mul_assoc, Matrix.mul_assoc, ← transpose_mul,
+      show (U⁻¹).val * U.val = 1 by simp,
+      transpose_one, Matrix.mul_one, ← mulVec_mulVec, hker', mulVec_zero]
+  have hRw (j : ι) : R j = z l * w j := by
+    have h1 : R ∘ e = U.valᵀ *ᵥ z := by simp [z, mulVec_mulVec, ← transpose_mul]
+    have h2 := congrFun h1 (e.symm j)
+    rw [hz, mulVec_smul] at h2
+    simpa [w, mulVec_single, smul_eq_mul] using h2
+  have hy1 : (y l).natAbs = 1 :=
+    Nat.eq_one_of_dvd_one <| hprim ▸ Finset.dvd_gcd_iff.mpr fun i _ ↦ by
+      rw [hRv i, Int.natAbs_mul]; exact dvd_mul_right _ _
+  have hz1 : (z l).natAbs = 1 :=
+    Nat.eq_one_of_dvd_one <| hprim ▸ Finset.dvd_gcd_iff.mpr fun j _ ↦ by
+      rw [hRw j, Int.natAbs_mul]; exact dvd_mul_right _ _
+  have hysq : y l * y l = 1 := by rcases Int.natAbs_eq_iff.mp hy1 with h | h <;> simp [h]
+  have hzsq : z l * z l = 1 := by rcases Int.natAbs_eq_iff.mp hz1 with h | h <;> simp [h]
+  refine ⟨c₀ * y l * z l, ?_, ?_⟩
+  · rw [natCard_intCriticalGroup_eq_adjugateGcd_of_corank_one hdet hadj,
+      adjugateGcd_eq_prod_of_corank_one hcard_eq hsnf]
+    simp [c₀, P, Int.natAbs_mul, Int.natAbs_prod, hy1, hz1]
+  · ext i j
+    rw [hM_adj]
+    simp only [Matrix.smul_apply, vecMulVec_apply, smul_eq_mul]
+    rw [hRv i, hRw j]
+    linear_combination -c₀ * v i * w j * (z l * z l * hysq + hzsq)
 
 /-- Corank-one symmetric PSD adjugate–kernel identity `M.adjugate = |Φ_M| • vecMulVec R R`. -/
 theorem adjugate_eq_natCard_intCriticalGroup_smul_vecMulVec {M : Matrix ι ι ℤ}
@@ -875,33 +901,34 @@ noncomputable def intCokernelEquivSubmatrixNeProdInt {M : Matrix ι ι ℤ} (hM 
       intCokernel (M.submatrix (Subtype.val : {x // x ≠ i} → ι) Subtype.val) × ℤ := by
   let val : {x // x ≠ i} → ι := Subtype.val
   let e := equivSubNeSumUnit i; let M' := M.submatrix e e; let N := M.submatrix val val
-  let r : {x // x ≠ i} → ℤ := fun x ↦ R i * R x.1
-  have he1 (x : {x // x ≠ i}) : e (Sum.inl x) = x.1 := rfl; have he2 (u) : e (Sum.inr u) = i := rfl
+  let r : {x // x ≠ i} → ℤ := fun x ↦ R i * R x.val
+  have he1 (x : {x // x ≠ i}) : e (Sum.inl x) = x.val :=
+      rfl; have he2 (u) : e (Sum.inr u) = i := rfl
   have hRsq : R i * R i = 1 := by rcases Int.natAbs_eq_iff.mp hi with h | h <;> simp [h]
-  have hrel (k : ι) : ∑ y : {y // y ≠ i}, r y * M y.1 k + M i k = 0 := by
+  have hrel (k : ι) : ∑ y : {y // y ≠ i}, r y * M y.val k + M i k = 0 := by
     have hk := congrFun hker k; rw [mulVec, dotProduct, ← e.sum_comp, Fintype.sum_sum_type] at hk
-    have hsum : ∑ y : {y // y ≠ i}, M k y.1 * R y.1 + M k i * R i = 0 := by
+    have hsum : ∑ y : {y // y ≠ i}, M k y.val * R y.val + M k i * R i = 0 := by
       simpa [he1, he2, Fintype.sum_unique] using hk
-    rw [hM.apply k i, ← show ∑ y : {y // y ≠ i}, R i * (M k y.1 * R y.1) + M k i = 0 by
+    rw [hM.apply k i, ← show ∑ y : {y // y ≠ i}, R i * (M k y.val * R y.val) + M k i = 0 by
       rw [← Finset.mul_sum]; linear_combination R i * hsum - M k i * hRsq]
-    congr 1; exact Finset.sum_congr rfl fun y _ ↦ by rw [hM.apply k y.1]; dsimp [r]; ring
+    congr 1; exact Finset.sum_congr rfl fun y _ ↦ by rw [hM.apply k y.val]; dsimp [r]; ring
   let E : Matrix ({x // x ≠ i} ⊕ Unit) ({x // x ≠ i} ⊕ Unit) ℤ :=
     fromBlocks 1 0 (replicateRow Unit r) 1
   have hE_det : IsUnit E.det := by
     rw [det_fromBlocks_zero₁₂, det_one, det_one, mul_one]; exact isUnit_one
-  have hEM : E * M' = fromBlocks N (replicateCol Unit fun x ↦ M x.1 i) 0 0 := by
+  have hEM : E * M' = fromBlocks N (replicateCol Unit fun x ↦ M x.val i) 0 0 := by
     ext (x | ⟨⟩) (y | ⟨⟩)
     · simp [E, M', N, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, he1, val]
     · simp [E, M', Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, he1, he2]
-    · simpa [E, M', Matrix.mul_apply, Fintype.sum_sum_type, he1, he2] using hrel y.1
+    · simpa [E, M', Matrix.mul_apply, Fintype.sum_sum_type, he1, he2] using hrel y.val
     · simpa [E, M', Matrix.mul_apply, Fintype.sum_sum_type, he1, he2] using hrel i
   have hcong : E * M' * Eᵀ = fromBlocks N (0 : Matrix _ Unit ℤ) 0 0 := by
     rw [hEM]; ext (x | ⟨⟩) (y | ⟨⟩)
     · simp [E, N, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
     · simpa [E, N, Matrix.mul_apply, Fintype.sum_sum_type, val] using show
-          ∑ y : {y // y ≠ i}, M x.1 y.1 * r y + M x.1 i = 0 by
-        rw [← hrel x.1, hM.apply x.1 i]; congr 1
-        exact Finset.sum_congr rfl fun y _ ↦ by rw [hM.apply x.1 y.1]; ring
+          ∑ y : {y // y ≠ i}, M x.val y.val * r y + M x.val i = 0 by
+        rw [← hrel x.val, hM.apply x.val i]; congr 1
+        exact Finset.sum_congr rfl fun y _ ↦ by rw [hM.apply x.val y.val]; ring
     · simp [E, Matrix.mul_apply, Fintype.sum_sum_type]
     · simp [E, Matrix.mul_apply, Fintype.sum_sum_type]
   exact (intCokernelEquivSubmatrix e M).symm.trans <|
@@ -948,7 +975,7 @@ theorem cofactorCriticalGroup_nonsingular_cyclic_witness :
   have hsub : (A.submatrix (Subtype.val : {x : Fin 2 // x ≠ 1} → Fin 2) Subtype.val).PosDef := by
     let e : Fin 1 ≃ {x : Fin 2 // x ≠ 1} := ⟨fun _ ↦ ⟨0, by decide⟩, fun _ ↦ 0,
       fun i ↦ by fin_cases i; rfl, fun ⟨x, hx⟩ ↦ by fin_cases x <;> [rfl; exact absurd rfl hx]⟩
-    rw [posDef_iff_submatrix_equiv e, ← TauCeti.Matrix.posDef_map_intCast_iff,
+    rw [← posDef_submatrix_equiv e, ← TauCeti.Matrix.posDef_map_intCast_iff,
       Matrix.posDef_fin_one_iff]; norm_num [A, e]
   have hgcd : A.adjugateGcd = 1 := by rw [adjugateGcd_fin_two]; decide
   exact ⟨posDef_of_submatrix_posDef_of_det_pos
@@ -978,12 +1005,12 @@ theorem cofactorCriticalGroup_corank_one_cyclic_witness :
       L.adjugate = (3 : ℤ) • vecMulVec R R ∧ IsAddCyclic (intCriticalGroup L) := by
   intro L R; have hdet : L.det = 0 := by rw [det_fin_three]; decide
   let e : Fin 2 ≃ {x : Fin 3 // x ≠ 2} :=
-    ⟨fun i ↦ ⟨Fin.castSucc i, Fin.castSucc_ne_last i⟩, fun ⟨x, hx⟩ ↦ ⟨x.1, by omega⟩,
+    ⟨fun i ↦ ⟨Fin.castSucc i, Fin.castSucc_ne_last i⟩, fun ⟨x, hx⟩ ↦ ⟨x.val, by omega⟩,
      fun _ ↦ Fin.ext rfl, fun _ ↦ Subtype.ext rfl⟩
   have hsub : (L.submatrix (Subtype.val : {x : Fin 3 // x ≠ 2} → Fin 3) Subtype.val).submatrix e e =
       Matrix.of ![![2, -1], ![-1, 2]] := by ext i j; fin_cases i <;> fin_cases j <;> rfl
   have hpsd : L.PosSemidef := (posSemidef_iff_det_nonneg_of_submatrix_ne_posDef
-    (by ext i j; fin_cases i <;> fin_cases j <;> rfl) 2 ((posDef_iff_submatrix_equiv e _).mpr
+    (by ext i j; fin_cases i <;> fin_cases j <;> rfl) 2 ((posDef_submatrix_equiv e).mp
       (hsub ▸ cofactorCriticalGroup_nonsingular_cyclic_witness.1))).mpr (by omega)
   have hker : L *ᵥ R = 0 := by
     ext i; fin_cases i <;> simp [L, R, mulVec, dotProduct, Fin.sum_univ_three]
@@ -1037,7 +1064,7 @@ theorem cofactorCriticalGroup_corank_one_noncyclic_witness :
     rw [Finset.dvd_gcd_iff]; rintro ⟨f, g⟩ _
     have h1 : Fintype.card (Fin 3) - 2 = 1 := rfl
     have : Unique (Fin (Fintype.card (Fin 3) - 2)) :=
-      ⟨⟨⟨0, by rw [h1]; omega⟩⟩, fun x ↦ Fin.ext (by have hx : x.1 < 1 := x.2; dsimp; omega)⟩
+      ⟨⟨⟨0, by rw [h1]; omega⟩⟩, fun x ↦ Fin.ext (by have hx : x.val < 1 := x.isLt; dsimp; omega)⟩
     have h2all : ∀ a b : Fin 3, 2 ∣ (D a b).natAbs := fun a b ↦ by
       fin_cases a <;> fin_cases b <;> decide
     rw [det_unique, submatrix_apply]; exact h2all (f default) (g default)

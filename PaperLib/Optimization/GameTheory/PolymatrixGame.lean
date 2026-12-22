@@ -39,6 +39,12 @@ constant-sum decomposition theorem for global zero-sum polymatrix games under st
   Cai–Candogan–Daskalakis–Papadimitriou constant-sum decomposition theorem.
 * `GameTheory.exists_nontrivial_polymatrix_isZeroSum`,
   `GameTheory.exists_nontrivial_polymatrix_not_isZeroSum`: three-player path separation witnesses.
+
+## References
+
+* Stefanos Leonardos, Georgios Piliouras, Kelly Spendlove, *Exploration-Exploitation in
+  Multi-Agent Competition: Convergence with Bounded Rationality*, arXiv:2106.12928 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

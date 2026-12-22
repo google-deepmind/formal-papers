@@ -294,7 +294,7 @@ theorem exists_bchPolyAux_bound (d m : ℕ) :
               (mul_le_mul_of_nonneg_left hQ_le (by positivity)) (by positivity)
           have hK1 : 1 ≤ K := by
             have hd1 : (1 : ℝ) ≤ (d : ℝ) := by
-              exact_mod_cast Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.2)
+              exact_mod_cast Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.isLt)
             have hB1 : 1 ≤ Bcoef := by dsimp only [Bcoef]; linarith [Nat.cast_nonneg (α := ℝ) D]
             exact one_le_mul_of_one_le_of_one_le
               (one_le_mul_of_one_le_of_one_le (one_le_pow₀ hd1) hB1) hC₀
@@ -479,7 +479,7 @@ theorem exists_bchPolyAux_lip (d m : ℕ) :
               (mul_le_mul_of_nonneg_left hQ_le (by positivity)) (by positivity)
           have hK1 : 1 ≤ K := by
             have hd1 : (1 : ℝ) ≤ (d : ℝ) := by
-              exact_mod_cast Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.2)
+              exact_mod_cast Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.isLt)
             exact one_le_mul_of_one_le_of_one_le
               (one_le_mul_of_one_le_of_one_le (one_le_pow₀ hd1) hB1) hC_b
           have hk_le : k ≤ d := (Finset.mem_Ico.mp hk).2.le
@@ -1111,7 +1111,7 @@ theorem exists_int_coeff_bchPolyAux {d : ℕ} {c : Fin d → Fin d → Fin d →
             have hne1 : ((n : ℝ) + 1) ≠ 0 := by positivity
             have hne2 : ((j' + 1 + 1).factorial : ℝ) ≠ 0 := by positivity
             rw [hscale]; push_cast; field_simp [hne1, hne2]
-          · have hd1 : 1 ≤ d := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.2)
+          · have hd1 : 1 ≤ d := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.isLt)
             have hdeg : (iterAdPoly c (bchPolyAux c x y m) (j' + 1)
                 (fun i ↦ (bchPolyAux c x y m i).derivative) r).natDegree ≤ bchDegBound d d := by
               have h1 := natDegree_iterAdPoly_le c (natDegree_bchPolyAux_le c x y m)

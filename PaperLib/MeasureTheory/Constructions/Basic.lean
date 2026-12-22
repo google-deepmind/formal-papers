@@ -25,6 +25,11 @@ on one-sided sequence spaces `ℕ → A`.
   `Measure.infinitePi μ` on `PiNat.wordCylinder w`.
 - `MeasureTheory.measure_ext_of_wordCylinder`: finite-measure extensionality on `ℕ → A` from
   agreement on all word cylinders.
+
+## References
+
+* Farida Kachapova, Ilias Kachapov, *Formalizing Elements of Probabilistic Mechanics*,
+  arXiv:2203.01390 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,20 +73,21 @@ theorem generateFrom_insert_empty_range_wordCylinder {A : Type*} [Countable A]
       (Equiv.vectorEquivFin A (n + 1)).injective.countable
     have hpre : (fun x : ℕ → A ↦ x n) ⁻¹' s =
         ⋃ (w : List.Vector A (n + 1))
-          (_ : w.1[n]'(by rw [w.2]; exact Nat.lt_succ_self n) ∈ s), wordCylinder w.1 := by
+          (_ : w.val[n]'(by rw [w.property]; exact Nat.lt_succ_self n) ∈ s),
+            wordCylinder w.val := by
       ext x
       simp only [mem_preimage, mem_iUnion, exists_prop]
       refine ⟨fun hx ↦ ?_, fun ⟨w, hw, hxw⟩ ↦ ?_⟩
       · refine ⟨⟨List.ofFn fun i : Fin (n + 1) ↦ x i, List.length_ofFn⟩, ?_, ?_⟩
         · rwa [List.getElem_ofFn]
         · exact mem_wordCylinder_iff.mpr fun i _ ↦ by rw [List.getElem_ofFn]
-      · rw [mem_wordCylinder_iff.mp hxw n (by rw [w.2]; exact Nat.lt_succ_self n)]
+      · rw [mem_wordCylinder_iff.mp hxw n (by rw [w.property]; exact Nat.lt_succ_self n)]
         exact hw
     rw [hpre]
     refine MeasurableSet.iUnion fun w ↦ ?_
-    by_cases hw : w.1[n]'(by rw [w.2]; exact Nat.lt_succ_self n) ∈ s
+    by_cases hw : w.val[n]'(by rw [w.property]; exact Nat.lt_succ_self n) ∈ s
     · simp only [hw, iUnion_true]
-      exact MeasurableSpace.measurableSet_generateFrom (Or.inr ⟨w.1, rfl⟩)
+      exact MeasurableSpace.measurableSet_generateFrom (Or.inr ⟨w.val, rfl⟩)
     · simp [hw]
   · rcases hs with rfl | ⟨w, rfl⟩
     · exact MeasurableSet.empty
@@ -113,11 +119,11 @@ open PiNat
 $\prod_{i < |w|} \mu_i(\{w_i\})$ to every `PiNat.wordCylinder w`. -/
 theorem infinitePi_wordCylinder {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (μ : ℕ → Measure α) [∀ n, IsProbabilityMeasure (μ n)] (w : List α) :
-    Measure.infinitePi μ (wordCylinder w) = ∏ i : Fin w.length, μ i.1 {w[i.1]'i.2} := by
+    Measure.infinitePi μ (wordCylinder w) = ∏ i : Fin w.length, μ i.val {w[i.val]'i.isLt} := by
   rw [wordCylinder_eq_finset_pi w,
     Measure.infinitePi_pi μ (fun i hi ↦ by simp [Finset.mem_range.mp hi]),
     ← Fin.prod_univ_eq_prod_range (fun i ↦ μ i (if h : i < w.length then {w[i]'h} else univ))]
-  exact Finset.prod_congr rfl fun i _ ↦ by simp [i.2]
+  exact Finset.prod_congr rfl fun i _ ↦ by simp [i.isLt]
 
 /-- Two measures on `ℕ → A` over a countable discrete measurable alphabet `A`, where the first is
 finite, coincide whenever they agree on every `PiNat.wordCylinder w`. -/

@@ -122,7 +122,7 @@ private lemma integral_gaussianHeatKernel_mul_add_I_pow {t : ℝ} (ht : 0 < t) {
       dsimp only [rotW]
       rw [mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I]
     have hω_pow : rotW ^ (m + 1) = -1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul]
       have harg : ((m + 1 : ℕ) : ℂ) * (Complex.I * ((Real.pi / (m + 1 : ℝ) : ℝ) : ℂ)) =
           (Real.pi : ℂ) * Complex.I := by
         have hm0 : ((m + 1 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
@@ -388,7 +388,7 @@ private lemma det_one_sub_eq_sum_principal_minors {N : ℕ} (B : Matrix (Fin N) 
           ∏ i : S, (-1 : ℝ) * B (τ i : Fin N) (i : Fin N) := by
         rw [← Finset.prod_attach S, ← Finset.univ_eq_attach]
         refine Finset.prod_congr rfl fun i _ ↦ ?_
-        rw [Equiv.Perm.ofSubtype_apply_of_mem τ i.2, neg_one_mul]
+        rw [Equiv.Perm.ofSubtype_apply_of_mem τ i.property, neg_one_mul]
       rw [h1, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_coe]
     rw [hprod_neg]; simp only [Matrix.submatrix_apply]; ring
 
@@ -524,7 +524,7 @@ private lemma integral_indicator_mul_det_johanssonKernel {N : ℕ} (hN : 0 < N) 
         ⟨fun i ↦ (e i : Fin N), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           Subtype.val_injective.comp e.injective⟩, by
             ext y; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-            exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hy ↦ ⟨e.symm ⟨y, hy⟩, by simp⟩⟩⟩⟩)
+            exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hy ↦ ⟨e.symm ⟨y, hy⟩, by simp⟩⟩⟩⟩)
         ⟨fun e₁ e₂ h ↦ by
             ext i; exact congr_arg Fin.val (congr_fun (congr_arg Subtype.val h) i),
           fun ⟨c, hc⟩ ↦ by

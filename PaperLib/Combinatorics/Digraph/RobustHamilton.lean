@@ -870,7 +870,7 @@ theorem exists_hamilton_orientedPath_between_of_isRobustOutExpander.{u}
       (by rw [hcard_V']; exact ht_α)
   let S_abs : Finset V := S_abs'.map ⟨Subtype.val, Subtype.val_injective⟩
   have hy_not_S : y ∉ S_abs := fun hy ↦ by
-    obtain ⟨z, _, hz⟩ := mem_map.mp hy; exact (mem_singleton.not.mp (mem_sdiff.mp z.2).2) hz
+    obtain ⟨z, _, hz⟩ := mem_map.mp hy; exact (mem_singleton.not.mp (mem_sdiff.mp z.property).2) hz
   let dirsFn : ℕ → Bool := fun j ↦ if h : j < n - 1 then dirs ⟨j, h⟩ else true
   have hdirsFn : ∀ (j : ℕ) (hj : j < n - 1), dirsFn j = dirs ⟨j, hj⟩ := fun j hj ↦ by
     simp [dirsFn, hj]
@@ -879,13 +879,13 @@ theorem exists_hamilton_orientedPath_between_of_isRobustOutExpander.{u}
       (fun F hF _ _ hu hv huv _ hL_lo hL_hi d ↦
         hcov_inst D F (hn₀_cov.trans hn₀) hD hdeg hF hu hv huv hL_lo hL_hi d)
       ht_LI (Nat.le_ceil _) hK_ub hF_nu hF_tau (S_abs := S_abs) (E_extra := {y})
-      (v₀ := x) (v_end := v_end'.1) (v_last := y) dirsFn
+      (v₀ := x) (v_end := v_end'.val) (v_last := y) dirsFn
       (by rw [card_map, hSabs'_card]) (by simp) (disjoint_singleton_left.mpr hy_not_S)
       (by rw [card_singleton]; omega) hL_sum_le (by rw [card_singleton]; omega)
       (mem_map.mpr ⟨v_end', hvend_mem', rfl⟩) (mem_union_right S_abs (mem_singleton_self y))
       (fun U hUd hUE hUc ↦ by
         have hy_not_U : y ∉ U := disjoint_right.mp hUE (mem_singleton_self y)
-        let U' : Finset ↑(V' : Set V) := univ.filter fun z : ↑(V' : Set V) ↦ z.1 ∈ U
+        let U' : Finset ↑(V' : Set V) := univ.filter fun z : ↑(V' : Set V) ↦ z.val ∈ U
         have hU'_map : U'.map ⟨Subtype.val, Subtype.val_injective⟩ = U := by
           ext v; simp only [U', mem_map, mem_filter, mem_univ, true_and,
             Function.Embedding.coeFn_mk]
@@ -897,9 +897,9 @@ theorem exists_hamilton_orientedPath_between_of_isRobustOutExpander.{u}
         have hU'_disj : Disjoint U' S_abs' := disjoint_left.mpr fun z hzU hzS ↦
           disjoint_left.mp hUd (mem_filter.mp hzU).2 (mem_map.mpr ⟨z, hzS, rfl⟩)
         obtain ⟨P_abs', h1, h2, h3, h4, h5⟩ := habs_act' U' hU'_disj hU'_card
-        refine ⟨fun i ↦ (P_abs' i).1, Subtype.val_injective.comp h1, congrArg Subtype.val h2,
+        refine ⟨fun i ↦ (P_abs' i).val, Subtype.val_injective.comp h1, congrArg Subtype.val h2,
           congrArg Subtype.val h3, ?_, fun i ↦ ?_⟩
-        · have himg : univ.image (fun i ↦ (P_abs' i).1) =
+        · have himg : univ.image (fun i ↦ (P_abs' i).val) =
               (univ.image P_abs').map ⟨Subtype.val, Subtype.val_injective⟩ := by ext v; simp
           rw [himg, h4, map_union, hU'_map]
         · rw [hdirsFn i.val (by omega)]

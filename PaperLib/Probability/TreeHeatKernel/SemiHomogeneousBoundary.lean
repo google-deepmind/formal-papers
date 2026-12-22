@@ -51,6 +51,12 @@ and `harmonicMeasure` from `PaperLib.Probability.TreeHeatKernel.Boundary` and
   `dissymmetrizationFactor_two_five_ne_one`, `semiHomogeneousPoissonKernel_two_five_odd_mem`,
   `semiHomogeneousMeasure_two_five_ne_harmonicMeasure`,
   `not_isNonemptySemiHomogeneousTree_pathGraph_three`.
+
+## References
+
+* Enrico Casadio Tarabusi, Massimo A. Picardello, *Spherical functions and spectrum of the
+  Laplacian on semi-homogeneous trees*, arXiv:2208.00910 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -236,8 +242,8 @@ abbrev SphericallySymmetricRayCode (deg : ℕ → ℕ) := ∀ n : ℕ, Fin (deg 
 /-- Vertex sequence along the coordinate sequence `p : SphericallySymmetricRayCode deg`. -/
 def sphericallySymmetricRayVertex (deg : ℕ → ℕ) (p : SphericallySymmetricRayCode deg)
     (n : ℕ) : SphericallySymmetricVertex deg :=
-  ⟨List.ofFn (fun k : Fin n ↦ (p k.1).1), fun i hi ↦ by
-    simp only [List.length_ofFn] at hi; rw [List.getElem_ofFn]; exact (p i).2⟩
+  ⟨List.ofFn (fun k : Fin n ↦ (p k.val).val), fun i hi ↦ by
+    simp only [List.length_ofFn] at hi; rw [List.getElem_ofFn]; exact (p i).isLt⟩
 
 theorem sphericallySymmetricRayVertex_zero (deg : ℕ → ℕ) (p : SphericallySymmetricRayCode deg) :
     sphericallySymmetricRayVertex deg p 0 = .root deg :=
@@ -246,8 +252,8 @@ theorem sphericallySymmetricRayVertex_zero (deg : ℕ → ℕ) (p : SphericallyS
 theorem sphericallySymmetricRayVertex_succ (deg : ℕ → ℕ) (p : SphericallySymmetricRayCode deg)
     (n : ℕ) :
     sphericallySymmetricRayVertex deg p (n + 1) =
-      (sphericallySymmetricRayVertex deg p n).snoc (p n).1
-        (by simp only [sphericallySymmetricRayVertex, List.length_ofFn]; exact (p n).2) := by
+      (sphericallySymmetricRayVertex deg p n).snoc (p n).val
+        (by simp only [sphericallySymmetricRayVertex, List.length_ofFn]; exact (p n).isLt) := by
   refine Subtype.ext (List.ext_getElem (by simp [sphericallySymmetricRayVertex]) fun i hi₁ hi₂ ↦ ?_)
   simp only [sphericallySymmetricRayVertex, SphericallySymmetricVertex.snoc_val,
     List.length_ofFn] at hi₁ ⊢
@@ -264,7 +270,7 @@ theorem isDownray_sphericallySymmetricRayVertex (deg : ℕ → ℕ)
       (sphericallySymmetricRayVertex deg p) := by
   refine ⟨sphericallySymmetricRayVertex_zero deg p, fun n ↦ ?_⟩
   rw [isChild_sphericallySymmetricTree_iff]
-  exact ⟨(p n).1, by simp [sphericallySymmetricRayVertex, (p n).2],
+  exact ⟨(p n).val, by simp [sphericallySymmetricRayVertex, (p n).isLt],
     sphericallySymmetricRayVertex_succ deg p n⟩
 
 /-- The geodesic ray in `sphericallySymmetricTree deg` associated to `p`. -/
@@ -300,19 +306,19 @@ theorem sphericallySymmetricRay_bijective (deg : ℕ → ℕ) :
       rw [rayFrom_sphericallySymmetricRay, rayFrom_sphericallySymmetricRay] at h
       exact congrArg (fun g : GeodesicRay _ ↦ g n) h
     ext n
-    have h2 := congrArg (fun x : SphericallySymmetricVertex deg ↦ x.1) (hray (n + 1))
+    have h2 := congrArg (fun x : SphericallySymmetricVertex deg ↦ x.val) (hray (n + 1))
     rw [sphericallySymmetricRayVertex_succ, sphericallySymmetricRayVertex_succ] at h2
     simp only [SphericallySymmetricVertex.snoc_val,
-      congrArg (fun x : SphericallySymmetricVertex deg ↦ x.1) (hray n),
+      congrArg (fun x : SphericallySymmetricVertex deg ↦ x.val) (hray n),
       List.append_cancel_left_eq, List.cons.injEq] at h2
     exact h2.1
   · intro ω
     let hT := isTree_sphericallySymmetricTree deg
     let r := rayFrom (sphericallySymmetricTree deg) (.root deg) ω
     have hr_child : ∀ n : ℕ,
-        ∃ (k : ℕ) (hk : k < deg (r n).1.length), r (n + 1) = (r n).snoc k hk := fun n ↦
+        ∃ (k : ℕ) (hk : k < deg (r n).val.length), r (n + 1) = (r n).snoc k hk := fun n ↦
       (isChild_sphericallySymmetricTree_iff deg).mp ((isDownray_rayFrom hT (.root deg) ω).2 n)
-    have hr_len : ∀ n : ℕ, (r n).1.length = n := fun n ↦ by
+    have hr_len : ∀ n : ℕ, (r n).val.length = n := fun n ↦ by
       rw [← dist_root_sphericallySymmetricTree deg (r n), dist_rayFrom hT (.root deg) ω n]
     let p : SphericallySymmetricRayCode deg := fun n ↦
       ⟨Classical.choose (hr_child n),
@@ -328,7 +334,7 @@ theorem sphericallySymmetricRay_bijective (deg : ℕ → ℕ) :
         refine Subtype.ext ?_
         rw [(Classical.choose_spec (hr_child n)).2, SphericallySymmetricVertex.snoc_val,
           SphericallySymmetricVertex.snoc_val]
-        congr 1; exact congrArg (fun x : SphericallySymmetricVertex deg ↦ x.1) ih
+        congr 1; exact congrArg (fun x : SphericallySymmetricVertex deg ↦ x.val) ih
     exact (congrArg (Quotient.mk (geodesicRaySetoid _)) (GeodesicRay.ext (funext hr_eq))).trans
       (quotient_mk_rayFrom (sphericallySymmetricTree deg) (.root deg) ω)
 
@@ -354,8 +360,8 @@ private lemma preimage_sphericallySymmetricRayEquiv_treeCylinder (deg : ℕ → 
     (u : SphericallySymmetricVertex deg) :
     sphericallySymmetricRayEquiv deg ⁻¹'
         treeCylinder (sphericallySymmetricTree deg) (.root deg) u =
-      Set.pi (Finset.range u.1.length : Set ℕ)
-        (fun k ↦ if hk : k < u.1.length then {⟨u.1[k], u.2 k hk⟩} else Set.univ) := by
+      Set.pi (Finset.range u.val.length : Set ℕ)
+        (fun k ↦ if hk : k < u.val.length then {⟨u.val[k], u.property k hk⟩} else Set.univ) := by
   ext p
   rw [Set.mem_preimage, mem_treeCylinder_iff, sphericallySymmetricRayEquiv_apply,
     rayFrom_sphericallySymmetricRay, dist_root_sphericallySymmetricTree,
@@ -380,7 +386,7 @@ private lemma measurable_sphericallySymmetricRayEquiv (deg : ℕ → ℕ) :
   refine measurable_generateFrom ?_
   rintro _ ⟨u, rfl⟩; rw [preimage_sphericallySymmetricRayEquiv_treeCylinder]
   refine MeasurableSet.pi (Finset.countable_toSet _) fun k _ ↦ ?_
-  by_cases hk : k < u.1.length <;> simp [hk]
+  by_cases hk : k < u.val.length <;> simp [hk]
 
 /-- Definitional graph isomorphism between
 `sphericallySymmetricTree (semiHomogeneousDeg qPlus qMinus)` and
@@ -427,8 +433,8 @@ private lemma preimage_semiHomogeneousRayEquiv_treeCylinder (qPlus qMinus : ℕ)
     semiHomogeneousRayEquiv qPlus qMinus ⁻¹'
         treeCylinder (semiHomogeneousTree qPlus qMinus)
           (.root (semiHomogeneousDeg qPlus qMinus)) u =
-      Set.pi (Finset.range u.1.length : Set ℕ)
-        (fun k ↦ if hk : k < u.1.length then {⟨u.1[k], u.2 k hk⟩} else Set.univ) := by
+      Set.pi (Finset.range u.val.length : Set ℕ)
+        (fun k ↦ if hk : k < u.val.length then {⟨u.val[k], u.property k hk⟩} else Set.univ) := by
   change (sphericallySymmetricRayEquiv _) ⁻¹'
       (TreeBoundary.map (semiHomogeneousModelEquiv qPlus qMinus) ⁻¹'
         treeCylinder (semiHomogeneousTree qPlus qMinus) (.root _) u) = _
@@ -496,7 +502,7 @@ theorem nontrivial_treeBoundary_of_isSemiHomogeneousTree {V : Type*} {G : Simple
     | 0 => ⟨1, by rw [semiHomogeneousDeg_zero]; omega⟩
     | n + 1 => ⟨0, semiHomogeneousDeg_pos hqPlus hqMinus (n + 1)⟩
   have hp_ne : p₀ ≠ p₁ := fun heq ↦ by
-    have h0 := congrArg (fun f : SphericallySymmetricRayCode _ ↦ (f 0).1) heq; simp [p₀, p₁] at h0
+    have h0 := congrArg (fun f : SphericallySymmetricRayCode _ ↦ (f 0).val) heq; simp [p₀, p₁] at h0
   exact ⟨⟨TreeBoundary.map φ.symm (sphericallySymmetricRayEquiv _ p₀),
     TreeBoundary.map φ.symm (sphericallySymmetricRayEquiv _ p₁), fun heq ↦
       hp_ne ((sphericallySymmetricRayEquiv _).injective ((TreeBoundary.map φ.symm).injective heq))⟩⟩
@@ -581,7 +587,7 @@ private lemma modelRayMeasure_treeCylinder {qPlus qMinus : ℕ} (hqPlus : 1 ≤ 
         (treeCylinder (semiHomogeneousTree qPlus qMinus)
           (.root (semiHomogeneousDeg qPlus qMinus)) u) =
       (((isTree_semiHomogeneousTree qPlus qMinus).levelFinset
-        (.root (semiHomogeneousDeg qPlus qMinus)) u.1.length).card : ℝ≥0∞)⁻¹ := by
+        (.root (semiHomogeneousDeg qPlus qMinus)) u.val.length).card : ℝ≥0∞)⁻¹ := by
   have hprob_each : ∀ n : ℕ, IsProbabilityMeasure
       (((semiHomogeneousDeg qPlus qMinus n : ℝ≥0∞)⁻¹) •
         (Measure.count : Measure (Fin (semiHomogeneousDeg qPlus qMinus n)))) :=
@@ -589,34 +595,34 @@ private lemma modelRayMeasure_treeCylinder {qPlus qMinus : ℕ} (hqPlus : 1 ≤ 
   have hpi : (Measure.infinitePi fun n : ℕ ↦
         ((semiHomogeneousDeg qPlus qMinus n : ℝ≥0∞)⁻¹) •
           (Measure.count : Measure (Fin (semiHomogeneousDeg qPlus qMinus n))))
-      (Set.pi (Finset.range u.1.length : Set ℕ)
-        (fun k ↦ if hk : k < u.1.length then {⟨u.1[k], u.2 k hk⟩} else Set.univ)) =
-      ∏ k ∈ Finset.range u.1.length,
+      (Set.pi (Finset.range u.val.length : Set ℕ)
+        (fun k ↦ if hk : k < u.val.length then {⟨u.val[k], u.property k hk⟩} else Set.univ)) =
+      ∏ k ∈ Finset.range u.val.length,
         (((semiHomogeneousDeg qPlus qMinus k : ℝ≥0∞)⁻¹) •
           (Measure.count : Measure (Fin (semiHomogeneousDeg qPlus qMinus k))))
-          (if hk : k < u.1.length then {⟨u.1[k], u.2 k hk⟩} else Set.univ) :=
+          (if hk : k < u.val.length then {⟨u.val[k], u.property k hk⟩} else Set.univ) :=
     @Measure.infinitePi_pi ℕ (fun n ↦ Fin (semiHomogeneousDeg qPlus qMinus n)) _
       (fun n ↦ ((semiHomogeneousDeg qPlus qMinus n : ℝ≥0∞)⁻¹) •
         (Measure.count : Measure (Fin (semiHomogeneousDeg qPlus qMinus n))))
-      hprob_each (Finset.range u.1.length)
-      (fun k ↦ if hk : k < u.1.length then {⟨u.1[k], u.2 k hk⟩} else Set.univ)
+      hprob_each (Finset.range u.val.length)
+      (fun k ↦ if hk : k < u.val.length then {⟨u.val[k], u.property k hk⟩} else Set.univ)
       (fun k hk ↦ by simp [Finset.mem_range.mp hk])
   rw [Measure.map_apply (measurable_semiHomogeneousRayEquiv qPlus qMinus)
       (measurableSet_treeCylinder _ _ _),
     preimage_semiHomogeneousRayEquiv_treeCylinder, hpi]
-  have hterm : ∀ k ∈ Finset.range u.1.length,
+  have hterm : ∀ k ∈ Finset.range u.val.length,
       (((semiHomogeneousDeg qPlus qMinus k : ℝ≥0∞)⁻¹) •
           (Measure.count : Measure (Fin (semiHomogeneousDeg qPlus qMinus k))))
-          (if hk : k < u.1.length then {⟨u.1[k], u.2 k hk⟩} else Set.univ) =
+          (if hk : k < u.val.length then {⟨u.val[k], u.property k hk⟩} else Set.univ) =
         (semiHomogeneousDeg qPlus qMinus k : ℝ≥0∞)⁻¹ := fun k hk ↦ by
     simp [Finset.mem_range.mp hk]
   rw [Finset.prod_congr rfl hterm,
     ← ENNReal.prod_inv_distrib (fun _ _ _ _ _ ↦ Or.inr (ENNReal.natCast_ne_top _))]
   have hcard : ((isTree_semiHomogeneousTree qPlus qMinus).levelFinset
-      (.root (semiHomogeneousDeg qPlus qMinus)) u.1.length).card =
-      ∏ k ∈ Finset.range u.1.length, semiHomogeneousDeg qPlus qMinus k := by
+      (.root (semiHomogeneousDeg qPlus qMinus)) u.val.length).card =
+      ∏ k ∈ Finset.range u.val.length, semiHomogeneousDeg qPlus qMinus k := by
     simpa [semiHomogeneousTree_def] using
-      card_levelFinset_sphericallySymmetricTree (semiHomogeneousDeg qPlus qMinus) u.1.length
+      card_levelFinset_sphericallySymmetricTree (semiHomogeneousDeg qPlus qMinus) u.val.length
   rw [hcard]; push_cast; rfl
 
 /-- Exact sphere-reciprocal cylinder formula on any nonempty semi-homogeneous tree:
@@ -647,12 +653,12 @@ theorem semiHomogeneousMeasure_treeCylinder {V : Type*} {G : SimpleGraph V}
     have hp := preimage_map_treeCylinder hspec.2.2.isTree φ.symm (φ o) (φ x)
     rwa [φ.symm_apply_apply o, φ.symm_apply_apply x, hφ_root] at hp
   rw [hpre, modelRayMeasure_treeCylinder hspec.1 hspec.2.1 (φ x)]
-  have hlen : (φ x).1.length = G.dist o x := by
+  have hlen : (φ x).val.length = G.dist o x := by
     have hd : (sphericallySymmetricTree (semiHomogeneousDeg qPlus' qMinus')).dist
         (.root _) (φ x) = G.dist o x := by rw [← hφ_root]; exact φ.dist_eq o x
     rwa [dist_root_sphericallySymmetricTree] at hd
   have hcard_iso : ((isTree_semiHomogeneousTree qPlus' qMinus').levelFinset
-      (.root (semiHomogeneousDeg qPlus' qMinus')) (φ x).1.length).card =
+      (.root (semiHomogeneousDeg qPlus' qMinus')) (φ x).val.length).card =
       (h.isTree.levelFinset o (G.dist o x)).card := by
     rw [hlen]
     refine Finset.card_bij (fun y _ ↦ φ.symm y) (fun y hy ↦ ?_)
@@ -693,19 +699,19 @@ theorem semiHomogeneousMeasure_treeCylinder_even {V : Type*} {G : SimpleGraph V}
 theorem semiHomogeneousMeasure_map_rootedAut {V : Type*} {G : SimpleGraph V}
     [G.LocallyFinite] {o : V} {qPlus qMinus : ℕ} (h : G.IsSemiHomogeneousTree o qPlus qMinus)
     (hqPlus : 1 ≤ qPlus) (hqMinus : 1 ≤ qMinus) (ψ : G.RootedAut o) :
-    (semiHomogeneousMeasure G o).map (TreeBoundary.measurableEquiv h.isTree ψ.1) =
+    (semiHomogeneousMeasure G o).map (TreeBoundary.measurableEquiv h.isTree ψ.val) =
       semiHomogeneousMeasure G o := by
   have hprob := isProbabilityMeasure_semiHomogeneousMeasure h hqPlus hqMinus
   refine (measure_eq_of_forall_treeCylinder_eq h.isTree o fun x ↦ ?_).symm
-  rw [Measure.map_apply (TreeBoundary.measurableEquiv h.isTree ψ.1).measurable
+  rw [Measure.map_apply (TreeBoundary.measurableEquiv h.isTree ψ.val).measurable
     (measurableSet_treeCylinder G o x)]
-  have hpre : TreeBoundary.measurableEquiv h.isTree ψ.1 ⁻¹' treeCylinder G o x =
-      treeCylinder G o (ψ.1.symm x) := by
-    change TreeBoundary.map ψ.1 ⁻¹' treeCylinder G o x = _
-    have hp := preimage_map_treeCylinder h.isTree ψ.1 o (ψ.1.symm x)
-    rwa [ψ.2, ψ.1.apply_symm_apply x] at hp
-  rw [hpre, semiHomogeneousMeasure_treeCylinder h hqPlus hqMinus (ψ.1.symm x),
-    semiHomogeneousMeasure_treeCylinder h hqPlus hqMinus x, show G.dist o (ψ.1.symm x) =
+  have hpre : TreeBoundary.measurableEquiv h.isTree ψ.val ⁻¹' treeCylinder G o x =
+      treeCylinder G o (ψ.val.symm x) := by
+    change TreeBoundary.map ψ.val ⁻¹' treeCylinder G o x = _
+    have hp := preimage_map_treeCylinder h.isTree ψ.val o (ψ.val.symm x)
+    rwa [ψ.property, ψ.val.apply_symm_apply x] at hp
+  rw [hpre, semiHomogeneousMeasure_treeCylinder h hqPlus hqMinus (ψ.val.symm x),
+    semiHomogeneousMeasure_treeCylinder h hqPlus hqMinus x, show G.dist o (ψ.val.symm x) =
       G.dist o x by simpa [ψ.symm.map_root] using ψ.symm.map_dist o x]
 
 /-- On a homogeneous `(q + 1)`-regular tree (`1 ≤ q`), `semiHomogeneousMeasure G o` coincides
@@ -740,7 +746,7 @@ theorem semiHomogeneousMeasure_unique_of_rootedAut_invariant {V : Type*} {G : Si
     [G.LocallyFinite] {o : V} {qPlus qMinus : ℕ} (h : G.IsSemiHomogeneousTree o qPlus qMinus)
     (hqPlus : 1 ≤ qPlus) (hqMinus : 1 ≤ qMinus) {μ : Measure (TreeBoundary G)}
     [IsProbabilityMeasure μ]
-    (hinv : ∀ ψ : G.RootedAut o, μ.map (TreeBoundary.measurableEquiv h.isTree ψ.1) = μ) :
+    (hinv : ∀ ψ : G.RootedAut o, μ.map (TreeBoundary.measurableEquiv h.isTree ψ.val) = μ) :
     μ = semiHomogeneousMeasure G o := by
   classical
   refine measure_eq_of_forall_treeCylinder_eq h.isTree o fun x ↦ ?_
@@ -749,12 +755,12 @@ theorem semiHomogeneousMeasure_unique_of_rootedAut_invariant {V : Type*} {G : Si
   have heq_y : ∀ y ∈ h.isTree.levelFinset o n,
       μ (treeCylinder G o y) = μ (treeCylinder G o x) := fun y hy ↦ by
     obtain ⟨ψ, hψ⟩ := h.exists_rootedAut_map_eq (h.isTree.mem_levelFinset_iff.mp hy).symm
-    have hpre : TreeBoundary.measurableEquiv h.isTree ψ.1 ⁻¹' treeCylinder G o y =
+    have hpre : TreeBoundary.measurableEquiv h.isTree ψ.val ⁻¹' treeCylinder G o y =
         treeCylinder G o x := by
-      change TreeBoundary.map ψ.1 ⁻¹' treeCylinder G o y = _
-      have hp := preimage_map_treeCylinder h.isTree ψ.1 o x; rwa [ψ.2, hψ] at hp
+      change TreeBoundary.map ψ.val ⁻¹' treeCylinder G o y = _
+      have hp := preimage_map_treeCylinder h.isTree ψ.val o x; rwa [ψ.property, hψ] at hp
     conv_lhs => rw [← hinv ψ]
-    rw [Measure.map_apply (TreeBoundary.measurableEquiv h.isTree ψ.1).measurable
+    rw [Measure.map_apply (TreeBoundary.measurableEquiv h.isTree ψ.val).measurable
       (measurableSet_treeCylinder G o y), hpre]
   have hsum : ∑ y ∈ h.isTree.levelFinset o n, μ (treeCylinder G o y) = 1 := by
     rw [← measure_biUnion_finset (fun y₁ hy₁ y₂ hy₂ hne ↦ disjoint_treeCylinder_of_dist_eq_of_ne
@@ -944,7 +950,7 @@ private lemma ofReal_card_levelFinset_even {V : Type*} {G : SimpleGraph V} [G.Lo
   field_simp [hpow_ne]
 
 /-- Exact 6-case formula for `semiHomogeneousMeasure G o (treePathArc G o v k)`
-(`\label{lem:sh-path-arc-measures}`). -/
+. -/
 theorem semiHomogeneousMeasure_treePathArc {V : Type*} {G : SimpleGraph V} [G.LocallyFinite]
     {o : V} {qPlus qMinus : ℕ} (h : G.IsSemiHomogeneousTree o qPlus qMinus)
     (hqPlus : 1 ≤ qPlus) (hqMinus : 1 ≤ qMinus) (v : V) {k : ℕ} (hk : k ≤ G.dist o v) :
@@ -1242,7 +1248,7 @@ theorem withDensity_semiHomogeneousPoissonKernel {V : Type*} {G : SimpleGraph V}
     obtain ⟨φ, hφ⟩ := h.exists_iso_semiHomogeneousTree
     let u := φ y
     let p : SphericallySymmetricRayCode (semiHomogeneousDeg qPlus qMinus) := fun k ↦
-      if hk : k < u.1.length then ⟨u.1[k], u.2 k hk⟩
+      if hk : k < u.val.length then ⟨u.val[k], u.property k hk⟩
       else ⟨0, semiHomogeneousDeg_pos hqPlus hqMinus k⟩
     have hp_mem : semiHomogeneousRayEquiv qPlus qMinus p ∈
         treeCylinder (semiHomogeneousTree qPlus qMinus) (.root _) u := by
@@ -1351,7 +1357,7 @@ theorem integral_semiHomogeneousPoissonKernel {V : Type*} {G : SimpleGraph V}
       (measurable_semiHomogeneousPoissonKernel qPlus qMinus h.isTree o v).aestronglyMeasurable,
     lintegral_semiHomogeneousPoissonKernel_univ h hqPlus hqMinus v]; simp
 
-/-- Poisson transform integral identity (`\label{thm:sh-poisson-kernel-radon-nikodym}`):
+/-- Poisson transform integral identity:
 `∫ ω, f ω ∂ν_v = ∫ ω, K(v, o, ω) • f ω ∂ν_o`. -/
 theorem integral_map_semiHomogeneousPoissonKernel {V E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {G : SimpleGraph V} [G.LocallyFinite] {o : V} {qPlus qMinus : ℕ}
@@ -1411,7 +1417,7 @@ theorem semiHomogeneousMeasure_two_five_treeCylinder_two :
   rw [semiHomogeneousMeasure_treeCylinder_even isSemiHomogeneousTree_two_five (by omega) (by omega)
     (fun heq ↦ by rw [heq, dist_self] at hd; omega) (by rw [hd]; exact even_two), hd]; norm_num
 
-/-- Dissymmetrization witness (`\label{prop:sh-boundary-witnesses}`): on `(2, 5)` the odd-layer
+/-- Dissymmetrization witness: on `(2, 5)` the odd-layer
 prefactor `(2 + 1) / (5 + 1) * √(5 / 2)` is not `1`. -/
 theorem dissymmetrizationFactor_two_five_ne_one :
     (((2 : ℝ) + 1) / ((5 : ℝ) + 1)) * Real.sqrt ((5 : ℝ) / 2) ≠ 1 := by

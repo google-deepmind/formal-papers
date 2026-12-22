@@ -43,6 +43,11 @@ profunctors `Profunctor.{max u₁ u₂ w} C D` and two-sided discrete fibrations
   `toProfunctor`, `unitIso`, `counitIso`, `equivProfunctor`, `ofId`, `exists_nontrivial_ofId`.
 * `CategoryTheory.IsTwoSidedDiscreteFibration.not_of_const_type`,
   `CategoryTheory.IsTwoSidedDiscreteFibration.exists_uniqueLifts_not_isTwoSidedDiscreteFibration`.
+
+## References
+
+* James Hefford, Aleks Kissinger, *On the Pre- and Promonoidal Structure of Spacetime*,
+  arXiv:2206.09678 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -266,7 +266,7 @@ theorem proUnipotentArcSubgroup_le_parahoricSubgroup
 /-- Inclusion $\mathcal{P}_H(R) \le \mathrm{L}^+\mathrm{GL}_m(R)$ for every $H \le
 \mathrm{GL}_m(R)$. -/
 theorem parahoricSubgroup_le_arcGL (H : Subgroup (Matrix.GeneralLinearGroup m R)) :
-    parahoricSubgroup H ≤ arcGL m R := by rintro _ ⟨x, -, rfl⟩; exact x.2
+    parahoricSubgroup H ≤ arcGL m R := by rintro _ ⟨x, -, rfl⟩; exact x.property
 
 /-- Boundary identity $\mathcal{P}_{\{\mathbf{1}\}}(R) = \mathcal{K}_m^+(R)$. -/
 @[simp, grind =] theorem parahoricSubgroup_bot :
@@ -438,11 +438,12 @@ noncomputable def arcToBaseFiberEquiv (H : Subgroup (Matrix.GeneralLinearGroup m
   Equiv.ofBijective
     (fun q ↦ Quotient.liftOn' q
       (fun g : arcGL m R ↦
-        ⟨QuotientGroup.mk (g : LoopGL m R), (parahoricToAlgGr_mk_eq_one_iff H g.1).mpr g.2⟩)
+        ⟨QuotientGroup.mk (g : LoopGL m R),
+            (parahoricToAlgGr_mk_eq_one_iff H g.val).mpr g.property⟩)
       fun a b hab ↦ Subtype.ext <| Quotient.sound' <| by
         rw [QuotientGroup.leftRel_apply] at hab ⊢
         exact Subgroup.mem_map_of_mem (arcGL m R).subtype hab)
-    ⟨fun q₁ q₂ hEq ↦ Quotient.inductionOn₂' q₁ q₂
+    ⟨fun q₁ q₂ hEq ↦ Quotient.inductionOn₂ q₁ q₂
         (fun a b hab ↦ Quotient.sound' <| by
           have hCoset : (QuotientGroup.mk (a : LoopGL m R) : ParahoricFlag H) =
               QuotientGroup.mk (b : LoopGL m R) := congrArg Subtype.val hab
@@ -460,7 +461,8 @@ theorem arcToBaseFiberEquiv_def (H : Subgroup (Matrix.GeneralLinearGroup m R))
     arcToBaseFiberEquiv H q =
       Quotient.liftOn' q
         (fun g : arcGL m R ↦
-          ⟨QuotientGroup.mk (g : LoopGL m R), (parahoricToAlgGr_mk_eq_one_iff H g.1).mpr g.2⟩)
+          ⟨QuotientGroup.mk (g : LoopGL m R),
+              (parahoricToAlgGr_mk_eq_one_iff H g.val).mpr g.property⟩)
         fun a b hab ↦ Subtype.ext <| Quotient.sound' <| by
           rw [QuotientGroup.leftRel_apply] at hab ⊢
           exact Subgroup.mem_map_of_mem (arcGL m R).subtype hab := rfl
@@ -588,14 +590,15 @@ arc evaluation with `TauCeti.UpperTriangularGroup.diag`. -/
 noncomputable def iwahoriDiagHom : iwahoriSubgroup m R →* (m → Rˣ) :=
   TauCeti.UpperTriangularGroup.diag.comp
     ((arcEvalHom.comp (Subgroup.inclusion (iwahoriSubgroup_le_arcGL m R))).codRestrict
-      (TauCeti.upperTriangularGroup m R) fun g ↦ (mem_parahoricSubgroup_iff.mp g.2).2)
+      (TauCeti.upperTriangularGroup m R) fun g ↦ (mem_parahoricSubgroup_iff.mp g.property).2)
 
 /-- Definitional unfolding of `AlgebraicGeometry.Parahoric.iwahoriDiagHom`. -/
 theorem iwahoriDiagHom_def :
     (iwahoriDiagHom : iwahoriSubgroup m R →* (m → Rˣ)) =
       TauCeti.UpperTriangularGroup.diag.comp
         ((arcEvalHom.comp (Subgroup.inclusion (iwahoriSubgroup_le_arcGL m R))).codRestrict
-          (TauCeti.upperTriangularGroup m R) fun g ↦ (mem_parahoricSubgroup_iff.mp g.2).2) := rfl
+          (TauCeti.upperTriangularGroup m R) fun g ↦
+              (mem_parahoricSubgroup_iff.mp g.property).2) := rfl
 
 /-- The `i`-th diagonal unit of `iwahoriDiagHom g` has value equal to the `t^0` coefficient of
 `(g : LoopGL m R) i i`. -/
@@ -603,11 +606,11 @@ theorem iwahoriDiagHom_def :
     ((iwahoriDiagHom g i : Rˣ) : R) = ((g : LoopGL m R) i i).coeff 0 := by
   let evalB : iwahoriSubgroup m R →* TauCeti.upperTriangularGroup m R :=
     (arcEvalHom.comp (Subgroup.inclusion (iwahoriSubgroup_le_arcGL m R))).codRestrict
-      (TauCeti.upperTriangularGroup m R) fun x ↦ (mem_parahoricSubgroup_iff.mp x.2).2
+      (TauCeti.upperTriangularGroup m R) fun x ↦ (mem_parahoricSubgroup_iff.mp x.property).2
   change ((TauCeti.UpperTriangularGroup.diag (evalB g) i : Rˣ) : R) = _
   rw [TauCeti.UpperTriangularGroup.diag_apply_val]
   have hCoe : (evalB g : Matrix.GeneralLinearGroup m R) =
-      arcEvalHom ⟨g.1, iwahoriSubgroup_le_arcGL m R g.2⟩ := rfl
+      arcEvalHom ⟨g.val, iwahoriSubgroup_le_arcGL m R g.property⟩ := rfl
   rw [hCoe, coe_arcEvalHom_apply]
 
 /-- Diagonal torus section $(R^\times)^m \to \mathcal{I}_m(R)$ composing
@@ -616,8 +619,8 @@ noncomputable def iwahoriDiagSectionHom : (m → Rˣ) →* iwahoriSubgroup m R :
   (((arcGL m R).subtype.comp
       (arcSectionHom.comp (TauCeti.upperTriangularGroup m R).subtype)).codRestrict
     (iwahoriSubgroup m R) fun b ↦
-      mem_parahoricSubgroup_iff.mpr ⟨(arcSectionHom b.1).2,
-        (arcEvalHom_arcSectionHom b.1).symm ▸ b.2⟩).comp
+      mem_parahoricSubgroup_iff.mpr ⟨(arcSectionHom b.val).property,
+        (arcEvalHom_arcSectionHom b.val).symm ▸ b.property⟩).comp
     TauCeti.UpperTriangularGroup.diagonalHom
 
 /-- Definitional unfolding of `AlgebraicGeometry.Parahoric.iwahoriDiagSectionHom`. -/
@@ -626,13 +629,15 @@ theorem iwahoriDiagSectionHom_def :
       (((arcGL m R).subtype.comp
           (arcSectionHom.comp (TauCeti.upperTriangularGroup m R).subtype)).codRestrict
         (iwahoriSubgroup m R) fun b ↦
-          mem_parahoricSubgroup_iff.mpr ⟨(arcSectionHom b.1).2,
-            (arcEvalHom_arcSectionHom b.1).symm ▸ b.2⟩).comp
+          mem_parahoricSubgroup_iff.mpr ⟨(arcSectionHom b.val).property,
+            (arcEvalHom_arcSectionHom b.val).symm ▸ b.property⟩).comp
         TauCeti.UpperTriangularGroup.diagonalHom := rfl
 
-/-- Coercing `iwahoriDiagSectionHom t` to `LoopGL m R` agrees with `arcSectionHom (diagGL t)`. -/
+/-- Coercing `iwahoriDiagSectionHom t` to `LoopGL m R` agrees with
+`arcSectionHom (Matrix.GeneralLinearGroup.diagonal t)`. -/
 @[simp, grind =] theorem coe_iwahoriDiagSectionHom_apply (t : m → Rˣ) :
-    (iwahoriDiagSectionHom t : LoopGL m R) = (arcSectionHom (TauCeti.diagGL t) : LoopGL m R) := by
+    (iwahoriDiagSectionHom t : LoopGL m R) =
+      (arcSectionHom (Matrix.GeneralLinearGroup.diagonal t) : LoopGL m R) := by
   have hCoe : (iwahoriDiagSectionHom t : LoopGL m R) =
       (arcSectionHom (TauCeti.UpperTriangularGroup.diagonalHom t :
         Matrix.GeneralLinearGroup m R) : LoopGL m R) := rfl
@@ -644,7 +649,7 @@ theorem iwahoriDiagSectionHom_def :
   apply MonoidHom.ext; intro t; funext i; apply Units.ext
   rw [MonoidHom.comp_apply, MonoidHom.id_apply, iwahoriDiagHom_apply_val,
     coe_iwahoriDiagSectionHom_apply, ← coe_arcEvalHom_apply, arcEvalHom_arcSectionHom,
-    TauCeti.diagGL_apply, ite_eq_left rfl]
+    Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, ite_eq_left rfl]
 
 /-- Pointwise splitting identity `iwahoriDiagHom (iwahoriDiagSectionHom t) = t`. -/
 @[simp, grind =] theorem iwahoriDiagHom_iwahoriDiagSectionHom (t : m → Rˣ) :
@@ -669,7 +674,7 @@ theorem ker_iwahoriDiagHom :
   rw [MonoidHom.mem_ker, iwahoriDiagHom_def, MonoidHom.comp_apply, ← MonoidHom.mem_ker,
     TauCeti.UpperTriangularGroup.ker_diag, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
     proIwahoriSubgroup_def, mem_parahoricSubgroup_iff]
-  exact ⟨fun h ↦ ⟨iwahoriSubgroup_le_arcGL m R g.2, h⟩, fun ⟨_, h⟩ ↦ h⟩
+  exact ⟨fun h ↦ ⟨iwahoriSubgroup_le_arcGL m R g.property, h⟩, fun ⟨_, h⟩ ↦ h⟩
 
 /-- The image of `iwahoriDiagHom.ker` in $\mathrm{L}\mathrm{GL}_m(R)$ is $\mathcal{I}_m^+(R)$. -/
 @[simp, grind =] theorem map_subtype_ker_iwahoriDiagHom :
@@ -907,7 +912,7 @@ theorem proIwahoriSubgroup_ne_iwahoriSubgroup {m : Type*} [Fintype m] [LinearOrd
   let d : TauCeti.upperTriangularGroup m R :=
     TauCeti.UpperTriangularGroup.diagonalHom (Function.const m u)
   have hdMem : (d : Matrix.GeneralLinearGroup m R) ∈ TauCeti.upperUnitriangularGroup m R := by
-    rw [hEq]; exact d.2
+    rw [hEq]; exact d.property
   have hDiagOne := TauCeti.UpperTriangularGroup.diag_eq_one_iff.mpr hdMem
   rw [TauCeti.UpperTriangularGroup.diag_diagonalHom] at hDiagOne
   exact huNe (congrFun hDiagOne i₀)

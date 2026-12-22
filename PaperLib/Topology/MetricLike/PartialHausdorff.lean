@@ -69,6 +69,12 @@ fixed-point theorem.
   `PaperLib.Metric.IsPartialMetric.partialHausdorffDist_le_half_add`,
   `PaperLib.Metric.IsPartialMetric.exists_tendsto_partialHausdorff_of_cauchy`,
   `PaperLib.Metric.IsPartialMetric.exists_fixedPt_partialHausdorff_contraction`.
+
+## References
+
+* Talat Nazir, Sergei Silvestrov, *Unique common fixed points of four generalized contractive
+  mappings in ordered partial metric spaces*, arXiv:2308.02523 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -847,12 +853,13 @@ theorem IsPartialMetric.exists_fixedPt_partialHausdorff_contraction [Nonempty X]
   let x₁ : X := hx₁_ex.some
   have hx₁ : x₁ ∈ T x₀ := hx₁_ex.some_mem
   let seq : ℕ → Σ a : X, {b : X // b ∈ T a} := fun n ↦ Nat.recOn n ⟨x₀, ⟨x₁, hx₁⟩⟩
-    fun _ s ↦ ⟨s.2.1, ⟨(hstep s.1 s.2.1 s.2.2).choose, (hstep s.1 s.2.1 s.2.2).choose_spec.1⟩⟩
+    fun _ s ↦ ⟨s.2.val, ⟨(hstep s.1 s.2.val s.2.property).choose,
+        (hstep s.1 s.2.val s.2.property).choose_spec.1⟩⟩
   let x : ℕ → X := fun n ↦ (seq n).1
-  have hx_mem : ∀ n : ℕ, x (n + 1) ∈ T (x n) := fun n ↦ (seq n).2.2
+  have hx_mem : ∀ n : ℕ, x (n + 1) ∈ T (x n) := fun n ↦ (seq n).2.property
   have hx_step : ∀ n : ℕ, p (x (n + 1)) (x (n + 2)) ≤ c * p (x n) (x (n + 1)) := by
     intro n
-    exact (hstep (seq n).1 (seq n).2.1 (seq n).2.2).choose_spec.2
+    exact (hstep (seq n).1 (seq n).2.val (seq n).2.property).choose_spec.2
   have hx_geom : ∀ n : ℕ, p (x n) (x (n + 1)) ≤ p (x 0) (x 1) * c ^ n := by
     intro n
     induction n with

@@ -1,20 +1,24 @@
 module
 
+public import PaperLib.Combinatorics.Additive.PartitionRank.Defs
 public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Order.Lattice.Nat
 public import Mathlib.Order.Partition.Finpartition
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Order.Lattice.Nat
 
 /-!
 # Slice Rank and Partition-Indexed Tensor Rank
 
 This module develops the foundational API for tensor supports, coordinate restrictions,
 coordinate equivalences, partition-indexed rank (`partitionRank R T`) relative to an arbitrary
-family `R` of finite partitions of the index set `ι`, and Tao's slice rank (`sliceRank T`) as
-the special case where `R = slicePartitions ι` consists of all two-part partitions
-`{{j}, {j}ᶜ}` of `Finset.univ : Finset ι`.
+family `R` of finite partitions of the index set `ι`, Tao's slice rank (`sliceRank T`) as
+the specialization of `PaperLib.Function.sliceRank`
+(equivalently `partitionRank (slicePartitions ι) T`),
+and bridges connecting `Finpartition`-indexed rank to `PaperLib.Function.HasPartitionRankLe`,
+`PaperLib.Function.partitionRank`, `PaperLib.Function.HasSliceRankLe`, and
+`PaperLib.Function.sliceRank`.
 
 ## Main definitions
 
@@ -28,9 +32,13 @@ the special case where `R = slicePartitions ι` consists of all two-part partiti
 * `PaperLib.Combinatorics.HasPartitionRankLe`: predicate asserting `R`-partition rank at most `k`.
 * `PaperLib.Combinatorics.partitionRank`: minimum `R`-partition rank
   `sInf {k : ℕ | HasPartitionRankLe R T k}`.
+* `PaperLib.Combinatorics.finpartitionSetoid`: `Setoid ι` induced by a `Finpartition` of
+  `Finset.univ : Finset ι`.
+* `PaperLib.Combinatorics.nontrivialPartitions`: set of `Finpartition`s with at least two parts.
 * `PaperLib.Combinatorics.slicePartitions`: two-part slice partitions `{{j}, {j}ᶜ}` of
   `Finset.univ : Finset ι`.
-* `PaperLib.Combinatorics.sliceRank`: Tao's slice rank `partitionRank (slicePartitions ι) T`.
+* `PaperLib.Combinatorics.sliceRank`: Tao's slice rank, consolidating onto
+  `PaperLib.Function.sliceRank` (and `0` when `Fintype.card ι < 2`).
 
 ## Main results
 
@@ -44,7 +52,8 @@ the special case where `R = slicePartitions ι` consists of all two-part partiti
   `PaperLib.Combinatorics.tensorCongrEquiv_def`, `PaperLib.Combinatorics.tensorCongrEquiv_apply`,
   `PaperLib.Combinatorics.tensorCongrEquiv_symm_tensorCongrEquiv`,
   `PaperLib.Combinatorics.tensorCongrEquiv_tensorCongrEquiv_symm`.
-* **Partition-indexed rank**: `PaperLib.Combinatorics.hasPartRankOne_def`,
+* **Partition-indexed rank and bridges to `PaperLib.Function`**:
+  `PaperLib.Combinatorics.hasPartRankOne_def`,
   `PaperLib.Combinatorics.hasPartRankOne_iff`, `PaperLib.Combinatorics.hasPartRankOne_zero`,
   `PaperLib.Combinatorics.HasPartRankOne.restrict`,
   `PaperLib.Combinatorics.HasPartRankOne.congr_equiv`,
@@ -71,13 +80,27 @@ the special case where `R = slicePartitions ι` consists of all two-part partiti
   `PaperLib.Combinatorics.partitionRank_add_le`, `PaperLib.Combinatorics.partitionRank_neg`,
   `PaperLib.Combinatorics.partitionRank_sub_le`,
   `PaperLib.Combinatorics.partitionRank_restrict_le`,
-  `PaperLib.Combinatorics.partitionRank_congr_equiv`.
+  `PaperLib.Combinatorics.partitionRank_congr_equiv`,
+  `PaperLib.Combinatorics.finpartitionSetoid_iff`,
+  `PaperLib.Combinatorics.finpartitionSetoid_ne_top_iff`,
+  `PaperLib.Combinatorics.nontrivialPartitions_def`,
+  `PaperLib.Combinatorics.mem_nontrivialPartitions_iff`,
+  `PaperLib.Combinatorics.nontrivialPartitions_nonempty`,
+  `PaperLib.Combinatorics.hasPartRankOne_iff_isPartitionRankOneWRT`,
+  `PaperLib.Combinatorics.HasPartRankOne.isPartitionRankOne`,
+  `PaperLib.Combinatorics.hasPartitionRankLe_nontrivialPartitions_iff`,
+  `PaperLib.Combinatorics.partitionRank_nontrivialPartitions_eq`,
+  `PaperLib.Combinatorics.HasPartitionRankLe.function_hasPartitionRankLe`,
+  `PaperLib.Combinatorics.function_partitionRank_le_partitionRank`.
 * **Slice partitions and slice rank**: `PaperLib.Combinatorics.slicePartitions_def`,
   `PaperLib.Combinatorics.mem_slicePartitions_iff`,
+  `PaperLib.Combinatorics.slicePartitions_subset_nontrivialPartitions`,
   `PaperLib.Combinatorics.slicePartitions_nonempty`,
   `PaperLib.Combinatorics.exists_mem_slicePartitions`, `PaperLib.Combinatorics.sliceRank_def`,
+  `PaperLib.Combinatorics.sliceRank_eq_function_sliceRank`,
   `PaperLib.Combinatorics.hasPartRankOne_slice_iff`,
   `PaperLib.Combinatorics.hasSliceRankLe_iff`,
+  `PaperLib.Combinatorics.hasSliceRankLe_iff_function_hasSliceRankLe`,
   `PaperLib.Combinatorics.hasPartitionRankLe_sliceRank`,
   `PaperLib.Combinatorics.sliceRank_le_iff`, `PaperLib.Combinatorics.le_sliceRank_iff`,
   `PaperLib.Combinatorics.sliceRank_zero`, `PaperLib.Combinatorics.sliceRank_eq_zero_iff`,
@@ -101,6 +124,8 @@ the special case where `R = slicePartitions ι` consists of all two-part partiti
   Combinatorial Theory, Series A (2020), DOI: 10.1016/j.jcta.2019.105190.
 * T. Tao and V. H. Vu, *Additive Combinatorics*, Cambridge University Press, 2006,
   DOI: 10.1017/cbo9780511755149.
+* Thomas Karam, *Simple proofs for lattice coverings and sparse tensors*, arXiv:2311.03344
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,13 +171,13 @@ variable {ι : Type*} {α β : ι → Type*} {F : Type*}
 /-- Restriction of a tensor `T : (∀ i, α i) → F` to a product of finite coordinate subsets
 `X : ∀ i, Finset (α i)`. -/
 def tensorRestrict (T : (∀ i, α i) → F) (X : ∀ i, Finset (α i)) : (∀ i, X i) → F :=
-  fun x ↦ T (fun i ↦ (x i).1)
+  fun x ↦ T (fun i ↦ (x i).val)
 
 lemma tensorRestrict_def (T : (∀ i, α i) → F) (X : ∀ i, Finset (α i)) :
-    tensorRestrict T X = fun x ↦ T (fun i ↦ (x i).1) := by rfl
+    tensorRestrict T X = fun x ↦ T (fun i ↦ (x i).val) := by rfl
 
 @[simp, grind =] lemma tensorRestrict_apply (T : (∀ i, α i) → F) (X : ∀ i, Finset (α i))
-    (x : ∀ i, X i) : tensorRestrict T X x = T (fun i ↦ (x i).1) := by rfl
+    (x : ∀ i, X i) : tensorRestrict T X x = T (fun i ↦ (x i).val) := by rfl
 
 @[simp] lemma tensorRestrict_zero [Zero F] (X : ∀ i, Finset (α i)) :
     tensorRestrict (0 : (∀ i, α i) → F) X = 0 := by rfl
@@ -197,18 +222,18 @@ variable {ι : Type*} {α : ι → Type*} {F : Type*} [Fintype ι] [DecidableEq 
 it factors as a product of functions depending only on the coordinates in each part `J ∈ P.parts`.
 -/
 def HasPartRankOne (P : Finpartition (Finset.univ : Finset ι)) (T : (∀ i, α i) → F) : Prop :=
-  ∃ a : ∀ J ∈ P.parts, ((j : J) → α j.1) → F,
-    ∀ x, T x = ∏ J : P.parts, a J.1 J.2 (fun j ↦ x j.1)
+  ∃ a : ∀ J ∈ P.parts, ((j : J) → α j.val) → F,
+    ∀ x, T x = ∏ J : P.parts, a J.val J.property (fun j ↦ x j.val)
 
 lemma hasPartRankOne_def (P : Finpartition (Finset.univ : Finset ι)) (T : (∀ i, α i) → F) :
     HasPartRankOne P T =
-      (∃ a : ∀ J ∈ P.parts, ((j : J) → α j.1) → F,
-        ∀ x, T x = ∏ J : P.parts, a J.1 J.2 (fun j ↦ x j.1)) := by rfl
+      (∃ a : ∀ J ∈ P.parts, ((j : J) → α j.val) → F,
+        ∀ x, T x = ∏ J : P.parts, a J.val J.property (fun j ↦ x j.val)) := by rfl
 
 lemma hasPartRankOne_iff (P : Finpartition (Finset.univ : Finset ι)) (T : (∀ i, α i) → F) :
     HasPartRankOne P T ↔
-      ∃ a : ∀ J ∈ P.parts, ((j : J) → α j.1) → F,
-        ∀ x, T x = ∏ J : P.parts, a J.1 J.2 (fun j ↦ x j.1) := Iff.rfl
+      ∃ a : ∀ J ∈ P.parts, ((j : J) → α j.val) → F,
+        ∀ x, T x = ∏ J : P.parts, a J.val J.property (fun j ↦ x j.val) := Iff.rfl
 
 /-- Over a nonempty index set `ι`, the zero tensor has rank one relative to every partition `P`
 of `Finset.univ`. -/
@@ -223,7 +248,7 @@ theorem HasPartRankOne.restrict {P : Finpartition (Finset.univ : Finset ι)}
     {T : (∀ i, α i) → F} (hT : HasPartRankOne P T) (X : ∀ i, Finset (α i)) :
     HasPartRankOne P (tensorRestrict T X) := by
   obtain ⟨a, ha⟩ := hT
-  exact ⟨fun J hJ y ↦ a J hJ (fun j ↦ (y j).1), fun x ↦ ha (fun i ↦ (x i).1)⟩
+  exact ⟨fun J hJ y ↦ a J hJ (fun j ↦ (y j).val), fun x ↦ ha (fun i ↦ (x i).val)⟩
 
 /-- Partition rank one is preserved under coordinatewise equivalences. -/
 theorem HasPartRankOne.congr_equiv {β : ι → Type*}
@@ -231,7 +256,7 @@ theorem HasPartRankOne.congr_equiv {β : ι → Type*}
     (hT : HasPartRankOne P T) (e : ∀ i, β i ≃ α i) :
     HasPartRankOne P (tensorCongrEquiv e T) := by
   obtain ⟨a, ha⟩ := hT
-  exact ⟨fun J hJ y ↦ a J hJ (fun j ↦ e j.1 (y j)), fun x ↦ ha (fun i ↦ e i (x i))⟩
+  exact ⟨fun J hJ y ↦ a J hJ (fun j ↦ e j.val (y j)), fun x ↦ ha (fun i ↦ e i (x i))⟩
 
 /-- Over a nonempty index set `ι`, every point-mass tensor `fun x ↦ if x = y then c else 0` has
 rank one relative to every partition `P` of `Finset.univ`. -/
@@ -240,20 +265,21 @@ theorem hasPartRankOne_single [Nonempty ι] [DecidableEq (∀ i, α i)]
     HasPartRankOne P (fun x ↦ if x = y then c else 0) := by
   classical
   obtain ⟨J₀, hJ₀⟩ := P.parts_nonempty Finset.univ_nonempty.ne_empty
-  refine ⟨fun J _ z ↦ if z = (fun j : J ↦ y j.1) then (if J = J₀ then c else 1) else 0, fun x ↦ ?_⟩
+  refine ⟨fun J _ z ↦ if z = (fun j : J ↦ y j.val) then (if J =
+      J₀ then c else 1) else 0, fun x ↦ ?_⟩
   by_cases hxy : x = y
   · subst hxy; simp only [↓reduceIte]; symm
     simpa only [↓reduceIte] using
       Finset.prod_eq_single_of_mem (⟨J₀, hJ₀⟩ : P.parts) (Finset.mem_univ _)
-        (f := fun J : P.parts ↦ if J.1 = J₀ then c else 1) (fun J _ hJ ↦ by
-          have hne : J.1 ≠ J₀ := fun h ↦ hJ (Subtype.ext h)
+        (f := fun J : P.parts ↦ if J.val = J₀ then c else 1) (fun J _ hJ ↦ by
+          have hne : J.val ≠ J₀ := fun h ↦ hJ (Subtype.ext h)
           simp only [hne, ↓reduceIte])
   · simp only [hxy, ↓reduceIte]
     have hne : ∃ i : ι, x i ≠ y i := by
       by_contra hall; push Not at hall; exact hxy (funext hall)
     obtain ⟨i, hi⟩ := hne
     obtain ⟨J, hJ, hiJ⟩ := P.exists_mem (Finset.mem_univ i)
-    have hsub : (fun j : J ↦ x j.1) ≠ (fun j : J ↦ y j.1) := fun h ↦ hi (congrFun h ⟨i, hiJ⟩)
+    have hsub : (fun j : J ↦ x j.val) ≠ (fun j : J ↦ y j.val) := fun h ↦ hi (congrFun h ⟨i, hiJ⟩)
     exact (Finset.prod_eq_zero (Finset.mem_univ (⟨J, hJ⟩ : P.parts))
       (by simp only [hsub, ↓reduceIte])).symm
 
@@ -339,7 +365,7 @@ theorem HasPartitionRankLe.restrict {R : Set (Finpartition (Finset.univ : Finset
     HasPartitionRankLe R (tensorRestrict T X) k := by
   obtain ⟨P, U, hP, hU, hsum⟩ := hT
   exact ⟨P, fun r ↦ tensorRestrict (U r) X, hP, fun r ↦ (hU r).restrict X,
-    fun x ↦ hsum (fun i ↦ (x i).1)⟩
+    fun x ↦ hsum (fun i ↦ (x i).val)⟩
 
 /-- `HasPartitionRankLe` is preserved under coordinatewise equivalences. -/
 theorem HasPartitionRankLe.congr_equiv {β : ι → Type*}
@@ -359,12 +385,12 @@ theorem hasPartitionRankLe_card_tensorSupport [Nonempty ι] [∀ i, Fintype (α 
   classical
   obtain ⟨P₀, hP₀⟩ := hR
   let e : Fin (tensorSupport T).card ≃ tensorSupport T := (tensorSupport T).equivFin.symm
-  refine ⟨fun _ ↦ P₀, fun r x ↦ if x = (e r).1 then T (e r).1 else 0,
-    fun _ ↦ hP₀, fun r ↦ hasPartRankOne_single P₀ (e r).1 (T (e r).1), fun x ↦ ?_⟩
+  refine ⟨fun _ ↦ P₀, fun r x ↦ if x = (e r).val then T (e r).val else 0,
+    fun _ ↦ hP₀, fun r ↦ hasPartRankOne_single P₀ (e r).val (T (e r).val), fun x ↦ ?_⟩
   have hreidx :
-      (∑ r : Fin (tensorSupport T).card, if x = (e r).1 then T (e r).1 else 0) =
+      (∑ r : Fin (tensorSupport T).card, if x = (e r).val then T (e r).val else 0) =
         ∑ y ∈ tensorSupport T, if x = y then T y else 0 := by
-    rw [Equiv.sum_comp e (fun y : tensorSupport T ↦ if x = y.1 then T y.1 else 0)]
+    rw [Equiv.sum_comp e (fun y : tensorSupport T ↦ if x = y.val then T y.val else 0)]
     exact Finset.sum_coe_sort (tensorSupport T) (fun y ↦ if x = y then T y else 0)
   rw [hreidx, Finset.sum_ite_eq]
   by_cases hx : x ∈ tensorSupport T
@@ -505,16 +531,16 @@ theorem HasPartRankOne.neg [Nonempty ι]
   obtain ⟨J₀, hJ₀⟩ := P.parts_nonempty Finset.univ_nonempty.ne_empty
   refine ⟨fun J hJ z ↦ if J = J₀ then -a J hJ z else a J hJ z, fun x ↦ ?_⟩
   rw [Pi.neg_apply, ha x,
-    ← Finset.mul_prod_erase Finset.univ (fun J : P.parts ↦ a J.1 J.2 (fun j ↦ x j.1))
+    ← Finset.mul_prod_erase Finset.univ (fun J : P.parts ↦ a J.val J.property (fun j ↦ x j.val))
       (Finset.mem_univ ⟨J₀, hJ₀⟩),
     ← Finset.mul_prod_erase Finset.univ
-      (fun J : P.parts ↦ if J.1 = J₀ then -a J.1 J.2 (fun j ↦ x j.1)
-        else a J.1 J.2 (fun j ↦ x j.1))
+      (fun J : P.parts ↦ if J.val = J₀ then -a J.val J.property (fun j ↦ x j.val)
+        else a J.val J.property (fun j ↦ x j.val))
       (Finset.mem_univ ⟨J₀, hJ₀⟩)]
   simp only [↓reduceIte, neg_mul]
   congr 2
   refine Finset.prod_congr rfl fun J hJ ↦ ?_
-  have hne : J.1 ≠ J₀ := fun h ↦ (Finset.ne_of_mem_erase hJ) (Subtype.ext h)
+  have hne : J.val ≠ J₀ := fun h ↦ (Finset.ne_of_mem_erase hJ) (Subtype.ext h)
   simp only [hne, ↓reduceIte]
 
 /-- Over a nonempty index set and a commutative ring, negation preserves `HasPartitionRankLe`. -/
@@ -552,6 +578,287 @@ theorem partitionRank_sub_le [Nonempty ι] [∀ i, Finite (α i)]
 
 end PartitionRankRing
 
+section PartitionRankFunctionBridge
+
+variable {ι : Type*} {α : ι → Type*} {F : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The `Setoid ι` induced by a `Finpartition` of `Finset.univ : Finset ι`: two indices are
+equivalent if and only if they lie in the same part. -/
+def finpartitionSetoid (P : Finpartition (Finset.univ : Finset ι)) : Setoid ι :=
+  Setoid.ker P.part
+
+lemma finpartitionSetoid_iff (P : Finpartition (Finset.univ : Finset ι)) (i j : ι) :
+    finpartitionSetoid P i j ↔ P.part i = P.part j :=
+  Iff.rfl
+
+/-- A `Finpartition` of `Finset.univ` induces a nontrivial `Setoid ι` if and only if it has at
+least two parts. -/
+theorem finpartitionSetoid_ne_top_iff (P : Finpartition (Finset.univ : Finset ι)) :
+    finpartitionSetoid P ≠ ⊤ ↔ 2 ≤ P.parts.card := by
+  constructor
+  · intro hne
+    have hex : ∃ i j : ι, P.part i ≠ P.part j := by
+      by_contra! hall
+      exact hne (Setoid.ext fun i j ↦ ⟨fun _ ↦ trivial, fun _ ↦ hall i j⟩)
+    rcases hex with ⟨i, j, hij⟩
+    have hi : P.part i ∈ P.parts := P.part_mem.mpr (Finset.mem_univ i)
+    have hj : P.part j ∈ P.parts := P.part_mem.mpr (Finset.mem_univ j)
+    have hsub : ({P.part i, P.part j} : Finset (Finset ι)) ⊆ P.parts := by
+      intro J hJ
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hJ
+      rcases hJ with rfl | rfl <;> assumption
+    have hcard := Finset.card_le_card hsub
+    rwa [Finset.card_pair hij] at hcard
+  · intro hcard htop
+    obtain ⟨J₁, hJ₁, J₂, hJ₂, hne⟩ :=
+      Finset.one_lt_card.mp (by omega : 1 < P.parts.card)
+    obtain ⟨i₁, hi₁⟩ := Finset.ne_empty_iff_nonempty.mp (P.ne_bot hJ₁)
+    obtain ⟨i₂, hi₂⟩ := Finset.ne_empty_iff_nonempty.mp (P.ne_bot hJ₂)
+    have hrel : finpartitionSetoid P i₁ i₂ := by rw [htop]; trivial
+    have heq : P.part i₁ = P.part i₂ := hrel
+    rw [P.part_eq_of_mem hJ₁ hi₁, P.part_eq_of_mem hJ₂ hi₂] at heq
+    exact hne heq
+
+/-- The family of nontrivial finite partitions of `Finset.univ : Finset ι` (those with at least two
+parts). -/
+@[expose]
+def nontrivialPartitions (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    Set (Finpartition (Finset.univ : Finset ι)) :=
+  {P | 2 ≤ P.parts.card}
+
+lemma nontrivialPartitions_def (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    nontrivialPartitions ι = {P | 2 ≤ P.parts.card} := rfl
+
+@[grind =]
+lemma mem_nontrivialPartitions_iff {P : Finpartition (Finset.univ : Finset ι)} :
+    P ∈ nontrivialPartitions ι ↔ 2 ≤ P.parts.card := Iff.rfl
+
+private noncomputable def bipFinset (A : Set ι) : Finset ι :=
+  @Finset.filter ι (· ∈ A) (Classical.decPred _) Finset.univ
+
+omit [DecidableEq ι] in
+private lemma mem_bipFinset {A : Set ι} {i : ι} : i ∈ bipFinset A ↔ i ∈ A := by
+  classical
+  simp [bipFinset]
+
+private noncomputable def twoPartFinpartition {A : Set ι} (hA : A.Nonempty) (hAc : Aᶜ.Nonempty) :
+    Finpartition (Finset.univ : Finset ι) :=
+  let B : Finset ι := bipFinset A
+  have hBne : B ≠ ∅ := by
+    obtain ⟨a, ha⟩ := hA
+    exact Finset.Nonempty.ne_empty ⟨a, mem_bipFinset.mpr ha⟩
+  have hBcne : Bᶜ ≠ ∅ := by
+    obtain ⟨b, hb⟩ := hAc
+    exact Finset.Nonempty.ne_empty ⟨b, Finset.mem_compl.mpr fun h ↦ hb (mem_bipFinset.mp h)⟩
+  { parts := {B, Bᶜ}
+    supIndep := Set.PairwiseDisjoint.supIndep fun u hu v hv huv ↦ by
+      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+        Set.mem_singleton_iff] at hu hv
+      rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;>
+        first | exact absurd rfl huv | exact disjoint_compl_right | exact disjoint_compl_left
+    sup_parts := by rw [Finset.sup_insert, Finset.sup_singleton, id_eq, id_eq, Finset.union_compl]
+    bot_notMem := by
+      simp only [Finset.bot_eq_empty, Finset.mem_insert, Finset.mem_singleton, not_or]
+      exact ⟨hBne.symm, hBcne.symm⟩ }
+
+private lemma twoPartFinpartition_mem {A : Set ι} (hA : A.Nonempty) (hAc : Aᶜ.Nonempty) :
+    twoPartFinpartition hA hAc ∈ nontrivialPartitions ι := by
+  let B : Finset ι := bipFinset A
+  have hne : B ≠ Bᶜ := by
+    obtain ⟨a, ha⟩ := hA
+    intro heq
+    have hamem : a ∈ B := mem_bipFinset.mpr ha
+    have hac : a ∈ Bᶜ := heq ▸ hamem
+    exact Finset.mem_compl.mp hac hamem
+  change 2 ≤ ({B, Bᶜ} : Finset (Finset ι)).card
+  rw [Finset.card_pair hne]
+
+/-- Every bipartition `A, Aᶜ` gives a `twoPartFinpartition` belonging to
+`nontrivialPartitions ι`, so `nontrivialPartitions ι` is nonempty when `2 ≤ Fintype.card ι`. -/
+theorem nontrivialPartitions_nonempty (hcard : 2 ≤ Fintype.card ι) :
+    (nontrivialPartitions ι).Nonempty := by
+  obtain ⟨i⟩ : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  obtain ⟨j, hj⟩ := Fintype.exists_ne_of_one_lt_card (by omega) i
+  have hAc : (({i} : Set ι)ᶜ).Nonempty := ⟨j, fun h ↦ hj (Set.mem_singleton_iff.mp h)⟩
+  exact ⟨twoPartFinpartition ⟨i, Set.mem_singleton i⟩ hAc,
+    twoPartFinpartition_mem ⟨i, Set.mem_singleton i⟩ hAc⟩
+
+private lemma nontrivialPartitions_eq_empty_of_lt (hcard : Fintype.card ι < 2) :
+    nontrivialPartitions ι = ∅ := by
+  ext P
+  simp only [mem_nontrivialPartitions_iff, Set.mem_empty_iff_false, iff_false, not_le]
+  by_contra hge
+  push Not at hge
+  obtain ⟨J₁, hJ₁, J₂, hJ₂, hne⟩ := Finset.one_lt_card.mp (by omega : 1 < P.parts.card)
+  obtain ⟨i₁, hi₁⟩ := Finset.ne_empty_iff_nonempty.mp (P.ne_bot hJ₁)
+  obtain ⟨i₂, hi₂⟩ := Finset.ne_empty_iff_nonempty.mp (P.ne_bot hJ₂)
+  have hij : i₁ ≠ i₂ := fun heq ↦
+    Finset.disjoint_left.mp (P.disjoint hJ₁ hJ₂ hne) hi₁ (heq ▸ hi₂)
+  have h2 := Fintype.one_lt_card_iff.mpr ⟨i₁, i₂, hij⟩
+  omega
+
+private noncomputable def finpartitionQuotientEquiv (P : Finpartition (Finset.univ : Finset ι)) :
+    Quotient (finpartitionSetoid P) ≃ P.parts where
+  toFun := Quotient.lift (fun i ↦ ⟨P.part i, P.part_mem.mpr (Finset.mem_univ i)⟩)
+    (fun _ _ h ↦ Subtype.ext h)
+  invFun J := Quotient.mk _ (Finset.ne_empty_iff_nonempty.mp (P.ne_bot J.property)).choose
+  left_inv q := Quotient.inductionOn q fun i ↦ by
+    dsimp only
+    apply Quotient.sound
+    have hmem := (Finset.ne_empty_iff_nonempty.mp
+      (P.ne_bot (P.part_mem.mpr (Finset.mem_univ i)))).choose_spec
+    exact P.part_eq_of_mem (P.part_mem.mpr (Finset.mem_univ i)) hmem
+  right_inv J := by
+    dsimp only
+    apply Subtype.ext
+    have hmem := (Finset.ne_empty_iff_nonempty.mp (P.ne_bot J.property)).choose_spec
+    exact P.part_eq_of_mem J.property hmem
+
+private lemma mem_finpartitionQuotientEquiv_iff (P : Finpartition (Finset.univ : Finset ι))
+    (q : Quotient (finpartitionSetoid P)) (j : ι) :
+    j ∈ (finpartitionQuotientEquiv P q).val ↔ Quotient.mk (finpartitionSetoid P) j = q := by
+  refine Quotient.inductionOn q fun i ↦ ?_
+  change j ∈ P.part i ↔
+    Quotient.mk (finpartitionSetoid P) j = Quotient.mk (finpartitionSetoid P) i
+  rw [Quotient.eq, finpartitionSetoid_iff, P.mem_part_iff_part_eq_part
+    (Finset.mem_univ j) (Finset.mem_univ i)]
+
+/-- Rank-one factorization relative to a nontrivial `Finpartition` `P` coincides with
+`PaperLib.Function.IsPartitionRankOneWRT (finpartitionSetoid P)`. -/
+theorem hasPartRankOne_iff_isPartitionRankOneWRT [CommSemiring F]
+    {P : Finpartition (Finset.univ : Finset ι)} (hP : 2 ≤ P.parts.card)
+    (T : (∀ i, α i) → F) :
+    HasPartRankOne P T ↔
+      PaperLib.Function.IsPartitionRankOneWRT (finpartitionSetoid P) T := by
+  let _ : Fintype (Quotient (finpartitionSetoid P)) := Fintype.ofFinite _
+  let e := finpartitionQuotientEquiv P
+  have hπ : finpartitionSetoid P ≠ ⊤ := (finpartitionSetoid_ne_top_iff P).mpr hP
+  constructor
+  · rintro ⟨a, ha⟩
+    refine ⟨hπ, fun q y ↦ a (e q).val (e q).property
+      (fun j ↦ y ⟨j.val, (mem_finpartitionQuotientEquiv_iff P q j.val).mp j.property⟩), fun x ↦ ?_⟩
+    rw [ha x]
+    exact (Fintype.prod_equiv e _ (fun J ↦ a J.val J.property (fun j ↦ x j.val)) fun q ↦ rfl).symm
+  · rintro ⟨-, b, hb⟩
+    refine ⟨fun J hJ y ↦ b (e.symm ⟨J, hJ⟩)
+      (fun j ↦ y ⟨j.val, ?_⟩), fun x ↦ ?_⟩
+    · have hj := (mem_finpartitionQuotientEquiv_iff P (e.symm ⟨J, hJ⟩) j.val).mpr j.property
+      rwa [Equiv.apply_symm_apply] at hj
+    · rw [hb x]
+      exact Fintype.prod_equiv e (fun q ↦ b q (fun j ↦ x j.val)) _ fun q ↦
+        congrArg (fun q' ↦ b q' fun j ↦ x j.val) (e.symm_apply_apply q).symm
+
+/-- Every tensor with rank one relative to a partition `P` with at least two parts is
+partition-rank-one in `PaperLib.Function.IsPartitionRankOne`. -/
+theorem HasPartRankOne.isPartitionRankOne [CommSemiring F]
+    {P : Finpartition (Finset.univ : Finset ι)} (hP : 2 ≤ P.parts.card)
+    {T : (∀ i, α i) → F} (hT : HasPartRankOne P T) :
+    PaperLib.Function.IsPartitionRankOne T :=
+  ⟨finpartitionSetoid P, (hasPartRankOne_iff_isPartitionRankOneWRT hP T).mp hT⟩
+
+/-- Every `HasPartitionRankLe R T k` over a family `R ⊆ nontrivialPartitions ι` yields
+`PaperLib.Function.HasPartitionRankLe T k`. -/
+theorem HasPartitionRankLe.function_hasPartitionRankLe [CommSemiring F]
+    {R : Set (Finpartition (Finset.univ : Finset ι))} (hR : R ⊆ nontrivialPartitions ι)
+    {T : (∀ i, α i) → F} {k : ℕ} (hT : HasPartitionRankLe R T k) :
+    PaperLib.Function.HasPartitionRankLe T k := by
+  obtain ⟨P, U, hP, hU, hsum⟩ := hT
+  exact ⟨k, U, le_rfl, fun r ↦ (hU r).isPartitionRankOne (hR (hP r)),
+    funext fun x ↦ by simp [hsum x]⟩
+
+/-- When `2 ≤ Fintype.card ι`, `HasPartitionRankLe (nontrivialPartitions ι) T k` coincides with
+`PaperLib.Function.HasPartitionRankLe T k`. -/
+theorem hasPartitionRankLe_nontrivialPartitions_iff [CommSemiring F]
+    (hcard : 2 ≤ Fintype.card ι) (T : (∀ i, α i) → F) (k : ℕ) :
+    HasPartitionRankLe (nontrivialPartitions ι) T k ↔
+      PaperLib.Function.HasPartitionRankLe T k := by
+  have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  constructor
+  · exact fun h ↦ h.function_hasPartitionRankLe (Set.Subset.refl _)
+  · rintro ⟨m, S, hm, hS, rfl⟩
+    have hS1 : ∀ a : Fin m,
+        ∃ P ∈ nontrivialPartitions ι, HasPartRankOne P (S a) := by
+      intro a
+      obtain ⟨A, hA, hAc, f, g, hfg⟩ :=
+        PaperLib.Function.isPartitionRankOne_iff_bipartition.mp (hS a)
+      let P := twoPartFinpartition hA hAc
+      let B : Finset ι := bipFinset A
+      have hBne : B ≠ Bᶜ := by
+        obtain ⟨x₀, hx₀⟩ := hA
+        intro heq
+        have hxB : x₀ ∈ B := mem_bipFinset.mpr hx₀
+        exact Finset.mem_compl.mp (heq ▸ hxB) hxB
+      have hJ₁ : B ∈ P.parts := Finset.mem_insert_self _ _
+      have hJ₂ : Bᶜ ∈ P.parts := by
+        change Bᶜ ∈ ({B, Bᶜ} : Finset (Finset ι))
+        simp only [Finset.mem_insert, Finset.mem_singleton, or_true]
+      have huniv : (Finset.univ : Finset P.parts) = {⟨B, hJ₁⟩, ⟨Bᶜ, hJ₂⟩} := by
+        ext ⟨J, hJ⟩
+        simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, Subtype.mk.injEq,
+          true_iff]
+        simpa only [Finset.mem_insert, Finset.mem_singleton] using
+          (show J ∈ ({B, Bᶜ} : Finset (Finset ι)) from hJ)
+      have hneSub : (⟨B, hJ₁⟩ : P.parts) ≠ ⟨Bᶜ, hJ₂⟩ :=
+        fun h ↦ hBne (congrArg Subtype.val h)
+      refine ⟨P, twoPartFinpartition_mem hA hAc, ?_⟩
+      refine ⟨fun J hJ y ↦ if hJB : J = B then
+          f (fun j ↦ y ⟨j.val, hJB.symm ▸ mem_bipFinset.mpr j.property⟩)
+        else
+          g (fun j ↦ y ⟨j.val, by
+            have hJc : J = Bᶜ := by
+              have hJ' : J ∈ ({B, Bᶜ} : Finset (Finset ι)) := hJ
+              simp only [Finset.mem_insert, Finset.mem_singleton] at hJ'
+              exact hJ'.resolve_left hJB
+            exact hJc.symm ▸ Finset.mem_compl.mpr (fun hmem ↦ j.property (mem_bipFinset.mp hmem))⟩),
+        fun x ↦ ?_⟩
+      rw [huniv, Finset.prod_pair hneSub, hfg x]
+      simp only [↓reduceDIte, hBne.symm]
+    choose P hPmem hP1 using hS1
+    exact HasPartitionRankLe.mono_nat (nontrivialPartitions_nonempty hcard)
+      ⟨P, S, hPmem, hP1, fun x ↦ by simp⟩ hm
+
+/-- The `Finpartition`-based partition rank relative to `nontrivialPartitions ι` equals
+`PaperLib.Function.partitionRank`. -/
+theorem partitionRank_nontrivialPartitions_eq [CommSemiring F] (T : (∀ i, α i) → F) :
+    partitionRank (nontrivialPartitions ι) T = PaperLib.Function.partitionRank T := by
+  by_cases hcard : 2 ≤ Fintype.card ι
+  · simp only [partitionRank_def, PaperLib.Function.partitionRank_def]
+    congr 1; ext k; exact hasPartitionRankLe_nontrivialPartitions_iff hcard T k
+  · have hEmpty : nontrivialPartitions ι = ∅ := nontrivialPartitions_eq_empty_of_lt (by omega)
+    rw [hEmpty, partitionRank_empty]
+    symm
+    by_cases hT : T = 0
+    · subst hT; exact PaperLib.Function.partitionRank_zero
+    · have hemp : {k : ℕ | PaperLib.Function.HasPartitionRankLe T k} = ∅ := by
+        ext k
+        simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+        rintro ⟨m, S, -, hS, rfl⟩
+        cases m with
+        | zero => exact hT (by simp)
+        | succ m =>
+          obtain ⟨A, ⟨a, ha⟩, ⟨b, hb⟩, -⟩ :=
+            PaperLib.Function.isPartitionRankOne_iff_bipartition.mp (hS 0)
+          have hab : a ≠ b := fun h ↦ hb (h ▸ ha)
+          have h2 := Fintype.one_lt_card_iff.mpr ⟨a, b, hab⟩
+          omega
+      simp [PaperLib.Function.partitionRank_def, hemp]
+
+/-- For any nonempty family `R ⊆ nontrivialPartitions ι` and finite-domain tensor `T`,
+`PaperLib.Function.partitionRank T ≤ partitionRank R T`. -/
+theorem function_partitionRank_le_partitionRank [CommSemiring F] [∀ i, Finite (α i)]
+    {R : Set (Finpartition (Finset.univ : Finset ι))}
+    (hRne : R.Nonempty) (hR : R ⊆ nontrivialPartitions ι) (T : (∀ i, α i) → F) :
+    PaperLib.Function.partitionRank T ≤ partitionRank R T := by
+  have ⟨P₀, hP₀⟩ := hRne
+  have hP₀card : 2 ≤ P₀.parts.card := hR hP₀
+  obtain ⟨J₁, hJ₁, J₂, hJ₂, hne⟩ :=
+    Finset.one_lt_card.mp (by omega : 1 < P₀.parts.card)
+  obtain ⟨i₁, hi₁⟩ := Finset.ne_empty_iff_nonempty.mp (P₀.ne_bot hJ₁)
+  have : Nonempty ι := ⟨i₁⟩
+  exact ((hasPartitionRankLe_partitionRank hRne T).function_hasPartitionRankLe hR).partitionRank_le
+
+end PartitionRankFunctionBridge
+
 /-! ### 3. Slice Partitions and Slice Rank -/
 
 /-- The family of slice partitions of `Finset.univ : Finset ι`, consisting of all two-part
@@ -571,6 +878,15 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 lemma mem_slicePartitions_iff {P : Finpartition (Finset.univ : Finset ι)} :
     P ∈ slicePartitions ι ↔ ∃ j : ι, P.parts = {{j}, ({j} : Finset ι)ᶜ} := Iff.rfl
 
+/-- Every slice partition has two parts, hence lies in `nontrivialPartitions ι`. -/
+theorem slicePartitions_subset_nontrivialPartitions :
+    slicePartitions ι ⊆ nontrivialPartitions ι := by
+  rintro P ⟨j, hj⟩
+  have hne : ({j} : Finset ι) ≠ ({j} : Finset ι)ᶜ := fun heq ↦
+    Finset.notMem_singleton.mp (Finset.mem_compl.mp (heq ▸ Finset.mem_singleton_self j)) rfl
+  change 2 ≤ P.parts.card
+  rw [hj, Finset.card_pair hne]
+
 /-- Whenever `2 ≤ Fintype.card ι`, every coordinate `j : ι` defines a slice partition in
 `slicePartitions ι` with parts `{{j}, {j}ᶜ}`. -/
 theorem exists_mem_slicePartitions (hcard : 2 ≤ Fintype.card ι) (j : ι) :
@@ -588,7 +904,7 @@ theorem exists_mem_slicePartitions (hcard : 2 ≤ Fintype.card ι) (j : ι) :
     rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;>
       first | exact absurd rfl huv | exact disjoint_compl_right | exact disjoint_compl_left
   · simp only [Finset.bot_eq_empty, Finset.mem_insert, Finset.mem_singleton, not_or]
-    exact ⟨(Finset.singleton_ne_empty j).symm, hcompl_ne.symm⟩
+    exact ⟨(Finset.singleton_nonempty j).ne_empty.symm, hcompl_ne.symm⟩
 
 /-- The slice partition family `slicePartitions ι` is nonempty whenever `2 ≤ Fintype.card ι`. -/
 theorem slicePartitions_nonempty (hcard : 2 ≤ Fintype.card ι) : (slicePartitions ι).Nonempty := by
@@ -601,7 +917,7 @@ private lemma slicePartitions_eq_empty_of_lt (hcard : Fintype.card ι < 2) :
   intro j hP
   have hmem : ({j} : Finset ι)ᶜ ∈ P.parts := by
     rw [hP]; simp only [Finset.mem_insert, Finset.mem_singleton, or_true]
-  obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr (P.ne_bot hmem)
+  obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp (P.ne_bot hmem)
   have hij : i ≠ j := Finset.notMem_singleton.mp (Finset.mem_compl.mp hi)
   have hle := Finset.card_le_card (Finset.subset_univ ({i, j} : Finset ι))
   rw [Finset.card_pair hij, Finset.card_univ] at hle; omega
@@ -612,21 +928,20 @@ section SliceRankSemiring
 
 variable {ι : Type*} {α : ι → Type*} {F : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring F]
 
-/-- Tao's slice rank of a tensor `T : (∀ i, α i) → F`, defined as the partition-indexed rank
-relative to `slicePartitions ι`. -/
+/-- Tao's slice rank of a tensor `T : (∀ i, α i) → F`, consolidated onto
+`PaperLib.Function.sliceRank` when `2 ≤ Fintype.card ι` (and `0` when `Fintype.card ι < 2`,
+matching `partitionRank (slicePartitions ι) T`). -/
 noncomputable def sliceRank (T : (∀ i, α i) → F) : ℕ :=
-  partitionRank (slicePartitions ι) T
-
-lemma sliceRank_def (T : (∀ i, α i) → F) :
-    sliceRank T = partitionRank (slicePartitions ι) T := by rfl
+  let _ := ‹DecidableEq ι›
+  if 2 ≤ Fintype.card ι then PaperLib.Function.sliceRank T else 0
 
 /-- A tensor has rank one relative to the slice partition `P` with parts `{{j}, {j}ᶜ}` if and
 only if it factors as `f (x j) * g (fun i : {i // i ≠ j} ↦ x i.1)`. -/
 theorem hasPartRankOne_slice_iff {j : ι} {P : Finpartition (Finset.univ : Finset ι)}
     (hP : P.parts = {{j}, ({j} : Finset ι)ᶜ}) (T : (∀ i, α i) → F) :
     HasPartRankOne P T ↔
-      ∃ (f : α j → F) (g : ((i : {i : ι // i ≠ j}) → α i.1) → F),
-        ∀ x, T x = f (x j) * g (fun i ↦ x i.1) := by
+      ∃ (f : α j → F) (g : ((i : {i : ι // i ≠ j}) → α i.val) → F),
+        ∀ x, T x = f (x j) * g (fun i ↦ x i.val) := by
   have hJ₁ : ({j} : Finset ι) ∈ P.parts := hP ▸ Finset.mem_insert_self _ _
   have hJ₂ : ({j} : Finset ι)ᶜ ∈ P.parts := by
     rw [hP]; simp only [Finset.mem_insert, Finset.mem_singleton, or_true]
@@ -641,9 +956,9 @@ theorem hasPartRankOne_slice_iff {j : ι} {P : Finpartition (Finset.univ : Finse
       (show K ∈ ({{j}, ({j} : Finset ι)ᶜ} : Finset (Finset ι)) from hP ▸ hK)
   constructor
   · rintro ⟨a, ha⟩
-    refine ⟨fun u ↦ a {j} hJ₁ (fun k ↦ (Finset.mem_singleton.mp k.2).symm ▸ u),
+    refine ⟨fun u ↦ a {j} hJ₁ (fun k ↦ (Finset.mem_singleton.mp k.property).symm ▸ u),
       fun z ↦ a ({j} : Finset ι)ᶜ hJ₂
-        (fun k ↦ z ⟨k.1, Finset.notMem_singleton.mp (Finset.mem_compl.mp k.2)⟩),
+        (fun k ↦ z ⟨k.val, Finset.notMem_singleton.mp (Finset.mem_compl.mp k.property)⟩),
       fun x ↦ ?_⟩
     rw [ha x, huniv, Finset.prod_pair hneSub]
     congr 2; funext ⟨k, hk⟩; obtain rfl : k = j := Finset.mem_singleton.mp hk; rfl
@@ -655,7 +970,8 @@ theorem hasPartRankOne_slice_iff {j : ι} {P : Finpartition (Finset.univ : Finse
           have hJ' : J ∈ ({{j}, ({j} : Finset ι)ᶜ} : Finset (Finset ι)) := hP ▸ hJ
           simp only [Finset.mem_insert, Finset.mem_singleton] at hJ'
           exact hJ'.resolve_left h1
-        g (fun i ↦ y ⟨i.1, h2.symm ▸ Finset.mem_compl.mpr (Finset.notMem_singleton.mpr i.2)⟩),
+        g (fun i ↦ y ⟨i.val, h2.symm ▸ Finset.mem_compl.mpr
+            (Finset.notMem_singleton.mpr i.property)⟩),
       fun x ↦ ?_⟩
     rw [huniv, Finset.prod_pair hneSub, hfg x]; simp only [↓reduceDIte, hne.symm]
 
@@ -664,13 +980,13 @@ for `2 ≤ Fintype.card ι`. -/
 theorem hasSliceRankLe_iff (hcard : 2 ≤ Fintype.card ι) (T : (∀ i, α i) → F) (k : ℕ) :
     HasPartitionRankLe (slicePartitions ι) T k ↔
       ∃ (j : Fin k → ι) (f : ∀ r : Fin k, α (j r) → F)
-        (g : ∀ r : Fin k, ((i : {i : ι // i ≠ j r}) → α i.1) → F),
-        ∀ x, T x = ∑ r : Fin k, f r (x (j r)) * g r (fun i ↦ x i.1) := by
+        (g : ∀ r : Fin k, ((i : {i : ι // i ≠ j r}) → α i.val) → F),
+        ∀ x, T x = ∑ r : Fin k, f r (x (j r)) * g r (fun i ↦ x i.val) := by
   constructor
   · rintro ⟨P, U, hP, hU, hsum⟩
     have hdecomp : ∀ r : Fin k,
-        ∃ (j : ι) (f : α j → F) (g : ((i : {i : ι // i ≠ j}) → α i.1) → F),
-          ∀ x, U r x = f (x j) * g (fun i ↦ x i.1) := fun r ↦ by
+        ∃ (j : ι) (f : α j → F) (g : ((i : {i : ι // i ≠ j}) → α i.val) → F),
+          ∀ x, U r x = f (x j) * g (fun i ↦ x i.val) := fun r ↦ by
       obtain ⟨j, hj⟩ := mem_slicePartitions_iff.mp (hP r)
       obtain ⟨f, g, hfg⟩ := (hasPartRankOne_slice_iff hj (U r)).mp (hU r)
       exact ⟨j, f, g, hfg⟩
@@ -678,14 +994,51 @@ theorem hasSliceRankLe_iff (hcard : 2 ≤ Fintype.card ι) (T : (∀ i, α i) �
     exact ⟨j, f, g, fun x ↦ (hsum x).trans (Finset.sum_congr rfl fun r _ ↦ hfg r x)⟩
   · rintro ⟨j, f, g, hsum⟩
     choose P hPmem hPparts using fun r : Fin k ↦ exists_mem_slicePartitions hcard (j r)
-    exact ⟨P, fun r x ↦ f r (x (j r)) * g r (fun i ↦ x i.1), hPmem,
+    exact ⟨P, fun r x ↦ f r (x (j r)) * g r (fun i ↦ x i.val), hPmem,
       fun r ↦ (hasPartRankOne_slice_iff (hPparts r) _).mpr ⟨f r, g r, fun _ ↦ rfl⟩, hsum⟩
+
+/-- When `2 ≤ Fintype.card ι`, `HasPartitionRankLe (slicePartitions ι) T k` coincides with
+`PaperLib.Function.HasSliceRankLe T k`. -/
+theorem hasSliceRankLe_iff_function_hasSliceRankLe
+    (hcard : 2 ≤ Fintype.card ι) (T : (∀ i, α i) → F) (k : ℕ) :
+    HasPartitionRankLe (slicePartitions ι) T k ↔ PaperLib.Function.HasSliceRankLe T k := by
+  have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  constructor
+  · intro h
+    obtain ⟨j, f, g, hsum⟩ := (hasSliceRankLe_iff hcard T k).mp h
+    exact ⟨k, fun r x ↦ f r (x (j r)) * g r (fun i ↦ x i.val), le_rfl,
+      fun r ↦ ⟨j r, f r, g r, fun _ ↦ rfl⟩, funext fun x ↦ by simp [hsum x]⟩
+  · rintro ⟨m, S, hm, hS, rfl⟩
+    have hcomp : ∀ a : Fin m, ∃ (j : ι) (f : α j → F)
+        (g : ((i : {i : ι // i ≠ j}) → α i.val) → F),
+        ∀ x, S a x = f (x j) * g (fun i ↦ x i.val) := fun a ↦ hS a
+    choose j f g hfg using hcomp
+    have hm' : HasPartitionRankLe (slicePartitions ι) (∑ a, S a) m :=
+      (hasSliceRankLe_iff hcard _ m).mpr ⟨j, f, g, fun x ↦ by simp [hfg]⟩
+    exact hm'.mono_nat (slicePartitions_nonempty hcard) hm
+
+/-- Definitional bridge: `sliceRank T` equals `partitionRank (slicePartitions ι) T`. -/
+lemma sliceRank_def (T : (∀ i, α i) → F) :
+    sliceRank T = partitionRank (slicePartitions ι) T := by
+  by_cases hcard : 2 ≤ Fintype.card ι
+  · simp only [sliceRank, hcard, ↓reduceIte, PaperLib.Function.sliceRank_def, partitionRank_def]
+    congr 1; ext k
+    exact (hasSliceRankLe_iff_function_hasSliceRankLe hcard T k).symm
+  · have hEmpty : slicePartitions ι = ∅ := slicePartitions_eq_empty_of_lt (by omega)
+    simp only [sliceRank, hcard, ↓reduceIte, hEmpty, partitionRank_empty]
+
+/-- When `2 ≤ Fintype.card ι`, `PaperLib.Combinatorics.sliceRank T` equals
+`PaperLib.Function.sliceRank T`. -/
+theorem sliceRank_eq_function_sliceRank (hcard : 2 ≤ Fintype.card ι) (T : (∀ i, α i) → F) :
+    sliceRank T = PaperLib.Function.sliceRank T := by
+  simp only [sliceRank, hcard, ↓reduceIte]
 
 /-- For `2 ≤ Fintype.card ι` and finite coordinate types, the slice rank infimum is attained. -/
 theorem hasPartitionRankLe_sliceRank [∀ i, Finite (α i)]
     (hcard : 2 ≤ Fintype.card ι) (T : (∀ i, α i) → F) :
     HasPartitionRankLe (slicePartitions ι) T (sliceRank T) := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  rw [sliceRank_def]
   exact hasPartitionRankLe_partitionRank (slicePartitions_nonempty hcard) T
 
 /-- Characterization of upper bounds on `sliceRank T` for `2 ≤ Fintype.card ι` and finite
@@ -694,6 +1047,7 @@ theorem sliceRank_le_iff [∀ i, Finite (α i)] (hcard : 2 ≤ Fintype.card ι)
     {T : (∀ i, α i) → F} {k : ℕ} :
     sliceRank T ≤ k ↔ HasPartitionRankLe (slicePartitions ι) T k := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  rw [sliceRank_def]
   exact partitionRank_le_iff (slicePartitions_nonempty hcard)
 
 /-- Characterization of lower bounds on `sliceRank T` for `2 ≤ Fintype.card ι` and finite
@@ -702,18 +1056,20 @@ theorem le_sliceRank_iff [∀ i, Finite (α i)] (hcard : 2 ≤ Fintype.card ι)
     {T : (∀ i, α i) → F} {k : ℕ} :
     k ≤ sliceRank T ↔ ∀ m, HasPartitionRankLe (slicePartitions ι) T m → k ≤ m := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  rw [sliceRank_def]
   exact le_partitionRank_iff (slicePartitions_nonempty hcard)
 
 /-- The zero tensor has slice rank `0`. -/
 @[simp]
-theorem sliceRank_zero : sliceRank (0 : (∀ i, α i) → F) = 0 :=
-  partitionRank_zero (slicePartitions ι)
+theorem sliceRank_zero : sliceRank (0 : (∀ i, α i) → F) = 0 := by
+  rw [sliceRank_def, partitionRank_zero]
 
 /-- For `2 ≤ Fintype.card ι` and finite coordinate types, a tensor has slice rank `0` if and only
 if it is the zero tensor. -/
 theorem sliceRank_eq_zero_iff [∀ i, Finite (α i)] (hcard : 2 ≤ Fintype.card ι)
     {T : (∀ i, α i) → F} : sliceRank T = 0 ↔ T = 0 := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+  rw [sliceRank_def]
   exact partitionRank_eq_zero_iff (slicePartitions_nonempty hcard)
 
 /-- The slice rank of a finite-domain tensor is at most the cardinality of its support. -/
@@ -721,18 +1077,18 @@ theorem sliceRank_le_card_tensorSupport [∀ i, Fintype (α i)] (T : (∀ i, α 
     sliceRank T ≤ (tensorSupport T).card := by
   by_cases hcard : 2 ≤ Fintype.card ι
   · have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
+    rw [sliceRank_def]
     exact partitionRank_le_card_tensorSupport (slicePartitions ι) T
-  · have hEmpty : slicePartitions ι = ∅ := slicePartitions_eq_empty_of_lt (by omega)
-    rw [sliceRank_def, hEmpty, partitionRank_empty]; exact Nat.zero_le _
+  · simp only [sliceRank, hcard, ↓reduceIte, Nat.zero_le]
 
 /-- Subadditivity of `sliceRank` under addition for finite-domain tensors. -/
 theorem sliceRank_add_le [∀ i, Finite (α i)] (T₁ T₂ : (∀ i, α i) → F) :
     sliceRank (T₁ + T₂) ≤ sliceRank T₁ + sliceRank T₂ := by
   by_cases hcard : 2 ≤ Fintype.card ι
   · have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
-    exact partitionRank_add_le (slicePartitions ι) T₁ T₂
-  · have hEmpty : slicePartitions ι = ∅ := slicePartitions_eq_empty_of_lt (by omega)
-    simp only [sliceRank_def, hEmpty, partitionRank_empty, add_zero, le_refl]
+    simp only [sliceRank_eq_function_sliceRank hcard]
+    exact PaperLib.Function.sliceRank_add_le T₁ T₂
+  · simp only [sliceRank, hcard, ↓reduceIte, add_zero, le_refl]
 
 /-- Restriction to finite coordinate subsets cannot increase `sliceRank` for finite-domain
 tensors. -/
@@ -740,14 +1096,15 @@ theorem sliceRank_restrict_le [∀ i, Finite (α i)] (T : (∀ i, α i) → F) (
     sliceRank (tensorRestrict T X) ≤ sliceRank T := by
   by_cases hcard : 2 ≤ Fintype.card ι
   · have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
-    exact partitionRank_restrict_le (slicePartitions ι) T X
-  · have hEmpty : slicePartitions ι = ∅ := slicePartitions_eq_empty_of_lt (by omega)
-    simp only [sliceRank_def, hEmpty, partitionRank_empty, le_refl]
+    simp only [sliceRank_eq_function_sliceRank hcard]
+    exact PaperLib.Function.sliceRank_comp_le T (fun i (x : X i) ↦ x.val)
+  · simp only [sliceRank, hcard, ↓reduceIte, le_refl]
 
 /-- Coordinatewise equivalences preserve `sliceRank`. -/
 theorem sliceRank_congr_equiv {β : ι → Type*} (e : ∀ i, β i ≃ α i) (T : (∀ i, α i) → F) :
-    sliceRank (tensorCongrEquiv e T) = sliceRank T :=
-  partitionRank_congr_equiv (slicePartitions ι) e T
+    sliceRank (tensorCongrEquiv e T) = sliceRank T := by
+  rw [sliceRank_def, sliceRank_def]
+  exact partitionRank_congr_equiv (slicePartitions ι) e T
 
 end SliceRankSemiring
 
@@ -756,11 +1113,12 @@ variable {ι : Type*} {α : ι → Type*} {F : Type*} [Fintype ι] [DecidableEq 
 
 /-- Negation preserves `sliceRank` over a commutative ring. -/
 theorem sliceRank_neg (T : (∀ i, α i) → F) : sliceRank (-T) = sliceRank T := by
+  rw [sliceRank_def, sliceRank_def]
   by_cases hcard : 2 ≤ Fintype.card ι
   · have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
     exact partitionRank_neg (slicePartitions ι) T
   · have hEmpty : slicePartitions ι = ∅ := slicePartitions_eq_empty_of_lt (by omega)
-    simp only [sliceRank_def, hEmpty, partitionRank_empty]
+    simp only [hEmpty, partitionRank_empty]
 
 /-- Subadditivity of `sliceRank` under subtraction for finite-domain tensors over a commutative
 ring. -/
@@ -785,6 +1143,7 @@ theorem sliceRank_const_one {ι : Type*} {α : ι → Type*} {F : Type*}
     refine ⟨fun _ ↦ P, fun _ _ ↦ 1, fun _ ↦ hP,
       fun _ ↦ ⟨fun _ _ _ ↦ 1, fun _ ↦ by simp only [Finset.prod_const_one]⟩,
       fun _ ↦ by simp only [Fin.sum_univ_one]⟩
+  rw [sliceRank_def]
   apply le_antisymm h1.partitionRank_le
   rw [partitionRank_def]
   refine le_csInf ⟨1, h1⟩ fun m hm ↦ ?_

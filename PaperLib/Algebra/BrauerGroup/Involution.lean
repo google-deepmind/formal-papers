@@ -106,9 +106,8 @@ def ofStarAlg [StarRing A] [StarModule R A] : A ≃ₐ[R] Aᵐᵒᵖ where
   __ := starRingEquiv
   toFun x := MulOpposite.op (star x)
   invFun y := star y.unop
-  commutes' r := by
-    change MulOpposite.op (star (algebraMap R A r)) = MulOpposite.op (algebraMap R A r)
-    rw [Algebra.algebraMap_eq_smul_one, star_smul, star_id_of_comm, star_one]
+  map_smul' r x := by
+    rw [star_smul, star_id_of_comm, MulOpposite.op_smul]
 
 /-- Evaluation of `AlgEquiv.ofStarAlg R A` at `x : A`. -/
 @[simp, grind =]
@@ -345,10 +344,9 @@ def conjAntiAut (e₀ : A ≃ₐ[R] Aᵐᵒᵖ) (u : Aˣ) : A ≃ₐ[R] Aᵐᵒ�
   map_add' x y := by
     apply MulOpposite.unop_injective
     simp only [MulOpposite.unop_op, map_add, MulOpposite.unop_add, mul_add, add_mul]
-  commutes' r := by
+  map_smul' r x := by
     apply MulOpposite.unop_injective
-    rw [MulOpposite.unop_op, AlgEquiv.commutes, MulOpposite.algebraMap_apply, MulOpposite.unop_op,
-      ← Algebra.commutes r (u : A), mul_assoc, u.mul_inv, mul_one]
+    simp only [MulOpposite.unop_op, MulOpposite.unop_smul, map_smul, mul_smul_comm, smul_mul_assoc]
 
 /-- Evaluation of `AlgEquiv.conjAntiAut` at `x : A`. -/
 @[simp, grind =]
@@ -728,9 +726,10 @@ private theorem exists_cyclic_cubic_non_norm_rat :
     ⟨⟨fun x y ↦ eZ.injective (by rw [map_mul, map_mul, mul_comm])⟩⟩
   let u6 : (ZMod 7)ˣ := -1
   let N : Subgroup Gal(F/ℚ) := Subgroup.zpowers (eZ.symm u6)
-  have : N.Normal := Subgroup.normal_of_isMulCommutative N
+  have hN : N.Normal := Subgroup.normal_of_isMulCommutative N
   let L := IntermediateField.fixedField N
   have : NumberField L := NumberField.of_tower ℚ F L
+  have : IsGalois ℚ L := @IsGalois.of_fixedField_normal_subgroup ℚ F _ _ _ _ N hN
   have hcardF : Nat.card Gal(F/ℚ) = 6 := by
     rw [Nat.card_congr eZ.toEquiv, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
       Nat.totient_prime h7]
@@ -741,7 +740,7 @@ private theorem exists_cyclic_cubic_non_norm_rat :
   have hsymm_ord : _root_.orderOf (eZ.symm u6) = 2 :=
     (MulEquiv.orderOf_eq eZ.symm u6).trans hu6_ord
   have hcardN : Nat.card N = 2 := (Nat.card_zpowers (eZ.symm u6)).trans hsymm_ord
-  let eQ : (Gal(F/ℚ) ⧸ N) ≃* Gal(L/ℚ) := IsGalois.normalAutEquivQuotient N
+  let eQ : (Gal(F/ℚ) ⧸ N) ≃* Gal(L/ℚ) := @IsGalois.normalAutEquivQuotient ℚ F _ _ _ _ _ N hN
   have hcardL : Nat.card Gal(L/ℚ) = 3 := by
     have hmul := Subgroup.card_mul_index N
     rw [hcardN, hcardF, Subgroup.index_eq_card, Nat.card_congr eQ.toEquiv] at hmul
@@ -765,10 +764,11 @@ private theorem exists_cyclic_cubic_non_norm_rat :
     have hval1 : padicValRat 2 (_root_.Algebra.norm ℚ (x : L)) = 1 := by
       rw [hnorm2]
       exact padicValRat.self one_lt_two
-    rw [hval1, zpow_one, IntermediateField.fixingSubgroup_fixedField] at hfix
-    change (IsCyclotomicExtension.Rat.galEquivZMod 7 F).symm (ZMod.unitOfCoprime 2 (by decide)) ∈
-      Subgroup.zpowers (eZ.symm u6) at hfix
-    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hfix
+    rw [hval1, zpow_one] at hfix
+    have hmem : eZ.symm (ZMod.unitOfCoprime 2 (by decide)) ∈ N := by
+      rw [← IntermediateField.fixingSubgroup_fixedField (F := ℚ) (E := F) N]
+      exact hfix
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hmem
     have hk' : u6 ^ k = ZMod.unitOfCoprime 2 (by decide) := by
       apply eZ.symm.injective
       simpa [eZ] using hk

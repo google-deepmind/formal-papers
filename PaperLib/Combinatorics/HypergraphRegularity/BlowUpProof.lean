@@ -83,9 +83,9 @@ private theorem blowUp_of_env {α β : Type*} [Fintype α] [DecidableEq α]
     omega
   have hfB_ex : ∀ i ∈ E.Large,
       ∃ f : ↥(E.B i) → α, Function.Injective f ∧
-        ∀ b : ↥(E.B i), f b ∈ E.candFull st b.1 ∩ Vrem i := by
+        ∀ b : ↥(E.B i), f b ∈ E.candFull st b.val ∩ Vrem i := by
     intro i hiL
-    let t : ↥(E.B i) → Finset α := fun b ↦ E.candFull st b.1 ∩ Vrem i
+    let t : ↥(E.B i) → Finset α := fun b ↦ E.candFull st b.val ∩ Vrem i
     refine (Finset.all_card_le_biUnion_card_iff_exists_injective t).1 fun S ↦ ?_
     let S₀ : Finset β := S.map (Function.Embedding.subtype (· ∈ E.B i))
     have hS₀_sub : S₀ ⊆ E.B i := by
@@ -165,7 +165,7 @@ private theorem blowUp_of_env {α β : Type*} [Fintype α] [DecidableEq α]
   have hfB_inj : ∀ i (hiL : i ∈ E.Large), Function.Injective (fB i hiL) :=
     fun i hiL ↦ (hfB_ex i hiL).choose_spec.1
   have hfB_mem : ∀ i (hiL : i ∈ E.Large) (b : ↥(E.B i)),
-      fB i hiL b ∈ E.candFull st b.1 ∩ Vrem i :=
+      fB i hiL b ∈ E.candFull st b.val ∩ Vrem i :=
     fun i hiL ↦ (hfB_ex i hiL).choose_spec.2
   have hfS_ex : ∀ i : Fin r, Nonempty (↥(E.X i) ↪ ↥(E.V i)) := fun i ↦ by
     apply Function.Embedding.nonempty_of_card_le
@@ -175,7 +175,7 @@ private theorem blowUp_of_env {α β : Type*} [Fintype α] [DecidableEq α]
     if hiL : E.c u ∈ E.Large then
       if huB : u ∈ E.B (E.c u) then fB (E.c u) hiL ⟨u, huB⟩ else st.φ u
     else
-      (fS (E.c u) ⟨u, E.mem_X_iff.2 rfl⟩).1
+      (fS (E.c u) ⟨u, E.mem_X_iff.2 rfl⟩).val
   have hu_mem_emb : ∀ u : β, E.c u ∈ E.Large → u ∉ E.B (E.c u) → u ∈ st.emb := by
     intro u hiL huB
     rw [hemb, E.mem_H_main_iff, E.mem_H_large_iff, E.mem_B_all_iff]
@@ -189,7 +189,7 @@ private theorem blowUp_of_env {α β : Type*} [Fintype α] [DecidableEq α]
       · simp only [g, dite_eq_left hiL, dite_eq_right huB]
         exact (mem_sdiff.1 (hB.mem_V u (hu_mem_emb u hiL huB))).1
     · simp only [g, dite_eq_right hiL]
-      exact (fS (E.c u) ⟨u, E.mem_X_iff.2 rfl⟩).2
+      exact (fS (E.c u) ⟨u, E.mem_X_iff.2 rfl⟩).property
   have hg_inj : Function.Injective g := by
     intro u v huv
     have hce : E.c u = E.c v := by
@@ -234,9 +234,9 @@ private theorem blowUp_of_env {α β : Type*} [Fintype α] [DecidableEq α]
         have hgv : g v = st.φ v := by simp only [g, dite_eq_left hvL, dite_eq_right hvnot]
         rw [hgu, hgv] at huv
         exact hB.inj u (hu_mem_emb u huL hunot) v (hu_mem_emb v hvL hvnot) huv
-    · have hgu : g u = (fS i ⟨u, E.mem_X_iff.2 hi⟩).1 := by
+    · have hgu : g u = (fS i ⟨u, E.mem_X_iff.2 hi⟩).val := by
         cases hi; simp only [g, dite_eq_right hiL]
-      have hgv : g v = (fS i ⟨v, E.mem_X_iff.2 hvi⟩).1 := by
+      have hgv : g v = (fS i ⟨v, E.mem_X_iff.2 hvi⟩).val := by
         cases hvi; simp only [g, dite_eq_right hiL]
       rw [hgu, hgv] at huv
       exact congrArg Subtype.val ((fS i).injective (Subtype.ext huv))
@@ -340,8 +340,8 @@ public theorem blow_up_lemma_proof.{u, v} (r Δ : ℕ) {δ : ℝ} (hδ : 0 < δ)
       rw [Fintype.card_coe, Fintype.card_coe]
       exact hcard i
     let f : ∀ i : Fin r, S i ↪ V i := fun i ↦ Classical.choice (hex i)
-    let g : β → α := fun u ↦ (f (c u) ⟨u, by simp [S]⟩).1
-    have hg_mem : ∀ u : β, g u ∈ V (c u) := fun u ↦ (f (c u) ⟨u, by simp [S]⟩).2
+    let g : β → α := fun u ↦ (f (c u) ⟨u, by simp [S]⟩).val
+    have hg_mem : ∀ u : β, g u ∈ V (c u) := fun u ↦ (f (c u) ⟨u, by simp [S]⟩).property
     have hg_inj : Function.Injective g := by
       intro u v huv
       have hcu : c u = c v := by
@@ -352,8 +352,8 @@ public theorem blow_up_lemma_proof.{u, v} (r Δ : ℕ) {δ : ℝ} (hδ : 0 < δ)
       have hsub : (⟨u, by simp [S, hi]⟩ : S i) = ⟨v, by simp [S, hj]⟩ := by
         apply (f i).injective
         apply Subtype.ext
-        have hgu : g u = (f i ⟨u, by simp [S, hi]⟩).1 := by cases hi; rfl
-        have hgv : g v = (f i ⟨v, by simp [S, hj]⟩).1 := by cases hj; rfl
+        have hgu : g u = (f i ⟨u, by simp [S, hi]⟩).val := by cases hi; rfl
+        have hgv : g v = (f i ⟨v, by simp [S, hj]⟩).val := by cases hj; rfl
         rw [← hgu, ← hgv, huv]
       exact congrArg Subtype.val hsub
     have hg_hom : ∀ {u v : β}, H.Adj u v → G.Adj (g u) (g v) := fun {u v} huv ↦ by

@@ -104,6 +104,8 @@ definitions and theorems are proved unconditionally under standard Lean axioms (
   Analysis*, Vol. VII, Elsevier, 2000, pp. 713–1018, `doi:10.1016/s1570-8659(00)07005-8`.
 * E. Godlewski and P.-A. Raviart, *Numerical Approximation of Hyperbolic Systems of Conservation
   Laws*, Springer New York, 1996, `doi:10.1007/978-1-4612-0713-9`.
+* Shaoshuai Chu, Alexander Kurganov, Ruixiao Xin, *New Low-Dissipation Central-Upwind Schemes.
+  Part II*, arXiv:2405.07620 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

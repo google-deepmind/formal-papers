@@ -50,6 +50,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   (1916), Acta Mathematica **41** (1), 271–284, `doi:10.1007/bf02422947`, `MR1555153`.
 * [P. B. Yale, *Automorphisms of the Complex Numbers*][yale_1966] (1966), Mathematics Magazine
   **39** (3), 135–141, `doi:10.1080/0025570x.1966.11975699`.
+* Ljiljana Arambašić, Alexander Guterman, Bojan Kuzma, Rajna Rajić, Svetlana Zhilina, *What does
+  Birkhoff-James orthogonality know about the norm?*, arXiv:2109.09414 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -120,7 +123,7 @@ private lemma path_of_continuousOn_Icc_nontrivial {a b : ℝ} {r : ℝ → ℂ}
     exact hne (by rw [h1, h2])
   let φ : unitInterval → ℝ := fun s ↦ a + (s : ℝ) * (b - a)
   have hφ_mem : ∀ s : unitInterval, φ s ∈ Set.Icc a b := fun s ↦
-    ⟨by nlinarith [s.2.1, hab_le], by nlinarith [s.2.2, hab_le]⟩
+    ⟨by nlinarith [s.property.1, hab_le], by nlinarith [s.property.2, hab_le]⟩
   let γ : Path (r a) (r b) :=
     { toFun := r ∘ φ
       continuous_toFun := hr_cont.comp_continuous (by dsimp only [φ]; fun_prop) hφ_mem

@@ -78,15 +78,15 @@ def decodeNatBits : {w : ℕ} → (Fin w → Bool) → ℕ
     decodeNatBits f = (if f 0 then 1 else 0) + 2 * decodeNatBits (f ∘ Fin.succ) := rfl
 
 private lemma decodeNatBits_encode {w x : ℕ} (hx : x < 2 ^ w) :
-    decodeNatBits (fun i : Fin w ↦ Nat.testBit x i.1) = x := by
+    decodeNatBits (fun i : Fin w ↦ Nat.testBit x i.val) = x := by
   induction w generalizing x with
   | zero =>
     obtain rfl : x = 0 := by omega
     rfl
   | succ w ih =>
     rw [decodeNatBits_succ]
-    have htl : ((fun i : Fin (w + 1) ↦ Nat.testBit x i.1) ∘ Fin.succ) =
-        (fun i : Fin w ↦ Nat.testBit (x / 2) i.1) := by
+    have htl : ((fun i : Fin (w + 1) ↦ Nat.testBit x i.val) ∘ Fin.succ) =
+        (fun i : Fin w ↦ Nat.testBit (x / 2) i.val) := by
       funext i; simp [Function.comp_apply, Nat.testBit_div_two]
     rw [htl, ih (by rw [pow_succ'] at hx; omega)]
     have h0 : Nat.testBit x 0 = (x % 2 == 1) := by
@@ -102,11 +102,12 @@ private lemma decodeNatBits_encode {w x : ℕ} (hx : x < 2 ^ w) :
 /-- Fixed-width encoding of `Option (Fin N)` into `bitWidth (N + 1)` bits (`none` = `0`,
 `some x` = `x.1 + 1`). -/
 def encodeOptFinBits (N : ℕ) (o : Option (Fin N)) (i : Fin (bitWidth (N + 1))) : Bool :=
-  Nat.testBit (match o with | none => 0 | some x => x.1 + 1) i.1
+  Nat.testBit (match o with | none => 0 | some x => x.val + 1) i.val
 
 /-- Definitional unfolding of `Computability.encodeOptFinBits`. -/
 lemma encodeOptFinBits_def (N : ℕ) (o : Option (Fin N)) (i : Fin (bitWidth (N + 1))) :
-    encodeOptFinBits N o i = Nat.testBit (match o with | none => 0 | some x => x.1 + 1) i.1 := rfl
+    encodeOptFinBits N o i =
+        Nat.testBit (match o with | none => 0 | some x => x.val + 1) i.val := rfl
 
 /-- Decoding of `bitWidth (N + 1)` bits back to `Option (Fin N)`. -/
 def decodeOptFinBits (N : ℕ) (f : Fin (bitWidth (N + 1)) → Bool) : Option (Fin N) :=
@@ -130,37 +131,38 @@ lemma decodeOptFinBits_def (N : ℕ) (f : Fin (bitWidth (N + 1)) → Bool) :
       decodeNatBits_encode (lt_two_pow_bitWidth (Nat.zero_lt_succ N))
     rw [decodeOptFinBits_def, hd]
   | some x =>
-    have hd : decodeNatBits (encodeOptFinBits N (some x)) = x.1 + 1 :=
-      decodeNatBits_encode (lt_two_pow_bitWidth (Nat.succ_lt_succ x.2))
-    rw [decodeOptFinBits_def, hd]; simp [x.2]
+    have hd : decodeNatBits (encodeOptFinBits N (some x)) = x.val + 1 :=
+      decodeNatBits_encode (lt_two_pow_bitWidth (Nat.succ_lt_succ x.isLt))
+    rw [decodeOptFinBits_def, hd]; simp [x.isLt]
 
 /-- Encodes `(opc, v)` into `bitWidth (nPC + 1) + bitWidth nσ` bits. -/
 def encodeCtrlBits (nPC nσ : ℕ) (opc : Option (Fin nPC)) (v : Fin nσ)
     (i : Fin (bitWidth (nPC + 1) + bitWidth nσ)) : Bool :=
-  if h : i.1 < bitWidth (nPC + 1) then encodeOptFinBits nPC opc ⟨i.1, h⟩
-  else Nat.testBit v.1 (i.1 - bitWidth (nPC + 1))
+  if h : i.val < bitWidth (nPC + 1) then encodeOptFinBits nPC opc ⟨i.val, h⟩
+  else Nat.testBit v.val (i.val - bitWidth (nPC + 1))
 
 /-- Definitional unfolding of `Computability.encodeCtrlBits`. -/
 lemma encodeCtrlBits_def (nPC nσ : ℕ) (opc : Option (Fin nPC)) (v : Fin nσ)
     (i : Fin (bitWidth (nPC + 1) + bitWidth nσ)) :
     encodeCtrlBits nPC nσ opc v i =
-      if h : i.1 < bitWidth (nPC + 1) then encodeOptFinBits nPC opc ⟨i.1, h⟩
-      else Nat.testBit v.1 (i.1 - bitWidth (nPC + 1)) := rfl
+      if h : i.val < bitWidth (nPC + 1) then encodeOptFinBits nPC opc ⟨i.val, h⟩
+      else Nat.testBit v.val (i.val - bitWidth (nPC + 1)) := rfl
 
 /-- Decodes `bitWidth (nPC + 1) + bitWidth nσ` bits into `Option (Fin nPC) × Option (Fin nσ)`. -/
 def decodeCtrlBits (nPC nσ : ℕ) (f : Fin (bitWidth (nPC + 1) + bitWidth nσ) → Bool) :
     Option (Fin nPC) × Option (Fin nσ) :=
-  let opc := decodeOptFinBits nPC (fun i ↦ f ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩)
+  let opc := decodeOptFinBits nPC (fun i ↦ f ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩)
   let vn := decodeNatBits (fun i : Fin (bitWidth nσ) ↦
-    f ⟨bitWidth (nPC + 1) + i.1, Nat.add_lt_add_left i.2 _⟩)
+    f ⟨bitWidth (nPC + 1) + i.val, Nat.add_lt_add_left i.isLt _⟩)
   (opc, if hv : vn < nσ then some ⟨vn, hv⟩ else none)
 
 /-- Definitional unfolding of `Computability.decodeCtrlBits`. -/
 lemma decodeCtrlBits_def (nPC nσ : ℕ) (f : Fin (bitWidth (nPC + 1) + bitWidth nσ) → Bool) :
     decodeCtrlBits nPC nσ f =
-      let opc := decodeOptFinBits nPC (fun i ↦ f ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩)
+      let opc := decodeOptFinBits nPC (fun i ↦ f ⟨i.val, lt_of_lt_of_le i.isLt
+          (Nat.le_add_right _ _)⟩)
       let vn := decodeNatBits (fun i : Fin (bitWidth nσ) ↦
-        f ⟨bitWidth (nPC + 1) + i.1, Nat.add_lt_add_left i.2 _⟩)
+        f ⟨bitWidth (nPC + 1) + i.val, Nat.add_lt_add_left i.isLt _⟩)
       (opc, if hv : vn < nσ then some ⟨vn, hv⟩ else none) := rfl
 
 /-- Left-inverse round-trip for `decodeCtrlBits` and `encodeCtrlBits`. -/
@@ -168,20 +170,21 @@ lemma decodeCtrlBits_def (nPC nσ : ℕ) (f : Fin (bitWidth (nPC + 1) + bitWidth
     (opc : Option (Fin nPC)) (v : Fin nσ) :
     decodeCtrlBits nPC nσ (encodeCtrlBits nPC nσ opc v) = (opc, some v) := by
   have h1 : (fun i : Fin (bitWidth (nPC + 1)) ↦
-      encodeCtrlBits nPC nσ opc v ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩) =
+      encodeCtrlBits nPC nσ opc v ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩) =
       encodeOptFinBits nPC opc := by
-    funext i; simp [encodeCtrlBits, i.2]
+    funext i; simp [encodeCtrlBits, i.isLt]
   have h2 : decodeNatBits (fun i : Fin (bitWidth nσ) ↦
-      encodeCtrlBits nPC nσ opc v ⟨bitWidth (nPC + 1) + i.1, Nat.add_lt_add_left i.2 _⟩) = v.1 := by
+      encodeCtrlBits nPC nσ opc v ⟨bitWidth (nPC + 1) + i.val, Nat.add_lt_add_left i.isLt _⟩) =
+          v.val := by
     have hf : (fun i : Fin (bitWidth nσ) ↦
-        encodeCtrlBits nPC nσ opc v ⟨bitWidth (nPC + 1) + i.1, Nat.add_lt_add_left i.2 _⟩) =
-        (fun i : Fin (bitWidth nσ) ↦ Nat.testBit v.1 i.1) := by
+        encodeCtrlBits nPC nσ opc v ⟨bitWidth (nPC + 1) + i.val, Nat.add_lt_add_left i.isLt _⟩) =
+        (fun i : Fin (bitWidth nσ) ↦ Nat.testBit v.val i.val) := by
       funext i
-      simp [encodeCtrlBits, show ¬ (bitWidth (nPC + 1) + i.1 < bitWidth (nPC + 1)) by omega]
-    rw [hf]; exact decodeNatBits_encode (lt_two_pow_bitWidth v.2)
+      simp [encodeCtrlBits, show ¬ (bitWidth (nPC + 1) + i.val < bitWidth (nPC + 1)) by omega]
+    rw [hf]; exact decodeNatBits_encode (lt_two_pow_bitWidth v.isLt)
   rw [decodeCtrlBits_def]; dsimp only
   rw [h1, decodeOptFinBits_encodeOptFinBits, h2]
-  simp [v.2]
+  simp [v.isLt]
 
 /-! ### Section 2: Machine-Static Local Boolean Relations and Uniform Auxiliary Bound -/
 
@@ -215,11 +218,11 @@ lemma microRelInitCtrl_def {tm : FinTM2} (M : MicroCompiled tm) (w : Fin (microB
 def microRelCtrl {tm : FinTM2} (M : MicroCompiled tm) :
     (Fin (2 * microBCtrl M + microBSym M) → Bool) → Bool := fun w ↦
   let c0 := decodeCtrlBits M.nPC M.nσ
-    fun i ↦ w ⟨i.1, by dsimp only [microBCtrl] at i ⊢; omega⟩
+    fun i ↦ w ⟨i.val, by dsimp only [microBCtrl] at i ⊢; omega⟩
   let hs := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBCtrl M + i.1, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
+    fun i ↦ w ⟨microBCtrl M + i.val, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   let c1 := decodeCtrlBits M.nPC M.nσ
-    fun i ↦ w ⟨microBCtrl M + microBSym M + i.1,
+    fun i ↦ w ⟨microBCtrl M + microBSym M + i.val,
       by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   match c0.2, c1.2 with
   | some v0, some v1 =>
@@ -232,11 +235,11 @@ lemma microRelCtrl_def {tm : FinTM2} (M : MicroCompiled tm)
     (w : Fin (2 * microBCtrl M + microBSym M) → Bool) :
     microRelCtrl M w =
       let c0 := decodeCtrlBits M.nPC M.nσ
-        fun i ↦ w ⟨i.1, by dsimp only [microBCtrl] at i ⊢; omega⟩
+        fun i ↦ w ⟨i.val, by dsimp only [microBCtrl] at i ⊢; omega⟩
       let hs := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBCtrl M + i.1, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
+        fun i ↦ w ⟨microBCtrl M + i.val, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       let c1 := decodeCtrlBits M.nPC M.nσ
-        fun i ↦ w ⟨microBCtrl M + microBSym M + i.1,
+        fun i ↦ w ⟨microBCtrl M + microBSym M + i.val,
           by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       match c0.2, c1.2 with
       | some v0, some v1 =>
@@ -248,11 +251,11 @@ lemma microRelCtrl_def {tm : FinTM2} (M : MicroCompiled tm)
 def microRelHead {tm : FinTM2} (M : MicroCompiled tm) (k : Fin M.nK) :
     (Fin (microBCtrl M + 2 * microBSym M) → Bool) → Bool := fun w ↦
   let c0 := decodeCtrlBits M.nPC M.nσ
-    fun i ↦ w ⟨i.1, by dsimp only [microBCtrl] at i ⊢; omega⟩
+    fun i ↦ w ⟨i.val, by dsimp only [microBCtrl] at i ⊢; omega⟩
   let hs := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBCtrl M + i.1, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
+    fun i ↦ w ⟨microBCtrl M + i.val, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   let top := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBCtrl M + microBSym M + i.1,
+    fun i ↦ w ⟨microBCtrl M + microBSym M + i.val,
       by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   match c0.1, c0.2 with
   | none, some _ => true
@@ -267,11 +270,11 @@ lemma microRelHead_def {tm : FinTM2} (M : MicroCompiled tm) (k : Fin M.nK)
     (w : Fin (microBCtrl M + 2 * microBSym M) → Bool) :
     microRelHead M k w =
       let c0 := decodeCtrlBits M.nPC M.nσ
-        fun i ↦ w ⟨i.1, by dsimp only [microBCtrl] at i ⊢; omega⟩
+        fun i ↦ w ⟨i.val, by dsimp only [microBCtrl] at i ⊢; omega⟩
       let hs := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBCtrl M + i.1, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
+        fun i ↦ w ⟨microBCtrl M + i.val, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       let top := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBCtrl M + microBSym M + i.1,
+        fun i ↦ w ⟨microBCtrl M + microBSym M + i.val,
           by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       match c0.1, c0.2 with
       | none, some _ => true
@@ -285,17 +288,17 @@ lemma microRelHead_def {tm : FinTM2} (M : MicroCompiled tm) (k : Fin M.nK)
 def microRelCell {tm : FinTM2} (M : MicroCompiled tm) (k : Fin M.nK) (isZero isLast : Bool) :
     (Fin (microBCtrl M + 4 * microBSym M) → Bool) → Bool := fun w ↦
   let c0 := decodeCtrlBits M.nPC M.nσ
-    fun i ↦ w ⟨i.1, by dsimp only [microBCtrl] at i ⊢; omega⟩
+    fun i ↦ w ⟨i.val, by dsimp only [microBCtrl] at i ⊢; omega⟩
   let left := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBCtrl M + i.1, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
+    fun i ↦ w ⟨microBCtrl M + i.val, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   let cur := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBCtrl M + microBSym M + i.1,
+    fun i ↦ w ⟨microBCtrl M + microBSym M + i.val,
       by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   let right := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBCtrl M + 2 * microBSym M + i.1,
+    fun i ↦ w ⟨microBCtrl M + 2 * microBSym M + i.val,
       by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   let next := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBCtrl M + 3 * microBSym M + i.1,
+    fun i ↦ w ⟨microBCtrl M + 3 * microBSym M + i.val,
       by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   match c0.1, c0.2 with
   | none, some _ => decide (next = cur)
@@ -315,17 +318,17 @@ lemma microRelCell_def {tm : FinTM2} (M : MicroCompiled tm) (k : Fin M.nK) (isZe
     (w : Fin (microBCtrl M + 4 * microBSym M) → Bool) :
     microRelCell M k isZero isLast w =
       let c0 := decodeCtrlBits M.nPC M.nσ
-        fun i ↦ w ⟨i.1, by dsimp only [microBCtrl] at i ⊢; omega⟩
+        fun i ↦ w ⟨i.val, by dsimp only [microBCtrl] at i ⊢; omega⟩
       let left := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBCtrl M + i.1, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
+        fun i ↦ w ⟨microBCtrl M + i.val, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       let cur := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBCtrl M + microBSym M + i.1,
+        fun i ↦ w ⟨microBCtrl M + microBSym M + i.val,
           by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       let right := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBCtrl M + 2 * microBSym M + i.1,
+        fun i ↦ w ⟨microBCtrl M + 2 * microBSym M + i.val,
           by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       let next := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBCtrl M + 3 * microBSym M + i.1,
+        fun i ↦ w ⟨microBCtrl M + 3 * microBSym M + i.val,
           by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       match c0.1, c0.2 with
       | none, some _ => decide (next = cur)
@@ -369,9 +372,9 @@ lemma microRelWitnessCell_def {tm : FinTM2} (M : MicroCompiled tm) (inR : Bool �
 def microRelWitnessBlank {tm : FinTM2} (M : MicroCompiled tm) :
     (Fin (microBSym M + microBSym M) → Bool) → Bool := fun w ↦
   let prev := decodeOptFinBits M.C
-    fun i ↦ w ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩
+    fun i ↦ w ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩
   let cur := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBSym M + i.1, Nat.add_lt_add_left i.2 _⟩
+    fun i ↦ w ⟨microBSym M + i.val, Nat.add_lt_add_left i.isLt _⟩
   match prev with
   | none => decide (cur = none)
   | some _ => true
@@ -381,9 +384,9 @@ lemma microRelWitnessBlank_def {tm : FinTM2} (M : MicroCompiled tm)
     (w : Fin (microBSym M + microBSym M) → Bool) :
     microRelWitnessBlank M w =
       let prev := decodeOptFinBits M.C
-        fun i ↦ w ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩
+        fun i ↦ w ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩
       let cur := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBSym M + i.1, Nat.add_lt_add_left i.2 _⟩
+        fun i ↦ w ⟨microBSym M + i.val, Nat.add_lt_add_left i.isLt _⟩
       match prev with
       | none => decide (cur = none)
       | some _ => true := rfl
@@ -393,9 +396,9 @@ identifying symbols in `Fin M.C` that decode to the accepting output symbol. -/
 def microRelAccept {tm : FinTM2} (M : MicroCompiled tm) (isAcceptSym : Fin M.C → Bool) :
     (Fin (microBCtrl M + microBSym M) → Bool) → Bool := fun w ↦
   let c := decodeCtrlBits M.nPC M.nσ
-    fun i ↦ w ⟨i.1, by dsimp only [microBCtrl] at i ⊢; omega⟩
+    fun i ↦ w ⟨i.val, by dsimp only [microBCtrl] at i ⊢; omega⟩
   let top := decodeOptFinBits M.C
-    fun i ↦ w ⟨microBCtrl M + i.1, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
+    fun i ↦ w ⟨microBCtrl M + i.val, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
   match c.1, c.2, top with
   | none, some _, some sym => isAcceptSym sym
   | _, _, _ => false
@@ -405,9 +408,9 @@ lemma microRelAccept_def {tm : FinTM2} (M : MicroCompiled tm) (isAcceptSym : Fin
     (w : Fin (microBCtrl M + microBSym M) → Bool) :
     microRelAccept M isAcceptSym w =
       let c := decodeCtrlBits M.nPC M.nσ
-        fun i ↦ w ⟨i.1, by dsimp only [microBCtrl] at i ⊢; omega⟩
+        fun i ↦ w ⟨i.val, by dsimp only [microBCtrl] at i ⊢; omega⟩
       let top := decodeOptFinBits M.C
-        fun i ↦ w ⟨microBCtrl M + i.1, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
+        fun i ↦ w ⟨microBCtrl M + i.val, by dsimp only [microBCtrl, microBSym] at i ⊢; omega⟩
       match c.1, c.2, top with
       | none, some _, some sym => isAcceptSym sym
       | _, _, _ => false := rfl
@@ -592,120 +595,121 @@ lemma cellVar_lt {t k j b : ℕ} (ht : t ≤ P.T) (hk : k < P.M.nK) (hj : j < P.
 
 /-- Wire vector for `ctrl(t)`. -/
 def wiresCtrl (t : ℕ) (ht : t ≤ P.T) (i : Fin (microBCtrl P.M)) : Fin P.numBaseVars :=
-  ⟨P.ctrlVar t i.1, P.ctrlVar_lt ht i.2⟩
+  ⟨P.ctrlVar t i.val, P.ctrlVar_lt ht i.isLt⟩
 
 /-- Definitional unfolding of `TableauParams.wiresCtrl`. -/
 lemma wiresCtrl_def (t : ℕ) (ht : t ≤ P.T) (i : Fin (microBCtrl P.M)) :
-    P.wiresCtrl t ht i = ⟨P.ctrlVar t i.1, P.ctrlVar_lt ht i.2⟩ := rfl
+    P.wiresCtrl t ht i = ⟨P.ctrlVar t i.val, P.ctrlVar_lt ht i.isLt⟩ := rfl
 
 @[simp]
 lemma wiresCtrl_val (t : ℕ) (ht : t ≤ P.T) (i : Fin (microBCtrl P.M)) :
-    (P.wiresCtrl t ht i).1 = P.ctrlVar t i.1 := rfl
+    (P.wiresCtrl t ht i).val = P.ctrlVar t i.val := rfl
 
 /-- Wire vector for `headSym(t)`. -/
 def wiresHead (t : ℕ) (ht : t ≤ P.T) (i : Fin (microBSym P.M)) : Fin P.numBaseVars :=
-  ⟨P.headVar t i.1, P.headVar_lt ht i.2⟩
+  ⟨P.headVar t i.val, P.headVar_lt ht i.isLt⟩
 
 /-- Definitional unfolding of `TableauParams.wiresHead`. -/
 lemma wiresHead_def (t : ℕ) (ht : t ≤ P.T) (i : Fin (microBSym P.M)) :
-    P.wiresHead t ht i = ⟨P.headVar t i.1, P.headVar_lt ht i.2⟩ := rfl
+    P.wiresHead t ht i = ⟨P.headVar t i.val, P.headVar_lt ht i.isLt⟩ := rfl
 
 @[simp]
 lemma wiresHead_val (t : ℕ) (ht : t ≤ P.T) (i : Fin (microBSym P.M)) :
-    (P.wiresHead t ht i).1 = P.headVar t i.1 := rfl
+    (P.wiresHead t ht i).val = P.headVar t i.val := rfl
 
 /-- Wire vector for `cell(t, k, j)`. -/
 def wiresCell (t : ℕ) (ht : t ≤ P.T) (k : Fin P.M.nK) (j : ℕ) (hj : j < P.S)
     (i : Fin (microBSym P.M)) : Fin P.numBaseVars :=
-  ⟨P.cellVar t k.1 j i.1, P.cellVar_lt ht k.2 hj i.2⟩
+  ⟨P.cellVar t k.val j i.val, P.cellVar_lt ht k.isLt hj i.isLt⟩
 
 /-- Definitional unfolding of `TableauParams.wiresCell`. -/
 lemma wiresCell_def (t : ℕ) (ht : t ≤ P.T) (k : Fin P.M.nK) (j : ℕ) (hj : j < P.S)
     (i : Fin (microBSym P.M)) :
-    P.wiresCell t ht k j hj i = ⟨P.cellVar t k.1 j i.1, P.cellVar_lt ht k.2 hj i.2⟩ := rfl
+    P.wiresCell t ht k j hj i = ⟨P.cellVar t k.val j i.val, P.cellVar_lt ht k.isLt hj i.isLt⟩ := rfl
 
 @[simp]
 lemma wiresCell_val (t : ℕ) (ht : t ≤ P.T) (k : Fin P.M.nK) (j : ℕ) (hj : j < P.S)
     (i : Fin (microBSym P.M)) :
-    (P.wiresCell t ht k j hj i).1 = P.cellVar t k.1 j i.1 := rfl
+    (P.wiresCell t ht k j hj i).val = P.cellVar t k.val j i.val := rfl
 
 /-- Concatenation of two `Fin`-indexed wire vectors. -/
 def appendWires {m₁ m₂ N : ℕ} (u : Fin m₁ → Fin N) (v : Fin m₂ → Fin N)
     (i : Fin (m₁ + m₂)) : Fin N :=
-  if h : i.1 < m₁ then u ⟨i.1, h⟩ else v ⟨i.1 - m₁, by omega⟩
+  if h : i.val < m₁ then u ⟨i.val, h⟩ else v ⟨i.val - m₁, by omega⟩
 
 /-- Definitional unfolding of `TableauParams.appendWires`. -/
 lemma appendWires_def {m₁ m₂ N : ℕ} (u : Fin m₁ → Fin N) (v : Fin m₂ → Fin N)
     (i : Fin (m₁ + m₂)) :
-    appendWires u v i = if h : i.1 < m₁ then u ⟨i.1, h⟩ else v ⟨i.1 - m₁, by omega⟩ := rfl
+    appendWires u v i = if h : i.val < m₁ then u ⟨i.val, h⟩ else v ⟨i.val - m₁, by omega⟩ := rfl
 
 @[simp]
 lemma appendWires_val {m₁ m₂ N : ℕ} (u : Fin m₁ → Fin N) (v : Fin m₂ → Fin N)
     (i : Fin (m₁ + m₂)) :
-    (appendWires u v i).1 =
-      if h : i.1 < m₁ then (u ⟨i.1, h⟩).1 else (v ⟨i.1 - m₁, by omega⟩).1 := by
+    (appendWires u v i).val =
+      if h : i.val < m₁ then (u ⟨i.val, h⟩).val else (v ⟨i.val - m₁, by omega⟩).val := by
   dsimp only [appendWires]; split_ifs <;> rfl
 
 /-- Left projection of `appendWires` composed with an assignment `base`. -/
 lemma comp_appendWires_left {α : Type*} {m₁ m₂ N : ℕ} (base : Fin N → α)
     (u : Fin m₁ → Fin N) (v : Fin m₂ → Fin N) (i : Fin m₁) :
-    (base ∘ appendWires u v) ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩ = base (u i) := by
-  simp [Function.comp_apply, appendWires, i.2]
+    (base ∘ appendWires u v) ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩ =
+        base (u i) := by
+  simp [Function.comp_apply, appendWires, i.isLt]
 
 /-- Right projection of `appendWires` composed with an assignment `base`. -/
 lemma comp_appendWires_right {α : Type*} {m₁ m₂ N : ℕ} (base : Fin N → α)
     (u : Fin m₁ → Fin N) (v : Fin m₂ → Fin N) (i : Fin m₂) :
-    (base ∘ appendWires u v) ⟨m₁ + i.1, Nat.add_lt_add_left i.2 _⟩ = base (v i) := by
-  simp [Function.comp_apply, appendWires, show ¬ (m₁ + i.1 < m₁) by omega]
+    (base ∘ appendWires u v) ⟨m₁ + i.val, Nat.add_lt_add_left i.isLt _⟩ = base (v i) := by
+  simp [Function.comp_apply, appendWires, show ¬ (m₁ + i.val < m₁) by omega]
 
 /-- Wire vector `(ctrl(t), headSym(t), ctrl(t+1))` for `microRelCtrl`. -/
 def wiresCtrlStep (t : ℕ) (ht : t < P.T) :
     Fin (2 * microBCtrl P.M + microBSym P.M) → Fin P.numBaseVars := fun i ↦
-  if h1 : i.1 < microBCtrl P.M then P.wiresCtrl t (Nat.le_of_lt ht) ⟨i.1, h1⟩
-  else if h2 : i.1 < microBCtrl P.M + microBSym P.M then
-    P.wiresHead t (Nat.le_of_lt ht) ⟨i.1 - microBCtrl P.M, by omega⟩
-  else P.wiresCtrl (t + 1) ht ⟨i.1 - (microBCtrl P.M + microBSym P.M), by omega⟩
+  if h1 : i.val < microBCtrl P.M then P.wiresCtrl t (Nat.le_of_lt ht) ⟨i.val, h1⟩
+  else if h2 : i.val < microBCtrl P.M + microBSym P.M then
+    P.wiresHead t (Nat.le_of_lt ht) ⟨i.val - microBCtrl P.M, by omega⟩
+  else P.wiresCtrl (t + 1) ht ⟨i.val - (microBCtrl P.M + microBSym P.M), by omega⟩
 
 /-- Definitional unfolding of `TableauParams.wiresCtrlStep`. -/
 lemma wiresCtrlStep_def (t : ℕ) (ht : t < P.T) (i : Fin (2 * microBCtrl P.M + microBSym P.M)) :
     P.wiresCtrlStep t ht i =
-      if h1 : i.1 < microBCtrl P.M then P.wiresCtrl t (Nat.le_of_lt ht) ⟨i.1, h1⟩
-      else if h2 : i.1 < microBCtrl P.M + microBSym P.M then
-        P.wiresHead t (Nat.le_of_lt ht) ⟨i.1 - microBCtrl P.M, by omega⟩
-      else P.wiresCtrl (t + 1) ht ⟨i.1 - (microBCtrl P.M + microBSym P.M), by omega⟩ := rfl
+      if h1 : i.val < microBCtrl P.M then P.wiresCtrl t (Nat.le_of_lt ht) ⟨i.val, h1⟩
+      else if h2 : i.val < microBCtrl P.M + microBSym P.M then
+        P.wiresHead t (Nat.le_of_lt ht) ⟨i.val - microBCtrl P.M, by omega⟩
+      else P.wiresCtrl (t + 1) ht ⟨i.val - (microBCtrl P.M + microBSym P.M), by omega⟩ := rfl
 
 @[simp]
 lemma wiresCtrlStep_val (t : ℕ) (ht : t < P.T) (i : Fin (2 * microBCtrl P.M + microBSym P.M)) :
-    (P.wiresCtrlStep t ht i).1 =
-      if i.1 < microBCtrl P.M then P.ctrlVar t i.1
-      else if i.1 < microBCtrl P.M + microBSym P.M then P.headVar t (i.1 - microBCtrl P.M)
-      else P.ctrlVar (t + 1) (i.1 - (microBCtrl P.M + microBSym P.M)) := by
+    (P.wiresCtrlStep t ht i).val =
+      if i.val < microBCtrl P.M then P.ctrlVar t i.val
+      else if i.val < microBCtrl P.M + microBSym P.M then P.headVar t (i.val - microBCtrl P.M)
+      else P.ctrlVar (t + 1) (i.val - (microBCtrl P.M + microBSym P.M)) := by
   dsimp only [wiresCtrlStep, wiresCtrl, wiresHead]; split_ifs <;> rfl
 
 /-- Wire vector `(ctrl(t), headSym(t), cell(t, k, 0))` for `microRelHead k`. -/
 def wiresHeadCheck (t : ℕ) (ht : t ≤ P.T) (k : Fin P.M.nK) :
     Fin (microBCtrl P.M + 2 * microBSym P.M) → Fin P.numBaseVars := fun i ↦
-  if h1 : i.1 < microBCtrl P.M then P.wiresCtrl t ht ⟨i.1, h1⟩
-  else if h2 : i.1 < microBCtrl P.M + microBSym P.M then
-    P.wiresHead t ht ⟨i.1 - microBCtrl P.M, by omega⟩
-  else P.wiresCell t ht k 0 P.S_pos ⟨i.1 - (microBCtrl P.M + microBSym P.M), by omega⟩
+  if h1 : i.val < microBCtrl P.M then P.wiresCtrl t ht ⟨i.val, h1⟩
+  else if h2 : i.val < microBCtrl P.M + microBSym P.M then
+    P.wiresHead t ht ⟨i.val - microBCtrl P.M, by omega⟩
+  else P.wiresCell t ht k 0 P.S_pos ⟨i.val - (microBCtrl P.M + microBSym P.M), by omega⟩
 
 /-- Definitional unfolding of `TableauParams.wiresHeadCheck`. -/
 lemma wiresHeadCheck_def (t : ℕ) (ht : t ≤ P.T) (k : Fin P.M.nK)
     (i : Fin (microBCtrl P.M + 2 * microBSym P.M)) :
     P.wiresHeadCheck t ht k i =
-      if h1 : i.1 < microBCtrl P.M then P.wiresCtrl t ht ⟨i.1, h1⟩
-      else if h2 : i.1 < microBCtrl P.M + microBSym P.M then
-        P.wiresHead t ht ⟨i.1 - microBCtrl P.M, by omega⟩
-      else P.wiresCell t ht k 0 P.S_pos ⟨i.1 - (microBCtrl P.M + microBSym P.M), by omega⟩ := rfl
+      if h1 : i.val < microBCtrl P.M then P.wiresCtrl t ht ⟨i.val, h1⟩
+      else if h2 : i.val < microBCtrl P.M + microBSym P.M then
+        P.wiresHead t ht ⟨i.val - microBCtrl P.M, by omega⟩
+      else P.wiresCell t ht k 0 P.S_pos ⟨i.val - (microBCtrl P.M + microBSym P.M), by omega⟩ := rfl
 
 @[simp]
 lemma wiresHeadCheck_val (t : ℕ) (ht : t ≤ P.T) (k : Fin P.M.nK)
     (i : Fin (microBCtrl P.M + 2 * microBSym P.M)) :
-    (P.wiresHeadCheck t ht k i).1 =
-      if i.1 < microBCtrl P.M then P.ctrlVar t i.1
-      else if i.1 < microBCtrl P.M + microBSym P.M then P.headVar t (i.1 - microBCtrl P.M)
-      else P.cellVar t k.1 0 (i.1 - (microBCtrl P.M + microBSym P.M)) := by
+    (P.wiresHeadCheck t ht k i).val =
+      if i.val < microBCtrl P.M then P.ctrlVar t i.val
+      else if i.val < microBCtrl P.M + microBSym P.M then P.headVar t (i.val - microBCtrl P.M)
+      else P.cellVar t k.val 0 (i.val - (microBCtrl P.M + microBSym P.M)) := by
   dsimp only [wiresHeadCheck, wiresCtrl, wiresHead, wiresCell]; split_ifs <;> rfl
 
 /-- Wire vector `(ctrl(t), cell(t,k,j-1), cell(t,k,j), cell(t,k,min(j+1,S-1)), cell(t+1,k,j))`
@@ -719,14 +723,14 @@ def wiresCellStep (t : ℕ) (ht : t < P.T) (k : Fin P.M.nK) (j : ℕ) (hj : j < 
   let jRight := if j + 1 < P.S then j + 1 else j
   have hjL : jLeft < P.S := by omega
   have hjR : jRight < P.S := by dsimp only [jRight]; split_ifs <;> omega
-  if h0 : i.1 < microBCtrl P.M then P.wiresCtrl t ht0 ⟨i.1, h0⟩
-  else if h1 : i.1 < microBCtrl P.M + microBSym P.M then
-    P.wiresCell t ht0 k jLeft hjL ⟨i.1 - microBCtrl P.M, by omega⟩
-  else if h2 : i.1 < microBCtrl P.M + 2 * microBSym P.M then
-    P.wiresCell t ht0 k j hj ⟨i.1 - (microBCtrl P.M + microBSym P.M), by omega⟩
-  else if h3 : i.1 < microBCtrl P.M + 3 * microBSym P.M then
-    P.wiresCell t ht0 k jRight hjR ⟨i.1 - (microBCtrl P.M + 2 * microBSym P.M), by omega⟩
-  else P.wiresCell (t + 1) ht k j hj ⟨i.1 - (microBCtrl P.M + 3 * microBSym P.M), by omega⟩
+  if h0 : i.val < microBCtrl P.M then P.wiresCtrl t ht0 ⟨i.val, h0⟩
+  else if h1 : i.val < microBCtrl P.M + microBSym P.M then
+    P.wiresCell t ht0 k jLeft hjL ⟨i.val - microBCtrl P.M, by omega⟩
+  else if h2 : i.val < microBCtrl P.M + 2 * microBSym P.M then
+    P.wiresCell t ht0 k j hj ⟨i.val - (microBCtrl P.M + microBSym P.M), by omega⟩
+  else if h3 : i.val < microBCtrl P.M + 3 * microBSym P.M then
+    P.wiresCell t ht0 k jRight hjR ⟨i.val - (microBCtrl P.M + 2 * microBSym P.M), by omega⟩
+  else P.wiresCell (t + 1) ht k j hj ⟨i.val - (microBCtrl P.M + 3 * microBSym P.M), by omega⟩
 
 /-- Definitional unfolding of `TableauParams.wiresCellStep`. -/
 lemma wiresCellStep_def (t : ℕ) (ht : t < P.T) (k : Fin P.M.nK) (j : ℕ) (hj : j < P.S)
@@ -737,29 +741,29 @@ lemma wiresCellStep_def (t : ℕ) (ht : t < P.T) (k : Fin P.M.nK) (j : ℕ) (hj 
       let jRight := if j + 1 < P.S then j + 1 else j
       have hjL : jLeft < P.S := by omega
       have hjR : jRight < P.S := by dsimp only [jRight]; split_ifs <;> omega
-      if h0 : i.1 < microBCtrl P.M then P.wiresCtrl t ht0 ⟨i.1, h0⟩
-      else if h1 : i.1 < microBCtrl P.M + microBSym P.M then
-        P.wiresCell t ht0 k jLeft hjL ⟨i.1 - microBCtrl P.M, by omega⟩
-      else if h2 : i.1 < microBCtrl P.M + 2 * microBSym P.M then
-        P.wiresCell t ht0 k j hj ⟨i.1 - (microBCtrl P.M + microBSym P.M), by omega⟩
-      else if h3 : i.1 < microBCtrl P.M + 3 * microBSym P.M then
-        P.wiresCell t ht0 k jRight hjR ⟨i.1 - (microBCtrl P.M + 2 * microBSym P.M), by omega⟩
-      else P.wiresCell (t + 1) ht k j hj ⟨i.1 - (microBCtrl P.M + 3 * microBSym P.M), by omega⟩ :=
+      if h0 : i.val < microBCtrl P.M then P.wiresCtrl t ht0 ⟨i.val, h0⟩
+      else if h1 : i.val < microBCtrl P.M + microBSym P.M then
+        P.wiresCell t ht0 k jLeft hjL ⟨i.val - microBCtrl P.M, by omega⟩
+      else if h2 : i.val < microBCtrl P.M + 2 * microBSym P.M then
+        P.wiresCell t ht0 k j hj ⟨i.val - (microBCtrl P.M + microBSym P.M), by omega⟩
+      else if h3 : i.val < microBCtrl P.M + 3 * microBSym P.M then
+        P.wiresCell t ht0 k jRight hjR ⟨i.val - (microBCtrl P.M + 2 * microBSym P.M), by omega⟩
+      else P.wiresCell (t + 1) ht k j hj ⟨i.val - (microBCtrl P.M + 3 * microBSym P.M), by omega⟩ :=
   rfl
 
 @[simp]
 lemma wiresCellStep_val (t : ℕ) (ht : t < P.T) (k : Fin P.M.nK) (j : ℕ) (hj : j < P.S)
     (i : Fin (microBCtrl P.M + 4 * microBSym P.M)) :
-    (P.wiresCellStep t ht k j hj i).1 =
-      if i.1 < microBCtrl P.M then P.ctrlVar t i.1
-      else if i.1 < microBCtrl P.M + microBSym P.M then
-        P.cellVar t k.1 (j - 1) (i.1 - microBCtrl P.M)
-      else if i.1 < microBCtrl P.M + 2 * microBSym P.M then
-        P.cellVar t k.1 j (i.1 - (microBCtrl P.M + microBSym P.M))
-      else if i.1 < microBCtrl P.M + 3 * microBSym P.M then
-        P.cellVar t k.1 (if j + 1 < P.S then j + 1 else j)
-          (i.1 - (microBCtrl P.M + 2 * microBSym P.M))
-      else P.cellVar (t + 1) k.1 j (i.1 - (microBCtrl P.M + 3 * microBSym P.M)) := by
+    (P.wiresCellStep t ht k j hj i).val =
+      if i.val < microBCtrl P.M then P.ctrlVar t i.val
+      else if i.val < microBCtrl P.M + microBSym P.M then
+        P.cellVar t k.val (j - 1) (i.val - microBCtrl P.M)
+      else if i.val < microBCtrl P.M + 2 * microBSym P.M then
+        P.cellVar t k.val j (i.val - (microBCtrl P.M + microBSym P.M))
+      else if i.val < microBCtrl P.M + 3 * microBSym P.M then
+        P.cellVar t k.val (if j + 1 < P.S then j + 1 else j)
+          (i.val - (microBCtrl P.M + 2 * microBSym P.M))
+      else P.cellVar (t + 1) k.val j (i.val - (microBCtrl P.M + 3 * microBSym P.M)) := by
   dsimp only [wiresCellStep, wiresCtrl, wiresCell]; split_ifs <;> rfl
 
 /-- Initial cell gadget for `(k, j)` at `t = 0`:
@@ -821,8 +825,8 @@ def stepGadgets (t : ℕ) (ht : t < P.T) : List (GSpec P.numBaseVars) :=
         P.wiresHeadCheck t (Nat.le_of_lt ht) k⟩ : GSpec P.numBaseVars)) ++
     ((List.finRange P.M.nK).flatMap fun k ↦
       (List.finRange P.S).map fun j ↦
-        (⟨microBCtrl P.M + 4 * microBSym P.M, microRelCell P.M k (j.1 == 0) (j.1 + 1 == P.S),
-          P.wiresCellStep t ht k j.1 j.2⟩ : GSpec P.numBaseVars))
+        (⟨microBCtrl P.M + 4 * microBSym P.M, microRelCell P.M k (j.val == 0) (j.val + 1 == P.S),
+          P.wiresCellStep t ht k j.val j.isLt⟩ : GSpec P.numBaseVars))
 
 /-- Definitional unfolding of `TableauParams.stepGadgets`. -/
 lemma stepGadgets_def (t : ℕ) (ht : t < P.T) :
@@ -834,8 +838,9 @@ lemma stepGadgets_def (t : ℕ) (ht : t < P.T) :
             P.wiresHeadCheck t (Nat.le_of_lt ht) k⟩ : GSpec P.numBaseVars)) ++
         ((List.finRange P.M.nK).flatMap fun k ↦
           (List.finRange P.S).map fun j ↦
-            (⟨microBCtrl P.M + 4 * microBSym P.M, microRelCell P.M k (j.1 == 0) (j.1 + 1 == P.S),
-              P.wiresCellStep t ht k j.1 j.2⟩ : GSpec P.numBaseVars)) := rfl
+            (⟨microBCtrl P.M + 4 * microBSym P.M, microRelCell P.M k (j.val == 0) (j.val +
+                1 == P.S),
+              P.wiresCellStep t ht k j.val j.isLt⟩ : GSpec P.numBaseVars)) := rfl
 
 /-- Complete ordered list of Boolean relation gadgets for the Cook–Levin tableau:
 1. Initial control `ctrl(0)`
@@ -846,10 +851,10 @@ lemma stepGadgets_def (t : ℕ) (ht : t < P.T) :
 def tableauGadgets : List (GSpec P.numBaseVars) :=
   [⟨microBCtrl P.M, microRelInitCtrl P.M, P.wiresCtrl 0 (Nat.zero_le _)⟩] ++
   ((List.finRange P.M.nK).flatMap fun k ↦
-    (List.finRange P.S).map fun j ↦ P.initCellGadget k j.1 j.2) ++
-  ((List.finRange (P.Q - 1)).pmap (fun r hr ↦ P.witnessBlankGadget r.1 hr)
-    fun r _ ↦ by have := r.2; omega) ++
-  ((List.finRange P.T).flatMap fun t ↦ P.stepGadgets t.1 t.2) ++
+    (List.finRange P.S).map fun j ↦ P.initCellGadget k j.val j.isLt) ++
+  ((List.finRange (P.Q - 1)).pmap (fun r hr ↦ P.witnessBlankGadget r.val hr)
+    fun r _ ↦ by have := r.isLt; omega) ++
+  ((List.finRange P.T).flatMap fun t ↦ P.stepGadgets t.val t.isLt) ++
   [⟨microBCtrl P.M + microBSym P.M, microRelAccept P.M P.isAcceptSym,
     appendWires (P.wiresCtrl P.T le_rfl) (P.wiresCell P.T le_rfl (P.M.eK tm.k₁) 0 P.S_pos)⟩]
 
@@ -858,10 +863,10 @@ lemma tableauGadgets_def :
     P.tableauGadgets =
       [⟨microBCtrl P.M, microRelInitCtrl P.M, P.wiresCtrl 0 (Nat.zero_le _)⟩] ++
       ((List.finRange P.M.nK).flatMap fun k ↦
-        (List.finRange P.S).map fun j ↦ P.initCellGadget k j.1 j.2) ++
-      ((List.finRange (P.Q - 1)).pmap (fun r hr ↦ P.witnessBlankGadget r.1 hr)
-        fun r _ ↦ by have := r.2; omega) ++
-      ((List.finRange P.T).flatMap fun t ↦ P.stepGadgets t.1 t.2) ++
+        (List.finRange P.S).map fun j ↦ P.initCellGadget k j.val j.isLt) ++
+      ((List.finRange (P.Q - 1)).pmap (fun r hr ↦ P.witnessBlankGadget r.val hr)
+        fun r _ ↦ by have := r.isLt; omega) ++
+      ((List.finRange P.T).flatMap fun t ↦ P.stepGadgets t.val t.isLt) ++
       [⟨microBCtrl P.M + microBSym P.M, microRelAccept P.M P.isAcceptSym,
         appendWires (P.wiresCtrl P.T le_rfl)
           (P.wiresCell P.T le_rfl (P.M.eK tm.k₁) 0 P.S_pos)⟩] := rfl
@@ -879,10 +884,10 @@ theorem tableauGadgets_aux_le :
   · dsimp only [initCellGadget]
     by_cases hk : k = P.M.eK tm.k₀
     · rw [ite_eq_left hk]
-      by_cases h1 : j.1 < P.inSyms.length
+      by_cases h1 : j.val < P.inSyms.length
       · rw [dite_eq_left h1]; exact compile_fixSome_le P.M P.inR P.isAcceptSym _
       · rw [dite_eq_right h1]
-        by_cases h2 : j.1 < P.inSyms.length + P.Q
+        by_cases h2 : j.val < P.inSyms.length + P.Q
         · rw [ite_eq_left h2]; exact compile_witnessCell_le P.M P.inR P.isAcceptSym
         · rw [ite_eq_right h2]; exact compile_fixNone_le P.M P.inR P.isAcceptSym
     · rw [ite_eq_right hk]; exact compile_fixNone_le P.M P.inR P.isAcceptSym

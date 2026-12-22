@@ -66,7 +66,7 @@ public section
 
 namespace PaperLib.CellProbe
 
-open PaperLib.CommunicationComplexity Cslib.Communication
+open PaperLib.CommunicationComplexity PaperLib.Communication
 
 /-! ### 1. Butterfly Directed Edges, Switches, and Switch-Wire Equivalence -/
 
@@ -119,7 +119,7 @@ def butterflySwitchWireEquiv (B d : ℕ) :
       src := butterflySwitchLabel p.1.1 p.1.2
       dst := butterflySwitchLabel p.1.1 p.2
       agree_of_ne := fun h hh ↦ by simp [hh] }
-  invFun e := ((⟨e.layer, fun h ↦ e.src h.1⟩, e.src e.layer), e.dst e.layer)
+  invFun e := ((⟨e.layer, fun h ↦ e.src h.val⟩, e.src e.layer), e.dst e.layer)
   left_inv := by
     rintro ⟨⟨⟨k, u⟩, a⟩, b⟩
     refine Prod.ext (Prod.ext ?_ ?_) ?_
@@ -130,10 +130,10 @@ def butterflySwitchWireEquiv (B d : ℕ) :
   right_inv e := by
     refine ButterflyEdge.ext rfl (funext fun h ↦ ?_) (funext fun h ↦ ?_)
     · by_cases hh : h = e.layer
-      · subst hh; exact butterflySwitchLabel_self ⟨e.layer, fun h' ↦ e.src h'.1⟩ (e.src e.layer)
+      · subst hh; exact butterflySwitchLabel_self ⟨e.layer, fun h' ↦ e.src h'.val⟩ (e.src e.layer)
       · exact butterflySwitchLabel_of_ne _ _ hh
     · by_cases hh : h = e.layer
-      · subst hh; exact butterflySwitchLabel_self ⟨e.layer, fun h' ↦ e.src h'.1⟩ (e.dst e.layer)
+      · subst hh; exact butterflySwitchLabel_self ⟨e.layer, fun h' ↦ e.src h'.val⟩ (e.dst e.layer)
       · exact (butterflySwitchLabel_of_ne _ _ hh).trans (e.agree_of_ne h hh)
 
 @[simp, grind =]
@@ -154,7 +154,7 @@ theorem butterflySwitchWireEquiv_dst (B d : ℕ)
 @[simp, grind =]
 theorem butterflySwitchWireEquiv_symm_apply (B d : ℕ) (e : ButterflyEdge B d) :
     (butterflySwitchWireEquiv B d).symm e =
-      ((⟨e.layer, fun h ↦ e.src h.1⟩, e.src e.layer), e.dst e.layer) := by rfl
+      ((⟨e.layer, fun h ↦ e.src h.val⟩, e.src e.layer), e.dst e.layer) := by rfl
 
 instance instFintypeButterflyEdge (B d : ℕ) : Fintype (ButterflyEdge B d) :=
   Fintype.ofEquiv ((ButterflySwitch B d × Fin B) × Fin B) (butterflySwitchWireEquiv B d)
@@ -164,8 +164,8 @@ theorem card_butterflySwitch (B d : ℕ) :
     Fintype.card (ButterflySwitch B d) = d * B ^ (d - 1) := by
   have hne : ∀ k : Fin d, Fintype.card {h : Fin d // h ≠ k} = d - 1 := fun k ↦ by
     let eqv : {h : Fin d // h ≠ k} ≃ ↥((Finset.univ : Finset (Fin d)).erase k) :=
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ x.1⟩⟩
-        invFun := fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ x.val⟩⟩
+        invFun := fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr eqv, Fintype.card_coe, Finset.card_erase_of_mem (Finset.mem_univ k),
@@ -197,10 +197,10 @@ section CanonicalPathsAndReachability
 /-- The `k`-th hybrid vertex label along the canonical Butterfly path from `(0, s)` to `(d, t)`,
 equal to `t h` for `h < k` and `s h` for `h ≥ k`. -/
 def butterflyPathVertex {B d : ℕ} (s t : Fin d → Fin B) (k : Fin (d + 1)) : Fin d → Fin B :=
-  fun h ↦ if h.1 < k.1 then t h else s h
+  fun h ↦ if h.val < k.val then t h else s h
 
 theorem butterflyPathVertex_apply {B d : ℕ} (s t : Fin d → Fin B) (k : Fin (d + 1)) (h : Fin d) :
-    butterflyPathVertex s t k h = if h.1 < k.1 then t h else s h := by rfl
+    butterflyPathVertex s t k h = if h.val < k.val then t h else s h := by rfl
 
 @[simp, grind =]
 theorem butterflyPathVertex_zero {B d : ℕ} (s t : Fin d → Fin B) :
@@ -210,7 +210,7 @@ theorem butterflyPathVertex_zero {B d : ℕ} (s t : Fin d → Fin B) :
 @[simp, grind =]
 theorem butterflyPathVertex_last {B d : ℕ} (s t : Fin d → Fin B) :
     butterflyPathVertex s t (Fin.last d) = t := by
-  funext h; simp [butterflyPathVertex, h.2]
+  funext h; simp [butterflyPathVertex, h.isLt]
 
 /-- The `k`-th canonical Butterfly path edge `(k, v_k, v_{k+1})`. -/
 def butterflyPathEdge {B d : ℕ} (s t : Fin d → Fin B) (k : Fin d) : ButterflyEdge B d where
@@ -218,12 +218,12 @@ def butterflyPathEdge {B d : ℕ} (s t : Fin d → Fin B) (k : Fin d) : Butterfl
   src := butterflyPathVertex s t k.castSucc
   dst := butterflyPathVertex s t k.succ
   agree_of_ne h hh := by
-    have hne : h.1 ≠ k.1 := Fin.val_ne_of_ne hh
+    have hne : h.val ≠ k.val := Fin.val_ne_of_ne hh
     simp only [butterflyPathVertex, Fin.val_castSucc, Fin.val_succ]
-    by_cases hlt : h.1 < k.1
-    · have hlt' : h.1 < k.1 + 1 := by omega
+    by_cases hlt : h.val < k.val
+    · have hlt' : h.val < k.val + 1 := by omega
       simp [hlt, hlt']
-    · have hlt' : ¬ h.1 < k.1 + 1 := by omega
+    · have hlt' : ¬ h.val < k.val + 1 := by omega
       simp [hlt, hlt']
 
 @[simp, grind =]
@@ -264,9 +264,9 @@ theorem mem_butterflyCanonicalPath_iff {B d : ℕ} {s t : Fin d → Fin B} {e : 
   constructor
   · rintro ⟨k, _, rfl⟩
     refine ⟨fun h hkh ↦ ?_, fun h hhk ↦ ?_⟩
-    · have hnlt : ¬ h.1 < k.1 := not_lt.mpr hkh
+    · have hnlt : ¬ h.val < k.val := not_lt.mpr hkh
       simp [butterflyPathVertex, hnlt]
-    · have hlt : h.1 < k.1 + 1 := Nat.lt_succ_of_le hhk
+    · have hlt : h.val < k.val + 1 := Nat.lt_succ_of_le hhk
       simp [butterflyPathVertex, hlt]
   · rintro ⟨hsrc, hdst⟩
     refine ⟨e.layer, Finset.mem_univ _, ?_⟩
@@ -307,7 +307,7 @@ theorem IsButterflyWalk.eq_butterflyPathVertex {B d : ℕ} {E : Finset (Butterfl
     u = butterflyPathVertex s t := by
   rcases hu with ⟨hu0, hud, hstep⟩
   have hge : ∀ (m : ℕ) (hm : m ≤ d) (h : Fin d),
-      m ≤ h.1 → u ⟨m, Nat.lt_succ_of_le hm⟩ h = s h := by
+      m ≤ h.val → u ⟨m, Nat.lt_succ_of_le hm⟩ h = s h := by
     intro m
     induction m with
     | zero => intro _ h _; exact congrFun hu0 h
@@ -321,7 +321,7 @@ theorem IsButterflyWalk.eq_butterflyPathVertex {B d : ℕ} {E : Finset (Butterfl
       rw [h1, ← e.agree_of_ne h hne, h2]
       exact ih (Nat.le_of_succ_le hm) h (Nat.le_of_succ_le hmh)
   have hlt : ∀ (m : ℕ) (hm : m ≤ d) (h : Fin d),
-      h.1 < d - m → u ⟨d - m, by omega⟩ h = t h := by
+      h.val < d - m → u ⟨d - m, by omega⟩ h = t h := by
     intro m
     induction m with
     | zero => intro _ h _; simpa [Fin.last] using congrFun hud h
@@ -339,11 +339,11 @@ theorem IsButterflyWalk.eq_butterflyPathVertex {B d : ℕ} {E : Finset (Butterfl
   funext k h
   rw [butterflyPathVertex_apply]
   split_ifs with hkh
-  · have hsub : d - (d - k.1) = k.1 := by omega
-    have hk_eq : k = ⟨d - (d - k.1), by omega⟩ := Fin.ext hsub.symm
+  · have hsub : d - (d - k.val) = k.val := by omega
+    have hk_eq : k = ⟨d - (d - k.val), by omega⟩ := Fin.ext hsub.symm
     rw [hk_eq]
-    exact hlt (d - k.1) (by omega) h (by omega)
-  · exact hge k.1 (Nat.le_of_lt_succ k.2) h (not_lt.mp hkh)
+    exact hlt (d - k.val) (by omega) h (by omega)
+  · exact hge k.val (Nat.le_of_lt_succ k.isLt) h (not_lt.mp hkh)
 
 /-- Characterization of `IsButterflyWalk` via `butterflyPathVertex` and `butterflyCanonicalPath`. -/
 theorem isButterflyWalk_iff_eq_and_subset {B d : ℕ} {E : Finset (ButterflyEdge B d)}
@@ -406,12 +406,12 @@ section SwitchPermutationDecomposition
 /-- Layer-`k` permutation map induced by a switch-permutation assignment `π`. -/
 def butterflyPermStep (B d : ℕ) (π : SwitchPermAlice (ButterflySwitch B d) B)
     (k : Fin d) (i : Fin d → Fin B) : Fin d → Fin B :=
-  fun h ↦ if h = k then π ⟨k, fun h' ↦ i h'.1⟩ (i k) else i h
+  fun h ↦ if h = k then π ⟨k, fun h' ↦ i h'.val⟩ (i k) else i h
 
 @[simp, grind =]
 theorem butterflyPermStep_self (B d : ℕ) (π : SwitchPermAlice (ButterflySwitch B d) B)
     (k : Fin d) (i : Fin d → Fin B) :
-    butterflyPermStep B d π k i k = π ⟨k, fun h' ↦ i h'.1⟩ (i k) := by
+    butterflyPermStep B d π k i k = π ⟨k, fun h' ↦ i h'.val⟩ (i k) := by
   simp [butterflyPermStep]
 
 @[simp, grind =]
@@ -426,18 +426,18 @@ def butterflyPermStepEquiv (B d : ℕ) (π : SwitchPermAlice (ButterflySwitch B 
   toFun := butterflyPermStep B d π k
   invFun := butterflyPermStep B d (fun m ↦ (π m).symm) k
   left_inv i := by
-    have hsw : (⟨k, fun h' ↦ butterflyPermStep B d π k i h'.1⟩ : ButterflySwitch B d) =
-        ⟨k, fun h' ↦ i h'.1⟩ := by
-      congr 1; funext h'; exact butterflyPermStep_of_ne B d π k i h'.2
+    have hsw : (⟨k, fun h' ↦ butterflyPermStep B d π k i h'.val⟩ : ButterflySwitch B d) =
+        ⟨k, fun h' ↦ i h'.val⟩ := by
+      congr 1; funext h'; exact butterflyPermStep_of_ne B d π k i h'.property
     funext h
     by_cases hh : h = k
     · subst hh
       rw [butterflyPermStep_self, hsw, butterflyPermStep_self, Equiv.symm_apply_apply]
     · rw [butterflyPermStep_of_ne _ _ _ _ _ hh, butterflyPermStep_of_ne _ _ _ _ _ hh]
   right_inv i := by
-    have hsw : (⟨k, fun h' ↦ butterflyPermStep B d (fun m ↦ (π m).symm) k i h'.1⟩ :
-        ButterflySwitch B d) = ⟨k, fun h' ↦ i h'.1⟩ := by
-      congr 1; funext h'; exact butterflyPermStep_of_ne B d _ k i h'.2
+    have hsw : (⟨k, fun h' ↦ butterflyPermStep B d (fun m ↦ (π m).symm) k i h'.val⟩ :
+        ButterflySwitch B d) = ⟨k, fun h' ↦ i h'.val⟩ := by
+      congr 1; funext h'; exact butterflyPermStep_of_ne B d _ k i h'.property
     funext h
     by_cases hh : h = k
     · subst hh
@@ -468,7 +468,7 @@ private lemma bijective_butterflyPermWalkAux (B d : ℕ)
 /-- Layer-`k` vertex label reached from source `s` by routing through switch permutations `π`. -/
 def butterflyPermWalk (B d : ℕ) (π : SwitchPermAlice (ButterflySwitch B d) B)
     (s : Fin d → Fin B) (k : Fin (d + 1)) : Fin d → Fin B :=
-  butterflyPermWalkAux B d π k.1 (Nat.le_of_lt_succ k.2) s
+  butterflyPermWalkAux B d π k.val (Nat.le_of_lt_succ k.isLt) s
 
 @[simp, grind =]
 theorem butterflyPermWalk_zero (B d : ℕ)
@@ -486,7 +486,7 @@ bijective. -/
 theorem bijective_butterflyPermWalk (B d : ℕ)
     (π : SwitchPermAlice (ButterflySwitch B d) B) (k : Fin (d + 1)) :
     Function.Bijective (fun s ↦ butterflyPermWalk B d π s k) :=
-  bijective_butterflyPermWalkAux B d π k.1 (Nat.le_of_lt_succ k.2)
+  bijective_butterflyPermWalkAux B d π k.val (Nat.le_of_lt_succ k.isLt)
 
 /-- Source-to-sink permutation sending each source `s` to its terminal sink label under `π`. -/
 def butterflyPermSink (B d : ℕ) (π : SwitchPermAlice (ButterflySwitch B d) B)
@@ -557,7 +557,7 @@ theorem butterflyPermEdges_eq_image_switchWire (B d : ℕ)
   · intro he
     rw [butterflyPermEdges, Finset.mem_image] at he
     rcases he with ⟨⟨k, i⟩, _, rfl⟩
-    let m : ButterflySwitch B d := ⟨k, fun h ↦ i h.1⟩
+    let m : ButterflySwitch B d := ⟨k, fun h ↦ i h.val⟩
     let w : ButterflySwitch B d × Fin B := (m, i k)
     refine Finset.mem_image.mpr ⟨(w, π w.1 w.2),
       Finset.mem_image_of_mem _ (Finset.mem_univ w), ?_⟩
@@ -582,7 +582,7 @@ theorem butterflyPermEdges_eq_image_switchWire (B d : ℕ)
     · subst hh
       rw [butterflyPermEdge_dst, butterflyPermStep_self, butterflySwitchWireEquiv_dst,
         butterflySwitchLabel_self]
-      have hsw : (⟨h, fun h' ↦ i h'.1⟩ : ButterflySwitch B d) = ⟨h, u⟩ := by
+      have hsw : (⟨h, fun h' ↦ i h'.val⟩ : ButterflySwitch B d) = ⟨h, u⟩ := by
         refine Sigma.ext rfl (heq_of_eq (funext fun ⟨h', hh'⟩ ↦ ?_))
         exact butterflySwitchLabel_of_ne ⟨h, u⟩ a hh'
       rw [hsw]
@@ -854,7 +854,7 @@ private theorem solves_butterflyReachabilityNonAdaptive (B d : ℕ) :
     (Fintype.equivFin (ButterflyEdge B d)).trans (finCongr (card_butterflyEdge B d))
   suffices hiff :
       (∀ c : ↥((butterflyCanonicalPath s t).map eqv.toEmbedding : Set (Fin (d * B ^ (d + 1)))),
-        decide (eqv.symm c.1 ∈ E) = true) ↔ butterflyCanonicalPath s t ⊆ E by
+        decide (eqv.symm c.val ∈ E) = true) ↔ butterflyCanonicalPath s t ⊆ E by
     cases h : butterflyReachability B d E (s, t)
     · rw [butterflyReachability_eq_false_iff] at h
       exact decide_eq_false (h ∘ hiff.mp)

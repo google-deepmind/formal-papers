@@ -7,7 +7,7 @@ module
 public import PaperLib.Optimization.FirstOrder.VariableMetricProx
 
 import PaperLib.Analysis.Variational.InfimalConvolution
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Multi-Block ADMM: KKT Duality, Subproblems, and 2-Block Convergence
@@ -42,6 +42,11 @@ theorem and concrete non-vacuity / sharpness witnesses live in the companion mod
   `Optimization.mem_subdifferential_of_tendsto`, `Optimization.twoBlockAdmmLyapunov`,
   `Optimization.twoBlockAdmmLyapunov_step_le`, `Optimization.antitone_twoBlockAdmmLyapunov`, and
   `Optimization.tendsto_of_isMultiBlockAdmmSeq_two` (2-block ADMM convergence under injectivity).
+
+## References
+
+* João F. C. Mota, *Communication-Efficient Algorithms For Distributed Optimization*,
+  arXiv:1312.0263 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

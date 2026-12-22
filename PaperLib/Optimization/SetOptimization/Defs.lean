@@ -33,6 +33,12 @@ with bridges to `EuclideanSpace ℝ ι` via `WithLp.equiv 2 (ι → ℝ)` and `P
   `SetOptimization.euclidParetoMinimalSet_ncard_eq`,
   `SetOptimization.exists_mem_euclidParetoMinimalSet_le_of_isCompact`,
   `SetOptimization.euclidParetoMinimalSet_nonempty_of_isCompact`.
+
+## References
+
+* Gabriele Eichfelder, Ernest Quintana, *Set-based Robust Optimization of Uncertain
+  Multiobjective Problems via Epigraphical Reformulations*, arXiv:2212.14018 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

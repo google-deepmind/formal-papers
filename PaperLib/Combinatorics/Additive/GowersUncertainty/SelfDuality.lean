@@ -33,6 +33,11 @@ $U^3$ Fourier self-duality $\|\widehat{f}\|_{U^3} = \|f\|_{U^3}$ with sharpness 
   `ZMod.cubeSubgroup_eq_dualCubeSubgroup_three`, `ZMod.cubeSubgroup_eq_dualCubeSubgroup_iff`,
   `ZMod.gowersNorm_three_prodDFT_pow_eight`, `ZMod.gowersNorm_three_prodDFT`,
   `ZMod.exists_gowersNorm_prodDFT_ne`: Fourier $U^k$ expansion and exact $k = 3$ self-duality.
+
+## References
+
+* Iana Vranesko, *A counterexample to the Gowers $U^k$ uncertainty conjecture for $k\ge 6$*,
+  arXiv:2609.06531 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,7 +68,7 @@ lemma supportFinset_def (f : α → β) :
 
 @[simp, grind =] lemma supportFinset_nonempty_iff {f : α → β} :
     (supportFinset f).Nonempty ↔ f ≠ 0 := by
-  rw [Finset.nonempty_iff_ne_empty, not_iff_not, supportFinset_eq_empty_iff]
+  rw [← Finset.ne_empty_iff_nonempty, not_iff_not, supportFinset_eq_empty_iff]
 
 @[simp] lemma supportFinset_zero : supportFinset (0 : α → β) = ∅ :=
   supportFinset_eq_empty_iff.mpr rfl

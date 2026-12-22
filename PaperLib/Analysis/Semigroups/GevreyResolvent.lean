@@ -35,6 +35,13 @@ $C_0$-semigroups on complex Banach spaces (Taylor, 1989, Chapter II / Theorem 4;
 * `Semigroups.GevreyResolvent.not_resolvent_imag_unitary_id_complex`
 * `Semigroups.GevreyResolvent.not_hasGrowthBound_zero_exp_id_complex`
 * `Semigroups.GevreyResolvent.not_isGevreySemigroupOfOrder_rightShiftHalfLineL1`
+
+## References
+
+* Fredy M. Sobrado Suárez, Lesly D. Barbosa Sobrado, Gabriel L. Lacerda de Araujo, Filomena B.
+  Rodrigues Mendes, *Stability and Regularity for Double Wall Carbon Nanotubes Modeled as
+  Timoshenko Beams with Thermoelastic Effects and Intermediate Damping*, arXiv:2309.04906 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +84,7 @@ private lemma nat_add_two_rpow_le_factorial {Ψ : ℝ} (hΨ : 0 < Ψ) (n : ℕ) 
         _ = (2 * 4 ^ n) * n.factorial := by rw [h24]
     exact_mod_cast hnat
   have hexp_eq : Real.exp (n + 2 : ℝ) = Real.exp 2 * (Real.exp 1) ^ n := by
-    rw [add_comm (n : ℝ) 2, Real.exp_add, ← Real.exp_nat_mul, mul_one]
+    rw [add_comm (n : ℝ) 2, Real.exp_add, ← Real.exp_natCast_mul, mul_one]
   have hbase : (n + 2 : ℝ) ^ (n + 2) ≤
       (2 * Real.exp 2) * (4 * Real.exp 1) ^ n * (n.factorial : ℝ) := by
     refine h2.trans ?_
@@ -133,14 +140,16 @@ theorem isGevreySemigroupOfOrder_of_resolvent_imag_rpow {X : Type*} [NormedAddCo
     [NormedSpace ℂ X] [CompleteSpace X] {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M Ψ R₀ K : ℝ} (hb : S.HasGrowthBound 0 M) (hΨ0 : 0 < Ψ) (hΨ1 : Ψ < 1) (hR₀ : 0 < R₀)
     (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₀ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₀ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₀ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ)) :
     S.IsGevreySemigroupOfOrder (1 / Ψ) := by
   set R₁ : ℝ := max R₀ 1
   have hR₁ : 1 ≤ R₁ := le_max_right R₀ 1
   have hR₀_le : R₀ ≤ R₁ := le_max_left R₀ 1
-  have hres₁ : ∀ ω : ℝ, R₁ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet :=
+  have hres₁ : ∀ ω : ℝ, R₁ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet :=
     fun ω hω ↦ hres ω (hR₀_le.trans hω)
   have hbound₁ : ∀ ω : ℝ, R₁ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ) :=
@@ -443,7 +452,7 @@ theorem isGevreySemigroupOfOrder_of_limsup_resolvent_imag {X : Type*} [NormedAdd
     [NormedSpace ℂ X] [CompleteSpace X] {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M Ψ : ℝ} (hb : S.HasGrowthBound 0 M) (hΨ0 : 0 < Ψ) (hΨ1 : Ψ < 1)
     (hres : ∀ᶠ ω : ℝ in cocompact ℝ,
-      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hlim : Filter.limsup (fun ω : ℝ ↦
         ((|ω| ^ Ψ * ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ : ℝ) :
           EReal))
@@ -457,7 +466,7 @@ theorem isGevreySemigroupOfOrder_of_limsup_resolvent_imag {X : Type*} [NormedAdd
       (cocompact ℝ) < (K : EReal) :=
     (le_max_left _ _).trans_lt hK_bd
   have hev : ∀ᶠ ω : ℝ in cocompact ℝ,
-      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet ∧
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet ∧
         |ω| ^ Ψ * ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ < K := by
     refine hres.and ?_
     filter_upwards [Filter.eventually_lt_of_limsup_lt hK_lt] with ω hω
@@ -468,7 +477,7 @@ theorem isGevreySemigroupOfOrder_of_limsup_resolvent_imag {X : Type*} [NormedAdd
   set R₀ : ℝ := max r 1
   have hR₀_pos : 0 < R₀ := lt_of_lt_of_le zero_lt_one (le_max_right r 1)
   have hout : ∀ ω : ℝ, R₀ ≤ |ω| →
-      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet ∧
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet ∧
         |ω| ^ Ψ * ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ < K := by
     intro ω hω
     refine hC_sub ?_
@@ -549,9 +558,9 @@ private lemma scalar_semigroup_props (c : ℂ) :
   exact ⟨hS, S.complexGenerator_eq_of_generator_eq_restrictScalars hS hgen⟩
 
 private lemma mem_resolventSet_scalar_id_iff (c z : ℂ) :
-    z ∈ ((c • ContinuousLinearMap.id ℂ ℂ : ℂ →L[ℂ] ℂ).toLinearMap.toPMap ⊤).resolventSet ↔
+    z ∈ ((c • ContinuousLinearMap.id ℂ ℂ : ℂ →L[ℂ] ℂ).toLinearMap.toPMap ⊤).continuousResolventSet ↔
       z ≠ c := by
-  rw [ContinuousLinearMap.mem_resolventSet_toPMap_top_iff]
+  rw [ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff]
   constructor
   · intro hz hzc
     subst hzc
@@ -575,7 +584,7 @@ private lemma resolvent_scalar_id_apply (c z : ℂ) (hne : z ≠ c) (w : ℂ) :
         ((c • ContinuousLinearMap.id ℂ ℂ : ℂ →L[ℂ] ℂ).toLinearMap.toPMap ⊤) z w =
       (z - c)⁻¹ * w := by
   have hz : z ∈
-      ((c • ContinuousLinearMap.id ℂ ℂ : ℂ →L[ℂ] ℂ).toLinearMap.toPMap ⊤).resolventSet :=
+      ((c • ContinuousLinearMap.id ℂ ℂ : ℂ →L[ℂ] ℂ).toLinearMap.toPMap ⊤).continuousResolventSet :=
     (mem_resolventSet_scalar_id_iff c z).mpr hne
   have h1 := LinearPMap.smul_sub_apply_resolvent hz w
   change z * LinearPMap.resolvent
@@ -601,7 +610,7 @@ theorem ofBounded_neg_one_id_complex_gevrey :
     ∃ hS : S.IsComplexLinear,
       S.HasGrowthBound 0 1 ∧
         (∀ ω : ℝ, 1 ≤ |ω| →
-          ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet ∧
+          ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet ∧
             ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤
               1 * |ω| ^ (-(1 / 2 : ℝ))) ∧
         S.IsGevreySemigroupOfOrder 2 := by
@@ -617,7 +626,7 @@ theorem ofBounded_neg_one_id_complex_gevrey :
     rw [hre]
     exact mul_le_of_le_one_left (norm_nonneg x) (Real.exp_le_one_iff.mpr (by linarith))
   have hspec : ∀ ω : ℝ, 1 ≤ |ω| →
-      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet ∧
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤
           1 * |ω| ^ (-(1 / 2 : ℝ)) := by
     intro ω hω
@@ -652,7 +661,8 @@ theorem ofBounded_neg_one_id_complex_gevrey :
 theorem not_resolvent_imag_unitary_id_complex :
     ∃ (S : StronglyContinuousSemigroup ℂ) (hS : S.IsComplexLinear),
       S.HasGrowthBound 0 1 ∧
-        ¬ (∀ ω : ℝ, 1 ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet) := by
+        ¬ (∀ ω : ℝ, 1 ≤ |ω| →
+          ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet) := by
   let Aℂ : ℂ →L[ℂ] ℂ := Complex.I • ContinuousLinearMap.id ℂ ℂ
   let S : StronglyContinuousSemigroup ℂ := ofBounded (Aℂ.restrictScalars ℝ)
   obtain ⟨hS, hcG⟩ := scalar_semigroup_props Complex.I
@@ -674,7 +684,7 @@ failing `HasGrowthBound 0 M` for every `M : ℝ`. -/
 theorem not_hasGrowthBound_zero_exp_id_complex :
     ∃ (S : StronglyContinuousSemigroup ℂ) (hS : S.IsComplexLinear),
       (∀ ω : ℝ, 1 ≤ |ω| →
-        ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet ∧
+        ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet ∧
           ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤
             |ω| ^ (-(1 / 2 : ℝ))) ∧
         ¬ ∃ M : ℝ, S.HasGrowthBound 0 M := by
@@ -682,7 +692,7 @@ theorem not_hasGrowthBound_zero_exp_id_complex :
   let S : StronglyContinuousSemigroup ℂ := ofBounded (Aℂ.restrictScalars ℝ)
   obtain ⟨hS, hcG⟩ := scalar_semigroup_props 1
   have hspec : ∀ ω : ℝ, 1 ≤ |ω| →
-      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet ∧
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet ∧
         ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤
           |ω| ^ (-(1 / 2 : ℝ)) := by
     intro ω hω

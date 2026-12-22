@@ -12,7 +12,9 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.InnerProductSpace.Sylvester
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Integral
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Pairwise
 
 /-!
 # Continuous-Time Operator Lyapunov Equation on Complex Hilbert Spaces
@@ -40,6 +42,11 @@ with `0 < δ`).
   `0 ≤ R`.
 - `ContinuousLinearMap.nonpos_of_isSelfAdjoint_of_lyapunov_nonpos`: comparison principle
   `H * Z + Z * H ≤ 0 → Z ≤ 0` for self-adjoint `Z`.
+
+## References
+
+* Mohamed Amine Aouichaoui, Fuad Kittaneh, Yicen Ma, *A proof of the Fong--Tsui conjecture*,
+  arXiv:2609.16236 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

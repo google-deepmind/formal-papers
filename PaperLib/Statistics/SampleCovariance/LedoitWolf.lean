@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.SampleSecondMoment
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Probability.Distributions.Rademacher.Basic
 
@@ -42,6 +43,11 @@ decomposition, oracle optimality, spectral compression, and concrete `Fin 2` wit
 * `ProbabilityTheory.exists_fin2_rademacher_ledoitWolf_witness`,
   `ProbabilityTheory.exists_fin2_rankOne_ledoitWolf_posDef_witness`: `[Nontrivial]` concrete
   `Fin 2` probabilistic Rademacher and rank-one singular-to-PD witnesses.
+
+## References
+
+* Javier Enrique Aguilar, Paul-Christian Bürkner, *Dependency-Aware Shrinkage Priors for High
+  Dimensional Regression*, arXiv:2505.10715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -600,7 +606,7 @@ theorem eigenvalues₀_ledoitWolfEstimate_eq {S : Matrix ι ι ℝ} (hS : S.IsHe
     add_le_add_right (mul_le_mul_of_nonneg_left (hS.eigenvalues₀_antitone hij) h1w) _
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (Matrix.isSymmetric_toEuclideanLin_iff.mpr (isHermitian_ledoitWolfEstimate hS X))
-    finrank_euclideanSpace v hanti hv
+    finrank_euclideanSpace v.toBasis hanti hv
   simpa only [Matrix.IsHermitian.eigenvalues₀] using congrFun heq k
 
 end SampleEstimator

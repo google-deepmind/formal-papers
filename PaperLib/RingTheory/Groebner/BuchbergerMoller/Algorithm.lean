@@ -45,6 +45,8 @@ axioms.
   doi:10.1007/3-540-28296-3.
 * D. A. Cox, J. Little, and D. O'Shea, *Ideals, Varieties, and Algorithms*, 2nd ed., Springer,
   1997, doi:10.1007/978-1-4757-2693-0, ISBN 978-0-387-94680-1.
+* Xiaoying Wang, Shugong Zhang, Tian Dong, *A Bivariate Preprocessing Paradigm for
+  Buchberger-Möller Algorithm*, arXiv:1001.1186 (2010) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -71,7 +73,7 @@ theorem bmClassicalInit_def (σ K : Type*) [CommSemiring K] :
 section ClassicalCorrectness
 
 /-- **Classical Buchberger--Möller Correctness on `Ξ = ∅`**
-(`\label{thm:bm-alg-classical-correctness}(1)`). On the empty point configuration `enumΞ = []`,
+(`(1)`). On the empty point configuration `enumΞ = []`,
 `bmStep` halts after a single step from `bmClassicalInit σ K` with `groebner = {1}` (the unique
 reduced monic `m`-Gröbner basis of `vanishingIdeal K ∅ = ⊤`), `escalier = ∅`, `pivots = []`,
 `newton = []`, and `border = ∅`; and `bmRun` returns the same halted state. -/
@@ -121,7 +123,7 @@ theorem bmRun_classical_empty {σ K : Type*} [Fintype σ] [Field K] (m : Monomia
   exact ⟨rfl, rfl, rfl, rfl, rfl, hrun, hRGB, hstd_empty⟩
 
 /-- **First-Step Reduction from Classical to Singleton-Preprocessed Initialization**
-(`\label{thm:bm-alg-classical-correctness}(2)`). On a nonempty enumeration `ξ₁ :: rest` of `Ξ`, the
+(`(2)`). On a nonempty enumeration `ξ₁:: rest` of `Ξ`, the
 first iteration of `bmStep` from `bmClassicalInit σ K` transitions directly to the
 singleton-preprocessed state `bmPreprocessedInit {0} [ξ₁] [1]`. -/
 theorem bmStep_classical_cons {σ K : Type*} [Fintype σ] [Field K]
@@ -220,8 +222,8 @@ private lemma bmRun_classical_eq_bmRun_preprocessed {σ K : Type*} [Fintype σ]
     m.iterate_bmStep_of_border_eq_empty (ξ₁ :: rest) hemp_pre]
 
 /-- **Classical Buchberger--Möller Correctness and `m`-Monotone Newton Output**
-(`\label{thm:bm-alg-classical-correctness}(2)`). On any nonempty finite point set `Ξ` enumerated by
-`ξ₁ :: rest`, running `m.bmRun (ξ₁ :: rest) (bmClassicalInit σ K)` halts returning:
+(`(2)`). On any nonempty finite point set `Ξ` enumerated by
+`ξ₁:: rest`, running `m.bmRun (ξ₁:: rest) (bmClassicalInit σ K)` halts returning:
 1. the unique reduced monic `m`-Gröbner basis of `vanishingIdeal K Ξ`;
 2. `escalier = m.standardMonomialsFinset Ξ`;
 3. duplicate-free pivots `S_out.pivots` enumerating `Ξ` with head `ξ₁`;
@@ -244,7 +246,7 @@ theorem bmRun_classical_nonempty_correct {σ K : Type*} [Fintype σ] [Field K]
     ∃ (hlen : S_out.pivots.length = S_out.newton.length)
       (hnodup : S_out.pivots.Nodup) (hmem : ∀ x, x ∈ S_out.pivots ↔ x ∈ Ξ),
       IsDegreeReducingNewtonBasis m Ξ
-        (fun j : Fin S_out.pivots.length ↦ S_out.newton[j.1]'(hlen ▸ j.2))
+        (fun j : Fin S_out.pivots.length ↦ S_out.newton[j.val]'(hlen ▸ j.isLt))
         (pivotsEquivOfNodup hnodup hmem) := by
   classical
   -- Step 1: Reduce the classical run to the singleton-preprocessed run and apply correctness.
@@ -266,35 +268,35 @@ theorem bmRun_classical_nonempty_correct {σ K : Type*} [Fintype σ] [Field K]
     (fun j ↦ hspan_esc ▸ Submodule.subset_span (List.getElem_mem _))
     (fun i j hij ↦ by simpa using hunitri i j hij) (fun i j hij ↦ ?_)
   obtain ⟨Q_tail, hQ_eq⟩ := hnew_pre
-  have h0_lt : 0 < S_out.newton.length := lt_of_le_of_lt (Nat.zero_le j.1) (hlen_new ▸ j.2)
+  have h0_lt : 0 < S_out.newton.length := lt_of_le_of_lt (Nat.zero_le j.val) (hlen_new ▸ j.isLt)
   have hhead : S_out.newton[0]'h0_lt = 1 := by
     have h0 : ([1] ++ Q_tail)[0] = (1 : MvPolynomial σ K) := rfl
     simpa [hQ_eq] using h0
-  have hne_all : ∀ k : Fin S_out.pivots.length, S_out.newton[k.1]'(hlen_new ▸ k.2) ≠ 0 :=
+  have hne_all : ∀ k : Fin S_out.pivots.length, S_out.newton[k.val]'(hlen_new ▸ k.isLt) ≠ 0 :=
     fun k hk0 ↦ by
       have h1 := hunitri k k le_rfl
       rw [hk0, map_zero, ite_eq_left rfl] at h1
       exact zero_ne_one h1
   dsimp only
-  change m.toWithBotSyn (m.withBotDegree (S_out.newton[i.1]'(hlen_new ▸ i.2))) <
-    m.toWithBotSyn (m.withBotDegree (S_out.newton[j.1]'(hlen_new ▸ j.2)))
+  change m.toWithBotSyn (m.withBotDegree (S_out.newton[i.val]'(hlen_new ▸ i.isLt))) <
+    m.toWithBotSyn (m.withBotDegree (S_out.newton[j.val]'(hlen_new ▸ j.isLt)))
   rw [(m.withBotDegree_eq_coe_degree_iff _).2 (hne_all i),
     (m.withBotDegree_eq_coe_degree_iff _).2 (hne_all j),
     m.toWithBotSyn_apply_coe, m.toWithBotSyn_apply_coe, WithBot.coe_lt_coe]
-  have hj_pos : 0 < j.1 := lt_of_le_of_lt (Nat.zero_le _) hij
-  have hj_idx : 1 + (j.1 - 1) = j.1 := by omega
-  have hj_bound : ([ξ₁].length) + (j.1 - 1) < S_out.newton.length := by
-    have hj_lt : j.1 < S_out.newton.length := by rw [← hlen_new]; exact j.2
+  have hj_pos : 0 < j.val := lt_of_le_of_lt (Nat.zero_le _) hij
+  have hj_idx : 1 + (j.val - 1) = j.val := by omega
+  have hj_bound : ([ξ₁].length) + (j.val - 1) < S_out.newton.length := by
+    have hj_lt : j.val < S_out.newton.length := by rw [← hlen_new]; exact j.isLt
     simp only [List.length_singleton]
     omega
-  by_cases hi0 : i.1 = 0
-  · rw [show m.degree (S_out.newton[i.1]'(hlen_new ▸ i.2)) = 0 by simp [hi0, hhead]]
-    have hj_ne0 : m.degree (S_out.newton[j.1]'(hlen_new ▸ j.2)) ≠ 0 := by
-      simpa [List.length_singleton, hj_idx] using (htail_mem (j.1 - 1) hj_bound).1
+  by_cases hi0 : i.val = 0
+  · rw [show m.degree (S_out.newton[i.val]'(hlen_new ▸ i.isLt)) = 0 by simp [hi0, hhead]]
+    have hj_ne0 : m.degree (S_out.newton[j.val]'(hlen_new ▸ j.isLt)) ≠ 0 := by
+      simpa [List.length_singleton, hj_idx] using (htail_mem (j.val - 1) hj_bound).1
     exact lt_of_le_of_ne (by simp) (m.toSyn.injective.ne hj_ne0.symm)
-  · have hi_idx : 1 + (i.1 - 1) = i.1 := by omega
+  · have hi_idx : 1 + (i.val - 1) = i.val := by omega
     simpa [List.length_singleton, hi_idx, hj_idx] using
-      htail_mono (i.1 - 1) (j.1 - 1) (by omega) hj_bound
+      htail_mono (i.val - 1) (j.val - 1) (by omega) hj_bound
 
 end ClassicalCorrectness
 
@@ -307,8 +309,9 @@ private lemma degLex_degree_X1_sub_one :
   set e₁ : Fin 2 →₀ ℕ := Finsupp.single 1 1
   have hc_top : (X 1 - 1 : MvPolynomial (Fin 2) ℚ).coeff e₁ = 1 := by
     change (monomial e₁ (1 : ℚ) - monomial 0 1).coeff e₁ = 1
-    rw [coeff_sub, coeff_monomial, coeff_monomial, ite_eq_left rfl, ite_eq_right
-      (fun h : (0 : Fin 2 →₀ ℕ) = e₁ ↦ by simpa [e₁] using congr_arg (· 1) h), sub_zero]
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial, coeff_monomial,
+      ite_eq_left rfl, ite_eq_right
+        (fun h : e₁ = 0 ↦ by simpa [e₁] using congr_arg (· 1) h), sub_zero]
   refine MonomialOrder.degLex.toSyn.injective (le_antisymm
     (MonomialOrder.degLex.degree_le_iff.2 fun c hc ↦ ?_)
     (MonomialOrder.degLex.le_degree (mem_support_iff.2 (hc_top ▸ one_ne_zero))))
@@ -329,8 +332,8 @@ private lemma degLex_degree_trace_q3 :
   have hne_exp : e₀ ≠ 2 • e₀ := fun h ↦ by simpa [e₀] using congr_arg (· 0) h
   have hcoeff_top : q₃.coeff (2 • e₀) = 1 / 2 := by
     dsimp only [q₃]
-    rw [coeff_C_mul, hsq, hX, coeff_sub, coeff_monomial, coeff_monomial, ite_eq_left rfl,
-      ite_eq_right hne_exp, sub_zero, mul_one]
+    rw [coeff_C_mul, hsq, hX, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial,
+      coeff_monomial, ite_eq_left rfl, ite_eq_right hne_exp.symm, sub_zero, mul_one]
   refine MonomialOrder.degLex.toSyn.injective (le_antisymm
     (MonomialOrder.degLex.degree_le_iff.2 fun c hc ↦ ?_)
     (MonomialOrder.degLex.le_degree (mem_support_iff.2 (by rw [hcoeff_top]; norm_num))))
@@ -430,7 +433,7 @@ private lemma trace_fourth_std_eq_e1 {d₄ : Fin 2 →₀ ℕ}
       rcases hγ with rfl | rfl | rfl | rfl <;> simp [e₀, hd4_1]
     obtain ⟨⟨p, hp⟩, hp_eval⟩ :=
       (isInterpolationSpace_escalierSubmodule MonomialOrder.degLex Ξ).2
-        (fun x : Ξ ↦ if x.1 = ξ₂ then (1 : ℚ) else 0)
+        (fun x : Ξ ↦ if x.val = ξ₂ then (1 : ℚ) else 0)
     have hp2 := congr_fun hp_eval ⟨ξ₂, by simp [Ξ]⟩
     have hp4 := congr_fun hp_eval ⟨ξ₄, by simp [Ξ]⟩
     have hξ24 : ξ₂ ≠ ξ₄ := fun h ↦ by simpa [ξ₂, ξ₄] using congr_arg (· 1) h
@@ -457,7 +460,7 @@ private lemma trace_fourth_std_eq_e1 {d₄ : Fin 2 →₀ ℕ}
     rcases hN with h | h | h <;> { have := congr_arg (· 1) h; simp [e₀, e₁] at this }
 
 /-- **Worked Preprocessed versus Classical Trace in `ℚ[X 0, X 1]`**
-(`\label{ex:bm-alg-preprocessed-trace}`). For `Ξ = {![0, 1], ![1, 1], ![2, 1], ![1, 2]}` in `ℚ²`
+. For `Ξ = {![0, 1], ![1, 1], ![2, 1], ![1, 2]}` in `ℚ²`
 under `MonomialOrder.degLex` (`X 1 ≺ X 0`) and horizontal subset `Ξ' = {![0, 1], ![1, 1], ![2, 1]}`
 with `N₀ = {0, e₀, 2 • e₀}`, `pivots₀ = [![0, 1], ![1, 1], ![2, 1]]`, and
 `Q₀ = [1, X 0, C (1 / 2) * (X 0 ^ 2 - X 0)]`:
@@ -486,9 +489,9 @@ theorem bmRun_preprocessed_vs_classical_trace_witness :
       S_pre.escalier = S_cls.escalier ∧
       S_pre.newton.length = 4 ∧
       ¬ StrictMono (fun i : Fin S_pre.newton.length ↦
-          MonomialOrder.degLex.toSyn (MonomialOrder.degLex.degree S_pre.newton[i.1])) ∧
+          MonomialOrder.degLex.toSyn (MonomialOrder.degLex.degree S_pre.newton[i.val])) ∧
       StrictMono (fun i : Fin S_cls.newton.length ↦
-          MonomialOrder.degLex.toSyn (MonomialOrder.degLex.degree S_cls.newton[i.1])) := by
+          MonomialOrder.degLex.toSyn (MonomialOrder.degLex.degree S_cls.newton[i.val])) := by
   classical
   -- Step 1: Set up the bivariate configuration and verify the preprocessed seed hypotheses.
   set ξ₁ : Fin 2 → ℚ := ![0, 1]
@@ -516,10 +519,11 @@ theorem bmRun_preprocessed_vs_classical_trace_witness :
     simp only [Ξ', Ξ, Finset.mem_insert, Finset.mem_singleton] at hx ⊢
     tauto
   have hQ₀_tri : ∀ i j : Fin pivots₀.length, i ≤ j →
-      aeval pivots₀[i.1] (Q₀[j.1]'(by exact j.2)) = if i = j then 1 else 0 := fun i j hij ↦ by
+      aeval pivots₀[i.val] (Q₀[j.val]'(by exact j.isLt)) = if i = j then 1 else 0 :=
+    fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> simp_all [pivots₀, Q₀, q₃, ξ₁, ξ₂, ξ₃]
     norm_num
-  have hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.1] ∈ restrictSupport ℚ (N₀ : Set (Fin 2 →₀ ℕ)) := by
+  have hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.val] ∈ restrictSupport ℚ (N₀ : Set (Fin 2 →₀ ℕ)) := by
     have hsq : (X 0 ^ 2 : MvPolynomial (Fin 2) ℚ) = monomial (2 • e₀) 1 := by
       simp [sq, X, monomial_mul_monomial, two_smul, e₀]
     have h1 : (1 : MvPolynomial (Fin 2) ℚ) ∈ restrictSupport ℚ (N₀ : Set (Fin 2 →₀ ℕ)) := by
@@ -568,15 +572,15 @@ theorem bmRun_preprocessed_vs_classical_trace_witness :
   obtain ⟨-, hRGB_cls, hesc_cls, -, -, -, -, -, -, ⟨hlen_cls, _, _, hDRNB_cls⟩⟩ := hcls
   -- Step 3: Deduce shared Gröbner basis/escalier and global monotonicity of `S_cls.newton`.
   have hstrict_cls : StrictMono (fun i : Fin S_cls.newton.length ↦
-      MonomialOrder.degLex.toSyn (MonomialOrder.degLex.degree S_cls.newton[i.1])) := by
+      MonomialOrder.degLex.toSyn (MonomialOrder.degLex.degree S_cls.newton[i.val])) := by
     have hstrict0 : StrictMono
         (fun i : Fin (MonomialOrder.degLex.bmRun [ξ₁, ξ₂, ξ₃, ξ₄]
           (bmClassicalInit (Fin 2) ℚ)).newton.length ↦
           MonomialOrder.degLex.toSyn (MonomialOrder.degLex.degree
             (MonomialOrder.degLex.bmRun [ξ₁, ξ₂, ξ₃, ξ₄]
-              (bmClassicalInit (Fin 2) ℚ)).newton[i.1])) := fun i j hij ↦
-      hDRNB_cls.strictMono_degree (a := ⟨i.1, hlen_cls.symm ▸ i.2⟩)
-        (b := ⟨j.1, hlen_cls.symm ▸ j.2⟩) (Fin.lt_def.2 (Fin.lt_def.1 hij))
+              (bmClassicalInit (Fin 2) ℚ)).newton[i.val])) := fun i j hij ↦
+      hDRNB_cls.strictMono_degree (a := ⟨i.val, hlen_cls.symm ▸ i.isLt⟩)
+        (b := ⟨j.val, hlen_cls.symm ▸ j.isLt⟩) (Fin.lt_def.2 (Fin.lt_def.1 hij))
     exact hS_cls ▸ hstrict0
   have hS_cls' : MonomialOrder.degLex.bmRun [ξ₁, ξ₂, ξ₃, ξ₄] (bmClassicalInit (Fin 2) ℚ) = S_cls :=
     hS_cls

@@ -47,6 +47,11 @@ axioms:
   `Matrix.IsHermitian.rootMultiplicity_charpoly_one_eq_card_eigenvalues_eq_one`.
 - `Matrix.cgIterate_eq_of_aeval_eq_zero`, `Matrix.cgIterate_eq_of_distinctEigenvalueCount_le`.
 - `Matrix.exists_distinctEigenvalueCount_one_and_two_fin_two`.
+
+## References
+
+* Samah Karim, Edgar Solomonik, *Efficient Preconditioners for Interior Point Methods via a New
+  Schur Complement-Based Strategy*, arXiv:2104.12916 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,37 +125,21 @@ theorem IsHermitian.distinctEigenvalueCount_eq_zero_of_isEmpty [IsEmpty I] {A : 
   rw [distinctEigenvalueCount_def]
   simp [Finset.univ_eq_empty]
 
-private lemma spectral_conj_diagonal {A : Matrix I I 𝕜} (hA : A.IsHermitian) :
-    A = (hA.eigenvectorUnitary : Matrix I I 𝕜) *
-        diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) *
-        (hA.eigenvectorUnitary : Matrix I I 𝕜)⁻¹ := by
-  have hU_inv : (hA.eigenvectorUnitary : Matrix I I 𝕜)⁻¹ =
-      ((star hA.eigenvectorUnitary : unitaryGroup I 𝕜) : Matrix I I 𝕜) :=
-    Matrix.inv_eq_right_inv (Unitary.coe_mul_star_self hA.eigenvectorUnitary)
-  rw [hU_inv]
-  exact hA.spectral_theorem.trans rfl
-
 private lemma aeval_hermitian_eq_zero_iff {A : Matrix I I 𝕜} (hA : A.IsHermitian) (p : 𝕜[X]) :
     Polynomial.aeval A p = 0 ↔ ∀ i : I, p.eval (hA.eigenvalues i : 𝕜) = 0 := by
-  let U : Matrix I I 𝕜 := hA.eigenvectorUnitary
-  have hU : IsUnit U := Unitary.isUnit_coe
-  have hUdet : IsUnit U.det := U.isUnit_iff_isUnit_det.mp hU
-  rw [aeval_conj_diagonal hU _ (spectral_conj_diagonal hA) p]
+  have haeval : Polynomial.aeval A p =
+      Unitary.conjStarAlgAut 𝕜 (Matrix I I 𝕜) hA.eigenvectorUnitary
+        (diagonal fun i ↦ p.eval (hA.eigenvalues i : 𝕜)) := by
+    conv_lhs => rw [hA.spectral_theorem]
+    rw [aeval_algHom_apply, aeval_diagonal]
+    rfl
+  rw [haeval, EmbeddingLike.map_eq_zero_iff]
   constructor
   · intro h0 i
-    have hdiag : diagonal (fun j ↦ p.eval (hA.eigenvalues j : 𝕜)) = 0 := by
-      have h1 := congrArg (fun M ↦ U⁻¹ * M * U) h0
-      simp only [Matrix.mul_zero, Matrix.zero_mul] at h1
-      rw [show U⁻¹ * ((U * diagonal (fun j ↦ p.eval (hA.eigenvalues j : 𝕜))) * U⁻¹) * U =
-            (U⁻¹ * U) * diagonal (fun j ↦ p.eval (hA.eigenvalues j : 𝕜)) * (U⁻¹ * U) by
-            simp only [Matrix.mul_assoc],
-        nonsing_inv_mul U hUdet, Matrix.one_mul, Matrix.mul_one] at h1
-      exact h1
-    simpa using congrFun (congrFun hdiag i) i
+    simpa using congrFun (congrFun h0 i) i
   · intro hev
-    have hdiag : diagonal (fun j ↦ p.eval (hA.eigenvalues j : 𝕜)) = 0 := by
-      ext i j; by_cases hij : i = j <;> simp [hij, hev]
-    rw [hdiag, Matrix.mul_zero, Matrix.zero_mul]
+    ext i j
+    by_cases hij : i = j <;> simp [hij, hev]
 
 /-- The product of linear factors over the distinct eigenvalues of a Hermitian matrix `A`
 annihilates `A`. -/

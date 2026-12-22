@@ -37,6 +37,12 @@ robust LQG control:
   `Optimization.hasFDerivWithinAt_purifiedEnvelope`,
   `Optimization.exists_lipschitzOnWith_purifiedCostCovGrad_argmin`,
   `Optimization.exists_purifiedOutputEnvelope_fin_one_witness`
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

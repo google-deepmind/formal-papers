@@ -37,6 +37,12 @@ Banach-space local truncation error under standard Lean axioms:
 - `ButcherTableau.exists_kuttaThreeEighths_stage_quad_diff_le`,
   `ButcherTableau.exists_kuttaThreeEighthsStep_local_error_le`,
   `ButcherTableau.kuttaThreeEighthsStep_exp_error_ne_zero`
+
+## References
+
+* Changxin Qiu, Aaron Bendickson, Joshua Kalyanapu, Jue Yan, *Accuracy and Architecture Studies
+  of Residual Neural Network solving Ordinary Differential Equations*, arXiv:2101.03583 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,14 +117,14 @@ namespace ButcherTableau
 /-- Kutta's (1901) 4-stage fourth-order explicit `3/8`-rule Butcher tableau with abscissae
 `![0, 1/3, 2/3, 1]` and Simpson `3/8` quadrature weights `![1/8, 3/8, 3/8, 1/8]`. -/
 noncomputable def kuttaThreeEighths : ButcherTableau 4 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with
     | 1, 0 => 1 / 3 | 2, 0 => -1 / 3 | 2, 1 => 1
     | 3, 0 => 1 | 3, 1 => -1 | 3, 2 => 1 | _, _ => 0
   weights := ![(1 / 8 : ℝ), 3 / 8, 3 / 8, 1 / 8]
   nodes := ![(0 : ℝ), 1 / 3, 2 / 3, 1]
 
 lemma kuttaThreeEighths_def : kuttaThreeEighths =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with
         | 1, 0 => 1 / 3 | 2, 0 => -1 / 3 | 2, 1 => 1
         | 3, 0 => 1 | 3, 1 => -1 | 3, 2 => 1 | _, _ => 0,
       ![(1 / 8 : ℝ), 3 / 8, 3 / 8, 1 / 8], ![(0 : ℝ), 1 / 3, 2 / 3, 1]⟩ := by rfl

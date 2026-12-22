@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Real.Sqrt
 
@@ -21,12 +22,16 @@ grids in normed vector spaces:
 * **Step-ratio weights & operators**: `vBDF2Coeff0`, `vBDF2Coeff1`, `vBDF2Coeff2`,
   `vBDF2RatioFactor`, `vBDF2ZeroStabBound = 1 + √2`, linear extrapolation `vBDF2Extrap`, and
   three-level backward difference `vBDF2Diff`.
-* **Moment identities & difference telescoping**: zero-sum property `vBDF2Coeff_sum_eq_zero`,
-  affine exactness of `vBDF2Extrap`, quadratic polynomial exactness of `vBDF2Diff`, and normalized
-  first-difference telescoping `vBDF2Coeff0_smul_diff_sub_ratio_eq`.
+* **Moment identities, linearity & difference telescoping**: zero-sum property
+  `vBDF2Coeff_sum_eq_zero`, affine exactness of `vBDF2Extrap`, quadratic polynomial exactness and
+  $\mathbb{R}$-linearity / linear-map commutation of `vBDF2Diff`, and normalized first-difference
+  telescoping `vBDF2Coeff0_smul_diff_sub_ratio_eq`.
 * **Completeness-free Taylor truncation bounds**: sharp $O(\Delta t^2)$ extrapolation bound
-  `norm_vBDF2Extrap_sub_le` and sharp $O(\Delta t^3)$ Peano-antiderivative truncation bound
-  `norm_vBDF2_truncation_le` on any real seminormed space without `CompleteSpace`.
+  `norm_vBDF2Extrap_sub_le`, one-sided $\mathrm{BDF}1$ bound
+  `norm_vBDF2Diff_zero_sub_derivWithin_le`, and sharp $O(\Delta t^3)$ Peano-antiderivative
+  truncation bounds `norm_vBDF2_truncation_within_le`, `norm_vBDF2Diff_sub_derivWithin_le`,
+  `norm_vBDF2_truncation_le`, and `norm_vBDF2Diff_sub_deriv_le` on any real seminormed space
+  without `CompleteSpace`.
 * **Grigorieff silver-ratio zero-stability threshold & supercritical blow-up**: strict monotonicity
   `strictMonoOn_vBDF2RatioFactor`, `vBDF2RatioFactor_lt_one_iff` ($\vartheta(\rho) < 1 \iff
   \rho < 1 + \sqrt{2}$), and unbounded homogeneous divergence for $\rho > 1 + \sqrt{2}$
@@ -41,9 +46,15 @@ grids in normed vector spaces:
   `NumericalAnalysis.vBDF2Diff`.
 - `NumericalAnalysis.vBDF2Coeff_sum_eq_zero`, `NumericalAnalysis.vBDF2_linear_comb_eq_diff`,
   `NumericalAnalysis.vBDF2Coeff0_smul_diff_sub_ratio_eq`,
-  `NumericalAnalysis.vBDF2Extrap_affine_exact`, `NumericalAnalysis.vBDF2Diff_quadratic_exact`.
+  `NumericalAnalysis.vBDF2Extrap_affine_exact`, `NumericalAnalysis.vBDF2Diff_quadratic_exact`,
+  `NumericalAnalysis.vBDF2Diff_const`, `NumericalAnalysis.vBDF2Diff_add`,
+  `NumericalAnalysis.vBDF2Diff_sub`, `NumericalAnalysis.vBDF2Diff_smul`,
+  `NumericalAnalysis.vBDF2Diff_map_linearMap`.
 - `NumericalAnalysis.norm_vBDF2Extrap_sub_le`,
   `NumericalAnalysis.norm_vBDF2Extrap_sub_le_of_rhoMin`,
+  `NumericalAnalysis.norm_vBDF2Diff_zero_sub_derivWithin_le`,
+  `NumericalAnalysis.norm_vBDF2_truncation_within_le`,
+  `NumericalAnalysis.norm_vBDF2Diff_sub_derivWithin_le`,
   `NumericalAnalysis.norm_vBDF2_truncation_le`,
   `NumericalAnalysis.norm_vBDF2Diff_sub_deriv_le`.
 - `NumericalAnalysis.strictMonoOn_vBDF2RatioFactor`,
@@ -51,9 +62,14 @@ grids in normed vector spaces:
   `NumericalAnalysis.vBDF2RatioFactor_lt_one_iff`,
   `NumericalAnalysis.tendsto_atTop_of_vBDF2_homogeneous_gt_bound`,
   `NumericalAnalysis.tendsto_atTop_of_vBDF2_homogeneous_five_halves`.
+
+## References
+
+* Suki Shergill, JF Williams, *Energy-rate equidistribution for adaptive SSAV--BDF2 integration
+  of gradient flows*, arXiv:2610.30454 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace NumericalAnalysis
 
@@ -62,25 +78,25 @@ namespace NumericalAnalysis
 section Coefficients
 
 /-- Leading variable-step $\mathrm{BDF}2$ weight $\alpha_0(\rho) = \frac{1 + 2\rho}{1 + \rho}$. -/
-noncomputable def vBDF2Coeff0 (ρ : ℝ) : ℝ :=
+@[expose] noncomputable def vBDF2Coeff0 (ρ : ℝ) : ℝ :=
   (1 + 2 * ρ) / (1 + ρ)
 
 /-- Middle variable-step $\mathrm{BDF}2$ weight $\alpha_1(\rho) = -(1 + \rho)$. -/
-def vBDF2Coeff1 (ρ : ℝ) : ℝ :=
+@[expose] def vBDF2Coeff1 (ρ : ℝ) : ℝ :=
   -(1 + ρ)
 
 /-- Trailing variable-step $\mathrm{BDF}2$ weight $\alpha_2(\rho) = \frac{\rho^2}{1 + \rho}$. -/
-noncomputable def vBDF2Coeff2 (ρ : ℝ) : ℝ :=
+@[expose] noncomputable def vBDF2Coeff2 (ρ : ℝ) : ℝ :=
   ρ ^ 2 / (1 + ρ)
 
 /-- First-difference amplification factor $\vartheta(\rho) = \frac{\rho^2}{1 + 2\rho}$ governing
 variable-step $\mathrm{BDF}2$ zero-stability. -/
-noncomputable def vBDF2RatioFactor (ρ : ℝ) : ℝ :=
+@[expose] noncomputable def vBDF2RatioFactor (ρ : ℝ) : ℝ :=
   ρ ^ 2 / (1 + 2 * ρ)
 
 /-- Grigorieff silver-ratio zero-stability threshold $\rho_{\mathrm{stab}} = 1 + \sqrt{2}$ for
 variable-step $\mathrm{BDF}2$. -/
-noncomputable def vBDF2ZeroStabBound : ℝ :=
+@[expose] noncomputable def vBDF2ZeroStabBound : ℝ :=
   1 + Real.sqrt 2
 
 lemma vBDF2Coeff0_def (ρ : ℝ) : vBDF2Coeff0 ρ = (1 + 2 * ρ) / (1 + ρ) := rfl
@@ -177,14 +193,14 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- Two-level linear extrapolation $\mathcal{E}_\rho(u_{\mathrm{curr}}, u_{\mathrm{prev}}) =
 (1 + \rho) u_{\mathrm{curr}} - \rho u_{\mathrm{prev}}$. -/
-def vBDF2Extrap (ρ : ℝ) (uCurr uPrev : E) : E :=
+@[expose] def vBDF2Extrap (ρ : ℝ) (uCurr uPrev : E) : E :=
   (1 + ρ) • uCurr - ρ • uPrev
 
 /-- Three-level variable-step $\mathrm{BDF}2$ backward difference operator
 $\mathcal{D}_{\Delta t, \rho}(u_{\mathrm{next}}, u_{\mathrm{curr}}, u_{\mathrm{prev}}) =
 \Delta t^{-1}(\alpha_0(\rho) u_{\mathrm{next}} + \alpha_1(\rho) u_{\mathrm{curr}} +
 \alpha_2(\rho) u_{\mathrm{prev}})$. -/
-noncomputable def vBDF2Diff (dt ρ : ℝ) (uNext uCurr uPrev : E) : E :=
+@[expose] noncomputable def vBDF2Diff (dt ρ : ℝ) (uNext uCurr uPrev : E) : E :=
   dt⁻¹ • (vBDF2Coeff0 ρ • uNext + vBDF2Coeff1 ρ • uCurr + vBDF2Coeff2 ρ • uPrev)
 
 lemma vBDF2Extrap_def (ρ : ℝ) (uCurr uPrev : E) :
@@ -292,6 +308,57 @@ theorem vBDF2Diff_quadratic_exact {tPrev tCurr tNext dtPrev dt ρ : ℝ}
             vBDF2Coeff2 ρ * tPrev ^ 2)) • c₂ := by module
     _ = c₁ + (2 * tNext) • c₂ := by rw [hm0, hm1, hm2, mul_zero, zero_smul, zero_add, one_smul]
 
+/-- Vanishing of `vBDF2Diff` on any constant state `(c, c, c)` for all `dt, ρ : ℝ`. -/
+@[simp] theorem vBDF2Diff_const (dt ρ : ℝ) (c : E) :
+    vBDF2Diff dt ρ c c c = 0 := by
+  rw [vBDF2Diff_def]
+  have hsum : vBDF2Coeff0 ρ + vBDF2Coeff1 ρ + vBDF2Coeff2 ρ = 0 := by
+    by_cases hρ : 1 + ρ = 0
+    · have hρ' : ρ = -1 := by linarith
+      subst hρ'
+      norm_num [vBDF2Coeff0, vBDF2Coeff1, vBDF2Coeff2]
+    · exact vBDF2Coeff_sum_eq_zero hρ
+  calc
+    dt⁻¹ • (vBDF2Coeff0 ρ • c + vBDF2Coeff1 ρ • c + vBDF2Coeff2 ρ • c)
+      = (dt⁻¹ * (vBDF2Coeff0 ρ + vBDF2Coeff1 ρ + vBDF2Coeff2 ρ)) • c := by module
+    _ = 0 := by rw [hsum, mul_zero, zero_smul]
+
+/-- Vanishing of `vBDF2Diff` on `(0, 0, 0)`. -/
+theorem vBDF2Diff_zero (dt ρ : ℝ) : vBDF2Diff dt ρ (0 : E) 0 0 = 0 :=
+  vBDF2Diff_const dt ρ 0
+
+/-- Additivity of `vBDF2Diff` in the state triple. -/
+theorem vBDF2Diff_add (dt ρ : ℝ) (u₀ u₁ u₂ v₀ v₁ v₂ : E) :
+    vBDF2Diff dt ρ (u₀ + v₀) (u₁ + v₁) (u₂ + v₂) =
+      vBDF2Diff dt ρ u₀ u₁ u₂ + vBDF2Diff dt ρ v₀ v₁ v₂ := by
+  rw [vBDF2Diff_def, vBDF2Diff_def, vBDF2Diff_def]
+  module
+
+/-- Negation compatibility of `vBDF2Diff` in the state triple. -/
+theorem vBDF2Diff_neg (dt ρ : ℝ) (u₀ u₁ u₂ : E) :
+    vBDF2Diff dt ρ (-u₀) (-u₁) (-u₂) = -vBDF2Diff dt ρ u₀ u₁ u₂ := by
+  rw [vBDF2Diff_def, vBDF2Diff_def]
+  module
+
+/-- Subtraction compatibility of `vBDF2Diff` in the state triple. -/
+theorem vBDF2Diff_sub (dt ρ : ℝ) (u₀ u₁ u₂ v₀ v₁ v₂ : E) :
+    vBDF2Diff dt ρ (u₀ - v₀) (u₁ - v₁) (u₂ - v₂) =
+      vBDF2Diff dt ρ u₀ u₁ u₂ - vBDF2Diff dt ρ v₀ v₁ v₂ := by
+  rw [vBDF2Diff_def, vBDF2Diff_def, vBDF2Diff_def]
+  module
+
+/-- Scalar homogeneity of `vBDF2Diff` in the state triple. -/
+theorem vBDF2Diff_smul (dt ρ c : ℝ) (u₀ u₁ u₂ : E) :
+    vBDF2Diff dt ρ (c • u₀) (c • u₁) (c • u₂) = c • vBDF2Diff dt ρ u₀ u₁ u₂ := by
+  rw [vBDF2Diff_def, vBDF2Diff_def]
+  module
+
+/-- Commutation of `vBDF2Diff` with any $\mathbb{R}$-linear map $L : E \to_{\mathbb{R}} F$. -/
+theorem vBDF2Diff_map_linearMap {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (L : E →ₗ[ℝ] F) (dt ρ : ℝ) (u₀ u₁ u₂ : E) :
+    vBDF2Diff dt ρ (L u₀) (L u₁) (L u₂) = L (vBDF2Diff dt ρ u₀ u₁ u₂) := by
+  simp only [vBDF2Diff_def, map_smul, map_add]
+
 end Operators
 
 /-! ### Completeness-Free Taylor Truncation Estimates -/
@@ -335,27 +402,31 @@ private lemma norm_taylor_fwd_two_le {u u' u'' : ℝ → E} {t₀ t₁ dt M₂ :
     (by simp [φ, B]) hB_deriv hφ'_bd ⟨hdt, le_rfl⟩
   simpa [φ, B, ← ht₁] using hbd
 
-private lemma norm_taylor_bwd_two_le {u u' u'' : ℝ → E} {t₀ t₁ dt M₂ : ℝ}
+private lemma norm_taylor_bwd_two_within_le {u u' u'' : ℝ → E} {t₀ t₁ dt M₂ : ℝ}
     (hdt : 0 ≤ dt) (ht₁ : t₁ = t₀ + dt)
-    (hu : ∀ s ∈ Set.Icc t₀ t₁, HasDerivAt u (u' s) s)
-    (hu' : ∀ s ∈ Set.Icc t₀ t₁, HasDerivAt u' (u'' s) s)
+    (hu : ∀ s ∈ Set.Icc t₀ t₁, HasDerivWithinAt u (u' s) (Set.Icc t₀ t₁) s)
+    (hu' : ∀ s ∈ Set.Icc t₀ t₁, HasDerivWithinAt u' (u'' s) (Set.Icc t₀ t₁) s)
     (hM₂ : ∀ s ∈ Set.Icc t₀ t₁, ‖u'' s‖ ≤ M₂) :
     ‖u t₀ - u t₁ + dt • u' t₁‖ ≤ (1 / 2) * M₂ * dt ^ 2 := by
   let φ : ℝ → E := fun s ↦ u (t₁ - s) - u t₁ + s • u' t₁
   let B : ℝ → ℝ := fun s ↦ (1 / 2) * M₂ * s ^ 2
-  have hφ_deriv : ∀ s ∈ Set.Icc 0 dt, HasDerivAt φ (-u' (t₁ - s) + u' t₁) s := fun s hs ↦ by
+  have hφ_deriv : ∀ s ∈ Set.Icc 0 dt,
+      HasDerivWithinAt φ (-u' (t₁ - s) + u' t₁) (Set.Icc 0 dt) s := fun s hs ↦ by
     have hmem : t₁ - s ∈ Set.Icc t₀ t₁ := ⟨by linarith [hs.2], by linarith [hs.1]⟩
-    have hlin : HasDerivAt (fun τ : ℝ ↦ t₁ - τ) (-1) s :=
-      ((hasDerivAt_const s t₁).sub (hasDerivAt_id s)).congr_deriv (by ring)
-    have hd1 : HasDerivAt (fun τ ↦ u (t₁ - τ)) (-u' (t₁ - s)) s :=
-      ((hu (t₁ - s) hmem).scomp s hlin).congr_deriv (by simp)
-    have hd2 : HasDerivAt (fun τ : ℝ ↦ τ • u' t₁) (u' t₁) s :=
-      ((hasDerivAt_id s).smul_const (u' t₁)).congr_deriv (one_smul ℝ _)
+    have hlin : HasDerivWithinAt (fun τ : ℝ ↦ t₁ - τ) (-1) (Set.Icc 0 dt) s :=
+      ((hasDerivWithinAt_const s _ t₁).sub (hasDerivWithinAt_id s _)).congr_deriv (by ring)
+    have hmaps : Set.MapsTo (fun τ : ℝ ↦ t₁ - τ) (Set.Icc 0 dt) (Set.Icc t₀ t₁) := fun τ hτ ↦
+      ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
+    have hd1 : HasDerivWithinAt (fun τ ↦ u (t₁ - τ)) (-u' (t₁ - s)) (Set.Icc 0 dt) s :=
+      ((hu (t₁ - s) hmem).scomp s hlin hmaps).congr_deriv (by simp)
+    have hd2 : HasDerivWithinAt (fun τ : ℝ ↦ τ • u' t₁) (u' t₁) (Set.Icc 0 dt) s :=
+      ((hasDerivWithinAt_id s _).smul_const (u' t₁)).congr_deriv (one_smul ℝ _)
     exact (hd1.sub_const (u t₁)).add hd2
   have hφ'_bd : ∀ s ∈ Set.Ico 0 dt, ‖-u' (t₁ - s) + u' t₁‖ ≤ M₂ * s := fun s hs ↦ by
     have hsub : ∀ τ ∈ Set.Icc (t₁ - s) t₁,
         HasDerivWithinAt u' (u'' τ) (Set.Icc (t₁ - s) t₁) τ := fun τ hτ ↦
-      (hu' τ ⟨by linarith [hτ.1, hs.2.le], hτ.2⟩).hasDerivWithinAt
+      (hu' τ ⟨by linarith [hτ.1, hs.2.le], hτ.2⟩).mono
+        (Set.Icc_subset_Icc_left (by linarith [hs.2.le]))
     have hmvt := norm_image_sub_le_of_norm_deriv_le_segment' hsub
       (fun τ hτ ↦ hM₂ τ ⟨by linarith [hτ.1, hs.2.le], hτ.2.le⟩)
       t₁ ⟨by linarith [hs.1], le_rfl⟩
@@ -366,11 +437,38 @@ private lemma norm_taylor_bwd_two_le {u u' u'' : ℝ → E} {t₀ t₁ dt M₂ :
   have hbd := image_norm_le_of_norm_deriv_right_le_deriv_boundary
     (f := φ) (f' := fun s ↦ -u' (t₁ - s) + u' t₁) (B := B) (B' := fun s ↦ M₂ * s)
     (a := 0) (b := dt)
-    (fun s hs ↦ (hφ_deriv s hs).continuousAt.continuousWithinAt)
-    (fun s hs ↦ (hφ_deriv s (Set.Ico_subset_Icc_self hs)).hasDerivWithinAt)
+    (fun s hs ↦ (hφ_deriv s hs).continuousWithinAt)
+    (fun s hs ↦ (hφ_deriv s (Set.Ico_subset_Icc_self hs)).mono_of_mem_nhdsWithin
+      (Filter.mem_of_superset (inter_mem_nhdsWithin (Set.Ici s) (isOpen_Iio.mem_nhds hs.2))
+        fun x hx ↦ ⟨hs.1.trans hx.1, hx.2.le⟩))
     (by simp [φ, B]) hB_deriv hφ'_bd ⟨hdt, le_rfl⟩
   have hdt_sub : t₁ - dt = t₀ := by linarith
   simpa [φ, B, hdt_sub] using hbd
+
+/-- Completeness-free backward-Euler ($\mathrm{BDF}1$, $\rho = 0$) truncation bound on $[t_0, t_1]$
+using one-sided interval derivatives `HasDerivWithinAt`:
+`‖vBDF2Diff dt 0 (u t₁) (u t₀) (u t₀) - u' t₁‖ ≤ (1 / 2) * dt * M₂`. -/
+theorem norm_vBDF2Diff_zero_sub_derivWithin_le
+    {u u' u'' : ℝ → E} {t₀ t₁ dt M₂ : ℝ}
+    (hdt : 0 < dt) (ht₁ : t₁ = t₀ + dt)
+    (hu : ∀ s ∈ Set.Icc t₀ t₁, HasDerivWithinAt u (u' s) (Set.Icc t₀ t₁) s)
+    (hu' : ∀ s ∈ Set.Icc t₀ t₁, HasDerivWithinAt u' (u'' s) (Set.Icc t₀ t₁) s)
+    (hM₂ : ∀ s ∈ Set.Icc t₀ t₁, ‖u'' s‖ ≤ M₂) :
+    ‖vBDF2Diff dt 0 (u t₁) (u t₀) (u t₀) - u' t₁‖ ≤ (1 / 2) * dt * M₂ := by
+  have hbwd := norm_taylor_bwd_two_within_le hdt.le ht₁ hu hu' hM₂
+  have hfac : vBDF2Diff dt 0 (u t₁) (u t₀) (u t₀) - u' t₁ =
+      -(dt⁻¹ • (u t₀ - u t₁ + dt • u' t₁)) := by
+    rw [vBDF2Diff_zero_ratio]
+    have hdt_ne : dt ≠ 0 := hdt.ne'
+    calc
+      dt⁻¹ • (u t₁ - u t₀) - u' t₁
+        = dt⁻¹ • (u t₁ - u t₀) - (dt⁻¹ * dt) • u' t₁ := by rw [inv_mul_cancel₀ hdt_ne, one_smul]
+      _ = -(dt⁻¹ • (u t₀ - u t₁ + dt • u' t₁)) := by module
+  rw [hfac, norm_neg, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hdt)]
+  calc
+    dt⁻¹ * ‖u t₀ - u t₁ + dt • u' t₁‖ ≤ dt⁻¹ * ((1 / 2) * M₂ * dt ^ 2) :=
+      mul_le_mul_of_nonneg_left hbwd (inv_nonneg.mpr hdt.le)
+    _ = (1 / 2) * dt * M₂ := by field_simp [hdt.ne']
 
 /-- Sharp second-order extrapolation error bound: for any $C^2$ curve $u$ on
 $[t_{\mathrm{prev}}, t_{\mathrm{next}}]$ with $\|u''(s)\| \le M_2$,
@@ -394,9 +492,9 @@ theorem norm_vBDF2Extrap_sub_le
       (fun s hs ↦ hu' s ⟨by linarith [hs.1], hs.2⟩)
       (fun s hs ↦ hM₂ s ⟨by linarith [hs.1], hs.2⟩)
   have hbwd : ‖u tPrev - u tCurr + dtPrev • u' tCurr‖ ≤ (1 / 2) * M₂ * dtPrev ^ 2 :=
-    norm_taylor_bwd_two_le hdtPrev.le htCurr
-      (fun s hs ↦ hu s ⟨hs.1, by linarith [hs.2]⟩)
-      (fun s hs ↦ hu' s ⟨hs.1, by linarith [hs.2]⟩)
+    norm_taylor_bwd_two_within_le hdtPrev.le htCurr
+      (fun s hs ↦ (hu s ⟨hs.1, by linarith [hs.2]⟩).hasDerivWithinAt)
+      (fun s hs ↦ (hu' s ⟨hs.1, by linarith [hs.2]⟩).hasDerivWithinAt)
       (fun s hs ↦ hM₂ s ⟨hs.1, by linarith [hs.2]⟩)
   have hident :
       vBDF2Extrap ρ (u tCurr) (u tPrev) - u tNext =
@@ -443,50 +541,49 @@ theorem norm_vBDF2Extrap_sub_le_of_rhoMin
     (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (by linarith) hM₂_nn) (sq_nonneg dt))
 
-private lemma hasDerivAt_quad_peano {u u' u'' u''' : ℝ → E} {c₂ c₁ c₀ s : ℝ}
-    (hu : HasDerivAt u (u' s) s) (hu' : HasDerivAt u' (u'' s) s)
-    (hu'' : HasDerivAt u'' (u''' s) s) :
+private lemma hasDerivWithinAt_quad_peano {u u' u'' u''' : ℝ → E} {S : Set ℝ} {c₂ c₁ c₀ s : ℝ}
+    (hu : HasDerivWithinAt u (u' s) S s) (hu' : HasDerivWithinAt u' (u'' s) S s)
+    (hu'' : HasDerivWithinAt u'' (u''' s) S s) :
     let K : ℝ → ℝ := fun ξ ↦ c₂ * ξ ^ 2 + c₁ * ξ + c₀
     let K' : ℝ → ℝ := fun ξ ↦ 2 * c₂ * ξ + c₁
     let K'' : ℝ := 2 * c₂
-    HasDerivAt (fun ξ ↦ K ξ • u'' ξ - K' ξ • u' ξ + K'' • u ξ)
-      ((K s) • u''' s) s := by
+    HasDerivWithinAt (fun ξ ↦ K ξ • u'' ξ - K' ξ • u' ξ + K'' • u ξ)
+      ((K s) • u''' s) S s := by
   intro K K' K''
-  have hK : HasDerivAt K (K' s) s := by
-    have h1 : HasDerivAt (fun ξ : ℝ ↦ c₂ * ξ ^ 2) (2 * c₂ * s) s :=
-      ((hasDerivAt_pow 2 s).const_mul c₂).congr_deriv (by ring)
-    have h2 : HasDerivAt (fun ξ : ℝ ↦ c₁ * ξ) c₁ s :=
-      ((hasDerivAt_id s).const_mul c₁).congr_deriv (mul_one c₁)
+  have hK : HasDerivWithinAt K (K' s) S s := by
+    have h1 : HasDerivWithinAt (fun ξ : ℝ ↦ c₂ * ξ ^ 2) (2 * c₂ * s) S s :=
+      ((hasDerivWithinAt_pow 2 s).const_mul c₂).congr_deriv (by ring)
+    have h2 : HasDerivWithinAt (fun ξ : ℝ ↦ c₁ * ξ) c₁ S s :=
+      ((hasDerivWithinAt_id s S).const_mul c₁).congr_deriv (mul_one c₁)
     exact (h1.add h2).add_const c₀
-  have hK' : HasDerivAt K' K'' s :=
-    (((hasDerivAt_id s).const_mul (2 * c₂)).congr_deriv (mul_one _)).add_const c₁
-  have ht1 : HasDerivAt (fun ξ ↦ K ξ • u'' ξ) (K s • u''' s + K' s • u'' s) s :=
+  have hK' : HasDerivWithinAt K' K'' S s :=
+    (((hasDerivWithinAt_id s S).const_mul (2 * c₂)).congr_deriv (mul_one _)).add_const c₁
+  have ht1 : HasDerivWithinAt (fun ξ ↦ K ξ • u'' ξ) (K s • u''' s + K' s • u'' s) S s :=
     hK.smul hu''
-  have ht2 : HasDerivAt (fun ξ ↦ K' ξ • u' ξ) (K' s • u'' s + K'' • u' s) s :=
+  have ht2 : HasDerivWithinAt (fun ξ ↦ K' ξ • u' ξ) (K' s • u'' s + K'' • u' s) S s :=
     hK'.smul hu'
-  have ht3 : HasDerivAt (fun ξ ↦ K'' • u ξ) (K'' • u' s) s :=
+  have ht3 : HasDerivWithinAt (fun ξ ↦ K'' • u ξ) (K'' • u' s) S s :=
     hu.const_smul K''
   refine ((ht1.sub ht2).add ht3).congr_deriv ?_
   module
 
-/-- **Sharp Completeness-Free $\mathrm{vBDF}2$ Local Truncation Bound**: for any $C^3$ curve $u$ on
-$[t_{\mathrm{prev}}, t_{\mathrm{next}}]$ with $\|u'''(s)\| \le M_3$ and step ratio
-$0 < \rho_{\min} \le \rho = \Delta t / \Delta t_{\mathrm{prev}}$,
+/-- **Sharp Completeness-Free $\mathrm{vBDF}2$ Local Truncation Bound (One-Sided Interval
+Derivatives)**: for any curve $u$ on $[t_{\mathrm{prev}}, t_{\mathrm{next}}]$ with
+one-sided interval derivatives `u'`, `u''`, `u'''` and $\|u'''(s)\| \le M_3$,
 `‖(vBDF2Coeff0 ρ • u tNext + vBDF2Coeff1 ρ • u tCurr + vBDF2Coeff2 ρ • u tPrev) - dt • u' tNext‖ ≤
-((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 3`. -/
-theorem norm_vBDF2_truncation_le
-    {u u' u'' u''' : ℝ → E} {tPrev tCurr tNext dtPrev dt ρ ρMin M₃ : ℝ}
+((1 + ρ⁻¹) / 6) * M₃ * dt ^ 3`. -/
+theorem norm_vBDF2_truncation_within_le
+    {u u' u'' u''' : ℝ → E} {tPrev tCurr tNext dtPrev dt ρ M₃ : ℝ}
     (hdtPrev : 0 < dtPrev) (hdt : 0 < dt)
     (htCurr : tCurr = tPrev + dtPrev) (htNext : tNext = tCurr + dt)
-    (hρ : ρ = dt / dtPrev) (hρMin_pos : 0 < ρMin) (hρMin : ρMin ≤ ρ)
-    (hu : ∀ s ∈ Set.Icc tPrev tNext, HasDerivAt u (u' s) s)
-    (hu' : ∀ s ∈ Set.Icc tPrev tNext, HasDerivAt u' (u'' s) s)
-    (hu'' : ∀ s ∈ Set.Icc tPrev tNext, HasDerivAt u'' (u''' s) s)
+    (hρ : ρ = dt / dtPrev)
+    (hu : ∀ s ∈ Set.Icc tPrev tNext, HasDerivWithinAt u (u' s) (Set.Icc tPrev tNext) s)
+    (hu' : ∀ s ∈ Set.Icc tPrev tNext, HasDerivWithinAt u' (u'' s) (Set.Icc tPrev tNext) s)
+    (hu'' : ∀ s ∈ Set.Icc tPrev tNext, HasDerivWithinAt u'' (u''' s) (Set.Icc tPrev tNext) s)
     (hM₃ : ∀ s ∈ Set.Icc tPrev tNext, ‖u''' s‖ ≤ M₃) :
     ‖(vBDF2Coeff0 ρ • u tNext + vBDF2Coeff1 ρ • u tCurr + vBDF2Coeff2 ρ • u tPrev) -
-        dt • u' tNext‖ ≤ ((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 3 := by
-  have hρ_pos : 0 < ρ := hρMin_pos.trans_le hρMin
-  have hM₃_nn : 0 ≤ M₃ := (norm_nonneg _).trans (hM₃ tNext ⟨by linarith, le_rfl⟩)
+        dt • u' tNext‖ ≤ ((1 + ρ⁻¹) / 6) * M₃ * dt ^ 3 := by
+  have hρ_pos : 0 < ρ := by rw [hρ]; exact div_pos hdt hdtPrev
   let α₀ := vBDF2Coeff0 ρ
   let α₁ := vBDF2Coeff1 ρ
   let α₂ := vBDF2Coeff2 ρ
@@ -504,9 +601,11 @@ theorem norm_vBDF2_truncation_le
     dsimp only [K₁, a₂, a₁, a₀]; ring
   have hK₁'_eq : ∀ ξ : ℝ, K₁' ξ = -α₂ * (ξ - tPrev) := fun ξ ↦ by
     dsimp only [K₁', a₂, a₁]; ring
-  have hF₁_deriv : ∀ ξ ∈ Set.Icc tPrev tCurr, HasDerivAt F₁ (K₁ ξ • u''' ξ) ξ := fun ξ hξ ↦
-    hasDerivAt_quad_peano (hu ξ ⟨hξ.1, by linarith [hξ.2]⟩)
-      (hu' ξ ⟨hξ.1, by linarith [hξ.2]⟩) (hu'' ξ ⟨hξ.1, by linarith [hξ.2]⟩)
+  have hF₁_deriv : ∀ ξ ∈ Set.Icc tPrev tCurr,
+      HasDerivWithinAt F₁ (K₁ ξ • u''' ξ) (Set.Icc tPrev tCurr) ξ := fun ξ hξ ↦
+    (hasDerivWithinAt_quad_peano (hu ξ ⟨hξ.1, by linarith [hξ.2]⟩)
+      (hu' ξ ⟨hξ.1, by linarith [hξ.2]⟩) (hu'' ξ ⟨hξ.1, by linarith [hξ.2]⟩)).mono
+      (Set.Icc_subset_Icc_right (by linarith))
   have hB₁_deriv : ∀ ξ : ℝ, HasDerivAt B₁ ((α₂ / 2) * M₃ * (ξ - tPrev) ^ 2) ξ := fun ξ ↦ by
     have hlin : HasDerivAt (fun τ : ℝ ↦ τ - tPrev) 1 ξ :=
       (hasDerivAt_id ξ).sub_const tPrev
@@ -525,9 +624,11 @@ theorem norm_vBDF2_truncation_le
     have hbd := image_norm_le_of_norm_deriv_right_le_deriv_boundary
       (f := G₁) (f' := fun ξ ↦ K₁ ξ • u''' ξ) (B := B₁)
       (B' := fun ξ ↦ (α₂ / 2) * M₃ * (ξ - tPrev) ^ 2) (a := tPrev) (b := tCurr)
-      (fun ξ hξ ↦ ((hF₁_deriv ξ hξ).sub_const (F₁ tPrev)).continuousAt.continuousWithinAt)
+      (fun ξ hξ ↦ ((hF₁_deriv ξ hξ).sub_const (F₁ tPrev)).continuousWithinAt)
       (fun ξ hξ ↦ ((hF₁_deriv ξ (Set.Ico_subset_Icc_self hξ)).sub_const
-        (F₁ tPrev)).hasDerivWithinAt)
+        (F₁ tPrev)).mono_of_mem_nhdsWithin
+        (Filter.mem_of_superset (inter_mem_nhdsWithin (Set.Ici ξ) (isOpen_Iio.mem_nhds hξ.2))
+          fun x hx ↦ ⟨hξ.1.trans hx.1, hx.2.le⟩))
       (by simp [G₁, B₁]) hB₁_deriv hF₁_bd ⟨by linarith, le_rfl⟩
     have hsub_dt : tCurr - tPrev = dtPrev := by linarith
     simpa [G₁, B₁, hsub_dt] using hbd
@@ -545,9 +646,11 @@ theorem norm_vBDF2_truncation_le
     dsimp only [K₂, b₂, b₁, b₀]; ring
   have hK₂'_eq : ∀ ξ : ℝ, K₂' ξ = dt - α₀ * (tNext - ξ) := fun ξ ↦ by
     dsimp only [K₂', b₂, b₁]; ring
-  have hF₂_deriv : ∀ ξ ∈ Set.Icc tCurr tNext, HasDerivAt F₂ (K₂ ξ • u''' ξ) ξ := fun ξ hξ ↦
-    hasDerivAt_quad_peano (hu ξ ⟨by linarith [hξ.1], hξ.2⟩)
-      (hu' ξ ⟨by linarith [hξ.1], hξ.2⟩) (hu'' ξ ⟨by linarith [hξ.1], hξ.2⟩)
+  have hF₂_deriv : ∀ ξ ∈ Set.Icc tCurr tNext,
+      HasDerivWithinAt F₂ (K₂ ξ • u''' ξ) (Set.Icc tCurr tNext) ξ := fun ξ hξ ↦
+    (hasDerivWithinAt_quad_peano (hu ξ ⟨by linarith [hξ.1], hξ.2⟩)
+      (hu' ξ ⟨by linarith [hξ.1], hξ.2⟩) (hu'' ξ ⟨by linarith [hξ.1], hξ.2⟩)).mono
+      (Set.Icc_subset_Icc_left (by linarith))
   have hB₂_deriv : ∀ ξ : ℝ,
       HasDerivAt B₂ (M₃ * (dt * (tNext - ξ) - (α₀ / 2) * (tNext - ξ) ^ 2)) ξ := fun ξ ↦ by
     have hlin : HasDerivAt (fun τ : ℝ ↦ tNext - τ) (-1) ξ :=
@@ -582,9 +685,11 @@ theorem norm_vBDF2_truncation_le
       (f := G₂) (f' := fun ξ ↦ K₂ ξ • u''' ξ) (B := B₂)
       (B' := fun ξ ↦ M₃ * (dt * (tNext - ξ) - (α₀ / 2) * (tNext - ξ) ^ 2))
       (a := tCurr) (b := tNext)
-      (fun ξ hξ ↦ ((hF₂_deriv ξ hξ).sub_const (F₂ tCurr)).continuousAt.continuousWithinAt)
+      (fun ξ hξ ↦ ((hF₂_deriv ξ hξ).sub_const (F₂ tCurr)).continuousWithinAt)
       (fun ξ hξ ↦ ((hF₂_deriv ξ (Set.Ico_subset_Icc_self hξ)).sub_const
-        (F₂ tCurr)).hasDerivWithinAt)
+        (F₂ tCurr)).mono_of_mem_nhdsWithin
+        (Filter.mem_of_superset (inter_mem_nhdsWithin (Set.Ici ξ) (isOpen_Iio.mem_nhds hξ.2))
+          fun x hx ↦ ⟨hξ.1.trans hx.1, hx.2.le⟩))
       (by simp [G₂, hB₂_tCurr]) hB₂_deriv hF₂_bd ⟨by linarith, le_rfl⟩
     have hB₂_tNext : B₂ tNext = ((1 / 2) - (1 / 6) * α₀) * M₃ * dt ^ 3 := by
       dsimp only [B₂]; ring
@@ -628,7 +733,6 @@ theorem norm_vBDF2_truncation_le
     rw [vBDF2Coeff0_def, vBDF2Coeff2_def]
     field_simp [hρ_pos.ne', (show 1 + ρ ≠ 0 by linarith)]
     ring
-  have hinv_le : ρ⁻¹ ≤ ρMin⁻¹ := inv_anti₀ hρMin_pos hρMin
   rw [← htel]
   calc
     ‖(F₁ tCurr - F₁ tPrev) + (F₂ tNext - F₂ tCurr)‖
@@ -638,9 +742,61 @@ theorem norm_vBDF2_truncation_le
     _ = M₃ * ((1 / 6) * α₂ * (dt / ρ) ^ 3 + ((1 / 2) - (1 / 6) * α₀) * dt ^ 3) := by
         rw [hdtPrev_pow]; ring
     _ = ((1 + ρ⁻¹) / 6) * M₃ * dt ^ 3 := by rw [hcoeff_sum]; ring
-    _ ≤ ((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 3 :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_right (by linarith) hM₃_nn) (by positivity)
+
+/-- Divided-difference form of `norm_vBDF2_truncation_within_le`:
+`‖vBDF2Diff dt ρ (u tNext) (u tCurr) (u tPrev) - u' tNext‖ ≤ ((1 + ρ⁻¹) / 6) * M₃ * dt ^ 2`. -/
+theorem norm_vBDF2Diff_sub_derivWithin_le
+    {u u' u'' u''' : ℝ → E} {tPrev tCurr tNext dtPrev dt ρ M₃ : ℝ}
+    (hdtPrev : 0 < dtPrev) (hdt : 0 < dt)
+    (htCurr : tCurr = tPrev + dtPrev) (htNext : tNext = tCurr + dt)
+    (hρ : ρ = dt / dtPrev)
+    (hu : ∀ s ∈ Set.Icc tPrev tNext, HasDerivWithinAt u (u' s) (Set.Icc tPrev tNext) s)
+    (hu' : ∀ s ∈ Set.Icc tPrev tNext, HasDerivWithinAt u' (u'' s) (Set.Icc tPrev tNext) s)
+    (hu'' : ∀ s ∈ Set.Icc tPrev tNext, HasDerivWithinAt u'' (u''' s) (Set.Icc tPrev tNext) s)
+    (hM₃ : ∀ s ∈ Set.Icc tPrev tNext, ‖u''' s‖ ≤ M₃) :
+    ‖vBDF2Diff dt ρ (u tNext) (u tCurr) (u tPrev) - u' tNext‖ ≤
+      ((1 + ρ⁻¹) / 6) * M₃ * dt ^ 2 := by
+  have htrunc := norm_vBDF2_truncation_within_le hdtPrev hdt htCurr htNext hρ hu hu' hu'' hM₃
+  have hfactor :
+      vBDF2Diff dt ρ (u tNext) (u tCurr) (u tPrev) - u' tNext =
+        dt⁻¹ • ((vBDF2Coeff0 ρ • u tNext + vBDF2Coeff1 ρ • u tCurr + vBDF2Coeff2 ρ • u tPrev) -
+          dt • u' tNext) := by
+    rw [vBDF2Diff_def, smul_sub, smul_smul, inv_mul_cancel₀ hdt.ne', one_smul]
+  rw [hfactor, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hdt)]
+  calc
+    dt⁻¹ * ‖(vBDF2Coeff0 ρ • u tNext + vBDF2Coeff1 ρ • u tCurr + vBDF2Coeff2 ρ • u tPrev) -
+        dt • u' tNext‖
+      ≤ dt⁻¹ * (((1 + ρ⁻¹) / 6) * M₃ * dt ^ 3) :=
+        mul_le_mul_of_nonneg_left htrunc (inv_nonneg.mpr hdt.le)
+    _ = ((1 + ρ⁻¹) / 6) * M₃ * dt ^ 2 := by
+        have hdt_ne : dt ≠ 0 := hdt.ne'
+        field_simp [hdt_ne]
+
+/-- **Sharp Completeness-Free $\mathrm{vBDF}2$ Local Truncation Bound**: for any $C^3$ curve $u$ on
+$[t_{\mathrm{prev}}, t_{\mathrm{next}}]$ with $\|u'''(s)\| \le M_3$ and step ratio
+$0 < \rho_{\min} \le \rho = \Delta t / \Delta t_{\mathrm{prev}}$,
+`‖(vBDF2Coeff0 ρ • u tNext + vBDF2Coeff1 ρ • u tCurr + vBDF2Coeff2 ρ • u tPrev) - dt • u' tNext‖ ≤
+((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 3`. -/
+theorem norm_vBDF2_truncation_le
+    {u u' u'' u''' : ℝ → E} {tPrev tCurr tNext dtPrev dt ρ ρMin M₃ : ℝ}
+    (hdtPrev : 0 < dtPrev) (hdt : 0 < dt)
+    (htCurr : tCurr = tPrev + dtPrev) (htNext : tNext = tCurr + dt)
+    (hρ : ρ = dt / dtPrev) (hρMin_pos : 0 < ρMin) (hρMin : ρMin ≤ ρ)
+    (hu : ∀ s ∈ Set.Icc tPrev tNext, HasDerivAt u (u' s) s)
+    (hu' : ∀ s ∈ Set.Icc tPrev tNext, HasDerivAt u' (u'' s) s)
+    (hu'' : ∀ s ∈ Set.Icc tPrev tNext, HasDerivAt u'' (u''' s) s)
+    (hM₃ : ∀ s ∈ Set.Icc tPrev tNext, ‖u''' s‖ ≤ M₃) :
+    ‖(vBDF2Coeff0 ρ • u tNext + vBDF2Coeff1 ρ • u tCurr + vBDF2Coeff2 ρ • u tPrev) -
+        dt • u' tNext‖ ≤ ((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 3 := by
+  have hM₃_nn : 0 ≤ M₃ := (norm_nonneg _).trans (hM₃ tNext ⟨by linarith, le_rfl⟩)
+  have hinv_le : ρ⁻¹ ≤ ρMin⁻¹ := inv_anti₀ hρMin_pos hρMin
+  have hbase := norm_vBDF2_truncation_within_le hdtPrev hdt htCurr htNext hρ
+    (fun s hs ↦ (hu s hs).hasDerivWithinAt)
+    (fun s hs ↦ (hu' s hs).hasDerivWithinAt)
+    (fun s hs ↦ (hu'' s hs).hasDerivWithinAt)
+    hM₃
+  exact hbase.trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (by linarith) hM₃_nn) (by positivity))
 
 /-- Divided-difference form of the $\mathrm{vBDF}2$ local truncation error bound:
 `‖vBDF2Diff dt ρ (u tNext) (u tCurr) (u tPrev) - u' tNext‖ ≤ ((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 2`. -/
@@ -655,22 +811,15 @@ theorem norm_vBDF2Diff_sub_deriv_le
     (hM₃ : ∀ s ∈ Set.Icc tPrev tNext, ‖u''' s‖ ≤ M₃) :
     ‖vBDF2Diff dt ρ (u tNext) (u tCurr) (u tPrev) - u' tNext‖ ≤
       ((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 2 := by
-  have htrunc := norm_vBDF2_truncation_le hdtPrev hdt htCurr htNext hρ hρMin_pos hρMin
-    hu hu' hu'' hM₃
-  have hfactor :
-      vBDF2Diff dt ρ (u tNext) (u tCurr) (u tPrev) - u' tNext =
-        dt⁻¹ • ((vBDF2Coeff0 ρ • u tNext + vBDF2Coeff1 ρ • u tCurr + vBDF2Coeff2 ρ • u tPrev) -
-          dt • u' tNext) := by
-    rw [vBDF2Diff_def, smul_sub, smul_smul, inv_mul_cancel₀ hdt.ne', one_smul]
-  rw [hfactor, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hdt)]
-  calc
-    dt⁻¹ * ‖(vBDF2Coeff0 ρ • u tNext + vBDF2Coeff1 ρ • u tCurr + vBDF2Coeff2 ρ • u tPrev) -
-        dt • u' tNext‖
-      ≤ dt⁻¹ * (((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 3) :=
-        mul_le_mul_of_nonneg_left htrunc (inv_nonneg.mpr hdt.le)
-    _ = ((1 + ρMin⁻¹) / 6) * M₃ * dt ^ 2 := by
-        have hdt_ne : dt ≠ 0 := hdt.ne'
-        field_simp [hdt_ne]
+  have hM₃_nn : 0 ≤ M₃ := (norm_nonneg _).trans (hM₃ tNext ⟨by linarith, le_rfl⟩)
+  have hinv_le : ρ⁻¹ ≤ ρMin⁻¹ := inv_anti₀ hρMin_pos hρMin
+  have hbase := norm_vBDF2Diff_sub_derivWithin_le hdtPrev hdt htCurr htNext hρ
+    (fun s hs ↦ (hu s hs).hasDerivWithinAt)
+    (fun s hs ↦ (hu' s hs).hasDerivWithinAt)
+    (fun s hs ↦ (hu'' s hs).hasDerivWithinAt)
+    hM₃
+  exact hbase.trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (by linarith) hM₃_nn) (sq_nonneg dt))
 
 end Truncation
 

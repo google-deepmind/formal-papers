@@ -19,7 +19,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -55,7 +58,7 @@ immersion frame apparatus for `f : M → EuclideanSpace ℝ (Fin N)`:
   `TauCeti.Manifold.foliatedLaplacian`, `TauCeti.Manifold.foliatedTension`.
 - `TauCeti.Manifold.inner_foliatedTension_eq_foliatedDiv_sub_divergence`.
 - `TauCeti.Manifold.ambientTangentVec`, `TauCeti.Manifold.foliatedFrameVec`,
-  `TauCeti.Manifold.ambientLeafProj`, `TauCeti.Manifold.mvfderiv_clm_apply_fun`,
+  `TauCeti.Manifold.ambientLeafProj`,
   `TauCeti.Manifold.inner_mvfderiv_ambientLeafProj_selfAdjoint`.
 - `TauCeti.Manifold.sum_foliatedConn_foliatedFrameVec_eq_zero`,
   `TauCeti.Manifold.foliatedLaplacian_eq_sum_sq`.
@@ -152,30 +155,6 @@ private theorem gram_mulVec_starProjection_eq {k : ℕ} {V : Type*}
     | add a b _ _ ha hb => rw [inner_add_left, ha, hb, add_zero]
     | smul r a _ ha => rw [inner_smul_left, ha, mul_zero]
   exact (Submodule.eq_starProjection_of_mem_orthogonal hu_mem horth).symm
-
-/-- **Product rule for operator-valued manifold derivatives**: for differentiable
-`A : M → F₁ →L[ℝ] F₂` and `g : M → F₁`,
-`mvfderiv I (fun y ↦ A y (g y)) x u = mvfderiv I A x u (g x) + A x (mvfderiv I g x u)`. -/
-theorem mvfderiv_clm_apply_fun {F₁ F₂ : Type*}
-    [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
-    {A : M → F₁ →L[ℝ] F₂} {g : M → F₁} {x : M}
-    (hA : MDiffAt A x) (hg : MDiffAt g x) (u : TangentSpace I x) :
-    mvfderiv I (fun y ↦ A y (g y)) x u =
-      mvfderiv I A x u (g x) + A x (mvfderiv I g x u) := by
-  let ev : (F₁ →L[ℝ] F₂) × F₁ → F₂ := fun q ↦ q.1 q.2
-  have hbb : IsBoundedBilinearMap ℝ ev := isBoundedBilinearMap_apply
-  have hfd : HasFDerivAt ev (hbb.deriv (A x, g x)) (A x, g x) := hbb.hasFDerivAt (A x, g x)
-  have hpair_md : MDifferentiableAt I 𝓘(ℝ, (F₁ →L[ℝ] F₂) × F₁) (fun y ↦ (A y, g y)) x :=
-    hA.prodMk_space hg
-  have hch := TauCeti.mvfderiv_comp_apply_of_differentiableAt (g := fun y ↦ (A y, g y))
-    (φ := ev) hfd.differentiableAt hpair_md u
-  rw [hfd.fderiv] at hch
-  have hpair : mvfderiv I (fun y ↦ (A y, g y)) x u =
-      (mvfderiv I A x u, mvfderiv I g x u) :=
-    Prod.ext ((ContinuousLinearMap.fst ℝ (F₁ →L[ℝ] F₂) F₁).mvfderiv_comp_apply hpair_md u).symm
-      ((ContinuousLinearMap.snd ℝ (F₁ →L[ℝ] F₂) F₁).mvfderiv_comp_apply hpair_md u).symm
-  change mvfderiv I (fun y ↦ A y (g y)) x u = _ at hch
-  rw [hch, hpair, IsBoundedBilinearMap.deriv_apply, add_comm]
 
 variable [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
@@ -341,9 +320,9 @@ private def splitOrthonormalBasis {V : Type*} [NormedAddCommGroup V] [InnerProdu
     · simp only [v, Sum.elim_inl, Sum.inl.injEq]
       simpa only [Submodule.coe_inner] using orthonormal_iff_ite.mp b₁.orthonormal i j
     · simp only [v, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte]
-      exact Submodule.inner_right_of_mem_orthogonal (b₁ i).2 (b₂ β).2
+      exact Submodule.inner_right_of_mem_orthogonal (b₁ i).property (b₂ β).property
     · simp only [v, Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ↓reduceIte]
-      exact Submodule.inner_left_of_mem_orthogonal (b₁ j).2 (b₂ α).2
+      exact Submodule.inner_left_of_mem_orthogonal (b₁ j).property (b₂ α).property
     · simp only [v, Sum.elim_inr, Sum.inr.injEq]
       simpa only [Submodule.coe_inner] using orthonormal_iff_ite.mp b₂.orthonormal α β
   refine OrthonormalBasis.mk hv fun w _ ↦ ?_
@@ -494,12 +473,13 @@ theorem foliatedDiv_eq_sum_inner (D : Π x : M, Submodule ℝ (TangentSpace I x)
   have hzero : ∑ β, inner ℝ (B (Sum.inr β))
       (((foliatedConn I D X x).comp (D x).starProjection).toLinearMap (B (Sum.inr β))) = 0 :=
     Finset.sum_eq_zero fun β _ ↦ by
-      rw [splitOrthonormalBasis_inr]; simp [starProjection_apply_of_mem_orthogonal (bOrth β).2]
+      rw [splitOrthonormalBasis_inr]; simp [starProjection_apply_of_mem_orthogonal
+          (bOrth β).property]
   rw [hzero, add_zero]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [splitOrthonormalBasis_inl]
   simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, foliatedConn_apply,
-    Submodule.starProjection_eq_self_iff.mpr (b k).2,
+    Submodule.starProjection_eq_self_iff.mpr (b k).property,
     ← Submodule.inner_starProjection_left_eq_right, real_inner_comm]
 
 @[simp]
@@ -549,7 +529,7 @@ theorem foliatedDiv_smul_function (D : Π x : M, Submodule ℝ (TangentSpace I x
         rw [Submodule.coe_smul]; congr 1
         rw [Submodule.coe_inner, ← Submodule.starProjection_apply,
           ← Submodule.inner_starProjection_left_eq_right,
-          Submodule.starProjection_eq_self_iff.mpr (b k).2, real_inner_comm]
+          Submodule.starProjection_eq_self_iff.mpr (b k).property, real_inner_comm]
 
 variable (I) in
 /-- **Leafwise Hessian** `foliatedHessian I D f x u v = ⟪∇^D_{P u} (∇^D f), P v⟫`. -/
@@ -617,9 +597,9 @@ theorem foliatedHessian_symm {n : ℕ∞ω} {k : ℕ} [IsManifold I (n + 1) M] (
   have h2 := hinner_eq U' (fun y hy ↦ hU'D y hy.1) hU'a V'
   rw [hU'x, hV'x] at h1 h2
   have hPu : (D x).starProjection (u' : TangentSpace I x) = (D x).starProjection u :=
-    Submodule.starProjection_eq_self_iff.mpr u'.2
+    Submodule.starProjection_eq_self_iff.mpr u'.property
   have hPv : (D x).starProjection (v' : TangentSpace I x) = (D x).starProjection v :=
-    Submodule.starProjection_eq_self_iff.mpr v'.2
+    Submodule.starProjection_eq_self_iff.mpr v'.property
   rw [show foliatedHessian I D f x u' v' = foliatedHessian I D f x u v by
       simp [foliatedHessian_def, hPu, hPv], hPu] at h1
   rw [show foliatedHessian I D f x v' u' = foliatedHessian I D f x v u by
@@ -653,7 +633,8 @@ theorem foliatedLaplacian_eq_sum_foliatedHessian (D : Π x : M, Submodule ℝ (T
   rw [foliatedLaplacian_def, foliatedDiv_eq_sum_inner D _ x b]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp only [foliatedHessian_def, foliatedConn_apply,
-    Submodule.starProjection_eq_self_iff.mpr (b k).2, Submodule.inner_starProjection_left_eq_right]
+    Submodule.starProjection_eq_self_iff.mpr
+        (b k).property, Submodule.inner_starProjection_left_eq_right]
 
 variable (I) in
 /-- **Foliated tension / normal mean curvature vector** `κ(x) = -∑ β, P_x((∇_{n_β} P)(n_β))`.
@@ -767,7 +748,8 @@ theorem inner_foliatedTension_eq_foliatedDiv_sub_divergence
   rw [hcov_PX] at hhom
   have horth :
       inner ℝ ((D x).starProjection (cov X x (bOrth β))) (bOrth β : TangentSpace I x) = 0 :=
-    Submodule.inner_right_of_mem_orthogonal (Submodule.starProjection_apply_mem _ _) (bOrth β).2
+    Submodule.inner_right_of_mem_orthogonal (Submodule.starProjection_apply_mem _ _)
+        (bOrth β).property
   have h1 : inner ℝ (cov X x (bOrth β)) (bOrth β : TangentSpace I x) =
       inner ℝ ((cov.hom cov (fun y ↦ (D y).starProjection) x (bOrth β)) (X x))
         (bOrth β : TangentSpace I x) := by rw [hhom, inner_sub_left, horth, sub_zero]
@@ -921,7 +903,8 @@ theorem sum_inner_clm_foliatedFrameVec {r : ℕ∞ω}
   have hzero : ∑ β, inner ℝ (B (Sum.inr β))
       (((D x).starProjection.comp (A.comp (D x).starProjection)).toLinearMap (B (Sum.inr β))) = 0 :=
     Finset.sum_eq_zero fun β _ ↦ by
-      rw [splitOrthonormalBasis_inr]; simp [starProjection_apply_of_mem_orthogonal (bOrth β).2]
+      rw [splitOrthonormalBasis_inr]; simp [starProjection_apply_of_mem_orthogonal
+          (bOrth β).property]
   rw [hzero, add_zero]
   calc ∑ i, inner ℝ (A (foliatedFrameVec I D f i x)) (foliatedFrameVec I D f i x)
       = ∑ i, ∑ k, inner ℝ (bD k : TangentSpace I x) (foliatedFrameVec I D f i x) *
@@ -947,7 +930,7 @@ theorem sum_inner_clm_foliatedFrameVec {r : ℕ∞ω}
         Finset.sum_congr rfl fun k _ ↦ by
           rw [splitOrthonormalBasis_inl]
           simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-            Submodule.starProjection_eq_self_iff.mpr (bD k).2]
+            Submodule.starProjection_eq_self_iff.mpr (bD k).property]
 
 /-- Frame expansion of the leafwise gradient: `grad_D g x = ∑ i, (dg_x (X_i x)) • X_i x`. -/
 theorem foliatedGrad_eq_sum [IsManifold I 1 M] {r : ℕ∞ω}
@@ -1040,7 +1023,7 @@ theorem contMDiff_ambientLeafProj [IsManifold I 1 M] {n : ℕ∞ω} [IsManifold 
       simp only [map_sum, map_smul]
   rw [hfun]
   exact contMDiff_finsetSum fun i _ ↦
-    ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin N)) (EuclideanSpace ℝ (Fin N)))
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin N)) (EuclideanSpace ℝ (Fin N))
       (innerSL ℝ (b i))).contMDiff.comp (hcol i)
 
 /-- Self-adjointness of the directional derivative `d_x P̃ (u)` of the ambient leaf projector. -/
@@ -1109,7 +1092,7 @@ theorem ambientLeafProj_comp_mvfderiv_ambientLeafProj_apply {r : ℕ∞ω}
   have hcomp_deriv :
       mvfderiv I (fun y ↦ P y (P y v)) x u =
         mvfderiv I P x u (P x v) + P x (mvfderiv I P x u v) := by
-    rw [mvfderiv_clm_apply_fun hP hPv u, TauCeti.mvfderiv_clm_apply_const hP v u]
+    rw [TauCeti.mvfderiv_clm_apply hP hPv u, TauCeti.mvfderiv_clm_apply_const hP v u]
   have hidem : (fun y ↦ P y (P y v)) = fun y ↦ P y v :=
     funext fun y ↦ by simpa [P] using DFunLike.congr_fun (ambientLeafProj_comp_self D hf y) v
   rw [hidem, TauCeti.mvfderiv_clm_apply_const hP v u] at hcomp_deriv
@@ -1148,7 +1131,7 @@ theorem sum_foliatedConn_foliatedFrameVec_eq_zero {r : ℕ∞ω}
         inner ℝ (mvfderiv I P x (foliatedFrameVec I D f i x) (EuclideanSpace.single i 1)) v := by
     rw [foliatedConn_apply, Submodule.inner_starProjection_left_eq_right,
       (isLeviCivitaConnection_leviCivitaConnection I (M := M)).inner_apply_eq_inner_mvfderiv
-        (hf2.of_le (by norm_num) x) hg (hXi i) (hXi i) w']
+        (hf2.of_le (by norm_num) x) (Filter.Eventually.of_forall hg) (hXi i) (hXi i) w']
     congr 1
     rw [show (fun y ↦ mvfderiv I f y (foliatedFrameVec I D f i y)) =
         fun y ↦ P y (EuclideanSpace.single i 1) from
@@ -1344,7 +1327,7 @@ theorem exists_flat_foliation_tension_zero_laplacian_ne_zero :
       change fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 3) ↦ ((2 : ℝ) • S.starProjection) y) x vk =
         (2 : ℝ) • vk
       rw [ContinuousLinearMap.fderiv]
-      simp [Submodule.starProjection_eq_self_iff.mpr (hS_eq ▸ (b k).2 : vk ∈ S)]
+      simp [Submodule.starProjection_eq_self_iff.mpr (hS_eq ▸ (b k).property : vk ∈ S)]
     have h1 (k : Fin 2) : inner ℝ (b k : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) x)
         (b k : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) x) = 1 := by
       simpa only [Submodule.coe_inner] using b.inner_eq_one k

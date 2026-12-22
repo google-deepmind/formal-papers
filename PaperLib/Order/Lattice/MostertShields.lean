@@ -70,6 +70,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Publishers (2000), doi:10.1007/978-94-015-9540-7.
 * H. Lai and D. Zhang, *Completely distributive enriched categories are not always continuous*,
   Theory and Applications of Categories **35** (2020), 64–88, doi:10.70930/tac/bp2ff6uy.
+* Junche Yu, Dexue Zhang, *Continuous [0,1]-lattices and injective [0,1]-approach spaces*,
+  arXiv:2102.02939 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -90,14 +92,14 @@ $\varphi : [0, 1] \simeq_o [a^-, a^+]$ intertwining $S$ with the restriction of 
 def IsComponentIso (T : TNorm) (aMinus aPlus : unitInterval) (S : TNorm) : Prop :=
   aMinus < aPlus ∧ T aMinus aMinus = aMinus ∧ T aPlus aPlus = aPlus ∧
     ∃ φ : unitInterval ≃o Set.Icc aMinus aPlus,
-      ∀ x y : unitInterval, (φ (S x y)).1 = T (φ x).1 (φ y).1
+      ∀ x y : unitInterval, (φ (S x y)).val = T (φ x).val (φ y).val
 
 /-- Definitional unfolding of `TNorm.IsComponentIso`. -/
 theorem isComponentIso_def (T : TNorm) (aMinus aPlus : unitInterval) (S : TNorm) :
     T.IsComponentIso aMinus aPlus S =
       (aMinus < aPlus ∧ T aMinus aMinus = aMinus ∧ T aPlus aPlus = aPlus ∧
         ∃ φ : unitInterval ≃o Set.Icc aMinus aPlus,
-          ∀ x y : unitInterval, (φ (S x y)).1 = T (φ x).1 (φ y).1) := by
+          ∀ x y : unitInterval, (φ (S x y)).val = T (φ x).val (φ y).val) := by
   rfl
 
 /-- Equivalence characterization of `TNorm.IsComponentIso`. -/
@@ -105,7 +107,7 @@ theorem isComponentIso_iff {T : TNorm} {aMinus aPlus : unitInterval} {S : TNorm}
     T.IsComponentIso aMinus aPlus S ↔
       aMinus < aPlus ∧ T aMinus aMinus = aMinus ∧ T aPlus aPlus = aPlus ∧
         ∃ φ : unitInterval ≃o Set.Icc aMinus aPlus,
-          ∀ x y : unitInterval, (φ (S x y)).1 = T (φ x).1 (φ y).1 := by
+          ∀ x y : unitInterval, (φ (S x y)).val = T (φ x).val (φ y).val := by
   rfl
 
 /-- Every order isomorphism $\varphi : [0, 1] \simeq_o [a^-, a^+]$ maps $0$ to $a^-$. -/
@@ -115,14 +117,14 @@ theorem componentOrderIso_zero {aMinus aPlus : unitInterval} (hab : aMinus ≤ a
   apply le_antisymm
   · rw [← φ.le_symm_apply]
     exact nonneg'
-  · exact Subtype.coe_le_coe.mp (φ 0).2.1
+  · exact Subtype.coe_le_coe.mp (φ 0).property.1
 
 /-- Every order isomorphism $\varphi : [0, 1] \simeq_o [a^-, a^+]$ maps $1$ to $a^+$. -/
 theorem componentOrderIso_one {aMinus aPlus : unitInterval} (hab : aMinus ≤ aPlus)
     (φ : unitInterval ≃o Set.Icc aMinus aPlus) :
     φ 1 = ⟨aPlus, Set.right_mem_Icc.mpr hab⟩ := by
   apply le_antisymm
-  · exact Subtype.coe_le_coe.mp (φ 1).2.2
+  · exact Subtype.coe_le_coe.mp (φ 1).property.2
   · rw [← φ.symm_apply_le]
     exact le_one'
 
@@ -131,7 +133,7 @@ theorem isComponentIso_zero_one_iff_isIso {T S : TNorm} :
     T.IsComponentIso 0 1 S ↔ S.IsIso T := by
   let e : unitInterval ≃o Set.Icc (0 : unitInterval) 1 :=
     { toFun := fun x ↦ ⟨x, nonneg', le_one'⟩
-      invFun := fun y ↦ y.1
+      invFun := fun y ↦ y.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -143,17 +145,17 @@ private lemma affineIcc_val_mem_Icc_real {aMinus aPlus : unitInterval}
     (hab : aMinus ≤ aPlus) (x : unitInterval) :
     (aMinus : ℝ) + ((aPlus : ℝ) - (aMinus : ℝ)) * (x : ℝ) ∈ Set.Icc (aMinus : ℝ) (aPlus : ℝ) := by
   have hd : 0 ≤ (aPlus : ℝ) - (aMinus : ℝ) := sub_nonneg.mpr (Subtype.coe_le_coe.mpr hab)
-  refine ⟨le_add_of_nonneg_right (mul_nonneg hd x.2.1), ?_⟩
+  refine ⟨le_add_of_nonneg_right (mul_nonneg hd x.property.1), ?_⟩
   have hle : (aMinus : ℝ) + ((aPlus : ℝ) - (aMinus : ℝ)) * (x : ℝ) ≤
       (aMinus : ℝ) + ((aPlus : ℝ) - (aMinus : ℝ)) * 1 :=
-    add_le_add_right (mul_le_mul_of_nonneg_left x.2.2 hd) _
+    add_le_add_right (mul_le_mul_of_nonneg_left x.property.2 hd) _
   linarith
 
 private lemma affineIcc_val_mem_unitInterval {aMinus aPlus : unitInterval}
     (hab : aMinus ≤ aPlus) (x : unitInterval) :
     (aMinus : ℝ) + ((aPlus : ℝ) - (aMinus : ℝ)) * (x : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
   let ⟨hlo, hhi⟩ := affineIcc_val_mem_Icc_real hab x
-  ⟨aMinus.2.1.trans hlo, hhi.trans aPlus.2.2⟩
+  ⟨aMinus.property.1.trans hlo, hhi.trans aPlus.property.2⟩
 
 private lemma affineIcc_mem_Icc {aMinus aPlus : unitInterval} (hab : aMinus ≤ aPlus)
     (x : unitInterval) :
@@ -164,10 +166,10 @@ private lemma affineIcc_mem_Icc {aMinus aPlus : unitInterval} (hab : aMinus ≤ 
 
 private lemma affineIcc_inv_mem_unitInterval {aMinus aPlus : unitInterval}
     (y : Set.Icc aMinus aPlus) :
-    ((y.1 : ℝ) - (aMinus : ℝ)) / ((aPlus : ℝ) - (aMinus : ℝ)) ∈ Set.Icc (0 : ℝ) 1 :=
-  unitInterval.div_mem (sub_nonneg.mpr (Subtype.coe_le_coe.mpr y.2.1))
-    (sub_nonneg.mpr (Subtype.coe_le_coe.mpr (y.2.1.trans y.2.2)))
-    (sub_le_sub_right (Subtype.coe_le_coe.mpr y.2.2) _)
+    ((y.val : ℝ) - (aMinus : ℝ)) / ((aPlus : ℝ) - (aMinus : ℝ)) ∈ Set.Icc (0 : ℝ) 1 :=
+  unitInterval.div_mem (sub_nonneg.mpr (Subtype.coe_le_coe.mpr y.property.1))
+    (sub_nonneg.mpr (Subtype.coe_le_coe.mpr (y.property.1.trans y.property.2)))
+    (sub_le_sub_right (Subtype.coe_le_coe.mpr y.property.2) _)
 
 /-- The canonical affine order isomorphism $\alpha : [0, 1] \simeq_o [a^-, a^+]$ given by
 $\alpha(x) = a^- + (a^+ - a^-) x$ for $a^- < a^+$. -/
@@ -178,7 +180,7 @@ noncomputable def affineIccOrderIso {aMinus aPlus : unitInterval} (hab : aMinus 
       affineIcc_val_mem_unitInterval hab.le x⟩,
       affineIcc_mem_Icc hab.le x⟩
   invFun y :=
-    ⟨((y.1 : ℝ) - (aMinus : ℝ)) / ((aPlus : ℝ) - (aMinus : ℝ)),
+    ⟨((y.val : ℝ) - (aMinus : ℝ)) / ((aPlus : ℝ) - (aMinus : ℝ)),
       affineIcc_inv_mem_unitInterval y⟩
   left_inv x := by
     have hd : (aPlus : ℝ) - (aMinus : ℝ) ≠ 0 :=
@@ -204,7 +206,7 @@ noncomputable def affineIccOrderIso {aMinus aPlus : unitInterval} (hab : aMinus 
 @[simp, grind =]
 theorem coe_affineIccOrderIso {aMinus aPlus : unitInterval} (hab : aMinus < aPlus)
     (x : unitInterval) :
-    (((affineIccOrderIso hab x).1 : unitInterval) : ℝ) =
+    (((affineIccOrderIso hab x).val : unitInterval) : ℝ) =
       (aMinus : ℝ) + ((aPlus : ℝ) - (aMinus : ℝ)) * (x : ℝ) := by
   rfl
 
@@ -213,7 +215,7 @@ theorem coe_affineIccOrderIso {aMinus aPlus : unitInterval} (hab : aMinus < aPlu
 theorem coe_affineIccOrderIso_symm {aMinus aPlus : unitInterval} (hab : aMinus < aPlus)
     (y : Set.Icc aMinus aPlus) :
     ((affineIccOrderIso hab).symm y : ℝ) =
-      ((y.1 : ℝ) - (aMinus : ℝ)) / ((aPlus : ℝ) - (aMinus : ℝ)) := by
+      ((y.val : ℝ) - (aMinus : ℝ)) / ((aPlus : ℝ) - (aMinus : ℝ)) := by
   rfl
 
 /-- `TNorm.affineIccOrderIso` maps $0$ to $a^-$. -/
@@ -238,13 +240,14 @@ theorem isComponentIso_ordinalGlue_left (T₁ T₂ : TNorm) (p : unitInterval) (
   set α := affineIccOrderIso hp0
   have hp_ne : (p : ℝ) ≠ 0 := (coe_pos.mpr hp0).ne'
   have hcoord : ∀ u : unitInterval,
-      (⟨((α u).1 : ℝ) / (p : ℝ),
-        unitInterval.div_mem (α u).1.2.1 p.2.1 (α u).2.2⟩ : unitInterval) = u := fun u ↦ by
+      (⟨((α u).val : ℝ) / (p : ℝ),
+        unitInterval.div_mem (α u).val.property.1 p.property.1
+            (α u).property.2⟩ : unitInterval) = u := fun u ↦ by
     apply Subtype.ext
     dsimp only
     rw [coe_affineIccOrderIso, coe_zero, zero_add, sub_zero, mul_div_cancel_left₀ _ hp_ne]
   apply Subtype.ext
-  rw [coe_ordinalGlue_le T₁ T₂ p hp0 hp1 (α x).2.2 (α y).2.2, coe_affineIccOrderIso,
+  rw [coe_ordinalGlue_le T₁ T₂ p hp0 hp1 (α x).property.2 (α y).property.2, coe_affineIccOrderIso,
     hcoord x, hcoord y, coe_zero, zero_add, sub_zero]
 
 /-- Right component isomorphism of a binary ordinal gluing `TNorm.ordinalGlue T₁ T₂ p hp0 hp1`
@@ -257,14 +260,14 @@ theorem isComponentIso_ordinalGlue_right (T₁ T₂ : TNorm) (p : unitInterval) 
   set α := affineIccOrderIso hp1
   have hp_ne : 1 - (p : ℝ) ≠ 0 := sub_ne_zero.mpr (coe_lt_one.mpr hp1).ne'
   have hcoord : ∀ u : unitInterval,
-      (⟨(((α u).1 : ℝ) - (p : ℝ)) / (1 - (p : ℝ)),
-        unitInterval.div_mem (sub_nonneg.mpr (α u).2.1) (unitInterval.one_sub_nonneg p)
-          (sub_le_sub_right (α u).1.2.2 (p : ℝ))⟩ : unitInterval) = u := fun u ↦ by
+      (⟨(((α u).val : ℝ) - (p : ℝ)) / (1 - (p : ℝ)),
+        unitInterval.div_mem (sub_nonneg.mpr (α u).property.1) (unitInterval.one_sub_nonneg p)
+          (sub_le_sub_right (α u).val.property.2 (p : ℝ))⟩ : unitInterval) = u := fun u ↦ by
     apply Subtype.ext
     dsimp only
     rw [coe_affineIccOrderIso, coe_one, add_sub_cancel_left, mul_div_cancel_left₀ _ hp_ne]
   apply Subtype.ext
-  rw [coe_ordinalGlue_ge T₁ T₂ p hp0 hp1 (α x).2.1 (α y).2.1, coe_affineIccOrderIso,
+  rw [coe_ordinalGlue_ge T₁ T₂ p hp0 hp1 (α x).property.1 (α y).property.1, coe_affineIccOrderIso,
     hcoord x, hcoord y, coe_one]
 
 /-! ### Bounding idempotents and off-diagonal continuity predicate -/
@@ -350,19 +353,19 @@ namespace ContinuousTNorm
 private lemma continuous_affineIccOrderIso {aMinus aPlus : unitInterval} (hab : aMinus < aPlus) :
     Continuous (TNorm.affineIccOrderIso hab) := by
   refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-  exact continuous_const.add (continuous_const.mul continuous_subtype_val)
+  exact continuous_const.add (continuous_const.mul continuous_subtypeVal)
 
 private lemma continuous_affineIccOrderIso_symm {aMinus aPlus : unitInterval}
     (hab : aMinus < aPlus) :
     Continuous (TNorm.affineIccOrderIso hab).symm := by
   refine Continuous.subtype_mk ?_ _
-  exact ((continuous_subtype_val.comp continuous_subtype_val).sub continuous_const).div_const _
+  exact ((continuous_subtypeVal.comp continuous_subtypeVal).sub continuous_const).div_const _
 
 private lemma continuous_componentOrderIso_val {aMinus aPlus : unitInterval}
     (hab : aMinus < aPlus) (φ : unitInterval ≃o Set.Icc aMinus aPlus) :
-    Continuous (fun x : unitInterval ↦ (φ x).1) := by
+    Continuous (fun x : unitInterval ↦ (φ x).val) := by
   let ψ : unitInterval ≃o unitInterval := φ.trans (TNorm.affineIccOrderIso hab).symm
-  refine (continuous_subtype_val.comp
+  refine (continuous_subtypeVal.comp
     ((continuous_affineIccOrderIso hab).comp ψ.toHomeomorph.continuous)).congr fun x ↦ ?_
   exact congrArg Subtype.val ((TNorm.affineIccOrderIso hab).apply_symm_apply (φ x))
 
@@ -387,35 +390,35 @@ $y < x$. -/
 theorem resid_componentOrderIso_of_lt (T : ContinuousTNorm) {S : TNorm} (hS : S.IsResiduated)
     {aMinus aPlus : unitInterval} (haP : T aPlus aPlus = aPlus)
     (φ : unitInterval ≃o Set.Icc aMinus aPlus)
-    (hφ : ∀ u v : unitInterval, (φ (S u v)).1 = T (φ u).1 (φ v).1)
+    (hφ : ∀ u v : unitInterval, (φ (S u v)).val = T (φ u).val (φ v).val)
     {x y : unitInterval} (hyx : y < x) :
-    T.resid (φ x).1 (φ y).1 = (φ (S.resid x y)).1 := by
-  have hlt_φ : (φ y).1 < (φ x).1 := Subtype.coe_lt_coe.mpr (φ.lt_iff_lt.mpr hyx)
-  have hle_low : (φ (S.resid x y)).1 ≤ T.resid (φ x).1 (φ y).1 := by
+    T.resid (φ x).val (φ y).val = (φ (S.resid x y)).val := by
+  have hlt_φ : (φ y).val < (φ x).val := Subtype.coe_lt_coe.mpr (φ.lt_iff_lt.mpr hyx)
+  have hle_low : (φ (S.resid x y)).val ≤ T.resid (φ x).val (φ y).val := by
     rw [T.resid_apply]
     apply T.toTNorm.le_resid_of_mul_le
     rw [← T.coe_toTNorm] at hφ
     rw [← hφ]
     exact Subtype.coe_le_coe.mpr (φ.monotone (hS.resid_mul_le x y))
   apply le_antisymm _ hle_low
-  set z := T.resid (φ x).1 (φ y).1
-  have hz_mul : T z (φ x).1 ≤ (φ y).1 := T.isResiduated.resid_mul_le (φ x).1 (φ y).1
+  set z := T.resid (φ x).val (φ y).val
+  have hz_mul : T z (φ x).val ≤ (φ y).val := T.isResiduated.resid_mul_le (φ x).val (φ y).val
   have hz_lt_aP : z < aPlus := by
     by_contra hge
     have haP_le_z : aPlus ≤ z := le_of_not_gt hge
-    have hfx : T aPlus (φ x).1 = (φ x).1 :=
-      T.mul_eq_right_of_le_idempotent haP (φ x).2.2
-    have hcontra : (φ x).1 ≤ (φ y).1 :=
+    have hfx : T aPlus (φ x).val = (φ x).val :=
+      T.mul_eq_right_of_le_idempotent haP (φ x).property.2
+    have hcontra : (φ x).val ≤ (φ y).val :=
       (hfx.symm.trans_le (T.toTNorm.mono haP_le_z le_rfl)).trans hz_mul
     exact hlt_φ.not_ge hcontra
   have hz_mem : z ∈ Set.Icc aMinus aPlus :=
-    ⟨(φ (S.resid x y)).2.1.trans hle_low, hz_lt_aP.le⟩
+    ⟨(φ (S.resid x y)).property.1.trans hle_low, hz_lt_aP.le⟩
   set w := φ.symm ⟨z, hz_mem⟩
   have hfw : φ w = ⟨z, hz_mem⟩ := φ.apply_symm_apply ⟨z, hz_mem⟩
   have hSw : S w x ≤ y := by
     rw [← φ.le_iff_le, ← Subtype.coe_le_coe, hφ, hfw]
     exact hz_mul
-  have hzw : z = (φ w).1 := congrArg Subtype.val hfw.symm
+  have hzw : z = (φ w).val := congrArg Subtype.val hfw.symm
   rw [hzw]
   exact Subtype.coe_le_coe.mpr (φ.monotone (S.le_resid_of_mul_le hSw))
 
@@ -428,9 +431,9 @@ noncomputable def subintervalTNorm (T : ContinuousTNorm) {aMinus aPlus : unitInt
   let toTN : TNorm :=
     { toFun := fun x y ↦
         (TNorm.affineIccOrderIso hab).symm
-          ⟨T (TNorm.affineIccOrderIso hab x).1 (TNorm.affineIccOrderIso hab y).1,
-            mul_mem_Icc_of_idempotent haM haP (TNorm.affineIccOrderIso hab x).2
-              (TNorm.affineIccOrderIso hab y).2⟩
+          ⟨T (TNorm.affineIccOrderIso hab x).val (TNorm.affineIccOrderIso hab y).val,
+            mul_mem_Icc_of_idempotent haM haP (TNorm.affineIccOrderIso hab x).property
+              (TNorm.affineIccOrderIso hab y).property⟩
       assoc' := fun x y z ↦ by
         apply (TNorm.affineIccOrderIso hab).injective
         apply Subtype.ext
@@ -451,14 +454,14 @@ noncomputable def subintervalTNorm (T : ContinuousTNorm) {aMinus aPlus : unitInt
         apply (TNorm.affineIccOrderIso hab).injective
         apply Subtype.ext
         simp only [OrderIso.apply_symm_apply, TNorm.affineIccOrderIso_one]
-        exact T.mul_eq_right_of_le_idempotent haP (TNorm.affineIccOrderIso hab x).2.2 }
+        exact T.mul_eq_right_of_le_idempotent haP (TNorm.affineIccOrderIso hab x).property.2 }
   have hcont : Continuous fun p : unitInterval × unitInterval ↦ toTN p.1 p.2 := by
-    have hα : Continuous fun x : unitInterval ↦ (TNorm.affineIccOrderIso hab x).1 :=
-      continuous_subtype_val.comp (continuous_affineIccOrderIso hab)
+    have hα : Continuous fun x : unitInterval ↦ (TNorm.affineIccOrderIso hab x).val :=
+      continuous_subtypeVal.comp (continuous_affineIccOrderIso hab)
     have hinner : Continuous fun p : unitInterval × unitInterval ↦
-        (⟨T (TNorm.affineIccOrderIso hab p.1).1 (TNorm.affineIccOrderIso hab p.2).1,
-          mul_mem_Icc_of_idempotent haM haP (TNorm.affineIccOrderIso hab p.1).2
-            (TNorm.affineIccOrderIso hab p.2).2⟩ : Set.Icc aMinus aPlus) :=
+        (⟨T (TNorm.affineIccOrderIso hab p.1).val (TNorm.affineIccOrderIso hab p.2).val,
+          mul_mem_Icc_of_idempotent haM haP (TNorm.affineIccOrderIso hab p.1).property
+            (TNorm.affineIccOrderIso hab p.2).property⟩ : Set.Icc aMinus aPlus) :=
       Continuous.subtype_mk
         (T.continuous.comp ((hα.comp continuous_fst).prodMk (hα.comp continuous_snd))) _
     exact (continuous_affineIccOrderIso_symm hab).comp hinner
@@ -468,9 +471,9 @@ noncomputable def subintervalTNorm (T : ContinuousTNorm) {aMinus aPlus : unitInt
 theorem affineIccOrderIso_subintervalTNorm (T : ContinuousTNorm) {aMinus aPlus : unitInterval}
     (haM : T aMinus aMinus = aMinus) (haP : T aPlus aPlus = aPlus)
     (hab : aMinus < aPlus) (x y : unitInterval) :
-    (TNorm.affineIccOrderIso hab (T.subintervalTNorm haM haP hab x y)).1 =
-      T (TNorm.affineIccOrderIso hab x).1 (TNorm.affineIccOrderIso hab y).1 := by
-  change (TNorm.affineIccOrderIso hab ((TNorm.affineIccOrderIso hab).symm _)).1 = _
+    (TNorm.affineIccOrderIso hab (T.subintervalTNorm haM haP hab x y)).val =
+      T (TNorm.affineIccOrderIso hab x).val (TNorm.affineIccOrderIso hab y).val := by
+  change (TNorm.affineIccOrderIso hab ((TNorm.affineIccOrderIso hab).symm _)).val = _
   rw [OrderIso.apply_symm_apply]
 
 /-- Component isomorphism on $[a^-, a^+]$ is equivalent to order-isomorphism with the rescaled
@@ -487,11 +490,11 @@ theorem isComponentIso_iff_isIso_subintervalTNorm (T : ContinuousTNorm) {S : TNo
     fun ⟨ψ, hψ⟩ ↦ ⟨hab, haM, haP, ψ.trans α, fun x y ↦ ?_⟩⟩
   · apply α.injective
     apply Subtype.ext
-    change (α (α.symm (φ (S x y)))).1 = (α (S₀ (α.symm (φ x)) (α.symm (φ y)))).1
+    change (α (α.symm (φ (S x y)))).val = (α (S₀ (α.symm (φ x)) (α.symm (φ y)))).val
     rw [α.apply_symm_apply, T.affineIccOrderIso_subintervalTNorm, α.apply_symm_apply,
       α.apply_symm_apply, hφ]
     rfl
-  · change (α (ψ (S x y))).1 = T (α (ψ x)).1 (α (ψ y)).1
+  · change (α (ψ (S x y))).val = T (α (ψ x)).val (α (ψ y)).val
     rw [hψ, S₀.coe_toTNorm, T.affineIccOrderIso_subintervalTNorm]
 
 /-- If $(a^-, a^+)$ contains no idempotent elements of a continuous triangular norm $T$, then the
@@ -509,16 +512,16 @@ theorem isArchimedean_subintervalTNorm (T : ContinuousTNorm) {aMinus aPlus : uni
     push Not at hne
     have hx0 : 0 < x := lt_of_le_of_ne nonneg' hne.1.symm
     have hx1 : x < 1 := lt_of_le_of_ne le_one' hne.2
-    have hmem : (α x).1 ∈ Set.Ioo aMinus aPlus := by
+    have hmem : (α x).val ∈ Set.Ioo aMinus aPlus := by
       refine ⟨?_, ?_⟩
       · have h0 := α.lt_iff_lt.mpr hx0
         rwa [TNorm.affineIccOrderIso_zero, ← Subtype.coe_lt_coe] at h0
       · have h1 := α.lt_iff_lt.mpr hx1
         rwa [TNorm.affineIccOrderIso_one, ← Subtype.coe_lt_coe] at h1
-    have hid : T (α x).1 (α x).1 = (α x).1 := by
+    have hid : T (α x).val (α x).val = (α x).val := by
       have hsq : S₀ x x = x := hx
       rw [← T.affineIccOrderIso_subintervalTNorm haM haP hab x x, hsq]
-    exact hno (α x).1 hmem hid
+    exact hno (α x).val hmem hid
   · rintro (rfl | rfl)
     · exact S₀.toTNorm.zero_left 0
     · exact S₀.toTNorm.one_left 1
@@ -637,15 +640,15 @@ private lemma eq_self_of_continuousAt_of_eq_on_Iio {f : unitInterval → unitInt
 private lemma not_hasOffDiagContinuousResid_of_lukasiewicz_component {T : TNorm}
     {aM aP : unitInterval} (haM_pos : 0 < aM) (hab : aM < aP)
     (φ : unitInterval ≃o Set.Icc aM aP)
-    (hφ : ∀ u v : unitInterval, (φ (TNorm.lukasiewicz u v)).1 = T (φ u).1 (φ v).1)
-    (hbelow : aM < (φ halfUnitInterval).1 →
-      ∀ y : unitInterval, y < aM → T.resid (φ halfUnitInterval).1 y = y) :
+    (hφ : ∀ u v : unitInterval, (φ (TNorm.lukasiewicz u v)).val = T (φ u).val (φ v).val)
+    (hbelow : aM < (φ halfUnitInterval).val →
+      ∀ y : unitInterval, y < aM → T.resid (φ halfUnitInterval).val y = y) :
     ¬ T.HasOffDiagContinuousResid := by
   intro hOff
   have hφ0 : φ 0 = ⟨aM, Set.left_mem_Icc.mpr hab.le⟩ := TNorm.componentOrderIso_zero hab.le φ
   have hhalf0 : 0 < halfUnitInterval := by
     rw [← coe_pos, coe_halfUnitInterval]; norm_num
-  set m := (φ halfUnitInterval).1
+  set m := (φ halfUnitInterval).val
   have haM_lt_m : aM < m := by
     have hlt := φ.lt_iff_lt.mpr hhalf0
     rwa [hφ0, ← Subtype.coe_lt_coe] at hlt
@@ -667,7 +670,7 @@ private lemma not_hasOffDiagContinuousResid_of_lukasiewicz_component {T : TNorm}
 private lemma coe_product_resid_of_lt {u v : unitInterval} (hvu : v < u) :
     (TNorm.product.resid u v : ℝ) = (v : ℝ) / (u : ℝ) := by
   have hu0 : 0 < (u : ℝ) := coe_pos.mpr (nonneg'.trans_lt hvu)
-  set w : unitInterval := ⟨(v : ℝ) / (u : ℝ), unitInterval.div_mem v.2.1 u.2.1 hvu.le⟩
+  set w : unitInterval := ⟨(v : ℝ) / (u : ℝ), unitInterval.div_mem v.property.1 u.property.1 hvu.le⟩
   have heq : TNorm.product.resid u v = w := by
     apply le_antisymm
     · rw [← Subtype.coe_le_coe]
@@ -683,7 +686,7 @@ private lemma coe_product_resid_of_lt {u v : unitInterval} (hvu : v < u) :
 private lemma coe_lukasiewicz_resid_of_lt {u v : unitInterval} (hvu : v < u) :
     (TNorm.lukasiewicz.resid u v : ℝ) = 1 - (u : ℝ) + (v : ℝ) := by
   have hmem : 1 - (u : ℝ) + (v : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by linarith [u.2.2, v.2.1], by linarith [Subtype.coe_lt_coe.mpr hvu]⟩
+    ⟨by linarith [u.property.2, v.property.1], by linarith [Subtype.coe_lt_coe.mpr hvu]⟩
   set w : unitInterval := ⟨1 - (u : ℝ) + (v : ℝ), hmem⟩
   have heq : TNorm.lukasiewicz.resid u v = w := by
     apply le_antisymm
@@ -697,7 +700,7 @@ private lemma coe_lukasiewicz_resid_of_lt {u v : unitInterval} (hvu : v < u) :
       rw [← Subtype.coe_le_coe, TNorm.coe_lukasiewicz]
       change max 0 (1 - (u : ℝ) + (v : ℝ) + (u : ℝ) - 1) ≤ (v : ℝ)
       have hring : 1 - (u : ℝ) + (v : ℝ) + (u : ℝ) - 1 = (v : ℝ) := by ring
-      rw [hring, max_eq_right v.2.1]
+      rw [hring, max_eq_right v.property.1]
   exact congrArg Subtype.val heq
 
 private def clampIcc {aMinus aPlus : unitInterval} (hab : aMinus ≤ aPlus)
@@ -745,10 +748,10 @@ private lemma clamped_lt_of_mem {aM aP a : unitInterval} (haM_lt_a : aM < a) (ha
     (haMy : aM ≤ y) :
     φ.symm (clampIcc (haM_lt_a.trans ha_lt_aP).le y) <
       φ.symm (clampIcc (haM_lt_a.trans ha_lt_aP).le x) := by
-  have hcy : (clampIcc (haM_lt_a.trans ha_lt_aP).le y).1 = y := by
+  have hcy : (clampIcc (haM_lt_a.trans ha_lt_aP).le y).val = y := by
     change max aM (min aP y) = y
     rw [min_eq_right (hy.trans ha_lt_aP).le, max_eq_right haMy]
-  have hcx : a ≤ (clampIcc (haM_lt_a.trans ha_lt_aP).le x).1 :=
+  have hcx : a ≤ (clampIcc (haM_lt_a.trans ha_lt_aP).le x).val :=
     le_max_of_le_right (_root_.le_min ha_lt_aP.le hx.le)
   exact φ.symm.lt_iff_lt.mpr (Subtype.coe_lt_coe.mp (hcy.trans_lt (hy.trans_le hcx)))
 
@@ -762,33 +765,33 @@ private lemma lukasiewiczCompResid_mem {aM aP : unitInterval} (hab : aM < aP)
     (φ : unitInterval ≃o Set.Icc aM aP) (aPt : Set.Icc aM aP)
     (q : unitInterval × unitInterval) :
     1 - (clampedU hab φ aPt q.1 : ℝ) + (clampedV hab φ aPt q : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-  ⟨by linarith [(clampedU hab φ aPt q.1).2.2, (clampedV hab φ aPt q).2.1],
+  ⟨by linarith [(clampedU hab φ aPt q.1).property.2, (clampedV hab φ aPt q).property.1],
     by linarith [Subtype.coe_le_coe.mpr (clampedV_le_clampedU hab φ aPt q)]⟩
 
 private noncomputable def lukasiewiczCompResid {aM aP : unitInterval} (hab : aM < aP)
     (φ : unitInterval ≃o Set.Icc aM aP) (aPt : Set.Icc aM aP)
     (q : unitInterval × unitInterval) : unitInterval :=
   (φ ⟨1 - (clampedU hab φ aPt q.1 : ℝ) + (clampedV hab φ aPt q : ℝ),
-    lukasiewiczCompResid_mem hab φ aPt q⟩).1
+    lukasiewiczCompResid_mem hab φ aPt q⟩).val
 
 private lemma continuous_lukasiewiczCompResid {aM aP : unitInterval} (hab : aM < aP)
     (φ : unitInterval ≃o Set.Icc aM aP) (aPt : Set.Icc aM aP) :
     Continuous (lukasiewiczCompResid hab φ aPt) := by
   refine (continuous_componentOrderIso_val hab φ).comp (Continuous.subtype_mk ?_ _)
   exact (continuous_const.sub
-    (continuous_subtype_val.comp ((continuous_clampedU hab φ aPt).comp continuous_fst))).add
-    (continuous_subtype_val.comp (continuous_clampedV hab φ aPt))
+    (continuous_subtypeVal.comp ((continuous_clampedU hab φ aPt).comp continuous_fst))).add
+    (continuous_subtypeVal.comp (continuous_clampedV hab φ aPt))
 
 private lemma lukasiewiczCompResid_eq_resid (T : ContinuousTNorm) {aM aP a : unitInterval}
     (haP : T aP aP = aP) (haM_lt_a : aM < a) (ha_lt_aP : a < aP)
     (φ : unitInterval ≃o Set.Icc aM aP)
-    (hφ : ∀ u v : unitInterval, (φ (TNorm.lukasiewicz u v)).1 = T (φ u).1 (φ v).1)
+    (hφ : ∀ u v : unitInterval, (φ (TNorm.lukasiewicz u v)).val = T (φ u).val (φ v).val)
     {x y : unitInterval} (hx : a < x) (hy : y < a) (haMy : aM ≤ y) :
     lukasiewiczCompResid (haM_lt_a.trans ha_lt_aP) φ ⟨a, haM_lt_a.le, ha_lt_aP.le⟩ (x, y) =
-      T.resid (clampIcc (haM_lt_a.trans ha_lt_aP).le x).1 y := by
+      T.resid (clampIcc (haM_lt_a.trans ha_lt_aP).le x).val y := by
   set hab := haM_lt_a.trans ha_lt_aP
   set aPt : Set.Icc aM aP := ⟨a, haM_lt_a.le, ha_lt_aP.le⟩
-  have hcy : (clampIcc hab.le y).1 = y := by
+  have hcy : (clampIcc hab.le y).val = y := by
     change max aM (min aP y) = y
     rw [min_eq_right (hy.trans ha_lt_aP).le, max_eq_right haMy]
   have hu_eq : clampedU hab φ aPt x = φ.symm (clampIcc hab.le x) :=
@@ -815,10 +818,11 @@ private noncomputable def productCompResid {aM aP : unitInterval} (hab : aM < aP
     (q : unitInterval × unitInterval) : unitInterval :=
   let u := clampedU hab φ aPt q.1
   let v := clampedV hab φ aPt q
-  (φ ⟨(v : ℝ) / (u : ℝ), unitInterval.div_mem v.2.1 u.2.1 (clampedV_le_clampedU hab φ aPt q)⟩).1
+  (φ ⟨(v : ℝ) / (u : ℝ), unitInterval.div_mem v.property.1 u.property.1
+      (clampedV_le_clampedU hab φ aPt q)⟩).val
 
 private lemma continuous_productCompResid {aM aP : unitInterval} (hab : aM < aP)
-    (φ : unitInterval ≃o Set.Icc aM aP) (aPt : Set.Icc aM aP) (haM_lt : aM < aPt.1) :
+    (φ : unitInterval ≃o Set.Icc aM aP) (aPt : Set.Icc aM aP) (haM_lt : aM < aPt.val) :
     Continuous (productCompResid hab φ aPt) := by
   have hu₀_pos : 0 < φ.symm aPt := by
     have h0 : φ.symm ⟨aM, Set.left_mem_Icc.mpr hab.le⟩ = 0 :=
@@ -826,8 +830,8 @@ private lemma continuous_productCompResid {aM aP : unitInterval} (hab : aM < aP)
     rw [← h0]
     exact φ.symm.lt_iff_lt.mpr (Subtype.coe_lt_coe.mp haM_lt)
   refine (continuous_componentOrderIso_val hab φ).comp (Continuous.subtype_mk ?_ _)
-  refine (continuous_subtype_val.comp (continuous_clampedV hab φ aPt)).div
-    (continuous_subtype_val.comp ((continuous_clampedU hab φ aPt).comp continuous_fst)) fun q ↦ ?_
+  refine (continuous_subtypeVal.comp (continuous_clampedV hab φ aPt)).div
+    (continuous_subtypeVal.comp ((continuous_clampedU hab φ aPt).comp continuous_fst)) fun q ↦ ?_
   exact ne_of_gt ((coe_pos.mpr hu₀_pos).trans_le (Subtype.coe_le_coe.mpr (le_max_left _ _)))
 
 private lemma productCompResid_eq_left_of_eq {aM aP : unitInterval} (hab : aM < aP)
@@ -845,7 +849,7 @@ private lemma productCompResid_eq_left_of_eq {aM aP : unitInterval} (hab : aM < 
     dsimp only [clampedV]
     rw [hclamp_aM, hsymm_aM, min_eq_right nonneg']
   have hw0 : (⟨(clampedV hab φ aPt q : ℝ) / (clampedU hab φ aPt q.1 : ℝ),
-      unitInterval.div_mem (clampedV hab φ aPt q).2.1 (clampedU hab φ aPt q.1).2.1
+      unitInterval.div_mem (clampedV hab φ aPt q).property.1 (clampedU hab φ aPt q.1).property.1
         (clampedV_le_clampedU hab φ aPt q)⟩ : unitInterval) = 0 := by
     apply Subtype.ext
     dsimp only
@@ -856,13 +860,13 @@ private lemma productCompResid_eq_left_of_eq {aM aP : unitInterval} (hab : aM < 
 private lemma productCompResid_eq_resid (T : ContinuousTNorm) {aM aP a : unitInterval}
     (haP : T aP aP = aP) (haM_lt_a : aM < a) (ha_lt_aP : a < aP)
     (φ : unitInterval ≃o Set.Icc aM aP)
-    (hφ : ∀ u v : unitInterval, (φ (TNorm.product u v)).1 = T (φ u).1 (φ v).1)
+    (hφ : ∀ u v : unitInterval, (φ (TNorm.product u v)).val = T (φ u).val (φ v).val)
     {x y : unitInterval} (hx : a < x) (hy : y < a) (haMy : aM ≤ y) :
     productCompResid (haM_lt_a.trans ha_lt_aP) φ ⟨a, haM_lt_a.le, ha_lt_aP.le⟩ (x, y) =
-      T.resid (clampIcc (haM_lt_a.trans ha_lt_aP).le x).1 y := by
+      T.resid (clampIcc (haM_lt_a.trans ha_lt_aP).le x).val y := by
   set hab := haM_lt_a.trans ha_lt_aP
   set aPt : Set.Icc aM aP := ⟨a, haM_lt_a.le, ha_lt_aP.le⟩
-  have hcy : (clampIcc hab.le y).1 = y := by
+  have hcy : (clampIcc hab.le y).val = y := by
     change max aM (min aP y) = y
     rw [min_eq_right (hy.trans ha_lt_aP).le, max_eq_right haMy]
   have hu_eq : clampedU hab φ aPt x = φ.symm (clampIcc hab.le x) :=
@@ -874,7 +878,7 @@ private lemma productCompResid_eq_resid (T : ContinuousTNorm) {aM aP a : unitInt
     rw [hu_eq]
     exact min_eq_right hvu_lt.le
   have hw_eq : (⟨(clampedV hab φ aPt (x, y) : ℝ) / (clampedU hab φ aPt x : ℝ),
-      unitInterval.div_mem (clampedV hab φ aPt (x, y)).2.1 (clampedU hab φ aPt x).2.1
+      unitInterval.div_mem (clampedV hab φ aPt (x, y)).property.1 (clampedU hab φ aPt x).property.1
         (clampedV_le_clampedU hab φ aPt (x, y))⟩ : unitInterval) =
       TNorm.product.resid (φ.symm (clampIcc hab.le x)) (φ.symm (clampIcc hab.le y)) := by
     apply Subtype.ext
@@ -907,7 +911,7 @@ private lemma continuousAt_resid_of_no_idempotent_between (T : ContinuousTNorm)
   have hW_mem : Set.Ioi a ×ˢ Set.Iio a ∈ nhds (x₀, y₀) :=
     (isOpen_Ioi.prod isOpen_Iio).mem_nhds ⟨hax₀, hay₀⟩
   have hclamp_x_resid : ∀ x y : unitInterval, a < x → y < a →
-      T.resid x y = T.resid (clampIcc hab.le x).1 y := by
+      T.resid x y = T.resid (clampIcc hab.le x).val y := by
     intro x y hx hy
     dsimp only [clampIcc]
     rcases le_total x aP with hxaP | haPx
@@ -942,7 +946,7 @@ private lemma continuousAt_resid_of_no_idempotent_between (T : ContinuousTNorm)
           hq.trans (productCompResid_eq_left_of_eq hab φ aPt hq).symm
     refine hG_cont.continuousAt.congr (Filter.eventuallyEq_of_mem hW_mem ?_)
     rintro ⟨x, y⟩ ⟨hx : a < x, hy : y < a⟩
-    have haM_lt_cx : aM < (clampIcc hab.le x).1 :=
+    have haM_lt_cx : aM < (clampIcc hab.le x).val :=
       haM_lt_a.trans_le (le_max_of_le_right (_root_.le_min ha_lt_aP.le hx.le))
     dsimp only [G]
     split_ifs with hyaM
@@ -1081,11 +1085,11 @@ theorem hasOffDiagContinuousResid_ordinalGlue_product_product (p : unitInterval)
   obtain ⟨_, _, _, φ₁, hφ₁⟩ := isComponentIso_ordinalGlue_left product product p hp0 hp1
   obtain ⟨_, _, _, φ₂, hφ₂⟩ := isComponentIso_ordinalGlue_right product product p hp0 hp1
   have hcomp_id : ∀ {a b z : unitInterval}, a ≤ b → ∀ (φ : unitInterval ≃o Set.Icc a b),
-      (∀ x y : unitInterval, (φ (product x y)).1 = G (φ x).1 (φ y).1) →
+      (∀ x y : unitInterval, (φ (product x y)).val = G (φ x).val (φ y).val) →
       z ∈ Set.Icc a b → G z z = z → z = a ∨ z = b := by
     intro a b z hab φ hφ hz_mem hz
     set u := φ.symm ⟨z, hz_mem⟩
-    have hφu : (φ u).1 = z := congrArg Subtype.val (φ.apply_symm_apply ⟨z, hz_mem⟩)
+    have hφu : (φ u).val = z := congrArg Subtype.val (φ.apply_symm_apply ⟨z, hz_mem⟩)
     have hu_id : product u u = u := by
       apply φ.injective
       apply Subtype.ext
@@ -1146,7 +1150,7 @@ theorem not_hasOffDiagContinuousResid_ordinalGlue_lukasiewicz_right (T₁ : TNor
   obtain ⟨_, hp_id, _, φ, hφ⟩ := isComponentIso_ordinalGlue_right T₁ lukasiewicz p hp0 hp1
   refine Order.ContinuousTNorm.not_hasOffDiagContinuousResid_of_lukasiewicz_component
     hp0 hp1 φ hφ fun hp_lt_m y hy ↦ ?_
-  set m := (φ halfUnitInterval).1
+  set m := (φ halfUnitInterval).val
   apply le_antisymm
   · rw [← Subtype.coe_le_coe, G.coe_resid]
     refine csSup_le (G.residSet_nonempty m y) ?_

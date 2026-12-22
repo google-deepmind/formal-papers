@@ -53,6 +53,11 @@ axioms:
 * `SimpleGraph.hyperdet_steinerHypermatrix_completeGraph_fin_two_eq_prod`,
   `SimpleGraph.steinerHypermatrixSignAt_completeGraph_fin_two`: exact root-of-unity product formula
   and unconditional sign verification for `K_2 = completeGraph (Fin 2)`.
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Determinants of Steiner Distance Hypermatrices*, arXiv:2505.10501
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -35,6 +35,12 @@ process stays inside a compact subset:
   `ProbabilityTheory.IsBoundedMultiItoProcess.comp_contDiffOn_euclidean_of_mem_compact`.
 * `ProbabilityTheory.exists_isBoundedMultiItoProcess_exp_quad`,
   `ProbabilityTheory.exists_not_isBoundedMultiItoProcess_omit_hessian`.
+
+## References
+
+* Jingdong Zhang, Luan Yang, Murilo S. Baptista, Zefeng Zhang, Qunxi Zhu, et al., *Ptolemy's
+  Equant Equates to a Universal Dynamical Clock via Machine Learning*, arXiv:2607.15472 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -35,6 +35,11 @@ topological spaces.
   `Topology.IsMHSeparableSpace.of_countable_frechetUrysohnSpace`,
   `FrechetUrysohnSpace.of_countable_topologicalWeight_lt_pseudointersectionNumber`.
 - `Topology.isHSeparableSpace_nat`, `Topology.not_isMSeparableSpace_firstUncountableOrdinal`.
+
+## References
+
+* Alan Dow, Hayden Pecoraro, *New examples in the study of selectively separable spaces*,
+  arXiv:2509.22590 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,18 +305,18 @@ theorem Topology.pseudointersectionNumber_le_boundingNumber :
   let ι := ℱ × ℕ
   let A : ι → Set ℕ := fun p ↦
     {c : ℕ | p.2 ≤ (Nat.unpair c).1 ∧
-      cumMaxSeq p.1.1 (Nat.unpair c).1 ≤ (Nat.unpair c).2}
+      cumMaxSeq p.1.val (Nat.unpair c).1 ≤ (Nat.unpair c).2}
   have hsfip : ∀ I : Finset ι, (⋂ i ∈ I, A i).Infinite := by
     intro I
     refine Set.infinite_of_forall_exists_gt fun N ↦ ?_
     let m : ℕ := max (N + 1) (I.sup fun p ↦ p.2)
-    let k : ℕ := I.sup fun p ↦ cumMaxSeq p.1.1 m
+    let k : ℕ := I.sup fun p ↦ cumMaxSeq p.1.val m
     let c : ℕ := Nat.pair m k
     refine ⟨c, ?_, ?_⟩
     · simp only [Set.mem_iInter, A, Set.mem_ofPred_eq, Nat.unpair_pair, c]
       intro p hp
       exact ⟨le_trans (Finset.le_sup (f := fun q : ι ↦ q.2) hp) (le_max_right _ _),
-        Finset.le_sup (f := fun q : ι ↦ cumMaxSeq q.1.1 m) hp⟩
+        Finset.le_sup (f := fun q : ι ↦ cumMaxSeq q.1.val m) hp⟩
     · have hm : N < m := Nat.lt_of_lt_of_le (Nat.lt_succ_self N) (le_max_left _ _)
       exact hm.trans_le (Nat.left_le_pair m k)
   have hι_lt : #ι < Cardinal.lift.{0} PaperLib.Cardinal.pseudointersectionNumber := by
@@ -363,9 +368,10 @@ theorem Topology.IsHSeparableSpace.of_countable_piWeight_lt_boundingNumber
     exact hemp.elim x
   · obtain ⟨e, he⟩ := exists_surjective_nat X
     obtain ⟨P, hP, hP_card⟩ := TopologicalSpace.exists_isPiBase_card_eq_piWeight X
-    have hidx : ∀ (U : P) (n : ℕ), ∃ k : ℕ, e k ∈ D n ∩ U.1 := by
+    have hidx : ∀ (U : P) (n : ℕ), ∃ k : ℕ, e k ∈ D n ∩ U.val := by
       intro U n
-      obtain ⟨x, hxU, hxD⟩ := (hD n).inter_open_nonempty U.1 (hP.isOpen U.2) (hP.nonempty U.2)
+      obtain ⟨x, hxU, hxD⟩ :=
+          (hD n).inter_open_nonempty U.val (hP.isOpen U.property) (hP.nonempty U.property)
       obtain ⟨k, rfl⟩ := he x
       exact ⟨k, hxD, hxU⟩
     choose g hg using hidx
@@ -485,12 +491,12 @@ theorem FrechetUrysohnSpace.of_countable_topologicalWeight_lt_pseudointersection
     let ι := { U : Set X // U ∈ ℬ ∧ x ∈ U }
     obtain ⟨instEnc⟩ : Nonempty (Encodable X) := ⟨Encodable.ofCountable X⟩
     let enc : X ↪ ℕ := ⟨Encodable.encode, Encodable.encode_injective⟩
-    let S : ι → Set ℕ := fun U ↦ enc '' (A ∩ U.1)
+    let S : ι → Set ℕ := fun U ↦ enc '' (A ∩ U.val)
     have hsfip : ∀ I : Finset ι, (⋂ U ∈ I, S U).Infinite := by
       intro I
-      let W : Set X := ⋂ U ∈ I, U.1
-      have hW_open : IsOpen W := isOpen_biInter_finset fun U _ ↦ hℬ.isOpen U.2.1
-      have hxW : x ∈ W := Set.mem_iInter₂.mpr fun U _ ↦ U.2.2
+      let W : Set X := ⋂ U ∈ I, U.val
+      have hW_open : IsOpen W := isOpen_biInter_finset fun U _ ↦ hℬ.isOpen U.property.1
+      have hxW : x ∈ W := Set.mem_iInter₂.mpr fun U _ ↦ U.property.2
       have hAW_inf : (A ∩ W).Infinite := by
         intro hfin
         let F : Set X := ⋃ y ∈ A ∩ W, closure ({y} : Set X)
@@ -588,9 +594,9 @@ theorem Topology.not_isMSeparableSpace_firstUncountableOrdinal :
   have hlim : Order.IsSuccLimit (Cardinal.aleph 1).ord :=
     Cardinal.isSuccLimit_ord (Cardinal.aleph0_lt_aleph_one.le)
   let α' : TopologicalSpace.FirstUncountableOrdinal :=
-    ⟨α.1 + 1, hlim.add_one_lt α.2⟩
+    ⟨α.val + 1, hlim.add_one_lt α.property⟩
   have hopen : IsOpen (Set.Ioi α) := isOpen_Ioi
-  have hne : (Set.Ioi α).Nonempty := ⟨α', lt_add_of_pos_right α.1 zero_lt_one⟩
+  have hne : (Set.Ioi α).Nonempty := ⟨α', lt_add_of_pos_right α.val zero_lt_one⟩
   obtain ⟨β, hβ_gt, hβ_mem⟩ := hD_dense.inter_open_nonempty (Set.Ioi α) hopen hne
   exact not_lt_of_ge (hα hβ_mem) hβ_gt
 

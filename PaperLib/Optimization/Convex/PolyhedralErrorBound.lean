@@ -148,12 +148,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 private theorem sum_dite_smul {ι : Type*} [Fintype ι] [DecidableEq ι] (S : Finset ι)
     (a : ι → E) (g : S → ℝ) :
-    ∑ i : ι, (if hi : i ∈ S then g ⟨i, hi⟩ else 0) • a i = ∑ j : S, g j • a j.1 := by
+    ∑ i : ι, (if hi : i ∈ S then g ⟨i, hi⟩ else 0) • a i = ∑ j : S, g j • a j.val := by
   rw [show ∑ i : ι, (if hi : i ∈ S then g ⟨i, hi⟩ else 0) • a i =
       ∑ i ∈ S, (if hi : i ∈ S then g ⟨i, hi⟩ else 0) • a i from
       (Finset.sum_subset (Finset.subset_univ S) fun _ _ hi ↦ by simp [hi]).symm,
     ← Finset.sum_coe_sort S]
-  exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+  exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property]
 
 /-- **Polyhedral normal-cone characterization (Farkas active-cone lemma).** At any point `p` of a
 half-space polyhedron `{x | ∀ i, ⟪a i, x⟫ ≤ b i}` in a finite-dimensional real inner product space,
@@ -207,14 +207,14 @@ theorem mem_active_cone_of_forall_inner_le_zero [FiniteDimensional ℝ E] {ι : 
     have hcontra := hv (p + t • (-d)) hfeas
     rw [show p + t • (-d) - p = t • (-d) by abel, inner_smul_right] at hcontra
     linarith [mul_pos ht_pos hdv_pos]
-  rw [show C = PointedCone.hull ℝ (Set.range fun j : I ↦ a j.1) by
-    simp [C, show a '' (I : Set ι) = Set.range (fun j : I ↦ a j.1) by ext x; simp]] at hvC
+  rw [show C = PointedCone.hull ℝ (Set.range fun j : I ↦ a j.val) by
+    simp [C, show a '' (I : Set ι) = Set.range (fun j : I ↦ a j.val) by ext x; simp]] at hvC
   obtain ⟨w, hw⟩ := (Submodule.mem_span_range_iff_exists_fun (Nonneg ℝ)).mp hvC
   refine ⟨fun i ↦ if hi : i ∈ I then (w ⟨i, hi⟩ : ℝ) else 0, fun i ↦ ?_,
     fun i hlt ↦ by simp [I, hlt.ne], ?_⟩
   · dsimp only
     split_ifs with hi
-    · exact (w ⟨i, hi⟩).2
+    · exact (w ⟨i, hi⟩).val_nonneg
     · exact le_rfl
   · rw [sum_dite_smul I a (fun j ↦ (w j : ℝ))]
     simpa [Nonneg.coe_smul] using hw.symm
@@ -225,20 +225,20 @@ subfamily, without enlarging the support of the coefficient vector. -/
 theorem exists_linearIndependent_nonneg_sum_eq {ι : Type*} [Fintype ι] {a : ι → E} {v : E}
     {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) (hv : v = ∑ i, c i • a i) :
     ∃ (J : Finset ι) (μ : ι → ℝ),
-      LinearIndependent ℝ (fun j : J ↦ a j.1) ∧ (∀ i, 0 ≤ μ i) ∧
+      LinearIndependent ℝ (fun j : J ↦ a j.val) ∧ (∀ i, 0 ≤ μ i) ∧
       (∀ i, i ∉ J → μ i = 0) ∧ (∀ i, c i = 0 → μ i = 0) ∧ v = ∑ j ∈ J, μ j • a j := by
   classical
   generalize hn : (Finset.univ.filter fun i ↦ c i ≠ 0).card = n
   induction n using Nat.strong_induction_on generalizing c with
   | ind n ih =>
     let S : Finset ι := Finset.univ.filter fun i ↦ c i ≠ 0
-    by_cases hli : LinearIndependent ℝ (fun j : S ↦ a j.1)
+    by_cases hli : LinearIndependent ℝ (fun j : S ↦ a j.val)
     · refine ⟨S, c, hli, hc, fun i hi ↦ by_contra fun h ↦ hi (Finset.mem_filter.mpr ⟨by simp, h⟩),
         fun _ h ↦ h, hv.trans (Finset.sum_subset (Finset.subset_univ S) fun i _ hi ↦ ?_).symm⟩
       simp [show c i = 0 from by_contra fun h ↦ hi (Finset.mem_filter.mpr ⟨by simp, h⟩)]
     · rw [Fintype.not_linearIndependent_iff] at hli
       obtain ⟨g, hgsum, j₀, hj₀⟩ := hli
-      have hg_pos : ∃ g' : S → ℝ, ∑ j : S, g' j • a j.1 = 0 ∧ ∃ j : S, 0 < g' j := by
+      have hg_pos : ∃ g' : S → ℝ, ∑ j : S, g' j • a j.val = 0 ∧ ∃ j : S, 0 < g' j := by
         rcases lt_or_gt_of_ne hj₀ with hlt | hgt
         · exact ⟨-g, by simp only [Pi.neg_apply, neg_smul, Finset.sum_neg_distrib, hgsum, neg_zero],
             j₀, neg_pos.mpr hlt⟩
@@ -248,7 +248,7 @@ theorem exists_linearIndependent_nonneg_sum_eq {ι : Type*} [Fintype ι] {a : ι
       have hk_supp : ∀ i, c i = 0 → k i = 0 := fun i hci ↦ by simp [k, S, hci]
       have hk_sum : ∑ i, k i • a i = 0 := (sum_dite_smul S a g').trans hg'sum
       obtain ⟨s, _hs, hc', hss⟩ := exists_pos_sub_smul_nonneg_support_ssubset (c := c) (k := k)
-        hc (Set.toFinite _) hk_supp ⟨j₁.1, by simpa [k, j₁.2] using hj₁⟩
+        hc (Set.toFinite _) hk_supp ⟨j₁.val, by simpa [k, j₁.property] using hj₁⟩
       let c' : ι → ℝ := c - s • k
       have hc'_sum : v = ∑ i, c' i • a i := by
         rw [hv, show ∑ i, c' i • a i = (∑ i, c i • a i) - s • ∑ i, k i • a i by
@@ -267,13 +267,13 @@ theorem exists_linearIndependent_nonneg_sum_eq {ι : Type*} [Fintype ι] {a : ι
 /-- Lower norm bound on a linearly independent finite family of vectors in a finite-dimensional
 real inner product space, obtained by compactness of the unit sphere. -/
 private theorem exists_norm_sum_smul_ge_of_linearIndependent
-    {ι : Type*} (J : Finset ι) (a : ι → E) (hJ : LinearIndependent ℝ (fun j : J ↦ a j.1)) :
+    {ι : Type*} (J : Finset ι) (a : ι → E) (hJ : LinearIndependent ℝ (fun j : J ↦ a j.val)) :
     ∃ c > 0, ∀ μ : ι → ℝ, Real.sqrt (∑ j ∈ J, (μ j) ^ 2) ≤ c * ‖∑ j ∈ J, μ j • a j‖ := by
   classical
   by_cases hne : J.Nonempty
   · have : Nonempty J := hne.to_subtype
     let T : EuclideanSpace ℝ J →L[ℝ] E := LinearMap.toContinuousLinearMap
-      { toFun := fun w ↦ ∑ j : J, w j • a j.1
+      { toFun := fun w ↦ ∑ j : J, w j • a j.val
         map_add' := fun _ _ ↦ by simp only [PiLp.add_apply, add_smul, Finset.sum_add_distrib]
         map_smul' := fun _ _ ↦ by
           simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply, mul_smul, Finset.smul_sum] }
@@ -290,7 +290,7 @@ private theorem exists_norm_sum_smul_ge_of_linearIndependent
       rw [Metric.mem_sphere, hw0, dist_zero_right, norm_zero] at hw₀_mem
       norm_num at hw₀_mem
     refine ⟨‖T w₀‖⁻¹, inv_pos.mpr hδ_pos, fun μ ↦ ?_⟩
-    let w : EuclideanSpace ℝ J := (WithLp.equiv 2 (J → ℝ)).symm fun j : J ↦ μ j.1
+    let w : EuclideanSpace ℝ J := (WithLp.equiv 2 (J → ℝ)).symm fun j : J ↦ μ j.val
     have hw_norm : ‖w‖ = Real.sqrt (∑ j ∈ J, (μ j) ^ 2) := by
       rw [EuclideanSpace.norm_eq, ← Finset.sum_coe_sort J fun j ↦ (μ j) ^ 2]
       exact congrArg Real.sqrt <|
@@ -326,9 +326,9 @@ theorem exists_hoffman_bound [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
         c * Real.sqrt (∑ i : ι, (max 0 (⟪a i, x⟫ - b i)) ^ 2) := by
   classical
   have hbound : ∀ J : Finset ι, ∃ cJ > 0,
-      LinearIndependent ℝ (fun j : J ↦ a j.1) →
+      LinearIndependent ℝ (fun j : J ↦ a j.val) →
         ∀ μ : ι → ℝ, Real.sqrt (∑ j ∈ J, (μ j) ^ 2) ≤ cJ * ‖∑ j ∈ J, μ j • a j‖ := fun J ↦ by
-    by_cases hJ : LinearIndependent ℝ (fun j : J ↦ a j.1)
+    by_cases hJ : LinearIndependent ℝ (fun j : J ↦ a j.val)
     · obtain ⟨cJ, hcJ_pos, hcJ⟩ := exists_norm_sum_smul_ge_of_linearIndependent J a hJ
       exact ⟨cJ, hcJ_pos, fun _ ↦ hcJ⟩
     · exact ⟨1, zero_lt_one, fun h ↦ absurd h hJ⟩

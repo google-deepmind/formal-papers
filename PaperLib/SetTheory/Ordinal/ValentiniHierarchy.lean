@@ -61,6 +61,8 @@ neither set lies in `Set.range F`.
   Notre Dame Journal of Formal Logic **46** (2005), doi:10.1305/ndjfl/1117755152.
 * T. Jech, *Set Theory*, 3rd millennium ed., Springer-Verlag, Berlin (2003),
   doi:10.1007/3-540-44761-x, ISBN 978-3-540-44085-7.
+* Saeed Salehi, *Cantor's Non-Equinumerosity Theorems, Inductively*, arXiv:2510.15321 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -169,7 +171,7 @@ theorem valentiniSet_notMem_range (F : A → Set A) :
       (mem_valentiniStage_iff.mp hμ) ha_in_Fa
     rcases mem_iUnion₂.mp hsub with ⟨i, hi_lt, hi_mem⟩
     exact notMem_of_lt_csInf' hi_lt hi_mem
-  let μ : ↥(F a) → Ordinal.{u} := fun c ↦ sInf {δ : Ordinal.{u} | c.1 ∈ valentiniStage F δ}
+  let μ : ↥(F a) → Ordinal.{u} := fun c ↦ sInf {δ : Ordinal.{u} | c.val ∈ valentiniStage F δ}
   let γ : Ordinal.{u} := ⨆ c : ↥(F a), μ c
   have ha_succ : a ∉ valentiniStage F (γ + 1) := fun h ↦
     ha_notMem (subset_valentiniSet_valentiniStage F (γ + 1) h)
@@ -353,7 +355,7 @@ theorem mem_rajaSet_iff_pnat {F : A → Set A} {a : A} :
     refine ⟨fun n ↦ x ((n : ℕ) - 1), hx0, fun n ↦ ?_⟩
     dsimp only
     have hn : ((n + 1 : ℕ+) : ℕ) - 1 = (n : ℕ) - 1 + 1 := by
-      have hpos : 1 ≤ (n : ℕ) := n.2
+      have hpos : 1 ≤ (n : ℕ) := n.property
       rw [PNat.add_coe, PNat.val_ofNat]
       omega
     rw [hn]
@@ -400,7 +402,7 @@ theorem valentiniSet_eq_rajaSet (F : A → Set A) : valentiniSet F = rajaSet F :
       intro z hz
       by_contra! hsub
       let α : ↥(F z) → Ordinal.{u} := fun y ↦
-        sInf {δ : Ordinal.{u} | y.1 ∈ valentiniStage F δ}
+        sInf {δ : Ordinal.{u} | y.val ∈ valentiniStage F δ}
       let γ : Ordinal.{u} := ⨆ y : ↥(F z), (α y + 1)
       have hz_stage : z ∈ valentiniStage F γ := by
         rw [mem_valentiniStage_iff]
@@ -410,13 +412,13 @@ theorem valentiniSet_eq_rajaSet (F : A → Set A) : valentiniSet F = rajaSet F :
         exact mem_iUnion₂.mpr ⟨α ⟨y, hy⟩, Ordinal.lt_iSup_add_one α ⟨y, hy⟩, hy_mem⟩
       exact hz (subset_valentiniSet_valentiniStage F γ hz_stage)
     let next : {z : A // z ∉ valentiniSet F} → {z : A // z ∉ valentiniSet F} := fun z ↦
-      ⟨(hstep_compl z.1 z.2).choose, (hstep_compl z.1 z.2).choose_spec.2⟩
-    have hnext_mem : ∀ z : {z : A // z ∉ valentiniSet F}, (next z).1 ∈ F z.1 :=
-      fun z ↦ (hstep_compl z.1 z.2).choose_spec.1
+      ⟨(hstep_compl z.val z.property).choose, (hstep_compl z.val z.property).choose_spec.2⟩
+    have hnext_mem : ∀ z : {z : A // z ∉ valentiniSet F}, (next z).val ∈ F z.val :=
+      fun z ↦ (hstep_compl z.val z.property).choose_spec.1
     let seq : ℕ → {z : A // z ∉ valentiniSet F} := fun n ↦
       Nat.rec (next ⟨x₀, hx₀_notB⟩) (fun _ s ↦ next s) n
     exact (mem_rajaSet_iff.mp hx₀)
-      ⟨fun n ↦ (seq n).1, hnext_mem ⟨x₀, hx₀_notB⟩, fun n ↦ hnext_mem (seq n)⟩
+      ⟨fun n ↦ (seq n).val, hnext_mem ⟨x₀, hx₀_notB⟩, fun n ↦ hnext_mem (seq n)⟩
 
 end RajaSet
 

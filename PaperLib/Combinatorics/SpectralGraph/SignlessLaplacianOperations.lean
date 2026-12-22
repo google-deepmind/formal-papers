@@ -18,11 +18,11 @@ finite simple graphs `G : SimpleGraph V` (`[Fintype V]`):
 1. **Maximum-degree upper bound and regularity characterization (Cvetković–Rowlinson–Simić
    2007)**: `G.signlessLapSpectralRadius ≤ 2 * G.maxDegree`, with equality for connected `G` if
    and only if `G.IsRegular`.
-2. **Quadratic signless Laplacian perturbation formulas**: exact edge-set representation
-   `x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) = ∑ e ∈ G.edgeFinset, (x a + x b)^2`, edge-difference
-   quadratic expansion for `H.signlessLapMatrix ℝ - G.signlessLapMatrix ℝ`, and strict spectral
-   increase criteria from strictly positive quadratic forms or nonnegative quadratic forms with a
-   strictly increased row sum.
+2. **Quadratic signless Laplacian perturbation formulas**: edge-difference quadratic expansion for
+   `H.signlessLapMatrix ℝ - G.signlessLapMatrix ℝ` (via `TauCeti`'s
+   `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_self`), and strict spectral increase criteria
+   from strictly positive quadratic forms or nonnegative quadratic forms with a strictly increased
+   row sum.
 3. **Signless Laplacian edge-rotation theorem (Hong–Zhang 2005)**: exact quadratic perturbation
    identity for `G.rotateEdges u v S` and strict increase
    `G.signlessLapSpectralRadius < (G.rotateEdges u v S).signlessLapSpectralRadius` when `G` is
@@ -41,7 +41,6 @@ finite simple graphs `G : SimpleGraph V` (`[Fintype V]`):
   `SimpleGraph.Connected.signlessLapSpectralRadius_eq_two_mul_maxDegree_iff`,
   `SimpleGraph.Connected.signlessLapSpectralRadius_lt_two_mul_maxDegree_of_not_isRegular`.
 - **Quadratic perturbation comparisons (`SimpleGraph`)**:
-  `SimpleGraph.dotProduct_signlessLapMatrix_mulVec_eq_sum_edgeFinset`,
   `SimpleGraph.dotProduct_signlessLapMatrix_sub_mulVec_eq_sum_sdiff_edgeFinset`,
   `SimpleGraph.signlessLapSpectralRadius_lt_of_quad_sub_pos`,
   `SimpleGraph.signlessLapSpectralRadius_lt_of_quad_sub_nonneg_of_row_lt`.
@@ -54,6 +53,11 @@ finite simple graphs `G : SimpleGraph V` (`[Fintype V]`):
   `SimpleGraph.pathGraph_three_signlessLapSpectralRadius_lt_two_mul_maxDegree`,
   `SimpleGraph.pathGraph_four_signlessLapSpectralRadius_lt_rotateEdges`,
   `SimpleGraph.completeThreeSumPathThree_signlessLapSpectralRadius_eq_rotateEdges`.
+
+## References
+
+* Yanting Zhang, Zhenzhen Lou, *Maxima of the Q-index: Graphs with no K1,t-minor*,
+  arXiv:2202.09569 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,31 +81,9 @@ theorem signlessLapSpectralRadius_le_two_mul_maxDegree (G : SimpleGraph V)
   rcases isEmpty_or_nonempty V with hV | hV
   · rw [signlessLapSpectralRadius_isEmpty]
     positivity
-  · obtain ⟨x, hx_nn, hx1, heig⟩ := G.exists_unit_nonneg_eigenvector_signlessLapSpectralRadius
-    obtain ⟨u, _, hu_max⟩ := Finset.exists_max_image Finset.univ x Finset.univ_nonempty
-    have hxu_pos : 0 < x u := by
-      have hx_ne : x ≠ 0 := fun h0 ↦ by simp [h0] at hx1
-      obtain ⟨w, hw⟩ := Function.ne_iff.mp hx_ne
-      exact lt_of_lt_of_le ((hx_nn w).lt_of_ne' hw) (hu_max w (Finset.mem_univ w))
-    have hrow := congrFun heig u
-    rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] at hrow
-    have hsum_le : ∑ v ∈ G.neighborFinset u, x v ≤ (G.degree u : ℝ) * x u := by
-      calc ∑ v ∈ G.neighborFinset u, x v
-          ≤ ∑ _v ∈ G.neighborFinset u, x u :=
-              Finset.sum_le_sum fun v _ ↦ hu_max v (Finset.mem_univ v)
-        _ = (G.degree u : ℝ) * x u := by
-              rw [Finset.sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul]
-    have hdeg_le : (G.degree u : ℝ) ≤ (G.maxDegree : ℝ) :=
-      Nat.cast_le.mpr (G.degree_le_maxDegree u)
-    have hmul : G.signlessLapSpectralRadius * x u ≤ (2 * (G.maxDegree : ℝ)) * x u := by
-      calc G.signlessLapSpectralRadius * x u
-          = (G.degree u : ℝ) * x u + ∑ v ∈ G.neighborFinset u, x v := hrow.symm
-        _ ≤ (G.degree u : ℝ) * x u + (G.degree u : ℝ) * x u := add_le_add le_rfl hsum_le
-        _ = (2 * (G.degree u : ℝ)) * x u := by ring
-        _ ≤ (2 * (G.maxDegree : ℝ)) * x u :=
-              mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hdeg_le two_pos.le)
-                hxu_pos.le
-    exact le_of_mul_le_mul_right hmul hxu_pos
+  · rw [signlessLapSpectralRadius_eq_eigenvalues₀_zero]
+    exact (congrFun G.signlessLapEigenvalues_def ⟨0, Fintype.card_pos⟩).symm.trans_le
+      (G.signlessLapEigenvalues_le_two_mul_maxDegree ⟨0, Fintype.card_pos⟩)
 
 /-- For a nonempty regular finite simple graph `G`, `G.signlessLapSpectralRadius = 2 * G.maxDegree`.
 -/
@@ -135,7 +117,8 @@ theorem Connected.signlessLapSpectralRadius_eq_two_mul_maxDegree_iff {G : Simple
       G.degree w = G.maxDegree ∧ ∀ v : V, G.Adj w v → x v = m := by
     intro w hwm
     have hrow := congrFun heig w
-    rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul, heq, hwm] at hrow
+    rw [signlessLapMatrix_mulVec_apply, Finset.sum_add_distrib, Finset.sum_const,
+      card_neighborFinset_eq_degree, nsmul_eq_mul, Pi.smul_apply, smul_eq_mul, heq, hwm] at hrow
     have hsum_le : ∑ v ∈ G.neighborFinset w, x v ≤ (G.degree w : ℝ) * m := by
       calc ∑ v ∈ G.neighborFinset w, x v
           ≤ ∑ _v ∈ G.neighborFinset w, m :=
@@ -179,49 +162,6 @@ section Perturbation
 
 variable {V : Type*} [Fintype V]
 
-/-- Edge-sum formula for the real signless Laplacian quadratic form:
-`x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) = ∑ e ∈ G.edgeFinset, (x a + x b)^2`. -/
-theorem dotProduct_signlessLapMatrix_mulVec_eq_sum_edgeFinset [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (x : V → ℝ) :
-    x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) =
-      ∑ e ∈ G.edgeFinset,
-        Sym2.lift ⟨fun a b ↦ (x a + x b) ^ 2, fun a b ↦ by simp only [add_comm]⟩ e := by
-  classical
-  let f : Sym2 V → ℝ :=
-    Sym2.lift ⟨fun a b ↦ (x a + x b) ^ 2, fun a b ↦ by simp only [add_comm]⟩
-  have hdart :
-      ∑ i : V, ∑ j : V, (if G.Adj i j then (x i + x j) ^ 2 else 0) =
-        ∑ d : G.Dart, (x d.fst + x d.snd) ^ 2 := by
-    calc ∑ i : V, ∑ j : V, (if G.Adj i j then (x i + x j) ^ 2 else 0)
-        = ∑ p ∈ (Finset.univ ×ˢ Finset.univ).filter (fun p : V × V ↦ G.Adj p.1 p.2),
-            (x p.1 + x p.2) ^ 2 := by
-            rw [Finset.sum_filter, Finset.sum_product]
-      _ = ∑ d : G.Dart, (x d.fst + x d.snd) ^ 2 := by
-            refine (Finset.sum_bij' (fun d _ ↦ (d.fst, d.snd))
-              (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).2⟩)
-              (fun d _ ↦ Finset.mem_filter.mpr
-                ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, d.adj⟩)
-              (fun _ _ ↦ Finset.mem_univ _)
-              (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)).symm
-  have hsum2 :
-      ∑ d : G.Dart, (x d.fst + x d.snd) ^ 2 = 2 * ∑ e ∈ G.edgeFinset, f e := by
-    rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := G.edgeFinset)
-      (g := Dart.edge) (fun d _ ↦ mem_edgeFinset.mpr d.edge_mem), Finset.mul_sum]
-    refine Finset.sum_congr rfl fun e he ↦ ?_
-    induction e using Sym2.ind with
-    | _ a b =>
-      let d : G.Dart := ⟨(a, b), mem_edgeFinset.mp he⟩
-      have hfib : Finset.univ.filter (fun d' : G.Dart ↦ d'.edge = s(a, b)) = {d, d.symm} := by
-        ext d'
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-          Finset.mem_singleton]
-        exact G.dart_edge_eq_iff d' d
-      rw [hfib, Finset.sum_pair d.symm_ne.symm]
-      simp only [d, f, Sym2.lift_mk]
-      change (x a + x b) ^ 2 + (x b + x a) ^ 2 = 2 * (x a + x b) ^ 2
-      ring
-  rw [G.dotProduct_signlessLapMatrix_mulVec, hdart, hsum2, mul_div_cancel_left₀ _ two_ne_zero]
-
 /-- Edge-switching quadratic perturbation formula for the signless Laplacian:
 `x ⬝ᵥ ((H.signlessLapMatrix ℝ - G.signlessLapMatrix ℝ) *ᵥ x)` equals the edge-weight sum over
 added edges `H.edgeFinset \ G.edgeFinset` minus deleted edges `G.edgeFinset \ H.edgeFinset`. -/
@@ -235,8 +175,8 @@ theorem dotProduct_signlessLapMatrix_sub_mulVec_eq_sum_sdiff_edgeFinset [Decidab
   let f : Sym2 V → ℝ :=
     Sym2.lift ⟨fun a b ↦ (x a + x b) ^ 2, fun a b ↦ by simp only [add_comm]⟩
   rw [Matrix.sub_mulVec, dotProduct_sub,
-    H.dotProduct_signlessLapMatrix_mulVec_eq_sum_edgeFinset x,
-    G.dotProduct_signlessLapMatrix_mulVec_eq_sum_edgeFinset x]
+    H.dotProduct_mulVec_signlessLapMatrix_self x,
+    G.dotProduct_mulVec_signlessLapMatrix_self x]
   change (∑ e ∈ H.edgeFinset, f e) - (∑ e ∈ G.edgeFinset, f e) =
     (∑ e ∈ H.edgeFinset \ G.edgeFinset, f e) - ∑ e ∈ G.edgeFinset \ H.edgeFinset, f e
   have hH : ∑ e ∈ H.edgeFinset, f e =
@@ -446,17 +386,12 @@ theorem signlessLapSpectralRadius_lt_rotateEdges [Fintype V] [DecidableEq V]
       Set.mem_sdiff, Set.mem_insert_iff, not_or] at hwT
     rw [mem_neighborFinset] at hwu
     exact hwT.2.2.2 hwu
-  have hdeg_u : H.degree u = G.degree u + Tfin.card := by
-    rw [← card_neighborFinset_eq_degree, hnbr_u, Finset.card_union_of_disjoint hdisj,
-      card_neighborFinset_eq_degree]
-  have hT_card : (0 : ℝ) < (Tfin.card : ℝ) :=
-    Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨w₀, hw₀T⟩)
-  have hsum_xw : 0 < ∑ w ∈ Tfin, x w :=
-    lt_of_lt_of_le (hx_pos w₀) (Finset.single_le_sum (fun w _ ↦ (hx_pos w).le) hw₀T)
   have hrow_lt : (G.signlessLapMatrix ℝ *ᵥ x) u < (H.signlessLapMatrix ℝ *ᵥ x) u := by
     rw [signlessLapMatrix_mulVec_apply, signlessLapMatrix_mulVec_apply, hnbr_u,
-      Finset.sum_union hdisj, hdeg_u, Nat.cast_add]
-    have hcard_xu : 0 < (Tfin.card : ℝ) * x u := mul_pos hT_card (hx_pos u)
+      Finset.sum_union hdisj]
+    have hsum_T_pos : 0 < ∑ w ∈ Tfin, (x u + x w) :=
+      lt_of_lt_of_le (add_pos (hx_pos u) (hx_pos w₀))
+        (Finset.single_le_sum (fun w _ ↦ (add_pos (hx_pos u) (hx_pos w)).le) hw₀T)
     linarith
   exact signlessLapSpectralRadius_lt_of_quad_sub_nonneg_of_row_lt hx_ne hx_eig hnn hrow_lt
 
@@ -530,26 +465,21 @@ theorem pathGraph_four_signlessLapSpectralRadius_lt_rotateEdges :
     (pathGraph 4).exists_unit_nonneg_eigenvector_signlessLapSpectralRadius
   have hx_ne : x ≠ 0 := fun h0 ↦ by simp [h0] at hx1
   have hrow : ∀ i : Fin 4,
-      ((pathGraph 4).degree i : ℝ) * x i + ∑ j ∈ (pathGraph 4).neighborFinset i, x j =
+      ∑ j ∈ (pathGraph 4).neighborFinset i, (x i + x j) =
         (pathGraph 4).signlessLapSpectralRadius * x i := fun i ↦ by
     simpa [signlessLapMatrix_mulVec_apply] using congrFun heig i
   have hr0 := hrow 0
   have hr1 := hrow 1
   have hr2 := hrow 2
   have hr3 := hrow 3
-  have hd0 : (pathGraph 4).degree 0 = 1 := by decide
-  have hd1 : (pathGraph 4).degree 1 = 2 := by decide
-  have hd2 : (pathGraph 4).degree 2 = 2 := by decide
-  have hd3 : (pathGraph 4).degree 3 = 1 := by decide
   have hn0 : (pathGraph 4).neighborFinset 0 = {1} := by decide
   have hn1 : (pathGraph 4).neighborFinset 1 = {0, 2} := by decide
   have hn2 : (pathGraph 4).neighborFinset 2 = {1, 3} := by decide
   have hn3 : (pathGraph 4).neighborFinset 3 = {2} := by decide
-  rw [hd0, hn0, Finset.sum_singleton] at hr0
-  rw [hd1, hn1, Finset.sum_pair (by decide)] at hr1
-  rw [hd2, hn2, Finset.sum_pair (by decide)] at hr2
-  rw [hd3, hn3, Finset.sum_singleton] at hr3
-  norm_num at hr0 hr1 hr2 hr3
+  rw [hn0, Finset.sum_singleton] at hr0
+  rw [hn1, Finset.sum_pair (by decide)] at hr1
+  rw [hn2, Finset.sum_pair (by decide)] at hr2
+  rw [hn3, Finset.sum_singleton] at hr3
   set q := (pathGraph 4).signlessLapSpectralRadius
   have hx03 : (q - 1) * (x 0 - x 3) = x 1 - x 2 := by linarith
   have hx12 : (q - 1) * (x 1 - x 2) = x 0 - x 3 := by linarith
@@ -702,14 +632,14 @@ theorem completeThreeSumPathThree_signlessLapSpectralRadius_eq_rotateEdges :
         · simp only [S, mem_neighborSet, Finset.mem_coe, Finset.mem_map, Finset.mem_erase,
             Finset.mem_univ, and_true, Function.Embedding.coeFn_mk]
           exact ⟨fun h ↦ absurd h (not_adj_sum_inl_inr i k), fun ⟨_, _, h⟩ ↦ by cases h⟩
-      rw [Finset.sum_eq_card_nsmul (b := (1 : ℝ)) fun u hu ↦ by
+      rw [Finset.sum_eq_card_nsmul (b := (2 : ℝ)) fun u hu ↦ by
         rw [mem_neighborFinset] at hu
         rcases u with k | k
-        · rfl
+        · simp [x]; norm_num
         · exact absurd hu (not_adj_sum_inl_inr i k)]
-      rw [← card_neighborFinset_eq_degree, nsmul_eq_mul, ← Set.ncard_coe_finset,
-        coe_neighborFinset, heq_set, Set.ncard_coe_finset, Finset.card_map,
-        Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
+      rw [nsmul_eq_mul, ← Set.ncard_coe_finset, coe_neighborFinset, heq_set, Set.ncard_coe_finset,
+        Finset.card_map, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ,
+        Fintype.card_fin]
       simp [x]
       norm_num
     · rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul,
@@ -717,7 +647,7 @@ theorem completeThreeSumPathThree_signlessLapSpectralRadius_eq_rotateEdges :
           rw [mem_neighborFinset] at hu
           rcases u with k | k
           · exact absurd hu.symm (not_adj_sum_inl_inr k j)
-          · rfl]
+          · simp [x]]
       simp [x]
   have hsub :
       ({Sum.inr 2} : Set (Fin 3 ⊕ Fin 3)) ⊆

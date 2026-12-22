@@ -24,6 +24,10 @@ commutativity of orthogonal good sequences, and domination by natural multiples 
   `PseudoMVAlgebra.GoodSeq.add_eq_sup_of_inf_eq_zero_goodSeq`,
   `PseudoMVAlgebra.GoodSeq.exists_le_nsmul_single_one`: bilateral distributivity over `⊔` and `⊓`,
   orthogonality commutativity, and strong-unit domination.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

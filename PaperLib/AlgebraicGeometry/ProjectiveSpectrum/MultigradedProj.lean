@@ -43,6 +43,11 @@ $\mathrm{Spec}\,\mathrm{Potion}(\mathcal{F}_i \vee \mathcal{F}_j)$ via `Scheme.G
   `c = ∑ p, f p` for same-degree homogeneous elements.
 - `AlgebraicGeometry.MultigradedProj.mvPolynomial_fin2_multigradedProj_witness`: nontrivial witness
   over `MvPolynomial (Fin 2) ℤ`.
+
+## References
+
+* A. Mayeux, *Projective blowups: a formal and multicentered proof*, arXiv:2609.28489 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,7 +155,7 @@ theorem isLocalization_potion_sup_sup_mul (S T U : GoodPotionIngredient 𝒜) :
     have hsw : s * wT * wU = (denz : A) := by rw [hsT, hstwU]
     obtain ⟨ds, hds⟩ := S.isHomogeneous s hs; obtain ⟨dT, hdT⟩ := T.isHomogeneous wT hwT
     obtain ⟨dU, hdU⟩ := U.isHomogeneous wU hwU
-    have hdz : dz = ds + dT + dU := DirectSum.degree_eq_of_mem_mem 𝒜 denz.2
+    have hdz : dz = ds + dT + dU := DirectSum.degree_eq_of_mem_mem 𝒜 denz.property
       (hsw ▸ SetLike.mul_mem_graded (SetLike.mul_mem_graded hds hdT) hdU) (fun h ↦ h0 (h ▸ hdenz0))
     obtain ⟨n, hn, hrel⟩ := S.relevant dU
     obtain ⟨u₀, huS, v₀, hvS, du, dv, hu, hv, hdeg⟩ :=
@@ -163,7 +168,7 @@ theorem isLocalization_potion_sup_sup_mul (S T U : GoodPotionIngredient 𝒜) :
         _ = ds + dT + du := by rw [h1, hndU_du]
     have hnumT_mem : (nz : A) * wU ^ (n - 1) * v₀ ∈ 𝒜 (ds + dT + du) := hnumT_deg ▸
       SetLike.mul_mem_graded
-        (SetLike.mul_mem_graded nz.2 (SetLike.pow_mem_graded (n - 1) hdU)) hv
+        (SetLike.mul_mem_graded nz.property (SetLike.pow_mem_graded (n - 1) hdU)) hv
     have hdenT_mem : s * wT * u₀ ∈ 𝒜 (ds + dT + du) :=
       SetLike.mul_mem_graded (SetLike.mul_mem_graded hds hdT) hu
     have hdenT_sat : s * wT * u₀ ∈ (S ⊔ T).toHomogeneousSubmonoid.saturation :=
@@ -884,12 +889,13 @@ private lemma isLocalization_potion_ofFinset_triple [DecidableEq A] {c a b : A} 
         (SetLike.pow_mem_graded j ha)) (SetLike.pow_mem_graded k hb)
       rwa [add_nsmul, add_nsmul]
     have hdz : dz = (i + j + k) • d :=
-      DirectSum.degree_eq_of_mem_mem 𝒜 denz.2 (hijk ▸ hpow_mem) (fun h ↦ h0 (h ▸ hdenz))
+      DirectSum.degree_eq_of_mem_mem 𝒜 denz.property (hijk ▸ hpow_mem) (fun h ↦ h0 (h ▸ hdenz))
     have hnum_deg : dz + k • d + j • d = (i + 2 * (j + k)) • d := by
       rw [hdz, ← add_nsmul, ← add_nsmul]; congr 1; omega
     have hnum_mem : (nz : A) * a ^ k * b ^ j ∈ 𝒜 ((i + 2 * (j + k)) • d) :=
       hnum_deg ▸ SetLike.mul_mem_graded
-        (SetLike.mul_mem_graded nz.2 (SetLike.pow_mem_graded k ha)) (SetLike.pow_mem_graded j hb)
+        (SetLike.mul_mem_graded nz.property (SetLike.pow_mem_graded k ha))
+            (SetLike.pow_mem_graded j hb)
     refine ⟨j + k, HomogeneousLocalization.mk ⟨(i + 2 * (j + k)) • d, ⟨_, hnum_mem⟩,
       ⟨c ^ (i + 2 * (j + k)), SetLike.pow_mem_graded _ hc⟩, ⟨i + 2 * (j + k), rfl⟩⟩, ?_⟩
     apply HomogeneousLocalization.val_injective

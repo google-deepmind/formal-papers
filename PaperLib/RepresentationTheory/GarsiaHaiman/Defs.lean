@@ -62,6 +62,11 @@ and bivariate harmonic derivative spaces over `ℚ` under standard Lean axioms:
 - `YoungDiagram.finrank_garsiaHaimanModule_bot`,
   `YoungDiagram.finrank_garsiaHaimanModule_of_card_eq_one`,
   `YoungDiagram.finrank_biexponentHarmonic_nonLowerSet_ne_factorial`
+
+## References
+
+* Sam Armon, *A proof of the $\frac{n!}{2}$ conjecture for hook shapes*, arXiv:2203.15146 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -397,7 +402,7 @@ private lemma weightedTotalDegree_diffOpAlgHom_le {n : ℕ} {R : Type*} [CommSem
   | C a =>
     classical
     refine Finset.sup_le fun m hm ↦ ?_
-    rw [diffOpAlgHom_C_apply, mem_support_iff, coeff_smul] at hm
+    rw [diffOpAlgHom_C_apply, mem_support_iff, AddMonoidAlgebra.coeff_smul_apply] at hm
     exact le_weightedTotalDegree w (mem_support_iff.mpr (right_ne_zero_of_mul hm))
   | add p q hp hq =>
     classical
@@ -621,7 +626,7 @@ theorem biexponentDelta_ne_zero {n : ℕ} {cells : Fin n → ℕ × ℕ} (h : Fu
     simp_rw [Matrix.of_apply, prod_biexponent_eq_monomial]
     rw [coeff_sum, Finset.sum_eq_single (1 : Equiv.Perm (Fin n))]
     · simp
-    · intro σ _ hσ1; rw [coeff_smul, coeff_monomial]
+    · intro σ _ hσ1; rw [AddMonoidAlgebra.coeff_smul_apply, coeff_monomial]
       have hne_exp : biexponentMonomialExp cells σ ≠ biexponentMonomialExp cells 1 := fun hmeq ↦
         hσ1 <| Equiv.ext fun k ↦ (h <| Prod.ext
           ((biexponentMonomialExp_inl cells σ k).symm.trans <|
@@ -629,7 +634,7 @@ theorem biexponentDelta_ne_zero {n : ℕ} {cells : Fin n → ℕ × ℕ} (h : Fu
           ((biexponentMonomialExp_inr cells σ k).symm.trans <|
             (DFunLike.congr_fun hmeq (.inr (σ k))).trans
               (biexponentMonomialExp_inr cells 1 (σ k)))).symm
-      rw [ite_eq_right hne_exp, smul_zero]
+      rw [ite_eq_right hne_exp.symm, smul_zero]
     · simp
   simp [hzero] at hcoeff
 
@@ -1245,11 +1250,11 @@ theorem iSup_garsiaHaimanBidegree_le_eq_top (μ : YoungDiagram) :
 theorem isInternal_garsiaHaimanBidegree_fin (μ : YoungDiagram) :
     DirectSum.IsInternal
       (fun p : Fin (μ.garsiaHaimanBidegX + 1) × Fin (μ.garsiaHaimanBidegY + 1) ↦
-        μ.garsiaHaimanBidegree p.1.1 p.2.1) := by
+        μ.garsiaHaimanBidegree p.1.val p.2.val) := by
   rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top]
   refine ⟨μ.iSupIndep_garsiaHaimanBidegree.comp
     (f := fun p : Fin (μ.garsiaHaimanBidegX + 1) × Fin (μ.garsiaHaimanBidegY + 1) ↦
-      (p.1.1, p.2.1))
+      (p.1.val, p.2.val))
     (fun ⟨_, _⟩ ⟨_, _⟩ h ↦
       Prod.ext (Fin.ext (congrArg Prod.fst h)) (Fin.ext (congrArg Prod.snd h))), ?_⟩
   apply top_unique; rw [← μ.iSup_garsiaHaimanBidegree_le_eq_top]
@@ -1266,12 +1271,12 @@ theorem finrank_garsiaHaimanModule_eq_sum_bidegree (μ : YoungDiagram) :
   let e := LinearEquiv.ofBijective
     (DirectSum.coeLinearMap
       (fun p : Fin (μ.garsiaHaimanBidegX + 1) × Fin (μ.garsiaHaimanBidegY + 1) ↦
-        μ.garsiaHaimanBidegree p.1.1 p.2.1))
+        μ.garsiaHaimanBidegree p.1.val p.2.val))
     μ.isInternal_garsiaHaimanBidegree_fin
   rw [← e.finrank_eq, Module.finrank_directSum, Fintype.sum_prod_type]
   dsimp only
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ ∑ y : Fin (μ.garsiaHaimanBidegY + 1),
-    Module.finrank ℚ (μ.garsiaHaimanBidegree i y.1))]
+    Module.finrank ℚ (μ.garsiaHaimanBidegree i y.val))]
   exact Finset.sum_congr rfl fun i _ ↦
     Fin.sum_univ_eq_sum_range (fun j ↦ Module.finrank ℚ (μ.garsiaHaimanBidegree i j)) _
 
@@ -1429,17 +1434,18 @@ theorem finrank_biexponentHarmonic_nonLowerSet_ne_factorial :
     have hXcoeff : ∀ (i : Fin 2) (e : Fin 2 ⊕ Fin 2 →₀ ℕ),
         (MvPolynomial.X (.inl i) : MvPolynomial (Fin 2 ⊕ Fin 2) ℚ).coeff e =
           if Finsupp.single (.inl i) 1 = e then 1 else 0 :=
-      fun i e ↦ by rw [MvPolynomial.X, MvPolynomial.coeff_monomial]
+      fun i e ↦ by
+        rw [MvPolynomial.X, MvPolynomial.coeff_monomial]; exact if_congr eq_comm rfl rfl
     have hsq0 : ∀ (i : Fin 2) (e : Fin 2 ⊕ Fin 2 →₀ ℕ), e (.inl i) ≠ 2 →
         (MvPolynomial.X (.inl i) ^ 2 : MvPolynomial (Fin 2 ⊕ Fin 2) ℚ).coeff e = 0 :=
       fun i e hne ↦ by
         rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial, ite_eq_right_iff]
-        intro h; exact False.elim (hne (by simpa using DFunLike.congr_fun h.symm (.inl i)))
+        intro h; exact False.elim (hne (by simpa using DFunLike.congr_fun h (.inl i)))
     have h1_0 : ∀ (e : Fin 2 ⊕ Fin 2 →₀ ℕ), e ≠ 0 →
         (1 : MvPolynomial (Fin 2 ⊕ Fin 2) ℚ).coeff e = 0 := fun e he ↦ by
       change (MvPolynomial.C (1 : ℚ) : MvPolynomial (Fin 2 ⊕ Fin 2) ℚ).coeff e = 0
       rw [MvPolynomial.C_apply, MvPolynomial.coeff_monomial, ite_eq_right_iff]
-      intro h; exact False.elim (he h.symm)
+      intro h; exact False.elim (he h)
     let e₀ : Fin 2 ⊕ Fin 2 →₀ ℕ := Finsupp.single (.inl 0) 1
     let e₁ : Fin 2 ⊕ Fin 2 →₀ ℕ := Finsupp.single (.inl 1) 1
     let e₂ : Fin 2 ⊕ Fin 2 →₀ ℕ := Finsupp.single (.inl 1) 2

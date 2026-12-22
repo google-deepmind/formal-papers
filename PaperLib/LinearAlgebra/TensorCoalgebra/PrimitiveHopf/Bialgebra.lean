@@ -175,7 +175,7 @@ noncomputable def mapBialgEquiv (e : M ≃ₗ[R] N) :
 /-- Definitional underlying bialgebra homomorphism of `TensorAlgebra.mapBialgEquiv`. -/
 @[simp]
 theorem mapBialgEquiv_toBialgHom (e : M ≃ₗ[R] N) :
-    (mapBialgEquiv e : TensorAlgebra R M →ₐc[R] TensorAlgebra R N) =
+    (mapBialgEquiv e).toBialgHom =
       mapBialgHom e.toLinearMap :=
   rfl
 

@@ -6,32 +6,37 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Approximation.KolmogorovWidth
+public import PaperLib.Analysis.Approximation.SamplingWidths
 public import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.Basic
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import Mathlib.MeasureTheory.Measure.Count
 
-import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.Duality
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
 /-!
-# Sampling Widths, Gelfand Widths, Approximation Widths, and Bounded Scalar RKHS Embeddings
+# Sampling Widths, Gelfand Widths, Approximation Numbers, and Bounded Scalar RKHS Embeddings
 
-This module formalizes linear sampling widths `PaperLib.Metric.linearSamplingWidth`
-($g_m^{\mathrm{lin}}$) for continuous linear maps `ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞`, Gelfand
-widths `PaperLib.Metric.gelfandWidth` ($c_n$) and approximation widths `PaperLib.Metric.approxWidth`
-($a_n$) for general continuous linear maps `ι : F →L[𝕜] E` between normed spaces over `ℝ` or `ℂ`,
-proves the Hilbert-domain equivalence $c_n = a_n$ (`PaperLib.Metric.gelfandWidth_eq_approxWidth`),
-and develops the bounded scalar reproducing kernel Hilbert space (`RKHS`) embedding
-`PaperLib.RKHS.toLpInftyCLM`, kernel translate dictionary `PaperLib.RKHS.kernelTranslateSet`, nodal
-span `PaperLib.RKHS.nodalSpan`, power function `PaperLib.RKHS.powerFun`, and RKHS width
-transference identities under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+This module develops linear sampling widths `PaperLib.Metric.linearSamplingWidth`
+($g_m^{\mathrm{lin}}$) for continuous linear maps `ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞` (factored
+onto `PaperLib.Approximation.eLpLinearSamplingNumber` at $p = \infty$ under counting measure),
+Gelfand widths `PaperLib.Metric.gelfandWidth` ($c_n$, factored onto
+`PaperLib.Approximation.eOperatorGelfandWidth`) and bridges for TauCeti's approximation numbers
+`ContinuousLinearMap.singularValue` ($a_n$) for general continuous linear maps `ι : F →L[𝕜] E`
+between normed spaces over `ℝ` or `ℂ`, proves the Hilbert-domain equivalence $c_n = a_n$
+(`PaperLib.Metric.gelfandWidth_eq_singularValue`), connects these operator widths with
+`Metric.linearWidth` and `Metric.setGelfandWidth`, and develops the bounded scalar reproducing
+kernel Hilbert space (`RKHS`) embedding `PaperLib.RKHS.toLpInftyCLM`, kernel translate dictionary
+`PaperLib.RKHS.kernelTranslateSet`, nodal span `PaperLib.RKHS.nodalSpan`, power function
+`PaperLib.RKHS.powerFun`, and RKHS width transference identities under standard Lean axioms
+(`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main definitions
 
 * `PaperLib.Metric.linearSamplingWidth`: linear sampling $m$-width $g_m^{\mathrm{lin}}$ in
-  $\ell_\infty(D, \mathbb{K})$.
-* `PaperLib.Metric.gelfandWidth`: Gelfand $n$-width $c_n$ for `ι : F →L[𝕜] E`.
-* `PaperLib.Metric.approxWidth`: approximation $n$-width $a_n$ for `ι : F →L[𝕜] E`.
+  $\ell_\infty(D, \mathbb{K})$, factored onto `PaperLib.Approximation.eLpLinearSamplingNumber`.
+* `PaperLib.Metric.gelfandWidth`: Gelfand $n$-width $c_n$ for `ι : F →L[𝕜] E`, factored onto
+  `PaperLib.Approximation.eOperatorGelfandWidth`.
 * `PaperLib.RKHS.IsBoundedKernel`, `PaperLib.RKHS.toLpInftyCLM`: bounded scalar kernel predicate
   and continuous linear $\ell_\infty$ evaluation embedding.
 * `PaperLib.RKHS.kernelTranslateSet`, `PaperLib.RKHS.nodalSpan`, `PaperLib.RKHS.powerFun`: kernel
@@ -39,26 +44,28 @@ transference identities under standard Lean axioms (`propext`, `Classical.choice
 
 ## Main results
 
-* `PaperLib.Metric.linearSamplingWidth_def`, `PaperLib.Metric.bddAbove_linearSamplingError`,
+* `PaperLib.Metric.linearSamplingWidth_eq_toReal_eLpLinearSamplingNumber`,
+  `PaperLib.Metric.linearSamplingWidth_complex_eq_normedLinearSamplingNumber`,
+  `PaperLib.Metric.linearSamplingWidth_def`, `PaperLib.Metric.bddAbove_linearSamplingError`,
   `PaperLib.Metric.linearSamplingWidth_nonneg`, `PaperLib.Metric.linearSamplingWidth_le`,
   `PaperLib.Metric.linearSamplingWidth_le_of_forall_le`,
   `PaperLib.Metric.le_linearSamplingWidth_iff`,
   `PaperLib.Metric.linearSamplingWidth_eq_zero_of_isEmpty`,
   `PaperLib.Metric.linearSamplingWidth_antitone`, `PaperLib.Metric.linearSamplingWidth_le_norm`,
-  `PaperLib.Metric.linearSamplingWidth_zero`: linear sampling $m$-width calculus.
-* `PaperLib.Metric.gelfandWidth_def`, `PaperLib.Metric.gelfandWidth_nonneg`,
+  `PaperLib.Metric.linearSamplingWidth_zero`: linear sampling $m$-width calculus and bridges.
+* `PaperLib.Metric.gelfandWidth_eq_toReal_eOperatorGelfandWidth`,
+  `PaperLib.Metric.gelfandWidth_def`, `PaperLib.Metric.gelfandWidth_nonneg`,
   `PaperLib.Metric.gelfandWidth_le`, `PaperLib.Metric.gelfandWidth_le_of_forall_le`,
   `PaperLib.Metric.le_gelfandWidth_iff`, `PaperLib.Metric.gelfandWidth_antitone`,
   `PaperLib.Metric.gelfandWidth_le_norm`, `PaperLib.Metric.gelfandWidth_zero`,
-  `PaperLib.Metric.gelfandWidth_le_linearSamplingWidth`: Gelfand $n$-width calculus.
-* `PaperLib.Metric.approxWidth_def`, `PaperLib.Metric.approxWidth_nonneg`,
-  `PaperLib.Metric.approxWidth_le`, `PaperLib.Metric.le_approxWidth_iff`,
-  `PaperLib.Metric.approxWidth_eq_singularValue`, `PaperLib.Metric.approxWidth_antitone`,
-  `PaperLib.Metric.approxWidth_le_norm`, `PaperLib.Metric.approxWidth_zero`: approximation
-  $n$-width calculus and identification with `ContinuousLinearMap.singularValue`.
-* `PaperLib.Metric.gelfandNumber_le_gelfandWidth`, `PaperLib.Metric.gelfandWidth_le_approxWidth`,
-  `PaperLib.Metric.gelfandWidth_eq_approxWidth`, `PaperLib.Metric.gelfandWidth_eq_singularValue`:
-  Hilbert-domain equivalence $c_n = a_n$.
+  `PaperLib.Metric.gelfandWidth_le_linearSamplingWidth`,
+  `PaperLib.Metric.setGelfandWidth_image_closedBall_le_gelfandWidth_of_denseRange`: Gelfand
+  $n$-width calculus and bridges.
+* `PaperLib.Metric.coe_singularValue_eq_sInf`,
+  `PaperLib.Metric.singularValue_le_linearWidth_image_closedBall`: unit-ball `sInf` formula and
+  bridge to `Metric.linearWidth` for `ContinuousLinearMap.singularValue`.
+* `PaperLib.Metric.gelfandNumber_le_gelfandWidth`, `PaperLib.Metric.gelfandWidth_le_singularValue`,
+  `PaperLib.Metric.gelfandWidth_eq_singularValue`: Hilbert-domain equivalence $c_n = a_n$.
 * `PaperLib.RKHS.norm_kerFun_one_sq`, `PaperLib.RKHS.norm_kerFun_one_eq_sqrt_re`,
   `PaperLib.RKHS.norm_apply_le_norm_kerFun_one`, `PaperLib.RKHS.isBoundedKernel_def`,
   `PaperLib.RKHS.isBoundedKernel_iff_exists_norm_le`,
@@ -76,7 +83,7 @@ transference identities under standard Lean axioms (`propext`, `Classical.choice
   `PaperLib.RKHS.sSup_range_powerFun_eq_worstApproxError`: kernel translate dictionary, nodal span,
   and power function API.
 * `PaperLib.RKHS.norm_toLpInftyCLM_comp_orthogonal_subtypeL`,
-  `PaperLib.RKHS.approxWidth_toLpInftyCLM_eq_kolmogorovWidth`,
+  `PaperLib.RKHS.singularValue_toLpInftyCLM_eq_kolmogorovWidth`,
   `PaperLib.RKHS.gelfandWidth_toLpInftyCLM_eq_kolmogorovWidth`,
   `PaperLib.RKHS.linearSamplingWidth_toLpInftyCLM_le_sSup_powerFun`,
   `PaperLib.RKHS.linearSamplingWidth_toLpInftyCLM_eq_sInf_powerFun`: RKHS transference identities.
@@ -93,6 +100,9 @@ transference identities under standard Lean axioms (`propext`, `Classical.choice
   Computational Mathematics **21** (2021), 1141–1151, `doi:10.1007/s10208-020-09481-w`.
 * D. Krieg and M. Ullrich, *Function values are enough for $L_2$-approximation: Part II*, Journal
   of Complexity **66** (2021), 101569, `doi:10.1016/j.jco.2021.101569`.
+* Sebastian Neumayer, Tino Ullrich, *A sharp bound for sampling widths in the uniform norm:
+  kernel $D$-optimal designs and oversampling*, arXiv:2609.15556 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -127,6 +137,24 @@ private lemma bddAbove_clm_closedBall {E F : Type*} [SeminormedAddCommGroup E] [
   have hf1 : ‖f‖ ≤ 1 := by simpa [_root_.Metric.mem_closedBall, dist_zero_right] using hf
   exact (T.le_opNorm f).trans (mul_le_of_le_one_right (norm_nonneg T) hf1)
 
+private lemma biSup_eNorm_closedBall_eq_ofReal_sSup {F E : Type*} [NormedAddCommGroup F]
+    [SeminormedAddCommGroup E] (g : F → E)
+    (hbdd : BddAbove ((fun f : F ↦ ‖g f‖) '' _root_.Metric.closedBall 0 1)) :
+    (⨆ f ∈ _root_.Metric.closedBall (0 : F) 1, ‖g f‖ₑ) =
+      ENNReal.ofReal (sSup ((fun f : F ↦ ‖g f‖) '' _root_.Metric.closedBall 0 1)) := by
+  have hle : (⨆ f ∈ _root_.Metric.closedBall (0 : F) 1, ‖g f‖ₑ) ≤
+      ENNReal.ofReal (sSup ((fun f : F ↦ ‖g f‖) '' _root_.Metric.closedBall 0 1)) :=
+    iSup₂_le fun f hf ↦ by
+      rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨f, hf, rfl⟩)
+  refine le_antisymm hle ?_
+  have hne : (⨆ f ∈ _root_.Metric.closedBall (0 : F) 1, ‖g f‖ₑ) ≠ ⊤ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle
+  rw [← ENNReal.ofReal_toReal hne]
+  refine ENNReal.ofReal_le_ofReal (Real.sSup_le ?_ ENNReal.toReal_nonneg)
+  rintro _ ⟨f, hf, rfl⟩
+  rw [← ENNReal.ofReal_le_iff_le_toReal hne, ofReal_norm]
+  exact le_biSup (fun x ↦ ‖g x‖ₑ) hf
+
 private lemma norm_le_of_symmetric_fooling {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace 𝕜 E] (u c : E) {r : ℝ} (hp : ‖u - c‖ ≤ r) (hm : ‖-u - c‖ ≤ r) : ‖u‖ ≤ r := by
   have heq : ((2 : ℝ) : 𝕜) • u = (u - c) - (-u - c) := by
@@ -144,22 +172,153 @@ section LinearSampling
 
 variable {D F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- The linear sampling $m$-width $g_m^{\mathrm{lin}}$ of a bounded linear embedding
-`ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞`: the infimum over `m` sample nodes `x : Fin m → D` and linear
-reconstruction maps `φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞` of the worst-case error on the
-closed unit ball `Metric.closedBall (0 : F) 1`. -/
-@[expose] noncomputable def linearSamplingWidth (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) : ℝ :=
-  sInf { r : ℝ | ∃ (x : Fin m → D) (φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞),
-    BddAbove ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) ∧
-    sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) = r }
+private lemma eLpNorm_count_top (g : D → 𝕜) :
+    let _ : MeasurableSpace D := ⊤
+    MeasureTheory.eLpNorm g ⊤ (MeasureTheory.Measure.count : MeasureTheory.Measure D) =
+      ⨆ x : D, ‖g x‖ₑ := by
+  dsimp only
+  let _ : MeasurableSpace D := ⊤
+  have hmeas : Measurable g := fun _ _ ↦ trivial
+  rw [MeasureTheory.eLpNorm_exponent_top hmeas.stronglyMeasurable.aestronglyMeasurable,
+    MeasureTheory.eLpNormEssSup]
+  refine le_antisymm ?_ ?_
+  · exact essSup_le_of_ae_le _ (Filter.Eventually.of_forall fun x ↦ le_iSup (fun y ↦ ‖g y‖ₑ) x)
+  · exact iSup_le fun x ↦
+      MeasureTheory.Measure.ae_count_iff.mp (ENNReal.ae_le_essSup fun y ↦ ‖g y‖ₑ) x
 
-/-- Definitional formula for `PaperLib.Metric.linearSamplingWidth`. -/
-theorem linearSamplingWidth_def (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) :
+private lemma lp_infty_eNorm_eq_iSup (u : lp (fun _ : D ↦ 𝕜) ∞) :
+    ‖u‖ₑ = ⨆ x : D, ‖u x‖ₑ := by
+  have hle : (⨆ x : D, ‖u x‖ₑ) ≤ ‖u‖ₑ := iSup_le fun x ↦ by
+    rw [← ofReal_norm, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (lp.norm_apply_le_norm ENNReal.top_ne_zero u x)
+  refine le_antisymm ?_ hle
+  have hne : (⨆ x : D, ‖u x‖ₑ) ≠ ⊤ := ne_top_of_le_ne_top eNorm_ne_top hle
+  rw [← ENNReal.ofReal_toReal hne, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal <| lp.norm_le_of_forall_le ENNReal.toReal_nonneg fun x ↦ by
+    rw [← ENNReal.ofReal_le_iff_le_toReal hne, ofReal_norm]
+    exact le_iSup (fun y : D ↦ ‖u y‖ₑ) x
+
+private lemma memLp_count_top_of_lp (u : lp (fun _ : D ↦ 𝕜) ∞) :
+    let _ : MeasurableSpace D := ⊤
+    MeasureTheory.MemLp (u : D → 𝕜) ⊤ (MeasureTheory.Measure.count : MeasureTheory.Measure D) := by
+  dsimp only
+  let _ : MeasurableSpace D := ⊤
+  rw [MeasureTheory.memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_count_top,
+    ← lp_infty_eNorm_eq_iSup]
+  exact eNorm_lt_top
+
+private noncomputable def lpInftyToLpCount (u : lp (fun _ : D ↦ 𝕜) ∞) :
+    letI : MeasurableSpace D := ⊤
+    MeasureTheory.Lp 𝕜 ⊤ (MeasureTheory.Measure.count : MeasureTheory.Measure D) :=
+  letI : MeasurableSpace D := ⊤
+  (memLp_count_top_of_lp u).toLp (u : D → 𝕜)
+
+private lemma coeFn_lpInftyToLpCount (u : lp (fun _ : D ↦ 𝕜) ∞) (t : D) :
+    (let _ : MeasurableSpace D := ⊤; (lpInftyToLpCount u : D → 𝕜) t) = u t := by
+  dsimp only
+  let _ : MeasurableSpace D := ⊤
+  exact MeasureTheory.Measure.ae_count_iff.mp (memLp_count_top_of_lp u).coeFn_toLp t
+
+private noncomputable def lpCountToLpInfty
+    (ψ : letI : MeasurableSpace D := ⊤;
+      MeasureTheory.Lp 𝕜 ⊤ (MeasureTheory.Measure.count : MeasureTheory.Measure D)) :
+    lp (fun _ : D ↦ 𝕜) ∞ :=
+  letI : MeasurableSpace D := ⊤
+  have hne : (⨆ x : D, ‖(ψ : D → 𝕜) x‖ₑ) ≠ ⊤ := by
+    rw [← eLpNorm_count_top]; exact (MeasureTheory.Lp.memLp ψ).eLpNorm_ne_top
+  ⟨(ψ : D → 𝕜), memℓp_infty ⟨(⨆ x : D, ‖(ψ : D → 𝕜) x‖ₑ).toReal, by
+    rintro _ ⟨x, rfl⟩
+    rw [← ENNReal.ofReal_le_iff_le_toReal hne, ofReal_norm]
+    exact le_iSup (fun y : D ↦ ‖(ψ : D → 𝕜) y‖ₑ) x⟩⟩
+
+private lemma lpSamplingError_count_top_of_linearMap (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) {m : ℕ}
+    (x : Fin m → D) (φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞) :
+    let _ : MeasurableSpace D := ⊤
+    PaperLib.Approximation.lpSamplingError
+      ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1) ⊤
+      (MeasureTheory.Measure.count : MeasureTheory.Measure D) x
+      (fun i ↦ lpInftyToLpCount (φ (Pi.single i 1))) =
+      ⨆ f ∈ _root_.Metric.closedBall (0 : F) 1, ‖ι f - φ (fun i ↦ ι f (x i))‖ₑ := by
+  dsimp only
+  let _ : MeasurableSpace D := ⊤
+  classical
+  rw [PaperLib.Approximation.lpSamplingError, iSup_image]
+  refine iSup_congr fun f ↦ iSup_congr fun _ ↦ ?_
+  rw [eLpNorm_count_top, lp_infty_eNorm_eq_iSup]
+  refine iSup_congr fun t ↦ ?_
+  have hvec : (fun i : Fin m ↦ ι f (x i)) = ∑ i : Fin m, ι f (x i) • Pi.single i (1 : 𝕜) := by
+    ext j; simp [Finset.sum_apply, Pi.single_apply]
+  have hφ : φ (fun i : Fin m ↦ ι f (x i)) =
+      ∑ i : Fin m, ι f (x i) • φ (Pi.single i (1 : 𝕜)) := by
+    conv_lhs => rw [hvec]
+    simp [map_sum, map_smul]
+  have hval : (φ (fun i ↦ ι f (x i))) t =
+      ∑ i : Fin m, ι f (x i) * (lpInftyToLpCount (φ (Pi.single i 1)) : D → 𝕜) t := by
+    rw [hφ, FunLike.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, coeFn_lpInftyToLpCount]
+  rw [FunLike.coe_sub, Pi.sub_apply, hval]
+
+private lemma lpSamplingError_count_top_eq_linearMap (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) {m : ℕ}
+    (x : Fin m → D)
+    (ψ : Fin m → (letI : MeasurableSpace D := ⊤;
+      MeasureTheory.Lp 𝕜 ⊤ (MeasureTheory.Measure.count : MeasureTheory.Measure D))) :
+    let _ : MeasurableSpace D := ⊤
+    let φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞ :=
+      { toFun := fun y ↦ ∑ i : Fin m, y i • lpCountToLpInfty (ψ i)
+        map_add' := fun y z ↦ by simp [add_smul, Finset.sum_add_distrib]
+        map_smul' := fun c y ↦ by simp [Finset.smul_sum, smul_smul] }
+    PaperLib.Approximation.lpSamplingError
+      ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1) ⊤
+      (MeasureTheory.Measure.count : MeasureTheory.Measure D) x ψ =
+      ⨆ f ∈ _root_.Metric.closedBall (0 : F) 1, ‖ι f - φ (fun i ↦ ι f (x i))‖ₑ := by
+  dsimp only
+  let _ : MeasurableSpace D := ⊤
+  rw [PaperLib.Approximation.lpSamplingError, iSup_image]
+  refine iSup_congr fun f ↦ iSup_congr fun _ ↦ ?_
+  rw [eLpNorm_count_top, lp_infty_eNorm_eq_iSup]
+  refine iSup_congr fun t ↦ ?_
+  have hval : (∑ i : Fin m, ι f (x i) • lpCountToLpInfty (ψ i)) t =
+      ∑ i : Fin m, ι f (x i) * (ψ i : D → 𝕜) t := by
+    rw [FunLike.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; rfl
+  rw [FunLike.coe_sub, Pi.sub_apply]
+  change ‖ι f t - ∑ i, ι f (x i) * (ψ i : D → 𝕜) t‖ₑ =
+    ‖ι f t - (∑ i, ι f (x i) • lpCountToLpInfty (ψ i)) t‖ₑ
+  rw [hval]
+
+/-- The linear sampling $m$-width $g_m^{\mathrm{lin}}$ of a bounded linear embedding
+`ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞`: factored onto the canonical $L_\infty(\mu_{\mathrm{count}})$
+extended linear sampling number `PaperLib.Approximation.eLpLinearSamplingNumber` over the closed
+unit ball `Metric.closedBall (0 : F) 1`. -/
+@[expose] noncomputable def linearSamplingWidth (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) : ℝ :=
+  letI : MeasurableSpace D := ⊤
+  (PaperLib.Approximation.eLpLinearSamplingNumber m
+    ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1) ⊤
+    (MeasureTheory.Measure.count : MeasureTheory.Measure D)).toReal
+
+/-- Canonical carrier bridge: `PaperLib.Metric.linearSamplingWidth ι m` is the real projection of
+`PaperLib.Approximation.eLpLinearSamplingNumber` at $p = \infty$ under counting measure. -/
+theorem linearSamplingWidth_eq_toReal_eLpLinearSamplingNumber
+    (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) :
     linearSamplingWidth ι m =
-      sInf { r : ℝ | ∃ (x : Fin m → D) (φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞),
-        BddAbove
-          ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) ∧
-        sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) = r } :=
+      (letI : MeasurableSpace D := ⊤;
+        PaperLib.Approximation.eLpLinearSamplingNumber m
+          ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1) ⊤
+          (MeasureTheory.Measure.count : MeasureTheory.Measure D)).toReal :=
+  rfl
+
+/-- Over `ℂ`, `PaperLib.Metric.linearSamplingWidth ι m` coincides definitionally with
+`PaperLib.Approximation.normedLinearSamplingNumber` at $p = \infty$ under counting measure. -/
+theorem linearSamplingWidth_complex_eq_normedLinearSamplingNumber
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    (ι : F →L[ℂ] lp (fun _ : D ↦ ℂ) ∞) (m : ℕ) :
+    linearSamplingWidth ι m =
+      (letI : MeasurableSpace D := ⊤;
+        PaperLib.Approximation.normedLinearSamplingNumber m
+          (fun f : F ↦ (ι f : D → ℂ)) ⊤
+          (MeasureTheory.Measure.count : MeasureTheory.Measure D)) :=
   rfl
 
 /-- For every choice of sample nodes `x : Fin m → D` and linear reconstruction map
@@ -183,18 +342,26 @@ private lemma bddBelow_linearSamplingWidthSet (ι : F →L[𝕜] lp (fun _ : D �
 /-- The linear sampling $m$-width is always nonnegative. -/
 theorem linearSamplingWidth_nonneg (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) :
     0 ≤ linearSamplingWidth ι m :=
-  Real.sInf_nonneg <| by
-    rintro _ ⟨_, _, -, rfl⟩
-    exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _
+  ENNReal.toReal_nonneg
 
 /-- Every admissible sampling scheme `(x, φ)` bounds `PaperLib.Metric.linearSamplingWidth ι m` from
 above. -/
 theorem linearSamplingWidth_le (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) {m : ℕ} (x : Fin m → D)
     (φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞) :
     linearSamplingWidth ι m ≤
-      sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) :=
-  csInf_le (bddBelow_linearSamplingWidthSet ι m)
-    ⟨x, φ, bddAbove_linearSamplingError ι x φ, rfl⟩
+      sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) := by
+  let _ : MeasurableSpace D := ⊤
+  have hle : PaperLib.Approximation.eLpLinearSamplingNumber m
+      ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1) ⊤
+      (MeasureTheory.Measure.count : MeasureTheory.Measure D) ≤
+      ENNReal.ofReal
+        (sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1)) := by
+    refine (PaperLib.Approximation.eLpLinearSamplingNumber_le_lpSamplingError x
+      (fun i ↦ lpInftyToLpCount (φ (Pi.single i 1)))).trans_eq ?_
+    rw [lpSamplingError_count_top_of_linearMap ι x φ,
+      biSup_eNorm_closedBall_eq_ofReal_sSup _ (bddAbove_linearSamplingError ι x φ)]
+  exact ENNReal.toReal_le_of_le_ofReal
+    (Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _) hle
 
 /-- If a linear sampling scheme `(x, φ)` achieves error at most `r` on the unit ball, then
 `PaperLib.Metric.linearSamplingWidth ι m ≤ r`. -/
@@ -205,6 +372,97 @@ theorem linearSamplingWidth_le_of_forall_le (ι : F →L[𝕜] lp (fun _ : D ↦
   have hr : 0 ≤ r := (norm_nonneg _).trans (h 0 (_root_.Metric.mem_closedBall_self zero_le_one))
   refine (linearSamplingWidth_le ι x φ).trans (Real.sSup_le ?_ hr)
   rintro _ ⟨f, hf, rfl⟩; exact h f hf
+
+/-- When the domain `D` is empty, `lp (fun _ : D ↦ 𝕜) ∞` is trivial and
+`PaperLib.Metric.linearSamplingWidth ι m = 0`. -/
+@[simp, grind =]
+theorem linearSamplingWidth_eq_zero_of_isEmpty [IsEmpty D]
+    (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) : linearSamplingWidth ι m = 0 := by
+  cases m with
+  | zero =>
+    refine le_antisymm ?_ (linearSamplingWidth_nonneg ι 0)
+    exact linearSamplingWidth_le_of_forall_le ι Fin.elim0 0 fun f _ ↦ by
+      simp [Subsingleton.elim (ι f) 0]
+  | succ m =>
+    let _ : MeasurableSpace D := ⊤
+    have hempty : IsEmpty (Fin (m + 1) → D) := ⟨fun x ↦ isEmptyElim (x 0)⟩
+    change (PaperLib.Approximation.eLpLinearSamplingNumber (m + 1)
+      ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1) ⊤
+      (MeasureTheory.Measure.count : MeasureTheory.Measure D)).toReal = 0
+    rw [PaperLib.Approximation.eLpLinearSamplingNumber, iInf_of_empty]
+    simp
+
+/-- Definitional formula for `PaperLib.Metric.linearSamplingWidth`. -/
+theorem linearSamplingWidth_def (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) :
+    linearSamplingWidth ι m =
+      sInf { r : ℝ | ∃ (x : Fin m → D) (φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞),
+        BddAbove
+          ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) ∧
+        sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) =
+          r } := by
+  rcases isEmpty_or_nonempty D with hD | hD
+  · rw [linearSamplingWidth_eq_zero_of_isEmpty]
+    cases m with
+    | zero =>
+      have h0 : (0 : ℝ) ∈ { r : ℝ | ∃ (x : Fin 0 → D)
+          (φ : (Fin 0 → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞),
+          BddAbove ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) ∧
+          sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) =
+            r } :=
+        ⟨Fin.elim0, 0, bddAbove_linearSamplingError ι Fin.elim0 0, by
+          refine le_antisymm (Real.sSup_le ?_ le_rfl)
+            (Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _)
+          rintro _ ⟨f, -, rfl⟩; simp [Subsingleton.elim (ι f) 0]⟩
+      refine (le_antisymm (csInf_le (bddBelow_linearSamplingWidthSet ι 0) h0)
+        (Real.sInf_nonneg <| by
+          rintro _ ⟨_, _, -, rfl⟩
+          exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _)).symm
+    | succ m =>
+      have hempty : { r : ℝ | ∃ (x : Fin (m + 1) → D)
+          (φ : (Fin (m + 1) → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞),
+          BddAbove ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) ∧
+          sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) =
+            r } = ∅ := by
+        ext r
+        simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists]
+        exact fun x ↦ isEmptyElim (x 0)
+      rw [hempty, Real.sInf_empty]
+  · let _ : MeasurableSpace D := ⊤
+    let S := { r : ℝ | ∃ (x : Fin m → D) (φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞),
+      BddAbove ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) ∧
+      sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) = r }
+    have hne : S.Nonempty :=
+      let x : Fin m → D := fun _ ↦ Classical.arbitrary D
+      ⟨_, x, 0, bddAbove_linearSamplingError ι x 0, rfl⟩
+    refine le_antisymm ?_ ?_
+    · rw [le_csInf_iff (bddBelow_linearSamplingWidthSet ι m) hne]
+      rintro _ ⟨x, φ, -, rfl⟩
+      exact linearSamplingWidth_le ι x φ
+    · have hne_top : PaperLib.Approximation.eLpLinearSamplingNumber m
+          ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1) ⊤
+          (MeasureTheory.Measure.count : MeasureTheory.Measure D) ≠ ⊤ := by
+        let x : Fin m → D := fun _ ↦ Classical.arbitrary D
+        have hle := PaperLib.Approximation.eLpLinearSamplingNumber_le_lpSamplingError
+          (F := ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1)) (p := ⊤)
+          (μ := (MeasureTheory.Measure.count : MeasureTheory.Measure D)) x
+          (fun _ ↦ lpInftyToLpCount (0 : lp (fun _ : D ↦ 𝕜) ∞))
+        have heq := lpSamplingError_count_top_of_linearMap ι x 0
+        rw [biSup_eNorm_closedBall_eq_ofReal_sSup _ (bddAbove_linearSamplingError ι x 0)] at heq
+        exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hle.trans_eq (by simpa using heq))
+      rw [linearSamplingWidth, ← ENNReal.ofReal_le_iff_le_toReal hne_top]
+      refine (PaperLib.Approximation.le_eLpLinearSamplingNumber_iff m _ ⊤ _).mpr fun x ψ ↦ ?_
+      let φ : (Fin m → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞ :=
+        { toFun := fun y ↦ ∑ i : Fin m, y i • lpCountToLpInfty (ψ i)
+          map_add' := fun y z ↦ by simp [add_smul, Finset.sum_add_distrib]
+          map_smul' := fun c y ↦ by simp [Finset.smul_sum, smul_smul] }
+      have heq := lpSamplingError_count_top_eq_linearMap ι x ψ
+      change PaperLib.Approximation.lpSamplingError _ ⊤
+        (MeasureTheory.Measure.count : MeasureTheory.Measure D) x ψ =
+        ⨆ f ∈ _root_.Metric.closedBall (0 : F) 1, ‖ι f - φ (fun i ↦ ι f (x i))‖ₑ at heq
+      rw [heq, biSup_eNorm_closedBall_eq_ofReal_sSup _ (bddAbove_linearSamplingError ι x φ)]
+      exact ENNReal.ofReal_le_ofReal
+        (csInf_le (bddBelow_linearSamplingWidthSet ι m)
+          ⟨x, φ, bddAbove_linearSamplingError ι x φ, rfl⟩)
 
 /-- Lower-bound characterization of `PaperLib.Metric.linearSamplingWidth ι m` when `D` is
 nonempty. -/
@@ -223,43 +481,25 @@ theorem le_linearSamplingWidth_iff [Nonempty D] (ι : F →L[𝕜] lp (fun _ : D
   exact ⟨fun h x φ ↦ h _ ⟨x, φ, bddAbove_linearSamplingError ι x φ, rfl⟩,
     by rintro h _ ⟨x, φ, -, rfl⟩; exact h x φ⟩
 
-/-- When the domain `D` is empty, `lp (fun _ : D ↦ 𝕜) ∞` is trivial and
-`PaperLib.Metric.linearSamplingWidth ι m = 0`. -/
-@[simp, grind =]
-theorem linearSamplingWidth_eq_zero_of_isEmpty [IsEmpty D]
-    (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) : linearSamplingWidth ι m = 0 := by
-  cases m with
-  | zero =>
-    refine le_antisymm ?_ (linearSamplingWidth_nonneg ι 0)
-    exact linearSamplingWidth_le_of_forall_le ι Fin.elim0 0 fun f _ ↦ by
-      simp [Subsingleton.elim (ι f) 0]
-  | succ m =>
-    have hempty : { r : ℝ | ∃ (x : Fin (m + 1) → D)
-        (φ : (Fin (m + 1) → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞),
-        BddAbove ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) ∧
-        sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) =
-          r } = ∅ := by
-      ext r
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists]
-      exact fun x ↦ isEmptyElim (x 0)
-    rw [linearSamplingWidth_def, hempty, Real.sInf_empty]
-
 /-- Linear sampling width is antitone (nonincreasing) in the number of samples `m`. -/
 theorem linearSamplingWidth_antitone (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) :
     Antitone (linearSamplingWidth ι) := by
   intro m n hmn
   rcases isEmpty_or_nonempty D with hD | hD
   · simp
-  refine (le_linearSamplingWidth_iff ι m).mpr fun x φ ↦ ?_
-  let x' : Fin n → D := fun j ↦ if hj : j.1 < m then x ⟨j.1, hj⟩ else Classical.arbitrary D
-  let proj : (Fin n → 𝕜) →ₗ[𝕜] (Fin m → 𝕜) :=
-    { toFun := fun y i ↦ y (Fin.castLE hmn i), map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have hcomp : ∀ f : F, (φ.comp proj) (fun j ↦ ι f (x' j)) = φ (fun i ↦ ι f (x i)) := fun f ↦ by
-    change φ (proj (fun j ↦ ι f (x' j))) = φ (fun i ↦ ι f (x i))
-    congr 1; funext i; simp [proj, x', i.isLt]
-  refine (linearSamplingWidth_le ι x' (φ.comp proj)).trans_eq ?_
-  simp only [hcomp]
+  let _ : MeasurableSpace D := ⊤
+  have hne : PaperLib.Approximation.eLpLinearSamplingNumber m
+      ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1) ⊤
+      (MeasureTheory.Measure.count : MeasureTheory.Measure D) ≠ ⊤ := by
+    let x : Fin m → D := fun _ ↦ Classical.arbitrary D
+    have hle := PaperLib.Approximation.eLpLinearSamplingNumber_le_lpSamplingError
+      (F := ((fun f : F ↦ (ι f : D → 𝕜)) '' _root_.Metric.closedBall 0 1)) (p := ⊤)
+      (μ := (MeasureTheory.Measure.count : MeasureTheory.Measure D)) x
+      (fun _ ↦ lpInftyToLpCount (0 : lp (fun _ : D ↦ 𝕜) ∞))
+    have heq := lpSamplingError_count_top_of_linearMap ι x 0
+    rw [biSup_eNorm_closedBall_eq_ofReal_sSup _ (bddAbove_linearSamplingError ι x 0)] at heq
+    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hle.trans_eq (by simpa using heq))
+  exact ENNReal.toReal_mono hne (PaperLib.Approximation.eLpLinearSamplingNumber_anti hmn _ ⊤ _)
 
 /-- Linear sampling width is bounded above by the operator norm `‖ι‖`. -/
 theorem linearSamplingWidth_le_norm (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) (m : ℕ) :
@@ -273,19 +513,16 @@ theorem linearSamplingWidth_le_norm (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) �
 @[simp, grind =]
 theorem linearSamplingWidth_zero (ι : F →L[𝕜] lp (fun _ : D ↦ 𝕜) ∞) :
     linearSamplingWidth ι 0 = ‖ι‖ := by
-  refine le_antisymm (linearSamplingWidth_le_norm ι 0) ?_
-  have hne : { r : ℝ | ∃ (x : Fin 0 → D) (φ : (Fin 0 → 𝕜) →ₗ[𝕜] lp (fun _ : D ↦ 𝕜) ∞),
-      BddAbove ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) ∧
-      sSup ((fun f : F ↦ ‖ι f - φ (fun i ↦ ι f (x i))‖) '' _root_.Metric.closedBall 0 1) =
-        r }.Nonempty :=
-    ⟨‖ι‖, Fin.elim0, 0, bddAbove_linearSamplingError ι Fin.elim0 0, by
-      simpa using ι.sSup_unitClosedBall_eq_norm⟩
-  rw [linearSamplingWidth_def, le_csInf_iff (bddBelow_linearSamplingWidthSet ι 0) hne]
-  rintro _ ⟨x, φ, -, rfl⟩
-  have hzero : ∀ f : F, (fun i : Fin 0 ↦ ι f (x i)) = 0 := fun f ↦ Subsingleton.elim _ _
-  have heq : (fun f : F ↦ ‖ι f - φ (fun i : Fin 0 ↦ ι f (x i))‖) = fun f : F ↦ ‖ι f‖ := by
-    ext f; rw [hzero f, map_zero, sub_zero]
-  rw [heq, ι.sSup_unitClosedBall_eq_norm]
+  let _ : MeasurableSpace D := ⊤
+  rw [linearSamplingWidth, PaperLib.Approximation.eLpLinearSamplingNumber_zero, iSup_image]
+  have heq : (⨆ f ∈ _root_.Metric.closedBall (0 : F) 1,
+      MeasureTheory.eLpNorm (ι f : D → 𝕜) ⊤
+        (MeasureTheory.Measure.count : MeasureTheory.Measure D)) =
+      ENNReal.ofReal ‖ι‖ := by
+    simp_rw [eLpNorm_count_top, ← lp_infty_eNorm_eq_iSup]
+    rw [biSup_eNorm_closedBall_eq_ofReal_sSup (fun f ↦ ι f) (bddAbove_clm_closedBall ι),
+      ι.sSup_unitClosedBall_eq_norm]
+  rw [heq, ENNReal.toReal_ofReal (norm_nonneg _)]
 
 end LinearSampling
 
@@ -294,13 +531,16 @@ section GeneralOperators
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- The $n$-th Gelfand width $c_n$ of a bounded linear map `ι : F →L[𝕜] E`: the infimum over all
-bounded linear information maps `N : F →L[𝕜] (Fin n → 𝕜)` and arbitrary recovery maps
-`φ : (Fin n → 𝕜) → E` of the worst-case error on `Metric.closedBall (0 : F) 1`. -/
+/-- The $n$-th Gelfand width $c_n$ of a bounded linear map `ι : F →L[𝕜] E`: factored onto the
+canonical extended operator Gelfand width `PaperLib.Approximation.eOperatorGelfandWidth`. -/
 @[expose] noncomputable def gelfandWidth (ι : F →L[𝕜] E) (n : ℕ) : ℝ :=
-  sInf { r : ℝ | ∃ (N : F →L[𝕜] (Fin n → 𝕜)) (φ : (Fin n → 𝕜) → E),
-    BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) ∧
-    sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) = r }
+  (PaperLib.Approximation.eOperatorGelfandWidth ι n).toReal
+
+/-- Canonical carrier bridge: `PaperLib.Metric.gelfandWidth ι n` is the real projection of
+`PaperLib.Approximation.eOperatorGelfandWidth ι n`. -/
+theorem gelfandWidth_eq_toReal_eOperatorGelfandWidth (ι : F →L[𝕜] E) (n : ℕ) :
+    gelfandWidth ι n = (PaperLib.Approximation.eOperatorGelfandWidth ι n).toReal :=
+  rfl
 
 /-- Definitional formula for `PaperLib.Metric.gelfandWidth`. -/
 theorem gelfandWidth_def (ι : F →L[𝕜] E) (n : ℕ) :
@@ -308,36 +548,22 @@ theorem gelfandWidth_def (ι : F →L[𝕜] E) (n : ℕ) :
       sInf { r : ℝ | ∃ (N : F →L[𝕜] (Fin n → 𝕜)) (φ : (Fin n → 𝕜) → E),
         BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) ∧
         sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) = r } :=
-  rfl
-
-private lemma bddBelow_gelfandWidthSet (ι : F →L[𝕜] E) (n : ℕ) :
-    BddBelow { r : ℝ | ∃ (N : F →L[𝕜] (Fin n → 𝕜)) (φ : (Fin n → 𝕜) → E),
-      BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) ∧
-      sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) = r } :=
-  ⟨0, by
-    rintro _ ⟨_, _, -, rfl⟩
-    exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _⟩
-
-private lemma nonempty_gelfandWidthSet (ι : F →L[𝕜] E) (n : ℕ) :
-    { r : ℝ | ∃ (N : F →L[𝕜] (Fin n → 𝕜)) (φ : (Fin n → 𝕜) → E),
-      BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) ∧
-      sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) = r }.Nonempty :=
-  ⟨‖ι‖, 0, 0, by simpa using bddAbove_clm_closedBall ι, by
-    simpa using ι.sSup_unitClosedBall_eq_norm⟩
+  PaperLib.Approximation.eOperatorGelfandWidth_toReal_eq_sInf ι n
 
 /-- The Gelfand $n$-width is always nonnegative. -/
 theorem gelfandWidth_nonneg (ι : F →L[𝕜] E) (n : ℕ) : 0 ≤ gelfandWidth ι n :=
-  Real.sInf_nonneg <| by
-    rintro _ ⟨_, _, -, rfl⟩
-    exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _
+  ENNReal.toReal_nonneg
 
 /-- Any bounded-error information-recovery pair `(N, φ)` bounds `PaperLib.Metric.gelfandWidth ι n`
 from above. -/
 theorem gelfandWidth_le (ι : F →L[𝕜] E) {n : ℕ}
     (N : F →L[𝕜] (Fin n → 𝕜)) (φ : (Fin n → 𝕜) → E)
     (hbdd : BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1)) :
-    gelfandWidth ι n ≤ sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) :=
-  csInf_le (bddBelow_gelfandWidthSet ι n) ⟨N, φ, hbdd, rfl⟩
+    gelfandWidth ι n ≤ sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) := by
+  refine ENNReal.toReal_le_of_le_ofReal
+    (Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _) ?_
+  rw [← biSup_eNorm_closedBall_eq_ofReal_sSup (fun f ↦ ι f - φ (N f)) hbdd]
+  exact PaperLib.Approximation.eOperatorGelfandWidth_le ι N φ
 
 /-- If `(N, φ)` achieves error at most `r` on the closed unit ball of `F`, then
 `PaperLib.Metric.gelfandWidth ι n ≤ r`. -/
@@ -355,34 +581,29 @@ theorem le_gelfandWidth_iff (ι : F →L[𝕜] E) (n : ℕ) {r : ℝ} :
       ∀ (N : F →L[𝕜] (Fin n → 𝕜)) (φ : (Fin n → 𝕜) → E),
         BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) →
           r ≤ sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) := by
-  rw [gelfandWidth_def, le_csInf_iff (bddBelow_gelfandWidthSet ι n) (nonempty_gelfandWidthSet ι n)]
+  have hbddB : BddBelow { r : ℝ | ∃ (N : F →L[𝕜] (Fin n → 𝕜)) (φ : (Fin n → 𝕜) → E),
+      BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) ∧
+      sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) = r } :=
+    ⟨0, by rintro _ ⟨_, _, -, rfl⟩
+           exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _⟩
+  have hne : { r : ℝ | ∃ (N : F →L[𝕜] (Fin n → 𝕜)) (φ : (Fin n → 𝕜) → E),
+      BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) ∧
+      sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) = r }.Nonempty :=
+    ⟨‖ι‖, 0, 0, by simpa using bddAbove_clm_closedBall ι, by
+      simpa using ι.sSup_unitClosedBall_eq_norm⟩
+  rw [gelfandWidth_def, le_csInf_iff hbddB hne]
   exact ⟨fun h N φ hbdd ↦ h _ ⟨N, φ, hbdd, rfl⟩, by rintro h _ ⟨N, φ, hbdd, rfl⟩; exact h N φ hbdd⟩
 
 /-- Gelfand width is antitone (nonincreasing) in `n`. -/
-theorem gelfandWidth_antitone (ι : F →L[𝕜] E) : Antitone (gelfandWidth ι) := by
-  intro m n hmn
-  refine (le_gelfandWidth_iff ι m).mpr fun N φ hbdd ↦ ?_
-  let pad : (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜) :=
-    LinearMap.toContinuousLinearMap
-      { toFun := fun y j ↦ if hj : j.1 < m then y ⟨j.1, hj⟩ else 0
-        map_add' := fun _ _ ↦ by ext j; by_cases hj : j.1 < m <;> simp [hj]
-        map_smul' := fun _ _ ↦ by ext j; by_cases hj : j.1 < m <;> simp [hj] }
-  let φ' : (Fin n → 𝕜) → E := fun y ↦ φ (fun i ↦ y (Fin.castLE hmn i))
-  have hcomp : ∀ f : F, φ' ((pad ∘L N) f) = φ (N f) := fun f ↦ by
-    dsimp [φ', pad]; congr 1; ext i; simp [i.isLt]
-  have hbdd' :
-      BddAbove ((fun f : F ↦ ‖ι f - φ' ((pad ∘L N) f)‖) '' _root_.Metric.closedBall 0 1) := by
-    simp only [hcomp]; exact hbdd
-  refine (gelfandWidth_le ι (pad ∘L N) φ' hbdd').trans_eq ?_
-  simp only [hcomp]
+theorem gelfandWidth_antitone (ι : F →L[𝕜] E) : Antitone (gelfandWidth ι) := fun _ _ hmn ↦
+  ENNReal.toReal_mono (PaperLib.Approximation.eOperatorGelfandWidth_ne_top ι _)
+    (PaperLib.Approximation.eOperatorGelfandWidth_antitone ι hmn)
 
 /-- Gelfand width is bounded above by the operator norm `‖ι‖`. -/
 theorem gelfandWidth_le_norm (ι : F →L[𝕜] E) (n : ℕ) :
-    gelfandWidth ι n ≤ ‖ι‖ := by
-  have hbdd : BddAbove ((fun f : F ↦ ‖ι f - (0 : (Fin n → 𝕜) → E)
-      ((0 : F →L[𝕜] (Fin n → 𝕜)) f)‖) '' _root_.Metric.closedBall 0 1) := by
-    simpa using bddAbove_clm_closedBall ι
-  simpa using (gelfandWidth_le ι 0 0 hbdd).trans_eq (by simpa using ι.sSup_unitClosedBall_eq_norm)
+    gelfandWidth ι n ≤ ‖ι‖ :=
+  (ENNReal.toReal_mono eNorm_ne_top
+    (PaperLib.Approximation.eOperatorGelfandWidth_le_eNorm ι n)).trans_eq (by simp)
 
 /-- Gelfand $m$-width never exceeds linear sampling $m$-width. -/
 theorem gelfandWidth_le_linearSamplingWidth {D : Type*}
@@ -395,97 +616,62 @@ theorem gelfandWidth_le_linearSamplingWidth {D : Type*}
   exact (le_linearSamplingWidth_iff ι m).mpr fun x φ ↦
     gelfandWidth_le ι (sampleEvalCLM ι x) φ (bddAbove_linearSamplingError ι x φ)
 
-/-- The $n$-th approximation width $a_n$ of a bounded linear map `ι : F →L[𝕜] E`: the infimum of
-the unit-ball uniform error over continuous linear operators `T : F →L[𝕜] E` of rank at most
-`n`. -/
-@[expose] noncomputable def approxWidth (ι : F →L[𝕜] E) (n : ℕ) : ℝ :=
-  sInf { r : ℝ | ∃ T : F →L[𝕜] E, T.rank ≤ n ∧
-    BddAbove ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) ∧
-    sSup ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) = r }
-
-/-- Definitional formula for `PaperLib.Metric.approxWidth`. -/
-theorem approxWidth_def (ι : F →L[𝕜] E) (n : ℕ) :
-    approxWidth ι n =
+/-- Real `sInf`-of-unit-ball-`sSup` formula for the $n$-th approximation number
+`(ι.singularValue n : ℝ)`. -/
+theorem coe_singularValue_eq_sInf (ι : F →L[𝕜] E) (n : ℕ) :
+    (ι.singularValue n : ℝ) =
       sInf { r : ℝ | ∃ T : F →L[𝕜] E, T.rank ≤ n ∧
         BddAbove ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) ∧
-        sSup ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) = r } :=
-  rfl
-
-private lemma bddBelow_approxWidthSet (ι : F →L[𝕜] E) (n : ℕ) :
-    BddBelow { r : ℝ | ∃ T : F →L[𝕜] E, T.rank ≤ n ∧
+        sSup ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) = r } := by
+  have hbddB : BddBelow { r : ℝ | ∃ T : F →L[𝕜] E, T.rank ≤ n ∧
       BddAbove ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) ∧
       sSup ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) = r } :=
-  ⟨0, by
-    rintro _ ⟨_, -, -, rfl⟩
-    exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _⟩
-
-private lemma nonempty_approxWidthSet (ι : F →L[𝕜] E) (n : ℕ) :
-    { r : ℝ | ∃ T : F →L[𝕜] E, T.rank ≤ n ∧
+    ⟨0, by rintro _ ⟨_, -, -, rfl⟩
+           exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _⟩
+  have hne : { r : ℝ | ∃ T : F →L[𝕜] E, T.rank ≤ n ∧
       BddAbove ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) ∧
       sSup ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) = r }.Nonempty :=
-  ⟨‖ι‖, 0, by simp, by simpa using bddAbove_clm_closedBall ι, by
-    simpa using ι.sSup_unitClosedBall_eq_norm⟩
-
-/-- The approximation $n$-width is always nonnegative. -/
-theorem approxWidth_nonneg (ι : F →L[𝕜] E) (n : ℕ) : 0 ≤ approxWidth ι n :=
-  Real.sInf_nonneg <| by
-    rintro _ ⟨_, -, -, rfl⟩
-    exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _
-
-/-- Any bounded linear operator `T` of rank at most `n` bounds `PaperLib.Metric.approxWidth ι n`
-by `‖ι - T‖`. -/
-theorem approxWidth_le (ι : F →L[𝕜] E) {n : ℕ}
-    {T : F →L[𝕜] E} (hT : T.rank ≤ n) :
-    approxWidth ι n ≤ ‖ι - T‖ := by
-  have heq : (fun f : F ↦ ‖ι f - T f‖) = fun f : F ↦ ‖(ι - T) f‖ := rfl
-  refine (csInf_le (bddBelow_approxWidthSet ι n) ⟨T, hT, ?_, rfl⟩).trans_eq ?_
-  · rw [heq]; exact bddAbove_clm_closedBall (ι - T)
-  · rw [heq]; exact (ι - T).sSup_unitClosedBall_eq_norm
-
-/-- Lower-bound characterization of `PaperLib.Metric.approxWidth ι n`. -/
-theorem le_approxWidth_iff (ι : F →L[𝕜] E) (n : ℕ) {r : ℝ} :
-    r ≤ approxWidth ι n ↔
-      ∀ T : F →L[𝕜] E, T.rank ≤ n → r ≤ ‖ι - T‖ := by
-  rw [approxWidth_def, le_csInf_iff (bddBelow_approxWidthSet ι n) (nonempty_approxWidthSet ι n)]
-  constructor
-  · intro h T hT
+    ⟨‖ι‖, 0, by simp, by simpa using bddAbove_clm_closedBall ι, by
+      simpa using ι.sSup_unitClosedBall_eq_norm⟩
+  refine le_antisymm ?_ ?_
+  · rw [le_csInf_iff hbddB hne]
+    rintro _ ⟨T, hT, -, rfl⟩
+    have heq : (fun f : F ↦ ‖ι f - T f‖) = fun f : F ↦ ‖(ι - T) f‖ := rfl
+    rw [heq, (ι - T).sSup_unitClosedBall_eq_norm]
+    exact_mod_cast ι.singularValue_le_nnnorm_sub hT
+  · set s : ℝ := sInf { r : ℝ | ∃ T : F →L[𝕜] E, T.rank ≤ n ∧
+      BddAbove ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) ∧
+      sSup ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) = r }
+    have hs : 0 ≤ s := Real.sInf_nonneg <| by
+      rintro _ ⟨_, -, -, rfl⟩
+      exact Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _
+    let c : ℝ≥0 := ⟨s, hs⟩
+    change (c : ℝ) ≤ (ι.singularValue n : ℝ)
+    rw [NNReal.coe_le_coe, ContinuousLinearMap.le_singularValue_iff]
+    intro T hT
     have heq : (fun f : F ↦ ‖ι f - T f‖) = fun f : F ↦ ‖(ι - T) f‖ := rfl
     have hbdd : BddAbove ((fun f : F ↦ ‖ι f - T f‖) '' _root_.Metric.closedBall 0 1) := by
       rw [heq]; exact bddAbove_clm_closedBall (ι - T)
-    exact (h _ ⟨T, hT, hbdd, rfl⟩).trans_eq (by rw [heq]; exact (ι - T).sSup_unitClosedBall_eq_norm)
-  · rintro h _ ⟨T, hT, -, rfl⟩
-    have heq : (fun f : F ↦ ‖ι f - T f‖) = fun f : F ↦ ‖(ι - T) f‖ := rfl
-    rw [heq, (ι - T).sSup_unitClosedBall_eq_norm]
-    exact h T hT
+    exact_mod_cast (csInf_le hbddB ⟨T, hT, hbdd, rfl⟩).trans_eq
+      (by rw [heq]; exact (ι - T).sSup_unitClosedBall_eq_norm)
 
-/-- The approximation $n$-width equals the $n$-th approximation number (singular value)
-`(ι.singularValue n : ℝ)`. -/
-theorem approxWidth_eq_singularValue (ι : F →L[𝕜] E) (n : ℕ) :
-    approxWidth ι n = (ι.singularValue n : ℝ) := by
-  refine le_antisymm ?_ ?_
-  · let c : ℝ≥0 := ⟨approxWidth ι n, approxWidth_nonneg ι n⟩
-    change (c : ℝ) ≤ (ι.singularValue n : ℝ)
-    rw [NNReal.coe_le_coe, ContinuousLinearMap.le_singularValue_iff]
-    exact fun T hT ↦ by exact_mod_cast approxWidth_le ι hT
-  · refine (le_approxWidth_iff ι n).mpr fun T hT ↦ ?_
-    exact_mod_cast ι.singularValue_le_nnnorm_sub hT
-
-/-- Approximation width is antitone (nonincreasing) in `n`. -/
-theorem approxWidth_antitone (ι : F →L[𝕜] E) : Antitone (approxWidth ι) := by
-  intro m n hmn
-  rw [approxWidth_eq_singularValue, approxWidth_eq_singularValue]
-  exact_mod_cast ι.antitone_singularValue hmn
-
-/-- Approximation width is bounded above by `‖ι‖`. -/
-theorem approxWidth_le_norm (ι : F →L[𝕜] E) (n : ℕ) :
-    approxWidth ι n ≤ ‖ι‖ := by
-  rw [approxWidth_eq_singularValue]
-  exact_mod_cast ι.singularValue_le_nnnorm n
-
-/-- The $0$-th approximation width equals `‖ι‖`. -/
-@[simp, grind =]
-theorem approxWidth_zero (ι : F →L[𝕜] E) : approxWidth ι 0 = ‖ι‖ := by
-  simp [approxWidth_eq_singularValue]
+/-- Bridge to set linear $n$-width (`Metric.linearWidth`): the $n$-th approximation number of
+`ι : F →L[𝕜] E` never exceeds the linear $n$-width of `ι '' closedBall 0 1`. -/
+theorem singularValue_le_linearWidth_image_closedBall (ι : F →L[𝕜] E) (n : ℕ) :
+    (ι.singularValue n : ℝ) ≤
+      _root_.Metric.linearWidth 𝕜 (ι '' _root_.Metric.closedBall 0 1) n := by
+  have hB : Bornology.IsBounded (ι '' _root_.Metric.closedBall (0 : F) 1) :=
+    ι.lipschitzWith.isBounded_image _root_.Metric.isBounded_closedBall
+  refine (_root_.Metric.le_linearWidth_iff hB).mpr fun P hP ↦ ?_
+  have hrank : (P ∘L ι).rank ≤ n := (LinearMap.rank_comp_le_left _ _).trans hP
+  have hle : (ι.singularValue n : ℝ) ≤ ‖ι - P ∘L ι‖ := by
+    exact_mod_cast ι.singularValue_le_nnnorm_sub hrank
+  refine hle.trans_eq ?_
+  rw [← (ι - P ∘L ι).sSup_unitClosedBall_eq_norm, _root_.Metric.linearOperatorError_def]
+  congr 1; ext r
+  simp only [Set.mem_image]
+  exact ⟨by rintro ⟨f, hf, rfl⟩; exact ⟨ι f, ⟨f, hf, rfl⟩, rfl⟩,
+    by rintro ⟨_, ⟨f, hf, rfl⟩, rfl⟩; exact ⟨f, hf, rfl⟩⟩
 
 /-! ### 2. Gelfand Numbers, Gelfand Widths, and Hilbert-Domain Equivalence -/
 
@@ -494,83 +680,30 @@ its operator Gelfand number `(ι.gelfandNumber n : ℝ)` is bounded above by
 `PaperLib.Metric.gelfandWidth ι n`. -/
 theorem gelfandNumber_le_gelfandWidth (ι : F →L[𝕜] E) (n : ℕ) :
     (ι.gelfandNumber n : ℝ) ≤ gelfandWidth ι n := by
-  refine (le_gelfandWidth_iff ι n).mpr fun N φ hbdd ↦ ?_
-  set r : ℝ := sSup ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1)
-  have hr_nonneg : 0 ≤ r :=
-    Real.sSup_nonneg <| by rintro _ ⟨_, -, rfl⟩; exact norm_nonneg _
-  let M : Submodule 𝕜 F := LinearMap.ker (N : F →ₗ[𝕜] (Fin n → 𝕜))
-  have hM : Module.rank 𝕜 (F ⧸ M) ≤ n := by
-    have hrank : Module.rank 𝕜 (LinearMap.range (N : F →ₗ[𝕜] (Fin n → 𝕜))) ≤ n :=
-      (Submodule.rank_le _).trans (by rw [← Module.finrank_eq_rank, Module.finrank_fin_fun])
-    have hle := (N : F →ₗ[𝕜] (Fin n → 𝕜)).quotKerEquivRange.lift_rank_eq.le.trans
-      (Cardinal.lift_le.mpr hrank)
-    simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using hle
-  have hgn : (ι.gelfandNumber n : ℝ) ≤ ‖ι ∘L M.subtypeL‖ := by
-    exact_mod_cast ι.gelfandNumber_le hM
-  refine hgn.trans (ContinuousLinearMap.opNorm_le_bound _ hr_nonneg fun ⟨f, hfM⟩ ↦ ?_)
-  change ‖ι f‖ ≤ r * ‖f‖
-  by_cases hf0 : f = 0
-  · simp [hf0]
-  have hfnorm : 0 < ‖f‖ := norm_pos_iff.mpr hf0
-  let u : F := ((‖f‖⁻¹ : ℝ) : 𝕜) • f
-  have hu_norm : ‖u‖ = 1 := by
-    rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr hfnorm.le),
-      inv_mul_cancel₀ hfnorm.ne']
-  have hu_mem : u ∈ _root_.Metric.closedBall (0 : F) 1 := by
-    rw [_root_.Metric.mem_closedBall, dist_zero_right, hu_norm]
-  have hnegu_mem : -u ∈ _root_.Metric.closedBall (0 : F) 1 := by
-    rw [_root_.Metric.mem_closedBall, dist_zero_right, norm_neg, hu_norm]
-  have hNu : N u = 0 := M.smul_mem _ hfM
-  have hplus : ‖ι u - φ 0‖ ≤ r := by simpa [hNu] using le_csSup hbdd ⟨u, hu_mem, rfl⟩
-  have hminus : ‖-(ι u) - φ 0‖ ≤ r := by
-    simpa [hNu, map_neg] using le_csSup hbdd ⟨-u, hnegu_mem, rfl⟩
-  have hur : ‖ι u‖ ≤ r := norm_le_of_symmetric_fooling (𝕜 := 𝕜) (ι u) (φ 0) hplus hminus
-  have hfu : ι f = (‖f‖ : 𝕜) • ι u := by
-    dsimp [u]
-    rw [← map_smul, smul_smul, ← RCLike.ofReal_mul, mul_inv_cancel₀ hfnorm.ne',
-      RCLike.ofReal_one, one_smul]
-  calc
-    ‖ι f‖ = ‖(‖f‖ : 𝕜) • ι u‖ := by rw [hfu]
-    _ = ‖f‖ * ‖ι u‖ := by rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg hfnorm.le]
-    _ ≤ ‖f‖ * r := mul_le_mul_of_nonneg_left hur hfnorm.le
-    _ = r * ‖f‖ := mul_comm _ _
+  simpa [gelfandWidth] using
+    ENNReal.toReal_mono (PaperLib.Approximation.eOperatorGelfandWidth_ne_top ι n)
+      (PaperLib.Approximation.gelfandNumber_le_eOperatorGelfandWidth ι n)
+
+/-- Bridge to set Gelfand $n$-width (`Metric.setGelfandWidth`): whenever `precomp 𝕜 ι` has dense
+range, `_root_.Metric.setGelfandWidth 𝕜 (ι '' closedBall 0 1) n ≤ gelfandWidth ι n`. -/
+theorem setGelfandWidth_image_closedBall_le_gelfandWidth_of_denseRange {ι : F →L[𝕜] E}
+    (hι : DenseRange (ContinuousLinearMap.precomp 𝕜 ι : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 F))
+    (n : ℕ) :
+    _root_.Metric.setGelfandWidth 𝕜 (ι '' _root_.Metric.closedBall 0 1) n ≤ gelfandWidth ι n := by
+  rw [_root_.Metric.setGelfandWidth_image_closedBall_eq_gelfandNumber hι n]
+  exact gelfandNumber_le_gelfandWidth ι n
 
 /-- The $0$-th Gelfand width equals `‖ι‖`. -/
 @[simp, grind =]
 theorem gelfandWidth_zero (ι : F →L[𝕜] E) : gelfandWidth ι 0 = ‖ι‖ := by
-  refine le_antisymm (gelfandWidth_le_norm ι 0) ?_
-  simpa using gelfandNumber_le_gelfandWidth ι 0
+  simp [gelfandWidth, PaperLib.Approximation.eOperatorGelfandWidth_zero]
 
-/-- Gelfand $n$-width never exceeds approximation $n$-width. -/
-theorem gelfandWidth_le_approxWidth (ι : F →L[𝕜] E) (n : ℕ) :
-    gelfandWidth ι n ≤ approxWidth ι n := by
-  refine (le_approxWidth_iff ι n).mpr fun T hT ↦ ?_
-  let R : Submodule 𝕜 E := LinearMap.range (T : F →ₗ[𝕜] E)
-  have hR_rank : Module.rank 𝕜 R ≤ n := hT
-  have hfin : FiniteDimensional 𝕜 R :=
-    Module.rank_lt_aleph0_iff.mp (hR_rank.trans_lt Cardinal.natCast_lt_aleph0)
-  have hd : Module.finrank 𝕜 R ≤ n := by rwa [← Module.finrank_eq_rank, Nat.cast_le] at hR_rank
-  let eR : R ≃L[𝕜] (Fin (Module.finrank 𝕜 R) → 𝕜) := (Module.finBasis 𝕜 R).equivFunL
-  let pad : (Fin (Module.finrank 𝕜 R) → 𝕜) →L[𝕜] (Fin n → 𝕜) :=
-    LinearMap.toContinuousLinearMap
-      { toFun := fun y j ↦ if hj : j.1 < Module.finrank 𝕜 R then y ⟨j.1, hj⟩ else 0
-        map_add' := fun _ _ ↦ by ext j; by_cases hj : j.1 < Module.finrank 𝕜 R <;> simp [hj]
-        map_smul' := fun _ _ ↦ by ext j; by_cases hj : j.1 < Module.finrank 𝕜 R <;> simp [hj] }
-  let TR : F →L[𝕜] R :=
-    T.codRestrict R (LinearMap.mem_range_self (T : F →ₗ[𝕜] E))
-  let N : F →L[𝕜] (Fin n → 𝕜) := pad ∘L eR.toContinuousLinearMap ∘L TR
-  let φ : (Fin n → 𝕜) → E := fun y ↦
-    (eR.symm (fun i : Fin (Module.finrank 𝕜 R) ↦ y (Fin.castLE hd i)) : E)
-  have hfac : ∀ f : F, φ (N f) = T f := fun f ↦ by
-    have hvec : (fun i : Fin (Module.finrank 𝕜 R) ↦ N f (Fin.castLE hd i)) = eR (TR f) := by
-      ext i; simp [N, pad, i.isLt]
-    dsimp [φ]; rw [hvec, eR.symm_apply_apply]; rfl
-  have heq : (fun f : F ↦ ‖ι f - φ (N f)‖) = fun f : F ↦ ‖(ι - T) f‖ := by
-    ext f; rw [hfac]; rfl
-  have hbdd : BddAbove ((fun f : F ↦ ‖ι f - φ (N f)‖) '' _root_.Metric.closedBall 0 1) := by
-    rw [heq]; exact bddAbove_clm_closedBall (ι - T)
-  refine (gelfandWidth_le ι N φ hbdd).trans_eq ?_
-  rw [heq]; exact (ι - T).sSup_unitClosedBall_eq_norm
+/-- Gelfand $n$-width never exceeds the $n$-th approximation number `(ι.singularValue n : ℝ)`. -/
+theorem gelfandWidth_le_singularValue (ι : F →L[𝕜] E) (n : ℕ) :
+    gelfandWidth ι n ≤ (ι.singularValue n : ℝ) := by
+  simpa [gelfandWidth] using
+    ENNReal.toReal_mono ENNReal.coe_ne_top
+      (PaperLib.Approximation.eOperatorGelfandWidth_le_singularValue ι n)
 
 end GeneralOperators
 
@@ -581,23 +714,11 @@ section HilbertWidths
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
-/-- **Hilbert-domain Gelfand and approximation width equivalence**: when `F` is a complete inner
-product space over `ℝ` or `ℂ`,
-`PaperLib.Metric.gelfandWidth ι n = PaperLib.Metric.approxWidth ι n`. -/
-theorem gelfandWidth_eq_approxWidth (ι : F →L[𝕜] E) (n : ℕ) :
-    gelfandWidth ι n = approxWidth ι n := by
-  refine le_antisymm (gelfandWidth_le_approxWidth ι n) ?_
-  calc
-    approxWidth ι n = (ι.singularValue n : ℝ) := approxWidth_eq_singularValue ι n
-    _ = (ι.gelfandNumber n : ℝ) := by
-      rw [ContinuousLinearMap.gelfandNumber_eq_singularValue ι n]
-    _ ≤ gelfandWidth ι n := gelfandNumber_le_gelfandWidth ι n
-
-/-- Over a complete inner product domain `F`, `PaperLib.Metric.gelfandWidth ι n` equals
-`(ι.singularValue n : ℝ)`. -/
+/-- **Hilbert-domain Gelfand and approximation number equivalence**: when `F` is a complete inner
+product space over `ℝ` or `ℂ`, `PaperLib.Metric.gelfandWidth ι n = (ι.singularValue n : ℝ)`. -/
 theorem gelfandWidth_eq_singularValue (ι : F →L[𝕜] E) (n : ℕ) :
-    gelfandWidth ι n = (ι.singularValue n : ℝ) :=
-  (gelfandWidth_eq_approxWidth ι n).trans (approxWidth_eq_singularValue ι n)
+    gelfandWidth ι n = (ι.singularValue n : ℝ) := by
+  simp [gelfandWidth, PaperLib.Approximation.eOperatorGelfandWidth_eq_singularValue]
 
 end HilbertWidths
 
@@ -810,10 +931,10 @@ theorem rank_nodalSpan_le (X : Finset D) : Module.rank 𝕜 (nodalSpan 𝕜 H X)
   have hfin : FiniteDimensional 𝕜 (nodalSpan 𝕜 H X) := finiteDimensional_nodalSpan X
   rw [← Module.finrank_eq_rank, Nat.cast_le, nodalSpan_def]
   have hrange : (fun x ↦ _root_.RKHS.kerFun H x 1) '' (X : Set D) =
-      Set.range (fun x : X ↦ _root_.RKHS.kerFun H x.1 1) := by
+      Set.range (fun x : X ↦ _root_.RKHS.kerFun H x.val 1) := by
     ext v; simp
   rw [hrange]
-  exact (finrank_range_le_card (fun x : X ↦ _root_.RKHS.kerFun H x.1 1)).trans_eq
+  exact (finrank_range_le_card (fun x : X ↦ _root_.RKHS.kerFun H x.val 1)).trans_eq
     (Fintype.card_coe X)
 
 variable (𝕜 H) in
@@ -920,13 +1041,12 @@ theorem norm_toLpInftyCLM_comp_orthogonal_subtypeL (hK : IsBoundedKernel 𝕜 H)
         (toLpInftyCLM 𝕜 H hK ∘L Vᗮ.subtypeL).le_opNorm ⟨f, hfV⟩
       _ = ‖toLpInftyCLM 𝕜 H hK ∘L Vᗮ.subtypeL‖ := by rw [hf_norm, mul_one]
 
-/-- **RKHS approximation-width transference**: the approximation $n$-width of
+/-- **RKHS approximation-number transference**: the $n$-th approximation number of
 `PaperLib.RKHS.toLpInftyCLM 𝕜 H hK` equals the Kolmogorov $n$-width of
 `PaperLib.RKHS.kernelTranslateSet 𝕜 H` in `H`. -/
-theorem approxWidth_toLpInftyCLM_eq_kolmogorovWidth (hK : IsBoundedKernel 𝕜 H) (n : ℕ) :
-    Metric.approxWidth (toLpInftyCLM 𝕜 H hK) n =
+theorem singularValue_toLpInftyCLM_eq_kolmogorovWidth (hK : IsBoundedKernel 𝕜 H) (n : ℕ) :
+    ((toLpInftyCLM 𝕜 H hK).singularValue n : ℝ) =
       _root_.Metric.kolmogorovWidth 𝕜 (kernelTranslateSet 𝕜 H) n := by
-  rw [Metric.approxWidth_eq_singularValue]
   refine le_antisymm ?_ ?_
   · refine (_root_.Metric.le_kolmogorovWidth_iff
       (isBounded_kernelTranslateSet hK)).mpr fun V hV ↦ ?_
@@ -939,16 +1059,16 @@ theorem approxWidth_toLpInftyCLM_eq_kolmogorovWidth (hK : IsBoundedKernel 𝕜 H
     let c : ℝ≥0 := ⟨_root_.Metric.kolmogorovWidth 𝕜 (kernelTranslateSet 𝕜 H) n,
       _root_.Metric.kolmogorovWidth_nonneg 𝕜 _ n⟩
     change (c : ℝ) ≤ ((⨅ V : {V : Submodule 𝕜 H // Module.rank 𝕜 V ≤ n},
-      ‖(toLpInftyCLM 𝕜 H hK) ∘L V.1ᗮ.subtypeL‖₊ : ℝ≥0) : ℝ)
+      ‖(toLpInftyCLM 𝕜 H hK) ∘L V.valᗮ.subtypeL‖₊ : ℝ≥0) : ℝ)
     rw [NNReal.coe_le_coe]
     refine le_ciInf fun V ↦ ?_
-    have : FiniteDimensional 𝕜 V.1 :=
-      Module.rank_lt_aleph0_iff.mp (V.2.trans_lt Cardinal.natCast_lt_aleph0)
+    have : FiniteDimensional 𝕜 V.val :=
+      Module.rank_lt_aleph0_iff.mp (V.property.trans_lt Cardinal.natCast_lt_aleph0)
     change _root_.Metric.kolmogorovWidth 𝕜 (kernelTranslateSet 𝕜 H) n ≤
-      ‖(toLpInftyCLM 𝕜 H hK) ∘L V.1ᗮ.subtypeL‖
-    rw [norm_toLpInftyCLM_comp_orthogonal_subtypeL hK V.1]
-    exact _root_.Metric.kolmogorovWidth_le_worstApproxError V.2
-      (_root_.Metric.bddAbove_image_infDist_of_isBounded (isBounded_kernelTranslateSet hK) V.1)
+      ‖(toLpInftyCLM 𝕜 H hK) ∘L V.valᗮ.subtypeL‖
+    rw [norm_toLpInftyCLM_comp_orthogonal_subtypeL hK V.val]
+    exact _root_.Metric.kolmogorovWidth_le_worstApproxError V.property
+      (_root_.Metric.bddAbove_image_infDist_of_isBounded (isBounded_kernelTranslateSet hK) V.val)
 
 /-- **RKHS Gelfand-width transference**: the Gelfand $n$-width of
 `PaperLib.RKHS.toLpInftyCLM 𝕜 H hK` equals the Kolmogorov $n$-width of
@@ -956,8 +1076,8 @@ theorem approxWidth_toLpInftyCLM_eq_kolmogorovWidth (hK : IsBoundedKernel 𝕜 H
 theorem gelfandWidth_toLpInftyCLM_eq_kolmogorovWidth (hK : IsBoundedKernel 𝕜 H) (n : ℕ) :
     Metric.gelfandWidth (toLpInftyCLM 𝕜 H hK) n =
       _root_.Metric.kolmogorovWidth 𝕜 (kernelTranslateSet 𝕜 H) n :=
-  (Metric.gelfandWidth_eq_approxWidth (toLpInftyCLM 𝕜 H hK) n).trans
-    (approxWidth_toLpInftyCLM_eq_kolmogorovWidth hK n)
+  (Metric.gelfandWidth_eq_singularValue (toLpInftyCLM 𝕜 H hK) n).trans
+    (singularValue_toLpInftyCLM_eq_kolmogorovWidth hK n)
 
 /-- **Kernel-power upper bound on linear sampling width**: every finite node set `X : Finset D`
 with `X.card ≤ m` bounds `PaperLib.Metric.linearSamplingWidth (toLpInftyCLM 𝕜 H hK) m` by
@@ -985,16 +1105,16 @@ theorem linearSamplingWidth_toLpInftyCLM_le_sSup_powerFun (hK : IsBoundedKernel 
       _ ≤ sSup (Set.range (powerFun 𝕜 H ∅)) := le_csSup (bddAbove_range_powerFun hK ∅) ⟨z, rfl⟩
   · obtain ⟨x₀, hx₀⟩ := hXne
     let e : Fin X.card ≃ X := X.equivFin.symm
-    let x : Fin m → D := fun i ↦ if hi : i.1 < X.card then (e ⟨i.1, hi⟩).1 else x₀
+    let x : Fin m → D := fun i ↦ if hi : i.val < X.card then (e ⟨i.val, hi⟩).val else x₀
     have hrange : Set.range x = (X : Set D) := by
       ext z; constructor
-      · rintro ⟨i, rfl⟩; by_cases hi : i.1 < X.card <;> simp [x, hi, hx₀]
+      · rintro ⟨i, rfl⟩; by_cases hi : i.val < X.card <;> simp [x, hi, hx₀]
       · intro hz; let j : Fin X.card := e.symm ⟨z, hz⟩
-        exact ⟨⟨j.1, j.2.trans_le hX⟩, by simp [x, j.2, j]⟩
+        exact ⟨⟨j.val, j.isLt.trans_le hX⟩, by simp [x, j.isLt, j]⟩
     let V : Submodule 𝕜 H := nodalSpan 𝕜 H X
     have : FiniteDimensional 𝕜 V := finiteDimensional_nodalSpan X
     let E : V →ₗ[𝕜] (Fin m → 𝕜) :=
-      { toFun := fun v i ↦ v.1 (x i), map_add' := fun _ _ ↦ by ext i; simp
+      { toFun := fun v i ↦ v.val (x i), map_add' := fun _ _ ↦ by ext i; simp
         map_smul' := fun _ _ ↦ by ext i; simp }
     have hE_ker : LinearMap.ker E = ⊥ := by
       rw [Submodule.eq_bot_iff]
@@ -1036,7 +1156,7 @@ theorem linearSamplingWidth_toLpInftyCLM_le_sSup_powerFun (hK : IsBoundedKernel 
       dsimp [φ]; rw [hproj_eq]; rfl
     refine lp.norm_le_of_forall_le (Real.sSup_nonneg (by
       rintro _ ⟨z, rfl⟩; exact powerFun_nonneg X z)) fun z ↦ ?_
-    rw [lp.coeFn_sub, Pi.sub_apply, hφ_eq, toLpInftyCLM_apply, toLpInftyCLM_apply]
+    rw [FunLike.coe_sub, Pi.sub_apply, hφ_eq, toLpInftyCLM_apply, toLpInftyCLM_apply]
     have hdiff : f z - (V.starProjection f) z =
         ⟪Vᗮ.starProjection (_root_.RKHS.kerFun H z 1), f - V.starProjection f⟫_𝕜 := by
       have h1 : f z - (V.starProjection f) z =
@@ -1119,7 +1239,7 @@ theorem linearSamplingWidth_toLpInftyCLM_eq_sInf_powerFun (hK : IsBoundedKernel 
       convert le_csSup hbdd_err ⟨-f, hnegu_mem, rfl⟩ using 1
       dsimp only
       rw [map_neg]
-      simp only [lp.coeFn_neg, Pi.neg_apply, toLpInftyCLM_apply]
+      simp only [FunLike.coe_neg, Pi.neg_apply, toLpInftyCLM_apply]
       rw [show (fun i : Fin m ↦ -f (x i)) = 0 from hsample_negf]
     have hnorm_le : ‖toLpInftyCLM 𝕜 H hK f‖ ≤ r :=
       Metric.norm_le_of_symmetric_fooling (𝕜 := 𝕜) (toLpInftyCLM 𝕜 H hK f) (φ 0) hplus hminus

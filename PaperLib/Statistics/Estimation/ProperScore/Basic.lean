@@ -92,6 +92,8 @@ simplex parameterization, and canonical proper and improper scoring rule instant
 - L. J. Savage, *Elicitation of Personal Probabilities and Expectations*,
   J. Amer. Statist. Assoc. 66 (1971), no. 336, 783–801, doi:10.1080/01621459.1971.10482346.
 - M. J. Schervish, *Theory of Statistics*, Springer, 1995, doi:10.1007/978-1-4612-4250-5.
+* Arthur Charpentier, Agathe Fernandes Machado, *Decomposing Probabilistic Scores: Reliability,
+  Information Loss and Uncertainty*, arXiv:2603.15232 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,48 +286,48 @@ lemma isProbDist_unitBinaryDist {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
 coordinate `p 1` at `1` and `t` to `unitBinaryDist t`. -/
 noncomputable def probDistFinTwoEquivIcc :
     {p : Fin 2 → ℝ // IsProbDist p} ≃ₜ Set.Icc (0 : ℝ) 1 where
-  toFun p := ⟨p.1 1, p.2.mem_Icc 1⟩
-  invFun t := ⟨unitBinaryDist t.1, isProbDist_unitBinaryDist t.2.1 t.2.2⟩
+  toFun p := ⟨p.val 1, p.property.mem_Icc 1⟩
+  invFun t := ⟨unitBinaryDist t.val, isProbDist_unitBinaryDist t.property.1 t.property.2⟩
   left_inv p := by
     ext i
     fin_cases i
-    · have hsum : p.1 0 + p.1 1 = 1 := by
-        simpa [Fin.sum_univ_two] using p.2.sum_eq_one
-      change unitBinaryDist (p.1 1) 0 = p.1 0
+    · have hsum : p.val 0 + p.val 1 = 1 := by
+        simpa [Fin.sum_univ_two] using p.property.sum_eq_one
+      change unitBinaryDist (p.val 1) 0 = p.val 0
       rw [unitBinaryDist_zero]
       linarith
-    · change unitBinaryDist (p.1 1) 1 = p.1 1
+    · change unitBinaryDist (p.val 1) 1 = p.val 1
       rw [unitBinaryDist_one]
-  right_inv t := Subtype.ext (unitBinaryDist_one t.1)
-  continuous_toFun := ((continuous_apply (1 : Fin 2)).comp continuous_subtype_val).subtype_mk _
+  right_inv t := Subtype.ext (unitBinaryDist_one t.val)
+  continuous_toFun := ((continuous_apply (1 : Fin 2)).comp continuous_subtypeVal).subtype_mk _
   continuous_invFun := by
     refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
     fin_cases i
-    · change Continuous fun t : Set.Icc (0 : ℝ) 1 ↦ unitBinaryDist t.1 0
+    · change Continuous fun t : Set.Icc (0 : ℝ) 1 ↦ unitBinaryDist t.val 0
       simp only [unitBinaryDist_zero]
-      exact Continuous.sub continuous_const continuous_subtype_val
-    · change Continuous fun t : Set.Icc (0 : ℝ) 1 ↦ unitBinaryDist t.1 1
+      exact Continuous.sub continuous_const continuous_subtypeVal
+    · change Continuous fun t : Set.Icc (0 : ℝ) 1 ↦ unitBinaryDist t.val 1
       simp only [unitBinaryDist_one]
-      exact continuous_subtype_val
+      exact continuous_subtypeVal
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.probDistFinTwoEquivIcc`. -/
 lemma probDistFinTwoEquivIcc_def :
     (probDistFinTwoEquivIcc : {p : Fin 2 → ℝ // IsProbDist p} → Set.Icc (0 : ℝ) 1) =
-      fun p ↦ ⟨p.1 1, p.2.mem_Icc 1⟩ := by
+      fun p ↦ ⟨p.val 1, p.property.mem_Icc 1⟩ := by
   rfl
 
 /-- Forward evaluation of `PaperLib.ProbabilityTheory.probDistFinTwoEquivIcc` on the underlying
 real value. -/
 @[simp, grind =]
 lemma probDistFinTwoEquivIcc_apply (p : {p : Fin 2 → ℝ // IsProbDist p}) :
-    (probDistFinTwoEquivIcc p : ℝ) = p.1 1 := by
+    (probDistFinTwoEquivIcc p : ℝ) = p.val 1 := by
   rfl
 
 /-- Inverse evaluation of `PaperLib.ProbabilityTheory.probDistFinTwoEquivIcc` on the underlying
 probability vector. -/
 @[simp, grind =]
 lemma probDistFinTwoEquivIcc_symm_apply (t : Set.Icc (0 : ℝ) 1) :
-    (probDistFinTwoEquivIcc.symm t : Fin 2 → ℝ) = unitBinaryDist t.1 := by
+    (probDistFinTwoEquivIcc.symm t : Fin 2 → ℝ) = unitBinaryDist t.val := by
   rfl
 
 end BinarySimplex

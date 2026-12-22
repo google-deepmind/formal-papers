@@ -28,6 +28,11 @@ strict-inequality witness on `Fin 2`. All proofs rely exclusively on standard Le
   $\frac{p \log |\iota|}{\sqrt{5}\,|\iota|} \le \mathrm{Inf}_i(f)$ for $|\iota| \ge 1$.
 - `BooleanFunction.exists_kkl_influenceSq_witness_fin_two`: concrete balanced dictator witness on
   `Fin 2 → Bool` satisfying the strict inequality.
+
+## References
+
+* Gennian Ge, Jialuo Wang, Zixiang Xu, *Improvement on the Erdős-Kleitman conjecture via the KKL
+  theorem*, arXiv:2603.18948 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,7 +49,7 @@ private lemma log_three_lt : Real.log 3 < 11 / 10 := by
   have hpow : (3 : ℝ) ^ 10 < Real.exp 11 := by
     calc (3 : ℝ) ^ 10 < (2718 / 1000 : ℝ) ^ 11 := by norm_num
       _ < (Real.exp 1) ^ 11 := pow_lt_pow_left₀ he (by norm_num) (by norm_num)
-      _ = Real.exp 11 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 11 := by rw [← Real.exp_natCast_mul]; norm_num
   have hlog := Real.log_lt_log (by positivity) hpow
   rw [Real.log_pow, Real.log_exp] at hlog
   push_cast at hlog
@@ -147,7 +152,7 @@ private lemma nine_pow_mul_log_cube_le {n d : ℕ} (hn : 2 ≤ n) (hd : 1 ≤ d)
   have h9d : (9 : ℝ) ^ d ≤ Real.exp (3 * L / 4) := by
     have h9 : (9 : ℝ) = Real.exp (2 * Real.log 3) := by
       rw [mul_comm, Real.exp_mul, Real.exp_log (by norm_num : (0 : ℝ) < 3)]; norm_num
-    rw [h9, ← Real.exp_nat_mul]
+    rw [h9, ← Real.exp_natCast_mul]
     refine Real.exp_le_exp.mpr ?_
     have hlog3_pos : 0 < Real.log 3 := Real.log_pos (by norm_num)
     calc (d : ℝ) * (2 * Real.log 3)
@@ -160,7 +165,7 @@ private lemma nine_pow_mul_log_cube_le {n d : ℕ} (hn : 2 ≤ n) (hd : 1 ≤ d)
     have h1 : L / 12 ≤ Real.exp (L / 12 - 1) := by linarith [Real.add_one_le_exp (L / 12 - 1)]
     have h2 : (L / 12) ^ 3 ≤ (Real.exp (L / 12 - 1)) ^ 3 :=
       pow_le_pow_left₀ (by positivity) h1 3
-    rw [Real.exp_sub, div_pow, div_pow, ← Real.exp_nat_mul,
+    rw [Real.exp_sub, div_pow, div_pow, ← Real.exp_natCast_mul,
       show (3 : ℕ) * (L / 12) = L / 4 by push_cast; ring,
       show (12 : ℝ) ^ 3 = 1728 by norm_num] at h2
     have h5 := mul_le_mul_of_nonneg_left h2 (by norm_num : (0 : ℝ) ≤ 1728)

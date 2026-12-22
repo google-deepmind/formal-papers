@@ -90,6 +90,12 @@ spaces `Fin n → ℝ`:
   `PaperLib.Analysis.not_dependsOnlyOnPrefix_coordOne`,
   `PaperLib.Analysis.affineCouplingInverse_ne_of_not_prefix`: positive and negative witnesses on
   `Fin 2 → ℝ`.
+
+## References
+
+* Jingdong Zhang, Luan Yang, Murilo S. Baptista, Zefeng Zhang, Qunxi Zhu, et al., *Ptolemy's
+  Equant Equates to a Universal Dynamical Clock via Machine Learning*, arXiv:2607.15472 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

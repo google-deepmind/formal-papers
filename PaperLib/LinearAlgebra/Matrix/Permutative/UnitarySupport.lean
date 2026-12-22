@@ -26,6 +26,11 @@ Severini–Szöllősi characterization of rational orthogonal, real orthogonal, 
   `Matrix.isZeroOnePattern_allOnesPlusZero`, `Matrix.isStronglyQuadrangular_allOnesPlusZero`,
   `Matrix.not_hasNoZeroRowOrCol_allOnesPlusZero`, `Matrix.not_supportsUnitary_allOnesPlusZero`,
   `Matrix.exists_stronglyQuadrangular_not_supportsUnitary_of_mem_two_three_four`.
+
+## References
+
+* Amrita Mandal, Bibhas Adhikari, *A characterization of orthogonal permutative matrices of
+  order 4*, arXiv:2303.06467 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,7 +313,7 @@ private lemma exists_permEquiv_complDiag {m : ℕ} :
       (∀ i j₁ j₂, M i j₁ = 0 → M i j₂ = 0 → j₁ = j₂) →
       (∀ j i₁ i₂, M i₁ j = 0 → M i₂ j = 0 → i₁ = i₂) →
       ∃ k ≤ m, M.PermEquiv
-        (Matrix.of fun i j : Fin m ↦ if i = j ∧ i.1 < k then 0 else 1) := by
+        (Matrix.of fun i j : Fin m ↦ if i = j ∧ i.val < k then 0 else 1) := by
   induction m with
   | zero => intro M _ _ _; exact ⟨0, le_rfl,
       (permEquiv_iff _ _).mpr ⟨1, 1, by ext i; exact i.elim0⟩⟩
@@ -345,7 +350,7 @@ private lemma exists_permEquiv_complDiag {m : ℕ} :
           congrFun (congrFun hστ' a) b
 
 private lemma supportsRatOrthogonal_complDiag_four {k : ℕ} (hk : k ≤ 4) :
-    (Matrix.of fun i j : Fin 4 ↦ if i = j ∧ i.1 < k then 0 else 1).SupportsRatOrthogonal := by
+    (Matrix.of fun i j : Fin 4 ↦ if i = j ∧ i.val < k then 0 else 1).SupportsRatOrthogonal := by
   interval_cases k
   · exact supportsRatOrthogonal_of_int_matrix _
       ![![1, 1, 1, 1], ![1, -1, 1, -1], ![1, 1, -1, -1], ![1, -1, -1, 1]] 2

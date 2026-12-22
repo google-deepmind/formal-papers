@@ -29,6 +29,11 @@ the classical Berry–Esseen argument (Rudelson–Vershynin, Corollary 2.9).
   using independent Rademacher random variables.
 - `ProbabilityTheory.exists_berryEsseen_smallBall_sharpness_counterexample`: sharpness check
   showing that dropping the unit lower bound on the variances invalidates both small-ball bounds.
+
+## References
+
+* Wei-Kuo Chen, Arnab Sen, Qiang Wu, *Joint parameter estimations for spin glasses*,
+  arXiv:2406.10760 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,11 +174,11 @@ private lemma berryEsseen_smallBall_aux {P : Measure Ω} [IsProbabilityMeasure P
     rw [hEq]
     exact (hξ _).const_mul _
   have hX_ind : iIndepFun ((Finset.range n).restrict X) P := by
-    let g : Finset.range n → ι := fun j ↦ e.symm ⟨j.1, Finset.mem_range.mp j.2⟩
+    let g : Finset.range n → ι := fun j ↦ e.symm ⟨j.val, Finset.mem_range.mp j.property⟩
     have hg_inj : Function.Injective g := by
       intro j₁ j₂ h
-      have hfin : (⟨j₁.1, Finset.mem_range.mp j₁.2⟩ : Fin n) =
-          ⟨j₂.1, Finset.mem_range.mp j₂.2⟩ := e.symm.injective h
+      have hfin : (⟨j₁.val, Finset.mem_range.mp j₁.property⟩ : Fin n) =
+          ⟨j₂.val, Finset.mem_range.mp j₂.property⟩ := e.symm.injective h
       exact Subtype.ext (congrArg Fin.val hfin)
     have hcomp := (hind.precomp hg_inj).comp
       (fun j (u : ℝ) ↦ a (g j) * u) (fun j ↦ measurable_const_mul _)
@@ -181,7 +186,7 @@ private lemma berryEsseen_smallBall_aux {P : Measure Ω} [IsProbabilityMeasure P
         fun j ↦ (fun u : ℝ ↦ a (g j) * u) ∘ (ξ ∘ g) j := by
       funext j ω
       simp only [Finset.restrict, Function.comp_apply, X, g,
-        dite_eq_left (Finset.mem_range.mp j.2)]
+        dite_eq_left (Finset.mem_range.mp j.property)]
     rw [hEq]
     exact hcomp
   have hX_int3 : ∀ j < n, Integrable (fun ω ↦ |X j ω| ^ 3) P := fun j hj ↦ by

@@ -27,6 +27,11 @@ This module proves the Asratian–Casselgren–Petrosyan (`[ACP]`) theorem
   `SimpleGraph.intervalThickness_completeGraph_fin_four`,
   `SimpleGraph.not_intervalThickness_mono`:
   the Asratian–Casselgren–Petrosyan (`[ACP]`) theorem and `K₃`/`K₄` non-monotonicity witnesses.
+
+## References
+
+* Maria Axenovich, Michael Zheng, *Interval colorings of graphs -- coordinated and unstable
+  no-wait schedules*, arXiv:2205.05947 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,7 +65,7 @@ private lemma arboricity_le_two_of_card_le_five_of_ncard_edgeSet_le_eight [Finit
     simpa [Fintype.card_coe] using (G.induce (S : Set V)).card_edgeFinset_le_card_choose_two
   have hsub : (G.induce (S : Set V)).edgeSet.ncard ≤ G.edgeSet.ncard := by
     refine Nat.card_le_card_of_injective
-      (fun e ↦ ⟨e.1.map Subtype.val, by
+      (fun e ↦ ⟨e.val.map Subtype.val, by
         rcases e with ⟨⟨u, v⟩, he⟩
         exact he⟩) ?_
     rintro ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ h
@@ -116,11 +121,11 @@ private lemma isIntervalColorable_of_support_subset {G : SimpleGraph V} {s : Set
     intro x y h
     rw [← hGG'] at h
     exact ⟨hs h.mem_support_left, hs h.mem_support_right⟩
-  have hC'_get : ∀ {x y : s} (h : G'.Adj x.1 y.1) (h' : (G.induce s).Adj x y),
-      C'.get x.1 y.1 h = C.get x y h' := fun {x y} h h' ↦ by
-    change Cfun x.1 y.1 h = C.get x y h'
+  have hC'_get : ∀ {x y : s} (h : G'.Adj x.val y.val) (h' : (G.induce s).Adj x y),
+      C'.get x.val y.val h = C.get x y h' := fun {x y} h h' ↦ by
+    change Cfun x.val y.val h = C.get x y h'
     dsimp only [Cfun]
-    rw [dite_eq_left x.2, dite_eq_left y.2]
+    rw [dite_eq_left x.property, dite_eq_left y.property]
   refine ⟨t, ht, C', ?_, ?_, ?_⟩
   · rw [isProperEdgeColoring_iff_forall_adj]
     intro v w₁ w₂ h₁ h₂ heq
@@ -149,9 +154,9 @@ private lemma isIntervalColorable_of_support_subset {G : SimpleGraph V} {s : Set
     · rintro ⟨⟨e, he⟩, rfl⟩
       induction e using Sym2.ind with | _ x y =>
       have he' : (G.induce s).Adj x y := he
-      have hG'_adj : G'.Adj x.1 y.1 := by rw [← hGG']; exact he'
-      refine ⟨⟨s(x.1, y.1), hG'_adj⟩, ?_⟩
-      rw [← EdgeLabeling.get_eq (C := C') x.1 y.1 hG'_adj,
+      have hG'_adj : G'.Adj x.val y.val := by rw [← hGG']; exact he'
+      refine ⟨⟨s(x.val, y.val), hG'_adj⟩, ?_⟩
+      rw [← EdgeLabeling.get_eq (C := C') x.val y.val hG'_adj,
         ← EdgeLabeling.get_eq (C := C) x y he']
       exact hC'_get hG'_adj he'
   · intro v
@@ -165,8 +170,8 @@ private lemma isIntervalColorable_of_support_subset {G : SimpleGraph V} {s : Set
           have hind_adj : (G.induce s).Adj ⟨v, hv⟩ ⟨w, hw_s⟩ := by rw [← hGG'] at hw; exact hw
           exact ⟨⟨w, hw_s⟩, hind_adj, (hC'_get hw hind_adj).symm⟩
         · rintro ⟨w, hw, rfl⟩
-          have hG'_adj : G'.Adj v w.1 := by rw [← hGG']; exact hw
-          exact ⟨w.1, hG'_adj, hC'_get (x := ⟨v, hv⟩) hG'_adj hw⟩
+          have hG'_adj : G'.Adj v w.val := by rw [← hGG']; exact hw
+          exact ⟨w.val, hG'_adj, hC'_get (x := ⟨v, hv⟩) hG'_adj hw⟩
       rw [hinc]
       exact hC.2.2 ⟨v, hv⟩
     · have hiso : G'.IsIsolated v := fun w hw ↦ hv (hadj_mem hw).1
@@ -194,7 +199,7 @@ private lemma intervalThickness_le_of_support_subset [Finite V] {G : SimpleGraph
       change ((F i).map f).Adj u v at huv
       rw [map_adj] at huv
       obtain ⟨x, _, _, rfl, _⟩ := huv
-      exact x.2
+      exact x.property
     exact isIntervalColorable_of_support_subset hsupp (hiso.isIntervalColorable_iff.mp (hcol i))
   · rw [map_adj] at huv
     obtain ⟨x, y, hxy, rfl, rfl⟩ := huv
@@ -269,7 +274,8 @@ theorem intervalThickness_le_two_of_card_le_five [Finite V] {G : SimpleGraph V}
     have hH₁_col : H₁.IsIntervalColorable := by
       have hcard4 : Fintype.card ({v₀}ᶜ : Set V) = 4 := by
         have hcongr : Fintype.card ({v₀}ᶜ : Set V) = Fintype.card {x : V // x ≠ v₀} :=
-          Fintype.card_congr ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+          Fintype.card_congr ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩, fun _ ↦
+              rfl, fun _ ↦ rfl⟩
         rw [hcongr, Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard5]
       have hiso : H₁.induce ({v₀}ᶜ : Set V) ≃g completeGraph ({v₀}ᶜ : Set V) := ⟨Equiv.refl _, by
         rintro ⟨x, hx⟩ ⟨y, hy⟩
@@ -340,7 +346,7 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
     have hB_card : ∀ c : Fin q, (B c).ncard ≤ 5 := fun c ↦ by
       rw [← Nat.card_coe_set_eq]
       have hle := Nat.card_le_card_of_injective
-        (fun v : B c ↦ (⟨(e v.1).val % 5, Nat.mod_lt _ (by omega)⟩ : Fin 5)) ?_
+        (fun v : B c ↦ (⟨(e v.val).val % 5, Nat.mod_lt _ (by omega)⟩ : Fin 5)) ?_
       · simpa only [Nat.card_fin] using hle
       · rintro ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ h
         have hdiv : (e v₁).val / 5 = (e v₂).val / 5 := congrArg Fin.val (hv₁.trans hv₂.symm)
@@ -351,7 +357,7 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
     have hB₀_card : ∀ c : Fin q, (B₀ c).ncard ≤ 3 := fun c ↦ by
       rw [← Nat.card_coe_set_eq]
       have hle := Nat.card_le_card_of_injective
-        (fun v : B₀ c ↦ (⟨(e v.1).val % 5, v.2.2⟩ : Fin 3)) ?_
+        (fun v : B₀ c ↦ (⟨(e v.val).val % 5, v.property.2⟩ : Fin 3)) ?_
       · simpa only [Nat.card_fin] using hle
       · rintro ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ h
         have hdiv : (e v₁).val / 5 = (e v₂).val / 5 := congrArg Fin.val (hv₁.1.trans hv₂.1.symm)
@@ -362,8 +368,8 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
     have hB₁_card : ∀ c : Fin q, (B₁ c).ncard ≤ 3 := fun c ↦ by
       rw [← Nat.card_coe_set_eq]
       have hle := Nat.card_le_card_of_injective
-        (fun v : B₁ c ↦ (⟨(e v.1).val % 5 - 3,
-          by have := Nat.mod_lt (e v.1).val (by omega : 0 < 5); omega⟩ : Fin 3)) ?_
+        (fun v : B₁ c ↦ (⟨(e v.val).val % 5 - 3,
+          by have := Nat.mod_lt (e v.val).val (by omega : 0 < 5); omega⟩ : Fin 3)) ?_
       · simpa only [Nat.card_fin] using hle
       · rintro ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ h
         have hdiv : (e v₁).val / 5 = (e v₂).val / 5 := congrArg Fin.val (hv₁.1.trans hv₂.1.symm)
@@ -442,7 +448,7 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
         rw [← (hμ r).choose_spec]; rfl
       let K : Fin 2 ⊕ (Fin (q - 1) × Fin 2) → SimpleGraph V
         | .inl b => ⨆ c : Fin q, I c b
-        | .inr (r, b) => ⨆ c : {c : Fin q // c.val < (μ r c).val}, Hcross c.1 (μ r c.1) b
+        | .inr (r, b) => ⨆ c : {c : Fin q // c.val < (μ r c).val}, Hcross c.val (μ r c.val) b
       have hcol : ∀ idx, K idx = ⊥ ∨ (K idx).IsIntervalColorable := by
         rintro (b | ⟨r, b⟩)
         · by_cases hbot : K (.inl b) = ⊥
@@ -457,19 +463,19 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
           · exact Or.inl hbot
           · refine Or.inr (isIntervalColorable_iSup_of_pairwise_disjoint_support
               (fun c₁ c₂ v hne hv ↦ fun w hw ↦ ?_)
-              (fun c ↦ hcross_col (hμ_ne r c.1).symm b) ?_)
-            · have hv1 := hcross_supp c₁.1 (μ r c₁.1) b v hv
-              have hv2 := hcross_supp c₂.1 (μ r c₂.1) b v hw.not_isIsolated_left
+              (fun c ↦ hcross_col (hμ_ne r c.val).symm b) ?_)
+            · have hv1 := hcross_supp c₁.val (μ r c₁.val) b v hv
+              have hv2 := hcross_supp c₂.val (μ r c₂.val) b v hw.not_isIsolated_left
               have hceq : ∀ x y : Fin q, v ∈ B x → v ∈ B y → x = y :=
                 fun x y hx hy ↦ hx.symm.trans hy
               rcases hv1 with h1 | h1 <;> rcases hv2 with h2 | h2
               · exact hne (Subtype.ext (hceq _ _ h1 h2))
               · have heq := hceq _ _ h1 h2
-                have hc1 := c₁.2; have hc2 := c₂.2; rw [heq, hμ_inv] at hc1; omega
+                have hc1 := c₁.property; have hc2 := c₂.property; rw [heq, hμ_inv] at hc1; omega
               · have heq := hceq _ _ h1 h2
-                have hc1 := c₁.2; have hc2 := c₂.2; rw [← heq, hμ_inv] at hc2; omega
+                have hc1 := c₁.property; have hc2 := c₂.property; rw [← heq, hμ_inv] at hc2; omega
               · exact hne (Subtype.ext (by
-                  have heq := hceq _ _ h1 h2; rw [← hμ_inv r c₁.1, heq, hμ_inv]))
+                  have heq := hceq _ _ h1 h2; rw [← hμ_inv r c₁.val, heq, hμ_inv]))
             · by_contra hnone; push Not at hnone; apply hbot
               ext u v; simp only [K, iSup_adj, bot_adj, iff_false]
               rintro ⟨c, hc⟩; rw [hnone c] at hc; exact hc
@@ -533,8 +539,8 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
           have hblk_eq : blk u = blk v := huc.trans hvc.symm
           rcases hc₂.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
           · exact absurd (hBpart_sub _ _ hu |>.symm.trans (hblk_eq ▸ hv))
-              (Ne.symm (hμ_ne r₂ c₂.1))
-          · exact absurd (hu.symm.trans (hblk_eq ▸ hBpart_sub _ _ hv)) (hμ_ne r₂ c₂.1)
+              (Ne.symm (hμ_ne r₂ c₂.val))
+          · exact absurd (hu.symm.trans (hblk_eq ▸ hBpart_sub _ _ hv)) (hμ_ne r₂ c₂.val)
         · rw [iSup_adj] at he₁ he₂
           obtain ⟨c₁, hc₁⟩ := he₁
           obtain ⟨c₂, hc₂⟩ := he₂
@@ -543,26 +549,26 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
           have hblk_eq : blk u = blk v := huc.trans hvc.symm
           rcases hc₁.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
           · exact absurd (hBpart_sub _ _ hu |>.symm.trans (hblk_eq ▸ hv))
-              (Ne.symm (hμ_ne r₁ c₁.1))
-          · exact absurd (hu.symm.trans (hblk_eq ▸ hBpart_sub _ _ hv)) (hμ_ne r₁ c₁.1)
+              (Ne.symm (hμ_ne r₁ c₁.val))
+          · exact absurd (hu.symm.trans (hblk_eq ▸ hBpart_sub _ _ hv)) (hμ_ne r₁ c₁.val)
         · rw [iSup_adj] at he₁ he₂
           obtain ⟨c₁, hc₁⟩ := he₁
           obtain ⟨c₂, hc₂⟩ := he₂
           have hF1 : (F r₁).Adj (blk u) (blk v) := by
             rcases hc₁.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
-            · have hbu : blk u = c₁.1 := hBpart_sub _ _ hu
-              have hbv : blk v = μ r₁ c₁.1 := hv
+            · have hbu : blk u = c₁.val := hBpart_sub _ _ hu
+              have hbv : blk v = μ r₁ c₁.val := hv
               rw [hbu, hbv, hF_adj]
-            · have hbu : blk u = μ r₁ c₁.1 := hu
-              have hbv : blk v = c₁.1 := hBpart_sub _ _ hv
+            · have hbu : blk u = μ r₁ c₁.val := hu
+              have hbv : blk v = c₁.val := hBpart_sub _ _ hv
               rw [hbu, hbv, adj_comm, hF_adj]
           have hF2 : (F r₂).Adj (blk u) (blk v) := by
             rcases hc₂.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
-            · have hbu : blk u = c₂.1 := hBpart_sub _ _ hu
-              have hbv : blk v = μ r₂ c₂.1 := hv
+            · have hbu : blk u = c₂.val := hBpart_sub _ _ hu
+              have hbv : blk v = μ r₂ c₂.val := hv
               rw [hbu, hbv, hF_adj]
-            · have hbu : blk u = μ r₂ c₂.1 := hu
-              have hbv : blk v = c₂.1 := hBpart_sub _ _ hv
+            · have hbu : blk u = μ r₂ c₂.val := hu
+              have hbv : blk v = c₂.val := hBpart_sub _ _ hv
               rw [hbu, hbv, adj_comm, hF_adj]
           by_cases hr : r₁ = r₂
           · subst hr
@@ -573,10 +579,10 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
               · exact Subtype.ext ((hBpart_sub _ _ hu₁).symm.trans (hBpart_sub _ _ hu₂))
               · have := (hBpart_sub _ _ hu₁).symm.trans hu₂
                 have := hv₁.symm.trans (hBpart_sub _ _ hv₂)
-                have h1 := c₁.2; have h2 := c₂.2; omega
+                have h1 := c₁.property; have h2 := c₂.property; omega
               · have := hu₁.symm.trans (hBpart_sub _ _ hu₂)
                 have := (hBpart_sub _ _ hv₁).symm.trans hv₂
-                have h1 := c₁.2; have h2 := c₂.2; omega
+                have h1 := c₁.property; have h2 := c₂.property; omega
               · exact Subtype.ext ((hBpart_sub _ _ hv₁).symm.trans (hBpart_sub _ _ hv₂))
             subst hc12
             rcases hc₁.2 with ⟨hu₁, hv₁⟩ | ⟨hu₁, hv₁⟩ <;>
@@ -584,8 +590,8 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
             · fin_cases b₁ <;> fin_cases b₂ <;> try exact (hbne rfl).elim
               · exact absurd hu₁.2 (not_lt.mpr hu₂.2)
               · exact absurd hu₂.2 (not_lt.mpr hu₁.2)
-            · exact (hB_disj (hμ_ne r₁ c₁.1)).le_bot ⟨hu₂, hBpart_sub _ _ hu₁⟩
-            · exact (hB_disj (hμ_ne r₁ c₁.1)).le_bot ⟨hu₁, hBpart_sub _ _ hu₂⟩
+            · exact (hB_disj (hμ_ne r₁ c₁.val)).le_bot ⟨hu₂, hBpart_sub _ _ hu₁⟩
+            · exact (hB_disj (hμ_ne r₁ c₁.val)).le_bot ⟨hu₁, hBpart_sub _ _ hu₂⟩
             · fin_cases b₁ <;> fin_cases b₂ <;> try exact (hbne rfl).elim
               · exact absurd hv₁.2 (not_lt.mpr hv₂.2)
               · exact absurd hv₂.2 (not_lt.mpr hv₁.2)
@@ -611,14 +617,14 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
       let K : (ZMod (2 * m + 1) × Fin 2) → SimpleGraph V := fun ⟨c, b⟩ ↦
         I (eZ.symm c) b ⊔
           ⨆ x : {x : ZMod (2 * m + 1) // x.val < (2 * c - x).val},
-            Hcross (eZ.symm x.1) (eZ.symm (2 * c - x.1)) b
+            Hcross (eZ.symm x.val) (eZ.symm (2 * c - x.val)) b
       have hcol : ∀ idx, K idx = ⊥ ∨ (K idx).IsIntervalColorable := by
         rintro ⟨c, b⟩
         by_cases hbot : K (c, b) = ⊥
         · exact Or.inl hbot
         · let F₀ : Option {x : ZMod (2 * m + 1) // x.val < (2 * c - x).val} → SimpleGraph V
             | none => I (eZ.symm c) b
-            | some x => Hcross (eZ.symm x.1) (eZ.symm (2 * c - x.1)) b
+            | some x => Hcross (eZ.symm x.val) (eZ.symm (2 * c - x.val)) b
           have hKF : K (c, b) = ⨆ o, F₀ o := by
             ext u v
             simp only [K, sup_adj, iSup_adj, Option.exists, F₀]
@@ -630,62 +636,63 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
             · have hv1 : v ∈ B (eZ.symm c) := hI_supp _ b v hv
               rcases hcross_supp _ _ b v hw.not_isIsolated_left with hv2 | hv2
               · have heq := eZ.symm.injective (hv1.symm.trans hv2)
-                have hx := x₂.2; rw [← heq] at hx
+                have hx := x₂.property; rw [← heq] at hx
                 have heq2 : 2 * c - c = c := by ring
                 rw [heq2] at hx; omega
               · have heq := eZ.symm.injective (hv1.symm.trans hv2)
-                have hx := x₂.2; rw [← heq] at hx
-                have heq2 : x₂.1 = c := by
-                  have : 2 * c - x₂.1 = c := heq.symm
-                  calc x₂.1 = 2 * c - (2 * c - x₂.1) := by ring
+                have hx := x₂.property; rw [← heq] at hx
+                have heq2 : x₂.val = c := by
+                  have : 2 * c - x₂.val = c := heq.symm
+                  calc x₂.val = 2 * c - (2 * c - x₂.val) := by ring
                     _ = 2 * c - c := by rw [this]
                     _ = c := by ring
                 rw [heq2] at hx; omega
             · have hv2 : v ∈ B (eZ.symm c) := hI_supp _ b v hw.not_isIsolated_left
               rcases hcross_supp _ _ b v hv with hv1 | hv1
               · have heq := eZ.symm.injective (hv2.symm.trans hv1)
-                have hx := x₁.2; rw [← heq] at hx
+                have hx := x₁.property; rw [← heq] at hx
                 have heq2 : 2 * c - c = c := by ring
                 rw [heq2] at hx; omega
               · have heq := eZ.symm.injective (hv2.symm.trans hv1)
-                have hx := x₁.2; rw [← heq] at hx
-                have heq2 : x₁.1 = c := by
-                  have : 2 * c - x₁.1 = c := heq.symm
-                  calc x₁.1 = 2 * c - (2 * c - x₁.1) := by ring
+                have hx := x₁.property; rw [← heq] at hx
+                have heq2 : x₁.val = c := by
+                  have : 2 * c - x₁.val = c := heq.symm
+                  calc x₁.val = 2 * c - (2 * c - x₁.val) := by ring
                     _ = 2 * c - c := by rw [this]
                     _ = c := by ring
                 rw [heq2] at hx; omega
             · have hx_ne : ∀ x : {x : ZMod (2 * m + 1) // x.val < (2 * c - x).val},
-                  x.1 ≠ 2 * c - x.1 := fun x heq ↦ by
-                have hlt := x.2; rw [← heq] at hlt; exact Nat.lt_irrefl _ hlt
+                  x.val ≠ 2 * c - x.val := fun x heq ↦ by
+                have hlt := x.property; rw [← heq] at hlt; exact Nat.lt_irrefl _ hlt
               rcases hcross_supp _ _ b v hv with h1 | h1 <;>
                 rcases hcross_supp _ _ b v hw.not_isIsolated_left with h2 | h2
               · exact hne (congrArg some (Subtype.ext (eZ.symm.injective (h1.symm.trans h2))))
               · have heq := eZ.symm.injective (h1.symm.trans h2)
-                have hx2 : x₂.1 = 2 * c - x₁.1 := by
-                  calc x₂.1 = 2 * c - (2 * c - x₂.1) := by ring
-                    _ = 2 * c - x₁.1 := by rw [← heq]
-                have hx1 := x₁.2; have hlt2 := x₂.2; rw [heq] at hx1; rw [hx2] at hlt2
-                have h2c : 2 * c - (2 * c - x₁.1) = x₁.1 := by ring
+                have hx2 : x₂.val = 2 * c - x₁.val := by
+                  calc x₂.val = 2 * c - (2 * c - x₂.val) := by ring
+                    _ = 2 * c - x₁.val := by rw [← heq]
+                have hx1 := x₁.property; have hlt2 := x₂.property; rw [heq] at hx1; rw [hx2] at hlt2
+                have h2c : 2 * c - (2 * c - x₁.val) = x₁.val := by ring
                 rw [h2c] at hlt2; omega
               · have heq := eZ.symm.injective (h1.symm.trans h2)
-                have hx1 : x₁.1 = 2 * c - x₂.1 := by
-                  calc x₁.1 = 2 * c - (2 * c - x₁.1) := by ring
-                    _ = 2 * c - x₂.1 := by rw [heq]
-                have hlt1 := x₁.2; have hlt2 := x₂.2; rw [← heq] at hlt2; rw [hx1] at hlt1
-                have h2c : 2 * c - (2 * c - x₂.1) = x₂.1 := by ring
+                have hx1 : x₁.val = 2 * c - x₂.val := by
+                  calc x₁.val = 2 * c - (2 * c - x₁.val) := by ring
+                    _ = 2 * c - x₂.val := by rw [heq]
+                have hlt1 := x₁.property; have hlt2 :=
+                    x₂.property; rw [← heq] at hlt2; rw [hx1] at hlt1
+                have h2c : 2 * c - (2 * c - x₂.val) = x₂.val := by ring
                 rw [h2c] at hlt1; omega
               · have heq := eZ.symm.injective (h1.symm.trans h2)
-                have heqx : x₁.1 = x₂.1 := by
-                  calc x₁.1 = 2 * c - (2 * c - x₁.1) := by ring
-                    _ = 2 * c - (2 * c - x₂.1) := by rw [heq]
-                    _ = x₂.1 := by ring
+                have heqx : x₁.val = x₂.val := by
+                  calc x₁.val = 2 * c - (2 * c - x₁.val) := by ring
+                    _ = 2 * c - (2 * c - x₂.val) := by rw [heq]
+                    _ = x₂.val := by ring
                 exact hne (congrArg some (Subtype.ext heqx))
           · rcases o with _ | x
             · exact (hI _).1 b
             · refine hcross_col (fun heq ↦ ?_) b
-              have h1 : x.1 = 2 * c - x.1 := eZ.symm.injective heq
-              have hlt := x.2; rw [← h1] at hlt; exact Nat.lt_irrefl _ hlt
+              have h1 : x.val = 2 * c - x.val := eZ.symm.injective heq
+              have hlt := x.property; rw [← h1] at hlt; exact Nat.lt_irrefl _ hlt
           · by_contra hnone; push Not at hnone; apply hbot
             rw [hKF]; ext u v; simp only [iSup_adj, bot_adj, iff_false]
             rintro ⟨o, ho⟩; rw [hnone o] at ho; exact ho
@@ -756,8 +763,8 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
           have huc : u ∈ B (eZ.symm c₁) := ((hI _).2.1 b₁ hI1).2.elim (fun h ↦ h.1) (fun h ↦ h.1)
           have hvc : v ∈ B (eZ.symm c₁) := ((hI _).2.1 b₁ hI1).2.elim (fun h ↦ h.2) (fun h ↦ h.2)
           have hblk_eq : blk u = blk v := huc.trans hvc.symm
-          have hx_ne : x.1 ≠ 2 * c₂ - x.1 := fun h ↦ by
-            have hlt := x.2; rw [← h] at hlt; exact Nat.lt_irrefl _ hlt
+          have hx_ne : x.val ≠ 2 * c₂ - x.val := fun h ↦ by
+            have hlt := x.property; rw [← h] at hlt; exact Nat.lt_irrefl _ hlt
           rcases hx.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
           · exact absurd (eZ.symm.injective ((hBpart_sub _ _ hu).symm.trans (hblk_eq ▸ hv))) hx_ne
           · exact absurd (eZ.symm.injective (hu.symm.trans (hblk_eq ▸ hBpart_sub _ _ hv)))
@@ -767,8 +774,8 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
           have huc : u ∈ B (eZ.symm c₂) := ((hI _).2.1 b₂ hI2).2.elim (fun h ↦ h.1) (fun h ↦ h.1)
           have hvc : v ∈ B (eZ.symm c₂) := ((hI _).2.1 b₂ hI2).2.elim (fun h ↦ h.2) (fun h ↦ h.2)
           have hblk_eq : blk u = blk v := huc.trans hvc.symm
-          have hx_ne : x.1 ≠ 2 * c₁ - x.1 := fun h ↦ by
-            have hlt := x.2; rw [← h] at hlt; exact Nat.lt_irrefl _ hlt
+          have hx_ne : x.val ≠ 2 * c₁ - x.val := fun h ↦ by
+            have hlt := x.property; rw [← h] at hlt; exact Nat.lt_irrefl _ hlt
           rcases hx.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
           · exact absurd (eZ.symm.injective ((hBpart_sub _ _ hu).symm.trans (hblk_eq ▸ hv))) hx_ne
           · exact absurd (eZ.symm.injective (hu.symm.trans (hblk_eq ▸ hBpart_sub _ _ hv)))
@@ -778,22 +785,22 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
           obtain ⟨x₂, hx₂⟩ := hC2
           have hsum1 : eZ (blk u) + eZ (blk v) = 2 * c₁ := by
             rcases hx₁.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
-            · have h1 := eZ.apply_symm_apply x₁.1
-              have h2 := eZ.apply_symm_apply (2 * c₁ - x₁.1)
+            · have h1 := eZ.apply_symm_apply x₁.val
+              have h2 := eZ.apply_symm_apply (2 * c₁ - x₁.val)
               rw [← hBpart_sub _ _ hu] at h1; rw [← hv] at h2
               rw [h1, h2]; ring
-            · have h1 := eZ.apply_symm_apply x₁.1
-              have h2 := eZ.apply_symm_apply (2 * c₁ - x₁.1)
+            · have h1 := eZ.apply_symm_apply x₁.val
+              have h2 := eZ.apply_symm_apply (2 * c₁ - x₁.val)
               rw [← hBpart_sub _ _ hv] at h1; rw [← hu] at h2
               rw [h1, h2]; ring
           have hsum2 : eZ (blk u) + eZ (blk v) = 2 * c₂ := by
             rcases hx₂.2 with ⟨hu, hv⟩ | ⟨hu, hv⟩
-            · have h1 := eZ.apply_symm_apply x₂.1
-              have h2 := eZ.apply_symm_apply (2 * c₂ - x₂.1)
+            · have h1 := eZ.apply_symm_apply x₂.val
+              have h2 := eZ.apply_symm_apply (2 * c₂ - x₂.val)
               rw [← hBpart_sub _ _ hu] at h1; rw [← hv] at h2
               rw [h1, h2]; ring
-            · have h1 := eZ.apply_symm_apply x₂.1
-              have h2 := eZ.apply_symm_apply (2 * c₂ - x₂.1)
+            · have h1 := eZ.apply_symm_apply x₂.val
+              have h2 := eZ.apply_symm_apply (2 * c₂ - x₂.val)
               rw [← hBpart_sub _ _ hv] at h1; rw [← hu] at h2
               rw [h1, h2]; ring
           have hc_eq : c₁ = c₂ := by
@@ -810,27 +817,27 @@ theorem intervalThickness_le_two_mul_ceil_div_five [Finite V] (G : SimpleGraph V
               rcases hx₂.2 with ⟨hu₂, hv₂⟩ | ⟨hu₂, hv₂⟩
             · exact Subtype.ext (eZ.symm.injective
                 ((hBpart_sub _ _ hu₁).symm.trans (hBpart_sub _ _ hu₂)))
-            · have h1 : x₁.1 = 2 * c₁ - x₂.1 :=
+            · have h1 : x₁.val = 2 * c₁ - x₂.val :=
                 eZ.symm.injective ((hBpart_sub _ _ hu₁).symm.trans hu₂)
-              have h2 : 2 * c₁ - x₁.1 = x₂.1 :=
+              have h2 : 2 * c₁ - x₁.val = x₂.val :=
                 eZ.symm.injective (hv₁.symm.trans (hBpart_sub _ _ hv₂))
-              have hx1 := x₁.2; have hx2 := x₂.2
+              have hx1 := x₁.property; have hx2 := x₂.property
               rw [h2] at hx1
               rw [h1] at hx1
               omega
-            · have h1 : 2 * c₁ - x₁.1 = x₂.1 :=
+            · have h1 : 2 * c₁ - x₁.val = x₂.val :=
                 eZ.symm.injective (hu₁.symm.trans (hBpart_sub _ _ hu₂))
-              have h2 : x₁.1 = 2 * c₁ - x₂.1 :=
+              have h2 : x₁.val = 2 * c₁ - x₂.val :=
                 eZ.symm.injective ((hBpart_sub _ _ hv₁).symm.trans hv₂)
-              have hx1 := x₁.2; have hx2 := x₂.2
+              have hx1 := x₁.property; have hx2 := x₂.property
               rw [h1] at hx1
               rw [h2] at hx1
               omega
             · exact Subtype.ext (eZ.symm.injective
                 ((hBpart_sub _ _ hv₁).symm.trans (hBpart_sub _ _ hv₂)))
           subst hx12
-          have hne_end : eZ.symm x₁.1 ≠ eZ.symm (2 * c₁ - x₁.1) := fun h ↦ by
-            have hlt := x₁.2; rw [← eZ.symm.injective h] at hlt; exact Nat.lt_irrefl _ hlt
+          have hne_end : eZ.symm x₁.val ≠ eZ.symm (2 * c₁ - x₁.val) := fun h ↦ by
+            have hlt := x₁.property; rw [← eZ.symm.injective h] at hlt; exact Nat.lt_irrefl _ hlt
           rcases hx₁.2 with ⟨hu₁, hv₁⟩ | ⟨hu₁, hv₁⟩ <;>
             rcases hx₂.2 with ⟨hu₂, hv₂⟩ | ⟨hu₂, hv₂⟩
           · fin_cases b₁ <;> fin_cases b₂ <;> try exact (hbne rfl).elim

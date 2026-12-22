@@ -5,7 +5,10 @@ public import PaperLib.NumberTheory.PseudoCographsPolar.UnitaryCayley
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Bipartite Double Covers and Zero-Forcing Lower Bounds for Direct Products with Complete Graphs
@@ -89,6 +92,8 @@ $K_n \times H$ (`(⊤ : SimpleGraph (Fin n)).tensorProd H`) under standard Lean 
 - L.-H. Huang, G. J. Chang, and H.-G. Yeh, *On minimum rank and zero forcing sets of a graph*,
   Linear Algebra and its Applications 432(11) (2010), 2961–2973.
   DOI: `10.1016/j.laa.2010.01.001`.
+* Rebekah Herrman, Grace Wisdom, *Leaky forcing and resilience of Cartesian products of $K_n$*,
+  arXiv:2411.03178 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

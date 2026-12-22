@@ -49,6 +49,11 @@ for set-valued inclusion mappings $G(x) \subseteq C$:
   `VariationalAnalysis.IsCConcaveOn.convex_core_inter`,
   `VariationalAnalysis.IsCConcave.convex_graph_core`,
   `VariationalAnalysis.eExcess_convex_of_isCConcave`.
+
+## References
+
+* Amos Uderzo, *Marginal Analysis of Convex Optimization Problems with Set-Valued Inclusion
+  Constraints*, arXiv:2412.04155 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ lemma core_inter (G : X → Set Y) (C₁ C₂ : Set Y) :
 `G^{+1}(Cᶜ) = (G⁻¹(C))ᶜ`. -/
 lemma core_compl (G : X → Set Y) (C : Set Y) : core G Cᶜ = (preimage G C)ᶜ := by
   ext x; simp [Set.subset_compl_iff_disjoint_right, Set.disjoint_iff_inter_eq_empty,
-    Set.nonempty_iff_ne_empty]
+    Set.not_nonempty_iff_eq_empty]
 
 end Core
 

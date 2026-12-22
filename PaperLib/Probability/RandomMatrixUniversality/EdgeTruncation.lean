@@ -192,22 +192,22 @@ theorem iIndepFun_hermCoord {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (hsym : IsComplexHermitianEnsemble H P) :
     iIndepFun (fun p : Fin N × Fin N ↦ fun ω ↦ gueHCoord (H ω) p) P := by
   have hind : iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-      fun ω ↦ H ω p.1.1 p.1.2) P :=
+      fun ω ↦ H ω p.val.1 p.val.2) P :=
     ((isAsymptoticWignerMatrix_def H P c₁ c₂ c₃).mp hW).2.2.2.2.2.1
   have hsym' := (isComplexHermitianEnsemble_def H P).mp hsym
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
   intro S sets hmeas
   let U := {ij : Fin N × Fin N // ij.1 ≤ ij.2}
-  let sRe : U → Set ℝ := fun q ↦ if q.1 ∈ S then sets q.1 else Set.univ
+  let sRe : U → Set ℝ := fun q ↦ if q.val ∈ S then sets q.val else Set.univ
   let sIm : U → Set ℝ := fun q ↦
-    if q.1.1 < q.1.2 ∧ (q.1.2, q.1.1) ∈ S then sets (q.1.2, q.1.1) else Set.univ
+    if q.val.1 < q.val.2 ∧ (q.val.2, q.val.1) ∈ S then sets (q.val.2, q.val.1) else Set.univ
   have hsRe_meas (q : U) : MeasurableSet (sRe q) := by
     dsimp [sRe]; split_ifs with h
-    · exact hmeas q.1 h
+    · exact hmeas q.val h
     · exact MeasurableSet.univ
   have hsIm_meas (q : U) : MeasurableSet (sIm q) := by
     dsimp [sIm]; split_ifs with h
-    · exact hmeas (q.1.2, q.1.1) h.2
+    · exact hmeas (q.val.2, q.val.1) h.2
     · exact MeasurableSet.univ
   let cSet : U → Set ℂ := fun q ↦
     Complex.re ⁻¹' (sRe q) ∩ Complex.im ⁻¹' (sIm q)
@@ -215,7 +215,7 @@ theorem iIndepFun_hermCoord {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (Complex.continuous_re.measurable (hsRe_meas q)).inter
       (Complex.continuous_im.measurable (hsIm_meas q))
   have hinter : (⋂ p ∈ S, (fun ω ↦ gueHCoord (H ω) p) ⁻¹' sets p) =
-      ⋂ q ∈ (Finset.univ : Finset U), (fun ω ↦ H ω q.1.1 q.1.2) ⁻¹' cSet q := by
+      ⋂ q ∈ (Finset.univ : Finset U), (fun ω ↦ H ω q.val.1 q.val.2) ⁻¹' cSet q := by
     ext ω
     simp only [Set.mem_iInter, Set.mem_preimage, cSet, Set.mem_inter_iff]
     constructor
@@ -247,9 +247,9 @@ theorem iIndepFun_hermCoord {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (sets := cSet) (fun q _ ↦ hcSet_meas q)
   rw [hind_apply]
   have hfactor (q : U) :
-      P ((fun ω ↦ H ω q.1.1 q.1.2) ⁻¹' cSet q) =
-        P ((fun ω ↦ (H ω q.1.1 q.1.2).re) ⁻¹' sRe q) *
-          P ((fun ω ↦ (H ω q.1.1 q.1.2).im) ⁻¹' sIm q) := by
+      P ((fun ω ↦ H ω q.val.1 q.val.2) ⁻¹' cSet q) =
+        P ((fun ω ↦ (H ω q.val.1 q.val.2).re) ⁻¹' sRe q) *
+          P ((fun ω ↦ (H ω q.val.1 q.val.2).im) ⁻¹' sIm q) := by
     rcases q with ⟨⟨i, j⟩, hij⟩
     have hpre : (fun ω ↦ H ω i j) ⁻¹' cSet ⟨(i, j), hij⟩ =
         (fun ω ↦ (H ω i j).re) ⁻¹' sRe ⟨(i, j), hij⟩ ∩
@@ -267,29 +267,29 @@ theorem iIndepFun_hermCoord {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
   let f : Fin N × Fin N → ℝ≥0∞ :=
     fun p ↦ if p ∈ S then P ((fun ω ↦ gueHCoord (H ω) p) ⁻¹' sets p) else 1
   have hprod_re :
-      ∏ q : U, P ((fun ω ↦ (H ω q.1.1 q.1.2).re) ⁻¹' sRe q) =
+      ∏ q : U, P ((fun ω ↦ (H ω q.val.1 q.val.2).re) ⁻¹' sRe q) =
         ∏ p ∈ Finset.univ.filter (fun p : Fin N × Fin N ↦ p.1 ≤ p.2), f p := by
-    refine Finset.prod_bij (fun (q : U) _ ↦ q.1) (fun q _ ↦ by simp [q.2])
+    refine Finset.prod_bij (fun (q : U) _ ↦ q.val) (fun q _ ↦ by simp [q.property])
       (fun q₁ _ q₂ _ h ↦ Subtype.ext h)
       (fun p hp ↦ ⟨⟨p, (Finset.mem_filter.mp hp).2⟩, Finset.mem_univ _, rfl⟩) ?_
     intro q _
     dsimp [sRe, f]
     split_ifs with hmem
-    · congr 1; ext ω; simp [gueHCoord_def, q.2]
+    · congr 1; ext ω; simp [gueHCoord_def, q.property]
     · simp
   have hprod_im :
-      ∏ q : U, P ((fun ω ↦ (H ω q.1.1 q.1.2).im) ⁻¹' sIm q) =
+      ∏ q : U, P ((fun ω ↦ (H ω q.val.1 q.val.2).im) ⁻¹' sIm q) =
         ∏ p ∈ Finset.univ.filter (fun p : Fin N × Fin N ↦ ¬ p.1 ≤ p.2), f p := by
-    have hsplit : ∏ q : U, P ((fun ω ↦ (H ω q.1.1 q.1.2).im) ⁻¹' sIm q) =
-        ∏ q ∈ Finset.univ.filter (fun q : U ↦ q.1.1 < q.1.2),
-          P ((fun ω ↦ (H ω q.1.1 q.1.2).im) ⁻¹' sIm q) := by
+    have hsplit : ∏ q : U, P ((fun ω ↦ (H ω q.val.1 q.val.2).im) ⁻¹' sIm q) =
+        ∏ q ∈ Finset.univ.filter (fun q : U ↦ q.val.1 < q.val.2),
+          P ((fun ω ↦ (H ω q.val.1 q.val.2).im) ⁻¹' sIm q) := by
       symm
       refine Finset.prod_subset (Finset.filter_subset _ _) fun q _ hq ↦ ?_
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
       have h1 : sIm q = Set.univ := by simp [sIm, hq]
       rw [h1, Set.preimage_univ, measure_univ]
     rw [hsplit]
-    refine Finset.prod_bij (fun (q : U) _ ↦ (q.1.2, q.1.1))
+    refine Finset.prod_bij (fun (q : U) _ ↦ (q.val.2, q.val.1))
       (fun q hq ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
         exact not_le.mpr hq)
@@ -301,7 +301,7 @@ theorem iIndepFun_hermCoord {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     intro q hq
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
     dsimp [sIm, f]
-    have hnot : ¬ q.1.2 ≤ q.1.1 := not_le.mpr hq
+    have hnot : ¬ q.val.2 ≤ q.val.1 := not_le.mpr hq
     split_ifs with h1 h2 h3
     · congr 1; ext ω; simp [gueHCoord_def, hnot]
     · exact absurd h1.2 h2

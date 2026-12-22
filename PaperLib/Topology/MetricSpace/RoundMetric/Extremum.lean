@@ -38,6 +38,11 @@ This module develops:
   `Metric.instIsSleekMetricSpaceConnectedComponent`,
   `TopologicalSpace.instIsRoundSpaceConnectedComponent`,
   `TopologicalSpace.instIsSleekSpaceConnectedComponent`.
+
+## References
+
+* Jitender Singh, T. D. Narang, *Round and sleek subspaces of linear metric spaces and metric
+  spaces*, arXiv:2209.03101 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -223,7 +228,7 @@ theorem isRoundMetricSpace_of_isOpen {X : Type*} [PseudoMetricSpace X] [IsRoundM
     rw [_root_.mem_closure_iff]; intro V hV hyV
     obtain ⟨W, hW, rfl⟩ := isOpen_induced_iff.mp hV
     obtain ⟨z, ⟨hzW, hzO⟩, hzb⟩ :=
-      _root_.mem_closure_iff.mp hy_cl (W ∩ O) (hW.inter hO) ⟨hyV, y.2⟩
+      _root_.mem_closure_iff.mp hy_cl (W ∩ O) (hW.inter hO) ⟨hyV, y.property⟩
     exact ⟨⟨z, hzO⟩, hzW, hzb⟩
 
 /-- Every open subset of a sleek pseudometric space is sleek in the induced pseudometric. -/
@@ -235,7 +240,7 @@ theorem isSleekMetricSpace_of_isOpen {X : Type*} [PseudoMetricSpace X] [IsSleekM
     obtain ⟨W, hW, rfl⟩ := isOpen_induced_iff.mp hV_open
     have hy_int : (y : X) ∈ interior (closedBall (x : X) r) :=
       mem_interior.mpr ⟨W ∩ O, fun z ⟨hzW, hzO⟩ ↦ hV_sub (show (⟨z, hzO⟩ : O) ∈ (↑) ⁻¹' W from hzW),
-        hW.inter hO, ⟨hyV, y.2⟩⟩
+        hW.inter hO, ⟨hyV, y.property⟩⟩
     rwa [interior_closedBall_eq_ball (x : X) hr] at hy_int
 
 /-- Every dense subset of a round pseudometric space is round in the induced pseudometric. -/

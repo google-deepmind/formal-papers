@@ -36,6 +36,11 @@ This module develops formal Laurent $q$-series foundations in `R⸨X⸩` and `K�
 * `LaurentSeries.jSeries`, `LaurentSeries.jPair`, `LaurentSeries.isUnit_jSeries`,
   `LaurentSeries.jSeries_ne_zero`, `LaurentSeries.jSeries_X`, `LaurentSeries.jPair_symm`,
   `LaurentSeries.jPair_eq_qBracket_mul_jSeries`.
+
+## References
+
+* Renrong Mao, Ernest X. W. Xia, *A proof of a conjecture of Mao on Beck's partition statistics
+  modulo 8*, arXiv:2307.09853 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -201,7 +206,7 @@ private lemma qPochTailPS_shift {R : Type*} [CommRing R] (c : R⟦X⟧) {q : R�
   induction k generalizing c with
   | zero => simp
   | succ k ih =>
-    rw [TauCeti.qPochhammer_succ_left, hstep c, ih (c * q), mul_assoc, mul_assoc, pow_succ']
+    rw [TauCeti.qPochhammer_succ', hstep c, ih (c * q), mul_assoc, mul_assoc, pow_succ']
 
 theorem qPochInf_of_not_orderTop_pos {R : Type*} [CommRing R] (a : R⸨X⸩) {q : R⸨X⸩}
     (hq : ¬ 0 < q.orderTop) : qPochInf a q = 1 := by classical rw [qPochInf_def, dite_eq_right hq]
@@ -297,7 +302,7 @@ theorem qPochInf_succ_left {R : Type*} [CommRing R] (a : R⸨X⸩) {q : R⸨X⸩
   have hN' : 0 ≤ (a * q ^ (N + 1)).orderTop := by simpa [pow_succ', ← mul_assoc] using hN.le
   rw [qPochInf_eq_qPochhammer_mul_tail a hq hN',
     qPochInf_eq_qPochhammer_mul_tail (a * q) hq hN.le,
-    TauCeti.qPochhammer_succ_left, pow_succ', ← mul_assoc, mul_assoc]
+    TauCeti.qPochhammer_succ', pow_succ', ← mul_assoc, mul_assoc]
 
 /-- Finite-shift factorization `(a; q)_\infty = (a; q)_k (a q^k; q)_\infty` for `0 < q.orderTop`. -/
 theorem qPochInf_eq_qPochhammer_mul {R : Type*} [CommRing R] (a : R⸨X⸩) {q : R⸨X⸩}
@@ -306,7 +311,7 @@ theorem qPochInf_eq_qPochhammer_mul {R : Type*} [CommRing R] (a : R⸨X⸩) {q :
   induction k generalizing a with
   | zero => simp
   | succ k ih =>
-    rw [TauCeti.qPochhammer_succ_left, qPochInf_succ_left a hq, ih (a * q),
+    rw [TauCeti.qPochhammer_succ', qPochInf_succ_left a hq, ih (a * q),
       mul_assoc, mul_assoc, pow_succ']
 
 /-- If `0 < a.orderTop` and `0 < q.orderTop`, then `qPochInf a q` is a unit in `R⸨X⸩`. -/

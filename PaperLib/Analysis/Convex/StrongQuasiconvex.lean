@@ -7,7 +7,8 @@ module
 public import PaperLib.Analysis.Calculus.Gateaux
 public import PaperLib.Analysis.Convex.LowerDiniSubgradient
 public import PaperLib.Analysis.Convex.StrongQuasiconvexProjection
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 import PaperLib.Analysis.Real.DiniIntegral
 import Mathlib.Analysis.Calculus.Deriv.MeanValue

@@ -55,7 +55,7 @@ lemma overlapCoord_def (ℓ ℓ' : ℕ) : overlapCoord ℓ ℓ' = fun Q ↦ (Q (
 
 /-- Coordinate evaluation `overlapCoord ℓ ℓ'` is continuous on `OverlapArray`. -/
 @[fun_prop] lemma continuous_overlapCoord (ℓ ℓ' : ℕ) : Continuous (overlapCoord ℓ ℓ') :=
-  continuous_subtype_val.comp (continuous_apply (ℓ, ℓ'))
+  continuous_subtypeVal.comp (continuous_apply (ℓ, ℓ'))
 
 /-- Coordinate evaluation `overlapCoord ℓ ℓ'` is measurable on `OverlapArray`. -/
 @[fun_prop] lemma measurable_overlapCoord (ℓ ℓ' : ℕ) : Measurable (overlapCoord ℓ ℓ') :=
@@ -193,8 +193,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 private lemma inner_closedBall_mem_Icc (u w : Metric.closedBall (0 : H) 1) :
     ⟪(u : H), (w : H)⟫ ∈ Set.Icc (-1 : ℝ) 1 := by
-  have hu : ‖(u : H)‖ ≤ 1 := by simpa using mem_closedBall_zero_iff.mp u.2
-  have hw : ‖(w : H)‖ ≤ 1 := by simpa using mem_closedBall_zero_iff.mp w.2
+  have hu : ‖(u : H)‖ ≤ 1 := by simpa using mem_closedBall_zero_iff.mp u.property
+  have hw : ‖(w : H)‖ ≤ 1 := by simpa using mem_closedBall_zero_iff.mp w.property
   exact abs_le.mp ((abs_real_inner_le_norm (u : H) (w : H)).trans
     ((mul_le_mul_of_nonneg_left hw (norm_nonneg _)).trans (by linarith)))
 
@@ -211,8 +211,8 @@ def hilbertOverlapMap (v : ℕ → Metric.closedBall (0 : H) 1) : OverlapArray :
 /-- The Gram overlap map `hilbertOverlapMap` is continuous for the product topologies. -/
 @[fun_prop] lemma continuous_hilbertOverlapMap : Continuous (hilbertOverlapMap (H := H)) :=
   continuous_pi fun p ↦ Continuous.subtype_mk
-    (Continuous.inner (continuous_subtype_val.comp (continuous_apply p.1))
-      (continuous_subtype_val.comp (continuous_apply p.2))) _
+    (Continuous.inner (continuous_subtypeVal.comp (continuous_apply p.1))
+      (continuous_subtypeVal.comp (continuous_apply p.2))) _
 
 /-- Every Gram array `hilbertOverlapMap v` lies in the symmetric positive-semidefinite cone
 `psdOverlapCone`. -/
@@ -493,7 +493,7 @@ theorem gibbsOverlapLaw_unitPsdOverlapCone_eq_one (P : Measure Ω) [IsProbabilit
     (gibbsOverlapLaw P G hG : Measure OverlapArray) unitPsdOverlapCone = 1 := by
   let S : Set (Metric.closedBall (0 : H) 1) := {u | ‖(u : H)‖ = 1}
   have hSclosed : IsClosed S :=
-    isClosed_eq (continuous_norm.comp continuous_subtype_val) continuous_const
+    isClosed_eq (continuous_norm.comp continuous_subtypeVal) continuous_const
   let S_inf : Set (ℕ → Metric.closedBall (0 : H) 1) := {v | ∀ ℓ, v ℓ ∈ S}
   have hSinf_meas : MeasurableSet S_inf := by
     have hEq : S_inf = ⋂ ℓ : ℕ, (fun v : ℕ → Metric.closedBall (0 : H) 1 ↦ v ℓ) ⁻¹' S := by

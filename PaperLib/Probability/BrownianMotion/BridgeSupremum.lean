@@ -83,6 +83,11 @@ Brownian motion `W`:
   `ProbabilityTheory.tendsto_measureReal_norm_le_of_tendstoInDistribution_bridge`,
   `ProbabilityTheory.exists_stdBrownianBridgeMeasure_supremum_witness`,
   `ProbabilityTheory.stdWienerMeasure_norm_le_lt_kolmogorovSmirnovCdf_three`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -145,7 +150,7 @@ private lemma summable_exp_neg_mul_int_sq {c : ℝ} (hc : 0 < c) :
     summable_geometric_of_lt_one hr₀ hr₁
   have hnat : Summable (fun n : ℕ ↦ Real.exp (-c * (n : ℝ) ^ 2)) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) (fun n ↦ ?_) hgeom
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     apply Real.exp_le_exp.mpr
     have hn : (n : ℝ) ≤ (n : ℝ) ^ 2 := by
       rcases eq_or_lt_of_le (Nat.zero_le n) with rfl | hpos
@@ -280,8 +285,8 @@ theorem continuousOn_kolmogorovSmirnovCdf_Ioi :
     ContinuousOn kolmogorovSmirnovCdf (Set.Ioi 0) := by
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_iff_continuousAt.mpr fun x₀ ↦ ?_
-  have hx₀_pos : 0 < x₀.1 := x₀.2
-  let c : ℝ := x₀.1 / 2
+  have hx₀_pos : 0 < x₀.val := x₀.property
+  let c : ℝ := x₀.val / 2
   have hc : 0 < c := half_pos hx₀_pos
   have hcont_Ici : ContinuousOn
       (fun x : ℝ ↦ ∑' k : ℤ, (-1 : ℝ) ^ k * Real.exp (-2 * (k : ℝ) ^ 2 * x ^ 2)) (Set.Ici c) := by
@@ -292,10 +297,10 @@ theorem continuousOn_kolmogorovSmirnovCdf_Ioi :
       apply Real.exp_le_exp.mpr
       have hcx : c ^ 2 ≤ x ^ 2 := sq_le_sq' (by linarith [mem_Ici.mp hx]) (mem_Ici.mp hx)
       nlinarith [sq_nonneg (k : ℝ)]
-  have hmem : Set.Ici c ∈ 𝓝 x₀.1 := Ici_mem_nhds (by dsimp [c]; linarith)
-  have hat := (hcont_Ici.continuousAt hmem).comp continuous_subtype_val.continuousAt
+  have hmem : Set.Ici c ∈ 𝓝 x₀.val := Ici_mem_nhds (by dsimp [c]; linarith)
+  have hat := (hcont_Ici.continuousAt hmem).comp continuous_subtypeVal.continuousAt
   refine hat.congr (Eventually.of_forall fun y ↦ ?_)
-  exact (kolmogorovSmirnovCdf_of_pos y.2).symm
+  exact (kolmogorovSmirnovCdf_of_pos y.property).symm
 
 /-- Upper tail limit: `kolmogorovSmirnovCdf x → 1` as `x → +∞`. -/
 theorem tendsto_kolmogorovSmirnovCdf_atTop :
@@ -353,7 +358,7 @@ section BridgePathMeasure
 noncomputable def bridgeProjCLM : C(unitInterval, ℝ) →L[ℝ] C(unitInterval, ℝ) :=
   LinearMap.mkContinuous
     { toFun γ := ⟨fun t ↦ γ t - (t : ℝ) * γ 1,
-        γ.continuous.sub (continuous_subtype_val.mul continuous_const)⟩
+        γ.continuous.sub (continuous_subtypeVal.mul continuous_const)⟩
       map_add' γ₁ γ₂ := by ext t; simp; ring
       map_smul' c γ := by ext t; simp; ring }
     2
@@ -361,9 +366,9 @@ noncomputable def bridgeProjCLM : C(unitInterval, ℝ) →L[ℝ] C(unitInterval,
       rw [Real.norm_eq_abs]
       calc |γ t - (t : ℝ) * γ 1|
           ≤ |γ t| + |(t : ℝ) * γ 1| := abs_sub _ _
-        _ = |γ t| + (t : ℝ) * |γ 1| := by rw [abs_mul, abs_of_nonneg t.2.1]
+        _ = |γ t| + (t : ℝ) * |γ 1| := by rw [abs_mul, abs_of_nonneg t.property.1]
         _ ≤ ‖γ‖ + 1 * ‖γ‖ := add_le_add (γ.norm_coe_le_norm t)
-            (mul_le_mul t.2.2 (γ.norm_coe_le_norm 1) (abs_nonneg _) zero_le_one)
+            (mul_le_mul t.property.2 (γ.norm_coe_le_norm 1) (abs_nonneg _) zero_le_one)
         _ = 2 * ‖γ‖ := by ring)
 
 /-- Pointwise evaluation of `bridgeProjCLM`. -/
@@ -376,7 +381,7 @@ theorem bridgeProjCLM_apply (γ : C(unitInterval, ℝ)) (t : unitInterval) :
 theorem bridgeProjCLM_def (γ : C(unitInterval, ℝ)) :
     bridgeProjCLM γ =
       ⟨fun t ↦ γ t - (t : ℝ) * γ 1,
-        γ.continuous.sub (continuous_subtype_val.mul continuous_const)⟩ := by
+        γ.continuous.sub (continuous_subtypeVal.mul continuous_const)⟩ := by
   rfl
 
 /-- At `t = 0`, `bridgeProjCLM γ 0 = γ 0`. -/
@@ -409,9 +414,9 @@ theorem norm_bridgeProjCLM_sub_self (γ : C(unitInterval, ℝ)) :
   refine le_antisymm ?_ ?_
   · refine (ContinuousMap.norm_le _ (abs_nonneg _)).mpr fun t ↦ ?_
     rw [Real.norm_eq_abs]
-    simp only [ContinuousMap.sub_apply, bridgeProjCLM_apply, sub_sub_cancel_left, abs_neg,
-      abs_mul, abs_of_nonneg t.2.1]
-    exact mul_le_of_le_one_left (abs_nonneg _) t.2.2
+    simp only [sub_apply, bridgeProjCLM_apply, sub_sub_cancel_left, abs_neg,
+      abs_mul, abs_of_nonneg t.property.1]
+    exact mul_le_of_le_one_left (abs_nonneg _) t.property.2
   · have h1 := (bridgeProjCLM γ - γ).norm_coe_le_norm 1
     simpa using h1
 
@@ -433,7 +438,7 @@ theorem coe_stdBrownianBridgeMeasure :
   rfl
 
 private lemma unitInterval_one_mk_nnreal :
-    (⟨(1 : unitInterval).1, (1 : unitInterval).2.1⟩ : ℝ≥0) = 1 := by
+    (⟨(1 : unitInterval).val, (1 : unitInterval).property.1⟩ : ℝ≥0) = 1 := by
   ext; simp
 
 private def gluedRestrict : (ℕ → C(unitInterval, ℝ)) → C(unitInterval, ℝ) :=
@@ -467,8 +472,9 @@ private lemma stdBrownianBridgeMeasure_eq_map_glued :
 
 private lemma bridgeProjCLM_gluedRestrict_apply (ω : ℕ → C(unitInterval, ℝ)) (t : unitInterval) :
     (bridgeProjCLM (gluedRestrict ω)) t =
-      brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω := by
-  have ht_le : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
+      brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω := by
+  have ht_le : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 :=
+      NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
   simp only [bridgeProjCLM_apply, gluedRestrict, unitIntervalRestrict_apply]
   rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_le, unitInterval_one_mk_nnreal]
   simp; rfl
@@ -490,13 +496,13 @@ theorem indepFun_bridgeProjCLM_eval_one :
     intro t
     rw [MeasurableSpace.comap_comp]
     have heq : ((fun f : C(unitInterval, ℝ) ↦ f t) ∘ (bridgeProjCLM ∘ gluedRestrict)) =
-        (fun g : ℝ≥0 → ℝ ↦ g ⟨t.1, t.2.1⟩) ∘
+        (fun g : ℝ≥0 → ℝ ↦ g ⟨t.val, t.property.1⟩) ∘
           (fun ω (s : ℝ≥0) ↦ brownianBridge 1 gluedWienerProcess s ω) := by
       ext ω; exact bridgeProjCLM_gluedRestrict_apply ω t
     rw [heq, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono
-      ((measurable_pi_apply (a := (⟨t.1, t.2.1⟩ : ℝ≥0)) :
-        Measurable fun g : ℝ≥0 → ℝ ↦ g ⟨t.1, t.2.1⟩).comap_le)
+      ((measurable_pi_apply (a := (⟨t.val, t.property.1⟩ : ℝ≥0)) :
+        Measurable fun g : ℝ≥0 → ℝ ↦ g ⟨t.val, t.property.1⟩).comap_le)
   have hcomap_right :
       MeasurableSpace.comap ((fun γ : C(unitInterval, ℝ) ↦ γ 1) ∘ gluedRestrict) inferInstance ≤
         MeasurableSpace.comap (gluedWienerProcess 1) inferInstance := by
@@ -523,9 +529,11 @@ theorem indepFun_bridgeProjCLM_eval_one :
 `gaussianReal 0 ⟨t * (1 - t), _⟩`. -/
 theorem hasLaw_eval_stdBrownianBridgeMeasure (t : unitInterval) :
     HasLaw (fun γ : C(unitInterval, ℝ) ↦ γ t)
-      (gaussianReal 0 ⟨(t : ℝ) * (1 - (t : ℝ)), mul_nonneg t.2.1 (sub_nonneg.mpr t.2.2)⟩)
+      (gaussianReal 0 ⟨(t : ℝ) * (1 -
+          (t : ℝ)), mul_nonneg t.property.1 (sub_nonneg.mpr t.property.2)⟩)
       stdBrownianBridgeMeasure := by
-  have ht_le : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
+  have ht_le : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 :=
+      NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
   have hglued := hasLaw_brownianBridge_of_le isPreBrownianReal_gluedWienerProcess
     (zero_lt_one : (0 : ℝ≥0) < 1) ht_le
   refine ⟨(ContinuousMap.measurable_eval t).aemeasurable, ?_⟩
@@ -533,10 +541,10 @@ theorem hasLaw_eval_stdBrownianBridgeMeasure (t : unitInterval) :
     Measure.map_map (ContinuousMap.measurable_eval t)
       (bridgeProjCLM.continuous.measurable.comp measurable_gluedRestrict)]
   have hcomp : ((fun γ : C(unitInterval, ℝ) ↦ γ t) ∘ (bridgeProjCLM ∘ gluedRestrict)) =
-      brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ :=
+      brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ :=
     funext fun ω ↦ bridgeProjCLM_gluedRestrict_apply ω t
   rw [hcomp, hglued.map_eq]
-  congr 1; apply Subtype.ext; simp; rfl
+  congr 1; ext; simp; rfl
 
 /-- Every coordinate evaluation under `stdBrownianBridgeMeasure` has expectation `0`. -/
 theorem integral_eval_stdBrownianBridgeMeasure (t : unitInterval) :
@@ -546,12 +554,12 @@ theorem integral_eval_stdBrownianBridgeMeasure (t : unitInterval) :
   rw [stdBrownianBridgeMeasure_eq_map_glued,
     integral_map hm.aemeasurable (ContinuousMap.measurable_eval t).aestronglyMeasurable]
   have hcomp : ((fun γ : C(unitInterval, ℝ) ↦ γ t) ∘ (bridgeProjCLM ∘ gluedRestrict)) =
-      brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ :=
+      brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ :=
     funext fun ω ↦ bridgeProjCLM_gluedRestrict_apply ω t
   change ∫ ω, ((fun γ : C(unitInterval, ℝ) ↦ γ t) ∘ (bridgeProjCLM ∘ gluedRestrict)) ω
       ∂stdWienerInfinitePi = 0
   rw [hcomp]
-  exact integral_brownianBridge isPreBrownianReal_gluedWienerProcess 1 ⟨t.1, t.2.1⟩
+  exact integral_brownianBridge isPreBrownianReal_gluedWienerProcess 1 ⟨t.val, t.property.1⟩
 
 /-- Covariance kernel of `stdBrownianBridgeMeasure`: for `s, t : unitInterval`,
 `cov[fun γ ↦ γ s, fun γ ↦ γ t; stdBrownianBridgeMeasure] = min s t - s * t`. -/
@@ -564,15 +572,15 @@ theorem covariance_eval_stdBrownianBridgeMeasure (s t : unitInterval) :
     covariance_map (ContinuousMap.measurable_eval s).aestronglyMeasurable
       (ContinuousMap.measurable_eval t).aestronglyMeasurable hm.aemeasurable]
   have hcomp_s : ((fun γ : C(unitInterval, ℝ) ↦ γ s) ∘ (bridgeProjCLM ∘ gluedRestrict)) =
-      brownianBridge 1 gluedWienerProcess ⟨s.1, s.2.1⟩ :=
+      brownianBridge 1 gluedWienerProcess ⟨s.val, s.property.1⟩ :=
     funext fun ω ↦ bridgeProjCLM_gluedRestrict_apply ω s
   have hcomp_t : ((fun γ : C(unitInterval, ℝ) ↦ γ t) ∘ (bridgeProjCLM ∘ gluedRestrict)) =
-      brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ :=
+      brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ :=
     funext fun ω ↦ bridgeProjCLM_gluedRestrict_apply ω t
   rw [hcomp_s, hcomp_t, covariance_brownianBridge_of_le isPreBrownianReal_gluedWienerProcess
-    (T := 1) (s := ⟨s.1, s.2.1⟩) (t := ⟨t.1, t.2.1⟩) (zero_lt_one : (0 : ℝ≥0) < 1)
-    (NNReal.coe_le_coe.mp (show s.1 ≤ 1 from s.2.2))
-    (NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2))]
+    (T := 1) (s := ⟨s.val, s.property.1⟩) (t := ⟨t.val, t.property.1⟩) (zero_lt_one : (0 : ℝ≥0) < 1)
+    (NNReal.coe_le_coe.mp (show s.val ≤ 1 from s.property.2))
+    (NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2))]
   simp only [NNReal.coe_one, div_one]; rfl
 
 /-- Coordinate evaluation on `unitInterval` under `stdBrownianBridgeMeasure` is a Gaussian
@@ -584,16 +592,17 @@ theorem isGaussianProcess_eval_stdBrownianBridgeMeasure :
     have hm : Measurable (bridgeProjCLM ∘ gluedRestrict) :=
       bridgeProjCLM.continuous.measurable.comp measurable_gluedRestrict
     have hgp := (isGaussianProcess_brownianBridge isPreBrownianReal_gluedWienerProcess 1).comp_right
-      (fun t : unitInterval ↦ (⟨t.1, t.2.1⟩ : ℝ≥0))
+      (fun t : unitInterval ↦ (⟨t.val, t.property.1⟩ : ℝ≥0))
     have hlaw := hgp.hasGaussianLaw I
     have hproj : Measurable (fun γ : C(unitInterval, ℝ) ↦ I.restrict (fun t ↦ γ t)) :=
-      Measurable.of_eval fun t ↦ ContinuousMap.measurable_eval t.1
+      Measurable.of_eval fun t ↦ ContinuousMap.measurable_eval t.val
     refine ⟨hproj.aemeasurable, ?_⟩
     rw [stdBrownianBridgeMeasure_eq_map_glued, Measure.map_map hproj hm]
     have heq : ((fun γ : C(unitInterval, ℝ) ↦ I.restrict (fun t ↦ γ t)) ∘
         (bridgeProjCLM ∘ gluedRestrict)) =
-        fun ω ↦ I.restrict (fun t ↦ brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω) := by
-      ext ω t; exact bridgeProjCLM_gluedRestrict_apply ω t.1
+        fun ω ↦ I.restrict
+          (fun t ↦ brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω) := by
+      ext ω t; exact bridgeProjCLM_gluedRestrict_apply ω t.val
     rw [heq]
     exact hlaw.isGaussian_map
 
@@ -610,7 +619,7 @@ theorem stdBrownianBridgeMeasure_singleton_zero :
   rw [hpre, ← Measure.map_apply (ContinuousMap.measurable_eval thalf) (measurableSet_singleton 0),
     hlaw]
   have hv : (⟨(thalf : ℝ) * (1 - (thalf : ℝ)),
-      mul_nonneg thalf.2.1 (sub_nonneg.mpr thalf.2.2)⟩ : ℝ≥0) ≠ 0 := by
+      mul_nonneg thalf.property.1 (sub_nonneg.mpr thalf.property.2)⟩ : ℝ≥0) ≠ 0 := by
     intro h
     have hc : (thalf : ℝ) * (1 - (thalf : ℝ)) = 0 := congrArg NNReal.toReal h
     norm_num [thalf] at hc
@@ -636,7 +645,8 @@ theorem IsBrownianReal.hasLaw_sSup_abs_brownianBridge
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) :
     HasLaw
-      (fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦ |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω|) '' Set.univ))
+      (fun ω ↦ sSup ((fun t : Set.Icc
+          (0 : ℝ) 1 ↦ |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω|) '' Set.univ))
       ((stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).map norm) P := by
   classical
   let W' : ℝ≥0 → Ω → ℝ := fun t ω ↦ if Continuous (fun s ↦ W s ω) then W t ω else 0
@@ -664,7 +674,8 @@ theorem IsBrownianReal.hasLaw_sSup_abs_brownianBridge
   simp only [Function.comp_apply]
   rw [norm_continuousMap_eq_sSup_Icc]
   congr 1; ext y; constructor <;> rintro ⟨t, ht, rfl⟩ <;> refine ⟨t, ht, ?_⟩ <;>
-    (have ht_le : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
+    (have ht_le : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 :=
+        NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
      simp only [bridgeProjCLM_apply, R', unitIntervalRestrict_apply, W', hcont, ↓reduceIte]
      rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_le, unitInterval_one_mk_nnreal]
      simp; rfl)
@@ -675,7 +686,7 @@ theorem IsBrownianReal.identDistrib_sSup_abs_brownianBridge_norm
     (hW : IsBrownianReal W P) :
     IdentDistrib
       (fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω|) '' Set.univ))
+        |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω|) '' Set.univ))
       (fun γ : C(unitInterval, ℝ) ↦ ‖γ‖) P stdBrownianBridgeMeasure :=
   ⟨(hW.hasLaw_sSup_abs_brownianBridge).aemeasurable, continuous_norm.measurable.aemeasurable,
     (hW.hasLaw_sSup_abs_brownianBridge).map_eq⟩
@@ -942,14 +953,14 @@ theorem IsBrownianReal.measureReal_sSup_abs_brownianBridge_le
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) (x : ℝ) :
     P.real {ω | sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω|) '' Set.univ) ≤ x} =
+        |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω|) '' Set.univ) ≤ x} =
       kolmogorovSmirnovCdf x := by
   have hlaw := hW.hasLaw_sSup_abs_brownianBridge
   rw [measureReal_def,
     show {ω | sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω|) '' Set.univ) ≤ x} =
+        |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω|) '' Set.univ) ≤ x} =
       (fun ω ↦ sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω|) '' Set.univ)) ⁻¹' Set.Iic x from rfl,
+        |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω|) '' Set.univ)) ⁻¹' Set.Iic x from rfl,
     ← Measure.map_apply_of_aemeasurable hlaw.aemeasurable measurableSet_Iic,
     hlaw.map_eq, Measure.map_apply continuous_norm.measurable measurableSet_Iic,
     ← measureReal_def]
@@ -962,7 +973,7 @@ for any `IsBrownianReal W P` and any `x : ℝ`,
 theorem IsBrownianReal.measureReal_iSup_abs_brownianBridge_le
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) (x : ℝ) :
-    P.real {ω | (⨆ t : unitInterval, |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω|) ≤ x} =
+    P.real {ω | (⨆ t : unitInterval, |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω|) ≤ x} =
       kolmogorovSmirnovCdf x := by
   simpa only [iSup, Set.image_univ] using hW.measureReal_sSup_abs_brownianBridge_le x
 
@@ -972,7 +983,7 @@ theorem IsBrownianReal.measureReal_sSup_abs_brownianBridge_le_eq_tsum
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) {x : ℝ} (hx : 0 < x) :
     P.real {ω | sSup ((fun t : Set.Icc (0 : ℝ) 1 ↦
-        |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω|) '' Set.univ) ≤ x} =
+        |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω|) '' Set.univ) ≤ x} =
       ∑' k : ℤ, (-1 : ℝ) ^ k * Real.exp (-2 * (k : ℝ) ^ 2 * x ^ 2) :=
   (hW.measureReal_sSup_abs_brownianBridge_le x).trans (kolmogorovSmirnovCdf_of_pos hx)
 
@@ -981,7 +992,7 @@ theorem IsBrownianReal.measureReal_sSup_abs_brownianBridge_le_eq_tsum
 theorem IsBrownianReal.measureReal_iSup_abs_brownianBridge_le_eq_tsum
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
     (hW : IsBrownianReal W P) {x : ℝ} (hx : 0 < x) :
-    P.real {ω | (⨆ t : unitInterval, |brownianBridge 1 W ⟨t.1, t.2.1⟩ ω|) ≤ x} =
+    P.real {ω | (⨆ t : unitInterval, |brownianBridge 1 W ⟨t.val, t.property.1⟩ ω|) ≤ x} =
       ∑' k : ℤ, (-1 : ℝ) ^ k * Real.exp (-2 * (k : ℝ) ^ 2 * x ^ 2) :=
   (hW.measureReal_iSup_abs_brownianBridge_le x).trans (kolmogorovSmirnovCdf_of_pos hx)
 
@@ -1066,7 +1077,7 @@ theorem kolmogorovSmirnovCdf_pos_of_pos {x : ℝ} (hx : 0 < x) :
       {ω | ‖gluedRestrict ω‖ ≤ x / 2} := fun ω hω ↦
     (ContinuousMap.norm_le (gluedRestrict ω) (half_pos hx).le).mpr fun t ↦ by
       rw [Real.norm_eq_abs, gluedRestrict, unitIntervalRestrict_apply]
-      exact hω ⟨t.1, t.2.1⟩ (NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2))
+      exact hω ⟨t.val, t.property.1⟩ (NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2))
   have hpos_W : 0 < (stdWienerMeasure : Measure C(unitInterval, ℝ)).real {γ | ‖γ‖ ≤ x / 2} := by
     rw [measureReal_def, ← map_gluedRestrict, Measure.map_apply measurable_gluedRestrict
       (isClosed_le continuous_norm continuous_const).measurableSet, ← measureReal_def]
@@ -1177,15 +1188,11 @@ theorem tendsto_measureReal_norm_le_of_tendstoInDistribution_bridge
     {Z : ∀ i, Ω i → C(unitInterval, ℝ)} {l : Filter ι}
     (hZ : TendstoInDistribution Z l id P stdBrownianBridgeMeasure) (x : ℝ) :
     Tendsto (fun i ↦ (P i).real {ω | ‖Z i ω‖ ≤ x}) l (𝓝 (kolmogorovSmirnovCdf x)) := by
-  have hId : (⟨(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).map id,
-      (Measure.isProbabilityMeasure_map_iff aemeasurable_id).mpr inferInstance⟩ :
-      ProbabilityMeasure C(unitInterval, ℝ)) = stdBrownianBridgeMeasure :=
-    ProbabilityMeasure.toMeasure_injective (by simp)
   have ht := hZ.tendsto
-  rw [hId] at ht
+  simp only [Measure.map_id, ProbabilityMeasure.toProbabilityMeasure_coe] at ht
   have hlim := tendsto_measureReal_norm_le_of_tendsto_stdBrownianBridgeMeasure ht x
   refine hlim.congr fun i ↦ ?_
-  simp only [ProbabilityMeasure.coe_mk, measureReal_def]
+  simp only [Measure.coe_toProbabilityMeasure, measureReal_def]
   rw [Measure.map_apply_of_aemeasurable (hZ.forall_aemeasurable i)
     (isClosed_le continuous_norm continuous_const).measurableSet]
   rfl
@@ -1200,9 +1207,10 @@ theorem exists_stdBrownianBridgeMeasure_supremum_witness :
       (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).real {γ | ‖γ‖ ≤ 1} < 1 ∧
       (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).real {γ | ‖γ‖ ≤ 0} = 0 ∧
       0 < stdWienerInfinitePi.real {ω |
-        (⨆ t : unitInterval, |brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω|) ≤ 1} ∧
+        (⨆ t : unitInterval, |brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω|) ≤ 1} ∧
       stdWienerInfinitePi.real {ω |
-        (⨆ t : unitInterval, |brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω|) ≤ 1} < 1 := by
+        (⨆ t : unitInterval, |brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω|) ≤
+            1} < 1 := by
   have hnt : Nontrivial C(unitInterval, ℝ) := ⟨⟨0, 1, fun h ↦ by
     have h0 := congrArg (fun f : C(unitInterval, ℝ) ↦ f 0) h; norm_num at h0⟩⟩
   have hpos1 : 0 < kolmogorovSmirnovCdf 1 := kolmogorovSmirnovCdf_pos_of_pos one_pos
@@ -1263,7 +1271,7 @@ theorem stdWienerMeasure_norm_le_lt_kolmogorovSmirnovCdf_three :
       linarith [Real.add_one_lt_exp (one_ne_zero : (1 : ℝ) ≠ 0)]
     have hexp10 : 2 * √(2 * Real.pi) < Real.exp 10 := by
       have hpow : (2 : ℝ) ^ 10 < Real.exp 10 := by
-        rw [show (10 : ℝ) = ((10 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+        rw [show (10 : ℝ) = ((10 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
         exact pow_lt_pow_left₀ hexp1 (by norm_num) (by norm_num)
       linarith
     have hmul := mul_lt_mul_of_pos_right hexp10 (Real.exp_pos (-18))

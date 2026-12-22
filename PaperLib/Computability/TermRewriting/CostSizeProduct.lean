@@ -1,9 +1,8 @@
 module
 
-public import Cslib.Foundations.Relation.Termination
 public import Mathlib.Basic.FunLike.Basic
-public import Mathlib.Data.Set.Defs
-import Mathlib.Data.Nat.Basic
+public import Mathlib.Data.Nat.Basic
+public import Mathlib.Data.Set.Basic
 
 /-!
 # Extended Well-Founded Sets, Monotonic Function Spaces, and Cost-Size Products
@@ -148,7 +147,7 @@ def unitQuasiOrderedSetWithMin : QuasiOrderedSetWithMin PUnit :=
     (fun _ _ ↦ trivial) (fun _ ↦ trivial)
 
 /-- An extended well-founded set `(α, >, ≥)`: a nonempty set `α` equipped with a quasi-order
-`ge` and a transitive terminating order `gt` (`Relation.Terminating gt`) compatible with `ge`
+`ge` and a transitive terminating order `gt` (`WellFounded (flip gt)`) compatible with `ge`
 via `gt x y → ge x y` and `gt x y → ge y z → gt x z`. -/
 structure ExtendedWellFoundedSet (α : Type u) : Type u extends QuasiOrderedSet α where
   /-- The underlying strict well-founded order relation `{(x, y) | x > y}`. -/
@@ -156,7 +155,7 @@ structure ExtendedWellFoundedSet (α : Type u) : Type u extends QuasiOrderedSet 
   /-- Transitivity of `gtRel`. -/
   gt_trans' : ∀ {x y z : α}, (x, y) ∈ gtRel → (y, z) ∈ gtRel → (x, z) ∈ gtRel
   /-- Well-foundedness of `gtRel` (absence of infinite descending chains `x₀ > x₁ > x₂ > ⋯`). -/
-  gt_terminating' : Relation.Terminating (fun x y ↦ (x, y) ∈ gtRel)
+  gt_terminating' : WellFounded (fun y x ↦ (x, y) ∈ gtRel)
   /-- Compatibility (inclusion): `x > y` implies `x ≥ y`. -/
   ge_of_gt' : ∀ {x y : α}, (x, y) ∈ gtRel → (x, y) ∈ geRel
   /-- Right compatibility: `x > y` and `y ≥ z` imply `x > z`. -/
@@ -174,7 +173,7 @@ def gt (x y : α) : Prop :=
 @[simp]
 theorem gt_mk (q : QuasiOrderedSet α) (gtRel : Set (α × α))
     (gt_trans' : ∀ {x y z : α}, (x, y) ∈ gtRel → (y, z) ∈ gtRel → (x, z) ∈ gtRel)
-    (gt_terminating' : Relation.Terminating (fun x y ↦ (x, y) ∈ gtRel))
+    (gt_terminating' : WellFounded (fun y x ↦ (x, y) ∈ gtRel))
     (ge_of_gt' : ∀ {x y : α}, (x, y) ∈ gtRel → (x, y) ∈ q.geRel)
     (gt_of_gt_of_ge' : ∀ {x y z : α}, (x, y) ∈ gtRel → (y, z) ∈ q.geRel → (x, z) ∈ gtRel)
     (x y : α) :
@@ -186,8 +185,8 @@ theorem gt_mk (q : QuasiOrderedSet α) (gtRel : Set (α × α))
 theorem gt_trans {x y z : α} (h₁ : A.gt x y) (h₂ : A.gt y z) : A.gt x z :=
   A.gt_trans' h₁ h₂
 
-/-- Well-foundedness (`Relation.Terminating`) of `A.gt`. -/
-theorem gt_terminating : Relation.Terminating A.gt :=
+/-- Well-foundedness (`WellFounded (flip A.gt)`) of `A.gt`. -/
+theorem gt_terminating : WellFounded (fun y x ↦ A.gt x y) :=
   A.gt_terminating'
 
 /-- Compatibility (inclusion): `A.gt x y` implies `A.ge x y`. -/
@@ -199,8 +198,11 @@ theorem gt_of_gt_of_ge {x y z : α} (h₁ : A.gt x y) (h₂ : A.ge y z) : A.gt x
   A.gt_of_gt_of_ge' h₁ h₂
 
 /-- Irreflexivity of `gt` in any `ExtendedWellFoundedSet`. -/
-theorem gt_irrefl (x : α) : ¬ A.gt x x :=
-  fun h ↦ A.gt_terminating.to_acyclic.irrefl x (.single h)
+theorem gt_irrefl (x : α) : ¬ A.gt x x := by
+  intro h
+  have hacc : Acc (fun y x ↦ A.gt x y) x := A.gt_terminating.apply x
+  induction hacc with
+  | intro y _ ih => exact ih y h h
 
 /-- Asymmetry of `gt` in any `ExtendedWellFoundedSet`. -/
 theorem gt_asymm {x y : α} (hxy : A.gt x y) (hyx : A.gt y x) : False :=
@@ -213,13 +215,13 @@ end ExtendedWellFoundedSet
 def natExtendedWellFoundedSet : ExtendedWellFoundedSet ℕ where
   geRel := { p | p.1 ≥ p.2 }
   nonempty := ⟨0⟩
-  ge_refl' x := le_refl x
-  ge_trans' {x _ z} h₁ h₂ := show z ≤ x from le_trans h₂ h₁
+  ge_refl' x := Nat.le_refl x
+  ge_trans' {x _ z} h₁ h₂ := show z ≤ x from Nat.le_trans h₂ h₁
   gtRel := { p | p.1 > p.2 }
-  gt_trans' {x _ z} h₁ h₂ := show z < x from lt_trans h₂ h₁
+  gt_trans' {x _ z} h₁ h₂ := show z < x from Nat.lt_trans h₂ h₁
   gt_terminating' := Nat.lt_wfRel.wf
-  ge_of_gt' {x y} h := show y ≤ x from le_of_lt h
-  gt_of_gt_of_ge' {x _ z} h₁ h₂ := show z < x from lt_of_le_of_lt h₂ h₁
+  ge_of_gt' {x y} h := show y ≤ x from Nat.le_of_lt h
+  gt_of_gt_of_ge' {x _ z} h₁ h₂ := show z < x from Nat.lt_of_le_of_lt h₂ h₁
 
 /-- A weakly monotonic function `f : α → β` between quasi-ordered sets `A` and `B`, satisfying
 `A.ge x y → B.ge (f x) (f y)`. -/

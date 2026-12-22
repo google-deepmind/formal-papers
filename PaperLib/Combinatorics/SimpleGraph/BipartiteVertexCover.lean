@@ -78,6 +78,11 @@ admitting a finite vertex cover:
   `SimpleGraph.canonicalBipartiteVertexCover_bot_zero`,
   `SimpleGraph.infinite_canonicalBipartiteVertexCover_bot_zero`,
   `SimpleGraph.not_isMinWeightVertexCover_canonicalBipartiteVertexCover_bot_zero`.
+
+## References
+
+* Anton A. Klyachko, Mikhail S. Terekhov, *Invariant systems of weighted representatives*,
+  arXiv:2306.11883 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,7 +244,7 @@ theorem isMinWeightVertexCover_bot_of_pos {w : V → ℕ} (hw : ∀ v, 0 < w v) 
     have hzero : ∑ v ∈ hC.toFinset, w v = 0 := Nat.eq_zero_of_le_zero hle
     have hempty : hC.toFinset = ∅ := by
       by_contra hne
-      obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hpos : 0 < ∑ v ∈ hC.toFinset, w v :=
         Finset.sum_pos' (fun v _ ↦ Nat.zero_le _) ⟨x, hx, hw x⟩
       omega
@@ -594,7 +599,7 @@ theorem IsBipartiteWith.canonicalBipartiteVertexCover_eq_of_ncard_min {G : Simpl
     have hdiff_zero : ∑ v ∈ hC'.finite.toFinset \ hC₀.finite.toFinset, w v = 0 := by omega
     have hdiff_empty : hC'.finite.toFinset \ hC₀.finite.toFinset = ∅ := by
       by_contra hne
-      obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hpos : 0 < ∑ v ∈ hC'.finite.toFinset \ hC₀.finite.toFinset, w v :=
         Finset.sum_pos' (fun v _ ↦ Nat.zero_le _) ⟨x, hx, hw x⟩
       omega

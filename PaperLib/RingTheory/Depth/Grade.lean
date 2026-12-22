@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.Depth.Basic
 public import Mathlib.RingTheory.Regular.Category
 
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap

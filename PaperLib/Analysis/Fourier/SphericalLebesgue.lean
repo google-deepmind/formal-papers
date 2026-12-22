@@ -85,7 +85,7 @@ private lemma continuous_pi_zpow {n : ℕ} (α : Fin n → ℤ) :
         (fun w : Circle ↦ (w : ℂ)) ∘ (fun w : Circle ↦ w ^ (α j)) ∘ fun z ↦ z j :=
       funext fun z ↦ by simp [Circle.coe_zpow]
     rw [h]
-    exact (continuous_subtype_val.comp hpow).comp (continuous_apply j)
+    exact (continuous_subtypeVal.comp hpow).comp (continuous_apply j)
   suffices ∀ t : Finset (Fin n), Continuous fun z : Fin n → Circle ↦ ∏ j ∈ t, (z j : ℂ) ^ (α j)
     from this Finset.univ
   intro t
@@ -266,7 +266,7 @@ private lemma fourier_indicator_latticeUnitCube {n : ℕ} (α : Fin n → ℤ)
     rw [integral_indicator measurableSet_Ico, integral_Ico_exp_eq_sinc]
     congr 1
     dsimp only [circleExpTwoPi]
-    rw [Circle.coe_exp, ← Complex.exp_int_mul]
+    rw [Circle.coe_exp, ← Complex.exp_intCast_mul]
     congr 1
     push_cast; ring
   simp_rw [hfac, Finset.prod_mul_distrib, Complex.ofReal_prod]

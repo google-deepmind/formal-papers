@@ -35,6 +35,11 @@ continued-fraction convergent denominators modulo `v ≥ 2`:
   `GenContFract.add_one_le_admissibleModPairCard`, `GenContFract.convDenModPair`,
   `GenContFract.convDenModPair_succ`, `GenContFract.exists_five_step_continuantModStep`:
   arithmetic bounds, denominator residue evolution, and uniform five-step transitivity on `G_v`.
+
+## References
+
+* Lorenz Frühwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,75 +235,76 @@ def continuantModStep (v : ℕ) (a : ℤ) :
     {p : Fin v × Fin v // p ∈ admissibleModPairs v} ≃
       {p : Fin v × Fin v // p ∈ admissibleModPairs v} where
   toFun g :=
-    ⟨(g.1.2, ⟨((a * (g.1.2.val : ℤ) + (g.1.1.val : ℤ)) % (v : ℤ)).toNat,
-        toNat_emod_lt g.1.1.pos _⟩),
+    ⟨(g.val.2, ⟨((a * (g.val.2.val : ℤ) + (g.val.1.val : ℤ)) % (v : ℤ)).toNat,
+        toNat_emod_lt g.val.1.pos _⟩),
       by
-        rw [mem_admissibleModPairs_iff, gcd_three_step g.1.1.pos a]
-        exact mem_admissibleModPairs_iff.mp g.2⟩
+        rw [mem_admissibleModPairs_iff, gcd_three_step g.val.1.pos a]
+        exact mem_admissibleModPairs_iff.mp g.property⟩
   invFun g :=
-    ⟨(⟨(((g.1.2.val : ℤ) - a * (g.1.1.val : ℤ)) % (v : ℤ)).toNat,
-        toNat_emod_lt g.1.1.pos _⟩, g.1.1),
+    ⟨(⟨(((g.val.2.val : ℤ) - a * (g.val.1.val : ℤ)) % (v : ℤ)).toNat,
+        toNat_emod_lt g.val.1.pos _⟩, g.val.1),
       by
-        have hv : 0 < v := g.1.1.pos
-        set u₁ := (((g.1.2.val : ℤ) - a * (g.1.1.val : ℤ)) % (v : ℤ)).toNat
-        have hback : ((a * (g.1.1.val : ℤ) + (u₁ : ℤ)) % (v : ℤ)).toNat = g.1.2.val := by
-          have hu₁ : (u₁ : ℤ) = ((g.1.2.val : ℤ) - a * (g.1.1.val : ℤ)) % (v : ℤ) :=
+        have hv : 0 < v := g.val.1.pos
+        set u₁ := (((g.val.2.val : ℤ) - a * (g.val.1.val : ℤ)) % (v : ℤ)).toNat
+        have hback : ((a * (g.val.1.val : ℤ) + (u₁ : ℤ)) % (v : ℤ)).toNat = g.val.2.val := by
+          have hu₁ : (u₁ : ℤ) = ((g.val.2.val : ℤ) - a * (g.val.1.val : ℤ)) % (v : ℤ) :=
             natCast_toNat_emod hv _
-          have hmod : (a * (g.1.1.val : ℤ) + (u₁ : ℤ)) % (v : ℤ) = g.1.2.val := by
+          have hmod : (a * (g.val.1.val : ℤ) + (u₁ : ℤ)) % (v : ℤ) = g.val.2.val := by
             rw [hu₁, Int.add_emod, Int.emod_emod, ← Int.add_emod,
-              show a * (g.1.1.val : ℤ) + ((g.1.2.val : ℤ) - a * (g.1.1.val : ℤ)) = g.1.2.val
+              show a * (g.val.1.val : ℤ) + ((g.val.2.val : ℤ) - a * (g.val.1.val : ℤ)) = g.val.2.val
                 by ring,
-              Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr g.1.2.isLt)]
+              Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr g.val.2.isLt)]
           rw [hmod, Int.toNat_natCast]
-        rw [mem_admissibleModPairs_iff, ← gcd_three_step hv a u₁ g.1.1.val, hback]
-        exact mem_admissibleModPairs_iff.mp g.2⟩
+        rw [mem_admissibleModPairs_iff, ← gcd_three_step hv a u₁ g.val.1.val, hback]
+        exact mem_admissibleModPairs_iff.mp g.property⟩
   left_inv g := by
     refine Subtype.ext (Prod.ext (Fin.ext ?_) rfl)
-    have hv : 0 < v := g.1.1.pos
-    have hw : ((((a * (g.1.2.val : ℤ) + (g.1.1.val : ℤ)) % (v : ℤ)).toNat : ℕ) : ℤ) =
-        (a * (g.1.2.val : ℤ) + (g.1.1.val : ℤ)) % (v : ℤ) := natCast_toNat_emod hv _
+    have hv : 0 < v := g.val.1.pos
+    have hw : ((((a * (g.val.2.val : ℤ) + (g.val.1.val : ℤ)) % (v : ℤ)).toNat : ℕ) : ℤ) =
+        (a * (g.val.2.val : ℤ) + (g.val.1.val : ℤ)) % (v : ℤ) := natCast_toNat_emod hv _
     dsimp only
     rw [hw, Int.sub_emod, Int.emod_emod, ← Int.sub_emod,
-      show a * (g.1.2.val : ℤ) + (g.1.1.val : ℤ) - a * (g.1.2.val : ℤ) = g.1.1.val by ring,
-      Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr g.1.1.isLt), Int.toNat_natCast]
+      show a * (g.val.2.val : ℤ) + (g.val.1.val : ℤ) - a * (g.val.2.val : ℤ) = g.val.1.val by ring,
+      Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr g.val.1.isLt), Int.toNat_natCast]
   right_inv g := by
     refine Subtype.ext (Prod.ext rfl (Fin.ext ?_))
-    have hv : 0 < v := g.1.1.pos
-    have hw : (((((g.1.2.val : ℤ) - a * (g.1.1.val : ℤ)) % (v : ℤ)).toNat : ℕ) : ℤ) =
-        ((g.1.2.val : ℤ) - a * (g.1.1.val : ℤ)) % (v : ℤ) := natCast_toNat_emod hv _
+    have hv : 0 < v := g.val.1.pos
+    have hw : (((((g.val.2.val : ℤ) - a * (g.val.1.val : ℤ)) % (v : ℤ)).toNat : ℕ) : ℤ) =
+        ((g.val.2.val : ℤ) - a * (g.val.1.val : ℤ)) % (v : ℤ) := natCast_toNat_emod hv _
     dsimp only
     rw [hw, Int.add_emod, Int.emod_emod, ← Int.add_emod,
-      show a * (g.1.1.val : ℤ) + ((g.1.2.val : ℤ) - a * (g.1.1.val : ℤ)) = g.1.2.val by ring,
-      Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr g.1.2.isLt), Int.toNat_natCast]
+      show a * (g.val.1.val : ℤ) + ((g.val.2.val : ℤ) - a * (g.val.1.val : ℤ)) =
+          g.val.2.val by ring,
+      Int.emod_eq_of_lt (Int.natCast_nonneg _) (Int.ofNat_lt.mpr g.val.2.isLt), Int.toNat_natCast]
 
 @[simp, grind =]
 theorem continuantModStep_fst (v : ℕ) (a : ℤ)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) :
-    (continuantModStep v a g).1.1 = g.1.2 := by rfl
+    (continuantModStep v a g).val.1 = g.val.2 := by rfl
 
 @[simp, grind =]
 theorem continuantModStep_snd_val (v : ℕ) (a : ℤ)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) :
-    (continuantModStep v a g).1.2.val =
-      ((a * (g.1.2.val : ℤ) + (g.1.1.val : ℤ)) % (v : ℤ)).toNat := by rfl
+    (continuantModStep v a g).val.2.val =
+      ((a * (g.val.2.val : ℤ) + (g.val.1.val : ℤ)) % (v : ℤ)).toNat := by rfl
 
 @[simp, grind =]
 theorem continuantModStep_symm_fst_val (v : ℕ) (a : ℤ)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) :
-    ((continuantModStep v a).symm g).1.1.val =
-      (((g.1.2.val : ℤ) - a * (g.1.1.val : ℤ)) % (v : ℤ)).toNat := by rfl
+    ((continuantModStep v a).symm g).val.1.val =
+      (((g.val.2.val : ℤ) - a * (g.val.1.val : ℤ)) % (v : ℤ)).toNat := by rfl
 
 @[simp, grind =]
 theorem continuantModStep_symm_snd (v : ℕ) (a : ℤ)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) :
-    ((continuantModStep v a).symm g).1.2 = g.1.1 := by rfl
+    ((continuantModStep v a).symm g).val.2 = g.val.1 := by rfl
 
 /-- Coordinate formula for `GenContFract.continuantModStep`. -/
 theorem continuantModStep_def (v : ℕ) (a : ℤ)
     (g : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) :
-    (continuantModStep v a g).1.1 = g.1.2 ∧
-      (continuantModStep v a g).1.2.val =
-        ((a * (g.1.2.val : ℤ) + (g.1.1.val : ℤ)) % (v : ℤ)).toNat := by
+    (continuantModStep v a g).val.1 = g.val.2 ∧
+      (continuantModStep v a g).val.2.val =
+        ((a * (g.val.2.val : ℤ) + (g.val.1.val : ℤ)) % (v : ℤ)).toNat := by
   exact ⟨rfl, rfl⟩
 
 /-- Periodicity of `continuantModStep` in `a` modulo `v`. -/
@@ -353,19 +359,19 @@ noncomputable def convDenModPair {v : ℕ} (hv : 2 ≤ v) (x : ℝ) (n : ℕ) :
 
 /-- Definitional formula for `GenContFract.convDenModPair`. -/
 theorem convDenModPair_def {v : ℕ} (hv : 2 ≤ v) (x : ℝ) (n : ℕ) :
-    (convDenModPair hv x n).1 =
+    (convDenModPair hv x n).val =
       (⟨Dynamics.convDenPred x n % v, Nat.mod_lt _ (by omega)⟩,
         ⟨Dynamics.convDen x n % v, Nat.mod_lt _ (by omega)⟩) := by rfl
 
 @[simp, grind =]
 theorem convDenModPair_zero {v : ℕ} (hv : 2 ≤ v) (x : ℝ) :
-    (convDenModPair hv x 0).1 = (⟨0, by omega⟩, ⟨1, by omega⟩) := by
+    (convDenModPair hv x 0).val = (⟨0, by omega⟩, ⟨1, by omega⟩) := by
   simp [convDenModPair_def, Nat.mod_eq_of_lt hv]
 
 /-- For `n ≥ 1`, `convDenModPair hv x n` has coordinates
 `(Dynamics.convDen x (n - 1) % v, Dynamics.convDen x n % v)`. -/
 theorem convDenModPair_of_pos {v : ℕ} (hv : 2 ≤ v) (x : ℝ) {n : ℕ} (hn : 1 ≤ n) :
-    (convDenModPair hv x n).1 =
+    (convDenModPair hv x n).val =
       (⟨Dynamics.convDen x (n - 1) % v, Nat.mod_lt _ (by omega)⟩,
         ⟨Dynamics.convDen x n % v, Nat.mod_lt _ (by omega)⟩) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
@@ -545,19 +551,19 @@ private lemma exists_coprime_step_forward {v : ℕ} (hv : 2 ≤ v) {w₁ w₂ : 
 private lemma exists_coprime_step_backward {v : ℕ} (hv : 2 ≤ v)
     (h : {p : Fin v × Fin v // p ∈ admissibleModPairs v}) :
     ∃ d₅ ∈ Finset.Icc 1 v,
-      Nat.Coprime (((continuantModStep v (d₅ : ℤ)).symm h).1.1.val) v := by
-  have hgcd' : Nat.gcd (Nat.gcd h.1.2.val h.1.1.val) v = 1 := by
-    rw [Nat.gcd_comm h.1.2.val]; exact mem_admissibleModPairs_iff.mp h.2
+      Nat.Coprime (((continuantModStep v (d₅ : ℤ)).symm h).val.1.val) v := by
+  have hgcd' : Nat.gcd (Nat.gcd h.val.2.val h.val.1.val) v = 1 := by
+    rw [Nat.gcd_comm h.val.2.val]; exact mem_admissibleModPairs_iff.mp h.property
   obtain ⟨c, hc_mem, hc_cop⟩ := exists_coprime_step_forward hv hgcd'
   rw [Finset.mem_Icc] at hc_mem
   set d₅ : ℕ := if c = v then v else v - c
   have hd₅_mem : d₅ ∈ Finset.Icc 1 v := by
     rw [Finset.mem_Icc]; dsimp only [d₅]; split_ifs <;> omega
   refine ⟨d₅, hd₅_mem, ?_⟩
-  have heq : (((h.1.2.val : ℤ) - (d₅ : ℤ) * (h.1.1.val : ℤ)) % (v : ℤ)).toNat =
-      (c * h.1.1.val + h.1.2.val) % v := by
-    have hmod_int : ((h.1.2.val : ℤ) - (d₅ : ℤ) * (h.1.1.val : ℤ)) % (v : ℤ) =
-        (((c * h.1.1.val + h.1.2.val) % v : ℕ) : ℤ) := by
+  have heq : (((h.val.2.val : ℤ) - (d₅ : ℤ) * (h.val.1.val : ℤ)) % (v : ℤ)).toNat =
+      (c * h.val.1.val + h.val.2.val) % v := by
+    have hmod_int : ((h.val.2.val : ℤ) - (d₅ : ℤ) * (h.val.1.val : ℤ)) % (v : ℤ) =
+        (((c * h.val.1.val + h.val.2.val) % v : ℕ) : ℤ) := by
       rw [Int.natCast_emod]
       push_cast
       have hcd : (-(d₅ : ℤ)) % (v : ℤ) = (c : ℤ) % (v : ℤ) := by
@@ -565,8 +571,8 @@ private lemma exists_coprime_step_backward {v : ℕ} (hv : 2 ≤ v)
         · subst hcv; simp
         · rw [Nat.cast_sub hc_mem.2, show -((v : ℤ) - (c : ℤ)) = (c : ℤ) - (v : ℤ) by ring,
             Int.sub_emod_right]
-      rw [sub_eq_add_neg, add_comm (h.1.2.val : ℤ),
-        show -((d₅ : ℤ) * (h.1.1.val : ℤ)) = (-(d₅ : ℤ)) * (h.1.1.val : ℤ) by ring,
+      rw [sub_eq_add_neg, add_comm (h.val.2.val : ℤ),
+        show -((d₅ : ℤ) * (h.val.1.val : ℤ)) = (-(d₅ : ℤ)) * (h.val.1.val : ℤ) by ring,
         Int.add_emod, Int.mul_emod, hcd, ← Int.mul_emod, ← Int.add_emod]
     rw [hmod_int, Int.toNat_natCast]
   simpa only [continuantModStep_symm_fst_val, heq] using hc_cop
@@ -607,35 +613,35 @@ theorem exists_five_step_continuantModStep {v : ℕ} (hv : 2 ≤ v)
         (continuantModStep v d₂ (continuantModStep v d₁ g)))) = h := by
   have : NeZero v := ⟨by omega⟩
   obtain ⟨d₁, hd₁_mem, hd₁_cop⟩ :=
-    exists_coprime_step_forward hv (mem_admissibleModPairs_iff.mp g.2)
+    exists_coprime_step_forward hv (mem_admissibleModPairs_iff.mp g.property)
   set g₁ := continuantModStep v d₁ g
-  have hy₁_val : g₁.1.2.val = (d₁ * g.1.2.val + g.1.1.val) % v := by
+  have hy₁_val : g₁.val.2.val = (d₁ * g.val.2.val + g.val.1.val) % v := by
     simp only [g₁, continuantModStep_snd_val]
-    rw [show (d₁ : ℤ) * (g.1.2.val : ℤ) + (g.1.1.val : ℤ) =
-        ((d₁ * g.1.2.val + g.1.1.val : ℕ) : ℤ) by push_cast; ring,
+    rw [show (d₁ : ℤ) * (g.val.2.val : ℤ) + (g.val.1.val : ℤ) =
+        ((d₁ * g.val.2.val + g.val.1.val : ℕ) : ℤ) by push_cast; ring,
       ← Int.natCast_emod, Int.toNat_natCast]
-  have hy₁_cop : Nat.Coprime g₁.1.2.val v := hy₁_val ▸ hd₁_cop
+  have hy₁_cop : Nat.Coprime g₁.val.2.val v := hy₁_val ▸ hd₁_cop
   obtain ⟨d₅, hd₅_mem, hx₁_cop⟩ := exists_coprime_step_backward hv h
   set h₄ := (continuantModStep v d₅).symm h
-  let uy : (ZMod v)ˣ := ZMod.unitOfCoprime g₁.1.2.val hy₁_cop
-  let ux : (ZMod v)ˣ := ZMod.unitOfCoprime h₄.1.1.val hx₁_cop
+  let uy : (ZMod v)ˣ := ZMod.unitOfCoprime g₁.val.2.val hy₁_cop
+  let ux : (ZMod v)ˣ := ZMod.unitOfCoprime h₄.val.1.val hx₁_cop
   obtain ⟨d₂, hd₂_mem, hd₂_eq⟩ :=
-    exists_nat_Icc_cast_zmod hv ((1 - (g.1.2.val : ZMod v)) * ↑uy⁻¹)
+    exists_nat_Icc_cast_zmod hv ((1 - (g.val.2.val : ZMod v)) * ↑uy⁻¹)
   obtain ⟨d₃, hd₃_mem, hd₃_eq⟩ :=
-    exists_nat_Icc_cast_zmod hv ((h₄.1.1.val : ZMod v) - (g₁.1.2.val : ZMod v))
+    exists_nat_Icc_cast_zmod hv ((h₄.val.1.val : ZMod v) - (g₁.val.2.val : ZMod v))
   obtain ⟨d₄, hd₄_mem, hd₄_eq⟩ :=
-    exists_nat_Icc_cast_zmod hv (((h.1.1.val : ZMod v) - 1) * ↑ux⁻¹)
+    exists_nat_Icc_cast_zmod hv (((h.val.1.val : ZMod v) - 1) * ↑ux⁻¹)
   set g₂ := continuantModStep v d₂ g₁
-  have hg₂_snd : g₂.1.2 = ⟨1, by omega⟩ := by
+  have hg₂_snd : g₂.val.2 = ⟨1, by omega⟩ := by
     apply fin_eq_of_zmod_cast_eq hv
     rw [continuantModStep_snd_val, zmod_cast_toNat_emod hv]
     push_cast
     rw [hd₂_eq, continuantModStep_fst]
-    have huy : (uy : ZMod v) = (g₁.1.2.val : ZMod v) := ZMod.coe_unitOfCoprime _ _
+    have huy : (uy : ZMod v) = (g₁.val.2.val : ZMod v) := ZMod.coe_unitOfCoprime _ _
     rw [mul_assoc, ← huy, Units.inv_mul, mul_one, sub_add_cancel]
   set g₃ := continuantModStep v d₃ g₂
-  have hg₃_fst : g₃.1.1 = ⟨1, by omega⟩ := by rw [continuantModStep_fst, hg₂_snd]
-  have hg₃_snd : g₃.1.2 = h₄.1.1 := by
+  have hg₃_fst : g₃.val.1 = ⟨1, by omega⟩ := by rw [continuantModStep_fst, hg₂_snd]
+  have hg₃_snd : g₃.val.2 = h₄.val.1 := by
     apply fin_eq_of_zmod_cast_eq hv
     rw [continuantModStep_snd_val, zmod_cast_toNat_emod hv]
     push_cast
@@ -650,7 +656,7 @@ theorem exists_five_step_continuantModStep {v : ℕ} (hv : 2 ≤ v)
       rw [continuantModStep_snd_val, zmod_cast_toNat_emod hv]
       push_cast
       rw [hg₃_snd, hg₃_fst, hd₄_eq]
-      have hux : (ux : ZMod v) = (h₄.1.1.val : ZMod v) := ZMod.coe_unitOfCoprime _ _
+      have hux : (ux : ZMod v) = (h₄.val.1.val : ZMod v) := ZMod.coe_unitOfCoprime _ _
       rw [mul_assoc, ← hux, Units.inv_mul, mul_one]
       simp
   refine ⟨d₁, hd₁_mem, d₂, hd₂_mem, d₃, hd₃_mem, d₄, hd₄_mem, d₅, hd₅_mem, ?_⟩

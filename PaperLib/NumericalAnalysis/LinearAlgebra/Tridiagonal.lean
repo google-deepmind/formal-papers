@@ -39,6 +39,12 @@ General (nonsymmetric) `n × n` tridiagonal matrices, row diagonal-dominance cri
   `Matrix.norm_thomasSolve_le_of_pos_le_rowDomMargin`.
 * `Matrix.exists_thomasPivots_zero_of_not_strictlyDiagDominant`,
   `Matrix.exists_isUnit_tridiag_thomasPivots_zero`.
+
+## References
+
+* Yuan Liu, Jianliang Qian, *High-order WENO-based semi-implicit Newton-type fast sweeping
+  methods for static Hamilton-Jacobi equations*, arXiv:2608.01304 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -55,19 +61,19 @@ variable {R : Type*} [Zero R]
 `b : Fin (n - 1) → R` at `(k + 1, k)`, and superdiagonal `c : Fin (n - 1) → R` at `(k, k + 1)`. -/
 def tridiag (n : ℕ) (a : Fin n → R) (b c : Fin (n - 1) → R) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦
-    if i = j then a i else if h₁ : i.1 + 1 = j.1 then c ⟨i.1, by omega⟩
-    else if h₂ : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩ else 0
+    if i = j then a i else if h₁ : i.val + 1 = j.val then c ⟨i.val, by omega⟩
+    else if h₂ : j.val + 1 = i.val then b ⟨j.val, by omega⟩ else 0
 
 /-- Definitional expansion of `Matrix.tridiag`. -/
 theorem tridiag_def (n : ℕ) (a : Fin n → R) (b c : Fin (n - 1) → R) :
     tridiag n a b c = Matrix.of fun i j ↦
-      if i = j then a i else if h₁ : i.1 + 1 = j.1 then c ⟨i.1, by omega⟩
-      else if h₂ : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩ else 0 := rfl
+      if i = j then a i else if h₁ : i.val + 1 = j.val then c ⟨i.val, by omega⟩
+      else if h₂ : j.val + 1 = i.val then b ⟨j.val, by omega⟩ else 0 := rfl
 
 private lemma tridiag_apply_eq {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R) (i j : Fin n) :
     tridiag n a b c i j =
-      if i = j then a i else if h₁ : i.1 + 1 = j.1 then c ⟨i.1, by omega⟩
-      else if h₂ : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩ else 0 := rfl
+      if i = j then a i else if h₁ : i.val + 1 = j.val then c ⟨i.val, by omega⟩
+      else if h₂ : j.val + 1 = i.val then b ⟨j.val, by omega⟩ else 0 := rfl
 
 @[simp, grind =] theorem tridiag_apply_self {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R)
     (i : Fin n) : tridiag n a b c i i = a i := by simp [tridiag_apply_eq]
@@ -77,18 +83,18 @@ theorem tridiag_diag {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R) :
     diag (tridiag n a b c) = a := funext (tridiag_apply_self a b c)
 
 @[simp, grind =] theorem tridiag_subdiag {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R)
-    (i : Fin (n - 1)) : tridiag n a b c ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ = b i := by
+    (i : Fin (n - 1)) : tridiag n a b c ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ = b i := by
   rw [tridiag_apply_eq]; split_ifs with h0 h1 h2
   exacts [absurd h0 (Fin.ne_of_val_ne (by dsimp; omega)), by dsimp at h1; omega, rfl, absurd rfl h2]
 
 @[simp, grind =] theorem tridiag_superdiag {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R)
-    (i : Fin (n - 1)) : tridiag n a b c ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = c i := by
+    (i : Fin (n - 1)) : tridiag n a b c ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = c i := by
   rw [tridiag_apply_eq]; split_ifs with h0 h1
   exacts [absurd h0 (Fin.ne_of_val_ne (by dsimp; omega)), rfl, absurd rfl h1, absurd rfl h1]
 
 /-- Entrywise evaluation of `Matrix.tridiag` when `i ≠ j`, `i + 1 ≠ j`, and `j + 1 ≠ i`. -/
 theorem tridiag_apply_of_not_adj {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R)
-    {i j : Fin n} (hij : i ≠ j) (h1 : i.1 + 1 ≠ j.1) (h2 : j.1 + 1 ≠ i.1) :
+    {i j : Fin n} (hij : i ≠ j) (h1 : i.val + 1 ≠ j.val) (h2 : j.val + 1 ≠ i.val) :
     tridiag n a b c i j = 0 := by
   rw [tridiag_apply_eq]; simp only [hij, h1, h2, ↓reduceIte, ↓reduceDIte]
 
@@ -109,16 +115,16 @@ theorem tridiag_eq_zero_of_dist_gt_one {n : ℕ} (a : Fin n → R) (b c : Fin (n
   by_cases hij : i = j
   · subst hij; simp
   · have hji : j ≠ i := Ne.symm hij
-    by_cases h1 : i.1 + 1 = j.1
-    · simp [hij, hji, h1, show j.1 + 1 ≠ i.1 by omega]
-    · by_cases h2 : j.1 + 1 = i.1 <;> simp [hij, hji, h1, h2]
+    by_cases h1 : i.val + 1 = j.val
+    · simp [hij, hji, h1, show j.val + 1 ≠ i.val by omega]
+    · by_cases h2 : j.val + 1 = i.val <;> simp [hij, hji, h1, h2]
 
 /-- A square matrix on `Fin n` is tridiagonal iff it is of the form `Matrix.tridiag n a b c`. -/
 theorem isTridiagonal_iff_exists_tridiag {n : ℕ} {A : Matrix (Fin n) (Fin n) R} :
     A.IsTridiagonal ↔ ∃ a b c, A = tridiag n a b c := by
   refine ⟨fun hA ↦ ?_, fun ⟨a, b, c, h⟩ ↦ h ▸ isTridiagonal_tridiag a b c⟩
-  refine ⟨fun i ↦ A i i, fun i ↦ A ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩,
-    fun i ↦ A ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩, ?_⟩
+  refine ⟨fun i ↦ A i i, fun i ↦ A ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩,
+    fun i ↦ A ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩, ?_⟩
   ext ⟨iv, hiv⟩ ⟨jv, hjv⟩; rw [tridiag_apply_eq]; split_ifs with h0 h1 h2
   · simp [h0]
   · dsimp only at h1; congr 1; exact Fin.ext (by dsimp only; omega)
@@ -134,30 +140,31 @@ theorem isSymm_tridiag_self {n : ℕ} {R : Type*} [Zero R] (a : Fin n → R) (b 
 
 private lemma sum_fin_tridiag_support {n : ℕ} {M : Type*} [AddCommMonoid M]
     (f : Fin n → M) (i : Fin n)
-    (hf : ∀ j : Fin n, j ≠ i → i.1 + 1 ≠ j.1 → j.1 + 1 ≠ i.1 → f j = 0) :
-    (∑ j : Fin n, f j) = (if h : 0 < i.1 then f ⟨i.1 - 1, by omega⟩ else 0) +
-      f i + (if h : i.1 + 1 < n then f ⟨i.1 + 1, h⟩ else 0) := by
+    (hf : ∀ j : Fin n, j ≠ i → i.val + 1 ≠ j.val → j.val + 1 ≠ i.val → f j = 0) :
+    (∑ j : Fin n, f j) = (if h : 0 < i.val then f ⟨i.val - 1, by omega⟩ else 0) +
+      f i + (if h : i.val + 1 < n then f ⟨i.val + 1, h⟩ else 0) := by
   have hsplit : (∑ j : Fin n, f j) =
-      (∑ j : Fin n, if j.1 + 1 = i.1 then f j else 0) + (∑ j : Fin n, if j = i then f j else 0) +
-        (∑ j : Fin n, if i.1 + 1 = j.1 then f j else 0) := by
+      (∑ j : Fin n, if j.val + 1 = i.val then f j else 0) + (∑ j : Fin n, if j =
+          i then f j else 0) +
+        (∑ j : Fin n, if i.val + 1 = j.val then f j else 0) := by
     rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases h1 : j.1 + 1 = i.1
-    · simp [h1, Fin.ne_of_val_ne (by omega : j.1 ≠ i.1), show i.1 + 1 ≠ j.1 by omega]
+    by_cases h1 : j.val + 1 = i.val
+    · simp [h1, Fin.ne_of_val_ne (by omega : j.val ≠ i.val), show i.val + 1 ≠ j.val by omega]
     · by_cases hne : j = i
       · subst hne; simp
-      · by_cases h2 : i.1 + 1 = j.1 <;> simp [h1, hne, h2, hf j hne _ h1]
+      · by_cases h2 : i.val + 1 = j.val <;> simp [h1, hne, h2, hf j hne _ h1]
   rw [hsplit]; congr 1
   · congr 1
     · split_ifs with hi0
-      · rw [Finset.sum_eq_single ⟨i.1 - 1, by omega⟩ (fun j _ hj ↦
+      · rw [Finset.sum_eq_single ⟨i.val - 1, by omega⟩ (fun j _ hj ↦
             ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext (by dsimp; omega)) hj)
           fun hm ↦ absurd (Finset.mem_univ _) hm]
-        simp [show i.1 - 1 + 1 = i.1 by omega]
+        simp [show i.val - 1 + 1 = i.val by omega]
       · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun h ↦ by omega
     · simp
   · split_ifs with hin
-    · rw [Finset.sum_eq_single ⟨i.1 + 1, hin⟩ (fun j _ hj ↦
+    · rw [Finset.sum_eq_single ⟨i.val + 1, hin⟩ (fun j _ hj ↦
           ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext h.symm) hj)
         fun hm ↦ absurd (Finset.mem_univ _) hm]; simp
     · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun h ↦ by omega
@@ -168,19 +175,19 @@ terms omitted at `i = 0` and `i = n - 1`. -/
 theorem mulVec_tridiag_apply {n : ℕ} {R : Type*} [NonUnitalNonAssocSemiring R]
     (a : Fin n → R) (b c : Fin (n - 1) → R) (x : Fin n → R) (i : Fin n) :
     (tridiag n a b c *ᵥ x) i =
-      (if h : 0 < i.1 then b ⟨i.1 - 1, by omega⟩ * x ⟨i.1 - 1, by omega⟩ else 0) +
-        a i * x i + (if h : i.1 + 1 < n then c ⟨i.1, by omega⟩ * x ⟨i.1 + 1, h⟩ else 0) := by
+      (if h : 0 < i.val then b ⟨i.val - 1, by omega⟩ * x ⟨i.val - 1, by omega⟩ else 0) +
+        a i * x i + (if h : i.val + 1 < n then c ⟨i.val, by omega⟩ * x ⟨i.val + 1, h⟩ else 0) := by
   rw [mulVec, dotProduct, sum_fin_tridiag_support (fun j ↦ tridiag n a b c i j * x j) i
     (fun j hj h1 h2 ↦ by rw [tridiag_apply_of_not_adj a b c hj.symm h1 h2, zero_mul]),
     tridiag_apply_self]
   congr 1
   · congr 1; split_ifs with hi0
-    · have hsub := tridiag_subdiag a b c ⟨i.1 - 1, by omega⟩
-      rw [show (⟨i.1 - 1 + 1, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)] at hsub
+    · have hsub := tridiag_subdiag a b c ⟨i.val - 1, by omega⟩
+      rw [show (⟨i.val - 1 + 1, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)] at hsub
       rw [hsub]
     · rfl
   · split_ifs with hin
-    · rw [tridiag_superdiag a b c ⟨i.1, by omega⟩]
+    · rw [tridiag_superdiag a b c ⟨i.val, by omega⟩]
     · rfl
 
 /-! ### 2. Row Diagonal Dominance Criteria -/
@@ -191,8 +198,8 @@ variable {R : Type*} [SeminormedAddCommGroup R]
 
 /-- Exact off-diagonal row sum of `Matrix.tridiag n a b c` at row `i`. -/
 theorem offDiagRowSum_tridiag {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R) (i : Fin n) :
-    (tridiag n a b c).offDiagRowSum i = (if h : 0 < i.1 then ‖b ⟨i.1 - 1, by omega⟩‖ else 0) +
-      (if h : i.1 + 1 < n then ‖c ⟨i.1, by omega⟩‖ else 0) := by
+    (tridiag n a b c).offDiagRowSum i = (if h : 0 < i.val then ‖b ⟨i.val - 1, by omega⟩‖ else 0) +
+      (if h : i.val + 1 < n then ‖c ⟨i.val, by omega⟩‖ else 0) := by
   let g : Fin n → ℝ := fun j ↦ if j = i then 0 else ‖tridiag n a b c i j‖
   have hfilt : (tridiag n a b c).offDiagRowSum i = ∑ j : Fin n, g j := by
     rw [offDiagRowSum_def, ← Finset.add_sum_erase Finset.univ g (Finset.mem_univ i),
@@ -204,32 +211,32 @@ theorem offDiagRowSum_tridiag {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) →
     show g i = 0 by simp [g], add_zero]
   congr 1
   · split_ifs with hi0
-    · have hsub := tridiag_subdiag a b c ⟨i.1 - 1, by omega⟩
-      rw [show (⟨i.1 - 1 + 1, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)] at hsub
+    · have hsub := tridiag_subdiag a b c ⟨i.val - 1, by omega⟩
+      rw [show (⟨i.val - 1 + 1, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)] at hsub
       dsimp only [g]
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h (Fin.ne_of_val_ne (by dsimp; omega)), hsub]
     · rfl
   · split_ifs with hin
     · dsimp only [g]; rw [ite_eq_right_iff.mpr fun h ↦
-        absurd h (Fin.ne_of_val_ne (by dsimp; omega)), tridiag_superdiag a b c ⟨i.1, by omega⟩]
+        absurd h (Fin.ne_of_val_ne (by dsimp; omega)), tridiag_superdiag a b c ⟨i.val, by omega⟩]
     · rfl
 
 /-- Exact row diagonal-dominance margin of `Matrix.tridiag n a b c` at row `i`. -/
 theorem rowDomMargin_tridiag {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R) (i : Fin n) :
-    (tridiag n a b c).rowDomMargin i = ‖a i‖ - ((if h : 0 < i.1 then ‖b ⟨i.1 - 1, by omega⟩‖
-      else 0) + (if h : i.1 + 1 < n then ‖c ⟨i.1, by omega⟩‖ else 0)) := by
+    (tridiag n a b c).rowDomMargin i = ‖a i‖ - ((if h : 0 < i.val then ‖b ⟨i.val - 1, by omega⟩‖
+      else 0) + (if h : i.val + 1 < n then ‖c ⟨i.val, by omega⟩‖ else 0)) := by
   rw [rowDomMargin_def, offDiagRowSum_tridiag, tridiag_apply_self]
 
 /-- Characterization of weak row diagonal dominance for `Matrix.tridiag`. -/
 theorem isRowDiagDominant_tridiag_iff {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R) :
-    (tridiag n a b c).IsRowDiagDominant ↔ ∀ i : Fin n, (if h : 0 < i.1 then
-      ‖b ⟨i.1 - 1, by omega⟩‖ else 0) + (if h : i.1 + 1 < n then ‖c ⟨i.1, by omega⟩‖ else 0) ≤
+    (tridiag n a b c).IsRowDiagDominant ↔ ∀ i : Fin n, (if h : 0 < i.val then
+      ‖b ⟨i.val - 1, by omega⟩‖ else 0) + (if h : i.val + 1 < n then ‖c ⟨i.val, by omega⟩‖ else 0) ≤
         ‖a i‖ := by simp only [isRowDiagDominant_iff, offDiagRowSum_tridiag, tridiag_apply_self]
 
 /-- Characterization of strict row diagonal dominance for `Matrix.tridiag`. -/
 theorem isStrictlyRowDiagDominant_tridiag_iff {n : ℕ} (a : Fin n → R) (b c : Fin (n - 1) → R) :
-    (tridiag n a b c).IsStrictlyRowDiagDominant ↔ ∀ i : Fin n, (if h : 0 < i.1 then
-      ‖b ⟨i.1 - 1, by omega⟩‖ else 0) + (if h : i.1 + 1 < n then ‖c ⟨i.1, by omega⟩‖ else 0) <
+    (tridiag n a b c).IsStrictlyRowDiagDominant ↔ ∀ i : Fin n, (if h : 0 < i.val then
+      ‖b ⟨i.val - 1, by omega⟩‖ else 0) + (if h : i.val + 1 < n then ‖c ⟨i.val, by omega⟩‖ else 0) <
         ‖a i‖ := by
   simp only [isStrictlyRowDiagDominant_iff, offDiagRowSum_tridiag, tridiag_apply_self]
 
@@ -238,7 +245,7 @@ when `2 ≤ n`. -/
 theorem isStrictlyRowDiagDominant_tridiag_of_bounds {n : ℕ} (hn : 2 ≤ n)
     {a : Fin n → R} {b c : Fin (n - 1) → R} (hfirst : ‖c ⟨0, by omega⟩‖ < ‖a ⟨0, by omega⟩‖)
     (hmid : ∀ k : Fin (n - 2),
-      ‖b ⟨k.1, by omega⟩‖ + ‖c ⟨k.1 + 1, by omega⟩‖ < ‖a ⟨k.1 + 1, by omega⟩‖)
+      ‖b ⟨k.val, by omega⟩‖ + ‖c ⟨k.val + 1, by omega⟩‖ < ‖a ⟨k.val + 1, by omega⟩‖)
     (hlast : ‖b ⟨n - 2, by omega⟩‖ < ‖a ⟨n - 1, by omega⟩‖) :
     (tridiag n a b c).IsStrictlyRowDiagDominant := by
   rw [isStrictlyRowDiagDominant_tridiag_iff]; rintro ⟨iv, hiv⟩
@@ -282,18 +289,18 @@ def thomasPivotAux {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) : ℕ �
 /-- Modified Thomas diagonal pivots `w : Fin n → K`: `w 0 = a 0`,
 `w (k + 1) = a (k + 1) - (b k * c k) / w k`. -/
 def thomasPivots {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) (i : Fin n) : K :=
-  thomasPivotAux a b c i.1
+  thomasPivotAux a b c i.val
 
 theorem thomasPivots_def {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) :
-    thomasPivots a b c = fun i ↦ thomasPivotAux a b c i.1 := rfl
+    thomasPivots a b c = fun i ↦ thomasPivotAux a b c i.val := rfl
 
 @[simp, grind =] theorem thomasPivots_zero {n : ℕ} [NeZero n] (a : Fin n → K)
     (b c : Fin (n - 1) → K) : thomasPivots a b c 0 = a 0 := by
   rw [thomasPivots, Fin.val_zero, thomasPivotAux_zero (NeZero.pos n)]; rfl
 
 @[simp, grind =] theorem thomasPivots_succ {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
-    (k : Fin (n - 1)) : thomasPivots a b c ⟨k.1 + 1, by omega⟩ =
-      a ⟨k.1 + 1, by omega⟩ - (b k * c k) / thomasPivots a b c ⟨k.1, by omega⟩ := by
+    (k : Fin (n - 1)) : thomasPivots a b c ⟨k.val + 1, by omega⟩ =
+      a ⟨k.val + 1, by omega⟩ - (b k * c k) / thomasPivots a b c ⟨k.val, by omega⟩ := by
   rw [thomasPivots, thomasPivotAux_succ]; rfl
 
 /-- Auxiliary `ℕ`-indexed recursion for the forward right-hand side sweep. -/
@@ -316,19 +323,20 @@ def thomasForwardRhsAux {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
 /-- Forward right-hand side sweep `y : Fin n → K`: `y 0 = d 0`,
 `y (k + 1) = d (k + 1) - (b k / w k) * y k`. -/
 def thomasForwardRhs {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
-    (d : Fin n → K) (i : Fin n) : K := thomasForwardRhsAux a b c d i.1
+    (d : Fin n → K) (i : Fin n) : K := thomasForwardRhsAux a b c d i.val
 
 theorem thomasForwardRhs_def {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) (d : Fin n → K) :
-    thomasForwardRhs a b c d = fun i ↦ thomasForwardRhsAux a b c d i.1 := rfl
+    thomasForwardRhs a b c d = fun i ↦ thomasForwardRhsAux a b c d i.val := rfl
 
 @[simp, grind =] theorem thomasForwardRhs_zero {n : ℕ} [NeZero n] (a : Fin n → K)
     (b c : Fin (n - 1) → K) (d : Fin n → K) : thomasForwardRhs a b c d 0 = d 0 := by
   rw [thomasForwardRhs, Fin.val_zero, thomasForwardRhsAux_zero (NeZero.pos n)]; rfl
 
 @[simp, grind =] theorem thomasForwardRhs_succ {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
-    (d : Fin n → K) (k : Fin (n - 1)) : thomasForwardRhs a b c d ⟨k.1 + 1, by omega⟩ =
-      d ⟨k.1 + 1, by omega⟩ -
-        (b k / thomasPivots a b c ⟨k.1, by omega⟩) * thomasForwardRhs a b c d ⟨k.1, by omega⟩ := by
+    (d : Fin n → K) (k : Fin (n - 1)) : thomasForwardRhs a b c d ⟨k.val + 1, by omega⟩ =
+      d ⟨k.val + 1, by omega⟩ -
+        (b k / thomasPivots a b c ⟨k.val, by omega⟩) *
+          thomasForwardRhs a b c d ⟨k.val, by omega⟩ := by
   rw [thomasForwardRhs, thomasForwardRhsAux_succ]; rfl
 
 /-- Auxiliary `ℕ`-indexed backward recursion computing entry `n - 1 - r` in back-substitution. -/
@@ -355,10 +363,10 @@ def thomasBackSubstAux {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
 /-- Backward substitution `x : Fin n → K` solving `U *ᵥ x = y`:
 `x (n - 1) = y (n - 1) / w (n - 1)` and `x k = (y k - c k * x (k + 1)) / w k`. -/
 def thomasBackSubst {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
-    (y : Fin n → K) (i : Fin n) : K := thomasBackSubstAux a b c y (n - 1 - i.1)
+    (y : Fin n → K) (i : Fin n) : K := thomasBackSubstAux a b c y (n - 1 - i.val)
 
 theorem thomasBackSubst_def {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) (y : Fin n → K) :
-    thomasBackSubst a b c y = fun i ↦ thomasBackSubstAux a b c y (n - 1 - i.1) := rfl
+    thomasBackSubst a b c y = fun i ↦ thomasBackSubstAux a b c y (n - 1 - i.val) := rfl
 
 @[simp, grind =] theorem thomasBackSubst_last {n : ℕ} [NeZero n] (a : Fin n → K)
     (b c : Fin (n - 1) → K) (y : Fin n → K) :
@@ -368,12 +376,12 @@ theorem thomasBackSubst_def {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K
   rw [thomasBackSubst, Nat.sub_self, thomasBackSubstAux_zero (NeZero.pos n)]
 
 @[simp, grind =] theorem thomasBackSubst_step {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
-    (y : Fin n → K) (k : Fin (n - 1)) : thomasBackSubst a b c y ⟨k.1, by omega⟩ =
-      (y ⟨k.1, by omega⟩ - c k * thomasBackSubst a b c y ⟨k.1 + 1, by omega⟩) /
-        thomasPivots a b c ⟨k.1, by omega⟩ := by
-  rw [thomasBackSubst, thomasBackSubst]; have hk_lt : k.1 < n - 1 := k.isLt; dsimp only
-  rw [show n - 1 - k.1 = (n - 1 - (k.1 + 1)) + 1 by omega, thomasBackSubstAux_succ (by omega)]
-  simp [show n - 1 - ((n - 1 - (k.1 + 1)) + 1) = k.1 by omega]
+    (y : Fin n → K) (k : Fin (n - 1)) : thomasBackSubst a b c y ⟨k.val, by omega⟩ =
+      (y ⟨k.val, by omega⟩ - c k * thomasBackSubst a b c y ⟨k.val + 1, by omega⟩) /
+        thomasPivots a b c ⟨k.val, by omega⟩ := by
+  rw [thomasBackSubst, thomasBackSubst]; have hk_lt : k.val < n - 1 := k.isLt; dsimp only
+  rw [show n - 1 - k.val = (n - 1 - (k.val + 1)) + 1 by omega, thomasBackSubstAux_succ (by omega)]
+  simp [show n - 1 - ((n - 1 - (k.val + 1)) + 1) = k.val by omega]
 
 /-- Combined Thomas algorithm solver `thomasSolve a b c d = x` for `tridiag n a b c *ᵥ x = d`. -/
 def thomasSolve {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) (d : Fin n → K) : Fin n → K :=
@@ -386,15 +394,17 @@ theorem thomasSolve_def {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) (d
 the subdiagonal `(k + 1, k)`. -/
 def thomasLowerFactor {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) :
     Matrix (Fin n) (Fin n) K := Matrix.of fun i j ↦ if i = j then 1 else
-  if h : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩ / thomasPivots a b c ⟨j.1, by omega⟩ else 0
+  if h : j.val + 1 = i.val then b ⟨j.val, by omega⟩ / thomasPivots a b c ⟨j.val, by omega⟩ else 0
 
 theorem thomasLowerFactor_def {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) :
     thomasLowerFactor a b c = Matrix.of fun i j ↦ if i = j then 1 else
-      if h : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩ / thomasPivots a b c ⟨j.1, by omega⟩ else 0 := rfl
+      if h : j.val + 1 =
+          i.val then b ⟨j.val, by omega⟩ / thomasPivots a b c ⟨j.val, by omega⟩ else 0 := rfl
 
 private lemma thomasLowerFactor_apply_eq {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
     (i j : Fin n) : thomasLowerFactor a b c i j = if i = j then 1 else
-      if h : j.1 + 1 = i.1 then b ⟨j.1, by omega⟩ / thomasPivots a b c ⟨j.1, by omega⟩ else 0 := rfl
+      if h : j.val + 1 =
+          i.val then b ⟨j.val, by omega⟩ / thomasPivots a b c ⟨j.val, by omega⟩ else 0 := rfl
 
 @[simp, grind =] theorem thomasLowerFactor_apply_self {n : ℕ} (a : Fin n → K)
     (b c : Fin (n - 1) → K) (i : Fin n) : thomasLowerFactor a b c i i = 1 := by
@@ -402,8 +412,8 @@ private lemma thomasLowerFactor_apply_eq {n : ℕ} (a : Fin n → K) (b c : Fin 
 
 @[simp, grind =] theorem thomasLowerFactor_subdiag {n : ℕ} (a : Fin n → K)
     (b c : Fin (n - 1) → K) (k : Fin (n - 1)) :
-    thomasLowerFactor a b c ⟨k.1 + 1, by omega⟩ ⟨k.1, by omega⟩ =
-      b k / thomasPivots a b c ⟨k.1, by omega⟩ := by
+    thomasLowerFactor a b c ⟨k.val + 1, by omega⟩ ⟨k.val, by omega⟩ =
+      b k / thomasPivots a b c ⟨k.val, by omega⟩ := by
   rw [thomasLowerFactor_apply_eq]; split_ifs with h0 h1
   · exfalso; exact Fin.ne_of_val_ne (by dsimp; omega) h0
   · rfl
@@ -411,7 +421,7 @@ private lemma thomasLowerFactor_apply_eq {n : ℕ} (a : Fin n → K) (b c : Fin 
 
 /-- Off-band entries of `Matrix.thomasLowerFactor` vanish. -/
 theorem thomasLowerFactor_apply_of_ne {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
-    {i j : Fin n} (hij : i ≠ j) (h : j.1 + 1 ≠ i.1) : thomasLowerFactor a b c i j = 0 := by
+    {i j : Fin n} (hij : i ≠ j) (h : j.val + 1 ≠ i.val) : thomasLowerFactor a b c i j = 0 := by
   rw [thomasLowerFactor_apply_eq]; simp [hij, h]
 
 /-- Upper bidiagonal Thomas LU factor `U` with modified pivots `w i` on the diagonal and `c k` on
@@ -419,15 +429,16 @@ the superdiagonal `(k, k + 1)`. -/
 def thomasUpperFactor {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) :
     Matrix (Fin n) (Fin n) K :=
   Matrix.of fun i j ↦
-    if i = j then thomasPivots a b c i else if h : i.1 + 1 = j.1 then c ⟨i.1, by omega⟩ else 0
+    if i = j then thomasPivots a b c i else if h : i.val + 1 = j.val then c ⟨i.val, by omega⟩ else 0
 
 theorem thomasUpperFactor_def {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) :
     thomasUpperFactor a b c = Matrix.of fun i j ↦ if i = j then thomasPivots a b c i
-      else if h : i.1 + 1 = j.1 then c ⟨i.1, by omega⟩ else 0 := rfl
+      else if h : i.val + 1 = j.val then c ⟨i.val, by omega⟩ else 0 := rfl
 
 private lemma thomasUpperFactor_apply_eq {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
     (i j : Fin n) : thomasUpperFactor a b c i j =
-      if i = j then thomasPivots a b c i else if h : i.1 + 1 = j.1 then c ⟨i.1, by omega⟩ else 0 :=
+      if i = j then thomasPivots a b c i else if h : i.val + 1 =
+          j.val then c ⟨i.val, by omega⟩ else 0 :=
   rfl
 
 @[simp, grind =] theorem thomasUpperFactor_apply_self {n : ℕ} (a : Fin n → K)
@@ -436,7 +447,7 @@ private lemma thomasUpperFactor_apply_eq {n : ℕ} (a : Fin n → K) (b c : Fin 
 
 @[simp, grind =] theorem thomasUpperFactor_superdiag {n : ℕ} (a : Fin n → K)
     (b c : Fin (n - 1) → K) (k : Fin (n - 1)) :
-    thomasUpperFactor a b c ⟨k.1, by omega⟩ ⟨k.1 + 1, by omega⟩ = c k := by
+    thomasUpperFactor a b c ⟨k.val, by omega⟩ ⟨k.val + 1, by omega⟩ = c k := by
   rw [thomasUpperFactor_apply_eq]; split_ifs with h0 h1
   · exfalso; exact Fin.ne_of_val_ne (by dsimp; omega) h0
   · rfl
@@ -444,7 +455,7 @@ private lemma thomasUpperFactor_apply_eq {n : ℕ} (a : Fin n → K) (b c : Fin 
 
 /-- Off-band entries of `Matrix.thomasUpperFactor` vanish. -/
 theorem thomasUpperFactor_apply_of_ne {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
-    {i j : Fin n} (hij : i ≠ j) (h : i.1 + 1 ≠ j.1) : thomasUpperFactor a b c i j = 0 := by
+    {i j : Fin n} (hij : i ≠ j) (h : i.val + 1 ≠ j.val) : thomasUpperFactor a b c i j = 0 := by
   rw [thomasUpperFactor_apply_eq]; simp [hij, h]
 
 end ThomasDefs
@@ -484,45 +495,45 @@ theorem thomasLowerFactor_isUnitLowerTriangular {n : ℕ} (a : Fin n → K) (b c
     (thomasLowerFactor a b c).IsUnitLowerTriangular := by
   rw [isUnitLowerTriangular_def]
   refine ⟨fun i j hij ↦ ?_, fun i ↦ thomasLowerFactor_apply_self a b c i⟩
-  have hlt : i.1 < j.1 := hij
+  have hlt : i.val < j.val := hij
   exact thomasLowerFactor_apply_of_ne a b c (Fin.ne_of_val_ne (by omega)) (by omega)
 
 /-- The Thomas upper factor `Matrix.thomasUpperFactor a b c` is upper triangular. -/
 theorem thomasUpperFactor_isUpperTriangular {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K) :
     (thomasUpperFactor a b c).IsUpperTriangular := by
-  intro i j hij; have hlt : j.1 < i.1 := hij
+  intro i j hij; have hlt : j.val < i.val := hij
   exact thomasUpperFactor_apply_of_ne a b c (Fin.ne_of_val_ne (by omega)) (by omega)
 
 private lemma sum_thomasLower_mul {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
     (f : Fin n → K) (i : Fin n) : (∑ m : Fin n, thomasLowerFactor a b c i m * f m) =
-      (if h : 0 < i.1 then (b ⟨i.1 - 1, by omega⟩ / thomasPivots a b c ⟨i.1 - 1, by omega⟩) *
-        f ⟨i.1 - 1, by omega⟩ else 0) + f i := by
+      (if h : 0 < i.val then (b ⟨i.val - 1, by omega⟩ / thomasPivots a b c ⟨i.val - 1, by omega⟩) *
+        f ⟨i.val - 1, by omega⟩ else 0) + f i := by
   have hsum := sum_fin_tridiag_support (fun m ↦ thomasLowerFactor a b c i m * f m) i
     (fun m hm _ h2 ↦ by rw [thomasLowerFactor_apply_of_ne a b c hm.symm h2, zero_mul])
-  have hsup0 : (if h : i.1 + 1 < n then
-      thomasLowerFactor a b c i ⟨i.1 + 1, h⟩ * f ⟨i.1 + 1, h⟩ else 0) = 0 := by
+  have hsup0 : (if h : i.val + 1 < n then
+      thomasLowerFactor a b c i ⟨i.val + 1, h⟩ * f ⟨i.val + 1, h⟩ else 0) = 0 := by
     split_ifs with hin <;> [rw [thomasLowerFactor_apply_of_ne a b c
       (Fin.ne_of_val_ne (by dsimp; omega)) (by dsimp; omega), zero_mul]; rfl]
   rw [hsum, hsup0, add_zero, thomasLowerFactor_apply_self, one_mul]
   congr 1; split_ifs with hi0
-  · have hsub := thomasLowerFactor_subdiag a b c ⟨i.1 - 1, by omega⟩
-    rw [show (⟨i.1 - 1 + 1, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)] at hsub
+  · have hsub := thomasLowerFactor_subdiag a b c ⟨i.val - 1, by omega⟩
+    rw [show (⟨i.val - 1 + 1, by omega⟩ : Fin n) = i from Fin.ext (by dsimp; omega)] at hsub
     rw [hsub]
   · rfl
 
 private lemma sum_thomasUpper_mul {n : ℕ} (a : Fin n → K) (b c : Fin (n - 1) → K)
     (f : Fin n → K) (i : Fin n) :
     (∑ m : Fin n, thomasUpperFactor a b c i m * f m) = thomasPivots a b c i * f i +
-      (if h : i.1 + 1 < n then c ⟨i.1, by omega⟩ * f ⟨i.1 + 1, h⟩ else 0) := by
+      (if h : i.val + 1 < n then c ⟨i.val, by omega⟩ * f ⟨i.val + 1, h⟩ else 0) := by
   have hsum := sum_fin_tridiag_support (fun m ↦ thomasUpperFactor a b c i m * f m) i
     (fun m hm h1 _ ↦ by rw [thomasUpperFactor_apply_of_ne a b c hm.symm h1, zero_mul])
-  have hsub0 : (if h : 0 < i.1 then
-      thomasUpperFactor a b c i ⟨i.1 - 1, by omega⟩ * f ⟨i.1 - 1, by omega⟩ else 0) = 0 := by
+  have hsub0 : (if h : 0 < i.val then
+      thomasUpperFactor a b c i ⟨i.val - 1, by omega⟩ * f ⟨i.val - 1, by omega⟩ else 0) = 0 := by
     split_ifs with hi0 <;> [rw [thomasUpperFactor_apply_of_ne a b c
       (Fin.ne_of_val_ne (by dsimp; omega)) (by dsimp; omega), zero_mul]; rfl]
   rw [hsum, hsub0, zero_add, thomasUpperFactor_apply_self]
   congr 1; split_ifs with hin
-  · rw [thomasUpperFactor_superdiag a b c ⟨i.1, by omega⟩]
+  · rw [thomasUpperFactor_superdiag a b c ⟨i.val, by omega⟩]
   · rfl
 
 /-- **Exact Thomas LU factorization**: whenever all modified Thomas pivots `thomasPivots a b c k`
@@ -549,7 +560,7 @@ theorem thomasLowerFactor_mul_thomasUpperFactor {n : ℕ} {a : Fin n → K} {b c
     · subst jv
       have hU2 : thomasUpperFactor a b c ⟨k + 1, hiv⟩ ⟨k, hjv⟩ = 0 :=
         thomasUpperFactor_apply_of_ne a b c (Fin.ne_of_val_ne (by dsimp; omega)) (by dsimp; omega)
-      rw [hU2, add_zero, show (⟨k, hjv⟩ : Fin n) = ⟨(⟨k, by omega⟩ : Fin (n - 1)).1, by omega⟩
+      rw [hU2, add_zero, show (⟨k, hjv⟩ : Fin n) = ⟨(⟨k, by omega⟩ : Fin (n - 1)).val, by omega⟩
         from rfl, thomasUpperFactor_apply_self, div_mul_cancel₀ _ hwk,
         tridiag_subdiag a b c ⟨k, by omega⟩]
     · by_cases hjk1 : jv = k + 1
@@ -653,14 +664,14 @@ private lemma thomasPivotAux_norm_induction {n : ℕ} {a : Fin n → K} {b c : F
 of `tridiag n a b c` over a normed field, `‖c k‖ < ‖thomasPivots a b c ⟨k.1, by omega⟩‖`. -/
 theorem norm_lt_norm_thomasPivots_of_isStrictlyRowDiagDominant {n : ℕ} {a : Fin n → K}
     {b c : Fin (n - 1) → K} (hdom : (tridiag n a b c).IsStrictlyRowDiagDominant)
-    (k : Fin (n - 1)) : ‖c k‖ < ‖thomasPivots a b c ⟨k.1, by omega⟩‖ :=
-  (thomasPivotAux_norm_induction hdom k.1 (by omega)).2 (by omega)
+    (k : Fin (n - 1)) : ‖c k‖ < ‖thomasPivots a b c ⟨k.val, by omega⟩‖ :=
+  (thomasPivotAux_norm_induction hdom k.val (by omega)).2 (by omega)
 
 /-- **Pivot stability theorem (strictly positive norm)**: under strict row diagonal dominance of
 `tridiag n a b c` over a normed field, every modified Thomas pivot satisfies `0 < ‖w k‖`. -/
 theorem norm_thomasPivots_pos_of_isStrictlyRowDiagDominant {n : ℕ} {a : Fin n → K}
     {b c : Fin (n - 1) → K} (hdom : (tridiag n a b c).IsStrictlyRowDiagDominant) (k : Fin n) :
-    0 < ‖thomasPivots a b c k‖ := (thomasPivotAux_norm_induction hdom k.1 k.isLt).1
+    0 < ‖thomasPivots a b c k‖ := (thomasPivotAux_norm_induction hdom k.val k.isLt).1
 
 /-- Under strict row diagonal dominance over a normed field, every modified Thomas pivot is
 nonzero (no breakdown occurs). -/
@@ -740,14 +751,14 @@ private lemma thomasPivotAux_real_pos_induction {n : ℕ} {a : Fin n → ℝ} {b
 theorem thomasPivots_pos_of_isStrictlyRowDiagDominant {n : ℕ} {a : Fin n → ℝ}
     {b c : Fin (n - 1) → ℝ} (hdom : (tridiag n a b c).IsStrictlyRowDiagDominant)
     (ha : ∀ k, 0 < a k) (k : Fin n) : 0 < thomasPivots a b c k :=
-  (thomasPivotAux_real_pos_induction hdom ha k.1 k.isLt).1
+  (thomasPivotAux_real_pos_induction hdom ha k.val k.isLt).1
 
 /-- Over `ℝ`, under strict row diagonal dominance and `0 < a k`, every superdiagonal magnitude is
 strictly bounded by the corresponding modified pivot: `|c k| < thomasPivots a b c ⟨k.1, _⟩`. -/
 theorem abs_lt_thomasPivots_of_isStrictlyRowDiagDominant {n : ℕ} {a : Fin n → ℝ}
     {b c : Fin (n - 1) → ℝ} (hdom : (tridiag n a b c).IsStrictlyRowDiagDominant)
-    (ha : ∀ k, 0 < a k) (k : Fin (n - 1)) : |c k| < thomasPivots a b c ⟨k.1, by omega⟩ :=
-  (thomasPivotAux_real_pos_induction hdom ha k.1 (by omega)).2 (by omega)
+    (ha : ∀ k, 0 < a k) (k : Fin (n - 1)) : |c k| < thomasPivots a b c ⟨k.val, by omega⟩ :=
+  (thomasPivotAux_real_pos_induction hdom ha k.val (by omega)).2 (by omega)
 
 /-- Over `ℝ`, every strictly row diagonally dominant tridiagonal matrix with positive diagonal has
 strictly positive determinant. -/

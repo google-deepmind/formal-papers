@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.WeierstrassSigma
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.WeierstrassZeta
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Zeta
 
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -46,6 +46,11 @@ the Weierstrass elliptic functions `ζ`, `℘`, and `σ` attached to an arbitrar
   `PeriodPair.weierstrassP_two_mul_sub_weierstrassP_eq_neg_div`,
   `PeriodPair.weierstrassP_two_mul_sub_weierstrassP_eq_div_pow`: `σ`-quotient formulas for
   `℘[L] (2 * z) - ℘[L] z`.
+
+## References
+
+* Andrew N. W. Hone, *Casting light on shadow Somos sequences*, arXiv:2111.10905 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

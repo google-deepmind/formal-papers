@@ -34,6 +34,12 @@ $L^2(\widetilde{\Omega}_{\delta})$ together with its symmetric bilinear energy f
   `NonlocalPDE.nonlocalEnergyForm_add_left`, `NonlocalPDE.nonlocalEnergyForm_add_right`,
   `NonlocalPDE.nonlocalEnergyForm_smul_left`, `NonlocalPDE.nonlocalEnergyForm_smul_right`,
   `NonlocalPDE.nonlocalEnergyForm_sub_left`.
+
+## References
+
+* Yu Leng, Xiaochuan Tian, Leszek Demkowicz, Hector Gomez, John T. Foster, *A Petrov-Galerkin
+  method for nonlocal convection-dominated diffusion problems*, arXiv:2107.07080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,21 +346,22 @@ variable {Ω : Set E} {δ : ℝ} {γ : ℝ → ℝ}
 /-- Underlying $L^2(\widetilde{\Omega}_{\delta})$ element of $u \in S_{\delta}(\Omega)$. -/
 @[expose] def toLp (u : NonlocalEnergySpace E Ω δ γ) :
     Lp ℝ 2 (volume.restrict (extendedDomain Ω δ)) :=
-  u.toSubtype.1
+  u.toSubtype.val
 
 /-- Definitional unfolding of `NonlocalEnergySpace.toLp`. -/
-theorem toLp_def (u : NonlocalEnergySpace E Ω δ γ) : u.toLp = u.toSubtype.1 := by rfl
+theorem toLp_def (u : NonlocalEnergySpace E Ω δ γ) : u.toLp = u.toSubtype.val := by rfl
 
 /-- Evaluation of `(NonlocalEnergySpace.mk' u).toLp`. -/
 @[simp, grind =]
-theorem toLp_mk' (u : ↥(nonlocalEnergySubmodule Ω δ γ)) : (mk' u).toLp = u.1 := by rfl
+theorem toLp_mk' (u : ↥(nonlocalEnergySubmodule Ω δ γ)) : (mk' u).toLp = u.val := by rfl
 
 /-- Constructor from an element of `nonlocalEnergySubmodule Ω δ γ`. -/
 def ofSubtype (u : ↥(nonlocalEnergySubmodule Ω δ γ)) : NonlocalEnergySpace E Ω δ γ := ⟨u⟩
 
 /-- Evaluation of `(NonlocalEnergySpace.ofSubtype u).toLp`. -/
 @[simp, grind =]
-theorem toLp_ofSubtype (u : ↥(nonlocalEnergySubmodule Ω δ γ)) : (ofSubtype u).toLp = u.1 := by rfl
+theorem toLp_ofSubtype (u : ↥(nonlocalEnergySubmodule Ω δ γ)) :
+    (ofSubtype u).toLp = u.val := by rfl
 
 /-- Definitional formula for `NonlocalEnergySpace.ofSubtype`. -/
 @[simp, grind =]
@@ -465,14 +472,14 @@ theorem toLp_sum {ι : Type*} (s : Finset ι) (f : ι → NonlocalEnergySpace E 
 $\Omega_{\delta}$. -/
 theorem ae_zero_interactionDomain (u : NonlocalEnergySpace E Ω δ γ) :
     u.toLp =ᵐ[volume.restrict (interactionDomain Ω δ)] 0 :=
-  (mem_nonlocalEnergySubmodule_iff.mp u.toSubtype.2).1
+  (mem_nonlocalEnergySubmodule_iff.mp u.toSubtype.property).1
 
 /-- Finiteness of the extended nonlocal energy integral for $u \in S_{\delta}(\Omega)$. -/
 theorem lintegral_energy_lt_top (u : NonlocalEnergySpace E Ω δ γ) :
     ∫⁻ z : E × E, ENNReal.ofReal
       (nonlocalDiffKernelScaled E γ δ ‖z.2 - z.1‖ * (u.toLp z.2 - u.toLp z.1) ^ 2)
       ∂((volume.restrict (extendedDomain Ω δ)).prod (volume.restrict (extendedDomain Ω δ))) < ⊤ :=
-  (mem_nonlocalEnergySubmodule_iff.mp u.toSubtype.2).2
+  (mem_nonlocalEnergySubmodule_iff.mp u.toSubtype.property).2
 
 /-- Product integrability of the nonlocal quadratic energy integrand on $S_{\delta}(\Omega)$. -/
 theorem integrable_energy_sq (hδ : 0 < δ) (hγ : IsNonlocalDiffKernel E γ)
@@ -480,7 +487,7 @@ theorem integrable_energy_sq (hδ : 0 < δ) (hγ : IsNonlocalDiffKernel E γ)
     Integrable
       (fun z : E × E ↦ nonlocalDiffKernelScaled E γ δ ‖z.2 - z.1‖ * (u.toLp z.2 - u.toLp z.1) ^ 2)
       ((volume.restrict (extendedDomain Ω δ)).prod (volume.restrict (extendedDomain Ω δ))) :=
-  integrable_nonlocalEnergy_sq hδ hγ u.toSubtype.2
+  integrable_nonlocalEnergy_sq hδ hγ u.toSubtype.property
 
 /-- Because $u \in S_{\delta}(\Omega)$ vanishes almost everywhere on $\Omega_{\delta}$ and
 $\Omega \cap \Omega_{\delta} = \varnothing$, the $L^2(\widetilde{\Omega}_{\delta})$ norm squared

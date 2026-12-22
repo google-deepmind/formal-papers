@@ -52,7 +52,7 @@ lemma IsMetricGeometry.exists_metricBetween_ext {L : Set (Set P)} {d : P → P �
   obtain ⟨f, hf⟩ := hM.hasRulerPostulate _ hl
   obtain ⟨c, hc⟩ := hf.surjective (2 * f ⟨b, hb⟩ - f ⟨a, ha⟩)
   have hfab : f ⟨a, ha⟩ ≠ f ⟨b, hb⟩ := fun h ↦ hab (congrArg Subtype.val (hf.injective h))
-  refine ⟨c.1, (metricBetween_iff_ruler hl ha hb c.2 hf).mpr ?_⟩
+  refine ⟨c.val, (metricBetween_iff_ruler hl ha hb c.property hf).mpr ?_⟩
   exact (lt_or_gt_of_ne hfab).imp (fun hlt ↦ ⟨hlt, by linarith⟩) fun hgt ↦ ⟨by linarith, hgt⟩
 
 /-- In a metric geometry, if $b$ lies metrically between $a$ and $c$, then the open segment
@@ -411,7 +411,7 @@ private lemma sameSide_trans_of_pasch {L : Set (Set P)} {d : P → P → ℝ}
   have hL := hM.isIncidenceGeometry; have hd := hM.isDistanceFunction
   rw [sameSide_iff_openMetricSegment] at hxy hyz ⊢
   refine ⟨hxy.1, hyz.2.1, ?_⟩
-  by_contra hne; obtain ⟨w, hwxz, hwl⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  by_contra hne; obtain ⟨w, hwxz, hwl⟩ := Set.ne_empty_iff_nonempty.mp hne
   by_cases hcol : AreCollinear L x y z
   · have hxz := hwxz.2.2.1; have hm := lineThrough_mem hL hxz
     have hxm := mem_lineThrough_left L x z; have hzm := mem_lineThrough_right L x z
@@ -449,7 +449,7 @@ theorem IsMetricGeometry.satisfiesPlaneSeparation_iff_satisfiesPaschAxiom
   have hopp_same {x y : P} (hx : x ∈ h₂) (hy : y ∈ h₂) : SameSide L d l x y := by
     rcases hx with ⟨hxl, hxopp⟩; rcases hy with ⟨hyl, hyopp⟩
     rw [sameSide_iff_openMetricSegment]; refine ⟨hxl, hyl, ?_⟩
-    by_contra hne; obtain ⟨w, hwxy, hwl⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    by_contra hne; obtain ⟨w, hwxy, hwl⟩ := Set.ne_empty_iff_nonempty.mp hne
     have hne_pt {z : P} (hzl : z ∉ l) (hzopp : ¬ SameSide L d l p₀ z) :
         (openMetricSegment L d p₀ z ∩ l).Nonempty := by
       by_contra hemp

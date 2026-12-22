@@ -27,6 +27,11 @@ bound `P.card + 2 * N.card ≤ M - 1`
   zeros.
 * `Real.IsTchebychevSystemOn.card_nodal_add_two_mul_card_nonNodal_le`: Karlin–Studden weighted
   zero-multiplicity bound `P.card + 2 * N.card ≤ M - 1`.
+
+## References
+
+* Bakytzhan Kurmanbek, Elina Robeva, *Multivariate Super-Resolution without Separation*,
+  arXiv:2210.09979 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -317,9 +322,9 @@ theorem IsTchebychevSystemOn.card_nodal_add_two_mul_card_nonNodal_le
   have hli : LinearIndependent ℝ f := Fintype.linearIndependent_iff.mpr fun v hv ↦
     Fintype.linearIndependent_iff.mp (hφ.linearIndependent hab) v (funext fun x ↦ by
       have hx := DFunLike.congr_fun hv x
-      simp only [f, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply,
-        Pi.smul_apply, smul_eq_mul, ContinuousMap.zero_apply] at hx
-      change (∑ m : Fin M, v m * φ m x.1) = 0 at hx
+      simp only [f, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
+        Pi.smul_apply, smul_eq_mul, zero_apply] at hx
+      change (∑ m : Fin M, v m * φ m x.val) = 0 at hx
       simpa [smul_eq_mul] using hx)
   let bas : Module.Basis (Fin M) ℝ V := Module.Basis.span hli
   have hV : ContinuousMap.IsHaarSubspace V M := hφ.isHaarSubspace hab
@@ -331,14 +336,14 @@ theorem IsTchebychevSystemOn.card_nodal_add_two_mul_card_nonNodal_le
   obtain ⟨uV, huV_eval, _⟩ := (ContinuousMap.isHaarSubspace_iff_existsUnique_eval bas).mp
     hV x_nodes hx_inj (fun j ↦ target (emb j))
   let d : Fin M → ℝ := bas.equivFun uV
-  have huV_eq : uV.1 = ∑ m : Fin M, d m • f m := by
+  have huV_eq : uV.val = ∑ m : Fin M, d m • f m := by
     have h1 := congrArg Subtype.val (bas.sum_equivFun uV); rw [Submodule.coe_sum] at h1
     refine h1.symm.trans (Finset.sum_congr rfl fun m _ ↦ ?_)
     change d m • (Module.Basis.span hli m : C(Set.Icc a b, ℝ)) = d m • f m
     rw [Module.Basis.span_apply]
   let u : ℝ → ℝ := fun x ↦ ∑ m : Fin M, d m * φ m x
-  have hu_eq_on : ∀ (x : ℝ) (hx : x ∈ Set.Icc a b), u x = uV.1 ⟨x, hx⟩ := fun x hx ↦ by
-    rw [huV_eq]; simp only [u, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply,
+  have hu_eq_on : ∀ (x : ℝ) (hx : x ∈ Set.Icc a b), u x = uV.val ⟨x, hx⟩ := fun x hx ↦ by
+    rw [huV_eq]; simp only [u, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul]; rfl
   have hu_node : ∀ x ∈ S_nodes, u x = target x := fun x hx ↦ by
     obtain ⟨j, hj⟩ := (S_nodes.orderIsoOfFin hS_nodes_card).surjective ⟨x, hx⟩
@@ -353,13 +358,14 @@ theorem IsTchebychevSystemOn.card_nodal_add_two_mul_card_nonNodal_le
     have hx_not : x ∉ N_act := Finset.disjoint_left.mp hPN_act_disj hx
     rw [hu_node x (Finset.mem_union_left R (hP_ext_sub hx))]; dsimp [target]; split_ifs; rfl
   let m_q : ℝ := N_act.attach.inf' (Finset.attach_nonempty_iff.mpr hN_act_ne)
-    fun y ↦ min (σ y.1 y.2 * q (y.1 - δ y.1 y.2)) (σ y.1 y.2 * q (y.1 + δ y.1 y.2))
+    fun y ↦ min (σ y.val y.property * q (y.val -
+        δ y.val y.property)) (σ y.val y.property * q (y.val + δ y.val y.property))
   have hm_q_pos : 0 < m_q := by
     rw [Finset.lt_inf'_iff]; rintro ⟨y, hy⟩ _
     exact lt_min
       (hsign_nhds y hy _ ⟨le_rfl, by linarith [hδ_pos y hy]⟩ (by linarith [hδ_pos y hy]))
       (hsign_nhds y hy _ ⟨by linarith [hδ_pos y hy], le_rfl⟩ (by linarith [hδ_pos y hy]))
-  let ε : ℝ := m_q / (2 * (‖uV.1‖ + 1))
+  let ε : ℝ := m_q / (2 * (‖uV.val‖ + 1))
   have hε_pos : 0 < ε := by positivity
   let c_eps : Fin M → ℝ := fun m ↦ c m - ε * d m
   let q_eps : ℝ → ℝ := fun x ↦ ∑ m : Fin M, c_eps m * φ m x
@@ -376,10 +382,10 @@ theorem IsTchebychevSystemOn.card_nodal_add_two_mul_card_nonNodal_le
       fun m _ ↦ continuousOn_const.mul (hφ.1 m)
   have hε_u_le : ∀ (x : ℝ) (hx : x ∈ Set.Icc a b) (s : ℝ), |s| = 1 → s * (ε * u x) ≤ m_q / 2 := by
     intro x hx s hs1
-    have hux : |u x| ≤ ‖uV.1‖ := by
-      rw [hu_eq_on x hx, ← Real.norm_eq_abs]; exact uV.1.norm_coe_le_norm ⟨x, hx⟩
-    have h1 : ε * |u x| ≤ ε * ‖uV.1‖ := mul_le_mul_of_nonneg_left hux hε_pos.le
-    have h2 : ε * ‖uV.1‖ ≤ m_q / 2 := by
+    have hux : |u x| ≤ ‖uV.val‖ := by
+      rw [hu_eq_on x hx, ← Real.norm_eq_abs]; exact uV.val.norm_coe_le_norm ⟨x, hx⟩
+    have h1 : ε * |u x| ≤ ε * ‖uV.val‖ := mul_le_mul_of_nonneg_left hux hε_pos.le
+    have h2 : ε * ‖uV.val‖ ≤ m_q / 2 := by
       dsimp [ε]; rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
     have h3 : s * (ε * u x) ≤ ε * |u x| := by
       calc s * (ε * u x) ≤ |s * (ε * u x)| := le_abs_self _
@@ -431,11 +437,11 @@ theorem IsTchebychevSystemOn.card_nodal_add_two_mul_card_nonNodal_le
       have h0 : σ y hy * q_eps r₂ = 0 := by rw [hr₂_zero, mul_zero]
       rw [h] at h0; exact hR_pos.ne' h0)⟩, hr₁_zero, hr₂_zero⟩
   choose r₁ hr₁_oo r₂ hr₂_oo hr₁_zero hr₂_zero using hroots_y
-  let R₁ : Finset ℝ := N_act.attach.image fun y ↦ r₁ y.1 y.2
-  let R₂ : Finset ℝ := N_act.attach.image fun y ↦ r₂ y.1 y.2
-  have hIcc_disj : ∀ (y₁ y₂ : N_act), y₁.1 ≠ y₂.1 →
-      Disjoint (Set.Icc (y₁.1 - δ y₁.1 y₁.2) (y₁.1 + δ y₁.1 y₁.2))
-        (Set.Icc (y₂.1 - δ y₂.1 y₂.2) (y₂.1 + δ y₂.1 y₂.2)) := by
+  let R₁ : Finset ℝ := N_act.attach.image fun y ↦ r₁ y.val y.property
+  let R₂ : Finset ℝ := N_act.attach.image fun y ↦ r₂ y.val y.property
+  have hIcc_disj : ∀ (y₁ y₂ : N_act), y₁.val ≠ y₂.val →
+      Disjoint (Set.Icc (y₁.val - δ y₁.val y₁.property) (y₁.val + δ y₁.val y₁.property))
+        (Set.Icc (y₂.val - δ y₂.val y₂.property) (y₂.val + δ y₂.val y₂.property)) := by
     intro ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ hne; rw [Set.disjoint_left]; intro z hz₁ hz₂
     have hsep1 : 3 * δ y₁ hy₁ ≤ |y₂ - y₁| := hZ_sep y₁ hy₁ y₂ (hN_act_Z hy₂) hne.symm
     have hsep2 : 3 * δ y₂ hy₂ ≤ |y₁ - y₂| := hZ_sep y₂ hy₂ y₁ (hN_act_Z hy₁) hne
@@ -448,12 +454,13 @@ theorem IsTchebychevSystemOn.card_nodal_add_two_mul_card_nonNodal_le
     rw [abs_sub_comm y₂ y₁] at hsep1; linarith [hδ_pos y₁ hy₁, hδ_pos y₂ hy₂]
   have hr_inj : ∀ (f_r : ∀ y (hy : y ∈ N_act), ℝ),
       (∀ y hy, f_r y hy ∈ Set.Ioo (y - δ y hy) (y + δ y hy)) →
-      Function.Injective (fun y : N_act ↦ f_r y.1 y.2) := by
+      Function.Injective (fun y : N_act ↦ f_r y.val y.property) := by
     intro f_r hf_r y₁ y₂ hreq; by_contra hne
-    change f_r y₁.1 y₁.2 = f_r y₂.1 y₂.2 at hreq
-    have h1 := Set.Ioo_subset_Icc_self (hf_r y₁.1 y₁.2)
-    have h2 : f_r y₁.1 y₁.2 ∈ Set.Icc (y₂.1 - δ y₂.1 y₂.2) (y₂.1 + δ y₂.1 y₂.2) := by
-      rw [hreq]; exact Set.Ioo_subset_Icc_self (hf_r y₂.1 y₂.2)
+    change f_r y₁.val y₁.property = f_r y₂.val y₂.property at hreq
+    have h1 := Set.Ioo_subset_Icc_self (hf_r y₁.val y₁.property)
+    have h2 : f_r y₁.val y₁.property ∈ Set.Icc (y₂.val - δ y₂.val y₂.property) (y₂.val +
+        δ y₂.val y₂.property) := by
+      rw [hreq]; exact Set.Ioo_subset_Icc_self (hf_r y₂.val y₂.property)
     exact Set.disjoint_left.mp (hIcc_disj y₁ y₂ (fun h ↦ hne (Subtype.ext h))) h1 h2
   have hr₁_Ioo : ∀ y hy, r₁ y hy ∈ Set.Ioo (y - δ y hy) (y + δ y hy) := fun y hy ↦
     ⟨(hr₁_oo y hy).1, (hr₁_oo y hy).2.trans (by linarith [hδ_pos y hy])⟩
@@ -477,7 +484,7 @@ theorem IsTchebychevSystemOn.card_nodal_add_two_mul_card_nonNodal_le
       exact Set.disjoint_left.mp (hIcc_disj ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩ heq) h1 h2
   have hP_disj_r : ∀ (f_r : ∀ y (hy : y ∈ N_act), ℝ),
       (∀ y hy, f_r y hy ∈ Set.Ioo (y - δ y hy) (y + δ y hy)) →
-      Disjoint P_ext (N_act.attach.image fun y ↦ f_r y.1 y.2) := by
+      Disjoint P_ext (N_act.attach.image fun y ↦ f_r y.val y.property) := by
     intro f_r hf_r; rw [Finset.disjoint_left]; rintro x hxP hxR
     obtain ⟨⟨y, hy⟩, _, rfl⟩ := Finset.mem_image.mp hxR
     have hne_y : f_r y hy ≠ y := fun heq ↦ by

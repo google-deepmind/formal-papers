@@ -30,6 +30,11 @@ counterexamples separating silting from tilting and pretilting from tilting gene
   `TauCeti.centerToBoundedProjectiveEndCenterAlgHom_aprTilting_bijective`.
 * `TauCeti.rickard_sharpness_silting_not_tilting`,
   `TauCeti.rickard_sharpness_pretilting_not_generating`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,11 +159,12 @@ theorem rickard_baseCase_matrix_two_int [HasDerivedCategory.{w₁} (ModuleCat.{0
   refine ⟨IsDerivedMoritaEquivalent.matrix ℤ ℤ 2,
     IsUnboundedDerivedEquivalent.matrix ℤ ℤ (Fin 2), IsBoundedDerivedEquivalent.matrix ℤ ℤ (Fin 2),
     IsBoundedFgDerivedEquivalent.matrix ℤ ℤ (Fin 2), ?_, ?_⟩
-  · obtain ⟨T, hT, ⟨⟨fEquiv, hmul, hadd, _⟩⟩⟩ := exists_tilting_matrix ℤ ℤ (Fin 2)
+  · obtain ⟨T, hT, ⟨⟨fEquiv, hadd, hmul, _⟩⟩⟩ := exists_tilting_matrix ℤ ℤ (Fin 2)
     let fRing : ℤ ≃+* (End T)ᵐᵒᵖ := { toEquiv := fEquiv, map_mul' := hmul, map_add' := hadd }
     exact ⟨T, hT, ⟨{ fRing with
-      commutes' := fun r ↦ by
-        change fRing r = algebraMap ℤ (End T)ᵐᵒᵖ r; rw [eq_intCast, eq_intCast] }⟩⟩
+      map_smul' := fun r x ↦ by
+        change fRing (r * x) = r • fRing x
+        rw [zsmul_eq_mul, map_mul, eq_intCast] }⟩⟩
   · rintro ⟨e⟩; let E₀₁ : Matrix (Fin 2) (Fin 2) ℤ := Matrix.single 0 1 1
     let E₁₀ : Matrix (Fin 2) (Fin 2) ℤ := Matrix.single 1 0 1
     have hcomm : E₀₁ * E₁₀ = E₁₀ * E₀₁ := by
@@ -280,9 +286,9 @@ theorem nonempty_algEquiv_of_isPretilting_divisionRing {R : Type w} [CommSemirin
   let eSingle : Emb.obj T ≅ Sm₀.obj V := eLT.symm ≪≫ Q₀.mapIso isoSingleL ≪≫
     (HomotopyCategory.singleFunctorPostcompQuotientIso (ModuleCat.{u'} E) m₀).symm.app V
   let eEndEmb := AlgEquiv.ofBijective (Emb.mapEndAlgHom R T)
-    (Emb.mapEndAlgHom_bijective R T ⟨Emb.map_injective, Emb.map_surjective⟩)
+    ((Emb.mapEndAlgHom_bijective_iff R T).mpr ⟨Emb.map_injective, Emb.map_surjective⟩)
   let eEndSm₀ := AlgEquiv.ofBijective (Sm₀.mapEndAlgHom R V)
-    (Sm₀.mapEndAlgHom_bijective R V ⟨HomotopyCategory.singleFunctor_map_injective m₀,
+    ((Sm₀.mapEndAlgHom_bijective_iff R V).mpr ⟨HomotopyCategory.singleFunctor_map_injective m₀,
       HomotopyCategory.singleFunctor_map_surjective m₀⟩)
   let Φ : Dᵐᵒᵖ ≃ₐ[R] End V := ((AlgEquiv.op φD).trans (AlgEquiv.opOp R (End T)).symm).trans
     ((eEndEmb.trans (eSingle.conjAlgEquiv R)).trans eEndSm₀.symm)
@@ -321,26 +327,28 @@ theorem centerToBoundedProjectiveEndCenterAlgHom_aprTilting_bijective (K : Type 
   let eZ : K ≃ₐ[K] Subalgebra.center K A := upperTriangularTwoCenterAlgEquiv K
   let eEnd : A ≃ₐ[K] (End T)ᵐᵒᵖ := aprTiltingEndOpAlgEquiv K
   let eEndZ : Subalgebra.center K A ≃ₐ[K] Subalgebra.center K (End T) :=
-    { toFun := fun z ↦ ⟨(eEnd z.1).unop, Subalgebra.mem_center_iff.mpr fun g ↦ by
+    { toFun := fun z ↦ ⟨(eEnd z.val).unop, Subalgebra.mem_center_iff.mpr fun g ↦ by
         have h := congrArg MulOpposite.unop (congrArg eEnd
-          (Subalgebra.mem_center_iff.mp z.2 (eEnd.symm (MulOpposite.op g))))
+          (Subalgebra.mem_center_iff.mp z.property (eEnd.symm (MulOpposite.op g))))
         simpa [map_mul, MulOpposite.unop_mul] using h.symm⟩
-      invFun := fun f ↦ ⟨eEnd.symm (MulOpposite.op f.1), Subalgebra.mem_center_iff.mpr fun a ↦ by
+      invFun := fun f ↦ ⟨eEnd.symm (MulOpposite.op f.val), Subalgebra.mem_center_iff.mpr fun a ↦ by
         apply eEnd.injective; apply MulOpposite.unop_injective
         simpa [map_mul, MulOpposite.unop_mul] using
-          (Subalgebra.mem_center_iff.mp f.2 (eEnd a).unop).symm⟩
+          (Subalgebra.mem_center_iff.mp f.property (eEnd a).unop).symm⟩
       left_inv := fun z ↦ Subtype.ext (by simp)
       right_inv := fun f ↦ Subtype.ext (by simp)
       map_mul' := fun z₁ z₂ ↦ Subtype.ext (by
-        have h := congrArg MulOpposite.unop (map_mul eEnd z₁.1 z₂.1); rw [MulOpposite.unop_mul] at h
-        have hc : (eEnd z₂.1).unop * (eEnd z₁.1).unop = (eEnd z₁.1).unop * (eEnd z₂.1).unop := by
+        have h := congrArg MulOpposite.unop
+            (map_mul eEnd z₁.val z₂.val); rw [MulOpposite.unop_mul] at h
+        have hc : (eEnd z₂.val).unop * (eEnd z₁.val).unop =
+            (eEnd z₁.val).unop * (eEnd z₂.val).unop := by
           simpa [map_mul, MulOpposite.unop_mul] using congrArg MulOpposite.unop
-            (congrArg eEnd (Subalgebra.mem_center_iff.mp z₂.2 z₁.1))
+            (congrArg eEnd (Subalgebra.mem_center_iff.mp z₂.property z₁.val))
         exact h.trans hc)
       map_add' := fun z₁ z₂ ↦ Subtype.ext (by simp [map_add])
-      commutes' := fun k ↦ Subtype.ext (by
-        change (eEnd (algebraMap K A k)).unop = algebraMap K (End T) k
-        rw [AlgEquiv.commutes]; rfl) }
+      map_smul' := fun k z ↦ Subtype.ext (by
+        change (eEnd (k • z.val)).unop = k • (eEnd z.val).unop
+        simp) }
   have hcomp : φ.comp eZ.toAlgHom = eEndZ.toAlgHom.comp eZ.toAlgHom := by
     apply AlgHom.ext; intro k
     have hz : eZ k = algebraMap K (Subalgebra.center K A) k := by
@@ -379,11 +387,11 @@ theorem rickard_sharpness_pretilting_not_generating (K : Type u) [Field K] :
       ((HomotopyCategory.Bounded.singleFunctorCompιIso _ 0).app P₁)).mpr
       (HomotopyCategory.isPretilting_singleFunctor_obj P₁ 0)
   let eEndS₀ : End P₁ ≃ₐ[K] End T := AlgEquiv.ofBijective (S₀.mapEndAlgHom K P₁)
-    (S₀.mapEndAlgHom_bijective K P₁ ⟨S₀.map_injective, S₀.map_surjective⟩)
+    ((S₀.mapEndAlgHom_bijective_iff K P₁).mpr ⟨S₀.map_injective, S₀.map_surjective⟩)
   let eOpK : K ≃ₐ[K] Kᵐᵒᵖ :=
     { toFun := MulOpposite.op, invFun := MulOpposite.unop, left_inv := fun _ ↦ rfl,
       right_inv := fun _ ↦ rfl, map_mul' := fun a b ↦ by rw [mul_comm, MulOpposite.op_mul],
-      map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let eEnd : K ≃ₐ[K] (End T)ᵐᵒᵖ :=
     eOpK.trans (AlgEquiv.op ((upperTriangularProjOneEndAlgEquiv K).symm.trans eEndS₀))
   have hnot_tilt : ¬ IsTilting T := fun hT ↦ by
@@ -406,7 +414,7 @@ theorem rickard_sharpness_pretilting_not_generating (K : Type u) [Field K] :
         obtain ⟨u, hu⟩ := (Triangle.coyoneda_exact₂ _ (Triangle.shift_distinguished Δ hΔ n) (f - g))
           (@Subsingleton.elim _ (h₃ n) _ _)
         have hu0 : u = (0 : S₀.obj P₂ ⟶ Δ⟦n⟧.obj₁) := @Subsingleton.elim _ (h₁ n) u 0
-        exact sub_eq_zero.mp (by rw [hu, hu0, zero_comp]; rfl)⟩
+        exact sub_eq_zero.mp (by rw [hu, hu0, zero_comp])⟩
     have : Q.IsTriangulated := ⟨⟩
     have hT_in_Q : Q T := fun n ↦ by
       let ι := HomotopyCategory.Bounded.ι

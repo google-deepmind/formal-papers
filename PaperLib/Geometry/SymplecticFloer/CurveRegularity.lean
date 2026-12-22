@@ -6,19 +6,19 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.SymplecticFloer.BeurlingBootstrap
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Sobolev.Local.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Geometry.Symplectic.JHolomorphic.WeakDerivative
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.HigherIntegrability
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Sobolev.Local.Morrey
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
-import TauCeti.Geometry.Symplectic.Complex.Module.Basic
+import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.InteriorEstimate
 
 /-!
@@ -27,9 +27,6 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.InteriorEstimate
 Building on the complex Beurling bootstrap (`TauCeti.bootstrap_step_euclid`), this module
 establishes:
 
-* `TauCeti.exists_cle_euclideanSpace_apply_eq_I`: any almost complex structure on a
-  finite-dimensional real normed space is conjugate by a continuous linear equivalence to
-  multiplication by `i` on `EuclideanSpace ℂ (Fin n)`.
 * `TauCeti.contDiffOn_and_fderiv_I_eq_of_memWkpLoc`: interior `W^{1,p}_loc → C^∞`
   (`2 < p < ∞`)
   elliptic regularity for weak pseudoholomorphic curves into a finite-dimensional real normed
@@ -257,93 +254,6 @@ end ComplexBootstrap
 
 section GeneralRegularity
 
-/-- Any almost complex structure on a finite-dimensional real normed space is conjugate by a
-continuous linear equivalence to multiplication by `I` on `EuclideanSpace ℂ (Fin n)`. -/
-public theorem exists_cle_euclideanSpace_apply_eq_I
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    (J₀ : V →L[ℝ] V) (hJsq : ∀ v, J₀ (J₀ v) = -v) :
-    ∃ (n : ℕ) (e : V ≃L[ℝ] EuclideanSpace ℂ (Fin n)), ∀ v, e (J₀ v) = I • e v := by
-  let J_ac : AlmostComplexStructure V := ⟨J₀.toLinearMap, LinearMap.ext hJsq⟩
-  obtain ⟨n, b, hb⟩ := J_ac.exists_basis_apply_one_eq
-  let g_lin : V →ₗ[ℝ] EuclideanSpace ℂ (Fin n) :=
-    { toFun := fun v ↦ WithLp.toLp 2 fun i ↦
-        (b.repr v (i, 0) : ℂ) + (b.repr v (i, 1) : ℂ) * I
-      map_add' := fun u v ↦ by
-        ext i
-        change (b.repr (u + v) (i, 0) : ℂ) + (b.repr (u + v) (i, 1) : ℂ) * I =
-          ((b.repr u (i, 0) : ℂ) + (b.repr u (i, 1) : ℂ) * I) +
-            ((b.repr v (i, 0) : ℂ) + (b.repr v (i, 1) : ℂ) * I)
-        simp only [map_add, Finsupp.coe_add, Pi.add_apply, Complex.ofReal_add, add_mul]
-        ring
-      map_smul' := fun r v ↦ by
-        ext i
-        change (b.repr (r • v) (i, 0) : ℂ) + (b.repr (r • v) (i, 1) : ℂ) * I =
-          (r : ℂ) * ((b.repr v (i, 0) : ℂ) + (b.repr v (i, 1) : ℂ) * I)
-        simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
-        ring }
-  let f_lin : EuclideanSpace ℂ (Fin n) →ₗ[ℝ] V :=
-    { toFun := fun w ↦ ∑ i : Fin n, ((w i).re • b (i, 0) + (w i).im • b (i, 1))
-      map_add' := fun u v ↦ by
-        simp only [PiLp.add_apply, Complex.add_re, Complex.add_im, add_smul,
-          ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_; abel
-      map_smul' := fun r v ↦ by
-        simp only [PiLp.smul_apply, Complex.real_smul, Complex.mul_re, Complex.mul_im,
-          Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, add_zero, Finset.smul_sum,
-          smul_add, smul_smul, RingHom.id_apply] }
-  have hfg : ∀ v : V, f_lin (g_lin v) = v := by
-    intro v
-    have h1 : f_lin (g_lin v) = ∑ p : Fin n × Fin 2, b.repr v p • b p := by
-      rw [Fintype.sum_prod_type]
-      dsimp only [f_lin, g_lin, LinearMap.coe_mk, AddHom.coe_mk]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Fin.sum_univ_two]
-      simp
-    rw [h1]
-    exact b.sum_repr v
-  have hgf : ∀ w : EuclideanSpace ℂ (Fin n), g_lin (f_lin w) = w := by
-    intro w
-    ext i
-    have hr (a : Fin 2) : b.repr (f_lin w) (i, a) =
-        ∑ j : Fin n, ((w j).re * (if (j, 0) = (i, a) then (1 : ℝ) else 0) +
-          (w j).im * (if (j, 1) = (i, a) then (1 : ℝ) else 0)) := by
-      dsimp only [f_lin, LinearMap.coe_mk, AddHom.coe_mk]
-      rw [map_sum]
-      have hsum (s : Finset (Fin n)) (g : Fin n → (Fin n × Fin 2 →₀ ℝ))
-          (p : Fin n × Fin 2) : (∑ j ∈ s, g j) p = ∑ j ∈ s, g j p := by
-        induction s using Finset.cons_induction with
-        | empty => simp
-        | cons x s hx ih => rw [Finset.sum_cons, Finsupp.add_apply, ih, Finset.sum_cons]
-      rw [hsum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp [b.repr_self, Finsupp.single_apply]
-    have hre : b.repr (f_lin w) (i, 0) = (w i).re := by
-      rw [hr 0]
-      simp [Finset.sum_ite_eq']
-    have him : b.repr (f_lin w) (i, 1) = (w i).im := by
-      rw [hr 1]
-      simp [Finset.sum_ite_eq']
-    change (b.repr (f_lin w) (i, 0) : ℂ) + (b.repr (f_lin w) (i, 1) : ℂ) * I = w i
-    rw [hre, him, Complex.re_add_im]
-  let e_lin : V ≃ₗ[ℝ] EuclideanSpace ℂ (Fin n) :=
-    LinearEquiv.ofLinearMap g_lin f_lin (LinearMap.ext hgf) (LinearMap.ext hfg)
-  let e : V ≃L[ℝ] EuclideanSpace ℂ (Fin n) := e_lin.toContinuousLinearEquiv
-  refine ⟨n, e, fun v ↦ ?_⟩
-  apply e.symm.injective
-  have he_symm (w : EuclideanSpace ℂ (Fin n)) : e.symm w = f_lin w := rfl
-  rw [e.symm_apply_apply]
-  have hv_eq : v = f_lin (e v) := (hfg v).symm
-  have hJ_f : ∀ w : EuclideanSpace ℂ (Fin n), f_lin (I • w) = J₀ (f_lin w) := by
-    intro w
-    simp only [f_lin, PiLp.smul_apply, smul_eq_mul, Complex.mul_re, Complex.mul_im,
-      Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_sub, zero_add, map_sum, map_add,
-      map_smul, LinearMap.coe_mk, AddHom.coe_mk]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h1 : J₀ (b (i, 0)) = b (i, 1) := (hb i).symm
-    have h2 : J₀ (b (i, 1)) = -b (i, 0) := by rw [hb i]; exact hJsq (b (i, 0))
-    rw [h1, h2, neg_smul, smul_neg, add_comm]
-  rw [he_symm, hJ_f (e v), ← hv_eq]
-
 /-- **Interior elliptic regularity (`W^{1,p}_loc → C^∞`) for pseudoholomorphic curves.**
 A continuous `W^{1,p}_loc` (`2 < p < ∞`) weak solution of `∂_t u = J(u) ∂_s u` on an open
 `Ω ⊆ ℂ`, with values in an open `W ⊆ V` where `J` is smooth and squares to `-1`, is smooth
@@ -362,8 +272,11 @@ public theorem contDiffOn_and_fderiv_I_eq_of_memWkpLoc
   have hpt : ∀ z₀ ∈ Ω,
       ContDiffAt ℝ ∞ u z₀ ∧ fderiv ℝ u z₀ I = J (u z₀) (fderiv ℝ u z₀ 1) := by
     intro z₀ hz₀
-    obtain ⟨n, e, heJ⟩ :=
-      exists_cle_euclideanSpace_apply_eq_I (J (u z₀)) (hJsq (u z₀) (huW hz₀))
+    obtain ⟨n, Φ, hΦ⟩ :=
+      (J (u z₀)).exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
+        (ContinuousLinearMap.ext fun v ↦ by simpa using hJsq (u z₀) (huW hz₀) v)
+    let e : V ≃L[ℝ] EuclideanSpace ℂ (Fin n) := Φ.symm
+    have heJ : ∀ v, e (J (u z₀) v) = I • e v := Φ.symm_apply_eq_I_smul_symm_of_comp_eq hΦ
     let F := EuclideanSpace ℂ (Fin n)
     let W_e : Set F := e.symm ⁻¹' W
     have hW_e : IsOpen W_e := hW.preimage e.symm.continuous
@@ -659,7 +572,10 @@ private theorem exists_cle_stdProdJ
     (J₀ : V →L[ℝ] V) (hJsq : ∀ v, J₀ (J₀ v) = -v) :
     ∃ (n : ℕ) (e : V ≃L[ℝ] EuclideanSpace ℝ (Fin n × Fin 2)),
       ∀ v, e (J₀ v) = stdProdJ n (e v) := by
-  obtain ⟨n, e₁, he₁⟩ := exists_cle_euclideanSpace_apply_eq_I J₀ hJsq
+  obtain ⟨n, Φ, hΦ⟩ := J₀.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
+    (ContinuousLinearMap.ext fun v ↦ by simpa using hJsq v)
+  let e₁ : V ≃L[ℝ] EuclideanSpace ℂ (Fin n) := Φ.symm
+  have he₁ : ∀ v, e₁ (J₀ v) = I • e₁ v := Φ.symm_apply_eq_I_smul_symm_of_comp_eq hΦ
   let Φ_lin : EuclideanSpace ℂ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n × Fin 2) :=
     { toFun := fun w ↦ WithLp.toLp 2 fun p ↦ if p.2 = 0 then (w p.1).re else (w p.1).im
       map_add' := fun u v ↦ by

@@ -84,6 +84,11 @@ TauCeti's modular invariant `j`.
 * `Complex.meromorphic_comp_pow`, `Complex.meromorphicNFOn_comp_pow`,
   `Complex.not_meromorphicAt_inv_zero_comp_pow`: preservation under `z ↦ f (z ^ m)` (`1 ≤ m`).
 * `Complex.exp_picard_sharpness_witness`: sharpness witness via `Complex.exp`.
+
+## References
+
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -779,7 +784,7 @@ theorem not_meromorphicAt_inv_zero_comp_pow {f : ℂ → ℂ} {m : ℕ} (hm : 1 
   have hroot : ∀ ζ ∈ ball (0 : ℂ) ρ \ {0}, ∃ w ∈ ball (0 : ℂ) r \ {0}, w ^ m = ζ := fun ζ hζ ↦ by
     let w : ℂ := Complex.exp (Complex.log ζ / (m : ℂ))
     have hwm : w ^ m = ζ := by
-      rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hm_ne, Complex.exp_log hζ.2]
+      rw [← exp_natCast_mul, mul_div_cancel₀ _ hm_ne, Complex.exp_log hζ.2]
     have hw_ball : w ∈ ball (0 : ℂ) r := by
       rw [mem_ball_zero_iff]
       have hnorm_pow : ‖w‖ ^ m < r ^ m := by

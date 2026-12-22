@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Semigroups.CommutingPerturbation
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.Semigroups.Resolvent.Complex
 
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
@@ -23,11 +24,7 @@ Within `PaperLib.Semigroups`:
 
 ## Main results
 
-* `PaperLib.ContinuousLinearMap.adjoint_restrictScalars_complex`: compatibility of the Hilbert
-  adjoint with restriction of scalars from `ℂ` to `ℝ` (`InnerProductSpace.rclikeToReal ℂ H`).
 * `PaperLib.LinearPMap.adjoint_neg`: negation law `(-T)† = -T†` for unbounded operators.
-* `PaperLib.LinearPMap.adjoint_adjoint`: double-adjoint involution `A†† = A` for closed densely
-  defined operators on Hilbert spaces.
 * `PaperLib.LinearPMap.conj_mem_resolventSet_adjoint`,
   `PaperLib.LinearPMap.IsClosed.conj_mem_resolventSet_adjoint_iff`,
   `PaperLib.LinearPMap.adjoint_resolvent_eq_resolvent_adjoint`,
@@ -50,6 +47,8 @@ Within `PaperLib.Semigroups`:
   DOI `10.2140/pjm.1955.5.269`.
 * Klaus-Jochen Engel and Rainer Nagel, *One-Parameter Semigroups for Linear Evolution Equations*,
   Graduate Texts in Mathematics, Springer, 2000, DOI `10.1007/b97696`.
+* Loris Arnold, *Behavior of Kreiss bounded $C_0$-semigroups on a Hilbert space*,
+  arXiv:2206.10426 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,23 +56,6 @@ public section
 noncomputable section
 
 open scoped ComplexConjugate InnerProductSpace NNReal
-
-namespace PaperLib.ContinuousLinearMap
-
-open _root_.ContinuousLinearMap
-
-/-- For the underlying real inner product `re ⟪x, y⟫_ℂ` on a complex Hilbert space `H`, the real
-adjoint of `T.restrictScalars ℝ` is `(T.adjoint).restrictScalars ℝ`. -/
-theorem adjoint_restrictScalars_complex {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (T : H →L[ℂ] H) :
-    let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
-    _root_.ContinuousLinearMap.adjoint (T.restrictScalars ℝ) =
-      (_root_.ContinuousLinearMap.adjoint T).restrictScalars ℝ := by
-  intro _
-  refine ((eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
-  simp only [real_inner_eq_re_inner ℂ, coe_restrictScalars', adjoint_inner_left]
-
-end PaperLib.ContinuousLinearMap
 
 namespace PaperLib.LinearPMap
 
@@ -111,9 +93,9 @@ theorem adjoint_neg (T : E →ₗ.[𝕜] F) : (-T).adjoint = -(T.adjoint) := by
       simpa [_root_.LinearPMap.neg_domain] using hd
     have hval : (-T).adjoint ⟨y, hy₁⟩ = -(T.adjoint ⟨y, hyT⟩) := by
       refine adjoint_apply_eq hd' ⟨y, hy₁⟩ fun x ↦ ?_
-      have hfa := adjoint_isFormalAdjoint hd ⟨y, hyT⟩ ⟨(x : E), x.2⟩
+      have hfa := adjoint_isFormalAdjoint hd ⟨y, hyT⟩ ⟨(x : E), x.property⟩
       rw [inner_neg_left, hfa]
-      change -⟪y, T ⟨(x : E), x.2⟩⟫_𝕜 = ⟪y, (-T) x⟫_𝕜
+      change -⟪y, T ⟨(x : E), x.property⟩⟫_𝕜 = ⟪y, (-T) x⟫_𝕜
       rw [← inner_neg_right]
       rfl
     simpa [_root_.LinearPMap.neg_apply] using hval
@@ -121,16 +103,6 @@ theorem adjoint_neg (T : E →ₗ.[𝕜] F) : (-T).adjoint = -(T.adjoint) := by
       simpa [_root_.LinearPMap.neg_domain] using hd
     rw [adjoint_apply_of_not_dense hd' ⟨y, hy₁⟩, _root_.LinearPMap.neg_apply,
       adjoint_apply_of_not_dense hd ⟨y, hyT⟩, neg_zero]
-
-/-- **Double-adjoint involution**: every closed densely defined operator `A : E →ₗ.[𝕜] E` on a
-Hilbert space satisfies `A†† = A`. -/
-theorem adjoint_adjoint {A : E →ₗ.[𝕜] E} (hc : A.IsClosed) (hd : Dense (A.domain : Set E)) :
-    A†† = A := by
-  apply _root_.LinearPMap.eq_of_eq_graph
-  rw [_root_.LinearPMap.adjoint_graph_eq_graph_adjoint
-      (_root_.LinearPMap.dense_adjoint_domain hc.isClosable),
-    _root_.LinearPMap.adjoint_graph_eq_graph_adjoint hd,
-    Submodule.adjoint_adjoint A.graph hc.isComplete]
 
 end LinearPMapAdjoint
 
@@ -140,7 +112,7 @@ variable {𝕜 E : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
 
 private lemma isResolventAt_adjoint {A : E →ₗ.[𝕜] E} (hd : Dense (A.domain : Set E))
-    {z : 𝕜} (hz : z ∈ A.resolventSet) :
+    {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
     A†.IsResolventAt ((starRingEnd 𝕜) z) (A.resolvent z).adjoint := by
   set R := A.resolvent z
   have hpair : ∀ (y : E) (x : A.domain),
@@ -179,32 +151,33 @@ private lemma isResolventAt_adjoint {A : E →ₗ.[𝕜] E} (hd : Dense (A.domai
           simp only [inner_sub_left, inner_smul_left]
           ring
 
-/-- If `A : E →ₗ.[𝕜] E` is densely defined on a Hilbert space and `z ∈ A.resolventSet`, then
-`(starRingEnd 𝕜) z ∈ A†.resolventSet`. -/
+/-- If `A : E →ₗ.[𝕜] E` is densely defined on a Hilbert space and
+`z ∈ A.continuousResolventSet`, then `(starRingEnd 𝕜) z ∈ A†.continuousResolventSet`. -/
 theorem conj_mem_resolventSet_adjoint {A : E →ₗ.[𝕜] E} (hd : Dense (A.domain : Set E))
-    {z : 𝕜} (hz : z ∈ A.resolventSet) : (starRingEnd 𝕜) z ∈ A†.resolventSet :=
-  (isResolventAt_adjoint hd hz).mem_resolventSet
+    {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
+    (starRingEnd 𝕜) z ∈ A†.continuousResolventSet :=
+  (isResolventAt_adjoint hd hz).mem_continuousResolventSet
 
 /-- **Adjoint resolvent identity**: for a densely defined operator `A` on a Hilbert space and
-`z ∈ A.resolventSet`, `A†.resolvent ((starRingEnd 𝕜) z) = (A.resolvent z).adjoint`. -/
+`z ∈ A.continuousResolventSet`, `A†.resolvent ((starRingEnd 𝕜) z) = (A.resolvent z).adjoint`. -/
 theorem adjoint_resolvent_eq_resolvent_adjoint {A : E →ₗ.[𝕜] E} (hd : Dense (A.domain : Set E))
-    {z : 𝕜} (hz : z ∈ A.resolventSet) :
+    {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
     A†.resolvent ((starRingEnd 𝕜) z) = (A.resolvent z).adjoint :=
   resolvent_eq_of_isResolventAt (isResolventAt_adjoint hd hz)
 
 /-- For a closed densely defined operator `A` on a Hilbert space,
-`(starRingEnd 𝕜) z ∈ A†.resolventSet ↔ z ∈ A.resolventSet`. -/
+`(starRingEnd 𝕜) z ∈ A†.continuousResolventSet ↔ z ∈ A.continuousResolventSet`. -/
 theorem IsClosed.conj_mem_resolventSet_adjoint_iff {A : E →ₗ.[𝕜] E} (hc : A.IsClosed)
     (hd : Dense (A.domain : Set E)) {z : 𝕜} :
-    (starRingEnd 𝕜) z ∈ A†.resolventSet ↔ z ∈ A.resolventSet := by
+    (starRingEnd 𝕜) z ∈ A†.continuousResolventSet ↔ z ∈ A.continuousResolventSet := by
   refine ⟨fun hconj ↦ ?_, conj_mem_resolventSet_adjoint hd⟩
   have hdouble := conj_mem_resolventSet_adjoint (dense_adjoint_domain hc.isClosable) hconj
-  simpa only [adjoint_adjoint hc hd, starRingEnd_self_apply] using hdouble
+  simpa only [_root_.LinearPMap.adjoint_adjoint hc hd, starRingEnd_self_apply] using hdouble
 
 /-- Norm preservation of the adjoint resolvent:
 `‖A†.resolvent ((starRingEnd 𝕜) z)‖ = ‖A.resolvent z‖`. -/
 theorem norm_resolvent_adjoint_conj {A : E →ₗ.[𝕜] E} (hd : Dense (A.domain : Set E))
-    {z : 𝕜} (hz : z ∈ A.resolventSet) :
+    {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
     ‖A†.resolvent ((starRingEnd 𝕜) z)‖ = ‖A.resolvent z‖ := by
   rw [adjoint_resolvent_eq_resolvent_adjoint hd hz, LinearIsometryEquiv.norm_map]
 
@@ -236,7 +209,7 @@ theorem IsComplexLinear.hilbertAdjoint {S : StronglyContinuousSemigroup H}
   intro t z x
   rw [TauCeti.Semigroups.StronglyContinuousSemigroup.hilbertAdjoint_apply,
     ← S.complexLinearOperator_restrictScalars hS t,
-    PaperLib.ContinuousLinearMap.adjoint_restrictScalars_complex,
+    _root_.ContinuousLinearMap.adjoint_restrictScalars,
     _root_.ContinuousLinearMap.coe_restrictScalars']
   exact (_root_.ContinuousLinearMap.adjoint (S.complexLinearOperator hS t)).map_smul z x
 
@@ -252,7 +225,7 @@ theorem hilbertAdjoint_complexLinearOperator (S : StronglyContinuousSemigroup H)
   rw [TauCeti.Semigroups.StronglyContinuousSemigroup.complexLinearOperator_apply,
     TauCeti.Semigroups.StronglyContinuousSemigroup.hilbertAdjoint_apply_apply,
     ← S.complexLinearOperator_restrictScalars hS t,
-    PaperLib.ContinuousLinearMap.adjoint_restrictScalars_complex,
+    _root_.ContinuousLinearMap.adjoint_restrictScalars,
     _root_.ContinuousLinearMap.coe_restrictScalars']
 
 omit [CompleteSpace H] in
@@ -280,9 +253,9 @@ theorem hilbertAdjoint_complexGenerator (S : StronglyContinuousSemigroup H)
         ⟪S.generator ⟨u, S.generator_domain.symm ▸ hu⟩, y⟫_ℝ = ⟪u, w⟫_ℝ) →
       ⟪w, (x : H)⟫_ℂ = ⟪y, A x⟫_ℂ := fun x y w hw ↦ by
     have hxA : (x : H) ∈ S.complexDomain hS := by
-      rw [← S.complexGenerator_domain hS]; exact x.2
+      rw [← S.complexGenerator_domain hS]; exact x.property
     have hxS : (x : H) ∈ S.domain := (S.mem_complexDomain_iff hS _).mp hxA
-    have hIxA : Complex.I • (x : H) ∈ A.domain := A.domain.smul_mem Complex.I x.2
+    have hIxA : Complex.I • (x : H) ∈ A.domain := A.domain.smul_mem Complex.I x.property
     have hIxC : Complex.I • (x : H) ∈ S.complexDomain hS := by
       rw [← S.complexGenerator_domain hS]; exact hIxA
     have hIxS : Complex.I • (x : H) ∈ S.domain := (S.mem_complexDomain_iff hS _).mp hIxC
@@ -350,14 +323,15 @@ theorem hilbertAdjoint_complexGenerator (S : StronglyContinuousSemigroup H)
 
 /-- For a complex-linear `C₀`-semigroup `S` on a complex Hilbert space `H`,
 `starRingEnd ℂ z ∈
-(S.hilbertAdjoint.complexGenerator (IsComplexLinear.hilbertAdjoint hS)).resolventSet ↔
-z ∈ (S.complexGenerator hS).resolventSet`. -/
+(S.hilbertAdjoint.complexGenerator (IsComplexLinear.hilbertAdjoint hS)).continuousResolventSet ↔
+z ∈ (S.complexGenerator hS).continuousResolventSet`. -/
 theorem conj_mem_resolventSet_hilbertAdjoint_complexGenerator_iff
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {z : ℂ} :
     let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
     starRingEnd ℂ z ∈
-        (S.hilbertAdjoint.complexGenerator (IsComplexLinear.hilbertAdjoint hS)).resolventSet ↔
-      z ∈ (S.complexGenerator hS).resolventSet := by
+        (S.hilbertAdjoint.complexGenerator
+          (IsComplexLinear.hilbertAdjoint hS)).continuousResolventSet ↔
+      z ∈ (S.complexGenerator hS).continuousResolventSet := by
   intro _
   rw [hilbertAdjoint_complexGenerator S hS]
   have hdense : Dense ((S.complexGenerator hS).domain : Set H) := by
@@ -369,7 +343,8 @@ theorem conj_mem_resolventSet_hilbertAdjoint_complexGenerator_iff
 `(S.hilbertAdjoint.complexGenerator (IsComplexLinear.hilbertAdjoint hS)).resolvent
 (starRingEnd ℂ z) = ((S.complexGenerator hS).resolvent z).adjoint`. -/
 theorem resolvent_hilbertAdjoint_complexGenerator (S : StronglyContinuousSemigroup H)
-    (hS : S.IsComplexLinear) {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet) :
+    (hS : S.IsComplexLinear) {z : ℂ}
+    (hz : z ∈ (S.complexGenerator hS).continuousResolventSet) :
     let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
     (S.hilbertAdjoint.complexGenerator (IsComplexLinear.hilbertAdjoint hS)).resolvent
         (starRingEnd ℂ z) =
@@ -384,7 +359,8 @@ theorem resolvent_hilbertAdjoint_complexGenerator (S : StronglyContinuousSemigro
 `‖(S.hilbertAdjoint.complexGenerator (IsComplexLinear.hilbertAdjoint hS)).resolvent
 (starRingEnd ℂ z)‖ = ‖(S.complexGenerator hS).resolvent z‖`. -/
 theorem norm_resolvent_hilbertAdjoint_complexGenerator (S : StronglyContinuousSemigroup H)
-    (hS : S.IsComplexLinear) {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet) :
+    (hS : S.IsComplexLinear) {z : ℂ}
+    (hz : z ∈ (S.complexGenerator hS).continuousResolventSet) :
     let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
     ‖(S.hilbertAdjoint.complexGenerator (IsComplexLinear.hilbertAdjoint hS)).resolvent
         (starRingEnd ℂ z)‖ =

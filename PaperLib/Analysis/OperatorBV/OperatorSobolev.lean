@@ -39,6 +39,11 @@ $$W^{\mathbb{A}, p}(\Omega) = \{ u \in L^p(\Omega; V) : \mathbb{A}(D) u \in L^p(
   `OperatorBV.WAp.weakDerivLp`, `OperatorBV.WAp.toLpCLM`, `OperatorBV.WAp.weakDerivCLM`,
   `OperatorBV.WAp.toBVACLM`.
 * `OperatorBV.wap_korn_embedding_finOne`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +170,7 @@ variable {A : E →L[ℝ] (V →L[ℝ] W)} {μ : Measure E} {Ω : Opens E} {p : 
   [OpensMeasurableSpace E]
 
 /-- The underlying `Lp V p (μ.restrict Ω)` element. -/
-def toLp (u : WAp A μ Ω p) : Lp V p (μ.restrict Ω) := u.toSubmodule.1
+def toLp (u : WAp A μ Ω p) : Lp V p (μ.restrict Ω) := u.toSubmodule.val
 
 instance : CoeFun (WAp A μ Ω p) (fun _ ↦ E → V) := ⟨fun u ↦ (u.toLp : E → V)⟩
 
@@ -177,7 +182,7 @@ theorem toLp_injective : Function.Injective (toLp : WAp A μ Ω p → Lp V p (μ
 
 theorem memLp (u : WAp A μ Ω p) : MemLp (u : E → V) p (μ.restrict Ω) := Lp.memLp u.toLp
 
-theorem memWAp (u : WAp A μ Ω p) : MemWAp A μ Ω p u := u.toSubmodule.2
+theorem memWAp (u : WAp A μ Ω p) : MemWAp A μ Ω p u := u.toSubmodule.property
 
 /-- Construct a `WAp` class from a function satisfying `MemWAp`. -/
 def ofFunction (u : E → V) (hu : MemWAp A μ Ω p u) : WAp A μ Ω p :=

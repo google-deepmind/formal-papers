@@ -186,7 +186,7 @@ private theorem real_combo_reduction_aux :
     intro u v S c hcard hx
     by_cases hS0 : S = ∅
     · subst hS0; simp at hx
-    · have hSne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS0
+    · have hSne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS0
       by_cases hzero : ∃ p ∈ S, c p = 0
       · obtain ⟨p, hpS, hcp⟩ := hzero
         have heq : ∑ q ∈ S, c q • realPath (k := K) q =
@@ -227,7 +227,7 @@ private theorem real_combo_reduction_aux :
           change ((c p₀)⁻¹ • ghostPath p₀) * x * vertex v = vertex v
           rw [smul_mul_assoc, show ghostPath p₀ * x = y from rfl, hy_filt, smul_smul,
             inv_mul_cancel₀ hcp₀, one_smul, vertex_mul_self]
-        · have hTne : T_src.Nonempty := Finset.nonempty_iff_ne_empty.mpr hT0
+        · have hTne : T_src.Nonempty := Finset.ne_empty_iff_nonempty.mp hT0
           let toTail (p : Path u v) : Path v v :=
             if h : isExt p then h.choose else Path.nil
           have htoTail_eq : ∀ p ∈ T_src, p = p₀.comp (toTail p) := fun p hp ↦ by
@@ -902,9 +902,9 @@ theorem hereditaryQuotientHom_surjective (H : HereditarySaturatedSet V) :
     · intro _ _ e; simp [incl, sec]
   intro y
   have hy := DFunLike.congr_fun hcomp y
-  change (sec y).1 = y at hy
+  change (sec y).val = y at hy
   rw [← hy]
-  exact (sec y).2
+  exact (sec y).property
 
 /-- For a row-finite quiver `V` and hereditary saturated subset `H`, the kernel of
 `hereditaryQuotientHom k H` is precisely `vertexIdeal k (H : Set V)`. -/
@@ -918,23 +918,23 @@ theorem hereditaryQuotientHom_eq_zero_iff (hrow : IsRowFinite V) (H : Hereditary
       { smul := fun c ↦ Quotient.map' (c • ·) fun _ _ hab ↦ TwoSidedIdeal.quotientRel_def.mpr <| by
           rw [← smul_sub]
           exact smul_mem_twoSidedIdeal I c (TwoSidedIdeal.quotientRel_def.mp hab)
-        one_smul := fun x ↦ Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (one_smul k a)
+        one_smul := fun x ↦ Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (one_smul k a)
         mul_smul := fun c₁ c₂ x ↦
-          Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (mul_smul c₁ c₂ a)
+          Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (mul_smul c₁ c₂ a)
         smul_zero := fun c ↦ congrArg Quotient.mk'' (smul_zero c)
         smul_add := fun c x y ↦
-          Quotient.inductionOn₂' x y fun a b ↦ congrArg Quotient.mk'' (smul_add c a b)
+          Quotient.inductionOn₂ x y fun a b ↦ congrArg Quotient.mk'' (smul_add c a b)
         add_smul := fun c₁ c₂ x ↦
-          Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (add_smul c₁ c₂ a)
+          Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (add_smul c₁ c₂ a)
         zero_smul := fun x ↦
-          Quotient.inductionOn' x fun a ↦ congrArg Quotient.mk'' (zero_smul k a) }
+          Quotient.inductionOn x fun a ↦ congrArg Quotient.mk'' (zero_smul k a) }
     let _tower : IsScalarTower k (RowFiniteLeavittPathAlgebra k V ⧸ I)
         (RowFiniteLeavittPathAlgebra k V ⧸ I) :=
       ⟨fun c x y ↦
-        Quotient.inductionOn₂' x y fun a b ↦ congrArg Quotient.mk'' (smul_mul_assoc c a b)⟩
+        Quotient.inductionOn₂ x y fun a b ↦ congrArg Quotient.mk'' (smul_mul_assoc c a b)⟩
     let _comm : SMulCommClass k (RowFiniteLeavittPathAlgebra k V ⧸ I)
         (RowFiniteLeavittPathAlgebra k V ⧸ I) :=
-      ⟨fun c x y ↦ Quotient.inductionOn₂' x y fun a b ↦
+      ⟨fun c x y ↦ Quotient.inductionOn₂ x y fun a b ↦
         congrArg Quotient.mk'' (mul_smul_comm c a b).symm⟩
     let qmk : RowFiniteLeavittPathAlgebra k V →ₙₐ[k] (RowFiniteLeavittPathAlgebra k V ⧸ I) :=
       { TwoSidedIdeal.Quotient.mk I with

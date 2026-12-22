@@ -106,21 +106,21 @@ extended prime ideal $\mathrm{Ideal.map}(\mathrm{algebraMap}\, R\, S)\, p$. -/
 @[simp, grind =]
 theorem localizationAwayHomeomorphBasicOpen_symm_apply_asIdeal (p : PrimeSpectrum.basicOpen f) :
     ((localizationAwayHomeomorphBasicOpen S f).symm p).asIdeal =
-      Ideal.map (algebraMap R S) p.1.asIdeal := by
-  have hdisj : Disjoint (Submonoid.powers f : Set R) p.1.asIdeal := by
+      Ideal.map (algebraMap R S) p.val.asIdeal := by
+  have hdisj : Disjoint (Submonoid.powers f : Set R) p.val.asIdeal := by
     rw [Set.disjoint_left]
     rintro _ ⟨n, rfl⟩ hn
-    exact p.2 (p.1.isPrime.mem_of_pow_mem n hn)
+    exact p.property (p.val.isPrime.mem_of_pow_mem n hn)
   let q : PrimeSpectrum S :=
-    ⟨Ideal.map (algebraMap R S) p.1.asIdeal,
-      IsLocalization.isPrime_of_isPrime_disjoint (.powers f) S p.1.asIdeal p.1.isPrime hdisj⟩
+    ⟨Ideal.map (algebraMap R S) p.val.asIdeal,
+      IsLocalization.isPrime_of_isPrime_disjoint (.powers f) S p.val.asIdeal p.val.isPrime hdisj⟩
   suffices (localizationAwayHomeomorphBasicOpen S f).symm p = q from congrArg asIdeal this
   apply (localizationAwayHomeomorphBasicOpen S f).injective
   rw [(localizationAwayHomeomorphBasicOpen S f).apply_symm_apply]
   apply Subtype.ext
   rw [localizationAwayHomeomorphBasicOpen_apply_coe]
   exact PrimeSpectrum.ext
-    (IsLocalization.under_map_of_isPrime_disjoint (.powers f) S p.1.isPrime hdisj).symm
+    (IsLocalization.under_map_of_isPrime_disjoint (.powers f) S p.val.isPrime hdisj).symm
 
 end CommSemiring
 
@@ -171,7 +171,7 @@ theorem nontrivial_primeSpectrum_localizationAway_two :
   have hq : q₀ = q₃ :=
     (localizationAwayHomeomorphBasicOpen (Localization.Away (2 : ℤ)) (2 : ℤ)).symm.injective h
   have hIdeal : (⊥ : Ideal ℤ) = Ideal.span {(3 : ℤ)} :=
-    congrArg (fun x : PrimeSpectrum.basicOpen (2 : ℤ) ↦ x.1.asIdeal) hq
+    congrArg (fun x : PrimeSpectrum.basicOpen (2 : ℤ) ↦ x.val.asIdeal) hq
   have hmem : (3 : ℤ) ∈ (⊥ : Ideal ℤ) := hIdeal.symm ▸ Ideal.mem_span_singleton_self (3 : ℤ)
   exact absurd (Ideal.mem_bot.mp hmem) (by decide)
 

@@ -33,6 +33,11 @@ invariances along whole-line growth rates, and `[Nontrivial]` witnesses.
 - `Dynamics.AreEndpointLocallyContDiffEquivFlows`, `Dynamics.AreEndpointLocallyContDiffEquiv`,
   `Dynamics.AreStrongLinearLocallyContDiffEquiv`: endpoint-intertwining and strong-linear-endpoint
   variants of local $C^\ell$-equivalence, implication bridges, and time-rescaling invariance.
+
+## References
+
+* Davor Dragicevic, Cesar M. Silva, *Nonuniform dichotomies via time rescaling*,
+  arXiv:2610.18329 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,24 +264,25 @@ theorem isCaratheodoryContDiff_of_locallyIntegrable_bound [FiniteDimensional ℝ
     by_contra hD0; rw [not_nonempty_iff_eq_empty.mp hD0, closure_empty, subset_empty_iff] at hKcl
     exact hKne.ne_empty hKcl
   have hae_eq : (fun t ↦ sSup ((fun x ↦ ‖iteratedFDeriv ℝ j (f t) x‖) '' K)) =ᵐ[volume]
-      fun t ↦ ⨆ x : D, ‖iteratedFDeriv ℝ j (f t) x.1‖ := by
+      fun t ↦ ⨆ x : D, ‖iteratedFDeriv ℝ j (f t) x.val‖ := by
     filter_upwards [hdiff] with t ht
     have hcont : Continuous (fun x : E ↦ ‖iteratedFDeriv ℝ j (f t) x‖) :=
       continuous_norm.comp (ht.continuous_iteratedFDeriv (mod_cast hj))
     have hbddK : BddAbove ((fun x ↦ ‖iteratedFDeriv ℝ j (f t) x‖) '' K) :=
       (hK.image hcont).bddAbove
-    have hbddD : BddAbove (range fun x : D ↦ ‖iteratedFDeriv ℝ j (f t) x.1‖) :=
-      hbddK.mono (by rintro _ ⟨x, rfl⟩; exact mem_image_of_mem _ (hDK x.2))
+    have hbddD : BddAbove (range fun x : D ↦ ‖iteratedFDeriv ℝ j (f t) x.val‖) :=
+      hbddK.mono (by rintro _ ⟨x, rfl⟩; exact mem_image_of_mem _ (hDK x.property))
     have : Nonempty D := hDne.to_subtype
     refine le_antisymm (csSup_le (hKne.image _) ?_)
-      (ciSup_le fun x ↦ le_csSup hbddK (mem_image_of_mem _ (hDK x.2)))
+      (ciSup_le fun x ↦ le_csSup hbddK (mem_image_of_mem _ (hDK x.property)))
     rintro _ ⟨x, hxK, rfl⟩
     exact closure_minimal (fun z hz ↦ le_ciSup hbddD ⟨z, hz⟩)
       (isClosed_le hcont continuous_const) (hKcl hxK)
   have : Countable D := hDcount.to_subtype
-  have hmeas_iSup : AEStronglyMeasurable (fun t ↦ ⨆ x : D, ‖iteratedFDeriv ℝ j (f t) x.1‖) volume :=
+  have hmeas_iSup : AEStronglyMeasurable (fun t ↦ ⨆ x : D, ‖iteratedFDeriv ℝ j
+      (f t) x.val‖) volume :=
     (AEMeasurable.iSup fun x : D ↦
-      ((aestronglyMeasurable_iteratedFDeriv_of_contDiff_ae hmeas hdiff hj x.1).norm).aemeasurable)
+      ((aestronglyMeasurable_iteratedFDeriv_of_contDiff_ae hmeas hdiff hj x.val).norm).aemeasurable)
       |>.aestronglyMeasurable
   refine LocallyIntegrable.mono hg (hmeas_iSup.congr hae_eq.symm) ?_
   filter_upwards [hbound] with t ht
@@ -621,7 +627,7 @@ lemma areLocallyContDiffEquivFlows_def (ℓ : ℕ) (U₁ U₂ : ℝ → ℝ → 
       (∀ ε > 0, ∃ δ > 0, ∀ t : ℝ, ∀ x ∈ Metric.ball (0 : E) r', ‖x‖ < δ → ‖H₂ t x‖ < ε) := Iff.rfl
 
 /-- Local $C^\ell$-equivalence (`AreLocallyContDiffEquiv ℓ T U`) between a linear evolution family
-$T$ and a nonlinear evolution family $U$, matching `\label{def:nonaut-caratheodory-ck}`(iii). -/
+$T$ and a nonlinear evolution family $U$, matching (iii). -/
 def AreLocallyContDiffEquiv (ℓ : ℕ) (T : ℝ → ℝ → E →L[ℝ] E) (U : ℝ → ℝ → E → E) : Prop :=
   AreLocallyContDiffEquivFlows ℓ (fun t s x ↦ T t s x) U
 

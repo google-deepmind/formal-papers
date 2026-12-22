@@ -635,7 +635,7 @@ theorem setIntegral_homogeneousSublevelSet_monomialEval_eq {n : ℕ} [NeZero n] 
     have hdom : ({x : EuclideanSpace ℝ (Fin n) | x ≠ 0}).domRestrict h' =
         h ∘ ((↑) : {x : EuclideanSpace ℝ (Fin n) | x ≠ 0} → EuclideanSpace ℝ (Fin n)) := by
       ext ⟨x, hx⟩; have hx0 : x ≠ 0 := hx; simp [h', Function.update_of_ne hx0]
-    rw [hdom]; exact hh_meas.comp measurable_subtype_coe
+    rw [hdom]; exact hh_meas.comp measurable_subtypeVal
   have hae_set : homogeneousSublevelSet h =ᵐ[volume] homogeneousSublevelSet h' := by
     refine ae_eq_set.mpr ⟨?_, ?_⟩ <;>
     · refine measure_mono_null (t := {(0 : EuclideanSpace ℝ (Fin n))}) ?_ (measure_singleton 0)

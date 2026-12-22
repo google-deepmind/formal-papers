@@ -22,11 +22,11 @@ norm-preserving self-adjoint and positive quotient lifting.
   `TwoSidedIdeal.tendsto_approximateUnit_mul_of_mem_inf`,
   `TwoSidedIdeal.sqrt_mem_inf_and_mul_self`: product-span closure, approximate-unit convergence, and
   square-root factorization on $I \cap J$.
-- `TwoSidedIdeal.coe_sup_eq`, `TwoSidedIdeal.isClosed_sup`,
-  `TwoSidedIdeal.quotComapEquivQuotSup`, `TwoSidedIdeal.isometry_quotComapEquivQuotSup`,
-  `TwoSidedIdeal.coe_ker_factorStarAlgHom`, `TwoSidedIdeal.isClosed_ker_factorStarAlgHom`,
-  `TwoSidedIdeal.quotQuotEquivQuot`, `TwoSidedIdeal.isometry_quotQuotEquivQuot`: automatic
-  norm-closedness of $I + J$ and the second and third isometric $*$-isomorphisms.
+- `TwoSidedIdeal.coe_sup_eq`, `TwoSidedIdeal.quotComapEquivQuotSup`,
+  `TwoSidedIdeal.isometry_quotComapEquivQuotSup`, `TwoSidedIdeal.coe_ker_factorStarAlgHom`,
+  `TwoSidedIdeal.isClosed_ker_factorStarAlgHom`, `TwoSidedIdeal.quotQuotEquivQuot`,
+  `TwoSidedIdeal.isometry_quotQuotEquivQuot`: algebraic sum characterization and the second and
+  third isometric $*$-isomorphisms (using `TwoSidedIdeal.isClosed_sup` from `TauCeti`).
 - `TwoSidedIdeal.IsClosedTwoSidedIdeal`, `TwoSidedIdeal.toAmbient`,
   `TwoSidedIdeal.isClosed_toAmbient`, `TwoSidedIdeal.toAmbient_eq_bot_iff`: transitivity of closed
   two-sided ideals $K \triangleleft I \triangleleft A$.
@@ -95,7 +95,7 @@ theorem coe_sup_eq (I J : TwoSidedIdeal A) :
 closed two-sided ideals. -/
 @[expose] def inclusionStarAlgHom {I₁ I₂ : TwoSidedIdeal A} [h₁ : IsClosed (I₁ : Set A)]
     [h₂ : IsClosed (I₂ : Set A)] (hIK : I₁ ≤ I₂) : I₁ →⋆ₙₐ[ℂ] I₂ where
-  toFun x := ⟨x.1, hIK x.2⟩
+  toFun x := ⟨x.val, hIK x.property⟩
   map_smul' _ _ := rfl
   map_zero' := rfl
   map_add' _ _ := rfl
@@ -105,7 +105,7 @@ closed two-sided ideals. -/
 /-- Definitional formula for `TwoSidedIdeal.inclusionStarAlgHom`. -/
 theorem inclusionStarAlgHom_def {I₁ I₂ : TwoSidedIdeal A} [h₁ : IsClosed (I₁ : Set A)]
     [h₂ : IsClosed (I₂ : Set A)] (hIK : I₁ ≤ I₂) (x : I₁) :
-    inclusionStarAlgHom hIK x = ⟨x.1, hIK x.2⟩ := rfl
+    inclusionStarAlgHom hIK x = ⟨x.val, hIK x.property⟩ := rfl
 
 /-- Coercing the image of `x : I₁` under `TwoSidedIdeal.inclusionStarAlgHom` back to $A$ equals
 `(x : A)`. -/
@@ -124,14 +124,11 @@ theorem tendsto_approximateUnit_mul_of_mem_inf (I J : TwoSidedIdeal A) [IsClosed
   have hl : (CStarAlgebra.approximateUnit S).IsIncreasingApproximateUnit :=
     CStarAlgebra.increasingApproximateUnit S
   let z' : S := ⟨z, I.mem_toNonUnitalStarSubalgebra.mpr hz.1⟩
-  exact isometry_subtype_coe.continuous.tendsto z' |>.comp (hl.tendsto_mul_right z')
+  exact isometry_subtypeVal.continuous.tendsto z' |>.comp (hl.tendsto_mul_right z')
 
 section ClosedPair
 
 variable (I J : TwoSidedIdeal A) [hI : IsClosed (I : Set A)] [hJ : IsClosed (J : Set A)]
-
-/-- The intersection $I \cap J$ of two closed two-sided ideals is closed. -/
-instance isClosed_inf : IsClosed ((I ⊓ J : TwoSidedIdeal A) : Set A) := hI.inter hJ
 
 /-- For closed two-sided ideals $I, J \triangleleft A$ of a $C^*$-algebra, their intersection
 equals the closed linear span of their elementwise products:
@@ -148,7 +145,8 @@ theorem coe_inf_eq_closure_span_mul :
     have := hl.neBot
     refine mem_closure_of_tendsto (tendsto_approximateUnit_mul_of_mem_inf I J hz)
       (Eventually.of_forall fun e ↦ ?_)
-    exact Submodule.subset_span ⟨(e : A), I.mem_toNonUnitalStarSubalgebra.mp e.2, z, hz.2, rfl⟩
+    exact Submodule.subset_span ⟨(e : A), I.mem_toNonUnitalStarSubalgebra.mp e.property, z, hz.2,
+      rfl⟩
   · have hsub : (Submodule.span ℂ {z : A | ∃ x ∈ I, ∃ y ∈ J, x * y = z} : Set A) ⊆
         ((I ⊓ J : TwoSidedIdeal A) : Set A) := by
       change Submodule.span ℂ {z : A | ∃ x ∈ I, ∃ y ∈ J, x * y = z} ≤ (I ⊓ J).toSubmodule
@@ -166,28 +164,13 @@ theorem sqrt_mem_inf_and_mul_self [PartialOrder A] [StarOrderedRing A]
       (cfcₙ_nnreal_mem NNReal.sqrt ((I ⊓ J).mem_toNonUnitalStarSubalgebra.mpr ha_mem)),
    CFC.sqrt_mul_sqrt_self a ha⟩
 
-/-- The algebraic sum $I + J$ (`I ⊔ J`) of two closed two-sided ideals in a $C^*$-algebra is
-automatically norm-closed. -/
-instance isClosed_sup : IsClosed ((I ⊔ J : TwoSidedIdeal A) : Set A) := by
-  let ψ : I →⋆ₙₐ[ℂ] A ⧸ J := (Quotient.mkStarAlgHom J).comp I.starAlgHom
-  have hpre : ((I ⊔ J : TwoSidedIdeal A) : Set A) = Quotient.mk J ⁻¹' Set.range ψ := by
-    ext z
-    simp only [SetLike.mem_coe, mem_sup, Set.mem_preimage, Set.mem_range, ψ,
-      NonUnitalStarAlgHom.comp_apply, starAlgHom_apply, Quotient.mkStarAlgHom_apply, Subtype.exists]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨x, hx, y, hy, rfl⟩
-      exact ⟨x, hx, by rw [map_add, Quotient.eq_zero_iff_mem.mpr hy, add_zero]⟩
-    · rintro ⟨x, hx, hmk⟩
-      exact ⟨x, hx, z - x, Quotient.eq.mp hmk.symm, add_sub_cancel x z⟩
-  exact hpre ▸ ψ.isClosed_setRange.preimage (Quotient.continuous_mk J)
-
 /-- Pulling back a closed ideal $J \triangleleft A$ along `I.starAlgHom` yields a closed two-sided
 ideal $I \cap J \triangleleft I$. -/
 instance isClosed_comap_starAlgHom :
     IsClosed ((J.comap I.starAlgHom : TwoSidedIdeal I) : Set I) := by
   have hset : ((J.comap I.starAlgHom : TwoSidedIdeal I) : Set I) = ((↑) : I → A) ⁻¹' (J : Set A) :=
     Set.ext fun x ↦ (mem_comap I.starAlgHom).trans (by rw [starAlgHom_apply]; rfl)
-  exact hset ▸ hJ.preimage continuous_subtype_val
+  exact hset ▸ hJ.preimage continuous_subtypeVal
 
 private noncomputable def supQuotHom :
     I →⋆ₙₐ[ℂ] (I ⊔ J : TwoSidedIdeal A) ⧸ J.comap (I ⊔ J).starAlgHom :=
@@ -235,7 +218,7 @@ in $I / (I \cap J)$. -/
 @[simp]
 theorem quotComapEquivQuotSup_mk (x : I) :
     quotComapEquivQuotSup I J (Quotient.mk (J.comap I.starAlgHom) x) =
-      Quotient.mk (J.comap (I ⊔ J).starAlgHom) ⟨x.1, mem_sup_left x.2⟩ := by
+      Quotient.mk (J.comap (I ⊔ J).starAlgHom) ⟨x.val, mem_sup_left x.property⟩ := by
   have h1 : quotComapEquivQuotSup I J (Quotient.mk (J.comap I.starAlgHom) x) = supQuotHom I J x :=
     Quotient.liftStarAlgHom_mk (J.comap I.starAlgHom) (supQuotHom I J)
       (fun _ hx ↦ supQuotHom_zero_of_mem I J hx) x
@@ -357,8 +340,11 @@ private lemma isClosed_asTwoSidedIdeal :
 
 private def equivAsTwoSidedIdeal :
     I ≃+* asTwoSidedIdeal (I := I) where
-  toFun x := ⟨x.1, by rw [← SetLike.mem_coe, coe_asTwoSidedIdeal]; exact x.2⟩
-  invFun x := ⟨x.1, by have hx := x.2; rw [← SetLike.mem_coe, coe_asTwoSidedIdeal] at hx; exact hx⟩
+  toFun x := ⟨x.val, by rw [← SetLike.mem_coe, coe_asTwoSidedIdeal]; exact x.property⟩
+  invFun x := ⟨x.val, by
+    have hx := x.property
+    rw [← SetLike.mem_coe, coe_asTwoSidedIdeal] at hx
+    exact hx⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_mul' _ _ := rfl
@@ -380,7 +366,7 @@ private lemma toAmbient_left_right (K : TwoSidedIdeal I) [hK : IsClosed (K : Set
   have hK'_set : (K' : Set J) = e.symm ⁻¹' (K : Set I) :=
     Set.ext fun _ ↦ K.mem_comap e.symm.toNonUnitalRingHom
   have he_symm_cont : Continuous e.symm :=
-    Topology.IsInducing.subtypeVal.continuous_iff.mpr continuous_subtype_val
+    Topology.IsInducing.subtypeVal.continuous_iff.mpr continuous_subtypeVal
   have : IsClosed (K' : Set J) := hK'_set ▸ hK.preimage he_symm_cont
   have himg_eq : ((↑) : I → A) '' (K : Set I) = ((↑) : J → A) '' (K' : Set J) := by
     ext y
@@ -402,23 +388,25 @@ private lemma toAmbient_left_right (K : TwoSidedIdeal I) [hK : IsClosed (K : Set
   refine ⟨fun a {y} hy ↦ ?_, fun {y} b hy ↦ ?_⟩
   · rcases hy with ⟨k, hk, rfl⟩
     let k' : B := ⟨k, K'.mem_toNonUnitalStarSubalgebra.mpr hk⟩
-    let ak : J := ⟨a * (k : A), J.mul_mem_left a (k : A) k.2⟩
+    let ak : J := ⟨a * (k : A), J.mul_mem_left a (k : A) k.property⟩
     have hcoe : Tendsto (fun u : B ↦ (((k' * u : B) : J) : A)) l (𝓝 (k : A)) :=
-      (continuous_subtype_val.comp continuous_subtype_val).tendsto k' |>.comp
+      (continuous_subtypeVal.comp continuous_subtypeVal).tendsto k' |>.comp
         (hl.tendsto_mul_left k')
     refine hK_closed_A.mem_of_tendsto ((continuous_const_mul a).tendsto (k : A) |>.comp hcoe)
       (Eventually.of_forall fun u ↦ ?_)
-    exact ⟨ak * (u : J), K'.mul_mem_left ak (u : J) (K'.mem_toNonUnitalStarSubalgebra.mp u.2),
+    exact ⟨ak * (u : J),
+      K'.mul_mem_left ak (u : J) (K'.mem_toNonUnitalStarSubalgebra.mp u.property),
       mul_assoc a (k : A) ((u : J) : A)⟩
   · rcases hy with ⟨k, hk, rfl⟩
     let k' : B := ⟨k, K'.mem_toNonUnitalStarSubalgebra.mpr hk⟩
-    let kb : J := ⟨(k : A) * b, J.mul_mem_right (k : A) b k.2⟩
+    let kb : J := ⟨(k : A) * b, J.mul_mem_right (k : A) b k.property⟩
     have hcoe : Tendsto (fun u : B ↦ (((u * k' : B) : J) : A)) l (𝓝 (k : A)) :=
-      (continuous_subtype_val.comp continuous_subtype_val).tendsto k' |>.comp
+      (continuous_subtypeVal.comp continuous_subtypeVal).tendsto k' |>.comp
         (hl.tendsto_mul_right k')
     refine hK_closed_A.mem_of_tendsto ((continuous_mul_const b).tendsto (k : A) |>.comp hcoe)
       (Eventually.of_forall fun u ↦ ?_)
-    exact ⟨(u : J) * kb, K'.mul_mem_right (u : J) kb (K'.mem_toNonUnitalStarSubalgebra.mp u.2),
+    exact ⟨(u : J) * kb,
+      K'.mul_mem_right (u : J) kb (K'.mem_toNonUnitalStarSubalgebra.mp u.property),
       (mul_assoc ((u : J) : A) (k : A) b).symm⟩
 
 /-- Transitivity of closed two-sided ideals in $C^*$-algebras: if $I \triangleleft A$ is a closed
@@ -460,7 +448,7 @@ instance isClosed_toAmbient (K : TwoSidedIdeal I) [IsClosed (K : Set I)] :
 theorem mem_of_mem_toAmbient {K : TwoSidedIdeal I} [IsClosed (K : Set I)] {a : A}
     (ha : a ∈ K.toAmbient) : a ∈ I := by
   obtain ⟨x, -, rfl⟩ := K.mem_toAmbient_iff.mp ha
-  exact x.2
+  exact x.property
 
 /-- `K.toAmbient` is the zero ideal of $A$ if and only if $K$ is the zero ideal of $I$. -/
 @[simp]
@@ -499,7 +487,7 @@ theorem exists_isSelfAdjoint_lift_norm_eq {q : A ⧸ I} (hq : IsSelfAdjoint q) :
   have hπ_cont : Continuous π := coe_mkStarAlgHom I ▸ continuous_mk I
   obtain ⟨y, hy⟩ := mkStarAlgHom_surjective I q
   let y₀ : A := ℜ y
-  have hy₀_sa : IsSelfAdjoint y₀ := (ℜ y).2
+  have hy₀_sa : IsSelfAdjoint y₀ := (ℜ y).property
   have hπy₀ : π y₀ = q := by
     rw [map_realPart, hy, hq.coe_realPart]
   set r : ℝ := ‖q‖

@@ -67,6 +67,12 @@ formula, its conditional post-time-$s$ fractional $L^p$ maximal bound on arbitra
 * `MeasureTheory.exists_martingale_partialSups_martingaleTransform_gt_pos`,
   `MeasureTheory.exists_martingale_mul_measureReal_martingaleTransform_gt`,
   `MeasureTheory.exists_adapted_not_martingale_martingaleTransform_not_le`.
+
+## References
+
+* Stephen Dilworth, Denka Kutzarova, Mikhail Ostrovskii, Thomas Speckhofer, *Quotients of $L_1$
+  by subsequences of the Haar system have cotype 2*, arXiv:2609.31542 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -937,7 +943,7 @@ theorem Martingale.condExp_partialSups_sub_martingaleTransform_rpow_le_two_mul
         (μ[fun ω' ↦ |X m ω'| | ℱ s] ω) ^ p := by
   have h1 := hX.condExp_partialSups_sub_martingaleTransform_rpow_le hH hbdd hp0 hp1 hst
   have hsub : (fun ω ↦ |X s ω|) ≤ᵐ[μ] μ[fun ω' ↦ |X m ω'| | ℱ s] := by
-    simpa only [Real.norm_eq_abs] using hX.submartingale_norm.2.1 s m hst
+    simpa only [Real.norm_eq_abs] using hX.submartingale_norm.condExp_ae_ge hst
   have hxs_ce : μ[fun ω' ↦ |X s ω'| | ℱ s] =ᵐ[μ] fun ω ↦ |X s ω| :=
     (condExp_of_stronglyMeasurable (ℱ.le s) (hX.stronglyAdapted s).norm
       (hX.integrable s).norm).eventuallyEq

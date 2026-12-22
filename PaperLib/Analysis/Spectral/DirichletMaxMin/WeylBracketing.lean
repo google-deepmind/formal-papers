@@ -12,6 +12,7 @@ import PaperLib.Analysis.OperatorIdeal.HomogeneousFourier.WeylCounting
 import PaperLib.Analysis.PDE.CubeNeumannSchrodinger.Compactness
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -37,6 +38,11 @@ inner/outer cube-grid volume convergence on `EuclideanSpace ℝ (Fin d)`.
   Jordan-measurable open sets and convergence of their scaled volumes to $\mathrm{vol}(\Omega)$.
 * `TauCeti.PDE.dirichletVariationalEigenvalue_two_scaledUnitOpenCube_bounds`: concrete higher-mode
   ($n = 2$) non-vacuity check combining both halves of Courant's bracketing on $(0, 1)$.
+
+## References
+
+* Eldar Sultanow, Andreas Hatziiliou, *Hearing the Sides: Recovering a Planar Rectangle from
+  Eigenvalues*, arXiv:2511.23047 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,11 +265,9 @@ private lemma rayleigh_le_of_orthonormal_eigenmode {d N : ℕ}
     dirichletRayleighQuotient u ≤ M := by
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1 huL
   have hL2_0 : dirichletL2NormSq (0 : W1p0 volume Omega 2) = 0 := by
-    rw [dirichletL2NormSq_def, Submodule.coe_zero, ← W1p.valueL_apply, map_zero, norm_zero,
-      zero_pow two_ne_zero]
+    rw [dirichletL2NormSq_def, Submodule.coe_zero, map_zero, norm_zero, zero_pow two_ne_zero]
   have hEn_0 : dirichletEnergy (0 : W1p0 volume Omega 2) = 0 := by
-    rw [dirichletEnergy_def, Submodule.coe_zero, ← W1p.gradientL_apply, map_zero, norm_zero,
-      zero_pow two_ne_zero]
+    rw [dirichletEnergy_def, Submodule.coe_zero, map_zero, norm_zero, zero_pow two_ne_zero]
   have hBiL2_0 : ∀ v : W1p0 volume Omega 2, dirichletL2Inner v 0 = 0 := fun v ↦ by
     have := dirichletL2Inner_smul_right (0 : ℝ) v 0; simpa using this
   have hBiEn_0 : ∀ v : W1p0 volume Omega 2, dirichletBilin v 0 = 0 := fun v ↦ by
@@ -344,24 +348,27 @@ theorem dirichletVariationalEigenvalue_le_of_disjoint_openBox {d : ℕ} {ι : Ty
   classical
   let S : ι → Set (Fin d → ℕ) := fun j ↦
     {m | (∀ i, 0 < m i) ∧ ∑ i : Fin d, ((m i : ℝ) * Real.pi / (b j i - a j i)) ^ 2 ≤ lam}
-  have hfin : ∀ j : J, (S j.1).Finite := fun j ↦ finite_boxEigenFreqSet (hab j.1 j.2) lam
+  have hfin : ∀ j : J, (S j.val).Finite := fun j ↦
+    finite_boxEigenFreqSet (hab j.val j.property) lam
   let Idx := Σ j : J, (hfin j).toFinset
   set Ntot := ∑ j ∈ J, (S j).ncard
   have hcard : Fintype.card Idx = Ntot := by
     rw [Fintype.card_sigma]; simp only [Fintype.card_coe, ← Set.ncard_eq_toFinset_card]
     exact Finset.sum_coe_sort J (fun j ↦ (S j).ncard)
   let eIdx : Fin Ntot ≃ Idx := (Fintype.equivFinOfCardEq hcard).symm
-  let mode (p : Idx) : W1p0 volume (openBox (a p.1.1) (b p.1.1)) 2 :=
-    (exists_orthonormal_boxSine_w1p0 (hab p.1.1 p.1.2) p.2.1).choose
-  have hspec (p : Idx) := (exists_orthonormal_boxSine_w1p0 (hab p.1.1 p.1.2) p.2.1).choose_spec
+  let mode (p : Idx) : W1p0 volume (openBox (a p.1.val) (b p.1.val)) 2 :=
+    (exists_orthonormal_boxSine_w1p0 (hab p.1.val p.1.property) p.2.val).choose
+  have hspec (p : Idx) :=
+    (exists_orthonormal_boxSine_w1p0 (hab p.1.val p.1.property) p.2.val).choose_spec
   let Φ : Fin Ntot → W1p0 volume Omega 2 := fun r ↦
-    W1p0.extendByZeroL (hsub (eIdx r).1.1 (eIdx r).1.2) (mode (eIdx r))
+    W1p0.extendByZeroL (hsub (eIdx r).1.val (eIdx r).1.property) (mode (eIdx r))
   let μ : Fin Ntot → ℝ := fun r ↦
-    ∑ i : Fin d, (((eIdx r).2.1 i : ℝ) * Real.pi / (b (eIdx r).1.1 i - a (eIdx r).1.1 i)) ^ 2
+    ∑ i : Fin d,
+      (((eIdx r).2.val i : ℝ) * Real.pi / (b (eIdx r).1.val i - a (eIdx r).1.val i)) ^ 2
   have heq_iff (r s : Fin Ntot) :
-      ((eIdx r).1.1 = (eIdx s).1.1 ∧ (eIdx r).2.1 = (eIdx s).2.1) ↔ r = s := by
+      ((eIdx r).1.val = (eIdx s).1.val ∧ (eIdx r).2.val = (eIdx s).2.val) ↔ r = s := by
     refine ⟨fun h ↦ eIdx.injective ?_, fun h ↦ by subst h; exact ⟨rfl, rfl⟩⟩
-    have : ∀ (p q : Idx), p.1.1 = q.1.1 → p.2.1 = q.2.1 → p = q := by
+    have : ∀ (p q : Idx), p.1.val = q.1.val → p.2.val = q.2.val → p = q := by
       rintro ⟨j₁, m₁⟩ ⟨j₂, m₂⟩ hj hm
       have hj' : j₁ = j₂ := Subtype.ext hj
       subst hj'
@@ -369,11 +376,11 @@ theorem dirichletVariationalEigenvalue_le_of_disjoint_openBox {d : ℕ} {ι : Ty
     exact this (eIdx r) (eIdx s) h.1 h.2
   have hpair (r s : Fin Ntot) :=
     boxPair_orthonormal_and_bilin
-      (hab (eIdx r).1.1 (eIdx r).1.2) (hab (eIdx s).1.1 (eIdx s).1.2)
-      (hsub (eIdx r).1.1 (eIdx r).1.2) (hsub (eIdx s).1.1 (eIdx s).1.2)
-      (hdisj (eIdx r).1.2 (eIdx s).1.2)
-      (((Set.Finite.mem_toFinset (hfin (eIdx r).1)).mp (eIdx r).2.2).1)
-      (((Set.Finite.mem_toFinset (hfin (eIdx s).1)).mp (eIdx s).2.2).1)
+      (hab (eIdx r).1.val (eIdx r).1.property) (hab (eIdx s).1.val (eIdx s).1.property)
+      (hsub (eIdx r).1.val (eIdx r).1.property) (hsub (eIdx s).1.val (eIdx s).1.property)
+      (hdisj (eIdx r).1.property (eIdx s).1.property)
+      (((Set.Finite.mem_toFinset (hfin (eIdx r).1)).mp (eIdx r).2.property).1)
+      (((Set.Finite.mem_toFinset (hfin (eIdx s).1)).mp (eIdx s).2.property).1)
       (hspec (eIdx r)).1 (hspec (eIdx r)).2 (hspec (eIdx s)).1
   have hL2 (r s : Fin Ntot) : dirichletL2Inner (Φ r) (Φ s) = if r = s then 1 else 0 :=
     (hpair r s).1.trans (if_congr (heq_iff r s) rfl rfl)
@@ -386,7 +393,7 @@ theorem dirichletVariationalEigenvalue_le_of_disjoint_openBox {d : ℕ} {ι : Ty
   exact dirichletVariationalEigenvalue_le_of_finrank hpos
     (by rw [finrank_span_eq_card hli, Fintype.card_fin]) fun _ huL hu0 ↦
       rayleigh_le_of_orthonormal_eigenmode hL2 hBilin
-        (fun r ↦ ((Set.Finite.mem_toFinset (hfin (eIdx r).1)).mp (eIdx r).2.2).2) huL hu0
+        (fun r ↦ ((Set.Finite.mem_toFinset (hfin (eIdx r).1)).mp (eIdx r).2.property).2) huL hu0
 
 end DisjointBoxUpperBound
 
@@ -613,7 +620,7 @@ private lemma bddAbove_maxMinSet_of_nonempty {d : ℕ} [NeZero d]
     have hhalf : ((d : ℝ) + 1) * δ = ε / 2 := by dsimp only [δ]; field_simp
     linarith
   let N : ℕ := max n 1
-  let freq : Fin N → Fin d → ℕ := fun r i ↦ if i = (0 : Fin d) then r.1 + 1 else 1
+  let freq : Fin N → Fin d → ℕ := fun r i ↦ if i = (0 : Fin d) then r.val + 1 else 1
   have hfreq_pos : ∀ r i, 0 < freq r i := fun r i ↦ by dsimp only [freq]; split_ifs <;> omega
   have hfreq_inj : Function.Injective freq := fun r₁ r₂ h ↦ by
     have h0 := congrFun h (0 : Fin d); simp only [freq, ↓reduceIte] at h0; exact Fin.ext (by omega)
@@ -714,13 +721,13 @@ theorem le_dirichletVariationalEigenvalue_of_scaledUnitOpenCube_cover {d : ℕ} 
       Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin d)))) :=
     (hψ_memLp k m).toLp (ψ k m)
   let ℓ (k : Fin d → ℤ) (m : Fin d → ℕ) : W1p volume Omega 2 →L[ℝ] ℝ :=
-    (innerSL ℝ (ψLp k m)).comp (W1p.valueL (mu := volume) (Omega := Omega) (p := 2))
+    (innerSL ℝ (ψLp k m)).comp (W1p.value (mu := volume) (Omega := Omega) (p := 2))
   have hℓ_test (k : Fin d → ℤ) (m : Fin d → ℕ) (φ : 𝓓(Omega, ℝ)) :
       ℓ k m (W1p.ofTestFunctionₗ volume Omega 2 φ) =
         ∫ x in (scaledUnitOpenCube r k : Set (EuclideanSpace ℝ (Fin d))),
           φ x * SpectralBarron.normCosineMode m (r⁻¹ • x - intLatticePoint k) := by
     dsimp only [ℓ]
-    rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, W1p.valueL_apply, L2.inner_def]
+    rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, L2.inner_def]
     have h1 : ∫ x in (Omega : Set _),
         ⟪ψLp k m x, W1p.value (W1p.ofTestFunctionₗ volume Omega 2 φ) x⟫_ℝ =
         ∫ x in (Omega : Set _), ψ k m x * φ x := by
@@ -744,18 +751,16 @@ theorem le_dirichletVariationalEigenvalue_of_scaledUnitOpenCube_cover {d : ℕ} 
         dirichletEnergy u +
           lam * (r ^ d)⁻¹ * ∑ k ∈ K, ∑ m ∈ Fset, (ℓ k m (u : W1p volume Omega 2)) ^ 2 := by
     let Pset : Set (W1p volume Omega 2) :=
-      {v | lam * ‖W1p.valueL v‖ ^ 2 ≤
-        ‖W1p.gradientL v‖ ^ 2 + lam * (r ^ d)⁻¹ * ∑ k ∈ K, ∑ m ∈ Fset, (ℓ k m v) ^ 2}
+      {v | lam * ‖W1p.value v‖ ^ 2 ≤
+        ‖W1p.gradient v‖ ^ 2 + lam * (r ^ d)⁻¹ * ∑ k ∈ K, ∑ m ∈ Fset, (ℓ k m v) ^ 2}
     have hclosed : IsClosed Pset := by
       have hsum_cont : Continuous fun v : W1p volume Omega 2 ↦
           ∑ k ∈ K, ∑ m ∈ Fset, (ℓ k m v) ^ 2 := by fun_prop
-      exact isClosed_le (continuous_const.mul (W1p.valueL.continuous.norm.pow 2))
-        ((W1p.gradientL.continuous.norm.pow 2).add (continuous_const.mul hsum_cont))
-    have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.2
-    · simpa only [Pset, mem_ofPred_eq, W1p.valueL_apply, W1p.gradientL_apply,
-        ← dirichletL2NormSq_def, ← dirichletEnergy_def] using hmem
-    rw [mem_ofPred_eq, W1p.valueL_apply, W1p.gradientL_apply,
-      ← W1p.integral_value_sq_eq_norm_value_sq,
+      exact isClosed_le (continuous_const.mul (W1p.value.continuous.norm.pow 2))
+        ((W1p.gradient.continuous.norm.pow 2).add (continuous_const.mul hsum_cont))
+    have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.property
+    · simpa only [Pset, mem_ofPred_eq, ← dirichletL2NormSq_def, ← dirichletEnergy_def] using hmem
+    rw [mem_ofPred_eq, ← W1p.integral_value_sq_eq_norm_value_sq,
       ← W1p.integral_norm_gradient_sq_eq_norm_gradient_sq]
     have hval_tot : ∫ x in (Omega : Set _),
         (W1p.value (W1p.ofTestFunctionₗ volume Omega 2 φ) x) ^ 2 = ∫ x, (φ x) ^ 2 :=
@@ -822,7 +827,7 @@ theorem le_dirichletVariationalEigenvalue_of_scaledUnitOpenCube_cover {d : ℕ} 
       ← Set.ncard_eq_toFinset_card Sfreq hfin]
   let eIdx : Fin (K.card * Sfreq.ncard) ≃ Idx := (Fintype.equivFinOfCardEq hcard).symm
   let F : W1p0 volume Omega 2 →ₗ[ℝ] (Fin (K.card * Sfreq.ncard) → ℝ) :=
-    { toFun := fun u j ↦ ℓ (eIdx j).1.1 (eIdx j).2.1 (u : W1p volume Omega 2)
+    { toFun := fun u j ↦ ℓ (eIdx j).1.val (eIdx j).2.val (u : W1p volume Omega 2)
       map_add' := fun u v ↦ funext fun j ↦ by simp
       map_smul' := fun c u ↦ funext fun j ↦ by simp }
   have hker_nt : (LinearMap.ker F : Set (W1p0 volume Omega 2)).Nontrivial := by
@@ -942,7 +947,7 @@ private lemma volume_gridHyperplanes_eq_zero {d : ℕ} (r : ℝ) :
   measure_iUnion_null fun i ↦ measure_iUnion_null fun m ↦ by
     rw [show {x : EuclideanSpace ℝ (Fin d) | x i = r * (m : ℝ)} =
         {x | ⟪x, EuclideanSpace.single i (1 : ℝ)⟫_ℝ = r * (m : ℝ)} by
-      ext x; simp [EuclideanSpace.inner_single_right]]
+      ext x; simp]
     exact Measure.addHaar_setOf_inner_eq volume (by simp : EuclideanSpace.single i (1 : ℝ) ≠ 0) _
 
 private lemma exists_mem_scaledUnitOpenCube_of_notMem_grid {d : ℕ} {r : ℝ} (hr : 0 < r)

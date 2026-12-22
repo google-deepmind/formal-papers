@@ -43,6 +43,11 @@ quadratic contradiction when `worstApproxError ≤ 1 / 4 + 1 / 64`.
   `Metric.kolmogorovWidth_piLp_idCLM_sharp_zero_witness`: non-vacuous concrete finite-dimensional
   witnesses (`n = 1, M = 4` for `(p, q) = (1, 2)` and `(⊤, 2)`, plus matching `M = n = 4` collapse
   to `0`).
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -416,7 +421,7 @@ theorem lt_kolmogorovWidth_piLp_idCLM_ennreal {n M : ℕ} (hn : 1 ≤ n) (p q : 
   let W : Submodule ℝ (EuclideanSpace ℝ (Fin M)) := V.map Φ.toLinearMap
   have hW_rank : Module.rank ℝ W ≤ n := by
     have h := (lift_rank_map_le Φ.toLinearMap V).trans (Cardinal.lift_le.mpr hV)
-    simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using h
+    simpa only [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using h
   have hW_finrank : Module.finrank ℝ W ≤ n := by
     rw [← Nat.cast_le (α := Cardinal), Module.finrank_eq_rank]
     exact hW_rank

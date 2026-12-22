@@ -7,7 +7,10 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.FieldTheory.Separable
-public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Polynomial
@@ -602,16 +605,16 @@ theorem exists_squarefree_analytic_factor {d : ℕ} (hd : 1 ≤ d) {ρ : ℝ} (h
         rw [hG_eq w hw, natDegree_normalize, hdeg_Ustar w hw]
     -- Extend each lower coefficient of `Qraw` across the isolated zeros of `h` on `ball 0 ρ`.
     let q : Fin m → ℂ → ℂ := fun i z ↦
-      if z ∈ Ustar then (Qraw z).coeff i.1
-      else limUnder (𝓝[≠] z) (fun ζ ↦ (Qraw ζ).coeff i.1)
-    have hq_eq_Ustar : ∀ i (z : ℂ), z ∈ Ustar → q i z = (Qraw z).coeff i.1 := fun i z hz ↦ by
+      if z ∈ Ustar then (Qraw z).coeff i.val
+      else limUnder (𝓝[≠] z) (fun ζ ↦ (Qraw ζ).coeff i.val)
+    have hq_eq_Ustar : ∀ i (z : ℂ), z ∈ Ustar → q i z = (Qraw z).coeff i.val := fun i z hz ↦ by
       simp [q, hz]
     have hq_an : ∀ i : Fin m, AnalyticOnNhd ℂ (q i) (ball 0 ρ) := by
       intro i
       -- Show `DifferentiableOn ℂ (q i) (ball 0 ρ)` and use `DifferentiableOn.analyticOnNhd`.
       refine DifferentiableOn.analyticOnNhd (fun a ha ↦ ?_) isOpen_ball
       by_cases haU : a ∈ Ustar
-      · refine (((hQraw_an i.1 a haU).differentiableAt).congr_of_eventuallyEq ?_)
+      · refine (((hQraw_an i.val a haU).differentiableAt).congr_of_eventuallyEq ?_)
           |>.differentiableWithinAt
         filter_upwards [hUstar_open.mem_nhds haU] with z hz
         exact hq_eq_Ustar i z hz
@@ -631,7 +634,8 @@ theorem exists_squarefree_analytic_factor {d : ℕ} (hd : 1 ≤ d) {ρ : ℝ} (h
               (closedBall_subset_ball (by linarith : r₁ / 2 < r₁) hz))).1)
         obtain ⟨M, hM⟩ := (isCompact_closedBall a (r₁ / 2)).exists_bound_of_continuousOn hc_cont
         have hM_nn : 0 ≤ max M 0 := le_max_right M 0
-        have hbdd : BddAbove (norm ∘ (fun z ↦ (Qraw z).coeff i.1) '' (ball a (r₁ / 2) \ {a})) := by
+        have hbdd : BddAbove (norm ∘ (fun z ↦ (Qraw z).coeff i.val) '' (ball a (r₁ / 2) \ {a}))
+          := by
           refine ⟨(1 + (max M 0 + 1)) ^ m, ?_⟩
           rintro _ ⟨z, ⟨hzb, hzne⟩, rfl⟩
           have hzU : z ∈ Ustar := hball_U z ⟨ball_subset_ball (by linarith) hzb, hzne⟩
@@ -647,13 +651,13 @@ theorem exists_squarefree_analytic_factor {d : ℕ} (hd : 1 ≤ d) {ρ : ℝ} (h
           have hcard : (Qraw z).roots.card = m :=
             (IsAlgClosed.splits _).natDegree_eq_card_roots.symm.trans hQd
           simpa only [Function.comp_apply, hQprod, hcard] using
-            norm_coeff_multiset_prod_X_sub_C_le (Qraw z).roots (by positivity) hroot_bd i.1
+            norm_coeff_multiset_prod_X_sub_C_le (Qraw z).roots (by positivity) hroot_bd i.val
         have hdiff_upd : DifferentiableAt ℂ
-            (Function.update (fun z ↦ (Qraw z).coeff i.1) a
-              (limUnder (𝓝[≠] a) (fun ζ ↦ (Qraw ζ).coeff i.1))) a := by
+            (Function.update (fun z ↦ (Qraw z).coeff i.val) a
+              (limUnder (𝓝[≠] a) (fun ζ ↦ (Qraw ζ).coeff i.val))) a := by
           have hdo := Complex.differentiableOn_update_limUnder_of_bddAbove
             (ball_mem_nhds a (half_pos hr₁))
-            (fun z hz ↦ (hQraw_an i.1 z (hball_U z ⟨ball_subset_ball (by linarith) hz.1, hz.2⟩))
+            (fun z hz ↦ (hQraw_an i.val z (hball_U z ⟨ball_subset_ball (by linarith) hz.1, hz.2⟩))
               |>.differentiableAt.differentiableWithinAt) hbdd
           exact hdo.differentiableAt (ball_mem_nhds a (half_pos hr₁))
         refine (hdiff_upd.congr_of_eventuallyEq ?_).differentiableWithinAt
@@ -888,7 +892,7 @@ theorem exists_global_weierstrass_poly {ρ₁ ρ₂ : ℝ} (hρ₁ : 0 < ρ₁) 
       (monic_multiset_prod_of_monic _ _ fun α _ ↦ monic_X_sub_C α)
       ((natDegree_multiset_prod_X_sub_C_eq_card _).trans (hcard hx))]
     exact congrArg _ (funext fun i ↦ by
-      rw [Multiset.prod_X_sub_C_coeff (Z x) (by rw [hcard hx]; exact i.2.le), hcard hx])
+      rw [Multiset.prod_X_sub_C_coeff (Z x) (by rw [hcard hx]; exact i.isLt.le), hcard hx])
   refine ⟨d, c, fun i x hx ↦ analyticAt_const.fun_mul
     (TauCeti.analyticAt_esymm_of_forall_analyticAt_sum_map_pow _ fun j _ _ ↦ hpow_an j x hx),
     fun x hx w hw ↦ ?_, fun x hx w hw ↦ ?_⟩

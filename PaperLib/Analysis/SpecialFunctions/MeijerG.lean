@@ -11,7 +11,14 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -45,6 +52,12 @@ arguments on top of `mellin`, `mellinInv`, and `Real.upperIncompleteGamma`.
   convolution in terms of $G^{5,1}_{3,5}(\omega^2 / 4)$ (Prudnikov 2.24.1.1).
 * `Real.meijerG_exp_neg_one`, `Real.meijerG_one_add_inv_one`, `Real.meijerG_five_one_pos`,
   `Real.not_meijerGSeparated_one_one_zero`: concrete evaluations, positivity, and sharpness.
+
+## References
+
+* Tri Nhu Do, Georges Kaddoum, Thanh Luan Nguyen, Daniel Benevides da Costa, Zygmunt J. Haas,
+  *Multi-RIS-aided Wireless Systems: Statistical Characterization and Performance Analysis*,
+  arXiv:2104.01912 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,7 +336,7 @@ private lemma abs_deriv_smul_beta_pullback (u : ℂ) (ξ : ℝ) {v : ℝ} (hv : 
   have hdiv_c : (((v / (1 - v) : ℝ) : ℂ) ^ (u - 1)) =
       (v : ℂ) ^ (u - 1) * (1 - (v : ℂ)) ^ (-(u - 1)) := by
     rw [div_eq_mul_inv, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg hv.1.le (inv_nonneg.mpr h1v.le), Complex.ofReal_inv,
+      Complex.ofReal_mul_cpow hv.1.le, Complex.ofReal_inv,
       ← h1v_eq, Complex.inv_cpow_eq_ite, ite_eq_right_iff.mpr fun harg ↦ absurd
         (by rw [h1v_eq, Complex.arg_ofReal_of_nonneg h1v.le] at harg; exact harg)
         Real.pi_ne_zero.symm, ← Complex.cpow_neg]
@@ -733,7 +746,7 @@ private lemma meijerGKernel_five_one_mul_prefactor {α ω : ℝ} {u : ℂ} (hω 
       rw [Complex.ofReal_cpow zero_le_two, Complex.ofReal_ofNat, Complex.ofReal_sub,
         Complex.ofReal_one, ← Complex.cpow_add _ _ two_ne_zero]; congr 1; ring
     rw [show (ω ^ 2 / 4 : ℝ) = (ω / 2) ^ 2 by ring, hsq_cpow, mul_assoc, htwo_pow,
-      ← Complex.ofReal_ofNat, ← Complex.mul_cpow_ofReal_nonneg hω2_pos.le zero_le_two,
+      ← Complex.ofReal_ofNat, ← Complex.ofReal_mul_cpow hω2_pos.le,
       ← Complex.ofReal_mul, div_mul_cancel₀ ω two_ne_zero]
   rw [Complex.ofReal_div]
   calc ((2 ^ (α - 1) : ℝ) : ℂ) / (Real.sqrt Real.pi : ℂ) * (((ω ^ 2 / 4 : ℝ) : ℂ) ^ (-u) *

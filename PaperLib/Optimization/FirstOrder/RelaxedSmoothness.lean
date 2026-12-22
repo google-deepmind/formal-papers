@@ -53,6 +53,11 @@ spaces `E`, without convexity or finite-dimensionality assumptions:
   `Optimization.not_convexOn_neg_half_mul_norm_sq`, `Optimization.isLocalL0L1Smooth_exp_mul`,
   `Optimization.isLocalL0L1Smooth_exp_neg_mul`, `Optimization.not_isLocalL0L1Smooth_cosh_mul`,
   `Optimization.not_isLocalL0L1Smooth_exp_norm_sq`.
+
+## References
+
+* Luo Luo, Xue Cui, Tingkai Jia, Cheng Chen, *Decentralized Stochastic Nonconvex Optimization
+  under the $(L_0,L_1)$-Smoothness*, arXiv:2509.08726 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

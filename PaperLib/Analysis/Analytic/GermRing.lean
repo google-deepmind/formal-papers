@@ -30,8 +30,8 @@ the uniformizer `z - a`, and punctured restriction yield the DVR and meromorphic
 * `TauCeti.analyticGerms.isUnit_iff`, `TauCeti.analyticGerms.instIsLocalRing`,
   `TauCeti.analyticGerms.residueFieldEquiv`, `TauCeti.analyticGerms.residueFieldAlgEquiv`: units,
   local ring, and residue field isomorphisms.
-* `AnalyticAt.eventuallyEq_zero_iff_forall_line`, `TauCeti.analyticGerms.instIsDomain`: radial
-  line-identity principle and integral-domain structure over any nontrivially normed field.
+* `AnalyticAt.eventuallyEq_zero_iff_forall_line`: radial line-identity principle over any
+  nontrivially normed field (the `IsDomain` instance comes from `TauCeti.Analysis.Analytic.Germ`).
 * `TauCeti.analyticGerms.maximalIdeal_eq_span_coordGerm`,
   `TauCeti.analyticGerms.mem_maximalIdeal_sq_iff`, `TauCeti.analyticGerms.cotangentLinearEquiv`,
   `TauCeti.analyticGerms.finrank_cotangent`: coordinate generation and cotangent duality.
@@ -39,6 +39,12 @@ the uniformizer `z - a`, and punctured restriction yield the DVR and meromorphic
   `TauCeti.analyticGerms.instIsDiscreteValuationRing`, `TauCeti.analyticGerms.toMeromorphicGerms`,
   `TauCeti.analyticGerms.fractionRingAlgEquivMeromorphicGerms`: Taylor embedding, DVR, and
   meromorphic fraction field.
+
+## References
+
+* Cristhian Garay-López, Johana Luviano-Flores, Carla Valencia-Negrete, *Elementary solutions of
+  ordinary tropical differential equations, and vanishing orders of solutions of algebraic
+  differential equations*, arXiv:2606.21829 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +104,7 @@ theorem algebraMap_apply (a : E) (c : 𝕜) :
 
 @[simp, norm_cast] theorem coe_smul {a : E} (c : 𝕜) (φ : analyticGerms 𝕜 a) :
     ((c • φ : analyticGerms 𝕜 a) : Germ (𝓝 a) 𝕜) = c • (φ : Germ (𝓝 a) 𝕜) := by
-  obtain ⟨f, _, hφ⟩ := mem_analyticGerms_iff.1 φ.2
+  obtain ⟨f, _, hφ⟩ := mem_analyticGerms_iff.1 φ.property
   rw [Algebra.smul_def, Subring.coe_mul, coe_algebraMap, ← hφ, ← Germ.coe_smul]
   exact (Germ.coe_mul (fun _ ↦ c) f).symm.trans (Germ.coe_eq.2 (.of_forall fun _ ↦ smul_eq_mul c _))
 
@@ -283,7 +289,7 @@ theorem residueFieldEquiv_def (a : E) :
 /-- Base-point evaluation identifies `ResidueField (analyticGerms 𝕜 a) ≃ₐ[𝕜] 𝕜`. -/
 noncomputable def residueFieldAlgEquiv (a : E) :
     IsLocalRing.ResidueField (analyticGerms 𝕜 a) ≃ₐ[𝕜] 𝕜 :=
-  AlgEquiv.ofRingEquiv (f := residueFieldEquiv a) fun c ↦ by
+  AlgEquiv.ofCommutes (e := residueFieldEquiv a) fun c ↦ by
     change residueFieldEquiv a (IsLocalRing.residue (analyticGerms 𝕜 a) (algebraMap 𝕜 _ c)) = c
     rw [residueFieldEquiv_residue, eval_algebraMap]
 
@@ -312,97 +318,6 @@ theorem mem_maximalIdeal_sq_imp {a : E} {φ : analyticGerms 𝕜 a}
   · rw [map_add, h₁, h₂, add_zero]
 
 end AlgebraAndDifferential
-
-section IntegralDomain
-
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-private noncomputable def diagLinearComboPoly {m : ℕ} (P : E [×m]→L[𝕜] 𝕜) (u w : E) : 𝕜[X] := by
-  classical
-  exact ∑ s : Finset (Fin m), monomial s.card (P (s.piecewise (fun _ ↦ u) (fun _ ↦ w)))
-
-private lemma eval_diagLinearComboPoly {m : ℕ} (P : E [×m]→L[𝕜] 𝕜) (u w : E) (μ : 𝕜) :
-    (diagLinearComboPoly P u w).eval μ = P (fun _ ↦ μ • u + w) := by
-  classical
-  have hexp : (fun _ : Fin m ↦ μ • u + w) = (fun _ ↦ μ • u) + (fun _ ↦ w) := rfl
-  rw [diagLinearComboPoly, hexp, P.map_add_univ, ← coe_evalRingHom, map_sum]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hpiece : s.piecewise (fun _ : Fin m ↦ μ • u) (fun _ ↦ w) =
-      fun i ↦ (if i ∈ s then μ else 1) • s.piecewise (fun _ ↦ u) (fun _ ↦ w) i := by
-    ext i; by_cases hi : i ∈ s <;> simp [hi]
-  rw [hpiece, P.map_smul_univ, coe_evalRingHom, eval_monomial]; simp [mul_comm]
-
-private lemma exists_add_smul_apply_diag_ne_zero {m n : ℕ}
-    (P : E [×m]→L[𝕜] 𝕜) (Q : E [×n]→L[𝕜] 𝕜) {u w : E}
-    (hu : P (fun _ ↦ u) ≠ 0) (hw : Q (fun _ ↦ w) ≠ 0) :
-    ∃ μ : 𝕜, P (fun _ ↦ μ • u + w) ≠ 0 ∧ Q (fun _ ↦ μ • u + w) ≠ 0 := by
-  classical
-  have hp_ne : diagLinearComboPoly P u w ≠ 0 := fun h0 ↦ by
-    have hcm : (diagLinearComboPoly P u w).coeff m = 0 := by simp [h0]
-    rw [diagLinearComboPoly, ← lcoeff_apply, map_sum, Finset.sum_eq_single Finset.univ] at hcm
-    · simp only [lcoeff_apply, coeff_monomial, Finset.card_univ, Fintype.card_fin,
-        Finset.piecewise_univ, Finsupp.single_eq_same] at hcm; exact hu hcm
-    · intro s _ hs
-      have hlt : s.card < m := by simpa using Finset.card_lt_card (ssubset_univ_iff.2 hs)
-      simp [lcoeff_apply, coeff_monomial, hlt.ne]
-    · simp
-  have hq_ne : diagLinearComboPoly Q u w ≠ 0 := fun h0 ↦ by
-    have hev0 : (diagLinearComboPoly Q u w).eval 0 = 0 := by simp [h0]
-    rw [eval_diagLinearComboPoly] at hev0
-    simp only [zero_smul, zero_add] at hev0; exact hw hev0
-  obtain ⟨μ, hμ⟩ : ∃ μ : 𝕜, (diagLinearComboPoly P u w * diagLinearComboPoly Q u w).eval μ ≠ 0 := by
-    by_contra! hall
-    exact mul_ne_zero hp_ne hq_ne (Polynomial.eq_zero_of_infinite_isRoot _
-      (Set.infinite_univ.mono fun μ _ ↦ hall μ))
-  rw [eval_mul, eval_diagLinearComboPoly, eval_diagLinearComboPoly] at hμ
-  exact ⟨μ, left_ne_zero_of_mul hμ, right_ne_zero_of_mul hμ⟩
-
-/-- **Integral-domain property of scalar analytic germs** over any nontrivially normed field `𝕜`
-and normed space `E` (without completeness, archimedean, or finite-dimensional hypotheses). -/
-instance instIsDomain (a : E) : IsDomain (analyticGerms 𝕜 a) := by
-  have : Nontrivial (analyticGerms 𝕜 a) := ⟨⟨0, 1, fun h ↦ by
-    have hev := congrArg (eval a) h; rw [map_zero, map_one] at hev; exact zero_ne_one hev⟩⟩
-  have : NoZeroDivisors (analyticGerms 𝕜 a) := ⟨fun {φ ψ} hmul ↦ by
-    by_contra! hne; rcases hne with ⟨hφ, hψ⟩
-    obtain ⟨f, hf, rfl⟩ := exists_ofAnalyticAt φ; obtain ⟨g, hg, rfl⟩ := exists_ofAnalyticAt ψ
-    have hf_ne : ¬ f =ᶠ[𝓝 a] 0 := fun h0 ↦ hφ <| Subtype.ext
-      (by rw [coe_ofAnalyticAt, Subring.coe_zero, ← Germ.coe_zero, Germ.coe_eq]; exact h0)
-    have hg_ne : ¬ g =ᶠ[𝓝 a] 0 := fun h0 ↦ hψ <| Subtype.ext
-      (by rw [coe_ofAnalyticAt, Subring.coe_zero, ← Germ.coe_zero, Germ.coe_eq]; exact h0)
-    have hfg0 : f * g =ᶠ[𝓝 a] 0 := by
-      simpa only [Subring.coe_mul, coe_ofAnalyticAt, Subring.coe_zero,
-        ← Germ.coe_mul, ← Germ.coe_zero, Germ.coe_eq] using congrArg Subtype.val hmul
-    obtain ⟨v₁, hv₁⟩ : ∃ v, ¬ (fun t : 𝕜 ↦ f (a + t • v)) =ᶠ[𝓝 0] 0 := by
-      by_contra! hall; exact hf_ne (hf.eventuallyEq_zero_iff_forall_line.2 hall)
-    obtain ⟨v₂, hv₂⟩ : ∃ v, ¬ (fun t : 𝕜 ↦ g (a + t • v)) =ᶠ[𝓝 0] 0 := by
-      by_contra! hall; exact hg_ne (hg.eventuallyEq_zero_iff_forall_line.2 hall)
-    obtain ⟨p, hp⟩ := hf; obtain ⟨q, hq⟩ := hg
-    obtain ⟨m, hm⟩ : ∃ m, p m (fun _ ↦ v₁) ≠ 0 := by
-      by_contra! hall; exact hv₁ (hp.eventually_apply_add_smul_eq_zero_iff.2 hall)
-    obtain ⟨n, hn⟩ : ∃ n, q n (fun _ ↦ v₂) ≠ 0 := by
-      by_contra! hall; exact hv₂ (hq.eventually_apply_add_smul_eq_zero_iff.2 hall)
-    obtain ⟨μ, hμp, hμq⟩ := exists_add_smul_apply_diag_ne_zero (p m) (q n) hm hn
-    set z : E := μ • v₁ + v₂
-    have hfz_not : ¬ (fun t : 𝕜 ↦ f (a + t • z)) =ᶠ[𝓝 0] 0 := fun h0 ↦
-      hμp ((hp.eventually_apply_add_smul_eq_zero_iff.1 h0) m)
-    have hgz_not : ¬ (fun t : 𝕜 ↦ g (a + t • z)) =ᶠ[𝓝 0] 0 := fun h0 ↦
-      hμq ((hq.eventually_apply_add_smul_eq_zero_iff.1 h0) n)
-    have hline_an : AnalyticAt 𝕜 (fun t : 𝕜 ↦ a + t • z) 0 :=
-      analyticAt_const.add (analyticAt_id.smul analyticAt_const)
-    have hfz_ne := (hp.analyticAt.comp_of_eq hline_an (by simp))
-      |>.eventually_eq_zero_or_eventually_ne_zero.resolve_left hfz_not
-    have hgz_ne := (hq.analyticAt.comp_of_eq hline_an (by simp))
-      |>.eventually_eq_zero_or_eventually_ne_zero.resolve_left hgz_not
-    have hline : Tendsto (fun t : 𝕜 ↦ a + t • z) (𝓝 0) (𝓝 a) := by
-      have hcont : Continuous fun t : 𝕜 ↦ a + t • z := by fun_prop
-      simpa using hcont.tendsto (0 : 𝕜)
-    have hfgz0 : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), f (a + t • z) * g (a + t • z) = 0 :=
-      nhdsWithin_le_nhds (hline.eventually hfg0)
-    obtain ⟨t, ⟨hft, hgt⟩, hfgt⟩ := ((hfz_ne.and hgz_ne).and hfgz0).exists
-    exact mul_ne_zero hft hgt hfgt⟩
-  exact NoZeroDivisors.to_isDomain _
-
-end IntegralDomain
 
 section CotangentDuality
 
@@ -458,7 +373,7 @@ theorem mem_maximalIdeal_sq_iff {a : E} {φ : analyticGerms 𝕜 a} :
 noncomputable def cotangentLinearEquiv (a : E) :
     (IsLocalRing.maximalIdeal (analyticGerms 𝕜 a)).Cotangent ≃ₗ[𝕜] StrongDual 𝕜 E :=
   { toFun v := Quotient.liftOn' v
-      (fun s : IsLocalRing.maximalIdeal (analyticGerms 𝕜 a) ↦ germFDeriv a s.1) fun s t hst ↦ by
+      (fun s : IsLocalRing.maximalIdeal (analyticGerms 𝕜 a) ↦ germFDeriv a s.val) fun s t hst ↦ by
         have hker :
             s - t ∈ LinearMap.ker (IsLocalRing.maximalIdeal (analyticGerms 𝕜 a)).toCotangent := by
           rw [Ideal.toCotangent, Submodule.ker_mkQ]; exact (Submodule.quotientRel_def _).1 hst
@@ -468,26 +383,26 @@ noncomputable def cotangentLinearEquiv (a : E) :
             ((Ideal.mem_toCotangent_ker (IsLocalRing.maximalIdeal (analyticGerms 𝕜 a))).1 hker)).2
     map_add' x y := by
       obtain ⟨s, rfl⟩ := Ideal.toCotangent_surjective _ x
-      obtain ⟨t, rfl⟩ := Ideal.toCotangent_surjective _ y; exact map_add (germFDeriv a) s.1 t.1
+      obtain ⟨t, rfl⟩ := Ideal.toCotangent_surjective _ y; exact map_add (germFDeriv a) s.val t.val
     map_smul' c x := by
       obtain ⟨s, rfl⟩ := Ideal.toCotangent_surjective _ x
-      change germFDeriv a (algebraMap 𝕜 (analyticGerms 𝕜 a) c • s).1 = c • germFDeriv a s.1
-      change germFDeriv a (algebraMap 𝕜 (analyticGerms 𝕜 a) c * s.1) = c • germFDeriv a s.1
+      change germFDeriv a (algebraMap 𝕜 (analyticGerms 𝕜 a) c • s).val = c • germFDeriv a s.val
+      change germFDeriv a (algebraMap 𝕜 (analyticGerms 𝕜 a) c * s.val) = c • germFDeriv a s.val
       rw [← Algebra.smul_def, map_smul]
     invFun ℓ := (IsLocalRing.maximalIdeal (analyticGerms 𝕜 a)).toCotangent
       ⟨coordGerm a ℓ, coordGerm_mem_maximalIdeal a ℓ⟩
     left_inv x := by
       obtain ⟨s, rfl⟩ := Ideal.toCotangent_surjective _ x
       refine (Ideal.toCotangent_eq _).2 <| mem_maximalIdeal_sq_iff.2 ⟨?_, ?_⟩
-      · rw [map_sub, eval_coordGerm, mem_maximalIdeal_iff.1 s.2, sub_zero]
-      · change germFDeriv a (coordGerm a (germFDeriv a s.1) - s.1) = 0
+      · rw [map_sub, eval_coordGerm, mem_maximalIdeal_iff.1 s.property, sub_zero]
+      · change germFDeriv a (coordGerm a (germFDeriv a s.val) - s.val) = 0
         rw [map_sub, germFDeriv_coordGerm, sub_self]
     right_inv ℓ := germFDeriv_coordGerm a ℓ }
 
 @[simp, grind =] theorem cotangentLinearEquiv_toCotangent (a : E)
     (s : IsLocalRing.maximalIdeal (analyticGerms 𝕜 a)) :
     cotangentLinearEquiv a (Ideal.toCotangent (IsLocalRing.maximalIdeal (analyticGerms 𝕜 a)) s) =
-      germFDeriv a s.1 := by rfl
+      germFDeriv a s.val := by rfl
 
 @[simp, grind =] theorem cotangentLinearEquiv_symm_apply (a : E) (ℓ : StrongDual 𝕜 E) :
     (cotangentLinearEquiv a).symm ℓ =
@@ -663,18 +578,18 @@ instance instIsDiscreteValuationRing (a : 𝕜) : IsDiscreteValuationRing (analy
 `TauCeti.analyticGerms 𝕜 a` into `TauCeti.meromorphicGerms 𝕜 a` as a `𝕜`-algebra homomorphism. -/
 def toMeromorphicGerms (a : 𝕜) : analyticGerms 𝕜 a →ₐ[𝕜] TauCeti.meromorphicGerms 𝕜 a where
   toFun φ := ⟨(φ : Germ (𝓝 a) 𝕜).compTendsto id (tendsto_id.mono_left nhdsWithin_le_nhds), by
-    obtain ⟨f, hf, hφ⟩ := mem_analyticGerms_iff.1 φ.2
+    obtain ⟨f, hf, hφ⟩ := mem_analyticGerms_iff.1 φ.property
     rw [← hφ, Germ.coe_compTendsto, Function.comp_id, TauCeti.coe_mem_meromorphicGerms]
     exact hf.meromorphicAt⟩
   map_zero' := Subtype.ext (Germ.const_compTendsto 0 (tendsto_id.mono_left nhdsWithin_le_nhds))
   map_one' := Subtype.ext (Germ.const_compTendsto 1 (tendsto_id.mono_left nhdsWithin_le_nhds))
   map_add' φ ψ := by
-    obtain ⟨f, _, hφ⟩ := mem_analyticGerms_iff.1 φ.2
-    obtain ⟨g, _, hψ⟩ := mem_analyticGerms_iff.1 ψ.2
+    obtain ⟨f, _, hφ⟩ := mem_analyticGerms_iff.1 φ.property
+    obtain ⟨g, _, hψ⟩ := mem_analyticGerms_iff.1 ψ.property
     exact Subtype.ext (by simp only [Subring.coe_add, ← hφ, ← hψ, ← Germ.coe_add]; rfl)
   map_mul' φ ψ := by
-    obtain ⟨f, _, hφ⟩ := mem_analyticGerms_iff.1 φ.2
-    obtain ⟨g, _, hψ⟩ := mem_analyticGerms_iff.1 ψ.2
+    obtain ⟨f, _, hφ⟩ := mem_analyticGerms_iff.1 φ.property
+    obtain ⟨g, _, hψ⟩ := mem_analyticGerms_iff.1 ψ.property
     exact Subtype.ext (by simp only [Subring.coe_mul, ← hφ, ← hψ, ← Germ.coe_mul]; rfl)
   commutes' c := Subtype.ext (Germ.const_compTendsto c (tendsto_id.mono_left nhdsWithin_le_nhds))
 
@@ -729,7 +644,7 @@ noncomputable instance instIsFractionRingMeromorphicGerms (a : 𝕜) :
   have : FaithfulSMul (analyticGerms 𝕜 a) (TauCeti.meromorphicGerms 𝕜 a) :=
     (faithfulSMul_iff_algebraMap_injective _ _).2 (toMeromorphicGerms_injective a)
   refine IsFractionRing.of_field _ _ fun μ ↦ ?_
-  obtain ⟨h, ⟨n, hn⟩, hμ⟩ := TauCeti.mem_meromorphicGerms_iff.1 μ.2
+  obtain ⟨h, ⟨n, hn⟩, hμ⟩ := TauCeti.mem_meromorphicGerms_iff.1 μ.property
   have hp_an : AnalyticAt 𝕜 (fun z : 𝕜 ↦ (z - a) ^ n) a :=
     (analyticAt_id.sub analyticAt_const).pow n
   set num := ofAnalyticAt _ hn
@@ -752,8 +667,8 @@ noncomputable instance instIsFractionRingMeromorphicGerms (a : 𝕜) :
 field `TauCeti.meromorphicGerms 𝕜 a` of punctured meromorphic germs at `a`. -/
 noncomputable def fractionRingAlgEquivMeromorphicGerms (a : 𝕜) :
     FractionRing (analyticGerms 𝕜 a) ≃ₐ[𝕜] TauCeti.meromorphicGerms 𝕜 a :=
-  AlgEquiv.ofRingEquiv
-    (f := (IsLocalization.algEquiv (nonZeroDivisors (analyticGerms 𝕜 a))
+  AlgEquiv.ofCommutes
+    (e := (IsLocalization.algEquiv (nonZeroDivisors (analyticGerms 𝕜 a))
       (FractionRing (analyticGerms 𝕜 a)) (TauCeti.meromorphicGerms 𝕜 a)).toRingEquiv) fun c ↦ by
     rw [IsScalarTower.algebraMap_apply 𝕜 (analyticGerms 𝕜 a) (FractionRing (analyticGerms 𝕜 a)),
       IsScalarTower.algebraMap_apply 𝕜 (analyticGerms 𝕜 a) (TauCeti.meromorphicGerms 𝕜 a)]

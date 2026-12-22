@@ -44,7 +44,7 @@ section EndBlock
 
 private lemma mem_support_map_induce {s : Set V} {u v : s} {p : (G.induce s).Walk u v}
     {z : V} (hz : z ∈ (p.map (Embedding.induce (G := G) s).toHom).support) :
-    ∃ w : s, w ∈ p.support ∧ w.1 = z := by
+    ∃ w : s, w ∈ p.support ∧ w.val = z := by
   have h : z ∈ p.support.map (Embedding.induce (G := G) s).toHom := by
     rw [← Walk.support_map (Embedding.induce (G := G) s).toHom p]
     exact hz
@@ -54,7 +54,7 @@ private lemma mem_support_map_induce {s : Set V} {u v : s} {p : (G.induce s).Wal
 
 private lemma mem_support_induce_val {s : Set V} {u v : V} {p : G.Walk u v}
     {hp : ∀ x ∈ p.support, x ∈ s} {z : s}
-    (hz : z ∈ (p.induce s hp).support) : z.1 ∈ p.support := by
+    (hz : z ∈ (p.induce s hp).support) : z.val ∈ p.support := by
   have hmap := Walk.map_induce p hp
   have hmem : ((Embedding.induce (G := G) s).toHom z) ∈
       ((p.induce s hp).map (Embedding.induce (G := G) s).toHom).support := by
@@ -86,7 +86,7 @@ private lemma isVertexConnected_two_iff_card_and_remove_one [Fintype V] :
         intro ⟨u, _⟩ ⟨v, _⟩
         obtain ⟨p⟩ := hpre u v
         exact ⟨p.induce _ (fun _ _ ↦ by simp)⟩
-      · obtain ⟨c, hc⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+      · obtain ⟨c, hc⟩ := Set.ne_empty_iff_nonempty.mp hemp
         have hs_eq : s = {c} := by
           ext x
           simp only [Set.mem_singleton_iff]
@@ -151,13 +151,13 @@ theorem exists_end_block_of_connected [Fintype V]
       have hq_ne : ∀ z ∈ q.support, z ≠ c := by
         intro z hz
         obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-        exact y.2
+        exact y.property
       let q1 : (G.induce ((Finset.univ : Finset V) : Set V)).Walk
           ⟨u, Finset.mem_univ u⟩ ⟨v, Finset.mem_univ v⟩ :=
         q.induce _ (fun _ _ ↦ Finset.mem_univ _)
       refine ⟨q1.induce _ fun z hz ↦ ?_⟩
       intro heq
-      exact hq_ne z.1 (mem_support_induce_val hz) (congrArg Subtype.val heq)
+      exact hq_ne z.val (mem_support_induce_val hz) (congrArg Subtype.val heq)
   -- `3 ≤ card V` and `¬ G.IsVertexConnected 2`, so `G` has a cut-vertex!
   have h3 : 3 ≤ Fintype.card V := by omega
   have hex_cut : ∃ c : V, ¬ (G.induce ({c}ᶜ : Set V)).Preconnected := by
@@ -176,7 +176,7 @@ theorem exists_end_block_of_connected [Fintype V]
     let K : Finset V := Finset.univ.filter fun x : V ↦
       ∃ hx : x ≠ c, (G.induce ({c}ᶜ : Set V)).Reachable a ⟨x, hx⟩
     refine ⟨K, Finset.mem_filter.mpr ⟨Finset.mem_univ K, c, ?_, ?_, ?_, ?_⟩⟩
-    · exact ⟨a.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.2, Reachable.refl a⟩⟩
+    · exact ⟨a.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.property, Reachable.refl a⟩⟩
     · simp [K]
     · intro ⟨x, hx⟩ ⟨y, hy⟩
       obtain ⟨hx_ne, hax⟩ := (Finset.mem_filter.mp hx).2
@@ -187,7 +187,7 @@ theorem exists_end_block_of_connected [Fintype V]
       obtain ⟨w, hw, rfl⟩ := mem_support_map_induce hz
       have haw : (G.induce ({c}ᶜ : Set V)).Reachable a w :=
         hax.trans ⟨p.takeUntil w hw⟩
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.2, haw⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.property, haw⟩
     · intro x hx y hxy
       by_cases hyc : y = c
       · exact Or.inl hyc
@@ -246,10 +246,10 @@ theorem exists_end_block_of_connected [Fintype V]
           refine ⟨(p.map (Embedding.induce (G := G) (K : Set V)).toHom).induce (S : Set V)
             fun z hz ↦ ?_⟩
           obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-          exact Finset.mem_insert_of_mem y.2
+          exact Finset.mem_insert_of_mem y.property
       exact fun x y ↦ (hreach_w x).symm.trans (hreach_w y)
     refine ⟨by simpa using (by omega : 3 ≤ S.card), hS_conn, fun c' ↦ ?_⟩
-    by_cases hc'eq : c'.1 = c
+    by_cases hc'eq : c'.val = c
     · -- Removing `c` from `G[S]` leaves `G[K]`, which is connected!
       intro ⟨⟨x, hxS⟩, hxc'⟩ ⟨⟨y, hyS⟩, hyc'⟩
       have hxK : x ∈ K :=
@@ -261,18 +261,18 @@ theorem exists_end_block_of_connected [Fintype V]
       have hq_in : ∀ z ∈ q.support, z ∈ K := by
         intro z hz
         obtain ⟨w, _, rfl⟩ := mem_support_map_induce hz
-        exact w.2
+        exact w.property
       let q1 : (G.induce (S : Set V)).Walk ⟨x, hxS⟩ ⟨y, hyS⟩ :=
         q.induce (S : Set V) fun z hz ↦ Finset.mem_insert_of_mem (hq_in z hz)
       refine ⟨q1.induce _ fun z hz ↦ ?_⟩
       intro heq
-      have hzK : z.1 ∈ K := hq_in z.1 (mem_support_induce_val hz)
-      have : z.1 = c := (congrArg Subtype.val heq).trans hc'eq
+      have hzK : z.val ∈ K := hq_in z.val (mem_support_induce_val hz)
+      have : z.val = c := (congrArg Subtype.val heq).trans hc'eq
       exact hc_notK (this ▸ hzK)
     · -- Removing `c' ∈ K` from `G[S]` must leave it connected, else a component not containing `c`
       -- gives a strictly smaller element of `CutComps`!
       by_contra hdisc
-      have hc'K : c'.1 ∈ K := (Finset.mem_insert.mp c'.2).resolve_left hc'eq
+      have hc'K : c'.val ∈ K := (Finset.mem_insert.mp c'.property).resolve_left hc'eq
       let c_in : ({c'}ᶜ : Set S) := ⟨⟨c, hcS⟩, fun h ↦ hc'eq (congrArg Subtype.val h).symm⟩
       have hex_unreach : ∃ a : ({c'}ᶜ : Set S),
           ¬ ((G.induce (S : Set V)).induce ({c'}ᶜ : Set S)).Reachable c_in a := by
@@ -283,8 +283,9 @@ theorem exists_end_block_of_connected [Fintype V]
         ∃ (hxS : x ∈ S) (hxne : (⟨x, hxS⟩ : S) ≠ c'),
           ((G.induce (S : Set V)).induce ({c'}ᶜ : Set S)).Reachable a ⟨⟨x, hxS⟩, hxne⟩
       have hK'_ne : K'.Nonempty :=
-        ⟨a.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.1.2, a.2, Reachable.refl a⟩⟩
-      have hc'_notK' : c'.1 ∉ K' := by
+        ⟨a.val.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.val.property, a.property,
+            Reachable.refl a⟩⟩
+      have hc'_notK' : c'.val ∉ K' := by
         intro hmem
         obtain ⟨_, hxne, _⟩ := (Finset.mem_filter.mp hmem).2
         exact hxne (Subtype.ext rfl)
@@ -292,11 +293,11 @@ theorem exists_end_block_of_connected [Fintype V]
         intro hmem
         obtain ⟨_, _, hreach⟩ := (Finset.mem_filter.mp hmem).2
         exact ha_unreach hreach.symm
-      have hK'_sub : K' ⊆ K.erase c'.1 := by
+      have hK'_sub : K' ⊆ K.erase c'.val := by
         intro x hx
         obtain ⟨hxS, _, _⟩ := (Finset.mem_filter.mp hx).2
         have hxc : x ≠ c := fun h ↦ hc_notK' (h ▸ hx)
-        have hxc' : x ≠ c'.1 := fun h ↦ hc'_notK' (h ▸ hx)
+        have hxc' : x ≠ c'.val := fun h ↦ hc'_notK' (h ▸ hx)
         exact Finset.mem_erase.mpr ⟨hxc', (Finset.mem_insert.mp hxS).resolve_left hxc⟩
       have hK'_lt : K'.card < K.card := by
         have h1 := Finset.card_le_card hK'_sub
@@ -315,10 +316,10 @@ theorem exists_end_block_of_connected [Fintype V]
         obtain ⟨w, hw, rfl⟩ := mem_support_map_induce hw1
         have haw : ((G.induce (S : Set V)).induce ({c'}ᶜ : Set S)).Reachable a w :=
           hax.trans ⟨p.takeUntil w hw⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.1.2, w.2, haw⟩
-      have hK'_closed : ∀ x ∈ K', ∀ y : V, G.Adj x y → y = c'.1 ∨ y ∈ K' := by
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.val.property, w.property, haw⟩
+      have hK'_closed : ∀ x ∈ K', ∀ y : V, G.Adj x y → y = c'.val ∨ y ∈ K' := by
         intro x hx y hxy
-        by_cases hyc' : y = c'.1
+        by_cases hyc' : y = c'.val
         · exact Or.inl hyc'
         · right
           have hxK : x ∈ K := (Finset.mem_erase.mp (hK'_sub hx)).2
@@ -330,7 +331,7 @@ theorem exists_end_block_of_connected [Fintype V]
           exact hax.trans ⟨Walk.cons (show ((G.induce (S : Set V)).induce ({c'}ᶜ : Set S)).Adj
             ⟨⟨x, hxS⟩, hxne⟩ ⟨⟨y, hyS⟩, hyne⟩ from hxy) .nil⟩
       have hK'_mem : K' ∈ CutComps :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ K', c'.1, hK'_ne, hc'_notK', hK'_conn, hK'_closed⟩
+        Finset.mem_filter.mpr ⟨Finset.mem_univ K', c'.val, hK'_ne, hc'_notK', hK'_conn, hK'_closed⟩
       have hle := hK_min K' hK'_mem
       omega
 
@@ -454,9 +455,9 @@ lemma isVertexConnected_two_of_cycle [DecidableEq V]
           exact (hmem _).mpr (cycleVert_mem_support D _)
       refine ⟨arcD.induce _ fun z hz ↦ ?_⟩
       intro heq
-      have hz_arc' : z.1 ∈ arc'.support := mem_support_induce_val hz
-      have hz_arc : z.1 ∈ arc.support := by simpa [arc'] using hz_arc'
-      obtain ⟨s, hs, hzeq⟩ := harc_s z.1 hz_arc
+      have hz_arc' : z.val ∈ arc'.support := mem_support_induce_val hz
+      have hz_arc : z.val ∈ arc.support := by simpa [arc'] using hz_arc'
+      obtain ⟨s, hs, hzeq⟩ := harc_s z.val hz_arc
       have hidx_eq : ic = ⟨(start.val + s) % D.length, Nat.mod_lt _ (by omega)⟩ :=
         cycleVert_injective hD ((congrArg Subtype.val heq).symm.trans hzeq)
       have hval := congrArg Fin.val hidx_eq
@@ -499,16 +500,16 @@ lemma isVertexConnected_two_union_path [DecidableEq V]
         refine ⟨(q.map (Embedding.induce (G := G) (W : Set V)).toHom).induce (W' : Set V)
           fun z hz ↦ ?_⟩
         obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-        exact hsubW y.2
+        exact hsubW y.property
       · have hxP' : x ∈ P.support := List.mem_toFinset.mp hxP
         exact ⟨(P.takeUntil x hxP').induce (W' : Set V) fun z hz ↦
           hsubP z (Walk.support_takeUntil_subset_support P hxP' hz)⟩
     exact fun x y ↦ (hreach_u x).symm.trans (hreach_u y)
   refine ⟨hcardW', hconnW', fun c ↦ ?_⟩
-  by_cases hcW : c.1 ∈ W
-  · let e : V := if u = c.1 then v else u
+  by_cases hcW : c.val ∈ W
+  · let e : V := if u = c.val then v else u
     have heW : e ∈ W := by dsimp [e]; split_ifs <;> assumption
-    have he_ne_c : e ≠ c.1 := by
+    have he_ne_c : e ≠ c.val := by
       dsimp [e]
       split_ifs with h
       · exact fun h' ↦ huv (h.trans h'.symm)
@@ -518,28 +519,29 @@ lemma isVertexConnected_two_union_path [DecidableEq V]
     have hreach_e : ∀ x : ({c}ᶜ : Set (W' : Set V)),
         ((G.induce (W' : Set V)).induce ({c}ᶜ : Set (W' : Set V))).Reachable e_in x := by
       intro ⟨⟨x, hxW'⟩, hxc⟩
-      have hx_ne : x ≠ c.1 := fun h ↦ hxc (Subtype.ext h)
+      have hx_ne : x ≠ c.val := fun h ↦ hxc (Subtype.ext h)
       by_cases hxW : x ∈ W
-      · obtain ⟨q⟩ := hW.2.2 ⟨c.1, hcW⟩
+      · obtain ⟨q⟩ := hW.2.2 ⟨c.val, hcW⟩
           ⟨⟨e, heW⟩, fun h ↦ he_ne_c (congrArg Subtype.val h)⟩
           ⟨⟨x, hxW⟩, fun h ↦ hx_ne (congrArg Subtype.val h)⟩
-        let q' := q.map (Embedding.induce (G := G.induce (W : Set V)) ({⟨c.1, hcW⟩}ᶜ : Set W)).toHom
+        let q' := q.map (Embedding.induce (G :=
+            G.induce (W : Set V)) ({⟨c.val, hcW⟩}ᶜ : Set W)).toHom
         let q0 : G.Walk e x := q'.map (Embedding.induce (G := G) (W : Set V)).toHom
-        have hq0_W : ∀ z ∈ q0.support, z ∈ W ∧ z ≠ c.1 := by
+        have hq0_W : ∀ z ∈ q0.support, z ∈ W ∧ z ≠ c.val := by
           intro z hz
           obtain ⟨w1, hw1, rfl⟩ := mem_support_map_induce hz
           obtain ⟨w, _, rfl⟩ := mem_support_map_induce hw1
-          exact ⟨w.1.2, fun h ↦ w.2 (Subtype.ext h)⟩
+          exact ⟨w.val.property, fun h ↦ w.property (Subtype.ext h)⟩
         let q1 : (G.induce (W' : Set V)).Walk ⟨e, hsubW heW⟩ ⟨x, hxW'⟩ :=
           q0.induce (W' : Set V) fun z hz ↦ hsubW (hq0_W z hz).1
         refine ⟨q1.induce _ fun z hz ↦ fun h ↦
-          (hq0_W z.1 (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
+          (hq0_W z.val (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
       · have hxP : x ∈ P.support :=
           List.mem_toFinset.mp ((Finset.mem_union.mp hxW').resolve_left hxW)
-        by_cases huc : u = c.1
+        by_cases huc : u = c.val
         · have hev : e = v := by simp [e, huc]
           let q0 : G.Walk e x := (P.dropUntil x hxP).reverse.copy hev.symm rfl
-          have hq0_in : ∀ z ∈ q0.support, z ∈ P.support ∧ z ≠ c.1 := by
+          have hq0_in : ∀ z ∈ q0.support, z ∈ P.support ∧ z ≠ c.val := by
             intro z hz
             have hz' : z ∈ (P.dropUntil x hxP).support := by
               rw [Walk.support_copy, Walk.support_reverse, List.mem_reverse] at hz
@@ -562,10 +564,10 @@ lemma isVertexConnected_two_union_path [DecidableEq V]
           let q1 : (G.induce (W' : Set V)).Walk ⟨e, hsubW heW⟩ ⟨x, hxW'⟩ :=
             q0.induce (W' : Set V) fun z hz ↦ hsubP z (hq0_in z hz).1
           refine ⟨q1.induce _ fun z hz ↦ fun h ↦
-            (hq0_in z.1 (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
+            (hq0_in z.val (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
         · have heu : e = u := by simp [e, huc]
           let q0 : G.Walk e x := (P.takeUntil x hxP).copy heu.symm rfl
-          have hq0_in : ∀ z ∈ q0.support, z ∈ P.support ∧ z ≠ c.1 := by
+          have hq0_in : ∀ z ∈ q0.support, z ∈ P.support ∧ z ≠ c.val := by
             intro z hz
             have hz' : z ∈ (P.takeUntil x hxP).support := by
               rwa [Walk.support_copy] at hz
@@ -591,12 +593,12 @@ lemma isVertexConnected_two_union_path [DecidableEq V]
           let q1 : (G.induce (W' : Set V)).Walk ⟨e, hsubW heW⟩ ⟨x, hxW'⟩ :=
             q0.induce (W' : Set V) fun z hz ↦ hsubP z (hq0_in z hz).1
           refine ⟨q1.induce _ fun z hz ↦ fun h ↦
-            (hq0_in z.1 (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
+            (hq0_in z.val (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
     exact fun x y ↦ (hreach_e x).symm.trans (hreach_e y)
-  · have hcP : c.1 ∈ P.support :=
-      List.mem_toFinset.mp ((Finset.mem_union.mp c.2).resolve_left hcW)
-    have hu_ne : u ≠ c.1 := fun h ↦ hcW (h ▸ hu)
-    have hv_ne : v ≠ c.1 := fun h ↦ hcW (h ▸ hv)
+  · have hcP : c.val ∈ P.support :=
+      List.mem_toFinset.mp ((Finset.mem_union.mp c.property).resolve_left hcW)
+    have hu_ne : u ≠ c.val := fun h ↦ hcW (h ▸ hu)
+    have hv_ne : v ≠ c.val := fun h ↦ hcW (h ▸ hv)
     let u_in : ({c}ᶜ : Set (W' : Set V)) :=
       ⟨⟨u, hsubW hu⟩, fun h ↦ hu_ne (congrArg Subtype.val h)⟩
     have hreach_W : ∀ (w : V) (hw : w ∈ W),
@@ -608,28 +610,29 @@ lemma isVertexConnected_two_union_path [DecidableEq V]
       have hq0_W : ∀ z ∈ q0.support, z ∈ W := by
         intro z hz
         obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-        exact y.2
+        exact y.property
       let q1 : (G.induce (W' : Set V)).Walk ⟨u, hsubW hu⟩ ⟨w, hsubW hw⟩ :=
         q0.induce (W' : Set V) fun z hz ↦ hsubW (hq0_W z hz)
       refine ⟨q1.induce _ fun z hz ↦ fun h ↦ hcW ((congrArg Subtype.val h) ▸
-        hq0_W z.1 (mem_support_induce_val hz))⟩
+        hq0_W z.val (mem_support_induce_val hz))⟩
     have hreach_u : ∀ x : ({c}ᶜ : Set (W' : Set V)),
         ((G.induce (W' : Set V)).induce ({c}ᶜ : Set (W' : Set V))).Reachable u_in x := by
       intro ⟨⟨x, hxW'⟩, hxc⟩
-      have hx_ne : x ≠ c.1 := fun h ↦ hxc (Subtype.ext h)
+      have hx_ne : x ≠ c.val := fun h ↦ hxc (Subtype.ext h)
       by_cases hxW : x ∈ W
       · exact hreach_W x hxW
       · have hxP : x ∈ P.support :=
           List.mem_toFinset.mp ((Finset.mem_union.mp hxW').resolve_left hxW)
         have hcat := Walk.take_spec P hcP
-        have hmem_cat : x ∈ (P.takeUntil c.1 hcP).support ∨ x ∈ (P.dropUntil c.1 hcP).support := by
+        have hmem_cat : x ∈ (P.takeUntil c.val hcP).support ∨
+            x ∈ (P.dropUntil c.val hcP).support := by
           rw [← hcat, Walk.support_append, List.mem_append] at hxP
           exact hxP.imp id List.mem_of_mem_tail
         rcases hmem_cat with hx1 | hx2
-        · let P1 := P.takeUntil c.1 hcP
+        · let P1 := P.takeUntil c.val hcP
           have hP1_path : P1.IsPath := hP.takeUntil hcP
           let q0 : G.Walk u x := P1.takeUntil x hx1
-          have hq0_in : ∀ z ∈ q0.support, z ∈ P.support ∧ z ≠ c.1 := by
+          have hq0_in : ∀ z ∈ q0.support, z ∈ P.support ∧ z ≠ c.val := by
             intro z hz
             have hz1 : z ∈ P1.support := Walk.support_takeUntil_subset_support P1 hx1 hz
             refine ⟨Walk.support_takeUntil_subset_support P hcP hz1, fun hzc ↦ ?_⟩
@@ -637,24 +640,24 @@ lemma isVertexConnected_two_union_path [DecidableEq V]
             have hcat1 := Walk.take_spec P1 hx1
             have hnd1 := hP1_path.support_nodup
             rw [← hcat1, Walk.support_append, List.nodup_append] at hnd1
-            have hmem_tail : c.1 ∈ (P1.dropUntil x hx1).support.tail := by
+            have hmem_tail : c.val ∈ (P1.dropUntil x hx1).support.tail := by
               have hhead : (P1.dropUntil x hx1).support =
                   x :: (P1.dropUntil x hx1).support.tail := by
                 have h1 := (List.cons_head_tail (Walk.support_ne_nil (P1.dropUntil x hx1))).symm
                 rwa [Walk.head_support] at h1
-              have hc_in : c.1 ∈ (P1.dropUntil x hx1).support :=
+              have hc_in : c.val ∈ (P1.dropUntil x hx1).support :=
                 (P1.dropUntil x hx1).end_mem_support
               rw [hhead, List.mem_cons] at hc_in
               exact hc_in.resolve_left hx_ne.symm
-            exact hnd1.2.2 c.1 hz c.1 hmem_tail rfl
+            exact hnd1.2.2 c.val hz c.val hmem_tail rfl
           let q1 : (G.induce (W' : Set V)).Walk ⟨u, hsubW hu⟩ ⟨x, hxW'⟩ :=
             q0.induce (W' : Set V) fun z hz ↦ hsubP z (hq0_in z hz).1
           exact ⟨q1.induce _ fun z hz ↦ fun h ↦
-            (hq0_in z.1 (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
-        · let P2 := P.dropUntil c.1 hcP
+            (hq0_in z.val (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
+        · let P2 := P.dropUntil c.val hcP
           have hP2_path : P2.IsPath := hP.dropUntil hcP
           let q0 : G.Walk v x := (P2.dropUntil x hx2).reverse
-          have hq0_in : ∀ z ∈ q0.support, z ∈ P.support ∧ z ≠ c.1 := by
+          have hq0_in : ∀ z ∈ q0.support, z ∈ P.support ∧ z ≠ c.val := by
             intro z hz
             rw [Walk.support_reverse, List.mem_reverse] at hz
             have hz2 : z ∈ P2.support := Walk.support_dropUntil_subset_support P2 hx2 hz
@@ -663,18 +666,18 @@ lemma isVertexConnected_two_union_path [DecidableEq V]
             have hcat2 := Walk.take_spec P2 hx2
             have hnd2 := hP2_path.support_nodup
             rw [← hcat2, Walk.support_append, List.nodup_append] at hnd2
-            have hmem_tail : c.1 ∈ (P2.dropUntil x hx2).support.tail := by
+            have hmem_tail : c.val ∈ (P2.dropUntil x hx2).support.tail := by
               have hhead : (P2.dropUntil x hx2).support =
                   x :: (P2.dropUntil x hx2).support.tail := by
                 have h1 := (List.cons_head_tail (Walk.support_ne_nil (P2.dropUntil x hx2))).symm
                 rwa [Walk.head_support] at h1
               rw [hhead, List.mem_cons] at hz
               exact hz.resolve_left hx_ne.symm
-            exact hnd2.2.2 c.1 (P2.takeUntil x hx2).start_mem_support c.1 hmem_tail rfl
+            exact hnd2.2.2 c.val (P2.takeUntil x hx2).start_mem_support c.val hmem_tail rfl
           let q1 : (G.induce (W' : Set V)).Walk ⟨v, hsubW hv⟩ ⟨x, hxW'⟩ :=
             q0.induce (W' : Set V) fun z hz ↦ hsubP z (hq0_in z hz).1
           exact (hreach_W v hv).trans ⟨q1.induce _ fun z hz ↦ fun h ↦
-            (hq0_in z.1 (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
+            (hq0_in z.val (mem_support_induce_val hz)).2 (congrArg Subtype.val h)⟩
     exact fun x y ↦ (hreach_u x).symm.trans (hreach_u y)
 
 /-- **Maximal 2-connected block with external branch map**:
@@ -687,11 +690,11 @@ theorem exists_maximal_two_connected_block_and_branch_map
     [Fintype V] [DecidableRel G.Adj]
     {v₀ : V} {D : G.Walk v₀ v₀} (hD : D.IsCycle)
     (hDlen : D.length = G.extCircumference) (h4 : 4 ≤ D.length) :
-    ∃ (VB : Finset V) (τ : VB → V) (T : ∀ v : VB, G.Walk v.1 (τ v)),
+    ∃ (VB : Finset V) (τ : VB → V) (T : ∀ v : VB, G.Walk v.val (τ v)),
       (∀ z ∈ D.support, z ∈ VB) ∧
       (G.induce (VB : Set V)).IsVertexConnected 2 ∧
       Function.Injective τ ∧
-      (∀ v : VB, (T v).IsPath ∧ ∀ z ∈ (T v).support, z ∈ VB → z = v.1) ∧
+      (∀ v : VB, (T v).IsPath ∧ ∀ z ∈ (T v).support, z ∈ VB → z = v.val) ∧
       (∀ u v : VB, u ≠ v → (T u).support.Disjoint (T v).support) ∧
       (∀ v : VB, (G.induce (VB : Set V)).degree v ≤ D.length - 1 →
         G.degree (τ v) ≤ D.length - 1) := by
@@ -711,12 +714,12 @@ theorem exists_maximal_two_connected_block_and_branch_map
     by_contra huv
     obtain ⟨q⟩ := hreach
     let qP := q.toPath
-    let P0 : G.Walk x y := qP.1.map (Embedding.induce (G := G) (VB : Set V)ᶜ).toHom
-    have hP0_path : P0.IsPath := qP.2.map Subtype.val_injective
+    let P0 : G.Walk x y := qP.val.map (Embedding.induce (G := G) (VB : Set V)ᶜ).toHom
+    have hP0_path : P0.IsPath := qP.property.map Subtype.val_injective
     have hP0_out : ∀ z ∈ P0.support, z ∉ VB := by
       intro z hz
       obtain ⟨w, _, rfl⟩ := mem_support_map_induce hz
-      exact w.2
+      exact w.property
     let P : G.Walk u v := Walk.cons hux (P0.concat hyv)
     have hP_path : P.IsPath := by
       have hP0c : (P0.concat hyv).IsPath := by
@@ -754,11 +757,11 @@ theorem exists_maximal_two_connected_block_and_branch_map
     omega
   -- Define each vertex's external branch `branch v ⊆ V`.
   let branch (v : VB) : Finset V :=
-    insert v.1 (Finset.univ.filter fun x : V ↦
+    insert v.val (Finset.univ.filter fun x : V ↦
       ∃ (hx : x ∉ VB) (w : V) (hw : w ∉ VB),
-        G.Adj v.1 w ∧ (G.induce (VB : Set V)ᶜ).Reachable ⟨w, hw⟩ ⟨x, hx⟩)
-  have hv_mem_branch : ∀ v : VB, v.1 ∈ branch v := fun v ↦ Finset.mem_insert_self _ _
-  have hbranch_meet_VB : ∀ (v : VB) (z : V), z ∈ branch v → z ∈ VB → z = v.1 := by
+        G.Adj v.val w ∧ (G.induce (VB : Set V)ᶜ).Reachable ⟨w, hw⟩ ⟨x, hx⟩)
+  have hv_mem_branch : ∀ v : VB, v.val ∈ branch v := fun v ↦ Finset.mem_insert_self _ _
+  have hbranch_meet_VB : ∀ (v : VB) (z : V), z ∈ branch v → z ∈ VB → z = v.val := by
     intro v z hz hzVB
     rcases Finset.mem_insert.mp hz with rfl | hz'
     · rfl
@@ -771,30 +774,30 @@ theorem exists_maximal_two_connected_block_and_branch_map
     by_cases hxVB : x ∈ VB
     · exact huv (Subtype.ext
         ((hbranch_meet_VB u x hxu hxVB).symm.trans (hbranch_meet_VB v x hxv hxVB)))
-    · have hxu' := (Finset.mem_insert.mp hxu).resolve_left (fun h ↦ hxVB (h ▸ u.2))
-      have hxv' := (Finset.mem_insert.mp hxv).resolve_left (fun h ↦ hxVB (h ▸ v.2))
+    · have hxu' := (Finset.mem_insert.mp hxu).resolve_left (fun h ↦ hxVB (h ▸ u.property))
+      have hxv' := (Finset.mem_insert.mp hxv).resolve_left (fun h ↦ hxVB (h ▸ v.property))
       obtain ⟨hx1, w1, hw1, huw1, hr1⟩ := (Finset.mem_filter.mp hxu').2
       obtain ⟨hx2, w2, hw2, hvw2, hr2⟩ := (Finset.mem_filter.mp hxv').2
       have hreach : (G.induce (VB : Set V)ᶜ).Reachable ⟨w1, hw1⟩ ⟨w2, hw2⟩ :=
         hr1.trans hr2.symm
-      exact huv (Subtype.ext (huniq_attach u.2 v.2 hw1 hw2 huw1 hvw2.symm hreach))
-  have hbranch_closed : ∀ (v : VB) (x : V), x ∈ branch v → x ≠ v.1 →
+      exact huv (Subtype.ext (huniq_attach u.property v.property hw1 hw2 huw1 hvw2.symm hreach))
+  have hbranch_closed : ∀ (v : VB) (x : V), x ∈ branch v → x ≠ v.val →
       ∀ y : V, G.Adj x y → y ∈ branch v := by
     intro v x hx hxv y hxy
     have hx' := (Finset.mem_insert.mp hx).resolve_left hxv
     obtain ⟨hx_out, w, hw_out, hvw, hreach⟩ := (Finset.mem_filter.mp hx').2
     by_cases hyVB : y ∈ VB
-    · have hyv : v.1 = y := huniq_attach v.2 hyVB hw_out hx_out hvw hxy hreach
+    · have hyv : v.val = y := huniq_attach v.property hyVB hw_out hx_out hvw hxy hreach
       exact hyv ▸ hv_mem_branch v
     · refine Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hyVB, w, hw_out,
         hvw, hreach.trans ⟨Walk.cons (show (G.induce (VB : Set V)ᶜ).Adj
           ⟨x, hx_out⟩ ⟨y, hyVB⟩ from hxy) .nil⟩⟩)
   -- For each `v : VB`, pick a longest path in `G[branch v]` starting at `v.1`.
   have hex_path : ∀ v : VB,
-      ∃ (t : V) (P : G.Walk v.1 t), P.IsPath ∧ (∀ z ∈ P.support, z ∈ branch v) ∧
+      ∃ (t : V) (P : G.Walk v.val t), P.IsPath ∧ (∀ z ∈ P.support, z ∈ branch v) ∧
         ((G.induce (VB : Set V)).degree v ≤ D.length - 1 → G.degree t ≤ D.length - 1) := by
     intro v
-    let root : (branch v : Set V) := ⟨v.1, hv_mem_branch v⟩
+    let root : (branch v : Set V) := ⟨v.val, hv_mem_branch v⟩
     let H := G.induce (branch v : Set V)
     let Lset : Finset ℕ := (Finset.range (Fintype.card (branch v : Set V) + 1)).filter fun k ↦
       ∃ (y : (branch v : Set V)) (p : H.Walk root y), p.IsPath ∧ p.length = k
@@ -810,22 +813,22 @@ theorem exists_maximal_two_connected_block_and_branch_map
         omega
       exact Finset.le_max' Lset q.length
         (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hq_lt, y', q, hq, rfl⟩)
-    let P : G.Walk v.1 y.1 := p.map (Embedding.induce (G := G) (branch v : Set V)).toHom
+    let P : G.Walk v.val y.val := p.map (Embedding.induce (G := G) (branch v : Set V)).toHom
     have hP_path : P.IsPath := hp.map Subtype.val_injective
     have hP_in : ∀ z ∈ P.support, z ∈ branch v := by
       intro z hz
       obtain ⟨w, _, rfl⟩ := mem_support_map_induce hz
-      exact w.2
-    refine ⟨y.1, P, hP_path, hP_in, fun hdegB ↦ ?_⟩
+      exact w.property
+    refine ⟨y.val, P, hP_path, hP_in, fun hdegB ↦ ?_⟩
     by_cases hk0 : kmax = 0
-    · have hy_eq : y.1 = v.1 := by
+    · have hy_eq : y.val = v.val := by
         have : p.length = 0 := hplen.trans hk0
         exact (congrArg Subtype.val (Walk.eq_of_length_eq_zero this)).symm
       rw [hy_eq]
-      have hsub : G.neighborFinset v.1 ⊆
+      have hsub : G.neighborFinset v.val ⊆
           ((G.induce (VB : Set V)).neighborFinset v).map (Function.Embedding.subtype _) := by
         intro w hw
-        have hadj : G.Adj v.1 w := (G.mem_neighborFinset v.1 w).mp hw
+        have hadj : G.Adj v.val w := (G.mem_neighborFinset v.val w).mp hw
         have hwVB : w ∈ VB := by
           by_contra hw_out
           have hw_br : w ∈ branch v := Finset.mem_insert_of_mem
@@ -842,7 +845,7 @@ theorem exists_maximal_two_connected_block_and_branch_map
       have hcard := Finset.card_le_card hsub
       rw [Finset.card_map, card_neighborFinset_eq_degree, card_neighborFinset_eq_degree] at hcard
       omega
-    · have hy_ne : y.1 ≠ v.1 := by
+    · have hy_ne : y.val ≠ v.val := by
         intro h
         have hy_root : y = root := Subtype.ext h
         cases p with
@@ -851,9 +854,9 @@ theorem exists_maximal_two_connected_block_and_branch_map
           have hnd := hp.support_nodup
           rw [Walk.support_cons, List.nodup_cons] at hnd
           exact hnd.1 (hy_root ▸ p'.end_mem_support)
-      have hnbr_on_P : ∀ w : V, G.Adj y.1 w → w ∈ P.support := by
+      have hnbr_on_P : ∀ w : V, G.Adj y.val w → w ∈ P.support := by
         intro w hadj
-        have hw_br : w ∈ branch v := hbranch_closed v y.1 y.2 hy_ne w hadj
+        have hw_br : w ∈ branch v := hbranch_closed v y.val y.property hy_ne w hadj
         by_contra hnot
         have hnot_p : (⟨w, hw_br⟩ : (branch v : Set V)) ∉ p.support := fun hmem ↦ by
           apply hnot
@@ -878,7 +881,7 @@ theorem exists_maximal_two_connected_block_and_branch_map
       have hle := degree_le_extCircumference_sub_one_of_neighbors_on_path hP_path hnbr_on_P h2ext
       omega
   let τ : VB → V := fun v ↦ (hex_path v).choose
-  let T : ∀ v : VB, G.Walk v.1 (τ v) := fun v ↦ (hex_path v).choose_spec.choose
+  let T : ∀ v : VB, G.Walk v.val (τ v) := fun v ↦ (hex_path v).choose_spec.choose
   have hT_spec : ∀ v : VB, (T v).IsPath ∧ (∀ z ∈ (T v).support, z ∈ branch v) ∧
       ((G.induce (VB : Set V)).degree v ≤ D.length - 1 → G.degree (τ v) ≤ D.length - 1) :=
     fun v ↦ (hex_path v).choose_spec.choose_spec

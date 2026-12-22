@@ -8,7 +8,8 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Analysis.InnerProductSpace.PointSpectrum
-import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Distance
 import TauCeti.Analysis.InnerProductSpace.Projection.SinTheta
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
@@ -59,6 +60,9 @@ under symmetric perturbations $(B, W) \mapsto (B + \Delta B, W + \Delta W)$, dev
   SIAM J. Numer. Anal. 7 (1970), 1–46.
 * T. T. Ngo, M. Bellalij, and Y. Saad, *The trace ratio optimization problem*,
   SIAM Rev. 54(3) (2012), 545–569.
+* Giulia Ferrandi, Igor V. Kravchenko, Michiel E. Hochstenbach, M. Rosário Oliveira, *On the
+  trace ratio method and Fisher's discriminant analysis for robust multigroup classification*,
+  arXiv:2211.08120 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,13 +266,8 @@ theorem posDef_add_of_spectralNorm_lt_eigenvalues₀_last [DecidableEq n]
     (hnorm : spectralNorm ΔW < hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - 1, by omega⟩) :
     (W + ΔW).PosDef := by
   have hSum : (W + ΔW).IsHermitian := hW.isHermitian.add hΔW
-  rw [hSum.posDef_iff_eigenvalues_pos]
-  intro i
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  let j : Fin (Fintype.card n) := e.symm i
-  have hij : hSum.eigenvalues i = hSum.eigenvalues₀ j := by
-    simpa only [j, e, Equiv.apply_symm_apply] using hSum.eigenvalues_apply_equivOfCardEq j
-  rw [hij]
+  rw [hSum.posDef_iff_eigenvalues₀_pos]
+  intro j
   have hweyl : |hSum.eigenvalues₀ j - hW.isHermitian.eigenvalues₀ j| ≤ spectralNorm ΔW := by
     open scoped Matrix.Norms.L2Operator in
     have h := hSum.abs_eigenvalues₀_sub_le_norm hW.isHermitian j
@@ -287,14 +286,14 @@ $$|\rho^*(B + \Delta B, W + \Delta W, k) - \rho^*(B, W, k)| \le
 theorem abs_traceRatioOpt_add_sub_le [DecidableEq n] (B : Matrix n n ℝ) {W : Matrix n n ℝ}
     (hW : W.IsHermitian) (ΔB ΔW : Matrix n n ℝ) {k : ℕ} (hk : k ≤ Fintype.card n)
     (hτ : (k : ℝ) * spectralNorm ΔW <
-      ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩) :
+      ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩) :
     |traceRatioOpt (B + ΔB) (W + ΔW) k - traceRatioOpt B W k| ≤
       (k : ℝ) * (spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) /
-        (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ -
+        (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ -
           (k : ℝ) * spectralNorm ΔW) := by
   set ρ : ℝ := traceRatioOpt B W k
   set ρ' : ℝ := traceRatioOpt (B + ΔB) (W + ΔW) k
-  set τ : ℝ := ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩
+  set τ : ℝ := ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩
   set σ : ℝ := spectralNorm ΔB + |ρ| * spectralNorm ΔW
   have hden_pos : 0 < τ - (k : ℝ) * spectralNorm ΔW := sub_pos.mpr hτ
   have hτ_pos : 0 < τ := lt_of_le_of_lt (mul_nonneg (Nat.cast_nonneg k) (spectralNorm_nonneg ΔW)) hτ
@@ -406,12 +405,12 @@ $\|\tilde{H} - H\|_{2 \to 2} \le \sigma + \frac{k \sigma}{\tau - k \|\Delta W\|_
 theorem spectralNorm_shifted_sub_le [DecidableEq n] (B : Matrix n n ℝ) {W : Matrix n n ℝ}
     (hW : W.IsHermitian) (ΔB ΔW : Matrix n n ℝ) {k : ℕ} (hk : k ≤ Fintype.card n)
     (hτ : (k : ℝ) * spectralNorm ΔW <
-      ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩) :
+      ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩) :
     spectralNorm (((B + ΔB) - traceRatioOpt (B + ΔB) (W + ΔW) k • (W + ΔW)) -
         (B - traceRatioOpt B W k • W)) ≤
       (spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) +
         ((k : ℝ) * (spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) /
-          (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ -
+          (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ -
             (k : ℝ) * spectralNorm ΔW)) * spectralNorm (W + ΔW) := by
   refine (spectralNorm_sub_smul_sub_le B W ΔB ΔW (traceRatioOpt B W k)
     (traceRatioOpt (B + ΔB) (W + ΔW) k)).trans ?_
@@ -580,10 +579,10 @@ theorem spectralNorm_orthonormalProjMat_sub_le_of_gap [DecidableEq n]
     (hΔB : ΔB.IsHermitian) (hΔW : ΔW.IsHermitian)
     {k : ℕ} (hk1 : 1 ≤ k) (hk : k < Fintype.card n)
     (hτ : (k : ℝ) * spectralNorm ΔW <
-      ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩)
+      ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩)
     (hE : 2 * ((spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) +
         ((k : ℝ) * (spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) /
-          (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ -
+          (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ -
             (k : ℝ) * spectralNorm ΔW)) * spectralNorm (W + ΔW)) <
       (hB.sub (hW.smul (IsSelfAdjoint.all (traceRatioOpt B W k)))).eigenvalues₀ ⟨k - 1, by omega⟩ -
       (hB.sub (hW.smul (IsSelfAdjoint.all (traceRatioOpt B W k)))).eigenvalues₀ ⟨k, hk⟩)
@@ -592,18 +591,18 @@ theorem spectralNorm_orthonormalProjMat_sub_le_of_gap [DecidableEq n]
     spectralNorm (orthonormalProjMat V - orthonormalProjMat V') ≤
       ((spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) +
         ((k : ℝ) * (spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) /
-          (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ -
+          (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ -
             (k : ℝ) * spectralNorm ΔW)) * spectralNorm (W + ΔW)) /
         ((hB.sub (hW.smul (IsSelfAdjoint.all (traceRatioOpt B W k)))).eigenvalues₀
           ⟨k - 1, by omega⟩ -
         (hB.sub (hW.smul (IsSelfAdjoint.all (traceRatioOpt B W k)))).eigenvalues₀ ⟨k, hk⟩ -
         ((spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) +
           ((k : ℝ) * (spectralNorm ΔB + |traceRatioOpt B W k| * spectralNorm ΔW) /
-            (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ -
+            (∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ -
               (k : ℝ) * spectralNorm ΔW)) * spectralNorm (W + ΔW))) := by
   set ρ : ℝ := traceRatioOpt B W k
   set ρ' : ℝ := traceRatioOpt (B + ΔB) (W + ΔW) k
-  set τ : ℝ := ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩
+  set τ : ℝ := ∑ i : Fin k, hW.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩
   set σ : ℝ := spectralNorm ΔB + |ρ| * spectralNorm ΔW
   set E : ℝ := σ + ((k : ℝ) * σ / (τ - (k : ℝ) * spectralNorm ΔW)) * spectralNorm (W + ΔW)
   set H : Matrix n n ℝ := B - ρ • W
@@ -694,26 +693,24 @@ theorem traceRatio_perturbation_sharp_isLittleO [DecidableEq n] {B W : Matrix n 
                     (IsSelfAdjoint.all (traceRatioOpt B W k)))).eigenvalues₀ ⟨k, hk⟩)) *
                   (1 + (k : ℝ) /
                     (∑ i : Fin k, hW.isHermitian.eigenvalues₀
-                      ⟨Fintype.card n - k + i.1, by omega⟩) *
+                      ⟨Fintype.card n - k + i.val, by omega⟩) *
                     spectralNorm (W + ΔW)) + r η := by
   set ρ : ℝ := traceRatioOpt B W k
   set γ : ℝ := (hB.sub (hW.isHermitian.smul (IsSelfAdjoint.all ρ))).eigenvalues₀
       ⟨k - 1, by omega⟩ -
     (hB.sub (hW.isHermitian.smul (IsSelfAdjoint.all ρ))).eigenvalues₀ ⟨k, hk⟩
-  set τ : ℝ := ∑ i : Fin k, hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩
+  set τ : ℝ := ∑ i : Fin k, hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩
   have hρV : traceRatio B W V = ρ := hV.traceRatio_eq_traceRatioOpt
   have hn : 0 < Fintype.card n := by omega
-  have hlam_pos : 0 < hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - 1, by omega⟩ := by
-    rw [← hW.isHermitian.eigenvalues_apply_equivOfCardEq]
-    exact hW.eigenvalues_pos _
+  have hlam_pos : 0 < hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - 1, by omega⟩ :=
+    hW.isHermitian.posDef_iff_eigenvalues₀_pos.mp hW _
   have hτ_pos : 0 < τ := by
     let i₀ : Fin k := ⟨0, by omega⟩
-    have h0 : 0 < hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i₀.1, by omega⟩ := by
-      rw [← hW.isHermitian.eigenvalues_apply_equivOfCardEq]
-      exact hW.eigenvalues_pos _
+    have h0 : 0 < hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i₀.val, by omega⟩ :=
+      hW.isHermitian.posDef_iff_eigenvalues₀_pos.mp hW _
     exact lt_of_lt_of_le h0
       (Finset.single_le_sum
-        (f := fun i : Fin k ↦ hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩)
+        (f := fun i : Fin k ↦ hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩)
         (fun i _ ↦ hW.posSemidef.eigenvalues₀_nonneg _) (Finset.mem_univ i₀))
   have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by omega)
   set M₁ : ℝ := 1 + |ρ|
@@ -885,17 +882,17 @@ theorem traceRatio_perturbation_isLittleO [DecidableEq n] {B W : Matrix n n ℝ}
                     (IsSelfAdjoint.all (traceRatioOpt B W k)))).eigenvalues₀ ⟨k, hk⟩)) *
                   (1 + (k : ℝ) /
                     (∑ i : Fin k, hW.isHermitian.eigenvalues₀
-                      ⟨Fintype.card n - k + i.1, by omega⟩) *
+                      ⟨Fintype.card n - k + i.val, by omega⟩) *
                     spectralNorm (W + ΔW)) + r η := by
   obtain ⟨r, hr, hev⟩ := traceRatio_perturbation_sharp_isLittleO hB hW hk1 hk hV hγ
   refine ⟨r, hr, hev.mono fun η hη ΔB ΔW hΔB hΔW hnorm ↦ ?_⟩
   obtain ⟨hσ, hpd, hex, hall⟩ := hη ΔB ΔW hΔB hΔW hnorm
   refine ⟨hσ, hpd, hex, fun V' hV' ↦ (hall V' hV').trans ?_⟩
   have hτ_nonneg : 0 ≤ ∑ i : Fin k,
-      hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩ :=
+      hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩ :=
     Finset.sum_nonneg fun i _ ↦ hW.posSemidef.eigenvalues₀_nonneg _
   have hfac_nonneg : 0 ≤ 1 + (k : ℝ) /
-      (∑ i : Fin k, hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.1, by omega⟩) *
+      (∑ i : Fin k, hW.isHermitian.eigenvalues₀ ⟨Fintype.card n - k + i.val, by omega⟩) *
       spectralNorm (W + ΔW) := by
     exact add_nonneg zero_le_one
       (mul_nonneg (div_nonneg (Nat.cast_nonneg k) hτ_nonneg) (spectralNorm_nonneg _))
@@ -944,7 +941,7 @@ theorem traceRatio_perturbation_isLittleO_of_posSemidef [DecidableEq n] {B W : M
                     (IsSelfAdjoint.all (traceRatioOpt B W k)))).eigenvalues₀ ⟨k, hk⟩)) *
                   (1 + (k : ℝ) /
                     (∑ i : Fin k, hW.isHermitian.eigenvalues₀
-                      ⟨Fintype.card n - k + i.1, by omega⟩) *
+                      ⟨Fintype.card n - k + i.val, by omega⟩) *
                     spectralNorm (W + ΔW)) + r η := by
   have habs : |traceRatio B W V| = traceRatio B W V :=
     abs_of_nonneg (traceRatio_nonneg_of_posSemidef hB hW hk1 hV.mem_stiefelMatrixSet)
@@ -994,25 +991,6 @@ private lemma spectralNorm_diagonal_fin_two {a b : ℝ} (ha : 0 ≤ a) (hb : 0 �
   · refine max_le ?_ ?_
     · simpa [Real.norm_eq_abs, abs_of_nonneg ha] using norm_le_pi_norm ![a, b] 0
     · simpa [Real.norm_eq_abs, abs_of_nonneg hb] using norm_le_pi_norm ![a, b] 1
-
-private lemma eigenvalues₀_diagonal_fin_two {a b : ℝ} (hab : b ≤ a) :
-    have hD : (Matrix.diagonal ![a, b]).IsHermitian := by
-      rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]; exact diagonal_transpose _
-    hD.eigenvalues₀ ⟨0, by decide⟩ = a ∧ hD.eigenvalues₀ ⟨1, by decide⟩ = b := by
-  intro hD
-  have hT := isSymmetric_toEuclideanLin_iff.mpr hD
-  let e : OrthonormalBasis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2)) :=
-    EuclideanSpace.basisFun (Fin 2) ℝ
-  have hanti : Antitone (![a, b] : Fin 2 → ℝ) := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all
-  have heig : ∀ i : Fin 2, (Matrix.diagonal ![a, b]).toEuclideanLin (e i) = ![a, b] i • e i := by
-    intro i
-    ext j
-    fin_cases i <;> fin_cases j <;>
-      simp [e, toEuclideanLin, toLpLin_apply]
-  have heq := hT.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace e hanti heig
-  exact ⟨(congrFun heq ⟨0, by decide⟩).trans rfl, (congrFun heq ⟨1, by decide⟩).trans rfl⟩
 
 /-- Sharp `Fin 2` witness for horizontal block concatenation: for $A = \mathrm{diag}(3, 0)$ and
 $B = \mathrm{diag}(4, 0)$, $\|A\|_{2 \to 2} = 3$, $\|B\|_{2 \to 2} = 4$, and
@@ -1065,9 +1043,11 @@ theorem exists_posDef_add_indefinite_fin_two :
     norm_num at hq
   have hnorm : spectralNorm ΔW = 1 / 2 := by
     simpa [ΔW] using spectralNorm_trpOffDiag (1 / 2)
-  have heig := (eigenvalues₀_diagonal_fin_two (a := (2 : ℝ)) (b := 1) (by norm_num)).2
+  have heig : hW.isHermitian.eigenvalues₀ ⟨1, by decide⟩ = 1 :=
+    (congrFun (hW.isHermitian.eigenvalues₀_diagonal_two (a := (2 : ℝ)) (b := 1) (by norm_num))
+      ⟨1, by decide⟩).trans rfl
   have hlt : spectralNorm ΔW < hW.isHermitian.eigenvalues₀ ⟨1, by decide⟩ := by
-    rw [hnorm]; linarith
+    rw [hnorm, heig]; norm_num
   have hpd : (W + ΔW).PosDef :=
     posDef_add_of_spectralNorm_lt_eigenvalues₀_last hW hΔW (by decide) hlt
   exact ⟨W, ΔW, hW, hΔW, hnot, hnorm, hpd⟩
@@ -1130,12 +1110,16 @@ theorem exists_traceRatioPerturbation_fin_two :
     simpa [ΔB] using spectralNorm_trpOffDiag (1 / 4)
   have hΔW_norm : spectralNorm ΔW = 0 := spectralNorm_zero
   have hτ_eq : ∑ i : Fin 1, hW.isHermitian.eigenvalues₀
-      ⟨Fintype.card (Fin 2) - 1 + i.1, by simp⟩ = 1 := by
+      ⟨Fintype.card (Fin 2) - 1 + i.val, by simp⟩ = 1 := by
     simp only [Fin.sum_univ_one, Fin.val_zero, add_zero]
-    have heig := (eigenvalues₀_diagonal_fin_two (a := (1 : ℝ)) (b := 1) le_rfl).2
-    simpa [hW_diag] using heig
+    have hD : (Matrix.diagonal ![1, 1] : Matrix (Fin 2) (Fin 2) ℝ).IsHermitian :=
+      hW_diag ▸ hW.isHermitian
+    exact (congrFun
+      ((IsHermitian.eigenvalues₀_congr hW_diag hW.isHermitian hD).trans
+        (hD.eigenvalues₀_diagonal_two (a := (1 : ℝ)) (b := 1) le_rfl))
+      ⟨Fintype.card (Fin 2) - 1, by simp⟩).trans rfl
   have hτ : ((1 : ℕ) : ℝ) * spectralNorm ΔW <
-      ∑ i : Fin 1, hW.isHermitian.eigenvalues₀ ⟨Fintype.card (Fin 2) - 1 + i.1, by simp⟩ := by
+      ∑ i : Fin 1, hW.isHermitian.eigenvalues₀ ⟨Fintype.card (Fin 2) - 1 + i.val, by simp⟩ := by
     rw [hτ_eq, hΔW_norm]; norm_num
   have hval_bound : |traceRatioOpt (B + ΔB) (W + ΔW) 1 - traceRatioOpt B W 1| ≤ 1 / 4 := by
     have h := abs_traceRatioOpt_add_sub_le B hW.isHermitian ΔB ΔW (k := 1) (by decide) hτ
@@ -1149,17 +1133,19 @@ theorem exists_traceRatioPerturbation_fin_two :
         ⟨0, by decide⟩ -
       (hB.sub (hW.isHermitian.smul (IsSelfAdjoint.all (traceRatioOpt B W 1)))).eigenvalues₀
         ⟨1, by decide⟩ = 2 := by
-    have heig := eigenvalues₀_diagonal_fin_two (a := (0 : ℝ)) (b := -2) (by norm_num)
-    have h0 : (hB.sub (hW.isHermitian.smul (IsSelfAdjoint.all (traceRatioOpt B W 1)))).eigenvalues₀
-        ⟨0, by decide⟩ = 0 := by simpa [hH_diag] using heig.1
-    have h1 : (hB.sub (hW.isHermitian.smul (IsSelfAdjoint.all (traceRatioOpt B W 1)))).eigenvalues₀
-        ⟨1, by decide⟩ = -2 := by simpa [hH_diag] using heig.2
+    have hH := hB.sub (hW.isHermitian.smul (IsSelfAdjoint.all (traceRatioOpt B W 1)))
+    have hD : (Matrix.diagonal ![0, -2] : Matrix (Fin 2) (Fin 2) ℝ).IsHermitian := hH_diag ▸ hH
+    have heig : hH.eigenvalues₀ = ![0, -2] :=
+      (IsHermitian.eigenvalues₀_congr hH_diag hH hD).trans
+        (hD.eigenvalues₀_diagonal_two (a := (0 : ℝ)) (b := -2) (by norm_num))
+    have h0 : hH.eigenvalues₀ ⟨0, by decide⟩ = 0 := (congrFun heig ⟨0, by decide⟩).trans rfl
+    have h1 : hH.eigenvalues₀ ⟨1, by decide⟩ = -2 := (congrFun heig ⟨1, by decide⟩).trans rfl
     linarith
   have hW'_norm : spectralNorm (W + ΔW) = 1 := by
     simpa [ΔW, W] using spectralNorm_one_fin_two
   have hE_lt : 2 * ((spectralNorm ΔB + |traceRatioOpt B W 1| * spectralNorm ΔW) +
       (((1 : ℕ) : ℝ) * (spectralNorm ΔB + |traceRatioOpt B W 1| * spectralNorm ΔW) /
-        (∑ i : Fin 1, hW.isHermitian.eigenvalues₀ ⟨Fintype.card (Fin 2) - 1 + i.1, by simp⟩ -
+        (∑ i : Fin 1, hW.isHermitian.eigenvalues₀ ⟨Fintype.card (Fin 2) - 1 + i.val, by simp⟩ -
           ((1 : ℕ) : ℝ) * spectralNorm ΔW)) * spectralNorm (W + ΔW)) <
       (hB.sub (hW.isHermitian.smul (IsSelfAdjoint.all (traceRatioOpt B W 1)))).eigenvalues₀
         ⟨0, by decide⟩ -

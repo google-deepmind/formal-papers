@@ -7,6 +7,7 @@ module
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
@@ -31,8 +32,8 @@ Wasserstein
    ($M_4(\mu)_{ij} = \int y_i y_j \|y\|_2^2\,\mathrm{d}\mu$), symmetry, Hilbert--Schmidt
    (Frobenius) norm identity and scalar fourth-moment upper bound
    `frobenius_norm_fourthMomentMatrix_le_integral_norm_pow_four`, inner-product isotropy criterion
-   `covMatrix_eq_one_of_integral_zero_of_inner`, and the univariate symmetric Rademacher law
-   `rademacherLaw`.
+   `covMatrix_eq_one_of_integral_zero_of_inner`, and non-Gaussianity of
+   `TauCeti.Probability.rademacherMeasure`.
 4. **Multinomial-weighted symmetric tensor powers and Wishart symmetric tensor laws**:
    `SymMultiIndex`, `SymEuclideanTensor`, `symEuclideanTensorPower` with exact inner-product and
    norm identities $\langle x^{\otimes d}, y^{\otimes d} \rangle = \langle x, y \rangle^d$ and
@@ -54,7 +55,8 @@ Wasserstein
   `ProbabilityTheory.iidScaledSumLaw_map_continuousLinearMap`,
   `ProbabilityTheory.iidScaledSumLaw_multivariateGaussian`,
   `ProbabilityTheory.iidScaledSumLaw_stdGaussian`,
-  `ProbabilityTheory.rademacherLaw`, `ProbabilityTheory.euclideanSpaceFinOneEquiv`.
+  `ProbabilityTheory.rademacherMeasure_ne_gaussianReal`,
+  `ProbabilityTheory.euclideanSpaceFinOneEquiv`.
 - `ProbabilityTheory.memLp_id_four_of_integrable_norm_pow_four`,
   `ProbabilityTheory.memLp_id_two_of_integrable_norm_pow_four`,
   `ProbabilityTheory.integrable_id_of_integrable_norm_pow_four`,
@@ -282,7 +284,7 @@ theorem iidScaledSumLaw_multivariateGaussian {ι : Type*} [Fintype ι] [Decidabl
       cexp (↑⟪y, (Real.sqrt (k : ℝ))⁻¹ • t⟫ * I))]
   simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← charFun_apply,
     charFun_multivariateGaussian hS]
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   congr 1
   have hdot : (((Real.sqrt (k : ℝ))⁻¹ • t).ofLp ⬝ᵥ S *ᵥ ((Real.sqrt (k : ℝ))⁻¹ • t).ofLp) =
       ((Real.sqrt (k : ℝ))⁻¹ ^ 2) * (t.ofLp ⬝ᵥ S *ᵥ t.ofLp) := by
@@ -411,51 +413,12 @@ theorem iidScaledSumLaw_gaussianReal_zero_one {k : ℕ} (hk : 1 ≤ k) :
             euclideanSpaceFinOneEquiv.continuous.measurable]
           simp [Function.comp_def]
 
-/-- Symmetric Rademacher probability law $\frac{1}{2}\delta_1 + \frac{1}{2}\delta_{-1}$ on `ℝ`. -/
-noncomputable def rademacherLaw : Measure ℝ :=
-  (2⁻¹ : ℝ≥0∞) • Measure.dirac (1 : ℝ) + (2⁻¹ : ℝ≥0∞) • Measure.dirac (-1 : ℝ)
-
-theorem rademacherLaw_def :
-    rademacherLaw =
-      (2⁻¹ : ℝ≥0∞) • Measure.dirac (1 : ℝ) + (2⁻¹ : ℝ≥0∞) • Measure.dirac (-1 : ℝ) := by
-  rfl
-
-/-- `rademacherLaw` is a Borel probability measure on `ℝ`. -/
-instance instIsProbabilityMeasureRademacherLaw : IsProbabilityMeasure rademacherLaw where
-  measure_univ := by
-    rw [rademacherLaw, add_apply, smul_apply, smul_apply, measure_univ, measure_univ, smul_eq_mul,
-      mul_one]
-    exact ENNReal.inv_two_add_inv_two
-
-/-- Every function into a normed space is integrable against `rademacherLaw`. -/
-theorem integrable_rademacherLaw {E : Type*} [NormedAddCommGroup E] (f : ℝ → E) :
-    Integrable f rademacherLaw := by
-  rw [rademacherLaw]
-  exact ((integrable_dirac (a := (1 : ℝ)) (f := f) eNorm_lt_top).smul_measure
-      (by norm_num)).add_measure
-    ((integrable_dirac (a := (-1 : ℝ)) (f := f) eNorm_lt_top).smul_measure (by norm_num))
-
-/-- Bochner integral against `rademacherLaw` evaluates to the arithmetic mean of the values at
-$1$ and $-1$. -/
-theorem integral_rademacherLaw {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (f : ℝ → E) : ∫ x, f x ∂rademacherLaw = (2⁻¹ : ℝ) • (f 1 + f (-1)) := by
-  have hi1 : Integrable f ((2⁻¹ : ℝ≥0∞) • Measure.dirac (1 : ℝ)) :=
-    (integrable_dirac (a := (1 : ℝ)) (f := f) eNorm_lt_top).smul_measure (by norm_num)
-  have hi2 : Integrable f ((2⁻¹ : ℝ≥0∞) • Measure.dirac (-1 : ℝ)) :=
-    (integrable_dirac (a := (-1 : ℝ)) (f := f) eNorm_lt_top).smul_measure (by norm_num)
-  rw [rademacherLaw, integral_add_measure hi1 hi2, integral_smul_measure, integral_smul_measure,
-    integral_dirac, integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_add]
-
-@[simp]
-theorem integral_id_rademacherLaw : ∫ x, x ∂rademacherLaw = 0 := by
-  rw [integral_rademacherLaw]
-  norm_num
-
-/-- `rademacherLaw` is distinct from the standard Gaussian measure `gaussianReal 0 1`. -/
-theorem rademacherLaw_ne_gaussianReal : rademacherLaw ≠ gaussianReal 0 1 := by
-  have h1 : rademacherLaw {(1 : ℝ)} = 2⁻¹ := by
-    rw [rademacherLaw, add_apply, smul_apply, smul_apply]
-    simp [Set.mem_singleton_iff, show (-1 : ℝ) ≠ 1 by norm_num]
+/-- `TauCeti.Probability.rademacherMeasure` is distinct from the standard Gaussian measure
+`gaussianReal 0 1`. -/
+theorem rademacherMeasure_ne_gaussianReal :
+    TauCeti.Probability.rademacherMeasure ≠ gaussianReal 0 1 := by
+  have h1 : TauCeti.Probability.rademacherMeasure {(1 : ℝ)} = 2⁻¹ := by
+    simp [TauCeti.Probability.rademacherMeasure_singleton]
   have h2 : gaussianReal 0 1 {(1 : ℝ)} = 0 := by
     have : NullSingletonClass (gaussianReal 0 1) :=
       nullSingletonClass_gaussianReal (by norm_num)
@@ -709,19 +672,19 @@ $\sqrt{\binom{d}{\alpha}} \prod_{r=0}^{n-1} x_r^{\alpha_r}$. -/
 noncomputable def symEuclideanTensorPower (n d : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
     SymEuclideanTensor n d :=
   WithLp.toLp 2 (fun I : SymMultiIndex n d ↦
-    Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ) * ∏ i : Fin n, (x.ofLp i) ^ I.1 i)
+    Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ) * ∏ i : Fin n, (x.ofLp i) ^ I.val i)
 
 theorem symEuclideanTensorPower_def (n d : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
     symEuclideanTensorPower n d x =
       WithLp.toLp 2 (fun I : SymMultiIndex n d ↦
-        Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ) * ∏ i : Fin n, (x.ofLp i) ^ I.1 i) := by
+        Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ) * ∏ i : Fin n, (x.ofLp i) ^ I.val i) := by
   rfl
 
 @[simp, grind =]
 theorem symEuclideanTensorPower_apply (n d : ℕ) (x : EuclideanSpace ℝ (Fin n))
     (I : SymMultiIndex n d) :
     (symEuclideanTensorPower n d x).ofLp I =
-      Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ) * ∏ i : Fin n, (x.ofLp i) ^ I.1 i := by
+      Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ) * ∏ i : Fin n, (x.ofLp i) ^ I.val i := by
   rfl
 
 /-- The symmetric tensor power map $x \mapsto x^{\otimes d}$ is continuous. -/
@@ -745,27 +708,27 @@ theorem inner_symEuclideanTensorPower (n d : ℕ) (x y : EuclideanSpace ℝ (Fin
   have hterm : ∀ I : SymMultiIndex n d,
       inner ℝ ((symEuclideanTensorPower n d x).ofLp I)
           ((symEuclideanTensorPower n d y).ofLp I) =
-        (Nat.multinomial Finset.univ I.1 : ℝ) *
-          ∏ i : Fin n, (x.ofLp i * y.ofLp i) ^ I.1 i := by
+        (Nat.multinomial Finset.univ I.val : ℝ) *
+          ∏ i : Fin n, (x.ofLp i * y.ofLp i) ^ I.val i := by
     intro I
     simp only [RCLike.inner_apply, conj_trivial, symEuclideanTensorPower_apply]
-    have hsq : Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ) *
-        Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ) =
-        (Nat.multinomial Finset.univ I.1 : ℝ) :=
+    have hsq : Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ) *
+        Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ) =
+        (Nat.multinomial Finset.univ I.val : ℝ) :=
       Real.mul_self_sqrt (Nat.cast_nonneg _)
-    have hprod : (∏ i : Fin n, (y.ofLp i) ^ I.1 i) * (∏ i : Fin n, (x.ofLp i) ^ I.1 i) =
-        ∏ i : Fin n, (x.ofLp i * y.ofLp i) ^ I.1 i := by
+    have hprod : (∏ i : Fin n, (y.ofLp i) ^ I.val i) * (∏ i : Fin n, (x.ofLp i) ^ I.val i) =
+        ∏ i : Fin n, (x.ofLp i * y.ofLp i) ^ I.val i := by
       rw [← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       rw [mul_comm, ← mul_pow]
     calc
-      (Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ) * ∏ i : Fin n, (y.ofLp i) ^ I.1 i) *
-          (Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ) * ∏ i : Fin n, (x.ofLp i) ^ I.1 i)
-        = (Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ) *
-            Real.sqrt (Nat.multinomial Finset.univ I.1 : ℝ)) *
-          ((∏ i : Fin n, (y.ofLp i) ^ I.1 i) * (∏ i : Fin n, (x.ofLp i) ^ I.1 i)) := by ring
-      _ = (Nat.multinomial Finset.univ I.1 : ℝ) *
-            ∏ i : Fin n, (x.ofLp i * y.ofLp i) ^ I.1 i := by rw [hsq, hprod]
+      (Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ) * ∏ i : Fin n, (y.ofLp i) ^ I.val i) *
+          (Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ) * ∏ i : Fin n, (x.ofLp i) ^ I.val i)
+        = (Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ) *
+            Real.sqrt (Nat.multinomial Finset.univ I.val : ℝ)) *
+          ((∏ i : Fin n, (y.ofLp i) ^ I.val i) * (∏ i : Fin n, (x.ofLp i) ^ I.val i)) := by ring
+      _ = (Nat.multinomial Finset.univ I.val : ℝ) *
+            ∏ i : Fin n, (x.ofLp i * y.ofLp i) ^ I.val i := by rw [hsq, hprod]
   simp_rw [hterm]
   have hcoe := Finset.sum_coe_sort (Finset.finAntidiagonal n d)
     (fun k : Fin n → ℕ ↦
@@ -797,7 +760,7 @@ theorem memLp_symEuclideanTensorPower_stdGaussian (n d : ℕ) {p : ℝ≥0∞} (
   have hm : AEStronglyMeasurable (symEuclideanTensorPower n d) μ :=
     (measurable_symEuclideanTensorPower n d).aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.mpr hm
+  · exact memLp_zero_iff.mpr ⟨hm, measure_lt_top μ _⟩
   rcases eq_or_ne d 0 with rfl | hd0
   · refine MemLp.of_bound hm 1 (.of_forall fun x ↦ ?_)
     simp [norm_symEuclideanTensorPower]
@@ -989,20 +952,20 @@ private lemma exists_unique_fin_of_mem_finAntidiagonal_one {n : ℕ} {I : Fin n 
 `Pi.single j 1`. -/
 noncomputable def symMultiIndexOneEquiv (n : ℕ) : Fin n ≃ SymMultiIndex n 1 where
   toFun j := ⟨Pi.single j 1, by simp [Finset.mem_finAntidiagonal]⟩
-  invFun I := Classical.choose (exists_unique_fin_of_mem_finAntidiagonal_one I.2)
+  invFun I := Classical.choose (exists_unique_fin_of_mem_finAntidiagonal_one I.property)
   left_inv j := by
     set I : SymMultiIndex n 1 := ⟨Pi.single j 1, by simp [Finset.mem_finAntidiagonal]⟩
-    have hspec : I.1 = Pi.single
-        (Classical.choose (exists_unique_fin_of_mem_finAntidiagonal_one I.2)) 1 :=
-      Classical.choose_spec (exists_unique_fin_of_mem_finAntidiagonal_one I.2)
+    have hspec : I.val = Pi.single
+        (Classical.choose (exists_unique_fin_of_mem_finAntidiagonal_one I.property)) 1 :=
+      Classical.choose_spec (exists_unique_fin_of_mem_finAntidiagonal_one I.property)
     by_contra hne
     have heval := congr_fun hspec j
     simp [I, Pi.single_eq_of_ne (Ne.symm hne)] at heval
   right_inv I := Subtype.ext
-    (Classical.choose_spec (exists_unique_fin_of_mem_finAntidiagonal_one I.2)).symm
+    (Classical.choose_spec (exists_unique_fin_of_mem_finAntidiagonal_one I.property)).symm
 
 theorem symMultiIndexOneEquiv_apply_coe (n : ℕ) (j : Fin n) :
-    (symMultiIndexOneEquiv n j).1 = Pi.single j 1 := by
+    (symMultiIndexOneEquiv n j).val = Pi.single j 1 := by
   rfl
 
 private lemma symEuclideanTensorPower_one_apply_single (n : ℕ) (x : EuclideanSpace ℝ (Fin n))

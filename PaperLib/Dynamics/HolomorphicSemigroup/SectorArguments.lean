@@ -56,6 +56,12 @@ starlike at infinity (Kourou–Theodosiadis–Zarvalis 2025, Section 3; Betsakos
   `Complex.lowerInnerArg_openAngleSector`, `Complex.lowerOuterArg_openAngleSector`,
   `Complex.upperInnerArg_openAngleSector`, `Complex.upperOuterArg_openAngleSector`,
   `Complex.totalInnerArg_openAngleSector`, `Complex.totalOuterArg_openAngleSector`
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +114,7 @@ theorem ofReal_mul_mem_openAngleSector {a b r : ℝ} (hr : 0 < r) {w : ℂ}
     (r : ℂ) * w ∈ openAngleSector a b := by
   rw [mem_openAngleSector_iff] at hw ⊢
   refine ⟨mul_ne_zero (ofReal_ne_zero.mpr hr.ne') hw.1, ?_⟩
-  rw [Complex.arg_real_mul w hr]
+  rw [Complex.arg_ofReal_mul hr w]
   exact hw.2
 
 /-- Monotonicity of `openAngleSector a b` in its endpoints. -/
@@ -172,7 +178,7 @@ theorem le_of_translate_openAngleSector_zero_subset {θ₁ θ₂ : ℝ} {q₁ q�
     have h1 : w = (q₁ - q₂) + (r : ℂ) * u := by linear_combination hweq'
     rw [h1]; field_simp [hr_ne]
   have hw_arg : w.arg = ((q₁ - q₂) / (r : ℂ) + u).arg := by
-    rw [hw_eq, Complex.arg_real_mul _ hr_pos]
+    rw [hw_eq, Complex.arg_ofReal_mul hr_pos]
   have hw_lt : w.arg < θ₂ := (mem_openAngleSector_iff.mp hw).2.2
   linarith
 

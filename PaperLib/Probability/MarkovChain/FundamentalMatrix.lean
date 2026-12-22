@@ -58,6 +58,11 @@ chains `P : Matrix S S ℝ` (`P.IsUnichain`):
   `Matrix.IsUnichain.kemenyConstant`,
   `Matrix.IsUnichain.sum_toReal_meanHittingTime_mul_stationary_of_isIrreducible`,
   `Matrix.IsUnichain.sum_positiveMeanHittingTime_mul_stationary_of_isIrreducible`.
+
+## References
+
+* Li Xia, Shuai Ma, *Global Algorithms for Mean-Variance Optimization in Markov Decision
+  Processes*, arXiv:2302.13710 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -42,6 +42,11 @@ and scale-invariant global `H^1`–`L^2` inverse inequalities.
 * Stability & inverse inequality:
   `FiniteElement.sobolevSeminorm_zero_tensorLagrangeToWkp_le`,
   `FiniteElement.exists_tensorLagrange_inverse_ineq_const`.
+
+## References
+
+* Ferhat Sindy, Annalisa Buffa, Marco Picasso, *A Recovery-Based Error Indicator for Finite
+  Difference Methods*, arXiv:2601.11308 (2026) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -55,9 +60,9 @@ namespace FiniteElement
 section Univariate
 
 /-- Equispaced reference Lagrange node `m / r` on `[0, 1]` for `m : Fin (r + 1)`. -/
-def refNode1D (r : ℕ) (m : Fin (r + 1)) : ℝ := (m.1 : ℝ) / (r : ℝ)
+def refNode1D (r : ℕ) (m : Fin (r + 1)) : ℝ := (m.val : ℝ) / (r : ℝ)
 
-theorem refNode1D_apply (r : ℕ) (m : Fin (r + 1)) : refNode1D r m = (m.1 : ℝ) / (r : ℝ) := by rfl
+theorem refNode1D_apply (r : ℕ) (m : Fin (r + 1)) : refNode1D r m = (m.val : ℝ) / (r : ℝ) := by rfl
 
 @[simp, grind =]
 theorem refNode1D_zero (r : ℕ) : refNode1D r 0 = 0 := by simp [refNode1D_apply]
@@ -153,10 +158,10 @@ theorem sum_abs_eval_refLagrangePoly_le (r : ℕ) {t : ℝ} (ht : t ∈ Set.Icc 
 
 /-- Global uniform Lagrange interpolation node `x_j = a + (j / (r * M)) * (b - a)` on `[a, b]`. -/
 def uniformNode1D (a b : ℝ) (M r : ℕ) (j : Fin (r * M + 1)) : ℝ :=
-  a + ((j.1 : ℝ) / ((r * M : ℕ) : ℝ)) * (b - a)
+  a + ((j.val : ℝ) / ((r * M : ℕ) : ℝ)) * (b - a)
 
 theorem uniformNode1D_apply (a b : ℝ) (M r : ℕ) (j : Fin (r * M + 1)) :
-    uniformNode1D a b M r j = a + ((j.1 : ℝ) / ((r * M : ℕ) : ℝ)) * (b - a) := by rfl
+    uniformNode1D a b M r j = a + ((j.val : ℝ) / ((r * M : ℕ) : ℝ)) * (b - a) := by rfl
 
 @[simp, grind =]
 theorem uniformNode1D_zero (a b : ℝ) (M r : ℕ) : uniformNode1D a b M r 0 = a := by
@@ -174,8 +179,8 @@ theorem uniformNode1D_mem_Icc {a b : ℝ} (hab : a ≤ b) (M r : ℕ) (j : Fin (
   rcases Nat.eq_zero_or_pos (r * M) with h0 | hpos
   · simp [h0, hab]
   · have hr_pos : (0 : ℝ) < (r * M : ℕ) := Nat.cast_pos.mpr hpos
-    have hfrac_nn : 0 ≤ (j.1 : ℝ) / (r * M : ℕ) := div_nonneg (Nat.cast_nonneg _) hr_pos.le
-    have hfrac_le : (j.1 : ℝ) / (r * M : ℕ) ≤ 1 :=
+    have hfrac_nn : 0 ≤ (j.val : ℝ) / (r * M : ℕ) := div_nonneg (Nat.cast_nonneg _) hr_pos.le
+    have hfrac_le : (j.val : ℝ) / (r * M : ℕ) ≤ 1 :=
       (div_le_one hr_pos).mpr (by exact_mod_cast Nat.le_of_lt_succ j.isLt)
     exact ⟨by nlinarith [sub_nonneg.mpr hab], by nlinarith [sub_nonneg.mpr hab]⟩
 
@@ -191,10 +196,10 @@ theorem injective_uniformNode1D {a b : ℝ} (hab : a < b) (M r : ℕ) :
 
 /-- Coarse cell endpoint `y_e = a + (e / M) * (b - a)` on `[a, b]` for `e : Fin (M + 1)`. -/
 def coarseKnot1D (a b : ℝ) (M : ℕ) (e : Fin (M + 1)) : ℝ :=
-  a + ((e.1 : ℝ) / (M : ℝ)) * (b - a)
+  a + ((e.val : ℝ) / (M : ℝ)) * (b - a)
 
 theorem coarseKnot1D_apply (a b : ℝ) (M : ℕ) (e : Fin (M + 1)) :
-    coarseKnot1D a b M e = a + ((e.1 : ℝ) / (M : ℝ)) * (b - a) := by rfl
+    coarseKnot1D a b M e = a + ((e.val : ℝ) / (M : ℝ)) * (b - a) := by rfl
 
 @[simp, grind =]
 theorem coarseKnot1D_zero (a b : ℝ) (M : ℕ) : coarseKnot1D a b M 0 = a := by
@@ -232,7 +237,7 @@ private lemma cell_sub_lt {r e j : ℕ} (h : r * e ≤ j ∧ j ≤ r * (e + 1)) 
 
 private lemma uniformNode1D_cell_scale {a b : ℝ} (hab : a < b) {M r : ℕ} (hM : 1 ≤ M)
     (hr : 1 ≤ r) (e : Fin M) (m : Fin (r + 1)) :
-    (uniformNode1D a b M r ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩ -
+    (uniformNode1D a b M r ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩ -
         coarseKnot1D a b M e.castSucc) / ((b - a) / (M : ℝ)) = refNode1D r m := by
   have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.ne'
   have hM0 : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -249,26 +254,26 @@ private lemma mem_iUnion_coarseCell_of_mem_Icc {a b : ℝ} {M : ℕ} (hM : 1 ≤
   have h0_mem : (⟨0, hM⟩ : Fin M) ∈ S := by simp [S, coarseKnot1D_apply, ht.1]
   let e : Fin M := S.max' ⟨⟨0, hM⟩, h0_mem⟩
   refine ⟨e, (Finset.mem_filter.mp (Finset.max'_mem S ⟨⟨0, hM⟩, h0_mem⟩)).2, ?_⟩
-  by_cases hlast : e.1 + 1 = M
+  by_cases hlast : e.val + 1 = M
   · have he_last : e.succ = Fin.last M := Fin.ext hlast
     rw [he_last, coarseKnot1D_last a b hM]; exact ht.2
-  · let e' : Fin M := ⟨e.1 + 1, Nat.lt_of_le_of_ne e.isLt hlast⟩
-    have he'_not : e' ∉ S := fun hm ↦ not_le_of_gt (Nat.lt_succ_self e.1) (Finset.le_max' S e' hm)
+  · let e' : Fin M := ⟨e.val + 1, Nat.lt_of_le_of_ne e.isLt hlast⟩
+    have he'_not : e' ∉ S := fun hm ↦ not_le_of_gt (Nat.lt_succ_self e.val) (Finset.le_max' S e' hm)
     exact (show e'.castSucc = e.succ from rfl) ▸ (by simpa [S] using he'_not : t < _).le
 
 /-- Local polynomial on cell `e : Fin M` agreeing with the `j`-th global degree-`r` Lagrange
 basis function on `[coarseKnot1D a b M e.castSucc, coarseKnot1D a b M e.succ]`. -/
 def cellLagrangePoly1D (a b : ℝ) (M r : ℕ) (e : Fin M) (j : Fin (r * M + 1)) : ℝ[X] :=
-  if h : r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1) then
-    (refLagrangePoly r ⟨j.1 - r * e.1, by have h2 := h.2; rw [Nat.mul_succ] at h2; omega⟩).comp
+  if h : r * e.val ≤ j.val ∧ j.val ≤ r * (e.val + 1) then
+    (refLagrangePoly r ⟨j.val - r * e.val, by have h2 := h.2; rw [Nat.mul_succ] at h2; omega⟩).comp
       (Polynomial.C (((b - a) / (M : ℝ))⁻¹) *
         (Polynomial.X - Polynomial.C (coarseKnot1D a b M e.castSucc)))
   else 0
 
 theorem cellLagrangePoly1D_def (a b : ℝ) (M r : ℕ) (e : Fin M) (j : Fin (r * M + 1)) :
     cellLagrangePoly1D a b M r e j =
-      if h : r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1) then
-        (refLagrangePoly r ⟨j.1 - r * e.1,
+      if h : r * e.val ≤ j.val ∧ j.val ≤ r * (e.val + 1) then
+        (refLagrangePoly r ⟨j.val - r * e.val,
             by have h2 := h.2; rw [Nat.mul_succ] at h2; omega⟩).comp
           (Polynomial.C (((b - a) / (M : ℝ))⁻¹) *
             (Polynomial.X - Polynomial.C (coarseKnot1D a b M e.castSucc)))
@@ -282,17 +287,17 @@ theorem cellLagrangePoly1D_mem_degreeLE (a b : ℝ) (M r : ℕ) (e : Fin M)
       (Polynomial.natDegree_mul_le (p := Polynomial.C (((b - a) / (M : ℝ))⁻¹))).trans <| by
         rw [Polynomial.natDegree_C, zero_add]
         exact Polynomial.natDegree_X_sub_C_le (coarseKnot1D a b M e.castSucc)
-    have hp_deg : (refLagrangePoly r ⟨j.1 - r * e.1, cell_sub_lt h⟩).natDegree ≤ r :=
+    have hp_deg : (refLagrangePoly r ⟨j.val - r * e.val, cell_sub_lt h⟩).natDegree ≤ r :=
       Polynomial.natDegree_le_of_degree_le (Polynomial.mem_degreeLE.mp
-        (refLagrangePoly_mem_degreeLE r ⟨j.1 - r * e.1, cell_sub_lt h⟩))
+        (refLagrangePoly_mem_degreeLE r ⟨j.val - r * e.val, cell_sub_lt h⟩))
     exact Polynomial.mem_degreeLE.mpr
       (Polynomial.degree_le_of_natDegree_le (Polynomial.natDegree_comp_le.trans (by nlinarith)))
   · exact Submodule.zero_mem _
 
 theorem eval_cellLagrangePoly1D (a b : ℝ) (M r : ℕ) (e : Fin M) (j : Fin (r * M + 1)) (t : ℝ) :
     (cellLagrangePoly1D a b M r e j).eval t =
-      if h : r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1) then
-        (refLagrangePoly r ⟨j.1 - r * e.1,
+      if h : r * e.val ≤ j.val ∧ j.val ≤ r * (e.val + 1) then
+        (refLagrangePoly r ⟨j.val - r * e.val,
             by have h2 := h.2; rw [Nat.mul_succ] at h2; omega⟩).eval
           ((t - coarseKnot1D a b M e.castSucc) / ((b - a) / (M : ℝ)))
       else 0 := by
@@ -311,7 +316,7 @@ private lemma cellLagrangePoly1D_eq_of_mem_Icc {a b : ℝ} (hab : a < b) {M r : 
       (strictMono_coarseKnot1D hab M).monotone hlt
     have ht_left : t = coarseKnot1D a b M e₁.succ := le_antisymm ht₁.2 (hy_le.trans ht₂.1)
     have ht_right : t = coarseKnot1D a b M e₂.castSucc := le_antisymm (ht₁.2.trans hy_le) ht₂.1
-    have he₂_val : e₂.1 = e₁.1 + 1 := (congrArg Fin.val
+    have he₂_val : e₂.val = e₁.val + 1 := (congrArg Fin.val
       ((strictMono_coarseKnot1D hab M).injective (ht_left.symm.trans ht_right))).symm
     have hH_ne : (b - a) / (M : ℝ) ≠ 0 :=
       (div_pos (sub_pos.mpr hab) (Nat.cast_pos.mpr (Nat.one_le_of_lt e₁.isLt))).ne'
@@ -320,29 +325,29 @@ private lemma cellLagrangePoly1D_eq_of_mem_Icc {a b : ℝ} (hab : a < b) {M r : 
     have hs2 : (t - coarseKnot1D a b M e₂.castSucc) / ((b - a) / (M : ℝ)) = 0 := by
       rw [ht_right, sub_self, zero_div]
     rw [eval_cellLagrangePoly1D, eval_cellLagrangePoly1D, hs1, hs2]
-    have hmul : r * (e₁.1 + 1) = r * e₁.1 + r := by ring
-    by_cases hj : j.1 = r * (e₁.1 + 1)
-    · have h1 : r * e₁.1 ≤ j.1 ∧ j.1 ≤ r * (e₁.1 + 1) := ⟨by nlinarith, hj.le⟩
-      have h2 : r * e₂.1 ≤ j.1 ∧ j.1 ≤ r * (e₂.1 + 1) := by
+    have hmul : r * (e₁.val + 1) = r * e₁.val + r := by ring
+    by_cases hj : j.val = r * (e₁.val + 1)
+    · have h1 : r * e₁.val ≤ j.val ∧ j.val ≤ r * (e₁.val + 1) := ⟨by nlinarith, hj.le⟩
+      have h2 : r * e₂.val ≤ j.val ∧ j.val ≤ r * (e₂.val + 1) := by
         rw [he₂_val, hj]; exact ⟨le_rfl, by nlinarith⟩
       rw [dite_eq_left_of_eq_true (eq_true h1), dite_eq_left_of_eq_true (eq_true h2),
         eval_refLagrangePoly_one hr, eval_refLagrangePoly_zero]
       simp [Fin.ext_iff, hj, hmul, he₂_val]
-    · have hc1 : ∀ h : r * e₁.1 ≤ j.1 ∧ j.1 ≤ r * (e₁.1 + 1),
-          (refLagrangePoly r ⟨j.1 - r * e₁.1, cell_sub_lt h⟩).eval 1 = 0 := fun h ↦ by
+    · have hc1 : ∀ h : r * e₁.val ≤ j.val ∧ j.val ≤ r * (e₁.val + 1),
+          (refLagrangePoly r ⟨j.val - r * e₁.val, cell_sub_lt h⟩).eval 1 = 0 := fun h ↦ by
         rw [eval_refLagrangePoly_one hr, ite_eq_right_of_eq_false]
         exact eq_false fun hfin ↦ hj (by
           have := congrArg Fin.val hfin; simp only [Fin.val_last] at this; omega)
-      have hc2 : ∀ h : r * e₂.1 ≤ j.1 ∧ j.1 ≤ r * (e₂.1 + 1),
-          (refLagrangePoly r ⟨j.1 - r * e₂.1, cell_sub_lt h⟩).eval 0 = 0 := fun h ↦ by
+      have hc2 : ∀ h : r * e₂.val ≤ j.val ∧ j.val ≤ r * (e₂.val + 1),
+          (refLagrangePoly r ⟨j.val - r * e₂.val, cell_sub_lt h⟩).eval 0 = 0 := fun h ↦ by
         rw [eval_refLagrangePoly_zero, ite_eq_right_of_eq_false]
         exact eq_false fun hfin ↦ hj (by
-          have h1 : r * e₂.1 ≤ j.1 := h.1
-          have h0 : j.1 - r * e₂.1 = 0 := by simpa only [Fin.ext_iff, Fin.val_zero] using hfin
-          have hj_eq : j.1 = r * e₂.1 := by omega
+          have h1 : r * e₂.val ≤ j.val := h.1
+          have h0 : j.val - r * e₂.val = 0 := by simpa only [Fin.ext_iff, Fin.val_zero] using hfin
+          have hj_eq : j.val = r * e₂.val := by omega
           rw [he₂_val] at hj_eq; exact hj_eq)
-      by_cases h1 : r * e₁.1 ≤ j.1 ∧ j.1 ≤ r * (e₁.1 + 1) <;>
-        by_cases h2 : r * e₂.1 ≤ j.1 ∧ j.1 ≤ r * (e₂.1 + 1) <;>
+      by_cases h1 : r * e₁.val ≤ j.val ∧ j.val ≤ r * (e₁.val + 1) <;>
+        by_cases h2 : r * e₂.val ≤ j.val ∧ j.val ≤ r * (e₂.val + 1) <;>
         simp [h1, h2, hc1, hc2]
 
 private lemma clamp_mem_Icc {a b : ℝ} (hab : a ≤ b) (t : ℝ) :
@@ -395,8 +400,8 @@ theorem globalLagrange1D_eq_on_cell {a b : ℝ} (hab : a < b) {M r : ℕ} (hM : 
     (hr : 1 ≤ r) (e : Fin M) (j : Fin (r * M + 1)) {t : ℝ}
     (ht : t ∈ Set.Icc (coarseKnot1D a b M e.castSucc) (coarseKnot1D a b M e.succ)) :
     globalLagrange1D a b M r j t =
-      if h : r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1) then
-        (refLagrangePoly r ⟨j.1 - r * e.1,
+      if h : r * e.val ≤ j.val ∧ j.val ≤ r * (e.val + 1) then
+        (refLagrangePoly r ⟨j.val - r * e.val,
             by have h2 := h.2; rw [Nat.mul_succ] at h2; omega⟩).eval
           ((t - coarseKnot1D a b M e.castSucc) / ((b - a) / (M : ℝ)))
       else 0 := by
@@ -405,8 +410,8 @@ theorem globalLagrange1D_eq_on_cell {a b : ℝ} (hab : a < b) {M r : ℕ} (hM : 
 theorem globalLagrange1D_cellAffine {a b : ℝ} (hab : a < b) {M r : ℕ} (hM : 1 ≤ M)
     (hr : 1 ≤ r) (e : Fin M) (j : Fin (r * M + 1)) {xhat : ℝ} (hx : xhat ∈ Set.Icc (0 : ℝ) 1) :
     globalLagrange1D a b M r j (coarseKnot1D a b M e.castSucc + ((b - a) / (M : ℝ)) * xhat) =
-      if h : r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1) then
-        (refLagrangePoly r ⟨j.1 - r * e.1,
+      if h : r * e.val ≤ j.val ∧ j.val ≤ r * (e.val + 1) then
+        (refLagrangePoly r ⟨j.val - r * e.val,
             by have h2 := h.2; rw [Nat.mul_succ] at h2; omega⟩).eval xhat
       else 0 := by
   have hH_pos : 0 < (b - a) / (M : ℝ) := div_pos (sub_pos.mpr hab) (Nat.cast_pos.mpr hM)
@@ -418,13 +423,13 @@ theorem globalLagrange1D_cellAffine {a b : ℝ} (hab : a < b) {M r : ℕ} (hM : 
     mul_div_cancel_left₀ _ hH_pos.ne']
 
 private lemma exists_cell_node_decomposition {M r : ℕ} (hM : 1 ≤ M) (hr : 1 ≤ r)
-    (l : Fin (r * M + 1)) : ∃ (e : Fin M) (m : Fin (r + 1)), l.1 = r * e.1 + m.1 := by
-  by_cases hl : l.1 = r * M
+    (l : Fin (r * M + 1)) : ∃ (e : Fin M) (m : Fin (r + 1)), l.val = r * e.val + m.val := by
+  by_cases hl : l.val = r * M
   · refine ⟨⟨M - 1, Nat.sub_lt hM zero_lt_one⟩, Fin.last r, ?_⟩
     simp only [Fin.val_last]; have : M - 1 + 1 = M := Nat.sub_add_cancel hM; nlinarith
-  · have hlt : l.1 < r * M := lt_of_le_of_ne (Nat.le_of_lt_succ l.isLt) hl
-    exact ⟨⟨l.1 / r, Nat.div_lt_of_lt_mul (by nlinarith)⟩,
-      ⟨l.1 % r, Nat.lt_succ_of_lt (Nat.mod_lt l.1 hr)⟩, (Nat.div_add_mod l.1 r).symm⟩
+  · have hlt : l.val < r * M := lt_of_le_of_ne (Nat.le_of_lt_succ l.isLt) hl
+    exact ⟨⟨l.val / r, Nat.div_lt_of_lt_mul (by nlinarith)⟩,
+      ⟨l.val % r, Nat.lt_succ_of_lt (Nat.mod_lt l.val hr)⟩, (Nat.div_add_mod l.val r).symm⟩
 
 @[simp, grind =]
 theorem globalLagrange1D_uniformNode1D {a b : ℝ} (hab : a < b) {M r : ℕ} (hM : 1 ≤ M)
@@ -434,40 +439,42 @@ theorem globalLagrange1D_uniformNode1D {a b : ℝ} (hab : a < b) {M r : ℕ} (hM
   have hH_ne : (b - a) / (M : ℝ) ≠ 0 := (div_pos (sub_pos.mpr hab) (Nat.cast_pos.mpr hM)).ne'
   have hnode : uniformNode1D a b M r l =
       coarseKnot1D a b M e.castSucc + ((b - a) / (M : ℝ)) * refNode1D r m := by
-    have hl_fin : l = ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩ := Fin.ext hl_eq
+    have hl_fin : l = ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩ := Fin.ext hl_eq
     rw [hl_fin, ← uniformNode1D_cell_scale hab hM hr e m, mul_div_cancel₀ _ hH_ne, add_sub_cancel]
   rw [hnode, globalLagrange1D_cellAffine hab hM hr e j (refNode1D_mem_Icc r m)]
   split_ifs with h1 hjl hjl
   · rw [eval_refLagrangePoly_refNode1D]; simp [hjl, hl_eq]
   · rw [eval_refLagrangePoly_refNode1D]
-    have hne : (⟨j.1 - r * e.1, cell_sub_lt h1⟩ : Fin (r + 1)) ≠ m := fun hfin ↦
+    have hne : (⟨j.val - r * e.val, cell_sub_lt h1⟩ : Fin (r + 1)) ≠ m := fun hfin ↦
       hjl (Fin.ext (by have := congrArg Fin.val hfin; simp at this; omega))
     simp [hne]
   · exfalso; apply h1; rw [hjl, hl_eq]; exact ⟨le_self_add, by nlinarith [m.isLt]⟩
   · rfl
 
 private lemma sum_cell_nbij {M r : ℕ} (e : Fin M) (G : Fin (r * M + 1) → ℝ)
-    (hG : ∀ j, ¬ (r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1)) → G j = 0) :
+    (hG : ∀ j, ¬ (r * e.val ≤ j.val ∧ j.val ≤ r * (e.val + 1)) → G j = 0) :
     ∑ j : Fin (r * M + 1), G j =
-      ∑ m : Fin (r + 1), G ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩ := by
+      ∑ m : Fin (r + 1), G ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩ := by
   let S : Finset (Fin (r * M + 1)) :=
-    Finset.univ.filter fun j ↦ r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1)
+    Finset.univ.filter fun j ↦ r * e.val ≤ j.val ∧ j.val ≤ r * (e.val + 1)
   have hsub : ∑ j : Fin (r * M + 1), G j = ∑ j ∈ S, G j :=
     (Finset.sum_subset (Finset.filter_subset _ _) fun j _ hj ↦
       hG j (by simpa [S] using hj)).symm
   rw [hsub]; symm
-  let f : Fin (r + 1) → Fin (r * M + 1) := fun m ↦ ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩
+  let f : Fin (r + 1) → Fin (r * M + 1) :=
+      fun m ↦ ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩
   refine Finset.sum_nbij' f
-    (fun j ↦ if h : r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1) then ⟨j.1 - r * e.1, cell_sub_lt h⟩ else 0)
+    (fun j ↦ if h : r * e.val ≤ j.val ∧
+        j.val ≤ r * (e.val + 1) then ⟨j.val - r * e.val, cell_sub_lt h⟩ else 0)
     (fun m _ ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_self_add, by
       dsimp [f]; nlinarith [m.isLt]⟩))
     (fun _ _ ↦ Finset.mem_coe.mpr (Finset.mem_univ _))
     (fun m _ ↦ by
-      have hm : r * e.1 ≤ (f m).1 ∧ (f m).1 ≤ r * (e.1 + 1) :=
+      have hm : r * e.val ≤ (f m).val ∧ (f m).val ≤ r * (e.val + 1) :=
         ⟨le_self_add, by dsimp [f]; nlinarith [m.isLt]⟩
       rw [dite_eq_left_of_eq_true (eq_true hm)]; exact Fin.ext (by simp [f]))
     (fun j hj ↦ by
-      have hj' : r * e.1 ≤ j.1 ∧ j.1 ≤ r * (e.1 + 1) :=
+      have hj' : r * e.val ≤ j.val ∧ j.val ≤ r * (e.val + 1) :=
         (Finset.mem_filter.mp (Finset.mem_coe.mp hj)).2
       rw [dite_eq_left_of_eq_true (eq_true hj')]; exact Fin.ext (by simp [f]; omega))
     (fun _ _ ↦ rfl)
@@ -494,13 +501,13 @@ theorem globalLagrange1D_reproduce {a b : ℝ} (hab : a < b) {M r : ℕ} (hM : 1
       (Polynomial.degree_le_of_natDegree_le (Polynomial.natDegree_comp_le.trans (by nlinarith)))
   have hH_ne : H ≠ 0 := (div_pos (sub_pos.mpr hab) (Nat.cast_pos.mpr hM)).ne'
   have hterm : ∀ m : Fin (r + 1),
-      q.eval (uniformNode1D a b M r ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩) *
-        globalLagrange1D a b M r ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩ t =
+      q.eval (uniformNode1D a b M r ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩) *
+        globalLagrange1D a b M r ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩ t =
       qhat.eval (refNode1D r m) * (refLagrangePoly r m).eval ((t - y0) / H) := fun m ↦ by
-    have h1 : uniformNode1D a b M r ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩ =
+    have h1 : uniformNode1D a b M r ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩ =
         y0 + H * refNode1D r m := by
       rw [← uniformNode1D_cell_scale hab hM hr e m, mul_div_cancel₀ _ hH_ne, add_sub_cancel]
-    have h2 : globalLagrange1D a b M r ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩ t =
+    have h2 : globalLagrange1D a b M r ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩ t =
         (refLagrangePoly r m).eval ((t - y0) / H) := by
       rw [globalLagrange1D_eq_on_cell hab hM hr e _ he,
         dite_eq_left_of_eq_true (eq_true ⟨le_self_add, by nlinarith [m.isLt]⟩)]
@@ -528,7 +535,7 @@ theorem sum_abs_globalLagrange1D_le {a b : ℝ} (hab : a < b) {M r : ℕ} (hM : 
     have := coarseKnot1D_succ_sub_castSucc a b M e
     exact ⟨div_nonneg (sub_nonneg.mpr he.1) hH_pos.le, (div_le_one hH_pos).mpr (by linarith [he.2])⟩
   have hterm : ∀ m : Fin (r + 1),
-      |globalLagrange1D a b M r ⟨r * e.1 + m.1, by nlinarith [e.isLt, m.isLt]⟩ t'| =
+      |globalLagrange1D a b M r ⟨r * e.val + m.val, by nlinarith [e.isLt, m.isLt]⟩ t'| =
         |(refLagrangePoly r m).eval ((t' - coarseKnot1D a b M e.castSucc) / H)| := fun m ↦ by
     rw [globalLagrange1D_eq_on_cell hab hM hr e _ he,
       dite_eq_left_of_eq_true (eq_true ⟨le_self_add, by nlinarith [m.isLt]⟩)]
@@ -948,10 +955,10 @@ private lemma prod_eval_mem_coordPolySubmodule {d : ℕ} {p : Fin d → ℝ[X]} 
     (fun x : EuclideanSpace ℝ (Fin d) ↦ ∏ k : Fin d, (p k).eval (x k)) ∈
       coordPolySubmodule r := by
   have heq : (fun x : EuclideanSpace ℝ (Fin d) ↦ ∏ k : Fin d, (p k).eval (x k)) =
-      ∑ β : (∀ k, Fin (r k + 1)), (∏ k : Fin d, (p k).coeff (β k).1) •
-        monomialFun (fun k ↦ (β k).1) := by
+      ∑ β : (∀ k, Fin (r k + 1)), (∏ k : Fin d, (p k).coeff (β k).val) •
+        monomialFun (fun k ↦ (β k).val) := by
     ext x
-    have hpk : ∀ k, (p k).eval (x k) = ∑ m : Fin (r k + 1), (p k).coeff m.1 * (x k) ^ m.1 :=
+    have hpk : ∀ k, (p k).eval (x k) = ∑ m : Fin (r k + 1), (p k).coeff m.val * (x k) ^ m.val :=
       fun k ↦ by
         have hnat : (p k).natDegree < r k + 1 := Nat.lt_succ_of_le
           (Polynomial.natDegree_le_of_degree_le (Polynomial.mem_degreeLE.mp (hp k)))
@@ -982,14 +989,14 @@ def cellCoordPoly {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ) (r : ℕ)
 @[simp, grind =]
 theorem cellCoordPoly_apply {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ) (r : ℕ)
     (c : CartesianNodeIdx M r → ℝ) (α : CartesianCellIdx M) (x : EuclideanSpace ℝ (Fin d)) :
-    (cellCoordPoly a b M r c α).1 x = ∑ ν : CartesianNodeIdx M r,
+    (cellCoordPoly a b M r c α).val x = ∑ ν : CartesianNodeIdx M r,
       c ν * ∏ k : Fin d, (cellLagrangePoly1D (a k) (b k) (M k) r (α k) (ν k)).eval (x k) := by rfl
 
 theorem cellCoordPoly_eq_tensorLagrangeFun_on_closure {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → ℕ}
     {r : ℕ} (hab : ∀ k, a k < b k) (hM : ∀ k, 1 ≤ M k) (hr : 1 ≤ r)
     (c : CartesianNodeIdx M r → ℝ) (α : CartesianCellIdx M) {x : EuclideanSpace ℝ (Fin d)}
     (hx : x ∈ closure (meshCell a b M α : Set (EuclideanSpace ℝ (Fin d)))) :
-    (cellCoordPoly a b M r c α).1 x = tensorLagrangeFun a b M r c x := by
+    (cellCoordPoly a b M r c α).val x = tensorLagrangeFun a b M r c x := by
   have hcell_lt : ∀ k, cellLower a b M α k < cellUpper a b M α k := fun k ↦
     strictMono_coarseKnot1D (hab k) (M k) (α k).castSucc_lt_succ
   rw [meshCell_def, closure_openBox hcell_lt] at hx
@@ -1001,7 +1008,7 @@ theorem cellCoordPoly_eq_tensorLagrangeFun {d : ℕ} {a b : Fin d → ℝ} {M : 
     {r : ℕ} (hab : ∀ k, a k < b k) (hM : ∀ k, 1 ≤ M k) (hr : 1 ≤ r)
     (c : CartesianNodeIdx M r → ℝ) (α : CartesianCellIdx M) {x : EuclideanSpace ℝ (Fin d)}
     (hx : x ∈ meshCell a b M α) :
-    (cellCoordPoly a b M r c α).1 x = tensorLagrangeFun a b M r c x :=
+    (cellCoordPoly a b M r c α).val x = tensorLagrangeFun a b M r c x :=
   cellCoordPoly_eq_tensorLagrangeFun_on_closure hab hM hr c α (subset_closure hx)
 
 private lemma exists_lipschitzWith_and_bound_finset_prod {d : ℕ}
@@ -1023,15 +1030,15 @@ private lemma exists_lipschitzWith_and_bound_finset_prod {d : ℕ}
       (fun j hj ↦ hBdd j (Finset.mem_insert_of_mem hj))
     let B₁' : ℝ≥0 := ⟨max B₁ 0, le_max_right B₁ 0⟩; let B₂' : ℝ≥0 := ⟨B₂, hB₂_nn⟩
     have hB₁_le : ∀ t, |f k t| ≤ B₁' := fun t ↦ (hB₁ t).trans (le_max_left B₁ 0)
-    refine ⟨B₂' * K₁ + B₁' * K₂, (B₁' : ℝ) * (B₂' : ℝ), mul_nonneg B₁'.2 B₂'.2,
+    refine ⟨B₂' * K₁ + B₁' * K₂, (B₁' : ℝ) * (B₂' : ℝ), mul_nonneg B₁'.val_nonneg B₂'.val_nonneg,
       LipschitzWith.of_dist_le_mul fun x y ↦ ?_, fun x ↦ by
         rw [Finset.prod_insert hk, abs_mul]
-        exact mul_le_mul (hB₁_le (x k)) (hBdd₂ x) (abs_nonneg _) B₁'.2⟩
+        exact mul_le_mul (hB₁_le (x k)) (hBdd₂ x) (abs_nonneg _) B₁'.val_nonneg⟩
     simp only [Finset.prod_insert hk, Real.dist_eq]
     have hcoord : |f k (x k) - f k (y k)| ≤ K₁ * dist x y :=
       (hK₁.dist_le_mul (x k) (y k)).trans (mul_le_mul_of_nonneg_left
         (by rw [Real.dist_eq, dist_eq_norm, ← Real.norm_eq_abs]; exact PiLp.norm_apply_le (x - y) k)
-        K₁.2)
+        K₁.val_nonneg)
     have hsplit : f k (x k) * (∏ j ∈ S, f j (x j)) - f k (y k) * (∏ j ∈ S, f j (y j)) =
         (f k (x k) - f k (y k)) * (∏ j ∈ S, f j (x j)) +
           f k (y k) * (∏ j ∈ S, f j (x j) - ∏ j ∈ S, f j (y j)) := by ring
@@ -1044,8 +1051,8 @@ private lemma exists_lipschitzWith_and_bound_finset_prod {d : ℕ}
     calc |f k (x k) * (∏ j ∈ S, f j (x j)) - f k (y k) * (∏ j ∈ S, f j (y j))|
         ≤ (K₁ * dist x y) * (B₂' : ℝ) + (B₁' : ℝ) * (K₂ * dist x y) :=
           htri.trans (add_le_add
-            (mul_le_mul hcoord (hBdd₂ x) (abs_nonneg _) (mul_nonneg K₁.2 dist_nonneg))
-            (mul_le_mul (hB₁_le (y k)) (hLip₂.dist_le_mul x y) (abs_nonneg _) B₁'.2))
+            (mul_le_mul hcoord (hBdd₂ x) (abs_nonneg _) (mul_nonneg K₁.val_nonneg dist_nonneg))
+            (mul_le_mul (hB₁_le (y k)) (hLip₂.dist_le_mul x y) (abs_nonneg _) B₁'.val_nonneg))
       _ = ((B₂' * K₁ + B₁' * K₂ : ℝ≥0) : ℝ) * dist x y := by push_cast; ring
 
 theorem exists_lipschitzWith_tensorLagrangeFun {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → ℕ}
@@ -1142,19 +1149,20 @@ theorem restrictL_tensorLagrangeToWkp_eq_polyToWkp {d : ℕ} {a b : Fin d → �
 theorem tensorLagrangeToWkp_interp_eq_polyToWkp {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → ℕ}
     {r : ℕ} (hab : ∀ k, a k < b k) (hM : ∀ k, 1 ≤ M k) (hr : 1 ≤ r)
     (q : coordPolySubmodule (fun _ : Fin d ↦ r)) :
-    tensorLagrangeToWkp a b M r hab hM hr (fun ν ↦ q.1 (cartesianNode a b M r ν)) =
+    tensorLagrangeToWkp a b M r hab hM hr (fun ν ↦ q.val (cartesianNode a b M r ν)) =
       polyToWkp (openBox a b) (isBounded_openBox a b) 1 q := by
   apply TauCeti.Wkp.ext 1; apply Lp.ext
-  filter_upwards [value_tensorLagrangeToWkp_ae hab hM hr (fun ν ↦ q.1 (cartesianNode a b M r ν)),
+  filter_upwards [value_tensorLagrangeToWkp_ae hab hM hr (fun ν ↦ q.val (cartesianNode a b M r ν)),
     value_polyToWkp_ae (openBox a b) (isBounded_openBox a b) 1 q,
     ae_restrict_mem (openBox a b).isOpen.measurableSet] with x h1 h2 hx
-  rw [h1, h2]; exact tensorLagrangeInterp_mem_coordPolySubmodule hab hM hr q.2 (subset_closure hx)
+  rw [h1, h2]; exact tensorLagrangeInterp_mem_coordPolySubmodule hab hM hr q.property
+      (subset_closure hx)
 
 theorem boxAffineMap_cartesianNode_unitCube {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → ℕ} {r : ℕ}
     (hM : ∀ k, 1 ≤ M k) (hr : 1 ≤ r) (α : CartesianCellIdx M) (m : CartesianNodeIdx (fun _ ↦ 1) r) :
     boxAffineMap (cellLower a b M α) (cellUpper a b M α) (cartesianNode 0 1 (fun _ ↦ 1) r m) =
       cartesianNode a b M r fun k ↦
-        ⟨r * (α k).1 + (m k).1, by nlinarith [(α k).isLt, (m k).isLt]⟩ := by
+        ⟨r * (α k).val + (m k).val, by nlinarith [(α k).isLt, (m k).isLt]⟩ := by
   ext k
   have hMk : (M k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := hM k; omega)
   have hr0 : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -1170,22 +1178,22 @@ theorem tensorLagrangeFun_comp_boxAffineMap_cell {d : ℕ} {a b : Fin d → ℝ}
       Set (EuclideanSpace ℝ (Fin d)))) :
     tensorLagrangeFun a b M r c (boxAffineMap (cellLower a b M α) (cellUpper a b M α) xhat) =
       tensorLagrangeFun (0 : Fin d → ℝ) (1 : Fin d → ℝ) (fun _ ↦ 1) r
-        (fun m ↦ c fun k ↦ ⟨r * (α k).1 + (m k).1, by nlinarith [(α k).isLt, (m k).isLt]⟩)
+        (fun m ↦ c fun k ↦ ⟨r * (α k).val + (m k).val, by nlinarith [(α k).isLt, (m k).isLt]⟩)
         xhat := by
   have hx_Icc : ∀ k, xhat k ∈ Set.Icc (0 : ℝ) 1 := by
     rw [closure_openBox (a := (0 : Fin d → ℝ)) (b := 1) fun _ ↦ zero_lt_one] at hxhat
     exact fun k ↦ hxhat k
   let P : CartesianNodeIdx M r → Prop := fun ν ↦
-    ∀ k, r * (α k).1 ≤ (ν k).1 ∧ (ν k).1 ≤ r * ((α k).1 + 1)
+    ∀ k, r * (α k).val ≤ (ν k).val ∧ (ν k).val ≤ r * ((α k).val + 1)
   let T := boxAffineMap (cellLower a b M α) (cellUpper a b M α) xhat
   have hbasis : ∀ ν : CartesianNodeIdx M r, tensorLagrangeBasis a b M r ν T =
       if h : P ν then ∏ k : Fin d,
-        (refLagrangePoly r ⟨(ν k).1 - r * (α k).1, cell_sub_lt (h k)⟩).eval (xhat k) else 0 :=
+        (refLagrangePoly r ⟨(ν k).val - r * (α k).val, cell_sub_lt (h k)⟩).eval (xhat k) else 0 :=
     fun ν ↦ by
       rw [tensorLagrangeBasis_apply]
       have hcoord : ∀ k, globalLagrange1D (a k) (b k) (M k) r (ν k) (T k) =
-          if h : r * (α k).1 ≤ (ν k).1 ∧ (ν k).1 ≤ r * ((α k).1 + 1) then
-            (refLagrangePoly r ⟨(ν k).1 - r * (α k).1, cell_sub_lt h⟩).eval (xhat k) else 0 :=
+          if h : r * (α k).val ≤ (ν k).val ∧ (ν k).val ≤ r * ((α k).val + 1) then
+            (refLagrangePoly r ⟨(ν k).val - r * (α k).val, cell_sub_lt h⟩).eval (xhat k) else 0 :=
         fun k ↦ by
           dsimp only [T]; rw [boxAffineMap_apply, cellUpper_sub_cellLower, cellLower_apply]
           exact globalLagrange1D_cellAffine (hab k) (hM k) hr (α k) (ν k) (hx_Icc k)
@@ -1203,9 +1211,9 @@ theorem tensorLagrangeFun_comp_boxAffineMap_cell {d : ℕ} {a b : Fin d → ℝ}
       rw [hbasis ν, dite_eq_right_of_eq_false (eq_false (by simpa [S] using hν)), mul_zero]).symm
   rw [hsub, tensorLagrangeFun_apply]; symm
   let f : CartesianNodeIdx (fun _ ↦ 1) r → CartesianNodeIdx M r := fun m k ↦
-    ⟨r * (α k).1 + (m k).1, by nlinarith [(α k).isLt, (m k).isLt]⟩
+    ⟨r * (α k).val + (m k).val, by nlinarith [(α k).isLt, (m k).isLt]⟩
   let g : CartesianNodeIdx M r → CartesianNodeIdx (fun _ ↦ 1) r := fun ν k ↦
-    if h : P ν then ⟨(ν k).1 - r * (α k).1, by have := cell_sub_lt (h k); simp; omega⟩ else 0
+    if h : P ν then ⟨(ν k).val - r * (α k).val, by have := cell_sub_lt (h k); simp; omega⟩ else 0
   have hm_all : ∀ m, P (f m) := fun m k ↦ ⟨le_self_add, by dsimp [f]; nlinarith [(m k).isLt]⟩
   refine Finset.sum_nbij' f g
     (fun m _ ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm_all m⟩))
@@ -1222,7 +1230,7 @@ theorem tensorLagrangeFun_comp_boxAffineMap_cell {d : ℕ} {a b : Fin d → ℝ}
   congr 1; refine Finset.prod_congr rfl fun k _ ↦ ?_
   have hx1 : xhat k =
       coarseKnot1D 0 1 1 (0 : Fin 1).castSucc + ((1 - 0 : ℝ) / (1 : ℕ)) * xhat k := by simp
-  have hm_cell : r * (0 : Fin 1).1 ≤ (m k).1 ∧ (m k).1 ≤ r * ((0 : Fin 1).1 + 1) :=
+  have hm_cell : r * (0 : Fin 1).val ≤ (m k).val ∧ (m k).val ≤ r * ((0 : Fin 1).val + 1) :=
     ⟨Nat.zero_le _, by have := (m k).isLt; dsimp at this; omega⟩
   have heq := globalLagrange1D_cellAffine (a := (0 : ℝ)) (b := 1) zero_lt_one le_rfl hr
     (0 : Fin 1) (m k) (hx_Icc k)
@@ -1371,54 +1379,55 @@ theorem exists_tensorLagrange_unitSquare_witness :
     sum_tensorLagrangeBasis hab hM le_rfl _
   let q : coordPolySubmodule (fun _ : Fin 2 ↦ 1) :=
     ⟨monomialFun ![1, 0], monomialFun_mem_coordPolySubmodule fun i ↦ by fin_cases i <;> decide⟩
-  have hq_eq : ∀ x : EuclideanSpace ℝ (Fin 2), q.1 x = x 0 := fun x ↦ by
+  have hq_eq : ∀ x : EuclideanSpace ℝ (Fin 2), q.val x = x 0 := fun x ↦ by
     simp [q, monomialFun_def, Fin.prod_univ_two]
   have hU_eq : U = polyToWkp (openBox a b) (isBounded_openBox a b) 1 q := by
     change tensorLagrangeToWkp a b M 1 hab hM le_rfl c = _
-    rw [show c = fun ν ↦ q.1 (cartesianNode a b M 1 ν) from funext fun ν ↦ (hq_eq _).symm]
+    rw [show c = fun ν ↦ q.val (cartesianNode a b M 1 ν) from funext fun ν ↦ (hq_eq _).symm]
     exact tensorLagrangeToWkp_interp_eq_polyToWkp hab hM le_rfl q
   let x₀ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 (fun _ : Fin 2 ↦ (1 / 2 : ℝ))
   have hx₀ : x₀ ∈ openBox a b := mem_openBox_iff.mpr fun _ ↦ by norm_num [x₀, a, b]
   have hpos0 : 0 < sobolevSeminorm (openBox a b) 0 1 (Nat.zero_le 1) U := by
     refine lt_of_le_of_ne (sobolevSeminorm_nonneg _ _ _ _ _) (Ne.symm fun h0 ↦ ?_)
     rw [hU_eq, sobolevSeminorm_zero_order, norm_eq_zero] at h0
-    have hae : q.1 =ᵐ[volume.restrict (openBox a b : Set _)] 0 := by
+    have hae : q.val =ᵐ[volume.restrict (openBox a b : Set _)] 0 := by
       filter_upwards [value_polyToWkp_ae (openBox a b) (isBounded_openBox a b) 1 q,
         Lp.coeFn_zero ℝ 2 (volume.restrict (openBox a b : Set (EuclideanSpace ℝ (Fin 2))))] with
         x hx hzx
       rw [← hx, h0, hzx]
-    exact norm_ae_ne_zero_openBox q.1 (contDiff_of_mem_coordPolySubmodule q.2).continuous hx₀
+    exact norm_ae_ne_zero_openBox q.val
+        (contDiff_of_mem_coordPolySubmodule q.property).continuous hx₀
       (by rw [hq_eq]; norm_num [x₀]) hae
   have hpos1 : 0 < sobolevSeminorm (openBox a b) 1 1 le_rfl U := by
     refine lt_of_le_of_ne (sobolevSeminorm_nonneg _ _ _ _ _) (Ne.symm fun h0 ↦ ?_)
-    have hcd : ContDiffOn ℝ 1 q.1 (openBox a b) :=
-      ((contDiff_of_mem_coordPolySubmodule q.2).of_le (by simp)).contDiffOn
+    have hcd : ContDiffOn ℝ 1 q.val (openBox a b) :=
+      ((contDiff_of_mem_coordPolySubmodule q.property).of_le (by simp)).contDiffOn
     rw [hU_eq, sobolevSeminorm_of_contDiffOn (openBox a b) 1 1 le_rfl _ hcd
       (value_polyToWkp_ae (openBox a b) (isBounded_openBox a b) 1 q)] at h0
     have hfin : IsFiniteMeasure (volume.restrict (openBox a b : Set (EuclideanSpace ℝ (Fin 2)))) :=
       ⟨by rw [Measure.restrict_apply_univ]; exact (volume_openBox_ne_top a b).lt_top⟩
-    have hcont : Continuous (iteratedFDeriv ℝ 1 q.1) :=
-      (contDiff_of_mem_coordPolySubmodule q.2).continuous_iteratedFDeriv (m := 1) (by simp)
-    have hmem1 : MemLp (iteratedFDeriv ℝ 1 q.1) 2 (volume.restrict (openBox a b : Set _)) := by
+    have hcont : Continuous (iteratedFDeriv ℝ 1 q.val) :=
+      (contDiff_of_mem_coordPolySubmodule q.property).continuous_iteratedFDeriv (m := 1) (by simp)
+    have hmem1 : MemLp (iteratedFDeriv ℝ 1 q.val) 2 (volume.restrict (openBox a b : Set _)) := by
       obtain ⟨y₀, _, hy₀⟩ := (isBounded_openBox a b).isCompact_closure.exists_isMaxOn
         ⟨x₀, subset_closure hx₀⟩ hcont.norm.continuousOn
-      exact MemLp.of_bound hcont.aestronglyMeasurable ‖iteratedFDeriv ℝ 1 q.1 y₀‖
+      exact MemLp.of_bound hcont.aestronglyMeasurable ‖iteratedFDeriv ℝ 1 q.val y₀‖
         ((ae_restrict_mem (openBox a b).isOpen.measurableSet).mono
           fun x hx ↦ hy₀ (subset_closure hx))
-    have hae0 : iteratedFDeriv ℝ 1 q.1 =ᵐ[volume.restrict (openBox a b : Set _)] 0 :=
+    have hae0 : iteratedFDeriv ℝ 1 q.val =ᵐ[volume.restrict (openBox a b : Set _)] 0 :=
       (eLpNorm_eq_zero_iff (p := 2) (by norm_num)).mp
         ((ENNReal.toReal_eq_zero_iff _).mp h0 |>.resolve_right hmem1.eLpNorm_ne_top)
-    have hne : iteratedFDeriv ℝ 1 q.1 x₀ ≠ 0 := fun hzero ↦ by
+    have hne : iteratedFDeriv ℝ 1 q.val x₀ ≠ 0 := fun hzero ↦ by
       let v₁ : Fin 1 → EuclideanSpace ℝ (Fin 2) := fun _ ↦ WithLp.toLp 2 (fun _ ↦ 1)
-      have h1 : iteratedFDeriv ℝ 1 q.1 x₀ v₁ = 0 := by rw [hzero]; simp
+      have h1 : iteratedFDeriv ℝ 1 q.val x₀ v₁ = 0 := by rw [hzero]; simp
       have hf : HasFDerivAt (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0)
           (EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 2) 0) x₀ :=
         (EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 2) 0).hasFDerivAt
-      have h2 : iteratedFDeriv ℝ 1 q.1 x₀ v₁ = 1 := by
+      have h2 : iteratedFDeriv ℝ 1 q.val x₀ v₁ = 1 := by
         rw [iteratedFDeriv_one_apply,
-          show q.1 = fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0 from funext hq_eq, hf.fderiv]; rfl
+          show q.val = fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0 from funext hq_eq, hf.fderiv]; rfl
       linarith
-    exact norm_ae_ne_zero_openBox (iteratedFDeriv ℝ 1 q.1) hcont hx₀ hne hae0
+    exact norm_ae_ne_zero_openBox (iteratedFDeriv ℝ 1 q.val) hcont hx₀ hne hae0
   exact ⟨hγ, hmesh, hkron1, hkron0, hpou, hpos0, hpos1⟩
 
 /-- Negative witness showing the degree hypothesis `1 ≤ r` is sharp: at `r = 0`, nodal

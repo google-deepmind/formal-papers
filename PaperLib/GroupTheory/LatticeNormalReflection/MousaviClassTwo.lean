@@ -5,7 +5,13 @@ public import PaperLib.GroupTheory.LatticeNormalReflection.MousaviTwoConverse
 import PaperLib.GroupTheory.SpecificGroups.ModularPGroup
 import PaperLib.GroupTheory.SpecificGroups.SplitMetacyclic
 import Mathlib.GroupTheory.Sylow
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Nilpotency-Class-2 Infrastructure and Odd-Prime Exclusion for $\gamma(G) = 2$
@@ -131,8 +137,8 @@ lemma le_center_of_normal_card_prime [Finite G] {p : ℕ} (hp : p.Prime)
   rw [Subgroup.mem_center_iff]
   intro g
   let α : MulAut N :=
-    { toFun := fun u ↦ ⟨g * u.1 * g⁻¹, hN.conj_mem u.1 u.2 g⟩
-      invFun := fun u ↦ ⟨g⁻¹ * u.1 * g, by simpa using hN.conj_mem u.1 u.2 g⁻¹⟩
+    { toFun := fun u ↦ ⟨g * u.val * g⁻¹, hN.conj_mem u.val u.property g⟩
+      invFun := fun u ↦ ⟨g⁻¹ * u.val * g, by simpa using hN.conj_mem u.val u.property g⁻¹⟩
       left_inv := fun u ↦ Subtype.ext (by dsimp only; group)
       right_inv := fun u ↦ Subtype.ext (by dsimp only; group)
       map_mul' := fun u v ↦ Subtype.ext (by dsimp only; simp [mul_assoc]) }
@@ -328,7 +334,7 @@ lemma exists_centralizer_not_mem_of_lt [Finite G] {p : ℕ} (hp : p.Prime)
         ext ⟨m, hm⟩; change m ∈ φ.ker ↔ m ∈ C; rw [hker]
       rw [hkerM]
       exact Nat.card_congr (Equiv.ofBijective
-        (fun a : C.subgroupOf M ↦ (⟨a.1.1, a.1.2, a.2⟩ : (M ⊓ C : Subgroup G)))
+        (fun a : C.subgroupOf M ↦ (⟨a.val.val, a.val.property, a.property⟩ : (M ⊓ C : Subgroup G)))
         ⟨fun a b h ↦
           Subtype.ext (Subtype.ext (congrArg (Subtype.val : (M ⊓ C : Subgroup G) → G) h)),
           fun ⟨g, hgM, hgC⟩ ↦ ⟨⟨⟨g, hgM⟩, hgC⟩, rfl⟩⟩)
@@ -697,7 +703,7 @@ theorem not_gamma_two_of_commutator_card_prime_odd [Finite G] {p : ℕ}
   have hZ_cyc : IsCyclic (commutator G) := isCyclic_of_prime_card hc
   obtain ⟨z_sub, hz_ord_sub⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := commutator G)
   let z : G := z_sub
-  have hz_mem_c : z ∈ commutator G := z_sub.2
+  have hz_mem_c : z ∈ commutator G := z_sub.property
   have hz_ord : orderOf z = p := by rw [Subgroup.orderOf_coe, hz_ord_sub, hc]
   have hz_center : z ∈ Subgroup.center G := hcz hz_mem_c
   have hcomm : commutator G = Subgroup.zpowers z :=

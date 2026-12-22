@@ -28,6 +28,11 @@ numbering `e : f.rootSet f.SplittingField ≃ Fin n` identifies the image of
   `Polynomial.HasPermGaloisGroup.cycleTypes_eq`.
 - `Polynomial.hasPermGaloisGroup_iff_splittingExtension`,
   `Polynomial.hasPermGaloisGroup_referenceSubgroup_iff`.
+
+## References
+
+* Malcolm Hoong Wai Chen, *Elementary characterization of the Galois groups of $x^{12}+ax^6+b$*,
+  arXiv:2410.00870 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

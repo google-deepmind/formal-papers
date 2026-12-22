@@ -40,6 +40,12 @@ witnesses for $u^{(4)} = \varphi$ with $u(0) = a$, $u(1) = b$, $u'(0) = c$, $u'(
   `ODE.clampedBeamOp0_const_one` through `ODE.clampedBeamOp3_const_one`,
   `ODE.clampedBeamOp0_cos_two_pi` through `ODE.clampedBeamOp3_cos_two_pi`,
   `ODE.clampedBeamBVP_quad_boundary_necessity`.
+
+## References
+
+* Dang Quang A, Nguyen Thanh Huong, Dang Quang Long, *Existence results and numerical solution
+  of fully fourth order nonlinear functional differential equations*, arXiv:2208.05685 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

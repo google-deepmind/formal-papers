@@ -39,6 +39,12 @@ additive groups.
 ## Formalization notes
 
 None.
+
+## References
+
+* Santosh Mohan Rajkumar, Dibyasri Barman, Kumar Vikram Singh, Debdipta Goswami, *On Data-Driven
+  Koopman Representations of Nonlinear Delay Differential Equations*, arXiv:2604.03086 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

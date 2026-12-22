@@ -45,6 +45,11 @@ variable carriers `V` and first-order languages `L`:
   `FirstOrder.Language.TeamFormula.teamModels_imp_of_isFlat`,
   `FirstOrder.Language.TeamFormula.anonInclusionFormula`,
   `FirstOrder.Language.TeamFormula.teamModels_anonInclusionFormula_iff`.
+
+## References
+
+* Jouko Väänänen, *An atom's worth of anonymity*, arXiv:2210.07834 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ lemma evalTuple_eq_of_perm {s s' : Assignment V M} {xs xs' : List V} (hp : xs.Pe
   exact ⟨fun h x hx ↦ h x (hp.mem_iff.mpr hx), fun h x hx ↦ h x (hp.mem_iff.mp hx)⟩
 
 /-- Restriction of an assignment `s : V → M` to a finite set of variables `A : Finset V`. -/
-def restrictFinset (s : Assignment V M) (A : Finset V) : A → M := fun x ↦ s x.1
+def restrictFinset (s : Assignment V M) (A : Finset V) : A → M := fun x ↦ s x.val
 
 @[simp, grind =]
 lemma restrictFinset_eq_iff {s s' : Assignment V M} {A : Finset V} :
@@ -181,9 +186,9 @@ lemma modelsKAnon_iff_modelsKAnonSet [DecidableEq V] (X : Team V M) (k : ℕ) (x
     refine Set.encard_congr
       { toFun := fun ⟨v, hv⟩ ↦
           ⟨fun z ↦
-            if hzy : z.1 ∈ y then
-              v.getD (y.idxOf z.1) (s z.1)
-            else s z.1, by
+            if hzy : z.val ∈ y then
+              v.getD (y.idxOf z.val) (s z.val)
+            else s z.val, by
             rcases hv with ⟨s', hs', hxs, rfl⟩
             refine ⟨s', hs', ?_, ?_⟩
             · simpa [evalTuple_eq_iff_restrictFinset] using hxs
@@ -192,7 +197,7 @@ lemma modelsKAnon_iff_modelsKAnonSet [DecidableEq V] (X : Team V M) (k : ℕ) (x
               simp [restrictFinset, evalTuple, hzy, List.getD_eq_getElem?_getD,
                 List.getElem?_map, List.getElem?_idxOf hzy]⟩
         invFun := fun ⟨f, hf⟩ ↦
-          ⟨y.attach.map fun z ↦ f ⟨z.1, List.mem_toFinset.mpr z.2⟩, by
+          ⟨y.attach.map fun z ↦ f ⟨z.val, List.mem_toFinset.mpr z.property⟩, by
             rcases hf with ⟨s', hs', hxs, rfl⟩
             refine ⟨s', hs', ?_, ?_⟩
             · simpa [evalTuple_eq_iff_restrictFinset] using hxs
@@ -211,7 +216,7 @@ lemma modelsKAnon_iff_modelsKAnonSet [DecidableEq V] (X : Team V M) (k : ℕ) (x
     · rintro ⟨f, s', hs', hxs, rfl⟩
       ext ⟨z, hz⟩
       have hzy : z ∈ y := List.mem_toFinset.mp hz
-      have hattach : (y.attach.map fun w ↦ s' w.1) = y.map s' := by simp
+      have hattach : (y.attach.map fun w ↦ s' w.val) = y.map s' := by simp
       simp [restrictFinset, hzy, hattach, List.getD_eq_getElem?_getD,
         List.getElem?_map, List.getElem?_idxOf hzy]
   rw [hbij]
@@ -502,9 +507,10 @@ lemma IsFlat.teamModels_iff_forall_singleton {φ : L.TeamFormula V} (hflat : φ.
   induction φ with
   | fo ψ => simp only [teamModels_fo, Set.mem_singleton_iff, forall_eq]
   | bot =>
-    simp only [teamModels_bot, Set.singleton_ne_empty, imp_false]
+    simp only [teamModels_bot]
     exact ⟨fun h s hs ↦ by subst h; exact False.elim hs,
-      fun h ↦ Set.eq_empty_of_forall_notMem h⟩
+      fun h ↦ Set.eq_empty_of_forall_notMem fun s hs ↦
+        (Set.singleton_nonempty s).ne_empty (h s hs)⟩
   | and ψ χ ih₁ ih₂ =>
     rcases hflat with ⟨h₁, h₂⟩
     simp only [teamModels_and, ih₁ h₁, ih₂ h₂]

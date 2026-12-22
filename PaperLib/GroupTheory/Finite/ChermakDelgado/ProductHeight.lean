@@ -69,6 +69,11 @@ alternating group $A_4$:
   `ChermakDelgado.height_top_quaternionGroup_two`,
   `Subgroup.natCard_Icc_center_top_quaternionGroup_two`,
   `Subgroup.not_isChermakDelgado_top_alternatingGroup_fin_four`.
+
+## References
+
+* William Cocke, Ryan McCulloch, *Central Products and the Chermak-Delgado Lattice*,
+  arXiv:2206.12758 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,7 +180,7 @@ theorem map_centralizer_subgroupOf {H A : Subgroup G} (hHA : H ≤ A) :
     coe_subtype]
   constructor
   · rintro ⟨a, ha, rfl⟩
-    refine ⟨a.2, fun h hh ↦ ?_⟩
+    refine ⟨a.property, fun h hh ↦ ?_⟩
     exact congrArg Subtype.val (ha ⟨h, hHA hh⟩ hh)
   · rintro ⟨hxA, hcent⟩
     refine ⟨⟨x, hxA⟩, fun b hb ↦ Subtype.ext (hcent b hb), rfl⟩
@@ -611,8 +616,8 @@ theorem coheight_eq_intervalLength (H : ChermakDelgado G) :
   apply WithBot.coe_injective
   rw [Order.coe_intervalLength le_top, Order.coheight_eq_krullDim_Ici]
   exact Order.krullDim_eq_of_orderIso
-    { toFun := fun x ↦ ⟨x.1, x.2, le_top⟩
-      invFun := fun x ↦ ⟨x.1, x.2.1⟩
+    { toFun := fun x ↦ ⟨x.val, x.property, le_top⟩
+      invFun := fun x ↦ ⟨x.val, x.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -1039,7 +1044,7 @@ theorem Subgroup.natCard_Icc_center_top_quaternionGroup_two :
     q8_notMem_zpowers_four q8_orderOf_xa1 (by decide) (by decide) (by decide) (by decide)
   have hinj : Function.Injective f := by
     intro i j hij
-    have hval : (f i).1 = (f j).1 := congrArg Subtype.val hij
+    have hval : (f i).val = (f j).val := congrArg Subtype.val hij
     fin_cases i <;> fin_cases j <;> first | rfl | exfalso
     all_goals dsimp only [f] at hval
     all_goals try exact absurd (congrArg (fun K : Subgroup Q8 ↦ Nat.card K) hval) (by

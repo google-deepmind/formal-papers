@@ -244,9 +244,9 @@ theorem lie_inr_inr (A B : SpecialLinear.sl ι R) :
 instance : IsLieAbelian (translationIdeal ι R) where
   trivial x y := by
     apply Subtype.ext
-    have hx : x.1.right = 0 := mem_translationIdeal_iff.mp x.2
-    have hy : y.1.right = 0 := mem_translationIdeal_iff.mp y.2
-    change ⁅x.1, y.1⁆ = 0
+    have hx : x.val.right = 0 := mem_translationIdeal_iff.mp x.property
+    have hy : y.val.right = 0 := mem_translationIdeal_iff.mp y.property
+    change ⁅x.val, y.val⁆ = 0
     rw [bracket_eq, hx, hy]
     ext1 <;> simp
 
@@ -583,15 +583,15 @@ theorem finrank_fin_succ (n : ℕ) [StrongRankCondition R] :
 private theorem sl_eq_sum_single_add_singleSubSingle (i₀ : ι) (A : SpecialLinear.sl ι R) :
     A =
       ∑ t : {t : ι × ι // t.1 ≠ t.2},
-        A.val t.1.1 t.1.2 • SpecialLinear.single t.1.1 t.1.2 t.2 (1 : R) +
+        A.val t.val.1 t.val.2 • SpecialLinear.single t.val.1 t.val.2 t.property (1 : R) +
       ∑ k : ι, A.val k k • SpecialLinear.singleSubSingle k i₀ (1 : R) := by
   apply Subtype.ext
   have hrhs : ((∑ t : {t : ι × ι // t.1 ≠ t.2},
-        A.val t.1.1 t.1.2 • SpecialLinear.single t.1.1 t.1.2 t.2 (1 : R) +
+        A.val t.val.1 t.val.2 • SpecialLinear.single t.val.1 t.val.2 t.property (1 : R) +
       ∑ k : ι, A.val k k • SpecialLinear.singleSubSingle k i₀ (1 : R) :
         SpecialLinear.sl ι R)).val =
       ∑ t : {t : ι × ι // t.1 ≠ t.2},
-        A.val t.1.1 t.1.2 • (SpecialLinear.single t.1.1 t.1.2 t.2 (1 : R)).val +
+        A.val t.val.1 t.val.2 • (SpecialLinear.single t.val.1 t.val.2 t.property (1 : R)).val +
       ∑ k : ι, A.val k k • (SpecialLinear.singleSubSingle k i₀ (1 : R)).val := by
     let f : SpecialLinear.sl ι R →ₗ[R] Matrix ι ι R := (SpecialLinear.sl ι R).incl.toLinearMap
     have hf : ∀ X : SpecialLinear.sl ι R, X.val = f X := fun _ ↦ rfl
@@ -604,9 +604,9 @@ private theorem sl_eq_sum_single_add_singleSubSingle (i₀ : ι) (A : SpecialLin
   by_cases hrs : r = s
   · subst s
     have hoff : ∑ t : {t : ι × ι // t.1 ≠ t.2},
-        A.val t.1.1 t.1.2 * (if t.1.1 = r ∧ t.1.2 = r then (1 : R) else 0) = 0 := by
+        A.val t.val.1 t.val.2 * (if t.val.1 = r ∧ t.val.2 = r then (1 : R) else 0) = 0 := by
       refine Finset.sum_eq_zero fun t _ ↦ ?_
-      have : ¬(t.1.1 = r ∧ t.1.2 = r) := fun ⟨h1, h2'⟩ ↦ t.2 (h1.trans h2'.symm)
+      have : ¬(t.val.1 = r ∧ t.val.2 = r) := fun ⟨h1, h2'⟩ ↦ t.property (h1.trans h2'.symm)
       simp [this]
     rw [hoff, zero_add]
     by_cases hri : r = i₀
@@ -640,7 +640,7 @@ private theorem sl_eq_sum_single_add_singleSubSingle (i₀ : ι) (A : SpecialLin
     rw [Finset.sum_eq_single ⟨(r, s), hrs⟩]
     · simp
     · intro t _ ht
-      have : ¬(t.1.1 = r ∧ t.1.2 = s) := fun ⟨h1, h2'⟩ ↦
+      have : ¬(t.val.1 = r ∧ t.val.2 = s) := fun ⟨h1, h2'⟩ ↦
         ht (Subtype.ext (Prod.ext h1 h2'))
       simp [this]
     · intro habs; exact (habs hmem).elim
@@ -703,7 +703,7 @@ theorem derivedSeries_one_eq_top (h2 : IsUnit (2 : R)) (hcard : 2 ≤ Fintype.ca
     rw [sl_eq_sum_single_add_singleSubSingle ι R i₀ x.right, map_add, map_sum, map_sum]
     refine Submodule.add_mem _ (Submodule.sum_mem _ fun t _ ↦ ?_)
       (Submodule.sum_mem _ fun k _ ↦ ?_)
-    · rw [map_smul]; exact Submodule.smul_mem _ _ (hsingle t.1.1 t.1.2 t.2)
+    · rw [map_smul]; exact Submodule.smul_mem _ _ (hsingle t.val.1 t.val.2 t.property)
     · rw [map_smul]; exact Submodule.smul_mem _ _ (hdiag k i₀)
   exact Submodule.add_mem _ hmem_inl hmem_inr
 

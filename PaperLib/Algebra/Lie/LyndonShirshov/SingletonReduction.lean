@@ -42,6 +42,11 @@ contexts and special normal `S`-words in `FreeLieAlgebra R X` to `MonoidAlgebra 
   `FreeLieAlgebra.mem_lieTrivialMod_singleton_of_leadingWord_lt`,
   `FreeLieAlgebra.toMonoidAlgebra_evalCtx_mem_shirshovModLT_of_isNormalSWord`,
   `FreeLieAlgebra.toMonoidAlgebra_mem_shirshovModLT_of_mem_lieTrivialMod`.
+
+## References
+
+* Yuqun Chen, Yu Li, Qingyan Tang, *Gröbner-Shirshov bases for some Lie algebras*,
+  arXiv:1305.4546 (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -76,7 +81,7 @@ private lemma coeff_single_one_mul_mul_single_one {R X : Type*} [CommRing R]
     conv_lhs => rw [← p.sum_coeff_single]
     simp only [Finsupp.sum, Finset.mul_sum, Finset.sum_mul, MonoidAlgebra.single_mul_single,
       one_mul, mul_one]
-  rw [hsum, Finsupp.sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single w]
+  rw [hsum, Finsupp.sum, MonoidAlgebra.coeff_sum, sum_apply, Finset.sum_eq_single w]
   · simp
   · intro u _ hne
     have hinj : a * u * b ≠ a * w * b := fun h ↦ hne (mul_left_cancel (mul_right_cancel h))
@@ -522,7 +527,7 @@ theorem coeff_toMonoidAlgebra_evalCtx_of_isShirshovCtx {R X : Type*} [CommRing R
     exact lt_irrefl _
       (lt_of_mem_support_of_mem_shirshovModLT hq _ (Finsupp.mem_support_iff.mpr hne))
   refine ⟨?_, fun z hz ↦ ?_⟩
-  · rw [hE, MonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
+  · rw [hE, MonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
       coeff_single_one_mul_mul_single_one, ← MonoidAlgebra.leadingCoeff_def,
       hs_monic.leadingCoeff_eq_one hs, hq_zero, add_zero]
   · rw [hE] at hz
@@ -546,7 +551,7 @@ theorem isNormalSWord_of_isShirshovCtx {R X : Type*} [CommRing R] [LinearOrder X
   obtain ⟨hcoeff, hle⟩ := coeff_toMonoidAlgebra_evalCtx_of_isShirshovCtx hs_monic hctx
   have h10 := one_ne_zero_of_isMonicPoly hs_monic
   have hne : toMonoidAlgebra R (evalCtx R ctx s) ≠ 0 := fun h0 ↦ by
-    rw [h0, MonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff; exact h10 hcoeff.symm
+    rw [h0, MonoidAlgebra.coeff_zero, zero_apply] at hcoeff; exact h10 hcoeff.symm
   have hlw : (toMonoidAlgebra R (evalCtx R ctx s)).leadingWord hne =
       (FreeMonoid.ctxYield ctx).1 * (toMonoidAlgebra R s).leadingWord hs_monic.ne_zero *
         (FreeMonoid.ctxYield ctx).2 :=
@@ -682,7 +687,7 @@ theorem leadingWord_sub_smul_lt_of_coeff_one {R X : Type*} [CommRing R] [LinearO
   have hne_w : z ≠ f.leadingWord hf := by
     rintro rfl
     exact Finsupp.mem_support_iff.mp hz (by
-      rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_smul, Finsupp.coe_sub, Finsupp.coe_smul,
+      rw [MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_smul, FunLike.coe_sub, FunLike.coe_smul,
         Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hg1, mul_one,
         ← MonoidAlgebra.leadingCoeff_def, sub_self])
   have hle : z ≤ f.leadingWord hf := (Finset.mem_union.mp (Finsupp.support_sub hz)).elim

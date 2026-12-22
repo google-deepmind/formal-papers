@@ -78,6 +78,19 @@ arbitrary universe-polymorphic propositional variable carrier `P : Type u`:
   `doi:10.1016/0168-0072(90)90059-b`.
 - F. Wolter and M. Zakharyaschev, *Intuitionistic Modal Logic*, in *Logic at Work*, Springer, 1999,
   pp. 227–238, `doi:10.1007/978-94-017-2109-7_17`.
+* Gisèle Fischer Servi, *Semantics for a class of intuitionistic modal logics*, Studia Logica
+  36, 141–152 (1977).
+* Gordon Plotkin and Colin Stirling, *A framework for intuitionistic modal logics*, TARK 1986,
+  399–406.
+* Alex K. Simpson, *The Proof Theory and Semantics of Intuitionistic Modal Logic*, PhD thesis,
+  University of Edinburgh (1994).
+* Rajeev Goré and Ian Shillito, *Bi-intuitionistic logics: a new instance of an old problem*,
+  Advances in Modal Logic 13, 269–288 (2020).
+* Ian Shillito and Andrea Corradini, *Completeness and Correspondence for Intuitionistic Modal
+  Logics in Rocq*, LICS 2025, doi:10.1109/LICS65433.2025.00059 (arXiv:2408.00262; prior Rocq
+  mechanization: https://github.com/ianshil/CK).
+* M. Rybakov, D. Shkatov, *On algorithmic expressivity of finite-variable fragments of
+  intuitionistic modal logics*, arXiv:2306.15202 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

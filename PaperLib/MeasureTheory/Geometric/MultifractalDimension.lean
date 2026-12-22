@@ -65,6 +65,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `ISBN 0-521-46576-1`.
 - Y. B. Pesin, *Dimension Theory in Dynamical Systems*, Univ. of Chicago Press, 1997,
   `doi:10.7208/chicago/9780226662237.001.0001`.
+* Bilel Selmi, *Multifractal dimensions for projections of measures*, arXiv:1806.04636 (2018)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -552,7 +554,7 @@ private lemma multifractalHausdorffMeasure_zero_eq_top_of_neg {X : Type*} [Metri
     have hn_le : (n : ℝ≥0∞) ≤ multifractalWeight μ 0 t (x i) (r i) := by
       rw [multifractalWeight_zero_left]
       exact natCast_le_ofReal_two_mul_rpow_of_neg ht (hc.radius_pos hiI) h2r_le
-    exact hn_le.trans (le_tsum (fun j : I ↦ multifractalWeight μ 0 t (x j.1) (r j.1)) ⟨i, hiI⟩)
+    exact hn_le.trans (le_tsum (fun j : I ↦ multifractalWeight μ 0 t (x j.val) (r j.val)) ⟨i, hiI⟩)
   exact top_le_iff.mp (hpre_top.symm.trans_le
     ((multifractalHausdorffPreMeasure_le_outerMeasure μ 0 t {x₀}).trans
       ((multifractalHausdorffOuterMeasure_le_multifractalHausdorffMeasure μ 0 t {x₀}).trans
@@ -693,8 +695,8 @@ private lemma packingPreMeasure_eq_top_of_not_isBounded {X : Type*} [PseudoMetri
   have hc_pos : 0 < (2 * r) ^ t := Real.rpow_pos_of_pos h2r_pos t
   refine (ennreal_eq_top_of_forall_natCast_le fun m ↦ ?_).ge
   let N : ℕ := ⌈(m : ℝ) / (2 * r) ^ t⌉₊
-  have hp : IsClosedBallPacking δ E (fun k : Fin N ↦ x k.1) (fun _ : Fin N ↦ r) :=
-    ⟨fun k ↦ hx_mem k.1, fun _ ↦ ⟨hr_pos, hr_le⟩,
+  have hp : IsClosedBallPacking δ E (fun k : Fin N ↦ x k.val) (fun _ : Fin N ↦ r) :=
+    ⟨fun k ↦ hx_mem k.val, fun _ ↦ ⟨hr_pos, hr_le⟩,
       fun i j hij ↦ hdisj (Fin.val_ne_of_ne hij)⟩
   have hm_le : (m : ℝ) ≤ (N : ℝ) * (2 * r) ^ t := by
     simpa [N] using (div_le_iff₀ hc_pos).mp (Nat.le_ceil ((m : ℝ) / (2 * r) ^ t))
@@ -876,14 +878,14 @@ private lemma finset_card_mul_rpow_le_one_of_packingPreMeasureAux_le_one {X : Ty
     {F : Finset X} (hFE : (F : Set X) ⊆ E) (hF_sep : IsSeparated (ε : ℝ≥0∞) (F : Set X)) :
     (F.card : ℝ≥0∞) * ENNReal.ofReal (ε : ℝ) ^ (s : ℝ) ≤ 1 := by
   let e : Fin F.card ≃ F := (Finset.equivFin F).symm
-  let x : Fin F.card → X := fun i ↦ (e i).1
+  let x : Fin F.card → X := fun i ↦ (e i).val
   have hε2_le : (ε : ℝ) / 2 ≤ δ := by linarith [ε.coe_nonneg]
   have hp : IsClosedBallPacking δ E x (fun _ ↦ (ε : ℝ) / 2) := by
-    refine ⟨fun i ↦ hFE (e i).2, fun _ ↦ ⟨half_pos hε0, hε2_le⟩,
+    refine ⟨fun i ↦ hFE (e i).property, fun _ ↦ ⟨half_pos hε0, hε2_le⟩,
       fun i j hij ↦ disjoint_left.mpr fun z hzi hzj ↦ ?_⟩
     rw [mem_closedBall] at hzi hzj
     have hx_ne : x i ≠ x j := (Subtype.val_injective.comp e.injective).ne hij
-    have hsep_ij : (ε : ℝ≥0∞) < edist (x i) (x j) := hF_sep (e i).2 (e j).2 hx_ne
+    have hsep_ij : (ε : ℝ≥0∞) < edist (x i) (x j) := hF_sep (e i).property (e j).property hx_ne
     rw [edist_dist, ← ENNReal.ofReal_coe_nnreal] at hsep_ij
     have hε_lt : (ε : ℝ) < dist (x i) (x j) :=
       lt_of_not_ge fun hle ↦ hsep_ij.not_ge (ENNReal.ofReal_le_ofReal hle)

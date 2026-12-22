@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 import Mathlib.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
 /-!
@@ -48,6 +49,11 @@ axioms:
 * `Real.analyticOnNhd_gaussHypergeometric`, `Real.contDiffOn_gaussHypergeometric`.
 * `Real.gaussHypergeometric_zero_left`, `Real.gaussHypergeometric_self_right`,
   `Real.gaussHypergeometric_witness_neg_two`.
+
+## References
+
+* Konstantin A. Rybakov, *On Approximate Representation of Fractional Brownian Motion*,
+  arXiv:2503.04575 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,7 +381,7 @@ theorem ordinaryHypergeometric_pfaff_left (a b : ℝ) {c x : ℝ}
     filter_upwards [hball] with t ht
     rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at ht
     exact ordinaryHypergeometric_pfaff_left_small a b hc ht
-  exact hlhs_an.eqOn_of_preconnected_of_eventuallyEq hrhs_an isPreconnected_Ioo
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hlhs_an hrhs_an isPreconnected_Ioo
     ⟨by norm_num, by norm_num⟩ hev ⟨hx_lo, hx_hi⟩
 
 /-- **Pfaff's second linear transformation** on `(-1, 1 / 2)`: for `c + n ≠ 0` (`∀ n : ℕ`) and

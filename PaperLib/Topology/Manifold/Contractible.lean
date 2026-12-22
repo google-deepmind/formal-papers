@@ -373,8 +373,7 @@ noncomputable def diffeomorphEuclideanSpaceZeroOfConnected
       rw [heq]
       exact c.open_source
     have hclopen : IsClopen ({x} : Set M) := ⟨isClosed_singleton, hopen⟩
-    have huniv : ({x} : Set M) = univ :=
-      isClopen_iff.mp hclopen |>.resolve_left (singleton_ne_empty x)
+    have huniv : ({x} : Set M) = univ := hclopen.eq_univ (singleton_nonempty x)
     exact (mem_singleton_iff.mp (huniv ▸ mem_univ y)).symm
   let _ : Unique M := Classical.choice (nonempty_unique M)
   exact

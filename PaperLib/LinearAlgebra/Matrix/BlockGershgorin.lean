@@ -42,6 +42,12 @@ for finite block-partitioned square matrices (`Matrix.ofSigmaBlocks`) over norme
 - `Matrix.isHurwitzStable_ofSigmaBlocks_of_blockGershgorinSet_subset_leftHalfPlane`.
 - `Matrix.exists_isHurwitzStable_of_blockGershgorinSet_witness`,
   `Matrix.exists_zero_mem_blockGershgorinSet_counterexample`.
+
+## References
+
+* Yangzhou Chen, Lanhao Zhao, *Decentralized design of consensus protocols with minimal
+  communication links based on directed spanning tree*, arXiv:2603.16182 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -508,7 +514,7 @@ theorem exists_mem_blockGershgorinSet_of_hasEigenvalue [DecidableEq α] [∀ i, 
   obtain ⟨v, hv⟩ := hlam.exists_hasEigenvector
   have hv_ne : v ≠ 0 := hv.right
   have hv_eq : (ofSigmaBlocks B) *ᵥ v = lam • v := by
-    simpa [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply] using hv.left
+    simpa [Module.End.mem_eigenspace_iff, Matrix.mulVecLin_apply] using hv.left
   have hnonempty : Nonempty α := by
     by_contra h
     rw [not_nonempty_iff] at h
@@ -577,8 +583,8 @@ theorem isRoot_charpoly_mem_iUnion_blockGershgorinSet [DecidableEq α] [∀ i, D
     (hlam : (ofSigmaBlocks B).charpoly.IsRoot lam) :
     lam ∈ ⋃ i : α, blockGershgorinSet B i := by
   have hmem_spec : lam ∈ spectrum 𝕜 (Matrix.toLin' (ofSigmaBlocks B)) := by
-    rw [(ofSigmaBlocks B).spectrum_toLin']
-    exact (ofSigmaBlocks B).mem_spectrum_iff_isRoot_charpoly.mpr hlam
+    simpa [(ofSigmaBlocks B).spectrum_mulVecLin] using
+      (ofSigmaBlocks B).mem_spectrum_iff_isRoot_charpoly.mpr hlam
   have heig : Module.End.HasEigenvalue (Matrix.toLin' (ofSigmaBlocks B)) lam :=
     Module.End.hasEigenvalue_iff_mem_spectrum.mpr hmem_spec
   obtain ⟨i, hi⟩ := exists_mem_blockGershgorinSet_of_hasEigenvalue heig

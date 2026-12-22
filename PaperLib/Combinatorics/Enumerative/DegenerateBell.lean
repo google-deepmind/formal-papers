@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Enumerative.BellPolynomial
 public import PaperLib.Combinatorics.Enumerative.DegenerateStirling
+public import PaperLib.Combinatorics.Enumerative.ExponentialBell
 public import PaperLib.Combinatorics.Enumerative.StirlingGenerating
 public import Mathlib.Data.Nat.Choose.Multinomial
 
@@ -42,13 +43,21 @@ commutative rings and commutative $\mathbb{Q}$-algebras.
 - `partialBellPoly`, `partialBellPoly_congr_sub`, `ordBellPoly_eq_sum_piAntidiag`,
   `PowerSeries.inv_factorial_smul_mk_pow_eq_mk_partialBellPoly`,
   `partialBellPoly_eq_sum_piAntidiag`, `partialBellPoly_degenerateDescFactorial_one`:
-  partial exponential Bell polynomials over commutative $\mathbb{Q}$-algebras, formal EGF, and
-  explicit multinomial sum expansion.
-- `exists_degenerateBell_witness`: non-vacuity and separation witnesses on $\mathbb{Q}$ and
-  $\mathbb{Q}\llbracket X \rrbracket$.
+  partial exponential Bell polynomials over commutative rings, with formal EGF and explicit
+  multinomial sum expansion over commutative $\mathbb{Q}$-algebras.
+
+## References
+
+- L. Comtet, *Advanced Combinatorics*, Springer, 1974.
+- J. Quaintance and H. W. Gould, *Combinatorial Identities for Stirling Numbers*, World Scientific,
+  2015.
+- D. S. Kim and T. Kim, *On degenerate Bell numbers and polynomials*, Rev. R. Acad. Cienc. Exactas
+  Fís. Nat. Ser. A Mat. RACSAM **111** (2017), no. 2, 435–446.
+- T. Kim, D. S. Kim, H. Y. Kim, and J. Kwon, *Degenerate Stirling polynomials of the second kind
+  and some applications*, Symmetry **11** (2019), no. 8, 1046.
 -/
 
-@[expose] public section
+public section
 
 open Finset Polynomial
 open scoped PowerSeries
@@ -63,7 +72,7 @@ variable {A : Type*} [CommRing A]
 $S_{2, \lambda}(n, k) = \sum_{m=0}^{n} S_{1, \lambda}(n, m) \genfrac{\{}{\}}{0pt}{}{m}{k}$
 in a commutative ring $A$, giving the coefficients of $(X)_{n, \lambda}$ in the falling
 Pochhammer basis $\{X^{\underline{k}}\}_{k \ge 0}$. -/
-def degenerateStirlingSecond (lam : A) (n k : ℕ) : A :=
+@[expose] def degenerateStirlingSecond (lam : A) (n k : ℕ) : A :=
   ∑ m ∈ Finset.range (n + 1), degenerateStirlingFirst lam n m * (m.stirlingSecond k : A)
 
 /-- Unfolding identity for `degenerateStirlingSecond`. -/
@@ -296,7 +305,7 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 $\sum_{n=0}^{\infty} \frac{S_{2, \lambda}(n, k)}{n!} X^n \in R\llbracket X \rrbracket$
 of the degenerate Stirling numbers of the second kind over a commutative
 $\mathbb{Q}$-algebra $R$. -/
-def degStirlingSecondPow (lam : R) (k : ℕ) : R⟦X⟧ :=
+@[expose] def degStirlingSecondPow (lam : R) (k : ℕ) : R⟦X⟧ :=
   PowerSeries.mk fun n ↦
     algebraMap ℚ R (1 / (n.factorial : ℚ)) * degenerateStirlingSecond lam n k
 
@@ -378,7 +387,7 @@ section DegenerateBell
 variable (A : Type*) [CommRing A]
 
 /-- The degenerate Bell polynomial $\phi_{n, \lambda}(X) \in A[X]$ over a commutative ring $A$. -/
-noncomputable def _root_.Polynomial.degenerateBell (lam : A) (n : ℕ) : A[X] :=
+@[expose] noncomputable def _root_.Polynomial.degenerateBell (lam : A) (n : ℕ) : A[X] :=
   ∑ k ∈ Finset.range (n + 1), C (degenerateStirlingSecond lam n k) * X ^ k
 
 /-- Unfolding identity for `Polynomial.degenerateBell`. -/
@@ -392,7 +401,7 @@ variable {A}
 /-- The degenerate Bell polynomial
 $\phi_{n, \lambda}(x) = \sum_{k=0}^{n} S_{2, \lambda}(n, k)\, x^k$
 in a commutative ring $A$. -/
-def degenerateBellPoly (lam x : A) (n : ℕ) : A :=
+@[expose] def degenerateBellPoly (lam x : A) (n : ℕ) : A :=
   ∑ k ∈ Finset.range (n + 1), degenerateStirlingSecond lam n k * x ^ k
 
 /-- Unfolding identity for `degenerateBellPoly`. -/
@@ -674,71 +683,74 @@ theorem ordBellPoly_eq_sum_piAntidiag {S : Type*} [CommSemiring S] {n k : ℕ}
       if_congr eq_comm rfl rfl]
   rw [Finset.sum_congr rfl hterm, Finset.sum_filter]
 
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
+section PartialBellRest
 
-/-- The partial exponential Bell polynomial $B_{n, k}(x_1, x_2, \dots)$ over a commutative
-$\mathbb{Q}$-algebra $R$, defined from `ordBellPoly` by
-$B_{n, k}(x) = \frac{n!}{k!}\, \widehat{B}_{n, k}(l \mapsto x_l / l!)$. -/
-noncomputable def partialBellPoly (n k : ℕ) (x : ℕ → R) : R :=
-  algebraMap ℚ R ((n.factorial : ℚ) / (k.factorial : ℚ)) *
-    ordBellPoly n k (fun l ↦ algebraMap ℚ R (1 / (l.factorial : ℚ)) * x l)
+/-- The partial exponential Bell polynomial $B_{n, k}(x_1, x_2, \dots)$ over a commutative ring
+(and in particular any commutative $\mathbb{Q}$-algebra) $R$, defined via
+`Combinatorics.incompleteBellPoly`. -/
+@[expose] def partialBellPoly {R : Type*} [CommRing R] (n k : ℕ) (x : ℕ → R) : R :=
+  Combinatorics.incompleteBellPoly n k x
 
-/-- Unfolding identity for `partialBellPoly`. -/
-theorem partialBellPoly_def (n k : ℕ) (x : ℕ → R) :
-    partialBellPoly n k x =
-      algebraMap ℚ R ((n.factorial : ℚ) / (k.factorial : ℚ)) *
-        ordBellPoly n k (fun l ↦ algebraMap ℚ R (1 / (l.factorial : ℚ)) * x l) :=
-  rfl
+section CommRingPartialBell
+
+variable {R : Type*} [CommRing R]
 
 @[simp, grind =] theorem partialBellPoly_zero_succ (k : ℕ) (x : ℕ → R) :
-    partialBellPoly 0 (k + 1) x = 0 := by simp [partialBellPoly_def]
+    partialBellPoly 0 (k + 1) x = 0 :=
+  Combinatorics.incompleteBellPoly_zero_succ k x
 
 @[simp, grind =] theorem partialBellPoly_succ_zero (n : ℕ) (x : ℕ → R) :
-    partialBellPoly (n + 1) 0 x = 0 := by simp [partialBellPoly_def]
+    partialBellPoly (n + 1) 0 x = 0 :=
+  Combinatorics.incompleteBellPoly_succ_zero n x
 
 /-- Vanishing above the diagonal: $B_{n, k}(x) = 0$ whenever $n < k$. -/
 theorem partialBellPoly_eq_zero_of_lt {n k : ℕ} (h : n < k) (x : ℕ → R) :
-    partialBellPoly n k x = 0 := by
-  rw [partialBellPoly_def, ordBellPoly_eq_zero_of_lt h, mul_zero]
+    partialBellPoly n k x = 0 :=
+  Combinatorics.incompleteBellPoly_eq_zero_of_lt h x
 
 @[simp, grind =] theorem partialBellPoly_self (n : ℕ) (x : ℕ → R) :
-    partialBellPoly n n x = x 1 ^ n := by
-  rw [partialBellPoly_def, div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)), map_one,
-    one_mul, ordBellPoly_self]; simp
+    partialBellPoly n n x = x 1 ^ n :=
+  Combinatorics.incompleteBellPoly_self n x
 
 @[simp 1100, grind =] theorem partialBellPoly_zero_zero (x : ℕ → R) :
-    partialBellPoly 0 0 x = 1 := by rw [partialBellPoly_def]; simp
+    partialBellPoly 0 0 x = 1 :=
+  Combinatorics.incompleteBellPoly_zero_zero x
 
 /-- First-column evaluation $B_{n, 1}(x) = x_n$ for all $n \ge 1$. -/
 theorem partialBellPoly_one {n : ℕ} (hn : 1 ≤ n) (x : ℕ → R) :
-    partialBellPoly n 1 x = x n := by
-  rw [partialBellPoly_def, ordBellPoly_one hn, Nat.factorial_one, Nat.cast_one, div_one,
-    ← mul_assoc, ← map_mul, mul_one_div_cancel (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)),
-    map_one, one_mul]
+    partialBellPoly n 1 x = x n :=
+  Combinatorics.incompleteBellPoly_one hn x
 
 /-- Support congruence: $B_{n, k}(x)$ depends only on $x_1, \dots, x_n$. -/
 theorem partialBellPoly_congr {n k : ℕ} {x y : ℕ → R}
     (h : ∀ m, 1 ≤ m → m ≤ n → x m = y m) :
-    partialBellPoly n k x = partialBellPoly n k y := by
-  rw [partialBellPoly_def, partialBellPoly_def]
-  congr 1; exact ordBellPoly_congr fun m hm1 hm2 ↦ by rw [h m hm1 hm2]
+    partialBellPoly n k x = partialBellPoly n k y :=
+  Combinatorics.incompleteBellPoly_congr h
 
 /-- Refined support congruence: for $1 \le k \le n$, $B_{n, k}(x)$ depends only on
 $x_1, \dots, x_{n - k + 1}$. -/
 theorem partialBellPoly_congr_sub {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) {x y : ℕ → R}
     (h : ∀ m, 1 ≤ m → m ≤ n - k + 1 → x m = y m) :
-    partialBellPoly n k x = partialBellPoly n k y := by
-  rw [partialBellPoly_def, partialBellPoly_def]
-  congr 1; exact ordBellPoly_congr_sub hk hkn fun m hm1 hm2 ↦ by rw [h m hm1 hm2]
+    partialBellPoly n k x = partialBellPoly n k y :=
+  Combinatorics.incompleteBellPoly_congr_sub hk hkn h
 
-/-- Ring homomorphisms between commutative $\mathbb{Q}$-algebras preserve `partialBellPoly`. -/
-theorem RingHom.map_partialBellPoly {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S)
+/-- Ring homomorphisms between commutative rings preserve `partialBellPoly`. -/
+theorem RingHom.map_partialBellPoly {S : Type*} [CommRing S] (f : R →+* S)
     (n k : ℕ) (x : ℕ → R) :
-    f (partialBellPoly n k x) = partialBellPoly n k (fun m ↦ f (x m)) := by
-  rw [partialBellPoly_def, partialBellPoly_def, map_mul, RingHom.map_rat_algebraMap,
-    map_ordBellPoly]
-  congr 1
-  exact ordBellPoly_congr fun m _ _ ↦ by rw [map_mul, RingHom.map_rat_algebraMap]
+    f (partialBellPoly n k x) = partialBellPoly n k (fun m ↦ f (x m)) :=
+  Combinatorics.map_incompleteBellPoly f n k x
+
+end CommRingPartialBell
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R]
+
+/-- Unfolding identity for `partialBellPoly` over a commutative $\mathbb{Q}$-algebra $R$. -/
+theorem partialBellPoly_def (n k : ℕ) (x : ℕ → R) :
+    partialBellPoly n k x =
+      algebraMap ℚ R ((n.factorial : ℚ) / (k.factorial : ℚ)) *
+        ordBellPoly n k (fun l ↦ algebraMap ℚ R (1 / (l.factorial : ℚ)) * x l) := by
+  rw [partialBellPoly, Combinatorics.incompleteBellPoly_def]
+  simp only [one_div]
 
 /-- Explicit multinomial sum formula for partial exponential Bell polynomials:
 for $1 \le k \le n$,
@@ -772,6 +784,7 @@ theorem partialBellPoly_eq_sum_piAntidiag {n k : ℕ} (hk : 1 ≤ k) (hkn : k �
     rw [div_mul_eq_mul_div, mul_div_assoc, hdiv, mul_one_div]
   rw [← mul_assoc, ← map_natCast (algebraMap ℚ R) (Nat.multinomial _ l), ← map_mul, hq]
 
+end PartialBellRest
 end PartialBell
 
 namespace PowerSeries
@@ -785,20 +798,8 @@ theorem inv_factorial_smul_mk_pow_eq_mk_partialBellPoly {R : Type*} [CommRing R]
         (PowerSeries.mk fun i ↦
           if i = 0 then 0 else algebraMap ℚ R (1 / (i.factorial : ℚ)) * x i) ^ k =
       PowerSeries.mk fun n ↦ algebraMap ℚ R (1 / (n.factorial : ℚ)) * partialBellPoly n k x := by
-  let f : R⟦X⟧ := PowerSeries.mk fun i ↦
-    if i = 0 then 0 else algebraMap ℚ R (1 / (i.factorial : ℚ)) * x i
-  have hf0 : constantCoeff f = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; simp [f]
-  ext n
-  rw [coeff_smul, coeff_mk, coeff_pow_of_constantCoeff_eq_zero hf0, smul_eq_mul,
-    partialBellPoly_def, ← mul_assoc, ← map_mul]
-  have hcongr : ordBellPoly n k (fun m ↦ coeff m f) =
-      ordBellPoly n k (fun l ↦ algebraMap ℚ R (1 / (l.factorial : ℚ)) * x l) :=
-    ordBellPoly_congr fun m hm1 _ ↦ by simp [f, show m ≠ 0 by omega]
-  have hfac : (1 / (n.factorial : ℚ)) * ((n.factorial : ℚ) / (k.factorial : ℚ)) =
-      1 / (k.factorial : ℚ) := by
-    have hn0 : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    field_simp
-  rw [hcongr, hfac]
+  simpa only [PowerSeries.expGenSeries_def, partialBellPoly, one_div] using
+    inv_factorial_smul_expGenSeries_pow k x
 
 end PowerSeries
 
@@ -831,10 +832,10 @@ theorem partialBellPoly_degenerateDescFactorial_one {R : Type*} [CommRing R] [Al
 
 /-! ### Non-vacuity and separation witnesses -/
 
-/-- Non-vacuity and separation witness on `ℚ`, `ℚ[X]`, and `ℚ⟦X⟧`: verifies nontrivial
+/- Non-vacuity and separation witness on `ℚ`, `ℚ[X]`, and `ℚ⟦X⟧`: verifies nontrivial
 evaluations of `degenerateStirlingSecond`, `degenerateBellPoly`, and `partialBellPoly`, along with
 strict separation between $\lambda = 2$ and $\lambda = 0$ on polynomials and formal power series. -/
-theorem exists_degenerateBell_witness :
+example :
     Nontrivial ℚ ∧ Nontrivial ℚ⟦X⟧ ∧
       degenerateStirlingSecond (2 : ℚ) 3 2 = -3 ∧
       degenerateStirlingSecond (0 : ℚ) 3 2 = 3 ∧
@@ -864,7 +865,7 @@ theorem exists_degenerateBell_witness :
   have hb0 : degenerateBellPoly (0 : ℚ) 2 3 = 22 := by
     simp [Finset.sum_range_succ, Nat.stirlingSecond]; norm_num
   have hp32 : partialBellPoly 3 2 (fun i ↦ (i : ℚ)) = 6 := by
-    rw [partialBellPoly_def, ordBellPoly_three_two]; norm_num [Nat.factorial]
+    rw [partialBellPoly, Combinatorics.incompleteBellPoly_three_two]; norm_num
   refine ⟨inferInstance, inferInstance, hs2, hs0, hb2, hb0, hp32, fun heq ↦ ?_,
     fun heq ↦ ?_, fun heq ↦ ?_⟩
   · have hc := congrArg (fun p : ℚ[X] ↦ p.coeff 2) heq

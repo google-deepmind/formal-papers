@@ -41,6 +41,11 @@ regular simplex tensor in `ℝ²`), and states the open regular simplex robust e
   `CubicTensor.isRobustEigenvector_frameCol_of_conjecture`,
   `CubicTensor.setOf_isRobustEigenvector_eq_of_conjecture`: the open regular simplex robust
   eigenvector conjecture of Müller, Robeva, and Usevich (2022) and conditional corollaries.
+
+## References
+
+* Lei Wang, *Locally Optimal Eigenvectors of Regular Simplex Tensors*, arXiv:2303.00274 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

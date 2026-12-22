@@ -38,6 +38,11 @@ explicit derivative formula in the real-polynomial Cayley representation.
   `RatFunc.IsImagUnitary.deriv_phaseFun_eq_of_realPoly_pair`: uniqueness of the branch in
   $(-\pi,\pi)$, angle formula, sine-of-half-phase identity, and rational derivative identity.
 * `RatFunc.IsImagSymmetric.phaseFun_neg`: oddness `g(-x) = -g(x)` when symmetric with `r(0) ≠ -1`.
+
+## References
+
+* Tobias Jawecki, *Computing the unitary best approximant to the exponential function*,
+  arXiv:2504.10062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

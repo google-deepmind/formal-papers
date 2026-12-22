@@ -40,6 +40,11 @@ regime (for $d \ge 2$).
   `ProbabilityTheory.TorusGeometricKClusterConjecture.tendsto_connected_one`: canonical statement of
   the $k$-cluster connectivity threshold conjecture for Poisson random geometric graphs on the flat
   torus $\mathbb{T}^d$.
+
+## References
+
+* Omer Bobrowski, Primoz Skraba, *Cluster-Persistence for Weighted Graphs*, arXiv:2310.00350
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +72,7 @@ theorem kClusterSubgraph_def (G : SimpleGraph V) (k : ℕ) :
 @[simp]
 theorem kClusterSubgraph_adj (G : SimpleGraph V) (k : ℕ)
     (u v : {v : V // (k : ℕ∞) ≤ (G.connectedComponentMk v).supp.encard}) :
-    (G.kClusterSubgraph k).Adj u v ↔ G.Adj u.1 v.1 := by
+    (G.kClusterSubgraph k).Adj u v ↔ G.Adj u.val v.val := by
   rfl
 
 private lemma walk_lift_kClusterSubgraph {G : SimpleGraph V} {k : ℕ} {a b : V}
@@ -87,14 +92,14 @@ private lemma walk_lift_kClusterSubgraph {G : SimpleGraph V} {k : ℕ} {a b : V}
 /-- Reachability in `G.kClusterSubgraph k` coincides with reachability in `G`. -/
 theorem kClusterSubgraph_reachable_iff (G : SimpleGraph V) (k : ℕ)
     (u v : {v : V // (k : ℕ∞) ≤ (G.connectedComponentMk v).supp.encard}) :
-    (G.kClusterSubgraph k).Reachable u v ↔ G.Reachable u.1 v.1 := by
+    (G.kClusterSubgraph k).Reachable u v ↔ G.Reachable u.val v.val := by
   constructor
   · rintro ⟨w⟩
     induction w with
     | nil => exact Reachable.refl _
     | cons h _ ih => exact ((kClusterSubgraph_adj G k _ _).mp h).reachable.trans ih
   · rintro ⟨w⟩
-    exact walk_lift_kClusterSubgraph w u.2 v.2
+    exact walk_lift_kClusterSubgraph w u.property v.property
 
 /-- A simple graph's $k$-cluster subgraph is connected if and only if the graph has exactly one
 connected component of cardinality at least `k`. -/
@@ -105,7 +110,7 @@ theorem kClusterSubgraph_connected_iff_encard_eq_one (G : SimpleGraph V) (k : �
   constructor
   · intro hconn
     obtain ⟨v₀⟩ := hconn.nonempty
-    refine ⟨G.connectedComponentMk v₀.1, Set.ext fun C ↦ ?_⟩
+    refine ⟨G.connectedComponentMk v₀.val, Set.ext fun C ↦ ?_⟩
     simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
     constructor
     · intro hCk
@@ -114,7 +119,7 @@ theorem kClusterSubgraph_connected_iff_encard_eq_one (G : SimpleGraph V) (k : �
         exact ConnectedComponent.eq.mpr
           ((kClusterSubgraph_reachable_iff G k ⟨u, hCk⟩ v₀).mp (hconn.preconnected ⟨u, hCk⟩ v₀))
     · rintro rfl
-      exact v₀.2
+      exact v₀.property
   · rintro ⟨C₀, hC₀⟩
     have hC₀_mem : (k : ℕ∞) ≤ C₀.supp.encard := by
       have hm : C₀ ∈ {C : G.ConnectedComponent | (k : ℕ∞) ≤ C.supp.encard} := by
@@ -126,14 +131,14 @@ theorem kClusterSubgraph_connected_iff_encard_eq_one (G : SimpleGraph V) (k : �
       have : Nonempty {v : V // (k : ℕ∞) ≤ (G.connectedComponentMk v).supp.encard} :=
         ⟨⟨v₀, hC₀_mem⟩⟩
       refine ⟨fun u v ↦ (kClusterSubgraph_reachable_iff G k u v).mpr ?_⟩
-      have huC : G.connectedComponentMk u.1 = G.connectedComponentMk v₀ := by
-        have hmem : G.connectedComponentMk u.1 ∈
-            {C : G.ConnectedComponent | (k : ℕ∞) ≤ C.supp.encard} := u.2
+      have huC : G.connectedComponentMk u.val = G.connectedComponentMk v₀ := by
+        have hmem : G.connectedComponentMk u.val ∈
+            {C : G.ConnectedComponent | (k : ℕ∞) ≤ C.supp.encard} := u.property
         rw [hC₀] at hmem
         exact Set.mem_singleton_iff.mp hmem
-      have hvC : G.connectedComponentMk v.1 = G.connectedComponentMk v₀ := by
-        have hmem : G.connectedComponentMk v.1 ∈
-            {C : G.ConnectedComponent | (k : ℕ∞) ≤ C.supp.encard} := v.2
+      have hvC : G.connectedComponentMk v.val = G.connectedComponentMk v₀ := by
+        have hmem : G.connectedComponentMk v.val ∈
+            {C : G.ConnectedComponent | (k : ℕ∞) ≤ C.supp.encard} := v.property
         rw [hC₀] at hmem
         exact Set.mem_singleton_iff.mp hmem
       exact ConnectedComponent.eq.mp (huC.trans hvC.symm)
@@ -152,14 +157,14 @@ theorem kClusterSubgraph_zero_connected_iff (G : SimpleGraph V) :
   constructor
   · intro hconn
     obtain ⟨v₀⟩ := hconn.nonempty
-    have : Nonempty V := ⟨v₀.1⟩
+    have : Nonempty V := ⟨v₀.val⟩
     exact ⟨fun u v ↦ (kClusterSubgraph_reachable_iff G 0 ⟨u, hge0 u⟩ ⟨v, hge0 v⟩).mp
       (hconn.preconnected ⟨u, hge0 u⟩ ⟨v, hge0 v⟩)⟩
   · intro hconn
     obtain ⟨v₀⟩ := hconn.nonempty
     have : Nonempty {v : V // ((0 : ℕ) : ℕ∞) ≤ (G.connectedComponentMk v).supp.encard} :=
       ⟨⟨v₀, hge0 v₀⟩⟩
-    exact ⟨fun u v ↦ (kClusterSubgraph_reachable_iff G 0 u v).mpr (hconn.preconnected u.1 v.1)⟩
+    exact ⟨fun u v ↦ (kClusterSubgraph_reachable_iff G 0 u v).mpr (hconn.preconnected u.val v.val)⟩
 
 /-- For `k = 1`, connectivity of `G.kClusterSubgraph 1` coincides with connectivity of `G`. -/
 theorem kClusterSubgraph_one_connected_iff (G : SimpleGraph V) :
@@ -171,14 +176,14 @@ theorem kClusterSubgraph_one_connected_iff (G : SimpleGraph V) :
   constructor
   · intro hconn
     obtain ⟨v₀⟩ := hconn.nonempty
-    have : Nonempty V := ⟨v₀.1⟩
+    have : Nonempty V := ⟨v₀.val⟩
     exact ⟨fun u v ↦ (kClusterSubgraph_reachable_iff G 1 ⟨u, hge1 u⟩ ⟨v, hge1 v⟩).mp
       (hconn.preconnected ⟨u, hge1 u⟩ ⟨v, hge1 v⟩)⟩
   · intro hconn
     obtain ⟨v₀⟩ := hconn.nonempty
     have : Nonempty {v : V // ((1 : ℕ) : ℕ∞) ≤ (G.connectedComponentMk v).supp.encard} :=
       ⟨⟨v₀, hge1 v₀⟩⟩
-    exact ⟨fun u v ↦ (kClusterSubgraph_reachable_iff G 1 u v).mpr (hconn.preconnected u.1 v.1)⟩
+    exact ⟨fun u v ↦ (kClusterSubgraph_reachable_iff G 1 u v).mpr (hconn.preconnected u.val v.val)⟩
 
 /-- The $k$-cluster subgraph of the complete graph on `Fin n` is connected whenever `1 ≤ n` and
 `k ≤ n`. -/
@@ -197,7 +202,7 @@ theorem kClusterSubgraph_top_connected {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n)
       (k : ℕ∞) ≤ ((⊤ : SimpleGraph (Fin n)).connectedComponentMk v).supp.encard} :=
     ⟨⟨⟨0, hn⟩, hv₀⟩⟩
   exact ⟨fun u v ↦ (kClusterSubgraph_reachable_iff ⊤ k u v).mpr
-    ((connected_top (V := Fin n)).preconnected u.1 v.1)⟩
+    ((connected_top (V := Fin n)).preconnected u.val v.val)⟩
 
 /-- The $k$-cluster subgraph of the complete graph on an infinite vertex type is connected for every
 `k : ℕ`. -/
@@ -214,7 +219,7 @@ theorem kClusterSubgraph_top_connected_of_infinite [Infinite V] (k : ℕ) :
   have : Nonempty {v : V // (k : ℕ∞) ≤ ((⊤ : SimpleGraph V).connectedComponentMk v).supp.encard} :=
     ⟨⟨v₀, hv₀⟩⟩
   exact ⟨fun u v ↦ (kClusterSubgraph_reachable_iff ⊤ k u v).mpr
-    ((connected_top (V := V)).preconnected u.1 v.1)⟩
+    ((connected_top (V := V)).preconnected u.val v.val)⟩
 
 /-- For `2 ≤ k`, the $k$-cluster subgraph of the empty graph `⊥` has no vertices and is therefore
 disconnected. -/

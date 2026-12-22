@@ -29,6 +29,11 @@ directly via canonical functions `F : E → ℝ` and `F : E → E → ℝ` and p
   `jetGramMatrix`, `jetAreaElement`, `surfaceNormalCross`, `exists_surfaceNormalCross_decomp`.
 - **Witnesses**: `isMinkowskiNorm_norm`, `isSmoothFinslerMetric_euclidean`,
   `not_isMinkowskiNorm_zero`, `not_isMinkowskiNorm_abs_coord`.
+
+## References
+
+* Alexandru Oana, *Ricci identities of the Liouville d-vector fields z^(1)alpha and z^(2)alpha*,
+  arXiv:1207.6510 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

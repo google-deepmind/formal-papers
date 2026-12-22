@@ -8,8 +8,11 @@ module
 public import PaperLib.Analysis.QDifference.HeunODE
 public import PaperLib.Analysis.SpecialFunctions.MittagLefflerPolynomial
 public import PaperLib.RingTheory.PowerSeries.NaturalBoundary
+public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.SpecialFunctions.Artanh
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.CauchyIntegral
 import PaperLib.Analysis.Calculus.AbsolutelyMonotone.Analytic
@@ -23,11 +26,6 @@ convergent on an open disc (`PowerSeries.OnOpenDisc`), bridging algebraic identi
 `ℂ⟦X⟧` and `ℝ⟦X⟧` with holomorphic functions on `Metric.ball 0 R₀` and real-analytic functions
 on `Set.Ioo (-R₀) R₀`. All results are proved unconditionally under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`).
-
-## Main definitions
-
-* `PowerSeries.taylorAtZero`: formal Maclaurin/Taylor power series at `0` of a function
-  `ψ : ℂ → ℂ`, with coefficients `iteratedDeriv n ψ 0 / n!`.
 
 ## Main results
 
@@ -44,19 +42,18 @@ on `Set.Ioo (-R₀) R₀`. All results are proved unconditionally under standard
   `PowerSeries.OnOpenDisc.hasDerivAt_evalSeries`, `PowerSeries.OnOpenDisc.deriv_evalSeries`,
   `PowerSeries.OnOpenDisc.iteratedDeriv_evalSeries`,
   `PowerSeries.OnOpenDisc.iteratedDeriv_evalSeries_zero`.
-* Uniqueness and Taylor series extraction:
+* Uniqueness and Taylor series extraction (over `TauCeti.taylorSeries`):
   `PowerSeries.OnOpenDisc.eq_zero_of_evalSeries_eventuallyEq_zero`,
   `PowerSeries.OnOpenDisc.eq_zero_of_evalSeries_eq_zero`,
   `PowerSeries.OnOpenDisc.eq_of_evalSeries_eqOn_ball`,
   `PowerSeries.OnOpenDisc.eq_zero_of_evalSeries_frequently_eq_zero`,
   `PowerSeries.OnOpenDisc.eq_zero_of_evalAt_eventuallyEq_zero`,
   `PowerSeries.OnOpenDisc.eq_zero_of_evalAt_eq_zero`,
-  `PowerSeries.OnOpenDisc.eq_of_evalAt_eqOn_Ioo`, `PowerSeries.taylorAtZero_def`,
-  `PowerSeries.coeff_taylorAtZero`, `PowerSeries.constantCoeff_taylorAtZero`,
-  `PowerSeries.taylorAtZero_onOpenDisc_of_analyticOnNhd`,
-  `PowerSeries.onOpenDisc_taylorAtZero_of_analyticOnNhd`,
-  `PowerSeries.evalSeries_taylorAtZero_of_analyticOnNhd`,
-  `PowerSeries.OnOpenDisc.taylorAtZero_evalSeries`.
+  `PowerSeries.OnOpenDisc.eq_of_evalAt_eqOn_Ioo`,
+  `PowerSeries.taylorSeries_zero_onOpenDisc_of_analyticOnNhd`,
+  `PowerSeries.onOpenDisc_taylorSeries_zero_of_analyticOnNhd`,
+  `PowerSeries.evalSeries_taylorSeries_zero_of_analyticOnNhd`,
+  `PowerSeries.OnOpenDisc.taylorSeries_evalSeries_zero`.
 * Inverse hyperbolic tangent and real-to-complex restriction:
   `PowerSeries.onOpenDisc_one_artanh`, `PowerSeries.evalAt_artanh_eq_real_artanh`,
   `PowerSeries.OnOpenDisc.map_ofRealHom`, `PowerSeries.evalSeries_map_ofReal`,
@@ -66,7 +63,7 @@ on `Set.Ioo (-R₀) R₀`. All results are proved unconditionally under standard
   `PowerSeries.OnOpenDisc.isSecondOrderLinearODESolOn_evalSeries_iff`,
   `PowerSeries.OnOpenDisc.isSecondOrderLinearODESolOn_evalAt`,
   `PowerSeries.OnOpenDisc.isSecondOrderLinearODESolOn_evalAt_iff`,
-  `PowerSeries.isSecondOrderLinearODESolOn_taylorAtZero_iff`,
+  `PowerSeries.isSecondOrderLinearODESolOn_taylorSeries_zero_iff`,
   `PowerSeries.secondOrderODE_artanh`,
   `PowerSeries.isSecondOrderLinearODESolOn_evalAt_artanh`,
   `PowerSeries.isSecondOrderLinearODESolOn_real_artanh`,
@@ -80,6 +77,8 @@ on `Set.Ioo (-R₀) R₀`. All results are proved unconditionally under standard
   Cambridge, 2009, `doi:10.1017/cbo9780511801655`.
 * W. Balser, *Formal Power Series and Linear Systems of Meromorphic Ordinary Differential
   Equations*, Universitext, Springer-Verlag, New York, 2000, `doi:10.1007/b97608`.
+* Emir Baysazan, Tolga Birkandan, Ismail Eyuphan Unver, *Analysis of scalar fields with series
+  convolution*, arXiv:2405.16986 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -397,62 +396,41 @@ theorem OnOpenDisc.eq_of_evalAt_eqOn_Ioo {f g : ℝ⟦X⟧} {R₀ : ℝ} (hf : f
     exact hx
   rw [hf.evalAt_sub hg hx_norm, h x hx, sub_self]
 
-/-- The formal Taylor power series at the origin of a function `ψ : ℂ → ℂ`, defined by
-`n ↦ iteratedDeriv n ψ 0 / n!`. -/
-noncomputable def taylorAtZero (ψ : ℂ → ℂ) : ℂ⟦X⟧ :=
-  PowerSeries.mk fun n ↦ _root_.iteratedDeriv n ψ 0 / (n.factorial : ℂ)
-
-/-- Definitional unfolding of `PowerSeries.taylorAtZero`. -/
-theorem taylorAtZero_def (ψ : ℂ → ℂ) :
-    taylorAtZero ψ = PowerSeries.mk fun n ↦ _root_.iteratedDeriv n ψ 0 / (n.factorial : ℂ) := by
-  rfl
-
-/-- The `n`-th coefficient of `taylorAtZero ψ` is `iteratedDeriv n ψ 0 / n!`. -/
-@[simp]
-theorem coeff_taylorAtZero (ψ : ℂ → ℂ) (n : ℕ) :
-    coeff n (taylorAtZero ψ) = _root_.iteratedDeriv n ψ 0 / (n.factorial : ℂ) := by
-  rw [taylorAtZero_def, coeff_mk]
-
-/-- The constant coefficient of `taylorAtZero ψ` is `ψ 0`. -/
-@[simp]
-theorem constantCoeff_taylorAtZero (ψ : ℂ → ℂ) : constantCoeff (taylorAtZero ψ) = ψ 0 := by
-  rw [← coeff_zero_eq_constantCoeff, coeff_taylorAtZero]
-  simp
-
 private lemma closedBall_subset_ball_of_lt {r R₀ : ℝ} (hrR₀ : r < R₀) :
     Metric.closedBall (0 : ℂ) r ⊆ Metric.ball (0 : ℂ) R₀ := fun z hz ↦ by
   rw [Metric.mem_closedBall, dist_zero_right] at hz
   rw [Metric.mem_ball, dist_zero_right]
   exact hz.trans_lt hrR₀
 
-private lemma cauchyPowerSeries_eq_ofScalars_taylorAtZero {ψ : ℂ → ℂ} {R₀ : ℝ} {r : ℝ≥0}
+private lemma cauchyPowerSeries_eq_ofScalars_taylorSeries {ψ : ℂ → ℂ} {R₀ : ℝ} {r : ℝ≥0}
     (hr : 0 < r) (hrR₀ : (r : ℝ) < R₀) (hψ : AnalyticOnNhd ℂ ψ (Metric.ball 0 R₀)) :
     cauchyPowerSeries ψ 0 r =
-      FormalMultilinearSeries.ofScalars ℂ fun n ↦ coeff n (taylorAtZero ψ) := by
+      FormalMultilinearSeries.ofScalars ℂ fun n ↦ coeff n (TauCeti.taylorSeries ψ 0) := by
   have hdiff : DifferentiableOn ℂ ψ (Metric.closedBall 0 (r : ℝ)) :=
     (hψ.mono (closedBall_subset_ball_of_lt hrR₀)).differentiableOn
   have hcps : HasFPowerSeriesOnBall ψ (cauchyPowerSeries ψ 0 r) 0 r :=
     hdiff.hasFPowerSeriesOnBall hr
   have hR₀ : 0 < R₀ := (NNReal.coe_pos.mpr hr).trans hrR₀
-  have hTaylor0 := (hψ 0 (Metric.mem_ball_self hR₀)).hasFPowerSeriesAt
+  have hψ0 : AnalyticAt ℂ ψ 0 := hψ 0 (Metric.mem_ball_self hR₀)
   have hseries_eq :
-      (FormalMultilinearSeries.ofScalars ℂ fun n ↦ _root_.iteratedDeriv n ψ 0 / (n.factorial : ℂ)) =
-        FormalMultilinearSeries.ofScalars ℂ fun n ↦ coeff n (taylorAtZero ψ) := by
+      (FormalMultilinearSeries.ofScalars ℂ fun n ↦
+          _root_.iteratedDeriv n ψ 0 / (n.factorial : ℂ)) =
+        FormalMultilinearSeries.ofScalars ℂ fun n ↦ coeff n (TauCeti.taylorSeries ψ 0) := by
     congr 1
     funext n
-    exact (coeff_taylorAtZero ψ n).symm
+    exact (hψ0.coeff_taylorSeries_eq_iteratedDeriv_div n).symm
   rw [← hseries_eq]
-  exact hcps.hasFPowerSeriesAt.eq_formalMultilinearSeries hTaylor0
+  exact hcps.hasFPowerSeriesAt.eq_formalMultilinearSeries hψ0.hasFPowerSeriesAt
 
 /-- **Taylor series extraction on an open disc**: if `ψ : ℂ → ℂ` is complex analytic on
-`Metric.ball 0 R₀` (`0 < R₀`), then `taylorAtZero ψ` lies on the open disc of radius `R₀` and
-`(taylorAtZero ψ).evalSeries z = ψ z` for every `z ∈ Metric.ball 0 R₀`. -/
-theorem taylorAtZero_onOpenDisc_of_analyticOnNhd {ψ : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 0 < R₀)
+`Metric.ball 0 R₀` (`0 < R₀`), then `TauCeti.taylorSeries ψ 0` lies on the open disc of radius `R₀`
+and `(TauCeti.taylorSeries ψ 0).evalSeries z = ψ z` for every `z ∈ Metric.ball 0 R₀`. -/
+theorem taylorSeries_zero_onOpenDisc_of_analyticOnNhd {ψ : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 0 < R₀)
     (hψ : AnalyticOnNhd ℂ ψ (Metric.ball 0 R₀)) :
-    (taylorAtZero ψ).OnOpenDisc R₀ ∧
-      ∀ z ∈ Metric.ball 0 R₀, (taylorAtZero ψ).evalSeries z = ψ z := by
+    (TauCeti.taylorSeries ψ 0).OnOpenDisc R₀ ∧
+      ∀ z ∈ Metric.ball 0 R₀, (TauCeti.taylorSeries ψ 0).evalSeries z = ψ z := by
   -- Step 1: Lower-bound the convergence radius via Cauchy power series for every `r < R₀`
-  have hrad : ENNReal.ofReal R₀ ≤ (taylorAtZero ψ).radius := by
+  have hrad : ENNReal.ofReal R₀ ≤ (TauCeti.taylorSeries ψ 0).radius := by
     refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
     rcases eq_or_ne r 0 with rfl | hr0
     · exact bot_le
@@ -460,9 +438,9 @@ theorem taylorAtZero_onOpenDisc_of_analyticOnNhd {ψ : ℂ → ℂ} {R₀ : ℝ}
       have hr_lt : (r : ℝ) < R₀ := by
         rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff hR₀] at hr
         exact hr
-      have hcps_eq := cauchyPowerSeries_eq_ofScalars_taylorAtZero hr_pos hr_lt hψ
+      have hcps_eq := cauchyPowerSeries_eq_ofScalars_taylorSeries hr_pos hr_lt hψ
       have hle := le_radius_cauchyPowerSeries ψ 0 r
-      rw [hcps_eq, ← radius_eq_radius_ofScalars ℂ (taylorAtZero ψ)] at hle
+      rw [hcps_eq, ← radius_eq_radius_ofScalars ℂ (TauCeti.taylorSeries ψ 0)] at hle
       exact hle
   -- Step 2: Evaluate the Cauchy power series expansion at each `z ∈ Metric.ball 0 R₀`
   refine ⟨PaperLib.PowerSeries.ofReal_le_radius_iff_onOpenDisc.mp hrad, fun z hz ↦ ?_⟩
@@ -478,32 +456,34 @@ theorem taylorAtZero_onOpenDisc_of_analyticOnNhd {ψ : ℂ → ℂ} {R₀ : ℝ}
       ← NNReal.coe_lt_coe, coe_nnNorm]
     exact hzr
   have hsum := hcps.hasSum hz_eball
-  have hcps_eq := cauchyPowerSeries_eq_ofScalars_taylorAtZero hr_pos hrR₀ hψ
+  have hcps_eq := cauchyPowerSeries_eq_ofScalars_taylorSeries hr_pos hrR₀ hψ
   rw [zero_add, hcps_eq] at hsum
-  have hsum' : HasSum (fun n ↦ coeff n (taylorAtZero ψ) * z ^ n) (ψ z) := by
+  have hsum' : HasSum (fun n ↦ coeff n (TauCeti.taylorSeries ψ 0) * z ^ n) (ψ z) := by
     refine hsum.congr_fun fun n ↦ ?_
     rw [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
   rw [evalSeries_def, hsum'.tsum_eq]
 
-/-- If `ψ : ℂ → ℂ` is complex analytic on `Metric.ball 0 R₀` (`0 < R₀`), then `taylorAtZero ψ`
-lies on the open disc of radius `R₀`. -/
-theorem onOpenDisc_taylorAtZero_of_analyticOnNhd {ψ : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 0 < R₀)
-    (hψ : AnalyticOnNhd ℂ ψ (Metric.ball 0 R₀)) : (taylorAtZero ψ).OnOpenDisc R₀ :=
-  (taylorAtZero_onOpenDisc_of_analyticOnNhd hR₀ hψ).1
+/-- If `ψ : ℂ → ℂ` is complex analytic on `Metric.ball 0 R₀` (`0 < R₀`), then
+`TauCeti.taylorSeries ψ 0` lies on the open disc of radius `R₀`. -/
+theorem onOpenDisc_taylorSeries_zero_of_analyticOnNhd {ψ : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 0 < R₀)
+    (hψ : AnalyticOnNhd ℂ ψ (Metric.ball 0 R₀)) : (TauCeti.taylorSeries ψ 0).OnOpenDisc R₀ :=
+  (taylorSeries_zero_onOpenDisc_of_analyticOnNhd hR₀ hψ).1
 
 /-- If `ψ : ℂ → ℂ` is complex analytic on `Metric.ball 0 R₀` (`0 < R₀`), then
-`(taylorAtZero ψ).evalSeries z = ψ z` on `Metric.ball 0 R₀`. -/
-theorem evalSeries_taylorAtZero_of_analyticOnNhd {ψ : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 0 < R₀)
+`(TauCeti.taylorSeries ψ 0).evalSeries z = ψ z` on `Metric.ball 0 R₀`. -/
+theorem evalSeries_taylorSeries_zero_of_analyticOnNhd {ψ : ℂ → ℂ} {R₀ : ℝ} (hR₀ : 0 < R₀)
     (hψ : AnalyticOnNhd ℂ ψ (Metric.ball 0 R₀)) {z : ℂ} (hz : z ∈ Metric.ball 0 R₀) :
-    (taylorAtZero ψ).evalSeries z = ψ z :=
-  (taylorAtZero_onOpenDisc_of_analyticOnNhd hR₀ hψ).2 z hz
+    (TauCeti.taylorSeries ψ 0).evalSeries z = ψ z :=
+  (taylorSeries_zero_onOpenDisc_of_analyticOnNhd hR₀ hψ).2 z hz
 
 /-- Extracting the Taylor series of `f.evalSeries` recovers `f` whenever `f` lies on an open disc
 of positive radius `R₀`. -/
-theorem OnOpenDisc.taylorAtZero_evalSeries {f : ℂ⟦X⟧} {R₀ : ℝ} (hf : f.OnOpenDisc R₀)
-    (hR₀ : 0 < R₀) : taylorAtZero f.evalSeries = f := by
+theorem OnOpenDisc.taylorSeries_evalSeries_zero {f : ℂ⟦X⟧} {R₀ : ℝ} (hf : f.OnOpenDisc R₀)
+    (hR₀ : 0 < R₀) : TauCeti.taylorSeries f.evalSeries 0 = f := by
   ext n
-  rw [coeff_taylorAtZero, hf.iteratedDeriv_evalSeries_zero hR₀ n]
+  have han0 : AnalyticAt ℂ f.evalSeries 0 :=
+    hf.analyticOnNhd_evalSeries 0 (Metric.mem_ball_self hR₀)
+  rw [han0.coeff_taylorSeries_eq_iteratedDeriv_div n, hf.iteratedDeriv_evalSeries_zero hR₀ n]
   have hfac : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   exact mul_div_cancel_left₀ (coeff n f) hfac
 
@@ -719,14 +699,15 @@ theorem OnOpenDisc.isSecondOrderLinearODESolOn_evalAt_iff {R₀ : ℝ} (hR₀ : 
 
 /-- A complex-analytic function `ψ` on `Metric.ball 0 R₀` (`0 < R₀`) solves the second-order
 linear ODE with coefficients `p₂.evalSeries, p₁.evalSeries, p₀.evalSeries` if and only if its
-Taylor series `taylorAtZero ψ` satisfies the formal ODE in `ℂ⟦X⟧`. -/
-theorem isSecondOrderLinearODESolOn_taylorAtZero_iff {R₀ : ℝ} (hR₀ : 0 < R₀)
+Taylor series `TauCeti.taylorSeries ψ 0` satisfies the formal ODE in `ℂ⟦X⟧`. -/
+theorem isSecondOrderLinearODESolOn_taylorSeries_zero_iff {R₀ : ℝ} (hR₀ : 0 < R₀)
     {p₂ p₁ p₀ : ℂ⟦X⟧} (hp₂ : p₂.OnOpenDisc R₀) (hp₁ : p₁.OnOpenDisc R₀)
     (hp₀ : p₀.OnOpenDisc R₀) {ψ : ℂ → ℂ} (hψ : AnalyticOnNhd ℂ ψ (Metric.ball 0 R₀)) :
     ODE.IsSecondOrderLinearODESolOn p₂.evalSeries p₁.evalSeries p₀.evalSeries ψ
         (Metric.ball 0 R₀) ↔
-      p₂ * d⁄dX (d⁄dX (taylorAtZero ψ)) + p₁ * d⁄dX (taylorAtZero ψ) + p₀ * taylorAtZero ψ = 0 := by
-  obtain ⟨htay, heq⟩ := taylorAtZero_onOpenDisc_of_analyticOnNhd hR₀ hψ
+      p₂ * d⁄dX (d⁄dX (TauCeti.taylorSeries ψ 0)) + p₁ * d⁄dX (TauCeti.taylorSeries ψ 0) +
+        p₀ * TauCeti.taylorSeries ψ 0 = 0 := by
+  obtain ⟨htay, heq⟩ := taylorSeries_zero_onOpenDisc_of_analyticOnNhd hR₀ hψ
   rw [← hp₂.isSecondOrderLinearODESolOn_evalSeries_iff hR₀ hp₁ hp₀ htay]
   refine ⟨fun hsol ↦ hsol.congr Metric.isOpen_ball (fun z hz ↦ (heq z hz).symm),
     fun hsol ↦ hsol.congr Metric.isOpen_ball heq⟩

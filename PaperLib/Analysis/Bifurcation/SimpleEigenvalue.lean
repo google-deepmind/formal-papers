@@ -37,6 +37,11 @@ transversality, rank-one Lyapunov–Schmidt splittings, the scalar reduced bifur
 - `Bifurcation.planarTranscriticalMap`, `Bifurcation.isCrandallRabinowitzAt_planarTranscriticalMap`,
   `Bifurcation.isCrandallRabinowitzAt_coupledQuadraticMap`,
   `Bifurcation.not_isCrandallRabinowitzAt_planarCubicObstruction`.
+
+## References
+
+* Sultan Aitzhan, Benjamin F. Akers, David M. Ambrose, *Coherent Structures in Flame Fronts*,
+  arXiv:2507.20918 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,7 +254,7 @@ private noncomputable def spanSubmoduleEquiv {M : Type*} [NormedAddCommGroup M]
   · ext ⟨c, w⟩; simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hΦ, Submodule.mem_bot,
       Prod.mk_eq_zero]
     refine ⟨fun h ↦ ?_, fun ⟨hc, hw⟩ ↦ by simp [hc, hw]⟩
-    have hc0 : c = 0 := hW_disj c (by rw [eq_neg_of_add_eq_zero_left h]; exact W.neg_mem w.2)
+    have hc0 : c = 0 := hW_disj c (by rw [eq_neg_of_add_eq_zero_left h]; exact W.neg_mem w.property)
     subst hc0; rw [zero_smul, zero_add, Submodule.coe_eq_zero] at h; exact ⟨rfl, h⟩
   · rw [LinearMap.range_eq_top]; intro m; obtain ⟨c, hc⟩ := hW_sup m
     exact ⟨(c, ⟨m - c • u, hc⟩), by simp [hΦ]⟩
@@ -266,14 +271,15 @@ private lemma existsUnique_dual_of_span_decomp {M : Type*} [NormedAddCommGroup M
   · ext m; simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
     refine ⟨fun h0 ↦ ?_, fun hm ↦ ?_⟩
     · have he := e.apply_symm_apply m; have hfst : (e.symm m).1 = 0 := h0
-      rw [he_apply, hfst, zero_smul, zero_add] at he; rw [← he]; exact (e.symm m).2.2
+      rw [he_apply, hfst, zero_smul, zero_add] at he; rw [← he]; exact (e.symm m).2.property
     · have he : e (0, ⟨m, hm⟩) = m := by simp [he_apply]
       change (e.symm m).1 = 0; rw [← he, e.symm_apply_apply]
   · have he : e (1, 0) = u := by simp [he_apply]
     change (e.symm u).1 = 1; rw [← he, e.symm_apply_apply]
   · ext m; have hm_eq : m = α m • u + ((e.symm m).2 : M) := (e.apply_symm_apply m).symm
     have hw : β ((e.symm m).2 : M) = 0 := by
-      change ((e.symm m).2 : M) ∈ LinearMap.ker (β : M →ₗ[ℝ] ℝ); rw [hβ_ker]; exact (e.symm m).2.2
+      change ((e.symm m).2 : M) ∈ LinearMap.ker (β : M →ₗ[ℝ] ℝ); rw [hβ_ker]; exact
+          (e.symm m).2.property
     conv_lhs => rw [hm_eq]
     rw [map_add, map_smul, hβ_u, hw, smul_eq_mul, mul_one, add_zero]
 end DualHelpers
@@ -497,7 +503,7 @@ $Z$ of $\mathbb{R} v_0$, with `domCompl = Z` and `codomCompl = span ℝ {L₁ v�
       (((spatialFDeriv (𝕜 := ℝ) F 0 μ₀).domRestrict Z).codRestrict _ (fun w ↦ ⟨w, rfl⟩))
       (by ext w; simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, Submodule.mem_bot]
           exact ⟨fun hw ↦ Submodule.coe_eq_zero.mp (Submodule.disjoint_def.mp hdom.isCompl.disjoint
-            (w : E) (congrArg Subtype.val hw) w.2), fun hw ↦ by simp [hw]⟩)
+            (w : E) (congrArg Subtype.val hw) w.property), fun hw ↦ by simp [hw]⟩)
       (by rw [LinearMap.range_eq_top]; rintro ⟨_, ⟨x, rfl⟩⟩
           exact ⟨Z.projectionOntoL _ hdom.symm x,
             Subtype.ext (ContinuousLinearMap.apply_projectionL_ker _ hdom.symm x)⟩)

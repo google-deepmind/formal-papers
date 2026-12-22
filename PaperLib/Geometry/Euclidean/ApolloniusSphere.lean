@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import PaperLib.Geometry.Euclidean.RadicalAxis
@@ -5,11 +10,12 @@ public import PaperLib.Geometry.Euclidean.RadicalAxis
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Apollonius Spheres and Sublevel Balls in Euclidean Spaces
+# Apollonius Spheres, Sublevel Balls, and Forward-Ray Interception
 
 Coordinate-free affine and metric theory of Apollonius spheres, sublevel and superlevel distance
 ratio balls, harmonic division along the line of anchors, ball-containment and sphere-intersection
-criteria in real normed affine spaces, and explicit planar coordinate formulas:
+criteria in real normed affine spaces, forward-ray interception cone and tangency right-angle
+geometry, and explicit planar coordinate formulas:
 
 * **Apollonius centers, radii, spheres, and harmonic division**: `apolloniusCenter`,
   `apolloniusRadius`, `apolloniusSphere`, `apolloniusInternalPoint`, and
@@ -17,10 +23,11 @@ criteria in real normed affine spaces, and explicit planar coordinate formulas:
   collinearity on the line of anchors, anchor-swap ratio-inversion symmetry, and the harmonic
   diameter property `isDiameter_apolloniusSphere_internal_external`.
 * **Exact quadratic locus identity and sublevel balls**: the inner-product identity
-  `dist_sq_sub_mul_dist_sq_eq`, sphere membership `mem_apolloniusSphere_iff`, open/closed sublevel
-  and superlevel ball characterizations `dist_lt_apolloniusRadius_iff`,
-  `dist_le_apolloniusRadius_iff`, and `apolloniusRadius_lt_dist_iff`, strict separation of the
-  anchors `left_mem_ball_apollonius` and `right_outside_apollonius`, the equal-ratio `k = 1`
+  `dist_sq_sub_mul_dist_sq_eq`, sphere membership `mem_apolloniusSphere_iff` and
+  `coe_apolloniusSphere_eq`, open/closed sublevel and superlevel ball characterizations
+  `dist_lt_apolloniusRadius_iff`, `dist_le_apolloniusRadius_iff`,
+  `apolloniusRadius_lt_dist_iff`, and `mem_closedBall_apollonius_iff_of_one_lt`, strict separation
+  of the anchors `left_mem_ball_apollonius` and `right_outside_apollonius`, the equal-ratio `k = 1`
   perpendicular-bisector / radical-axis limit and non-sphericity in dimension `≥ 2`, and
   `AffineIsometryEquiv` invariance.
 * **Ball containment, sphere-ball intersection, and planar symmetric frames**: sharp metric
@@ -29,9 +36,14 @@ criteria in real normed affine spaces, and explicit planar coordinate formulas:
   intersection criteria `exists_dist_eq_and_dist_le_iff` and `exists_dist_eq_and_dist_lt_iff` in
   nontrivial real normed affine spaces, coordinate formulas on `EuclideanSpace ℝ (Fin n)` and
   `EuclideanSpace ℝ (Fin 2)`, and symmetric horizontal-anchor formulas.
-* **Non-vacuity benchmark witnesses**: rational planar witnesses on `EuclideanSpace ℝ (Fin 2)` for
-  the ratio-`4/5` Apollonius circle (interior, boundary, exterior, diameter endpoints, and
-  circle-disk intersection) and the `k = 1` unbounded hyperplane threshold.
+* **Forward-ray interception cone and tangency geometry**: the ray quadratic identity
+  `ray_apollonius_quad_eq`, forward-ray closed-ball characterization
+  `ray_mem_closedBall_apollonius_iff`, interception cone criterion
+  `exists_nonneg_ray_mem_closedBall_apollonius_iff`, unique tangency criterion
+  `existsUnique_nonneg_ray_mem_closedBall_apollonius_iff`, tangency and focal right-angle
+  specification `ray_apollonius_tangent_spec`, radial-ray orthogonality
+  `inner_ray_apollonius_tangent_center_eq_zero`, and strict interior chord interval
+  `ray_mem_closedBall_apollonius_iff_mem_Icc`.
 
 ## Main declarations
 
@@ -40,23 +52,35 @@ criteria in real normed affine spaces, and explicit planar coordinate formulas:
   `EuclideanGeometry.apolloniusExternalPoint`,
   `EuclideanGeometry.collinear_pair_apolloniusCenter`,
   `EuclideanGeometry.apolloniusSphere_swap_inv`,
-  `EuclideanGeometry.isDiameter_apolloniusSphere_internal_external`.
+  `EuclideanGeometry.isDiameter_apolloniusSphere_internal_external`,
+  `EuclideanGeometry.apolloniusInternalPoint_one`.
 * `EuclideanGeometry.dist_sq_sub_mul_dist_sq_eq`, `EuclideanGeometry.mem_apolloniusSphere_iff`,
+  `EuclideanGeometry.coe_apolloniusSphere_eq`,
   `EuclideanGeometry.dist_lt_apolloniusRadius_iff`, `EuclideanGeometry.mem_ball_apollonius_iff`,
   `EuclideanGeometry.dist_le_apolloniusRadius_iff`,
   `EuclideanGeometry.mem_closedBall_apollonius_iff`,
-  `EuclideanGeometry.apolloniusRadius_lt_dist_iff`, `EuclideanGeometry.left_mem_ball_apollonius`,
-  `EuclideanGeometry.right_outside_apollonius`,
+  `EuclideanGeometry.apolloniusRadius_lt_dist_iff`,
+  `EuclideanGeometry.mem_closedBall_apollonius_iff_of_one_lt`,
+  `EuclideanGeometry.left_mem_ball_apollonius`, `EuclideanGeometry.right_outside_apollonius`,
   `EuclideanGeometry.not_exists_sphere_eq_setOf_dist_eq`,
-  `EuclideanGeometry.map_apolloniusCenter`, `EuclideanGeometry.apolloniusRadius_map`.
+  `EuclideanGeometry.map_apolloniusCenter`, `EuclideanGeometry.apolloniusRadius_map`,
+  `EuclideanGeometry.apolloniusSphere_map`, `EuclideanGeometry.mem_apolloniusSphere_map_iff`.
 * `EuclideanGeometry.closedBall_subset_ball_iff`, `EuclideanGeometry.ball_subset_closedBall_iff`,
   `EuclideanGeometry.exists_dist_eq_and_dist_le_iff`,
   `EuclideanGeometry.exists_dist_eq_and_dist_lt_iff`,
   `EuclideanGeometry.apolloniusCenter_apply`, `EuclideanGeometry.apolloniusCenter_symm_xAxis`,
   `EuclideanGeometry.apolloniusRadius_symm_xAxis`.
-* `EuclideanGeometry.exists_apolloniusSphere_planar_witness`,
-  `EuclideanGeometry.exists_apolloniusSphere_inter_ball_witness`,
-  `EuclideanGeometry.not_exists_sphere_eq_perpBisector_planar_witness`.
+* `EuclideanGeometry.ray_apollonius_quad_eq`, `EuclideanGeometry.ray_mem_closedBall_apollonius_iff`,
+  `EuclideanGeometry.exists_nonneg_ray_mem_closedBall_apollonius_iff`,
+  `EuclideanGeometry.existsUnique_nonneg_ray_mem_closedBall_apollonius_iff`,
+  `EuclideanGeometry.ray_apollonius_tangent_spec`,
+  `EuclideanGeometry.inner_ray_apollonius_tangent_center_eq_zero`,
+  `EuclideanGeometry.ray_mem_closedBall_apollonius_iff_mem_Icc`.
+
+## References
+
+* Eloy Garcia, David W. Casbeer, Meir Pachter, *Active Target Defense Differential Game with a
+  Fast Defender*, arXiv:1502.02747 (2015) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -207,6 +231,14 @@ theorem midpoint_apolloniusInternalPoint_apolloniusExternalPoint {p₁ p₂ : P}
         field_simp [h1k, h1pk, h1mk]
         ring
   rw [← vsub_vadd (midpoint ℝ q₁ q₂) p₁, hmid, apolloniusCenter_def]
+
+/-- At ratio `k = 1`, the internal harmonic division point `apolloniusInternalPoint p₁ p₂ 1`
+equals the midpoint `midpoint ℝ p₁ p₂`. -/
+@[simp, grind =]
+theorem apolloniusInternalPoint_one (p₁ p₂ : P) :
+    apolloniusInternalPoint p₁ p₂ 1 = midpoint ℝ p₁ p₂ := by
+  rw [apolloniusInternalPoint_def, midpoint, AffineMap.lineMap_apply, invOf_eq_inv]
+  norm_num
 
 end AffineDefs
 
@@ -439,6 +471,22 @@ theorem image_apolloniusSphere (Phi : P ≃ᵃⁱ[ℝ] P') (p₁ p₂ : P) (k : 
         map_apolloniusCenter, apolloniusRadius_map] using hy
     rwa [← Phi.dist_map (Phi.symm y) (apolloniusCenter p₁ p₂ k), Phi.apply_symm_apply]
 
+/-- Transport formula for `apolloniusSphere` under an affine isometry equivalence. -/
+theorem apolloniusSphere_map (Phi : P ≃ᵃⁱ[ℝ] P') (p₁ p₂ : P) (k : ℝ) :
+    apolloniusSphere (Phi p₁) (Phi p₂) k =
+      ⟨Phi (apolloniusCenter p₁ p₂ k), apolloniusRadius p₁ p₂ k⟩ := by
+  ext
+  · rw [apolloniusSphere_center, map_apolloniusCenter]
+  · rw [apolloniusSphere_radius, apolloniusRadius_map]
+
+/-- Affine isometry equivalences preserve membership in `apolloniusSphere`. -/
+@[simp, grind =]
+theorem mem_apolloniusSphere_map_iff (Phi : P ≃ᵃⁱ[ℝ] P') (x p₁ p₂ : P) (k : ℝ) :
+    Phi x ∈ apolloniusSphere (Phi p₁) (Phi p₂) k ↔ x ∈ apolloniusSphere p₁ p₂ k := by
+  rw [mem_sphere, mem_sphere, apolloniusSphere_center, apolloniusSphere_radius,
+    apolloniusSphere_center, apolloniusSphere_radius, ← map_apolloniusCenter, Phi.dist_map,
+    apolloniusRadius_map]
+
 end IsometryInvariance
 
 end NormedTorsorBasic
@@ -498,6 +546,13 @@ theorem mem_apolloniusSphere_iff {x p₁ p₂ : P} {k : ℝ} (hk0 : 0 ≤ k) (hk
     ← sq_eq_sq₀ dist_nonneg hr0, ← sq_eq_sq₀ dist_nonneg hkd0, mul_pow,
     ← sub_eq_zero (a := dist x p₁ ^ 2), dist_sq_sub_mul_dist_sq_eq x p₁ p₂ hk2,
     mul_eq_zero, or_iff_right h1k, sub_eq_zero]
+
+/-- For `0 ≤ k` and `k ≠ 1`, the carrier of `apolloniusSphere p₁ p₂ k` equals
+`{x : P | dist x p₁ = k * dist x p₂}`. -/
+theorem coe_apolloniusSphere_eq {p₁ p₂ : P} {k : ℝ} (hk0 : 0 ≤ k) (hk1 : k ≠ 1) :
+    (apolloniusSphere p₁ p₂ k : Set P) = {x : P | dist x p₁ = k * dist x p₂} := by
+  ext x
+  exact mem_apolloniusSphere_iff hk0 hk1
 
 /-- For `0 ≤ k` and `k < 1`, `dist x (apolloniusCenter p₁ p₂ k) < apolloniusRadius p₁ p₂ k` holds if
 and only if `dist x p₁ < k * dist x p₂`. -/
@@ -596,6 +651,14 @@ theorem dist_le_apolloniusRadius_iff_of_one_lt {x p₁ p₂ : P} {k : ℝ} (hk1 
     rwa [← mul_assoc, mul_inv_cancel₀ hk0.ne', one_mul] at h'
   · have h' := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hk0.le)
     rwa [← mul_assoc, inv_mul_cancel₀ hk0.ne', one_mul] at h'
+
+/-- Closed-ball form of `dist_le_apolloniusRadius_iff_of_one_lt`: for `1 < k`, membership in
+`Metric.closedBall (apolloniusCenter p₁ p₂ k) (apolloniusRadius p₁ p₂ k)` is equivalent to
+`k * dist x p₂ ≤ dist x p₁`. -/
+theorem mem_closedBall_apollonius_iff_of_one_lt {x p₁ p₂ : P} {k : ℝ} (hk1 : 1 < k) :
+    x ∈ Metric.closedBall (apolloniusCenter p₁ p₂ k) (apolloniusRadius p₁ p₂ k) ↔
+      k * dist x p₂ ≤ dist x p₁ := by
+  rw [Metric.mem_closedBall, dist_le_apolloniusRadius_iff_of_one_lt hk1]
 
 /-- For distinct anchors `p₁ ≠ p₂` and `0 < k < 1`, the first anchor `p₁` lies strictly inside the
 Apollonius open ball. -/
@@ -987,7 +1050,297 @@ theorem apolloniusExternalPoint_symm_xAxis (a₀ : ℝ) {k : ℝ} (hk : 1 - k �
 
 end PlanarCoordinates
 
-/-! ### Section 4: Planar Benchmark Witnesses and Threshold Sharpness -/
+/-! ### Section 4: Forward-Ray Interception Cone and Tangency Geometry -/
+
+section ForwardRay
+
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P]
+
+/-- Along the unit ray `s ↦ (s • v) +ᵥ p₂` (`‖v‖ = 1`), the quantity
+`dist ((s • v) +ᵥ p₂) p₁ ^ 2 - (k * s) ^ 2` expands as the quadratic
+`(1 - k ^ 2) * s ^ 2 - 2 * ⟪p₁ -ᵥ p₂, v⟫ * s + dist p₁ p₂ ^ 2`. -/
+theorem ray_apollonius_quad_eq {p₁ p₂ : P} {k : ℝ} {v : V} (hv : ‖v‖ = 1) (s : ℝ) :
+    dist ((s • v) +ᵥ p₂) p₁ ^ 2 - (k * s) ^ 2 =
+      (1 - k ^ 2) * s ^ 2 - 2 * ⟪p₁ -ᵥ p₂, v⟫ * s + dist p₁ p₂ ^ 2 := by
+  have hvsub : ((s • v) +ᵥ p₂) -ᵥ p₁ = s • v - (p₁ -ᵥ p₂) := by
+    rw [vadd_vsub_assoc, sub_eq_add_neg, neg_vsub_eq_vsub_rev]
+  rw [dist_eq_norm_vsub V ((s • v) +ᵥ p₂) p₁, hvsub, norm_sub_sq_real, norm_smul, Real.norm_eq_abs,
+    mul_pow, sq_abs, hv, one_pow, mul_one, real_inner_smul_left, real_inner_comm v (p₁ -ᵥ p₂),
+    ← dist_eq_norm_vsub V p₁ p₂]
+  ring
+
+/-- For `0 ≤ k < 1`, a unit vector `‖v‖ = 1`, and `0 ≤ s`, the ray point `(s • v) +ᵥ p₂` lies in
+the closed Apollonius ball if and only if `dist ((s • v) +ᵥ p₂) p₁ ≤ k * s`. -/
+theorem ray_mem_closedBall_apollonius_iff {p₁ p₂ : P} {k s : ℝ} {v : V} (hk0 : 0 ≤ k)
+    (hk1 : k < 1) (hv : ‖v‖ = 1) (hs : 0 ≤ s) :
+    (s • v) +ᵥ p₂ ∈ Metric.closedBall (apolloniusCenter p₁ p₂ k) (apolloniusRadius p₁ p₂ k) ↔
+      dist ((s • v) +ᵥ p₂) p₁ ≤ k * s := by
+  have hdist_r : dist ((s • v) +ᵥ p₂) p₂ = s := by
+    rw [dist_eq_norm_vsub V, vadd_vsub, norm_smul, Real.norm_of_nonneg hs, hv, mul_one]
+  rw [mem_closedBall_apollonius_iff hk0 hk1, hdist_r]
+
+private theorem ray_mem_closedBall_apollonius_iff_quad_nonpos {p₁ p₂ : P} {k s : ℝ} {v : V}
+    (hk0 : 0 ≤ k) (hk1 : k < 1) (hv : ‖v‖ = 1) (hs : 0 ≤ s) :
+    (s • v) +ᵥ p₂ ∈ Metric.closedBall (apolloniusCenter p₁ p₂ k) (apolloniusRadius p₁ p₂ k) ↔
+      (1 - k ^ 2) * s ^ 2 - 2 * ⟪p₁ -ᵥ p₂, v⟫ * s + dist p₁ p₂ ^ 2 ≤ 0 := by
+  rw [ray_mem_closedBall_apollonius_iff hk0 hk1 hv hs,
+    ← sq_le_sq₀ dist_nonneg (mul_nonneg hk0 hs), ← sub_nonpos, ray_apollonius_quad_eq hv s]
+
+/-- Forward-ray interception cone characterization: for `0 < k < 1` and a unit vector `‖v‖ = 1`,
+some nonnegative ray parameter `s ≥ 0` enters the closed Apollonius ball if and only if
+`Real.sqrt (1 - k ^ 2) * dist p₁ p₂ ≤ ⟪p₁ -ᵥ p₂, v⟫`. -/
+theorem exists_nonneg_ray_mem_closedBall_apollonius_iff {p₁ p₂ : P} {k : ℝ} {v : V}
+    (hk0 : 0 < k) (hk1 : k < 1) (hv : ‖v‖ = 1) :
+    (∃ s : ℝ, 0 ≤ s ∧
+        (s • v) +ᵥ p₂ ∈
+          Metric.closedBall (apolloniusCenter p₁ p₂ k) (apolloniusRadius p₁ p₂ k)) ↔
+      Real.sqrt (1 - k ^ 2) * dist p₁ p₂ ≤ ⟪p₁ -ᵥ p₂, v⟫ := by
+  let c : ℝ := 1 - k ^ 2
+  let A : ℝ := ⟪p₁ -ᵥ p₂, v⟫
+  let D : ℝ := dist p₁ p₂
+  have hc : 0 < c := sub_pos.mpr (sq_lt_one_iff₀ hk0.le |>.mpr hk1)
+  have hsq_c : Real.sqrt c ^ 2 = c := Real.sq_sqrt hc.le
+  constructor
+  · rintro ⟨s, hs, hmem⟩
+    have hq : c * s ^ 2 - 2 * A * s + D ^ 2 ≤ 0 :=
+      (ray_mem_closedBall_apollonius_iff_quad_nonpos hk0.le hk1 hv hs).mp hmem
+    have hcomp : (c * s - A) ^ 2 + (c * D ^ 2 - A ^ 2) ≤ 0 := by
+      have hid : (c * s - A) ^ 2 + (c * D ^ 2 - A ^ 2) = c * (c * s ^ 2 - 2 * A * s + D ^ 2) := by
+        ring
+      nlinarith
+    have hdisc : (Real.sqrt c * D) ^ 2 ≤ A ^ 2 := by
+      rw [mul_pow, hsq_c]
+      nlinarith [sq_nonneg (c * s - A)]
+    have hA_nonneg : 0 ≤ A := by
+      by_contra hA_neg
+      push Not at hA_neg
+      rcases eq_or_ne p₁ p₂ with rfl | hp
+      · simp [A] at hA_neg
+      · nlinarith [sq_nonneg s, sq_pos_of_pos (dist_pos.mpr hp)]
+    exact (sq_le_sq₀ (mul_nonneg (Real.sqrt_nonneg c) dist_nonneg) hA_nonneg).mp hdisc
+  · intro hcone
+    have hA_nonneg : 0 ≤ A := le_trans (mul_nonneg (Real.sqrt_nonneg c) dist_nonneg) hcone
+    have hdisc : c * D ^ 2 ≤ A ^ 2 := by
+      have hsq := (sq_le_sq₀ (mul_nonneg (Real.sqrt_nonneg c) dist_nonneg) hA_nonneg).mpr hcone
+      rwa [mul_pow, hsq_c] at hsq
+    refine ⟨A / c, div_nonneg hA_nonneg hc.le, ?_⟩
+    rw [ray_mem_closedBall_apollonius_iff_quad_nonpos hk0.le hk1 hv (div_nonneg hA_nonneg hc.le)]
+    have hid : c * (c * (A / c) ^ 2 - 2 * A * (A / c) + D ^ 2) = c * D ^ 2 - A ^ 2 := by
+      field_simp [hc.ne']
+      ring
+    nlinarith
+
+/-- Forward-ray tangency and focal right-angle specification: when `0 < k < 1`, `‖v‖ = 1`, and
+`⟪p₁ -ᵥ p₂, v⟫ = Real.sqrt (1 - k ^ 2) * dist p₁ p₂`, the parameter
+`s₀ = dist p₁ p₂ / Real.sqrt (1 - k ^ 2)` is nonnegative, places `(s₀ • v) +ᵥ p₂` on
+`apolloniusSphere p₁ p₂ k` at distance `k * s₀` from `p₁`, is the unique `s ≥ 0` satisfying
+`dist ((s • v) +ᵥ p₂) p₁ ≤ k * s`, and satisfies the right-angle identity
+`⟪((s₀ • v) +ᵥ p₂) -ᵥ p₁, p₂ -ᵥ p₁⟫ = 0`. -/
+theorem ray_apollonius_tangent_spec {p₁ p₂ : P} {k : ℝ} {v : V} (hk0 : 0 < k) (hk1 : k < 1)
+    (hv : ‖v‖ = 1) (htan : ⟪p₁ -ᵥ p₂, v⟫ = Real.sqrt (1 - k ^ 2) * dist p₁ p₂) :
+    let s₀ : ℝ := dist p₁ p₂ / Real.sqrt (1 - k ^ 2)
+    0 ≤ s₀ ∧
+      (s₀ • v) +ᵥ p₂ ∈ apolloniusSphere p₁ p₂ k ∧
+      dist ((s₀ • v) +ᵥ p₂) p₁ = k * s₀ ∧
+      (∀ s : ℝ, 0 ≤ s → dist ((s • v) +ᵥ p₂) p₁ ≤ k * s → s = s₀) ∧
+      ⟪((s₀ • v) +ᵥ p₂) -ᵥ p₁, p₂ -ᵥ p₁⟫ = 0 := by
+  let β : ℝ := Real.sqrt (1 - k ^ 2)
+  have hc : 0 < 1 - k ^ 2 := sub_pos.mpr (sq_lt_one_iff₀ hk0.le |>.mpr hk1)
+  have hβ_pos : 0 < β := Real.sqrt_pos.mpr hc
+  have hβ_sq : β ^ 2 = 1 - k ^ 2 := Real.sq_sqrt hc.le
+  let s₀ : ℝ := dist p₁ p₂ / β
+  have hs₀ : 0 ≤ s₀ := div_nonneg dist_nonneg hβ_pos.le
+  have hquad_zero : dist ((s₀ • v) +ᵥ p₂) p₁ ^ 2 - (k * s₀) ^ 2 = 0 := by
+    rw [ray_apollonius_quad_eq hv s₀, htan]
+    dsimp [s₀, β]
+    field_simp [hβ_pos.ne']
+    rw [Real.sq_sqrt hc.le]
+    ring
+  have hdist_s₀ : dist ((s₀ • v) +ᵥ p₂) p₁ = k * s₀ :=
+    (sq_eq_sq₀ dist_nonneg (mul_nonneg hk0.le hs₀)).mp (sub_eq_zero.mp hquad_zero)
+  have hmem_s₀ : (s₀ • v) +ᵥ p₂ ∈ apolloniusSphere p₁ p₂ k := by
+    rw [mem_apolloniusSphere_iff hk0.le hk1.ne, hdist_s₀, dist_eq_norm_vsub V, vadd_vsub,
+      norm_smul, Real.norm_of_nonneg hs₀, hv, mul_one]
+  refine ⟨hs₀, hmem_s₀, hdist_s₀, ?_, ?_⟩
+  · intro s hs hle
+    have hq_le : (1 - k ^ 2) * s ^ 2 - 2 * ⟪p₁ -ᵥ p₂, v⟫ * s + dist p₁ p₂ ^ 2 ≤ 0 := by
+      rw [← ray_apollonius_quad_eq hv s]
+      linarith [(sq_le_sq₀ dist_nonneg (mul_nonneg hk0.le hs)).mpr hle]
+    have hsq_le : (β * s - dist p₁ p₂) ^ 2 ≤ 0 := by
+      have hid : (β * s - dist p₁ p₂) ^ 2 =
+          (1 - k ^ 2) * s ^ 2 - 2 * ⟪p₁ -ᵥ p₂, v⟫ * s + dist p₁ p₂ ^ 2 := by
+        rw [htan]
+        dsimp [β]
+        calc
+          (Real.sqrt (1 - k ^ 2) * s - dist p₁ p₂) ^ 2 =
+              Real.sqrt (1 - k ^ 2) ^ 2 * s ^ 2 -
+                2 * (Real.sqrt (1 - k ^ 2) * dist p₁ p₂) * s + dist p₁ p₂ ^ 2 := by ring
+          _ = (1 - k ^ 2) * s ^ 2 - 2 * (Real.sqrt (1 - k ^ 2) * dist p₁ p₂) * s +
+              dist p₁ p₂ ^ 2 := by rw [hβ_sq]
+      linarith
+    have hlin : β * s = dist p₁ p₂ := by nlinarith [sq_nonneg (β * s - dist p₁ p₂)]
+    exact eq_div_of_mul_eq hβ_pos.ne' (by linarith)
+  · have hvsub₁ : ((s₀ • v) +ᵥ p₂) -ᵥ p₁ = s₀ • v - (p₁ -ᵥ p₂) := by
+      rw [vadd_vsub_assoc, sub_eq_add_neg, neg_vsub_eq_vsub_rev]
+    have hvsub₂ : p₂ -ᵥ p₁ = -(p₁ -ᵥ p₂) := (neg_vsub_eq_vsub_rev p₁ p₂).symm
+    rw [hvsub₁, hvsub₂, inner_neg_right, inner_sub_left, real_inner_smul_left,
+      real_inner_comm (p₁ -ᵥ p₂) v, real_inner_self_eq_norm_sq, ← dist_eq_norm_vsub V p₁ p₂, htan]
+    dsimp [s₀, β]
+    field_simp [hβ_pos.ne']
+    ring
+
+/-- At forward-ray tangency `⟪p₁ -ᵥ p₂, v⟫ = Real.sqrt (1 - k ^ 2) * dist p₁ p₂`, the radius
+vector of `apolloniusSphere p₁ p₂ k` at `((dist p₁ p₂ / Real.sqrt (1 - k ^ 2)) • v) +ᵥ p₂` is
+orthogonal to the ray direction `v`. -/
+theorem inner_ray_apollonius_tangent_center_eq_zero {p₁ p₂ : P} {k : ℝ} {v : V} (hk0 : 0 < k)
+    (hk1 : k < 1) (hv : ‖v‖ = 1) (htan : ⟪p₁ -ᵥ p₂, v⟫ = Real.sqrt (1 - k ^ 2) * dist p₁ p₂) :
+    let s₀ : ℝ := dist p₁ p₂ / Real.sqrt (1 - k ^ 2)
+    ⟪((s₀ • v) +ᵥ p₂) -ᵥ apolloniusCenter p₁ p₂ k, v⟫ = 0 := by
+  let β : ℝ := Real.sqrt (1 - k ^ 2)
+  have hc : 0 < 1 - k ^ 2 := sub_pos.mpr (sq_lt_one_iff₀ hk0.le |>.mpr hk1)
+  have hβ_pos : 0 < β := Real.sqrt_pos.mpr hc
+  let s₀ : ℝ := dist p₁ p₂ / β
+  have hvsub : ((s₀ • v) +ᵥ p₂) -ᵥ apolloniusCenter p₁ p₂ k =
+      s₀ • v - (1 / (1 - k ^ 2)) • (p₁ -ᵥ p₂) := by
+    rw [← vsub_sub_vsub_cancel_right ((s₀ • v) +ᵥ p₂) (apolloniusCenter p₁ p₂ k) p₂, vadd_vsub,
+      apolloniusCenter_vsub_right (sub_ne_zero.mp hc.ne').symm]
+  change ⟪((s₀ • v) +ᵥ p₂) -ᵥ apolloniusCenter p₁ p₂ k, v⟫ = 0
+  rw [hvsub, inner_sub_left, real_inner_smul_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq, hv, one_pow, mul_one, htan]
+  dsimp [s₀, β]
+  field_simp [hc.ne', hβ_pos.ne']
+  rw [Real.sq_sqrt hc.le]
+  ring
+
+/-- Strict interior forward-ray chord characterization: when `0 < k < 1`, `‖v‖ = 1`, and
+`Real.sqrt (1 - k ^ 2) * dist p₁ p₂ < ⟪p₁ -ᵥ p₂, v⟫`, the entry and exit parameters
+`s₁, s₂ = (⟪p₁ -ᵥ p₂, v⟫ ∓ δ) / (1 - k ^ 2)` with
+`δ = Real.sqrt (⟪p₁ -ᵥ p₂, v⟫ ^ 2 - (1 - k ^ 2) * dist p₁ p₂ ^ 2)` satisfy `0 ≤ s₁ < s₂`, place
+both ray points on `apolloniusSphere p₁ p₂ k`, and cut out `[s₁, s₂]` as the exact closed-ball
+interception interval on `[0, ∞)`. -/
+theorem ray_mem_closedBall_apollonius_iff_mem_Icc {p₁ p₂ : P} {k : ℝ} {v : V} (hk0 : 0 < k)
+    (hk1 : k < 1) (hv : ‖v‖ = 1) (hlt : Real.sqrt (1 - k ^ 2) * dist p₁ p₂ < ⟪p₁ -ᵥ p₂, v⟫) :
+    let c : ℝ := 1 - k ^ 2
+    let δ : ℝ := Real.sqrt (⟪p₁ -ᵥ p₂, v⟫ ^ 2 - c * dist p₁ p₂ ^ 2)
+    let s₁ : ℝ := (⟪p₁ -ᵥ p₂, v⟫ - δ) / c
+    let s₂ : ℝ := (⟪p₁ -ᵥ p₂, v⟫ + δ) / c
+    0 ≤ s₁ ∧ s₁ < s₂ ∧
+      (s₁ • v) +ᵥ p₂ ∈ apolloniusSphere p₁ p₂ k ∧
+      (s₂ • v) +ᵥ p₂ ∈ apolloniusSphere p₁ p₂ k ∧
+      ∀ s : ℝ, 0 ≤ s →
+        ((s • v) +ᵥ p₂ ∈
+            Metric.closedBall (apolloniusCenter p₁ p₂ k) (apolloniusRadius p₁ p₂ k) ↔
+          s ∈ Set.Icc s₁ s₂) := by
+  let c : ℝ := 1 - k ^ 2
+  let A : ℝ := ⟪p₁ -ᵥ p₂, v⟫
+  let D : ℝ := dist p₁ p₂
+  have hc : 0 < c := sub_pos.mpr (sq_lt_one_iff₀ hk0.le |>.mpr hk1)
+  have hA_pos : 0 < A := lt_of_le_of_lt (mul_nonneg (Real.sqrt_nonneg c) dist_nonneg) hlt
+  have hdisc_pos : 0 < A ^ 2 - c * D ^ 2 := by
+    have hsq := (sq_lt_sq₀ (mul_nonneg (Real.sqrt_nonneg c) dist_nonneg) hA_pos.le).mpr hlt
+    rw [mul_pow, Real.sq_sqrt hc.le] at hsq
+    linarith
+  let δ : ℝ := Real.sqrt (A ^ 2 - c * D ^ 2)
+  have hδ_pos : 0 < δ := Real.sqrt_pos.mpr hdisc_pos
+  have hδ_sq : δ ^ 2 = A ^ 2 - c * D ^ 2 := Real.sq_sqrt hdisc_pos.le
+  have hδ_le_A : δ ≤ A := by
+    refine (sq_le_sq₀ hδ_pos.le hA_pos.le).mp ?_
+    rw [hδ_sq]
+    nlinarith [sq_nonneg D]
+  let s₁ : ℝ := (A - δ) / c
+  let s₂ : ℝ := (A + δ) / c
+  have hs₁_nonneg : 0 ≤ s₁ := div_nonneg (sub_nonneg.mpr hδ_le_A) hc.le
+  have hs₂_nonneg : 0 ≤ s₂ := div_nonneg (by linarith) hc.le
+  have hs₁₂ : s₁ < s₂ := div_lt_div_of_pos_right (by linarith) hc
+  have hfac : ∀ s : ℝ, c * (c * s ^ 2 - 2 * A * s + D ^ 2) = c ^ 2 * (s - s₁) * (s - s₂) := by
+    intro s
+    have h1 : (c * s - A) ^ 2 - δ ^ 2 = c * (c * s ^ 2 - 2 * A * s + D ^ 2) := by
+      rw [hδ_sq]; ring
+    have h2 : c ^ 2 * (s - (A - δ) / c) * (s - (A + δ) / c) = (c * s - A) ^ 2 - δ ^ 2 := by
+      field_simp [hc.ne']; ring
+    exact h1.symm.trans h2.symm
+  have hmem_root : ∀ s : ℝ, 0 ≤ s → (s = s₁ ∨ s = s₂) →
+      (s • v) +ᵥ p₂ ∈ apolloniusSphere p₁ p₂ k := by
+    intro s hs hroot
+    have hq0 : c * s ^ 2 - 2 * A * s + D ^ 2 = 0 := by
+      have hmul := hfac s
+      rcases hroot with rfl | rfl
+      · simp only [sub_self, mul_zero, zero_mul, mul_eq_zero] at hmul
+        exact hmul.resolve_left hc.ne'
+      · simp only [sub_self, mul_zero, mul_eq_zero] at hmul
+        exact hmul.resolve_left hc.ne'
+    have hd_z : dist ((s • v) +ᵥ p₂) p₁ = k * s := by
+      refine (sq_eq_sq₀ dist_nonneg (mul_nonneg hk0.le hs)).mp ?_
+      have hray := ray_apollonius_quad_eq (p₁ := p₁) (p₂ := p₂) (k := k) hv s
+      linarith
+    have hd_t : dist ((s • v) +ᵥ p₂) p₂ = s := by
+      rw [dist_eq_norm_vsub V, vadd_vsub, norm_smul, Real.norm_of_nonneg hs, hv, mul_one]
+    rw [mem_apolloniusSphere_iff hk0.le hk1.ne, hd_z, hd_t]
+  refine ⟨hs₁_nonneg, hs₁₂, hmem_root s₁ hs₁_nonneg (Or.inl rfl),
+    hmem_root s₂ hs₂_nonneg (Or.inr rfl), ?_⟩
+  intro s hs
+  rw [ray_mem_closedBall_apollonius_iff_quad_nonpos hk0.le hk1 hv hs, Set.mem_Icc]
+  constructor
+  · intro hq
+    have hprod : c ^ 2 * (s - s₁) * (s - s₂) ≤ 0 := by
+      rw [← hfac s]; exact mul_nonpos_of_nonneg_of_nonpos hc.le hq
+    constructor
+    · by_contra hlt₁
+      push Not at hlt₁
+      have hpos : 0 < c ^ 2 * (s - s₁) * (s - s₂) := by
+        have hpos₁₂ : 0 < (s - s₁) * (s - s₂) :=
+          mul_pos_of_neg_of_neg (sub_neg.mpr hlt₁) (sub_neg.mpr (lt_trans hlt₁ hs₁₂))
+        nlinarith [sq_pos_of_pos hc]
+      linarith
+    · by_contra hgt₂
+      push Not at hgt₂
+      have hpos : 0 < c ^ 2 * (s - s₁) * (s - s₂) := by
+        have hpos₁₂ : 0 < (s - s₁) * (s - s₂) :=
+          mul_pos (sub_pos.mpr (lt_trans hs₁₂ hgt₂)) (sub_pos.mpr hgt₂)
+        nlinarith [sq_pos_of_pos hc]
+      linarith
+  · rintro ⟨hs₁_le, hs_le₂⟩
+    have hcq : c * (c * s ^ 2 - 2 * A * s + D ^ 2) ≤ 0 := by
+      rw [hfac s]
+      exact mul_nonpos_of_nonneg_of_nonpos
+        (mul_nonneg (sq_nonneg c) (sub_nonneg.mpr hs₁_le)) (sub_nonpos.mpr hs_le₂)
+    exact nonpos_of_mul_nonpos_right hcq hc
+
+/-- Unique forward-ray interception characterization: for `0 < k < 1` and a unit vector `‖v‖ = 1`,
+there exists a unique `s ≥ 0` on the forward ray entering the closed Apollonius ball if and only if
+`⟪p₁ -ᵥ p₂, v⟫ = Real.sqrt (1 - k ^ 2) * dist p₁ p₂`. -/
+theorem existsUnique_nonneg_ray_mem_closedBall_apollonius_iff {p₁ p₂ : P} {k : ℝ} {v : V}
+    (hk0 : 0 < k) (hk1 : k < 1) (hv : ‖v‖ = 1) :
+    (∃! s : ℝ, 0 ≤ s ∧
+        (s • v) +ᵥ p₂ ∈
+          Metric.closedBall (apolloniusCenter p₁ p₂ k) (apolloniusRadius p₁ p₂ k)) ↔
+      ⟪p₁ -ᵥ p₂, v⟫ = Real.sqrt (1 - k ^ 2) * dist p₁ p₂ := by
+  constructor
+  · rintro ⟨s, hs, huniq⟩
+    have hle : Real.sqrt (1 - k ^ 2) * dist p₁ p₂ ≤ ⟪p₁ -ᵥ p₂, v⟫ :=
+      (exists_nonneg_ray_mem_closedBall_apollonius_iff hk0 hk1 hv).mp ⟨s, hs⟩
+    rcases lt_or_eq_of_le hle with hlt | heq
+    · obtain ⟨hs₁, hs₁₂, -, -, hIcc⟩ := ray_mem_closedBall_apollonius_iff_mem_Icc hk0 hk1 hv hlt
+      let c : ℝ := 1 - k ^ 2
+      let δ : ℝ := Real.sqrt (⟪p₁ -ᵥ p₂, v⟫ ^ 2 - c * dist p₁ p₂ ^ 2)
+      let s₁ : ℝ := (⟪p₁ -ᵥ p₂, v⟫ - δ) / c
+      let s₂ : ℝ := (⟪p₁ -ᵥ p₂, v⟫ + δ) / c
+      have hs₂ : 0 ≤ s₂ := le_trans hs₁ hs₁₂.le
+      have heq₁ : s₁ = s := huniq s₁ ⟨hs₁, (hIcc s₁ hs₁).mpr ⟨le_rfl, hs₁₂.le⟩⟩
+      have heq₂ : s₂ = s := huniq s₂ ⟨hs₂, (hIcc s₂ hs₂).mpr ⟨hs₁₂.le, le_rfl⟩⟩
+      exact False.elim (hs₁₂.ne (heq₁.trans heq₂.symm))
+    · exact heq.symm
+  · intro htan
+    obtain ⟨hs₀, -, hd₀, huniq, -⟩ := ray_apollonius_tangent_spec hk0 hk1 hv htan
+    let s₀ : ℝ := dist p₁ p₂ / Real.sqrt (1 - k ^ 2)
+    refine ⟨s₀, ⟨hs₀, (ray_mem_closedBall_apollonius_iff hk0.le hk1 hv hs₀).mpr hd₀.le⟩, ?_⟩
+    rintro s ⟨hs, hmem⟩
+    exact huniq s hs ((ray_mem_closedBall_apollonius_iff hk0.le hk1 hv hs).mp hmem)
+
+end ForwardRay
+
+/-! ### Section 5: Planar Benchmark Witnesses and Threshold Sharpness -/
 
 section PlanarWitnesses
 
@@ -995,7 +1348,7 @@ section PlanarWitnesses
 ratio `k = 4 / 5`: center `(164 / 9, 0)`, radius `160 / 9`, horizontal diameter endpoints
 `(4 / 9, 0)` and `(36, 0)`, interior point `(3, 0)`, off-axis boundary point `(4, 32 / 3)`, and
 exterior point `(0, 4)`. -/
-theorem exists_apolloniusSphere_planar_witness :
+private theorem exists_apolloniusSphere_planar_witness :
     let p₁ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![4, 0]
     let p₂ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![-4, 0]
     let s := apolloniusSphere p₁ p₂ (4 / 5)
@@ -1069,7 +1422,7 @@ theorem exists_apolloniusSphere_planar_witness :
 
 /-- Planar circle-disk intersection witness: for `p₁ = (4, 0)`, `p₂ = (-4, 0)`, and `k = 4 / 5`,
 `apolloniusSphere p₁ p₂ (4 / 5)` intersects the open disk `Metric.ball p₁ 5`. -/
-theorem exists_apolloniusSphere_inter_ball_witness :
+private theorem exists_apolloniusSphere_inter_ball_witness :
     let p₁ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![4, 0]
     let p₂ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![-4, 0]
     let s := apolloniusSphere p₁ p₂ (4 / 5)
@@ -1095,7 +1448,7 @@ theorem exists_apolloniusSphere_inter_ball_witness :
 /-- Planar threshold sharpness witness at `k = 1`: for `p₁ = (4, 0)` and `p₂ = (-4, 0)` in
 `EuclideanSpace ℝ (Fin 2)`, the equal-ratio locus `{x | dist x p₁ = dist x p₂}` is the vertical
 axis `{x | x 0 = 0}` and does not equal any sphere in `EuclideanSpace ℝ (Fin 2)`. -/
-theorem not_exists_sphere_eq_perpBisector_planar_witness :
+private theorem not_exists_sphere_eq_perpBisector_planar_witness :
     let p₁ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![4, 0]
     let p₂ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![-4, 0]
     (∀ x : EuclideanSpace ℝ (Fin 2), dist x p₁ = dist x p₂ ↔ x 0 = 0) ∧

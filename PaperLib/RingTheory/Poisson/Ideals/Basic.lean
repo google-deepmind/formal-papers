@@ -346,7 +346,7 @@ theorem IsPoissonBracket.isPoissonIdeal_span_iff {B : P →ₗ[R] P →ₗ[R] P}
 /-- Kernel `RingHom.ker φ` of a Poisson algebra morphism `φ : P →ₐ[R] Q` is a Poisson ideal. -/
 theorem IsPoissonAlgHom.isPoissonIdeal_ker {B₁ : P →ₗ[R] P →ₗ[R] P} {B₂ : Q →ₗ[R] Q →ₗ[R] Q}
     {φ : P →ₐ[R] Q} (hφ : IsPoissonAlgHom B₁ B₂ φ) :
-    B₁.IsPoissonIdeal (RingHom.ker φ) := by
+    B₁.IsPoissonIdeal (RingHom.ker (φ : P →+* Q)) := by
   change B₁.IsPoissonIdeal (RingHom.ker φ.toRingHom)
   rw [RingHom.ker_eq_comap_bot]; exact hφ.isPoissonIdeal_comap (isPoissonIdeal_bot B₂)
 
@@ -374,14 +374,16 @@ theorem IsPoissonAlgHom.isPoissonSubalgebra_range {B₁ : P →ₗ[R] P →ₗ[R
   rintro _ ⟨f, rfl⟩ _ ⟨g, rfl⟩; exact ⟨B₁ f g, hφ' f g⟩
 
 /-- First Isomorphism Theorem for Poisson `R`-algebras: for any Poisson morphism `φ : P →ₐ[R] Q`,
-the canonical algebra isomorphism `Ideal.quotientKerEquivRange φ` from `P ⧸ RingHom.ker φ` onto
-`φ.range` is a Poisson algebra morphism onto `(φ.range, B₂.restrictSubalgebra φ.range _)`. -/
+the canonical algebra isomorphism `Ideal.quotientKerEquivRange φ` from
+`P ⧸ RingHom.ker (φ : P →+* Q)` onto `φ.range` is a Poisson algebra morphism onto
+`(φ.range, B₂.restrictSubalgebra φ.range _)`. -/
 theorem IsPoissonAlgHom.isPoissonAlgHom_quotientKerEquivRange {B₁ : P →ₗ[R] P →ₗ[R] P}
     {B₂ : Q →ₗ[R] Q →ₗ[R] Q} (hB₁ : B₁.IsPoissonBracket)
     {φ : P →ₐ[R] Q} (hφ : IsPoissonAlgHom B₁ B₂ φ)
-    {hker : B₁.IsPoissonIdeal (RingHom.ker φ)}
+    {hker : B₁.IsPoissonIdeal (RingHom.ker (φ : P →+* Q))}
     {hrange : B₂.IsPoissonSubalgebra φ.range} :
-    IsPoissonAlgHom (hB₁.quotient (RingHom.ker φ) hker) (B₂.restrictSubalgebra φ.range hrange)
+    IsPoissonAlgHom (hB₁.quotient (RingHom.ker (φ : P →+* Q)) hker)
+      (B₂.restrictSubalgebra φ.range hrange)
       (Ideal.quotientKerEquivRange φ).toAlgHom := by
   rw [isPoissonAlgHom_iff]
   have hφ' := (isPoissonAlgHom_iff B₁ B₂ φ).mp hφ
@@ -393,13 +395,14 @@ theorem IsPoissonAlgHom.isPoissonAlgHom_quotientKerEquivRange {B₁ : P →ₗ[R
 
 /-- Inverse direction of the First Isomorphism Theorem for Poisson `R`-algebras:
 `(Ideal.quotientKerEquivRange φ).symm` is a Poisson algebra morphism from `φ.range` onto
-`P ⧸ RingHom.ker φ`. -/
+`P ⧸ RingHom.ker (φ : P →+* Q)`. -/
 theorem IsPoissonAlgHom.isPoissonAlgHom_quotientKerEquivRange_symm {B₁ : P →ₗ[R] P →ₗ[R] P}
     {B₂ : Q →ₗ[R] Q →ₗ[R] Q} (hB₁ : B₁.IsPoissonBracket)
     {φ : P →ₐ[R] Q} (hφ : IsPoissonAlgHom B₁ B₂ φ)
-    {hker : B₁.IsPoissonIdeal (RingHom.ker φ)}
+    {hker : B₁.IsPoissonIdeal (RingHom.ker (φ : P →+* Q))}
     {hrange : B₂.IsPoissonSubalgebra φ.range} :
-    IsPoissonAlgHom (B₂.restrictSubalgebra φ.range hrange) (hB₁.quotient (RingHom.ker φ) hker)
+    IsPoissonAlgHom (B₂.restrictSubalgebra φ.range hrange)
+      (hB₁.quotient (RingHom.ker (φ : P →+* Q)) hker)
       (Ideal.quotientKerEquivRange φ).symm.toAlgHom :=
   (hφ.isPoissonAlgHom_quotientKerEquivRange hB₁).symm_of_algEquiv
 

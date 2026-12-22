@@ -37,6 +37,11 @@ extended-metric, metric, and bornological coarse structures with strict separati
   `Pi.instCoarseSpace`.
 - `CoarseSpace.ofPseudoEMetricSpace`, `CoarseSpace.ofPseudoMetricSpace`,
   `CoarseSpace.ofBornology`.
+
+## References
+
+* Najmeh Khajoei, *Unified dynamical systems on coarse spaces*, arXiv:2105.02729 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -864,7 +869,7 @@ theorem comap_subtype_ofPseudoMetricSpace_eq {X : Type*} [PseudoMetricSpace X] (
       ofPseudoMetricSpace (Subtype p) := by
   ext E; rw [isControlled_comap_iff, isControlled_ofPseudoMetricSpace_iff,
     isControlled_ofPseudoMetricSpace_iff]
-  refine ⟨fun ⟨R, hR₀, hR⟩ ↦ ⟨R, hR₀, fun q hq ↦ hR (q.1.1, q.2.1) ⟨q, hq, rfl⟩⟩,
+  refine ⟨fun ⟨R, hR₀, hR⟩ ↦ ⟨R, hR₀, fun q hq ↦ hR (q.1.val, q.2.val) ⟨q, hq, rfl⟩⟩,
     fun ⟨R, hR₀, hR⟩ ↦ ⟨R, hR₀, ?_⟩⟩
   rintro _ ⟨q, hq, rfl⟩; exact hR q hq
 

@@ -242,12 +242,12 @@ private theorem evalWord_surj {K : Type u} (T : RootedTree4 K) (x : K) :
         have hpr : T.parent y ≠ T.root := hL ▸ hr
         rcases T.nodeChild_surj (T.parent y) hpr y hroot rfl with ⟨i, hi⟩
         let aSub := (otherLetterEquiv (invLetter b)).symm i
-        refine ⟨aSub.1 :: b :: tl, ?_, ?_⟩
+        refine ⟨aSub.val :: b :: tl, ?_, ?_⟩
         · rw [FreeGroup.isReduced_cons_cons]
-          exact ⟨ne_invLetter_iff.mp aSub.2, hred⟩
-        · rw [evalWord, dite_eq_left_of_eq_true (eq_true aSub.2),
+          exact ⟨ne_invLetter_iff.mp aSub.property, hred⟩
+        · rw [evalWord, dite_eq_left_of_eq_true (eq_true aSub.property),
           dite_eq_left_of_eq_true (eq_true hr)]
-          have hsub : (⟨aSub.1, aSub.2⟩ : {ℓ' // ℓ' ≠ invLetter b}) = aSub := rfl
+          have hsub : (⟨aSub.val, aSub.property⟩ : {ℓ' // ℓ' ≠ invLetter b}) = aSub := rfl
           rw [hsub, Equiv.apply_symm_apply]
           have hcast : T.nodeChild (evalWord T (b :: tl)) hr i =
               T.nodeChild (T.parent y) hpr i := by
@@ -1390,8 +1390,8 @@ theorem exists_free_bounded_freeGroup_action_of_equiv_fin3
     let βq (q : Quotient compSetoid) :
         {x : X // Quotient.mk compSetoid x = q} × Fin 3 ≃
           {x : X // Quotient.mk compSetoid x = q} :=
-      { toFun := fun ⟨x, i⟩ ↦ ⟨β (x.1, i), (hmk_c x.1 i).trans x.2⟩
-        invFun := fun y ↦ (⟨p y.1, (hmk_p y.1).trans y.2⟩, (β.symm y.1).2)
+      { toFun := fun ⟨x, i⟩ ↦ ⟨β (x.val, i), (hmk_c x.val i).trans x.property⟩
+        invFun := fun y ↦ (⟨p y.val, (hmk_p y.val).trans y.property⟩, (β.symm y.val).2)
         left_inv := fun ⟨⟨x, hx⟩, i⟩ ↦ by
           apply Prod.ext
           · apply Subtype.ext; simp [p]
@@ -1401,8 +1401,8 @@ theorem exists_free_bounded_freeGroup_action_of_equiv_fin3
           exact β.apply_symm_apply y }
     have hpq_iter : ∀ (q : Quotient compSetoid) (m : ℕ)
         (x : {x : X // Quotient.mk compSetoid x = q}),
-        ((fun z : {x : X // Quotient.mk compSetoid x = q} ↦ ((βq q).symm z).1)^[m] x).1 =
-          p^[m] x.1 := by
+        ((fun z : {x : X // Quotient.mk compSetoid x = q} ↦ ((βq q).symm z).1)^[m] x).val =
+          p^[m] x.val := by
       intro q m
       induction m with
       | zero => intro x; rfl
@@ -1419,8 +1419,8 @@ theorem exists_free_bounded_freeGroup_action_of_equiv_fin3
             dist x (γ • x) ≤ 2 * R * (FreeGroup.norm γ : ℝ) := by
       intro q
       have : Nonempty {x : X // Quotient.mk compSetoid x = q} := ⟨⟨q.out, Quotient.out_eq q⟩⟩
-      refine exists_free_action_on_component (βq q) (fun x i ↦ hR x.1 i) (fun x y ↦ ?_)
-      rcases Quotient.exact (x.2.trans y.2.symm) with ⟨m, n, hmn⟩
+      refine exists_free_action_on_component (βq q) (fun x i ↦ hR x.val i) (fun x y ↦ ?_)
+      rcases Quotient.exact (x.property.trans y.property.symm) with ⟨m, n, hmn⟩
       exact ⟨m, n, Subtype.ext (by rw [hpq_iter, hpq_iter, hmn])⟩
     let act (q : Quotient compSetoid) := (hcomp q).choose
     have hact_free (q : Quotient compSetoid) := (hcomp q).choose_spec.1

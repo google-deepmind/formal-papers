@@ -27,6 +27,12 @@ Laplace-type and tail-equivalent convolution asymptotics are developed in
   `Asymptotics.convolution_isEquivalent_of_lt_one_ge_one`,
   `Asymptotics.convolution_isEquivalent_of_lt_one_lt_one`,
   `Asymptotics.convolution_isEquivalent_of_add_eq_one` (and `_of_antitone` companions).
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1059,7 +1065,6 @@ theorem convolution_isEquivalent_of_lt_one_lt_one {r q : ℝ → ℝ} {θ η : �
   let f : ℝ → ℝ := fun v ↦ v ^ (a - 1) * (1 - v) ^ (b - 1)
   have hf_int : IntervalIntegrable f volume 0 1 :=
     TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb
-      (mem_Icc.2 ⟨le_rfl, zero_le_one⟩) (mem_Icc.2 ⟨zero_le_one, le_rfl⟩)
   have hf_eval : ∫ v in (0 : ℝ)..1, f v = B :=
     TauCeti.integral_rpow_mul_one_sub_rpow ha hb
   have h_tendsto_delta : Tendsto

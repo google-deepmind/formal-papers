@@ -2,6 +2,11 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Analysis.ODE.GlobalSolution
 
@@ -45,6 +50,11 @@ neither forward invariance of `U` nor sign definiteness or lower boundedness of 
 - `ODE.tendsto_inf_atTop_zero_of_not_mapClusterPt_posOrthant`,
   `ODE.tendsto_inf_atTop_zero_of_orbitalDeriv_lt_zero`,
   `ODE.tendsto_inf_atTop_zero_of_orbitalDeriv_gt_zero`.
+
+## References
+
+* Naghmeh Akhavan, James A. Yorke, *Extinction of multiple populations and a team of Die-out
+  Lyapunov functions*, arXiv:2203.01432 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -390,37 +400,37 @@ theorem exists_localFlow_agreement {U : Set E} {F : E → E} {xStar : E} (hU : I
     fun y t₁ s ↦ ODE.globalSolution_add g hgK y t₁ s, hΦ_ball, ?_⟩
   intro a γ hγ t₀ ht₀ hγ₀
   let I : Set ℝ := Icc (-δ) δ
-  have hγ_cont : Continuous fun s : ↥I ↦ γ (t₀ + s.1) := by
-    refine hγ.continuousOn.comp_continuous (continuous_const.add continuous_subtype_val) ?_
+  have hγ_cont : Continuous fun s : ↥I ↦ γ (t₀ + s.val) := by
+    refine hγ.continuousOn.comp_continuous (continuous_const.add continuous_subtypeVal) ?_
     intro s
     simp only [mem_Ici]
-    linarith [s.2.1]
-  have hΦ_sub_cont : Continuous fun s : ↥I ↦ Φ (γ t₀) s.1 :=
-    (ODE.continuous_globalSolution_apply g hgK (γ t₀)).comp continuous_subtype_val
-  let S : Set ↥I := {s : ↥I | γ (t₀ + s.1) = Φ (γ t₀) s.1}
+    linarith [s.property.1]
+  have hΦ_sub_cont : Continuous fun s : ↥I ↦ Φ (γ t₀) s.val :=
+    (ODE.continuous_globalSolution_apply g hgK (γ t₀)).comp continuous_subtypeVal
+  let S : Set ↥I := {s : ↥I | γ (t₀ + s.val) = Φ (γ t₀) s.val}
   have hS_closed : IsClosed S := isClosed_eq hγ_cont hΦ_sub_cont
   have hS_open : IsOpen S := by
     rw [Metric.isOpen_iff]
     intro s₀ hs₀
-    have hs₀_mem : γ (t₀ + s₀.1) ∈ ball xStar r := by
-      have hchange : γ (t₀ + s₀.1) = Φ (γ t₀) s₀.1 := hs₀
+    have hs₀_mem : γ (t₀ + s₀.val) ∈ ball xStar r := by
+      have hchange : γ (t₀ + s₀.val) = Φ (γ t₀) s₀.val := hs₀
       rw [hchange]
-      exact (hΦ_ball (γ t₀) hγ₀ s₀.1 s₀.2).1
+      exact (hΦ_ball (γ t₀) hγ₀ s₀.val s₀.property).1
     obtain ⟨ε, hε, hε_ball⟩ := Metric.isOpen_iff.mp (isOpen_ball.preimage hγ_cont) s₀ hs₀_mem
     let ε' : ℝ := ε / 2
     have hε' : 0 < ε' := half_pos hε
     refine ⟨ε', hε', fun s hs ↦ ?_⟩
-    let a₁ : ℝ := max (-δ) (s₀.1 - ε')
-    let b₁ : ℝ := min δ (s₀.1 + ε')
-    have ha₁_le : a₁ ≤ s₀.1 := max_le s₀.2.1 (by linarith)
-    have hb₁_ge : s₀.1 ≤ b₁ := le_min s₀.2.2 (by linarith)
+    let a₁ : ℝ := max (-δ) (s₀.val - ε')
+    let b₁ : ℝ := min δ (s₀.val + ε')
+    have ha₁_le : a₁ ≤ s₀.val := max_le s₀.property.1 (by linarith)
+    have hb₁_ge : s₀.val ≤ b₁ := le_min s₀.property.2 (by linarith)
     have hu_in_ball : ∀ u ∈ Icc a₁ b₁, γ (t₀ + u) ∈ closedBall xStar r := by
       intro u hu
       have huI : u ∈ I := ⟨(le_max_left _ _).trans hu.1, hu.2.trans (min_le_left _ _)⟩
       have hudist : dist (⟨u, huI⟩ : ↥I) s₀ < ε := by
         rw [Subtype.dist_eq, Real.dist_eq, abs_lt]
-        have h1 : s₀.1 - ε' ≤ u := (le_max_right (-δ) (s₀.1 - ε')).trans hu.1
-        have h2 : u ≤ s₀.1 + ε' := hu.2.trans (min_le_right δ (s₀.1 + ε'))
+        have h1 : s₀.val - ε' ≤ u := (le_max_right (-δ) (s₀.val - ε')).trans hu.1
+        have h2 : u ≤ s₀.val + ε' := hu.2.trans (min_le_right δ (s₀.val + ε'))
         dsimp only [ε'] at h1 h2
         exact ⟨by linarith, by linarith⟩
       exact ball_subset_closedBall (hε_ball hudist)
@@ -428,8 +438,8 @@ theorem exists_localFlow_agreement {U : Set E} {F : E → E} {xStar : E} (hU : I
       refine hγ.continuousOn.comp (continuous_const.add continuous_id).continuousOn ?_
       intro u hu
       simp only [mem_Ici]
-      linarith [(le_max_left (-δ) (s₀.1 - ε')).trans hu.1]
-    have hleft : EqOn (fun u ↦ γ (t₀ + u)) (Φ (γ t₀)) (Icc a₁ s₀.1) := by
+      linarith [(le_max_left (-δ) (s₀.val - ε')).trans hu.1]
+    have hleft : EqOn (fun u ↦ γ (t₀ + u)) (Φ (γ t₀)) (Icc a₁ s₀.val) := by
       refine ODE_solution_unique_of_mem_Icc_left (v := fun _ z ↦ g z) (s := fun _ ↦ univ)
         (fun _ _ ↦ hgK.lipschitzOnWith)
         (hγ_u_cont.mono (Icc_subset_Icc_right hb₁_ge)) ?_ (fun _ _ ↦ mem_univ _)
@@ -437,19 +447,19 @@ theorem exists_localFlow_agreement {U : Set E} {F : E → E} {xStar : E} (hU : I
         (fun u _ ↦ (ODE.hasDerivAt_globalSolution g hgK (γ t₀) u).hasDerivWithinAt)
         (fun _ _ ↦ mem_univ _) hs₀
       intro u hu
-      have htu : a < t₀ + u := by linarith [le_max_left (-δ) (s₀.1 - ε'), hu.1]
+      have htu : a < t₀ + u := by linarith [le_max_left (-δ) (s₀.val - ε'), hu.1]
       have hd : HasDerivAt (fun v ↦ γ (t₀ + v)) (F (γ (t₀ + u))) u := by
         simpa [Function.comp_def] using
           (hγ.hasDerivAt htu).scomp u ((hasDerivAt_id u).const_add t₀)
       rw [← hgF (hu_in_ball u ⟨hu.1.le, hu.2.trans hb₁_ge⟩)] at hd
       exact hd.hasDerivWithinAt
-    have hright : EqOn (fun u ↦ γ (t₀ + u)) (Φ (γ t₀)) (Icc s₀.1 b₁) := by
+    have hright : EqOn (fun u ↦ γ (t₀ + u)) (Φ (γ t₀)) (Icc s₀.val b₁) := by
       refine ODE_solution_unique (v := fun _ z ↦ g z) (fun _ ↦ hgK)
         (hγ_u_cont.mono (Icc_subset_Icc_left ha₁_le)) ?_
         (ODE.continuous_globalSolution_apply g hgK (γ t₀)).continuousOn
         (fun u _ ↦ (ODE.hasDerivAt_globalSolution g hgK (γ t₀) u).hasDerivWithinAt) hs₀
       intro u hu
-      have htu : a ≤ t₀ + u := by linarith [s₀.2.1, hu.1]
+      have htu : a ≤ t₀ + u := by linarith [s₀.property.1, hu.1]
       have hmap : MapsTo (fun v : ℝ ↦ t₀ + v) (Ici u) (Ici a) := fun v hv ↦ by
         simp only [mem_Ici] at hv ⊢
         linarith
@@ -457,11 +467,11 @@ theorem exists_localFlow_agreement {U : Set E} {F : E → E} {xStar : E} (hU : I
         simpa [Function.comp_def] using (hγ.hasDerivWithinAt htu).scomp u
           ((hasDerivAt_id u).const_add t₀).hasDerivWithinAt hmap
       rwa [← hgF (hu_in_ball u ⟨ha₁_le.trans hu.1, hu.2.le⟩)] at hd
-    have hs_dist : |s.1 - s₀.1| < ε' := by
+    have hs_dist : |s.val - s₀.val| < ε' := by
       simpa [Subtype.dist_eq, Real.dist_eq] using hs
-    rcases le_total s.1 s₀.1 with hle | hge
-    · exact hleft ⟨max_le s.2.1 (by linarith [abs_lt.mp hs_dist]), hle⟩
-    · exact hright ⟨hge, le_min s.2.2 (by linarith [abs_lt.mp hs_dist])⟩
+    rcases le_total s.val s₀.val with hle | hge
+    · exact hleft ⟨max_le s.property.1 (by linarith [abs_lt.mp hs_dist]), hle⟩
+    · exact hright ⟨hge, le_min s.property.2 (by linarith [abs_lt.mp hs_dist])⟩
   have hpre : PreconnectedSpace ↥I := Subtype.preconnectedSpace isPreconnected_Icc
   have h0_mem : (⟨0, ⟨by linarith, by linarith⟩⟩ : ↥I) ∈ S := by
     simp [S, Φ]

@@ -348,10 +348,10 @@ private lemma poincare_const_le_simplex [NeZero d]
     (pow_le_pow_left₀ (div_nonneg Metric.diam_nonneg hr_pos.le) ((div_le_iff₀ hr_pos).mpr hσ) d)
     Metric.diam_nonneg)
 
-/-- **Simplicial Poincaré–Wirtinger inequality** in `W^{1,p}` (`1 ≤ p < ∞`) on a shape-regular
+/-- **Simplicial Poincaré–Wirtinger inequality** in `W^{1,p}` (`1 ≤ p ≤ ∞`) on a shape-regular
 `d`-simplex `T`. -/
 theorem eLpNorm_sub_setAverage_le_simplex [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ (∞ : ℝ≥0∞)) {T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} {σ : ℝ}
+    {T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} {σ : ℝ}
     (hσ : IsShapeRegularSimplex T σ) (v : TauCeti.W1p volume (simplexOpens T) p) :
     eLpNorm (fun x ↦ TauCeti.W1p.value v x - ⨍ y in T.closedInterior, TauCeti.W1p.value v y) p
         (volume.restrict (simplexOpens T)) ≤
@@ -361,9 +361,8 @@ theorem eLpNorm_sub_setAverage_le_simplex [NeZero d] {p : ℝ≥0∞} [Fact (1 �
     simp only [setAverage_eq, Measure.restrict_congr_set (ae_eq_volume_simplexOpens T)]
   rw [havg]
   have hpw := TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_convex (Omega := simplexOpens T)
-    (S := (simplexOpens T : Set (EuclideanSpace ℝ (Fin d)))) hp (convex_simplexOpens T)
-    (isBounded_simplexOpens T) (simplexOpens T).isOpen.nullMeasurableSet subset_rfl
-    (volume_simplexOpens_ne_zero T) v
+    (S := (simplexOpens T : Set (EuclideanSpace ℝ (Fin d)))) (convex_simplexOpens T)
+    (isBounded_simplexOpens T) subset_rfl (volume_simplexOpens_ne_zero T) v
   rw [finrank_euclideanSpace_fin] at hpw
   exact hpw.trans (mul_le_mul_of_nonneg_right
     (ENNReal.ofReal_le_ofReal (poincare_const_le_simplex hσ)) bot_le)
@@ -381,7 +380,7 @@ theorem sqrt_setIntegral_sub_setAverage_sq_le_simplex [NeZero d]
   have : IsFiniteMeasure (volume.restrict (simplexOpens T : Set (EuclideanSpace ℝ (Fin d)))) :=
     ⟨by rw [Measure.restrict_apply_univ]; exact (isBounded_simplexOpens T).measure_lt_top⟩
   let c : ℝ := ⨍ y in T.closedInterior, TauCeti.W1p.value v y
-  have h := eLpNorm_sub_setAverage_le_simplex ENNReal.ofNat_ne_top hσ v
+  have h := eLpNorm_sub_setAverage_le_simplex hσ v
   have hlhs : ‖TauCeti.W1p.value v - Lp.const 2 (volume.restrict (simplexOpens T)) c‖ₑ =
       eLpNorm (fun x ↦ TauCeti.W1p.value v x - c) 2 (volume.restrict (simplexOpens T)) :=
     (TauCeti.eLpNorm_sub_const_eq_enorm c (TauCeti.W1p.value v)).symm
@@ -606,11 +605,9 @@ private lemma norm_trace_sq_le_of_setIntegral_bound [NeZero d]
       ‖tr w‖ ^ 2 ≤ C * (‖TauCeti.W1p.gradient w‖ +
         (Metric.diam T.closedInterior)⁻¹ * ‖TauCeti.W1p.value w‖) * ‖TauCeti.W1p.value w‖} := by
     have hg : Continuous fun w : TauCeti.W1p volume (simplexOpens T) 2 ↦ TauCeti.W1p.gradient w :=
-      (TauCeti.W1p.gradientL (mu := volume) (Omega := simplexOpens T) (p := 2)).continuous.congr
-        fun w ↦ TauCeti.W1p.gradientL_apply w
+      (TauCeti.W1p.gradient (mu := volume) (Omega := simplexOpens T) (p := 2)).continuous
     have hv : Continuous fun w : TauCeti.W1p volume (simplexOpens T) 2 ↦ TauCeti.W1p.value w :=
-      (TauCeti.W1p.valueL (mu := volume) (Omega := simplexOpens T) (p := 2)).continuous.congr
-        fun w ↦ TauCeti.W1p.valueL_apply w
+      (TauCeti.W1p.value (mu := volume) (Omega := simplexOpens T) (p := 2)).continuous
     exact isClosed_le (tr.continuous.norm.pow 2)
       ((continuous_const.mul (hg.norm.add (continuous_const.mul hv.norm))).mul hv.norm)
   have hd := TauCeti.W1p.denseRange_restrictL_ofTestFunctionₗ_openPolyhedron
@@ -741,36 +738,37 @@ theorem exists_refSimplex_iteratedFDeriv_supNorm_le [NeZero d] (k m : ℕ) :
     (polyFunRestrictLM k KHat).comp e.toLinearMap
   have hιVal_inj : Function.Injective ιVal := fun v₁ v₂ hv ↦ e.injective <| Subtype.ext <|
     sub_eq_zero.mp <| polyFunSubmodule_eq_zero_of_eqOn_zero
-      (nonempty_interior_closedInterior (refSimplex d)) (e v₁ - e v₂).2 fun x hx ↦
+      (nonempty_interior_closedInterior (refSimplex d)) (e v₁ - e v₂).property fun x hx ↦
       sub_eq_zero.mpr (DFunLike.congr_fun hv ⟨x, hx⟩)
   obtain ⟨c, _, hc_anti⟩ := ιVal.exists_antilipschitzWith (LinearMap.ker_eq_bot.mpr hιVal_inj)
   let g : Fin (Module.finrank ℝ P) →
       C(KHat, ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ EuclideanSpace ℝ (Fin d)) ℝ) :=
-    fun i ↦ ⟨fun x ↦ iteratedFDeriv ℝ m (b i).1 x.1,
-      ((analyticOnNhd_of_mem_polyFunSubmodule (b i).2).contDiff.continuous_iteratedFDeriv
-        (m := m) le_top).comp continuous_subtype_val⟩
+    fun i ↦ ⟨fun x ↦ iteratedFDeriv ℝ m (b i).val x.val,
+      ((analyticOnNhd_of_mem_polyFunSubmodule (b i).property).contDiff.continuous_iteratedFDeriv
+        (m := m) le_top).comp continuous_subtypeVal⟩
   let M : ℝ := 1 + ∑ i : Fin (Module.finrank ℝ P), ‖g i‖
   have hM_pos : 0 < M := by positivity
   refine ⟨max 1 (M * (c : ℝ)), lt_of_lt_of_le zero_lt_one (le_max_left _ _), fun {p} hp u hu ↦ ?_⟩
   let v := e.symm ⟨p, hp⟩
   have hev : e v = ⟨p, hp⟩ := e.apply_symm_apply ⟨p, hp⟩
-  have hp_sum : p = ∑ i : Fin (Module.finrank ℝ P), v i • (b i).1 := by
+  have hp_sum : p = ∑ i : Fin (Module.finrank ℝ P), v i • (b i).val := by
     have h1 : (⟨p, hp⟩ : P) = ∑ i, v i • b i := by
       rw [← hev, show e v = ∑ i, v i • b i from b.equivFun_symm_apply v]
     have h2 := congrArg Subtype.val h1
     simpa [Finset.sum_apply] using h2
   have hderiv_le : ‖iteratedFDeriv ℝ m p u‖ ≤ M * ‖v‖ := by
     calc ‖iteratedFDeriv ℝ m p u‖
-        = ‖iteratedFDeriv ℝ m (∑ i : Fin (Module.finrank ℝ P), v i • (b i).1) u‖ := by
+        = ‖iteratedFDeriv ℝ m (∑ i : Fin (Module.finrank ℝ P), v i • (b i).val) u‖ := by
           rw [hp_sum]
-      _ ≤ ∑ i : Fin (Module.finrank ℝ P), ‖iteratedFDeriv ℝ m (v i • (b i).1) u‖ :=
+      _ ≤ ∑ i : Fin (Module.finrank ℝ P), ‖iteratedFDeriv ℝ m (v i • (b i).val) u‖ :=
           norm_iteratedFDeriv_finset_sum_le _ _ _ (fun i _ ↦
-            ((analyticOnNhd_of_mem_polyFunSubmodule (b i).2).contDiff.of_le le_top).const_smul
+            ((analyticOnNhd_of_mem_polyFunSubmodule
+                (b i).property).contDiff.of_le le_top).const_smul
               (v i)) u
-      _ = ∑ i : Fin (Module.finrank ℝ P), |v i| * ‖iteratedFDeriv ℝ m (b i).1 u‖ := by
+      _ = ∑ i : Fin (Module.finrank ℝ P), |v i| * ‖iteratedFDeriv ℝ m (b i).val u‖ := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [iteratedFDeriv_const_smul_apply (a := v i)
-            ((analyticOnNhd_of_mem_polyFunSubmodule (b i).2).contDiff.contDiffAt (n := m)),
+            ((analyticOnNhd_of_mem_polyFunSubmodule (b i).property).contDiff.contDiffAt (n := m)),
             norm_smul, Real.norm_eq_abs]
       _ ≤ ∑ i : Fin (Module.finrank ℝ P), ‖v‖ * ‖g i‖ :=
           Finset.sum_le_sum fun i _ ↦ mul_le_mul (norm_le_pi_norm v i)
@@ -780,7 +778,7 @@ theorem exists_refSimplex_iteratedFDeriv_supNorm_le [NeZero d] (k m : ℕ) :
   have hval_ge : ‖v‖ ≤ (c : ℝ) * ‖ιVal v‖ := by
     simpa [dist_zero_right, map_zero] using hc_anti.le_mul_dist v 0
   have hval_eq : ‖ιVal v‖ = supNormOn KHat p := by
-    have h1 : supNormOn KHat (⟨p, hp⟩ : P).1 = ‖polyFunRestrictLM k KHat ⟨p, hp⟩‖ :=
+    have h1 : supNormOn KHat (⟨p, hp⟩ : P).val = ‖polyFunRestrictLM k KHat ⟨p, hp⟩‖ :=
       supNormOn_eq_norm_continuousMap (polyFunRestrictLM k KHat ⟨p, hp⟩) fun _ ↦ rfl
     calc ‖ιVal v‖
         = ‖polyFunRestrictLM k KHat (e v)‖ := rfl

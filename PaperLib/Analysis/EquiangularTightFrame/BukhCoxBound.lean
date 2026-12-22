@@ -112,12 +112,12 @@ private lemma exists_dual_parseval_frame {𝕜 H : Type*} [RCLike 𝕜] [NormedA
     have := Submodule.finrank_le (LinearMap.range U); omega
   let e := stdOrthonormalBasis 𝕜 (LinearMap.ker U)
   let b : Fin q → EuclideanSpace 𝕜 (Fin n) := fun i ↦
-    (e ⟨i.1, lt_of_lt_of_le i.2 hker_dim⟩ : EuclideanSpace 𝕜 (Fin n))
+    (e ⟨i.val, lt_of_lt_of_le i.isLt hker_dim⟩ : EuclideanSpace 𝕜 (Fin n))
   have hb_ker : ∀ i : Fin q, ∑ k : Fin n, b i k • τ k = 0 := fun i ↦
-    LinearMap.mem_ker.mp (e ⟨i.1, lt_of_lt_of_le i.2 hker_dim⟩).2
+    LinearMap.mem_ker.mp (e ⟨i.val, lt_of_lt_of_le i.isLt hker_dim⟩).property
   have hb_orth : ∀ i i' : Fin q, ⟪b i, b i'⟫_𝕜 = if i = i' then 1 else 0 := fun i i' ↦ by
     simpa [b, Fin.ext_iff] using (orthonormal_iff_ite.mp e.orthonormal)
-      ⟨i.1, lt_of_lt_of_le i.2 hker_dim⟩ ⟨i'.1, lt_of_lt_of_le i'.2 hker_dim⟩
+      ⟨i.val, lt_of_lt_of_le i.isLt hker_dim⟩ ⟨i'.val, lt_of_lt_of_le i'.isLt hker_dim⟩
   let v : Fin n → EuclideanSpace 𝕜 (Fin q) := fun k ↦ toLp 2 fun i ↦ b i k
   refine ⟨v, fun j ↦ ?_, fun x ↦ ?_⟩
   · ext i; simp only [PiLp.zero_apply]
@@ -286,7 +286,7 @@ private lemma exists_hermitian_sqrt {𝕜 : Type*} [RCLike 𝕜] {q : ℕ}
   let U : Matrix (Fin q) (Fin q) 𝕜 := hA.eigenvectorUnitary
   let D : Matrix (Fin q) (Fin q) 𝕜 := Matrix.diagonal fun i ↦ (Real.sqrt (hA.eigenvalues i) : 𝕜)
   let B : Matrix (Fin q) (Fin q) 𝕜 := U * D * Uᴴ
-  have hUU : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
+  have hUU : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.property
   have hD_herm : Dᴴ = D := by
     ext i j; simp only [D, Matrix.conjTranspose_apply, Matrix.diagonal_apply]
     by_cases h : j = i
@@ -817,7 +817,7 @@ private abbrev UpperPair (q : ℕ) := { p : Fin q × Fin q // p.1 < p.2 }
 private lemma sum_sq_split_upperPair {q : ℕ} (f : Fin q → Fin q → ℝ)
     (hsym : ∀ a b, f a b = f b a) :
     ∑ a : Fin q, ∑ b : Fin q, f a b =
-      (∑ a : Fin q, f a a) + 2 * ∑ p : UpperPair q, f p.1.1 p.1.2 := by
+      (∑ a : Fin q, f a a) + 2 * ∑ p : UpperPair q, f p.val.1 p.val.2 := by
   rw [Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ show f a b =
     (if a = b then f a b else 0) + (if a < b then f a b else 0) + (if b < a then f b a else 0) by
       rcases lt_trichotomy a b with h | rfl | h
@@ -829,7 +829,7 @@ private lemma sum_sq_split_upperPair {q : ℕ} (f : Fin q → Fin q → ℝ)
     simp
   have hlow : ∑ a : Fin q, ∑ b : Fin q, (if b < a then f b a else 0) =
       ∑ a : Fin q, ∑ b : Fin q, (if a < b then f a b else 0) := Finset.sum_comm
-  have hup : ∑ p : UpperPair q, f p.1.1 p.1.2 =
+  have hup : ∑ p : UpperPair q, f p.val.1 p.val.2 =
       ∑ a : Fin q, ∑ b : Fin q, (if a < b then f a b else 0) := by
     rw [← Finset.sum_subtype (Finset.univ.filter fun p : Fin q × Fin q ↦ p.1 < p.2)
       (fun _ ↦ by simp) (fun p ↦ f p.1 p.2), Finset.sum_filter, Fintype.sum_prod_type]
@@ -855,7 +855,7 @@ private lemma exists_hermitian_traceless_embedding {𝕜 : Type*} [RCLike 𝕜] 
         (WithLp.prodContinuousLinearEquiv 2 ℝ _ _).toLinearEquiv.finrank_eq, Module.finrank_prod,
         finrank_euclideanSpace_fin, finrank_euclideanSpace, finrank_euclideanSpace]
     rcases rcLike_finrank_cases 𝕜 with hfin1 | hfin2
-    · have : IsEmpty ImagIdx := ⟨fun r ↦ absurd r.2 (by omega)⟩
+    · have : IsEmpty ImagIdx := ⟨fun r ↦ absurd r.property (by omega)⟩
       rw [hdim, Fintype.card_eq_zero (α := ImagIdx), add_zero, gerzonBound_def]
       simp only [hfin1, OfNat.one_ne_ofNat, ↓reduceIte]
       symm; exact Nat.div_eq_of_eq_mul_left zero_lt_two (by nlinarith)
@@ -864,8 +864,8 @@ private lemma exists_hermitian_traceless_embedding {𝕜 : Type*} [RCLike 𝕜] 
       simp only [hfin2, ↓reduceIte]; omega
   let Φ : EuclideanSpace 𝕜 (Fin q) → W := fun x ↦
     toLp 2 (toLp 2 (fun a ↦ ‖x a‖ ^ 2),
-      toLp 2 (toLp 2 (fun r ↦ Real.sqrt 2 * RCLike.re (x r.1.1 * conj (x r.1.2))),
-              toLp 2 (fun r ↦ Real.sqrt 2 * RCLike.im (x r.1.1.1 * conj (x r.1.1.2)))))
+      toLp 2 (toLp 2 (fun r ↦ Real.sqrt 2 * RCLike.re (x r.val.1 * conj (x r.val.2))),
+              toLp 2 (fun r ↦ Real.sqrt 2 * RCLike.im (x r.val.val.1 * conj (x r.val.val.2)))))
   let uI : W := toLp 2 (toLp 2 (fun _ ↦ 1 / Real.sqrt (q : ℝ)), 0)
   have huI : ‖uI‖ ^ 2 = 1 := by
     rw [← real_inner_self_eq_norm_sq, WithLp.prod_inner_apply]
@@ -882,39 +882,40 @@ private lemma exists_hermitian_traceless_embedding {𝕜 : Type*} [RCLike 𝕜] 
     fun a b ↦ by rw [RCLike.mul_re, RCLike.conj_re, RCLike.conj_im]; ring
   have hΦ_inner : ∀ x y : EuclideanSpace 𝕜 (Fin q), ⟪Φ x, Φ y⟫_ℝ = ‖⟪x, y⟫_𝕜‖ ^ 2 := fun x y ↦ by
     rw [WithLp.prod_inner_apply, WithLp.prod_inner_apply]
-    have him_sum : ∑ r : ImagIdx, Real.sqrt 2 * RCLike.im (y r.1.1.1 * conj (y r.1.1.2)) *
-          (Real.sqrt 2 * RCLike.im (x r.1.1.1 * conj (x r.1.1.2))) =
-        ∑ r : UpperPair q, Real.sqrt 2 * RCLike.im (y r.1.1 * conj (y r.1.2)) *
-          (Real.sqrt 2 * RCLike.im (x r.1.1 * conj (x r.1.2))) := by
+    have him_sum : ∑ r : ImagIdx, Real.sqrt 2 * RCLike.im (y r.val.val.1 * conj (y r.val.val.2)) *
+          (Real.sqrt 2 * RCLike.im (x r.val.val.1 * conj (x r.val.val.2))) =
+        ∑ r : UpperPair q, Real.sqrt 2 * RCLike.im (y r.val.1 * conj (y r.val.2)) *
+          (Real.sqrt 2 * RCLike.im (x r.val.1 * conj (x r.val.2))) := by
       rcases rcLike_finrank_cases 𝕜 with hfin1 | hfin2
-      · have : IsEmpty ImagIdx := ⟨fun r ↦ absurd r.2 (by omega)⟩
+      · have : IsEmpty ImagIdx := ⟨fun r ↦ absurd r.property (by omega)⟩
         simp [rcLike_im_zero_of_finrank_one hfin1]
       · exact (Equiv.subtypeUnivEquiv (α := UpperPair q) (fun _ ↦ hfin2)).sum_comp
-          (fun r ↦ Real.sqrt 2 * RCLike.im (y r.1.1 * conj (y r.1.2)) *
-            (Real.sqrt 2 * RCLike.im (x r.1.1 * conj (x r.1.2))))
+          (fun r ↦ Real.sqrt 2 * RCLike.im (y r.val.1 * conj (y r.val.2)) *
+            (Real.sqrt 2 * RCLike.im (x r.val.1 * conj (x r.val.2))))
     have hstep1 : ⟪(Φ x).ofLp.1, (Φ y).ofLp.1⟫_ℝ +
         (⟪(Φ x).ofLp.2.ofLp.1, (Φ y).ofLp.2.ofLp.1⟫_ℝ +
           ⟪(Φ x).ofLp.2.ofLp.2, (Φ y).ofLp.2.ofLp.2⟫_ℝ) =
         (∑ a : Fin q, ‖y a‖ ^ 2 * ‖x a‖ ^ 2) + ∑ r : UpperPair q,
-          (Real.sqrt 2 * RCLike.re (y r.1.1 * conj (y r.1.2)) *
-            (Real.sqrt 2 * RCLike.re (x r.1.1 * conj (x r.1.2))) +
-          Real.sqrt 2 * RCLike.im (y r.1.1 * conj (y r.1.2)) *
-            (Real.sqrt 2 * RCLike.im (x r.1.1 * conj (x r.1.2)))) := by
+          (Real.sqrt 2 * RCLike.re (y r.val.1 * conj (y r.val.2)) *
+            (Real.sqrt 2 * RCLike.re (x r.val.1 * conj (x r.val.2))) +
+          Real.sqrt 2 * RCLike.im (y r.val.1 * conj (y r.val.2)) *
+            (Real.sqrt 2 * RCLike.im (x r.val.1 * conj (x r.val.2)))) := by
       simp only [Φ, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
       rw [him_sum, ← Finset.sum_add_distrib]
     rw [hstep1]
     let g : Fin q → Fin q → ℝ := fun a b ↦ RCLike.re ((conj (x a) * y a) * conj (conj (x b) * y b))
     have hpair : ∀ r : UpperPair q,
-        Real.sqrt 2 * RCLike.re (y r.1.1 * conj (y r.1.2)) *
-          (Real.sqrt 2 * RCLike.re (x r.1.1 * conj (x r.1.2))) +
-        Real.sqrt 2 * RCLike.im (y r.1.1 * conj (y r.1.2)) *
-          (Real.sqrt 2 * RCLike.im (x r.1.1 * conj (x r.1.2))) = 2 * g r.1.1 r.1.2 := fun r ↦ by
-      have hfac : Real.sqrt 2 * RCLike.re (y r.1.1 * conj (y r.1.2)) *
-            (Real.sqrt 2 * RCLike.re (x r.1.1 * conj (x r.1.2))) +
-          Real.sqrt 2 * RCLike.im (y r.1.1 * conj (y r.1.2)) *
-            (Real.sqrt 2 * RCLike.im (x r.1.1 * conj (x r.1.2))) =
+        Real.sqrt 2 * RCLike.re (y r.val.1 * conj (y r.val.2)) *
+          (Real.sqrt 2 * RCLike.re (x r.val.1 * conj (x r.val.2))) +
+        Real.sqrt 2 * RCLike.im (y r.val.1 * conj (y r.val.2)) *
+          (Real.sqrt 2 * RCLike.im (x r.val.1 * conj (x r.val.2))) = 2 * g r.val.1 r.val.2 :=
+              fun r ↦ by
+      have hfac : Real.sqrt 2 * RCLike.re (y r.val.1 * conj (y r.val.2)) *
+            (Real.sqrt 2 * RCLike.re (x r.val.1 * conj (x r.val.2))) +
+          Real.sqrt 2 * RCLike.im (y r.val.1 * conj (y r.val.2)) *
+            (Real.sqrt 2 * RCLike.im (x r.val.1 * conj (x r.val.2))) =
           (Real.sqrt 2 * Real.sqrt 2) *
-            RCLike.re (conj (x r.1.1 * conj (x r.1.2)) * (y r.1.1 * conj (y r.1.2))) := by
+            RCLike.re (conj (x r.val.1 * conj (x r.val.2)) * (y r.val.1 * conj (y r.val.2))) := by
         rw [hre_cm]; ring
       rw [hfac, Real.mul_self_sqrt (by norm_num)]
       congr 2; simp only [map_mul, RingHomCompTriple.comp_apply, RingHom.id_apply]; ring

@@ -45,6 +45,11 @@ and `TauCeti.Algebra.DualNumber.Polynomial`:
   first-order directional Taylor expansion over `A[ε]`.
 - `DualNumber.adjoinRootSubCSqAlgEquiv_int_witness`,
   `MvPolynomial.aeval_inl_add_inr_vars_nat_int_witness`: concrete non-vacuity witnesses over `ℤ`.
+
+## References
+
+* Joel A. Shelton, *Near-Trinions: Complete Classification of Unital Three-Dimensional Real
+  Associative Algebras*, arXiv:2606.12773 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

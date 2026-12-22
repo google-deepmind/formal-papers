@@ -21,6 +21,7 @@ public import TauCeti.RingTheory.CompositionSeries.Multiplicity
 import PaperLib.RepresentationTheory.Modular.BrauerSimpleCount
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.BigOperators.Associated
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Field.ULift
 import Mathlib.Algebra.Ring.ULift
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -36,6 +37,7 @@ import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Symmetric.Specht.HookLength
 import TauCeti.RingTheory.CompositionSeries.Additivity
+import TauCeti.RingTheory.WittVector.PadicInt
 
 /-!
 # p-Core Specht Modules and Modular Composition-Factor Lattice Invariance
@@ -88,6 +90,11 @@ import TauCeti.RingTheory.CompositionSeries.Additivity
   `not_isCore_three_singletonSecondRow_one`, `isSimpleModule_spechtModule_two_one_zmodTwo`,
   `projective_spechtModule_two_one_zmodTwo`, `simple_spechtModule_two_one_zmodTwo`,
   `categoricalProjective_spechtModule_two_one_zmodTwo`.
+
+## References
+
+* Nate Harman, Christopher Ryba, *A Tensor-Cube Version of the Saxl Conjecture*,
+  arXiv:2206.13769 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -426,7 +433,7 @@ theorem isSimpleModule_and_projective_reduction_specht_lattice
       (eK'.toLinearMap ∘ₗ f ∘ₗ eK'.symm.toLinearMap)
     refine ⟨c, LinearMap.ext fun x ↦ eK'.injective ?_⟩
     have hx := LinearMap.congr_fun hc (eK' x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
       LinearMap.smul_apply, LinearMap.id_apply] at hx
     exact hx.trans ((eK'.restrictScalars K).map_smul c x).symm
   obtain ⟨hsimp', _⟩ :=
@@ -513,7 +520,6 @@ theorem isSimpleModule_and_projective_reduction_specht_lattice_wittVector
       Module.Projective k[Equiv.Perm (Fin n)] (Representation.baseChange k
         (Representation.ofModule' (k := WittVector p k)
           (G := Equiv.Perm (Fin n)) L)).asModule :=
-  have _ := RepresentationTheory.Modular.wittVector_fractionRing_charZero p k
   isSimpleModule_and_projective_reduction_specht_lattice
     (hAlg ▸ RepresentationTheory.Modular.wittVector_ker_constantCoeff_eq_maximalIdeal p k) hμ L eK
 
@@ -526,7 +532,6 @@ theorem isSimpleModule_and_projective_spechtModule_wittVector
     IsSimpleModule k[Equiv.Perm (Fin n)] (Representation.asModule (spechtModule (R := k) μ).ρ) ∧
       Module.Projective k[Equiv.Perm (Fin n)]
         (Representation.asModule (spechtModule (R := k) μ).ρ) :=
-  have _ := RepresentationTheory.Modular.wittVector_fractionRing_charZero p k
   isSimpleModule_and_projective_spechtModule_of_dvr
     (R := WittVector p k) (K := FractionRing (WittVector p k)) (k := k)
     (hAlg ▸ RepresentationTheory.Modular.wittVector_ker_constantCoeff_eq_maximalIdeal p k) hμ
@@ -579,7 +584,6 @@ theorem isIrreducible_spechtModule_of_isCore {k : Type u} [Field k] {n p : ℕ} 
     [CharP k p] {μ : n.Partition} (hμ : μ.IsCore p) :
     Representation.IsIrreducible (spechtModule (R := k) μ).ρ := by
   let kbar := AlgebraicClosure k
-  let _ : PerfectRing kbar p := RepresentationTheory.Modular.perfectRing_of_isAlgClosed p kbar
   let _ := RepresentationTheory.Modular.wittVectorResidueAlgebra p kbar
   have hirr_bar := (Representation.irreducible_iff_isSimpleModule_asModule _).mpr
     (isSimpleModule_and_projective_spechtModule_wittVector (p := p) (k := kbar) rfl hμ).1
@@ -1089,9 +1093,9 @@ private theorem jordanHolderMultiplicity_baseChange_prod_eq
         induction z using TensorProduct.inductionOn with
         | tmul _ _ =>
           dsimp only [ρProd, Representation.prod]
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Representation.baseChange_apply,
-            LinearMap.baseChange_tmul, TensorProduct.prodRight_tmul, MonoidHom.coe_mk,
-            OneHom.coe_mk, LinearMap.prodMap_apply]
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+            Representation.baseChange_apply, LinearMap.baseChange_tmul,
+            TensorProduct.prodRight_tmul, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.prodMap_apply]
         | add _ _ hx hy => simp only [map_add, hx, hy] }
   let eProdK := (TauCeti.Representation.asModuleLinearEquivOfEquiv (bcProd K)).trans eK
   have _ : Module.Finite k (Representation.baseChange k ρProd).asModule :=
@@ -1214,7 +1218,7 @@ private noncomputable def uliftGenericEquiv
     ⟨(uliftLatticeBaseChangeEquiv R L₂ K G).symm.injective.comp
         (eK.injective.comp (uliftLatticeBaseChangeEquiv R L₁ K G).injective),
       fun y ↦ ⟨uliftGenericMap eK.symm.toLinearMap y, by
-        dsimp only [uliftGenericMap, LinearMap.comp_apply, LinearEquiv.coe_coe]
+        simp only [uliftGenericMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
         rw [LinearEquiv.apply_symm_apply]
         change (uliftLatticeBaseChangeEquiv R L₂ K G).symm
           (eK (eK.symm (uliftLatticeBaseChangeEquiv R L₂ K G y))) = y

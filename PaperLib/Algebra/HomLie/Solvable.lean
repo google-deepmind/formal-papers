@@ -26,6 +26,11 @@ multiplicative Hom-Lie algebras over an arbitrary commutative ring `R`.
   `HomLieAlgebra.isSolvableOfClassLe_add_of_ideal`, `HomLieAlgebra.derivedSeries_prod`,
   `HomLieAlgebra.isSolvableOfClassLe_prod_max`: functoriality, closure under subalgebras,
   quotients, extensions, and direct products.
+
+## References
+
+* Shadi Shaqaqha, Nadeen Kdaisat, *Extraction Algorithm of Hom-Lie Algebras Based on Solvable
+  and Nilpotent Groups*, arXiv:2303.14826 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,11 +52,11 @@ def toIdealOfLe (S₂ : HomLieSubalgebra H) {S₁ : HomLieSubalgebra H} (_h : S�
     (hi : ∀ x ∈ S₂, ∀ y ∈ S₁, H.bracket x y ∈ S₂) : HomLieIdeal S₁.toHomLieAlgebra where
   toSubmodule := S₂.toSubmodule.comap S₁.toSubmodule.subtype
   twist_mem' {x} hx := by
-    change H.twist x.1 ∈ S₂
+    change H.twist x.val ∈ S₂
     exact S₂.twist_mem hx
   bracket_mem_left' {x y} hx := by
-    change H.bracket x.1 y.1 ∈ S₂
-    exact hi x.1 hx y.1 y.2
+    change H.bracket x.val y.val ∈ S₂
+    exact hi x.val hx y.val y.property
 
 /-- Membership in `toIdealOfLe`. -/
 @[simp]
@@ -468,7 +473,7 @@ theorem derivedSeries_subalgebra_mono {L : Type v} [AddCommGroup L] [Module R L]
   | zero =>
     intro y hy
     obtain ⟨x, _, rfl⟩ := (HomLieSubalgebra.mem_map S₁.incl _).mp hy
-    exact (HomLieSubalgebra.mem_map S₂.incl _).mpr ⟨⟨x.1, h x.2⟩, trivial, rfl⟩
+    exact (HomLieSubalgebra.mem_map S₂.incl _).mpr ⟨⟨x.val, h x.property⟩, trivial, rfl⟩
   | succ k ih =>
     rw [derivedSeries_succ, HomLieSubalgebra.map_derived, derivedSeries_succ,
       HomLieSubalgebra.map_derived]

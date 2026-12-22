@@ -89,8 +89,8 @@ private lemma pairwise_disjoint_finCases {α : Type*} {z : ℕ} {S S₀ : Set α
 
 private lemma iUnion_finCases_shift {α : Type*} {z : ℕ} (S₀ : Set α) (f : Fin z → Set α)
     (p : ℕ → Prop) :
-    (⋃ (h : Fin (z + 1)) (_ : 0 < h.1 ∧ p (h.1 - 1)), (Fin.cases S₀ f h : Set α)) =
-      ⋃ (h' : Fin z) (_ : p h'.1), f h' := by
+    (⋃ (h : Fin (z + 1)) (_ : 0 < h.val ∧ p (h.val - 1)), (Fin.cases S₀ f h : Set α)) =
+      ⋃ (h' : Fin z) (_ : p h'.val), f h' := by
   ext x
   simp only [Set.mem_iUnion, exists_prop]
   constructor
@@ -194,20 +194,20 @@ structure TailCoverDecomposition (G : BipartiteGraph A B) (A_rem : Set A) (B_rem
   /-- Strict forward co-degree bound: every vertex in $A_i$ has at most $d - 1$ non-neighbors in
   $\bigcup_{h \ge i + 2} B_h$. -/
   top_dJoined_sub_one : ∀ i : Fin z,
-    IsTopDJoined G (d - 1) (bagA i) (⋃ h : Fin z, if i.1 + 2 ≤ h.1 then bagB h else ∅)
+    IsTopDJoined G (d - 1) (bagA i) (⋃ h : Fin z, if i.val + 2 ≤ h.val then bagB h else ∅)
   /-- Strict forward degree bound: every vertex in $B_i$ has at most $d - 1$ neighbors in
   $\bigcup_{h > i} A_h$. -/
   bot_dCoJoined_sub_one : ∀ i : Fin z,
-    IsBotDCoJoined G (d - 1) (bagB i) (⋃ h : Fin z, if i.1 < h.1 then bagA h else ∅)
+    IsBotDCoJoined G (d - 1) (bagB i) (⋃ h : Fin z, if i.val < h.val then bagA h else ∅)
   /-- Initial-step covering witness for $i \in I$ and $j = i + 1$. -/
-  initial_step : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∈ indexSet →
+  initial_step : ∀ (i j : Fin z), j.val = i.val + 1 → i ∈ indexSet →
     ∃ (b : B) (A_after : Set A),
       bagA i ⊆ G.botNeighborSet b ∩ A_after ∧
       IsBotRCoCovered G r (G.botNeighborSet b ∩ A_after) (bagB j) ∧
       ∀ y ∈ bagB j,
         (G.botNeighborSet b ∩ A_after).ncard ≤ (G.botNeighborSet y ∩ A_after).ncard
   /-- General-case superdiagonal co-covering witness for $i \notin I$ and $j = i + 1$. -/
-  general_superdiag_step : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∉ indexSet →
+  general_superdiag_step : ∀ (i j : Fin z), j.val = i.val + 1 → i ∉ indexSet →
     ∃ (Acc : Set A) (Bi_plus Bi_prime : Set B),
       Bi_prime.ncard ≤ (n - 1) * r ∧
       IsTopRCovered G r Bi_prime (bagA i) ∧
@@ -254,13 +254,13 @@ def toForwardJoinTemplate {G : BipartiteGraph A B} {z n k r d : ℕ}
 /-- Bounded-union form of `TailCoverDecomposition.top_dJoined_sub_one`. -/
 lemma top_dJoined_sub_one_biUnion {G : BipartiteGraph A B} {A_rem : Set A} {B_rem : Set B}
     {z n k r d : ℕ} (T : TailCoverDecomposition G A_rem B_rem z n k r d) (i : Fin z) :
-    IsTopDJoined G (d - 1) (T.bagA i) (⋃ (h : Fin z) (_ : i.1 + 2 ≤ h.1), T.bagB h) := by
+    IsTopDJoined G (d - 1) (T.bagA i) (⋃ (h : Fin z) (_ : i.val + 2 ≤ h.val), T.bagB h) := by
   simpa only [← iUnion_ite_eq_biUnion] using T.top_dJoined_sub_one i
 
 /-- Bounded-union form of `TailCoverDecomposition.bot_dCoJoined_sub_one`. -/
 lemma bot_dCoJoined_sub_one_biUnion {G : BipartiteGraph A B} {A_rem : Set A} {B_rem : Set B}
     {z n k r d : ℕ} (T : TailCoverDecomposition G A_rem B_rem z n k r d) (i : Fin z) :
-    IsBotDCoJoined G (d - 1) (T.bagB i) (⋃ (h : Fin z) (_ : i.1 < h.1), T.bagA h) := by
+    IsBotDCoJoined G (d - 1) (T.bagB i) (⋃ (h : Fin z) (_ : i.val < h.val), T.bagA h) := by
   simpa only [← iUnion_ite_eq_biUnion] using T.bot_dCoJoined_sub_one i
 
 /-- Base-case termination when $B_{\mathrm{rem}} = \emptyset$: a single bag pair
@@ -349,16 +349,16 @@ def cons [Finite B] {G : BipartiteGraph A B}
       | succ j =>
         dsimp only [Fin.cases_succ] at hbh
         have hj_ne : j ≠ ⟨0, hz⟩ := fun heq ↦ by
-          have hj0 : j.1 = 0 := congrArg Fin.val heq
+          have hj0 : j.val = 0 := congrArg Fin.val heq
           rw [Fin.val_zero, Fin.val_succ, hj0] at hge; omega
         exact ⟨((Set.subset_iUnion T.bagB j).trans T.iUnion_bagB.subset) hbh,
           Set.disjoint_left.mp (T.pairwise_disjoint_bagB hj_ne) hbh⟩
     | succ j =>
       dsimp only [Fin.cases_succ] at ha
       have h_eq :
-          (⋃ (h : Fin (z + 1)) (_ : (Fin.succ j).1 + 2 ≤ h.1), Fin.cases B₀ T.bagB h) =
-            ⋃ (h' : Fin z) (_ : j.1 + 2 ≤ h'.1), T.bagB h' := by
-        rw [← iUnion_finCases_shift B₀ T.bagB (fun n ↦ j.1 + 2 ≤ n)]
+          (⋃ (h : Fin (z + 1)) (_ : (Fin.succ j).val + 2 ≤ h.val), Fin.cases B₀ T.bagB h) =
+            ⋃ (h' : Fin z) (_ : j.val + 2 ≤ h'.val), T.bagB h' := by
+        rw [← iUnion_finCases_shift B₀ T.bagB (fun n ↦ j.val + 2 ≤ n)]
         ext b; simp only [Set.mem_iUnion, exists_prop, Fin.val_succ]
         exact exists_congr fun h ↦ and_congr_left fun _ ↦ by omega
       rw [h_eq]; exact (isTopDJoined_iff _ _ _ _).mp (T.top_dJoined_sub_one_biUnion j) a ha
@@ -370,16 +370,16 @@ def cons [Finite B] {G : BipartiteGraph A B}
     | zero =>
       dsimp only [Fin.cases_zero] at hb
       have h_eq :
-          (⋃ (h : Fin (z + 1)) (_ : (0 : Fin (z + 1)).1 < h.1), Fin.cases A₀ T.bagA h) =
+          (⋃ (h : Fin (z + 1)) (_ : (0 : Fin (z + 1)).val < h.val), Fin.cases A₀ T.bagA h) =
             A_rem \ A₀ :=
         Eq.trans (by simpa using iUnion_finCases_shift A₀ T.bagA (fun _ ↦ True)) T.iUnion_bagA
       rw [h_eq]; exact (isBotDCoJoined_iff _ _ _ _).mp h_bot_dCoJoined b hb
     | succ j =>
       dsimp only [Fin.cases_succ] at hb
       have h_eq :
-          (⋃ (h : Fin (z + 1)) (_ : (Fin.succ j).1 < h.1), Fin.cases A₀ T.bagA h) =
-            ⋃ (h' : Fin z) (_ : j.1 < h'.1), T.bagA h' := by
-        rw [← iUnion_finCases_shift A₀ T.bagA (fun n ↦ j.1 < n)]
+          (⋃ (h : Fin (z + 1)) (_ : (Fin.succ j).val < h.val), Fin.cases A₀ T.bagA h) =
+            ⋃ (h' : Fin z) (_ : j.val < h'.val), T.bagA h' := by
+        rw [← iUnion_finCases_shift A₀ T.bagA (fun n ↦ j.val < n)]
         ext a; simp only [Set.mem_iUnion, exists_prop, Fin.val_succ]
         exact exists_congr fun h ↦ and_congr_left fun _ ↦ by omega
       rw [h_eq]; exact (isBotDCoJoined_iff _ _ _ _).mp (T.bot_dCoJoined_sub_one_biUnion j) b hb

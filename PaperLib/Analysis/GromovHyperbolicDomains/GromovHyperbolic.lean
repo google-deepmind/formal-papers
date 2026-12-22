@@ -49,12 +49,12 @@ $\mathbb{R}$ and the Euclidean plane $\mathbb{R}^2$.
 
 ## Source correspondence
 
-- `\label{sec:gromov_hyperbolic_spaces}`:
+-
   `Metric.IsDeltaHyperbolic`, `Metric.IsGromovHyperbolicSpace`,
   `Metric.isDeltaHyperbolic_iff_four_point`, `Metric.isDeltaHyperbolic_two_mul_of_basepoint`,
   `Metric.IsRoughSimilarity`, `Metric.IsRoughIsometry`,
   `Metric.IsRoughSimilarity.isDeltaHyperbolic`.
-- `\label{def:gromov_delta_hyperbolic_and_rough_similarity}`:
+-
   `Metric.IsDeltaHyperbolic`, `Metric.isDeltaHyperbolic_def`, `Metric.isDeltaHyperbolic_iff`,
   `Metric.IsDeltaHyperbolic.nonneg`, `Metric.IsDeltaHyperbolic.le_gromovProduct_add`,
   `Metric.IsDeltaHyperbolic.gromovProduct_ge`, `Metric.IsDeltaHyperbolic.mono`,
@@ -64,10 +64,10 @@ $\mathbb{R}$ and the Euclidean plane $\mathbb{R}^2$.
   `Metric.IsRoughSimilarity.lam_pos`, `Metric.IsRoughSimilarity.nonneg`,
   `Metric.IsRoughSimilarity.id`, `Metric.IsRoughSimilarity.comp`, `Metric.IsRoughIsometry`,
   `Metric.isRoughIsometry_def`, `Metric.isRoughIsometry_iff`.
-- `\label{thm:four_point_and_basepoint_change}`:
+-
   `Metric.isDeltaHyperbolic_iff_four_point`, `Metric.IsDeltaHyperbolic.four_point`,
   `Metric.isDeltaHyperbolic_two_mul_of_basepoint`.
-- `\label{thm:rough_similarity_invariance_and_examples}`:
+-
   `Metric.IsRoughSimilarity.isDeltaHyperbolic`,
   `Metric.IsRoughSimilarity.isGromovHyperbolicSpace`,
   `Metric.IsRoughIsometry.isDeltaHyperbolic`, `Metric.isDeltaHyperbolic_of_dist_sandwich`,
@@ -77,6 +77,11 @@ $\mathbb{R}$ and the Euclidean plane $\mathbb{R}^2$.
   `Metric.isGromovHyperbolicSpace_of_isUltrametricDist`, `Metric.isDeltaHyperbolic_real_zero`,
   `Metric.instIsGromovHyperbolicSpaceReal`, `Metric.not_isDeltaHyperbolic_euclidean_fin_two`,
   `Metric.not_isGromovHyperbolicSpace_euclidean_fin_two`.
+
+## References
+
+* Katrin Tent, *On universal‐homogeneous hyperbolic graphs and spaces and their isometry
+  groups*, arXiv:2502.14813 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

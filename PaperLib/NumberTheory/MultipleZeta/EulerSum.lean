@@ -80,24 +80,24 @@ theorem eulerStarSum_def (s : List SignedIndex) :
 /-- The summand of the strict alternating Euler series at strictly antitone tuple $k$. -/
 noncomputable def eulerSumTerm (s : List SignedIndex)
     (k : {k : Fin s.length → ℕ // StrictAnti k}) : ℝ :=
-  ∏ i : Fin s.length, s[i].sgn ^ (k.1 i + 1) / ((k.1 i + 1 : ℝ) ^ s[i].abs)
+  ∏ i : Fin s.length, s[i].sgn ^ (k.val i + 1) / ((k.val i + 1 : ℝ) ^ s[i].abs)
 
 /-- Explicit product formula for `MultipleZeta.eulerSumTerm` at $(s, k)$. -/
 theorem eulerSumTerm_def (s : List SignedIndex)
     (k : {k : Fin s.length → ℕ // StrictAnti k}) :
     eulerSumTerm s k =
-      ∏ i : Fin s.length, s[i].sgn ^ (k.1 i + 1) / ((k.1 i + 1 : ℝ) ^ s[i].abs) := rfl
+      ∏ i : Fin s.length, s[i].sgn ^ (k.val i + 1) / ((k.val i + 1 : ℝ) ^ s[i].abs) := rfl
 
 /-- The summand of the non-strict alternating Euler star series at antitone tuple $k$. -/
 noncomputable def eulerStarSumTerm (s : List SignedIndex)
     (k : {k : Fin s.length → ℕ // Antitone k}) : ℝ :=
-  ∏ i : Fin s.length, s[i].sgn ^ (k.1 i + 1) / ((k.1 i + 1 : ℝ) ^ s[i].abs)
+  ∏ i : Fin s.length, s[i].sgn ^ (k.val i + 1) / ((k.val i + 1 : ℝ) ^ s[i].abs)
 
 /-- Explicit product formula for `MultipleZeta.eulerStarSumTerm` at $(s, k)$. -/
 theorem eulerStarSumTerm_def (s : List SignedIndex)
     (k : {k : Fin s.length → ℕ // Antitone k}) :
     eulerStarSumTerm s k =
-      ∏ i : Fin s.length, s[i].sgn ^ (k.1 i + 1) / ((k.1 i + 1 : ℝ) ^ s[i].abs) := rfl
+      ∏ i : Fin s.length, s[i].sgn ^ (k.val i + 1) / ((k.val i + 1 : ℝ) ^ s[i].abs) := rfl
 
 /-- At empty index list, `MultipleZeta.eulerSum` evaluates to $1$. -/
 @[simp, grind =]
@@ -120,27 +120,27 @@ theorem tendsto_sum_finAntitone_tsum {r : ℕ}
     Tendsto
       (fun n : ℕ ↦
         ∑ u : {u : Fin r → Fin n // Antitone u},
-          f ⟨fun i ↦ (u.1 i : ℕ), fun _ _ hij ↦ u.2 hij⟩)
+          f ⟨fun i ↦ (u.val i : ℕ), fun _ _ hij ↦ u.property hij⟩)
       atTop (𝓝 (∑' v, f v)) := by
   let emb : ∀ n : ℕ, {u : Fin r → Fin n // Antitone u} ↪ {v : Fin r → ℕ // Antitone v} :=
     fun n ↦
-      ⟨fun u ↦ ⟨fun i ↦ (u.1 i : ℕ), fun _ _ hij ↦ u.2 hij⟩,
+      ⟨fun u ↦ ⟨fun i ↦ (u.val i : ℕ), fun _ _ hij ↦ u.property hij⟩,
         fun u₁ u₂ h ↦ Subtype.ext (funext fun i ↦ Fin.ext (congrFun (Subtype.mk.inj h) i))⟩
   have hS : Tendsto (fun n : ℕ ↦ Finset.univ.map (emb n)) atTop atTop := by
     rw [tendsto_atTop]
     intro F
     refine eventually_atTop.mpr
-      ⟨F.sup (fun v ↦ Finset.univ.sup (fun i ↦ v.1 i + 1)), fun n hn v hv ↦ ?_⟩
-    have hlt : ∀ i : Fin r, v.1 i < n := by
+      ⟨F.sup (fun v ↦ Finset.univ.sup (fun i ↦ v.val i + 1)), fun n hn v hv ↦ ?_⟩
+    have hlt : ∀ i : Fin r, v.val i < n := by
       intro i
-      have h1 : v.1 i + 1 ≤ Finset.univ.sup (fun j ↦ v.1 j + 1) :=
-        Finset.le_sup (f := fun j ↦ v.1 j + 1) (Finset.mem_univ i)
-      have h2 : Finset.univ.sup (fun j ↦ v.1 j + 1) ≤
-          F.sup (fun w ↦ Finset.univ.sup (fun j ↦ w.1 j + 1)) :=
-        Finset.le_sup (f := fun w ↦ Finset.univ.sup (fun j ↦ w.1 j + 1)) hv
+      have h1 : v.val i + 1 ≤ Finset.univ.sup (fun j ↦ v.val j + 1) :=
+        Finset.le_sup (f := fun j ↦ v.val j + 1) (Finset.mem_univ i)
+      have h2 : Finset.univ.sup (fun j ↦ v.val j + 1) ≤
+          F.sup (fun w ↦ Finset.univ.sup (fun j ↦ w.val j + 1)) :=
+        Finset.le_sup (f := fun w ↦ Finset.univ.sup (fun j ↦ w.val j + 1)) hv
       omega
     exact Finset.mem_map.mpr
-      ⟨⟨fun i ↦ ⟨v.1 i, hlt i⟩, fun _ _ hij ↦ v.2 hij⟩, Finset.mem_univ _, rfl⟩
+      ⟨⟨fun i ↦ ⟨v.val i, hlt i⟩, fun _ _ hij ↦ v.property hij⟩, Finset.mem_univ _, rfl⟩
   refine (hf.hasSum.comp hS).congr fun n ↦ ?_
   dsimp only [Function.comp_def]
   rw [Finset.sum_map]
@@ -154,27 +154,27 @@ theorem tendsto_sum_finStrictAnti_tsum {r : ℕ}
     Tendsto
       (fun n : ℕ ↦
         ∑ u : {u : Fin r → Fin n // StrictAnti u},
-          f ⟨fun i ↦ (u.1 i : ℕ), fun _ _ hij ↦ u.2 hij⟩)
+          f ⟨fun i ↦ (u.val i : ℕ), fun _ _ hij ↦ u.property hij⟩)
       atTop (𝓝 (∑' v, f v)) := by
   let emb : ∀ n : ℕ, {u : Fin r → Fin n // StrictAnti u} ↪ {v : Fin r → ℕ // StrictAnti v} :=
     fun n ↦
-      ⟨fun u ↦ ⟨fun i ↦ (u.1 i : ℕ), fun _ _ hij ↦ u.2 hij⟩,
+      ⟨fun u ↦ ⟨fun i ↦ (u.val i : ℕ), fun _ _ hij ↦ u.property hij⟩,
         fun u₁ u₂ h ↦ Subtype.ext (funext fun i ↦ Fin.ext (congrFun (Subtype.mk.inj h) i))⟩
   have hS : Tendsto (fun n : ℕ ↦ Finset.univ.map (emb n)) atTop atTop := by
     rw [tendsto_atTop]
     intro F
     refine eventually_atTop.mpr
-      ⟨F.sup (fun v ↦ Finset.univ.sup (fun i ↦ v.1 i + 1)), fun n hn v hv ↦ ?_⟩
-    have hlt : ∀ i : Fin r, v.1 i < n := by
+      ⟨F.sup (fun v ↦ Finset.univ.sup (fun i ↦ v.val i + 1)), fun n hn v hv ↦ ?_⟩
+    have hlt : ∀ i : Fin r, v.val i < n := by
       intro i
-      have h1 : v.1 i + 1 ≤ Finset.univ.sup (fun j ↦ v.1 j + 1) :=
-        Finset.le_sup (f := fun j ↦ v.1 j + 1) (Finset.mem_univ i)
-      have h2 : Finset.univ.sup (fun j ↦ v.1 j + 1) ≤
-          F.sup (fun w ↦ Finset.univ.sup (fun j ↦ w.1 j + 1)) :=
-        Finset.le_sup (f := fun w ↦ Finset.univ.sup (fun j ↦ w.1 j + 1)) hv
+      have h1 : v.val i + 1 ≤ Finset.univ.sup (fun j ↦ v.val j + 1) :=
+        Finset.le_sup (f := fun j ↦ v.val j + 1) (Finset.mem_univ i)
+      have h2 : Finset.univ.sup (fun j ↦ v.val j + 1) ≤
+          F.sup (fun w ↦ Finset.univ.sup (fun j ↦ w.val j + 1)) :=
+        Finset.le_sup (f := fun w ↦ Finset.univ.sup (fun j ↦ w.val j + 1)) hv
       omega
     exact Finset.mem_map.mpr
-      ⟨⟨fun i ↦ ⟨v.1 i, hlt i⟩, fun _ _ hij ↦ v.2 hij⟩, Finset.mem_univ _, rfl⟩
+      ⟨⟨fun i ↦ ⟨v.val i, hlt i⟩, fun _ _ hij ↦ v.property hij⟩, Finset.mem_univ _, rfl⟩
   refine (hf.hasSum.comp hS).congr fun n ↦ ?_
   dsimp only [Function.comp_def]
   rw [Finset.sum_map]
@@ -184,7 +184,7 @@ theorem tendsto_sum_finStrictAnti_tsum {r : ℕ}
 $(2, 1, \dots, 1)$ of depth $r + 1$. -/
 theorem summable_multipleZetaStar_two_cons_replicate (r : ℕ) :
     Summable (fun k : {k : Fin (r + 1) → ℕ // Antitone k} ↦
-      (1 / ((k.1 0 + 1 : ℝ) ^ 2)) * ∏ i : Fin r, (1 / (k.1 i.succ + 1 : ℝ))) := by
+      (1 / ((k.val 0 + 1 : ℝ) ^ 2)) * ∏ i : Fin r, (1 / (k.val i.succ + 1 : ℝ))) := by
   rw [← (antitoneSuccEquiv r).symm.summable_iff]
   refine (summable_sigma_of_nonneg (fun z ↦ by
       dsimp only [Function.comp_apply]
@@ -192,7 +192,7 @@ theorem summable_multipleZetaStar_two_cons_replicate (r : ℕ) :
     ⟨fun _ ↦ (hasSum_fintype _).summable, ?_⟩
   have hsum : (fun x : ℕ ↦ ∑' y : BoundedAntitone r x,
       ((fun k : {k : Fin (r + 1) → ℕ // Antitone k} ↦
-          (1 / ((k.1 0 + 1 : ℝ) ^ 2)) * ∏ i : Fin r, (1 / (k.1 i.succ + 1 : ℝ))) ∘
+          (1 / ((k.val 0 + 1 : ℝ) ^ 2)) * ∏ i : Fin r, (1 / (k.val i.succ + 1 : ℝ))) ∘
         (antitoneSuccEquiv r).symm) ⟨x, y⟩) =
       fun x : ℕ ↦ boundedAntitoneSum x r / ((x + 1 : ℝ) ^ 1) := by
     ext x
@@ -210,7 +210,7 @@ nonempty), the series defining `MultipleZeta.multipleZetaStar` is summable. -/
 theorem summable_multipleZetaStar {s : List ℕ} (hs : ∀ c ∈ s, 1 ≤ c)
     (hhead : ∀ hne : s ≠ [], 2 ≤ s.head hne) :
     Summable (fun k : {k : Fin s.length → ℕ // Antitone k} ↦
-      ∏ i : Fin s.length, 1 / ((k.1 i + 1 : ℝ) ^ s[i])) := by
+      ∏ i : Fin s.length, 1 / ((k.val i + 1 : ℝ) ^ s[i])) := by
   rcases s with _ | ⟨c, t⟩
   · dsimp only [List.length_nil]
     let : Fintype {k : Fin 0 → ℕ // Antitone k} := Fintype.ofEquiv Unit antitoneFinZeroEquiv.symm
@@ -222,12 +222,12 @@ theorem summable_multipleZetaStar {s : List ℕ} (hs : ∀ c ∈ s, 1 ≤ c)
       (fun k ↦ ?_) (summable_multipleZetaStar_two_cons_replicate t.length)
     rw [Fin.prod_univ_succ]
     refine mul_le_mul ?_ ?_ (Finset.prod_nonneg fun _ _ ↦ by positivity) (by positivity)
-    · have h1 : (1 : ℝ) ≤ k.1 0 + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (k.1 0)]
+    · have h1 : (1 : ℝ) ≤ k.val 0 + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (k.val 0)]
       exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ h1 hc)
     · refine Finset.prod_le_prod₀ (fun i _ ↦ div_nonneg zero_le_one (by positivity)) fun i _ ↦ ?_
-      have h1 : (1 : ℝ) ≤ k.1 i.succ + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (k.1 i.succ)]
+      have h1 : (1 : ℝ) ≤ k.val i.succ + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (k.val i.succ)]
       have hti : 1 ≤ t[i] := ht t[i] (List.getElem_mem _)
-      have hpow : (k.1 i.succ + 1 : ℝ) ^ 1 ≤ (k.1 i.succ + 1 : ℝ) ^ t[i] :=
+      have hpow : (k.val i.succ + 1 : ℝ) ^ 1 ≤ (k.val i.succ + 1 : ℝ) ^ t[i] :=
         pow_le_pow_right₀ h1 hti
       rw [pow_one] at hpow
       dsimp only [Fin.getElem_fin, Fin.val_succ, List.getElem_cons_succ]
@@ -238,9 +238,9 @@ nonempty), the series defining `MultipleZeta.multipleZeta` is summable. -/
 theorem summable_multipleZeta {s : List ℕ} (hs : ∀ c ∈ s, 1 ≤ c)
     (hhead : ∀ hne : s ≠ [], 2 ≤ s.head hne) :
     Summable (fun k : {k : Fin s.length → ℕ // StrictAnti k} ↦
-      ∏ i : Fin s.length, 1 / ((k.1 i + 1 : ℝ) ^ s[i])) := by
+      ∏ i : Fin s.length, 1 / ((k.val i + 1 : ℝ) ^ s[i])) := by
   let g : {k : Fin s.length → ℕ // StrictAnti k} → {k : Fin s.length → ℕ // Antitone k} :=
-    fun k ↦ ⟨k.1, k.2.antitone⟩
+    fun k ↦ ⟨k.val, k.property.antitone⟩
   have hg : Function.Injective g := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
   exact ((summable_multipleZetaStar hs hhead).comp_injective hg).congr fun _ ↦ rfl
 
@@ -249,13 +249,13 @@ theorem summable_multipleZeta {s : List ℕ} (hs : ∀ c ∈ s, 1 ≤ c)
 theorem summable_unsignedZetaStarFrom {m : ℕ} (hm : 1 ≤ m) {s : List ℕ}
     (hs : ∀ c ∈ s, 1 ≤ c) (hhead : ∀ hne : s ≠ [], 2 ≤ s.head hne) :
     Summable (fun k : {k : Fin s.length → ℕ // Antitone k} ↦
-      ∏ i : Fin s.length, 1 / (((k.1 i + m : ℕ) : ℝ) ^ s[i])) := by
+      ∏ i : Fin s.length, 1 / (((k.val i + m : ℕ) : ℝ) ^ s[i])) := by
   refine Summable.of_nonneg_of_le (fun _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity)
     (fun k ↦ ?_) (summable_multipleZetaStar hs hhead)
   refine Finset.prod_le_prod₀ (fun i _ ↦ div_nonneg zero_le_one (by positivity)) fun i _ ↦ ?_
-  have hle : (k.1 i + 1 : ℝ) ≤ ((k.1 i + m : ℕ) : ℝ) := by
-    exact_mod_cast Nat.add_le_add_left hm (k.1 i)
-  have hpos : (0 : ℝ) < (k.1 i + 1 : ℝ) ^ s[i] := by positivity
+  have hle : (k.val i + 1 : ℝ) ≤ ((k.val i + m : ℕ) : ℝ) := by
+    exact_mod_cast Nat.add_le_add_left hm (k.val i)
+  have hpos : (0 : ℝ) < (k.val i + 1 : ℝ) ^ s[i] := by positivity
   exact one_div_le_one_div_of_le hpos (pow_le_pow_left₀ (by positivity) hle s[i])
 
 /-- For every weight list $s$, the sequence $n \mapsto H_n^\star(s)$ of unsigned multiple harmonic
@@ -267,15 +267,15 @@ theorem monotone_unsignedHarmonicStar (s : List ℕ) :
   rw [unsignedHarmonicStar_def, unsignedHarmonicStar_def]
   let emb : {k : Fin s.length → Fin m // Antitone k} ↪
       {k : Fin s.length → Fin n // Antitone k} :=
-    ⟨fun k ↦ ⟨fun i ↦ Fin.castLE hmn (k.1 i), fun _ _ hij ↦ k.2 hij⟩,
+    ⟨fun k ↦ ⟨fun i ↦ Fin.castLE hmn (k.val i), fun _ _ hij ↦ k.property hij⟩,
       fun k₁ k₂ h ↦ Subtype.ext (funext fun i ↦ by
-        have hi : (Fin.castLE hmn (k₁.1 i) : ℕ) = (Fin.castLE hmn (k₂.1 i) : ℕ) :=
+        have hi : (Fin.castLE hmn (k₁.val i) : ℕ) = (Fin.castLE hmn (k₂.val i) : ℕ) :=
           congrArg Fin.val (congrFun (Subtype.mk.inj h) i)
         exact Fin.ext hi)⟩
   have heq : (∑ k : {k : Fin s.length → Fin m // Antitone k},
-        ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i])) =
+        ∏ i : Fin s.length, 1 / (((k.val i : ℕ) + 1 : ℝ) ^ s[i])) =
       ∑ k ∈ Finset.univ.map emb,
-        ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i]) := by
+        ∏ i : Fin s.length, 1 / (((k.val i : ℕ) + 1 : ℝ) ^ s[i]) := by
     rw [Finset.sum_map]
     rfl
   rw [heq]
@@ -306,15 +306,16 @@ theorem monotone_unsignedHarmonicStarIcc (m : ℕ) (s : List ℕ) :
   rw [unsignedHarmonicStarIcc_def, unsignedHarmonicStarIcc_def]
   let emb : {k : Fin s.length → Finset.Icc m n₁ // Antitone k} ↪
       {k : Fin s.length → Finset.Icc m n₂ // Antitone k} :=
-    ⟨fun k ↦ ⟨fun i ↦ ⟨(k.1 i).1, Finset.mem_Icc.mpr
-        ⟨(Finset.mem_Icc.mp (k.1 i).2).1, le_trans (Finset.mem_Icc.mp (k.1 i).2).2 hn⟩⟩,
-      fun _ _ hij ↦ k.2 hij⟩,
+    ⟨fun k ↦ ⟨fun i ↦ ⟨(k.val i).val, Finset.mem_Icc.mpr
+        ⟨(Finset.mem_Icc.mp (k.val i).property).1, le_trans (Finset.mem_Icc.mp
+            (k.val i).property).2 hn⟩⟩,
+      fun _ _ hij ↦ k.property hij⟩,
       fun k₁ k₂ h ↦ Subtype.ext (funext fun i ↦
         Subtype.ext (Subtype.mk.inj (congrFun (Subtype.mk.inj h) i)))⟩
   have heq : (∑ k : {k : Fin s.length → Finset.Icc m n₁ // Antitone k},
-        ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) : ℝ) ^ s[i])) =
+        ∏ i : Fin s.length, 1 / (((k.val i : ℕ) : ℝ) ^ s[i])) =
       ∑ k ∈ Finset.univ.map emb,
-        ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) : ℝ) ^ s[i]) := by
+        ∏ i : Fin s.length, 1 / (((k.val i : ℕ) : ℝ) ^ s[i]) := by
     rw [Finset.sum_map]
     rfl
   rw [heq]
@@ -334,16 +335,17 @@ theorem tendsto_unsignedHarmonicStarIcc {m : ℕ} (hm : 1 ≤ m) {s : List ℕ}
     let e : {u : Fin s.length → Fin N // Antitone u} ≃
         {k : Fin s.length → Finset.Icc m (m + N - 1) // Antitone k} :=
       { toFun := fun u ↦
-          ⟨fun i ↦ ⟨(u.1 i : ℕ) + m, Finset.mem_Icc.mpr ⟨by omega, by have := (u.1 i).2; omega⟩⟩,
-            fun i j hij ↦ Subtype.mk_le_mk.mpr (Nat.add_le_add_right (u.2 hij) m)⟩
+          ⟨fun i ↦ ⟨(u.val i : ℕ) + m,
+              Finset.mem_Icc.mpr ⟨by omega, by have := (u.val i).isLt; omega⟩⟩,
+            fun i j hij ↦ Subtype.mk_le_mk.mpr (Nat.add_le_add_right (u.property hij) m)⟩
         invFun := fun k ↦
-          ⟨fun i ↦ ⟨(k.1 i : ℕ) - m, by
-              have hmem := Finset.mem_Icc.mp (k.1 i).2
+          ⟨fun i ↦ ⟨(k.val i : ℕ) - m, by
+              have hmem := Finset.mem_Icc.mp (k.val i).property
               omega⟩,
-            fun i j hij ↦ Fin.mk_le_mk.mpr (Nat.sub_le_sub_right (k.2 hij) m)⟩
+            fun i j hij ↦ Fin.mk_le_mk.mpr (Nat.sub_le_sub_right (k.property hij) m)⟩
         left_inv := fun u ↦ Subtype.ext (funext fun i ↦ Fin.ext (Nat.add_sub_cancel _ m))
         right_inv := fun k ↦ Subtype.ext (funext fun i ↦
-          Subtype.ext (Nat.sub_add_cancel (Finset.mem_Icc.mp (k.1 i).2).1)) }
+          Subtype.ext (Nat.sub_add_cancel (Finset.mem_Icc.mp (k.val i).property).1)) }
     rw [← e.sum_comp]
     refine Finset.sum_congr rfl fun u _ ↦ Finset.prod_congr rfl fun i _ ↦ ?_
     rfl
@@ -383,17 +385,17 @@ theorem summable_norm_eulerStarSumTerm {s : List SignedIndex}
   have hlen : (s.map SignedIndex.abs).length = s.length := List.length_map _
   let e : {k : Fin s.length → ℕ // Antitone k} ≃
       {k : Fin (s.map SignedIndex.abs).length → ℕ // Antitone k} :=
-    { toFun := fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen), fun _ _ hij ↦ k.2 hij⟩
-      invFun := fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen.symm), fun _ _ hij ↦ k.2 hij⟩
+    { toFun := fun k ↦ ⟨fun i ↦ k.val (i.cast hlen), fun _ _ hij ↦ k.property hij⟩
+      invFun := fun k ↦ ⟨fun i ↦ k.val (i.cast hlen.symm), fun _ _ hij ↦ k.property hij⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   refine (e.summable_iff.mpr hsum).congr fun k ↦ ?_
   dsimp only [Function.comp_apply]
   rw [eulerStarSumTerm_def, Real.norm_eq_abs, Finset.abs_prod, ← (finCongr hlen.symm).prod_comp]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hpos : (0 : ℝ) < (k.1 i + 1 : ℝ) ^ s[i.1].abs := by positivity
-  change 1 / ((k.1 i + 1 : ℝ) ^ (s.map SignedIndex.abs)[i]) =
-    |s[i.1].sgn ^ (k.1 i + 1) / ((k.1 i + 1 : ℝ) ^ s[i.1].abs)|
+  have hpos : (0 : ℝ) < (k.val i + 1 : ℝ) ^ s[i.val].abs := by positivity
+  change 1 / ((k.val i + 1 : ℝ) ^ (s.map SignedIndex.abs)[i]) =
+    |s[i.val].sgn ^ (k.val i + 1) / ((k.val i + 1 : ℝ) ^ s[i.val].abs)|
   rw [Fin.getElem_fin, List.getElem_map, abs_div, SignedIndex.abs_sgn_pow, abs_of_pos hpos]
 
 /-- Summability of the non-strict alternating Euler star series when the leading weight has
@@ -409,7 +411,7 @@ theorem summable_norm_eulerSumTerm {s : List SignedIndex}
     (hhead : ∀ hne : s ≠ [], 2 ≤ (s.head hne).abs) :
     Summable (fun k : {k : Fin s.length → ℕ // StrictAnti k} ↦ ‖eulerSumTerm s k‖) := by
   let g : {k : Fin s.length → ℕ // StrictAnti k} → {k : Fin s.length → ℕ // Antitone k} :=
-    fun k ↦ ⟨k.1, k.2.antitone⟩
+    fun k ↦ ⟨k.val, k.property.antitone⟩
   have hg : Function.Injective g := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
   exact ((summable_norm_eulerStarSumTerm hhead).comp_injective hg).congr fun _ ↦ rfl
 
@@ -474,17 +476,17 @@ theorem eulerSum_pos_eq_multipleZeta {s : List ℕ} (hs : ∀ c ∈ s, 1 ≤ c)
     SignedIndex.length_ofPosList s hs
   let e : {k : Fin s.length → ℕ // StrictAnti k} ≃
       {k : Fin (SignedIndex.ofPosList s hs).length → ℕ // StrictAnti k} :=
-    { toFun := fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen), fun _ _ hij ↦ k.2 hij⟩
-      invFun := fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen.symm), fun _ _ hij ↦ k.2 hij⟩
+    { toFun := fun k ↦ ⟨fun i ↦ k.val (i.cast hlen), fun _ _ hij ↦ k.property hij⟩
+      invFun := fun k ↦ ⟨fun i ↦ k.val (i.cast hlen.symm), fun _ _ hij ↦ k.property hij⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← e.tsum_eq]
   refine tsum_congr fun k ↦ ?_
   rw [← (finCongr hlen.symm).prod_comp]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  change (SignedIndex.ofPosList s hs)[i.cast hlen.symm].sgn ^ (k.1 i + 1) /
-      ((k.1 i + 1 : ℝ) ^ (SignedIndex.ofPosList s hs)[i.cast hlen.symm].abs) =
-    1 / ((k.1 i + 1 : ℝ) ^ s[i])
+  change (SignedIndex.ofPosList s hs)[i.cast hlen.symm].sgn ^ (k.val i + 1) /
+      ((k.val i + 1 : ℝ) ^ (SignedIndex.ofPosList s hs)[i.cast hlen.symm].abs) =
+    1 / ((k.val i + 1 : ℝ) ^ s[i])
   rw [SignedIndex.getElem_ofPosList_sgn, SignedIndex.getElem_ofPosList_abs, one_pow]
 
 /-- On an admissible list of positive weights lifted via `MultipleZeta.SignedIndex.ofPosList`,
@@ -504,7 +506,7 @@ theorem eulerSum_map_pos_eq_multipleZeta {l : List ℕ+}
   have hs : ∀ c ∈ l.map PNat.val, 1 ≤ c := by
     intro c hc
     rcases List.mem_map.mp hc with ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have hhead' : ∀ hne : l.map PNat.val ≠ [], 2 ≤ (l.map PNat.val).head hne := by
     rcases l with _ | ⟨x, xs⟩
     · intro hne
@@ -523,7 +525,7 @@ theorem eulerStarSum_map_pos_eq_multipleZetaStar {l : List ℕ+}
   have hs : ∀ c ∈ l.map PNat.val, 1 ≤ c := by
     intro c hc
     rcases List.mem_map.mp hc with ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have hhead' : ∀ hne : l.map PNat.val ≠ [], 2 ≤ (l.map PNat.val).head hne := by
     rcases l with _ | ⟨x, xs⟩
     · intro hne

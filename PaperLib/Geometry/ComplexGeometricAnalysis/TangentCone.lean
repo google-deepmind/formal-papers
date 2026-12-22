@@ -38,6 +38,11 @@ moduli separation on canonical `Mathlib`, `TauCeti`, and `PaperLib` carriers:
 - `GromovHausdorff.ConvergesInGHSpace`, `GromovHausdorff.isometryEquiv_of_convergesInGHSpace`,
   `MulAction.isOrbitSpecializationClosed_of_gh_continuity`,
   `MulAction.IsGeometricQuotient.t2Space_of_gh_continuity`.
+
+## References
+
+* Tristan C. Collins, Yang Li, *Complete Calabi-Yau metrics in the complement of two divisors*,
+  arXiv:2203.10656 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,9 +149,9 @@ instance instPseudoMetricSpaceWithScaledDist (s : ℝ) (X : Type*) [Fact (0 < s)
 /-- Nonnegative distance on `Metric.WithScaledDist s X` scales `nndist` by `Real.toNNReal s`. -/
 @[simp, grind =] lemma nndist_withScaledDist {s : ℝ} {X : Type*} [Fact (0 < s)]
     [PseudoMetricSpace X] (x y : WithScaledDist s X) :
-    nndist x y = Real.toNNReal s * nndist (ofWithScaledDist x) (ofWithScaledDist y) :=
-  NNReal.eq (by rw [coe_nndist, dist_withScaledDist, NNReal.coe_mul,
-    Real.coe_toNNReal s (Fact.out : 0 < s).le, coe_nndist])
+    nnDist x y = Real.toNNReal s * nnDist (ofWithScaledDist x) (ofWithScaledDist y) :=
+  NNReal.eq (by rw [coe_nnDist, dist_withScaledDist, NNReal.coe_mul,
+    Real.coe_toNNReal s (Fact.out : 0 < s).le, coe_nnDist])
 
 /-- Membership characterization for open balls in `Metric.WithScaledDist s X`. -/
 @[grind =] lemma mem_ball_withScaledDist {s : ℝ} {X : Type*} [Fact (0 < s)]
@@ -806,14 +811,16 @@ scoped instance instFactOneAddInvPos (k : ℕ) : Fact (0 < 1 + 1 / ((k : ℝ) + 
 noncomputable def withScaledDistTwoIccOneEquiv :
     WithScaledDist 2 (Icc (0 : ℝ) 1) ≃ᵢ Icc (0 : ℝ) 2 where
   toEquiv :=
-    { toFun := fun x ↦ ⟨2 * (ofWithScaledDist x).1,
-        by linarith [(ofWithScaledDist x).2.1], by linarith [(ofWithScaledDist x).2.2]⟩
-      invFun := fun y ↦ toWithScaledDist ⟨y.1 / 2, by linarith [y.2.1], by linarith [y.2.2]⟩
+    { toFun := fun x ↦ ⟨2 * (ofWithScaledDist x).val,
+        by linarith [(ofWithScaledDist x).property.1], by linarith [(ofWithScaledDist
+            x).property.2]⟩
+      invFun := fun y ↦ toWithScaledDist ⟨y.val / 2, by linarith [y.property.1], by linarith
+          [y.property.2]⟩
       left_inv := fun x ↦ by ext; dsimp; ring
       right_inv := fun y ↦ by ext; dsimp; ring }
   isometry_toFun := Isometry.of_dist_eq fun x y ↦ by
-    change |(2 : ℝ) * (ofWithScaledDist x).1 - 2 * (ofWithScaledDist y).1| =
-      2 * |(ofWithScaledDist x).1 - (ofWithScaledDist y).1|
+    change |(2 : ℝ) * (ofWithScaledDist x).val - 2 * (ofWithScaledDist y).val| =
+      2 * |(ofWithScaledDist x).val - (ofWithScaledDist y).val|
     rw [← mul_sub, abs_mul, abs_of_pos two_pos]
 
 private lemma le_of_isometryEquiv_withScaledDist_icc (a b : ℝ) [Fact (0 < a)] [Fact (0 < b)]
@@ -825,9 +832,10 @@ private lemma le_of_isometryEquiv_withScaledDist_icc (a b : ℝ) [Fact (0 < a)] 
   have hd_b : dist (φ p₀) (φ p₁) ≤ b := by
     rw [dist_withScaledDist]
     have hsub : dist (ofWithScaledDist (φ p₀)) (ofWithScaledDist (φ p₁)) ≤ 1 := by
-      change |(ofWithScaledDist (φ p₀)).1 - (ofWithScaledDist (φ p₁)).1| ≤ 1
-      exact abs_le.2 ⟨by linarith [(ofWithScaledDist (φ p₀)).2.1, (ofWithScaledDist (φ p₁)).2.2],
-        by linarith [(ofWithScaledDist (φ p₀)).2.2, (ofWithScaledDist (φ p₁)).2.1]⟩
+      change |(ofWithScaledDist (φ p₀)).val - (ofWithScaledDist (φ p₁)).val| ≤ 1
+      exact abs_le.2 ⟨by linarith [(ofWithScaledDist (φ p₀)).property.1, (ofWithScaledDist
+          (φ p₁)).property.2],
+        by linarith [(ofWithScaledDist (φ p₀)).property.2, (ofWithScaledDist (φ p₁)).property.1]⟩
     simpa using mul_le_mul_of_nonneg_left hsub hb
   rw [φ.dist_eq p₀ p₁, hd_a] at hd_b; exact hd_b
 
@@ -892,8 +900,9 @@ theorem not_isMetricTangentCone_real_icc :
     (isTangentConeAlong_normedSpace ℝ 0 hr hcone.tendsto_zero) hcone
   have hd : dist (φ 0) (φ 2) = 2 := by rw [φ.dist_eq, Real.dist_eq]; norm_num
   have hle : dist (φ 0) (φ 2) ≤ 1 := by
-    change |(φ 0).1 - (φ 2).1| ≤ 1
-    exact abs_le.2 ⟨by linarith [(φ 0).2.1, (φ 2).2.2], by linarith [(φ 0).2.2, (φ 2).2.1]⟩
+    change |(φ 0).val - (φ 2).val| ≤ 1
+    exact abs_le.2 ⟨by linarith [(φ 0).property.1,
+        (φ 2).property.2], by linarith [(φ 0).property.2, (φ 2).property.1]⟩
   linarith
 
 /-- `[Nontrivial]` negative witness: $(\mathbb{R}, 0)$ is not a tangent cone of $([0, 1], 0)$. -/
@@ -913,9 +922,9 @@ theorem not_isMetricTangentCone_icc_zero_real :
   rw [hf0] at hdp hdm; rw [Real.dist_eq] at hxp_ap hxm_ap hdp hdm hd_pm
   have hlin : dist xp xm = |dist xp o₀ - dist xm o₀| := by
     have h0 : ∀ z : WithScaledDist (r k)⁻¹ (Icc (0 : ℝ) 1),
-        dist z o₀ = (r k)⁻¹ * (ofWithScaledDist z).1 := fun z ↦ by
-      rw [dist_withScaledDist]; change (r k)⁻¹ * |(ofWithScaledDist z).1 - 0| = _
-      rw [sub_zero, abs_of_nonneg (ofWithScaledDist z).2.1]
+        dist z o₀ = (r k)⁻¹ * (ofWithScaledDist z).val := fun z ↦ by
+      rw [dist_withScaledDist]; change (r k)⁻¹ * |(ofWithScaledDist z).val - 0| = _
+      rw [sub_zero, abs_of_nonneg (ofWithScaledDist z).property.1]
     rw [h0 xp, h0 xm, dist_withScaledDist, ← mul_sub, abs_mul,
       abs_of_nonneg (inv_pos.mpr (hr k)).le]; rfl
   have hap1 := abs_lt.1 hxp_ap; have hap2 := abs_lt.1 hxm_ap

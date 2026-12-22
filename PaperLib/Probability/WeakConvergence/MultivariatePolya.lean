@@ -62,6 +62,12 @@ under standard Lean axioms:
 * `ProbabilityTheory.not_tendsto_multivariateKolmogorovDist_dirac_zero`,
   `ProbabilityTheory.not_tendsto_multivariateKolmogorovDist_rank_one_gaussian`: hypothesis
   sharpness counterexamples.
+
+## References
+
+* Polina Arsenteva, Mohamed Amine Benadjaoud, Hervé Cardot, *Bootstrap inference for linear
+  regression between variables that are never jointly observed: application in in vivo
+  experiments*, arXiv:2403.00140 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

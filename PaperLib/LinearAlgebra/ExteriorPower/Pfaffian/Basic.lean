@@ -6,7 +6,8 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
-import TauCeti.LinearAlgebra.Matrix.Alternating
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 
 /-!
 # Characteristic-Free Pfaffians: Divided-Power Functionals and Matrix Forms
@@ -258,11 +259,11 @@ theorem isAlt_upperAltBilinForm {n : ℕ} (A : Matrix (Fin n) (Fin n) R) :
 
 private theorem upperAltBilinForm_eq_toBilin'_ofStrictUpper {n : ℕ}
     (A : Matrix (Fin n) (Fin n) R) :
-    A.upperAltBilinForm = Matrix.toBilin' (Matrix.ofStrictUpper fun p ↦ A p.1.1 p.1.2) := by
+    A.upperAltBilinForm = Matrix.toBilin' (Matrix.ofStrictUpper fun p ↦ A p.val.1 p.val.2) := by
   refine LinearMap.ext₂ fun x y ↦ ?_
   rw [upperAltBilinForm_apply, Matrix.toBilin'_apply]
   have hsplit (i j : Fin n) :
-      x i * Matrix.ofStrictUpper (fun p ↦ A p.1.1 p.1.2) i j * y j =
+      x i * Matrix.ofStrictUpper (fun p ↦ A p.val.1 p.val.2) i j * y j =
         (if i < j then A i j * (x i * y j) else 0) -
           (if j < i then A j i * (x i * y j) else 0) := by
     rw [Matrix.ofStrictUpper_apply]

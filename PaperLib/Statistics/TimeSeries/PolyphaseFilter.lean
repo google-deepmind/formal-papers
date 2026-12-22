@@ -50,6 +50,12 @@ positive-semidefinite rank-one phase matrices `polyphasePhaseMatrix`.
   `ProbabilityTheory.matrixDtftResponse_polyphaseFilterMatrix_two_ne_single_branch`: $T = 1$
   specialization and $T = 2$ unit-impulse sharpness witness showing non-cancellation of off-diagonal
   aliasing when $r \neq 0$ branches are omitted.
+
+## References
+
+* Harish Doddi, Deepjyoti Deka, Murti V. Salapaka, *Topology Learning of unknown Networked
+  Linear Dynamical System excited by Cyclostationary inputs*, arXiv:2009.12667 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -600,7 +606,7 @@ private lemma sum_exp_two_pi_mul_I_div_eq_ite {T : ℕ} (hT : 0 < T) (m : ℤ) :
   have hpow : ∀ r : ℕ,
       Complex.exp (2 * ↑Real.pi * Complex.I * ((r : ℤ) : ℂ) * (m : ℂ) / (T : ℂ)) = ζ ^ r := by
     intro r
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -609,7 +615,7 @@ private lemma sum_exp_two_pi_mul_I_div_eq_ite {T : ℕ} (hT : 0 < T) (m : ℤ) :
       ∑ r ∈ Finset.range T, ζ ^ r := by
     calc (∑ r : Fin T,
             Complex.exp (2 * ↑Real.pi * Complex.I * (r : ℤ) * (m : ℂ) / (T : ℂ)))
-        = ∑ r : Fin T, ζ ^ (r : ℕ) := Finset.sum_congr rfl fun r _ ↦ hpow r.1
+        = ∑ r : Fin T, ζ ^ (r : ℕ) := Finset.sum_congr rfl fun r _ ↦ hpow r.val
       _ = ∑ r ∈ Finset.range T, ζ ^ r := Fin.sum_univ_eq_sum_range (fun r ↦ ζ ^ r) T
   rw [hsum]
   split_ifs with hdiv

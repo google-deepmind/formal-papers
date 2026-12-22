@@ -12,12 +12,12 @@ import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.Sobolev
-import TauCeti.Analysis.PDE.Regularity.Interior
+import TauCeti.Analysis.PDE.Regularity.Interior.Basic
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.MeasureTheory.Function.LocalRepresentative
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -1143,7 +1143,8 @@ private lemma contDiffOn_one_snd_partial_of_div
           (mul_le_mul hMda_y h2 (abs_nonneg _) (le_max_right _ _))).trans_eq (by ring))
       choose Kij hKij using hterm
       refine ⟨(∑ j : Fin (n + 1), (Kij j : ℝ)).toNNReal,
-        holderOnWith_of_norm_sub_le' (Finset.sum_nonneg fun j _ ↦ (Kij j).2) fun x hx y hy ↦ ?_⟩
+        holderOnWith_of_norm_sub_le' (Finset.sum_nonneg fun j _ ↦ (Kij j).coe_nonneg)
+          fun x hx y hy ↦ ?_⟩
       rw [← Finset.sum_sub_distrib, Finset.sum_mul]
       exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦
         norm_sub_le_of_holderOnWith' (hKij j) hx hy)

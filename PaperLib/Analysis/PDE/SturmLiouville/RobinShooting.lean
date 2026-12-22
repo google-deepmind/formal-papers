@@ -57,6 +57,12 @@ under standard Lean axioms:
   `SturmLiouville.robinTrial_wronskian_sub_pos`,
   `SturmLiouville.existsUnique_robinMatch_zero_Ioo_groundState`,
   `SturmLiouville.exists_robinMatch_zero_Ioo_succ`.
+
+## References
+
+* Yurij Salmaniw, Alexander P Browning, *Structural identifiability of linear-in-parameter
+  parabolic PDEs through auxiliary elliptic operators*, arXiv:2411.17553 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

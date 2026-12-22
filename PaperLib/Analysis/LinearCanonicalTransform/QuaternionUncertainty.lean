@@ -35,6 +35,11 @@ Transform (`twoSidedQLCT`, `twoSidedQLCTL2`) on `EuclideanSpace ℝ (Fin 2)` wit
   `Quaternion.beckner_logarithmic_uncertainty_twoSidedQLCT_lt_without_log_B`: logarithmic
   moment integrability on `𝓢(EuclideanSpace ℝ (Fin 2), ℍ)`, Beckner's sharp logarithmic
   uncertainty for `twoSidedQFT` and `twoSidedQLCT`, and sharpness witness.
+
+## References
+
+* Mohammad Younus Bhat, Aamir Hamid Dar, *Uncertainty Principles for Quaternion Linear Canonical
+  S Transform*, arXiv:2110.02170 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,7 +200,7 @@ private def qlctScaleL2CLM (M₁ M₂ : Matrix.SpecialLinearGroup (Fin 2) ℝ)
     Lp ℍ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2))) →L[ℝ]
       Lp ℍ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2))) :=
   (1 / (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|))) •
-    Lp.compOfMapLeSmul ℝ (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.measurable ENNReal.ofReal_ne_top
+    Lp.compOfMapLeSmul ℝ (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.aemeasurable ENNReal.ofReal_ne_top
       (map_volume_qlctScaleEquiv M₁ M₂ h₁ h₂).le
 
 private lemma coeFn_qlctScaleL2CLM (M₁ M₂ : Matrix.SpecialLinearGroup (Fin 2) ℝ)
@@ -205,10 +210,10 @@ private lemma coeFn_qlctScaleL2CLM (M₁ M₂ : Matrix.SpecialLinearGroup (Fin 2
       (1 / (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|))) •
         g (qlctScaleEquiv M₁ M₂ h₁ h₂ w) := by
   let P := Lp.compOfMapLeSmul (E := ℍ) (p := 2) ℝ
-    (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.measurable ENNReal.ofReal_ne_top
+    (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.aemeasurable ENNReal.ofReal_ne_top
     (map_volume_qlctScaleEquiv M₁ M₂ h₁ h₂).le
   filter_upwards [Lp.coeFn_smul (1 / (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|))) (P g),
-    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.measurable
+    Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (qlctScaleEquiv M₁ M₂ h₁ h₂).continuous.aemeasurable
       ENNReal.ofReal_ne_top (map_volume_qlctScaleEquiv M₁ M₂ h₁ h₂).le g] with w hw1 hw2
   change ⇑((1 / (2 * Real.pi * Real.sqrt (|M₁ 0 1| * |M₂ 0 1|))) • P g) w = _
   rw [hw1, Pi.smul_apply, hw2, Function.comp_apply]
@@ -822,7 +827,7 @@ theorem heisenberg_twoSidedQLCT_gaussian_eq (s : Fin 2) :
     have hfin : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2 := by simp
     have hdiv1 : Real.pi / Real.pi = 1 := div_self Real.pi_ne_zero
     have hdiv2 : Real.pi ^ 2 / Real.pi = Real.pi := by field_simp [Real.pi_ne_zero]
-    simp only [g, SchwartzMap.gaussian_apply] at h ⊢; rw [hfin, hdiv1, hdiv2] at h; simpa using h
+    simp only [g, SchwartzMap.gaussian_apply] at h ⊢; rw [hfin, hdiv1, hdiv2] at h; simp
   have h1 : F 0 1 ≠ 0 := by simp [F]
   have hw_eq : ∫ w : EuclideanSpace ℝ (Fin 2),
         w s ^ 2 * ‖twoSidedQLCT F F (by simp [F]) (by simp [F]) f w‖ ^ 2 =
@@ -909,8 +914,8 @@ private theorem beckner_logarithmic_uncertainty_twoSidedQFT (f : 𝓢(EuclideanS
   have hM := SchwartzMap.beckner_logarithmic_uncertainty_finTwo fM
   have hmass : ∫ x : EuclideanSpace ℝ (Fin 2), ‖f x‖ ^ 2 =
       (∫ x, ‖fP x‖ ^ 2) + ∫ x, ‖fM x‖ ^ 2 := by
-    rw [← integral_add ((fP.memLp 2 volume).integrable_norm_pow two_ne_zero)
-      ((fM.memLp 2 volume).integrable_norm_pow two_ne_zero)]
+    rw [← integral_add ((fP.memLp 2 (by simp) volume).integrable_norm_pow two_ne_zero)
+      ((fM.memLp 2 (by simp) volume).integrable_norm_pow two_ne_zero)]
     exact integral_congr_ae (Eventually.of_forall fun x ↦
       norm_sq_eq_norm_splitPlus_sq_add_norm_splitMinus_sq (f x))
   have hx_eq : ∫ x : EuclideanSpace ℝ (Fin 2), Real.log ‖x‖ * ‖f x‖ ^ 2 =
@@ -1039,7 +1044,8 @@ theorem beckner_logarithmic_uncertainty_twoSidedQLCT
       rw [hqlct_norm w, mul_pow]; exact mul_le_mul_of_nonneg_right hlog_le (by positivity)
   have hint_qft_sq : Integrable (fun ξ : EuclideanSpace ℝ (Fin 2) ↦ ‖twoSidedQFT h ξ‖ ^ 2)
       volume := by
-    refine ((twoSidedQFTSchwartz h).memLp 2 volume).integrable_norm_pow two_ne_zero |>.congr ?_
+    refine (((twoSidedQFTSchwartz h).memLp 2 (by simp) volume).integrable_norm_pow
+      two_ne_zero).congr ?_
     exact Eventually.of_forall fun ξ ↦ by dsimp only; rw [twoSidedQFTSchwartz_apply]
   have hint_qft_log : Integrable (fun ξ : EuclideanSpace ℝ (Fin 2) ↦
       Real.log ‖ξ‖ * ‖twoSidedQFT h ξ‖ ^ 2) volume := by
@@ -1049,7 +1055,8 @@ theorem beckner_logarithmic_uncertainty_twoSidedQLCT
     (2 * Real.pi * m)
   have hmono := integral_mono_ae hint_lhs (integrable_log_norm_mul_norm_twoSidedQLCT_sq h₁ h₂ f)
     hae_le
-  rw [hlhs_val, integral_norm_twoSidedQFT_sq (h.integrable (μ := volume)) (h.memLp 2 volume),
+  rw [hlhs_val,
+    integral_norm_twoSidedQFT_sq (h.integrable (μ := volume)) (h.memLp 2 (by simp) volume),
     hmass_h] at hmono
   have hqft := beckner_logarithmic_uncertainty_twoSidedQFT h
   rw [hmass_h, hx_h] at hqft
@@ -1134,7 +1141,7 @@ theorem beckner_logarithmic_uncertainty_twoSidedQLCT_lt_without_log_B :
       ring
     exact (sq_eq_sq₀ (norm_nonneg w) (by positivity)).mp hsq
   have hint_sq : Integrable (fun ξ : EuclideanSpace ℝ (Fin 2) ↦ ‖f ξ‖ ^ 2) volume := by
-    refine ((g.memLp 2 volume).integrable_norm_pow two_ne_zero).congr ?_
+    refine ((g.memLp 2 (by simp) volume).integrable_norm_pow two_ne_zero).congr ?_
     exact Eventually.of_forall fun ξ ↦ by dsimp only; rw [← hnorm_fg ξ]
   have hae_w : (fun w : EuclideanSpace ℝ (Fin 2) ↦
         Real.log ‖w‖ * ‖twoSidedQLCT M M hM hM f w‖ ^ 2) =ᵐ[volume] fun w ↦

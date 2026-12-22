@@ -30,6 +30,12 @@ whenever $H \in C^1([0, T]; L^2((0, 1)))$ and $u_0 \in H^2((0, 1)) \cap H^1_0((0
   `DirichletHeat.hasDerivAt_duhamelHeatIntegral`,
   `DirichletHeat.hasDerivWithinAt_duhamelHeatIntegral_Icc`,
   `DirichletHeat.exists_duhamel_heat_sol_Icc`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,7 +50,7 @@ open scoped ContDiff ENNReal InnerProductSpace Interval Real
 
 private lemma summable_lp_sq (f : lp (fun _ : ℕ ↦ ℝ) 2) : Summable fun k : ℕ ↦ (f k) ^ 2 := by
   simpa only [Real.norm_eq_abs, ENNReal.toReal_ofNat, Real.rpow_two, sq_abs] using
-    (memℓp_gen_iff (by norm_num)).1 f.2
+    (memℓp_gen_iff (by norm_num)).1 f.memℓp
 
 private lemma exists_c1_extension_Icc {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {T : ℝ} (hT : 0 < T) {H H' : ℝ → E}
@@ -61,8 +67,8 @@ private lemma exists_c1_extension_Icc {E : Type*} [NormedAddCommGroup E] [Normed
   have heq'Icc : EqOn H'ext H' (Icc 0 T) := fun r hr ↦ by
     dsimp only [H'ext]; rw [projIcc_of_mem hT.le hr]
   have hc' : Continuous H'ext :=
-    hH'.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun _ ↦ (projIcc 0 T hT.le _).2
+    hH'.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun _ ↦ (projIcc 0 T hT.le _).property
   refine ⟨Hext, H'ext, heqIcc, heq'Icc, hc', fun r ↦ ?_⟩
   rcases lt_trichotomy r 0 with hr0 | rfl | hr0
   · have hH'r : H'ext r = H' 0 := by
@@ -470,7 +476,7 @@ private lemma repr_duhamelHeatIntegral_ibp {H H' : ℝ → L2₀}
     (L.continuous.comp hH').intervalIntegrable 0 t
   have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul
     (fun τ _ ↦ φ_deriv τ) (fun τ _ ↦ h_deriv τ) hφ'_int h'_k_int
-  rw [map_sub, lp.coeFn_sub, Pi.sub_apply, map_add, lp.coeFn_add, Pi.add_apply,
+  rw [map_sub, FunLike.coe_sub, Pi.sub_apply, map_add, FunLike.coe_add, Pi.add_apply,
     unitIntervalHeatSemigroup_repr, max_eq_left ht, hrepr_conv H hcH, hrepr_conv H' hH',
     ← intervalIntegral.integral_const_mul]
   have h_eq1 : (∫ x in (0 : ℝ)..t, -μ * (φ x * h_k x)) =

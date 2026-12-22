@@ -80,6 +80,11 @@ inversion for functions `f : ℝ → E` valued in a complex normed or Banach spa
   `MeasureTheory.mellinInv_mellin_exp_neg_one_ne_zero`,
   `MeasureTheory.exists_eulerHomogOp_two_mellinInv_ne_zero`,
   `MeasureTheory.exists_mellin_eulerHomogOp_ne_neg_smul`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Xian-Jin Li, *On the spectrum of a differential operator on a Hilbert-Pólya space*,
+  arXiv:2404.11902 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

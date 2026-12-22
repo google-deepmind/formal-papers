@@ -5,6 +5,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSum
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RealAlgebra
 
 import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 
 /-!
 # Energy-Space Completion and the Reid--Krein--Lax Theorem
@@ -654,7 +655,7 @@ private def energySpaceLpToFun (S : ∀ i, H i →L[𝕜] H i) (hS : ∀ i, 0 �
     have hmem : (u : lp H 2) ∈
         closure (LinearMap.range (CFC.sqrt (lp.mapCLM 2 S hM hSM)).toLinearMap : Set (lp H 2)) :=
       (Submodule.topologicalClosure_coe
-        (LinearMap.range (CFC.sqrt (lp.mapCLM 2 S hM hSM)).toLinearMap)).symm ▸ u.2
+        (LinearMap.range (CFC.sqrt (lp.mapCLM 2 S hM hSM)).toLinearMap)).symm ▸ u.property
     rw [energySubspace_def, ← SetLike.mem_coe, Submodule.topologicalClosure_coe]
     have hcont : Continuous (lp.evalCLM 𝕜 H 2 i) := (lp.evalCLM 𝕜 H 2 i).continuous
     have himg : lp.evalCLM 𝕜 H 2 i (u : lp H 2) ∈
@@ -667,22 +668,22 @@ private def energySpaceLpToFun (S : ∀ i, H i →L[𝕜] H i) (hS : ∀ i, 0 �
     simp only [coe_coe, lp.evalCLM_apply]
     rw [lp.cfc_sqrt_mapCLM S hS hM hSM hsqrtM]
     simp⟩,
-    (u : lp H 2).2.mono' fun _ ↦ le_rfl⟩
+    (u : lp H 2).memℓp.mono' fun _ ↦ le_rfl⟩
 
 /-- Inverse linear map `lp (fun i ↦ EnergySpace (S i)) 2 → EnergySpace (lp.mapCLM 2 S hM hSM)`. -/
 private def energySpaceLpInvFun (S : ∀ i, H i →L[𝕜] H i) (hS : ∀ i, 0 ≤ S i) {M : ℝ}
     (hM : 0 ≤ M) (hSM : ∀ i, ‖S i‖ ≤ M)
     (v : lp (fun i ↦ EnergySpace (S i)) 2) : EnergySpace (lp.mapCLM 2 S hM hSM) :=
-  ⟨⟨fun i ↦ (v i : H i), v.2.mono' fun _ ↦ le_rfl⟩, by
+  ⟨⟨fun i ↦ (v i : H i), v.memℓp.mono' fun _ ↦ le_rfl⟩, by
     classical
     have hsqrtM : ∀ j, ‖CFC.sqrt (S j)‖ ≤ Real.sqrt M :=
       fun j ↦ norm_cfc_sqrt_le (hS j) (hSM j)
-    set w : lp H 2 := ⟨fun i ↦ (v i : H i), v.2.mono' fun _ ↦ le_rfl⟩
+    set w : lp H 2 := ⟨fun i ↦ (v i : H i), v.memℓp.mono' fun _ ↦ le_rfl⟩
     have hsingle (i : ι) :
         lp.single 2 i (w i) ∈ energySubspace (lp.mapCLM 2 S hM hSM) := by
       have hwi : w i ∈ closure (LinearMap.range (CFC.sqrt (S i)).toLinearMap : Set (H i)) :=
         (Submodule.topologicalClosure_coe (LinearMap.range (CFC.sqrt (S i)).toLinearMap)).symm ▸
-          (v i).2
+          (v i).property
       rw [energySubspace_def, ← SetLike.mem_coe, Submodule.topologicalClosure_coe]
       have hcont : Continuous (lp.single (E := H) 2 i) := (lp.isometry_single (p := 2) i).continuous
       have himg : lp.single 2 i (w i) ∈

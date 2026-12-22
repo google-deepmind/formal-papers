@@ -36,6 +36,8 @@ dyadic `2k`-th discrete derivative moment, proved under standard Lean axioms.
 
 * S. Kirila (2020), *An upper bound for discrete moments of the derivative of the Riemann
   zeta-function*, *Mathematika* 66(2), 475–497, DOI: `10.1112/mtk.12008`, Section 5.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,7 +485,7 @@ private lemma weak_tail_zero_count_bound {k C₁ C₂ C_MV A₀ T V : ℝ}
       Real.exp (-(4 * k + 2) * V) := by
     calc ((16 / V ^ 2) * ((r : ℝ) / Real.exp 1) * (2 * u)) ^ r
         ≤ (Real.exp (-(16 * C₁ * (4 * k + 2)))) ^ r := pow_le_pow_left₀ (by positivity) hbase r
-      _ = Real.exp ((r : ℝ) * (-(16 * C₁ * (4 * k + 2)))) := (Real.exp_nat_mul _ r).symm
+      _ = Real.exp ((r : ℝ) * (-(16 * C₁ * (4 * k + 2)))) := (Real.exp_natCast_mul r _).symm
       _ ≤ Real.exp (-(4 * k + 2) * V) := by
             refine Real.exp_le_exp.mpr ?_
             have hmul := mul_le_mul_of_nonneg_left hr_ge
@@ -804,7 +806,7 @@ theorem weak_zetaDerivMomentSum_bound (hRH : RiemannHypothesis) {k : ℝ} (hk : 
           rw [Real.exp_neg, one_div]
           exact inv_anti₀ two_pos Real.exp_one_gt_two.le
         calc Real.exp (-(m : ℝ)) = (Real.exp (-1 : ℝ)) ^ m := by
-              rw [← Real.exp_nat_mul]; congr 1; ring
+              rw [← Real.exp_natCast_mul]; congr 1; ring
           _ ≤ (1 / 2 : ℝ) ^ m := pow_le_pow_left₀ (Real.exp_pos _).le h1 m
       calc ∑ m ∈ Finset.Icc m₀ m₁, Real.exp (-(m : ℝ))
           ≤ ∑ m ∈ Finset.range (m₁ + 1), Real.exp (-(m : ℝ)) :=

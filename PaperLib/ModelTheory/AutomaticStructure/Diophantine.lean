@@ -32,6 +32,11 @@ projection, and effective Gödel coding and Turing decidability of the Diophanti
   `isUndecidable_completeTheory_of_not_isDecidableEqDiophantine`.
 - Witnesses: `isDecidableDiophantine_punit`, `not_isDiophantineDefinable_empty_of_language_empty`,
   `exists_isDiophantineDefinable_and_not_isEqDiophantineDefinable_nat`.
+
+## References
+
+* Alexander Rybalov, *On the Diophantine problem related to power circuits*, arXiv:2601.00835
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

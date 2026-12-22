@@ -60,6 +60,11 @@ Golumbic's characterization of chordal graphs:
   `Digraph.simpleGraph_isChordal_iff_no_induced_cycle_four_le_of_wqt`
 - `Digraph.isChordal_wqtStrictFinFive`, `Digraph.subst_diSimplicial_sharpness_witnesses`,
   `Digraph.exists_wqt_chordal_and_non_chordal_witnesses`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,12 +380,12 @@ theorem IsWeaklyQuasiTransitive.exists_isDiSimplicial {V : Type u} [Finite V] [N
               (hEL.induce _) (hEwqt.induce _) (symmPart_induce E _ ▸ hES.induce _)
               (hEfree.induce _)
           have hneH : ∀ u : ↥(insert s₀ Mᶜ), Nonempty ↥(moduleFiber M s₀ u) := fun u ↦ by
-            by_cases hu : u.1 = s₀
+            by_cases hu : u.val = s₀
             · exact ⟨⟨s₀, (moduleFiber_eq_of_eq hu).symm ▸ hs₀⟩⟩
-            · exact ⟨⟨u.1, (moduleFiber_of_ne hu).symm ▸ Set.mem_singleton u.1⟩⟩
+            · exact ⟨⟨u.val, (moduleFiber_of_ne hu).symm ▸ Set.mem_singleton u.val⟩⟩
           have hsub_ne : ∀ u : ↥(insert s₀ Mᶜ), u ≠ u₀ → Subsingleton ↥(moduleFiber M s₀ u) := by
             intro u hu
-            have hu_ne : u.1 ≠ s₀ := fun h ↦ hu (Subtype.ext h)
+            have hu_ne : u.val ≠ s₀ := fun h ↦ hu (Subtype.ext h)
             rw [moduleFiber_of_ne hu_ne]
             infer_instance
           have : Nonempty ↥(insert s₀ Mᶜ) := ⟨u₀⟩

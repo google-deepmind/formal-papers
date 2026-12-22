@@ -59,6 +59,9 @@ for nonnegative non-increasing `ℓ^p` sequences under standard Lean axioms.
   doi:10.1080/03605309808821336.
 - R. W. Braun, R. Meise, and B. A. Taylor, "Ultradifferentiable functions and Fourier analysis",
   *Results in Mathematics* 17 (1990), no. 3–4, 206–237, doi:10.1007/bf03322459.
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +138,7 @@ lemma order_eq_zero {ν : ℕ →₀ ℕ} : order ν = 0 ↔ ν = 0 := by
   · intro h
     ext j
     have := apply_le_order ν j
-    simp only [Finsupp.coe_zero, Pi.zero_apply]
+    simp only [FunLike.coe_zero, Pi.zero_apply]
     omega
   · rintro rfl
     exact order_zero
@@ -385,7 +388,7 @@ theorem sum_choose_filter_order_eq (ν : ℕ →₀ ℕ) (k : ℕ) :
       simp
     · have hset : (Finset.Iic (0 : ℕ →₀ ℕ)).filter (fun μ ↦ order μ = k) = ∅ := by
         ext μ
-        simp only [Finset.mem_filter, Finset.mem_Iic, le_zero_iff, Finset.notMem_empty,
+        simp only [Finset.mem_filter, Finset.mem_Iic, nonpos_iff_eq_zero, Finset.notMem_empty,
           iff_false, not_and]
         rintro rfl
         simpa [order_zero] using Ne.symm hk
@@ -433,7 +436,7 @@ theorem sum_choose_filter_order_eq (ν : ℕ →₀ ℕ) (k : ℕ) :
             by_cases hi : i = j
             · subst hi; simp
             · have h1 := hμ.1 i
-              rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hi, zero_add] at h1
+              rw [add_apply, Finsupp.single_eq_of_ne hi, zero_add] at h1
               rw [Finsupp.tsub_apply, Finsupp.single_eq_of_ne hi, tsub_zero]
               exact h1
           have hord : μ j + order (μ - Finsupp.single j (μ j)) = k := by
@@ -460,7 +463,7 @@ theorem sum_choose_filter_order_eq (ν : ℕ →₀ ℕ) (k : ℕ) :
           ext i
           by_cases hi : i = j
           · subst hi; simp
-          · rw [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hi,
+          · rw [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hi,
               zero_add, tsub_zero]
         · intro _ _; rfl
       rw [← hbi]
@@ -724,15 +727,16 @@ theorem sum_noOne_weightPow_div_factorial_le (k : ℕ) (S : Finset ℕ) {β : �
       ∏ j ∈ S, (∑ r ∈ A, β j ^ r / (r.factorial : ℝ)) =
         ∑ ν ∈ T, weightPow β ν / (factorial ν : ℝ) := by
     have h1 : ∏ j ∈ S, (∑ r ∈ A, β j ^ r / (r.factorial : ℝ)) =
-        ∑ f ∈ Fintype.piFinset (fun _ : S ↦ A), ∏ j : S, (β j.1 ^ f j / ((f j).factorial : ℝ)) := by
+        ∑ f ∈ Fintype.piFinset (fun _ : S ↦ A), ∏ j : S,
+          (β j.val ^ f j / ((f j).factorial : ℝ)) := by
       rw [← Finset.prod_attach S]
       exact Finset.prod_univ_sum (t := fun _ : S ↦ A)
-        (f := fun (j : S) r ↦ β j.1 ^ r / (r.factorial : ℝ))
+        (f := fun (j : S) r ↦ β j.val ^ r / (r.factorial : ℝ))
     rw [h1]
     refine Finset.sum_nbij'
       (fun f ↦ Finsupp.onFinset S (fun j ↦ if hj : j ∈ S then f ⟨j, hj⟩ else 0) fun j hj ↦ by
         by_contra h; simp [h] at hj)
-      (fun ν j ↦ ν j.1) ?_ ?_ ?_ ?_ ?_
+      (fun ν j ↦ ν j.val) ?_ ?_ ?_ ?_ ?_
     · intro f hf
       rw [Fintype.mem_piFinset] at hf
       rw [Finset.mem_finsupp_iff]
@@ -744,10 +748,10 @@ theorem sum_noOne_weightPow_div_factorial_le (k : ℕ) (S : Finset ℕ) {β : �
     · intro ν hν
       rw [Finset.mem_finsupp_iff] at hν
       rw [Fintype.mem_piFinset]
-      exact fun j ↦ hν.2 j.1 j.2
+      exact fun j ↦ hν.2 j.val j.property
     · intro f _
       ext j
-      simp [Finsupp.onFinset_apply, j.2]
+      simp [Finsupp.onFinset_apply, j.property]
     · intro ν hν
       rw [Finset.mem_finsupp_iff] at hν
       ext j
@@ -765,7 +769,7 @@ theorem sum_noOne_weightPow_div_factorial_le (k : ℕ) (S : Finset ℕ) {β : �
       rw [weightPow_eq_prod_of_support_subset β hsub, factorial_eq_prod_of_support_subset hsub,
         Nat.cast_prod, ← Finset.prod_div_distrib, ← Finset.prod_attach S]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      simp [ν, Finsupp.onFinset_apply, j.2]
+      simp [ν, Finsupp.onFinset_apply, j.property]
   have hzero_mem : (0 : ℕ →₀ ℕ) ∈ T := by
     rw [Finset.mem_finsupp_iff]
     exact ⟨by simp, fun _ _ ↦ Finset.mem_insert_self 0 _⟩

@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.UnboundedOperator.EssentialSelfAdjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 
 import Mathlib.Analysis.PSeries
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -39,9 +40,9 @@ an ordered discrete eigenbasis on an infinite-dimensional complex Hilbert space.
   `LinearPMap.weighted_sum_eq_iff_eigenvector_of_strictAnti`: summation-by-parts weighted lower Ky
   Fan inequality for nonincreasing nonnegative weights and exact eigenvector rigidity for strictly
   decreasing positive weights.
-* `LinearPMap.lpHilbertBasis`, `LinearPMap.diagLpOp`, `LinearPMap.isOrderedEigenbasis_diagLpOp`,
-  `LinearPMap.kyFan_strict_gap_witness`, `LinearPMap.kyFan_degenerate_gap_counterexample`:
-  concrete diagonal witnesses and sharpness counterexamples on `ℓ²(ℕ; ℂ)`.
+* `LinearPMap.isOrderedEigenbasis_diagonalPMap`, `LinearPMap.kyFan_strict_gap_witness`,
+  `LinearPMap.kyFan_degenerate_gap_counterexample`: concrete diagonal witnesses and sharpness
+  counterexamples on `ℓ²(ℕ; ℂ)` via `HilbertBasis.diagonalPMap`.
 
 ## References
 
@@ -50,6 +51,8 @@ an ordered discrete eigenbasis on an infinite-dimensional complex Hilbert space.
   discrete spectrum*, Bull. London Math. Soc. **49** (2017), 148–164.
 * I. Schur, *Über eine Klasse von Mittelbildungen mit Anwendungen auf die Determinantentheorie*,
   Sitzungsber. Berl. Math. Ges. **22** (1923), 9–20.
+* Mitchell Rimerman, Nate Strawn, *Numerical Approximation of Andrews Plots with Optimal
+  Spatial-Spectral Smoothing*, arXiv:2304.13239 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,9 +172,9 @@ private lemma ncard_sublevel_eq {A : H →ₗ.[ℂ] H} (hA : A.IsFormalAdjoint A
     rw [← hfin_sum]
     refine Submodule.sum_mem _ fun n hn ↦ Submodule.smul_mem _ _ (Submodule.subset_span ?_)
     exact ⟨n, hfinb.mem_toFinset.mp hn, rfl⟩
-  have hli₁ : LinearIndependent ℂ (fun x : {m : ℕ | lam₁ m ≤ t} ↦ e₁ x.1) :=
+  have hli₁ : LinearIndependent ℂ (fun x : {m : ℕ | lam₁ m ≤ t} ↦ e₁ x.val) :=
     e₁.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective
-  have hli₂ : LinearIndependent ℂ (fun x : {m : ℕ | lam₂ m ≤ t} ↦ e₂ x.1) :=
+  have hli₂ : LinearIndependent ℂ (fun x : {m : ℕ | lam₂ m ≤ t} ↦ e₂ x.val) :=
     e₂.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective
   have _ : Fintype {m : ℕ | lam₁ m ≤ t} := hfin₁.fintype
   have _ : Fintype {m : ℕ | lam₂ m ≤ t} := hfin₂.fintype
@@ -245,13 +248,13 @@ private lemma exists_equiv_monotone_tendsto {κ : Type} [Infinite κ]
     · exact hk_min y (hS_fin.mem_toFinset.mpr ⟨hy, hy_le⟩)
     · exact hk_mem.2.trans (le_of_not_ge hy_le)
   let seq : ℕ → κ := fun n ↦ Nat.strongRecOn (motive := fun _ ↦ κ) n fun n ih ↦
-    (hex n (fun i : Fin n ↦ ih i.1 i.2)).choose
+    (hex n (fun i : Fin n ↦ ih i.val i.isLt)).choose
   have hseq_spec : ∀ n : ℕ,
-      seq n ∉ Set.range (fun i : Fin n ↦ seq i.1) ∧
-        ∀ y : κ, y ∉ Set.range (fun i : Fin n ↦ seq i.1) → μ (seq n) ≤ μ y := fun n ↦ by
-    have hunfold : seq n = (hex n (fun i : Fin n ↦ seq i.1)).choose := by
+      seq n ∉ Set.range (fun i : Fin n ↦ seq i.val) ∧
+        ∀ y : κ, y ∉ Set.range (fun i : Fin n ↦ seq i.val) → μ (seq n) ≤ μ y := fun n ↦ by
+    have hunfold : seq n = (hex n (fun i : Fin n ↦ seq i.val)).choose := by
       simp only [seq, Nat.strongRecOn]; rw [WellFounded.fix_eq]
-    rw [hunfold]; exact (hex n (fun i : Fin n ↦ seq i.1)).choose_spec
+    rw [hunfold]; exact (hex n (fun i : Fin n ↦ seq i.val)).choose_spec
   have hinj : Function.Injective seq := fun i j hij ↦ by
     rcases lt_trichotomy i j with hlt | rfl | hgt
     · exact False.elim ((hseq_spec j).1 ⟨⟨i, hlt⟩, hij⟩)
@@ -263,7 +266,7 @@ private lemma exists_equiv_monotone_tendsto {κ : Type} [Infinite κ]
   have hsurj : Function.Surjective seq := fun y ↦ by
     by_contra! hy
     have hmem_T : ∀ n : ℕ, seq n ∈ {x : κ | μ x ≤ μ y} := fun n ↦
-      (hseq_spec n).2 y fun ⟨i, hi⟩ ↦ hy i.1 hi
+      (hseq_spec n).2 y fun ⟨i, hi⟩ ↦ hy i.val hi
     exact (Set.infinite_range_of_injective hinj)
       ((hfin (μ y)).subset (Set.range_subset_iff.mpr hmem_T))
   let σ : ℕ ≃ κ := Equiv.ofBijective seq ⟨hinj, hsurj⟩
@@ -310,7 +313,7 @@ theorem exists_isOrderedEigenbasis [CompleteSpace H] (hinf : ¬ FiniteDimensiona
     let B : ℝ := max (|γ|) (|t|)
     have hnorm_ge : ∀ n : ℕ, (1 + B ^ 2)⁻¹ ≤ ‖A.resolvent Complex.I (b (f n))‖ ^ 2 := fun n ↦ by
       obtain ⟨hk, heq⟩ := hb (f n)
-      rw [A.resolvent_apply_of_apply_eq_smul hA.I_mem_resolventSet ⟨b (f n), hk⟩ heq,
+      rw [A.resolvent_apply_of_apply_eq_smul hA.I_mem_continuousResolventSet ⟨b (f n), hk⟩ heq,
         norm_smul, b.orthonormal.1 (f n), mul_one, norm_inv, inv_pow]
       have hsq : ‖Complex.I - (μ (f n) : ℂ)‖ ^ 2 = 1 + (μ (f n)) ^ 2 := by
         rw [Complex.sq_norm, Complex.normSq_apply]
@@ -320,7 +323,7 @@ theorem exists_isOrderedEigenbasis [CompleteSpace H] (hinf : ¬ FiniteDimensiona
       rw [hsq]
       have habs : |μ (f n)| ≤ B := abs_le.mpr
         ⟨(by linarith [neg_abs_le γ, le_max_left (|γ|) (|t|)] : -B ≤ γ).trans (hγ_le (f n)),
-          ((f n).2).trans ((le_abs_self t).trans (le_max_right (|γ|) (|t|)))⟩
+          ((f n).property).trans ((le_abs_self t).trans (le_max_right (|γ|) (|t|)))⟩
       exact inv_anti₀ (by positivity) (by nlinarith [sq_abs (μ (f n)), abs_nonneg (μ (f n))])
     have hcomp : IsCompactOperator (A.resolvent Complex.I) :=
       (hA.hasCompactResolvent_iff_isCompactOperator_resolvent
@@ -344,8 +347,10 @@ theorem exists_isOrderedEigenbasis [CompleteSpace H] (hinf : ¬ FiniteDimensiona
           A.resolvent Complex.I (b (f (φ (N + 1))))⟫_ℂ = 0 := by
       obtain ⟨hk₁, heq₁⟩ := hb (f (φ N))
       obtain ⟨hk₂, heq₂⟩ := hb (f (φ (N + 1)))
-      rw [A.resolvent_apply_of_apply_eq_smul hA.I_mem_resolventSet ⟨b (f (φ N)), hk₁⟩ heq₁,
-        A.resolvent_apply_of_apply_eq_smul hA.I_mem_resolventSet ⟨b (f (φ (N + 1))), hk₂⟩ heq₂,
+      rw [A.resolvent_apply_of_apply_eq_smul hA.I_mem_continuousResolventSet
+          ⟨b (f (φ N)), hk₁⟩ heq₁,
+        A.resolvent_apply_of_apply_eq_smul hA.I_mem_continuousResolventSet
+          ⟨b (f (φ (N + 1))), hk₂⟩ heq₂,
         inner_smul_left, inner_smul_right, b.orthonormal.2 hne_idx, mul_zero, mul_zero]
     have hpyth :
         ‖A.resolvent Complex.I (b (f (φ N))) -
@@ -636,7 +641,7 @@ theorem spectralQuadForm_eq_tsum_of_isOrderedEigenbasis {A : H →ₗ.[ℂ] H}
     ← (hsigned.hasSum.tsum_fiberwise lam).tsum_eq]
   refine tsum_congr fun μ ↦ ?_
   have hfib : ∀ (ea : HilbertBasis ℕ ℂ H),
-      (∑' x : ↑(lam ⁻¹' {μ}), lam x.1 * ‖ea.repr ψ x.1‖ ^ 2) =
+      (∑' x : ↑(lam ⁻¹' {μ}), lam x.val * ‖ea.repr ψ x.val‖ ^ 2) =
         μ * ∑' m : ℕ, (if lam m = μ then ‖ea.repr ψ m‖ ^ 2 else 0) := fun ea ↦ by
     rw [tsum_subtype (lam ⁻¹' {μ}) (fun m ↦ lam m * ‖ea.repr ψ m‖ ^ 2), ← tsum_mul_left]
     refine tsum_congr fun m ↦ ?_
@@ -1128,7 +1133,7 @@ theorem weighted_sum_eq_iff_eigenvector_of_strictAnti {A : H →ₗ.[ℂ] H}
           Finset.sum_congr rfl fun i _ ↦ hih_res i
         linarith
     have hprefix_eq : ∀ k : ℕ, (hk : k ≤ d) →
-        ∑ i : Fin k, A.spectralQuadForm (φ ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩) =
+        ∑ i : Fin k, A.spectralQuadForm (φ ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩) =
           ∑ m ∈ Finset.range k, A.sortedEigenvalue m := by
       intro k hk
       simp_rw [hq_diag, Fin.sum_univ_eq_sum_range]
@@ -1136,18 +1141,18 @@ theorem weighted_sum_eq_iff_eigenvector_of_strictAnti {A : H →ₗ.[ℂ] H}
     rw [hlam_eq]
     refine mem_domain_of_orth_ne_eigenvalue he fun m hm ↦ ?_
     let μ := lam j
-    have hj_lt : j.1 < d := j.2
+    have hj_lt : j.val < d := j.isLt
     have horth_lt : ∀ n : ℕ, lam n < μ → e.repr (φ j) n = 0 := by
       intro n hn_lt
-      have hn_lt_j : n < j.1 := by
+      have hn_lt_j : n < j.val := by
         by_contra! hle
         linarith [he.monotone hle]
-      let S := (Finset.range (j.1 + 1)).filter (fun q ↦ lam q = μ)
+      let S := (Finset.range (j.val + 1)).filter (fun q ↦ lam q = μ)
       have hS : S.Nonempty :=
-        ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_self _), rfl⟩⟩
+        ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_self _), rfl⟩⟩
       let p := S.min' hS
       have hp_mem : p ∈ S := Finset.min'_mem S hS
-      have hp_le : p ≤ j.1 :=
+      have hp_le : p ≤ j.val :=
         Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hp_mem).1)
       have hp_eq : lam p = μ := (Finset.mem_filter.mp hp_mem).2
       have hn_lt_p : n < p := by
@@ -1162,9 +1167,9 @@ theorem weighted_sum_eq_iff_eigenvector_of_strictAnti {A : H →ₗ.[ℂ] H}
         have hp1_mem : p - 1 ∈ S :=
           Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), heq_p⟩
         exact Nat.not_lt_of_ge (Finset.min'_le S (p - 1) hp1_mem) (by omega)
-      let φp : Fin p → H := fun i ↦ φ ⟨i.1, by omega⟩
+      let φp : Fin p → H := fun i ↦ φ ⟨i.val, by omega⟩
       have hφp : Orthonormal ℂ φp :=
-        hφ.comp (fun i : Fin p ↦ (⟨i.1, by omega⟩ : Fin d)) (fun _ _ h ↦ Fin.ext (Fin.mk.inj h))
+        hφ.comp (fun i : Fin p ↦ (⟨i.val, by omega⟩ : Fin d)) (fun _ _ h ↦ Fin.ext (Fin.mk.inj h))
       have hspan_p := (eq_iff_span_eq_of_spectralGap hA he hp_pos hgap_p hφp
         (fun i ↦ hdom _)).mp (hprefix_eq p (by omega))
       have he_mem : e n ∈ Submodule.span ℂ (Set.range φp) := by
@@ -1234,126 +1239,41 @@ end OrderedEigenbasis
 
 section DiagonalWitnesses
 
-/-- The canonical standard Hilbert basis `(e_m)_{m ∈ ℕ}` of `ℓ²(ℕ; ℂ)`. -/
-noncomputable def lpHilbertBasis : HilbertBasis ℕ ℂ (lp (fun _ : ℕ ↦ ℂ) 2) :=
-  HilbertBasis.mkOfOrthogonalEqBot
-    (v := fun m : ℕ ↦ lp.single (E := fun _ : ℕ ↦ ℂ) 2 m (1 : ℂ))
-    (by
-      rw [orthonormal_iff_ite]
-      intro i j
-      by_cases hij : i = j
-      · subst hij
-        rw [lp.inner_single_left i (1 : ℂ) (lp.single (E := fun _ : ℕ ↦ ℂ) 2 i (1 : ℂ)),
-          lp.single_apply]
-        simp
-      · rw [lp.inner_single_left i (1 : ℂ) (lp.single (E := fun _ : ℕ ↦ ℂ) 2 j (1 : ℂ)),
-          lp.single_apply]
-        simp [hij])
-    (by
-      rw [Submodule.eq_bot_iff]
-      intro x hx
-      ext m
-      have h0 := (Submodule.mem_orthogonal' _ x).mp hx (lp.single (E := fun _ : ℕ ↦ ℂ) 2 m (1 : ℂ))
-        (Submodule.subset_span ⟨m, rfl⟩)
-      have h1 : ⟪lp.single (E := fun _ : ℕ ↦ ℂ) 2 m (1 : ℂ), x⟫_ℂ = 0 := by
-        rw [← inner_conj_symm, h0]; simp
-      rw [lp.inner_single_left] at h1
-      simpa using h1)
-
-lemma lpHilbertBasis_apply (m : ℕ) :
-    lpHilbertBasis m = lp.single (E := fun _ : ℕ ↦ ℂ) 2 m (1 : ℂ) :=
-  congrFun (HilbertBasis.coe_mkOfOrthogonalEqBot _ _) m
-
-/-- The unbounded diagonal multiplication operator `(D_ν ψ)_m = ν_m ψ_m` on `ℓ²(ℕ; ℂ)` with
-domain `{ψ ∈ ℓ²(ℕ; ℂ) | (m ↦ ν_m ψ_m) ∈ ℓ²(ℕ; ℂ)}`. -/
-def diagLpOp (ν : ℕ → ℝ) : lp (fun _ : ℕ ↦ ℂ) 2 →ₗ.[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
-  domain :=
-    { carrier := {ψ : lp (fun _ : ℕ ↦ ℂ) 2 | Memℓp (fun m : ℕ ↦ (ν m : ℂ) * ψ m) 2}
-      zero_mem' := by
-        have h0 : (fun m : ℕ ↦ (ν m : ℂ) * (0 : lp (fun _ : ℕ ↦ ℂ) 2) m) = 0 := by ext; simp
-        change Memℓp _ 2; rw [h0]; exact (0 : lp (fun _ : ℕ ↦ ℂ) 2).2
-      add_mem' := fun {f g} hf hg ↦ by
-        have h : (fun m : ℕ ↦ (ν m : ℂ) * (f + g) m) =
-            (fun m : ℕ ↦ (ν m : ℂ) * f m) + (fun m : ℕ ↦ (ν m : ℂ) * g m) := by
-          ext m; change (ν m : ℂ) * (f m + g m) = (ν m : ℂ) * f m + (ν m : ℂ) * g m; ring
-        change Memℓp _ 2; rw [h]; exact hf.add hg
-      smul_mem' := fun c {f} hf ↦ by
-        have h : (fun m : ℕ ↦ (ν m : ℂ) * (c • f) m) =
-            c • (fun m : ℕ ↦ (ν m : ℂ) * f m) := by
-          ext m; change (ν m : ℂ) * (c * f m) = c * ((ν m : ℂ) * f m); ring
-        change Memℓp _ 2; rw [h]; exact hf.const_smul c }
-  toFun :=
-    { toFun := fun ψ ↦ ⟨fun m : ℕ ↦ (ν m : ℂ) * (ψ : lp (fun _ : ℕ ↦ ℂ) 2) m, ψ.2⟩
-      map_add' := fun f g ↦ lp.ext (funext fun m ↦ by
-        change (ν m : ℂ) * ((f : lp (fun _ : ℕ ↦ ℂ) 2) m + (g : lp (fun _ : ℕ ↦ ℂ) 2) m) =
-          (ν m : ℂ) * (f : lp (fun _ : ℕ ↦ ℂ) 2) m + (ν m : ℂ) * (g : lp (fun _ : ℕ ↦ ℂ) 2) m
-        ring)
-      map_smul' := fun c f ↦ lp.ext (funext fun m ↦ by
-        change (ν m : ℂ) * (c * (f : lp (fun _ : ℕ ↦ ℂ) 2) m) =
-          c * ((ν m : ℂ) * (f : lp (fun _ : ℕ ↦ ℂ) 2) m)
-        ring) }
-
-@[simp]
-lemma mem_diagLpOp_domain {ν : ℕ → ℝ} {ψ : lp (fun _ : ℕ ↦ ℂ) 2} :
-    ψ ∈ (diagLpOp ν).domain ↔ Memℓp (fun m : ℕ ↦ (ν m : ℂ) * ψ m) 2 :=
-  Iff.rfl
-
-@[simp]
-lemma diagLpOp_apply (ν : ℕ → ℝ) (ψ : (diagLpOp ν).domain) (m : ℕ) :
-    diagLpOp ν ψ m = (ν m : ℂ) * (ψ : lp (fun _ : ℕ ↦ ℂ) 2) m := by
-  unfold diagLpOp; rfl
-
-/-- The diagonal operator `diagLpOp ν` is symmetric. -/
-theorem isFormalAdjoint_diagLpOp (ν : ℕ → ℝ) :
-    (diagLpOp ν).IsFormalAdjoint (diagLpOp ν) := by
-  intro f g
-  rw [lp.inner_eq_tsum, lp.inner_eq_tsum]
-  refine tsum_congr fun m ↦ ?_
-  simp only [diagLpOp_apply, RCLike.inner_apply, map_mul, Complex.conj_ofReal]
-  ring
-
-/-- When `ν : ℕ → ℝ` is monotone and diverges to `+∞`, `lpHilbertBasis` is an ordered discrete
-eigenbasis of `diagLpOp ν` with `sortedEigenvalue (diagLpOp ν) = ν`. -/
-theorem isOrderedEigenbasis_diagLpOp {ν : ℕ → ℝ} (hmono : Monotone ν)
+/-- When `ν : ℕ → ℝ` is monotone and diverges to `+∞`, `b` is an ordered discrete eigenbasis of
+`b.diagonalPMap (fun m ↦ (ν m : ℂ))` with `sortedEigenvalue = ν`. -/
+theorem isOrderedEigenbasis_diagonalPMap {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (b : HilbertBasis ℕ ℂ H) {ν : ℕ → ℝ} (hmono : Monotone ν)
     (htend : Tendsto ν atTop atTop) :
-    (diagLpOp ν).IsOrderedEigenbasis lpHilbertBasis ν := by
-  refine ⟨hmono, htend, fun m ↦ ?_⟩
-  have hmem : lpHilbertBasis m ∈ (diagLpOp ν).domain := by
-    rw [mem_diagLpOp_domain, memℓp_gen_iff (by norm_num)]
-    refine summable_of_ne_finset_zero
-      (f := fun n : ℕ ↦ ‖(ν n : ℂ) * lpHilbertBasis m n‖ ^ (2 : ℝ)) (s := {m}) fun n hn ↦ ?_
-    simp only [Finset.mem_singleton] at hn
-    simp [lpHilbertBasis_apply, lp.single_apply, hn]
-  refine ⟨hmem, ?_⟩
-  ext n
-  simp only [diagLpOp_apply, lpHilbertBasis_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-    lp.single_apply]
-  by_cases h : m = n <;> simp [h]
+    (b.diagonalPMap (fun m ↦ (ν m : ℂ))).IsOrderedEigenbasis b ν :=
+  ⟨hmono, htend, fun m ↦ ⟨b.self_mem_diagonalPMap_domain _ m, b.diagonalPMap_apply_self _ m⟩⟩
 
 /-- **Concrete lower Ky Fan witness** on `ℓ²(ℕ; ℂ)` for `ν_m = m`: the orthonormal pair
 `((e_0 + e_2)/√2, e_1)` yields spectral quadratic-form sum `2 > 1 = λ_0 + λ_1`. -/
 theorem kyFan_strict_gap_witness :
-    let D := diagLpOp (fun m : ℕ ↦ (m : ℝ))
+    let e : HilbertBasis ℕ ℂ (lp (fun _ : ℕ ↦ ℂ) 2) := default
+    let D := e.diagonalPMap (fun m : ℕ ↦ ((m : ℝ) : ℂ))
     let φ : Fin 2 → lp (fun _ : ℕ ↦ ℂ) 2 :=
-      ![((1 / Real.sqrt 2 : ℝ) : ℂ) • (lpHilbertBasis 0 + lpHilbertBasis 2), lpHilbertBasis 1]
+      ![((1 / Real.sqrt 2 : ℝ) : ℂ) • (e 0 + e 2), e 1]
     Orthonormal ℂ φ ∧
       D.sortedEigenvalue 0 + D.sortedEigenvalue 1 = 1 ∧
       D.spectralQuadForm (φ 0) + D.spectralQuadForm (φ 1) = 2 := by
-  intro D φ
+  intro e D φ
   let ν₀ : ℕ → ℝ := fun m ↦ (m : ℝ)
-  have hord := isOrderedEigenbasis_diagLpOp (fun m n (h : m ≤ n) ↦ Nat.cast_le.mpr h)
-    tendsto_natCast_atTop_atTop
-  have hadj := isFormalAdjoint_diagLpOp ν₀
-  have hsort : (diagLpOp ν₀).sortedEigenvalue = ν₀ := hord.sortedEigenvalue_eq hadj
-  have hφ0_mem : φ 0 ∈ (diagLpOp ν₀).domain :=
+  have hord : D.IsOrderedEigenbasis e ν₀ :=
+    isOrderedEigenbasis_diagonalPMap e (fun m n (h : m ≤ n) ↦ Nat.cast_le.mpr h)
+      tendsto_natCast_atTop_atTop
+  have hadj : D.IsFormalAdjoint D :=
+    (e.isSelfAdjoint_diagonalPMap (by rw [IsSelfAdjoint]; ext m; simp)).isFormalAdjoint
+  have hsort : D.sortedEigenvalue = ν₀ := hord.sortedEigenvalue_eq hadj
+  have hφ0_mem : φ 0 ∈ D.domain :=
     Submodule.smul_mem _ _ (Submodule.add_mem _ (hord.mem_domain 0) (hord.mem_domain 2))
-  have hφ1_mem : φ 1 ∈ (diagLpOp ν₀).domain := hord.mem_domain 1
-  have hdiag : ∀ i : ℕ, ⟪lpHilbertBasis i, lpHilbertBasis i⟫_ℂ = 1 := fun i ↦ by
-    rw [inner_self_eq_norm_sq_to_K, lpHilbertBasis.orthonormal.1 i]; simp
-  have h01 : ⟪lpHilbertBasis 0, lpHilbertBasis 1⟫_ℂ = 0 := lpHilbertBasis.orthonormal.2 (by decide)
-  have h21 : ⟪lpHilbertBasis 2, lpHilbertBasis 1⟫_ℂ = 0 := lpHilbertBasis.orthonormal.2 (by decide)
-  have h02 : ⟪lpHilbertBasis 0, lpHilbertBasis 2⟫_ℂ = 0 := lpHilbertBasis.orthonormal.2 (by decide)
-  have h20 : ⟪lpHilbertBasis 2, lpHilbertBasis 0⟫_ℂ = 0 := lpHilbertBasis.orthonormal.2 (by decide)
+  have hφ1_mem : φ 1 ∈ D.domain := hord.mem_domain 1
+  have hdiag : ∀ i : ℕ, ⟪e i, e i⟫_ℂ = 1 := fun i ↦ by
+    rw [inner_self_eq_norm_sq_to_K, e.orthonormal.1 i]; simp
+  have h01 : ⟪e 0, e 1⟫_ℂ = 0 := e.orthonormal.2 (by decide)
+  have h21 : ⟪e 2, e 1⟫_ℂ = 0 := e.orthonormal.2 (by decide)
+  have h02 : ⟪e 0, e 2⟫_ℂ = 0 := e.orthonormal.2 (by decide)
+  have h20 : ⟪e 2, e 0⟫_ℂ = 0 := e.orthonormal.2 (by decide)
   have horth01 : ⟪φ 0, φ 1⟫_ℂ = 0 := by
     simp only [φ, Matrix.cons_val_zero, Matrix.cons_val_one, inner_smul_left, inner_add_left,
       h01, h21, add_zero, mul_zero]
@@ -1377,22 +1297,18 @@ theorem kyFan_strict_gap_witness :
   refine ⟨⟨fun i ↦ ?_, fun {i j} hij ↦ by fin_cases i <;> fin_cases j <;> simp_all⟩, ?_, ?_⟩
   · fin_cases i
     · exact hnorm0
-    · exact lpHilbertBasis.orthonormal.1 1
-  · change (diagLpOp ν₀).sortedEigenvalue 0 + (diagLpOp ν₀).sortedEigenvalue 1 = 1
-    simp [hsort, ν₀]
-  · change (diagLpOp ν₀).spectralQuadForm (φ 0) + (diagLpOp ν₀).spectralQuadForm (φ 1) = 2
-    rw [spectralQuadForm_eq_re_inner hadj hord hφ0_mem,
+    · exact e.orthonormal.1 1
+  · simp [hsort, ν₀]
+  · rw [spectralQuadForm_eq_re_inner hadj hord hφ0_mem,
       spectralQuadForm_eq_re_inner hadj hord hφ1_mem]
-    have hD1 : (diagLpOp ν₀) ⟨φ 1, hφ1_mem⟩ = (1 : ℂ) • lpHilbertBasis 1 := by
-      have h1 : (⟨φ 1, hφ1_mem⟩ : (diagLpOp ν₀).domain) =
-          ⟨lpHilbertBasis 1, hord.mem_domain 1⟩ := rfl
-      rw [h1, hord.apply_eq 1]; simp
-    have hD0 : (diagLpOp ν₀) ⟨φ 0, hφ0_mem⟩ =
-        ((1 / Real.sqrt 2 : ℝ) : ℂ) • ((2 : ℂ) • lpHilbertBasis 2) := by
-      rw [show (⟨φ 0, hφ0_mem⟩ : (diagLpOp ν₀).domain) = ((1 / Real.sqrt 2 : ℝ) : ℂ) •
-          (⟨lpHilbertBasis 0, hord.mem_domain 0⟩ + ⟨lpHilbertBasis 2, hord.mem_domain 2⟩) from rfl,
+    have hD1 : D ⟨φ 1, hφ1_mem⟩ = (1 : ℂ) • e 1 := by
+      have h1 : (⟨φ 1, hφ1_mem⟩ : D.domain) = ⟨e 1, hord.mem_domain 1⟩ := rfl
+      rw [h1, hord.apply_eq 1]; simp [ν₀]
+    have hD0 : D ⟨φ 0, hφ0_mem⟩ = ((1 / Real.sqrt 2 : ℝ) : ℂ) • ((2 : ℂ) • e 2) := by
+      rw [show (⟨φ 0, hφ0_mem⟩ : D.domain) = ((1 / Real.sqrt 2 : ℝ) : ℂ) •
+          (⟨e 0, hord.mem_domain 0⟩ + ⟨e 2, hord.mem_domain 2⟩) from rfl,
         map_smul, map_add, hord.apply_eq 0, hord.apply_eq 2]
-      simp
+      simp [ν₀]
     rw [hD0, hD1]
     simp only [φ, Matrix.cons_val_zero, Matrix.cons_val_one, inner_smul_left, inner_smul_right,
       inner_add_left, h02, hdiag 1, hdiag 2, zero_add, Complex.conj_ofReal, RCLike.re_to_complex,
@@ -1406,15 +1322,16 @@ theorem kyFan_strict_gap_witness :
 (`λ_1 = λ_2 = 1`), the orthonormal pair `(e_0, e_2)` attains the minimal trace `1 = λ_0 + λ_1`
 even though `span {e_0, e_2} ≠ span {e_0, e_1}`. -/
 theorem kyFan_degenerate_gap_counterexample :
+    let e : HilbertBasis ℕ ℂ (lp (fun _ : ℕ ↦ ℂ) 2) := default
     let ν : ℕ → ℝ := fun m ↦ match m with | 0 => 0 | 1 => 1 | k + 2 => (k + 1 : ℝ)
-    let D := diagLpOp ν
-    let φ : Fin 2 → lp (fun _ : ℕ ↦ ℂ) 2 := ![lpHilbertBasis 0, lpHilbertBasis 2]
+    let D := e.diagonalPMap (fun m ↦ (ν m : ℂ))
+    let φ : Fin 2 → lp (fun _ : ℕ ↦ ℂ) 2 := ![e 0, e 2]
     Orthonormal ℂ φ ∧
       D.spectralQuadForm (φ 0) + D.spectralQuadForm (φ 1) =
         D.sortedEigenvalue 0 + D.sortedEigenvalue 1 ∧
       Submodule.span ℂ (Set.range φ) ≠
-        Submodule.span ℂ (Set.range fun j : Fin 2 ↦ lpHilbertBasis j) := by
-  intro ν D φ
+        Submodule.span ℂ (Set.range fun j : Fin 2 ↦ e j) := by
+  intro e ν D φ
   have hmono : Monotone ν := monotone_nat_of_le_succ fun n ↦ by
     rcases n with _ | _ | m <;> norm_num [ν]
   have htend : Tendsto ν atTop atTop :=
@@ -1425,17 +1342,17 @@ theorem kyFan_degenerate_gap_counterexample :
         rw [show N + 2 + k = (N + k) + 2 by omega]
         have hlt : N ≤ N + k + 1 := by omega
         simpa [ν] using (lt_of_lt_of_le hN (Nat.cast_le.mpr hlt)).le⟩
-  have hord := isOrderedEigenbasis_diagLpOp hmono htend
-  have hadj := isFormalAdjoint_diagLpOp ν
-  have hsort : (diagLpOp ν).sortedEigenvalue = ν := hord.sortedEigenvalue_eq hadj
-  have hdiag : ∀ i : ℕ, ⟪lpHilbertBasis i, lpHilbertBasis i⟫_ℂ = 1 := fun i ↦ by
-    rw [inner_self_eq_norm_sq_to_K, lpHilbertBasis.orthonormal.1 i]; simp
-  refine ⟨⟨fun i ↦ by fin_cases i <;> exact lpHilbertBasis.orthonormal.1 _, fun {i j} hij ↦ by
+  have hord : D.IsOrderedEigenbasis e ν := isOrderedEigenbasis_diagonalPMap e hmono htend
+  have hadj : D.IsFormalAdjoint D :=
+    (e.isSelfAdjoint_diagonalPMap (by rw [IsSelfAdjoint]; ext m; simp)).isFormalAdjoint
+  have hsort : D.sortedEigenvalue = ν := hord.sortedEigenvalue_eq hadj
+  have hdiag : ∀ i : ℕ, ⟪e i, e i⟫_ℂ = 1 := fun i ↦ by
+    rw [inner_self_eq_norm_sq_to_K, e.orthonormal.1 i]; simp
+  refine ⟨⟨fun i ↦ by fin_cases i <;> exact e.orthonormal.1 _, fun {i j} hij ↦ by
     fin_cases i <;> fin_cases j <;>
-      first | exact absurd rfl hij | exact lpHilbertBasis.orthonormal.2 (by decide)⟩, ?_, ?_⟩
-  · change (diagLpOp ν).spectralQuadForm (lpHilbertBasis 0) +
-        (diagLpOp ν).spectralQuadForm (lpHilbertBasis 2) =
-      (diagLpOp ν).sortedEigenvalue 0 + (diagLpOp ν).sortedEigenvalue 1
+      first | exact absurd rfl hij | exact e.orthonormal.2 (by decide)⟩, ?_, ?_⟩
+  · change D.spectralQuadForm (e 0) + D.spectralQuadForm (e 2) =
+      D.sortedEigenvalue 0 + D.sortedEigenvalue 1
     rw [spectralQuadForm_eq_re_inner hadj hord (hord.mem_domain 0),
       spectralQuadForm_eq_re_inner hadj hord (hord.mem_domain 2),
       hord.apply_eq 0, hord.apply_eq 2, hsort]
@@ -1443,16 +1360,16 @@ theorem kyFan_degenerate_gap_counterexample :
       Complex.ofReal_re]
     norm_num
   · intro heq
-    have hb1 : lpHilbertBasis 1 ∈ Submodule.span ℂ (Set.range φ) := by
+    have hb1 : e 1 ∈ Submodule.span ℂ (Set.range φ) := by
       rw [heq]; exact Submodule.subset_span ⟨1, rfl⟩
-    have horth : ⟪lpHilbertBasis 1, lpHilbertBasis 1⟫_ℂ = 0 := by
-      refine Submodule.span_induction (p := fun y _ ↦ ⟪lpHilbertBasis 1, y⟫_ℂ = 0) ?_
+    have horth : ⟪e 1, e 1⟫_ℂ = 0 := by
+      refine Submodule.span_induction (p := fun y _ ↦ ⟪e 1, y⟫_ℂ = 0) ?_
         (inner_zero_right _)
         (fun x y _ _ hx hy ↦ by rw [inner_add_right, hx, hy, add_zero])
         (fun c x _ hx ↦ by rw [inner_smul_right, hx, mul_zero]) hb1
       rintro _ ⟨i, rfl⟩
-      fin_cases i <;> exact lpHilbertBasis.orthonormal.2 (by decide)
-    rw [inner_self_eq_norm_sq_to_K, lpHilbertBasis.orthonormal.1 1] at horth
+      fin_cases i <;> exact e.orthonormal.2 (by decide)
+    rw [inner_self_eq_norm_sq_to_K, e.orthonormal.1 1] at horth
     norm_num at horth
 
 end DiagonalWitnesses

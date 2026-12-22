@@ -38,6 +38,8 @@ All results in this module are proved under standard Lean axioms.
   12(3), 265–279.
 - J. van Oosten (2008), *Realizability: An Introduction to its Categorical Side*, Studies in Logic
   and the Foundations of Mathematics 152, Elsevier.
+* Samuele Maschio, *Implicative models of intuitionistic set theory*, arXiv:2301.11740 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,20 +185,20 @@ def charRel {P : SetTripos.{w, u}} {U X : TriposSet P} (M : FunctionalRel U X) :
         M.rel _ _ ?_
       rw [← P.subst_comp, ← P.subst_comp]
       let Q := {q : T × (U.carrier × X.carrier) // x₁ q.1 = q.2.2}
-      refine P.le_subst_ex_of_witness (fun q : Q ↦ x₂ q.1.1)
+      refine P.le_subst_ex_of_witness (fun q : Q ↦ x₂ q.val.1)
         (_root_.Prod.snd : U.carrier × X.carrier → X.carrier)
-        (fun q : Q ↦ (q.1.2.1, x₂ q.1.1)) rfl ?_
+        (fun q : Q ↦ (q.val.2.1, x₂ q.val.1)) rfl ?_
       simp only [Function.comp_def]
-      have hm : P.subst (fun q : Q ↦ (q.1.2.1, x₁ q.1.1)) M.rel =
-          P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) M.rel := by
-        congr 2; funext q; exact Prod.ext rfl q.2
+      have hm : P.subst (fun q : Q ↦ (q.val.2.1, x₁ q.val.1)) M.rel =
+          P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) M.rel := by
+        congr 2; funext q; exact Prod.ext rfl q.property
       refine le_trans ?_
-        (M.subst_relExt (fun q : Q ↦ q.1.2.1) (fun q ↦ q.1.2.1)
-          (fun q ↦ x₁ q.1.1) (fun q ↦ x₂ q.1.1))
+        (M.subst_relExt (fun q : Q ↦ q.val.2.1) (fun q ↦ q.val.2.1)
+          (fun q ↦ x₁ q.val.1) (fun q ↦ x₂ q.val.1))
       rw [← hm]
       exact le_inf
         (le_inf
-          (inf_le_left.trans (M.subst_strict_rel_left (fun q : Q ↦ q.1.2.1) (fun q ↦ x₁ q.1.1)))
+          (inf_le_left.trans (M.subst_strict_rel_left (fun q : Q ↦ q.val.2.1) (fun q ↦ x₁ q.val.1)))
           inf_le_left)
         inf_le_right
     refine le_inf ((inf_le_left.trans inf_le_left).trans (X.subst_rel_le_eqDiag_left _ _)) ?_
@@ -434,26 +436,26 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
         let Q := {q : (c.pt.carrier × c.pt.carrier × U.carrier × U.carrier) ×
           (c.pt.carrier × U.carrier × X.carrier) // (q.1.2.1, q.1.2.2.1) = (q.2.1, q.2.2.1)}
         refine P.le_subst_ex_of_witness
-          (fun q : Q ↦ (q.1.1.1, q.1.1.2.2.2))
-          π (fun q : Q ↦ (q.1.1.1, q.1.1.2.2.2, q.1.2.2.2)) rfl ?_
+          (fun q : Q ↦ (q.val.1.1, q.val.1.2.2.2))
+          π (fun q : Q ↦ (q.val.1.1, q.val.1.2.2.2, q.val.2.2.2)) rfl ?_
         simp only [body, P.subst_inf, ← P.subst_comp, Function.comp_def]
         refine le_inf ?_ ?_
-        · have hf : P.subst (fun q : Q ↦ (q.1.1.2.1, q.1.2.2.2)) c.fst.out.rel =
-              P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2.2)) c.fst.out.rel := by
-            congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.2).1 rfl
+        · have hf : P.subst (fun q : Q ↦ (q.val.1.2.1, q.val.2.2.2)) c.fst.out.rel =
+              P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2.2)) c.fst.out.rel := by
+            congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.property).1 rfl
           refine le_trans ?_
-            (c.fst.out.subst_relExt (fun q : Q ↦ q.1.1.1) (fun q ↦ q.1.1.2.1)
-              (fun q ↦ q.1.2.2.2) (fun q ↦ q.1.2.2.2))
+            (c.fst.out.subst_relExt (fun q : Q ↦ q.val.1.1) (fun q ↦ q.val.1.2.1)
+              (fun q ↦ q.val.2.2.2) (fun q ↦ q.val.2.2.2))
           refine le_inf (le_inf (inf_le_right.trans inf_le_left) ?_) ?_
           · rw [hf]; exact inf_le_left.trans inf_le_left
           · exact (inf_le_left.trans inf_le_left).trans
               (c.fst.out.subst_strict_rel_right _ _)
-        · have hm : P.subst (fun q : Q ↦ (q.1.1.2.2.1, q.1.2.2.2)) m.out.rel =
-              P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.2.2.2)) m.out.rel := by
-            congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.2).2 rfl
+        · have hm : P.subst (fun q : Q ↦ (q.val.1.2.2.1, q.val.2.2.2)) m.out.rel =
+              P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.2.2.2)) m.out.rel := by
+            congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.property).2 rfl
           refine le_trans ?_
-            (m.out.subst_relExt (fun q : Q ↦ q.1.1.2.2.2) (fun q ↦ q.1.1.2.2.1)
-              (fun q ↦ q.1.2.2.2) (fun q ↦ q.1.2.2.2))
+            (m.out.subst_relExt (fun q : Q ↦ q.val.1.2.2.2) (fun q ↦ q.val.1.2.2.1)
+              (fun q ↦ q.val.2.2.2) (fun q ↦ q.val.2.2.2))
           refine le_inf (le_inf ((inf_le_right.trans inf_le_right).trans
             (U.subst_swap_rel _ _)) ?_) ?_
           · rw [hm]; exact inf_le_left.trans inf_le_right
@@ -473,34 +475,36 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
         let Q₁ := {q : (c.pt.carrier × U.carrier × U.carrier) ×
           (c.pt.carrier × U.carrier × X.carrier) // (q.1.1, q.1.2.1) = (q.2.1, q.2.2.1)}
         let Q := {r : Q₁ × (c.pt.carrier × U.carrier × X.carrier) //
-          (r.1.1.1.1, r.1.1.1.2.2) = (r.2.1, r.2.2.1)}
+          (r.1.val.1.1, r.1.val.1.2.2) = (r.2.1, r.2.2.1)}
         have hinj := @injective_of_mono P U X m.out
           ((_root_.Quotient.out_eq m).symm ▸ ‹Mono m›)
-        have hx : P.subst (fun r : Q ↦ (r.1.2.1, r.1.2.2.2)) c.fst.out.rel ⊓
-            P.subst (fun r : Q ↦ (r.1.2.1, r.1.1.1.2.2.2)) c.fst.out.rel ≤
-            P.subst (fun r : Q ↦ (r.1.2.2.2, r.1.1.1.2.2.2)) X.rel :=
-          c.fst.out.subst_singleValued (fun r : Q ↦ r.1.2.1)
-            (fun r ↦ r.1.2.2.2) (fun r ↦ r.1.1.1.2.2.2)
-        have hf1 : P.subst (fun r : Q ↦ (r.1.1.1.2.1, r.1.1.1.2.2.2)) c.fst.out.rel =
-            P.subst (fun r : Q ↦ (r.1.2.1, r.1.1.1.2.2.2)) c.fst.out.rel := by
+        have hx : P.subst (fun r : Q ↦ (r.val.2.1, r.val.2.2.2)) c.fst.out.rel ⊓
+            P.subst (fun r : Q ↦ (r.val.2.1, r.val.1.val.2.2.2)) c.fst.out.rel ≤
+            P.subst (fun r : Q ↦ (r.val.2.2.2, r.val.1.val.2.2.2)) X.rel :=
+          c.fst.out.subst_singleValued (fun r : Q ↦ r.val.2.1)
+            (fun r ↦ r.val.2.2.2) (fun r ↦ r.val.1.val.2.2.2)
+        have hf1 : P.subst (fun r : Q ↦ (r.val.1.val.2.1, r.val.1.val.2.2.2)) c.fst.out.rel =
+            P.subst (fun r : Q ↦ (r.val.2.1, r.val.1.val.2.2.2)) c.fst.out.rel := by
           congr 2; funext r
-          exact Prod.ext ((Prod.ext_iff.mp r.1.1.2).1.symm.trans (Prod.ext_iff.mp r.2).1) rfl
-        have hm2 : P.subst (fun r : Q ↦ (r.1.2.2.1, r.1.2.2.2)) m.out.rel ⊓
-            P.subst (fun r : Q ↦ (r.1.2.2.2, r.1.1.1.2.2.2)) X.rel ≤
-            P.subst (fun r : Q ↦ (r.1.2.2.1, r.1.1.1.2.2.2)) m.out.rel := by
+          exact Prod.ext ((Prod.ext_iff.mp r.val.1.property).1.symm.trans
+              (Prod.ext_iff.mp r.property).1) rfl
+        have hm2 : P.subst (fun r : Q ↦ (r.val.2.2.1, r.val.2.2.2)) m.out.rel ⊓
+            P.subst (fun r : Q ↦ (r.val.2.2.2, r.val.1.val.2.2.2)) X.rel ≤
+            P.subst (fun r : Q ↦ (r.val.2.2.1, r.val.1.val.2.2.2)) m.out.rel := by
           refine le_trans ?_
-            (m.out.subst_relExt (fun r : Q ↦ r.1.2.2.1) (fun r ↦ r.1.2.2.1)
-              (fun r ↦ r.1.2.2.2) (fun r ↦ r.1.1.1.2.2.2))
+            (m.out.subst_relExt (fun r : Q ↦ r.val.2.2.1) (fun r ↦ r.val.2.2.1)
+              (fun r ↦ r.val.2.2.2) (fun r ↦ r.val.1.val.2.2.2))
           exact le_inf (le_inf (inf_le_left.trans (m.out.subst_strict_rel_left _ _)) inf_le_left)
             inf_le_right
         let k : Q → U.carrier × U.carrier × X.carrier :=
-          fun r ↦ (r.1.1.1.2.2.1, r.1.2.2.1, r.1.1.1.2.2.2)
+          fun r ↦ (r.val.1.val.2.2.1, r.val.2.2.1, r.val.1.val.2.2.2)
         have hsub := (P.subst k).monotone hinj
         simp only [P.subst_inf, ← P.subst_comp, Function.comp_def, k] at hsub
-        have hu_eq : P.subst (fun r : Q ↦ (r.1.1.1.2.2.1, r.1.2.2.1)) U.rel =
-            P.subst (fun r : Q ↦ (r.1.1.1.1.2.1, r.1.1.1.1.2.2)) U.rel := by
+        have hu_eq : P.subst (fun r : Q ↦ (r.val.1.val.2.2.1, r.val.2.2.1)) U.rel =
+            P.subst (fun r : Q ↦ (r.val.1.val.1.2.1, r.val.1.val.1.2.2)) U.rel := by
           congr 2; funext r
-          exact Prod.ext (Prod.ext_iff.mp r.1.1.2).2.symm (Prod.ext_iff.mp r.2).2.symm
+          exact Prod.ext (Prod.ext_iff.mp r.val.1.property).2.symm
+              (Prod.ext_iff.mp r.property).2.symm
         rw [← hu_eq]
         refine le_trans ?_ hsub
         refine le_inf (inf_le_right.trans inf_le_right) ?_
@@ -583,9 +587,9 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
               (c.pt.carrier × (terminalObj P).carrier × P.genericCarrier) //
               (q.1.1, χ_m q.1.2) = (q.2.1, q.2.2.2)}
             simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-            have hgen : P.subst (fun q : Q ↦ q.1.2.2.2) P.genericPred =
-                P.subst (fun q : Q ↦ q.1.1.2) (P.subst χ_m P.genericPred) := by
-              rw [← P.subst_comp]; congr 2; funext q; exact (Prod.ext_iff.mp q.2).2.symm
+            have hgen : P.subst (fun q : Q ↦ q.val.2.2.2) P.genericPred =
+                P.subst (fun q : Q ↦ q.val.1.2) (P.subst χ_m P.genericPred) := by
+              rw [← P.subst_comp]; congr 2; funext q; exact (Prod.ext_iff.mp q.property).2.symm
             rw [hgen, hχ_m]
             exact inf_le_right
           exact h1.trans ((le_of_eq (congrArg (fun K ↦ P.subst _ K.rel) hcond)).trans h2)
@@ -601,17 +605,17 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
         rw [← P.subst_comp]
         let Q := {q : (c.pt.carrier × X.carrier) × (U.carrier × X.carrier) // q.1.2 = q.2.2}
         refine P.le_subst_ex_of_witness
-          (_root_.Prod.fst ∘ fun q : Q ↦ q.1.1)
+          (_root_.Prod.fst ∘ fun q : Q ↦ q.val.1)
           (_root_.Prod.fst : c.pt.carrier × U.carrier → c.pt.carrier)
-          (fun q : Q ↦ (q.1.1.1, q.1.2.1)) rfl ?_
+          (fun q : Q ↦ (q.val.1.1, q.val.2.1)) rfl ?_
         refine P.le_subst_ex_of_witness
-          (fun q : Q ↦ (q.1.1.1, q.1.2.1))
+          (fun q : Q ↦ (q.val.1.1, q.val.2.1))
           (fun s : c.pt.carrier × U.carrier × X.carrier ↦ (s.1, s.2.1))
-          (fun q : Q ↦ (q.1.1.1, q.1.2.1, q.1.1.2)) rfl ?_
+          (fun q : Q ↦ (q.val.1.1, q.val.2.1, q.val.1.2)) rfl ?_
         simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-        have hm : P.subst (fun q : Q ↦ (q.1.2.1, q.1.1.2)) m.out.rel =
-            P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) m.out.rel := by
-          congr 2; funext q; exact Prod.ext rfl q.2
+        have hm : P.subst (fun q : Q ↦ (q.val.2.1, q.val.1.2)) m.out.rel =
+            P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) m.out.rel := by
+          congr 2; funext q; exact Prod.ext rfl q.property
         rw [hm]
         exact (le_of_eq (inf_comm _ _)).trans le_rfl }
   refine Subobject.Classifier.mkOfTerminalΩ₀ (terminalObj P) t
@@ -636,29 +640,29 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
           let Q := {q : (c.pt.carrier × U.carrier × X.carrier) ×
             (c.pt.carrier × U.carrier × X.carrier) // (q.1.1, q.1.2.1) = (q.2.1, q.2.2.1)}
           simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-          have hm1 : P.subst (fun q : Q ↦ (q.1.1.2.1, q.1.1.2.2)) m.out.rel =
-              P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.2.2)) m.out.rel :=
+          have hm1 : P.subst (fun q : Q ↦ (q.val.1.2.1, q.val.1.2.2)) m.out.rel =
+              P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.2.2)) m.out.rel :=
             congrArg (fun p ↦ P.subst p m.out.rel) (funext fun q ↦
-              Prod.ext (Prod.ext_iff.mp q.2).2 rfl)
-          have hX : P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.2.2.2)) m.out.rel ⊓
-              P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.2.2)) m.out.rel ≤
-              P.subst (fun q : Q ↦ (q.1.2.2.2, q.1.1.2.2)) X.rel :=
-            m.out.subst_singleValued (fun q : Q ↦ q.1.2.2.1)
-              (fun q ↦ q.1.2.2.2) (fun q ↦ q.1.1.2.2)
-          have hf : P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2.2)) c.fst.out.rel =
-              P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2.2)) c.fst.out.rel :=
+              Prod.ext (Prod.ext_iff.mp q.property).2 rfl)
+          have hX : P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.2.2.2)) m.out.rel ⊓
+              P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.2.2)) m.out.rel ≤
+              P.subst (fun q : Q ↦ (q.val.2.2.2, q.val.1.2.2)) X.rel :=
+            m.out.subst_singleValued (fun q : Q ↦ q.val.2.2.1)
+              (fun q ↦ q.val.2.2.2) (fun q ↦ q.val.1.2.2)
+          have hf : P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2.2)) c.fst.out.rel =
+              P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2.2)) c.fst.out.rel :=
             congrArg (fun p ↦ P.subst p c.fst.out.rel) (funext fun q ↦
-              Prod.ext (Prod.ext_iff.mp q.2).1.symm rfl)
-          have hpt : P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.1)) c.pt.rel =
-              P.subst (fun q : Q ↦ (q.1.1.1, q.1.1.1)) c.pt.rel :=
+              Prod.ext (Prod.ext_iff.mp q.property).1.symm rfl)
+          have hpt : P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.1)) c.pt.rel =
+              P.subst (fun q : Q ↦ (q.val.1.1, q.val.1.1)) c.pt.rel :=
             congrArg (fun p ↦ P.subst p c.pt.rel) (funext fun q ↦
-              Prod.ext (Prod.ext_iff.mp q.2).1.symm (Prod.ext_iff.mp q.2).1.symm)
+              Prod.ext (Prod.ext_iff.mp q.property).1.symm (Prod.ext_iff.mp q.property).1.symm)
           refine le_trans ?_
-            (c.fst.out.subst_relExt (fun q : Q ↦ q.1.1.1) (fun q ↦ q.1.1.1)
-              (fun q ↦ q.1.2.2.2) (fun q ↦ q.1.1.2.2))
+            (c.fst.out.subst_relExt (fun q : Q ↦ q.val.1.1) (fun q ↦ q.val.1.1)
+              (fun q ↦ q.val.2.2.2) (fun q ↦ q.val.1.2.2))
           refine le_inf (le_inf ((inf_le_left.trans inf_le_left).trans
-            ((c.fst.out.subst_strict_rel_left (fun q : Q ↦ q.1.2.1)
-              (fun q : Q ↦ q.1.2.2.2)).trans (le_of_eq hpt))) ?_) ?_
+            ((c.fst.out.subst_strict_rel_left (fun q : Q ↦ q.val.2.1)
+              (fun q : Q ↦ q.val.2.2.2)).trans (le_of_eq hpt))) ?_) ?_
           · rw [← hf]; exact inf_le_left.trans inf_le_left
           · rw [← hm1] at hX
             exact (le_inf (inf_le_left.trans inf_le_right) inf_le_right).trans hX
@@ -715,35 +719,35 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
         (_root_.Prod.snd : U.carrier × X.carrier → X.carrier) m.out.rel _ _ ?_
       rw [← P.subst_comp]
       let Q := {q : (X.carrier × P.genericCarrier) × (U.carrier × X.carrier) // q.1.1 = q.2.2}
-      have h1 : P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) m.out.rel ⊓
-          P.subst (fun q : Q ↦ (q.1.1.1, q.1.1.2)) χ'.out.rel ≤
-          P.subst (fun q : Q ↦ (q.1.2.1, q.1.1.2))
+      have h1 : P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) m.out.rel ⊓
+          P.subst (fun q : Q ↦ (q.val.1.1, q.val.1.2)) χ'.out.rel ≤
+          P.subst (fun q : Q ↦ (q.val.2.1, q.val.1.2))
             (FunctionalRel.comp m.out χ'.out).rel := by
         rw [FunctionalRel.comp_rel]
         refine P.le_subst_ex_of_witness
-          (fun q : Q ↦ (q.1.2.1, q.1.1.2))
+          (fun q : Q ↦ (q.val.2.1, q.val.1.2))
           (fun s : U.carrier × X.carrier × P.genericCarrier ↦ (s.1, s.2.2))
-          (fun q : Q ↦ (q.1.2.1, q.1.2.2, q.1.1.2)) rfl ?_
+          (fun q : Q ↦ (q.val.2.1, q.val.2.2, q.val.1.2)) rfl ?_
         simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-        have hc : P.subst (fun q : Q ↦ (q.1.2.2, q.1.1.2)) χ'.out.rel =
-            P.subst (fun q : Q ↦ (q.1.1.1, q.1.1.2)) χ'.out.rel := by
-          congr 2; funext q; exact Prod.ext q.2.symm rfl
+        have hc : P.subst (fun q : Q ↦ (q.val.2.2, q.val.1.2)) χ'.out.rel =
+            P.subst (fun q : Q ↦ (q.val.1.1, q.val.1.2)) χ'.out.rel := by
+          congr 2; funext q; exact Prod.ext q.property.symm rfl
         rw [hc]
-      have h2 : P.subst (fun q : Q ↦ (q.1.2.1, q.1.1.2))
+      have h2 : P.subst (fun q : Q ↦ (q.val.2.1, q.val.1.2))
           (FunctionalRel.comp (terminalFrom U) (truth P)).rel ≤
-          P.subst (fun q : Q ↦ q.1.1.2) P.genericPred := by
+          P.subst (fun q : Q ↦ q.val.1.2) P.genericPred := by
         simp only [FunctionalRel.comp_rel, terminalFrom_rel, truth_rel]
-        rw [← P.subst_comp, ← inf_top_eq (P.subst (fun q : Q ↦ (q.1.2.1, q.1.1.2)) _)]
-        refine P.subst_ex_inf_le (fun q : Q ↦ (q.1.2.1, q.1.1.2))
+        rw [← P.subst_comp, ← inf_top_eq (P.subst (fun q : Q ↦ (q.val.2.1, q.val.1.2)) _)]
+        refine P.subst_ex_inf_le (fun q : Q ↦ (q.val.2.1, q.val.1.2))
           (fun s : U.carrier × (terminalObj P).carrier × P.genericCarrier ↦ (s.1, s.2.2))
           _ ⊤ _ ?_
         rw [P.subst_top, inf_top_eq, ← P.subst_comp]
         let R := {r : Q × (U.carrier × (terminalObj P).carrier × P.genericCarrier) //
-          (r.1.1.2.1, r.1.1.1.2) = (r.2.1, r.2.2.2)}
+          (r.1.val.2.1, r.1.val.1.2) = (r.2.1, r.2.2.2)}
         simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-        have hg : P.subst (fun r : R ↦ r.1.2.2.2) P.genericPred =
-            P.subst (fun r : R ↦ r.1.1.1.1.2) P.genericPred := by
-          congr 2; funext r; exact (Prod.ext_iff.mp r.2).2.symm
+        have hg : P.subst (fun r : R ↦ r.val.2.2.2) P.genericPred =
+            P.subst (fun r : R ↦ r.val.1.val.1.2) P.genericPred := by
+          congr 2; funext r; exact (Prod.ext_iff.mp r.property).2.symm
         rw [hg]
         exact inf_le_right
       exact h1.trans ((le_of_eq (congrArg (fun K ↦ P.subst _ K.rel) hcomm')).trans h2)
@@ -759,17 +763,17 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
           _ _ _ ?_
         rw [← P.subst_comp, ← P.subst_comp]
         let Q := {q : Γ × (X.carrier × P.genericCarrier) // x₁ q.1 = q.2.1}
-        refine P.le_subst_ex_of_witness (fun q : Q ↦ x₂ q.1.1)
+        refine P.le_subst_ex_of_witness (fun q : Q ↦ x₂ q.val.1)
           (_root_.Prod.fst : X.carrier × P.genericCarrier → X.carrier)
-          (fun q : Q ↦ (x₂ q.1.1, q.1.2.2)) rfl ?_
+          (fun q : Q ↦ (x₂ q.val.1, q.val.2.2)) rfl ?_
         simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
         refine le_inf ?_ (inf_le_left.trans inf_le_right)
-        have hc : P.subst (fun q : Q ↦ (x₁ q.1.1, q.1.2.2)) χ'.out.rel =
-            P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) χ'.out.rel := by
-          congr 2; funext q; exact Prod.ext q.2 rfl
+        have hc : P.subst (fun q : Q ↦ (x₁ q.val.1, q.val.2.2)) χ'.out.rel =
+            P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) χ'.out.rel := by
+          congr 2; funext q; exact Prod.ext q.property rfl
         refine le_trans ?_
-          (χ'.out.subst_relExt (fun q : Q ↦ x₂ q.1.1) (fun q ↦ x₁ q.1.1)
-            (fun q ↦ q.1.2.2) (fun q ↦ q.1.2.2))
+          (χ'.out.subst_relExt (fun q : Q ↦ x₂ q.val.1) (fun q ↦ x₁ q.val.1)
+            (fun q ↦ q.val.2.2) (fun q ↦ q.val.2.2))
         rw [hc]
         exact le_inf (le_inf (inf_le_right.trans (X.subst_swap_rel _ _))
           (inf_le_left.trans inf_le_left))
@@ -811,11 +815,11 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
             rw [← P.subst_comp]
             let Q := {q : T × (X.carrier × P.genericCarrier) // q.1.1 = q.2.1}
             simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-            have hc : P.subst (fun q : Q ↦ (q.1.2.1, q.1.1.2.2)) χ'.out.rel =
-                P.subst (fun q : Q ↦ (q.1.1.1, q.1.1.2.2)) χ'.out.rel := by
-              congr 2; funext q; exact Prod.ext q.2.symm rfl
-            have hsv := χ'.out.subst_singleValued (fun q : Q ↦ q.1.2.1)
-              (fun q ↦ q.1.2.2) (fun q ↦ q.1.1.2.2)
+            have hc : P.subst (fun q : Q ↦ (q.val.2.1, q.val.1.2.2)) χ'.out.rel =
+                P.subst (fun q : Q ↦ (q.val.1.1, q.val.1.2.2)) χ'.out.rel := by
+              congr 2; funext q; exact Prod.ext q.property.symm rfl
+            have hsv := χ'.out.subst_singleValued (fun q : Q ↦ q.val.2.1)
+              (fun q ↦ q.val.2.2) (fun q ↦ q.val.1.2.2)
             rw [hc, omegaObj_rel] at hsv
             simp only [P.subst_inf, P.subst_himp, ← P.subst_comp, Function.comp_def] at hsv
             exact (le_inf (inf_le_left.trans inf_le_right)
@@ -858,12 +862,12 @@ noncomputable def classifier (P : SetTripos.{w, u}) : Subobject.Classifier (Trip
         rw [P.subst_top, inf_top_eq, ← P.subst_comp]
         let Q := {q : X.carrier × (U'.carrier × U.carrier × X.carrier) //
           (q.1, q.1) = (q.2.1, q.2.2.2)}
-        refine P.le_subst_ex_of_witness (fun q : Q ↦ q.1.1) _root_.Prod.snd
-          (fun q : Q ↦ (q.1.2.2.1, q.1.1)) rfl ?_
+        refine P.le_subst_ex_of_witness (fun q : Q ↦ q.val.1) _root_.Prod.snd
+          (fun q : Q ↦ (q.val.2.2.1, q.val.1)) rfl ?_
         simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-        have hm : P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1)) m.out.rel =
-            P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.2.2.2)) m.out.rel := by
-          congr 2; funext q; exact Prod.ext rfl (Prod.ext_iff.mp q.2).2
+        have hm : P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1)) m.out.rel =
+            P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.2.2.2)) m.out.rel := by
+          congr 2; funext q; exact Prod.ext rfl (Prod.ext_iff.mp q.property).2
         rw [hm]
         exact inf_le_right
       refine le_trans ?_ ((P.subst _root_.Prod.fst).monotone hψ_le)
@@ -924,8 +928,8 @@ def homTerminalOmegaEquiv (P : SetTripos.{w, u}) :
       let Q := {q : (PUnit.{u + 1} × P.genericCarrier) × (PUnit.{u + 1} × P.genericCarrier) //
         q.1.1 = q.2.1}
       simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-      have hsv := F.subst_singleValued (fun q : Q ↦ q.1.2.1)
-        (fun q ↦ q.1.2.2) (fun q ↦ q.1.1.2)
+      have hsv := F.subst_singleValued (fun q : Q ↦ q.val.2.1)
+        (fun q ↦ q.val.2.2) (fun q ↦ q.val.1.2)
       rw [omegaObj_rel] at hsv
       simp only [P.subst_inf, P.subst_himp, ← P.subst_comp, Function.comp_def] at hsv
       exact (le_inf (inf_le_left.trans inf_le_right)

@@ -28,6 +28,11 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `Complex.IsVanishingLogCarlesonMeasure α s ν` and boundary vanishing of
   `Complex.logCarlesonKernelIntegral α s t ν` as `‖a‖ → 1⁻`, in both filter and explicit
   $\varepsilon$–$\delta$ forms.
+
+## References
+
+* Fangmei Sun, Fangqin Ye, Liuchang Zhou, *A Cesàro-like operator from Besov spaces to some
+  spaces of analytic functions*, arXiv:2305.02717 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

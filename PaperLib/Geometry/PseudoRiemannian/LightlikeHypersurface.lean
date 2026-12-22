@@ -86,6 +86,11 @@ lightlike hypersurface geometry in semi-Riemannian manifolds:
   `PseudoRiemannian.LightlikeHypersurface.signature_snd_eq`,
   `PseudoRiemannian.LightlikeHypersurface.pos_signature_fst_and_snd`,
   `PseudoRiemannian.LightlikeHypersurface.ofHyperplane`
+
+## References
+
+* Samuel Ssekajja, *On the structure vector field in lightlike hypersurfaces*, arXiv:2404.00037
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,7 +376,8 @@ theorem existsUnique_lightlikeTransversalVec (hS : g.IsScreenSubspace H S) {ξ :
   let W := g.orthogonal S
   have hξW : ξ ∈ W := orthogonal_le hS.le hξ
   have hWNd : (g.restrict W).Nondegenerate :=
-    g.nondegenerate_restrict_orthogonal_of_isCompl hSymm.isRefl hNd hS.isCompl_screen_orthogonal
+    g.nondegenerate_restrict_orthogonal_of_sup_eq_top hSymm.isRefl hNd.2
+      hS.isCompl_screen_orthogonal.sup_eq_top
   have hξW0 : (⟨ξ, hξW⟩ : W) ≠ 0 := fun h0 ↦ hξ0 (congrArg Subtype.val h0)
   have hex : ∃ w₀ : W, g ξ w₀ ≠ 0 := by
     by_contra! hall
@@ -712,7 +718,7 @@ private theorem sigPos_sigNeg_orthogonal_screen_eq_one (hS : g.IsScreenSubspace 
     refine ⟨{
       toLinearEquiv := Submodule.prodEquivOfIsCompl S (g.orthogonal S) hS.isCompl_screen_orthogonal
       map_app' := fun ⟨z, w⟩ ↦ ?_ }⟩
-    have hzw : g z w = 0 := mem_orthogonal_iff.mp w.2 z z.2
+    have hzw : g z w = 0 := mem_orthogonal_iff.mp w.property z z.property
     have hwz : g w z = 0 := hSymm.isRefl.eq_zero hzw
     change g ((z : V) + (w : V)) ((z : V) + (w : V)) = g z z + g w w
     simp only [map_add, LinearMap.add_apply, hzw, hwz]
@@ -1166,13 +1172,13 @@ def LightlikeHypersurface.ofHyperplane
       · rw [eq_top_iff]
         intro u _
         have huH : (u : E') ∈ S₀.map H.subtype ⊔ B.orthogonal H :=
-          hSy.sup_eq.symm ▸ u.2
+          hSy.sup_eq.symm ▸ u.property
         obtain ⟨_, ⟨s, hs, rfl⟩, b, hb, hsb⟩ := Submodule.mem_sup.mp huH
         have hbH : b ∈ H := hSy.isLightlikeHyperplane.orthogonal_le hb
         let r : H := ⟨b, hbH⟩
         have hrR : r ∈ R₀ := by
           ext w
-          exact hSymm.isRefl.eq_zero (LinearMap.BilinForm.mem_orthogonal_iff.mp hb w w.2)
+          exact hSymm.isRefl.eq_zero (LinearMap.BilinForm.mem_orthogonal_iff.mp hb w w.property)
         have husr : u = s + r := H.injective_subtype hsb.symm
         rw [husr]
         exact Submodule.add_mem_sup hs hrR

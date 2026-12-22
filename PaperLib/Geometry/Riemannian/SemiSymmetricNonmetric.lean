@@ -5,9 +5,8 @@ public import PaperLib.Geometry.Riemannian.NonMetricConnection
 public import PaperLib.Geometry.Riemannian.SemiSymmetricConnection
 
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
--- Only the Euclidean witness section accesses the unexposed definitions of `euclid3BasisVec`
--- and `constUnitFieldEuclid3`.
-import all PaperLib.Geometry.Riemannian.SemiSymmetricConnection
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Semi-Symmetric Non-Metric Connections and Symmetrized Sectional Curvature
@@ -65,6 +64,9 @@ invariant under changes of orthonormal basis of `span {u, v}`; symmetrizing over
   non-metric connection*, Tensor (N.S.) 55 (1994), 120–130.
 * A. Mihai and I. Mihai, *Submanifolds in Euclidean spaces endowed with a canonical semi-symmetric
   non-metric connection*, Mathematics 11 (2023), 1805.
+* Muhittin Evren Aydin, Rafael López, Adela Mihai, *Constant sectional curvature surfaces with a
+  semi-symmetric non-metric connection*, arXiv:2405.12831 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -454,70 +456,70 @@ section EuclideanWitnesses
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 local notation "E1" => EuclideanSpace ℝ (Fin 1)
+local notation "e3Vec" =>
+  fun (x : E3) (i : Fin 3) ↦ @id (TangentSpace 𝓘(ℝ, E3) x) (EuclideanSpace.single i (1 : ℝ))
+local notation "e3Unit0" => fun (x : E3) ↦ e3Vec x 0
 
-private theorem constUnitFieldEuclid3_eq (x : E3) :
-    constUnitFieldEuclid3 x = euclid3BasisVec x 0 := by rfl
-
-private theorem inner_euclid3BasisVec' (x : E3) (i j : Fin 3) :
-    ⟪euclid3BasisVec x i, euclid3BasisVec x j⟫_ℝ = if i = j then 1 else 0 := by
+private theorem inner_e3Vec' (x : E3) (i j : Fin 3) :
+    ⟪e3Vec x i, e3Vec x j⟫_ℝ = if i = j then 1 else 0 := by
   change ⟪EuclideanSpace.single i (1 : ℝ), EuclideanSpace.single j (1 : ℝ)⟫_ℝ = _
   rw [EuclideanSpace.inner_single_left]; simp [PiLp.single_apply]
 
-private theorem orthonormal_euclid3BasisVec_pair (x : E3) {i j : Fin 3} (hij : i ≠ j) :
-    Orthonormal ℝ ![euclid3BasisVec x i, euclid3BasisVec x j] := by
+private theorem orthonormal_e3Vec_pair (x : E3) {i j : Fin 3} (hij : i ≠ j) :
+    Orthonormal ℝ ![e3Vec x i, e3Vec x j] := by
   rw [orthonormal_iff_ite]
   intro a b
   fin_cases a <;> fin_cases b
-  · change ⟪euclid3BasisVec x i, euclid3BasisVec x i⟫_ℝ = _
-    rw [inner_euclid3BasisVec']; simp
-  · change ⟪euclid3BasisVec x i, euclid3BasisVec x j⟫_ℝ = _
-    rw [inner_euclid3BasisVec']; simp [hij]
-  · change ⟪euclid3BasisVec x j, euclid3BasisVec x i⟫_ℝ = _
-    rw [inner_euclid3BasisVec']; simp [hij.symm]
-  · change ⟪euclid3BasisVec x j, euclid3BasisVec x j⟫_ℝ = _
-    rw [inner_euclid3BasisVec']; simp
+  · change ⟪e3Vec x i, e3Vec x i⟫_ℝ = _
+    rw [inner_e3Vec']; simp
+  · change ⟪e3Vec x i, e3Vec x j⟫_ℝ = _
+    rw [inner_e3Vec']; simp [hij]
+  · change ⟪e3Vec x j, e3Vec x i⟫_ℝ = _
+    rw [inner_e3Vec']; simp [hij.symm]
+  · change ⟪e3Vec x j, e3Vec x j⟫_ℝ = _
+    rw [inner_e3Vec']; simp
 
-private theorem contMDiff_constUnitFieldEuclid3' : CMDiff ∞ (T% constUnitFieldEuclid3) :=
+private theorem contMDiff_e3Unit0' : CMDiff ∞ (T% e3Unit0) :=
   (contMDiff_vectorSpace_iff_contDiff (n := ∞)).2 contDiff_const
 
-private theorem leviCivita_constUnitFieldEuclid3' (x : E3) :
-    leviCivitaConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3 x = 0 :=
+private theorem leviCivita_e3Unit0' (x : E3) :
+    leviCivitaConnection 𝓘(ℝ, E3) E3 e3Unit0 x = 0 :=
   TauCeti.Manifold.leviCivitaConnection_const_model_space (EuclideanSpace.single (0 : Fin 3) 1) x
 
 /-- On `EuclideanSpace ℝ (Fin 3)` with constant unit generator `e₀`, the curvature pairing on
 `(e₀, e₁)` vanishes: `⟪R̃(e₀, e₁) e₁, e₀⟫ = 0`. -/
 theorem semiSymmetricNonMetricConnection_const_euclid3_inner_zero_one (x : E3) :
-    ⟪(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).curvatureTensor x
-        (euclid3BasisVec x 0) (euclid3BasisVec x 1) (euclid3BasisVec x 1),
-      euclid3BasisVec x 0⟫_ℝ = 0 := by
+    ⟪(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).curvatureTensor x
+        (e3Vec x 0) (e3Vec x 1) (e3Vec x 1),
+      e3Vec x 0⟫_ℝ = 0 := by
   rw [inner_curvatureTensor_semiSymmetricNonMetricConnection_of_orthonormal
-      contMDiff_constUnitFieldEuclid3' x (orthonormal_euclid3BasisVec_pair x (by decide)),
+      contMDiff_e3Unit0' x (orthonormal_e3Vec_pair x (by decide)),
     TauCeti.Manifold.curvatureTensor_leviCivitaConnection_model_space,
-    leviCivita_constUnitFieldEuclid3', constUnitFieldEuclid3_eq, inner_euclid3BasisVec']
+    leviCivita_e3Unit0', inner_e3Vec']
   simp
 
 /-- On `EuclideanSpace ℝ (Fin 3)` with constant unit generator `e₀`, the curvature pairing on the
 swapped orthonormal pair `(e₁, e₀)` equals `1`: `⟪R̃(e₁, e₀) e₀, e₁⟫ = 1`. -/
 theorem semiSymmetricNonMetricConnection_const_euclid3_inner_one_zero (x : E3) :
-    ⟪(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).curvatureTensor x
-        (euclid3BasisVec x 1) (euclid3BasisVec x 0) (euclid3BasisVec x 0),
-      euclid3BasisVec x 1⟫_ℝ = 1 := by
+    ⟪(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).curvatureTensor x
+        (e3Vec x 1) (e3Vec x 0) (e3Vec x 0),
+      e3Vec x 1⟫_ℝ = 1 := by
   rw [inner_curvatureTensor_semiSymmetricNonMetricConnection_of_orthonormal
-      contMDiff_constUnitFieldEuclid3' x (orthonormal_euclid3BasisVec_pair x (by decide)),
+      contMDiff_e3Unit0' x (orthonormal_e3Vec_pair x (by decide)),
     TauCeti.Manifold.curvatureTensor_leviCivitaConnection_model_space,
-    leviCivita_constUnitFieldEuclid3', constUnitFieldEuclid3_eq, inner_euclid3BasisVec']
+    leviCivita_e3Unit0', inner_e3Vec']
   simp
 
 /-- **Basis-dependence witness**: on `EuclideanSpace ℝ (Fin 3)` with `P = e₀`, the orthonormal
 bases `(e₀, e₁)` and `(e₁, e₀)` of `span {e₀, e₁}` give distinct unsymmetrized curvature pairings
 `⟪R̃(e₀, e₁) e₁, e₀⟫ ≠ ⟪R̃(e₁, e₀) e₀, e₁⟫`. -/
 theorem semiSymmetricNonMetricConnection_const_euclid3_unsymm_ne (x : E3) :
-    ⟪(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).curvatureTensor x
-        (euclid3BasisVec x 0) (euclid3BasisVec x 1) (euclid3BasisVec x 1),
-      euclid3BasisVec x 0⟫_ℝ ≠
-    ⟪(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).curvatureTensor x
-        (euclid3BasisVec x 1) (euclid3BasisVec x 0) (euclid3BasisVec x 0),
-      euclid3BasisVec x 1⟫_ℝ := by
+    ⟪(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).curvatureTensor x
+        (e3Vec x 0) (e3Vec x 1) (e3Vec x 1),
+      e3Vec x 0⟫_ℝ ≠
+    ⟪(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).curvatureTensor x
+        (e3Vec x 1) (e3Vec x 0) (e3Vec x 0),
+      e3Vec x 1⟫_ℝ := by
   rw [semiSymmetricNonMetricConnection_const_euclid3_inner_zero_one,
     semiSymmetricNonMetricConnection_const_euclid3_inner_one_zero]
   norm_num
@@ -525,10 +527,9 @@ theorem semiSymmetricNonMetricConnection_const_euclid3_unsymm_ne (x : E3) :
 /-- On `EuclideanSpace ℝ (Fin 3)` with `P = e₀`, the symmetrized plane sectional curvature on
 `span {e₀, e₁}` equals `1 / 2`. -/
 theorem semiSymmetricNonMetricConnection_const_euclid3_plane_zero_one (x : E3) :
-    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3
-        constUnitFieldEuclid3).symmPlaneSectionalCurvature x
-      (Submodule.span ℝ {euclid3BasisVec x 0, euclid3BasisVec x 1}) = 1 / 2 := by
-  have horth := orthonormal_euclid3BasisVec_pair x (i := 0) (j := 1) (by decide)
+    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).symmPlaneSectionalCurvature x
+      (Submodule.span ℝ {e3Vec x 0, e3Vec x 1}) = 1 / 2 := by
+  have horth := orthonormal_e3Vec_pair x (i := 0) (j := 1) (by decide)
   rw [symmPlaneSectionalCurvature_span_pair _ x horth.linearIndependent,
     symmSectionalCurvature_eq_of_orthonormal _ x horth,
     semiSymmetricNonMetricConnection_const_euclid3_inner_zero_one,
@@ -538,17 +539,15 @@ theorem semiSymmetricNonMetricConnection_const_euclid3_plane_zero_one (x : E3) :
 /-- On `EuclideanSpace ℝ (Fin 3)` with `P = e₀`, the symmetrized plane sectional curvature on
 `span {e₁, e₂}` (orthogonal to `e₀`) equals `0`. -/
 theorem semiSymmetricNonMetricConnection_const_euclid3_plane_one_two (x : E3) :
-    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3
-        constUnitFieldEuclid3).symmPlaneSectionalCurvature x
-      (Submodule.span ℝ {euclid3BasisVec x 1, euclid3BasisVec x 2}) = 0 := by
-  have horth := orthonormal_euclid3BasisVec_pair x (i := 1) (j := 2) (by decide)
+    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).symmPlaneSectionalCurvature x
+      (Submodule.span ℝ {e3Vec x 1, e3Vec x 2}) = 0 := by
+  have horth := orthonormal_e3Vec_pair x (i := 1) (j := 2) (by decide)
   rw [symmPlaneSectionalCurvature_span_pair _ x horth.linearIndependent,
     symmSectionalCurvature_semiSymmetricNonMetricConnection_of_orthonormal
-      contMDiff_constUnitFieldEuclid3' x horth,
+      contMDiff_e3Unit0' x horth,
     (leviCivitaConnection 𝓘(ℝ, E3) E3).sectionalCurvature_eq_of_orthonormal _ x _ _ horth,
     TauCeti.Manifold.curvatureTensor_leviCivitaConnection_model_space,
-    leviCivita_constUnitFieldEuclid3', constUnitFieldEuclid3_eq,
-    inner_euclid3BasisVec', inner_euclid3BasisVec']
+    leviCivita_e3Unit0', inner_e3Vec', inner_e3Vec']
   simp
 
 /-- **Dimension-one contrast**: on `EuclideanSpace ℝ (Fin 1)`, the constant unit field `e₀` is
@@ -638,7 +637,7 @@ theorem mvfderiv_tangentialPart
       rw [← Submodule.inner_starProjection_left_eq_right, hk_proj]
     have hu₁ : ⟪mvfderiv I f x w, u₁⟫_ℝ = ⟪mvfderiv I f x w, p₀⟫_ℝ := by
       change ⟪mvfderiv I f x w, mvfderiv I f x (tangentialPart I f P x)⟫_ℝ = _
-      rw [← inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv, inner_tangentialPart_right]
+      rw [← Manifold.inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv, inner_tangentialPart_right]
     rw [inner_sub_right, hu₁, hu₂, sub_self]
   exact sub_eq_zero.mp (inner_self_eq_zero.mp (hzero_inner (u₁ - u₂) hmem))
 
@@ -843,7 +842,7 @@ theorem inner_curvatureTensor_semiSymmetricNonMetricConnection_immersion
       ⟪(tangentSpaceCastModel 𝓘(ℝ, F) (f x)).symm (mvfderiv I f x a),
         (tangentSpaceCastModel 𝓘(ℝ, F) (f x)).symm (mvfderiv I f x b)⟫_ℝ = ⟪a, b⟫_ℝ := by
     change ⟪mvfderiv I f x a, mvfderiv I f x b⟫_ℝ = ⟪a, b⟫_ℝ
-    rw [← inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv]
+    rw [← Manifold.inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv]
   have hPinner (a : TangentSpace I x) :
       ⟪(tangentSpaceCastModel 𝓘(ℝ, F) (f x)).symm (mvfderiv I f x a), P (f x)⟫_ℝ =
         ⟪a, tangentialPart I f P x⟫_ℝ := by
@@ -891,7 +890,8 @@ theorem inner_curvatureTensor_semiSymmetricNonMetricConnection_codim_one
     have hK_dim : Module.finrank ℝ K = Module.finrank ℝ E := by
       have hinj : Function.Injective (mvfderiv I f x).toLinearMap := fun a b hab ↦ by
         have hab' : mvfderiv I f x a = mvfderiv I f x b := hab
-        rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply] at hab'
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hab'
         exact hf.mfderiv_injective x ((NormedSpace.fromTangentSpace (f x)).injective hab')
       rw [LinearMap.finrank_range_of_inj hinj, TauCeti.finrank_tangentSpace]
     have hsum := Submodule.finrank_add_finrank_orthogonal K

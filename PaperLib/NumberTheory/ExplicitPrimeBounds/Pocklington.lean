@@ -28,6 +28,11 @@ kernel-computable recursive certificate tree `Nat.PocklingtonCert` and its decid
   (`Nat.checkPocklingtonCert_small_9_false`, `Nat.checkPocklingtonCert_small_1009_false`,
   `Nat.checkPocklingtonCert_step_15_false`, `Nat.checkPocklingtonCert_step_duplicate_false`),
   and sharpness of the `p ≤ F * F` hypothesis (`Nat.pocklington_sq_sharp`).
+
+## References
+
+* Thomas Luckner, R. James Philpott, *$d$-Translated Unit Sensitive Primes*, arXiv:2607.25910
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,7 +66,7 @@ private lemma prime_pow_factorization_succ_dvd {q m M : ℕ} (hq : q.Prime)
           ((Nat.factorization_le_iff_dvd hm (mul_ne_zero hM hq.ne_zero)).mpr hdvd) s
         have hq_s : q.factorization s = 0 := by
           rw [hq.factorization, Finsupp.single_eq_of_ne hs]
-        rw [Nat.factorization_mul hM hq.ne_zero, Finsupp.add_apply, hq_s, add_zero] at hle_mul
+        rw [Nat.factorization_mul hM hq.ne_zero, add_apply, hq_s, add_zero] at hle_mul
         exact hle_mul
     exact hndvd ((Nat.factorization_le_iff_dvd hm hM).mp hfac)
   exact (hq.pow_dvd_iff_le_factorization hm).mpr hlt
@@ -151,7 +156,7 @@ theorem prime_of_pocklington_powMod {p F : ℕ} (hp : 2 ≤ p) (hF_pos : 0 < F)
         (Nat.factorization_le_iff_dvd hF_pos.ne' (by omega)).mpr hF_dvd q
       have hfac_p1 : (p - 1).factorization q = ((p - 1) / q).factorization q + 1 := by
         conv_lhs => rw [hp1_eq]
-        rw [Nat.factorization_mul hdiv_ne0 hq.ne_zero, Finsupp.add_apply,
+        rw [Nat.factorization_mul hdiv_ne0 hq.ne_zero, add_apply,
           hq.factorization, Finsupp.single_eq_same]
       have hq_pow_dvd_F_ord : q ^ (F.factorization q) ∣ orderOf b :=
         (Nat.pow_dvd_pow q (by omega : F.factorization q ≤ ((p - 1) / q).factorization q + 1)).trans

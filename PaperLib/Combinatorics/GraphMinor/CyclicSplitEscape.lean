@@ -10,6 +10,11 @@ public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 This module establishes the finite cyclic-order escape dichotomy (`cyclic_escape_dichotomy`) for
 non-planar 4-splits along a facial link cycle and the local neighborhood non-edge escape lemmas
 for cycle squares `cyclePowerGraph n 2` (`7 ≤ n`) and triangle-free cubic line graphs `R.lineGraph`.
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,46 +51,46 @@ section CyclicEscapeCombinatorics
 lemma cycDist_strictMono_map {d m : ℕ} {f : Fin d → Fin m} (hf : StrictMono f)
     {a x y : Fin d} (hxy : cycDist a x < cycDist a y) :
     cycDist (f a) (f x) < cycDist (f a) (f y) := by
-  have hle_iff : ∀ u v : Fin d, u.1 ≤ v.1 ↔ (f u).1 ≤ (f v).1 := fun u v ↦ hf.le_iff_le.symm
-  have hlt_iff : ∀ u v : Fin d, u.1 < v.1 ↔ (f u).1 < (f v).1 := fun u v ↦ hf.lt_iff_lt.symm
-  by_cases hax : a.1 ≤ x.1 <;> by_cases hay : a.1 ≤ y.1
+  have hle_iff : ∀ u v : Fin d, u.val ≤ v.val ↔ (f u).val ≤ (f v).val := fun u v ↦ hf.le_iff_le.symm
+  have hlt_iff : ∀ u v : Fin d, u.val < v.val ↔ (f u).val < (f v).val := fun u v ↦ hf.lt_iff_lt.symm
+  by_cases hax : a.val ≤ x.val <;> by_cases hay : a.val ≤ y.val
   · rw [cycDist_eq_sub_of_le hax, cycDist_eq_sub_of_le hay] at hxy
-    have hfax : (f a).1 ≤ (f x).1 := (hle_iff a x).mp hax
-    have hfay : (f a).1 ≤ (f y).1 := (hle_iff a y).mp hay
-    have hxy' : (f x).1 < (f y).1 := (hlt_iff x y).mp (by omega)
+    have hfax : (f a).val ≤ (f x).val := (hle_iff a x).mp hax
+    have hfay : (f a).val ≤ (f y).val := (hle_iff a y).mp hay
+    have hxy' : (f x).val < (f y).val := (hlt_iff x y).mp (by omega)
     rw [cycDist_eq_sub_of_le hfax, cycDist_eq_sub_of_le hfay]
     omega
-  · have hfax : (f a).1 ≤ (f x).1 := (hle_iff a x).mp hax
-    have hfya : (f y).1 < (f a).1 := (hlt_iff y a).mp (by omega)
+  · have hfax : (f a).val ≤ (f x).val := (hle_iff a x).mp hax
+    have hfya : (f y).val < (f a).val := (hlt_iff y a).mp (by omega)
     rw [cycDist_eq_sub_of_le hfax, cycDist_eq_add_sub_of_lt hfya]
-    have := (f x).2; omega
+    have := (f x).isLt; omega
   · rw [cycDist_eq_add_sub_of_lt (by omega), cycDist_eq_sub_of_le hay] at hxy
     omega
   · rw [cycDist_eq_add_sub_of_lt (by omega), cycDist_eq_add_sub_of_lt (by omega)] at hxy
-    have hfxa : (f x).1 < (f a).1 := (hlt_iff x a).mp (by omega)
-    have hfya : (f y).1 < (f a).1 := (hlt_iff y a).mp (by omega)
-    have hxy' : (f x).1 < (f y).1 := (hlt_iff x y).mp (by omega)
+    have hfxa : (f x).val < (f a).val := (hlt_iff x a).mp (by omega)
+    have hfya : (f y).val < (f a).val := (hlt_iff y a).mp (by omega)
+    have hxy' : (f x).val < (f y).val := (hlt_iff x y).mp (by omega)
     rw [cycDist_eq_add_sub_of_lt hfxa, cycDist_eq_add_sub_of_lt hfya]
     omega
 
 private lemma cycDist_add_cycDist {d : ℕ} (a b c : Fin d) :
     cycDist a c = (cycDist a b + cycDist b c) % d := by
-  have hd : 0 < d := Nat.lt_of_le_of_lt (Nat.zero_le _) a.2
+  have hd : 0 < d := Nat.lt_of_le_of_lt (Nat.zero_le _) a.isLt
   have hb := shift_cycDist_val a b
   have hc := shift_cycDist_val b c
-  have hsum : (a.1 + (cycDist a b + cycDist b c) % d) % d = c.1 := by
-    rw [Nat.add_mod a.1, Nat.mod_mod, ← Nat.add_mod, ← add_assoc,
-      Nat.add_mod (a.1 + cycDist a b), hb, Nat.mod_eq_of_lt (cycDist_lt b c), hc]
+  have hsum : (a.val + (cycDist a b + cycDist b c) % d) % d = c.val := by
+    rw [Nat.add_mod a.val, Nat.mod_mod, ← Nat.add_mod, ← add_assoc,
+      Nat.add_mod (a.val + cycDist a b), hb, Nat.mod_eq_of_lt (cycDist_lt b c), hc]
   have hsh := cycDist_shift a (Nat.mod_lt (cycDist a b + cycDist b c) hd)
-  have hfin : (⟨(a.1 + (cycDist a b + cycDist b c) % d) % d,
-      Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) a.2)⟩ : Fin d) = c := Fin.ext hsum
+  have hfin : (⟨(a.val + (cycDist a b + cycDist b c) % d) % d,
+      Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) a.isLt)⟩ : Fin d) = c := Fin.ext hsum
   rw [← hsh, hfin]
 
 lemma cycDist_inj_right {d : ℕ} (o : Fin d) : Function.Injective (cycDist o) := by
   intro x y hxy
   have hx := shift_cycDist_val o x
   have hy := shift_cycDist_val o y
-  exact Fin.ext (hx.symm.trans ((congrArg (fun k ↦ (o.1 + k) % d) hxy).trans hy))
+  exact Fin.ext (hx.symm.trans ((congrArg (fun k ↦ (o.val + k) % d) hxy).trans hy))
 
 private lemma not_isAltQuad_of_arc_sep {d : ℕ} {P Q : Finset (Fin d)} (r : Fin d) {L : ℕ}
     (hLd : L < d)
@@ -141,7 +146,7 @@ private lemma exists_altQuad_of_sorted_alt {d : ℕ} {P Q : Finset (Fin d)}
     · rw [cycDist_eq_sub_of_le h2.le]; exact Nat.sub_pos_of_lt h2
     · rw [cycDist_eq_sub_of_le h2.le, cycDist_eq_sub_of_le (h2.trans h3).le]; omega
     · rw [cycDist_eq_sub_of_le (h2.trans h3).le, cycDist_eq_add_sub_of_lt h1]
-      have := j₂.2; omega
+      have := j₂.isLt; omega
 
 lemma exists_altQuad_of_not_separated {d : ℕ} (hd : 4 ≤ d)
     {sA sB : Finset (Fin d)} (hAB : sA ∪ sB = Finset.univ)
@@ -196,7 +201,7 @@ private lemma hasArcConfinedEscape_of_sdiff_le_one {d : ℕ} (hd : 4 ≤ d)
       Fintype.card_fin]
     omega
   · have h1 : (P \ Q).card = 1 := by
-      have hpos : 0 < (P \ Q).card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hemp)
+      have hpos : 0 < (P \ Q).card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hemp)
       omega
     obtain ⟨x, hx_eq⟩ := Finset.card_eq_one.mp h1
     have hx_mem : x ∈ P \ Q := hx_eq ▸ Finset.mem_singleton_self x
@@ -212,7 +217,7 @@ private lemma hasArcConfinedEscape_of_sdiff_le_one {d : ℕ} (hd : 4 ≤ d)
     have hex_mid : ∃ a ∈ P, 2 ≤ cycDist x a ∧ cycDist x a ≤ d - 2 := by
       by_contra hno
       push Not at hno
-      let r : Fin d := ⟨(x.1 + (d - 1)) % d, Nat.mod_lt _ (by omega)⟩
+      let r : Fin d := ⟨(x.val + (d - 1)) % d, Nat.mod_lt _ (by omega)⟩
       have hr_d : cycDist x r = d - 1 := cycDist_shift x (by omega)
       refine not_isAltQuad_of_arc_sep r (L := 2) (by omega) (fun p hp ↦ ?_) (fun q hq ↦ ?_) halt
       · have hlt := cycDist_lt x p
@@ -231,8 +236,8 @@ private lemma hasArcConfinedEscape_of_sdiff_le_one {d : ℕ} (hd : 4 ≤ d)
           rw [show cycDist x q + d - (d - 1) = cycDist x q + 1 by omega,
             Nat.mod_eq_of_lt (by omega)]; omega
     obtain ⟨a, haP, ha2, had⟩ := hex_mid
-    let q₁ : Fin d := ⟨(x.1 + 1) % d, Nat.mod_lt _ (by omega)⟩
-    let q₂ : Fin d := ⟨(x.1 + (d - 1)) % d, Nat.mod_lt _ (by omega)⟩
+    let q₁ : Fin d := ⟨(x.val + 1) % d, Nat.mod_lt _ (by omega)⟩
+    let q₂ : Fin d := ⟨(x.val + (d - 1)) % d, Nat.mod_lt _ (by omega)⟩
     have hq₁_dist : cycDist x q₁ = 1 := cycDist_shift x (by omega)
     have hq₂_dist : cycDist x q₂ = d - 1 := cycDist_shift x (by omega)
     have hq₁_ne : q₁ ≠ x := fun h ↦ by rw [h, cycDist_self] at hq₁_dist; omega
@@ -327,7 +332,7 @@ private lemma cyclic_escape_of_sdiff_sep {d : ℕ} (hd : 4 ≤ d)
     (halt : ∃ u₀ u₁ u₂ u₃ : Fin d, IsAltQuad sA sB u₀ u₁ u₂ u₃)
     {p : Fin d} {s : ℕ} (hs0 : 0 < s) (hsd : s < d)
     (hpX : p ∈ sA \ sB)
-    (hxlX : (⟨(p.1 + s) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) ∈ sA \ sB)
+    (hxlX : (⟨(p.val + s) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) ∈ sA \ sB)
     (hX_le : ∀ x ∈ sA \ sB, cycDist p x ≤ s)
     (hY_out : ∀ y ∈ sB \ sA, cycDist p y = 0 ∨ s ≤ cycDist p y) :
     HasArcConfinedEscape sA sB ∨ HasArcConfinedEscape sB sA := by
@@ -335,7 +340,7 @@ private lemma cyclic_escape_of_sdiff_sep {d : ℕ} (hd : 4 ≤ d)
   let Y := sB \ sA
   have hXY_disj : Disjoint X Y :=
     Finset.disjoint_left.mpr fun x hxX hxY ↦ (Finset.mem_sdiff.mp hxX).2 (Finset.mem_sdiff.mp hxY).1
-  let xl : Fin d := ⟨(p.1 + s) % d, Nat.mod_lt _ (by omega)⟩
+  let xl : Fin d := ⟨(p.val + s) % d, Nat.mod_lt _ (by omega)⟩
   have hxlX' : xl ∈ X := hxlX
   have hxl_dist : cycDist p xl = s := cycDist_shift p hsd
   have hY_gt : ∀ y ∈ Y, s < cycDist p y := fun y hy ↦ by
@@ -504,8 +509,8 @@ private lemma cyclic_escape_of_sdiff_sep {d : ℕ} (hd : 4 ≤ d)
         · omega
       by_cases hg1 : s + 3 ≤ yMin
       · right
-        let c₁ : Fin d := ⟨(p.1 + (s + 1)) % d, Nat.mod_lt _ (by omega)⟩
-        let c₂ : Fin d := ⟨(p.1 + (s + 2)) % d, Nat.mod_lt _ (by omega)⟩
+        let c₁ : Fin d := ⟨(p.val + (s + 1)) % d, Nat.mod_lt _ (by omega)⟩
+        let c₂ : Fin d := ⟨(p.val + (s + 2)) % d, Nat.mod_lt _ (by omega)⟩
         have hc1_d : cycDist p c₁ = s + 1 := cycDist_shift p (by omega)
         have hc2_d : cycDist p c₂ = s + 2 := cycDist_shift p (by omega)
         have hc1_notX : c₁ ∉ X := fun h ↦ by have := hX_le c₁ h; omega
@@ -561,8 +566,8 @@ private lemma cyclic_escape_of_sdiff_sep {d : ℕ} (hd : 4 ≤ d)
         omega
       · by_cases hg2 : yMax + 3 ≤ d
         · left
-          let c₁ : Fin d := ⟨(p.1 + (yMax + 1)) % d, Nat.mod_lt _ (by omega)⟩
-          let c₂ : Fin d := ⟨(p.1 + (yMax + 2)) % d, Nat.mod_lt _ (by omega)⟩
+          let c₁ : Fin d := ⟨(p.val + (yMax + 1)) % d, Nat.mod_lt _ (by omega)⟩
+          let c₂ : Fin d := ⟨(p.val + (yMax + 2)) % d, Nat.mod_lt _ (by omega)⟩
           have hc1_d : cycDist p c₁ = yMax + 1 := cycDist_shift p (by omega)
           have hc2_d : cycDist p c₂ = yMax + 2 := cycDist_shift p (by omega)
           have hc1_notX : c₁ ∉ X := fun h ↦ by have := hX_le c₁ h; omega
@@ -610,7 +615,7 @@ private lemma cyclic_escape_of_sdiff_sep {d : ℕ} (hd : 4 ≤ d)
           omega
         · exfalso
           by_cases hy2 : d = yMax + 2
-          · let r : Fin d := ⟨(p.1 + (d - 1)) % d, Nat.mod_lt _ (by omega)⟩
+          · let r : Fin d := ⟨(p.val + (d - 1)) % d, Nat.mod_lt _ (by omega)⟩
             have hr_d : cycDist p r = d - 1 := cycDist_shift p (by omega)
             refine not_isAltQuad_of_arc_sep r (L := yMin) (by omega)
               (fun a ha ↦ ?_) (fun b hb ↦ ?_) halt
@@ -803,7 +808,7 @@ lemma cyclic_escape_dichotomy {d : ℕ} (hd : 4 ≤ d)
         let s := cycDist p₀ xl - cycDist p₀ p
         have hs0 : 0 < s := by dsimp only [s]; omega
         have hsd : s < d := by dsimp only [s]; omega
-        have hxl_eq : (⟨(p.1 + s) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) = xl := by
+        have hxl_eq : (⟨(p.val + s) % d, Nat.mod_lt _ (by omega)⟩ : Fin d) = xl := by
           have hpxl : cycDist p xl = s := by
             rw [cycDist_rel p₀ p xl,
               show cycDist p₀ xl + d - cycDist p₀ p = d + (cycDist p₀ xl - cycDist p₀ p) by omega,
@@ -966,11 +971,11 @@ lemma exists_p4_split_escape (sA sB : Finset (Fin 4))
   decide
 
 private def cyclePowerNbhdVal {n : ℕ} (v₀ : Fin n) (i : Fin 4) : ℕ :=
-  match i.1 with
-  | 0 => (v₀.1 + n - 2) % n
-  | 1 => (v₀.1 + n - 1) % n
-  | 2 => (v₀.1 + 1) % n
-  | _ => (v₀.1 + 2) % n
+  match i.val with
+  | 0 => (v₀.val + n - 2) % n
+  | 1 => (v₀.val + n - 1) % n
+  | 2 => (v₀.val + 1) % n
+  | _ => (v₀.val + 2) % n
 
 /-- Indexing `(v₀ - 2, v₀ - 1, v₀ + 1, v₀ + 2)` of the four neighbors of `v₀` in
 `cyclePowerGraph n 2`. -/
@@ -996,37 +1001,38 @@ private lemma not_mod_add_self {n a d : ℕ} (ha : a < n) (hd1 : 1 ≤ d) (hdn :
 
 lemma cyclePowerNbhd_inj {n : ℕ} (hn : 7 ≤ n) (v₀ : Fin n) :
     Function.Injective (cyclePowerNbhdEquiv v₀) := by
-  have hv := v₀.2
+  have hv := v₀.isLt
   have hstep : ∀ {a b d : ℕ}, a < n → 1 ≤ d → d < n → (a + d) % n = b → a ≠ b :=
     fun {a b d} ha hd1 hdn hmod hab ↦ not_mod_add_self ha hd1 hdn (hab ▸ hmod)
   have h01 : cyclePowerNbhdVal v₀ 0 ≠ cyclePowerNbhdVal v₀ 1 :=
     hstep (Nat.mod_lt _ (by omega)) (d := 1) (by omega) (by omega) (by
-      change ((v₀.1 + n - 2) % n + 1) % n = (v₀.1 + n - 1) % n
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, show v₀.1 + n - 2 + 1 = v₀.1 + n - 1 by omega])
+      change ((v₀.val + n - 2) % n + 1) % n = (v₀.val + n - 1) % n
+      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, show v₀.val + n - 2 + 1 =
+          v₀.val + n - 1 by omega])
   have h02 : cyclePowerNbhdVal v₀ 0 ≠ cyclePowerNbhdVal v₀ 2 :=
     hstep (Nat.mod_lt _ (by omega)) (d := 3) (by omega) (by omega) (by
-      change ((v₀.1 + n - 2) % n + 3) % n = (v₀.1 + 1) % n
+      change ((v₀.val + n - 2) % n + 3) % n = (v₀.val + 1) % n
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show v₀.1 + n - 2 + 3 = (v₀.1 + 1) + n by omega, Nat.add_mod_right])
+        show v₀.val + n - 2 + 3 = (v₀.val + 1) + n by omega, Nat.add_mod_right])
   have h03 : cyclePowerNbhdVal v₀ 0 ≠ cyclePowerNbhdVal v₀ 3 :=
     hstep (Nat.mod_lt _ (by omega)) (d := 4) (by omega) (by omega) (by
-      change ((v₀.1 + n - 2) % n + 4) % n = (v₀.1 + 2) % n
+      change ((v₀.val + n - 2) % n + 4) % n = (v₀.val + 2) % n
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show v₀.1 + n - 2 + 4 = (v₀.1 + 2) + n by omega, Nat.add_mod_right])
+        show v₀.val + n - 2 + 4 = (v₀.val + 2) + n by omega, Nat.add_mod_right])
   have h12 : cyclePowerNbhdVal v₀ 1 ≠ cyclePowerNbhdVal v₀ 2 :=
     hstep (Nat.mod_lt _ (by omega)) (d := 2) (by omega) (by omega) (by
-      change ((v₀.1 + n - 1) % n + 2) % n = (v₀.1 + 1) % n
+      change ((v₀.val + n - 1) % n + 2) % n = (v₀.val + 1) % n
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show v₀.1 + n - 1 + 2 = (v₀.1 + 1) + n by omega, Nat.add_mod_right])
+        show v₀.val + n - 1 + 2 = (v₀.val + 1) + n by omega, Nat.add_mod_right])
   have h13 : cyclePowerNbhdVal v₀ 1 ≠ cyclePowerNbhdVal v₀ 3 :=
     hstep (Nat.mod_lt _ (by omega)) (d := 3) (by omega) (by omega) (by
-      change ((v₀.1 + n - 1) % n + 3) % n = (v₀.1 + 2) % n
+      change ((v₀.val + n - 1) % n + 3) % n = (v₀.val + 2) % n
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show v₀.1 + n - 1 + 3 = (v₀.1 + 2) + n by omega, Nat.add_mod_right])
+        show v₀.val + n - 1 + 3 = (v₀.val + 2) + n by omega, Nat.add_mod_right])
   have h23 : cyclePowerNbhdVal v₀ 2 ≠ cyclePowerNbhdVal v₀ 3 :=
     hstep (Nat.mod_lt _ (by omega)) (d := 1) (by omega) (by omega) (by
-      change ((v₀.1 + 1) % n + 1) % n = (v₀.1 + 2) % n
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, show v₀.1 + 1 + 1 = v₀.1 + 2 by omega])
+      change ((v₀.val + 1) % n + 1) % n = (v₀.val + 2) % n
+      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, show v₀.val + 1 + 1 = v₀.val + 2 by omega])
   intro i j hij
   have hval : cyclePowerNbhdVal v₀ i = cyclePowerNbhdVal v₀ j := congrArg Fin.val hij
   fin_cases i <;> fin_cases j <;> first
@@ -1045,96 +1051,96 @@ lemma cyclePowerNbhd_range {n : ℕ} (hn : 7 ≤ n) (v₀ : Fin n) :
   constructor
   · rintro ⟨i, rfl⟩
     fin_cases i
-    · refine ⟨fun h ↦ not_mod_add_self v₀.2 (d := n - 2) (by omega) (by omega) ?_,
+    · refine ⟨fun h ↦ not_mod_add_self v₀.isLt (d := n - 2) (by omega) (by omega) ?_,
         2, by simp, Or.inr ?_⟩
-      · rw [show v₀.1 + (n - 2) = v₀.1 + n - 2 by omega]
+      · rw [show v₀.val + (n - 2) = v₀.val + n - 2 by omega]
         exact (congrArg Fin.val h).symm
-      · change v₀.1 % n = ((v₀.1 + n - 2) % n + 2) % n
-        rw [Nat.mod_eq_of_lt v₀.2, mod_shift_eq_val v₀.2 (by omega)]
-    · refine ⟨fun h ↦ not_mod_add_self v₀.2 (d := n - 1) (by omega) (by omega) ?_,
+      · change v₀.val % n = ((v₀.val + n - 2) % n + 2) % n
+        rw [Nat.mod_eq_of_lt v₀.isLt, mod_shift_eq_val v₀.isLt (by omega)]
+    · refine ⟨fun h ↦ not_mod_add_self v₀.isLt (d := n - 1) (by omega) (by omega) ?_,
         1, by simp, Or.inr ?_⟩
-      · rw [show v₀.1 + (n - 1) = v₀.1 + n - 1 by omega]
+      · rw [show v₀.val + (n - 1) = v₀.val + n - 1 by omega]
         exact (congrArg Fin.val h).symm
-      · change v₀.1 % n = ((v₀.1 + n - 1) % n + 1) % n
-        rw [Nat.mod_eq_of_lt v₀.2, mod_shift_eq_val v₀.2 (by omega)]
-    · refine ⟨fun h ↦ not_mod_add_self v₀.2 (d := 1) (by omega) (by omega)
+      · change v₀.val % n = ((v₀.val + n - 1) % n + 1) % n
+        rw [Nat.mod_eq_of_lt v₀.isLt, mod_shift_eq_val v₀.isLt (by omega)]
+    · refine ⟨fun h ↦ not_mod_add_self v₀.isLt (d := 1) (by omega) (by omega)
         (congrArg Fin.val h.symm), 1, by simp, Or.inl (Nat.mod_mod _ _)⟩
-    · refine ⟨fun h ↦ not_mod_add_self v₀.2 (d := 2) (by omega) (by omega)
+    · refine ⟨fun h ↦ not_mod_add_self v₀.isLt (d := 2) (by omega) (by omega)
         (congrArg Fin.val h.symm), 2, by simp, Or.inl (Nat.mod_mod _ _)⟩
   · rintro ⟨_, s, hs, hmod⟩
     have hs12 : s = 1 ∨ s = 2 := by rw [Finset.mem_Icc] at hs; omega
     rcases hs12 with rfl | rfl
     · rcases hmod with h1 | h1
       · refine ⟨2, Fin.ext ?_⟩
-        change (v₀.1 + 1) % n = y.1
-        have hm : y.1 % n = (v₀.1 + 1) % n := h1
-        rw [← hm, Nat.mod_eq_of_lt y.2]
+        change (v₀.val + 1) % n = y.val
+        have hm : y.val % n = (v₀.val + 1) % n := h1
+        rw [← hm, Nat.mod_eq_of_lt y.isLt]
       · refine ⟨1, Fin.ext ?_⟩
-        change (v₀.1 + n - 1) % n = y.1
-        have hv : v₀.1 = (y.1 + 1) % n := by rw [← Nat.mod_eq_of_lt v₀.2]; exact h1
+        change (v₀.val + n - 1) % n = y.val
+        have hv : v₀.val = (y.val + 1) % n := by rw [← Nat.mod_eq_of_lt v₀.isLt]; exact h1
         rw [hv]
-        by_cases hy1 : y.1 + 1 < n
-        · rw [Nat.mod_eq_of_lt hy1, show y.1 + 1 + n - 1 = y.1 + n by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt y.2]
-        · have hy_eq : y.1 + 1 = n := by have := y.2; omega
+        by_cases hy1 : y.val + 1 < n
+        · rw [Nat.mod_eq_of_lt hy1, show y.val + 1 + n - 1 = y.val + n by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt y.isLt]
+        · have hy_eq : y.val + 1 = n := by have := y.isLt; omega
           rw [hy_eq, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
     · rcases hmod with h2 | h2
       · refine ⟨3, Fin.ext ?_⟩
-        change (v₀.1 + 2) % n = y.1
-        have hm : y.1 % n = (v₀.1 + 2) % n := h2
-        rw [← hm, Nat.mod_eq_of_lt y.2]
+        change (v₀.val + 2) % n = y.val
+        have hm : y.val % n = (v₀.val + 2) % n := h2
+        rw [← hm, Nat.mod_eq_of_lt y.isLt]
       · refine ⟨0, Fin.ext ?_⟩
-        change (v₀.1 + n - 2) % n = y.1
-        have hv : v₀.1 = (y.1 + 2) % n := by rw [← Nat.mod_eq_of_lt v₀.2]; exact h2
+        change (v₀.val + n - 2) % n = y.val
+        have hv : v₀.val = (y.val + 2) % n := by rw [← Nat.mod_eq_of_lt v₀.isLt]; exact h2
         rw [hv]
-        by_cases hy2 : y.1 + 2 < n
-        · rw [Nat.mod_eq_of_lt hy2, show y.1 + 2 + n - 2 = y.1 + n by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt y.2]
-        · have _hy_lt := y.2
-          have hmod' : (y.1 + 2) % n = y.1 + 2 - n := by
+        by_cases hy2 : y.val + 2 < n
+        · rw [Nat.mod_eq_of_lt hy2, show y.val + 2 + n - 2 = y.val + n by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt y.isLt]
+        · have _hy_lt := y.isLt
+          have hmod' : (y.val + 2) % n = y.val + 2 - n := by
             rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-          rw [hmod', show (y.1 + 2 - n) + n - 2 = y.1 by omega, Nat.mod_eq_of_lt y.2]
+          rw [hmod', show (y.val + 2 - n) + n - 2 = y.val by omega, Nat.mod_eq_of_lt y.isLt]
 
 lemma not_adj_cyclePowerNbhd_of_p4NonAdj {n : ℕ} (hn : 7 ≤ n) (v₀ : Fin n)
     {i j : Fin 4} (hnon : p4NonAdj i j = true) :
     ¬ (cyclePowerGraph n 2).Adj (cyclePowerNbhdEquiv v₀ i) (cyclePowerNbhdEquiv v₀ j) := by
   have hstep_not_adj : ∀ {a b : Fin n} {d : ℕ}, 3 ≤ d → d ≤ n - 3 →
-      (a.1 + d) % n = b.1 → ¬ (cyclePowerGraph n 2).Adj a b := by
+      (a.val + d) % n = b.val → ¬ (cyclePowerGraph n 2).Adj a b := by
     intro a b d hd3 hdn hmod hadj
     rw [cyclePowerGraph_adj] at hadj
     obtain ⟨_, s, hs, hm⟩ := hadj
     have hs_le : 1 ≤ s ∧ s ≤ 2 := Finset.mem_Icc.mp hs
     rcases hm with hm | hm
-    · have hm' : b.1 % n = (a.1 + s) % n := hm
-      have h1 : (a.1 + d) % n = (a.1 + s) % n := by
-        rw [hmod, ← Nat.mod_eq_of_lt b.2, hm']
-      have hdvd : n ∣ (a.1 + d - (a.1 + s)) :=
+    · have hm' : b.val % n = (a.val + s) % n := hm
+      have h1 : (a.val + d) % n = (a.val + s) % n := by
+        rw [hmod, ← Nat.mod_eq_of_lt b.isLt, hm']
+      have hdvd : n ∣ (a.val + d - (a.val + s)) :=
         (Nat.modEq_iff_dvd' (by omega)).mp h1.symm
       have hle := Nat.le_of_dvd (by omega) hdvd
       omega
-    · have hm' : a.1 % n = (b.1 + s) % n := hm
-      have h1 : (b.1 + s) % n = ((a.1 + d) % n + s) % n := by rw [← hmod]
-      rw [Nat.add_mod ((a.1 + d) % n), Nat.mod_mod, ← Nat.add_mod, add_assoc] at h1
-      have h2 : a.1 % n = (a.1 + (d + s)) % n := hm'.trans h1
-      have hdvd : n ∣ (a.1 + (d + s) - a.1) := (Nat.modEq_iff_dvd' (by omega)).mp h2
+    · have hm' : a.val % n = (b.val + s) % n := hm
+      have h1 : (b.val + s) % n = ((a.val + d) % n + s) % n := by rw [← hmod]
+      rw [Nat.add_mod ((a.val + d) % n), Nat.mod_mod, ← Nat.add_mod, add_assoc] at h1
+      have h2 : a.val % n = (a.val + (d + s)) % n := hm'.trans h1
+      have hdvd : n ∣ (a.val + (d + s) - a.val) := (Nat.modEq_iff_dvd' (by omega)).mp h2
       have hle := Nat.le_of_dvd (by omega) hdvd
       omega
-  have hv := v₀.2
+  have hv := v₀.isLt
   have h02 : ¬ (cyclePowerGraph n 2).Adj (cyclePowerNbhdEquiv v₀ 0) (cyclePowerNbhdEquiv v₀ 2) :=
     hstep_not_adj (d := 3) (by omega) (by omega) (by
-      change ((v₀.1 + n - 2) % n + 3) % n = (v₀.1 + 1) % n
+      change ((v₀.val + n - 2) % n + 3) % n = (v₀.val + 1) % n
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show v₀.1 + n - 2 + 3 = (v₀.1 + 1) + n by omega, Nat.add_mod_right])
+        show v₀.val + n - 2 + 3 = (v₀.val + 1) + n by omega, Nat.add_mod_right])
   have h03 : ¬ (cyclePowerGraph n 2).Adj (cyclePowerNbhdEquiv v₀ 0) (cyclePowerNbhdEquiv v₀ 3) :=
     hstep_not_adj (d := 4) (by omega) (by omega) (by
-      change ((v₀.1 + n - 2) % n + 4) % n = (v₀.1 + 2) % n
+      change ((v₀.val + n - 2) % n + 4) % n = (v₀.val + 2) % n
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show v₀.1 + n - 2 + 4 = (v₀.1 + 2) + n by omega, Nat.add_mod_right])
+        show v₀.val + n - 2 + 4 = (v₀.val + 2) + n by omega, Nat.add_mod_right])
   have h13 : ¬ (cyclePowerGraph n 2).Adj (cyclePowerNbhdEquiv v₀ 1) (cyclePowerNbhdEquiv v₀ 3) :=
     hstep_not_adj (d := 3) (by omega) (by omega) (by
-      change ((v₀.1 + n - 1) % n + 3) % n = (v₀.1 + 2) % n
+      change ((v₀.val + n - 1) % n + 3) % n = (v₀.val + 2) % n
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show v₀.1 + n - 1 + 3 = (v₀.1 + 2) + n by omega, Nat.add_mod_right])
+        show v₀.val + n - 1 + 3 = (v₀.val + 2) + n by omega, Nat.add_mod_right])
   fin_cases i <;> fin_cases j <;> first
     | (exfalso; revert hnon; decide)
     | exact h02
@@ -1232,7 +1238,7 @@ lemma lineGraph_cubic_cliqueFree_escape {W : Type*} [Finite W] {R : SimpleGraph 
           have hy_p : ∀ y : R.edgeSet,
               y ∈ R.lineGraph.neighborSet ⟨s(a, b), hsx⟩ ∩
                 R.lineGraph.neighborSet ⟨s(u, v), hsv₀⟩ →
-              p ∈ y.1 ∧ y.1 ≠ s(p, q) ∧ y.1 ≠ s(p, z) := by
+              p ∈ y.val ∧ y.val ≠ s(p, q) ∧ y.val ≠ s(p, z) := by
             rintro ⟨sy, hsy⟩ ⟨hyx, hyv⟩
             rw [mem_neighborSet, lineGraph_adj_iff_exists] at hyx hyv
             obtain ⟨hyx_ne, wx, hwx1, hwx2⟩ := hyx
@@ -1282,8 +1288,8 @@ lemma lineGraph_cubic_cliqueFree_escape {W : Type*} [Finite W] {R : SimpleGraph 
               exact hcf K ⟨hK_clq, hK_card⟩
           obtain ⟨hp1, h1pq, h1pz⟩ := hy_p y₁ hy₁
           obtain ⟨hp2, h2pq, h2pz⟩ := hy_p y₂ hy₂
-          have hex_other : ∀ y : R.edgeSet, p ∈ y.1 → y.1 ≠ s(p, q) → y.1 ≠ s(p, z) →
-              ∃ t ∈ R.neighborSet p \ {q, z}, y.1 = s(p, t) := by
+          have hex_other : ∀ y : R.edgeSet, p ∈ y.val → y.val ≠ s(p, q) → y.val ≠ s(p, z) →
+              ∃ t ∈ R.neighborSet p \ {q, z}, y.val = s(p, t) := by
             rintro ⟨sy, hsy⟩ hpy hne1 hne2
             induction sy using Sym2.ind with
             | _ c d =>

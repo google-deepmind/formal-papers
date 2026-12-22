@@ -37,6 +37,11 @@ directly to `Loop.CartesianExt` with trivial nuclear quotient action.
   along an additive subgroup $U \le V$, proving it forms a subloop isomorphic to
   $Z \times_{\alpha|_U} U$ and splits as the direct product group
   `Multiplicative (Z × U)` whenever $\alpha$ vanishes identically on $U \times U$.
+
+## References
+
+* Ben Nagy, David Michael Roberts, *(Re)constructing Code Loops*, arXiv:1903.02748 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -464,7 +469,7 @@ structure RestrictSubgroup (α : V → V → Z) (U : AddSubgroup V) where
 /-- The canonical injection from `RestrictSubgroup α U` into `CentralTwist V Z α`. -/
 def RestrictSubgroup.toCentralTwist {U : AddSubgroup V} (x : RestrictSubgroup α U) :
     CentralTwist V Z α :=
-  ⟨x.fst, x.snd.1⟩
+  ⟨x.fst, x.snd.val⟩
 
 /-- The underlying subset `{x : CentralTwist V Z α | x.snd ∈ U}` is a subloop of
 `CentralTwist V Z α` whenever `α` is normalized. -/
@@ -481,45 +486,45 @@ theorem isSubloop_preimage_addSubgroup (h0l : ∀ v : V, α 0 v = 0) (h0r : ∀ 
 def RestrictSubgroup.instLoop (h0l : ∀ v : V, α 0 v = 0) (h0r : ∀ v : V, α v 0 = 0)
     (U : AddSubgroup V) : Loop (RestrictSubgroup α U) where
   one := ⟨0, 0⟩
-  mul x y := ⟨x.fst + y.fst + α x.snd.1 y.snd.1, x.snd + y.snd⟩
-  ldiv x y := ⟨y.fst - x.fst - α x.snd.1 (y.snd.1 - x.snd.1), y.snd - x.snd⟩
-  rdiv x y := ⟨x.fst - y.fst - α (x.snd.1 - y.snd.1) y.snd.1, x.snd - y.snd⟩
+  mul x y := ⟨x.fst + y.fst + α x.snd.val y.snd.val, x.snd + y.snd⟩
+  ldiv x y := ⟨y.fst - x.fst - α x.snd.val (y.snd.val - x.snd.val), y.snd - x.snd⟩
+  rdiv x y := ⟨x.fst - y.fst - α (x.snd.val - y.snd.val) y.snd.val, x.snd - y.snd⟩
   one_mul x := RestrictSubgroup.ext
-    (by change 0 + x.fst + α 0 x.snd.1 = x.fst; rw [h0l x.snd.1, zero_add, add_zero])
+    (by change 0 + x.fst + α 0 x.snd.val = x.fst; rw [h0l x.snd.val, zero_add, add_zero])
     (zero_add x.snd)
   mul_one x := RestrictSubgroup.ext
-    (by change x.fst + 0 + α x.snd.1 0 = x.fst; rw [h0r x.snd.1, add_zero, add_zero])
+    (by change x.fst + 0 + α x.snd.val 0 = x.fst; rw [h0r x.snd.val, add_zero, add_zero])
     (add_zero x.snd)
   mul_ldiv_cancel x y := RestrictSubgroup.ext
-    (by change x.fst + (y.fst - x.fst - α x.snd.1 (y.snd.1 - x.snd.1)) +
-          α x.snd.1 (y.snd.1 - x.snd.1) = y.fst
+    (by change x.fst + (y.fst - x.fst - α x.snd.val (y.snd.val - x.snd.val)) +
+          α x.snd.val (y.snd.val - x.snd.val) = y.fst
         abel)
     (add_sub_cancel x.snd y.snd)
   ldiv_mul_cancel x y := RestrictSubgroup.ext
-    (by change x.fst + y.fst + α x.snd.1 y.snd.1 - x.fst -
-          α x.snd.1 (x.snd.1 + y.snd.1 - x.snd.1) = y.fst
+    (by change x.fst + y.fst + α x.snd.val y.snd.val - x.fst -
+          α x.snd.val (x.snd.val + y.snd.val - x.snd.val) = y.fst
         rw [add_sub_cancel_left]; abel)
     (add_sub_cancel_left x.snd y.snd)
   rdiv_mul_cancel x y := RestrictSubgroup.ext
-    (by change x.fst - y.fst - α (x.snd.1 - y.snd.1) y.snd.1 + y.fst +
-          α (x.snd.1 - y.snd.1) y.snd.1 = x.fst
+    (by change x.fst - y.fst - α (x.snd.val - y.snd.val) y.snd.val + y.fst +
+          α (x.snd.val - y.snd.val) y.snd.val = x.fst
         abel)
     (sub_add_cancel x.snd y.snd)
   mul_rdiv_cancel x y := RestrictSubgroup.ext
-    (by change x.fst + y.fst + α x.snd.1 y.snd.1 - y.fst -
-          α (x.snd.1 + y.snd.1 - y.snd.1) y.snd.1 = x.fst
+    (by change x.fst + y.fst + α x.snd.val y.snd.val - y.fst -
+          α (x.snd.val + y.snd.val - y.snd.val) y.snd.val = x.fst
         rw [add_sub_cancel_right]; abel)
     (add_sub_cancel_right x.snd y.snd)
 
 /-- Loop isomorphism identifying `RestrictSubgroup α U` with `CentralTwist U (α|_U)`. -/
 def restrictMulEquiv (h0l : ∀ v : V, α 0 v = 0) (h0r : ∀ v : V, α v 0 = 0) (U : AddSubgroup V) :
     let _ : Loop (RestrictSubgroup α U) := RestrictSubgroup.instLoop h0l h0r U
-    let _ : Loop (CentralTwist U Z (fun u₁ u₂ : U ↦ α u₁.1 u₂.1)) :=
-      loopOfNormalized (fun u ↦ h0l u.1) (fun u ↦ h0r u.1)
-    RestrictSubgroup α U ≃* CentralTwist U Z (fun u₁ u₂ : U ↦ α u₁.1 u₂.1) :=
+    let _ : Loop (CentralTwist U Z (fun u₁ u₂ : U ↦ α u₁.val u₂.val)) :=
+      loopOfNormalized (fun u ↦ h0l u.val) (fun u ↦ h0r u.val)
+    RestrictSubgroup α U ≃* CentralTwist U Z (fun u₁ u₂ : U ↦ α u₁.val u₂.val) :=
   let _ : Loop (RestrictSubgroup α U) := RestrictSubgroup.instLoop h0l h0r U
-  let _ : Loop (CentralTwist U Z (fun u₁ u₂ : U ↦ α u₁.1 u₂.1)) :=
-    loopOfNormalized (fun u ↦ h0l u.1) (fun u ↦ h0r u.1)
+  let _ : Loop (CentralTwist U Z (fun u₁ u₂ : U ↦ α u₁.val u₂.val)) :=
+    loopOfNormalized (fun u ↦ h0l u.val) (fun u ↦ h0r u.val)
   { toFun := fun x ↦ ⟨x.fst, x.snd⟩
     invFun := fun y ↦ ⟨y.fst, y.snd⟩
     left_inv := fun ⟨_, _⟩ ↦ rfl
@@ -548,7 +553,7 @@ theorem range_restrictHom (h0l : ∀ v : V, α 0 v = 0) (h0r : ∀ v : V, α v 0
     (U : AddSubgroup V) :
     Set.range (restrictHom h0l h0r U) = {x : CentralTwist V Z α | x.snd ∈ U} := by
   ext x
-  exact ⟨by rintro ⟨⟨s, u⟩, rfl⟩; exact u.2,
+  exact ⟨by rintro ⟨⟨s, u⟩, rfl⟩; exact u.property,
     fun hx ↦ ⟨⟨x.fst, ⟨x.snd, hx⟩⟩, rfl⟩⟩
 
 /-- When $\alpha$ vanishes identically on $U \times U$, the restricted subloop
@@ -565,8 +570,8 @@ def restrictEquivProd (h0l : ∀ v : V, α 0 v = 0) (h0r : ∀ v : V, α v 0 = 0
     map_mul' := fun x y ↦ by
       apply congrArg Multiplicative.ofAdd
       apply Prod.ext
-      · change x.fst + y.fst + α x.snd.1 y.snd.1 = x.fst + y.fst
-        rw [hU x.snd.1 x.snd.2 y.snd.1 y.snd.2, add_zero]
+      · change x.fst + y.fst + α x.snd.val y.snd.val = x.fst + y.fst
+        rw [hU x.snd.val x.snd.property y.snd.val y.snd.property, add_zero]
       · rfl }
 
 end Restriction

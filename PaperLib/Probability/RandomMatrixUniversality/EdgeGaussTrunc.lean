@@ -46,8 +46,8 @@ theorem continuous_iteratedDeriv_edgeCutoff_edgeResolventInt {N : ℕ} (p : GoeU
       iteratedDeriv k (fun s : ℝ ↦
         twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords (Function.update x p s))
           E₁ E₂ η)) 0) := by
-  set B := Matrix.symmElementary p.1.1 p.1.2
-  have hB : B.IsHermitian := Matrix.isHermitian_symmElementary p.1.1 p.1.2
+  set B := Matrix.symmElementary p.val.1 p.val.2
+  have hB : B.IsHermitian := Matrix.isHermitian_symmElementary p.val.1 p.val.2
   have hupd_cont : Continuous (fun x : GoeUpTri N → ℝ ↦ Function.update x p 0) :=
     continuous_pi fun q ↦ by
       by_cases hq : q = p
@@ -293,7 +293,7 @@ theorem card_upperTri_and_diag {N : ℕ} (hN : 1 ≤ N)
     (e : Fin (Fintype.card (GoeUpTri N)) ≃ GoeUpTri N) :
     (Fintype.card (GoeUpTri N) : ℝ) ≤ (N : ℝ) ^ 2 ∧
     (((Finset.range (Fintype.card (GoeUpTri N))).filter fun γ ↦
-      if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).1.1 = (e ⟨γ, h⟩).1.2
+      if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).val.1 = (e ⟨γ, h⟩).val.2
       else False).card : ℝ) ≤ (N : ℝ) := by
   constructor
   · have hle : Fintype.card (GoeUpTri N) ≤ N * N := by
@@ -302,16 +302,16 @@ theorem card_upperTri_and_diag {N : ℕ} (hN : 1 ≤ N)
     have hle' : (Fintype.card (GoeUpTri N) : ℝ) ≤ (N : ℝ) * (N : ℝ) := by exact_mod_cast hle
     simpa [sq] using hle'
   · have hle : ((Finset.range (Fintype.card (GoeUpTri N))).filter fun γ ↦
-        if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).1.1 = (e ⟨γ, h⟩).1.2
+        if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).val.1 = (e ⟨γ, h⟩).val.2
         else False).card ≤ Fintype.card (Fin N) := by
       refine Finset.card_le_card_of_injOn (fun γ ↦
-        if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).1.1 else ⟨0, hN⟩)
+        if h : γ < Fintype.card (GoeUpTri N) then (e ⟨γ, h⟩).val.1 else ⟨0, hN⟩)
         (fun _ _ ↦ Finset.mem_univ _) fun γ₁ h₁ γ₂ h₂ heq ↦ ?_
       have h₁' := Finset.mem_filter.mp h₁; have h₂' := Finset.mem_filter.mp h₂
       have hlt₁ := Finset.mem_range.mp h₁'.1; have hlt₂ := Finset.mem_range.mp h₂'.1
-      have hd₁ : (e ⟨γ₁, hlt₁⟩).1.1 = (e ⟨γ₁, hlt₁⟩).1.2 := by simpa [hlt₁] using h₁'.2
-      have hd₂ : (e ⟨γ₂, hlt₂⟩).1.1 = (e ⟨γ₂, hlt₂⟩).1.2 := by simpa [hlt₂] using h₂'.2
-      have hfst : (e ⟨γ₁, hlt₁⟩).1.1 = (e ⟨γ₂, hlt₂⟩).1.1 := by simpa [hlt₁, hlt₂] using heq
+      have hd₁ : (e ⟨γ₁, hlt₁⟩).val.1 = (e ⟨γ₁, hlt₁⟩).val.2 := by simpa [hlt₁] using h₁'.2
+      have hd₂ : (e ⟨γ₂, hlt₂⟩).val.1 = (e ⟨γ₂, hlt₂⟩).val.2 := by simpa [hlt₂] using h₂'.2
+      have hfst : (e ⟨γ₁, hlt₁⟩).val.1 = (e ⟨γ₂, hlt₂⟩).val.1 := by simpa [hlt₁, hlt₂] using heq
       exact congr_arg Fin.val (e.injective
         (Subtype.ext (Prod.ext hfst (by rw [← hd₁, ← hd₂, hfst]))))
     simpa [Fintype.card_fin] using (Nat.cast_le (α := ℝ)).mpr hle
@@ -348,12 +348,12 @@ instance isProbabilityMeasure_truncGaussMeasure (v B : ℝ) :
 /-- Product truncated-Gaussian measure on `GoeUpTri N → ℝ`. -/
 def truncGaussEnsembleMeasure {N : ℕ} (S : Matrix (Fin N) (Fin N) ℝ) (B : ℝ) :
     Measure (GoeUpTri N → ℝ) :=
-  Measure.pi fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B
+  Measure.pi fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B
 
 /-- Definitional expansion of `truncGaussEnsembleMeasure`. -/
 theorem truncGaussEnsembleMeasure_def {N : ℕ} (S : Matrix (Fin N) (Fin N) ℝ) (B : ℝ) :
     truncGaussEnsembleMeasure S B =
-      Measure.pi fun p : GoeUpTri N ↦ truncGaussMeasure (S p.1.1 p.1.2) B := (rfl)
+      Measure.pi fun p : GoeUpTri N ↦ truncGaussMeasure (S p.val.1 p.val.2) B := (rfl)
 
 /-- `truncGaussEnsembleMeasure S B` is a probability measure. -/
 instance isProbabilityMeasure_truncGaussEnsembleMeasure {N : ℕ}
@@ -677,13 +677,13 @@ private lemma abs_integral_gauss_sub_truncGauss_le {v b B M : ℝ} (hb : 0 < b) 
 `truncGaussEnsembleMeasure S B` on any bounded measurable functional `F` (`|F x| ≤ M`). -/
 theorem abs_integral_gaussEnsemble_sub_truncGaussEnsemble_le {N : ℕ}
     {S : Matrix (Fin N) (Fin N) ℝ} {b B M : ℝ} (hb : 0 < b)
-    (hS : ∀ p : GoeUpTri N, 0 ≤ S p.1.1 p.1.2 ∧ S p.1.1 p.1.2 ≤ b)
+    (hS : ∀ p : GoeUpTri N, 0 ≤ S p.val.1 p.val.2 ∧ S p.val.1 p.val.2 ≤ b)
     (hB : 0 < B) (hM : 0 ≤ M) (htail : 2 * Real.exp (-B ^ 2 / (2 * b)) ≤ 1 / 2)
     {F : (GoeUpTri N → ℝ) → ℝ} (hF_meas : Measurable F) (hF_bd : ∀ x, |F x| ≤ M) :
     |∫ x, F x ∂gaussEnsembleMeasure S - ∫ x, F x ∂truncGaussEnsembleMeasure S B| ≤
       6 * M * (N : ℝ) ^ 2 * Real.exp (-B ^ 2 / (2 * b)) := by
-  let μ₁ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))
-  let μ₂ (p : GoeUpTri N) := truncGaussMeasure (S p.1.1 p.1.2) B
+  let μ₁ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))
+  let μ₂ (p : GoeUpTri N) := truncGaussMeasure (S p.val.1 p.val.2) B
   let e : Fin (Fintype.card (GoeUpTri N)) ≃ GoeUpTri N := (Fintype.equivFin (GoeUpTri N)).symm
   let a (γ : ℕ) : ℝ := ∫ x, F x ∂Measure.pi (hybridCoordMeasure μ₁ μ₂ e γ)
   obtain ⟨h0_m, hlast_m⟩ := hybridCoordMeasure_endpoints μ₁ μ₂ e
@@ -955,7 +955,7 @@ theorem abs_integral_iteratedDeriv_three_edgeCutoff_le :
           ‖(symmMatrixOfCoords x - (⟨E', η₁⟩ : ℂ) • 1)⁻¹ a b -
             (if a = b then resolventTransform (semicircleReal 0 1) ⟨E', η₁⟩
               else 0)‖ ≤ δ₁} ≤ p_bad →
-        ∀ (p : GoeUpTri N), p.1.1 ≠ p.1.2 →
+        ∀ (p : GoeUpTri N), p.val.1 ≠ p.val.2 →
           |∫ x, iteratedDeriv 3 (fun s ↦
               twEdgeCut₁ (edgeResolventInt (symmMatrixOfCoords (Function.update x p s))
                 E₁ E₂ η₂)) 0 ∂Measure.pi ν| ≤
@@ -969,7 +969,7 @@ theorem abs_integral_iteratedDeriv_three_edgeCutoff_le :
     fun {N} hN {c₂ c₃ B κ η₁ η₂ δ₁ Ψ m₃_c p_bad} hc₂ hc₃ hB0 hB hκ0 hκ1 hη₂ hη hη₁1 hδ₁0
       hΨ0 hΨ1 hΛΨ hm₃_c hp_bad E₁ E₂ hE₁ hE₂ ν _ hνB hmean hvar_ub hm3_ub hrow hSLL p
       hp_ne ↦ ?_⟩
-  set P := Measure.pi ν; set i := p.1.1; set j := p.1.2; set Bm := Matrix.symmElementary i j
+  set P := Measure.pi ν; set i := p.val.1; set j := p.val.2; set Bm := Matrix.symmElementary i j
   set A : (GoeUpTri N → ℝ) → Matrix (Fin N) (Fin N) ℂ :=
     fun x ↦ symmMatrixOfCoords (Function.update x p 0)
   set q1 : (GoeUpTri N → ℝ) → ℝ := fun x ↦ deriv twEdgeCut₁ (edgeResolventInt (A x) E₁ E₂ η₂)

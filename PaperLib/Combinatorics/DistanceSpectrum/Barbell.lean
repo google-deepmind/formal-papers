@@ -40,6 +40,11 @@ $\Omega(1/\sqrt{n})$ spectral-radius lower bound `2 - 16 / √n ≤ ρ(G)`.
   `IsExtremalNormDistLap`, `exists_isExtremalNormDistLap`, `isExtremalNormDistLap_iff_forall`,
   `IsExtremalNormDistLap.iso_iff`, `ReinhartMaxBarbellConjecture`,
   `reinhartMaxBarbellConjecture_iff`.
+
+## References
+
+* Jacob Johnston, Michael Tait, *Extremal values for the spectral radius of the normalized
+  distance Laplacian*, arXiv:2302.11459 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,28 +120,28 @@ theorem dist_getVert_eq_sub_of_length_eq_dist {G : SimpleGraph V} {u₀ v₀ : V
 private def natDist (a b : ℕ) : ℕ := a - b + (b - a)
 
 private lemma nat_sq_sub_mod_two_eq_two_mul_sum_dist_rev (k : ℕ) :
-    k ^ 2 - k % 2 = 2 * ∑ a : Fin k, natDist a.1 (k - 1 - a.1) := by
+    k ^ 2 - k % 2 = 2 * ∑ a : Fin k, natDist a.val (k - 1 - a.val) := by
   induction k using Nat.twoStepInduction with
   | zero => simp
   | one => simp [natDist]
   | more k ih _ =>
-    have hsplit : ∑ a : Fin (k + 2), natDist a.1 (k + 2 - 1 - a.1) =
+    have hsplit : ∑ a : Fin (k + 2), natDist a.val (k + 2 - 1 - a.val) =
         natDist 0 (k + 1) +
-          (∑ i : Fin k, natDist (i.1 + 1) (k - i.1)) + natDist (k + 1) 0 := by
+          (∑ i : Fin k, natDist (i.val + 1) (k - i.val)) + natDist (k + 1) 0 := by
       rw [Fin.sum_univ_castSucc, Fin.sum_univ_succ]
       simp only [Fin.val_castSucc, Fin.val_succ, Fin.val_zero, Fin.val_last]
-      have hmid : ∑ i : Fin k, natDist (i.1 + 1) (k + 2 - 1 - (i.1 + 1)) =
-          ∑ i : Fin k, natDist (i.1 + 1) (k - i.1) :=
-        Finset.sum_congr rfl fun i _ ↦ by rw [show k + 2 - 1 - (i.1 + 1) = k - i.1 by omega]
+      have hmid : ∑ i : Fin k, natDist (i.val + 1) (k + 2 - 1 - (i.val + 1)) =
+          ∑ i : Fin k, natDist (i.val + 1) (k - i.val) :=
+        Finset.sum_congr rfl fun i _ ↦ by rw [show k + 2 - 1 - (i.val + 1) = k - i.val by omega]
       have h0 : natDist 0 (k + 2 - 1 - 0) = natDist 0 (k + 1) := by
         rw [show k + 2 - 1 - 0 = k + 1 by omega]
       have hlast : natDist (k + 1) (k + 2 - 1 - (k + 1)) = natDist (k + 1) 0 := by
         rw [show k + 2 - 1 - (k + 1) = 0 by omega]
       rw [h0, hmid, hlast]
-    have hshift : ∑ i : Fin k, natDist (i.1 + 1) (k - i.1) =
-        ∑ i : Fin k, natDist i.1 (k - 1 - i.1) := by
+    have hshift : ∑ i : Fin k, natDist (i.val + 1) (k - i.val) =
+        ∑ i : Fin k, natDist i.val (k - 1 - i.val) := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi : i.1 < k := i.2
+      have hi : i.val < k := i.isLt
       simp only [natDist]
       omega
     have h0 : natDist 0 (k + 1) = k + 1 := by simp [natDist]
@@ -149,33 +154,33 @@ private lemma nat_sq_sub_mod_two_eq_two_mul_sum_dist_rev (k : ℕ) :
         have h1_le : 1 ≤ k ^ 2 := Nat.one_le_pow 2 k (Nat.pos_of_ne_zero hk)
         omega
     rw [hsplit, hshift, h0, h1, hmod]
-    have hmul : 2 * (k + 1 + ∑ x : Fin k, natDist x.1 (k - 1 - x.1) + (k + 1)) =
-        4 * k + 4 + 2 * ∑ x : Fin k, natDist x.1 (k - 1 - x.1) := by ring
+    have hmul : 2 * (k + 1 + ∑ x : Fin k, natDist x.val (k - 1 - x.val) + (k + 1)) =
+        4 * k + 4 + 2 * ∑ x : Fin k, natDist x.val (k - 1 - x.val) := by ring
     rw [hmul, ← ih]
     zify [hsq_ge, show k % 2 ≤ (k + 2) ^ 2 by nlinarith]
     ring
 
 private lemma strictMono_sub_le_val {k : ℕ} {g : Fin k → ℕ} (hg : StrictMono g)
-    {a b : Fin k} (hab : a ≤ b) : b.1 - a.1 ≤ g b - g a := by
-  have hadd : ∀ d : ℕ, ∀ x : Fin k, (hx : x.1 + d < k) →
-      d ≤ g ⟨x.1 + d, hx⟩ - g x := by
+    {a b : Fin k} (hab : a ≤ b) : b.val - a.val ≤ g b - g a := by
+  have hadd : ∀ d : ℕ, ∀ x : Fin k, (hx : x.val + d < k) →
+      d ≤ g ⟨x.val + d, hx⟩ - g x := by
     intro d
     induction d with
     | zero => intro _ _; simp
     | succ d ih =>
       intro x hx
-      have hx' : x.1 + d < k := by omega
-      have hlt : g ⟨x.1 + d, hx'⟩ < g ⟨x.1 + (d + 1), hx⟩ :=
+      have hx' : x.val + d < k := by omega
+      have hlt : g ⟨x.val + d, hx'⟩ < g ⟨x.val + (d + 1), hx⟩ :=
         hg (Fin.lt_def.mpr (by dsimp; omega))
       have ihx := ih x hx'
-      have hmono : g x ≤ g ⟨x.1 + d, hx'⟩ :=
+      have hmono : g x ≤ g ⟨x.val + d, hx'⟩ :=
         hg.monotone (Fin.le_def.mpr (by dsimp; omega))
       omega
-  have hex : ∃ d : ℕ, a.1 + d = b.1 := ⟨b.1 - a.1, Nat.add_sub_of_le hab⟩
+  have hex : ∃ d : ℕ, a.val + d = b.val := ⟨b.val - a.val, Nat.add_sub_of_le hab⟩
   obtain ⟨d, hd⟩ := hex
-  have hbd : a.1 + d < k := hd ▸ b.2
+  have hbd : a.val + d < k := hd ▸ b.isLt
   have hres := hadd d a hbd
-  have hb_eq : (⟨a.1 + d, hbd⟩ : Fin k) = b := Fin.ext hd
+  have hb_eq : (⟨a.val + d, hbd⟩ : Fin k) = b := Fin.ext hd
   rw [hb_eq] at hres
   omega
 
@@ -186,12 +191,12 @@ theorem sum_dist_ge_of_subset_geodesic_support {G : SimpleGraph V} {u₀ v₀ : 
     (hS : ∀ x ∈ S, x ∈ p.support) (v : V) (hr : ∀ x ∈ S, G.Reachable v x) :
     S.card ^ 2 - S.card % 2 ≤ 4 * ∑ x ∈ S, G.dist v x := by
   classical
-  let f : Fin (p.length + 1) → V := fun i ↦ p.getVert i.1
+  let f : Fin (p.length + 1) → V := fun i ↦ p.getVert i.val
   have hfnodup := (p.isPath_of_length_eq_dist hp).support_nodup
   have hf_inj : Function.Injective f := fun i j hij ↦ by
-    have hi : i.1 < p.support.length := by rw [Walk.length_support]; exact i.2
-    have hj : j.1 < p.support.length := by rw [Walk.length_support]; exact j.2
-    have heq : p.support[i.1] = p.support[j.1] := by
+    have hi : i.val < p.support.length := by rw [Walk.length_support]; exact i.isLt
+    have hj : j.val < p.support.length := by rw [Walk.length_support]; exact j.isLt
+    have heq : p.support[i.val] = p.support[j.val] := by
       simpa only [Walk.support_getElem_eq_getVert] using hij
     exact Fin.ext ((List.Nodup.getElem_inj_iff hfnodup).mp heq)
   let I : Finset (Fin (p.length + 1)) := Finset.univ.filter fun i ↦ f i ∈ S
@@ -211,54 +216,54 @@ theorem sum_dist_ge_of_subset_geodesic_support {G : SimpleGraph V} {u₀ v₀ : 
     conv_lhs => rw [← hImap]
     exact Finset.sum_image fun a _ b _ hab ↦ hf_inj hab
   let e : Fin I.card ≃o I := I.orderIsoOfFin rfl
-  have hg_mono : StrictMono (fun a : Fin I.card ↦ (e a).1.1) := fun a b hab ↦
+  have hg_mono : StrictMono (fun a : Fin I.card ↦ (e a).val.val) := fun a b hab ↦
     Fin.lt_def.mp (Subtype.coe_lt_coe.mpr (e.strictMono hab))
   have hpair_dist : ∀ a b : Fin I.card,
-      natDist a.1 b.1 ≤ G.dist (f (e a).1) (f (e b).1) := by
+      natDist a.val b.val ≤ G.dist (f (e a).val) (f (e b).val) := by
     intro a b
     rcases le_total a b with hab | hba
-    · have hle : b.1 - a.1 ≤ (e b).1.1 - (e a).1.1 := strictMono_sub_le_val hg_mono hab
+    · have hle : b.val - a.val ≤ (e b).val.val - (e a).val.val := strictMono_sub_le_val hg_mono hab
       have hge := dist_getVert_eq_sub_of_length_eq_dist hp
         (Fin.le_def.mp (Subtype.coe_le_coe.mpr (e.monotone hab)))
-        (Nat.le_of_lt_succ (e b).1.2)
+        (Nat.le_of_lt_succ (e b).val.isLt)
       dsimp only [natDist, f]
       omega
-    · have hle : a.1 - b.1 ≤ (e a).1.1 - (e b).1.1 := strictMono_sub_le_val hg_mono hba
+    · have hle : a.val - b.val ≤ (e a).val.val - (e b).val.val := strictMono_sub_le_val hg_mono hba
       have hge := dist_getVert_eq_sub_of_length_eq_dist hp
         (Fin.le_def.mp (Subtype.coe_le_coe.mpr (e.monotone hba)))
-        (Nat.le_of_lt_succ (e a).1.2)
+        (Nat.le_of_lt_succ (e a).val.isLt)
       rw [G.dist_comm]
       dsimp only [natDist, f]
       omega
-  have hmemS : ∀ a : Fin I.card, f (e a).1 ∈ S := fun a ↦ (Finset.mem_filter.mp (e a).2).2
+  have hmemS : ∀ a : Fin I.card, f (e a).val ∈ S := fun a ↦ (Finset.mem_filter.mp (e a).property).2
   have htri : ∀ a : Fin I.card,
-      natDist a.1 (I.card - 1 - a.1) ≤
-        G.dist v (f (e a).1) + G.dist v (f (e a.rev).1) := by
+      natDist a.val (I.card - 1 - a.val) ≤
+        G.dist v (f (e a).val) + G.dist v (f (e a.rev).val) := by
     intro a
-    have hrev_val : a.rev.1 = I.card - 1 - a.1 := by rw [Fin.val_rev]; omega
-    calc natDist a.1 (I.card - 1 - a.1)
-        = natDist a.1 a.rev.1 := by rw [hrev_val]
-      _ ≤ G.dist (f (e a).1) (f (e a.rev).1) := hpair_dist a a.rev
-      _ ≤ G.dist (f (e a).1) v + G.dist v (f (e a.rev).1) :=
+    have hrev_val : a.rev.val = I.card - 1 - a.val := by rw [Fin.val_rev]; omega
+    calc natDist a.val (I.card - 1 - a.val)
+        = natDist a.val a.rev.val := by rw [hrev_val]
+      _ ≤ G.dist (f (e a).val) (f (e a.rev).val) := hpair_dist a a.rev
+      _ ≤ G.dist (f (e a).val) v + G.dist v (f (e a.rev).val) :=
           (hr _ (hmemS a)).symm.dist_triangle_left _
-      _ = G.dist v (f (e a).1) + G.dist v (f (e a.rev).1) := by
-          rw [G.dist_comm (u := f (e a).1) (v := v)]
-  have hsum_I : ∑ i ∈ I, G.dist v (f i) = ∑ a : Fin I.card, G.dist v (f (e a).1) := by
-    symm; exact Finset.sum_bij (fun a _ ↦ (e a).1) (fun a _ ↦ (e a).2)
+      _ = G.dist v (f (e a).val) + G.dist v (f (e a.rev).val) := by
+          rw [G.dist_comm (u := f (e a).val) (v := v)]
+  have hsum_I : ∑ i ∈ I, G.dist v (f i) = ∑ a : Fin I.card, G.dist v (f (e a).val) := by
+    symm; exact Finset.sum_bij (fun a _ ↦ (e a).val) (fun a _ ↦ (e a).property)
       (fun _ _ _ _ h ↦ e.injective (Subtype.ext h))
       (fun i hi ↦ ⟨e.symm ⟨i, hi⟩, Finset.mem_univ _, by simp⟩)
       (fun _ _ ↦ rfl)
-  have hrev_sum : ∑ a : Fin I.card, G.dist v (f (e a.rev).1) =
-      ∑ a : Fin I.card, G.dist v (f (e a).1) :=
-    Equiv.sum_comp Fin.revPerm fun a ↦ G.dist v (f (e a).1)
-  have htotal : ∑ a : Fin I.card, natDist a.1 (I.card - 1 - a.1) ≤
-      2 * ∑ a : Fin I.card, G.dist v (f (e a).1) := by
-    calc ∑ a : Fin I.card, natDist a.1 (I.card - 1 - a.1)
-        ≤ ∑ a : Fin I.card, (G.dist v (f (e a).1) + G.dist v (f (e a.rev).1)) :=
+  have hrev_sum : ∑ a : Fin I.card, G.dist v (f (e a.rev).val) =
+      ∑ a : Fin I.card, G.dist v (f (e a).val) :=
+    Equiv.sum_comp Fin.revPerm fun a ↦ G.dist v (f (e a).val)
+  have htotal : ∑ a : Fin I.card, natDist a.val (I.card - 1 - a.val) ≤
+      2 * ∑ a : Fin I.card, G.dist v (f (e a).val) := by
+    calc ∑ a : Fin I.card, natDist a.val (I.card - 1 - a.val)
+        ≤ ∑ a : Fin I.card, (G.dist v (f (e a).val) + G.dist v (f (e a.rev).val)) :=
           Finset.sum_le_sum fun a _ ↦ htri a
-      _ = (∑ a : Fin I.card, G.dist v (f (e a).1)) +
-            ∑ a : Fin I.card, G.dist v (f (e a.rev).1) := Finset.sum_add_distrib
-      _ = 2 * ∑ a : Fin I.card, G.dist v (f (e a).1) := by rw [hrev_sum, two_mul]
+      _ = (∑ a : Fin I.card, G.dist v (f (e a).val)) +
+            ∑ a : Fin I.card, G.dist v (f (e a.rev).val) := Finset.sum_add_distrib
+      _ = 2 * ∑ a : Fin I.card, G.dist v (f (e a).val) := by rw [hrev_sum, two_mul]
   rw [hsum_eq, hsum_I, ← hIcard, nat_sq_sub_mod_two_eq_two_mul_sum_dist_rev]
   omega
 
@@ -323,12 +328,12 @@ def barbellGraph (k₁ p k₂ : ℕ) : SimpleGraph (Fin k₁ ⊕ Fin p ⊕ Fin k
     | .inl a, .inl b => a ≠ b
     | .inr (.inl i), .inr (.inl j) => (pathGraph p).Adj i j
     | .inr (.inr a), .inr (.inr b) => a ≠ b
-    | .inl a, .inr (.inl i) => a.1 = 0 ∧ i.1 = 0
-    | .inr (.inl i), .inl a => a.1 = 0 ∧ i.1 = 0
-    | .inr (.inl i), .inr (.inr b) => i.1 + 1 = p ∧ b.1 = 0
-    | .inr (.inr b), .inr (.inl i) => i.1 + 1 = p ∧ b.1 = 0
-    | .inl a, .inr (.inr b) => p = 0 ∧ a.1 = 0 ∧ b.1 = 0
-    | .inr (.inr b), .inl a => p = 0 ∧ a.1 = 0 ∧ b.1 = 0
+    | .inl a, .inr (.inl i) => a.val = 0 ∧ i.val = 0
+    | .inr (.inl i), .inl a => a.val = 0 ∧ i.val = 0
+    | .inr (.inl i), .inr (.inr b) => i.val + 1 = p ∧ b.val = 0
+    | .inr (.inr b), .inr (.inl i) => i.val + 1 = p ∧ b.val = 0
+    | .inl a, .inr (.inr b) => p = 0 ∧ a.val = 0 ∧ b.val = 0
+    | .inr (.inr b), .inl a => p = 0 ∧ a.val = 0 ∧ b.val = 0
   symm := ⟨fun u v h ↦ by
     rcases u with a | (i | a) <;> rcases v with b | (j | b) <;>
       first | exact h.symm | exact h⟩
@@ -346,12 +351,12 @@ theorem barbellGraph_def (k₁ p k₂ : ℕ) :
           | .inl a, .inl b => a ≠ b
           | .inr (.inl i), .inr (.inl j) => (pathGraph p).Adj i j
           | .inr (.inr a), .inr (.inr b) => a ≠ b
-          | .inl a, .inr (.inl i) => a.1 = 0 ∧ i.1 = 0
-          | .inr (.inl i), .inl a => a.1 = 0 ∧ i.1 = 0
-          | .inr (.inl i), .inr (.inr b) => i.1 + 1 = p ∧ b.1 = 0
-          | .inr (.inr b), .inr (.inl i) => i.1 + 1 = p ∧ b.1 = 0
-          | .inl a, .inr (.inr b) => p = 0 ∧ a.1 = 0 ∧ b.1 = 0
-          | .inr (.inr b), .inl a => p = 0 ∧ a.1 = 0 ∧ b.1 = 0
+          | .inl a, .inr (.inl i) => a.val = 0 ∧ i.val = 0
+          | .inr (.inl i), .inl a => a.val = 0 ∧ i.val = 0
+          | .inr (.inl i), .inr (.inr b) => i.val + 1 = p ∧ b.val = 0
+          | .inr (.inr b), .inr (.inl i) => i.val + 1 = p ∧ b.val = 0
+          | .inl a, .inr (.inr b) => p = 0 ∧ a.val = 0 ∧ b.val = 0
+          | .inr (.inr b), .inl a => p = 0 ∧ a.val = 0 ∧ b.val = 0
         symm := (barbellGraph k₁ p k₂).symm
         loopless := (barbellGraph k₁ p k₂).loopless } := rfl
 
@@ -365,29 +370,29 @@ theorem barbellGraph_def (k₁ p k₂ : ℕ) :
     (barbellGraph k₁ p k₂).Adj (.inr (.inr a)) (.inr (.inr b)) ↔ a ≠ b := Iff.rfl
 
 @[simp, grind =] theorem barbellGraph_adj_inl_inr_inl {k₁ p k₂ : ℕ} {a : Fin k₁} {i : Fin p} :
-    (barbellGraph k₁ p k₂).Adj (.inl a) (.inr (.inl i)) ↔ a.1 = 0 ∧ i.1 = 0 := Iff.rfl
+    (barbellGraph k₁ p k₂).Adj (.inl a) (.inr (.inl i)) ↔ a.val = 0 ∧ i.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem barbellGraph_adj_inr_inl_inl {k₁ p k₂ : ℕ} {i : Fin p} {a : Fin k₁} :
-    (barbellGraph k₁ p k₂).Adj (.inr (.inl i)) (.inl a) ↔ a.1 = 0 ∧ i.1 = 0 := Iff.rfl
+    (barbellGraph k₁ p k₂).Adj (.inr (.inl i)) (.inl a) ↔ a.val = 0 ∧ i.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem barbellGraph_adj_inr_inl_inr_inr {k₁ p k₂ : ℕ} {i : Fin p}
     {b : Fin k₂} :
-    (barbellGraph k₁ p k₂).Adj (.inr (.inl i)) (.inr (.inr b)) ↔ i.1 + 1 = p ∧ b.1 = 0 :=
+    (barbellGraph k₁ p k₂).Adj (.inr (.inl i)) (.inr (.inr b)) ↔ i.val + 1 = p ∧ b.val = 0 :=
   Iff.rfl
 
 @[simp, grind =] theorem barbellGraph_adj_inr_inr_inr_inl {k₁ p k₂ : ℕ} {b : Fin k₂}
     {i : Fin p} :
-    (barbellGraph k₁ p k₂).Adj (.inr (.inr b)) (.inr (.inl i)) ↔ i.1 + 1 = p ∧ b.1 = 0 :=
+    (barbellGraph k₁ p k₂).Adj (.inr (.inr b)) (.inr (.inl i)) ↔ i.val + 1 = p ∧ b.val = 0 :=
   Iff.rfl
 
 @[simp, grind =] theorem barbellGraph_adj_inl_inr_inr {k₁ p k₂ : ℕ} {a : Fin k₁}
     {b : Fin k₂} :
-    (barbellGraph k₁ p k₂).Adj (.inl a) (.inr (.inr b)) ↔ p = 0 ∧ a.1 = 0 ∧ b.1 = 0 :=
+    (barbellGraph k₁ p k₂).Adj (.inl a) (.inr (.inr b)) ↔ p = 0 ∧ a.val = 0 ∧ b.val = 0 :=
   Iff.rfl
 
 @[simp, grind =] theorem barbellGraph_adj_inr_inr_inl {k₁ p k₂ : ℕ} {b : Fin k₂}
     {a : Fin k₁} :
-    (barbellGraph k₁ p k₂).Adj (.inr (.inr b)) (.inl a) ↔ p = 0 ∧ a.1 = 0 ∧ b.1 = 0 :=
+    (barbellGraph k₁ p k₂).Adj (.inr (.inr b)) (.inl a) ↔ p = 0 ∧ a.val = 0 ∧ b.val = 0 :=
   Iff.rfl
 
 /-- Decidable adjacency for `SimpleGraph.barbellGraph`. -/
@@ -396,12 +401,12 @@ instance instDecidableRelBarbellGraphAdj (k₁ p k₂ : ℕ) :
   | .inl a, .inl b => inferInstanceAs (Decidable (a ≠ b))
   | .inr (.inl i), .inr (.inl j) => inferInstanceAs (Decidable ((pathGraph p).Adj i j))
   | .inr (.inr a), .inr (.inr b) => inferInstanceAs (Decidable (a ≠ b))
-  | .inl a, .inr (.inl i) => inferInstanceAs (Decidable (a.1 = 0 ∧ i.1 = 0))
-  | .inr (.inl i), .inl a => inferInstanceAs (Decidable (a.1 = 0 ∧ i.1 = 0))
-  | .inr (.inl i), .inr (.inr b) => inferInstanceAs (Decidable (i.1 + 1 = p ∧ b.1 = 0))
-  | .inr (.inr b), .inr (.inl i) => inferInstanceAs (Decidable (i.1 + 1 = p ∧ b.1 = 0))
-  | .inl a, .inr (.inr b) => inferInstanceAs (Decidable (p = 0 ∧ a.1 = 0 ∧ b.1 = 0))
-  | .inr (.inr b), .inl a => inferInstanceAs (Decidable (p = 0 ∧ a.1 = 0 ∧ b.1 = 0))
+  | .inl a, .inr (.inl i) => inferInstanceAs (Decidable (a.val = 0 ∧ i.val = 0))
+  | .inr (.inl i), .inl a => inferInstanceAs (Decidable (a.val = 0 ∧ i.val = 0))
+  | .inr (.inl i), .inr (.inr b) => inferInstanceAs (Decidable (i.val + 1 = p ∧ b.val = 0))
+  | .inr (.inr b), .inr (.inl i) => inferInstanceAs (Decidable (i.val + 1 = p ∧ b.val = 0))
+  | .inl a, .inr (.inr b) => inferInstanceAs (Decidable (p = 0 ∧ a.val = 0 ∧ b.val = 0))
+  | .inr (.inr b), .inl a => inferInstanceAs (Decidable (p = 0 ∧ a.val = 0 ∧ b.val = 0))
 
 /-- Canonical isomorphism swapping the two cliques and reversing the path of
 `SimpleGraph.barbellGraph`. -/
@@ -421,17 +426,17 @@ def barbellGraphSwapIso (k₁ p k₂ : ℕ) : barbellGraph k₁ p k₂ ≃g barb
       dsimp only [Equiv.coe_fn_mk]
     · simp only [barbellGraph_adj_inl_inl, barbellGraph_adj_inr_inr_inr_inr]
     · simp only [barbellGraph_adj_inr_inr_inr_inl, barbellGraph_adj_inl_inr_inl, Fin.val_rev]
-      have hj := j.2; omega
+      have hj := j.isLt; omega
     · simp only [barbellGraph_adj_inr_inr_inl, barbellGraph_adj_inl_inr_inr]; tauto
     · simp only [barbellGraph_adj_inr_inl_inr_inr, barbellGraph_adj_inr_inl_inl, Fin.val_rev]
-      have hi := i.2; omega
+      have hi := i.isLt; omega
     · simp only [barbellGraph_adj_inr_inl_inr_inl, pathGraph_adj, Fin.val_rev]
-      have hi := i.2; have hj := j.2; omega
+      have hi := i.isLt; have hj := j.isLt; omega
     · simp only [barbellGraph_adj_inr_inl_inl, barbellGraph_adj_inr_inl_inr_inr, Fin.val_rev]
-      have hi := i.2; omega
+      have hi := i.isLt; omega
     · simp only [barbellGraph_adj_inl_inr_inr, barbellGraph_adj_inr_inr_inl]; tauto
     · simp only [barbellGraph_adj_inl_inr_inl, barbellGraph_adj_inr_inr_inr_inl, Fin.val_rev]
-      have hj := j.2; omega
+      have hj := j.isLt; omega
     · simp only [barbellGraph_adj_inr_inr_inr_inr, barbellGraph_adj_inl_inl]
 
 @[simp, grind =] theorem barbellGraphSwapIso_apply_inl (k₁ p k₂ : ℕ) (a : Fin k₁) :
@@ -486,7 +491,7 @@ private lemma barbellGraph_reachable_inl_zero {k₁ p k₂ : ℕ} (hk₁ : 1 ≤
   · by_cases ha : a = ⟨0, hk₁⟩
     · subst ha; exact Reachable.refl _
     · exact Adj.reachable (by simp [Ne.symm ha])
-  · obtain ⟨q, _⟩ := barbellGraph_walk_path_down (p := p) (k₂ := k₂) hk₁ i.1 i.2
+  · obtain ⟨q, _⟩ := barbellGraph_walk_path_down (p := p) (k₂ := k₂) hk₁ i.val i.isLt
     exact ⟨q.copy rfl (by simp)⟩
   · obtain ⟨q, _⟩ := barbellGraph_walk_inl_zero_inr_inr_zero (p := p) hk₁ hk₂
     by_cases hb : b = ⟨0, hk₂⟩
@@ -501,9 +506,9 @@ theorem connected_barbellGraph {k₁ p k₂ : ℕ} (hk₁ : 1 ≤ k₁) (hk₂ :
     nonempty := ⟨.inl ⟨0, hk₁⟩⟩ }
 
 private def barbellPotential (k₁ p k₂ : ℕ) : Fin k₁ ⊕ Fin p ⊕ Fin k₂ → ℤ
-  | .inl a => if a.1 = 0 then 0 else -1
-  | .inr (.inl i) => (i.1 : ℤ) + 1
-  | .inr (.inr b) => if b.1 = 0 then (p : ℤ) + 1 else (p : ℤ) + 2
+  | .inl a => if a.val = 0 then 0 else -1
+  | .inr (.inl i) => (i.val : ℤ) + 1
+  | .inr (.inr b) => if b.val = 0 then (p : ℤ) + 1 else (p : ℤ) + 2
 
 private lemma barbellPotential_adj_le_one {k₁ p k₂ : ℕ} {u v : Fin k₁ ⊕ Fin p ⊕ Fin k₂}
     (h : (barbellGraph k₁ p k₂).Adj u v) :
@@ -550,12 +555,12 @@ theorem barbellGraph_dist_inl_inr_inr_ge {k₁ p k₂ : ℕ} (hk₁ : 1 ≤ k₁
 private lemma barbellGraph_dist_inl_inr_inl_le {k₁ p k₂ : ℕ} (hk₁ : 1 ≤ k₁)
     (a : Fin k₁) (i : Fin p) :
     (barbellGraph k₁ p k₂).dist (.inl a) (.inr (.inl i)) ≤ p + 1 := by
-  obtain ⟨q, hq⟩ := barbellGraph_walk_path_down (p := p) (k₂ := k₂) hk₁ i.1 i.2
+  obtain ⟨q, hq⟩ := barbellGraph_walk_path_down (p := p) (k₂ := k₂) hk₁ i.val i.isLt
   let q' : (barbellGraph k₁ p k₂).Walk (.inl ⟨0, hk₁⟩) (.inr (.inl i)) := q.copy rfl rfl
-  have hq' : (barbellGraph k₁ p k₂).dist (.inl ⟨0, hk₁⟩) (.inr (.inl i)) ≤ i.1 + 1 := by
+  have hq' : (barbellGraph k₁ p k₂).dist (.inl ⟨0, hk₁⟩) (.inr (.inl i)) ≤ i.val + 1 := by
     have hd := SimpleGraph.dist_le q'
     rwa [Walk.length_copy, hq] at hd
-  have hi_le : i.1 + 1 ≤ p := i.2
+  have hi_le : i.val + 1 ≤ p := i.isLt
   by_cases ha : a = ⟨0, hk₁⟩
   · subst ha; omega
   · have hadj : (barbellGraph k₁ p k₂).Adj (.inl a) (.inl ⟨0, hk₁⟩) := by simp [ha]
@@ -834,11 +839,11 @@ def cliquePathClique (n₁ n₂ n₃ : ℕ) :
   Adj u v :=
     match u, v with
     | .inl a, .inl b => a ≠ b
-    | .inl _, .inr (.inl i) => i.1 = 0
-    | .inr (.inl i), .inl _ => i.1 = 0
+    | .inl _, .inr (.inl i) => i.val = 0
+    | .inr (.inl i), .inl _ => i.val = 0
     | .inr (.inl i), .inr (.inl j) => (pathGraph n₂).Adj i j
-    | .inr (.inl i), .inr (.inr _) => i.1 + 1 = n₂
-    | .inr (.inr _), .inr (.inl i) => i.1 + 1 = n₂
+    | .inr (.inl i), .inr (.inr _) => i.val + 1 = n₂
+    | .inr (.inr _), .inr (.inl i) => i.val + 1 = n₂
     | .inr (.inr a), .inr (.inr b) => a ≠ b
     | .inl _, .inr (.inr _) => False
     | .inr (.inr _), .inl _ => False
@@ -857,11 +862,11 @@ theorem cliquePathClique_def (n₁ n₂ n₃ : ℕ) :
       { Adj := fun u v ↦
           match u, v with
           | .inl a, .inl b => a ≠ b
-          | .inl _, .inr (.inl i) => i.1 = 0
-          | .inr (.inl i), .inl _ => i.1 = 0
+          | .inl _, .inr (.inl i) => i.val = 0
+          | .inr (.inl i), .inl _ => i.val = 0
           | .inr (.inl i), .inr (.inl j) => (pathGraph n₂).Adj i j
-          | .inr (.inl i), .inr (.inr _) => i.1 + 1 = n₂
-          | .inr (.inr _), .inr (.inl i) => i.1 + 1 = n₂
+          | .inr (.inl i), .inr (.inr _) => i.val + 1 = n₂
+          | .inr (.inr _), .inr (.inl i) => i.val + 1 = n₂
           | .inr (.inr a), .inr (.inr b) => a ≠ b
           | .inl _, .inr (.inr _) => False
           | .inr (.inr _), .inl _ => False
@@ -873,11 +878,11 @@ theorem cliquePathClique_def (n₁ n₂ n₃ : ℕ) :
 
 @[simp, grind =] theorem cliquePathClique_adj_inl_inr_inl {n₁ n₂ n₃ : ℕ}
     {a : Fin (n₁ - 1)} {i : Fin n₂} :
-    (cliquePathClique n₁ n₂ n₃).Adj (.inl a) (.inr (.inl i)) ↔ i.1 = 0 := Iff.rfl
+    (cliquePathClique n₁ n₂ n₃).Adj (.inl a) (.inr (.inl i)) ↔ i.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem cliquePathClique_adj_inr_inl_inl {n₁ n₂ n₃ : ℕ}
     {i : Fin n₂} {a : Fin (n₁ - 1)} :
-    (cliquePathClique n₁ n₂ n₃).Adj (.inr (.inl i)) (.inl a) ↔ i.1 = 0 := Iff.rfl
+    (cliquePathClique n₁ n₂ n₃).Adj (.inr (.inl i)) (.inl a) ↔ i.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem cliquePathClique_adj_inr_inl_inr_inl {n₁ n₂ n₃ : ℕ}
     {i j : Fin n₂} :
@@ -886,11 +891,11 @@ theorem cliquePathClique_def (n₁ n₂ n₃ : ℕ) :
 
 @[simp, grind =] theorem cliquePathClique_adj_inr_inl_inr_inr {n₁ n₂ n₃ : ℕ}
     {i : Fin n₂} {b : Fin (n₃ - 1)} :
-    (cliquePathClique n₁ n₂ n₃).Adj (.inr (.inl i)) (.inr (.inr b)) ↔ i.1 + 1 = n₂ := Iff.rfl
+    (cliquePathClique n₁ n₂ n₃).Adj (.inr (.inl i)) (.inr (.inr b)) ↔ i.val + 1 = n₂ := Iff.rfl
 
 @[simp, grind =] theorem cliquePathClique_adj_inr_inr_inr_inl {n₁ n₂ n₃ : ℕ}
     {b : Fin (n₃ - 1)} {i : Fin n₂} :
-    (cliquePathClique n₁ n₂ n₃).Adj (.inr (.inr b)) (.inr (.inl i)) ↔ i.1 + 1 = n₂ := Iff.rfl
+    (cliquePathClique n₁ n₂ n₃).Adj (.inr (.inr b)) (.inr (.inl i)) ↔ i.val + 1 = n₂ := Iff.rfl
 
 @[simp, grind =] theorem cliquePathClique_adj_inr_inr_inr_inr {n₁ n₂ n₃ : ℕ}
     {a b : Fin (n₃ - 1)} :
@@ -908,11 +913,11 @@ theorem cliquePathClique_def (n₁ n₂ n₃ : ℕ) :
 instance instDecidableRelCliquePathCliqueAdj (n₁ n₂ n₃ : ℕ) :
     DecidableRel (cliquePathClique n₁ n₂ n₃).Adj
   | .inl a, .inl b => inferInstanceAs (Decidable (a ≠ b))
-  | .inl _, .inr (.inl i) => inferInstanceAs (Decidable (i.1 = 0))
-  | .inr (.inl i), .inl _ => inferInstanceAs (Decidable (i.1 = 0))
+  | .inl _, .inr (.inl i) => inferInstanceAs (Decidable (i.val = 0))
+  | .inr (.inl i), .inl _ => inferInstanceAs (Decidable (i.val = 0))
   | .inr (.inl i), .inr (.inl j) => inferInstanceAs (Decidable ((pathGraph n₂).Adj i j))
-  | .inr (.inl i), .inr (.inr _) => inferInstanceAs (Decidable (i.1 + 1 = n₂))
-  | .inr (.inr _), .inr (.inl i) => inferInstanceAs (Decidable (i.1 + 1 = n₂))
+  | .inr (.inl i), .inr (.inr _) => inferInstanceAs (Decidable (i.val + 1 = n₂))
+  | .inr (.inr _), .inr (.inl i) => inferInstanceAs (Decidable (i.val + 1 = n₂))
   | .inr (.inr a), .inr (.inr b) => inferInstanceAs (Decidable (a ≠ b))
   | .inl _, .inr (.inr _) => isFalse id
   | .inr (.inr _), .inl _ => isFalse id
@@ -946,17 +951,17 @@ theorem connected_cliquePathClique {n₁ n₂ n₃ : ℕ} (hn₂ : 1 ≤ n₂) :
 def cliquePathCliqueIsoBarbellGraph {k₁ p k₂ : ℕ} (hk₁ : 1 ≤ k₁) (hk₂ : 1 ≤ k₂) :
     cliquePathClique k₁ (p + 2) k₂ ≃g barbellGraph k₁ p k₂ where
   toFun
-    | .inl a => .inl ⟨a.1 + 1, by omega⟩
+    | .inl a => .inl ⟨a.val + 1, by omega⟩
     | .inr (.inl i) =>
-      if h0 : i.1 = 0 then .inl ⟨0, hk₁⟩
-      else if hp : i.1 = p + 1 then .inr (.inr ⟨0, hk₂⟩)
-      else .inr (.inl ⟨i.1 - 1, by omega⟩)
-    | .inr (.inr b) => .inr (.inr ⟨b.1 + 1, by omega⟩)
+      if h0 : i.val = 0 then .inl ⟨0, hk₁⟩
+      else if hp : i.val = p + 1 then .inr (.inr ⟨0, hk₂⟩)
+      else .inr (.inl ⟨i.val - 1, by omega⟩)
+    | .inr (.inr b) => .inr (.inr ⟨b.val + 1, by omega⟩)
   invFun
-    | .inl a => if h0 : a.1 = 0 then .inr (.inl ⟨0, by omega⟩) else .inl ⟨a.1 - 1, by omega⟩
-    | .inr (.inl i) => .inr (.inl ⟨i.1 + 1, by omega⟩)
+    | .inl a => if h0 : a.val = 0 then .inr (.inl ⟨0, by omega⟩) else .inl ⟨a.val - 1, by omega⟩
+    | .inr (.inl i) => .inr (.inl ⟨i.val + 1, by omega⟩)
     | .inr (.inr b) =>
-      if h0 : b.1 = 0 then .inr (.inl ⟨p + 1, by omega⟩) else .inr (.inr ⟨b.1 - 1, by omega⟩)
+      if h0 : b.val = 0 then .inr (.inl ⟨p + 1, by omega⟩) else .inr (.inr ⟨b.val - 1, by omega⟩)
   left_inv u := by
     rcases u with a | (i | b)
     · simp
@@ -973,7 +978,7 @@ def cliquePathCliqueIsoBarbellGraph {k₁ p k₂ : ℕ} (hk₁ : 1 ≤ k₁) (hk
       · simp [Fin.ext_iff, h0]
       · simp only [Sum.inl.injEq, Fin.ext_iff]; omega
     · dsimp
-      simp [Nat.ne_of_lt i.2]
+      simp [Nat.ne_of_lt i.isLt]
     · dsimp
       split_ifs with h0
       · simp [Fin.ext_iff, h0]
@@ -987,12 +992,12 @@ def cliquePathCliqueIsoBarbellGraph {k₁ p k₂ : ℕ} (hk₁ : 1 ≤ k₁) (hk
     · dsimp; split_ifs with h0 hp <;> simp [h0]
     · simp
     · dsimp; split_ifs with h0 hp <;> simp [h0]
-    · dsimp; have hi := i.2; have hj := j.2
+    · dsimp; have hi := i.isLt; have hj := j.isLt
       split_ifs <;> simp [pathGraph_adj] <;> omega
-    · dsimp; have hi := i.2
+    · dsimp; have hi := i.isLt
       split_ifs <;> simp <;> omega
     · simp
-    · dsimp; have hj := j.2
+    · dsimp; have hj := j.isLt
       split_ifs <;> simp <;> omega
     · simp only [barbellGraph_adj_inr_inr_inr_inr, cliquePathClique_adj_inr_inr_inr_inr, ne_eq,
         Fin.ext_iff]

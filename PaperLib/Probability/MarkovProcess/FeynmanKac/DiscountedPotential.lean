@@ -60,6 +60,11 @@ discounted Feynman–Kac theory on topological Borel state spaces:
 * Strict convexity gap & `constPathLaw` examples: `exp_sub_sub_mul_ge_quadratic`,
   `integral_feynmanKacResolvent_const_lt_integral_div`,
   `invariant_pathTransitionKernel_constPathLaw`, `exists_not_isErgodicSemiflow_constPathLaw_real`.
+
+## References
+
+* Charles Hagwood, *Asymptotics of Some Feynman-Kac Functionals*, arXiv:2501.12228 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1391,15 +1396,16 @@ private theorem exists_stationaryPathLaw_constPathLaw_witness :
 private lemma measurableSet_eventually_zero_paths :
     MeasurableSet {ω : C(ℝ≥0, ℝ) | ∃ N : ℕ, ∀ t : ℝ≥0, (N : ℝ≥0) ≤ t → ω t = 0} := by
   let B : Set C(ℝ≥0, ℝ) :=
-    ⋃ N : ℕ, ⋂ q : {q : ℚ // 0 ≤ q}, ⋂ (_ : (N : ℚ) ≤ q.1),
-      {ω : C(ℝ≥0, ℝ) | ω (q.1 : ℝ).toNNReal = 0}
+    ⋃ N : ℕ, ⋂ q : {q : ℚ // 0 ≤ q}, ⋂ (_ : (N : ℚ) ≤ q.val),
+      {ω : C(ℝ≥0, ℝ) | ω (q.val : ℝ).toNNReal = 0}
   have hB_meas : MeasurableSet B :=
     MeasurableSet.iUnion fun _ ↦ MeasurableSet.iInter fun q ↦ MeasurableSet.iInter fun _ ↦
       measurableSet_eq_fun (ContinuousMap.measurable_eval _) measurable_const
   have hEq : {ω : C(ℝ≥0, ℝ) | ∃ N : ℕ, ∀ t : ℝ≥0, (N : ℝ≥0) ≤ t → ω t = 0} = B := by
     ext ω; simp only [mem_ofPred_eq, B, mem_iUnion, mem_iInter]
     refine ⟨fun ⟨N, hN⟩ ↦ ⟨N, fun q hq ↦ hN _ ?_⟩, fun ⟨N, hN⟩ ↦ ⟨N + 1, fun t ht ↦ ?_⟩⟩
-    · rw [← NNReal.coe_le_coe, NNReal.coe_natCast, Real.coe_toNNReal _ (Rat.cast_nonneg.mpr q.2)]
+    · rw [← NNReal.coe_le_coe, NNReal.coe_natCast, Real.coe_toNNReal _
+        (Rat.cast_nonneg.mpr q.property)]
       exact_mod_cast hq
     · choose q hq1 hq2 using fun n : ℕ ↦
         exists_rat_btwn (by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity] :

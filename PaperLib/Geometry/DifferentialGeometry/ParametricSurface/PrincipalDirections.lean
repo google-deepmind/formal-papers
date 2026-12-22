@@ -27,9 +27,14 @@ smooth immersed parametric surface $\sigma : \mathbb{R}^2 \to \mathbb{R}^3$.
   local diffeomorphism $h$ such that `firstFundForm (σ ∘ h)` and `secondFundFormMat (σ ∘ h)` are
   diagonal everywhere on `h.source`.
 - Separating witnesses on the hyperbolic saddle and elliptic paraboloid.
+
+## References
+
+* Tito Alexandro Medina Tejeda, *Extendibility and boundedness of invariants on singularities of
+  wavefronts*, arXiv:2011.09511 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Function Matrix Set Topology WithLp
 open scoped ContDiff Matrix RealInnerProductSpace
@@ -47,12 +52,12 @@ section PrincipalCurvatures
 
 /-- Smaller principal curvature $\kappa_1 = H - \sqrt{H^2 - K}$ of `σ : ℝ² → ℝ³` at `p`,
 relative to `unitNormal σ p`. -/
-def principalCurvMin (σ : ℝ² → ℝ³) (p : ℝ²) : ℝ :=
+@[expose] def principalCurvMin (σ : ℝ² → ℝ³) (p : ℝ²) : ℝ :=
   meanCurvature σ p - √(meanCurvature σ p ^ 2 - gaussCurvature σ p)
 
 /-- Larger principal curvature $\kappa_2 = H + \sqrt{H^2 - K}$ of `σ : ℝ² → ℝ³` at `p`,
 relative to `unitNormal σ p`. -/
-def principalCurvMax (σ : ℝ² → ℝ³) (p : ℝ²) : ℝ :=
+@[expose] def principalCurvMax (σ : ℝ² → ℝ³) (p : ℝ²) : ℝ :=
   meanCurvature σ p + √(meanCurvature σ p ^ 2 - gaussCurvature σ p)
 
 /-- Defining formula for `ParametricSurface.principalCurvMin`. -/
@@ -201,9 +206,9 @@ private lemma isUmbilicalAt_iff_secondFundFormMat_smul {σ : ℝ² → ℝ³} {p
     have hsplit : ν = R.starProjection ν + Rᗮ.starProjection ν :=
       (R.starProjection_add_starProjection_orthogonal ν).symm
     have hRmem : R.starProjection ν ∈ R := by
-      rw [Submodule.starProjection_apply]; exact (R.orthogonalProjectionOnto ν).2
+      rw [Submodule.starProjection_apply]; exact (R.orthogonalProjectionOnto ν).property
     have hRorth : Rᗮ.starProjection ν ∈ Rᗮ := by
-      rw [Submodule.starProjection_apply]; exact (Rᗮ.orthogonalProjectionOnto ν).2
+      rw [Submodule.starProjection_apply]; exact (Rᗮ.orthogonalProjectionOnto ν).property
     have hN := eq_smul_unitNormal_of_mem_orthogonal hnc hRorth
     refine ⟨inner ℝ (unitNormal σ p) (Rᗮ.starProjection ν) * κ, ?_⟩
     conv_lhs => rw [hsplit]

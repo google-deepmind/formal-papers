@@ -25,6 +25,12 @@ under uniform complete observability (UCO) and uniform complete controllability 
 - `ProbabilityTheory.filteredCov_le_of_uco_ucc`, `ProbabilityTheory.le_filteredCov_of_uco_ucc`,
   `ProbabilityTheory.exists_posDef_bounds_filteredCov`: Jazwinski's uniform upper and lower
   Loewner covariance bounds under UCO and UCC.
+
+## References
+
+* Isambi S. Mbalawata, Simo Särkkä, Matti Vihola, Heikki Haario, *Adaptive Metropolis Algorithm
+  Using Variational Bayesian Adaptive Kalman Filter*, arXiv:1308.5875 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 public section

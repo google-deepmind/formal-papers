@@ -52,6 +52,11 @@ criterion for generic identifiability of model intersections:
    `AlgebraicGeometry.topologicalKrullDim_inter_lt_of_matroid_witness`,
    `AlgebraicGeometry.topologicalKrullDim_inter_ratEval_lt_of_indep_not_indep`,
    `AlgebraicGeometry.topologicalKrullDim_inter_lt_max_of_ne`.
+
+## References
+
+* Bixuan Liu, *Identifiability of VAR(1) model in a stationary setting*, arXiv:2504.03466 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,7 +300,7 @@ private lemma poly_eval_fracPDeriv_eq_zero {K σ τ : Type*} [Field K] [CharZero
       · subst hm; simp
       · have hm_not : m ∉ r.support := fun hmem ↦ hm ((Finsupp.degree_eq_zero_iff (d := m)).1
           (Nat.le_zero.1 (hdeg0 ▸ le_totalDegree hmem)))
-        rw [notMem_support_iff.1 hm_not, coeff_C, ite_eq_right fun h ↦ (hm h.symm).elim]
+        rw [notMem_support_iff.1 hm_not, coeff_C, ite_eq_right hm]
     rw [hrC, aeval_C] at hrev
     have hc0 := (algebraMap K (FractionRing (MvPolynomial σ K))).injective
       (hrev.trans (map_zero _).symm)
@@ -310,7 +315,7 @@ private lemma poly_eval_fracPDeriv_eq_zero {K σ τ : Type*} [Field K] [CharZero
   let m' : S →₀ ℕ := m - Finsupp.single i₀ 1
   have hm'_add : m' + Finsupp.single i₀ 1 = m := by
     ext j; by_cases hj : j = i₀
-    · subst hj; simp only [m', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+    · subst hj; simp only [m', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_eq_same]; omega
     · simp [m', hj]
   have hpderiv_ne : pderiv i₀ r ≠ 0 := fun h0 ↦ by
@@ -326,14 +331,14 @@ private lemma poly_eval_fracPDeriv_eq_zero {K σ τ : Type*} [Field K] [CharZero
   obtain ⟨r', hr'⟩ := exists_rename_eq_of_vars_subset_range r ((↑) : r.vars → S)
     Subtype.val_injective (by simp)
   have hchain (s : σ) :
-      ∑ i : r.vars, aeval f (pderiv i.1 r) * fracPDeriv s (f i.1) = 0 := by
+      ∑ i : r.vars, aeval f (pderiv i.val r) * fracPDeriv s (f i.val) = 0 := by
     have hzero : fracPDeriv s (aeval f r) = 0 := by rw [hrev, map_zero]
     rw [← hr', aeval_rename, derivation_aeval_fintype (fracPDeriv s) (f ∘ Subtype.val) r'] at hzero
     refine (hzero.symm.trans (Finset.sum_congr rfl fun i _ ↦ ?_)).symm
     rw [smul_eq_mul, Function.comp_apply, ← aeval_rename,
       ← pderiv_rename Subtype.val_injective, hr']
-  let c : r.vars → FractionRing (MvPolynomial σ K) := fun i ↦ aeval f (pderiv i.1 r)
-  have hcomb : ∑ i : r.vars, c i • (fun s : σ ↦ fracPDeriv s (f i.1)) = 0 := by
+  let c : r.vars → FractionRing (MvPolynomial σ K) := fun i ↦ aeval f (pderiv i.val r)
+  have hcomb : ∑ i : r.vars, c i • (fun s : σ ↦ fracPDeriv s (f i.val)) = 0 := by
     ext s; simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, c] using hchain s
   have hli_sub := ((ratJacobianMatroid_indep_iff P Q).1 hInd).comp
     ((↑) : r.vars → S) Subtype.val_injective
@@ -343,7 +348,7 @@ private lemma exists_derivation_extend_simple {K : Type*} [Field K] [CharZero K]
     {L : Type*} [Field L] [Algebra K L] (F : IntermediateField K L)
     (δF : Derivation K F L) {α : L} (hα : IsAlgebraic F α) :
     ∃ δ' : Derivation K ((IntermediateField.adjoin F {α}).restrictScalars K) L,
-      ∀ x : F, δ' ⟨x.1, IntermediateField.algebraMap_mem (IntermediateField.adjoin F {α}) x⟩ =
+      ∀ x : F, δ' ⟨x.val, IntermediateField.algebraMap_mem (IntermediateField.adjoin F {α}) x⟩ =
         δF x := by
   classical
   let p : Polynomial F := minpoly F α
@@ -434,18 +439,18 @@ private lemma exists_derivation_extend_simple {K : Type*} [Field K] [CharZero K]
       simp only [Algebra.smul_def]
       change _ = ((φ q₁ : Eα) : L) * Dp q₂ + ((φ q₂ : Eα) : L) * Dp q₁; rw [hφ_aeval, hφ_aeval]
   }, fun x ↦ ?_⟩
-  have hx : (⟨x.1, IntermediateField.algebraMap_mem Eα x⟩ : F') = φ (Polynomial.C x) :=
+  have hx : (⟨x.val, IntermediateField.algebraMap_mem Eα x⟩ : F') = φ (Polynomial.C x) :=
     Subtype.ext (by
       change (x : L) = ((φ (Polynomial.C x) : Eα) : L)
       rw [show Polynomial.C x = algebraMap F (Polynomial F) x from rfl, φ.commutes]
       simp [IntermediateField.algebraMap_apply])
-  change liftD ⟨x.1, IntermediateField.algebraMap_mem Eα x⟩ = δF x; rw [hx, hliftD_φ, hDp_C]
+  change liftD ⟨x.val, IntermediateField.algebraMap_mem Eα x⟩ = δF x; rw [hx, hliftD_φ, hDp_C]
 
 private lemma exists_derivation_extend_list {K : Type*} [Field K] [CharZero K]
     {L : Type*} [Field L] [Algebra K L] (E : IntermediateField K L)
     (hAlg : Algebra.IsAlgebraic E L) (δ₀ : Derivation K E L) (l : List L) :
     ∃ (F : IntermediateField K L) (_ : E ≤ F) (_ : ∀ α ∈ l, α ∈ F)
-      (δ : Derivation K F L), ∀ x : E, ∀ hx : x.1 ∈ F, δ ⟨x.1, hx⟩ = δ₀ x := by
+      (δ : Derivation K F L), ∀ x : E, ∀ hx : x.val ∈ F, δ ⟨x.val, hx⟩ = δ₀ x := by
   induction l with
   | nil => exact ⟨E, le_rfl, fun _ h ↦ by simp at h, δ₀, fun x _ ↦ rfl⟩
   | cons α tl ih =>
@@ -465,7 +470,7 @@ private lemma exists_derivation_extend_list {K : Type*} [Field K] [CharZero K]
     · rcases List.mem_cons.1 hβ with rfl | hmem
       · exact IntermediateField.mem_adjoin_simple_self F β
       · exact hFF' (htl β hmem)
-    · convert (hδ' ⟨x.1, hEF x.2⟩).trans (hδF x (hEF x.2))
+    · convert (hδ' ⟨x.val, hEF x.property⟩).trans (hδF x (hEF x.property))
 
 private lemma exists_derivation_dual_of_algebraicIndependent {K σ τ : Type*} [Field K]
     [CharZero K] [Finite σ] (P : τ → MvPolynomial σ K) (Q : MvPolynomial σ K)
@@ -483,8 +488,8 @@ private lemma exists_derivation_dual_of_algebraicIndependent {K σ τ : Type*} [
   let e : A ≃ₐ[K] MvPolynomial B K :=
     (Subalgebra.equivOfEq A (Algebra.adjoin K (Set.range ((↑) : B → L)))
       (by rw [Subtype.range_val])).trans hB.1.aevalEquiv.symm
-  have he_symm_X (b : B) : ((e.symm (X b) : A) : L) = b.1 := by
-    change algebraMap _ L (hB.1.aevalEquiv (X b)) = b.1
+  have he_symm_X (b : B) : ((e.symm (X b) : A) : L) = b.val := by
+    change algebraMap _ L (hB.1.aevalEquiv (X b)) = b.val
     rw [hB.1.algebraMap_aevalEquiv, aeval_X]
   let D_poly : Derivation K A A :=
     Derivation.liftOfRightInverse (f := e.symm.toAlgHom) (f_inv := e) e.left_inv
@@ -610,30 +615,32 @@ private lemma det_submatrix_ratJacobiMatrixAt {K σ τ : Type*} [Field K]
     ext a b; simp [ratNumJacobiPoly, div_eq_inv_mul]
   rw [hmat, Matrix.det_smul, ← RingHom.mapMatrix_apply, RingHom.map_det, Fintype.card_fin]
 
-private lemma exists_submatrix_row_li {F α β : Type*} [Field F] [Finite α] [Fintype β]
+private lemma exists_submatrix_row_li {F α β : Type*} [Field F] [Finite α] [Finite β]
     (A : Matrix α β F) : ∃ e : Fin A.rank → α, LinearIndependent F (A.submatrix e id).row := by
   classical
   let _ : Fintype α := Fintype.ofFinite α
+  let _ : Fintype β := Fintype.ofFinite β
   obtain ⟨s, hs_sub, hs_span, hs_li⟩ := exists_linearIndependent F (Set.range A.row)
   let _ : Fintype s := ((Set.finite_range A.row).subset hs_sub).fintype
   have hcard : Fintype.card s = A.rank := by
     have h := finrank_span_eq_card hs_li
     rwa [Subtype.range_coe_subtype, Set.ofPred_mem_eq, hs_span,
-      ← A.rank_eq_finrank_span_row, eq_comm] at h
+      A.finrank_span_range_row, eq_comm] at h
   let eqv : Fin A.rank ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-  choose e he using fun a : Fin A.rank ↦ hs_sub (eqv a).2
+  choose e he using fun a : Fin A.rank ↦ hs_sub (eqv a).property
   exact ⟨e, (by ext a j; exact congrFun (he a) j :
-    (A.submatrix e id).row = fun a ↦ (eqv a).1) ▸ hs_li.comp eqv eqv.injective⟩
+    (A.submatrix e id).row = fun a ↦ (eqv a).val) ▸ hs_li.comp eqv eqv.injective⟩
 
 private lemma exists_submatrix_det_ne_zero_of_rank_field {F α β : Type*} [Field F]
-    [Finite α] [Fintype β] (A : Matrix α β F) :
+    [Finite α] [Finite β] (A : Matrix α β F) :
     ∃ (e₁ : Fin A.rank → α) (e₂ : Fin A.rank → β), (A.submatrix e₁ e₂).det ≠ 0 := by
   classical
   let _ : Fintype α := Fintype.ofFinite α
+  let _ : Fintype β := Fintype.ofFinite β
   obtain ⟨e₁, hli₁⟩ := exists_submatrix_row_li A
   let B : Matrix (Fin A.rank) β F := A.submatrix e₁ id
   have hB_rk : Bᵀ.rank = A.rank := by
-    rw [Matrix.rank_transpose, B.rank_eq_finrank_span_row,
+    rw [Matrix.rank_transpose, ← B.finrank_span_range_row,
       finrank_span_eq_card hli₁, Fintype.card_fin]
   obtain ⟨e₂', hli₂⟩ := exists_submatrix_row_li Bᵀ
   refine ⟨e₁, e₂' ∘ finCongr hB_rk.symm, ?_⟩; rw [← Matrix.det_transpose]
@@ -643,17 +650,17 @@ private lemma exists_submatrix_det_ne_zero_of_rank_field {F α β : Type*} [Fiel
 private lemma colMatroid_transpose_indep_iff_exists_det {F τ σ : Type*} [Field F] [Finite σ]
     (A : Matrix τ σ F) (S : Set τ) :
     Aᵀ.colMatroid.Indep S ↔ ∃ (k : ℕ) (e : Fin k ≃ S) (c : Fin k → σ),
-      (A.submatrix (fun a ↦ (e a).1) c).det ≠ 0 := by
+      (A.submatrix (fun a ↦ (e a).val) c).det ≠ 0 := by
   classical
   let _ : Fintype σ := Fintype.ofFinite σ
   constructor
   · intro hS; rw [Matrix.colMatroid_indep_iff] at hS
     have hfin : Finite S := hS.finite; let _ : Fintype S := Fintype.ofFinite S
     let k := Fintype.card S; let e : Fin k ≃ S := (Fintype.equivFin S).symm
-    let B : Matrix (Fin k) σ F := A.submatrix (fun a ↦ (e a).1) id
+    let B : Matrix (Fin k) σ F := A.submatrix (fun a ↦ (e a).val) id
     have hB_li : LinearIndependent F B.row := hS.comp e e.injective
     have hB_rk : B.rank = k := by
-      rw [B.rank_eq_finrank_span_row, finrank_span_eq_card hB_li, Fintype.card_fin]
+      rw [← B.finrank_span_range_row, finrank_span_eq_card hB_li, Fintype.card_fin]
     obtain ⟨e₁, c', hdet⟩ := exists_submatrix_det_ne_zero_of_rank_field B
     have hli_rows := Matrix.linearIndependent_row_iff.2 (Matrix.nonsingular_iff_det_ne_zero.2 hdet)
     have he₁_inj : Function.Injective e₁ := fun a b hab ↦
@@ -662,23 +669,24 @@ private lemma colMatroid_transpose_indep_iff_exists_det {F τ σ : Type*} [Field
       ((Fintype.bijective_iff_injective_and_card e₁).2 ⟨he₁_inj, by simp [hB_rk]⟩)
     refine ⟨k, e, c' ∘ eqv.symm, ?_⟩
     have hsub : (B.submatrix e₁ c').submatrix eqv.symm eqv.symm =
-        A.submatrix (fun a ↦ (e a).1) (c' ∘ eqv.symm) := by
+        A.submatrix (fun a ↦ (e a).val) (c' ∘ eqv.symm) := by
       ext a b; change B (eqv (eqv.symm a)) (c' (eqv.symm b)) = _; simp [B]
     rw [← hsub, Matrix.det_submatrix_equiv_self eqv.symm]; exact hdet
   · rintro ⟨k, e, c, hdet⟩; rw [Matrix.colMatroid_indep_iff]
     have hli := Matrix.linearIndependent_row_iff.2 (Matrix.nonsingular_iff_det_ne_zero.2 hdet)
     let proj : (σ → F) →ₗ[F] (Fin k → F) := LinearMap.funLeft F F c
-    have hli_e : LinearIndependent F ((fun j : S ↦ Aᵀ.col j.1) ∘ e) :=
+    have hli_e : LinearIndependent F ((fun j : S ↦ Aᵀ.col j.val) ∘ e) :=
       LinearIndependent.of_comp proj (by
-        have hfeq : proj ∘ (fun j : S ↦ Aᵀ.col j.1) ∘ e =
-            (A.submatrix (fun a ↦ (e a).1) c).row := by ext a b; rfl
+        have hfeq : proj ∘ (fun j : S ↦ Aᵀ.col j.val) ∘ e =
+            (A.submatrix (fun a ↦ (e a).val) c).row := by ext a b; rfl
         rw [hfeq]; exact hli)
-    exact (linearIndependent_equiv e (f := fun j : S ↦ Aᵀ.col j.1)).1 hli_e
+    exact (linearIndependent_equiv e (f := fun j : S ↦ Aᵀ.col j.val)).1 hli_e
 
 private lemma matrix_rank_eq_colMatroid_transpose_rank {F τ σ : Type*} [Field F]
-    [Fintype σ] [Finite τ] (A : Matrix τ σ F) : A.rank = Aᵀ.colMatroid.rank := by
+    [Finite σ] [Finite τ] (A : Matrix τ σ F) : A.rank = Aᵀ.colMatroid.rank := by
+  let _ : Fintype σ := Fintype.ofFinite σ
   let _ : Fintype τ := Fintype.ofFinite τ
-  rw [← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_cols, ← Matroid.rk_ground,
+  rw [← Matrix.rank_transpose, ← Matrix.finrank_span_range_col, ← Matroid.rk_ground,
     Matrix.colMatroid_ground, Matrix.colMatroid_rk_eq_finrank, Set.image_univ]; rfl
 
 /-- At any regular point `x` (`MvPolynomial.eval x Q ≠ 0`), every independent set of
@@ -690,13 +698,13 @@ theorem ratJacobianMatroid_indep_of_ratJacobiMatrixAt_indep {K σ τ : Type*} [F
   let _ : Fintype σ := Fintype.ofFinite σ
   obtain ⟨k, e, c, hdet⟩ := (colMatroid_transpose_indep_iff_exists_det _ S).1 hS
   rw [det_submatrix_ratJacobiMatrixAt] at hdet
-  have hpoly_ne : ((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e a).1) c).det ≠ 0 := fun h0 ↦ by
+  have hpoly_ne : ((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e a).val) c).det ≠ 0 := fun h0 ↦ by
     simp [h0] at hdet
   let L := FractionRing (MvPolynomial σ K)
   have hQL : algebraMap (MvPolynomial σ K) L Q ≠ 0 := (map_ne_zero_iff (algebraMap _ L)
     (IsFractionRing.injective (MvPolynomial σ K) L)).2 fun h0 ↦ hxQ (by simp [h0])
   have hpolyL : algebraMap (MvPolynomial σ K) L
-      (((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e a).1) c).det) ≠ 0 :=
+      (((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e a).val) c).det) ≠ 0 :=
     (map_ne_zero_iff (algebraMap _ L) (IsFractionRing.injective _ L)).2 hpoly_ne
   rw [ratJacobianMatroid_def, colMatroid_transpose_indep_iff_exists_det]; refine ⟨k, e, c, ?_⟩
   rw [det_submatrix_ratSymJacobiMatrix]
@@ -704,10 +712,11 @@ theorem ratJacobianMatroid_indep_of_ratJacobiMatrixAt_indep {K σ τ : Type*} [F
 
 /-- At any regular point `x` (`MvPolynomial.eval x Q ≠ 0`), `(ratJacobiMatrixAt P Q x).rank ≤
 (ratSymJacobiMatrix P Q).rank`. -/
-theorem rank_ratJacobiMatrixAt_le {K σ τ : Type*} [Field K] [Fintype σ] [Finite τ]
+theorem rank_ratJacobiMatrixAt_le {K σ τ : Type*} [Field K] [Finite σ] [Finite τ]
     (P : τ → MvPolynomial σ K) (Q : MvPolynomial σ K) {x : σ → K}
     (hxQ : MvPolynomial.eval x Q ≠ 0) :
     (ratJacobiMatrixAt P Q x).rank ≤ (ratSymJacobiMatrix P Q).rank := by
+  let _ : Fintype σ := Fintype.ofFinite σ
   obtain ⟨B, hB⟩ := (ratJacobiMatrixAt P Q x)ᵀ.colMatroid.exists_isBase
   have hBind := ratJacobianMatroid_indep_of_ratJacobiMatrixAt_indep P Q hxQ hB.indep
   calc (ratJacobiMatrixAt P Q x).rank
@@ -718,28 +727,29 @@ theorem rank_ratJacobiMatrixAt_le {K σ τ : Type*} [Field K] [Fintype σ] [Fini
     _ = (ratSymJacobiMatrix P Q).rank :=
         (matrix_rank_eq_colMatroid_transpose_rank (ratSymJacobiMatrix P Q)).symm
 
-/-- Generic evaluation of the Jacobian matroid and rank: for `[Fintype σ] [Finite τ]` and
+/-- Generic evaluation of the Jacobian matroid and rank: for `[Finite σ] [Finite τ]` and
 `Q ≠ 0`, there exists `g ≠ 0` such that on `{x | eval x Q ≠ 0 ∧ eval x g ≠ 0}`, the pointwise
 column matroid equals `ratJacobianMatroid P Q` and the ranks agree. -/
 theorem exists_poly_ratJacobiMatrixAt_colMatroid_eq {K σ τ : Type*} [Field K]
-    [Fintype σ] [Finite τ] (P : τ → MvPolynomial σ K) {Q : MvPolynomial σ K} (hQ : Q ≠ 0) :
+    [Finite σ] [Finite τ] (P : τ → MvPolynomial σ K) {Q : MvPolynomial σ K} (hQ : Q ≠ 0) :
     ∃ g : MvPolynomial σ K, g ≠ 0 ∧
       ∀ x : σ → K, MvPolynomial.eval x Q ≠ 0 → MvPolynomial.eval x g ≠ 0 →
         (ratJacobiMatrixAt P Q x)ᵀ.colMatroid = ratJacobianMatroid P Q ∧
           (ratJacobiMatrixAt P Q x).rank = (ratSymJacobiMatrix P Q).rank := by
   classical
+  let _ : Fintype σ := Fintype.ofFinite σ
   let _ : Fintype τ := Fintype.ofFinite τ
   let ℐ : Finset (Finset τ) :=
     Finset.univ.filter fun S : Finset τ ↦ (ratJacobianMatroid P Q).Indep (S : Set τ)
-  have hex (S : ℐ) : ∃ (k : ℕ) (e : Fin k ≃ (S.1 : Set τ)) (c : Fin k → σ),
-      ((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e a).1) c).det ≠ 0 := by
-    have hS : (ratJacobianMatroid P Q).Indep (S.1 : Set τ) := (Finset.mem_filter.1 S.2).2
+  have hex (S : ℐ) : ∃ (k : ℕ) (e : Fin k ≃ (S.val : Set τ)) (c : Fin k → σ),
+      ((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e a).val) c).det ≠ 0 := by
+    have hS : (ratJacobianMatroid P Q).Indep (S.val : Set τ) := (Finset.mem_filter.1 S.property).2
     rw [ratJacobianMatroid_def, colMatroid_transpose_indep_iff_exists_det] at hS
     obtain ⟨k, e, c, hdet⟩ := hS; rw [det_submatrix_ratSymJacobiMatrix] at hdet
     exact ⟨k, e, c, fun h0 ↦ hdet (by simp [h0])⟩
   choose k e c hdet using hex
   let g : MvPolynomial σ K :=
-    Q * ∏ S : ℐ, ((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e S a).1) (c S)).det
+    Q * ∏ S : ℐ, ((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e S a).val) (c S)).det
   refine ⟨g, mul_ne_zero hQ (Finset.prod_ne_zero_iff.2 fun S _ ↦ hdet S), fun x hxQ hxg ↦ ?_⟩
   have hcol : (ratJacobiMatrixAt P Q x)ᵀ.colMatroid = ratJacobianMatroid P Q := by
     refine Matroid.ext_indep rfl fun S _ ↦ ⟨fun hS ↦
@@ -747,7 +757,7 @@ theorem exists_poly_ratJacobiMatrixAt_colMatroid_eq {K σ τ : Type*} [Field K]
     let Sf : Finset τ := S.toFinset; have hSf_eq : (Sf : Set τ) = S := Set.coe_toFinset S
     let S' : ℐ := ⟨Sf, Finset.mem_filter.2 ⟨Finset.mem_univ _, hSf_eq.symm ▸ hS⟩⟩
     have hminor_eval : MvPolynomial.eval x
-        ((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e S' a).1) (c S')).det ≠ 0 := fun h0 ↦ by
+        ((ratNumJacobiPoly P Q).submatrix (fun a ↦ (e S' a).val) (c S')).det ≠ 0 := fun h0 ↦ by
       apply hxg; simp only [g, map_mul, map_prod]
       rw [Finset.prod_eq_zero (Finset.mem_univ S') h0, mul_zero]
     rw [← hSf_eq, colMatroid_transpose_indep_iff_exists_det]; refine ⟨k S', e S', c S', ?_⟩
@@ -852,21 +862,22 @@ theorem isIrreducible_zariskiClosure_ratEval_image {K σ τ : Type*} [Field K]
   isIrreducible_affineZariski_closure (isIrreducible_affineZariski_ratEval_image P Q hU hUQ)
 
 /-- **Algebraic form of the rational-map dimension theorem (Sullivant Thm. 16.1.7)**: over a field
-`K` of characteristic zero with `[Fintype σ] [Finite τ]`, for any Zariski-dense subset
+`K` of characteristic zero with `[Finite σ] [Finite τ]`, for any Zariski-dense subset
 `U ⊆ D(Q)`, the coordinate ring of the Zariski closure of `ratEval P Q '' U` has Krull dimension
 equal to `(ratSymJacobiMatrix P Q).rank`. -/
 theorem ringKrullDim_quotient_vanishingIdeal_ratEval_image {K σ τ : Type*} [Field K] [CharZero K]
-    [Fintype σ] [Finite τ] (P : τ → MvPolynomial σ K) (Q : MvPolynomial σ K)
+    [Finite σ] [Finite τ] (P : τ → MvPolynomial σ K) (Q : MvPolynomial σ K)
     {U : Set (σ → K)} (hU : MvPolynomial.vanishingIdeal K U = ⊥)
     (hUQ : U ⊆ {x : σ → K | MvPolynomial.aeval x Q ≠ 0}) :
     ringKrullDim (MvPolynomial τ K ⧸
         MvPolynomial.vanishingIdeal K (MvPolynomial.zariskiClosure K (ratEval P Q '' U))) =
       ((ratSymJacobiMatrix P Q).rank : WithBot ℕ∞) := by
   classical
+  let _ : Fintype σ := Fintype.ofFinite σ
   let L := FractionRing (MvPolynomial σ K)
   let f : MvPolynomial τ K →ₐ[K] L := aeval (ratFrac P Q)
   have hker : vanishingIdeal K (zariskiClosure K (ratEval P Q '' U)) =
-      RingHom.ker f.rangeRestrict := by
+      RingHom.ker f.rangeRestrict.toRingHom := by
     rw [vanishingIdeal_zariskiClosure, vanishingIdeal_ratEval_image P Q hU hUQ]
     ext q; change f q = 0 ↔ f.rangeRestrict q = 0; simp [Subtype.ext_iff]
   let eqv := (Ideal.quotientEquivAlgOfEq K hker).trans
@@ -894,7 +905,7 @@ theorem ringKrullDim_quotient_vanishingIdeal_ratEval_image {K σ τ : Type*} [Fi
     obtain ⟨t, ht_sub, ht_basis⟩ := exists_isTranscendenceBasis_subset (R := K)
       (Set.range fun j : τ ↦ f.rangeRestrict (X j))
     let _ : Fintype t := ((Set.finite_range _).subset ht_sub).fintype
-    choose e he using fun a : t ↦ ht_sub a.2
+    choose e he using fun a : t ↦ ht_sub a.property
     have he_inj : Function.Injective e := fun a b hab ↦ Subtype.ext ((he a).symm.trans (hab ▸ he b))
     have hAI_t : AlgebraicIndependent K (fun a : t ↦ ratFrac P Q (e a)) := by
       have h1 : AlgebraicIndependent K (fun a : t ↦ f.rangeRestrict (X (e a))) :=
@@ -1008,11 +1019,11 @@ private lemma isIrreducible_preimage_subtype_zariski {K τ : Type*} [Field K]
   obtain ⟨W₂', hW₂', rfl⟩ := Topology.IsInducing.subtypeVal.isOpen_iff.1 hW₂
   obtain ⟨x₁, hx₁, hxW₁⟩ := h1; obtain ⟨x₂, hx₂, hxW₂⟩ := h2
   obtain ⟨z, hz, hz1, hz2⟩ := hirr.isPreirreducible W₁' W₂' hW₁' hW₂'
-    ⟨x₁.1, hx₁, hxW₁⟩ ⟨x₂.1, hx₂, hxW₂⟩
+    ⟨x₁.val, hx₁, hxW₁⟩ ⟨x₂.val, hx₂, hxW₂⟩
   exact ⟨⟨z, hAZ hz⟩, hz, hz1, hz2⟩
 
 private lemma topologicalKrullDim_zariskiClosure_ratEval_image_of_slice_dense
-    {K σ τ : Type*} [Field K] [CharZero K] [Fintype σ] [Finite τ]
+    {K σ τ : Type*} [Field K] [CharZero K] [Finite σ] [Finite τ]
     (P : τ → MvPolynomial σ K) (Q : MvPolynomial σ K) {U : Set (σ → K)}
     (hU : MvPolynomial.vanishingIdeal K U = ⊥)
     (hUQ : U ⊆ {x : σ → K | MvPolynomial.aeval x Q ≠ 0})
@@ -1024,6 +1035,7 @@ private lemma topologicalKrullDim_zariskiClosure_ratEval_image_of_slice_dense
         (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K τ)) =
       ((ratSymJacobiMatrix P Q).rank : WithBot ℕ∞) := by
   classical
+  let _ : Fintype σ := Fintype.ofFinite σ
   let _ : TopologicalSpace (τ → K) := affineZariskiTopology K τ
   let d := (ratSymJacobiMatrix P Q).rank; let Z := MvPolynomial.zariskiClosure K (ratEval P Q '' U)
   refine le_antisymm ((topologicalKrullDim_subspace_le_ringKrullDim_quotient Z).trans (by
@@ -1078,7 +1090,7 @@ private lemma topologicalKrullDim_zariskiClosure_ratEval_image_of_slice_dense
         rw [slicePoly_cSlice, ← hcs, slicePoly_cSlice, aeval_X, aeval_X]
         dsimp only [t']; split_ifs
         · rfl
-        · exact absurd k.2 ‹_›
+        · exact absurd k.isLt ‹_›
       · by_cases hs_j : ∃ k : Fin j, cSlice j hj k = s
         · obtain ⟨k, rfl⟩ := hs_j; have hnot : ¬ (k : ℕ) < i := fun hk ↦ hs_i ⟨⟨k, hk⟩, rfl⟩
           dsimp only [ιMap, L]; rw [slicePoly_cSlice, slicePoly_not _ _ hs_i, aeval_X, aeval_C]
@@ -1089,18 +1101,18 @@ private lemma topologicalKrullDim_zariskiClosure_ratEval_image_of_slice_dense
       (ratSymJacobiMatrix (Pslice i hi) (Qslice i hi)).rank = i :=
     slice_ratSymJacobiMatrix_rank_eq P Q hUQ hv hi rIdx (cSlice i hi) (hπ i hi)
   let Ccl (k : Fin (d + 1)) := zariskiClosure K
-    (ratEval (Pslice k.1 (Nat.lt_succ_iff.1 k.2)) (Qslice k.1 (Nat.lt_succ_iff.1 k.2)) ''
-      Uslice k.1 (Nat.lt_succ_iff.1 k.2))
+    (ratEval (Pslice k.val (Nat.lt_succ_iff.1 k.isLt)) (Qslice k.val (Nat.lt_succ_iff.1 k.isLt)) ''
+      Uslice k.val (Nat.lt_succ_iff.1 k.isLt))
   have hC_sub (k : Fin (d + 1)) : Ccl k ⊆ Z :=
     (zariskiClosure K).monotone fun _ ⟨t, ht, hy⟩ ↦
-      ⟨ιMap k.1 _ t, ht, hy ▸ (hrat_eq k.1 _ t).symm⟩
+      ⟨ιMap k.val _ t, ht, hy ▸ (hrat_eq k.val _ t).symm⟩
   let chainFun : Fin (d + 1) → IrreducibleCloseds {y // y ∈ Z} := fun k ↦
     ⟨Subtype.val ⁻¹' Ccl k, isIrreducible_preimage_subtype_zariski (hC_sub k)
-      (isIrreducible_zariskiClosure_ratEval_image _ _ (hUslice_van k.1 _) (hUslice_Q k.1 _)),
-      IsClosed.preimage continuous_subtype_val (by
+      (isIrreducible_zariskiClosure_ratEval_image _ _ (hUslice_van k.val _) (hUslice_Q k.val _)),
+      IsClosed.preimage continuous_subtypeVal (by
         dsimp only [Ccl]; rw [← closure_affineZariski_eq_zariskiClosure]; exact isClosed_closure)⟩
   have hchain : StrictMono chainFun := fun a b hab ↦ by
-    let ha := Nat.lt_succ_iff.1 a.2; let hb := Nat.lt_succ_iff.1 b.2
+    let ha := Nat.lt_succ_iff.1 a.isLt; let hb := Nat.lt_succ_iff.1 b.isLt
     refine lt_of_le_of_ne (fun y hy ↦
       (zariskiClosure K).monotone (himg_mono ha hb hab.le) hy) fun heq ↦ ?_
     have hsub_eq : Ccl b ⊆ Ccl a :=
@@ -1109,11 +1121,11 @@ private lemma topologicalKrullDim_zariskiClosure_ratEval_image_of_slice_dense
       le_antisymm (vanishingIdeal_anti_mono hsub_eq)
         (vanishingIdeal_anti_mono ((zariskiClosure K).monotone (himg_mono ha hb hab.le)))
     have hdim_a := ringKrullDim_quotient_vanishingIdeal_ratEval_image
-      (Pslice a.1 ha) (Qslice a.1 ha) (hUslice_van a.1 ha) (hUslice_Q a.1 ha)
+      (Pslice a.val ha) (Qslice a.val ha) (hUslice_van a.val ha) (hUslice_Q a.val ha)
     have hdim_b := ringKrullDim_quotient_vanishingIdeal_ratEval_image
-      (Pslice b.1 hb) (Qslice b.1 hb) (hUslice_van b.1 hb) (hUslice_Q b.1 hb)
-    rw [hjac_rank a.1 ha] at hdim_a; rw [hjac_rank b.1 hb, ← hvan_eq, hdim_a] at hdim_b
-    exact (ne_of_lt (by exact_mod_cast hab : (a.1 : WithBot ℕ∞) < (b.1 : WithBot ℕ∞))) hdim_b
+      (Pslice b.val hb) (Qslice b.val hb) (hUslice_van b.val hb) (hUslice_Q b.val hb)
+    rw [hjac_rank a.val ha] at hdim_a; rw [hjac_rank b.val hb, ← hvan_eq, hdim_a] at hdim_b
+    exact (ne_of_lt (by exact_mod_cast hab : (a.val : WithBot ℕ∞) < (b.val : WithBot ℕ∞))) hdim_b
   rw [topologicalKrullDim]
   exact Order.LTSeries.length_le_krullDim ⟨d, chainFun, fun _ ↦ hchain Fin.castSucc_lt_succ⟩
 
@@ -1128,13 +1140,14 @@ field `K` of characteristic zero and finite `σ, τ`, if `U ⊆ {x | MvPolynomia
 nonempty Zariski-open subset of `σ → K`, then the Zariski closure of `ratEval P Q '' U` has
 topological Krull dimension equal to `(ratSymJacobiMatrix P Q).rank`. -/
 theorem topologicalKrullDim_zariskiClosure_ratEval_image_of_isOpen_zariski
-    {K σ τ : Type*} [Field K] [CharZero K] [Fintype σ] [Finite τ]
+    {K σ τ : Type*} [Field K] [CharZero K] [Finite σ] [Finite τ]
     (P : τ → MvPolynomial σ K) (Q : MvPolynomial σ K) {U : Set (σ → K)}
     (hUopen : @IsOpen (σ → K) (affineZariskiTopology K σ) U) (hUne : U.Nonempty)
     (hUQ : U ⊆ {x : σ → K | MvPolynomial.aeval x Q ≠ 0}) :
     @topologicalKrullDim {y // y ∈ MvPolynomial.zariskiClosure K (ratEval P Q '' U)}
         (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K τ)) =
       ((ratSymJacobiMatrix P Q).rank : WithBot ℕ∞) := by
+  let _ : Fintype σ := Fintype.ofFinite σ
   let _ : TopologicalSpace (σ → K) := affineZariskiTopology K σ
   have : PreirreducibleSpace (σ → K) := ⟨isIrreducible_affineZariski_univ.isPreirreducible⟩
   have hUvan : vanishingIdeal K U = ⊥ :=
@@ -1160,13 +1173,14 @@ the product topology on `σ → K`, then `zariskiClosure K (ratEval P Q '' U)` h
 Krull dimension equal to `(ratSymJacobiMatrix P Q).rank`. -/
 theorem topologicalKrullDim_zariskiClosure_ratEval_image_of_isOpen_topological
     {K σ τ : Type*} [Field K] [CharZero K] [TopologicalSpace K] [T1Space K] [PerfectSpace K]
-    [IsTopologicalRing K] [Fintype σ] [Finite τ]
+    [IsTopologicalRing K] [Finite σ] [Finite τ]
     (P : τ → MvPolynomial σ K) (Q : MvPolynomial σ K) {U : Set (σ → K)}
     (hUopen : IsOpen U) (hUne : U.Nonempty)
     (hUQ : U ⊆ {x : σ → K | MvPolynomial.aeval x Q ≠ 0}) :
     @topologicalKrullDim {y // y ∈ MvPolynomial.zariskiClosure K (ratEval P Q '' U)}
         (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K τ)) =
       ((ratSymJacobiMatrix P Q).rank : WithBot ℕ∞) := by
+  let _ : Fintype σ := Fintype.ofFinite σ
   have hUvan : vanishingIdeal K U = ⊥ :=
     vanishingIdeal_eq_bot_of_nonempty_interior (by rwa [hUopen.interior_eq])
   obtain ⟨x₀, hx₀⟩ := hUne
@@ -1187,7 +1201,7 @@ for any nonempty Euclidean-open subset `U ⊆ {x : σ → ℝ | MvPolynomial.aev
 closure of `ratEval P Q '' U` in `τ → ℝ` has topological Krull dimension equal to
 `(ratSymJacobiMatrix P Q).rank`. -/
 theorem topologicalKrullDim_zariskiClosure_ratEval_image_of_isOpen_real
-    {σ τ : Type*} [Fintype σ] [Finite τ]
+    {σ τ : Type*} [Finite σ] [Finite τ]
     (P : τ → MvPolynomial σ ℝ) (Q : MvPolynomial σ ℝ) {U : Set (σ → ℝ)}
     (hUopen : IsOpen U) (hUne : U.Nonempty)
     (hUQ : U ⊆ {x : σ → ℝ | MvPolynomial.aeval x Q ≠ 0}) :
@@ -1233,7 +1247,7 @@ theorem topologicalKrullDim_inter_lt_of_matroid_witness {K τ : Type*} [Field K]
     TauCeti.exists_finite_isAntichain_irreducible_of_noetherianSpace (hZ₁.inter hZ₂)
   rcases 𝒲.eq_empty_or_nonempty with rfl | h𝒲_ne
   · have hempty : Z₁ ∩ Z₂ = ∅ := by simpa using h𝒲_cov
-    have hsub_empty : IsEmpty {y // y ∈ Z₁ ∩ Z₂} := ⟨fun y ↦ by simpa [hempty] using y.2⟩
+    have hsub_empty : IsEmpty {y // y ∈ Z₁ ∩ Z₂} := ⟨fun y ↦ by simpa [hempty] using y.property⟩
     have : IsEmpty (IrreducibleCloseds {y // y ∈ Z₁ ∩ Z₂}) :=
       ⟨fun C ↦ C.isIrreducible.nonempty.elim fun y _ ↦ hsub_empty.false y⟩
     rw [topologicalKrullDim, Order.krullDim_eq_bot]; exact WithBot.bot_lt_coe _
@@ -1241,25 +1255,26 @@ theorem topologicalKrullDim_inter_lt_of_matroid_witness {K τ : Type*} [Field K]
     have hcov : Z₁ ∩ Z₂ ⊆ ⋃ W : 𝒲, (W : Set (τ → K)) := by
       rw [h𝒲_cov]; intro y hy; obtain ⟨W, hW, hyW⟩ := Set.mem_sUnion.1 hy
       exact Set.mem_iUnion.2 ⟨⟨W, hW⟩, hyW⟩
-    have hle := topologicalKrullDim_iUnion_le (fun W : 𝒲 ↦ h𝒲_cl W.1 W.2) hcov
+    have hle := topologicalKrullDim_iUnion_le (fun W : 𝒲 ↦ h𝒲_cl W.val W.property) hcov
     obtain ⟨W₀, hW₀⟩ := exists_eq_ciSup_of_finite (f := fun W : 𝒲 ↦
       @topologicalKrullDim {y // y ∈ (W : Set (τ → K))}
         (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K τ)))
     rw [← hW₀] at hle; refine hle.trans_lt ?_
-    have hW₀_sub : W₀.1 ⊆ Z₁ ∩ Z₂ := by rw [h𝒲_cov]; exact Set.subset_sUnion_of_mem W₀.2
+    have hW₀_sub : W₀.val ⊆ Z₁ ∩ Z₂ := by rw [h𝒲_cov]; exact Set.subset_sUnion_of_mem W₀.property
     have : (vanishingIdeal K Z₂).IsPrime :=
       isIrreducible_affineZariski_iff_isPrime_vanishingIdeal.1 hZ₂_irr
-    have hq_prime : (vanishingIdeal K W₀.1).IsPrime :=
-      isIrreducible_affineZariski_iff_isPrime_vanishingIdeal.1 (h𝒲_irr W₀.1 W₀.2)
-    have hlt_ideal : vanishingIdeal K Z₂ < vanishingIdeal K W₀.1 := by
+    have hq_prime : (vanishingIdeal K W₀.val).IsPrime :=
+      isIrreducible_affineZariski_iff_isPrime_vanishingIdeal.1 (h𝒲_irr W₀.val W₀.property)
+    have hlt_ideal : vanishingIdeal K Z₂ < vanishingIdeal K W₀.val := by
       refine lt_of_le_of_ne (vanishingIdeal_anti_mono (hW₀_sub.trans Set.inter_subset_right))
         fun heq ↦ hnot ?_
       rw [heq]; exact vanishingIdeal_anti_mono (hW₀_sub.trans Set.inter_subset_left)
     have hadd := TauCeti.ringKrullDim_quotient_add_one_le_of_lt hlt_ideal; rw [hd₂] at hadd
-    have : Nontrivial (MvPolynomial τ K ⧸ vanishingIdeal K W₀.1) :=
+    have : Nontrivial (MvPolynomial τ K ⧸ vanishingIdeal K W₀.val) :=
       Ideal.Quotient.nontrivial_iff.2 hq_prime.ne_top
-    have hdim_lt : ringKrullDim (MvPolynomial τ K ⧸ vanishingIdeal K W₀.1) < (d₂ : WithBot ℕ∞) := by
-      cases hdim : ringKrullDim (MvPolynomial τ K ⧸ vanishingIdeal K W₀.1)
+    have hdim_lt : ringKrullDim (MvPolynomial τ K ⧸ vanishingIdeal K W₀.val) <
+        (d₂ : WithBot ℕ∞) := by
+      cases hdim : ringKrullDim (MvPolynomial τ K ⧸ vanishingIdeal K W₀.val)
           using WithBot.recBotCoe with
       | bot => exact WithBot.bot_lt_coe _
       | coe n =>
@@ -1267,7 +1282,7 @@ theorem topologicalKrullDim_inter_lt_of_matroid_witness {K τ : Type*} [Field K]
         | top => rw [hdim] at hadd
                  exact absurd (WithBot.coe_le_coe.1 hadd) (not_le_of_gt (by simp))
         | coe m => rw [hdim] at hadd; exact_mod_cast Nat.lt_of_succ_le (by exact_mod_cast hadd)
-    exact (topologicalKrullDim_subspace_le_ringKrullDim_quotient W₀.1).trans_lt hdim_lt
+    exact (topologicalKrullDim_subspace_le_ringKrullDim_quotient W₀.val).trans_lt hdim_lt
 
 /-- **Hollering–Sullivant Proposition 10 (algebraic-matroid generic identifiability criterion)**:
 given two rational parametrizations `(P₁, Q₁)` on Zariski-dense `U₁ ⊆ D(Q₁)` and `(P₂, Q₂)` on
@@ -1276,7 +1291,7 @@ independent in `ratJacobianMatroid P₂ Q₂` and dependent in `ratJacobianMatro
 intersection `Z₁ ∩ Z₂` of their Zariski closures has topological Krull dimension strictly less
 than `(ratSymJacobiMatrix P₂ Q₂).rank`. -/
 theorem topologicalKrullDim_inter_ratEval_lt_of_indep_not_indep
-    {K σ₁ σ₂ τ : Type*} [Field K] [CharZero K] [Finite σ₁] [Fintype σ₂] [Finite τ]
+    {K σ₁ σ₂ τ : Type*} [Field K] [CharZero K] [Finite σ₁] [Finite σ₂] [Finite τ]
     (P₁ : τ → MvPolynomial σ₁ K) (Q₁ : MvPolynomial σ₁ K)
     (P₂ : τ → MvPolynomial σ₂ K) (Q₂ : MvPolynomial σ₂ K)
     {U₁ : Set (σ₁ → K)} (hU₁_van : MvPolynomial.vanishingIdeal K U₁ = ⊥)

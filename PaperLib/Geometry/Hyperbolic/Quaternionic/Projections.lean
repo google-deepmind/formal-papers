@@ -33,6 +33,11 @@ $\Theta$ (onto unit-speed geodesics) in $\mathbf{H}_{\mathbb{H}}^n$.
   `QuaternionicHyperbolic.cosh_half_bergmanInfDist_quatLineInterior_sq`,
   `QuaternionicHyperbolic.cosh_half_bergmanInfDist_geodesicRange_sq`: Pythagorean identities,
   unique closest-point optimality, and $\eta$-distance formulas.
+
+## References
+
+* Wensheng Cao, *Congruence classes of points in quaternionic hyperbolic spaces*,
+  arXiv:1505.01240 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,9 +109,9 @@ private lemma exp_norm_diff_sq (t a b : ℝ) :
     (Real.exp (-t / 2) * a - Real.exp (t / 2) * b) ^ 2 =
       Real.exp (-t) * a ^ 2 + Real.exp t * b ^ 2 - 2 * a * b := by
   have h1 : Real.exp (-t / 2) ^ 2 = Real.exp (-t) := by
-    rw [← Real.exp_nat_mul, show (2 : ℕ) * (-t / 2) = -t by ring]
+    rw [← Real.exp_natCast_mul, show (2 : ℕ) * (-t / 2) = -t by ring]
   have h2 : Real.exp (t / 2) ^ 2 = Real.exp t := by
-    rw [← Real.exp_nat_mul, show (2 : ℕ) * (t / 2) = t by ring]
+    rw [← Real.exp_natCast_mul, show (2 : ℕ) * (t / 2) = t by ring]
   have h3 : Real.exp (-t / 2) * Real.exp (t / 2) = 1 := by
     rw [← Real.exp_add, show -t / 2 + t / 2 = 0 by ring, Real.exp_zero]
   calc (Real.exp (-t / 2) * a - Real.exp (t / 2) * b) ^ 2
@@ -730,8 +735,9 @@ theorem mem_quatLine_origin_infty_iff {n : ℕ} (hn : 1 ≤ n) {w : ClosedSpace 
       rw [siegelCoord_apply]
       by_cases hi0 : i = ⟨0, hn⟩
       · subst hi0; simp
-      · have hipos : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
-        have hidx : i.castSucc = midIdx ⟨i.1 - 1, by omega⟩ := Fin.ext (by simp [val_midIdx]; omega)
+      · have hipos : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
+        have hidx : i.castSucc = midIdx ⟨i.val - 1, by omega⟩ :=
+            Fin.ext (by simp [val_midIdx]; omega)
         rw [hidx, hmid, Pi.single_eq_of_ne hi0]
   · rintro (rfl | ⟨hw_ne, x, _, hsc⟩)
     · exact ⟨0, 1, by simpa using isLift_infty hn⟩
@@ -743,7 +749,8 @@ theorem mem_quatLine_origin_infty_iff {n : ℕ} (hn : 1 ≤ n) {w : ClosedSpace 
         · subst hi0; simp [originLift_of_ne_last (fin_zero_ne_last hn), hw0]
         · by_cases hil : i = Fin.last n
           · subst hil; simp [fin_last_ne_zero hn, stdLift_last_eq_one_of_ne_infty hn hw_ne]
-          · let j : Fin n := ⟨i.1, lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) fun h ↦ hil (Fin.ext h)⟩
+          · let j : Fin n :=
+              ⟨i.val, lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) fun h ↦ hil (Fin.ext h)⟩
             have hj0 : j ≠ ⟨0, hn⟩ := fun h ↦ hi0 (Fin.ext (by simpa [j] using congrArg Fin.val h))
             have hwi : stdLift hn w i = 0 := by
               rw [show i = j.castSucc from Fin.ext rfl, ← siegelCoord_apply, hsc,
@@ -1189,7 +1196,7 @@ private lemma cosh_half_bergmanDist_lineProj_geodesicOfLifts_sq {n : ℕ} (hn : 
       ‖(Real.exp (r / 2) : ℍ[ℝ]) * hermForm x y‖ ^ 2 = Real.exp r * ‖hermForm y x‖ ^ 2 :=
     fun r x y ↦ by
       rw [norm_mul, norm_hermForm_comm x y, Quaternion.norm_coe, Real.norm_eq_abs,
-        abs_of_pos (Real.exp_pos _), mul_pow, ← Real.exp_nat_mul,
+        abs_of_pos (Real.exp_pos _), mul_pow, ← Real.exp_natCast_mul,
         show (2 : ℕ) * (r / 2) = r by ring]
   have hnorm_pg : ‖hermForm (lineProjLift uVec vVec zVec) (geodesicLift uVec vVec t)‖ ^ 2 =
       Real.exp (-t) * ‖hermForm vVec zVec‖ ^ 2 + Real.exp t * ‖hermForm uVec zVec‖ ^ 2 +

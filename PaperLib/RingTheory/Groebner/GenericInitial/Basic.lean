@@ -3,6 +3,7 @@ module
 public import PaperLib.RingTheory.Groebner.InitialIdealDim
 public import PaperLib.RingTheory.MvPolynomial.MonomialIdeal
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -177,11 +178,11 @@ theorem finrank_homogeneous_linearSubstMap {K : Type*} [Field K]
   let eSub : I.homogeneousPiece q ≃ₗ[K] (I.linearSubstMap A).homogeneousPiece q :=
     LinearEquiv.ofLinearMap
       (LinearMap.codRestrict _ (e.toLinearMap.comp (Submodule.subtype _)) fun x ↦
-        ⟨Ideal.mem_map_of_mem _ x.2.1, x.2.2.linearSubst A⟩)
+        ⟨Ideal.mem_map_of_mem _ x.property.1, x.property.2.linearSubst A⟩)
       (LinearMap.codRestrict _ (e.symm.toLinearMap.comp (Submodule.subtype _)) fun y ↦
-        ⟨(mem_linearSubstMap_iff hA).mp y.2.1, y.2.2.linearSubst A⁻¹⟩)
-      (LinearMap.ext fun y ↦ Subtype.ext (e.apply_symm_apply y.1))
-      (LinearMap.ext fun x ↦ Subtype.ext (e.symm_apply_apply x.1))
+        ⟨(mem_linearSubstMap_iff hA).mp y.property.1, y.property.2.linearSubst A⁻¹⟩)
+      (LinearMap.ext fun y ↦ Subtype.ext (e.apply_symm_apply y.val))
+      (LinearMap.ext fun x ↦ Subtype.ext (e.symm_apply_apply x.val))
   exact eSub.finrank_eq.symm
 
 end LinearSubstMapRing
@@ -195,30 +196,30 @@ variable {n : ℕ} {K : Type*} [Field K]
 
 /-- Linear combination of degree-`q` monic monomials indexed by `degreeMonomials n q`. -/
 noncomputable def degreeRowPoly {q : ℕ} (v : degreeMonomials n q → K) : MvPolynomial (Fin n) K :=
-  ∑ α : degreeMonomials n q, monomial α.1 (v α)
+  ∑ α : degreeMonomials n q, monomial α.val (v α)
 
 /-- Definitional unfolding of `MonomialOrder.degreeRowPoly`. -/
 theorem degreeRowPoly_def {q : ℕ} (v : degreeMonomials n q → K) :
-    degreeRowPoly v = ∑ α : degreeMonomials n q, monomial α.1 (v α) := rfl
+    degreeRowPoly v = ∑ α : degreeMonomials n q, monomial α.val (v α) := rfl
 
 @[simp, grind =] theorem coeff_degreeRowPoly {q : ℕ} (v : degreeMonomials n q → K)
     (α : degreeMonomials n q) :
-    (degreeRowPoly v).coeff α.1 = v α := by
+    (degreeRowPoly v).coeff α.val = v α := by
   classical
   rw [degreeRowPoly_def, coeff_sum, Finset.sum_eq_single α
-    (fun β _ h ↦ by rw [coeff_monomial, ite_eq_right fun e ↦ h (Subtype.ext e)])
+    (fun β _ h ↦ by rw [coeff_monomial, ite_eq_right fun e ↦ h (Subtype.ext e.symm)])
     (fun h ↦ False.elim (h (Finset.mem_univ _)))]
   simp
 
 /-- `degreeRowPoly v` is homogeneous of degree `q`. -/
 theorem degreeRowPoly_isHomogeneous {q : ℕ} (v : degreeMonomials n q → K) :
     (degreeRowPoly v).IsHomogeneous q :=
-  IsHomogeneous.sum _ _ _ fun α _ ↦ isHomogeneous_monomial (v α) (mem_degreeMonomials.mp α.2)
+  IsHomogeneous.sum _ _ _ fun α _ ↦ isHomogeneous_monomial (v α) (mem_degreeMonomials.mp α.property)
 
 /-- Every degree-`q` homogeneous polynomial is reconstructed from its coefficients on
 `degreeMonomials n q`. -/
 theorem degreeRowPoly_coeff_eq {q : ℕ} {p : MvPolynomial (Fin n) K} (hp : p.IsHomogeneous q) :
-    degreeRowPoly (fun α : degreeMonomials n q ↦ p.coeff α.1) = p := by
+    degreeRowPoly (fun α : degreeMonomials n q ↦ p.coeff α.val) = p := by
   classical
   ext β
   by_cases hβ : β ∈ degreeMonomials n q
@@ -298,42 +299,14 @@ theorem monomial_mem_initialIdeal_iff_exists_homogeneous {m : MonomialOrder (Fin
   · rintro ⟨f, hfI, _, hf0, rfl⟩
     exact monomial_degree_mem_initialIdeal hfI hf0
 
-variable (n K) in
-private noncomputable def homogeneousSubmoduleBasis (q : ℕ) :
-    Module.Basis (degreeMonomials n q) K (homogeneousSubmodule (Fin n) K q) :=
-  Module.Basis.mk
-    (v := fun α : degreeMonomials n q ↦
-      ⟨monomial α.1 (1 : K), isHomogeneous_monomial 1 (mem_degreeMonomials.mp α.2)⟩)
-    (Fintype.linearIndependent_iff.mpr fun c hc α ↦ by
-      have h0 : degreeRowPoly c = 0 := by
-        simpa [degreeRowPoly_def, Submodule.coe_sum, smul_eq_C_mul, C_mul_monomial] using
-          congrArg Subtype.val hc
-      rw [← coeff_degreeRowPoly c α, h0]; simp)
-    (by
-      rintro ⟨p, hp⟩ _
-      have hsum : (⟨p, hp⟩ : homogeneousSubmodule (Fin n) K q) =
-          ∑ α : degreeMonomials n q, p.coeff α.1 •
-            ⟨monomial α.1 (1 : K), isHomogeneous_monomial 1 (mem_degreeMonomials.mp α.2)⟩ :=
-        Subtype.ext <| by
-          simpa [degreeRowPoly_def, Submodule.coe_sum, smul_eq_C_mul, C_mul_monomial] using
-            (degreeRowPoly_coeff_eq hp).symm
-      rw [hsum]
-      exact Submodule.sum_mem _ fun α _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨α, rfl⟩))
-
-variable (n K) in
-/-- The degree-`q` homogeneous polynomials in `MvPolynomial (Fin n) K` form a finite-dimensional
-`K`-vector space. -/
-instance instFiniteHomogeneousSubmodule (q : ℕ) :
-    Module.Finite K (homogeneousSubmodule (Fin n) K q) :=
-  Module.Finite.of_basis (homogeneousSubmoduleBasis n K q)
-
 /-- The degree-`q` homogeneous piece of an ideal in `MvPolynomial (Fin n) K` is
 finite-dimensional over `K`. -/
 instance instFiniteHomogeneousPiece (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ) :
     Module.Finite K (I.homogeneousPiece q) :=
   Module.Finite.of_injective
-    (LinearMap.codRestrict (homogeneousSubmodule (Fin n) K q) (Submodule.subtype _) fun x ↦ x.2.2)
-    fun _ _ h ↦ Subtype.ext (congrArg (fun z : homogeneousSubmodule (Fin n) K q ↦ z.1) h)
+    (LinearMap.codRestrict (homogeneousSubmodule (Fin n) K q)
+        (Submodule.subtype _) fun x ↦ x.property.2)
+    fun _ _ h ↦ Subtype.ext (congrArg (fun z : homogeneousSubmodule (Fin n) K q ↦ z.val) h)
 
 end LeadingExponents
 
@@ -349,7 +322,8 @@ noncomputable def greedyPivotCols (m : MonomialOrder (Fin n))
     (B : Matrix ι (degreeMonomials n q) K) : Finset (degreeMonomials n q) :=
   @Finset.filter _
     (fun α : degreeMonomials n q ↦
-      B.col α ∉ Submodule.span K (B.col '' {β : degreeMonomials n q | m.toSyn α.1 < m.toSyn β.1}))
+      B.col α ∉ Submodule.span K
+          (B.col '' {β : degreeMonomials n q | m.toSyn α.val < m.toSyn β.val}))
     (fun _ ↦ Classical.propDecidable _) Finset.univ
 
 /-- Definitional unfolding of `MonomialOrder.greedyPivotCols`. -/
@@ -359,14 +333,14 @@ theorem greedyPivotCols_def (m : MonomialOrder (Fin n))
       @Finset.filter _
         (fun α : degreeMonomials n q ↦
           B.col α ∉ Submodule.span K
-            (B.col '' {β : degreeMonomials n q | m.toSyn α.1 < m.toSyn β.1}))
+            (B.col '' {β : degreeMonomials n q | m.toSyn α.val < m.toSyn β.val}))
         (fun _ ↦ Classical.propDecidable _) Finset.univ := rfl
 
 @[simp, grind =] theorem mem_greedyPivotCols {m : MonomialOrder (Fin n)}
     {B : Matrix ι (degreeMonomials n q) K} {α : degreeMonomials n q} :
     α ∈ greedyPivotCols m B ↔
       B.col α ∉ Submodule.span K
-        (B.col '' {β : degreeMonomials n q | m.toSyn α.1 < m.toSyn β.1}) := by
+        (B.col '' {β : degreeMonomials n q | m.toSyn α.val < m.toSyn β.val}) := by
   simp only [greedyPivotCols_def, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- Strict descending `m`-lexicographic order on finite sets of exponents: `S` is strictly smaller
@@ -405,7 +379,7 @@ theorem finsetLexLt_trichotomous (m : MonomialOrder (Fin n)) (S T : Finset (Fin 
   by_cases hST : S = T
   · exact Or.inr (Or.inl hST)
   · have hne : (symmDiff S T).Nonempty :=
-      Finset.nonempty_iff_ne_empty.mpr fun h ↦ hST (symmDiff_eq_bot.mp h)
+      Finset.ne_empty_iff_nonempty.mp fun h ↦ hST (symmDiff_eq_bot.mp h)
     obtain ⟨γ, hγ, hmax⟩ := Finset.exists_max_image (symmDiff S T) m.toSyn hne
     have hagree : ∀ δ, m.toSyn γ < m.toSyn δ → (δ ∈ S ↔ δ ∈ T) := fun δ hδ ↦ by
       by_contra hiff
@@ -416,11 +390,11 @@ theorem finsetLexLt_trichotomous (m : MonomialOrder (Fin n)) (S T : Finset (Fin 
 
 private theorem col_mem_span_greedyPivotCols_pred (m : MonomialOrder (Fin n))
     (B : Matrix ι (degreeMonomials n q) K) (P : degreeMonomials n q → Prop)
-    (hP : ∀ α β, P α → m.toSyn α.1 < m.toSyn β.1 → P β) :
+    (hP : ∀ α β, P α → m.toSyn α.val < m.toSyn β.val → P β) :
     ∀ α : degreeMonomials n q, P α → B.col α ∈ Submodule.span K (B.col '' {δ |
       δ ∈ greedyPivotCols m B ∧ P δ}) := by
   classical
-  have hwf : WellFounded (fun a b : degreeMonomials n q ↦ m.toSyn b.1 < m.toSyn a.1) :=
+  have hwf : WellFounded (fun a b : degreeMonomials n q ↦ m.toSyn b.val < m.toSyn a.val) :=
     Finite.wellFounded_of_trans_of_irrefl _
   intro α; induction α using hwf.induction with
   | h α ih =>
@@ -433,37 +407,37 @@ private theorem col_mem_span_greedyPivotCols_pred (m : MonomialOrder (Fin n))
 /-- The columns of `B` indexed by `greedyPivotCols m B` are linearly independent over `K`. -/
 theorem linearIndependent_cols_greedyPivotCols (m : MonomialOrder (Fin n))
     (B : Matrix ι (degreeMonomials n q) K) :
-    LinearIndependent K (fun α : greedyPivotCols m B ↦ B.col α.1) := by
+    LinearIndependent K (fun α : greedyPivotCols m B ↦ B.col α.val) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro c hc; by_contra hne
   have hsupp : (Finset.univ.filter fun α : greedyPivotCols m B ↦ c α ≠ 0).Nonempty := by
     obtain ⟨α, hα⟩ : ∃ α, c α ≠ 0 := by by_contra h; push Not at h; exact hne h
     exact ⟨α, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hα⟩⟩
   obtain ⟨α₀, hα₀mem, hα₀min⟩ :=
-    Finset.exists_min_image _ (fun α : greedyPivotCols m B ↦ m.toSyn α.1.1) hsupp
+    Finset.exists_min_image _ (fun α : greedyPivotCols m B ↦ m.toSyn α.val.val) hsupp
   have hcα₀ : c α₀ ≠ 0 := (Finset.mem_filter.mp hα₀mem).2
   have hsplit := (Finset.add_sum_erase Finset.univ
-    (fun β : greedyPivotCols m B ↦ c β • B.col β.1) (Finset.mem_univ α₀)).trans hc
-  have hcol : B.col α₀.1 = ∑ β ∈ Finset.univ.erase α₀, (-(c α₀)⁻¹ * c β) • B.col β.1 := by
+    (fun β : greedyPivotCols m B ↦ c β • B.col β.val) (Finset.mem_univ α₀)).trans hc
+  have hcol : B.col α₀.val = ∑ β ∈ Finset.univ.erase α₀, (-(c α₀)⁻¹ * c β) • B.col β.val := by
     have h2 := congrArg ((c α₀)⁻¹ • ·) (eq_neg_of_add_eq_zero_left hsplit)
     rw [smul_smul, inv_mul_cancel₀ hcα₀, one_smul, smul_neg, Finset.smul_sum,
       ← Finset.sum_neg_distrib] at h2
     exact h2.trans (Finset.sum_congr rfl fun β _ ↦ by rw [smul_smul, neg_mul, neg_smul])
-  refine (mem_greedyPivotCols.mp α₀.2) (hcol ▸ Submodule.sum_mem _ fun β hβ ↦ ?_)
+  refine (mem_greedyPivotCols.mp α₀.property) (hcol ▸ Submodule.sum_mem _ fun β hβ ↦ ?_)
   by_cases hcβ : c β = 0
   · simp [hcβ]
-  · refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨β.1, ?_, rfl⟩)
+  · refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨β.val, ?_, rfl⟩)
     exact lt_of_le_of_ne (hα₀min β (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcβ⟩)) fun heq ↦
       (Finset.mem_erase.mp hβ).1 (Subtype.ext (Subtype.ext (m.toSyn.injective heq))).symm
 
 private theorem linearIndependent_cols_of_subset {S T : Finset (degreeMonomials n q)}
     (B : Matrix ι (degreeMonomials n q) K) (hTS : T ⊆ S)
-    (hS : LinearIndependent K (fun α : S ↦ B.col α.1)) :
-    LinearIndependent K (fun α : T ↦ B.col α.1) := by
-  let f : T → S := fun α ↦ ⟨α.1, hTS α.2⟩
+    (hS : LinearIndependent K (fun α : S ↦ B.col α.val)) :
+    LinearIndependent K (fun α : T ↦ B.col α.val) := by
+  let f : T → S := fun α ↦ ⟨α.val, hTS α.property⟩
   have hf : Function.Injective f := fun a b h ↦ by
     apply Subtype.ext
-    exact congrArg (fun x : S ↦ x.1) h
+    exact congrArg (fun x : S ↦ x.val) h
   exact hS.comp f hf
 
 /-- For any upper-closed predicate `P` on `Fin n →₀ ℕ` with respect to `m`, the greedy pivot
@@ -472,46 +446,46 @@ count equals the rank of that submatrix. -/
 theorem card_filter_greedyPivotCols_eq_rank (m : MonomialOrder (Fin n))
     (B : Matrix ι (degreeMonomials n q) K) (P : (Fin n →₀ ℕ) → Prop) [DecidablePred P]
     (hP : ∀ α β, P α → m.toSyn α ≤ m.toSyn β → P β) :
-    ((greedyPivotCols m B).filter (fun α ↦ P α.1)).card =
-      (B.submatrix id (Subtype.val : {α : degreeMonomials n q // P α.1} → _)).rank := by
-  let S := (greedyPivotCols m B).filter fun α ↦ P α.1
-  have hli : LinearIndependent K (fun α : S ↦ B.col α.1) :=
+    ((greedyPivotCols m B).filter (fun α ↦ P α.val)).card =
+      (B.submatrix id (Subtype.val : {α : degreeMonomials n q // P α.val} → _)).rank := by
+  let S := (greedyPivotCols m B).filter fun α ↦ P α.val
+  have hli : LinearIndependent K (fun α : S ↦ B.col α.val) :=
     linearIndependent_cols_of_subset B (Finset.filter_subset _ _)
       (linearIndependent_cols_greedyPivotCols m B)
-  have hspan : Submodule.span K (Set.range fun α : S ↦ B.col α.1) =
+  have hspan : Submodule.span K (Set.range fun α : S ↦ B.col α.val) =
       Submodule.span K (Set.range
-        (B.submatrix id (Subtype.val : {α : degreeMonomials n q // P α.1} → _)).col) := by
+        (B.submatrix id (Subtype.val : {α : degreeMonomials n q // P α.val} → _)).col) := by
     refine le_antisymm (Submodule.span_mono ?_) (Submodule.span_le.mpr ?_)
     · rintro _ ⟨α, rfl⟩
-      exact ⟨⟨α.1, (Finset.mem_filter.mp α.2).2⟩, rfl⟩
+      exact ⟨⟨α.val, (Finset.mem_filter.mp α.property).2⟩, rfl⟩
     · rintro _ ⟨⟨α, hαP⟩, rfl⟩
       exact Submodule.span_mono
         (by rintro _ ⟨δ, ⟨hδ, hδP⟩, rfl⟩; exact ⟨⟨δ, Finset.mem_filter.mpr ⟨hδ, hδP⟩⟩, rfl⟩)
-        (col_mem_span_greedyPivotCols_pred m B (fun δ ↦ P δ.1)
-          (fun a b ha hlt ↦ hP a.1 b.1 ha (le_of_lt hlt)) α hαP)
-  rw [Matrix.rank_eq_finrank_span_cols, ← hspan, finrank_span_eq_card hli, Fintype.card_coe]
+        (col_mem_span_greedyPivotCols_pred m B (fun δ ↦ P δ.val)
+          (fun a b ha hlt ↦ hP a.val b.val ha (le_of_lt hlt)) α hαP)
+  rw [← Matrix.finrank_span_range_col, ← hspan, finrank_span_eq_card hli, Fintype.card_coe]
 
 /-- Any linearly independent subset `T` of columns of `B` all satisfying an upper-closed predicate
 `P` has cardinality at most `((greedyPivotCols m B).filter (fun α ↦ P α.1)).card`. -/
 theorem card_le_card_filter_greedyPivotCols_of_linearIndependent (m : MonomialOrder (Fin n))
     (B : Matrix ι (degreeMonomials n q) K) (P : (Fin n →₀ ℕ) → Prop) [DecidablePred P]
     (hP : ∀ α β, P α → m.toSyn α ≤ m.toSyn β → P β)
-    {T : Finset (degreeMonomials n q)} (hTP : ∀ α ∈ T, P α.1)
-    (hT : LinearIndependent K (fun α : T ↦ B.col α.1)) :
-    T.card ≤ ((greedyPivotCols m B).filter (fun α ↦ P α.1)).card := by
-  let S := (greedyPivotCols m B).filter fun α ↦ P α.1
-  have hspan_le : Submodule.span K (Set.range fun α : T ↦ B.col α.1) ≤
-      Submodule.span K (Set.range fun α : S ↦ B.col α.1) := by
+    {T : Finset (degreeMonomials n q)} (hTP : ∀ α ∈ T, P α.val)
+    (hT : LinearIndependent K (fun α : T ↦ B.col α.val)) :
+    T.card ≤ ((greedyPivotCols m B).filter (fun α ↦ P α.val)).card := by
+  let S := (greedyPivotCols m B).filter fun α ↦ P α.val
+  have hspan_le : Submodule.span K (Set.range fun α : T ↦ B.col α.val) ≤
+      Submodule.span K (Set.range fun α : S ↦ B.col α.val) := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨α, rfl⟩
     exact Submodule.span_mono
       (by rintro _ ⟨δ, ⟨hδ, hδP⟩, rfl⟩; exact ⟨⟨δ, Finset.mem_filter.mpr ⟨hδ, hδP⟩⟩, rfl⟩)
-      (col_mem_span_greedyPivotCols_pred m B (fun δ ↦ P δ.1)
-        (fun a b ha hlt ↦ hP a.1 b.1 ha (le_of_lt hlt)) α.1 (hTP α.1 α.2))
-  have hli_S : LinearIndependent K (fun α : S ↦ B.col α.1) :=
+      (col_mem_span_greedyPivotCols_pred m B (fun δ ↦ P δ.val)
+        (fun a b ha hlt ↦ hP a.val b.val ha (le_of_lt hlt)) α.val (hTP α.val α.property))
+  have hli_S : LinearIndependent K (fun α : S ↦ B.col α.val) :=
     linearIndependent_cols_of_subset B (Finset.filter_subset _ _)
       (linearIndependent_cols_greedyPivotCols m B)
-  have _ : Module.Finite K (Submodule.span K (Set.range fun α : S ↦ B.col α.1)) :=
+  have _ : Module.Finite K (Submodule.span K (Set.range fun α : S ↦ B.col α.val)) :=
     Module.Finite.span_of_finite K (Set.finite_range _)
   have hle := Submodule.finrank_mono hspan_le
   rwa [finrank_span_eq_card hT, Fintype.card_coe, finrank_span_eq_card hli_S, Fintype.card_coe]
@@ -520,20 +494,20 @@ theorem card_le_card_filter_greedyPivotCols_of_linearIndependent (m : MonomialOr
 /-- The cardinality of `greedyPivotCols m B` equals `Matrix.rank B`. -/
 theorem card_greedyPivotCols (m : MonomialOrder (Fin n))
     (B : Matrix ι (degreeMonomials n q) K) : (greedyPivotCols m B).card = B.rank := by
-  have hspan : Submodule.span K (Set.range fun α : greedyPivotCols m B ↦ B.col α.1) =
+  have hspan : Submodule.span K (Set.range fun α : greedyPivotCols m B ↦ B.col α.val) =
       Submodule.span K (Set.range B.col) :=
-    le_antisymm (Submodule.span_mono fun _ ⟨α, h⟩ ↦ ⟨α.1, h⟩)
+    le_antisymm (Submodule.span_mono fun _ ⟨α, h⟩ ↦ ⟨α.val, h⟩)
       (Submodule.span_le.mpr fun _ ⟨α, h⟩ ↦ h ▸ Submodule.span_mono
         (by rintro _ ⟨δ, ⟨hδ, _⟩, rfl⟩; exact ⟨⟨δ, hδ⟩, rfl⟩)
         (col_mem_span_greedyPivotCols_pred m B (fun _ ↦ True) (fun _ _ _ _ ↦ trivial) α trivial))
-  rw [Matrix.rank_eq_finrank_span_cols, ← hspan,
+  rw [← Matrix.finrank_span_range_col, ← hspan,
     finrank_span_eq_card (linearIndependent_cols_greedyPivotCols m B), Fintype.card_coe]
 
 /-- Any column subset `S` whose columns are linearly independent in `B` is `≤_lex` the greedy
 pivot column set `greedyPivotCols m B`. -/
 theorem finsetLexLt_or_eq_greedyPivotCols_of_linearIndependent (m : MonomialOrder (Fin n))
     (B : Matrix ι (degreeMonomials n q) K) {S : Finset (degreeMonomials n q)}
-    (hS : LinearIndependent K (fun α : S ↦ B.col α.1)) :
+    (hS : LinearIndependent K (fun α : S ↦ B.col α.val)) :
     FinsetLexLt m (S.image Subtype.val) ((greedyPivotCols m B).image Subtype.val) ∨
       S = greedyPivotCols m B := by
   classical
@@ -548,16 +522,16 @@ theorem finsetLexLt_or_eq_greedyPivotCols_of_linearIndependent (m : MonomialOrde
     rw [mem_greedyPivotCols, not_not] at hγ'notP
     have hspan_gt := Submodule.span_le.mpr (by
       rintro _ ⟨β, hβ, rfl⟩
-      exact col_mem_span_greedyPivotCols_pred m B (fun δ ↦ m.toSyn γ'.1 < m.toSyn δ.1)
+      exact col_mem_span_greedyPivotCols_pred m B (fun δ ↦ m.toSyn γ'.val < m.toSyn δ.val)
         (fun _ _ h1 h2 ↦ h1.trans h2) β hβ) hγ'notP
-    have hsub : B.col '' {δ | δ ∈ greedyPivotCols m B ∧ m.toSyn γ'.1 < m.toSyn δ.1} ⊆
-        (fun α : S ↦ B.col α.1) '' (Set.univ \ ({⟨γ', hγ'S⟩} : Set S)) := by
+    have hsub : B.col '' {δ | δ ∈ greedyPivotCols m B ∧ m.toSyn γ'.val < m.toSyn δ.val} ⊆
+        (fun α : S ↦ B.col α.val) '' (Set.univ \ ({⟨γ', hγ'S⟩} : Set S)) := by
       rintro _ ⟨δ, ⟨hδP, hlt⟩, rfl⟩
       obtain ⟨δ', hδ'S, hδeq⟩ :=
-        Finset.mem_image.mp ((hagree δ.1 hlt).mp (Finset.mem_image_of_mem _ hδP))
+        Finset.mem_image.mp ((hagree δ.val hlt).mp (Finset.mem_image_of_mem _ hδP))
       cases Subtype.ext hδeq
       exact ⟨⟨δ, hδ'S⟩, ⟨Set.mem_univ _, fun h ↦
-        lt_irrefl _ (congrArg (fun x : S ↦ m.toSyn x.1.1) h ▸ hlt)⟩, rfl⟩
+        lt_irrefl _ (congrArg (fun x : S ↦ m.toSyn x.val.val) h ▸ hlt)⟩, rfl⟩
     exact (linearIndependent_iff_notMem_span.mp hS ⟨γ', hγ'S⟩) (Submodule.span_mono hsub hspan_gt)
 
 /-- A column subset `S` of cardinality `B.rank` equals `greedyPivotCols m B` iff `S` has linearly
@@ -566,9 +540,9 @@ theorem eq_greedyPivotCols_iff_lexMax (m : MonomialOrder (Fin n))
     (B : Matrix ι (degreeMonomials n q) K) {S : Finset (degreeMonomials n q)}
     (hcard : S.card = B.rank) :
     S = greedyPivotCols m B ↔
-      LinearIndependent K (fun α : S ↦ B.col α.1) ∧
+      LinearIndependent K (fun α : S ↦ B.col α.val) ∧
         ∀ T : Finset (degreeMonomials n q), T.card = B.rank →
-          LinearIndependent K (fun α : T ↦ B.col α.1) →
+          LinearIndependent K (fun α : T ↦ B.col α.val) →
           FinsetLexLt m (T.image Subtype.val) (S.image Subtype.val) ∨ T = S := by
   refine ⟨by rintro rfl; exact ⟨linearIndependent_cols_greedyPivotCols m B,
       fun _ _ hT ↦ finsetLexLt_or_eq_greedyPivotCols_of_linearIndependent m B hT⟩,
@@ -589,12 +563,13 @@ theorem image_greedyPivotCols_eq_leadingExponentsOfDeg [Finite ι] (m : Monomial
     (hI : I.IsHomogeneous (homogeneousSubmodule (Fin n) K))
     (B : Matrix ι (degreeMonomials n q) K)
     (hspan : Submodule.span K (Set.range fun i : ι ↦
-        ∑ α : degreeMonomials n q, monomial α.1 (B i α)) = I.homogeneousPiece q) :
+        ∑ α : degreeMonomials n q, monomial α.val (B i α)) = I.homogeneousPiece q) :
     (greedyPivotCols m B).image Subtype.val = leadingExponentsOfDeg m I q := by
   classical
   have _ : Fintype ι := Fintype.ofFinite ι
   have hlin_coeff : ∀ (c : ι → K) (δ : degreeMonomials n q),
-      (∑ i : ι, c i • degreeRowPoly (B.row i)).coeff δ.1 = ∑ i : ι, c i * B.col δ i := fun c δ ↦ by
+      (∑ i : ι, c i • degreeRowPoly (B.row i)).coeff δ.val = ∑ i : ι, c i * B.col δ i :=
+          fun c δ ↦ by
     simp [coeff_degreeRowPoly]
   ext α; rw [Finset.mem_image, mem_leadingExponentsOfDeg]
   constructor
@@ -610,7 +585,7 @@ theorem image_greedyPivotCols_eq_leadingExponentsOfDeg [Finite ι] (m : Monomial
     let f : MvPolynomial (Fin n) K := ∑ i : ι, c i • degreeRowPoly (B.row i)
     have hf_mem : f ∈ I.homogeneousPiece q :=
       hspan ▸ Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-    have hf_c : ∀ δ : degreeMonomials n q, f.coeff δ.1 = φ (B.col δ) := fun δ ↦ by
+    have hf_c : ∀ δ : degreeMonomials n q, f.coeff δ.val = φ (B.col δ) := fun δ ↦ by
       rw [hφ_eq]; exact hlin_coeff c δ
     have hfβ : f.coeff β ≠ 0 := (hf_c ⟨β, hβdeg⟩).symm ▸ hφne
     refine ⟨f, hf_mem.1, hf_mem.2, fun h ↦ hfβ (by simp [h]),
@@ -621,7 +596,8 @@ theorem image_greedyPivotCols_eq_leadingExponentsOfDeg [Finite ι] (m : Monomial
     by_contra hlt; rw [not_le] at hlt
     have h0 : φ (B.col ⟨δ, hδdeg⟩) = 0 := by
       have hm : φ (B.col ⟨δ, hδdeg⟩) ∈
-          (Submodule.span K (B.col '' {γ : degreeMonomials n q | m.toSyn β < m.toSyn γ.1})).map φ :=
+          (Submodule.span K (B.col '' {γ : degreeMonomials n q | m.toSyn β < m.toSyn γ.val})).map
+              φ :=
         ⟨_, Submodule.subset_span ⟨⟨δ, hδdeg⟩, hlt, rfl⟩, rfl⟩
       rwa [hφW, Submodule.mem_bot] at hm
     exact (mem_support_iff.mp hδ) (by rw [hf_c ⟨δ, hδdeg⟩, h0])
@@ -641,7 +617,7 @@ theorem image_greedyPivotCols_eq_leadingExponentsOfDeg [Finite ι] (m : Monomial
           simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
           exact Finset.sum_congr rfl fun _ _ ↦ by ring }
     have hker : Submodule.span K
-        (B.col '' {δ : degreeMonomials n q | m.toSyn α < m.toSyn δ.1}) ≤ LinearMap.ker φ := by
+        (B.col '' {δ : degreeMonomials n q | m.toSyn α < m.toSyn δ.val}) ≤ LinearMap.ker φ := by
       rw [Submodule.span_le]; rintro _ ⟨δ, hδ, rfl⟩
       change ∑ i, c i * B.col δ i = 0; rw [← hlin_coeff c δ]
       by_contra hne; exact not_lt_of_ge (hfdeg ▸ m.le_degree (mem_support_iff.mpr hne)) hδ
@@ -655,7 +631,7 @@ nonzero determinant. -/
 theorem exists_minor_ne_zero_iff_linearIndependent_cols [Finite ι] {κ : Type*} [DecidableEq κ]
     (B : Matrix ι κ K) (S : Finset κ) :
     (∃ rowIdx : S → ι, (B.submatrix rowIdx (Subtype.val : S → κ)).det ≠ 0) ↔
-      LinearIndependent K (fun j : S ↦ B.col j.1) := by
+      LinearIndependent K (fun j : S ↦ B.col j.val) := by
   classical
   have _ : Fintype ι := Fintype.ofFinite ι
   refine ⟨fun ⟨rowIdx, hdet⟩ ↦
@@ -664,8 +640,8 @@ theorem exists_minor_ne_zero_iff_linearIndependent_cols [Finite ι] {κ : Type*}
   let M : Matrix ι S K := B.submatrix id Subtype.val
   have hspan_top : Submodule.span K (Set.range M.row) = ⊤ :=
     Submodule.eq_top_of_finrank_eq <| by
-      rw [Module.finrank_fintype_fun_eq_card, ← Matrix.rank_eq_finrank_span_row,
-        Matrix.rank_eq_finrank_span_cols]
+      rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_span_range_row,
+        ← Matrix.finrank_span_range_col]
       exact finrank_span_eq_card hli
   obtain ⟨R, hRsub, hRspan, hRli⟩ := exists_linearIndependent K (Set.range M.row)
   let _ : Fintype R := (Set.Finite.subset (Set.finite_range M.row) hRsub).fintype
@@ -674,10 +650,10 @@ theorem exists_minor_ne_zero_iff_linearIndependent_cols [Finite ι] {κ : Type*}
       rw [← finrank_span_eq_card hRli, Subtype.range_coe]
     rw [hRspan, hspan_top, finrank_top, Module.finrank_fintype_fun_eq_card] at h1; exact h1.symm
   let e : S ≃ R := Fintype.equivOfCardEq hRcard.symm
-  choose rowIdx hrowIdx using fun s : S ↦ hRsub (e s).2
+  choose rowIdx hrowIdx using fun s : S ↦ hRsub (e s).property
   refine ⟨rowIdx, ?_⟩
   have hrows_li : LinearIndependent K (B.submatrix rowIdx (Subtype.val : S → κ)).row := by
-    have heq : (B.submatrix rowIdx (Subtype.val : S → κ)).row = fun s : S ↦ (e s).1 := by
+    have heq : (B.submatrix rowIdx (Subtype.val : S → κ)).row = fun s : S ↦ (e s).val := by
       ext s j; simpa [M, Matrix.row_apply] using congrFun (hrowIdx s) j
     exact heq ▸ hRli.comp e e.injective
   have hinj : Function.Injective (B.submatrix rowIdx (Subtype.val : S → κ)).mulVecLin :=
@@ -801,8 +777,8 @@ private theorem span_map_basis_eq_homogeneous_map {L : Type*} [Field L] (φ : K 
       rw [Submodule.coe_smul_of_tower, smul_eq_C_mul, map_mul, map_C, ← smul_eq_C_mul]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
   refine le_antisymm (Submodule.span_le.mpr fun _ ⟨k, h⟩ ↦ h ▸
-      ⟨Ideal.mem_map_of_mem _ (Module.finBasis K (I.homogeneousPiece q) k).2.1,
-        fun α hα ↦ (Module.finBasis K (I.homogeneousPiece q) k).2.2 fun h0 ↦
+      ⟨Ideal.mem_map_of_mem _ (Module.finBasis K (I.homogeneousPiece q) k).property.1,
+        fun α hα ↦ (Module.finBasis K (I.homogeneousPiece q) k).property.2 fun h0 ↦
           hα (by rw [coeff_map, h0, map_zero])⟩) fun f ⟨hfI, hfhom⟩ ↦ ?_
   have hgen : ∀ g ∈ I.map (MvPolynomial.map φ), ∀ d : ℕ,
       homogeneousComponent d g ∈ Submodule.span L (Set.range fun k ↦ MvPolynomial.map φ
@@ -842,10 +818,10 @@ private theorem span_map_basis_eq_homogeneous_map {L : Type*} [Field L] (φ : K 
                 ← map_mul]
               have hhom : ((Module.finBasis K (I.homogeneousPiece (d - α.degree)) k :
                   MvPolynomial (Fin n) K) * monomial α (1 : K)).IsHomogeneous d := by
-                have h := (Module.finBasis K (I.homogeneousPiece (d - α.degree)) k).2.2.mul
+                have h := (Module.finBasis K (I.homogeneousPiece (d - α.degree)) k).property.2.mul
                   (isHomogeneous_monomial (1 : K) (n := α.degree) rfl)
                 rwa [Nat.sub_add_cancel hαd] at h
-              exact hmem_span d _ ⟨I.mul_mem_right _ (Module.finBasis K _ k).2.1, hhom⟩)
+              exact hmem_span d _ ⟨I.mul_mem_right _ (Module.finBasis K _ k).property.1, hhom⟩)
             (by simp) (fun _ _ _ _ ha hb ↦ by rw [add_mul]; exact Submodule.add_mem _ ha hb)
             (fun _ _ _ ha ↦ by rw [smul_mul_assoc]; exact Submodule.smul_mem _ _ ha)
             (ih (d - α.degree))
@@ -861,7 +837,7 @@ noncomputable def evalDegreeMatrix {L : Type*} [Field L]
     Matrix (Fin (Module.finrank K (I.homogeneousPiece q))) (degreeMonomials n q) L :=
   Matrix.of fun k α ↦
     (linearSubst A (MvPolynomial.map φ
-      (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.1
+      (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.val
 
 /-- Definitional unfolding of `MonomialOrder.evalDegreeMatrix`. -/
 theorem evalDegreeMatrix_def {L : Type*} [Field L]
@@ -870,7 +846,7 @@ theorem evalDegreeMatrix_def {L : Type*} [Field L]
     evalDegreeMatrix I q φ A =
       Matrix.of fun k α ↦
         (linearSubst A (MvPolynomial.map φ
-          (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.1 := rfl
+          (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.val := rfl
 
 @[simp, grind =] theorem evalDegreeMatrix_apply {L : Type*} [Field L]
     (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ) (φ : K →+* L)
@@ -878,7 +854,7 @@ theorem evalDegreeMatrix_def {L : Type*} [Field L]
     (k : Fin (Module.finrank K (I.homogeneousPiece q))) (α : degreeMonomials n q) :
     evalDegreeMatrix I q φ A k α =
       (linearSubst A (MvPolynomial.map φ
-        (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.1 := rfl
+        (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.val := rfl
 
 attribute [local instance] MvPolynomial.gradedAlgebra MvPolynomial.weightedGradedAlgebra in
 /-- For an invertible matrix `A` over an extension field `L`, the rows of
@@ -890,16 +866,16 @@ theorem evalDegreeMatrix_span_and_rank {L : Type*} [Field L]
     (hI : I.IsHomogeneous (homogeneousSubmodule (Fin n) K)) (q : ℕ) (φ : K →+* L)
     {A : Matrix (Fin n) (Fin n) L} (hA : IsUnit A.det) :
     let B := evalDegreeMatrix I q φ A
-    Submodule.span L (Set.range fun k ↦ ∑ α : degreeMonomials n q, monomial α.1 (B k α)) =
+    Submodule.span L (Set.range fun k ↦ ∑ α : degreeMonomials n q, monomial α.val (B k α)) =
       ((I.map (MvPolynomial.map φ)).linearSubstMap A).homogeneousPiece q ∧
     B.rank = Module.finrank K (I.homogeneousPiece q) := by
   classical
   intro B
   let b := Module.finBasis K (I.homogeneousPiece q)
-  have hrow : ∀ k, ∑ α : degreeMonomials n q, monomial α.1 (B k α) =
+  have hrow : ∀ k, ∑ α : degreeMonomials n q, monomial α.val (B k α) =
       linearSubst A (MvPolynomial.map φ (b k : MvPolynomial (Fin n) K)) := fun k ↦
     degreeRowPoly_coeff_eq <| IsHomogeneous.linearSubst
-      (fun β hβ ↦ (b k).2.2 fun h0 ↦ hβ (by rw [coeff_map, h0, map_zero])) _
+      (fun β hβ ↦ (b k).property.2 fun h0 ↦ hβ (by rw [coeff_map, h0, map_zero])) _
   have hsp := span_map_basis_eq_homogeneous_map φ hI q
   refine ⟨?_, ?_⟩
   · simp_rw [hrow]
@@ -916,19 +892,19 @@ theorem evalDegreeMatrix_span_and_rank {L : Type*} [Field L]
     exact Submodule.sum_mem _ fun k _ ↦ by
       rw [map_smul]; exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
   · let M0 : Matrix (Fin (Module.finrank K (I.homogeneousPiece q))) (degreeMonomials n q) K :=
-      Matrix.of fun k α ↦ (b k : MvPolynomial (Fin n) K).coeff α.1
+      Matrix.of fun k α ↦ (b k : MvPolynomial (Fin n) K).coeff α.val
     have hM0 : LinearIndependent K M0.row :=
       Fintype.linearIndependent_iff.mpr fun c hc ↦
         Fintype.linearIndependent_iff.mp b.linearIndependent c <| Subtype.ext <| by
           ext β; rw [Submodule.coe_sum, ZeroMemClass.coe_zero, coeff_sum]
-          simp only [Submodule.coe_smul_of_tower, coeff_smul, smul_eq_mul,
-            AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+          simp only [Submodule.coe_smul_of_tower, AddMonoidAlgebra.coeff_smul, smul_apply,
+            AddMonoidAlgebra.coeff_zero, zero_apply]
           by_cases hβ : β ∈ degreeMonomials n q
           · have hβc := congrFun hc ⟨β, hβ⟩
             simp only [Finset.sum_apply, Pi.smul_apply, Matrix.row_apply, M0, Matrix.of_apply,
               smul_eq_mul, Pi.zero_apply] at hβc; exact hβc
           · exact Finset.sum_eq_zero fun k _ ↦ by
-              rw [(b k).2.2.coeff_eq_zero (by simpa using hβ), mul_zero]
+              rw [(b k).property.2.coeff_eq_zero (by simpa using hβ), smul_zero]
     choose g hg using fun j ↦ hM0.mulVec_surjective (Pi.single j 1)
     let N : Matrix (degreeMonomials n q) (Fin (Module.finrank K (I.homogeneousPiece q))) K :=
       Matrix.of fun α j ↦ g j α
@@ -940,16 +916,16 @@ theorem evalDegreeMatrix_span_and_rank {L : Type*} [Field L]
     have hli_L : LinearIndependent L (fun k ↦ MvPolynomial.map φ (b k : MvPolynomial (Fin n) K)) :=
       Fintype.linearIndependent_iff.mpr fun c hc j ↦ by
         have hvec : c ᵥ* M0.map φ = 0 := funext fun α ↦ by
-          have hcoeff := congrArg (fun p : MvPolynomial (Fin n) L ↦ p.coeff α.1) hc
-          simp only [coeff_sum, coeff_smul, coeff_map, smul_eq_mul, AddMonoidAlgebra.coeff_zero,
-            Finsupp.zero_apply] at hcoeff
+          have hcoeff := congrArg (fun p : MvPolynomial (Fin n) L ↦ p.coeff α.val) hc
+          simp only [coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+            AddMonoidAlgebra.coeff_zero, zero_apply, coeff_map] at hcoeff
           simpa [M0, Matrix.vecMul, dotProduct] using hcoeff
         simpa [Matrix.vecMul_vecMul, hMN_L] using congrFun (congrArg (· ᵥ* N.map φ) hvec) j
     have hli_B : LinearIndependent L B.row := Fintype.linearIndependent_iff.mpr fun c hc ↦ by
       refine Fintype.linearIndependent_iff.mp hli_L c <| (linearSubstEquiv A hA).injective ?_
       rw [map_zero, linearSubstEquiv_apply, map_sum]; simp_rw [map_smul]
-      ext β; rw [coeff_sum]; simp only [coeff_smul, smul_eq_mul, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply]
+      ext β; rw [coeff_sum]; simp only [AddMonoidAlgebra.coeff_smul, smul_apply,
+        AddMonoidAlgebra.coeff_zero, zero_apply]
       by_cases hβ : β ∈ degreeMonomials n q
       · have hβc := congrFun hc ⟨β, hβ⟩
         simp only [Finset.sum_apply, Pi.smul_apply, Matrix.row_apply, B, evalDegreeMatrix_apply,
@@ -959,8 +935,8 @@ theorem evalDegreeMatrix_span_and_rank {L : Type*} [Field L]
           have hhom : (linearSubst A (MvPolynomial.map φ
               (b k : MvPolynomial (Fin n) K))).IsHomogeneous q :=
             IsHomogeneous.linearSubst
-              (fun γ hγ ↦ (b k).2.2 fun h0 ↦ hγ (by rw [coeff_map, h0, map_zero])) _
-          rw [hhom.coeff_eq_zero (by simpa using hβ), mul_zero]
+              (fun γ hγ ↦ (b k).property.2 fun h0 ↦ hγ (by rw [coeff_map, h0, map_zero])) _
+          rw [hhom.coeff_eq_zero (by simpa using hβ), smul_zero]
     simpa using hli_B.rank_matrix
 
 attribute [local instance] MvPolynomial.gradedAlgebra in
@@ -1001,7 +977,8 @@ noncomputable def genericDegreeMatrix (I : Ideal (MvPolynomial (Fin n) K)) (q : 
       (degreeMonomials n q) (MvPolynomial (Fin n × Fin n) K) :=
   let b := Module.finBasis K (I.homogeneousPiece q)
   Matrix.of fun k α ↦
-    (linearSubst (genericMatrix n K) (MvPolynomial.map C (b k : MvPolynomial (Fin n) K))).coeff α.1
+    (linearSubst (genericMatrix n K) (MvPolynomial.map C (b k : MvPolynomial
+        (Fin n) K))).coeff α.val
 
 /-- Definitional unfolding of `MonomialOrder.genericDegreeMatrix`. -/
 theorem genericDegreeMatrix_def (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ) :
@@ -1009,7 +986,7 @@ theorem genericDegreeMatrix_def (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ) :
       Matrix.of fun k α ↦
         (linearSubst (genericMatrix n K)
           (MvPolynomial.map C
-            (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.1 :=
+            (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.val :=
   rfl
 
 @[simp, grind =] theorem genericDegreeMatrix_apply (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ)
@@ -1017,7 +994,7 @@ theorem genericDegreeMatrix_def (I : Ideal (MvPolynomial (Fin n) K)) (q : ℕ) :
     genericDegreeMatrix I q k α =
       (linearSubst (genericMatrix n K)
         (MvPolynomial.map C
-          (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.1 := rfl
+          (Module.finBasis K (I.homogeneousPiece q) k : MvPolynomial (Fin n) K))).coeff α.val := rfl
 
 /-- The generic pivot column subtype set in `degreeMonomials n q` of `I` with respect to `m`,
 computed over `FractionRing (MvPolynomial (Fin n × Fin n) K)`. -/
@@ -1081,7 +1058,7 @@ theorem genericDegreeMatrix_map_aeval (I : Ideal (MvPolynomial (Fin n) K)) (q : 
   ext k α
   simp only [Matrix.map_apply, genericDegreeMatrix_apply, evalDegreeMatrix_apply]
   change (aeval (Function.uncurry A)).toRingHom
-    ((linearSubst (genericMatrix n K) (MvPolynomial.map C _)).coeff α.1) = _
+    ((linearSubst (genericMatrix n K) (MvPolynomial.map C _)).coeff α.val) = _
   rw [← MvPolynomial.coeff_map, MvPolynomial.map_linearSubst, MvPolynomial.map_map]
   have hcomp : (aeval (Function.uncurry A)).toRingHom.comp C = RingHom.id K := by ext; simp
   have hmat : (genericMatrix n K).map (aeval (Function.uncurry A)).toRingHom = A :=
@@ -1153,13 +1130,13 @@ theorem mem_genericPivotCols_iff {m : MonomialOrder (Fin n)}
     {I : Ideal (MvPolynomial (Fin n) K)}
     (hI : I.IsHomogeneous (homogeneousSubmodule (Fin n) K))
     {q : ℕ} {α : degreeMonomials n q} :
-    α ∈ genericPivotCols m I q ↔ monomial α.1 (1 : K) ∈ m.genericInitialIdeal I := by
-  have h1 := Finset.ext_iff.mp (leadingExponentsOfDeg_genericInitialIdeal m hI q) α.1
+    α ∈ genericPivotCols m I q ↔ monomial α.val (1 : K) ∈ m.genericInitialIdeal I := by
+  have h1 := Finset.ext_iff.mp (leadingExponentsOfDeg_genericInitialIdeal m hI q) α.val
   rw [mem_leadingExponentsOfDeg,
     initialIdeal_eq_self_of_isMonomialIdeal (isMonomialIdeal_genericInitialIdeal m I) m,
     genericPivotExponents_def, Finset.mem_image] at h1
   refine ⟨fun h ↦ (h1.mpr ⟨α, h, rfl⟩).2, fun h ↦ ?_⟩
-  obtain ⟨β, hβS, hβα⟩ := h1.mp ⟨mem_degreeMonomials.mp α.2, h⟩
+  obtain ⟨β, hβS, hβα⟩ := h1.mp ⟨mem_degreeMonomials.mp α.property, h⟩
   exact Subtype.ext hβα ▸ hβS
 
 attribute [local instance] MvPolynomial.gradedAlgebra in
@@ -1201,16 +1178,16 @@ theorem card_filter_leadingExponentsOfDeg_le_genericInitialIdeal
   have hlead_A : leadingExponentsOfDeg m (I.linearSubstMap A) q =
       (greedyPivotCols m B_A).image Subtype.val :=
     (image_greedyPivotCols_eq_leadingExponentsOfDeg m hI.linearSubstMap B_A hsp.1).symm
-  let T := (greedyPivotCols m B_A).filter fun α ↦ P α.1
+  let T := (greedyPivotCols m B_A).filter fun α ↦ P α.val
   have hcard_A : ((m.leadingExponentsOfDeg (I.linearSubstMap A) q).filter P).card = T.card := by
     rw [hlead_A, Finset.filter_image, Finset.card_image_of_injective _ Subtype.val_injective]
   have hcard_gin : ((m.leadingExponentsOfDeg (m.genericInitialIdeal I) q).filter P).card =
-      ((greedyPivotCols m B_F).filter fun α ↦ P α.1).card := by
+      ((greedyPivotCols m B_F).filter fun α ↦ P α.val).card := by
     rw [leadingExponentsOfDeg_genericInitialIdeal m hI q, genericPivotExponents_def,
       genericPivotCols_def, Finset.filter_image,
       Finset.card_image_of_injective _ Subtype.val_injective]
   rw [hcard_A, hcard_gin]
-  have hT_li_A : LinearIndependent K (fun α : T ↦ B_A.col α.1) :=
+  have hT_li_A : LinearIndependent K (fun α : T ↦ B_A.col α.val) :=
     linearIndependent_cols_of_subset B_A (Finset.filter_subset _ _)
       (linearIndependent_cols_greedyPivotCols m B_A)
   obtain ⟨rT, hrT⟩ := (exists_minor_ne_zero_iff_linearIndependent_cols B_A T).mpr hT_li_A
@@ -1221,7 +1198,7 @@ theorem card_filter_leadingExponentsOfDeg_le_genericInitialIdeal
   have hF_ne : (B_F.submatrix rT (Subtype.val : T → _)).det ≠ 0 := fun h0 ↦
     hpoly_ne (IsFractionRing.injective R F (by
       rw [← det_submatrix_map (algebraMap R F) B_gen rT Subtype.val, h0, map_zero]))
-  have hT_li_F : LinearIndependent F (fun α : T ↦ B_F.col α.1) :=
+  have hT_li_F : LinearIndependent F (fun α : T ↦ B_F.col α.val) :=
     (exists_minor_ne_zero_iff_linearIndependent_cols B_F T).mp ⟨rT, hF_ne⟩
   exact card_le_card_filter_greedyPivotCols_of_linearIndependent m B_F P hP
     (fun α hα ↦ (Finset.mem_filter.mp hα).2) hT_li_F

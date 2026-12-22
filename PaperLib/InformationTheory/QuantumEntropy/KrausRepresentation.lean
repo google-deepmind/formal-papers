@@ -5,7 +5,7 @@ public import PaperLib.InformationTheory.QuantumEntropy.QuantumChannels
 import PaperLib.Analysis.OperatorSpace.Choi
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Kraus Representation and Heisenberg Adjoint of Quantum Channels
@@ -27,6 +27,11 @@ Hilbert–Schmidt duality, and provides the standard computational-basis POVM `M
 - `Matrix.adjointMap_krausChannel`, `Matrix.IsQuantumChannel.adjointMap_one`,
   `Matrix.IsQuantumChannel.adjointMap_isPOVM`, `Matrix.trace_stdBasisPOVM_mul_apply_eq`:
   Heisenberg-picture Kraus adjoint, POVM preservation, and outcome probability duality.
+
+## References
+
+* Zachariah Malik, Quinn Langfitt, Zain Saleem, *Coherence Response in Noisy Quantum
+  Measurements*, arXiv:2512.13949 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

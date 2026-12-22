@@ -5,7 +5,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Convex.LogConcave
 
-import PaperLib.Analysis.Sobolev.IntervalWirtinger
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -18,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Fourier.Wirtinger
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
@@ -33,7 +33,7 @@ $$\int_a^b g(t)^2\,w(t)\,dt \le \left(\frac{b - a}{\pi}\right)^2 \int_a^b g'(t)^
    `ψ(t) = (∫_a^t g(s) w(s) ds) exp(-ϕ(t)/2)` vanishes at `a` and `b` and satisfies the exact
    differential identity `g² w = ψ'² + (1/4) ϕ'² ψ² + (1/2) (ϕ' ψ²)' - (1/2) ϕ'' ψ²`, so
    `∫_a^b ψ'² ≤ ∫_a^b g² w`; combining the unweighted Dirichlet Wirtinger inequality
-   (`TauCeti.integral_sq_le_wirtinger_of_hasDerivAt`) with integration by parts and Cauchy–Schwarz
+   (`TauCeti.integral_sq_le_of_eq_zero_of_hasDerivAt`) with integration by parts and Cauchy–Schwarz
    yields the inequality.
 2. For a general log-concave weight `w`, `ϕ = log ∘ w` is concave and continuous on `(a, b)` and
    bounded above on `(a, b)`; mollifying `ϕ` on compact subintervals `[a', b'] ⊂ (a, b)` gives
@@ -57,6 +57,9 @@ $$\int_a^b g(t)^2\,w(t)\,dt \le \left(\frac{b - a}{\pi}\right)^2 \int_a^b g'(t)^
   Arch. Rational Mech. Anal. 5 (1960), 286–292.
 * M. Bebendorf, *A note on the Poincaré inequality for convex domains*,
   Arch. Math. 80 (2003), 394–398.
+* Mats K. Brun, Elyes Ahmed, Jan Martin Nordbotten, Nils Christian Stenseth, *Modeling the
+  process of speciation using a multi-scale framework including error estimates*,
+  arXiv:2102.04746 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,11 +98,11 @@ theorem smooth_logConcave_wirtinger {a b : ℝ} (hab : a < b)
     fun t ht ↦ (hϕ' t ht).continuousAt.continuousWithinAt
   let F : ℝ → ℝ := fun s ↦ g (projIcc a b hab.le s) * Real.exp (ϕ (projIcc a b hab.le s))
   have hF_cont : Continuous F :=
-    (hg_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-        fun s ↦ (projIcc a b hab.le s).2).mul
+    (hg_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+        fun s ↦ (projIcc a b hab.le s).property).mul
       (Real.continuous_exp.comp
-        (hϕ_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-          fun s ↦ (projIcc a b hab.le s).2))
+        (hϕ_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+          fun s ↦ (projIcc a b hab.le s).property))
   let Y : ℝ → ℝ := fun t ↦ ∫ s in a..t, F s
   have hY_deriv : ∀ t ∈ Icc a b, HasDerivAt Y (g t * Real.exp (ϕ t)) t := by
     intro t ht
@@ -142,7 +145,14 @@ theorem smooth_logConcave_wirtinger {a b : ℝ} (hab : a < b)
       ((continuousOn_const.mul hϕ'_cont).mul hψ_cont)
   have hψa : ψ a = 0 := by simp [ψ, hYa]
   have hψb : ψ b = 0 := by simp [ψ, hYb]
-  have hwirt := TauCeti.integral_sq_le_wirtinger_of_hasDerivAt hab hψ_deriv hψ'_cont hψa hψb
+  have hψ'_mem : MemLp ψ' 2 (volume.restrict (Ioc a b)) := by
+    have hint2 : IntegrableOn (fun t ↦ ‖ψ' t‖ ^ 2) (Ioc a b) volume :=
+      (((hψ'_cont.norm.pow 2).integrableOn_Icc).mono_set Ioc_subset_Icc_self)
+    refine (memLp_two_iff_integrable_sq ?_).2 ?_
+    · exact ((hψ'_cont.mono Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc)
+    · simpa only [Real.norm_eq_abs, sq_abs] using hint2.integrable
+  have hwirt := TauCeti.integral_sq_le_of_eq_zero_of_hasDerivAt hab.le hψ_cont
+    (fun t ht ↦ hψ_deriv t (Ioo_subset_Icc_self ht)) hψ'_mem hψa hψb
   let H : ℝ → ℝ := fun t ↦ (1 / 2) * ϕ' t * ψ t ^ 2
   let H' : ℝ → ℝ := fun t ↦ (1 / 2) * ϕ'' t * ψ t ^ 2 + ϕ' t * ψ t * ψ' t
   have hH_deriv : ∀ t ∈ Icc a b, HasDerivAt H (H' t) t := by
@@ -166,7 +176,7 @@ theorem smooth_logConcave_wirtinger {a b : ℝ} (hab : a < b)
   have hpt : ∀ t ∈ Icc a b, ψ' t ^ 2 ≤ g t ^ 2 * Real.exp (ϕ t) - H' t := by
     intro t ht
     have hexp : Real.exp (ϕ t / 2) ^ 2 = Real.exp (ϕ t) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
     have hid : g t ^ 2 * Real.exp (ϕ t) - H' t - ψ' t ^ 2 =
@@ -237,7 +247,7 @@ theorem smooth_logConcave_wirtinger {a b : ℝ} (hab : a < b)
   have hB_eq : ∫ t in a..b, (-g' t * Real.exp (ϕ t / 2)) ^ 2 = B := by
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
     have hexp : Real.exp (ϕ t / 2) ^ 2 = Real.exp (ϕ t) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
     calc (-g' t * Real.exp (ϕ t / 2)) ^ 2 = g' t ^ 2 * Real.exp (ϕ t / 2) ^ 2 := by ring
@@ -431,15 +441,15 @@ private lemma smooth_concave_mollification {a b a' b' : ℝ}
   have hϕ_cont : ContinuousOn ϕ (Ioo a b) := hϕ.continuousOn isOpen_Ioo
   let ϕ_ext : ℝ → ℝ := fun t ↦ ϕ (projIcc a₀ b₀ ha₀b₀ t)
   have hϕ_ext_cont : Continuous ϕ_ext :=
-    (hϕ_cont.mono hIcc_sub).comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun t ↦ (projIcc a₀ b₀ ha₀b₀ t).2
+    (hϕ_cont.mono hIcc_sub).comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun t ↦ (projIcc a₀ b₀ ha₀b₀ t).property
   have hcomp : IsCompact (ϕ '' Icc a₀ b₀) :=
     isCompact_Icc.image_of_continuousOn (hϕ_cont.mono hIcc_sub)
   let C_low := sInf (ϕ '' Icc a₀ b₀)
   let C_high := sSup (ϕ '' Icc a₀ b₀)
   have hϕ_ext_mem : ∀ t : ℝ, ϕ_ext t ∈ Icc C_low C_high := fun t ↦
-    ⟨csInf_le hcomp.bddBelow ⟨_, (projIcc a₀ b₀ ha₀b₀ t).2, rfl⟩,
-     le_csSup hcomp.bddAbove ⟨_, (projIcc a₀ b₀ ha₀b₀ t).2, rfl⟩⟩
+    ⟨csInf_le hcomp.bddBelow ⟨_, (projIcc a₀ b₀ ha₀b₀ t).property, rfl⟩,
+     le_csSup hcomp.bddAbove ⟨_, (projIcc a₀ b₀ ha₀b₀ t).property, rfl⟩⟩
   let η := min (a' - a₀) (b₀ - b') / 2
   have hη : 0 < η := by
     have : 0 < min (a' - a₀) (b₀ - b') := lt_min (sub_pos.2 ha₀a') (sub_pos.2 hb'b₀)
@@ -537,7 +547,7 @@ private lemma smooth_concave_mollification {a b a' b' : ℝ}
         (nhdsWithin_mono t (fun _ h ↦ ne_of_gt h)))
       hslope_le
   · intro n t
-    exact (ρ n).normed_convolution_mem_Icc hϕ_ext_cont.locallyIntegrable hϕ_ext_mem t
+    exact (ρ n).normed_convolution_mem_Icc hϕ_ext_cont.locallyIntegrable (.of_forall hϕ_ext_mem) t
   · intro t ht
     have hrOut : Tendsto (fun n ↦ (ρ n).rOut) atTop (𝓝 0) := by
       simpa [ρ, mul_one, div_eq_mul_inv] using

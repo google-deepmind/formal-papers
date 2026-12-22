@@ -10,6 +10,8 @@ public import PaperLib.Analysis.Complex.SchwarzFunction
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Convex.Contractible
@@ -47,6 +49,11 @@ negative domain witnesses.
   `Complex.not_isRegularAnalyticCurve_frontier_unitSquare`,
   `Complex.not_exists_conformal_extension_cuspDomain`,
   `Complex.not_isRegularAnalyticCurve_frontier_cuspDomain`.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

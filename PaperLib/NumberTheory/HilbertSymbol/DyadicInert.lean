@@ -9,7 +9,8 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Symbol
-import TauCeti.NumberTheory.QuadraticForm.Global.Transport
+import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Basic
+import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Predicates
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.NatCastValuation
 
 /-!
@@ -74,6 +75,11 @@ for the norm-equation Hilbert symbol `TauCeti.hilbertSymbol`:
   `TauCeti.hilbertSymbol_five_two_padicTwo_eq_neg_one`,
   `TauCeti.hilbertSymbol_one_two_ne_five_two_padicTwo`,
   `TauCeti.hilbertSymbol_rat_two_inert_neg_one_neg_one`
+
+## References
+
+* Christine McMeekin, *On the Asymptotics of a Prime Spin Relation*, arXiv:1807.00892 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,7 +124,7 @@ theorem powerResidueSymbol_two_eq_ite {P : Ideal (𝓞 K)} [P.IsMaximal]
       have : CharP (𝓞 K ⧸ P) 2 := h2 ▸ ringChar.charP (𝓞 K ⧸ P)
       obtain ⟨n, hcard2⟩ := FiniteField.card (𝓞 K ⧸ P) 2
       rw [hcard2.2]
-      exact dvd_pow_self 2 n.2.ne'
+      exact dvd_pow_self 2 n.property.ne'
     rw [hcard] at hdvd
     exact Nat.not_coprime_of_dvd_of_dvd (by norm_num) hdvd dvd_rfl hP
   have hodd : Odd (Fintype.card (𝓞 K ⧸ P)) := by
@@ -660,9 +666,9 @@ private lemma powerResidueSymbolIdeal_eq_prod_primeFactors {𝔞 : Ideal (𝓞 K
     {a : 𝓞 K} :
     Ideal.powerResidueSymbolIdeal 𝔞 2 (Ideal.Quotient.mk 𝔞 a) =
       ∏ v ∈ (UniqueFactorizationMonoid.normalizedFactors 𝔞).toFinset.attach,
-        let P := v.1
+        let P := v.val
         have : P.IsMaximal :=
-          Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp v.2)
+          Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp v.property)
         Ideal.powerResidueSymbol P 2 (Ideal.Quotient.mk P a) ^ multiplicity P 𝔞 := by
   induction 𝔞 using UniqueFactorizationMonoid.induction_on_prime with
   | h₁ => exact absurd rfl h𝔞
@@ -689,9 +695,9 @@ private lemma powerResidueSymbolIdeal_eq_prod_primeFactors {𝔞 : Ideal (𝓞 K
       split_ifs with hQP <;> omega
     have h_rewrite (I : Ideal (𝓞 K)) :
         (∏ v ∈ (UniqueFactorizationMonoid.normalizedFactors I).toFinset.attach,
-          let Q := v.1
+          let Q := v.val
           have : Q.IsMaximal :=
-            Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp v.2)
+            Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp v.property)
           Ideal.powerResidueSymbol Q 2 (Ideal.Quotient.mk Q a) ^ multiplicity Q I) =
         ∏ Q ∈ (UniqueFactorizationMonoid.normalizedFactors I).toFinset,
           if hQ : Q.IsMaximal then
@@ -701,8 +707,8 @@ private lemma powerResidueSymbolIdeal_eq_prod_primeFactors {𝔞 : Ideal (𝓞 K
         (fun Q ↦ if hQ : Q.IsMaximal then
           Ideal.powerResidueSymbol Q 2 (Ideal.Quotient.mk Q a) ^ multiplicity Q I else 1)]
       refine Finset.prod_congr rfl fun v _ ↦ ?_
-      have hQ : v.1.IsMaximal :=
-        Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp v.2)
+      have hQ : v.val.IsMaximal :=
+        Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp v.property)
       simp [hQ]
     rw [h_rewrite (P * 𝔞), h_rewrite 𝔞, hnf, Multiset.toFinset_cons]
     by_cases hPmem : P ∈ (UniqueFactorizationMonoid.normalizedFactors 𝔞).toFinset
@@ -744,7 +750,7 @@ private lemma powerResidueSymbolIdeal_eq_prod_primeFactors {𝔞 : Ideal (𝓞 K
 private lemma exists_odd_place_of_mem_normalizedFactors {I : Ideal (𝓞 K)}
     (h2I : IsCoprime (Ideal.span {(2 : 𝓞 K)}) I) {P : Ideal (𝓞 K)}
     (hP : P ∈ UniqueFactorizationMonoid.normalizedFactors I) :
-    ∃ v : {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1}, v.1.asIdeal = P := by
+    ∃ v : {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1}, v.val.asIdeal = P := by
   have hPprime : Prime P := UniqueFactorizationMonoid.prime_of_normalized_factor P hP
   let v : HeightOneSpectrum (𝓞 K) := ⟨P, Ideal.isPrime_of_prime hPprime, hPprime.ne_zero⟩
   have hv2 : v.valuation K 2 = 1 := by
@@ -764,13 +770,13 @@ private noncomputable def oddPlacesOfIdeal {I : Ideal (𝓞 K)}
     Finset {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1} := by
   classical
   exact (UniqueFactorizationMonoid.normalizedFactors I).toFinset.attach.image fun P ↦
-    (exists_odd_place_of_mem_normalizedFactors h2I (Multiset.mem_toFinset.mp P.2)).choose
+    (exists_odd_place_of_mem_normalizedFactors h2I (Multiset.mem_toFinset.mp P.property)).choose
 
 /-- Membership in `oddPlacesOfIdeal` is membership of `v.asIdeal` in `normalizedFactors I`. -/
 private lemma mem_oddPlacesOfIdeal_iff {I : Ideal (𝓞 K)}
     (h2I : IsCoprime (Ideal.span {(2 : 𝓞 K)}) I)
     {v : {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1}} :
-    v ∈ oddPlacesOfIdeal h2I ↔ v.1.asIdeal ∈ UniqueFactorizationMonoid.normalizedFactors I := by
+    v ∈ oddPlacesOfIdeal h2I ↔ v.val.asIdeal ∈ UniqueFactorizationMonoid.normalizedFactors I := by
   classical
   simp only [oddPlacesOfIdeal, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
   constructor
@@ -778,7 +784,7 @@ private lemma mem_oddPlacesOfIdeal_iff {I : Ideal (𝓞 K)}
     rw [(exists_odd_place_of_mem_normalizedFactors h2I (Multiset.mem_toFinset.mp hP)).choose_spec]
     exact Multiset.mem_toFinset.mp hP
   · intro hv
-    refine ⟨v.1.asIdeal, Multiset.mem_toFinset.mpr hv, Subtype.ext (HeightOneSpectrum.ext ?_)⟩
+    refine ⟨v.val.asIdeal, Multiset.mem_toFinset.mpr hv, Subtype.ext (HeightOneSpectrum.ext ?_)⟩
     exact (exists_odd_place_of_mem_normalizedFactors h2I hv).choose_spec
 
 /-- Product of `(x, y)_v` over `oddPlacesOfIdeal h2I` when `y` has valuation `1` on `I`'s factors
@@ -788,42 +794,45 @@ private lemma prod_oddPlacesOfIdeal_hilbertSymbol {I : Ideal (𝓞 K)}
     (h2I : IsCoprime (Ideal.span {(2 : 𝓞 K)}) I) {a b : 𝓞 K}
     (ha0 : (a : K) ≠ 0) (hb0 : (b : K) ≠ 0) (haI : IsCoprime (Ideal.span {a}) I) :
     (∏ v ∈ oddPlacesOfIdeal h2I,
-        (((hilbertSymbol (v.1.unitAtFinitePlace (Units.mk0 (a : K) ha0))
-          (v.1.unitAtFinitePlace (Units.mk0 (b : K) hb0)) : ℤˣ) : ℤ) : 𝓞 K)) =
+        (((hilbertSymbol (v.val.unitAtFinitePlace (Units.mk0 (a : K) ha0))
+          (v.val.unitAtFinitePlace (Units.mk0 (b : K) hb0)) : ℤˣ) : ℤ) : 𝓞 K)) =
       ∏ P ∈ (UniqueFactorizationMonoid.normalizedFactors I).toFinset.attach,
-        let Q := P.1
+        let Q := P.val
         have : Q.IsMaximal :=
-          Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp P.2)
+          Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp P.property)
         Ideal.powerResidueSymbol Q 2 (Ideal.Quotient.mk Q a) ^
           multiplicity Q (Ideal.span {b}) := by
   classical
   dsimp only [oddPlacesOfIdeal]
   rw [Finset.prod_image]
   · refine Finset.prod_congr rfl fun P _ ↦ ?_
-    set v := (exists_odd_place_of_mem_normalizedFactors h2I (Multiset.mem_toFinset.mp P.2)).choose
-    have hvas : v.1.asIdeal = P.1 :=
-      (exists_odd_place_of_mem_normalizedFactors h2I (Multiset.mem_toFinset.mp P.2)).choose_spec
-    have hav : v.1.valuation K (a : K) = 1 := by
-      rw [show (a : K) = algebraMap (𝓞 K) K a from rfl, v.1.valuation_of_algebraMap,
-        v.1.intValuation_eq_one_iff]
+    set v :=
+      (exists_odd_place_of_mem_normalizedFactors h2I (Multiset.mem_toFinset.mp P.property)).choose
+    have hvas : v.val.asIdeal = P.val :=
+      (exists_odd_place_of_mem_normalizedFactors h2I
+        (Multiset.mem_toFinset.mp P.property)).choose_spec
+    have hav : v.val.valuation K (a : K) = 1 := by
+      rw [show (a : K) = algebraMap (𝓞 K) K a from rfl, v.val.valuation_of_algebraMap,
+        v.val.intValuation_eq_one_iff]
       intro haP
-      have htop : (⊤ : Ideal (𝓞 K)) ≤ v.1.asIdeal := by
+      have htop : (⊤ : Ideal (𝓞 K)) ≤ v.val.asIdeal := by
         rw [← Ideal.isCoprime_iff_sup_eq.mp haI]
-        exact sup_le ((Ideal.span_singleton_le_iff_mem v.1.asIdeal).mpr haP)
+        exact sup_le ((Ideal.span_singleton_le_iff_mem v.val.asIdeal).mpr haP)
           (hvas ▸ Ideal.le_of_dvd (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors
-            (Multiset.mem_toFinset.mp P.2)))
-      exact v.1.isPrime.ne_top (top_le_iff.mp htop)
-    rw [hilbertSymbol_unitAtFinitePlace_eq_powerResidueSymbol_pow_multiplicity v.2 ha0 hav hb0]
-    have : P.1.IsMaximal :=
-      Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp P.2)
+            (Multiset.mem_toFinset.mp P.property)))
+      exact v.val.isPrime.ne_top (top_le_iff.mp htop)
+    rw [hilbertSymbol_unitAtFinitePlace_eq_powerResidueSymbol_pow_multiplicity v.property ha0 hav
+      hb0]
+    have : P.val.IsMaximal :=
+      Ideal.isMaximal_of_mem_normalizedFactors (Multiset.mem_toFinset.mp P.property)
     exact powerResidueSymbol_pow_multiplicity_congr hvas a (Ideal.span {b})
   · intro P _ Q _ hPQ
     dsimp only at hPQ
     apply Subtype.ext
     have h1 := (exists_odd_place_of_mem_normalizedFactors h2I
-      (Multiset.mem_toFinset.mp P.2)).choose_spec
+      (Multiset.mem_toFinset.mp P.property)).choose_spec
     have h2 := (exists_odd_place_of_mem_normalizedFactors h2I
-      (Multiset.mem_toFinset.mp Q.2)).choose_spec
+      (Multiset.mem_toFinset.mp Q.property)).choose_spec
     rw [hPQ] at h1
     exact h1.symm.trans h2
 
@@ -839,8 +848,8 @@ theorem finprod_odd_hilbertSymbol_eq_powerResidueSymbolIdeal
     (ha_even : ∀ v : HeightOneSpectrum (𝓞 K), v.valuation K 2 = 1 →
       Even (multiplicity v.asIdeal (Ideal.span {a}))) :
     (((∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1},
-        hilbertSymbol (v.1.unitAtFinitePlace (Units.mk0 (a : K) ha0))
-          (v.1.unitAtFinitePlace (Units.mk0 (b : K) hb0)) : ℤˣ) : ℤ) : 𝓞 K) =
+        hilbertSymbol (v.val.unitAtFinitePlace (Units.mk0 (a : K) ha0))
+          (v.val.unitAtFinitePlace (Units.mk0 (b : K) hb0)) : ℤˣ) : ℤ) : 𝓞 K) =
       Ideal.powerResidueSymbolIdeal 𝔞 2 (Ideal.Quotient.mk 𝔞 a) := by
   have hbO : b ≠ 0 := fun hb ↦ hb0 (by simp [hb])
   have h𝔞0 : 𝔞 ≠ ⊥ := by
@@ -849,50 +858,51 @@ theorem finprod_odd_hilbertSymbol_eq_powerResidueSymbolIdeal
       Ideal.span_singleton_eq_bot] at hspan
     exact hbO hspan
   have hsupp : ∀ v : {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1},
-      hilbertSymbol (v.1.unitAtFinitePlace (Units.mk0 (a : K) ha0))
-        (v.1.unitAtFinitePlace (Units.mk0 (b : K) hb0)) ≠ 1 → v ∈ oddPlacesOfIdeal h2𝔞 := by
+      hilbertSymbol (v.val.unitAtFinitePlace (Units.mk0 (a : K) ha0))
+        (v.val.unitAtFinitePlace (Units.mk0 (b : K) hb0)) ≠ 1 → v ∈ oddPlacesOfIdeal h2𝔞 := by
     intro v hvne
     rw [mem_oddPlacesOfIdeal_iff]
     by_contra hvnotfac
-    have hnotdvd : ¬ v.1.asIdeal ∣ 𝔞 := by
+    have hnotdvd : ¬ v.val.asIdeal ∣ 𝔞 := by
       intro hdvd
-      have hprime : Prime v.1.asIdeal := Ideal.prime_of_isPrime v.1.ne_bot v.1.isPrime
+      have hprime : Prime v.val.asIdeal := Ideal.prime_of_isPrime v.val.ne_bot v.val.isPrime
       obtain ⟨q, hq, hass⟩ :=
         UniqueFactorizationMonoid.exists_mem_normalizedFactors_of_dvd h𝔞0 hprime.irreducible hdvd
       exact hvnotfac (associated_iff_eq.mp hass ▸ hq)
-    have hbval : v.1.valuation K (b : K) = 1 := by
-      rw [show (b : K) = algebraMap (𝓞 K) K b from rfl, v.1.valuation_of_algebraMap,
-        v.1.intValuation_eq_one_iff]
+    have hbval : v.val.valuation K (b : K) = 1 := by
+      rw [show (b : K) = algebraMap (𝓞 K) K b from rfl, v.val.valuation_of_algebraMap,
+        v.val.intValuation_eq_one_iff]
       intro hbP
-      have hdvd : v.1.asIdeal ∣ 𝔞 ^ h := by
+      have hdvd : v.val.asIdeal ∣ 𝔞 ^ h := by
         rw [← hspan]
-        exact Ideal.dvd_iff_le.mpr ((Ideal.span_singleton_le_iff_mem v.1.asIdeal).mpr hbP)
-      exact hnotdvd ((Ideal.prime_of_isPrime v.1.ne_bot v.1.isPrime).dvd_of_dvd_pow hdvd)
-    have : Invertible (2 : v.1.adicCompletion K) := invertibleOfNonzero two_ne_zero
+        exact Ideal.dvd_iff_le.mpr ((Ideal.span_singleton_le_iff_mem v.val.asIdeal).mpr hbP)
+      exact hnotdvd ((Ideal.prime_of_isPrime v.val.ne_bot v.val.isPrime).dvd_of_dvd_pow hdvd)
+    have : Invertible (2 : v.val.adicCompletion K) := invertibleOfNonzero two_ne_zero
     rw [hilbertSymbol_comm] at hvne
-    obtain ⟨m, hm⟩ := ha_even v.1 v.2
-    exact hvne (hilbertSymbol_unitAtFinitePlace_eq_one_of_even_valuation v.2 (by simpa using hbval)
-      (by rw [toAdd_normalizedValuation_unitAtFinitePlace_coe v.1 ha0, hm]
+    obtain ⟨m, hm⟩ := ha_even v.val v.property
+    exact hvne (hilbertSymbol_unitAtFinitePlace_eq_one_of_even_valuation v.property (by simpa using
+      hbval)
+      (by rw [toAdd_normalizedValuation_unitAtFinitePlace_coe v.val ha0, hm]
           exact ⟨m, by push_cast; ring⟩))
   rw [coe_finprod_units_eq_finset_prod hsupp,
     prod_oddPlacesOfIdeal_hilbertSymbol h2𝔞 ha0 hb0 ha𝔞,
     powerResidueSymbolIdeal_eq_prod_primeFactors h𝔞0]
   refine Finset.prod_congr rfl fun P _ ↦ ?_
-  have hPmem : P.1 ∈ UniqueFactorizationMonoid.normalizedFactors 𝔞 :=
-    Multiset.mem_toFinset.mp P.2
-  have hPprime : Prime P.1 := UniqueFactorizationMonoid.prime_of_normalized_factor P.1 hPmem
-  have hPmax : P.1.IsMaximal := Ideal.isMaximal_of_mem_normalizedFactors hPmem
-  have hmult : multiplicity P.1 (Ideal.span {b}) = h * multiplicity P.1 𝔞 := by
+  have hPmem : P.val ∈ UniqueFactorizationMonoid.normalizedFactors 𝔞 :=
+    Multiset.mem_toFinset.mp P.property
+  have hPprime : Prime P.val := UniqueFactorizationMonoid.prime_of_normalized_factor P.val hPmem
+  have hPmax : P.val.IsMaximal := Ideal.isMaximal_of_mem_normalizedFactors hPmem
+  have hmult : multiplicity P.val (Ideal.span {b}) = h * multiplicity P.val 𝔞 := by
     rw [hspan,
       UniqueFactorizationMonoid.multiplicity_eq_count_normalizedFactors hPprime.irreducible,
       UniqueFactorizationMonoid.multiplicity_eq_count_normalizedFactors hPprime.irreducible,
       UniqueFactorizationMonoid.normalizedFactors_pow, Multiset.count_nsmul]
-  have hsq : Ideal.powerResidueSymbol P.1 2 (Ideal.Quotient.mk P.1 a) ^ 2 = 1 := by
+  have hsq : Ideal.powerResidueSymbol P.val 2 (Ideal.Quotient.mk P.val a) ^ 2 = 1 := by
     refine Ideal.powerResidueSymbol_pow_eq_one fun h0 ↦ ?_
-    have haP : a ∈ P.1 := Ideal.Quotient.eq_zero_iff_mem.mp h0
-    have htop : (⊤ : Ideal (𝓞 K)) ≤ P.1 := by
+    have haP : a ∈ P.val := Ideal.Quotient.eq_zero_iff_mem.mp h0
+    have htop : (⊤ : Ideal (𝓞 K)) ≤ P.val := by
       rw [← Ideal.isCoprime_iff_sup_eq.mp ha𝔞]
-      exact sup_le ((Ideal.span_singleton_le_iff_mem P.1).mpr haP)
+      exact sup_le ((Ideal.span_singleton_le_iff_mem P.val).mpr haP)
         (Ideal.le_of_dvd (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hPmem))
     exact hPmax.ne_top (top_le_iff.mp htop)
   obtain ⟨m, hm⟩ := hh
@@ -909,8 +919,8 @@ theorem finprod_odd_hilbertSymbol_eq_powerResidueSymbolIdeal_mul
     (h2a : IsCoprime (Ideal.span {(2 : 𝓞 K)}) (Ideal.span {a}))
     (h2b : IsCoprime (Ideal.span {(2 : 𝓞 K)}) (Ideal.span {b})) :
     (((∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1},
-        hilbertSymbol (v.1.unitAtFinitePlace (Units.mk0 (a : K) ha0))
-          (v.1.unitAtFinitePlace (Units.mk0 (b : K) hb0)) : ℤˣ) : ℤ) : 𝓞 K) =
+        hilbertSymbol (v.val.unitAtFinitePlace (Units.mk0 (a : K) ha0))
+          (v.val.unitAtFinitePlace (Units.mk0 (b : K) hb0)) : ℤˣ) : ℤ) : 𝓞 K) =
       Ideal.powerResidueSymbolIdeal (Ideal.span {b}) 2 (Ideal.Quotient.mk (Ideal.span {b}) a) *
         Ideal.powerResidueSymbolIdeal (Ideal.span {a}) 2
           (Ideal.Quotient.mk (Ideal.span {a}) b) := by
@@ -923,35 +933,35 @@ theorem finprod_odd_hilbertSymbol_eq_powerResidueSymbolIdeal_mul
     rw [Finset.disjoint_left]
     intro v hvb hva
     rw [mem_oddPlacesOfIdeal_iff] at hvb hva
-    have htop : (⊤ : Ideal (𝓞 K)) ≤ v.1.asIdeal := by
+    have htop : (⊤ : Ideal (𝓞 K)) ≤ v.val.asIdeal := by
       rw [← Ideal.isCoprime_iff_sup_eq.mp hab]
       exact sup_le (Ideal.le_of_dvd (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hva))
         (Ideal.le_of_dvd (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hvb))
-    exact v.1.isPrime.ne_top (top_le_iff.mp htop)
+    exact v.val.isPrime.ne_top (top_le_iff.mp htop)
   have hmem_of_not_val_one {x : 𝓞 K} (hx0 : (x : K) ≠ 0)
       (h2x : IsCoprime (Ideal.span {(2 : 𝓞 K)}) (Ideal.span {x}))
       {v : {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1}}
-      (hxv : v.1.valuation K (x : K) ≠ 1) :
+      (hxv : v.val.valuation K (x : K) ≠ 1) :
       v ∈ oddPlacesOfIdeal h2x := by
     rw [mem_oddPlacesOfIdeal_iff]
-    have hxP : x ∈ v.1.asIdeal := by
-      rw [show (x : K) = algebraMap (𝓞 K) K x from rfl, v.1.valuation_of_algebraMap,
-        ne_eq, v.1.intValuation_eq_one_iff, not_not] at hxv
+    have hxP : x ∈ v.val.asIdeal := by
+      rw [show (x : K) = algebraMap (𝓞 K) K x from rfl, v.val.valuation_of_algebraMap,
+        ne_eq, v.val.intValuation_eq_one_iff, not_not] at hxv
       exact hxv
     have hxI0 : Ideal.span {x} ≠ ⊥ := mt Ideal.span_singleton_eq_bot.mp (fun h ↦ hx0 (by simp [h]))
-    have hprime : Prime v.1.asIdeal := Ideal.prime_of_isPrime v.1.ne_bot v.1.isPrime
+    have hprime : Prime v.val.asIdeal := Ideal.prime_of_isPrime v.val.ne_bot v.val.isPrime
     obtain ⟨q, hq, hass⟩ := UniqueFactorizationMonoid.exists_mem_normalizedFactors_of_dvd hxI0
       hprime.irreducible
-      (Ideal.dvd_iff_le.mpr ((Ideal.span_singleton_le_iff_mem v.1.asIdeal).mpr hxP))
+      (Ideal.dvd_iff_le.mpr ((Ideal.span_singleton_le_iff_mem v.val.asIdeal).mpr hxP))
     exact associated_iff_eq.mp hass ▸ hq
   have hsupp : ∀ v : {v : HeightOneSpectrum (𝓞 K) // v.valuation K 2 = 1},
-      hilbertSymbol (v.1.unitAtFinitePlace (Units.mk0 (a : K) ha0))
-        (v.1.unitAtFinitePlace (Units.mk0 (b : K) hb0)) ≠ 1 →
+      hilbertSymbol (v.val.unitAtFinitePlace (Units.mk0 (a : K) ha0))
+        (v.val.unitAtFinitePlace (Units.mk0 (b : K) hb0)) ≠ 1 →
       v ∈ oddPlacesOfIdeal h2b ∪ oddPlacesOfIdeal h2a := by
     intro v hvne
-    by_cases hbv : v.1.valuation K (b : K) = 1
-    · by_cases hav : v.1.valuation K (a : K) = 1
-      · exact absurd (hilbertSymbol_unitAtFinitePlace_eq_one v.2 (by simpa using hav)
+    by_cases hbv : v.val.valuation K (b : K) = 1
+    · by_cases hav : v.val.valuation K (a : K) = 1
+      · exact absurd (hilbertSymbol_unitAtFinitePlace_eq_one v.property (by simpa using hav)
           (by simpa using hbv)) hvne
       · exact Finset.mem_union_right _ (hmem_of_not_val_one ha0 h2a hav)
     · exact Finset.mem_union_left _ (hmem_of_not_val_one hb0 h2b hbv)
@@ -962,13 +972,13 @@ theorem finprod_odd_hilbertSymbol_eq_powerResidueSymbolIdeal_mul
   congr 1
   have hcomm :
       (∏ v ∈ oddPlacesOfIdeal h2a,
-        (((hilbertSymbol (v.1.unitAtFinitePlace (Units.mk0 (a : K) ha0))
-          (v.1.unitAtFinitePlace (Units.mk0 (b : K) hb0)) : ℤˣ) : ℤ) : 𝓞 K)) =
+        (((hilbertSymbol (v.val.unitAtFinitePlace (Units.mk0 (a : K) ha0))
+          (v.val.unitAtFinitePlace (Units.mk0 (b : K) hb0)) : ℤˣ) : ℤ) : 𝓞 K)) =
       ∏ v ∈ oddPlacesOfIdeal h2a,
-        (((hilbertSymbol (v.1.unitAtFinitePlace (Units.mk0 (b : K) hb0))
-          (v.1.unitAtFinitePlace (Units.mk0 (a : K) ha0)) : ℤˣ) : ℤ) : 𝓞 K) := by
+        (((hilbertSymbol (v.val.unitAtFinitePlace (Units.mk0 (b : K) hb0))
+          (v.val.unitAtFinitePlace (Units.mk0 (a : K) ha0)) : ℤˣ) : ℤ) : 𝓞 K) := by
     refine Finset.prod_congr rfl fun v _ ↦ ?_
-    have : Invertible (2 : v.1.adicCompletion K) := invertibleOfNonzero two_ne_zero
+    have : Invertible (2 : v.val.adicCompletion K) := invertibleOfNonzero two_ne_zero
     rw [hilbertSymbol_comm]
   rw [hcomm, prod_oddPlacesOfIdeal_hilbertSymbol h2a hb0 ha0 hab.symm]
 
@@ -1160,13 +1170,14 @@ theorem hilbertSymbol_rat_two_inert_neg_one_neg_one :
   have hgen : Rat.HeightOneSpectrum.natGenerator v₂ = 2 :=
     congrArg Subtype.val ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).apply_symm_apply _)
   have hv : v₂.asIdeal = Ideal.span {(2 : 𝓞 ℚ)} := by
-    let e := Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)
+    let e : 𝓞 ℚ →+* ℤ := Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)
     have hmap : v₂.asIdeal.map e = (Ideal.span {(2 : 𝓞 ℚ)}).map e := by
       rw [← Rat.HeightOneSpectrum.span_natGenerator v₂, hgen, Ideal.map_span, Set.image_singleton,
         map_ofNat]
       norm_cast
     have hcomap := congrArg (Ideal.comap e) hmap
-    simpa only [Ideal.comap_map_of_bijective _ e.bijective] using hcomap
+    simpa only [Ideal.comap_map_of_bijective e (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).bijective]
+      using hcomap
   exact hilbertSymbol_unitAtFinitePlace_two_inert_neg_one_neg_one hv
     (by simp [Module.finrank_self])
 

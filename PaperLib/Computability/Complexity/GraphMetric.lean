@@ -73,6 +73,12 @@ by composing `ArrayMachine` combinators (`iterate_unary`, `exists_lt`, `forall_l
   `Computability.cycleGraphFive_mem_selfCentered`, `Computability.cycleGraphFive_not_hasUniversal`,
   `Computability.botFinTwo_not_ediam_le_two`, `Computability.botFinTwo_not_mem_ediam_eq_two`,
   `Computability.botFinTwo_not_mem_radius_eq_two`.
+
+## References
+
+* Subramanian Arumugam, Suresh Manjanath Hegde, Shashanka Kulamarva, *An improved upper bound
+  for the domination number of a graph*, arXiv:2401.02765 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -150,11 +156,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (I : SimpleGraph.FinGraph) (i j : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I).getD (i.1 * I.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph I).getD (i.val * I.1 + j.val) false =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma getD_map_range_lt {n : ℕ} {f : ℕ → Bool} {k : ℕ} (hk : k < n) :
     ((List.range n).map f).getD k false = f k := by
@@ -248,10 +254,10 @@ theorem computableInPolyTime_compl_finGraph :
   have hv_lt : k % I.1 < I.1 := Nat.mod_lt k hpos
   let u : Fin I.1 := ⟨k / I.1, hu_lt⟩
   let v : Fin I.1 := ⟨k % I.1, hv_lt⟩
-  have hmul : u.1 * I.1 + v.1 = k := by
+  have hmul : u.val * I.1 + v.val = k := by
     dsimp only [u, v]; rw [Nat.mul_comm]; exact Nat.div_add_mod k I.1
   have hget : (SimpleGraph.encodeFinGraph ⟨I.1, I.2ᶜ⟩)[k]'hk0 =
-      (SimpleGraph.encodeFinGraph ⟨I.1, I.2ᶜ⟩).getD (u.1 * I.1 + v.1) false := by
+      (SimpleGraph.encodeFinGraph ⟨I.1, I.2ᶜ⟩).getD (u.val * I.1 + v.val) false := by
     rw [hmul, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk0, Option.getD_some]
   rw [hget, encodeFinGraph_getD_entry ⟨I.1, I.2ᶜ⟩ u v]
   simp only [List.getElem_map, List.getElem_range]
@@ -290,14 +296,14 @@ theorem finGraphHasUniversalBool_eq_true_iff (I : SimpleGraph.FinGraph) :
   constructor
   · rintro ⟨u, hu, hall⟩
     refine ⟨⟨u, hu⟩, fun v hne ↦ ?_⟩
-    rcases hall v.1 v.2 with heq | ⟨_, _, hadj⟩
+    rcases hall v.val v.isLt with heq | ⟨_, _, hadj⟩
     · exact (hne (Fin.ext heq)).elim
     · exact hadj
   · rintro ⟨u, hu⟩
-    refine ⟨u.1, u.2, fun v hv ↦ ?_⟩
-    by_cases heq : u.1 = v
+    refine ⟨u.val, u.isLt, fun v hv ↦ ?_⟩
+    by_cases heq : u.val = v
     · exact Or.inl heq
-    · exact Or.inr ⟨u.2, hv, hu (fun h ↦ heq (congrArg Fin.val h))⟩
+    · exact Or.inr ⟨u.isLt, hv, hu (fun h ↦ heq (congrArg Fin.val h))⟩
 
 /-- Deciding the existence of a universal vertex in `I : SimpleGraph.FinGraph` is computable in
 polynomial time under `SimpleGraph.encodeFinGraph`. -/
@@ -433,7 +439,7 @@ theorem getD_iterUnary_finGraphConnStep_eq_true_iff (I : SimpleGraph.FinGraph) (
       · exact Or.inr ⟨⟨u, hu⟩, (ih hu).mp hu_k, hadj⟩
     · rintro (hv_k | ⟨u, hu_k, hadj⟩)
       · exact Or.inl ((ih hv).mpr hv_k)
-      · exact Or.inr ⟨u.1, u.2, (ih u.2).mpr hu_k, u.2, hv, hadj⟩
+      · exact Or.inr ⟨u.val, u.isLt, (ih u.isLt).mpr hu_k, u.isLt, hv, hadj⟩
 
 /-- Polynomial-time connectedness decider for `I : SimpleGraph.FinGraph`, checking `0 < I.1` and
 that `I.1` breadth-first steps from vertex `0` reach every vertex `v < I.1`. -/
@@ -458,13 +464,14 @@ theorem finGraphIsConnectedBool_eq_true_iff (I : SimpleGraph.FinGraph) :
   constructor
   · rintro ⟨hpos, hall⟩
     have hreach : ∀ v : Fin I.1, I.2.Reachable ⟨0, hpos⟩ v := fun v ↦ by
-      have hed := (getD_iterUnary_finGraphConnStep_eq_true_iff I hpos I.1 v.2).mp (hall v.1 v.2)
+      have hed := (getD_iterUnary_finGraphConnStep_eq_true_iff I hpos I.1 v.isLt).mp
+          (hall v.val v.isLt)
       exact SimpleGraph.reachable_of_edist_ne_top (ne_top_of_le_ne_top (ENat.natCast_ne_top _) hed)
     have : Nonempty (Fin I.1) := ⟨⟨0, hpos⟩⟩
     exact ⟨fun u v ↦ (hreach u).symm.trans (hreach v)⟩
   · intro hconn
     obtain ⟨w₀⟩ := hconn.nonempty
-    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) w₀.2
+    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) w₀.isLt
     refine ⟨hpos, fun v hv ↦ (getD_iterUnary_finGraphConnStep_eq_true_iff I hpos I.1 hv).mpr ?_⟩
     exact (edist_lt_card_of_reachable (hconn ⟨0, hpos⟩ ⟨v, hv⟩)).le.trans_eq (by simp)
 
@@ -523,7 +530,7 @@ lemma finGraphEdiamLeTwoBool_def (I : SimpleGraph.FinGraph) :
 private lemma ediam_le_two_iff_commonNeighbors {V : Type*} (G : SimpleGraph V) :
     G.ediam ≤ 2 ↔ ∀ u v : V, u ≠ v → ¬ G.Adj u v → (G.commonNeighbors u v).Nonempty := by
   rw [SimpleGraph.ediam_le_iff]
-  simp only [← not_lt, SimpleGraph.two_lt_edist_iff, Set.nonempty_iff_ne_empty]
+  simp only [← not_lt, SimpleGraph.two_lt_edist_iff, ← Set.ne_empty_iff_nonempty]
   exact forall₂_congr fun _ _ ↦ by tauto
 
 /-- Exact soundness and completeness of `Computability.finGraphEdiamLeTwoBool`. -/
@@ -535,7 +542,8 @@ theorem finGraphEdiamLeTwoBool_eq_true_iff (I : SimpleGraph.FinGraph) :
     decide_eq_true_eq, List.any_eq_true, Bool.and_eq_true, finGraphAdjBool_eq_true_iff]
   constructor
   · intro hall u v hne hnadj
-    rcases hall u.1 u.2 v.1 v.2 with (heq | ⟨_, _, hadj⟩) | ⟨w, hw, ⟨_, _, huw⟩, ⟨_, _, hvw⟩⟩
+    rcases hall u.val u.isLt v.val v.isLt with
+        (heq | ⟨_, _, hadj⟩) | ⟨w, hw, ⟨_, _, huw⟩, ⟨_, _, hvw⟩⟩
     · exact (hne (Fin.ext heq)).elim
     · exact (hnadj hadj).elim
     · exact ⟨⟨w, hw⟩, (SimpleGraph.mem_commonNeighbors I.2).mpr ⟨huw, hvw⟩⟩
@@ -546,7 +554,7 @@ theorem finGraphEdiamLeTwoBool_eq_true_iff (I : SimpleGraph.FinGraph) :
       · exact Or.inl (Or.inr ⟨hu, hv, hadj⟩)
       · obtain ⟨w, hw⟩ := h ⟨u, hu⟩ ⟨v, hv⟩ (fun e ↦ heq (congrArg Fin.val e)) hadj
         obtain ⟨huw, hvw⟩ := (SimpleGraph.mem_commonNeighbors I.2).mp hw
-        exact Or.inr ⟨w.1, w.2, ⟨hu, w.2, huw⟩, ⟨hv, w.2, hvw⟩⟩
+        exact Or.inr ⟨w.val, w.isLt, ⟨hu, w.isLt, huw⟩, ⟨hv, w.isLt, hvw⟩⟩
 
 /-- Deciding `I.2.ediam ≤ 2` is computable in polynomial time under
 `SimpleGraph.encodeFinGraph`. -/
@@ -670,7 +678,7 @@ theorem getD_finGraphReachMatrix_eq_true_iff (I : SimpleGraph.FinGraph) (k : ℕ
       · exact Or.inr ⟨⟨w, hw⟩, (ih hu hw).mp huw, hwv⟩
     · rintro (huv | ⟨w, huw, hwv⟩)
       · exact Or.inl ((ih hu hv).mpr huv)
-      · exact Or.inr ⟨w.1, w.2, (ih hu w.2).mpr huw, w.2, hv, hwv⟩
+      · exact Or.inr ⟨w.val, w.isLt, (ih hu w.isLt).mpr huw, w.isLt, hv, hwv⟩
 
 /-- Computing the `k`-step all-pairs reachability matrix `finGraphReachMatrix I k` from `(I, k)`
 (with `k` in unary) is computable in polynomial time. -/
@@ -768,7 +776,8 @@ private lemma finGraphAllPairsWithinBool_eq_true_iff (I : SimpleGraph.FinGraph) 
   simp only [List.mem_range]
   constructor
   · intro hall u v
-    exact (getD_finGraphReachMatrix_eq_true_iff I k u.2 v.2).mp (hall _ (by nlinarith [u.2, v.2]))
+    exact (getD_finGraphReachMatrix_eq_true_iff I k u.isLt v.isLt).mp (hall _
+        (by nlinarith [u.isLt, v.isLt]))
   · intro hed idx hidx
     have hpos : 0 < I.1 := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hidx
     have hu : idx / I.1 < I.1 := Nat.div_lt_of_lt_mul hidx
@@ -798,10 +807,10 @@ private lemma finGraphExistsEccentLeBool_eq_true_iff {I : SimpleGraph.FinGraph} 
   constructor
   · rintro ⟨u, hu, hall⟩
     refine I.2.radius_le_eccent.trans (I.2.eccent_le_iff ⟨u, hu⟩ k |>.mpr fun v ↦ ?_)
-    exact (getD_finGraphReachMatrix_eq_true_iff I k hu v.2).mp (hall v.1 v.2)
+    exact (getD_finGraphReachMatrix_eq_true_iff I k hu v.isLt).mp (hall v.val v.isLt)
   · intro hr
     obtain ⟨u, hu⟩ := I.2.exists_eccent_eq_radius
-    refine ⟨u.1, u.2, fun v hv ↦ (getD_finGraphReachMatrix_eq_true_iff I k u.2 hv).mpr ?_⟩
+    refine ⟨u.val, u.isLt, fun v hv ↦ (getD_finGraphReachMatrix_eq_true_iff I k u.isLt hv).mpr ?_⟩
     exact (I.2.eccent_le_iff u k |>.mp (hu.trans_le hr)) ⟨v, hv⟩
 
 private lemma count_range_lt_eq (n d : ℕ) (hdn : d ≤ n) :
@@ -854,7 +863,7 @@ private lemma toNat_radius_eq_count_finGraph (I : SimpleGraph.FinGraph) :
       else 0 := by
   by_cases hconn : I.2.Connected
   · obtain ⟨w₀⟩ := hconn.nonempty
-    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) w₀.2
+    have hpos : 0 < I.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) w₀.isLt
     have htrue : finGraphIsConnectedBool I = true :=
       (finGraphIsConnectedBool_eq_true_iff I).mpr hconn
     simp only [htrue, ↓reduceIte]
@@ -930,7 +939,7 @@ theorem inP_selfCentered_finGraph :
   simp only [d, Set.mem_ofPred_eq, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
     decide_eq_true_eq, Bool.eq_false_iff, ne_eq, finGraphIsConnectedBool_eq_true_iff]
   by_cases h0 : I.1 = 0
-  · have : IsEmpty (Fin I.1) := ⟨fun x ↦ by have := x.2; omega⟩
+  · have : IsEmpty (Fin I.1) := ⟨fun x ↦ by have := x.isLt; omega⟩
     rw [SimpleGraph.radius_eq_top_of_isEmpty, SimpleGraph.ediam_eq_zero_of_subsingleton]
     simp [h0]
   · have hpos : 0 < I.1 := Nat.pos_of_ne_zero h0
@@ -963,11 +972,11 @@ theorem inP_ediam_eq_finGraph (t : ℕ) :
   simp only [d, Set.mem_ofPred_eq, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
     finGraphIsConnectedBool_eq_true_iff]
   by_cases h0 : I.1 = 0
-  · have : Subsingleton (Fin I.1) := ⟨fun a b ↦ Fin.ext (by have := a.2; omega)⟩
+  · have : Subsingleton (Fin I.1) := ⟨fun a b ↦ Fin.ext (by have := a.isLt; omega)⟩
     rw [SimpleGraph.ediam_eq_zero_of_subsingleton]
     have hnc : ¬ I.2.Connected := fun hc ↦ by
       obtain ⟨w₀⟩ := hc.nonempty
-      have := w₀.2; omega
+      have := w₀.isLt; omega
     simp [h0, hnc, eq_comm]
   · have hpos : 0 < I.1 := Nat.pos_of_ne_zero h0
     have hne : Nonempty (Fin I.1) := ⟨⟨0, hpos⟩⟩

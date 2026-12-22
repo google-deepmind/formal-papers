@@ -79,6 +79,9 @@ procedure and discrete-time random walks, all proved under standard Lean axioms 
   Statistics, Springer, New York, 1985, `doi:10.1007/978-1-4757-1862-1`.
 * A. Tartakovsky, I. Nikiforov, and M. Basseville, *Sequential Analysis: Hypothesis Testing and
   Changepoint Detection*, Chapman and Hall/CRC, 2014, `doi:10.1201/b17279`.
+* Patrick Vincent Lubenia, Taposh Banerjee, *Robust Quickest Change Detection with
+  Cost-Efficient Experiment Design and Unknown Post-Change Model*, arXiv:2610.16055 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -626,12 +629,13 @@ theorem firstNegPassage_def {Ω : Type*} (Z : ℕ → Ω → ℝ) (ω : Ω) :
   rw [firstNegPassage]
 
 /-- `firstNegPassage Z` coincides with
-`MeasureTheory.hittingAfter (partialSumProcess Z) (Set.Iio 0) 1`. -/
+`fun ω ↦ Function.hittingAfter (partialSumProcess Z · ω) (Set.Iio 0) 1`. -/
 theorem firstNegPassage_eq_hittingAfter {Ω : Type*} (Z : ℕ → Ω → ℝ) :
-    firstNegPassage Z = hittingAfter (partialSumProcess Z) (Set.Iio 0) 1 := by
+    firstNegPassage Z =
+      fun ω ↦ Function.hittingAfter (partialSumProcess Z · ω) (Set.Iio 0) 1 := by
   ext ω
   classical
-  rw [firstNegPassage_def, hittingAfter_def]
+  rw [firstNegPassage_def, Function.hittingAfter_def]
   simp only [Set.mem_Iio]
   split_ifs with h
   · refine le_antisymm (natCast_eq_some _ ▸
@@ -654,7 +658,7 @@ theorem one_le_firstNegPassage {Ω : Type*} (Z : ℕ → Ω → ℝ) (ω : Ω) :
 theorem firstNegPassage_le_iff {Ω : Type*} {Z : ℕ → Ω → ℝ} {n : ℕ} {ω : Ω} :
     firstNegPassage Z ω ≤ (n : WithTop ℕ) ↔
       ∃ k ≤ n, 1 ≤ k ∧ partialSumProcess Z k ω < 0 := by
-  rw [firstNegPassage_eq_hittingAfter, natCast_eq_some, hittingAfter_le_iff]
+  rw [firstNegPassage_eq_hittingAfter, natCast_eq_some, Function.hittingAfter_le_iff]
   simp only [Set.mem_Iio]
   exact ⟨fun ⟨k, ⟨hk1, hkn⟩, hklt⟩ ↦ ⟨k, hkn, hk1, hklt⟩,
     fun ⟨k, hkn, hk1, hklt⟩ ↦ ⟨k, ⟨hk1, hkn⟩, hklt⟩⟩
@@ -663,7 +667,7 @@ theorem firstNegPassage_le_iff {Ω : Type*} {Z : ℕ → Ω → ℝ} {n : ℕ} {
 @[simp, grind =]
 theorem firstNegPassage_eq_top_iff {Ω : Type*} {Z : ℕ → Ω → ℝ} {ω : Ω} :
     firstNegPassage Z ω = ⊤ ↔ ∀ n, 1 ≤ n → 0 ≤ partialSumProcess Z n ω := by
-  rw [firstNegPassage_eq_hittingAfter, hittingAfter_eq_top_iff]
+  rw [firstNegPassage_eq_hittingAfter, Function.hittingAfter_eq_top_iff]
   simp
 
 /-- `firstNegPassage Z` is an `ℱ`-stopping time whenever `Z n` is
@@ -682,7 +686,7 @@ private lemma partialSumProcess_nonneg_of_lt_firstNegPassage {Ω : Type*} {Z : �
   | zero => simp
   | succ m =>
     rw [firstNegPassage_eq_hittingAfter, natCast_eq_some] at hk
-    exact not_lt.mp (notMem_of_lt_hittingAfter hk (Nat.succ_pos m))
+    exact not_lt.mp (Function.notMem_of_lt_hittingAfter (Nat.succ_pos m) hk)
 
 private lemma firstNegPassage_mono_of_le {Ω : Type*} {Z₁ Z₂ : ℕ → Ω → ℝ} {ω : Ω}
     (h : ∀ k, Z₁ k ω ≤ Z₂ k ω) :
@@ -780,7 +784,7 @@ theorem lintegral_firstNegPassage_lt_top {Ω : Type*} [MeasurableSpace Ω]
 private lemma add_one_lt_exp_of_ne_zero {y : ℝ} (hy : y ≠ 0) : y + 1 < Real.exp y := by
   have hhalf : y / 2 + 1 ≤ Real.exp (y / 2) := Real.add_one_le_exp _
   have hexp_sq : Real.exp y = Real.exp (y / 2) ^ 2 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     ring_nf
   by_cases hneg : y / 2 + 1 ≤ 0
   · linarith [Real.exp_pos y]

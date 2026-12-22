@@ -3,6 +3,7 @@ module
 public import PaperLib.NumberTheory.LSeries.LerchFunctionalEquation
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
@@ -30,6 +31,11 @@ $a \mapsto \cot(\pi a)$ in terms of `HurwitzZeta.expZeta`.
   `LerchZeta.lerchPhi` at nonpositive integers $1 - j$ ($j \ge 1$) in terms of Euler polynomials.
 - `HurwitzZeta.iteratedDeriv_cot_pi_mul_eq_expZeta`: iterated derivative of $a \mapsto \cot(\pi a)$
   expressed in terms of `HurwitzZeta.expZeta`.
+
+## References
+
+* Yuan He, *Reciprocity formulas for certain generalized Hardy-Berndt sums*, arXiv:2401.00774
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,7 +79,7 @@ private lemma exp_two_pi_I_mul_nat_half (n : ℕ) :
       Complex.exp_pi_mul_I]
   rw [show 2 * (π : ℂ) * I * (n : ℂ) * ((1 / 2 : ℝ) : ℂ) =
       (n : ℂ) * (2 * (π : ℂ) * I * ((1 / 2 : ℝ) : ℂ)) by ring,
-    Complex.exp_nat_mul, h1]
+    Complex.exp_natCast_mul, h1]
 
 /-- Dirichlet series for `alternatingHurwitzZeta` when $x > 0$ and $\mathrm{Re}(s) > 1$. -/
 theorem hasSum_alternatingHurwitzZeta_of_one_lt_re {x : ℝ} (hx : 0 < x) {s : ℂ} (hs : 1 < s.re) :
@@ -400,9 +406,8 @@ private lemma alternatingHurwitzZeta_neg_nat_Ioc (j : ℕ) {x : ℝ} (hx0 : 0 < 
         have hpow0 : (-1 : ℂ) ^ (2 * m) = 1 := Even.neg_one_pow ⟨m, by omega⟩
         have hmul0 : ((((2 * m : ℕ) + x : ℝ) : ℝ) : ℂ) ^ z =
             (2 : ℂ) ^ z * ((m : ℂ) + ((x / 2 : ℝ) : ℂ)) ^ z := by
-          have hpos : 0 ≤ (m : ℝ) + x / 2 := by positivity
           rw [show (((2 * m : ℕ) + x : ℝ) : ℝ) = (2 : ℝ) * ((m : ℝ) + x / 2) by push_cast; ring,
-            ofReal_mul, mul_cpow_ofReal_nonneg zero_le_two hpos]
+            ofReal_mul, ofReal_mul_cpow zero_le_two]
           push_cast; rfl
         rw [hpow0, hmul0, cpow_neg]
         field_simp [h2nz]
@@ -413,10 +418,9 @@ private lemma alternatingHurwitzZeta_neg_nat_Ioc (j : ℕ) {x : ℝ} (hx0 : 0 < 
         have hpow1 : (-1 : ℂ) ^ (2 * m + 1) = -1 := Odd.neg_one_pow ⟨m, by omega⟩
         have hmul1 : ((((2 * m + 1 : ℕ) + x : ℝ) : ℝ) : ℂ) ^ z =
             (2 : ℂ) ^ z * ((m : ℂ) + (((x + 1) / 2 : ℝ) : ℂ)) ^ z := by
-          have hpos : 0 ≤ (m : ℝ) + (x + 1) / 2 := by positivity
           rw [show (((2 * m + 1 : ℕ) + x : ℝ) : ℝ) = (2 : ℝ) * ((m : ℝ) + (x + 1) / 2) by
               push_cast; ring,
-            ofReal_mul, mul_cpow_ofReal_nonneg zero_le_two hpos]
+            ofReal_mul, ofReal_mul_cpow zero_le_two]
           push_cast; rfl
         rw [hpow1, hmul1, cpow_neg]
         field_simp [h2nz]
@@ -544,11 +548,8 @@ theorem lerchPhi_one_sub_fract_div_neg_nat {j : ℕ} (hj : 0 < j) {b : ℤ} (hb 
     have hsum_blocks : HasSum (fun m : ℕ ↦
         ∑ l : Fin b.natAbs,
           Complex.exp (2 * (π : ℂ) * I * ((m * b.natAbs + (l : ℕ) : ℕ) : ℂ) * ((-θ : ℝ) : ℂ)) /
-            (((m * b.natAbs + (l : ℕ) : ℕ) + x : ℝ) : ℂ) ^ s) (lerchPhi (-θ) x s) := by
-      exact ((Nat.divModEquiv b.natAbs).symm.hasSum_iff.mpr
-        (hasSum_lerchPhi_of_one_lt_re (-θ) hx hs)).sum_fiberwise_of_fintype.congr_fun fun m ↦
-        Finset.sum_congr rfl fun l _ ↦ by
-          simp only [Function.comp_apply, Nat.divModEquiv_symm_apply]
+            (((m * b.natAbs + (l : ℕ) : ℕ) + x : ℝ) : ℂ) ^ s) (lerchPhi (-θ) x s) :=
+      (hasSum_lerchPhi_of_one_lt_re (-θ) hx hs).sum_fin_mul_add_nat b.natAbs
     have hterm : ∀ l : Fin b.natAbs,
         HasSum (fun m : ℕ ↦
           Complex.exp (2 * (π : ℂ) * I * ((m * b.natAbs + (l : ℕ) : ℕ) : ℂ) *
@@ -583,7 +584,7 @@ theorem lerchPhi_one_sub_fract_div_neg_nat {j : ℕ} (hj : 0 < j) {b : ℤ} (hb 
             have hbb : (b.natAbs : ℂ) = (b : ℂ) := (div_eq_one_iff_eq hbC).mp h1
             rw [hbb]; field_simp [hbC]; ring
           rw [harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one,
-            Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+            Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
         · have harg : 2 * (π : ℂ) * I * ((m * b.natAbs : ℕ) : ℂ) * ((-θ : ℝ) : ℂ) =
               (m : ℂ) * ((π : ℂ) * I) + (((m * (r - 1) : ℤ) : ℂ) * (2 * (π : ℂ) * I)) := by
             dsimp only [θ]; push_cast
@@ -591,7 +592,7 @@ theorem lerchPhi_one_sub_fract_div_neg_nat {j : ℕ} (hj : 0 < j) {b : ℤ} (hb 
               linear_combination (div_eq_iff hbC).mp h1
             rw [hbb]; field_simp [hbC]; ring
           rw [harg, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one,
-            Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+            Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
       have hexp_l : Complex.exp (-2 * (π : ℂ) * I * ((l : ℕ) : ℂ) * (r : ℂ) / (b : ℂ) +
           (π : ℂ) * I * ((l : ℕ) : ℂ) / (b : ℂ)) =
           Complex.exp (2 * (π : ℂ) * I * ((l : ℕ) : ℂ) * ((-θ : ℝ) : ℂ)) := by
@@ -599,8 +600,7 @@ theorem lerchPhi_one_sub_fract_div_neg_nat {j : ℕ} (hj : 0 < j) {b : ℤ} (hb 
       have hden : (((|(b : ℝ)| : ℝ) : ℂ) ^ s) *
           ((((m : ℝ) + (((l : ℕ) : ℝ) + x) / |(b : ℝ)| : ℝ) : ℂ) ^ s) =
           (((m * b.natAbs + (l : ℕ) : ℕ) + x : ℝ) : ℂ) ^ s := by
-        have hpos : 0 ≤ (m : ℝ) + (((l : ℕ) : ℝ) + x) / |(b : ℝ)| := by positivity
-        rw [← mul_cpow_ofReal_nonneg hbabs_pos.le hpos, ← ofReal_mul, hbabs_eq]
+        rw [← ofReal_mul_cpow hbabs_pos.le, ← ofReal_mul, hbabs_eq]
         congr 2
         push_cast
         have hbnz : (b.natAbs : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
@@ -1064,7 +1064,7 @@ theorem iteratedDeriv_cot_pi_mul_eq_expZeta {j : ℕ} (hj : 0 < j) {u : ℝ}
       have hexp_pos : Complex.exp ((π : ℂ) * I * ((k + 1 : ℕ) : ℂ) / 2) = I ^ (k + 1) := by
         rw [show (π : ℂ) * I * ((k + 1 : ℕ) : ℂ) / 2 =
             ((k + 1 : ℕ) : ℂ) * ((π : ℂ) * I / 2) by ring,
-          Complex.exp_nat_mul, hexp1]
+          Complex.exp_natCast_mul, hexp1]
       have hexp_neg : Complex.exp (-(π : ℂ) * I * ((k + 1 : ℕ) : ℂ) / 2) =
           (-1 : ℂ) ^ (k + 1) * I ^ (k + 1) := by
         rw [show -(π : ℂ) * I * ((k + 1 : ℕ) : ℂ) / 2 =

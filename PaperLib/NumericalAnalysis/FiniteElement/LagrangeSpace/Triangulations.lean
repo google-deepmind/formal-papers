@@ -21,6 +21,12 @@ standard Lean axioms:
    forward the Kuhn triangulation of $(0, 1)^2$ via `FiniteElement.boxAffineMap a b`, together with
    quasi-uniform shape regularity independent of $N$ in
    `FiniteElement.isQuasiUniformShapeRegular_uniformRectangleTriangulation`.
+
+## References
+
+* Arushi Arushi, Naresh Kumar, *A High-Order Conformal FEM for Multidimensional Nonlinear
+  Collisional Breakage Equations: Analysis and Computation*, arXiv:2604.10613 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,8 +61,8 @@ private lemma dist_euclidean1 (x y : EuclideanSpace ℝ (Fin 1)) : dist x y = |x
 
 private def uniformIntervalCell {a b : Fin 1 → ℝ} (hab : a 0 < b 0) {N : ℕ} (hN : 1 ≤ N)
     (i : Fin N) : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin 1)) 1 where
-  points := ![WithLp.toLp 2 (fun _ : Fin 1 ↦ a 0 + (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0)),
-    WithLp.toLp 2 (fun _ : Fin 1 ↦ a 0 + ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0))]
+  points := ![WithLp.toLp 2 (fun _ : Fin 1 ↦ a 0 + (i.val : ℝ) / (N : ℝ) * (b 0 - a 0)),
+    WithLp.toLp 2 (fun _ : Fin 1 ↦ a 0 + ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0))]
   independent := by
     rw [affineIndependent_iff_linearIndependent_vsub ℝ _ (0 : Fin 2),
       ← linearIndependent_equiv (finSuccAboveEquiv (0 : Fin 2))]
@@ -64,8 +70,8 @@ private def uniformIntervalCell {a b : Fin 1 → ℝ} (hab : a 0 < b 0) {N : ℕ
     fin_cases j
     have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 1) ↦ v 0) hg
     have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
-    have hdiff : (a 0 + ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)) -
-        (a 0 + (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0)) = (b 0 - a 0) / (N : ℝ) := by
+    have hdiff : (a 0 + ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)) -
+        (a 0 + (i.val : ℝ) / (N : ℝ) * (b 0 - a 0)) = (b 0 - a 0) / (N : ℝ) := by
       push_cast; field_simp [hNpos.ne']; ring
     simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton,
       Function.comp_apply, finSuccAboveEquiv_apply, Fin.succAbove_zero, Fin.succ_zero_eq_one,
@@ -77,11 +83,11 @@ private def uniformIntervalCell {a b : Fin 1 → ℝ} (hab : a 0 < b 0) {N : ℕ
 private lemma mem_uniformIntervalCell_closedInterior_iff {a b : Fin 1 → ℝ} (hab : a 0 < b 0)
     {N : ℕ} (hN : 1 ≤ N) (i : Fin N) (x : EuclideanSpace ℝ (Fin 1)) :
     x ∈ (uniformIntervalCell hab hN i).closedInterior ↔
-      a 0 + (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0) ≤ x 0 ∧
-        x 0 ≤ a 0 + ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) := by
+      a 0 + (i.val : ℝ) / (N : ℝ) * (b 0 - a 0) ≤ x 0 ∧
+        x 0 ≤ a 0 + ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) := by
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
-  let xL : ℝ := a 0 + (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0)
-  let xR : ℝ := a 0 + ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)
+  let xL : ℝ := a 0 + (i.val : ℝ) / (N : ℝ) * (b 0 - a 0)
+  let xR : ℝ := a 0 + ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)
   have hpos : 0 < xR - xL := by
     have : xR - xL = (b 0 - a 0) / (N : ℝ) := by
       dsimp [xL, xR]; push_cast; field_simp [hNpos.ne']; ring
@@ -133,24 +139,26 @@ def uniformIntervalTriangulation {a b : Fin 1 → ℝ} (hab : a 0 < b 0) {N : �
       · let i : Fin N := ⟨N - 1, by omega⟩
         refine ⟨_, ⟨i, rfl⟩, (mem_uniformIntervalCell_closedInterior_iff hab hN i x).mpr ?_⟩
         have hx0 : x 0 = b 0 := by linarith [(div_eq_one_iff_eq hba.ne').mp ht_eq]
-        have hcast : ((i.1 + 1 : ℕ) : ℝ) = (N : ℝ) := by
+        have hcast : ((i.val + 1 : ℕ) : ℝ) = (N : ℝ) := by
           change ((N - 1 + 1 : ℕ) : ℝ) = (N : ℝ); exact_mod_cast Nat.sub_add_cancel hN
-        have hle1 : (i.1 : ℝ) / (N : ℝ) ≤ 1 := (div_le_one hNpos).mpr (by exact_mod_cast i.2.le)
+        have hle1 : (i.val : ℝ) / (N : ℝ) ≤ 1 :=
+            (div_le_one hNpos).mpr (by exact_mod_cast i.isLt.le)
         rw [hx0, hcast, div_self hNpos.ne', one_mul]; exact ⟨by nlinarith, by linarith⟩
       · have hmul_nn : 0 ≤ t * (N : ℝ) := mul_nonneg ht0 hNpos.le
         let i : Fin N := ⟨Nat.floor (t * (N : ℝ)),
           Nat.cast_lt (α := ℝ).mp <|
             (Nat.floor_le hmul_nn).trans_lt (by nlinarith [lt_of_le_of_ne ht1 ht_eq])⟩
         refine ⟨_, ⟨i, rfl⟩, (mem_uniformIntervalCell_closedInterior_iff hab hN i x).mpr ?_⟩
-        have h1 : (i.1 : ℝ) / (N : ℝ) ≤ t := (div_le_iff₀ hNpos).mpr (Nat.floor_le hmul_nn)
-        have h2 : t ≤ ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) := by
+        have h1 : (i.val : ℝ) / (N : ℝ) ≤ t := (div_le_iff₀ hNpos).mpr (Nat.floor_le hmul_nn)
+        have h2 : t ≤ ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) := by
           rw [le_div_iff₀ hNpos]; push_cast; exact (Nat.lt_floor_add_one _).le
         have hx_eq : x 0 = a 0 + t * (b 0 - a 0) := by dsimp [t]; field_simp [hba.ne']; ring
         rw [hx_eq]; exact ⟨by nlinarith, by nlinarith⟩
     · rintro ⟨_, ⟨i, rfl⟩, hx⟩
       rw [mem_uniformIntervalCell_closedInterior_iff] at hx
-      have h0 : 0 ≤ (i.1 : ℝ) / (N : ℝ) := div_nonneg (Nat.cast_nonneg _) hNpos.le
-      have h1 : ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 1 := (div_le_one hNpos).mpr (by exact_mod_cast i.2)
+      have h0 : 0 ≤ (i.val : ℝ) / (N : ℝ) := div_nonneg (Nat.cast_nonneg _) hNpos.le
+      have h1 : ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 1 :=
+          (div_le_one hNpos).mpr (by exact_mod_cast i.isLt)
       exact ⟨by nlinarith, by nlinarith⟩
   pairwise_disjoint_interior := by
     classical
@@ -161,8 +169,8 @@ def uniformIntervalTriangulation {a b : Fin 1 → ℝ} (hab : a 0 < b 0) {N : �
     have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
     have hba : 0 < b 0 - a 0 := sub_pos.mpr hab
     have hopen : ∀ (i : Fin N), x ∈ interior (uniformIntervalCell hab hN i).closedInterior →
-        a 0 + (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0) < x 0 ∧
-          x 0 < a 0 + ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) := fun i hxi ↦ by
+        a 0 + (i.val : ℝ) / (N : ℝ) * (b 0 - a 0) < x 0 ∧
+          x 0 < a 0 + ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) := fun i hxi ↦ by
       obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hxi)
       have hxl : (WithLp.toLp 2 fun _ : Fin 1 ↦ x 0 - δ / 2) ∈ Metric.ball x δ := by
         rw [Metric.mem_ball, dist_euclidean1]
@@ -177,12 +185,12 @@ def uniformIntervalTriangulation {a b : Fin 1 → ℝ} (hab : a 0 < b 0) {N : �
       change _ ≤ x 0 - δ / 2 at hl; change x 0 + δ / 2 ≤ _ at hr
       exact ⟨by linarith, by linarith⟩
     obtain ⟨l₁, u₁⟩ := hopen i₁ hx₁; obtain ⟨l₂, u₂⟩ := hopen i₂ hx₂
-    have h1 : (i₁.1 : ℝ) < ((i₂.1 + 1 : ℕ) : ℝ) :=
+    have h1 : (i₁.val : ℝ) < ((i₂.val + 1 : ℕ) : ℝ) :=
       (div_lt_div_iff_of_pos_right hNpos).mp (by nlinarith)
-    have h2 : (i₂.1 : ℝ) < ((i₁.1 + 1 : ℕ) : ℝ) :=
+    have h2 : (i₂.val : ℝ) < ((i₁.val + 1 : ℕ) : ℝ) :=
       (div_lt_div_iff_of_pos_right hNpos).mp (by nlinarith)
-    have hnat1 : i₁.1 < i₂.1 + 1 := by exact_mod_cast h1
-    have hnat2 : i₂.1 < i₁.1 + 1 := by exact_mod_cast h2
+    have hnat1 : i₁.val < i₂.val + 1 := by exact_mod_cast h1
+    have hnat2 : i₂.val < i₁.val + 1 := by exact_mod_cast h2
     exact hi (Fin.ext (by omega))
   conforming := by
     classical
@@ -193,34 +201,34 @@ def uniformIntervalTriangulation {a b : Fin 1 → ℝ} (hab : a 0 < b 0) {N : �
     · rw [mem_uniformIntervalCell_closedInterior_iff] at hx₁ hx₂
       have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
       have hba : 0 < b 0 - a 0 := sub_pos.mpr hab
-      have h1 : (i₁.1 : ℝ) ≤ ((i₂.1 + 1 : ℕ) : ℝ) :=
+      have h1 : (i₁.val : ℝ) ≤ ((i₂.val + 1 : ℕ) : ℝ) :=
         (div_le_div_iff_of_pos_right hNpos).mp (by nlinarith)
-      have h2 : (i₂.1 : ℝ) ≤ ((i₁.1 + 1 : ℕ) : ℝ) :=
+      have h2 : (i₂.val : ℝ) ≤ ((i₁.val + 1 : ℕ) : ℝ) :=
         (div_le_div_iff_of_pos_right hNpos).mp (by nlinarith)
-      have hnat1 : i₁.1 ≤ i₂.1 + 1 := by exact_mod_cast h1
-      have hnat2 : i₂.1 ≤ i₁.1 + 1 := by exact_mod_cast h2
-      have hcases : i₁.1 + 1 = i₂.1 ∨ i₂.1 + 1 = i₁.1 := by
-        have : i₁.1 ≠ i₂.1 := fun h ↦ hne (Fin.ext h); omega
+      have hnat1 : i₁.val ≤ i₂.val + 1 := by exact_mod_cast h1
+      have hnat2 : i₂.val ≤ i₁.val + 1 := by exact_mod_cast h2
+      have hcases : i₁.val + 1 = i₂.val ∨ i₂.val + 1 = i₁.val := by
+        have : i₁.val ≠ i₂.val := fun h ↦ hne (Fin.ext h); omega
       rcases hcases with h12 | h21
-      · have hcast : ((i₁.1 + 1 : ℕ) : ℝ) = (i₂.1 : ℝ) := by exact_mod_cast h12
+      · have hcast : ((i₁.val + 1 : ℕ) : ℝ) = (i₂.val : ℝ) := by exact_mod_cast h12
         have hxeq : x = (uniformIntervalCell hab hN i₁).points 1 := by
           ext k; fin_cases k
-          change x 0 = a 0 + ((i₁.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)
+          change x 0 = a 0 + ((i₁.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)
           linarith [hcast ▸ hx₂.1, hx₁.2]
         refine subset_convexHull ℝ _ ⟨⟨1, hxeq.symm⟩, ⟨0, ?_⟩⟩
         rw [hxeq]; ext k; fin_cases k
-        change a 0 + (i₂.1 : ℝ) / (N : ℝ) * (b 0 - a 0) =
-          a 0 + ((i₁.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)
+        change a 0 + (i₂.val : ℝ) / (N : ℝ) * (b 0 - a 0) =
+          a 0 + ((i₁.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)
         rw [hcast]
-      · have hcast : ((i₂.1 + 1 : ℕ) : ℝ) = (i₁.1 : ℝ) := by exact_mod_cast h21
+      · have hcast : ((i₂.val + 1 : ℕ) : ℝ) = (i₁.val : ℝ) := by exact_mod_cast h21
         have hxeq : x = (uniformIntervalCell hab hN i₁).points 0 := by
           ext k; fin_cases k
-          change x 0 = a 0 + (i₁.1 : ℝ) / (N : ℝ) * (b 0 - a 0)
+          change x 0 = a 0 + (i₁.val : ℝ) / (N : ℝ) * (b 0 - a 0)
           linarith [hcast ▸ hx₂.2, hx₁.1]
         refine subset_convexHull ℝ _ ⟨⟨0, hxeq.symm⟩, ⟨1, ?_⟩⟩
         rw [hxeq]; ext k; fin_cases k
-        change a 0 + ((i₂.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) =
-          a 0 + (i₁.1 : ℝ) / (N : ℝ) * (b 0 - a 0)
+        change a 0 + ((i₂.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) =
+          a 0 + (i₁.val : ℝ) / (N : ℝ) * (b 0 - a 0)
         rw [hcast]
 
 /-- Exact mesh size and quasi-uniform shape regularity of `uniformIntervalTriangulation`. -/
@@ -236,8 +244,8 @@ theorem isQuasiUniformShapeRegular_uniformIntervalTriangulation
     intro i; apply le_antisymm
     · refine Metric.diam_le_of_forall_dist_le hstep.le fun x hx y hy ↦ ?_
       rw [mem_uniformIntervalCell_closedInterior_iff] at hx hy; rw [dist_euclidean1]
-      have hdiff : ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) -
-          (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0) = (b 0 - a 0) / (N : ℝ) := by
+      have hdiff : ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) -
+          (i.val : ℝ) / (N : ℝ) * (b 0 - a 0) = (b 0 - a 0) / (N : ℝ) := by
         push_cast; field_simp [hNpos.ne']; ring
       exact abs_le.mpr ⟨by linarith, by linarith⟩
     · have hbdd : Bornology.IsBounded (uniformIntervalCell hab hN i).closedInterior := by
@@ -247,11 +255,11 @@ theorem isQuasiUniformShapeRegular_uniformIntervalTriangulation
         ((uniformIntervalCell hab hN i).point_mem_closedInterior 0)
         ((uniformIntervalCell hab hN i).point_mem_closedInterior 1)
       rw [dist_euclidean1] at hd
-      have hdiff : a 0 + (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0) -
-          (a 0 + ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)) = -((b 0 - a 0) / (N : ℝ)) := by
+      have hdiff : a 0 + (i.val : ℝ) / (N : ℝ) * (b 0 - a 0) -
+          (a 0 + ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0)) = -((b 0 - a 0) / (N : ℝ)) := by
         push_cast; field_simp [hNpos.ne']; ring
-      change |a 0 + (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0) -
-          (a 0 + ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0))| ≤ _ at hd
+      change |a 0 + (i.val : ℝ) / (N : ℝ) * (b 0 - a 0) -
+          (a 0 + ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0))| ≤ _ at hd
       rwa [hdiff, abs_neg, abs_of_pos hstep] at hd
   have hmesh : (uniformIntervalTriangulation hab hN).meshSize = (b 0 - a 0) / (N : ℝ) := by
     refine le_antisymm ?_ ?_
@@ -268,19 +276,19 @@ theorem isQuasiUniformShapeRegular_uniformIntervalTriangulation
   refine ⟨by norm_num, le_rfl, by norm_num, fun S hS ↦ ?_, fun S hS ↦ ?_⟩
   · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hS; simp [hmesh, hdiam i]
   · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hS
-    refine ⟨WithLp.toLp 2 (fun _ ↦ a 0 + ((i.1 : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0)),
+    refine ⟨WithLp.toLp 2 (fun _ ↦ a 0 + ((i.val : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0)),
       interior_maximal (fun x hx ↦ ?_) Metric.isOpen_ball⟩
     rw [Metric.mem_ball, hmesh, dist_euclidean1] at hx
     obtain ⟨h1, h2⟩ := abs_lt.mp hx
     rw [mem_uniformIntervalCell_closedInterior_iff]
-    have hl : a 0 + (i.1 : ℝ) / (N : ℝ) * (b 0 - a 0) =
-        a 0 + ((i.1 : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0) - 1 / 2 * ((b 0 - a 0) / (N : ℝ)) := by
+    have hl : a 0 + (i.val : ℝ) / (N : ℝ) * (b 0 - a 0) =
+        a 0 + ((i.val : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0) - 1 / 2 * ((b 0 - a 0) / (N : ℝ)) := by
       field_simp [hNpos.ne']; ring
-    have hr : a 0 + ((i.1 + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) =
-        a 0 + ((i.1 : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0) + 1 / 2 * ((b 0 - a 0) / (N : ℝ)) := by
+    have hr : a 0 + ((i.val + 1 : ℕ) : ℝ) / (N : ℝ) * (b 0 - a 0) =
+        a 0 + ((i.val : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0) + 1 / 2 * ((b 0 - a 0) / (N : ℝ)) := by
       push_cast; field_simp [hNpos.ne']; ring
-    change _ < x 0 - (a 0 + ((i.1 : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0)) at h1
-    change x 0 - (a 0 + ((i.1 : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0)) < _ at h2
+    change _ < x 0 - (a 0 + ((i.val : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0)) at h1
+    change x 0 - (a 0 + ((i.val : ℝ) + 1 / 2) / (N : ℝ) * (b 0 - a 0)) < _ at h2
     exact ⟨by linarith, by linarith⟩
 
 private lemma boxAffineMap_injective {d : ℕ} {a b : Fin d → ℝ} (hab : ∀ i, a i < b i) :

@@ -60,7 +60,7 @@ private theorem valuation_algebraMap_le_iff {v : AddValuation K (WithTop ℝ)}
     W.valuation (algebraMap K L a) ≤ W.valuation (algebraMap K L b) ↔ v b ≤ v a := by
   have hbL : W.valuation (algebraMap K L b) ≠ 0 :=
     (W.valuation.ne_zero_iff).mpr fun h ↦ hb ((_root_.map_eq_zero _).mp h)
-  rw [← div_le_one₀ (zero_lt_iff.mpr hbL), ← map_div₀, ← map_div₀, W.valuation_le_one_iff,
+  rw [← div_le_one₀ (pos_iff_ne_zero.mpr hbL), ← map_div₀, ← map_div₀, W.valuation_le_one_iff,
     ← ValuationSubring.mem_comap, hW, Valuation.mem_valuationSubring_iff]
   change (0 : WithTop ℝ) ≤ v (a / b) ↔ v b ≤ v a
   have hmul : v (a / b) + v b = v a := by rw [← v.map_mul, div_mul_cancel₀ _ hb]
@@ -190,7 +190,7 @@ theorem exists_extension_of_isAlgebraic [Algebra.IsAlgebraic K L]
     have hk₂0 : (k₂ : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega); rw [hvc, Nat.cast_mul]; field_simp
   have hf_le : ∀ x y : L, W.valuation y ≤ W.valuation x → f x ≤ f y := fun x y hle ↦ by
     rcases eq_or_ne y 0 with rfl | hy; · rw [hf0]; exact le_top
-    have hx : x ≠ 0 := fun h0 ↦ hy (by rwa [h0, Valuation.map_zero, le_zero_iff,
+    have hx : x ≠ 0 := fun h0 ↦ hy (by rwa [h0, Valuation.map_zero, nonpos_iff_eq_zero,
       Valuation.zero_iff] at hle)
     obtain ⟨k₁, hk₁, c₁, hc₁, h₁⟩ := hex hx; obtain ⟨k₂, hk₂, c₂, hc₂, h₂⟩ := hex hy
     rw [hf_spec hx hk₁ hc₁ h₁, hf_spec hy hk₂ hc₂ h₂, WithTop.coe_le_coe]
@@ -594,10 +594,10 @@ private theorem le_addValuation_discr_of_newtonSlopes_splits
       2 * (j : ℝ) * -(((f.newtonSlopes v).sort (· ≤ ·)).get j) =
       ∑ j : Fin f.natDegree, 2 * (j : ℝ) * (v (r j)).untop₀ := by
     refine Finset.sum_equiv (finCongr hlen) (fun _ ↦ by simp) fun j _ ↦ ?_
-    have h1 : ((List.ofFn (fun i : Fin f.natDegree ↦ -(v (r i)).untop₀))[j.1]'(by
-        rw [List.length_ofFn]; exact (finCongr hlen j).2)) =
+    have h1 : ((List.ofFn (fun i : Fin f.natDegree ↦ -(v (r i)).untop₀))[j.val]'(by
+        rw [List.length_ofFn]; exact (finCongr hlen j).isLt)) =
         -(v (r (finCongr hlen j))).untop₀ := List.getElem_ofFn _
-    rw [List.get_eq_getElem, show ((f.newtonSlopes v).sort (· ≤ ·))[j.1] =
+    rw [List.get_eq_getElem, show ((f.newtonSlopes v).sort (· ≤ ·))[j.val] =
       -(v (r (finCongr hlen j))).untop₀ by simpa only [hlist_eq] using h1, neg_neg]; simp [finCongr]
   have hdiscr := discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr
   simp only [Algebra.algebraMap_self, RingHom.id_apply] at hdiscr

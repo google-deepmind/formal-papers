@@ -5,6 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Shifted Legendre Hilbert Basis of $L^2((0, 1))$, Rodrigues Formula, and Sharp Sobolev Bounds
@@ -39,6 +40,12 @@ concrete witnesses.
   $k^k n^{-k} \|u\|_{W^{k,2}(0, 1)}$.
 * `Polynomial.shiftedLegendreHilbertBasis_zero_ae`, `Polynomial.norm_sub_legendreProjL_id_one`:
   concrete non-vacuity and exact error witnesses.
+
+## References
+
+* Bernd Hofmann, Peter Mathé, *The degree of ill-posedness of composite linear ill-posed
+  problems with focus on the impact of the non-compact Hausdorff moment operator*,
+  arXiv:2111.01036 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

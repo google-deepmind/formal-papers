@@ -84,6 +84,11 @@ graphs `G : SimpleGraph V` (`[Fintype V] [DecidableRel G.Adj]`):
   `SimpleGraph.forgottenRevanIndex_pathGraph_three_ne_sum_revanDegree_cube`,
   `SimpleGraph.mulSecondRevanIndex_pathGraph_three_ne_prod_revanDegree_pow_revanDegree`,
   `SimpleGraph.mulFirstRevanIndex_div_card_ne_of_two_regular`.
+
+## References
+
+* Zhao Wang, Yaping Mao, Kinkar Chandra Das, Yilun Shang, *Nordhaus-Guddum type results for the
+  Steiner Gutman index of graphs*, arXiv:2107.05742 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

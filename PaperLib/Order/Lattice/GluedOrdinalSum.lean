@@ -434,7 +434,7 @@ lemma withTopOrderIsoBool_symm_inr_true (α : Type*) [PartialOrder α] [OrderTop
 variable (L M) in
 /-- Canonical bijection `{a : L // a ≠ ⊤} ⊕ M ≃ OrdinalSum L M`. -/
 noncomputable def equivSum : {a : L // a ≠ ⊤} ⊕ M ≃ OrdinalSum L M where
-  toFun | Sum.inl a => inl a.1 | Sum.inr b => inr b
+  toFun | Sum.inl a => inl a.val | Sum.inr b => inr b
   invFun z :=
     @dite _ (∃ a : L, a ≠ ⊤ ∧ z = inl a) (Classical.propDecidable _)
       (fun h ↦ Sum.inl ⟨Classical.choose h, (Classical.choose_spec h).1⟩)
@@ -458,7 +458,7 @@ noncomputable def equivSum : {a : L // a ≠ ⊤} ⊕ M ≃ OrdinalSum L M where
 
 /-- `OrdinalSum.equivSum L M` sends `Sum.inl a` to `OrdinalSum.inl a.1`. -/
 @[simp, grind =]
-lemma equivSum_apply_inl (a : {a : L // a ≠ ⊤}) : equivSum L M (Sum.inl a) = inl a.1 := rfl
+lemma equivSum_apply_inl (a : {a : L // a ≠ ⊤}) : equivSum L M (Sum.inl a) = inl a.val := rfl
 
 /-- `OrdinalSum.equivSum L M` sends `Sum.inr b` to `OrdinalSum.inr b`. -/
 @[simp, grind =]
@@ -477,7 +477,7 @@ lemma equivSum_symm_apply_inr (b : M) :
 /-- Canonical bijection `{x : α // x ≠ ⊤} ⊕ Unit ≃ α` for any type `α` with a top element. -/
 noncomputable def subtypeNeTopSumUnitEquiv (α : Type*) [Top α] :
     {x : α // x ≠ ⊤} ⊕ Unit ≃ α where
-  toFun | Sum.inl x => x.1 | Sum.inr () => ⊤
+  toFun | Sum.inl x => x.val | Sum.inr () => ⊤
   invFun a :=
     @dite _ (a = ⊤) (Classical.propDecidable _) (fun _ ↦ Sum.inr ()) (fun h ↦ Sum.inl ⟨a, h⟩)
   left_inv x := by classical rcases x with ⟨a, ha⟩ | ⟨⟩; exacts [by simp [ha], by simp]
@@ -486,7 +486,7 @@ noncomputable def subtypeNeTopSumUnitEquiv (α : Type*) [Top α] :
 /-- `OrdinalSum.subtypeNeTopSumUnitEquiv α` sends `Sum.inl x` to `x.1`. -/
 @[simp, grind =]
 lemma subtypeNeTopSumUnitEquiv_apply_inl {α : Type*} [Top α] (x : {x : α // x ≠ ⊤}) :
-    subtypeNeTopSumUnitEquiv α (Sum.inl x) = x.1 := rfl
+    subtypeNeTopSumUnitEquiv α (Sum.inl x) = x.val := rfl
 
 /-- `OrdinalSum.subtypeNeTopSumUnitEquiv α` sends `Sum.inr u` to `⊤`. -/
 @[simp, grind =]

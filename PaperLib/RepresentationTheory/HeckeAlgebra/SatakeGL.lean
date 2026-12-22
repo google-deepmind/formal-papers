@@ -1,13 +1,16 @@
 module
 
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import PaperLib.Combinatorics.SymmetricFunction.HallLittlewood.Defs
 public import PaperLib.RepresentationTheory.HeckeAlgebra.AffineGL
 public import TauCeti.Combinatorics.Young.OfRowLens
+public import TauCeti.GroupTheory.Perm.Parabolic
+public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import Mathlib.Algebra.MonoidAlgebra.Module
 import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fintype.Perm
-import TauCeti.GroupTheory.Perm.Poincare
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # Bernstein Center, Satake Isomorphism, and Hall–Littlewood Polynomials for $\mathrm{GL}_n$
@@ -23,8 +26,9 @@ spherical Hall–Littlewood basis elements over every `(R, t)` with `TauCeti.hal
   `HeckeAlgebra.AffineGL.mulOneZeroEquiv`.
 * `HeckeAlgebra.AffineGL.mem_center_iff`, `HeckeAlgebra.AffineGL.centerAlgEquiv`: Bernstein center.
 * `HeckeAlgebra.AffineGL.oneZero_mul_mul_oneZero_mem_symmetric`,
-  `HeckeAlgebra.AffineGL.SphericalHecke`, `HeckeAlgebra.AffineGL.satakeAlgEquiv`.
-* `HeckeAlgebra.FiniteGL.poincarePoly_stabilizerGenSet_eq_hlMultiplicity`,
+  `HeckeAlgebra.AffineGL.isIdempotentElem_satakeIdempotent`,
+  `HeckeAlgebra.AffineGL.satakeAlgEquiv`.
+* `HeckeAlgebra.FiniteGL.poincarePoly_levelParabolicSet_eq_hlMultiplicity`,
   `HeckeAlgebra.mvToLaurent`, `HeckeAlgebra.AffineGL.hallLittlewoodLaurent`,
   `HeckeAlgebra.AffineGL.poincarePoly_smul_hallLittlewoodLaurent_mul_oneZero`,
   `HeckeAlgebra.AffineGL.hallLittlewoodLaurent_mem_symmetric`,
@@ -38,6 +42,8 @@ spherical Hall–Littlewood basis elements over every `(R, t)` with `TauCeti.hal
   Astérisque 101–102 (1983), 208–229.
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., OUP (1995), Chapter III.
 * I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials*, CUP (2003), Chapters 4–5.
+* Aritra Bhattacharya, *The monomial expansion formula for Hall-Littlewood $P$-polynomials*,
+  arXiv:2407.14652 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,7 +214,7 @@ theorem oneZero_eq_sum_mul_parabolicSymm (J : Set (Fin (n - 1)))
     [Fintype {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u}] :
     oneZero (R := R) t n =
       (∑ u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u},
-        Tw t u.1) * parabolicSymm t J := by
+        Tw t u.val) * parabolicSymm t J := by
   rw [oneZero_def, parabolicSymm_def, FiniteGL.oneZero_eq_sum_mul_parabolicSymm J, map_mul, map_sum]
   simp only [ofFinite_Tw]
 /-- Expansion of `oneZero t n` as $\sum_{w \in S_n} T_w$. -/
@@ -218,7 +224,7 @@ theorem oneZero_eq_sum : oneZero (R := R) t n = ∑ w : Equiv.Perm (Fin n), Tw t
   simp only [ofFinite_Tw]; exact (permCoxeterSystem n).sum_parabolic_univ (Tw t)
 /-- Expansion of `parabolicSymm t J` as $\sum_{w \in W_J} T_w$. -/
 theorem parabolicSymm_eq_sum (J : Set (Fin (n - 1))) [Fintype ((permCoxeterSystem n).parabolic J)] :
-    parabolicSymm (R := R) t J = ∑ w : (permCoxeterSystem n).parabolic J, Tw t w.1 := by
+    parabolicSymm (R := R) t J = ∑ w : (permCoxeterSystem n).parabolic J, Tw t w.val := by
   rw [parabolicSymm_def, FiniteGL.parabolicSymm_eq_sum, map_sum]; simp only [ofFinite_Tw]
 
 variable (t) in
@@ -280,10 +286,12 @@ private theorem laurentCoord_ofLaurent_mul_ofFinite (μ : Fin n → ℤ)
   induction f using AddMonoidAlgebra.induction with
   | zero => simp
   | single_add ν r g _ _ ih =>
-    rw [map_add, add_mul, map_add, ih, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_smul,
+    rw [map_add, add_mul, map_add, ih, AddMonoidAlgebra.coeff_add, add_apply, add_smul,
       ofLaurent_single, smul_mul_assoc, map_smul, laurentCoord_Xpow_mul_ofFinite,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    split_ifs <;> simp
+    by_cases h : ν = μ
+    · subst h; simp
+    · simp [h, Ne.symm h]
 
 /-- Right multiplication of `ofLaurent t f` by `oneZero t n` is injective over any `CommRing R`. -/
 theorem ofLaurent_mul_oneZero_injective :
@@ -294,7 +302,7 @@ theorem ofLaurent_mul_oneZero_injective :
     FiniteGL.oneZero_eq_parabolicSymm_univ (t := t) ▸
       FiniteGL.basisTw_repr_parabolicSymm_of_mem (one_mem _)
   simpa only [oneZero_def, laurentCoord_ofLaurent_mul_ofFinite, LinearEquiv.map_smul,
-    Finsupp.smul_apply, hone, smul_eq_mul, mul_one] using hc
+    smul_apply, hone, smul_eq_mul, mul_one] using hc
 
 @[simp, grind =] theorem ofLaurent_mul_oneZero_eq_iff {f g : AddMonoidAlgebra R (Fin n → ℤ)} :
     ofLaurent t f * oneZero t n = ofLaurent t g * oneZero t n ↔ f = g :=
@@ -602,7 +610,8 @@ theorem mem_subalgebraCenter_iff {z : AffineGL R t n} :
 private noncomputable def symmetricToCenter (t : Rˣ) (n : ℕ) :
     symmetricLaurent R n →ₐ[R] Subalgebra.center R (AffineGL R t n) :=
   ((ofLaurent t).comp (symmetricLaurent R n).val).codRestrict
-    (Subalgebra.center R (AffineGL R t n)) fun f ↦ mem_subalgebraCenter_iff.mpr ⟨f.1, f.2, rfl⟩
+    (Subalgebra.center R
+        (AffineGL R t n)) fun f ↦ mem_subalgebraCenter_iff.mpr ⟨f.val, f.property, rfl⟩
 
 variable (t n) in
 /-- **Bernstein center algebra isomorphism**:
@@ -612,14 +621,14 @@ noncomputable def centerAlgEquiv :
     Subalgebra.center R (AffineGL R t n) ≃ₐ[R] symmetricLaurent R n :=
   (AlgEquiv.ofBijective (symmetricToCenter (R := R) t n)
     ⟨fun _ _ h ↦ Subtype.ext (ofLaurent_injective (congrArg Subtype.val h)),
-     fun z ↦ let ⟨f, hf, hzf⟩ := mem_subalgebraCenter_iff.mp z.2
+     fun z ↦ let ⟨f, hf, hzf⟩ := mem_subalgebraCenter_iff.mp z.property
        ⟨⟨f, hf⟩, Subtype.ext hzf.symm⟩⟩).symm
 
 @[simp, grind =] theorem centerAlgEquiv_symm_apply (f : symmetricLaurent R n) :
-    ((centerAlgEquiv t n).symm f : AffineGL R t n) = ofLaurent t f.1 := (rfl)
+    ((centerAlgEquiv t n).symm f : AffineGL R t n) = ofLaurent t f.val := (rfl)
 @[simp, grind =] theorem ofLaurent_centerAlgEquiv_apply
     (z : Subalgebra.center R (AffineGL R t n)) :
-    ofLaurent t (centerAlgEquiv t n z).1 = z.1 :=
+    ofLaurent t (centerAlgEquiv t n z).val = z.val :=
   congrArg Subtype.val ((centerAlgEquiv t n).symm_apply_apply z)
 
 end BernsteinCenter
@@ -690,146 +699,80 @@ theorem satakeIdempotent_def (hu : IsUnit (FiniteGL.poincarePolyUniv t n)) :
   rw [satakeIdempotent_def, map_smul, polyProj_oneZero, smul_smul,
     show (↑hu.unit⁻¹ : R) * FiniteGL.poincarePolyUniv t n = 1 by simp, one_smul]
 
-variable (t n) in
-/-- The **spherical Hecke algebra** $e_0 \mathcal{H}_t^{\mathrm{aff}}(\mathrm{GL}_n) e_0$ when
-`FiniteGL.poincarePolyUniv t n` is invertible in `R`, with multiplicative identity $e_0$. -/
-structure SphericalHecke (hu : IsUnit (FiniteGL.poincarePolyUniv t n)) where
-  /-- Underlying element of `AffineGL R t n`. -/
-  val : AffineGL R t n
-  /-- Two-sided spherical invariance $e_0 x e_0 = x$. -/
-  prop : satakeIdempotent t n hu * val * satakeIdempotent t n hu = val
-
-namespace SphericalHecke
-variable {hu : IsUnit (FiniteGL.poincarePolyUniv t n)}
-
-/-- Extensionality for `SphericalHecke t n hu`. -/
-@[ext] theorem ext {x y : SphericalHecke t n hu} (h : x.val = y.val) : x = y := by
-  cases x; cases y; congr
-/-- Left absorption $e_0 x = x$ for $x \in e_0 \mathcal{H} e_0$. -/
-@[simp, grind =] theorem satakeIdempotent_mul (x : SphericalHecke t n hu) :
-    satakeIdempotent t n hu * x.val = x.val := by
-  conv_lhs => rhs; rw [← x.prop]
-  rw [← mul_assoc, ← mul_assoc, satakeIdempotent_mul_self, x.prop]
-/-- Right absorption $x e_0 = x$ for $x \in e_0 \mathcal{H} e_0$. -/
-@[simp, grind =] theorem mul_satakeIdempotent (x : SphericalHecke t n hu) :
-    x.val * satakeIdempotent t n hu = x.val := by
-  conv_lhs => lhs; rw [← x.prop]
-  rw [mul_assoc, satakeIdempotent_mul_self, x.prop]
-/-- Ring structure on `SphericalHecke t n hu` with identity `satakeIdempotent t n hu`. -/
-noncomputable instance instRing : Ring (SphericalHecke t n hu) where
-  zero := ⟨0, by simp⟩
-  one := ⟨satakeIdempotent t n hu, by simp⟩
-  add x y := ⟨x.val + y.val, by rw [mul_add, add_mul, x.prop, y.prop]⟩
-  neg x := ⟨-x.val, by rw [mul_neg, neg_mul, x.prop]⟩
-  sub x y := ⟨x.val - y.val, by rw [mul_sub, sub_mul, x.prop, y.prop]⟩
-  mul x y := ⟨x.val * y.val, by
-    rw [← mul_assoc, satakeIdempotent_mul, mul_assoc, mul_satakeIdempotent]⟩
-  nsmul k x := ⟨k • x.val, by rw [mul_smul_comm, smul_mul_assoc, x.prop]⟩
-  zsmul k x := ⟨k • x.val, by rw [mul_smul_comm, smul_mul_assoc, x.prop]⟩
-  add_assoc _ _ _ := ext (add_assoc ..)
-  zero_add _ := ext (zero_add ..)
-  add_zero _ := ext (add_zero ..)
-  nsmul_zero _ := ext (zero_smul ..)
-  nsmul_succ _ _ := ext (succ_nsmul ..)
-  sub_eq_add_neg _ _ := ext (sub_eq_add_neg ..)
-  zsmul_zero' _ := ext (zero_smul ..)
-  zsmul_succ' _ _ := ext (SubNegMonoid.zsmul_succ' ..)
-  zsmul_neg' _ _ := ext (SubNegMonoid.zsmul_neg' ..)
-  neg_add_cancel _ := ext (neg_add_cancel ..)
-  add_comm _ _ := ext (add_comm ..)
-  mul_assoc _ _ _ := ext (mul_assoc ..)
-  one_mul x := ext x.satakeIdempotent_mul
-  mul_one x := ext x.mul_satakeIdempotent
-  zero_mul _ := ext (zero_mul ..)
-  mul_zero _ := ext (mul_zero ..)
-  left_distrib _ _ _ := ext (mul_add ..)
-  right_distrib _ _ _ := ext (add_mul ..)
-@[simp, grind =] theorem val_zero : (0 : SphericalHecke t n hu).val = 0 := (rfl)
-@[simp, grind =] theorem val_one :
-    (1 : SphericalHecke t n hu).val = satakeIdempotent t n hu := (rfl)
-@[simp, grind =] theorem val_add (x y : SphericalHecke t n hu) :
-    (x + y).val = x.val + y.val := (rfl)
-@[simp, grind =] theorem val_mul (x y : SphericalHecke t n hu) :
-    (x * y).val = x.val * y.val := (rfl)
-/-- Scalar action of `R` on `SphericalHecke t n hu`. -/
-noncomputable instance instSMul : SMul R (SphericalHecke t n hu) where
-  smul r x := ⟨r • x.val, by rw [mul_smul_comm, smul_mul_assoc, x.prop]⟩
-@[simp, grind =] theorem val_smul (r : R) (x : SphericalHecke t n hu) :
-    (r • x).val = r • x.val := (rfl)
-/-- `R`-module structure on `SphericalHecke t n hu`. -/
-noncomputable instance instModule : Module R (SphericalHecke t n hu) where
-  one_smul x := ext (one_smul R x.val)
-  mul_smul r s x := ext (mul_smul r s x.val)
-  smul_zero r := ext (smul_zero r)
-  smul_add r x y := ext (smul_add r x.val y.val)
-  add_smul r s x := ext (add_smul r s x.val)
-  zero_smul x := ext (zero_smul R x.val)
-/-- `R`-algebra structure on `SphericalHecke t n hu` sending $r \mapsto r e_0$. -/
-noncomputable instance instAlgebra : Algebra R (SphericalHecke t n hu) :=
-  Algebra.ofModule (fun r x y ↦ ext (smul_mul_assoc r x.val y.val))
-    (fun r x y ↦ ext (mul_smul_comm r x.val y.val))
-@[simp, grind =] theorem val_algebraMap (r : R) :
-    (algebraMap R (SphericalHecke t n hu) r).val = r • satakeIdempotent t n hu := by
-  rw [Algebra.algebraMap_eq_smul_one, val_smul, val_one]
-
-end SphericalHecke
+/-- `satakeIdempotent t n hu` is an idempotent element in the sense of `IsIdempotentElem`. -/
+theorem isIdempotentElem_satakeIdempotent (hu : IsUnit (FiniteGL.poincarePolyUniv t n)) :
+    IsIdempotentElem (satakeIdempotent t n hu) :=
+  satakeIdempotent_mul_self hu
 
 private noncomputable def symmetricToSpherical (t : Rˣ) (n : ℕ)
     (hu : IsUnit (FiniteGL.poincarePolyUniv t n)) :
-    symmetricLaurent R n →ₐ[R] SphericalHecke t n hu where
-  toFun f := ⟨ofLaurent t f.1 * satakeIdempotent t n hu, by
-    have hc := Subring.mem_center_iff.mp (ofLaurent_mem_center_of_mem_symmetric (t := t) f.2)
+    symmetricLaurent R n →ₐ[R]
+      (isIdempotentElem_satakeIdempotent (R := R) (t := t) (n := n) hu).Corner where
+  toFun f := ⟨ofLaurent t f.val * satakeIdempotent t n hu,
+    (Subsemigroup.mem_corner_iff (isIdempotentElem_satakeIdempotent hu)).mpr ⟨by
+      have hc := Subring.mem_center_iff.mp
+        (ofLaurent_mem_center_of_mem_symmetric (t := t) f.property) (satakeIdempotent t n hu)
+      rw [← mul_assoc, hc, mul_assoc, satakeIdempotent_mul_self],
+      by rw [mul_assoc, satakeIdempotent_mul_self]⟩⟩
+  map_one' := Subtype.ext (by simp [IsIdempotentElem.Corner.val_one])
+  map_mul' f g := Subtype.ext <| by
+    have hc := Subring.mem_center_iff.mp (ofLaurent_mem_center_of_mem_symmetric (t := t) g.property)
       (satakeIdempotent t n hu)
-    rw [← mul_assoc, hc, mul_assoc, satakeIdempotent_mul_self, mul_assoc,
-      satakeIdempotent_mul_self]⟩
-  map_one' := SphericalHecke.ext (by simp)
-  map_mul' f g := SphericalHecke.ext <| by
-    have hc := Subring.mem_center_iff.mp (ofLaurent_mem_center_of_mem_symmetric (t := t) g.2)
-      (satakeIdempotent t n hu)
-    simp only [SphericalHecke.val_mul, Subalgebra.coe_mul, map_mul]
-    calc (ofLaurent t f.1 * ofLaurent t g.1) * satakeIdempotent t n hu
-        = ofLaurent t f.1 * ((ofLaurent t g.1 * satakeIdempotent t n hu) *
+    simp only [Subalgebra.coe_mul, map_mul]
+    calc (ofLaurent t f.val * ofLaurent t g.val) * satakeIdempotent t n hu
+        = ofLaurent t f.val * ((ofLaurent t g.val * satakeIdempotent t n hu) *
             satakeIdempotent t n hu) := by rw [mul_assoc, mul_assoc, satakeIdempotent_mul_self]
-      _ = (ofLaurent t f.1 * satakeIdempotent t n hu) *
-            (ofLaurent t g.1 * satakeIdempotent t n hu) := by
+      _ = (ofLaurent t f.val * satakeIdempotent t n hu) *
+            (ofLaurent t g.val * satakeIdempotent t n hu) := by
           nth_rw 1 [← hc]; simp only [mul_assoc]
-  map_zero' := SphericalHecke.ext (by simp)
-  map_add' _ _ := SphericalHecke.ext (by simp [add_mul])
-  commutes' _ := SphericalHecke.ext (by simp [Algebra.smul_def])
+  map_zero' := Subtype.ext (by simp [IsIdempotentElem.Corner.val_zero])
+  map_add' _ _ := Subtype.ext (by change _ = _ + _; simp [add_mul])
+  commutes' _ := Subtype.ext (by
+    simp [IsIdempotentElem.Corner.val_algebraMap, Algebra.smul_def])
 
 variable (t n) in
 /-- **The Satake isomorphism** for $\mathrm{GL}_n$: when $P_{S_n}(t) \in R^\times$,
 $e_0 \mathcal{H}_t^{\mathrm{aff}}(\mathrm{GL}_n) e_0 \simeq_{R\text{-}\mathrm{alg}}
 R[\mathbb{Z}^n]^{S_n}$. -/
 noncomputable def satakeAlgEquiv (hu : IsUnit (FiniteGL.poincarePolyUniv t n)) :
-    SphericalHecke t n hu ≃ₐ[R] symmetricLaurent R n :=
+    (isIdempotentElem_satakeIdempotent (R := R) (t := t) (n := n) hu).Corner ≃ₐ[R]
+      symmetricLaurent R n :=
   (AlgEquiv.ofBijective (symmetricToSpherical t n hu)
-    ⟨fun _ _ h ↦ Subtype.ext <| by
-       simpa [symmetricToSpherical, polyProj_ofLaurent_mul] using
-         congrArg (fun x : SphericalHecke t n hu ↦ polyProj t x.val) h,
+    ⟨fun f g h ↦ Subtype.ext <| by
+       have hval : ofLaurent t f.val * satakeIdempotent t n hu =
+           ofLaurent t g.val * satakeIdempotent t n hu := congrArg Subtype.val h
+       simpa [polyProj_ofLaurent_mul] using congrArg (polyProj t) hval,
      fun x ↦ by
-       have hx_mem : polyProj t x.val ∈ symmetricLaurent R n := by
-         rw [← x.satakeIdempotent_mul, satakeIdempotent_def, smul_mul_assoc, map_smul]
-         exact Subalgebra.smul_mem _ (polyProj_oneZero_mul_mem_symmetric x.val) _
-       refine ⟨⟨polyProj t x.val, hx_mem⟩, SphericalHecke.ext ?_⟩
-       change ofLaurent t (polyProj t x.val) * satakeIdempotent t n hu = x.val
+       set y : AffineGL R t n := x.val
+       have hx_mem : polyProj t y ∈ symmetricLaurent R n := by
+         have hmul : satakeIdempotent t n hu * y = y :=
+           (isIdempotentElem_satakeIdempotent hu).mul_corner_val x
+         rw [← hmul, satakeIdempotent_def, smul_mul_assoc, map_smul]
+         exact Subalgebra.smul_mem _ (polyProj_oneZero_mul_mem_symmetric y) _
+       refine ⟨⟨polyProj t y, hx_mem⟩, Subtype.ext ?_⟩
+       change ofLaurent t (polyProj t y) * satakeIdempotent t n hu = y
+       have hmul : y * satakeIdempotent t n hu = y :=
+         (isIdempotentElem_satakeIdempotent hu).corner_val_mul x
        rw [satakeIdempotent_def, mul_smul_comm, ← mul_oneZero_eq_ofLaurent_mul_oneZero,
-         ← mul_smul_comm, ← satakeIdempotent_def, x.mul_satakeIdempotent]⟩).symm
+         ← mul_smul_comm, ← satakeIdempotent_def, hmul]⟩).symm
 
 @[simp, grind =] theorem satakeAlgEquiv_symm_apply
     (hu : IsUnit (FiniteGL.poincarePolyUniv t n)) (f : symmetricLaurent R n) :
-    ((satakeAlgEquiv t n hu).symm f).val = ofLaurent t f.1 * satakeIdempotent t n hu := (rfl)
+    ((satakeAlgEquiv t n hu).symm f).val =
+      ofLaurent t f.val * satakeIdempotent t n hu := (rfl)
 @[simp, grind =] theorem coe_satakeAlgEquiv_apply
-    (hu : IsUnit (FiniteGL.poincarePolyUniv t n)) (x : SphericalHecke t n hu) :
+    (hu : IsUnit (FiniteGL.poincarePolyUniv t n))
+    (x : (isIdempotentElem_satakeIdempotent (R := R) (t := t) (n := n) hu).Corner) :
     (satakeAlgEquiv t n hu x : AddMonoidAlgebra R (Fin n → ℤ)) = polyProj t x.val := by
-  have hx := congrArg (fun y : SphericalHecke t n hu ↦ polyProj t y.val)
+  have hx := congrArg (fun y : (isIdempotentElem_satakeIdempotent hu).Corner ↦ polyProj t y.val)
     ((satakeAlgEquiv t n hu).symm_apply_apply x)
   rwa [satakeAlgEquiv_symm_apply, polyProj_ofLaurent_mul, polyProj_satakeIdempotent, mul_one] at hx
 
-/-- The spherical Hecke algebra `SphericalHecke t n hu` is commutative. -/
-noncomputable instance SphericalHecke.instCommRing
-    {hu : IsUnit (FiniteGL.poincarePolyUniv t n)} : CommRing (SphericalHecke t n hu) :=
-  { SphericalHecke.instRing with
+/-- The spherical Hecke algebra `(isIdempotentElem_satakeIdempotent hu).Corner` is commutative. -/
+noncomputable instance instCommRingSatakeCorner
+    {hu : IsUnit (FiniteGL.poincarePolyUniv t n)} :
+    CommRing (isIdempotentElem_satakeIdempotent (R := R) (t := t) (n := n) hu).Corner :=
+  { instRingCorner (satakeIdempotent t n hu) (isIdempotentElem_satakeIdempotent hu) with
     mul_comm := fun x y ↦ (satakeAlgEquiv t n hu).injective (by simp [mul_comm]) }
 
 end Satake
@@ -841,25 +784,36 @@ end AffineGL
 section StabilizerAndPoincare
 variable {R : Type*} [CommRing R]
 
-/-- Simple-reflection indices fixing `μ : Fin n → ℤ` at adjacent strands `i` and `i + 1`. -/
-def stabilizerGenSet {n : ℕ} (μ : Fin n → ℤ) : Set (Fin (n - 1)) :=
-  {i | μ (strand i) = μ (strandSucc i)}
+/-- `TauCeti.levelParabolicSet μ` coincides with the set of simple roots orthogonal to `μ`. -/
+theorem levelParabolicSet_eq_setOf_weightDot {n : ℕ} (μ : Fin n → ℤ) :
+    levelParabolicSet μ = {i | weightDot μ (simpleRoot i) = 0} := by
+  ext i; simp [mem_levelParabolicSet, sub_eq_zero]
 
-@[simp, grind =] theorem mem_stabilizerGenSet_iff {n : ℕ} {μ : Fin n → ℤ} {i : Fin (n - 1)} :
-    i ∈ stabilizerGenSet μ ↔ μ (strand i) = μ (strandSucc i) := Iff.rfl
-
-/-- `stabilizerGenSet μ` coincides with the set of simple roots orthogonal to `μ`. -/
-theorem stabilizerGenSet_eq_setOf_weightDot {n : ℕ} (μ : Fin n → ℤ) :
-    stabilizerGenSet μ = {i | weightDot μ (simpleRoot i) = 0} := by ext i; simp [sub_eq_zero]
-
-/-- For antitone `μ : Fin n → ℤ`, `(permCoxeterSystem n).parabolic (stabilizerGenSet μ)` is the
+/-- For antitone `μ : Fin n → ℤ`, `(permCoxeterSystem n).parabolic (levelParabolicSet μ)` is the
 stabilizer of `μ` in $S_n$. -/
-theorem mem_parabolic_stabilizerGenSet_iff {n : ℕ} {μ : Fin n → ℤ} (hμ : Antitone μ)
+theorem mem_parabolic_levelParabolicSet_iff {n : ℕ} {μ : Fin n → ℤ} (hμ : Antitone μ)
     {w : Equiv.Perm (Fin n)} :
-    w ∈ (permCoxeterSystem n).parabolic (stabilizerGenSet μ) ↔ permActWeight w μ = μ := by
-  rw [stabilizerGenSet_eq_setOf_weightDot, ← permActWeight_eq_self_iff_mem_parabolic_of_antitone hμ]
+    w ∈ (permCoxeterSystem n).parabolic (levelParabolicSet μ) ↔ permActWeight w μ = μ := by
+  rw [levelParabolicSet_eq_setOf_weightDot,
+    ← permActWeight_eq_self_iff_mem_parabolic_of_antitone hμ]
 
 namespace FiniteGL
+
+private theorem sum_pow_permCoxeterSystem_length (q : R) (n : ℕ) :
+    (∑ w : Equiv.Perm (Fin n), q ^ (permCoxeterSystem n).length w) =
+      QAnalogue.qFactorial q n := by
+  induction n with
+  | zero => simp [QAnalogue.qFactorial_zero]
+  | succ n ih =>
+    cases n with
+    | zero => simp [QAnalogue.qFactorial_succ, QAnalogue.qFactorial_zero, QAnalogue.qInt_def]
+    | succ n =>
+      rw [← Equiv.sum_comp Equiv.Perm.decomposeFin'.symm, Fintype.sum_prod_type]
+      have hsymm (i : Fin (n + 2)) (σ : Equiv.Perm (Fin (n + 1))) :
+          Equiv.Perm.decomposeFin'.symm (i, σ) = Equiv.Perm.decomposeFin'Symm i σ := rfl
+      simp_rw [hsymm, Equiv.Perm.permCoxeterSystem_length_decomposeFin'Symm, pow_add,
+        ← Finset.mul_sum, ih, ← Finset.sum_mul, Fin.sum_univ_eq_sum_range (fun k ↦ q ^ k) (n + 2),
+        QAnalogue.qFactorial_succ, QAnalogue.qInt_def, mul_comm]
 
 /-- `FiniteGL.poincarePolyUniv t n` equals `QAnalogue.qFactorial (t : R) n`. -/
 theorem poincarePolyUniv_eq_qFactorial (t : Rˣ) (n : ℕ) :
@@ -867,27 +821,27 @@ theorem poincarePolyUniv_eq_qFactorial (t : Rˣ) (n : ℕ) :
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic Set.univ)
   rw [poincarePolyUniv_eq_poincarePoly_univ, poincarePoly_eq_sum,
     (permCoxeterSystem n).sum_parabolic_univ (fun w ↦ (t : R) ^ (permCoxeterSystem n).length w),
-    TauCeti.sum_pow_permCoxeterSystem_length, QAnalogue.qFactorial_eq_prod_Icc]
-  exact Finset.prod_congr rfl fun _ _ ↦ (QAnalogue.qInt_def _ _).symm
+    sum_pow_permCoxeterSystem_length]
 
 private def fiberPermApply {n M : ℕ} {lam : Fin n → ℕ} (hM : ∀ i, lam i < M)
     (f : ∀ k : Fin M, Equiv.Perm {i : Fin n // lam i = k}) (i : Fin n) : Fin n :=
-  (f ⟨lam i, hM i⟩ ⟨i, rfl⟩).1
+  (f ⟨lam i, hM i⟩ ⟨i, rfl⟩).val
 private theorem fiberPermApply_eq {n M : ℕ} {lam : Fin n → ℕ} (hM : ∀ i, lam i < M)
     (f : ∀ k : Fin M, Equiv.Perm {i : Fin n // lam i = k}) (k : Fin M)
-    (x : {i : Fin n // lam i = k}) : fiberPermApply hM f x.1 = (f k x).1 := by
+    (x : {i : Fin n // lam i = k}) : fiberPermApply hM f x.val = (f k x).val := by
   rcases x with ⟨i, hi⟩; cases (Fin.ext hi : (⟨lam i, hM i⟩ : Fin M) = k); rfl
 private noncomputable def stabParabolicEquiv {n M : ℕ} (lam : Fin n → ℕ) (hlam : Antitone lam)
     (hM : ∀ i, lam i < M) :
-    (permCoxeterSystem n).parabolic (stabilizerGenSet (fun i ↦ (lam i : ℤ))) ≃
+    (permCoxeterSystem n).parabolic (levelParabolicSet (fun i ↦ (lam i : ℤ))) ≃
       ∀ k : Fin M, Equiv.Perm {i : Fin n // lam i = k} where
   toFun u k :=
-    have hinv (i : Fin n) : lam (u.1⁻¹ i) = lam i := Int.ofNat.inj <| by
+    have hinv (i : Fin n) : lam (u.val⁻¹ i) = lam i := Int.ofNat.inj <| by
       simpa [permActWeight_apply] using congrFun
-        ((mem_parabolic_stabilizerGenSet_iff (fun _ _ h ↦ Int.ofNat_le.mpr (hlam h))).mp u.2) i
-    have hu (i : Fin n) : lam (u.1 i) = lam i := by simpa using (hinv (u.1 i)).symm
-    { toFun := fun i ↦ ⟨u.1 i.1, (hu i.1).trans i.2⟩
-      invFun := fun i ↦ ⟨u.1⁻¹ i.1, (hinv i.1).trans i.2⟩
+        ((mem_parabolic_levelParabolicSet_iff (fun _ _ h ↦ Int.ofNat_le.mpr
+            (hlam h))).mp u.property) i
+    have hu (i : Fin n) : lam (u.val i) = lam i := by simpa using (hinv (u.val i)).symm
+    { toFun := fun i ↦ ⟨u.val i.val, (hu i.val).trans i.property⟩
+      invFun := fun i ↦ ⟨u.val⁻¹ i.val, (hinv i.val).trans i.property⟩
       left_inv := fun _ ↦ Subtype.ext (by simp)
       right_inv := fun _ ↦ Subtype.ext (by simp) }
   invFun f :=
@@ -895,24 +849,24 @@ private noncomputable def stabParabolicEquiv {n M : ℕ} (lam : Fin n → ℕ) (
       { toFun := fiberPermApply hM f
         invFun := fiberPermApply hM (fun k ↦ (f k).symm)
         left_inv := fun i ↦ by
-          change fiberPermApply hM (fun k ↦ (f k).symm) (f ⟨lam i, hM i⟩ ⟨i, rfl⟩).1 = i
+          change fiberPermApply hM (fun k ↦ (f k).symm) (f ⟨lam i, hM i⟩ ⟨i, rfl⟩).val = i
           rw [fiberPermApply_eq]; simp
         right_inv := fun i ↦ by
-          change fiberPermApply hM f ((f ⟨lam i, hM i⟩).symm ⟨i, rfl⟩).1 = i
+          change fiberPermApply hM f ((f ⟨lam i, hM i⟩).symm ⟨i, rfl⟩).val = i
           rw [fiberPermApply_eq]; simp }
-    ⟨σ, (mem_parabolic_stabilizerGenSet_iff (fun _ _ h ↦ Int.ofNat_le.mpr (hlam h))).mpr <| by
-      ext i; simp [permActWeight_apply, show σ⁻¹ i = ((f ⟨lam i, hM i⟩).symm ⟨i, rfl⟩).1 from rfl,
-        ((f ⟨lam i, hM i⟩).symm ⟨i, rfl⟩).2]⟩
+    ⟨σ, (mem_parabolic_levelParabolicSet_iff (fun _ _ h ↦ Int.ofNat_le.mpr (hlam h))).mpr <| by
+      ext i; simp [permActWeight_apply, show σ⁻¹ i = ((f ⟨lam i, hM i⟩).symm ⟨i, rfl⟩).val from rfl,
+        ((f ⟨lam i, hM i⟩).symm ⟨i, rfl⟩).property]⟩
   left_inv _ := Subtype.ext (Equiv.Perm.ext fun _ ↦ rfl)
   right_inv f := funext fun k ↦ Equiv.Perm.ext fun x ↦ Subtype.ext (fiberPermApply_eq hM f k x)
 private theorem length_stabParabolicEquiv_symm {n M : ℕ} (lam : Fin n → ℕ) (hlam : Antitone lam)
     (hM : ∀ i, lam i < M) (f : ∀ k : Fin M, Equiv.Perm {i : Fin n // lam i = k}) :
-    (permCoxeterSystem n).length ((stabParabolicEquiv lam hlam hM).symm f).1 =
+    (permCoxeterSystem n).length ((stabParabolicEquiv lam hlam hM).symm f).val =
       ∑ k : Fin M, (Finset.univ.filter fun p : {i : Fin n // lam i = k} ×
         {i : Fin n // lam i = k} ↦ p.1 < p.2 ∧ f k p.2 < f k p.1).card := by
-  set σ := ((stabParabolicEquiv lam hlam hM).symm f).1
+  set σ := ((stabParabolicEquiv lam hlam hM).symm f).val
   have hσ_eq (i : Fin n) : σ i = fiberPermApply hM f i := rfl
-  have hσ_lam (i : Fin n) : lam (σ i) = lam i := (f ⟨lam i, hM i⟩ ⟨i, rfl⟩).2
+  have hσ_lam (i : Fin n) : lam (σ i) = lam i := (f ⟨lam i, hM i⟩ ⟨i, rfl⟩).property
   rw [TauCeti.permCoxeterSystem_length_eq_card_inversion, Finset.card_eq_sum_card_fiberwise
     (f := fun p : Fin n × Fin n ↦ (⟨lam p.1, hM p.1⟩ : Fin M)) (t := Finset.univ)
     (fun _ _ ↦ Finset.mem_univ _)]
@@ -933,23 +887,23 @@ private theorem length_stabParabolicEquiv_symm {n M : ℕ} (lam : Fin n → ℕ)
       (congrArg Subtype.val (congrArg Prod.snd h)))
     (fun q hq ↦ by
       have hq' := (Finset.mem_filter.mp hq).2
-      refine ⟨(q.1.1, q.2.1), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, hq'.1, ?_⟩, Fin.ext q.1.2⟩,
+      refine ⟨(q.1.val, q.2.val), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, hq'.1, ?_⟩, Fin.ext q.1.property⟩,
         Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)⟩
       rw [hσ_eq, hσ_eq, fiberPermApply_eq hM f k q.2, fiberPermApply_eq hM f k q.1]; exact hq'.2)
 
-/-- For antitone `lam : Fin n → ℕ`, `poincarePoly t (stabilizerGenSet ↑lam)` equals
+/-- For antitone `lam : Fin n → ℕ`, `poincarePoly t (levelParabolicSet ↑lam)` equals
 `TauCeti.hlMultiplicity` of `YoungDiagram.ofRowLensFin lam hlam`. -/
-theorem poincarePoly_stabilizerGenSet_eq_hlMultiplicity (t : Rˣ) {n : ℕ}
+theorem poincarePoly_levelParabolicSet_eq_hlMultiplicity (t : Rˣ) {n : ℕ}
     (lam : Fin n → ℕ) (hlam : Antitone lam) :
-    poincarePoly t (stabilizerGenSet (fun i ↦ (lam i : ℤ))) =
+    poincarePoly t (levelParabolicSet (fun i ↦ (lam i : ℤ))) =
       TauCeti.hlMultiplicity R n (YoungDiagram.ofRowLensFin lam hlam) (t : R) := by
   classical
   let μ := YoungDiagram.ofRowLensFin lam hlam; let M := μ.rowLen 0 + 1
   have hM (i : Fin n) : lam i < M := Nat.lt_succ_of_le
     (YoungDiagram.rowLen_ofRowLensFin lam hlam i ▸ μ.rowLen_anti 0 i (Nat.zero_le _))
   let _ := Fintype.ofFinite
-    ((permCoxeterSystem n).parabolic (stabilizerGenSet (fun i ↦ (lam i : ℤ))))
+    ((permCoxeterSystem n).parabolic (levelParabolicSet (fun i ↦ (lam i : ℤ))))
   rw [poincarePoly_eq_sum, ← Equiv.sum_comp (stabParabolicEquiv lam hlam hM).symm]
   simp_rw [length_stabParabolicEquiv_symm, ← Finset.prod_pow_eq_pow_sum]
   have hps := (Finset.prod_univ_sum
@@ -994,16 +948,6 @@ section HallLittlewoodBridge
 open AddMonoidAlgebra (single)
 open Finset
 
-/-- Coefficient-change ring homomorphism on `AddMonoidAlgebra R (Fin n → ℤ)`. -/
-noncomputable def mapLaurentRingHom {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
-    (n : ℕ) : AddMonoidAlgebra R (Fin n → ℤ) →+* AddMonoidAlgebra S (Fin n → ℤ) :=
-  AddMonoidAlgebra.liftNCRingHom (AddMonoidAlgebra.singleZeroRingHom.comp φ)
-    (AddMonoidAlgebra.of S (Fin n → ℤ)) fun _ _ ↦ Commute.all _ _
-@[simp, grind =] theorem mapLaurentRingHom_single {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) (n : ℕ) (μ : Fin n → ℤ) (r : R) :
-    mapLaurentRingHom φ n (single μ r) = single μ (φ r) := by
-  simp [mapLaurentRingHom, AddMonoidAlgebra.single_mul_single]
-
 /-- Canonical `R`-algebra embedding of `MvPolynomial (Fin n) R` into
 `AddMonoidAlgebra R (Fin n → ℤ)`. -/
 noncomputable def mvToLaurent (R : Type*) [CommRing R] (n : ℕ) :
@@ -1017,11 +961,12 @@ theorem mvToLaurent_C {R : Type*} [CommRing R] {n : ℕ} (r : R) :
     mvToLaurent R n (MvPolynomial.C r) = algebraMap R (AddMonoidAlgebra R (Fin n → ℤ)) r :=
   MvPolynomial.aeval_C _ r
 
-/-- `mvToLaurent` commutes with `mapLaurentRingHom` and `MvPolynomial.map`. -/
-theorem mapLaurentRingHom_mvToLaurent {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+/-- `mvToLaurent` commutes with `AddMonoidAlgebra.mapRingHom` and `MvPolynomial.map`. -/
+theorem mapRingHom_mvToLaurent {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
     (n : ℕ) (p : MvPolynomial (Fin n) R) :
-    mapLaurentRingHom φ n (mvToLaurent R n p) = mvToLaurent S n (MvPolynomial.map φ p) := by
-  have h : (mapLaurentRingHom φ n).comp (mvToLaurent R n).toRingHom =
+    AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ (mvToLaurent R n p) =
+      mvToLaurent S n (MvPolynomial.map φ p) := by
+  have h : (AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ).comp (mvToLaurent R n).toRingHom =
       (mvToLaurent S n).toRingHom.comp (MvPolynomial.map φ) :=
     MvPolynomial.ringHom_ext (fun r ↦ by
       simp [Algebra.algebraMap_eq_smul_one, AddMonoidAlgebra.one_def, AddMonoidAlgebra.smul_single])
@@ -1092,32 +1037,33 @@ variable (t) in
 to $\mu \in \mathbb{Z}^n$, defined via the minimal parabolic coset sum. -/
 noncomputable def hallLittlewoodLaurent (μ : Fin n → ℤ) : AddMonoidAlgebra R (Fin n → ℤ) :=
   let _ := Fintype.ofFinite
-    {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep (stabilizerGenSet μ) u}
+    {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet μ) u}
   polyProj t ((∑ u : {u : Equiv.Perm (Fin n) //
-    (permCoxeterSystem n).IsMinimalCosetRep (stabilizerGenSet μ) u}, Tw t u.1) * Xpow t μ)
+    (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet μ) u}, Tw t u.val) * Xpow t μ)
 /-- Expansion of `hallLittlewoodLaurent` over any `Fintype` instance on minimal coset reps. -/
 theorem hallLittlewoodLaurent_eq_polyProj (μ : Fin n → ℤ)
     [Fintype {u : Equiv.Perm (Fin n) //
-      (permCoxeterSystem n).IsMinimalCosetRep (stabilizerGenSet μ) u}] :
+      (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet μ) u}] :
     hallLittlewoodLaurent (R := R) t μ =
       polyProj t ((∑ u : {u : Equiv.Perm (Fin n) //
-        (permCoxeterSystem n).IsMinimalCosetRep (stabilizerGenSet μ) u}, Tw t u.1) * Xpow t μ) := by
+        (permCoxeterSystem n).IsMinimalCosetRep
+            (levelParabolicSet μ) u}, Tw t u.val) * Xpow t μ) := by
   rw [hallLittlewoodLaurent, Subsingleton.elim (Fintype.ofFinite _) (inferInstance : Fintype _)]
 /-- **Defining Satake identity**: for antitone $\mu \in \mathbb{Z}^n$,
 $P_{W_\mu}(t) \cdot P_\mu(X; t) \mathbf{1}_0 = \mathbf{1}_0 X^\mu \mathbf{1}_0$. -/
 theorem poincarePoly_smul_hallLittlewoodLaurent_mul_oneZero (μ : Fin n → ℤ) (hμ : Antitone μ) :
-    FiniteGL.poincarePoly t (stabilizerGenSet μ) •
+    FiniteGL.poincarePoly t (levelParabolicSet μ) •
         (ofLaurent t (hallLittlewoodLaurent t μ) * oneZero t n) =
       oneZero t n * Xpow t μ * oneZero t n := by
-  let J := stabilizerGenSet μ
+  let J := levelParabolicSet μ
   let _ := Fintype.ofFinite {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u}
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
   have hcomm : parabolicSymm (R := R) t J * Xpow t μ = Xpow t μ * parabolicSymm t J := by
     rw [parabolicSymm_eq_sum, Finset.sum_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun w _ ↦
-      Tw_mul_Xpow_of_antitone hμ ((mem_parabolic_stabilizerGenSet_iff hμ).mp w.2)
+      Tw_mul_Xpow_of_antitone hμ ((mem_parabolic_levelParabolicSet_iff hμ).mp w.property)
   set S := ∑ u : {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep J u},
-    Tw (R := R) t u.1
+    Tw (R := R) t u.val
   calc FiniteGL.poincarePoly t J • (ofLaurent t (hallLittlewoodLaurent t μ) * oneZero t n)
       = (S * Xpow t μ) * (parabolicSymm t J * oneZero t n) := by
           rw [hallLittlewoodLaurent_eq_polyProj, ← mul_oneZero_eq_ofLaurent_mul_oneZero,
@@ -1127,7 +1073,7 @@ theorem poincarePoly_smul_hallLittlewoodLaurent_mul_oneZero (μ : Fin n → ℤ)
     _ = oneZero t n * Xpow t μ * oneZero t n := by rw [← oneZero_eq_sum_mul_parabolicSymm J]
 /-- Equivalent polynomial-projection form of the Satake identity for `hallLittlewoodLaurent`. -/
 theorem poincarePoly_smul_hallLittlewoodLaurent_eq_polyProj (μ : Fin n → ℤ) (hμ : Antitone μ) :
-    FiniteGL.poincarePoly t (stabilizerGenSet μ) • hallLittlewoodLaurent t μ =
+    FiniteGL.poincarePoly t (levelParabolicSet μ) • hallLittlewoodLaurent t μ =
       polyProj t (oneZero t n * Xpow t μ) :=
   ofLaurent_mul_oneZero_injective (t := t) <| by
     dsimp only; rw [map_smul, smul_mul_assoc,
@@ -1137,51 +1083,55 @@ theorem poincarePoly_smul_hallLittlewoodLaurent_eq_polyProj (μ : Fin n → ℤ)
 theorem hallLittlewoodLaurent_add_const (μ : Fin n → ℤ) (k : ℤ) :
     hallLittlewoodLaurent t (fun i ↦ μ i + k) =
       single (fun _ ↦ k) (1 : R) * hallLittlewoodLaurent t μ := by
-  have hstab : stabilizerGenSet (fun i ↦ μ i + k) = stabilizerGenSet μ := by ext i; simp
+  have hstab : levelParabolicSet (fun i ↦ μ i + k) = levelParabolicSet μ := by
+    ext i; simp [mem_levelParabolicSet]
   let _ := Fintype.ofFinite
-    {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep (stabilizerGenSet μ) u}
+    {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet μ) u}
   have hc_symm : single (fun _ : Fin n ↦ k) (1 : R) ∈ symmetricLaurent R n := fun w ↦ by
     simp [show permActWeight w (fun _ : Fin n ↦ k) = fun _ ↦ k by ext; simp]
   have hc_cent := Subring.mem_center_iff.mp (ofLaurent_mem_center_of_mem_symmetric (t := t) hc_symm)
   have hX : Xpow (R := R) t (fun i ↦ μ i + k) = Xpow t μ * ofLaurent t (single (fun _ ↦ k) 1) := by
     rw [ofLaurent_single_one, ← Xpow_add]; rfl
   let _ : Fintype {u : Equiv.Perm (Fin n) //
-      (permCoxeterSystem n).IsMinimalCosetRep (stabilizerGenSet (fun i ↦ μ i + k)) u} :=
+      (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet (fun i ↦ μ i + k)) u} :=
     hstab ▸ inferInstance
   rw [hallLittlewoodLaurent_eq_polyProj, hallLittlewoodLaurent_eq_polyProj, hX, ← mul_assoc,
     hc_cent, ← polyProj_ofLaurent_mul]
   congr 3
   exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun u ↦ by rw [hstab]) _ _ (fun _ ↦ rfl)
 
-private theorem mapLaurentRingHom_permActLaurent {S : Type*} [CommRing S] (φ : R →+* S)
+private theorem mapRingHom_permActLaurent {S : Type*} [CommRing S] (φ : R →+* S)
     (w : Equiv.Perm (Fin n)) (g : AddMonoidAlgebra R (Fin n → ℤ)) :
-    mapLaurentRingHom φ n (permActLaurent R w g) =
-      permActLaurent S w (mapLaurentRingHom φ n g) := by
+    AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ (permActLaurent R w g) =
+      permActLaurent S w (AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ g) := by
   induction g using AddMonoidAlgebra.induction with
   | zero => simp
   | single_add ν r g' _ _ ih => simp [ih]
-private theorem mapLaurentRingHom_lusztigDiff {S : Type*} [CommRing S] (φ : R →+* S)
+private theorem mapRingHom_lusztigDiff {S : Type*} [CommRing S] (φ : R →+* S)
     (i : Fin (n - 1)) (g : AddMonoidAlgebra R (Fin n → ℤ)) :
-    mapLaurentRingHom φ n (lusztigDiff R i g) = lusztigDiff S i (mapLaurentRingHom φ n g) := by
+    AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ (lusztigDiff R i g) =
+      lusztigDiff S i (AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ g) := by
   refine mul_left_cancel_one_sub_single (simpleRoot_ne_zero i) ?_
-  have h1 := congrArg (mapLaurentRingHom φ n) (one_sub_simpleRoot_mul_lusztigDiff (R := R) i g)
-  rw [map_mul, map_sub, map_one, mapLaurentRingHom_single, map_one, map_sub,
-    mapLaurentRingHom_permActLaurent] at h1
+  have h1 := congrArg (AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ)
+    (one_sub_simpleRoot_mul_lusztigDiff (R := R) i g)
+  rw [map_mul, map_sub, map_one, AddMonoidAlgebra.mapRingHom_single, map_one, map_sub,
+    mapRingHom_permActLaurent] at h1
   exact h1.trans (one_sub_simpleRoot_mul_lusztigDiff (R := S) i _).symm
-private theorem mapLaurentRingHom_demazureLusztigOp {S : Type*} [CommRing S] (φ : R →+* S)
+private theorem mapRingHom_demazureLusztigOp {S : Type*} [CommRing S] (φ : R →+* S)
     {t' : Sˣ} (ht : φ (t : R) = (t' : S)) (i : Fin (n - 1)) (g : AddMonoidAlgebra R (Fin n → ℤ)) :
-    mapLaurentRingHom φ n (demazureLusztigOp t i g) =
-      demazureLusztigOp t' i (mapLaurentRingHom φ n g) := by
+    AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ (demazureLusztigOp t i g) =
+      demazureLusztigOp t' i (AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ g) := by
   have hsmul (r : R) (x : AddMonoidAlgebra R (Fin n → ℤ)) :
-      mapLaurentRingHom φ n (r • x) = φ r • mapLaurentRingHom φ n x := by
+      AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ (r • x) =
+        φ r • AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ x := by
     induction x using AddMonoidAlgebra.induction with
     | zero => simp
     | single_add ν a x' _ _ ih => simp [smul_add, AddMonoidAlgebra.smul_single, smul_eq_mul, ih]
   rw [demazureLusztigOp_apply, demazureLusztigOp_apply, map_add, hsmul, hsmul, map_sub, map_one,
-    ht, mapLaurentRingHom_permActLaurent, mapLaurentRingHom_lusztigDiff]
-private theorem mapLaurentRingHom_polyProj_Tw_mul_Xpow {S : Type*} [CommRing S] (φ : R →+* S)
+    ht, mapRingHom_permActLaurent, mapRingHom_lusztigDiff]
+private theorem mapRingHom_polyProj_Tw_mul_Xpow {S : Type*} [CommRing S] (φ : R →+* S)
     {t' : Sˣ} (ht : φ (t : R) = (t' : S)) (w : Equiv.Perm (Fin n)) (μ : Fin n → ℤ) :
-    mapLaurentRingHom φ n (polyProj t (Tw t w * Xpow t μ)) =
+    AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ (polyProj t (Tw t w * Xpow t μ)) =
       polyProj t' (Tw t' w * Xpow t' μ) := by
   obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
   rw [Tw_wordProd hω, Tw_wordProd hω]; clear hω
@@ -1189,17 +1139,18 @@ private theorem mapLaurentRingHom_polyProj_Tw_mul_Xpow {S : Type*} [CommRing S] 
   | nil => simp
   | cons i ω ih =>
     simp only [List.map_cons, List.prod_cons, mul_assoc, polyProj_T_mul,
-      mapLaurentRingHom_demazureLusztigOp φ ht, ih]
+      mapRingHom_demazureLusztigOp φ ht, ih]
 
 /-- Ring homomorphisms mapping `t ↦ t'` commute with `hallLittlewoodLaurent`. -/
 theorem map_hallLittlewoodLaurent {S : Type*} [CommRing S] (φ : R →+* S) {t' : Sˣ}
     (ht : φ (t : R) = (t' : S)) (μ : Fin n → ℤ) :
-    mapLaurentRingHom φ n (hallLittlewoodLaurent t μ) = hallLittlewoodLaurent t' μ := by
+    AddMonoidAlgebra.mapRingHom (Fin n → ℤ) φ (hallLittlewoodLaurent t μ) =
+      hallLittlewoodLaurent t' μ := by
   let _ := Fintype.ofFinite
-    {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep (stabilizerGenSet μ) u}
+    {u : Equiv.Perm (Fin n) // (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet μ) u}
   rw [hallLittlewoodLaurent_eq_polyProj, hallLittlewoodLaurent_eq_polyProj, Finset.sum_mul,
     Finset.sum_mul, map_sum, map_sum, map_sum]
-  exact Finset.sum_congr rfl fun u _ ↦ mapLaurentRingHom_polyProj_Tw_mul_Xpow φ ht u.1 μ
+  exact Finset.sum_congr rfl fun u _ ↦ mapRingHom_polyProj_Tw_mul_Xpow φ ht u.val μ
 
 end HLDefs
 
@@ -1364,26 +1315,13 @@ private theorem hlLaurentSkewSymm_polyProj_oneZero_mul (h : AffineGL R t n) :
         ∑ w ∈ s, hlLaurentSkewSymm t (polyProj t (Tw t w * h)) := by
     simp only [hlLaurentSkewSymm, Finset.sum_mul, map_sum, Finset.smul_sum]; exact Finset.sum_comm
   rw [hsum]; exact Finset.sum_congr rfl fun w _ ↦ hTw w
-private noncomputable def univLaurentUnit : (LaurentPolynomial ℤ)ˣ where
-  val := single (1 : ℤ) (1 : ℤ)
-  inv := single (-1 : ℤ) (1 : ℤ)
-  val_inv := by rw [AddMonoidAlgebra.single_mul_single, add_neg_cancel, mul_one]; rfl
-  inv_val := by rw [AddMonoidAlgebra.single_mul_single, neg_add_cancel, mul_one]; rfl
-private noncomputable def evalLaurentRingHom (t : Rˣ) : LaurentPolynomial ℤ →+* R :=
-  AddMonoidAlgebra.liftNCRingHom (Int.castRingHom R)
-    ((Units.coeHom R).comp (zpowersHom Rˣ t)) fun _ _ ↦ Commute.all _ _
-private theorem evalLaurentRingHom_T_one (t : Rˣ) :
-    evalLaurentRingHom t (univLaurentUnit : LaurentPolynomial ℤ) = (t : R) := by
-  change AddMonoidAlgebra.liftNC (Int.castRingHom R)
-    ((Units.coeHom R).comp (zpowersHom Rˣ t)) (single (1 : ℤ) (1 : ℤ)) = (t : R)
-  rw [AddMonoidAlgebra.liftNC_single]; simp
 private theorem poincarePoly_univLaurent_ne_zero (J : Set (Fin (n - 1))) :
-    FiniteGL.poincarePoly univLaurentUnit J ≠ 0 := by
+    FiniteGL.poincarePoly (LaurentPolynomial.isUnit_T (R := ℤ) 1).unit J ≠ 0 := by
   let _ := Fintype.ofFinite ((permCoxeterSystem n).parabolic J)
-  intro h0; have hev := congrArg (evalLaurentRingHom (1 : ℤˣ)) h0
+  intro h0; have hev := congrArg (TauCeti.laurentEval (R := ℤ) (1 : ℤˣ)) h0
   rw [FiniteGL.poincarePoly_eq_sum, map_sum] at hev
-  simp only [map_pow, evalLaurentRingHom_T_one, Units.val_one, one_pow, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul, mul_one, map_zero, Int.natCast_eq_zero] at hev
+  simp only [map_pow, IsUnit.unit_spec, TauCeti.laurentEval_T, one_zpow, Units.val_one, one_pow,
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, map_zero, Int.natCast_eq_zero] at hev
   exact (@Fintype.card_pos _ _ ⟨(⟨1, one_mem _⟩ : (permCoxeterSystem n).parabolic J)⟩).ne' hev
 private theorem smul_cancel_of_isDomain {D : Type*} [CommRing D] [IsDomain D] {c : D}
     (hc : c ≠ 0) {f g : AddMonoidAlgebra D (Fin n → ℤ)} (h : c • f = c • g) : f = g :=
@@ -1394,14 +1332,17 @@ private theorem smul_cancel_of_isDomain {D : Type*} [CommRing D] [IsDomain D] {c
 `hallLittlewoodLaurent t μ ∈ symmetricLaurent R n`. -/
 theorem hallLittlewoodLaurent_mem_symmetric {μ : Fin n → ℤ} (hμ : Antitone μ) :
     hallLittlewoodLaurent t μ ∈ symmetricLaurent R n := by
-  suffices huniv : hallLittlewoodLaurent univLaurentUnit μ ∈
+  let t₀ : (LaurentPolynomial ℤ)ˣ := (LaurentPolynomial.isUnit_T (R := ℤ) 1).unit
+  suffices huniv : hallLittlewoodLaurent t₀ μ ∈
       symmetricLaurent (LaurentPolynomial ℤ) n from fun w ↦ by
-    rw [← map_hallLittlewoodLaurent (evalLaurentRingHom t) (evalLaurentRingHom_T_one t) μ,
-      ← mapLaurentRingHom_permActLaurent, huniv w]
+    have ht : (TauCeti.laurentEval (R := ℤ) t).toRingHom (t₀ : LaurentPolynomial ℤ) = (t : R) := by
+      simp [t₀, TauCeti.laurentEval_T]
+    rw [← map_hallLittlewoodLaurent (TauCeti.laurentEval (R := ℤ) t).toRingHom ht μ,
+      ← mapRingHom_permActLaurent, huniv w]
   refine fun w ↦ smul_cancel_of_isDomain
-    (poincarePoly_univLaurent_ne_zero (stabilizerGenSet μ)) ?_
+    (poincarePoly_univLaurent_ne_zero (levelParabolicSet μ)) ?_
   rw [← map_smul, poincarePoly_smul_hallLittlewoodLaurent_eq_polyProj μ hμ,
-    polyProj_oneZero_mul_mem_symmetric (Xpow univLaurentUnit μ) w]
+    polyProj_oneZero_mul_mem_symmetric (Xpow t₀ μ) w]
 
 /-- **Exact identification with `TauCeti.hallLittlewoodP`**: for every `(R, t)` and antitone
 `lam : Fin n → ℕ`, `hallLittlewoodLaurent t (fun i ↦ (lam i : ℤ))` equals the image under
@@ -1413,12 +1354,16 @@ theorem hallLittlewoodLaurent_eq_mvPoly_hallLittlewoodP (lam : Fin n → ℕ) (h
   let μ := YoungDiagram.ofRowLensFin lam hlam
   have hμ_le : μ.colLen 0 ≤ n := YoungDiagram.colLen_zero_ofRowLensFin_le lam hlam
   have hlam_int : Antitone (fun i : Fin n ↦ (lam i : ℤ)) := fun _ _ h ↦ Int.ofNat_le.mpr (hlam h)
-  let R₀ := LaurentPolynomial ℤ; let t₀ : R₀ˣ := univLaurentUnit
+  let R₀ := LaurentPolynomial ℤ
+  let t₀ : R₀ˣ := (LaurentPolynomial.isUnit_T (R := ℤ) 1).unit
   suffices huniv : hallLittlewoodLaurent t₀ (fun i ↦ (lam i : ℤ)) =
       mvToLaurent R₀ n (TauCeti.hallLittlewoodP R₀ n μ (t₀ : R₀)) by
-    have hmap := congrArg (mapLaurentRingHom (evalLaurentRingHom t) n) huniv
-    rwa [map_hallLittlewoodLaurent (evalLaurentRingHom t) (evalLaurentRingHom_T_one t),
-      mapLaurentRingHom_mvToLaurent, TauCeti.map_hallLittlewoodP, evalLaurentRingHom_T_one] at hmap
+    have ht : (TauCeti.laurentEval (R := ℤ) t).toRingHom (t₀ : R₀) = (t : R) := by
+      simp [t₀, TauCeti.laurentEval_T]
+    have hmap := congrArg
+      (AddMonoidAlgebra.mapRingHom (Fin n → ℤ) (TauCeti.laurentEval (R := ℤ) t).toRingHom) huniv
+    rwa [map_hallLittlewoodLaurent (TauCeti.laurentEval (R := ℤ) t).toRingHom ht,
+      mapRingHom_mvToLaurent, TauCeti.map_hallLittlewoodP, ht] at hmap
   set aδ := mvToLaurent R₀ n (TauCeti.alternant (Fin n) R₀ (fun j : Fin n ↦ n - 1 - (j : ℕ)))
   set g := polyProj t₀ (oneZero t₀ n * Xpow t₀ (fun i ↦ (lam i : ℤ)))
   have hskew1 : hlLaurentSkewSymm t₀ g = FiniteGL.poincarePolyUniv t₀ n • (aδ * g) := by
@@ -1434,18 +1379,18 @@ theorem hallLittlewoodLaurent_eq_mvPoly_hallLittlewoodP (lam : Fin n → ℕ) (h
       hlLaurentSkewSymm_mvToLaurent, ← TauCeti.hlSymmetrizer_def]
   have hP0_ne : FiniteGL.poincarePolyUniv t₀ n ≠ 0 :=
     FiniteGL.poincarePolyUniv_eq_poincarePoly_univ (t := t₀) ▸ poincarePoly_univLaurent_ne_zero _
-  have hlhs_eq : FiniteGL.poincarePoly t₀ (stabilizerGenSet (fun i ↦ (lam i : ℤ))) •
+  have hlhs_eq : FiniteGL.poincarePoly t₀ (levelParabolicSet (fun i ↦ (lam i : ℤ))) •
       (aδ * hallLittlewoodLaurent t₀ (fun i ↦ (lam i : ℤ))) =
       mvToLaurent R₀ n (TauCeti.hlSymmetrizer R₀ n μ (t₀ : R₀)) := by
     rw [← mul_smul_comm, poincarePoly_smul_hallLittlewoodLaurent_eq_polyProj _ hlam_int,
       smul_cancel_of_isDomain hP0_ne (hskew1.symm.trans hskew2)]
-  have hrhs_eq : FiniteGL.poincarePoly t₀ (stabilizerGenSet (fun i ↦ (lam i : ℤ))) •
+  have hrhs_eq : FiniteGL.poincarePoly t₀ (levelParabolicSet (fun i ↦ (lam i : ℤ))) •
       (aδ * mvToLaurent R₀ n (TauCeti.hallLittlewoodP R₀ n μ (t₀ : R₀))) =
       mvToLaurent R₀ n (TauCeti.hlSymmetrizer R₀ n μ (t₀ : R₀)) := by
     have hdef := congrArg (mvToLaurent R₀ n)
       (TauCeti.hlMultiplicity_mul_alternant_mul_hallLittlewoodP R₀ hμ_le (t₀ : R₀))
     rwa [map_mul, map_mul, mvToLaurent_C, ← Algebra.smul_def, smul_mul_assoc,
-      ← FiniteGL.poincarePoly_stabilizerGenSet_eq_hlMultiplicity t₀ lam hlam] at hdef
+      ← FiniteGL.poincarePoly_levelParabolicSet_eq_hlMultiplicity t₀ lam hlam] at hdef
   exact mul_left_cancel_mvToLaurent_alternant <|
     smul_cancel_of_isDomain (poincarePoly_univLaurent_ne_zero _) (hlhs_eq.trans hrhs_eq.symm)
 

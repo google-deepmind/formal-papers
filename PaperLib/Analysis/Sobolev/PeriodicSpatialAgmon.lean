@@ -31,6 +31,12 @@ interpolations on `unitPeriodicBox 3`.
 * `PeriodicBox.exists_unitSupNorm_sq_three_le_agmon_of_zeroMean`,
   `PeriodicBox.exists_unitSupNorm_sq_three_le_agmon`.
 * `PeriodicBox.exists_unitLpNorm_iteratedGrad_three_le`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

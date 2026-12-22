@@ -19,6 +19,11 @@ $\gamma^k$ (`MetricMeasure.sphereMM` and `MetricMeasure.stdGaussianMM`), proves 
 $\{S^n(\sqrt{n})\}_{n \ge 1}$ has no Cauchy subsequence in `MeasureTheory.obsEDist`, and
 establishes the Gaussian projection limit and radial Lipschitz cube approximation lemmas under
 standard Lean axioms.
+
+## References
+
+* Shigeaki Yokota, *Metrization of the Fell Topology and the Wijsman Topology for the Box Metric
+  on Closed Downward Families*, arXiv:2610.27795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -34,16 +39,16 @@ namespace MetricMeasure
 
 private def scaleSphereMap (n : ℕ) (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) (√(n : ℝ)) :=
-  ⟨√(n : ℝ) • x.1, by rw [mem_sphere_zero_iff_norm, norm_smul,
-    Real.norm_of_nonneg (Real.sqrt_nonneg _), mem_sphere_zero_iff_norm.mp x.2, mul_one]⟩
+  ⟨√(n : ℝ) • x.val, by rw [mem_sphere_zero_iff_norm, norm_smul,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _), mem_sphere_zero_iff_norm.mp x.property, mul_one]⟩
 
 private lemma scaleSphereMap_apply (n : ℕ)
     (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
-    (scaleSphereMap n x : EuclideanSpace ℝ (Fin (n + 1))) = √(n : ℝ) • x.1 := rfl
+    (scaleSphereMap n x : EuclideanSpace ℝ (Fin (n + 1))) = √(n : ℝ) • x.val := rfl
 
 private lemma continuous_scaleSphereMap (n : ℕ) : Continuous (scaleSphereMap n) :=
   continuous_induced_rng.2 (by fun_prop : Continuous fun
-    x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦ √(n : ℝ) • x.1)
+    x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ↦ √(n : ℝ) • x.val)
 
 /-- Normalized uniform probability measure on the `n`-dimensional Euclidean sphere of radius
 $\sqrt{n}$ in $\mathbb{R}^{n+1}$. -/
@@ -67,15 +72,15 @@ theorem support_sphereSpace (n : ℕ) (hn : 1 ≤ n) :
   let e : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 ≃ₜ
       Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) (√(n : ℝ)) :=
     { toFun := scaleSphereMap n
-      invFun := fun y ↦ ⟨(√(n : ℝ))⁻¹ • y.1, by rw [mem_sphere_zero_iff_norm, norm_smul,
-        Real.norm_of_nonneg (inv_nonneg.mpr hp.le), mem_sphere_zero_iff_norm.mp y.2,
-        inv_mul_cancel₀ hp.ne']⟩
+      invFun := fun y ↦ ⟨(√(n : ℝ))⁻¹ • y.val, by rw [mem_sphere_zero_iff_norm, norm_smul,
+        Real.norm_of_nonneg (inv_nonneg.mpr hp.le),
+        mem_sphere_zero_iff_norm.mp y.property, inv_mul_cancel₀ hp.ne']⟩
       left_inv := fun x ↦ Subtype.ext <| by simp [scaleSphereMap_apply, smul_smul, hp.ne']
       right_inv := fun y ↦ Subtype.ext <| by simp [scaleSphereMap_apply, smul_smul, hp.ne']
       continuous_toFun := continuous_scaleSphereMap n
       continuous_invFun := continuous_induced_rng.2 (by fun_prop : Continuous fun
         y : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) (√(n : ℝ)) ↦
-          (√(n : ℝ))⁻¹ • y.1) }
+          (√(n : ℝ))⁻¹ • y.val) }
   rw [TauCeti.MetricMeasureSpace.support_def, TauCeti.MetricMeasureSpace.reference_ofFinite,
     sphereMeasure, show (scaleSphereMap n : _ → _) = e from rfl, Measure.support_map_homeomorph,
     TauCeti.Probability.support_uniformSphereMeasure, Set.image_univ, EquivLike.range_eq_univ]
@@ -254,8 +259,8 @@ theorem not_exists_cauchy_subseq_obsEDist_sphereMM :
         ((continuous_eval_const y₁).prodMk (continuous_eval_const y₂))) continuous_const).inter
     (isClosed_eq (continuous_eval_const y₀) continuous_const)
   have hK_in (g : C →ᵇ ℝ) (y : C) (hg : g ∈ K) : g y ∈ Set.Icc (-R) R := abs_le.mp <| by
-    have hdy : dist y y₀ ≤ R := (dist_triangle y.1 0 y₀.1).trans_eq <| by
-      rw [dist_comm 0 y₀.1, y.2, y₀.2]; dsimp [R]; ring
+    have hdy : dist y y₀ ≤ R := (dist_triangle y.val 0 y₀.val).trans_eq <| by
+      rw [dist_comm 0 y₀.val, y.property, y₀.property]; dsimp [R]; ring
     simpa [hg.2, Real.dist_eq] using
       (by simpa using hg.1.dist_le_mul y y₀ : dist (g y) (g y₀) ≤ dist y y₀).trans hdy
   obtain ⟨t, ht_fin, ht_cov⟩ := (Metric.totallyBounded_iff.mp
@@ -266,11 +271,11 @@ theorem not_exists_cauchy_subseq_obsEDist_sphereMM :
   have hcard : T.card < n + 1 := Nat.lt_succ_of_le ((le_max_right N₀ T.card).trans (hmono.id_le _))
   have hobs := hN₀ i₁ (le_max_left _ _) N₀ le_rfl; rw [obsEDist_def] at hobs
   obtain ⟨ψ₁, ψ₂, hψ₁, hψ₂, hH⟩ := by simpa only [iInf_lt_iff] using hobs
-  let f : Fin (n + 1) → (sphereMM n hn).carrier → ℝ := fun j x ↦ x.1 j
+  let f : Fin (n + 1) → (sphereMM n hn).carrier → ℝ := fun j x ↦ x.val j
   have hf_lip (j : Fin (n + 1)) : LipschitzWith 1 (f j) :=
     LipschitzWith.of_dist_le_mul fun x y ↦ by
       rw [NNReal.coe_one, one_mul, Real.dist_eq]
-      exact (PiLp.norm_apply_le (x.1 - y.1) j).trans_eq (dist_eq_norm x.1 y.1).symm
+      exact (PiLp.norm_apply_le (x.val - y.val) j).trans_eq (dist_eq_norm x.val y.val).symm
   choose g hg_lip hkf using fun j : Fin (n + 1) ↦ show ∃ g : C → ℝ, LipschitzWith 1 g ∧
       kyFanEDist volume (f j ∘ ψ₁) (g ∘ ψ₂) < εobs from by
     have hlt := (le_iSup₂ (f := fun u _ ↦ ⨅ v ∈ (· ∘ ψ₂) '' {g : C → ℝ | LipschitzWith 1 g},
@@ -294,7 +299,7 @@ theorem not_exists_cauchy_subseq_obsEDist_sphereMM :
     exact (abs_sub _ _).trans ((add_le_add h1
       ((BoundedContinuousFunction.dist_coe_le_dist y).trans (hh_dist k).le)).trans_eq (by ring))
   let u : EuclideanSpace ℝ (Fin (n + 1)) := EuclideanSpace.single j 1 - EuclideanSpace.single k 1
-  let Z : (sphereMM n hn).carrier → ℝ := fun x ↦ ⟪u, x.1⟫
+  let Z : (sphereMM n hn).carrier → ℝ := fun x ↦ ⟪u, x.val⟫
   let B : Fin (n + 1) → Set I := fun l ↦ {s | εobs < edist ((f l ∘ ψ₁) s) ((g l ∘ ψ₂) s)}
   have hB_meas (l) : MeasurableSet (B l) := measurableSet_lt measurable_const <|
     ((hf_lip l).continuous.measurable.comp hψ₁.measurable).edist
@@ -320,7 +325,8 @@ theorem not_exists_cauchy_subseq_obsEDist_sphereMM :
   have hZ_int (p : ℕ) : Integrable (fun x ↦ Z x ^ p) (sphereMM n hn).space.reference :=
     Integrable.of_bound (hZ_cont.pow p).aestronglyMeasurable ((‖u‖ * √(n : ℝ)) ^ p) <|
       ae_of_all _ fun x ↦ by simpa [abs_pow] using pow_le_pow_left₀ (abs_nonneg _) (by
-        simpa [Z, mem_sphere_zero_iff_norm.mp x.2] using abs_real_inner_le_norm u x.1) p
+        simpa [Z, mem_sphere_zero_iff_norm.mp x.property] using
+          abs_real_inner_le_norm u x.val) p
   have hu_sq : ‖u‖ ^ 2 = 2 := by
     rw [norm_sub_sq_real, PiLp.norm_single, PiLp.norm_single, norm_one,
       EuclideanSpace.inner_single_left, PiLp.single_apply]; simp [hjk]; norm_num
@@ -348,42 +354,42 @@ $\mathbb{R}^k$ (keeping the first `k` coordinates and padding by zero if `n + 1 
 @[expose] def projSphereToEuclidean (n k : ℕ) {hn : 1 ≤ n} (x : (sphereMM n hn).carrier) :
     EuclideanSpace ℝ (Fin k) :=
   WithLp.toLp 2 (fun i : Fin k ↦
-    if h : i.1 < n + 1 then (x.1 : EuclideanSpace ℝ (Fin (n + 1))) ⟨i.1, h⟩ else 0)
+    if h : i.val < n + 1 then (x.val : EuclideanSpace ℝ (Fin (n + 1))) ⟨i.val, h⟩ else 0)
 
 /-- Coordinate formula for `projSphereToEuclidean`. -/
 @[simp] theorem projSphereToEuclidean_apply (n k : ℕ) {hn : 1 ≤ n}
     (x : (sphereMM n hn).carrier) (i : Fin k) :
     projSphereToEuclidean n k x i =
-      if h : i.1 < n + 1 then (x.1 : EuclideanSpace ℝ (Fin (n + 1))) ⟨i.1, h⟩ else 0 := rfl
+      if h : i.val < n + 1 then (x.val : EuclideanSpace ℝ (Fin (n + 1))) ⟨i.val, h⟩ else 0 := rfl
 
 /-- Coordinate projection `projSphereToEuclidean n k` is $1$-Lipschitz. -/
 theorem lipschitzWith_projSphereToEuclidean (n k : ℕ) {hn : 1 ≤ n} :
     LipschitzWith 1 (projSphereToEuclidean n k (hn := hn)) := by
   refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [NNReal.coe_one, one_mul, show dist x y = ‖x.1 - y.1‖ from dist_eq_norm x.1 y.1,
+  rw [NNReal.coe_one, one_mul, show dist x y = ‖x.val - y.val‖ from dist_eq_norm x.val y.val,
     dist_eq_norm]
   refine le_of_sq_le_sq ?_ (norm_nonneg _)
   rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
   simp only [PiLp.sub_apply, Real.norm_eq_abs]
-  have hz : ∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ ¬i.1 < n + 1),
+  have hz : ∑ i ∈ Finset.univ.filter (fun i : Fin k ↦ ¬i.val < n + 1),
       |projSphereToEuclidean n k x i - projSphereToEuclidean n k y i| ^ 2 = 0 :=
     Finset.sum_eq_zero fun i hi ↦ by
       simp [projSphereToEuclidean_apply, (Finset.mem_filter.mp hi).2]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin k ↦ i.1 < n + 1), hz,
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin k ↦ i.val < n + 1), hz,
     add_zero]
-  exact (Finset.sum_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
-    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
-    (fun _ _ _ _ h ↦ by simpa [Fin.ext_iff] using h) (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp
-      hj).2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+  exact (Finset.sum_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
+    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
+    (fun _ _ _ _ h ↦ by simpa [Fin.ext_iff] using h) (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp
+      hj).2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩)
     fun i hi ↦ by simp [projSphereToEuclidean_apply, (Finset.mem_filter.mp hi).2]).trans_le
     (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _)
 
 private lemma map_coordProj_stdGaussian (d k : ℕ) (hkd : k ≤ d) :
     (stdGaussian (EuclideanSpace ℝ (Fin d))).map (fun x : EuclideanSpace ℝ (Fin d) ↦
-      WithLp.toLp 2 (fun i : Fin k ↦ x ⟨i.1, lt_of_lt_of_le i.2 hkd⟩)) =
+      WithLp.toLp 2 (fun i : Fin k ↦ x ⟨i.val, lt_of_lt_of_le i.isLt hkd⟩)) =
       stdGaussian (EuclideanSpace ℝ (Fin k)) := by
   let P : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin k) :=
-    fun x ↦ WithLp.toLp 2 (fun i : Fin k ↦ x ⟨i.1, lt_of_lt_of_le i.2 hkd⟩)
+    fun x ↦ WithLp.toLp 2 (fun i : Fin k ↦ x ⟨i.val, lt_of_lt_of_le i.isLt hkd⟩)
   have hP : Continuous P := (PiLp.continuous_toLp 2 (fun _ : Fin k ↦ ℝ)).comp
     (continuous_pi fun _ ↦ PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) _)
   have : IsProbabilityMeasure ((stdGaussian (EuclideanSpace ℝ (Fin d))).map P) :=
@@ -391,17 +397,17 @@ private lemma map_coordProj_stdGaussian (d k : ℕ) (hkd : k ≤ d) :
   refine Measure.ext_of_charFun ?_; ext t
   rw [charFun_stdGaussian, charFun_apply, integral_map hP.measurable.aemeasurable (by fun_prop)]
   let t' : EuclideanSpace ℝ (Fin d) :=
-    WithLp.toLp 2 (fun j : Fin d ↦ if h : j.1 < k then t ⟨j.1, h⟩ else 0)
-  have hsum (f : Fin d → ℝ) (hf : ∀ j, ¬j.1 < k → f j = 0) :
+    WithLp.toLp 2 (fun j : Fin d ↦ if h : j.val < k then t ⟨j.val, h⟩ else 0)
+  have hsum (f : Fin d → ℝ) (hf : ∀ j, ¬j.val < k → f j = 0) :
       ∑ j : Fin d, f j = ∑ i : Fin k, f (Fin.castLE hkd i) :=
     (Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ hf j fun hjk ↦
-      hj (Finset.mem_map.mpr ⟨⟨j.1, hjk⟩, Finset.mem_univ _, rfl⟩)).symm.trans
+      hj (Finset.mem_map.mpr ⟨⟨j.val, hjk⟩, Finset.mem_univ _, rfl⟩)).symm.trans
       (Finset.sum_map _ ⟨Fin.castLE hkd, Fin.castLE_injective hkd⟩ f)
   have hinner (x : EuclideanSpace ℝ (Fin d)) : ⟪P x, t⟫ = ⟪x, t'⟫ := by
     simp only [PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial, P, t']
     rw [hsum _ fun j hj ↦ by simp [hj]]
     exact (Finset.sum_congr rfl fun i _ ↦ by
-      simp only [Fin.val_castLE, i.2, ↓reduceDIte]; rfl).symm
+      simp only [Fin.val_castLE, i.isLt, ↓reduceDIte]; rfl).symm
   have hnorm : ‖t'‖ = ‖t‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
     simp only [Real.norm_eq_abs, sq_abs]
@@ -490,7 +496,7 @@ theorem tendsto_levyProkhorovEDist_proj_sphereMM_stdGaussian (k : ℕ) :
   let X : E → EuclideanSpace ℝ (Fin k) :=
     projSphereToEuclidean (n + 1) k ∘ stdGaussianToSphere (n + 1) (Nat.succ_pos n)
   let Y : E → EuclideanSpace ℝ (Fin k) := fun g ↦
-    WithLp.toLp 2 (fun i : Fin k ↦ g ⟨i.1, lt_of_lt_of_le i.2 hkn⟩)
+    WithLp.toLp 2 (fun i : Fin k ↦ g ⟨i.val, lt_of_lt_of_le i.isLt hkn⟩)
   have hY_cont : Continuous Y := (PiLp.continuous_toLp 2 (fun _ : Fin k ↦ ℝ)).comp
     (continuous_pi fun i ↦ PiLp.continuous_apply 2 (fun _ : Fin (n + 2) ↦ ℝ) _)
   have hX_map : P.map X = (sphereMM (n + 1) (Nat.succ_pos n)).space.reference.map
@@ -544,7 +550,7 @@ theorem tendsto_levyProkhorovEDist_proj_sphereMM_stdGaussian (k : ℕ) :
       · simp only [stdGaussianToSphere, scaleSphereMap_apply,
           TauCeti.coe_sphereDirection_of_ne_zero _ hg_ne, NormedSpace.normalize, smul_smul,
           PiLp.smul_apply, smul_eq_mul, Nat.cast_add, Nat.cast_one, div_eq_mul_inv]
-      · exact (hi (lt_of_lt_of_le i.2 hkn)).elim
+      · exact (hi (lt_of_lt_of_le i.isLt hkn)).elim
     have hratio : |√((n : ℝ) + 1) / ‖g‖ - 1| ≤ 2 * η := by
       have hden : 0 < ‖g‖ * (√((n : ℝ) + 1) + ‖g‖) := by positivity
       have hid : |√((n : ℝ) + 1) / ‖g‖ - 1| * (‖g‖ * (√((n : ℝ) + 1) + ‖g‖)) =
@@ -619,13 +625,14 @@ theorem exists_lipschitz_cube_map_stdGaussian_of_sphereMM (m : ℕ) {D : ℝ} (h
   have h1δ : 0 < 1 - δ := by linarith [min_le_left (1 / 2) (ε / (2 * (D + 1)))]
   have hR : 0 < R := mul_pos h1δ (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn))
   let B : Set E := {x | R ≤ ‖x‖}; let w : Fin m → E → ℝ := fun i x ↦ (1 - δ) * (u (φ x) i : ℝ)
-  have hproj_eq (x) (hx : x ∈ B) : radialProj R x = (1 - δ) • (φ x).1 := by
+  have hproj_eq (x) (hx : x ∈ B) : radialProj R x = (1 - δ) • (φ x).val := by
     have hx_ne : x ≠ 0 := norm_ne_zero_iff.mp (hR.trans_le hx).ne'
     have hrad : radialProj R x = (R / ‖x‖) • x := by
       by_cases h : ‖x‖ ≤ R
       · simp [radialProj, le_antisymm h hx, hR.ne']
       · simp [radialProj, h]
-    rw [hrad, show (φ x).1 = √(n : ℝ) • (TauCeti.sphereDirection (baseSpherePt n) x : E) from rfl,
+    rw [hrad,
+      show (φ x).val = √(n : ℝ) • (TauCeti.sphereDirection (baseSpherePt n) x : E) from rfl,
       TauCeti.coe_sphereDirection_of_ne_zero _ hx_ne, NormedSpace.normalize, smul_smul, smul_smul]
     congr 1
   have hw_lip (i : Fin m) : LipschitzOnWith 1 (w i) B :=
@@ -635,13 +642,14 @@ theorem exists_lipschitz_cube_map_stdGaussian_of_sphereMM (m : ℕ) {D : ℝ} (h
       refine (mul_le_mul_of_nonneg_left ((dist_le_pi_dist _ _ i).trans
         (by simpa [Subtype.dist_eq, Real.dist_eq] using hu.dist_le_mul (φ x) (φ y)))
         h1δ.le).trans ?_
-      rw [show dist (φ x) (φ y) = ‖(φ x).1 - (φ y).1‖ from
+      rw [show dist (φ x) (φ y) = ‖(φ x).val - (φ y).val‖ from
           (Subtype.dist_eq (φ x) (φ y)).trans (dist_eq_norm _ _), ← Real.norm_of_nonneg h1δ.le,
         ← norm_smul, smul_sub, ← hproj_eq x hx, ← hproj_eq y hy, ← dist_eq_norm]
       simpa using (lipschitzWith_radialProj hR).dist_le_mul x y
   choose v₀ hv₀_lip hv₀_eq hv₀_mem using fun i ↦ (hw_lip i).extend_real_mem_Icc hD fun x _ ↦
-    ⟨mul_nonneg h1δ.le (u (φ x) i).2.1,
-      (mul_le_mul (by linarith) (u (φ x) i).2.2 (u (φ x) i).2.1 zero_le_one).trans_eq (one_mul D)⟩
+    ⟨mul_nonneg h1δ.le (u (φ x) i).property.1,
+      (mul_le_mul (by linarith) (u (φ x) i).property.2
+        (u (φ x) i).property.1 zero_le_one).trans_eq (one_mul D)⟩
   let v : E → (Fin m → Set.Icc (0 : ℝ) D) := fun x i ↦ ⟨v₀ i x, hv₀_mem i x⟩
   have hv_lip : LipschitzWith 1 v := LipschitzWith.of_dist_le_mul fun x y ↦ by
     rw [NNReal.coe_one, one_mul, dist_pi_le_iff dist_nonneg]
@@ -655,8 +663,8 @@ theorem exists_lipschitz_cube_map_stdGaussian_of_sphereMM (m : ℕ) {D : ℝ} (h
     refine not_le.mpr (((dist_pi_le_iff (mul_nonneg hδ0.le hD)).2 fun i ↦ ?_).trans_lt hδD) hx
     rw [Subtype.dist_eq, Real.dist_eq]; dsimp [v]; rw [← hv₀_eq i hB]; dsimp [w]
     rw [show (1 - δ) * (u (φ x) i : ℝ) - (u (φ x) i : ℝ) = -(δ * (u (φ x) i : ℝ)) by ring,
-      abs_neg, abs_of_nonneg (mul_nonneg hδ0.le (u (φ x) i).2.1)]
-    exact mul_le_mul_of_nonneg_left (u (φ x) i).2.2 hδ0.le
+      abs_neg, abs_of_nonneg (mul_nonneg hδ0.le (u (φ x) i).property.1)]
+    exact mul_le_mul_of_nonneg_left (u (φ x) i).property.2 hδ0.le
   have hsub_Z : Bᶜ ⊆ {g : E | δ * (n : ℝ) ≤ |‖g‖ ^ 2 - ((n : ℝ) + 1)|} := fun g hg ↦ by
     have h1 : ‖g‖ ^ 2 ≤ (1 - δ) ^ 2 * (n : ℝ) := (pow_le_pow_left₀ (norm_nonneg _)
       (lt_of_not_ge hg).le 2).trans_eq (by dsimp [R]; rw [mul_pow, Real.sq_sqrt n.cast_nonneg])

@@ -27,6 +27,11 @@ $t$-quotients, and conjugate duality for `YoungDiagram.macdonaldCore`,
 - `YoungDiagram.runnerCount_add_transpose`, `YoungDiagram.macdonaldQuot_transpose`,
   `YoungDiagram.macdonaldQuotient_transpose`, `YoungDiagram.macdonaldCore_transpose`: conjugate
   duality for runner counts, Macdonald $t$-quotients, and $t$-cores.
+
+## References
+
+* Seamus P. Albion, *Universal characters twisted by roots of unity*, arXiv:2212.07343 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,23 +115,23 @@ private theorem intBetaNumber_lt_zero_of_colLen_le {μ : YoungDiagram} {N i : �
 
 private theorem exists_lt_betaNumber_eq_mul_add_iff_mem_abacusRunner {t : ℕ}
     (μ : YoungDiagram) (n : ℕ) (hN : μ.colLen 0 ≤ n * t) (r : Fin t) (q : ℕ) :
-    (∃ i < n * t, μ.betaNumber (n * t) i = t * q + r.1) ↔
-      (q : ℤ) - (n : ℤ) + (if r.1 + 1 = t then 1 else 0) ∈
-        μ.abacusRunner t (macdonaldIdxEquiv t r).1 := by
-  have hr_lt : r.1 < t := r.2
-  have hm_eq : (macdonaldIdxEquiv t r).1 = (r.1 + 1) % t := rfl
+    (∃ i < n * t, μ.betaNumber (n * t) i = t * q + r.val) ↔
+      (q : ℤ) - (n : ℤ) + (if r.val + 1 = t then 1 else 0) ∈
+        μ.abacusRunner t (macdonaldIdxEquiv t r).val := by
+  have hr_lt : r.val < t := r.isLt
+  have hm_eq : (macdonaldIdxEquiv t r).val = (r.val + 1) % t := rfl
   rw [mem_abacusRunner_iff]
   have hshift (i : ℕ) :
-      ((t : ℤ) * ((q : ℤ) - (n : ℤ) + (if r.1 + 1 = t then 1 else 0)) +
-          ((macdonaldIdxEquiv t r).1 : ℤ)) =
-        ((t * q + r.1 : ℕ) : ℤ) - (n : ℤ) * (t : ℤ) + 1 := by
+      ((t : ℤ) * ((q : ℤ) - (n : ℤ) + (if r.val + 1 = t then 1 else 0)) +
+          ((macdonaldIdxEquiv t r).val : ℤ)) =
+        ((t * q + r.val : ℕ) : ℤ) - (n : ℤ) * (t : ℤ) + 1 := by
     rw [hm_eq]
     split_ifs with hr1
-    · have : (r.1 + 1) % t = 0 := by rw [hr1, Nat.mod_self]
+    · have : (r.val + 1) % t = 0 := by rw [hr1, Nat.mod_self]
       rw [this, Nat.cast_zero, add_zero]
-      have : (r.1 : ℤ) + 1 = (t : ℤ) := by exact_mod_cast hr1
+      have : (r.val : ℤ) + 1 = (t : ℤ) := by exact_mod_cast hr1
       push_cast; linarith
-    · have : (r.1 + 1) % t = r.1 + 1 := Nat.mod_eq_of_lt (by omega)
+    · have : (r.val + 1) % t = r.val + 1 := Nat.mod_eq_of_lt (by omega)
       rw [this]
       push_cast; ring
   constructor
@@ -141,7 +146,7 @@ private theorem exists_lt_betaNumber_eq_mul_add_iff_mem_abacusRunner {t : ℕ}
     have hi_lt : i < n * t := by
       by_contra hge
       have hneg := intBetaNumber_lt_zero_of_colLen_le hN (Nat.not_lt.mp hge)
-      have hpos : (0 : ℤ) ≤ ((t * q + r.1 : ℕ) : ℤ) := Int.natCast_nonneg _
+      have hpos : (0 : ℤ) ≤ ((t * q + r.val : ℕ) : ℤ) := Int.natCast_nonneg _
       have hcast : ((n * t : ℕ) : ℤ) = (n : ℤ) * (t : ℤ) := by push_cast; ring
       rw [hcast] at hneg
       linarith
@@ -155,17 +160,17 @@ private theorem exists_lt_betaNumber_eq_mul_add_iff_mem_abacusRunner {t : ℕ}
 Macdonald runner count `μ.runnerCount t (n * t) r`. -/
 noncomputable def macdonaldChargeShift {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) (n : ℕ)
     (r : Fin t) : ℤ :=
-  μ.pAbacusCharge t ht (macdonaldIdxEquiv t r) + (n : ℤ) - (if r.1 + 1 = t then 1 else 0)
+  μ.pAbacusCharge t ht (macdonaldIdxEquiv t r) + (n : ℤ) - (if r.val + 1 = t then 1 else 0)
 
 /-- Definitional formula for `YoungDiagram.macdonaldChargeShift`. -/
 theorem macdonaldChargeShift_def {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) (n : ℕ) (r : Fin t) :
     macdonaldChargeShift ht μ n r =
-      μ.pAbacusCharge t ht (macdonaldIdxEquiv t r) + (n : ℤ) - (if r.1 + 1 = t then 1 else 0) :=
+      μ.pAbacusCharge t ht (macdonaldIdxEquiv t r) + (n : ℤ) - (if r.val + 1 = t then 1 else 0) :=
   (rfl)
 
 private theorem exists_lt_betaNumber_eq_mul_add_iff_mem_shiftedBetaSet {t : ℕ} (ht : 1 ≤ t)
     (μ : YoungDiagram) (n : ℕ) (hN : μ.colLen 0 ≤ n * t) (r : Fin t) (q : ℕ) :
-    (∃ i < n * t, μ.betaNumber (n * t) i = t * q + r.1) ↔
+    (∃ i < n * t, μ.betaNumber (n * t) i = t * q + r.val) ↔
       (q : ℤ) ∈ (μ.macdonaldQuotient t r).shiftedBetaSet (macdonaldChargeShift ht μ n r) := by
   rw [exists_lt_betaNumber_eq_mul_add_iff_mem_abacusRunner μ n hN r q,
     abacusRunner_eq_shiftedBetaSet_pCoreQuotientEquiv t ht μ (macdonaldIdxEquiv t r),
@@ -177,30 +182,31 @@ private theorem neg_mem_shiftedBetaSet_macdonaldChargeShift {t : ℕ} (ht : 1 �
     (μ : YoungDiagram) (n : ℕ) (hN : μ.colLen 0 ≤ n * t) (r : Fin t) {z : ℤ} (hz : z < 0) :
     z ∈ (μ.macdonaldQuotient t r).shiftedBetaSet (macdonaldChargeShift ht μ n r) := by
   have hz_le : z ≤ -1 := by omega
-  have hmem_run : z - (n : ℤ) + (if r.1 + 1 = t then 1 else 0) ∈
-      μ.abacusRunner t (macdonaldIdxEquiv t r).1 := by
+  have hmem_run : z - (n : ℤ) + (if r.val + 1 = t then 1 else 0) ∈
+      μ.abacusRunner t (macdonaldIdxEquiv t r).val := by
     rw [mem_abacusRunner_iff]
-    let M : ℤ := (t : ℤ) * (z - (n : ℤ) + (if r.1 + 1 = t then 1 else 0)) +
-      ((macdonaldIdxEquiv t r).1 : ℤ)
+    let M : ℤ := (t : ℤ) * (z - (n : ℤ) + (if r.val + 1 = t then 1 else 0)) +
+      ((macdonaldIdxEquiv t r).val : ℤ)
     have hM_neg : M < -(n : ℤ) * (t : ℤ) + 1 := by
-      have hr_lt : r.1 < t := r.2
-      have hm_eq : (macdonaldIdxEquiv t r).1 = (r.1 + 1) % t := rfl
+      have hr_lt : r.val < t := r.isLt
+      have hm_eq : (macdonaldIdxEquiv t r).val = (r.val + 1) % t := rfl
       dsimp [M]; rw [hm_eq]
       split_ifs with hr1
-      · have hmod0 : (r.1 + 1) % t = 0 := by rw [hr1, Nat.mod_self]
+      · have hmod0 : (r.val + 1) % t = 0 := by rw [hr1, Nat.mod_self]
         rw [hmod0, Nat.cast_zero, add_zero]
         have hlt : (t : ℤ) * (z - (n : ℤ) + 1) ≤ (t : ℤ) * (-(n : ℤ)) :=
           mul_le_mul_of_nonneg_left (by omega) (by omega)
         linarith
-      · have hmod : (r.1 + 1) % t = r.1 + 1 := Nat.mod_eq_of_lt (by omega)
+      · have hmod : (r.val + 1) % t = r.val + 1 := Nat.mod_eq_of_lt (by omega)
         rw [hmod]
         have hlt : (t : ℤ) * (z - (n : ℤ)) ≤ (t : ℤ) * (-1 - (n : ℤ)) :=
           mul_le_mul_of_nonneg_left (by omega) (by omega)
-        have hrt : (r.1 : ℤ) + 1 < t := by exact_mod_cast (by omega : r.1 + 1 < t)
+        have hrt : (r.val : ℤ) + 1 < t := by exact_mod_cast (by omega : r.val + 1 < t)
         have ht_le : (t : ℤ) * (-1 - (n : ℤ)) = -(n : ℤ) * (t : ℤ) - (t : ℤ) := by ring
-        have hcast : ((r.1 + 1 : ℕ) : ℤ) = (r.1 : ℤ) + 1 := by push_cast; ring
-        have hzero : (if r.1 + 1 = t then (1 : ℤ) else 0) = 0 := ite_eq_right (fun h ↦ absurd h hr1)
-        have hmul0 : (t : ℤ) * (z - (n : ℤ) + (if r.1 + 1 = t then (1 : ℤ) else 0)) =
+        have hcast : ((r.val + 1 : ℕ) : ℤ) = (r.val : ℤ) + 1 := by push_cast; ring
+        have hzero : (if r.val + 1 = t then (1 : ℤ) else 0) = 0 :=
+          ite_eq_right (fun h ↦ absurd h hr1)
+        have hmul0 : (t : ℤ) * (z - (n : ℤ) + (if r.val + 1 = t then (1 : ℤ) else 0)) =
             (t : ℤ) * (z - (n : ℤ)) := by rw [hzero, add_zero]
         have hmul1 : (t : ℤ) * (z - (n : ℤ) + 0) = (t : ℤ) * (z - (n : ℤ)) := by ring
         rw [hmul1, hcast]; linarith
@@ -293,8 +299,8 @@ private theorem shiftedBetaSet_neg_eq_Iio {ν : YoungDiagram} {c : ℤ}
 `(macdonaldChargeShift ht μ n r + 1).toNat` with nonnegativity and quotient row-length bound. -/
 theorem runnerCount_eq_toNat_macdonaldChargeShift {t : ℕ} (ht : 1 ≤ t)
     (μ : YoungDiagram) (n : ℕ) (hN : μ.colLen 0 ≤ n * t) (r : Fin t) :
-    μ.runnerCount t (n * t) r.1 = (macdonaldChargeShift ht μ n r + 1).toNat ∧
-      (μ.macdonaldQuotient t r).colLen 0 ≤ μ.runnerCount t (n * t) r.1 ∧
+    μ.runnerCount t (n * t) r.val = (macdonaldChargeShift ht μ n r + 1).toNat ∧
+      (μ.macdonaldQuotient t r).colLen 0 ≤ μ.runnerCount t (n * t) r.val ∧
       0 ≤ macdonaldChargeShift ht μ n r + 1 := by
   set ν := μ.macdonaldQuotient t r
   set c := macdonaldChargeShift ht μ n r
@@ -302,7 +308,7 @@ theorem runnerCount_eq_toNat_macdonaldChargeShift {t : ℕ} (ht : 1 ≤ t)
     (fun z hz ↦ neg_mem_shiftedBetaSet_macdonaldChargeShift ht μ n hN r hz)
   let m := (c + 1).toNat
   have hm_eq : (m : ℤ) = c + 1 := Int.toNat_of_nonneg hc_ge
-  have hbij : μ.runnerCount t (n * t) r.1 = m := by
+  have hbij : μ.runnerCount t (n * t) r.val = m := by
     rw [runnerCount_def]
     symm
     have hcard_rng : m = (Finset.range m).card := (Finset.card_range m).symm
@@ -324,7 +330,7 @@ theorem runnerCount_eq_toNat_macdonaldChargeShift {t : ℕ} (ht : 1 ≤ t)
           (ν.betaNumber m k)).mpr hmem)
       rw [Finset.mem_filter, Finset.mem_range]
       refine ⟨hspec.1, ?_⟩
-      rw [hspec.2, Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.2]
+      rw [hspec.2, Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r.isLt]
     · rw [Finset.mem_range] at hk₁ hk₂
       have hmem₁ : (ν.betaNumber m k₁ : ℤ) ∈ ν.shiftedBetaSet c :=
         mem_shiftedBetaSet_iff.mpr ⟨k₁, by rw [ν.betaNumber_eq_intBetaNumber_add hk₁, hm_eq]; ring⟩
@@ -346,7 +352,7 @@ theorem runnerCount_eq_toNat_macdonaldChargeShift {t : ℕ} (ht : 1 ≤ t)
       rw [Finset.mem_range] at hiN
       have hdiv := Nat.div_add_mod (μ.betaNumber (n * t) i) t
       rw [hmod] at hdiv
-      have hex : ∃ i' < n * t, μ.betaNumber (n * t) i' = t * (μ.betaNumber (n * t) i / t) + r.1 :=
+      have hex : ∃ i' < n * t, μ.betaNumber (n * t) i' = t * (μ.betaNumber (n * t) i / t) + r.val :=
         ⟨i, hiN, hdiv.symm⟩
       obtain ⟨k, hk⟩ := (mem_shiftedBetaSet_iff).mp
         ((exists_lt_betaNumber_eq_mul_add_iff_mem_shiftedBetaSet ht μ n hN r _).mp hex)
@@ -384,7 +390,7 @@ theorem pAbacusCharge_macdonaldCore {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram)
   funext s
   have hrun₁ := abacusRunner_pCoreQuotientEquiv_fst_eq_shiftedBetaSet_bot t ht μ s
   have hrun₂ := abacusRunner_eq_shiftedBetaSet_bot_of_isCore t ht (isCore_macdonaldCore ht μ) s
-  have hcore_eq : (pCoreQuotientEquiv t ht μ).1.1 = μ.macdonaldCore t := by
+  have hcore_eq : (pCoreQuotientEquiv t ht μ).1.val = μ.macdonaldCore t := by
     rw [macdonaldCore_def, dite_eq_left ht]
   rw [hcore_eq] at hrun₁
   exact (shiftedBetaSet_inj.mp (hrun₂.symm.trans hrun₁)).1
@@ -402,7 +408,7 @@ theorem colLen_macdonaldCore_le_of_colLen_le {t : ℕ} (ht : 1 ≤ t) {μ : Youn
       rw [intBetaNumber_apply]; omega
     exact hat.trans this
   let S : Finset ((_ : Fin t) × ℕ) :=
-    Finset.univ.sigma fun r : Fin t ↦ Finset.range (μ.runnerCount t (n * t) r.1)
+    Finset.univ.sigma fun r : Fin t ↦ Finset.range (μ.runnerCount t (n * t) r.val)
   have hS_card : S.card = n * t := by
     rw [Finset.card_sigma]
     simp only [Finset.card_range]
@@ -420,26 +426,27 @@ theorem colLen_macdonaldCore_le_of_colLen_le {t : ℕ} (ht : 1 ≤ t) {μ : Youn
       Int.toNat_of_nonneg (by omega)
     let r : Fin t := ⟨v % t, Nat.mod_lt _ ht⟩
     let Q : ℕ := v / t
-    have hdiv : v = t * Q + r.1 := by
+    have hdiv : v = t * Q + r.val := by
       have := Nat.div_add_mod v t
       dsimp [Q, r]; omega
-    have hmem_run : (Q : ℤ) - (n : ℤ) + (if r.1 + 1 = t then 1 else 0) ∈
-        (μ.macdonaldCore t).abacusRunner t (macdonaldIdxEquiv t r).1 := by
+    have hmem_run : (Q : ℤ) - (n : ℤ) + (if r.val + 1 = t then 1 else 0) ∈
+        (μ.macdonaldCore t).abacusRunner t (macdonaldIdxEquiv t r).val := by
       rw [mem_abacusRunner_iff]
       refine ⟨i, ?_⟩
-      have hm_eq : (macdonaldIdxEquiv t r).1 = (r.1 + 1) % t := rfl
-      have hr_lt : r.1 < t := r.2
+      have hm_eq : (macdonaldIdxEquiv t r).val = (r.val + 1) % t := rfl
+      have hr_lt : r.val < t := r.isLt
       rw [hm_eq]
       split_ifs with hr1
-      · have hmod0 : (r.1 + 1) % t = 0 := by rw [hr1, Nat.mod_self]
+      · have hmod0 : (r.val + 1) % t = 0 := by rw [hr1, Nat.mod_self]
         rw [hmod0, Nat.cast_zero, add_zero]
-        have : (r.1 : ℤ) + 1 = (t : ℤ) := by exact_mod_cast hr1
+        have : (r.val : ℤ) + 1 = (t : ℤ) := by exact_mod_cast hr1
         zify at hdiv; linarith
-      · have hmod : (r.1 + 1) % t = r.1 + 1 := Nat.mod_eq_of_lt (by omega)
+      · have hmod : (r.val + 1) % t = r.val + 1 := Nat.mod_eq_of_lt (by omega)
         rw [hmod]
-        have hzero : (if r.1 + 1 = t then (1 : ℤ) else 0) = 0 := ite_eq_right (fun h ↦ absurd h hr1)
-        have hcast : ((r.1 + 1 : ℕ) : ℤ) = (r.1 : ℤ) + 1 := by push_cast; ring
-        have hdiv' : (v : ℤ) = (t : ℤ) * (Q : ℤ) + (r.1 : ℤ) := by exact_mod_cast hdiv
+        have hzero : (if r.val + 1 = t then (1 : ℤ) else 0) = 0 :=
+          ite_eq_right (fun h ↦ absurd h hr1)
+        have hcast : ((r.val + 1 : ℕ) : ℤ) = (r.val : ℤ) + 1 := by push_cast; ring
+        have hdiv' : (v : ℤ) = (t : ℤ) * (Q : ℤ) + (r.val : ℤ) := by exact_mod_cast hdiv
         have hmul0 : (t : ℤ) * ((Q : ℤ) - (n : ℤ) + 0) = (t : ℤ) * ((Q : ℤ) - (n : ℤ)) := by ring
         rw [hmul0, hcast]
         linarith
@@ -450,7 +457,7 @@ theorem colLen_macdonaldCore_le_of_colLen_le {t : ℕ} (ht : 1 ≤ t) {μ : Youn
       rw [macdonaldChargeShift]; linarith
     have hrc := (runnerCount_eq_toNat_macdonaldChargeShift ht μ n hN r).1
     have hc_ge := (runnerCount_eq_toNat_macdonaldChargeShift ht μ n hN r).2.2
-    have hQ_lt : Q < μ.runnerCount t (n * t) r.1 := by
+    have hQ_lt : Q < μ.runnerCount t (n * t) r.val := by
       rw [hrc]; omega
     exact Finset.mem_sigma.mpr ⟨Finset.mem_univ r, Finset.mem_range.mpr hQ_lt⟩
   have hf_inj : Set.InjOn f (Finset.range (n * t + 1) : Set ℕ) := by
@@ -572,13 +579,13 @@ theorem runner_betaNumber_eq {t : ℕ} (ht : 1 ≤ t) {μ : YoungDiagram} {n : �
   have hrc := runnerCount_eq_toNat_macdonaldChargeShift ht μ n hN rfin
   let m := μ.runnerCount t (n * t) r
   have hm_eq : (m : ℤ) = c + 1 := by
-    change (μ.runnerCount t (n * t) rfin.1 : ℤ) = c + 1
+    change (μ.runnerCount t (n * t) rfin.val : ℤ) = c + 1
     rw [hrc.1, Int.toNat_of_nonneg hrc.2.2]
   have hq_mem (j : Fin m) :
       ∃ i < n * t, μ.betaNumber (n * t) i = t * ν.betaNumber m j + r := by
     refine (exists_lt_betaNumber_eq_mul_add_iff_mem_shiftedBetaSet ht μ n hN rfin _).mpr ?_
     rw [mem_shiftedBetaSet_iff]
-    exact ⟨j.1, by rw [ν.betaNumber_eq_intBetaNumber_add j.2, hm_eq]; ring⟩
+    exact ⟨j.val, by rw [ν.betaNumber_eq_intBetaNumber_add j.isLt, hm_eq]; ring⟩
   let g : Fin m → ℕ := fun j ↦ Classical.choose (hq_mem j)
   have hg_spec (j : Fin m) := Classical.choose_spec (hq_mem j)
   have hg_mem (j : Fin m) : g j ∈ μ.runnerIndexSet t (n * t) r := by
@@ -587,7 +594,7 @@ theorem runner_betaNumber_eq {t : ℕ} (ht : 1 ≤ t) {μ : YoungDiagram} {n : �
     rw [(hg_spec j).2, Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hr]
   have hg_sm : StrictMono g := fun j₁ j₂ hj ↦ by
     have hlt_β : ν.betaNumber m j₂ < ν.betaNumber m j₁ :=
-      ν.betaNumber_lt_betaNumber hj j₂.2
+      ν.betaNumber_lt_betaNumber hj j₂.isLt
     have hlt_μ : μ.betaNumber (n * t) (g j₂) < μ.betaNumber (n * t) (g j₁) := by
       rw [(hg_spec j₁).2, (hg_spec j₂).2]
       have hmul : t * ν.betaNumber m j₂ < t * ν.betaNumber m j₁ :=
@@ -963,34 +970,34 @@ theorem macdonaldQuot_transpose {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) {r 
     simp only [Set.mem_range]
     constructor
     · rintro ⟨l, rfl⟩
-      have hl' := hB_img l.1 l.2
+      have hl' := hB_img l.val l.isLt
       have hmem : A + B - 1 - (μ.transpose.macdonaldQuot t r).betaNumber B l ∈
           (Finset.range B).image
             (fun j ↦ A + B - 1 - (μ.macdonaldQuot t r').transpose.betaNumber B j) := by
         rw [← himg_eq]
-        exact Finset.mem_image_of_mem _ (Finset.mem_range.mpr l.2)
+        exact Finset.mem_image_of_mem _ (Finset.mem_range.mpr l.isLt)
       rw [Finset.mem_image] at hmem
       obtain ⟨j, hj, hj_eq⟩ := hmem
       rw [Finset.mem_range] at hj
       have hj_lt : (μ.macdonaldQuot t r').transpose.betaNumber B j < A + B := by
         have hrow := ((μ.macdonaldQuot t r').transpose.rowLen_anti 0 j j.zero_le).trans
           (by simpa [rowLen_transpose] using hcol_q)
-        have hB_pos : 0 < B := Nat.lt_of_le_of_lt (Nat.zero_le _) l.2
+        have hB_pos : 0 < B := Nat.lt_of_le_of_lt (Nat.zero_le _) l.isLt
         rw [betaNumber_def]; omega
       have heq_sub : (μ.macdonaldQuot t r').transpose.betaNumber B j =
           (μ.transpose.macdonaldQuot t r).betaNumber B l := by omega
       exact ⟨⟨j, hj⟩, heq_sub⟩
     · rintro ⟨l, rfl⟩
       have hl' : (μ.macdonaldQuot t r').transpose.betaNumber B l < A + B := by
-        have hrow := ((μ.macdonaldQuot t r').transpose.rowLen_anti 0 l.1 l.1.zero_le).trans
+        have hrow := ((μ.macdonaldQuot t r').transpose.rowLen_anti 0 l.val l.val.zero_le).trans
           (by simpa [rowLen_transpose] using hcol_q)
-        have hB_pos : 0 < B := Nat.lt_of_le_of_lt (Nat.zero_le _) l.2
+        have hB_pos : 0 < B := Nat.lt_of_le_of_lt (Nat.zero_le _) l.isLt
         rw [betaNumber_def]; omega
       have hmem : A + B - 1 - (μ.macdonaldQuot t r').transpose.betaNumber B l ∈
           (Finset.range B).image
             (fun j ↦ A + B - 1 - (μ.transpose.macdonaldQuot t r).betaNumber B j) := by
         rw [himg_eq]
-        exact Finset.mem_image_of_mem _ (Finset.mem_range.mpr l.2)
+        exact Finset.mem_image_of_mem _ (Finset.mem_range.mpr l.isLt)
       rw [Finset.mem_image] at hmem
       obtain ⟨j, hj, hj_eq⟩ := hmem
       rw [Finset.mem_range] at hj
@@ -1006,12 +1013,12 @@ theorem macdonaldQuot_transpose {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) {r 
 /-- `Fin t` version of `YoungDiagram.macdonaldQuot_transpose`. -/
 theorem macdonaldQuotient_transpose {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) (r : Fin t) :
     μ.transpose.macdonaldQuotient t r =
-      (μ.macdonaldQuotient t ⟨t - 1 - r.1, by omega⟩).transpose := by
-  have h := macdonaldQuot_transpose ht μ r.2
+      (μ.macdonaldQuotient t ⟨t - 1 - r.val, by omega⟩).transpose := by
+  have h := macdonaldQuot_transpose ht μ r.isLt
   rw [macdonaldQuot_val] at h
-  have h' : μ.macdonaldQuot t (t - 1 - r.1) =
-      μ.macdonaldQuotient t ⟨t - 1 - r.1, by omega⟩ :=
-    macdonaldQuot_val t μ ⟨t - 1 - r.1, by omega⟩
+  have h' : μ.macdonaldQuot t (t - 1 - r.val) =
+      μ.macdonaldQuotient t ⟨t - 1 - r.val, by omega⟩ :=
+    macdonaldQuot_val t μ ⟨t - 1 - r.val, by omega⟩
   rwa [h'] at h
 
 /-- **Conjugate duality for $t$-cores**: `μ.transpose.macdonaldCore t =
@@ -1119,16 +1126,16 @@ theorem macdonaldCore_transpose (t : ℕ) (μ : YoungDiagram) :
             (card_runnerIndexSet t c N r)) := by
           rw [hrange]; exact hi_mem
         obtain ⟨k, hk_eq⟩ := hi_range
-        have hrun := runner_betaNumber_eq ht hc_col hr k.2
+        have hrun := runner_betaNumber_eq ht hc_col hr k.isLt
         rw [macdonaldQuot_of_isCore hc_core r] at hrun
-        have hβ_bot : (⊥ : YoungDiagram).betaNumber (c.runnerCount t N r) k.1 =
-            c.runnerCount t N r - 1 - k.1 := by
+        have hβ_bot : (⊥ : YoungDiagram).betaNumber (c.runnerCount t N r) k.val =
+            c.runnerCount t N r - 1 - k.val := by
           rw [betaNumber_def, rowLen_bot, zero_add]
         rw [hβ_bot] at hrun
         have hk_eq' : ((c.runnerIndexSet t N r).orderEmbOfFin
-            (card_runnerIndexSet t c N r) ⟨k.1, k.2⟩) = i := hk_eq
+            (card_runnerIndexSet t c N r) ⟨k.val, k.isLt⟩) = i := hk_eq
         rw [hk_eq'] at hrun
-        exact ⟨r, hr, c.runnerCount t N r - 1 - k.1, by omega, hrun.symm⟩
+        exact ⟨r, hr, c.runnerCount t N r - 1 - k.val, by omega, hrun.symm⟩
       · rintro ⟨r, hr, k, hk, rfl⟩
         let k' := c.runnerCount t N r - 1 - k
         have hk' : k' < c.runnerCount t N r := by omega

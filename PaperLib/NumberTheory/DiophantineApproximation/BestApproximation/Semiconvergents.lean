@@ -39,6 +39,11 @@ convergent recurrences for regular continued fractions on top of
 - `Real.semiconvergent_zero`, `Real.semiconvergent_partialQuotient`: endpoint convergents.
 - `Real.den_convergent_sub_mul_eq_den_semiconvergent`: downward semi-convergent denominator
   reparametrization.
+
+## References
+
+* Emily Clader, Vanessa Jelmyer, *The Two-Step Property and the Mathematics of Musical Scale
+  Size*, arXiv:2512.09956 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

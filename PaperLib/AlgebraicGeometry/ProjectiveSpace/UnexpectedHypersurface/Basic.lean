@@ -12,7 +12,12 @@ public import Mathlib.RingTheory.Ideal.Height
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Almost Complete Intersections, Projective Vanishing Ideals, and Independent Conditions
@@ -101,6 +106,8 @@ $K[X_0, \dots, X_n]$, and degree-$d$ interpolation conditions:
   (DOI: `10.1112/s0010437x18007376`).
 * B. Harbourne, J. Migliore, U. Nagel, and Z. Teitler, *Unexpected Hypersurfaces and Where to
   Find Them*, Michigan Mathematical Journal, 2020 (DOI: `10.1307/mmj/1593741748`).
+* Jakub Kabat, Beata Strycharz-Szemberg, *Diminished Fermat-type arrangements and unexpected
+  curves*, arXiv:2003.02596 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,9 +189,9 @@ open PaperLib.Ideal
 
 private lemma isAlmostCompleteIntersection_map {R S : Type*} [CommRing R] [CommRing S]
     (e : R ≃+* S) {I : _root_.Ideal R} (h : IsAlmostCompleteIntersection I) :
-    IsAlmostCompleteIntersection (I.map e) := by
+    IsAlmostCompleteIntersection (I.map (e : R →+* S)) := by
   refine ⟨h.fg.map (e : R →+* S), fun htop ↦ h.ne_top ?_, ?_⟩
-  · have h1 : (1 : S) ∈ I.map e := htop ▸ Submodule.mem_top
+  · have h1 : (1 : S) ∈ I.map (e : R →+* S) := htop ▸ Submodule.mem_top
     obtain ⟨x, hxI, hx1⟩ := (_root_.Ideal.mem_map_iff_of_surjective _ e.surjective).mp h1
     have hx_eq : x = 1 := e.injective (hx1.trans (map_one e).symm)
     exact _root_.Ideal.eq_top_of_isUnit_mem I (hx_eq ▸ hxI) isUnit_one
@@ -194,11 +201,12 @@ private lemma isAlmostCompleteIntersection_map {R S : Type*} [CommRing R] [CommR
 /-- Ring isomorphisms preserve `PaperLib.Ideal.IsAlmostCompleteIntersection`. -/
 theorem isAlmostCompleteIntersection_map_iff {R S : Type*} [CommRing R] [CommRing S]
     (e : R ≃+* S) {I : _root_.Ideal R} :
-    IsAlmostCompleteIntersection (I.map e) ↔ IsAlmostCompleteIntersection I := by
+    IsAlmostCompleteIntersection (I.map (e : R →+* S)) ↔ IsAlmostCompleteIntersection I := by
   refine ⟨fun h ↦ ?_, isAlmostCompleteIntersection_map e⟩
   have hsymm := isAlmostCompleteIntersection_map e.symm h
-  have hmap : (I.map e).map e.symm = I := by
-    ext x; simp [_root_.Ideal.mem_map_iff_of_surjective _ e.surjective]
+  have hmap : (I.map (e : R →+* S)).map (e.symm : S →+* R) = I := by
+    rw [_root_.Ideal.map_map, show ((e.symm : S →+* R).comp (e : R →+* S)) = RingHom.id R from
+      RingHom.ext fun x ↦ e.symm_apply_apply x, _root_.Ideal.map_id]
   rwa [hmap] at hsymm
 
 end PaperLib.RingEquiv
@@ -251,34 +259,7 @@ theorem idealHomogPiece_eq_bot_iff {I : Ideal (MvPolynomial κ K)} {d : ℕ} :
     idealHomogPiece I d = ⊥ ↔ ∀ F ∈ I, F.IsHomogeneous d → F = 0 := by
   rw [Submodule.eq_bot_iff]
   refine ⟨fun h F hF hd ↦ congrArg Subtype.val (h ⟨F, hd⟩ hF),
-    fun h x hx ↦ Subtype.ext (h x.1 hx x.2)⟩
-
-private lemma homogeneousComponent_mul_eq_antidiagonal (p q : MvPolynomial κ K) (d : ℕ) :
-    homogeneousComponent d (p * q) =
-      ∑ ij ∈ Finset.antidiagonal d, homogeneousComponent ij.1 p * homogeneousComponent ij.2 q := by
-  classical
-  let N : ℕ := max (p.totalDegree + 1) (max (q.totalDegree + 1) (d + 1))
-  have hsum : ∀ (r : MvPolynomial κ K), r.totalDegree < N →
-      ∑ i ∈ Finset.range N, homogeneousComponent i r = r := fun r hr ↦ by
-    conv_rhs => rw [← sum_homogeneousComponent r]
-    refine (Finset.sum_subset (Finset.range_subset_range.mpr hr) fun i _ hi ↦ ?_).symm
-    exact homogeneousComponent_eq_zero i r
-      (Nat.lt_of_succ_le (not_lt.mp (Finset.mem_range.not.mp hi)))
-  have hmul : p * q = ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-      homogeneousComponent i p * homogeneousComponent j q := by
-    conv_lhs => rw [← hsum p (by omega), ← hsum q (by omega)]
-    rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.mul_sum _ _ _
-  conv_lhs => rw [hmul]
-  rw [map_sum]; simp_rw [map_sum]
-  have hcomp : ∀ i j : ℕ,
-      homogeneousComponent d (homogeneousComponent i p * homogeneousComponent j q) =
-        if i + j = d then homogeneousComponent i p * homogeneousComponent j q else 0 := fun i j ↦ by
-    rw [homogeneousComponent_of_mem
-      ((homogeneousComponent_isHomogeneous i p).mul (homogeneousComponent_isHomogeneous j q))]
-    simp only [eq_comm]
-  simp_rw [hcomp]
-  rw [← Finset.sum_product', ← Finset.sum_filter]
-  exact Finset.sum_congr (by ext ⟨i, j⟩; simp; omega) fun _ _ ↦ rfl
+    fun h x hx ↦ Subtype.ext (h x.val hx x.property)⟩
 
 private lemma idealHomogPiece_span_eq {S : Set (MvPolynomial κ K)} {d₀ : ℕ}
     (hI : (Ideal.span S).IsHomogeneous (homogeneousSubmodule κ K))
@@ -305,7 +286,7 @@ private lemma idealHomogPiece_span_eq {S : Set (MvPolynomial κ K)} {d₀ : ℕ}
       | smul q x hx ihx =>
         have hmul_comp : homogeneousComponent d₀ (q • x) =
             constantCoeff q • homogeneousComponent d₀ x := by
-          rw [smul_eq_mul, homogeneousComponent_mul_eq_antidiagonal, Finset.sum_eq_single (0, d₀)]
+          rw [smul_eq_mul, homogeneousComponent_mul, Finset.sum_eq_single (0, d₀)]
           · simp [homogeneousComponent_zero, constantCoeff_eq, Algebra.smul_def, algebraMap_eq]
           · rintro ⟨a, b⟩ hab hne
             rw [Finset.mem_antidiagonal] at hab
@@ -375,7 +356,7 @@ theorem idealHomogPiece_span_range_eq_bot_of_lt {T : Type*} {d₀ b : ℕ}
   | add x y _ _ ihx ihy => intro c hc; simp [ihx c hc, ihy c hc]
   | smul q x _ ihx =>
     intro c hc
-    rw [smul_eq_mul, homogeneousComponent_mul_eq_antidiagonal]
+    rw [smul_eq_mul, homogeneousComponent_mul]
     refine Finset.sum_eq_zero fun ij hij ↦ ?_
     rw [Finset.mem_antidiagonal] at hij
     rw [ihx ij.2 (by omega), mul_zero]
@@ -411,7 +392,7 @@ theorem spanFinrank_span_range_eq_finrank_idealHomogPiece {T : Type*} [Finite T]
   refine le_antisymm ?_ (finrank_idealHomogPiece_le_spanFinrank hfg hI hzero)
   let r := Module.finrank K (idealHomogPiece (Ideal.span (Set.range g)) d₀)
   let b := Module.finBasis K (idealHomogPiece (Ideal.span (Set.range g)) d₀)
-  let e : Fin r → MvPolynomial κ K := fun j ↦ (b j).1.1
+  let e : Fin r → MvPolynomial κ K := fun j ↦ (b j).val.val
   let L : idealHomogPiece (Ideal.span (Set.range g)) d₀ →ₗ[K] MvPolynomial κ K :=
     (homogeneousSubmodule κ K d₀).subtype.comp
       (idealHomogPiece (Ideal.span (Set.range g)) d₀).subtype
@@ -427,7 +408,7 @@ theorem spanFinrank_span_range_eq_finrank_idealHomogPiece {T : Type*} [Finite T]
       rw [hval]
       exact Ideal.sum_mem _ fun j _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨j, rfl⟩)
     · rintro _ ⟨j, rfl⟩
-      exact (b j).2
+      exact (b j).property
   conv_lhs => rw [hspan_eq]
   refine (Submodule.spanFinrank_span_le_ncard_of_finite (Set.finite_range e)).trans ?_
   calc (Set.range e).ncard = (e '' Set.univ).ncard := by rw [Set.image_univ]
@@ -544,7 +525,7 @@ private lemma homogEvalIdeal_single_one_eq_span (i₀ : Fin (n + 1)) :
     refine Ideal.sum_mem _ fun s hs ↦ ?_
     obtain ⟨j, hj_ne, hjs⟩ := exists_ne_coeff_ne_zero_of_mem_homogEvalIdeal_single hs hF
     have hsplit : (s - Finsupp.single j 1) + Finsupp.single j 1 = s := by
-      ext k; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      ext k; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
       have : 1 ≤ s j := Nat.pos_of_ne_zero hjs
       split_ifs with hk <;> subst_vars <;> omega
     have hmon : monomial s (F.coeff s) = monomial (s - Finsupp.single j 1) (F.coeff s) * X j := by
@@ -595,37 +576,33 @@ theorem homogEvalIdeal_eq_span_sub {v : Fin (n + 1) → K} {i₀ : Fin (n + 1)} 
 forms `X j - C (v j / v i₀) * X i₀` (`j ≠ i₀`) are `K`-linearly independent. -/
 theorem linearIndependent_homogEvalIdeal_gen (v : Fin (n + 1) → K) (i₀ : Fin (n + 1)) :
     LinearIndependent K
-      (fun j : {j : Fin (n + 1) // j ≠ i₀} ↦ X j.1 - C (v j.1 / v i₀) * X i₀) := by
+      (fun j : {j : Fin (n + 1) // j ≠ i₀} ↦ X j.val - C (v j.val / v i₀) * X i₀) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc k
-  have hcoeff := congrArg (fun p : MvPolynomial (Fin (n + 1)) K ↦ p.coeff (Finsupp.single k.1 1)) hc
-  simp only [coeff_sum, coeff_smul, smul_eq_mul, coeff_sub, coeff_X, coeff_C_mul] at hcoeff
-  rw [show (0 : MvPolynomial (Fin (n + 1)) K).coeff (Finsupp.single k.1 1) = 0 from rfl,
+  have hcoeff := congrArg (fun p : MvPolynomial (Fin (n +
+      1)) K ↦ p.coeff (Finsupp.single k.val 1)) hc
+  simp only [coeff_sum] at hcoeff
+  rw [show (0 : MvPolynomial (Fin (n + 1)) K).coeff (Finsupp.single k.val 1) = 0 from rfl,
     Finset.sum_eq_single k] at hcoeff
-  · have hk0 : Finsupp.single i₀ 1 ≠ Finsupp.single k.1 1 :=
-      fun heq ↦ k.2 (Finsupp.single_left_inj one_ne_zero |>.mp heq.symm)
-    simpa [hk0] using hcoeff
+  · simpa [k.property] using hcoeff
   · intro j _ hjk
-    have hjk' : Finsupp.single j.1 1 ≠ Finsupp.single k.1 1 :=
-      fun heq ↦ hjk (Subtype.ext (Finsupp.single_left_inj one_ne_zero |>.mp heq))
-    have hk0 : Finsupp.single i₀ 1 ≠ Finsupp.single k.1 1 :=
-      fun heq ↦ k.2 (Finsupp.single_left_inj one_ne_zero |>.mp heq.symm)
-    simp [hjk', hk0]
+    have hkj : k.val ≠ j.val := Subtype.coe_ne_coe.mpr hjk.symm
+    simp [hkj, k.property]
   · intro hk; exact (hk (Finset.mem_univ k)).elim
 
 private lemma height_span_X_lt_last :
     (Ideal.span {p : MvPolynomial (Fin (n + 1)) K | ∃ j ≠ Fin.last n, p = X j}).height = n := by
   classical
   let q : ℕ → Ideal (MvPolynomial (Fin (n + 1)) K) :=
-    fun r ↦ Ideal.span {p : MvPolynomial (Fin (n + 1)) K | ∃ j : Fin (n + 1), j.1 < r ∧ p = X j}
+    fun r ↦ Ideal.span {p : MvPolynomial (Fin (n + 1)) K | ∃ j : Fin (n + 1), j.val < r ∧ p = X j}
   have hqn : q n = Ideal.span {p : MvPolynomial (Fin (n + 1)) K | ∃ j ≠ Fin.last n, p = X j} := by
     dsimp only [q]; congr 1; ext p
-    change (∃ j : Fin (n + 1), j.1 < n ∧ p = X j) ↔ ∃ j ≠ Fin.last n, p = X j
+    change (∃ j : Fin (n + 1), j.val < n ∧ p = X j) ↔ ∃ j ≠ Fin.last n, p = X j
     exact exists_congr fun j ↦ ⟨fun ⟨hj, hp⟩ ↦ ⟨Fin.ne_of_lt hj, hp⟩,
       fun ⟨hj, hp⟩ ↦ ⟨lt_of_le_of_ne (Fin.le_last j) (Fin.val_ne_of_ne hj), hp⟩⟩
   rw [← hqn]
   let π : ℕ → MvPolynomial (Fin (n + 1)) K →ₐ[K] MvPolynomial (Fin (n + 1)) K :=
-    fun r ↦ aeval fun j ↦ if j.1 < r then 0 else X j
+    fun r ↦ aeval fun j ↦ if j.val < r then 0 else X j
   have hker : ∀ r, q r = RingHom.ker (π r).toRingHom := fun r ↦ by
     refine le_antisymm (Ideal.span_le.mpr ?_) (fun F hF ↦ ?_)
     · rintro _ ⟨j, hj, rfl⟩
@@ -636,7 +613,7 @@ private lemma height_span_X_lt_last :
         | add p₁ p₂ h₁ h₂ => rw [map_add, add_sub_add_comm]; exact add_mem h₁ h₂
         | mul_X p j hp =>
           rw [map_mul]
-          by_cases hj : j.1 < r
+          by_cases hj : j.val < r
           · have hπj : π r (X j) = 0 := by simp [π, hj]
             rw [hπj, mul_zero, sub_zero]
             exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨j, hj, rfl⟩)
@@ -688,7 +665,8 @@ theorem height_homogEvalIdeal {v : Fin (n + 1) → K} (hv : v ≠ 0) :
   let σ : Fin (n + 1) ≃ Fin (n + 1) := Equiv.swap i₀ (Fin.last n)
   let e := (renameEquiv K σ).toRingEquiv
   rw [← e.height_map, Ideal.map_span]
-  have himg : (⇑e) '' {p : MvPolynomial (Fin (n + 1)) K | ∃ j ≠ i₀, p = X j} =
+  have himg : (⇑(e : MvPolynomial (Fin (n + 1)) K →+* MvPolynomial (Fin (n + 1)) K)) ''
+      {p : MvPolynomial (Fin (n + 1)) K | ∃ j ≠ i₀, p = X j} =
       {p : MvPolynomial (Fin (n + 1)) K | ∃ j ≠ Fin.last n, p = X j} := by
     ext p; simp only [Set.mem_image]
     refine ⟨?_, ?_⟩
@@ -705,10 +683,10 @@ theorem spanFinrank_homogEvalIdeal {v : Fin (n + 1) → K} (hv : v ≠ 0) :
     Submodule.spanFinrank (homogEvalIdeal v).toIdeal = n := by
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
   let g : {j : Fin (n + 1) // j ≠ i₀} → MvPolynomial (Fin (n + 1)) K :=
-    fun j ↦ X j.1 - C (v j.1 / v i₀) * X i₀
+    fun j ↦ X j.val - C (v j.val / v i₀) * X i₀
   have hset : {X j - C (v j / v i₀) * X i₀ | j ≠ i₀} = Set.range g := by ext p; simp [g]
   have hg : ∀ j : {j : Fin (n + 1) // j ≠ i₀}, (g j).IsHomogeneous 1 := fun j ↦
-    (isHomogeneous_X K j.1).sub ((isHomogeneous_X K i₀).C_mul _)
+    (isHomogeneous_X K j.val).sub ((isHomogeneous_X K i₀).C_mul _)
   rw [homogEvalIdeal_eq_span_sub hi₀, hset,
     spanFinrank_span_range_of_isHomogeneous_of_linearIndependent hg
       (linearIndependent_homogEvalIdeal_gen v i₀),
@@ -851,7 +829,7 @@ theorem coordPointIdealRat_eq_inf_homogEvalIdeal :
       intro a b hab ha hb
       have hs_eq : (s - (Finsupp.single a 1 + Finsupp.single b 1)) +
           (Finsupp.single a 1 + Finsupp.single b 1) = s := by
-        ext k; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+        ext k; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
         split_ifs <;> subst_vars <;> omega
       rw [X, X, monomial_mul_monomial, monomial_mul_monomial, mul_one, mul_one, hs_eq]
     have hcases : (1 ≤ s 0 ∧ 1 ≤ s 1) ∨ (1 ≤ s 0 ∧ 1 ≤ s 2) ∨ (1 ≤ s 1 ∧ 1 ≤ s 2) := by omega
@@ -1036,11 +1014,11 @@ theorem homogEvalIdeal_mk_rep (v : κ → K) (hv : v ≠ 0) :
 
 /-- The homogeneous vanishing ideal `I(Z) ⊆ K[X_i : i ∈ κ]` of a subset `Z ⊆ ℙ K (κ → K)`. -/
 noncomputable def vanishingIdeal (Z : Set (ℙ K (κ → K))) : Ideal (MvPolynomial κ K) :=
-  ⨅ p : Z, (_root_.MvPolynomial.homogEvalIdeal p.1.rep).toIdeal
+  ⨅ p : Z, (_root_.MvPolynomial.homogEvalIdeal p.val.rep).toIdeal
 
 /-- Definitional equation for `PaperLib.Projectivization.vanishingIdeal`. -/
 theorem vanishingIdeal_def (Z : Set (ℙ K (κ → K))) :
-    vanishingIdeal Z = ⨅ p : Z, (_root_.MvPolynomial.homogEvalIdeal p.1.rep).toIdeal := by rfl
+    vanishingIdeal Z = ⨅ p : Z, (_root_.MvPolynomial.homogEvalIdeal p.val.rep).toIdeal := by rfl
 
 /-- `vanishingIdeal Z` is homogeneous for every subset `Z`. -/
 theorem isHomogeneous_vanishingIdeal (Z : Set (ℙ K (κ → K))) :
@@ -1265,7 +1243,7 @@ theorem isZariskiOpen_iUnion {ι : Sort*} {U : ι → Set (ℙ K (κ → K))}
 theorem isZariskiOpen_sUnion {S : Set (Set (ℙ K (κ → K)))}
     (hS : ∀ U ∈ S, IsZariskiOpen U) :
     IsZariskiOpen (⋃₀ S) := by
-  rw [Set.sUnion_eq_iUnion]; exact isZariskiOpen_iUnion fun U ↦ hS U.1 U.2
+  rw [Set.sUnion_eq_iUnion]; exact isZariskiOpen_iUnion fun U ↦ hS U.val U.property
 
 /-- For homogeneous `F`, `(idealZeroLocus (Ideal.span {F}))ᶜ` is Zariski-open. -/
 theorem isZariskiOpen_compl_idealZeroLocus_span_singleton {F : MvPolynomial κ K} {d : ℕ}
@@ -1366,7 +1344,7 @@ theorem height_vanishingIdeal {Z : Set (ℙ K (Fin (n + 1) → K))}
     (vanishingIdeal Z).height = n := by
   have : Finite Z := hfin.to_subtype
   have : Nonempty Z := hne.to_subtype
-  exact MvPolynomial.height_iInf_homogEvalIdeal fun p : Z ↦ p.1.rep_ne_zero
+  exact MvPolynomial.height_iInf_homogEvalIdeal fun p : Z ↦ p.val.rep_ne_zero
 
 /-- A subset `Z ⊆ ℙ K (Fin (n + 1) → K)` **imposes independent conditions** on forms of degree
 `d` if `Z` is finite and `MvPolynomial.hilbertFun K n (vanishingIdeal Z) d = Z.ncard`. -/
@@ -1415,8 +1393,9 @@ private lemma exists_fin_rep_vanishingIdeal {Z : Set (ℙ K (Fin (n + 1) → K))
   have hcard : Fintype.card Z = Z.ncard := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   let e : Fin Z.ncard ≃ Z := (Fintype.equivFinOfCardEq hcard).symm
-  refine ⟨fun i ↦ (e i).1.rep, fun i ↦ (e i).1.rep_ne_zero, fun i j hij ⟨c, hc⟩ ↦ ?_, ?_⟩
-  · have hmk : mk K (e i).1.rep (e i).1.rep_ne_zero = mk K (e j).1.rep (e j).1.rep_ne_zero :=
+  refine ⟨fun i ↦ (e i).val.rep, fun i ↦ (e i).val.rep_ne_zero, fun i j hij ⟨c, hc⟩ ↦ ?_, ?_⟩
+  · have hmk : mk K (e i).val.rep (e i).val.rep_ne_zero =
+      mk K (e j).val.rep (e j).val.rep_ne_zero :=
       (mk_eq_mk_iff' K _ _ _ _).mpr ⟨c, hc.symm⟩
     rw [mk_rep, mk_rep] at hmk
     exact hij (e.injective (Subtype.ext hmk))

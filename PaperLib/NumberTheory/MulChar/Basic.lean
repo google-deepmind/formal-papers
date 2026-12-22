@@ -760,30 +760,30 @@ by left multiplication with a fixed odd character `ψ₀`, when `(2 : R) ≠ 0` 
 loci are disjoint (`¬ (χ.IsEven ∧ χ.IsOdd)`). -/
 noncomputable def evenEquivOddOfIsOdd (h2 : (2 : R) ≠ 0) {ψ₀ : MulChar M R} (hψ₀ : ψ₀.IsOdd) :
     {χ : MulChar M R // χ.IsEven} ≃ {χ : MulChar M R // χ.IsOdd} where
-  toFun χ := ⟨ψ₀ * χ.1, by
-    by_cases ho : (ψ₀ * χ.1).IsEven
-    · exact False.elim (not_isEven_and_isOdd h2 (ψ₀ * χ.1) ⟨ho, hψ₀.mul_isEven χ.2⟩)
-    · exact hψ₀.mul_isEven χ.2⟩
-  invFun χ := ⟨ψ₀⁻¹ * χ.1, hψ₀.inv.mul_isOdd χ.2⟩
-  left_inv χ := Subtype.ext (inv_mul_cancel_left ψ₀ χ.1)
-  right_inv χ := Subtype.ext (mul_inv_cancel_left ψ₀ χ.1)
+  toFun χ := ⟨ψ₀ * χ.val, by
+    by_cases ho : (ψ₀ * χ.val).IsEven
+    · exact False.elim (not_isEven_and_isOdd h2 (ψ₀ * χ.val) ⟨ho, hψ₀.mul_isEven χ.property⟩)
+    · exact hψ₀.mul_isEven χ.property⟩
+  invFun χ := ⟨ψ₀⁻¹ * χ.val, hψ₀.inv.mul_isOdd χ.property⟩
+  left_inv χ := Subtype.ext (inv_mul_cancel_left ψ₀ χ.val)
+  right_inv χ := Subtype.ext (mul_inv_cancel_left ψ₀ χ.val)
 
 /-- Defining subtype coercion of `MulChar.evenEquivOddOfIsOdd`. -/
 theorem evenEquivOddOfIsOdd_def (h2 : (2 : R) ≠ 0) {ψ₀ : MulChar M R} (hψ₀ : ψ₀.IsOdd)
     (χ : {χ : MulChar M R // χ.IsEven}) :
-    evenEquivOddOfIsOdd h2 hψ₀ χ = ⟨ψ₀ * χ.1, hψ₀.mul_isEven χ.2⟩ := by rfl
+    evenEquivOddOfIsOdd h2 hψ₀ χ = ⟨ψ₀ * χ.val, hψ₀.mul_isEven χ.property⟩ := by rfl
 
 /-- Underlying character of `MulChar.evenEquivOddOfIsOdd h2 hψ₀ χ` is `ψ₀ * χ.1`. -/
 @[simp, grind =]
 theorem coe_evenEquivOddOfIsOdd_apply (h2 : (2 : R) ≠ 0) {ψ₀ : MulChar M R} (hψ₀ : ψ₀.IsOdd)
     (χ : {χ : MulChar M R // χ.IsEven}) :
-    (evenEquivOddOfIsOdd h2 hψ₀ χ : MulChar M R) = ψ₀ * χ.1 := by rfl
+    (evenEquivOddOfIsOdd h2 hψ₀ χ : MulChar M R) = ψ₀ * χ.val := by rfl
 
 /-- Underlying character of `(MulChar.evenEquivOddOfIsOdd h2 hψ₀).symm χ` is `ψ₀⁻¹ * χ.1`. -/
 @[simp, grind =]
 theorem coe_evenEquivOddOfIsOdd_symm_apply (h2 : (2 : R) ≠ 0) {ψ₀ : MulChar M R} (hψ₀ : ψ₀.IsOdd)
     (χ : {χ : MulChar M R // χ.IsOdd}) :
-    ((evenEquivOddOfIsOdd h2 hψ₀).symm χ : MulChar M R) = ψ₀⁻¹ * χ.1 := by rfl
+    ((evenEquivOddOfIsOdd h2 hψ₀).symm χ : MulChar M R) = ψ₀⁻¹ * χ.val := by rfl
 
 end ParityOdd
 

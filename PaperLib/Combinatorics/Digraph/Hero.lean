@@ -80,7 +80,7 @@ def induceEmbedding (D : Digraph V) (S : Set V) : (D.induce S).Embedding D :=
 
 @[simp]
 theorem induceEmbedding_apply (D : Digraph V) (S : Set V) (x : S) :
-    D.induceEmbedding S x = x.1 := rfl
+    D.induceEmbedding S x = x.val := rfl
 
 /-- A digraph `D` is **induced-`H`-free** (`D ∈ Forb_ind(H)`) if no induced subdigraph of `D` is
 isomorphic to `H`, i.e., `H.Embedding D` is empty. -/
@@ -149,13 +149,13 @@ theorem isAcyclic_transitiveTournament (n : ℕ) : (transitiveTournament n).IsAc
 
 /-- The canonical **directed path** `P_n` on `Fin n` with arcs `i → j` iff `i.val + 1 = j.val`. -/
 def directedPathFin (n : ℕ) : Digraph (Fin n) where
-  Adj i j := i.1 + 1 = j.1
+  Adj i j := i.val + 1 = j.val
 
-lemma directedPathFin_def (n : ℕ) : directedPathFin n = ⟨fun i j ↦ i.1 + 1 = j.1⟩ := rfl
+lemma directedPathFin_def (n : ℕ) : directedPathFin n = ⟨fun i j ↦ i.val + 1 = j.val⟩ := rfl
 
 @[simp, grind =]
 theorem directedPathFin_adj {n : ℕ} (i j : Fin n) :
-    (directedPathFin n).Adj i j ↔ i.1 + 1 = j.1 := .rfl
+    (directedPathFin n).Adj i j ↔ i.val + 1 = j.val := .rfl
 
 theorem isOriented_directedPathFin (n : ℕ) : (directedPathFin n).IsOriented := by
   intro i j hij hji
@@ -306,13 +306,13 @@ theorem acyclicColorable_completeOrderSum_iff {D₁ : Digraph V₁} {D₂ : Digr
     ⟨⟨c ∘ Sum.inl, fun i ↦ by
         let φ : (D₁.induce ((c ∘ Sum.inl) ⁻¹' {i})).Hom
             ((D₁.completeOrderSum D₂).induce (c ⁻¹' {i})) :=
-          ⟨fun x ↦ ⟨.inl x.1, x.2⟩,
+          ⟨fun x ↦ ⟨.inl x.val, x.property⟩,
             fun {a b} hadj ↦ by simp only [induce_adj] at hadj ⊢; exact hadj⟩
         exact φ.isAcyclic_of_codomain (hc i)⟩,
       ⟨c ∘ Sum.inr, fun i ↦ by
         let φ : (D₂.induce ((c ∘ Sum.inr) ⁻¹' {i})).Hom
             ((D₁.completeOrderSum D₂).induce (c ⁻¹' {i})) :=
-          ⟨fun x ↦ ⟨.inr x.1, x.2⟩,
+          ⟨fun x ↦ ⟨.inr x.val, x.property⟩,
             fun {a b} hadj ↦ by simp only [induce_adj] at hadj ⊢; exact hadj⟩
         exact φ.isAcyclic_of_codomain (hc i)⟩⟩,
     fun ⟨⟨c₁, hc₁⟩, ⟨c₂, hc₂⟩⟩ ↦ ⟨Sum.elim c₁ c₂, fun i ↦ ?_⟩⟩
@@ -436,14 +436,14 @@ theorem acyclicColorable_cyclicTriangleSubst {D₀ : Digraph V₀} {D₁ : Digra
     | .inl u => .inl ⟨u, rfl⟩
     | .inr y => .inr ⟨y, rfl⟩
   let isoA : D₀.Iso ((cyclicTriangleSubst D₀ D₁ D₂).induce A) :=
-    ⟨⟨fun u ↦ ⟨.inl u, u, rfl⟩, fun x ↦ x.2.choose,
+    ⟨⟨fun u ↦ ⟨.inl u, u, rfl⟩, fun x ↦ x.property.choose,
       fun u ↦ Sum.inl_injective (Exists.choose_spec (⟨u, rfl⟩ : ∃ u', Sum.inl u' = .inl u)),
-      fun x ↦ Subtype.ext x.2.choose_spec⟩,
+      fun x ↦ Subtype.ext x.property.choose_spec⟩,
       fun {u u'} ↦ by simp [induce_adj, cyclicTriangleSubst]⟩
   let isoB : (D₁.completeOrderSum D₂).Iso ((cyclicTriangleSubst D₀ D₁ D₂).induce B) :=
-    ⟨⟨fun y ↦ ⟨.inr y, y, rfl⟩, fun x ↦ x.2.choose,
+    ⟨⟨fun y ↦ ⟨.inr y, y, rfl⟩, fun x ↦ x.property.choose,
       fun y ↦ Sum.inr_injective (Exists.choose_spec (⟨y, rfl⟩ : ∃ y', Sum.inr y' = .inr y)),
-      fun x ↦ Subtype.ext x.2.choose_spec⟩,
+      fun x ↦ Subtype.ext x.property.choose_spec⟩,
       fun {p q} ↦ by cases p <;> cases q <;> simp [induce_adj, cyclicTriangleSubst]⟩
   exact acyclicColorable_of_union hcov (isoA.acyclicColorable_iff.mp h₀)
     (isoB.acyclicColorable_iff.mp (acyclicColorable_completeOrderSum_iff.mpr ⟨h₁, h₂⟩))

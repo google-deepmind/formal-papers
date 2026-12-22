@@ -47,6 +47,11 @@ groupoids on canonical `Mul` and `SimpleGraph` carriers:
   `SimpleGraph.SemiSmoothTravelGroupoidOn`.
 - `SimpleGraph.TravelGroupoidOn.top`, `SimpleGraph.disjointTrianglesTravelGroupoid`,
   `SimpleGraph.exists_isTravelGroupoid_and_not_isNonConfusing_bool_prod_fin3`.
+
+## References
+
+* Diogo Kendy Matsumoto, *Travel groupoids on complete multipartite graphs*, arXiv:2412.05510
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -277,7 +282,7 @@ theorem travelGroupoidOnEquiv_apply_coe {V : Type*} (G : SimpleGraph V)
 @[simp]
 theorem travelGroupoidOnEquiv_symm_apply {V : Type*} (G : SimpleGraph V)
     (m : { m : Mul V // @IsTravelGroupoid V m ∧ @travelGraph V m = G }) (u v : V) :
-    (travelGroupoidOnEquiv G).symm m u v = @HMul.hMul V V V (@instHMul V m.1) u v := by
+    (travelGroupoidOnEquiv G).symm m u v = @HMul.hMul V V V (@instHMul V m.val) u v := by
   rcases m with ⟨⟨mul⟩, _, _⟩
   rfl
 

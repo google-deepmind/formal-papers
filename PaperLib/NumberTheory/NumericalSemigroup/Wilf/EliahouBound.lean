@@ -43,6 +43,11 @@ lexicographically minimal degree-`2` representations of non-atom Apéry elements
   `⟨4, 13, 14, 15⟩` with `e = 4`, `m = 4`, `c = 12 = 3 * m`, `t = 3`, and `e * g = (e - 1) * c`.
 - `AddSubmonoid.eliahou_scope_boundary_closure_four_seventeen_eighteen_nineteen`: scope-boundary
   witness `⟨4, 17, 18, 19⟩` with `e = 4`, `m = 4`, and `c = 16 > 3 * m`.
+
+## References
+
+* Michael Hellus, Anton Rechenauer, Rolf Waldi, *A lower bound for the Wilf density, deduced
+  from a result of Zhai*, arXiv:2107.06752 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,10 +232,10 @@ private lemma ncard_pair_sums_le {A W : Set ℕ} (hA : A.Finite)
   · let n := B.card - 1
     have hn1 : n + 1 = B.card := Nat.sub_add_cancel hk_pos
     let enumB : Fin (n + 1) ≃o B := B.orderIsoOfFin hn1.symm
-    let eval2 (e : Fin (n + 1) →₀ ℕ) : ℕ := ∑ i : Fin (n + 1), e i * (enumB i).1
+    let eval2 (e : Fin (n + 1) →₀ ℕ) : ℕ := ∑ i : Fin (n + 1), e i * (enumB i).val
     have heval_single : ∀ ix : Fin (n + 1),
-        ∑ i : Fin (n + 1), (Finsupp.single ix 1 : Fin (n + 1) →₀ ℕ) i * (enumB i).1 =
-          (enumB ix).1 := by
+        ∑ i : Fin (n + 1), (Finsupp.single ix 1 : Fin (n + 1) →₀ ℕ) i * (enumB i).val =
+          (enumB ix).val := by
       intro ix
       rw [Finset.sum_eq_single ix]
       · simp
@@ -246,7 +251,7 @@ private lemma ncard_pair_sums_le {A W : Set ℕ} (hA : A.Finite)
         rw [MvPolynomial.mem_monomialExpFinset, map_add, Finsupp.degree_single,
           Finsupp.degree_single]
       have he_val : eval2 e = x + y := by
-        simp only [eval2, e, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+        simp only [eval2, e, add_apply, add_mul, Finset.sum_add_distrib]
         rw [heval_single ix, heval_single iy]
         simp [ix, iy]
       exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨e, heM, he_val⟩)
@@ -308,19 +313,19 @@ private lemma toLex_add_single_lt_iff {N : ℕ} {f g : Fin N →₀ ℕ} (j : Fi
     fun ⟨i, hlt_eq, hlt⟩ ↦ ⟨i, fun k hk ↦ ?_, ?_⟩⟩
   · have h : (f + Finsupp.single j 1 : Fin N →₀ ℕ) k =
         (g + Finsupp.single j 1 : Fin N →₀ ℕ) k := hlt_eq k hk
-    rw [Finsupp.add_apply, Finsupp.add_apply] at h
+    rw [add_apply, add_apply] at h
     exact Nat.add_right_cancel h
   · have h : (f + Finsupp.single j 1 : Fin N →₀ ℕ) i <
         (g + Finsupp.single j 1 : Fin N →₀ ℕ) i := hlt
-    rw [Finsupp.add_apply, Finsupp.add_apply] at h
+    rw [add_apply, add_apply] at h
     exact Nat.lt_of_add_lt_add_right h
   · change (f + Finsupp.single j 1 : Fin N →₀ ℕ) k =
         (g + Finsupp.single j 1 : Fin N →₀ ℕ) k
-    rw [Finsupp.add_apply, Finsupp.add_apply, show f k = g k from hlt_eq k hk]
+    rw [add_apply, add_apply, show f k = g k from hlt_eq k hk]
   · change (f + Finsupp.single j 1 : Fin N →₀ ℕ) i <
         (g + Finsupp.single j 1 : Fin N →₀ ℕ) i
     have h : f i < g i := hlt
-    rw [Finsupp.add_apply, Finsupp.add_apply]
+    rw [add_apply, add_apply]
     exact Nat.add_lt_add_right h _
 
 /-- **Lexicographic Macaulay shadow bound on additive triples**: if `B` and `U₂` are finite sets
@@ -345,19 +350,19 @@ private lemma ncard_triple_sums_le_macaulayUpper {B U₂ W₃ : Set ℕ}
   · let n := Bf.card - 1
     have hn1 : n + 1 = Bf.card := Nat.sub_add_cancel hk_pos
     let enumB : Fin (n + 1) ≃o Bf := Bf.orderIsoOfFin hn1.symm
-    let evalB (e : Fin (n + 1) →₀ ℕ) : ℕ := ∑ i : Fin (n + 1), e i * (enumB i).1
+    let evalB (e : Fin (n + 1) →₀ ℕ) : ℕ := ∑ i : Fin (n + 1), e i * (enumB i).val
     have heval_add : ∀ e₁ e₂ : Fin (n + 1) →₀ ℕ, evalB (e₁ + e₂) = evalB e₁ + evalB e₂ := by
       intro e₁ e₂
-      simp only [evalB, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
-    have heval_single : ∀ i : Fin (n + 1), evalB (Finsupp.single i 1) = (enumB i).1 := by
+      simp only [evalB, add_apply, add_mul, Finset.sum_add_distrib]
+    have heval_single : ∀ i : Fin (n + 1), evalB (Finsupp.single i 1) = (enumB i).val := by
       intro i
       dsimp only [evalB]
       rw [Finset.sum_eq_single i]
       · simp
       · intro j _ hj; rw [Finsupp.single_eq_of_ne hj, zero_mul]
       · intro h; exact (h (Finset.mem_univ i)).elim
-    have heval_single_mem : ∀ i : Fin (n + 1), (enumB i).1 ∈ B :=
-      fun i ↦ hB.mem_toFinset.mp (enumB i).2
+    have heval_single_mem : ∀ i : Fin (n + 1), (enumB i).val ∈ B :=
+      fun i ↦ hB.mem_toFinset.mp (enumB i).property
     let M₂ := MvPolynomial.monomialExpFinset n 2
     let M₃ := MvPolynomial.monomialExpFinset n 3
     have hdeg2_rep : ∀ e ∈ M₂, ∃ x ∈ B, ∃ y ∈ B, evalB e = x + y := by
@@ -373,7 +378,7 @@ private lemma ncard_triple_sums_le_macaulayUpper {B U₂ W₃ : Set ℕ}
         omega
       let e' : Fin (n + 1) →₀ ℕ := e - Finsupp.single i 1
       have he_eq : e' + Finsupp.single i 1 = e := by
-        ext k; simp only [e', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+        ext k; simp only [e', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
         split_ifs with h <;> subst_vars <;> omega
       have hdeg'_1 : e'.degree = 1 := by
         have hd := congrArg Finsupp.degree he_eq
@@ -401,7 +406,7 @@ private lemma ncard_triple_sums_le_macaulayUpper {B U₂ W₃ : Set ℕ}
             hsub_s (fun _ _ _ ↦ Nat.zero_le _)
           rw [Finset.sum_pair hkj] at hle
           omega
-      refine ⟨(enumB j).1, heval_single_mem j, (enumB i).1, heval_single_mem i, ?_⟩
+      refine ⟨(enumB j).val, heval_single_mem j, (enumB i).val, heval_single_mem i, ?_⟩
       rw [← he_eq, heval_add, he'_eq, heval_single, heval_single]
     let fib₂ (u : ℕ) : Finset (Fin (n + 1) →₀ ℕ) := M₂.filter fun e ↦ evalB e = u
     let fib₃ (w : ℕ) : Finset (Fin (n + 1) →₀ ℕ) := M₃.filter fun e ↦ evalB e = w
@@ -467,14 +472,14 @@ private lemma ncard_triple_sums_le_macaulayUpper {B U₂ W₃ : Set ℕ}
       refine ⟨he₃M, fun j hj ↦ ?_⟩
       let e' : Fin (n + 1) →₀ ℕ := minExp₃ w - Finsupp.single j 1
       have he_eq : e' + Finsupp.single j 1 = minExp₃ w := by
-        ext k; simp only [e', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+        ext k; simp only [e', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
         split_ifs with h <;> subst_vars <;> omega
       have he'M : e' ∈ M₂ := by
         have hd := congrArg Finsupp.degree he_eq
         rw [map_add, Finsupp.degree_single, MvPolynomial.mem_monomialExpFinset.mp he₃M] at hd
         rw [MvPolynomial.mem_monomialExpFinset]; omega
       let u := evalB e'
-      have hw_eq_ub : w = u + (enumB j).1 := by
+      have hw_eq_ub : w = u + (enumB j).val := by
         have hval := congrArg evalB he_eq
         rw [heval_add, heval_single, he₃_val] at hval
         exact hval.symm
@@ -482,7 +487,7 @@ private lemma ncard_triple_sums_le_macaulayUpper {B U₂ W₃ : Set ℕ}
       have hu_in_U₂ : u ∈ U₂ := by
         change evalB e' ∈ U₂
         rw [hu_xy]
-        exact hsub_mem w hw x hxB y hyB (enumB j).1 (heval_single_mem j)
+        exact hsub_mem w hw x hxB y hyB (enumB j).val (heval_single_mem j)
           (by dsimp only [u] at hw_eq_ub; omega)
       have he'_fib : e' ∈ fib₂ u := Finset.mem_filter.mpr ⟨he'M, rfl⟩
       have hne₂ : (fib₂ u).Nonempty := ⟨e', he'_fib⟩
@@ -696,7 +701,7 @@ private lemma wilfConjectureFor_of_conductor_le_multiplicity
   · subst htop; exact wilfConjectureFor_top
   · let m := S.numericalMultiplicity
     have hc_pos : 0 < S.numericalConductor := numericalConductor_pos hS htop
-    have hc1_not : S.numericalConductor - 1 ∉ S := numericalConductor_sub_one_notMem hS htop
+    have hc1_not : S.numericalConductor - 1 ∉ S := numericalConductor_sub_one_notMem hc_pos.ne'
     have hm_eq_c : S.numericalConductor = m := by
       apply le_antisymm hc
       by_contra hlt

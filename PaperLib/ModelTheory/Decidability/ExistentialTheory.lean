@@ -47,6 +47,11 @@ separation witnesses.
   `thm:ext_computable_reduction`, `prop:ext_subsingleton_decidable` (cf. Hodges, *Model Theory*,
   Cambridge University Press, 1993, §2.4; Marker, *Model Theory: An Introduction*, Springer, 2002,
   §2.1).
+
+## References
+
+* Leo Gitin, *Undecidability of expansions of Laurent series fields by cyclic discrete
+  subgroups*, arXiv:2408.13900 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -431,8 +436,8 @@ private lemma isExistentialBoundedFormulaCode_iff_stripExCode (L : Language.{0, 
   induction c using Nat.strong_induction_on generalizing k with
   | ind c ih =>
     rw [stripExCode]
-    split_ifs with h
-    · dsimp only
+    by_cases h : exCode (exBodyOf c) = c ∧ exBodyOf c < c
+    · simp only [h, and_self, ↓reduceDIte]
       have hstep : isExistentialBoundedFormulaCode L k c ↔
           isExistentialBoundedFormulaCode L (k + 1) (exBodyOf c) := by
         refine ⟨?_, ?_⟩
@@ -443,7 +448,7 @@ private lemma isExistentialBoundedFormulaCode_iff_stripExCode (L : Language.{0, 
           exact ⟨φ.ex, hφ.ex, by rw [encodeBoundedFormula_ex, hcode, h.1]⟩
       rw [hstep, ih (exBodyOf c) h.2 (k + 1), show k + 1 + (stripExCode (exBodyOf c)).1 =
         k + ((stripExCode (exBodyOf c)).1 + 1) by omega]
-    · dsimp only
+    · simp only [h, ↓reduceDIte]
       rw [Nat.add_zero]
       refine ⟨?_, fun ⟨φ, hqf, hcode⟩ ↦ ⟨φ, hqf.isExistential, hcode⟩⟩
       rintro ⟨ψ, hψ, hcode⟩

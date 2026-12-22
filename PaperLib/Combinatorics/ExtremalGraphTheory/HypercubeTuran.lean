@@ -57,6 +57,11 @@ Turán densities $\pi_Q(H)$:
   `SimpleGraph.le_hypercubeExtremalNumber_cycleGraph_four`,
   `SimpleGraph.one_half_le_hypercubeTuranDensity_cycleGraph_four`,
   `SimpleGraph.not_hasZeroHypercubeTuranDensity_cycleGraph_four`.
+
+## References
+
+* Maria Axenovich, *A class of graphs of zero Tur\'an density in a hypercube*, arXiv:2308.11366
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -574,7 +579,8 @@ theorem glue_single_vertex_isContained_boxProd {V₁ V₂ : Type*} {G₁ : Simpl
       · simp only [gluingSetoid_inr_inr] at h; rw [h])
   have hinj : Function.Injective toProd := fun u w huw ↦
     Quotient.inductionOn₂ u w (fun s t hst ↦ by
-      have hφ : φ ⟨v₁, rfl⟩ = ⟨v₂, rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp (φ ⟨v₁, rfl⟩).2)
+      have hφ : φ ⟨v₁, rfl⟩ = ⟨v₂, rfl⟩ :=
+          Subtype.ext (Set.mem_singleton_iff.mp (φ ⟨v₁, rfl⟩).property)
       rcases s with x₁ | y₁ <;> rcases t with x₂ | y₂
       · simp only [toProd, Quotient.lift_mk, Prod.mk.injEq, and_true] at hst
         exact congrArg (gluingInl φ) hst
@@ -732,9 +738,10 @@ private lemma card_edgeFinset_induce_facet {n : ℕ} (G : SimpleGraph (Finset (F
   · intro e he; induction e using Sym2.ind with
     | _ x y =>
       rw [mem_edgeFinset, mem_edgeSet] at he
-      change s(x.1, y.1) ∈ G.edgeFinset.filter fun e ↦ ∀ A ∈ e, decide (r ∈ A) = b
+      change s(x.val, y.val) ∈ G.edgeFinset.filter fun e ↦ ∀ A ∈ e, decide (r ∈ A) = b
       rw [mem_filter, mem_edgeFinset, mem_edgeSet]
-      exact ⟨he, fun A hA ↦ (Sym2.mem_iff.mp hA).elim (fun h ↦ h ▸ x.2) (fun h ↦ h ▸ y.2)⟩
+      exact ⟨he, fun A hA ↦ (Sym2.mem_iff.mp hA).elim (fun h ↦ h ▸ x.property)
+          (fun h ↦ h ▸ y.property)⟩
   · intro e he; rw [mem_filter, mem_edgeFinset] at he
     induction e using Sym2.ind with
     | _ A B =>

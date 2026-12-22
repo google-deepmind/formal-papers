@@ -2,7 +2,6 @@ module
 
 public import PaperLib.NumberTheory.Zsqrtd.ImaginaryOrder
 
-import PaperLib.NumberTheory.Zsqrtd.GaussDivision
 import Mathlib.GroupTheory.Sylow
 
 /-!
@@ -46,6 +45,11 @@ $N(a + b\omega) = a^2 + ab + b^2$):
   `QuadraticAlgebra.EisensteinInt.prime_intCast_of_mod_three_eq_two`,
   `QuadraticAlgebra.EisensteinInt.exists_prime_splitting_of_mod_three_eq_one`,
   `QuadraticAlgebra.EisensteinInt.prime_classification`.
+
+## References
+
+* Hajrudin Fejzić, *Nontrivial Solutions to a Cubic Identity and the Factorization of
+  $n^2+n+1$*, arXiv:2508.14937 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +58,7 @@ namespace QuadraticAlgebra
 
 /-- The ring of Eisenstein integers $\mathbb{Z}[\omega] = \mathcal{O}_{1,-3}$ with
 $\omega^2 = \omega - 1$ and norm $N(a + b\omega) = a^2 + ab + b^2$. -/
-abbrev EisensteinInt : Type := PaperLib.QuadraticAlgebra.ImaginaryOrder 1 (-3)
+abbrev EisensteinInt : Type := QuadraticAlgebra ℤ (-1) 1
 
 namespace EisensteinInt
 
@@ -97,19 +101,26 @@ theorem mul_star_eq_norm (z : EisensteinInt) : z * star z = (z.norm : Eisenstein
 lemma natNorm_def (z : EisensteinInt) : natNorm z = z.norm.natAbs := rfl
 
 /-- Casting `natNorm z` back to `ℤ` recovers `z.norm`. -/
-@[simp] theorem coe_natNorm (z : EisensteinInt) : (natNorm z : ℤ) = z.norm :=
-  Int.natAbs_of_nonneg (PaperLib.QuadraticAlgebra.ImaginaryOrder.norm_nonneg one_ne_zero
-    (by decide) z)
+@[simp] theorem coe_natNorm (z : EisensteinInt) : (natNorm z : ℤ) = z.norm := by
+  have h : 0 ≤ z.norm := by
+    have h4 := four_mul_norm_eq z
+    nlinarith [sq_nonneg (2 * z.re + z.im), sq_nonneg z.im]
+  exact Int.natAbs_of_nonneg h
+
+private lemma discr_lt_zero : discr (-1 : ℤ) 1 < 0 := by
+  rw [discr_def]; norm_num
+
+private lemma discr_le_zero : discr (-1 : ℤ) 1 ≤ 0 := discr_lt_zero.le
 
 /-- `natNorm z = 0` iff `z = 0`. -/
 @[simp] theorem natNorm_eq_zero_iff {z : EisensteinInt} : natNorm z = 0 ↔ z = 0 := by
   rw [← Int.ofNat_inj, coe_natNorm, Int.ofNat_zero]
-  exact PaperLib.QuadraticAlgebra.ImaginaryOrder.norm_eq_zero_iff one_ne_zero (by decide) z
+  exact PaperLib.QuadraticAlgebra.norm_eq_zero_iff_of_discr_neg discr_lt_zero z
 
 /-- `natNorm z = 1` iff `IsUnit z`. -/
 @[simp] theorem natNorm_eq_one_iff {z : EisensteinInt} : natNorm z = 1 ↔ IsUnit z := by
-  rw [← Int.ofNat_inj, coe_natNorm, Int.ofNat_one,
-    PaperLib.QuadraticAlgebra.ImaginaryOrder.isUnit_iff_norm_eq_one one_ne_zero (by decide)]
+  rw [← Int.ofNat_inj, coe_natNorm, Int.ofNat_one]
+  exact (PaperLib.QuadraticAlgebra.isUnit_iff_norm_eq_one_of_discr_nonpos discr_le_zero z).symm
 
 /-- Natural norm of an integer cast is `m.natAbs ^ 2`. -/
 @[simp] theorem natNorm_intCast (m : ℤ) : natNorm (m : EisensteinInt) = m.natAbs ^ 2 := by
@@ -125,11 +136,11 @@ lemma natNorm_def (z : EisensteinInt) : natNorm z = z.norm.natAbs := rfl
 
 /-- `EisensteinInt` is an integral domain. -/
 theorem isDomain : IsDomain EisensteinInt :=
-  PaperLib.QuadraticAlgebra.ImaginaryOrder.isDomain one_ne_zero (by decide)
+  PaperLib.QuadraticAlgebra.isDomain_of_discr_neg discr_lt_zero
 
 /-- `EisensteinInt` has well-founded strict divisibility. -/
 theorem wfDvdMonoid : WfDvdMonoid EisensteinInt :=
-  PaperLib.QuadraticAlgebra.ImaginaryOrder.wfDvdMonoid one_ne_zero (by decide)
+  PaperLib.QuadraticAlgebra.wfDvdMonoid_of_discr_neg discr_lt_zero
 
 private lemma exists_nearest_int (x d : ℤ) (hd : 0 < d) :
     ∃ q : ℤ, 2 * |x - q * d| ≤ d := by
@@ -148,7 +159,7 @@ $w \ne 0$, there exists $q \in \mathbb{Z}[\omega]$ such that $N(z - qw) < N(w)$.
 theorem exists_norm_lt_of_ne_zero (z : EisensteinInt) {w : EisensteinInt} (hw : w ≠ 0) :
     ∃ q : EisensteinInt, (z - q * w).norm < w.norm := by
   have hd : 0 < w.norm :=
-    (PaperLib.QuadraticAlgebra.ImaginaryOrder.norm_pos_iff one_ne_zero (by decide) w).mpr hw
+    (PaperLib.QuadraticAlgebra.norm_pos_iff_of_discr_neg discr_lt_zero w).mpr hw
   let u : EisensteinInt := z * star w
   obtain ⟨q₁, hq₁⟩ := exists_nearest_int u.re w.norm hd
   obtain ⟨q₂, hq₂⟩ := exists_nearest_int u.im w.norm hd
@@ -190,8 +201,26 @@ theorem exists_norm_lt_of_ne_zero (z : EisensteinInt) {w : EisensteinInt} (hw : 
 
 /-- `EisensteinInt` is a unique factorization domain. -/
 theorem uniqueFactorizationMonoid : UniqueFactorizationMonoid EisensteinInt := by
+  classical
+  let _ := isDomain
   let : EuclideanDomain EisensteinInt :=
-    ImaginaryOrder.euclideanDomainOfModFourEqOne (by decide) (by decide) (by decide)
+    { quotient := fun x y ↦ if hy : y = 0 then 0 else (exists_norm_lt_of_ne_zero x hy).choose
+      quotient_zero := fun x ↦ by simp
+      remainder := fun x y ↦
+        x - y * (if hy : y = 0 then 0 else (exists_norm_lt_of_ne_zero x hy).choose)
+      quotient_mul_add_remainder_eq := fun x y ↦ by ring
+      r := fun a b ↦ natNorm a < natNorm b
+      r_wellFounded := InvImage.wf natNorm WellFoundedRelation.wf
+      remainder_lt := fun x {y} hy ↦ by
+        rw [← Int.ofNat_lt, coe_natNorm, coe_natNorm]
+        change (x - y * (if hy' : y = 0 then 0 else _)).norm < y.norm
+        simp only [hy, ↓reduceDIte, mul_comm y]
+        exact (exists_norm_lt_of_ne_zero x hy).choose_spec
+      mul_left_not_lt := fun a {b} hb ↦ by
+        apply not_lt_of_ge
+        rw [map_mul]
+        have hpos : 0 < natNorm b := Nat.pos_of_ne_zero (mt natNorm_eq_zero_iff.mp hb)
+        exact Nat.le_mul_of_pos_right _ hpos }
   exact PrincipalIdealRing.to_uniqueFactorizationMonoid
 
 /-- Every element of `EisensteinInt` with prime natural norm is prime. -/
@@ -216,7 +245,7 @@ theorem card_unitFinset : unitFinset.card = 6 := by decide
 
 /-- Membership in `EisensteinInt.unitFinset` characterizes units of `EisensteinInt`. -/
 @[simp] theorem mem_unitFinset_iff_isUnit {u : EisensteinInt} : u ∈ unitFinset ↔ IsUnit u := by
-  rw [PaperLib.QuadraticAlgebra.ImaginaryOrder.isUnit_iff_norm_eq_one one_ne_zero (by decide)]
+  rw [PaperLib.QuadraticAlgebra.isUnit_iff_norm_eq_one_of_discr_nonpos discr_le_zero u]
   refine ⟨fun hu ↦ ?_, fun hnorm ↦ ?_⟩
   · fin_cases hu <;> decide
   · have h4 : (2 * u.re + u.im) ^ 2 + 3 * u.im ^ 2 = 4 := by
@@ -424,7 +453,7 @@ theorem prime_intCast_of_mod_three_eq_two {q : ℕ} (hq : q.Prime) (hq3 : q % 3 
 private lemma not_associated_star_of_prime_norm {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1)
     {ρ : EisensteinInt} (hρ : ρ.norm = p) : ¬ Associated ρ (star ρ) := by
   rintro ⟨u, hu⟩
-  have hu_mem : u.1 ∈ unitFinset := mem_unitFinset_iff_isUnit.mpr u.isUnit
+  have hu_mem : u.val ∈ unitFinset := mem_unitFinset_iff_isUnit.mpr u.isUnit
   have hp_sq : ∀ t : ℤ, (p : ℤ) ≠ t ^ 2 := fun t hpt ↦ by
     exact hp.not_isSquare ⟨t.natAbs, by zify; rw [← sq, sq_abs]; exact hpt⟩
   have hp_3sq : ∀ t : ℤ, (p : ℤ) ≠ 3 * t ^ 2 := fun t _ ↦ by omega

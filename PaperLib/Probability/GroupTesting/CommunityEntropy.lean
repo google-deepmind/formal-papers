@@ -47,6 +47,11 @@ under standard Lean axioms:
 - `ProbabilityTheory.variance_card_communityInfectionPMF`,
   `ProbabilityTheory.prob_card_gt_two_mul_communityInfectionPMF_symmetric`
 - `ProbabilityTheory.exists_symmetric_communityInfectionPMF_witness`
+
+## References
+
+* Hesam Nikpey, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group Testing with General Correlation
+  Using Hypergraphs*, arXiv:2412.17751 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

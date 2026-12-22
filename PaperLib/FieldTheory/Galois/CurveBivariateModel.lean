@@ -72,7 +72,7 @@ private lemma adjoinRoot_lift_injective_of_monic_map
   let pbS := AdjoinRoot.powerBasis hF_S.ne_zero
   have hdim : pbF.dim = pbS.dim := by
     rw [AdjoinRoot.powerBasis'_dim, AdjoinRoot.powerBasis_dim, ← hF_eq, hF.natDegree_map]
-  have hz_sum : z = ∑ i : Fin pbF.dim, pbF.basis.repr z i • AdjoinRoot.root F ^ i.1 := by
+  have hz_sum : z = ∑ i : Fin pbF.dim, pbF.basis.repr z i • AdjoinRoot.root F ^ i.val := by
     conv_lhs => rw [← pbF.basis.sum_repr z]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [pbF.coe_basis, AdjoinRoot.powerBasis'_gen]
@@ -504,7 +504,7 @@ theorem exists_bivariate_model_of_geometricallyIntegral_cover
       have h1 : j_Q (algebraMap (Polynomial K) R_Q (Q ^ k)) = φ (Q ^ k) :=
         IsLocalization.Away.lift_eq Q (isUnit_iff_ne_zero.mpr hQ_RF_ne) (Q ^ k)
       rw [← h1, ← map_mul]
-      change j_Q (IsLocalization.mk' R_Q p s_k * algebraMap (Polynomial K) R_Q s_k.1) = _
+      change j_Q (IsLocalization.mk' R_Q p s_k * algebraMap (Polynomial K) R_Q s_k.val) = _
       rw [IsLocalization.mk'_spec]
       exact IsLocalization.Away.lift_eq Q (isUnit_iff_ne_zero.mpr hQ_RF_ne) p
     rw [hz, zero_mul] at hmul
@@ -554,7 +554,7 @@ theorem exists_bivariate_model_of_geometricallyIntegral_cover
             IsLocalization.Away.lift_eq Q (isUnit_iff_ne_zero.mpr hQ_RF_ne) Q
           rw [← h1, ← map_mul]
           change j_Q (IsLocalization.mk' R_Q ((coeffU g i).num * r) s_Q *
-            algebraMap (Polynomial K) R_Q s_Q.1) = _
+            algebraMap (Polynomial K) R_Q s_Q.val) = _
           rw [IsLocalization.mk'_spec]
           exact IsLocalization.Away.lift_eq Q (isUnit_iff_ne_zero.mpr hQ_RF_ne) _
         have hden0 : φ (coeffU g i).denom ≠ 0 :=
@@ -566,12 +566,12 @@ theorem exists_bivariate_model_of_geometricallyIntegral_cover
         conv_rhs => arg 1; rw [← RatFunc.num_div_denom (coeffU g i)]
         dsimp only [φ] at hden0 hr0 ⊢
         field_simp
-      refine ⟨AdjoinRoot.of F_Q c_Q * AdjoinRoot.root F_Q ^ i.1, ?_⟩
+      refine ⟨AdjoinRoot.of F_Q c_Q * AdjoinRoot.root F_Q ^ i.val, ?_⟩
       rw [map_mul, map_pow]
       change AdjoinRoot.lift _ _ hF_Q_ev (AdjoinRoot.of F_Q c_Q) *
-        AdjoinRoot.lift _ _ hF_Q_ev (AdjoinRoot.root F_Q) ^ i.1 = _
+        AdjoinRoot.lift _ _ hF_Q_ev (AdjoinRoot.root F_Q) ^ i.val = _
       rw [AdjoinRoot.lift_of, AdjoinRoot.lift_root]
-      change algebraMap (RatFunc K) (AdjoinRoot F_RF) (j_Q c_Q) * AdjoinRoot.root F_RF ^ i.1 = _
+      change algebraMap (RatFunc K) (AdjoinRoot F_RF) (j_Q c_Q) * AdjoinRoot.root F_RF ^ i.val = _
       rw [hc_Q, Algebra.smul_def, pbRF.coe_basis, AdjoinRoot.powerBasis_gen]
     intro x
     have hx_mem : x ∈ Algebra.adjoin K (s : Set Γ(C.toScheme, U)) := by rw [hs]; trivial

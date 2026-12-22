@@ -42,6 +42,12 @@ negative witnesses on `(ℝ, volume)`.
   `isSelfAdjoint_regularKernelCLM_indicator_unitIcc`,
   `regularKernelCLM_indicator_unitIcc_ne_zero`, `not_isCompactOperator_id_lp_two_volume`,
   `not_exists_hilleTamarkinKernel_eq_id_volume`.
+
+## References
+
+* Jean-François Delmas, Dylan Dronnier, Pierre-André Zitt, *The effective reproduction number:
+  convexity, concavity and invariance*, arXiv:2211.11862 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -354,17 +360,17 @@ theorem hilleTamarkinCLM_sum {ι : Type*} (s : Finset ι) {p q : ℝ} (hpq : p.H
     [Fact (1 ≤ ENNReal.ofReal p)] {K : ι → α → β → 𝕜}
     (hK : ∀ i ∈ s, IsHilleTamarkinKernel μ ν p q (K i)) :
     hilleTamarkinCLM (fun x y ↦ ∑ i ∈ s, K i x y) (IsHilleTamarkinKernel.sum s hpq hK) =
-      ∑ i ∈ s.attach, hilleTamarkinCLM (K i.1) (hK i.1 i.2) := by
+      ∑ i ∈ s.attach, hilleTamarkinCLM (K i.val) (hK i.val i.property) := by
   refine ContinuousLinearMap.ext fun u ↦
     (hilleTamarkinCLM_eq_iff (IsHilleTamarkinKernel.sum s hpq hK)).2 ?_
   have hint : ∀ᵐ x ∂μ, ∀ i ∈ s, Integrable (fun y ↦ K i x y * u y) ν :=
     (ae_ball_iff s.countable_toSet).2 fun i hi ↦ ae_integrable_hilleTamarkin_mul (hK i hi) u
-  have hcoe : ∀ᵐ x ∂μ, ∀ i : s, (hilleTamarkinCLM (K i.1) (hK i.1 i.2) u) x =
-      ∫ y, K i.1 x y * u y ∂ν :=
-    ae_all_iff.2 fun i ↦ coeFn_hilleTamarkinCLM (hK i.1 i.2) u
+  have hcoe : ∀ᵐ x ∂μ, ∀ i : s, (hilleTamarkinCLM (K i.val) (hK i.val i.property) u) x =
+      ∫ y, K i.val x y * u y ∂ν :=
+    ae_all_iff.2 fun i ↦ coeFn_hilleTamarkinCLM (hK i.val i.property) u
   filter_upwards [hint, hcoe,
     Lp.coeFn_finsetSum (μ := μ) (p := ENNReal.ofReal p) s.attach
-      (fun i ↦ hilleTamarkinCLM (K i.1) (hK i.1 i.2) u)] with x hxint hxcoe hsum
+      (fun i ↦ hilleTamarkinCLM (K i.val) (hK i.val i.property) u)] with x hxint hxcoe hsum
   rw [sum_apply, hsum, Finset.sum_apply]
   simp_rw [Finset.sum_mul, integral_finsetSum s (fun i hi ↦ hxint i hi), ← Finset.sum_attach s]
   exact Finset.sum_congr rfl fun i _ ↦ (hxcoe i).symm
@@ -640,8 +646,9 @@ private theorem exists_rect_approx_of_bounded_support [SFinite μ] [SFinite ν]
     refine ENNReal.div_ne_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_).ne (by norm_num)
     exact (ENNReal.div_lt_top hδ'_lt.ne hMC_pos.ne').ne
   have hK₀_mem : MemLp (uncurry K₀) (ENNReal.ofReal r) (μ.prod ν) := by
-    rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal hre0 ENNReal.ofReal_ne_top
-      hK₀.aestronglyMeasurable, ENNReal.toReal_ofReal hr0.le]
+    rw [memLp_iff_eLpNorm_of_ne_zero hre0,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hre0 ENNReal.ofReal_ne_top hK₀.aestronglyMeasurable,
+      ENNReal.toReal_ofReal hr0.le]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
     have hEF : (μ.prod ν) (E ×ˢ F) < ∞ := by
       rw [Measure.prod_prod]
@@ -732,8 +739,8 @@ private theorem exists_rect_approx_of_bounded_support [SFinite μ] [SFinite ν]
       exact ⟨A, B, hA, hB, hAB⟩
     choose A B hAm hBm hAB_eq using hAB
     let e := P.parts.equivFin
-    refine ⟨P.parts.card, fun j ↦ A (e.symm j).1 (e.symm j).2 ∩ E,
-      fun j ↦ B (e.symm j).1 (e.symm j).2 ∩ F, ?_, ?_, ?_⟩
+    refine ⟨P.parts.card, fun j ↦ A (e.symm j).val (e.symm j).property ∩ E,
+      fun j ↦ B (e.symm j).val (e.symm j).property ∩ F, ?_, ?_, ?_⟩
     · intro j
       exact ⟨(hAm _ _).inter hEm, Set.inter_subset_right,
         (measure_mono Set.inter_subset_right).trans_lt hμE⟩
@@ -742,23 +749,25 @@ private theorem exists_rect_approx_of_bounded_support [SFinite μ] [SFinite ν]
         (measure_mono Set.inter_subset_right).trans_lt hνF⟩
     · have hsum_eq : ∀ z : α × β,
           (∑ j : Fin P.parts.card, c *
-            ((A (e.symm j).1 (e.symm j).2 ∩ E).indicator 1 z.1 *
-             (B (e.symm j).1 (e.symm j).2 ∩ F).indicator 1 z.2)) =
+            ((A (e.symm j).val (e.symm j).property ∩ E).indicator 1 z.1 *
+             (B (e.symm j).val (e.symm j).property ∩ F).indicator 1 z.2)) =
             (T ∩ (E ×ˢ F)).indicator (fun _ ↦ c) z := fun z ↦ by
         rw [Equiv.sum_comp e.symm (fun p : {R // R ∈ P.parts} ↦
-          c * ((A p.1 p.2 ∩ E).indicator 1 z.1 * (B p.1 p.2 ∩ F).indicator 1 z.2))]
+          c * ((A p.val p.property ∩ E).indicator 1 z.1 *
+              (B p.val p.property ∩ F).indicator 1 z.2))]
         have hstep : (∑ x : {R // R ∈ P.parts}, c *
-              ((A x.1 x.2 ∩ E).indicator 1 z.1 * (B x.1 x.2 ∩ F).indicator 1 z.2)) =
-            ∑ R ∈ P.parts.attach, if z ∈ R.1 ∩ (E ×ˢ F) then c else 0 := by
+              ((A x.val x.property ∩ E).indicator 1 z.1 *
+                  (B x.val x.property ∩ F).indicator 1 z.2)) =
+            ∑ R ∈ P.parts.attach, if z ∈ R.val ∩ (E ×ˢ F) then c else 0 := by
           rw [← Finset.univ_eq_attach]
           refine Finset.sum_congr rfl fun R _ ↦ ?_
-          have hR_eq : (A R.1 R.2 ∩ E) ×ˢ (B R.1 R.2 ∩ F) = R.1 ∩ (E ×ˢ F) := by
-            rw [← Set.prod_inter_prod, hAB_eq R.1 R.2]
-          by_cases hz : z ∈ (A R.1 R.2 ∩ E) ×ˢ (B R.1 R.2 ∩ F)
-          · have hz' : z ∈ R.1 ∩ (E ×ˢ F) := hR_eq ▸ hz
+          have hR_eq : (A R.val R.property ∩ E) ×ˢ (B R.val R.property ∩ F) = R.val ∩ (E ×ˢ F) := by
+            rw [← Set.prod_inter_prod, hAB_eq R.val R.property]
+          by_cases hz : z ∈ (A R.val R.property ∩ E) ×ˢ (B R.val R.property ∩ F)
+          · have hz' : z ∈ R.val ∩ (E ×ˢ F) := hR_eq ▸ hz
             rw [Set.mem_prod] at hz
             simp [hz.1, hz.2, hz']
-          · have hz' : z ∉ R.1 ∩ (E ×ˢ F) := by rwa [← hR_eq]
+          · have hz' : z ∉ R.val ∩ (E ×ˢ F) := by rwa [← hR_eq]
             rw [Set.mem_prod, not_and_or] at hz
             rcases hz with h1 | h2
             · simp [h1, hz']
@@ -833,10 +842,10 @@ private theorem exists_rect_approx_of_bounded_support [SFinite μ] [SFinite ν]
         _ = η / (s₀.card + 1) :=
             ENNReal.mul_div_cancel (by simp)
               (ENNReal.add_ne_top.2 ⟨eNorm_lt_top.ne, ENNReal.one_ne_top⟩)
-  choose m A B hA_prop hB_prop h_approx using fun c : s₀ ↦ happrox c.1 c.2
+  choose m A B hA_prop hB_prop h_approx using fun c : s₀ ↦ happrox c.val c.property
   let ι := Σ c : s₀, Fin (m c)
   let eqv := Fintype.equivFin ι
-  refine ⟨Fintype.card ι, fun i ↦ (eqv.symm i).1.1,
+  refine ⟨Fintype.card ι, fun i ↦ (eqv.symm i).1.val,
     fun i ↦ A (eqv.symm i).1 (eqv.symm i).2,
     fun i ↦ B (eqv.symm i).1 (eqv.symm i).2, ?_, ?_, ?_⟩
   · intro i
@@ -846,13 +855,13 @@ private theorem exists_rect_approx_of_bounded_support [SFinite μ] [SFinite ν]
     exact ⟨(hB_prop (eqv.symm i).1 (eqv.symm i).2).1,
       (hB_prop (eqv.symm i).1 (eqv.symm i).2).2.2⟩
   · let S : α → β → 𝕜 := fun x y ↦ ∑ i : Fin (Fintype.card ι),
-      (eqv.symm i).1.1 * ((A (eqv.symm i).1 (eqv.symm i).2).indicator 1 x *
+      (eqv.symm i).1.val * ((A (eqv.symm i).1 (eqv.symm i).2).indicator 1 x *
         (B (eqv.symm i).1 (eqv.symm i).2).indicator 1 y)
     have hS_eq : ∀ x y, S x y = ∑ c : s₀, ∑ j : Fin (m c),
-        c.1 * ((A c j).indicator 1 x * (B c j).indicator 1 y) := fun x y ↦ by
+        c.val * ((A c j).indicator 1 x * (B c j).indicator 1 y) := fun x y ↦ by
       dsimp only [S]
       rw [Equiv.sum_comp eqv.symm (fun p : ι ↦
-        p.1.1 * ((A p.1 p.2).indicator 1 x * (B p.1 p.2).indicator 1 y)), Fintype.sum_sigma]
+        p.1.val * ((A p.1 p.2).indicator 1 x * (B p.1 p.2).indicator 1 y)), Fintype.sum_sigma]
     have hS_meas : Measurable (uncurry S) := Finset.measurable_sum _ fun i _ ↦
       measurable_const.mul (((measurable_const.indicator
         (hA_prop (eqv.symm i).1 (eqv.symm i).2).1).comp measurable_fst).mul
@@ -870,13 +879,13 @@ private theorem exists_rect_approx_of_bounded_support [SFinite μ] [SFinite ν]
           fun h ↦ hy ((hB_prop _ _).2.1 h)
         simp [this]
     have hg'_eq : g' = fun z ↦ ∑ c : s₀,
-        ((g ⁻¹' {c.1}) ∩ (E ×ˢ F)).indicator (fun _ ↦ c.1) z := by
+        ((g ⁻¹' {c.val}) ∩ (E ×ˢ F)).indicator (fun _ ↦ c.val) z := by
       ext z
       exact (Finset.sum_coe_sort s₀ _).symm
     have h_g'_S : eLpNorm (g' - uncurry S) (ENNReal.ofReal r) (μ.prod ν) < η := by
       let D_c : s₀ → α × β → 𝕜 := fun c z ↦
-        ((g ⁻¹' {c.1}) ∩ (E ×ˢ F)).indicator (fun _ ↦ c.1) z -
-          ∑ j : Fin (m c), c.1 * ((A c j).indicator 1 z.1 * (B c j).indicator 1 z.2)
+        ((g ⁻¹' {c.val}) ∩ (E ×ˢ F)).indicator (fun _ ↦ c.val) z -
+          ∑ j : Fin (m c), c.val * ((A c j).indicator 1 z.1 * (B c j).indicator 1 z.2)
       have hdiff_eq : (g' - uncurry S) = ∑ c : s₀, D_c c := by
         ext z
         rw [Pi.sub_apply, Finset.sum_apply]
@@ -1096,23 +1105,25 @@ theorem isCompactOperator_hilleTamarkinCLM [SigmaFinite μ] [SigmaFinite ν] {p 
   have hS_comp : IsCompactOperator (hilleTamarkinCLM S hS) := by
     rw [show hilleTamarkinCLM S hS =
         ∑ i ∈ (Finset.univ : Finset (Fin n)).attach,
-          hilleTamarkinCLM (K_rect i.1) (hK_rect i.1 i.2) from
+          hilleTamarkinCLM (K_rect i.val) (hK_rect i.val i.property) from
       hilleTamarkinCLM_sum Finset.univ hpq hK_rect]
     change (∑ i ∈ (Finset.univ : Finset (Fin n)).attach,
-        hilleTamarkinCLM (K_rect i.1) (hK_rect i.1 i.2)) ∈
+        hilleTamarkinCLM (K_rect i.val) (hK_rect i.val i.property)) ∈
       compactOperator (RingHom.id 𝕜) (Lp 𝕜 (ENNReal.ofReal p) ν) (Lp 𝕜 (ENNReal.ofReal p) μ)
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    have ha : MemLp (fun x ↦ c i.1 * (A i.1).indicator (1 : α → 𝕜) x) (ENNReal.ofReal p) μ :=
-      (memLp_indicator_const (ENNReal.ofReal p) (hA i.1).1.nullMeasurableSet (c i.1)
-        (.inr (hA i.1).2.ne)).ae_eq (ae_of_all _ fun x ↦ by by_cases hx : x ∈ A i.1 <;> simp [hx])
-    have hb : MemLp ((B i.1).indicator (1 : β → 𝕜)) (ENNReal.ofReal q) ν :=
-      memLp_indicator_const (ENNReal.ofReal q) (hB i.1).1.nullMeasurableSet 1
-        (.inr (hB i.1).2.ne)
-    have heq : hilleTamarkinCLM (K_rect i.1) (hK_rect i.1 i.2) = rankOneKernelCLM ha hb := by
+    have ha : MemLp (fun x ↦ c i.val * (A i.val).indicator (1 : α → 𝕜) x) (ENNReal.ofReal p) μ :=
+      (memLp_indicator_const (ENNReal.ofReal p) (hA i.val).1.nullMeasurableSet (c i.val)
+        (.inr (hA i.val).2.ne)).ae_eq
+            (ae_of_all _ fun x ↦ by by_cases hx : x ∈ A i.val <;> simp [hx])
+    have hb : MemLp ((B i.val).indicator (1 : β → 𝕜)) (ENNReal.ofReal q) ν :=
+      memLp_indicator_const (ENNReal.ofReal q) (hB i.val).1.nullMeasurableSet 1
+        (.inr (hB i.val).2.ne)
+    have heq : hilleTamarkinCLM (K_rect i.val) (hK_rect i.val i.property) =
+        rankOneKernelCLM ha hb := by
       refine (hilleTamarkinCLM_congr_ae _ (isHilleTamarkinKernel_mul hpq ha hb)
         (.of_forall fun z ↦ by simp [K_rect, uncurry, mul_assoc])).trans ?_
       exact hilleTamarkinCLM_mul hpq ha hb
-    change IsCompactOperator (hilleTamarkinCLM (K_rect i.1) (hK_rect i.1 i.2))
+    change IsCompactOperator (hilleTamarkinCLM (K_rect i.val) (hK_rect i.val i.property))
     rw [heq]
     exact isCompactOperator_rankOneKernelCLM ha hb
   refine ⟨hilleTamarkinCLM S hS, hS_comp, ?_⟩
@@ -1172,7 +1183,7 @@ theorem isHilleTamarkinKernel_two_iff_memLp [NormedAddCommGroup E] [SFinite ν]
     MemLp (uncurry K) 2 (μ.prod ν) ↔ IsHilleTamarkinKernel μ ν 2 2 K := by
   have hpq : (2 : ℝ).HolderConjugate 2 := Real.holderConjugate_iff.2 (by norm_num)
   have h2_eq : (2 : ℝ≥0∞).toReal = 2 := by norm_num
-  rw [isHilleTamarkinKernel_iff, MemLp]
+  rw [isHilleTamarkinKernel_iff, memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
   refine ⟨fun hlt ↦ ?_, fun ⟨_, hm, hlt⟩ ↦ ?_⟩
   · have hm : AEStronglyMeasurable (uncurry K) (μ.prod ν) :=
       aestronglyMeasurable_of_eLpNorm_ne_top hlt.ne

@@ -19,7 +19,7 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.GroupTheory.Amenable.Abelian
 import TauCeti.GroupTheory.Amenable.DiscreteFoelner
 import TauCeti.GroupTheory.Amenable.Sequence
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
@@ -50,6 +50,11 @@ abelian groups `G` on probability spaces `(X, μ)`.
   `MeasureTheory.hasAddUCLim_norm_inner_sq_zero_of_mem_orthogonal`.
 - `MeasureTheory.hasAddUCLim_threeTerm_zero_of_mem_orthogonal`,
   `MeasureTheory.hasAddUCLim_threeTerm_eq_kroneckerProj`.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -772,8 +777,8 @@ theorem countable_abelianEigenvalueSubgroup [IsProbabilityMeasure μ] [Separable
       μ E = 0 ∨ μ E = 1) : Countable (abelianEigenvalueSubgroup T hT_mp hT_erg) := by
   have hex (χ : abelianEigenvalueSubgroup T hT_mp hT_erg) :
       ∃ e : Lp ℂ 2 μ, ‖e‖ = 1 ∧
-        ∀ g : G, koopmanOp T hT_mp g e = (χ.1 (Multiplicative.ofAdd g) : ℂ) • e := by
-    obtain ⟨v, hv0, hv⟩ := χ.2
+        ∀ g : G, koopmanOp T hT_mp g e = (χ.val (Multiplicative.ofAdd g) : ℂ) • e := by
+    obtain ⟨v, hv0, hv⟩ := χ.property
     refine ⟨(‖v‖ : ℂ)⁻¹ • v, ?_, fun g ↦ by rw [map_smul, hv g, smul_comm]⟩
     rw [norm_smul, norm_inv, Complex.norm_real, norm_norm,
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv0)]
@@ -959,8 +964,8 @@ theorem exists_orthonormalBasis_abelianFixedSubspace_of_finiteIndex [IsProbabili
       (quotientAddCharToDual ψ (Multiplicative.ofAdd g) : ℂ) • (v : Lp ℂ 2 μ)}
   have hex (i : ι) : ∃ v : abelianFixedSubspace T hT_mp φ, ‖v‖ = 1 ∧
       ∀ g : G, koopmanOp T hT_mp g (v : Lp ℂ 2 μ) =
-        (quotientAddCharToDual i.1 (Multiplicative.ofAdd g) : ℂ) • (v : Lp ℂ 2 μ) := by
-    obtain ⟨v, hv0, hv⟩ := i.2
+        (quotientAddCharToDual i.val (Multiplicative.ofAdd g) : ℂ) • (v : Lp ℂ 2 μ) := by
+    obtain ⟨v, hv0, hv⟩ := i.property
     refine ⟨(‖v‖ : ℂ)⁻¹ • v, ?_, fun g ↦ by
       change koopmanOp T hT_mp g ((‖v‖ : ℂ)⁻¹ • (v : Lp ℂ 2 μ)) = _
       rw [map_smul, hv g, smul_comm]; rfl⟩
@@ -975,7 +980,7 @@ theorem exists_orthonormalBasis_abelianFixedSubspace_of_finiteIndex [IsProbabili
       exact inner_eq_zero_of_koopman_eigenvector_ne hT_mp
         (hinj.ne (Subtype.coe_ne_coe.mpr hij)) (hvec_eig i) (hvec_eig j)
   have hspan : ⊤ ≤ Submodule.span ℂ (Set.range vec) := fun w _ ↦ by
-    obtain ⟨P, hPmem, hPeig, hsum⟩ := exists_quotient_char_decomp hT_zero hT_add hT_mp w.2
+    obtain ⟨P, hPmem, hPeig, hsum⟩ := exists_quotient_char_decomp hT_zero hT_add hT_mp w.property
     have hsum' : ∑ ψ : AddChar Q ℂ, (⟨P ψ, hPmem ψ⟩ : abelianFixedSubspace T hT_mp φ) = w :=
       Subtype.ext (by rw [Submodule.coe_sum]; exact hsum)
     rw [← hsum']; refine Submodule.sum_mem _ fun ψ _ ↦ ?_
@@ -993,7 +998,7 @@ theorem exists_orthonormalBasis_abelianFixedSubspace_of_finiteIndex [IsProbabili
   have hcard : Fintype.card ι ≤ φ.range.index := by
     rw [AddSubgroup.index_eq_card, Nat.card_eq_fintype_card, ← AddChar.card_eq (α := Q)]
     exact Fintype.card_subtype_le _
-  refine ⟨Fintype.card ι, b, hcard, fun i ↦ ⟨quotientAddCharToDual (e.symm i).1, ?_⟩⟩
+  refine ⟨Fintype.card ι, b, hcard, fun i ↦ ⟨quotientAddCharToDual (e.symm i).val, ?_⟩⟩
   simpa only [b, OrthonormalBasis.reindex_apply, OrthonormalBasis.coe_mk] using hvec_eig (e.symm i)
 
 private lemma finiteDimensional_invariant_le_abelianKroneckerSubspace [TopologicalSpace G]
@@ -1267,7 +1272,7 @@ private lemma hasAddUCLim_threeTerm_L2_zero_of_orth_right [IsProbabilityMeasure 
       change ⟪b i, I_diff.orthogonalProjectionOnto (w₂ h)⟫_ℂ • e_vec i = _; congr 1
       change ⟪e_vec i, I_diff.starProjection (w₂ h)⟫_ℂ = ⟪e_vec i, w₂ h⟫_ℂ
       have horth := (Submodule.mem_orthogonal _ _).mp
-        (I_diff.sub_starProjection_mem_orthogonal (w₂ h)) (e_vec i) (b i).2
+        (I_diff.sub_starProjection_mem_orthogonal (w₂ h)) (e_vec i) (b i).property
       rw [inner_sub_right, sub_eq_zero] at horth; exact horth.symm
     have hc_le (h : G) : ‖c h‖ ≤ ∑ i : Fin d, C₁ * ‖⟪e_vec i, w₂ h⟫_ℂ‖ := by
       dsimp only [c]; rw [hP_repr h, inner_sum]

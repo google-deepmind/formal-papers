@@ -68,6 +68,8 @@ functions on $S$-metric and $S_b$-metric spaces:
   the fixed-circle problem on $S$-metric spaces*, J. Math. (2018), doi:10.1155/2018/9127486.
 - M. Jleli and B. Samet, *A new generalization of the Banach contraction principle*, J. Inequal.
   Appl. (2014), 2014:38, doi:10.1186/1029-242x-2014-38.
+* Hülya Aytimur, Nihal Taş, *A Geometric Interpretation to Fixed-Point Theory on $S_{b}$-Metric
+  Spaces*, arXiv:2108.03516 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

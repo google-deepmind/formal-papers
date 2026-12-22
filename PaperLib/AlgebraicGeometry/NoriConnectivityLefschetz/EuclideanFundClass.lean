@@ -34,7 +34,7 @@ embedding with convex image.
 ## Main declarations
 
 * Rational coefficient helpers: `AlgebraicGeometry.ratMod`, `projective_moduleCat_rat`,
-  `isZero_singularHomology_of_isEmpty_rat`, `singularKronecker_bijective_rat`,
+  `singularKronecker_bijective_rat`,
   `isZero_singularCohomology_of_isZero_rat`, `isIso_singularCohomologyMap_of_isIso_rat`.
 * Euclidean fundamental classes: `straightPath`, `euclidOriginClass`, `euclidLocalClass`,
   `euclidFundClass`, `openLocalHomologyIso`, `openFundClass`, `openFundClass_restrict`,
@@ -62,15 +62,6 @@ abbrev ratMod : ModuleCat.{0} ℚ := 𝟙_ (ModuleCat.{0} ℚ)
 theorem projective_moduleCat_rat (M : ModuleCat.{0} ℚ) : Projective M := by
   have : Module.Projective ℚ M := Module.Projective.of_free
   exact inferInstance
-
-/-- Singular homology of an empty topological space vanishes in every degree. -/
-theorem isZero_singularHomology_of_isEmpty_rat (X : TopCat.{0}) [IsEmpty X] (q : ℕ) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{0} ℚ) q).obj ratMod).obj X) := by
-  cases q with
-  | zero => exact TauCeti.isZero_singularHomologyFunctor_zero_of_isEmpty ratMod X
-  | succ q =>
-    exact (TauCeti.isZero_reducedSingularHomologyFunctor_of_isEmpty ratMod X (q + 1)).of_iso
-      ((TauCeti.reducedSingularHomologySuccIso ratMod q).app X).symm
 
 /-- Over `ℚ`, the relative Kronecker map is bijective in every degree for every pair. -/
 theorem singularKronecker_bijective_rat (P : TopPair.{0}) (n : ℕ) :
@@ -427,7 +418,7 @@ private theorem isZero_singularHomology_of_bounded_open {W : Set E} (hWopen : Is
     IsZero (((singularHomologyFunctor (ModuleCat.{0} ℚ) q).obj ratMod).obj (TopCat.of W)) := by
   rcases W.eq_empty_or_nonempty with rfl | ⟨w₀, hw₀⟩
   · have : IsEmpty (TopCat.of (∅ : Set E)) := Set.isEmpty_coe_sort.2 rfl
-    exact isZero_singularHomology_of_isEmpty_rat (TopCat.of (∅ : Set E)) q
+    exact TauCeti.isZero_singularHomology_of_isEmpty ratMod (TopCat.of (∅ : Set E)) q
   let A : Set E := Metric.closedBall 0 R \ W
   have hAc : IsCompact A := (isCompact_closedBall (0 : E) R).diff hWopen
   have hWA : W ⊆ Aᶜ := fun x hx hA ↦ hA.2 hx
@@ -446,7 +437,7 @@ private theorem isZero_singularHomology_of_bounded_open {W : Set E} (hWopen : Is
   let incl : TopCat.of W ⟶ TopCat.of (Aᶜ : Set E) :=
     TopCat.ofHom (ContinuousMap.inclusion hWA)
   have hclopen : IsClopen (Subtype.val ⁻¹' W : Set (Aᶜ : Set E)) := by
-    refine ⟨?_, hWopen.preimage continuous_subtype_val⟩
+    refine ⟨?_, hWopen.preimage continuous_subtypeVal⟩
     have hcompl : (Subtype.val ⁻¹' W : Set (Aᶜ : Set E))ᶜ =
         Subtype.val ⁻¹' (Metric.closedBall (0 : E) R)ᶜ := by
       ext ⟨x, hx⟩
@@ -457,9 +448,9 @@ private theorem isZero_singularHomology_of_bounded_open {W : Set E} (hWopen : Is
       · intro hnotcb hxW
         exact hnotcb (Metric.ball_subset_closedBall (hWR hxW))
     rw [← isOpen_compl_iff, hcompl]
-    exact Metric.isClosed_closedBall.isOpen_compl.preimage continuous_subtype_val
+    exact Metric.isClosed_closedBall.isOpen_compl.preimage continuous_subtypeVal
   let retrFun : (Aᶜ : Set E) → W := fun x ↦
-    @dite _ (x.1 ∈ W) (Classical.dec _) (fun hx ↦ ⟨x.1, hx⟩) (fun _ ↦ ⟨w₀, hw₀⟩)
+    @dite _ (x.val ∈ W) (Classical.dec _) (fun hx ↦ ⟨x.val, hx⟩) (fun _ ↦ ⟨w₀, hw₀⟩)
   have hretr_cont : Continuous retrFun := by
     refine continuous_iff_isClosed.2 fun F hF ↦ ?_
     let S₂ : Set (Aᶜ : Set E) :=
@@ -497,14 +488,14 @@ private theorem isZero_singularHomology_of_bounded_open {W : Set E} (hWopen : Is
           have : (⟨x, hxW⟩ : W) ∈ Subtype.val ⁻¹' T := hxT
           exact hTF ▸ this
       rw [hset]
-      exact hclopen.isClosed.inter (hTclosed.preimage continuous_subtype_val)
+      exact hclopen.isClosed.inter (hTclosed.preimage continuous_subtypeVal)
     · by_cases hw : (⟨w₀, hw₀⟩ : W) ∈ F
       · simp [S₂, ite_eq_left hw, hclopen.isOpen.isClosed_compl]
       · simp [S₂, ite_eq_right hw]
   let retr : TopCat.of (Aᶜ : Set E) ⟶ TopCat.of W := TopCat.ofHom ⟨retrFun, hretr_cont⟩
   have hcomp : incl ≫ retr = 𝟙 (TopCat.of W) := by
     ext ⟨x, hx⟩
-    change (retrFun ⟨x, hWA hx⟩).1 = x
+    change (retrFun ⟨x, hWA hx⟩).val = x
     have hval : retrFun ⟨x, hWA hx⟩ = ⟨x, hx⟩ := dite_eq_left hx
     rw [hval]
   have hId : (((singularHomologyFunctor (ModuleCat.{0} ℚ) q).obj ratMod).map incl ≫
@@ -527,7 +518,7 @@ theorem isZero_singularHomology_of_gt {X : TopCat.{0}} {j : X ⟶ TopCat.of E}
       map h := TopCat.ofHom (ContinuousMap.inclusion (hU_mono h.le)) }
   let c : Cocone F :=
     { pt := X
-      ι := { app k := TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩ } }
+      ι := { app k := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ } }
   have hcolim := TauCeti.isColimitMapCoconeSingularHomology ratMod q c
     (fun _ ↦ IsEmbedding.subtypeVal) fun K hK ↦ by
       have hcov : K ⊆ ⋃ k : ℕ, U k := fun x _ ↦ by
@@ -549,30 +540,31 @@ theorem isZero_singularHomology_of_gt {X : TopCat.{0}} {j : X ⟶ TopCat.of E}
       (TopCat.of (j '' U k))) :=
     isZero_singularHomology_of_bounded_open hWopen hWR hq
   by_cases hne : Nonempty (U k)
-  · have : Nonempty X := ⟨hne.some.1⟩
+  · have : Nonempty X := ⟨hne.some.val⟩
     let φ := hj.toOpenPartialHomeomorph j
     let e : (U k) ≃ₜ (j '' U k) :=
-      { toFun x := ⟨j x.1, x.1, x.2, rfl⟩
-        invFun y := ⟨Classical.choose y.2, (Classical.choose_spec y.2).1⟩
+      { toFun x := ⟨j x.val, x.val, x.property, rfl⟩
+        invFun y := ⟨Classical.choose y.property, (Classical.choose_spec y.property).1⟩
         left_inv x := Subtype.ext (hj.injective (Classical.choose_spec
-          (⟨x.1, x.2, rfl⟩ : j x.1 ∈ j '' U k)).2)
-        right_inv y := Subtype.ext (Classical.choose_spec y.2).2
-        continuous_toFun := (j.hom.continuous.comp continuous_subtype_val).subtype_mk _
+          (⟨x.val, x.property, rfl⟩ : j x.val ∈ j '' U k)).2)
+        right_inv y := Subtype.ext (Classical.choose_spec y.property).2
+        continuous_toFun := (j.hom.continuous.comp continuous_subtypeVal).subtype_mk _
         continuous_invFun := by
           refine Continuous.subtype_mk ?_ _
-          have hcomp : (fun y : j '' U k ↦ Classical.choose y.2) = φ.symm ∘ Subtype.val := by
+          have hcomp : (fun y : j '' U k ↦ Classical.choose y.property) = φ.symm ∘ Subtype.val := by
             ext y
-            have hy : j (Classical.choose y.2) = y.1 := (Classical.choose_spec y.2).2
-            have hleft := φ.left_inv (x := Classical.choose y.2)
+            have hy : j (Classical.choose y.property) = y.val :=
+              (Classical.choose_spec y.property).2
+            have hleft := φ.left_inv (x := Classical.choose y.property)
               (by rw [hj.toOpenPartialHomeomorph_source]; exact Set.mem_univ _)
-            have h1 : φ.symm (j (Classical.choose y.2)) = Classical.choose y.2 := by
+            have h1 : φ.symm (j (Classical.choose y.property)) = Classical.choose y.property := by
               simpa [φ, hj.toOpenPartialHomeomorph_apply] using hleft
             rw [Function.comp_apply]
             exact h1.symm.trans (congrArg φ.symm hy)
           rw [hcomp]
-          refine φ.symm.continuousOn.comp_continuous continuous_subtype_val fun y ↦ ?_
-          rcases y.2 with ⟨x, -, hx⟩
-          change y.1 ∈ φ.target
+          refine φ.symm.continuousOn.comp_continuous continuous_subtypeVal fun y ↦ ?_
+          rcases y.property with ⟨x, -, hx⟩
+          change y.val ∈ φ.target
           rw [hj.toOpenPartialHomeomorph_target]
           exact ⟨x, hx⟩ }
     have hZk : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℚ) q).obj ratMod).obj
@@ -581,7 +573,7 @@ theorem isZero_singularHomology_of_gt {X : TopCat.{0}} {j : X ⟶ TopCat.of E}
         (TopCat.isoOfHomeo e))
     exact hZk.eq_of_src _ _
   · have : IsEmpty (TopCat.of (U k)) := not_nonempty_iff.1 hne
-    exact (isZero_singularHomology_of_isEmpty_rat (TopCat.of (U k)) q).eq_of_src _ _
+    exact (TauCeti.isZero_singularHomology_of_isEmpty ratMod (TopCat.of (U k)) q).eq_of_src _ _
 
 end TopDegreeVanishing
 
@@ -785,12 +777,13 @@ private lemma exists_starConvex_compact_sup {X : TopCat.{0}} {j : X ⟶ TopCat.o
   have hLE_comp : IsCompact LE := (isCompact_univ.prod hS_comp).image hcone_cont
   have hLE_sub : LE ⊆ Set.range j := by
     rintro _ ⟨⟨t, y⟩, ⟨-, hy⟩, rfl⟩
-    have ht0 : (0 : ℝ) ≤ t := t.2.1
-    have ht1 : (t : ℝ) ≤ 1 := t.2.2
+    have ht0 : (0 : ℝ) ≤ t := t.property.1
+    have ht1 : (t : ℝ) ≤ 1 := t.property.2
     exact hconv (Set.mem_range_self x₀) (hS_sub hy) (sub_nonneg.2 ht1) ht0 (by ring)
   have hLE_star : StarConvex ℝ (j x₀) LE := by
     rintro _ ⟨⟨t, y⟩, ⟨-, hy⟩, rfl⟩ a b ha hb hab
-    refine ⟨⟨⟨b * (t : ℝ), mul_nonneg hb t.2.1, by nlinarith [t.2.1, t.2.2]⟩, y⟩,
+    refine ⟨⟨⟨b * (t : ℝ), mul_nonneg hb t.property.1, by nlinarith [t.property.1, t.property.2]⟩,
+      y⟩,
       ⟨Set.mem_univ _, hy⟩, ?_⟩
     simp only [coneFun, smul_add, smul_smul]
     rw [← add_assoc, ← add_smul]
@@ -1031,7 +1024,7 @@ theorem isIso_openDualityMap_of_convex {X : TopCat.{0}} {j : X ⟶ TopCat.of E}
   · -- Empty `X`: both `H^p_c(X)` and `H_q(X)` are zero.
     have : IsEmpty X := not_nonempty_iff.1 hne
     have htgt : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℚ) q).obj ratMod).obj X) :=
-      isZero_singularHomology_of_isEmpty_rat X q
+      TauCeti.isZero_singularHomology_of_isEmpty ratMod X q
     have hsrc : IsZero (X.compactSupportCohomology ratMod ℚ ratMod p) := by
       have : Subsingleton (X.compactSupportCohomology ratMod ℚ ratMod p) := ⟨fun x y ↦ by
         obtain ⟨K, -, x', rfl⟩ := TopCat.exists_compactSupportCohomologyι_eq x ⊥

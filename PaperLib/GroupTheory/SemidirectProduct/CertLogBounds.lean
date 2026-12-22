@@ -124,13 +124,13 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
     · exact cqValid_cqConj (hcx_v w hw).1
   -- For every index i < d, there is a root z_i ∈ pℂ.roots strictly inside B(c_i, δ)
   have hex_root : ∀ i : Fin d,
-      ∃ z ∈ pℂ.roots, ‖cqVal (allC.getD i.1 (cqOfInt 0)) - z‖ < δ := by
+      ∃ z ∈ pℂ.roots, ‖cqVal (allC.getD i.val (cqOfInt 0)) - z‖ < δ := by
     intro i
-    have hi_lt : i.1 < allC.length := by omega
-    have hget : allC.getD i.1 (cqOfInt 0) = allC[i.1] := by
+    have hi_lt : i.val < allC.length := by omega
+    have hget : allC.getD i.val (cqOfInt 0) = allC[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_lt]; rfl
     rw [hget]
-    set ci := allC[i.1]
+    set ci := allC[i.val]
     have hci_mem : ci ∈ allC := List.getElem_mem hi_lt
     have hci_v : cqValid ci := hallC_valid ci hci_mem
     have hlt_q := hsmall ci hci_mem
@@ -151,21 +151,21 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
   choose zf hzf_mem hzf_dist using hex_root
   -- Centers are separated by ≥ 2 δ
   have hcenter_sep : ∀ i j : Fin d, i ≠ j →
-      2 * δ ≤ ‖cqVal (allC.getD i.1 (cqOfInt 0)) - cqVal (allC.getD j.1 (cqOfInt 0))‖ := by
+      2 * δ ≤ ‖cqVal (allC.getD i.val (cqOfInt 0)) - cqVal (allC.getD j.val (cqOfInt 0))‖ := by
     intro i j hij
-    wlog hlt : i.1 < j.1 generalizing i j
-    · have hgt : j.1 < i.1 := by omega
+    wlog hlt : i.val < j.val generalizing i j
+    · have hgt : j.val < i.val := by omega
       have h := this j i hij.symm hgt
       rwa [norm_sub_rev]
-    have hi_lt : i.1 < allC.length := by omega
-    have hj_lt : j.1 < allC.length := by omega
-    have hci_v : cqValid (allC.getD i.1 (cqOfInt 0)) := by
+    have hi_lt : i.val < allC.length := by omega
+    have hj_lt : j.val < allC.length := by omega
+    have hci_v : cqValid (allC.getD i.val (cqOfInt 0)) := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_lt]
       exact hallC_valid _ (List.getElem_mem hi_lt)
-    have hcj_v : cqValid (allC.getD j.1 (cqOfInt 0)) := by
+    have hcj_v : cqValid (allC.getD j.val (cqOfInt 0)) := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj_lt]
       exact hallC_valid _ (List.getElem_mem hj_lt)
-    have hq := hsep i.1 (List.mem_range.mpr i.2) j.1 (List.mem_range.mpr j.2) hlt
+    have hq := hsep i.val (List.mem_range.mpr i.isLt) j.val (List.mem_range.mpr j.isLt) hlt
     have hr := (qLe_iff (qValid_qMul (qValid_qInt 4) (qValid_qMul hδv hδv))
       (qValid_cqNormSq (cqValid_cqSub hci_v hcj_v))).mp hq
     rw [qVal_qMul, qVal_qMul, qVal_cqNormSq (cqValid_cqSub hci_v hcj_v),
@@ -173,8 +173,8 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
     rw [qVal_qInt] at hr
     have h4 : ((4 : ℤ) : ℝ) = 4 := by norm_num
     rw [h4] at hr
-    nlinarith [norm_nonneg (cqVal (allC.getD i.1 (cqOfInt 0)) -
-      cqVal (allC.getD j.1 (cqOfInt 0)))]
+    nlinarith [norm_nonneg (cqVal (allC.getD i.val (cqOfInt 0)) -
+      cqVal (allC.getD j.val (cqOfInt 0)))]
   -- Hence zf is injective
   have hzf_inj : Function.Injective zf := by
     intro i j heq
@@ -182,12 +182,12 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
     have h1 := hcenter_sep i j hne
     have h2 := hzf_dist i
     have h3 := hzf_dist j
-    have htri : ‖cqVal (allC.getD i.1 (cqOfInt 0)) - cqVal (allC.getD j.1 (cqOfInt 0))‖ ≤
-        ‖cqVal (allC.getD i.1 (cqOfInt 0)) - zf i‖ +
-        ‖cqVal (allC.getD j.1 (cqOfInt 0)) - zf j‖ := by
-      have : cqVal (allC.getD i.1 (cqOfInt 0)) - cqVal (allC.getD j.1 (cqOfInt 0)) =
-          (cqVal (allC.getD i.1 (cqOfInt 0)) - zf i) -
-            (cqVal (allC.getD j.1 (cqOfInt 0)) - zf j) := by rw [heq]; ring
+    have htri : ‖cqVal (allC.getD i.val (cqOfInt 0)) - cqVal (allC.getD j.val (cqOfInt 0))‖ ≤
+        ‖cqVal (allC.getD i.val (cqOfInt 0)) - zf i‖ +
+        ‖cqVal (allC.getD j.val (cqOfInt 0)) - zf j‖ := by
+      have : cqVal (allC.getD i.val (cqOfInt 0)) - cqVal (allC.getD j.val (cqOfInt 0)) =
+          (cqVal (allC.getD i.val (cqOfInt 0)) - zf i) -
+            (cqVal (allC.getD j.val (cqOfInt 0)) - zf j) := by rw [heq]; ring
       rw [this]
       exact norm_sub_le _ _
     linarith
@@ -206,7 +206,7 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
     exact (Multiset.eq_of_le_of_card_le hle (by simp [hcard])).symm
   -- Uniqueness of root in each disk B(c_i, δ)
   have huniq : ∀ (i : Fin d) (z : ℂ), z ∈ pℂ.roots →
-      ‖cqVal (allC.getD i.1 (cqOfInt 0)) - z‖ < δ → z = zf i := by
+      ‖cqVal (allC.getD i.val (cqOfInt 0)) - z‖ < δ → z = zf i := by
     intro i z hz hdist
     rw [hroots_eq, Multiset.mem_coe, List.mem_ofFn] at hz
     rcases hz with ⟨j, rfl⟩
@@ -214,41 +214,41 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
     have hij : i ≠ j := fun h ↦ hne (by subst h; rfl)
     have h1 := hcenter_sep i j hij
     have h2 := hzf_dist j
-    have htri : ‖cqVal (allC.getD i.1 (cqOfInt 0)) - cqVal (allC.getD j.1 (cqOfInt 0))‖ ≤
-        ‖cqVal (allC.getD i.1 (cqOfInt 0)) - zf j‖ +
-        ‖cqVal (allC.getD j.1 (cqOfInt 0)) - zf j‖ := by
-      have : cqVal (allC.getD i.1 (cqOfInt 0)) - cqVal (allC.getD j.1 (cqOfInt 0)) =
-          (cqVal (allC.getD i.1 (cqOfInt 0)) - zf j) -
-            (cqVal (allC.getD j.1 (cqOfInt 0)) - zf j) := by ring
+    have htri : ‖cqVal (allC.getD i.val (cqOfInt 0)) - cqVal (allC.getD j.val (cqOfInt 0))‖ ≤
+        ‖cqVal (allC.getD i.val (cqOfInt 0)) - zf j‖ +
+        ‖cqVal (allC.getD j.val (cqOfInt 0)) - zf j‖ := by
+      have : cqVal (allC.getD i.val (cqOfInt 0)) - cqVal (allC.getD j.val (cqOfInt 0)) =
+          (cqVal (allC.getD i.val (cqOfInt 0)) - zf j) -
+            (cqVal (allC.getD j.val (cqOfInt 0)) - zf j) := by ring
       rw [this]
       exact norm_sub_le _ _
     linarith
   -- Roots in the real centers are real; roots in conjugate centers are conjugates
   let r1 := fc.2.2.1.length
   let r2 := fc.2.2.2.length
-  let reals : List ℝ := List.ofFn fun i : Fin r1 ↦ (zf ⟨i.1, by omega⟩).re
-  let cx : List ℂ := List.ofFn fun i : Fin r2 ↦ zf ⟨r1 + i.1, by omega⟩
+  let reals : List ℝ := List.ofFn fun i : Fin r1 ↦ (zf ⟨i.val, by omega⟩).re
+  let cx : List ℂ := List.ofFn fun i : Fin r2 ↦ zf ⟨r1 + i.val, by omega⟩
   have hre_getD : ∀ i : Fin r1,
-      allC.getD i.1 (cqOfInt 0) = cqOfReal (fc.2.2.1.getD i.1 (0, 1)) := by
+      allC.getD i.val (cqOfInt 0) = cqOfReal (fc.2.2.1.getD i.val (0, 1)) := by
     intro i
-    have hi1 : i.1 < r1 := i.2
-    have hi_all : i.1 < allC.length := by omega
-    have h1 : allC.getD i.1 (cqOfInt 0) = allC[i.1] := by
+    have hi1 : i.val < r1 := i.isLt
+    have hi_all : i.val < allC.length := by omega
+    have h1 : allC.getD i.val (cqOfInt 0) = allC[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_all]; rfl
-    have h2 : fc.2.2.1.getD i.1 (0, 1) = fc.2.2.1[i.1] := by
+    have h2 : fc.2.2.1.getD i.val (0, 1) = fc.2.2.1[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi1]; rfl
     rw [h1, h2]
     simp only [allC, factorAllCenters_def]
     rw [List.getElem_append_left (by simp [r1]; omega),
       List.getElem_append_left (by simp [r1, hi1]), List.getElem_map]
   have hcx_getD : ∀ i : Fin r2,
-      allC.getD (r1 + i.1) (cqOfInt 0) = fc.2.2.2.getD i.1 (cqOfInt 0) := by
+      allC.getD (r1 + i.val) (cqOfInt 0) = fc.2.2.2.getD i.val (cqOfInt 0) := by
     intro i
-    have hi2 : i.1 < r2 := i.2
-    have hi_all : r1 + i.1 < allC.length := by omega
-    have h1 : allC.getD (r1 + i.1) (cqOfInt 0) = allC[r1 + i.1] := by
+    have hi2 : i.val < r2 := i.isLt
+    have hi_all : r1 + i.val < allC.length := by omega
+    have h1 : allC.getD (r1 + i.val) (cqOfInt 0) = allC[r1 + i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_all]; rfl
-    have h2 : fc.2.2.2.getD i.1 (cqOfInt 0) = fc.2.2.2[i.1] := by
+    have h2 : fc.2.2.2.getD i.val (cqOfInt 0) = fc.2.2.2[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi2]; rfl
     rw [h1, h2]
     simp only [allC, factorAllCenters_def]
@@ -256,13 +256,13 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
       List.getElem_append_right (by simp [r1])]
     simp only [List.length_map, r1, Nat.add_sub_cancel_left]
   have hconj_getD : ∀ i : Fin r2,
-      allC.getD (r1 + r2 + i.1) (cqOfInt 0) = cqConj (fc.2.2.2.getD i.1 (cqOfInt 0)) := by
+      allC.getD (r1 + r2 + i.val) (cqOfInt 0) = cqConj (fc.2.2.2.getD i.val (cqOfInt 0)) := by
     intro i
-    have hi2 : i.1 < r2 := i.2
-    have hi_all : r1 + r2 + i.1 < allC.length := by omega
-    have h1 : allC.getD (r1 + r2 + i.1) (cqOfInt 0) = allC[r1 + r2 + i.1] := by
+    have hi2 : i.val < r2 := i.isLt
+    have hi_all : r1 + r2 + i.val < allC.length := by omega
+    have h1 : allC.getD (r1 + r2 + i.val) (cqOfInt 0) = allC[r1 + r2 + i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_all]; rfl
-    have h2 : fc.2.2.2.getD i.1 (cqOfInt 0) = fc.2.2.2[i.1] := by
+    have h2 : fc.2.2.2.getD i.val (cqOfInt 0) = fc.2.2.2[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi2]; rfl
     rw [h1, h2]
     simp only [allC, factorAllCenters_def]
@@ -273,18 +273,18 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
     intro z hz
     rw [Polynomial.mem_roots hpℂ_monic.ne_zero, Polynomial.IsRoot] at hz ⊢
     rw [eval_conj_poly, hz, star_zero]
-  have hzf_real : ∀ i : Fin r1, ((zf ⟨i.1, by omega⟩).re : ℂ) = zf ⟨i.1, by omega⟩ := by
+  have hzf_real : ∀ i : Fin r1, ((zf ⟨i.val, by omega⟩).re : ℂ) = zf ⟨i.val, by omega⟩ := by
     intro i
-    let idx : Fin d := ⟨i.1, by omega⟩
+    let idx : Fin d := ⟨i.val, by omega⟩
     have hst : star (zf idx) = zf idx := by
       refine huniq idx (star (zf idx)) (hstar_mem _ (hzf_mem idx)) ?_
-      have hc_real : star (cqVal (allC.getD idx.1 (cqOfInt 0))) =
-          cqVal (allC.getD idx.1 (cqOfInt 0)) := by
-        rw [show idx.1 = i.1 from rfl, hre_getD i, cqVal_cqOfReal]
+      have hc_real : star (cqVal (allC.getD idx.val (cqOfInt 0))) =
+          cqVal (allC.getD idx.val (cqOfInt 0)) := by
+        rw [show idx.val = i.val from rfl, hre_getD i, cqVal_cqOfReal]
         simp
-      calc ‖cqVal (allC.getD idx.1 (cqOfInt 0)) - star (zf idx)‖
-          = ‖star (cqVal (allC.getD idx.1 (cqOfInt 0)) - zf idx)‖ := by rw [star_sub, hc_real]
-        _ = ‖cqVal (allC.getD idx.1 (cqOfInt 0)) - zf idx‖ := norm_star _
+      calc ‖cqVal (allC.getD idx.val (cqOfInt 0)) - star (zf idx)‖
+          = ‖star (cqVal (allC.getD idx.val (cqOfInt 0)) - zf idx)‖ := by rw [star_sub, hc_real]
+        _ = ‖cqVal (allC.getD idx.val (cqOfInt 0)) - zf idx‖ := norm_star _
         _ < δ := hzf_dist idx
     apply Complex.ext
     · simp
@@ -293,18 +293,18 @@ theorem factorCert_roots {fc : FactorCert} (hfc : FactorCertValid fc) :
       simp only [Complex.ofReal_im]
       linarith
   have hzf_conj : ∀ i : Fin r2,
-      star (zf ⟨r1 + i.1, by omega⟩) = zf ⟨r1 + r2 + i.1, by omega⟩ := by
+      star (zf ⟨r1 + i.val, by omega⟩) = zf ⟨r1 + r2 + i.val, by omega⟩ := by
     intro i
-    let idx1 : Fin d := ⟨r1 + i.1, by omega⟩
-    let idx2 : Fin d := ⟨r1 + r2 + i.1, by omega⟩
+    let idx1 : Fin d := ⟨r1 + i.val, by omega⟩
+    let idx2 : Fin d := ⟨r1 + r2 + i.val, by omega⟩
     refine huniq idx2 (star (zf idx1)) (hstar_mem _ (hzf_mem idx1)) ?_
-    have hc_conj : cqVal (allC.getD idx2.1 (cqOfInt 0)) =
-        star (cqVal (allC.getD idx1.1 (cqOfInt 0))) := by
-      rw [show idx2.1 = r1 + r2 + i.1 from rfl, hconj_getD i,
-        show idx1.1 = r1 + i.1 from rfl, hcx_getD i, cqVal_cqConj]
-    calc ‖cqVal (allC.getD idx2.1 (cqOfInt 0)) - star (zf idx1)‖
-        = ‖star (cqVal (allC.getD idx1.1 (cqOfInt 0)) - zf idx1)‖ := by rw [star_sub, hc_conj]
-      _ = ‖cqVal (allC.getD idx1.1 (cqOfInt 0)) - zf idx1‖ := norm_star _
+    have hc_conj : cqVal (allC.getD idx2.val (cqOfInt 0)) =
+        star (cqVal (allC.getD idx1.val (cqOfInt 0))) := by
+      rw [show idx2.val = r1 + r2 + i.val from rfl, hconj_getD i,
+        show idx1.val = r1 + i.val from rfl, hcx_getD i, cqVal_cqConj]
+    calc ‖cqVal (allC.getD idx2.val (cqOfInt 0)) - star (zf idx1)‖
+        = ‖star (cqVal (allC.getD idx1.val (cqOfInt 0)) - zf idx1)‖ := by rw [star_sub, hc_conj]
+      _ = ‖cqVal (allC.getD idx1.val (cqOfInt 0)) - zf idx1‖ := norm_star _
       _ < δ := hzf_dist idx1
   refine ⟨reals, cx, by simp [reals, r1], by simp [cx, r2], ?_, ?_, ?_⟩
   · intro i hi
@@ -428,7 +428,7 @@ theorem logEntry_bounds {u : PolyList} {c : CQPair} {δ : QPair} {R L_entry : �
     have h2 : (1 - lLo / (N : ℝ)) ^ N ≤ Real.exp (-lLo) := by
       calc (1 - lLo / (N : ℝ)) ^ N
           ≤ (Real.exp (-lLo / (N : ℝ))) ^ N := pow_le_pow_left₀ hlo_sub_r.le h1 N
-        _ = Real.exp ((N : ℝ) * (-lLo / (N : ℝ))) := (Real.exp_nat_mul _ N).symm
+        _ = Real.exp ((N : ℝ) * (-lLo / (N : ℝ))) := (Real.exp_natCast_mul N _).symm
         _ = Real.exp (-lLo) := by rw [mul_div_cancel₀ _ hN_pos.ne']
     have h3 : 1 ≤ rLo * Real.exp (-lLo) :=
       hlo_exp_r.trans (mul_le_mul_of_nonneg_left h2 hrLo_pos.le)
@@ -458,7 +458,7 @@ theorem logEntry_bounds {u : PolyList} {c : CQPair} {δ : QPair} {R L_entry : �
     have h2 : (1 + lHi / (N : ℝ)) ^ N ≤ Real.exp lHi := by
       calc (1 + lHi / (N : ℝ)) ^ N
           ≤ (Real.exp (lHi / (N : ℝ))) ^ N := pow_le_pow_left₀ hhi_add_r h1 N
-        _ = Real.exp ((N : ℝ) * (lHi / (N : ℝ))) := (Real.exp_nat_mul _ N).symm
+        _ = Real.exp ((N : ℝ) * (lHi / (N : ℝ))) := (Real.exp_natCast_mul N _).symm
         _ = Real.exp lHi := by rw [mul_div_cancel₀ _ hN_pos.ne']
     exact (Real.log_le_iff_le_exp huz_pos).mpr (huz_hi.trans (hhi_exp_r.trans h2))
   have habs_lo_r : |lLo| ≤ (L_entry : ℝ) := by
@@ -494,7 +494,7 @@ private lemma foldl_qAdd_val {α : Type*} (l : List α) (f : α → QPair) (init
     ring
 
 private lemma list_map_range_sum_real (r : ℕ) (f : ℕ → ℝ) :
-    ((List.range r).map f).sum = ∑ k : Fin r, f k.1 := by
+    ((List.range r).map f).sum = ∑ k : Fin r, f k.val := by
   induction r with
   | zero => simp
   | succ r ih =>
@@ -508,44 +508,44 @@ theorem invCert_det_ne_zero {r : ℕ} {logBounds : List (List LogEntryCert)} {ic
     (hic : InvCertValid r logBounds ic) {M : _root_.Matrix (Fin r) (Fin r) ℝ}
     (hbounds : ∀ i j : Fin r,
       let defLE : LogEntryCert := (((1, 1), (1, 1)), ((0, 1), (0, 1)), 1)
-      let le := (logBounds.getD i.1 []).getD j.1 defLE
+      let le := (logBounds.getD i.val []).getD j.val defLE
       qValid le.2.1.1 ∧ qValid le.2.1.2 ∧ qVal le.2.1.1 ≤ M i j ∧ M i j ≤ qVal le.2.1.2) :
     M.det ≠ 0 := by
   obtain ⟨hεv, hεpos_q, hQlen, hQilen, hQrows, hQirows, hprod, herr, hnorm⟩ := hic
   set Ql := ic.1.1
   set Qil := ic.1.2
   set ε := qVal ic.2
-  have hQ_v : ∀ i j : Fin r, qValid ((Ql.getD i.1 []).getD j.1 (0, 1)) := by
+  have hQ_v : ∀ i j : Fin r, qValid ((Ql.getD i.val []).getD j.val (0, 1)) := by
     intro i j
-    have hi : i.1 < Ql.length := by omega
-    have hrow_mem : Ql[i.1] ∈ Ql := List.getElem_mem hi
-    have hrow_len : Ql[i.1].length = r := (hQrows Ql[i.1] hrow_mem).1
-    have hj : j.1 < Ql[i.1].length := by omega
-    have hrow : Ql.getD i.1 [] = Ql[i.1] := by
+    have hi : i.val < Ql.length := by omega
+    have hrow_mem : Ql[i.val] ∈ Ql := List.getElem_mem hi
+    have hrow_len : Ql[i.val].length = r := (hQrows Ql[i.val] hrow_mem).1
+    have hj : j.val < Ql[i.val].length := by omega
+    have hrow : Ql.getD i.val [] = Ql[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
     rw [hrow, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]
-    exact (hQrows Ql[i.1] hrow_mem).2 _ (List.getElem_mem hj)
-  have hQi_v : ∀ i j : Fin r, qValid ((Qil.getD i.1 []).getD j.1 (0, 1)) := by
+    exact (hQrows Ql[i.val] hrow_mem).2 _ (List.getElem_mem hj)
+  have hQi_v : ∀ i j : Fin r, qValid ((Qil.getD i.val []).getD j.val (0, 1)) := by
     intro i j
-    have hi : i.1 < Qil.length := by omega
-    have hrow_mem : Qil[i.1] ∈ Qil := List.getElem_mem hi
-    have hrow_len : Qil[i.1].length = r := (hQirows Qil[i.1] hrow_mem).1
-    have hj : j.1 < Qil[i.1].length := by omega
-    have hrow : Qil.getD i.1 [] = Qil[i.1] := by
+    have hi : i.val < Qil.length := by omega
+    have hrow_mem : Qil[i.val] ∈ Qil := List.getElem_mem hi
+    have hrow_len : Qil[i.val].length = r := (hQirows Qil[i.val] hrow_mem).1
+    have hj : j.val < Qil[i.val].length := by omega
+    have hrow : Qil.getD i.val [] = Qil[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
     rw [hrow, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]
-    exact (hQirows Qil[i.1] hrow_mem).2 _ (List.getElem_mem hj)
-  let Q : _root_.Matrix (Fin r) (Fin r) ℝ := fun i j ↦ qVal ((Ql.getD i.1 []).getD j.1 (0, 1))
-  let Qi : _root_.Matrix (Fin r) (Fin r) ℝ := fun i j ↦ qVal ((Qil.getD i.1 []).getD j.1 (0, 1))
+    exact (hQirows Qil[i.val] hrow_mem).2 _ (List.getElem_mem hj)
+  let Q : _root_.Matrix (Fin r) (Fin r) ℝ := fun i j ↦ qVal ((Ql.getD i.val []).getD j.val (0, 1))
+  let Qi : _root_.Matrix (Fin r) (Fin r) ℝ := fun i j ↦ qVal ((Qil.getD i.val []).getD j.val (0, 1))
   have hQiQ : Qi * Q = 1 := by
     ext i j
     rw [_root_.Matrix.mul_apply, _root_.Matrix.one_apply]
-    have hq := hprod i.1 (List.mem_range.mpr i.2) j.1 (List.mem_range.mpr j.2)
-    have hvalid_entry : qValid (qMatMulEntry Qil Ql r i.1 j.1) := by
+    have hq := hprod i.val (List.mem_range.mpr i.isLt) j.val (List.mem_range.mpr j.isLt)
+    have hvalid_entry : qValid (qMatMulEntry Qil Ql r i.val j.val) := by
       refine foldl_qAdd_valid _ _ (0, 1) (qValid_qInt 0) fun k hk ↦ ?_
       have hk_lt : k < r := List.mem_range.mp hk
       exact qValid_qMul (hQi_v i ⟨k, hk_lt⟩) (hQ_v ⟨k, hk_lt⟩ j)
-    have hval_entry : qVal (qMatMulEntry Qil Ql r i.1 j.1) = ∑ k : Fin r, Qi i k * Q k j := by
+    have hval_entry : qVal (qMatMulEntry Qil Ql r i.val j.val) = ∑ k : Fin r, Qi i k * Q k j := by
       rw [qMatMulEntry_def, foldl_qAdd_val _ _ (0, 1) (qValid_qInt 0) (fun k hk ↦
         qValid_qMul (hQi_v i ⟨k, List.mem_range.mp hk⟩) (hQ_v ⟨k, List.mem_range.mp hk⟩ j))]
       have h0 : qVal ((0 : ℤ), (1 : ℕ)) = 0 := by simp [qVal_def]
@@ -557,12 +557,12 @@ theorem invCert_det_ne_zero {r : ℕ} {logBounds : List (List LogEntryCert)} {ic
     by_cases hij : i = j
     · subst hij
       simpa [qVal_def] using hr
-    · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
       simpa [hij, hne, qVal_def] using hr
   have hdiff : ∀ i j : Fin r, |Q i j - M i j| ≤ ε := by
     intro i j
     obtain ⟨hlv, hhv, hlo, hhi⟩ := hbounds i j
-    have he := herr i.1 (List.mem_range.mpr i.2) j.1 (List.mem_range.mpr j.2)
+    have he := herr i.val (List.mem_range.mpr i.isLt) j.val (List.mem_range.mpr j.isLt)
     have h1 := (qLe_iff (qValid_qAbs (qValid_qSub hlv (hQ_v i j))) hεv).mp he.1
     have h2 := (qLe_iff (qValid_qAbs (qValid_qSub hhv (hQ_v i j))) hεv).mp he.2
     rw [qVal_qAbs, qVal_qSub hlv (hQ_v i j)] at h1
@@ -589,18 +589,18 @@ theorem invCert_det_ne_zero {r : ℕ} {logBounds : List (List LogEntryCert)} {ic
   have hx_eq : x = Qi *ᵥ ((Q - M) *ᵥ x) := by
     rw [_root_.Matrix.sub_mulVec, hMx, sub_zero, _root_.Matrix.mulVec_mulVec, hQiQ,
       _root_.Matrix.one_mulVec]
-  have hrow_val : qVal (qRowL1Norm Qil r i₀.1) = ∑ k : Fin r, |Qi i₀ k| := by
+  have hrow_val : qVal (qRowL1Norm Qil r i₀.val) = ∑ k : Fin r, |Qi i₀ k| := by
     rw [qRowL1Norm_def, foldl_qAdd_val _ _ (0, 1) (qValid_qInt 0) (fun k hk ↦
       qValid_qAbs (hQi_v i₀ ⟨k, List.mem_range.mp hk⟩))]
     have h0 : qVal ((0 : ℤ), (1 : ℕ)) = 0 := by simp [qVal_def]
     rw [h0, zero_add, list_map_range_sum_real]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [qVal_qAbs]
-  have hrow_v : qValid (qRowL1Norm Qil r i₀.1) :=
+  have hrow_v : qValid (qRowL1Norm Qil r i₀.val) :=
     foldl_qAdd_valid _ _ (0, 1) (qValid_qInt 0) fun k hk ↦
       qValid_qAbs (hQi_v i₀ ⟨k, List.mem_range.mp hk⟩)
   have hlt1 : (r : ℝ) * ε * (∑ k : Fin r, |Qi i₀ k|) < 1 := by
-    have hq := hnorm i₀.1 (List.mem_range.mpr i₀.2)
+    have hq := hnorm i₀.val (List.mem_range.mpr i₀.isLt)
     have hr := (qLt_iff (qValid_qMul (qValid_qMul (qValid_qNat r) hεv) hrow_v)
       (qValid_qInt 1)).mp hq
     rw [qVal_qMul, qVal_qMul, qVal_qNat, hrow_val, qVal_qInt] at hr

@@ -35,8 +35,8 @@ convergence theorem for strongly continuous one-parameter semigroups on real Ban
    parameters `ε i → 0` along a filter `l`, if the rescaled semigroups `(T i).rescale (ε i)`
    satisfy single-point strong resolvent convergence to `S₀` (which relaxes strongly to `P`), and
    `T i` satisfies single-point strong resolvent convergence to a limiting `C₀`-semigroup `S_lim`
-   on `LinearMap.range P.toLinearMap` at some `lam₁ ∈ LinearPMap.resolventSet S_lim.generator`
-   with `lam₁ > 0`, then:
+   on `LinearMap.range P.toLinearMap` at some
+   `lam₁ ∈ LinearPMap.continuousResolventSet S_lim.generator` with `lam₁ > 0`, then:
    * `(T i).realOperator t x → S_lim.realOperator t ⟨x, hx⟩` uniformly on `[0, b]` for every
      `x ∈ LinearMap.range P.toLinearMap` (`tendstoUniformlyOn_kurtz_of_mem_range`), and
    * `(T i).realOperator t x → S_lim.realOperator t ⟨P x, x, rfl⟩` uniformly on `[a, b]` for
@@ -77,6 +77,11 @@ convergence theorem for strongly continuous one-parameter semigroups on real Ban
   `OperatorSemigroup.tendstoUniformlyOn_kurtz_Icc_pos_of_pseudoresolvent`.
 * `OperatorSemigroup.exists_kurtz_singular_convergence_witness`,
   `OperatorSemigroup.exists_regular_and_nonregular_pseudoresolvent`.
+
+## References
+
+* Adam Bobrowski, *Concatenation of dishonest Feller processes, exit laws, and limit theorems on
+  graphs*, arXiv:2204.09354 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,7 +291,8 @@ end IsRegularContractionPseudoresolvent
 
 private theorem linearPMap_eq_of_resolvent_eq {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] {A B : X →ₗ.[ℝ] X} {lam : ℝ}
-    (hA : lam ∈ LinearPMap.resolventSet A) (hB : lam ∈ LinearPMap.resolventSet B)
+    (hA : lam ∈ LinearPMap.continuousResolventSet A)
+    (hB : lam ∈ LinearPMap.continuousResolventSet B)
     (h : LinearPMap.resolvent A lam = LinearPMap.resolvent B lam) :
     A = B := by
   refine LinearPMap.ext ?_ fun x hxA hxB ↦ ?_
@@ -319,8 +325,8 @@ open OperatorSemigroup
 resolvent point are equal. -/
 theorem eq_of_resolvent_eq_of_mem {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X] [CompleteSpace X] {S T : StronglyContinuousSemigroup X} {lam : ℝ}
-    (hS : lam ∈ LinearPMap.resolventSet S.generator)
-    (hT : lam ∈ LinearPMap.resolventSet T.generator)
+    (hS : lam ∈ LinearPMap.continuousResolventSet S.generator)
+    (hT : lam ∈ LinearPMap.continuousResolventSet T.generator)
     (h : LinearPMap.resolvent S.generator lam = LinearPMap.resolvent T.generator lam) :
     S = T :=
   eq_of_generator_eq (linearPMap_eq_of_resolvent_eq hS hT h)
@@ -339,8 +345,8 @@ theorem eq_of_resolvent_eq {X : Type*} [NormedAddCommGroup X]
     (h : LinearPMap.resolvent S.toStronglyContinuousSemigroup.generator lam₀ =
       LinearPMap.resolvent T.toStronglyContinuousSemigroup.generator lam₀) :
     S = T := by
-  have hS := S.toStronglyContinuousSemigroup.mem_resolventSet_generator S.hasGrowthBound hlam₀
-  have hT := T.toStronglyContinuousSemigroup.mem_resolventSet_generator T.hasGrowthBound hlam₀
+  have hS := S.mem_continuousResolventSet_generator hlam₀
+  have hT := T.mem_continuousResolventSet_generator hlam₀
   exact eq_of_generator_eq (linearPMap_eq_of_resolvent_eq hS hT h)
 
 /-- Two contraction semigroups on a real Banach space whose generator resolvents coincide for all
@@ -358,8 +364,8 @@ private theorem isPseudoresolvent_resolvent {X : Type*} [NormedAddCommGroup X]
     IsPseudoresolvent
       (fun lam ↦ LinearPMap.resolvent S.toStronglyContinuousSemigroup.generator lam) := by
   refine ⟨fun lam mu hlam hmu ↦ ?_⟩
-  have hl := S.toStronglyContinuousSemigroup.mem_resolventSet_generator S.hasGrowthBound hlam
-  have hm := S.toStronglyContinuousSemigroup.mem_resolventSet_generator S.hasGrowthBound hmu
+  have hl := S.mem_continuousResolventSet_generator hlam
+  have hm := S.mem_continuousResolventSet_generator hmu
   exact (LinearPMap.resolvent_sub_resolvent hm hl).symm
 
 /-- The generator resolvents of any contraction semigroup on a real Banach space form a regular
@@ -429,8 +435,8 @@ theorem IsRegularContractionPseudoresolvent.exists_contractionSemigroup {X : Typ
         rw [← neg_sub 1 lam, neg_smul, hhil, neg_sub]
       rw [hhil']
       abel
-  have hres : ∀ lam : ℝ, 0 < lam → lam ∈ LinearPMap.resolventSet A :=
-    fun lam hlam ↦ (hisRes lam hlam).mem_resolventSet
+  have hres : ∀ lam : ℝ, 0 < lam → lam ∈ LinearPMap.continuousResolventSet A :=
+    fun lam hlam ↦ (hisRes lam hlam).mem_continuousResolventSet
   have hres_eq : ∀ lam : ℝ, 0 < lam → LinearPMap.resolvent A lam = R lam :=
     fun lam hlam ↦ LinearPMap.resolvent_eq_of_isResolventAt (hisRes lam hlam)
   have hnorm : ∀ lam : ℝ, 0 < lam → ‖LinearPMap.resolvent A lam‖ ≤ lam⁻¹ := fun lam hlam ↦ by
@@ -631,7 +637,7 @@ private theorem hasDerivWithinAt_apply_realOperator_of_tendsto_hetero {E Z : Typ
 
 private theorem exists_resolvent_resolvent_eq_of_mem_domainPow_two {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] (S : StronglyContinuousSemigroup E) {mu₀ : ℝ}
-    (hres : mu₀ ∈ LinearPMap.resolventSet S.generator) {x : E}
+    (hres : mu₀ ∈ LinearPMap.continuousResolventSet S.generator) {x : E}
     (hx : x ∈ S.generator.domainPow 2) :
     ∃ z : E, LinearPMap.resolvent S.generator mu₀ (LinearPMap.resolvent S.generator mu₀ z) = x := by
   obtain ⟨hx1, hAx⟩ := LinearPMap.mem_domainPow_succ.mp hx
@@ -646,7 +652,7 @@ private theorem hasDerivWithinAt_kato_interpolate_subspace {X : Type*} [NormedAd
     [NormedSpace ℝ X] [CompleteSpace X] (E₀ : Submodule ℝ X)
     (S_lim : StronglyContinuousSemigroup E₀) (Ti : StronglyContinuousSemigroup X)
     {M lam₁ t s : ℝ} (hbTi : Ti.HasGrowthBound 0 M) (hlam₁ : 0 < lam₁)
-    (hlam₁_mem : lam₁ ∈ LinearPMap.resolventSet S_lim.generator)
+    (hlam₁_mem : lam₁ ∈ LinearPMap.continuousResolventSet S_lim.generator)
     (hs0 : 0 ≤ s) (hst : s < t) (z : E₀) :
     HasDerivWithinAt
       (fun u : ℝ ↦ Ti.realOperator (t - u)
@@ -656,7 +662,7 @@ private theorem hasDerivWithinAt_kato_interpolate_subspace {X : Type*} [NormedAd
         ((LinearPMap.resolvent S_lim.generator lam₁ (S_lim.realOperator s z) : E₀) -
           LinearPMap.resolvent Ti.generator lam₁ (S_lim.realOperator s z : X)))
       (Ici s) s := by
-  have hresTi := Ti.mem_resolventSet_generator hbTi hlam₁
+  have hresTi := Ti.mem_continuousResolventSet_generator hbTi hlam₁
   let R : E₀ →L[ℝ] E₀ := LinearPMap.resolvent S_lim.generator lam₁
   let Ri : X →L[ℝ] X := LinearPMap.resolvent Ti.generator lam₁
   let y : E₀ := R z
@@ -705,7 +711,7 @@ private theorem tendstoUniformlyOn_kurtz_resolvent_sq {X ι : Type*} [NormedAddC
     {P : X →L[ℝ] X} (hP : P.comp P = P)
     (E₀ : Submodule ℝ X) (hE₀ : E₀ = LinearMap.range P.toLinearMap) [CompleteSpace E₀]
     (S_lim : StronglyContinuousSemigroup E₀) {lam₁ : ℝ} (hlam₁ : 0 < lam₁)
-    (hlam₁_mem : lam₁ ∈ LinearPMap.resolventSet S_lim.generator)
+    (hlam₁_mem : lam₁ ∈ LinearPMap.continuousResolventSet S_lim.generator)
     (hres₁ : ∀ x : X, Tendsto (fun i ↦ LinearPMap.resolvent (T i).generator lam₁ x) l
       (𝓝 ((LinearPMap.resolvent S_lim.generator lam₁
         (P.codRestrict E₀ (fun y ↦ hE₀ ▸ ⟨y, rfl⟩) x) : E₀) : X)))
@@ -719,7 +725,7 @@ private theorem tendstoUniformlyOn_kurtz_resolvent_sq {X ι : Type*} [NormedAddC
           (LinearPMap.resolvent S_lim.generator lam₁ z)) : X))
       l (Icc 0 r) := by
   have hP_sub : ∀ u : E₀, P (u : X) = (u : X) := fun u ↦ by
-    rcases (hE₀ ▸ u.2 : (u : X) ∈ LinearMap.range P.toLinearMap) with ⟨v, hv⟩
+    rcases (hE₀ ▸ u.property : (u : X) ∈ LinearMap.range P.toLinearMap) with ⟨v, hv⟩
     change P v = (u : X) at hv
     rw [← hv]
     exact DFunLike.congr_fun hP v
@@ -823,7 +829,7 @@ theorem tendstoUniformlyOn_kurtz_of_mem_range_of_isIdempotent {X ι : Type*}
     {P : X →L[ℝ] X} (hP : P.comp P = P)
     {S_lim : StronglyContinuousSemigroup (LinearMap.range P.toLinearMap)}
     {lam₁ : ℝ} (hlam₁ : 0 < lam₁)
-    (hlam₁_mem : lam₁ ∈ LinearPMap.resolventSet S_lim.generator)
+    (hlam₁_mem : lam₁ ∈ LinearPMap.continuousResolventSet S_lim.generator)
     (hres₁ : ∀ x : X, Tendsto (fun i ↦ LinearPMap.resolvent (T i).generator lam₁ x) l
       (𝓝 ((LinearPMap.resolvent S_lim.generator lam₁
         (P.codRestrict (LinearMap.range P.toLinearMap) (fun y ↦ ⟨y, rfl⟩) x) :
@@ -886,7 +892,7 @@ theorem tendstoUniformlyOn_kurtz_of_mem_range {X ι : Type*} [NormedAddCommGroup
     (hS₀_limit : ∀ x : X, Tendsto (fun t : ℝ ↦ S₀.realOperator t x) atTop (𝓝 (P x)))
     {S_lim : StronglyContinuousSemigroup (LinearMap.range P.toLinearMap)}
     {lam₁ : ℝ} (hlam₁ : 0 < lam₁)
-    (hlam₁_mem : lam₁ ∈ LinearPMap.resolventSet S_lim.generator)
+    (hlam₁_mem : lam₁ ∈ LinearPMap.continuousResolventSet S_lim.generator)
     (hres₁ : ∀ x : X, Tendsto (fun i ↦ LinearPMap.resolvent (T i).generator lam₁ x) l
       (𝓝 ((LinearPMap.resolvent S_lim.generator lam₁
         (P.codRestrict (LinearMap.range P.toLinearMap) (fun y ↦ ⟨y, rfl⟩) x) :
@@ -918,7 +924,7 @@ theorem tendstoUniformlyOn_kurtz_Icc_pos {X ι : Type*} [NormedAddCommGroup X]
       l (𝓝 (LinearPMap.resolvent S₀.generator lam₀ x)))
     {S_lim : StronglyContinuousSemigroup (LinearMap.range P.toLinearMap)}
     {lam₁ : ℝ} (hlam₁ : 0 < lam₁)
-    (hlam₁_mem : lam₁ ∈ LinearPMap.resolventSet S_lim.generator)
+    (hlam₁_mem : lam₁ ∈ LinearPMap.continuousResolventSet S_lim.generator)
     (hres₁ : ∀ x : X, Tendsto (fun i ↦ LinearPMap.resolvent (T i).generator lam₁ x) l
       (𝓝 ((LinearPMap.resolvent S_lim.generator lam₁
         (P.codRestrict (LinearMap.range P.toLinearMap) (fun y ↦ ⟨y, rfl⟩) x) :
@@ -1020,8 +1026,8 @@ theorem tendstoUniformlyOn_kurtz_Icc_pos {X ι : Type*} [NormedAddCommGroup X]
   exact (norm_sub_le _ _).trans_lt (by linarith)
 
 /-- **Kurtz's singular convergence theorem with growth bound on the limit semigroup**: replaces
-explicit resolvent-set membership `lam₁ ∈ LinearPMap.resolventSet S_lim.generator` by a growth
-bound `S_lim.HasGrowthBound ω₁ M₁` with `ω₁ < lam₁`. -/
+explicit resolvent-set membership `lam₁ ∈ LinearPMap.continuousResolventSet S_lim.generator` by a
+growth bound `S_lim.HasGrowthBound ω₁ M₁` with `ω₁ < lam₁`. -/
 theorem tendstoUniformlyOn_kurtz_Icc_pos_of_hasGrowthBound {X ι : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {l : Filter ι}
     {T : ι → StronglyContinuousSemigroup X} {M : ℝ} (hM : ∀ i, (T i).HasGrowthBound 0 M)
@@ -1044,7 +1050,7 @@ theorem tendstoUniformlyOn_kurtz_Icc_pos_of_hasGrowthBound {X ι : Type*}
   have hE₀_complete : CompleteSpace (LinearMap.range P.toLinearMap) :=
     (S₀.isClosed_range_limit hS₀_limit).completeSpace_coe
   exact tendstoUniformlyOn_kurtz_Icc_pos hM hε_tendsto hS₀_limit hlam₀ hres₀ hlam₁
-    (S_lim.mem_resolventSet_generator hb_lim hω₁) hres₁ x ha b
+    (S_lim.mem_continuousResolventSet_generator hb_lim hω₁) hres₁ x ha b
 
 /-- **Kurtz's singular convergence theorem in generator-scaling form**: states the fast-scale
 resolvent convergence directly in terms of `(ε i : ℝ) • (T i).generator` under `∀ᶠ i in l, 0 < ε i`.
@@ -1061,7 +1067,7 @@ theorem tendstoUniformlyOn_kurtz_Icc_pos_of_smul {X ι : Type*} [NormedAddCommGr
         (𝓝 (LinearPMap.resolvent S₀.generator lam₀ x)))
     {S_lim : StronglyContinuousSemigroup (LinearMap.range P.toLinearMap)}
     {lam₁ : ℝ} (hlam₁ : 0 < lam₁)
-    (hlam₁_mem : lam₁ ∈ LinearPMap.resolventSet S_lim.generator)
+    (hlam₁_mem : lam₁ ∈ LinearPMap.continuousResolventSet S_lim.generator)
     (hres₁ : ∀ x : X, Tendsto (fun i ↦ LinearPMap.resolvent (T i).generator lam₁ x) l
       (𝓝 ((LinearPMap.resolvent S_lim.generator lam₁
         (P.codRestrict (LinearMap.range P.toLinearMap) (fun y ↦ ⟨y, rfl⟩) x) :
@@ -1118,7 +1124,7 @@ theorem tendstoUniformlyOn_kurtz_Icc_pos_of_pseudoresolvent {X ι : Type*}
   refine ⟨S_lim, hS_res, fun x a ha b ↦ ?_⟩
   exact tendstoUniformlyOn_kurtz_Icc_pos (fun i ↦ (T i).hasGrowthBound) hε_tendsto hS₀_limit
     hlam₀ hres₀ hlam₁
-    (S_lim.toStronglyContinuousSemigroup.mem_resolventSet_generator S_lim.hasGrowthBound hlam₁)
+    (S_lim.mem_continuousResolventSet_generator hlam₁)
     hres₁' x ha b
 
 /-! ### Section 4: Domain-authentic nontrivial witnesses -/
@@ -1150,7 +1156,7 @@ private lemma ofBounded_smul_id_generator_apply (c : ℝ)
   have hgen := (LinearPMap.ext_iff.mp
     (StronglyContinuousSemigroup.ofBounded_generator
       (c • ContinuousLinearMap.id ℝ ℝ))).2
-      (x := (x : ℝ)) (hf := x.2) (hg := trivial)
+      (x := (x : ℝ)) (hf := x.property) (hg := trivial)
   simpa [smul_eq_mul] using hgen
 
 /-- Positive and non-regular witnesses on `ℝ`: `lam ↦ (lam + 1)⁻¹ • id` is a regular contraction
@@ -1337,8 +1343,8 @@ theorem exists_kurtz_singular_convergence_witness :
   have hS_lim_gb : S_lim.HasGrowthBound 0 1 :=
     (by simpa only [max_self] using hS₁_gb.prod StronglyContinuousSemigroup.id_hasGrowthBound :
       S_amb.HasGrowthBound 0 1).restrict E₀ hE₀_inv
-  have h1_mem_Slim : (1 : ℝ) ∈ LinearPMap.resolventSet S_lim.generator :=
-    S_lim.mem_resolventSet_generator hS_lim_gb one_pos
+  have h1_mem_Slim : (1 : ℝ) ∈ LinearPMap.continuousResolventSet S_lim.generator :=
+    S_lim.mem_continuousResolventSet_generator hS_lim_gb one_pos
   have hres₁ : ∀ p : ℝ × ℝ,
       Tendsto (fun n ↦ LinearPMap.resolvent (T n).generator 1 p) atTop
         (𝓝 ((LinearPMap.resolvent S_lim.generator 1

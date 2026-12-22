@@ -22,6 +22,12 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - `SteinhausMultiplicative.card_roughOmegaShell_le`: quantitative Rankin–Mertens upper bound
   $|N_\Omega^{> y_0}(k, x)| \le x w^{-k} \exp(w(\log\log x + 8))$ for $x, y_0 \ge 4$ and
   $0 < w \le y_0 / 2$.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

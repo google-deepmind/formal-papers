@@ -25,6 +25,11 @@ negative, and `t = 1` sharpness witnesses under standard Lean axioms.
 * `SimpleGraph.not_isContained_completeBipartiteGraph_two_two_erdosRenyiPolarityGraph_two`
 * `SimpleGraph.extremalNumber_completeBipartiteGraph_one_two_le`
 * `SimpleGraph.le_extremalNumber_completeBipartiteGraph_one_two_two_mul`
+
+## References
+
+* Dheer Noal Desai, *Spectral Turán problems for intersecting even cycles*, arXiv:2303.15635
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +73,7 @@ theorem greedy_extend_bipartite_copy {W V : Type*} [Fintype W] [Fintype V] [Deci
       exact ⟨⟨⟨g, fun {u v} huv ↦ hg_adj u (mem_univ u) v (mem_univ v) huv⟩,
         fun u v huv ↦ hg_inj (mem_univ u) (mem_univ v) huv⟩⟩
     · have hne : (Finset.univ \ S).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]; intro hemp; apply hfull; ext w
+        rw [← Finset.ne_empty_iff_nonempty]; intro hemp; apply hfull; ext w
         simp only [mem_univ, iff_true]; by_contra hw
         have hmem : w ∈ Finset.univ \ S := Finset.mem_sdiff.mpr ⟨mem_univ w, hw⟩
         rw [hemp] at hmem; simp at hmem
@@ -186,7 +191,7 @@ private lemma sum_bad_powersetCard_le {V : Type*} [Fintype V] [DecidableEq V]
     calc ∑ R ∈ bad, (#(G.bipartiteCommonNeighbors Finset.univ R)) ^ r
         ≤ ∑ _ ∈ bad, (m - 1) ^ r := Finset.sum_le_sum fun R hR ↦
           Nat.pow_le_pow_left (by have := (mem_filter.mp hR).2; omega) r
-      _ = #bad * (m - 1) ^ r := by simp [smul_eq_mul]
+      _ = #bad * (m - 1) ^ r := by simp
       _ ≤ (Fintype.card V).choose r * (m - 1) ^ r := Nat.mul_le_mul_right _ hbad_le
   exact_mod_cast hnat
 
@@ -233,8 +238,8 @@ theorem isContained_of_bipartite_maxDegree_le_avgDegree {W V : Type*} [Fintype W
   have hu₀_nat : a + #(Y u₀) ≤ #(U u₀) := by
     have hz : (a : ℤ) - 1 < (#(U u₀) : ℤ) - (#(Y u₀) : ℤ) := by exact_mod_cast hu₀
     omega
-  have hR_ne : ∀ R : ↥(Y u₀), R.1.Nonempty := fun R ↦ Finset.card_pos.mp
-    (by rw [(mem_powersetCard.mp (mem_filter.mp (mem_filter.mp R.2).1).1).2]; omega)
+  have hR_ne : ∀ R : ↥(Y u₀), R.val.Nonempty := fun R ↦ Finset.card_pos.mp
+    (by rw [(mem_powersetCard.mp (mem_filter.mp (mem_filter.mp R.property).1).1).2]; omega)
   let D : Finset V := (Y u₀).attach.image fun R ↦ (hR_ne R).choose
   let U' : Finset V := U u₀ \ D
   have hU'_ge : a ≤ #U' := by
@@ -253,7 +258,7 @@ theorem isContained_of_bipartite_maxDegree_le_avgDegree {W V : Type*} [Fintype W
     rw [← Fintype.card_eq, Fintype.card_coe, Fintype.card_coe]; exact hU₀_card.symm
   have hVne : Nonempty V := Fintype.card_pos_iff.mp hn
   let v_arb : V := Classical.choice hVne
-  let g₀ : W → V := fun w ↦ if hw : w ∈ A then (φA ⟨w, hw⟩).1 else v_arb
+  let g₀ : W → V := fun w ↦ if hw : w ∈ A then (φA ⟨w, hw⟩).val else v_arb
   have hW_card := card_eq_add_of_isBipartiteWith_union hBip hcov
   refine greedy_extend_bipartite_copy A g₀ ?_ ?_ (fun y hy x hxy ↦
     hBip.mem_of_mem_adj' (mem_right_of_not_mem_left hcov hy) hxy) ?_
@@ -270,7 +275,7 @@ theorem isContained_of_bipartite_maxDegree_le_avgDegree {W V : Type*} [Fintype W
     have hSy_sub : Sy ⊆ U' := fun v hv ↦ by
       obtain ⟨x, hx, rfl⟩ := mem_image.mp hv
       have hxA : x ∈ A := hBip.mem_of_mem_adj' hyB ((H.mem_neighborFinset y x).mp hx).symm
-      simp only [g₀, hxA, ↓reduceDIte]; exact hU₀_sub (φA ⟨x, hxA⟩).2
+      simp only [g₀, hxA, ↓reduceDIte]; exact hU₀_sub (φA ⟨x, hxA⟩).property
     have hSy_card : #Sy ≤ r := Finset.card_image_le.trans
       ((H.card_neighborFinset_eq_degree y).symm ▸ hdeg y hyB)
     have hrem : r - #Sy ≤ #(U' \ Sy) := by
@@ -473,11 +478,11 @@ linear exponent `t = 1`. -/
 theorem le_extremalNumber_completeBipartiteGraph_one_two_two_mul (m : ℕ) :
     m ≤ extremalNumber (2 * m) (completeBipartiteGraph (Fin 1) (Fin 2)) := by
   let M : SimpleGraph (Fin (2 * m)) :=
-    { Adj := fun x y ↦ x.1 / 2 = y.1 / 2 ∧ x ≠ y
+    { Adj := fun x y ↦ x.val / 2 = y.val / 2 ∧ x ≠ y
       symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩, loopless := ⟨fun _ h ↦ h.2 rfl⟩ }
   classical
   have hdeg : ∀ x : Fin (2 * m), M.degree x = 1 := fun x ↦ by
-    let x' : Fin (2 * m) := ⟨if x.1 % 2 = 0 then x.1 + 1 else x.1 - 1, by split_ifs <;> omega⟩
+    let x' : Fin (2 * m) := ⟨if x.val % 2 = 0 then x.val + 1 else x.val - 1, by split_ifs <;> omega⟩
     have hnb : M.neighborFinset x = {x'} := by
       ext y
       simp only [M.mem_neighborFinset, mem_singleton, M, x', Fin.ext_iff]

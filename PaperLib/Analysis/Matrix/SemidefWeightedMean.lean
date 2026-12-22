@@ -55,6 +55,11 @@ when `t ∈ [0, 1]` and `A, B ≥ 0`, and `0` otherwise.
   `Matrix.PosDef.continuous_weightedGeometricMean`.
 - `Matrix.posSemidefWeightedGeometricMean_diagonal_ofReal`,
   `Matrix.exists_posSemidefWeightedGeometricMean_singular_fin_two`.
+
+## References
+
+* Hamid Reza Moradi, Ibrahim Halil Gümüş, Mohammad Sababheh, *Further Properties of PPT and
+  Hyponormal Matrices*, arXiv:2212.08288 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

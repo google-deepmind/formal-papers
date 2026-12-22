@@ -264,10 +264,10 @@ private lemma hn_first_step_cmp {m n : ℕ} {fn : Fin (m + 2) → L} {gn : Fin (
 
 private lemma hn_cons_of_maximalDestabilizing {u : L} (hu : IsMaximalDestabilizing rk deg u)
     [Fact (u ≤ (⊤ : L))] {f' : LTSeries (Set.Icc u (⊤ : L))}
-    (hf' : IsHarderNarasimhanFiltration (fun z ↦ rk z.1 - rk u) (fun z ↦ deg z.1 - deg u) f') :
+    (hf' : IsHarderNarasimhanFiltration (fun z ↦ rk z.val - rk u) (fun z ↦ deg z.val - deg u) f') :
     ∃ f : LTSeries L, IsHarderNarasimhanFiltration rk deg f := by
-  let fn : Fin (f'.length + 1 + 1) → L := Fin.cons ⊥ fun i ↦ (f' i).1
-  have hf'0 : (f' 0).1 = u := congrArg Subtype.val hf'.1
+  let fn : Fin (f'.length + 1 + 1) → L := Fin.cons ⊥ fun i ↦ (f' i).val
+  have hf'0 : (f' 0).val = u := congrArg Subtype.val hf'.1
   have hstep : ∀ i : Fin (f'.length + 1), fn i.castSucc < fn i.succ :=
     Fin.cases (by simpa [fn, hf'0] using hu.1)
       (fun i ↦ by simpa [fn, Fin.castSucc_succ] using f'.step i)
@@ -277,7 +277,7 @@ private lemma hn_cons_of_maximalDestabilizing {u : L} (hu : IsMaximalDestabilizi
     have hss := hf'.2.2.1 i
     refine ⟨by simpa [fn, Fin.castSucc_succ] using hss.1, fun x h₁ h₂ ↦ ?_⟩
     simpa [relSlopeDet_icc, fn, Fin.castSucc_succ] using
-      hss.2 ⟨x, (f' i.castSucc).2.1.trans h₁, le_top⟩ h₁ h₂
+      hss.2 ⟨x, (f' i.castSucc).property.1.trans h₁, le_top⟩ h₁ h₂
   · intro i
     refine Fin.cases ?_ (fun i' ↦ ?_) i <;> intro j hij
     · obtain ⟨j', rfl⟩ := Fin.eq_succ_of_ne_zero hij.ne'
@@ -285,24 +285,25 @@ private lemma hn_cons_of_maximalDestabilizing {u : L} (hu : IsMaximalDestabilizi
       cases m with
       | zero => exact Fin.elim0 j'
       | succ m =>
-        have hu_lt_g1 : u < (g' 1).1 := by
-          have hs0 : (g' 0).1 < (g' 1).1 := gs' 0; rwa [hf'0] at hs0
-        have hbot_lt_g1 : ⊥ < (g' 1).1 := hu.1.trans hu_lt_g1
-        have hdet_ne : slopeDet rk deg (g' 1).1 u ≠ 0 :=
-          fun heq ↦ hu_lt_g1.not_ge (hu.2.2 (g' 1).1 hbot_lt_g1 heq)
-        have hpos_01 : 0 < relSlopeDet rk deg ⊥ u u (g' 1).1 := by
+        have hu_lt_g1 : u < (g' 1).val := by
+          have hs0 : (g' 0).val < (g' 1).val := gs' 0; rwa [hf'0] at hs0
+        have hbot_lt_g1 : ⊥ < (g' 1).val := hu.1.trans hu_lt_g1
+        have hdet_ne : slopeDet rk deg (g' 1).val u ≠ 0 :=
+          fun heq ↦ hu_lt_g1.not_ge (hu.2.2 (g' 1).val hbot_lt_g1 heq)
+        have hpos_01 : 0 < relSlopeDet rk deg ⊥ u u (g' 1).val := by
           rw [← relSlopeDet_eq_left, relSlopeDet_bot, slopeDet_swap, Left.neg_pos_iff]
-          exact lt_of_le_of_ne (hu.2.1 (g' 1).1 hbot_lt_g1) hdet_ne
-        have hg'0 : (g' 0).1 = u := hf'0
+          exact lt_of_le_of_ne (hu.2.1 (g' 1).val hbot_lt_g1) hdet_ne
+        have hg'0 : (g' 0).val = u := hf'0
         have hfn0 : fn 0 = ⊥ := rfl
         have hfn1 : fn 1 = u := by simpa [fn] using hg'0
         by_cases hj'0 : j' = 0
         · subst hj'0
-          have hfn2 : fn (Fin.succ 1) = (g' 1).1 := rfl
+          have hfn2 : fn (Fin.succ 1) = (g' 1).val := rfl
           simpa only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.castSucc_one,
             hfn0, hfn1, hfn2] using hpos_01
         · have hj'_pos : (0 : Fin (m + 1)) < j' := Fin.pos_iff_ne_zero.mpr hj'0
-          have hpos_tail : 0 < relSlopeDet rk deg u (g' 1).1 (g' j'.castSucc).1 (g' j'.succ).1 := by
+          have hpos_tail : 0 < relSlopeDet rk deg u (g' 1).val (g' j'.castSucc).val
+              (g' j'.succ).val := by
             have ht := hf'.2.2.2 0 j' hj'_pos
             dsimp only [Fin.castSucc_zero, Fin.succ_zero_eq_one] at ht
             rwa [relSlopeDet_icc, hg'0] at ht
@@ -310,8 +311,8 @@ private lemma hn_cons_of_maximalDestabilizing {u : L} (hu : IsMaximalDestabilizi
             (IsModularRank.strictMono hu_lt_g1) (IsModularRank.strictMono (gs' j'))
             hpos_01 hpos_tail
           simpa only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.castSucc_succ, hfn0, hfn1,
-            show fn j'.castSucc.succ = (g' j'.castSucc).1 from rfl,
-            show fn j'.succ.succ = (g' j'.succ).1 from rfl] using htr
+            show fn j'.castSucc.succ = (g' j'.castSucc).val from rfl,
+            show fn j'.succ.succ = (g' j'.succ).val from rfl] using htr
     · obtain ⟨j', rfl⟩ := Fin.eq_succ_of_ne_zero (Fin.ne_zero_of_lt hij)
       simpa [relSlopeDet_icc, fn, Fin.castSucc_succ] using
         hf'.2.2.2 i' j' (Fin.succ_lt_succ_iff.mp hij)
@@ -324,7 +325,7 @@ private lemma isHarderNarasimhan_tail {L G : Type*} [Lattice L] [BoundedOrder L]
     (hf : IsHarderNarasimhanFiltration rk deg ⟨m + 1, fn, fs⟩) {a : L} [Fact (a ≤ (⊤ : L))]
     (ha : a = fn 1) :
     IsHarderNarasimhanFiltration (L := Set.Icc a (⊤ : L))
-      (fun z ↦ rk z.1 - rk a) (fun z ↦ deg z.1 - deg a)
+      (fun z ↦ rk z.val - rk a) (fun z ↦ deg z.val - deg a)
       ⟨m, fun i ↦ ⟨fn i.succ, ha.le.trans
           ((Fin.strictMono_iff_lt_succ.mpr fs).monotone (Fin.succ_le_succ_iff.mpr (Fin.zero_le i))),
           le_top⟩,
@@ -334,7 +335,7 @@ private lemma isHarderNarasimhan_tail {L G : Type*} [Lattice L] [BoundedOrder L]
   · have hss := hf.2.2.1 i.succ
     refine ⟨Subtype.coe_lt_coe.mp (by dsimp only; rw [Fin.succ_castSucc]; exact hss.1),
       fun x h₁ h₂ ↦ ?_⟩
-    simpa [relSlopeDet_icc, ← Fin.succ_castSucc] using hss.2 x.1 h₁ h₂
+    simpa [relSlopeDet_icc, ← Fin.succ_castSucc] using hss.2 x.val h₁ h₂
   · simpa [relSlopeDet_icc, ← Fin.succ_castSucc] using
       hf.2.2.2 i.succ j.succ (Fin.succ_lt_succ_iff.mpr hij)
 
@@ -374,8 +375,8 @@ private lemma hn_unique_of_rk_top_le : ∀ (N : ℕ) {L G : Type*} [Lattice L] [
         have hrk_a_pos : 0 < rk a := by
           have hs0 : fn 0 < fn 1 := fs 0; have hf0 : fn 0 = ⊥ := hf.1; rw [hf0] at hs0
           exact IsModularRank.rk_pos_iff.mpr hs0
-        let rk_icc : Set.Icc a (⊤ : L) → ℕ := fun z ↦ rk z.1 - rk a
-        let deg_icc : Set.Icc a (⊤ : L) → G := fun z ↦ deg z.1 - deg a
+        let rk_icc : Set.Icc a (⊤ : L) → ℕ := fun z ↦ rk z.val - rk a
+        let deg_icc : Set.Icc a (⊤ : L) → G := fun z ↦ deg z.val - deg a
         have : IsModularRank rk_icc := IsModularRank.icc
         have : IsConcaveDegree deg_icc := IsConcaveDegree.icc
         have htail_eq := hn_unique_of_rk_top_le N (rk := rk_icc) (deg := deg_icc)
@@ -386,8 +387,9 @@ private lemma hn_unique_of_rk_top_le : ∀ (N : ℕ) {L G : Type*} [Lattice L] [
         refine RelSeries.ext rfl (funext fun k ↦ Fin.cases (hf.1.trans hg.1.symm) (fun i ↦ ?_) k)
         have hi := congrArg
           (fun t : LTSeries (Set.Icc a (⊤ : L)) ↦
-            if h : i.1 < t.length + 1 then (t.toFun ⟨i.1, h⟩).1 else a) htail_eq
-        simpa only [i.2, ↓reduceDIte, Fin.eta, Function.comp_apply, Fin.cast_refl, id_eq] using hi
+            if h : i.val < t.length + 1 then (t.toFun ⟨i.val, h⟩).val else a) htail_eq
+        simpa only [i.isLt, ↓reduceDIte, Fin.eta, Function.comp_apply, Fin.cast_refl, id_eq] using
+            hi
 
 /-- Uniqueness of Harder–Narasimhan filtrations on any bounded lattice equipped with a modular rank
 and concave degree. -/
@@ -412,11 +414,11 @@ private lemma exists_hn_of_finite_of_rk_top_le : ∀ (N : ℕ) {L G : Type*} [La
     · obtain ⟨u, hu⟩ := exists_isMaximalDestabilizing_of_finite (rk := rk) (deg := deg)
         (bot_lt_iff_ne_bot.mpr fun h ↦ hbt h.symm)
       have : Fact (u ≤ (⊤ : L)) := ⟨le_top⟩
-      have : IsModularRank (fun z : Set.Icc u (⊤ : L) ↦ rk z.1 - rk u) := IsModularRank.icc
-      have : IsConcaveDegree (fun z : Set.Icc u (⊤ : L) ↦ deg z.1 - deg u) := IsConcaveDegree.icc
+      have : IsModularRank (fun z : Set.Icc u (⊤ : L) ↦ rk z.val - rk u) := IsModularRank.icc
+      have : IsConcaveDegree (fun z : Set.Icc u (⊤ : L) ↦ deg z.val - deg u) := IsConcaveDegree.icc
       have hrk_u : 0 < rk u := IsModularRank.rk_pos_iff.mpr hu.1
       obtain ⟨f', hf'⟩ := exists_hn_of_finite_of_rk_top_le N (L := Set.Icc u (⊤ : L))
-        (rk := fun z ↦ rk z.1 - rk u) (deg := fun z ↦ deg z.1 - deg u)
+        (rk := fun z ↦ rk z.val - rk u) (deg := fun z ↦ deg z.val - deg u)
         (by change rk ⊤ - rk u ≤ N; omega)
       exact hn_cons_of_maximalDestabilizing hu hf'
 
@@ -449,7 +451,7 @@ theorem exists_isMaximalDestabilizing_int_of_bddAbove (hbt : (⊥ : L) < ⊤)
     obtain ⟨d, ⟨x, hx_rk, rfl⟩, hd_max⟩ := Int.exists_greatest_of_bdd
       ⟨B, fun z hz ↦ hB hz⟩ ⟨deg x₀, x₀, hx₀, rfl⟩
     exact ⟨x, hx_rk, fun y hy ↦ hd_max (deg y) ⟨y, hy, rfl⟩⟩
-  let S : Finset L := R.attach.image fun p ↦ (hmax_fiber p.1 p.2).choose
+  let S : Finset L := R.attach.image fun p ↦ (hmax_fiber p.val p.property).choose
   have htop_mem : rk (⊤ : L) ∈ R := Finset.mem_filter.mpr
     ⟨Finset.mem_Icc.mpr ⟨IsModularRank.rk_pos_iff.mpr hbt, le_rfl⟩, ⊤, rfl⟩
   have hS_ne : S.Nonempty := ⟨_, Finset.mem_image_of_mem _ (Finset.mem_attach R ⟨rk ⊤, htop_mem⟩)⟩
@@ -494,8 +496,8 @@ private lemma exists_hn_int_of_bddAbove_of_rk_top_le : ∀ (N : ℕ) {L : Type*}
     · obtain ⟨u, hu⟩ := exists_isMaximalDestabilizing_int_of_bddAbove (rk := rk) (deg := deg)
         (bot_lt_iff_ne_bot.mpr fun h ↦ hbt h.symm) hbdd
       have : Fact (u ≤ (⊤ : L)) := ⟨le_top⟩
-      let rk_icc : Set.Icc u (⊤ : L) → ℕ := fun z ↦ rk z.1 - rk u
-      let deg_icc : Set.Icc u (⊤ : L) → ℤ := fun z ↦ deg z.1 - deg u
+      let rk_icc : Set.Icc u (⊤ : L) → ℕ := fun z ↦ rk z.val - rk u
+      let deg_icc : Set.Icc u (⊤ : L) → ℤ := fun z ↦ deg z.val - deg u
       have : IsModularRank rk_icc := IsModularRank.icc
       have : IsConcaveDegree deg_icc := IsConcaveDegree.icc
       have hrk_u : 0 < rk u := IsModularRank.rk_pos_iff.mpr hu.1
@@ -507,9 +509,9 @@ private lemma exists_hn_int_of_bddAbove_of_rk_top_le : ∀ (N : ℕ) {L : Type*}
           change r ≤ rk ⊤ - rk u at hr₂; omega
         obtain ⟨B, hB⟩ := hbdd (r + rk u) (by omega) hr_le
         refine ⟨B - deg u, fun d ⟨z, hz_rk, hd_eq⟩ ↦ hd_eq ▸ ?_⟩
-        have hz_ge : rk u ≤ rk z.1 := IsModularRank.monotone z.2.1
-        have hz_eq : rk z.1 = r + rk u := by change rk z.1 - rk u = r at hz_rk; omega
-        exact sub_le_sub_right (hB ⟨z.1, hz_eq, rfl⟩) (deg u)
+        have hz_ge : rk u ≤ rk z.val := IsModularRank.monotone z.property.1
+        have hz_eq : rk z.val = r + rk u := by change rk z.val - rk u = r at hz_rk; omega
+        exact sub_le_sub_right (hB ⟨z.val, hz_eq, rfl⟩) (deg u)
       obtain ⟨f', hf'⟩ := exists_hn_int_of_bddAbove_of_rk_top_le N (L := Set.Icc u (⊤ : L))
         (rk := rk_icc) (deg := deg_icc) (by change rk ⊤ - rk u ≤ N; omega) hbdd_icc
       exact hn_cons_of_maximalDestabilizing hu hf'
@@ -755,19 +757,19 @@ lemma coe_top_sameSlopeSublattice (rk : L → ℕ) (deg : L → G) [IsModularRan
 /-- Descending chain condition on `Order.sameSlopeSublattice` via strict monotonicity of `rk`. -/
 instance instWellFoundedLTSameSlopeSublattice {rk : L → ℕ} {deg : L → G} [IsModularRank rk] :
     WellFoundedLT (sameSlopeSublattice rk deg) :=
-  StrictMono.wellFoundedLT (f := fun x : sameSlopeSublattice rk deg ↦ rk x.1)
+  StrictMono.wellFoundedLT (f := fun x : sameSlopeSublattice rk deg ↦ rk x.val)
     fun _ _ h ↦ IsModularRank.strictMono h
 
 /-- Ascending chain condition on `Order.sameSlopeSublattice` via boundedness of `rk` by `rk ⊤`. -/
 instance instWellFoundedGTSameSlopeSublattice {rk : L → ℕ} {deg : L → G} [IsModularRank rk] :
     WellFoundedGT (sameSlopeSublattice rk deg) :=
   StrictMono.wellFoundedLT (α := (sameSlopeSublattice rk deg)ᵒᵈ)
-    (f := fun x : (sameSlopeSublattice rk deg)ᵒᵈ ↦ rk (⊤ : L) - rk (OrderDual.ofDual x).1)
+    (f := fun x : (sameSlopeSublattice rk deg)ᵒᵈ ↦ rk (⊤ : L) - rk (OrderDual.ofDual x).val)
     fun x y h ↦ by
       dsimp only
-      have hlt : rk (OrderDual.ofDual y).1 < rk (OrderDual.ofDual x).1 :=
+      have hlt : rk (OrderDual.ofDual y).val < rk (OrderDual.ofDual x).val :=
         IsModularRank.strictMono h
-      have hle : rk (OrderDual.ofDual x).1 ≤ rk (⊤ : L) := IsModularRank.monotone le_top
+      have hle : rk (OrderDual.ofDual x).val ≤ rk (⊤ : L) := IsModularRank.monotone le_top
       omega
 
 end BoundedInstances
@@ -802,21 +804,23 @@ lemma inf_mem_sameSlopeSet (hss : IsLatticeSemistable rk deg)
 /-- Sublattice structure on `Order.sameSlopeSublattice` when `(L, rk, deg)` is slope-semistable. -/
 instance instLatticeSameSlopeSublattice [Fact (IsLatticeSemistable rk deg)] :
     Lattice (sameSlopeSublattice rk deg) where
-  sup x y := ⟨x.1 ⊔ y.1, sup_mem_sameSlopeSet Fact.out x.2 y.2⟩
-  inf x y := ⟨x.1 ⊓ y.1, inf_mem_sameSlopeSet Fact.out x.2 y.2⟩
+  sup x y := ⟨x.val ⊔ y.val, sup_mem_sameSlopeSet Fact.out x.property y.property⟩
+  inf x y := ⟨x.val ⊓ y.val, inf_mem_sameSlopeSet Fact.out x.property y.property⟩
   le_sup_left _ _ := le_sup_left; le_sup_right _ _ := le_sup_right; sup_le _ _ _ := sup_le
   inf_le_left _ _ := inf_le_left; inf_le_right _ _ := inf_le_right; le_inf _ _ _ := le_inf
 
 /-- Coercion of `⊔` in `Order.sameSlopeSublattice` to the ambient lattice `L`. -/
 @[simp, grind =]
 lemma coe_sup_sameSlopeSublattice [Fact (IsLatticeSemistable rk deg)]
-    (x y : sameSlopeSublattice rk deg) : ((x ⊔ y : sameSlopeSublattice rk deg) : L) = x.1 ⊔ y.1 :=
+    (x y : sameSlopeSublattice rk deg) : ((x ⊔ y : sameSlopeSublattice rk deg) : L) =
+        x.val ⊔ y.val :=
   rfl
 
 /-- Coercion of `⊓` in `Order.sameSlopeSublattice` to the ambient lattice `L`. -/
 @[simp, grind =]
 lemma coe_inf_sameSlopeSublattice [Fact (IsLatticeSemistable rk deg)]
-    (x y : sameSlopeSublattice rk deg) : ((x ⊓ y : sameSlopeSublattice rk deg) : L) = x.1 ⊓ y.1 :=
+    (x y : sameSlopeSublattice rk deg) : ((x ⊓ y : sameSlopeSublattice rk deg) : L) =
+        x.val ⊓ y.val :=
   rfl
 
 /-- Modularity of `Order.sameSlopeSublattice` inherited from `(L, rk)`. -/
@@ -824,42 +828,42 @@ instance instIsModularLatticeSameSlopeSublattice [Fact (IsLatticeSemistable rk d
     IsModularLattice (sameSlopeSublattice rk deg) where
   sup_inf_le_assoc_of_le {x} y {z} hxz := by
     have : IsModularLattice L := IsModularRank.isModularLattice rk
-    exact sup_inf_le_assoc_of_le y.1 hxz
+    exact sup_inf_le_assoc_of_le y.val hxz
 
 /-- On a slope-semistable lattice with modular rank and modular degree, covering steps in
 `Order.sameSlopeSublattice` coincide with slope-stable intervals in `L`. -/
 theorem covBy_sameSlopeSublattice_iff (hss : IsLatticeSemistable rk deg)
     {x y : sameSlopeSublattice rk deg} :
-    x ⋖ y ↔ IsIntervalStable rk deg x.1 y.1 := by
+    x ⋖ y ↔ IsIntervalStable rk deg x.val y.val := by
   obtain ⟨hbt, hle_top⟩ := isLatticeSemistable_iff_slopeDet.mp hss
   have hrk_top : (0 : G) < rk (⊤ : L) := Nat.cast_pos.mpr (IsModularRank.rk_pos_iff.mpr hbt)
-  have key (z : L) : relSlopeDet rk deg x.1 z x.1 y.1 * (rk (⊤ : L) : G) =
-      slopeDet rk deg z ⊤ * ((rk y.1 : G) - (rk x.1 : G)) := by
-    have hid : relSlopeDet rk deg x.1 z x.1 y.1 * (rk (⊤ : L) : G) =
-        slopeDet rk deg z ⊤ * ((rk y.1 : G) - (rk x.1 : G)) -
-          slopeDet rk deg x.1 ⊤ * ((rk y.1 : G) - (rk z : G)) -
-          slopeDet rk deg y.1 ⊤ * ((rk z : G) - (rk x.1 : G)) := by
+  have key (z : L) : relSlopeDet rk deg x.val z x.val y.val * (rk (⊤ : L) : G) =
+      slopeDet rk deg z ⊤ * ((rk y.val : G) - (rk x.val : G)) := by
+    have hid : relSlopeDet rk deg x.val z x.val y.val * (rk (⊤ : L) : G) =
+        slopeDet rk deg z ⊤ * ((rk y.val : G) - (rk x.val : G)) -
+          slopeDet rk deg x.val ⊤ * ((rk y.val : G) - (rk z : G)) -
+          slopeDet rk deg y.val ⊤ * ((rk z : G) - (rk x.val : G)) := by
       simp only [relSlopeDet_def, slopeDet_def]; ring
-    rw [hid, x.2, y.2]; ring
+    rw [hid, x.property, y.property]; ring
   refine ⟨fun hcov ↦ ⟨hcov.lt, fun z hxz hzy ↦ ?_⟩, fun hst ↦ ⟨hst.1, fun z hxz hzy ↦ ?_⟩⟩
-  · have hrk_xy : (0 : G) < (rk y.1 : G) - (rk x.1 : G) :=
+  · have hrk_xy : (0 : G) < (rk y.val : G) - (rk x.val : G) :=
       sub_pos.mpr (Nat.cast_lt.mpr (IsModularRank.strictMono hcov.lt))
     have hz_ne : slopeDet rk deg z ⊤ ≠ 0 := fun hz0 ↦ hcov.2 (c := ⟨z, hz0⟩) hxz hzy
     refine neg_of_mul_neg_left ?_ hrk_top.le
     rw [key z]; exact mul_neg_of_neg_of_pos (lt_of_le_of_ne (hle_top z) hz_ne) hrk_xy
-  · have hmul : relSlopeDet rk deg x.1 z.1 x.1 y.1 * (rk (⊤ : L) : G) = 0 := by
-      rw [key z.1, z.2, zero_mul]
-    exact (mul_neg_of_neg_of_pos (hst.2 z.1 hxz hzy) hrk_top).ne hmul
+  · have hmul : relSlopeDet rk deg x.val z.val x.val y.val * (rk (⊤ : L) : G) = 0 := by
+      rw [key z.val, z.property, zero_mul]
+    exact (mul_neg_of_neg_of_pos (hst.2 z.val hxz hzy) hrk_top).ne hmul
 
 /-- Existence of a Jordan–Hölder filtration of `Order.sameSlopeSublattice` with slope-stable
 steps. -/
 theorem exists_compositionSeries_sameSlopeSublattice [Fact (IsLatticeSemistable rk deg)] :
     ∃ s : CompositionSeries (sameSlopeSublattice rk deg),
       s.head = ⊥ ∧ s.last = ⊤ ∧
-        ∀ i : Fin s.length, IsIntervalStable rk deg (s i.castSucc).1 (s i.succ).1 := by
+        ∀ i : Fin s.length, IsIntervalStable rk deg (s i.castSucc).val (s i.succ).val := by
   obtain ⟨f, hf0, n, hfn, hcov⟩ :=
     exists_covBy_seq_of_wellFoundedLT_wellFoundedGT (sameSlopeSublattice rk deg)
-  let s : CompositionSeries (sameSlopeSublattice rk deg) := ⟨n, fun i ↦ f i, fun i ↦ hcov i i.2⟩
+  let s : CompositionSeries (sameSlopeSublattice rk deg) := ⟨n, fun i ↦ f i, fun i ↦ hcov i i.isLt⟩
   exact ⟨s, hf0.eq_bot, hfn.eq_top,
     fun i ↦ (covBy_sameSlopeSublattice_iff Fact.out).mp (s.step i)⟩
 

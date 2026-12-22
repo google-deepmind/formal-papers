@@ -23,8 +23,8 @@ free `(F ⊗[R] Fᵐᵒᵖ)`-basis of `RelativeOneForms R F` for `F = FreeAlgebr
 * `TauCeti.EnvelopingBimodule` and `TauCeti.BimoduleEnveloping`: type synonyms bridging left
   `(A ⊗[R] Aᵐᵒᵖ)`-modules and `R`-central `A`-bimodules without typeclass diamonds.
 * `TauCeti.envelopingMul`, `TauCeti.envelopingSection`, and `TauCeti.tensorEquivEnveloping`:
-  enveloping multiplication, its left `A`-linear section `a ↦ a ⊗ₜ 1`, and tensor transposition
-  `(A ⊗[R] A) ≃ₗ[R] (A ⊗[R] Aᵐᵒᵖ)`.
+  enveloping multiplication, its left `A`-linear section `a ↦ a ⊗ₜ 1`, and tensor
+  transposition `(A ⊗[R] A) ≃ₗ[R] (A ⊗[R] Aᵐᵒᵖ)`.
 * `TauCeti.RelativeOneForms`, `TauCeti.RelativeOneForms.derivation`,
   `TauCeti.RelativeOneForms.retraction`, `TauCeti.RelativeOneForms.liftEquiv`, and
   `TauCeti.RelativeOneForms.bimoduleLiftEquiv`: relative universal one-forms, the universal
@@ -80,7 +80,8 @@ instance instIsAddApply : IsAddApply (BimoduleDerivation k A M) where
 
 /-- The underlying `k`-linear map of `D + E` is the sum of the underlying `k`-linear maps. -/
 @[simp, grind =] theorem coe_add_linearMap (D E : BimoduleDerivation k A M) :
-    ((D + E : BimoduleDerivation k A M) : A →ₗ[k] M) = (D : A →ₗ[k] M) + (E : A →ₗ[k] M) := (rfl)
+    ((D + E : BimoduleDerivation k A M) : A →ₗ[k] M) =
+      (D : A →ₗ[k] M) + (E : A →ₗ[k] M) := (rfl)
 
 /-- Pointwise scalar multiplication of bimodule derivations by commuting scalars. -/
 instance instSMul {S : Type*} [Monoid S] [DistribMulAction S M] [SMulCommClass k S M]
@@ -92,7 +93,8 @@ instance instSMul {S : Type*} [Monoid S] [DistribMulAction S M] [SMulCommClass k
 
 /-- Pointwise evaluation of scalar multiples of bimodule derivations. -/
 instance instIsSMulApply {S : Type*} [Monoid S] [DistribMulAction S M] [SMulCommClass k S M]
-    [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M] : IsSMulApply S (BimoduleDerivation k A M) where
+    [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M] :
+    IsSMulApply S (BimoduleDerivation k A M) where
 
 /-- The underlying `k`-linear map of `r • D` is `r` times the underlying `k`-linear map of `D`. -/
 @[simp, grind =] theorem coe_smul_linearMap {S : Type*} [Monoid S] [DistribMulAction S M]
@@ -168,7 +170,8 @@ instance instIsSubApply : IsSubApply (BimoduleDerivation k A M) where
 
 /-- The underlying `k`-linear map of `D - E` is the difference of the underlying `k`-linear maps. -/
 @[simp, grind =] theorem coe_sub_linearMap (D E : BimoduleDerivation k A M) :
-    ((D - E : BimoduleDerivation k A M) : A →ₗ[k] M) = (D : A →ₗ[k] M) - (E : A →ₗ[k] M) := (rfl)
+    ((D - E : BimoduleDerivation k A M) : A →ₗ[k] M) =
+      (D : A →ₗ[k] M) - (E : A →ₗ[k] M) := (rfl)
 
 /-- Bimodule derivations into an additive commutative group form an additive commutative group. -/
 instance instAddCommGroup : AddCommGroup (BimoduleDerivation k A M) :=
@@ -180,9 +183,10 @@ end BimoduleDerivation
 
 /-! ### Bridges between enveloping-algebra modules and `R`-central bimodules -/
 
-/-- Type synonym equipping a left `(A ⊗[R] Aᵐᵒᵖ)`-module `M` with its restricted left `A`-action
-`a • m = (a ⊗ₜ 1) • m` and right `A`-action `b • m = (1 ⊗ₜ b) • m`, avoiding typeclass diamonds
-when `M` already carries an unrelated `A`-action (such as `M = A ⊗[R] Aᵐᵒᵖ`). -/
+/-- Type synonym equipping a left `(A ⊗[R] Aᵐᵒᵖ)`-module `M` with its restricted left
+`A`-action `a • m = (a ⊗ₜ 1) • m` and right `A`-action `b • m = (1 ⊗ₜ b) • m`,
+avoiding typeclass diamonds when `M` already carries an unrelated `A`-action (such as
+`M = A ⊗[R] Aᵐᵒᵖ`). -/
 @[expose] def EnvelopingBimodule (_R _A : Type*) (M : Type*) : Type _ := M
 
 namespace EnvelopingBimodule
@@ -215,17 +219,21 @@ variable [AddCommMonoid M] [Module (A ⊗[R] Aᵐᵒᵖ) M]
 instance instModuleEnveloping : Module (A ⊗[R] Aᵐᵒᵖ) (EnvelopingBimodule R A M) :=
   inferInstanceAs (Module (A ⊗[R] Aᵐᵒᵖ) M)
 
-/-- Restricted left `A`-module structure `a • m = (a ⊗ₜ 1) • m` on `EnvelopingBimodule R A M`. -/
+/-- Restricted left `A`-module structure `a • m = (a ⊗ₜ 1) • m` on
+`EnvelopingBimodule R A M`. -/
 noncomputable instance instModuleLeft : Module A (EnvelopingBimodule R A M) :=
   Algebra.TensorProduct.moduleLeft (k := R) (A := A) (B := Aᵐᵒᵖ) (EnvelopingBimodule R A M)
 
-/-- Restricted right `A`-module structure `b • m = (1 ⊗ₜ b) • m` on `EnvelopingBimodule R A M`. -/
+/-- Restricted right `A`-module structure `b • m = (1 ⊗ₜ b) • m` on
+`EnvelopingBimodule R A M`. -/
 noncomputable instance instModuleRight : Module Aᵐᵒᵖ (EnvelopingBimodule R A M) :=
   Algebra.TensorProduct.moduleRight (k := R) (A := A) (B := Aᵐᵒᵖ) (EnvelopingBimodule R A M)
 
-/-- The restricted left `A`-action and right `Aᵐᵒᵖ`-action on `EnvelopingBimodule R A M` commute. -/
+/-- The restricted left `A`-action and right `Aᵐᵒᵖ`-action on `EnvelopingBimodule R A M`
+commute. -/
 noncomputable instance instSMulCommClass : SMulCommClass A Aᵐᵒᵖ (EnvelopingBimodule R A M) :=
-  Algebra.TensorProduct.moduleSMulCommClass (k := R) (A := A) (B := Aᵐᵒᵖ) (EnvelopingBimodule R A M)
+  Algebra.TensorProduct.moduleSMulCommClass (k := R) (A := A) (B := Aᵐᵒᵖ)
+    (EnvelopingBimodule R A M)
 
 /-- Ground-ring scalar tower over `A ⊗[R] Aᵐᵒᵖ` on `EnvelopingBimodule R A M`. -/
 instance instIsScalarTowerEnveloping [Module R M] [IsScalarTower R (A ⊗[R] Aᵐᵒᵖ) M] :
@@ -233,13 +241,15 @@ instance instIsScalarTowerEnveloping [Module R M] [IsScalarTower R (A ⊗[R] A�
   inferInstanceAs (IsScalarTower R (A ⊗[R] Aᵐᵒᵖ) M)
 
 /-- Compatibility of the restricted left `A`-action with the `R`-action. -/
-noncomputable instance instIsScalarTowerLeft [Module R M] [IsScalarTower R (A ⊗[R] Aᵐᵒᵖ) M] :
+noncomputable instance instIsScalarTowerLeft
+    [Module R M] [IsScalarTower R (A ⊗[R] Aᵐᵒᵖ) M] :
     IsScalarTower R A (EnvelopingBimodule R A M) :=
   Algebra.TensorProduct.moduleLeftIsScalarTower (k := R) (A := A) (B := Aᵐᵒᵖ)
     (EnvelopingBimodule R A M)
 
 /-- Compatibility of the restricted right `Aᵐᵒᵖ`-action with the `R`-action. -/
-noncomputable instance instIsScalarTowerRight [Module R M] [IsScalarTower R (A ⊗[R] Aᵐᵒᵖ) M] :
+noncomputable instance instIsScalarTowerRight
+    [Module R M] [IsScalarTower R (A ⊗[R] Aᵐᵒᵖ) M] :
     IsScalarTower R Aᵐᵒᵖ (EnvelopingBimodule R A M) :=
   Algebra.TensorProduct.moduleRightIsScalarTower (k := R) (A := A) (B := Aᵐᵒᵖ)
     (EnvelopingBimodule R A M)
@@ -248,7 +258,8 @@ noncomputable instance instIsScalarTowerRight [Module R M] [IsScalarTower R (A �
 @[simp, grind =] theorem smul_left_of [Module R M] (a : A) (m : M) :
     a • of R A M m = of R A M ((a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • m) := (rfl)
 
-/-- Right `A`-action (`Aᵐᵒᵖ`-action) on `EnvelopingBimodule.of R A M m` is action by `1 ⊗ₜ b`. -/
+/-- Right `A`-action (`Aᵐᵒᵖ`-action) on `EnvelopingBimodule.of R A M m` is action by
+`1 ⊗ₜ b`. -/
 @[simp, grind =] theorem smul_right_of [Module R M] (b : Aᵐᵒᵖ) (m : M) :
     b • of R A M m = of R A M (((1 : A) ⊗ₜ[R] b) • m) := (rfl)
 
@@ -256,8 +267,10 @@ noncomputable instance instIsScalarTowerRight [Module R M] [IsScalarTower R (A �
 @[simp, grind =] theorem symm_smul_left [Module R M] (a : A) (x : EnvelopingBimodule R A M) :
     (of R A M).symm (a • x) = (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • (of R A M).symm x := (rfl)
 
-/-- `(EnvelopingBimodule.of R A M).symm` converts right `Aᵐᵒᵖ`-action to action by `1 ⊗ₜ b`. -/
-@[simp, grind =] theorem symm_smul_right [Module R M] (b : Aᵐᵒᵖ) (x : EnvelopingBimodule R A M) :
+/-- `(EnvelopingBimodule.of R A M).symm` converts right `Aᵐᵒᵖ`-action to action by
+`1 ⊗ₜ b`. -/
+@[simp, grind =] theorem symm_smul_right
+    [Module R M] (b : Aᵐᵒᵖ) (x : EnvelopingBimodule R A M) :
     (of R A M).symm (b • x) = ((1 : A) ⊗ₜ[R] b) • (of R A M).symm x := (rfl)
 
 /-- `EnvelopingBimodule.of R A M` intertwines the `(A ⊗[R] Aᵐᵒᵖ)`-action. -/
@@ -305,7 +318,8 @@ variable [AddCommMonoid M] [Module R M] [Module A M] [Module Aᵐᵒᵖ M]
   [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M]
 
 /-- Combined left `(A ⊗[R] Aᵐᵒᵖ)`-module structure on `BimoduleEnveloping R A M`. -/
-noncomputable instance instModuleEnveloping : Module (A ⊗[R] Aᵐᵒᵖ) (BimoduleEnveloping R A M) :=
+noncomputable instance instModuleEnveloping :
+    Module (A ⊗[R] Aᵐᵒᵖ) (BimoduleEnveloping R A M) :=
   TensorProduct.Algebra.module (R := R) (A := A) (B := Aᵐᵒᵖ) (M := M)
 
 /-- Pure tensor action `(a ⊗ₜ b) • of R A M m = of R A M (a • b • m)`. -/
@@ -320,7 +334,8 @@ noncomputable instance instModuleEnveloping : Module (A ⊗[R] Aᵐᵒᵖ) (Bimo
     (of R A M).symm ((a ⊗ₜ[R] b : A ⊗[R] Aᵐᵒᵖ) • x) = a • b • (of R A M).symm x :=
   smul_tmul_of R A M a b ((of R A M).symm x)
 
-/-- Compatibility of the combined `(A ⊗[R] Aᵐᵒᵖ)`-action on `BimoduleEnveloping R A M` with `R`. -/
+/-- Compatibility of the combined `(A ⊗[R] Aᵐᵒᵖ)`-action on `BimoduleEnveloping R A M`
+with `R`. -/
 instance instIsScalarTowerEnveloping :
     IsScalarTower R (A ⊗[R] Aᵐᵒᵖ) (BimoduleEnveloping R A M) where
   smul_assoc r z x := by
@@ -367,7 +382,8 @@ end BimoduleEnveloping
 section EnvelopingSemiring
 variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
 
-/-- The enveloping multiplication map `(A ⊗[R] Aᵐᵒᵖ) →ₗ[A ⊗[R] Aᵐᵒᵖ] Bimodule (AlgHom.id R A)`
+/-- The enveloping multiplication map
+`(A ⊗[R] Aᵐᵒᵖ) →ₗ[A ⊗[R] Aᵐᵒᵖ] Bimodule (AlgHom.id R A)`
 sending `z` to `z • Bimodule.of (AlgHom.id R A) 1`, i.e., `x ⊗ₜ op y ↦ x * y`. -/
 noncomputable def envelopingMul :
     (A ⊗[R] Aᵐᵒᵖ) →ₗ[A ⊗[R] Aᵐᵒᵖ] Bimodule (AlgHom.id R A) where
@@ -422,7 +438,8 @@ def envelopingSection : A →ₗ[A] (A ⊗[R] Aᵐᵒᵖ) where
 theorem envelopingMul_surjective : Function.Surjective (envelopingMul R A) := fun y ↦
   ⟨envelopingSection R A ((Bimodule.of (AlgHom.id R A)).symm y), by simp⟩
 
-/-- Canonical `R`-linear transposition `(A ⊗[R] A) ≃ₗ[R] (A ⊗[R] Aᵐᵒᵖ)` (`x ⊗ₜ y ↦ x ⊗ₜ op y`). -/
+/-- Canonical `R`-linear transposition `(A ⊗[R] A) ≃ₗ[R] (A ⊗[R] Aᵐᵒᵖ)`
+(`x ⊗ₜ y ↦ x ⊗ₜ op y`). -/
 noncomputable def tensorEquivEnveloping : (A ⊗[R] A) ≃ₗ[R] (A ⊗[R] Aᵐᵒᵖ) :=
   TensorProduct.congr (LinearEquiv.refl R A) (opLinearEquiv R)
 
@@ -448,8 +465,9 @@ multiplication `LinearMap.mul' R A`. -/
   | tmul x y => simp
   | add u v hu hv => simp [hu, hv]
 
-/-- Under `tensorEquivEnveloping R A`, left multiplication by `u ⊗ₜ op v` in `A ⊗[R] Aᵐᵒᵖ`
-corresponds to the outer bimodule action `(u * x) ⊗ₜ (y * v)` on `A ⊗[R] A`. -/
+/-- Under `tensorEquivEnveloping R A`, left multiplication by `u ⊗ₜ op v` in
+`A ⊗[R] Aᵐᵒᵖ` corresponds to the outer bimodule action `(u * x) ⊗ₜ (y * v)` on
+`A ⊗[R] A`. -/
 @[grind =] theorem tensorEquivEnveloping_outer_tmul (u v x y : A) :
     (u ⊗ₜ[R] op v) * tensorEquivEnveloping R A (x ⊗ₜ[R] y) =
       tensorEquivEnveloping R A ((u * x) ⊗ₜ[R] (y * v)) := by
@@ -504,17 +522,16 @@ in `LinearMap.ker (LinearMap.mul' R A)`. -/
 namespace RelativeOneForms
 
 /-- Right `A`-module action on `RelativeOneForms R A` restricted from the enveloping-algebra action
-via `b • ω = (1 ⊗ₜ b) • ω` (taking priority over the left-factor `Submodule.module'` action when
-`A` is commutative). -/
-noncomputable instance (priority := high) instModuleRight : Module Aᵐᵒᵖ (RelativeOneForms R A) :=
+via `b • ω = (1 ⊗ₜ b) • ω`. -/
+noncomputable instance instModuleRight : Module Aᵐᵒᵖ (RelativeOneForms R A) :=
   Algebra.TensorProduct.moduleRight (k := R) (A := A) (B := Aᵐᵒᵖ) (RelativeOneForms R A)
 
-/-- High-priority scalar action projection matching `instModuleRight`. -/
-noncomputable instance (priority := high) instSMulRight : SMul Aᵐᵒᵖ (RelativeOneForms R A) :=
+/-- Scalar action projection matching `instModuleRight`. -/
+noncomputable instance instSMulRight : SMul Aᵐᵒᵖ (RelativeOneForms R A) :=
   (instModuleRight R A).toSMul
 
 /-- Compatibility of the restricted right `A`-action on `RelativeOneForms R A` with `R`. -/
-noncomputable instance (priority := high) instIsScalarTowerRight :
+noncomputable instance instIsScalarTowerRight :
     IsScalarTower R Aᵐᵒᵖ (RelativeOneForms R A) :=
   Algebra.TensorProduct.moduleRightIsScalarTower (k := R) (A := A) (B := Aᵐᵒᵖ)
     (RelativeOneForms R A)
@@ -525,14 +542,18 @@ private theorem left_smul_enveloping_eq (a : A) (z : A ⊗[R] Aᵐᵒᵖ) :
     simp [Algebra.TensorProduct.one_def, TensorProduct.smul_tmul']
   rw [ha, smul_mul_assoc, one_mul]
 
-/-- Coercion of left `A`-scalar multiplication on `RelativeOneForms R A` to `A ⊗[R] Aᵐᵒᵖ`. -/
+/-- Coercion of left `A`-scalar multiplication on `RelativeOneForms R A` to
+`A ⊗[R] Aᵐᵒᵖ`. -/
 @[grind =] theorem coe_smul_left (a : A) (ω : RelativeOneForms R A) :
-    ((a • ω : RelativeOneForms R A) : A ⊗[R] Aᵐᵒᵖ) = (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * ω.1 := by
+    ((a • ω : RelativeOneForms R A) : A ⊗[R] Aᵐᵒᵖ) =
+      (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * ω.val := by
   rw [Submodule.coe_smul_of_tower, left_smul_enveloping_eq]
 
-/-- Coercion of right `Aᵐᵒᵖ`-scalar multiplication on `RelativeOneForms R A` to `A ⊗[R] Aᵐᵒᵖ`. -/
+/-- Coercion of right `Aᵐᵒᵖ`-scalar multiplication on `RelativeOneForms R A` to
+`A ⊗[R] Aᵐᵒᵖ`. -/
 @[simp, grind =] theorem coe_smul_right (b : Aᵐᵒᵖ) (ω : RelativeOneForms R A) :
-    ((b • ω : RelativeOneForms R A) : A ⊗[R] Aᵐᵒᵖ) = ((1 : A) ⊗ₜ[R] b) * ω.1 := (rfl)
+    ((b • ω : RelativeOneForms R A) : A ⊗[R] Aᵐᵒᵖ) =
+      ((1 : A) ⊗ₜ[R] b) * ω.val := (rfl)
 
 /-- Commutativity of the left `A`-action and right `Aᵐᵒᵖ`-action on `RelativeOneForms R A`. -/
 noncomputable instance instSMulCommClass : SMulCommClass A Aᵐᵒᵖ (RelativeOneForms R A) where
@@ -568,9 +589,9 @@ noncomputable def derivation : BimoduleDerivation R A (RelativeOneForms R A) whe
     (tensorEquivEnveloping R A).symm (derivation R A a : A ⊗[R] Aᵐᵒᵖ) =
       (1 : A) ⊗ₜ[R] a - a ⊗ₜ[R] (1 : A) := by simp [coe_derivation_apply]
 
-/-- The left `A`-linear retraction `(A ⊗[R] Aᵐᵒᵖ) →ₗ[A] RelativeOneForms R A` splitting the
-fundamental sequence `0 → Ω¹_{A/R} → A^e → A → 0` via `z ↦ z - σ(μ(z))`, sending pure tensors
-`x ⊗ₜ op y` to `x • d_{A/R}(y)`. -/
+/-- The left `A`-linear retraction `(A ⊗[R] Aᵐᵒᵖ) →ₗ[A] RelativeOneForms R A` splitting
+the fundamental sequence `0 → Ω¹_{A/R} → A^e → A → 0` via `z ↦ z - σ(μ(z))`,
+sending pure tensors `x ⊗ₜ op y` to `x • d_{A/R}(y)`. -/
 noncomputable def retraction : (A ⊗[R] Aᵐᵒᵖ) →ₗ[A] RelativeOneForms R A :=
   LinearMap.codRestrict ((RelativeOneForms R A).restrictScalars A)
     (LinearMap.id - (envelopingSection R A).comp
@@ -587,7 +608,8 @@ noncomputable def retraction : (A ⊗[R] Aᵐᵒᵖ) →ₗ[A] RelativeOneForms 
 /-- Explicit enveloping-algebra coercion formula for `RelativeOneForms.retraction R A z`. -/
 theorem coe_retraction_apply (z : A ⊗[R] Aᵐᵒᵖ) :
     ((retraction R A z : RelativeOneForms R A) : A ⊗[R] Aᵐᵒᵖ) =
-      z - ((Bimodule.of (AlgHom.id R A)).symm (envelopingMul R A z)) ⊗ₜ[R] (1 : Aᵐᵒᵖ) := (rfl)
+      z - ((Bimodule.of (AlgHom.id R A)).symm (envelopingMul R A z)) ⊗ₜ[R] (1 : Aᵐᵒᵖ) :=
+  (rfl)
 
 /-- `RelativeOneForms.retraction R A` sends `x ⊗ₜ op y` to `x • derivation R A y`. -/
 @[simp, grind =] theorem retraction_tmul (x y : A) :
@@ -600,18 +622,20 @@ theorem coe_retraction_apply (z : A ⊗[R] Aᵐᵒᵖ) :
     retraction R A (x ⊗ₜ[R] (1 : Aᵐᵒᵖ)) = 0 := by
   rw [← op_one, retraction_tmul, BimoduleDerivation.map_one_eq_zero, smul_zero]
 
-/-- `RelativeOneForms.retraction R A` is a left inverse to the inclusion into `A ⊗[R] Aᵐᵒᵖ`. -/
+/-- `RelativeOneForms.retraction R A` is a left inverse to the inclusion into
+`A ⊗[R] Aᵐᵒᵖ`. -/
 @[simp, grind =] theorem retraction_coe (ω : RelativeOneForms R A) :
-    retraction R A ω.1 = ω := Subtype.ext <| by
-  rw [coe_retraction_apply, (mem_relativeOneForms_iff R A).1 ω.2, map_zero,
+    retraction R A ω.val = ω := Subtype.ext <| by
+  rw [coe_retraction_apply, (mem_relativeOneForms_iff R A).1 ω.property, map_zero,
     TensorProduct.zero_tmul, sub_zero]
 
 /-- Injectivity of the submodule inclusion `RelativeOneForms R A → A ⊗[R] Aᵐᵒᵖ`. -/
 theorem subtype_injective : Function.Injective (RelativeOneForms R A).subtype :=
   Submodule.subtype_injective _
 
-/-- Exactness of `0 → RelativeOneForms R A → A ⊗[R] Aᵐᵒᵖ → Bimodule (AlgHom.id R A) → 0` at
-`A ⊗[R] Aᵐᵒᵖ`. -/
+/-- Exactness of
+`0 → RelativeOneForms R A → A ⊗[R] Aᵐᵒᵖ → Bimodule (AlgHom.id R A) → 0`
+at `A ⊗[R] Aᵐᵒᵖ`. -/
 theorem exact_subtype_envelopingMul :
     Function.Exact (RelativeOneForms R A).subtype (envelopingMul R A) := fun z ↦ by
   simp [← mem_relativeOneForms_iff]
@@ -621,7 +645,7 @@ theorem span_left_range_derivation :
     Submodule.span A (Set.range (derivation R A)) = ⊤ := by
   rw [eq_top_iff]; rintro ω -
   rw [← retraction_coe R A ω]
-  induction ω.1 using TensorProduct.inductionOn with
+  induction ω.val using TensorProduct.inductionOn with
   | tmul x b =>
     have hb : b = op b.unop := (op_unop b).symm
     rw [hb, retraction_tmul]
@@ -644,8 +668,8 @@ theorem span_enveloping_range_derivation :
     rw [ha]; exact Submodule.smul_mem _ _ hx
 
 variable {R A} in
-/-- Two `(A ⊗[R] Aᵐᵒᵖ)`-linear maps out of `RelativeOneForms R A` are equal as soon as they agree
-on `derivation R A a` for every `a : A`. -/
+/-- Two `(A ⊗[R] Aᵐᵒᵖ)`-linear maps out of `RelativeOneForms R A` are equal as soon as they
+agree on `derivation R A a` for every `a : A`. -/
 @[ext] theorem hom_ext {M : Type*} [AddCommMonoid M] [Module (A ⊗[R] Aᵐᵒᵖ) M]
     {f g : RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] M}
     (h : ∀ a : A, f (derivation R A a) = g (derivation R A a)) : f = g := by
@@ -663,7 +687,8 @@ variable (M : Type w) [AddCommGroup M] [Module R M] [Module A M] [Module Aᵐᵒ
   [IsScalarTower R A M]
 
 /-- Given a bimodule derivation `D : BimoduleDerivation R A M`, `tensorLift R A M D` is the
-`R`-linear map `(A ⊗[R] Aᵐᵒᵖ) →ₗ[R] M` sending a pure tensor `x ⊗ₜ op y` to `x • D y`. -/
+`R`-linear map `(A ⊗[R] Aᵐᵒᵖ) →ₗ[R] M` sending a pure tensor `x ⊗ₜ op y` to
+`x • D y`. -/
 noncomputable def tensorLift (D : BimoduleDerivation R A M) : (A ⊗[R] Aᵐᵒᵖ) →ₗ[R] M :=
   TensorProduct.lift ((Algebra.lsmul R R M).toLinearMap.compl₂
     (D.toLinearMap.comp (opLinearEquiv R).symm.toLinearMap))
@@ -674,7 +699,8 @@ noncomputable def tensorLift (D : BimoduleDerivation R A M) : (A ⊗[R] Aᵐᵒ�
 
 variable {M}
 
-private theorem tensorLift_left_mul (D : BimoduleDerivation R A M) (a : A) (z : A ⊗[R] Aᵐᵒᵖ) :
+private theorem tensorLift_left_mul (D : BimoduleDerivation R A M) (a : A)
+    (z : A ⊗[R] Aᵐᵒᵖ) :
     tensorLift R A M D ((a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * z) = a • tensorLift R A M D z := by
   induction z using TensorProduct.inductionOn with
   | tmul x b => simp [Algebra.TensorProduct.tmul_mul_tmul, mul_smul]
@@ -707,29 +733,29 @@ private noncomputable def liftEnveloping
     RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] M :=
   let e := EnvelopingBimodule.of R A M
   Algebra.TensorProduct.linearMapOfFactors (RelativeOneForms R A)
-    { toFun ω := e.symm (tensorLift R A (EnvelopingBimodule R A M) D ω.1)
+    { toFun ω := e.symm (tensorLift R A (EnvelopingBimodule R A M) D ω.val)
       map_add' _ _ := by simp
       map_smul' _ _ := by simp }
     (fun a ω ↦ by
-      change e.symm (tensorLift R A _ D ((a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * ω.1)) =
-        (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • e.symm (tensorLift R A _ D ω.1)
+      change e.symm (tensorLift R A _ D ((a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) * ω.val)) =
+        (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • e.symm (tensorLift R A _ D ω.val)
       rw [tensorLift_left_mul, EnvelopingBimodule.symm_smul_left])
     (fun b ω ↦ by
-      change e.symm (tensorLift R A _ D (((1 : A) ⊗ₜ[R] b) * ω.1)) =
-        ((1 : A) ⊗ₜ[R] b) • e.symm (tensorLift R A _ D ω.1)
-      rw [tensorLift_right_mul, (mem_relativeOneForms_iff R A).1 ω.2, map_zero, zero_smul,
+      change e.symm (tensorLift R A _ D (((1 : A) ⊗ₜ[R] b) * ω.val)) =
+        ((1 : A) ⊗ₜ[R] b) • e.symm (tensorLift R A _ D ω.val)
+      rw [tensorLift_right_mul, (mem_relativeOneForms_iff R A).1 ω.property, map_zero, zero_smul,
         add_zero, EnvelopingBimodule.symm_smul_right])
 
 private theorem liftEnveloping_apply
     (D : BimoduleDerivation R A (EnvelopingBimodule R A M)) (ω : RelativeOneForms R A) :
     liftEnveloping R A M D ω =
-      (EnvelopingBimodule.of R A M).symm (tensorLift R A (EnvelopingBimodule R A M) D ω.1) :=
+      (EnvelopingBimodule.of R A M).symm (tensorLift R A (EnvelopingBimodule R A M) D ω.val) :=
   Algebra.TensorProduct.linearMapOfFactors_apply (RelativeOneForms R A) _ _ _ ω
 
 /-- Universal property of `RelativeOneForms R A` for arbitrary `(A ⊗[R] Aᵐᵒᵖ)`-modules `M`:
 precomposition with `derivation R A` defines an `R`-linear isomorphism between
-`(A ⊗[R] Aᵐᵒᵖ)`-linear maps `RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] M` and bimodule derivations
-`BimoduleDerivation R A (EnvelopingBimodule R A M)`. -/
+`(A ⊗[R] Aᵐᵒᵖ)`-linear maps `RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] M` and
+bimodule derivations `BimoduleDerivation R A (EnvelopingBimodule R A M)`. -/
 noncomputable def liftEquiv :
     (RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] M) ≃ₗ[R]
       BimoduleDerivation R A (EnvelopingBimodule R A M) where
@@ -738,7 +764,8 @@ noncomputable def liftEquiv :
       map_add' _ _ := by simp
       map_smul' _ _ := by simp }
     (fun a ω ↦ by
-      have h : a • ω = (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • ω := Subtype.ext (coe_smul_left R A a ω)
+      have h : a • ω = (a ⊗ₜ[R] (1 : Aᵐᵒᵖ)) • ω :=
+        Subtype.ext (coe_smul_left R A a ω)
       change EnvelopingBimodule.of R A M (f (a • ω)) = a • EnvelopingBimodule.of R A M (f ω)
       rw [h, f.map_smul, EnvelopingBimodule.smul_left_of])
     (fun b ω ↦ by
@@ -765,7 +792,8 @@ noncomputable def liftEquiv :
   map_smul' r f := by ext a; simp [BimoduleDerivation.compBimoduleMap_apply]
 
 /-- Pointwise evaluation of `RelativeOneForms.liftEquiv R A M`. -/
-@[simp, grind =] theorem liftEquiv_apply (f : RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] M) (a : A) :
+@[simp, grind =] theorem liftEquiv_apply
+    (f : RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] M) (a : A) :
     liftEquiv R A M f a = EnvelopingBimodule.of R A M (f (derivation R A a)) := (rfl)
 
 /-- Evaluating `(RelativeOneForms.liftEquiv R A M).symm D` on `derivation R A a` recovers `D a`. -/
@@ -791,7 +819,8 @@ variable (M : Type w) [AddCommGroup M] [Module R M] [Module A M] [Module Aᵐᵒ
 
 /-- Universal property of `RelativeOneForms R A` for arbitrary `R`-central `A`-bimodules `M`:
 precomposition with `derivation R A` defines an `R`-linear isomorphism between
-`(A ⊗[R] Aᵐᵒᵖ)`-linear maps `RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] BimoduleEnveloping R A M` and
+`(A ⊗[R] Aᵐᵒᵖ)`-linear maps
+`RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] BimoduleEnveloping R A M` and
 `BimoduleDerivation R A M`. -/
 noncomputable def bimoduleLiftEquiv :
     (RelativeOneForms R A →ₗ[A ⊗[R] Aᵐᵒᵖ] BimoduleEnveloping R A M) ≃ₗ[R]
@@ -816,12 +845,12 @@ noncomputable def bimoduleLiftEquiv :
 theorem symm_bimoduleLiftEquiv_symm_apply
     (D : BimoduleDerivation R A M) (ω : RelativeOneForms R A) :
     (BimoduleEnveloping.of R A M).symm ((bimoduleLiftEquiv R A M).symm D ω) =
-      tensorLift R A M D ω.1 := by
+      tensorLift R A M D ω.val := by
   have h : (bimoduleLiftEquiv R A M).symm D ω =
       liftEnveloping R A (BimoduleEnveloping R A M)
         ((BimoduleEnveloping.derivationEquiv R A M).symm D) ω := rfl
   rw [h, liftEnveloping_apply]
-  induction ω.1 using TensorProduct.inductionOn with
+  induction ω.val using TensorProduct.inductionOn with
   | tmul x b => simp
   | add u v hu hv => simp [hu, hv]
 
@@ -915,19 +944,20 @@ variable (M : Type*) [AddCommGroup M] [Module R M]
   [Module (FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ) M]
   [IsScalarTower R (FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ) M]
 
-/-- For `F = FreeAlgebra R X` and any `(F ⊗[R] Fᵐᵒᵖ)`-module `M` compatible with `R`, evaluating
-on `derivation R F (FreeAlgebra.ι R x)` gives an `R`-linear isomorphism
+/-- For `F = FreeAlgebra R X` and any `(F ⊗[R] Fᵐᵒᵖ)`-module `M` compatible with `R`,
+evaluating on `derivation R F (FreeAlgebra.ι R x)` gives an `R`-linear isomorphism
 `(RelativeOneForms R F →ₗ[F ⊗[R] Fᵐᵒᵖ] M) ≃ₗ[R] (X → M)`. -/
 noncomputable def freeAlgebraHomEquiv :
-    (RelativeOneForms R (FreeAlgebra R X) →ₗ[FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ] M) ≃ₗ[R]
-      (X → M) :=
+    (RelativeOneForms R (FreeAlgebra R X)
+      →ₗ[FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ] M) ≃ₗ[R] (X → M) :=
   ((liftEquiv R (FreeAlgebra R X) M).trans
     (BimoduleDerivation.freeAlgebraEquiv R X (EnvelopingBimodule R (FreeAlgebra R X) M))).trans
     (LinearEquiv.piCongrRight fun _ ↦ (EnvelopingBimodule.of R (FreeAlgebra R X) M).symm)
 
 /-- Pointwise evaluation of `RelativeOneForms.freeAlgebraHomEquiv R X M`. -/
 @[simp, grind =] theorem freeAlgebraHomEquiv_apply
-    (f : RelativeOneForms R (FreeAlgebra R X) →ₗ[FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ] M)
+    (f : RelativeOneForms R (FreeAlgebra R X)
+      →ₗ[FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ] M)
     (x : X) :
     freeAlgebraHomEquiv R X M f x =
       f (derivation R (FreeAlgebra R X) (FreeAlgebra.ι R x)) := (rfl)
@@ -942,15 +972,18 @@ noncomputable def freeAlgebraHomEquiv :
 end FreeHom
 
 /-- The family `x ↦ derivation R (FreeAlgebra R X) (FreeAlgebra.ι R x)` is a free
-`(FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ)`-basis of `RelativeOneForms R (FreeAlgebra R X)`. -/
+`(FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ)`-basis of
+`RelativeOneForms R (FreeAlgebra R X)`. -/
 noncomputable def freeAlgebraBasis :
     Module.Basis X (FreeAlgebra R X ⊗[R] (FreeAlgebra R X)ᵐᵒᵖ)
       (RelativeOneForms R (FreeAlgebra R X)) :=
   let F := FreeAlgebra R X
   let Ψ : (X →₀ (F ⊗[R] Fᵐᵒᵖ)) →ₗ[F ⊗[R] Fᵐᵒᵖ] RelativeOneForms R F :=
-    Finsupp.linearCombination (F ⊗[R] Fᵐᵒᵖ) (fun x : X ↦ derivation R F (FreeAlgebra.ι R x))
+    Finsupp.linearCombination (F ⊗[R] Fᵐᵒᵖ)
+      (fun x : X ↦ derivation R F (FreeAlgebra.ι R x))
   let Ξ : RelativeOneForms R F →ₗ[F ⊗[R] Fᵐᵒᵖ] (X →₀ (F ⊗[R] Fᵐᵒᵖ)) :=
-    (freeAlgebraHomEquiv R X (X →₀ (F ⊗[R] Fᵐᵒᵖ))).symm (fun x : X ↦ Finsupp.single x 1)
+    (freeAlgebraHomEquiv R X (X →₀ (F ⊗[R] Fᵐᵒᵖ))).symm
+      (fun x : X ↦ Finsupp.single x 1)
   Module.Basis.ofRepr <| LinearEquiv.ofLinearMap Ξ Ψ
     (by apply Finsupp.lhom_ext'; intro x; apply LinearMap.ext_ring; simp [Ψ, Ξ, F])
     (by

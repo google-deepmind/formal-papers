@@ -87,7 +87,7 @@ private lemma pow_half_div_factorial_le_exp_pow (k : ℕ) :
       ≤ (k : ℝ) ^ k / (k.factorial : ℝ) :=
         div_le_div_of_nonneg_right hk_pow (Nat.cast_nonneg _)
     _ ≤ Real.exp (k : ℝ) := hsingle.trans hexp
-    _ = (Real.exp 1) ^ k := by rw [← Real.exp_nat_mul, mul_one]
+    _ = (Real.exp 1) ^ k := by rw [← Real.exp_natCast_mul, mul_one]
 
 private lemma norm_airyFredholmTerm_le (s : ℝ) (k : ℕ) :
     ‖(-1 : ℝ) ^ k / (k.factorial : ℝ) *
@@ -303,7 +303,7 @@ private lemma mem_topEigLeSet_iff {N : ℕ} (hN : 0 < N) {M : Matrix (Fin N) (Fi
     refine ⟨hM, fun v ↦ ?_⟩
     let U : Matrix (Fin N) (Fin N) ℂ := (hM.eigenvectorUnitary : Matrix (Fin N) (Fin N) ℂ)
     let w : Fin N → ℂ := Uᴴ *ᵥ v
-    have hU_mul : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hM.eigenvectorUnitary.2
+    have hU_mul : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp hM.eigenvectorUnitary.property
     have hspec : M = (U * Matrix.diagonal fun i ↦ (hM.eigenvalues i : ℂ)) * Uᴴ := by
       have hs := hM.spectral_theorem
       rw [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] at hs

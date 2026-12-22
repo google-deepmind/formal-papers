@@ -7,7 +7,13 @@ public import PaperLib.FieldTheory.FunctionField.Cartier
 public import PaperLib.Meta.Megatheorem
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Albanese
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.ClosedPoints
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.EffectiveDivisors
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.PointedPrestable
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Prestable
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.SeparatingCover
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Genus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
 
@@ -99,6 +105,12 @@ In `namespace PaperLib.AlgebraicGeometry.AbelianVariety`:
   `exists_smoothProperCurve_pRank_ne_cartierRank_zero`,
   `not_forall_pRank_eq_cartierRank_without_genus_le`,
   `not_forall_pRank_eq_cartierRank_without_isAlbanese`
+
+## References
+
+* Gilberto B. Almeida Filho, Saeed Tafazolian, Stéfani C. Vieira, *$a$-Numbers, higher Cartier
+  ranks and maximality of van der Geer-van der Vlugt curves*, arXiv:2610.17476 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -693,7 +705,7 @@ theorem regularCartier_functionField_two_three (k : Type*) [Field k] [PerfectFie
     ⟨ratFuncWeilDifferential k, ratFuncWeilDifferential_mem k⟩
   have hωx_ne := weilDifferentialCotrace_ratFuncWeilDifferential_ne_zero hF
   obtain ⟨Pinf, hPinf, -, huniq⟩ := existsUnique_restrict_eq_infty k 2 3
-  have hdiv : weilDifferentialDivisor hF hex ωx.2 hωx_ne = 0 := by
+  have hdiv : weilDifferentialDivisor hF hex ωx.property hωx_ne = 0 := by
     rw [weilDifferentialDivisor_weilDifferentialCotrace_ratFuncWeilDifferential hF hex,
       different_eq k 2 3 hPinf]
     refine TauCeti.AlgebraicGeometry.WeilDivisor.ext fun Q ↦ ?_
@@ -715,8 +727,8 @@ theorem regularCartier_functionField_two_three (k : Type*) [Field k] [PerfectFie
           (not_not.mp (Place.X_notMem_integers_iff_eq_infty.not.mpr hQ))
       simp [max_eq_right
         (show -(Q.restrict k (_root_.RatFunc k)).ord _root_.RatFunc.X ≤ 0 by omega)]
-  let ω₀ : ↥(weilDifferentialFiltration (0 : Divisor k F)) := ⟨ωx.1,
-    (mem_weilDifferentialFiltration_iff_le_weilDifferentialDivisor hF hex ωx.2 hωx_ne 0).mpr
+  let ω₀ : ↥(weilDifferentialFiltration (0 : Divisor k F)) := ⟨ωx.val,
+    (mem_weilDifferentialFiltration_iff_le_weilDifferentialDivisor hF hex ωx.property hωx_ne 0).mpr
       hdiv.ge⟩
   have hω₀_ne : ω₀ ≠ 0 := fun h0 ↦ hωx_ne (congrArg Subtype.val h0)
   have hCω₀ : regularCartier 2 ω₀ = 0 := Subtype.ext <| by
@@ -1027,7 +1039,7 @@ private noncomputable def f2SupersingularFunctionFieldAlgEquiv :
       ψ.commutes,
       ← IsScalarTower.algebraMap_apply (ZMod 2) (_root_.RatFunc (ZMod 2)) L c]
   let eAff : L ≃ₐ[ZMod 2] TauCeti.ArtinSchreierMonomial.FunctionField (ZMod 2) 2 3 :=
-    (AlgEquiv.ofRingEquiv (f := RingEquiv.ofBijective ψ.toRingHom hbij) hcomm).symm
+    (AlgEquiv.ofCommutes (RingEquiv.ofBijective ψ.toRingHom hbij) hcomm).symm
   exact W.projModelFunctionFieldBaseAlgEquiv.trans eAff
 
 private lemma f2Supersingular_pRank_eq_zero :
@@ -1059,8 +1071,10 @@ private lemma f2Supersingular_pRank_eq_zero :
           calc (1 : Ω) = (y - (-y - 0 * x - 1)) - (2 : Ω) * y := by ring
             _ = 0 := by rw [← hy', sub_self, h2Ω, zero_mul, sub_zero]
         exact False.elim (one_ne_zero h10)
-    have hu := hzero (eΩ u.1) (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp u.2, map_zero])
-    have hv := hzero (eΩ v.1) (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp v.2, map_zero])
+    have hu := hzero (eΩ u.val)
+        (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp u.property, map_zero])
+    have hv := hzero (eΩ v.val)
+        (by rw [← map_nsmul, mem_geometricPTorsion_iff.mp v.property, map_zero])
     exact hu.trans hv.symm
   rw [pRank_def]
   exact Module.finrank_zero_of_subsingleton

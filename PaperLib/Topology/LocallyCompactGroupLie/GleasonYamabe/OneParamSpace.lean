@@ -438,33 +438,33 @@ theorem exists_diag_subseq [IsTopologicalGroup G] {f : ℕ → ℕ → G} {K : �
   let nextSubseq (m : ℕ) (ψ : ℕ → ℕ) : {η : ℕ → ℕ // StrictMono η} :=
     ⟨(hstep m ψ).choose, (hstep m ψ).choose_spec.1⟩
   let chain : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} := fun m ↦
-    Nat.rec ⟨(nextSubseq 0 id).1, (nextSubseq 0 id).2⟩
-      (fun k prev ↦ ⟨prev.1 ∘ (nextSubseq (k + 1) prev.1).1,
-        prev.2.comp (nextSubseq (k + 1) prev.1).2⟩) m
-  have hchain_conv : ∀ m : ℕ, ∃ a ∈ K m, Tendsto (fun n ↦ f m ((chain m).1 n)) atTop (𝓝 a) := by
+    Nat.rec ⟨(nextSubseq 0 id).val, (nextSubseq 0 id).property⟩
+      (fun k prev ↦ ⟨prev.val ∘ (nextSubseq (k + 1) prev.val).val,
+        prev.property.comp (nextSubseq (k + 1) prev.val).property⟩) m
+  have hchain_conv : ∀ m : ℕ, ∃ a ∈ K m, Tendsto (fun n ↦ f m ((chain m).val n)) atTop (𝓝 a) := by
     intro m
     cases m with
     | zero => exact (hstep 0 id).choose_spec.2
-    | succ k => exact (hstep (k + 1) (chain k).1).choose_spec.2
+    | succ k => exact (hstep (k + 1) (chain k).val).choose_spec.2
   have hchain_factor : ∀ (m k : ℕ), ∃ η : ℕ → ℕ, StrictMono η ∧
-      (chain (m + k)).1 = (chain m).1 ∘ η := by
+      (chain (m + k)).val = (chain m).val ∘ η := by
     intro m k
     induction k with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ k ih =>
         obtain ⟨η, hη_mono, hη_eq⟩ := ih
-        refine ⟨η ∘ (nextSubseq (m + k + 1) (chain (m + k)).1).1,
-          hη_mono.comp (nextSubseq (m + k + 1) (chain (m + k)).1).2, ?_⟩
-        change (chain (m + k)).1 ∘ (nextSubseq (m + k + 1) (chain (m + k)).1).1 = _
+        refine ⟨η ∘ (nextSubseq (m + k + 1) (chain (m + k)).val).val,
+          hη_mono.comp (nextSubseq (m + k + 1) (chain (m + k)).val).property, ?_⟩
+        change (chain (m + k)).val ∘ (nextSubseq (m + k + 1) (chain (m + k)).val).val = _
         rw [hη_eq]
         rfl
-  let φ : ℕ → ℕ := fun n ↦ (chain n).1 n
+  let φ : ℕ → ℕ := fun n ↦ (chain n).val n
   have hφ_mono : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun n ↦ ?_
     obtain ⟨η, hη_mono, hη_eq⟩ := hchain_factor n 1
-    change (chain n).1 n < (chain (n + 1)).1 (n + 1)
+    change (chain n).val n < (chain (n + 1)).val (n + 1)
     rw [hη_eq, Function.comp_apply]
-    exact (chain n).2 (lt_of_lt_of_le (Nat.lt_succ_self n) (hη_mono.id_le (n + 1)))
+    exact (chain n).property (lt_of_lt_of_le (Nat.lt_succ_self n) (hη_mono.id_le (n + 1)))
   refine ⟨φ, hφ_mono, fun m ↦ ?_⟩
   obtain ⟨a, haK, ha_tend⟩ := hchain_conv m
   refine ⟨a, haK, ?_⟩
@@ -484,7 +484,7 @@ theorem exists_diag_subseq [IsTopologicalGroup G] {f : ℕ → ℕ → G} {K : �
   rw [Function.comp_apply] at heq
   rw [← heq]
   congr 1
-  exact congrArg (fun k ↦ (chain k).1 n) (Nat.add_sub_of_le hn)
+  exact congrArg (fun k ↦ (chain k).val n) (Nat.add_sub_of_le hn)
 
 end MetricHelpers
 

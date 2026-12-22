@@ -13,9 +13,10 @@ import PaperLib.Analysis.Convex.FenchelRockafellar
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Legendre Mirror Duality, Extended-Real Bregman Divergences, and Bregman Proximal Maps
@@ -56,6 +57,11 @@ operators with parametric continuity, and $\Gamma_0$ / convex regularity bridges
   `not_isSupercoercive_const_zero`, `not_isLegendre_const_zero`,
   `fenchelConjugate_const_zero_ne_top_iff`, `exists_unit_erealBregmanDiv_const_zero_eq_zero`,
   `not_isCompact_bregmanRightSublevel_const_zero`, `erealBregmanDiv_const_zero_one_zero`.
+
+## References
+
+* Philippe Casgrain, Anastasis Kratsios, *Optimizing Optimizers: Regret-optimal gradient descent
+  algorithms*, arXiv:2101.00041 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1017,27 +1023,9 @@ any real Hilbert space. -/
 theorem continuousOn_gradient_of_convexOn_isOpen {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {U : Set E} {f : E → ℝ} (hU : IsOpen U)
     (hf : ConvexOn ℝ U f) (hdiff : ∀ x ∈ U, DifferentiableAt ℝ f x) :
-    ContinuousOn (gradient f) U := by
-  classical
-  let F : E → EReal := fun z ↦ if z ∈ U then (f z : EReal) else ⊤
-  have hF_epi := TauCeti.convexOn_iff_convex_epigraph_ite.1 hf
-  have hF_toReal : ∀ x ∈ U, (fun z ↦ (F z).toReal) =ᶠ[𝓝 x] f := fun x hx ↦
-    Filter.eventually_of_mem (hU.mem_nhds hx) fun z hz ↦ by simp [F, hz]
-  intro x hx
-  have hgrad_x := (hdiff x hx).hasGradientAt.congr_of_eventuallyEq (hF_toReal x hx)
-  have hdom_x : ∀ᶠ z in 𝓝 x, F z ≠ ⊤ :=
-    Filter.eventually_of_mem (hU.mem_nhds hx) fun z hz ↦ by simp [F, hz]
-  refine ContinuousAt.continuousWithinAt (Metric.continuousAt_iff.mpr fun ε hε ↦ ?_)
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp
-    ((Filter.eventually_of_mem (hU.mem_nhds hx) fun _ hz ↦ hz).and
-      (TauCeti.eventually_forall_mem_subdifferential_norm_sub_le hdom_x hgrad_x (half_pos hε)))
-  refine ⟨δ, hδ, fun z hz ↦ ?_⟩
-  obtain ⟨hzU, hz_sub⟩ := hball hz
-  have hz_mem : gradient f z ∈ subdifferential (innerₗ E) F z := by
-    rw [← ((hdiff z hzU).hasGradientAt.congr_of_eventuallyEq (hF_toReal z hzU)).gradient]
-    exact TauCeti.gradient_toReal_mem_subdifferential hF_epi TauCeti.ite_ne_bot (by simp [F, hzU])
-      ((hdiff z hzU).congr_of_eventuallyEq (hF_toReal z hzU))
-  rw [dist_eq_norm]; exact (hz_sub (gradient f z) hz_mem).trans_lt (half_lt_self hε)
+    ContinuousOn (gradient f) U :=
+  (InnerProductSpace.toDual ℝ E).symm.continuous.comp_continuousOn <|
+    hf.continuousOn_fderiv hU fun x hx ↦ (hdiff x hx).differentiableWithinAt
 end RegularityBridges
 
 /-! ### Nontrivial Witnesses -/

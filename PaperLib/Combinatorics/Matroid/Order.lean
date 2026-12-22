@@ -45,6 +45,11 @@ uniform matroid comparisons, and sharpness counterexamples.
   `Matroid.unifOn_weakOrder_iff`, `Matroid.unifOn_strongOrder_iff`,
   `Matroid.exists_strongOrder_ne`, `Matroid.exists_weakOrder_eq_rank_not_strongOrder`,
   `Matroid.exists_weakOrder_not_dual_weakOrder`, `Matroid.exists_weakOrder_not_contract`.
+
+## References
+
+* Bill Jackson, Shin-ichi Tanigawa, *Symmetric Powers of Matroids*, arXiv:2607.06228 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -920,7 +925,7 @@ theorem exists_weakOrder_not_dual_weakOrder :
     rw [loopyOn_dual_eq, freeOn_indep_iff]; exact subset_univ _
   have h2 := h.indep hI
   rw [freeOn_dual_eq, loopyOn_indep_iff] at h2
-  exact singleton_ne_empty _ h2
+  exact (singleton_nonempty _).ne_empty h2
 
 /-- Without equal contracted rank, `M₁.WeakOrder M₂` need not imply
 `(M₁ ／ C).WeakOrder (M₂ ／ C)`. -/

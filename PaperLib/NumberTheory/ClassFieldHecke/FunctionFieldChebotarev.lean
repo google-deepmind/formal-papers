@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.FunctionField.ConstantField
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
 
 /-!
@@ -436,12 +437,11 @@ private lemma chebotarev_hw_on_twist.{u, v, w}
   have _ : IsGalois K_n K' := isGalois_of_finite
   let ρKn : (K' ≃ₐ[K_n] K') →* (L' ≃ₐ[K_n] L') :=
     { toFun := fun α ↦
-        { toRingEquiv := (ρ α).toRingEquiv
-          commutes' := fun c ↦ by
-            change ρ α (algebraMap K_n L' c) = algebraMap K_n L' c
-            have hmem : algebraMap K_n L' c ∈ IntermediateField.fixedField ρ.range :=
-              hL_twist ▸ hKn_in_twist c
-            exact (IntermediateField.mem_fixedField_iff ρ.range _).mp hmem (ρ α) ⟨α, rfl⟩ }
+        AlgEquiv.ofCommutes (ρ α).toRingEquiv fun c ↦ by
+          change ρ α (algebraMap K_n L' c) = algebraMap K_n L' c
+          have hmem : algebraMap K_n L' c ∈ IntermediateField.fixedField ρ.range :=
+            hL_twist ▸ hKn_in_twist c
+          exact (IntermediateField.mem_fixedField_iff ρ.range _).mp hmem (ρ α) ⟨α, rfl⟩
       map_one' := AlgEquiv.ext fun z ↦ congrFun (congrArg DFunLike.coe (map_one ρ)) z
       map_mul' := fun α₁ α₂ ↦ AlgEquiv.ext fun z ↦
         congrFun (congrArg DFunLike.coe (map_mul ρ α₁ α₂)) z }
@@ -465,12 +465,12 @@ private lemma chebotarev_hw_on_twist.{u, v, w}
     have hexKn := GaloisDescent.isIntegrallyClosedIn_fixedField hρKn_semi hL'_ex_K'
     refine (isIntegrallyClosedIn_iff).mpr
       ⟨(algebraMap K_n L_twist).injective, fun {z} hz ↦ ?_⟩
-    let zKn : L_twist_Kn := ⟨z.1, (Set.ext_iff.mp htwist_set z.1).mp z.2⟩
+    let zKn : L_twist_Kn := ⟨z.val, (Set.ext_iff.mp htwist_set z.val).mp z.property⟩
     have hzKn : IsIntegral K_n zKn :=
       (isIntegral_algebraMap_iff (R := K_n) (A := L_twist_Kn) (B := L')).mp
         (hz.map (IsScalarTower.toAlgHom K_n L_twist L'))
     obtain ⟨c, hc⟩ := hexKn.isIntegral_iff.mp hzKn
-    have hval : (algebraMap K_n L_twist c : L') = z.1 := congrArg (fun x : L_twist_Kn ↦ x.1) hc
+    have hval : (algebraMap K_n L_twist c : L') = z.val := congrArg (fun x : L_twist_Kn ↦ x.val) hc
     exact ⟨c, Subtype.ext hval⟩
   have _ : FiniteDimensional K L_twist := FiniteDimensional.left K L_twist L'
   have htwist_fn_Fq : IsFunctionField Fq L_twist := hK.finite_extension
@@ -538,10 +538,10 @@ private lemma chebotarev_unramified_fiber_count.{u, v, w}
       algebraMap K' L' (p.1 (algebraMap k_L K' c)) =
         algebraMap L L' (p.2 (algebraMap k_L L c)))
     (act : Γ ≃* (L' ≃ₐ[K] L'))
-    (hact_L : ∀ p : Γ, ∀ e : L, act p (algebraMap L L' e) = algebraMap L L' (p.1.2 e))
-    (hact_K' : ∀ p : Γ, ∀ c : K', act p (algebraMap K' L' c) = algebraMap K' L' (p.1.1 c))
+    (hact_L : ∀ p : Γ, ∀ e : L, act p (algebraMap L L' e) = algebraMap L L' (p.val.2 e))
+    (hact_K' : ∀ p : Γ, ∀ c : K', act p (algebraMap K' L' c) = algebraMap K' L' (p.val.1 c))
     (hfib_Γ : ∀ g : L ≃ₐ[K] L,
-      ({p : Γ | p.1.2 = g}).ncard = Module.finrank k_L K')
+      ({p : Γ | p.val.2 = g}).ncard = Module.finrank k_L K')
     (hkL_alg : ∀ c : k_L, algebraMap k_L L c ∈ algebraicClosure Fq L)
     (σ : L ≃ₐ[K] L) {n d : ℕ} (hd_pos : 1 ≤ d)
     (hfL_mul_rank : Module.finrank Fq k_L * Module.finrank k_L K' = n * d)
@@ -584,7 +584,7 @@ private lemma chebotarev_unramified_fiber_count.{u, v, w}
         hfrob_c
       rw [galRestrictConstantField_apply_coe, zpow_natCast] at h
       have hpow : ∀ m : ℕ, (((constantFieldFrobenius Fq L) ^ m) c₀ : L) =
-          c₀.1 ^ (Nat.card Fq ^ m) := by
+          c₀.val ^ (Nat.card Fq ^ m) := by
         intro m
         induction m with
         | zero => simp
@@ -616,19 +616,19 @@ private lemma chebotarev_unramified_fiber_count.{u, v, w}
     rw [← hj₁, ← hj₂, ← pow_add, add_comm, pow_add, mul_assoc, mul_inv_cancel, mul_one]
   have hmem_W (p : Γ) :
       act p * act ⟨(φ.restrictScalars k_K, φ₀), hpair_mem⟩ * (act p)⁻¹ ∈
-        L_twist.fixingSubgroup ↔ p.1.2 * φ₀ * p.1.2⁻¹ = σ := by
-    have hconj_mem : (φ.restrictScalars k_K, p.1.2 * φ₀ * p.1.2⁻¹) ∈ Γ := by
+        L_twist.fixingSubgroup ↔ p.val.2 * φ₀ * p.val.2⁻¹ = σ := by
+    have hconj_mem : (φ.restrictScalars k_K, p.val.2 * φ₀ * p.val.2⁻¹) ∈ Γ := by
       rw [hΓ_mem]
       intro c
-      have h1 := (hΓ_mem _).mp (p * ⟨(φ.restrictScalars k_K, φ₀), hpair_mem⟩ * p⁻¹).2 c
+      have h1 := (hΓ_mem _).mp (p * ⟨(φ.restrictScalars k_K, φ₀), hpair_mem⟩ * p⁻¹).property c
       simpa only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.snd_mul,
-        Prod.fst_inv, Prod.snd_inv, hcomm_K' p.1.1] using h1
+        Prod.fst_inv, Prod.snd_inv, hcomm_K' p.val.1] using h1
     have hconj : act p * act ⟨(φ.restrictScalars k_K, φ₀), hpair_mem⟩ * (act p)⁻¹ =
-        act ⟨(φ.restrictScalars k_K, p.1.2 * φ₀ * p.1.2⁻¹), hconj_mem⟩ := by
+        act ⟨(φ.restrictScalars k_K, p.val.2 * φ₀ * p.val.2⁻¹), hconj_mem⟩ := by
       rw [← map_inv, ← map_mul, ← map_mul]
       congr 1
       apply Subtype.ext
-      exact Prod.ext (hcomm_K' p.1.1) rfl
+      exact Prod.ext (hcomm_K' p.val.1) rfl
     rw [hconj, hfix_twist]
     simp only [MonoidHom.mem_range]
     constructor
@@ -636,8 +636,8 @@ private lemma chebotarev_unramified_fiber_count.{u, v, w}
       rw [hρ_eq β] at hβ
       have hpair := act.injective hβ
       have hβφ : β = φ := AlgEquiv.ext fun c ↦
-        congrFun (congrArg DFunLike.coe (congrArg (fun x ↦ x.1.1) hpair)) c
-      have hψβ : ψ β = p.1.2 * φ₀ * p.1.2⁻¹ := congrArg (fun x ↦ x.1.2) hpair
+        congrFun (congrArg DFunLike.coe (congrArg (fun x ↦ x.val.1) hpair)) c
+      have hψβ : ψ β = p.val.2 * φ₀ * p.val.2⁻¹ := congrArg (fun x ↦ x.val.2) hpair
       rw [← hψβ, hβφ, hψ_φ]
     · intro h
       refine ⟨φ, ?_⟩
@@ -649,7 +649,7 @@ private lemma chebotarev_unramified_fiber_count.{u, v, w}
     {γ | γ * act ⟨(φ.restrictScalars k_K, φ₀), hpair_mem⟩ * γ⁻¹ ∈ L_twist.fixingSubgroup}
   have hW_card : W₁.ncard =
       Module.finrank k_L K' * ({g : L ≃ₐ[K] L | g * φ₀ * g⁻¹ = σ}).ncard := by
-    let SΓ : Set Γ := {p | p.1.2 * φ₀ * p.1.2⁻¹ = σ}
+    let SΓ : Set Γ := {p | p.val.2 * φ₀ * p.val.2⁻¹ = σ}
     have hbij : Set.BijOn act SΓ W₁ := by
       refine ⟨fun p hp ↦ (hmem_W p).mpr hp,
         fun _ _ _ _ h ↦ act.injective h, fun γ hγ ↦ ?_⟩
@@ -659,12 +659,12 @@ private lemma chebotarev_unramified_fiber_count.{u, v, w}
     have hSΓ_fin : SΓ.Finite := Set.toFinite _
     have hSG_fin : ({g : L ≃ₐ[K] L | g * φ₀ * g⁻¹ = σ}).Finite := Set.toFinite _
     rw [Set.ncard_eq_toFinset_card SΓ hSΓ_fin, Set.ncard_eq_toFinset_card _ hSG_fin]
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun p : Γ ↦ p.1.2) (t := hSG_fin.toFinset)
+    rw [Finset.card_eq_sum_card_fiberwise (f := fun p : Γ ↦ p.val.2) (t := hSG_fin.toFinset)
       (fun p hp ↦ by
         rw [Finset.mem_coe, hSG_fin.mem_toFinset]
         exact hSΓ_fin.mem_toFinset.mp hp)]
     have hterm : ∀ g ∈ hSG_fin.toFinset,
-        (hSΓ_fin.toFinset.filter fun p : Γ ↦ p.1.2 = g).card = Module.finrank k_L K' := by
+        (hSΓ_fin.toFinset.filter fun p : Γ ↦ p.val.2 = g).card = Module.finrank k_L K' := by
       intro g hg
       rw [← hfib_Γ g, Set.ncard_eq_toFinset_card _ (Set.toFinite _)]
       congr 1
@@ -789,7 +789,7 @@ private lemma chebotarev_twist_bound.{u, v, w}
     (FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic K_n K').trans hK'_rank_Kn
   have hφ_gen : ∀ α : K' ≃ₐ[K_n] K', ∃ j : ℕ, φ ^ j = α := fun α ↦ by
     obtain ⟨j, hj⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow K_n K').2 α
-    exact ⟨j.1, hj⟩
+    exact ⟨j.val, hj⟩
   obtain ⟨ψ, hψ_φ⟩ := exists_hom_of_orderOf_dvd φ hφ_gen σ (hφ_ord.symm ▸ dvd_refl d)
   have hφ_pow : ∀ m : ℕ, ∀ x : K', (φ ^ m) x = x ^ (Nat.card Fq ^ (n * m)) := by
     intro m x
@@ -838,7 +838,7 @@ private lemma chebotarev_twist_bound.{u, v, w}
     IntermediateField.fixingSubgroup_fixedField ρ.range
   have hρ_inj : Function.Injective ρ := fun α₁ α₂ h ↦ by
     have h1 : α₁.restrictScalars k_K = α₂.restrictScalars k_K :=
-      congrArg (fun p ↦ p.1.1) (act.injective h)
+      congrArg (fun p ↦ p.val.1) (act.injective h)
     exact AlgEquiv.ext fun c ↦ congrFun (congrArg DFunLike.coe h1) c
   have hcard_fix : Nat.card L_twist.fixingSubgroup = d := by
     have hbij : Function.Bijective (fun α ↦ (⟨ρ α, ⟨α, rfl⟩⟩ : ρ.range)) :=
@@ -945,12 +945,12 @@ private lemma chebotarev_empty_of_isAlgClosed.{u, v, w}
     have h := Module.finrank_mul_finrank Fq K_n K'
     rw [hKn_rank, hK'_rank] at h
     exact Nat.eq_of_mul_eq_mul_left hn h
-  have hσ_const (c : k_L) : σ c.1 = c.1 ^ (Nat.card Fq ^ n) := by
+  have hσ_const (c : k_L) : σ c.val = c.val ^ (Nat.card Fq ^ n) := by
     have h := congrArg (fun f : k_L ≃ₐ[Fq] k_L ↦ (f c : L))
       (isFrobeniusCompatibleAtDeg_iff Fq K L σ (n : ℤ) |>.mp hcomp)
     rw [galRestrictConstantField_apply_coe, zpow_natCast] at h
     have hpow : ∀ m : ℕ, (((constantFieldFrobenius Fq L) ^ m) c : L) =
-        c.1 ^ (Nat.card Fq ^ m) := by
+        c.val ^ (Nat.card Fq ^ m) := by
       intro m
       induction m with
       | zero => simp
@@ -958,31 +958,31 @@ private lemma chebotarev_empty_of_isAlgClosed.{u, v, w}
         rw [pow_succ', AlgEquiv.mul_apply, constantFieldFrobenius_apply,
           SubmonoidClass.coe_pow, ih, ← pow_mul, pow_succ, Nat.card_eq_fintype_card]
     rwa [hpow n] at h
-  have hσ_pow (m : ℕ) (c : k_L) : (σ ^ m) c.1 = c.1 ^ (Nat.card Fq ^ (n * m)) := by
+  have hσ_pow (m : ℕ) (c : k_L) : (σ ^ m) c.val = c.val ^ (Nat.card Fq ^ (n * m)) := by
     induction m with
     | zero => simp
     | succ k ih =>
       rw [pow_succ', AlgEquiv.mul_apply, ih, map_pow, hσ_const c, ← pow_mul, ← pow_add,
         Nat.mul_succ, add_comm]
-  have hkK_to_kL (c : k_K) : algebraMap K L c.1 ∈ k_L :=
+  have hkK_to_kL (c : k_K) : algebraMap K L c.val ∈ k_L :=
     mem_algebraicClosure_iff.mpr <| by
-      have halg : IsAlgebraic Fq c.1 := mem_algebraicClosure_iff.mp c.2
+      have halg : IsAlgebraic Fq c.val := mem_algebraicClosure_iff.mp c.property
       exact halg.algebraMap
-  have hkK_mem_Kn (c : k_K) : algebraMap K Ω c.1 ∈ K_n := by
+  have hkK_mem_Kn (c : k_K) : algebraMap K Ω c.val ∈ K_n := by
     rw [mem_finiteConstSubfield_iff]
-    let cL : k_L := ⟨algebraMap K L c.1, hkK_to_kL c⟩
-    have hfix : σ cL.1 = cL.1 := σ.commutes c.1
+    let cL : k_L := ⟨algebraMap K L c.val, hkK_to_kL c⟩
+    have hfix : σ cL.val = cL.val := σ.commutes c.val
     have hpow := (hσ_const cL).symm.trans hfix
     rw [IsScalarTower.algebraMap_apply K L Ω]
-    change (algebraMap L Ω cL.1) ^ (Nat.card Fq ^ n) = algebraMap L Ω cL.1
+    change (algebraMap L Ω cL.val) ^ (Nat.card Fq ^ n) = algebraMap L Ω cL.val
     rw [← map_pow, hpow]
-  have hkL_mem_K' (c : k_L) : algebraMap L Ω c.1 ∈ K' := by
+  have hkL_mem_K' (c : k_L) : algebraMap L Ω c.val ∈ K' := by
     rw [mem_finiteConstSubfield_iff]
-    have hd1 : (σ ^ d) c.1 = c.1 := by rw [pow_orderOf_eq_one σ]; rfl
+    have hd1 : (σ ^ d) c.val = c.val := by rw [pow_orderOf_eq_one σ]; rfl
     have hpow := (hσ_pow d c).symm.trans hd1
     rw [← map_pow, hpow]
   let i_kK_kL : k_K →+* k_L :=
-    { toFun := fun c ↦ ⟨algebraMap K L c.1, hkK_to_kL c⟩
+    { toFun := fun c ↦ ⟨algebraMap K L c.val, hkK_to_kL c⟩
       map_one' := Subtype.ext (map_one _), map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
       map_zero' := Subtype.ext (map_zero _), map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _) }
   let _ : Algebra k_K k_L := i_kK_kL.toAlgebra
@@ -991,10 +991,10 @@ private lemma chebotarev_empty_of_isAlgClosed.{u, v, w}
     rw [IsScalarTower.algebraMap_apply Fq K L]
   have _ : IsScalarTower k_K k_L L :=
     ⟨fun a b x ↦ by
-      change (algebraMap K L a.1 * b.1) * x = a.1 • (b.1 * x)
+      change (algebraMap K L a.val * b.val) * x = a.val • (b.val * x)
       rw [Algebra.smul_def, mul_assoc]⟩
   let i_kK_Kn : k_K →+* K_n :=
-    { toFun := fun c ↦ ⟨algebraMap K Ω c.1, hkK_mem_Kn c⟩
+    { toFun := fun c ↦ ⟨algebraMap K Ω c.val, hkK_mem_Kn c⟩
       map_one' := Subtype.ext (map_one _), map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
       map_zero' := Subtype.ext (map_zero _), map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _) }
   let _ : Algebra k_K K_n := i_kK_Kn.toAlgebra
@@ -1007,7 +1007,7 @@ private lemma chebotarev_empty_of_isAlgClosed.{u, v, w}
     rw [hKn_rank] at h
     exact ⟨Module.finrank k_K K_n, h.symm⟩
   let i_kL_K' : k_L →+* K' :=
-    { toFun := fun c ↦ ⟨algebraMap L Ω c.1, hkL_mem_K' c⟩
+    { toFun := fun c ↦ ⟨algebraMap L Ω c.val, hkL_mem_K' c⟩
       map_one' := Subtype.ext (map_one _), map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
       map_zero' := Subtype.ext (map_zero _), map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _) }
   let _ : Algebra k_L K' := i_kL_K'.toAlgebra
@@ -1017,7 +1017,7 @@ private lemma chebotarev_empty_of_isAlgClosed.{u, v, w}
     rw [← IsScalarTower.algebraMap_apply Fq L Ω]
   have _ : IsScalarTower k_K K_n K' := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have _ : IsScalarTower k_K k_L K' := IsScalarTower.of_algebraMap_eq fun c ↦ Subtype.ext <| by
-    change algebraMap K Ω c.1 = algebraMap L Ω (algebraMap K L c.1)
+    change algebraMap K Ω c.val = algebraMap L Ω (algebraMap K L c.val)
     rw [← IsScalarTower.algebraMap_apply K L Ω]
   have _ : FiniteDimensional k_L K' := Module.Finite.of_finite
   have hfL_mul_rank : Module.finrank Fq k_L * Module.finrank k_L K' = n * d := by
@@ -1028,7 +1028,7 @@ private lemma chebotarev_empty_of_isAlgClosed.{u, v, w}
   have _ : IsScalarTower Fq K' L' := isScalarTower_base_constantCompositum Fq L K' Ω
   have hkL_map_L' (a : k_L) : algebraMap k_L L' a = algebraMap K' L' (algebraMap k_L K' a) := by
     apply Subtype.ext
-    change algebraMap L Ω a.1 = algebraMap L' Ω (algebraMap K' L' (algebraMap k_L K' a))
+    change algebraMap L Ω a.val = algebraMap L' Ω (algebraMap K' L' (algebraMap k_L K' a))
     rw [← IsScalarTower.algebraMap_apply K' L' Ω]
     rfl
   have _ : IsScalarTower k_L K' L' :=
@@ -1046,7 +1046,8 @@ private lemma chebotarev_empty_of_isAlgClosed.{u, v, w}
   have hL'_top : constantCompositum L K' L' = ⊤ :=
     (constantCompositum_eq_top_iff L K' Ω L').mpr rfl
   exact chebotarev_twist_bound hK (k_K := k_K) (k_L := k_L) (K_n := K_n) (K' := K') (L' := L')
-    isIntegrallyClosedIn_algebraicClosure (fun c ↦ c.2) rfl rfl hL'_top σ hn hKn_rank hKn_card
+    isIntegrallyClosedIn_algebraicClosure
+        (fun c ↦ c.property) rfl rfl hL'_top σ hn hKn_rank hKn_card
     hK'_rank_Kn hfK_dvd hfL_mul_rank hσ_pow fun c ↦ (hkL_map_L' c).symm
 
 /-- **Explicit Effective Function-Field Chebotarev Density Theorem**: for any finite Galois

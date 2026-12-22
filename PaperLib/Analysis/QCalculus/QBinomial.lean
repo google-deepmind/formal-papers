@@ -216,7 +216,7 @@ $(a; q)_{k + 1} - (a q; q)_{k + 1} = -a (1 - q^{k + 1}) (a q; q)_k$ in any commu
 theorem qPochhammer_sub_mul_succ (a q : R) (k : ℕ) :
     TauCeti.qPochhammer a q (k + 1) - TauCeti.qPochhammer (a * q) q (k + 1) =
       -a * (1 - q ^ (k + 1)) * TauCeti.qPochhammer (a * q) q k := by
-  rw [TauCeti.qPochhammer_succ_left a q k, TauCeti.qPochhammer_succ (a * q) q k,
+  rw [TauCeti.qPochhammer_succ' a q k, TauCeti.qPochhammer_succ (a * q) q k,
     mul_assoc a q (q ^ k), ← pow_succ' q k]
   ring
 
@@ -328,7 +328,7 @@ theorem qPochhammer_mul_inv_pow_eq {q t : K} (hq : q ≠ 0) (ht : t ≠ 0) (k : 
       linear_combination -hqt
     have hch : (k + 2).choose 2 = (k + 1).choose 2 + (k + 1) := by
       rw [Nat.choose_succ_succ' (k + 1) 1, Nat.choose_one_right, add_comm]
-    rw [TauCeti.qPochhammer_succ_left, hshift, ih, hfac, TauCeti.qPochhammer_succ (q / t) q k,
+    rw [TauCeti.qPochhammer_succ', hshift, ih, hfac, TauCeti.qPochhammer_succ (q / t) q k,
       hch, pow_add q ((k + 1).choose 2) (k + 1), mul_inv, pow_succ (-1 : K) k, pow_succ t k]
     ring
 
@@ -615,7 +615,7 @@ private lemma qBinomial_tsum_sub_mul_q (a : 𝕜) {q z : 𝕜} (hq : ‖q‖ < 1
   refine tsum_congr fun k ↦ ?_
   have h1q : 1 - q ^ (k + 1) ≠ 0 := one_sub_pow_succ_ne_zero hq k
   have hqqk : TauCeti.qPochhammer q q k ≠ 0 := qPochhammer_self_ne_zero_of_norm_lt_one hq k
-  rw [TauCeti.qPochhammer_succ_left a q k, TauCeti.qPochhammer_succ q q k, mul_pow, ← pow_succ' q k,
+  rw [TauCeti.qPochhammer_succ' a q k, TauCeti.qPochhammer_succ q q k, mul_pow, ← pow_succ' q k,
     pow_succ' z k]
   field_simp [hqqk, h1q]
 

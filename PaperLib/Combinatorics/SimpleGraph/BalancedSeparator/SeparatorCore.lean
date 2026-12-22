@@ -101,7 +101,7 @@ theorem isBalancedSeparator_iff_fintypeCard [Fintype V] (G : SimpleGraph V) (S :
 theorem isBalancedSeparator_univ (G : SimpleGraph V) :
     IsBalancedSeparator G Set.univ := fun C ↦ by
   obtain ⟨x, -⟩ := C.nonempty_supp
-  exact absurd (Set.mem_univ x.1) x.2
+  exact absurd (Set.mem_univ x.val) x.property
 
 private lemma ncard_le_natCard [Finite V] (S : Set V) : S.ncard ≤ Nat.card V := by
   simpa [Set.ncard_univ] using Set.ncard_le_ncard (Set.subset_univ S) (Set.toFinite _)
@@ -131,12 +131,12 @@ private lemma connected_induce_image_of_induce_connected {G : SimpleGraph V} {U 
     {T : Set U} (hconn : ((G.induce U).induce T).Connected) :
     (G.induce (Subtype.val '' T)).Connected := by
   obtain ⟨⟨x₀, hx₀⟩⟩ := hconn.nonempty
-  have : Nonempty ↑(Subtype.val '' T) := ⟨⟨x₀.1, x₀, hx₀, rfl⟩⟩
+  have : Nonempty ↑(Subtype.val '' T) := ⟨⟨x₀.val, x₀, hx₀, rfl⟩⟩
   refine ⟨fun ⟨_, x, hx, hux⟩ ⟨_, y, hy, huy⟩ ↦ ?_⟩
   subst hux huy
   obtain ⟨p⟩ := hconn.preconnected ⟨x, hx⟩ ⟨y, hy⟩
   let f : ((G.induce U).induce T) →g (G.induce (Subtype.val '' T)) :=
-    { toFun := fun z ↦ ⟨z.1.1, z.1, z.2, rfl⟩, map_rel' := fun h ↦ h }
+    { toFun := fun z ↦ ⟨z.val.val, z.val, z.property, rfl⟩, map_rel' := fun h ↦ h }
   exact ⟨p.map f⟩
 
 private lemma connected_induce_image_supp (G : SimpleGraph V) (R : Set V)
@@ -145,7 +145,7 @@ private lemma connected_induce_image_supp (G : SimpleGraph V) (R : Set V)
 
 private lemma image_supp_subset (G : SimpleGraph V) (R : Set V)
     (C : (G.induce R).ConnectedComponent) : Subtype.val '' C.supp ⊆ R :=
-  fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+  fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
 
 private lemma mem_image_supp_of_adj {G : SimpleGraph V} {R : Set V}
     {C : (G.induce R).ConnectedComponent} {u v : V}
@@ -165,14 +165,15 @@ private lemma ncard_image_supp_le_of_subset_induce [Finite V] {G : SimpleGraph V
     ((Subtype.val '' C.supp).ncard : ℝ) ≤ 2 * (Nat.card V : ℝ) / 3 := by
   obtain ⟨x₀, hx₀⟩ := C.nonempty_supp
   let D : (G.induce R₂).ConnectedComponent :=
-    (G.induce R₂).connectedComponentMk ⟨x₀.1, hsub ⟨x₀, hx₀, rfl⟩⟩
+    (G.induce R₂).connectedComponentMk ⟨x₀.val, hsub ⟨x₀, hx₀, rfl⟩⟩
   have hImg : Subtype.val '' C.supp ⊆ Subtype.val '' D.supp := by
     rintro _ ⟨y, hy, rfl⟩
     obtain ⟨p⟩ := (connected_induce_image_supp G R₁ C).preconnected
-      ⟨x₀.1, x₀, hx₀, rfl⟩ ⟨y.1, y, hy, rfl⟩
-    have hreach : (G.induce R₂).Reachable ⟨x₀.1, hsub ⟨x₀, hx₀, rfl⟩⟩ ⟨y.1, hsub ⟨y, hy, rfl⟩⟩ :=
+      ⟨x₀.val, x₀, hx₀, rfl⟩ ⟨y.val, y, hy, rfl⟩
+    have hreach :
+        (G.induce R₂).Reachable ⟨x₀.val, hsub ⟨x₀, hx₀, rfl⟩⟩ ⟨y.val, hsub ⟨y, hy, rfl⟩⟩ :=
       ⟨p.map (G.induceHomOfLE hsub).toHom⟩
-    exact ⟨⟨y.1, hsub ⟨y, hy, rfl⟩⟩,
+    exact ⟨⟨y.val, hsub ⟨y, hy, rfl⟩⟩,
       (D.mem_supp_iff _).mpr (ConnectedComponent.eq.mpr hreach.symm), rfl⟩
   exact (Nat.cast_le.mpr (Set.ncard_le_ncard hImg (Set.toFinite _))).trans (hR₂ D)
 
@@ -220,8 +221,8 @@ theorem existsUnique_heavy_component [Finite V] (G : SimpleGraph V)
     push Not at hnot
     obtain ⟨C₀, hC₀⟩ := hnot
     obtain ⟨x₀, hx₀⟩ := C₀.nonempty_supp
-    refine ⟨G.connectedComponentMk x₀.1, lt_of_lt_of_le hC₀ ?_⟩
-    have hsub : Subtype.val '' C₀.supp ⊆ (G.connectedComponentMk x₀.1).supp := by
+    refine ⟨G.connectedComponentMk x₀.val, lt_of_lt_of_le hC₀ ?_⟩
+    have hsub : Subtype.val '' C₀.supp ⊆ (G.connectedComponentMk x₀.val).supp := by
       rintro _ ⟨y, hy, rfl⟩
       have hreach : (G.induce (∅ : Set V)ᶜ).Reachable x₀ y :=
         ConnectedComponent.exact
@@ -270,7 +271,7 @@ theorem relExternalNeighborSet_mono_left {G : SimpleGraph V} {H₁ H₂ U : Set 
 theorem relExternalNeighborSet_eq_image_externalNeighborSet_induce (G : SimpleGraph V)
     {H U : Set V} (hU : U ⊆ H) :
     relExternalNeighborSet G H U =
-      Subtype.val '' ((G.induce H).externalNeighborSet {x : H | x.1 ∈ U}) := by
+      Subtype.val '' ((G.induce H).externalNeighborSet {x : H | x.val ∈ U}) := by
   ext v
   simp only [mem_relExternalNeighborSet_iff, Set.mem_image]
   constructor
@@ -285,7 +286,7 @@ theorem relExternalNeighborSet_eq_image_externalNeighborSet_induce (G : SimpleGr
 `SimpleGraph.externalNeighborSet` on the induced subgraph `G.induce H`. -/
 theorem ncard_relExternalNeighborSet_eq_induce (G : SimpleGraph V) {H U : Set V} (hU : U ⊆ H) :
     (relExternalNeighborSet G H U).ncard =
-      ((G.induce H).externalNeighborSet {x : H | x.1 ∈ U}).ncard := by
+      ((G.induce H).externalNeighborSet {x : H | x.val ∈ U}).ncard := by
   rw [relExternalNeighborSet_eq_image_externalNeighborSet_induce G hU,
     Set.ncard_image_of_injective _ Subtype.val_injective]
 
@@ -308,7 +309,7 @@ theorem hitting_set_on_induce_to_ambient {G : SimpleGraph V} {h : ℕ} {ℓ B : 
       (∃ T₀ : Set V, T₀.Nonempty ∧ T₀ ⊆ U ∧ (G.induce T₀).Connected ∧
         (∀ i : Fin h, (T₀ ∩ A i).Nonempty) ∧ (T₀.ncard : ℝ) ≤ B) := by
   intro A hAsub hAcard
-  let A' : Fin h → Set U := fun i ↦ {x : U | x.1 ∈ A i}
+  let A' : Fin h → Set U := fun i ↦ {x : U | x.val ∈ A i}
   have hUcard : Nat.card U = U.ncard := Nat.card_coe_set_eq U
   have hA'card : ∀ i, (A' i).ncard = (A i).ncard := fun i ↦ by
     have hEq : Subtype.val '' A' i = A i := by
@@ -318,8 +319,8 @@ theorem hitting_set_on_induce_to_ambient {G : SimpleGraph V} {h : ℕ} {ℓ B : 
   rcases hsub A' (fun i ↦ by rw [hUcard, hA'card i]; exact hAcard i) with
     ⟨W, hWne, hWcard, hWnbr⟩ | ⟨T₀, hTne, hTconn, hThit, hTcard⟩
   · left
-    have hWsub : Subtype.val '' W ⊆ U := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
-    have hWeq : {x : U | x.1 ∈ Subtype.val '' W} = W := by
+    have hWsub : Subtype.val '' W ⊆ U := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
+    have hWeq : {x : U | x.val ∈ Subtype.val '' W} = W := by
       ext x
       exact ⟨fun ⟨y, hy, hxy⟩ ↦ Subtype.ext hxy ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
     refine ⟨Subtype.val '' W, hWne.image _, hWsub, ?_, ?_⟩
@@ -328,11 +329,11 @@ theorem hitting_set_on_induce_to_ambient {G : SimpleGraph V} {h : ℕ} {ℓ B : 
         Set.ncard_image_of_injective _ Subtype.val_injective]
       exact hWnbr
   · right
-    refine ⟨Subtype.val '' T₀, hTne.image _, fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2,
+    refine ⟨Subtype.val '' T₀, hTne.image _, fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property,
       connected_induce_image_of_induce_connected hTconn, ?_, ?_⟩
     · intro i
       obtain ⟨x, hxT, hxA⟩ := hThit i
-      exact ⟨x.1, ⟨x, hxT, rfl⟩, hxA⟩
+      exact ⟨x.val, ⟨x, hxT, rfl⟩, hxA⟩
     · rwa [Set.ncard_image_of_injective _ Subtype.val_injective]
 
 /-- The `r`-step walk-distance ball $B_r(C)$ inside `G[U]` around the relative external
@@ -384,23 +385,23 @@ theorem connected_induce_union_relNeighborBall {G : SimpleGraph V} {U C : Set V}
     fun {c} hc ↦
       (hC.preconnected ⟨c₀, hc₀⟩ ⟨c, hc⟩).map (G.induceHomOfLE Set.subset_union_left).toHom
   have hwalk : ∀ {a b : U} (q : (G.induce U).Walk a b) (k : ℕ),
-      q.length ≤ k → k ≤ r → (ha : a.1 ∈ relNeighborBall G U C (r - k)) →
+      q.length ≤ k → k ≤ r → (ha : a.val ∈ relNeighborBall G U C (r - k)) →
       (G.induce (C ∪ relNeighborBall G U C r)).Reachable
-        ⟨c₀, Or.inl hc₀⟩ ⟨a.1, Or.inr (relNeighborBall_mono G U C (Nat.sub_le r k) ha)⟩ →
-      ∀ hb : b.1 ∈ relNeighborBall G U C r,
-        (G.induce (C ∪ relNeighborBall G U C r)).Reachable ⟨c₀, Or.inl hc₀⟩ ⟨b.1, Or.inr hb⟩ := by
+        ⟨c₀, Or.inl hc₀⟩ ⟨a.val, Or.inr (relNeighborBall_mono G U C (Nat.sub_le r k) ha)⟩ →
+      ∀ hb : b.val ∈ relNeighborBall G U C r,
+        (G.induce (C ∪ relNeighborBall G U C r)).Reachable ⟨c₀, Or.inl hc₀⟩ ⟨b.val, Or.inr hb⟩ := by
     intro a b q
     induction q with
     | nil => intro _ _ _ _ hr_a _; exact hr_a
     | @cons a a' b hadj q' ih =>
       intro k hq hk ha hr_a hb
       simp only [Walk.length_cons] at hq
-      have ha' : a'.1 ∈ relNeighborBall G U C (r - (k - 1)) := by
+      have ha' : a'.val ∈ relNeighborBall G U C (r - (k - 1)) := by
         rcases ha with ⟨_, u₀, hu₀, p₀, hp₀⟩
-        exact ⟨a'.2, u₀, hu₀, p₀.concat hadj, by simp only [Walk.length_concat]; omega⟩
+        exact ⟨a'.property, u₀, hu₀, p₀.concat hadj, by simp only [Walk.length_concat]; omega⟩
       have hadj' : (G.induce (C ∪ relNeighborBall G U C r)).Adj
-          ⟨a.1, Or.inr (relNeighborBall_mono G U C (Nat.sub_le r k) ha)⟩
-          ⟨a'.1, Or.inr (relNeighborBall_mono G U C (Nat.sub_le r (k - 1)) ha')⟩ := hadj
+          ⟨a.val, Or.inr (relNeighborBall_mono G U C (Nat.sub_le r k) ha)⟩
+          ⟨a'.val, Or.inr (relNeighborBall_mono G U C (Nat.sub_le r (k - 1)) ha')⟩ := hadj
       exact ih (k - 1) (by omega) (by omega) ha' (hr_a.trans hadj'.reachable) hb
   have hto : ∀ z : ↑(C ∪ relNeighborBall G U C r),
       (G.induce (C ∪ relNeighborBall G U C r)).Reachable ⟨c₀, Or.inl hc₀⟩ z := by
@@ -446,7 +447,7 @@ theorem relExternalNeighborSet_union_relNeighborBall {G : SimpleGraph V} {U C : 
       subst this
       exact hvBr (relNeighborBall_mono G U C (Nat.zero_le r) (by simpa using hu))
     obtain ⟨w, hadj, q, hq⟩ := exists_adj_of_walk_le_succ p.reverse (by simpa using hp) hne
-    exact ⟨w.1, Or.inr ⟨w.2, u, hu, q, hq⟩, hadj⟩
+    exact ⟨w.val, Or.inr ⟨w.property, u, hu, q, hq⟩, hadj⟩
 
 end RelativeNeighborhood
 
@@ -465,10 +466,12 @@ theorem isMinor_completeGraph_of_branch_family [Finite V] {G : SimpleGraph V} {K
     IsMinor (completeGraph (Fin K.ncard)) G := by
   let e : Fin K.ncard ≃ K := (Finite.equivFinOfCardEq (Nat.card_coe_set_eq K)).symm
   rw [isMinor_iff]
-  refine ⟨fun i ↦ (e i).1, (isMinorModel_iff _ _ _).mpr
-    ⟨fun i ↦ hne _ (e i).2, fun i ↦ hconn _ (e i).2, ?_, ?_⟩⟩
-  · exact fun i j hij ↦ hdisj (e i).2 (e j).2 (fun hEq ↦ hij (e.injective (Subtype.ext hEq)))
-  · exact fun i j hij ↦ hadj _ (e i).2 _ (e j).2 (fun hEq ↦ hij (e.injective (Subtype.ext hEq)))
+  refine ⟨fun i ↦ (e i).val, (isMinorModel_iff _ _ _).mpr
+    ⟨fun i ↦ hne _ (e i).property, fun i ↦ hconn _ (e i).property, ?_, ?_⟩⟩
+  · exact fun i j hij ↦ hdisj (e i).property (e j).property (fun hEq ↦ hij (e.injective
+      (Subtype.ext hEq)))
+  · exact fun i j hij ↦ hadj _ (e i).property _ (e j).property (fun hEq ↦ hij (e.injective
+      (Subtype.ext hEq)))
 
 /-- Monotonicity of complete-graph minors in the clique order. -/
 theorem isMinor_completeGraph_of_le {G : SimpleGraph V} {m k : ℕ} (hmk : m ≤ k)
@@ -847,11 +850,11 @@ private lemma reachable_induce_of_mem_walk_support {W : Type*} {H : SimpleGraph 
 
 private lemma ncard_walk_support_diff_le [Finite V] {G : SimpleGraph V} {U : Set V}
     {u v : U} (p : (G.induce U).Walk u v) :
-    ((Subtype.val '' {x : U | x ∈ p.support}) \ {v.1}).ncard ≤ p.length := by
+    ((Subtype.val '' {x : U | x ∈ p.support}) \ {v.val}).ncard ≤ p.length := by
   classical
   let q := p.reverse
   let L : List V := q.support.tail.map Subtype.val
-  have hsub : (Subtype.val '' {x : U | x ∈ p.support}) \ {v.1} ⊆ (L.toFinset : Set V) := by
+  have hsub : (Subtype.val '' {x : U | x ∈ p.support}) \ {v.val} ⊆ (L.toFinset : Set V) := by
     rintro w ⟨⟨x, hx, rfl⟩, hne⟩
     have hx' : x ∈ q.support := by
       simpa only [q, Walk.support_reverse, List.mem_reverse] using Set.mem_ofPred_eq.mp hx
@@ -860,7 +863,7 @@ private lemma ncard_walk_support_diff_le [Finite V] {G : SimpleGraph V} {U : Set
     rcases hx' with rfl | hxtail
     · exact absurd rfl hne
     · exact Finset.mem_coe.mpr (List.mem_toFinset.mpr (List.mem_map_of_mem hxtail))
-  calc ((Subtype.val '' {x : U | x ∈ p.support}) \ {v.1}).ncard
+  calc ((Subtype.val '' {x : U | x ∈ p.support}) \ {v.val}).ncard
       ≤ L.toFinset.card := by
         simpa only [Set.ncard_coe_finset] using Set.ncard_le_ncard hsub (Set.toFinite _)
     _ ≤ L.length := List.toFinset_card_le L
@@ -972,35 +975,35 @@ theorem exists_modification_of_isSeparatorTriple [Finite V] {G : SimpleGraph V} 
             hmodB ⟨C, hCK, Z, hZne, hZsub, hZhalf, hCZconn, hbd⟩)
       let s : ℕ := K.ncard
       have hs_pos : 0 < s :=
-        (Set.ncard_pos (Set.toFinite K)).mpr (Set.nonempty_iff_ne_empty.mpr hKempty)
+        (Set.ncard_pos (Set.toFinite K)).mpr (Set.ne_empty_iff_nonempty.mp hKempty)
       have hsh : s < h := ncard_lt_of_isSeparatorTriple hfree htrip
       let e : Fin s ≃ K := (Finite.equivFinOfCardEq (Nat.card_coe_set_eq K)).symm
       let A : Fin h → Set V := fun i ↦
-        if hi : i.1 < s then relNeighborBall G U (e ⟨i.1, hi⟩).1 R
-        else relNeighborBall G U (e ⟨0, hs_pos⟩).1 R
+        if hi : i.val < s then relNeighborBall G U (e ⟨i.val, hi⟩).val R
+        else relNeighborBall G U (e ⟨0, hs_pos⟩).val R
       have hAsub : ∀ i : Fin h, A i ⊆ U := fun i ↦ by
         dsimp only [A]; split_ifs <;> exact relNeighborBall_subset G U _ R
       have hAcard : ∀ i : Fin h, (U.ncard : ℝ) / (h : ℝ) ≤ ((A i).ncard : ℝ) := fun i ↦ by
         dsimp only [A]; split_ifs with hi
-        · exact hball_large _ (e ⟨i.1, hi⟩).2
-        · exact hball_large _ (e ⟨0, hs_pos⟩).2
+        · exact hball_large _ (e ⟨i.val, hi⟩).property
+        · exact hball_large _ (e ⟨0, hs_pos⟩).property
       rcases hHit A hAsub hAcard with hmodC | ⟨T₀, hT₀ne, hT₀sub, hT₀conn, hT₀hit, hT₀card⟩
       · exact Or.inr (Or.inr hmodC)
       · left
         have hpath : ∀ j : Fin s,
-            ∃ (v : U) (u : V) (hu : u ∈ relExternalNeighborSet G U (e j).1), v.1 ∈ T₀ ∧
+            ∃ (v : U) (u : V) (hu : u ∈ relExternalNeighborSet G U (e j).val), v.val ∈ T₀ ∧
               ∃ p : (G.induce U).Walk ⟨u, (mem_relExternalNeighborSet_iff.mp hu).1⟩ v,
                 p.length ≤ R := by
           intro j
-          have hhit := hT₀hit ⟨j.1, lt_trans j.2 hsh⟩
-          simp only [A, j.2, ↓reduceDIte] at hhit
+          have hhit := hT₀hit ⟨j.val, lt_trans j.isLt hsh⟩
+          simp only [A, j.isLt, ↓reduceDIte] at hhit
           obtain ⟨w, hwT₀, hwU, u, hu, p, hp⟩ := hhit
           exact ⟨⟨w, hwU⟩, u, hu, hwT₀, p, hp⟩
         choose v u huN hvT₀ p hp using hpath
         let P : Fin s → Set V := fun j ↦ Subtype.val '' {x : U | x ∈ (p j).support}
         let T : Set V := T₀ ∪ ⋃ j : Fin s, P j
         have hTsub : T ⊆ U :=
-          Set.union_subset hT₀sub (Set.iUnion_subset fun j _ ⟨x, _, hx⟩ ↦ hx ▸ x.2)
+          Set.union_subset hT₀sub (Set.iUnion_subset fun j _ ⟨x, _, hx⟩ ↦ hx ▸ x.property)
         have hTconn : (G.induce T).Connected := by
           obtain ⟨⟨t₀, ht₀⟩⟩ := hT₀conn.nonempty
           have : Nonempty T := ⟨⟨t₀, Or.inl ht₀⟩⟩
@@ -1012,29 +1015,29 @@ theorem exists_modification_of_isSeparatorTriple [Finite V] {G : SimpleGraph V} 
             rintro ⟨w, hwT₀ | hwU⟩
             · exact hreach_T₀ hwT₀
             · rcases Set.mem_iUnion.mp hwU with ⟨j, x, hx, rfl⟩
-              have hS : ∀ y ∈ (p j).support, y ∈ {y : U | y.1 ∈ T} :=
+              have hS : ∀ y ∈ (p j).support, y ∈ {y : U | y.val ∈ T} :=
                 fun y hy ↦ Or.inr (Set.mem_iUnion.mpr ⟨j, y, hy, rfl⟩)
-              let f : ((G.induce U).induce {y : U | y.1 ∈ T}) →g (G.induce T) :=
-                { toFun := fun z ↦ ⟨z.1.1, z.2⟩, map_rel' := fun h ↦ h }
+              let f : ((G.induce U).induce {y : U | y.val ∈ T}) →g (G.induce T) :=
+                { toFun := fun z ↦ ⟨z.val.val, z.property⟩, map_rel' := fun h ↦ h }
               have hr := (reachable_induce_of_mem_walk_support (p j) hS hx).map f
               exact (hreach_T₀ (hvT₀ j)).trans hr.symm
           exact ⟨fun x y ↦ (hto x).symm.trans (hto y)⟩
         have hThit : ∀ C ∈ K, (T ∩ relExternalNeighborSet G U C).Nonempty := by
           intro C hCK
           let j : Fin s := e.symm ⟨C, hCK⟩
-          have hej : (e j).1 = C := congrArg Subtype.val (e.apply_symm_apply ⟨C, hCK⟩)
+          have hej : (e j).val = C := congrArg Subtype.val (e.apply_symm_apply ⟨C, hCK⟩)
           exact ⟨u j, Or.inr (Set.mem_iUnion.mpr ⟨j, ⟨u j,
             (mem_relExternalNeighborSet_iff.mp (huN j)).1⟩, (p j).start_mem_support, rfl⟩),
             hej ▸ huN j⟩
         have hTcard : (T.ncard : ℝ) ≤ B := by
-          have hTsub' : T ⊆ T₀ ∪ ⋃ j ∈ (Finset.univ : Finset (Fin s)), (P j \ {(v j).1}) := by
+          have hTsub' : T ⊆ T₀ ∪ ⋃ j ∈ (Finset.univ : Finset (Fin s)), (P j \ {(v j).val}) := by
             rintro w (hwT₀ | hwU)
             · exact Or.inl hwT₀
             · rcases Set.mem_iUnion.mp hwU with ⟨j, hwPj⟩
-              by_cases hwv : w = (v j).1
+              by_cases hwv : w = (v j).val
               · exact Or.inl (hwv ▸ hvT₀ j)
               · exact Or.inr (Set.mem_biUnion (Finset.mem_univ j) ⟨hwPj, hwv⟩)
-          have hsum_le : ∑ j : Fin s, (P j \ {(v j).1}).ncard ≤ s * R :=
+          have hsum_le : ∑ j : Fin s, (P j \ {(v j).val}).ncard ≤ s * R :=
             (Finset.sum_le_sum fun j _ ↦ (ncard_walk_support_diff_le (p j)).trans (hp j)).trans_eq
               (by simp)
           have hTle : (T.ncard : ℝ) ≤ (T₀.ncard : ℝ) + (s : ℝ) * (R : ℝ) := by
@@ -1061,15 +1064,17 @@ private lemma subset_of_no_crossing_edges {G : SimpleGraph V} {R A : Set V}
     (C : (G.induce R).ConnectedComponent) :
     Subtype.val '' C.supp ⊆ A ∨ Subtype.val '' C.supp ⊆ Aᶜ := by
   obtain ⟨x₀, hx₀⟩ := C.nonempty_supp
-  have hwalk : ∀ {a b : R} (_ : (G.induce R).Walk a b), (a.1 ∈ A ↔ b.1 ∈ A) := by
+  have hwalk : ∀ {a b : R} (_ : (G.induce R).Walk a b), (a.val ∈ A ↔ b.val ∈ A) := by
     intro a b p
     induction p with
     | nil => rfl
     | @cons a a' _ hadj _ ih =>
       exact (Iff.intro
-        (fun ha ↦ by_contra fun ha' ↦ hnocross a.1 ⟨a.2, ha⟩ a'.1 ⟨a'.2, ha'⟩ hadj)
-        (fun ha' ↦ by_contra fun ha ↦ hnocross a'.1 ⟨a'.2, ha'⟩ a.1 ⟨a.2, ha⟩ hadj.symm)).trans ih
-  by_cases hx₀A : x₀.1 ∈ A
+        (fun ha ↦ by_contra fun ha' ↦ hnocross a.val ⟨a.property, ha⟩ a'.val ⟨a'.property, ha'⟩
+            hadj)
+        (fun ha' ↦ by_contra fun ha ↦ hnocross a'.val ⟨a'.property, ha'⟩ a.val ⟨a.property, ha⟩
+            hadj.symm)).trans ih
+  by_cases hx₀A : x₀.val ∈ A
   · left
     rintro _ ⟨y, hy, rfl⟩
     obtain ⟨p⟩ := ConnectedComponent.exact

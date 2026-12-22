@@ -43,6 +43,10 @@ on Lovász's Clique Replication Theorem
 - `SimpleGraph.isPerfect_compl_addTrueTwin_cycleGraph_four`,
   `SimpleGraph.chromaticNumber_compl_cycleGraph_four`,
   `SimpleGraph.chromaticNumber_compl_cycleGraph_five`
+
+## References
+
+* Veronica Phan, *Quasiperfect graph*, arXiv:2208.14894 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,7 +246,7 @@ private lemma colorable_compl_indepNum_aux :
             obtain ⟨x, hx⟩ := hKhit I hI_max
             rw [Finset.mem_inter, Finset.mem_map] at hx
             obtain ⟨hxK, y, _, rfl⟩ := hx
-            exact y.2 hxK
+            exact y.property hxK
           omega
         have hle2 : H.indepNum ≤ H'.indepNum + 1 := by
           obtain ⟨I, hI_max, hv₀I⟩ := hKmem v₀ hv₀K
@@ -302,7 +306,7 @@ theorem IsPerfect.compl_of_weakPerfect {V : Type*} {G : SimpleGraph V} (hG : G.I
   have : Finite S := hS.to_subtype
   have hind : Gᶜ.induce S = (G.induce S)ᶜ := by
     ext x y
-    simp [Subtype.coe_ne_coe]
+    simp
   rw [hind, (hG.induce S).chromaticNumber_compl_eq_indepNum, cliqueNum_compl]
 
 /-- **Lovász's Weak Perfect Graph Theorem (Biconditional)**: a simple graph `G` on an arbitrary

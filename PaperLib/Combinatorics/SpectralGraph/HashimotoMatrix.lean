@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Dart
+public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
@@ -22,9 +23,11 @@ import Mathlib.Tactic.Ring
 This module develops the combinatorics and linear algebra of the Hashimoto (non-backtracking)
 edge adjacency matrix of a finite simple graph `G`:
 
-1. **Dart adjacency, dart involution, and Hashimoto non-backtracking matrices**:
-   `SimpleGraph.dartAdjMatrix`, `SimpleGraph.dartInvMatrix`, `SimpleGraph.hashimotoMatrix`, and
-   the Hadamard identity `SimpleGraph.dartInvMatrix_eq_hadamard`.
+1. **Dart adjacency, involution, incidence, and Hashimoto non-backtracking matrices**:
+   `SimpleGraph.dartAdjMatrix`, `SimpleGraph.dartInvMatrix`, `SimpleGraph.hashimotoMatrix`,
+   `SimpleGraph.dartSrcIncidence`, `SimpleGraph.dartTgtIncidence`, their algebraic relations,
+   the Hadamard identity `SimpleGraph.dartInvMatrix_eq_hadamard`, and the involution pencil
+   determinant `SimpleGraph.det_smul_one_add_smul_dartInvMatrix`.
 2. **Bass's determinant identity**:
    the polynomial/ring identity `SimpleGraph.bass_det_identity`, its unit specialization
    `SimpleGraph.bass_det_identity_of_isUnit`, and the division-free specialization
@@ -40,7 +43,9 @@ edge adjacency matrix of a finite simple graph `G`:
 ## Main declarations
 
 - `SimpleGraph.dartAdjMatrix`, `SimpleGraph.dartInvMatrix`, `SimpleGraph.hashimotoMatrix`,
-  `SimpleGraph.dartInvMatrix_eq_hadamard`: dart transition matrices and Hadamard identity.
+  `SimpleGraph.dartSrcIncidence`, `SimpleGraph.dartTgtIncidence`,
+  `SimpleGraph.dartInvMatrix_eq_hadamard`, `SimpleGraph.det_smul_one_add_smul_dartInvMatrix`:
+  dart transition and incidence matrices, algebraic factorizations, and determinant identities.
 - `SimpleGraph.bass_det_identity`, `SimpleGraph.bass_det_identity_of_isUnit`,
   `SimpleGraph.bass_det_identity_of_card_le`: Bass's determinant identity over commutative rings.
 - `SimpleGraph.ClosedReducedDartWalk`, `SimpleGraph.ClosedReducedDartWalk.IsPrimitive`,
@@ -49,9 +54,14 @@ edge adjacency matrix of a finite simple graph `G`:
 - `SimpleGraph.trace_hashimotoMatrix_pow_eq_card`,
   `SimpleGraph.trace_hashimotoMatrix_pow_eq_sum_divisors`,
   `SimpleGraph.mul_primeReducedCycleCount_eq_sum_moebius`: trace and Möbius inversion formulas.
+
+## References
+
+* Yusuke Ide, Takashi Komatsu, Norio Konno, Iwao Sato, *Metzler/Zeta Correspondence*,
+  arXiv:2205.00457 (2022) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix Finset Polynomial
 
@@ -65,7 +75,7 @@ variable {V : Type*} (G : SimpleGraph V) [DecidableEq V]
 
 /-- The dart adjacency matrix `B` on `G.Dart`, with `(e, f)` entry `1` if `e.snd = f.fst` and `0`
 otherwise. -/
-def dartAdjMatrix (R : Type*) [Zero R] [One R] : Matrix G.Dart G.Dart R :=
+@[expose] def dartAdjMatrix (R : Type*) [Zero R] [One R] : Matrix G.Dart G.Dart R :=
   Matrix.of fun e f ↦ if e.snd = f.fst then 1 else 0
 
 /-- Definitional equation for `SimpleGraph.dartAdjMatrix`. -/
@@ -79,7 +89,7 @@ theorem dartAdjMatrix_apply (R : Type*) [Zero R] [One R] (e f : G.Dart) :
 
 /-- The dart involution (reversal) matrix `J₀` on `G.Dart`, with `(e, f)` entry `1` if
 `f = e.symm` and `0` otherwise. -/
-def dartInvMatrix (R : Type*) [Zero R] [One R] : Matrix G.Dart G.Dart R :=
+@[expose] def dartInvMatrix (R : Type*) [Zero R] [One R] : Matrix G.Dart G.Dart R :=
   Matrix.of fun e f ↦ if f = e.symm then 1 else 0
 
 /-- Definitional equation for `SimpleGraph.dartInvMatrix`. -/
@@ -92,7 +102,7 @@ theorem dartInvMatrix_apply (R : Type*) [Zero R] [One R] (e f : G.Dart) :
     G.dartInvMatrix R e f = if f = e.symm then 1 else 0 := rfl
 
 /-- The Hashimoto (non-backtracking) edge adjacency matrix `T = B - J₀` on `G.Dart`. -/
-def hashimotoMatrix (R : Type*) [Ring R] : Matrix G.Dart G.Dart R :=
+@[expose] def hashimotoMatrix (R : Type*) [Ring R] : Matrix G.Dart G.Dart R :=
   G.dartAdjMatrix R - G.dartInvMatrix R
 
 /-- Definitional equation for `SimpleGraph.hashimotoMatrix`. -/
@@ -158,92 +168,125 @@ theorem RingHom.map_hashimotoMatrix {R S : Type*} [Ring R] [Ring S] (φ : R →+
 
 end HashimotoMatrices
 
-/-! ### 2. Bass's Determinant Identity -/
+section DartIncidence
 
-section BassDeterminant
+variable {V : Type*} (G : SimpleGraph V) (R : Type*) [DecidableEq V] [Zero R] [One R]
 
-variable {V : Type*} (G : SimpleGraph V) [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+/-- The dart source incidence matrix `S : Matrix V G.Dart R` (`1` iff `d.fst = v`). -/
+@[expose] def dartSrcIncidence : Matrix V G.Dart R := Matrix.of fun v d ↦ if d.fst = v then 1 else 0
 
-private def dartInMatrix (R : Type*) [Zero R] [One R] : Matrix V G.Dart R :=
-  Matrix.of fun v e ↦ if e.fst = v then 1 else 0
+/-- Definitional expansion of `SimpleGraph.dartSrcIncidence`. -/
+theorem dartSrcIncidence_def :
+    G.dartSrcIncidence R = Matrix.of fun v d ↦ if d.fst = v then 1 else 0 := rfl
 
-private def dartOutMatrix (R : Type*) [Zero R] [One R] : Matrix V G.Dart R :=
-  Matrix.of fun v e ↦ if e.snd = v then 1 else 0
+/-- Entrywise evaluation of `SimpleGraph.dartSrcIncidence`. -/
+@[simp] theorem dartSrcIncidence_apply (v : V) (d : G.Dart) :
+    G.dartSrcIncidence R v d = if d.fst = v then 1 else 0 := rfl
 
-omit [DecidableRel G.Adj] in
-private lemma dartOutMatrix_transpose_mul_dartInMatrix (R : Type*) [Semiring R] :
-    (dartOutMatrix G R)ᵀ * dartInMatrix G R = G.dartAdjMatrix R := by
-  ext e f; simp only [Matrix.mul_apply, Matrix.transpose_apply, dartOutMatrix, dartInMatrix,
-    Matrix.of_apply, dartAdjMatrix_apply]
-  rw [Finset.sum_eq_single e.snd]
-  · simp [eq_comm]
-  · intro v _ hne; simp [Ne.symm hne]
-  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+/-- The dart target incidence matrix `T : Matrix V G.Dart R` (`1` iff `d.snd = v`). -/
+@[expose] def dartTgtIncidence : Matrix V G.Dart R := Matrix.of fun v d ↦ if d.snd = v then 1 else 0
 
-private lemma dartInMatrix_mul_dartOutMatrix_transpose (R : Type*) [Semiring R] :
-    dartInMatrix G R * (dartOutMatrix G R)ᵀ = G.adjMatrix R := by
-  ext v w; simp only [Matrix.mul_apply, Matrix.transpose_apply, dartInMatrix, dartOutMatrix,
-    Matrix.of_apply, adjMatrix_apply, mul_ite, mul_one, mul_zero]
-  by_cases hadj : G.Adj v w
-  · simp only [hadj, ↓reduceIte]; let d₀ : G.Dart := ⟨(v, w), hadj⟩
-    rw [Finset.sum_eq_single d₀]
-    · simp [d₀]
-    · intro d _ hd
-      have hne : ¬ (d.fst = v ∧ d.snd = w) := fun ⟨h1, h2⟩ ↦ hd (Dart.ext _ _ (Prod.ext h1 h2))
-      by_cases h1 : d.fst = v
-      · simp [show d.snd ≠ w from fun h2 ↦ hne ⟨h1, h2⟩]
-      · simp [h1]
-    · intro hmem; exact absurd (Finset.mem_univ d₀) hmem
-  · simp only [hadj, ↓reduceIte]; refine Finset.sum_eq_zero fun d _ ↦ ?_
-    by_cases h1 : d.fst = v
-    · simp [show d.snd ≠ w from fun h2 ↦ hadj (h1 ▸ h2 ▸ d.adj)]
-    · simp [h1]
+/-- Definitional expansion of `SimpleGraph.dartTgtIncidence`. -/
+theorem dartTgtIncidence_def :
+    G.dartTgtIncidence R = Matrix.of fun v d ↦ if d.snd = v then 1 else 0 := rfl
 
-private lemma dartInMatrix_mul_dartInMatrix_transpose (R : Type*) [Semiring R] :
-    dartInMatrix G R * (dartInMatrix G R)ᵀ = Matrix.diagonal (fun v ↦ (G.degree v : R)) := by
-  ext v w; simp only [Matrix.mul_apply, Matrix.transpose_apply, dartInMatrix, Matrix.of_apply,
-    Matrix.diagonal_apply, mul_ite, mul_one, mul_zero]
-  by_cases hvw : v = w
-  · subst hvw; simp only [↓reduceIte, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
+/-- Entrywise evaluation of `SimpleGraph.dartTgtIncidence`. -/
+@[simp] theorem dartTgtIncidence_apply (v : V) (d : G.Dart) :
+    G.dartTgtIncidence R v d = if d.snd = v then 1 else 0 := rfl
+
+end DartIncidence
+
+section DartIncidenceIdentities
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (R : Type*)
+
+/-- Source incidence times its transpose equals the degree matrix: `S * Sᵀ = D`. -/
+theorem dartSrcIncidence_mul_transpose [DecidableRel G.Adj] [NonAssocSemiring R] :
+    G.dartSrcIncidence R * (G.dartSrcIncidence R)ᵀ = G.degMatrix R := by
+  ext u v; simp only [Matrix.mul_apply, Matrix.transpose_apply, dartSrcIncidence_apply,
+    degMatrix, Matrix.diagonal_apply, mul_ite, mul_one, mul_zero]
+  by_cases huv : u = v
+  · subst huv; simp only [↓reduceIte, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
     congr 1; rw [← G.card_neighborSet_eq_degree]
     refine Finset.card_bij
-      (fun d hd ↦ (⟨d.snd, (Finset.mem_filter.mp hd).2 ▸ d.adj⟩ : G.neighborSet v))
+      (fun d hd ↦ (⟨d.snd, (Finset.mem_filter.mp hd).2 ▸ d.adj⟩ : G.neighborSet u))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun d₁ hd₁ d₂ hd₂ hsnd ↦ by
         rw [Finset.mem_filter] at hd₁ hd₂
         exact Dart.ext _ _ (Prod.ext (hd₁.2.trans hd₂.2.symm) (congrArg Subtype.val hsnd)))
-      (fun u _ ↦ ⟨⟨(v, u.1), u.2⟩, by simp, Subtype.ext rfl⟩)
-  · simp only [hvw, ↓reduceIte]; refine Finset.sum_eq_zero fun d _ ↦ ?_
-    by_cases h1 : d.fst = v
-    · simp [show d.fst ≠ w from fun h2 ↦ hvw (h1.symm.trans h2)]
+      (fun w _ ↦ ⟨⟨(u, w.val), w.property⟩, by simp, Subtype.ext rfl⟩)
+  · simp only [huv, ↓reduceIte]; refine Finset.sum_eq_zero fun d _ ↦ ?_
+    by_cases h1 : d.fst = u
+    · simp [show d.fst ≠ v from fun h2 ↦ huv (h1.symm.trans h2)]
     · simp [h1]
 
-private lemma dartInMatrix_mul_dartInvMatrix (R : Type*) [Semiring R] :
-    dartInMatrix G R * G.dartInvMatrix R = dartOutMatrix G R := by
-  ext v e; simp only [Matrix.mul_apply, dartInMatrix, dartInvMatrix_apply, dartOutMatrix,
-    Matrix.of_apply]
+/-- Source incidence times dart involution equals target incidence: `S * J₀ = T`. -/
+theorem dartSrcIncidence_mul_dartInvMatrix [DecidableRel G.Adj] [Semiring R] :
+    G.dartSrcIncidence R * G.dartInvMatrix R = G.dartTgtIncidence R := by
+  ext v e; simp only [Matrix.mul_apply, dartSrcIncidence_apply, dartInvMatrix_apply,
+    dartTgtIncidence_apply]
   rw [Finset.sum_eq_single e.symm]
   · simp [Dart.symm_symm]
   · intro d _ hne; simp [show e ≠ d.symm from fun h ↦ hne (by subst h; simp)]
   · intro hnot; exact absurd (Finset.mem_univ _) hnot
 
-private lemma dartOutMatrix_mul_dartOutMatrix_transpose (R : Type*) [Semiring R] :
-    dartOutMatrix G R * (dartOutMatrix G R)ᵀ = Matrix.diagonal (fun v ↦ (G.degree v : R)) := by
-  have htr : (dartInMatrix G R * G.dartInvMatrix R)ᵀ =
-      (G.dartInvMatrix R)ᵀ * (dartInMatrix G R)ᵀ := by
-    ext e v; simp only [Matrix.transpose_apply, Matrix.mul_apply, dartInMatrix, dartInvMatrix_apply,
-      Matrix.of_apply, mul_ite, mul_one, mul_zero]
-    refine Finset.sum_congr rfl fun d _ ↦ ?_
-    by_cases h1 : d.fst = v <;> by_cases h2 : d = e.symm <;> simp [h1, h2]
-  calc
-    dartOutMatrix G R * (dartOutMatrix G R)ᵀ
-        = (dartInMatrix G R * G.dartInvMatrix R) * (dartInMatrix G R * G.dartInvMatrix R)ᵀ := by
-          rw [dartInMatrix_mul_dartInvMatrix]
-    _ = dartInMatrix G R * (G.dartInvMatrix R * (G.dartInvMatrix R)ᵀ) * (dartInMatrix G R)ᵀ := by
-          rw [htr]; simp [Matrix.mul_assoc]
-    _ = dartInMatrix G R * (dartInMatrix G R)ᵀ := by
-          rw [(G.isSymm_dartInvMatrix R).eq, G.dartInvMatrix_sq R, Matrix.mul_one]
-    _ = Matrix.diagonal (fun v ↦ (G.degree v : R)) := dartInMatrix_mul_dartInMatrix_transpose G R
+/-- Target incidence times dart involution equals source incidence: `T * J₀ = S`. -/
+theorem dartTgtIncidence_mul_dartInvMatrix [DecidableRel G.Adj] [Semiring R] :
+    G.dartTgtIncidence R * G.dartInvMatrix R = G.dartSrcIncidence R := by
+  rw [← G.dartSrcIncidence_mul_dartInvMatrix R, Matrix.mul_assoc, G.dartInvMatrix_sq R,
+    Matrix.mul_one]
+
+/-- Target incidence times its transpose equals the degree matrix: `T * Tᵀ = D`. -/
+theorem dartTgtIncidence_mul_transpose [DecidableRel G.Adj] [NonAssocSemiring R] :
+    G.dartTgtIncidence R * (G.dartTgtIncidence R)ᵀ = G.degMatrix R := by
+  rw [show G.dartTgtIncidence R * (G.dartTgtIncidence R)ᵀ =
+      G.dartSrcIncidence R * (G.dartSrcIncidence R)ᵀ by
+    ext u v; simp only [Matrix.mul_apply, Matrix.transpose_apply, dartTgtIncidence_apply,
+      dartSrcIncidence_apply]
+    exact Fintype.sum_equiv ⟨Dart.symm, Dart.symm, Dart.symm_symm, Dart.symm_symm⟩ _ _
+      fun d ↦ by simp, dartSrcIncidence_mul_transpose]
+
+/-- Source incidence times target incidence transpose equals `A`: `S * Tᵀ = A`. -/
+theorem dartSrcIncidence_mul_transpose_dartTgtIncidence [DecidableRel G.Adj]
+    [NonAssocSemiring R] : G.dartSrcIncidence R * (G.dartTgtIncidence R)ᵀ = G.adjMatrix R := by
+  ext u v; simp only [Matrix.mul_apply, Matrix.transpose_apply, dartSrcIncidence_apply,
+    dartTgtIncidence_apply, adjMatrix_apply]
+  split_ifs with huv
+  · rw [Finset.sum_eq_single ⟨(u, v), huv⟩]
+    · simp
+    · intro d _ hd; by_cases hfst : d.fst = u
+      · have hsnd : d.snd ≠ v := fun h ↦ hd (Dart.ext _ _ (Prod.ext hfst h)); simp [hfst, hsnd]
+      · simp [hfst]
+    · exact fun h ↦ False.elim (h (Finset.mem_univ _))
+  · exact Finset.sum_eq_zero fun d _ ↦ by
+      by_cases hfst : d.fst = u
+      · have hsnd : d.snd ≠ v := fun h ↦ huv (hfst ▸ h ▸ d.adj); simp [hfst, hsnd]
+      · simp [hfst]
+
+/-- Target incidence transpose times source incidence equals the dart adjacency matrix:
+`Tᵀ * S = B`. -/
+theorem dartTgtIncidence_transpose_mul_dartSrcIncidence [Semiring R] :
+    (G.dartTgtIncidence R)ᵀ * G.dartSrcIncidence R = G.dartAdjMatrix R := by
+  ext e f; simp only [Matrix.mul_apply, Matrix.transpose_apply, dartTgtIncidence_apply,
+    dartSrcIncidence_apply, dartAdjMatrix_apply]
+  rw [Finset.sum_eq_single e.snd]
+  · simp [eq_comm]
+  · intro v _ hne; simp [Ne.symm hne]
+  · intro hnot; exact absurd (Finset.mem_univ _) hnot
+
+/-- Hashimoto factorization of the Hashimoto matrix: `T = Tᵀ * S - J₀`. -/
+theorem hashimotoMatrix_eq_transpose_mul_sub_dartInvMatrix [Ring R] :
+    G.hashimotoMatrix R =
+      (G.dartTgtIncidence R)ᵀ * G.dartSrcIncidence R - G.dartInvMatrix R := by
+  rw [hashimotoMatrix_def, dartTgtIncidence_transpose_mul_dartSrcIncidence]
+
+end DartIncidenceIdentities
+
+/-! ### 2. Bass's Determinant Identity -/
+
+section BassDeterminant
+
+variable {V : Type*} (G : SimpleGraph V) [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
 omit [DecidableEq V] in
 private lemma exists_edge_pair (e : G.edgeFinset) :
@@ -301,50 +344,53 @@ private noncomputable def edgeSumEquivDart : G.edgeFinset ⊕ G.edgeFinset ≃ G
       · exact absurd (Prod.ext h1 h2) h
       · apply Dart.ext; ext <;> simp [h1, h2]
 
-private lemma det_one_add_smul_dartInvMatrix {R : Type*} [CommRing R] (u : R) :
-    (1 + u • G.dartInvMatrix R).det = (1 - u ^ 2) ^ #G.edgeFinset := by
+/-- Determinant of a scalar pencil `a • I + b • J₀` on `G.Dart`:
+`(a • 1 + b • G.dartInvMatrix R).det = (a ^ 2 - b ^ 2) ^ #G.edgeFinset`. -/
+theorem det_smul_one_add_smul_dartInvMatrix {R : Type*} [CommRing R] (a b : R) :
+    (a • (1 : Matrix G.Dart G.Dart R) + b • G.dartInvMatrix R).det =
+      (a ^ 2 - b ^ 2) ^ #G.edgeFinset := by
   let φ := edgeSumEquivDart G
-  have hdet_re :
-      (Matrix.reindex φ.symm φ.symm
-        ((1 : Matrix G.Dart G.Dart R) + u • G.dartInvMatrix R)).det =
-        (1 + u • G.dartInvMatrix R).det :=
-    Matrix.det_reindex_self φ.symm ((1 : Matrix G.Dart G.Dart R) + u • G.dartInvMatrix R)
-  rw [← hdet_re]
-  have hre : Matrix.reindex φ.symm φ.symm (1 + u • G.dartInvMatrix R) =
-      Matrix.fromBlocks (1 : Matrix G.edgeFinset G.edgeFinset R)
-        (u • (1 : Matrix G.edgeFinset G.edgeFinset R))
-        (u • (1 : Matrix G.edgeFinset G.edgeFinset R))
-        (1 : Matrix G.edgeFinset G.edgeFinset R) := by
-    have hφ_symm_inl : ∀ e : G.edgeFinset, (φ (Sum.inl e)).symm = φ (Sum.inr e) := fun _ ↦
-      Dart.ext _ _ rfl
-    have hφ_symm_inr : ∀ e : G.edgeFinset, (φ (Sum.inr e)).symm = φ (Sum.inl e) := fun _ ↦
-      Dart.ext _ _ (Prod.swap_swap _)
-    ext i j
+  let ψ : Fin 2 × G.edgeFinset ≃ G.Dart :=
+    { toFun := fun p ↦ if p.1 = 0 then φ (Sum.inl p.2) else φ (Sum.inr p.2)
+      invFun := fun d ↦ match φ.symm d with
+        | Sum.inl e => (0, e)
+        | Sum.inr e => (1, e)
+      left_inv := fun ⟨i, e⟩ ↦ by
+        rcases Fin.exists_fin_two.mp ⟨i, rfl⟩ with rfl | rfl <;> simp
+      right_inv := fun d ↦ by
+        rcases h : φ.symm d with e | e
+        · have hd : φ (Sum.inl e) = d := by rw [← h]; simp
+          simpa [h] using hd
+        · have hd : φ (Sum.inr e) = d := by rw [← h]; simp
+          simpa [h] using hd }
+  have hψ_symm : ∀ (i : Fin 2) (e : G.edgeFinset),
+      (ψ (i, e)).symm = ψ (i + 1, e) := by
+    intro i e
+    rcases Fin.exists_fin_two.mp ⟨i, rfl⟩ with rfl | rfl
+    · exact Dart.ext _ _ rfl
+    · exact Dart.ext _ _ (Prod.swap_swap _)
+  let M₂ : Matrix (Fin 2) (Fin 2) R := Matrix.of fun i j ↦ if i = j then a else b
+  have hre : Matrix.reindex ψ.symm ψ.symm
+      (a • (1 : Matrix G.Dart G.Dart R) + b • G.dartInvMatrix R) =
+      Matrix.blockDiagonal (fun _ : G.edgeFinset ↦ M₂) := by
+    ext ⟨i, e₁⟩ ⟨j, e₂⟩
     simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm,
-      Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, dartInvMatrix_apply, smul_eq_mul]
-    cases i with
-    | inl e₁ => cases j with
-      | inl e₂ =>
-        simp only [hφ_symm_inl, φ.injective.eq_iff]
-        by_cases he : e₁ = e₂ <;> simp [he]
-      | inr e₂ =>
-        simp only [hφ_symm_inl, φ.injective.eq_iff]
-        by_cases he : e₁ = e₂ <;> simp [he, eq_comm]
-    | inr e₁ => cases j with
-      | inl e₂ =>
-        simp only [hφ_symm_inr, φ.injective.eq_iff]
-        by_cases he : e₁ = e₂ <;> simp [he, eq_comm]
-      | inr e₂ =>
-        simp only [hφ_symm_inr, φ.injective.eq_iff]
-        by_cases he : e₁ = e₂ <;> simp [he]
-  rw [hre, Matrix.det_fromBlocks_one₁₁]
-  have hsub : (1 : Matrix G.edgeFinset G.edgeFinset R) -
-      (u • (1 : Matrix G.edgeFinset G.edgeFinset R)) * (u • 1) =
-      (1 - u ^ 2) • (1 : Matrix G.edgeFinset G.edgeFinset R) := by
-    ext i j; simp only [Matrix.sub_apply, Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply,
-      smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-    by_cases hij : i = j <;> simp [hij, sq]
-  rw [hsub, Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_coe]
+      Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, dartInvMatrix_apply, smul_eq_mul,
+      Matrix.blockDiagonal_apply, M₂, Matrix.of_apply]
+    by_cases he : e₁ = e₂
+    · subst he; rw [hψ_symm]
+      simp only [↓reduceIte, ψ.injective.eq_iff, Prod.mk.injEq, and_true]
+      rcases Fin.exists_fin_two.mp ⟨i, rfl⟩ with rfl | rfl <;>
+        rcases Fin.exists_fin_two.mp ⟨j, rfl⟩ with rfl | rfl <;> simp
+    · have h1 : ψ (i, e₁) ≠ ψ (j, e₂) :=
+        fun h ↦ he (congrArg Prod.snd (ψ.injective h))
+      have h2 : ψ (j, e₂) ≠ (ψ (i, e₁)).symm := by
+        rw [hψ_symm]
+        exact fun h ↦ he (congrArg Prod.snd (ψ.injective h)).symm
+      simp [he, h1, h2]
+  have hdet2 : M₂.det = a ^ 2 - b ^ 2 := by rw [Matrix.det_fin_two]; simp [M₂, sq]
+  rw [← Matrix.det_reindex_self ψ.symm, hre, Matrix.det_blockDiagonal, hdet2, Finset.prod_const,
+    Finset.card_univ, Fintype.card_coe]
 
 private lemma bass_det_identity_of_isUnit_aux {R : Type*} [CommRing R] {u : R}
     (hu : IsUnit (1 - u ^ 2)) :
@@ -352,14 +398,15 @@ private lemma bass_det_identity_of_isUnit_aux {R : Type*} [CommRing R] {u : R}
       (1 - u ^ 2) ^ #G.edgeFinset *
         Matrix.det (1 - u • G.adjMatrix R +
           u ^ 2 • (Matrix.diagonal (fun v ↦ (G.degree v : R)) - 1)) := by
-  let S_in := dartInMatrix G R; let S_out := dartOutMatrix G R; let J₀ := G.dartInvMatrix R
+  let S_in := G.dartSrcIncidence R; let S_out := G.dartTgtIncidence R
+  let J₀ := G.dartInvMatrix R
   let M₀ : Matrix G.Dart G.Dart R := 1 + u • J₀
   let N : Matrix (V ⊕ G.Dart) (V ⊕ G.Dart) R := Matrix.fromBlocks 1 (u • S_in) S_outᵀ M₀
   have hN1 : N.det = Matrix.det (1 - u • G.hashimotoMatrix R) := by
     rw [Matrix.det_fromBlocks_one₁₁]; congr 1; ext e f
-    simp only [M₀, hashimotoMatrix_def, dartOutMatrix_transpose_mul_dartInMatrix,
-      Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.mul_smul, smul_eq_mul, S_in,
-      S_out]; ring
+    simp only [M₀, hashimotoMatrix_def, S_out, S_in,
+      G.dartTgtIncidence_transpose_mul_dartSrcIncidence R,
+      Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.mul_smul, smul_eq_mul]; ring
   obtain ⟨c, hc⟩ := hu
   have hM₀_inv : M₀ * ((c⁻¹ : Rˣ) • (1 - u • J₀)) = 1 := by
     have h1 : (1 + u • J₀) * (1 - u • J₀) = (1 - u ^ 2) • (1 : Matrix G.Dart G.Dart R) := by
@@ -376,7 +423,8 @@ private lemma bass_det_identity_of_isUnit_aux {R : Type*} [CommRing R] {u : R}
       _ = ((c⁻¹ : Rˣ) * c) • (1 : Matrix G.Dart G.Dart R) := by
         rw [h1, ← hc, ← Units.smul_def, smul_smul]
       _ = 1 := by simp
-  have hM₀_det : M₀.det = (1 - u ^ 2) ^ #G.edgeFinset := det_one_add_smul_dartInvMatrix G u
+  have hM₀_det : M₀.det = (1 - u ^ 2) ^ #G.edgeFinset := by
+    simpa [M₀] using G.det_smul_one_add_smul_dartInvMatrix (1 : R) u
   have hM₀_inv_def : Invertible M₀ := invertibleOfRightInverse M₀ _ hM₀_inv
   have hM₀_nonsing : ⅟M₀ = (c⁻¹ : Rˣ) • (1 - u • J₀) := invOf_eq_right_inv hM₀_inv
   have hN2 : N.det = M₀.det * Matrix.det (1 - (u • S_in) * ⅟M₀ * S_outᵀ) :=
@@ -392,10 +440,10 @@ private lemma bass_det_identity_of_isUnit_aux {R : Type*} [CommRing R] {u : R}
       rw [h1, Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul, Matrix.mul_smul,
         Matrix.smul_mul, smul_sub, smul_smul, ← sq]
     rw [h2, smul_sub, Units.smul_def c⁻¹, smul_smul, ← hc, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, one_smul, dartInMatrix_mul_dartOutMatrix_transpose G R,
-      dartInMatrix_mul_dartInvMatrix G R, dartOutMatrix_mul_dartOutMatrix_transpose G R, hc]
+      Units.val_one, one_smul, G.dartSrcIncidence_mul_transpose_dartTgtIncidence R,
+      G.dartSrcIncidence_mul_dartInvMatrix R, G.dartTgtIncidence_mul_transpose R, hc]
     ext i j; simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
-      smul_eq_mul]; ring
+      degMatrix, smul_eq_mul]; ring
   calc
     (1 - u ^ 2) ^ Fintype.card V * Matrix.det (1 - u • G.hashimotoMatrix R)
         = M₀.det * ((1 - u ^ 2) ^ Fintype.card V *
@@ -552,7 +600,8 @@ theorem ext {w₁ w₂ : G.ClosedReducedDartWalk n} (h : w₁.dart = w₂.dart) 
   cases w₁; cases w₂; cases h; rfl
 
 /-- Cyclic shift (rotation) of a closed reduced dart walk by `k : Fin n`. -/
-def rotate (k : Fin n) (w : G.ClosedReducedDartWalk n) : G.ClosedReducedDartWalk n where
+@[expose] def rotate (k : Fin n) (w : G.ClosedReducedDartWalk n) :
+    G.ClosedReducedDartWalk n where
   dart i := w.dart (i + k)
   adj i := by have := w.adj (i + k); rwa [add_right_comm]
   nonbacktracking i := by have := w.nonbacktracking (i + k); rwa [add_right_comm]
@@ -574,7 +623,7 @@ theorem rotate_rotate (k₁ k₂ : Fin n) (w : G.ClosedReducedDartWalk n) :
 /-- A closed reduced dart walk of length `n` is *primitive* (or *prime*) if it is not a nontrivial
 power of a shorter closed walk, equivalently if its stabilizer under cyclic shifts of `Fin n` is
 trivial. -/
-def IsPrimitive (w : G.ClosedReducedDartWalk n) : Prop :=
+@[expose] def IsPrimitive (w : G.ClosedReducedDartWalk n) : Prop :=
   ∀ k : Fin n, (∀ i : Fin n, w.dart (i + k) = w.dart i) → k = 0
 
 /-- Cyclic shift preserves primitivity of a closed reduced dart walk. -/
@@ -621,16 +670,16 @@ abbrev PrimitiveReducedDartWalk {V : Type*} (G : SimpleGraph V) (n : ℕ) [NeZer
 
 /-- Cyclic equivalence relation on primitive closed reduced dart walks of arbitrary positive
 length. -/
-def primeReducedCycleSetoid {V : Type*} (G : SimpleGraph V) :
+@[expose] def primeReducedCycleSetoid {V : Type*} (G : SimpleGraph V) :
     Setoid (Σ n : { n : ℕ // 0 < n },
-      @PrimitiveReducedDartWalk V G n.1 ⟨Nat.ne_of_gt n.2⟩) where
-  r p q := ∃ (h : p.1 = q.1) (k : Fin p.1.1),
-    let : NeZero p.1.1 := ⟨Nat.ne_of_gt p.1.2⟩
-    let : NeZero q.1.1 := ⟨Nat.ne_of_gt q.1.2⟩
-    ∀ i : Fin p.1.1, p.2.1.dart (i + k) = q.2.1.dart (Fin.cast (congrArg Subtype.val h) i)
+      @PrimitiveReducedDartWalk V G n.val ⟨Nat.ne_of_gt n.property⟩) where
+  r p q := ∃ (h : p.1 = q.1) (k : Fin p.1.val),
+    let : NeZero p.1.val := ⟨Nat.ne_of_gt p.1.property⟩
+    let : NeZero q.1.val := ⟨Nat.ne_of_gt q.1.property⟩
+    ∀ i : Fin p.1.val, p.2.val.dart (i + k) = q.2.val.dart (Fin.cast (congrArg Subtype.val h) i)
   iseqv :=
     { refl := fun p ↦ by
-        dsimp only; have : NeZero p.1.1 := ⟨Nat.ne_of_gt p.1.2⟩
+        dsimp only; have : NeZero p.1.val := ⟨Nat.ne_of_gt p.1.property⟩
         refine ⟨rfl, 0, fun i ↦ ?_⟩
         simp
       symm := by
@@ -653,12 +702,13 @@ namespace PrimeReducedCycleClass
 variable {V : Type*} {G : SimpleGraph V}
 
 /-- Construct a prime reduced cycle class from a primitive closed reduced dart walk. -/
-def mk {n : ℕ} [NeZero n] (w : G.PrimitiveReducedDartWalk n) : G.PrimeReducedCycleClass :=
+@[expose] def mk {n : ℕ} [NeZero n] (w : G.PrimitiveReducedDartWalk n) :
+    G.PrimeReducedCycleClass :=
   Quotient.mk (primeReducedCycleSetoid G) ⟨⟨n, Nat.pos_of_ne_zero (NeZero.ne n)⟩, w⟩
 
 /-- The length of a prime reduced cycle class. -/
-def length (c : G.PrimeReducedCycleClass) : ℕ :=
-  Quotient.liftOn c (fun p ↦ p.1.1) fun _ _ hrel ↦ by
+@[expose] def length (c : G.PrimeReducedCycleClass) : ℕ :=
+  Quotient.liftOn c (fun p ↦ p.1.val) fun _ _ hrel ↦ by
     obtain ⟨h, _, _⟩ := hrel
     exact congrArg Subtype.val h
 
@@ -667,17 +717,17 @@ theorem length_mk {n : ℕ} [NeZero n] (w : G.PrimitiveReducedDartWalk n) : (mk 
 
 /-- Every prime reduced cycle class has positive length. -/
 theorem length_pos (c : G.PrimeReducedCycleClass) : 0 < c.length := by
-  induction c using Quotient.ind with | _ p => exact p.1.2
+  induction c using Quotient.ind with | _ p => exact p.1.property
 
 /-- Every prime reduced cycle class in a simple graph has length at least `3`. -/
 theorem three_le_length (c : G.PrimeReducedCycleClass) : 3 ≤ c.length := by
   induction c using Quotient.ind with
-  | _ p => have : NeZero p.1.1 := ⟨Nat.ne_of_gt p.1.2⟩; exact p.2.1.three_le_length
+  | _ p => have : NeZero p.1.val := ⟨Nat.ne_of_gt p.1.property⟩; exact p.2.val.three_le_length
 
 end PrimeReducedCycleClass
 
 /-- The number `π_G(n)` of prime reduced cycle classes of length `n` in `G`. -/
-noncomputable def primeReducedCycleCount {V : Type*} (G : SimpleGraph V) (n : ℕ) : ℕ :=
+@[expose] noncomputable def primeReducedCycleCount {V : Type*} (G : SimpleGraph V) (n : ℕ) : ℕ :=
   Nat.card { c : G.PrimeReducedCycleClass // c.length = n }
 
 /-- Definitional equation for `SimpleGraph.primeReducedCycleCount`. -/
@@ -693,13 +743,13 @@ private lemma hashimotoMatrix_pow_apply_eq_sum (R : Type*) [CommRing R] :
     ∀ (m : ℕ) (e f : G.Dart),
       (G.hashimotoMatrix R ^ (m + 1)) e f =
         ∑ w : { g : Fin (m + 1) → G.Dart // g 0 = e },
-          (∏ i : Fin m, G.hashimotoMatrix R (w.1 i.castSucc) (w.1 i.succ)) *
-            G.hashimotoMatrix R (w.1 (Fin.last m)) f
+          (∏ i : Fin m, G.hashimotoMatrix R (w.val i.castSucc) (w.val i.succ)) *
+            G.hashimotoMatrix R (w.val (Fin.last m)) f
   | 0, e, f => by
     let w₀ : { g : Fin 1 → G.Dart // g 0 = e } := ⟨fun _ ↦ e, rfl⟩
     have huniv : (Finset.univ : Finset { g : Fin 1 → G.Dart // g 0 = e }) = {w₀} := by
       ext g; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
-      apply Subtype.ext; funext i; exact Subsingleton.elim i 0 ▸ g.2
+      apply Subtype.ext; funext i; exact Subsingleton.elim i 0 ▸ g.property
     rw [pow_one, huniv, Finset.sum_singleton]; simp [w₀]
   | m + 1, e, f => by
     rw [pow_succ, Matrix.mul_apply]
@@ -707,8 +757,8 @@ private lemma hashimotoMatrix_pow_apply_eq_sum (R : Type*) [CommRing R] :
     simp_rw [ih, Finset.sum_mul]
     rw [← Fintype.sum_prod_type_right
       (f := fun p : { g : Fin (m + 1) → G.Dart // g 0 = e } × G.Dart ↦
-        (∏ i : Fin m, G.hashimotoMatrix R (p.1.1 i.castSucc) (p.1.1 i.succ)) *
-          G.hashimotoMatrix R (p.1.1 (Fin.last m)) p.2 * G.hashimotoMatrix R p.2 f)]
+        (∏ i : Fin m, G.hashimotoMatrix R (p.1.val i.castSucc) (p.1.val i.succ)) *
+          G.hashimotoMatrix R (p.1.val (Fin.last m)) p.2 * G.hashimotoMatrix R p.2 f)]
     let equiv :
         ({ g : Fin (m + 1) → G.Dart // g 0 = e } × G.Dart) ≃
           { g : Fin (m + 2) → G.Dart // g 0 = e } :=
@@ -731,14 +781,14 @@ theorem trace_hashimotoMatrix_pow_eq_card (R : Type*) [CommRing R] (n : ℕ) [Ne
   simp only [Matrix.trace, Matrix.diag_apply, hashimotoMatrix_pow_apply_eq_sum G R m]
   let equiv :
       (Σ e : G.Dart, { g : Fin (m + 1) → G.Dart // g 0 = e }) ≃ (Fin (m + 1) → G.Dart) :=
-    { toFun := fun ⟨_, g⟩ ↦ g.1
+    { toFun := fun ⟨_, g⟩ ↦ g.val
       invFun := fun g ↦ ⟨g 0, ⟨g, rfl⟩⟩
       left_inv := fun ⟨e, ⟨g, hg⟩⟩ ↦ by subst hg; rfl
       right_inv := fun _ ↦ rfl }
   have hsum :
       (∑ e : G.Dart, ∑ w : { g : Fin (m + 1) → G.Dart // g 0 = e },
-          (∏ i : Fin m, G.hashimotoMatrix R (w.1 i.castSucc) (w.1 i.succ)) *
-            G.hashimotoMatrix R (w.1 (Fin.last m)) e) =
+          (∏ i : Fin m, G.hashimotoMatrix R (w.val i.castSucc) (w.val i.succ)) *
+            G.hashimotoMatrix R (w.val (Fin.last m)) e) =
         ∑ g : Fin (m + 1) → G.Dart,
           ∏ i : Fin (m + 1), G.hashimotoMatrix R (g i) (g (i + 1)) := by
     rw [← Fintype.sum_sigma']
@@ -796,9 +846,9 @@ omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 private lemma exists_unique_primitive_decomposition (n : ℕ) [NeZero n]
     (w : G.ClosedReducedDartWalk n) :
     ∃! p : Σ d : { d : ℕ // d ∈ n.divisors },
-      @PrimitiveReducedDartWalk V G d.1 ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors d.2)⟩,
-      let : NeZero p.1.1 := ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors p.1.2)⟩
-      repeatWalk G (Nat.dvd_of_mem_divisors p.1.2) p.2.1 = w := by
+      @PrimitiveReducedDartWalk V G d.val ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors d.property)⟩,
+      let : NeZero p.1.val := ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors p.1.property)⟩
+      repeatWalk G (Nat.dvd_of_mem_divisors p.1.property) p.2.val = w := by
   classical
   have hn0 : n ≠ 0 := NeZero.ne n
   have hn_pos : 0 < n := Nat.pos_of_ne_zero hn0
@@ -932,24 +982,25 @@ private lemma card_primitiveReducedDartWalk_eq_mul (n : ℕ) [NeZero n] :
   have hn_pos : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
   let S := primeReducedCycleSetoid G
   have hex : ∀ c : { c : G.PrimeReducedCycleClass // c.length = n },
-      ∃ w : G.PrimitiveReducedDartWalk n, PrimeReducedCycleClass.mk w = c.1 := by
+      ∃ w : G.PrimitiveReducedDartWalk n, PrimeReducedCycleClass.mk w = c.val := by
     rintro ⟨c, hc⟩; obtain ⟨⟨⟨m, hm⟩, w⟩, rfl⟩ := Quotient.exists_rep c
     change m = n at hc; subst hc; exact ⟨w, rfl⟩
   let rep (c : { c : G.PrimeReducedCycleClass // c.length = n }) :
       G.PrimitiveReducedDartWalk n := Classical.choose (hex c)
-  have hrep : ∀ c, PrimeReducedCycleClass.mk (rep c) = c.1 := fun c ↦ Classical.choose_spec (hex c)
+  have hrep : ∀ c, PrimeReducedCycleClass.mk (rep c) = c.val :=
+    fun c ↦ Classical.choose_spec (hex c)
   let equiv :
       ({ c : G.PrimeReducedCycleClass // c.length = n } × Fin n) ≃
         G.PrimitiveReducedDartWalk n :=
-    { toFun := fun ⟨c, k⟩ ↦ ⟨(rep c).1.rotate k, (rep c).2.rotate k⟩
+    { toFun := fun ⟨c, k⟩ ↦ ⟨(rep c).val.rotate k, (rep c).property.rotate k⟩
       invFun := fun w ↦
         let c : { c : G.PrimeReducedCycleClass // c.length = n } :=
           ⟨PrimeReducedCycleClass.mk w, rfl⟩
         have hrel : S.r ⟨⟨n, hn_pos⟩, rep c⟩ ⟨⟨n, hn_pos⟩, w⟩ := Quotient.exact (hrep c)
         ⟨c, Classical.choose (Classical.choose_spec hrel)⟩
       left_inv := fun ⟨c, k⟩ ↦ by
-        let w : G.PrimitiveReducedDartWalk n := ⟨(rep c).1.rotate k, (rep c).2.rotate k⟩
-        have hmk : PrimeReducedCycleClass.mk w = c.1 := by
+        let w : G.PrimitiveReducedDartWalk n := ⟨(rep c).val.rotate k, (rep c).property.rotate k⟩
+        have hmk : PrimeReducedCycleClass.mk w = c.val := by
           refine (Quotient.sound ?_).trans (hrep c)
           refine ⟨rfl, -k, fun i ↦ ?_⟩
           simp [w, add_assoc]
@@ -960,11 +1011,11 @@ private lemma card_primitiveReducedDartWalk_eq_mul (n : ℕ) [NeZero n] :
           ⟨PrimeReducedCycleClass.mk w, rfl⟩
         have hrel : S.r ⟨⟨n, hn_pos⟩, rep c'⟩ ⟨⟨n, hn_pos⟩, w⟩ := Quotient.exact (hrep c')
         let k' : Fin n := Classical.choose (Classical.choose_spec hrel)
-        have hk' : ∀ i : Fin n, (rep c').1.dart (i + k') = w.1.dart i :=
+        have hk' : ∀ i : Fin n, (rep c').val.dart (i + k') = w.val.dart i :=
           Classical.choose_spec (Classical.choose_spec hrel)
         have hrep_eq : rep c' = rep c := congrArg rep hceq
-        have hzero : k' + -k = 0 := (rep c).2 (k' + -k) fun i ↦ by
-          have hk'i : (rep c).1.dart (i + -k + k') = w.1.dart (i + -k) :=
+        have hzero : k' + -k = 0 := (rep c).property (k' + -k) fun i ↦ by
+          have hk'i : (rep c).val.dart (i + -k + k') = w.val.dart (i + -k) :=
             hrep_eq ▸ hk' (i + -k)
           have hidx : i + (k' + -k) = i + -k + k' := by abel
           rw [hidx, hk'i]; simp [w, add_assoc]
@@ -986,19 +1037,19 @@ theorem card_closedReducedDartWalk_eq_sum_divisors (n : ℕ) [NeZero n] :
   classical
   let equiv :
       (Σ d : { d : ℕ // d ∈ n.divisors },
-        @PrimitiveReducedDartWalk V G d.1 ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors d.2)⟩) ≃
+        @PrimitiveReducedDartWalk V G d.val ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors d.property)⟩) ≃
         G.ClosedReducedDartWalk n :=
     Equiv.ofBijective
       (fun p ↦
-        let : NeZero p.1.1 := ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors p.1.2)⟩
-        repeatWalk G (Nat.dvd_of_mem_divisors p.1.2) p.2.1)
+        let : NeZero p.1.val := ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors p.1.property)⟩
+        repeatWalk G (Nat.dvd_of_mem_divisors p.1.property) p.2.val)
       ⟨fun _ _ h ↦ (exists_unique_primitive_decomposition G n _).unique h rfl,
        fun w ↦ by obtain ⟨p, hp, _⟩ := exists_unique_primitive_decomposition G n w; exact ⟨p, hp⟩⟩
   rw [← Nat.card_eq_fintype_card, ← Nat.card_congr equiv, Nat.card_sigma,
     ← Finset.sum_coe_sort n.divisors]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  have : NeZero d.1 := ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors d.2)⟩
-  exact card_primitiveReducedDartWalk_eq_mul G d.1
+  have : NeZero d.val := ⟨Nat.ne_of_gt (Nat.pos_of_mem_divisors d.property)⟩
+  exact card_primitiveReducedDartWalk_eq_mul G d.val
 
 /-- Divisor-sum trace formula for powers of the Hashimoto matrix: for every `n ≥ 1` (`[NeZero n]`),
 `(G.hashimotoMatrix R ^ n).trace = ∑ d ∈ n.divisors, (d : R) * (G.primeReducedCycleCount d : R)`. -/

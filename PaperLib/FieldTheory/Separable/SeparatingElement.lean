@@ -340,7 +340,7 @@ theorem RatFunc.isSeparatingElement_X_sub_inv (k : Type*) [Field k] :
       (heval.trans (map_zero _).symm)
     have hcoeff := congrArg (fun q : k[X] ↦ q.coeff 2) hzero
     norm_num [Polynomial.coeff_one] at hcoeff
-  exact (TauCeti.finiteDimensional_and_isSeparable_of_aeval_derivative_ne_zero hgen hp hd).2
+  exact TauCeti.algebra_isSeparable_of_aeval_derivative_ne_zero hgen hp hd
 
 /-- Over any field `k`, no constant rational function `RatFunc.C c` is a separating element of
 `RatFunc k / k`. -/
@@ -376,10 +376,9 @@ theorem RatFunc.not_exists_isSeparatingElement_adjoinPthRoots_ratFunc_zmod_two :
   let : Algebra (ZMod 2) L := ((algebraMap k L).comp (algebraMap (ZMod 2) k)).toAlgebra
   have : IsScalarTower (ZMod 2) k L := .of_algebraMap_eq fun _ ↦ rfl
   let e : k ≃ₐ[ZMod 2] L :=
-    { AdjoinPthRoots.root k with
-      commutes' c := DFunLike.congr_fun
-        (Subsingleton.elim ((AdjoinPthRoots.root k).toRingHom.comp (algebraMap (ZMod 2) k))
-          (algebraMap (ZMod 2) L)) c }
+    AlgEquiv.ofCommutes (AdjoinPthRoots.root k) fun c ↦ DFunLike.congr_fun
+      (Subsingleton.elim ((AdjoinPthRoots.root k).toRingHom.comp (algebraMap (ZMod 2) k))
+        (algebraMap (ZMod 2) L)) c
   have hL_top : k⟮AdjoinPthRoots.root k RatFunc.X⟯ = ⊤ := by
     have hZ_top : (ZMod 2)⟮AdjoinPthRoots.root k RatFunc.X⟯ = ⊤ := by
       have hmap := congrArg (IntermediateField.orderIsoMapComap e) (RatFunc.adjoin_X (K := ZMod 2))

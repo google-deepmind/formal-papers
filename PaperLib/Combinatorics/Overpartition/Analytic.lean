@@ -43,6 +43,11 @@ specialized to $\mathbb{R}$ ($|q| < 1$) and $\mathbb{C}$ ($\lVert q \rVert < 1$)
   `tsum_real_overpartitionCount_pos`, `not_summable_real_overpartitionCount_of_one_le_abs`,
   `not_summable_complex_overpartitionCount_of_one_le_norm`,
   `summable_real_overpartitionCount_half`, `one_lt_tsum_real_overpartitionCount_half`.
+
+## References
+
+* Ken Ono, Ajit Singh, *Remarks on MacMahon's q-series*, arXiv:2402.08783 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

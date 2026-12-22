@@ -116,37 +116,37 @@ private lemma analyticOrderAt_blaschkeSeqMap {ι : Type*} (u : Circle) {z : ι �
   let S : Set ι := {k : ι | z k = p}
   have hS_fin : S.Finite := hfin
   let SF : Finset ι := hS_fin.toFinset
-  have hz_compl : IsBlaschkeSeq (fun k : (Sᶜ : Set ι) ↦ z k.1) :=
-    ⟨fun k ↦ hz.1 k.1, hz.2.subtype _⟩
+  have hz_compl : IsBlaschkeSeq (fun k : (Sᶜ : Set ι) ↦ z k.val) :=
+    ⟨fun k ↦ hz.1 k.val, hz.2.subtype _⟩
   let fpow : ℂ → ℂ := (normalizedBlaschkeFactor p) ^ SF.card
-  let frem : ℂ → ℂ := blaschkeSeqMap u (fun k : (Sᶜ : Set ι) ↦ z k.1)
+  let frem : ℂ → ℂ := blaschkeSeqMap u (fun k : (Sᶜ : Set ι) ↦ z k.val)
   have heq : EqOn (blaschkeSeqMap u z) (fpow * frem) (ball (0 : ℂ) 1) := by
     intro w hw
-    have hm_S : Multipliable (fun k : S ↦ normalizedBlaschkeFactor (z k.1) w) :=
+    have hm_S : Multipliable (fun k : S ↦ normalizedBlaschkeFactor (z k.val) w) :=
       (hasProd_prod_of_ne_finset_one (s := hS_fin.fintype.elems)
         (fun k hk ↦ False.elim (hk (hS_fin.fintype.complete k)))).multipliable
-    have hm_Sc : Multipliable (fun k : (Sᶜ : Set ι) ↦ normalizedBlaschkeFactor (z k.1) w) :=
+    have hm_Sc : Multipliable (fun k : (Sᶜ : Set ι) ↦ normalizedBlaschkeFactor (z k.val) w) :=
       multipliable_normalizedBlaschkeFactor_of_isBlaschkeSeq hz_compl hw
-    have hsplit : (∏' k : S, normalizedBlaschkeFactor (z k.1) w) *
-        (∏' k : (Sᶜ : Set ι), normalizedBlaschkeFactor (z k.1) w) =
+    have hsplit : (∏' k : S, normalizedBlaschkeFactor (z k.val) w) *
+        (∏' k : (Sᶜ : Set ι), normalizedBlaschkeFactor (z k.val) w) =
         ∏' k : ι, normalizedBlaschkeFactor (z k) w :=
       Multipliable.tprod_mul_tprod_compl (f := fun k ↦ normalizedBlaschkeFactor (z k) w) (s := S)
         hm_S hm_Sc
-    have hS_eq : ∏' k : S, normalizedBlaschkeFactor (z k.1) w =
+    have hS_eq : ∏' k : S, normalizedBlaschkeFactor (z k.val) w =
         (normalizedBlaschkeFactor p w) ^ SF.card := by
       rw [tprod_eq_prod (s := hS_fin.fintype.elems)
         (fun k hk ↦ False.elim (hk (hS_fin.fintype.complete k)))]
-      have hbij : ∏ k ∈ hS_fin.fintype.elems, normalizedBlaschkeFactor (z k.1) w =
+      have hbij : ∏ k ∈ hS_fin.fintype.elems, normalizedBlaschkeFactor (z k.val) w =
           ∏ _k ∈ SF, normalizedBlaschkeFactor p w :=
-        Finset.prod_bij (fun (k : S) _ ↦ k.1)
-          (fun k _ ↦ hS_fin.mem_toFinset.mpr k.2)
+        Finset.prod_bij (fun (k : S) _ ↦ k.val)
+          (fun k _ ↦ hS_fin.mem_toFinset.mpr k.property)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun k hk ↦ ⟨⟨k, hS_fin.mem_toFinset.mp hk⟩, hS_fin.fintype.complete _, rfl⟩)
-          (fun k _ ↦ by rw [k.2])
+          (fun k _ ↦ by rw [k.property])
       rw [hbij, Finset.prod_const]
     change (u : ℂ) * ∏' k : ι, normalizedBlaschkeFactor (z k) w =
       normalizedBlaschkeFactor p w ^ SF.card *
-        ((u : ℂ) * ∏' k : (Sᶜ : Set ι), normalizedBlaschkeFactor (z k.1) w)
+        ((u : ℂ) * ∏' k : (Sᶜ : Set ι), normalizedBlaschkeFactor (z k.val) w)
     rw [← hsplit, hS_eq]
     ring
   have hnhds : blaschkeSeqMap u z =ᶠ[𝓝 p] (fpow * frem) :=
@@ -172,7 +172,7 @@ private lemma analyticOrderAt_blaschkeSeqMap {ι : Type*} (u : Circle) {z : ι �
     (isBoundedHolomorphicOn_blaschkeSeqMap u hz_compl).1.analyticOnNhd isOpen_ball p hp
   have hrem_ne : frem p ≠ 0 := by
     intro h0
-    have h0' : (blaschkeSeqHInfty u hz_compl).1 ⟨p, hp⟩ = 0 := h0
+    have h0' : (blaschkeSeqHInfty u hz_compl).val ⟨p, hp⟩ = 0 := h0
     rw [coe_blaschkeSeqHInfty_eq_zero_iff] at h0'
     obtain ⟨⟨k, hk⟩, heqk⟩ := h0'
     exact hk heqk.symm
@@ -186,14 +186,14 @@ private lemma analyticOrderAt_blaschkeSeqMap {ι : Type*} (u : Circle) {z : ι �
 the weighted zero multiplicities $\sum_u \mathrm{ord}_u(f) (1 - \|u\|)$ are uniformly bounded
 over all finite subsets of $B(0, 1) \setminus \{0\}$. -/
 private lemma jensen_blaschke_sum_bound {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hf_norm : ‖f‖ ≤ 1) (hf_ne : ∃ z₀ : ball (0 : ℂ) 1, f.1 z₀ ≠ 0) :
+    (hf_norm : ‖f‖ ≤ 1) (hf_ne : ∃ z₀ : ball (0 : ℂ) 1, f.val z₀ ≠ 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ s : Finset ℂ, (∀ u ∈ s, u ∈ ball (0 : ℂ) 1 ∧ u ≠ 0) →
-      ∑ u ∈ s, (analyticOrderNatAt (bcfZeroExtend f.1) u : ℝ) * (1 - ‖u‖) ≤ C := by
-  let F : ℂ → ℂ := bcfZeroExtend f.1
-  have hF_an : AnalyticOnNhd ℂ F (ball (0 : ℂ) 1) := f.2.analyticOnNhd isOpen_ball
+      ∑ u ∈ s, (analyticOrderNatAt (bcfZeroExtend f.val) u : ℝ) * (1 - ‖u‖) ≤ C := by
+  let F : ℂ → ℂ := bcfZeroExtend f.val
+  have hF_an : AnalyticOnNhd ℂ F (ball (0 : ℂ) 1) := f.property.analyticOnNhd isOpen_ball
   have hF_ne0 : ∃ z ∈ ball (0 : ℂ) 1, F z ≠ 0 := by
     obtain ⟨z₀, hz₀⟩ := hf_ne
-    exact ⟨z₀.1, z₀.2, by dsimp [F]; rwa [bcfZeroExtend_of_mem f.1 z₀.2]⟩
+    exact ⟨z₀.val, z₀.property, by dsimp [F]; rwa [bcfZeroExtend_of_mem f.val z₀.property]⟩
   have hord0_ne : meromorphicOrderAt F 0 ≠ ⊤ :=
     hF_an.meromorphicOrderAt_ne_top_of_exists_ne_zero
       ((convex_ball (0 : ℂ) 1).isConnected ⟨0, mem_ball_self zero_lt_one⟩)
@@ -313,19 +313,19 @@ private lemma jensen_blaschke_sum_bound {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
 /-- Every nonzero $f \in H^\infty_b(B(0, 1))$ with $\|f\| \le 1$ has the same interior divisor on
 $B(0, 1)$ as either a finite Blaschke product or an $\mathbb{N}$-indexed Blaschke product. -/
 theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hf_norm : ‖f‖ ≤ 1) (hf_ne : ∃ z₀ : ball (0 : ℂ) 1, f.1 z₀ ≠ 0) :
+    (hf_norm : ‖f‖ ≤ 1) (hf_ne : ∃ z₀ : ball (0 : ℂ) 1, f.val z₀ ≠ 0) :
     (∃ A : Multiset ℂ, (∀ a ∈ A, ‖a‖ < 1) ∧
-      MeromorphicOn.divisor (bcfZeroExtend f.1) (ball (0 : ℂ) 1) =
+      MeromorphicOn.divisor (bcfZeroExtend f.val) (ball (0 : ℂ) 1) =
         MeromorphicOn.divisor (blaschkeProduct 1 A) (ball (0 : ℂ) 1)) ∨
     (∃ z : ℕ → ℂ, IsBlaschkeSeq z ∧
-      MeromorphicOn.divisor (bcfZeroExtend f.1) (ball (0 : ℂ) 1) =
+      MeromorphicOn.divisor (bcfZeroExtend f.val) (ball (0 : ℂ) 1) =
         MeromorphicOn.divisor (blaschkeSeqMap 1 z) (ball (0 : ℂ) 1)) := by
   classical
-  let F : ℂ → ℂ := bcfZeroExtend f.1
-  have hF_an : AnalyticOnNhd ℂ F (ball (0 : ℂ) 1) := f.2.analyticOnNhd isOpen_ball
+  let F : ℂ → ℂ := bcfZeroExtend f.val
+  have hF_an : AnalyticOnNhd ℂ F (ball (0 : ℂ) 1) := f.property.analyticOnNhd isOpen_ball
   have hF_ne0 : ∃ z ∈ ball (0 : ℂ) 1, F z ≠ 0 := by
     obtain ⟨z₀, hz₀⟩ := hf_ne
-    exact ⟨z₀.1, z₀.2, by dsimp [F]; rwa [bcfZeroExtend_of_mem f.1 z₀.2]⟩
+    exact ⟨z₀.val, z₀.property, by dsimp [F]; rwa [bcfZeroExtend_of_mem f.val z₀.property]⟩
   have hord_ne : ∀ u ∈ ball (0 : ℂ) 1, meromorphicOrderAt F u ≠ ⊤ := fun u hu ↦
     hF_an.meromorphicOrderAt_ne_top_of_exists_ne_zero
       ((convex_ball (0 : ℂ) 1).isConnected ⟨0, mem_ball_self zero_lt_one⟩) hF_ne0 hu
@@ -367,39 +367,39 @@ theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
       linarith
     exact (MeromorphicOn.divisor_finite_inter_support_of_isCompact
       (isCompact_closedBall 0 _) (closedBall_subset_ball hr_lt) Subset.rfl).countable
-  let ι := Σ u : Z, Fin (analyticOrderNatAt F u.1)
+  let ι := Σ u : Z, Fin (analyticOrderNatAt F u.val)
   have hZ_cnt_type : Countable Z := Set.countable_coe_iff.mpr hZ_count
   have hι_cnt : Countable ι := @instCountableSigma Z _ hZ_cnt_type (fun _ ↦ inferInstance)
   obtain ⟨C, hC_nn, hC_bound⟩ := jensen_blaschke_sum_bound hf_norm hf_ne
-  have hι_sum : Summable (fun x : ι ↦ 1 - ‖x.1.1‖) := by
-    refine summable_of_sum_le (fun x ↦ sub_nonneg.mpr (mem_ball_zero_iff.mp x.1.2.1).le)
+  have hι_sum : Summable (fun x : ι ↦ 1 - ‖x.1.val‖) := by
+    refine summable_of_sum_le (fun x ↦ sub_nonneg.mpr (mem_ball_zero_iff.mp x.1.property.1).le)
       (c := C + (analyticOrderNatAt F 0 : ℝ)) fun T ↦ ?_
-    let s : Finset ℂ := T.image (fun x ↦ x.1.1)
+    let s : Finset ℂ := T.image (fun x ↦ x.1.val)
     let s' : Finset ℂ := s.erase 0
-    have hgroup : ∑ x ∈ T, (1 - ‖x.1.1‖) =
-        ∑ u ∈ s, ∑ x ∈ T.filter (fun x ↦ x.1.1 = u), (1 - ‖x.1.1‖) := by
+    have hgroup : ∑ x ∈ T, (1 - ‖x.1.val‖) =
+        ∑ u ∈ s, ∑ x ∈ T.filter (fun x ↦ x.1.val = u), (1 - ‖x.1.val‖) := by
       rw [Finset.sum_fiberwise_of_maps_to (fun x hx ↦ Finset.mem_image_of_mem _ hx)]
     rw [hgroup]
-    have hfib : ∀ u ∈ s, ∑ x ∈ T.filter (fun x ↦ x.1.1 = u), (1 - ‖x.1.1‖) ≤
+    have hfib : ∀ u ∈ s, ∑ x ∈ T.filter (fun x ↦ x.1.val = u), (1 - ‖x.1.val‖) ≤
         (analyticOrderNatAt F u : ℝ) * (1 - ‖u‖) := fun u hu ↦ by
-      have heq : ∑ x ∈ T.filter (fun x ↦ x.1.1 = u), (1 - ‖x.1.1‖) =
-          ((T.filter (fun x ↦ x.1.1 = u)).card : ℝ) * (1 - ‖u‖) := by
+      have heq : ∑ x ∈ T.filter (fun x ↦ x.1.val = u), (1 - ‖x.1.val‖) =
+          ((T.filter (fun x ↦ x.1.val = u)).card : ℝ) * (1 - ‖u‖) := by
         rw [Finset.sum_congr rfl fun x hx ↦ by rw [(Finset.mem_filter.mp hx).2],
           Finset.sum_const, nsmul_eq_mul]
       rw [heq]
       obtain ⟨x₀, _, hx₀⟩ := Finset.mem_image.mp hu
-      have huZ : u ∈ Z := hx₀ ▸ x₀.1.2
-      have hcard : (T.filter (fun x ↦ x.1.1 = u)).card ≤ analyticOrderNatAt F u := by
-        let φ : {x : ι // x ∈ T.filter (fun x ↦ x.1.1 = u)} → Fin (analyticOrderNatAt F u) :=
-          fun x ↦ Fin.cast (by rw [(Finset.mem_filter.mp x.2).2]) x.1.2
+      have huZ : u ∈ Z := hx₀ ▸ x₀.1.property
+      have hcard : (T.filter (fun x ↦ x.1.val = u)).card ≤ analyticOrderNatAt F u := by
+        let φ : {x : ι // x ∈ T.filter (fun x ↦ x.1.val = u)} → Fin (analyticOrderNatAt F u) :=
+          fun x ↦ Fin.cast (by rw [(Finset.mem_filter.mp x.property).2]) x.val.2
         have hφ_inj : Function.Injective φ := fun a b hab ↦ by
           apply Subtype.ext
-          have ha_u : a.1.1.1 = u := (Finset.mem_filter.mp a.2).2
-          have hb_u : b.1.1.1 = u := (Finset.mem_filter.mp b.2).2
-          have h1 : a.1.1 = b.1.1 := Subtype.ext (ha_u.trans hb_u.symm)
+          have ha_u : a.val.1.val = u := (Finset.mem_filter.mp a.property).2
+          have hb_u : b.val.1.val = u := (Finset.mem_filter.mp b.property).2
+          have h1 : a.val.1 = b.val.1 := Subtype.ext (ha_u.trans hb_u.symm)
           refine Sigma.ext h1 ?_
           have hval : (φ a).val = (φ b).val := congrArg Fin.val hab
-          have hval' : a.1.2.val = b.1.2.val := by simpa [φ] using hval
+          have hval' : a.val.2.val = b.val.2.val := by simpa [φ] using hval
           cases a with | mk a₁ ha₂ =>
           cases b with | mk b₁ hb₂ =>
           cases a₁ with | mk au ai =>
@@ -411,13 +411,13 @@ theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
         simpa using this
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard)
         (sub_nonneg.mpr (mem_ball_zero_iff.mp huZ.1).le)
-    have hle1 : ∑ u ∈ s, ∑ x ∈ T.filter (fun x ↦ x.1.1 = u), (1 - ‖x.1.1‖) ≤
+    have hle1 : ∑ u ∈ s, ∑ x ∈ T.filter (fun x ↦ x.1.val = u), (1 - ‖x.1.val‖) ≤
         ∑ u ∈ s, (analyticOrderNatAt F u : ℝ) * (1 - ‖u‖) := Finset.sum_le_sum hfib
     refine hle1.trans ?_
     have hs'_mem : ∀ u ∈ s', u ∈ ball (0 : ℂ) 1 ∧ u ≠ 0 := fun u hu ↦ by
       have hu_s := Finset.mem_of_mem_erase hu
       obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hu_s
-      exact ⟨x.1.2.1, (Finset.mem_erase.mp hu).1⟩
+      exact ⟨x.1.property.1, (Finset.mem_erase.mp hu).1⟩
     by_cases h0s : (0 : ℂ) ∈ s
     · rw [← Finset.add_sum_erase s _ h0s, norm_zero, sub_zero, mul_one]
       linarith [hC_bound s' hs'_mem]
@@ -428,10 +428,10 @@ theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
   by_cases hι_fin : Finite ι
   · left
     cases nonempty_fintype ι
-    let A : Multiset ℂ := (Finset.univ : Finset ι).val.map (fun x ↦ x.1.1)
+    let A : Multiset ℂ := (Finset.univ : Finset ι).val.map (fun x ↦ x.1.val)
     have hA : ∀ a ∈ A, ‖a‖ < 1 := fun a ha ↦ by
       obtain ⟨x, _, rfl⟩ := Multiset.mem_map.mp ha
-      exact mem_ball_zero_iff.mp x.1.2.1
+      exact mem_ball_zero_iff.mp x.1.property.1
     refine ⟨A, hA, ?_⟩
     have hC_an : AnalyticOnNhd ℂ (blaschkeProduct 1 A) (ball (0 : ℂ) 1) :=
       (isBoundedHolomorphicOn_blaschkeProduct 1 hA).1.analyticOnNhd isOpen_ball
@@ -443,7 +443,7 @@ theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
         rw [analyticOrderNatAt, analyticOrderAt_blaschkeProduct 1 hA hp]; simp
       rw [hordC]
       congr 1
-      have hcount : A.count p = (Finset.univ.filter (fun x : ι ↦ x.1.1 = p)).card := by
+      have hcount : A.count p = (Finset.univ.filter (fun x : ι ↦ x.1.val = p)).card := by
         dsimp [A]
         rw [Multiset.count_map, ← Finset.filter_val, Finset.card_def]
         congr 1; ext x; simp [eq_comm]
@@ -451,9 +451,9 @@ theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
       by_cases hp0 : F p = 0
       · let zp : Z := ⟨p, hp, hp0⟩
         let e : Fin (analyticOrderNatAt F p) ≃
-            {x : ι // x ∈ Finset.univ.filter (fun x : ι ↦ x.1.1 = p)} :=
+            {x : ι // x ∈ Finset.univ.filter (fun x : ι ↦ x.1.val = p)} :=
           { toFun := fun j ↦ ⟨⟨zp, j⟩, by simp [zp]⟩
-            invFun := fun x ↦ Fin.cast (by rw [(Finset.mem_filter.mp x.2).2]) x.1.2
+            invFun := fun x ↦ Fin.cast (by rw [(Finset.mem_filter.mp x.property).2]) x.val.2
             left_inv := fun j ↦ by ext; simp
             right_inv := fun x ↦ by
               apply Subtype.ext
@@ -471,15 +471,15 @@ theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
         symm
         rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
         intro x _ hx
-        exact hp0 (hx ▸ x.1.2.2)
+        exact hp0 (hx ▸ x.1.property.2)
     · rw [Function.locallyFinsuppWithin.apply_eq_zero_of_notMem _ hp,
         Function.locallyFinsuppWithin.apply_eq_zero_of_notMem _ hp]
   · right
     have hι_inf : Infinite ι := not_finite_iff_infinite.mp hι_fin
     obtain ⟨e⟩ : Nonempty (ι ≃ ℕ) := @nonempty_equiv_of_countable ι ℕ hι_cnt hι_inf _ _
-    let z : ℕ → ℂ := fun n ↦ (e.symm n).1.1
+    let z : ℕ → ℂ := fun n ↦ (e.symm n).1.val
     have hz : IsBlaschkeSeq z :=
-      ⟨fun n ↦ (e.symm n).1.2.1, e.symm.summable_iff.mpr hι_sum⟩
+      ⟨fun n ↦ (e.symm n).1.property.1, e.symm.summable_iff.mpr hι_sum⟩
     refine ⟨z, hz, ?_⟩
     have hC_an : AnalyticOnNhd ℂ (blaschkeSeqMap 1 z) (ball (0 : ℂ) 1) :=
       (isBoundedHolomorphicOn_blaschkeSeqMap 1 hz).1.analyticOnNhd isOpen_ball
@@ -506,7 +506,7 @@ theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
           exact Set.finite_range _
         · have hempty : {n : ℕ | z n = p} = ∅ := by
             ext n; simp only [Set.mem_empty_iff_false, iff_false]
-            intro hn; exact hp0 (hn ▸ (e.symm n).1.2.2)
+            intro hn; exact hp0 (hn ▸ (e.symm n).1.property.2)
           rw [hempty]; exact Set.finite_empty
       have hordC : analyticOrderNatAt (blaschkeSeqMap 1 z) p = hfin_p.toFinset.card := by
         rw [analyticOrderNatAt, analyticOrderAt_blaschkeSeqMap 1 hz hp hfin_p]; simp
@@ -539,7 +539,7 @@ theorem exists_blaschke_divisor_eq {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
         rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
         intro n hn
         rw [Set.Finite.mem_toFinset] at hn
-        exact hp0 (hn ▸ (e.symm n).1.2.2)
+        exact hp0 (hn ▸ (e.symm n).1.property.2)
     · rw [Function.locallyFinsuppWithin.apply_eq_zero_of_notMem _ hp,
         Function.locallyFinsuppWithin.apply_eq_zero_of_notMem _ hp]
 
@@ -586,7 +586,7 @@ and `C` is a finite Blaschke product, then `Re L ≤ 0` everywhere on `ball 0 1`
 theorem re_le_zero_of_eqOn_blaschkeProduct_mul_exp {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hf_norm : ‖f‖ ≤ 1) {A : Multiset ℂ} (hA : ∀ a ∈ A, ‖a‖ < 1) {L : ℂ → ℂ}
     (hL : DifferentiableOn ℂ L (ball (0 : ℂ) 1))
-    (heq : EqOn (bcfZeroExtend f.1) (fun z ↦ blaschkeProduct 1 A z * Complex.exp (L z))
+    (heq : EqOn (bcfZeroExtend f.val) (fun z ↦ blaschkeProduct 1 A z * Complex.exp (L z))
       (ball (0 : ℂ) 1)) :
     ∀ z ∈ ball (0 : ℂ) 1, (L z).re ≤ 0 := by
   intro z hz
@@ -641,7 +641,7 @@ theorem re_le_zero_of_eqOn_blaschkeProduct_mul_exp {f : HInftyBanachAlg (ball (0
     linarith
   have hCy_pos : 0 < ‖blaschkeProduct 1 A y‖ := lt_trans (by positivity) hCy_ge
   have hfy : ‖blaschkeProduct 1 A y‖ * ‖Complex.exp (L y)‖ ≤ 1 := by
-    have hfy' : bcfZeroExtend f.1 y = blaschkeProduct 1 A y * Complex.exp (L y) := heq hy_ball
+    have hfy' : bcfZeroExtend f.val y = blaschkeProduct 1 A y * Complex.exp (L y) := heq hy_ball
     rw [← norm_mul, ← hfy']
     exact (norm_bcfZeroExtend_le_norm f y).trans hf_norm
   have hinv_pos : 0 < (1 + ε)⁻¹ := by positivity
@@ -656,19 +656,19 @@ theorem re_le_zero_of_eqOn_blaschkeProduct_mul_exp {f : HInftyBanachAlg (ball (0
 theorem re_le_zero_of_eqOn_blaschkeSeqMap_mul_exp {f : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hf_norm : ‖f‖ ≤ 1) {z : ℕ → ℂ} (hz : IsBlaschkeSeq z) {L : ℂ → ℂ}
     (hL : DifferentiableOn ℂ L (ball (0 : ℂ) 1))
-    (heq : EqOn (bcfZeroExtend f.1) (fun w ↦ blaschkeSeqMap 1 z w * Complex.exp (L w))
+    (heq : EqOn (bcfZeroExtend f.val) (fun w ↦ blaschkeSeqMap 1 z w * Complex.exp (L w))
       (ball (0 : ℂ) 1)) :
     ∀ w ∈ ball (0 : ℂ) 1, (L w).re ≤ 0 := by
   -- First show ‖F w‖ ≤ ‖blaschkeSeqMap 1 z w‖ for all w ∈ ball 0 1
-  have hF_le_C : ∀ w ∈ ball (0 : ℂ) 1, ‖bcfZeroExtend f.1 w‖ ≤ ‖blaschkeSeqMap 1 z w‖ := by
+  have hF_le_C : ∀ w ∈ ball (0 : ℂ) 1, ‖bcfZeroExtend f.val w‖ ≤ ‖blaschkeSeqMap 1 z w‖ := by
     intro w hw
-    have hN_le : ∀ N : ℕ, ‖bcfZeroExtend f.1 w‖ ≤
+    have hN_le : ∀ N : ℕ, ‖bcfZeroExtend f.val w‖ ≤
         ‖∏ k ∈ Finset.range N, normalizedBlaschkeFactor (z k) w‖ := fun N ↦ by
       let C_N : ℂ → ℂ := fun y ↦ ∏ k ∈ Finset.range N, normalizedBlaschkeFactor (z k) y
       let hz_tail : IsBlaschkeSeq (fun k : ℕ ↦ z (k + N)) :=
         ⟨fun k ↦ hz.1 (k + N), (summable_nat_add_iff N).mpr hz.2⟩
       let h_N : ℂ → ℂ := fun y ↦ blaschkeSeqMap 1 (fun k ↦ z (k + N)) y * Complex.exp (L y)
-      have hfac_N : ∀ y ∈ ball (0 : ℂ) 1, bcfZeroExtend f.1 y = C_N y * h_N y := fun y hy ↦ by
+      have hfac_N : ∀ y ∈ ball (0 : ℂ) 1, bcfZeroExtend f.val y = C_N y * h_N y := fun y hy ↦ by
         rw [heq hy]
         dsimp [C_N, h_N]
         rw [blaschkeSeqMap_def, blaschkeSeqMap_def, Circle.coe_one, one_mul, one_mul, ← mul_assoc]
@@ -766,7 +766,8 @@ theorem re_le_zero_of_eqOn_blaschkeSeqMap_mul_exp {f : HInftyBanachAlg (ball (0 
     obtain ⟨w₀, hw₀⟩ := IsBlaschkeElement.exists_apply_ne_zero
       (B := blaschkeSeqHInfty 1 hz) (Or.inr ⟨1, z, hz, rfl⟩)
     have hord := hC_an.meromorphicOrderAt_ne_top_of_exists_ne_zero
-      ((convex_ball (0 : ℂ) 1).isConnected ⟨0, mem_ball_self zero_lt_one⟩) ⟨w₀.1, w₀.2, hw₀⟩ hw
+      ((convex_ball (0 : ℂ) 1).isConnected ⟨0, mem_ball_self zero_lt_one⟩) ⟨w₀.val, w₀.property,
+          hw₀⟩ hw
     have hev_ne : ∀ᶠ y in 𝓝[≠] w, blaschkeSeqMap 1 z y ≠ 0 :=
       (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (hC_an w hw).meromorphicAt).mp hord
     have hev_ball : ∀ᶠ y in 𝓝[≠] w, y ∈ ball (0 : ℂ) 1 :=

@@ -1,26 +1,41 @@
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import PaperLib.Analysis.InnerProductSpace.RiccatiSubspace
 public import PaperLib.Analysis.Spectral.RieszProjection.SimplePole
 public import TauCeti.Analysis.InnerProductSpace.Complexification
+import Mathlib.Algebra.Star.SelfAdjoint
+import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import Mathlib.Analysis.CStarAlgebra.Spectrum
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.Analysis.Contour.Cycle.Grid
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # Riesz Projection Continuity, Finite-Dimensional Spectral Convergence, and Rosenblum's Theorem
 
 Spectral perturbation theory for bounded linear operators on complex Banach and Hilbert spaces,
-finite-dimensional eigenvalue convergence with algebraic multiplicity, and Rosenblum's theorem
-on invertibility of the Sylvester operator under disjoint spectra (with real Hilbert-space
-transfer via `L²` complexification).
+spectral-parameter Neumann series, analyticity and higher-order Cauchy derivatives of the
+resolvent, distance-to-spectrum resolvent bounds (with equality for normal elements of unital
+$C^*$-algebras), quantitative Riesz projection perturbation bounds, finite-dimensional eigenvalue
+convergence with algebraic multiplicity, and Rosenblum's theorem on invertibility of the Sylvester
+operator under disjoint spectra (with real Hilbert-space transfer via `L²` complexification).
 
 ## Main declarations
 
-* Resolvent & Riesz continuity: `ContinuousLinearMap.resolvent_sub_resolvent_eq`,
-  `ContinuousLinearMap.mem_resolventSet_of_norm_sub_mul_lt`,
+* Resolvent & Riesz continuity: `ContinuousLinearMap.mem_resolventSet_of_norm_sub_mul_lt`,
   `ContinuousLinearMap.norm_resolvent_le_of_norm_sub_mul_lt`,
   `ContinuousLinearMap.norm_resolvent_sub_resolvent_le_of_norm_sub_mul_lt`,
   `ContinuousLinearMap.eventually_subset_resolventSet_of_tendsto`,
@@ -31,8 +46,7 @@ transfer via `L²` complexification).
 * Projection gap:
   `ContinuousLinearMap.tendsto_projectionGap_topologicalClosure_range_rieszProjection_of_tendsto`,
   `ContinuousLinearMap.tendsto_projectionGap_range_rieszProjection_of_tendsto`.
-* Finite-dimensional spectra: `ContinuousLinearMap.spectrum_eq_spectrum_toLinearMap`,
-  `ContinuousLinearMap.mem_spectrum_iff_mem_roots_charpoly`,
+* Finite-dimensional spectra: `ContinuousLinearMap.mem_spectrum_iff_mem_roots_charpoly`,
   `ContinuousLinearMap.continuous_charpoly_coeff`,
   `ContinuousLinearMap.eventually_rel_roots_charpoly_of_tendsto`,
   `ContinuousLinearMap.eventually_countP_roots_charpoly_mem_ball_of_tendsto`,
@@ -52,6 +66,28 @@ transfer via `L²` complexification).
 * Witnesses: `ContinuousLinearMap.isUnit_sylvester_diagTwoOp_witness`,
   `ContinuousLinearMap.tendsto_rieszProjection_and_roots_diagTwoOp_witness`,
   `ContinuousLinearMap.not_isUnit_sylvester_diagTwoOp_witness`.
+* Spectral-parameter Neumann series, derivatives, and distance-to-spectrum bounds:
+  `PaperLib.spectrum.mem_resolventSet_of_norm_sub_mul_resolvent_lt`,
+  `PaperLib.spectrum.ball_inv_norm_resolvent_subset_resolventSet`,
+  `PaperLib.spectrum.hasSum_resolvent_neumann`,
+  `PaperLib.spectrum.norm_resolvent_le_of_norm_sub_mul_resolvent_lt`,
+  `PaperLib.spectrum.iteratedDeriv_resolvent`,
+  `PaperLib.spectrum.analyticAt_resolvent`,
+  `PaperLib.spectrum.pos_infDist_spectrum`,
+  `PaperLib.spectrum.inv_infDist_spectrum_le_norm_resolvent`,
+  `PaperLib.spectrum.one_le_infDist_spectrum_mul_norm_resolvent`,
+  `PaperLib.spectrum.norm_resolvent_eq_inv_infDist_spectrum_of_isStarNormal`.
+* Quantitative Riesz projection perturbation bounds:
+  `PaperLib.ContinuousLinearMap.isIn_resolventSet_of_norm_sub_mul_lt`,
+  `PaperLib.ContinuousLinearMap.sphere_subset_resolventSet_of_norm_sub_mul_lt`,
+  `PaperLib.ContinuousLinearMap.norm_rieszProjection_sub_rieszProjection_le`,
+  `PaperLib.ContinuousLinearMap.norm_rieszProjection_circleCycle_sub_le`.
+
+## References
+
+* Yuanchao Xu, Claire Valva, Ben Gao, Isao Ishikawa, *Learning Kolmogorov Backward Operators for
+  Spectral Analysis and Forecasting: A Data-Driven Variational Galerkin Framework*,
+  arXiv:2610.39580 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,8 +110,8 @@ private lemma norm_two_pi_I_inv : ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹‖ =
     Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_I, mul_one]
 
 private def cycleLength (C : Cycle) : ℝ :=
-  ∑ γ ∈ FreeAbelianGroup.support C,
-    |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
+  ∑ γ ∈ FreeAddCommGroup.support C,
+    |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
 
 private lemma cycleLength_nonneg (C : Cycle) : 0 ≤ cycleLength C :=
   Finset.sum_nonneg fun _ _ ↦
@@ -84,27 +120,14 @@ private lemma cycleLength_nonneg (C : Cycle) : 0 ≤ cycleLength C :=
 private lemma isIn_resolventSet_of_isSpectralCycle {A : E →L[ℂ] E} {W : Set ℂ} {C : Cycle}
     (hC : (A.toLinearMap.toPMap ⊤).IsSpectralCycle W C) : C.IsIn (resolventSet ℂ A) :=
   Cycle.isIn_iff.mpr fun z hz ↦
-    (mem_resolventSet_toPMap_top_iff A z).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hz)
-
-/-- **Second resolvent identity** for bounded operators: for `z` in the resolvent sets of both `A`
-and `A₀`, `resolvent A z - resolvent A₀ z = resolvent A z * (A - A₀) * resolvent A₀ z`. -/
-theorem resolvent_sub_resolvent_eq {A A₀ : E →L[ℂ] E} {z : ℂ}
-    (hz : z ∈ resolventSet ℂ A) (hz₀ : z ∈ resolventSet ℂ A₀) :
-    resolvent A z - resolvent A₀ z = resolvent A z * (A - A₀) * resolvent A₀ z := by
-  have h1 : resolvent A z * (algebraMap ℂ (E →L[ℂ] E) z - A) = 1 := by
-    rw [spectrum.resolvent_eq hz]; exact hz.val_inv_mul
-  have h2 : (algebraMap ℂ (E →L[ℂ] E) z - A₀) * resolvent A₀ z = 1 := by
-    rw [spectrum.resolvent_eq hz₀]; exact hz₀.mul_val_inv
-  have hdiff : A - A₀ = (algebraMap ℂ (E →L[ℂ] E) z - A₀) - (algebraMap ℂ (E →L[ℂ] E) z - A) := by
-    abel
-  symm; rw [hdiff, mul_sub, sub_mul, mul_assoc (resolvent A z), h2, mul_one, h1, one_mul]
+    (mem_continuousResolventSet_toPMap_top_iff A z).mp (Cycle.isIn_iff.mp hC.isIn_resolventSet hz)
 
 variable [CompleteSpace E]
 
 private lemma continuousOn_resolvent_of_subset {A : E →L[ℂ] E} {S : Set ℂ}
     (hS : S ⊆ resolventSet ℂ A) : ContinuousOn (resolvent A) S :=
   ((A.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
-    fun z hz ↦ (mem_resolventSet_toPMap_top_iff A z).mpr (hS hz)).congr
+    fun z hz ↦ (mem_continuousResolventSet_toPMap_top_iff A z).mpr (hS hz)).congr
     fun _ hz ↦ (resolvent_toPMap_top A (hS hz)).symm
 
 /-- **Small perturbation survival of resolvent points.** If `z ∈ resolventSet ℂ A₀` with
@@ -129,7 +152,7 @@ theorem norm_resolvent_le_of_norm_sub_mul_lt {A A₀ : E →L[ℂ] E} {z : ℂ}
     (hsmall : ‖A - A₀‖ * M < 1) : ‖resolvent A z‖ ≤ M / (1 - ‖A - A₀‖ * M) := by
   have hz := mem_resolventSet_of_norm_sub_mul_lt hz₀ hM hsmall
   have hsplit : resolvent A z = resolvent A₀ z + resolvent A z * (A - A₀) * resolvent A₀ z := by
-    rw [← resolvent_sub_resolvent_eq hz hz₀]; abel
+    rw [← spectrum.resolvent_sub_resolvent hz hz₀]; abel
   have h1 : ‖resolvent A z‖ ≤ M + ‖resolvent A z‖ * (‖A - A₀‖ * M) := by
     calc ‖resolvent A z‖
         = ‖resolvent A₀ z + resolvent A z * (A - A₀) * resolvent A₀ z‖ := congrArg norm hsplit
@@ -150,7 +173,7 @@ theorem norm_resolvent_sub_resolvent_le_of_norm_sub_mul_lt {A A₀ : E →L[ℂ]
   have hz := mem_resolventSet_of_norm_sub_mul_lt hz₀ hM hsmall
   have hM0 : 0 ≤ M := (norm_nonneg _).trans hM
   have hR := norm_resolvent_le_of_norm_sub_mul_lt hz₀ hM hsmall
-  rw [resolvent_sub_resolvent_eq hz hz₀]
+  rw [spectrum.resolvent_sub_resolvent hz hz₀]
   calc ‖resolvent A z * (A - A₀) * resolvent A₀ z‖
       ≤ ‖resolvent A z‖ * ‖A - A₀‖ * ‖resolvent A₀ z‖ :=
         (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
@@ -213,7 +236,7 @@ theorem eventually_isSpectralCycle_of_tendsto {ι : Type*} {l : Filter ι}
   let U : ℂ → Set ℂ := fun n ↦
     Subtype.val '' {z : {z : ℂ // z ∉ Cycle.trace C} | Cycle.windingNumber z C = n}
   have hU_open : ∀ n, IsOpen (U n) := fun n ↦
-    (Cycle.isCompact_trace C).isClosed.isOpen_compl.isOpenMap_subtype_val _
+    (Cycle.isCompact_trace C).isClosed.isOpen_compl.isOpenMap_subtypeVal _
       ((Cycle.isLocallyConstant_windingNumber C).isOpen_fiber n)
   have hU_mem : ∀ n z, z ∈ U n ↔ z ∉ Cycle.trace C ∧ Cycle.windingNumber z C = n := fun n z ↦ by
     simp [U, and_comm]
@@ -229,7 +252,7 @@ theorem eventually_isSpectralCycle_of_tendsto {ι : Type*} {l : Filter ι}
   have hk : spectrum ℂ (A k) ⊆ U 1 ∪ U 0 := subset_of_mem_nhdsSet hk_mem
   refine
     { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff _ _).mpr <| by_contra fun hnot ↦ (hk hnot).elim
+        (mem_continuousResolventSet_toPMap_top_iff _ _).mpr <| by_contra fun hnot ↦ (hk hnot).elim
           (fun h1 ↦ ((hU_mem 1 z).mp h1).1 hz) (fun h0 ↦ ((hU_mem 0 z).mp h0).1 hz)
       subset_spectrum := by rw [spectrum_toPMap_top]; exact inter_subset_left
       isCompact := ?_
@@ -247,13 +270,13 @@ theorem eventually_isSpectralCycle_of_tendsto {ι : Type*} {l : Filter ι}
       exact ⟨fun ⟨hz, _, h1⟩ ↦ ⟨hz, fun ⟨_, h0⟩ ↦ one_ne_zero (h1.symm.trans h0)⟩,
         fun ⟨hz, hnot0⟩ ↦ (hk hz).elim (fun h1 ↦ ⟨hz, (hU_mem 1 z).mp h1⟩)
           (fun h0 ↦ (hnot0 ((hU_mem 0 z).mp h0)).elim)⟩
-    rw [heq]; exact (spectrum.isCompact (A k)).inter_right (hU_open 0).isClosed_compl
+    rw [heq]; exact (spectrum.isCompact ℂ (A k)).inter_right (hU_open 0).isClosed_compl
   · rw [spectrum_toPMap_top]
     have heq : spectrum ℂ (A k) \
         (spectrum ℂ (A k) ∩ {z : ℂ | z ∉ Cycle.trace C ∧ Cycle.windingNumber z C = 1}) =
         spectrum ℂ (A k) ∩ (U 1)ᶜ := by
       ext z; simp only [Set.mem_sdiff, mem_inter_iff, mem_compl_iff, hU_mem, mem_ofPred_eq]; tauto
-    rw [heq]; exact (spectrum.isClosed (A k)).inter (hU_open 1).isClosed_compl
+    rw [heq]; exact (spectrum.isClosed ℂ (A k)).inter (hU_open 1).isClosed_compl
 
 /-- **Operator-norm continuity of Dunford–Riesz contour integrals.** If `A k → A₀` in operator
 norm, `C` lies in `resolventSet ℂ A₀`, and `φ` is continuous on `C.trace`, then
@@ -277,7 +300,7 @@ theorem tendsto_rieszIntegral_of_tendsto {ι : Type*} {l : Filter ι}
   have hcont : ∀ (T : E →L[ℂ] E), Cycle.trace C ⊆ resolventSet ℂ T →
       ContinuousOn (fun s ↦ φ s • (T.toLinearMap.toPMap ⊤).resolvent s) (Cycle.trace C) :=
     fun T hT ↦ hφ.smul ((T.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
-      fun z hz ↦ (mem_resolventSet_toPMap_top_iff T z).mpr (hT hz))
+      fun z hz ↦ (mem_continuousResolventSet_toPMap_top_iff T z).mpr (hT hz))
   rw [← Cycle.integral_sub (hcont (A k) hk_res) (hcont A₀ (Cycle.isIn_iff.mp hC)),
     norm_smul, norm_two_pi_I_inv]
   have hint :
@@ -392,26 +415,12 @@ section FiniteDimensional
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 
-private def toEndAlgEquiv : (E →L[ℂ] E) ≃ₐ[ℂ] Module.End ℂ E where
-  toFun A := A.toLinearMap
-  invFun f := LinearMap.toContinuousLinearMap f
-  left_inv _ := by ext; rfl
-  right_inv _ := by ext; rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  commutes' _ := by ext; rfl
-
-/-- On a finite-dimensional complex normed space, the operator spectrum agrees with the algebraic
-endomorphism spectrum. -/
-theorem spectrum_eq_spectrum_toLinearMap (A : E →L[ℂ] E) :
-    spectrum ℂ A = spectrum ℂ A.toLinearMap :=
-  (AlgEquiv.spectrum_eq (toEndAlgEquiv (E := E)) A).symm
-
 /-- On a finite-dimensional complex normed space, `z ∈ spectrum ℂ A` if and only if `z` is a root
 of `A.toLinearMap.charpoly`. -/
 theorem mem_spectrum_iff_mem_roots_charpoly (A : E →L[ℂ] E) (z : ℂ) :
     z ∈ spectrum ℂ A ↔ z ∈ A.toLinearMap.charpoly.roots := by
-  rw [spectrum_eq_spectrum_toLinearMap, Module.End.mem_spectrum_iff_isRoot_charpoly,
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
+  rw [ContinuousLinearMap.spectrum_eq, Module.End.mem_spectrum_iff_isRoot_charpoly,
     Polynomial.mem_roots A.toLinearMap.charpoly_monic.ne_zero]
 
 /-- On a finite-dimensional complex normed space, the spectrum of every bounded operator is
@@ -420,64 +429,6 @@ private theorem finite_spectrum (A : E →L[ℂ] E) : (spectrum ℂ A).Finite :=
   have heq : spectrum ℂ A = (A.toLinearMap.charpoly.roots.toFinset : Set ℂ) := by
     ext z; simp [mem_spectrum_iff_mem_roots_charpoly]
   rw [heq]; exact Finset.finite_toSet _
-
-private lemma continuous_finset_sum_complex {X ι : Type*} [TopologicalSpace X]
-    (s : Finset ι) (f : ι → X → ℂ) (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous fun x ↦ ∑ i ∈ s, f i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | @insert a s ha ih =>
-    have hfun : (fun x ↦ ∑ i ∈ insert a s, f i x) = fun x ↦ f a x + ∑ i ∈ s, f i x :=
-      funext fun x ↦ Finset.sum_insert ha
-    rw [hfun]
-    exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private lemma continuous_coeff_finset_prod {X ι : Type*} [TopologicalSpace X]
-    (s : Finset ι) (f : ι → X → Polynomial ℂ)
-    (hf : ∀ i ∈ s, ∀ k : ℕ, Continuous fun x ↦ (f i x).coeff k) :
-    ∀ k : ℕ, Continuous fun x ↦ (∏ i ∈ s, f i x).coeff k := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => intro k; simpa only [Finset.prod_empty] using continuous_const
-  | @insert a s ha ih =>
-    intro k
-    have hprod : (fun x ↦ (∏ i ∈ insert a s, f i x).coeff k) =
-        fun x ↦ ∑ p ∈ Finset.antidiagonal k, (f a x).coeff p.1 * (∏ i ∈ s, f i x).coeff p.2 :=
-      funext fun x ↦ by rw [Finset.prod_insert ha, Polynomial.coeff_mul]
-    rw [hprod]
-    exact continuous_finset_sum_complex _ _ fun p _ ↦
-      (hf a (Finset.mem_insert_self a s) p.1).mul
-        (ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)) p.2)
-
-private lemma continuous_matrix_charpoly_coeff {n : Type*} [Fintype n] [DecidableEq n] (j : ℕ) :
-    Continuous (fun M : Matrix n n ℂ ↦ M.charpoly.coeff j) := by
-  have hsum : (fun M : Matrix n n ℂ ↦ M.charpoly.coeff j) =
-      fun M : Matrix n n ℂ ↦ ∑ σ : Equiv.Perm n,
-        ((Equiv.Perm.sign σ : ℤ) : ℂ) * (∏ i, Matrix.charmatrix M (σ i) i).coeff j := by
-    funext M; rw [Matrix.charpoly, Matrix.det_apply]
-    change Polynomial.lcoeff ℂ j _ = _
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    change Polynomial.lcoeff ℂ j (Equiv.Perm.sign σ • ∏ i, Matrix.charmatrix M (σ i) i) = _
-    rw [Units.smul_def, map_zsmul, zsmul_eq_mul]; rfl
-  rw [hsum]
-  refine continuous_finset_sum_complex _ _ fun σ _ ↦ continuous_const.mul ?_
-  refine continuous_coeff_finset_prod Finset.univ
-    (fun i (M : Matrix n n ℂ) ↦ Matrix.charmatrix M (σ i) i) (fun i _ k ↦ ?_) j
-  have hentry : Continuous (fun M : Matrix n n ℂ ↦ M (σ i) i) :=
-    (continuous_apply i).comp (continuous_apply (σ i))
-  by_cases hdiag : σ i = i <;> cases k with
-  | zero =>
-    have heq : (fun M : Matrix n n ℂ ↦ (Matrix.charmatrix M (σ i) i).coeff 0) =
-        fun M ↦ -M (σ i) i := funext fun M ↦ by simp [Matrix.charmatrix, hdiag]
-    rw [heq]; exact hentry.neg
-  | succ m =>
-    have heq : (fun M : Matrix n n ℂ ↦ (Matrix.charmatrix M (σ i) i).coeff (m + 1)) =
-        fun _ ↦ if σ i = i then (Polynomial.X : Polynomial ℂ).coeff (m + 1) else 0 :=
-      funext fun M ↦ by simp [Matrix.charmatrix, hdiag]
-    rw [heq]; exact continuous_const
 
 /-- **Continuity of characteristic polynomial coefficients.** On a finite-dimensional complex normed
 space `E`, each coefficient `A ↦ (A.toLinearMap.charpoly).coeff j` is continuous on `E →L[ℂ] E`. -/
@@ -490,15 +441,14 @@ theorem continuous_charpoly_coeff (j : ℕ) :
           fun A ↦ b.repr (A (b c)) r :=
         funext fun A ↦ LinearMap.toMatrix_apply b b A.toLinearMap r c
       rw [hrc]
-      exact (LinearMap.continuous_of_finiteDimensional
-        ((Finsupp.lapply r).comp b.repr.toLinearMap)).comp
+      exact (LinearMap.continuous_of_finiteDimensional (b.coord r)).comp
         (ContinuousLinearMap.apply ℂ E (b c)).continuous
   have heq : (fun A : E →L[ℂ] E ↦ (A.toLinearMap.charpoly).coeff j) =
       (fun M : Matrix (Fin (Module.finrank ℂ E)) (Fin (Module.finrank ℂ E)) ℂ ↦
         M.charpoly.coeff j) ∘ (fun A : E →L[ℂ] E ↦ LinearMap.toMatrix b b A.toLinearMap) :=
     funext fun A ↦
       congrArg (fun p ↦ p.coeff j) (LinearMap.charpoly_toMatrix (f := A.toLinearMap) b).symm
-  rw [heq]; exact (continuous_matrix_charpoly_coeff j).comp hmat
+  rw [heq]; exact (Matrix.continuous_charpoly_coeff j).comp hmat
 
 /-- **Eigenvalue convergence with algebraic multiplicity (multiset matching form).** If `A k → A₀`
 in operator norm on a finite-dimensional complex normed space, then for every `ε > 0`, eventually
@@ -618,7 +568,7 @@ theorem rieszProjection_spectrum_eq_one {A : E →L[ℂ] E} {C : Cycle}
   have : CompleteSpace N := (LinearPMap.isClosed_ker_rieszProjection _ C).completeSpace_coe
   have hinv := LinearPMap.isInvariant_ker_rieszProjection hC.isIn_resolventSet
   let A_N : N →L[ℂ] N := (A.comp N.subtypeL).codRestrict N fun x ↦
-    hinv.apply_mem ⟨(x : E), Submodule.mem_top⟩ x.2
+    hinv.apply_mem ⟨(x : E), Submodule.mem_top⟩ x.property
   have hAN_eq : A_N.toLinearMap.toPMap ⊤ = LinearPMap.spectralPartOnKer hC.isIn_resolventSet := by
     refine LinearPMap.ext ?_ fun x _ hy ↦ Subtype.ext ?_
     · ext u
@@ -651,10 +601,10 @@ theorem rieszProjection_eq_zero_of_windingNumber_eq_zero {D : F →L[ℂ] F} {C 
     (D.toLinearMap.toPMap ⊤).rieszProjection C = 0 := by
   have hsc : (D.toLinearMap.toPMap ⊤).IsSpectralCycle ∅ C :=
     { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff D z).mpr (Cycle.isIn_iff.mp hCD hz)
+        (mem_continuousResolventSet_toPMap_top_iff D z).mpr (Cycle.isIn_iff.mp hCD hz)
       subset_spectrum := empty_subset _
       isCompact := isCompact_empty
-      isClosed_sdiff := by rw [sdiff_empty, spectrum_toPMap_top]; exact spectrum.isClosed D
+      isClosed_sdiff := by rw [sdiff_empty, spectrum_toPMap_top]; exact spectrum.isClosed ℂ D
       windingNumber_eq_one := fun _ h ↦ h.elim
       windingNumber_eq_zero := fun z hz ↦ by
         rw [sdiff_empty, spectrum_toPMap_top] at hz; exact hwind z hz }
@@ -874,15 +824,16 @@ theorem isUnit_sylvester_of_isSpectralCycle_disjoint {D : F →L[ℂ] F} {A : E 
 theorem isUnit_sylvester_of_disjoint_spectrum {D : F →L[ℂ] F} {A : E →L[ℂ] E}
     (hdisj : Disjoint (spectrum ℂ D) (spectrum ℂ A)) :
     IsUnit (D.sylvester A) := by
-  obtain ⟨C, hCin, hCnull, hCwind⟩ := (spectrum.isCompact A).exists_cycle_windingNumber_eq_one
-    (spectrum.isClosed D).isOpen_compl hdisj.subset_compl_left
+  obtain ⟨C, hCin, hCnull, hCwind⟩ := (spectrum.isCompact ℂ A).exists_cycle_windingNumber_eq_one
+    (spectrum.isClosed ℂ D).isOpen_compl hdisj.subset_compl_left
   refine isUnit_sylvester_of_isSpectralCycle_disjoint
     (Cycle.isIn_iff.mpr fun z hz ↦ not_not.mp (Cycle.isIn_iff.mp hCin hz).1)
     (fun z hz ↦ Cycle.isNullHomologous_iff.mp hCnull z (not_not.mpr hz))
     { isIn_resolventSet := Cycle.isIn_iff.mpr fun z hz ↦
-        (mem_resolventSet_toPMap_top_iff A z).mpr (not_not.mp (Cycle.isIn_iff.mp hCin hz).2)
+        (mem_continuousResolventSet_toPMap_top_iff A z).mpr
+          (not_not.mp (Cycle.isIn_iff.mp hCin hz).2)
       subset_spectrum := by rw [spectrum_toPMap_top]
-      isCompact := spectrum.isCompact A
+      isCompact := spectrum.isCompact ℂ A
       isClosed_sdiff := by rw [spectrum_toPMap_top, Set.sdiff_self]; exact isClosed_empty
       windingNumber_eq_one := hCwind
       windingNumber_eq_zero := fun z hz ↦ by
@@ -1028,5 +979,412 @@ theorem not_isUnit_sylvester_diagTwoOp_witness :
 end Witnesses
 
 end ContinuousLinearMap
+
+namespace PaperLib
+
+/-! ## Spectral-parameter Neumann series, higher derivatives, and distance-to-spectrum bounds -/
+
+namespace spectrum
+
+section NeumannSeries
+
+variable {𝕜 A : Type*} [NormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
+
+private lemma sub_eq_mul_one_sub_resolvent {a : A} {z w : 𝕜} (hw : w ∈ resolventSet 𝕜 a) :
+    algebraMap 𝕜 A z - a = (algebraMap 𝕜 A w - a) * (1 - (w - z) • resolvent a w) := by
+  have hmul : (algebraMap 𝕜 A w - a) * resolvent a w = 1 := by
+    rw [_root_.spectrum.resolvent_eq hw]; exact hw.mul_val_inv
+  rw [mul_sub, mul_one, Algebra.mul_smul_comm, hmul, Algebra.algebraMap_eq_smul_one,
+    Algebra.algebraMap_eq_smul_one, sub_smul]
+  abel
+
+private lemma ring_inverse_mul_of_isUnit {x y : A} (hx : IsUnit x) (hy : IsUnit y) :
+    Ring.inverse (x * y) = Ring.inverse y * Ring.inverse x := by
+  rw [← hx.unit_spec, ← hy.unit_spec, ← Units.val_mul, Ring.inverse_unit,
+    Ring.inverse_unit, Ring.inverse_unit, mul_inv_rev, Units.val_mul]
+
+variable [CompleteSpace A]
+
+private lemma hasSum_pow_ring_inverse_one_sub {x : A} (hx : ‖x‖ < 1) :
+    HasSum (fun n : ℕ ↦ x ^ n) (Ring.inverse (1 - x)) := by
+  have hsum : Summable (fun n : ℕ ↦ x ^ n) :=
+    hasSummableGeomSeries_iff_summable_pow.mp inferInstance hx
+  have hinv : Ring.inverse (1 - x) = ∑' n : ℕ, x ^ n := Ring.inverse_unit (Units.oneSub x hx)
+  exact hinv ▸ hsum.hasSum
+
+/-- **Neumann openness in the spectral parameter.** If `w ∈ resolventSet 𝕜 a` and
+`‖z - w‖ * ‖resolvent a w‖ < 1`, then `z ∈ resolventSet 𝕜 a`. -/
+theorem mem_resolventSet_of_norm_sub_mul_resolvent_lt {a : A} {z w : 𝕜}
+    (hw : w ∈ resolventSet 𝕜 a) (hlt : ‖z - w‖ * ‖resolvent a w‖ < 1) :
+    z ∈ resolventSet 𝕜 a := by
+  have hx : ‖(w - z) • resolvent a w‖ < 1 := by rwa [norm_smul, norm_sub_rev]
+  rw [_root_.spectrum.mem_resolventSet_iff, sub_eq_mul_one_sub_resolvent hw]
+  exact hw.mul (isUnit_one_sub_of_norm_lt_one hx)
+
+/-- **Local resolvent ball containment:** `Metric.ball w ‖resolvent a w‖⁻¹ ⊆ resolventSet 𝕜 a`. -/
+theorem ball_inv_norm_resolvent_subset_resolventSet {a : A} {w : 𝕜}
+    (hw : w ∈ resolventSet 𝕜 a) :
+    Metric.ball w ‖resolvent a w‖⁻¹ ⊆ resolventSet 𝕜 a := by
+  intro z hz
+  rw [Metric.mem_ball, dist_eq_norm] at hz
+  have hpos : 0 < ‖resolvent a w‖ := by
+    by_contra hle
+    have h0 : ‖resolvent a w‖ = 0 := le_antisymm (not_lt.mp hle) (norm_nonneg _)
+    rw [h0, inv_zero] at hz
+    exact (norm_nonneg (z - w)).not_gt hz
+  rw [inv_eq_one_div, lt_div_iff₀ hpos] at hz
+  exact mem_resolventSet_of_norm_sub_mul_resolvent_lt hw hz
+
+/-- **Spectral-parameter Neumann series for the resolvent:** whenever `w ∈ resolventSet 𝕜 a` and
+`‖z - w‖ * ‖resolvent a w‖ < 1`, `∑' n, (w - z)^n • resolvent a w ^ (n + 1)` converges to
+`resolvent a z`. -/
+theorem hasSum_resolvent_neumann {a : A} {z w : 𝕜}
+    (hw : w ∈ resolventSet 𝕜 a) (hlt : ‖z - w‖ * ‖resolvent a w‖ < 1) :
+    HasSum (fun n : ℕ ↦ (w - z) ^ n • resolvent a w ^ (n + 1)) (resolvent a z) := by
+  have hx : ‖(w - z) • resolvent a w‖ < 1 := by rwa [norm_smul, norm_sub_rev]
+  have hmul := (hasSum_pow_ring_inverse_one_sub hx).mul_right (resolvent a w)
+  have hterm : (fun n : ℕ ↦ ((w - z) • resolvent a w) ^ n * resolvent a w) =
+      (fun n : ℕ ↦ (w - z) ^ n • resolvent a w ^ (n + 1)) := by
+    ext n; rw [smul_pow, Algebra.smul_mul_assoc, ← pow_succ]
+  have hlim : Ring.inverse (1 - (w - z) • resolvent a w) * resolvent a w = resolvent a z := by
+    change Ring.inverse (1 - (w - z) • resolvent a w) * Ring.inverse (algebraMap 𝕜 A w - a) =
+      Ring.inverse (algebraMap 𝕜 A z - a)
+    conv_rhs => rw [sub_eq_mul_one_sub_resolvent hw]
+    exact (ring_inverse_mul_of_isUnit hw (isUnit_one_sub_of_norm_lt_one hx)).symm
+  rwa [hterm, hlim] at hmul
+
+/-- **Quantitative local resolvent norm bound** from the spectral-parameter Neumann series:
+`‖resolvent a z‖ ≤ ‖resolvent a w‖ / (1 - ‖z - w‖ * ‖resolvent a w‖)`. -/
+theorem norm_resolvent_le_of_norm_sub_mul_resolvent_lt {a : A} {z w : 𝕜}
+    (hw : w ∈ resolventSet 𝕜 a) (hlt : ‖z - w‖ * ‖resolvent a w‖ < 1) :
+    ‖resolvent a z‖ ≤ ‖resolvent a w‖ / (1 - ‖z - w‖ * ‖resolvent a w‖) := by
+  have hsum := hasSum_resolvent_neumann hw hlt
+  set r : ℝ := ‖z - w‖ * ‖resolvent a w‖
+  have hgeom : HasSum (fun n : ℕ ↦ r ^ n * ‖resolvent a w‖) (‖resolvent a w‖ / (1 - r)) := by
+    have hg := (hasSum_geometric_of_lt_one (by positivity : 0 ≤ r) hlt).mul_right ‖resolvent a w‖
+    rwa [inv_mul_eq_div] at hg
+  refine hsum.norm_le_of_bounded hgeom fun n ↦ ?_
+  rw [norm_smul, norm_pow, norm_sub_rev]
+  rcases n with _ | n
+  · simp only [pow_zero, one_mul, zero_add, pow_one, le_rfl]
+  · calc ‖z - w‖ ^ (n + 1) * ‖resolvent a w ^ (n + 2)‖
+        ≤ ‖z - w‖ ^ (n + 1) * ‖resolvent a w‖ ^ (n + 2) :=
+          mul_le_mul_of_nonneg_left (norm_pow_le' _ (Nat.succ_pos _))
+            (pow_nonneg (norm_nonneg _) _)
+      _ = r ^ (n + 1) * ‖resolvent a w‖ := by rw [mul_pow]; ring
+
+end NeumannSeries
+
+section AnalyticityAndDerivatives
+
+private lemma hasDerivAt_resolvent_pow {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing A] [NormedAlgebra 𝕜 A] [CompleteSpace A]
+    {a : A} (m : ℕ) {z : 𝕜} (hz : z ∈ resolventSet 𝕜 a) :
+    HasDerivAt (fun w ↦ resolvent a w ^ (m + 1))
+      (-(((m + 1 : ℕ) : 𝕜) • resolvent a z ^ (m + 2))) z := by
+  induction m with
+  | zero =>
+    simpa only [zero_add, pow_one, Nat.cast_one, one_smul] using
+      _root_.spectrum.hasDerivAt_resolvent_const_left (𝕜 := 𝕜) hz
+  | succ m ih =>
+    have hmul := ih.mul (_root_.spectrum.hasDerivAt_resolvent_const_left (𝕜 := 𝕜) hz)
+    have hfn : ((fun w : 𝕜 ↦ resolvent a w ^ (m + 1)) * resolvent a) =
+        (fun w : 𝕜 ↦ resolvent a w ^ (m + 2)) :=
+      funext fun w ↦ (pow_succ (resolvent a w) (m + 1)).symm
+    have hder : (-(((m + 1 : ℕ) : 𝕜) • resolvent a z ^ (m + 2))) * resolvent a z +
+          resolvent a z ^ (m + 1) * (-(resolvent a z ^ 2)) =
+        -(((m + 2 : ℕ) : 𝕜) • resolvent a z ^ (m + 3)) := by
+      rw [neg_mul, mul_neg, Algebra.smul_mul_assoc, ← pow_succ, ← pow_add,
+        show m + 1 + 2 = m + 3 by omega, ← neg_add,
+        ← one_smul 𝕜 (resolvent a z ^ (m + 3)), smul_smul, mul_one, ← add_smul, one_smul]
+      congr 2; push_cast; ring
+    rwa [hfn, hder] at hmul
+
+/-- **Higher-order derivatives of the resolvent** in a Banach algebra:
+`iteratedDeriv k (resolvent a) z = ((-1)^k * k!) • resolvent a z ^ (k + 1)` on `resolventSet 𝕜 a`.
+-/
+theorem iteratedDeriv_resolvent {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing A] [NormedAlgebra 𝕜 A] [CompleteSpace A]
+    {a : A} {z : 𝕜} (hz : z ∈ resolventSet 𝕜 a) (k : ℕ) :
+    iteratedDeriv k (resolvent a) z =
+      ((-1 : 𝕜) ^ k * (k.factorial : 𝕜)) • resolvent a z ^ (k + 1) := by
+  induction k generalizing z with
+  | zero =>
+    simp only [iteratedDeriv_zero, pow_zero, Nat.factorial_zero, Nat.cast_one, mul_one,
+      one_smul, zero_add, pow_one]
+  | succ k ih =>
+    rw [iteratedDeriv_succ]
+    have hev : iteratedDeriv k (resolvent a) =ᶠ[𝓝 z]
+        ((-1 : 𝕜) ^ k * (k.factorial : 𝕜)) • fun w ↦ resolvent a w ^ (k + 1) := by
+      filter_upwards [(isOpen_resolventSet 𝕜 a).mem_nhds hz] with w hw
+      exact ih hw
+    rw [hev.deriv_eq,
+      ((hasDerivAt_resolvent_pow k hz).const_smul ((-1 : 𝕜) ^ k * (k.factorial : 𝕜))).deriv,
+      smul_neg, smul_smul, ← neg_smul]
+    congr 1; rw [Nat.factorial_succ, Nat.cast_mul, pow_succ]; ring
+
+/-- **Complex analyticity of the resolvent** at every point of `resolventSet ℂ a`. -/
+theorem analyticAt_resolvent {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+    {a : A} {z : ℂ} (hz : z ∈ resolventSet ℂ a) :
+    AnalyticAt ℂ (resolvent a) z :=
+  (show DifferentiableOn ℂ (resolvent a) (resolventSet ℂ a) from
+      fun _ hw ↦ (_root_.spectrum.hasDerivAt_resolvent_const_left (𝕜 := ℂ) hw).differentiableAt
+        |>.differentiableWithinAt).analyticAt
+    ((isOpen_resolventSet ℂ a).mem_nhds hz)
+
+end AnalyticityAndDerivatives
+
+section DistanceToSpectrum
+
+/-- In any nontrivial complex Banach algebra, every `z ∈ resolventSet ℂ a` has strictly positive
+distance to `spectrum ℂ a`. -/
+theorem pos_infDist_spectrum {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+    [Nontrivial A] {a : A} {z : ℂ} (hz : z ∈ resolventSet ℂ a) :
+    0 < Metric.infDist z (spectrum ℂ a) := by
+  rw [← Metric.infDist_pos_iff_notMem_closure (_root_.spectrum.nonempty a),
+    (_root_.spectrum.isClosed ℂ a).closure_eq]
+  exact _root_.spectrum.notMem_iff.mpr hz
+
+/-- **Universal distance-to-spectrum resolvent lower bound:**
+`(Metric.infDist z (spectrum ℂ a))⁻¹ ≤ ‖resolvent a z‖` for all `z ∈ resolventSet ℂ a`. -/
+theorem inv_infDist_spectrum_le_norm_resolvent {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    [CompleteSpace A] [Nontrivial A] {a : A} {z : ℂ} (hz : z ∈ resolventSet ℂ a) :
+    (Metric.infDist z (spectrum ℂ a))⁻¹ ≤ ‖resolvent a z‖ := by
+  have hR_ne : resolvent a z ≠ 0 := fun h0 ↦ by
+    have h1 : (algebraMap ℂ A z - a) * resolvent a z = 1 := by
+      rw [_root_.spectrum.resolvent_eq hz]; exact hz.mul_val_inv
+    rw [h0, mul_zero] at h1; exact zero_ne_one h1
+  have hdist : ‖resolvent a z‖⁻¹ ≤ Metric.infDist z (spectrum ℂ a) := by
+    rw [Metric.le_infDist (_root_.spectrum.nonempty a)]
+    intro μ hμ
+    by_contra hlt
+    exact hμ (ball_inv_norm_resolvent_subset_resolventSet hz
+      (Metric.mem_ball.mpr (by rw [dist_comm]; exact not_le.mp hlt)))
+  exact inv_le_of_inv_le₀ (norm_pos_iff.mpr hR_ne) hdist
+
+/-- **Multiplicative distance-to-spectrum resolvent lower bound:**
+`1 ≤ Metric.infDist z (spectrum ℂ a) * ‖resolvent a z‖` for `z ∈ resolventSet ℂ a`. -/
+theorem one_le_infDist_spectrum_mul_norm_resolvent {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    [CompleteSpace A] [Nontrivial A] {a : A} {z : ℂ} (hz : z ∈ resolventSet ℂ a) :
+    1 ≤ Metric.infDist z (spectrum ℂ a) * ‖resolvent a z‖ := by
+  have hpos := pos_infDist_spectrum hz
+  calc (1 : ℝ) = Metric.infDist z (spectrum ℂ a) * (Metric.infDist z (spectrum ℂ a))⁻¹ :=
+        (mul_inv_cancel₀ hpos.ne').symm
+    _ ≤ Metric.infDist z (spectrum ℂ a) * ‖resolvent a z‖ :=
+        mul_le_mul_of_nonneg_left (inv_infDist_spectrum_le_norm_resolvent hz) hpos.le
+
+private lemma isStarNormal_unit_inv {A : Type*} [Ring A] [StarRing A] (u : Aˣ)
+    (hu : IsStarNormal (u : A)) :
+    IsStarNormal ((u⁻¹ : Aˣ) : A) := by
+  refine ⟨?_⟩
+  let v : A := star ((u⁻¹ : Aˣ) : A)
+  have hv1 : v * star (u : A) = 1 := by simp only [v, ← star_mul, Units.mul_inv, star_one]
+  have hv2 : star (u : A) * v = 1 := by simp only [v, ← star_mul, Units.inv_mul, star_one]
+  have hstep : star (u : A) * ((u⁻¹ : Aˣ) : A) = ((u⁻¹ : Aˣ) : A) * star (u : A) := by
+    calc star (u : A) * ((u⁻¹ : Aˣ) : A)
+        = ((u⁻¹ : Aˣ) : A) * ((u : A) * star (u : A)) * ((u⁻¹ : Aˣ) : A) := by
+          rw [← mul_assoc, Units.inv_mul, one_mul]
+      _ = ((u⁻¹ : Aˣ) : A) * (star (u : A) * (u : A)) * ((u⁻¹ : Aˣ) : A) := by
+          rw [← hu.star_comm_self]
+      _ = ((u⁻¹ : Aˣ) : A) * star (u : A) * ((u : A) * ((u⁻¹ : Aˣ) : A)) := by simp only [mul_assoc]
+      _ = ((u⁻¹ : Aˣ) : A) * star (u : A) := by rw [Units.mul_inv, mul_one]
+  change v * ((u⁻¹ : Aˣ) : A) = ((u⁻¹ : Aˣ) : A) * v
+  calc v * ((u⁻¹ : Aˣ) : A) = (v * ((u⁻¹ : Aˣ) : A)) * (star (u : A) * v) := by rw [hv2, mul_one]
+    _ = v * (((u⁻¹ : Aˣ) : A) * star (u : A)) * v := by simp only [mul_assoc]
+    _ = v * (star (u : A) * ((u⁻¹ : Aˣ) : A)) * v := by rw [← hstep]
+    _ = (v * star (u : A)) * (((u⁻¹ : Aˣ) : A) * v) := by simp only [mul_assoc]
+    _ = ((u⁻¹ : Aˣ) : A) * v := by rw [hv1, one_mul]
+
+private lemma isStarNormal_resolvent {A : Type*} [CStarAlgebra A] {a : A} [IsStarNormal a]
+    {z : ℂ} (hz : z ∈ resolventSet ℂ a) :
+    IsStarNormal (resolvent a z) := by
+  have hscalar : IsStarNormal (algebraMap ℂ A z) := by
+    refine ⟨?_⟩
+    rw [Algebra.algebraMap_eq_smul_one, star_smul, star_one]
+    exact ((Commute.one_left (1 : A)).smul_left (star z)).smul_right z
+  have hcomm : Commute (algebraMap ℂ A z) (star a) := Algebra.commutes z (star a)
+  have hsub : IsStarNormal (algebraMap ℂ A z - a) := hcomm.isStarNormal_sub
+  have hu := _root_.spectrum.mem_resolventSet_iff.mp hz
+  rw [_root_.spectrum.resolvent_eq hu]
+  exact isStarNormal_unit_inv hu.unit (hu.unit_spec.symm ▸ hsub)
+
+section
+
+open scoped Pointwise
+
+/-- **Normal C\*-algebra resolvent norm equality:** for any normal element `a` of a nontrivial
+unital complex C\*-algebra (in particular, any normal bounded operator on a nontrivial complex
+Hilbert space) and `z ∈ resolventSet ℂ a`, `‖resolvent a z‖ = (Metric.infDist z (spectrum ℂ a))⁻¹`.
+-/
+theorem norm_resolvent_eq_inv_infDist_spectrum_of_isStarNormal {A : Type*} [CStarAlgebra A]
+    [Nontrivial A] {a : A} [IsStarNormal a] {z : ℂ} (hz : z ∈ resolventSet ℂ a) :
+    ‖resolvent a z‖ = (Metric.infDist z (spectrum ℂ a))⁻¹ := by
+  have hR_normal : IsStarNormal (resolvent a z) := isStarNormal_resolvent hz
+  have hsr : spectralRadius ℂ (resolvent a z) = ‖resolvent a z‖₊ :=
+    @IsStarNormal.spectralRadius_eq_nnNorm A _ (resolvent a z) hR_normal
+  obtain ⟨w, hw_mem, hw_sr⟩ := spectrum.exists_eNorm_eq_spectralRadius (resolvent a z)
+  have hspec : spectrum ℂ (resolvent a z) = (({z} : Set ℂ) - spectrum ℂ a)⁻¹ := by
+    have hu := _root_.spectrum.mem_resolventSet_iff.mp hz
+    rw [_root_.spectrum.resolvent_eq hu, ← _root_.spectrum.map_inv hu.unit, hu.unit_spec,
+      ← _root_.spectrum.singleton_sub_eq a z]
+  rw [hspec] at hw_mem
+  obtain ⟨c, hc_mem, μ, hμ_mem, hcz⟩ := Set.mem_sub.mp (Set.mem_inv.mp hw_mem)
+  have hw_eq : w = (z - μ)⁻¹ := by rw [← inv_inv w, ← hcz, Set.mem_singleton_iff.mp hc_mem]
+  have hnorm_w : ‖resolvent a z‖ = ‖w‖ := by
+    have htoReal := congrArg ENNReal.toReal (hw_sr.trans hsr)
+    simpa only [ENNReal.coe_toReal, coe_nnNorm, toReal_eNorm] using htoReal.symm
+  have hupper : ‖resolvent a z‖ ≤ (Metric.infDist z (spectrum ℂ a))⁻¹ := by
+    rw [hnorm_w, hw_eq, norm_inv, ← dist_eq_norm]
+    exact inv_anti₀ (pos_infDist_spectrum hz) (Metric.infDist_le_dist_of_mem hμ_mem)
+  exact le_antisymm hupper (inv_infDist_spectrum_le_norm_resolvent hz)
+
+end
+
+end DistanceToSpectrum
+
+end spectrum
+
+/-! ## Quantitative Riesz projection perturbation bounds -/
+
+namespace ContinuousLinearMap
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+
+/-- **Quantitative cycle survival under small operator perturbations.** If `C` lies in
+`resolventSet ℂ A₀` with `‖resolvent A₀ z‖ ≤ M` on `Cycle.trace C` and `‖A - A₀‖ * M < 1`, then
+`C` lies in `resolventSet ℂ A`. -/
+theorem isIn_resolventSet_of_norm_sub_mul_lt {A A₀ : E →L[ℂ] E} {C : Cycle}
+    (hC : C.IsIn (resolventSet ℂ A₀)) {M : ℝ}
+    (hM : ∀ z ∈ Cycle.trace C, ‖resolvent A₀ z‖ ≤ M) (hsmall : ‖A - A₀‖ * M < 1) :
+    C.IsIn (resolventSet ℂ A) :=
+  Cycle.isIn_iff.mpr fun z hz ↦
+    _root_.ContinuousLinearMap.mem_resolventSet_of_norm_sub_mul_lt
+      (Cycle.isIn_iff.mp hC hz) (hM z hz) hsmall
+
+/-- **Quantitative circle survival under small operator perturbations.** If
+`Metric.sphere c R ⊆ resolventSet ℂ A₀` with `‖resolvent A₀ z‖ ≤ M` on `Metric.sphere c R` and
+`‖A - A₀‖ * M < 1`, then `Metric.sphere c R ⊆ resolventSet ℂ A`. -/
+theorem sphere_subset_resolventSet_of_norm_sub_mul_lt {A A₀ : E →L[ℂ] E} {c : ℂ} {R M : ℝ}
+    (hres : Metric.sphere c R ⊆ resolventSet ℂ A₀)
+    (hM : ∀ z ∈ Metric.sphere c R, ‖resolvent A₀ z‖ ≤ M) (hsmall : ‖A - A₀‖ * M < 1) :
+    Metric.sphere c R ⊆ resolventSet ℂ A := fun z hz ↦
+  _root_.ContinuousLinearMap.mem_resolventSet_of_norm_sub_mul_lt (hres hz) (hM z hz) hsmall
+
+/-- **Quantitative Riesz projection perturbation bound along a general contour cycle `C`:**
+if `C` lies in `resolventSet ℂ A₀` with `‖resolvent A₀ z‖ ≤ M` on `Cycle.trace C` and
+`‖A - A₀‖ * M < 1`, then
+`‖P_C(A) - P_C(A₀)‖ ≤ (2π)⁻¹ * L_C * (M^2 * ‖A - A₀‖ / (1 - ‖A - A₀‖ * M))`. -/
+theorem norm_rieszProjection_sub_rieszProjection_le {A A₀ : E →L[ℂ] E} {C : Cycle}
+    (hC : C.IsIn (resolventSet ℂ A₀)) {M : ℝ}
+    (hM : ∀ z ∈ Cycle.trace C, ‖resolvent A₀ z‖ ≤ M) (hsmall : ‖A - A₀‖ * M < 1) :
+    ‖(A.toLinearMap.toPMap ⊤).rieszProjection C -
+        (A₀.toLinearMap.toPMap ⊤).rieszProjection C‖ ≤
+      (2 * Real.pi)⁻¹ *
+        (∑ γ ∈ FreeAddCommGroup.support C,
+          |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖) *
+        (M ^ 2 * ‖A - A₀‖ / (1 - ‖A - A₀‖ * M)) := by
+  have hCA : C.IsIn (resolventSet ℂ A) := isIn_resolventSet_of_norm_sub_mul_lt hC hM hsmall
+  have hcont : ∀ (T : E →L[ℂ] E), C.IsIn (resolventSet ℂ T) →
+      ContinuousOn (fun s ↦ (T.toLinearMap.toPMap ⊤).resolvent s) (Cycle.trace C) :=
+    fun T hT ↦ (T.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
+      fun z hz ↦ (_root_.ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff T z).mpr
+        (Cycle.isIn_iff.mp hT hz)
+  simp only [LinearPMap.rieszProjection_def, LinearPMap.rieszIntegral_def, one_smul]
+  rw [← smul_sub, ← Cycle.integral_sub (hcont A hCA) (hcont A₀ hC), norm_smul,
+    _root_.ContinuousLinearMap.norm_two_pi_I_inv, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  exact Cycle.norm_integral_le_of_norm_le_const fun z hz ↦ by
+    rw [_root_.ContinuousLinearMap.resolvent_toPMap_top A (Cycle.isIn_iff.mp hCA hz),
+      _root_.ContinuousLinearMap.resolvent_toPMap_top A₀ (Cycle.isIn_iff.mp hC hz)]
+    exact _root_.ContinuousLinearMap.norm_resolvent_sub_resolvent_le_of_norm_sub_mul_lt
+      (Cycle.isIn_iff.mp hC hz) (hM z hz) hsmall
+
+/-- **Quantitative circular-contour Riesz projection perturbation bound:** for `0 ≤ R`, if
+`Metric.sphere c R ⊆ resolventSet ℂ A₀`, `‖resolvent A₀ z‖ ≤ M` on `Metric.sphere c R`, and
+`‖A - A₀‖ * M < 1`, then
+`‖P_{C(c, R)}(A) - P_{C(c, R)}(A₀)‖ ≤ R * M^2 * ‖A - A₀‖ / (1 - ‖A - A₀‖ * M)`. -/
+theorem norm_rieszProjection_circleCycle_sub_le {A A₀ : E →L[ℂ] E} {c : ℂ} {R M : ℝ}
+    (hR : 0 ≤ R) (hres : Metric.sphere c R ⊆ resolventSet ℂ A₀)
+    (hM : ∀ z ∈ Metric.sphere c R, ‖resolvent A₀ z‖ ≤ M) (hsmall : ‖A - A₀‖ * M < 1) :
+    ‖(A.toLinearMap.toPMap ⊤).rieszProjection (circleCycle c R) -
+        (A₀.toLinearMap.toPMap ⊤).rieszProjection (circleCycle c R)‖ ≤
+      R * M ^ 2 * ‖A - A₀‖ / (1 - ‖A - A₀‖ * M) := by
+  have hresA := sphere_subset_resolventSet_of_norm_sub_mul_lt hres hM hsmall
+  have hcont : ∀ (T : E →L[ℂ] E), Metric.sphere c R ⊆ resolventSet ℂ T →
+      ContinuousOn (fun s ↦ (T.toLinearMap.toPMap ⊤).resolvent s) (Metric.sphere c R) :=
+    fun T hT ↦ (T.toLinearMap.toPMap ⊤).analyticOnNhd_resolvent.continuousOn.mono
+      fun z hz ↦ (_root_.ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff T z).mpr
+        (hT hz)
+  simp only [LinearPMap.rieszProjection_def, LinearPMap.rieszIntegral_def, one_smul,
+    Cycle.integral_circleCycle]
+  rw [← smul_sub, ← circleIntegral.integral_sub ((hcont A hresA).circleIntegrable hR)
+    ((hcont A₀ hres).circleIntegrable hR)]
+  have hpt : ∀ z ∈ Metric.sphere c R,
+      ‖(A.toLinearMap.toPMap ⊤).resolvent z - (A₀.toLinearMap.toPMap ⊤).resolvent z‖ ≤
+        M ^ 2 * ‖A - A₀‖ / (1 - ‖A - A₀‖ * M) := fun z hz ↦ by
+    rw [_root_.ContinuousLinearMap.resolvent_toPMap_top A (hresA hz),
+      _root_.ContinuousLinearMap.resolvent_toPMap_top A₀ (hres hz)]
+    exact _root_.ContinuousLinearMap.norm_resolvent_sub_resolvent_le_of_norm_sub_mul_lt
+      (hres hz) (hM z hz) hsmall
+  calc ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹ • ∮ z in C(c, R),
+          ((A.toLinearMap.toPMap ⊤).resolvent z - (A₀.toLinearMap.toPMap ⊤).resolvent z)‖
+      ≤ R * (M ^ 2 * ‖A - A₀‖ / (1 - ‖A - A₀‖ * M)) :=
+        circleIntegral.norm_two_pi_i_inv_smul_integral_le_of_norm_le_const hR hpt
+    _ = R * M ^ 2 * ‖A - A₀‖ / (1 - ‖A - A₀‖ * M) := by ring
+
+end ContinuousLinearMap
+
+/-! ## Private non-vacuity and sharpness checks -/
+
+-- Normal Hilbert-space instantiation of `norm_resolvent_eq_inv_infDist_spectrum_of_isStarNormal`.
+example :
+    IsStarNormal (LinearPMap.diagTwoOp 0 2) ∧
+      (1 : ℂ) ∈ resolventSet ℂ (LinearPMap.diagTwoOp 0 2) ∧
+      ‖resolvent (LinearPMap.diagTwoOp 0 2) (1 : ℂ)‖ =
+        (Metric.infDist (1 : ℂ) (spectrum ℂ (LinearPMap.diagTwoOp 0 2)))⁻¹ := by
+  have hsa : IsSelfAdjoint (LinearPMap.diagTwoOp 0 2) := by
+    rw [_root_.ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
+    intro x y
+    simp only [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two,
+      _root_.ContinuousLinearMap.coe_coe]
+    simp; ring
+  have hnorm : IsStarNormal (LinearPMap.diagTwoOp 0 2) := hsa.isStarNormal
+  have h1 : (1 : ℂ) ∈ resolventSet ℂ (LinearPMap.diagTwoOp 0 2) := by
+    by_contra h
+    have hmem : (1 : ℂ) ∈ spectrum ℂ (LinearPMap.diagTwoOp 0 2) := h
+    rw [← _root_.ContinuousLinearMap.spectrum_toPMap_top, LinearPMap.spectrum_diagTwoOp] at hmem
+    simp at hmem
+  exact ⟨hnorm, h1, spectrum.norm_resolvent_eq_inv_infDist_spectrum_of_isStarNormal h1⟩
+
+-- Sharpness of normality on the nilpotent Jordan block `jordanTwoOp`.
+example :
+    (1 : ℂ) ∈ resolventSet ℂ LinearPMap.jordanTwoOp ∧
+      (Metric.infDist (1 : ℂ) (spectrum ℂ LinearPMap.jordanTwoOp))⁻¹ <
+        ‖resolvent LinearPMap.jordanTwoOp (1 : ℂ)‖ := by
+  have hspec : spectrum ℂ LinearPMap.jordanTwoOp = {(0 : ℂ)} := by
+    rw [← _root_.ContinuousLinearMap.spectrum_toPMap_top, LinearPMap.spectrum_jordanTwoOp]
+  have h1 : (1 : ℂ) ∈ resolventSet ℂ LinearPMap.jordanTwoOp := by
+    by_contra h; exact (by simp [hspec] : (1 : ℂ) ∉ spectrum ℂ LinearPMap.jordanTwoOp) h
+  have hR1 : resolvent LinearPMap.jordanTwoOp (1 : ℂ) = 1 + LinearPMap.jordanTwoOp := by
+    rw [← _root_.ContinuousLinearMap.resolvent_toPMap_top LinearPMap.jordanTwoOp h1,
+      LinearPMap.resolvent_jordanTwoOp one_ne_zero]
+    simp
+  have hinf : (Metric.infDist (1 : ℂ) (spectrum ℂ LinearPMap.jordanTwoOp))⁻¹ = 1 := by
+    rw [hspec, Metric.infDist_singleton]; norm_num
+  refine ⟨h1, hinf ▸ ?_⟩
+  let e1 : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![0, 1]
+  have he1 : ‖e1‖ = 1 := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp [e1]
+  have hsq : ‖resolvent LinearPMap.jordanTwoOp (1 : ℂ) e1‖ ^ 2 = 2 := by
+    rw [hR1, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]; simp [e1]; norm_num
+  have hgt : 1 < ‖resolvent LinearPMap.jordanTwoOp (1 : ℂ) e1‖ := by
+    nlinarith [norm_nonneg (resolvent LinearPMap.jordanTwoOp (1 : ℂ) e1)]
+  calc (1 : ℝ) < ‖resolvent LinearPMap.jordanTwoOp (1 : ℂ) e1‖ := hgt
+    _ ≤ ‖resolvent LinearPMap.jordanTwoOp (1 : ℂ)‖ * ‖e1‖ :=
+        _root_.ContinuousLinearMap.le_opNorm _ _
+    _ = ‖resolvent LinearPMap.jordanTwoOp (1 : ℂ)‖ := by rw [he1, mul_one]
+
+end PaperLib
 
 end

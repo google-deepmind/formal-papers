@@ -8,9 +8,20 @@ import PaperLib.GroupTheory.PGroup.Frattini
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finiteness
-import TauCeti.GroupTheory.Commutator
-import TauCeti.GroupTheory.ExponentPrime
-import TauCeti.GroupTheory.PGroup
+import Mathlib.GroupTheory.IndexNormal
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
+import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.ExponentPrime.Basic
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
@@ -71,38 +82,10 @@ contains the center $Z(G)$. -/
 theorem center_le_of_normal_ne_bot (hG : IsExtraspecialPGroup p G) {N : Subgroup G}
     [N.Normal] (hN : N ≠ ⊥) : Subgroup.center G ≤ N := by
   obtain ⟨hP, hΦ, hZ, hZcard⟩ := isExtraspecialPGroup_iff.mp hG
-  have : Finite ↥(Subgroup.center G) := hG.finite_center
-  have hle_of_mem : ∀ {z : G}, z ∈ Subgroup.center G → z ≠ 1 → z ∈ N → Subgroup.center G ≤ N := by
-    intro z hz hz1 hzN
-    have hz_ne : (⟨z, hz⟩ : Subgroup.center G) ≠ 1 := fun h ↦ hz1 (congrArg Subtype.val h)
-    have htop : Subgroup.zpowers (⟨z, hz⟩ : Subgroup.center G) = ⊤ := by
-      refine Subgroup.eq_top_of_card_eq _ ?_
-      rw [Nat.card_zpowers, hZcard]
-      have hpow : (⟨z, hz⟩ : Subgroup.center G) ^ p = 1 :=
-        Subtype.ext (by simpa using hP.pow_prime_eq_one_of_mem_center hΦ hZ hz)
-      exact orderOf_eq_prime hpow hz_ne
-    intro w hw
-    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp
-      (htop.symm ▸ Subgroup.mem_top (⟨w, hw⟩ : Subgroup.center G))
-    have hwk : w = z ^ k := by simpa using (congrArg Subtype.val hk).symm
-    exact hwk ▸ zpow_mem hzN k
-  by_cases hsub : N ≤ Subgroup.center G
-  · obtain ⟨⟨z, hzN⟩, hz1⟩ := (Subgroup.ne_bot_iff_exists_ne_one (H := N)).mp hN
-    exact hle_of_mem (hsub hzN) (fun h ↦ hz1 (Subtype.ext h)) hzN
-  · obtain ⟨n, hnN, hnZ⟩ := IsConcreteLE.not_le_iff_exists.mp hsub
-    have hex : ∃ g : G, ⁅n, g⁆ ≠ 1 := by
-      by_contra hall; push Not at hall
-      exact hnZ (Subgroup.mem_center_iff.mpr fun g ↦
-        (commutatorElement_eq_one_iff_mul_comm.mp (hall g)).symm)
-    obtain ⟨g, hng⟩ := hex
-    have hng_Z : ⁅n, g⁆ ∈ Subgroup.center G :=
-      hZ.le (_root_.commutator_def G ▸
-        Subgroup.commutator_mem_commutator (Subgroup.mem_top n) (Subgroup.mem_top g))
-    have hng_N : ⁅n, g⁆ ∈ N := by
-      have hconj : g * n⁻¹ * g⁻¹ ∈ N := ‹N.Normal›.conj_mem n⁻¹ (inv_mem hnN) g
-      exact (show ⁅n, g⁆ = n * (g * n⁻¹ * g⁻¹) by rw [commutatorElement_def]; group) ▸
-        mul_mem hnN hconj
-    exact hle_of_mem hng_Z hng hng_N
+  have hE : TauCeti.IsExtraspecial p G :=
+    TauCeti.isExtraspecial_iff_commutator_eq_center.mpr
+      ⟨Fact.out, hZcard, hZ, fun g ↦ hP.pow_prime_mem_center hΦ hZ g⟩
+  exact hE.center_le_of_normal hN
 
 /-- **Endomorphism trichotomy for extraspecial $p$-groups**: for an extraspecial $p$-group $G$
 ($p$ prime, not assumed finite) and an endomorphism $\varphi : G \to G$, the following are
@@ -121,7 +104,7 @@ theorem not_injective_tfae (hG : IsExtraspecialPGroup p G) (φ : G →* G) :
     hG.center_le_of_normal_ne_bot (mt φ.ker_eq_bot_iff.mp hninj)
   tfae_have 2 → 3 := fun hZker ↦ by
     have hcomm : IsMulCommutative φ.range := ⟨⟨fun a b ↦ by
-      obtain ⟨x, hx⟩ := a.2; obtain ⟨y, hy⟩ := b.2
+      obtain ⟨x, hx⟩ := a.property; obtain ⟨y, hy⟩ := b.property
       apply Subtype.ext; change (a : G) * (b : G) = (b : G) * (a : G); rw [← hx, ← hy]
       refine commutatorElement_eq_one_iff_mul_comm.mp ?_
       rw [← map_commutatorElement]
@@ -409,8 +392,8 @@ private lemma natCard_quotientCenterSubmodule {p : ℕ} [Fact p.Prime] {G : Type
       Nat.card ↥(H.map (QuotientGroup.mk' (Subgroup.center G))) := by
   dsimp only; let _ := quotientCenterAddCommGroup hG; let _ := quotientCenterModule hG
   exact Nat.card_congr
-    ⟨fun u ↦ ⟨u.1.toMul, u.2⟩, fun y ↦ ⟨Additive.ofMul y.1, y.2⟩,
-      fun u ↦ Subtype.ext (ofMul_toMul u.1), fun y ↦ Subtype.ext (toMul_ofMul y.1)⟩
+    ⟨fun u ↦ ⟨u.val.toMul, u.property⟩, fun y ↦ ⟨Additive.ofMul y.val, y.property⟩,
+      fun u ↦ Subtype.ext (ofMul_toMul u.val), fun y ↦ Subtype.ext (toMul_ofMul y.val)⟩
 
 private lemma exists_nondegenerate_compl_radical {K V : Type*} [Field K] [AddCommGroup V]
     [Module K V] (B : LinearMap.BilinForm K V) (hAlt : B.IsAlt) (U : Submodule K V) :
@@ -457,7 +440,7 @@ private lemma card_map_quotient_center {p : ℕ} {G : Type*} [Group G]
     have hker' : πH.ker = (Subgroup.center G).subgroupOf H := by
       ext x; simp [πH, π, MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
     have hrange : πH.range = H.map π := by
-      ext y; simp [πH, MonoidHom.mem_range, Subgroup.mem_map]
+      ext y; simp [πH, Subgroup.mem_map]
     rw [← hrange, ← hker']; exact Nat.card_congr (QuotientGroup.quotientKerEquivRange πH).toEquiv
   have heq := Subgroup.card_eq_card_quotient_mul_card_subgroup ((Subgroup.center G).subgroupOf H)
   rw [hquot_card, hsub_card] at heq; exact heq.symm
@@ -472,11 +455,11 @@ private noncomputable def mulEquivProdOfCommDisjointSup {H : Type*} [Group H]
         change (a₁ : H) * (a₂ : H) * ((b₁ : H) * (b₂ : H)) =
           (a₁ : H) * (b₁ : H) * ((a₂ : H) * (b₂ : H))
         rw [mul_assoc (a₁ : H) (a₂ : H), ← mul_assoc (a₂ : H) (b₁ : H),
-          (hcomm a₂ a₂.2 b₁ b₁.2).eq, mul_assoc, mul_assoc] }
+          (hcomm a₂ a₂.property b₁ b₁.property).eq, mul_assoc, mul_assoc] }
   have hf_inj : Function.Injective f := by
     rw [injective_iff_map_eq_one]; rintro ⟨a, b⟩ hab
-    have haB : (a : H) ∈ B := (eq_inv_of_mul_eq_one_left hab) ▸ inv_mem b.2
-    have ha1 : (a : H) = 1 := Subgroup.mem_bot.mp (hdisj.le_bot ⟨a.2, haB⟩)
+    have haB : (a : H) ∈ B := (eq_inv_of_mul_eq_one_left hab) ▸ inv_mem b.property
+    have ha1 : (a : H) = 1 := Subgroup.mem_bot.mp (hdisj.le_bot ⟨a.property, haB⟩)
     exact Prod.ext (Subtype.ext ha1) (Subtype.ext (by simpa [f, ha1] using hab))
   have hf_surj : Function.Surjective f := MonoidHom.range_eq_top.mp <|
     le_antisymm le_top <| hsup ▸ sup_le
@@ -507,21 +490,23 @@ private lemma isExtraspecialPGroup_of_nondegenerate_preimage {p : ℕ} [Fact p.P
     ext k; constructor
     · intro hk
       have hw0 :
-          (⟨Additive.ofMul (k.1 : G ⧸ Subgroup.center G), (hK_mem k.1).mp k.2⟩ : ↥W) = 0 := by
+          (⟨Additive.ofMul (k.val : G ⧸ Subgroup.center G),
+            (hK_mem k.val).mp k.property⟩ : ↥W) = 0 := by
         refine hnd.1 _ fun w ↦ ?_
-        obtain ⟨y, hy_mk⟩ := QuotientGroup.mk_surjective (Additive.toMul w.1)
-        have hw_eq := (ofMul_toMul w.1).symm.trans (congrArg Additive.ofMul hy_mk.symm)
+        obtain ⟨y, hy_mk⟩ := QuotientGroup.mk_surjective (Additive.toMul w.val)
+        have hw_eq := (ofMul_toMul w.val).symm.trans (congrArg Additive.ofMul hy_mk.symm)
         have hcomm : (k : G) * y = y * (k : G) :=
           congrArg Subtype.val (Subgroup.mem_center_iff.mp hk
-            ⟨y, (hK_mem y).mpr (hw_eq ▸ w.2)⟩).symm
-        have hB0 : B (Additive.ofMul (k.1 : G ⧸ Subgroup.center G))
+            ⟨y, (hK_mem y).mpr (hw_eq ▸ w.property)⟩).symm
+        have hB0 : B (Additive.ofMul (k.val : G ⧸ Subgroup.center G))
             (Additive.ofMul (y : G ⧸ Subgroup.center G)) = 0 :=
-          (hB_eq k.1 y 0).mpr (by
+          (hB_eq k.val y 0).mpr (by
             rw [ZMod.val_zero, pow_zero]; exact commutatorElement_eq_one_iff_mul_comm.mpr hcomm)
         simpa [LinearMap.BilinForm.restrict_apply, hw_eq] using hB0
-      exact (QuotientGroup.eq_one_iff k.1).mp (Additive.ofMul.injective (congrArg Subtype.val hw0))
+      exact (QuotientGroup.eq_one_iff k.val).mp
+        (Additive.ofMul.injective (congrArg Subtype.val hw0))
     · intro hk; exact Subgroup.mem_center_iff.mpr fun y ↦
-        Subtype.ext (Subgroup.mem_center_iff.mp hk y.1)
+        Subtype.ext (Subgroup.mem_center_iff.mp hk y.val)
   have hK_center_card : Nat.card ↥(Subgroup.center ↥K) = p := by
     rw [hK_center]
     have heq := Nat.card_congr
@@ -531,16 +516,17 @@ private lemma isExtraspecialPGroup_of_nondegenerate_preimage {p : ℕ} [Fact p.P
   have hK_comm_le : commutator ↥K ≤ Subgroup.center ↥K := by
     rw [_root_.commutator_def, Subgroup.commutator_le]; intro a _ b _; rw [hK_center]
     exact hZ.le (_root_.commutator_def G ▸
-      Subgroup.commutator_mem_commutator (Subgroup.mem_top a.1) (Subgroup.mem_top b.1))
+      Subgroup.commutator_mem_commutator (Subgroup.mem_top a.val) (Subgroup.mem_top b.val))
   have hK_noncomm : ¬ IsMulCommutative ↥K := fun hcomm ↦ by
     obtain ⟨w, hw0⟩ := exists_ne (0 : ↥W)
     refine hw0 (hnd.1 w fun w' ↦ ?_)
-    obtain ⟨x, hx_mk⟩ := QuotientGroup.mk_surjective (Additive.toMul w.1)
-    obtain ⟨y, hy_mk⟩ := QuotientGroup.mk_surjective (Additive.toMul w'.1)
-    have hw_eq := (ofMul_toMul w.1).symm.trans (congrArg Additive.ofMul hx_mk.symm)
-    have hw'_eq := (ofMul_toMul w'.1).symm.trans (congrArg Additive.ofMul hy_mk.symm)
+    obtain ⟨x, hx_mk⟩ := QuotientGroup.mk_surjective (Additive.toMul w.val)
+    obtain ⟨y, hy_mk⟩ := QuotientGroup.mk_surjective (Additive.toMul w'.val)
+    have hw_eq := (ofMul_toMul w.val).symm.trans (congrArg Additive.ofMul hx_mk.symm)
+    have hw'_eq := (ofMul_toMul w'.val).symm.trans (congrArg Additive.ofMul hy_mk.symm)
     have hxy : x * y = y * x := congrArg Subtype.val
-      (@mul_comm' ↥K _ hcomm ⟨x, (hK_mem x).mpr (hw_eq ▸ w.2)⟩ ⟨y, (hK_mem y).mpr (hw'_eq ▸ w'.2)⟩)
+      (@mul_comm' ↥K _ hcomm ⟨x, (hK_mem x).mpr (hw_eq ▸ w.property)⟩
+        ⟨y, (hK_mem y).mpr (hw'_eq ▸ w'.property)⟩)
     have hB0 : B (Additive.ofMul (x : G ⧸ Subgroup.center G))
         (Additive.ofMul (y : G ⧸ Subgroup.center G)) = 0 :=
       (hB_eq x y 0).mpr (by
@@ -612,10 +598,10 @@ theorem exists_top_ohm_one_mulEquiv_prod_of_exponent_sq [Finite G] (hp2 : p ≠ 
     rw [hH_card, show p ^ (2 * n) = p ^ (2 * n - 1) * p by rw [← pow_succ]; congr 1; omega] at hm
     exact Nat.mul_right_cancel hp.pos hm
   let _ := quotientCenterAddCommGroup hG; let _ := quotientCenterModule hG
-  let B := buildQuotientBilin hG z₀.2 hz1
-  have hB_eq := buildQuotientBilin_eq_iff hG z₀.2 hz1
-  have hBalt := buildQuotientBilin_isAlt hG z₀.2 hz1
-  have hBnd := buildQuotientBilin_nondegenerate hG z₀.2 hz1
+  let B := buildQuotientBilin hG z₀.property hz1
+  have hB_eq := buildQuotientBilin_eq_iff hG z₀.property hz1
+  have hBalt := buildQuotientBilin_isAlt hG z₀.property hz1
+  have hBnd := buildQuotientBilin_nondegenerate hG z₀.property hz1
   have hdimV : Module.finrank (ZMod p) (Additive (G ⧸ Subgroup.center G)) = 2 * n := by
     have hV := Module.natCard_eq_pow_finrank (K := ZMod p) (V := Additive (G ⧸ Subgroup.center G))
     rw [Nat.card_zmod] at hV
@@ -642,7 +628,7 @@ theorem exists_top_ohm_one_mulEquiv_prod_of_exponent_sq [Finite G] (hp2 : p ≠ 
         have hlt_dim := Submodule.finrank_lt_finrank_of_lt hlt
         have hdim0 : Module.finrank (ZMod p) ↥(U ⊓ B.orthogonal U) = 0 := by omega
         rw [disjoint_iff]; exact Submodule.finrank_eq_zero.mp hdim0
-      have hBaltU : (B.restrict U).IsAlt := fun u ↦ hBalt u.1
+      have hBaltU : (B.restrict U).IsAlt := fun u ↦ hBalt u.val
       obtain ⟨k, hk⟩ := hBaltU.even_finrank
         (B.nondegenerate_restrict_of_disjoint_orthogonal hBalt.isRefl hdisj)
       rw [hdimU] at hk; omega
@@ -685,11 +671,13 @@ theorem exists_top_ohm_one_mulEquiv_prod_of_exponent_sq [Finite G] (hp2 : p ≠ 
   have hK_card : Nat.card ↥K = p ^ (2 * (n - 1) + 1) := by
     have hKmap_card : Nat.card ↥(K.map π) = p ^ (2 * (n - 1)) := by
       have heq : Nat.card ↥(K.map π) = Nat.card ↥W := Nat.card_congr
-        ⟨fun q ↦ ⟨Additive.ofMul q.1, by obtain ⟨g, hg, hgq⟩ := q.2; exact hgq ▸ hg⟩,
-         fun w ↦ ⟨w.1.toMul, by
-           obtain ⟨g, hg⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) w.1.toMul
-           exact ⟨g, by change Additive.ofMul (π g) ∈ W; rw [hg, ofMul_toMul]; exact w.2, hg⟩⟩,
-         fun q ↦ Subtype.ext (toMul_ofMul q.1), fun w ↦ Subtype.ext (ofMul_toMul w.1)⟩
+        ⟨fun q ↦ ⟨Additive.ofMul q.val, by obtain ⟨g, hg, hgq⟩ := q.property; exact hgq ▸ hg⟩,
+         fun w ↦ ⟨w.val.toMul, by
+           obtain ⟨g, hg⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) w.val.toMul
+           exact ⟨g, by
+             change Additive.ofMul (π g) ∈ W
+             rw [hg, ofMul_toMul]; exact w.property, hg⟩⟩,
+         fun q ↦ Subtype.ext (toMul_ofMul q.val), fun w ↦ Subtype.ext (ofMul_toMul w.val)⟩
       rw [heq, Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod, hdimW]
     rw [← card_map_quotient_center hG K hZ_le_K, hKmap_card, ← pow_succ]
   have hH_split : Nonempty (↥H ≃* Multiplicative (ZMod p) × ↥K) := by
@@ -697,7 +685,7 @@ theorem exists_top_ohm_one_mulEquiv_prod_of_exponent_sq [Finite G] (hp2 : p ≠ 
     let K' : Subgroup ↥H := K.subgroupOf H
     have hD_comm : ∀ a ∈ D, ∀ b ∈ K', Commute a b := fun a ha b _ ↦ by
       obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp ha
-      exact Subtype.ext ((hd_comm_H b.1 b.2).zpow_left k).eq
+      exact Subtype.ext ((hd_comm_H b.val b.property).zpow_left k).eq
     have hD_disj : Disjoint D K' := by
       rw [Subgroup.disjoint_def]; intro x hxD hxK'
       obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp hxD
@@ -711,7 +699,8 @@ theorem exists_top_ohm_one_mulEquiv_prod_of_exponent_sq [Finite G] (hp2 : p ≠ 
         change d ^ ((p : ℤ) * q) = 1; rw [zpow_mul, zpow_natCast, hd_pow, one_zpow]
     have hD_sup : D ⊔ K' = ⊤ := by
       rw [Subgroup.eq_top_iff']; intro x
-      have hxRW : Additive.ofMul (π x.1) ∈ R ⊔ W := by rw [hRW_sup]; exact ⟨x.1, x.2, rfl⟩
+      have hxRW : Additive.ofMul (π x.val) ∈ R ⊔ W := by
+        rw [hRW_sup]; exact ⟨x.val, x.property, rfl⟩
       obtain ⟨r, hrR, w, hwW, hrw⟩ := Submodule.mem_sup.mp hxRW
       have htopR : Submodule.span (ZMod p) {(⟨dbar, hdbar_R⟩ : ↥R)} = ⊤ :=
         Submodule.eq_top_of_finrank_eq (by rw [hdimR, finrank_span_singleton hdbar_ne])
@@ -720,12 +709,12 @@ theorem exists_top_ohm_one_mulEquiv_prod_of_exponent_sq [Finite G] (hp2 : p ≠ 
       have hr_eq : c • dbar = r := congrArg Subtype.val hc
       let dc : ↥H := (⟨d, hdH⟩ : ↥H) ^ c.val
       have hk_mem : dc⁻¹ * x ∈ K' := by
-        change Additive.ofMul (π ((d ^ c.val)⁻¹ * x.1)) ∈ W
+        change Additive.ofMul (π ((d ^ c.val)⁻¹ * x.val)) ∈ W
         have hdc : Additive.ofMul (π (d ^ c.val)) = c • dbar := by
           rw [map_pow, hdbar_eq, ofMul_pow, ← Nat.cast_smul_eq_nsmul (ZMod p),
             ZMod.natCast_zmod_val]; rfl
-        have hstep : Additive.ofMul (π ((d ^ c.val)⁻¹ * x.1)) =
-            -(Additive.ofMul (π (d ^ c.val))) + Additive.ofMul (π x.1) := by
+        have hstep : Additive.ofMul (π ((d ^ c.val)⁻¹ * x.val)) =
+            -(Additive.ofMul (π (d ^ c.val))) + Additive.ofMul (π x.val) := by
           rw [map_mul, map_inv]; rfl
         rw [hstep, hdc, hr_eq, ← hrw, neg_add_cancel_left]; exact hwW
       exact (mul_inv_cancel_left dc x).symm ▸
@@ -736,22 +725,24 @@ theorem exists_top_ohm_one_mulEquiv_prod_of_exponent_sq [Finite G] (hp2 : p ≠ 
       obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp hx; exact ⟨k, Subtype.ext (by simp)⟩) hD_ord
     exact ⟨(mulEquivProdOfCommDisjointSup D K' hD_comm hD_disj hD_sup).trans
       (MulEquiv.prodCongr eD
-        ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun x ↦ ⟨⟨x.1, hK_le_H x.2⟩, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+        ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, fun x ↦ ⟨⟨x.val, hK_le_H x.property⟩, x.property⟩,
+          fun _ ↦ rfl, fun _ ↦ rfl⟩,
           fun _ _ ↦ rfl⟩)⟩
   refine ⟨fun hn1 ↦ ?_, fun hn2 ↦ ?_⟩
   · subst hn1
-    have hK_ord : orderOf (⟨z₀.1, hZ_le_K z₀.2⟩ : ↥K) = p := by
+    have hK_ord : orderOf (⟨z₀.val, hZ_le_K z₀.property⟩ : ↥K) = p := by
       rw [← Subgroup.orderOf_coe]
-      exact orderOf_eq_prime (hP.pow_prime_eq_one_of_mem_center hΦ hZ z₀.2) hz1
-    have hK_gen : ∀ y : ↥K, y ∈ Subgroup.zpowers (⟨z₀.1, hZ_le_K z₀.2⟩ : ↥K) := fun y ↦
-      (Subgroup.eq_top_of_card_eq (Subgroup.zpowers (⟨z₀.1, hZ_le_K z₀.2⟩ : ↥K))
+      exact orderOf_eq_prime (hP.pow_prime_eq_one_of_mem_center hΦ hZ z₀.property) hz1
+    have hK_gen : ∀ y : ↥K, y ∈ Subgroup.zpowers (⟨z₀.val, hZ_le_K z₀.property⟩ : ↥K) := fun y ↦
+      (Subgroup.eq_top_of_card_eq (Subgroup.zpowers (⟨z₀.val, hZ_le_K z₀.property⟩ : ↥K))
         (by rw [Nat.card_zpowers, hK_ord, hK_card]; simp)).symm ▸ Subgroup.mem_top y
     obtain ⟨eH⟩ := hH_split; obtain ⟨eK⟩ := zmodMulEquivOfOrderPrime hK_gen hK_ord
     exact ⟨eH.trans (MulEquiv.prodCongr (MulEquiv.refl _) eK)⟩
   · have hW_nt : Nontrivial ↥W := Module.nontrivial_of_finrank_pos (by rw [hdimW]; omega)
-    obtain ⟨hK_es, hK_exp⟩ := isExtraspecialPGroup_of_nondegenerate_preimage hG z₀.2 hz1 W K
+    obtain ⟨hK_es, hK_exp⟩ := isExtraspecialPGroup_of_nondegenerate_preimage hG z₀.property hz1 W K
       (fun _ ↦ Iff.rfl) ⟨2 * (n - 1) + 1, hK_card⟩
-      (fun k ↦ Subtype.ext (by simpa using (hG.mem_top_ohm_one_iff_of_odd hp2).mp (hK_le_H k.2)))
+      (fun k ↦ Subtype.ext (by
+        simpa using (hG.mem_top_ohm_one_iff_of_odd hp2).mp (hK_le_H k.property)))
       hB_W_nd hW_nt
     exact ⟨K, hK_es, hK_card, hK_exp, hH_split⟩
 

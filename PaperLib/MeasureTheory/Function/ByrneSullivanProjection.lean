@@ -48,6 +48,11 @@ isometricity of `2 • P - id`, all proved unconditionally under standard Lean a
 * `MeasureTheory.Lp.exists_isContractiveProjection_not_id_sub_count_fin_three`: sharpness witness
   on `Fin 3` with `Measure.count` at exponent `p = 3` refuting both contractivity of `id - P` and
   isometricity of `2 • P - id` when only `P` is contractive.
+
+## References
+
+* Arian Bërdëllima, Gabriele Steidl, *On $α$-Firmly Nonexpansive Operators in $r$-Uniformly
+  Convex Spaces*, arXiv:2104.05304 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

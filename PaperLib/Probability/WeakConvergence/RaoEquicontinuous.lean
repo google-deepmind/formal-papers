@@ -37,6 +37,11 @@ is automatic for weakly convergent sequences on any Polish space), then integral
 * `MeasureTheory.exists_not_uniform_integral_of_not_equicontinuous` and
   `MeasureTheory.exists_not_uniform_integral_of_not_bounded`:
   counterexamples showing neither equicontinuity nor uniform boundedness can be omitted.
+
+## References
+
+* Christoph Kühn, Christopher Lorenz, *Insider trading in discrete time Kyle games*,
+  arXiv:2312.00904 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

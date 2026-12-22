@@ -52,6 +52,8 @@ proved unconditionally under standard Lean axioms.
   47–51, `doi:10.1073/pnas.34.2.47`.
 * S. Tabachnikov, *Geometry and Billiards*, Student Mathematical Library, Vol. 30, American
   Mathematical Society, Providence, RI, 2005, `doi:10.1090/stml/030`, `ISBN 978-0-8218-3919-5`.
+* Misha Bialy, *Effective rigidity away from the boundary for centrally-symmetric billiards*,
+  arXiv:2209.12743 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +174,7 @@ private lemma jacobiQuadForm_picone {h : ℝ → ℝ} {z : ℝ × ℝ} {u : ℤ 
           jacobiOff h z (M + (j : ℕ)) * u (M + (j : ℕ)) * u (M + (j.succ : ℕ)) *
             c (Fin.castSucc j) * c j.succ) =
         ∑ i : Fin m,
-          jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩ := by
+          jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩ := by
       rw [Fin.sum_univ_succ, show Fin.castSucc (0 : Fin (m + 2)) = 0 from rfl]
       have hc0 : c 0 = 0 := extendEndpoints_zero _ _ _
       rw [hc0, mul_zero, zero_mul, zero_add, Fin.sum_univ_castSucc,
@@ -189,15 +191,15 @@ private lemma jacobiQuadForm_picone {h : ℝ → ℝ} {z : ℝ × ℝ} {u : ℤ 
       have hm2 : M + (((Fin.castSucc i).succ.succ : ℕ) : ℤ) = M + 1 + ((i.succ : ℕ) : ℤ) := by
         simp [Fin.val_succ, Fin.val_castSucc]; ring
       rw [hm1, hm2, hca, hcb]
-      have hv_left : v ⟨i.1, by omega⟩ =
+      have hv_left : v ⟨i.val, by omega⟩ =
           c (Fin.castSucc (Fin.castSucc i)).succ * u (M + 1 + (i : ℕ)) := hvc (Fin.castSucc i)
-      have hv_right : v ⟨i.1 + 1, by omega⟩ =
+      have hv_right : v ⟨i.val + 1, by omega⟩ =
           c (Fin.castSucc i.succ).succ * u (M + 1 + ((i.succ : ℕ) : ℤ)) := hvc i.succ
       rw [hv_left, hv_right]; ring
     have hlhs : jacobiQuadForm h z M (m + 1) v =
         (∑ i : Fin (m + 1), jacobiDiag h z (M + 1 + (i : ℕ)) * v i ^ 2) +
           2 * ∑ i : Fin m,
-            jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩ :=
+            jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩ :=
       jacobiQuadForm_def h z M (m + 1) v
     have hdiag_sum : (∑ i : Fin (m + 1), jacobiDiag h z (M + 1 + (i : ℕ)) * v i ^ 2) =
         -((∑ i : Fin (m + 1), jacobiOff h z (M + (i : ℕ)) * u (M + (i : ℕ)) * u (M + 1 + (i : ℕ)) *
@@ -388,7 +390,7 @@ private lemma greenSlope_quadForm_witness {h : ℝ → ℝ} (hh : ContDiff ℝ 2
     rw [jacobiQuadForm_succ_right]
     have hinit : (fun i : Fin (k + 1) ↦ v (Fin.castSucc i)) = t • u := by
       ext i; dsimp only [v]
-      split_ifs with hr <;> [simp [Pi.smul_apply, smul_eq_mul]; exact absurd i.2 hr]
+      split_ifs with hr <;> [simp [Pi.smul_apply, smul_eq_mul]; exact absurd i.isLt hr]
     have hvk : v ⟨k, by omega⟩ = t := by
       dsimp only [v]
       split_ifs with hk

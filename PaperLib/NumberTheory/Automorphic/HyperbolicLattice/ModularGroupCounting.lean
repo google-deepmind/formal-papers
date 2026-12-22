@@ -70,6 +70,8 @@ conjugation to `UpperHalfPlane.I`, and quantitative counting and Poincaré-serie
   with applications to Dirichlet series*, J. Indian Math. Soc. (N.S.) **20** (1956), 47--87.
 * H. Iwaniec, *Spectral Methods of Automorphic Forms*, 2nd ed., Grad. Stud. Math. **53**,
   Amer. Math. Soc. (2002).
+* Bingrong Huang, Stephen Lester, Igor Wigman, Nadav Yesha, *On the supremum of random cusp
+  forms*, arXiv:2508.16813 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +187,7 @@ theorem hypInvariant_I_sl_smul (g : SL(2, ℝ)) :
   have hdet := g.det_coe; rw [Matrix.det_fin_two] at hdet
   have hden_ne : (g 1 0 : ℂ) * Complex.I + g 1 1 ≠ 0 := by
     simpa [_root_.UpperHalfPlane.denom] using
-      _root_.UpperHalfPlane.denom_ne_zero (g : GL (Fin 2) ℝ) I
+      _root_.UpperHalfPlane.denom_ne_zero (g : GL (Fin 2) ℝ) _root_.UpperHalfPlane.I
   have hden_sq : g 1 0 ^ 2 + g 1 1 ^ 2 ≠ 0 := fun h0 ↦ by
     have hc0 : g 1 0 = 0 := by nlinarith
     have hd0 : g 1 1 = 0 := by nlinarith
@@ -194,7 +196,7 @@ theorem hypInvariant_I_sl_smul (g : SL(2, ℝ)) :
   have hcoe : ((g • _root_.UpperHalfPlane.I : ℍ) : ℂ) =
       ((g 0 0 : ℂ) * Complex.I + g 0 1) / ((g 1 0 : ℂ) * Complex.I + g 1 1) := by
     simpa [_root_.UpperHalfPlane.coe_I] using
-      _root_.UpperHalfPlane.coe_specialLinearGroup_apply g I
+      _root_.UpperHalfPlane.coe_specialLinearGroup_apply g _root_.UpperHalfPlane.I
   have him : (g • _root_.UpperHalfPlane.I).im = 1 / (g 1 0 ^ 2 + g 1 1 ^ 2) := by
     rw [← _root_.UpperHalfPlane.coe_im, hcoe, Complex.div_im]
     simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.I_re, mul_zero,

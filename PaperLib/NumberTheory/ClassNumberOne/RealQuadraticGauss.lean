@@ -56,6 +56,9 @@ real quadratic fields and unconditional positive and negative witnesses:
 ## References
 
 * C. F. Gauss, *Disquisitiones Arithmeticae*, Section V, Art. 304 (1801).
+* Jan Buzek, Junaid Hasan, Jason Liu, Michael Naehrig, Anthony Vigil, *Finding twin smooth
+  integers by solving Pell equations*, arXiv:2211.04315 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

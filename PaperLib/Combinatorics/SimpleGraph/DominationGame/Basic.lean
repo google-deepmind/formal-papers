@@ -41,6 +41,11 @@ axioms.
   `SimpleGraph.isTraceable_top_fin_two_and_not_isHamiltonian`,
   `SimpleGraph.RallTraceableDominationGameConjecture`,
   `SimpleGraph.HalfMinDegreeDominationGameConjecture`.
+
+## References
+
+* Tanja Dravec, Daniel P. Johnston, Sandi Klavžar, *Domination game and total domination game
+  played on Sierpiński graphs*, arXiv:2608.21225 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,15 +59,15 @@ private def passBit : PassMode → Bool → ℕ
   | .staller, false => 1 | .dominator, true => 1 | _, _ => 0
 
 private lemma attach_inf'_eq {α : Type*} (s : Finset α) (h' : s.attach.Nonempty) (hs : s.Nonempty)
-    (f : α → ℕ) : (s.attach.inf' h' fun x ↦ f x.1) = s.inf' hs f :=
+    (f : α → ℕ) : (s.attach.inf' h' fun x ↦ f x.val) = s.inf' hs f :=
   le_antisymm (Finset.le_inf' hs _ fun v hv ↦ Finset.inf'_le _ (Finset.mem_attach _ ⟨v, hv⟩))
-    (Finset.le_inf' h' _ fun x _ ↦ Finset.inf'_le _ x.2)
+    (Finset.le_inf' h' _ fun x _ ↦ Finset.inf'_le _ x.property)
 
 private lemma attach_sup'_eq {α : Type*} (s : Finset α) (h' : s.attach.Nonempty) (hs : s.Nonempty)
-    (f : α → ℕ) : (s.attach.sup' h' fun x ↦ f x.1) = s.sup' hs f :=
-  le_antisymm (Finset.sup'_le h' _ fun x _ ↦ Finset.le_sup' f x.2)
+    (f : α → ℕ) : (s.attach.sup' h' fun x ↦ f x.val) = s.sup' hs f :=
+  le_antisymm (Finset.sup'_le h' _ fun x _ ↦ Finset.le_sup' f x.property)
     (Finset.sup'_le hs _ fun v hv ↦
-      Finset.le_sup' (fun x : {x // x ∈ s} ↦ f x.1) (Finset.mem_attach _ ⟨v, hv⟩))
+      Finset.le_sup' (fun x : {x // x ∈ s} ↦ f x.val) (Finset.mem_attach _ ⟨v, hv⟩))
 
 private lemma inf'_map_equiv {α β : Type*} (e : α ≃ β) {s : Finset α} {t : Finset β}
     (hst : t = s.map e.toEmbedding) (hs : s.Nonempty) (ht : t.Nonempty)
@@ -151,24 +156,24 @@ private noncomputable def covVal (m : PassMode) (cov : V → Set V) (turn : Bool
   if h : (covLegal cov A).Nonempty then
     match m, turn with
     | .none, true =>
-      (covLegal cov A).attach.inf' h.attach fun v ↦ 1 + covVal .none cov false (A ∪ cov v.1)
+      (covLegal cov A).attach.inf' h.attach fun v ↦ 1 + covVal .none cov false (A ∪ cov v.val)
     | .none, false =>
-      (covLegal cov A).attach.sup' h.attach fun v ↦ 1 + covVal .none cov true (A ∪ cov v.1)
+      (covLegal cov A).attach.sup' h.attach fun v ↦ 1 + covVal .none cov true (A ∪ cov v.val)
     | .staller, true =>
-      (covLegal cov A).attach.inf' h.attach fun v ↦ 1 + covVal .staller cov false (A ∪ cov v.1)
+      (covLegal cov A).attach.inf' h.attach fun v ↦ 1 + covVal .staller cov false (A ∪ cov v.val)
     | .staller, false =>
       max (covVal .staller cov true A)
-        ((covLegal cov A).attach.sup' h.attach fun v ↦ 1 + covVal .staller cov true (A ∪ cov v.1))
+        ((covLegal cov A).attach.sup' h.attach fun v ↦ 1 + covVal .staller cov true (A ∪ cov v.val))
     | .dominator, true =>
       min (covVal .dominator cov false A)
         ((covLegal cov A).attach.inf' h.attach fun v ↦
-          1 + covVal .dominator cov false (A ∪ cov v.1))
+          1 + covVal .dominator cov false (A ∪ cov v.val))
     | .dominator, false =>
-      (covLegal cov A).attach.sup' h.attach fun v ↦ 1 + covVal .dominator cov true (A ∪ cov v.1)
+      (covLegal cov A).attach.sup' h.attach fun v ↦ 1 + covVal .dominator cov true (A ∪ cov v.val)
   else 0
 termination_by 2 * covMeasure A + passBit m turn
 decreasing_by
-  all_goals simp only [passBit]; try have hlt := covMeasure_union_lt (mem_covLegal.mp v.2)
+  all_goals simp only [passBit]; try have hlt := covMeasure_union_lt (mem_covLegal.mp v.property)
   all_goals omega
 
 private lemma covVal_of_not_nonempty {m : PassMode} {cov : V → Set V} {turn : Bool} {A : Set V}

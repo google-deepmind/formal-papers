@@ -4,12 +4,16 @@ public import PaperLib.LinearAlgebra.SemiTensorProduct.Basic
 public import PaperLib.LinearAlgebra.SemiTensorProduct.LexUnfolding
 public import Mathlib.Order.PiLex
 
+import PaperLib.Analysis.LocallyConvex.CrossDimensionalSpace
+
 /-!
 # Semi-Tensor Vector Actions, Cross-Dimensional Vector Space, and Matrix Stacking
 
 This module develops the vector-level calculus of the left semi-tensor product (STP), the
-cross-dimensional real pseudometric vector space `⋃_{m ≥ 1} ℝ^m`, and row/column matrix stacking
-and hypermatrix unfolding conversions inside `namespace Matrix`:
+cross-dimensional real pseudometric vector space `⋃_{m ≥ 1} R^m` (delegating the real inner
+product, seminorm, and pseudometric to `CrossDimensional.CrossDimVec` from
+`PaperLib.Analysis.LocallyConvex.CrossDimensionalSpace`), and row/column matrix stacking and
+hypermatrix unfolding conversions inside `namespace Matrix`:
 
 1. **General `d`-mode lexicographic order isomorphism** (`Matrix.lexMultiIndexOrderIso`): upgrades
    `Matrix.lexMultiIndexEquiv` to an `OrderIso` from `Lex ((s : Fin d) → Fin (n s))` onto
@@ -22,14 +26,15 @@ and hypermatrix unfolding conversions inside `namespace Matrix`:
    `Matrix.semiTensorInflate`, `Matrix.semiTensorAdd`, `Matrix.semiTensorSub`,
    `Matrix.semiTensorInner`, `Matrix.semiTensorNorm`, `Matrix.semiTensorDist`): cross-dimensional
    addition, subtraction, normalized inner product, inflation invariance, and the canonical
-   `PseudoMetricSpace (Matrix.SemiTensorVecSpace ℝ)` instance.
+   `PseudoMetricSpace (Matrix.SemiTensorVecSpace ℝ)` instance factored through
+   `CrossDimensional.CrossDimVec`.
 4. **Matrix stacking and hypermatrix expression conversions** (`Matrix.deltaIdVec`,
    `Matrix.lexRowSplitEquiv`, `Matrix.lexColSplitEquiv`, `Matrix.splitPerm`): stacked identity
    vector `δ_n^I`, row/column splitting equivalences, STP factorization of `V_r(A * X)`,
    `V_c(Y * A)`, `V_r(A)`, and `V_c(A)`, and conversion formulas between `Matrix.lexRowStackEquiv`
    and arbitrary bipartition unfoldings `Matrix.lexMatricizeEquiv` via `Matrix.kroneckerPermMatrix`.
-5. **Concrete `Fin 2` / `Fin 3` witnesses and sharpness checks**: coprime mixed associativity,
-   nontrivial zero-distance inflation vs positive cross-dimensional distance in
+5. **Concrete `Fin 2` / `Fin 3` witnesses and sharpness checks** (private): coprime mixed
+   associativity, nontrivial zero-distance inflation vs positive cross-dimensional distance in
    `Matrix.SemiTensorVecSpace ℝ`, `0`-dimension sharpness, and `3`-mode unfolding conversion.
 
 ## Main declarations
@@ -54,13 +59,14 @@ and hypermatrix unfolding conversions inside `namespace Matrix`:
   `Matrix.lexRowStackEquiv_eq_semiTensor_deltaIdVec_mul_kroneckerPermMatrix`,
   `Matrix.lexMatricizeEquiv_convert`: mode-bipartition permutations and hypermatrix expression
   conversions.
-* `Matrix.semiTensorVec_coprime_assoc_witness`, `Matrix.semiTensorVecSpace_pseudometric_witness`,
-  `Matrix.semiTensorVec_zero_dim_sharpness_witness`,
-  `Matrix.lexMatricizeEquiv_convert_fin_three_witness`: non-vacuity and hypothesis-sharpness
-  witnesses under standard Lean axioms.
+
+## References
+
+* Daizhan Cheng, Min Meng, Xiao Zhang, Zhengping Ji, *Contracted Product of Hypermatrices via
+  STP of Matrices*, arXiv:2305.11661 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -104,6 +110,7 @@ private lemma lexMultiIndexEquiv_strictMono :
 
 /-- Row-major `d`-mode lexicographic order isomorphism
 `Lex ((s : Fin d) → Fin (n s)) ≃o Fin (∏ s, n s)` backed by `Matrix.lexMultiIndexEquiv`. -/
+@[expose]
 def lexMultiIndexOrderIso {d : ℕ} (n : Fin d → ℕ) :
     Lex ((s : Fin d) → Fin (n s)) ≃o Fin (∏ s, n s) where
   toEquiv := ofLex.trans (lexMultiIndexEquiv n)
@@ -157,7 +164,7 @@ end LexMultiIndexOrderIso
 section AllOnesVec
 
 /-- Constant all-ones vector `1_n : Fin n → R` with every entry equal to `1`. -/
-def allOnesVec (n : ℕ) (R : Type*) [One R] : Fin n → R := fun _ ↦ 1
+@[expose] def allOnesVec (n : ℕ) (R : Type*) [One R] : Fin n → R := fun _ ↦ 1
 
 /-- Definitional expansion of `Matrix.allOnesVec`. -/
 theorem allOnesVec_def (n : ℕ) (R : Type*) [One R] : allOnesVec n R = fun _ ↦ 1 := by rfl
@@ -311,6 +318,7 @@ variable {m n p q r : ℕ} {S R : Type*} [CommSemiring R]
 
 /-- Left matrix-vector semi-tensor product `A ⋉ᵥ x := (A ⊗ₗ I_{t/n}) *ᵥ (x ⊗ₗ 1_{t/p})` where
 `t = Nat.lcm n p`. -/
+@[expose]
 def semiTensorVec (A : Matrix (Fin m) (Fin n) R) (x : Fin p → R) :
     Fin (m * (Nat.lcm n p / n)) → R :=
   kroneckerReindex A (1 : Matrix (Fin (Nat.lcm n p / n)) _ R) *ᵥ
@@ -331,6 +339,7 @@ theorem semiTensorVec_def (A : Matrix (Fin m) (Fin n) R) (x : Fin p → R) :
 
 /-- Cross-dimensional semi-tensor dot product `(x ⊗ₗ 1_{t/m}) ⬝ᵥ (y ⊗ₗ 1_{t/n})` where
 `t = Nat.lcm m n`. -/
+@[expose]
 def semiTensorDot (x : Fin m → R) (y : Fin n → R) : R :=
   vecKronecker x (allOnesVec (Nat.lcm m n / m) R) ⬝ᵥ
     (vecKronecker y (allOnesVec (Nat.lcm m n / n) R) ∘
@@ -599,6 +608,7 @@ structure SemiTensorVecSpace (R : Type*) where
 
 /-- Inflation of `x : SemiTensorVecSpace R` by a positive factor `k > 0` via
 `vecKronecker x.vec (allOnesVec k R) : Fin (x.dim * k) → R`. -/
+@[expose]
 def semiTensorInflate {R : Type*} [Mul R] [One R] (x : SemiTensorVecSpace R) (k : ℕ)
     (hk : 0 < k) : SemiTensorVecSpace R where
   dim := x.dim * k
@@ -623,6 +633,7 @@ theorem semiTensorInflate_def {R : Type*} [Mul R] [One R] (x : SemiTensorVecSpac
 
 /-- Cross-dimensional addition `x ≍+ y` on `Matrix.SemiTensorVecSpace R`, inflating both vectors to
 `Fin (Nat.lcm x.dim y.dim)`. -/
+@[expose]
 def semiTensorAdd {R : Type*} [Add R] [Mul R] [One R]
     (x y : SemiTensorVecSpace R) : SemiTensorVecSpace R where
   dim := Nat.lcm x.dim y.dim
@@ -659,6 +670,7 @@ theorem semiTensorAdd_def {R : Type*} [Add R] [Mul R] [One R] (x y : SemiTensorV
 
 /-- Cross-dimensional subtraction `x ≍- y` on `Matrix.SemiTensorVecSpace R`, inflating both vectors
 to `Fin (Nat.lcm x.dim y.dim)`. -/
+@[expose]
 def semiTensorSub {R : Type*} [Sub R] [Mul R] [One R]
     (x y : SemiTensorVecSpace R) : SemiTensorVecSpace R where
   dim := Nat.lcm x.dim y.dim
@@ -693,137 +705,88 @@ theorem semiTensorSub_def {R : Type*} [Sub R] [Mul R] [One R] (x y : SemiTensorV
       vecKronecker y.vec (allOnesVec (Nat.lcm x.dim y.dim / y.dim) R)
         ((finCongr (Nat.mul_div_cancel' (Nat.dvd_lcm_right x.dim y.dim))).symm k) := by rfl
 
+private def SemiTensorVecSpace.toCrossDimVec (x : SemiTensorVecSpace ℝ) :
+    CrossDimensional.CrossDimVec :=
+  ⟨⟨x.dim, x.dim_pos⟩, x.vec⟩
+
+private lemma toCrossDimVec_semiTensorSub (x y : SemiTensorVecSpace ℝ) :
+    (semiTensorSub x y).toCrossDimVec =
+      CrossDimensional.crossDimSub x.toCrossDimVec y.toCrossDimVec := by
+  refine CrossDimensional.CrossDimVec.ext rfl (heq_of_eq (funext fun i ↦ ?_))
+  change vecKronecker x.vec (allOnesVec _ ℝ) ((finCongr _).symm i) -
+      vecKronecker y.vec (allOnesVec _ ℝ) ((finCongr _).symm i) =
+    vecKronecker x.vec (fun _ ↦ (1 : ℝ)) (Fin.cast _ i) +
+      vecKronecker (-y.vec) (fun _ ↦ (1 : ℝ)) (Fin.cast _ i)
+  simp only [Matrix.vecKronecker_apply, allOnesVec_apply, Pi.neg_apply, mul_one, sub_eq_add_neg]
+  congr 2
+
 /-- Normalized cross-dimensional real inner product
-`(1 / Nat.lcm x.dim y.dim) * semiTensorDot x.vec y.vec`. -/
+`(1 / Nat.lcm x.dim y.dim) * semiTensorDot x.vec y.vec`, backed by
+`CrossDimensional.crossDimInner`. -/
 noncomputable def semiTensorInner (x y : SemiTensorVecSpace ℝ) : ℝ :=
-  (1 / (Nat.lcm x.dim y.dim : ℝ)) * semiTensorDot x.vec y.vec
+  CrossDimensional.crossDimInner x.toCrossDimVec y.toCrossDimVec
 
 /-- Definitional expansion of `Matrix.semiTensorInner`. -/
 theorem semiTensorInner_def (x y : SemiTensorVecSpace ℝ) :
-    semiTensorInner x y = (1 / (Nat.lcm x.dim y.dim : ℝ)) * semiTensorDot x.vec y.vec := by rfl
+    semiTensorInner x y = (1 / (Nat.lcm x.dim y.dim : ℝ)) * semiTensorDot x.vec y.vec := by
+  rw [semiTensorInner, CrossDimensional.crossDimInner_def, semiTensorDot_eq_dotProduct_lcm]
+  rfl
 
 /-- Symmetry of `Matrix.semiTensorInner`. -/
 theorem semiTensorInner_comm (x y : SemiTensorVecSpace ℝ) :
-    semiTensorInner x y = semiTensorInner y x := by
-  rw [semiTensorInner_def, semiTensorInner_def, Nat.lcm_comm, semiTensorDot_comm]
+    semiTensorInner x y = semiTensorInner y x :=
+  CrossDimensional.crossDimInner_symm x.toCrossDimVec y.toCrossDimVec
 
 /-- Self inner product of `x : SemiTensorVecSpace ℝ` equals `(1 / x.dim) * (x.vec ⬝ᵥ x.vec)`. -/
 @[simp, grind =] theorem semiTensorInner_self (x : SemiTensorVecSpace ℝ) :
     semiTensorInner x x = (1 / (x.dim : ℝ)) * (x.vec ⬝ᵥ x.vec) := by
-  rw [semiTensorInner_def, Nat.lcm_self, semiTensorDot_eq_dotProduct]
+  rw [semiTensorInner, CrossDimensional.crossDimInner_self_eq_norm_sq]
+  congr 1; simp [SemiTensorVecSpace.toCrossDimVec, dotProduct, sq]; rfl
 
 /-- Nonnegativity of `Matrix.semiTensorInner x x`. -/
-theorem semiTensorInner_self_nonneg (x : SemiTensorVecSpace ℝ) : 0 ≤ semiTensorInner x x := by
-  rw [semiTensorInner_self]
-  exact mul_nonneg (by positivity) (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (x.vec i))
+theorem semiTensorInner_self_nonneg (x : SemiTensorVecSpace ℝ) : 0 ≤ semiTensorInner x x :=
+  CrossDimensional.crossDimInner_nonneg x.toCrossDimVec
 
-/-- Cross-dimensional seminorm `√(semiTensorInner x x)` on `Matrix.SemiTensorVecSpace ℝ`. -/
+/-- Cross-dimensional seminorm `√(semiTensorInner x x)` on `Matrix.SemiTensorVecSpace ℝ`, backed
+by `CrossDimensional.crossDimNorm`. -/
 noncomputable def semiTensorNorm (x : SemiTensorVecSpace ℝ) : ℝ :=
-  Real.sqrt (semiTensorInner x x)
+  CrossDimensional.crossDimNorm x.toCrossDimVec
 
 /-- Definitional expansion of `Matrix.semiTensorNorm`. -/
 theorem semiTensorNorm_def (x : SemiTensorVecSpace ℝ) :
-    semiTensorNorm x = Real.sqrt (semiTensorInner x x) := by rfl
+    semiTensorNorm x = Real.sqrt (semiTensorInner x x) :=
+  CrossDimensional.crossDimNorm_def x.toCrossDimVec
 
 /-- Nonnegativity of `Matrix.semiTensorNorm`. -/
 theorem semiTensorNorm_nonneg (x : SemiTensorVecSpace ℝ) : 0 ≤ semiTensorNorm x :=
-  Real.sqrt_nonneg _
+  CrossDimensional.crossDimNorm_nonneg x.toCrossDimVec
 
 /-- Squared `Matrix.semiTensorNorm` equals `Matrix.semiTensorInner x x`. -/
 @[simp, grind =] theorem sq_semiTensorNorm (x : SemiTensorVecSpace ℝ) :
     semiTensorNorm x ^ 2 = semiTensorInner x x :=
-  Real.sq_sqrt (semiTensorInner_self_nonneg x)
+  CrossDimensional.crossDimNorm_sq x.toCrossDimVec
 
 /-- Cross-dimensional pseudometric distance `semiTensorNorm (x ≍- y)` on
-`Matrix.SemiTensorVecSpace ℝ`. -/
+`Matrix.SemiTensorVecSpace ℝ`, backed by `CrossDimensional.crossDimDist`. -/
 noncomputable def semiTensorDist (x y : SemiTensorVecSpace ℝ) : ℝ :=
-  semiTensorNorm (semiTensorSub x y)
+  CrossDimensional.crossDimDist x.toCrossDimVec y.toCrossDimVec
 
 /-- Definitional expansion of `Matrix.semiTensorDist`. -/
 theorem semiTensorDist_def (x y : SemiTensorVecSpace ℝ) :
-    semiTensorDist x y = semiTensorNorm (semiTensorSub x y) := by rfl
-
-private def embedCommon {R : Type*} [Mul R] [One R] {a L : ℕ} (ha : a ∣ L) (u : Fin a → R) :
-    Fin L → R :=
-  vecKronecker u (allOnesVec (L / a) R) ∘ (finCongr (Nat.mul_div_cancel' ha)).symm
-
-private lemma embedCommon_step {R : Type*} [MulOneClass R] {a t L : ℕ}
-    (ha_pos : 0 < a) (hat : a ∣ t) (htL : t ∣ L) (u : Fin a → R) :
-    embedCommon (dvd_trans hat htL) u =
-      vecKronecker (embedCommon hat u) (allOnesVec (L / t) R) ∘
-        (finCongr (Nat.mul_div_cancel' htL)).symm := by
-  have hdiv : (t / a) * (L / t) = L / a :=
-    Nat.eq_of_mul_eq_mul_left ha_pos <| calc
-      a * ((t / a) * (L / t)) = (a * (t / a)) * (L / t) := (mul_assoc _ _ _).symm
-      _ = L := by rw [Nat.mul_div_cancel' hat, Nat.mul_div_cancel' htL]
-      _ = a * (L / a) := (Nat.mul_div_cancel' (dvd_trans hat htL)).symm
-  have hv : ∀ {b c : ℕ} (hbc : b = c) (z : Fin b → R),
-      vecKronecker (z ∘ (finCongr hbc).symm) (allOnesVec (L / t) R) =
-        vecKronecker z (allOnesVec (L / t) R) ∘
-          (finCongr (congrArg (· * (L / t)) hbc)).symm := by
-    intro b c hbc z; subst hbc; rfl
-  dsimp only [embedCommon]
-  rw [hv, comp_finCongr_symm_comp, ← vecKronecker_allOnesVec_congr hdiv
-    ((Nat.mul_assoc a (t / a) (L / t)).symm.trans
-      ((congrArg (· * (L / t)) (Nat.mul_div_cancel' hat)).trans (Nat.mul_div_cancel' htL)))
-    (Nat.mul_div_cancel' (dvd_trans hat htL)) u,
-    ← vecKronecker_allOnesVec_nested u, comp_finCongr_symm_comp]
-
-private lemma one_div_mul_dotProduct_embedCommon {a b L : ℕ} (hL : 0 < L)
-    (ha : a ∣ L) (hb : b ∣ L) (u : Fin a → ℝ) (v : Fin b → ℝ) :
-    (1 / (L : ℝ)) * (embedCommon ha u ⬝ᵥ embedCommon hb v) =
-      (1 / (Nat.lcm a b : ℝ)) * semiTensorDot u v := by
-  have ha_pos : 0 < a := Nat.pos_of_ne_zero fun h0 ↦ by subst h0; simp at ha; omega
-  have hb_pos : 0 < b := Nat.pos_of_ne_zero fun h0 ↦ by subst h0; simp at hb; omega
-  set t := Nat.lcm a b
-  have htL : t ∣ L := Nat.lcm_dvd ha hb
-  have hk_pos : 0 < L / t := Nat.pos_of_ne_zero fun h0 ↦ by
-    have := Nat.mul_div_cancel' htL; rw [h0, mul_zero] at this; omega
-  have hkR : ((L / t : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk_pos.ne'
-  have hL_eq : (L : ℝ) = (t : ℝ) * ((L / t : ℕ) : ℝ) := by
-    exact_mod_cast (Nat.mul_div_cancel' htL).symm
-  have hsum : embedCommon ha u ⬝ᵥ embedCommon hb v =
-      vecKronecker (embedCommon (Nat.dvd_lcm_left a b) u) (allOnesVec (L / t) ℝ) ⬝ᵥ
-        vecKronecker (embedCommon (Nat.dvd_lcm_right a b) v) (allOnesVec (L / t) ℝ) := by
-    rw [embedCommon_step ha_pos (Nat.dvd_lcm_left a b) htL u,
-      embedCommon_step hb_pos (Nat.dvd_lcm_right a b) htL v, dotProduct, dotProduct]
-    exact (finCongr (Nat.mul_div_cancel' htL)).symm.sum_comp
-      (fun j ↦ vecKronecker (embedCommon (Nat.dvd_lcm_left a b) u) (allOnesVec (L / t) ℝ) j *
-        vecKronecker (embedCommon (Nat.dvd_lcm_right a b) v) (allOnesVec (L / t) ℝ) j)
-  have hdot_t : embedCommon (Nat.dvd_lcm_left a b) u ⬝ᵥ embedCommon (Nat.dvd_lcm_right a b) v =
-      semiTensorDot u v := (semiTensorDot_eq_dotProduct_lcm u v).symm
-  rw [hsum, dotProduct_vecKronecker, dotProduct_allOnesVec_self, hdot_t, hL_eq]
-  field_simp [hkR]
-
-private lemma embedCommon_inflate {a k L : ℕ} (ha : 0 < a) (hak : a * k ∣ L)
-    (u : Fin a → ℝ) :
-    embedCommon hak (vecKronecker u (allOnesVec k ℝ)) =
-      embedCommon (dvd_trans (dvd_mul_right a k) hak) u := by
-  have hdiv : k * (L / (a * k)) = L / a :=
-    Nat.eq_of_mul_eq_mul_left ha <| calc
-      a * (k * (L / (a * k))) = (a * k) * (L / (a * k)) := (mul_assoc _ _ _).symm
-      _ = L := Nat.mul_div_cancel' hak
-      _ = a * (L / a) := (Nat.mul_div_cancel' (dvd_trans (dvd_mul_right a k) hak)).symm
-  dsimp only [embedCommon]
-  rw [← vecKronecker_allOnesVec_congr hdiv
-    ((Nat.mul_assoc a k (L / (a * k))).symm.trans (Nat.mul_div_cancel' hak))
-    (Nat.mul_div_cancel' (dvd_trans (dvd_mul_right a k) hak)) u,
-    ← vecKronecker_allOnesVec_nested u, comp_finCongr_symm_comp]
+    semiTensorDist x y = semiTensorNorm (semiTensorSub x y) := by
+  rw [semiTensorDist, CrossDimensional.crossDimDist_def, ← toCrossDimVec_semiTensorSub]
+  rfl
 
 /-- Cross-dimensional left inflation invariance of the normalized `semiTensorDot` pairing. -/
 theorem one_div_lcm_mul_semiTensorDot_inflate_left {a b k : ℕ} (ha : 0 < a) (hb : 0 < b)
     (hk : 0 < k) (u : Fin a → ℝ) (v : Fin b → ℝ) :
     (1 / (Nat.lcm (a * k) b : ℝ)) * semiTensorDot (vecKronecker u (allOnesVec k ℝ)) v =
       (1 / (Nat.lcm a b : ℝ)) * semiTensorDot u v := by
-  set L := Nat.lcm (a * k) b
-  have hL : 0 < L := Nat.pos_of_ne_zero (Nat.lcm_ne_zero (Nat.mul_pos ha hk).ne' hb.ne')
-  have h1 := one_div_mul_dotProduct_embedCommon hL (Nat.dvd_lcm_left (a * k) b)
-    (Nat.dvd_lcm_right (a * k) b) (vecKronecker u (allOnesVec k ℝ)) v
-  have h2 := one_div_mul_dotProduct_embedCommon hL
-    (dvd_trans (dvd_mul_right a k) (Nat.dvd_lcm_left (a * k) b))
-    (Nat.dvd_lcm_right (a * k) b) u v
-  rw [embedCommon_inflate ha] at h1
-  exact h1.symm.trans h2
+  have h := CrossDimensional.crossDimInner_kronecker_ones_left
+    ⟨⟨a, ha⟩, u⟩ ⟨⟨b, hb⟩, v⟩ ⟨k, hk⟩
+  rw [CrossDimensional.crossDimInner_def, CrossDimensional.crossDimInner_def] at h
+  rw [semiTensorDot_eq_dotProduct_lcm, semiTensorDot_eq_dotProduct_lcm]
+  exact h
 
 /-- Simultaneous inflation scale-invariance: inflating `u, v : Fin a → ℝ` (`0 < a`) by `1_k`
 (`0 < k`) preserves `(1 / dim) * semiTensorDot`. -/
@@ -841,99 +804,43 @@ theorem semiTensorInner_inflate {a k : ℕ} (ha : 0 < a) (hk : 0 < k) (u v : Fin
 @[simp, grind =]
 theorem semiTensorInner_inflate_left (x y : SemiTensorVecSpace ℝ) (k : ℕ) (hk : 0 < k) :
     semiTensorInner (semiTensorInflate x k hk) y = semiTensorInner x y :=
-  one_div_lcm_mul_semiTensorDot_inflate_left x.dim_pos y.dim_pos hk x.vec y.vec
+  CrossDimensional.crossDimInner_kronecker_ones_left x.toCrossDimVec y.toCrossDimVec ⟨k, hk⟩
 
 /-- Right inflation invariance of `Matrix.semiTensorInner` on `Matrix.SemiTensorVecSpace ℝ`. -/
 @[simp, grind =]
 theorem semiTensorInner_inflate_right (x y : SemiTensorVecSpace ℝ) (k : ℕ) (hk : 0 < k) :
-    semiTensorInner x (semiTensorInflate y k hk) = semiTensorInner x y := by
-  rw [semiTensorInner_comm, semiTensorInner_inflate_left, semiTensorInner_comm]
+    semiTensorInner x (semiTensorInflate y k hk) = semiTensorInner x y :=
+  CrossDimensional.crossDimInner_kronecker_ones_right x.toCrossDimVec y.toCrossDimVec ⟨k, hk⟩
 
 /-- Norm invariance under `Matrix.semiTensorInflate`. -/
 @[simp, grind =]
 theorem semiTensorNorm_inflate (x : SemiTensorVecSpace ℝ) (k : ℕ) (hk : 0 < k) :
-    semiTensorNorm (semiTensorInflate x k hk) = semiTensorNorm x := by
-  rw [semiTensorNorm_def, semiTensorInner_inflate_left, semiTensorInner_inflate_right,
-    ← semiTensorNorm_def]
-
-private lemma embedCommon_semiTensorSub {L : ℕ} (x y : SemiTensorVecSpace ℝ)
-    (hx : x.dim ∣ L) (hy : y.dim ∣ L) :
-    embedCommon (Nat.lcm_dvd hx hy)
-        (embedCommon (Nat.dvd_lcm_left x.dim y.dim) x.vec -
-          embedCommon (Nat.dvd_lcm_right x.dim y.dim) y.vec) =
-      embedCommon hx x.vec - embedCommon hy y.vec := by
-  have htL : Nat.lcm x.dim y.dim ∣ L := Nat.lcm_dvd hx hy
-  rw [embedCommon_step x.dim_pos (Nat.dvd_lcm_left x.dim y.dim) htL x.vec,
-    embedCommon_step y.dim_pos (Nat.dvd_lcm_right x.dim y.dim) htL y.vec]
-  ext idx
-  simp only [embedCommon, Function.comp_apply, Pi.sub_apply, vecKronecker_apply, sub_mul]
-
-private lemma semiTensorDist_eq_norm_embedCommon {L : ℕ} (hL : 0 < L)
-    (x y : SemiTensorVecSpace ℝ) (hx : x.dim ∣ L) (hy : y.dim ∣ L) :
-    semiTensorDist x y = Real.sqrt (1 / (L : ℝ)) *
-      ‖(WithLp.linearEquiv 2 ℝ (Fin L → ℝ)).symm (embedCommon hx x.vec) -
-        (WithLp.linearEquiv 2 ℝ (Fin L → ℝ)).symm (embedCommon hy y.vec)‖ := by
-  let subVec : Fin (Nat.lcm x.dim y.dim) → ℝ :=
-    embedCommon (Nat.dvd_lcm_left x.dim y.dim) x.vec -
-      embedCommon (Nat.dvd_lcm_right x.dim y.dim) y.vec
-  have hinner := one_div_mul_dotProduct_embedCommon hL
-    (Nat.lcm_dvd hx hy) (Nat.lcm_dvd hx hy) subVec subVec
-  have hsub_self : (1 / (Nat.lcm (Nat.lcm x.dim y.dim) (Nat.lcm x.dim y.dim) : ℝ)) *
-      semiTensorDot subVec subVec = semiTensorInner (semiTensorSub x y) (semiTensorSub x y) := by
-    rw [Nat.lcm_self, semiTensorDot_eq_dotProduct, semiTensorInner_self]
-    rfl
-  rw [hsub_self, embedCommon_semiTensorSub x y hx hy] at hinner
-  set e := (WithLp.linearEquiv 2 ℝ (Fin L → ℝ)).symm
-  set w := embedCommon hx x.vec - embedCommon hy y.vec
-  have hnorm : w ⬝ᵥ w = ‖e w‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, PiLp.inner_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-  rw [semiTensorDist_def, semiTensorNorm_def, ← hinner, hnorm,
-    Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 1 / (L : ℝ)), Real.sqrt_sq (norm_nonneg _), map_sub]
+    semiTensorNorm (semiTensorInflate x k hk) = semiTensorNorm x :=
+  CrossDimensional.crossDimNorm_kronecker_ones x.toCrossDimVec ⟨k, hk⟩
 
 /-- Reflexivity `semiTensorDist x x = 0`. -/
 @[simp, grind =]
-theorem semiTensorDist_self (x : SemiTensorVecSpace ℝ) : semiTensorDist x x = 0 := by
-  rw [semiTensorDist_eq_norm_embedCommon x.dim_pos x x dvd_rfl dvd_rfl, sub_self, norm_zero,
-    mul_zero]
+theorem semiTensorDist_self (x : SemiTensorVecSpace ℝ) : semiTensorDist x x = 0 :=
+  CrossDimensional.crossDimDist_self x.toCrossDimVec
 
 /-- Symmetry `semiTensorDist x y = semiTensorDist y x`. -/
 theorem semiTensorDist_comm (x y : SemiTensorVecSpace ℝ) :
-    semiTensorDist x y = semiTensorDist y x := by
-  set L := Nat.lcm x.dim y.dim
-  have hL : 0 < L := Nat.pos_of_ne_zero (Nat.lcm_ne_zero x.dim_pos.ne' y.dim_pos.ne')
-  rw [semiTensorDist_eq_norm_embedCommon hL x y (Nat.dvd_lcm_left _ _) (Nat.dvd_lcm_right _ _),
-    semiTensorDist_eq_norm_embedCommon hL y x (Nat.dvd_lcm_right _ _) (Nat.dvd_lcm_left _ _),
-    norm_sub_rev]
+    semiTensorDist x y = semiTensorDist y x :=
+  CrossDimensional.crossDimDist_symm x.toCrossDimVec y.toCrossDimVec
 
 /-- Triangle inequality for `Matrix.semiTensorDist` via joint embedding into
 `EuclideanSpace ℝ (Fin (Nat.lcm (Nat.lcm x.dim y.dim) z.dim))`. -/
 theorem semiTensorDist_triangle (x y z : SemiTensorVecSpace ℝ) :
-    semiTensorDist x z ≤ semiTensorDist x y + semiTensorDist y z := by
-  set t₁ := Nat.lcm x.dim y.dim
-  have ht₁ : 0 < t₁ := Nat.pos_of_ne_zero (Nat.lcm_ne_zero x.dim_pos.ne' y.dim_pos.ne')
-  set L := Nat.lcm t₁ z.dim
-  have hL : 0 < L := Nat.pos_of_ne_zero (Nat.lcm_ne_zero ht₁.ne' z.dim_pos.ne')
-  have hx : x.dim ∣ L := dvd_trans (Nat.dvd_lcm_left x.dim y.dim) (Nat.dvd_lcm_left t₁ z.dim)
-  have hy : y.dim ∣ L := dvd_trans (Nat.dvd_lcm_right x.dim y.dim) (Nat.dvd_lcm_left t₁ z.dim)
-  have hz : z.dim ∣ L := Nat.dvd_lcm_right t₁ z.dim
-  rw [semiTensorDist_eq_norm_embedCommon hL x z hx hz,
-    semiTensorDist_eq_norm_embedCommon hL x y hx hy,
-    semiTensorDist_eq_norm_embedCommon hL y z hy hz, ← mul_add]
-  exact mul_le_mul_of_nonneg_left (norm_sub_le_norm_sub_add_norm_sub _ _ _) (Real.sqrt_nonneg _)
+    semiTensorDist x z ≤ semiTensorDist x y + semiTensorDist y z :=
+  CrossDimensional.crossDimDist_triangle x.toCrossDimVec y.toCrossDimVec z.toCrossDimVec
 
 /-- Every vector `x` has zero pseudometric distance to any inflation `semiTensorInflate x k hk`. -/
 @[simp, grind =]
 theorem semiTensorDist_inflate_right (x : SemiTensorVecSpace ℝ) (k : ℕ) (hk : 0 < k) :
     semiTensorDist x (semiTensorInflate x k hk) = 0 := by
-  have hL : 0 < x.dim * k := Nat.mul_pos x.dim_pos hk
-  have hdvd : (semiTensorInflate x k hk).dim ∣ x.dim * k := dvd_rfl
-  have hemb : embedCommon hdvd (semiTensorInflate x k hk).vec =
-      embedCommon (dvd_mul_right x.dim k) x.vec :=
-    embedCommon_inflate x.dim_pos (dvd_rfl : x.dim * k ∣ x.dim * k) x.vec
-  rw [semiTensorDist_eq_norm_embedCommon hL x (semiTensorInflate x k hk)
-      (dvd_mul_right x.dim k) hdvd,
-    hemb, sub_self, norm_zero, mul_zero]
+  rw [semiTensorDist, ← CrossDimensional.crossDimEquiv_def]
+  exact CrossDimensional.crossDimEquiv_of_inner_eq _ _ fun w ↦
+    (CrossDimensional.crossDimInner_kronecker_ones_left x.toCrossDimVec w ⟨k, hk⟩).symm
 
 /-- Canonical `PseudoMetricSpace` structure on `Matrix.SemiTensorVecSpace ℝ` with distance
 `Matrix.semiTensorDist`. -/
@@ -956,7 +863,7 @@ end SemiTensorVecSpace
 section MatrixStacking
 
 /-- Flattened `n × n` identity indicator vector `δ_n^I : Fin (n * n) → R`. -/
-def deltaIdVec (n : ℕ) (R : Type*) [Zero R] [One R] : Fin (n * n) → R :=
+@[expose] def deltaIdVec (n : ℕ) (R : Type*) [Zero R] [One R] : Fin (n * n) → R :=
   fun k ↦ if (finProdFinEquiv.symm k).1 = (finProdFinEquiv.symm k).2 then 1 else 0
 
 /-- Definitional expansion of `Matrix.deltaIdVec`. -/
@@ -983,7 +890,7 @@ theorem deltaIdVec_eq_lexColMatrixEquiv_one (n : ℕ) (R : Type*) [Semiring R] :
 
 /-- Row-splitting `R`-linear equivalence `V_r^s : (Fin (t * s) → R) ≃ₗ[R] Matrix (Fin t) (Fin s) R`
 inverse to `Matrix.lexRowMatrixEquiv t s R`. -/
-def lexRowSplitEquiv (s t : ℕ) (R : Type*) [Semiring R] :
+@[expose] def lexRowSplitEquiv (s t : ℕ) (R : Type*) [Semiring R] :
     (Fin (t * s) → R) ≃ₗ[R] Matrix (Fin t) (Fin s) R :=
   (lexRowMatrixEquiv t s R).symm
 
@@ -1004,7 +911,7 @@ theorem lexRowSplitEquiv_def (s t : ℕ) (R : Type*) [Semiring R] :
 /-- Column-splitting `R`-linear equivalence
 `V_c^s : (Fin (t * s) → R) ≃ₗ[R] Matrix (Fin s) (Fin t) R` inverse to
 `Matrix.lexColMatrixEquiv s t R`. -/
-def lexColSplitEquiv (s t : ℕ) (R : Type*) [Semiring R] :
+@[expose] def lexColSplitEquiv (s t : ℕ) (R : Type*) [Semiring R] :
     (Fin (t * s) → R) ≃ₗ[R] Matrix (Fin s) (Fin t) R :=
   (lexColMatrixEquiv s t R).symm
 
@@ -1115,6 +1022,7 @@ section ExpressionConversion
 
 /-- Mode permutation on `Fin d` induced by a bipartition `e : Fin a ⊕ Fin b ≃ Fin d` and
 `hd : a + b = d`. -/
+@[expose]
 def splitPerm {a b d : ℕ} (e : Fin a ⊕ Fin b ≃ Fin d) (hd : a + b = d) : Equiv.Perm (Fin d) :=
   (finSumFinEquiv.trans (finCongr hd)).symm.trans e
 
@@ -1348,7 +1256,7 @@ end ExpressionConversion
 
 /-- Non-vacuity witness for mixed associativity `(A ⋉ B) ⋉ᵥ x = A ⋉ᵥ (B ⋉ᵥ x)` over `ℤ` on coprime
 inner dimensions `(2, 3)` and `(2, 3)`. -/
-theorem semiTensorVec_coprime_assoc_witness :
+private theorem semiTensorVec_coprime_assoc_witness :
     let A : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of ![![1, 3], ![2, 4]]
     let B : Matrix (Fin 3) (Fin 2) ℤ := Matrix.of ![![1, 2], ![2, 3], ![3, 4]]
     let x : Fin 3 → ℤ := ![1, 1, 1]
@@ -1367,7 +1275,7 @@ theorem semiTensorVec_coprime_assoc_witness :
 /-- Witness in `Matrix.SemiTensorVecSpace ℝ` exhibiting two distinct vectors `x ≠ y` (`x.dim = 2`,
 `y.dim = 4`) at pseudometric distance `dist x y = 0`, together with a `3`-dimensional vector `z`
 at positive distance `dist x z = 1 > 0`. -/
-theorem semiTensorVecSpace_pseudometric_witness :
+private theorem semiTensorVecSpace_pseudometric_witness :
     ∃ x y z : SemiTensorVecSpace ℝ,
       x.dim ≠ y.dim ∧ x ≠ y ∧ dist x y = 0 ∧ dist x z = 1 ∧ 0 < dist x z := by
   let x : SemiTensorVecSpace ℝ := ⟨2, by decide, ![1, 3]⟩
@@ -1379,32 +1287,47 @@ theorem semiTensorVecSpace_pseudometric_witness :
     rw [dist_semiTensorVecSpace_eq]
     exact semiTensorDist_inflate_right x 2 (by decide)
   have hdxz : dist x z = 1 := by
-    have hL : 0 < 6 := by decide
-    have hx6 : x.dim ∣ 6 := by decide
-    have hz6 : z.dim ∣ 6 := by decide
-    rw [dist_semiTensorVecSpace_eq, semiTensorDist_eq_norm_embedCommon hL x z hx6 hz6]
-    set e := (WithLp.linearEquiv 2 ℝ (Fin 6 → ℝ)).symm
-    have hemb : embedCommon hx6 x.vec - embedCommon hz6 z.vec = ![-1, -1, -1, 1, 1, 1] := by
-      ext k
-      fin_cases k <;>
-        simp only [embedCommon, x, z, Pi.sub_apply, Function.comp_apply, vecKronecker_apply,
-          allOnesVec_apply, mul_one, finProdFinEquiv, Equiv.coe_fn_symm_mk, Fin.divNat,
-          finCongr_symm, finCongr_apply, Fin.val_cast] <;>
-        norm_num
-    have hsq : ‖e ![-1, -1, -1, 1, 1, 1]‖ ^ 2 = 6 := by
-      rw [← real_inner_self_eq_norm_sq, PiLp.inner_apply, Fin.sum_univ_six]
-      simp [e]
+    rw [dist_semiTensorVecSpace_eq, semiTensorDist_def, semiTensorNorm_def]
+    have h1 : semiTensorInner x x = 5 := by
+      rw [semiTensorInner_self]
+      simp [x, dotProduct, Fin.sum_univ_two]
       norm_num
-    have hnorm : ‖e (embedCommon hx6 x.vec) - e (embedCommon hz6 z.vec)‖ = Real.sqrt 6 := by
-      rw [← map_sub, hemb, ← hsq, Real.sqrt_sq (norm_nonneg _)]
-    rw [hnorm, ← Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 1 / ((6 : ℕ) : ℝ))]
-    norm_num
+    have h2 : semiTensorInner z z = 4 := by
+      rw [semiTensorInner_self]
+      simp [z, dotProduct, Fin.sum_univ_three]
+      norm_num
+    have h12 : semiTensorInner x z = 4 := by
+      rw [semiTensorInner_def, semiTensorDot_eq_dotProduct_lcm, dotProduct]
+      have hlcm : Nat.lcm x.dim z.dim = 6 := by decide
+      have hdx : Nat.lcm x.dim z.dim / x.dim = 3 := by decide
+      have hdz : Nat.lcm x.dim z.dim / z.dim = 2 := by decide
+      rw [← (finCongr hlcm).symm.sum_comp, Fin.sum_univ_six]
+      simp only [Function.comp_apply, Matrix.vecKronecker_apply, allOnesVec_apply, mul_one,
+        finProdFinEquiv, Equiv.coe_fn_symm_mk, Fin.divNat, finCongr_symm, finCongr_apply,
+        Fin.val_cast, hdx, hdz, x, z]
+      rw [show (Nat.lcm 2 3 : ℝ) = 6 by exact_mod_cast hlcm]
+      norm_num
+    have hneg : CrossDimensional.crossDimNeg z.toCrossDimVec =
+        CrossDimensional.crossDimSmul (-1) z.toCrossDimVec :=
+      CrossDimensional.CrossDimVec.ext rfl (heq_of_eq (funext fun i ↦ by
+        dsimp [CrossDimensional.crossDimNeg, CrossDimensional.crossDimSmul]; simp))
+    have hsub : semiTensorInner (semiTensorSub x z) (semiTensorSub x z) = 1 := by
+      rw [semiTensorInner, toCrossDimVec_semiTensorSub, CrossDimensional.crossDimSub_def, hneg,
+        CrossDimensional.crossDimInner_add_left, CrossDimensional.crossDimInner_add_right,
+        CrossDimensional.crossDimInner_add_right]
+      simp only [CrossDimensional.crossDimInner_smul_left,
+        CrossDimensional.crossDimInner_smul_right,
+        CrossDimensional.crossDimInner_symm z.toCrossDimVec x.toCrossDimVec]
+      change semiTensorInner x x + (-1) * semiTensorInner x z +
+          ((-1) * semiTensorInner x z + (-1) * ((-1) * semiTensorInner z z)) = 1
+      linarith
+    rw [hsub, Real.sqrt_one]
   exact ⟨x, y, z, hdim, hne, hdxy, hdxz, by linarith⟩
 
 /-- Sharpness witness for the `n ≠ 0` hypothesis in `Matrix.semiTensorVec_eq_mulVec` and
 `Matrix.stpColMat_lexRowMatrixEquiv_mul` at `m = 1, n = 0, q = 1`: `1 * (Nat.lcm 0 0 / 0) = 0 ≠ 1`,
 so the STP output index type is empty while `(A *ᵥ x)` and `V_r(A * X)` have length `1`. -/
-theorem semiTensorVec_zero_dim_sharpness_witness :
+private theorem semiTensorVec_zero_dim_sharpness_witness :
     1 * (Nat.lcm 0 0 / 0) = 0 ∧
       ¬ Nonempty (Fin (1 * (Nat.lcm 0 0 / 0)) ≃ Fin 1) := by
   refine ⟨by decide, fun ⟨e⟩ ↦ ?_⟩
@@ -1413,7 +1336,7 @@ theorem semiTensorVec_zero_dim_sharpness_witness :
 
 /-- Concrete `3`-mode hypermatrix witness over `ℤ` (`n s = 2`) verifying nontriviality and
 expression conversion between `2 × 4` and `4 × 2` bipartition unfoldings. -/
-theorem lexMatricizeEquiv_convert_fin_three_witness :
+private theorem lexMatricizeEquiv_convert_fin_three_witness :
     let n : Fin 3 → ℕ := fun _ ↦ 2
     let e₁ : Fin 1 ⊕ Fin 2 ≃ Fin 3 := finSumFinEquiv
     let e₂ : Fin 2 ⊕ Fin 1 ≃ Fin 3 := finSumFinEquiv

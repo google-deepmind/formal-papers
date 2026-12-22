@@ -49,6 +49,11 @@ hypergeometric series and Appell's fourth hypergeometric function $F_4$:
   `Hypergeometric.appellF4_eq_tsum_prod`.
 * `Hypergeometric.summable_appellF4_witness`, `Hypergeometric.appellF4_neg_natCast_eq_sum`,
   `Hypergeometric.appellF4_neg_one_left`, `Hypergeometric.appellF4_neg_one_witness`.
+
+## References
+
+* Ravi Dwivedi, Vivek Sahai, *On the discrete analogues of Appell function $F_4$*,
+  arXiv:2402.18931 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

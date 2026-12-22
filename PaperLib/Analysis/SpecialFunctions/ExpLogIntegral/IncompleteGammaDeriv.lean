@@ -48,6 +48,9 @@ bounds on $[0, 1]$, and exponential-tail remainder bounds for large $x > 0$ (Vol
   incomplete gamma function*, Analysis and Applications 12 (2014), 107--115.
 * F. W. J. Olver, D. W. Lozier, R. F. Boisvert, and C. W. Clark (eds.), *NIST Handbook of
   Mathematical Functions*, Cambridge University Press, 2010, Sections 8.8 and 8.11.
+* Lotte Weedage, Clara Stegehuis, Suzan Bayhan, *Impact of Multi-connectivity on Channel
+  Capacity and Outage Probability in Wireless Networks*, arXiv:2104.09823 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Main declarations
 

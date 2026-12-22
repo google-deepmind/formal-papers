@@ -14,6 +14,7 @@ import PaperLib.GroupTheory.SpecificGroups.PrimeCube
 import PaperLib.GroupTheory.SpecificGroups.Quaternion
 import PaperLib.GroupTheory.SpecificGroups.SplitMetacyclic
 import Mathlib.FieldTheory.Finiteness
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.IntervalCases
@@ -47,6 +48,11 @@ $p$ and $p = 2$, together with $2$-torsion counts distinguishing the two types a
   exact $2$-torsion counts ($4^k + 2^k$ vs.\ $4^k - 2^k$), complete classification of finite
   extraspecial $2$-groups of order $2^{2k+1}$ as `ExtraspecialPlus 2 k` or
   `ExtraspecialMinusTwo k`, and non-isomorphism between the two types.
+
+## References
+
+* Mihai-Silviu Lazorec, *A set theoretic version of equations on groups*, arXiv:2603.27026
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,7 +163,7 @@ private lemma card_map_quotient_center {p : ℕ} {G : Type*} [Group G]
     have hker' : πH.ker = (Subgroup.center G).subgroupOf H := by
       ext x; simp [πH, π, MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
     have hrange : πH.range = H.map π := by
-      ext y; simp [πH, MonoidHom.mem_range, Subgroup.mem_map]
+      ext y; simp [πH, Subgroup.mem_map]
     rw [← hrange, ← hker']; exact Nat.card_congr (QuotientGroup.quotientKerEquivRange πH).toEquiv
   have heq := Subgroup.card_eq_card_quotient_mul_card_subgroup ((Subgroup.center G).subgroupOf H)
   rw [hquot_card, hsub_card] at heq; exact heq.symm
@@ -184,7 +190,7 @@ private lemma exists_mulEquiv_centralProduct_center {G : Type*} [Group G]
     simp [hK_eq]
   have hcompat : ∀ z : ↥((K ⊓ H).subgroupOf K),
       (MulEquiv.refl ↥H) (Subgroup.centralOverlapEquiv K H z : ↥H) =
-        (θ ⟨(MulEquiv.refl ↥K) z, hmap₁ ▸ ⟨z, z.2, rfl⟩⟩ : ↥H) := fun z ↦
+        (θ ⟨(MulEquiv.refl ↥K) z, hmap₁ ▸ ⟨z, z.property, rfl⟩⟩ : ↥H) := fun z ↦
     Subtype.ext (by simp [θ])
   exact ⟨θ, ⟨hKH.mulEquivCentralProduct.trans
     (Group.CentralProduct.congr (MulEquiv.refl ↥K) (MulEquiv.refl ↥H) hmap₁ hcompat)⟩⟩
@@ -276,15 +282,16 @@ private lemma commutator_closure_pair_splitting {p : ℕ} [Fact p.Prime]
       | inv _ _ ha => rw [map_inv]; exact S.neg_mem ha
     have hS_bij : Nat.card ↥(H.map π) = Nat.card ↥S := by
       refine Nat.card_congr
-        { toFun := fun q ↦ ⟨Additive.ofMul q.1, let ⟨h, hh, hhq⟩ := q.2; hhq ▸ hH_mem_S h hh⟩
-          invFun := fun v ↦ ⟨v.1.toMul, by
-            obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp v.2
+        { toFun := fun q ↦ ⟨Additive.ofMul q.val, let ⟨h, hh, hhq⟩ :=
+            q.property; hhq ▸ hH_mem_S h hh⟩
+          invFun := fun v ↦ ⟨v.val.toMul, by
+            obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp v.property
             refine ⟨y ^ a.val * x ^ b.val, mul_mem (pow_mem hyH a.val) (pow_mem hxH b.val), ?_⟩
             apply Additive.ofMul.injective
-            change Additive.ofMul (π (y ^ a.val * x ^ b.val)) = v.1
+            change Additive.ofMul (π (y ^ a.val * x ^ b.val)) = v.val
             rw [map_mul, ofMul_mul, ← hsmul_mk a y, ← hsmul_mk b x]; exact hab⟩
-          left_inv := fun q ↦ Subtype.ext (toMul_ofMul q.1)
-          right_inv := fun v ↦ Subtype.ext (ofMul_toMul v.1) }
+          left_inv := fun q ↦ Subtype.ext (toMul_ofMul q.val)
+          right_inv := fun v ↦ Subtype.ext (ofMul_toMul v.val) }
     have hS_dim : Module.finrank (ZMod p) ↥S = 2 := by
       rw [show S = Submodule.span (ZMod p) (Set.range ![e, f]) by
         rw [Matrix.range_cons_cons_empty], finrank_span_eq_card hlin, Fintype.card_fin]
@@ -312,7 +319,7 @@ private lemma commutator_closure_pair_splitting {p : ℕ} [Fact p.Prime]
     rw [_root_.commutator_def, Subgroup.commutator_le]; intro a _ b _
     refine Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext <| Subgroup.mem_center_iff.mp
       (hZ.le (_root_.commutator_def G ▸ Subgroup.commutator_mem_commutator
-        (Subgroup.mem_top a.1) (Subgroup.mem_top b.1))) y.1
+        (Subgroup.mem_top a.val) (Subgroup.mem_top b.val))) y.val
   have hK_comm_ne_bot : commutator ↥K ≠ ⊥ := fun hbot ↦ by
     have hcomm : IsMulCommutative ↥K := ⟨⟨fun a b ↦ commutatorElement_eq_one_iff_mul_comm.mp
       (Subgroup.mem_bot.mp (hbot ▸ _root_.commutator_def ↥K ▸
@@ -327,7 +334,7 @@ private lemma commutator_closure_pair_splitting {p : ℕ} [Fact p.Prime]
     exact Subgroup.eq_of_le_of_card_ge hK_comm_le (by rw [hK_center_card, hcard_c])
   have hK_frattini : frattini ↥K = commutator ↥K := by
     rw [hK_P.frattini_eq_top_agemo_sup_commutator, sup_eq_right, Subgroup.agemo_le_iff]
-    intro a _; rw [pow_one, hK_comm_eq, hK_center_eq]; exact hP.pow_prime_mem_center hΦ hZ a.1
+    intro a _; rw [pow_one, hK_comm_eq, hK_center_eq]; exact hP.pow_prime_mem_center hΦ hZ a.val
   refine ⟨hHK, hinf, hZH, hZK, hH_es, hH_card,
     isExtraspecialPGroup_iff.mpr ⟨hK_P, hK_frattini, hK_comm_eq, hK_center_card⟩, hK_card,
     exists_mulEquiv_centralProduct_center hHK.symm (inf_comm K H ▸ hinf) hZK hZH⟩
@@ -459,7 +466,7 @@ private lemma exists_pow_of_center_mulEquiv {p : ℕ} [Fact p.Prime] {H : Type*}
 private lemma heisenberg_center_aut {p : ℕ} [Fact p.Prime] {c : ℕ} (hc0 : 0 < c) (hcp : c < p) :
     ∃ φ : TauCeti.HeisenbergGroup (ZMod p) ≃* TauCeti.HeisenbergGroup (ZMod p),
       ∀ z : Subgroup.center (TauCeti.HeisenbergGroup (ZMod p)),
-        (φ z.1 : TauCeti.HeisenbergGroup (ZMod p)) = z.1 ^ c := by
+        (φ z.val : TauCeti.HeisenbergGroup (ZMod p)) = z.val ^ c := by
   have hc : (c : ZMod p) ≠ 0 := fun h ↦ by
     have hd := Nat.le_of_dvd hc0 ((ZMod.natCast_eq_zero_iff c p).mp h); omega
   refine ⟨{
@@ -468,16 +475,17 @@ private lemma heisenberg_center_aut {p : ℕ} [Fact p.Prime] {c : ℕ} (hc0 : 0 
     left_inv := fun a ↦ by ext <;> simp [← mul_assoc, inv_mul_cancel₀ hc]
     right_inv := fun a ↦ by ext <;> simp [← mul_assoc, mul_inv_cancel₀ hc]
     map_mul' := fun a b ↦ by ext <;> simp <;> ring }, fun z ↦ ?_⟩
-  have hx : z.1.x = 0 := by
-    simpa using (congrArg TauCeti.HeisenbergGroup.z (Subgroup.mem_center_iff.mp z.2 ⟨0, 1, 0⟩)).symm
-  have hy : z.1.y = 0 := by
-    simpa using congrArg TauCeti.HeisenbergGroup.z (Subgroup.mem_center_iff.mp z.2 ⟨1, 0, 0⟩)
+  have hx : z.val.x = 0 := by
+    simpa using (congrArg TauCeti.HeisenbergGroup.z
+        (Subgroup.mem_center_iff.mp z.property ⟨0, 1, 0⟩)).symm
+  have hy : z.val.y = 0 := by
+    simpa using congrArg TauCeti.HeisenbergGroup.z (Subgroup.mem_center_iff.mp z.property ⟨1, 0, 0⟩)
   rw [TauCeti.HeisenbergGroup.pow_eq]; ext <;> simp [hx, hy, nsmul_eq_mul]
 
 private lemma modular_center_aut {p : ℕ} [Fact p.Prime] {c : ℕ} (hc0 : 0 < c) (hcp : c < p) :
     ∃ φ : ModularMaximalCyclicGroup p 0 ≃* ModularMaximalCyclicGroup p 0,
       ∀ z : Subgroup.center (ModularMaximalCyclicGroup p 0),
-        (φ z.1 : ModularMaximalCyclicGroup p 0) = z.1 ^ c := by
+        (φ z.val : ModularMaximalCyclicGroup p 0) = z.val ^ c := by
   have hp : p.Prime := Fact.out
   let u₀ := ModularMaximalCyclicGroup.genU p; let v₀ := ModularMaximalCyclicGroup.genV p
   have hu_sq : (u₀ ^ c) ^ (p ^ 2) = 1 := by
@@ -502,7 +510,8 @@ private lemma modular_center_aut {p : ℕ} [Fact p.Prime] {c : ℕ} (hc0 : 0 < c
     dsimp only [u₀]; rw [ModularMaximalCyclicGroup.genU_def, ← map_pow]; congr 1
     exact Multiplicative.toAdd.injective (by simp [nsmul_eq_mul])
   refine ⟨φ, fun z ↦ ?_⟩
-  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (hZ_eq ▸ z.2 : z.1 ∈ Subgroup.zpowers (u₀ ^ p))
+  obtain ⟨m, hm⟩ :=
+      Subgroup.mem_zpowers_iff.mp (hZ_eq ▸ z.property : z.val ∈ Subgroup.zpowers (u₀ ^ p))
   rw [← hm, map_zpow, map_pow, ModularMaximalCyclicGroup.liftMulEquivZero_genU, ← pow_mul,
     mul_comm c p, pow_mul, ← zpow_natCast (u₀ ^ p) c, ← zpow_mul, mul_comm (c : ℤ) m, zpow_mul,
     zpow_natCast]
@@ -588,11 +597,11 @@ private theorem odd_classify_centralPow {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
           commutator_closure_pair_splitting hG hm hcard hxy
         have hpowG (g : G) : g ^ p = 1 := hexp ▸ Monoid.pow_exponent_eq_one g
         obtain ⟨eH⟩ := mulEquiv_heisenberg_of_pow_prime hp2 hH_es hH_card
-          (fun h ↦ Subtype.ext (hpowG h.1))
+          (fun h ↦ Subtype.ext (hpowG h.val))
         have hK_exp : Monoid.exponent ↥(Subgroup.centralizer
             (Subgroup.closure ({x, y} : Set G) : Set G)) = p :=
           (hp.eq_one_or_self_of_dvd _ (Monoid.exponent_dvd_of_forall_pow_eq_one
-            (fun a ↦ Subtype.ext (hpowG a.1)))).resolve_left fun h1 ↦
+            (fun a ↦ Subtype.ext (hpowG a.val)))).resolve_left fun h1 ↦
               hK_es.not_isMulCommutative ⟨⟨fun a b ↦ by
                 rw [show a = 1 by rw [← pow_one a, ← h1, Monoid.pow_exponent_eq_one],
                   show b = 1 by rw [← pow_one b, ← h1, Monoid.pow_exponent_eq_one]]⟩⟩
@@ -619,7 +628,7 @@ private theorem odd_classify_centralPow {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
               rintro w (rfl | rfl) <;> refine (hG.mem_top_ohm_one_iff_of_odd hp2).mpr ?_
               · exact congrArg Subtype.val (hK₀_exp ▸ Monoid.pow_exponent_eq_one x₀)
               · exact congrArg Subtype.val (hK₀_exp ▸ Monoid.pow_exponent_eq_one y₀))
-          exact fun h ↦ Subtype.ext ((hG.mem_top_ohm_one_iff_of_odd hp2).mp (hle h.2))
+          exact fun h ↦ Subtype.ext ((hG.mem_top_ohm_one_iff_of_odd hp2).mp (hle h.property))
         obtain ⟨eH⟩ := mulEquiv_heisenberg_of_pow_prime hp2 hH_es hH_card hH_pow
         have hK_exp : Monoid.exponent ↥(Subgroup.centralizer
             (Subgroup.closure ({(x₀ : G), (y₀ : G)} : Set G) : Set G)) = p ^ 2 := by
@@ -793,10 +802,10 @@ private lemma natCard_symplecticCocycle_eq (n : ℕ) :
                 · rw [hw] at hs'; exact absurd hs' (by decide)
                 · exact hw
             invFun := fun
-              | Sum.inl (p, w) => ⟨Fin.cons p.1 w.1, by
-                  rw [hsplit, Fin.cons_zero, Fin.tail_cons, p.2, w.2, add_zero]⟩
-              | Sum.inr (p, w) => ⟨Fin.cons p.1 w.1, by
-                  rw [hsplit, Fin.cons_zero, Fin.tail_cons, p.2, w.2]; decide⟩
+              | Sum.inl (p, w) => ⟨Fin.cons p.val w.val, by
+                  rw [hsplit, Fin.cons_zero, Fin.tail_cons, p.property, w.property, add_zero]⟩
+              | Sum.inr (p, w) => ⟨Fin.cons p.val w.val, by
+                  rw [hsplit, Fin.cons_zero, Fin.tail_cons, p.property, w.property]; decide⟩
             left_inv := fun ⟨v, _⟩ ↦ by
               dsimp only
               split_ifs <;> exact Subtype.ext (Fin.cons_self_tail v)
@@ -806,16 +815,16 @@ private lemma natCard_symplecticCocycle_eq (n : ℕ) :
                   split_ifs with h
                   · exact congrArg Sum.inl (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl))
                   · exfalso; apply h
-                    change (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0).1 *
-                      (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0).2 = 0
-                    rw [Fin.cons_zero]; exact p.2
+                    change (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0).1 *
+                      (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0).2 = 0
+                    rw [Fin.cons_zero]; exact p.property
               | Sum.inr (p, w) => by
                   dsimp only
                   split_ifs with h
                   · exfalso
-                    have h' : (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0).1 *
-                        (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0).2 = 0 := h
-                    rw [Fin.cons_zero, p.2] at h'
+                    have h' : (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0).1 *
+                        (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0).2 = 0 := h
+                    rw [Fin.cons_zero, p.property] at h'
                     exact absurd h' (by decide)
                   · exact congrArg Sum.inr (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)) }
       have h1_eq :
@@ -837,10 +846,10 @@ private lemma natCard_symplecticCocycle_eq (n : ℕ) :
                 · exact hw
                 · rw [hw] at hs'; exact absurd hs' (by decide)
             invFun := fun
-              | Sum.inl (p, w) => ⟨Fin.cons p.1 w.1, by
-                  rw [hsplit, Fin.cons_zero, Fin.tail_cons, p.2, w.2, zero_add]⟩
-              | Sum.inr (p, w) => ⟨Fin.cons p.1 w.1, by
-                  rw [hsplit, Fin.cons_zero, Fin.tail_cons, p.2, w.2, add_zero]⟩
+              | Sum.inl (p, w) => ⟨Fin.cons p.val w.val, by
+                  rw [hsplit, Fin.cons_zero, Fin.tail_cons, p.property, w.property, zero_add]⟩
+              | Sum.inr (p, w) => ⟨Fin.cons p.val w.val, by
+                  rw [hsplit, Fin.cons_zero, Fin.tail_cons, p.property, w.property, add_zero]⟩
             left_inv := fun ⟨v, _⟩ ↦ by
               dsimp only
               split_ifs <;> exact Subtype.ext (Fin.cons_self_tail v)
@@ -850,16 +859,16 @@ private lemma natCard_symplecticCocycle_eq (n : ℕ) :
                   split_ifs with h
                   · exact congrArg Sum.inl (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl))
                   · exfalso; apply h
-                    change (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0).1 *
-                      (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0).2 = 0
-                    rw [Fin.cons_zero]; exact p.2
+                    change (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0).1 *
+                      (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0).2 = 0
+                    rw [Fin.cons_zero]; exact p.property
               | Sum.inr (p, w) => by
                   dsimp only
                   split_ifs with h
                   · exfalso
-                    have h' : (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0).1 *
-                        (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0).2 = 0 := h
-                    rw [Fin.cons_zero, p.2] at h'
+                    have h' : (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0).1 *
+                        (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0).2 = 0 := h
+                    rw [Fin.cons_zero, p.property] at h'
                     exact absurd h' (by decide)
                   · exact congrArg Sum.inr (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)) }
       rw [h0_eq, h1_eq, Nat.card_sum, Nat.card_sum, Nat.card_prod, Nat.card_prod, Nat.card_prod,
@@ -886,8 +895,8 @@ theorem ExtraspecialPlus.natCard_sq_eq_one_two (n : ℕ) :
       { v : Fin n → ZMod 2 × ZMod 2 // symplecticCocycle 2 n v v = 0 } × ZMod 2 :=
     { toFun := fun ⟨g, hg⟩ ↦ (⟨g.vec, by
         simpa [ExtraspecialPlus.sq_eq_two] using congrArg ExtraspecialPlus.z hg⟩, g.z)
-      invFun := fun (v, z) ↦ ⟨⟨v.1, z⟩, by
-        rw [ExtraspecialPlus.sq_eq_two]; exact ExtraspecialPlus.ext rfl v.2⟩
+      invFun := fun (v, z) ↦ ⟨⟨v.val, z⟩, by
+        rw [ExtraspecialPlus.sq_eq_two]; exact ExtraspecialPlus.ext rfl v.property⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (ExtraspecialPlus.ext rfl rfl)
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_prod, Nat.card_zmod]
@@ -933,15 +942,17 @@ theorem ExtraspecialMinusTwo.natCard_sq_eq_one {n : ℕ} (hn : 1 ≤ n) :
           · rw [hw] at hs'; exact absurd hs' (by decide)
           · exact hw, g.z)
       invFun := fun (s, z) ↦ match s with
-        | Sum.inl (p, w) => ⟨⟨Fin.cons p.1 w.1, z⟩, by
+        | Sum.inl (p, w) => ⟨⟨Fin.cons p.val w.val, z⟩, by
             rw [ExtraspecialMinusTwo.sq_eq]; refine ExtraspecialMinusTwo.ext rfl ?_
             dsimp only
-            rw [ExtraspecialMinusTwo.one_z, hsplit, Fin.cons_zero, Fin.tail_cons, p.2, w.2,
+            rw [ExtraspecialMinusTwo.one_z, hsplit, Fin.cons_zero, Fin.tail_cons, p.property,
+                w.property,
               add_zero]⟩
-        | Sum.inr (p, w) => ⟨⟨Fin.cons p.1 w.1, z⟩, by
+        | Sum.inr (p, w) => ⟨⟨Fin.cons p.val w.val, z⟩, by
             rw [ExtraspecialMinusTwo.sq_eq]; refine ExtraspecialMinusTwo.ext rfl ?_
             dsimp only
-            rw [ExtraspecialMinusTwo.one_z, hsplit, Fin.cons_zero, Fin.tail_cons, p.2, w.2]
+            rw [ExtraspecialMinusTwo.one_z, hsplit, Fin.cons_zero, Fin.tail_cons, p.property,
+                w.property]
             decide⟩
       left_inv := fun ⟨g, _⟩ ↦ by
         dsimp only
@@ -952,14 +963,14 @@ theorem ExtraspecialMinusTwo.natCard_sq_eq_one {n : ℕ} (hn : 1 ≤ n) :
             split_ifs with h
             · exact Prod.ext (congrArg Sum.inl (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl))) rfl
             · exfalso; apply h
-              change q (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0) = 0
-              rw [Fin.cons_zero]; exact p.2
+              change q (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0) = 0
+              rw [Fin.cons_zero]; exact p.property
         | Sum.inr (p, w) => by
             dsimp only
             split_ifs with h
             · exfalso
-              have h' : q (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.1 w.1 0) = 0 := h
-              rw [Fin.cons_zero, p.2] at h'
+              have h' : q (Fin.cons (α := fun _ ↦ ZMod 2 × ZMod 2) p.val w.val 0) = 0 := h
+              rw [Fin.cons_zero, p.property] at h'
               exact absurd h' (by decide)
             · exact Prod.ext (congrArg Sum.inr (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)))
                 rfl }
@@ -976,20 +987,21 @@ theorem ExtraspecialMinusTwo.natCard_sq_eq_one {n : ℕ} (hn : 1 ≤ n) :
 private lemma natCard_center_extraspecialPlus_two (n : ℕ) :
     Nat.card ↥(Subgroup.center (ExtraspecialPlus 2 n)) = 2 := by
   have h : ↥(Subgroup.center (ExtraspecialPlus 2 n)) ≃ ZMod 2 :=
-    { toFun := fun z ↦ z.1.z
+    { toFun := fun z ↦ z.val.z
       invFun := fun c ↦ ⟨⟨0, c⟩, (ExtraspecialPlus.mem_center_iff _).mpr rfl⟩
       left_inv := fun z ↦ Subtype.ext
-        (ExtraspecialPlus.ext ((ExtraspecialPlus.mem_center_iff z.1).mp z.2).symm rfl)
+        (ExtraspecialPlus.ext ((ExtraspecialPlus.mem_center_iff z.val).mp z.property).symm rfl)
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr h, Nat.card_zmod]
 
 private lemma natCard_center_extraspecialMinusTwo (n : ℕ) :
     Nat.card ↥(Subgroup.center (ExtraspecialMinusTwo n)) = 2 := by
   have h : ↥(Subgroup.center (ExtraspecialMinusTwo n)) ≃ ZMod 2 :=
-    { toFun := fun z ↦ z.1.z
+    { toFun := fun z ↦ z.val.z
       invFun := fun c ↦ ⟨⟨0, c⟩, (ExtraspecialMinusTwo.mem_center_iff _).mpr rfl⟩
       left_inv := fun z ↦ Subtype.ext
-        (ExtraspecialMinusTwo.ext ((ExtraspecialMinusTwo.mem_center_iff z.1).mp z.2).symm rfl)
+        (ExtraspecialMinusTwo.ext
+            ((ExtraspecialMinusTwo.mem_center_iff z.val).mp z.property).symm rfl)
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr h, Nat.card_zmod]
 
@@ -1324,10 +1336,10 @@ theorem not_nonempty_mulEquiv_plus_minus_two {k : ℕ} (hk : 1 ≤ k) :
   rintro ⟨e⟩
   have hbij : { g : ExtraspecialPlus 2 k // g ^ 2 = 1 } ≃
       { g : ExtraspecialMinusTwo k // g ^ 2 = 1 } :=
-    { toFun := fun g ↦ ⟨e g.1, by rw [← map_pow, g.2, map_one]⟩
-      invFun := fun h ↦ ⟨e.symm h.1, by rw [← map_pow, h.2, map_one]⟩
-      left_inv := fun g ↦ Subtype.ext (e.symm_apply_apply g.1)
-      right_inv := fun h ↦ Subtype.ext (e.apply_symm_apply h.1) }
+    { toFun := fun g ↦ ⟨e g.val, by rw [← map_pow, g.property, map_one]⟩
+      invFun := fun h ↦ ⟨e.symm h.val, by rw [← map_pow, h.property, map_one]⟩
+      left_inv := fun g ↦ Subtype.ext (e.symm_apply_apply g.val)
+      right_inv := fun h ↦ Subtype.ext (e.apply_symm_apply h.val) }
   have hcard := Nat.card_congr hbij
   rw [ExtraspecialPlus.natCard_sq_eq_one_two, ExtraspecialMinusTwo.natCard_sq_eq_one hk] at hcard
   have hle : 2 ^ k ≤ 4 ^ k := Nat.pow_le_pow_left (by omega) k

@@ -5,6 +5,7 @@ public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Truncation
 import TauCeti.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
@@ -92,6 +93,12 @@ such as `truncatedLaplaceMeasure_eq_withDensity`, `truncatedLaplaceMeasure_map_a
   `ProbabilityTheory.truncatedLaplaceMeasure_zero_one_one_ne_laplaceMeasure`,
   `ProbabilityTheory.truncatedLaplacePiMeasure_finTwo_isProbability`:
   non-vacuity and strict second-moment drop witnesses under standard Lean axioms.
+
+## References
+
+* Alexander Benvenuti, Brendan Bialy, Miriam Dennis, Matthew Hale, *Guaranteed Feasibility in
+  Differentially Private Linearly Constrained Convex Optimization*, arXiv:2409.08364 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -469,7 +476,8 @@ theorem integrable_truncatedLaplaceMeasure_iff (μ b s : ℝ) {g : ℝ → E} :
     Integrable g (truncatedLaplaceMeasure μ b s) ↔
       Integrable fun y ↦ truncatedLaplacePDFReal μ b s y • g y := by
   rw [truncatedLaplaceMeasure_eq_withDensity, funext (truncatedLaplacePDF_eq_ofReal μ b s)]
-  exact integrable_withDensity_ofReal_iff (measurable_truncatedLaplacePDFReal μ b s).aemeasurable
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
+    (measurable_truncatedLaplacePDFReal μ b s).aemeasurable
     (ae_of_all _ (truncatedLaplacePDFReal_nonneg μ b s))
 
 /-- **Integral transfer.** An integral against `truncatedLaplaceMeasure` equals the
@@ -477,7 +485,8 @@ density-weighted Lebesgue integral. -/
 theorem integral_truncatedLaplaceMeasure_eq (μ b s : ℝ) (g : ℝ → E) :
     ∫ y, g y ∂truncatedLaplaceMeasure μ b s = ∫ y, truncatedLaplacePDFReal μ b s y • g y := by
   rw [truncatedLaplaceMeasure_eq_withDensity, funext (truncatedLaplacePDF_eq_ofReal μ b s)]
-  exact integral_withDensity_ofReal (measurable_truncatedLaplacePDFReal μ b s).aemeasurable
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
+    (measurable_truncatedLaplacePDFReal μ b s).aemeasurable
     (ae_of_all _ (truncatedLaplacePDFReal_nonneg μ b s)) g
 
 end Transfer
@@ -793,8 +802,10 @@ theorem measureReal_Ico_left_truncatedLaplaceMeasure {b s k : ℝ} (hb : 0 < b) 
   rw [truncatedLaplaceMeasure_def, cond_real_of_subset measurableSet_Ico hsub,
     laplaceMeasure_real_Icc_eq hb hs.le μ, laplaceMeasure_eq_withDensity,
     funext (laplacePDF_eq_ofReal μ b),
-    measureReal_withDensity_ofReal (ae_of_all _ fun y ↦ laplacePDFReal_nonneg μ b y)
-      measurableSet_Ico (integrable_laplacePDFReal (b := b) μ).aemeasurable.restrict,
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ fun y ↦ laplacePDFReal_nonneg μ b y)
+      measurableSet_Ico.nullMeasurableSet
+      (integrable_laplacePDFReal (b := b) μ).aemeasurable.restrict,
     setIntegral_congr_set Ico_ae_eq_Ioc, ← Iic_sdiff_Iic,
     setIntegral_sdiff measurableSet_Iic (integrable_laplacePDFReal μ).integrableOn
       (Iic_subset_Iic.mpr (by linarith)),
@@ -815,8 +826,10 @@ theorem measureReal_Ioc_right_truncatedLaplaceMeasure {b s k : ℝ} (hb : 0 < b)
   rw [truncatedLaplaceMeasure_def, cond_real_of_subset measurableSet_Ioc hsub,
     laplaceMeasure_real_Icc_eq hb hs.le μ, laplaceMeasure_eq_withDensity,
     funext (laplacePDF_eq_ofReal μ b),
-    measureReal_withDensity_ofReal (ae_of_all _ fun y ↦ laplacePDFReal_nonneg μ b y)
-      measurableSet_Ioc (integrable_laplacePDFReal (b := b) μ).aemeasurable.restrict,
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ fun y ↦ laplacePDFReal_nonneg μ b y)
+      measurableSet_Ioc.nullMeasurableSet
+      (integrable_laplacePDFReal (b := b) μ).aemeasurable.restrict,
     ← Ioi_sdiff_Ioi,
     setIntegral_sdiff measurableSet_Ioi (integrable_laplacePDFReal μ).integrableOn
       (Ioi_subset_Ioi (by linarith)),
@@ -859,8 +872,10 @@ theorem cdf_truncatedLaplaceMeasure_eq {b s : ℝ} (hb : 0 < b) (hs : 0 < s) (μ
       exact ⟨fun ⟨⟨hy1, _⟩, hy3⟩ ↦ ⟨hy1, hy3⟩,
         fun ⟨hy1, hy3⟩ ↦ ⟨⟨hy1, hy3.trans (by linarith)⟩, hy3⟩⟩
     rw [hinter, laplaceMeasure_eq_withDensity, funext (laplacePDF_eq_ofReal μ b),
-      measureReal_withDensity_ofReal (ae_of_all _ fun y ↦ laplacePDFReal_nonneg μ b y)
-        measurableSet_Icc (integrable_laplacePDFReal (b := b) μ).aemeasurable.restrict,
+      TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ fun y ↦ laplacePDFReal_nonneg μ b y)
+        measurableSet_Icc.nullMeasurableSet
+        (integrable_laplacePDFReal (b := b) μ).aemeasurable.restrict,
       setIntegral_congr_set Ioc_ae_eq_Icc.symm, ← Iic_sdiff_Iic,
       setIntegral_sdiff measurableSet_Iic (integrable_laplacePDFReal μ).integrableOn
         (Iic_subset_Iic.mpr hx_ge),
@@ -884,8 +899,10 @@ theorem cdf_truncatedLaplaceMeasure_eq {b s : ℝ} (hb : 0 < b) (hs : 0 < s) (μ
     rw [hinter, measureReal_sdiff hsub measurableSet_Ioc,
       laplaceMeasure_real_Icc_eq hb hs.le μ, laplaceMeasure_eq_withDensity,
       funext (laplacePDF_eq_ofReal μ b),
-      measureReal_withDensity_ofReal (ae_of_all _ fun y ↦ laplacePDFReal_nonneg μ b y)
-        measurableSet_Ioc (integrable_laplacePDFReal (b := b) μ).aemeasurable.restrict,
+      TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ fun y ↦ laplacePDFReal_nonneg μ b y)
+        measurableSet_Ioc.nullMeasurableSet
+        (integrable_laplacePDFReal (b := b) μ).aemeasurable.restrict,
       ← Ioi_sdiff_Ioi,
       setIntegral_sdiff measurableSet_Ioi (integrable_laplacePDFReal μ).integrableOn
         (Ioi_subset_Ioi hx_le),

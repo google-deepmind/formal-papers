@@ -58,6 +58,11 @@ from `PaperLib.Geometry.Convex.ConvexPosition.Basic`:
   `EuclideanSpace.HasPlanarCap`, `EuclideanSpace.HasPlanarCup`, `EuclideanSpace.planarReflectY`,
   `EuclideanSpace.isPlanarCup_iff_isPlanarCap_planarReflectY`,
   `EuclideanSpace.IsPlanarCap.injOn_coord_zero`, `EuclideanSpace.IsPlanarCup.injOn_coord_zero`
+
+## References
+
+* Jineon Baek, *On the Erd\H{o}s-Tuza-Valtr Conjecture*, arXiv:2206.04260 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -180,21 +185,22 @@ theorem isInConvexPositionSet_of_affineIndependent
   intro q hq hmem
   rcases Finset.mem_convexHull'.mp hmem with ⟨w, -, hwsum, hwvec⟩
   rw [affineIndependent_iff_of_fintype] at haf
-  let c : Q → ℝ := fun x ↦ if x.1 = q then -1 else w x.1
+  let c : Q → ℝ := fun x ↦ if x.val = q then -1 else w x.val
   have hcsum : ∑ x : Q, c x = 0 := by
     have hmem' : (⟨q, hq⟩ : Q) ∈ (Finset.univ : Finset Q) := Finset.mem_univ _
     rw [← Finset.add_sum_erase _ _ hmem']
     have herase : ∑ x ∈ (Finset.univ : Finset Q).erase ⟨q, hq⟩, c x = ∑ z ∈ Q.erase q, w z := by
-      refine Finset.sum_bij (fun x _ ↦ x.1) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun x _ ↦ x.val) ?_ ?_ ?_ ?_
       · intro x hx
-        exact Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq), x.2⟩
+        exact Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp hx).1
+            (Subtype.ext heq), x.property⟩
       · intro x₁ _ x₂ _ h12; exact Subtype.ext h12
       · intro z hz
         exact ⟨⟨z, Finset.mem_of_mem_erase hz⟩,
           Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hz).1 (congr_arg Subtype.val h),
             Finset.mem_univ _⟩, rfl⟩
       · intro x hx
-        have hne : x.1 ≠ q := fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq)
+        have hne : x.val ≠ q := fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq)
         simp [c, hne]
     rw [herase, hwsum]
     simp [c]
@@ -203,18 +209,19 @@ theorem isInConvexPositionSet_of_affineIndependent
       Finset.weightedVSubOfPoint_apply]
     have hmem' : (⟨q, hq⟩ : Q) ∈ Finset.univ := Finset.mem_univ _
     rw [← Finset.add_sum_erase _ _ hmem']
-    have herase : ∑ x ∈ Finset.univ.erase (⟨q, hq⟩ : Q), c x • (x.1 -ᵥ 0) =
+    have herase : ∑ x ∈ Finset.univ.erase (⟨q, hq⟩ : Q), c x • (x.val -ᵥ 0) =
         ∑ z ∈ Q.erase q, w z • z := by
-      refine Finset.sum_bij (fun x _ ↦ x.1) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun x _ ↦ x.val) ?_ ?_ ?_ ?_
       · intro x hx
-        exact Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq), x.2⟩
+        exact Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp hx).1
+            (Subtype.ext heq), x.property⟩
       · intro x₁ _ x₂ _ h12; exact Subtype.ext h12
       · intro z hz
         exact ⟨⟨z, Finset.mem_of_mem_erase hz⟩,
           Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hz).1 (congr_arg Subtype.val h),
             Finset.mem_univ _⟩, rfl⟩
       · intro x hx
-        have hne : x.1 ≠ q := fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq)
+        have hne : x.val ≠ q := fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq)
         simp [c, hne]
     rw [herase, hwvec]
     simp [c]
@@ -314,11 +321,11 @@ theorem IsInConvexPositionSet.isInGeneralPositionSet
         exact hxq hx_mem
   rcases hex_unique_neg with ⟨c, q, hcsum, hcvec, hcq_neg, hc_nonneg⟩
   have hden : 0 < -c q := neg_pos.mpr hcq_neg
-  have hqQ : q.1 ∈ Q := hsQ q.2
-  refine hQ' q.1 hqQ ?_
-  have hsub : (s.erase q.1 : Set (EuclideanSpace ℝ (Fin 2))) ⊆
-      (Q.erase q.1 : Set (EuclideanSpace ℝ (Fin 2))) :=
-    Finset.coe_subset.mpr (Finset.erase_subset_erase q.1 hsQ)
+  have hqQ : q.val ∈ Q := hsQ q.property
+  refine hQ' q.val hqQ ?_
+  have hsub : (s.erase q.val : Set (EuclideanSpace ℝ (Fin 2))) ⊆
+      (Q.erase q.val : Set (EuclideanSpace ℝ (Fin 2))) :=
+    Finset.coe_subset.mpr (Finset.erase_subset_erase q.val hsQ)
   refine convexHull_mono hsub (Finset.mem_convexHull'.mpr
     ⟨fun z ↦ if hz : z ∈ s then c ⟨z, hz⟩ / (-c q) else 0, ?_, ?_, ?_⟩)
   · intro z hz
@@ -328,7 +335,7 @@ theorem IsInConvexPositionSet.isInGeneralPositionSet
     dsimp only
     rw [dite_eq_left hzs]
     exact div_nonneg (hc_nonneg ⟨z, hzs⟩ hzq) hden.le
-  · have hsum_erase : ∑ z ∈ s.erase q.1,
+  · have hsum_erase : ∑ z ∈ s.erase q.val,
         (if hz : z ∈ s then c ⟨z, hz⟩ / (-c q) else 0) =
         (∑ x ∈ Finset.univ.erase q, c x) / (-c q) := by
       rw [Finset.sum_div]
@@ -338,8 +345,8 @@ theorem IsInConvexPositionSet.isInGeneralPositionSet
           ⟨fun heq ↦ (Finset.mem_erase.mp hz).1 (congr_arg Subtype.val heq), Finset.mem_univ _⟩
       · intro z₁ _ z₂ _ h12; exact congr_arg Subtype.val h12
       · intro x hx
-        exact ⟨x.1, Finset.mem_erase.mpr
-          ⟨fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq), x.2⟩, rfl⟩
+        exact ⟨x.val, Finset.mem_erase.mpr
+          ⟨fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq), x.property⟩, rfl⟩
       · intro z hz
         simp [Finset.mem_of_mem_erase hz]
     have hcsplit := Finset.add_sum_erase (Finset.univ : Finset s) c (Finset.mem_univ q)
@@ -348,12 +355,12 @@ theorem IsInConvexPositionSet.isInGeneralPositionSet
   · rw [Finset.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero _ _ _ hcsum 0,
       Finset.weightedVSubOfPoint_apply] at hcvec
     have hvsplit := Finset.add_sum_erase (Finset.univ : Finset s)
-      (fun x : s ↦ c x • (x.1 -ᵥ (0 : EuclideanSpace ℝ (Fin 2)))) (Finset.mem_univ q)
+      (fun x : s ↦ c x • (x.val -ᵥ (0 : EuclideanSpace ℝ (Fin 2)))) (Finset.mem_univ q)
     rw [hcvec] at hvsplit
     simp only [vsub_eq_sub, sub_zero] at hvsplit
-    have hverase_vec : ∑ z ∈ s.erase q.1,
+    have hverase_vec : ∑ z ∈ s.erase q.val,
         (if hz : z ∈ s then c ⟨z, hz⟩ / (-c q) else 0) • z =
-        (-c q)⁻¹ • ∑ x ∈ Finset.univ.erase q, c x • x.1 := by
+        (-c q)⁻¹ • ∑ x ∈ Finset.univ.erase q, c x • x.val := by
       rw [Finset.smul_sum]
       refine Finset.sum_bij (fun z hz ↦ ⟨z, Finset.mem_of_mem_erase hz⟩) ?_ ?_ ?_ ?_
       · intro z hz
@@ -361,15 +368,15 @@ theorem IsInConvexPositionSet.isInGeneralPositionSet
           ⟨fun heq ↦ (Finset.mem_erase.mp hz).1 (congr_arg Subtype.val heq), Finset.mem_univ _⟩
       · intro z₁ _ z₂ _ h12; exact congr_arg Subtype.val h12
       · intro x hx
-        exact ⟨x.1, Finset.mem_erase.mpr
-          ⟨fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq), x.2⟩, rfl⟩
+        exact ⟨x.val, Finset.mem_erase.mpr
+          ⟨fun heq ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext heq), x.property⟩, rfl⟩
       · intro z hz
         have hzs : z ∈ s := Finset.mem_of_mem_erase hz
         simp [hzs, div_eq_inv_mul, mul_smul]
-    have hsum_eq : ∑ x ∈ Finset.univ.erase q, c x • x.1 = (-c q) • q.1 := by
-      calc ∑ x ∈ Finset.univ.erase q, c x • x.1
-          = -(c q • q.1) := eq_neg_of_add_eq_zero_right hvsplit
-        _ = (-c q) • q.1 := (neg_smul (c q) q.1).symm
+    have hsum_eq : ∑ x ∈ Finset.univ.erase q, c x • x.val = (-c q) • q.val := by
+      calc ∑ x ∈ Finset.univ.erase q, c x • x.val
+          = -(c q • q.val) := eq_neg_of_add_eq_zero_right hvsplit
+        _ = (-c q) • q.val := (neg_smul (c q) q.val).symm
     rw [hverase_vec, hsum_eq, inv_smul_smul₀ hden.ne']
 
 /-- Every planar general-position finite point set of cardinality at most `3` is in convex

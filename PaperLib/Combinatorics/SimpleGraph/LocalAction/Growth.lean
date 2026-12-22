@@ -41,6 +41,11 @@ unconditional low-degree benchmarks ($\le 2$, including sharp bound $2$ on $\mat
   `Equiv.Perm.not_hasExponentialGraphGrowth_top_fin_two`,
   `SimpleGraph.isLocallyPerm_top_fin_three`,
   `SimpleGraph.natCard_stabilizer_top_fin_three`.
+
+## References
+
+* Đorđe Mitrović, Gabriel Verret, *On transitive permutation groups with exponential graph
+  growth*, arXiv:2508.12588 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -326,24 +331,24 @@ theorem IsLocallyPerm.toInducedPermGroup_bijective_of_natCard_le_two [Finite Ω]
   rw [← MonoidHom.ker_eq_bot_iff, MulAction.ker_toInducedPermGroup, eq_bot_iff]
   intro g hg
   rw [Subgroup.mem_bot]
-  have hv : g.1.1 v = v := g.2
-  have hnbr_v : ∀ w : V, Γ.Adj v w → g.1.1 w = w := fun w hvw ↦ by
+  have hv : g.val.val v = v := g.property
+  have hnbr_v : ∀ w : V, Γ.Adj v w → g.val.val w = w := fun w hvw ↦ by
     have hperm : MulAction.toPerm g = 1 := MonoidHom.mem_ker.mp hg
     exact congrArg Subtype.val (DFunLike.congr_fun hperm ⟨w, hvw⟩)
-  have hstep : ∀ {x y : V}, Γ.Adj x y → g.1.1 x = x → g.1.1 y = y →
-      ∀ z : V, Γ.Adj y z → g.1.1 z = z := by
+  have hstep : ∀ {x y : V}, Γ.Adj x y → g.val.val x = x → g.val.val y = y →
+      ∀ z : V, Γ.Adj y z → g.val.val z = z := by
     intro x y hxy hx hy z hyz
     by_contra hz
     have hzx : z ≠ x := fun hEq ↦ hz (by rw [hEq, hx])
     let a : Γ.neighborSet y := ⟨x, hxy.symm⟩
     let b : Γ.neighborSet y := ⟨z, hyz⟩
-    let c : Γ.neighborSet y := ⟨g.1.1 z, by
-      have hadj : Γ.Adj (g.1.1 y) (g.1.1 z) := g.1.1.map_adj_iff.mpr hyz
+    let c : Γ.neighborSet y := ⟨g.val.val z, by
+      have hadj : Γ.Adj (g.val.val y) (g.val.val z) := g.val.val.map_adj_iff.mpr hyz
       rwa [Γ.mem_neighborSet, ← hy]⟩
     have hab : a ≠ b := fun hEq ↦ hzx (congrArg Subtype.val hEq).symm
     have hbc : b ≠ c := fun hEq ↦ hz (congrArg Subtype.val hEq).symm
-    have hac : a ≠ c := fun hEq ↦ hzx (g.1.1.injective (by
-      have hxc : x = g.1.1 z := congrArg Subtype.val hEq
+    have hac : a ≠ c := fun hEq ↦ hzx (g.val.val.injective (by
+      have hxc : x = g.val.val z := congrArg Subtype.val hEq
       rw [hx, hxc])).symm
     let emb : Fin 3 ↪ Γ.neighborSet y :=
       ⟨fun i ↦ match i with | 0 => a | 1 => b | 2 => c, fun i j hij ↦ by
@@ -355,14 +360,14 @@ theorem IsLocallyPerm.toInducedPermGroup_bijective_of_natCard_le_two [Finite Ω]
     have h3 : 3 ≤ Nat.card (Γ.neighborSet y) := by
       simpa only [Nat.card_fin] using Nat.card_le_card_of_injective emb emb.injective
     omega
-  have hwalk : ∀ {x u : V}, Γ.Walk x u → g.1.1 x = x → (∀ w, Γ.Adj x w → g.1.1 w = w) →
-      g.1.1 u = u ∧ ∀ z, Γ.Adj u z → g.1.1 z = z := by
+  have hwalk : ∀ {x u : V}, Γ.Walk x u → g.val.val x = x → (∀ w, Γ.Adj x w → g.val.val w = w) →
+      g.val.val u = u ∧ ∀ z, Γ.Adj u z → g.val.val z = z := by
     intro x u p
     induction p with
     | nil => exact fun hx hnbr ↦ ⟨hx, hnbr⟩
     | @cons x y u hxy _ ih =>
       intro hx hnbr
-      have hy : g.1.1 y = y := hnbr y hxy
+      have hy : g.val.val y = y := hnbr y hxy
       exact ih hy (hstep hxy hx hy)
   apply Subtype.ext
   apply Subtype.ext
@@ -393,7 +398,7 @@ theorem isLocallyPerm_top_fin_three :
     · exact Adj.reachable hne
   · exact ⟨⟨Iso.completeGraph (Equiv.swap u v), Subgroup.mem_top _⟩, Equiv.swap_apply_left u v⟩
   · let e₀ : (⊤ : SimpleGraph (Fin 3)).neighborSet 0 ≃ Fin 2 :=
-      { toFun w := if w.1 = 1 then 0 else 1
+      { toFun w := if w.val = 1 then 0 else 1
         invFun i := if i = 0 then ⟨1, by decide⟩ else ⟨2, by decide⟩
         left_inv := fun ⟨w, hw⟩ ↦ by
           have h0w : (0 : Fin 3) ≠ w := hw

@@ -45,6 +45,11 @@ discrepancy", *Acta Arithmetica* 146 (2011), no. 3, 203–214 (`doi:10.4064/aa14
 - `NumberTheory.Discrepancy.card_filter_centeredGrid_two_eq_sum_clampedRamp`,
   `NumberTheory.Discrepancy.scaled_volume_halfSpaceCube_two_eq_integral_clampedRamp`
 - `NumberTheory.Discrepancy.abs_sum_clampedRamp_sub_integral_le_one`
+
+## References
+
+* Jonathan Niles-Weed, Jacob Shkrob, *Nearly sharp comparison results for sliced and max-sliced
+  Wasserstein distances*, arXiv:2608.13374 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

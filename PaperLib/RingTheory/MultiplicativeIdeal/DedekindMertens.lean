@@ -60,6 +60,11 @@ ideals over non-integrally-closed domains and sharpness of the Dedekind–Merten
   `Polynomial.contentIdeal_cuspPolyPlus_sq_mul_cuspPolyMinus`:
   the cuspidal subalgebra $\mathbb{Q}[T^2, T^3]$ and linear polynomials witnessing strict content
   inclusion $c(f g) \subsetneq c(f) c(g)$ and sharpness of Dedekind–Mertens at exponent $1$.
+
+## References
+
+* C. Bakkari, S. Kabbaj, N. Mahdou, *Trivial extensions defined by Prufer conditions*,
+  arXiv:0808.0275 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -707,7 +712,7 @@ theorem not_isIntegrallyClosed_cuspSubalgebra : ¬ IsIntegrallyClosed cuspSubalg
   have hcoeff3 := congrArg (fun p : ℚ[X] ↦ p.coeff 3) (congrArg Subtype.val hau_eq)
   have hlhs : ((a : ℚ[X]) * X ^ 2).coeff 3 = 0 := by
     rw [show (3 : ℕ) = 1 + 2 from rfl, coeff_mul_X_pow]
-    exact coeff_one_eq_zero_of_mem_cuspSubalgebra a.2
+    exact coeff_one_eq_zero_of_mem_cuspSubalgebra a.property
   have hrhs : ((X : ℚ[X]) ^ 3).coeff 3 = 1 := by simp
   exact zero_ne_one (hlhs ▸ hrhs ▸ hcoeff3)
 
@@ -752,7 +757,7 @@ theorem natDegree_cuspPolyMinus : cuspPolyMinus.natDegree = 1 := by
   rw [cuspPolyMinus_def, coeff_sub, coeff_C_succ, coeff_C_mul, coeff_X_one, mul_one, zero_sub,
     neg_ne_zero]
   intro h0
-  have hcoeff : ((X : ℚ[X]) ^ 3).coeff 3 = 0 := congrArg (fun x : cuspSubalgebra ↦ x.1.coeff 3) h0
+  have hcoeff : ((X : ℚ[X]) ^ 3).coeff 3 = 0 := congrArg (fun x : cuspSubalgebra ↦ x.val.coeff 3) h0
   simp at hcoeff
 
 /-- The content ideal of `cuspPolyPlus * cuspPolyMinus` in `Polynomial.cuspSubalgebra` is generated
@@ -765,7 +770,7 @@ theorem contentIdeal_cuspPolyPlus_mul_cuspPolyMinus :
   congr 1
   ext z
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Subtype.ext_iff]
-  change (z.1 = (X ^ 2) ^ 2 ∨ z.1 = (X ^ 3) ^ 2) ↔ z.1 = X ^ 4 ∨ z.1 = X ^ 6
+  change (z.val = (X ^ 2) ^ 2 ∨ z.val = (X ^ 3) ^ 2) ↔ z.val = X ^ 4 ∨ z.val = X ^ 6
   ring_nf
 
 /-- The product `cuspPolyPlus.contentIdeal * cuspPolyMinus.contentIdeal` in
@@ -818,15 +823,15 @@ theorem contentIdeal_cuspPolyPlus_mul_cuspPolyMinus_lt :
     exact hmul ▸ Submodule.mul_mem_mul hx2 hx3
   obtain ⟨r, s, hrs⟩ := Ideal.mem_span_pair.mp
     (contentIdeal_cuspPolyPlus_mul_cuspPolyMinus ▸ heq ▸ hw_rhs)
-  have hcoeff5 := congrArg (fun z : cuspSubalgebra ↦ z.1.coeff 5) hrs
-  have hlhs5 : (r.1 * X ^ 4 + s.1 * X ^ 6).coeff 5 = 0 := by
-    have hr5 : (r.1 * X ^ 4).coeff 5 = 0 := by
+  have hcoeff5 := congrArg (fun z : cuspSubalgebra ↦ z.val.coeff 5) hrs
+  have hlhs5 : (r.val * X ^ 4 + s.val * X ^ 6).coeff 5 = 0 := by
+    have hr5 : (r.val * X ^ 4).coeff 5 = 0 := by
       rw [show (5 : ℕ) = 1 + 4 from rfl, coeff_mul_X_pow]
-      exact coeff_one_eq_zero_of_mem_cuspSubalgebra r.2
-    have hs5 : (s.1 * X ^ 6).coeff 5 = 0 := by simp [coeff_mul_X_pow']
+      exact coeff_one_eq_zero_of_mem_cuspSubalgebra r.property
+    have hs5 : (s.val * X ^ 6).coeff 5 = 0 := by simp [coeff_mul_X_pow']
     rw [coeff_add, hr5, hs5, add_zero]
-  have hrhs5 : w.1.coeff 5 = 1 := by simp [w]
-  change (r.1 * X ^ 4 + s.1 * X ^ 6).coeff 5 = w.1.coeff 5 at hcoeff5
+  have hrhs5 : w.val.coeff 5 = 1 := by simp [w]
+  change (r.val * X ^ 4 + s.val * X ^ 6).coeff 5 = w.val.coeff 5 at hcoeff5
   exact zero_ne_one (hlhs5 ▸ hrhs5 ▸ hcoeff5)
 
 /-- Sharpness of the Dedekind–Mertens exponent `1 = cuspPolyMinus.natDegree`: multiplying the strict

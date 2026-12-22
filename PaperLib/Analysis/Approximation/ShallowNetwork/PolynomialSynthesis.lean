@@ -46,6 +46,12 @@ plus the smooth non-polynomial variant and `Real.tanh` specialization, using `it
 * `ShallowNetwork.witness_tanh_approx_coord_fin2`,
   `ShallowNetwork.witness_const_activation_not_dense`,
   `ShallowNetwork.witness_sq_activation_not_dense_C3`: positive and sharpness witnesses.
+
+## References
+
+* Mingxing Weng, Zhiping Mao, Jie Shen, *Deep collocation method: A framework for solving PDEs
+  using neural networks with error control*, arXiv:2502.17203 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -146,7 +152,7 @@ private lemma exists_common_delta_uniformContinuousOn {X Y : Type*} [MetricSpace
     (hF : ∀ j ≤ k, ContinuousOn (F j) K) {η : ℝ} (hη : 0 < η) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ j ≤ k, ∀ x ∈ K, ∀ y ∈ K, dist x y < δ → dist (F j x) (F j y) < η := by
   choose d hd hdb using fun j : Fin (k + 1) ↦ Metric.uniformContinuousOn_iff.mp
-    (hK.uniformContinuousOn_of_continuous (hF j.1 (Nat.lt_succ_iff.mp j.2))) η hη
+    (hK.uniformContinuousOn_of_continuous (hF j.val (Nat.lt_succ_iff.mp j.isLt))) η hη
   exact ⟨Finset.univ.inf' Finset.univ_nonempty d,
     (Finset.lt_inf'_iff Finset.univ_nonempty).mpr fun j _ ↦ hd j, fun j hj x hx y hy hxy ↦
       hdb ⟨j, Nat.lt_succ_of_le hj⟩ x hx y hy (hxy.trans_le (Finset.inf'_le d (Finset.mem_univ _)))⟩
@@ -180,50 +186,51 @@ private lemma exists_riemann_sum_iteratedDeriv_sub_lt {k : ℕ} {r : ℝ} (hr : 
   let pt (i : ℕ) : ℝ := -r + (i : ℝ) * h
   have hpt_sub (i : ℕ) : pt (i + 1) - pt i = h := by simp [pt, Nat.cast_add]; ring
   have hptN : pt N = r := by simp only [pt, h]; field_simp [Nat.cast_ne_zero.mpr hNpos.ne']; ring
-  refine ⟨N, fun i ↦ h * φ (pt i.1), fun i ↦ pt i.1, fun j hj t ht ↦ ?_⟩
+  refine ⟨N, fun i ↦ h * φ (pt i.val), fun i ↦ pt i.val, fun j hj t ht ↦ ?_⟩
   have ht' : t ∈ Icc (-max R 0) (max R 0) :=
     ⟨by linarith [ht.1, le_max_left R 0], ht.2.trans (le_max_left R 0)⟩
-  have hcd_i (i : Fin N) : ContDiffAt ℝ j (fun u ↦ h * φ (pt i.1) * σ (u - pt i.1)) t :=
+  have hcd_i (i : Fin N) : ContDiffAt ℝ j (fun u ↦ h * φ (pt i.val) * σ (u - pt i.val)) t :=
     contDiffAt_const.mul ((hσ.comp (contDiff_id.sub contDiff_const)).of_le
       (by exact_mod_cast hj)).contDiffAt
   have hint_g (a b : ℝ) : IntervalIntegrable (fun y ↦ iteratedDeriv j (G y) t) volume a b :=
     ((hGcont j hj).comp (continuous_id.prodMk continuous_const)).intervalIntegrable a b
-  have hsub : iteratedDeriv j (fun u ↦ (∑ i : Fin N, h * φ (pt i.1) * σ (u - pt i.1)) -
-        ∫ y in (-r)..r, G y u) t = ∑ i : Fin N, ∫ y in pt i.1..pt (i.1 + 1),
-        (iteratedDeriv j (G (pt i.1)) t - iteratedDeriv j (G y) t) := by
+  have hsub : iteratedDeriv j (fun u ↦ (∑ i : Fin N, h * φ (pt i.val) * σ (u - pt i.val)) -
+        ∫ y in (-r)..r, G y u) t = ∑ i : Fin N, ∫ y in pt i.val..pt (i.val + 1),
+        (iteratedDeriv j (G (pt i.val)) t - iteratedDeriv j (G y) t) := by
     rw [iteratedDeriv_fun_sub (ContDiffAt.sum fun i _ ↦ hcd_i i)
       (hρ_cd.of_le (by exact_mod_cast hj)).contDiffAt,
       iteratedDeriv_intervalIntegral_eq hGcd hGcont hj t, iteratedDeriv_fun_sum fun i _ ↦ hcd_i i]
     have hsp : ∫ y in (-r)..r, iteratedDeriv j (G y) t =
-        ∑ i : Fin N, ∫ y in pt i.1..pt (i.1 + 1), iteratedDeriv j (G y) t := by
+        ∑ i : Fin N, ∫ y in pt i.val..pt (i.val + 1), iteratedDeriv j (G y) t := by
       rw [Fin.sum_univ_eq_sum_range (fun i ↦ ∫ y in pt i..pt (i + 1), iteratedDeriv j (G y) t),
         intervalIntegral.sum_integral_adjacent_intervals fun i _ ↦ hint_g _ _]; simp [pt, hptN]
     rw [hsp, ← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [iteratedDeriv_const_mul_field, iteratedDeriv_comp_sub_const,
       intervalIntegral.integral_sub intervalIntegrable_const (hint_g _ _),
-      intervalIntegral.integral_const, smul_eq_mul, hpt_sub, hGderiv j (pt i.1) t]; ring
+      intervalIntegral.integral_const, smul_eq_mul, hpt_sub, hGderiv j (pt i.val) t]; ring
   change |iteratedDeriv j (fun u ↦
-    (∑ i : Fin N, h * φ (pt i.1) * σ (u - pt i.1)) - ∫ y in (-r)..r, G y u) t| < ε
+    (∑ i : Fin N, h * φ (pt i.val) * σ (u - pt i.val)) - ∫ y in (-r)..r, G y u) t| < ε
   rw [hsub]; refine (Finset.abs_sum_le_sum_abs _ _).trans_lt ?_
-  calc ∑ i : Fin N, |∫ y in pt i.1..pt (i.1 + 1),
-          (iteratedDeriv j (G (pt i.1)) t - iteratedDeriv j (G y) t)|
+  calc ∑ i : Fin N, |∫ y in pt i.val..pt (i.val + 1),
+          (iteratedDeriv j (G (pt i.val)) t - iteratedDeriv j (G y) t)|
       < ∑ _i : Fin N, (ε / (2 * r)) * h := Finset.sum_lt_sum_of_nonempty
         (Finset.univ_nonempty_iff.mpr ⟨⟨0, hNpos⟩⟩) fun i _ ↦ by
-        have hlt_pt : pt i.1 < pt (i.1 + 1) := by linarith [hpt_sub i.1]
-        have hmem {u : ℝ} (h1 : pt i.1 ≤ u) (h2 : u ≤ pt (i.1 + 1)) : (u, t) ∈ K := by
-          have hiN : (i.1 + 1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast i.2
-          have : -r ≤ pt i.1 := by simp only [pt]; nlinarith [Nat.cast_nonneg (α := ℝ) i.1]
+        have hlt_pt : pt i.val < pt (i.val + 1) := by linarith [hpt_sub i.val]
+        have hmem {u : ℝ} (h1 : pt i.val ≤ u) (h2 : u ≤ pt (i.val + 1)) : (u, t) ∈ K := by
+          have hiN : (i.val + 1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast i.isLt
+          have : -r ≤ pt i.val := by simp only [pt]; nlinarith [Nat.cast_nonneg (α := ℝ) i.val]
           have : -r + (N : ℝ) * h = r := by simpa [pt] using hptN
-          have : pt (i.1 + 1) = -r + (i.1 + 1 : ℝ) * h := by simp [pt]
+          have : pt (i.val + 1) = -r + (i.val + 1 : ℝ) * h := by simp [pt]
           exact ⟨⟨by linarith, by nlinarith⟩, ht'⟩
         have hlt_i := abs_intervalIntegral_lt_mul hlt_pt (continuous_const.sub ((hGcont j hj).comp
           (continuous_id.prodMk continuous_const))).continuousOn fun y hy ↦ by
-            have hd : dist (pt i.1, t) (y, t) < δ := by
+            have hd : dist (pt i.val, t) (y, t) < δ := by
               rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq]
-              exact (abs_le.mpr ⟨by linarith [hy.2, hpt_sub i.1], by linarith [hy.1]⟩).trans_lt hhlt
+              exact (abs_le.mpr ⟨by linarith [hy.2, hpt_sub i.val],
+                by linarith [hy.1]⟩).trans_lt hhlt
             simpa [Real.dist_eq] using
-              hδ j hj (pt i.1, t) (hmem le_rfl hlt_pt.le) (y, t) (hmem hy.1 hy.2) hd
-        rwa [hpt_sub i.1] at hlt_i
+              hδ j hj (pt i.val, t) (hmem le_rfl hlt_pt.le) (y, t) (hmem hy.1 hy.2) hd
+        rwa [hpt_sub i.val] at hlt_i
     _ = ε := by
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, h]
         field_simp [Nat.cast_ne_zero.mpr hNpos.ne', (show (2 * r : ℝ) ≠ 0 by linarith)]
@@ -247,7 +254,7 @@ theorem exists_smooth_mollification_approx_iteratedDeriv {k : ℕ} {σ : ℝ →
     b.contDiff_normed hσ.continuous.locallyIntegrable
   have hρ_bdd (t : ℝ) : |ρ t| ≤ M := by
     simpa [Real.norm_eq_abs] using b.norm_normed_convolution_le (μ := volume) (g := σ)
-      (fun x ↦ by simpa [Real.norm_eq_abs] using hM x) t
+      (Eventually.of_forall fun x ↦ by simpa [Real.norm_eq_abs] using hM x) t
   have hρ_ne : ρ t₁ ≠ ρ t₂ := fun heq ↦ by
     have h1 : |ρ t₁ - σ t₁| < |σ t₁ - σ t₂| / 2 := by simpa [Real.dist_eq, ρ, b] using hn1
     have h2 : |ρ t₂ - σ t₂| < |σ t₁ - σ t₂| / 2 := by simpa [Real.dist_eq, ρ, b] using hn2
@@ -518,7 +525,8 @@ private lemma exists_mem_hypothesisSpace_approx_span {k : ℕ}
     refine ⟨0, zero_mem _, fun j _ x _ ↦ ?_⟩
     change ‖iteratedFDeriv ℝ j (fun _ : EuclideanSpace ℝ (Fin d) ↦ (0 : ℝ) - (0 : ℝ)) x‖ < ε
     rw [show (fun _ : EuclideanSpace ℝ (Fin d) ↦ (0 : ℝ) - (0 : ℝ)) = fun _ ↦ 0 from
-      funext fun _ ↦ sub_self 0, iteratedFDeriv_fun_zero, Pi.zero_apply, norm_zero]; exact hε
+      funext fun _ ↦ sub_self 0, iteratedFDeriv_fun_zero]
+    dsimp only; rw [norm_zero]; exact hε
   | add v₁ v₂ hv₁ hv₂ ih₁ ih₂ =>
     obtain ⟨g₁, hg₁, h1⟩ := ih₁ (half_pos hε); obtain ⟨g₂, hg₂, h2⟩ := ih₂ (half_pos hε)
     refine ⟨g₁ + g₂, add_mem hg₁ hg₂, fun j hj x hx ↦ ?_⟩

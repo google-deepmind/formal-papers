@@ -47,6 +47,11 @@ algebras, lower-central congruence subgroups, and word-length gradings:
   `LieAlgebra.FreeMetabelianLie.homogeneousSubmodule`,
   `LieAlgebra.FreeMetabelianLie.gradedLieAlgebra`,
   `LieAlgebra.FreeMetabelianLie.tailSubmodule`.
+
+## References
+
+* Ualbai Umirbaev, *Erroneous proofs of the wildness of some automorphisms of free metabelian
+  Lie algebras*, arXiv:2401.07182 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,26 +345,11 @@ def of : X → FreeMetabelianLie R X := fun x ↦ mk R X (FreeLieAlgebra.of R x)
 
 @[simp] theorem mk_of (x : X) : mk R X (FreeLieAlgebra.of R x) = of R x := rfl
 
-/-- Image of a `lieSpan` under a Lie homomorphism. -/
-theorem map_lieSpan_eq {L₁ L₂ : Type*} [LieRing L₁] [LieAlgebra R L₁]
-    [LieRing L₂] [LieAlgebra R L₂] (f : L₁ →ₗ⁅R⁆ L₂) (s : Set L₁) :
-    (LieSubalgebra.lieSpan R L₁ s).map f = LieSubalgebra.lieSpan R L₂ (f '' s) := by
-  apply le_antisymm
-  · rintro _ ⟨y, hy, rfl⟩
-    induction hy using LieSubalgebra.lieSpan_induction with
-    | mem z hz => exact LieSubalgebra.subset_lieSpan ⟨z, hz, rfl⟩
-    | zero => simp
-    | add _ _ _ _ ha hb => simpa [map_add] using Submodule.add_mem _ ha hb
-    | smul r _ _ ha => simpa [map_smul] using Submodule.smul_mem _ r ha
-    | lie _ _ _ _ ha hb => simpa [LieHom.map_lie] using LieSubalgebra.lie_mem _ ha hb
-  · rw [LieSubalgebra.lieSpan_le]; rintro _ ⟨z, hz, rfl⟩
-    exact ⟨z, LieSubalgebra.subset_lieSpan hz, rfl⟩
-
 theorem lieSpan_range_of_eq_top :
     LieSubalgebra.lieSpan R (FreeMetabelianLie R X) (Set.range (of R)) = ⊤ := by
   have himg : mk R X '' Set.range (FreeLieAlgebra.of R) = Set.range (of R) := by
     ext y; simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and, mk_of]
-  rw [← himg, ← map_lieSpan_eq, TauCeti.FreeLieAlgebra.lieSpan_range_of_eq_top]
+  rw [← himg, ← LieSubalgebra.map_lieSpan, TauCeti.FreeLieAlgebra.lieSpan_range_of_eq_top]
   exact eq_top_iff.2 fun y _ ↦ by
     obtain ⟨x, rfl⟩ := mk_surjective R X y
     exact ⟨x, LieSubalgebra.mem_top x, rfl⟩
@@ -553,7 +543,7 @@ def mvPolyEquiv :
       invFun := mvPolyEnd φ.symm.toLieHom
       map_mul' := map_mul (mvPolyEnd φ.toLieHom)
       map_add' := map_add (mvPolyEnd φ.toLieHom)
-      commutes' := AlgHom.commutes (mvPolyEnd φ.toLieHom)
+      map_smul' := map_smul (mvPolyEnd φ.toLieHom)
       left_inv := fun p ↦ by
         change ((mvPolyEnd φ.symm.toLieHom).comp (mvPolyEnd φ.toLieHom)) p = p
         have hcomp : φ.symm.toLieHom.comp φ.toLieHom = LieHom.id := LieHom.ext fun y ↦ φ.left_inv y
@@ -679,7 +669,7 @@ theorem LieIdeal.isHomogeneous_bracket (I J : LieIdeal R L)
       rw [hbd]
       exact Submodule.sum_mem _ fun q _ ↦ Submodule.subset_span
         ⟨p, q, _, hI p ha, _, hJ q hb,
-          (DirectSum.decompose ℒ a p).2, (DirectSum.decompose ℒ b q).2, rfl⟩
+          (DirectSum.decompose ℒ a p).property, (DirectSum.decompose ℒ b q).property, rfl⟩
     · rintro _ ⟨p, q, x, hx, y, hy, _, _, rfl⟩; exact Submodule.subset_span ⟨x, hx, y, hy, rfl⟩
   rw [hspan]
   intro d x hx
@@ -724,7 +714,7 @@ def LieIdeal.gradedTail (k : ℕ) : LieIdeal R L where
       rw [Submodule.map_le_iff_le_comap]
       exact iSup_le fun d ↦ iSup_le fun hd u hu ↦
         Submodule.mem_iSup_of_mem (c + d) (Submodule.mem_iSup_of_mem (by omega)
-          (SetLike.GradedBracket.bracket_mem (DirectSum.decompose ℒ x c).2 hu))
+          (SetLike.GradedBracket.bracket_mem (DirectSum.decompose ℒ x c).property hu))
     exact hle (Submodule.mem_map_of_mem hy)
 
 @[simp] theorem LieIdeal.gradedTail_toSubmodule (k : ℕ) :
@@ -754,7 +744,8 @@ theorem LieIdeal.mem_gradedTail_iff {k : ℕ} {x : L} :
     rw [← DirectSum.sum_support_decompose ℒ x]
     refine Submodule.sum_mem _ fun d _ ↦ ?_
     by_cases hd : k < d
-    · exact Submodule.mem_iSup_of_mem d (Submodule.mem_iSup_of_mem hd (DirectSum.decompose ℒ x d).2)
+    · exact Submodule.mem_iSup_of_mem d (Submodule.mem_iSup_of_mem hd
+        (DirectSum.decompose ℒ x d).property)
     · rw [h d (by omega)]; exact (LieIdeal.gradedTail ℒ k).zero_mem
 
 end GradedTail
@@ -865,7 +856,7 @@ theorem homogeneousSubmodule_iSupIndep : iSupIndep (homogeneousSubmodule R X) :=
   rw [← DirectSum.sum_support_decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) x]
   refine Submodule.sum_mem _ fun d _ ↦ Submodule.mem_iSup_of_mem d ?_
   exact ⟨FreeLieAlgebra.isHomogeneous_derivedSeries R X 2 d hx,
-    (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) x d).2⟩
+    (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R X) x d).property⟩
 
 theorem isInternal_homogeneousSubmodule : DirectSum.IsInternal (homogeneousSubmodule R X) :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top

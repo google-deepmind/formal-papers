@@ -46,6 +46,12 @@ remainder and Taylor bounds under standard Lean axioms.
   `BoundaryElement.isBigO_inv_I_kappa_smul_extractedGreenGrad`,
   `BoundaryElement.isBigO_extractedGreenGrad_sq_wavenumber`,
   `BoundaryElement.isBigO_inv_I_kappa_smul_extractedGreenGrad_wavenumber`.
+
+## References
+
+* Chien V. Le, Kristof Cools, *Suppressing Low-Frequency Cancellation Errors in Far-Field
+  Computation with the MFIE, Müller, and Multitrace Müller Integral Equations*, arXiv:2608.08314
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -28,6 +28,11 @@ isometric to `WithLp 2 (ℝ × E)` is a Lipschitz domain, with explicit uniform 
   regularity of open convex sets (empty, bounded, or unbounded) and uniform
   `Set.IsLipschitzDomainWith`
   regularity of bounded open convex sets.
+
+## References
+
+* Xinliang Liu, Lei Zhang, Shengxin Zhu, *Generalized Rough Polyharmonic Splines for Multiscale
+  PDEs with Rough Coefficients*, arXiv:2103.01788 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

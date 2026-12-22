@@ -75,6 +75,8 @@ Mathlib's `Nat.multinomial` and the binomial law `Bin(n, p)`.
   Its Applications 23, 188–190, doi:10.1137/1123020.
 - P. Harremoës (2001), *Binomial and Poisson distributions as maximum entropy distributions*,
   IEEE Transactions on Information Theory 47(5), 2039–2041, doi:10.1109/18.930936.
+* Jan Hązła, *On arithmetic progressions in symmetric sets in finite field model*,
+  arXiv:1811.09947 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,10 +160,11 @@ private lemma card_piAntidiag_le_pow {ι : Type*} [DecidableEq ι] (s : Finset �
     (Finset.piAntidiag s n).card ≤ (n + 1) ^ s.card := by
   let T : Finset (s → ℕ) := Fintype.piFinset fun _ : s ↦ Finset.range (n + 1)
   rw [← show T.card = (n + 1) ^ s.card by simp [T, Fintype.card_piFinset]]
-  refine Finset.card_le_card_of_injOn (fun (b : ι → ℕ) (i : s) ↦ b i.1) (fun b hb ↦ ?_) ?_
+  refine Finset.card_le_card_of_injOn (fun (b : ι → ℕ) (i : s) ↦ b i.val) (fun b hb ↦ ?_) ?_
   · obtain ⟨hsum, -⟩ := Finset.mem_piAntidiag.mp (Finset.mem_coe.mp hb)
     exact Finset.mem_coe.mpr (Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr
-      (Nat.lt_succ_of_le ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) i.2).trans_eq hsum)))
+      (Nat.lt_succ_of_le ((Finset.single_le_sum
+          (fun _ _ ↦ Nat.zero_le _) i.property).trans_eq hsum)))
   · intro b₁ hb₁ b₂ hb₂ heq
     have h₁ := (Finset.mem_piAntidiag.mp (Finset.mem_coe.mp hb₁)).2
     have h₂ := (Finset.mem_piAntidiag.mp (Finset.mem_coe.mp hb₂)).2
@@ -311,7 +314,7 @@ theorem choose_multinomial_mul_prod_pow_eq_mul_exp_neg_kl {ι : Type*} {s : Fins
         (a i : ℝ) * Real.log (((n : ℝ) * p i) / (a i : ℝ)) by
       rw [Real.log_div hai_r.ne' (mul_pos hn_r hp_pos).ne',
         Real.log_div (mul_pos hn_r hp_pos).ne' hai_r.ne']; ring,
-      Real.exp_nat_mul, Real.exp_log hq_pos, ← mul_pow]
+      exp_natCast_mul, Real.exp_log hq_pos, ← mul_pow]
     congr 1; field_simp [hai_r.ne', hn_r.ne']
 
 /-- **Kullback–Leibler multinomial probability upper bound**: for any `s : Finset ι`, `a : ι → ℕ`
@@ -454,7 +457,7 @@ private lemma pow_le_pow_mul_exp_sub {x : ℝ} (hx : 0 ≤ x) {r : ℕ} (hr : 1 
   have hbase : x / r ≤ Real.exp (x / r - 1) := by linarith [Real.add_one_le_exp (x / r - 1)]
   have hpow : (x / r) ^ r ≤ Real.exp (x - r) :=
     calc (x / r) ^ r ≤ Real.exp (x / r - 1) ^ r := pow_le_pow_left₀ (by positivity) hbase r
-      _ = Real.exp ((r : ℝ) * (x / r - 1)) := (Real.exp_nat_mul (x / r - 1) r).symm
+      _ = Real.exp ((r : ℝ) * (x / r - 1)) := (exp_natCast_mul r (x / r - 1)).symm
       _ = Real.exp (x - r) := by congr 1; field_simp [hr_pos.ne']
   rw [div_pow, div_le_iff₀ (pow_pos hr_pos r)] at hpow; linarith
 

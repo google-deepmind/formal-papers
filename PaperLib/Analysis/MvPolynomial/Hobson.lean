@@ -3,7 +3,6 @@ module
 public import PaperLib.Analysis.MvPolynomial.MultiIndexDeriv
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 
-import PaperLib.Analysis.MvPolynomial.FischerInner.Orthogonal
 import PaperLib.Analysis.MvPolynomial.SphericalHarmonic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.MvPolynomial.Sphere
@@ -15,8 +14,8 @@ This module develops Hobson's differentiation theorem for constant-coefficient p
 differential operators acting on radial powers `x ↦ ‖x‖ ^ p` on `EuclideanSpace ℝ σ \ {0}` and
 characterizes the homogeneous polynomials annihilating Riesz kernels `‖x‖ ^ (λ - |σ|)`:
 
-1. **Radial power regularity and iterated Laplacians**:
-   `MvPolynomial.contDiffOn_norm_rpow_compl_zero`, `MvPolynomial.iteratedLaplacian_norm_rpow_of_ne`,
+1. **Iterated Laplacians of radial powers**:
+   `MvPolynomial.iteratedLaplacian_norm_rpow_of_ne`,
    and `MvPolynomial.diffFunOp_normSq_pow_norm_rpow_of_ne`.
 2. **Hobson's differentiation theorem and harmonic decomposition**:
    exact expansion `MvPolynomial.hobson_isHomogeneous_norm_rpow_of_ne` of `P(∂)(‖·‖ ^ p)` in terms
@@ -25,26 +24,29 @@ characterizes the homogeneous polynomials annihilating Riesz kernels `‖x‖ ^ 
    `MvPolynomial.diffFunOp_normSq_pow_mul_harmonic_norm_rpow_of_ne`, and fundamental-solution
    annihilation `MvPolynomial.diffFunOp_mul_normSq_pow_norm_rpow_eq_zero`.
 3. **Spherical-harmonic kernel characterization**:
-   `MvPolynomial.exists_sum_normSq_pow_mul_harmonic`, the generic vanishing theorem
-   `MvPolynomial.hobson_eq_zero_of_diffFunOp_norm_rpow_eq_zero` (`λ ∉ 2ℤ₊`), and the even-exponent
-   characterization `MvPolynomial.hobson_eq_zero_of_lt_of_diffFunOp_norm_rpow_eq_zero` and
+   the generic vanishing theorem `MvPolynomial.hobson_eq_zero_of_diffFunOp_norm_rpow_eq_zero`
+   (`λ ∉ 2ℤ₊`), and the even-exponent characterization
+   `MvPolynomial.hobson_eq_zero_of_lt_of_diffFunOp_norm_rpow_eq_zero` and
    `MvPolynomial.hobson_exists_mul_normSq_pow_of_diffFunOp_norm_rpow_eq_zero` (`λ = 2m`).
 
 ## Main declarations
 
-* `MvPolynomial.contDiffOn_norm_rpow_compl_zero`
 * `MvPolynomial.hobson_isHomogeneous_norm_rpow_of_ne`,
   `MvPolynomial.hobson_harmonic_norm_rpow_of_ne`
 * `MvPolynomial.iteratedLaplacian_norm_rpow_of_ne`,
   `MvPolynomial.diffFunOp_normSq_pow_norm_rpow_of_ne`,
   `MvPolynomial.diffFunOp_normSq_pow_mul_harmonic_norm_rpow_of_ne`,
   `MvPolynomial.diffFunOp_mul_normSq_pow_norm_rpow_eq_zero`
-* `MvPolynomial.exists_sum_normSq_pow_mul_harmonic`,
-  `MvPolynomial.hobson_eq_zero_of_diffFunOp_norm_rpow_eq_zero`,
+* `MvPolynomial.hobson_eq_zero_of_diffFunOp_norm_rpow_eq_zero`,
   `MvPolynomial.hobson_eq_zero_of_lt_of_diffFunOp_norm_rpow_eq_zero`,
   `MvPolynomial.hobson_exists_mul_normSq_pow_of_diffFunOp_norm_rpow_eq_zero`
 * `MvPolynomial.diffFunOp_harmonic_fin_three_witness`,
   `MvPolynomial.diffFunOp_normSq_fin_three_eq_zero_witness`
+
+## References
+
+* Wen Qi Zhang, *Revisiting Positive Exponent power weighted Stein-Weiss inequalities in $L^1$*,
+  arXiv:2610.11048 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,10 +60,9 @@ section Hobson
 
 variable {σ : Type*} [Fintype σ]
 
-/-- The radial power `y ↦ ‖y‖ ^ p` is `C^∞` on `{0}ᶜ` in `EuclideanSpace ℝ σ`. -/
-theorem contDiffOn_norm_rpow_compl_zero (p : ℝ) :
+private lemma contDiffOn_norm_rpow_compl_zero (p : ℝ) :
     ContDiffOn ℝ ⊤ (fun y : EuclideanSpace ℝ σ ↦ ‖y‖ ^ p) {0}ᶜ := fun _ hx ↦
-  ((contDiffAt_norm ℝ hx).rpow_const_of_ne (norm_ne_zero_iff.mpr hx)).contDiffWithinAt
+  (TauCeti.contDiffAt_norm_rpow_of_ne p hx).contDiffWithinAt
 
 private lemma laplacian_iterate_zero (j : ℕ) :
     laplacian^[j] (0 : MvPolynomial σ ℝ) = 0 := by
@@ -189,7 +190,7 @@ private lemma hobson_monomial_norm_rpow_of_ne (d : ℕ) (α : σ →₀ ℕ) (h�
         ext j
         have hle := Finset.single_le_sum (f := fun r ↦ α r) (fun _ _ ↦ Nat.zero_le _)
           (Finset.mem_univ j)
-        simp only [Finsupp.coe_zero, Pi.zero_apply]
+        simp only [FunLike.coe_zero, Pi.zero_apply]
         omega
       subst hα0
       simp
@@ -254,12 +255,12 @@ private lemma hobson_monomial_norm_rpow_of_ne (d : ℕ) (α : σ →₀ ℕ) (h�
         let α'' : σ →₀ ℕ := α' - Finsupp.single i 1
         have hα''_add : α'' + Finsupp.single i 1 = α' := by
           ext k
-          simp only [α'', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+          simp only [α'', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
           split_ifs with hk <;> [subst hk; skip] <;> omega
         have hα''_sum : ∑ k, α'' k = d - 1 := by
           have h := congrArg (fun γ : σ →₀ ℕ ↦ ∑ k, γ k) hα''_add
           have hs1 : ∑ k : σ, Finsupp.single i 1 k = 1 := by simp [Finsupp.single_apply]
-          simp only [Finsupp.add_apply, Finset.sum_add_distrib, hs1, hα'_sum] at h
+          simp only [add_apply, Finset.sum_add_distrib, hs1, hα'_sum] at h
           omega
         have hpder_eq : pderiv i (monomial α' (1 : ℝ)) = (α' i : ℝ) • monomial α'' (1 : ℝ) := by
           rw [MvPolynomial.pderiv_monomial, one_mul, smul_monomial, smul_eq_mul, mul_one]
@@ -526,61 +527,21 @@ theorem diffFunOp_mul_normSq_pow_norm_rpow_eq_zero {m : ℕ} (hm : 1 ≤ m)
     diffFunOp_congr_of_isOpen W isOpen_compl_singleton hvanish hx]
   exact diffFunOp_zero_fun W x
 
-/-- **Harmonic decomposition of homogeneous polynomials**: over nonempty `σ`, every homogeneous
-polynomial of degree `ℓ` expands as `∑ k ≤ ℓ / 2, (normSq σ ℝ ^ k) * h k` with each
-`h k ∈ harmonicSubmodule σ ℝ (ℓ - 2 * k)`. -/
-theorem exists_sum_normSq_pow_mul_harmonic [Nonempty σ] (ℓ : ℕ) {P : MvPolynomial σ ℝ}
-    (hP : P.IsHomogeneous ℓ) :
-    ∃ h : ℕ → MvPolynomial σ ℝ,
-      (∀ k, k ≤ ℓ / 2 → h k ∈ harmonicSubmodule σ ℝ (ℓ - 2 * k)) ∧
-        P = ∑ k ∈ Finset.range (ℓ / 2 + 1), normSq σ ℝ ^ k * h k := by
-  induction ℓ using Nat.strong_induction_on generalizing P with
-  | _ ℓ ih =>
-    rcases lt_or_ge ℓ 2 with hlt | _
-    · refine ⟨fun k ↦ if k = 0 then P else 0, fun k hk ↦ ?_, ?_⟩
-      · have hk0 : k = 0 := by omega
-        subst hk0
-        simp only [↓reduceIte, mul_zero, tsub_zero]
-        rw [harmonicSubmodule_eq_of_le_one (by omega : ℓ ≤ 1), mem_homogeneousSubmodule]
-        exact hP
-      · have hdiv : ℓ / 2 = 0 := Nat.div_eq_of_lt hlt
-        simp [hdiv]
-    · obtain ⟨e, rfl⟩ : ∃ e, ℓ = e + 2 := ⟨ℓ - 2, by omega⟩
-      obtain ⟨⟨h₀, Q⟩, ⟨hh₀, hQ, hdecomp⟩, -⟩ :=
-        existsUnique_harmonic_add_normSq_mul (σ := σ) (𝕜 := ℝ)
-          ((mem_homogeneousSubmodule (e + 2) P).mpr hP)
-      obtain ⟨h', hh', hQ_eq⟩ := ih e (by omega) ((mem_homogeneousSubmodule e Q).mp hQ)
-      refine ⟨fun k ↦ match k with | 0 => h₀ | k + 1 => h' k, fun k hk ↦ ?_, ?_⟩
-      · cases k with
-        | zero => simpa using hh₀
-        | succ k =>
-          have hke : k ≤ e / 2 := by omega
-          simpa [show e + 2 - 2 * (k + 1) = e - 2 * k by omega] using hh' k hke
-      · have hdiv : (e + 2) / 2 + 1 = (e / 2 + 1) + 1 := by omega
-        rw [hdiv, Finset.sum_range_succ']
-        simp only [pow_zero, one_mul]
-        have htail : ∑ k ∈ Finset.range (e / 2 + 1), normSq σ ℝ ^ (k + 1) * h' k =
-            normSq σ ℝ * Q := by
-          conv_rhs => rw [hQ_eq, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k _ ↦ ?_
-          rw [pow_succ', mul_assoc]
-        rw [htail, hdecomp, add_comm]
-
 private lemma harmonic_coeff_eq_zero_of_sum_normSq_norm_rpow_eq_zero [Nonempty σ] {ℓ : ℕ}
-    (h : ℕ → MvPolynomial σ ℝ) (hh : ∀ k, k ≤ ℓ / 2 → h k ∈ harmonicSubmodule σ ℝ (ℓ - 2 * k))
+    (h : ∀ k : Fin (ℓ / 2 + 1), harmonicSubmodule σ ℝ (ℓ - 2 * k.val))
     {p : ℝ} (hzero : ∀ x : EuclideanSpace ℝ σ, x ≠ 0 →
-      diffFunOp (∑ k ∈ Finset.range (ℓ / 2 + 1), normSq σ ℝ ^ k * h k)
+      diffFunOp (∑ k : Fin (ℓ / 2 + 1), normSq σ ℝ ^ k.val * (h k : MvPolynomial σ ℝ))
         (fun y : EuclideanSpace ℝ σ ↦ ‖y‖ ^ p) x = 0)
-    {k₀ : ℕ} (hk₀ : k₀ ≤ ℓ / 2)
-    (hC₀ : (∏ j ∈ Finset.range (ℓ - k₀), (p - 2 * (j : ℝ))) *
-      (∏ j ∈ Finset.range k₀, (p + (Fintype.card σ : ℝ) - 2 - 2 * (j : ℝ))) ≠ 0) :
-    h k₀ = 0 := by
+    (k₀ : Fin (ℓ / 2 + 1))
+    (hC₀ : (∏ j ∈ Finset.range (ℓ - k₀.val), (p - 2 * (j : ℝ))) *
+      (∏ j ∈ Finset.range k₀.val, (p + (Fintype.card σ : ℝ) - 2 - 2 * (j : ℝ))) ≠ 0) :
+    (h k₀ : MvPolynomial σ ℝ) = 0 := by
   let μ := uniformSphereMeasure (EuclideanSpace ℝ σ)
-  let C : ℕ → ℝ := fun k ↦
-    (∏ j ∈ Finset.range (ℓ - k), (p - 2 * (j : ℝ))) *
-      (∏ j ∈ Finset.range k, (p + (Fintype.card σ : ℝ) - 2 - 2 * (j : ℝ)))
+  let C : Fin (ℓ / 2 + 1) → ℝ := fun k ↦
+    (∏ j ∈ Finset.range (ℓ - k.val), (p - 2 * (j : ℝ))) *
+      (∏ j ∈ Finset.range k.val, (p + (Fintype.card σ : ℝ) - 2 - 2 * (j : ℝ)))
   have hS : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ σ) 1,
-      ∑ k ∈ Finset.range (ℓ / 2 + 1), C k * sphereEval (h k) u = 0 := by
+      ∑ k : Fin (ℓ / 2 + 1), C k * sphereEval (h k : MvPolynomial σ ℝ) u = 0 := by
     intro u
     have hu : (u : EuclideanSpace ℝ σ) ≠ 0 := by
       intro h0
@@ -590,54 +551,70 @@ private lemma harmonic_coeff_eq_zero_of_sum_normSq_norm_rpow_eq_zero [Nonempty �
     have hval := hzero (u : EuclideanSpace ℝ σ) hu
     rw [diffFunOp_sum] at hval
     rw [← hval]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hk_le : k ≤ ℓ / 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    rw [diffFunOp_normSq_pow_mul_harmonic_norm_rpow_of_ne k (hh k hk_le) p hu,
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hk_le : k.val ≤ ℓ / 2 := Nat.lt_succ_iff.mp k.isLt
+    rw [diffFunOp_normSq_pow_mul_harmonic_norm_rpow_of_ne k.val (h k).property p hu,
       norm_eq_of_mem_sphere u, Real.one_rpow, mul_one,
-      show k + (ℓ - 2 * k) = ℓ - k by omega, sphereEval_apply]
+      show k.val + (ℓ - 2 * k.val) = ℓ - k.val by omega, sphereEval_apply]
+    simp only [C, Algebra.algebraMap_self, RingHom.id_apply]
   have hint_zero : ∫ u : Metric.sphere (0 : EuclideanSpace ℝ σ) 1,
-      ∑ k ∈ Finset.range (ℓ / 2 + 1), (C k * sphereEval (h k) u) * sphereEval (h k₀) u ∂μ = 0 := by
+      ∑ k : Fin (ℓ / 2 + 1),
+        (C k * sphereEval (h k : MvPolynomial σ ℝ) u) *
+          sphereEval (h k₀ : MvPolynomial σ ℝ) u ∂μ = 0 := by
     have hfun : (fun u : Metric.sphere (0 : EuclideanSpace ℝ σ) 1 ↦
-        ∑ k ∈ Finset.range (ℓ / 2 + 1),
-          (C k * sphereEval (h k) u) * sphereEval (h k₀) u) = fun _ ↦ 0 := by
+        ∑ k : Fin (ℓ / 2 + 1),
+          (C k * sphereEval (h k : MvPolynomial σ ℝ) u) *
+            sphereEval (h k₀ : MvPolynomial σ ℝ) u) = fun _ ↦ 0 := by
       ext u
       rw [← Finset.sum_mul, hS u, zero_mul]
     rw [hfun, integral_zero]
   have hint_sum : ∫ u : Metric.sphere (0 : EuclideanSpace ℝ σ) 1,
-      ∑ k ∈ Finset.range (ℓ / 2 + 1), (C k * sphereEval (h k) u) * sphereEval (h k₀) u ∂μ =
-      ∑ k ∈ Finset.range (ℓ / 2 + 1), C k * ∫ u, sphereEval (h k) u * sphereEval (h k₀) u ∂μ := by
+      ∑ k : Fin (ℓ / 2 + 1),
+        (C k * sphereEval (h k : MvPolynomial σ ℝ) u) *
+          sphereEval (h k₀ : MvPolynomial σ ℝ) u ∂μ =
+      ∑ k : Fin (ℓ / 2 + 1), C k * ∫ u,
+        sphereEval (h k : MvPolynomial σ ℝ) u * sphereEval (h k₀ : MvPolynomial σ ℝ) u ∂μ := by
     rw [integral_finsetSum]
     · refine Finset.sum_congr rfl fun k _ ↦ ?_
       simp_rw [mul_assoc, integral_const_mul]
     · intro k _
-      exact ((continuous_const.mul (sphereEval (h k)).continuous).mul
-        (sphereEval (h k₀)).continuous).integrable_of_hasCompactSupport (.of_compactSpace _)
+      exact ((continuous_const.mul (sphereEval (h k : MvPolynomial σ ℝ)).continuous).mul
+        (sphereEval (h k₀ : MvPolynomial σ ℝ)).continuous).integrable_of_hasCompactSupport
+        (.of_compactSpace _)
   rw [hint_sum] at hint_zero
-  have hsingle : C k₀ * ∫ u, sphereEval (h k₀) u * sphereEval (h k₀) u ∂μ = 0 := by
+  have hsingle : C k₀ * ∫ u, sphereEval (h k₀ : MvPolynomial σ ℝ) u *
+      sphereEval (h k₀ : MvPolynomial σ ℝ) u ∂μ = 0 := by
     rw [← hint_zero, Finset.sum_eq_single k₀]
-    · intro k hk hne
-      have hk_le : k ≤ ℓ / 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      have hdeg_ne : ℓ - 2 * k ≠ ℓ - 2 * k₀ := by omega
-      rw [integral_sphereEval_mul_uniformSphereMeasure_eq_zero_of_ne (hh k hk_le) (hh k₀ hk₀)
+    · intro k _ hne
+      have hk_le : k.val ≤ ℓ / 2 := Nat.lt_succ_iff.mp k.isLt
+      have hk₀_le : k₀.val ≤ ℓ / 2 := Nat.lt_succ_iff.mp k₀.isLt
+      have hdeg_ne : ℓ - 2 * k.val ≠ ℓ - 2 * k₀.val := by
+        have : k.val ≠ k₀.val := fun hval ↦ hne (Fin.ext hval)
+        omega
+      rw [integral_sphereEval_mul_uniformSphereMeasure_eq_zero_of_ne (h k).property (h k₀).property
         hdeg_ne, mul_zero]
     · intro hnot
-      exact (hnot (Finset.mem_range.mpr (Nat.lt_succ_of_le hk₀))).elim
-  have hint_sq : ∫ u, sphereEval (h k₀) u * sphereEval (h k₀) u ∂μ = 0 :=
+      exact (hnot (Finset.mem_univ k₀)).elim
+  have hint_sq : ∫ u, sphereEval (h k₀ : MvPolynomial σ ℝ) u *
+      sphereEval (h k₀ : MvPolynomial σ ℝ) u ∂μ = 0 :=
     (mul_eq_zero.mp hsingle).resolve_left hC₀
   have hae : (fun u : Metric.sphere (0 : EuclideanSpace ℝ σ) 1 ↦
-      sphereEval (h k₀) u * sphereEval (h k₀) u) =ᵐ[μ] 0 := by
+      sphereEval (h k₀ : MvPolynomial σ ℝ) u * sphereEval (h k₀ : MvPolynomial σ ℝ) u) =ᵐ[μ] 0 := by
     refine (integral_eq_zero_iff_of_nonneg (fun u ↦ mul_self_nonneg _) ?_).mp hint_sq
-    exact ((sphereEval (h k₀)).continuous.mul
-      (sphereEval (h k₀)).continuous).integrable_of_hasCompactSupport (.of_compactSpace _)
+    exact ((sphereEval (h k₀ : MvPolynomial σ ℝ)).continuous.mul
+      (sphereEval (h k₀ : MvPolynomial σ ℝ)).continuous).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
   have hev : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ σ) 1,
-      sphereEval (h k₀) u * sphereEval (h k₀) u = 0 := fun u ↦ by
+      sphereEval (h k₀ : MvPolynomial σ ℝ) u * sphereEval (h k₀ : MvPolynomial σ ℝ) u = 0 := by
+    intro u
     have hcont : Continuous (fun v : Metric.sphere (0 : EuclideanSpace ℝ σ) 1 ↦
-        sphereEval (h k₀) v * sphereEval (h k₀) v) := by fun_prop
+        sphereEval (h k₀ : MvPolynomial σ ℝ) v * sphereEval (h k₀ : MvPolynomial σ ℝ) v) := by
+      fun_prop
     exact congrFun ((hcont.ae_eq_iff_eq μ continuous_zero).mp hae) u
-  have hsphere : sphereEval (h k₀) = 0 := by
+  have hsphere : sphereEval (h k₀ : MvPolynomial σ ℝ) = 0 := by
     ext u
     simpa using mul_self_eq_zero.mp (hev u)
-  exact (mem_harmonicSubmodule_iff.mp (hh k₀ hk₀)).1.eq_zero_of_sphereEval_eq_zero hsphere
+  exact (mem_harmonicSubmodule_iff.mp (h k₀).property).1.eq_zero_of_sphereEval_eq_zero hsphere
 
 private lemma hobson_even_factor_ne_zero {ℓ m k : ℕ} (hm : 1 ≤ m)
     (hmn : (2 * m : ℝ) < Fintype.card σ) (hkm : k < m) :
@@ -664,11 +641,10 @@ theorem hobson_eq_zero_of_diffFunOp_norm_rpow_eq_zero [Nonempty σ] {ℓ : ℕ}
     (hzero : ∀ x : EuclideanSpace ℝ σ, x ≠ 0 →
       diffFunOp P (fun y : EuclideanSpace ℝ σ ↦ ‖y‖ ^ (lam - Fintype.card σ)) x = 0) :
     P = 0 := by
-  obtain ⟨h, hh, rfl⟩ := exists_sum_normSq_pow_mul_harmonic ℓ hP
-  refine Finset.sum_eq_zero fun k hk ↦ ?_
-  have hk_le : k ≤ ℓ / 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have hC : (∏ j ∈ Finset.range (ℓ - k), ((lam - Fintype.card σ) - 2 * (j : ℝ))) *
-      (∏ j ∈ Finset.range k,
+  obtain ⟨h, rfl, -⟩ := existsUnique_sum_normSq_pow_mul_eq hP
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  have hC : (∏ j ∈ Finset.range (ℓ - k.val), ((lam - Fintype.card σ) - 2 * (j : ℝ))) *
+      (∏ j ∈ Finset.range k.val,
         ((lam - Fintype.card σ) + (Fintype.card σ : ℝ) - 2 - 2 * (j : ℝ))) ≠ 0 := by
     refine mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun j _ ↦ ?_)
       (Finset.prod_ne_zero_iff.mpr fun j _ ↦ ?_)
@@ -678,7 +654,7 @@ theorem hobson_eq_zero_of_diffFunOp_norm_rpow_eq_zero [Nonempty σ] {ℓ : ℕ}
       apply hne
       push_cast
       linarith
-  rw [harmonic_coeff_eq_zero_of_sum_normSq_norm_rpow_eq_zero h hh hzero hk_le hC, mul_zero]
+  rw [harmonic_coeff_eq_zero_of_sum_normSq_norm_rpow_eq_zero h hzero k hC, mul_zero]
 
 /-- **Even-exponent Hobson kernel theorem (low-degree vanishing)**: if `λ = 2m` with `1 ≤ m` and
 `2m < |σ|`, and `P` is homogeneous of degree `ℓ < 2m` annihilating `‖x‖ ^ (2m - |σ|)` on `{0}ᶜ`,
@@ -689,11 +665,10 @@ theorem hobson_eq_zero_of_lt_of_diffFunOp_norm_rpow_eq_zero [Nonempty σ] {ℓ m
     (hzero : ∀ x : EuclideanSpace ℝ σ, x ≠ 0 →
       diffFunOp P (fun y : EuclideanSpace ℝ σ ↦ ‖y‖ ^ ((2 * m : ℝ) - Fintype.card σ)) x = 0) :
     P = 0 := by
-  obtain ⟨h, hh, rfl⟩ := exists_sum_normSq_pow_mul_harmonic ℓ hP
-  refine Finset.sum_eq_zero fun k hk ↦ ?_
-  have hk_le : k ≤ ℓ / 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have hC := hobson_even_factor_ne_zero (σ := σ) (ℓ := ℓ) hm hmn (by omega : k < m)
-  rw [harmonic_coeff_eq_zero_of_sum_normSq_norm_rpow_eq_zero h hh hzero hk_le hC, mul_zero]
+  obtain ⟨h, rfl, -⟩ := existsUnique_sum_normSq_pow_mul_eq hP
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  have hC := hobson_even_factor_ne_zero (σ := σ) (ℓ := ℓ) hm hmn (by omega : k.val < m)
+  rw [harmonic_coeff_eq_zero_of_sum_normSq_norm_rpow_eq_zero h hzero k hC, mul_zero]
 
 /-- **Even-exponent Hobson kernel theorem (divisibility by `|ξ|^{2m}`)**: if `λ = 2m` with `1 ≤ m`
 and `2m < |σ|`, and `P` is homogeneous of degree `ℓ ≥ 2m` annihilating `‖x‖ ^ (2m - |σ|)` on
@@ -704,27 +679,42 @@ theorem hobson_exists_mul_normSq_pow_of_diffFunOp_norm_rpow_eq_zero [Nonempty σ
     (hzero : ∀ x : EuclideanSpace ℝ σ, x ≠ 0 →
       diffFunOp P (fun y : EuclideanSpace ℝ σ ↦ ‖y‖ ^ ((2 * m : ℝ) - Fintype.card σ)) x = 0) :
     ∃ W : MvPolynomial σ ℝ, W.IsHomogeneous (ℓ - 2 * m) ∧ P = W * normSq σ ℝ ^ m := by
-  obtain ⟨h, hh, hP_eq⟩ := exists_sum_normSq_pow_mul_harmonic ℓ hP
-  have hlow : ∀ k, k < m → h k = 0 := fun k hkm ↦
-    harmonic_coeff_eq_zero_of_sum_normSq_norm_rpow_eq_zero h hh
-      (fun x hx ↦ hP_eq ▸ hzero x hx) (by omega : k ≤ ℓ / 2)
+  obtain ⟨h, hP_eq, -⟩ := existsUnique_sum_normSq_pow_mul_eq hP
+  have hlow : ∀ k : Fin (ℓ / 2 + 1), k.val < m → (h k : MvPolynomial σ ℝ) = 0 := fun k hkm ↦
+    harmonic_coeff_eq_zero_of_sum_normSq_norm_rpow_eq_zero h
+      (fun x hx ↦ hP_eq.symm ▸ hzero x hx) k
       (hobson_even_factor_ne_zero (σ := σ) (ℓ := ℓ) hm hmn hkm)
   let W : MvPolynomial σ ℝ :=
-    ∑ r ∈ Finset.range (ℓ / 2 + 1 - m), normSq σ ℝ ^ r * h (r + m)
+    ∑ r : Fin (ℓ / 2 + 1 - m),
+      normSq σ ℝ ^ r.val * (h ⟨r.val + m, by omega⟩ : MvPolynomial σ ℝ)
   refine ⟨W, ?_, ?_⟩
-  · refine IsHomogeneous.sum _ _ _ fun r hr ↦ ?_
-    have hr_le : r + m ≤ ℓ / 2 := by have := Finset.mem_range.mp hr; omega
-    have h_hom := (mem_harmonicSubmodule_iff.mp (hh (r + m) hr_le)).1
-    have hr_pow := ((isHomogeneous_normSq σ ℝ).pow r).mul h_hom
-    simpa [show 2 * r + (ℓ - 2 * (r + m)) = ℓ - 2 * m by omega] using hr_pow
-  · have hsplit : ℓ / 2 + 1 = m + (ℓ / 2 + 1 - m) := by omega
-    rw [hP_eq, hsplit, Finset.sum_range_add]
-    have hzero_low : ∑ k ∈ Finset.range m, normSq σ ℝ ^ k * h k = 0 :=
-      Finset.sum_eq_zero fun k hk ↦ by rw [hlow k (Finset.mem_range.mp hk), mul_zero]
-    rw [hzero_low, zero_add, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [add_comm m r, pow_add]
-    ring
+  · refine IsHomogeneous.sum _ _ _ fun r _ ↦ ?_
+    have h_hom := (mem_harmonicSubmodule_iff.mp (h ⟨r.val + m, by omega⟩).property).1
+    have hr_pow := ((isHomogeneous_normSq σ ℝ).pow r.val).mul h_hom
+    simpa [show 2 * r.val + (ℓ - 2 * (r.val + m)) = ℓ - 2 * m by omega] using hr_pow
+  · rw [← hP_eq, Finset.sum_mul,
+      ← Finset.sum_subset (Finset.subset_univ
+        (Finset.univ.filter (fun k : Fin (ℓ / 2 + 1) ↦ m ≤ k.val)))]
+    · refine Finset.sum_bij (fun k hk ↦ ⟨k.val - m, by have := (Finset.mem_filter.mp hk).2; omega⟩)
+        (fun _ _ ↦ Finset.mem_univ _)
+        (fun k₁ hk₁ k₂ hk₂ heq ↦ Fin.ext <| by
+          have h1 := (Finset.mem_filter.mp hk₁).2
+          have h2 := (Finset.mem_filter.mp hk₂).2
+          have := congrArg Fin.val heq
+          dsimp only at this; omega)
+        (fun r _ ↦ ⟨⟨r.val + m, by omega⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩,
+          Fin.ext (by dsimp only; omega)⟩)
+        (fun k hk ↦ ?_)
+      have hmk : m ≤ k.val := (Finset.mem_filter.mp hk).2
+      have hk_eq : (⟨k.val - m + m, by omega⟩ : Fin (ℓ / 2 + 1)) = k :=
+        Fin.ext (by dsimp only; omega)
+      rw [hk_eq, mul_right_comm, ← pow_add, Nat.sub_add_cancel hmk]
+    · intro k _ hk
+      have hlt : k.val < m := by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hk
+        exact hk
+      rw [hlow k hlt, mul_zero]
 
 /-- Concrete non-vacuity witness in `ℝ³`: `diffFunOp (X 0 ^ 2 - X 1 ^ 2)` evaluated on `‖x‖⁻¹`
 gives `3 * (x 0 ^ 2 - x 1 ^ 2) * ‖x‖ ^ (-5 : ℝ)`. -/

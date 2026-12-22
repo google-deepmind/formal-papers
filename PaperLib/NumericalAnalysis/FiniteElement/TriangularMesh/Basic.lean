@@ -46,6 +46,12 @@ Reusable finite-element mesh geometry on planar conformal triangulations
   `FiniteElement.eq_zero_of_forall_inner_vertexOppositeTangentVec_eq_zero`,
   `FiniteElement.pos_sum_sq_inner_vertexOppositeOutwardNormalVec`,
   `FiniteElement.pos_sum_sq_inner_vertexOppositeTangentVec`.
+
+## References
+
+* Remi Abgrall, Yongle Liu, Mario Ricchiuto, *On the involution preserving properties of
+  semi-discrete Active Flux methods on simplex*, arXiv:2610.04349 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

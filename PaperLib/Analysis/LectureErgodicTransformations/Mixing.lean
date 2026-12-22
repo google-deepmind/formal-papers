@@ -57,8 +57,8 @@ shifts are developed in `PaperLib.Analysis.LectureErgodicTransformations.Product
 
 ## Source correspondence
 
-- `\label{sec:mixing}`: `MeasureTheory.IsStronglyMixing`, `MeasureTheory.IsWeaklyMixing`.
-- `\label{subsec:mixing_defs_hierarchy}`, `\label{def:strong_and_weak_mixing}`:
+- `MeasureTheory.IsStronglyMixing`, `MeasureTheory.IsWeaklyMixing`.
+-:
   `MeasureTheory.IsStronglyMixing`, `MeasureTheory.isStronglyMixing_def`,
   `MeasureTheory.isStronglyMixing_iff`, `MeasureTheory.IsStronglyMixing.isFiniteMeasure`,
   `MeasureTheory.IsStronglyMixing.measurePreserving`,
@@ -70,13 +70,13 @@ shifts are developed in `PaperLib.Analysis.LectureErgodicTransformations.Product
   `MeasureTheory.IsWeaklyMixing.measurePreserving`,
   `MeasureTheory.IsWeaklyMixing.tendsto_cesaro_abs_sub`,
   `MeasureTheory.isWeaklyMixing_iff_of_isFiniteMeasure`, `MeasureTheory.isWeaklyMixing_prob_iff`.
-- `\label{prop:mixing_implications_and_factors}`: `MeasureTheory.IsStronglyMixing.isWeaklyMixing`,
+- `MeasureTheory.IsStronglyMixing.isWeaklyMixing`,
   `MeasureTheory.IsWeaklyMixing.ergodic`, `MeasureTheory.IsStronglyMixing.ergodic`,
   `MeasureTheory.MeasurePreserving.isStronglyMixing_of_semiconj`,
   `MeasureTheory.MeasurePreserving.isWeaklyMixing_of_semiconj`,
   `MeasureTheory.MeasurePreserving.isStronglyMixing_conjugate_iff`,
   `MeasureTheory.MeasurePreserving.isWeaklyMixing_conjugate_iff`.
-- `\label{subsec:mixing_semiring_l2}`, `\label{thm:mixing_semiring_and_l2}`:
+-:
   `MeasureTheory.IsStronglyMixing.of_generateFrom_isSetSemiring`,
   `MeasureTheory.isStronglyMixing_iff_of_generateFrom_isSetSemiring`,
   `MeasureTheory.IsWeaklyMixing.of_generateFrom_isSetSemiring`,
@@ -84,6 +84,11 @@ shifts are developed in `PaperLib.Analysis.LectureErgodicTransformations.Product
   `MeasureTheory.MeasurePreserving.isStronglyMixing_iff_tendsto_inner_compMeasurePreserving`,
   `MeasureTheory.MeasurePreserving.isStronglyMixing_prob_iff_tendsto_inner_compMeasurePreserving`,
   `MeasureTheory.MeasurePreserving.isStronglyMixing_iff_tendsto_integral_mul_comp_iterate`.
+
+## References
+
+* Valery V. Ryzhikov, *Mixing sets for rigid transformations*, arXiv:2104.12705 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

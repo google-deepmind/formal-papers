@@ -44,6 +44,11 @@ and the `4 × 4` unit-square slack matrix (`Matrix.squareSlackMatrix`) witnessin
 * `Matrix.squareSlackMatrix`, `Matrix.rank_map_toReal_squareSlackMatrix`,
   `Matrix.nonnegRank_squareSlackMatrix`: the `4 × 4` unit-square slack matrix satisfying
   `\mathrm{rank}_{\mathbb{R}} = 3 < 4 = \mathrm{rank}^+`.
+
+## References
+
+* João Gouveia, Amy Wiebe, *A Yannakakis-type theorem for lifts of affine semigroups*,
+  arXiv:2407.14764 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,8 +448,9 @@ variable {m n : Type*}
 
 /-- For any nonnegative real matrix `A : Matrix m n ℝ≥0`, its linear-algebraic real rank is at most
 its nonnegative rank: `(A.map NNReal.toReal).rank ≤ nonnegRank A`. -/
-theorem rank_map_toReal_le_nonnegRank [Fintype n] (A : Matrix m n ℝ≥0) :
+theorem rank_map_toReal_le_nonnegRank [Finite n] (A : Matrix m n ℝ≥0) :
     (A.map NNReal.toReal).rank ≤ nonnegRank A := by
+  cases nonempty_fintype n
   rw [← factorizationRank_eq_rank, nonnegRank_def]
   exact factorizationRank_map_le A NNReal.toRealHom
 
@@ -456,7 +462,7 @@ theorem nonnegRank_map_natCast_le_nonnegIntRank [Finite n] (A : Matrix m n ℕ) 
 
 /-- For any nonnegative integer matrix `A : Matrix m n ℕ`, its real rank is at most its nonnegative
 real rank. -/
-theorem rank_map_natCast_le_nonnegRank [Fintype n] (A : Matrix m n ℕ) :
+theorem rank_map_natCast_le_nonnegRank [Finite n] (A : Matrix m n ℕ) :
     (A.map (Nat.cast : ℕ → ℝ)).rank ≤ nonnegRank (A.map (Nat.cast : ℕ → ℝ≥0)) := by
   have hcast : (A.map (Nat.cast : ℕ → ℝ≥0)).map NNReal.toReal = A.map (Nat.cast : ℕ → ℝ) := by
     ext i j; simp
@@ -465,7 +471,7 @@ theorem rank_map_natCast_le_nonnegRank [Fintype n] (A : Matrix m n ℕ) :
 
 /-- For any nonnegative integer matrix `A : Matrix m n ℕ`, its real rank is at most its nonnegative
 integer rank. -/
-theorem rank_map_natCast_le_nonnegIntRank [Fintype n] (A : Matrix m n ℕ) :
+theorem rank_map_natCast_le_nonnegIntRank [Finite n] (A : Matrix m n ℕ) :
     (A.map (Nat.cast : ℕ → ℝ)).rank ≤ A.nonnegIntRank :=
   (rank_map_natCast_le_nonnegRank A).trans (nonnegRank_map_natCast_le_nonnegIntRank A)
 
@@ -514,15 +520,16 @@ private lemma col_mem_range_mulVecLin [Fintype n] {R : Type*} [CommSemiring R]
 
 /-- Beasley–Laffey and Cohen–Rothblum theorem: if a nonnegative real matrix `A : Matrix m n ℝ≥0`
 has real rank at most `2`, then its nonnegative rank equals its real rank. -/
-theorem nonnegRank_eq_rank_of_rank_le_two [Finite m] [Fintype n] (A : Matrix m n ℝ≥0)
+theorem nonnegRank_eq_rank_of_rank_le_two [Finite m] [Finite n] (A : Matrix m n ℝ≥0)
     (hA : (A.map NNReal.toReal).rank ≤ 2) :
     nonnegRank A = (A.map NNReal.toReal).rank := by
   cases nonempty_fintype m
+  cases nonempty_fintype n
   apply le_antisymm _ (rank_map_toReal_le_nonnegRank A)
   set Aᵣ : Matrix m n ℝ := A.map NNReal.toReal
   set W : Submodule ℝ (m → ℝ) := LinearMap.range Aᵣ.mulVecLin
   have hfinW : Module.Finite ℝ W := Module.Finite.range Aᵣ.mulVecLin
-  have hrk : Aᵣ.rank = Module.finrank ℝ W := rfl
+  have hrk : Aᵣ.rank = Module.finrank ℝ W := Aᵣ.finrank_range_mulVecLin.symm
   interval_cases hd : Aᵣ.rank
   · have hbot : W = ⊥ := Submodule.finrank_eq_zero.mp hrk.symm
     have hA0 : A = 0 := by

@@ -468,7 +468,7 @@ private lemma coordPathLinear_idem_eq_repr_nil (k : Type*) [CommRing k] {H : Typ
       (pathAlgebraBasis k Γ.QuiverVertex).repr f ⟨⟨U⟩, ⟨U⟩, Quiver.Path.nil⟩ := by
   induction f using PathAlgebra.induction_linear with
   | zero => simp
-  | add f₁ f₂ ih₁ ih₂ => rw [map_add, ih₁, ih₂, map_add, Finsupp.add_apply]
+  | add f₁ f₂ ih₁ ih₂ => rw [map_add, ih₁, ih₂, map_add, add_apply]
   | single w c =>
     rw [single_eq_smul_ofPath, map_smul, coordPathLinear_ofPath, smul_eq_mul,
       ← single_eq_smul_ofPath, pathAlgebraBasis_repr_single]

@@ -78,6 +78,9 @@ polynomials (Chandler Davis's Critical Values Theorem):
   297–307, DOI: 10.1016/0040-9383(65)90079-0.
 - A. F. Beardon, T. K. Carne, and T. W. Ng, *The Critical Values of a Polynomial*,
   Constructive Approximation 18 (2002), 343–354, DOI: 10.1007/s00365-002-0506-1.
+* Álvaro Fernández Corral, Yahya Saleh, *Enhancing polynomial approximation of continuous
+  functions by composition with homeomorphisms*, arXiv:2512.13740 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

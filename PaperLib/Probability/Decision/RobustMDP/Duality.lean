@@ -37,7 +37,14 @@ discounted robust Markov decision processes.
   `ContractingWith.dist_iterate_succ_fixedPoint_le`,
   `ProbabilityTheory.exists_isSPlusRRectangular_not_isSRectangular_not_isRRectangular_fin_three`,
   `ProbabilityTheory.exists_isGeneralizedRectangular_not_isSPlusRRectangular_fin_three`,
-  `ProbabilityTheory.exists_strong_duality_gap_without_hasWeakSSSP_fin_three`. -/
+  `ProbabilityTheory.exists_strong_duality_gap_without_hasWeakSSSP_fin_three`.
+
+## References
+
+* Julien Grand-Clément, Nian Si, Shengbo Wang, *Dynamic Programming-Compatible Uncertainty Sets
+  in Robust Markov Decision Processes*, arXiv:2411.08435 (2024) (source licensed under CC BY
+  4.0).
+-/
 
 public section
 
@@ -989,7 +996,7 @@ theorem hasStrongSSSP_iff_forall_rmdpSBellmanOp_mem_range [Nonempty A]
     HasStrongSSSP Ps ↔ ∀ (π : S → A → ℝ) (r : S → A → S → ℝ) (γ : ℝ) (v : S → ℝ),
       IsStationaryPolicy π → 0 ≤ γ → γ < 1 →
         rmdpSBellmanOp Ps r γ π v ∈
-          Set.range (fun P : Ps ↦ rmdpNominalBellmanOp r γ π P.1 v) := by
+          Set.range (fun P : Ps ↦ rmdpNominalBellmanOp r γ π P.val v) := by
   refine ⟨fun hSSP π r γ v _ _ _ ↦ ?_, fun hRange V ↦ ?_⟩
   · obtain ⟨Phat, hPhat, heq⟩ := exists_eq_rmdpSBellmanOp_of_hasStrongSSSP hPs_ne hPs hSSP r γ π v
     exact ⟨⟨Phat, hPhat⟩, heq⟩
@@ -1007,7 +1014,7 @@ theorem hasStrongSASSP_iff_forall_rmdpSABellmanOp_mem_range [Nonempty A]
     HasStrongSASSP Ps ↔ ∀ (π : S → A → ℝ) (r : S → A → S → ℝ) (γ : ℝ) (v : S → ℝ),
       IsStationaryPolicy π → 0 ≤ γ → γ < 1 →
         rmdpSABellmanOp Ps r γ π v ∈
-          Set.range (fun P : Ps ↦ rmdpNominalBellmanOp r γ π P.1 v) := by
+          Set.range (fun P : Ps ↦ rmdpNominalBellmanOp r γ π P.val v) := by
   refine ⟨fun hSSP π r γ v _ _ _ ↦ ?_, fun hRange V ↦ ?_⟩
   · by_cases hS : Nonempty S
     · obtain ⟨s₀⟩ := hS; obtain ⟨a₀⟩ := ‹Nonempty A›
@@ -1034,7 +1041,7 @@ theorem hasWeakSSSP_iff_forall_rmdpSBellmanOp_mem_range
     HasWeakSSSP Ps ↔ ∀ (π : S → A → ℝ) (r₀ : S → A → ℝ) (γ : ℝ) (v : S → ℝ),
       IsStationaryPolicy π → 0 ≤ γ → γ < 1 →
         rmdpSBellmanOp Ps (stateActionReward r₀) γ π v ∈
-          Set.range (fun P : Ps ↦ rmdpNominalBellmanOp (stateActionReward r₀) γ π P.1 v) := by
+          Set.range (fun P : Ps ↦ rmdpNominalBellmanOp (stateActionReward r₀) γ π P.val v) := by
   refine ⟨fun hSSP π r₀ γ v hπ _ _ ↦ ?_, fun hRange π V hπ ↦ ?_⟩
   · obtain ⟨Phat, hPhat, heq⟩ :=
       exists_eq_rmdpSBellmanOp_of_hasWeakSSSP hPs_ne hPs hSSP r₀ γ hπ v
@@ -1057,7 +1064,7 @@ theorem hasWeakSASSP_iff_forall_rmdpSABellmanOp_mem_range [Nonempty A]
     HasWeakSASSP Ps ↔ ∀ (π : S → A → ℝ) (r₀ : S → A → ℝ) (γ : ℝ) (v : S → ℝ),
       IsStationaryPolicy π → 0 ≤ γ → γ < 1 →
         rmdpSABellmanOp Ps (stateActionReward r₀) γ π v ∈
-          Set.range (fun P : Ps ↦ rmdpNominalBellmanOp (stateActionReward r₀) γ π P.1 v) := by
+          Set.range (fun P : Ps ↦ rmdpNominalBellmanOp (stateActionReward r₀) γ π P.val v) := by
   refine ⟨fun hSSP π r₀ γ v _ _ _ ↦ ?_, fun hRange V ↦ ?_⟩
   · by_cases hS : Nonempty S
     · obtain ⟨s₀⟩ := hS; obtain ⟨a₀⟩ := ‹Nonempty A›

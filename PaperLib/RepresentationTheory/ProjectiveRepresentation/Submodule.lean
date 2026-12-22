@@ -40,6 +40,11 @@ contragredient duality, intertwiners, linear/projective equivalence, and core ir
   `TauCeti.ProjectiveLinearEquiv`, `TauCeti.IsLinearlyProjectiveEquiv`,
   `TauCeti.AreProjectivelyEquiv`, `TauCeti.IsIrreducibleProjectiveRep`,
   `TauCeti.swapZModTwoRatProdRep`, `TauCeti.isProjectiveRep_swapZModTwoRatProdRep`.
+
+## References
+
+* B. V. Rajarama Bhat, Purbayan Chakraborty, Uwe Franz, *Error Basis and Quantum Channel*,
+  arXiv:2305.14274 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,18 +266,18 @@ instance instCompleteLatticeIsProjectiveSubmodule (ρ : G → V ≃ₗ[k] V) :
     CompleteLattice {W : Submodule k V // IsProjectiveSubmodule ρ W} where
   le := (· ≤ ·); lt := (· < ·); le_refl := le_refl; le_trans _ _ _ := le_trans
   lt_iff_le_not_ge _ _ := lt_iff_le_not_ge; le_antisymm _ _ h₁ h₂ := Subtype.ext (le_antisymm h₁ h₂)
-  sup W₁ W₂ := ⟨W₁.1 ⊔ W₂.1, W₁.2.sup W₂.2⟩
+  sup W₁ W₂ := ⟨W₁.val ⊔ W₂.val, W₁.property.sup W₂.property⟩
   le_sup_left _ _ := le_sup_left (α := Submodule k V)
   le_sup_right _ _ := le_sup_right (α := Submodule k V)
   sup_le _ _ _ := sup_le (α := Submodule k V)
-  inf W₁ W₂ := ⟨W₁.1 ⊓ W₂.1, W₁.2.inf W₂.2⟩
+  inf W₁ W₂ := ⟨W₁.val ⊓ W₂.val, W₁.property.inf W₂.property⟩
   inf_le_left _ _ := inf_le_left (α := Submodule k V)
   inf_le_right _ _ := inf_le_right (α := Submodule k V)
   le_inf _ _ _ := le_inf (α := Submodule k V)
-  sSup S := ⟨sSup (Subtype.val '' S), isProjectiveSubmodule_sSup fun _ ⟨W, _, hW⟩ ↦ hW ▸ W.2⟩
+  sSup S := ⟨sSup (Subtype.val '' S), isProjectiveSubmodule_sSup fun _ ⟨W, _, hW⟩ ↦ hW ▸ W.property⟩
   isLUB_sSup _ := ⟨fun W hW ↦ le_sSup (α := Submodule k V) ⟨W, hW, rfl⟩,
     fun _ hU ↦ sSup_le (α := Submodule k V) fun _ ⟨_, hW, hval⟩ ↦ hval ▸ hU hW⟩
-  sInf S := ⟨sInf (Subtype.val '' S), isProjectiveSubmodule_sInf fun _ ⟨W, _, hW⟩ ↦ hW ▸ W.2⟩
+  sInf S := ⟨sInf (Subtype.val '' S), isProjectiveSubmodule_sInf fun _ ⟨W, _, hW⟩ ↦ hW ▸ W.property⟩
   isGLB_sInf _ := ⟨fun W hW ↦ sInf_le (α := Submodule k V) ⟨W, hW, rfl⟩,
     fun _ hU ↦ le_sInf (α := Submodule k V) fun _ ⟨_, hW, hval⟩ ↦ hval ▸ hU hW⟩
   top := ⟨⊤, isProjectiveSubmodule_top ρ⟩; le_top _ := le_top (α := Submodule k V)
@@ -289,12 +294,12 @@ instance instCompleteLatticeIsProjectiveSubmodule (ρ : G → V ≃ₗ[k] V) :
 /-- Coercion of `W₁ ⊔ W₂` in `{W : Submodule k V // IsProjectiveSubmodule ρ W}`. -/
 @[simp] theorem IsProjectiveSubmodule.coe_sup
     (W₁ W₂ : {W : Submodule k V // IsProjectiveSubmodule ρ W}) :
-    ((W₁ ⊔ W₂ : {W // IsProjectiveSubmodule ρ W}) : Submodule k V) = W₁.1 ⊔ W₂.1 := (rfl)
+    ((W₁ ⊔ W₂ : {W // IsProjectiveSubmodule ρ W}) : Submodule k V) = W₁.val ⊔ W₂.val := (rfl)
 
 /-- Coercion of `W₁ ⊓ W₂` in `{W : Submodule k V // IsProjectiveSubmodule ρ W}`. -/
 @[simp] theorem IsProjectiveSubmodule.coe_inf
     (W₁ W₂ : {W : Submodule k V // IsProjectiveSubmodule ρ W}) :
-    ((W₁ ⊓ W₂ : {W // IsProjectiveSubmodule ρ W}) : Submodule k V) = W₁.1 ⊓ W₂.1 := (rfl)
+    ((W₁ ⊓ W₂ : {W // IsProjectiveSubmodule ρ W}) : Submodule k V) = W₁.val ⊓ W₂.val := (rfl)
 
 /-- Coercion of `sSup S` in `{W : Submodule k V // IsProjectiveSubmodule ρ W}`. -/
 @[simp] theorem IsProjectiveSubmodule.coe_sSup
@@ -309,13 +314,13 @@ instance instCompleteLatticeIsProjectiveSubmodule (ρ : G → V ≃ₗ[k] V) :
 /-- Coercion of `⨆ i, W i` in `{W : Submodule k V // IsProjectiveSubmodule ρ W}`. -/
 @[simp] theorem IsProjectiveSubmodule.coe_iSup {ι : Sort*}
     (W : ι → {W : Submodule k V // IsProjectiveSubmodule ρ W}) :
-    ((⨆ i, W i : {W // IsProjectiveSubmodule ρ W}) : Submodule k V) = ⨆ i, (W i).1 := by
+    ((⨆ i, W i : {W // IsProjectiveSubmodule ρ W}) : Submodule k V) = ⨆ i, (W i).val := by
   rw [iSup, coe_sSup, ← Set.range_comp]; rfl
 
 /-- Coercion of `⨅ i, W i` in `{W : Submodule k V // IsProjectiveSubmodule ρ W}`. -/
 @[simp] theorem IsProjectiveSubmodule.coe_iInf {ι : Sort*}
     (W : ι → {W : Submodule k V // IsProjectiveSubmodule ρ W}) :
-    ((⨅ i, W i : {W // IsProjectiveSubmodule ρ W}) : Submodule k V) = ⨅ i, (W i).1 := by
+    ((⨅ i, W i : {W // IsProjectiveSubmodule ρ W}) : Submodule k V) = ⨅ i, (W i).val := by
   rw [iInf, coe_sInf, ← Set.range_comp]; rfl
 
 end SubmoduleBasic
@@ -378,8 +383,8 @@ noncomputable def IsProjectiveRep.twistedSubmoduleOrderIso (hρ : IsProjectiveRe
                     rwa [hρ.toTwistedModule_smul, AlgHom.commutes, Algebra.algebraMap_eq_smul_one,
                       LinearMap.smul_apply, one_apply_eq_self] at hmem },
       hρ.forall_toAlgHom_mem_iff.mp fun a _ hw ↦ M.smul_mem a hw⟩
-    invFun W := { toAddSubmonoid := W.1.toAddSubmonoid
-                  smul_mem' a w hw := hρ.forall_toAlgHom_mem_iff.mpr W.2 a w hw }
+    invFun W := { toAddSubmonoid := W.val.toAddSubmonoid
+                  smul_mem' a w hw := hρ.forall_toAlgHom_mem_iff.mpr W.property a w hw }
     left_inv _ := SetLike.ext fun _ ↦ Iff.rfl
     right_inv _ := Subtype.ext (SetLike.ext fun _ ↦ Iff.rfl)
     map_rel_iff' := Iff.rfl }
@@ -435,7 +440,7 @@ theorem IsProjectiveSubmodule.map_eq_self (hW : IsProjectiveSubmodule ρ W)
 def projectiveSubrep (hρ : IsProjectiveRep ρ α) (hW : IsProjectiveSubmodule ρ W) (g : G) :
     W ≃ₗ[k] W where
   toLinearMap := (ρ g : V →ₗ[k] V).restrict (isProjectiveSubmodule_iff.mp hW g)
-  invFun w := ⟨(ρ g).symm w, hW.symm_mem hρ g w.2⟩
+  invFun w := ⟨(ρ g).symm w, hW.symm_mem hρ g w.property⟩
   left_inv w := Subtype.ext ((ρ g).symm_apply_apply w)
   right_inv w := Subtype.ext ((ρ g).apply_symm_apply w)
 

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumberTheory.FunctionField.PolyArith
+public import PaperLib.NumberTheory.FunctionField.PolyDirichletChar
 public import Mathlib.NumberTheory.MulChar.Duality
 
 import PaperLib.NumberTheory.MulChar.Orthogonality
@@ -9,16 +10,21 @@ import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicative
 /-!
 # Polynomial Dirichlet Characters, Parity at Infinity, and Odd Primitive Density
 
-Complex Dirichlet characters modulo univariate polynomials $Q \in F[X]$ over a field $F$:
+Complex Dirichlet characters modulo univariate polynomials $Q \in F[X]$ over a field $F$,
+building on the canonical definitions in `PaperLib.NumberTheory.FunctionField.PolyDirichletChar`:
 
 1. **Quotient finiteness, coprime units, unit lifting, and totient bounds**: coprimality criterion
-   for units in $F[X] \mathbin{/} (Q)$, finiteness via `AdjoinRoot.powerBasis`, `Fintype.card`
-   bounds for `Polynomial.polyTotient`, squarefree bound $(q - 1)^{\deg Q} \le \phi(Q)$, and
-   surjectivity of $(F[X] \mathbin{/} (Q))^\times \to^\ast (F[X] \mathbin{/} (D))^\times$.
+   for units in $F[X] \mathbin{/} (Q)$, finiteness via
+   `Polynomial.finite_quotient_span_of_ne_zero`, `Fintype.card` bounds for `Polynomial.polyTotient`,
+   squarefree bound $(q - 1)^{\deg Q} \le \phi(Q)$, and surjectivity of
+   $(F[X] \mathbin{/} (Q))^\times \to^\ast (F[X] \mathbin{/} (D))^\times$.
 2. **Polynomial evaluation, row orthogonality, parity, and divisor induction**:
-   `PaperLib.MulChar.polyEval`, row orthogonality, `PaperLib.MulChar.IsEvenAtInfty` /
-   `PaperLib.MulChar.IsOddAtInfty`, `PaperLib.MulChar.inducePolyChar` with injectivity for
-   $Q \neq 0$, and `PaperLib.MulChar.IsPrimitivePolyChar`.
+   `PaperLib.MulChar.polyEval` (factored onto `Polynomial.dirichletEval`), row orthogonality,
+   `PaperLib.MulChar.IsEvenAtInfty` (factored onto `Polynomial.IsTrivialOnConstants`) /
+   `PaperLib.MulChar.IsOddAtInfty`, `PaperLib.MulChar.inducePolyChar` (factored onto
+   `Polynomial.changeDirichletLevel`) with injectivity for $Q \neq 0$, and
+   `PaperLib.MulChar.IsPrimitivePolyChar` (bridged to
+   `Polynomial.IsPrimitiveDirichletChar`).
 3. **Character finsets, column orthogonality, and odd primitive density**:
    `PaperLib.Polynomial.dirichletChars`, column orthogonality, even-character count,
    `PaperLib.Polynomial.oddPrimitiveChars`, squarefree density bounds, nonemptiness, and sharpness
@@ -32,14 +38,17 @@ Complex Dirichlet characters modulo univariate polynomials $Q \in F[X]$ over a f
   `PaperLib.Polynomial.polyTotient_irreducible_eq_card_pow_sub_one`,
   `PaperLib.Polynomial.card_sub_one_pow_le_polyTotient`,
   `PaperLib.Polynomial.unitsMap_quotient_factor_surjective`.
-- `PaperLib.MulChar.polyEval`, `PaperLib.MulChar.polyEval_modByMonic`,
-  `PaperLib.MulChar.polyEval_eq_zero_iff`, `PaperLib.MulChar.norm_polyEval_of_isCoprime`,
-  `PaperLib.MulChar.star_polyEval`, `PaperLib.MulChar.one_polyEval`,
-  `PaperLib.MulChar.finsum_quotient_span_apply`, `PaperLib.MulChar.sum_quotient_span_apply`,
-  `PaperLib.MulChar.sum_degreeLTEquiv_polyEval`, `PaperLib.MulChar.IsEvenAtInfty`,
-  `PaperLib.MulChar.IsOddAtInfty`, `PaperLib.MulChar.sum_units_polyEval_C_eq_zero`,
-  `PaperLib.MulChar.inducePolyChar`, `PaperLib.MulChar.inducePolyChar_injective`,
-  `PaperLib.MulChar.IsPrimitivePolyChar`,
+- `PaperLib.MulChar.polyEval`, `PaperLib.MulChar.polyEval_eq_dirichletEval`,
+  `PaperLib.MulChar.polyEval_modByMonic`, `PaperLib.MulChar.polyEval_eq_zero_iff`,
+  `PaperLib.MulChar.norm_polyEval_of_isCoprime`, `PaperLib.MulChar.star_polyEval`,
+  `PaperLib.MulChar.one_polyEval`, `PaperLib.MulChar.finsum_quotient_span_apply`,
+  `PaperLib.MulChar.sum_quotient_span_apply`, `PaperLib.MulChar.sum_degreeLTEquiv_polyEval`,
+  `PaperLib.MulChar.IsEvenAtInfty`, `PaperLib.MulChar.isEvenAtInfty_iff_isTrivialOnConstants`,
+  `PaperLib.MulChar.IsOddAtInfty`, `PaperLib.MulChar.isOddAtInfty_iff_not_isTrivialOnConstants`,
+  `PaperLib.MulChar.sum_units_polyEval_C_eq_zero`, `PaperLib.MulChar.inducePolyChar`,
+  `PaperLib.MulChar.inducePolyChar_eq_changeDirichletLevel`,
+  `PaperLib.MulChar.inducePolyChar_injective`, `PaperLib.MulChar.IsPrimitivePolyChar`,
+  `PaperLib.MulChar.isPrimitivePolyChar_iff_isPrimitiveDirichletChar`,
   `PaperLib.MulChar.isPrimitivePolyChar_iff_ne_one_of_irreducible`.
 - `PaperLib.Polynomial.dirichletChars`, `PaperLib.Polynomial.mem_dirichletChars`,
   `PaperLib.Polynomial.card_dirichletChars`,
@@ -53,6 +62,11 @@ Complex Dirichlet characters modulo univariate polynomials $Q \in F[X]$ over a f
   `PaperLib.Polynomial.oddPrimitiveChars_zmod_two`,
   `PaperLib.Polynomial.card_oddPrimitiveChars_X`,
   `PaperLib.Polynomial.card_oddPrimitiveChars_X_zmod_five`.
+
+## References
+
+* Ofir Gorodetsky, *Magic squares, the symmetric group and M\"obius randomness*,
+  arXiv:2102.11966 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,25 +94,11 @@ theorem isUnit_quotient_span_mk_iff {R : Type*} [CommRing R] {Q f : R[X]} :
     rw [← map_mul, mul_comm, ← add_zero (Ideal.Quotient.mk _ (a * f)), ← hz, ← map_add, hab,
       map_one]
 
-private noncomputable def quotientSpanEquivAdjoinRoot {F : Type*} [Field F] (Q : F[X]) :
-    (F[X] ⧸ Ideal.span {Q}) ≃ₐ[F] AdjoinRoot Q :=
-  AlgEquiv.ofAlgHom
-    (Ideal.Quotient.liftₐ (Ideal.span {Q}) (AdjoinRoot.mkₐ Q) fun _ hg ↦
-      AdjoinRoot.mk_eq_zero.mpr (Ideal.mem_span_singleton.mp hg))
-    (AdjoinRoot.liftAlgHom Q (Algebra.ofId F _) (Ideal.Quotient.mk (Ideal.span {Q}) X) <| by
-      rw [Algebra.toRingHom_ofId, ← aeval_def]
-      change aeval (Ideal.Quotient.mkₐ F (Ideal.span {Q}) X) Q = 0
-      rw [aeval_algHom_apply, aeval_X_left_apply]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton Q)))
-    (by ext; rw [AlgHom.comp_apply, AlgHom.id_apply, AdjoinRoot.liftAlgHom_root]; rfl)
-    (by apply Ideal.Quotient.algHom_ext F; ext; dsimp only [AlgHom.comp_apply, AlgHom.id_apply]
-        exact AdjoinRoot.liftAlgHom_root Q _ _ _)
-
-/-- For finite $F$ and $Q \neq 0$, $F[X] \mathbin{/} (Q)$ is finite via `AdjoinRoot.powerBasis`. -/
+/-- For finite $F$ and $Q \neq 0$, $F[X] \mathbin{/} (Q)$ is finite via
+`Polynomial.finite_quotient_span_of_ne_zero`. -/
 theorem finite_quotient_span {F : Type*} [Field F] [Finite F] {Q : F[X]} (hQ : Q ≠ 0) :
     Finite (F[X] ⧸ Ideal.span {Q}) :=
-  Finite.of_equiv _ ((AdjoinRoot.powerBasis hQ).basis.equivFun.symm.toEquiv.trans
-    (quotientSpanEquivAdjoinRoot Q).symm.toEquiv)
+  _root_.Polynomial.finite_quotient_span_of_ne_zero hQ
 
 /-- Over a finite field $F$, $(F[X] \mathbin{/} (Q))^\times$ is finite for every $Q \in F[X]$. -/
 instance instFiniteUnitsQuotientSpan {F : Type*} [Field F] [Finite F] (Q : F[X]) :
@@ -245,7 +245,12 @@ variable {F : Type*} [Field F] {Q : F[X]}
 /-- Evaluation $\chi(f) := \chi(f \bmod Q) \in \mathbb{C}$ of a polynomial Dirichlet character
 $\chi \in \mathrm{MulChar}(F[X] \mathbin{/} (Q), \mathbb{C})$ at $f \in F[X]$. -/
 noncomputable def polyEval (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) (f : F[X]) : ℂ :=
-  χ (Ideal.Quotient.mk (Ideal.span {Q}) f)
+  _root_.Polynomial.dirichletEval χ f
+
+/-- Canonical equivalence between `PaperLib.MulChar.polyEval` and
+`Polynomial.dirichletEval`. -/
+theorem polyEval_eq_dirichletEval (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) (f : F[X]) :
+    polyEval χ f = _root_.Polynomial.dirichletEval χ f := by rfl
 
 /-- Unfolded quotient definition of `PaperLib.MulChar.polyEval`. -/
 theorem polyEval_def (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) (f : F[X]) :
@@ -253,19 +258,17 @@ theorem polyEval_def (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) (f : F[X]) :
 
 /-- Evaluation of $\chi$ at $1 \in F[X]$ equals $1$. -/
 @[simp, grind =] theorem polyEval_one (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) :
-    polyEval χ 1 = 1 := by rw [polyEval_def, map_one, MulChar.map_one]
+    polyEval χ 1 = 1 := _root_.Polynomial.dirichletEval_one χ
 
 /-- Multiplicativity $\chi(f g) = \chi(f)\,\chi(g)$ of `PaperLib.MulChar.polyEval`. -/
 @[simp, grind =] theorem polyEval_mul (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) (f g : F[X]) :
-    polyEval χ (f * g) = polyEval χ f * polyEval χ g := by
-  rw [polyEval_def, polyEval_def, polyEval_def, map_mul, map_mul]
+    polyEval χ (f * g) = polyEval χ f * polyEval χ g :=
+  _root_.Polynomial.dirichletEval_mul χ f g
 
 /-- Power compatibility $\chi(f^n) = \chi(f)^n$ of `PaperLib.MulChar.polyEval`. -/
 @[simp, grind =] theorem polyEval_pow (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) (f : F[X]) (n : ℕ) :
-    polyEval χ (f ^ n) = polyEval χ f ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, polyEval_mul, ih, pow_succ]
+    polyEval χ (f ^ n) = polyEval χ f ^ n :=
+  _root_.Polynomial.dirichletEval_pow χ f n
 
 @[simp, grind =] theorem mul_polyEval (χ ψ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) (f : F[X]) :
     polyEval (χ * ψ) f = polyEval χ f * polyEval ψ f := by
@@ -295,13 +298,12 @@ theorem polyEval_congr_of_dvd_sub (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) {
 /-- If $f$ is not coprime to $Q$, then $\chi(f) = 0$. -/
 theorem polyEval_eq_zero_of_not_isCoprime (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) {f : F[X]}
     (hf : ¬ IsCoprime f Q) : polyEval χ f = 0 :=
-  χ.map_nonunit (mt PaperLib.Polynomial.isUnit_quotient_span_mk_iff.mp hf)
+  (_root_.Polynomial.dirichletEval_eq_zero_iff χ f).mpr hf
 
 /-- $\chi(f) = 0$ if and only if $\neg\,\mathrm{IsCoprime}(f, Q)$. -/
 @[simp, grind =] theorem polyEval_eq_zero_iff (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) {f : F[X]} :
-    polyEval χ f = 0 ↔ ¬ IsCoprime f Q := by
-  rw [← not_iff_not, not_not, ← ne_eq, polyEval_def, MulChar.apply_ne_zero_iff,
-    PaperLib.Polynomial.isUnit_quotient_span_mk_iff]
+    polyEval χ f = 0 ↔ ¬ IsCoprime f Q :=
+  _root_.Polynomial.dirichletEval_eq_zero_iff χ f
 
 /-- Principal character modulo $Q$: evaluates to $1$ on coprime inputs and $0$ otherwise. -/
 theorem one_polyEval (f : F[X]) [Decidable (IsCoprime f Q)] :
@@ -361,8 +363,10 @@ theorem sum_degreeLTEquiv_polyEval [Fintype F] {Q : F[X]} (hQ : Q.Monic)
     refine ⟨fun v₁ v₂ heq ↦ ?_, fun x ↦ ?_⟩
     · rw [Ideal.Quotient.eq, Ideal.mem_span_singleton] at heq
       apply (Polynomial.degreeLTEquiv F Q.natDegree).symm.injective; ext1; by_contra hne
-      have hd₁ := Polynomial.mem_degreeLT.mp ((Polynomial.degreeLTEquiv F Q.natDegree).symm v₁).2
-      have hd₂ := Polynomial.mem_degreeLT.mp ((Polynomial.degreeLTEquiv F Q.natDegree).symm v₂).2
+      have hd₁ := Polynomial.mem_degreeLT.mp
+          ((Polynomial.degreeLTEquiv F Q.natDegree).symm v₁).property
+      have hd₂ := Polynomial.mem_degreeLT.mp
+          ((Polynomial.degreeLTEquiv F Q.natDegree).symm v₂).property
       have hlt : ((((Polynomial.degreeLTEquiv F Q.natDegree).symm v₁ :
           Polynomial.degreeLT F Q.natDegree) : F[X]) -
           (((Polynomial.degreeLTEquiv F Q.natDegree).symm v₂ :
@@ -389,14 +393,22 @@ variable {F : Type*} [Field F]
 /-- A polynomial Dirichlet character $\chi$ modulo $Q \in F[X]$ is *even at infinity*
 (unramified at $\infty$) if $\chi(c) = 1$ for every nonzero constant $c \in F^\times$. -/
 def IsEvenAtInfty {Q : F[X]} (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) : Prop :=
-  ∀ c : Fˣ, polyEval χ (Polynomial.C (c : F)) = 1
+  _root_.Polynomial.IsTrivialOnConstants χ
+
+/-- Canonical equivalence between `PaperLib.MulChar.IsEvenAtInfty` and
+`Polynomial.IsTrivialOnConstants`. -/
+theorem isEvenAtInfty_iff_isTrivialOnConstants {Q : F[X]}
+    (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) :
+    IsEvenAtInfty χ ↔ _root_.Polynomial.IsTrivialOnConstants χ := Iff.rfl
 
 /-- Definitional unfolding of `PaperLib.MulChar.IsEvenAtInfty`. -/
 theorem isEvenAtInfty_def {Q : F[X]} (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) :
-    IsEvenAtInfty χ = (∀ c : Fˣ, polyEval χ (Polynomial.C (c : F)) = 1) := by rfl
+    IsEvenAtInfty χ = (∀ c : Fˣ, polyEval χ (Polynomial.C (c : F)) = 1) :=
+  propext (_root_.Polynomial.isTrivialOnConstants_def χ)
 
 @[grind =] theorem isEvenAtInfty_iff {Q : F[X]} {χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ} :
-    IsEvenAtInfty χ ↔ ∀ c : Fˣ, polyEval χ (Polynomial.C (c : F)) = 1 := Iff.rfl
+    IsEvenAtInfty χ ↔ ∀ c : Fˣ, polyEval χ (Polynomial.C (c : F)) = 1 :=
+  _root_.Polynomial.isTrivialOnConstants_def χ
 
 private theorem isCoprime_C_unit (c : Fˣ) (Q : F[X]) : IsCoprime (Polynomial.C (c : F)) Q :=
   ⟨Polynomial.C (↑c⁻¹ : F), 0, by simp [← map_mul]⟩
@@ -404,6 +416,12 @@ private theorem isCoprime_C_unit (c : Fˣ) (Q : F[X]) : IsCoprime (Polynomial.C 
 /-- A polynomial Dirichlet character $\chi$ modulo $Q \in F[X]$ is *odd at infinity*
 (tamely ramified at $\infty$) if it is not even at infinity. -/
 def IsOddAtInfty {Q : F[X]} (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) : Prop := ¬ IsEvenAtInfty χ
+
+/-- Canonical equivalence between `PaperLib.MulChar.IsOddAtInfty` and
+`¬ Polynomial.IsTrivialOnConstants`. -/
+theorem isOddAtInfty_iff_not_isTrivialOnConstants {Q : F[X]}
+    (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) :
+    IsOddAtInfty χ ↔ ¬ _root_.Polynomial.IsTrivialOnConstants χ := Iff.rfl
 
 /-- Definitional unfolding of `PaperLib.MulChar.IsOddAtInfty`. -/
 theorem isOddAtInfty_def {Q : F[X]} (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) :
@@ -415,8 +433,10 @@ theorem isOddAtInfty_def {Q : F[X]} (χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ)
 
 /-- The principal Dirichlet character modulo $Q$ is never odd at infinity. -/
 theorem not_isOddAtInfty_one {Q : F[X]} :
-    ¬ IsOddAtInfty (1 : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) := fun h ↦
-  h fun c ↦ by rw [polyEval_def, MulChar.one_apply
+    ¬ IsOddAtInfty (1 : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) := by
+  rw [isOddAtInfty_def, not_not, isEvenAtInfty_iff]
+  intro c
+  rw [polyEval_def, MulChar.one_apply
     (PaperLib.Polynomial.isUnit_quotient_span_mk_iff.mpr (isCoprime_C_unit c Q))]
 
 /-- For finite $F^\times$, if $\chi$ is odd at infinity, $\sum_{c \in F^\times} \chi(c) = 0$. -/
@@ -435,8 +455,13 @@ theorem sum_units_polyEval_C_eq_zero [Fintype Fˣ] {Q : F[X]}
 Dirichlet character $\psi$ modulo $D$ along a divisor $D \mid Q$. -/
 noncomputable def inducePolyChar {D Q : F[X]} (hDQ : D ∣ Q)
     (ψ : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ :=
-  MulChar.ofUnitHom (ψ.toUnitHom.comp (Units.map
-    (Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr hDQ)).toMonoidHom))
+  _root_.Polynomial.changeDirichletLevel hDQ ψ
+
+/-- Canonical equality between `PaperLib.MulChar.inducePolyChar` and
+`Polynomial.changeDirichletLevel`. -/
+theorem inducePolyChar_eq_changeDirichletLevel {D Q : F[X]} (hDQ : D ∣ Q)
+    (ψ : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) :
+    inducePolyChar hDQ ψ = _root_.Polynomial.changeDirichletLevel hDQ ψ := by rfl
 
 /-- Definitional unfolding of `PaperLib.MulChar.inducePolyChar`. -/
 theorem inducePolyChar_def {D Q : F[X]} (hDQ : D ∣ Q) (ψ : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) :
@@ -452,15 +477,13 @@ theorem inducePolyChar_def {D Q : F[X]} (hDQ : D ∣ Q) (ψ : MulChar (F[X] ⧸ 
   simp [inducePolyChar_def]
 
 @[simp, grind =] theorem one_inducePolyChar {D Q : F[X]} (hDQ : D ∣ Q) :
-    inducePolyChar hDQ (1 : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) = 1 := by
-  ext u
-  rw [inducePolyChar_def, ofUnitHom_eq, equivToUnitHom_symm_coe, MonoidHom.comp_apply,
-    toUnitHom_eq, coe_equivToUnitHom, one_apply_coe, one_apply_coe]
+    inducePolyChar hDQ (1 : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) = 1 :=
+  map_one (_root_.Polynomial.changeDirichletLevel hDQ)
 
 @[simp, grind =] theorem mul_inducePolyChar {D Q : F[X]} (hDQ : D ∣ Q)
     (ψ₁ ψ₂ : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) :
-    inducePolyChar hDQ (ψ₁ * ψ₂) = inducePolyChar hDQ ψ₁ * inducePolyChar hDQ ψ₂ := by
-  ext u; simp [inducePolyChar_def]
+    inducePolyChar hDQ (ψ₁ * ψ₂) = inducePolyChar hDQ ψ₁ * inducePolyChar hDQ ψ₂ :=
+  map_mul (_root_.Polynomial.changeDirichletLevel hDQ) ψ₁ ψ₂
 
 @[simp, grind =] theorem inducePolyChar_refl {D : F[X]} (ψ : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) :
     inducePolyChar (dvd_refl D) ψ = ψ := by
@@ -477,35 +500,14 @@ theorem inducePolyChar_def {D Q : F[X]} (hDQ : D ∣ Q) (ψ : MulChar (F[X] ⧸ 
 /-- Transitivity of character induction along $D_1 \mid D_2 \mid Q$. -/
 theorem inducePolyChar_trans {D₁ D₂ Q : F[X]} (h₁ : D₁ ∣ D₂) (h₂ : D₂ ∣ Q)
     (ψ : MulChar (F[X] ⧸ Ideal.span {D₁}) ℂ) :
-    inducePolyChar h₂ (inducePolyChar h₁ ψ) = inducePolyChar (dvd_trans h₁ h₂) ψ := by
-  apply equivToUnitHom.injective
-  rw [← toUnitHom_eq, ← toUnitHom_eq, toUnitHom_inducePolyChar, toUnitHom_inducePolyChar,
-    toUnitHom_inducePolyChar]
-  ext u; rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply]
-  have hu : Units.map (Ideal.Quotient.factor
-      (Ideal.span_singleton_le_span_singleton.mpr h₁)).toMonoidHom
-      (Units.map (Ideal.Quotient.factor
-        (Ideal.span_singleton_le_span_singleton.mpr h₂)).toMonoidHom u) =
-      Units.map (Ideal.Quotient.factor
-        (Ideal.span_singleton_le_span_singleton.mpr (dvd_trans h₁ h₂))).toMonoidHom u := by
-    obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective (u : F[X] ⧸ Ideal.span {Q})
-    apply Units.ext
-    change Ideal.Quotient.factor _ (Ideal.Quotient.factor _ (u : F[X] ⧸ Ideal.span {Q})) =
-      Ideal.Quotient.factor _ (u : F[X] ⧸ Ideal.span {Q})
-    rw [← hf, Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk]
-  rw [hu]
+    inducePolyChar h₂ (inducePolyChar h₁ ψ) = inducePolyChar (dvd_trans h₁ h₂) ψ :=
+  (_root_.Polynomial.changeDirichletLevel_trans h₁ h₂ ψ).symm
 
 /-- On any polynomial $f$ coprime to $Q$, $(\mathrm{ind}_D^Q \psi)(f) = \psi(f)$. -/
 theorem inducePolyChar_polyEval_of_isCoprime {D Q : F[X]} (hDQ : D ∣ Q)
     (ψ : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) {f : F[X]} (hf : IsCoprime f Q) :
-    polyEval (inducePolyChar hDQ ψ) f = polyEval ψ f := by
-  let u : (F[X] ⧸ Ideal.span {Q})ˣ :=
-    (PaperLib.Polynomial.isUnit_quotient_span_mk_iff.mpr hf).unit
-  have hu : (u : F[X] ⧸ Ideal.span {Q}) = Ideal.Quotient.mk (Ideal.span {Q}) f := rfl
-  rw [polyEval_def, ← hu, ← coe_toUnitHom, toUnitHom_inducePolyChar, MonoidHom.comp_apply,
-    coe_toUnitHom]
-  change ψ (Ideal.Quotient.factor _ (u : F[X] ⧸ Ideal.span {Q})) = polyEval ψ f
-  rw [hu, Ideal.Quotient.factor_mk, ← polyEval_def]
+    polyEval (inducePolyChar hDQ ψ) f = polyEval ψ f :=
+  _root_.Polynomial.changeDirichletLevel_eval_of_isCoprime hDQ ψ hf
 
 /-- Full polynomial evaluation formula for `PaperLib.MulChar.inducePolyChar`. -/
 theorem inducePolyChar_polyEval {D Q : F[X]} (hDQ : D ∣ Q)
@@ -518,8 +520,10 @@ theorem inducePolyChar_polyEval {D Q : F[X]} (hDQ : D ∣ Q)
 /-- Induction along $D \mid Q$ preserves evenness at infinity in both directions. -/
 @[grind =] theorem isEvenAtInfty_inducePolyChar_iff {D Q : F[X]} (hDQ : D ∣ Q)
     (ψ : MulChar (F[X] ⧸ Ideal.span {D}) ℂ) :
-    IsEvenAtInfty (inducePolyChar hDQ ψ) ↔ IsEvenAtInfty ψ :=
-  forall_congr' fun c ↦ by rw [inducePolyChar_polyEval_of_isCoprime hDQ ψ (isCoprime_C_unit c Q)]
+    IsEvenAtInfty (inducePolyChar hDQ ψ) ↔ IsEvenAtInfty ψ := by
+  rw [isEvenAtInfty_iff, isEvenAtInfty_iff]
+  exact forall_congr' fun c ↦ by
+    rw [inducePolyChar_polyEval_of_isCoprime hDQ ψ (isCoprime_C_unit c Q)]
 
 /-- Induction along $D \mid Q$ preserves oddness at infinity in both directions. -/
 @[grind =] theorem isOddAtInfty_inducePolyChar_iff {D Q : F[X]} (hDQ : D ∣ Q)
@@ -557,6 +561,51 @@ theorem isPrimitivePolyChar_iff {Q : F[X]} {χ : MulChar (F[X] ⧸ Ideal.span {Q
         ∀ ψ : MulChar (F[X] ⧸ Ideal.span {D}) ℂ, inducePolyChar hDQ ψ ≠ χ :=
   ⟨fun h D hDQ hDm hDlt ψ hψ ↦ h ⟨D, hDQ, hDm, hDlt, ψ, hψ⟩,
     fun h ⟨D, hDQ, hDm, hDlt, ψ, hψ⟩ ↦ h D hDQ hDm hDlt ψ hψ⟩
+
+/-- For any nonzero modulus $Q \neq 0$, `PaperLib.MulChar.IsPrimitivePolyChar` agrees with
+`Polynomial.IsPrimitiveDirichletChar`. -/
+theorem isPrimitivePolyChar_iff_isPrimitiveDirichletChar {Q : F[X]} (hQ : Q ≠ 0)
+    {χ : MulChar (F[X] ⧸ Ideal.span {Q}) ℂ} :
+    IsPrimitivePolyChar χ ↔ _root_.Polynomial.IsPrimitiveDirichletChar χ := by
+  constructor
+  · intro hprim
+    rw [_root_.Polynomial.isPrimitiveDirichletChar_iff]
+    intro G hfac
+    obtain ⟨hGQ, ψ, hψ⟩ := (_root_.Polynomial.factorsThrough_iff χ G).mp hfac
+    have hG0 : G ≠ 0 := ne_zero_of_dvd_ne_zero hQ hGQ
+    let G₀ : F[X] := Polynomial.C G.leadingCoeff⁻¹ * G
+    have hG₀m : G₀.Monic := by
+      dsimp only [G₀]; rw [mul_comm]
+      exact Polynomial.monic_mul_leadingCoeff_inv hG0
+    have hG₀G : G₀ ∣ G := ⟨Polynomial.C G.leadingCoeff, by
+      dsimp only [G₀]
+      calc G = Polynomial.C (G.leadingCoeff⁻¹ * G.leadingCoeff) * G := by
+            rw [inv_mul_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hG0), Polynomial.C_1, one_mul]
+        _ = (Polynomial.C G.leadingCoeff⁻¹ * G) * Polynomial.C G.leadingCoeff := by
+            rw [Polynomial.C.map_mul]; ring⟩
+    have hGG₀ : G ∣ G₀ := ⟨Polynomial.C G.leadingCoeff⁻¹, by dsimp only [G₀]; ring⟩
+    have hG₀Q : G₀ ∣ Q := dvd_trans hG₀G hGQ
+    have hnotlt : ¬ G₀.natDegree < Q.natDegree := fun hlt ↦
+      isPrimitivePolyChar_iff.mp hprim G₀ hG₀Q hG₀m hlt
+        (_root_.Polynomial.changeDirichletLevel hGG₀ ψ) (by
+          rw [inducePolyChar_eq_changeDirichletLevel,
+            ← _root_.Polynomial.changeDirichletLevel_trans hGG₀ hG₀Q ψ, hψ])
+    have hdegG₀ : G₀.natDegree = G.natDegree :=
+      Polynomial.natDegree_C_mul (inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hG0))
+    obtain ⟨E, hQE⟩ := hGQ
+    have hE0 : E ≠ 0 := right_ne_zero_of_mul (hQE ▸ hQ)
+    have hdegQ : Q.natDegree = G.natDegree + E.natDegree := by
+      rw [hQE, Polynomial.natDegree_mul hG0 hE0]
+    have hdegE : E.natDegree = 0 := by omega
+    obtain ⟨uE, huE⟩ := Polynomial.isUnit_iff_degree_eq_zero.mpr
+      ((Polynomial.degree_eq_iff_natDegree_eq hE0).mpr hdegE)
+    exact ⟨(uE⁻¹ : F[X]ˣ), by rw [hQE, ← huE, mul_assoc, Units.mul_inv, mul_one]⟩
+  · intro hprim
+    refine isPrimitivePolyChar_iff.mpr fun D hDQ hDm hDlt ψ hψ ↦ ?_
+    have hQD : Q ∣ D := (_root_.Polynomial.isPrimitiveDirichletChar_iff χ).mp hprim D
+      ((_root_.Polynomial.factorsThrough_iff χ D).mpr ⟨hDQ, ψ, hψ.symm⟩)
+    have hle := Polynomial.natDegree_le_of_dvd hQD hDm.ne_zero
+    omega
 
 /-- Modulo an irreducible $P \in F[X]$, $\chi$ is primitive if and only if $\chi \neq 1$. -/
 theorem isPrimitivePolyChar_iff_ne_one_of_irreducible {P : F[X]} (hPi : Irreducible P)
@@ -787,15 +836,15 @@ private theorem card_sub_one_mul_card_imprimitive_le {Q : F[X]}
     have hm := (Polynomial.mem_normalizedFactors_iff hQ.ne_zero).mp (Multiset.mem_toFinset.mp hP)
     exact ⟨hm.2.1, hm.1, UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors
       (Multiset.mem_toFinset.mp hP)⟩
-  have hquot_dvd : ∀ p : S, Q /ₘ p.1 ∣ Q := fun p ↦ by
-    obtain ⟨hPm, _, hPQ⟩ := hS_prop p.1 p.2
-    have hdiv := modByMonic_add_div Q p.1
+  have hquot_dvd : ∀ p : S, Q /ₘ p.val ∣ Q := fun p ↦ by
+    obtain ⟨hPm, _, hPQ⟩ := hS_prop p.val p.property
+    have hdiv := modByMonic_add_div Q p.val
     rw [(modByMonic_eq_zero_iff_dvd hPm).mpr hPQ, zero_add, mul_comm] at hdiv
-    exact ⟨p.1, hdiv.symm⟩
+    exact ⟨p.val, hdiv.symm⟩
   let _ : DecidableEq (MulChar (F[X] ⧸ Ideal.span {Q}) ℂ) := Classical.decEq _
   have hsub : ((dirichletChars Q).filter fun χ ↦ ¬ PaperLib.MulChar.IsPrimitivePolyChar χ) ⊆
       S.attach.biUnion fun p ↦
-        (dirichletChars (Q /ₘ p.1)).image (PaperLib.MulChar.inducePolyChar (hquot_dvd p)) := by
+        (dirichletChars (Q /ₘ p.val)).image (PaperLib.MulChar.inducePolyChar (hquot_dvd p)) := by
     intro χ hχ
     obtain ⟨_, hnotprim⟩ := Finset.mem_filter.mp hχ
     rw [PaperLib.MulChar.isPrimitivePolyChar_def, not_not] at hnotprim
@@ -820,33 +869,33 @@ private theorem card_sub_one_mul_card_imprimitive_le {Q : F[X]}
         PaperLib.MulChar.inducePolyChar_trans hDR (hquot_dvd ⟨P, hPS⟩) ψ⟩⟩
   have hcard_le :
       ((dirichletChars Q).filter fun χ ↦ ¬ PaperLib.MulChar.IsPrimitivePolyChar χ).card ≤
-        ∑ p ∈ S.attach, polyTotient (Q /ₘ p.1) :=
+        ∑ p ∈ S.attach, polyTotient (Q /ₘ p.val) :=
     (Finset.card_le_card hsub).trans <| Finset.card_biUnion_le.trans <|
       (Finset.sum_le_sum fun _ _ ↦ Finset.card_image_le).trans_eq <|
         Finset.sum_congr rfl fun p _ ↦ card_dirichletChars fun h0 ↦ by
           obtain ⟨c, hc⟩ := hquot_dvd p; rw [h0, zero_mul] at hc; exact hQ.ne_zero hc
   calc (Fintype.card F - 1) *
         ((dirichletChars Q).filter fun χ ↦ ¬ PaperLib.MulChar.IsPrimitivePolyChar χ).card
-      ≤ ∑ p ∈ S.attach, (Fintype.card F - 1) * polyTotient (Q /ₘ p.1) := by
+      ≤ ∑ p ∈ S.attach, (Fintype.card F - 1) * polyTotient (Q /ₘ p.val) := by
         rw [← Finset.mul_sum]; exact Nat.mul_le_mul_left _ hcard_le
     _ ≤ ∑ _p ∈ S.attach, polyTotient Q := by
         refine Finset.sum_le_sum fun p _ ↦ ?_
-        obtain ⟨hPm, hPi, hPQ⟩ := hS_prop p.1 p.2
-        have hmul : p.1 * (Q /ₘ p.1) = Q := by
-          have hdiv := modByMonic_add_div Q p.1
+        obtain ⟨hPm, hPi, hPQ⟩ := hS_prop p.val p.property
+        have hmul : p.val * (Q /ₘ p.val) = Q := by
+          have hdiv := modByMonic_add_div Q p.val
           rwa [(modByMonic_eq_zero_iff_dvd hPm).mpr hPQ, zero_add] at hdiv
-        have hndvd : ¬ p.1 ∣ (Q /ₘ p.1) := fun ⟨g, hg⟩ ↦
-          hPi.not_isUnit (hsq p.1 ⟨g, by rw [← hmul, hg]; ring⟩)
-        have hcop : IsCoprime p.1 (Q /ₘ p.1) := by
+        have hndvd : ¬ p.val ∣ (Q /ₘ p.val) := fun ⟨g, hg⟩ ↦
+          hPi.not_isUnit (hsq p.val ⟨g, by rw [← hmul, hg]; ring⟩)
+        have hcop : IsCoprime p.val (Q /ₘ p.val) := by
           rw [← isRelPrime_iff_isCoprime]; intro d ⟨c, hc⟩ hdR
           exact (hPi.isUnit_or_isUnit hc).resolve_right fun ⟨u, hu⟩ ↦
             hndvd (dvd_trans ⟨↑u⁻¹, by rw [hc, ← hu, mul_assoc, Units.mul_inv, mul_one]⟩ hdR)
-        have hP_ge : Fintype.card F - 1 ≤ polyTotient p.1 := by
+        have hP_ge : Fintype.card F - 1 ≤ polyTotient p.val := by
           rw [polyTotient_irreducible_eq_card_pow_sub_one hPi]
           exact Nat.sub_le_sub_right
             (by simpa using Nat.pow_le_pow_right Fintype.card_pos hPi.natDegree_pos) 1
-        calc (Fintype.card F - 1) * polyTotient (Q /ₘ p.1)
-            ≤ polyTotient p.1 * polyTotient (Q /ₘ p.1) := Nat.mul_le_mul_right _ hP_ge
+        calc (Fintype.card F - 1) * polyTotient (Q /ₘ p.val)
+            ≤ polyTotient p.val * polyTotient (Q /ₘ p.val) := Nat.mul_le_mul_right _ hP_ge
           _ = polyTotient Q := by rw [← polyTotient_mul_of_isCoprime hcop, hmul]
     _ = S.card * polyTotient Q := by simp [Finset.card_attach]
     _ ≤ Q.natDegree * polyTotient Q :=
@@ -928,6 +977,7 @@ theorem card_oddPrimitiveChars_X :
       PaperLib.MulChar.isPrimitivePolyChar_iff_ne_one_of_irreducible irreducible_X]
     refine ⟨fun h ↦ h.2, fun hne ↦ ⟨?_, hne⟩⟩
     rw [PaperLib.MulChar.isOddAtInfty_def]; intro heven; apply hne; ext u
+    rw [PaperLib.MulChar.isEvenAtInfty_iff] at heven
     obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective (u : F[X] ⧸ Ideal.span {(X : F[X])})
     have hrem : Ideal.Quotient.mk (Ideal.span {(X : F[X])}) f =
         Ideal.Quotient.mk (Ideal.span {(X : F[X])}) (C (f.eval 0)) := by

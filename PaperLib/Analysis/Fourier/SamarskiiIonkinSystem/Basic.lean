@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.OpenPos
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -58,6 +58,12 @@ dual system `{Y_n}_{n ≥ 0}`, parameterized by `λ_k = 2 k π`, `p = (1 - β) /
   `Fourier.eq_zero_on_Icc_of_forall_samarskiiIonkinCoeff_eq_zero`:
   completeness (uniqueness of dual expansion) in `L²(0, 1)` and `C([0, 1])` under standard
   Lean axioms.
+
+## References
+
+* G. Yu. Mehdiyeva, Y. T. Mehraliyev, E. I. Azizbayov, *Nonlinear inverse problem for
+  identifying a coefficient of the lowest term in hyperbolic equation with nonlocal conditions*,
+  arXiv:2110.15578 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1009,10 +1015,10 @@ private lemma intervalIntegrable_of_memLp_Ioc {g : ℝ → ℝ}
   (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 (hg.integrable one_le_two)
 
 private lemma fourier_unit_eq_cos_sub_sin (m : ℤ) (x : ℝ) :
-    fourier (-m) (x : AddCircle ((1 : ℝ) - 0)) =
+    AddCircle.fourier (-m) (x : AddCircle ((1 : ℝ) - 0)) =
       (Real.cos (2 * (m : ℝ) * Real.pi * x) : ℂ) -
         Complex.I * (Real.sin (2 * (m : ℝ) * Real.pi * x) : ℂ) := by
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   have harg : (2 : ℂ) * ↑Real.pi * Complex.I * ↑(-m) * ↑x / ↑((1 : ℝ) - 0) =
       ↑(-(2 * (m : ℝ) * Real.pi * x)) * Complex.I := by
     push_cast
@@ -1026,13 +1032,13 @@ private lemma fourierCoeffOn_unit_ofReal_eq_zero {g : ℝ → ℝ}
     (hg : MemLp g 2 (volume.restrict (Ioc 0 1))) (m : ℤ)
     (hcos : ∫ x in (0 : ℝ)..1, g x * Real.cos (2 * (m : ℝ) * Real.pi * x) = 0)
     (hsin : ∫ x in (0 : ℝ)..1, g x * Real.sin (2 * (m : ℝ) * Real.pi * x) = 0) :
-    fourierCoeffOn zero_lt_one (fun x ↦ (g x : ℂ)) m = 0 := by
-  rw [fourierCoeffOn_eq_integral]
+    AddCircle.fourierCoeffOn zero_lt_one (fun x ↦ (g x : ℂ)) m = 0 := by
+  rw [AddCircle.fourierCoeffOn_eq_integral]
   simp only [sub_zero, div_one, one_smul, smul_eq_mul]
   have hgc : IntervalIntegrable (fun x : ℝ ↦ (g x : ℂ)) volume 0 1 :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
       (hg.ofReal.integrable one_le_two)
-  have hrew : (fun x : ℝ ↦ fourier (-m) (x : AddCircle ((1 : ℝ) - 0)) * (g x : ℂ)) =
+  have hrew : (fun x : ℝ ↦ AddCircle.fourier (-m) (x : AddCircle ((1 : ℝ) - 0)) * (g x : ℂ)) =
       fun x : ℝ ↦ ((g x * Real.cos (2 * (m : ℝ) * Real.pi * x) : ℝ) : ℂ) -
         Complex.I * ((g x * Real.sin (2 * (m : ℝ) * Real.pi * x) : ℝ) : ℂ) := by
     ext x
@@ -1067,7 +1073,7 @@ private lemma ae_eq_zero_of_even_symm {g : ℝ → ℝ}
     (hmean : ∫ x in (0 : ℝ)..1, g x = 0)
     (hcos : ∀ k : ℕ, ∫ x in (0 : ℝ)..1, g x * Real.cos (samarskiiIonkinFreq (k + 1) * x) = 0) :
     g =ᵐ[volume.restrict (Ioc 0 1)] 0 := by
-  have hfc : ∀ m : ℤ, fourierCoeffOn zero_lt_one (fun x ↦ (g x : ℂ)) m = 0 := by
+  have hfc : ∀ m : ℤ, AddCircle.fourierCoeffOn zero_lt_one (fun x ↦ (g x : ℂ)) m = 0 := by
     intro m
     refine fourierCoeffOn_unit_ofReal_eq_zero hg m ?_ ?_
     · rcases m with k | k
@@ -1100,7 +1106,7 @@ private lemma ae_eq_zero_of_odd_symm {g : ℝ → ℝ}
     (hg : MemLp g 2 (volume.restrict (Ioc 0 1))) (hsymm : ∀ x, g (1 - x) = -g x)
     (hsin : ∀ k : ℕ, ∫ x in (0 : ℝ)..1, g x * Real.sin (samarskiiIonkinFreq (k + 1) * x) = 0) :
     g =ᵐ[volume.restrict (Ioc 0 1)] 0 := by
-  have hfc : ∀ m : ℤ, fourierCoeffOn zero_lt_one (fun x ↦ (g x : ℂ)) m = 0 := by
+  have hfc : ∀ m : ℤ, AddCircle.fourierCoeffOn zero_lt_one (fun x ↦ (g x : ℂ)) m = 0 := by
     intro m
     refine fourierCoeffOn_unit_ofReal_eq_zero hg m ?_ ?_
     · exact integral_anti_symm_eq_zero fun x ↦ by

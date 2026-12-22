@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.MeasureTheory.Function.SchwarzRearrangement
 
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -369,7 +370,7 @@ theorem lt_symmIncreasingRearr_iff (μ : Measure E) (Ω : Set E) {f : E → ℝ�
     refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun h ↦ ?_⟩
     · rw [lt_iSup_iff] at hs
       exact hs.1.trans_le (measure_mono fun _ hy ↦ hs.2.trans hy)
-    · obtain ⟨s, hts, hs⟩ := TauCeti.exists_lt_lt_measure_setOf_lt (μ.restrict Ω) h
+    · obtain ⟨s, hts, hs⟩ := (μ.restrict Ω).exists_lt_lt_measure_setOf_lt h
       exact ⟨s, lt_iSup_iff.2 ⟨hs, hts⟩⟩
   · simp [symmIncreasingRearr_eq_zero_of_notMem μ f hx, hx]
 

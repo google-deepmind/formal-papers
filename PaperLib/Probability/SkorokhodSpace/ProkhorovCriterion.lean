@@ -8,6 +8,7 @@ import PaperLib.Probability.SkorokhodSpace.Convergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.Topology.Baire.Lemmas
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.Clopen
 
 /-!
@@ -48,6 +49,11 @@ Borel state spaces $E$:
   `SkorokhodSpace.tendsto_probabilityMeasure_of_isTightMeasureSet_of_clopen_piSystem`.
 - **Concrete witnesses**: `SkorokhodSpace.exists_distinct_jump_paths_prod_real`,
   `SkorokhodSpace.exists_tendsto_dirac_skorokhod_int_of_clopen_piSystem`.
+
+## References
+
+* Tyler Pierce, David Weisbart, *Brownian Motion in the $p$-Adic Integers is a Limit of Discrete
+  Time Random Walks*, arXiv:2407.05561 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +196,7 @@ private lemma exists_mem_Ico_of_partition {k : ℕ} {t : Fin (k + 2) → ℝ}
   have hm_lt : m < Fin.last (k + 1) := by
     by_contra! hge
     rw [le_antisymm (Fin.le_last m) hge] at hm_le; linarith
-  let j : Fin (k + 1) := ⟨m.1, hm_lt⟩
+  let j : Fin (k + 1) := ⟨m.val, hm_lt⟩
   have hj_cast : j.castSucc = m := Fin.ext rfl
   refine ⟨j, hj_cast.symm ▸ hm_le, ?_⟩
   by_contra! hle
@@ -302,7 +308,8 @@ private lemma finite_jumpDist_ge_on_Iic {E : Type*} [PseudoMetricSpace E]
   by_contra hnot
   have ht_lt : (t : ℝ) < (s (Fin.last (k + 1)) : ℝ) := by
     rw [hs_last]; push_cast; linarith [NNReal.coe_le_coe.mpr htT]
-  rcases exists_mem_Ico_of_partition (t := fun i ↦ (s i : ℝ)) (by simp [hs0]) t.2 ht_lt with
+  rcases exists_mem_Ico_of_partition (t := fun i ↦ (s i : ℝ)) (by simp [hs0])
+      t.val_nonneg ht_lt with
     ⟨j, hj1, hj2⟩
   have hj1' : s j.castSucc ≤ t := NNReal.coe_le_coe.mp hj1
   have hj2' : t < s j.succ := NNReal.coe_lt_coe.mp hj2
@@ -347,7 +354,7 @@ theorem countable_not_ae_continuousAt_eval {E : Type*} [PseudoMetricSpace E] [Se
   by_contra hinf
   have : Infinite (T N m r) := Set.infinite_coe_iff.mpr hinf
   let emb : ℕ ↪ T N m r := Infinite.natEmbedding (T N m r)
-  let seq (k : ℕ) : ℝ≥0 := (emb k).1
+  let seq (k : ℕ) : ℝ≥0 := (emb k).val
   let A (k : ℕ) : Set (SkorokhodSpace E) := {x | 1 / ((m : ℝ) + 1) ≤ jumpDist x (seq k)}
   let B (K : ℕ) : Set (SkorokhodSpace E) := ⋃ k : ℕ, ⋃ (_ : K ≤ k), A k
   have hB_meas : ∀ K, NullMeasurableSet (B K) μ := fun K ↦
@@ -358,7 +365,7 @@ theorem countable_not_ae_continuousAt_eval {E : Type*} [PseudoMetricSpace E] [Se
     exact mem_iUnion.mpr ⟨k, mem_iUnion.mpr ⟨hKM.trans hkM, hxk⟩⟩
   have hlb : ∀ K, ENNReal.ofReal (1 / ((r : ℝ) + 1)) ≤ μ (B K) := fun K ↦ by
     have hsubK : A K ⊆ B K := fun x hx ↦ mem_iUnion.mpr ⟨K, mem_iUnion.mpr ⟨le_rfl, hx⟩⟩
-    exact (ENNReal.ofReal_le_ofReal (emb K).2.2.2).trans
+    exact (ENNReal.ofReal_le_ofReal (emb K).property.2.2).trans
       (by rw [MeasureTheory.ofReal_measureReal]; exact measure_mono hsubK)
   have hinter_pos : 0 < μ (⋂ K, B K) := lt_of_lt_of_le (ENNReal.ofReal_pos.mpr (by positivity))
     (ge_of_tendsto (tendsto_measure_iInter_atTop hB_meas hB_anti ⟨0, measure_ne_top μ _⟩)
@@ -370,7 +377,7 @@ theorem countable_not_ae_continuousAt_eval {E : Type*} [PseudoMetricSpace E] [Se
   have hseq_inj : Function.Injective seq := fun _ _ h ↦ emb.injective (Subtype.ext h)
   exact (hinf_k.image hseq_inj.injOn)
     ((finite_jumpDist_ge_on_Iic x (N : ℝ≥0) (by positivity : (0 : ℝ) < 1 / ((m : ℝ) + 1))).subset
-      (by rintro _ ⟨k, hxk, rfl⟩; exact ⟨(emb k).2.1, (emb k).2.2.1, hxk⟩))
+      (by rintro _ ⟨k, hxk, rfl⟩; exact ⟨(emb k).property.1, (emb k).property.2.1, hxk⟩))
 
 private def finDimCylinderSetsOf (E : Type*) [TopologicalSpace E] [MeasurableSpace E] :
     Set (Set (SkorokhodSpace E)) :=
@@ -393,11 +400,11 @@ private lemma isPiSystem_finDimCylinderSetsOf (E : Type*) [TopologicalSpace E] [
     Measurable.of_eval fun i ↦ measurable_pi_apply (idx₁ i)
   have hp₂ : Measurable (fun w : Fin F.card → E ↦ fun j ↦ w (idx₂ j)) :=
     Measurable.of_eval fun j ↦ measurable_pi_apply (idx₂ j)
-  refine ⟨F.card, Finset.Nonempty.card_pos hF_ne, fun k ↦ (u k).1, fun _ _ h ↦ u.strictMono h,
+  refine ⟨F.card, Finset.Nonempty.card_pos hF_ne, fun k ↦ (u k).val, fun _ _ h ↦ u.strictMono h,
     (fun w i ↦ w (idx₁ i)) ⁻¹' B₁ ∩ (fun w j ↦ w (idx₂ j)) ⁻¹' B₂,
     (hp₁ hB₁).inter (hp₂ hB₂), ?_⟩
-  have hidx₁ : ∀ i, (u (idx₁ i)).1 = t₁ i := fun i ↦ congrArg Subtype.val (u.apply_symm_apply _)
-  have hidx₂ : ∀ j, (u (idx₂ j)).1 = t₂ j := fun j ↦ congrArg Subtype.val (u.apply_symm_apply _)
+  have hidx₁ : ∀ i, (u (idx₁ i)).val = t₁ i := fun i ↦ congrArg Subtype.val (u.apply_symm_apply _)
+  have hidx₂ : ∀ j, (u (idx₂ j)).val = t₂ j := fun j ↦ congrArg Subtype.val (u.apply_symm_apply _)
   ext x; simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, hidx₁, hidx₂]
 
 private lemma measurable_eval_cylindrical {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
@@ -513,10 +520,9 @@ theorem measure_eq_of_map_eval_dense {E : Type*} [MetricSpace E] [SeparableSpace
     hmt.aemeasurable (Eventually.of_forall hpoint)).tendsto
   have hν := (tendstoInDistribution_of_ae_tendsto (μ' := ν) (fun n ↦ (hms n).aemeasurable)
     hmt.aemeasurable (Eventually.of_forall hpoint)).tendsto
-  rw [show (fun n ↦
-      (⟨μ.map (fun x i ↦ x (s n i)), inferInstance⟩ : ProbabilityMeasure (Fin k → E))) =
-      fun n ↦ ⟨ν.map (fun x i ↦ x (s n i)), inferInstance⟩ by
-    ext n : 1; exact ProbabilityMeasure.toMeasure_injective (h k (s n) (hsT n))] at hμ
+  rw [show (fun n ↦ (Measure.map (fun x i ↦ x (s n i)) μ).toProbabilityMeasure) =
+      fun n ↦ (Measure.map (fun x i ↦ x (s n i)) ν).toProbabilityMeasure by
+    funext n; congr 1; exact h k (s n) (hsT n)] at hμ
   exact congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique hμ hν)
 
 end FixedDiscontinuitiesAndUniqueness
@@ -667,7 +673,7 @@ private lemma isPiSystem_clopenCylSets {E : Type*} [TopologicalSpace E]
   let m : ℕ := F.card - 1
   have hm : F.card = m + 1 := (Nat.sub_add_cancel hF_pos).symm
   let e : Fin (m + 1) ≃o F := F.orderIsoOfFin hm
-  let t : Fin (m + 1) → ℝ≥0 := fun r ↦ (e r).1
+  let t : Fin (m + 1) → ℝ≥0 := fun r ↦ (e r).val
   have ht_mono : StrictMono t := fun _ _ h ↦ e.strictMono h
   have he0 : e 0 ≤ ⟨0, h0F⟩ := by simpa using e.monotone (Fin.zero_le (e.symm ⟨0, h0F⟩))
   have ht0 : t 0 = 0 := le_antisymm (Subtype.coe_le_coe.mpr he0) zero_le
@@ -743,7 +749,7 @@ private lemma generateFrom_clopenCylSets_eq {E : Type*} [TopologicalSpace E] [Me
     rintro _ ⟨U, hU, rfl⟩
     rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ t₀) with rfl | ht₀
     · refine MeasurableSpace.measurableSet_generateFrom
-        ⟨0, ![0], ![U], fun i j hij ↦ (lt_irrefl _ (Fin.ext (by omega : i.1 = j.1) ▸ hij)).elim,
+        ⟨0, ![0], ![U], fun i j hij ↦ (lt_irrefl _ (Fin.ext (by omega : i.val = j.val) ▸ hij)).elim,
           rfl, fun i ↦ by fin_cases i; exact hU, by ext x; simp⟩
     · refine MeasurableSpace.measurableSet_generateFrom
         ⟨1, ![0, t₀], ![Set.univ, U], Fin.strictMono_iff_lt_succ.mpr fun j ↦ by
@@ -1078,8 +1084,10 @@ private noncomputable def pwLinearTimeChange {k : ℕ} {t s : Fin (k + 2) → �
   exact
     { toFun := fun x ↦ ⟨pwLinearHalfLine k t s x, hnn ht0 ht hs0 hs x⟩
       invFun := fun y ↦ ⟨pwLinearHalfLine k s t y, hnn hs0 hs ht0 ht y⟩
-      left_inv := fun x ↦ NNReal.coe_injective (pwLinearHalfLine_left_inv ht0 ht hs0 hs x.2)
-      right_inv := fun y ↦ NNReal.coe_injective (pwLinearHalfLine_left_inv hs0 hs ht0 ht y.2)
+      left_inv := fun x ↦
+        NNReal.coe_injective (pwLinearHalfLine_left_inv ht0 ht hs0 hs x.val_nonneg)
+      right_inv := fun y ↦
+        NNReal.coe_injective (pwLinearHalfLine_left_inv hs0 hs ht0 ht y.val_nonneg)
       map_rel_iff' := fun {x y} ↦
         ⟨fun h ↦ by
           have h1 : pwLinearHalfLine k s t (pwLinearHalfLine k t s x) ≤
@@ -1199,7 +1207,7 @@ theorem exists_tendsto_dirac_skorokhod_int_of_clopen_piSystem :
           rw [h0]; exact (abs_nonneg (1 - (p n : ℝ))).trans hpn_sub.le
         · dsimp only [q, s]; exact hpn_sub.le
         · have h2 : |s ⟨2, by decide⟩ - q ⟨2, by decide⟩| = 0 := by simp [q, s]
-          rw [h2]; exact (abs_nonneg (1 - (p n : ℝ))).trans hpn_sub.le) t.2
+          rw [h2]; exact (abs_nonneg (1 - (p n : ℝ))).trans hpn_sub.le) t.val_nonneg
     · have hγp : γ (p n) = 1 := NNReal.coe_injective <| by
         rw [hγ_apply]
         have hnode := pwLinearHalfLine_apply_node (t := q) (s := s) hq_mono rfl (1 : Fin 3)

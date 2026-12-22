@@ -79,6 +79,11 @@ annulus/disc rotation-rigidity theorems on top of `PaperLib.Dynamics.Complex.Bla
   `Complex.blaschkeFactor_half_pole_sharpness`,
   `Complex.const_one_not_surjOn_closedBall_witness`,
   `Complex.I_mul_dilated_ball_witness`
+
+## References
+
+* I. Chalendar, L. Oger, J. R. Partington, *Linear isometries of Hol(D)*, arXiv:2402.14671
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

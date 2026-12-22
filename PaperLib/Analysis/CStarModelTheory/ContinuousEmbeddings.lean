@@ -642,7 +642,7 @@ private lemma exists_unitBall_mem_of_dense_directed {A : Type u} [CStarAlgebra A
       · exact h1
       · exact (hle k hks).trans h2
   obtain ⟨C, hC, hle⟩ := hfin Finset.univ
-  refine ⟨C, hC, fun k ↦ ⟨(xk k : A), hle k (Finset.mem_univ k) (xk k).2⟩,
+  refine ⟨C, hC, fun k ↦ ⟨(xk k : A), hle k (Finset.mem_univ k) (xk k).property⟩,
     fun k ↦ hxk_norm k, fun k ↦ hxk_close k⟩
 
 private lemma eval_le_of_isForallExists_directed {A : Type u} [CStarAlgebra A]

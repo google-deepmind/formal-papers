@@ -11,6 +11,7 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 import Mathlib.Tactic.Ring
+import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
 # Variable Swaps, Divided Differences, and Cherednik Operators
@@ -31,6 +32,11 @@ nonsymmetric Jack polynomials, see
 - `TauCeti.cherednikOp_comp_adjSwap`, `TauCeti.cherednikOp_succ_comp_adjSwap`,
   `TauCeti.cherednikOp_comp_swapVar_of_same_side`, `TauCeti.cherednikOp_comp_adjSwap_of_ne`:
   Hecke relations (`eq:Hecke`).
+
+## References
+
+* Tigran Hakobyan, *Dunkl symplectic algebra in generalized Calogero models*, arXiv:2306.17677
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,25 +145,25 @@ theorem rename_swapVar {τ : Type*} (e : σ ≃ τ) (i j : σ) (f : MvPolynomial
         Equiv.swap_apply_of_ne_of_ne (e.injective.ne h1) (e.injective.ne h2)]
 
 /-- The adjacent transposition $s_i$ on `MvPolynomial (Fin N) R` swapping `X i` and `X (i + 1)`. -/
-@[expose] noncomputable def adjSwap {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N) :
+@[expose] noncomputable def adjSwap {N : ℕ} (i : Fin N) (hi : i.val + 1 < N) :
     MvPolynomial (Fin N) R ≃ₐ[R] MvPolynomial (Fin N) R :=
-  swapVar i ⟨i.1 + 1, hi⟩
+  swapVar i ⟨i.val + 1, hi⟩
 
-theorem adjSwap_def {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N) :
-    adjSwap (R := R) i hi = swapVar i ⟨i.1 + 1, hi⟩ := rfl
+theorem adjSwap_def {N : ℕ} (i : Fin N) (hi : i.val + 1 < N) :
+    adjSwap (R := R) i hi = swapVar i ⟨i.val + 1, hi⟩ := rfl
 
 @[simp, grind =]
-theorem adjSwap_apply {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N) (f : MvPolynomial (Fin N) R) :
-    adjSwap i hi f = swapVar i ⟨i.1 + 1, hi⟩ f := rfl
+theorem adjSwap_apply {N : ℕ} (i : Fin N) (hi : i.val + 1 < N) (f : MvPolynomial (Fin N) R) :
+    adjSwap i hi f = swapVar i ⟨i.val + 1, hi⟩ f := rfl
 
 @[grind =]
-theorem adjSwap_adjSwap {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N) (f : MvPolynomial (Fin N) R) :
+theorem adjSwap_adjSwap {N : ℕ} (i : Fin N) (hi : i.val + 1 < N) (f : MvPolynomial (Fin N) R) :
     adjSwap i hi (adjSwap i hi f) = f :=
-  swapVar_swapVar i ⟨i.1 + 1, hi⟩ f
+  swapVar_swapVar i ⟨i.val + 1, hi⟩ f
 
-theorem adjSwap_symm {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N) :
+theorem adjSwap_symm {N : ℕ} (i : Fin N) (hi : i.val + 1 < N) :
     (adjSwap (R := R) i hi).symm = adjSwap i hi :=
-  swapVar_symm i ⟨i.1 + 1, hi⟩
+  swapVar_symm i ⟨i.val + 1, hi⟩
 
 end SwapVar
 
@@ -228,13 +234,13 @@ private lemma eq_stripPair_add {i j : σ} (hij : i ≠ j) (m : σ →₀ ℕ) :
     m = stripPair i j m + Finsupp.single i (m i) + Finsupp.single j (m j) := by
   classical
   ext k
-  simp only [stripPair, Finsupp.add_apply, Finsupp.coe_update, Function.update_apply,
+  simp only [stripPair, add_apply, Finsupp.coe_update, Function.update_apply,
     Finsupp.single_apply]
   rcases eq_or_ne k j with rfl | hkj
-  · simp [hij]
+  · simp [hij.symm]
   · rcases eq_or_ne k i with rfl | hki
-    · simp [hkj.symm]
-    · simp [hkj, hki, Ne.symm hki, Ne.symm hkj]
+    · simp [hkj]
+    · simp [hkj, hki]
 
 private lemma monomial_eq_stripPair_mul_pow {i j : σ} (hij : i ≠ j) (m : σ →₀ ℕ) :
     (monomial m (1 : R)) =
@@ -345,35 +351,9 @@ theorem mul_divDiff (i j : σ) (f : MvPolynomial σ R) :
     rw [divDiff_monomial_private, mul_smul_comm, mul_divDiffMonomial, hswap, hsmul, ← smul_sub]
   | add f g hf hg => rw [map_add, mul_add, hf, hg, map_add]; ring
 
-/-- Over any commutative ring $R$, $X_i - X_j$ ($i \neq j$) is regular. -/
-lemma isRegular_X_sub_X {i j : σ} (hij : i ≠ j) :
-    IsRegular (X i - X j : MvPolynomial σ R) := by
-  classical
-  let φ : MvPolynomial σ R →ₐ[R] MvPolynomial σ R :=
-    aeval (fun k ↦ if k = i then X i - X j else X k)
-  let ψ : MvPolynomial σ R →ₐ[R] MvPolynomial σ R :=
-    aeval (fun k ↦ if k = i then X i + X j else X k)
-  have hcomp : ψ.comp φ = AlgHom.id R _ := algHom_ext fun k ↦ by
-    by_cases hki : k = i
-    · subst hki; simp [φ, ψ, hij.symm]
-    · simp [φ, ψ, hki]
-  have hcomp' : φ.comp ψ = AlgHom.id R _ := algHom_ext fun k ↦ by
-    by_cases hki : k = i
-    · subst hki; simp [φ, ψ, hij.symm]
-    · simp [φ, ψ, hki]
-  let e : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R := AlgEquiv.ofAlgHom φ ψ hcomp' hcomp
-  have he : e (X i) = X i - X j := by simp [e, φ]
-  suffices hleft : IsLeftRegular (X i - X j : MvPolynomial σ R) from
-    ⟨hleft, hleft.right_of_commute (Commute.all _)⟩
-  intro f g hfg
-  apply e.symm.injective
-  apply (isRegular_X (n := i)).left
-  apply e.injective
-  simpa only [map_mul, he, AlgEquiv.apply_symm_apply] using hfg
-
 theorem eq_divDiff_of_mul_eq {i j : σ} (hij : i ≠ j) {f g : MvPolynomial σ R}
     (h : (X i - X j) * g = f - swapVar i j f) : g = divDiff i j f :=
-  (isRegular_X_sub_X hij).left (h.trans (mul_divDiff i j f).symm)
+  (TauCeti.isRegular_X_sub_X hij).left (h.trans (mul_divDiff i j f).symm)
 
 @[simp, grind =]
 theorem divDiff_self (i : σ) : divDiff (R := R) i i = 0 := by
@@ -448,7 +428,7 @@ theorem swapVar_divDiff (i j : σ) (f : MvPolynomial σ R) :
     swapVar i j (divDiff i j f) = divDiff i j f := by
   by_cases hij : i = j
   · subst hij; simp
-  · apply (isRegular_X_sub_X hij).left
+  · apply (TauCeti.isRegular_X_sub_X hij).left
     calc (X i - X j) * swapVar i j (divDiff i j f)
         = - (swapVar i j ((X i - X j) * divDiff i j f)) := by
           rw [map_mul, map_sub, swapVar_X_left, swapVar_X_right]; ring
@@ -487,8 +467,8 @@ theorem divDiff_comm_of_disjoint {i j a b : σ} (hia : i ≠ a) (hib : i ≠ b)
   · subst hij; simp
   by_cases hab : a = b
   · subst hab; simp
-  apply (isRegular_X_sub_X hij).left
-  apply (isRegular_X_sub_X hab).left
+  apply (TauCeti.isRegular_X_sub_X hij).left
+  apply (TauCeti.isRegular_X_sub_X hab).left
   have hfix1 : swapVar i j (X a - X b : MvPolynomial σ R) = X a - X b := by
     rw [map_sub, swapVar_X_of_ne hia.symm hja.symm, swapVar_X_of_ne hib.symm hjb.symm]
   have hfix2 : swapVar a b (X i - X j : MvPolynomial σ R) = X i - X j := by
@@ -709,11 +689,11 @@ private lemma swapVar_X_mul_divDiff {σ : Type*} [DecidableEq σ] (a b k i j : �
   rw [map_mul, swapVar_X, swapVar_divDiff_of]
 
 /-- First Hecke relation (`eq:Hecke`): $\xi_i(s_i f) - s_i(\xi_{i+1} f) = \theta f$. -/
-theorem cherednikOp_comp_adjSwap {N : ℕ} (θ : R) (i : Fin N) (hi : i.1 + 1 < N)
+theorem cherednikOp_comp_adjSwap {N : ℕ} (θ : R) (i : Fin N) (hi : i.val + 1 < N)
     (f : MvPolynomial (Fin N) R) :
-    cherednikOp N θ i (adjSwap i hi f) - adjSwap i hi (cherednikOp N θ ⟨i.1 + 1, hi⟩ f) =
+    cherednikOp N θ i (adjSwap i hi f) - adjSwap i hi (cherednikOp N θ ⟨i.val + 1, hi⟩ f) =
       θ • f := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   have hii' : i < i' := by simp [i', Fin.lt_def]
   have hIio : Iio i' = insert i (Iio i) := by
     ext j; simp only [mem_Iio, mem_insert, Fin.ext_iff, Fin.lt_def, i']; omega
@@ -774,9 +754,9 @@ theorem cherednikOp_comp_adjSwap {N : ℕ} (θ : R) (i : Fin N) (hi : i.1 + 1 < 
     _ = C θ * f := by ring
 
 /-- Second Hecke relation (`eq:Hecke`): $\xi_{i+1}(s_i f) - s_i(\xi_i f) = -\theta f$. -/
-theorem cherednikOp_succ_comp_adjSwap {N : ℕ} (θ : R) (i : Fin N) (hi : i.1 + 1 < N)
+theorem cherednikOp_succ_comp_adjSwap {N : ℕ} (θ : R) (i : Fin N) (hi : i.val + 1 < N)
     (f : MvPolynomial (Fin N) R) :
-    cherednikOp N θ ⟨i.1 + 1, hi⟩ (adjSwap i hi f) - adjSwap i hi (cherednikOp N θ i f) =
+    cherednikOp N θ ⟨i.val + 1, hi⟩ (adjSwap i hi f) - adjSwap i hi (cherednikOp N θ i f) =
       -(θ • f) := by
   have h := congrArg (adjSwap i hi) (cherednikOp_comp_adjSwap θ i hi (adjSwap i hi f))
   simp only [map_sub, adjSwap_adjSwap, map_smul] at h
@@ -837,11 +817,11 @@ theorem cherednikOp_comp_swapVar_of_same_side {N : ℕ} (θ : R) (i a b : Fin N)
     map_mul (swapVar a b) (C _), map_mul (swapVar a b) (C _), swapVar_C, swapVar_C]
 
 /-- Far Hecke relation (`eq:Hecke`): $\xi_i s_j = s_j \xi_i$ for $j \neq i - 1, i$. -/
-theorem cherednikOp_comp_adjSwap_of_ne {N : ℕ} (θ : R) (i j : Fin N) (hj : j.1 + 1 < N)
-    (hne1 : i ≠ j) (hne2 : i.1 ≠ j.1 + 1) (f : MvPolynomial (Fin N) R) :
+theorem cherednikOp_comp_adjSwap_of_ne {N : ℕ} (θ : R) (i j : Fin N) (hj : j.val + 1 < N)
+    (hne1 : i ≠ j) (hne2 : i.val ≠ j.val + 1) (f : MvPolynomial (Fin N) R) :
     cherednikOp N θ i (adjSwap j hj f) = adjSwap j hj (cherednikOp N θ i f) := by
-  refine cherednikOp_comp_swapVar_of_same_side θ i j ⟨j.1 + 1, hj⟩ ?_ f
-  have h1 : j.1 ≠ i.1 := fun h ↦ hne1 (Fin.ext h.symm)
+  refine cherednikOp_comp_swapVar_of_same_side θ i j ⟨j.val + 1, hj⟩ ?_ f
+  have h1 : j.val ≠ i.val := fun h ↦ hne1 (Fin.ext h.symm)
   rcases Nat.lt_or_gt_of_ne h1 with hlt | hgt
   · left; exact ⟨hlt, Nat.lt_of_le_of_ne hlt hne2.symm⟩
   · right; left; exact ⟨hgt, Nat.lt_trans hgt (Nat.lt_succ_self _)⟩

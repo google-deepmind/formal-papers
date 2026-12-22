@@ -9,7 +9,13 @@ import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.FieldTheory.RatFunc.Degree
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorial
+import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
+import TauCeti.AlgebraicGeometry.AffineScheme.PrimesOver
+import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
+import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -27,18 +33,18 @@ tensor products over a field, and polynomial extensions over any commutative rin
 purely inseparable point criteria for geometric connectedness and fiber products over a field (with
 **zero** finiteness, quasi-compactness, or reducedness hypotheses):
 
-1. **Geometrically connected algebras** (`\label{def:geom-connected-algebra}`):
+1. **Geometrically connected algebras**:
    `Algebra.IsGeometricallyConnected R A`, universe-polymorphic field base change
    `Algebra.IsGeometricallyConnected.connectedSpace_tensorProduct`, and residue-field closure
    criteria.
-2. **Affine bridge, idempotents, and permanence** (`\label{thm:geom-connected-algebra-bridge}`):
+2. **Affine bridge, idempotents, and permanence**:
    `AlgebraicGeometry.geometricallyConnected_Spec_iff`, idempotent characterization, 4-way
    `List.TFAE` over fields, separably/algebraically closed criteria, injective descent, tensor
    products across arbitrary universes, and `MvPolynomial σ A` / `A[X]` over any `CommRing R`.
-3. **Rational points and fiber products** (`\label{thm:geom-connected-rational-point}`):
+3. **Rational points and fiber products**:
    geometrically connected point, purely inseparable residue field, and `k`-rational section
    criteria, plus connectedness and geometric connectedness of `pullback f g` over `Spec (.of k)`.
-4. **Nontrivial witnesses**: `ℚ[X]` and `(AdjoinRoot (X ^ 2 + 1 : ℚ[X]))[X]` over `ℚ`.
+4. **Nontrivial witnesses**: `ℚ[X]` and `(AdjoinRoot (X ^ 2 + 1: ℚ[X]))[X]` over `ℚ`.
 
 ## Main declarations
 * `Algebra.IsGeometricallyConnected`, `Algebra.isGeometricallyConnected_iff`,

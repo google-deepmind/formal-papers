@@ -178,7 +178,7 @@ theorem spectralProjGt_eq_zero_of_le {x : M} (hx : 0 ≤ x) {C : ℝ}
   have huniv : spectralSetLe a C = Set.univ := by
     ext z
     refine ⟨fun _ ↦ Set.mem_univ _, fun _ ↦ ?_⟩
-    rcases (hsr.algebraMap_image.symm ▸ z.2 :
+    rcases (hsr.algebraMap_image.symm ▸ z.property :
       (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ a) with ⟨r, hr, hrz⟩
     have hre : (z : ℂ).re = r := by rw [← hrz]; simp
     exact ⟨hre.symm ▸ spectrum_nonneg_of_nonneg ha hr, hre.symm ▸ hspec_le r hr⟩
@@ -324,12 +324,12 @@ lemma exists_fin_split_of_dimension {D : M → ℝ≥0∞}
   exact ⟨m, e, q - S, hep, hele, heo, heD, hrp, hrle, her, add_sub_cancel S q, hDr⟩
 
 private lemma shiftFin_bijective {N : ℕ} (hN : 0 < N) (b : Fin N) :
-    Function.Bijective (fun a : Fin N ↦ (⟨(a.1 + b.1) % N, Nat.mod_lt _ hN⟩ : Fin N)) :=
+    Function.Bijective (fun a : Fin N ↦ (⟨(a.val + b.val) % N, Nat.mod_lt _ hN⟩ : Fin N)) :=
   Finite.injective_iff_bijective.mp fun a₁ a₂ h ↦ by
     apply Fin.ext
-    have ha₁ := a₁.2; have ha₂ := a₂.2; have hb := b.2
-    have hmod : (a₁.1 + b.1) % N = (a₂.1 + b.1) % N := Fin.mk.inj h
-    by_cases h1 : a₁.1 + b.1 < N <;> by_cases h2 : a₂.1 + b.1 < N
+    have ha₁ := a₁.isLt; have ha₂ := a₂.isLt; have hb := b.isLt
+    have hmod : (a₁.val + b.val) % N = (a₂.val + b.val) % N := Fin.mk.inj h
+    by_cases h1 : a₁.val + b.val < N <;> by_cases h2 : a₂.val + b.val < N
     · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hmod; omega
     · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_sub_mod (not_lt.mp h2),
         Nat.mod_eq_of_lt (by omega)] at hmod; omega
@@ -411,7 +411,7 @@ private lemma exists_cyclic_shift_on_proj {D : M → ℝ≥0∞}
     calc R * W a b = R * ((e a * w a) * star (w b)) := by dsimp only [W]; rw [hw_left a]
       _ = (R * e a) * w a * star (w b) := by simp only [mul_assoc]
       _ = 0 := by rw [hRe a, zero_mul, zero_mul]
-  let shift : Fin N₀ → Fin N₀ → Fin N₀ := fun b a ↦ ⟨(a.1 + b.1) % N₀, Nat.mod_lt _ hN₀⟩
+  let shift : Fin N₀ → Fin N₀ → Fin N₀ := fun b a ↦ ⟨(a.val + b.val) % N₀, Nat.mod_lt _ hN₀⟩
   let U : Fin N₀ → M := fun b ↦ R + ∑ a : Fin N₀, W (shift b a) a
   have hU_star : ∀ b, star (U b) = R + ∑ a : Fin N₀, W a (shift b a) := fun b ↦ by
     dsimp only [U]; rw [star_add, hRp.isSelfAdjoint.star_eq, star_sum]; simp_rw [hW_star]
@@ -472,7 +472,7 @@ private lemma exists_cyclic_shift_on_proj {D : M → ℝ≥0∞}
       congr 1
       have hbij : Function.Bijective (fun b : Fin N₀ ↦ shift b a) := by
         have heq : (fun b : Fin N₀ ↦ shift b a) =
-            (fun b : Fin N₀ ↦ (⟨(b.1 + a.1) % N₀, Nat.mod_lt _ hN₀⟩ : Fin N₀)) := by
+            (fun b : Fin N₀ ↦ (⟨(b.val + a.val) % N₀, Nat.mod_lt _ hN₀⟩ : Fin N₀)) := by
           ext b; simp only [shift, add_comm]
         rw [heq]; exact shiftFin_bijective hN₀ a
       exact Fintype.sum_bijective (fun b ↦ shift b a) hbij _ _ (fun _ ↦ rfl)
@@ -509,7 +509,7 @@ private lemma exists_cyclic_average_of_le_proj {D : M → ℝ≥0∞}
   have hK_real : (0 : ℝ) < K := Nat.cast_pos.mpr hK
   obtain ⟨v, hv0, hv_star, hv_mul, hv_sum, _, _⟩ :=
     exists_matrixUnits_of_dimension_inv hT hK hg₀ hDg₀
-  let shift : Fin K → Fin K → Fin K := fun d i ↦ ⟨(i.1 + d.1) % K, Nat.mod_lt _ hK⟩
+  let shift : Fin K → Fin K → Fin K := fun d i ↦ ⟨(i.val + d.val) % K, Nat.mod_lt _ hK⟩
   let V : Fin K → M := fun d ↦ ∑ i : Fin K, v (shift d i) i
   have hV_star : ∀ d, star (V d) = ∑ i : Fin K, v i (shift d i) := fun d ↦ by
     dsimp only [V]; rw [star_sum]; simp_rw [hv_star]
@@ -537,7 +537,7 @@ private lemma exists_cyclic_average_of_le_proj {D : M → ℝ≥0∞}
     rw [← hv0, hV_star d]; dsimp only [V]
     let z0 : Fin K := ⟨0, hK⟩
     have hshift0 : shift d z0 = d := by
-      apply Fin.ext; simp [shift, z0, Nat.mod_eq_of_lt d.2]
+      apply Fin.ext; simp [shift, z0, Nat.mod_eq_of_lt d.isLt]
     have h1 : (∑ i : Fin K, v (shift d i) i) * v z0 z0 = v d z0 := by
       rw [Finset.sum_mul, Finset.sum_eq_single z0]
       · simp [hv_mul, hshift0]
@@ -733,27 +733,27 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
     have hKC : (K : ℝ) * C / K = C := mul_div_cancel_left₀ C hK_real_pos.ne'
     simp only [P, hK_ne, ↓reduceIte, hKC]
     exact spectralProjGt_eq_zero_of_le hx hx_le
-  let q : Fin K → M := fun k ↦ P k.1 - P (k.1 + 1)
+  let q : Fin K → M := fun k ↦ P k.val - P (k.val + 1)
   have hqp : ∀ k, IsStarProjection (q k) := fun k ↦
-    projLe_isStarProjection_sub (hPp k.1) (hPp (k.1 + 1)) (hP_anti k.1)
+    projLe_isStarProjection_sub (hPp k.val) (hPp (k.val + 1)) (hP_anti k.val)
   have hP_le : ∀ {a b : ℕ}, a ≤ b → StarProjection.ProjLe (P b) (P a) := by
     intro a b hab
     induction hab with
     | refl => exact StarProjection.projLe_refl (hPp a)
     | @step b _ ih => exact projLe_trans (hP_anti b) ih
   have hqo : ∀ i j : Fin K, i ≠ j → q i * q j = 0 := by
-    have hlt : ∀ i j : Fin K, i.1 < j.1 → q i * q j = 0 := fun i j hij ↦ by
-      have h1 : StarProjection.ProjLe (P j.1) (P (i.1 + 1)) := hP_le hij
-      have h2 : StarProjection.ProjLe (P (j.1 + 1)) (P (i.1 + 1)) :=
+    have hlt : ∀ i j : Fin K, i.val < j.val → q i * q j = 0 := fun i j hij ↦ by
+      have h1 : StarProjection.ProjLe (P j.val) (P (i.val + 1)) := hP_le hij
+      have h2 : StarProjection.ProjLe (P (j.val + 1)) (P (i.val + 1)) :=
         hP_le (Nat.le_succ_of_le hij)
-      have h1' : StarProjection.ProjLe (P j.1) (P i.1) := hP_le hij.le
-      have h2' : StarProjection.ProjLe (P (j.1 + 1)) (P i.1) := hP_le (Nat.le_succ_of_le hij.le)
+      have h1' : StarProjection.ProjLe (P j.val) (P i.val) := hP_le hij.le
+      have h2' : StarProjection.ProjLe (P (j.val + 1)) (P i.val) := hP_le (Nat.le_succ_of_le hij.le)
       dsimp only [q]
       rw [sub_mul, mul_sub, mul_sub,
-        h1'.mul_eq_right (hPp j.1) (hPp i.1),
-        h2'.mul_eq_right (hPp (j.1 + 1)) (hPp i.1),
-        h1.mul_eq_right (hPp j.1) (hPp (i.1 + 1)),
-        h2.mul_eq_right (hPp (j.1 + 1)) (hPp (i.1 + 1))]
+        h1'.mul_eq_right (hPp j.val) (hPp i.val),
+        h2'.mul_eq_right (hPp (j.val + 1)) (hPp i.val),
+        h1.mul_eq_right (hPp j.val) (hPp (i.val + 1)),
+        h2.mul_eq_right (hPp (j.val + 1)) (hPp (i.val + 1))]
       abel
     intro i j hij
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with h | h
@@ -767,7 +767,7 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
       | zero => simp
       | succ n ih => rw [Finset.sum_range_succ, ih]; abel
     rw [htel K, hPK, sub_zero]; simp [P]
-  let s : M := ∑ k : Fin K, (((k.1 : ℝ) * C / K : ℝ) : ℂ) • q k
+  let s : M := ∑ k : Fin K, (((k.val : ℝ) * C / K : ℝ) : ℂ) • q k
   have hs_abel : s = (((C / K : ℝ) : ℂ) •
       ∑ k ∈ Finset.Ico 1 K, spectralProjGt x hx ((k : ℝ) * C / K)) := by
     have hcoeff : ∀ k : ℕ, (((k : ℝ) * C / K : ℝ) : ℂ) = (((C / K : ℝ) : ℂ) * (k : ℂ)) :=
@@ -857,7 +857,7 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
   let N₀ : ℕ := Fintype.card ι
   let equiv : Fin N₀ ≃ ι := (Fintype.equivFin ι).symm
   let e : Fin N₀ → M := fun a ↦ ek (equiv a).1 (equiv a).2
-  let c : Fin N₀ → ℝ := fun a ↦ ((equiv a).1.1 : ℝ) * C / K
+  let c : Fin N₀ → ℝ := fun a ↦ ((equiv a).1.val : ℝ) * C / K
   have hep : ∀ a, IsStarProjection (e a) := fun a ↦ hekp (equiv a).1 (equiv a).2
   have heD : ∀ a, D (e a) = (M₀ : ℝ≥0∞)⁻¹ := fun a ↦ hekD (equiv a).1 (equiv a).2
   have heo : ∀ a b : Fin N₀, a ≠ b → e a * e b = 0 := fun a b hab ↦ by
@@ -889,7 +889,7 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
     by_contra h0
     have hN0 : N₀ = 0 := Nat.eq_zero_of_not_pos h0
     have hsum0 : ∑ a : Fin N₀, e a = 0 :=
-      Finset.sum_eq_zero fun a _ ↦ (Nat.not_lt_zero a.1 (hN0 ▸ a.2)).elim
+      Finset.sum_eq_zero fun a _ ↦ (Nat.not_lt_zero a.val (hN0 ▸ a.isLt)).elim
     have hR1 : R = 1 := (sub_eq_zero.mp (he_sum.symm.trans hsum0)).symm
     have hlt : (1 : ℝ≥0∞) < (K : ℝ≥0∞)⁻¹ := by simpa [hR1, hD1] using hDR
     have hle : (K : ℝ≥0∞)⁻¹ ≤ 1 := by
@@ -905,11 +905,11 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
         _ = e a * (q (equiv a).1 * q k) * rk k := by simp only [mul_assoc]
         _ = 0 := by rw [hqo _ _ hk, mul_zero, zero_mul]
   have hs_decomp : s = (∑ a : Fin N₀, (c a : ℂ) • e a) +
-      ∑ k : Fin K, (((k.1 : ℝ) * C / K : ℝ) : ℂ) • rk k := by
+      ∑ k : Fin K, (((k.val : ℝ) * C / K : ℝ) : ℂ) • rk k := by
     dsimp only [s]
     have hre : ∑ a : Fin N₀, (c a : ℂ) • e a =
-        ∑ k : Fin K, ∑ j : Fin (mk k), (((k.1 : ℝ) * C / K : ℝ) : ℂ) • ek k j := by
-      rw [Equiv.sum_comp equiv (fun p : ι ↦ (((p.1.1 : ℝ) * C / K : ℝ) : ℂ) • ek p.1 p.2),
+        ∑ k : Fin K, ∑ j : Fin (mk k), (((k.val : ℝ) * C / K : ℝ) : ℂ) • ek k j := by
+      rw [Equiv.sum_comp equiv (fun p : ι ↦ (((p.1.val : ℝ) * C / K : ℝ) : ℂ) • ek p.1 p.2),
         Fintype.sum_sigma]
     rw [hre, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -923,7 +923,7 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
   have hμ_le : μ ≤ C := by
     have hca : ∀ a : Fin N₀, c a ≤ C := fun a ↦ by
       dsimp only [c]; rw [div_le_iff₀ hK_real_pos]
-      have : ((equiv a).1.1 : ℝ) ≤ K := by exact_mod_cast (equiv a).1.2.le
+      have : ((equiv a).1.val : ℝ) ≤ K := by exact_mod_cast (equiv a).1.isLt.le
       nlinarith
     calc μ = (N₀ : ℝ)⁻¹ * ∑ a : Fin N₀, c a := rfl
       _ ≤ (N₀ : ℝ)⁻¹ * ∑ _a : Fin N₀, C :=
@@ -932,7 +932,7 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
       _ = C := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
             ← mul_assoc, inv_mul_cancel₀ hN₀_real_pos.ne', one_mul]
-  set sRem : M := ∑ k : Fin K, (((k.1 : ℝ) * C / K : ℝ) : ℂ) • rk k
+  set sRem : M := ∑ k : Fin K, (((k.val : ℝ) * C / K : ℝ) : ℂ) • rk k
   have hsRem_R : R * sRem = sRem ∧ sRem * R = sRem := by
     have hrk_le_R : ∀ k, StarProjection.ProjLe (rk k) R := fun k ↦ by
       refine StarProjection.projLe_iff.mpr ?_
@@ -965,7 +965,7 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
     rw [hU_avg', smul_sub]
     dsimp only [E]; abel
   have hE_bounds : -((C : ℂ) • R) ≤ E ∧ E ≤ (C : ℂ) • R := by
-    have hE_eq : E = ∑ k : Fin K, (((((k.1 : ℝ) * C / K) - μ) : ℝ) : ℂ) • rk k := by
+    have hE_eq : E = ∑ k : Fin K, (((((k.val : ℝ) * C / K) - μ) : ℝ) : ℂ) • rk k := by
       dsimp only [E, sRem, R]
       rw [Finset.smul_sum, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun k _ ↦ by rw [Complex.ofReal_sub, sub_smul]
@@ -977,15 +977,15 @@ theorem exists_dixmier_unitary_average {D : M → ℝ≥0∞}
       rw [h1]
       refine finset_sum_le_sum Finset.univ fun k _ ↦ smul_le_smul_of_nonneg ?_
         (isStarProjection_nonneg (hrkp k))
-      have hk_nn : 0 ≤ (k.1 : ℝ) * C / K := by positivity
+      have hk_nn : 0 ≤ (k.val : ℝ) * C / K := by positivity
       linarith
     · have h1 : (C : ℂ) • R = ∑ k : Fin K, (C : ℂ) • rk k := by dsimp only [R]; rw [Finset.smul_sum]
       rw [h1]
       refine finset_sum_le_sum Finset.univ fun k _ ↦ smul_le_smul_of_nonneg ?_
         (isStarProjection_nonneg (hrkp k))
-      have hk_le : (k.1 : ℝ) * C / K ≤ C := by
+      have hk_le : (k.val : ℝ) * C / K ≤ C := by
         rw [div_le_iff₀ hK_real_pos]
-        have : (k.1 : ℝ) ≤ K := by exact_mod_cast k.2.le
+        have : (k.val : ℝ) ≤ K := by exact_mod_cast k.isLt.le
         nlinarith
       linarith
   -- Step 2: cover `R` by `g₀` with `D g₀ = 1 / K` and apply `exists_cyclic_average_of_le_proj`

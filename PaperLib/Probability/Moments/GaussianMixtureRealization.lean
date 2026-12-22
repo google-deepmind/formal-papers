@@ -55,6 +55,12 @@ Gaussian mixture smoothing (Theorem 9.27 of Schm\"udgen):
   `ProbabilityTheory.exists_smooth_pos_density_maxwellian_four`,
   `ProbabilityTheory.exists_smooth_pos_density_skewed_four`,
   `ProbabilityTheory.not_exists_continuous_density_rademacher_four`.
+
+## References
+
+* Erica R. Johnson, James A. Rossmanith, Christine Vaughan, *Positivity-Preserving Lax–Wendroff
+  Discontinuous Galerkin Schemes for Quadrature-Based Moment-Closure Approximations of Kinetic
+  Models*, arXiv:2111.03709 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,16 +120,16 @@ theorem exists_pos_hankelMatrix_posDef_of_continuous {u : ℝ → ℕ → ℝ} {
     ∃ δ : ℝ, 0 < δ ∧ ∀ v ∈ Set.Icc (-δ) δ, (hankelMatrix (u v) (N + 1)).PosDef := by
   have hopen : IsOpen {v : ℝ | (hankelMatrix (u v) (N + 1)).PosDef} := by
     have heq : {v : ℝ | (hankelMatrix (u v) (N + 1)).PosDef} =
-        ⋂ m : Fin (N + 1), (fun v ↦ (hankelMatrix (u v) (m.1 + 1)).det) ⁻¹' Set.Ioi 0 := by
+        ⋂ m : Fin (N + 1), (fun v ↦ (hankelMatrix (u v) (m.val + 1)).det) ⁻¹' Set.Ioi 0 := by
       ext v
       simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage, Set.mem_Ioi,
         posDef_hankelMatrix_succ_iff_forall_det_pos]
-      exact ⟨fun hv m ↦ hv m.1 (Nat.lt_succ_iff.mp m.2),
+      exact ⟨fun hv m ↦ hv m.val (Nat.lt_succ_iff.mp m.isLt),
         fun hv m hm ↦ hv ⟨m, Nat.lt_succ_iff.mpr hm⟩⟩
     rw [heq]
     refine isOpen_iInter_of_finite fun m ↦
       isOpen_Ioi.preimage (continuous_det_hankelMatrix fun k hk ↦ ?_)
-    exact hu k (hk.trans (Nat.mul_le_mul_left 2 (Nat.lt_succ_iff.mp m.2)))
+    exact hu k (hk.trans (Nat.mul_le_mul_left 2 (Nat.lt_succ_iff.mp m.isLt)))
   obtain ⟨ε, hε_pos, hball⟩ := Metric.isOpen_iff.mp hopen 0 h0
   refine ⟨ε / 2, half_pos hε_pos, fun v hv ↦ hball ?_⟩
   rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt]
@@ -601,34 +607,18 @@ open Polynomial Optimization.SumOfSquares
 
 private noncomputable def boundedDegreeUnitEquiv (d : ℕ) :
     Fin (d + 1) ≃ BoundedDegreeIndex Unit d where
-  toFun k := ⟨Finsupp.single () k.1, by simp [Nat.lt_succ_iff.mp k.2]⟩
-  invFun α := ⟨α.1 (), Nat.lt_succ_iff.mpr <| by
-    have hdeg : α.1.degree = α.1 () :=
-      (Finsupp.degree_eq_sum α.1).trans (Fintype.sum_unique _)
-    simpa [hdeg] using α.2⟩
+  toFun k := ⟨Finsupp.single () k.val, by simp [Nat.lt_succ_iff.mp k.isLt]⟩
+  invFun α := ⟨α.val (), Nat.lt_succ_iff.mpr <| by
+    have hdeg : α.val.degree = α.val () :=
+      (Finsupp.degree_eq_sum α.val).trans (Fintype.sum_unique _)
+    simpa [hdeg] using α.property⟩
   left_inv k := Fin.ext (by simp)
   right_inv α := Subtype.ext (Finsupp.ext fun () ↦ by simp)
-
-private lemma rank_mul_left_eq_of_isUnit_right {m n : Type*} [Fintype n]
-    [DecidableEq n] {A : Matrix m n ℝ} {B : Matrix n n ℝ} (hB : IsUnit B) :
-    (A * B).rank = A.rank := by
-  refine le_antisymm (Matrix.rank_mul_le_left A B) ?_
-  obtain ⟨u, rfl⟩ := hB
-  have h := Matrix.rank_mul_le_left (A * (u : Matrix n n ℝ)) (↑u⁻¹ : Matrix n n ℝ)
-  simpa [Matrix.mul_assoc] using h
-
-private lemma rank_mul_right_eq_of_isUnit_left {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] {A : Matrix m m ℝ} {B : Matrix m n ℝ} (hA : IsUnit A) :
-    (A * B).rank = B.rank := by
-  refine le_antisymm (Matrix.rank_mul_le_right A B) ?_
-  obtain ⟨u, rfl⟩ := hA
-  have h := Matrix.rank_mul_le_right (↑u⁻¹ : Matrix m m ℝ) ((u : Matrix m m ℝ) * B)
-  simpa [← Matrix.mul_assoc] using h
 
 private lemma hankelMatrix_flat_extension_psd_rank {N : ℕ} {u : ℕ → ℝ}
     (hH : (hankelMatrix u (N + 1)).PosDef) :
     let H := hankelMatrix u (N + 1)
-    let b : Fin (N + 1) → ℝ := fun i ↦ if i.1 < N then u (i.1 + N + 1) else 0
+    let b : Fin (N + 1) → ℝ := fun i ↦ if i.val < N then u (i.val + N + 1) else 0
     let u' : ℕ → ℝ := fun k ↦
       if k ≤ 2 * N then u k else if k = 2 * N + 2 then b ⬝ᵥ (H⁻¹ *ᵥ b) else 0
     (hankelMatrix u' (N + 2)).PosSemidef ∧
@@ -729,8 +719,11 @@ private lemma hankelMatrix_flat_extension_psd_rank {N : ℕ} {u : ℕ → ℝ}
         _ ≤ ((hankelMatrix u' (N + 2)).submatrix e e).rank :=
             Matrix.rank_submatrix_le _ e.symm e.symm
     refine h1.trans ?_
-    rw [hcong, rank_mul_left_eq_of_isUnit_right hU_unit,
-      rank_mul_right_eq_of_isUnit_left hUT_unit]
+    rw [hcong,
+      Matrix.rank_mul_eq_left_of_isUnit_det U (Uᵀ * M₀)
+        ((Matrix.isUnit_iff_isUnit_det U).mp hU_unit),
+      Matrix.rank_mul_eq_right_of_isUnit_det Uᵀ M₀
+        ((Matrix.isUnit_iff_isUnit_det Uᵀ).mp hUT_unit)]
     exact hrank_M₀
   have hrank_ge : N + 1 ≤ (hankelMatrix u' (N + 2)).rank := by
     have hH_sub : H = (hankelMatrix u' (N + 2)).submatrix (Fin.castAdd 1) (Fin.castAdd 1) := by
@@ -762,7 +755,7 @@ theorem exists_atomic_rep_of_posDef_hankelMatrix {N : ℕ} {u : ℕ → ℝ}
       (∀ P : ℝ[X], P.natDegree ≤ 2 * N → momentLinearMap u P = ∑ i, w i * P.eval (pts i)) ∧
       (∀ k ≤ 2 * N, ∑ i, w i * pts i ^ k = u k) := by
   let H := hankelMatrix u (N + 1)
-  let b : Fin (N + 1) → ℝ := fun i ↦ if i.1 < N then u (i.1 + N + 1) else 0
+  let b : Fin (N + 1) → ℝ := fun i ↦ if i.val < N then u (i.val + N + 1) else 0
   let u' : ℕ → ℝ := fun k ↦
     if k ≤ 2 * N then u k else if k = 2 * N + 2 then b ⬝ᵥ (H⁻¹ *ᵥ b) else 0
   obtain ⟨hH'_psd, hH'_rank⟩ := hankelMatrix_flat_extension_psd_rank hH
@@ -775,12 +768,13 @@ theorem exists_atomic_rep_of_posDef_hankelMatrix {N : ℕ} {u : ℕ → ℝ}
     ext α β
     simp only [momentMatrix_apply, Matrix.submatrix_apply, hankelMatrix_apply, L,
       LinearMap.comp_apply, AlgHom.toLinearMap_apply, toPoly]
-    have hmon : (MvPolynomial.uniqueAlgEquiv ℝ Unit) (MvPolynomial.monomial (α.1 + β.1) (1 : ℝ)) =
-        X ^ ((α.1 () : ℕ) + (β.1 () : ℕ)) := by
-      rw [MvPolynomial.uniqueAlgEquiv_monomial, Finsupp.add_apply, Subsingleton.elim default (),
+    have hmon : (MvPolynomial.uniqueAlgEquiv ℝ Unit) (MvPolynomial.monomial (α.val +
+        β.val) (1 : ℝ)) =
+        X ^ ((α.val () : ℕ) + (β.val () : ℕ)) := by
+      rw [MvPolynomial.uniqueAlgEquiv_monomial, add_apply, Subsingleton.elim default (),
         ← C_mul_X_pow_eq_monomial, C_1, one_mul]
     have hmap : ((MvPolynomial.uniqueAlgEquiv ℝ Unit).toAlgHom
-        (MvPolynomial.monomial (α.1 + β.1) (1 : ℝ))) = X ^ ((α.1 () : ℕ) + (β.1 () : ℕ)) :=
+        (MvPolynomial.monomial (α.val + β.val) (1 : ℝ))) = X ^ ((α.val () : ℕ) + (β.val () : ℕ)) :=
       hmon
     rw [hmap, momentLinearMap_X_pow]
     rfl

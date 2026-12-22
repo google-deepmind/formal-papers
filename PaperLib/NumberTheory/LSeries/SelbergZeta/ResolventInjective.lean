@@ -40,6 +40,8 @@ self-adjoint automorphic resolvent operator `resolventOp Γ (by norm_num : (1 : 
   AMS (2002), Chapters 4 and 10, DOI `10.1090/gsm/053`.
 - D. A. Hejhal, *The Selberg Trace Formula for $\mathrm{PSL}(2, \mathbb{R})$, Vol. 1*,
   Lecture Notes in Mathematics **548**, Springer (1976), Chapter 1.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +75,7 @@ private theorem resolventFun_eq_integral_greenKernel_of_invariant
   have hs0 : 0 < s := lt_trans zero_lt_one hs
   have hfd := isFundamentalDomain_dirichletDomain_I Γ
   have h1 : resolventFun Γ s Φ_Lp z =
-      ∫ ζ in dirichletDomain Γ I, (automorphicKernel Γ s z ζ : ℂ) * Φ ζ := by
+      ∫ ζ in dirichletDomain Γ UpperHalfPlane.I, (automorphicKernel Γ s z ζ : ℂ) * Φ ζ := by
     rw [resolventFun_def, ← dirichletMeasure_def]
     refine integral_congr_ae ?_
     filter_upwards [hΦ_ae] with ζ hζ
@@ -100,7 +102,8 @@ private theorem resolventFun_eq_integral_greenKernel_of_invariant
     have hle : ∀ γ : Γ,
         ∫⁻ ζ, ‖(greenKernel s (dist z (γ • ζ)) : ℂ) * Φ (γ • ζ)‖ₑ ∂(dirichletMeasure Γ) ≤
           ENNReal.ofReal C *
-            ∫⁻ ζ in dirichletDomain Γ I, ENNReal.ofReal (greenKernel s (dist z (γ • ζ))) := by
+            ∫⁻ ζ in dirichletDomain Γ UpperHalfPlane.I,
+              ENNReal.ofReal (greenKernel s (dist z (γ • ζ))) := by
       intro γ
       have hmeas_g : Measurable fun ζ : ℍ ↦ ENNReal.ofReal (greenKernel s (dist z (γ • ζ))) :=
         ((measurable_greenKernel hs0).comp
@@ -113,7 +116,8 @@ private theorem resolventFun_eq_integral_greenKernel_of_invariant
     have hsum_le : ∑' γ : Γ,
         ∫⁻ ζ, ‖(greenKernel s (dist z (γ • ζ)) : ℂ) * Φ (γ • ζ)‖ₑ ∂(dirichletMeasure Γ) ≤
       ∑' γ : Γ, ENNReal.ofReal C *
-        ∫⁻ ζ in dirichletDomain Γ I, ENNReal.ofReal (greenKernel s (dist z (γ • ζ))) :=
+        ∫⁻ ζ in dirichletDomain Γ UpperHalfPlane.I,
+          ENNReal.ofReal (greenKernel s (dist z (γ • ζ))) :=
       tsum_le_tsum hle
     rw [ENNReal.tsum_mul_left,
       ← hfd.lintegral_eq_tsum'' (fun w ↦ ENNReal.ofReal (greenKernel s (dist z w)))] at hsum_le
@@ -280,12 +284,13 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
       hf, sub_zero, map_zero, smul_zero] at hid
     exact hid
   have hfd := isFundamentalDomain_dirichletDomain_I Γ
-  have hF_comp : IsCompact (dirichletDomain Γ I) := isCompact_dirichletDomain_I Γ
-  have hF_meas : MeasurableSet (dirichletDomain Γ I) := hF_comp.isClosed.measurableSet
+  have hF_comp : IsCompact (dirichletDomain Γ UpperHalfPlane.I) := isCompact_dirichletDomain_I Γ
+  have hF_meas : MeasurableSet (dirichletDomain Γ UpperHalfPlane.I) :=
+    hF_comp.isClosed.measurableSet
   obtain ⟨ι, hι⟩ := Countable.exists_injective_nat Γ
   let A : Γ → Set ℍ := fun γ ↦
-    (γ • dirichletDomain Γ I) \
-      ⋃ (δ : Γ) (_ : ι δ < ι γ), (δ • dirichletDomain Γ I)
+    (γ • dirichletDomain Γ UpperHalfPlane.I) \
+      ⋃ (δ : Γ) (_ : ι δ < ι γ), (δ • dirichletDomain Γ UpperHalfPlane.I)
   have hA_meas : ∀ γ : Γ, MeasurableSet (A γ) := fun γ ↦
     (hF_meas.const_smul γ).diff
       (MeasurableSet.iUnion fun δ ↦ MeasurableSet.iUnion fun _ ↦ hF_meas.const_smul δ)
@@ -297,14 +302,16 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
     rcases hlt with h | h
     · exact hx2.2 (Set.mem_iUnion₂.2 ⟨γ₁, h, hx1.1⟩)
     · exact hx1.2 (Set.mem_iUnion₂.2 ⟨γ₂, h, hx2.1⟩)
-  have hA_ae : ∀ γ : Γ, A γ =ᵐ[volume] γ • dirichletDomain Γ I := by
+  have hA_ae : ∀ γ : Γ, A γ =ᵐ[volume] γ • dirichletDomain Γ UpperHalfPlane.I := by
     intro γ
     refine ae_eq_set.2 ⟨?_, ?_⟩
     · rw [Set.sdiff_eq_empty.2 Set.sdiff_subset, measure_empty]
-    · have hsub : (γ • dirichletDomain Γ I) \ A γ ⊆
-          ⋃ (δ : Γ) (_ : δ ≠ γ), (γ • dirichletDomain Γ I) ∩ (δ • dirichletDomain Γ I) := by
+    · have hsub : (γ • dirichletDomain Γ UpperHalfPlane.I) \ A γ ⊆
+          ⋃ (δ : Γ) (_ : δ ≠ γ),
+            (γ • dirichletDomain Γ UpperHalfPlane.I) ∩
+              (δ • dirichletDomain Γ UpperHalfPlane.I) := by
         intro x hx
-        have hxU : x ∈ ⋃ (δ : Γ) (_ : ι δ < ι γ), δ • dirichletDomain Γ I := by
+        have hxU : x ∈ ⋃ (δ : Γ) (_ : ι δ < ι γ), δ • dirichletDomain Γ UpperHalfPlane.I := by
           by_contra hnot
           exact hx.2 ⟨hx.1, hnot⟩
         rcases Set.mem_iUnion₂.1 hxU with ⟨δ, hδlt, hxδ⟩
@@ -316,9 +323,9 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
       rw [measure_iUnion_null_iff]
       intro hne
       exact hfd.aedisjoint hne.symm
-  have hcov_F : ∀ w : ℍ, ∃ γ : Γ, γ • w ∈ dirichletDomain Γ I := by
+  have hcov_F : ∀ w : ℍ, ∃ γ : Γ, γ • w ∈ dirichletDomain Γ UpperHalfPlane.I := by
     intro w
-    have hmem : w ∈ ⋃ γ : Γ, γ • dirichletDomain Γ I := by
+    have hmem : w ∈ ⋃ γ : Γ, γ • dirichletDomain Γ UpperHalfPlane.I := by
       rw [iUnion_smul_dirichletDomain]
       exact mem_univ w
     rcases mem_iUnion.1 hmem with ⟨γ, x, hx, hgx⟩
@@ -334,10 +341,10 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
     · intro δ hδ
       exact Set.indicator_of_notMem (fun h ↦ Set.disjoint_left.1 (hA_disj hδ) h hw) _
   have hFtilde_ae_smul : ∀ γ : Γ,
-      ∀ᵐ w ∂((volume : Measure ℍ).restrict (γ • dirichletDomain Γ I)),
+      ∀ᵐ w ∂((volume : Measure ℍ).restrict (γ • dirichletDomain Γ UpperHalfPlane.I)),
         Ftilde w = starRingEnd ℂ (f (γ⁻¹ • w)) := by
     intro γ
-    have hmem : ∀ᵐ w ∂((volume : Measure ℍ).restrict (γ • dirichletDomain Γ I)),
+    have hmem : ∀ᵐ w ∂((volume : Measure ℍ).restrict (γ • dirichletDomain Γ UpperHalfPlane.I)),
         w ∈ A γ := by
       have heq := Measure.restrict_congr_set (hA_ae γ)
       rw [← heq]
@@ -348,22 +355,22 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
     Complex.conjCLE.toContinuousLinearMap.integrable_comp ((Lp.memLp f).integrable one_le_two)
   have hmp_smul : ∀ γ : Γ,
       MeasurePreserving (fun w : ℍ ↦ γ⁻¹ • w)
-        ((volume : Measure ℍ).restrict (γ • dirichletDomain Γ I))
+        ((volume : Measure ℍ).restrict (γ • dirichletDomain Γ UpperHalfPlane.I))
         (dirichletMeasure Γ) := by
     intro γ
     have hmp0 := measurePreserving_smul (γ⁻¹ : Γ) (volume : Measure ℍ)
-    have himg : (fun w : ℍ ↦ γ⁻¹ • w) ⁻¹' (dirichletDomain Γ I) =
-        γ • dirichletDomain Γ I := by
+    have himg : (fun w : ℍ ↦ γ⁻¹ • w) ⁻¹' (dirichletDomain Γ UpperHalfPlane.I) =
+        γ • dirichletDomain Γ UpperHalfPlane.I := by
       ext w
       simp only [Set.mem_preimage, Set.mem_smul_set_iff_inv_smul_mem]
-    have hres := hmp0.restrict_preimage (s := dirichletDomain Γ I) hF_meas
+    have hres := hmp0.restrict_preimage (s := dirichletDomain Γ UpperHalfPlane.I) hF_meas
     rw [himg, ← dirichletMeasure_def] at hres
     exact hres
   have hFtilde_int_smul : ∀ γ : Γ,
-      IntegrableOn Ftilde (γ • dirichletDomain Γ I) volume := by
+      IntegrableOn Ftilde (γ • dirichletDomain Γ UpperHalfPlane.I) volume := by
     intro γ
     have hint_comp : Integrable (fun w : ℍ ↦ starRingEnd ℂ (f (γ⁻¹ • w)))
-        ((volume : Measure ℍ).restrict (γ • dirichletDomain Γ I)) :=
+        ((volume : Measure ℍ).restrict (γ • dirichletDomain Γ UpperHalfPlane.I)) :=
       ((hmp_smul γ).integrable_comp_emb (MeasurableEquiv.smul (γ⁻¹ : Γ)).measurableEmbedding).2
         hf_int
     exact hint_comp.congr (by filter_upwards [hFtilde_ae_smul γ] with w hw; exact hw.symm)
@@ -371,15 +378,15 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
     intro K hK
     have hfin := ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := Γ) hF_comp hK
     let S : Finset Γ := hfin.toFinset
-    have hK_sub : K ⊆ ⋃ γ ∈ S, γ • dirichletDomain Γ I := by
+    have hK_sub : K ⊆ ⋃ γ ∈ S, γ • dirichletDomain Γ UpperHalfPlane.I := by
       intro w hw
       obtain ⟨γ, hγ⟩ := hcov_F w
-      have hw_mem : w ∈ γ⁻¹ • dirichletDomain Γ I := ⟨γ • w, hγ, inv_smul_smul γ w⟩
+      have hw_mem : w ∈ γ⁻¹ • dirichletDomain Γ UpperHalfPlane.I := ⟨γ • w, hγ, inv_smul_smul γ w⟩
       have hγ_S : γ⁻¹ ∈ S := by
         rw [Set.Finite.mem_toFinset]
         exact ⟨w, hw_mem, hw⟩
       exact Set.mem_biUnion hγ_S hw_mem
-    have hU : IntegrableOn Ftilde (⋃ γ ∈ S, γ • dirichletDomain Γ I) volume :=
+    have hU : IntegrableOn Ftilde (⋃ γ ∈ S, γ • dirichletDomain Γ UpperHalfPlane.I) volume :=
       integrableOn_finset_iUnion.2 fun γ _ ↦ hFtilde_int_smul γ
     exact hU.mono_set hK_sub
   let U : Set (ℝ × ℝ) := univ ×ˢ Ioi (0 : ℝ)
@@ -473,7 +480,8 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
     have hfin_cov :=
       ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := Γ) hF_comp hKH_comp
     let T : Finset Γ := hfin_cov.toFinset
-    have hT_eq : ∀ z ∈ dirichletDomain Γ I, Φ z = ∑ γ ∈ T, ((ψ (γ • z) : ℝ) : ℂ) := by
+    have hT_eq : ∀ z ∈ dirichletDomain Γ UpperHalfPlane.I,
+        Φ z = ∑ γ ∈ T, ((ψ (γ • z) : ℝ) : ℂ) := by
       intro z hz
       dsimp only [Φ]
       refine tsum_eq_sum fun γ hγ ↦ ?_
@@ -582,7 +590,7 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
       refine (integral_congr_ae ?_).trans hint_eq0
       filter_upwards [hΦ_ae] with z hz
       rw [hz, RCLike.inner_apply, mul_comm]
-    have hstep1 : ∫ z in dirichletDomain Γ I, starRingEnd ℂ (f z) * Φ z = 0 := by
+    have hstep1 : ∫ z in dirichletDomain Γ UpperHalfPlane.I, starRingEnd ℂ (f z) * Φ z = 0 := by
       rw [← dirichletMeasure_def]
       have h1 : ⟪f, Φ_Lp⟫_ℂ = ∫ z, starRingEnd ℂ (f z) * Φ z ∂(dirichletMeasure Γ) := by
         rw [L2.inner_def]
@@ -591,12 +599,12 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
         rw [hz, RCLike.inner_apply, mul_comm]
       rw [← h1, hinner_zero]
     have hstep2 : ∑ γ ∈ T,
-        ∫ w in γ • dirichletDomain Γ I, ((ψ w : ℝ) : ℂ) * Ftilde w = 0 := by
-      have hsum_F : ∫ z in dirichletDomain Γ I, starRingEnd ℂ (f z) * Φ z =
-          ∑ γ ∈ T, ∫ z in dirichletDomain Γ I,
+        ∫ w in γ • dirichletDomain Γ UpperHalfPlane.I, ((ψ w : ℝ) : ℂ) * Ftilde w = 0 := by
+      have hsum_F : ∫ z in dirichletDomain Γ UpperHalfPlane.I, starRingEnd ℂ (f z) * Φ z =
+          ∑ γ ∈ T, ∫ z in dirichletDomain Γ UpperHalfPlane.I,
             starRingEnd ℂ (f z) * ((ψ (γ • z) : ℝ) : ℂ) := by
-        have hcongr : ∫ z in dirichletDomain Γ I, starRingEnd ℂ (f z) * Φ z =
-            ∫ z in dirichletDomain Γ I,
+        have hcongr : ∫ z in dirichletDomain Γ UpperHalfPlane.I, starRingEnd ℂ (f z) * Φ z =
+            ∫ z in dirichletDomain Γ UpperHalfPlane.I,
               ∑ γ ∈ T, starRingEnd ℂ (f z) * ((ψ (γ • z) : ℝ) : ℂ) := by
           refine setIntegral_congr_fun hF_meas fun z hz ↦ ?_
           rw [hT_eq z hz, Finset.mul_sum]
@@ -628,8 +636,9 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
           rw [integral_add (hint_term a) hint_s, ih]
       rw [← hstep1, hsum_F]
       refine Finset.sum_congr rfl fun γ _ ↦ ?_
-      have hchg : ∫ z in dirichletDomain Γ I, starRingEnd ℂ (f z) * ((ψ (γ • z) : ℝ) : ℂ) =
-          ∫ w in γ • dirichletDomain Γ I,
+      have hchg : ∫ z in dirichletDomain Γ UpperHalfPlane.I,
+            starRingEnd ℂ (f z) * ((ψ (γ • z) : ℝ) : ℂ) =
+          ∫ w in γ • dirichletDomain Γ UpperHalfPlane.I,
             starRingEnd ℂ (f (γ⁻¹ • w)) * ((ψ w : ℝ) : ℂ) := by
         have hmp := hmp_smul γ
         have hemb : MeasurableEmbedding (fun w : ℍ ↦ γ⁻¹ • w) :=
@@ -654,7 +663,7 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
         rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
         exact mul_le_mul_of_nonneg_right (hψ_bd w) (norm_nonneg _)
       have hbiUnion : ∫ w in ⋃ γ ∈ T, A γ, ((ψ w : ℝ) : ℂ) * Ftilde w =
-          ∑ γ ∈ T, ∫ w in γ • dirichletDomain Γ I,
+          ∑ γ ∈ T, ∫ w in γ • dirichletDomain Γ UpperHalfPlane.I,
             ((ψ w : ℝ) : ℂ) * Ftilde w := by
         rw [integral_biUnion_finset T (fun γ _ ↦ hA_meas γ)
           (fun γ₁ _ γ₂ _ hne ↦ hA_disj hne) hIntA]
@@ -662,10 +671,10 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
         rw [Measure.restrict_congr_set (hA_ae γ)]
       have hcov_ae : ∀ᵐ w ∂(volume : Measure ℍ),
           w ∉ (⋃ γ ∈ T, A γ) → ((ψ w : ℝ) : ℂ) * Ftilde w = 0 := by
-        have hnull : volume ((⋃ γ ∈ T, γ • dirichletDomain Γ I) \
+        have hnull : volume ((⋃ γ ∈ T, γ • dirichletDomain Γ UpperHalfPlane.I) \
             (⋃ γ ∈ T, A γ)) = 0 := by
-          have hsub : (⋃ γ ∈ T, γ • dirichletDomain Γ I) \ (⋃ γ ∈ T, A γ) ⊆
-              ⋃ γ ∈ (T : Set Γ), (γ • dirichletDomain Γ I) \ A γ := by
+          have hsub : (⋃ γ ∈ T, γ • dirichletDomain Γ UpperHalfPlane.I) \ (⋃ γ ∈ T, A γ) ⊆
+              ⋃ γ ∈ (T : Set Γ), (γ • dirichletDomain Γ UpperHalfPlane.I) \ A γ := by
             intro w hw
             rcases Set.mem_iUnion₂.1 hw.1 with ⟨γ, hγT, hwγ⟩
             exact Set.mem_iUnion₂.2 ⟨γ, Finset.mem_coe.2 hγT, hwγ,
@@ -675,11 +684,13 @@ theorem ker_resolventOp_eq_bot (Γ : Subgroup PSL(2, ℝ)) [IsCocompactTorsionFr
           intro γ _
           exact (ae_eq_set.1 (hA_ae γ)).2
         filter_upwards [compl_mem_ae_iff.2 hnull] with w hw hnotA
-        have hnotU : w ∉ ⋃ γ ∈ T, γ • dirichletDomain Γ I := fun hU ↦ hw ⟨hU, hnotA⟩
+        have hnotU : w ∉ ⋃ γ ∈ T, γ • dirichletDomain Γ UpperHalfPlane.I :=
+          fun hU ↦ hw ⟨hU, hnotA⟩
         have hnotKH : w ∉ KH := by
           intro hwKH
           obtain ⟨γ, hγ⟩ := hcov_F w
-          have hw_mem : w ∈ γ⁻¹ • dirichletDomain Γ I := ⟨γ • w, hγ, inv_smul_smul γ w⟩
+          have hw_mem : w ∈ γ⁻¹ • dirichletDomain Γ UpperHalfPlane.I :=
+            ⟨γ • w, hγ, inv_smul_smul γ w⟩
           have hγT : γ⁻¹ ∈ T := hfin_cov.mem_toFinset.2 ⟨w, hw_mem, hwKH⟩
           exact hnotU (Set.mem_iUnion₂.2 ⟨γ⁻¹, hγT, hw_mem⟩)
         rw [hψ_zero w hnotKH, Complex.ofReal_zero, zero_mul]

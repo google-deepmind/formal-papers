@@ -37,6 +37,11 @@ together with an explicit sharpness counterexample when anchor-color separation 
   `Optimization.LinearMIP.isSDG_amalgamate`,
   `Optimization.LinearMIP.anchoredSalvagninSDG_amalgamate_isSDG`,
   `Optimization.LinearMIP.exists_anchored_sdgs_amalgamate_not_isSDG`.
+
+## References
+
+* Christopher Hojny, Cédric Roy, *A Framework for Handling and Exploiting Symmetry in Benders
+  Decomposition*, arXiv:2511.22251 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Optimization

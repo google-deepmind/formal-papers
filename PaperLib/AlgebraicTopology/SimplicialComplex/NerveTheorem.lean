@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.AlgebraicTopology.Duality.HurewiczWhitehead
 public import PaperLib.AlgebraicTopology.SimplicialComplex.MetricComplex
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
@@ -15,41 +16,49 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.OrderedChainComplex
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 
-import all TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.OrderedChainComplex
 import Mathlib.Algebra.Category.ModuleCat.AB
+import Mathlib.Algebra.Category.ModuleCat.Colimits
+import Mathlib.Algebra.Homology.HomologicalComplexLimits
+import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 import Mathlib.Algebra.Homology.SingleHomology
 import Mathlib.Algebra.Homology.TotalComplexSymmetry
+import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.Order.RelClasses
+import Mathlib.Topology.Homotopy.HomotopyGroup
 import TauCeti.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 import TauCeti.Algebra.Homology.TotalComplex.Basic
-import TauCeti.AlgebraicTopology.Cellular.Naturality
 import TauCeti.AlgebraicTopology.Singular.Cech.Map
 import TauCeti.AlgebraicTopology.Singular.Cech.OrderedQuasiIso
 import TauCeti.AlgebraicTopology.Singular.Contractible
 
 /-!
-# The Natural Homological Nerve Theorem for Good Open Covers
+# The Natural Homological Nerve Theorem for `k`-Acyclic, `k`-Connected, and Good Open Covers
 
-This module proves the homological nerve theorem and its naturality under maps of covers for
-acyclic (in particular, good/contractible) open covers over an arbitrary coefficient ring `R`.
+This module proves the natural homological nerve theorem over an arbitrary coefficient ring `R` for
+`k`-acyclic, `k`-connected, acyclic, and good (contractible-intersection) open covers.
 
 Given an open cover `U : ι → TopologicalSpace.Opens X` of `X` by nonempty open sets whose nonempty
 finite intersections `U_s = ⋂ i ∈ s, U i` have vanishing reduced singular homology with
-`R`-coefficients (in particular, contractible), we construct a canonical isomorphism
-`H_n(|openCoverNerve U hU|; R) ≅ H_n(X; R)` via the Čech–singular double complex zig-zag:
+`R`-coefficients in degrees `q ≤ k` (in particular, `k`-connected or contractible intersections), we
+construct a canonical isomorphism `H_n(|openCoverNerve U hU|; R) ≅ H_n(X; R)` for every `n ≤ k` via
+the Čech–singular double complex zig-zag:
 1. `TauCeti.cechTotalAugmentation` gives a quasi-isomorphism `Tot(C_*(U)) ⟶ C_*(X; R)`.
 2. Degree-zero singular augmentation on each finite intersection induces a bicomplex morphism
-   `C_*(U) ⟶ L` to the row-zero nerve bicomplex `L`, which is a columnwise quasi-isomorphism by
-   acyclicity and AB4 exactness of coproducts in `ModuleCat R`, hence a quasi-isomorphism on total
-   complexes by flipping and `HomologicalComplex₂.quasiIso_total_map_of_rows`.
+   `C_*(U) ⟶ L` to the row-zero nerve bicomplex `L`, which induces isomorphisms on column homology
+   in degrees `q ≤ k` by `k`-acyclicity and AB4 exactness of coproducts in `ModuleCat R`, hence
+   induces isomorphisms on total homology in degrees `n ≤ k` by degree-bounded four-lemma induction
+   along the row-zero short exact sequence of the transposed double complex.
 3. `Tot(L)` is canonically isomorphic to `TauCeti.orderedSimplicialChainComplex`, whose homology
    identifies with the singular homology of the geometric realization via
    `TauCeti.orderedSimplicialHomologyIsoSingularHomology`.
 
 Every arrow in the zig-zag is natural under continuous maps `f : X ⟶ Y` carrying `U i` into `V i`,
-yielding exact naturality and order-free wrappers for `AbstractSimplicialComplex.nerve U hU` and
-unions `⋃ i, U i` in an ambient space.
+yielding exact naturality for `k`-acyclic, `k`-connected, acyclic, and good open covers, together
+with order-free wrappers for `AbstractSimplicialComplex.nerve U hU` and unions `⋃ i, U i` in an
+ambient space.
 
 ## Main declarations
 
@@ -58,12 +67,20 @@ unions `⋃ i, U i` in an ambient space.
 - `AbstractSimplicialComplex.orderedSimplicialHomologyIsoSingularHomology_hom_naturality`:
   naturality of `TauCeti.orderedSimplicialHomologyIsoSingularHomology` under simplexwise strictly
   monotone simplicial maps.
+- `AbstractSimplicialComplex.isNConnected_of_contractibleSpace`,
+  `AbstractSimplicialComplex.isZero_reducedSingularHomology_of_isNConnected`:
+  contractibility implies `k`-connectedness, and Hurewicz vanishing in reduced singular homology.
+- `AbstractSimplicialComplex.nerveHomologyIsoOfKAcyclic`,
+  `AbstractSimplicialComplex.nerveHomologyIsoOfKAcyclic_hom_naturality`,
+  `AbstractSimplicialComplex.nerveHomologyIsoOfKConnected`,
+  `AbstractSimplicialComplex.nerveHomologyIsoOfKConnected_hom_naturality`:
+  the natural homological nerve theorems in degrees `n ≤ k` for `k`-acyclic and `k`-connected open
+  covers.
 - `AbstractSimplicialComplex.nerveHomologyIsoOfAcyclic`,
-  `AbstractSimplicialComplex.nerveHomologyIsoOfAcyclic_hom_naturality`:
-  the natural homological nerve theorem for acyclic open covers.
-- `AbstractSimplicialComplex.nerveHomologyIso`,
+  `AbstractSimplicialComplex.nerveHomologyIsoOfAcyclic_hom_naturality`,
+  `AbstractSimplicialComplex.nerveHomologyIso`,
   `AbstractSimplicialComplex.nerveHomologyIso_hom_naturality`:
-  the natural homological nerve theorem for good (contractible-intersection) open covers.
+  the natural homological nerve theorems in all degrees for acyclic and good open covers.
 - `AbstractSimplicialComplex.isIso_singularHomology_map_nerveInclusion_of_isIso`,
   `AbstractSimplicialComplex.isIso_singularHomology_map_nerveInclusion_of_homotopyEquiv`:
   functorial isomorphism criteria for nerve inclusions.
@@ -164,51 +181,16 @@ theorem orderedSimplicialHomologyIsoSingularHomology_hom_naturality
     {K : AbstractSimplicialComplex ι} {L : AbstractSimplicialComplex κ}
     (g : PreAbstractSimplicialComplex.SimplicialMap
       K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
-    (hg : ∀ n (c : RealizationCell K n), StrictMonoOn g (↑c.1.1 : Set ι))
+    (_hg : ∀ n (c : RealizationCell K n), StrictMonoOn g (↑c.val.val : Set ι))
     (R : Type u) [Ring R] (n : ℕ) :
     HomologicalComplex.homologyMap (TauCeti.orderedSimplicialChainComplexMap R g) n ≫
         (TauCeti.orderedSimplicialHomologyIsoSingularHomology L R n).hom =
       (TauCeti.orderedSimplicialHomologyIsoSingularHomology K R n).hom ≫
         ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map
-          (TopCat.ofHom g.realizationMap) := by
-  let := realizationCWComplex K
-  let := realizationCWComplex L
-  have hcell :
-      HomologicalComplex.homologyMap (TauCeti.orderedSimplicialChainComplexMap R g) n ≫
-          HomologicalComplex.homologyMap (TauCeti.cellularChainComplexRealizationIso L R).inv n =
-        HomologicalComplex.homologyMap (TauCeti.cellularChainComplexRealizationIso K R).inv n ≫
-          HomologicalComplex.homologyMap
-            (TauCeti.cellularChainComplexMap (Set.univ : Set (Realization K))
-              (Set.univ : Set (Realization L)) g.isCellular_realizationMap (ModuleCat.of R R))
-            n := by
-    rw [← cancel_epi (HomologicalComplex.homologyMap
-        (TauCeti.cellularChainComplexRealizationIso K R).hom n),
-      ← cancel_mono (HomologicalComplex.homologyMap
-        (TauCeti.cellularChainComplexRealizationIso L R).hom n)]
-    simp only [Category.assoc, ← HomologicalComplex.homologyMap_comp,
-      g.cellularChainComplexRealizationIso_hom_naturality hg R, Iso.hom_inv_id_assoc,
-      Iso.inv_hom_id, Category.comp_id]
-  have hcw := TauCeti.cellularSingularHomologyIsoOfCWComplex_hom_naturality
-    (Set.univ : Set (Realization K)) (Set.univ : Set (Realization L))
-    g.isCellular_realizationMap (ModuleCat.of R R) n
-  have huniv :
-      (TopCat.ofHom (g.realizationMap.restrictPreimage Set.univ) :
-          TopCat.of ↥(Set.univ : Set (Realization K)) ⟶
-            TopCat.of ↥(Set.univ : Set (Realization L))) ≫
-          (TopCat.isoOfHomeo (Homeomorph.Set.univ (Realization L))).hom =
-        (TopCat.isoOfHomeo (Homeomorph.Set.univ (Realization K))).hom ≫
-          TopCat.ofHom g.realizationMap := by
-    ext x; rfl
-  change HomologicalComplex.homologyMap (TauCeti.orderedSimplicialChainComplexMap R g) n ≫
-      HomologicalComplex.homologyMap (TauCeti.cellularChainComplexRealizationIso L R).inv n ≫
-        (TauCeti.cellularSingularHomologyIsoUniv (ModuleCat.of R R) n).hom =
-    (HomologicalComplex.homologyMap (TauCeti.cellularChainComplexRealizationIso K R).inv n ≫
-      (TauCeti.cellularSingularHomologyIsoUniv (ModuleCat.of R R) n).hom) ≫
-      ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map
-        (TopCat.ofHom g.realizationMap)
-  rw [← Category.assoc, hcell, Category.assoc, TauCeti.cellularSingularHomologyIsoUniv_hom,
-    TauCeti.cellularSingularHomologyIsoUniv_hom, reassoc_of% hcw, ← Functor.map_comp, huniv,
-    Functor.map_comp, Category.assoc, Category.assoc]
+          (TopCat.ofHom g.realizationMap) :=
+  (g.isSimplicialApproximation_realizationMap_iff.mpr rfl
+    : g.IsSimplicialApproximation g.realizationMap
+  ).orderedSimplicialHomologyIsoSingularHomology_hom_naturality R n
 
 end SimplicialNaturality
 
@@ -247,7 +229,7 @@ private def singularAugZero (U : ι → Opens X) (s : (Finset ι)ᵒᵖ) :
       (nerveConstFunctor R U).obj s :=
   Sigma.desc fun τ ↦
     ModuleCat.ofHom (Finsupp.lsingle (α := PLift ((s.unop.inf U : Opens X) : Set X).Nonempty)
-      ⟨(⟨(TopCat.toSSetObj₀Equiv τ).1, (TopCat.toSSetObj₀Equiv τ).2⟩ :
+      ⟨(⟨(TopCat.toSSetObj₀Equiv τ).val, (TopCat.toSSetObj₀Equiv τ).property⟩ :
         ((s.unop.inf U : Opens X) : Set X).Nonempty)⟩)
 
 private lemma ι_singularAugZero (U : ι → Opens X) (s : (Finset ι)ᵒᵖ)
@@ -255,7 +237,7 @@ private lemma ι_singularAugZero (U : ι → Opens X) (s : (Finset ι)ᵒᵖ)
     (TopCat.toSSet.obj ((Opens.toTopCat X).obj (s.unop.inf U))).ιChainComplex τ ≫
         singularAugZero R U s =
       ModuleCat.ofHom (Finsupp.lsingle (α := PLift ((s.unop.inf U : Opens X) : Set X).Nonempty)
-        ⟨(⟨(TopCat.toSSetObj₀Equiv τ).1, (TopCat.toSSetObj₀Equiv τ).2⟩ :
+        ⟨(⟨(TopCat.toSSetObj₀Equiv τ).val, (TopCat.toSSetObj₀Equiv τ).property⟩ :
           ((s.unop.inf U : Opens X) : Set X).Nonempty)⟩) :=
   Sigma.ι_comp_desc _ τ
 
@@ -333,14 +315,11 @@ private lemma cechSingularChainsMap_comp_cechToNerveConst (U : ι → Opens X) (
   · exact (HomologicalComplex.isZero_single_obj_X (ComplexShape.down ℕ) 0
       ((nerveConstFunctor R V).obj s) (n + 1) (Nat.succ_ne_zero n)).eq_of_tgt _ _
 
-private lemma quasiIso_cechToNerveConst_app (U : ι → Opens X) (s : Finset ι)
+private lemma isIso_homologyMap_cechToNerveConst_app (U : ι → Opens X) (s : Finset ι) (q : ℕ)
     (hacyc : ((s.inf U : Opens X) : Set X).Nonempty →
-      ∀ q, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+      IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
         ((Opens.toTopCat X).obj (s.inf U)))) :
-    QuasiIso ((cechToNerveConst R U).app (op s)) := by
-  rw [quasiIso_iff]
-  intro q
-  rw [quasiIsoAt_iff_isIso_homologyMap]
+    IsIso (HomologicalComplex.homologyMap ((cechToNerveConst R U).app (op s)) q) := by
   by_cases hne : ((s.inf U : Opens X) : Set X).Nonempty
   · cases q with
     | zero =>
@@ -383,7 +362,7 @@ private lemma quasiIso_cechToNerveConst_app (U : ι → Opens X) (s : Finset ι)
           (SSet.ιHomology₀_homology₀ε (ModuleCat.of R R) τ).symm
       have : Mono (((Opens.toTopCat X).obj (s.inf U)).singularHomology₀ε (ModuleCat.of R R)) :=
         Preadditive.mono_of_isZero_kernel _
-          (by simpa only [TauCeti.reducedSingularHomologyFunctor_zero_obj] using hacyc hne 0)
+          (by simpa only [TauCeti.reducedSingularHomologyFunctor_zero_obj] using hacyc hne)
       obtain ⟨x, hx⟩ := hne
       have : Epi (((Opens.toTopCat X).obj (s.inf U)).singularHomology₀ε (ModuleCat.of R R)) :=
         SplitEpi.epi ⟨TauCeti.singularHomology₀Section (ModuleCat.of R R)
@@ -401,22 +380,18 @@ private lemma quasiIso_cechToNerveConst_app (U : ι → Opens X) (s : Finset ι)
     | succ q =>
       have hsrc : IsZero (((TauCeti.cechSingularChains U (ModuleCat.of R R)).obj (op s)).homology
           (q + 1)) :=
-        (hacyc hne (q + 1)).of_iso
+        (hacyc hne).of_iso
           ((TauCeti.reducedSingularHomologySuccIso (ModuleCat.of R R) q).app
             ((Opens.toTopCat X).obj (s.inf U))).symm
       have htgt : IsZero (((ChainComplex.single₀ (ModuleCat.{u} R)).obj
           ((nerveConstFunctor R U).obj (op s))).homology (q + 1)) :=
         HomologicalComplex.isZero_single_obj_homology _ 0 _ (q + 1) (Nat.succ_ne_zero q)
       exact ⟨0, hsrc.eq_of_src _ _, htgt.eq_of_src _ _⟩
-  · have : IsEmpty ((Opens.toTopCat X).obj (s.inf U)) := ⟨fun x ↦ hne ⟨x.1, x.2⟩⟩
+  · have : IsEmpty ((Opens.toTopCat X).obj (s.inf U)) := ⟨fun x ↦ hne ⟨x.val, x.property⟩⟩
     have hsrc :
-        IsZero (((TauCeti.cechSingularChains U (ModuleCat.of R R)).obj (op s)).homology q) := by
-      cases q with
-      | zero => exact TauCeti.isZero_singularHomologyFunctor_zero_of_isEmpty _ _
-      | succ q =>
-        exact (TauCeti.isZero_reducedSingularHomologyFunctor_of_isEmpty (ModuleCat.of R R)
-          ((Opens.toTopCat X).obj (s.inf U)) (q + 1)).of_iso
-          ((TauCeti.reducedSingularHomologySuccIso (ModuleCat.of R R) q).app _).symm
+        IsZero (((TauCeti.cechSingularChains U (ModuleCat.of R R)).obj (op s)).homology q) :=
+      TauCeti.isZero_singularHomology_of_isEmpty (ModuleCat.of R R)
+        ((Opens.toTopCat X).obj (s.inf U)) q
     have : IsEmpty (PLift ((s.inf U : Opens X) : Set X).Nonempty) := ⟨fun p ↦ hne p.down⟩
     have hz : IsZero ((nerveConstFunctor R U).obj (op s)) :=
       ModuleCat.isZero_iff_subsingleton.mpr inferInstance
@@ -441,7 +416,7 @@ private abbrev nerveBicomplex (U : ι → Opens X) :
 private def cechToNerveBicomplex (U : ι → Opens X) :
     TauCeti.cechDoubleComplex U (ModuleCat.of R R) ⟶ nerveBicomplex R U where
   f p := TauCeti.cechDoubleComplexDesc U (ModuleCat.of R R) fun s ↦
-    (cechToNerveConst R U).app (op s.1) ≫
+    (cechToNerveConst R U).app (op s.val) ≫
       (nerveConstFunctor R U ⋙ ChainComplex.single₀ (ModuleCat.{u} R)).orderedCechComplexι s
   comm' := by
     rintro _ p rfl
@@ -453,7 +428,7 @@ private def cechToNerveBicomplex (U : ι → Opens X) :
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Preadditive.comp_zsmul, Preadditive.zsmul_comp, Category.assoc,
       TauCeti.ι_cechDoubleComplexDesc]
-    have hnat := (cechToNerveConst R U).naturality (homOfLE (s.1.erase_subset i.1)).op
+    have hnat := (cechToNerveConst R U).naturality (homOfLE (s.val.erase_subset i.val)).op
     rw [← Category.assoc, ← hnat, Category.assoc]
 
 /-- The bicomplex morphism on `nerveBicomplex` induced by a map of covers. -/
@@ -471,95 +446,230 @@ private lemma cechDoubleComplexMap_comp_cechToNerveBicomplex (U : ι → Opens X
   simp only [HomologicalComplex.comp_f, TauCeti.ι_cechDoubleComplexMap_f_assoc,
     cechToNerveBicomplex, nerveBicomplexMap, TauCeti.ι_cechDoubleComplexDesc,
     TauCeti.ι_cechDoubleComplexDesc_assoc, Category.assoc, NatTrans.ι_orderedCechComplexMap_f]
-  have h := congrArg (fun η ↦ η.app (op s.1))
+  have h := congrArg (fun η ↦ η.app (op s.val))
     (cechSingularChainsMap_comp_cechToNerveConst R U V f hf)
   simp only [NatTrans.comp_app] at h
   rw [← Category.assoc, h, Category.assoc]
 
-private lemma totalFlipIso_hom_comp_total_map
+private def rowZeroShortComplexMap
     {K L : HomologicalComplex₂ (ModuleCat.{u} R) (ComplexShape.down ℕ) (ComplexShape.down ℕ)}
     (φ : K ⟶ L) :
-    (K.totalFlipIso (ComplexShape.down ℕ)).hom ≫
-        HomologicalComplex₂.total.map φ (ComplexShape.down ℕ) =
-      HomologicalComplex₂.total.map
-          (((HomologicalComplex₂.flipFunctor _ _ _).map φ) : K.flip ⟶ L.flip)
-          (ComplexShape.down ℕ) ≫
-        (L.totalFlipIso (ComplexShape.down ℕ)).hom := by
-  let ψ : K.flip ⟶ L.flip := (HomologicalComplex₂.flipFunctor _ _ _).map φ
-  change (K.totalFlipIso (ComplexShape.down ℕ)).hom ≫
-      HomologicalComplex₂.total.map φ (ComplexShape.down ℕ) =
-    HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ) ≫
-      (L.totalFlipIso (ComplexShape.down ℕ)).hom
-  refine HomologicalComplex.hom_ext _ _ fun n ↦ HomologicalComplex₂.total.hom_ext _ fun q p h ↦ ?_
-  have h' : (ComplexShape.down ℕ).π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (p, q) = n := by
-    simpa [add_comm] using h
-  have hl : K.flip.ιTotal (ComplexShape.down ℕ) q p n h ≫
-      ((K.totalFlipIso (ComplexShape.down ℕ)).hom ≫
-        HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)).f n =
-      (ComplexShape.down ℕ).σ (ComplexShape.down ℕ) (ComplexShape.down ℕ) p q •
-        (((φ.f p).f q ≫ L.ιTotal (ComplexShape.down ℕ) p q n h') :
-          (K.X p).X q ⟶ (L.total (ComplexShape.down ℕ)).X n) := by
-    rw [HomologicalComplex.comp_f, HomologicalComplex₂.ιTotal_totalFlipIso_f_hom_assoc]
-    exact (Linear.units_smul_comp _ _ _).trans
-      (congrArg (_ • ·) (HomologicalComplex₂.ιTotal_map K L φ (ComplexShape.down ℕ) p q n h'))
-  have hr : K.flip.ιTotal (ComplexShape.down ℕ) q p n h ≫
-      (HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ) ≫
-        (L.totalFlipIso (ComplexShape.down ℕ)).hom).f n =
-      (ComplexShape.down ℕ).σ (ComplexShape.down ℕ) (ComplexShape.down ℕ) p q •
-        (((φ.f p).f q ≫ L.ιTotal (ComplexShape.down ℕ) p q n h') :
-          (K.X p).X q ⟶ (L.total (ComplexShape.down ℕ)).X n) := by
-    rw [HomologicalComplex.comp_f, HomologicalComplex₂.ιTotal_map_assoc,
-      HomologicalComplex₂.ιTotal_totalFlipIso_f_hom]
-    exact Linear.comp_units_smul _ _ _
-  exact hl.trans hr.symm
+    HomologicalComplex₂.rowZeroShortComplex K ⟶ HomologicalComplex₂.rowZeroShortComplex L where
+  τ₁ := ((HomologicalComplex.eval (ModuleCat.{u} R) (ComplexShape.down ℕ) 0).mapHomologicalComplex
+    (ComplexShape.down ℕ)).map φ
+  τ₂ := HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)
+  τ₃ := HomologicalComplex.extendMap
+    (HomologicalComplex₂.total.map (HomologicalComplex₂.rowsSuccMap φ) (ComplexShape.down ℕ))
+    (ComplexShape.embeddingDownNatAdd 1)
+  comm₁₂ := HomologicalComplex.hom_ext _ _ fun n ↦ by
+    simp only [HomologicalComplex.comp_f, HomologicalComplex₂.rowZeroι_f,
+      Functor.mapHomologicalComplex_map_f, HomologicalComplex.eval_map]
+    exact (HomologicalComplex₂.ιTotal_map K L φ (ComplexShape.down ℕ) n 0 n (by simp)).symm
+  comm₂₃ := HomologicalComplex.hom_ext _ _ fun n ↦
+      HomologicalComplex₂.total.hom_ext _ fun p q h ↦ by
+    rcases q with _ | q
+    · simp only [HomologicalComplex.comp_f, HomologicalComplex₂.ιTotal_map_assoc,
+        HomologicalComplex₂.ιTotal_dropRowZero_f_zero,
+        HomologicalComplex₂.ιTotal_dropRowZero_f_zero_assoc, zero_comp, comp_zero]
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨p + q, by change p + (q + 1) = n at h; omega⟩
+      simp only [HomologicalComplex.comp_f, HomologicalComplex₂.ιTotal_map_assoc,
+        HomologicalComplex₂.ιTotal_dropRowZero_f_succ,
+        HomologicalComplex₂.ιTotal_dropRowZero_f_succ_assoc]
+      rw [HomologicalComplex.extendMap_f
+        (HomologicalComplex₂.total.map (HomologicalComplex₂.rowsSuccMap φ) (ComplexShape.down ℕ))
+        (ComplexShape.embeddingDownNatAdd 1) (ComplexShape.embeddingDownNatAdd_f 1 m),
+        Iso.inv_hom_id_assoc]
+      exact (HomologicalComplex₂.ιTotal_map_assoc (HomologicalComplex₂.rowsSucc K)
+        (HomologicalComplex₂.rowsSucc L) (HomologicalComplex₂.rowsSuccMap φ)
+        (ComplexShape.down ℕ) p q m
+        (by change p + (q + 1) = m + 1 at h; change p + q = m; omega) _).symm
 
-private lemma quasiIso_total_map_cechToNerveBicomplex (U : ι → Opens X)
+private lemma isIso_homologyMap_extendMap_of_isIso
+    {A B : ChainComplex (ModuleCat.{u} R) ℕ} (ψ : A ⟶ B) (m : ℕ)
+    (h : IsIso (HomologicalComplex.homologyMap ψ m)) :
+    IsIso (HomologicalComplex.homologyMap
+      (HomologicalComplex.extendMap ψ (ComplexShape.embeddingDownNatAdd 1)) (m + 1)) := by
+  have : IsIso (HomologicalComplex.homologyMap
+      (HomologicalComplex.extendMap ψ (ComplexShape.embeddingDownNatAdd 1)) (m + 1) ≫
+      (B.extendHomologyIso (ComplexShape.embeddingDownNatAdd 1)
+        (ComplexShape.embeddingDownNatAdd_f 1 m)).hom) := by
+    rw [HomologicalComplex.extendHomologyIso_hom_naturality]; infer_instance
+  exact IsIso.of_isIso_comp_right _
+    (B.extendHomologyIso (ComplexShape.embeddingDownNatAdd 1)
+      (ComplexShape.embeddingDownNatAdd_f 1 m)).hom
+
+private lemma isIso_homologyMap_total_map_of_epi_and_prev {n : ℕ}
+    {K L : HomologicalComplex₂ (ModuleCat.{u} R) (ComplexShape.down ℕ) (ComplexShape.down ℕ)}
+    (φ : K ⟶ L)
+    (hEpi2 : Epi (HomologicalComplex.homologyMap
+      (HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)) n))
+    (hEpiNext : Epi (HomologicalComplex.homologyMap
+      (HomologicalComplex₂.total.map (HomologicalComplex₂.rowsSuccMap φ) (ComplexShape.down ℕ)) n))
+    (hIso1 : IsIso (HomologicalComplex.homologyMap
+      (((HomologicalComplex.eval (ModuleCat.{u} R) (ComplexShape.down ℕ) 0).mapHomologicalComplex
+        (ComplexShape.down ℕ)).map φ) n))
+    (hIso3 : IsIso (HomologicalComplex.homologyMap (rowZeroShortComplexMap R φ).τ₃ n)) :
+    IsIso (HomologicalComplex.homologyMap
+      (HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)) n) := by
+  have hSK := HomologicalComplex₂.rowZeroShortComplex_shortExact K
+  have hSL := HomologicalComplex₂.rowZeroShortComplex_shortExact L
+  let Φ := rowZeroShortComplexMap R φ
+  have hEpi3 : Epi (HomologicalComplex.homologyMap Φ.τ₃ (n + 1)) :=
+    (HomologicalComplex.epi_homologyMap_extendMap_iff
+      (HomologicalComplex₂.total.map (HomologicalComplex₂.rowsSuccMap φ) (ComplexShape.down ℕ))
+      (ComplexShape.embeddingDownNatAdd_f 1 n)).mpr hEpiNext
+  have hMono : Mono (HomologicalComplex.homologyMap Φ.τ₂ n) :=
+    Abelian.mono_of_epi_of_mono_of_mono'' (by omega : 2 + 3 ≤ 5)
+      (HomologicalComplex.HomologySequence.composableArrows₅_exact hSK (n + 1) n rfl)
+      (HomologicalComplex.HomologySequence.composableArrows₅_exact hSL (n + 1) n rfl)
+      (HomologicalComplex.HomologySequence.mapComposableArrows₅ Φ hSK hSL (n + 1) n rfl)
+      2 3 4 5 rfl rfl rfl rfl hEpi3
+      (@IsIso.mono_of_iso _ _ _ _ _ hIso1) (@IsIso.mono_of_iso _ _ _ _ _ hIso3)
+  exact @isIso_of_mono_of_epi _ _ _ _ _ _ hMono hEpi2
+
+private lemma isIso_homologyMap_total_map_of_rows_le (k : ℕ) :
+    ∀ {K L : HomologicalComplex₂ (ModuleCat.{u} R) (ComplexShape.down ℕ) (ComplexShape.down ℕ)}
+      (φ : K ⟶ L),
+      (∀ q : ℕ, ∀ m ≤ k, IsIso (HomologicalComplex.homologyMap
+        (((HomologicalComplex.eval (ModuleCat.{u} R) (ComplexShape.down ℕ) q).mapHomologicalComplex
+          (ComplexShape.down ℕ)).map φ) m)) →
+      ∀ m ≤ k, IsIso (HomologicalComplex.homologyMap
+        (HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)) m) := by
+  have hne0 : ∀ j : ℕ, (ComplexShape.embeddingDownNatAdd 1).f j ≠ 0 := fun j hj ↦ by
+    simp [ComplexShape.embeddingDownNatAdd_f] at hj
+  induction k with
+  | zero =>
+    have hepi : ∀ {K L : HomologicalComplex₂ (ModuleCat.{u} R)
+          (ComplexShape.down ℕ) (ComplexShape.down ℕ)} (φ : K ⟶ L),
+        (∀ q : ℕ, IsIso (HomologicalComplex.homologyMap
+          (((HomologicalComplex.eval (ModuleCat.{u} R)
+            (ComplexShape.down ℕ) q).mapHomologicalComplex (ComplexShape.down ℕ)).map φ) 0)) →
+        Epi (HomologicalComplex.homologyMap
+          (HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)) 0) := fun {K L} φ hφ ↦ by
+      have hSL := HomologicalComplex₂.rowZeroShortComplex_shortExact L
+      let Φ := rowZeroShortComplexMap R φ
+      have hzero : IsZero ((HomologicalComplex₂.rowZeroShortComplex K).X₃.homology 0) :=
+        ((HomologicalComplex₂.rowZeroShortComplex K).X₃.sc 0).isZero_homology_of_isZero_X₂
+          (HomologicalComplex.isZero_extend_X _ _ 0 hne0)
+      have hEpiG : Epi (HomologicalComplex.homologyMap
+          (HomologicalComplex₂.rowZeroShortComplex K).g 0) := ⟨fun _ _ _ ↦ hzero.eq_of_src _ _⟩
+      exact ShortComplex.epi_of_epi_of_epi_of_epi
+        ((HomologicalComplex.homologyFunctor _ _ 0).mapShortComplex.map Φ)
+        (hSL.homology_exact₂ 0) hEpiG (@IsIso.epi_of_iso _ _ _ _ _ (hφ 0))
+        (@IsIso.epi_of_iso _ _ _ _ _
+          (HomologicalComplex.isIso_homologyMap_extendMap_of_forall_ne
+            (e := ComplexShape.embeddingDownNatAdd 1)
+            (HomologicalComplex₂.total.map (HomologicalComplex₂.rowsSuccMap φ)
+              (ComplexShape.down ℕ)) hne0))
+    intro K L φ hφ m hm
+    obtain rfl : m = 0 := Nat.eq_zero_of_le_zero hm
+    exact isIso_homologyMap_total_map_of_epi_and_prev R φ
+      (hepi φ (fun q ↦ hφ q 0 le_rfl))
+      (hepi (HomologicalComplex₂.rowsSuccMap φ) (fun q ↦ hφ (q + 1) 0 le_rfl))
+      (hφ 0 0 le_rfl) (HomologicalComplex.isIso_homologyMap_extendMap_of_forall_ne
+        (e := ComplexShape.embeddingDownNatAdd 1)
+        (HomologicalComplex₂.total.map (HomologicalComplex₂.rowsSuccMap φ)
+          (ComplexShape.down ℕ)) hne0)
+  | succ k ih =>
+    have hepi : ∀ {K L : HomologicalComplex₂ (ModuleCat.{u} R)
+          (ComplexShape.down ℕ) (ComplexShape.down ℕ)} (φ : K ⟶ L),
+        (∀ q : ℕ, ∀ m ≤ k + 1, IsIso (HomologicalComplex.homologyMap
+          (((HomologicalComplex.eval (ModuleCat.{u} R)
+            (ComplexShape.down ℕ) q).mapHomologicalComplex (ComplexShape.down ℕ)).map φ) m)) →
+        Epi (HomologicalComplex.homologyMap
+          (HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)) (k + 1)) := fun {K L} φ hφ ↦ by
+      have hSK := HomologicalComplex₂.rowZeroShortComplex_shortExact K
+      have hSL := HomologicalComplex₂.rowZeroShortComplex_shortExact L
+      let Φ := rowZeroShortComplexMap R φ
+      exact Abelian.epi_of_epi_of_epi_of_mono'' (by omega : 0 + 3 ≤ 5)
+        (HomologicalComplex.HomologySequence.composableArrows₅_exact hSK (k + 1) k rfl)
+        (HomologicalComplex.HomologySequence.composableArrows₅_exact hSL (k + 1) k rfl)
+        (HomologicalComplex.HomologySequence.mapComposableArrows₅ Φ hSK hSL (k + 1) k rfl)
+        0 1 2 3 rfl rfl rfl rfl (@IsIso.epi_of_iso _ _ _ _ _ (hφ 0 (k + 1) le_rfl))
+        (@IsIso.epi_of_iso _ _ _ _ _ (isIso_homologyMap_extendMap_of_isIso R _ k
+          (ih (HomologicalComplex₂.rowsSuccMap φ)
+            (fun q m hm ↦ hφ (q + 1) m (by omega)) k le_rfl)))
+        (@IsIso.mono_of_iso _ _ _ _ _ (hφ 0 k (Nat.le_succ k)))
+    intro K L φ hφ m hm
+    rcases Nat.lt_or_eq_of_le hm with hlt | rfl
+    · exact ih φ (fun q j hj ↦ hφ q j (by omega)) m (Nat.lt_succ_iff.mp hlt)
+    · exact isIso_homologyMap_total_map_of_epi_and_prev R φ
+        (hepi φ hφ) (hepi (HomologicalComplex₂.rowsSuccMap φ) (fun q j hj ↦ hφ (q + 1) j hj))
+        (hφ 0 (k + 1) le_rfl) (isIso_homologyMap_extendMap_of_isIso R _ k
+          (ih (HomologicalComplex₂.rowsSuccMap φ)
+            (fun q j hj ↦ hφ (q + 1) j (by omega)) k le_rfl))
+
+private lemma isIso_homologyMap_cechToNerveBicomplex_f (U : ι → Opens X) (p q : ℕ)
     (hacyc : ∀ s : Finset ι, s.Nonempty → ((s.inf U : Opens X) : Set X).Nonempty →
-      ∀ q, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+      IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
         ((Opens.toTopCat X).obj (s.inf U)))) :
-    QuasiIso (HomologicalComplex₂.total.map (cechToNerveBicomplex R U) (ComplexShape.down ℕ)) := by
-  have hcol : ∀ p : ℕ, QuasiIso ((cechToNerveBicomplex R U).f p) := fun p ↦ by
-    let J := {s : Finset ι // #s = p + 1}
-    have : HasExactColimitsOfShape (Discrete J) (ModuleCat.{u} R) := inferInstance
-    let F : Discrete J ⥤ ChainComplex (ModuleCat.{u} R) ℕ :=
-      Discrete.functor fun s ↦ (TauCeti.cechSingularChains U (ModuleCat.of R R)).obj (op s.1)
-    let G : Discrete J ⥤ ChainComplex (ModuleCat.{u} R) ℕ :=
-      Discrete.functor fun s ↦
-        (nerveConstFunctor R U ⋙ ChainComplex.single₀ (ModuleCat.{u} R)).obj (op s.1)
-    let α : F ⟶ G := Discrete.natTrans fun s ↦ (cechToNerveConst R U).app (op s.as.1)
-    have hα : ∀ j : Discrete J,
-        HomologicalComplex.quasiIso (ModuleCat.{u} R) (ComplexShape.down ℕ) (α.app j) := fun j ↦ by
-      rw [HomologicalComplex.mem_quasiIso_iff]
-      exact quasiIso_cechToNerveConst_app R U j.as.1 (fun hne ↦
-        hacyc j.as.1 (Finset.card_pos.mp (by rw [j.as.2]; omega)) hne)
-    exact MorphismProperty.IsStableUnderColimitsOfShape.condition
-      (W := HomologicalComplex.quasiIso (ModuleCat.{u} R) (ComplexShape.down ℕ)) F G
-      (Cofan.mk _ (TauCeti.cechDoubleComplexι U (ModuleCat.of R R) (p := p)))
-      (Cofan.mk _ ((nerveConstFunctor R U ⋙
-        ChainComplex.single₀ (ModuleCat.{u} R)).orderedCechComplexι (p := p)))
-      (TauCeti.isColimitCechDoubleComplexCofan U (ModuleCat.of R R) p)
-      ((nerveConstFunctor R U ⋙
-        ChainComplex.single₀ (ModuleCat.{u} R)).isColimitOrderedCechComplexCofan p)
-      α hα ((cechToNerveBicomplex R U).f p) (fun j ↦
-        TauCeti.ι_cechDoubleComplexDesc U (ModuleCat.of R R) _ j.as)
+    IsIso (HomologicalComplex.homologyMap ((cechToNerveBicomplex R U).f p) q) := by
+  let H := HomologicalComplex.homologyFunctor (ModuleCat.{u} R) (ComplexShape.down ℕ) q
+  let hc1 := isColimitOfPreserves H (TauCeti.isColimitCechDoubleComplexCofan U (ModuleCat.of R R) p)
+  let hc2 := isColimitOfPreserves H ((nerveConstFunctor R U ⋙
+    ChainComplex.single₀ (ModuleCat.{u} R)).isColimitOrderedCechComplexCofan p)
+  have hcomp (s : {s : Finset ι // #s = p + 1}) :
+      IsIso (H.map ((cechToNerveConst R U).app (op s.val))) :=
+    isIso_homologyMap_cechToNerveConst_app R U s.val q (fun hne ↦
+      hacyc s.val (Finset.card_pos.mp (by rw [s.property]; omega)) hne)
+  let cInv : Cocone (Discrete.functor (fun s : {s : Finset ι // #s = p + 1} ↦
+      (nerveConstFunctor R U ⋙ ChainComplex.single₀ (ModuleCat.{u} R)).obj (op s.val)) ⋙ H) :=
+    Cocone.mk (H.obj ((TauCeti.cechDoubleComplex U (ModuleCat.of R R)).X p))
+      { app := fun ⟨s⟩ ↦ @CategoryTheory.inv _ _ _ _ _ (hcomp s) ≫
+          H.map (TauCeti.cechDoubleComplexι U (ModuleCat.of R R) s)
+        naturality := fun ⟨_⟩ ⟨_⟩ f ↦ by obtain rfl : _ = _ := Discrete.eq_of_hom f; simp }
+  have hdesc (s : {s : Finset ι // #s = p + 1}) :
+      H.map (TauCeti.cechDoubleComplexι U (ModuleCat.of R R) s) ≫
+        H.map ((cechToNerveBicomplex R U).f p) =
+      H.map ((cechToNerveConst R U).app (op s.val)) ≫
+        H.map ((nerveConstFunctor R U ⋙
+          ChainComplex.single₀ (ModuleCat.{u} R)).orderedCechComplexι s) := by
+    rw [← H.map_comp, ← H.map_comp]
+    exact congrArg H.map (TauCeti.ι_cechDoubleComplexDesc U (ModuleCat.of R R) _ s)
+  refine ⟨⟨hc2.desc cInv, hc1.hom_ext fun ⟨s⟩ ↦ ?_, hc2.hom_ext fun ⟨s⟩ ↦ ?_⟩⟩
+  · have hfac := hc2.fac cInv ⟨s⟩; have := hcomp s
+    dsimp only [cInv, Functor.mapCocone_ι_app, Cofan.mk_ι_app] at hfac ⊢
+    change H.map (TauCeti.cechDoubleComplexι U (ModuleCat.of R R) s) ≫
+        H.map ((cechToNerveBicomplex R U).f p) ≫ hc2.desc cInv = _
+    rw [← Category.assoc, hdesc s, Category.assoc, hfac, IsIso.hom_inv_id_assoc]
+    exact (Category.comp_id _).symm
+  · have hfac := hc2.fac cInv ⟨s⟩; have := hcomp s
+    dsimp only [cInv, Functor.mapCocone_ι_app, Cofan.mk_ι_app] at hfac ⊢
+    change (H.map _ ≫ hc2.desc cInv) ≫ H.map ((cechToNerveBicomplex R U).f p) = _
+    rw [hfac, Category.assoc, hdesc s, IsIso.inv_hom_id_assoc]
+    exact (Category.comp_id _).symm
+
+private lemma isIso_homologyMap_total_map_cechToNerveBicomplex (U : ι → Opens X) (k : ℕ)
+    (hacyc : ∀ s : Finset ι, s.Nonempty → ((s.inf U : Opens X) : Set X).Nonempty →
+      ∀ q ≤ k, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+        ((Opens.toTopCat X).obj (s.inf U))))
+    {n : ℕ} (hn : n ≤ k) :
+    IsIso (HomologicalComplex.homologyMap
+      (HomologicalComplex₂.total.map (cechToNerveBicomplex R U) (ComplexShape.down ℕ)) n) := by
   let ψ : (TauCeti.cechDoubleComplex U (ModuleCat.of R R)).flip ⟶ (nerveBicomplex R U).flip :=
     (HomologicalComplex₂.flipFunctor _ _ _).map (cechToNerveBicomplex R U)
-  have hflip : QuasiIso (HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ)) :=
-    HomologicalComplex₂.quasiIso_total_map_of_rows ψ hcol
-  have hsq : ((TauCeti.cechDoubleComplex U (ModuleCat.of R R)).totalFlipIso
-      (ComplexShape.down ℕ)).hom ≫
-      HomologicalComplex₂.total.map (cechToNerveBicomplex R U) (ComplexShape.down ℕ) =
-    HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ) ≫
-      ((nerveBicomplex R U).totalFlipIso (ComplexShape.down ℕ)).hom :=
-    totalFlipIso_hom_comp_total_map R (cechToNerveBicomplex R U)
-  have : QuasiIso (((TauCeti.cechDoubleComplex U (ModuleCat.of R R)).totalFlipIso
-      (ComplexShape.down ℕ)).hom ≫
-      HomologicalComplex₂.total.map (cechToNerveBicomplex R U) (ComplexShape.down ℕ)) := by
-    rw [hsq]
-    exact quasiIso_comp (HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ))
-      ((nerveBicomplex R U).totalFlipIso (ComplexShape.down ℕ)).hom
-  exact quasiIso_of_comp_left
-    ((TauCeti.cechDoubleComplex U (ModuleCat.of R R)).totalFlipIso (ComplexShape.down ℕ)).hom _
+  have hflip : IsIso (HomologicalComplex.homologyMap
+      (HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ)) n) :=
+    isIso_homologyMap_total_map_of_rows_le R k ψ (fun p q hq ↦
+      isIso_homologyMap_cechToNerveBicomplex_f R U p q (fun s hs hne ↦ hacyc s hs hne q hq)) n hn
+  have hsq : HomologicalComplex.homologyMap ((TauCeti.cechDoubleComplex U
+        (ModuleCat.of R R)).totalFlipIso (ComplexShape.down ℕ)).hom n ≫
+      HomologicalComplex.homologyMap
+        (HomologicalComplex₂.total.map (cechToNerveBicomplex R U) (ComplexShape.down ℕ)) n =
+      HomologicalComplex.homologyMap (HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ)) n ≫
+      HomologicalComplex.homologyMap
+        ((nerveBicomplex R U).totalFlipIso (ComplexShape.down ℕ)).hom n := by
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+    exact congrArg (fun g ↦ HomologicalComplex.homologyMap g n)
+      (HomologicalComplex₂.total_map_flip_totalFlipIso_hom
+        (cechToNerveBicomplex R U) (ComplexShape.down ℕ)).symm
+  have : IsIso (HomologicalComplex.homologyMap ((TauCeti.cechDoubleComplex U
+        (ModuleCat.of R R)).totalFlipIso (ComplexShape.down ℕ)).hom n ≫
+      HomologicalComplex.homologyMap
+        (HomologicalComplex₂.total.map (cechToNerveBicomplex R U) (ComplexShape.down ℕ)) n) := by
+    rw [hsq]; infer_instance
+  exact IsIso.of_isIso_comp_left (HomologicalComplex.homologyMap
+    ((TauCeti.cechDoubleComplex U (ModuleCat.of R R)).totalFlipIso (ComplexShape.down ℕ)).hom n) _
 
 private def nerveRowZeroIso (U : ι → Opens X) :
     (nerveConstFunctor R U).orderedCechComplex ≅
@@ -573,11 +683,11 @@ private def nerveRowZeroIso (U : ι → Opens X) :
         (S.isColimitOrderedCechComplexCofan p)
       let f_inv (s : {s : Finset ι // #s = p + 1}) :=
         (HomologicalComplex.singleObjXSelf (ComplexShape.down ℕ) 0
-          ((nerveConstFunctor R U).obj (op s.1))).hom ≫
+          ((nerveConstFunctor R U).obj (op s.val))).hom ≫
           (nerveConstFunctor R U).orderedCechComplexι s
       { hom := (nerveConstFunctor R U).orderedCechComplexDesc fun s ↦
           (HomologicalComplex.singleObjXSelf (ComplexShape.down ℕ) 0
-            ((nerveConstFunctor R U).obj (op s.1))).inv ≫ (S.orderedCechComplexι s).f 0
+            ((nerveConstFunctor R U).obj (op s.val))).inv ≫ (S.orderedCechComplexι s).f 0
         inv := Cofan.IsColimit.desc hc f_inv
         hom_inv_id := by
           refine Functor.orderedCechComplex_hom_ext _ fun s ↦ ?_
@@ -602,11 +712,12 @@ private def nerveRowZeroIso (U : ι → Opens X) :
         Functor.mapHomologicalComplex_obj_d, HomologicalComplex.eval_map, Preadditive.sum_comp,
         Preadditive.zsmul_comp, Category.assoc]
       have hd : (S.orderedCechComplexι s).f 0 ≫ (S.orderedCechComplex.d (p + 1) p).f 0 =
-          ∑ i : s.1, ((-1 : ℤ) ^ (s.1.filter (· < i.1)).card) •
-            ((S.map (homOfLE (s.1.erase_subset i.1)).op).f 0 ≫
+          ∑ i : s.val, ((-1 : ℤ) ^ (s.val.filter (· < i.val)).card) •
+            ((S.map (homOfLE (s.val.erase_subset i.val)).op).f 0 ≫
               (S.orderedCechComplexι
-                ⟨s.1.erase i,
-                  by rw [Finset.card_erase_of_mem i.2, s.2, Nat.add_sub_cancel]⟩).f 0) := by
+                ⟨s.val.erase i,
+                  by rw [Finset.card_erase_of_mem i.property, s.property, Nat.add_sub_cancel]⟩).f
+                      0) := by
         rw [← HomologicalComplex.comp_f, Functor.ι_orderedCechComplex_d]
         simp only [← HomologicalComplex.Hom.fAddMonoidHom_apply, map_sum, map_zsmul]
         simp only [HomologicalComplex.Hom.fAddMonoidHom_apply, HomologicalComplex.comp_f]
@@ -627,7 +738,7 @@ private instance isIso_rowZeroι_nerveBicomplex (U : ι → Opens X) :
     rw [IsZero.iff_id_eq_zero]
     refine Cofan.IsColimit.hom_ext hc _ _ fun s ↦ ?_
     exact (HomologicalComplex.isZero_single_obj_X (ComplexShape.down ℕ) 0
-      ((nerveConstFunctor R U).obj (op s.1)) (q + 1) (Nat.succ_ne_zero q)).eq_of_src _ _
+      ((nerveConstFunctor R U).obj (op s.val)) (q + 1) (Nat.succ_ne_zero q)).eq_of_src _ _
   have (n : ℕ) : IsIso ((HomologicalComplex₂.rowZeroι (nerveBicomplex R U)).f n) := by
     refine ⟨(nerveBicomplex R U).totalDesc fun p q h ↦ match q, h with
       | 0, h => ((nerveBicomplex R U).XXIsoOfEq _ _ _ (by simpa using h) rfl).hom
@@ -660,7 +771,8 @@ private lemma nerveBicomplexTotalIso_hom_naturality (U : ι → Opens X) (V : ι
   have hmap :
       ((nerveConstFunctor R U ⋙ ChainComplex.single₀ (ModuleCat.{u} R)).orderedCechComplexι s).f 0 ≫
         ((nerveBicomplexMap R U V f hf).f p).f 0 =
-      ((ChainComplex.single₀ (ModuleCat.{u} R)).map ((nerveConstMap R U V f hf).app (op s.1))).f 0 ≫
+      ((ChainComplex.single₀ (ModuleCat.{u} R)).map ((nerveConstMap R U V f hf).app
+          (op s.val))).f 0 ≫
         ((nerveConstFunctor R V ⋙
           ChainComplex.single₀ (ModuleCat.{u} R)).orderedCechComplexι s).f 0 := by
     rw [← HomologicalComplex.comp_f, nerveBicomplexMap, NatTrans.ι_orderedCechComplexMap_f]; rfl
@@ -671,8 +783,9 @@ private lemma nerveBicomplexTotalIso_hom_naturality (U : ι → Opens X) (V : ι
 
 private lemma card_filter_lt_vertexEmbedding {K : AbstractSimplicialComplex ι} {n : ℕ}
     (c : RealizationCell K n) (j : Fin (n + 1)) :
-    (c.1.1.filter (· < c.vertexEmbedding j)).card = (j : ℕ) := by
-  have himg : c.1.1.filter (· < c.vertexEmbedding j) = (Finset.Iio j).image c.vertexEmbedding := by
+    (c.val.val.filter (· < c.vertexEmbedding j)).card = (j : ℕ) := by
+  have himg : c.val.val.filter (· < c.vertexEmbedding j) =
+      (Finset.Iio j).image c.vertexEmbedding := by
     ext k
     simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_Iio]
     exact ⟨fun ⟨hk, hlt⟩ ↦
@@ -688,18 +801,18 @@ private def nerveOrderedCechIso (U : ι → Opens X)
   HomologicalComplex.Hom.isoOfComponents
     (fun p ↦
       let cellOf (s : {s : Finset ι // #s = p + 1})
-          (h : PLift ((s.1.inf U : Opens X) : Set X).Nonempty) :
+          (h : PLift ((s.val.inf U : Opens X) : Set X).Nonempty) :
           RealizationCell (openCoverNerve U hU) p :=
-        ⟨⟨s.1, (mem_openCoverNerve (U := U) (hU := hU)).mpr
-          ⟨Finset.card_pos.mp (by rw [s.2]; omega), h.down⟩⟩, s.2⟩
+        ⟨⟨s.val, (mem_openCoverNerve (U := U) (hU := hU)).mpr
+          ⟨Finset.card_pos.mp (by rw [s.property]; omega), h.down⟩⟩, s.property⟩
       { hom := (nerveConstFunctor R U).orderedCechComplexDesc fun s ↦
           ModuleCat.ofHom (Finsupp.lmapDomain R R (cellOf s)) ≫
             eqToHom (TauCeti.orderedSimplicialChainComplex_X R p).symm
         inv := eqToHom (TauCeti.orderedSimplicialChainComplex_X R p) ≫
           ModuleCat.ofHom (Finsupp.linearCombination R fun c ↦
-            ((nerveConstFunctor R U).orderedCechComplexι ⟨c.1.1, c.2⟩)
-              (Finsupp.single (α := PLift ((c.1.1.inf U : Opens X) : Set X).Nonempty)
-                ⟨((mem_openCoverNerve (U := U) (hU := hU)).mp c.1.2).2⟩ (1 : R)))
+            ((nerveConstFunctor R U).orderedCechComplexι ⟨c.val.val, c.property⟩)
+              (Finsupp.single (α := PLift ((c.val.val.inf U : Opens X) : Set X).Nonempty)
+                ⟨((mem_openCoverNerve (U := U) (hU := hU)).mp c.val.property).2⟩ (1 : R)))
         hom_inv_id := by
           refine Functor.orderedCechComplex_hom_ext _ fun s ↦ ?_
           rw [Category.comp_id, Functor.ι_orderedCechComplexDesc_assoc, Category.assoc,
@@ -725,7 +838,7 @@ private def nerveOrderedCechIso (U : ι → Opens X)
             (fun s : {s : Finset ι // #s = p + 1} ↦
               ModuleCat.ofHom (Finsupp.lmapDomain R R (cellOf s)) ≫
                 eqToHom (TauCeti.orderedSimplicialChainComplex_X R p).symm)
-            ⟨c.1.1, c.2⟩ (eqToHom (TauCeti.orderedSimplicialChainComplex_X R p))
+            ⟨c.val.val, c.property⟩ (eqToHom (TauCeti.orderedSimplicialChainComplex_X R p))
           rw [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at hcomp
           exact (ConcreteCategory.congr_hom hcomp _).trans
             (by simp [Finsupp.lmapDomain_apply, cellOf]) })
@@ -741,14 +854,14 @@ private def nerveOrderedCechIso (U : ι → Opens X)
       apply ModuleCat.hom_ext
       refine Finsupp.lhom_ext' fun h ↦ LinearMap.ext_ring ?_
       let c : RealizationCell (openCoverNerve U hU) (p + 1) :=
-        ⟨⟨s.1, (mem_openCoverNerve (U := U) (hU := hU)).mpr
-          ⟨Finset.card_pos.mp (by rw [s.2]; omega), h.down⟩⟩, s.2⟩
+        ⟨⟨s.val, (mem_openCoverNerve (U := U) (hU := hU)).mpr
+          ⟨Finset.card_pos.mp (by rw [s.property]; omega), h.down⟩⟩, s.property⟩
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         Finsupp.lsingle_apply, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
         ModuleCat.hom_sum, LinearMap.sum_apply, ModuleCat.hom_zsmul, LinearMap.smul_apply]
       change TauCeti.OrderedSimplicialChain.boundary R p (Finsupp.single c (1 : R)) = _
       rw [TauCeti.OrderedSimplicialChain.boundary_single]
-      let e : Fin (p + 2) ≃ s.1 :=
+      let e : Fin (p + 2) ≃ s.val :=
         Equiv.ofBijective (fun j ↦ ⟨c.vertexEmbedding j, c.vertexEmbedding_mem j⟩)
           ⟨fun a b hab ↦ c.vertexEmbedding.injective (congrArg Subtype.val hab),
            fun ⟨k, hk⟩ ↦
@@ -757,7 +870,7 @@ private def nerveOrderedCechIso (U : ι → Opens X)
       symm
       rw [← Equiv.sum_comp e]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hcard : (s.1.filter (· < (e j).1)).card = (j : ℕ) :=
+      have hcard : (s.val.filter (· < (e j).val)).card = (j : ℕ) :=
         card_filter_lt_vertexEmbedding c j
       rw [hcard, ← Int.cast_smul_eq_zsmul R, Int.cast_pow, Int.cast_neg, Int.cast_one]
       congr 1
@@ -786,9 +899,9 @@ private lemma nerveOrderedCechIso_hom_naturality (U : ι → Opens X)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
     Finsupp.lsingle_apply, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
   let c : RealizationCell (openCoverNerve U hU) p :=
-    ⟨⟨s.1, (mem_openCoverNerve (U := U) (hU := hU)).mpr
-      ⟨Finset.card_pos.mp (by rw [s.2]; omega), h.down⟩⟩, s.2⟩
-  have hmono : StrictMonoOn (openCoverNerveInclusion U hU V hV f hf) (↑c.1.1 : Set ι) :=
+    ⟨⟨s.val, (mem_openCoverNerve (U := U) (hU := hU)).mpr
+      ⟨Finset.card_pos.mp (by rw [s.property]; omega), h.down⟩⟩, s.property⟩
+  have hmono : StrictMonoOn (openCoverNerveInclusion U hU V hV f hf) (↑c.val.val : Set ι) :=
     fun _ _ _ _ hlt ↦ by simpa only [coe_openCoverNerveInclusion, id_eq] using hlt
   rw [TauCeti.OrderedSimplicialChain.map_single_of_strictMonoOn _ c hmono]
   congr 1
@@ -805,23 +918,44 @@ end NerveMachinery
 
 section NerveTheorem
 
+/-- Every contractible space is `k`-connected (`TopologicalSpace.IsNConnected`) for every
+`k : ℕ`. -/
+theorem isNConnected_of_contractibleSpace (k : ℕ) (Z : Type u) [TopologicalSpace Z]
+    [ContractibleSpace Z] : TopologicalSpace.IsNConnected k Z :=
+  TopologicalSpace.isNConnected_iff.mpr
+    ⟨inferInstance, fun _ _ _ ↦ HomotopyGroup.subsingleton_of_contractibleSpace⟩
+
+/-- **Hurewicz vanishing in reduced singular homology**: if `Z` is `k`-connected
+(`TopologicalSpace.IsNConnected k Z`), then its reduced singular homology vanishes in all degrees
+`q ≤ k` over any coefficient ring `R`. -/
+theorem isZero_reducedSingularHomology_of_isNConnected {k : ℕ} {Z : Type u} [TopologicalSpace Z]
+    (R : Type u) [Ring R] (hZ : TopologicalSpace.IsNConnected k Z) {q : ℕ} (hq : q ≤ k) :
+    IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj (TopCat.of Z)) := by
+  cases q with
+  | zero =>
+    have : PathConnectedSpace Z := hZ.pathConnectedSpace
+    exact TauCeti.isZero_reducedSingularHomologyFunctor_zero _ (TopCat.of Z)
+  | succ m =>
+    exact (hZ.isZero_singularHomology R (Nat.succ_pos m) hq).of_iso
+      ((TauCeti.reducedSingularHomologySuccIso (ModuleCat.of R R) m).app _)
+
 variable {X Y : TopCat.{u}} {ι : Type u} [LinearOrder ι]
 
-/-- **The Homological Nerve Theorem for acyclic open covers.** Let `U : ι → Opens X` be an open
-cover of `X` by nonempty open sets such that every nonempty finite intersection `U_s` has vanishing
-reduced singular homology with coefficients in a ring `R`. Then the singular homology of the
-geometric realization `|openCoverNerve U hU|` is canonically isomorphic to `H_n(X; R)`. -/
-def nerveHomologyIsoOfAcyclic (R : Type u) [Ring R] (U : ι → Opens X)
+/-- **The `k`-Acyclic Homological Nerve Theorem.** Let `U : ι → Opens X` be an open cover of `X`
+by nonempty open sets whose nonempty finite intersections `U_s` have vanishing reduced singular
+homology with coefficients in `R` in all degrees `q ≤ k`. Then `H_n(|openCoverNerve U hU|; R)` is
+canonically isomorphic to `H_n(X; R)` for every `n ≤ k`. -/
+def nerveHomologyIsoOfKAcyclic (R : Type u) [Ring R] (U : ι → Opens X)
     (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty)
-    (hcover : ⋃ i, (U i : Set X) = Set.univ)
+    (hcover : ⋃ i, (U i : Set X) = Set.univ) (k : ℕ)
     (hacyc : ∀ s : Finset ι, s.Nonempty → ((s.inf U : Opens X) : Set X).Nonempty →
-      ∀ q, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+      ∀ q ≤ k, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
         ((Opens.toTopCat X).obj (s.inf U))))
-    (n : ℕ) :
+    {n : ℕ} (hn : n ≤ k) :
     ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj
         (TopCat.of (Realization (openCoverNerve U hU))) ≅
       ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj X :=
-  let h1 := isIso_homologyMap_of_quasiIso R _ (quasiIso_total_map_cechToNerveBicomplex R U hacyc) n
+  let h1 := isIso_homologyMap_total_map_cechToNerveBicomplex R U k hacyc hn
   let h2 := isIso_homologyMap_of_quasiIso R _
     (TauCeti.quasiIso_cechTotalAugmentation U (ModuleCat.of R R) hcover) n
   (TauCeti.orderedSimplicialHomologyIsoSingularHomology (openCoverNerve U hU) R n).symm ≪≫
@@ -830,29 +964,29 @@ def nerveHomologyIsoOfAcyclic (R : Type u) [Ring R] (U : ι → Opens X)
     (@asIso _ _ _ _ _ h1).symm ≪≫
     @asIso _ _ _ _ _ h2
 
-/-- **Naturality of the homological nerve theorem for acyclic open covers.** A continuous map
-`f : X ⟶ Y` carrying each `U i` into `V i` induces a commuting square between the nerve inclusion
-on singular homology and `H_n(f; R)`. -/
+/-- **Naturality of the `k`-acyclic homological nerve theorem.** A continuous map `f : X ⟶ Y`
+carrying each `U i` into `V i` induces a commuting square between the nerve inclusion on singular
+homology and `H_n(f; R)` for every `n ≤ k`. -/
 @[reassoc]
-theorem nerveHomologyIsoOfAcyclic_hom_naturality (R : Type u) [Ring R]
+theorem nerveHomologyIsoOfKAcyclic_hom_naturality (R : Type u) [Ring R]
     (U : ι → Opens X) (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty)
-    (hU_cover : ⋃ i, (U i : Set X) = Set.univ)
+    (hU_cover : ⋃ i, (U i : Set X) = Set.univ) (k : ℕ)
     (hU_acyc : ∀ s : Finset ι, s.Nonempty → ((s.inf U : Opens X) : Set X).Nonempty →
-      ∀ q, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+      ∀ q ≤ k, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
         ((Opens.toTopCat X).obj (s.inf U))))
     (V : ι → Opens Y) (hV : ∀ i, ((V i : Opens Y) : Set Y).Nonempty)
     (hV_cover : ⋃ i, (V i : Set Y) = Set.univ)
     (hV_acyc : ∀ s : Finset ι, s.Nonempty → ((s.inf V : Opens Y) : Set Y).Nonempty →
-      ∀ q, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+      ∀ q ≤ k, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
         ((Opens.toTopCat Y).obj (s.inf V))))
-    (f : X ⟶ Y) (hf : ∀ i, Set.MapsTo f (U i) (V i)) (n : ℕ) :
+    (f : X ⟶ Y) (hf : ∀ i, Set.MapsTo f (U i) (V i)) {n : ℕ} (hn : n ≤ k) :
     ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map
           (TopCat.ofHom (openCoverNerveInclusion U hU V hV f hf).realizationMap) ≫
-        (nerveHomologyIsoOfAcyclic R V hV hV_cover hV_acyc n).hom =
-      (nerveHomologyIsoOfAcyclic R U hU hU_cover hU_acyc n).hom ≫
+        (nerveHomologyIsoOfKAcyclic R V hV hV_cover k hV_acyc hn).hom =
+      (nerveHomologyIsoOfKAcyclic R U hU hU_cover k hU_acyc hn).hom ≫
         ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f := by
-  have := isIso_homologyMap_of_quasiIso R _ (quasiIso_total_map_cechToNerveBicomplex R U hU_acyc) n
-  have := isIso_homologyMap_of_quasiIso R _ (quasiIso_total_map_cechToNerveBicomplex R V hV_acyc) n
+  have := isIso_homologyMap_total_map_cechToNerveBicomplex R U k hU_acyc hn
+  have := isIso_homologyMap_total_map_cechToNerveBicomplex R V k hV_acyc hn
   have := isIso_homologyMap_of_quasiIso R _
     (TauCeti.quasiIso_cechTotalAugmentation U (ModuleCat.of R R) hU_cover) n
   have := isIso_homologyMap_of_quasiIso R _
@@ -866,9 +1000,10 @@ theorem nerveHomologyIsoOfAcyclic_hom_naturality (R : Type u) [Ring R]
             (TauCeti.orderedSimplicialChainComplexMap R
               (openCoverNerveInclusion U hU V hV f hf)) n := by
     rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
-    exact (orderedSimplicialHomologyIsoSingularHomology_hom_naturality
-      (openCoverNerveInclusion U hU V hV f hf)
-      (fun _ _ _ _ _ _ hlt ↦ by simpa only [coe_openCoverNerveInclusion, id_eq] using hlt) R n).symm
+    let g := openCoverNerveInclusion U hU V hV f hf
+    let hg : g.IsSimplicialApproximation g.realizationMap :=
+      g.isSimplicialApproximation_realizationMap_iff.mpr rfl
+    exact (hg.orderedSimplicialHomologyIsoSingularHomology_hom_naturality R n).symm
   have h2 :
       HomologicalComplex.homologyMap
             (TauCeti.orderedSimplicialChainComplexMap R
@@ -938,6 +1073,80 @@ theorem nerveHomologyIsoOfAcyclic_hom_naturality (R : Type u) [Ring R]
       ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f
   rw [reassoc_of% h1, reassoc_of% h2, reassoc_of% h3, reassoc_of% h4, h5]
   rfl
+
+/-- **The `k`-Connected Homological Nerve Theorem.** If `U : ι → Opens X` is an open cover of `X`
+by nonempty open sets whose nonempty finite intersections are `k`-connected
+(`TopologicalSpace.IsNConnected k`), then `H_n(|openCoverNerve U hU|; R) ≅ H_n(X; R)` for every
+`n ≤ k`. -/
+def nerveHomologyIsoOfKConnected (R : Type u) [Ring R] (U : ι → Opens X)
+    (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty)
+    (hcover : ⋃ i, (U i : Set X) = Set.univ) (k : ℕ)
+    (hconn : ∀ s : Finset ι, s.Nonempty → ((s.inf U : Opens X) : Set X).Nonempty →
+      TopologicalSpace.IsNConnected k ↥((s.inf U : Opens X) : Set X))
+    {n : ℕ} (hn : n ≤ k) :
+    ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj
+        (TopCat.of (Realization (openCoverNerve U hU))) ≅
+      ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj X :=
+  nerveHomologyIsoOfKAcyclic R U hU hcover k
+    (fun s hs hne _ hq ↦ isZero_reducedSingularHomology_of_isNConnected R (hconn s hs hne) hq) hn
+
+/-- **Naturality of the `k`-connected homological nerve theorem.** -/
+@[reassoc]
+theorem nerveHomologyIsoOfKConnected_hom_naturality (R : Type u) [Ring R]
+    (U : ι → Opens X) (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty)
+    (hU_cover : ⋃ i, (U i : Set X) = Set.univ) (k : ℕ)
+    (hU_conn : ∀ s : Finset ι, s.Nonempty → ((s.inf U : Opens X) : Set X).Nonempty →
+      TopologicalSpace.IsNConnected k ↥((s.inf U : Opens X) : Set X))
+    (V : ι → Opens Y) (hV : ∀ i, ((V i : Opens Y) : Set Y).Nonempty)
+    (hV_cover : ⋃ i, (V i : Set Y) = Set.univ)
+    (hV_conn : ∀ s : Finset ι, s.Nonempty → ((s.inf V : Opens Y) : Set Y).Nonempty →
+      TopologicalSpace.IsNConnected k ↥((s.inf V : Opens Y) : Set Y))
+    (f : X ⟶ Y) (hf : ∀ i, Set.MapsTo f (U i) (V i)) {n : ℕ} (hn : n ≤ k) :
+    ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map
+          (TopCat.ofHom (openCoverNerveInclusion U hU V hV f hf).realizationMap) ≫
+        (nerveHomologyIsoOfKConnected R V hV hV_cover k hV_conn hn).hom =
+      (nerveHomologyIsoOfKConnected R U hU hU_cover k hU_conn hn).hom ≫
+        ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f :=
+  nerveHomologyIsoOfKAcyclic_hom_naturality R U hU hU_cover k _ V hV hV_cover _ f hf hn
+
+/-- **The Homological Nerve Theorem for acyclic open covers.** Let `U : ι → Opens X` be an open
+cover of `X` by nonempty open sets such that every nonempty finite intersection `U_s` has vanishing
+reduced singular homology with coefficients in a ring `R`. Then the singular homology of the
+geometric realization `|openCoverNerve U hU|` is canonically isomorphic to `H_n(X; R)`. -/
+def nerveHomologyIsoOfAcyclic (R : Type u) [Ring R] (U : ι → Opens X)
+    (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty)
+    (hcover : ⋃ i, (U i : Set X) = Set.univ)
+    (hacyc : ∀ s : Finset ι, s.Nonempty → ((s.inf U : Opens X) : Set X).Nonempty →
+      ∀ q, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+        ((Opens.toTopCat X).obj (s.inf U))))
+    (n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj
+        (TopCat.of (Realization (openCoverNerve U hU))) ≅
+      ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj X :=
+  nerveHomologyIsoOfKAcyclic R U hU hcover n (fun s hs hne q _ ↦ hacyc s hs hne q) le_rfl
+
+/-- **Naturality of the homological nerve theorem for acyclic open covers.** A continuous map
+`f : X ⟶ Y` carrying each `U i` into `V i` induces a commuting square between the nerve inclusion
+on singular homology and `H_n(f; R)`. -/
+@[reassoc]
+theorem nerveHomologyIsoOfAcyclic_hom_naturality (R : Type u) [Ring R]
+    (U : ι → Opens X) (hU : ∀ i, ((U i : Opens X) : Set X).Nonempty)
+    (hU_cover : ⋃ i, (U i : Set X) = Set.univ)
+    (hU_acyc : ∀ s : Finset ι, s.Nonempty → ((s.inf U : Opens X) : Set X).Nonempty →
+      ∀ q, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+        ((Opens.toTopCat X).obj (s.inf U))))
+    (V : ι → Opens Y) (hV : ∀ i, ((V i : Opens Y) : Set Y).Nonempty)
+    (hV_cover : ⋃ i, (V i : Set Y) = Set.univ)
+    (hV_acyc : ∀ s : Finset ι, s.Nonempty → ((s.inf V : Opens Y) : Set Y).Nonempty →
+      ∀ q, IsZero ((TauCeti.reducedSingularHomologyFunctor (ModuleCat.of R R) q).obj
+        ((Opens.toTopCat Y).obj (s.inf V))))
+    (f : X ⟶ Y) (hf : ∀ i, Set.MapsTo f (U i) (V i)) (n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map
+          (TopCat.ofHom (openCoverNerveInclusion U hU V hV f hf).realizationMap) ≫
+        (nerveHomologyIsoOfAcyclic R V hV hV_cover hV_acyc n).hom =
+      (nerveHomologyIsoOfAcyclic R U hU hU_cover hU_acyc n).hom ≫
+        ((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map f :=
+  nerveHomologyIsoOfKAcyclic_hom_naturality R U hU hU_cover n _ V hV hV_cover _ f hf le_rfl
 
 /-- **The Natural Homological Nerve Theorem for good open covers.** If `U : ι → Opens X` is an open
 cover of `X` by nonempty open sets whose nonempty finite intersections are contractible, then for
@@ -1042,7 +1251,7 @@ private def canonicalLinearOrder (ι : Type u) : LinearOrder ι :=
 
 private def familyOpens {Z : Type u} [TopologicalSpace Z] {ι : Type u}
     (U : ι → Set Z) (hopen : ∀ i, IsOpen (U i)) : ι → Opens (TopCat.of ↥(⋃ i, U i)) :=
-  fun i ↦ ⟨Subtype.val ⁻¹' U i, (hopen i).preimage continuous_subtype_val⟩
+  fun i ↦ ⟨Subtype.val ⁻¹' U i, (hopen i).preimage continuous_subtypeVal⟩
 
 private lemma familyOpens_nonempty {Z : Type u} [TopologicalSpace Z] {ι : Type u}
     (U : ι → Set Z) (hopen : ∀ i, IsOpen (U i)) (hU : ∀ i, (U i).Nonempty) (i : ι) :
@@ -1062,7 +1271,7 @@ private lemma familyOpens_cover {Z : Type u} [TopologicalSpace Z] {ι : Type u}
 private lemma mem_familyOpens_finset_inf {Z : Type u} [TopologicalSpace Z] {ι : Type u}
     (U : ι → Set Z) (hopen : ∀ i, IsOpen (U i)) (s : Finset ι) (y : ↥(⋃ i, U i)) :
     y ∈ ((s.inf (familyOpens U hopen) : Opens (TopCat.of ↥(⋃ i, U i))) : Set ↥(⋃ i, U i)) ↔
-      y.1 ∈ ⋂ i ∈ s, U i := by
+      y.val ∈ ⋂ i ∈ s, U i := by
   rw [Opens.coe_finset_inf]
   simp only [Finset.inf_eq_iInf, Set.iInf_eq_iInter, Set.mem_iInter, Function.comp_apply,
     familyOpens, Opens.coe_mk, Set.mem_preimage]
@@ -1080,7 +1289,7 @@ private lemma nerve_eq_openCoverNerve {Z : Type u} [TopologicalSpace Z] {ι : Ty
     exact ⟨⟨i, hi⟩, ⟨x, Set.mem_iUnion.mpr ⟨i, (Set.mem_iInter₂.mp hx) i hi⟩⟩,
       (mem_familyOpens_finset_inf U hopen σ _).mpr hx⟩
   · rintro ⟨hσ, y, hy⟩
-    exact ⟨hσ, y.1, (mem_familyOpens_finset_inf U hopen σ y).mp hy⟩
+    exact ⟨hσ, y.val, (mem_familyOpens_finset_inf U hopen σ y).mp hy⟩
 
 private lemma familyOpens_inf_contractible {Z : Type u} [TopologicalSpace Z] {ι : Type u}
     (U : ι → Set Z) (hopen : ∀ i, IsOpen (U i))
@@ -1092,19 +1301,19 @@ private lemma familyOpens_inf_contractible {Z : Type u} [TopologicalSpace Z] {ι
     ContractibleSpace ↥((s.inf (familyOpens U hopen) : Opens (TopCat.of ↥(⋃ i, U i))) :
       Set ↥(⋃ i, U i)) := by
   have hne' : (⋂ i ∈ s, U i).Nonempty :=
-    let ⟨y, hy⟩ := hne; ⟨y.1, (mem_familyOpens_finset_inf U hopen s y).mp hy⟩
+    let ⟨y, hy⟩ := hne; ⟨y.val, (mem_familyOpens_finset_inf U hopen s y).mp hy⟩
   have : ContractibleSpace ↥(⋂ i ∈ s, U i) := hgood s hs hne'
   obtain ⟨i₀, hi₀⟩ := hs
   let e : ↥(⋂ i ∈ s, U i) ≃ₜ
       ↥((s.inf (familyOpens U hopen) : Opens (TopCat.of ↥(⋃ i, U i))) : Set ↥(⋃ i, U i)) :=
     { toFun := fun x ↦
-        ⟨⟨x.1, Set.mem_iUnion.mpr ⟨i₀, (Set.mem_iInter₂.mp x.2) i₀ hi₀⟩⟩,
-          (mem_familyOpens_finset_inf U hopen s _).mpr x.2⟩
-      invFun := fun y ↦ ⟨y.1.1, (mem_familyOpens_finset_inf U hopen s y.1).mp y.2⟩
+        ⟨⟨x.val, Set.mem_iUnion.mpr ⟨i₀, (Set.mem_iInter₂.mp x.property) i₀ hi₀⟩⟩,
+          (mem_familyOpens_finset_inf U hopen s _).mpr x.property⟩
+      invFun := fun y ↦ ⟨y.val.val, (mem_familyOpens_finset_inf U hopen s y.val).mp y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
   exact e.symm.contractibleSpace
 
 @[reassoc]

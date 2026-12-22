@@ -58,6 +58,8 @@ all bijections $e : X \simeq Y$ defines the extended Lipschitz pseudometric
 * D. Burago, Yu. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics, vol. 33, American Mathematical Society, Providence, RI, 2001, Chapter 7,
   Definition 7.2.1, `doi:10.1090/gsm/033`, `ISBN 0-8218-2129-6`.
+* Ivan N. Mikhailov, *Lipschitz distance between clouds*, arXiv:2510.22696 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -136,33 +138,33 @@ theorem bilipLogDist_trans (e₁ : X ≃ Y) (e₂ : Y ≃ Z) :
   let P₂ (δ : ℝ) : Prop := 0 ≤ δ ∧
     ∀ y y' : Y, Real.exp (-δ) * dist y y' ≤ dist (e₂ y) (e₂ y') ∧
       dist (e₂ y) (e₂ y') ≤ Real.exp δ * dist y y'
-  have h₁ : bilipLogDist e₁ = ⨅ p : {δ : ℝ // P₁ δ}, ENNReal.ofReal p.1 := by
+  have h₁ : bilipLogDist e₁ = ⨅ p : {δ : ℝ // P₁ δ}, ENNReal.ofReal p.val := by
     simp only [bilipLogDist_def, P₁, iInf_subtype, iInf_and]
-  have h₂ : bilipLogDist e₂ = ⨅ q : {δ : ℝ // P₂ δ}, ENNReal.ofReal q.1 := by
+  have h₂ : bilipLogDist e₂ = ⨅ q : {δ : ℝ // P₂ δ}, ENNReal.ofReal q.val := by
     simp only [bilipLogDist_def, P₂, iInf_subtype, iInf_and]
   rw [h₁, h₂, ENNReal.iInf_add]
   refine le_iInf fun p ↦ ?_
   rw [ENNReal.add_iInf]
   refine le_iInf fun q ↦ ?_
-  rw [← ENNReal.ofReal_add p.2.1 q.2.1]
-  refine bilipLogDist_le_ofReal (add_nonneg p.2.1 q.2.1) fun x x' ↦ ?_
-  obtain ⟨hlo₁, hhi₁⟩ := p.2.2 x x'
-  obtain ⟨hlo₂, hhi₂⟩ := q.2.2 (e₁ x) (e₁ x')
+  rw [← ENNReal.ofReal_add p.property.1 q.property.1]
+  refine bilipLogDist_le_ofReal (add_nonneg p.property.1 q.property.1) fun x x' ↦ ?_
+  obtain ⟨hlo₁, hhi₁⟩ := p.property.2 x x'
+  obtain ⟨hlo₂, hhi₂⟩ := q.property.2 (e₁ x) (e₁ x')
   simp only [Equiv.trans_apply]
   constructor
-  · calc Real.exp (-(p.1 + q.1)) * dist x x'
-      _ = (Real.exp (-q.1) * Real.exp (-p.1)) * dist x x' := by
+  · calc Real.exp (-(p.val + q.val)) * dist x x'
+      _ = (Real.exp (-q.val) * Real.exp (-p.val)) * dist x x' := by
         rw [← Real.exp_add, neg_add_rev]
-      _ = Real.exp (-q.1) * (Real.exp (-p.1) * dist x x') := mul_assoc _ _ _
-      _ ≤ Real.exp (-q.1) * dist (e₁ x) (e₁ x') :=
+      _ = Real.exp (-q.val) * (Real.exp (-p.val) * dist x x') := mul_assoc _ _ _
+      _ ≤ Real.exp (-q.val) * dist (e₁ x) (e₁ x') :=
         mul_le_mul_of_nonneg_left hlo₁ (Real.exp_nonneg _)
       _ ≤ dist (e₂ (e₁ x)) (e₂ (e₁ x')) := hlo₂
   · calc dist (e₂ (e₁ x)) (e₂ (e₁ x'))
-      _ ≤ Real.exp q.1 * dist (e₁ x) (e₁ x') := hhi₂
-      _ ≤ Real.exp q.1 * (Real.exp p.1 * dist x x') :=
+      _ ≤ Real.exp q.val * dist (e₁ x) (e₁ x') := hhi₂
+      _ ≤ Real.exp q.val * (Real.exp p.val * dist x x') :=
         mul_le_mul_of_nonneg_left hhi₁ (Real.exp_nonneg _)
-      _ = (Real.exp p.1 * Real.exp q.1) * dist x x' := by ring
-      _ = Real.exp (p.1 + q.1) * dist x x' := by rw [← Real.exp_add]
+      _ = (Real.exp p.val * Real.exp q.val) * dist x x' := by ring
+      _ = Real.exp (p.val + q.val) * dist x x' := by rw [← Real.exp_add]
 
 /-- Every isometric equivalence between pseudometric spaces has logarithmic bi-Lipschitz
 distortion `0`. -/
@@ -475,17 +477,17 @@ theorem lipschitzEDist_Icc_zero_one_zero_two :
     lipschitzEDist (Icc (0 : ℝ) 1) (Icc (0 : ℝ) 2) = ENNReal.ofReal (Real.log 2) := by
   refine le_antisymm ?_ ?_
   · let e : Icc (0 : ℝ) 1 ≃ Icc (0 : ℝ) 2 :=
-      { toFun := fun x ↦ ⟨2 * x.1, ⟨by linarith [x.2.1], by linarith [x.2.2]⟩⟩
-        invFun := fun y ↦ ⟨y.1 / 2, ⟨by linarith [y.2.1], by linarith [y.2.2]⟩⟩
+      { toFun := fun x ↦ ⟨2 * x.val, ⟨by linarith [x.property.1], by linarith [x.property.2]⟩⟩
+        invFun := fun y ↦ ⟨y.val / 2, ⟨by linarith [y.property.1], by linarith [y.property.2]⟩⟩
         left_inv := fun x ↦ Subtype.ext (by ring)
         right_inv := fun y ↦ Subtype.ext (by ring) }
     have hlog2 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
     refine (lipschitzEDist_le_bilipLogDist e).trans
       (bilipLogDist_le_ofReal hlog2 fun x x' ↦ ?_)
     have hdist : dist (e x) (e x') = 2 * dist x x' := by
-      change dist (2 * x.1) (2 * x'.1) = 2 * dist x.1 x'.1
+      change dist (2 * x.val) (2 * x'.val) = 2 * dist x.val x'.val
       rw [Real.dist_eq, Real.dist_eq]
-      have hfactor : 2 * x.1 - 2 * x'.1 = 2 * (x.1 - x'.1) := by ring
+      have hfactor : 2 * x.val - 2 * x'.val = 2 * (x.val - x'.val) := by ring
       rw [hfactor, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
     rw [hdist, Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
     have hd_nn : 0 ≤ dist x x' := dist_nonneg
@@ -498,10 +500,11 @@ theorem lipschitzEDist_Icc_zero_one_zero_two :
       rw [Real.dist_eq]
       norm_num
     have hx_dist : dist (e.symm y₀) (e.symm y₂) ≤ 1 := by
-      change dist (e.symm y₀).1 (e.symm y₂).1 ≤ 1
+      change dist (e.symm y₀).val (e.symm y₂).val ≤ 1
       rw [Real.dist_eq, abs_le]
       constructor <;>
-        linarith [(e.symm y₀).2.1, (e.symm y₀).2.2, (e.symm y₂).2.1, (e.symm y₂).2.2]
+        linarith [(e.symm y₀).property.1, (e.symm y₀).property.2, (e.symm y₂).property.1,
+            (e.symm y₂).property.2]
     have hhi := (h (e.symm y₀) (e.symm y₂)).2
     simp only [Equiv.apply_symm_apply, hy_dist] at hhi
     have h2_le : (2 : ℝ) ≤ Real.exp δ := by

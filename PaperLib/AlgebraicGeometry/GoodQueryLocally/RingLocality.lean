@@ -128,13 +128,13 @@ whenever a finite set `s : Finset R` spans the unit ideal and `Q (.of (Localizat
 holds for every `f : s`, `Q R` holds. -/
 def OfLocalizationFiniteSpan (Q : ObjectProperty CommRingCat.{u}) : Prop :=
   ∀ ⦃R : CommRingCat.{u}⦄ (s : Finset R), Ideal.span (s : Set R) = ⊤ →
-    (∀ f : s, Q (.of (Localization.Away f.1))) → Q R
+    (∀ f : s, Q (.of (Localization.Away f.val))) → Q R
 
 /-- Definitional unfolding of `CategoryTheory.ObjectProperty.OfLocalizationFiniteSpan`. -/
 lemma ofLocalizationFiniteSpan_def (Q : ObjectProperty CommRingCat.{u}) :
     Q.OfLocalizationFiniteSpan =
       ∀ ⦃R : CommRingCat.{u}⦄ (s : Finset R), Ideal.span (s : Set R) = ⊤ →
-        (∀ f : s, Q (.of (Localization.Away f.1))) → Q R :=
+        (∀ f : s, Q (.of (Localization.Away f.val))) → Q R :=
   rfl
 
 /-- If an isomorphism-closed property `Q` satisfies `OfLocalizationFiniteSpan`, it descends from
@@ -142,31 +142,32 @@ any family of `IsLocalization.Away` algebras indexed by a finite set spanning th
 theorem OfLocalizationFiniteSpan.of_isLocalization {Q : ObjectProperty CommRingCat.{u}}
     [Q.IsClosedUnderIsomorphisms] (hQ : Q.OfLocalizationFiniteSpan) {R : CommRingCat.{u}}
     (s : Finset R) (hs : Ideal.span (s : Set R) = ⊤) (S : s → Type u) [∀ f, CommRing (S f)]
-    [∀ f, Algebra R (S f)] [∀ f, IsLocalization.Away f.1 (S f)] (hS : ∀ f : s, Q (.of (S f))) :
+    [∀ f, Algebra R (S f)] [∀ f, IsLocalization.Away f.val (S f)] (hS : ∀ f : s, Q (.of (S f))) :
     Q R := by
   refine hQ s hs fun f ↦ ?_
-  let e : S f ≃+* Localization.Away f.1 :=
-    (IsLocalization.algEquiv (Submonoid.powers f.1) (S f) (Localization.Away f.1)).toRingEquiv
+  let e : S f ≃+* Localization.Away f.val :=
+    (IsLocalization.algEquiv (Submonoid.powers f.val) (S f) (Localization.Away f.val)).toRingEquiv
   exact Q.prop_of_iso e.toCommRingCatIso (hS f)
 
 /-- Every ring property satisfying `OfLocalizationFiniteSpan` holds on any subsingleton
 commutative ring, witnessed by the empty spanning set of the unit ideal. -/
 theorem OfLocalizationFiniteSpan.of_subsingleton {Q : ObjectProperty CommRingCat.{u}}
     (hQ : Q.OfLocalizationFiniteSpan) (R : CommRingCat.{u}) [Subsingleton R] : Q R :=
-  hQ (∅ : Finset R) (Subsingleton.elim _ _) (fun f ↦ False.elim (Finset.notMem_empty f.1 f.2))
+  hQ (∅ : Finset R) (Subsingleton.elim _ _)
+    (fun f ↦ False.elim (Finset.notMem_empty f.val f.property))
 
 /-- An object property `Q` on `CommRingCat.{u}` descends along arbitrary principal open covers if
 whenever `s : Set R` spans the unit ideal and `Q (.of (Localization.Away f.1))` holds for every
 `f : s`, `Q R` holds. -/
 def OfLocalizationSpan (Q : ObjectProperty CommRingCat.{u}) : Prop :=
   ∀ ⦃R : CommRingCat.{u}⦄ (s : Set R), Ideal.span s = ⊤ →
-    (∀ f : s, Q (.of (Localization.Away f.1))) → Q R
+    (∀ f : s, Q (.of (Localization.Away f.val))) → Q R
 
 /-- Definitional unfolding of `CategoryTheory.ObjectProperty.OfLocalizationSpan`. -/
 lemma ofLocalizationSpan_def (Q : ObjectProperty CommRingCat.{u}) :
     Q.OfLocalizationSpan =
       ∀ ⦃R : CommRingCat.{u}⦄ (s : Set R), Ideal.span s = ⊤ →
-        (∀ f : s, Q (.of (Localization.Away f.1))) → Q R :=
+        (∀ f : s, Q (.of (Localization.Away f.val))) → Q R :=
   rfl
 
 /-- Because unit ideals are finitely generated, descent along arbitrary spanning sets is equivalent
@@ -176,18 +177,18 @@ theorem ofLocalizationSpan_iff_finite (Q : ObjectProperty CommRingCat.{u}) :
     Q.OfLocalizationSpan ↔ Q.OfLocalizationFiniteSpan := by
   refine ⟨fun h R s hs hf ↦ h (s : Set R) hs hf, fun h R s hs hf ↦ ?_⟩
   obtain ⟨s', hsub, hs'⟩ := (Ideal.span_eq_top_iff_finite s).mp hs
-  exact h s' hs' fun f ↦ hf ⟨f.1, hsub f.2⟩
+  exact h s' hs' fun f ↦ hf ⟨f.val, hsub f.property⟩
 
 /-- If an isomorphism-closed property `Q` satisfies `OfLocalizationSpan`, it descends from any
 family of `IsLocalization.Away` algebras indexed by a set spanning the unit ideal. -/
 theorem OfLocalizationSpan.of_isLocalization {Q : ObjectProperty CommRingCat.{u}}
     [Q.IsClosedUnderIsomorphisms] (hQ : Q.OfLocalizationSpan) {R : CommRingCat.{u}}
     (s : Set R) (hs : Ideal.span s = ⊤) (S : s → Type u) [∀ f, CommRing (S f)]
-    [∀ f, Algebra R (S f)] [∀ f, IsLocalization.Away f.1 (S f)] (hS : ∀ f : s, Q (.of (S f))) :
+    [∀ f, Algebra R (S f)] [∀ f, IsLocalization.Away f.val (S f)] (hS : ∀ f : s, Q (.of (S f))) :
     Q R := by
   refine hQ s hs fun f ↦ ?_
-  let e : S f ≃+* Localization.Away f.1 :=
-    (IsLocalization.algEquiv (Submonoid.powers f.1) (S f) (Localization.Away f.1)).toRingEquiv
+  let e : S f ≃+* Localization.Away f.val :=
+    (IsLocalization.algEquiv (Submonoid.powers f.val) (S f) (Localization.Away f.val)).toRingEquiv
   exact Q.prop_of_iso e.toCommRingCatIso (hS f)
 
 /-- If an isomorphism-closed property `Q` satisfies `OfLocalizationFiniteSpan`, it descends from
@@ -196,7 +197,7 @@ ideal. -/
 theorem OfLocalizationFiniteSpan.of_set_isLocalization {Q : ObjectProperty CommRingCat.{u}}
     [Q.IsClosedUnderIsomorphisms] (hQ : Q.OfLocalizationFiniteSpan) {R : CommRingCat.{u}}
     (s : Set R) (hs : Ideal.span s = ⊤) (S : s → Type u) [∀ f, CommRing (S f)]
-    [∀ f, Algebra R (S f)] [∀ f, IsLocalization.Away f.1 (S f)] (hS : ∀ f : s, Q (.of (S f))) :
+    [∀ f, Algebra R (S f)] [∀ f, IsLocalization.Away f.val (S f)] (hS : ∀ f : s, Q (.of (S f))) :
     Q R :=
   (Q.ofLocalizationSpan_iff_finite.mpr hQ).of_isLocalization s hs S hS
 
@@ -263,21 +264,21 @@ theorem IsAffineLocal.localizationAway {Q : ObjectProperty CommRingCat.{u}} [Q.I
 /-- An affine-local ring property descends along any set `s : Set R` spanning the unit ideal. -/
 theorem IsAffineLocal.of_span_eq_top {Q : ObjectProperty CommRingCat.{u}} [Q.IsAffineLocal]
     {R : CommRingCat.{u}} {s : Set R} (hs : Ideal.span s = ⊤)
-    (hf : ∀ f : s, Q (.of (Localization.Away f.1))) : Q R :=
+    (hf : ∀ f : s, Q (.of (Localization.Away f.val))) : Q R :=
   (Q.ofLocalizationSpan_iff_finite.mpr IsAffineLocal.of_localization_finite_span) s hs hf
 
 /-- For an affine-local ring property `Q` and a set `s : Set R` spanning the unit ideal, `Q R` holds
 if and only if `Q (.of (Localization.Away f.1))` holds for every `f : s`. -/
 theorem IsAffineLocal.iff_of_span_eq_top {Q : ObjectProperty CommRingCat.{u}} [Q.IsAffineLocal]
     {R : CommRingCat.{u}} {s : Set R} (hs : Ideal.span s = ⊤) :
-    Q R ↔ ∀ f : s, Q (.of (Localization.Away f.1)) :=
-  ⟨fun hR f ↦ IsAffineLocal.away f.1 hR, IsAffineLocal.of_span_eq_top hs⟩
+    Q R ↔ ∀ f : s, Q (.of (Localization.Away f.val)) :=
+  ⟨fun hR f ↦ IsAffineLocal.away f.val hR, IsAffineLocal.of_span_eq_top hs⟩
 
 /-- For an affine-local ring property `Q` and a finite set `s : Finset R` spanning the unit ideal,
 `Q R` holds if and only if `Q (.of (Localization.Away f.1))` holds for every `f : s`. -/
 theorem IsAffineLocal.iff_of_finset_span_eq_top {Q : ObjectProperty CommRingCat.{u}}
     [Q.IsAffineLocal] {R : CommRingCat.{u}} {s : Finset R} (hs : Ideal.span (s : Set R) = ⊤) :
-    Q R ↔ ∀ f : s, Q (.of (Localization.Away f.1)) :=
+    Q R ↔ ∀ f : s, Q (.of (Localization.Away f.val)) :=
   IsAffineLocal.iff_of_span_eq_top hs
 
 /-- Every affine-local ring property holds on any subsingleton commutative ring, witnessed by the
@@ -382,8 +383,8 @@ theorem principalLocally_iff_exists_isLocalization (Q : ObjectProperty CommRingC
         (_ : ∀ i, IsLocalization.Away (s i) (S i)), ∀ i, Q (.of (S i)) := by
   constructor
   · rintro ⟨s, hs, hf⟩
-    exact ⟨s, Subtype.val, by simpa using hs, fun f ↦ Localization.Away f.1,
-      inferInstance, inferInstance, inferInstance, fun f ↦ hf f.1 f.2⟩
+    exact ⟨s, Subtype.val, by simpa using hs, fun f ↦ Localization.Away f.val,
+      inferInstance, inferInstance, inferInstance, fun f ↦ hf f.val f.property⟩
   · rintro ⟨ι, s, hs, S, _, _, _, hQ⟩
     refine ⟨Set.range s, hs, ?_⟩
     rintro _ ⟨i, rfl⟩
@@ -414,7 +415,7 @@ instance instIsClosedUnderIsomorphismsPrincipalLocally (Q : ObjectProperty CommR
     rintro ⟨s, hs, hf⟩
     let er : R ≃+* S := e.commRingCatIsoToRingEquiv
     refine ⟨er '' s, ?_, ?_⟩
-    · rw [← Ideal.map_span, hs, Ideal.map_top]
+    · rw [← RingEquiv.coe_toRingHom, ← Ideal.map_span, hs, Ideal.map_top]
     · rintro _ ⟨f, hfs, rfl⟩
       let e' : Localization.Away f ≃+* Localization.Away (er f) :=
         IsLocalization.ringEquivOfRingEquiv (Localization.Away f) (Localization.Away (er f))
@@ -430,18 +431,18 @@ theorem principalLocally_ofLocalizationSpan (Q : ObjectProperty CommRingCat.{u})
   rw [Q.principalLocally_iff_exists_isLocalization R]
   refine ⟨(a : s) × t a, IsLocalization.Away.mulNumerator s t,
     IsLocalization.Away.span_range_mulNumerator_eq_top hs htone,
-    fun x ↦ Localization.Away x.2.1, inferInstance, inferInstance, fun ⟨a, b⟩ ↦ ?_,
-    fun ⟨a, b⟩ ↦ ht a b.1 b.2⟩
+    fun x ↦ Localization.Away x.2.val, inferInstance, inferInstance, fun ⟨a, b⟩ ↦ ?_,
+    fun ⟨a, b⟩ ↦ ht a b.val b.property⟩
   have : IsLocalization.Away
-      ((algebraMap R (Localization.Away a.1)) (IsLocalization.Away.sec a.1 b.1).1)
-      (Localization.Away b.1) := by
-    apply IsLocalization.Away.of_associated (r := b.1)
+      ((algebraMap R (Localization.Away a.val)) (IsLocalization.Away.sec a.val b.val).1)
+      (Localization.Away b.val) := by
+    apply IsLocalization.Away.of_associated (r := b.val)
     rw [← IsLocalization.Away.sec_spec]
     apply associated_mul_unit_right
     rw [map_pow]
-    exact IsUnit.pow _ (IsLocalization.Away.algebraMap_isUnit a.1)
-  exact IsLocalization.Away.mul' (Localization.Away a.1) (Localization.Away b.1) a.1
-    (IsLocalization.Away.sec a.1 b.1).1
+    exact IsUnit.pow _ (IsLocalization.Away.algebraMap_isUnit a.val)
+  exact IsLocalization.Away.mul' (Localization.Away a.val) (Localization.Away b.val) a.val
+    (IsLocalization.Away.sec a.val b.val).1
 
 /-- For any isomorphism-closed ring property `Q`, `Q.principalLocally` descends along finite subsets
 spanning the unit ideal. -/
@@ -488,7 +489,7 @@ theorem principalLocally_idem (Q : ObjectProperty CommRingCat.{u})
     Q.principalLocally.principalLocally = Q.principalLocally := by
   refine le_antisymm ?_ (le_principalLocally Q.principalLocally)
   intro R ⟨s, hs, hf⟩
-  exact Q.principalLocally_ofLocalizationSpan s hs fun f ↦ hf f.1 f.2
+  exact Q.principalLocally_ofLocalizationSpan s hs fun f ↦ hf f.val f.property
 
 /-- An affine-local ring property is fixed by `principalLocally`. -/
 @[simp]
@@ -496,7 +497,7 @@ theorem principalLocally_eq_self (Q : ObjectProperty CommRingCat.{u}) [Q.IsAffin
     Q.principalLocally = Q := by
   refine le_antisymm ?_ (le_principalLocally Q)
   intro R ⟨s, hs, hf⟩
-  exact IsAffineLocal.of_span_eq_top hs fun f ↦ hf f.1 f.2
+  exact IsAffineLocal.of_span_eq_top hs fun f ↦ hf f.val f.property
 
 /-- Universal property of `principalLocally` as a left-adjoint closure operator into affine-local
 ring properties: for isomorphism-closed `Q` and affine-local `Q'`, `Q.principalLocally ≤ Q'` if and
@@ -609,7 +610,7 @@ theorem not_ofLocalizationFiniteSpan_noZeroDivisorsProp :
   obtain ⟨s, hs, hf⟩ :=
     (principalLocally_iff_finite noZeroDivisorsProp (.of (ℚ × ℚ))).mp
       principalLocally_noZeroDivisorsProp_rat_prod_rat
-  exact not_noZeroDivisorsProp_rat_prod_rat (hspan s hs fun f ↦ hf f.1 f.2)
+  exact not_noZeroDivisorsProp_rat_prod_rat (hspan s hs fun f ↦ hf f.val f.property)
 
 /-- `noZeroDivisorsProp` on `CommRingCat.{0}` is not affine-local. -/
 theorem not_isAffineLocal_noZeroDivisorsProp :

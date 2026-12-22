@@ -86,125 +86,125 @@ def SegmentCentralCyclicSeries.append {G : Type*} [Group G] {A B C : Subgroup G}
     (s₂ : SegmentCentralCyclicSeries G B C r₂) :
     SegmentCentralCyclicSeries G A C (r₁ + r₂) where
   sub := fun i ↦
-    if h : i.1 ≤ r₁ then s₁.sub ⟨i.1, Nat.lt_succ_of_le h⟩
-    else s₂.sub ⟨i.1 - r₁, by omega⟩
+    if h : i.val ≤ r₁ then s₁.sub ⟨i.val, Nat.lt_succ_of_le h⟩
+    else s₂.sub ⟨i.val - r₁, by omega⟩
   gen := fun j ↦
-    if h : j.1 < r₁ then s₁.gen ⟨j.1, h⟩
-    else s₂.gen ⟨j.1 - r₁, by omega⟩
+    if h : j.val < r₁ then s₁.gen ⟨j.val, h⟩
+    else s₂.gen ⟨j.val - r₁, by omega⟩
   bot_eq := by simp [s₁.bot_eq]
   top_eq := by
     by_cases hr₂ : r₂ = 0
     · subst hr₂
-      have h1 : (Fin.last (r₁ + 0)).1 ≤ r₁ := by simp
+      have h1 : (Fin.last (r₁ + 0)).val ≤ r₁ := by simp
       simp only [h1, ↓reduceDIte]
-      have hlast : (⟨(Fin.last (r₁ + 0)).1, Nat.lt_succ_of_le h1⟩ : Fin (r₁ + 1)) = Fin.last r₁ :=
+      have hlast : (⟨(Fin.last (r₁ + 0)).val, Nat.lt_succ_of_le h1⟩ : Fin (r₁ + 1)) = Fin.last r₁ :=
         by ext; simp
       rw [hlast, s₁.top_eq, ← s₂.bot_eq]
       have h0 : (0 : Fin (0 + 1)) = Fin.last 0 := by ext; simp
       rw [h0, s₂.top_eq]
-    · have hnot : ¬ (Fin.last (r₁ + r₂)).1 ≤ r₁ := by simp; omega
+    · have hnot : ¬ (Fin.last (r₁ + r₂)).val ≤ r₁ := by simp; omega
       simp only [hnot, ↓reduceDIte]
-      have hlast : (⟨(Fin.last (r₁ + r₂)).1 - r₁, by omega⟩ : Fin (r₂ + 1)) = Fin.last r₂ := by
+      have hlast : (⟨(Fin.last (r₁ + r₂)).val - r₁, by omega⟩ : Fin (r₂ + 1)) = Fin.last r₂ := by
         ext; simp
       rw [hlast, s₂.top_eq]
   mono := fun j ↦ by
-    by_cases h : j.1 < r₁
-    · have h1 : j.castSucc.1 ≤ r₁ := by simp; omega
-      have h2 : j.succ.1 ≤ r₁ := by simp; omega
+    by_cases h : j.val < r₁
+    · have h1 : j.castSucc.val ≤ r₁ := by simp; omega
+      have h2 : j.succ.val ≤ r₁ := by simp; omega
       simp only [h1, h2, ↓reduceDIte]
-      exact s₁.mono ⟨j.1, h⟩
-    · by_cases heq : j.1 = r₁
-      · have h1 : j.castSucc.1 ≤ r₁ := by simp; omega
-        have h2 : ¬ j.succ.1 ≤ r₁ := by simp; omega
+      exact s₁.mono ⟨j.val, h⟩
+    · by_cases heq : j.val = r₁
+      · have h1 : j.castSucc.val ≤ r₁ := by simp; omega
+        have h2 : ¬ j.succ.val ≤ r₁ := by simp; omega
         simp only [h1, h2, ↓reduceDIte]
-        have hl : (⟨j.castSucc.1, Nat.lt_succ_of_le h1⟩ : Fin (r₁ + 1)) = Fin.last r₁ := by
+        have hl : (⟨j.castSucc.val, Nat.lt_succ_of_le h1⟩ : Fin (r₁ + 1)) = Fin.last r₁ := by
           ext; simp [heq]
-        have hs : (⟨j.succ.1 - r₁, by omega⟩ : Fin (r₂ + 1)) = (⟨0, by omega⟩ : Fin r₂).succ := by
+        have hs : (⟨j.succ.val - r₁, by omega⟩ : Fin (r₂ + 1)) = (⟨0, by omega⟩ : Fin r₂).succ := by
           ext; simp [heq]
         have hstep := s₂.mono ⟨0, by omega⟩
         have h0 : (⟨0, Nat.lt_succ_of_le (Nat.zero_le r₂)⟩ : Fin (r₂ + 1)) = 0 := rfl
         rw [Fin.castSucc_mk, h0, s₂.bot_eq] at hstep
         rw [hl, s₁.top_eq, hs]
         exact hstep
-      · have h1 : ¬ j.castSucc.1 ≤ r₁ := by simp; omega
-        have h2 : ¬ j.succ.1 ≤ r₁ := by simp; omega
+      · have h1 : ¬ j.castSucc.val ≤ r₁ := by simp; omega
+        have h2 : ¬ j.succ.val ≤ r₁ := by simp; omega
         simp only [h1, h2, ↓reduceDIte]
-        have hc : (⟨j.castSucc.1 - r₁, by omega⟩ : Fin (r₂ + 1)) =
-            (⟨j.1 - r₁, by omega⟩ : Fin r₂).castSucc := by ext; simp
-        have hs : (⟨j.succ.1 - r₁, by omega⟩ : Fin (r₂ + 1)) =
-            (⟨j.1 - r₁, by omega⟩ : Fin r₂).succ := by ext; simp; omega
+        have hc : (⟨j.castSucc.val - r₁, by omega⟩ : Fin (r₂ + 1)) =
+            (⟨j.val - r₁, by omega⟩ : Fin r₂).castSucc := by ext; simp
+        have hs : (⟨j.succ.val - r₁, by omega⟩ : Fin (r₂ + 1)) =
+            (⟨j.val - r₁, by omega⟩ : Fin r₂).succ := by ext; simp; omega
         rw [hc, hs]
-        exact s₂.mono ⟨j.1 - r₁, by omega⟩
+        exact s₂.mono ⟨j.val - r₁, by omega⟩
   normal := fun i ↦ by
-    by_cases h : i.1 ≤ r₁
+    by_cases h : i.val ≤ r₁
     · simp only [h, ↓reduceDIte]; exact s₁.normal _
     · simp only [h, ↓reduceDIte]; exact s₂.normal _
   central := fun j x hx g ↦ by
-    by_cases h : j.1 < r₁
-    · have h1 : j.castSucc.1 ≤ r₁ := by simp; omega
-      have h2 : j.succ.1 ≤ r₁ := by simp; omega
+    by_cases h : j.val < r₁
+    · have h1 : j.castSucc.val ≤ r₁ := by simp; omega
+      have h2 : j.succ.val ≤ r₁ := by simp; omega
       simp only [h1, h2, ↓reduceDIte] at hx ⊢
-      exact s₁.central ⟨j.1, h⟩ x hx g
-    · by_cases heq : j.1 = r₁
-      · have h1 : j.castSucc.1 ≤ r₁ := by simp; omega
-        have h2 : ¬ j.succ.1 ≤ r₁ := by simp; omega
+      exact s₁.central ⟨j.val, h⟩ x hx g
+    · by_cases heq : j.val = r₁
+      · have h1 : j.castSucc.val ≤ r₁ := by simp; omega
+        have h2 : ¬ j.succ.val ≤ r₁ := by simp; omega
         simp only [h1, h2, ↓reduceDIte] at hx ⊢
-        have hl : (⟨j.castSucc.1, Nat.lt_succ_of_le h1⟩ : Fin (r₁ + 1)) = Fin.last r₁ := by
+        have hl : (⟨j.castSucc.val, Nat.lt_succ_of_le h1⟩ : Fin (r₁ + 1)) = Fin.last r₁ := by
           ext; simp [heq]
-        have hs : (⟨j.succ.1 - r₁, by omega⟩ : Fin (r₂ + 1)) = (⟨0, by omega⟩ : Fin r₂).succ := by
+        have hs : (⟨j.succ.val - r₁, by omega⟩ : Fin (r₂ + 1)) = (⟨0, by omega⟩ : Fin r₂).succ := by
           ext; simp [heq]
         rw [hl, s₁.top_eq, ← s₂.bot_eq]
         rw [hs] at hx
         exact s₂.central ⟨0, by omega⟩ x hx g
-      · have h1 : ¬ j.castSucc.1 ≤ r₁ := by simp; omega
-        have h2 : ¬ j.succ.1 ≤ r₁ := by simp; omega
+      · have h1 : ¬ j.castSucc.val ≤ r₁ := by simp; omega
+        have h2 : ¬ j.succ.val ≤ r₁ := by simp; omega
         simp only [h1, h2, ↓reduceDIte] at hx ⊢
-        have hc : (⟨j.castSucc.1 - r₁, by omega⟩ : Fin (r₂ + 1)) =
-            (⟨j.1 - r₁, by omega⟩ : Fin r₂).castSucc := by ext; simp
-        have hs : (⟨j.succ.1 - r₁, by omega⟩ : Fin (r₂ + 1)) =
-            (⟨j.1 - r₁, by omega⟩ : Fin r₂).succ := by ext; simp; omega
+        have hc : (⟨j.castSucc.val - r₁, by omega⟩ : Fin (r₂ + 1)) =
+            (⟨j.val - r₁, by omega⟩ : Fin r₂).castSucc := by ext; simp
+        have hs : (⟨j.succ.val - r₁, by omega⟩ : Fin (r₂ + 1)) =
+            (⟨j.val - r₁, by omega⟩ : Fin r₂).succ := by ext; simp; omega
         rw [hc]; rw [hs] at hx
-        exact s₂.central ⟨j.1 - r₁, by omega⟩ x hx g
+        exact s₂.central ⟨j.val - r₁, by omega⟩ x hx g
   gen_mem := fun j ↦ by
-    by_cases h : j.1 < r₁
-    · have h2 : j.succ.1 ≤ r₁ := by simp; omega
+    by_cases h : j.val < r₁
+    · have h2 : j.succ.val ≤ r₁ := by simp; omega
       simp only [h, h2, ↓reduceDIte]
-      exact s₁.gen_mem ⟨j.1, h⟩
-    · have h2 : ¬ j.succ.1 ≤ r₁ := by simp; omega
+      exact s₁.gen_mem ⟨j.val, h⟩
+    · have h2 : ¬ j.succ.val ≤ r₁ := by simp; omega
       simp only [h, h2, ↓reduceDIte]
-      have hs : (⟨j.succ.1 - r₁, by omega⟩ : Fin (r₂ + 1)) =
-          (⟨j.1 - r₁, by omega⟩ : Fin r₂).succ := by ext; simp; omega
+      have hs : (⟨j.succ.val - r₁, by omega⟩ : Fin (r₂ + 1)) =
+          (⟨j.val - r₁, by omega⟩ : Fin r₂).succ := by ext; simp; omega
       rw [hs]
-      exact s₂.gen_mem ⟨j.1 - r₁, by omega⟩
+      exact s₂.gen_mem ⟨j.val - r₁, by omega⟩
   gen_cover := fun j x hx ↦ by
-    by_cases h : j.1 < r₁
-    · have h1 : j.castSucc.1 ≤ r₁ := by simp; omega
-      have h2 : j.succ.1 ≤ r₁ := by simp; omega
+    by_cases h : j.val < r₁
+    · have h1 : j.castSucc.val ≤ r₁ := by simp; omega
+      have h2 : j.succ.val ≤ r₁ := by simp; omega
       simp only [h, h1, h2, ↓reduceDIte] at hx ⊢
-      exact s₁.gen_cover ⟨j.1, h⟩ x hx
-    · by_cases heq : j.1 = r₁
-      · have h1 : j.castSucc.1 ≤ r₁ := by simp; omega
-        have h2 : ¬ j.succ.1 ≤ r₁ := by simp; omega
+      exact s₁.gen_cover ⟨j.val, h⟩ x hx
+    · by_cases heq : j.val = r₁
+      · have h1 : j.castSucc.val ≤ r₁ := by simp; omega
+        have h2 : ¬ j.succ.val ≤ r₁ := by simp; omega
         simp only [h, h1, h2, ↓reduceDIte] at hx ⊢
-        have hl : (⟨j.castSucc.1, Nat.lt_succ_of_le h1⟩ : Fin (r₁ + 1)) = Fin.last r₁ := by
+        have hl : (⟨j.castSucc.val, Nat.lt_succ_of_le h1⟩ : Fin (r₁ + 1)) = Fin.last r₁ := by
           ext; simp [heq]
-        have hs : (⟨j.succ.1 - r₁, by omega⟩ : Fin (r₂ + 1)) = (⟨0, by omega⟩ : Fin r₂).succ := by
+        have hs : (⟨j.succ.val - r₁, by omega⟩ : Fin (r₂ + 1)) = (⟨0, by omega⟩ : Fin r₂).succ := by
           ext; simp [heq]
-        have hj0 : (⟨j.1 - r₁, by omega⟩ : Fin r₂) = ⟨0, by omega⟩ := by ext; simp [heq]
+        have hj0 : (⟨j.val - r₁, by omega⟩ : Fin r₂) = ⟨0, by omega⟩ := by ext; simp [heq]
         rw [hs] at hx
         obtain ⟨u, hu, k, hk⟩ := s₂.gen_cover ⟨0, by omega⟩ x hx
         have h0 : (⟨0, Nat.lt_succ_of_le (Nat.zero_le r₂)⟩ : Fin (r₂ + 1)) = 0 := rfl
         rw [Fin.castSucc_mk, h0, s₂.bot_eq] at hu
         exact ⟨u, by rw [hl, s₁.top_eq]; exact hu, k, by rw [hj0]; exact hk⟩
-      · have h1 : ¬ j.castSucc.1 ≤ r₁ := by simp; omega
-        have h2 : ¬ j.succ.1 ≤ r₁ := by simp; omega
+      · have h1 : ¬ j.castSucc.val ≤ r₁ := by simp; omega
+        have h2 : ¬ j.succ.val ≤ r₁ := by simp; omega
         simp only [h, h1, h2, ↓reduceDIte] at hx ⊢
-        have hc : (⟨j.castSucc.1 - r₁, by omega⟩ : Fin (r₂ + 1)) =
-            (⟨j.1 - r₁, by omega⟩ : Fin r₂).castSucc := by ext; simp
-        have hs : (⟨j.succ.1 - r₁, by omega⟩ : Fin (r₂ + 1)) =
-            (⟨j.1 - r₁, by omega⟩ : Fin r₂).succ := by ext; simp; omega
+        have hc : (⟨j.castSucc.val - r₁, by omega⟩ : Fin (r₂ + 1)) =
+            (⟨j.val - r₁, by omega⟩ : Fin r₂).castSucc := by ext; simp
+        have hs : (⟨j.succ.val - r₁, by omega⟩ : Fin (r₂ + 1)) =
+            (⟨j.val - r₁, by omega⟩ : Fin r₂).succ := by ext; simp; omega
         rw [hc]; rw [hs] at hx
-        exact s₂.gen_cover ⟨j.1 - r₁, by omega⟩ x hx
+        exact s₂.gen_cover ⟨j.val - r₁, by omega⟩ x hx
 
 /-- At index `r₁`, the appended segmented series passes through the intermediate subgroup `B`. -/
 theorem SegmentCentralCyclicSeries.append_sub_mid {G : Type*} [Group G] {A B C : Subgroup G}
@@ -323,26 +323,27 @@ section SplittingAndConjugacy
 
 private lemma comm_hom_on_abelian_normal {E : Type*} [Group E] (W : Subgroup E) [W.Normal]
     (hWab : ∀ u ∈ W, ∀ v ∈ W, u * v = v * u) (x : E) :
-    ∃ φ : W →* W, ∀ w : W, (φ w).1 = ⁅x, w.1⁆ := by
+    ∃ φ : W →* W, ∀ w : W, (φ w).val = ⁅x, w.val⁆ := by
   have hmem : ∀ w ∈ W, ⁅x, w⁆ ∈ W := fun w hw ↦ by
     rw [commutatorElement_def]
     exact W.mul_mem (‹W.Normal›.conj_mem w hw x) (W.inv_mem hw)
   refine ⟨{
-    toFun := fun w ↦ ⟨⁅x, w.1⁆, hmem w.1 w.2⟩
+    toFun := fun w ↦ ⟨⁅x, w.val⁆, hmem w.val w.property⟩
     map_one' := Subtype.ext (by simp)
     map_mul' := fun u v ↦ Subtype.ext (by
-      change ⁅x, u.1 * v.1⁆ = ⁅x, u.1⁆ * ⁅x, v.1⁆
-      have hxv : x * v.1 * x⁻¹ ∈ W := ‹W.Normal›.conj_mem v.1 v.2 x
-      have hcomm : (x * v.1 * x⁻¹) * u.1⁻¹ = u.1⁻¹ * (x * v.1 * x⁻¹) :=
-        hWab _ hxv _ (W.inv_mem u.2)
-      have hc1 : v.1⁻¹ * u.1⁻¹ = u.1⁻¹ * v.1⁻¹ := hWab _ (W.inv_mem v.2) _ (W.inv_mem u.2)
+      change ⁅x, u.val * v.val⁆ = ⁅x, u.val⁆ * ⁅x, v.val⁆
+      have hxv : x * v.val * x⁻¹ ∈ W := ‹W.Normal›.conj_mem v.val v.property x
+      have hcomm : (x * v.val * x⁻¹) * u.val⁻¹ = u.val⁻¹ * (x * v.val * x⁻¹) :=
+        hWab _ hxv _ (W.inv_mem u.property)
+      have hc1 : v.val⁻¹ * u.val⁻¹ = u.val⁻¹ * v.val⁻¹ :=
+        hWab _ (W.inv_mem v.property) _ (W.inv_mem u.property)
       simp only [commutatorElement_def]
-      calc x * (u.1 * v.1) * x⁻¹ * (u.1 * v.1)⁻¹
-          = (x * u.1 * x⁻¹) * ((x * v.1 * x⁻¹) * (v.1⁻¹ * u.1⁻¹)) := by group
-        _ = (x * u.1 * x⁻¹) * (((x * v.1 * x⁻¹) * u.1⁻¹) * v.1⁻¹) := by
+      calc x * (u.val * v.val) * x⁻¹ * (u.val * v.val)⁻¹
+          = (x * u.val * x⁻¹) * ((x * v.val * x⁻¹) * (v.val⁻¹ * u.val⁻¹)) := by group
+        _ = (x * u.val * x⁻¹) * (((x * v.val * x⁻¹) * u.val⁻¹) * v.val⁻¹) := by
             rw [hc1]; group
-        _ = (x * u.1 * x⁻¹) * ((u.1⁻¹ * (x * v.1 * x⁻¹)) * v.1⁻¹) := by rw [hcomm]
-        _ = x * u.1 * x⁻¹ * u.1⁻¹ * (x * v.1 * x⁻¹ * v.1⁻¹) := by group) }, fun _ ↦ rfl⟩
+        _ = (x * u.val * x⁻¹) * ((u.val⁻¹ * (x * v.val * x⁻¹)) * v.val⁻¹) := by rw [hcomm]
+        _ = x * u.val * x⁻¹ * u.val⁻¹ * (x * v.val * x⁻¹ * v.val⁻¹) := by group) }, fun _ ↦ rfl⟩
 
 /-- **Splitting and Conjugacy for Fixed-Point-Free Action on Finite Abelian Kernel**:
 If `W ◁ E` is finite abelian, `commutator E` centralizes `W`, `E ⧸ W` is nilpotent, and some
@@ -375,13 +376,13 @@ theorem nilpotent_quotient_splitting_and_conjugacy {E : Type*} [Group E] (W : Su
     obtain ⟨φ, hφ⟩ := comm_hom_on_abelian_normal W hWab x
     have hφ_inj : Function.Injective φ := fun u v h ↦ by
       have h1 : φ (u * v⁻¹) = 1 := by rw [map_mul, map_inv, h, mul_inv_cancel]
-      have h2 : ⁅x, (u * v⁻¹).1⁆ = 1 := (hφ _).symm.trans (congrArg Subtype.val h1)
-      have h3 : u.1 * v.1⁻¹ = 1 := hfix _ (u * v⁻¹).2 h2
+      have h2 : ⁅x, (u * v⁻¹).val⁆ = 1 := (hφ _).symm.trans (congrArg Subtype.val h1)
+      have h3 : u.val * v.val⁻¹ = 1 := hfix _ (u * v⁻¹).property h2
       exact Subtype.ext (eq_of_mul_inv_eq_one h3)
     have hφ_surj : Function.Surjective φ := Finite.injective_iff_surjective.mp hφ_inj
     have hsurj : ∀ w ∈ W, ∃ u ∈ W, ⁅x, u⁆ = w := fun w hw ↦ by
       obtain ⟨u, hu⟩ := hφ_surj ⟨w, hw⟩
-      exact ⟨u.1, u.2, (hφ u).symm.trans (congrArg Subtype.val hu)⟩
+      exact ⟨u.val, u.property, (hφ u).symm.trans (congrArg Subtype.val hu)⟩
     cases c with
     | zero =>
       -- c + 1 = 1: commutator (E ⧸ W) = ⊥, so commutator E ≤ W!
@@ -850,21 +851,21 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
         induction n generalizing b with
         | zero => have : a = b := Fin.ext (by omega); rw [this]
         | succ n ihn =>
-          let b' : Fin k := ⟨a.1 + n, by omega⟩
+          let b' : Fin k := ⟨a.val + n, by omega⟩
           have hb' : b'.succ = b := Fin.ext (by simp [b']; omega)
           exact (ihn b'.castSucc (Fin.le_def.mpr (by simp [b'])) (by simp [b'])).trans
             (hb' ▸ hMmono b')
       exact hmon m.succ (Fin.last k) (Fin.le_last _)
     have hN₁fin : Finite N₁ := by
-      let ι : N₁ → M (Fin.last k) := fun a ↦ ⟨a.1.1, hMle_last a.2⟩
+      let ι : N₁ → M (Fin.last k) := fun a ↦ ⟨a.val.val, hMle_last a.property⟩
       exact Finite.of_injective ι fun a b h ↦
-        Subtype.ext (Subtype.ext (congrArg (fun z : M (Fin.last k) ↦ z.1) h))
+        Subtype.ext (Subtype.ext (congrArg (fun z : M (Fin.last k) ↦ z.val) h))
     have hWfin : Finite W := Finite.of_surjective (q.subgroupMap N₁) (q.subgroupMap_surjective N₁)
     have hWab : ∀ u ∈ W, ∀ v ∈ W, u * v = v * u := by
       rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
       rw [← commutatorElement_eq_one_iff_mul_comm, ← map_commutatorElement,
         QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-      exact hMab m a.1 ha b.1 hb
+      exact hMab m a.val ha b.val hb
     have hWcomm : ∀ g ∈ commutator (H ⧸ N₀), ∀ w ∈ W, g * w = w * g := by
       have hmapC : (commutator H).map q = commutator (H ⧸ N₀) := by
         have htop : (⊤ : Subgroup H).map q = ⊤ :=
@@ -875,15 +876,16 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
       rw [← hmapC] at hg
       obtain ⟨d, hd, rfl⟩ := hg
       obtain ⟨a, ha, rfl⟩ := hw
-      have hdE : d.1 ∈ commutator E := by
+      have hdE : d.val ∈ commutator E := by
         have hle : commutator H ≤ (commutator E).comap H.subtype := by
           rw [commutator_eq_closure, Subgroup.closure_le]
           rintro _ ⟨u, v, rfl⟩
-          exact Subgroup.commutator_mem_commutator (Subgroup.mem_top u.1) (Subgroup.mem_top v.1)
+          exact Subgroup.commutator_mem_commutator
+            (Subgroup.mem_top u.val) (Subgroup.mem_top v.val)
         exact hle hd
       rw [← commutatorElement_eq_one_iff_mul_comm, ← map_commutatorElement,
         QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-      exact hcommM m d.1 hdE a.1 ha
+      exact hcommM m d.val hdE a.val ha
     -- Write x m = h_x * u_x with h_x ∈ H, u_x ∈ M (Fin.last k)!
     have hx_in : x m ∈ H ⊔ M (Fin.last k) := by rw [hHsup]; trivial
     obtain ⟨hx, hhxH, ux, huxM, hxeq⟩ := mem_sup_of_normal hx_in
@@ -891,15 +893,15 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
     have hWfix : ∀ w ∈ W, ⁅q xH, w⁆ = 1 → w = 1 := by
       rintro _ ⟨a, ha, rfl⟩ h1
       rw [← map_commutatorElement, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at h1
-      have hxa : ⁅hx, a.1⁆ ∈ M m.castSucc := h1
-      have huxa : ⁅ux, a.1⁆ ∈ M m.castSucc := hMk_cent m ux huxM a.1 ha
-      have hxm_a : ⁅x m, a.1⁆ ∈ M m.castSucc := by
-        have hrel : ⁅hx * ux, a.1⁆ = (hx * ⁅ux, a.1⁆ * hx⁻¹) * ⁅hx, a.1⁆ := by
+      have hxa : ⁅hx, a.val⁆ ∈ M m.castSucc := h1
+      have huxa : ⁅ux, a.val⁆ ∈ M m.castSucc := hMk_cent m ux huxM a.val ha
+      have hxm_a : ⁅x m, a.val⁆ ∈ M m.castSucc := by
+        have hrel : ⁅hx * ux, a.val⁆ = (hx * ⁅ux, a.val⁆ * hx⁻¹) * ⁅hx, a.val⁆ := by
           simp only [commutatorElement_def]; group
         rw [← hxeq, hrel]
         exact (M m.castSucc).mul_mem (hMn0.conj_mem _ huxa hx) hxa
       rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-      exact hfix m a.1 ha hxm_a
+      exact hfix m a.val ha hxm_a
     have hQnil : Group.IsNilpotent ((H ⧸ N₀) ⧸ W) := by
       let ψ : H ⧸ N₁ →* (H ⧸ N₀) ⧸ W :=
         QuotientGroup.lift N₁ ((QuotientGroup.mk' W).comp q) fun a ha ↦ by
@@ -948,7 +950,7 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
           exact huN₀
       obtain ⟨_, ⟨u, huN₁, rfl⟩, hconj_q⟩ := hconj' (C₁.map q) (C₂.map q)
         (hms C₁ h1s) (hmi C₁ hN₀1 h1i) (hms C₂ h2s) (hmi C₂ hN₀2 h2i)
-      refine ⟨u.1, huN₁, ?_⟩
+      refine ⟨u.val, huN₁, ?_⟩
       ext g
       constructor
       · rintro ⟨_, ⟨a, ha₁, rfl⟩, rfl⟩
@@ -971,8 +973,9 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
           exact QuotientGroup.eq.mp hq_eq
         have ha' : a * (u⁻¹ * ((u * a * u⁻¹)⁻¹ * b) * u) ∈ C₁ :=
           C₁.mul_mem ha₁ (hN₀1 (by simpa using hN₀n.conj_mem _ hdiff u⁻¹))
-        refine ⟨(a * (u⁻¹ * ((u * a * u⁻¹)⁻¹ * b) * u)).1, ⟨_, ha', rfl⟩, ?_⟩
-        change u.1 * (a.1 * (u.1⁻¹ * ((u.1 * a.1 * u.1⁻¹)⁻¹ * b.1) * u.1)) * u.1⁻¹ = b.1
+        refine ⟨(a * (u⁻¹ * ((u * a * u⁻¹)⁻¹ * b) * u)).val, ⟨_, ha', rfl⟩, ?_⟩
+        change u.val * (a.val * (u.val⁻¹ * ((u.val * a.val * u.val⁻¹)⁻¹ * b.val) * u.val)) *
+            u.val⁻¹ = b.val
         group
   -- Descending induction on m = k, ..., 0 for existence!
   have hex_desc : ∀ n : ℕ, n ≤ k →
@@ -1016,12 +1019,12 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
           exact this.1
         exact ⟨⟨u, huH⟩, huC, rfl⟩
       have hH'_sup_M : H' ⊔ M m.succ = H := by
-        refine le_antisymm (sup_le (by rintro _ ⟨a, _, rfl⟩; exact a.2) hMle') fun g hgH ↦ ?_
+        refine le_antisymm (sup_le (by rintro _ ⟨a, _, rfl⟩; exact a.property) hMle') fun g hgH ↦ ?_
         have hMn1 : (M m.succ).Normal := hMnorm m.succ
         have : ((M m.succ).subgroupOf H).Normal := Subgroup.normal_subgroupOf
         have h1 : (⟨g, hgH⟩ : H) ∈ C ⊔ (M m.succ).subgroupOf H := by rw [hCsup]; trivial
         obtain ⟨c, hcC, u, huM, hcu⟩ := mem_sup_of_normal h1
-        have hg : g = c.1 * u.1 := (congrArg Subtype.val hcu).symm
+        have hg : g = c.val * u.val := (congrArg Subtype.val hcu).symm
         rw [hg]
         exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨c, hcC, rfl⟩) (Subgroup.mem_sup_right huM)
       have hH'_sup_last : H' ⊔ M (Fin.last k) = ⊤ := by
@@ -1036,17 +1039,17 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
           have : M m.succ ≤ M (Fin.last k) := by rw [hm_succ, ← hHinf]; exact inf_le_right
           exact (hMmono m).trans this))
         rintro g ⟨⟨c, hcC, rfl⟩, hcM⟩
-        have hcMs : c.1 ∈ M m.succ := by
-          rw [hm_succ, ← hHinf]; exact ⟨c.2, hcM⟩
+        have hcMs : c.val ∈ M m.succ := by
+          rw [hm_succ, ← hHinf]; exact ⟨c.property, hcM⟩
         have : c ∈ C ⊓ (M m.succ).subgroupOf H := ⟨hcC, hcMs⟩
         rw [hCinf] at this
         exact this
       have hH'_nil : Group.IsNilpotent (H' ⧸ (M m.castSucc).subgroupOf H') := by
-        have hH'le : H' ≤ H := by rintro _ ⟨a, _, rfl⟩; exact a.2
+        have hH'le : H' ≤ H := by rintro _ ⟨a, _, rfl⟩; exact a.property
         let ψ : H' ⧸ (M m.castSucc).subgroupOf H' →* H ⧸ (M m.succ).subgroupOf H :=
           QuotientGroup.lift ((M m.castSucc).subgroupOf H')
             ((QuotientGroup.mk' ((M m.succ).subgroupOf H)).comp
-              { toFun := fun a ↦ ⟨a.1, hH'le a.2⟩
+              { toFun := fun a ↦ ⟨a.val, hH'le a.property⟩
                 map_one' := rfl
                 map_mul' := fun _ _ ↦ rfl })
             fun a ha ↦ by
@@ -1058,7 +1061,7 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
           intro q hq
           obtain ⟨⟨g, ⟨c, hcC, rfl⟩⟩, rfl⟩ := QuotientGroup.mk_surjective q
           rw [QuotientGroup.eq_one_iff]
-          have h1 : c.1 ∈ M m.succ := by
+          have h1 : c.val ∈ M m.succ := by
             change QuotientGroup.mk' ((M m.succ).subgroupOf H) c = 1 at hq
             rwa [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at hq
           have : c ∈ C ⊓ (M m.succ).subgroupOf H := ⟨hcC, h1⟩
@@ -1124,7 +1127,7 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
             induction t generalizing b with
             | zero => have : a = b := Fin.ext (by omega); rw [this]
             | succ t iht =>
-              let b' : Fin k := ⟨a.1 + t, by omega⟩
+              let b' : Fin k := ⟨a.val + t, by omega⟩
               have hb' : b'.succ = b := Fin.ext (by simp [b']; omega)
               exact (iht b'.castSucc (Fin.le_def.mpr (by simp [b'])) (by simp [b'])).trans
                 (hb' ▸ hMmono b')
@@ -1136,7 +1139,7 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
             QuotientGroup.lift ((M m.succ).subgroupOf H)
               ((QuotientGroup.mk' (M (Fin.last k))).comp H.subtype)
               fun a ha ↦ by
-                change QuotientGroup.mk' (M (Fin.last k)) a.1 = 1
+                change QuotientGroup.mk' (M (Fin.last k)) a.val = 1
                 rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
                 exact hMle_last ha
           have hψ_inj : Function.Injective ψ := by
@@ -1185,7 +1188,7 @@ theorem multi_step_splitting_and_conjugacy {E : Type*} [Group E] {k : ℕ}
           intro K hKH hKi
           constructor
           · refine eq_top_iff.mpr fun a _ ↦ ?_
-            have ha : a.1 ∈ K ⊔ M m.succ := hKH.symm ▸ a.2
+            have ha : a.val ∈ K ⊔ M m.succ := hKH.symm ▸ a.property
             obtain ⟨c, hcK, v, hvM, hcv⟩ := mem_sup_of_normal ha
             have hcH : c ∈ H := hKH ▸ Subgroup.mem_sup_left hcK
             have hvH : v ∈ H := hMle hvM

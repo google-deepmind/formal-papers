@@ -221,15 +221,15 @@ private lemma exists_isBorelProperEdgeColoring_of_cardinal_le {G : SimpleGraph X
   refine ⟨c', fun _ _ hadj hEq ↦ hc.isProperEdgeColoring hadj (congrArg Subtype.val (he hEq)),
     fun s _ ↦ ?_⟩
   have hS : {p : X × X | ∃ h : G.Adj p.1 p.2, c' ⟨s(p.1, p.2), h⟩ ∈ s} =
-      ⋃ a : s, {p : X × X | ∃ h : G.Adj p.1 p.2, c' ⟨s(p.1, p.2), h⟩ = a.1} := by
+      ⋃ a : s, {p : X × X | ∃ h : G.Adj p.1 p.2, c' ⟨s(p.1, p.2), h⟩ = a.val} := by
     ext p
     simp only [mem_ofPred_eq, mem_iUnion, Subtype.exists]
     exact ⟨fun ⟨h, hm⟩ ↦ ⟨_, hm, h, rfl⟩, fun ⟨_, hm, h, hEq⟩ ↦ ⟨h, hEq ▸ hm⟩⟩
   rw [hS]
   refine MeasurableSet.iUnion fun a ↦ ?_
-  by_cases ha : a.1 ∈ range e
+  by_cases ha : a.val ∈ range e
   · obtain ⟨⟨y, _⟩, hya⟩ := ha
-    have heq : {p : X × X | ∃ h : G.Adj p.1 p.2, c' ⟨s(p.1, p.2), h⟩ = a.1} =
+    have heq : {p : X × X | ∃ h : G.Adj p.1 p.2, c' ⟨s(p.1, p.2), h⟩ = a.val} =
         {p : X × X | ∃ h : G.Adj p.1 p.2, c ⟨s(p.1, p.2), h⟩ ∈ ({y} : Set Y)} := by
       rw [← hya]
       ext p
@@ -237,7 +237,7 @@ private lemma exists_isBorelProperEdgeColoring_of_cardinal_le {G : SimpleGraph X
       exact exists_congr fun h ↦ by rw [he.eq_iff, Subtype.ext_iff]; exact Iff.rfl
     rw [heq]
     exact hc.measurableSet_pair_preimage isClosed_singleton.measurableSet
-  · have heq : {p : X × X | ∃ h : G.Adj p.1 p.2, c' ⟨s(p.1, p.2), h⟩ = a.1} = ∅ := by
+  · have heq : {p : X × X | ∃ h : G.Adj p.1 p.2, c' ⟨s(p.1, p.2), h⟩ = a.val} = ∅ := by
       ext p
       simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
       rintro ⟨h, hEq⟩
@@ -362,9 +362,9 @@ borelEdgeChromaticNumber G` when `G` is Borel. -/
 theorem IsBorelGraph.borelEdgeChromaticNumber_induce_le {G : SimpleGraph X} (hG : G.IsBorelGraph)
     (s : Set X) : borelEdgeChromaticNumber (G.induce s) ≤ borelEdgeChromaticNumber G :=
   have hind : (G.induce s).IsBorelGraph :=
-    hG.measurableSet_adj.preimage (measurable_subtype_coe.prodMap measurable_subtype_coe)
+    hG.measurableSet_adj.preimage (measurable_subtypeVal.prodMap measurable_subtypeVal)
   IsBorelGraph.borelEdgeChromaticNumber_le_of_measurable_injective_hom hind
-    (Hom.comap (Function.Embedding.subtype _) G) measurable_subtype_coe Subtype.coe_injective
+    (Hom.comap (Function.Embedding.subtype _) G) measurable_subtypeVal Subtype.coe_injective
 
 /-- For `k : ℕ`, `borelEdgeChromaticNumber G ≤ k` iff `G` admits a `Fin k`-valued Borel proper
 edge coloring. -/
@@ -518,7 +518,7 @@ theorem IsBorelEdgeColoring.ofLE {H G : Graph α β} (hle : H ≤ G) {C : Type*}
   rw [isBorelEdgeColoring_iff,
     show (c.ofLE hle : E(H) → C) = c ∘ inclusion hle.edgeSet_mono from
       funext (EdgeColoring.ofLE_apply hle c)]
-  exact hc.measurable.comp measurable_subtype_coe.subtype_mk
+  exact hc.measurable.comp measurable_subtypeVal.subtype_mk
 
 /-- Post-composing a Borel proper edge coloring of a multigraph with an injective measurable map
 yields a Borel proper edge coloring. -/
@@ -790,7 +790,7 @@ theorem borelEdgeChromaticNumber_bot {X : Type*} [MeasurableSpace X] :
     borelEdgeChromaticNumber (⊥ : SimpleGraph X) = 0 :=
   nonpos_iff_eq_zero.mp <| by
     simpa using borelEdgeChromaticNumber_le_natCast_iff.mpr
-      ⟨(fun e ↦ False.elim (by simpa using e.2) : (⊥ : SimpleGraph X).edgeSet → Fin 0),
+      ⟨(fun e ↦ False.elim (by simpa using e.property) : (⊥ : SimpleGraph X).edgeSet → Fin 0),
         isBorelProperEdgeColoring_bot _⟩
 
 /-- The bi-infinite integer path `SimpleGraph.hasse ℤ` is a Borel graph on discrete `ℤ`. -/
@@ -974,7 +974,7 @@ open _root_.Graph
 theorem borelEdgeChromaticNumber_bot {α β : Type*} [MeasurableSpace β] :
     borelEdgeChromaticNumber (⊥ : Graph α β) = 0 :=
   nonpos_iff_eq_zero.mp <| by
-    have : IsEmpty E((⊥ : Graph α β)) := ⟨fun e ↦ by simpa using e.2⟩
+    have : IsEmpty E((⊥ : Graph α β)) := ⟨fun e ↦ by simpa using e.property⟩
     let c : (⊥ : Graph α β).EdgeColoring (Fin 0) :=
       EdgeColoring.mk isEmptyElim fun e _ _ ↦ isEmptyElim e
     have hc : IsBorelEdgeColoring c := by
@@ -1002,7 +1002,7 @@ theorem borelEdgeChromaticNumber_banana_fin (k : ℕ) :
     borelEdgeChromaticNumber (banana (0 : Fin 2) 1 (univ : Set (Fin k))) = k := by
   apply le_antisymm
   · let c : (banana (0 : Fin 2) 1 (univ : Set (Fin k))).EdgeColoring (Fin k) :=
-      EdgeColoring.mk (fun e ↦ e.1) fun _ _ _ hne _ _ hEq ↦ hne (Subtype.ext hEq)
+      EdgeColoring.mk (fun e ↦ e.val) fun _ _ _ hne _ _ hEq ↦ hne (Subtype.ext hEq)
     have hc : IsBorelEdgeColoring c := by
       rw [isBorelEdgeColoring_iff, EdgeColoring.coe_mk]
       exact measurable_of_countable _
@@ -1037,7 +1037,7 @@ theorem exists_edgeColoring_not_isBorelEdgeColoring :
   let mα : MeasurableSpace (Fin 2) := inferInstance
   let mβ : MeasurableSpace Bool := ⊥
   let G : Graph (Fin 2) Bool := banana 0 1 univ
-  let f : E(G) → Fin 2 := fun e ↦ if e.1 then 1 else 0
+  let f : E(G) → Fin 2 := fun e ↦ if e.val then 1 else 0
   have hf_inj : Function.Injective f := by
     rintro ⟨a, _⟩ ⟨b, _⟩ hab
     cases a <;> cases b <;> simp [f] at hab ⊢

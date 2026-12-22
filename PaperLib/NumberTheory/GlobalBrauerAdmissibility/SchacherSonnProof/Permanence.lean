@@ -144,12 +144,12 @@ private lemma prime_pow_factorization_dvd_adicCompletion_of_above
   have h2 := (Nat.factorization_le_iff_dvd huw hFL).mpr htop_dvd p
   have hgf : (finrank K L).factorization p =
       (finrank K F).factorization p + (finrank F L).factorization p := by
-    rw [← finrank_mul_finrank K F L, Nat.factorization_mul hKF hFL, Finsupp.add_apply]
+    rw [← finrank_mul_finrank K F L, Nat.factorization_mul hKF hFL, add_apply]
   have hlf : (finrank (v.adicCompletion K) (w.adicCompletion L)).factorization p =
       (finrank (v.adicCompletion K) (u.adicCompletion F)).factorization p +
         (finrank (u.adicCompletion F) (w.adicCompletion L)).factorization p := by
     rw [← finrank_mul_finrank (v.adicCompletion K) (u.adicCompletion F) (w.adicCompletion L),
-      Nat.factorization_mul hKu huw, Finsupp.add_apply]
+      Nat.factorization_mul hKu huw, add_apply]
   omega
 
 /-- **Quotient permanence of Brauer-admissible extensions**: if `L/K` is a Brauer-admissible
@@ -526,7 +526,7 @@ theorem finrank_sup_mul_finrank_eq_of_inf_eq
           change r₁ (p.1 * (s ((r₂ p.2)⁻¹ * r₁ p.1))⁻¹) = r₂ p.2
           rw [map_mul, map_inv, hs, mul_inv_rev, inv_inv, ← mul_assoc, mul_inv_cancel, one_mul]⟩,
          (r₂ p.2)⁻¹ * r₁ p.1)
-      invFun := fun q ↦ (q.1.1.1 * s q.2, q.1.1.2)
+      invFun := fun q ↦ (q.1.val.1 * s q.2, q.1.val.2)
       left_inv := fun p ↦ Prod.ext (inv_mul_cancel_right _ _) rfl
       right_inv := fun ⟨⟨⟨σ, τ⟩, hστ⟩, γ⟩ ↦ by
         have hEq : r₁ σ = r₂ τ := hστ

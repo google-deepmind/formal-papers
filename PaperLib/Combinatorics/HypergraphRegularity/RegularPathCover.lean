@@ -40,7 +40,7 @@ private lemma l2 {V : Type*} [Fintype V] [DecidableEq V]
   (hB : ∀ U W, W ∈ badN U ↔ W ∈ P.parts ∧ (U = W ∨ ¬ unif U W))
   (hA : ∀ U ∈ P_good, (#(badN U) : ℝ) ≤ Real.sqrt ε * (#P.parts : ℝ))
   (nbr : P_good → Finset P_good)
-  (hI : ∀ U W, W ∈ nbr U ↔ U.1 ≠ W.1 ∧ unif U.1 W.1 ∧ d ≤ dens U.1 W.1)
+  (hI : ∀ U W, W ∈ nbr U ↔ U.val ≠ W.val ∧ unif U.val W.val ∧ d ≤ dens U.val W.val)
   (hF : ∀ v : V, η₁ * (Fintype.card V : ℝ) ≤ (deg v : ℝ)) :
   ∀ U : P_good, (η₁ / 2) * (#P_good : ℝ) ≤ (#(nbr U) : ℝ) := by
  classical
@@ -48,70 +48,71 @@ private lemma l2 {V : Type*} [Fintype V] [DecidableEq V]
  set n : ℕ := Fintype.card V
  have h6 : P_good ⊆ P.parts := by rw [hd]; exact sdiff_subset
  intro U
- have h7 : U.1 ∈ P.parts := h6 U.2
- have hs : (0 : ℝ) < (t : ℝ) := Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨U.1, h7⟩)
- have he : (0 : ℝ) < (#U.1 : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le hj (ho U.1 h7).1)
- have hv : (#U.1 : ℝ) * (η₁ * (n : ℝ)) ≤ ∑ W ∈ P.parts, (cnt U.1 W : ℝ) := by
-  rw [← Nat.cast_sum, hM U.1, Nat.cast_sum]
-  calc (#U.1 : ℝ) * (η₁ * (n : ℝ))
-    = ∑ _u ∈ U.1, (η₁ * (n : ℝ)) := by rw [sum_const, nsmul_eq_mul]
-   _ ≤ ∑ u ∈ U.1, (deg u : ℝ) := sum_le_sum fun u _ ↦ hF u
+ have h7 : U.val ∈ P.parts := h6 U.property
+ have hs : (0 : ℝ) < (t : ℝ) := Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨U.val, h7⟩)
+ have he : (0 : ℝ) < (#U.val : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le hj (ho U.val h7).1)
+ have hv : (#U.val : ℝ) * (η₁ * (n : ℝ)) ≤ ∑ W ∈ P.parts, (cnt U.val W : ℝ) := by
+  rw [← Nat.cast_sum, hM U.val, Nat.cast_sum]
+  calc (#U.val : ℝ) * (η₁ * (n : ℝ))
+    = ∑ _u ∈ U.val, (η₁ * (n : ℝ)) := by rw [sum_const, nsmul_eq_mul]
+   _ ≤ ∑ u ∈ U.val, (deg u : ℝ) := sum_le_sum fun u _ ↦ hF u
  let v1 : Finset (Finset V) := (nbr U).image Subtype.val
  have hc : #v1 = #(nbr U) := card_image_of_injective _ Subtype.val_injective
- let v2 : Finset (Finset V) := v1 ∪ B_bad ∪ badN U.1
- have hu : ∑ W ∈ P.parts, (cnt U.1 W : ℝ) ≤
-   (#U.1 : ℝ) * (((#v1 : ℝ) + (#B_bad : ℝ) + (#(badN U.1) : ℝ)) * ((m : ℝ) + 1) + d * (n : ℝ)) := by
-  have ht : ∀ W ∈ P.parts, (cnt U.1 W : ℝ) ≤
-    (if W ∈ v2 then (#U.1 : ℝ) * ((m : ℝ) + 1) else d * (#U.1 : ℝ) * (#W : ℝ)) := by
+ let v2 : Finset (Finset V) := v1 ∪ B_bad ∪ badN U.val
+ have hu : ∑ W ∈ P.parts, (cnt U.val W : ℝ) ≤
+   (#U.val : ℝ) * (((#v1 : ℝ) + (#B_bad : ℝ) + (#(badN U.val) : ℝ)) * ((m : ℝ) + 1) +
+       d * (n : ℝ)) := by
+  have ht : ∀ W ∈ P.parts, (cnt U.val W : ℝ) ≤
+    (if W ∈ v2 then (#U.val : ℝ) * ((m : ℝ) + 1) else d * (#U.val : ℝ) * (#W : ℝ)) := by
    intro W hWp
    split_ifs with hmem
-   ·exact (hC U.1 W).trans
+   ·exact (hC U.val W).trans
      (mul_le_mul_of_nonneg_left
       (by exact_mod_cast (ho W hWp).2) (Nat.cast_nonneg _))
    ·have hn : W ∉ v1 := fun h ↦ hmem (mem_union_left _ (mem_union_left _ h))
     have hl : W ∉ B_bad := fun h ↦ hmem (mem_union_left _ (mem_union_right _ h))
-    have hm : W ∉ badN U.1 := fun h ↦ hmem (mem_union_right _ h)
+    have hm : W ∉ badN U.val := fun h ↦ hmem (mem_union_right _ h)
     have h5 : W ∈ P_good := by rw [hd]; exact mem_sdiff.mpr ⟨hWp, hl⟩
-    have h9 : U.1 ≠ W ∧ unif U.1 W := by
-     have hb : ¬ (U.1 = W ∨ ¬ unif U.1 W) := fun h ↦ hm ((hB U.1 W).mpr ⟨hWp, h⟩)
+    have h9 : U.val ≠ W ∧ unif U.val W := by
+     have hb : ¬ (U.val = W ∨ ¬ unif U.val W) := fun h ↦ hm ((hB U.val W).mpr ⟨hWp, h⟩)
      exact ⟨(not_or.mp hb).1, not_not.mp (not_or.mp hb).2⟩
-    have hi : dens U.1 W < d := by
+    have hi : dens U.val W < d := by
      by_contra h8; push Not at h8
      have hf : (⟨W, h5⟩ : P_good) ∈ nbr U := (hI U ⟨W, h5⟩).mpr ⟨h9.1, h9.2, h8⟩
      exact hn (mem_image.mpr ⟨⟨W, h5⟩, hf, rfl⟩)
-    exact hD U.1 W hi
-  have hK : (∑ W ∈ P.parts, if W ∈ v2 then (#U.1 : ℝ) * ((m : ℝ) + 1) else 0) ≤
-    (#v2 : ℝ) * ((#U.1 : ℝ) * ((m : ℝ) + 1)) := by
+    exact hD U.val W hi
+  have hK : (∑ W ∈ P.parts, if W ∈ v2 then (#U.val : ℝ) * ((m : ℝ) + 1) else 0) ≤
+    (#v2 : ℝ) * ((#U.val : ℝ) * ((m : ℝ) + 1)) := by
    rw [← sum_filter, sum_const, nsmul_eq_mul]
    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
    exact_mod_cast card_le_card (show P.parts.filter (· ∈ v2) ⊆ v2 from
     fun _ h ↦ (mem_filter.mp h).2)
-  have hL : ∑ W ∈ P.parts, d * (#U.1 : ℝ) * (#W : ℝ) = d * (#U.1 : ℝ) * (n : ℝ) := by
+  have hL : ∑ W ∈ P.parts, d * (#U.val : ℝ) * (#W : ℝ) = d * (#U.val : ℝ) * (n : ℝ) := by
    rw [← mul_sum, ← Nat.cast_sum, P.sum_card_parts, card_univ]
-  have hg : (#v2 : ℝ) ≤ (#v1 : ℝ) + (#B_bad : ℝ) + (#(badN U.1) : ℝ) := by
-   have hk : #v2 ≤ #v1 + #B_bad + #(badN U.1) :=
+  have hg : (#v2 : ℝ) ≤ (#v1 : ℝ) + (#B_bad : ℝ) + (#(badN U.val) : ℝ) := by
+   have hk : #v2 ≤ #v1 + #B_bad + #(badN U.val) :=
     (card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _)
    exact_mod_cast hk
-  calc ∑ W ∈ P.parts, (cnt U.1 W : ℝ)
-    ≤ ∑ W ∈ P.parts, (if W ∈ v2 then (#U.1 : ℝ) * ((m : ℝ) + 1)
-      else d * (#U.1 : ℝ) * (#W : ℝ)) := sum_le_sum ht
-   _ ≤ ∑ W ∈ P.parts, ((if W ∈ v2 then (#U.1 : ℝ) * ((m : ℝ) + 1) else 0) +
-      d * (#U.1 : ℝ) * (#W : ℝ)) := by
+  calc ∑ W ∈ P.parts, (cnt U.val W : ℝ)
+    ≤ ∑ W ∈ P.parts, (if W ∈ v2 then (#U.val : ℝ) * ((m : ℝ) + 1)
+      else d * (#U.val : ℝ) * (#W : ℝ)) := sum_le_sum ht
+   _ ≤ ∑ W ∈ P.parts, ((if W ∈ v2 then (#U.val : ℝ) * ((m : ℝ) + 1) else 0) +
+      d * (#U.val : ℝ) * (#W : ℝ)) := by
      refine sum_le_sum fun W _ ↦ ?_
-     have hJ : 0 ≤ d * (#U.1 : ℝ) * (#W : ℝ) := by positivity
+     have hJ : 0 ≤ d * (#U.val : ℝ) * (#W : ℝ) := by positivity
      split_ifs <;> linarith
-   _ = (∑ W ∈ P.parts, if W ∈ v2 then (#U.1 : ℝ) * ((m : ℝ) + 1) else 0) +
-      ∑ W ∈ P.parts, d * (#U.1 : ℝ) * (#W : ℝ) := sum_add_distrib
-   _ ≤ (#v2 : ℝ) * ((#U.1 : ℝ) * ((m : ℝ) + 1)) + d * (#U.1 : ℝ) * (n : ℝ) := by linarith
-   _ ≤ ((#v1 : ℝ) + (#B_bad : ℝ) + (#(badN U.1) : ℝ)) * ((#U.1 : ℝ) * ((m : ℝ) + 1)) +
-      d * (#U.1 : ℝ) * (n : ℝ) := by
-     have hp : 0 ≤ (#U.1 : ℝ) * ((m : ℝ) + 1) := by positivity
+   _ = (∑ W ∈ P.parts, if W ∈ v2 then (#U.val : ℝ) * ((m : ℝ) + 1) else 0) +
+      ∑ W ∈ P.parts, d * (#U.val : ℝ) * (#W : ℝ) := sum_add_distrib
+   _ ≤ (#v2 : ℝ) * ((#U.val : ℝ) * ((m : ℝ) + 1)) + d * (#U.val : ℝ) * (n : ℝ) := by linarith
+   _ ≤ ((#v1 : ℝ) + (#B_bad : ℝ) + (#(badN U.val) : ℝ)) * ((#U.val : ℝ) * ((m : ℝ) + 1)) +
+      d * (#U.val : ℝ) * (n : ℝ) := by
+     have hp : 0 ≤ (#U.val : ℝ) * ((m : ℝ) + 1) := by positivity
      linarith [mul_le_mul_of_nonneg_right hg hp]
    _ = _ := by ring
  have hG : η₁ * (n : ℝ) ≤
-   ((#v1 : ℝ) + (#B_bad : ℝ) + (#(badN U.1) : ℝ)) * ((m : ℝ) + 1) + d * (n : ℝ) :=
+   ((#v1 : ℝ) + (#B_bad : ℝ) + (#(badN U.val) : ℝ)) * ((m : ℝ) + 1) + d * (n : ℝ) :=
   le_of_mul_le_mul_left (hv.trans hu) he
- have hx := hA U.1 U.2
+ have hx := hA U.val U.property
  have hz : (#P_good : ℝ) ≤ (t : ℝ) := Nat.cast_le.mpr (card_le_card h6)
  have hy : (η₁ / 2) * (t : ℝ) ≤ (#v1 : ℝ) := by
   have h1 : (η₁ - d) * (n : ℝ) ≤
@@ -158,7 +159,8 @@ private lemma l3 {V : Type*} [Fintype V] [DecidableEq V]
   (h1m : ∀ W U, U ∈ badIn W ↔ U ∈ P.parts ∧ (U = W ∨ ¬ DirUniform D ε U W))
   (h1l : ∀ W ∈ P_good, (#(badIn W) : ℝ) ≤ Real.sqrt ε * (#P.parts : ℝ))
   (outN inN : P_good → Finset P_good)
-  (h21 : ∀ U W, W ∈ outN U ↔ U.1 ≠ W.1 ∧ DirUniform D ε U.1 W.1 ∧ d ≤ dirDensity D U.1 W.1)
+  (h21 : ∀ U W, W ∈ outN U ↔
+      U.val ≠ W.val ∧ DirUniform D ε U.val W.val ∧ d ≤ dirDensity D U.val W.val)
   (h1t : ∀ W U, U ∈ inN W ↔ W ∈ outN U)
   (h20 : ∀ U : P_good, (η₁ / 2) * (#P_good : ℝ) ≤ (#(outN U) : ℝ))
   (h1s : ∀ W : P_good, (η₁ / 2) * (#P_good : ℝ) ≤ (#(inN W) : ℝ))
@@ -203,21 +205,21 @@ private lemma l3 {V : Type*} [Fintype V] [DecidableEq V]
     by_contra hn
     push Not at hn
     set 𝒯 := 𝒮.biUnion outN
-    let S : Finset V := 𝒮.biUnion fun U ↦ U.1
-    let T : Finset V := 𝒯.biUnion fun W ↦ W.1
-    have hh : (𝒮 : Set P_good).PairwiseDisjoint fun U ↦ U.1 := fun U _ U' _ hne ↦
-     P.disjoint (h4 U.2) (h4 U'.2) (Subtype.coe_ne_coe.mpr hne)
-    have hH : #S = ∑ U ∈ 𝒮, #U.1 := card_biUnion hh
-    have he : ∀ 𝒜 : Finset P_good, (#𝒜 : ℝ) * (m : ℝ) ≤ (#(𝒜.biUnion fun U ↦ U.1) : ℝ) ∧
-      (#(𝒜.biUnion fun U ↦ U.1) : ℝ) ≤ (#𝒜 : ℝ) * ((m : ℝ) + 1) := fun 𝒜 ↦ by
-     have hd : (𝒜 : Set P_good).PairwiseDisjoint fun U ↦ U.1 := fun A _ B _ hne ↦
-      P.disjoint (h4 A.2) (h4 B.2) (Subtype.coe_ne_coe.mpr hne)
+    let S : Finset V := 𝒮.biUnion fun U ↦ U.val
+    let T : Finset V := 𝒯.biUnion fun W ↦ W.val
+    have hh : (𝒮 : Set P_good).PairwiseDisjoint fun U ↦ U.val := fun U _ U' _ hne ↦
+     P.disjoint (h4 U.property) (h4 U'.property) (Subtype.coe_ne_coe.mpr hne)
+    have hH : #S = ∑ U ∈ 𝒮, #U.val := card_biUnion hh
+    have he : ∀ 𝒜 : Finset P_good, (#𝒜 : ℝ) * (m : ℝ) ≤ (#(𝒜.biUnion fun U ↦ U.val) : ℝ) ∧
+      (#(𝒜.biUnion fun U ↦ U.val) : ℝ) ≤ (#𝒜 : ℝ) * ((m : ℝ) + 1) := fun 𝒜 ↦ by
+     have hd : (𝒜 : Set P_good).PairwiseDisjoint fun U ↦ U.val := fun A _ B _ hne ↦
+      P.disjoint (h4 A.property) (h4 B.property) (Subtype.coe_ne_coe.mpr hne)
      rw [card_biUnion hd, Nat.cast_sum]
      refine ⟨?_, ?_⟩
      ·exact (by rw [sum_const, nsmul_eq_mul] : (#𝒜 : ℝ) * (m : ℝ) = ∑ _U ∈ 𝒜, (m : ℝ)) ▸
-       sum_le_sum fun U _ ↦ Nat.cast_le.mpr (hp U.1 (h4 U.2)).1
-     ·exact (sum_le_sum fun U _ ↦ show (#U.1 : ℝ) ≤ (m : ℝ) + 1 by
-       exact_mod_cast (hp U.1 (h4 U.2)).2).trans_eq
+       sum_le_sum fun U _ ↦ Nat.cast_le.mpr (hp U.val (h4 U.property)).1
+     ·exact (sum_le_sum fun U _ ↦ show (#U.val : ℝ) ≤ (m : ℝ) + 1 by
+       exact_mod_cast (hp U.val (h4 U.property)).2).trans_eq
        (by rw [sum_const, nsmul_eq_mul])
     have hi : (#𝒮 : ℝ) * (m : ℝ) ≤ (#S : ℝ) := (he 𝒮).1
     have hI : (#S : ℝ) ≤ (#𝒮 : ℝ) * ((m : ℝ) + 1) := (he 𝒮).2
@@ -277,8 +279,8 @@ private lemma l3 {V : Type*} [Fintype V] [DecidableEq V]
        (Nat.add_le_add_right (card_union_le _ _) _))
      exact_mod_cast hZ
     have hD : (#v1 : ℝ) * (ν₁ * (n : ℝ)) ≤
-      ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.1 W.1 : ℝ) := by
-     have hG : v1 ⊆ (univ \ 𝒯 : Finset P_good).biUnion fun W ↦ W.1 := by
+      ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.val W.val : ℝ) := by
+     have hG : v1 ⊆ (univ \ 𝒯 : Finset P_good).biUnion fun W ↦ W.val := by
       intro v hv
       rcases mem_sdiff.mp hv with ⟨_, hnotTB⟩
       obtain ⟨W, hQ, hg⟩ := P.exists_mem (mem_univ v)
@@ -297,22 +299,23 @@ private lemma l3 {V : Type*} [Fintype V] [DecidableEq V]
           rw [← Set.ncard_coe_finset]; congr 1; ext u; simp [and_comm]
          rwa [h10] at h1d
      have h18 : ∑ v ∈ v1, #(S.filter fun u ↦ D.Adj u v) ≤
-       ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, dirArcCount D U.1 W.1 := by
+       ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, dirArcCount D U.val W.val := by
       have h1 : ∑ v ∈ v1, #(S.filter fun u ↦ D.Adj u v) ≤
-        ∑ v ∈ ((univ \ 𝒯 : Finset P_good).biUnion fun W ↦ W.1),
+        ∑ v ∈ ((univ \ 𝒯 : Finset P_good).biUnion fun W ↦ W.val),
          #(S.filter fun u ↦ D.Adj u v) := sum_le_sum_of_subset hG
-      have h2 : ∑ v ∈ ((univ \ 𝒯 : Finset P_good).biUnion fun W ↦ W.1),
+      have h2 : ∑ v ∈ ((univ \ 𝒯 : Finset P_good).biUnion fun W ↦ W.val),
         #(S.filter fun u ↦ D.Adj u v) =
-        ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ v ∈ W.1, #(S.filter fun u ↦ D.Adj u v) :=
-       sum_biUnion fun A _ B _ hne ↦ P.disjoint (h4 A.2) (h4 B.2) (Subtype.coe_ne_coe.mpr hne)
-      have h3 : ∀ W : P_good, ∑ v ∈ W.1, #(S.filter fun u ↦ D.Adj u v) =
-        ∑ U ∈ 𝒮, dirArcCount D U.1 W.1 := by
+        ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ v ∈ W.val, #(S.filter fun u ↦ D.Adj u v) :=
+       sum_biUnion fun A _ B _ hne ↦ P.disjoint (h4 A.property) (h4 B.property)
+           (Subtype.coe_ne_coe.mpr hne)
+      have h3 : ∀ W : P_good, ∑ v ∈ W.val, #(S.filter fun u ↦ D.Adj u v) =
+        ∑ U ∈ 𝒮, dirArcCount D U.val W.val := by
        intro W
-       have hinner : ∀ v ∈ W.1, #(S.filter fun u ↦ D.Adj u v) =
-         ∑ U ∈ 𝒮, #(U.1.filter fun u ↦ D.Adj u v) := by
+       have hinner : ∀ v ∈ W.val, #(S.filter fun u ↦ D.Adj u v) =
+         ∑ U ∈ 𝒮, #(U.val.filter fun u ↦ D.Adj u v) := by
         intro v _
         have hX : S.filter (fun u ↦ D.Adj u v) =
-          𝒮.biUnion fun U ↦ U.1.filter fun u ↦ D.Adj u v := by
+          𝒮.biUnion fun U ↦ U.val.filter fun u ↦ D.Adj u v := by
          ext u
          simp only [mem_filter, S, mem_biUnion]
          exact ⟨fun ⟨⟨U, hU, huU⟩, hadj⟩ ↦ ⟨U, hU, huU, hadj⟩,
@@ -321,86 +324,87 @@ private lemma l3 {V : Type*} [Fintype V] [DecidableEq V]
         intro A hA B hB hne
         exact (hh hA hB hne).mono (filter_subset _ _) (filter_subset _ _)
        rw [sum_congr rfl hinner, sum_comm]
-       exact sum_congr rfl fun U _ ↦ (dirArcCount_eq_sum_in D U.1 W.1).symm
+       exact sum_congr rfl fun U _ ↦ (dirArcCount_eq_sum_in D U.val W.val).symm
       rw [h2, sum_congr rfl fun W _ ↦ h3 W] at h1
       exact h1
      have h19 : (∑ v ∈ v1, (#(S.filter fun u ↦ D.Adj u v) : ℝ)) ≤
-       ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.1 W.1 : ℝ) := by
+       ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.val W.val : ℝ) := by
       have := Nat.cast_le (α := ℝ).mpr h18
       simpa [Nat.cast_sum] using this
      exact h1a.trans h19
     have hC :
-      ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.1 W.1 : ℝ) ≤
+      ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.val W.val : ℝ) ≤
        (2 * Real.sqrt ε + d) * (n : ℝ) ^ 2 := by
-     have hinner : ∀ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.1 W.1 : ℝ) ≤
-        (#W.1 : ℝ) * (2 * Real.sqrt ε + d) * (n : ℝ) := by
+     have hinner : ∀ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.val W.val : ℝ) ≤
+        (#W.val : ℝ) * (2 * Real.sqrt ε + d) * (n : ℝ) := by
       intro W hW
       have hWnT : W ∉ 𝒯 := (mem_sdiff.mp hW).2
-      have h1c : ∀ U ∈ 𝒮, (dirArcCount D U.1 W.1 : ℝ) ≤
-        (if U.1 ∈ badIn W.1 then (#W.1 : ℝ) * ((m : ℝ) + 1)
-         else d * (#W.1 : ℝ) * (#U.1 : ℝ)) := by
+      have h1c : ∀ U ∈ 𝒮, (dirArcCount D U.val W.val : ℝ) ≤
+        (if U.val ∈ badIn W.val then (#W.val : ℝ) * ((m : ℝ) + 1)
+         else d * (#W.val : ℝ) * (#U.val : ℝ)) := by
        intro U hU
        split_ifs with hbi
-       ·have h1 := dirArcCount_le_mul D U.1 W.1
-        have h2 : (#U.1 : ℝ) ≤ (m : ℝ) + 1 := by
-         exact_mod_cast (hp U.1 (h4 U.2)).2
-        calc (dirArcCount D U.1 W.1 : ℝ) ≤ (#U.1 : ℝ) * (#W.1 : ℝ) := h1
-         _ = (#W.1 : ℝ) * (#U.1 : ℝ) := mul_comm _ _
-         _ ≤ (#W.1 : ℝ) * ((m : ℝ) + 1) := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg _)
-       ·have ho : ¬ (U.1 = W.1 ∨ ¬ DirUniform D ε U.1 W.1) := fun h ↦
-         hbi ((h1m W.1 U.1).mpr ⟨h4 U.2, h⟩)
-        have hm : U.1 ≠ W.1 ∧ DirUniform D ε U.1 W.1 :=
+       ·have h1 := dirArcCount_le_mul D U.val W.val
+        have h2 : (#U.val : ℝ) ≤ (m : ℝ) + 1 := by
+         exact_mod_cast (hp U.val (h4 U.property)).2
+        calc (dirArcCount D U.val W.val : ℝ) ≤ (#U.val : ℝ) * (#W.val : ℝ) := h1
+         _ = (#W.val : ℝ) * (#U.val : ℝ) := mul_comm _ _
+         _ ≤ (#W.val : ℝ) * ((m : ℝ) + 1) := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg _)
+       ·have ho : ¬ (U.val = W.val ∨ ¬ DirUniform D ε U.val W.val) := fun h ↦
+         hbi ((h1m W.val U.val).mpr ⟨h4 U.property, h⟩)
+        have hm : U.val ≠ W.val ∧ DirUniform D ε U.val W.val :=
          ⟨(not_or.mp ho).1, not_not.mp (not_or.mp ho).2⟩
-        have h12 : ¬ (U.1 ≠ W.1 ∧ DirUniform D ε U.1 W.1 ∧ d ≤ dirDensity D U.1 W.1) := fun hR ↦
+        have h12 : ¬ (U.val ≠ W.val ∧ DirUniform D ε U.val W.val ∧
+            d ≤ dirDensity D U.val W.val) := fun hR ↦
          hWnT (mem_biUnion.mpr ⟨U, hU, (h21 U W).mpr hR⟩)
-        have hY : dirDensity D U.1 W.1 < d := by
+        have hY : dirDensity D U.val W.val < d := by
          by_contra hl; push Not at hl
          exact h12 ⟨hm.1, hm.2, hl⟩
-        linarith [dirArcCount_le_mul_of_dirDensity_lt D U.1 W.1 hY]
-      have h15 : (∑ U ∈ 𝒮, if U.1 ∈ badIn W.1 then (#W.1 : ℝ) * ((m : ℝ) + 1) else 0) ≤
-        (#(badIn W.1) : ℝ) * ((#W.1 : ℝ) * ((m : ℝ) + 1)) := by
+        linarith [dirArcCount_le_mul_of_dirDensity_lt D U.val W.val hY]
+      have h15 : (∑ U ∈ 𝒮, if U.val ∈ badIn W.val then (#W.val : ℝ) * ((m : ℝ) + 1) else 0) ≤
+        (#(badIn W.val) : ℝ) * ((#W.val : ℝ) * ((m : ℝ) + 1)) := by
        rw [← sum_filter, sum_const, nsmul_eq_mul]
        refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-       have hle : #(𝒮.filter fun U ↦ U.1 ∈ badIn W.1) ≤ #(badIn W.1) :=
+       have hle : #(𝒮.filter fun U ↦ U.val ∈ badIn W.val) ≤ #(badIn W.val) :=
         card_le_card_of_injOn Subtype.val
          (fun U hU ↦ (mem_filter.mp hU).2) (fun _ _ _ _ h ↦ Subtype.ext h)
        exact_mod_cast hle
-      have h16 : ∑ U ∈ 𝒮, d * (#W.1 : ℝ) * (#U.1 : ℝ) ≤ d * (#W.1 : ℝ) * (n : ℝ) := by
+      have h16 : ∑ U ∈ 𝒮, d * (#W.val : ℝ) * (#U.val : ℝ) ≤ d * (#W.val : ℝ) * (n : ℝ) := by
        rw [← mul_sum, ← Nat.cast_sum, ← hH]
        have hL : (#S : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (card_le_univ S)
        exact mul_le_mul_of_nonneg_left hL (by positivity)
-      have ht := h1l W.1 W.2
-      have h1h : (#(badIn W.1) : ℝ) * ((m : ℝ) + 1) ≤ 2 * Real.sqrt ε * (n : ℝ) := by
-       calc (#(badIn W.1) : ℝ) * ((m : ℝ) + 1)
+      have ht := h1l W.val W.property
+      have h1h : (#(badIn W.val) : ℝ) * ((m : ℝ) + 1) ≤ 2 * Real.sqrt ε * (n : ℝ) := by
+       calc (#(badIn W.val) : ℝ) * ((m : ℝ) + 1)
          ≤ (Real.sqrt ε * (t : ℝ)) * (2 * (m : ℝ)) :=
           mul_le_mul ht (by linarith) (by positivity) (by positivity)
         _ = 2 * Real.sqrt ε * ((t : ℝ) * (m : ℝ)) := by ring
         _ ≤ 2 * Real.sqrt ε * (n : ℝ) := mul_le_mul_of_nonneg_left hr (by positivity)
-      calc ∑ U ∈ 𝒮, (dirArcCount D U.1 W.1 : ℝ)
-        ≤ ∑ U ∈ 𝒮, (if U.1 ∈ badIn W.1 then (#W.1 : ℝ) * ((m : ℝ) + 1)
-          else d * (#W.1 : ℝ) * (#U.1 : ℝ)) := sum_le_sum h1c
-       _ ≤ ∑ U ∈ 𝒮, ((if U.1 ∈ badIn W.1 then (#W.1 : ℝ) * ((m : ℝ) + 1) else 0) +
-          d * (#W.1 : ℝ) * (#U.1 : ℝ)) := by
+      calc ∑ U ∈ 𝒮, (dirArcCount D U.val W.val : ℝ)
+        ≤ ∑ U ∈ 𝒮, (if U.val ∈ badIn W.val then (#W.val : ℝ) * ((m : ℝ) + 1)
+          else d * (#W.val : ℝ) * (#U.val : ℝ)) := sum_le_sum h1c
+       _ ≤ ∑ U ∈ 𝒮, ((if U.val ∈ badIn W.val then (#W.val : ℝ) * ((m : ℝ) + 1) else 0) +
+          d * (#W.val : ℝ) * (#U.val : ℝ)) := by
          refine sum_le_sum fun U _ ↦ ?_
-         have h1z : 0 ≤ d * (#W.1 : ℝ) * (#U.1 : ℝ) := by positivity
+         have h1z : 0 ≤ d * (#W.val : ℝ) * (#U.val : ℝ) := by positivity
          split_ifs <;> linarith
-       _ = (∑ U ∈ 𝒮, if U.1 ∈ badIn W.1 then (#W.1 : ℝ) * ((m : ℝ) + 1) else 0) +
-          ∑ U ∈ 𝒮, d * (#W.1 : ℝ) * (#U.1 : ℝ) := sum_add_distrib
-       _ ≤ (#(badIn W.1) : ℝ) * ((#W.1 : ℝ) * ((m : ℝ) + 1)) +
-          d * (#W.1 : ℝ) * (n : ℝ) := add_le_add h15 h16
-       _ = (#W.1 : ℝ) * ((#(badIn W.1) : ℝ) * ((m : ℝ) + 1) + d * (n : ℝ)) := by ring
-       _ ≤ (#W.1 : ℝ) * (2 * Real.sqrt ε * (n : ℝ) + d * (n : ℝ)) :=
+       _ = (∑ U ∈ 𝒮, if U.val ∈ badIn W.val then (#W.val : ℝ) * ((m : ℝ) + 1) else 0) +
+          ∑ U ∈ 𝒮, d * (#W.val : ℝ) * (#U.val : ℝ) := sum_add_distrib
+       _ ≤ (#(badIn W.val) : ℝ) * ((#W.val : ℝ) * ((m : ℝ) + 1)) +
+          d * (#W.val : ℝ) * (n : ℝ) := add_le_add h15 h16
+       _ = (#W.val : ℝ) * ((#(badIn W.val) : ℝ) * ((m : ℝ) + 1) + d * (n : ℝ)) := by ring
+       _ ≤ (#W.val : ℝ) * (2 * Real.sqrt ε * (n : ℝ) + d * (n : ℝ)) :=
          mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg _)
        _ = _ := by ring
-     have h17 : (∑ W ∈ (univ \ 𝒯 : Finset P_good), (#W.1 : ℝ)) ≤ (n : ℝ) := by
-      have hT : ((univ \ 𝒯 : Finset P_good) : Set P_good).PairwiseDisjoint fun W ↦ W.1 :=
-       fun A _ B _ hne ↦ P.disjoint (h4 A.2) (h4 B.2) (Subtype.coe_ne_coe.mpr hne)
+     have h17 : (∑ W ∈ (univ \ 𝒯 : Finset P_good), (#W.val : ℝ)) ≤ (n : ℝ) := by
+      have hT : ((univ \ 𝒯 : Finset P_good) : Set P_good).PairwiseDisjoint fun W ↦ W.val :=
+       fun A _ B _ hne ↦ P.disjoint (h4 A.property) (h4 B.property) (Subtype.coe_ne_coe.mpr hne)
       rw [← Nat.cast_sum, ← card_biUnion hT]
       exact Nat.cast_le.mpr (card_le_univ _)
-     calc ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.1 W.1 : ℝ)
-       ≤ ∑ W ∈ (univ \ 𝒯 : Finset P_good), (#W.1 : ℝ) * (2 * Real.sqrt ε + d) * (n : ℝ) :=
+     calc ∑ W ∈ (univ \ 𝒯 : Finset P_good), ∑ U ∈ 𝒮, (dirArcCount D U.val W.val : ℝ)
+       ≤ ∑ W ∈ (univ \ 𝒯 : Finset P_good), (#W.val : ℝ) * (2 * Real.sqrt ε + d) * (n : ℝ) :=
         sum_le_sum hinner
-      _ = (∑ W ∈ (univ \ 𝒯 : Finset P_good), (#W.1 : ℝ)) *
+      _ = (∑ W ∈ (univ \ 𝒯 : Finset P_good), (#W.val : ℝ)) *
          ((2 * Real.sqrt ε + d) * (n : ℝ)) := by simp_rw [mul_assoc, ← sum_mul]
       _ ≤ (n : ℝ) * ((2 * Real.sqrt ε + d) * (n : ℝ)) :=
         mul_le_mul_of_nonneg_right h17 (by positivity)
@@ -452,7 +456,8 @@ private lemma l4 {V : Type*} [Fintype V] [DecidableEq V]
   (h9 : P_good = P.parts \ B_bad)
   (hV : (#(B_bad.biUnion id) : ℝ) ≤ 3 * Real.sqrt ε * (Fintype.card V : ℝ))
   (outN : P_good → Finset P_good)
-  (h15 : ∀ U W, W ∈ outN U ↔ U.1 ≠ W.1 ∧ DirUniform D ε U.1 W.1 ∧ d ≤ dirDensity D U.1 W.1)
+  (h15 : ∀ U W, W ∈ outN U ↔
+      U.val ≠ W.val ∧ DirUniform D ε U.val W.val ∧ d ≤ dirDensity D U.val W.val)
   (hX : ∀ 𝒮 : Finset P_good, #𝒮 ≤ #(𝒮.biUnion outN)) :
   ∃ Ps : List (List V), Ps.length ≤ #P.parts ∧ (∀ p ∈ Ps, p ≠ [] ∧ p.Nodup ∧ p.IsChain D.Adj) ∧
    (Ps.Pairwise fun p q ↦ ∀ v, v ∈ p → v ∉ q) ∧
@@ -465,33 +470,33 @@ private lemma l4 {V : Type*} [Fintype V] [DecidableEq V]
  let π : Equiv.Perm P_good :=
   Equiv.ofBijective v3 ((Fintype.bijective_iff_injective_and_card v3).mpr ⟨hz, rfl⟩)
  have hg : ∀ U : P_good,
-   U.1 ≠ (π U).1 ∧ DirUniform D ε U.1 (π U).1 ∧ d ≤ dirDensity D U.1 (π U).1 :=
+   U.val ≠ (π U).val ∧ DirUniform D ε U.val (π U).val ∧ d ≤ dirDensity D U.val (π U).val :=
   fun U ↦ (h15 U (π U)).mp (hB U)
  have hS : ∀ U : P_good, π U ≠ U := fun U h ↦ (hg U).1 (congrArg Subtype.val h).symm
  obtain ⟨cycles, ht, hu, hw, hs⟩ := exists_perm_cycle_decomp π hS
  have hd : cycles.attach.Pairwise
-   (fun c₁ c₂ ↦ ∀ (i : Fin c₁.1.1) (j : Fin c₂.1.1), c₁.1.2 i ≠ c₂.1.2 j) := by
+   (fun c₁ c₂ ↦ ∀ (i : Fin c₁.val.1) (j : Fin c₂.val.1), c₁.val.2 i ≠ c₂.val.2 j) := by
   have h : (cycles.attach.map Subtype.val).Pairwise
     (fun c₁ c₂ ↦ ∀ (i : Fin c₁.1) (j : Fin c₂.1), c₁.2 i ≠ c₂.2 j) := by
    simpa using hw
   exact List.pairwise_map.mp h
  have hH : ∀ c ∈ cycles, ∃ p : List V, p ≠ [] ∧ p.Nodup ∧ p.IsChain D.Adj ∧
-    (∀ v ∈ p, v ∈ univ.biUnion (fun i : Fin c.1 ↦ (c.2 i).1)) ∧
-    (#(univ.biUnion (fun i : Fin c.1 ↦ (c.2 i).1)) : ℝ) - (p.length : ℝ) ≤
-     (5 * ε / d) * (#(univ.biUnion (fun i : Fin c.1 ↦ (c.2 i).1)) : ℝ) := by
+    (∀ v ∈ p, v ∈ univ.biUnion (fun i : Fin c.1 ↦ (c.2 i).val)) ∧
+    (#(univ.biUnion (fun i : Fin c.1 ↦ (c.2 i).val)) : ℝ) - (p.length : ℝ) ≤
+     (5 * ε / d) * (#(univ.biUnion (fun i : Fin c.1 ↦ (c.2 i).val)) : ℝ) := by
   intro c hc
   obtain ⟨hI, hD, hK⟩ := hu c hc
   refine exists_regular_cycle_path D hI h18 hT h10 hU h14
-   (fun i ↦ (c.2 i).1)
-   (fun i j hij ↦ P.disjoint (h4 (c.2 i).2) (h4 (c.2 j).2)
+   (fun i ↦ (c.2 i).val)
+   (fun i j hij ↦ P.disjoint (h4 (c.2 i).property) (h4 (c.2 j).property)
     (Subtype.coe_ne_coe.mpr (hD.ne hij)))
-   (fun i ↦ h16 (c.2 i).1 (h4 (c.2 i).2))
+   (fun i ↦ h16 (c.2 i).val (h4 (c.2 i).property))
    (fun i ↦ ?_)
   have h6 := hg (c.2 i)
   rw [hK i] at h6
   exact ⟨h6.2.1, h6.2.2⟩
  choose v2 h5 using hH
- let Ps : List (List V) := cycles.attach.map fun c ↦ v2 c.1 c.2
+ let Ps : List (List V) := cycles.attach.map fun c ↦ v2 c.val c.property
  refine ⟨Ps, ?_, ?_, ?_, ?_⟩
  ·have hm : #P_good ≤ t := card_le_card h4
   calc Ps.length = cycles.length := by simp [Ps]
@@ -506,13 +511,15 @@ private lemma l4 {V : Type*} [Fintype V] [DecidableEq V]
   rw [List.pairwise_map]
   refine List.Pairwise.imp_of_mem ?_ hd
   intro c₁ c₂ _ _ hdisj v hv₁ hv₂
-  obtain ⟨i, _, hi⟩ := mem_biUnion.mp ((h5 c₁.1 c₁.2).2.2.2.1 v hv₁)
-  obtain ⟨j, _, hj⟩ := mem_biUnion.mp ((h5 c₂.1 c₂.2).2.2.2.1 v hv₂)
+  obtain ⟨i, _, hi⟩ := mem_biUnion.mp ((h5 c₁.val c₁.property).2.2.2.1 v hv₁)
+  obtain ⟨j, _, hj⟩ := mem_biUnion.mp ((h5 c₂.val c₂.property).2.2.2.1 v hv₂)
   exact disjoint_left.mp
-   (P.disjoint (h4 (c₁.1.2 i).2) (h4 (c₂.1.2 j).2)
+   (P.disjoint (h4 (c₁.val.2 i).property) (h4 (c₂.val.2 j).property)
     (Subtype.coe_ne_coe.mpr (hdisj i j))) hi hj
- ·let v1 : {c // c ∈ cycles} → Finset V := fun c ↦ univ.biUnion (fun i : Fin c.1.1 ↦ (c.1.2 i).1)
-  have ha : (Ps.map List.length).sum = (cycles.attach.map fun c ↦ (v2 c.1 c.2).length).sum := by
+ ·let v1 : {c // c ∈ cycles} → Finset V :=
+     fun c ↦ univ.biUnion (fun i : Fin c.val.1 ↦ (c.val.2 i).val)
+  have ha : (Ps.map List.length).sum =
+      (cycles.attach.map fun c ↦ (v2 c.val c.property).length).sum := by
    simp [Ps, List.map_map, Function.comp_def]
   have he : ∀ (L : List (Finset V)) (x : V), x ∈ L.foldr (· ∪ ·) ∅ ↔ ∃ A ∈ L, x ∈ A := fun L x ↦ by
    induction L with
@@ -525,7 +532,7 @@ private lemma l4 {V : Type*} [Fintype V] [DecidableEq V]
      (fun {c₁ c₂} _ _ hdisj ↦ disjoint_left.mpr fun v hv₁ hv₂ ↦ ?_) hd
     obtain ⟨i, _, hi⟩ := mem_biUnion.mp hv₁
     obtain ⟨j, _, hj⟩ := mem_biUnion.mp hv₂
-    exact disjoint_left.mp (P.disjoint (h4 (c₁.1.2 i).2) (h4 (c₂.1.2 j).2)
+    exact disjoint_left.mp (P.disjoint (h4 (c₁.val.2 i).property) (h4 (c₂.val.2 j).property)
      (Subtype.coe_ne_coe.mpr (hdisj i j))) hi hj
    have hN : ∀ (L : List (Finset V)), L.Pairwise Disjoint →
      (L.map Finset.card).sum = #(L.foldr (· ∪ ·) ∅) := fun L ↦ by
@@ -541,7 +548,7 @@ private lemma l4 {V : Type*} [Fintype V] [DecidableEq V]
     ext v; rw [he]; constructor
     ·rintro ⟨A, hA, hvA⟩; obtain ⟨c, _, rfl⟩ := List.mem_map.mp hA
      obtain ⟨i, _, hQ⟩ := mem_biUnion.mp hvA
-     exact mem_biUnion.mpr ⟨(c.1.2 i).1, (c.1.2 i).2, hQ⟩
+     exact mem_biUnion.mpr ⟨(c.val.2 i).val, (c.val.2 i).property, hQ⟩
     ·intro hv; obtain ⟨W, ho, hvW⟩ := mem_biUnion.mp hv
      obtain ⟨c, hc, i, hi⟩ := hs ⟨W, ho⟩
      exact ⟨v1 ⟨c, hc⟩, List.mem_map.mpr ⟨⟨c, hc⟩, List.mem_attach _ _, rfl⟩,
@@ -554,13 +561,13 @@ private lemma l4 {V : Type*} [Fintype V] [DecidableEq V]
   have hY : ((Ps.map List.length).sum : ℝ) ≥
     (1 - 5 * ε / d) * (#(P_good.biUnion id) : ℝ) := by
    have hx : ∀ (L : List {c // c ∈ cycles}),
-     ((L.map fun c ↦ #(v1 c)).sum : ℝ) - ((L.map fun c ↦ (v2 c.1 c.2).length).sum : ℝ) ≤
+     ((L.map fun c ↦ #(v1 c)).sum : ℝ) - ((L.map fun c ↦ (v2 c.val c.property).length).sum : ℝ) ≤
      (5 * ε / d) * ((L.map fun c ↦ #(v1 c)).sum : ℝ) := fun L ↦ by
     induction L with
     | nil => simp
     | cons c L' ih =>
       simp only [List.map_cons, List.sum_cons, Nat.cast_add]
-      linarith [(h5 c.1 c.2).2.2.2.2]
+      linarith [(h5 c.val c.property).2.2.2.2]
    have h1 := hx cycles.attach
    rw [hM, ← ha] at h1; linarith
   have hr : #(P_good.biUnion id) + #(B_bad.biUnion id) = n := by
@@ -579,13 +586,13 @@ private lemma l4 {V : Type*} [Fintype V] [DecidableEq V]
    rw [← card_union_of_disjoint hdisj, hO, card_univ]
   have hn : (Ps.map List.length).sum ≤ n := by
    have hE : ∀ (L : List {c // c ∈ cycles}),
-     (L.map fun c ↦ (v2 c.1 c.2).length).sum ≤ (L.map fun c ↦ #(v1 c)).sum := fun L ↦ by
+     (L.map fun c ↦ (v2 c.val c.property).length).sum ≤ (L.map fun c ↦ #(v1 c)).sum := fun L ↦ by
     induction L with
     | nil => simp
     | cons c L' ih =>
       simp only [List.map_cons, List.sum_cons]
       refine Nat.add_le_add ?_ ih
-      obtain ⟨_, hG, _, hF, _⟩ := h5 c.1 c.2
+      obtain ⟨_, hG, _, hF, _⟩ := h5 c.val c.property
       rw [← List.toFinset_card_of_nodup hG]
       exact card_le_card fun v hv ↦ hF v (List.mem_toFinset.mp hv)
    have h1 := hE cycles.attach; rw [← ha, hf] at h1; omega
@@ -753,11 +760,13 @@ theorem exists_almost_spanning_dirPath_cover {η₁ τ₁ ν₁ δ_cov : ℝ}
    _ = 3 * Real.sqrt ε * ((t : ℝ) * (m : ℝ)) := by ring
    _ ≤ 3 * Real.sqrt ε * (n : ℝ) := mul_le_mul_of_nonneg_left h7 (by positivity)
  let v5 : P_good → Finset P_good := fun U ↦
-  univ.filter fun W : P_good ↦ U.1 ≠ W.1 ∧ DirUniform D ε U.1 W.1 ∧ d ≤ dirDensity D U.1 W.1
+  univ.filter fun W : P_good ↦ U.val ≠ W.val ∧ DirUniform D ε U.val W.val ∧
+      d ≤ dirDensity D U.val W.val
  let v7 : P_good → Finset P_good := fun W ↦
-  univ.filter fun U : P_good ↦ U.1 ≠ W.1 ∧ DirUniform D ε U.1 W.1 ∧ d ≤ dirDensity D U.1 W.1
+  univ.filter fun U : P_good ↦ U.val ≠ W.val ∧ DirUniform D ε U.val W.val ∧
+      d ≤ dirDensity D U.val W.val
  have hg : ∀ U W, W ∈ v5 U ↔
-   U.1 ≠ W.1 ∧ DirUniform D ε U.1 W.1 ∧ d ≤ dirDensity D U.1 W.1 := fun U W ↦ by
+   U.val ≠ W.val ∧ DirUniform D ε U.val W.val ∧ d ≤ dirDensity D U.val W.val := fun U W ↦ by
   simp [v5]
  have hC : ∀ W U, U ∈ v2 W ↔ U ∈ P.parts ∧ (U = W ∨ ¬ DirUniform D ε U W) := fun W U ↦ by simp [v2]
  have ht : 0 < η₁ := by linarith

@@ -23,6 +23,11 @@ that $\ell \mapsto W(\ell, n, m)$ is symmetric and unimodal on $[0, n - m]$.
   polynomials of a given degree bound and closure under polynomial multiplication.
 - `Nat.isSymmUnimodal_weightPoly`, `Nat.weightedLah_symm`, `Nat.weightedLah_zero_le`,
   `Nat.weightedLah_one_le`: symmetry and unimodality inequalities for weighted Lah numbers.
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

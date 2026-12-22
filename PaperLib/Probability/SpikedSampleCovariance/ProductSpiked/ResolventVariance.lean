@@ -280,8 +280,8 @@ lemma indepFun_zeroCol_col {p n : ℕ} {M₄ : ℝ} {W : Ω → Matrix (Fin p) (
   have hcol_meas : ∀ k : Fin n, AEMeasurable (fun ω (i : Fin p) ↦ W ω i k) P := fun k ↦
     aemeasurable_pi_iff.2 fun i ↦ hW.aemeasurable_entry i k
   have hS_disj : Disjoint (Finset.univ.erase j) ({j} : Finset (Fin n)) := by simp
-  have hind : IndepFun (fun ω (k : Finset.univ.erase j) ↦ fun i : Fin p ↦ W ω i k.1)
-      (fun ω (k : ({j} : Finset (Fin n))) ↦ fun i : Fin p ↦ W ω i k.1) P := by
+  have hind : IndepFun (fun ω (k : Finset.univ.erase j) ↦ fun i : Fin p ↦ W ω i k.val)
+      (fun ω (k : ({j} : Finset (Fin n))) ↦ fun i : Fin p ↦ W ω i k.val) P := by
     let cols : Fin n → Ω → Fin p → ℝ := fun k ω i ↦ W ω i k
     let W' : Fin n → Ω → Fin p → ℝ := fun k ↦ (hcol_meas k).mk (cols k)
     have hW'_eq : ∀ k, cols k =ᵐ[P] W' k := fun k ↦ (hcol_meas k).ae_eq_mk
@@ -289,9 +289,9 @@ lemma indepFun_zeroCol_col {p n : ℕ} {M₄ : ℝ} {W : Ω → Matrix (Fin p) (
     have h2 := hW'_ind.indepFun_finset (Finset.univ.erase j) {j} hS_disj
       (fun k ↦ (hcol_meas k).measurable_mk)
     refine h2.congr ?_ ?_
-    · exact (Filter.eventually_all.2 fun k : Finset.univ.erase j ↦ (hW'_eq k.1).symm).mono
+    · exact (Filter.eventually_all.2 fun k : Finset.univ.erase j ↦ (hW'_eq k.val).symm).mono
         fun _ hω ↦ funext hω
-    · exact (Filter.eventually_all.2 fun k : ({j} : Finset (Fin n)) ↦ (hW'_eq k.1).symm).mono
+    · exact (Filter.eventually_all.2 fun k : ({j} : Finset (Fin n)) ↦ (hW'_eq k.val).symm).mono
         fun _ hω ↦ funext hω
   let φ₁ : ((k : Finset.univ.erase j) → Fin p → ℝ) → Matrix (Fin p) (Fin n) ℝ :=
     fun u i k ↦ if h : k = j then 0 else u ⟨k, Finset.mem_erase.mpr ⟨h, Finset.mem_univ k⟩⟩ i
@@ -305,11 +305,11 @@ lemma indepFun_zeroCol_col {p n : ℕ} {M₄ : ℝ} {W : Ω → Matrix (Fin p) (
   have hφ₂ : Measurable φ₂ := measurable_pi_iff.2 fun i ↦
     (measurable_pi_apply i).comp (measurable_pi_apply _)
   have hcomp := hind.comp hφ₁ hφ₂
-  have heq₁ : (φ₁ ∘ fun ω (k : Finset.univ.erase j) i ↦ W ω i k.1) =
+  have heq₁ : (φ₁ ∘ fun ω (k : Finset.univ.erase j) i ↦ W ω i k.val) =
       fun ω ↦ zeroColP (W ω) j := by
     ext ω i k; change (if _ : k = j then 0 else W ω i k) = if k = j then 0 else W ω i k
     split_ifs <;> rfl
-  have heq₂ : (φ₂ ∘ fun ω (k : ({j} : Finset (Fin n))) i ↦ W ω i k.1) =
+  have heq₂ : (φ₂ ∘ fun ω (k : ({j} : Finset (Fin n))) i ↦ W ω i k.val) =
       fun ω i ↦ W ω i j := by
     ext ω i; rfl
   rwa [heq₁, heq₂] at hcomp

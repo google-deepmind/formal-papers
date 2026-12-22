@@ -677,12 +677,12 @@ theorem bakerDominguezHerring_classification_core
     have hdiff_inf : (sphereJuliaSet E' f' \ {(∞ : OnePoint ℂ)}).Infinite :=
       (hf'.infinite_sphereJuliaSet hnm').sdiff (finite_singleton _)
     let emb := hdiff_inf.natEmbedding _
-    obtain ⟨a, ha⟩ := OnePoint.ne_infty_iff_exists.mp (emb 0).2.2
-    obtain ⟨b, hb⟩ := OnePoint.ne_infty_iff_exists.mp (emb 1).2.2
+    obtain ⟨a, ha⟩ := OnePoint.ne_infty_iff_exists.mp (emb 0).property.2
+    obtain ⟨b, hb⟩ := OnePoint.ne_infty_iff_exists.mp (emb 1).property.2
     have hab : a ≠ b := fun h ↦ (by decide : (0 : ℕ) ≠ 1) (emb.injective (Subtype.ext (by
       rw [← ha, ← hb, h])))
-    have haΩ : a ∉ Ω := fun hmem ↦ (emb 0).2.1 (ha ▸ hU'.1.subset_sphereFatouSet hmem)
-    have hbΩ : b ∉ Ω := fun hmem ↦ (emb 1).2.1 (hb ▸ hU'.1.subset_sphereFatouSet hmem)
+    have haΩ : a ∉ Ω := fun hmem ↦ (emb 0).property.1 (ha ▸ hU'.1.subset_sphereFatouSet hmem)
+    have hbΩ : b ∉ Ω := fun hmem ↦ (emb 1).property.1 (hb ▸ hU'.1.subset_sphereFatouSet hmem)
     exact ⟨a, b, hab, haΩ, hbΩ⟩
   obtain ⟨a_omit, b_omit, hab_omit, ha_omit, hb_omit⟩ := hex_two
   have hΩ : Complex.IsHyperbolicDomain Ω :=

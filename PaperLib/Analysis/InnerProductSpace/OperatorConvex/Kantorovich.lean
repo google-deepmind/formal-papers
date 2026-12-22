@@ -52,6 +52,12 @@ For real power functions and positive power-convex profiles on intervals, this m
   `PaperLib.Real.sSup_secant_sub_rpow_eq_kantorovichDiffConstant`,
   `PaperLib.Real.sSup_chord_sub_rpow_eq_kantorovichDiffConstant`: closed-form values, positivity,
   and supremum characterizations.
+
+## References
+
+* Seyyed Saeid Hashemi Karouei, Mohammad Sadegh Asgari, Mohsen Shah Hosseini, *On Reversing
+  Operator Choi-Davis-Jensen inequality*, arXiv:2104.02350 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -343,7 +349,7 @@ private lemma unimodal_max_on_Icc {φ φ' : ℝ → ℝ} {a b c : ℝ} (hac : a 
   have hc_mem : c ∈ Icc a b := ⟨hac.le, hcb.le⟩
   have hgreat : IsGreatest (φ '' Icc a b) (φ c) :=
     ⟨⟨c, hc_mem, rfl⟩, by rintro _ ⟨s, hs, rfl⟩; exact hbound s hs⟩
-  exact ⟨hlt, hbound, hgreat.isLUB.csSup_eq ⟨φ c, ⟨c, hc_mem, rfl⟩⟩⟩
+  exact ⟨hlt, hbound, hgreat.isLUB.sSup_eq⟩
 
 private lemma one_sub_mul_secantSlope_rpow_neg {m M r : ℝ} (hm : 0 < m) (hmM : m < M)
     (hr : 1 < r ∨ r < 0) : (1 - r) * secantSlope (· ^ r) m M < 0 := by
@@ -521,7 +527,7 @@ theorem sSup_secant_sub_kantorovichConstant_rpow {m M r : ℝ} (hm : 0 < m) (hmM
     refine ⟨⟨s₀, hs₀, hφ₀⟩, ?_⟩
     rintro _ ⟨s, hs, rfl⟩
     exact sub_nonpos.mpr (secant_le_kantorovichConstant_mul_rpow hm hmM hr hs)
-  exact hgreat.isLUB.csSup_eq ⟨0, ⟨s₀, hs₀, hφ₀⟩⟩
+  exact hgreat.isLUB.sSup_eq
 
 private lemma strictMonoOn_mul_rpow_sub_one {r : ℝ} (hr : 1 < r ∨ r < 0) :
     StrictMonoOn (fun s : ℝ ↦ r * s ^ (r - 1)) (Ioi 0) := by

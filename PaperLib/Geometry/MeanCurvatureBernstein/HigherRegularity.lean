@@ -9,7 +9,17 @@ public import PaperLib.Geometry.MeanCurvatureBernstein.HigherWeakSol
 
 import PaperLib.Geometry.MeanCurvatureBernstein.HigherLinearized
 import TauCeti.Analysis.PDE.Regularity.HolderContinuity
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.CurvedBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.FlatBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Morrey
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ZeroOrder
 import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.LocalRepresentative
 import TauCeti.MeasureTheory.Function.PreciseRepresentative

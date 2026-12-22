@@ -61,6 +61,9 @@ product domains `Set.pi Set.univ X` for `K : ℕ`:
   DOI `10.1007/978-0-387-40065-5`.
 - S. J. Wright, *Coordinate descent algorithms*, Math. Program. **151** (2015), 3--34,
   DOI `10.1007/s10107-015-0892-3`.
+* Placido Mursia, Italo Atzeni, Laura Cottatellucci, David Gesbert, *Enforcing Statistical
+  Orthogonality in Massive MIMO Systems via Covariance Shaping*, arXiv:2106.07952 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

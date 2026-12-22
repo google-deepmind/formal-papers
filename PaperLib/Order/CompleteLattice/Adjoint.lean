@@ -41,6 +41,11 @@ carry a complete-lattice structure, generalizing the complete-lattice criterion 
 - Concrete poset witnesses into the incomplete poset `ℕ` (`Order.not_bddAbove_univ_nat`,
   `Order.existsUnique_galoisConnection_finThreeSquare`,
   `Order.not_exists_galoisConnection_const_one`, `Order.not_exists_galoisConnection_setFinTwoStep`).
+
+## References
+
+* Soichiro Fujii, *Completeness and injectivity*, arXiv:2005.05311 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,12 +332,12 @@ theorem not_exists_galoisConnection_setFinTwoStep :
         rw [setFinTwoStep_of_ne hs hsnu, setFinTwoStep_of_ne htne ht]
   · rintro ⟨u, gc⟩
     have hu0 : ({0} : Set (Fin 2)) ≤ u 1 := (gc {0} 1).mp (by
-      rw [setFinTwoStep_of_ne (Set.singleton_ne_empty 0)]
+      rw [setFinTwoStep_of_ne (Set.singleton_nonempty 0).ne_empty]
       intro h
       have : (1 : Fin 2) ∈ ({0} : Set (Fin 2)) := h ▸ Set.mem_univ (1 : Fin 2)
       simp at this)
     have hu1 : ({1} : Set (Fin 2)) ≤ u 1 := (gc {1} 1).mp (by
-      rw [setFinTwoStep_of_ne (Set.singleton_ne_empty 1)]
+      rw [setFinTwoStep_of_ne (Set.singleton_nonempty 1).ne_empty]
       intro h
       have : (0 : Fin 2) ∈ ({1} : Set (Fin 2)) := h ▸ Set.mem_univ (0 : Fin 2)
       simp at this)

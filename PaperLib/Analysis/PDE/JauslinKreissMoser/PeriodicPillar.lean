@@ -30,6 +30,11 @@ theorems, all proved under standard Lean axioms.
   `PDE.jauslinKreissMoser_periodic_viscousBurgers` at $F \equiv 0$.
 * `PDE.not_jauslinKreissMoser_periodic_inviscid_unique`: counterexample at $\varepsilon = 0$
   showing why $\varepsilon > 0$ is sharp for uniqueness.
+
+## References
+
+* Quansen Jiu, Yuhan Cao, *Periodic Solutions to the Steady Viscous Burgers Equation: A
+  Constructive Example*, arXiv:2608.05677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

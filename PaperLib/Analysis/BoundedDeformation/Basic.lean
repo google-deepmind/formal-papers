@@ -10,7 +10,17 @@ public import TauCeti.Analysis.BoundedVariation.Space
 
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.Trace
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 /-!
 # Spaces of Functions of Bounded Deformation (`LD` and `BD`)
@@ -926,7 +936,7 @@ theorem MemLD0.neg {u : E → E} (hu : MemLD0 μ Ω u) : MemLD0 μ Ω (-u) := by
   have h2 : ∀ x, hsNorm ((-G) x - TauCeti.PDE.symmPartOp (fderiv ℝ (-φ) x)) =
       hsNorm (G x - TauCeti.PDE.symmPartOp (fderiv ℝ φ x)) := fun x ↦ by
     have hfd : fderiv ℝ (-φ) x = -fderiv ℝ φ x := by
-      simpa using fderiv_neg (𝕜 := ℝ) (f := φ) (x := x)
+      simp
     have hsym : TauCeti.PDE.symmPartOp (-fderiv ℝ φ x) =
         -TauCeti.PDE.symmPartOp (fderiv ℝ φ x) := by
       simpa using TauCeti.PDE.symmPartOp_smul (-1 : ℝ) (fderiv ℝ φ x)

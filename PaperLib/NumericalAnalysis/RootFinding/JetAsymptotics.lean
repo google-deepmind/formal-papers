@@ -88,6 +88,12 @@ local convergence-order and asymptotic error-constant theory (`HasConvergenceOrd
   `PaperLib.NumericalAnalysis.HasConvergenceOrderAt.exists_ball_iterate_tendsto`,
   `PaperLib.NumericalAnalysis.hasAsymptoticErrorConst_newton_sq_sub`,
   `PaperLib.NumericalAnalysis.not_hasConvergenceOrderAt_newton_sq_sub_three`.
+
+## References
+
+* Miodrag S. Petkovic, Ljiljana D. Petkovic, *On root-ratio multipoint methods for finding
+  multiple zeros of univariate functions*, arXiv:1809.09518 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -116,7 +122,7 @@ theorem coeff_truncPoly (N : ℕ) (P : Polynomial R) (k : ℕ) :
     (truncPoly N P).coeff k = if k ≤ N then P.coeff k else 0 := by
   rw [truncPoly_def, finsetSum_coeff]
   simp_rw [coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   simp only [Finset.mem_range, Nat.lt_succ_iff]
 
 @[simp, grind =]
@@ -451,7 +457,7 @@ private lemma hasJetAt_of_analyticAt_dslope {𝕜 : Type*} [NontriviallyNormedFi
       rw [eval_monomial, smul_eq_mul, mul_comm]
     rw [heval, ← hsum, add_sub_cancel_left, smul_eq_mul, mul_comm]
   have hcont : ContinuousAt ((Function.swap dslope α)^[N + 1] f) α :=
-    (hf.iterate_dslope (N + 1)).continuousAt
+    (hf.iterate_dslope α (N + 1)).continuousAt
   have hprod := (isBigO_one_of_continuousAt hcont).mul
     (isBigO_refl (fun x ↦ (x - α) ^ (N + 1)) (𝓝 α))
   simp only [one_mul] at hprod
@@ -478,7 +484,7 @@ theorem coeff_taylorJetPoly {𝕜 : Type*} [NontriviallyNormedField 𝕜]
       if k ≤ N then iteratedDeriv k f α / (k.factorial : 𝕜) else 0 := by
   rw [taylorJetPoly_def, finsetSum_coeff]
   simp_rw [coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   simp only [Finset.mem_range, Nat.lt_succ_iff]
 
 /-- Over a complete characteristic-zero nontrivially normed field, any function analytic at `α`

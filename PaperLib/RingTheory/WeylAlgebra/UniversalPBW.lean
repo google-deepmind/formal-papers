@@ -6,7 +6,7 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.CharP.Lemmas
 
 import PaperLib.Algebra.CharP.GeometricPower
-import PaperLib.RepresentationTheory.Lie.Restricted
+import TauCeti.Algebra.Lie.Restricted.Jacobson
 
 /-!
 # Universal PBW Basis, Base Change, Total Degree Filtration, and Jacobson Commutator Powers
@@ -43,10 +43,14 @@ $p$-th power commutator formula in prime characteristic.
   `WeylAlgebra.instIsDomainUniversal`: PBW total degree filtration, normal-ordering congruence,
   commutator degree drop by `2`, exact degree additivity, and integral domain structure.
 - `Ring.lie_iterate_expChar_pow_sub_one`, `Ring.lie_iterate_char_sub_one`,
-  `LieAlgebra.ad_pow_char_pred_apply`, `Ring.add_pow_char_of_commute_lie_iterate`,
-  `Ring.add_pow_char_of_commute_ad`: iterated adjoint geometric expansion and Jacobson's $p$-th
-  power commutator formula, together with positive-characteristic witnesses on
-  `WeylAlgebra (ZMod 2) Unit`.
+  `Ring.add_pow_char_of_commute_lie_iterate`, `Ring.add_pow_char_of_commute_ad`: iterated adjoint
+  geometric expansion and Jacobson's $p$-th power commutator formula, together with
+  positive-characteristic witnesses on `WeylAlgebra (ZMod 2) Unit`.
+
+## References
+
+* K. R. W. Jones, *On Quantization, the Generalized Schr\"odinger Equation and Classical
+  Mechanics*, arXiv:1212.6784 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -309,9 +313,9 @@ variable {σ} in
     rw [pbwLinearMap_monomial, ofMvPolynomialX_monomial, one_smul]
   rw [Module.Basis.repr_self, hmon, repr_universalPbwBasis_pbwLinearMap]
   classical
-  rcases eq_or_ne β δ with rfl | hβδ
-  · rcases eq_or_ne α γ with rfl | hαγ <;> simp [*]
-  · simp [hβδ]
+  rcases eq_or_ne δ β with rfl | hδβ
+  · rcases eq_or_ne γ α with rfl | hγα <;> simp [*]
+  · simp [hδβ]
 
 /-- Over any commutative semiring `k` and index type `σ`, `WeylAlgebra k σ` is a free $k$-module. -/
 instance instModuleFree : Module.Free k (WeylAlgebra k σ) :=
@@ -570,16 +574,10 @@ theorem mapRingHom_comp (g : S →+* T) (f : R →+* S) :
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using
       ((universalPbwBasis R σ).linearCombination_repr w).symm
   conv_lhs => rw [hw]
-  rw [map_sum, map_sum]
-  change (Finsupp.lapply (R := S) p)
-    (∑ q ∈ c.support, (universalPbwBasis S σ).repr (mapRingHom f (c q • universalPbwBasis R σ q))) =
-    f (c p)
-  rw [map_sum]
-  change (∑ q ∈ c.support,
-      ((universalPbwBasis S σ).repr (mapRingHom f (c q • universalPbwBasis R σ q))) p) = f (c p)
+  rw [map_sum, map_sum, sum_apply]
   rw [Finset.sum_congr rfl fun q _ ↦ by
       rw [mapRingHom_smul, mapRingHom_universalPbwBasis, map_smul, Module.Basis.repr_self,
-        Finsupp.smul_single_one, Finsupp.single_apply], Finset.sum_ite_eq']
+        Finsupp.smul_single_one, Finsupp.single_apply], Finset.sum_ite_eq]
   split_ifs with hp
   · rfl
   · rw [Finsupp.notMem_support_iff.mp hp, map_zero]
@@ -643,7 +641,7 @@ section DegreeHelpers
 private lemma finsupp_eq_zero_of_sum_eq_zero {σ : Type*} {α : σ →₀ ℕ}
     (h : (α.sum fun _ n ↦ n) = 0) : α = 0 :=
   Finsupp.ext fun i ↦ by
-    simp only [Finsupp.coe_zero, Pi.zero_apply]; by_contra hi
+    simp only [FunLike.coe_zero, Pi.zero_apply]; by_contra hi
     have hle := Finset.single_le_sum (f := fun j ↦ α j) (fun _ _ ↦ Nat.zero_le _)
       (Finsupp.mem_support_iff.mpr hi)
     have hpos : 0 < α i := Nat.pos_of_ne_zero hi
@@ -833,7 +831,7 @@ theorem mem_pbwDegreeLE_zero_iff {w : WeylAlgebra k σ} :
   rw [halg, map_smul, Module.Basis.repr_self, Finsupp.smul_single_one, Finsupp.single_apply]
   rcases eq_or_ne p (0, 0) with rfl | hp
   · rfl
-  · simp only [hp.symm, ↓reduceIte]; symm; by_contra hcp
+  · simp only [hp, ↓reduceIte]; symm; by_contra hcp
     have hdeg := totalDegree_le_iff.mp hw p (Finsupp.mem_support_iff.mpr hcp)
     exact hp (Prod.ext (finsupp_eq_zero_of_sum_eq_zero (by omega))
       (finsupp_eq_zero_of_sum_eq_zero (by omega)))
@@ -1165,8 +1163,8 @@ private lemma coeff_pbwLinearMap_homogeneousSlice (d : ℕ) (w : WeylAlgebra R �
   have hmem : w ∈ pbwDegreeLE R σ d₀ := mem_pbwDegreeLE.mpr le_rfl
   rw [pbwDegreeLE_eq_span] at hmem
   refine Submodule.span_induction ?_ (by simp)
-    (fun x y _ _ ihx ihy ↦ by simp only [map_add, Finsupp.add_apply, ihx, ihy]; split_ifs <;> abel)
-    (fun r x _ ih ↦ by simp only [map_smul, Finsupp.smul_apply, ih]; split_ifs <;> simp) hmem
+    (fun x y _ _ ihx ihy ↦ by simp only [map_add, add_apply, ihx, ihy]; split_ifs <;> abel)
+    (fun r x _ ih ↦ by simp only [map_smul, smul_apply, ih]; split_ifs <;> simp) hmem
   rintro _ ⟨⟨α, β⟩, _, rfl⟩
   have hmon : pbwLinearMap R σ (MvPolynomial.monomial β (MvPolynomial.monomial α 1)) =
       universalPbwBasis R σ (α, β) := by
@@ -1174,10 +1172,10 @@ private lemma coeff_pbwLinearMap_homogeneousSlice (d : ℕ) (w : WeylAlgebra R �
   rw [homogeneousSlice_universalPbwBasis]; dsimp only
   by_cases hdeg : (α.sum fun _ n ↦ n) + (β.sum fun _ n ↦ n) = d
   · simp only [hdeg, ↓reduceIte, hmon, Module.Basis.repr_self, Finsupp.single_apply]
-    rcases eq_or_ne (α, β) p with rfl | hne <;> simp [*]
-  · simp only [hdeg, ↓reduceIte, map_zero, Finsupp.zero_apply, Module.Basis.repr_self,
+    rcases eq_or_ne p (α, β) with rfl | hne <;> simp [*]
+  · simp only [hdeg, ↓reduceIte, map_zero, zero_apply, Module.Basis.repr_self,
       Finsupp.single_apply]
-    rcases eq_or_ne (α, β) p with rfl | hne <;> simp [*]
+    rcases eq_or_ne p (α, β) with rfl | hne <;> simp [*]
 
 /-- For any nonzero `w : WeylAlgebra R σ`, its top homogeneous symbol slice is nonzero. -/
 theorem homogeneousSlice_totalDegree_ne_zero {w : WeylAlgebra R σ} (hw : w ≠ 0) :
@@ -1189,7 +1187,7 @@ theorem homogeneousSlice_totalDegree_ne_zero {w : WeylAlgebra R σ} (hw : w ≠ 
     (fun p : (σ →₀ ℕ) × (σ →₀ ℕ) ↦ (p.1.sum fun _ n ↦ n) + (p.2.sum fun _ n ↦ n))
   have hp₀_deg : (p₀.1.sum fun _ n ↦ n) + (p₀.2.sum fun _ n ↦ n) = w.totalDegree := hsup.symm
   intro hzero; have hval := coeff_pbwLinearMap_homogeneousSlice w.totalDegree w p₀
-  simp only [hzero, map_zero, Finsupp.zero_apply, hp₀_deg, ↓reduceIte] at hval
+  simp only [hzero, map_zero, zero_apply, hp₀_deg, ↓reduceIte] at hval
   exact Finsupp.mem_support_iff.mp hp₀ hval.symm
 
 /-- Multiplicativity of `homogeneousSlice` on filtered products over any commutative ring `R`. -/
@@ -1345,42 +1343,9 @@ theorem lie_iterate_char_sub_one {A : Type*} [Ring A] (p : ℕ) [Fact p.Prime] [
 
 end Ring
 
-namespace LieAlgebra
-attribute [local instance 100] LieRing.ofAssociativeRing
-/-- `LieAlgebra.ad` form of `Ring.lie_iterate_char_sub_one` for an associative $R$-algebra `A` of
-prime characteristic `p`. -/
-theorem ad_pow_char_pred_apply {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (p : ℕ)
-    [Fact p.Prime] [CharP A p] (u w : A) :
-    (ad R A u ^ (p - 1)) w = ∑ i ∈ Finset.range p, u ^ i * w * u ^ (p - 1 - i) := by
-  have hiter : ∀ m : ℕ, (ad R A u ^ m) w = (fun x ↦ ⁅u, x⁆)^[m] w := fun m ↦ by
-    induction m with
-    | zero => rfl
-    | succ m ih => rw [pow_succ', mul_apply_eq_comp, ih, Function.iterate_succ_apply', ad_apply]
-  rw [hiter, Ring.lie_iterate_char_sub_one p u w]
-
-end LieAlgebra
-
 namespace Ring
 section JacobsonPower
 attribute [local instance 100] LieRing.ofAssociativeRing
-private lemma jacobsonAdIter_zero_and_succ_of_commute {A : Type*} [Ring A] {a b : A} :
-    ∀ m : ℕ, (∀ j < m, Commute b ((fun x ↦ ⁅a, x⁆)^[j] b)) →
-      LieAlgebra.jacobsonAdIter b a m 0 = (fun x ↦ ⁅a, x⁆)^[m] b ∧
-        ∀ k : ℕ, LieAlgebra.jacobsonAdIter b a m (k + 1) = 0
-  | 0, _ => ⟨LieAlgebra.jacobsonAdIter_zero_zero b a, LieAlgebra.jacobsonAdIter_zero_succ b a⟩
-  | m + 1, hcomm => by
-    obtain ⟨ih0, ihs⟩ := jacobsonAdIter_zero_and_succ_of_commute m fun j hj ↦
-      hcomm j (Nat.lt_succ_of_lt hj)
-    refine ⟨?_, fun k ↦ ?_⟩
-    · rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
-      simp [ih0, Function.iterate_succ_apply']
-    · rcases k with _ | k
-      · rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
-        have hlie0 : ⁅b, (fun x ↦ ⁅a, x⁆)^[m] b⁆ = 0 :=
-          sub_eq_zero.mpr (hcomm m (Nat.lt_succ_self m))
-        simp [ih0, ihs 0, hlie0]
-      · rw [LieAlgebra.jacobsonAdIter_succ, LieAlgebra.jacobsonAdStep_def]
-        simp [ihs k, ihs (k + 1)]
 
 /-- **Jacobson's $p$-th power commutator formula (iterated-commutativity form)**: in any associative
 ring `A` of prime characteristic `p`, if `b` commutes with `(fun x ↦ ⁅a, x⁆)^[m] b` for every
@@ -1388,22 +1353,17 @@ ring `A` of prime characteristic `p`, if `b` commutes with `(fun x ↦ ⁅a, x�
 theorem add_pow_char_of_commute_lie_iterate {A : Type*} [Ring A] (p : ℕ) [Fact p.Prime] [CharP A p]
     {a b : A} (hcomm : ∀ m < p - 1, Commute b ((fun x ↦ ⁅a, x⁆)^[m] b)) :
     (a + b) ^ p = a ^ p + b ^ p + (fun x ↦ ⁅a, x⁆)^[p - 1] b := by
-  have hp : p.Prime := Fact.out; have : NeZero p := ⟨hp.ne_zero⟩
-  let _ : Algebra (ZMod p) A := (ZMod.castHom (dvd_refl p) A).toAlgebra' fun c x ↦ by
-    rw [← ZMod.natCast_zmod_val c, map_natCast]; exact Nat.cast_commute c.val x
-  obtain ⟨h0, hsucc⟩ := jacobsonAdIter_zero_and_succ_of_commute (p - 1) hcomm
-  rw [add_comm a b, LieAlgebra.add_pow_prime_eq_add_sum_jacobsonPoly p (ZMod p) b a,
-    add_comm (b ^ p) (a ^ p)]; congr 1
-  have hmem1 : 1 ∈ Finset.Icc 1 (p - 1) := Finset.mem_Icc.mpr ⟨le_rfl, by have := hp.two_le; omega⟩
-  rw [Finset.sum_eq_single 1]
-  · have h1 := LieAlgebra.nsmul_jacobsonPoly_eq_jacobsonAdCoeff p (ZMod p) b a le_rfl
-      (by have := hp.two_le; omega)
-    simpa only [Nat.cast_one, one_smul, Nat.sub_self, LieAlgebra.jacobsonAdCoeff_def, h0] using h1
-  · intro i hi hne1; rw [Finset.mem_Icc] at hi
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, i - 1 = k + 1 := ⟨i - 2, by omega⟩
-    simp only [LieAlgebra.jacobsonPoly_def, hi, and_self, ↓reduceIte,
-      LieAlgebra.jacobsonAdCoeff_def, hk, hsucc k, smul_zero]
-  · intro hnot; exact absurd hmem1 hnot
+  have hp : p.Prime := Fact.out
+  have : ExpChar A p := ExpChar.prime hp
+  have hiter : ∀ m : ℕ, (LieAlgebra.ad ℤ A a ^ m) b = (fun x ↦ ⁅a, x⁆)^[m] b := fun m ↦ by
+    induction m with
+    | zero => rfl
+    | succ m ih =>
+      rw [pow_succ', mul_apply_eq_comp, ih, Function.iterate_succ_apply', LieAlgebra.ad_apply]
+  rw [add_comm a b, TauCeti.LieAlgebra.add_pow_eq_jacobson p b a, add_comm (b ^ p) (a ^ p),
+    TauCeti.LieAlgebra.jacobson_eq_ad_pow_of_lie_ad_pow_eq_zero (R := ℤ) hp.one_lt
+      (fun k hk ↦ by rw [hiter k]; exact sub_eq_zero.mpr (hcomm k hk)),
+    hiter (p - 1)]
 
 /-- **Jacobson's $p$-th power commutator identity**: in any associative ring `A` of prime
 characteristic `p`, if `s : Set A` is a pairwise commuting subset containing `b` and stable under

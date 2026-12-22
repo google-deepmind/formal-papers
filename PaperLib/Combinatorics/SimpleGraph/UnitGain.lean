@@ -57,6 +57,11 @@ and `K_2`.
   `SimpleGraph.isAntiBalanced_neg_one_top_fin_three`,
   `SimpleGraph.not_isBalanced_neg_one_top_fin_three`,
   `SimpleGraph.isBalanced_neg_one_top_fin_two`.
+
+## References
+
+* Aniruddha Samanta, Deepshikha, *Spectral properties of distance Laplacian matrices of complex
+  unit gain graphs*, arXiv:2507.21345 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -865,47 +870,49 @@ associated with an edge orientation `ori : G.EdgeOrientation`. -/
 noncomputable def weightedIncMatrix (φ : G.UnitGain) (w : Sym2 V → ℝ) (ori : G.EdgeOrientation) :
     Matrix V G.edgeFinset ℂ :=
   Matrix.of fun i e ↦
-    if i = ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩ then
-      (φ.toFun (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-        (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-        (ori.adj_src_dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩) : ℂ) * (Real.sqrt (w e.1) : ℂ)
-    else if i = ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩ then -(Real.sqrt (w e.1) : ℂ)
+    if i = ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩ then
+      (φ.toFun (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+        (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+        (ori.adj_src_dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩) : ℂ) * (Real.sqrt (w e.val) : ℂ)
+    else if i = ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩ then -(Real.sqrt (w e.val) : ℂ)
     else 0
 
 theorem weightedIncMatrix_def (φ : G.UnitGain) (w : Sym2 V → ℝ) (ori : G.EdgeOrientation) :
     φ.weightedIncMatrix w ori =
       Matrix.of fun i e ↦
-        if i = ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩ then
-          (φ.toFun (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-            (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-            (ori.adj_src_dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩) : ℂ) * (Real.sqrt (w e.1) : ℂ)
-        else if i = ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩ then -(Real.sqrt (w e.1) : ℂ)
+        if i = ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩ then
+          (φ.toFun (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+            (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+            (ori.adj_src_dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩) : ℂ) * (Real.sqrt
+                (w e.val) : ℂ)
+        else if i = ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩ then -(Real.sqrt (w e.val) : ℂ)
         else 0 := rfl
 
 @[simp, grind =] theorem weightedIncMatrix_apply_src (φ : G.UnitGain) (w : Sym2 V → ℝ)
     (ori : G.EdgeOrientation) (e : G.edgeFinset) :
-    φ.weightedIncMatrix w ori (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩) e =
-      (φ.toFun (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-        (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-        (ori.adj_src_dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩) : ℂ) * (Real.sqrt (w e.1) : ℂ) := by
+    φ.weightedIncMatrix w ori (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩) e =
+      (φ.toFun (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+        (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+        (ori.adj_src_dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩) : ℂ) * (Real.sqrt
+            (w e.val) : ℂ) := by
   simp [weightedIncMatrix_def]
 
 @[simp, grind =] theorem weightedIncMatrix_apply_dst (φ : G.UnitGain) (w : Sym2 V → ℝ)
     (ori : G.EdgeOrientation) (e : G.edgeFinset) :
-    φ.weightedIncMatrix w ori (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩) e =
-      -(Real.sqrt (w e.1) : ℂ) := by
-  have hne : ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩ ≠
-      ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩ :=
-    (ori.src_ne_dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩).symm
+    φ.weightedIncMatrix w ori (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩) e =
+      -(Real.sqrt (w e.val) : ℂ) := by
+  have hne : ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩ ≠
+      ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩ :=
+    (ori.src_ne_dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩).symm
   simp [weightedIncMatrix_def, hne]
 
 theorem weightedIncMatrix_apply_of_notMem (φ : G.UnitGain) (w : Sym2 V → ℝ)
-    (ori : G.EdgeOrientation) {i : V} {e : G.edgeFinset} (hi : i ∉ e.1) :
+    (ori : G.EdgeOrientation) {i : V} {e : G.edgeFinset} (hi : i ∉ e.val) :
     φ.weightedIncMatrix w ori i e = 0 := by
-  have h1 : i ≠ ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩ := fun h ↦
-    hi (by rw [← ori.mk_eq ⟨e.1, G.mem_edgeFinset.mp e.2⟩, h]; exact Sym2.mem_mk_left _ _)
-  have h2 : i ≠ ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩ := fun h ↦
-    hi (by rw [← ori.mk_eq ⟨e.1, G.mem_edgeFinset.mp e.2⟩, h]; exact Sym2.mem_mk_right _ _)
+  have h1 : i ≠ ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩ := fun h ↦
+    hi (by rw [← ori.mk_eq ⟨e.val, G.mem_edgeFinset.mp e.property⟩, h]; exact Sym2.mem_mk_left _ _)
+  have h2 : i ≠ ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩ := fun h ↦
+    hi (by rw [← ori.mk_eq ⟨e.val, G.mem_edgeFinset.mp e.property⟩, h]; exact Sym2.mem_mk_right _ _)
   simp [weightedIncMatrix_def, h1, h2]
 
 /-- Left unitary diagonal scaling of the weighted gain incidence matrix under switching. -/
@@ -914,21 +921,21 @@ theorem weightedIncMatrix_switch (φ : G.UnitGain) (w : Sym2 V → ℝ) (ori : G
     (φ.switch ζ).weightedIncMatrix w ori =
       (Matrix.diagonal fun v ↦ (ζ v : ℂ))ᴴ * φ.weightedIncMatrix w ori *
         Matrix.diagonal fun e : G.edgeFinset ↦
-          (ζ (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩) : ℂ) := by
+          (ζ (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩) : ℂ) := by
   ext i e
   simp only [Matrix.diagonal_conjTranspose, Matrix.mul_diagonal, Matrix.diagonal_mul,
     weightedIncMatrix_def, Matrix.of_apply, Pi.star_apply, Complex.star_def,
     ← Circle.coe_inv_eq_conj]
-  by_cases h1 : i = ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩
+  by_cases h1 : i = ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩
   · subst h1; simp only [↓reduceIte, switch_apply, Circle.coe_mul, Circle.coe_inv]; ring
-  · by_cases h2 : i = ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩
+  · by_cases h2 : i = ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩
     · subst h2
       simp only [h1, ↓reduceIte, mul_neg, neg_mul, Circle.coe_inv]
       rw [mul_right_comm, inv_mul_cancel₀ (Circle.coe_ne_zero _), one_mul]
     · simp [h1, h2]
 
 private lemma sum_edgeFinset_mem_eq_sum_incidenceFinset (i : V) (f : Sym2 V → ℂ) :
-    (∑ e : G.edgeFinset, if i ∈ e.1 then f e.1 else 0) =
+    (∑ e : G.edgeFinset, if i ∈ e.val then f e.val else 0) =
       ∑ e ∈ G.incidenceFinset i, f e := by
   rw [Finset.sum_coe_sort G.edgeFinset (fun x ↦ if i ∈ x then f x else 0),
     ← Finset.sum_filter, ← G.incidenceFinset_eq_filter]
@@ -940,9 +947,9 @@ theorem weightedLapMatrix_eq_weightedIncMatrix_mul_conjTranspose (φ : G.UnitGai
     φ.weightedLapMatrix w =
       φ.weightedIncMatrix w ori * (φ.weightedIncMatrix w ori)ᴴ := by
   have hsqrt : ∀ e : G.edgeFinset,
-      (Real.sqrt (w e.1) : ℂ) * star (Real.sqrt (w e.1) : ℂ) = (w e.1 : ℂ) := fun e ↦ by
+      (Real.sqrt (w e.val) : ℂ) * star (Real.sqrt (w e.val) : ℂ) = (w e.val : ℂ) := fun e ↦ by
     rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
-      Real.mul_self_sqrt (hw e.1 e.2)]
+      Real.mul_self_sqrt (hw e.val e.property)]
   ext i j
   rw [Matrix.mul_apply]
   by_cases hij : i = j
@@ -952,61 +959,61 @@ theorem weightedLapMatrix_eq_weightedIncMatrix_mul_conjTranspose (φ : G.UnitGai
     rw [weightedDegMatrix_apply_self] at hdeg
     rw [hdeg, ← sum_edgeFinset_mem_eq_sum_incidenceFinset]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    let es : G.edgeSet := ⟨e.1, G.mem_edgeFinset.mp e.2⟩
+    let es : G.edgeSet := ⟨e.val, G.mem_edgeFinset.mp e.property⟩
     rw [Matrix.conjTranspose_apply]
     by_cases h1 : i = ori.src es
-    · have hmem : i ∈ e.1 := by rw [← ori.mk_eq es, h1]; exact Sym2.mem_mk_left _ _
+    · have hmem : i ∈ e.val := by rw [← ori.mk_eq es, h1]; exact Sym2.mem_mk_left _ _
       simp only [hmem, ↓reduceIte]
       rw [h1, φ.weightedIncMatrix_apply_src w ori e]
-      calc (w e.1 : ℂ)
+      calc (w e.val : ℂ)
           = ((φ.toFun (ori.src es) (ori.dst es) (ori.adj_src_dst es) : ℂ) *
               (φ.toFun (ori.dst es) (ori.src es) (ori.adj_src_dst es).symm : ℂ)) *
-              ((Real.sqrt (w e.1) : ℂ) * star (Real.sqrt (w e.1) : ℂ)) := by
+              ((Real.sqrt (w e.val) : ℂ) * star (Real.sqrt (w e.val) : ℂ)) := by
             rw [φ.coe_apply_mul_symm, hsqrt e, one_mul]
         _ = _ := by
             rw [star_mul]; simp_rw [Complex.star_def]
             rw [← φ.coe_apply_symm (ori.adj_src_dst es)]; ring
     · by_cases h2 : i = ori.dst es
-      · have hmem : i ∈ e.1 := by rw [← ori.mk_eq es, h2]; exact Sym2.mem_mk_right _ _
+      · have hmem : i ∈ e.val := by rw [← ori.mk_eq es, h2]; exact Sym2.mem_mk_right _ _
         simp only [hmem, ↓reduceIte]
         rw [h2, φ.weightedIncMatrix_apply_dst w ori e, star_neg, neg_mul_neg]
         exact (hsqrt e).symm
-      · have hnmem : i ∉ e.1 := by rw [← ori.mk_eq es, Sym2.mem_iff]; exact not_or.mpr ⟨h1, h2⟩
+      · have hnmem : i ∉ e.val := by rw [← ori.mk_eq es, Sym2.mem_iff]; exact not_or.mpr ⟨h1, h2⟩
         simp only [hnmem, ↓reduceIte]
         rw [φ.weightedIncMatrix_apply_of_notMem w ori hnmem, zero_mul]
   · rw [weightedLapMatrix_apply_of_ne φ w hij]
     by_cases hadj : G.Adj i j
     · simp only [hadj, ↓reduceDIte]
       let e₀ : G.edgeFinset := ⟨s(i, j), G.mem_edgeFinset.mpr hadj⟩
-      let es₀ : G.edgeSet := ⟨e₀.1, G.mem_edgeFinset.mp e₀.2⟩
+      let es₀ : G.edgeSet := ⟨e₀.val, G.mem_edgeFinset.mp e₀.property⟩
       rw [Finset.sum_eq_single e₀]
       · rw [Matrix.conjTranspose_apply]
         rcases Sym2.eq_iff.mp (ori.mk_eq es₀) with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · have hBi : φ.weightedIncMatrix w ori i e₀ =
-              (φ.toFun i j hadj : ℂ) * (Real.sqrt (w e₀.1) : ℂ) := by
+              (φ.toFun i j hadj : ℂ) * (Real.sqrt (w e₀.val) : ℂ) := by
             calc φ.weightedIncMatrix w ori i e₀
                 = φ.weightedIncMatrix w ori (ori.src es₀) e₀ := by rw [h1]
               _ = _ := φ.weightedIncMatrix_apply_src w ori e₀
               _ = _ := by rw [toFun_congr φ h1 h2 (ori.adj_src_dst es₀) hadj]
-          have hBj : φ.weightedIncMatrix w ori j e₀ = -(Real.sqrt (w e₀.1) : ℂ) := by
+          have hBj : φ.weightedIncMatrix w ori j e₀ = -(Real.sqrt (w e₀.val) : ℂ) := by
             calc φ.weightedIncMatrix w ori j e₀
                 = φ.weightedIncMatrix w ori (ori.dst es₀) e₀ := by rw [h2]
               _ = _ := φ.weightedIncMatrix_apply_dst w ori e₀
-          rw [hBi, hBj, star_neg, mul_neg, mul_assoc, hsqrt e₀, show e₀.1 = s(i, j) from rfl]
+          rw [hBi, hBj, star_neg, mul_neg, mul_assoc, hsqrt e₀, show e₀.val = s(i, j) from rfl]
           ring
-        · have hBi : φ.weightedIncMatrix w ori i e₀ = -(Real.sqrt (w e₀.1) : ℂ) := by
+        · have hBi : φ.weightedIncMatrix w ori i e₀ = -(Real.sqrt (w e₀.val) : ℂ) := by
             calc φ.weightedIncMatrix w ori i e₀
                 = φ.weightedIncMatrix w ori (ori.dst es₀) e₀ := by rw [h2]
               _ = _ := φ.weightedIncMatrix_apply_dst w ori e₀
           have hBj : φ.weightedIncMatrix w ori j e₀ =
               (φ.toFun (ori.src es₀) (ori.dst es₀) (ori.adj_src_dst es₀) : ℂ) *
-                (Real.sqrt (w e₀.1) : ℂ) := by
+                (Real.sqrt (w e₀.val) : ℂ) := by
             calc φ.weightedIncMatrix w ori j e₀
                 = φ.weightedIncMatrix w ori (ori.src es₀) e₀ := by rw [h1]
               _ = _ := φ.weightedIncMatrix_apply_src w ori e₀
           calc -(w s(i, j) : ℂ) * (φ.toFun i j hadj : ℂ)
               = -((φ.toFun (ori.dst es₀) (ori.src es₀) (ori.adj_src_dst es₀).symm : ℂ) *
-                  ((Real.sqrt (w e₀.1) : ℂ) * star (Real.sqrt (w e₀.1) : ℂ))) := by
+                  ((Real.sqrt (w e₀.val) : ℂ) * star (Real.sqrt (w e₀.val) : ℂ))) := by
                 rw [toFun_congr φ h2 h1 (ori.adj_src_dst es₀).symm hadj, hsqrt e₀]; ring
             _ = _ := by
                 rw [hBi, hBj, star_mul]
@@ -1014,7 +1021,7 @@ theorem weightedLapMatrix_eq_weightedIncMatrix_mul_conjTranspose (φ : G.UnitGai
                 rw [← φ.coe_apply_symm (ori.adj_src_dst es₀)]
                 ring
       · intro e _ hne
-        have hnot_both : ¬ (i ∈ e.1 ∧ j ∈ e.1) := fun ⟨hi, hj⟩ ↦
+        have hnot_both : ¬ (i ∈ e.val ∧ j ∈ e.val) := fun ⟨hi, hj⟩ ↦
           hne (Subtype.ext ((Sym2.mem_and_mem_iff hij).mp ⟨hi, hj⟩))
         rcases not_and_or.mp hnot_both with hi | hj
         · rw [φ.weightedIncMatrix_apply_of_notMem w ori hi, zero_mul]
@@ -1024,9 +1031,9 @@ theorem weightedLapMatrix_eq_weightedIncMatrix_mul_conjTranspose (φ : G.UnitGai
     · simp only [hadj, ↓reduceDIte]
       symm
       refine Finset.sum_eq_zero fun e _ ↦ ?_
-      have hnot_both : ¬ (i ∈ e.1 ∧ j ∈ e.1) := fun ⟨hi, hj⟩ ↦ by
-        have heq : e.1 = s(i, j) := (Sym2.mem_and_mem_iff hij).mp ⟨hi, hj⟩
-        have hedge : e.1 ∈ G.edgeSet := G.mem_edgeFinset.mp e.2
+      have hnot_both : ¬ (i ∈ e.val ∧ j ∈ e.val) := fun ⟨hi, hj⟩ ↦ by
+        have heq : e.val = s(i, j) := (Sym2.mem_and_mem_iff hij).mp ⟨hi, hj⟩
+        have hedge : e.val ∈ G.edgeSet := G.mem_edgeFinset.mp e.property
         rw [heq, mem_edgeSet] at hedge
         exact hadj hedge
       rcases not_and_or.mp hnot_both with hi | hj
@@ -1045,13 +1052,13 @@ theorem posSemidef_weightedLapMatrix (φ : G.UnitGain) {w : Sym2 V → ℝ}
 theorem conjTranspose_weightedIncMatrix_mulVec_apply (φ : G.UnitGain) (w : Sym2 V → ℝ)
     (ori : G.EdgeOrientation) (x : V → ℂ) (e : G.edgeFinset) :
     ((φ.weightedIncMatrix w ori)ᴴ *ᵥ x) e =
-      (Real.sqrt (w e.1) : ℂ) *
-        ((φ.toFun (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-            (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-            (ori.adj_src_dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩) : ℂ)⁻¹ *
-          x (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩) -
-          x (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)) := by
-  let es : G.edgeSet := ⟨e.1, G.mem_edgeFinset.mp e.2⟩
+      (Real.sqrt (w e.val) : ℂ) *
+        ((φ.toFun (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+            (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+            (ori.adj_src_dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩) : ℂ)⁻¹ *
+          x (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩) -
+          x (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)) := by
+  let es : G.edgeSet := ⟨e.val, G.mem_edgeFinset.mp e.property⟩
   have huv : ori.src es ≠ ori.dst es := ori.src_ne_dst es
   have hsum :
       ((φ.weightedIncMatrix w ori)ᴴ *ᵥ x) e =
@@ -1065,7 +1072,7 @@ theorem conjTranspose_weightedIncMatrix_mulVec_apply (φ : G.UnitGain) (w : Sym2
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     have hi2 : i ≠ ori.dst es := (Finset.mem_erase.mp hi).1
     have hi1 : i ≠ ori.src es := (Finset.mem_erase.mp (Finset.mem_erase.mp hi).2).1
-    have hnot : i ∉ e.1 := by rw [← ori.mk_eq es, Sym2.mem_iff]; exact not_or.mpr ⟨hi1, hi2⟩
+    have hnot : i ∉ e.val := by rw [← ori.mk_eq es, Sym2.mem_iff]; exact not_or.mpr ⟨hi1, hi2⟩
     rw [φ.weightedIncMatrix_apply_of_notMem w ori hnot, star_zero, zero_mul]
   rw [hzero, add_zero, φ.weightedIncMatrix_apply_src w ori e,
     φ.weightedIncMatrix_apply_dst w ori e, star_mul, star_neg]
@@ -1078,26 +1085,26 @@ theorem dotProduct_weightedLapMatrix_mulVec (φ : G.UnitGain) {w : Sym2 V → �
     (hw : ∀ e ∈ G.edgeFinset, 0 ≤ w e) (ori : G.EdgeOrientation) (x : V → ℂ) :
     star x ⬝ᵥ (φ.weightedLapMatrix w *ᵥ x) =
       ∑ e : G.edgeFinset,
-        (w e.1 : ℂ) *
-          star ((φ.toFun (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-              (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-              (ori.adj_src_dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩) : ℂ)⁻¹ *
-              x (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩) -
-              x (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)) *
-            ((φ.toFun (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-              (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)
-              (ori.adj_src_dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩) : ℂ)⁻¹ *
-              x (ori.src ⟨e.1, G.mem_edgeFinset.mp e.2⟩) -
-              x (ori.dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩)) := by
+        (w e.val : ℂ) *
+          star ((φ.toFun (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+              (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+              (ori.adj_src_dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩) : ℂ)⁻¹ *
+              x (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩) -
+              x (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)) *
+            ((φ.toFun (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+              (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)
+              (ori.adj_src_dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩) : ℂ)⁻¹ *
+              x (ori.src ⟨e.val, G.mem_edgeFinset.mp e.property⟩) -
+              x (ori.dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩)) := by
   rw [φ.weightedLapMatrix_eq_weightedIncMatrix_mul_conjTranspose hw ori, ← Matrix.mulVec_mulVec,
     Matrix.dotProduct_mulVec, ← Matrix.conjTranspose_conjTranspose (φ.weightedIncMatrix w ori),
     ← Matrix.star_mulVec, Matrix.conjTranspose_conjTranspose, dotProduct]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   rw [Pi.star_apply, conjTranspose_weightedIncMatrix_mulVec_apply, star_mul, Complex.star_def,
     Complex.conj_ofReal]
-  have hsq : (Real.sqrt (w e.1) : ℂ) * (Real.sqrt (w e.1) : ℂ) = (w e.1 : ℂ) := by
-    rw [← Complex.ofReal_mul, Real.mul_self_sqrt (hw e.1 e.2)]
-  rw [mul_assoc _ (Real.sqrt (w e.1) : ℂ), ← mul_assoc (Real.sqrt (w e.1) : ℂ), hsq]
+  have hsq : (Real.sqrt (w e.val) : ℂ) * (Real.sqrt (w e.val) : ℂ) = (w e.val : ℂ) := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt (hw e.val e.property)]
+  rw [mul_assoc _ (Real.sqrt (w e.val) : ℂ), ← mul_assoc (Real.sqrt (w e.val) : ℂ), hsq]
   ring
 
 /-- Kernel identification between `φ.weightedLapMatrix w` and `(φ.weightedIncMatrix w ori)ᴴ`. -/
@@ -1120,11 +1127,11 @@ theorem mem_ker_weightedLapMatrix_iff (φ : G.UnitGain) {w : Sym2 V → ℝ}
     LinearMap.mem_ker, Matrix.mulVecLin_apply]
   refine ⟨fun hx u v huv ↦ ?_, fun hx ↦ ?_⟩
   · let e : G.edgeFinset := ⟨s(u, v), G.mem_edgeFinset.mpr huv⟩
-    let es : G.edgeSet := ⟨e.1, G.mem_edgeFinset.mp e.2⟩
+    let es : G.edgeSet := ⟨e.val, G.mem_edgeFinset.mp e.property⟩
     have hxe := congr_fun hx e
     rw [Pi.zero_apply, conjTranspose_weightedIncMatrix_mulVec_apply] at hxe
-    have hsqrt_ne : (Real.sqrt (w e.1) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (hw e.1 e.2)).ne'
+    have hsqrt_ne : (Real.sqrt (w e.val) : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (hw e.val e.property)).ne'
     have hdiff := sub_eq_zero.mp ((mul_eq_zero.mp hxe).resolve_left hsqrt_ne)
     have hpair := G.defaultOrientation.mk_eq es
     generalize hd : G.defaultOrientation.adj_src_dst es = hadj_e
@@ -1143,7 +1150,7 @@ theorem mem_ker_weightedLapMatrix_iff (φ : G.UnitGain) {w : Sym2 V → ℝ}
       exact hdiff.symm
   · ext e
     rw [Pi.zero_apply, conjTranspose_weightedIncMatrix_mulVec_apply,
-      hx (G.defaultOrientation.adj_src_dst ⟨e.1, G.mem_edgeFinset.mp e.2⟩), ← mul_assoc,
+      hx (G.defaultOrientation.adj_src_dst ⟨e.val, G.mem_edgeFinset.mp e.property⟩), ← mul_assoc,
       inv_mul_cancel₀ (Circle.coe_ne_zero _), one_mul, sub_self, mul_zero]
 
 /-- Along any walk `p : G.Walk u v`, `x ∈ ker L` satisfies `x u = (p.gain φ : ℂ) * x v`. -/
@@ -1177,7 +1184,7 @@ theorem finrank_ker_weightedLapMatrix_switch (φ : G.UnitGain) (w : Sym2 V → �
       Matrix.rank_mul_eq_right_of_isUnit_det Uᴴ _ hU_conj]
   have hnull₁ := ((φ.switch ζ).weightedLapMatrix w).mulVecLin.finrank_range_add_finrank_ker
   have hnull₂ := (φ.weightedLapMatrix w).mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, Module.finrank_pi] at hnull₁ hnull₂
+  rw [Matrix.range_mulVecLin, Matrix.finrank_span_range_col, Module.finrank_pi] at hnull₁ hnull₂
   omega
 
 theorem posSemidef_weightedLapMatrix_switch_iff (φ : G.UnitGain) (w : Sym2 V → ℝ) (ζ : V → Circle) :
@@ -1256,7 +1263,7 @@ theorem Iso.finrank_ker_weightedLapMatrix_unitGain_eq [Fintype V] [Fintype W]
     ((φ.pullback e.toHom).weightedLapMatrix
       (fun s ↦ w (s.map e))).mulVecLin.finrank_range_add_finrank_ker
   have hnull₂ := (φ.weightedLapMatrix w).mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, Module.finrank_pi] at hnull₁ hnull₂
+  rw [Matrix.range_mulVecLin, Matrix.finrank_span_range_col, Module.finrank_pi] at hnull₁ hnull₂
   have hcard : Fintype.card V = Fintype.card W := Fintype.card_congr e.toEquiv
   omega
 
@@ -1275,11 +1282,11 @@ theorem Connected.finrank_ker_weightedLapMatrix_le_one (hG : G.Connected) (φ : 
     Module.finrank ℂ (LinearMap.ker (φ.weightedLapMatrix w).mulVecLin) ≤ 1 := by
   obtain ⟨v₀⟩ := hG.nonempty
   let eval : LinearMap.ker (φ.weightedLapMatrix w).mulVecLin →ₗ[ℂ] ℂ :=
-    { toFun := fun x ↦ x.1 v₀, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun x ↦ x.val v₀, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hinj : Function.Injective eval := by
     intro x y hxy
-    have hdiff : (x - y).1 ∈ LinearMap.ker (φ.weightedLapMatrix w).mulVecLin := (x - y).2
-    have hzero : (x - y).1 v₀ = 0 := sub_eq_zero.mpr hxy
+    have hdiff : (x - y).val ∈ LinearMap.ker (φ.weightedLapMatrix w).mulVecLin := (x - y).property
+    have hzero : (x - y).val v₀ = 0 := sub_eq_zero.mpr hxy
     exact sub_eq_zero.mp <| Subtype.ext <| funext fun u ↦ by
       obtain ⟨p⟩ := hG.preconnected u v₀
       simpa [hzero] using UnitGain.eq_walk_gain_mul_of_mem_ker_weightedLapMatrix φ hw hdiff p
@@ -1311,7 +1318,7 @@ theorem Connected.isBalanced_iff_finrank_ker_weightedLapMatrix_eq_one (hG : G.Co
     obtain ⟨v₀⟩ := hG.nonempty
     have hx_ne : (⟨x, hx_mem⟩ : LinearMap.ker (φ.weightedLapMatrix w).mulVecLin) ≠ 0 := fun h0 ↦
       Circle.coe_ne_zero (ζ v₀)
-        (congrArg (fun z : LinearMap.ker (φ.weightedLapMatrix w).mulVecLin ↦ z.1 v₀) h0)
+        (congrArg (fun z : LinearMap.ker (φ.weightedLapMatrix w).mulVecLin ↦ z.val v₀) h0)
     have hpos : 0 < Module.finrank ℂ (LinearMap.ker (φ.weightedLapMatrix w).mulVecLin) :=
       @Module.finrank_pos_iff ℂ _ _ _ _ _ |>.mpr ⟨⟨⟨x, hx_mem⟩, 0, hx_ne⟩⟩
     have hle := hG.finrank_ker_weightedLapMatrix_le_one φ hw

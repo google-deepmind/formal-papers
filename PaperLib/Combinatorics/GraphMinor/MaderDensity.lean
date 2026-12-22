@@ -8,13 +8,16 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Tactic.Ring
 
 /-!
-# Mader's Edge-Density Theorem, Linear $K_{3,r}$-Minor Density, and Degeneracy
+# Mader's Edge-Density Theorems, $K_5$-Minor-Free Euler Bounds, and Degeneracy
 
 This module establishes Mader's edge-density theorem (1967, Diestel Theorem 7.2.1) strictly under
 standard Lean axioms, proves general handshaking bridges from hereditary induced-subgraph edge
 bounds to subgraph degeneracy and proper coloring, transfers these bounds to $K_{a,b}$-minor-free
-graphs, and establishes an elementary linear edge-density bound $|E(G)| < (2 r + 1) |V|$ for
-$K_{3,r}$-minor-free graphs yielding $(4 r + 1)$-degeneracy and $(4 r + 2)$-colorability.
+graphs, establishes an elementary linear edge-density bound $|E(G)| < (2 r + 1) |V|$ for
+$K_{3,r}$-minor-free graphs yielding $(4 r + 1)$-degeneracy and $(4 r + 2)$-colorability, and proves
+Mader's sharp $K_5$-minor-free Euler edge-density theorem (1968; cf. Wagner 1937): every finite
+$K_5$-minor-free simple graph on $|V| \ge 3$ vertices satisfies $|E(G)| + 6 \le 3 |V|$ (yielding
+$5$-degeneracy and $6$-colorability).
 
 ## Main results
 
@@ -44,17 +47,47 @@ $K_{3,r}$-minor-free graphs yielding $(4 r + 1)$-degeneracy and $(4 r + 2)$-colo
   `PaperLib.SimpleGraph.degeneracy_le_of_not_isMinor_completeBipartiteGraph_fin3`,
   `PaperLib.SimpleGraph.colorable_of_not_isMinor_completeBipartiteGraph_fin3`,
   `PaperLib.SimpleGraph.chromaticNumber_le_of_not_isMinor_completeBipartiteGraph_fin3`.
+* `PaperLib.SimpleGraph.isMinor_completeGraph_fin4_of_natCard_eq_five`,
+  `PaperLib.SimpleGraph.isMinor_completeGraph_fin5_of_three_mul_natCard_le`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_add_six_le_of_not_isMinor_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_le_sub_six_of_not_isMinor_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_lt_three_mul_natCard_of_not_isMinor_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_le_three_mul_natCard_of_not_isMinor_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.isSubgraphDegenerate_five_of_not_isMinor_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.degeneracy_le_five_of_not_isMinor_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.colorable_six_of_not_isMinor_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.chromaticNumber_le_six_of_not_isMinor_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.not_isMinor_completeGraph_fin5_of_natCard_lt_five`,
+  `PaperLib.SimpleGraph.not_isMinor_completeGraph_fin5_completeGraph_fin3`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_completeGraph_fin3_add_six`,
+  `PaperLib.SimpleGraph.not_isMinor_completeGraph_fin5_completeGraph_fin4`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_completeGraph_fin4_add_six`,
+  `PaperLib.SimpleGraph.not_isMinor_completeGraph_fin5_deleteEdges_singleton`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_completeGraph_fin5_deleteEdges_singleton_add_six`,
+  `PaperLib.SimpleGraph.three_mul_natCard_completeGraph_fin5_eq_ncard_edgeSet_add_five`,
+  `PaperLib.SimpleGraph.not_ncard_edgeSet_add_six_le_three_mul_natCard_completeGraph_fin5`,
+  `PaperLib.SimpleGraph.not_ncard_edgeSet_add_six_le_three_mul_natCard_of_natCard_le_one`,
+  `PaperLib.SimpleGraph.not_ncard_edgeSet_add_six_le_three_mul_natCard_completeGraph_fin2`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_bot_fin2_add_six`,
+  `PaperLib.SimpleGraph.not_isWagnerPlanar_completeBipartiteGraph_fin3`,
+  `PaperLib.SimpleGraph.not_isMinor_completeGraph_fin5_completeBipartiteGraph_fin3`,
+  `PaperLib.SimpleGraph.ncard_edgeSet_completeBipartiteGraph_fin3_add_six_le`.
 
 ## References
 
 * W. Mader, *Homomorphieeigenschaften und mittlere Kantendichte von Graphen*, Mathematische
   Annalen 174 (1967), 265--268.
+* W. Mader, *Homomorphiesätze für Graphen*, Mathematische Annalen 178 (1968), 154--168.
+* K. Wagner, *Über eine Eigenschaft der ebenen Komplexe*, Mathematische Annalen 114 (1937),
+  570--590.
 * R. Diestel, *Graph Theory*, 5th edition, Graduate Texts in Mathematics 173, Springer, 2017,
   Theorem 7.2.1.
+* Nicolas Bousquet, Daniel W. Cranston, *A Linear Kernel for Independent Set Reconfiguration in
+  Planar Graphs*, arXiv:2506.03319 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
-graph minor, Mader theorem, edge density, degeneracy, chromatic number, complete bipartite minor
+graph minor, Mader theorem, K5-minor-free, Euler bound, edge density, degeneracy, chromatic number
 -/
 
 public section
@@ -76,11 +109,11 @@ private lemma ncard_edgeSet_eq_of_iso {W : Type*} {G : SimpleGraph V} {H : Simpl
   have himg : Sym2.map e '' G.edgeSet = H.edgeSet := by
     ext f
     induction f with
-    | h a b =>
+    | mk a b =>
       refine ⟨?_, fun hab ↦ ⟨s(e.symm a, e.symm b), ?_, by simp⟩⟩
       · rintro ⟨f', hf', hfe⟩
         induction f' with
-        | h x y =>
+        | mk x y =>
           rw [Sym2.map_mk] at hfe
           rw [← hfe, mem_edgeSet]
           exact e.map_rel_iff.mpr (G.mem_edgeSet.mp hf')
@@ -102,7 +135,7 @@ private lemma ncard_edgeSet_le_induce_compl_singleton [Finite V] (G : SimpleGrap
       Sym2.map Subtype.val '' (G.induce S).edgeSet ∪ (fun u ↦ s(v, u)) '' G.neighborSet v := by
     intro e he
     induction e with
-    | h a b =>
+    | mk a b =>
       have hab : G.Adj a b := G.mem_edgeSet.mp he
       by_cases ha : a = v
       · subst ha; exact Or.inr ⟨b, hab, rfl⟩
@@ -209,7 +242,7 @@ private lemma mader_aux.{u} : ∀ (t : ℕ), 1 ≤ t → ∀ (n : ℕ) {W : Type
           by_contra hlt
           have hsub : Subsingleton W := Finite.card_le_one_iff_subsingleton.mp (by omega)
           have hempty : H.edgeSet = ∅ := by
-            ext e; induction e with | h a b =>
+            ext e; induction e with | mk a b =>
               simp only [mem_edgeSet, Set.mem_empty_iff_false, iff_false]
               exact fun hab ↦ hab.ne (Subsingleton.elim a b)
           rw [hempty, Set.ncard_empty] at hdens
@@ -306,7 +339,7 @@ theorem ncard_edgeSet_le_pow_mul_natCard_of_not_isMinor_completeGraph [Finite V]
     G.edgeSet.ncard ≤ 2 ^ (t - 2) * Nat.card V := by
   cases isEmpty_or_nonempty V
   · have hempty : G.edgeSet = ∅ := by
-      ext e; induction e with | h a _ => exact (IsEmpty.false a).elim
+      ext e; induction e with | mk a _ => exact (IsEmpty.false a).elim
     simp [hempty]
   · exact (ncard_edgeSet_lt_pow_mul_natCard_of_not_isMinor_completeGraph ht hminor).le
 
@@ -346,10 +379,10 @@ theorem isSubgraphDegenerate_of_forall_induce_two_mul_ncard_edgeSet_lt {G : Simp
   obtain ⟨v, hv⟩ := exists_ncard_neighborSet_le_of_two_mul_ncard_edgeSet_lt
     (by rw [Nat.card_coe_set_eq]; exact h S hSfin hSne :
       2 * (G.induce S).edgeSet.ncard < (d + 1) * Nat.card S)
-  have himg : Subtype.val '' (G.induce S).neighborSet v = {w ∈ S | G.Adj v.1 w} := by
+  have himg : Subtype.val '' (G.induce S).neighborSet v = {w ∈ S | G.Adj v.val w} := by
     ext w
     exact ⟨fun ⟨⟨_, hu⟩, hadj, rfl⟩ ↦ ⟨hu, hadj⟩, fun ⟨hw, hadj⟩ ↦ ⟨⟨w, hw⟩, hadj, rfl⟩⟩
-  refine ⟨v.1, v.2, ?_⟩
+  refine ⟨v.val, v.property, ?_⟩
   rwa [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
 
 /-- If every nonempty finite induced subgraph `G.induce S` satisfies
@@ -498,7 +531,7 @@ private lemma exists_spanning_subgraph_ncard_edgeSet {W : Type*} [Finite W]
   have hH₀_edges : H₀.edgeSet = (E : Set (Sym2 W)) := by
     ext e
     induction e with
-    | h u v => exact Iff.rfl
+    | mk u v => exact Iff.rfl
   exact ⟨H₀, fun _ _ h ↦ H.mem_edgeFinset.mp (hEsub h), by
     rw [hH₀_edges, Set.ncard_coe_finset, hEcard]⟩
 
@@ -599,7 +632,7 @@ private lemma k3r_linear_aux.{u} (r : ℕ) (hr : 1 ≤ r) :
       by_contra hlt
       have hsub : Subsingleton W := Finite.card_le_one_iff_subsingleton.mp (by omega)
       have hempty : H.edgeSet = ∅ := by
-        ext e; induction e with | h a b =>
+        ext e; induction e with | mk a b =>
           simp only [mem_edgeSet, Set.mem_empty_iff_false, iff_false]
           exact fun hab ↦ hab.ne (Subsingleton.elim a b)
       rw [hempty, Set.ncard_empty] at hdens
@@ -661,37 +694,38 @@ private lemma k3r_linear_aux.{u} (r : ℕ) (hr : 1 ≤ r) :
           rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
         have hdegF : ∀ u : N, 2 * r + 1 ≤ F.degree u := by
           intro u
-          have himg : Subtype.val '' F.neighborSet u = H₀.neighborSet v₀ ∩ H₀.neighborSet u.1 := by
+          have himg : Subtype.val '' F.neighborSet u =
+              H₀.neighborSet v₀ ∩ H₀.neighborSet u.val := by
             ext x
             simp only [Set.mem_image, mem_neighborSet, Set.mem_inter_iff, Subtype.exists]
             exact ⟨fun ⟨w, hwN, hwu, hwx⟩ ↦ hwx ▸ ⟨hwN, hwu⟩,
               fun ⟨hxN, hxu⟩ ↦ ⟨x, hxN, hxu, rfl⟩⟩
           rw [← ncard_neighborSet, ← Set.ncard_image_of_injective _ Subtype.val_injective, himg]
-          exact hcon v₀ u.1 u.2
+          exact hcon v₀ u.val u.property
         obtain ⟨u, w, huw, hcard_inter⟩ := exists_pair_commonNeighbors_ge_of_cherry_sum F hr
           (by have := hlow v₀; omega) (by omega) hdegF
         obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hcard_inter
         let eS : Fin r ≃ S := (Fintype.equivFinOfCardEq (by simp [hScard])).symm
         let f : Fin 3 ⊕ Fin r → W
           | Sum.inl 0 => v₀
-          | Sum.inl 1 => u.1
-          | Sum.inl 2 => w.1
-          | Sum.inr j => (eS j).1.1
-        have hS_adj_u : ∀ j : Fin r, H₀.Adj u.1 (eS j).1.1 := fun j ↦
-          (F.mem_neighborFinset u (eS j).1).mp (Finset.mem_inter.mp (hSsub (eS j).2)).1
-        have hS_adj_w : ∀ j : Fin r, H₀.Adj w.1 (eS j).1.1 := fun j ↦
-          (F.mem_neighborFinset w (eS j).1).mp (Finset.mem_inter.mp (hSsub (eS j).2)).2
-        have hS_adj_v₀ : ∀ j : Fin r, H₀.Adj v₀ (eS j).1.1 := fun j ↦ (eS j).1.2
+          | Sum.inl 1 => u.val
+          | Sum.inl 2 => w.val
+          | Sum.inr j => (eS j).val.val
+        have hS_adj_u : ∀ j : Fin r, H₀.Adj u.val (eS j).val.val := fun j ↦
+          (F.mem_neighborFinset u (eS j).val).mp (Finset.mem_inter.mp (hSsub (eS j).property)).1
+        have hS_adj_w : ∀ j : Fin r, H₀.Adj w.val (eS j).val.val := fun j ↦
+          (F.mem_neighborFinset w (eS j).val).mp (Finset.mem_inter.mp (hSsub (eS j).property)).2
+        have hS_adj_v₀ : ∀ j : Fin r, H₀.Adj v₀ (eS j).val.val := fun j ↦ (eS j).val.property
         have hfinj : Function.Injective f := by
           rintro (i₁ | j₁) (i₂ | j₂) heq
           · fin_cases i₁ <;> fin_cases i₂
             · rfl
-            · exact (u.2.ne heq).elim
-            · exact (w.2.ne heq).elim
-            · exact (u.2.ne' heq).elim
+            · exact (u.property.ne heq).elim
+            · exact (w.property.ne heq).elim
+            · exact (u.property.ne' heq).elim
             · rfl
             · exact (huw (Subtype.ext heq)).elim
-            · exact (w.2.ne' heq).elim
+            · exact (w.property.ne' heq).elim
             · exact (huw (Subtype.ext heq.symm)).elim
             · rfl
           · fin_cases i₁
@@ -772,7 +806,7 @@ theorem ncard_edgeSet_le_of_not_isMinor_completeBipartiteGraph_fin3 [Finite V]
     G.edgeSet.ncard ≤ (2 * r + 1) * Nat.card V := by
   cases isEmpty_or_nonempty V
   · have hempty : G.edgeSet = ∅ := by
-      ext e; induction e with | h a _ => exact (IsEmpty.false a).elim
+      ext e; induction e with | mk a _ => exact (IsEmpty.false a).elim
     simp [hempty]
   · exact (ncard_edgeSet_lt_of_not_isMinor_completeBipartiteGraph_fin3 h).le
 
@@ -810,7 +844,504 @@ theorem chromaticNumber_le_of_not_isMinor_completeBipartiteGraph_fin3 [Finite V]
 
 end CompleteBipartiteExclusion
 
-/-! ### 4. Non-Degenerate and Sharpness Witnesses -/
+private lemma ncard_edgeSet_eq_card_edgeFinset {V : Type*} [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] : G.edgeSet.ncard = #G.edgeFinset := by
+  rw [← coe_edgeFinset, Set.ncard_coe_finset]
+
+/-! ### 4. Mader's $K_5$-Minor-Free Edge-Density Theorem -/
+
+section K5MinorFreeDensity
+
+variable {V W : Type*}
+
+/-- Any $5$-vertex finite simple graph of minimum degree at least $3$ contains $K_4$
+(`completeGraph (Fin 4)`) as a minor. -/
+theorem isMinor_completeGraph_fin4_of_natCard_eq_five [Finite W] {H : SimpleGraph W}
+    (hcard : Nat.card W = 5) (hdeg : ∀ u : W, 3 ≤ (H.neighborSet u).ncard) :
+    IsMinor (completeGraph (Fin 4)) H := by
+  classical
+  have _ : Fintype W := Fintype.ofFinite W
+  have hfcard : Fintype.card W = 5 := by rw [← Nat.card_eq_fintype_card, hcard]
+  have hatmost : ∀ {u x y : W}, x ≠ u → y ≠ u → x ≠ y → ¬ H.Adj u x → H.Adj u y := by
+    intro u x y hxu hyu hxy hnux
+    by_contra hnuy
+    have hsub : insert x (insert y (H.neighborFinset u)) ⊆ Finset.univ.erase u := by
+      intro z hz
+      simp only [Finset.mem_insert, mem_neighborFinset, Finset.mem_erase, Finset.mem_univ,
+        and_true] at hz ⊢
+      rcases hz with rfl | rfl | huz
+      · exact hxu
+      · exact hyu
+      · exact huz.ne'
+    have hxmem : x ∉ insert y (H.neighborFinset u) := by
+      simp [hxy, mem_neighborFinset, hnux]
+    have hymem : y ∉ H.neighborFinset u := by
+      simp [mem_neighborFinset, hnuy]
+    have hcard_ins :
+        #(insert x (insert y (H.neighborFinset u))) = #(H.neighborFinset u) + 2 := by
+      rw [Finset.card_insert_of_notMem hxmem, Finset.card_insert_of_notMem hymem]
+    have hle := Finset.card_le_card hsub
+    have hdeg' : 3 ≤ #(H.neighborFinset u) := by
+      simpa [ncard_neighborSet] using hdeg u
+    have herase : #(Finset.univ.erase u) = 4 := by
+      rw [Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, hfcard]
+    omega
+  by_cases hdisj : ∃ a b c d : W,
+      a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d ∧ ¬ H.Adj a b ∧ ¬ H.Adj c d
+  · obtain ⟨a, b, c, d, hab, hac, had, hbc, hbd, hcd, hnab, hncd⟩ := hdisj
+    have hne4 : #({a, b, c, d} : Finset W) = 4 := by
+      rw [Finset.card_insert_of_notMem (by simp [hab, hac, had]),
+        Finset.card_insert_of_notMem (by simp [hbc, hbd]),
+        Finset.card_insert_of_notMem (by simp [hcd]), Finset.card_singleton]
+    have hdiff : (Finset.univ \ ({a, b, c, d} : Finset W)).Nonempty := by
+      rw [← Finset.card_pos, Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
+        hfcard, hne4]
+      decide
+    obtain ⟨e, he⟩ := hdiff
+    simp only [Finset.mem_sdiff, Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_and,
+      not_or] at he
+    obtain ⟨hea, heb, hec, hed⟩ := he
+    have hae' : H.Adj a e := hatmost (Ne.symm hab) hea (Ne.symm heb) hnab
+    have hac' : H.Adj a c := hatmost (Ne.symm hab) (Ne.symm hac) hbc hnab
+    have had' : H.Adj a d := hatmost (Ne.symm hab) (Ne.symm had) hbd hnab
+    have hnba : ¬ H.Adj b a := fun h ↦ hnab h.symm
+    have hbc' : H.Adj b c := hatmost hab (Ne.symm hbc) hac hnba
+    have hbd' : H.Adj b d := hatmost hab (Ne.symm hbd) had hnba
+    have hbe' : H.Adj b e := hatmost hab heb (Ne.symm hea) hnba
+    have hndc : ¬ H.Adj d c := fun h ↦ hncd h.symm
+    have hde' : H.Adj d e := hatmost hcd hed (Ne.symm hec) hndc
+    let B : Fin 4 → Set W := fun i ↦
+      if i = 0 then {a, c} else if i = 1 then {b} else if i = 2 then {d} else {e}
+    refine (isMinor_iff _ _).mpr ⟨B, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
+    · intro i
+      fin_cases i <;> simp [B]
+    · intro i
+      fin_cases i
+      · change (H.induce {a, c}).Connected
+        rw [connected_iff]
+        refine ⟨fun x y ↦ ?_, ⟨⟨a, by simp⟩⟩⟩
+        have hreach : ∀ z : ({a, c} : Set W), (H.induce {a, c}).Reachable ⟨a, by simp⟩ z := by
+          rintro ⟨z, rfl | rfl⟩
+          · exact Reachable.refl _
+          · exact Adj.reachable hac'
+        exact (hreach x).symm.trans (hreach y)
+      · simp [B, connected_iff]
+      · simp [B, connected_iff]
+      · simp [B, connected_iff]
+    · intro i j hij
+      fin_cases i <;> fin_cases j <;>
+        first
+        | exact (hij rfl).elim
+        | (simp only [B, Set.disjoint_left]
+           grind)
+    · intro i j hij
+      fin_cases i <;> fin_cases j
+      · exact (hij rfl).elim
+      · exact ⟨c, by simp [B], b, by simp [B], hbc'.symm⟩
+      · exact ⟨a, by simp [B], d, by simp [B], had'⟩
+      · exact ⟨a, by simp [B], e, by simp [B], hae'⟩
+      · exact ⟨b, by simp [B], c, by simp [B], hbc'⟩
+      · exact (hij rfl).elim
+      · exact ⟨b, by simp [B], d, by simp [B], hbd'⟩
+      · exact ⟨b, by simp [B], e, by simp [B], hbe'⟩
+      · exact ⟨d, by simp [B], a, by simp [B], had'.symm⟩
+      · exact ⟨d, by simp [B], b, by simp [B], hbd'.symm⟩
+      · exact (hij rfl).elim
+      · exact ⟨d, by simp [B], e, by simp [B], hde'⟩
+      · exact ⟨e, by simp [B], a, by simp [B], hae'.symm⟩
+      · exact ⟨e, by simp [B], b, by simp [B], hbe'.symm⟩
+      · exact ⟨e, by simp [B], d, by simp [B], hde'.symm⟩
+      · exact (hij rfl).elim
+  · have hpair : ∀ a b c d : W,
+        a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d → ¬ H.Adj a b → H.Adj c d := by
+      intro a b c d hab hac had hbc hbd hcd hnab
+      by_contra hncd
+      exact hdisj ⟨a, b, c, d, hab, hac, had, hbc, hbd, hcd, hnab, hncd⟩
+    have hex : ∃ e : W, ∀ x y : W, x ≠ e → y ≠ e → x ≠ y → H.Adj x y := by
+      by_cases hcomp : ∀ x y : W, x ≠ y → H.Adj x y
+      · have ⟨e⟩ := (Nat.card_pos_iff.mp (by omega : 0 < Nat.card W)).1
+        exact ⟨e, fun _ _ _ _ hxy ↦ hcomp _ _ hxy⟩
+      · push Not at hcomp
+        obtain ⟨a, b, hab, hnab⟩ := hcomp
+        refine ⟨a, fun x y hxa hya hxy ↦ ?_⟩
+        by_cases hxb : x = b
+        · subst hxb; exact hatmost hab (Ne.symm hxy) (Ne.symm hya) (fun h ↦ hnab h.symm)
+        · by_cases hyb : y = b
+          · subst hyb; exact (hatmost hab hxy (Ne.symm hxa) (fun h ↦ hnab h.symm)).symm
+          · exact hpair a b x y hab (Ne.symm hxa) (Ne.symm hya)
+              (Ne.symm hxb) (Ne.symm hyb) hxy hnab
+    obtain ⟨e, he⟩ := hex
+    let S : Set W := ({e}ᶜ : Set W)
+    have hcardS : Fintype.card S = 4 := by
+      rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Set.ncard_compl,
+        Set.ncard_singleton, hcard]
+    let φ : Fin 4 ≃ S := (Fintype.equivFinOfCardEq hcardS).symm
+    exact IsMinor.of_injective_of_adj (f := fun i : Fin 4 ↦ (φ i).val)
+      (fun i j hij ↦ φ.injective (Subtype.ext hij))
+      fun i j hij ↦ he _ _ (φ i).property (φ j).property fun h ↦ hij (φ.injective (Subtype.ext h))
+
+private lemma mader_k5_aux.{u} : ∀ (n : ℕ) {W : Type u} [Finite W] (H : SimpleGraph W),
+    Nat.card W = n → 3 ≤ Nat.card W → 3 * Nat.card W ≤ H.edgeSet.ncard + 5 →
+    IsMinor (completeGraph (Fin 5)) H := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ihn =>
+    intro W _ H hcard hn3 hdens
+    classical
+    have _ : Fintype W := Fintype.ofFinite W
+    have hfcard : Fintype.card W = n := by rw [← Nat.card_eq_fintype_card, hcard]
+    have hmax : 2 * H.edgeSet.ncard ≤ n * (n - 1) := by
+      rw [← sum_ncard_neighborSet_eq_two_mul_ncard_edgeSet H]
+      calc ∑ v : W, (H.neighborSet v).ncard
+          ≤ ∑ _v : W, (Fintype.card W - 1) := Finset.sum_le_sum fun v _ ↦ by
+            rw [ncard_neighborSet]
+            exact Nat.le_sub_one_of_lt (H.degree_lt_card_verts v)
+        _ = n * (n - 1) := by simp [hfcard]
+    rcases (by omega : n = 3 ∨ n = 4 ∨ n = 5 ∨ 6 ≤ n) with rfl | rfl | rfl | hn6
+    · omega
+    · omega
+    · have hed : H.edgeSet.ncard = 10 := by omega
+      have htop : #(⊤ : SimpleGraph W).edgeFinset = 10 := by
+        have hsum : 2 * (⊤ : SimpleGraph W).edgeSet.ncard =
+            ∑ v : W, ((⊤ : SimpleGraph W).neighborSet v).ncard :=
+          (sum_ncard_neighborSet_eq_two_mul_ncard_edgeSet (⊤ : SimpleGraph W)).symm
+        have hdeg : ∀ v : W, ((⊤ : SimpleGraph W).neighborSet v).ncard = 4 := fun v ↦ by
+          rw [neighborSet_top, Set.ncard_compl, Set.ncard_singleton, Nat.card_eq_fintype_card,
+            hfcard]
+        simp_rw [hdeg, Finset.sum_const, Finset.card_univ, hfcard, smul_eq_mul] at hsum
+        rw [ncard_edgeSet_eq_card_edgeFinset] at hsum
+        omega
+      have hsub : H.edgeFinset ⊆ (⊤ : SimpleGraph W).edgeFinset := by
+        intro e he
+        rw [mem_edgeFinset] at he ⊢
+        induction e with
+        | mk u v => exact (H.mem_edgeSet.mp he).ne
+      have hed' : #H.edgeFinset = 10 := by rw [← ncard_edgeSet_eq_card_edgeFinset, hed]
+      have heq : H.edgeFinset = (⊤ : SimpleGraph W).edgeFinset :=
+        Finset.eq_of_subset_of_card_le hsub (by omega)
+      let φ : Fin 5 ≃ W := (Fintype.equivFinOfCardEq hfcard).symm
+      refine IsMinor.of_injective_of_adj φ.injective fun i j hij ↦ ?_
+      have hmem : s(φ i, φ j) ∈ H.edgeFinset := by
+        rw [heq, mem_edgeFinset]
+        exact (φ.injective.ne hij)
+      exact H.mem_edgeFinset.mp hmem
+    · obtain ⟨H₀, hH₀_le, hH₀_edges⟩ :=
+        exists_spanning_subgraph_ncard_edgeSet H (by omega : 3 * Nat.card W - 5 ≤ H.edgeSet.ncard)
+      have hH₀_minor : IsMinor H₀ H :=
+        IsMinor.of_injective_of_adj Function.injective_id fun _ _ h ↦ hH₀_le h
+      by_cases hlow : ∃ v : W, (H₀.neighborSet v).ncard ≤ 3
+      · obtain ⟨v, hv⟩ := hlow
+        let S : Set W := ({v}ᶜ : Set W)
+        have hcardS : Nat.card S + 1 = Nat.card W := by
+          rw [Nat.card_coe_set_eq, Set.ncard_compl, Set.ncard_singleton]; omega
+        have hcut : H₀.edgeSet.ncard ≤ (H₀.induce S).edgeSet.ncard + (H₀.neighborSet v).ncard :=
+          ncard_edgeSet_le_induce_compl_singleton H₀ v
+        have hdensS : 3 * Nat.card S ≤ (H₀.induce S).edgeSet.ncard + 5 := by omega
+        exact ((ihn (Nat.card S) (by omega) (H₀.induce S) rfl (by omega) hdensS).trans
+          (isMinor_induce H₀ S)).trans hH₀_minor
+      · push Not at hlow
+        by_cases hcon : ∃ u w : W, H₀.Adj u w ∧
+            (H₀.neighborSet u ∩ H₀.neighborSet w).ncard ≤ 2
+        · obtain ⟨u, w, huw, hcn⟩ := hcon
+          let H' := H₀.contractEdge s(u, w)
+          have hcard' : Nat.card (Quotient (edgeSetoid s(u, w))) + 1 = Nat.card W :=
+            huw.natCard_quotient_edgeSetoid_add_one
+          have hdrop : H₀.edgeSet.ncard =
+              H'.edgeSet.ncard + 1 + (H₀.neighborSet u ∩ H₀.neighborSet w).ncard :=
+            huw.ncard_edgeSet_eq_ncard_contractEdge_add
+          have hdens' : 3 * Nat.card (Quotient (edgeSetoid s(u, w))) ≤ H'.edgeSet.ncard + 5 := by
+            omega
+          exact ((ihn _ (by omega) H' rfl (by omega) hdens').trans
+            huw.isMinor_contractEdge).trans hH₀_minor
+        · push Not at hcon
+          have hv_ex : ∃ v : W, (H₀.neighborSet v).ncard ≤ 5 := by
+            by_contra! hall
+            have hsum := sum_ncard_neighborSet_eq_two_mul_ncard_edgeSet H₀
+            have hge : 6 * n ≤ ∑ v : W, (H₀.neighborSet v).ncard := by
+              calc 6 * n
+                  = ∑ _v : W, 6 := by simp [hfcard, mul_comm]
+                _ ≤ ∑ v : W, (H₀.neighborSet v).ncard := Finset.sum_le_sum fun v _ ↦ hall v
+            omega
+          obtain ⟨v, hv_hi⟩ := hv_ex
+          have hv_lo : 4 ≤ (H₀.neighborSet v).ncard := hlow v
+          let HN := H₀.induce (H₀.neighborSet v)
+          have _ : Fintype (H₀.neighborSet v) := Fintype.ofFinite _
+          have hdegHN : ∀ u : H₀.neighborSet v, 3 ≤ (HN.neighborSet u).ncard := by
+            intro ⟨u, huN⟩
+            have himg : Subtype.val '' HN.neighborSet ⟨u, huN⟩ =
+                H₀.neighborSet v ∩ H₀.neighborSet u := by
+              ext x
+              simp only [Set.mem_image, mem_neighborSet, Set.mem_inter_iff, Subtype.exists]
+              exact ⟨fun ⟨w, hwN, hwu, hwx⟩ ↦ hwx ▸ ⟨hwN, hwu⟩,
+                fun ⟨hxN, hxu⟩ ↦ ⟨x, hxN, hxu, rfl⟩⟩
+            rw [← Set.ncard_image_of_injective _ Subtype.val_injective, himg, Set.inter_comm]
+            exact hcon u v huN.symm
+          have hmin4 : IsMinor (completeGraph (Fin 4)) HN := by
+            rcases (by omega : (H₀.neighborSet v).ncard = 4 ∨ (H₀.neighborSet v).ncard = 5) with
+                h4 | h5
+            · have hf4 : Fintype.card (H₀.neighborSet v) = 4 := by
+                rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, h4]
+              have hadj_all : ∀ x y : H₀.neighborSet v, x ≠ y → HN.Adj x y := by
+                intro x y hxy
+                have hsub : HN.neighborFinset x ⊆ Finset.univ.erase x := by
+                  intro z hz
+                  rw [mem_neighborFinset] at hz
+                  exact Finset.mem_erase.mpr ⟨hz.ne', Finset.mem_univ z⟩
+                have hcard_le : #(HN.neighborFinset x) ≤ #(Finset.univ.erase x) :=
+                  Finset.card_le_card hsub
+                have hdeg3 : 3 ≤ #(HN.neighborFinset x) := by
+                  simpa [ncard_neighborSet] using hdegHN x
+                have herase : #(Finset.univ.erase x) = 3 := by
+                  rw [Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_univ, hf4]
+                have heq_f : HN.neighborFinset x = Finset.univ.erase x :=
+                  Finset.eq_of_subset_of_card_le hsub (by omega)
+                have hy_mem : y ∈ HN.neighborFinset x := by
+                  rw [heq_f]
+                  exact Finset.mem_erase.mpr ⟨hxy.symm, Finset.mem_univ y⟩
+                exact (mem_neighborFinset _ _ _).mp hy_mem
+              let φ : Fin 4 ≃ H₀.neighborSet v := (Fintype.equivFinOfCardEq hf4).symm
+              exact IsMinor.of_injective_of_adj φ.injective fun i j hij ↦
+                hadj_all _ _ (φ.injective.ne hij)
+            · exact isMinor_completeGraph_fin4_of_natCard_eq_five
+                (by rw [Nat.card_coe_set_eq, h5]) hdegHN
+          exact (isMinor_completeGraph_succ_of_induce_neighborSet hmin4).trans hH₀_minor
+
+/-- **Mader's $K_5$-Minor Forcing Theorem (1968)**: every finite simple graph `G` on at least `3`
+vertices with `3 * Nat.card V ≤ G.edgeSet.ncard + 5` contains `completeGraph (Fin 5)` as a
+minor. -/
+theorem isMinor_completeGraph_fin5_of_three_mul_natCard_le [Finite V] {G : SimpleGraph V}
+    (hcard : 3 ≤ Nat.card V) (he : 3 * Nat.card V ≤ G.edgeSet.ncard + 5) :
+    IsMinor (completeGraph (Fin 5)) G :=
+  mader_k5_aux (Nat.card V) G rfl hcard he
+
+/-- **Mader's $K_5$-Minor-Free Edge-Density Theorem (1968; cf. Wagner 1937)**: every finite
+$K_5$-minor-free simple graph `G` on at least `3` vertices satisfies
+`G.edgeSet.ncard + 6 ≤ 3 * Nat.card V`. -/
+theorem ncard_edgeSet_add_six_le_of_not_isMinor_completeGraph_fin5
+    [Finite V] {G : SimpleGraph V} (hcard : 3 ≤ Nat.card V)
+    (hminor : ¬ IsMinor (completeGraph (Fin 5)) G) :
+    G.edgeSet.ncard + 6 ≤ 3 * Nat.card V := by
+  by_contra hlt
+  push Not at hlt
+  exact hminor (isMinor_completeGraph_fin5_of_three_mul_natCard_le hcard (by omega))
+
+/-- Subtraction form of Mader's $K_5$-minor-free Euler edge-density bound: for `3 ≤ Nat.card V`,
+`G.edgeSet.ncard ≤ 3 * Nat.card V - 6`. -/
+theorem ncard_edgeSet_le_sub_six_of_not_isMinor_completeGraph_fin5
+    [Finite V] {G : SimpleGraph V} (hcard : 3 ≤ Nat.card V)
+    (hminor : ¬ IsMinor (completeGraph (Fin 5)) G) :
+    G.edgeSet.ncard ≤ 3 * Nat.card V - 6 := by
+  have h := ncard_edgeSet_add_six_le_of_not_isMinor_completeGraph_fin5 hcard hminor
+  omega
+
+/-- Strict linear edge-density bound for nonempty finite $K_5$-minor-free simple graphs:
+`G.edgeSet.ncard < 3 * Nat.card V`. -/
+theorem ncard_edgeSet_lt_three_mul_natCard_of_not_isMinor_completeGraph_fin5
+    [Finite V] [Nonempty V] {G : SimpleGraph V}
+    (hminor : ¬ IsMinor (completeGraph (Fin 5)) G) :
+    G.edgeSet.ncard < 3 * Nat.card V := by
+  have hpos : 0 < Nat.card V := Nat.card_pos
+  rcases (by omega : Nat.card V = 1 ∨ Nat.card V = 2 ∨ 3 ≤ Nat.card V) with h1 | h2 | h3
+  · have hsub : Subsingleton V := Finite.card_le_one_iff_subsingleton.mp (by omega)
+    have hempty : G.edgeSet = ∅ := by
+      ext e
+      induction e with
+      | mk a b =>
+        simp only [mem_edgeSet, Set.mem_empty_iff_false, iff_false]
+        exact fun hab ↦ hab.ne (Subsingleton.elim a b)
+    rw [hempty, Set.ncard_empty]
+    omega
+  · classical
+    have _ : Fintype V := Fintype.ofFinite V
+    have hfcard : Fintype.card V = 2 := by rw [← Nat.card_eq_fintype_card, h2]
+    have hsum : 2 * G.edgeSet.ncard ≤ 2 := by
+      rw [← sum_ncard_neighborSet_eq_two_mul_ncard_edgeSet G]
+      calc ∑ v : V, (G.neighborSet v).ncard
+          ≤ ∑ _v : V, 1 := Finset.sum_le_sum fun v _ ↦ by
+            rw [ncard_neighborSet]
+            have := G.degree_lt_card_verts v
+            omega
+        _ = 2 := by simp [hfcard]
+    omega
+  · have h := ncard_edgeSet_add_six_le_of_not_isMinor_completeGraph_fin5 h3 hminor
+    omega
+
+/-- Unconditional linear edge-density bound for finite $K_5$-minor-free simple graphs:
+`G.edgeSet.ncard ≤ 3 * Nat.card V`. -/
+theorem ncard_edgeSet_le_three_mul_natCard_of_not_isMinor_completeGraph_fin5
+    [Finite V] {G : SimpleGraph V} (hminor : ¬ IsMinor (completeGraph (Fin 5)) G) :
+    G.edgeSet.ncard ≤ 3 * Nat.card V := by
+  cases isEmpty_or_nonempty V
+  · have hempty : G.edgeSet = ∅ := by
+      ext e; induction e with | mk a _ => exact (IsEmpty.false a).elim
+    simp [hempty]
+  · exact (ncard_edgeSet_lt_three_mul_natCard_of_not_isMinor_completeGraph_fin5 hminor).le
+
+/-- Every $K_5$-minor-free simple graph on an arbitrary vertex type is `5`-subgraph-degenerate. -/
+theorem isSubgraphDegenerate_five_of_not_isMinor_completeGraph_fin5 {G : SimpleGraph V}
+    (hminor : ¬ IsMinor (completeGraph (Fin 5)) G) :
+    G.IsSubgraphDegenerate 5 := by
+  rw [show (5 : ℕ) = 2 * 3 - 1 by decide]
+  refine isSubgraphDegenerate_of_strict_minor_edge_bound fun S hSfin hSne ↦ ?_
+  have _ : Finite S := hSfin
+  have _ : Nonempty S := hSne.to_subtype
+  have hminorS : ¬ IsMinor (completeGraph (Fin 5)) (G.induce S) :=
+    fun hm ↦ hminor (hm.trans (isMinor_induce G S))
+  simpa [Nat.card_coe_set_eq] using
+    ncard_edgeSet_lt_three_mul_natCard_of_not_isMinor_completeGraph_fin5 hminorS
+
+/-- Every $K_5$-minor-free simple graph has degeneracy at most `5`. -/
+theorem degeneracy_le_five_of_not_isMinor_completeGraph_fin5 {G : SimpleGraph V}
+    (hminor : ¬ IsMinor (completeGraph (Fin 5)) G) :
+    G.degeneracy ≤ 5 :=
+  (isSubgraphDegenerate_five_of_not_isMinor_completeGraph_fin5 hminor).degeneracy_le
+
+/-- Every finite $K_5$-minor-free simple graph is `6`-colorable. -/
+theorem colorable_six_of_not_isMinor_completeGraph_fin5 [Finite V] {G : SimpleGraph V}
+    (hminor : ¬ IsMinor (completeGraph (Fin 5)) G) :
+    G.Colorable 6 :=
+  (isSubgraphDegenerate_five_of_not_isMinor_completeGraph_fin5 hminor).colorable_of_finite
+
+/-- Every finite $K_5$-minor-free simple graph has chromatic number at most `6`. -/
+theorem chromaticNumber_le_six_of_not_isMinor_completeGraph_fin5 [Finite V] {G : SimpleGraph V}
+    (hminor : ¬ IsMinor (completeGraph (Fin 5)) G) :
+    G.chromaticNumber ≤ 6 :=
+  (colorable_six_of_not_isMinor_completeGraph_fin5 hminor).chromaticNumber_le
+
+/-- Vertex-count obstruction to a $K_5$-minor: any finite simple graph on fewer than `5` vertices
+is $K_5$-minor-free. -/
+theorem not_isMinor_completeGraph_fin5_of_natCard_lt_five [Finite V] (G : SimpleGraph V)
+    (hcard : Nat.card V < 5) : ¬ IsMinor (completeGraph (Fin 5)) G := by
+  have _ : Fintype V := Fintype.ofFinite V
+  intro hm
+  have hle := hm.card_le
+  simp only [Fintype.card_fin] at hle
+  rw [Nat.card_eq_fintype_card] at hcard
+  omega
+
+/-- $K_3$ is $K_5$-minor-free and achieves exact equality `|E(K_3)| + 6 = 3 * |V(K_3)|`. -/
+theorem not_isMinor_completeGraph_fin5_completeGraph_fin3 :
+    ¬ IsMinor (completeGraph (Fin 5)) (completeGraph (Fin 3)) :=
+  not_isMinor_completeGraph_fin5_of_natCard_lt_five _ (by simp)
+
+/-- $K_3$ achieves equality in Mader's $K_5$-minor-free Euler bound:
+`(completeGraph (Fin 3)).edgeSet.ncard + 6 = 3 * Nat.card (Fin 3)`. -/
+theorem ncard_edgeSet_completeGraph_fin3_add_six :
+    (completeGraph (Fin 3)).edgeSet.ncard + 6 = 3 * Nat.card (Fin 3) := by
+  have hedge : (completeGraph (Fin 3)).edgeSet.ncard = 3 := by
+    rw [ncard_edgeSet_eq_card_edgeFinset]; decide
+  rw [hedge, Nat.card_fin]
+
+/-- $K_4$ is $K_5$-minor-free. -/
+theorem not_isMinor_completeGraph_fin5_completeGraph_fin4 :
+    ¬ IsMinor (completeGraph (Fin 5)) (completeGraph (Fin 4)) :=
+  not_isMinor_completeGraph_fin5_of_natCard_lt_five _ (by simp)
+
+/-- $K_4$ achieves equality in Mader's $K_5$-minor-free Euler bound:
+`(completeGraph (Fin 4)).edgeSet.ncard + 6 = 3 * Nat.card (Fin 4)`. -/
+theorem ncard_edgeSet_completeGraph_fin4_add_six :
+    (completeGraph (Fin 4)).edgeSet.ncard + 6 = 3 * Nat.card (Fin 4) := by
+  have hedge : (completeGraph (Fin 4)).edgeSet.ncard = 6 := by
+    rw [ncard_edgeSet_eq_card_edgeFinset]; decide
+  rw [hedge, Nat.card_fin]
+
+/-- Deleting any edge `e` from $K_5$ yields a $K_5$-minor-free graph. -/
+theorem not_isMinor_completeGraph_fin5_deleteEdges_singleton {e : Sym2 (Fin 5)}
+    (he : e ∈ (completeGraph (Fin 5)).edgeSet) :
+    ¬ IsMinor (completeGraph (Fin 5)) ((completeGraph (Fin 5)).deleteEdges {e}) := by
+  intro hm
+  have hle := hm.ncard_edgeSet_le
+  have hk5 : (completeGraph (Fin 5)).edgeSet.ncard = 10 := by
+    rw [ncard_edgeSet_eq_card_edgeFinset]; decide
+  have hdel : ((completeGraph (Fin 5)).deleteEdges {e}).edgeSet.ncard = 9 := by
+    rw [edgeSet_deleteEdges, Set.ncard_sdiff_singleton_of_mem he, hk5]
+  omega
+
+/-- Deleting any edge `e` from $K_5$ achieves equality in Mader's $K_5$-minor-free Euler bound:
+`((completeGraph (Fin 5)).deleteEdges {e}).edgeSet.ncard + 6 = 3 * Nat.card (Fin 5)`. -/
+theorem ncard_edgeSet_completeGraph_fin5_deleteEdges_singleton_add_six {e : Sym2 (Fin 5)}
+    (he : e ∈ (completeGraph (Fin 5)).edgeSet) :
+    ((completeGraph (Fin 5)).deleteEdges {e}).edgeSet.ncard + 6 = 3 * Nat.card (Fin 5) := by
+  have hk5 : (completeGraph (Fin 5)).edgeSet.ncard = 10 := by
+    rw [ncard_edgeSet_eq_card_edgeFinset]; decide
+  rw [edgeSet_deleteEdges, Set.ncard_sdiff_singleton_of_mem he, hk5, Nat.card_fin]
+
+/-- $K_5$ attains the forcing threshold `3 * |V(K_5)| = |E(K_5)| + 5`. -/
+theorem three_mul_natCard_completeGraph_fin5_eq_ncard_edgeSet_add_five :
+    3 * Nat.card (Fin 5) = (completeGraph (Fin 5)).edgeSet.ncard + 5 := by
+  have hk5 : (completeGraph (Fin 5)).edgeSet.ncard = 10 := by
+    rw [ncard_edgeSet_eq_card_edgeFinset]; decide
+  rw [hk5, Nat.card_fin]
+
+/-- $K_5$ violates the Euler bound `|E(K_5)| + 6 ≤ 3 * |V(K_5)|`. -/
+theorem not_ncard_edgeSet_add_six_le_three_mul_natCard_completeGraph_fin5 :
+    ¬ ((completeGraph (Fin 5)).edgeSet.ncard + 6 ≤ 3 * Nat.card (Fin 5)) := by
+  have h := three_mul_natCard_completeGraph_fin5_eq_ncard_edgeSet_add_five
+  omega
+
+/-- Every simple graph with `Nat.card V ≤ 1` violates `|E(G)| + 6 ≤ 3 * |V|` (witnessing
+sharpness of `3 ≤ Nat.card V` alongside `not_isMinor_completeGraph_fin5_of_natCard_lt_five`). -/
+theorem not_ncard_edgeSet_add_six_le_three_mul_natCard_of_natCard_le_one
+    (G : SimpleGraph V) (hcard : Nat.card V ≤ 1) :
+    ¬ (G.edgeSet.ncard + 6 ≤ 3 * Nat.card V) := by
+  omega
+
+/-- $K_2$ is $K_5$-minor-free yet violates `|E(K_2)| + 6 ≤ 3 * |V(K_2)|`. -/
+theorem not_ncard_edgeSet_add_six_le_three_mul_natCard_completeGraph_fin2 :
+    ¬ ((completeGraph (Fin 2)).edgeSet.ncard + 6 ≤ 3 * Nat.card (Fin 2)) := by
+  have hk2 : (completeGraph (Fin 2)).edgeSet.ncard = 1 := by
+    rw [ncard_edgeSet_eq_card_edgeFinset]; decide
+  rw [hk2, Nat.card_fin]
+  decide
+
+/-- The edgeless $2$-vertex graph `⊥ : SimpleGraph (Fin 2)` satisfies
+`|(⊥ : SimpleGraph (Fin 2)).edgeSet| + 6 = 3 * |Fin 2|`. -/
+theorem ncard_edgeSet_bot_fin2_add_six :
+    (⊥ : SimpleGraph (Fin 2)).edgeSet.ncard + 6 = 3 * Nat.card (Fin 2) := by
+  simp
+
+/-- $K_{3,3}$ is not Wagner-planar (it contains itself as a $K_{3,3}$-minor). -/
+theorem not_isWagnerPlanar_completeBipartiteGraph_fin3 :
+    ¬ (completeBipartiteGraph (Fin 3) (Fin 3)).IsWagnerPlanar :=
+  fun h ↦ h.not_isMinor_completeBipartiteGraph_fin3 (IsMinor.refl _)
+
+/-- $K_{3,3}$ is $K_5$-minor-free (having `9 < 10` edges), showing that Mader's $K_5$-minor-free
+Euler bound strictly extends beyond Wagner-planar graphs. -/
+theorem not_isMinor_completeGraph_fin5_completeBipartiteGraph_fin3 :
+    ¬ IsMinor (completeGraph (Fin 5)) (completeBipartiteGraph (Fin 3) (Fin 3)) := by
+  intro hm
+  have hle := hm.ncard_edgeSet_le
+  have hk5 : (completeGraph (Fin 5)).edgeSet.ncard = 10 := by
+    rw [ncard_edgeSet_eq_card_edgeFinset]; decide
+  have hk33 : (completeBipartiteGraph (Fin 3) (Fin 3)).edgeSet.ncard = 9 := by
+    have hsum := sum_ncard_neighborSet_eq_two_mul_ncard_edgeSet
+      (completeBipartiteGraph (Fin 3) (Fin 3))
+    have hdeg : ∀ v : Fin 3 ⊕ Fin 3,
+        ((completeBipartiteGraph (Fin 3) (Fin 3)).neighborSet v).ncard = 3 := by
+      rintro (i | j)
+      · have heq : (completeBipartiteGraph (Fin 3) (Fin 3)).neighborSet (Sum.inl i) =
+            Set.range Sum.inr := by
+          ext (x | y) <;> simp
+        rw [heq, Set.ncard_range_of_injective Sum.inr_injective, Nat.card_fin]
+      · have heq : (completeBipartiteGraph (Fin 3) (Fin 3)).neighborSet (Sum.inr j) =
+            Set.range Sum.inl := by
+          ext (x | y) <;> simp
+        rw [heq, Set.ncard_range_of_injective Sum.inl_injective, Nat.card_fin]
+    simp_rw [hdeg, Finset.sum_const, Finset.card_univ, Fintype.card_sum, Fintype.card_fin,
+      smul_eq_mul] at hsum
+    omega
+  omega
+
+/-- $K_{3,3}$ satisfies the sharp Euler bound `|E(K_{3,3})| + 6 ≤ 3 * |V(K_{3,3})|`. -/
+theorem ncard_edgeSet_completeBipartiteGraph_fin3_add_six_le :
+    (completeBipartiteGraph (Fin 3) (Fin 3)).edgeSet.ncard + 6 ≤
+      3 * Nat.card (Fin 3 ⊕ Fin 3) :=
+  ncard_edgeSet_add_six_le_of_not_isMinor_completeGraph_fin5
+    (by simp) not_isMinor_completeGraph_fin5_completeBipartiteGraph_fin3
+
+end K5MinorFreeDensity
+
+/-! ### 5. Non-Degenerate and Sharpness Witnesses -/
 
 section Witnesses
 
@@ -820,10 +1351,6 @@ private lemma isMinor_pathGraph_hasse_int (n : ℕ) : IsMinor (pathGraph n) (has
       rcases pathGraph_adj.mp hadj with h1 | h1
       · exact adj_hasse_int_iff.mpr (Or.inl (by omega))
       · exact adj_hasse_int_iff.mpr (Or.inr (by omega))
-
-private lemma ncard_edgeSet_eq_card_edgeFinset {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] : G.edgeSet.ncard = #G.edgeFinset := by
-  rw [← coe_edgeFinset, Set.ncard_coe_finset]
 
 /-- $K_2$-minor-free witness on `⊥ : SimpleGraph (Fin 4)`: excludes `completeGraph (Fin 2)` and
 satisfies the strict Mader edge-density bound `0 < 2 ^ (2 - 2) * 4`. -/

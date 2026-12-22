@@ -41,6 +41,11 @@ and the $p$-biased discrete Poincaré inequality.
   `BooleanFunction.exists_pBiasedPoincare_strict_fin_two`,
   `BooleanFunction.exists_mem_cylinderEvent_fin_two`,
   `BooleanFunction.exists_notMem_cylinderEvent_fin_two`
+
+## References
+
+* Rajko Nenadov, *Probabilistic and game thresholds*, arXiv:2610.30730 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +142,7 @@ theorem pBiasedExpect_exp_card_inter [DecidableEq X] (p : ℝ) (C : Finset X) :
   have hPt : ∀ A : Finset X, Real.exp ((A ∩ C).card : ℝ) =
       ∏ x : X, if x ∈ A then (if x ∈ C then Real.exp 1 else 1) else 1 := fun A ↦ by
     rw [show Real.exp ((A ∩ C).card : ℝ) = ∏ _x ∈ A ∩ C, Real.exp 1 by
-        rw [Finset.prod_const, ← Real.exp_nat_mul, mul_one],
+        rw [Finset.prod_const, ← Real.exp_natCast_mul, mul_one],
       show (∏ x : X, if x ∈ A then (if x ∈ C then Real.exp 1 else 1) else 1) =
           ∏ x : X, if x ∈ A ∧ x ∈ C then Real.exp 1 else 1 from
         Finset.prod_congr rfl fun x _ ↦ by
@@ -419,7 +424,7 @@ private def cylinderSubtypeEquiv [DecidableEq X] {S D : Finset X} (hSD : Disjoin
     intro x hxD hxT
     obtain ⟨⟨_, hy⟩, _, rfl⟩ := Finset.mem_map.mp hxT
     exact hy (Finset.mem_union_right S hxD)⟩
-  invFun A := A.1.subtype (fun x : X ↦ x ∉ S ∪ D)
+  invFun A := A.val.subtype (fun x : X ↦ x ∉ S ∪ D)
   left_inv T := by
     ext ⟨x, hx⟩
     simp [show x ∉ S from fun h ↦ hx (Finset.mem_union_left D h),
@@ -429,9 +434,9 @@ private def cylinderSubtypeEquiv [DecidableEq X] {S D : Finset X} (hSD : Disjoin
     simp only [Finset.mem_union, Finset.mem_map, Finset.mem_subtype,
       Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right]
     by_cases hxS : x ∈ S
-    · simp [hxS, A.2.1 hxS]
+    · simp [hxS, A.property.1 hxS]
     · by_cases hxD : x ∈ D
-      · simp [hxS, hxD, Finset.disjoint_left.mp A.2.2 hxD]
+      · simp [hxS, hxD, Finset.disjoint_left.mp A.property.2 hxD]
       · simp [hxS, hxD]
 
 private lemma pBiasedWeight_union_subtype [Fintype X] [DecidableEq X] (p : ℝ)
@@ -469,7 +474,7 @@ theorem pBiasedExpect_inter_cylinderEvent_eq [Fintype X] [DecidableEq X] (p : �
   classical
   rw [pBiasedExpect_def, pBiasedExpect_def, Finset.mul_sum]
   have hFilt : (∑ A : Finset X, pBiasedWeight p A * (if A ∈ cylinderEvent S D then g A else 0)) =
-      ∑ A : {A : Finset X // A ∈ cylinderEvent S D}, pBiasedWeight p A.1 * g A.1 := by
+      ∑ A : {A : Finset X // A ∈ cylinderEvent S D}, pBiasedWeight p A.val * g A.val := by
     rw [show (∑ A : Finset X, pBiasedWeight p A * (if A ∈ cylinderEvent S D then g A else 0)) =
         ∑ A : Finset X, if A ∈ cylinderEvent S D then pBiasedWeight p A * g A else 0 from
       Finset.sum_congr rfl fun A _ ↦ by by_cases hA : A ∈ cylinderEvent S D <;> simp [hA],
@@ -647,7 +652,7 @@ theorem pBiasedMeasure_sub_pBiasedCondExpect_notMem_eq [Fintype X] {ℱ : Set (F
 
 private lemma map_subtype_erase [DecidableEq X] {P : X → Prop}
     (T : Finset {x : X // P x}) (i : {x : X // P x}) :
-    (T.map (Function.Embedding.subtype P)).erase i.1 =
+    (T.map (Function.Embedding.subtype P)).erase i.val =
       (T.erase i).map (Function.Embedding.subtype P) := by
   ext x; simp only [Finset.mem_erase, Finset.mem_map, Function.Embedding.coe_subtype,
     Subtype.exists, exists_and_right, exists_eq_right]
@@ -816,22 +821,22 @@ private lemma pBiasedCoordInf_other_decomp {X : Type*} [Fintype X] [DecidableEq 
     let ℱ₀ : Set (Finset {x : X // x ≠ q}) := {T | T.map (Function.Embedding.subtype _) ∈ ℱ}
     let ℱ₁ : Set (Finset {x : X // x ≠ q}) :=
       {T | insert q (T.map (Function.Embedding.subtype _)) ∈ ℱ}
-    pBiasedCoordInf p i.1 ℱ =
+    pBiasedCoordInf p i.val ℱ =
       p * pBiasedCoordInf p i ℱ₁ + (1 - p) * pBiasedCoordInf p i ℱ₀ := by
   classical
   intro ℱ₀ ℱ₁
-  let 𝒢 : Set (Finset X) := {A : Finset X | (insert i.1 A ∈ ℱ) ≠ (A.erase i.1 ∈ ℱ)}
+  let 𝒢 : Set (Finset X) := {A : Finset X | (insert i.val A ∈ ℱ) ≠ (A.erase i.val ∈ ℱ)}
   rw [pBiasedCoordInf_def, pBiasedMeasure_coord_decomp p q 𝒢]
   congr 1
   · congr 1; rw [pBiasedCoordInf_def]; congr 1; ext T
     simp only [𝒢, ℱ₁, Set.mem_ofPred_eq, ne_eq, eq_iff_iff]
-    rw [show insert i.1 (insert q (T.map (Function.Embedding.subtype _))) =
+    rw [show insert i.val (insert q (T.map (Function.Embedding.subtype _))) =
           insert q ((insert i T).map (Function.Embedding.subtype _)) by
         ext x; simp [Finset.insert_comm],
-      Finset.erase_insert_of_ne i.2.symm, map_subtype_erase]
+      Finset.erase_insert_of_ne i.property.symm, map_subtype_erase]
   · congr 1; rw [pBiasedCoordInf_def]; congr 1; ext T
     simp only [𝒢, ℱ₀, Set.mem_ofPred_eq, ne_eq, eq_iff_iff]
-    rw [show insert i.1 (T.map (Function.Embedding.subtype _)) =
+    rw [show insert i.val (T.map (Function.Embedding.subtype _)) =
           (insert i T).map (Function.Embedding.subtype _) by ext x; simp,
       map_subtype_erase]
 

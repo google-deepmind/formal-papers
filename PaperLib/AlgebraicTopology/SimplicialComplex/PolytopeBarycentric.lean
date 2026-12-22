@@ -41,6 +41,8 @@ and irredundant half-space presentations from `PolytopeFaceGeometry`.
 - H. Bruggesser and P. Mani, *Shellable decompositions of cells and spheres*, Math. Scand. 29
   (1971), 197--205.
 - C. P. Rourke and B. J. Sanderson, *Introduction to Piecewise-Linear Topology*, Springer, 1972.
+* Karim Adiprasito, Zuzana Patáková, *A higher-dimensional version of Fáry's theorem*,
+  arXiv:2404.12265 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Finset Set Topology TauCeti PreAbstractSimplicialComplex
@@ -734,7 +736,7 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                   rw [hTeq]; simp
                 rw [hfam]
                 exact (hfacet_props π r).1
-              · have hT'ne : T'.Nonempty := Finset.nonempty_iff_ne_empty.mpr hT'empty
+              · have hT'ne : T'.Nonempty := Finset.ne_empty_iff_nonempty.mp hT'empty
                 have hT'card : T'.card = n' := by
                   change (T.erase r).card = n'
                   have := Finset.card_erase_of_mem hrT
@@ -850,21 +852,21 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                 let Fr' : Set Wr := ιr ⁻¹' π.facet r
                 let affιr : Wr →ᴬ[ℝ] E :=
                   (Wr.subtypeL.toContinuousAffineMap) + ContinuousAffineMap.const ℝ Wr zr
-                let g' : {j : π.ι // j ≠ r} → (Wr →ᴬ[ℝ] ℝ) := fun j ↦ (π.g j.1).comp affιr
+                let g' : {j : π.ι // j ≠ r} → (Wr →ᴬ[ℝ] ℝ) := fun j ↦ (π.g j.val).comp affιr
                 have hFr'_eq : Fr' = {w : Wr | ∀ j ∈ (Finset.univ : Finset {j : π.ι // j ≠ r}),
                     g' j w ≤ 0} := by
                   ext w
                   have hspan_w : ιr w ∈ (affineSpan ℝ (π.facet r) : Set E) := by
-                    have := AffineSubspace.vadd_mem_of_mem_direction w.2
+                    have := AffineSubspace.vadd_mem_of_mem_direction w.property
                       (subset_affineSpan ℝ _ hzr)
                     rwa [vadd_eq_add] at this
                   have hgr_w : π.g r (ιr w) = 0 := by
                     rwa [π.affineSpan_facet_eq_zeroLocus r] at hspan_w
-                  change ιr w ∈ π.facet r ↔ ∀ j : {j : π.ι // j ≠ r}, _ → π.g j.1 (ιr w) ≤ 0
+                  change ιr w ∈ π.facet r ↔ ∀ j : {j : π.ι // j ≠ r}, _ → π.g j.val (ιr w) ≤ 0
                   simp only [IrredundantPresentation.mem_facet, π.mem_P_iff,
                     Finset.mem_univ, forall_true_left, hgr_w, and_true]
                   constructor
-                  · exact fun h j ↦ h j.1
+                  · exact fun h j ↦ h j.val
                   · intro h j
                     by_cases hjr : j = r
                     · subst hjr; exact hgr_w.le
@@ -874,8 +876,8 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                   have hU0_open : IsOpen U0 :=
                     isOpen_iInter_of_finite fun j ↦ isOpen_lt (g' j).continuous continuous_const
                   have h0_U0 : (0 : Wr) ∈ U0 := Set.mem_iInter.mpr fun j ↦ by
-                    change π.g j.1 ((0 : E) + zr) < 0
-                    simpa using hzr_strict j.1 j.2
+                    change π.g j.val ((0 : E) + zr) < 0
+                    simpa using hzr_strict j.val j.property
                   have hU0_sub : U0 ⊆ Fr' := fun w hw ↦ by
                     rw [hFr'_eq]
                     exact fun j _ ↦ (Set.mem_iInter.mp hw j).le
@@ -886,13 +888,13 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                   ι := {j : {j : π.ι // j ≠ r} // j ∈ J}
                   fintype := inferInstance
                   decEq := inferInstance
-                  g := fun j ↦ g' j.1
+                  g := fun j ↦ g' j.val
                   eq_poly := by rw [hFr'_J]; ext w; simp
                   interiorPt := p0'
-                  interior_strict := fun j ↦ hp0'_strict j.1 j.2
+                  interior_strict := fun j ↦ hp0'_strict j.val j.property
                   irredundant := fun j ↦ by
-                    obtain ⟨y, hy1, hy2⟩ := hJ_irred j.1 j.2
-                    exact ⟨y, fun m hm ↦ hy1 m.1 m.2 (fun h ↦ hm (Subtype.ext h)), hy2⟩
+                    obtain ⟨y, hy1, hy2⟩ := hJ_irred j.val j.property
+                    exact ⟨y, fun m hm ↦ hy1 m.val m.property (fun h ↦ hm (Subtype.ext h)), hy2⟩
                 }
                 have hqr_span : qr ∈ affineSpan ℝ (π.facet r) := by
                   change qr ∈ (affineSpan ℝ (π.facet r) : Set E)
@@ -903,9 +905,9 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                   rwa [vsub_eq_sub] at this⟩
                 have hιr_qr' : ιr qr' = qr := by change (qr - zr) + zr = qr; simp
                 have hqr'_ne : ∀ j : πr.ι, πr.g j qr' ≠ 0 := fun j ↦ by
-                  change π.g j.1.1 (ιr qr') ≠ 0
+                  change π.g j.val.val (ιr qr') ≠ 0
                   rw [hιr_qr']
-                  exact hqr_ne j.1.1 j.1.2
+                  exact hqr_ne j.val.val j.val.property
                 have hqr'_not : qr' ∉ Fr' := by
                   intro hmem
                   obtain ⟨s0, hs0T'⟩ := hT'ne
@@ -956,21 +958,23 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                     have hxG : x ∈ G := intrinsicInterior_subset hx
                     have hx_r : π.g r x = 0 := (hG2.1.subset hxG).2
                     have hx_s : π.g s x = 0 := (hGs.1.subset hxG).2
-                    have hex_j : ∃ j : πr.ι, 0 < πr.g j qr' ∧ π.g j.1.1 x = 0 := by
+                    have hex_j : ∃ j : πr.ι, 0 < πr.g j qr' ∧ π.g j.val.val x = 0 := by
                       by_contra hno
                       push Not at hno
-                      have hJ_le : ∀ j : πr.ι, π.g j.1.1 x = 0 → π.g j.1.1 qr ≤ 0 := fun j hjx ↦ by
+                      have hJ_le : ∀ j : πr.ι, π.g j.val.val x = 0 → π.g j.val.val qr ≤ 0 :=
+                          fun j hjx ↦ by
                         have := hno j
                         have hle : πr.g j qr' ≤ 0 := not_lt.mp fun hpos ↦ this hpos hjx
-                        change π.g j.1.1 (ιr qr') ≤ 0 at hle
+                        change π.g j.val.val (ιr qr') ≤ 0 at hle
                         rwa [hιr_qr'] at hle
-                      let Jneg : Finset πr.ι := Finset.univ.filter fun j ↦ π.g j.1.1 x < 0
-                      let Uneg : Set E := ⋂ j : {j : πr.ι // j ∈ Jneg}, {y : E | π.g j.1.1.1 y < 0}
+                      let Jneg : Finset πr.ι := Finset.univ.filter fun j ↦ π.g j.val.val x < 0
+                      let Uneg : Set E :=
+                          ⋂ j : {j : πr.ι // j ∈ Jneg}, {y : E | π.g j.val.val.val y < 0}
                       have hUneg_open : IsOpen Uneg :=
                         isOpen_iInter_of_finite fun j ↦
-                          isOpen_lt (π.g j.1.1.1).continuous continuous_const
+                          isOpen_lt (π.g j.val.val.val).continuous continuous_const
                       have hx_Uneg : x ∈ Uneg := Set.mem_iInter.mpr fun j ↦
-                        (Finset.mem_filter.mp j.2).2
+                        (Finset.mem_filter.mp j.property).2
                       have hcont : Continuous (fun t : ℝ ↦ AffineMap.lineMap x qr t) := by
                         simp only [AffineMap.lineMap_apply_module]
                         fun_prop
@@ -1004,18 +1008,19 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                         rwa [vsub_eq_sub] at this⟩
                       have hιr_yt' : ιr yt' = yt := by change (yt - zr) + zr = yt; simp
                       have hyt'_Fr' : yt' ∈ Fr' := πr.mem_P_iff.mpr fun j ↦ by
-                        change π.g j.1.1 (ιr yt') ≤ 0
+                        change π.g j.val.val (ιr yt') ≤ 0
                         rw [hιr_yt']
-                        have hle_x : π.g j.1.1 x ≤ 0 := (π.mem_P_iff.mp (hGP.1.subset hxG)) j.1.1
+                        have hle_x : π.g j.val.val x ≤ 0 :=
+                            (π.mem_P_iff.mp (hGP.1.subset hxG)) j.val.val
                         rcases lt_or_eq_of_le hle_x with hlt | heq0
                         · have hjmem : j ∈ Jneg := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hlt⟩
                           exact (Set.mem_iInter.mp hyt_Uneg ⟨j, hjmem⟩).le
-                        · have h1 : π.g j.1.1 yt =
-                              (1 - t) * π.g j.1.1 x + t * π.g j.1.1 qr := by
-                            have h0 := (π.g j.1.1).toAffineMap.apply_lineMap x qr t
-                            rw [show AffineMap.lineMap ((π.g j.1.1).toAffineMap x)
-                                ((π.g j.1.1).toAffineMap qr) t =
-                                (1 - t) * π.g j.1.1 x + t * π.g j.1.1 qr by
+                        · have h1 : π.g j.val.val yt =
+                              (1 - t) * π.g j.val.val x + t * π.g j.val.val qr := by
+                            have h0 := (π.g j.val.val).toAffineMap.apply_lineMap x qr t
+                            rw [show AffineMap.lineMap ((π.g j.val.val).toAffineMap x)
+                                ((π.g j.val.val).toAffineMap qr) t =
+                                (1 - t) * π.g j.val.val x + t * π.g j.val.val qr by
                               simp [AffineMap.lineMap_apply_module]] at h0
                             exact h0
                           rw [h1, heq0, mul_zero, zero_add]
@@ -1034,9 +1039,9 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                       have : 0 < t * π.g s qr := mul_pos htpos hgs_pos
                       linarith
                     obtain ⟨j, hj_pos, hj_x0⟩ := hex_j
-                    have hG_sub_j : G ⊆ π.facet j.1.1 :=
+                    have hG_sub_j : G ⊆ π.facet j.val.val :=
                       (π.mem_activeFacets_iff).mp
-                        ((π.active_eq_of_mem_intrinsicInterior hGP hx j.1.1).mp hj_x0)
+                        ((π.active_eq_of_mem_intrinsicInterior hGP hx j.val.val).mp hj_x0)
                     let G' : Set Wr := ιr ⁻¹' G
                     have hG'_img : φr G' = G := by
                       refine Subset.antisymm (Set.image_preimage_subset ιr G) fun y hyG ↦ ?_
@@ -1050,17 +1055,17 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                       rwa [isExposed_image_subspace_translate] at hmem
                     have hG'_sub_fj : G' ⊆ πr.facet j := fun w hwG' ↦ by
                       refine ⟨hG'_Fr'.1.subset hwG', ?_⟩
-                      change π.g j.1.1 (ιr w) = 0
+                      change π.g j.val.val (ιr w) = 0
                       exact (hG_sub_j hwG').2
                     exact (mem_polytopeFaces_of_mem_polytopeFaces_iff πr.isConvexPolyhedron
                       ⟨(πr.facet_mem_polytopeProperFaces j).1,
                         (πr.facet_mem_polytopeProperFaces j).2.1⟩).mpr ⟨hG'_Fr', hG'_sub_fj⟩
                   · rintro ⟨G', hG', rfl⟩
                     obtain ⟨j, hj_pos, hG'j⟩ := Set.mem_iUnion₂.mp hG'
-                    have hj_qr : 0 < π.g j.1.1 qr := by
-                      change 0 < π.g j.1.1 (ιr qr') at hj_pos
+                    have hj_qr : 0 < π.g j.val.val qr := by
+                      change 0 < π.g j.val.val (ιr qr') at hj_pos
                       rwa [hιr_qr'] at hj_pos
-                    have hjT' : j.1.1 ∈ T' := (hqr_pos_iff j.1.1 j.1.2).mp hj_qr
+                    have hjT' : j.val.val ∈ T' := (hqr_pos_iff j.val.val j.val.property).mp hj_qr
                     have hG'_Fr' : G' ∈ polytopeFaces Fr' :=
                       ((mem_polytopeFaces_of_mem_polytopeFaces_iff πr.isConvexPolyhedron
                         ⟨(πr.facet_mem_polytopeProperFaces j).1,
@@ -1073,16 +1078,16 @@ private theorem fullDimBruggesserMani.{u} : ∀ k : ℕ, FullDimBruggesserMani.{
                       ((mem_polytopeFaces_of_mem_polytopeFaces_iff π.isConvexPolyhedron
                         ⟨(π.facet_mem_polytopeProperFaces r).1,
                           (π.facet_mem_polytopeProperFaces r).2.1⟩).mp hG_Fr).1
-                    have hG_sub_j : φr G' ⊆ π.facet j.1.1 := by
+                    have hG_sub_j : φr G' ⊆ π.facet j.val.val := by
                       rintro _ ⟨w, hwG', rfl⟩
                       have hwj := hG'j.1.subset hwG'
                       refine ⟨(hG_Fr.1.subset ⟨w, hwG', rfl⟩).1, ?_⟩
                       exact hwj.2
-                    have hG_Fj : φr G' ∈ polytopeFaces (π.facet j.1.1) :=
+                    have hG_Fj : φr G' ∈ polytopeFaces (π.facet j.val.val) :=
                       (mem_polytopeFaces_of_mem_polytopeFaces_iff π.isConvexPolyhedron
-                        ⟨(π.facet_mem_polytopeProperFaces j.1.1).1,
-                          (π.facet_mem_polytopeProperFaces j.1.1).2.1⟩).mpr ⟨hGP, hG_sub_j⟩
-                    exact ⟨Set.mem_iUnion₂.mpr ⟨j.1.1, hjT', hG_Fj⟩, hG_Fr⟩
+                        ⟨(π.facet_mem_polytopeProperFaces j.val.val).1,
+                          (π.facet_mem_polytopeProperFaces j.val.val).2.1⟩).mpr ⟨hGP, hG_sub_j⟩
+                    exact ⟨Set.mem_iUnion₂.mpr ⟨j.val.val, hjT', hG_Fj⟩, hG_Fr⟩
                 have hB12 : IsCombinatorialBall (B₁ ⊓ B₂) k'' := by
                   rw [hinf_eq_map]
                   exact hvis_Fr'.map φr hφr_inj

@@ -50,6 +50,11 @@ valuative topological ring isomorphism `laurentSeriesRingEquiv : 𝓀[K]⸨X⸩ 
   `TauCeti.laurentSeriesContinuousRingEquiv`, `TauCeti.vle_iff_laurentSeriesRingEquiv_vle`:
   bundled topological ring equivalences and the equal-characteristic power-series and
   Laurent-series topological ring isomorphisms.
+
+## References
+
+* Chatchawan Panraksa, Pornrat Ruengrot, *Integrality of Averages of Roots of Unity and Perfect
+  Isometries*, arXiv:2605.31161 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -388,7 +393,7 @@ for any digit sequence `c : ℕ → 𝓀[K]`. -/
 theorem summable_coe_teichmullerLift_mul_pow (hϖ : Irreducible ϖ) (c : ℕ → 𝓀[K]) :
     Summable (fun n ↦ (teichmullerLift K (c n) : K) * (ϖ : K) ^ n) := by
   simpa only [Function.comp_def, Subring.coe_subtype, Subring.coe_mul, SubmonoidClass.coe_pow]
-    using (summable_teichmullerLift_mul_pow hϖ c).map (Subring.subtype 𝒪[K]) continuous_subtype_val
+    using (summable_teichmullerLift_mul_pow hϖ c).map (Subring.subtype 𝒪[K]) continuous_subtypeVal
 
 private theorem tsum_sub_sum_teichmullerLift_mul_pow_mem_maximalIdeal_pow (hϖ : Irreducible ϖ)
     (c : ℕ → 𝓀[K]) (N : ℕ) :
@@ -423,7 +428,7 @@ theorem hasSum_teichmullerDigit (hϖ : Irreducible ϖ) (x : 𝒪[K]) :
 theorem hasSum_coe_teichmullerDigit (hϖ : Irreducible ϖ) (x : 𝒪[K]) :
     HasSum (fun n ↦ (teichmullerLift K (teichmullerDigit hϖ n x) : K) * (ϖ : K) ^ n) (x : K) := by
   simpa only [Function.comp_def, Subring.coe_subtype, Subring.coe_mul, SubmonoidClass.coe_pow]
-    using (hasSum_teichmullerDigit hϖ x).map (Subring.subtype 𝒪[K]) continuous_subtype_val
+    using (hasSum_teichmullerDigit hϖ x).map (Subring.subtype 𝒪[K]) continuous_subtypeVal
 
 /-- Coerced to `K`, the infinite Teichmüller series of `x ∈ 𝒪[K]` evaluates to `(x : K)`. -/
 @[simp] theorem tsum_coe_teichmullerDigit (hϖ : Irreducible ϖ) (x : 𝒪[K]) :
@@ -490,7 +495,7 @@ theorem eq_teichmullerDigit_of_hasSum_coe (hϖ : Irreducible ϖ) {c : ℕ → �
       ((∑' m, teichmullerLift K (c m) * ϖ ^ m : 𝒪[K]) : K) := by
     simpa only [Function.comp_def, Subring.coe_subtype, Subring.coe_mul, SubmonoidClass.coe_pow]
       using (summable_teichmullerLift_mul_pow hϖ c).hasSum.map (Subring.subtype 𝒪[K])
-        continuous_subtype_val
+        continuous_subtypeVal
   rw [← Subtype.ext (hsum_coe.unique h), teichmullerDigit_tsum_teichmullerLift_mul_pow]
 
 /-- Two digit sequences in `𝓀[K]` have equal Teichmüller sums in `𝒪[K]` if and only if they are
@@ -948,7 +953,7 @@ theorem continuous_laurentSeriesRingEquiv (hϖ : Irreducible ϖ) :
         Subtype.val ∘ powerSeriesEquivIntegerRing (p := p) hϖ :=
       funext (laurentSeriesRingEquiv_coe_powerSeries (p := p) hϖ)
     rw [heq]
-    exact continuous_subtype_val.comp (continuous_powerSeriesEquivIntegerRing (p := p) hϖ)
+    exact continuous_subtypeVal.comp (continuous_powerSeriesEquivIntegerRing (p := p) hϖ)
   have hnhds : Filter.map (fun f : 𝓀[K]⟦X⟧ ↦ (f : 𝓀[K]⸨X⸩)) (𝓝 0) = 𝓝 0 := by
     simpa using hi.map_nhds_eq 0
   rw [ContinuousAt, map_zero, ← hnhds, Filter.tendsto_map'_iff]

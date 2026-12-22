@@ -87,6 +87,8 @@ uniform blowups, all proved under standard Lean axioms (`propext`, `Classical.ch
   Bull. Amer. Math. Soc. (1995), `doi:10.1090/s0273-0979-1995-00569-0`.
 * D. Mubayi and J. Verstraëte, *A note on pseudorandom Ramsey graphs*, J. Eur. Math. Soc. (2023),
   `doi:10.4171/jems/1359`.
+* Zixiang Xu, Gennian Ge, *A note on multicolor Ramsey number of small odd cycles versus a large
+  clique*, arXiv:2110.09799 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -509,7 +511,7 @@ theorem multicolorGraphCliqueRamsey_top_fin_two (k m : ℕ) :
     by_cases hex : ∃ e : (⊤ : SimpleGraph (Fin m)).edgeSet, C e ≠ Fin.last k
     · obtain ⟨⟨s, hs⟩, hne⟩ := hex
       induction s using Sym2.inductionOn with
-      | hf x y =>
+      | mk x y =>
         let i : Fin k := (C ⟨s(x, y), hs⟩).castPred hne
         have hi : i.castSucc = C ⟨s(x, y), hs⟩ := Fin.castSucc_castPred _ hne
         refine Or.inl ⟨i, ?_⟩
@@ -944,7 +946,7 @@ theorem cast_choose_le_exp_mul_div_pow (N : ℕ) {m : ℕ} (hm : 1 ≤ m) :
   have h2 : (m : ℝ) ^ m / (m.factorial : ℝ) ≤ Real.exp (m : ℝ) :=
     Real.pow_div_factorial_le_exp (x := (m : ℝ)) hm_pos.le m
   have h3 : (1 : ℝ) / (m.factorial : ℝ) ≤ (Real.exp 1 / (m : ℝ)) ^ m := by
-    rw [div_pow, ← Real.exp_nat_mul, mul_one,
+    rw [div_pow, ← Real.exp_natCast_mul, mul_one,
       div_le_div_iff₀ (by positivity) (by positivity)]
     rw [div_le_iff₀ (by positivity)] at h2
     linarith

@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -108,6 +109,12 @@ quadratic surrogate functions in Successive Convex/Concave Approximation (SCA / 
 - **Concrete `Fin 2` witnesses**:
   `Optimization.quadSurrogate_finTwo_positive_witness`,
   `Optimization.quadSurrogate_finTwo_openLevelSet_negative_witness`.
+
+## References
+
+* Minjie Tang, Photios A. Stavrou, Marios Kountouris, *CSI-Free Low-Complexity Remote State
+  Estimation over Wireless MIMO Fading Channels using Semantic Analog Aggregation*,
+  arXiv:2501.14358 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

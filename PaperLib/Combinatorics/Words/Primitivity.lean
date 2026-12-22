@@ -46,6 +46,11 @@ alphabet `α`, building on `List.IsPrimitive`, `List.cyclicShift`, and `List.per
 - **Lexicographic order preservation and concrete witnesses**:
   `List.lex_append_left_iff`, `List.lex_append_right_iff_of_length_eq`,
   `List.lex_wordPow_iff`, `List.lex_periodicPrefix_iff`, and concrete `List Bool` witnesses.
+
+## References
+
+* Srečko Brlek, Shuo Li, *On the number of squares in a finite word*, arXiv:2204.10204 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

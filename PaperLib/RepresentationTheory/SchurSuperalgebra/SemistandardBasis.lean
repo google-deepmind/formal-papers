@@ -14,7 +14,7 @@ uniform straightening, and Brini's equivariant bimodule tensor product decomposi
 
 - `SchurSuperalgebra.leftRowSpan`, `SchurSuperalgebra.rightColSpan`,
   `SchurSuperalgebra.bimoduleSpan`: full row, column, and two-sided $R$-submodule spans of a
-  doubly indexed family $T : \iota \to \iota \to A$, with `_def`, `mem_*`, and `@[simp]` `*_le_iff`
+  doubly indexed family $T: \iota \to \iota \to A$, with `_def`, `mem_*`, and `@[simp]` `*_le_iff`
   characterizations.
 - `SchurSuperalgebra.ssRowSpan`, `SchurSuperalgebra.ssColSpan`,
   `SchurSuperalgebra.ssBimoduleSpan`: semistandard row, column, and two-sided $R$-submodule spans
@@ -41,17 +41,17 @@ uniform straightening, and Brini's equivariant bimodule tensor product decomposi
 
 ## Source correspondence
 
-- Subsection `\label{subsec:brini-bimodule-decomposition}`:
+- Subsection:
   `SchurSuperalgebra.IsSchurEquivariantFamily`, `SchurSuperalgebra.IsSemistandardBasis`,
   `SchurSuperalgebra.HasUniformStraightening`, `SchurSuperalgebra.bimoduleTensorDecomposition`.
-- Definition `\label{def:schur-symmetrizer-spans-and-basis}`:
+- Definition:
   `SchurSuperalgebra.leftRowSpan`, `SchurSuperalgebra.rightColSpan`,
   `SchurSuperalgebra.bimoduleSpan`, `SchurSuperalgebra.ssRowSpan`, `SchurSuperalgebra.ssColSpan`,
   `SchurSuperalgebra.ssBimoduleSpan`, `SchurSuperalgebra.MatrixCoalgebra`,
   `SchurSuperalgebra.stdChi`, `SchurSuperalgebra.stdCoeff`, `SchurSuperalgebra.stdLeftAct`,
   `SchurSuperalgebra.stdRightAct`, `SchurSuperalgebra.IsSchurEquivariantFamily`,
   `SchurSuperalgebra.IsSemistandardBasis`, `SchurSuperalgebra.HasUniformStraightening`.
-- Theorem `\label{thm:brini-bimodule-tensor-decomposition}`:
+- Theorem:
   `SchurSuperalgebra.isSchurEquivariantFamily_stdChi`,
   `SchurSuperalgebra.leftRowSpan_stable_leftAct`,
   `SchurSuperalgebra.rightColSpan_stable_rightAct`,
@@ -73,6 +73,11 @@ uniform straightening, and Brini's equivariant bimodule tensor product decomposi
   `SchurSuperalgebra.ssRowEquiv_leftAct`, `SchurSuperalgebra.ssColEquiv_rightAct`,
   `SchurSuperalgebra.bimoduleTensorDecomposition_leftAct`,
   `SchurSuperalgebra.bimoduleTensorDecomposition_rightAct`.
+
+## References
+
+* Di Wang, *Levi-type Schur-Sergeev duality for general linear super groups*, arXiv:2206.15213
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,12 +158,12 @@ theorem bimoduleSpan_le_iff {T : ι → ι → A} {p : Submodule R A} :
 variable (R) in
 /-- Semistandard row span $D_{R, SS}(T, i) = \mathrm{span}_R \{T(i, v) \mid v \in SS\}$ in $A$. -/
 def ssRowSpan (T : ι → ι → A) (SS : Set ι) (i : ι) : Submodule R A :=
-  Submodule.span R (Set.range (fun v : SS ↦ T i v.1))
+  Submodule.span R (Set.range (fun v : SS ↦ T i v.val))
 
 variable (R) in
 /-- Definitional unfolding of `SchurSuperalgebra.ssRowSpan`. -/
 theorem ssRowSpan_def (T : ι → ι → A) (SS : Set ι) (i : ι) :
-    ssRowSpan R T SS i = Submodule.span R (Set.range (fun v : SS ↦ T i v.1)) := rfl
+    ssRowSpan R T SS i = Submodule.span R (Set.range (fun v : SS ↦ T i v.val)) := rfl
 
 variable (R) in
 /-- Every generator $T(i, v)$ with $v \in SS$ belongs to `SchurSuperalgebra.ssRowSpan`. -/
@@ -176,12 +181,12 @@ variable (R) in
 /-- Semistandard column span $D_{R, SS}^\circ(T, j) = \mathrm{span}_R \{T(u, j) \mid u \in SS\}$ in
 $A$. -/
 def ssColSpan (T : ι → ι → A) (SS : Set ι) (j : ι) : Submodule R A :=
-  Submodule.span R (Set.range (fun u : SS ↦ T u.1 j))
+  Submodule.span R (Set.range (fun u : SS ↦ T u.val j))
 
 variable (R) in
 /-- Definitional unfolding of `SchurSuperalgebra.ssColSpan`. -/
 theorem ssColSpan_def (T : ι → ι → A) (SS : Set ι) (j : ι) :
-    ssColSpan R T SS j = Submodule.span R (Set.range (fun u : SS ↦ T u.1 j)) := rfl
+    ssColSpan R T SS j = Submodule.span R (Set.range (fun u : SS ↦ T u.val j)) := rfl
 
 variable (R) in
 /-- Every generator $T(u, j)$ with $u \in SS$ belongs to `SchurSuperalgebra.ssColSpan`. -/
@@ -199,12 +204,13 @@ variable (R) in
 /-- Semistandard bimodule span $A_{R, SS}(T) = \mathrm{span}_R \{T(u, v) \mid u, v \in SS\}$ in
 $A$. -/
 def ssBimoduleSpan (T : ι → ι → A) (SS : Set ι) : Submodule R A :=
-  Submodule.span R (Set.range (fun q : SS × SS ↦ T q.1.1 q.2.1))
+  Submodule.span R (Set.range (fun q : SS × SS ↦ T q.1.val q.2.val))
 
 variable (R) in
 /-- Definitional unfolding of `SchurSuperalgebra.ssBimoduleSpan`. -/
 theorem ssBimoduleSpan_def (T : ι → ι → A) (SS : Set ι) :
-    ssBimoduleSpan R T SS = Submodule.span R (Set.range (fun q : SS × SS ↦ T q.1.1 q.2.1)) := rfl
+    ssBimoduleSpan R T SS = Submodule.span R (Set.range (fun q : SS × SS ↦ T q.1.val q.2.val)) :=
+      rfl
 
 variable (R) in
 /-- Every generator $T(u, v)$ with $u, v \in SS$ belongs to `SchurSuperalgebra.ssBimoduleSpan`. -/
@@ -226,7 +232,7 @@ $(T(u, v))_{(u, v) \in SS \times SS}$ is $R$-linearly independent in $A$. -/
 def IsSemistandardBasis (T : ι → ι → A) (SS : Set ι) : Prop :=
   (∀ i j : ι, T i j ∈ ssRowSpan R T SS i) ∧
     (∀ i j : ι, T i j ∈ ssColSpan R T SS j) ∧
-    LinearIndependent R (fun p : SS × SS ↦ T p.1.1 p.2.1)
+    LinearIndependent R (fun p : SS × SS ↦ T p.1.val p.2.val)
 
 variable (R) in
 /-- Defining equivalence for `SchurSuperalgebra.IsSemistandardBasis`. -/
@@ -235,22 +241,22 @@ theorem isSemistandardBasis_iff (T : ι → ι → A) (SS : Set ι) :
     IsSemistandardBasis R T SS ↔
       (∀ i j : ι, T i j ∈ ssRowSpan R T SS i) ∧
         (∀ i j : ι, T i j ∈ ssColSpan R T SS j) ∧
-        LinearIndependent R (fun p : SS × SS ↦ T p.1.1 p.2.1) := Iff.rfl
+        LinearIndependent R (fun p : SS × SS ↦ T p.1.val p.2.val) := Iff.rfl
 
 variable (R) in
 /-- Uniform row and column straightening predicate on $T : \iota \to \iota \to A$ onto
 $SS \subseteq \iota$ with finitely supported coefficients independent of the opposite index. -/
 def HasUniformStraightening (T : ι → ι → A) (SS : Set ι) : Prop :=
-  (∃ rowCoeff : ι → (SS →₀ R), ∀ i j : ι, T i j = (rowCoeff j).sum fun v c ↦ c • T i v.1) ∧
-    (∃ colCoeff : ι → (SS →₀ R), ∀ i j : ι, T i j = (colCoeff i).sum fun u c ↦ c • T u.1 j)
+  (∃ rowCoeff : ι → (SS →₀ R), ∀ i j : ι, T i j = (rowCoeff j).sum fun v c ↦ c • T i v.val) ∧
+    (∃ colCoeff : ι → (SS →₀ R), ∀ i j : ι, T i j = (colCoeff i).sum fun u c ↦ c • T u.val j)
 
 variable (R) in
 /-- Defining equivalence for `SchurSuperalgebra.HasUniformStraightening`. -/
 @[simp, grind =]
 theorem hasUniformStraightening_iff (T : ι → ι → A) (SS : Set ι) :
     HasUniformStraightening R T SS ↔
-      (∃ rowCoeff : ι → (SS →₀ R), ∀ i j : ι, T i j = (rowCoeff j).sum fun v c ↦ c • T i v.1) ∧
-        (∃ colCoeff : ι → (SS →₀ R), ∀ i j : ι, T i j = (colCoeff i).sum fun u c ↦ c • T u.1 j) :=
+      (∃ rowCoeff : ι → (SS →₀ R), ∀ i j : ι, T i j = (rowCoeff j).sum fun v c ↦ c • T i v.val) ∧
+        (∃ colCoeff : ι → (SS →₀ R), ∀ i j : ι, T i j = (colCoeff i).sum fun u c ↦ c • T u.val j) :=
   Iff.rfl
 
 end SymmetrizerSpans
@@ -390,18 +396,18 @@ theorem ssBimoduleSpan_eq_bimoduleSpan (h : IsSemistandardBasis R T SS) :
 /-- Row slice linear independence $(T(i, v))_{v \in SS}$ at $i \in SS$ for a semistandard
 straightening basis. -/
 theorem linearIndependent_ssRow (h : IsSemistandardBasis R T SS) (i : SS) :
-    LinearIndependent R (fun v : SS ↦ T i.1 v.1) :=
+    LinearIndependent R (fun v : SS ↦ T i.val v.val) :=
   h.2.2.comp (fun v : SS ↦ (i, v)) (fun _ _ heq ↦ (Prod.ext_iff.1 heq).2)
 
 /-- Column slice linear independence $(T(u, j))_{u \in SS}$ at $j \in SS$ for a semistandard
 straightening basis. -/
 theorem linearIndependent_ssCol (h : IsSemistandardBasis R T SS) (j : SS) :
-    LinearIndependent R (fun u : SS ↦ T u.1 j.1) :=
+    LinearIndependent R (fun u : SS ↦ T u.val j.val) :=
   h.2.2.comp (fun u : SS ↦ (u, j)) (fun _ _ heq ↦ (Prod.ext_iff.1 heq).1)
 
 /-- Canonical $R$-module basis of $D_{R, SS}(T, i)$ indexed by $SS$ for $i \in SS$. -/
 noncomputable def ssRowBasis (h : IsSemistandardBasis R T SS) (i : SS) :
-    Module.Basis SS R (ssRowSpan R T SS i.1) :=
+    Module.Basis SS R (ssRowSpan R T SS i.val) :=
   Module.Basis.span (linearIndependent_ssRow h i)
 
 /-- Definitional unfolding of `SchurSuperalgebra.ssRowBasis`. -/
@@ -411,13 +417,13 @@ theorem ssRowBasis_def (h : IsSemistandardBasis R T SS) (i : SS) :
 /-- Coercion of `SchurSuperalgebra.ssRowBasis` applied to `v : SS`. -/
 @[simp, grind =]
 theorem ssRowBasis_coe_apply (h : IsSemistandardBasis R T SS) (i v : SS) :
-    ((ssRowBasis h i v : ssRowSpan R T SS i.1) : A) = T i.1 v.1 := by
+    ((ssRowBasis h i v : ssRowSpan R T SS i.val) : A) = T i.val v.val := by
   rw [ssRowBasis_def]
   exact congr_arg Subtype.val (Module.Basis.span_apply (linearIndependent_ssRow h i) v)
 
 /-- Canonical $R$-module basis of $D_{R, SS}^\circ(T, j)$ indexed by $SS$ for $j \in SS$. -/
 noncomputable def ssColBasis (h : IsSemistandardBasis R T SS) (j : SS) :
-    Module.Basis SS R (ssColSpan R T SS j.1) :=
+    Module.Basis SS R (ssColSpan R T SS j.val) :=
   Module.Basis.span (linearIndependent_ssCol h j)
 
 /-- Definitional unfolding of `SchurSuperalgebra.ssColBasis`. -/
@@ -427,7 +433,7 @@ theorem ssColBasis_def (h : IsSemistandardBasis R T SS) (j : SS) :
 /-- Coercion of `SchurSuperalgebra.ssColBasis` applied to `u : SS`. -/
 @[simp, grind =]
 theorem ssColBasis_coe_apply (h : IsSemistandardBasis R T SS) (u j : SS) :
-    ((ssColBasis h j u : ssColSpan R T SS j.1) : A) = T u.1 j.1 := by
+    ((ssColBasis h j u : ssColSpan R T SS j.val) : A) = T u.val j.val := by
   rw [ssColBasis_def]
   exact congr_arg Subtype.val (Module.Basis.span_apply (linearIndependent_ssCol h j) u)
 
@@ -443,7 +449,7 @@ theorem ssBimoduleBasis_def (h : IsSemistandardBasis R T SS) :
 /-- Coercion of `SchurSuperalgebra.ssBimoduleBasis` applied to `p : SS × SS`. -/
 @[simp, grind =]
 theorem ssBimoduleBasis_coe_apply (h : IsSemistandardBasis R T SS) (p : SS × SS) :
-    ((ssBimoduleBasis h p : ssBimoduleSpan R T SS) : A) = T p.1.1 p.2.1 := by
+    ((ssBimoduleBasis h p : ssBimoduleSpan R T SS) : A) = T p.1.val p.2.val := by
   rw [ssBimoduleBasis_def]
   exact congr_arg Subtype.val (Module.Basis.span_apply h.2.2 p)
 
@@ -460,14 +466,14 @@ theorem bimoduleBasis_def (h : IsSemistandardBasis R T SS) :
 /-- Coercion of `SchurSuperalgebra.bimoduleBasis` applied to `p : SS × SS`. -/
 @[simp, grind =]
 theorem bimoduleBasis_coe_apply (h : IsSemistandardBasis R T SS) (p : SS × SS) :
-    ((bimoduleBasis h p : bimoduleSpan R T) : A) = T p.1.1 p.2.1 := by
+    ((bimoduleBasis h p : bimoduleSpan R T) : A) = T p.1.val p.2.val := by
   rw [bimoduleBasis_def, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
     ssBimoduleBasis_coe_apply]
 
 /-- Canonical $R$-linear isomorphism $D_{R, SS}(T, i_0) \simeq_R D_{R, SS}(T, i)$ sending
 $T(i_0, v) \mapsto T(i, v)$ for $v \in SS$. -/
 noncomputable def ssRowEquiv (h : IsSemistandardBasis R T SS) (i₀ i : SS) :
-    ssRowSpan R T SS i₀.1 ≃ₗ[R] ssRowSpan R T SS i.1 :=
+    ssRowSpan R T SS i₀.val ≃ₗ[R] ssRowSpan R T SS i.val :=
   (ssRowBasis h i₀).equiv (ssRowBasis h i) (Equiv.refl SS)
 
 /-- Definitional unfolding of `SchurSuperalgebra.ssRowEquiv`. -/
@@ -487,7 +493,7 @@ theorem ssRowEquiv_symm_apply (h : IsSemistandardBasis R T SS) (i₀ i v : SS) :
 
 /-- At identical row indices, `SchurSuperalgebra.ssRowEquiv` is the identity linear equivalence. -/
 theorem ssRowEquiv_self (h : IsSemistandardBasis R T SS) (i : SS) :
-    ssRowEquiv h i i = LinearEquiv.refl R (ssRowSpan R T SS i.1) := by
+    ssRowEquiv h i i = LinearEquiv.refl R (ssRowSpan R T SS i.val) := by
   apply LinearEquiv.toLinearMap_injective; exact (ssRowBasis h i).ext fun v ↦ by simp
 
 /-- Transitivity of `SchurSuperalgebra.ssRowEquiv` across three semistandard row indices. -/
@@ -499,15 +505,15 @@ theorem ssRowEquiv_trans (h : IsSemistandardBasis R T SS) (i₀ i₁ i₂ : SS) 
 $D_{R, SS}(T, i_0) \to D_{R, SS}(T, i)$ sending `SchurSuperalgebra.ssRowBasis` at $i_0$ to
 `SchurSuperalgebra.ssRowBasis` at $i$ coincides with `SchurSuperalgebra.ssRowEquiv`. -/
 theorem eq_ssRowEquiv_of_apply (h : IsSemistandardBasis R T SS) (i₀ i : SS)
-    {f : ssRowSpan R T SS i₀.1 →ₗ[R] ssRowSpan R T SS i.1}
+    {f : ssRowSpan R T SS i₀.val →ₗ[R] ssRowSpan R T SS i.val}
     (hf : ∀ v : SS, f (ssRowBasis h i₀ v) = ssRowBasis h i v) :
     f = (ssRowEquiv h i₀ i).toLinearMap :=
-  (ssRowBasis h i₀).ext fun v ↦ by rw [hf v, LinearEquiv.coe_coe, ssRowEquiv_apply]
+  (ssRowBasis h i₀).ext fun v ↦ by rw [hf v, LinearEquiv.coe_toLinearMap, ssRowEquiv_apply]
 
 /-- Canonical $R$-linear isomorphism $D_{R, SS}^\circ(T, j_0) \simeq_R D_{R, SS}^\circ(T, j)$
 sending $T(u, j_0) \mapsto T(u, j)$ for $u \in SS$. -/
 noncomputable def ssColEquiv (h : IsSemistandardBasis R T SS) (j₀ j : SS) :
-    ssColSpan R T SS j₀.1 ≃ₗ[R] ssColSpan R T SS j.1 :=
+    ssColSpan R T SS j₀.val ≃ₗ[R] ssColSpan R T SS j.val :=
   (ssColBasis h j₀).equiv (ssColBasis h j) (Equiv.refl SS)
 
 /-- Definitional unfolding of `SchurSuperalgebra.ssColEquiv`. -/
@@ -528,7 +534,7 @@ theorem ssColEquiv_symm_apply (h : IsSemistandardBasis R T SS) (j₀ j u : SS) :
 /-- At identical column indices, `SchurSuperalgebra.ssColEquiv` is the identity linear
 equivalence. -/
 theorem ssColEquiv_self (h : IsSemistandardBasis R T SS) (j : SS) :
-    ssColEquiv h j j = LinearEquiv.refl R (ssColSpan R T SS j.1) := by
+    ssColEquiv h j j = LinearEquiv.refl R (ssColSpan R T SS j.val) := by
   apply LinearEquiv.toLinearMap_injective; exact (ssColBasis h j).ext fun u ↦ by simp
 
 /-- Transitivity of `SchurSuperalgebra.ssColEquiv` across three semistandard column indices. -/
@@ -540,16 +546,16 @@ theorem ssColEquiv_trans (h : IsSemistandardBasis R T SS) (j₀ j₁ j₂ : SS) 
 $D_{R, SS}^\circ(T, j_0) \to D_{R, SS}^\circ(T, j)$ sending `SchurSuperalgebra.ssColBasis` at $j_0$
 to `SchurSuperalgebra.ssColBasis` at $j$ coincides with `SchurSuperalgebra.ssColEquiv`. -/
 theorem eq_ssColEquiv_of_apply (h : IsSemistandardBasis R T SS) (j₀ j : SS)
-    {f : ssColSpan R T SS j₀.1 →ₗ[R] ssColSpan R T SS j.1}
+    {f : ssColSpan R T SS j₀.val →ₗ[R] ssColSpan R T SS j.val}
     (hf : ∀ u : SS, f (ssColBasis h j₀ u) = ssColBasis h j u) :
     f = (ssColEquiv h j₀ j).toLinearMap :=
-  (ssColBasis h j₀).ext fun u ↦ by rw [hf u, LinearEquiv.coe_coe, ssColEquiv_apply]
+  (ssColBasis h j₀).ext fun u ↦ by rw [hf u, LinearEquiv.coe_toLinearMap, ssColEquiv_apply]
 
 /-- Brini's canonical $R$-linear tensor product decomposition
 $D_{R, SS}(T, l) \otimes_R D_{R, SS}^\circ(T, l) \simeq_R A_R(T)$ for any reference index
 $l \in SS$. -/
 noncomputable def bimoduleTensorDecomposition (h : IsSemistandardBasis R T SS) (l : SS) :
-    ssRowSpan R T SS l.1 ⊗[R] ssColSpan R T SS l.1 ≃ₗ[R] bimoduleSpan R T :=
+    ssRowSpan R T SS l.val ⊗[R] ssColSpan R T SS l.val ≃ₗ[R] bimoduleSpan R T :=
   ((ssRowBasis h l).tensorProduct (ssColBasis h l)).equiv (bimoduleBasis h) (Equiv.prodComm SS SS)
 
 /-- Definitional unfolding of `SchurSuperalgebra.bimoduleTensorDecomposition`. -/
@@ -582,38 +588,39 @@ $D_{R, SS}(T, l) \otimes_R D_{R, SS}^\circ(T, l) \to A_R(T)$ sending pure tensor
 row and column basis elements $(v, u)$ to the $(u, v)$ basis element of $A_R(T)$ coincides with
 `SchurSuperalgebra.bimoduleTensorDecomposition`. -/
 theorem eq_bimoduleTensorDecomposition_of_tmul (h : IsSemistandardBasis R T SS) (l : SS)
-    {f : ssRowSpan R T SS l.1 ⊗[R] ssColSpan R T SS l.1 →ₗ[R] bimoduleSpan R T}
+    {f : ssRowSpan R T SS l.val ⊗[R] ssColSpan R T SS l.val →ₗ[R] bimoduleSpan R T}
     (hf : ∀ u v : SS, f (ssRowBasis h l v ⊗ₜ[R] ssColBasis h l u) = bimoduleBasis h (u, v)) :
     f = (bimoduleTensorDecomposition h l).toLinearMap :=
   ((ssRowBasis h l).tensorProduct (ssColBasis h l)).ext fun ⟨v, u⟩ ↦ by
-    rw [Module.Basis.tensorProduct_apply, hf u v, LinearEquiv.coe_coe,
+    rw [Module.Basis.tensorProduct_apply, hf u v, LinearEquiv.coe_toLinearMap,
       bimoduleTensorDecomposition_tmul]
 
 /-- Under `SchurSuperalgebra.HasUniformStraightening`, `SchurSuperalgebra.ssRowEquiv` sends
 $T(i_0, a) \mapsto T(i, a)$ for every index $a : \iota$. -/
 theorem ssRowEquiv_coe_of_hasUniformStraightening (h : IsSemistandardBasis R T SS)
     (hu : HasUniformStraightening R T SS) (i₀ i : SS) (a : ι) :
-    ((ssRowEquiv h i₀ i ⟨T i₀.1 a, h.1 i₀.1 a⟩ : ssRowSpan R T SS i.1) : A) = T i.1 a := by
+    ((ssRowEquiv h i₀ i ⟨T i₀.val a, h.1 i₀.val a⟩ : ssRowSpan R T SS i.val) : A) = T i.val a := by
   obtain ⟨rowCoeff, hrow⟩ := hu.1
-  have hsub : (⟨T i₀.1 a, h.1 i₀.1 a⟩ : ssRowSpan R T SS i₀.1) =
+  have hsub : (⟨T i₀.val a, h.1 i₀.val a⟩ : ssRowSpan R T SS i₀.val) =
       (rowCoeff a).sum (fun v c ↦ c • ssRowBasis h i₀ v) := by
     apply Subtype.ext
     simp only [Finsupp.sum, AddSubmonoidClass.coe_finsetSum, Submodule.coe_smul_of_tower,
-      ssRowBasis_coe_apply, hrow i₀.1 a]
-  rw [hsub, map_finsuppSum, hrow i.1 a]; simp [Finsupp.sum]
+      ssRowBasis_coe_apply, hrow i₀.val a]
+  rw [hsub, map_finsuppSum, hrow i.val a]; simp [Finsupp.sum]
 
 /-- Under `SchurSuperalgebra.HasUniformStraightening`, `SchurSuperalgebra.ssColEquiv` sends
 $T(b, j_0) \mapsto T(b, j)$ for every index $b : \iota$. -/
 theorem ssColEquiv_coe_of_hasUniformStraightening (h : IsSemistandardBasis R T SS)
     (hu : HasUniformStraightening R T SS) (j₀ j : SS) (b : ι) :
-    ((ssColEquiv h j₀ j ⟨T b j₀.1, h.2.1 b j₀.1⟩ : ssColSpan R T SS j.1) : A) = T b j.1 := by
+    ((ssColEquiv h j₀ j ⟨T b j₀.val, h.2.1 b j₀.val⟩ : ssColSpan R T SS j.val) : A) =
+      T b j.val := by
   obtain ⟨colCoeff, hcol⟩ := hu.2
-  have hsub : (⟨T b j₀.1, h.2.1 b j₀.1⟩ : ssColSpan R T SS j₀.1) =
+  have hsub : (⟨T b j₀.val, h.2.1 b j₀.val⟩ : ssColSpan R T SS j₀.val) =
       (colCoeff b).sum (fun u c ↦ c • ssColBasis h j₀ u) := by
     apply Subtype.ext
     simp only [Finsupp.sum, AddSubmonoidClass.coe_finsetSum, Submodule.coe_smul_of_tower,
-      ssColBasis_coe_apply, hcol b j₀.1]
-  rw [hsub, map_finsuppSum, hcol b j.1]; simp [Finsupp.sum]
+      ssColBasis_coe_apply, hcol b j₀.val]
+  rw [hsub, map_finsuppSum, hcol b j.val]; simp [Finsupp.sum]
 
 end BriniBases
 
@@ -680,18 +687,19 @@ theorem bimoduleTensorDecomposition_leftAct_tmul
     (h : IsSemistandardBasis R T SS) (l u v : SS) (w z : ι) :
     ((bimoduleTensorDecomposition h l (ssRowEquiv h u l
       ⟨leftAct w z (ssRowBasis h u v),
-        ssRowSpan_stable_leftAct hT h w z u.1 (ssRowBasis h u v).2⟩ ⊗ₜ[R]
+        ssRowSpan_stable_leftAct hT h w z u.val (ssRowBasis h u v).property⟩ ⊗ₜ[R]
         ssColBasis h l u) : bimoduleSpan R T) : A) =
       leftAct w z (bimoduleTensorDecomposition h l (ssRowBasis h l v ⊗ₜ[R] ssColBasis h l u)) := by
-  let f : ssRowSpan R T SS u.1 →ₗ[R] A :=
+  let f : ssRowSpan R T SS u.val →ₗ[R] A :=
     (bimoduleSpan R T).subtype.comp ((bimoduleTensorDecomposition h l).toLinearMap.comp
       (((TensorProduct.mk R _ _).flip (ssColBasis h l u)).comp (ssRowEquiv h u l).toLinearMap))
-  have hf : f = (ssRowSpan R T SS u.1).subtype := (ssRowBasis h u).ext fun v' ↦ by
-    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.coe_subtype,
+  have hf : f = (ssRowSpan R T SS u.val).subtype := (ssRowBasis h u).ext fun v' ↦ by
+    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.coe_subtype,
       LinearMap.flip_apply, TensorProduct.mk_apply, ssRowEquiv_apply,
       bimoduleTensorDecomposition_tmul, bimoduleBasis_coe_apply, ssRowBasis_coe_apply]
   simpa [f] using LinearMap.congr_fun hf
-    ⟨leftAct w z (ssRowBasis h u v), ssRowSpan_stable_leftAct hT h w z u.1 (ssRowBasis h u v).2⟩
+    ⟨leftAct w z (ssRowBasis h u v),
+      ssRowSpan_stable_leftAct hT h w z u.val (ssRowBasis h u v).property⟩
 
 /-- Right equivariance of `SchurSuperalgebra.bimoduleTensorDecomposition` on pure tensors of
 semistandard basis elements. -/
@@ -700,56 +708,58 @@ theorem bimoduleTensorDecomposition_tmul_rightAct
     (h : IsSemistandardBasis R T SS) (l u v : SS) (w z : ι) :
     ((bimoduleTensorDecomposition h l (ssRowBasis h l v ⊗ₜ[R] ssColEquiv h v l
       ⟨rightAct w z (ssColBasis h v u),
-        ssColSpan_stable_rightAct hT h w z v.1 (ssColBasis h v u).2⟩) : bimoduleSpan R T) : A) =
+        ssColSpan_stable_rightAct hT h w z v.val (ssColBasis h v u).property⟩) : bimoduleSpan R T)
+          : A) =
       rightAct w z (bimoduleTensorDecomposition h l (ssRowBasis h l v ⊗ₜ[R] ssColBasis h l u)) := by
-  let g : ssColSpan R T SS v.1 →ₗ[R] A :=
+  let g : ssColSpan R T SS v.val →ₗ[R] A :=
     (bimoduleSpan R T).subtype.comp ((bimoduleTensorDecomposition h l).toLinearMap.comp
       ((TensorProduct.mk R _ _ (ssRowBasis h l v)).comp (ssColEquiv h v l).toLinearMap))
-  have hg : g = (ssColSpan R T SS v.1).subtype := (ssColBasis h v).ext fun u' ↦ by
-    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.coe_subtype,
+  have hg : g = (ssColSpan R T SS v.val).subtype := (ssColBasis h v).ext fun u' ↦ by
+    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.coe_subtype,
       TensorProduct.mk_apply, ssColEquiv_apply, bimoduleTensorDecomposition_tmul,
       bimoduleBasis_coe_apply, ssColBasis_coe_apply]
   simpa [g] using LinearMap.congr_fun hg
-    ⟨rightAct w z (ssColBasis h v u), ssColSpan_stable_rightAct hT h w z v.1 (ssColBasis h v u).2⟩
+    ⟨rightAct w z (ssColBasis h v u),
+      ssColSpan_stable_rightAct hT h w z v.val (ssColBasis h v u).property⟩
 
 /-- Left module equivariance of `SchurSuperalgebra.ssRowEquiv` under
 `SchurSuperalgebra.HasUniformStraightening`. -/
 theorem ssRowEquiv_leftAct (hT : IsSchurEquivariantFamily R leftAct rightAct c T)
     (h : IsSemistandardBasis R T SS) (hu : HasUniformStraightening R T SS)
-    (i₀ i : SS) (w z : ι) (x : ssRowSpan R T SS i₀.1) :
-    ((ssRowEquiv h i₀ i ⟨leftAct w z x.1, ssRowSpan_stable_leftAct hT h w z i₀.1 x.2⟩ :
-      ssRowSpan R T SS i.1) : A) = leftAct w z (ssRowEquiv h i₀ i x).1 := by
-  let act₀ := (leftAct w z).restrict (fun y hy ↦ ssRowSpan_stable_leftAct hT h w z i₀.1 hy)
-  let lhsMap := (ssRowSpan R T SS i.1).subtype.comp ((ssRowEquiv h i₀ i).toLinearMap.comp act₀)
-  let rhsMap := (leftAct w z).comp ((ssRowSpan R T SS i.1).subtype.comp
+    (i₀ i : SS) (w z : ι) (x : ssRowSpan R T SS i₀.val) :
+    ((ssRowEquiv h i₀ i ⟨leftAct w z x.val, ssRowSpan_stable_leftAct hT h w z i₀.val x.property⟩ :
+      ssRowSpan R T SS i.val) : A) = leftAct w z (ssRowEquiv h i₀ i x).val := by
+  let act₀ := (leftAct w z).restrict (fun y hy ↦ ssRowSpan_stable_leftAct hT h w z i₀.val hy)
+  let lhsMap := (ssRowSpan R T SS i.val).subtype.comp ((ssRowEquiv h i₀ i).toLinearMap.comp act₀)
+  let rhsMap := (leftAct w z).comp ((ssRowSpan R T SS i.val).subtype.comp
     (ssRowEquiv h i₀ i).toLinearMap)
   have heq : lhsMap = rhsMap := (ssRowBasis h i₀).ext fun v ↦ by
     have hact : act₀ (ssRowBasis h i₀ v) =
-        ∑ a : ι, c w z a v.1 • (⟨T i₀.1 a, h.1 i₀.1 a⟩ : ssRowSpan R T SS i₀.1) := by
-      apply Subtype.ext; simp [act₀, hT.1 w z i₀.1 v.1]
-    simp only [lhsMap, rhsMap, LinearMap.comp_apply, LinearEquiv.coe_coe, hact, map_sum,
+        ∑ a : ι, c w z a v.val • (⟨T i₀.val a, h.1 i₀.val a⟩ : ssRowSpan R T SS i₀.val) := by
+      apply Subtype.ext; simp [act₀, hT.1 w z i₀.val v.val]
+    simp only [lhsMap, rhsMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hact, map_sum,
       map_smul, Submodule.coe_subtype, ssRowEquiv_coe_of_hasUniformStraightening h hu i₀ i,
-      ssRowEquiv_apply, ssRowBasis_coe_apply, hT.1 w z i.1 v.1]
+      ssRowEquiv_apply, ssRowBasis_coe_apply, hT.1 w z i.val v.val]
   exact LinearMap.congr_fun heq x
 
 /-- Right module equivariance of `SchurSuperalgebra.ssColEquiv` under
 `SchurSuperalgebra.HasUniformStraightening`. -/
 theorem ssColEquiv_rightAct (hT : IsSchurEquivariantFamily R leftAct rightAct c T)
     (h : IsSemistandardBasis R T SS) (hu : HasUniformStraightening R T SS)
-    (j₀ j : SS) (w z : ι) (y : ssColSpan R T SS j₀.1) :
-    ((ssColEquiv h j₀ j ⟨rightAct w z y.1, ssColSpan_stable_rightAct hT h w z j₀.1 y.2⟩ :
-      ssColSpan R T SS j.1) : A) = rightAct w z (ssColEquiv h j₀ j y).1 := by
-  let act₀ := (rightAct w z).restrict (fun x hx ↦ ssColSpan_stable_rightAct hT h w z j₀.1 hx)
-  let lhsMap := (ssColSpan R T SS j.1).subtype.comp ((ssColEquiv h j₀ j).toLinearMap.comp act₀)
-  let rhsMap := (rightAct w z).comp ((ssColSpan R T SS j.1).subtype.comp
+    (j₀ j : SS) (w z : ι) (y : ssColSpan R T SS j₀.val) :
+    ((ssColEquiv h j₀ j ⟨rightAct w z y.val, ssColSpan_stable_rightAct hT h w z j₀.val y.property⟩ :
+      ssColSpan R T SS j.val) : A) = rightAct w z (ssColEquiv h j₀ j y).val := by
+  let act₀ := (rightAct w z).restrict (fun x hx ↦ ssColSpan_stable_rightAct hT h w z j₀.val hx)
+  let lhsMap := (ssColSpan R T SS j.val).subtype.comp ((ssColEquiv h j₀ j).toLinearMap.comp act₀)
+  let rhsMap := (rightAct w z).comp ((ssColSpan R T SS j.val).subtype.comp
     (ssColEquiv h j₀ j).toLinearMap)
   have heq : lhsMap = rhsMap := (ssColBasis h j₀).ext fun u ↦ by
     have hact : act₀ (ssColBasis h j₀ u) =
-        ∑ b : ι, c w z u.1 b • (⟨T b j₀.1, h.2.1 b j₀.1⟩ : ssColSpan R T SS j₀.1) := by
-      apply Subtype.ext; simp [act₀, hT.2 w z u.1 j₀.1]
-    simp only [lhsMap, rhsMap, LinearMap.comp_apply, LinearEquiv.coe_coe, hact, map_sum,
+        ∑ b : ι, c w z u.val b • (⟨T b j₀.val, h.2.1 b j₀.val⟩ : ssColSpan R T SS j₀.val) := by
+      apply Subtype.ext; simp [act₀, hT.2 w z u.val j₀.val]
+    simp only [lhsMap, rhsMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hact, map_sum,
       map_smul, Submodule.coe_subtype, ssColEquiv_coe_of_hasUniformStraightening h hu j₀ j,
-      ssColEquiv_apply, ssColBasis_coe_apply, hT.2 w z u.1 j.1]
+      ssColEquiv_apply, ssColBasis_coe_apply, hT.2 w z u.val j.val]
   exact LinearMap.congr_fun heq y
 
 /-- Left bimodule equivariance of `SchurSuperalgebra.bimoduleTensorDecomposition` under
@@ -757,12 +767,12 @@ theorem ssColEquiv_rightAct (hT : IsSchurEquivariantFamily R leftAct rightAct c 
 theorem bimoduleTensorDecomposition_leftAct
     (hT : IsSchurEquivariantFamily R leftAct rightAct c T)
     (h : IsSemistandardBasis R T SS) (hu : HasUniformStraightening R T SS)
-    (l : SS) (w z : ι) (x : ssRowSpan R T SS l.1) (y : ssColSpan R T SS l.1) :
+    (l : SS) (w z : ι) (x : ssRowSpan R T SS l.val) (y : ssColSpan R T SS l.val) :
     ((bimoduleTensorDecomposition h l
-      (⟨leftAct w z x.1, ssRowSpan_stable_leftAct hT h w z l.1 x.2⟩ ⊗ₜ[R] y) :
+      (⟨leftAct w z x.val, ssRowSpan_stable_leftAct hT h w z l.val x.property⟩ ⊗ₜ[R] y) :
       bimoduleSpan R T) : A) =
-      leftAct w z (bimoduleTensorDecomposition h l (x ⊗ₜ[R] y)).1 := by
-  let actL := (leftAct w z).restrict (fun x' hx' ↦ ssRowSpan_stable_leftAct hT h w z l.1 hx')
+      leftAct w z (bimoduleTensorDecomposition h l (x ⊗ₜ[R] y)).val := by
+  let actL := (leftAct w z).restrict (fun x' hx' ↦ ssRowSpan_stable_leftAct hT h w z l.val hx')
   let lhsMap := (bimoduleSpan R T).subtype.comp ((bimoduleTensorDecomposition h l).toLinearMap.comp
     (TensorProduct.map actL LinearMap.id))
   let rhsMap := (leftAct w z).comp ((bimoduleSpan R T).subtype.comp
@@ -770,13 +780,14 @@ theorem bimoduleTensorDecomposition_leftAct
   have heq : lhsMap = rhsMap :=
     ((ssRowBasis h l).tensorProduct (ssColBasis h l)).ext fun ⟨v, u⟩ ↦ by
       have htr : actL (ssRowBasis h l v) =
-          ssRowEquiv h u l ⟨leftAct w z (ssRowBasis h u v).1,
-            ssRowSpan_stable_leftAct hT h w z u.1 (ssRowBasis h u v).2⟩ := by
+          ssRowEquiv h u l ⟨leftAct w z (ssRowBasis h u v).val,
+            ssRowSpan_stable_leftAct hT h w z u.val (ssRowBasis h u v).property⟩ := by
         apply Subtype.ext
         have h1 := ssRowEquiv_leftAct hT h hu u l w z (ssRowBasis h u v)
         rw [ssRowEquiv_apply] at h1; exact h1.symm
       simp only [lhsMap, rhsMap, Module.Basis.tensorProduct_apply, LinearMap.comp_apply,
-        TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_coe, Submodule.coe_subtype, htr]
+        TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+          Submodule.coe_subtype, htr]
       exact bimoduleTensorDecomposition_leftAct_tmul hT h l u v w z
   exact LinearMap.congr_fun heq (x ⊗ₜ[R] y)
 
@@ -785,12 +796,12 @@ theorem bimoduleTensorDecomposition_leftAct
 theorem bimoduleTensorDecomposition_rightAct
     (hT : IsSchurEquivariantFamily R leftAct rightAct c T)
     (h : IsSemistandardBasis R T SS) (hu : HasUniformStraightening R T SS)
-    (l : SS) (w z : ι) (x : ssRowSpan R T SS l.1) (y : ssColSpan R T SS l.1) :
+    (l : SS) (w z : ι) (x : ssRowSpan R T SS l.val) (y : ssColSpan R T SS l.val) :
     ((bimoduleTensorDecomposition h l
-      (x ⊗ₜ[R] ⟨rightAct w z y.1, ssColSpan_stable_rightAct hT h w z l.1 y.2⟩) :
+      (x ⊗ₜ[R] ⟨rightAct w z y.val, ssColSpan_stable_rightAct hT h w z l.val y.property⟩) :
       bimoduleSpan R T) : A) =
-      rightAct w z (bimoduleTensorDecomposition h l (x ⊗ₜ[R] y)).1 := by
-  let actR := (rightAct w z).restrict (fun y' hy' ↦ ssColSpan_stable_rightAct hT h w z l.1 hy')
+      rightAct w z (bimoduleTensorDecomposition h l (x ⊗ₜ[R] y)).val := by
+  let actR := (rightAct w z).restrict (fun y' hy' ↦ ssColSpan_stable_rightAct hT h w z l.val hy')
   let lhsMap := (bimoduleSpan R T).subtype.comp ((bimoduleTensorDecomposition h l).toLinearMap.comp
     (TensorProduct.map LinearMap.id actR))
   let rhsMap := (rightAct w z).comp ((bimoduleSpan R T).subtype.comp
@@ -798,13 +809,14 @@ theorem bimoduleTensorDecomposition_rightAct
   have heq : lhsMap = rhsMap :=
     ((ssRowBasis h l).tensorProduct (ssColBasis h l)).ext fun ⟨v, u⟩ ↦ by
       have htr : actR (ssColBasis h l u) =
-          ssColEquiv h v l ⟨rightAct w z (ssColBasis h v u).1,
-            ssColSpan_stable_rightAct hT h w z v.1 (ssColBasis h v u).2⟩ := by
+          ssColEquiv h v l ⟨rightAct w z (ssColBasis h v u).val,
+            ssColSpan_stable_rightAct hT h w z v.val (ssColBasis h v u).property⟩ := by
         apply Subtype.ext
         have h1 := ssColEquiv_rightAct hT h hu v l w z (ssColBasis h v u)
         rw [ssColEquiv_apply] at h1; exact h1.symm
       simp only [lhsMap, rhsMap, Module.Basis.tensorProduct_apply, LinearMap.comp_apply,
-        TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_coe, Submodule.coe_subtype, htr]
+        TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+          Submodule.coe_subtype, htr]
       exact bimoduleTensorDecomposition_tmul_rightAct hT h l u v w z
   exact LinearMap.congr_fun heq (x ⊗ₜ[R] y)
 
@@ -835,14 +847,14 @@ private lemma isSemistandardBasis_stdChi_univ :
   refine ⟨fun i j ↦ mem_ssRowSpan ℤ (stdChi ℤ) Set.univ i trivial,
     fun i j ↦ mem_ssColSpan ℤ (stdChi ℤ) Set.univ j trivial, ?_⟩
   rw [Fintype.linearIndependent_iff]; intro g hg p
-  have heval := congr_arg (fun x : MatrixCoalgebra ℤ (Fin 2) 2 ↦ x (p.1.1, p.2.1)) hg
-  simp only [Finsupp.finsetSum_apply, Finsupp.smul_apply, Finsupp.coe_zero, Pi.zero_apply,
+  have heval := congr_arg (fun x : MatrixCoalgebra ℤ (Fin 2) 2 ↦ x (p.1.val, p.2.val)) hg
+  simp only [sum_apply, smul_apply, FunLike.coe_zero, Pi.zero_apply,
     smul_eq_mul, stdChi, Finsupp.single_apply] at heval
   rw [Finset.sum_eq_single p] at heval
   · simpa using heval
   · intro q _ hqp
-    have hne : (q.1.1, q.2.1) ≠ (p.1.1, p.2.1) := fun h ↦
-      hqp (Prod.ext (Subtype.ext (Prod.mk.inj h).1) (Subtype.ext (Prod.mk.inj h).2))
+    have hne : (p.1.val, p.2.val) ≠ (q.1.val, q.2.val) := fun h ↦
+      hqp.symm (Prod.ext (Subtype.ext (Prod.mk.inj h).1) (Subtype.ext (Prod.mk.inj h).2))
     simp [hne]
   · intro hp; exact (hp (Finset.mem_univ p)).elim
 
@@ -884,7 +896,8 @@ theorem exists_not_isSemistandardBasis :
       (SS : Set (Fin 2 → Fin 2)),
       T ≠ 0 ∧ SS.Nonempty ∧ ¬ IsSemistandardBasis ℤ T SS := by
   refine ⟨stdChi ℤ, {fin2Zero}, stdChi_int_ne_zero, Set.singleton_nonempty fin2Zero, fun h ↦ ?_⟩
-  let eval01 : MatrixCoalgebra ℤ (Fin 2) 2 →ₗ[ℤ] ℤ := Finsupp.lapply (fin2Zero, fin2One)
+  let eval01 : MatrixCoalgebra ℤ (Fin 2) 2 →ₗ[ℤ] ℤ :=
+    FunLike.evalLinearMap ℤ (MatrixCoalgebra ℤ (Fin 2) 2) (fin2Zero, fin2One)
   have hker : ssRowSpan ℤ (stdChi ℤ) {fin2Zero} fin2Zero ≤ LinearMap.ker eval01 := by
     rw [ssRowSpan_le_iff]; intro v hv; rw [Set.mem_singleton_iff] at hv; subst hv
     simp [eval01, stdChi, fin2Zero_ne_fin2One]
@@ -908,12 +921,12 @@ theorem exists_not_hasUniformStraightening :
     fun ⟨⟨rowCoeff, hrow⟩, _⟩ ↦ ?_⟩
   have hval := congr_arg (fun x : MatrixCoalgebra ℤ (Fin 2) 2 ↦ x (fin2Zero, fin2One))
     (hrow fin2Zero fin2One)
-  simp only [stdChi, Finsupp.single_eq_same, Finsupp.sum, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, smul_eq_mul] at hval
+  simp only [stdChi, Finsupp.single_eq_same, Finsupp.sum, sum_apply,
+    smul_apply, smul_eq_mul] at hval
   have hsum : (∑ v ∈ (rowCoeff fin2One).support,
-      rowCoeff fin2One v * (Finsupp.single (fin2Zero, v.1) (1 : ℤ) :
+      rowCoeff fin2One v * (Finsupp.single (fin2Zero, v.val) (1 : ℤ) :
         MatrixCoalgebra ℤ (Fin 2) 2) (fin2Zero, fin2One)) = 0 :=
-    Finset.sum_eq_zero fun v _ ↦ by rw [v.2]; simp [fin2Zero_ne_fin2One]
+    Finset.sum_eq_zero fun v _ ↦ by rw [v.property]; simp [fin2Zero_ne_fin2One]
   omega
 
 /-- Joint satisfiability witness for `SchurSuperalgebra.IsSchurEquivariantFamily`,

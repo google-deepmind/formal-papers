@@ -50,6 +50,11 @@ The proof combines:
 - `TauCeti.exists_symmetricMountainPass_barrier_witness`: domain-authentic witness on `ℓ²(ℕ, ℝ)`
   confirming infinite-dimensionality and realization of the sphere barrier, evenness, and
   finite-dimensional negative-growth geometry.
+
+## References
+
+* Mengqiu Shao, *Global existence and multiplicity of solutions for logarithmic Schr\"{o}dinger
+  equations on graphs*, arXiv:2405.08257 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,51 +74,51 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The canonical continuous inclusion `Metric.closedBall (0 : V) R → E` of a closed ball inside a
 subspace `V` into the ambient normed space `E`. -/
 def closedBallInclusion (V : Submodule ℝ E) (R : ℝ) : C(closedBall (0 : V) R, E) where
-  toFun x := (x.1 : E)
-  continuous_toFun := continuous_subtype_val.comp continuous_subtype_val
+  toFun x := (x.val : E)
+  continuous_toFun := continuous_subtypeVal.comp continuous_subtypeVal
 
 /-- Definitional equality for the underlying function of `TauCeti.closedBallInclusion`. -/
 theorem closedBallInclusion_def (V : Submodule ℝ E) (R : ℝ) :
-    (closedBallInclusion V R : closedBall (0 : V) R → E) = fun x ↦ (x.1 : E) := rfl
+    (closedBallInclusion V R : closedBall (0 : V) R → E) = fun x ↦ (x.val : E) := rfl
 
 @[simp, grind =] theorem closedBallInclusion_apply (V : Submodule ℝ E) (R : ℝ)
-    (x : closedBall (0 : V) R) : closedBallInclusion V R x = (x.1 : E) := rfl
+    (x : closedBall (0 : V) R) : closedBallInclusion V R x = (x.val : E) := rfl
 
 /-- The negation involution on a closed ball `Metric.closedBall (0 : V) R`. -/
 def negClosedBall (V : Submodule ℝ E) (R : ℝ) (x : closedBall (0 : V) R) :
     closedBall (0 : V) R :=
-  ⟨-x.1, by simpa only [mem_closedBall_zero_iff, norm_neg] using x.2⟩
+  ⟨-x.val, by simpa only [mem_closedBall_zero_iff, norm_neg] using x.property⟩
 
 /-- Definitional equality for `TauCeti.negClosedBall`. -/
 theorem negClosedBall_def (V : Submodule ℝ E) (R : ℝ) (x : closedBall (0 : V) R) :
-    (negClosedBall V R x : V) = -x.1 := rfl
+    (negClosedBall V R x : V) = -x.val := rfl
 
 @[simp, grind =] theorem coe_negClosedBall (V : Submodule ℝ E) (R : ℝ)
-    (x : closedBall (0 : V) R) : (negClosedBall V R x : V) = -x.1 := rfl
+    (x : closedBall (0 : V) R) : (negClosedBall V R x : V) = -x.val := rfl
 
 @[simp] theorem negClosedBall_negClosedBall (V : Submodule ℝ E) (R : ℝ)
     (x : closedBall (0 : V) R) : negClosedBall V R (negClosedBall V R x) = x :=
-  Subtype.ext (neg_neg x.1)
+  Subtype.ext (neg_neg x.val)
 
 /-- `TauCeti.negClosedBall` is continuous. -/
 theorem continuous_negClosedBall (V : Submodule ℝ E) (R : ℝ) : Continuous (negClosedBall V R) :=
-  (continuous_subtype_val.neg).subtype_mk _
+  (continuous_subtypeVal.neg).subtype_mk _
 
 /-- The space of continuous odd maps `γ : C(Metric.closedBall (0 : V) R, E)` that agree with the
 canonical inclusion `x ↦ (x : E)` on the boundary sphere `‖x‖ = R`. -/
 def oddBoundaryMapSpace (V : Submodule ℝ E) (R : ℝ) : Set C(closedBall (0 : V) R, E) :=
-  {γ | (∀ x, γ (negClosedBall V R x) = -γ x) ∧ ∀ x, ‖x.1‖ = R → γ x = (x.1 : E)}
+  {γ | (∀ x, γ (negClosedBall V R x) = -γ x) ∧ ∀ x, ‖x.val‖ = R → γ x = (x.val : E)}
 
 /-- Definitional equality for `TauCeti.oddBoundaryMapSpace`. -/
 theorem oddBoundaryMapSpace_def (V : Submodule ℝ E) (R : ℝ) :
     oddBoundaryMapSpace V R =
       {γ : C(closedBall (0 : V) R, E) |
-        (∀ x, γ (negClosedBall V R x) = -γ x) ∧ ∀ x, ‖x.1‖ = R → γ x = (x.1 : E)} := rfl
+        (∀ x, γ (negClosedBall V R x) = -γ x) ∧ ∀ x, ‖x.val‖ = R → γ x = (x.val : E)} := rfl
 
 @[simp, grind =] theorem mem_oddBoundaryMapSpace_iff {V : Submodule ℝ E} {R : ℝ}
     {γ : C(closedBall (0 : V) R, E)} :
     γ ∈ oddBoundaryMapSpace V R ↔
-      (∀ x, γ (negClosedBall V R x) = -γ x) ∧ ∀ x, ‖x.1‖ = R → γ x = (x.1 : E) := Iff.rfl
+      (∀ x, γ (negClosedBall V R x) = -γ x) ∧ ∀ x, ‖x.val‖ = R → γ x = (x.val : E) := Iff.rfl
 
 /-- The canonical inclusion belongs to `TauCeti.oddBoundaryMapSpace V R`. -/
 theorem self_mem_oddBoundaryMapSpace (V : Submodule ℝ E) (R : ℝ) :
@@ -130,8 +135,8 @@ theorem isClosed_oddBoundaryMapSpace (V : Submodule ℝ E) (R : ℝ) :
   have heq : oddBoundaryMapSpace V R =
       (⋂ x : closedBall (0 : V) R,
         {γ : C(closedBall (0 : V) R, E) | γ (negClosedBall V R x) = -γ x}) ∩
-      (⋂ x : closedBall (0 : V) R, ⋂ _ : ‖x.1‖ = R,
-        {γ : C(closedBall (0 : V) R, E) | γ x = (x.1 : E)}) := by ext γ; simp
+      (⋂ x : closedBall (0 : V) R, ⋂ _ : ‖x.val‖ = R,
+        {γ : C(closedBall (0 : V) R, E) | γ x = (x.val : E)}) := by ext γ; simp
   rw [heq]
   exact (isClosed_iInter fun x ↦
       isClosed_eq (continuous_eval_const (negClosedBall V R x)) (continuous_eval_const x).neg).inter
@@ -142,7 +147,8 @@ theorem isClosed_oddBoundaryMapSpace (V : Submodule ℝ E) (R : ℝ) :
 boundary sphere stays inside `TauCeti.oddBoundaryMapSpace V R`. -/
 theorem add_smul_mem_oddBoundaryMapSpace {V : Submodule ℝ E} {R : ℝ}
     {γ W : C(closedBall (0 : V) R, E)} (hγ : γ ∈ oddBoundaryMapSpace V R)
-    (hW_odd : ∀ x, W (negClosedBall V R x) = -W x) (hW_bdry : ∀ x, ‖x.1‖ = R → W x = 0) (t : ℝ) :
+    (hW_odd : ∀ x, W (negClosedBall V R x) = -W x) (hW_bdry : ∀ x, ‖x.val‖ = R → W x = 0)
+    (t : ℝ) :
     γ + t • W ∈ oddBoundaryMapSpace V R :=
   ⟨fun x ↦ by simp [hγ.1 x, hW_odd x, smul_neg]; abel,
     fun x hx ↦ by simp [hγ.2 x hx, hW_bdry x hx]⟩
@@ -237,15 +243,15 @@ theorem exists_odd_tent_pseudogradient {V : Submodule ℝ E} {R : ℝ} {φ : E �
     (hφ : ContDiff ℝ 1 φ) (hφ_even : ∀ x, φ (-x) = φ x) {γ : C(closedBall (0 : V) R, E)}
     (hγ : γ ∈ oddBoundaryMapSpace V R) {A : Set (closedBall (0 : V) R)} (hA : IsCompact A)
     (hA_symm : ∀ x ∈ A, negClosedBall V R x ∈ A)
-    (hA_disj : Disjoint A {x : closedBall (0 : V) R | ‖x.1‖ = R})
+    (hA_disj : Disjoint A {x : closedBall (0 : V) R | ‖x.val‖ = R})
     {m : ℝ} (hm : 0 < m) (hnorm : ∀ x ∈ A, m < ‖fderiv ℝ φ (γ x)‖) :
     ∃ W : C(closedBall (0 : V) R, E),
-      (∀ x, W (negClosedBall V R x) = -W x) ∧ (∀ x, ‖x.1‖ = R → W x = 0) ∧
+      (∀ x, W (negClosedBall V R x) = -W x) ∧ (∀ x, ‖x.val‖ = R → W x = 0) ∧
       (∀ x, ‖W x‖ ≤ 1) ∧ (∀ x, fderiv ℝ φ (γ x) (W x) ≤ 0) ∧
       ∀ x ∈ A, fderiv ℝ φ (γ x) (W x) ≤ -m := by
-  let K₀ : Set (closedBall (0 : V) R) := {x | ‖x.1‖ = R}
+  let K₀ : Set (closedBall (0 : V) R) := {x | ‖x.val‖ = R}
   obtain ⟨W₀, hW₀_K₀, hW₀_norm, hW₀_desc, hW₀_steep⟩ := exists_tent_pseudogradient
-    (isClosed_eq continuous_subtype_val.norm continuous_const) hA hA_disj
+    (isClosed_eq continuous_subtypeVal.norm continuous_const) hA hA_disj
     ((hφ.continuous_fderiv one_ne_zero).comp γ.continuous) hm hnorm
   let W : C(closedBall (0 : V) R, E) :=
     ⟨fun x ↦ (2⁻¹ : ℝ) • (W₀ x - W₀ (negClosedBall V R x)),
@@ -268,7 +274,7 @@ theorem exists_odd_tent_pseudogradient {V : Submodule ℝ E} {R : ℝ} {φ : E �
       -((2⁻¹ : ℝ) • (W₀ x - W₀ (negClosedBall V R x)))
     rw [negClosedBall_negClosedBall, ← smul_neg, neg_sub]
   · change (2⁻¹ : ℝ) • (W₀ x - W₀ (negClosedBall V R x)) = 0
-    have hneg_bdry : negClosedBall V R x ∈ K₀ := by change ‖-x.1‖ = R; rwa [norm_neg]
+    have hneg_bdry : negClosedBall V R x ∈ K₀ := by change ‖-x.val‖ = R; rwa [norm_neg]
     rw [hW₀_K₀ x hx, hW₀_K₀ _ hneg_bdry, sub_self, smul_zero]
   · change ‖(2⁻¹ : ℝ) • (W₀ x - W₀ (negClosedBall V R x))‖ ≤ 1
     rw [norm_smul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2⁻¹)]
@@ -344,7 +350,7 @@ private def RabinowitzAdmissible (V : ℕ → Submodule ℝ E) (R : ℕ → ℝ)
     j ≤ m ∧ γ ∈ oddBoundaryMapSpace (V m) (R m) ∧
     IsOpen Y ∧ IsSymmetric Y ∧ (0 : V m) ∉ closure Y ∧
     krasnoselskiiGenus (closure Y) ≤ ((m - j : ℕ) : ℕ∞) ∧
-    A = γ '' {x : closedBall (0 : V m) (R m) | x.1 ∉ Y}
+    A = γ '' {x : closedBall (0 : V m) (R m) | x.val ∉ Y}
 
 /-- Monotonicity of `RabinowitzAdmissible`: higher index `j₂ ≥ j₁` gives a smaller family. -/
 private theorem rabinowitzAdmissible_mono {V : ℕ → Submodule ℝ E} {R : ℕ → ℝ} {j₁ j₂ : ℕ}
@@ -357,7 +363,7 @@ private theorem rabinowitzAdmissible_mono {V : ℕ → Submodule ℝ E} {R : ℕ
 /-- Every `RabinowitzAdmissible V R j` family is nonempty (`m = j`, `γ = inclusion`, `Y = ∅`). -/
 private theorem exists_rabinowitzAdmissible (V : ℕ → Submodule ℝ E) (R : ℕ → ℝ) (j : ℕ) :
     ∃ A : Set E, RabinowitzAdmissible V R j A :=
-  ⟨closedBallInclusion (V j) (R j) '' {x : closedBall (0 : V j) (R j) | x.1 ∉ (∅ : Set (V j))},
+  ⟨closedBallInclusion (V j) (R j) '' {x : closedBall (0 : V j) (R j) | x.val ∉ (∅ : Set (V j))},
     j, closedBallInclusion (V j) (R j), ∅, le_rfl, self_mem_oddBoundaryMapSpace (V j) (R j),
     isOpen_empty, isSymmetric_empty, by simp, by simp, rfl⟩
 
@@ -491,8 +497,8 @@ private theorem bddAbove_image_of_rabinowitzAdmissible {V : ℕ → Submodule �
   have : ProperSpace (V m) := FiniteDimensional.proper ℝ (V m)
   have : CompactSpace (closedBall (0 : V m) (R m)) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : V m) (R m))
-  have hK_closed : IsClosed {x : closedBall (0 : V m) (R m) | x.1 ∉ Y} :=
-    (hY_open.preimage continuous_subtype_val).isClosed_compl
+  have hK_closed : IsClosed {x : closedBall (0 : V m) (R m) | x.val ∉ Y} :=
+    (hY_open.preimage continuous_subtypeVal).isClosed_compl
   exact ((hK_closed.isCompact.image γ.continuous).image hφ).bddAbove
 
 /-- For `j > Module.finrank ℝ E₁`, every admissible set `A` has `α ≤ sSup (φ '' A)`. -/
@@ -658,11 +664,11 @@ private theorem not_rabinowitzLevel_in_band_of_genus [CompleteSpace E]
       _ ≤ ((m - (j + r) : ℕ) : ℕ∞) + (r : ℕ∞) := add_le_add hY₀_gen hclY₁_gen
       _ = (((m - (j + r)) + r : ℕ) : ℕ∞) := (Nat.cast_add _ _).symm
       _ = ((m - j : ℕ) : ℕ∞) := by congr 1; omega
-  let K : Set (closedBall (0 : V m) (R m)) := {x | x.1 ∉ Ytilde}
-  have hK_closed : IsClosed K := (hYt_open.preimage continuous_subtype_val).isClosed_compl
+  let K : Set (closedBall (0 : V m) (R m)) := {x | x.val ∉ Ytilde}
+  have hK_closed : IsClosed K := (hYt_open.preimage continuous_subtypeVal).isClosed_compl
   have hK_comp : IsCompact K := hK_closed.isCompact
   have hK_symm : ∀ x ∈ K, negClosedBall (V m) (R m) x ∈ K := fun x hx hmem ↦
-    hx (by simpa using hYt_symm (-x.1) hmem)
+    hx (by simpa using hYt_symm (-x.val) hmem)
   have hK_adm : ∀ γ ∈ oddBoundaryMapSpace (V m) (R m), RabinowitzAdmissible V R j (γ '' K) :=
     fun γ hγ ↦ ⟨m, γ, Ytilde, by omega, hγ, hYt_open, hYt_symm, h0_not_clYt, hYt_gen, rfl⟩
   have hK_nonempty : K.Nonempty := by
@@ -707,17 +713,17 @@ private theorem not_rabinowitzLevel_in_band_of_genus [CompleteSpace E]
     hK_closed.inter (isClosed_le continuous_const (hφ.continuous.comp γ_star.continuous))
   have hA_star_symm : ∀ x ∈ A_star, negClosedBall (V m) (R m) x ∈ A_star := fun x ⟨hxK, hxval⟩ ↦
     ⟨hK_symm x hxK, by rw [hγ_star_mem.1 x, hφ_even (γ_star x)]; exact hxval⟩
-  have hA_star_disj : Disjoint A_star {x : closedBall (0 : V m) (R m) | ‖x.1‖ = R m} := by
-    rw [disjoint_left]; intro x ⟨_, hxval⟩ hbdry; have hbdry' : ‖x.1‖ = R m := hbdry
+  have hA_star_disj : Disjoint A_star {x : closedBall (0 : V m) (R m) | ‖x.val‖ = R m} := by
+    rw [disjoint_left]; intro x ⟨_, hxval⟩ hbdry; have hbdry' : ‖x.val‖ = R m := hbdry
     have hφx : φ (γ_star x) ≤ 0 := by
       rw [hγ_star_mem.2 x hbdry']
-      exact hneg_bdry m (x.1 : E) x.1.2 (by change R m ≤ ‖x.1‖; exact hbdry'.ge)
+      exact hneg_bdry m (x.val : E) x.val.property (by change R m ≤ ‖x.val‖; exact hbdry'.ge)
     linarith
   have hA_star_grad : ∀ x ∈ A_star, (3 / 2) * δ < ‖fderiv ℝ φ (γ_star x)‖ := by
     intro x ⟨hxK, hxval⟩
-    have hx_ball : x.1 ∈ ball (0 : V m) (R m) := by
+    have hx_ball : x.val ∈ ball (0 : V m) (R m) := by
       rw [mem_ball_zero_iff]
-      exact lt_of_le_of_ne (mem_closedBall_zero_iff.mp x.2) fun heq ↦
+      exact lt_of_le_of_ne (mem_closedBall_zero_iff.mp x.property) fun heq ↦
         (disjoint_left.mp hA_star_disj ⟨hxK, hxval⟩) heq
     have hγ_star_out : γ_star x ∉ thickening d₀ Kc := by
       intro hmem; obtain ⟨z, hzKc, hdist_z⟩ := mem_thickening_iff.mp hmem
@@ -740,15 +746,15 @@ private theorem not_rabinowitzLevel_in_band_of_genus [CompleteSpace E]
       hA_star_disj (by positivity) hA_star_grad
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have : Nonempty K := hK_nonempty.to_subtype
-  let inclK : C(K, closedBall (0 : V m) (R m)) := ⟨Subtype.val, continuous_subtype_val⟩
+  let inclK : C(K, closedBall (0 : V m) (R m)) := ⟨Subtype.val, continuous_subtypeVal⟩
   let γ_K : C(K, E) := γ_star.comp inclK; let W_K : C(K, E) := W.comp inclK
   have hpathSup_eq (γ : C(closedBall (0 : V m) (R m), E)) :
       pathSupremum φ (γ.comp inclK) = Ψ γ := by
     rw [pathSupremum_def]; congr 1; ext y; simp [inclK, Set.mem_range, Set.mem_image]
   obtain ⟨t, ht_pos, ht_deform⟩ := exists_pathSupremum_add_smul_le hφ hδ_pos (γ₀ := γ_K) (W := W_K)
-    (fun w ↦ hW_desc w.1) (fun w hw ↦ by
+    (fun w ↦ hW_desc w.val) (fun w hw ↦ by
       rw [hpathSup_eq γ_star] at hw
-      have hst : fderiv ℝ φ (γ_K w) (W_K w) ≤ -((3 / 2) * δ) := hW_steep w.1 ⟨w.2, hw⟩
+      have hst : fderiv ℝ φ (γ_K w) (W_K w) ≤ -((3 / 2) * δ) := hW_steep w.val ⟨w.property, hw⟩
       linarith)
   have hcomp_eq : (γ_star + t • W).comp inclK = γ_K + t • W_K := by ext w; rfl
   rw [← hcomp_eq, hpathSup_eq (γ_star + t • W), hpathSup_eq γ_star] at ht_deform
@@ -903,11 +909,11 @@ theorem exists_symmetricMountainPass_barrier_witness :
         rw [Finset.sum_cons, Finset.sum_cons]
         change (g a • lp.single (2 : ENNReal) a (1 : ℝ) +
           ∑ j ∈ t, g j • lp.single (2 : ENNReal) j (1 : ℝ) : E) i = _
-        rw [lp.coeFn_add, Pi.add_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, ih]
+        rw [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ih]
     have hlin : LinearIndependent ℝ (fun n : ℕ ↦ lp.single (2 : ENNReal) n (1 : ℝ)) := by
       refine linearIndependent_iff'.mpr fun s g hsum i hi ↦ ?_
       have hval := congrArg (fun f : E ↦ (f : ℕ → ℝ) i) hsum
-      rw [hsum_eval s g i, lp.coeFn_zero, Pi.zero_apply] at hval
+      rw [hsum_eval s g i, FunLike.coe_zero, Pi.zero_apply] at hval
       have hsingle : ∀ j ∈ s, g j * (lp.single (2 : ENNReal) j (1 : ℝ) : E) i =
           if j = i then g i else 0 := fun j _ ↦ by
         split_ifs with hji

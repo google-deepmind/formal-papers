@@ -59,6 +59,11 @@ $\ell^2(\mathbb{N}, \mathbb{C})$ and $\mathbb{C}^2$.
   `ContinuousLinearMap.zero_mem_interior_essentialNumericalRange_quadCycleL2`,
   `ContinuousLinearMap.essentialNumericalRange_one_finTwo`: infinite- and finite-dimensional
   non-vacuity witnesses.
+
+## References
+
+* Vladimir Müller, Yuri Tomilov, *On regularity of compressions and diagonals of operator
+  functions*, arXiv:2512.15467 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,10 +119,10 @@ private noncomputable def orthonormalStepSeq {P : ℕ → H → Prop}
   | 0 => ⟨Fin.elim0, by simp, fun i ↦ Fin.elim0 i⟩
   | n + 1 =>
     let prev := orthonormalStepSeq step n
-    let hchoose := step n prev.1
+    let hchoose := step n prev.val
     let x := Classical.choose hchoose
     have hx := Classical.choose_spec hchoose
-    ⟨Fin.snoc prev.1 x, by
+    ⟨Fin.snoc prev.val x, by
       refine ⟨orthonormal_iff_ite.mpr fun i j ↦ ?_, fun i ↦ ?_⟩
       · refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j
         · simp only [Fin.snoc_last, ↓reduceIte, inner_self_eq_norm_sq_to_K]
@@ -127,42 +132,43 @@ private noncomputable def orthonormalStepSeq {P : ℕ → H → Prop}
         · simp only [Fin.snoc_castSucc, Fin.snoc_last, Fin.castSucc_ne_last, ↓reduceIte]
           exact hx.2.1 i'
         · simp only [Fin.snoc_castSucc, Fin.castSucc_inj]
-          exact orthonormal_iff_ite.mp prev.2.1 i' j'
+          exact orthonormal_iff_ite.mp prev.property.1 i' j'
       · refine Fin.lastCases ?_ (fun i' ↦ ?_) i
         · simpa [Fin.snoc_last] using hx.2.2
-        · simpa [Fin.snoc_castSucc, Fin.val_castSucc] using prev.2.2 i'⟩
+        · simpa [Fin.snoc_castSucc, Fin.val_castSucc] using prev.property.2 i'⟩
 
 private lemma exists_orthonormal_nat_of_step {P : ℕ → H → Prop}
     (step : ∀ (n : ℕ) (f : Fin n → H),
       ∃ x : H, ‖x‖ = 1 ∧ (∀ i : Fin n, ⟪f i, x⟫_ℂ = 0) ∧ P n x) :
     ∃ u : ℕ → H, Orthonormal ℂ u ∧ ∀ n, P n (u n) := by
   have hcompat : ∀ (n : ℕ) (i : Fin n),
-      (orthonormalStepSeq step (n + 1)).1 i.castSucc = (orthonormalStepSeq step n).1 i :=
+      (orthonormalStepSeq step (n + 1)).val i.castSucc = (orthonormalStepSeq step n).val i :=
     fun _ _ ↦ by simp [orthonormalStepSeq, Fin.snoc_castSucc]
   have hle : ∀ {m n : ℕ} (h : m ≤ n) (i : Fin m),
-      (orthonormalStepSeq step n).1 (Fin.castLE h i) = (orthonormalStepSeq step m).1 i := by
+      (orthonormalStepSeq step n).val (Fin.castLE h i) = (orthonormalStepSeq step m).val i := by
     intro m n h
     induction h with
     | refl => intro i; rfl
     | @step k hk ih =>
       intro i
       simpa [Fin.castLE_succ] using (hcompat k (Fin.castLE hk i)).trans (ih i)
-  refine ⟨fun n ↦ (orthonormalStepSeq step (n + 1)).1 (Fin.last n),
+  refine ⟨fun n ↦ (orthonormalStepSeq step (n + 1)).val (Fin.last n),
     orthonormal_iff_ite.mpr fun i j ↦ ?_,
-    fun n ↦ (orthonormalStepSeq step (n + 1)).2.2 (Fin.last n)⟩
+    fun n ↦ (orthonormalStepSeq step (n + 1)).property.2 (Fin.last n)⟩
   rcases lt_trichotomy i j with hij | rfl | hji
-  · have hi : (orthonormalStepSeq step (j + 1)).1 ⟨i, Nat.lt_succ_of_lt hij⟩ =
-        (orthonormalStepSeq step (i + 1)).1 (Fin.last i) :=
+  · have hi : (orthonormalStepSeq step (j + 1)).val ⟨i, Nat.lt_succ_of_lt hij⟩ =
+        (orthonormalStepSeq step (i + 1)).val (Fin.last i) :=
       hle (Nat.succ_le_succ hij.le) (Fin.last i)
-    rw [← hi, orthonormal_iff_ite.mp (orthonormalStepSeq step (j + 1)).2.1
+    rw [← hi, orthonormal_iff_ite.mp (orthonormalStepSeq step (j + 1)).property.1
       ⟨i, Nat.lt_succ_of_lt hij⟩ (Fin.last j)]
     simp [Fin.ext_iff, hij.ne]
-  · rw [orthonormal_iff_ite.mp (orthonormalStepSeq step (i + 1)).2.1 (Fin.last i) (Fin.last i)]
+  · rw [orthonormal_iff_ite.mp (orthonormalStepSeq step (i +
+      1)).property.1 (Fin.last i) (Fin.last i)]
     simp
-  · have hj : (orthonormalStepSeq step (i + 1)).1 ⟨j, Nat.lt_succ_of_lt hji⟩ =
-        (orthonormalStepSeq step (j + 1)).1 (Fin.last j) :=
+  · have hj : (orthonormalStepSeq step (i + 1)).val ⟨j, Nat.lt_succ_of_lt hji⟩ =
+        (orthonormalStepSeq step (j + 1)).val (Fin.last j) :=
       hle (Nat.succ_le_succ hji.le) (Fin.last j)
-    rw [← hj, orthonormal_iff_ite.mp (orthonormalStepSeq step (i + 1)).2.1
+    rw [← hj, orthonormal_iff_ite.mp (orthonormalStepSeq step (i + 1)).property.1
       (Fin.last i) ⟨j, Nat.lt_succ_of_lt hji⟩]
     simp [Fin.ext_iff, hji.ne']
 
@@ -575,7 +581,7 @@ theorem essentialNumericalRange_compression_of_finiteCodim (T : H →L[ℂ] H)
   rw [mem_essentialNumericalRange_iff_forall_finiteCodim]
   intro ε hε N hN hNcodim
   let N' : Submodule ℂ H := N.map M.subtype
-  have hN'closed : IsClosed (N' : Set H) := hM.isClosedMap_subtype_val _ hN
+  have hN'closed : IsClosed (N' : Set H) := hM.isClosedMap_subtypeVal _ hN
   have hN'codim : FiniteDimensional ℂ (H ⧸ N') := by
     have hN'le : N' ≤ M := Submodule.map_subtype_le M N
     let q : (H ⧸ N') →ₗ[ℂ] (H ⧸ M) := Submodule.mapQ N' M LinearMap.id hN'le
@@ -588,7 +594,7 @@ theorem essentialNumericalRange_compression_of_finiteCodim (T : H →L[ℂ] H)
       exact M.sub_mem hyM (hN'le ((Submodule.Quotient.eq N').mp hyx))
     have : FiniteDimensional ℂ (LinearMap.ker q) := by
       let e : (M ⧸ N) →ₗ[ℂ] LinearMap.ker q := Submodule.liftQ N
-        { toFun := fun m ↦ ⟨N'.mkQ (m : H), by rw [hker]; exact ⟨m, m.2, rfl⟩⟩
+        { toFun := fun m ↦ ⟨N'.mkQ (m : H), by rw [hker]; exact ⟨m, m.property, rfl⟩⟩
           map_add' := fun _ _ ↦ by ext; simp
           map_smul' := fun _ _ ↦ by ext; simp }
         (fun m hm ↦ by
@@ -998,7 +1004,7 @@ lemma quadWeight_def (n : ℕ) :
   interval_cases h : n % 4 <;> simp [quadWeight, h]
 
 /-- Linear map underlying `quadCycleL2`. -/
-def quadCycleL2LM : lp (fun _ : ℕ ↦ ℂ) 2 →ₗ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
+noncomputable def quadCycleL2LM : lp (fun _ : ℕ ↦ ℂ) 2 →ₗ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
   toFun f :=
     ⟨fun n ↦ quadWeight n * f n, by
       have hf := (lp.memℓp f).summable (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)

@@ -14,7 +14,7 @@ regularizations (`axisSatDiffLinear`) and augmented homogeneous-coordinate affin
 matrices (`satAffineBlockMatrix`, `axisSatAffineBlockMatrix`) inside
 `namespace NumericalAnalysis.SummationByParts`:
 
-1. **General upper-triangular affine block matrices** (`\label{def:sbp-affine-block-general}`):
+1. **General upper-triangular affine block matrices**:
    `affineBlockMatrix`, entry and homomorphism laws (`affineBlockMatrix_map`), homogeneous action
    (`affineBlockMatrix_mulVec_snoc`), bridges `satAffineBlockMatrix_eq_affineBlockMatrix` and
    `axisSatAffineBlockMatrix_eq_affineBlockMatrix`, unconditional unit eigenvalue
@@ -22,20 +22,20 @@ matrices (`satAffineBlockMatrix`, `axisSatAffineBlockMatrix`) inside
    `hasEigenvalue_affineBlockMatrix_iff`, and determinant unit equivalence
    `isUnit_det_affineBlockMatrix_iff`.
 2. **Multidimensional fiber-restriction and SAT positivity**
-   (`\label{thm:sbp-tensor-fiber-spectrum}`, `\label{thm:sbp-tensor-sat-spectrum}`):
+:
    exact eigenvalue equivalence `hasEigenvalue_axisDiffMatrix_iff` over any field `K` (plus
    complex and SAT specializations `hasEigenvalue_axisDiffMatrix_complex_iff`,
    `hasEigenvalue_axisSatDiffLinear_iff`, `hasEigenvalue_axisSatDiffLinear_real_iff`),
    multidimensional spectral non-negativity `axisSatDiffLinear_eigenvalue_re_nonneg`, strict
    multidimensional `SBP121` spectral positivity `axisSatDiffLinear_sbp121_eigenvalue_re_pos`,
    and invertibility `isUnit_det_axisSatDiffLinear_sbp121`, `isUnit_det_axisSatDiffLinear_sbp242`.
-3. **1D and multidimensional SAT affine block spectra** (`\label{thm:sbp-affine-block-spectrum}`):
+3. **1D and multidimensional SAT affine block spectra**:
    exact spectrum characterizations `hasEigenvalue_satAffineBlockMatrix_iff` and
    `hasEigenvalue_axisSatAffineBlockMatrix_iff`, unconditional real/complex unit eigenvalues, strict
    spectral positivity for `SBP121` (`satAffineBlockMatrix_sbp121_eigenvalue_re_pos`,
    `axisSatAffineBlockMatrix_sbp121_eigenvalue_re_pos`), and determinant invertibility for `SBP121`
    and `SBP242`.
-4. **Non-vacuity and sharpness witnesses** (`\label{thm:sbp-sat-spectrum-witnesses}`):
+4. **Non-vacuity and sharpness witnesses**:
    proofs that 2-node `SBP121` at `σ₀ = 1` (1D and `2 × 2`) has zero real eigenvalues while
    admitting the genuine complex eigenvalue `1 + Complex.I`, that `2 × 2` `SBP121`
    `axisSatAffineBlockMatrix` lifts zero modes and has eigenvalues `1` and `1 + Complex.I`, and
@@ -66,6 +66,12 @@ matrices (`satAffineBlockMatrix`, `axisSatAffineBlockMatrix`) inside
   `sbp121_2x2_axisSatDiffLinear_no_real_eigenvalues`,
   `sbp121_2x2_axisSatAffineBlockMatrix_spectrum_witness`,
   `axisSatAffineBlockMatrix_sigma_zero_eigenvalue_zero_witness`.
+
+## References
+
+* A. Rothkopf, W. A. Horowitz, J. Nordström, *Exact symmetry conservation and automatic mesh
+  refinement in discrete initial boundary value problems*, arXiv:2404.18676 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

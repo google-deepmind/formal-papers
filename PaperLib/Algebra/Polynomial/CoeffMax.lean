@@ -52,6 +52,8 @@ pointwise polynomial evaluation at nonnegative elements `0 ≤ x` of an ordered 
   lattices). ISBN: 978-0-8218-1025-5.
 * N. Bourbaki, *Algebra II. Chapters 4–7*, Elements of Mathematics, Springer-Verlag, Berlin, 1990,
   Ch. IV, §1, Ch. VI, §1–2. ISBN: 3-540-19375-8.
+* Nathaniel Glover, Jan Hoffmann, *LFPL: Revisited and Mechanized*, arXiv:2605.12893 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -91,7 +93,7 @@ theorem coeff_coeffMax (p q : _root_.Polynomial R) (n : ℕ) :
   unfold coeffMax
   rw [_root_.Polynomial.finsetSum_coeff]
   simp only [_root_.Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hn
   · rfl
   · simp only [Finset.mem_union, not_or, _root_.Polynomial.mem_support_iff, not_not] at hn
@@ -221,7 +223,7 @@ theorem coeff_coeffMin (p q : _root_.Polynomial R) (n : ℕ) :
   unfold coeffMin
   rw [_root_.Polynomial.finsetSum_coeff]
   simp only [_root_.Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hn
   · rfl
   · simp only [Finset.mem_union, not_or, _root_.Polynomial.mem_support_iff, not_not] at hn

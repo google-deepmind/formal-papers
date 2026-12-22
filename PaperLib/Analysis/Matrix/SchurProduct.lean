@@ -49,6 +49,11 @@ module develops:
 
 - R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis* (Cambridge University Press, 1991),
   Chapter 5, Section 5.1 (Lemma 5.1.3) and Section 5.2 (Theorem 5.2.1 and Corollary 5.2.2).
+
+## References
+
+* Ilya Archakov, Peter Reinhard Hansen, *Fast inversion of the generalized Fisher transformation
+  of correlation matrices*, arXiv:2609.19028 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

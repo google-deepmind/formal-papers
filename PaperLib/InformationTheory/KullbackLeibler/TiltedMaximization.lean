@@ -27,6 +27,11 @@ axioms:
 * `InformationTheory.tiltedKl` and `InformationTheory.existsUnique_tiltedKl_eq`: strict
   antitonicity, continuity, vanishing at infinity, and existence/uniqueness of the positive
   inverse-temperature multiplier `lam > 0` matching a prescribed KL radius.
+
+## References
+
+* Shenglun Yi, Mattia Zorzi, *Robust fixed-lag smoothing under model perturbations*,
+  arXiv:2210.16802 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

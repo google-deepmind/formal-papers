@@ -97,6 +97,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   DOI: 10.1002/0471249688.
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004.
   DOI: 10.1017/cbo9780511804441.
+* Mohsen Hariri, Michael Hinczewski, Jing Ma, Vipin Chaudhary, *Ranking Reasoning LLMs under
+  Test-Time Scaling*, arXiv:2603.10960 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

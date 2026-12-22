@@ -54,6 +54,9 @@ with its measurability and unit normalization $\int_E f_S(x)\,\mathrm{d}\nu(x) =
   doi:10.1002/9781118575574.
 - B. W. Silverman, *Density Estimation for Statistics and Data Analysis*, Routledge / Chapman &
   Hall, 2018, doi:10.1201/9781315140919.
+* Yury Zabegaev, Inga Berre, Eirik Keilegavlen, *Data-driven linear solver selection and
+  performance tuning for multiphysics simulations in porous media*, arXiv:2510.04920 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

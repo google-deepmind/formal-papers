@@ -44,6 +44,11 @@ codegree Turán numbers for hypergraph families and single hypergraphs:
 - `TauCeti.UniformHypergraph.minCodegreeTuranNumber`, `minPosCodegreeTuranNumber`,
   `singleMinCodegreeTuranNumber`, `singleMinPosCodegreeTuranNumber`,
   `minCodegreeTuranNumber_le_minPosCodegreeTuranNumber`, `isFree_pair_iff`
+
+## References
+
+* Levente Bodnár, Jun Gao, Oleg Pikhurko, Mingyuan Rong, Shumin Sun, *Strong non-principality of
+  positive codegree Turán density*, arXiv:2606.20494 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,7 +365,7 @@ lemma minPosCodegree_le_codegree [DecidableEq V] {H : UniformHypergraph r V} {S 
 @[simp] lemma minPosCodegree_eq_zero_iff [DecidableEq V] {H : UniformHypergraph r V} :
     H.minPosCodegree = 0 ↔ H.edges = ∅ := by
   have h := minPosCodegree_pos_iff (H := H)
-  rw [Nat.pos_iff_ne_zero, Finset.nonempty_iff_ne_empty] at h
+  rw [Nat.pos_iff_ne_zero, ← Finset.ne_empty_iff_nonempty] at h
   exact not_iff_not.mp h
 
 /-- When `H.edges.Nonempty`, `k ≤ H.minPosCodegree` iff every `(r - 1)`-subset of positive

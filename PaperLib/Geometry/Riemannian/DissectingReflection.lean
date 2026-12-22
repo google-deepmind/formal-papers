@@ -64,6 +64,8 @@ reflections on connected and simply connected smooth Riemannian manifolds:
   Res. Not. IMRN (2022), Theorem 3.
 - D. V. Alekseevsky, A. Kriegl, M. Losik, and P. W. Michor, *Reflection groups on Riemannian
   manifolds*, Ann. Mat. Pura Appl. 186 (2007), 25–58, Theorem 2.8.
+* Suyoung Choi, Tao Gong, *On Sections of Quotient maps by Isometries*, arXiv:2609.26452 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -515,7 +517,7 @@ theorem exists_normalBall_halfSpaces_of_codim_one [ConnectedSpace M] [FaithfulSM
   have : Nontrivial Wᗮ := Module.nontrivial_of_finrank_pos (by omega : 0 < Module.finrank ℝ Wᗮ)
   obtain ⟨u₀, hu₀⟩ := exists_ne (0 : Wᗮ)
   let n_x : TangentSpace I x := ‖(u₀ : TangentSpace I x)‖⁻¹ • (u₀ : TangentSpace I x)
-  have hn_orth : n_x ∈ Wᗮ := Wᗮ.smul_mem _ u₀.2
+  have hn_orth : n_x ∈ Wᗮ := Wᗮ.smul_mem _ u₀.property
   have hn_norm : ‖n_x‖ = 1 := by
     rw [norm_smul, norm_inv, Real.norm_of_nonneg (norm_nonneg _),
       inv_mul_cancel₀ (norm_ne_zero_iff.2 (Subtype.coe_ne_coe.mpr hu₀))]
@@ -810,7 +812,7 @@ theorem dissecting_two_components
     rcases eq_empty_or_eq_empty_of_invariant_open_partition hiso hr1 hrr
         (hA_open.union hA'_open) hU_sdiff_open disjoint_sdiff_self_right
         (union_sdiff_cancel (union_subset hA_sub hA'_sub)) hAA'_inv with h0 | hsdiff0
-    · exact ((Set.nonempty_iff_ne_empty.1 ⟨y₀, Or.inl hy₀A⟩) h0).elim
+    · exact ((Set.ne_empty_iff_nonempty.2 ⟨y₀, Or.inl hy₀A⟩) h0).elim
     · rw [sdiff_eq_empty] at hsdiff0
       exact Subset.antisymm (union_subset hA_sub hA'_sub) hsdiff0
   have himg_A' : (fun y ↦ r • y) '' A' = A := by
@@ -896,8 +898,8 @@ theorem dissecting_natCard_connectedComponents
       · exact Or.inl ⟨⟨x, hSU hxS⟩, hx₁, rfl⟩
       · exact Or.inr ⟨⟨x, hSU hxS⟩, hx₂, rfl⟩
     obtain ⟨_, hxS, ⟨u₁, hu₁, rfl⟩, ⟨u₂, hu₂, heq⟩⟩ :=
-      hS_pre _ _ (hU_open.isOpenMap_subtype_val O₁ hO₁) (hU_open.isOpenMap_subtype_val O₂ hO₂)
-        hcovM ⟨z₁.1, hz₁S, z₁, hz₁O₁, rfl⟩ ⟨z₂.1, hz₂S, z₂, hz₂O₂, rfl⟩
+      hS_pre _ _ (hU_open.isOpenMap_subtypeVal O₁ hO₁) (hU_open.isOpenMap_subtypeVal O₂ hO₂)
+        hcovM ⟨z₁.val, hz₁S, z₁, hz₁O₁, rfl⟩ ⟨z₂.val, hz₂S, z₂, hz₂O₂, rfl⟩
     exact ⟨u₁, hxS, hu₁, Subtype.ext heq ▸ hu₂⟩
   have hsub_pos : U_pos ⊆ U := fun _ hz ↦ hunion.subset (Or.inl hz)
   have hsub_neg : U_neg ⊆ U := fun _ hz ↦ hunion.subset (Or.inr hz)
@@ -1075,8 +1077,8 @@ theorem isDissecting_of_simplyConnectedSpace [SimplyConnectedSpace M] [FaithfulS
   have hH₁c_dense : Dense (H₁ᶜ : Set M) :=
     (dense_compl_fixedBy_of_ne_one hiso hr1).mono hcompl_sub_H₁c
   let x₀ : H₁ := ⟨x₀_val, hx₀_fix, hx₀_codim⟩
-  let D : ∀ x : H₁, CodimOneHalfBallData r H₁ x.1 := fun x ↦
-    (exists_codimOneHalfBallData hiso hr1 x.2 Filter.univ_mem).choose
+  let D : ∀ x : H₁, CodimOneHalfBallData r H₁ x.val := fun x ↦
+    (exists_codimOneHalfBallData hiso hr1 x.property Filter.univ_mem).choose
   let U : Option H₁ → Set M
     | none => H₁ᶜ
     | some x => (D x).W
@@ -1198,23 +1200,23 @@ theorem isDissecting_of_simplyConnectedSpace [SimplyConnectedSpace M] [FaithfulS
   let Z := TauCeti.fiberBundleCoreOfGroupCocycle U c hc ℤˣ hU indexAt hindex hcontinuous
   have hcov : IsCoveringMap (π ℤˣ Z.Fiber) := FiberBundle.isCoveringMap
   obtain ⟨s, ⟨_, hs_proj⟩, _⟩ :=
-    hcov.existsUnique_continuousMap_lifts (ContinuousMap.id M) x₀.1 ⟨x₀.1, (1 : ℤˣ)⟩ rfl
-  have hs_fst : ∀ y : M, (s y).1 = y := fun y ↦ congrFun hs_proj y
-  let τ : ↥(H₁ᶜ) → ℤˣ := fun y ↦ (Z.localTriv none (s y.1)).2
+    hcov.existsUnique_continuousMap_lifts (ContinuousMap.id M) x₀.val ⟨x₀.val, (1 : ℤˣ)⟩ rfl
+  have hs_fst : ∀ y : M, (s y).proj = y := fun y ↦ congrFun hs_proj y
+  let τ : ↥(H₁ᶜ) → ℤˣ := fun y ↦ (Z.localTriv none (s y.val)).2
   have hτ_cont : Continuous τ :=
     continuous_snd.comp ((Z.localTriv none).continuousOn.comp_continuous
-      (s.continuous.comp continuous_subtype_val) fun y ↦ by
+      (s.continuous.comp continuous_subtypeVal) fun y ↦ by
         rw [Z.mem_localTriv_source, TauCeti.fiberBundleCoreOfGroupCocycle_localTriv_baseSet,
-          hs_fst y.1]; exact y.2)
-  let v₀ : ℤˣ := (Z.localTriv (some x₀) (s x₀.1)).2
-  have hsx₀_src : s x₀.1 ∈ (Z.localTriv (some x₀)).source := by
+          hs_fst y.val]; exact y.property)
+  let v₀ : ℤˣ := (Z.localTriv (some x₀) (s x₀.val)).2
+  have hsx₀_src : s x₀.val ∈ (Z.localTriv (some x₀)).source := by
     rw [Z.mem_localTriv_source, TauCeti.fiberBundleCoreOfGroupCocycle_localTriv_baseSet,
-      hs_fst x₀.1]; exact (D x₀).mem_W
-  have hg_contAt : ContinuousAt (fun y : M ↦ (Z.localTriv (some x₀) (s y)).2) x₀.1 :=
+      hs_fst x₀.val]; exact (D x₀).mem_W
+  have hg_contAt : ContinuousAt (fun y : M ↦ (Z.localTriv (some x₀) (s y)).2) x₀.val :=
     continuous_snd.continuousAt.comp
       (((Z.localTriv (some x₀)).continuousOn.continuousAt
         ((Z.localTriv (some x₀)).open_source.mem_nhds hsx₀_src)).comp s.continuous.continuousAt)
-  have hB₀_nhds : ((D x₀).W ∩ {y : M | (Z.localTriv (some x₀) (s y)).2 = v₀}) ∈ 𝓝 x₀.1 :=
+  have hB₀_nhds : ((D x₀).W ∩ {y : M | (Z.localTriv (some x₀) (s y)).2 = v₀}) ∈ 𝓝 x₀.val :=
     Filter.inter_mem ((D x₀).isOpen_W.mem_nhds (D x₀).mem_W)
       (hg_contAt ((isOpen_discrete ({v₀} : Set ℤˣ)).mem_nhds rfl))
   obtain ⟨y_pos, ⟨hy_pos_W, hy_pos_v₀⟩, hy_pos_mem⟩ :=
@@ -1226,7 +1228,7 @@ theorem isDissecting_of_simplyConnectedSpace [SimplyConnectedSpace M] [FaithfulS
   have hcoord_rel : ∀ {y : M} (hyW : y ∈ (D x₀).W) (hyH₁ : y ∉ H₁),
       τ ⟨y, hyH₁⟩ = c (some x₀) none y * (Z.localTriv (some x₀) (s y)).2 := by
     intro y hyW hyH₁
-    have hbase₁ : (s y).1 ∈ (Z.localTriv (some x₀)).baseSet := by
+    have hbase₁ : (s y).proj ∈ (Z.localTriv (some x₀)).baseSet := by
       rw [TauCeti.fiberBundleCoreOfGroupCocycle_localTriv_baseSet, hs_fst y]; exact hyW
     have happ := (Z.localTriv (some x₀)).coordChange_apply_snd (Z.localTriv none) hbase₁
     change τ ⟨y, hyH₁⟩ = _
@@ -1383,10 +1385,10 @@ theorem reflectAxis_dissecting_witness :
     fun w ↦ plane2Axis2.reflection_eq_self_iff w
   let lequiv : fixedTangentSubspace 𝓘(ℝ, Plane2) ({r} : Set (Multiplicative (ZMod 2))) (0 : Plane2)
       ≃ₗ[ℝ] plane2Axis2 :=
-    { toFun := fun v ↦ ⟨show Plane2 from v.1,
-        (hmem_ax _).1 ((linearInvolutionAction_mem_fixedTangent_zero L hL v.1).1 v.2)⟩
-      invFun := fun w ↦ ⟨show TangentSpace 𝓘(ℝ, Plane2) 0 from w.1,
-        (linearInvolutionAction_mem_fixedTangent_zero L hL _).2 ((hmem_ax _).2 w.2)⟩
+    { toFun := fun v ↦ ⟨show Plane2 from v.val,
+        (hmem_ax _).1 ((linearInvolutionAction_mem_fixedTangent_zero L hL v.val).1 v.property)⟩
+      invFun := fun w ↦ ⟨show TangentSpace 𝓘(ℝ, Plane2) 0 from w.val,
+        (linearInvolutionAction_mem_fixedTangent_zero L hL _).2 ((hmem_ax _).2 w.property)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl

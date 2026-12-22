@@ -38,6 +38,11 @@ parameters $\theta > 0$ (and in particular $\theta^2 = 1 / m$ for $m \in \mathbb
   `ThetaExpansion.iterate_gaussMap_eq_inv_add`: non-terminating $\theta$-expansions, orbit
   non-vanishing equivalence, shift invariance, floor representation, and the continued-fraction
   step recurrence $T_\theta^n(x) = 1 / (a_{n+1}\theta + T_\theta^{n+1}(x))$.
+
+## References
+
+* Andreas Rusu, Gabriela Ileana Sebe, *Hausdorff Dimension of Growth Rate Level Sets in
+  $θ$-expansions*, arXiv:2604.00587 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

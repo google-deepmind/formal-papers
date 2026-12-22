@@ -47,6 +47,11 @@ act by left multiplication `leftMulIsometry g` for a unique `g : G`.
   existential form.
 - Concrete witnesses on `Multiplicative ℝ`, `Circle`, and Euclidean `ℝ` (sharpness of
   rigidification).
+
+## References
+
+* Timur Oikhberg, Mary Angelica Tursi, *Lattice renormings of $C_0(X)$ spaces*, arXiv:2405.11148
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,12 +376,12 @@ theorem exists_rigidifyingSeq (G : Type*) [Group G] [TopologicalSpace G]
       have hne_sub : Nonempty ({(1 : G)}ᶜ : Set G) := hne.to_subtype
       obtain ⟨t, ht⟩ := TopologicalSpace.exists_dense_seq ({(1 : G)}ᶜ : Set G)
       have htd : Dense (Set.range t) := ht
-      refine ⟨fun n ↦ (t n).1, Dense.mono Set.subset_union_right ?_, fun _ n ↦ (t n).2⟩
+      refine ⟨fun n ↦ (t n).val, Dense.mono Set.subset_union_right ?_, fun _ n ↦ (t n).property⟩
       rw [dense_iff_inter_open]; intro U hUo hUne
       obtain ⟨x, hxU, hxC⟩ := hdenseC.inter_open_nonempty U hUo hUne
       obtain ⟨_, hyU, n, htn⟩ :=
-        htd.inter_open_nonempty _ (hUo.preimage continuous_subtype_val) ⟨⟨x, hxC⟩, hxU⟩
-      exact ⟨(t n).1, by simpa [htn] using hyU, Set.mem_range_self n⟩
+        htd.inter_open_nonempty _ (hUo.preimage continuous_subtypeVal) ⟨⟨x, hxC⟩, hxU⟩
+      exact ⟨(t n).val, by simpa [htn] using hyU, Set.mem_range_self n⟩
 
 /-- Rigidifying sequence `s : ℕ → G` with `{1} ∪ Set.range s` dense in `G` and `s n ≠ 1`
 for every `n : ℕ` whenever `Nontrivial G`. -/

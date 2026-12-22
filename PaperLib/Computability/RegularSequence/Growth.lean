@@ -49,6 +49,8 @@ All results hold under standard Lean axioms.
   **98** (1992), 163–197, `doi:10.1016/0304-3975(92)90001-v`.
 - J.-P. Allouche and J. Shallit, *Automatic Sequences: Theory, Applications, Generalizations*,
   Cambridge University Press, Cambridge, 2003, Chapter 16, `doi:10.1017/cbo9780511546563`.
+* Bartosz Sobolewski, Maciej Ulas, *Solutions of certain meta-Fibonacci recurrences*,
+  arXiv:2204.04011 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -79,20 +81,20 @@ private lemma exists_norm_le_mul_pow_digits {k : ℕ} (hk : 2 ≤ k) {M : Type*}
     le_antisymm (hs₀_span ▸ Submodule.span_mono (Finset.subset_insert a s₀))
       (Submodule.span_le.mpr (hs_sub.trans Submodule.subset_span))
   have hstep : ∀ (g : s) (d : Fin k), ∃ c : s → ℤ,
-      (fun n ↦ g.1 (k * n + d.1)) = ∑ g' : s, c g' • g'.1 := fun g d ↦ by
+      (fun n ↦ g.val (k * n + d.val)) = ∑ g' : s, c g' • g'.val := fun g d ↦ by
     obtain ⟨c, hc⟩ := Submodule.mem_span_finset'.mp <| hs_span ▸ Submodule.subset_span
-      (kernel_subset (hs_sub g.2) (apply_mul_add_mem_kernel d.2))
+      (kernel_subset (hs_sub g.property) (apply_mul_add_mem_kernel d.isLt))
     exact ⟨c, hc.symm⟩
   choose c hc using hstep
-  let B₀ : ℝ := 1 + ∑ g : s, ‖g.1 0‖
+  let B₀ : ℝ := 1 + ∑ g : s, ‖g.val 0‖
   let K : ℝ := 1 + ∑ g : s, ∑ d : Fin k, ∑ g' : s, |(c g d g' : ℝ)|
   have hB₀_nonneg : 0 ≤ B₀ := add_nonneg zero_le_one (Finset.sum_nonneg fun g _ ↦ norm_nonneg _)
   have hK_ge : 1 ≤ K := le_add_of_nonneg_right <| Finset.sum_nonneg fun _ _ ↦
     Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-  have hzero : ∀ g : s, ‖g.1 0‖ ≤ B₀ := fun g ↦
-    (Finset.single_le_sum (fun g₀ _ ↦ norm_nonneg (g₀.1 0)) (Finset.mem_univ g)).trans
+  have hzero : ∀ g : s, ‖g.val 0‖ ≤ B₀ := fun g ↦
+    (Finset.single_le_sum (fun g₀ _ ↦ norm_nonneg (g₀.val 0)) (Finset.mem_univ g)).trans
       (le_add_of_nonneg_left zero_le_one)
-  have hbound : ∀ (L n : ℕ), (Nat.digits k n).length ≤ L → ∀ g : s, ‖g.1 n‖ ≤ B₀ * K ^ L := by
+  have hbound : ∀ (L n : ℕ), (Nat.digits k n).length ≤ L → ∀ g : s, ‖g.val n‖ ≤ B₀ * K ^ L := by
     intro L
     induction L with
     | zero =>
@@ -112,7 +114,7 @@ private lemma exists_norm_le_mul_pow_digits {k : ℕ} (hk : 2 ≤ k) {M : Type*}
           (Nat.digits_length_le_iff (by omega) (n / k)).mpr
             (by rw [pow_succ'] at hlt; exact Nat.div_lt_of_lt_mul hlt)
         let d : Fin k := ⟨n % k, Nat.mod_lt n (by omega)⟩
-        have hdecomp : g.1 n = ∑ g' : s, c g d g' • g'.1 (n / k) := by
+        have hdecomp : g.val n = ∑ g' : s, c g d g' • g'.val (n / k) := by
           have hc_eval := congrFun (hc g d) (n / k)
           rw [Nat.div_add_mod n k] at hc_eval
           simpa [Finset.sum_apply] using hc_eval
@@ -125,11 +127,11 @@ private lemma exists_norm_le_mul_pow_digits {k : ℕ} (hk : 2 ≤ k) {M : Type*}
         have hpow_nonneg : 0 ≤ B₀ * K ^ L :=
           mul_nonneg hB₀_nonneg (pow_nonneg (zero_le_one.trans hK_ge) L)
         calc
-          ‖g.1 n‖ ≤ ∑ g' : s, ‖c g d g' • g'.1 (n / k)‖ := by
+          ‖g.val n‖ ≤ ∑ g' : s, ‖c g d g' • g'.val (n / k)‖ := by
             rw [hdecomp]
             exact norm_sum_le _ _
-          _ ≤ ∑ g' : s, |(c g d g' : ℝ)| * ‖g'.1 (n / k)‖ := Finset.sum_le_sum fun g' _ ↦ by
-            simpa [Int.norm_eq_abs] using norm_zsmul_le (c g d g') (g'.1 (n / k))
+          _ ≤ ∑ g' : s, |(c g d g' : ℝ)| * ‖g'.val (n / k)‖ := Finset.sum_le_sum fun g' _ ↦ by
+            simpa [Int.norm_eq_abs] using norm_zsmul_le (c g d g') (g'.val (n / k))
           _ ≤ ∑ g' : s, |(c g d g' : ℝ)| * (B₀ * K ^ L) := Finset.sum_le_sum fun g' _ ↦
             mul_le_mul_of_nonneg_left (ih (n / k) hdiv_len g') (abs_nonneg _)
           _ = (∑ g' : s, |(c g d g' : ℝ)|) * (B₀ * K ^ L) := (Finset.sum_mul _ _ _).symm
@@ -213,44 +215,11 @@ end PolynomialGrowth
 
 section ExponentialWitness
 
-private lemma sq_le_two_pow_of_four_le {m : ℕ} (hm : 4 ≤ m) : m ^ 2 ≤ 2 ^ m := by
-  induction m, hm using Nat.le_induction with
-  | base => decide
-  | succ m hm ih =>
-    have h2m : 2 * m + 1 ≤ m ^ 2 := by nlinarith
-    calc
-      (m + 1) ^ 2 = m ^ 2 + (2 * m + 1) := by ring
-      _ ≤ 2 * m ^ 2 := by omega
-      _ ≤ 2 * 2 ^ m := Nat.mul_le_mul_left 2 ih
-      _ = 2 ^ (m + 1) := by ring
-
 /-- The exponential sequence `n ↦ (2 : ℤ) ^ n` is not `(ℤ, k)`-regular in any base `k ≥ 2`
 (contrasting with `k ≤ 1`, where every sequence has a singleton `k`-kernel). -/
 theorem not_isKRegular_int_two_pow :
-    ∀ k : ℕ, 2 ≤ k → ¬ IsKRegular ℤ k fun n : ℕ ↦ ((2 : ℤ) ^ n) := by
-  intro k hk hreg
-  obtain ⟨B, C, -, hbound⟩ := isKRegular_exists_abs_le_mul_pow_int hk hreg
-  obtain ⟨M, hBM⟩ := exists_nat_gt B
-  let m : ℕ := max 4 (C + M + 2)
-  have hm_cm : C * m + M < 2 ^ m := by
-    have h1 : C * m + M < (C + 1) * m := by nlinarith [show M < m by omega]
-    have h2 : (C + 1) * m ≤ m ^ 2 := by
-      simpa [sq] using Nat.mul_le_mul_right m (show C + 1 ≤ m by omega)
-    exact (h1.trans_le h2).trans_le (sq_le_two_pow_of_four_le (le_max_left 4 _))
-  let n : ℕ := 2 ^ m
-  have hbn := hbound n (Nat.one_le_pow m 2 (by omega))
-  have hBM2 : B ≤ (2 : ℝ) ^ M :=
-    (hBM.trans (by exact_mod_cast Nat.lt_two_pow_self (n := M))).le
-  have hlhs : (2 : ℝ) ^ n = |(((2 : ℤ) ^ n : ℤ) : ℝ)| := by
-    rw [Int.cast_pow, Int.cast_ofNat, abs_of_nonneg (by positivity)]
-  have hrhs : B * (n : ℝ) ^ C < (2 : ℝ) ^ n := by
-    calc
-      B * (n : ℝ) ^ C ≤ (2 : ℝ) ^ M * ((2 : ℝ) ^ m) ^ C := by
-        simp only [n, Nat.cast_pow, Nat.cast_ofNat]
-        gcongr
-      _ = (2 : ℝ) ^ (C * m + M) := by rw [← pow_mul, ← pow_add, add_comm, mul_comm m C]
-      _ < (2 : ℝ) ^ (2 ^ m) := by exact_mod_cast Nat.pow_lt_pow_right (by omega : 1 < 2) hm_cm
-  linarith
+    ∀ k : ℕ, 2 ≤ k → ¬ IsKRegular ℤ k fun n : ℕ ↦ ((2 : ℤ) ^ n) := fun _ hk ↦ by
+  simpa [Nat.cast_pow] using not_isKRegular_pow_int (b := 2) hk le_rfl
 
 end ExponentialWitness
 

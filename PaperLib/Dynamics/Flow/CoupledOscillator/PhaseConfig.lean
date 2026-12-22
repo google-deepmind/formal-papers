@@ -43,6 +43,12 @@ Foundational infrastructure for coupled phase and color oscillators on graphs, c
   `PaperLib.Dynamics.colorDisplacementMatrix_eq_zero_iff_isSynchronized`,
   `PaperLib.Dynamics.colorDisplacementZModMatrix_eq_zero_iff_isSynchronized`,
   `PaperLib.Dynamics.circleDisplacementMatrix_eq_zero_iff_isSynchronized`
+
+## References
+
+* Hardeep Bassi, Richard P. Yim, Joshua Vendrow, Rohith Koduluka, Cherlin Zhu, et al., *Learning
+  to predict synchronization of coupled oscillators on randomly generated graphs*,
+  arXiv:2012.14048 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,17 +134,17 @@ theorem isSynchronized_sub_const_iff [AddGroup Ω] (X : V → Ω) (c : Ω) :
 /-- Restriction of a phase configuration $X : V \to \Omega$ to a vertex subset $s \subseteq V$. -/
 @[expose]
 def restrictPhase (s : Set V) (X : V → Ω) : s → Ω :=
-  fun v ↦ X v.1
+  fun v ↦ X v.val
 
 /-- Definitional unfolding of `PaperLib.Dynamics.restrictPhase`. -/
 theorem restrictPhase_def (s : Set V) (X : V → Ω) :
-    restrictPhase s X = fun v ↦ X v.1 :=
+    restrictPhase s X = fun v ↦ X v.val :=
   rfl
 
 /-- Pointwise evaluation of `PaperLib.Dynamics.restrictPhase`. -/
 @[simp, grind =]
 theorem restrictPhase_apply (s : Set V) (X : V → Ω) (v : s) :
-    restrictPhase s X v = X v.1 :=
+    restrictPhase s X v = X v.val :=
   rfl
 
 /-- Restricting a synchronized phase configuration to any vertex subset yields a synchronized
@@ -151,17 +157,17 @@ theorem IsSynchronized.restrictPhase {X : V → Ω} (h : IsSynchronized X) (s : 
 of $G$. -/
 @[expose]
 def subgraphPhase {G : SimpleGraph V} (H : G.Subgraph) (X : V → Ω) : H.verts → Ω :=
-  fun v ↦ X v.1
+  fun v ↦ X v.val
 
 /-- Definitional unfolding of `PaperLib.Dynamics.subgraphPhase`. -/
 theorem subgraphPhase_def {G : SimpleGraph V} (H : G.Subgraph) (X : V → Ω) :
-    subgraphPhase H X = fun v ↦ X v.1 :=
+    subgraphPhase H X = fun v ↦ X v.val :=
   rfl
 
 /-- Pointwise evaluation of `PaperLib.Dynamics.subgraphPhase`. -/
 @[simp, grind =]
 theorem subgraphPhase_apply {G : SimpleGraph V} (H : G.Subgraph) (X : V → Ω) (v : H.verts) :
-    subgraphPhase H X v = X v.1 :=
+    subgraphPhase H X v = X v.val :=
   rfl
 
 /-- Restricting a synchronized phase configuration to the vertex set of any subgraph yields a

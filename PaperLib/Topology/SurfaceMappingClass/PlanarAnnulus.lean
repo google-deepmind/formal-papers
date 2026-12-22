@@ -52,10 +52,10 @@ private def upperSemicircle : Set Circle := {z : Circle | 0 ≤ (z : ℂ).im}
 private def lowerSemicircle : Set Circle := {z : Circle | (z : ℂ).im ≤ 0}
 
 private lemma isClosed_upperSemicircle : IsClosed upperSemicircle :=
-  isClosed_le continuous_const (Complex.continuous_im.comp continuous_subtype_val)
+  isClosed_le continuous_const (Complex.continuous_im.comp continuous_subtypeVal)
 
 private lemma isClosed_lowerSemicircle : IsClosed lowerSemicircle :=
-  isClosed_le (Complex.continuous_im.comp continuous_subtype_val) continuous_const
+  isClosed_le (Complex.continuous_im.comp continuous_subtypeVal) continuous_const
 
 private lemma upperSemicircle_union_lowerSemicircle :
     upperSemicircle ∪ lowerSemicircle = univ := by
@@ -82,61 +82,63 @@ private noncomputable def upperSemicircleHomeo : I ≃ₜ upperSemicircle where
   toFun s := ⟨Circle.exp (Real.pi * (s : ℝ)), by
     change 0 ≤ (Complex.exp ((Real.pi * (s : ℝ) : ℝ) * Complex.I)).im
     rw [Complex.exp_ofReal_mul_I_im]
-    exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.2.1)
-      (mul_le_of_le_one_right Real.pi_pos.le s.2.2)⟩
-  invFun z := ⟨Real.arccos (z.1 : ℂ).re / Real.pi, arccos_re_div_pi_mem_I z.1⟩
+    exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.property.1)
+      (mul_le_of_le_one_right Real.pi_pos.le s.property.2)⟩
+  invFun z := ⟨Real.arccos (z.val : ℂ).re / Real.pi, arccos_re_div_pi_mem_I z.val⟩
   left_inv s := Subtype.ext <| by
     change Real.arccos (Complex.exp ((Real.pi * (s : ℝ) : ℝ) * Complex.I)).re / Real.pi = s
-    rw [Complex.exp_ofReal_mul_I_re, Real.arccos_cos (mul_nonneg Real.pi_pos.le s.2.1)
-      (mul_le_of_le_one_right Real.pi_pos.le s.2.2), mul_div_cancel_left₀ _ Real.pi_ne_zero]
+    rw [Complex.exp_ofReal_mul_I_re, Real.arccos_cos (mul_nonneg Real.pi_pos.le s.property.1)
+      (mul_le_of_le_one_right Real.pi_pos.le s.property.2), mul_div_cancel_left₀ _ Real.pi_ne_zero]
   right_inv z := Subtype.ext <| Subtype.ext <| Complex.ext (by
-    change (Complex.exp ((Real.pi * (Real.arccos (z.1 : ℂ).re / Real.pi) : ℝ) * Complex.I)).re = _
+    change (Complex.exp ((Real.pi * (Real.arccos (z.val : ℂ).re / Real.pi) : ℝ) * Complex.I)).re = _
     rw [Complex.exp_ofReal_mul_I_re, mul_div_cancel₀ _ Real.pi_ne_zero,
-      Real.cos_arccos (circle_re_mem_Icc z.1).1 (circle_re_mem_Icc z.1).2]) (by
-    change (Complex.exp ((Real.pi * (Real.arccos (z.1 : ℂ).re / Real.pi) : ℝ) * Complex.I)).im = _
+      Real.cos_arccos (circle_re_mem_Icc z.val).1 (circle_re_mem_Icc z.val).2]) (by
+    change (Complex.exp ((Real.pi * (Real.arccos (z.val : ℂ).re / Real.pi) : ℝ) * Complex.I)).im = _
     rw [Complex.exp_ofReal_mul_I_im, mul_div_cancel₀ _ Real.pi_ne_zero, Real.sin_arccos]
-    have hsq : 1 - (z.1 : ℂ).re ^ 2 = (z.1 : ℂ).im ^ 2 := by linarith [circle_re_sq_add_im_sq z.1]
-    rw [hsq, Real.sqrt_sq z.2])
+    have hsq : 1 - (z.val : ℂ).re ^ 2 = (z.val : ℂ).im ^ 2 := by
+        linarith [circle_re_sq_add_im_sq z.val]
+    rw [hsq, Real.sqrt_sq z.property])
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    exact Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)
+    exact Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     exact (Real.continuous_arccos.comp
-      (Complex.continuous_re.comp (continuous_subtype_val.comp continuous_subtype_val))).div_const _
+      (Complex.continuous_re.comp (continuous_subtypeVal.comp continuous_subtypeVal))).div_const _
 
 private noncomputable def lowerSemicircleHomeo : I ≃ₜ lowerSemicircle where
   toFun s := ⟨Circle.exp (-(Real.pi * (s : ℝ))), by
     change (Complex.exp ((-(Real.pi * (s : ℝ)) : ℝ) * Complex.I)).im ≤ 0
     rw [Complex.exp_ofReal_mul_I_im, Real.sin_neg]
-    exact neg_nonpos.mpr (Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.2.1)
-      (mul_le_of_le_one_right Real.pi_pos.le s.2.2))⟩
-  invFun z := ⟨Real.arccos (z.1 : ℂ).re / Real.pi, arccos_re_div_pi_mem_I z.1⟩
+    exact neg_nonpos.mpr (Real.sin_nonneg_of_nonneg_of_le_pi
+        (mul_nonneg Real.pi_pos.le s.property.1)
+      (mul_le_of_le_one_right Real.pi_pos.le s.property.2))⟩
+  invFun z := ⟨Real.arccos (z.val : ℂ).re / Real.pi, arccos_re_div_pi_mem_I z.val⟩
   left_inv s := Subtype.ext <| by
     change Real.arccos (Complex.exp ((-(Real.pi * (s : ℝ)) : ℝ) * Complex.I)).re / Real.pi = s
     rw [Complex.exp_ofReal_mul_I_re, Real.cos_neg,
-      Real.arccos_cos (mul_nonneg Real.pi_pos.le s.2.1)
-        (mul_le_of_le_one_right Real.pi_pos.le s.2.2),
+      Real.arccos_cos (mul_nonneg Real.pi_pos.le s.property.1)
+        (mul_le_of_le_one_right Real.pi_pos.le s.property.2),
       mul_div_cancel_left₀ _ Real.pi_ne_zero]
   right_inv z := Subtype.ext <| Subtype.ext <| Complex.ext (by
-    change (Complex.exp ((-(Real.pi * (Real.arccos (z.1 : ℂ).re / Real.pi)) : ℝ) *
+    change (Complex.exp ((-(Real.pi * (Real.arccos (z.val : ℂ).re / Real.pi)) : ℝ) *
       Complex.I)).re = _
     rw [Complex.exp_ofReal_mul_I_re, Real.cos_neg, mul_div_cancel₀ _ Real.pi_ne_zero,
-      Real.cos_arccos (circle_re_mem_Icc z.1).1 (circle_re_mem_Icc z.1).2]) (by
-    change (Complex.exp ((-(Real.pi * (Real.arccos (z.1 : ℂ).re / Real.pi)) : ℝ) *
+      Real.cos_arccos (circle_re_mem_Icc z.val).1 (circle_re_mem_Icc z.val).2]) (by
+    change (Complex.exp ((-(Real.pi * (Real.arccos (z.val : ℂ).re / Real.pi)) : ℝ) *
       Complex.I)).im = _
     rw [Complex.exp_ofReal_mul_I_im, Real.sin_neg, mul_div_cancel₀ _ Real.pi_ne_zero,
       Real.sin_arccos]
-    have hsq : 1 - (z.1 : ℂ).re ^ 2 = (-(z.1 : ℂ).im) ^ 2 := by
-      linarith [circle_re_sq_add_im_sq z.1]
-    rw [hsq, Real.sqrt_sq (neg_nonneg.mpr z.2), neg_neg])
+    have hsq : 1 - (z.val : ℂ).re ^ 2 = (-(z.val : ℂ).im) ^ 2 := by
+      linarith [circle_re_sq_add_im_sq z.val]
+    rw [hsq, Real.sqrt_sq (neg_nonneg.mpr z.property), neg_neg])
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    exact Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val).neg
+    exact Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal).neg
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     exact (Real.continuous_arccos.comp
-      (Complex.continuous_re.comp (continuous_subtype_val.comp continuous_subtype_val))).div_const _
+      (Complex.continuous_re.comp (continuous_subtypeVal.comp continuous_subtypeVal))).div_const _
 
 private lemma upperSemicircleHomeo_symm_eq_lower (z : Circle)
     (hu : z ∈ upperSemicircle) (hl : z ∈ lowerSemicircle) :
@@ -355,7 +357,7 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
     have hre_gt : -p₂.re < (rP t).re := by
       have hp₂_pos : 0 < p₂.re := by nlinarith [Real.sqrt_nonneg (1 - p₁.im ^ 2)]
       have h1 : -p₂.re < p₁.re := by nlinarith
-      rw [hrP_re]; nlinarith [t.2.1]
+      rw [hrP_re]; nlinarith [t.property.1]
     have hsq : ‖rP t‖ ^ 2 < 1 := by
       rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hrP_im]; nlinarith
     nlinarith [norm_nonneg (rP t)]
@@ -365,7 +367,7 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
     have hre_gt : q₂.re < (rQ t).re := by rw [hrQ_re]; nlinarith
     have hre_lt : (rQ t).re < -q₂.re := by
       have h1 : q₁.re < -q₂.re := by nlinarith [Real.sqrt_nonneg (1 - q₁.im ^ 2)]
-      rw [hrQ_re]; nlinarith [t.2.1]
+      rw [hrQ_re]; nlinarith [t.property.1]
     have hsq : ‖rQ t‖ ^ 2 < 1 := by
       rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hrQ_im]; nlinarith
     nlinarith [norm_nonneg (rQ t)]
@@ -376,7 +378,7 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
     rintro z ⟨⟨t, rfl⟩, hz⟩
     have hle := (hband (rP t) hz).2
     rw [hrP_re] at hle
-    have ht0 : (t : ℝ) = 0 := by nlinarith [t.2.1]
+    have ht0 : (t : ℝ) = 0 := by nlinarith [t.property.1]
     have : t = 0 := Subtype.ext ht0
     rw [this, rP.source]; rfl
   have hrQ_inter_fill : range rQ ∩ filledHull J = {q₁} := by
@@ -386,14 +388,14 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
     rintro z ⟨⟨t, rfl⟩, hz⟩
     have hge := (hband (rQ t) hz).1
     rw [hrQ_re] at hge
-    have ht0 : (t : ℝ) = 0 := by nlinarith [t.2.1]
+    have ht0 : (t : ℝ) = 0 := by nlinarith [t.property.1]
     have : t = 0 := Subtype.ext ht0
     rw [this, rQ.source]; rfl
   have hrP_inter_sph : range rP ∩ sphere (0 : ℂ) 1 = {p₂} := by
     refine Subset.antisymm ?_ (by
       rintro z hz; rw [mem_singleton_iff.mp hz]; exact ⟨rP.target_mem_range, hp₂_sph⟩)
     rintro z ⟨⟨t, rfl⟩, hzs⟩
-    have ht1 : (t : ℝ) = 1 := le_antisymm t.2.2 <| by
+    have ht1 : (t : ℝ) = 1 := le_antisymm t.property.2 <| by
       by_contra hlt; push Not at hlt
       have h1 : ‖rP t‖ = 1 := mem_sphere_zero_iff_norm.mp hzs
       have h2 : ‖rP t‖ < 1 := mem_ball_zero_iff.mp (hrP_ball t hlt)
@@ -404,7 +406,7 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
     refine Subset.antisymm ?_ (by
       rintro z hz; rw [mem_singleton_iff.mp hz]; exact ⟨rQ.target_mem_range, hq₂_sph⟩)
     rintro z ⟨⟨t, rfl⟩, hzs⟩
-    have ht1 : (t : ℝ) = 1 := le_antisymm t.2.2 <| by
+    have ht1 : (t : ℝ) = 1 := le_antisymm t.property.2 <| by
       by_contra hlt; push Not at hlt
       have h1 : ‖rQ t‖ = 1 := mem_sphere_zero_iff_norm.mp hzs
       have h2 : ‖rQ t‖ < 1 := mem_ball_zero_iff.mp (hrQ_ball t hlt)
@@ -414,8 +416,8 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
   have hrPQ_disj : Disjoint (range rP) (range rQ) := by
     refine disjoint_left.mpr ?_
     rintro z ⟨t, rfl⟩ ⟨s, hs⟩
-    have h1 : p₁.re ≤ (rP t).re := by rw [hrP_re]; nlinarith [t.2.1]
-    have h2 : (rQ s).re ≤ q₁.re := by rw [hrQ_re]; nlinarith [s.2.1]
+    have h1 : p₁.re ≤ (rP t).re := by rw [hrP_re]; nlinarith [t.property.1]
+    have h2 : (rQ s).re ≤ q₁.re := by rw [hrQ_re]; nlinarith [s.property.1]
     rw [hs] at h2; linarith
   -- Step 3: split `J` and `sphere 0 1` into arcs.
   obtain ⟨α₁, α₂, hα₁, hα₂, hαU, hαI⟩ := exists_jordan_arcs_of_ne hJ hp₁J hq₁J hp₁_ne_q₁
@@ -457,12 +459,12 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
     have hnorm1 : ‖γ₁ t‖ = 1 := by
       have hle : ‖γ₁ t‖ ≤ 1 := by
         rcases hmem with (⟨s, hs⟩ | hzα) | ⟨s, hs⟩
-        · rw [← hs]; rcases eq_or_lt_of_le s.2.2 with hs1 | hs1
+        · rw [← hs]; rcases eq_or_lt_of_le s.property.2 with hs1 | hs1
           · have : s = 1 := Subtype.ext hs1; rw [this, rP.target]
             exact le_of_eq (mem_sphere_zero_iff_norm.mp hp₂_sph)
           · exact (mem_ball_zero_iff.mp (hrP_ball s hs1)).le
         · exact (mem_ball_zero_iff.mp (hJball (hα₁_sub hzα))).le
-        · rw [← hs]; rcases eq_or_lt_of_le s.2.2 with hs1 | hs1
+        · rw [← hs]; rcases eq_or_lt_of_le s.property.2 with hs1 | hs1
           · have : s = 1 := Subtype.ext hs1; rw [this, rQ.target]
             exact le_of_eq (mem_sphere_zero_iff_norm.mp hq₂_sph)
           · exact (mem_ball_zero_iff.mp (hrQ_ball s hs1)).le
@@ -690,30 +692,32 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
     ext ⟨z, t⟩; exact ⟨fun _ ↦ trivial, fun _ ↦ (le_total 0 (z : ℂ).im).imp (fun h ↦ ⟨h, trivial⟩)
       (fun h ↦ ⟨h, trivial⟩)⟩
   let toSq₁ : ↥A₁ ≃ₜ (I × I) :=
-    { toFun := fun p ↦ (upperSemicircleHomeo.symm ⟨p.1.1, p.2.1⟩, p.1.2)
-      invFun := fun q ↦ ⟨(upperSemicircleHomeo q.1, q.2), (upperSemicircleHomeo q.1).2, trivial⟩
+    { toFun := fun p ↦ (upperSemicircleHomeo.symm ⟨p.val.1, p.property.1⟩, p.val.2)
+      invFun := fun q ↦ ⟨(upperSemicircleHomeo q.1, q.2),
+          (upperSemicircleHomeo q.1).property, trivial⟩
       left_inv := fun ⟨⟨z, t⟩, hz, _⟩ ↦ Subtype.ext (Prod.ext
         (congrArg Subtype.val (upperSemicircleHomeo.apply_symm_apply ⟨z, hz⟩)) rfl)
       right_inv := fun ⟨s, t⟩ ↦ Prod.ext (upperSemicircleHomeo.symm_apply_apply s) rfl
       continuous_toFun := (upperSemicircleHomeo.symm.continuous.comp
-        (Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _)).prodMk
-        (continuous_snd.comp continuous_subtype_val)
+        (Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) _)).prodMk
+        (continuous_snd.comp continuous_subtypeVal)
       continuous_invFun := by
         refine Continuous.subtype_mk ?_ _
-        exact (continuous_subtype_val.comp
+        exact (continuous_subtypeVal.comp
           (upperSemicircleHomeo.continuous.comp continuous_fst)).prodMk continuous_snd }
   let toSq₂ : ↥A₂ ≃ₜ (I × I) :=
-    { toFun := fun p ↦ (lowerSemicircleHomeo.symm ⟨p.1.1, p.2.1⟩, p.1.2)
-      invFun := fun q ↦ ⟨(lowerSemicircleHomeo q.1, q.2), (lowerSemicircleHomeo q.1).2, trivial⟩
+    { toFun := fun p ↦ (lowerSemicircleHomeo.symm ⟨p.val.1, p.property.1⟩, p.val.2)
+      invFun := fun q ↦ ⟨(lowerSemicircleHomeo q.1, q.2),
+          (lowerSemicircleHomeo q.1).property, trivial⟩
       left_inv := fun ⟨⟨z, t⟩, hz, _⟩ ↦ Subtype.ext (Prod.ext
         (congrArg Subtype.val (lowerSemicircleHomeo.apply_symm_apply ⟨z, hz⟩)) rfl)
       right_inv := fun ⟨s, t⟩ ↦ Prod.ext (lowerSemicircleHomeo.symm_apply_apply s) rfl
       continuous_toFun := (lowerSemicircleHomeo.symm.continuous.comp
-        (Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _)).prodMk
-        (continuous_snd.comp continuous_subtype_val)
+        (Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) _)).prodMk
+        (continuous_snd.comp continuous_subtypeVal)
       continuous_invFun := by
         refine Continuous.subtype_mk ?_ _
-        exact (continuous_subtype_val.comp
+        exact (continuous_subtypeVal.comp
           (lowerSemicircleHomeo.continuous.comp continuous_fst)).prodMk continuous_snd }
   let g₁ : ↥A₁ ≃ₜ ↥D₁ := toSq₁.trans e₁
   let g₂ : ↥A₂ ≃ₜ ↥D₂ := toSq₂.trans e₂
@@ -746,7 +750,7 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
   have hmem₁ : ∀ p (h1 : p ∈ A₁), (g₁ ⟨p, h1⟩ : ℂ) ∈ D₂ → p ∈ A₂ := by
     intro ⟨z, t⟩ h1 hzD₂
     have hmem : (g₁ ⟨(z, t), h1⟩ : ℂ) ∈ range rP ∪ range rQ :=
-      hD_inter.subset ⟨(g₁ ⟨(z, t), h1⟩).2, hzD₂⟩
+      hD_inter.subset ⟨(g₁ ⟨(z, t), h1⟩).property, hzD₂⟩
     set s := upperSemicircleHomeo.symm ⟨z, h1.1⟩
     rcases hmem with ⟨u, hu⟩ | ⟨u, hu⟩
     · have heq : e₁ (s, t) = e₁ (0, u) := Subtype.ext (hu.symm.trans (he₁L u).symm)
@@ -764,7 +768,7 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
   have hmem₂ : ∀ p (h2 : p ∈ A₂), (g₂ ⟨p, h2⟩ : ℂ) ∈ D₁ → p ∈ A₁ := by
     intro ⟨z, t⟩ h2 hzD₁
     have hmem : (g₂ ⟨(z, t), h2⟩ : ℂ) ∈ range rP ∪ range rQ :=
-      hD_inter.subset ⟨hzD₁, (g₂ ⟨(z, t), h2⟩).2⟩
+      hD_inter.subset ⟨hzD₁, (g₂ ⟨(z, t), h2⟩).property⟩
     set s := lowerSemicircleHomeo.symm ⟨z, h2.1⟩
     rcases hmem with ⟨u, hu⟩ | ⟨u, hu⟩
     · have heq : e₂ (s, t) = e₂ (0, u) := Subtype.ext (hu.symm.trans (he₂L u).symm)
@@ -787,13 +791,15 @@ private theorem exists_homeomorph_annulus_inside_unitBall {J : Set ℂ} (hJ : Is
       (Homeomorph.setCongr hA_union.symm).trans <|
         hGlued.trans (Homeomorph.setCongr hD_union)
   have he_upper (s t : I) : (e (upperSemicircleHomeo s, t) : ℂ) = e₁ (s, t) := by
-    have hm : ((upperSemicircleHomeo s : Circle), t) ∈ A₁ := ⟨(upperSemicircleHomeo s).2, trivial⟩
+    have hm : ((upperSemicircleHomeo s : Circle), t) ∈ A₁ :=
+        ⟨(upperSemicircleHomeo s).property, trivial⟩
     change (hGlued ⟨((upperSemicircleHomeo s : Circle), t), Or.inl hm⟩ : ℂ) = e₁ (s, t)
     rw [coe_homeomorphUnionOfClosed_left (h₁ := hm)]
     change (e₁ (upperSemicircleHomeo.symm (upperSemicircleHomeo s), t) : ℂ) = e₁ (s, t)
     rw [upperSemicircleHomeo.symm_apply_apply]
   have he_lower (s t : I) : (e (lowerSemicircleHomeo s, t) : ℂ) = e₂ (s, t) := by
-    have hm : ((lowerSemicircleHomeo s : Circle), t) ∈ A₂ := ⟨(lowerSemicircleHomeo s).2, trivial⟩
+    have hm : ((lowerSemicircleHomeo s : Circle), t) ∈ A₂ :=
+        ⟨(lowerSemicircleHomeo s).property, trivial⟩
     change (hGlued ⟨((lowerSemicircleHomeo s : Circle), t), Or.inr hm⟩ : ℂ) = e₂ (s, t)
     rw [coe_homeomorphUnionOfClosed_right (h₂ := hm)]
     change (e₂ (lowerSemicircleHomeo.symm (lowerSemicircleHomeo s), t) : ℂ) = e₂ (s, t)

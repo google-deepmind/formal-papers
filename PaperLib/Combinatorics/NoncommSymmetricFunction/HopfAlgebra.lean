@@ -5,8 +5,8 @@ public import PaperLib.Combinatorics.NoncommSymmetricFunction.Ribbon
 public import PaperLib.Combinatorics.NoncommSymmetricFunction.Duality
 public import PaperLib.Combinatorics.NoncommSymmetricFunction.QuasisymmetricSeries
 public import Mathlib.RingTheory.HopfAlgebra.Basic
-public import Mathlib.RingTheory.Bialgebra.Hom
 
+import Mathlib.RingTheory.Bialgebra.Hom
 import Mathlib.Data.Finset.Sort
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.HopfAlgebra.Convolution
@@ -19,6 +19,11 @@ any commutative semiring $R$ and graded Hopf algebra structures over any commuta
 establishes the pairing `NSym.nsymQSymSeriesPairing` dualizing $\{H_\alpha\}$ to $\{M_\alpha\}$
 and $\{R_\alpha\}$ to $\{F_\alpha\}$, proves Takeuchi's antipode formulas on $\{M_\alpha\}$ and
 $\{H_\beta\}$, and constructs the skewing action `NSym.perpSeriesOp` under standard Lean axioms.
+
+## References
+
+* Darij Grinberg, *Dual immaculate creation operators and a dendriform algebra structure on the
+  quasisymmetric functions*, arXiv:1410.0079 (2014) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -496,14 +501,16 @@ $\langle R_\alpha, F_\beta \rangle = \delta_{\alpha, \beta}$. -/
   classical
   have h1 := congrArg (fun x ↦ (basisR S).repr x β) (RBasis_eq_sum_coarsenings (R := S) α)
   rw [← basisR_apply (R := S) α, Module.Basis.repr_self, Finsupp.single_apply, map_sum,
-    Finsupp.finsetSum_apply] at h1
-  rw [RBasis_eq_sum_coarsenings, map_sum, LinearMap.sum_apply, h1]
+    sum_apply] at h1
+  rw [RBasis_eq_sum_coarsenings, map_sum, LinearMap.sum_apply,
+    show (if α = β then (1 : S) else 0) = if β = α then 1 else 0 from if_congr eq_comm rfl rfl,
+    h1]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
-  rw [map_smul, LinearMap.smul_apply, smul_eq_mul, map_smul, Finsupp.smul_apply, smul_eq_mul,
+  rw [map_smul, LinearMap.smul_apply, smul_eq_mul, map_smul, smul_apply, smul_eq_mul,
     nsymQSymSeriesPairing_HBasis_fundamentalQSymSeries, HBasis_eq_sum_coarsenings_RBasis, map_sum,
-    Finsupp.finsetSum_apply]
+    sum_apply]
   congr 1; simp_rw [← basisR_apply (R := S), Module.Basis.repr_self, Finsupp.single_apply,
-    Finset.sum_ite_eq', mem_coarsenings_iff]
+    Finset.sum_ite_eq, mem_coarsenings_iff]
 /-- Left nondegeneracy of `NSym.nsymQSymSeriesPairing`. -/
 theorem ext_pairing_series_left {a₁ a₂ : NSym R}
     (h : ∀ g : QSymSeries R, nsymQSymSeriesPairing R a₁ g = nsymQSymSeriesPairing R a₂ g) :
@@ -527,12 +534,12 @@ section QSymSeriesBialgebra
 noncomputable def comulQSymSeries (R : Type*) [CommSemiring R] :
     QSymSeries R →ₗ[R] QSymSeries R ⊗[R] QSymSeries R :=
   (basisQSymMonomial R).constr R fun α ↦
-    ∑ i : Fin (α.length + 1), qsymMonomial R (α.take i.1) ⊗ₜ[R] qsymMonomial R (α.drop i.1)
+    ∑ i : Fin (α.length + 1), qsymMonomial R (α.take i.val) ⊗ₜ[R] qsymMonomial R (α.drop i.val)
 /-- Definitional expansion of `NSym.comulQSymSeries`. -/
 theorem comulQSymSeries_def (R : Type*) [CommSemiring R] :
     comulQSymSeries R = (basisQSymMonomial R).constr R fun α ↦
       ∑ i : Fin (α.length + 1),
-        qsymMonomial R (α.take i.1) ⊗ₜ[R] qsymMonomial R (α.drop i.1) := by rfl
+        qsymMonomial R (α.take i.val) ⊗ₜ[R] qsymMonomial R (α.drop i.val) := by rfl
 /-- The counit $\varepsilon : \mathrm{QSymSeries}(R) \to_R R$ extracting the constant term. -/
 noncomputable def counitQSymSeries (R : Type*) [CommSemiring R] : QSymSeries R →ₗ[R] R where
   toFun f := MvPowerSeries.constantCoeff (f : MvPowerSeries ℕ+ R)
@@ -546,7 +553,7 @@ theorem counitQSymSeries_def (R : Type*) [CommSemiring R] :
         map_smul' := fun _ _ ↦ by simp } := by rfl
 @[simp] theorem comulQSymSeries_qsymMonomial {R : Type*} [CommSemiring R] (α : List ℕ+) :
     comulQSymSeries R (qsymMonomial R α) = ∑ i : Fin (α.length + 1),
-      qsymMonomial R (α.take i.1) ⊗ₜ[R] qsymMonomial R (α.drop i.1) := by
+      qsymMonomial R (α.take i.val) ⊗ₜ[R] qsymMonomial R (α.drop i.val) := by
   rw [comulQSymSeries_def, ← basisQSymMonomial_apply R α, Module.Basis.constr_basis]
 /-- Evaluation of `NSym.counitQSymSeries`. -/
 theorem counitQSymSeries_apply {R : Type*} [CommSemiring R] (f : QSymSeries R) :
@@ -560,7 +567,7 @@ theorem counitQSymSeries_apply {R : Type*} [CommSemiring R] (f : QSymSeries R) :
     (α : List ℕ+) :
     counitQSymSeries R (fundamentalQSymSeries R α) = if α = [] then 1 else 0 := by
   rw [counitQSymSeries_apply, ← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
-    coeff_fundamentalQSymSeries, monomialDeg_zero, parikhComp_zero, compPartialSums_nil]
+    coeff_fundamentalQSymSeries, map_zero, parikhComp_zero, compPartialSums_nil]
   refine if_congr ⟨fun ⟨h, _⟩ ↦ compWeight_eq_zero_iff.mp h.symm, fun h ↦ ?_⟩ rfl rfl
   subst h; simp
 private lemma comulQSymSeries_rTensor_counit {R : Type*} [CommSemiring R] :
@@ -570,7 +577,7 @@ private lemma comulQSymSeries_rTensor_counit {R : Type*} [CommSemiring R] :
   simp only [LinearMap.comp_apply, basisQSymMonomial_apply, comulQSymSeries_qsymMonomial, map_sum,
     LinearMap.rTensor_tmul, counitQSymSeries_qsymMonomial, TensorProduct.mk_apply]
   refine (Fintype.sum_eq_single (0 : Fin (α.length + 1)) fun i hi ↦ ?_).trans (by simp)
-  have hne : α.take i.1 ≠ [] := fun h ↦ hi <| Fin.ext <| by
+  have hne : α.take i.val ≠ [] := fun h ↦ hi <| Fin.ext <| by
     have hlen := congrArg List.length h
     rw [List.length_take, List.length_nil, min_eq_left (Nat.lt_succ_iff.mp i.isLt)] at hlen
     exact hlen
@@ -583,11 +590,11 @@ private lemma comulQSymSeries_lTensor_counit {R : Type*} [CommSemiring R] :
     LinearMap.lTensor_tmul, counitQSymSeries_qsymMonomial, LinearMap.flip_apply,
     TensorProduct.mk_apply]
   refine (Fintype.sum_eq_single (Fin.last α.length) fun i hi ↦ ?_).trans (by simp)
-  have hne : α.drop i.1 ≠ [] := fun h ↦ hi <| Fin.ext <| by
+  have hne : α.drop i.val ≠ [] := fun h ↦ hi <| Fin.ext <| by
     have hlen := congrArg List.length h
     rw [List.length_drop, List.length_nil] at hlen
-    have hil : i.1 ≤ α.length := Nat.lt_succ_iff.mp i.isLt
-    change i.1 = α.length; omega
+    have hil : i.val ≤ α.length := Nat.lt_succ_iff.mp i.isLt
+    change i.val = α.length; omega
   simp [hne]
 private lemma comulQSymSeries_coassoc {R : Type*} [CommSemiring R] :
     TensorProduct.assoc R (QSymSeries R) (QSymSeries R) (QSymSeries R) ∘ₗ
@@ -597,34 +604,35 @@ private lemma comulQSymSeries_coassoc {R : Type*} [CommSemiring R] :
   simp only [LinearMap.comp_apply, basisQSymMonomial_apply, comulQSymSeries_qsymMonomial, map_sum,
     LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, TensorProduct.sum_tmul,
     TensorProduct.tmul_sum]
-  change (∑ i : Fin (α.length + 1), ∑ j : Fin ((α.take i.1).length + 1),
-      qsymMonomial R ((α.take i.1).take j.1) ⊗ₜ[R]
-        (qsymMonomial R ((α.take i.1).drop j.1) ⊗ₜ[R] qsymMonomial R (α.drop i.1))) =
-    ∑ j : Fin (α.length + 1), ∑ k : Fin ((α.drop j.1).length + 1),
-      qsymMonomial R (α.take j.1) ⊗ₜ[R]
-        (qsymMonomial R ((α.drop j.1).take k.1) ⊗ₜ[R] qsymMonomial R ((α.drop j.1).drop k.1))
+  change (∑ i : Fin (α.length + 1), ∑ j : Fin ((α.take i.val).length + 1),
+      qsymMonomial R ((α.take i.val).take j.val) ⊗ₜ[R]
+        (qsymMonomial R ((α.take i.val).drop j.val) ⊗ₜ[R] qsymMonomial R (α.drop i.val))) =
+    ∑ j : Fin (α.length + 1), ∑ k : Fin ((α.drop j.val).length + 1),
+      qsymMonomial R (α.take j.val) ⊗ₜ[R]
+        (qsymMonomial R ((α.drop j.val).take k.val) ⊗ₜ[R] qsymMonomial R
+            ((α.drop j.val).drop k.val))
   rw [Finset.sum_sigma', Finset.sum_sigma']
   refine Finset.sum_bij'
-    (fun (p : Σ i : Fin (α.length + 1), Fin ((α.take i.1).length + 1)) _ ↦
-      (⟨⟨p.2.1, by have := p.1.isLt; have := p.2.isLt; simp at *; omega⟩,
-        ⟨p.1.1 - p.2.1, by have := p.1.isLt; have := p.2.isLt; simp at *; omega⟩⟩ :
-        Σ j : Fin (α.length + 1), Fin ((α.drop j.1).length + 1)))
-    (fun (q : Σ j : Fin (α.length + 1), Fin ((α.drop j.1).length + 1)) _ ↦
-      (⟨⟨q.1.1 + q.2.1, by
+    (fun (p : Σ i : Fin (α.length + 1), Fin ((α.take i.val).length + 1)) _ ↦
+      (⟨⟨p.2.val, by have := p.1.isLt; have := p.2.isLt; simp at *; omega⟩,
+        ⟨p.1.val - p.2.val, by have := p.1.isLt; have := p.2.isLt; simp at *; omega⟩⟩ :
+        Σ j : Fin (α.length + 1), Fin ((α.drop j.val).length + 1)))
+    (fun (q : Σ j : Fin (α.length + 1), Fin ((α.drop j.val).length + 1)) _ ↦
+      (⟨⟨q.1.val + q.2.val, by
           have := q.1.isLt; have := q.2.isLt; simp [List.length_drop] at *; omega⟩,
-        ⟨q.1.1, by simp; omega⟩⟩ :
-        Σ i : Fin (α.length + 1), Fin ((α.take i.1).length + 1)))
+        ⟨q.1.val, by simp; omega⟩⟩ :
+        Σ i : Fin (α.length + 1), Fin ((α.take i.val).length + 1)))
     (fun _ _ ↦ mem_univ _) (fun _ _ ↦ mem_univ _)
     (fun p _ ↦ by
-      have hp : p.2.1 ≤ p.1.1 := by have := p.2.isLt; simp at this; omega
-      have h1 : p.2.1 + (p.1.1 - p.2.1) = p.1.1 := by omega
+      have hp : p.2.val ≤ p.1.val := by have := p.2.isLt; simp at this; omega
+      have h1 : p.2.val + (p.1.val - p.2.val) = p.1.val := by omega
       refine Sigma.ext (Fin.ext (by simp [h1])) ?_
       rw [Fin.heq_ext_iff (by simp [h1])])
     (fun q _ ↦ by ext <;> simp)
     fun p _ ↦ by
-      have hp : p.2.1 ≤ p.1.1 := by have := p.2.isLt; simp at this; omega
+      have hp : p.2.val ≤ p.1.val := by have := p.2.isLt; simp at this; omega
       rw [List.take_take, min_eq_left hp, List.drop_take, List.drop_drop,
-        show p.2.1 + (p.1.1 - p.2.1) = p.1.1 by omega]
+        show p.2.val + (p.1.val - p.2.val) = p.1.val by omega]
 /-- Coalgebra structure on `QSymSeries R` induced by `NSym.comulQSymSeries` and
 `NSym.counitQSymSeries`. -/
 noncomputable instance instCoalgebraQSymSeries (R : Type*) [CommSemiring R] :
@@ -686,8 +694,8 @@ theorem nsymQSymSeriesPairing_mul_left_repr {R : Type*} [CommSemiring R] {ι : T
         (fun _ _ _ ↦ by simp [mul_add]) (fun _ _ _ ↦ by simp)
     let M₂ : NSym R →ₗ[R] NSym R →ₗ[R] R :=
       LinearMap.mk₂ R (fun x y ↦ ∑ i : Fin (γ.length + 1),
-        nsymQSymSeriesPairing R x (qsymMonomial R (γ.take i.1)) *
-        nsymQSymSeriesPairing R y (qsymMonomial R (γ.drop i.1)))
+        nsymQSymSeriesPairing R x (qsymMonomial R (γ.take i.val)) *
+        nsymQSymSeriesPairing R y (qsymMonomial R (γ.drop i.val)))
         (fun _ _ _ ↦ by simp [add_mul, Finset.sum_add_distrib])
         (fun _ _ _ ↦ by simp [Finset.mul_sum, mul_assoc])
         (fun _ _ _ ↦ by simp [mul_add, Finset.sum_add_distrib])
@@ -699,14 +707,14 @@ theorem nsymQSymSeriesPairing_mul_left_repr {R : Type*} [CommSemiring R] {ι : T
       · rw [ite_eq_left_iff.mpr fun e ↦ absurd h e,
           Fintype.sum_eq_single ⟨α.length, Nat.lt_succ_of_le (by rw [← h]; simp)⟩]
         · simp [← h]
-        · intro i hne; by_cases h1 : α = γ.take i.1
+        · intro i hne; by_cases h1 : α = γ.take i.val
           · exfalso; apply hne; ext; have hl := congrArg List.length h1
             rw [List.length_take, min_eq_left (Nat.lt_succ_iff.mp i.isLt)] at hl; exact hl.symm
           · simp [h1]
       · rw [ite_eq_right_iff.mpr fun e ↦ absurd e h]; symm
         refine Finset.sum_eq_zero fun i _ ↦ ?_
-        by_cases h1 : α = γ.take i.1
-        · simp [show β ≠ γ.drop i.1 from fun e ↦ h (by rw [h1, e, List.take_append_drop])]
+        by_cases h1 : α = γ.take i.val
+        · simp [show β ≠ γ.drop i.val from fun e ↦ h (by rw [h1, e, List.take_append_drop])]
         · simp [h1]
     exact LinearMap.congr_fun (LinearMap.congr_fun hM a) b
   rw [hcomul f, ← repr.eq, map_sum]; rfl
@@ -723,7 +731,7 @@ private noncomputable def vecMonomial {n : ℕ} (w : Fin n → ℕ) : ℕ+ →�
   ∑ k : Fin n, Finsupp.single k.val.succPNat (w k)
 private lemma vecMonomial_apply {n : ℕ} (w : Fin n → ℕ) (x : ℕ+) :
     vecMonomial w x = if h : x.val - 1 < n then w ⟨x.val - 1, h⟩ else 0 := by
-  have hxpos := x.pos; rw [vecMonomial, Finsupp.finsetSum_apply]; split_ifs with hx
+  have hxpos := x.pos; rw [vecMonomial, sum_apply]; split_ifs with hx
   · rw [Finset.sum_eq_single ⟨x.val - 1, hx⟩]
     · rw [show (⟨x.val - 1, hx⟩ : Fin n).val.succPNat = x from
         PNat.eq (by change (x.val - 1) + 1 = x.val; omega), Finsupp.single_eq_same]
@@ -794,31 +802,31 @@ private noncomputable def antiCanonEquiv (α : List ℕ+) :
       canonMonomial_def]
     exact Finset.sum_congr rfl fun j _ ↦ by
       rw [← Finsupp.single_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp (v j).isLt)]; rfl⟩
-  invFun p := fun j ↦ ⟨p.1.1 j.val.succPNat, by
-    have hp := congrArg (fun m : ℕ+ →₀ ℕ ↦ m j.val.succPNat) (Finset.mem_antidiagonal.mp p.2)
+  invFun p := fun j ↦ ⟨p.val.1 j.val.succPNat, by
+    have hp := congrArg (fun m : ℕ+ →₀ ℕ ↦ m j.val.succPNat) (Finset.mem_antidiagonal.mp p.property)
     have hcan : canonMonomial α j.val.succPNat = α[j.val].val := by
       rw [canonMonomial_apply, dite_eq_left (by change (j.val + 1) - 1 < α.length; simp)]; rfl
-    rw [Finsupp.coe_add, Pi.add_apply, hcan] at hp; change p.1.1 j.val.succPNat < α[j.val].val + 1
+    rw [FunLike.coe_add, Pi.add_apply, hcan] at hp; change p.val.1 j.val.succPNat < α[j.val].val + 1
     omega⟩
   left_inv v := funext fun j ↦ Fin.ext <| by
     change vecMonomial (fun j ↦ (v j).val) j.val.succPNat = (v j).val
     rw [vecMonomial_apply, dite_eq_left (by change (j.val + 1) - 1 < α.length; simp)]; rfl
   right_inv p := by
-    have hp := Finset.mem_antidiagonal.mp p.2; ext x
-    · change vecMonomial (fun j ↦ p.1.1 j.val.succPNat) x = p.1.1 x
+    have hp := Finset.mem_antidiagonal.mp p.property; ext x
+    · change vecMonomial (fun j ↦ p.val.1 j.val.succPNat) x = p.val.1 x
       have hxpos := x.pos; have h0 := congrArg (fun m : ℕ+ →₀ ℕ ↦ m x) hp
-      rw [Finsupp.coe_add, Pi.add_apply, canonMonomial_apply] at h0; rw [vecMonomial_apply]
+      rw [FunLike.coe_add, Pi.add_apply, canonMonomial_apply] at h0; rw [vecMonomial_apply]
       split_ifs with hx
-      · exact congrArg p.1.1 (PNat.eq (by change (x.val - 1) + 1 = x.val; omega))
+      · exact congrArg p.val.1 (PNat.eq (by change (x.val - 1) + 1 = x.val; omega))
       · rw [dite_eq_right hx] at h0; omega
-    · change vecMonomial (fun j ↦ α[j].val - p.1.1 j.val.succPNat) x = p.1.2 x
+    · change vecMonomial (fun j ↦ α[j].val - p.val.1 j.val.succPNat) x = p.val.2 x
       have hxpos := x.pos; have h0 := congrArg (fun m : ℕ+ →₀ ℕ ↦ m x) hp
-      rw [Finsupp.coe_add, Pi.add_apply, canonMonomial_apply] at h0; rw [vecMonomial_apply]
+      rw [FunLike.coe_add, Pi.add_apply, canonMonomial_apply] at h0; rw [vecMonomial_apply]
       split_ifs with hx
       · have hxmk : (⟨x.val - 1, hx⟩ : Fin α.length).val.succPNat = x :=
           PNat.eq (by change (x.val - 1) + 1 = x.val; omega)
         rw [dite_eq_left hx] at h0
-        change α[x.val - 1].val - p.1.1 (⟨x.val - 1, hx⟩ : Fin α.length).val.succPNat = p.1.2 x
+        change α[x.val - 1].val - p.val.1 (⟨x.val - 1, hx⟩ : Fin α.length).val.succPNat = p.val.2 x
         rw [hxmk]; omega
       · rw [dite_eq_right hx] at h0; omega
 /-- Dual pairing compatibility for comultiplication in `NSym R` and multiplication in
@@ -842,8 +850,8 @@ theorem nsymQSymSeriesPairing_mul_right_repr {R : Type*} [CommSemiring R] {ι : 
       LinearMap.mul_apply']
     classical
     rw [nsymQSymSeriesPairing_HBasis_apply, Subalgebra.coe_mul, MvPowerSeries.coeff_mul]
-    symm; refine Finset.sum_bij (fun v _ ↦ (antiCanonEquiv α v).1)
-      (fun v _ ↦ (antiCanonEquiv α v).2)
+    symm; refine Finset.sum_bij (fun v _ ↦ (antiCanonEquiv α v).val)
+      (fun v _ ↦ (antiCanonEquiv α v).property)
       (fun v₁ _ v₂ _ h ↦ (antiCanonEquiv α).injective (Subtype.ext h))
       (fun p hp ↦ ⟨(antiCanonEquiv α).symm ⟨p, hp⟩, mem_univ _,
         congrArg Subtype.val ((antiCanonEquiv α).apply_symm_apply ⟨p, hp⟩)⟩) fun v _ ↦ ?_
@@ -1107,6 +1115,15 @@ theorem antipode_QSymSeries_apply (R : Type*) [CommRing R] (f : QSymSeries R) :
     HopfAlgebra.antipode R (fundamentalQSymSeries R α) =
       (-1 : R) ^ compWeight α • fundamentalQSymSeries R (compOmega α) :=
   antipodeQSymSeries_fundamentalQSymSeries α
+/-- Involutivity of the antipode on `QSymSeries R`: $S(S(f)) = f$. -/
+theorem antipode_QSymSeries_antipode (R : Type*) [CommRing R] (f : QSymSeries R) :
+    HopfAlgebra.antipode R (HopfAlgebra.antipode R f) = f := by
+  let S2 : QSymSeries R →ₗ[R] QSymSeries R :=
+    (HopfAlgebra.antipode R).comp (HopfAlgebra.antipode R)
+  change S2 f = (LinearMap.id : QSymSeries R →ₗ[R] QSymSeries R) f
+  refine LinearMap.congr_fun ((basisQSymFundamental R).ext fun α ↦ ?_) f
+  simp [S2, basisQSymFundamental_apply, antipode_fundamentalQSymSeries, smul_smul, ← pow_add,
+    ← two_mul]
 /-- Adjointness of the antipodes under `NSym.nsymQSymSeriesPairing`:
 $\langle S(a), f \rangle = \langle a, S(f) \rangle$. -/
 theorem nsymQSymSeriesPairing_antipode {R : Type*} [CommRing R] (a : NSym R) (f : QSymSeries R) :
@@ -1236,8 +1253,8 @@ theorem antipode_qsymMonomial (R : Type*) [CommRing R] (α : List ℕ+) :
         exact List.reverse_injective <|
           eq_of_compWeight_eq_of_compPartialSums_eq (hw1.trans hw2.symm) h
       · obtain ⟨η, hηw, hηD⟩ : ∃ η : List ℕ+, compWeight η = n ∧ compPartialSums η = D :=
-          ⟨((compsOfWeightEquivPowerset n).symm ⟨D, (mem_filter.mp hD).1⟩).1,
-            ((compsOfWeightEquivPowerset n).symm ⟨D, (mem_filter.mp hD).1⟩).2, by
+          ⟨((compsOfWeightEquivPowerset n).symm ⟨D, (mem_filter.mp hD).1⟩).val,
+            ((compsOfWeightEquivPowerset n).symm ⟨D, (mem_filter.mp hD).1⟩).property, by
               have hcoe := compsOfWeightEquivPowerset_apply_coe n
                 ((compsOfWeightEquivPowerset n).symm ⟨D, (mem_filter.mp hD).1⟩)
               rw [Equiv.apply_symm_apply] at hcoe; exact hcoe.symm⟩
@@ -1358,7 +1375,7 @@ $H_\alpha^\perp M_\beta = M_{\beta'}$ if $\beta = \alpha \cdot \beta'$, and $0$ 
     perpSeriesOp R (HBasis α) (qsymMonomial R β) =
       if α <+: β then qsymMonomial R (β.drop α.length) else 0 := by
   let repr : Coalgebra.Repr R (qsymMonomial R β) (Fin (β.length + 1)) :=
-    ⟨univ, fun i ↦ qsymMonomial R (β.take i.1), fun i ↦ qsymMonomial R (β.drop i.1),
+    ⟨univ, fun i ↦ qsymMonomial R (β.take i.val), fun i ↦ qsymMonomial R (β.drop i.val),
       (comulQSymSeries_qsymMonomial β).symm⟩
   rw [perpSeriesOp_apply_eq_sum_repr repr]
   simp only [repr, nsymQSymSeriesPairing_HBasis_qsymMonomial, ite_smul, one_smul, zero_smul]
@@ -1367,14 +1384,14 @@ $H_\alpha^\perp M_\beta = M_{\beta'}$ if $\beta = \alpha \cdot \beta'$, and $0$ 
     obtain ⟨γ, hγ⟩ := hpre; have hlen : α.length ≤ β.length := by rw [← hγ]; simp
     rw [Finset.sum_eq_single ⟨α.length, Nat.lt_succ_of_le hlen⟩]
     · simp [show β.take α.length = α by rw [← hγ, List.take_left]]
-    · intro i _ hne; by_cases h1 : α = β.take i.1
+    · intro i _ hne; by_cases h1 : α = β.take i.val
       · exfalso; apply hne; ext; have hl := congrArg List.length h1
         rw [List.length_take, min_eq_left (Nat.lt_succ_iff.mp i.isLt)] at hl; exact hl.symm
       · simp [h1]
     · intro h; exact absurd (mem_univ _) h
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hpre]; refine Finset.sum_eq_zero fun i _ ↦ ?_
-    by_cases h1 : α = β.take i.1
-    · exact absurd ⟨β.drop i.1, by rw [h1, List.take_append_drop]⟩ hpre
+    by_cases h1 : α = β.take i.val
+    · exact absurd ⟨β.drop i.val, by rw [h1, List.take_append_drop]⟩ hpre
     · simp [h1]
 /-- Action of $H_m^\perp$ ($m \in \mathbb{Z}$) on monomial quasisymmetric series $M_\beta$. -/
 theorem perpSeriesOp_HGen_qsymMonomial (m : ℤ) (β : List ℕ+) :
@@ -1409,9 +1426,9 @@ theorem perpSeriesOp_RBasis_qsymMonomial {S : Type*} [CommRing S] (α β : List 
     induction s using Finset.induction_on with | empty => simp | @insert x s hx ih =>
       rw [Finset.sum_insert hx, Finset.sum_insert hx, perpSeriesOp_add, perpSeriesOp_smul, ih]
   rw [hlin]; exact Finset.sum_congr rfl fun γ _ ↦ by rw [perpSeriesOp_HBasis_qsymMonomial]
-/-- Concrete non-commutativity witness for the skewing action: over any nontrivial commutative
+/- Concrete non-commutativity witness for the skewing action: over any nontrivial commutative
 semiring $R$, $H_2^\perp (H_1^\perp M_{[1, 2]}) = 1 \neq 0 = H_1^\perp (H_2^\perp M_{[1, 2]})$. -/
-theorem perpSeriesOp_HGen_two_one_witness [Nontrivial R] :
+example [Nontrivial R] :
     perpSeriesOp R (HGen 2) (perpSeriesOp R (HGen 1) (qsymMonomial R [(1 : ℕ+), 2])) = 1 ∧
       perpSeriesOp R (HGen 1) (perpSeriesOp R (HGen 2) (qsymMonomial R [(1 : ℕ+), 2])) = 0 ∧
       perpSeriesOp R (HGen 2) (perpSeriesOp R (HGen 1) (qsymMonomial R [(1 : ℕ+), 2])) ≠

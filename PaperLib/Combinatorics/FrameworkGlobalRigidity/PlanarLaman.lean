@@ -116,7 +116,7 @@ theorem card_edgeFinsetOn_eq_natCard_induce (G : SimpleGraph V) [DecidableRel G.
     induction e using Sym2.inductionOn with
     | _ u v =>
       rw [mem_edgeFinset, mem_edgeSet, induce_adj] at he
-      exact edgeFinsetOn_mk_mem.mpr ⟨he, u.2, v.2⟩
+      exact edgeFinsetOn_mk_mem.mpr ⟨he, u.property, v.property⟩
   · intro e₁ _ e₂ _ h
     exact Sym2.map.injective Subtype.val_injective h
   · intro e he
@@ -397,7 +397,7 @@ private lemma isRigidityIndep_induce_of_isRigidityIndep {V : Type*} [Finite V]
       · simp [ω', hu]
     · by_cases hu : u ∈ S
       · have hsum : (∑ v : V, ω' u v • (p u - p v)) =
-            ∑ v : S, ω ⟨u, hu⟩ v • (p u - p v.1) := by
+            ∑ v : S, ω ⟨u, hu⟩ v • (p u - p v.val) := by
           rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun v : V ↦ v ∈ S)]
           have h2 : ∑ v ∈ Finset.univ.filter (fun v : V ↦ ¬ v ∈ S),
               ω' u v • (p u - p v) = 0 :=
@@ -407,7 +407,7 @@ private lemma isRigidityIndep_induce_of_isRigidityIndep {V : Type*} [Finite V]
           rw [h2, add_zero]
           refine Finset.sum_bij (fun v hv ↦ ⟨v, (Finset.mem_filter.mp hv).2⟩)
             (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun v _ ↦ ⟨v.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.2⟩, rfl⟩) ?_
+            (fun v _ ↦ ⟨v.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.property⟩, rfl⟩) ?_
           intro v hv
           have hvS : v ∈ S := (Finset.mem_filter.mp hv).2
           simp [ω', hu, hvS]
@@ -416,8 +416,8 @@ private lemma isRigidityIndep_induce_of_isRigidityIndep {V : Type*} [Finite V]
       · exact Finset.sum_eq_zero fun v _ ↦ by simp [ω', hu]
   have hω'_zero := (isRigidityIndep_iff_forall_isEquilibriumStress_eq_zero G hp).mp hG ω' hω'_eq
   ext u v
-  have h := congr_fun (congr_fun hω'_zero u.1) v.1
-  simpa [ω', u.2, v.2] using h
+  have h := congr_fun (congr_fun hω'_zero u.val) v.val
+  simpa [ω', u.property, v.property] using h
 
 /-- Forward direction of Laman's theorem: every $\mathcal{R}_2$-independent graph is
 `(2, 3)`-sparse. -/
@@ -530,7 +530,7 @@ private lemma finrank_equilibriumStressSubmodule_comap_eq {V W : Type*} [Fintype
     rw [hsum]; exact hω.2 (f a)
   let eStress : equilibriumStressSubmodule (G.comap f) (p ∘ f) ≃ₗ[ℝ]
       equilibriumStressSubmodule G p :=
-    { toFun := fun x ↦ ⟨toFun x.1, hto_mem x.1 x.2⟩
+    { toFun := fun x ↦ ⟨toFun x.val, hto_mem x.val x.property⟩
       map_add' := fun x y ↦ Subtype.ext <| funext fun u ↦ funext fun v ↦ by
         by_cases hu : u ∈ Set.range f
         · obtain ⟨a, rfl⟩ := hu
@@ -549,19 +549,19 @@ private lemma finrank_equilibriumStressSubmodule_comap_eq {V W : Type*} [Fintype
               smul_zero]
         · simp only [RingHom.id_apply, SetLike.val_smul, Pi.smul_apply, hto_zero_left _ _ _ hu,
             smul_zero]
-      invFun := fun x ↦ ⟨fun a b ↦ x.1 (f a) (f b), hinv_mem x.1 x.2⟩
-      left_inv := fun x ↦ Subtype.ext <| funext fun a ↦ funext fun b ↦ hto_apply x.1 a b
+      invFun := fun x ↦ ⟨fun a b ↦ x.val (f a) (f b), hinv_mem x.val x.property⟩
+      left_inv := fun x ↦ Subtype.ext <| funext fun a ↦ funext fun b ↦ hto_apply x.val a b
       right_inv := fun x ↦ Subtype.ext <| funext fun u ↦ funext fun v ↦ by
         dsimp only
         by_cases hu : u ∈ Set.range f
         · obtain ⟨a, rfl⟩ := hu
           by_cases hv : v ∈ Set.range f
           · obtain ⟨b, rfl⟩ := hv
-            exact hto_apply (fun a b ↦ x.1 (f a) (f b)) a b
-          · rw [hto_zero_right (fun a b ↦ x.1 (f a) (f b)) (f a) v hv]
-            exact (x.2.1.eq_zero_of_not_adj fun hadj ↦ hv (hcov (f a) v hadj).2).symm
-        · rw [hto_zero_left (fun a b ↦ x.1 (f a) (f b)) u v hu]
-          exact (x.2.1.eq_zero_of_not_adj fun hadj ↦ hu (hcov u v hadj).1).symm }
+            exact hto_apply (fun a b ↦ x.val (f a) (f b)) a b
+          · rw [hto_zero_right (fun a b ↦ x.val (f a) (f b)) (f a) v hv]
+            exact (x.property.1.eq_zero_of_not_adj fun hadj ↦ hv (hcov (f a) v hadj).2).symm
+        · rw [hto_zero_left (fun a b ↦ x.val (f a) (f b)) u v hu]
+          exact (x.property.1.eq_zero_of_not_adj fun hadj ↦ hu (hcov u v hadj).1).symm }
   exact eStress.finrank_eq
 
 private lemma rigidityRank_comap_eq_of_range {V W : Type*} [Finite V] [Finite W]
@@ -661,11 +661,11 @@ private lemma not_collinear_of_isGenericConfig {V : Type*}
   have hs_card : s.card = 3 := by
     rw [Finset.card_insert_of_notMem, Finset.card_pair hbc]
     simp [hab, hac]
-  have haff : AffineIndependent ℝ (fun x : s ↦ p x.1) :=
+  have haff : AffineIndependent ℝ (fun x : s ↦ p x.val) :=
     hp.inGeneralPosition s (by omega)
-  have hspan_top : affineSpan ℝ (Set.range (fun x : s ↦ p x.1)) = ⊤ :=
+  have hspan_top : affineSpan ℝ (Set.range (fun x : s ↦ p x.val)) = ⊤ :=
     haff.affineSpan_eq_top_iff_card_eq_finrank_add_one.mpr (by simp [hs_card])
-  have hrange : Set.range (fun x : s ↦ p x.1) =
+  have hrange : Set.range (fun x : s ↦ p x.val) =
       ({p a, p b, p c} : Set (EuclideanSpace ℝ (Fin 2))) := by
     ext x
     simp only [Set.mem_range, Subtype.exists, Finset.mem_insert, Finset.mem_singleton, s,
@@ -703,9 +703,9 @@ theorem IsLamanGraph.isRigidityIndep_two :
       have h2 := Fintype.card_subtype_eq v
       omega
     let eOpt : Option V' ≃ V :=
-      { toFun := fun | none => v | some u => u.1
+      { toFun := fun | none => v | some u => u.val
         invFun := fun u => if h : u = v then none else some ⟨u, h⟩
-        left_inv := fun | none => by simp | some u => by simp [u.2]
+        left_inv := fun | none => by simp | some u => by simp [u.property]
         right_inv := fun u => by by_cases h : u = v <;> simp [h] }
     let H₀ : SimpleGraph V' := G.induce {u : V | u ≠ v}
     rcases hvdeg with hdeg2 | hdeg3
@@ -728,7 +728,8 @@ theorem IsLamanGraph.isRigidityIndep_two :
               | none => simp [eOpt]
               | some u =>
                 simp only [hennebergZeroExt_adj_none_some, eOpt, Equiv.coe_fn_mk]
-                have hmem : u.1 ∈ G.neighborFinset v ↔ G.Adj v u.1 := G.mem_neighborFinset v u.1
+                have hmem : u.val ∈ G.neighborFinset v ↔ G.Adj v u.val :=
+                    G.mem_neighborFinset v u.val
                 rw [← hmem, hnb_eq, Finset.mem_insert, Finset.mem_singleton]
                 rcases u with ⟨u, huv⟩
                 simp [V', a, b]
@@ -736,7 +737,8 @@ theorem IsLamanGraph.isRigidityIndep_two :
               cases y with
               | none =>
                 simp only [hennebergZeroExt_adj_some_none, eOpt, Equiv.coe_fn_mk]
-                have hmem : u.1 ∈ G.neighborFinset v ↔ G.Adj v u.1 := G.mem_neighborFinset v u.1
+                have hmem : u.val ∈ G.neighborFinset v ↔ G.Adj v u.val :=
+                    G.mem_neighborFinset v u.val
                 rw [G.adj_comm, ← hmem, hnb_eq, Finset.mem_insert, Finset.mem_singleton]
                 rcases u with ⟨u, huv⟩
                 simp [V', a, b]
@@ -818,7 +820,7 @@ theorem IsLamanGraph.isRigidityIndep_two :
         let S' : Finset V := insert v (T.map ⟨Subtype.val, Subtype.val_injective⟩)
         have hv_not : v ∉ T.map ⟨Subtype.val, Subtype.val_injective⟩ := by
           simp only [Finset.mem_map, Function.Embedding.coeFn_mk]
-          rintro ⟨u, _, hu⟩; exact u.2 hu
+          rintro ⟨u, _, hu⟩; exact u.property hu
         have hS'card : S'.card = T.card + 1 := by
           rw [Finset.card_insert_of_notMem hv_not, Finset.card_map]
         let E_old : Finset (Sym2 V) :=
@@ -833,12 +835,12 @@ theorem IsLamanGraph.isRigidityIndep_two :
             simp only [E_new, Finset.mem_insert, Finset.mem_singleton] at he2
             rcases he2 with h | h | h <;>
               rcases Sym2.eq_iff.mp h with ⟨hu, _⟩ | ⟨_, hw⟩
-            · exact u.2 hu
-            · exact w.2 hw
-            · exact u.2 hu
-            · exact w.2 hw
-            · exact u.2 hu
-            · exact w.2 hw
+            · exact u.property hu
+            · exact w.property hw
+            · exact u.property hu
+            · exact w.property hw
+            · exact u.property hu
+            · exact w.property hw
         have hE_old_sub : E_old ⊆ G.edgeFinsetOn S' := by
           intro e he
           obtain ⟨e', he', rfl⟩ := Finset.mem_map.mp he
@@ -918,7 +920,8 @@ theorem IsLamanGraph.isRigidityIndep_two :
                 simp only [hennebergOneExt_adj_none_some, eOpt, Equiv.coe_fn_mk]
                 have hmem : u ∈ ({x, y, z} : Finset V') ↔ u = x ∨ u = y ∨ u = z := by simp
                 rw [← hmem, hset_eq]
-                have hnb : u.1 ∈ G.neighborFinset v ↔ G.Adj v u.1 := G.mem_neighborFinset v u.1
+                have hnb : u.val ∈ G.neighborFinset v ↔ G.Adj v u.val :=
+                    G.mem_neighborFinset v u.val
                 rw [← hnb, hnb_eq]
                 rcases u with ⟨u, huv⟩
                 simp [V', a, b, c]
@@ -928,7 +931,8 @@ theorem IsLamanGraph.isRigidityIndep_two :
                 simp only [hennebergOneExt_adj_some_none, eOpt, Equiv.coe_fn_mk]
                 have hmem : u ∈ ({x, y, z} : Finset V') ↔ u = x ∨ u = y ∨ u = z := by simp
                 rw [← hmem, hset_eq]
-                have hnb : u.1 ∈ G.neighborFinset v ↔ G.Adj v u.1 := G.mem_neighborFinset v u.1
+                have hnb : u.val ∈ G.neighborFinset v ↔ G.Adj v u.val :=
+                    G.mem_neighborFinset v u.val
                 rw [G.adj_comm, ← hnb, hnb_eq]
                 rcases u with ⟨u, huv⟩
                 simp [V', a, b, c]

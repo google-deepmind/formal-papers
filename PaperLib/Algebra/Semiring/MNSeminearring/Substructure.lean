@@ -43,6 +43,8 @@ intersection closure.
 - U. Hebisch and H. J. Weinert, *Semirings*, World Scientific, 1998, DOI:10.1142/3903.
 - J. S. Golan, *Semirings and their Applications*, Springer, 1999,
   DOI:10.1007/978-94-015-9333-5.
+* M. S. L. Liedokto, *Structures of $(m,n)$-seminearring*, arXiv:2501.02678 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,21 +97,21 @@ the subtype `↥A`. -/
 @[expose] def IsSubseminearring.toMNSeminearring {A : Set R} (hA : S.IsSubseminearring A) :
     MNSeminearring A m n t where
   nonempty := hA.1.to_subtype
-  add := fun a => ⟨S.add (fun i => (a i).1), hA.add_mem fun i => (a i).2⟩
-  mul := fun b => ⟨S.mul (fun j => (b j).1), hA.mul_mem fun j => (b j).2⟩
+  add := fun a => ⟨S.add (fun i => (a i).val), hA.add_mem fun i => (a i).property⟩
+  mul := fun b => ⟨S.mul (fun j => (b j).val), hA.mul_mem fun j => (b j).property⟩
   add_assoc := by
     intro x i j
     apply Subtype.ext
     dsimp only
     rw [show (fun r => (PolyadicOp.spliceOuter x i
-          ⟨S.add (fun r => (PolyadicOp.slice x i r).1),
-            hA.add_mem fun r => (PolyadicOp.slice x i r).2⟩ r).1) =
+          ⟨S.add (fun r => (PolyadicOp.slice x i r).val),
+            hA.add_mem fun r => (PolyadicOp.slice x i r).property⟩ r).val) =
           PolyadicOp.spliceOuter (Subtype.val ∘ x) i
             (S.add (PolyadicOp.slice (Subtype.val ∘ x) i)) from
         PolyadicOp.map_spliceOuter Subtype.val x i _,
       show (fun r => (PolyadicOp.spliceOuter x j
-          ⟨S.add (fun r => (PolyadicOp.slice x j r).1),
-            hA.add_mem fun r => (PolyadicOp.slice x j r).2⟩ r).1) =
+          ⟨S.add (fun r => (PolyadicOp.slice x j r).val),
+            hA.add_mem fun r => (PolyadicOp.slice x j r).property⟩ r).val) =
           PolyadicOp.spliceOuter (Subtype.val ∘ x) j
             (S.add (PolyadicOp.slice (Subtype.val ∘ x) j)) from
         PolyadicOp.map_spliceOuter Subtype.val x j _]
@@ -119,14 +121,14 @@ the subtype `↥A`. -/
     apply Subtype.ext
     dsimp only
     rw [show (fun r => (PolyadicOp.spliceOuter x i
-          ⟨S.mul (fun r => (PolyadicOp.slice x i r).1),
-            hA.mul_mem fun r => (PolyadicOp.slice x i r).2⟩ r).1) =
+          ⟨S.mul (fun r => (PolyadicOp.slice x i r).val),
+            hA.mul_mem fun r => (PolyadicOp.slice x i r).property⟩ r).val) =
           PolyadicOp.spliceOuter (Subtype.val ∘ x) i
             (S.mul (PolyadicOp.slice (Subtype.val ∘ x) i)) from
         PolyadicOp.map_spliceOuter Subtype.val x i _,
       show (fun r => (PolyadicOp.spliceOuter x j
-          ⟨S.mul (fun r => (PolyadicOp.slice x j r).1),
-            hA.mul_mem fun r => (PolyadicOp.slice x j r).2⟩ r).1) =
+          ⟨S.mul (fun r => (PolyadicOp.slice x j r).val),
+            hA.mul_mem fun r => (PolyadicOp.slice x j r).property⟩ r).val) =
           PolyadicOp.spliceOuter (Subtype.val ∘ x) j
             (S.mul (PolyadicOp.slice (Subtype.val ∘ x) j)) from
         PolyadicOp.map_spliceOuter Subtype.val x j _]
@@ -136,27 +138,27 @@ the subtype `↥A`. -/
     apply Subtype.ext
     dsimp only
     have hL : (fun r => (PolyadicOp.replaceAt b t
-        ⟨S.add (fun k => (a k).1), hA.add_mem fun k => (a k).2⟩ r).1) =
-        PolyadicOp.replaceAt (fun r => (b r).1) t (S.add (fun k => (a k).1)) :=
+        ⟨S.add (fun k => (a k).val), hA.add_mem fun k => (a k).property⟩ r).val) =
+        PolyadicOp.replaceAt (fun r => (b r).val) t (S.add (fun k => (a k).val)) :=
       PolyadicOp.map_replaceAt Subtype.val b t _
-    have hR : (fun k => S.mul (fun r => (PolyadicOp.replaceAt b t (a k) r).1)) =
-        (fun k => S.mul (PolyadicOp.replaceAt (fun r => (b r).1) t (a k).1)) := by
+    have hR : (fun k => S.mul (fun r => (PolyadicOp.replaceAt b t (a k) r).val)) =
+        (fun k => S.mul (PolyadicOp.replaceAt (fun r => (b r).val) t (a k).val)) := by
       funext k
       congr 1
       exact PolyadicOp.map_replaceAt Subtype.val b t (a k)
     rw [hL, hR]
-    exact S.mul_distrib (fun k => (a k).1) (fun r => (b r).1)
+    exact S.mul_distrib (fun k => (a k).val) (fun r => (b r).val)
 
 @[simp, grind =]
 theorem IsSubseminearring.toMNSeminearring_add_val {A : Set R} (hA : S.IsSubseminearring A)
     (a : Fin m → A) :
-    (hA.toMNSeminearring.add a).1 = S.add (fun i => (a i).1) :=
+    (hA.toMNSeminearring.add a).val = S.add (fun i => (a i).val) :=
   rfl
 
 @[simp, grind =]
 theorem IsSubseminearring.toMNSeminearring_mul_val {A : Set R} (hA : S.IsSubseminearring A)
     (b : Fin n → A) :
-    (hA.toMNSeminearring.mul b).1 = S.mul (fun j => (b j).1) :=
+    (hA.toMNSeminearring.mul b).val = S.mul (fun j => (b j).val) :=
   rfl
 
 /-- Intrinsic characterization: a nonempty subset `A` of `R` admits a $t$-$(m, n)$-seminearring
@@ -164,8 +166,8 @@ structure whose operations agree with the restrictions of `S.add` and `S.mul` if
 `A` is closed under `S.add` and `S.mul`. -/
 theorem exists_restricted_mnSeminearring_iff {A : Set R} (hne : A.Nonempty) :
     (∃ S' : MNSeminearring A m n t,
-        (∀ a : Fin m → A, (S'.add a).1 = S.add (fun i => (a i).1)) ∧
-        (∀ b : Fin n → A, (S'.mul b).1 = S.mul (fun j => (b j).1))) ↔
+        (∀ a : Fin m → A, (S'.add a).val = S.add (fun i => (a i).val)) ∧
+        (∀ b : Fin n → A, (S'.mul b).val = S.mul (fun j => (b j).val))) ↔
       (∀ a : Fin m → R, (∀ i, a i ∈ A) → S.add a ∈ A) ∧
       (∀ b : Fin n → R, (∀ j, b j ∈ A) → S.mul b ∈ A) := by
   constructor
@@ -174,11 +176,11 @@ theorem exists_restricted_mnSeminearring_iff {A : Set R} (hne : A.Nonempty) :
     · intro a ha
       have h := hadd (fun i => ⟨a i, ha i⟩)
       rw [← h]
-      exact (S'.add (fun i => ⟨a i, ha i⟩)).2
+      exact (S'.add (fun i => ⟨a i, ha i⟩)).property
     · intro b hb
       have h := hmul (fun j => ⟨b j, hb j⟩)
       rw [← h]
-      exact (S'.mul (fun j => ⟨b j, hb j⟩)).2
+      exact (S'.mul (fun j => ⟨b j, hb j⟩)).property
   · rintro ⟨hadd, hmul⟩
     have hA : S.IsSubseminearring A := ⟨hne, hadd, hmul⟩
     exact ⟨hA.toMNSeminearring, fun _ => rfl, fun _ => rfl⟩

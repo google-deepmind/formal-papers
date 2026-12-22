@@ -18,7 +18,12 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.DualHom
 public import TauCeti.RingTheory.MatlisDuality.ArtinAlgebra
 
 import Mathlib.RingTheory.ZMod.LocalRing
-import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Basic
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Duality
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Functor
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Irreducible
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Sequence
+import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.SourceSink
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import TauCeti.Algebra.Homology.Ext.Realization
@@ -54,8 +59,9 @@ finite-dimensional algebras over a field to arbitrary Artin `R`-algebras via `Ta
 * `isIndecomposable_matlisARTranslate`, `not_injective_matlisARTranslate`: indecomposability and
   non-injectivity of `D_R Tr f` for a finite minimal projective presentation of an indecomposable
   non-projective module.
-* `exists_isAlmostSplit_of_not_projective`, `exists_isRightAlmostSplit_fgModuleCat`: existence of
-  almost-split sequences in `ModuleCat A` and right almost split morphisms in `FGModuleCat A`.
+* `exists_isAlmostSplit_of_not_projective`: existence of almost-split sequences in `ModuleCat A`
+  (see also `TauCeti`'s `FGModuleCat.exists_right_minimal_isRightAlmostSplit` for sink maps in
+  `FGModuleCat A`).
 -/
 
 public section
@@ -452,7 +458,7 @@ theorem matlisARCocyclePairing_eq_zero_iff_exists_extension [Module.Injective R 
       have hval : ξbar (bbar h) = θ h := by
         calc ξbar (bbar h) = θbar ⟨bbar h, LinearMap.mem_range_self bbar h⟩ := hξ
           _ = (LinearMap.ker bbar).liftQ θ hθ ((LinearMap.ker bbar).mkQ h) := by
-            simp only [θbar, LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm]
+            simp only [θbar, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm]
           _ = θ h := Submodule.liftQ_apply _ θ h
       simpa [H, χ, bbar, θ] using hval
     have hcomp : (matlisARTranslateToNakayama R E f).comp (u.comp j) =
@@ -855,6 +861,7 @@ theorem exists_isAlmostSplit_of_not_projective (M : ModuleCat.{u} A) [Module.Fin
     ∃ (T E : ModuleCat.{u} A) (_ : Module.Finite A T) (_ : Module.Finite A E)
       (i : T ⟶ E) (p : E ⟶ M) (h : i ≫ p = 0), (ShortComplex.mk i p h).IsAlmostSplit := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
+  have : Module.FinitePresentation A M := Module.finitePresentation_of_finite A M
   obtain ⟨I, _, _, ι, hι, -⟩ := exists_isInjectiveEnvelope_quotient_jacobson R
   obtain ⟨P, hP⟩ := FiniteProjectivePresentation.exists_isMinimal (M := M)
   let T : ModuleCat.{u} A := ModuleCat.of A (MatlisARTranslate R I P.p)
@@ -881,39 +888,6 @@ theorem exists_isAlmostSplit_of_not_projective (M : ModuleCat.{u} A) [Module.Fin
   exact ⟨T, E, hfinT, hfinE, i, p ≫ c.hom, by simp [reassoc_of% h],
     hS'.isAlmostSplit_iff_isLeftAlmostSplit.mpr hleft⟩
 
-include R in
-/-- **Existence of right almost split morphisms in `FGModuleCat A`.** Every indecomposable
-finitely generated module `B` over an Artin `R`-algebra `A` admits a right almost split morphism
-`ϑ : Y ⟶ B` in `FGModuleCat.{u} A`. -/
-theorem exists_isRightAlmostSplit_fgModuleCat [IsNoetherianRing A] (B : FGModuleCat.{u} A)
-    (hiB : Indecomposable B) :
-    ∃ (Y : FGModuleCat.{u} A) (ϑ : Y ⟶ B), IsRightAlmostSplit ϑ := by
-  have : IsArtinianRing A := IsArtinianRing.of_finite R A
-  have hiBobj : Indecomposable B.obj :=
-    (ObjectProperty.ι _).indecomposable_obj_of_map_bijective hiB
-      ((ObjectProperty.fullyFaithfulι _).map_bijective B B)
-  by_cases hpB : Projective B.obj
-  · have : Module.Projective A B.obj := (IsProjective.iff_projective (R := A) B.obj).mpr hpB
-    have : Module.Finite A (Module.jacobson A B.obj) :=
-      Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
-    have : IsLocalRing (End B.obj) := isLocalRing_end_of_indecomposable (R := R) hiBobj
-    have : IsLocalRing (Module.End A B.obj) := B.obj.endRingEquiv.isLocalRing
-    exact ⟨FGModuleCat.of A (Module.jacobson A B.obj),
-      ObjectProperty.homMk (ModuleCat.ofHom (Module.jacobson A B.obj).subtype),
-      FGModuleCat.isRightAlmostSplit_ofHom_subtype_jacobson A B.obj⟩
-  · obtain ⟨_, E, -, hfinE, _, p, _, hS⟩ :=
-      exists_isAlmostSplit_of_not_projective (R := R) B.obj hiBobj hpB
-    let Y : FGModuleCat.{u} A := ⟨E, (ModuleCat.isFG_iff E).mpr hfinE⟩
-    let ϑ : Y ⟶ B := ObjectProperty.homMk p
-    refine ⟨Y, ϑ, isRightAlmostSplit_iff.mpr ⟨fun _ ↦ hS.isRightAlmostSplit_g.not_isSplitEpi
-        (IsSplitEpi.mk' ⟨(section_ ϑ).hom,
-          congrArg (fun k : B ⟶ B ↦ k.hom) (IsSplitEpi.id ϑ)⟩),
-      fun W g hg ↦ ?_⟩⟩
-    obtain ⟨l, hl⟩ := hS.isRightAlmostSplit_g.factors W.obj g.hom (fun _ ↦
-      hg (.mk' ⟨ObjectProperty.homMk (section_ g.hom),
-        ObjectProperty.hom_ext _ (IsSplitEpi.id g.hom)⟩))
-    exact ⟨ObjectProperty.homMk l, ObjectProperty.hom_ext _ hl⟩
-
 end AlmostSplit
 
 /-! ### 6. Concrete `[Nontrivial]` witness -/
@@ -939,8 +913,10 @@ theorem exists_isRightAlmostSplit_zmodFour :
     (ModuleCat.endRingEquiv (FGModuleCat.of (ZMod 4) (ZMod 4)).obj).symm.isLocalRing
   have : IsLocalRing (End (FGModuleCat.of (ZMod 4) (ZMod 4))) :=
     ((ObjectProperty.fullyFaithfulι _).ringEquivEnd _).symm.isLocalRing
-  exact exists_isRightAlmostSplit_fgModuleCat (R := ZMod 4)
-    (FGModuleCat.of (ZMod 4) (ZMod 4)) indecomposable_of_isLocalRing_end
+  obtain ⟨Y, ϑ, hϑ, -⟩ :=
+    FGModuleCat.exists_right_minimal_isRightAlmostSplit (ZMod 4)
+      (M := FGModuleCat.of (ZMod 4) (ZMod 4)) indecomposable_of_isLocalRing_end
+  exact ⟨Y, ϑ, hϑ⟩
 
 end Witness
 

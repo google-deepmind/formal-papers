@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.ODE.PlanarEquilibrium
 
+import Mathlib.Analysis.ODE.ExistUnique
+
 /-!
 # Planar Focus Invariants, Spiral Normal Form, and Autonomous Equilibrium Avoidance
 
@@ -34,6 +36,11 @@ equilibrium avoidance for autonomous differential equations in arbitrary real no
   `ODE.ne_equilibrium_of_tendsto_atBot_ne_of_locallyLipschitz`,
   `ODE.ne_equilibrium_of_tendsto_atBot_ne`,
   `ODE.exists_nonLipschitz_equilibrium_extinction`.
+
+## References
+
+* Valentin Pellhammer, *Oscillating Shock Profiles in Relativistic Fluid Dynamics*,
+  arXiv:2301.11743 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,21 +255,23 @@ noncomputable def focusNormalCLE (M : Matrix (Fin 2) (Fin 2) ℝ)
     (hdisc : M.trace ^ 2 < 4 * M.det) : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ) :=
   have hb : M 0 1 ≠ 0 := apply_zero_one_ne_zero_of_focus hdisc
   have hω : focusFreq M ≠ 0 := focusFreq_ne_zero hdisc
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (((-M 0 1) • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
       (((M 0 0 - M 1 1) / 2) • ContinuousLinearMap.fst ℝ ℝ ℝ +
         focusFreq M • ContinuousLinearMap.snd ℝ ℝ ℝ))
     (((-1 / M 0 1) • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
       (((M 0 0 - M 1 1) / (2 * M 0 1 * focusFreq M)) • ContinuousLinearMap.fst ℝ ℝ ℝ +
         (1 / focusFreq M) • ContinuousLinearMap.snd ℝ ℝ ℝ))
-    (fun p ↦ by
-      simp only [ContinuousLinearMap.prod_apply, add_apply, smul_apply,
+    (ContinuousLinearMap.ext fun q ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.prod_apply, add_apply, smul_apply,
         ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
       ext
       · field_simp [hb]
       · field_simp [hb, hω]; ring)
-    (fun q ↦ by
-      simp only [ContinuousLinearMap.prod_apply, add_apply, smul_apply,
+    (ContinuousLinearMap.ext fun p ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.prod_apply, add_apply, smul_apply,
         ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
       ext
       · field_simp [hb]

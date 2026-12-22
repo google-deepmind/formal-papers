@@ -59,6 +59,8 @@ monotonicity and positivity estimates for finite and infinite $q$-Pochhammer pro
   `doi:10.1017/cbo9781139020411`.
 * G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University Press,
   Baltimore, MD, 2013, `doi:10.56021/9781421407944`.
+* Alan Edelman, John Urschel, *Some New Results on the Maximum Growth Factor in Gaussian
+  Elimination*, arXiv:2303.04892 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -609,7 +611,7 @@ namespace NumericalAnalysis
 
 section RealQPochhammer
 
-open TauCeti (qPochhammer qPochhammer_def qPochhammer_add qPochhammer_succ_left
+open TauCeti (qPochhammer qPochhammer_def qPochhammer_add qPochhammer_succ'
   qPochhammerInf qPochhammerInf_eq_mul_shift tendsto_qPochhammer)
 
 /-- Strict positivity of the finite real $q$-Pochhammer product `qPochhammer a q m` when
@@ -677,7 +679,7 @@ public theorem qPochhammer_two_mul_eps_four_bounds {n : ℕ} (hn : 0 < n) {ε : 
       _ < 1 := hε2
   refine ⟨qPochhammer_pos_of_nonneg_of_lt_one (by positivity) (by norm_num) hlt, ?_⟩
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [qPochhammer_succ_left]
+  rw [qPochhammer_succ']
   have hm_le : qPochhammer (2 * ε * 4) 4 m ≤ 1 :=
     qPochhammer_le_one_of_nonneg (by positivity) (by norm_num) fun j hj ↦ by
       rw [mul_assoc, ← pow_succ']
@@ -725,7 +727,7 @@ public theorem qPochhammerInf_ge_exp_of_nonneg {a q : ℝ} (ha₀ : 0 ≤ a) (ha
       _ = ∏ j ∈ Finset.range m, Real.exp (-(a * q ^ j / (1 - a))) := Real.exp_sum _ _
       _ ≤ ∏ j ∈ Finset.range m, (1 - a * q ^ j) :=
           Finset.prod_le_prod₀ (fun j _ ↦ (Real.exp_pos _).le) fun j _ ↦ hterm j
-      _ = qPochhammer a q m := rfl
+      _ = qPochhammer a q m := (qPochhammer_def a q m).symm
   have hqnorm : ‖q‖ < 1 := by rwa [Real.norm_eq_abs, abs_of_nonneg hq₀]
   exact ge_of_tendsto (tendsto_qPochhammer hqnorm a) (Filter.Eventually.of_forall hfin)
 
@@ -779,7 +781,7 @@ theorem qPochhammerInf_inv_two_bounds {k : ℕ} (hk : 2 ≤ k) (m : ℕ) :
   have hshift_fin :
       qPochhammer (1 / (2 * (k : ℝ))) (1 / 2) m =
         qPochhammer (1 / (k : ℝ)) (1 / 2) (m + 1) / (1 - 1 / (k : ℝ)) := by
-    rw [qPochhammer_succ_left, hmul, mul_div_cancel_left₀ _ hsub_ne]
+    rw [qPochhammer_succ', hmul, mul_div_cancel_left₀ _ hsub_ne]
   have hpos_inf : 0 < qPochhammerInf (1 / (2 * (k : ℝ))) (1 / 2) :=
     qPochhammerInf_pos_of_nonneg ha0 ha1 (by norm_num) (by norm_num)
   have hle_fin :

@@ -42,6 +42,8 @@ sharpness counterexample (`shift2Op`), and equality for the unilateral shift `lp
   323–330.
 * D. Voiculescu, *A Hilbert space proof of Putnam's inequality*, in *Operator Algebras and
   Operator Theory*, Pitman Res. Notes Math. Ser. **271** (1992), 205–207.
+* Sameer Chavan, Md. Ramiz Reza, Shanola S. Sequeira, *Sum of self-commutators of commuting
+  operators*, arXiv:2609.19287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,39 +128,40 @@ private lemma exists_finite_disjoint_closedBall_packing
       complex_volume_ball_toReal 0 hR.le]
   have : Countable u := hu_cnt.to_subtype
   have hU_tsum : MeasureTheory.volume U =
-      ∑' p : u, MeasureTheory.volume (Metric.closedBall p.1.1 p.1.2) := by
-    have hU_eq : U = ⋃ p : u, Metric.closedBall p.1.1 p.1.2 := by ext x; simp [U]
+      ∑' p : u, MeasureTheory.volume (Metric.closedBall p.val.1 p.val.2) := by
+    have hU_eq : U = ⋃ p : u, Metric.closedBall p.val.1 p.val.2 := by ext x; simp [U]
     rw [hU_eq, measure_iUnion]
-    · intro a b hab; exact hu_disj a.2 b.2 (Subtype.coe_ne_coe.mpr hab)
+    · intro a b hab; exact hu_disj a.property b.property (Subtype.coe_ne_coe.mpr hab)
     · intro _; exact Metric.isClosed_closedBall.measurableSet
-  have htsum_ne_top : (∑' p : u, MeasureTheory.volume (Metric.closedBall p.1.1 p.1.2)) ≠ ⊤ := by
+  have htsum_ne_top : (∑' p : u, MeasureTheory.volume (Metric.closedBall p.val.1 p.val.2)) ≠ ⊤ := by
     rw [← hU_tsum, hvol_U_eq]; exact hvol_s_ne_top
-  have hsumm : Summable fun p : u ↦ (MeasureTheory.volume (Metric.closedBall p.1.1 p.1.2)).toReal :=
+  have hsumm : Summable fun p : u ↦
+      (MeasureTheory.volume (Metric.closedBall p.val.1 p.val.2)).toReal :=
     ENNReal.summable_toReal htsum_ne_top
   have hhasSum : HasSum
-      (fun p : u ↦ (MeasureTheory.volume (Metric.closedBall p.1.1 p.1.2)).toReal)
+      (fun p : u ↦ (MeasureTheory.volume (Metric.closedBall p.val.1 p.val.2)).toReal)
       (MeasureTheory.volume s).toReal := by
     rw [← hvol_U_eq, hU_tsum, ENNReal.tsum_toReal_eq fun p ↦
       ne_top_of_le_ne_top htsum_ne_top (le_tsum _ p)]
     exact hsumm.hasSum
   have hev : ∀ᶠ F : Finset u in atTop,
       (MeasureTheory.volume s).toReal - ε <
-        ∑ p ∈ F, (MeasureTheory.volume (Metric.closedBall p.1.1 p.1.2)).toReal :=
+        ∑ p ∈ F, (MeasureTheory.volume (Metric.closedBall p.val.1 p.val.2)).toReal :=
     hhasSum.eventually (Ioi_mem_nhds (by linarith))
   obtain ⟨F, hF⟩ := hev.exists
   let e : Fin F.card ≃ F := F.equivFin.symm
-  refine ⟨F.card, fun j ↦ (e j).1.1.1, fun j ↦ (e j).1.1.2,
-    fun j ↦ (hu_sub (e j).1.2).1, fun j ↦ (hu_sub (e j).1.2).2, ?_, ?_⟩
+  refine ⟨F.card, fun j ↦ (e j).val.val.1, fun j ↦ (e j).val.val.2,
+    fun j ↦ (hu_sub (e j).val.property).1, fun j ↦ (hu_sub (e j).val.property).2, ?_, ?_⟩
   · intro j l hjl
-    exact hu_disj (e j).1.2 (e l).1.2 fun heq ↦
+    exact hu_disj (e j).val.property (e l).val.property fun heq ↦
       hjl (e.injective (Subtype.ext (Subtype.ext heq)))
   · rw [← hvol_s_toReal]
-    have hsum_eq : ∑ j : Fin F.card, Real.pi * ((e j).1.1.2) ^ 2 =
-        ∑ p ∈ F, (MeasureTheory.volume (Metric.closedBall p.1.1 p.1.2)).toReal := by
-      rw [Fintype.sum_equiv e _ (fun p : F ↦ Real.pi * p.1.1.2 ^ 2) (fun _ ↦ rfl),
-        Finset.sum_coe_sort F (fun p : u ↦ Real.pi * p.1.2 ^ 2)]
+    have hsum_eq : ∑ j : Fin F.card, Real.pi * ((e j).val.val.2) ^ 2 =
+        ∑ p ∈ F, (MeasureTheory.volume (Metric.closedBall p.val.1 p.val.2)).toReal := by
+      rw [Fintype.sum_equiv e _ (fun p : F ↦ Real.pi * p.val.val.2 ^ 2) (fun _ ↦ rfl),
+        Finset.sum_coe_sort F (fun p : u ↦ Real.pi * p.val.2 ^ 2)]
       refine Finset.sum_congr rfl fun p _ ↦
-        (complex_volume_closedBall_toReal p.1.1 (hu_sub p.2).1.le).symm
+        (complex_volume_closedBall_toReal p.val.1 (hu_sub p.property).1.le).symm
     rw [hsum_eq]; exact hF.le
 
 end VitaliPacking
@@ -189,7 +192,7 @@ theorem IsHyponormal.putnam_inequality {T : H →L[ℂ] H} (hT : T.IsHyponormal)
       have : Nontrivial H := ⟨⟨e, 0, fun h0 ↦ by simp [h0] at he⟩⟩
       exact (spectrum.norm_le_norm_of_mem hμ).trans_lt (by linarith)
     obtain ⟨m, z, r, hr_pos, hball, hdisj, hpack⟩ :=
-      exists_finite_disjoint_closedBall_packing (spectrum.isCompact T) hR hKR hε
+      exists_finite_disjoint_closedBall_packing (spectrum.isCompact ℂ T) hR hKR hε
     have hvoic :=
       PaperLib.ContinuousLinearMap.IsHyponormal.re_inner_selfCommutator_add_sum_sq_le
         hT he hR hTR z r hr_pos hball hdisj
@@ -230,7 +233,7 @@ theorem IsHyponormal.putnam_inequality {T : H →L[ℂ] H} (hT : T.IsHyponormal)
   have hnorm_le : ‖D‖ ≤ (MeasureTheory.volume (spectrum ℂ T)).toReal / Real.pi :=
     hD_pos.opNorm_le_of_re_inner_le hC0 hquad
   have hfin : MeasureTheory.volume (spectrum ℂ T) ≠ ⊤ :=
-    (spectrum.isCompact T).measure_lt_top.ne
+    (spectrum.isCompact ℂ T).measure_lt_top.ne
   exact (ENNReal.ofReal_le_iff_le_toReal hfin).mpr ((le_div_iff₀' Real.pi_pos).mp hnorm_le)
 
 /-- Real-valued form of Putnam's inequality: `‖T^* T - T T^*‖ ≤ m₂(σ(T)) / π`. Since
@@ -239,7 +242,7 @@ theorem IsHyponormal.norm_selfCommutator_le_div_pi {T : H →L[ℂ] H} (hT : T.I
     ‖T.adjoint * T - T * T.adjoint‖ ≤
       (MeasureTheory.volume (spectrum ℂ T)).toReal / Real.pi := by
   have hfin : MeasureTheory.volume (spectrum ℂ T) ≠ ⊤ :=
-    (spectrum.isCompact T).measure_lt_top.ne
+    (spectrum.isCompact ℂ T).measure_lt_top.ne
   have hle' : Real.pi * ‖T.adjoint * T - T * T.adjoint‖ ≤
       (MeasureTheory.volume (spectrum ℂ T)).toReal :=
     (ENNReal.ofReal_le_iff_le_toReal hfin).mp hT.putnam_inequality
@@ -363,7 +366,8 @@ theorem isHyponormal_unilateralShift : unilateralShift.IsHyponormal := by
   rw [hcomm]
   refine ⟨isStarProjection_zeroCoordProj.isSelfAdjoint, fun x ↦ ?_⟩
   have hinner : ⟪zeroCoordProj x, x⟫_ℂ = ((‖x 0‖ ^ 2 : ℝ) : ℂ) := by
-    have hid : zeroCoordProj * zeroCoordProj = zeroCoordProj := isStarProjection_zeroCoordProj.1
+    have hid : zeroCoordProj * zeroCoordProj = zeroCoordProj :=
+      isStarProjection_zeroCoordProj.isIdempotentElem
     have hadj : zeroCoordProj.adjoint = zeroCoordProj :=
       isStarProjection_zeroCoordProj.isSelfAdjoint.adjoint_eq
     calc ⟪zeroCoordProj x, x⟫_ℂ = ⟪zeroCoordProj (zeroCoordProj x), x⟫_ℂ := by
@@ -405,7 +409,7 @@ theorem spectrum_unilateralShift :
         have := congrArg (fun f : lp (fun _ : ℕ ↦ ℂ) 2 ↦ f 0) h0; simp at this⟩⟩
     exact (spectrum.norm_le_norm_of_mem hz).trans hnorm
   · rw [← closure_ball (0 : ℂ) one_ne_zero]
-    refine (spectrum.isClosed unilateralShift).closure_subset_iff.mpr fun w hw ↦ ?_
+    refine (spectrum.isClosed ℂ unilateralShift).closure_subset_iff.mpr fun w hw ↦ ?_
     rw [Metric.mem_ball, dist_zero_right] at hw
     set z : ℂ := star w
     have hz_lt : ‖z‖ < 1 := by simpa [z] using hw

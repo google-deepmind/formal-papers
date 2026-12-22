@@ -727,7 +727,7 @@ private theorem le_rank_freeAbelianMappingTorus_aux (g : GL (Fin n) ℤ) :
   have ha : Subgroup.closure (Set.range a) = ⊤ := by
     rw [show Set.range a = (T : Set _) by
       ext x
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).2, fun hx ↦ ⟨e ⟨x, hx⟩, by simp [a]⟩⟩]
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property, fun hx ↦ ⟨e ⟨x, hx⟩, by simp [a]⟩⟩]
     exact hTgen
   obtain ⟨b, i₀, hbgen, hbi₀, hbj⟩ :=
     nielsen_reduce_degree SemidirectProduct.rightHom SemidirectProduct.rightHom_surjective a ha

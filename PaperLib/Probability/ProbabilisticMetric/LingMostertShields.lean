@@ -25,6 +25,11 @@ restricting to non-idempotent complementary blocks `(a_x, b_x)`, and characteriz
   `ProbabilityTheory.satisfiesLS_iff_forall_block_orderedOpIso_tconormAdd`,
   `ProbabilityTheory.satisfiesLCS_iff_forall_block_orderedOpIso_tconormAdd`: characterization of
   conditions `(LS)` and `(LCS)` via additive blocks.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,12 +45,12 @@ namespace ProbabilityTheory
 
 private noncomputable def intervalOrderIsoTop (a : ℝ≥0∞) (ha : a < ⊤) : ℝ≥0∞ ≃o Set.Icc a ⊤ where
   toFun t := ⟨a + t, le_self_add, le_top⟩
-  invFun y := y.1 - a
+  invFun y := y.val - a
   left_inv t := by
     by_cases ht : t = ⊤
     · subst ht; simp [ENNReal.top_sub ha.ne]
     · exact ENNReal.add_sub_cancel_left ha.ne
-  right_inv y := Subtype.ext (add_tsub_cancel_of_le y.2.1)
+  right_inv y := Subtype.ext (add_tsub_cancel_of_le y.property.1)
   map_rel_iff' := fun {s t} ↦ by
     change a + s ≤ a + t ↔ s ≤ t; exact ENNReal.add_le_add_iff_left ha.ne
 
@@ -56,28 +61,30 @@ private noncomputable def unitIntervalOrderIsoIcc {a b : ℝ≥0∞} (hab : a < 
     sub_pos.mpr ((ENNReal.toReal_lt_toReal ha.ne hb.ne).mpr hab)
   { toFun u := ⟨ENNReal.ofReal (a.toReal + (b.toReal - a.toReal) * (u : ℝ)), by
       have ha_le : a.toReal ≤ a.toReal + (b.toReal - a.toReal) * (u : ℝ) :=
-        le_add_of_nonneg_right (mul_nonneg hba.le u.2.1)
-      have hb_le : a.toReal + (b.toReal - a.toReal) * (u : ℝ) ≤ b.toReal := by nlinarith [u.2.2]
+        le_add_of_nonneg_right (mul_nonneg hba.le u.property.1)
+      have hb_le : a.toReal + (b.toReal - a.toReal) * (u : ℝ) ≤ b.toReal := by
+          nlinarith [u.property.2]
       exact ⟨by simpa [ENNReal.ofReal_toReal ha.ne] using ENNReal.ofReal_le_ofReal ha_le,
         by simpa [ENNReal.ofReal_toReal hb.ne] using ENNReal.ofReal_le_ofReal hb_le⟩⟩
-    invFun y := ⟨(y.1.toReal - a.toReal) / (b.toReal - a.toReal),
+    invFun y := ⟨(y.val.toReal - a.toReal) / (b.toReal - a.toReal),
       div_nonneg (sub_nonneg.mpr
-        ((ENNReal.toReal_le_toReal ha.ne (y.2.2.trans_lt hb).ne).mpr y.2.1)) hba.le,
+        ((ENNReal.toReal_le_toReal ha.ne (y.property.2.trans_lt hb).ne).mpr y.property.1)) hba.le,
       (div_le_one hba).mpr (sub_le_sub_right
-        ((ENNReal.toReal_le_toReal (y.2.2.trans_lt hb).ne hb.ne).mpr y.2.2) a.toReal)⟩
+        ((ENNReal.toReal_le_toReal (y.property.2.trans_lt hb).ne hb.ne).mpr y.property.2) a.toReal)⟩
     left_inv u := by
       apply Subtype.ext; dsimp only
-      rw [ENNReal.toReal_ofReal (add_nonneg ENNReal.toReal_nonneg (mul_nonneg hba.le u.2.1))]
+      rw [ENNReal.toReal_ofReal (add_nonneg ENNReal.toReal_nonneg (mul_nonneg hba.le u.property.1))]
       field_simp [hba.ne']; ring
     right_inv y := by
       apply Subtype.ext; dsimp only
       rw [show a.toReal + (b.toReal - a.toReal) *
-          ((y.1.toReal - a.toReal) / (b.toReal - a.toReal)) = y.1.toReal by
-          field_simp [hba.ne']; ring, ENNReal.ofReal_toReal (y.2.2.trans_lt hb).ne]
+          ((y.val.toReal - a.toReal) / (b.toReal - a.toReal)) = y.val.toReal by
+          field_simp [hba.ne']; ring, ENNReal.ofReal_toReal (y.property.2.trans_lt hb).ne]
     map_rel_iff' := fun {u v} ↦ by
       change ENNReal.ofReal (a.toReal + (b.toReal - a.toReal) * (u : ℝ)) ≤
         ENNReal.ofReal (a.toReal + (b.toReal - a.toReal) * (v : ℝ)) ↔ u ≤ v
-      rw [ENNReal.ofReal_le_ofReal_iff (add_nonneg ENNReal.toReal_nonneg (mul_nonneg hba.le v.2.1))]
+      rw [ENNReal.ofReal_le_ofReal_iff (add_nonneg ENNReal.toReal_nonneg
+          (mul_nonneg hba.le v.property.1))]
       exact ⟨fun h ↦ Subtype.coe_le_coe.mp (by nlinarith), fun h ↦
         add_le_add_right (mul_le_mul_of_nonneg_left (Subtype.coe_le_coe.mpr h) hba.le) _⟩ }
 
@@ -97,8 +104,8 @@ private lemma ling_mostert_shields_interval {L : ℝ≥0∞ → ℝ≥0∞ → �
   have : Fact (a ≤ b) := ⟨hab.le⟩
   let η : ℝ≥0∞ ≃o Set.Icc a b := intervalOrderIsoENNReal hab
   let Ltilde : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞ := fun u v ↦ η.symm (tconormRestrict hL ha hb (η u) (η v))
-  have hη0 : η 0 = ⟨a, le_rfl, hab.le⟩ := η.map_bot' (fun _ ↦ bot_le) (fun u ↦ u.2.1)
-  have hηtop : η ⊤ = ⟨b, hab.le, le_rfl⟩ := η.map_top' (fun _ ↦ le_top) (fun u ↦ u.2.2)
+  have hη0 : η 0 = ⟨a, le_rfl, hab.le⟩ := η.map_bot' (fun _ ↦ bot_le) (fun u ↦ u.property.1)
+  have hηtop : η ⊤ = ⟨b, hab.le, le_rfl⟩ := η.map_top' (fun _ ↦ le_top) (fun u ↦ u.property.2)
   have hLtilde_tconorm : IsTConorm Ltilde := by
     rw [isTConorm_iff]
     refine ⟨fun u v w ↦ ?_, fun u v ↦ ?_, fun u u' v v' hu hv ↦ ?_, fun u ↦ ?_⟩
@@ -112,10 +119,10 @@ private lemma ling_mostert_shields_interval {L : ℝ≥0∞ → ℝ≥0∞ → �
   have hLtilde_arch : IsArchimedeanTConorm Ltilde := by
     rw [isArchimedeanTConorm_iff_forall_not_isIdempotentElem hLtilde_tconorm hLtilde_cont]
     intro u hu0 hutop huide
-    have hηu_mem : (η u).1 ∈ idempotentSet L := by
-      have h1 := congrArg (fun z ↦ (η z).1) (isIdempotentElem_iff.mp huide)
+    have hηu_mem : (η u).val ∈ idempotentSet L := by
+      have h1 := congrArg (fun z ↦ (η z).val) (isIdempotentElem_iff.mp huide)
       simpa [Ltilde] using h1
-    exact hno (η u).1 hηu_mem ⟨Subtype.coe_lt_coe.mpr (hη0 ▸ η.strictMono hu0),
+    exact hno (η u).val hηu_mem ⟨Subtype.coe_lt_coe.mpr (hη0 ▸ η.strictMono hu0),
       Subtype.coe_lt_coe.mpr (hηtop ▸ η.strictMono hutop)⟩
   have hIso : OrderedOpIso (tconormRestrict hL ha hb) Ltilde :=
     orderedOpIso_iff.mpr ⟨η.symm, isOrderedOpIso_iff.mpr fun u v ↦ by simp [Ltilde]⟩
@@ -174,24 +181,24 @@ private lemma orderedOpIso_of_dual {α β γ δ : Type*}
 
 private noncomputable def negLogIccTo {a b : I} (u : Set.Icc a b) :
     (Set.Icc (negLogUnit b) (negLogUnit a))ᵒᵈ :=
-  toDual ⟨negLogUnit u.1, Set.mem_Icc.mpr
-    ⟨strictAnti_negLogUnit.le_iff_ge.mpr (Set.mem_Icc.mp u.2).2,
-      strictAnti_negLogUnit.le_iff_ge.mpr (Set.mem_Icc.mp u.2).1⟩⟩
+  toDual ⟨negLogUnit u.val, Set.mem_Icc.mpr
+    ⟨strictAnti_negLogUnit.le_iff_ge.mpr (Set.mem_Icc.mp u.property).2,
+      strictAnti_negLogUnit.le_iff_ge.mpr (Set.mem_Icc.mp u.property).1⟩⟩
 
 private noncomputable def negLogIccInv {a b : I}
     (v : (Set.Icc (negLogUnit b) (negLogUnit a))ᵒᵈ) : Set.Icc a b :=
-  ⟨expNegUnit (ofDual v).1, Set.mem_Icc.mpr
-    ⟨by simpa using strictAnti_expNegUnit.le_iff_ge.mpr (Set.mem_Icc.mp (ofDual v).2).2,
-      by simpa using strictAnti_expNegUnit.le_iff_ge.mpr (Set.mem_Icc.mp (ofDual v).2).1⟩⟩
+  ⟨expNegUnit (ofDual v).val, Set.mem_Icc.mpr
+    ⟨by simpa using strictAnti_expNegUnit.le_iff_ge.mpr (Set.mem_Icc.mp (ofDual v).property).2,
+      by simpa using strictAnti_expNegUnit.le_iff_ge.mpr (Set.mem_Icc.mp (ofDual v).property).1⟩⟩
 
 private noncomputable def negLogIccOrderIso {a b : I} :
     Set.Icc a b ≃o (Set.Icc (negLogUnit b) (negLogUnit a))ᵒᵈ where
   toFun := negLogIccTo; invFun := negLogIccInv
   left_inv u := by
-    apply Subtype.ext; dsimp [negLogIccTo, negLogIccInv]; exact expNegUnit_negLogUnit u.1
+    apply Subtype.ext; dsimp [negLogIccTo, negLogIccInv]; exact expNegUnit_negLogUnit u.val
   right_inv v := by
     apply toDual.injective; apply Subtype.ext
-    dsimp [negLogIccTo, negLogIccInv]; exact negLogUnit_expNegUnit (ofDual v).1
+    dsimp [negLogIccTo, negLogIccInv]; exact negLogUnit_expNegUnit (ofDual v).val
   map_rel_iff' := fun {u v} ↦ by
     dsimp [negLogIccTo]
     rw [OrderDual.toDual_le_toDual, Subtype.mk_le_mk, strictAnti_negLogUnit.le_iff_ge]; rfl
@@ -232,7 +239,7 @@ theorem ling_mostert_shields_tnorm_block {T : I → I → I}
       (Set.Icc (lowerIdempotent (tnormDual T) (negLogUnit x))
         (upperIdempotent (tnormDual T) (negLogUnit x)))ᵒᵈ :=
     negLogIccOrderIso.trans (Set.orderIsoOfEq _ _ (by rw [ha_eq, hb_eq])).dual
-  have he1_val : ∀ u, (ofDual (e1 u)).1 = negLogUnit u.1 := fun u ↦ rfl
+  have he1_val : ∀ u, (ofDual (e1 u)).val = negLogUnit u.val := fun u ↦ rfl
   have h1 : ∀ u v, ofDual (e1 (tnormRestrict hT
       (tnormLowerIdempotent_mem_idempotentSet hT hc x)
       (tnormUpperIdempotent_mem_idempotentSet hT hc x) u v)) =
@@ -322,7 +329,7 @@ private lemma block_strict_of_tconormAdd {L : ℝ≥0∞ → ℝ≥0∞ → ℝ�
   have hu_icc : u ∈ Set.Icc a b := ⟨hu_mem.1.le, hu_mem.2.le⟩
   have hv_icc : v ∈ Set.Icc a b := ⟨hv_mem.1.le, hv_mem.2.le⟩
   have he_top : e ⟨b, (hu_mem.1.trans hu_mem.2).le, le_rfl⟩ = ⊤ :=
-    e.map_top' (fun z ↦ z.2.2) (fun _ ↦ le_top)
+    e.map_top' (fun z ↦ z.property.2) (fun _ ↦ le_top)
   have hLuv_lt_b : L u v < b := by
     have he_lt : e (tconormRestrict hL ha hb ⟨u, hu_icc⟩ ⟨v, hv_icc⟩) <
         e ⟨b, (hu_mem.1.trans hu_mem.2).le, le_rfl⟩ := by
@@ -357,7 +364,7 @@ private lemma block_strict_of_snormLukasiewicz_lt_top {L : ℝ≥0∞ → ℝ≥
   have hu'_icc : u' ∈ Set.Icc a ⊤ := ⟨(hu_mem.1.trans hu).le, le_top⟩
   have hv'_icc : v' ∈ Set.Icc a ⊤ := ⟨(hv_mem.1.trans hv).le, le_top⟩
   have he_top : e ⟨⊤, le_top, le_rfl⟩ = 1 :=
-    e.map_top' (fun z ↦ z.2.2) (fun _ ↦ unitInterval.le_one')
+    e.map_top' (fun z ↦ z.property.2) (fun _ ↦ unitInterval.le_one')
   have hres_lt : tconormRestrict hL ha htop ⟨u', hu'_icc⟩ ⟨v', hv'_icc⟩ < ⟨⊤, le_top, le_rfl⟩ := by
     rw [← Subtype.coe_lt_coe, coe_tconormRestrict]; exact hfin
   have he_lt : e (tconormRestrict hL ha htop ⟨u', hu'_icc⟩ ⟨v', hv'_icc⟩) < 1 :=
@@ -392,9 +399,9 @@ theorem satisfiesLS_iff_forall_block_orderedOpIso_tconormAdd {L : ℝ≥0∞ →
     · obtain ⟨e, he⟩ := orderedOpIso_iff.mp hluk
       obtain ⟨u, v, huv, hu, hv⟩ := exists_lt_diag_eq_of_orderedOpIso_snormLukasiewicz he
       have hbad := satisfiesLS_iff.mp hLS (Subtype.coe_lt_coe.mpr huv) (Subtype.coe_lt_coe.mpr huv)
-      rw [show L u.1 u.1 = (e.symm 1).1 from
+      rw [show L u.val u.val = (e.symm 1).val from
           (coe_tconormRestrict _ _ _ u u).symm.trans (congrArg Subtype.val hu),
-        show L v.1 v.1 = (e.symm 1).1 from
+        show L v.val v.val = (e.symm 1).val from
           (coe_tconormRestrict _ _ _ v v).symm.trans (congrArg Subtype.val hv)] at hbad
       exact False.elim hbad.false
   · rw [satisfiesLS_iff]; intro u u' v v' hu hv
@@ -420,12 +427,12 @@ theorem satisfiesLCS_iff_forall_block_orderedOpIso_tconormAdd {L : ℝ≥0∞ �
     · exact hadd
     · obtain ⟨e, he⟩ := orderedOpIso_iff.mp hluk
       obtain ⟨u, v, huv, hu, hv⟩ := exists_lt_diag_eq_of_orderedOpIso_snormLukasiewicz he
-      have hv' : L v.1 v.1 = (e.symm 1).1 :=
+      have hv' : L v.val v.val = (e.symm 1).val :=
         (coe_tconormRestrict _ _ _ v v).symm.trans (congrArg Subtype.val hv)
       have hbad := satisfiesLCS_iff.mp hLCS (Subtype.coe_lt_coe.mpr huv)
         (Subtype.coe_lt_coe.mp (Subtype.coe_lt_coe.mpr huv))
-        ((hv'.symm ▸ (e.symm 1).2.2).trans_lt hb_top)
-      rw [show L u.1 u.1 = (e.symm 1).1 from
+        ((hv'.symm ▸ (e.symm 1).property.2).trans_lt hb_top)
+      rw [show L u.val u.val = (e.symm 1).val from
           (coe_tconormRestrict _ _ _ u u).symm.trans (congrArg Subtype.val hu), hv'] at hbad
       exact False.elim hbad.false
   · rw [satisfiesLCS_iff]; intro u u' v v' hu hv hfin

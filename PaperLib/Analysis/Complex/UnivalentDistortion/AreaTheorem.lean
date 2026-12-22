@@ -34,6 +34,11 @@ $\sum_{n=1}^\infty n |b_n|^2 \le 1$, Joukowski rigidity at $|b_1| = 1$, and shar
   `Complex.eq_joukowski_of_hasExteriorSchlichtExpansion_of_norm_eq_one`,
   `Complex.hasExteriorSchlichtExpansion_joukowski`, `Complex.tsum_mul_norm_sq_joukowski`: Gronwall's
   area theorem $\sum_{n=1}^\infty n |b_n|^2 \le 1$, Joukowski rigidity, and sharpness.
+
+## References
+
+* K. Chandrasekran, D. J. Prabhakaran, *New Hohlov Type Integral Operator involving Clausen's
+  Hypergeometric Functions*, arXiv:2205.13389 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,9 +187,9 @@ private lemma hasLaurentSeriesOnAnnulus_of_hasExteriorSchlichtExpansion
 
 private lemma fourierCoeffOn_circleMap_eq_circleLaurentCoeff
     {f : ℂ → ℂ} {r : ℝ} (hr : 0 < r) (n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ f (circleMap 0 r θ)) n =
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ : ℝ ↦ f (circleMap 0 r θ)) n =
       (r : ℂ) ^ n * TauCeti.circleLaurentCoeff f 0 r n := by
-  rw [fourierCoeffOn_eq_integral, TauCeti.circleLaurentCoeff_def]
+  rw [AddCircle.fourierCoeffOn_eq_integral, TauCeti.circleLaurentCoeff_def]
   have h1 := TauCeti.circleIntegral_sub_zpow_sub_one_smul f 0 hr.ne' (-n)
   simp only [sub_zero, smul_eq_mul, real_smul, ofReal_div, ofReal_one, ofReal_mul, ofReal_ofNat]
     at h1 ⊢
@@ -192,13 +197,13 @@ private lemma fourierCoeffOn_circleMap_eq_circleLaurentCoeff
   have hpi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   have hr0 : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   have hint : (∫ θ in 0..2 * Real.pi,
-        fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * f (circleMap 0 r θ)) =
+        AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi - 0)) * f (circleMap 0 r θ)) =
       (r : ℂ) ^ n * ∫ θ in 0..2 * Real.pi, circleMap 0 r θ ^ (-n) * f (circleMap 0 r θ) := by
     rw [← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     simp only [sub_zero, circleMap, zero_add]
-    rw [mul_zpow, ← Complex.exp_int_mul]
+    rw [mul_zpow, ← exp_intCast_mul]
     have hexp : Complex.exp (2 * ↑Real.pi * I * ↑(-n) * ↑θ / ↑(2 * Real.pi)) =
         Complex.exp (↑(-n) * (↑θ * I)) := by congr 1; push_cast; field_simp [hpi]
     have hrpow : (r : ℂ) ^ n * ((r : ℂ) ^ (-n) * Complex.exp (↑(-n) * (↑θ * I))) =
@@ -247,38 +252,39 @@ private lemma signedArea_circleMap_of_hasExteriorSchlichtExpansion
     (Eventually.of_forall fun θ _ ↦ hderiv θ) hclosed
     ((hcont_γ'.continuousOn.memLp_top_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc
       Ioc_subset_Icc_self).mono_exponent le_top)
-  have hcoeff : ∀ n : ℤ, fourierCoeffOn Real.two_pi_pos γ n =
+  have hcoeff : ∀ n : ℤ, AddCircle.fourierCoeffOn Real.two_pi_pos γ n =
       (r : ℂ) ^ n * extLaurentCoeff b₀ b n := fun n ↦ by
     rw [fourierCoeffOn_circleMap_eq_circleLaurentCoeff hr0 n,
       hL.circleLaurentCoeff_eq hr ENNReal.ofReal_lt_top n]
   have hpos : HasSum (fun n : ℕ ↦ Real.pi * ((n : ℤ) : ℝ) *
-      ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) (Real.pi * r ^ 2) := by
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) (Real.pi * r ^ 2) := by
     have hfin : HasSum (fun n : ℕ ↦ Real.pi * ((n : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2)
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2)
         (∑ n ∈ Finset.range 2, Real.pi * ((n : ℤ) : ℝ) *
-          ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) :=
+          ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) :=
       hasSum_sum_of_ne_finset_zero fun n hn ↦ by
         rw [hcoeff (n : ℤ),
           extLaurentCoeff_of_two_le b₀ b (not_lt.mp (Finset.mem_range.not.mp hn))]
         simp
     have hval : (∑ n ∈ Finset.range 2, Real.pi * ((n : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) = Real.pi * r ^ 2 := by
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (n : ℤ)‖ ^ 2) = Real.pi * r ^ 2 := by
       simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.cast_zero,
         Int.cast_zero, mul_zero, zero_mul, Nat.cast_one, Int.cast_one, mul_one, hcoeff 1,
         zpow_one, extLaurentCoeff_one, Complex.norm_real, Real.norm_of_nonneg hr0.le]
     rwa [hval] at hfin
   have hneg_sum : Summable (fun n : ℕ ↦ Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-      ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) :=
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) :=
     harea.summable.comp_injective fun _ _ hmn ↦ by omega
   have hneg := hneg_sum.hasSum
   have heq := harea.unique (HasSum.of_nat_of_neg_add_one
-    (f := fun n : ℤ ↦ Real.pi * (n : ℝ) * ‖fourierCoeffOn Real.two_pi_pos γ n‖ ^ 2) hpos hneg)
+    (f :=
+      fun n : ℤ ↦ Real.pi * (n : ℝ) * ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ n‖ ^ 2) hpos hneg)
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
   have hrhs : -Real.pi⁻¹ * (∑' n : ℕ, Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-      ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) =
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) =
       r ^ 2 - TauCeti.signedArea γ 0 (2 * Real.pi) / Real.pi := by
     have htsum : (∑' n : ℕ, Real.pi * ((-((n : ℤ) + 1) : ℤ) : ℝ) *
-        ‖fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) =
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos γ (-((n : ℤ) + 1))‖ ^ 2) =
         TauCeti.signedArea γ 0 (2 * Real.pi) - Real.pi * r ^ 2 := by linarith
     rw [htsum]; field_simp [hpi]; ring
   have hneg_scaled := hneg.mul_left (-Real.pi⁻¹)

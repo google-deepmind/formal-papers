@@ -57,6 +57,11 @@ All declarations in this module are proved under standard Lean axioms.
   `MixedGraph.IsCPDAG.eq_essentialGraph_of_represents`
 - `Digraph.essentialGraph_chainDigraph_eq_ofSimpleGraph`,
   `Digraph.essentialGraph_midColliderDigraph_arc`, `MixedGraph.not_isPDAG_directedTriangle`
+
+## References
+
+* Christine W. Bang, Vanessa Didelez, *Do we become wiser with time? On causal equivalence with
+  tiered background knowledge*, arXiv:2306.01638 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

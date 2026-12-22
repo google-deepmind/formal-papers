@@ -76,6 +76,8 @@ This module develops categorical order theory for `Preord`, `PartOrd`, `LinOrd`,
 - E. Riehl, *Category Theory in Context*, Dover Publications, 2017, ISBN 048680903X.
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002, ISBN 0-521-78451-4, doi:10.1017/cbo9780511809088.
+* Calin Tataru, *Partial orders are the free conservative cocompletion of total orders*,
+  arXiv:2404.12924 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -635,7 +637,7 @@ theorem isIso_counit_preordToPartOrd (P : PartOrd.{u}) :
     IsIso (preordToPartOrdForgetAdjunction.{u}.counit.app P) := by
   refine ⟨toPreordToPartOrd P, ?_, ?_⟩
   · ext x
-    induction x using Quotient.inductionOn' with | _ a =>
+    induction x using Quotient.inductionOn with | _ a =>
     rfl
   · ext x
     rfl
@@ -705,7 +707,7 @@ noncomputable def isColimitAntisymColimitCocone {J : Type w} [Category.{v} J] [S
       preordToPartOrdForgetAdjunction.{u}.counit.app (D.obj j) ≫
         toPreordToPartOrd (D.obj j) = 𝟙 _ := by
     ext x
-    induction x using Quotient.inductionOn' with | _ a =>
+    induction x using Quotient.inductionOn with | _ a =>
     rfl
   refine
     { desc := fun s ↦ hc.desc (liftAntisymCocone D s)

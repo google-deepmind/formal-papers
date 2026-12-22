@@ -64,6 +64,11 @@ number of the meager ideal $\mathrm{cov}(\mathcal{M})$:
 - `Order.exists_pfilter_isGeneric_of_lt_covMeager`,
   `Order.exists_pfilter_isGeneric_of_card_lt_covMeager`,
   `Cardinal.MartinsAxiom.lt_covMeager`
+
+## References
+
+* Leandro F. Aurichi, Maddalena Bonanzinga, Davide Giacopello, *On some topological games
+  involving networks*, arXiv:2312.12052 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ variable {X : Type*} [TopologicalSpace X]
 private lemma isNowhereDense_preimage_subtype_val_of_dense {Y : Set X} (hd : Dense Y) {N : Set X}
     (hN : IsNowhereDense N) : IsNowhereDense (((↑) : Y → X) ⁻¹' N) := by
   obtain ⟨hFo, hFd⟩ := isClosed_isNowhereDense_iff_compl.mp ⟨isClosed_closure, hN.closure⟩
-  have hGo : IsOpen (((↑) : Y → X) ⁻¹' (closure N)ᶜ) := hFo.preimage continuous_subtype_val
+  have hGo : IsOpen (((↑) : Y → X) ⁻¹' (closure N)ᶜ) := hFo.preimage continuous_subtypeVal
   have hGd : Dense (((↑) : Y → X) ⁻¹' (closure N)ᶜ) := dense_iff_inter_open.mpr
     fun U' hU'o ⟨⟨y, _⟩, hyU'⟩ ↦ by
       obtain ⟨U, hUo, rfl⟩ := isOpen_induced_iff.mp hU'o
@@ -163,11 +168,11 @@ theorem dominatingNumber_eq_sInf_forall_le :
       let ⟨f, hfD, hfg⟩ := hD g; ⟨f, hfD, Eventually.of_forall hfg⟩)
   · obtain ⟨D, hD, hcard⟩ := exists_isDominatingSeq_card_eq_dominatingNumber
     have hD_inf : ℵ₀ ≤ #D := aleph0_lt_dominatingNumber.le.trans (le_of_eq hcard.symm)
-    let patch : List ℕ × D → (ℕ → ℕ) := fun p n ↦ if h : n < p.1.length then p.1[n] else p.2.1 n
+    let patch : List ℕ × D → (ℕ → ℕ) := fun p n ↦ if h : n < p.1.length then p.1[n] else p.2.val n
     have hpatch : ∀ g : ℕ → ℕ, ∃ f ∈ range patch, ∀ n, g n ≤ f n := fun g ↦ by
       obtain ⟨f, hfD, hfg⟩ := Topology.isDominatingSeq_iff_le.mp hD g
       obtain ⟨N, hN⟩ := eventually_atTop.mp hfg
-      let w : List ℕ := List.ofFn (fun i : Fin N ↦ g i.1)
+      let w : List ℕ := List.ofFn (fun i : Fin N ↦ g i.val)
       refine ⟨patch (w, ⟨f, hfD⟩), mem_range_self _, fun n ↦ ?_⟩
       dsimp only [patch]; split_ifs with hn
       · simp [w]
@@ -333,7 +338,7 @@ private lemma sInf_meagreCoverCards_subtype_eq {X : Type*} [TopologicalSpace X] 
     intro 𝒰 ⟨hM, hcov⟩
     refine ⟨(fun M ↦ ((↑) : Y → X) ⁻¹' M) '' 𝒰, ⟨?_, eq_univ_of_forall fun y ↦ ?_⟩, mk_image_le⟩
     · rintro _ ⟨M, hM𝒰, rfl⟩; exact Topology.isMeagre_preimage_subtype_val_of_dense hd (hM M hM𝒰)
-    · obtain ⟨M, hM𝒰, hyM⟩ := mem_sUnion.mp (hcov.symm ▸ mem_univ y.1)
+    · obtain ⟨M, hM𝒰, hyM⟩ := mem_sUnion.mp (hcov.symm ▸ mem_univ y.val)
       exact mem_sUnion.mpr ⟨((↑) : Y → X) ⁻¹' M, ⟨M, hM𝒰, rfl⟩, hyM⟩
   have hYne : (meagreCoverCards Y).Nonempty := by
     obtain ⟨_, 𝒰, h𝒰, rfl⟩ := hXne; obtain ⟨𝒱, h𝒱, -⟩ := hpre 𝒰 h𝒰; exact ⟨#𝒱, 𝒱, h𝒱, rfl⟩
@@ -454,7 +459,7 @@ private lemma countable_eventually_const_bool (b : Bool) :
   have heq : {x : ℕ → Bool | ∃ m : ℕ, ∀ n ≥ m, x n = b} =
       ⋃ m : ℕ, {x : ℕ → Bool | ∀ n ≥ m, x n = b} := by ext x; simp
   rw [heq]; refine countable_iUnion fun m ↦ Function.Injective.countable
-    (f := fun (x : {x : ℕ → Bool | ∀ n ≥ m, x n = b}) (i : Fin m) ↦ x.1 i.1) ?_
+    (f := fun (x : {x : ℕ → Bool | ∀ n ≥ m, x n = b}) (i : Fin m) ↦ x.val i.val) ?_
   rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy; ext n
   exact if hlt : n < m then congrFun hxy ⟨n, hlt⟩ else (hx n (le_of_not_gt hlt)).trans
     (hy n (le_of_not_gt hlt)).symm
@@ -612,53 +617,54 @@ private lemma range_binaryEval_eq_Icc : range binaryEval = Icc (0 : ℝ) 1 := by
   exact ⟨r, hr, by rw [Real.dist_eq]; exact hdist.trans_lt hn⟩
 
 private noncomputable def iooZeroOneOrderIsoNegOneOne : Ioo (0 : ℝ) 1 ≃o Ioo (-1 : ℝ) 1 where
-  toFun x := ⟨2 * x.1 - 1, by linarith [x.2.1], by linarith [x.2.2]⟩
-  invFun y := ⟨(y.1 + 1) / 2, by linarith [y.2.1], by linarith [y.2.2]⟩
+  toFun x := ⟨2 * x.val - 1, by linarith [x.property.1], by linarith [x.property.2]⟩
+  invFun y := ⟨(y.val + 1) / 2, by linarith [y.property.1], by linarith [y.property.2]⟩
   left_inv x := Subtype.ext (by ring)
   right_inv y := Subtype.ext (by ring)
   map_rel_iff' := fun {a b} ↦ by
-    change 2 * a.1 - 1 ≤ 2 * b.1 - 1 ↔ a.1 ≤ b.1; constructor <;> intro h <;> linarith
+    change 2 * a.val - 1 ≤ 2 * b.val - 1 ↔ a.val ≤ b.val; constructor <;> intro h <;> linarith
 
 private noncomputable def iooZeroOneHomeomorphReal : Ioo (0 : ℝ) 1 ≃ₜ ℝ :=
   (iooZeroOneOrderIsoNegOneOne.trans (orderIsoIooNegOneOne ℝ).symm).toHomeomorph
 
 private noncomputable def nonConstCantorToReal (x : nonConstCantor) : ℝ :=
-  iooZeroOneHomeomorphReal ⟨binaryEval x.1, binaryEval_mem_Ioo_of_nonConstCantor x.2⟩
+  iooZeroOneHomeomorphReal ⟨binaryEval x.val, binaryEval_mem_Ioo_of_nonConstCantor x.property⟩
 
 private lemma isEmbedding_nonConstCantorToReal : Topology.IsEmbedding nonConstCantorToReal := by
   have hinj : Function.Injective (fun x : nonConstCantor ↦
-      (⟨binaryEval x.1, binaryEval_mem_Ioo_of_nonConstCantor x.2⟩ : Ioo (0 : ℝ) 1)) := by
-    intro x y hxy; have heval : binaryEval x.1 = binaryEval y.1 := congrArg Subtype.val hxy
+      (⟨binaryEval x.val, binaryEval_mem_Ioo_of_nonConstCantor x.property⟩ : Ioo (0 : ℝ) 1)) := by
+    intro x y hxy; have heval : binaryEval x.val = binaryEval y.val := congrArg Subtype.val hxy
     ext n; by_contra hne
-    let w : List Bool := (PiNat.res x.1 (n + 1)).reverse
-    have hxw : x.1 ∈ PiNat.wordCylinder w := by
-      rw [PiNat.wordCylinder_reverse_res]; exact PiNat.self_mem_cylinder x.1 (n + 1)
-    have hyw : y.1 ∈ PiNat.wordCylinder w := by
-      rw [mem_wordCylinder_iff_binaryEval_mem_Ioo w y.2, ← heval]
-      exact (mem_wordCylinder_iff_binaryEval_mem_Ioo w x.2).mp hxw
+    let w : List Bool := (PiNat.res x.val (n + 1)).reverse
+    have hxw : x.val ∈ PiNat.wordCylinder w := by
+      rw [PiNat.wordCylinder_reverse_res]; exact PiNat.self_mem_cylinder x.val (n + 1)
+    have hyw : y.val ∈ PiNat.wordCylinder w := by
+      rw [mem_wordCylinder_iff_binaryEval_mem_Ioo w y.property, ← heval]
+      exact (mem_wordCylinder_iff_binaryEval_mem_Ioo w x.property).mp hxw
     rw [PiNat.wordCylinder_reverse_res] at hyw
     exact hne (PiNat.mem_cylinder_iff.mp hyw n (Nat.lt_succ_self n)).symm
   refine iooZeroOneHomeomorphReal.isEmbedding.comp ⟨⟨le_antisymm
-    ((continuous_binaryEval.comp continuous_subtype_val).subtype_mk _).le_induced ?_⟩, hinj⟩
+    ((continuous_binaryEval.comp continuous_subtypeVal).subtype_mk _).le_induced ?_⟩, hinj⟩
   rw [le_iff_nhds]; intro x U hU; rw [nhds_induced, mem_comap] at hU ⊢
   obtain ⟨V, hVx, hVU⟩ := hU
   obtain ⟨W, hW_sub, hWo, hxW⟩ := mem_nhds_iff.mp hVx
   obtain ⟨w, -, hxw, hwW⟩ := exists_wordCylinder_subset_of_isOpen hWo hxW [] (by simp)
   refine ⟨(Subtype.val : Ioo (0 : ℝ) 1 → ℝ) ⁻¹' Ioo (dyadicLeft w) (dyadicRight w),
-    (isOpen_Ioo.preimage continuous_subtype_val).mem_nhds
-      ((mem_wordCylinder_iff_binaryEval_mem_Ioo w x.2).mp hxw),
-    fun y hy ↦ hVU (hW_sub (hwW ((mem_wordCylinder_iff_binaryEval_mem_Ioo w y.2).mpr hy)))⟩
+    (isOpen_Ioo.preimage continuous_subtypeVal).mem_nhds
+      ((mem_wordCylinder_iff_binaryEval_mem_Ioo w x.property).mp hxw),
+    fun y hy ↦ hVU (hW_sub (hwW ((mem_wordCylinder_iff_binaryEval_mem_Ioo w y.property).mpr hy)))⟩
 
 private lemma countable_compl_range_nonConstCantorToReal :
     (range nonConstCantorToReal)ᶜ.Countable := by
   let S : Set (Ioo (0 : ℝ) 1) :=
-    range fun x : nonConstCantor ↦ ⟨binaryEval x.1, binaryEval_mem_Ioo_of_nonConstCantor x.2⟩
+    range fun x : nonConstCantor ↦ ⟨binaryEval x.val, binaryEval_mem_Ioo_of_nonConstCantor
+        x.property⟩
   have hSc : Sᶜ.Countable := by
     let T : Set (ℕ → Bool) := nonConstCantorᶜ
     have : Countable T := countable_compl_nonConstCantor.to_subtype
-    refine ((countable_range (fun x : T ↦ binaryEval x.1)).preimage Subtype.val_injective).mono
+    refine ((countable_range (fun x : T ↦ binaryEval x.val)).preimage Subtype.val_injective).mono
       fun y hy ↦ ?_
-    have hyIcc : y.1 ∈ Icc (0 : ℝ) 1 := ⟨y.2.1.le, y.2.2.le⟩
+    have hyIcc : y.val ∈ Icc (0 : ℝ) 1 := ⟨y.property.1.le, y.property.2.le⟩
     rw [← range_binaryEval_eq_Icc] at hyIcc
     obtain ⟨x, hx⟩ := hyIcc
     by_cases hxn : x ∈ nonConstCantor
@@ -716,7 +722,7 @@ theorem lt_covMeager_iff_baire {κ : Cardinal.{0}} :
       fun M ↦ ((↑) : Descriptive.infinitelyManyTrue → ℕ → Bool) ⁻¹' M
     refine ⟨#(φ '' 𝒰), φ '' 𝒰, ⟨?_, eq_univ_of_forall fun x ↦ ?_⟩, rfl⟩
     · rintro _ ⟨M, hM𝒰, rfl⟩; exact Topology.isMeagre_preimage_subtype_val_of_dense hd (hM M hM𝒰)
-    · obtain ⟨M, hM𝒰, hxM⟩ := mem_sUnion.mp (hcov.symm ▸ mem_univ x.1)
+    · obtain ⟨M, hM𝒰, hxM⟩ := mem_sUnion.mp (hcov.symm ▸ mem_univ x.val)
       exact mem_sUnion.mpr ⟨φ M, ⟨M, hM𝒰, rfl⟩, hxM⟩
   rw [covMeager_eq_sInf_baire]
   exact lt_sInf_meagreCoverCards_iff hne
@@ -773,12 +779,12 @@ theorem exists_pfilter_isGeneric_of_lt_covMeager {P : Type u} [Preorder P] [None
     refine ⟨α, hsub fun i hi ↦ ?_, k + 1, by simp [greedyChain, hck, α, hqle, hqD]⟩
     have hik : i ≤ k := Finset.le_sup (f := id) hi
     simpa [α, hik] using (ht i hi).2
-  let f : 𝒟 → Set (ℕ → ℕ) := fun D ↦ (U D.1)ᶜ
+  let f : 𝒟 → Set (ℕ → ℕ) := fun D ↦ (U D.val)ᶜ
   have hrange_lt : #(range f) < Cardinal.covMeager := Cardinal.lift_lt.mp <|
     (Cardinal.mk_range_le_lift (f := f)).trans_lt (by simpa using hcard)
   have hM : ∀ M ∈ range f, IsMeagre M := by
     rintro _ ⟨D, rfl⟩
-    exact (isClosed_compl_and_isNowhereDense_compl.mpr ⟨hUo D.1, hUd D.1 D.2⟩).2.isMeagre
+    exact (isClosed_compl_and_isNowhereDense_compl.mpr ⟨hUo D.val, hUd D.val D.property⟩).2.isMeagre
   have hex_pt : ∃ α : ℕ → ℕ, α ∉ ⋃₀ range f := by
     by_contra! hall
     exact (Cardinal.lt_covMeager_iff_baire.mp hrange_lt) (range f) le_rfl hM
@@ -829,8 +835,9 @@ theorem MartinsAxiom.lt_covMeager {κ : Cardinal.{0}} (hma : MartinsAxiom.{0} κ
   · exact hκ0.trans_lt aleph0_lt_covMeager
   rw [lt_covMeager_iff_cantor]; intro 𝒰 h𝒰_le hM hcov; classical
   have hex_seq : ∀ M : 𝒰, ∃ C : ℕ → Set (ℕ → Bool),
-      (∀ n, IsClosed (C n) ∧ IsNowhereDense (C n)) ∧ M.1 ⊆ ⋃ n, C n := fun M ↦ by
-    obtain ⟨S, hSnd, hScnt, hsub⟩ := isMeagre_iff_countable_union_isNowhereDense.mp (hM M.1 M.2)
+      (∀ n, IsClosed (C n) ∧ IsNowhereDense (C n)) ∧ M.val ⊆ ⋃ n, C n := fun M ↦ by
+    obtain ⟨S, hSnd, hScnt, hsub⟩ :=
+        isMeagre_iff_countable_union_isNowhereDense.mp (hM M.val M.property)
     rcases S.eq_empty_or_nonempty with rfl | hne
     · exact ⟨fun _ ↦ ∅, fun _ ↦ ⟨isClosed_empty, isNowhereDense_empty⟩, by simpa using hsub⟩
     · obtain ⟨g, rfl⟩ := hScnt.exists_eq_range hne

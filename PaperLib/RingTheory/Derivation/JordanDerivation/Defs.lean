@@ -76,6 +76,11 @@ non-unital semirings underlying Jordan derivations, centralizers, and commuting 
 - `PaperLib.AddMonoidHom.charTwoCoeffThreeHom`,
   `PaperLib.AddMonoidHom.isCommutingJordanDerivation_charTwoCoeffThreeHom`,
   `PaperLib.AddMonoidHom.charTwoCoeffThreeHom_triple_counterexample`
+
+## References
+
+* Sk Aziz, Om Prakash, Arindam Ghosh, *Commuting Jordan derivations over a Ring with
+  idempotents*, arXiv:2412.09300 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

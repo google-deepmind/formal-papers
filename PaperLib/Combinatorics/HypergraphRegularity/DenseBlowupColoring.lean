@@ -7,7 +7,8 @@ public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import PaperLib.Probability.Concentration.MultiplicativeChernoff
 
 import PaperLib.Combinatorics.GirthRamseyTheory.BernoulliGraph
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Colorful Lower-Dense Subpairs in Sparse-Uniform Blow-Ups
@@ -37,6 +38,13 @@ and `1 / k` color-density ceiling sharpness witnesses under standard Lean axioms
   `SimpleGraph.isLowerDensePair_labelGraph_zero_of_isBipartiteSparseUniform`,
   `SimpleGraph.exists_edgeLabeling_edgeDensity_le_inv`,
   `SimpleGraph.not_forall_exists_labelGraph_isLowerDensePair_gt_inv`.
+
+## References
+
+* Nemanja Draganić, Marc Kaufmann, David Munhá Correia, Kalina Petrova, Raphael Steiner,
+  *Size‐Ramsey Numbers of Structurally Sparse Graphs* (`arXiv:2307.12028v1` header:
+  *\vspace{-0.85 cm} Size-Ramsey numbers of structurally sparse graphs*)*, arXiv:2307.12028
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +149,7 @@ private lemma card_parts_filter_inter_ge {U : Type*} [Fintype U] [DecidableEq U]
           · obtain ⟨hQP, hnot⟩ := mem_filter.mp hQ
             have h2 := hpart_le Q hQP
             omega
-      _ = #good * (4 * q + 4) + #bad * q := by simp [sum_const, smul_eq_mul]
+      _ = #good * (4 * q + 4) + #bad * q := by simp [sum_const]
   have hmul_split : #good * q + #bad * q = t * q := by rw [← add_mul, hcard_split]
   have hgood_bound : 2 * m₀ ≤ (4 * #good) * q := by nlinarith
   exact le_of_mul_le_mul_right (htq_le.trans hgood_bound) (by omega)
@@ -172,16 +180,16 @@ private lemma exists_sparseRegular_crossPair.{u} {δ : ℝ} (hδ0 : 0 < δ) (hδ
       hdX hX₀A hY₀B hAm hBm hX₀m hY₀m hη₁ hp0.le hη_ineq
   obtain ⟨P, hPeq, ht12, htT₁, hirr⟩ := hKR (H₀.induce U₀) hp0 hp1 (by omega) hU_unif
   let t := #P.parts
-  let SX : Finset U₀ := univ.filter fun x ↦ x.1 ∈ X₀
-  let SY : Finset U₀ := univ.filter fun x ↦ x.1 ∈ Y₀
+  let SX : Finset U₀ := univ.filter fun x ↦ x.val ∈ X₀
+  let SY : Finset U₀ := univ.filter fun x ↦ x.val ∈ Y₀
   have hSX_card : #SX = m₀ := by
     rw [← hX₀m]
-    exact card_bij (fun x _ ↦ x.1) (fun x hx ↦ (mem_filter.mp hx).2)
+    exact card_bij (fun x _ ↦ x.val) (fun x hx ↦ (mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) fun v hv ↦
         ⟨⟨v, mem_coe.mpr (mem_union_left _ hv)⟩, mem_filter.mpr ⟨mem_univ _, hv⟩, rfl⟩
   have hSY_card : #SY = m₀ := by
     rw [← hY₀m]
-    exact card_bij (fun x _ ↦ x.1) (fun x hx ↦ (mem_filter.mp hx).2)
+    exact card_bij (fun x _ ↦ x.val) (fun x hx ↦ (mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) fun v hv ↦
         ⟨⟨v, mem_coe.mpr (mem_union_right _ hv)⟩, mem_filter.mpr ⟨mem_univ _, hv⟩, rfl⟩
   have ht8 : 8 * t ≤ m₀ := by change 8 * #P.parts ≤ m₀; omega
@@ -286,8 +294,8 @@ private lemma exists_sparseRegular_crossPair.{u} {δ : ℝ} (hδ0 : 0 < δ) (hδ
   refine ⟨X₁, Y₁, hX₁_sub, hY₁_sub, hX₁_card.trans hY₁_card.symm, hX₁_card ▸ hm₁_ge, ?_⟩
   rw [isSparseRegular_iff]
   intro X' hX' Y' hY' hcX' hcY'
-  let U₁' : Finset U₀ := U₁.filter fun x ↦ x.1 ∈ X'
-  let U₂' : Finset U₀ := U₂.filter fun x ↦ x.1 ∈ Y'
+  let U₁' : Finset U₀ := U₁.filter fun x ↦ x.val ∈ X'
+  let U₂' : Finset U₀ := U₂.filter fun x ↦ x.val ∈ Y'
   have hmap_U₁' : U₁'.map emb.toEmbedding = X' := by
     ext v; simp only [U₁', mem_map, mem_filter]
     refine ⟨by rintro ⟨x, ⟨_, hv⟩, rfl⟩; exact hv, fun hv ↦ ?_⟩
@@ -728,7 +736,7 @@ theorem IsBipartiteSparseUniform.log_div_sixteen_le_mul {V : Type*} {G : SimpleG
       have hbase_n : (Real.exp (-8 * p) * (n : ℝ)) ^ k ≤ ((n - 2 * D : ℕ) : ℝ) ^ k :=
         pow_le_pow_left₀ (by positivity)
           ((mul_le_mul_of_nonneg_right hexp_base hn_pos_real.le).trans hsub_ge) k
-      rw [mul_pow, ← Real.exp_nat_mul] at hbase_n
+      rw [mul_pow, ← Real.exp_natCast_mul] at hbase_n
       have hmul_k : (k : ℕ) * (-8 * p) = -8 * p * (k : ℝ) := by ring
       rw [hmul_k] at hbase_n
       exact le_of_mul_le_mul_right (hbase_n.trans hratio) (pow_pos hn_pos_real k)
@@ -1248,8 +1256,8 @@ theorem exists_edgeLabeling_edgeDensity_le_inv {k s : ℕ} (hk : 1 ≤ k) (hs : 
     rw [hdens]
     exact ⟨by linarith, by linarith⟩
   let idxOf : Fin m ⊕ Fin m → ℕ
-    | Sum.inl x => x.1
-    | Sum.inr y => y.1
+    | Sum.inl x => x.val
+    | Sum.inr y => y.val
   let C : (⊤ : SimpleGraph (Fin m ⊕ Fin m)).EdgeLabeling (Fin k) :=
     EdgeLabeling.mk
       (fun u v _ ↦ ⟨(idxOf u + idxOf v) % k, Nat.mod_lt _ hk⟩)
@@ -1257,7 +1265,7 @@ theorem exists_edgeLabeling_edgeDensity_le_inv {k s : ℕ} (hk : 1 ≤ k) (hs : 
   refine ⟨hdAB, hA_card, hB_card, hunif, C, fun i ↦ ?_⟩
   have hinter_card : #((C.labelGraph i).interedges A B) = m * s := by
     let pairs_i : Finset (Fin m × Fin m) :=
-      univ.filter (fun xy : Fin m × Fin m ↦ (xy.1.1 + xy.2.1) % k = i.1)
+      univ.filter (fun xy : Fin m × Fin m ↦ (xy.1.val + xy.2.val) % k = i.val)
     let pairEmb : Fin m × Fin m ↪ (Fin m ⊕ Fin m) × (Fin m ⊕ Fin m) :=
       ⟨fun xy ↦ (Sum.inl xy.1, Sum.inr xy.2),
         fun ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h ↦ by
@@ -1282,31 +1290,31 @@ theorem exists_edgeLabeling_edgeDensity_le_inv {k s : ℕ} (hk : 1 ≤ k) (hs : 
         exact Fin.ext hmod
     rw [hprod_eq, card_map]
     have hsum_a : #pairs_i =
-        ∑ a : Fin m, #(univ.filter fun b : Fin m ↦ (a.1 + b.1) % k = i.1) := by
+        ∑ a : Fin m, #(univ.filter fun b : Fin m ↦ (a.val + b.val) % k = i.val) := by
       dsimp only [pairs_i]
       rw [← univ_product_univ, card_filter, sum_product]
       simp_rw [card_filter]
     rw [hsum_a]
     have hinner_card : ∀ a : Fin m,
-        #(univ.filter fun b : Fin m ↦ (a.1 + b.1) % k = i.1) = s := by
+        #(univ.filter fun b : Fin m ↦ (a.val + b.val) % k = i.val) = s := by
       intro a
-      let r₀ : ℕ := (k - a.1 % k + i.1) % k
+      let r₀ : ℕ := (k - a.val % k + i.val) % k
       have hr₀_lt : r₀ < k := Nat.mod_lt _ hk
       rw [← Fintype.card_fin s, ← card_univ]
-      refine card_bij (fun (b : Fin m) _ ↦ (⟨b.1 / k, ?_⟩ : Fin s)) ?_ ?_ ?_
-      · exact (Nat.div_lt_iff_lt_mul hk).mpr (by have := b.2; dsimp [m] at this; linarith)
+      refine card_bij (fun (b : Fin m) _ ↦ (⟨b.val / k, ?_⟩ : Fin s)) ?_ ?_ ?_
+      · exact (Nat.div_lt_iff_lt_mul hk).mpr (by have := b.isLt; dsimp [m] at this; linarith)
       · intro _ _; exact mem_univ _
       · intro b₁ hb₁ b₂ hb₂ hdiv
-        have hq : b₁.1 / k = b₂.1 / k := congrArg Fin.val hdiv
-        have hm₁ : (a.1 + b₁.1) % k = i.1 := (mem_filter.mp hb₁).2
-        have hm₂ : (a.1 + b₂.1) % k = i.1 := (mem_filter.mp hb₂).2
-        have hmod_eq : b₁.1 % k = b₂.1 % k := by
-          have h1 : (a.1 % k + b₁.1 % k) % k = i.1 := by rw [← Nat.add_mod, hm₁]
-          have h2 : (a.1 % k + b₂.1 % k) % k = i.1 := by rw [← Nat.add_mod, hm₂]
-          have hlt1 : b₁.1 % k < k := Nat.mod_lt _ hk
-          have hlt2 : b₂.1 % k < k := Nat.mod_lt _ hk
-          have halt : a.1 % k < k := Nat.mod_lt _ hk
-          by_cases hc1 : a.1 % k + b₁.1 % k < k <;> by_cases hc2 : a.1 % k + b₂.1 % k < k
+        have hq : b₁.val / k = b₂.val / k := congrArg Fin.val hdiv
+        have hm₁ : (a.val + b₁.val) % k = i.val := (mem_filter.mp hb₁).2
+        have hm₂ : (a.val + b₂.val) % k = i.val := (mem_filter.mp hb₂).2
+        have hmod_eq : b₁.val % k = b₂.val % k := by
+          have h1 : (a.val % k + b₁.val % k) % k = i.val := by rw [← Nat.add_mod, hm₁]
+          have h2 : (a.val % k + b₂.val % k) % k = i.val := by rw [← Nat.add_mod, hm₂]
+          have hlt1 : b₁.val % k < k := Nat.mod_lt _ hk
+          have hlt2 : b₂.val % k < k := Nat.mod_lt _ hk
+          have halt : a.val % k < k := Nat.mod_lt _ hk
+          by_cases hc1 : a.val % k + b₁.val % k < k <;> by_cases hc2 : a.val % k + b₂.val % k < k
           · rw [Nat.mod_eq_of_lt hc1] at h1; rw [Nat.mod_eq_of_lt hc2] at h2; omega
           · push Not at hc2
             rw [Nat.mod_eq_of_lt hc1] at h1
@@ -1317,21 +1325,21 @@ theorem exists_edgeLabeling_edgeDensity_le_inv {k s : ℕ} (hk : 1 ≤ k) (hs : 
           · push Not at hc1 hc2
             rw [Nat.mod_eq_sub_mod hc1, Nat.mod_eq_of_lt (by omega)] at h1
             rw [Nat.mod_eq_sub_mod hc2, Nat.mod_eq_of_lt (by omega)] at h2; omega
-        exact Fin.ext (by rw [← Nat.div_add_mod b₁.1 k, ← Nat.div_add_mod b₂.1 k, hq, hmod_eq])
+        exact Fin.ext (by rw [← Nat.div_add_mod b₁.val k, ← Nat.div_add_mod b₂.val k, hq, hmod_eq])
       · intro q _
-        let val : ℕ := k * q.1 + r₀
-        have hval_lt : val < m := by have := q.2; dsimp [val, m]; nlinarith
+        let val : ℕ := k * q.val + r₀
+        have hval_lt : val < m := by have := q.isLt; dsimp [val, m]; nlinarith
         refine ⟨⟨val, hval_lt⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, Fin.ext ?_⟩
         · dsimp only [val, r₀]
-          have halt : a.1 % k < k := Nat.mod_lt _ hk
-          have hilt : i.1 < k := i.2
-          calc (a.1 + (k * q.1 + (k - a.1 % k + i.1) % k)) % k
-              = (a.1 % k + (k * q.1 + (k - a.1 % k + i.1) % k) % k) % k := Nat.add_mod _ _ _
-            _ = ((a.1 % k) % k + (k - a.1 % k + i.1) % k) % k := by
+          have halt : a.val % k < k := Nat.mod_lt _ hk
+          have hilt : i.val < k := i.isLt
+          calc (a.val + (k * q.val + (k - a.val % k + i.val) % k)) % k
+              = (a.val % k + (k * q.val + (k - a.val % k + i.val) % k) % k) % k := Nat.add_mod _ _ _
+            _ = ((a.val % k) % k + (k - a.val % k + i.val) % k) % k := by
                 rw [Nat.mul_add_mod_self_left, Nat.mod_mod, Nat.mod_eq_of_lt halt]
-            _ = (a.1 % k + (k - a.1 % k + i.1)) % k := (Nat.add_mod _ _ _).symm
-            _ = (k + i.1) % k := by congr 1; omega
-            _ = i.1 := by rw [Nat.add_mod_left, Nat.mod_eq_of_lt hilt]
+            _ = (a.val % k + (k - a.val % k + i.val)) % k := (Nat.add_mod _ _ _).symm
+            _ = (k + i.val) % k := by congr 1; omega
+            _ = i.val := by rw [Nat.add_mod_left, Nat.mod_eq_of_lt hilt]
         · dsimp only [val]
           rw [Nat.mul_add_div hk, Nat.div_eq_of_lt hr₀_lt, add_zero]
     rw [sum_congr rfl fun a _ ↦ hinner_card a, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]

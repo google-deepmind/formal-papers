@@ -52,9 +52,15 @@ duality, and Klein's symmetric reciprocal bilinear form over an arbitrary commut
   `EuclideanGeometry.SpecialEuclidean.pairing_coadjoint_adjoint`,
   `EuclideanGeometry.Screw.reciprocal`, `EuclideanGeometry.Screw.IsReciprocal`,
   `EuclideanGeometry.SpecialEuclidean.reciprocal_adjoint`.
+
+## References
+
+* Andreas Mueller, *Screw and Lie Group Theory in Multibody Dynamics -- Recursive Algorithms and
+  Equations of Motion of Tree-Topology Systems*, arXiv:2306.17793 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Matrix
 open scoped Matrix
@@ -79,7 +85,7 @@ namespace SpecialEuclidean
 abbrev HomIdx : Type := Fin 3 ⊕ Unit
 
 /-- Helper embedding a 3-vector as a $3 \times 1$ column matrix indexed by `Unit`. -/
-def colUnit {R : Type*} (v : Fin 3 → R) : Matrix (Fin 3) Unit R :=
+@[expose] def colUnit {R : Type*} (v : Fin 3 → R) : Matrix (Fin 3) Unit R :=
   Matrix.of fun i _ ↦ v i
 
 lemma colUnit_def {R : Type*} (v : Fin 3 → R) :
@@ -125,41 +131,41 @@ lemma mul_colUnit (M : Matrix (Fin 3) (Fin 3) R) (v : Fin 3 → R) :
   simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
 
 /-- Underlying $3 \times 3$ rotation matrix of a rigid configuration $C \in \mathrm{SE}(3, R)$. -/
-def rotMat (C : SpecialEuclidean R) : Matrix (Fin 3) (Fin 3) R :=
-  C.rot.1
+@[expose] def rotMat (C : SpecialEuclidean R) : Matrix (Fin 3) (Fin 3) R :=
+  C.rot.val
 
 /-- Definitional unfolding of `SpecialEuclidean.rotMat`. -/
-lemma rotMat_def (C : SpecialEuclidean R) : C.rotMat = C.rot.1 :=
+lemma rotMat_def (C : SpecialEuclidean R) : C.rotMat = C.rot.val :=
   rfl
 
 @[simp, grind =]
 lemma rotMat_mk (rot : Matrix.specialOrthogonalGroup (Fin 3) R) (trans : Fin 3 → R) :
-    (⟨rot, trans⟩ : SpecialEuclidean R).rotMat = rot.1 :=
+    (⟨rot, trans⟩ : SpecialEuclidean R).rotMat = rot.val :=
   rfl
 
 /-- Membership of `C.rotMat` in `Matrix.specialOrthogonalGroup (Fin 3) R`. -/
 lemma rotMat_mem_specialOrthogonalGroup (C : SpecialEuclidean R) :
     C.rotMat ∈ Matrix.specialOrthogonalGroup (Fin 3) R :=
-  C.rot.2
+  C.rot.property
 
 /-- Orthogonality $\mathbf{R}\mathbf{R}^T = \mathbf{I}_3$ of the rotation component. -/
 @[simp, grind =]
 lemma rotMat_mul_transpose (C : SpecialEuclidean R) :
     C.rotMat * C.rotMatᵀ = 1 := by
   let : StarRing R := starRingOfComm
-  exact Matrix.mem_unitaryGroup_iff.mp (Matrix.mem_specialOrthogonalGroup_iff.mp C.rot.2).1
+  exact Matrix.mem_unitaryGroup_iff.mp (Matrix.mem_specialOrthogonalGroup_iff.mp C.rot.property).1
 
 /-- Orthogonality $\mathbf{R}^T\mathbf{R} = \mathbf{I}_3$ of the rotation component. -/
 @[simp, grind =]
 lemma transpose_mul_rotMat (C : SpecialEuclidean R) :
     C.rotMatᵀ * C.rotMat = 1 := by
   let : StarRing R := starRingOfComm
-  exact Matrix.mem_unitaryGroup_iff'.mp (Matrix.mem_specialOrthogonalGroup_iff.mp C.rot.2).1
+  exact Matrix.mem_unitaryGroup_iff'.mp (Matrix.mem_specialOrthogonalGroup_iff.mp C.rot.property).1
 
 /-- Unit determinant $\det \mathbf{R} = 1$ of the rotation component. -/
 @[simp, grind =]
 lemma det_rotMat (C : SpecialEuclidean R) : C.rotMat.det = 1 :=
-  (Matrix.mem_specialOrthogonalGroup_iff.mp C.rot.2).2
+  (Matrix.mem_specialOrthogonalGroup_iff.mp C.rot.property).2
 
 /-- Extensionality of `SpecialEuclidean R` via `rotMat` and `trans`. -/
 lemma ext_rotMat {C₁ C₂ : SpecialEuclidean R} (hR : C₁.rotMat = C₂.rotMat)
@@ -171,14 +177,14 @@ lemma ext_rotMat {C₁ C₂ : SpecialEuclidean R} (hR : C₁.rotMat = C₂.rotMa
 /-- Rotations in $\mathrm{SE}(3, R)$ preserve the three-dimensional cross product. -/
 lemma rotMat_mulVec_cross (C : SpecialEuclidean R) (u w : Fin 3 → R) :
     (C.rotMat *ᵥ u) ⨯₃ (C.rotMat *ᵥ w) = C.rotMat *ᵥ (u ⨯₃ w) :=
-  Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup C.rot.2 u w
+  Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup C.rot.property u w
 
 /-- Inverse rotations $\mathbf{R}^T$ preserve the three-dimensional cross product. -/
 lemma transpose_rotMat_mulVec_cross (C : SpecialEuclidean R) (u w : Fin 3 → R) :
     (C.rotMatᵀ *ᵥ u) ⨯₃ (C.rotMatᵀ *ᵥ w) = C.rotMatᵀ *ᵥ (u ⨯₃ w) := by
   have hmem : C.rotMatᵀ ∈ Matrix.specialOrthogonalGroup (Fin 3) R := by
     let : StarRing R := starRingOfComm
-    exact (C.rot⁻¹).2
+    exact (C.rot⁻¹).property
   exact Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup hmem u w
 
 /-- Rotation matrices preserve dot products in $R^3$. -/
@@ -192,8 +198,8 @@ $\mathbf{R}\widetilde{\mathbf{u}}\mathbf{R}^T = \widetilde{\mathbf{R}\mathbf{u}}
 lemma rotMat_conj_crossProductMatrix (C : SpecialEuclidean R) (u : Fin 3 → R) :
     C.rotMat * TauCeti.crossProductMatrix R u * C.rotMatᵀ =
       TauCeti.crossProductMatrix R (C.rotMat *ᵥ u) := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)
-  simp only [Matrix.toLin'_apply]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun v ↦ ?_)
+  simp only [Matrix.mulVecLin_apply]
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, TauCeti.crossProductMatrix_mulVec,
     TauCeti.crossProductMatrix_mulVec, ← C.rotMat_mulVec_cross, Matrix.mulVec_mulVec,
     C.rotMat_mul_transpose, one_mulVec]
@@ -203,8 +209,8 @@ $\mathbf{R}^T\widetilde{\mathbf{u}}\mathbf{R} = \widetilde{\mathbf{R}^T\mathbf{u
 lemma transpose_rotMat_conj_crossProductMatrix (C : SpecialEuclidean R) (u : Fin 3 → R) :
     C.rotMatᵀ * TauCeti.crossProductMatrix R u * C.rotMat =
       TauCeti.crossProductMatrix R (C.rotMatᵀ *ᵥ u) := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)
-  simp only [Matrix.toLin'_apply]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun v ↦ ?_)
+  simp only [Matrix.mulVecLin_apply]
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, TauCeti.crossProductMatrix_mulVec,
     TauCeti.crossProductMatrix_mulVec, ← C.transpose_rotMat_mulVec_cross, Matrix.mulVec_mulVec,
     C.transpose_mul_rotMat, one_mulVec]
@@ -273,7 +279,7 @@ instance instGroup : Group (SpecialEuclidean R) where
 
 /-- Pure rotation embedding $\iota_{\mathrm{rot}} : \mathrm{SO}(3, R) \to* \mathrm{SE}(3, R)$,
 $\mathbf{R} \mapsto (\mathbf{R}, \mathbf{0})$. -/
-def ofRot : Matrix.specialOrthogonalGroup (Fin 3) R →* SpecialEuclidean R where
+@[expose] def ofRot : Matrix.specialOrthogonalGroup (Fin 3) R →* SpecialEuclidean R where
   toFun M := ⟨M, 0⟩
   map_one' := rfl
   map_mul' M₁ M₂ := by
@@ -289,7 +295,7 @@ lemma ofRot_rot (M : Matrix.specialOrthogonalGroup (Fin 3) R) : (ofRot M).rot = 
   rfl
 
 @[simp, grind =]
-lemma ofRot_rotMat (M : Matrix.specialOrthogonalGroup (Fin 3) R) : (ofRot M).rotMat = M.1 :=
+lemma ofRot_rotMat (M : Matrix.specialOrthogonalGroup (Fin 3) R) : (ofRot M).rotMat = M.val :=
   rfl
 
 @[simp, grind =]
@@ -302,7 +308,7 @@ lemma ofRot_injective : Function.Injective (ofRot (R := R)) := by
 
 /-- Pure translation embedding $\iota_{\mathrm{tr}} : R^3 \to \mathrm{SE}(3, R)$,
 $\mathbf{r} \mapsto (\mathbf{I}_3, \mathbf{r})$. -/
-def ofTrans (r : Fin 3 → R) : SpecialEuclidean R :=
+@[expose] def ofTrans (r : Fin 3 → R) : SpecialEuclidean R :=
   ⟨1, r⟩
 
 lemma ofTrans_def (r : Fin 3 → R) : ofTrans r = ⟨1, r⟩ :=
@@ -344,7 +350,7 @@ lemma ofTrans_mul_ofRot (C : SpecialEuclidean R) :
 $\iota_{\mathrm{rot}}(\mathbf{R})\iota_{\mathrm{tr}}(\mathbf{r})
 \iota_{\mathrm{rot}}(\mathbf{R})^{-1} = \iota_{\mathrm{tr}}(\mathbf{R}\mathbf{r})$. -/
 lemma ofRot_mul_ofTrans_mul_inv (M : Matrix.specialOrthogonalGroup (Fin 3) R) (r : Fin 3 → R) :
-    ofRot M * ofTrans r * (ofRot M)⁻¹ = ofTrans (M.1 *ᵥ r) := by
+    ofRot M * ofTrans r * (ofRot M)⁻¹ = ofTrans (M.val *ᵥ r) := by
   refine ext_rotMat ?_ ?_
   · simpa [mul_rotMat, ofRot_rotMat, ofTrans_rotMat, inv_rotMat] using
       (ofRot M).rotMat_mul_transpose
@@ -352,7 +358,7 @@ lemma ofRot_mul_ofTrans_mul_inv (M : Matrix.specialOrthogonalGroup (Fin 3) R) (r
 
 /-- Homogeneous $4 \times 4$ matrix $\Phi_{\mathrm{hom}}(\mathbf{R}, \mathbf{r}) =
 \begin{psmallmatrix} \mathbf{R} & \mathbf{r} \\ \mathbf{0}^T & 1 \end{psmallmatrix}$. -/
-def toHomMatrix (C : SpecialEuclidean R) : Matrix HomIdx HomIdx R :=
+@[expose] def toHomMatrix (C : SpecialEuclidean R) : Matrix HomIdx HomIdx R :=
   Matrix.fromBlocks C.rotMat (colUnit C.trans) 0 1
 
 lemma toHomMatrix_def (C : SpecialEuclidean R) :
@@ -369,7 +375,7 @@ lemma toHomMatrix_mul (C₁ C₂ : SpecialEuclidean R) :
   simp [toHomMatrix_def, Matrix.fromBlocks_multiply, add_comm]
 
 /-- Bundled multiplicative homomorphism $\Phi_{\mathrm{hom}} : \mathrm{SE}(3, R) \to* M_4(R)$. -/
-def homMatrixHom : SpecialEuclidean R →* Matrix HomIdx HomIdx R where
+@[expose] def homMatrixHom : SpecialEuclidean R →* Matrix HomIdx HomIdx R where
   toFun := toHomMatrix
   map_one' := toHomMatrix_one
   map_mul' := toHomMatrix_mul
@@ -406,7 +412,7 @@ lemma det_toHomMatrix (C : SpecialEuclidean R) : C.toHomMatrix.det = 1 := by
   rw [toHomMatrix_def, Matrix.det_fromBlocks_zero₂₁, C.det_rotMat, Matrix.det_one, mul_one]
 
 /-- Rigid affine action $C \cdot \mathbf{p} = \mathbf{R}\mathbf{p} + \mathbf{r}$ on $R^3$. -/
-def actPt (C : SpecialEuclidean R) (p : Fin 3 → R) : Fin 3 → R :=
+@[expose] def actPt (C : SpecialEuclidean R) (p : Fin 3 → R) : Fin 3 → R :=
   C.rotMat *ᵥ p + C.trans
 
 lemma actPt_def (C : SpecialEuclidean R) (p : Fin 3 → R) :
@@ -424,13 +430,13 @@ instance instMulActionPt : MulAction (SpecialEuclidean R) (Fin 3 → R) where
       C₁.rotMat *ᵥ (C₂.rotMat *ᵥ p + C₂.trans) + C₁.trans
     simp [Matrix.mulVec_add, Matrix.mulVec_mulVec, add_left_comm, add_comm]
 
-@[simp, grind =]
+@[grind =]
 lemma smul_pt_def (C : SpecialEuclidean R) (p : Fin 3 → R) :
     C • p = C.rotMat *ᵥ p + C.trans :=
   rfl
 
 /-- Homogeneous point embedding $\mathbf{p} \mapsto (\mathbf{p}^T, 1)^T \in R^4$. -/
-def homPt (p : Fin 3 → R) : HomIdx → R :=
+@[expose] def homPt (p : Fin 3 → R) : HomIdx → R :=
   Sum.elim p (fun _ ↦ 1)
 
 lemma homPt_def (p : Fin 3 → R) : homPt p = Sum.elim p (fun _ ↦ 1) :=
@@ -443,7 +449,8 @@ lemma toHomMatrix_mulVec_homPt (C : SpecialEuclidean R) (p : Fin 3 → R) :
   ext idx
   cases idx with
   | inl i =>
-    simp [toHomMatrix_def, homPt_def, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
+    simp [toHomMatrix_def, homPt_def, smul_pt_def, Matrix.mulVec, dotProduct,
+      Fintype.sum_sum_type]
   | inr u =>
     cases u
     simp [toHomMatrix_def, homPt_def, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
@@ -491,11 +498,11 @@ section BareType
 variable {R : Type*}
 
 /-- Underlying 6-vector `Sum.elim X.ang X.lin : ScrewIdx → R` of a screw `X`. -/
-def toVec (X : Screw R) : ScrewIdx → R :=
+@[expose] def toVec (X : Screw R) : ScrewIdx → R :=
   Sum.elim X.ang X.lin
 
 /-- Screw reconstructed from a 6-vector `x : ScrewIdx → R`. -/
-def ofVec (x : ScrewIdx → R) : Screw R :=
+@[expose] def ofVec (x : ScrewIdx → R) : Screw R :=
   ⟨x ∘ Sum.inl, x ∘ Sum.inr⟩
 
 lemma toVec_def (X : Screw R) : X.toVec = Sum.elim X.ang X.lin :=
@@ -674,7 +681,7 @@ lemma toVec_smul (c : R) (X : Screw R) : (c • X).toVec = c • X.toVec := by
 
 variable (R) in
 /-- Canonical $R$-linear equivalence between `Screw R` and `ScrewIdx → R`. -/
-def toVecLinearEquiv : Screw R ≃ₗ[R] (ScrewIdx → R) where
+@[expose] def toVecLinearEquiv : Screw R ≃ₗ[R] (ScrewIdx → R) where
   toFun := toVec
   map_add' := toVec_add
   map_smul' := toVec_smul
@@ -693,14 +700,14 @@ lemma toVecLinearEquiv_symm_apply (x : ScrewIdx → R) :
 
 variable (R) in
 /-- Pure angular screw inclusion $\boldsymbol{\omega} \mapsto (\boldsymbol{\omega}, \mathbf{0})$. -/
-def ofAng : (Fin 3 → R) →ₗ[R] Screw R where
+@[expose] def ofAng : (Fin 3 → R) →ₗ[R] Screw R where
   toFun ω := ⟨ω, 0⟩
   map_add' _ _ := by ext <;> simp
   map_smul' _ _ := by ext <;> simp
 
 variable (R) in
 /-- Pure linear screw inclusion $\mathbf{v} \mapsto (\mathbf{0}, \mathbf{v})$. -/
-def ofLin : (Fin 3 → R) →ₗ[R] Screw R where
+@[expose] def ofLin : (Fin 3 → R) →ₗ[R] Screw R where
   toFun v := ⟨0, v⟩
   map_add' _ _ := by ext <;> simp
   map_smul' _ _ := by ext <;> simp
@@ -722,6 +729,7 @@ variable (R) in
 /-- The $4 \times 4$ homogeneous hat map
 $\widehat{\mathbf{X}} = \begin{psmallmatrix} \widetilde{\boldsymbol{\omega}} & \mathbf{v} \\
 \mathbf{0}^T & 0 \end{psmallmatrix}$. -/
+@[expose]
 def hatMatrix : Screw R →ₗ[R] Matrix SpecialEuclidean.HomIdx SpecialEuclidean.HomIdx R where
   toFun X :=
     Matrix.fromBlocks (TauCeti.crossProductMatrix R X.ang)
@@ -756,7 +764,7 @@ lemma hatMatrix_injective : Function.Injective (hatMatrix R) := by
 /-- Canonical wrench-twist virtual power pairing
 $\langle \mathbf{W}, \mathbf{V} \rangle =
 \mathbf{t} \cdot \boldsymbol{\omega} + \mathbf{f} \cdot \mathbf{v}$. -/
-def pairing (W V : Screw R) : R :=
+@[expose] def pairing (W V : Screw R) : R :=
   W.ang ⬝ᵥ V.ang + W.lin ⬝ᵥ V.lin
 
 lemma pairing_def (W V : Screw R) : pairing W V = W.ang ⬝ᵥ V.ang + W.lin ⬝ᵥ V.lin :=
@@ -791,7 +799,7 @@ lemma pairing_smul_right (c : R) (W V : Screw R) : pairing W (c • V) = c * pai
 /-- Klein's symmetric reciprocal product
 $\mathbf{X}_1 \odot \mathbf{X}_2 = \boldsymbol{\omega}_1 \cdot \mathbf{v}_2 +
 \mathbf{v}_1 \cdot \boldsymbol{\omega}_2$. -/
-def reciprocal (X Y : Screw R) : R :=
+@[expose] def reciprocal (X Y : Screw R) : R :=
   X.ang ⬝ᵥ Y.lin + X.lin ⬝ᵥ Y.ang
 
 lemma reciprocal_def (X Y : Screw R) :
@@ -799,7 +807,7 @@ lemma reciprocal_def (X Y : Screw R) :
   rfl
 
 /-- Two screws are reciprocal if their Klein reciprocal product vanishes. -/
-def IsReciprocal (X Y : Screw R) : Prop :=
+@[expose] def IsReciprocal (X Y : Screw R) : Prop :=
   reciprocal X Y = 0
 
 lemma isReciprocal_def (X Y : Screw R) : IsReciprocal X Y ↔ reciprocal X Y = 0 :=
@@ -848,7 +856,7 @@ variable {R : Type*} [CommRing R]
 /-- The $6 \times 6$ adjoint screw transformation matrix
 $\mathbf{Ad}_C = \begin{psmallmatrix} \mathbf{R} & \mathbf{0} \\
 \widetilde{\mathbf{r}}\mathbf{R} & \mathbf{R} \end{psmallmatrix}$. -/
-def AdMatrix (C : SpecialEuclidean R) : Matrix Screw.ScrewIdx Screw.ScrewIdx R :=
+@[expose] def AdMatrix (C : SpecialEuclidean R) : Matrix Screw.ScrewIdx Screw.ScrewIdx R :=
   Matrix.fromBlocks C.rotMat 0 (TauCeti.crossProductMatrix R C.trans * C.rotMat) C.rotMat
 
 lemma AdMatrix_def (C : SpecialEuclidean R) :
@@ -863,7 +871,7 @@ lemma AdMatrix_one : (1 : SpecialEuclidean R).AdMatrix = 1 := by
 /-- Pure-rotation adjoint matrix $\mathbf{Ad}_{\iota_{\mathrm{rot}}(\mathbf{R})} =
 \mathrm{diag}(\mathbf{R}, \mathbf{R})$. -/
 lemma AdMatrix_ofRot (M : Matrix.specialOrthogonalGroup (Fin 3) R) :
-    (ofRot M).AdMatrix = Matrix.fromBlocks M.1 0 0 M.1 := by
+    (ofRot M).AdMatrix = Matrix.fromBlocks M.val 0 0 M.val := by
   simp [AdMatrix_def]
 
 /-- Pure-translation adjoint matrix $\mathbf{Ad}_{\iota_{\mathrm{tr}}(\mathbf{r})} =
@@ -937,7 +945,7 @@ lemma AdMatrix_mul_inv (C : SpecialEuclidean R) : C.AdMatrix * C⁻¹.AdMatrix =
   rw [← AdMatrix_mul, mul_inv_cancel, AdMatrix_one]
 
 /-- Adjoint action $\mathrm{Ad}_C : \mathfrak{se}(3, R) \simeq_R \mathfrak{se}(3, R)$ on screws. -/
-def adjoint (C : SpecialEuclidean R) : Screw R ≃ₗ[R] Screw R where
+@[expose] def adjoint (C : SpecialEuclidean R) : Screw R ≃ₗ[R] Screw R where
   toFun X := ⟨C.rotMat *ᵥ X.ang, C.trans ⨯₃ (C.rotMat *ᵥ X.ang) + C.rotMat *ᵥ X.lin⟩
   map_add' X Y := by
     ext i
@@ -1071,7 +1079,7 @@ theorem toHomMatrix_mul_hatMatrix_mul_inv (C : SpecialEuclidean R) (X : Screw R)
 
 /-- Contragredient coadjoint pullback ${}^2\mathbf{W} = \mathbf{Ad}_C^T ({}^1\mathbf{W})$
 transforming wrenches along a frame transformation $C$. -/
-def coadjointPullback (C : SpecialEuclidean R) : Screw R ≃ₗ[R] Screw R where
+@[expose] def coadjointPullback (C : SpecialEuclidean R) : Screw R ≃ₗ[R] Screw R where
   toFun W := Screw.ofVec (C.AdMatrixᵀ *ᵥ W.toVec)
   map_add' W₁ W₂ := by
     apply Screw.toVec_injective
@@ -1090,7 +1098,7 @@ def coadjointPullback (C : SpecialEuclidean R) : Screw R ≃ₗ[R] Screw R where
       AdMatrix_inv_mul, Matrix.transpose_one, one_mulVec]
 
 /-- Left coadjoint action $\mathrm{Ad}_C^* = \mathbf{Ad}_{C^{-1}}^T$ on co-screws. -/
-def coadjoint (C : SpecialEuclidean R) : Screw R ≃ₗ[R] Screw R :=
+@[expose] def coadjoint (C : SpecialEuclidean R) : Screw R ≃ₗ[R] Screw R :=
   C⁻¹.coadjointPullback
 
 @[simp, grind =]

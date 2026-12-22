@@ -548,7 +548,7 @@ private theorem occurInCircuitOrder_of_isClockwiseSeq {α : Type v}
     OccurInCircuitOrder C (ν v₁) (ν v₂) (ν v₃) (ν v₄) := by
   obtain ⟨_, φ, _, hAgree3⟩ := hNat
   have hpi : 0 < 2 * Real.pi := by positivity
-  let pt : ℝ → S := fun t => (φ (Circle.exp t)).1
+  let pt : ℝ → S := fun t => (φ (Circle.exp t)).val
   have hpt_eq_iff : ∀ t₁ t₂ : ℝ, pt t₁ = pt t₂ ↔ ∃ m : ℤ, t₁ = t₂ + m * (2 * Real.pi) := by
     intro t₁ t₂
     constructor
@@ -594,16 +594,16 @@ private theorem occurInCircuitOrder_of_isClockwiseSeq {α : Type v}
     (Homeomorph.mulLeft (Circle.exp t₀)).trans (φ.trans (Homeomorph.setCongr hCU.symm))
   refine ⟨φ_C, 0, t₁ - t₀, t₂ - t₀, u₃ - t₀, le_rfl, by linarith, by linarith, by linarith,
     by linarith, ?_, ?_, ?_, ?_⟩
-  · change (φ (Circle.exp t₀ * Circle.exp 0)).1 = ν v₁
+  · change (φ (Circle.exp t₀ * Circle.exp 0)).val = ν v₁
     rw [← Circle.exp_add, add_zero]
     exact hpt0
-  · change (φ (Circle.exp t₀ * Circle.exp (t₁ - t₀))).1 = ν v₂
+  · change (φ (Circle.exp t₀ * Circle.exp (t₁ - t₀))).val = ν v₂
     rw [← Circle.exp_add, add_sub_cancel]
     exact hpt1
-  · change (φ (Circle.exp t₀ * Circle.exp (t₂ - t₀))).1 = ν v₃
+  · change (φ (Circle.exp t₀ * Circle.exp (t₂ - t₀))).val = ν v₃
     rw [← Circle.exp_add, add_sub_cancel]
     exact hpt2
-  · change (φ (Circle.exp t₀ * Circle.exp (u₃ - t₀))).1 = ν v₄
+  · change (φ (Circle.exp t₀ * Circle.exp (u₃ - t₀))).val = ν v₄
     rw [← Circle.exp_add, add_sub_cancel]
     exact hu₃_pt
 
@@ -895,9 +895,9 @@ theorem isRigidIn_of_normal_closedDisc {α : Type v} {β : Type w}
     obtain ⟨hOD, _, _⟩ := IsClosedDisc.isOpenDisc_diff_subBd hS hΔ_disc
     obtain ⟨φ⟩ := hOD.2
     have h0 : (0 : EuclideanPlane) ∈ OpenUnitDisc := by simp [OpenUnitDisc]
-    let p₀ : S := (φ ⟨0, h0⟩).1
-    have hp_in : p₀ ∈ Δ' := (φ ⟨0, h0⟩).2.1
-    have hp_not : p₀ ∉ subBd Δ' := (φ ⟨0, h0⟩).2.2
+    let p₀ : S := (φ ⟨0, h0⟩).val
+    have hp_in : p₀ ∈ Δ' := (φ ⟨0, h0⟩).property.1
+    have hp_not : p₀ ∉ subBd Δ' := (φ ⟨0, h0⟩).property.2
     rw [hΔ'_inter] at hp_in
     exact hp_not hp_in
   have hcov : Δ' ∪ Δ = univ := cover_of_discBd_eq hS hΔ' hΔ_disc hdiscBd_eq hne_Δ'
@@ -1215,7 +1215,7 @@ private theorem exists_homeomorph_type_zero (hS : IsClosedSurface S) :
   obtain ⟨F, hF_cov⟩ :=
     isCompact_univ.elim_finite_subcover U hU_open (fun x _ => mem_iUnion.mpr ⟨x, hxU x⟩)
   let eF : F ≃ Fin F.card := F.equivFin
-  have hex : ∀ s : S, ∃ x : F, s ∈ U x.1 := by
+  have hex : ∀ s : S, ∃ x : F, s ∈ U x.val := by
     intro s
     obtain ⟨x, hx⟩ := mem_iUnion.mp (hF_cov (mem_univ s))
     obtain ⟨hxF, hsU⟩ := mem_iUnion.mp hx
@@ -1223,13 +1223,13 @@ private theorem exists_homeomorph_type_zero (hS : IsClosedSurface S) :
   let φ : ∀ x : S, U x ≃ₜ OpenUnitDisc := fun x => Classical.choice (hφ x)
   let toZero : S → Fin F.card × OpenUnitDisc := fun s =>
     (eF (Classical.choose (hex s)),
-      φ (Classical.choose (hex s)).1 ⟨s, Classical.choose_spec (hex s)⟩)
-  have haux : ∀ {s₁ s₂ : S} (x₁ x₂ : F) (hs₁ : s₁ ∈ U x₁.1) (hs₂ : s₂ ∈ U x₂.1),
+      φ (Classical.choose (hex s)).val ⟨s, Classical.choose_spec (hex s)⟩)
+  have haux : ∀ {s₁ s₂ : S} (x₁ x₂ : F) (hs₁ : s₁ ∈ U x₁.val) (hs₂ : s₂ ∈ U x₂.val),
       x₁ = x₂ →
-      φ x₁.1 ⟨s₁, hs₁⟩ = φ x₂.1 ⟨s₂, hs₂⟩ →
+      φ x₁.val ⟨s₁, hs₁⟩ = φ x₂.val ⟨s₂, hs₂⟩ →
       s₁ = s₂ := by
     rintro s₁ s₂ x₁ _ hs₁ hs₂ rfl hφ_eq
-    exact congrArg Subtype.val ((φ x₁.1).injective hφ_eq)
+    exact congrArg Subtype.val ((φ x₁.val).injective hφ_eq)
   have htoZero_inj : Function.Injective toZero := by
     intro s₁ s₂ hEq
     exact haux (Classical.choose (hex s₁)) (Classical.choose (hex s₂))

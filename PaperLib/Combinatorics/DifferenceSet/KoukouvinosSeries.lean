@@ -38,6 +38,11 @@ matrices, and establishes concrete witnesses together with unconditional non-exi
 - `Finset.isTwoBlockDifferenceFamily_zmod_seven_koukouvinos`,
   `Finset.isTwoBlockDifferenceFamily_zmod_thirteen_koukouvinos`,
   `Finset.not_isDifferenceSet_fortyThree_seven_one`.
+
+## References
+
+* Dragomir Ž. Djoković, *A few new orders for D-optimal matrices*, arXiv:2210.03931 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

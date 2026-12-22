@@ -211,7 +211,7 @@ private lemma lowerSemicontinuous_measure_smul_isOpen
     refine ⟨W, hW, O, hO, ?_⟩
     rintro _ ⟨w, hw, o, ho, rfl⟩
     exact hWO (show (w, o) ∈ W ×ˢ O from ⟨hw, ho⟩)
-  choose W hW O hO hWO using fun z : K ↦ hcov z.1 z.2
+  choose W hW O hO hWO using fun z : K ↦ hcov z.val z.property
   have hopenCover : K ⊆ ⋃ z : K, interior (O z) := by
     intro z hz
     exact Set.mem_iUnion.2 ⟨⟨z, hz⟩, mem_interior_iff_mem_nhds.2 (hO ⟨z, hz⟩)⟩

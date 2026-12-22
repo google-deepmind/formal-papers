@@ -41,6 +41,12 @@ under standard Lean axioms:
 
 * `SturmLiouville.robinTrial_succ_sign_change`
 * `SturmLiouville.existsUnique_robinMatch_zero_Ioo_succ`
+
+## References
+
+* Yurij Salmaniw, Alexander P Browning, *Structural identifiability of linear-in-parameter
+  parabolic PDEs through auxiliary elliptic operators*, arXiv:2411.17553 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +137,7 @@ private lemma robinTrialGauge_finite_zeros_Ioo {ℓ σ d b lam : ℝ}
   by_contra hnf
   have hinf : Z.Infinite := hnf
   let a := hinf.natEmbedding Z
-  have ha_mem : ∀ k : ℕ, (a k : ℝ) ∈ Set.Icc 0 ℓ := fun k ↦ Set.Ioo_subset_Icc_self (a k).2.1
+  have ha_mem : ∀ k : ℕ, (a k : ℝ) ∈ Set.Icc 0 ℓ := fun k ↦ Set.Ioo_subset_Icc_self (a k).property.1
   obtain ⟨x₀, hx₀_mem, φ, hφ_mono, hx₀_lim⟩ := isCompact_Icc.tendsto_subseq ha_mem
   have hsub_inj : Function.Injective (fun k ↦ (a (φ k) : ℝ)) :=
     Subtype.coe_injective.comp (a.injective.comp hφ_mono.injective)
@@ -146,7 +152,7 @@ private lemma robinTrialGauge_finite_zeros_Ioo {ℓ σ d b lam : ℝ}
   have hyx₀ : y x₀ = 0 := by
     have hcont_lim : Filter.Tendsto (fun k ↦ y (a (φ k))) Filter.atTop (nhds (y x₀)) :=
       (hy_cd.continuous.tendsto x₀).comp hx₀_lim
-    have hzero_seq : (fun k ↦ y (a (φ k))) = fun _ ↦ (0 : ℝ) := funext fun k ↦ (a (φ k)).2.2
+    have hzero_seq : (fun k ↦ y (a (φ k))) = fun _ ↦ (0 : ℝ) := funext fun k ↦ (a (φ k)).property.2
     rw [hzero_seq] at hcont_lim
     exact tendsto_nhds_unique hcont_lim tendsto_const_nhds
   have hslope_lim : Filter.Tendsto (fun k ↦ slope y x₀ (a (φ k))) Filter.atTop
@@ -157,7 +163,7 @@ private lemma robinTrialGauge_finite_zeros_Ioo {ℓ σ d b lam : ℝ}
     exact htend.comp hx₀_nhds
   have hslope_zero : ∀ᶠ k in Filter.atTop, 0 = slope y x₀ (a (φ k)) := by
     filter_upwards [hev_ne] with k hk
-    rw [slope_def_field, (a (φ k)).2.2, hyx₀, sub_zero, zero_div]
+    rw [slope_def_field, (a (φ k)).property.2, hyx₀, sub_zero, zero_div]
   have hderiv_zero : deriv y x₀ = 0 :=
     tendsto_nhds_unique hslope_lim ((tendsto_const_nhds (x := (0 : ℝ))).congr' hslope_zero)
   exact hy'_ne x₀ hx₀_mem hyx₀ hderiv_zero
@@ -261,7 +267,7 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
       have hbℓ : b_j ≤ ℓ := by
         dsimp only [b_j]; rw [div_le_iff₀ hn1_pos]
         have hj1 : ((j : ℝ) + 1) ≤ (n + 1 : ℕ) := by
-          have : j.1 + 1 ≤ n + 1 := j.2; exact_mod_cast this
+          have : j.val + 1 ≤ n + 1 := j.isLt; exact_mod_cast this
         nlinarith
       have hsub : Set.Icc a_j b_j ⊆ Set.Icc 0 ℓ := fun s hs ↦ ⟨ha0.trans hs.1, hs.2.trans hbℓ⟩
       let u_lo : ℝ → ℝ := fun x ↦ Real.sin (((n + 1 : ℕ) : ℝ) * Real.pi * x / ℓ)
@@ -273,7 +279,7 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
       have hu_b : u_lo b_j = 0 := by
         dsimp only [u_lo, b_j]
         have harg : ((n + 1 : ℕ) : ℝ) * Real.pi * (((j : ℝ) + 1) * ℓ / (n + 1 : ℕ)) / ℓ =
-            ((j.1 + 1 : ℕ) : ℝ) * Real.pi := by
+            ((j.val + 1 : ℕ) : ℝ) * Real.pi := by
           field_simp [hn1_pos.ne', hℓ.ne']; push_cast; ring
         rw [harg, Real.sin_nat_mul_pi]
       let mid : ℝ := (a_j + b_j) / 2
@@ -297,7 +303,7 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
       have ha0 : 0 ≤ (j : ℝ) * ℓ / (n + 1 : ℕ) := by positivity
       have hbℓ : ((j : ℝ) + 1) * ℓ / (n + 1 : ℕ) ≤ ℓ := by
         rw [div_le_iff₀ hn1_pos]
-        have : j.1 + 1 ≤ n + 1 := j.2
+        have : j.val + 1 ≤ n + 1 := j.isLt
         have hj1 : ((j : ℝ) + 1) ≤ (n + 1 : ℕ) := by exact_mod_cast this
         nlinarith
       exact ⟨⟨ha0.trans_lt (hz_mem j).1, (hz_mem j).2.trans_le hbℓ⟩, hz_zero j⟩
@@ -316,12 +322,12 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
     · omega
     push Not at hm2
     have hgap : ∀ i : Fin (m - 1), ∃ k : ℕ, 1 ≤ k ∧ k ≤ n + 1 ∧
-        (k : ℝ) * ℓ / (n + 2 : ℕ) ∈ Set.Ioo (t ⟨i.1, Nat.lt_of_lt_pred i.2⟩)
-          (t ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) := by
+        (k : ℝ) * ℓ / (n + 2 : ℕ) ∈ Set.Ioo (t ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩)
+          (t ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) := by
       intro i
-      let i₀ : Fin m := ⟨i.1, Nat.lt_of_lt_pred i.2⟩
-      let i₁ : Fin m := ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩
-      have hi_lt : t i₀ < t i₁ := t.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
+      let i₀ : Fin m := ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩
+      let i₁ : Fin m := ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩
+      have hi_lt : t i₀ < t i₁ := t.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
       have hsub : Set.Icc (t i₀) (t i₁) ⊆ Set.Icc 0 ℓ := fun s hs ↦
         ⟨(ht_mem i₀).1.1.le.trans hs.1, hs.2.trans (ht_mem i₁).1.2.le⟩
       have hy_nontriv : ∃ s ∈ Set.Icc (t i₀) (t i₁), y s ≠ 0 := by
@@ -371,8 +377,8 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
       fun i ↦ ⟨k i - 1, by have := hk_ge i; have := hk_le i; omega⟩
     have hf_inj : Function.Injective f := by
       have aux : ∀ a b : Fin (m - 1), a < b → f a = f b → False := fun a b hab hfeq ↦ by
-        have hi_le : (⟨a.1 + 1, Nat.add_lt_of_lt_sub a.2⟩ : Fin m) ≤
-            ⟨b.1, Nat.lt_of_lt_pred b.2⟩ := Fin.mk_le_mk.mpr hab
+        have hi_le : (⟨a.val + 1, Nat.add_lt_of_lt_sub a.isLt⟩ : Fin m) ≤
+            ⟨b.val, Nat.lt_of_lt_pred b.isLt⟩ := Fin.mk_le_mk.mpr hab
         have hr_lt : (k a : ℝ) * ℓ / (n + 2 : ℕ) < (k b : ℝ) * ℓ / (n + 2 : ℕ) :=
           ((hk_mem a).2.trans_le (t.monotone hi_le)).trans (hk_mem b).1
         have hn2_pos : (0 : ℝ) < (n + 2 : ℕ) := by positivity
@@ -393,9 +399,9 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
   let p : ℕ → ℝ := fun j ↦
     if j = 0 then 0 else if h : j - 1 < m then t ⟨j - 1, h⟩ else ℓ
   have hp0 : p 0 = 0 := by simp [p]
-  have hp_succ : ∀ i : Fin m, p (i.1 + 1) = t i := fun i ↦ by
+  have hp_succ : ∀ i : Fin m, p (i.val + 1) = t i := fun i ↦ by
     simp only [p, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceDIte,
-      Nat.add_sub_cancel, i.2]; rfl
+      Nat.add_sub_cancel, i.isLt]; rfl
   have hp_last : p (m + 1) = ℓ := by simp [p]
   have hp_lt : ∀ j, j ≤ m → p j < p (j + 1) := by
     intro j hj
@@ -427,24 +433,24 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
     have hx_S : x ∈ S := (hmem_S x).mpr ⟨hx_ioo, hyx⟩
     obtain ⟨k, hk⟩ := (hrange x).mp hx_S
     rw [← hp_succ k] at hk
-    rcases lt_trichotomy k.1 j with hkj | rfl | hjk
-    · have hle : p (k.1 + 1) ≤ p j := by
+    rcases lt_trichotomy k.val j with hkj | rfl | hjk
+    · have hle : p (k.val + 1) ≤ p j := by
         have hstep : ∀ a b, a ≤ b → b ≤ m → p a ≤ p b := fun a b hab hb ↦ by
           induction hab with
           | refl => exact le_rfl
           | @step c hca ih =>
             exact (ih (Nat.le_of_succ_le hb)).trans (hp_lt c (Nat.le_of_succ_le hb)).le
-        exact hstep (k.1 + 1) j hkj hj
+        exact hstep (k.val + 1) j hkj hj
       linarith [hx.1, hk, hle]
     · linarith [hx.2, hk]
-    · have hle : p (j + 1) ≤ p (k.1 + 1) := by
+    · have hle : p (j + 1) ≤ p (k.val + 1) := by
         have hstep : ∀ a b, a ≤ b → b ≤ m + 1 → p a ≤ p b := fun a b hab hb ↦ by
           induction hab with
           | refl => exact le_rfl
           | @step c hca ih =>
             exact (ih (Nat.le_of_succ_le hb)).trans (hp_lt c (by omega)).le
-        exact hstep (j + 1) (k.1 + 1) (Nat.le_succ_of_le hjk)
-          (Nat.succ_le_of_lt (Nat.lt_succ_of_lt k.2))
+        exact hstep (j + 1) (k.val + 1) (Nat.le_succ_of_le hjk)
+          (Nat.succ_le_of_lt (Nat.lt_succ_of_lt k.isLt))
       linarith [hx.2, hk, hle]
   have hsign_gap : ∀ j, j ≤ m → ∀ x ∈ Set.Ioo (p j) (p (j + 1)), 0 < (-1 : ℝ) ^ j * y x := by
     intro j
@@ -492,13 +498,13 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
           = ((-1 : ℝ) ^ m * (-1 : ℝ) ^ (n + 1)) * (y ℓ ^ 2) := by ring
         _ = -(y ℓ ^ 2) := by rw [hpow_neg, neg_one_mul]
     rw [heq_neg] at hprod; linarith [sq_nonneg (y ℓ)]
-  let zeros : Fin (n + 1) → ℝ := fun i ↦ t ⟨i.1, by rw [hm_eq]; exact i.2⟩
+  let zeros : Fin (n + 1) → ℝ := fun i ↦ t ⟨i.val, by rw [hm_eq]; exact i.isLt⟩
   have hz_strict : StrictMono zeros := fun i₁ i₂ h ↦ t.strictMono (Fin.mk_lt_mk.mpr h)
   have hz0_pos : 0 < zeros 0 := (ht_mem ⟨0, by rw [hm_eq]; exact Nat.succ_pos n⟩).1.1
   have hzn_lt : zeros ⟨n, Nat.lt_succ_self n⟩ < ℓ :=
     (ht_mem ⟨n, by rw [hm_eq]; exact Nat.lt_succ_self n⟩).1.2
   have hz_eq : ∀ i : Fin (n + 1), robinTrial σ d b lam (zeros i) = 0 := fun i ↦ by
-    have h0 := (ht_mem ⟨i.1, by rw [hm_eq]; exact i.2⟩).2
+    have h0 := (ht_mem ⟨i.val, by rw [hm_eq]; exact i.isLt⟩).2
     dsimp only [y] at h0; rw [liouvilleGauge_apply] at h0
     exact (mul_eq_zero.mp h0).resolve_left (Real.exp_ne_zero _)
   have hz_mem : ∀ x ∈ Set.Ioo 0 ℓ, robinTrial σ d b lam x = 0 → x ∈ Set.range zeros := by
@@ -506,7 +512,7 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
     have hx_S : x ∈ S := (hmem_S x).mpr ⟨hx, by
       dsimp only [y]; rw [liouvilleGauge_apply, hux, mul_zero]⟩
     obtain ⟨j, hj⟩ := (hrange x).mp hx_S
-    exact ⟨⟨j.1, by rw [← hm_eq]; exact j.2⟩, hj⟩
+    exact ⟨⟨j.val, by rw [← hm_eq]; exact j.isLt⟩, hj⟩
   have hleft_y : ∀ x ∈ Set.Ico 0 (zeros 0), 0 < y x := fun x hx ↦ by
     rcases eq_or_lt_of_le hx.1 with rfl | hx_pos
     · exact hy0_pos
@@ -539,7 +545,7 @@ private def robinSuccZeroData_of_match {ℓ σ d b lam : ℝ} {n : ℕ}
       deriv_liouvilleGaugeInv (b := b) hd.ne' (hy_cd.differentiable (by norm_num) (zeros i))
     have hfn_eq : liouvilleGaugeInv d b y = robinTrial σ d b lam :=
       liouvilleGaugeInv_liouvilleGauge d b (robinTrial σ d b lam)
-    have hti := ht_mem ⟨i.1, by rw [hm_eq]; exact i.2⟩
+    have hti := ht_mem ⟨i.val, by rw [hm_eq]; exact i.isLt⟩
     rw [hfn_eq, hti.2, mul_zero, sub_zero, hdz] at hdu
     exact hy'_ne (zeros i) (Set.Ioo_subset_Icc_self hti.1)
       hti.2 ((mul_eq_zero.mp hdu.symm).resolve_left (Real.exp_ne_zero _))
@@ -676,12 +682,12 @@ private lemma exists_robin_succ_root_contradiction {ℓ σ d b lam₁ lam₂ : �
       rw [hE_t0]; have h1 : 0 < -(deriv u₁ (data₁.zeros 0)) := neg_pos.mpr hd_neg; positivity
     linarith
   -- 2. Zero of u₂ in each (data₁.zeros i, data₁.zeros (i+1))
-  have hmid : ∀ i : Fin n, ∃ s ∈ Set.Ioo (data₁.zeros ⟨i.1, Nat.lt_succ_of_lt i.2⟩)
-      (data₁.zeros ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩), u₂ s = 0 := by
+  have hmid : ∀ i : Fin n, ∃ s ∈ Set.Ioo (data₁.zeros ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
+      (data₁.zeros ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩), u₂ s = 0 := by
     intro i
-    let a_i := data₁.zeros ⟨i.1, Nat.lt_succ_of_lt i.2⟩
-    let b_i := data₁.zeros ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩
-    have hab : a_i < b_i := data₁.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1))
+    let a_i := data₁.zeros ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
+    let b_i := data₁.zeros ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
+    have hab : a_i < b_i := data₁.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val))
     set μ₁ : ℝ := lam₁ / d - b ^ 2 / (4 * d ^ 2)
     set μ₂ : ℝ := lam₂ / d - b ^ 2 / (4 * d ^ 2)
     have hμ_lt : μ₁ < μ₂ := by dsimp only [μ₁, μ₂]; gcongr
@@ -690,10 +696,10 @@ private lemma exists_robin_succ_root_contradiction {ℓ σ d b lam₁ lam₂ : �
     have hy₁_cd := contDiff_liouvilleGauge (contDiff_robinTrial σ d b lam₁) d b
     have hy₁_a : y₁ a_i = 0 := by
       dsimp only [y₁, u₁]
-      rw [liouvilleGauge_apply, data₁.eq_zero ⟨i.1, Nat.lt_succ_of_lt i.2⟩, mul_zero]
+      rw [liouvilleGauge_apply, data₁.eq_zero ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩, mul_zero]
     have hy₁_b : y₁ b_i = 0 := by
       dsimp only [y₁, u₁]
-      rw [liouvilleGauge_apply, data₁.eq_zero ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩, mul_zero]
+      rw [liouvilleGauge_apply, data₁.eq_zero ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩, mul_zero]
     have hy₁_sl := isSturmLiouvilleSolOn_robinTrialGauge (σ := σ) (b := b) (lam := lam₁) hd
       (Set.Icc 0 ℓ)
     have ha_mem : a_i ∈ Set.Icc 0 ℓ :=
@@ -798,18 +804,18 @@ private lemma exists_robin_succ_root_contradiction {ℓ σ d b lam₁ lam₂ : �
   choose s_mid hs_mid_mem hs_mid_zero using hmid
   obtain ⟨s_last, hs_last_mem, hs_last_zero⟩ := hsn1
   let f : Fin (n + 2) → ℝ := fun k ↦
-    if hk0 : k.1 = 0 then s₀
-    else if hkn : k.1 ≤ n then s_mid ⟨k.1 - 1, by omega⟩
+    if hk0 : k.val = 0 then s₀
+    else if hkn : k.val ≤ n then s_mid ⟨k.val - 1, by omega⟩
     else s_last
   have hf_ioo : ∀ k : Fin (n + 2), f k ∈ Set.Ioo 0 ℓ := fun k ↦ by
     dsimp only [f]
     split_ifs with h0 hkn
     · exact ⟨hs₀_mem.1, hs₀_mem.2.trans
         ((data₁.strictMono.monotone (Fin.zero_le _)).trans_lt data₁.lt_len)⟩
-    · have hk1 : k.1 - 1 < n := by omega
+    · have hk1 : k.val - 1 < n := by omega
       have ha := (data₁.pos_zero.trans_le
-        (data₁.strictMono.monotone (Fin.zero_le _))).trans (hs_mid_mem ⟨k.1 - 1, hk1⟩).1
-      have hmid_mem := hs_mid_mem ⟨k.1 - 1, hk1⟩
+        (data₁.strictMono.monotone (Fin.zero_le _))).trans (hs_mid_mem ⟨k.val - 1, hk1⟩).1
+      have hmid_mem := hs_mid_mem ⟨k.val - 1, hk1⟩
       have hb := lt_trans hmid_mem.2
         ((data₁.strictMono.monotone (Fin.le_last _)).trans_lt data₁.lt_len)
       exact ⟨ha, hb⟩
@@ -819,29 +825,29 @@ private lemma exists_robin_succ_root_contradiction {ℓ σ d b lam₁ lam₂ : �
     dsimp only [f]
     split_ifs with h0 hkn
     · exact hs₀_zero
-    · exact hs_mid_zero ⟨k.1 - 1, by omega⟩
+    · exact hs_mid_zero ⟨k.val - 1, by omega⟩
     · exact hs_last_zero
   have hf_mono : StrictMono f := by
     intro k₁ k₂ hlt_k
-    have hk_lt : k₁.1 < k₂.1 := hlt_k
+    have hk_lt : k₁.val < k₂.val := hlt_k
     dsimp only [f]
     split_ifs with h10 h1n h20 h2n
     · omega
     · exact hs₀_mem.2.trans_le ((data₁.strictMono.monotone (Fin.zero_le _)).trans
-        (hs_mid_mem ⟨k₂.1 - 1, by omega⟩).1.le)
+        (hs_mid_mem ⟨k₂.val - 1, by omega⟩).1.le)
     · exact hs₀_mem.2.trans_le ((data₁.strictMono.monotone (Fin.zero_le _)).trans
         hs_last_mem.1.le)
     · omega
-    · have hk1 : k₁.1 - 1 < n := by omega
-      have hk2 : k₂.1 - 1 < n := by omega
-      have hm1 := (hs_mid_mem ⟨k₁.1 - 1, hk1⟩).2
-      have hm2 := (hs_mid_mem ⟨k₂.1 - 1, hk2⟩).1
+    · have hk1 : k₁.val - 1 < n := by omega
+      have hk2 : k₂.val - 1 < n := by omega
+      have hm1 := (hs_mid_mem ⟨k₁.val - 1, hk1⟩).2
+      have hm2 := (hs_mid_mem ⟨k₂.val - 1, hk2⟩).1
       exact hm1.trans_le ((data₁.strictMono.monotone
-        (Fin.mk_le_mk.mpr (show (k₁.1 - 1) + 1 ≤ k₂.1 - 1 by omega))).trans hm2.le)
-    · have hk1 : k₁.1 - 1 < n := by omega
-      have hm1 := (hs_mid_mem ⟨k₁.1 - 1, hk1⟩).2
+        (Fin.mk_le_mk.mpr (show (k₁.val - 1) + 1 ≤ k₂.val - 1 by omega))).trans hm2.le)
+    · have hk1 : k₁.val - 1 < n := by omega
+      have hm1 := (hs_mid_mem ⟨k₁.val - 1, hk1⟩).2
       exact hm1.trans_le ((data₁.strictMono.monotone
-        (Fin.mk_le_mk.mpr (show (k₁.1 - 1) + 1 ≤ n by omega))).trans hs_last_mem.1.le)
+        (Fin.mk_le_mk.mpr (show (k₁.val - 1) + 1 ≤ n by omega))).trans hs_last_mem.1.le)
     · omega
     · omega
     · omega

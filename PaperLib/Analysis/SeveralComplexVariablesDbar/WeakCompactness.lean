@@ -8,6 +8,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Function.Egorov
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
+import TauCeti.Analysis.Normed.Module.Exhaustion
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 
 /-!
@@ -48,11 +49,11 @@ theorem exists_weak_tendsto_subseq_hilbert {H : Type*} [NormedAddCommGroup H]
   obtain ⟨_, ⟨y, hy, rfl⟩, σ, hσ, hlim⟩ := hSeq hx_mem
   refine ⟨y, σ, mem_closedBall_zero_iff.1 hy, hσ, fun z ↦ ?_⟩
   have heval : Continuous (fun w : WeakSpace ℂ H ↦
-      (topDualPairing ℂ H).flip w (innerSL ℂ z)) :=
-    WeakBilin.eval_continuous (topDualPairing ℂ H).flip (innerSL ℂ z)
+      WeakSpace.pairing ℂ H w (innerSL ℂ z)) :=
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℂ H) (innerSL ℂ z)
   have hcomp := (heval.tendsto (toWeakSpace ℂ H y)).comp hlim
   have h_eq : ∀ w : H,
-      ((topDualPairing ℂ H).flip (toWeakSpace ℂ H w)) (innerSL ℂ z) = ⟪z, w⟫_ℂ :=
+      WeakSpace.pairing ℂ H (toWeakSpace ℂ H w) (innerSL ℂ z) = ⟪z, w⟫_ℂ :=
     fun _ ↦ rfl
   simpa only [Function.comp_def, h_eq] using hcomp
 
@@ -92,80 +93,10 @@ theorem exists_compact_exhaustion_open {U : Set (ι → ℂ)} (hU : IsOpen U) :
       (∀ m, K m ⊆ interior (K (m + 1))) ∧ (⋃ m, K m) = U ∧
       ∀ C ⊆ U, IsCompact C → ∃ m, C ⊆ K m := by
   have : Fintype ι := Fintype.ofFinite ι
-  by_cases hUc : Uᶜ.Nonempty
-  · let K : ℕ → Set (ι → ℂ) := fun m ↦
-      closedBall (0 : ι → ℂ) (m : ℝ) ∩ {z | ((m : ℝ) + 1)⁻¹ ≤ Metric.infDist z Uᶜ}
-    have hK_mono : Monotone K := fun m₁ m₂ hle z ⟨hb, hd⟩ ↦
-      ⟨closedBall_subset_closedBall (Nat.cast_le.2 hle) hb,
-        Set.mem_ofPred.2 (le_trans (inv_anti₀ (by positivity) (by gcongr)) hd)⟩
-    have hK_cpt (m : ℕ) : IsCompact (K m) :=
-      (isCompact_closedBall (0 : ι → ℂ) (m : ℝ)).inter_right <|
-        isClosed_le continuous_const (Metric.continuous_infDist_pt Uᶜ)
-    have hK_sub (m : ℕ) : K m ⊆ U := fun z ⟨_, hd⟩ ↦ by
-      have hpos : 0 < Metric.infDist z Uᶜ := lt_of_lt_of_le (by positivity) hd
-      have hnot : z ∉ closure Uᶜ := (Metric.infDist_pos_iff_notMem_closure hUc).2 hpos
-      rw [hU.isClosed_compl.closure_eq] at hnot
-      exact not_not.1 hnot
-    have hK_int (m : ℕ) : K m ⊆ interior (K (m + 1)) := by
-      let V : Set (ι → ℂ) :=
-        ball (0 : ι → ℂ) ((m + 1 : ℕ) : ℝ) ∩
-          {z | (((m + 1 : ℕ) : ℝ) + 1)⁻¹ < Metric.infDist z Uᶜ}
-      have hV_open : IsOpen V :=
-        isOpen_ball.inter (isOpen_lt continuous_const (Metric.continuous_infDist_pt Uᶜ))
-      have hV_sub : V ⊆ K (m + 1) := fun z ⟨hb, hd⟩ ↦
-        ⟨ball_subset_closedBall hb, Set.mem_ofPred.2 hd.le⟩
-      have hsubV : K m ⊆ V := fun z ⟨hb, hd⟩ ↦ by
-        refine ⟨?_, Set.mem_ofPred.2 ?_⟩
-        · rw [mem_ball_zero_iff]
-          have h1 : ‖z‖ ≤ (m : ℝ) := mem_closedBall_zero_iff.1 hb
-          push_cast; linarith
-        · exact lt_of_lt_of_le (inv_strictAnti₀ (by positivity) (by push_cast; linarith)) hd
-      exact hsubV.trans (interior_maximal hV_sub hV_open)
-    have hK_union : (⋃ m, K m) = U := by
-      refine Subset.antisymm (iUnion_subset hK_sub) fun z hz ↦ ?_
-      have hnot : z ∉ closure Uᶜ := by rw [hU.isClosed_compl.closure_eq]; exact not_not.2 hz
-      have hpos : 0 < Metric.infDist z Uᶜ := (Metric.infDist_pos_iff_notMem_closure hUc).1 hnot
-      obtain ⟨m₁, hm₁⟩ := exists_nat_ge ‖z‖
-      obtain ⟨m₂, hm₂⟩ := exists_nat_gt (Metric.infDist z Uᶜ)⁻¹
-      let m := max m₁ m₂
-      refine mem_iUnion.2 ⟨m,
-        mem_closedBall_zero_iff.2 (hm₁.trans (Nat.cast_le.2 (le_max_left _ _))),
-        Set.mem_ofPred.2 ?_⟩
-      have hm₂' : (Metric.infDist z Uᶜ)⁻¹ < (m : ℝ) + 1 :=
-        lt_of_lt_of_le hm₂ (by
-          have : (m₂ : ℝ) ≤ (m : ℝ) := Nat.cast_le.2 (le_max_right _ _)
-          linarith)
-      exact (inv_le_comm₀ (by positivity) hpos).2 hm₂'.le
-    refine ⟨K, hK_mono, hK_cpt, hK_sub, hK_int, hK_union, fun C hCU hC ↦ ?_⟩
-    have hcov : C ⊆ ⋃ m, interior (K m) := fun z hz ↦ by
-      obtain ⟨m, hm⟩ := mem_iUnion.1 (hK_union.symm ▸ hCU hz)
-      exact mem_iUnion.2 ⟨m + 1, hK_int m hm⟩
-    obtain ⟨s, hs⟩ := hC.elim_finite_subcover (fun m ↦ interior (K m))
-      (fun _ ↦ isOpen_interior) hcov
-    let m₀ : ℕ := s.sup id
-    refine ⟨m₀, fun z hz ↦ ?_⟩
-    obtain ⟨m, hm_s, hzm⟩ := mem_iUnion₂.1 (hs hz)
-    exact hK_mono (Finset.le_sup (f := id) hm_s) (interior_subset hzm)
-  · have hU_univ : U = univ := by
-      rw [Set.not_nonempty_iff_eq_empty, compl_empty_iff] at hUc; exact hUc
-    subst hU_univ
-    let K : ℕ → Set (ι → ℂ) := fun m ↦ closedBall (0 : ι → ℂ) (m : ℝ)
-    have hK_mono : Monotone K := fun _ _ hle ↦ closedBall_subset_closedBall (Nat.cast_le.2 hle)
-    have hK_int (m : ℕ) : K m ⊆ interior (K (m + 1)) :=
-      Subset.trans (fun z hz ↦ by
-        rw [mem_ball_zero_iff]
-        have h1 : ‖z‖ ≤ (m : ℝ) := mem_closedBall_zero_iff.1 hz
-        push_cast; linarith)
-        (interior_maximal ball_subset_closedBall isOpen_ball)
-    have hK_union : (⋃ m, K m) = univ := by
-      refine eq_univ_of_forall fun z ↦ ?_
-      obtain ⟨m, hm⟩ := exists_nat_ge ‖z‖
-      exact mem_iUnion.2 ⟨m, mem_closedBall_zero_iff.2 hm⟩
-    refine ⟨K, hK_mono, fun m ↦ isCompact_closedBall _ _, fun _ ↦ subset_univ _, hK_int,
-      hK_union, fun C _ hC ↦ ?_⟩
-    obtain ⟨R, hR⟩ := hC.isBounded.subset_closedBall (0 : ι → ℂ)
-    obtain ⟨m, hm⟩ := exists_nat_ge R
-    exact ⟨m, hR.trans (closedBall_subset_closedBall hm)⟩
+  exact ⟨TauCeti.filledExhaustion U, TauCeti.filledExhaustion_monotone U,
+    TauCeti.isCompact_filledExhaustion U, TauCeti.filledExhaustion_subset U,
+    TauCeti.filledExhaustion_subset_interior_succ U, hU.iUnion_filledExhaustion,
+    fun _ hCU hC ↦ hU.exists_subset_filledExhaustion hC hCU⟩
 
 end OpenExhaustion
 
@@ -277,23 +208,23 @@ theorem exists_weak_l2_loc_subseq [Finite ι] [Finite α] {μ : Measure (ι → 
       let hs := Classical.choose_spec (Classical.choose_spec h)
       ⟨hs.1, hs.2.1, hs.2.2⟩⟩
   let next (m : ℕ) (prev : P m) : P (m + 1) :=
-    let h := hstep (m + 1) prev.1.1 prev.2.1
+    let h := hstep (m + 1) prev.val.1 prev.property.1
     let link := Classical.choose h
     let y := Classical.choose (Classical.choose_spec h)
     let hs := Classical.choose_spec (Classical.choose_spec h)
-    ⟨(fun k ↦ prev.1.1 (link k), y), ⟨prev.2.1.comp hs.1, hs.2.1, hs.2.2⟩⟩
+    ⟨(fun k ↦ prev.val.1 (link k), y), ⟨prev.property.1.comp hs.1, hs.2.1, hs.2.2⟩⟩
   let build : (m : ℕ) → P m := Nat.rec base next
-  let τ (m : ℕ) : ℕ → ℕ := (build m).1.1
-  let y (m : ℕ) : H m := (build m).1.2
-  have hτ_mono (m : ℕ) : StrictMono (τ m) := (build m).2.1
+  let τ (m : ℕ) : ℕ → ℕ := (build m).val.1
+  let y (m : ℕ) : H m := (build m).val.2
+  have hτ_mono (m : ℕ) : StrictMono (τ m) := (build m).property.1
   have hτ_lim (m : ℕ) (z : H m) :
       Tendsto (fun k ↦ ∑ a : α,
           ∫ w in K m, conj ((z a : (ι → ℂ) → ℂ) w) * u (τ m k) a w ∂μ)
-        atTop (𝓝 ⟪z, y m⟫_ℂ) := (build m).2.2.2 z
+        atTop (𝓝 ⟪z, y m⟫_ℂ) := (build m).property.2.2 z
   -- Linking maps between `τ (m + 1)` and `τ m`.
   have hlink_succ (m : ℕ) : ∃ φ : ℕ → ℕ, StrictMono φ ∧ τ (m + 1) = τ m ∘ φ := by
     let prev := build m
-    let h := hstep (m + 1) prev.1.1 prev.2.1
+    let h := hstep (m + 1) prev.val.1 prev.property.1
     exact ⟨Classical.choose h, (Classical.choose_spec (Classical.choose_spec h)).1, rfl⟩
   choose stepLink hstepLink_mono hstepLink_eq using hlink_succ
   have hlink_le : ∀ {m₁ m₂ : ℕ}, m₁ ≤ m₂ →
@@ -757,7 +688,7 @@ theorem sum_integral_norm_sq_exp_neg_le_of_weak_tendsto_weight {μ : Measure (ι
             with z hz
           dsimp only [x]
           rw [hz, norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
-            ← Real.exp_nat_mul]
+            ← Real.exp_natCast_mul]
           have h2 : (2 : ℕ) * (-ρ z / 2) = -ρ z := by push_cast; ring
           rw [h2, mul_comm]
         simp_rw [heq_a]
@@ -835,7 +766,7 @@ theorem sum_integral_norm_sq_exp_neg_le_of_weak_tendsto_weight {μ : Measure (ι
       filter_upwards [(hmul_mem (hu_mem a)).coeFn_toLp] with z hz
       dsimp only [y]
       rw [hz, norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       have h2 : (2 : ℕ) * (-ρ z / 2) = -ρ z := by push_cast; ring
       rw [h2, mul_comm]
     linarith

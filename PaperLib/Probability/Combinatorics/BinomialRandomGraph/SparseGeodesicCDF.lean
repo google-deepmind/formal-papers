@@ -5,7 +5,8 @@ public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.SparseGeode
 public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.WalkPatternBounds
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Quantitative Finite-Graph and Sparse-Ensemble Geodesic CDF Approximation
@@ -48,6 +49,12 @@ All theorems are proved under standard Lean axioms (`propext`, `Classical.choice
 ## Formalization notes
 
 None.
+
+## References
+
+* Jonathan Rubin, Sahil Loomba, Nick S. Jones, *Limits of message passing for node
+  classification: How class-bottlenecks restrict signal-to-noise ratio*, arXiv:2508.17822 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -704,7 +711,7 @@ private lemma prod_prob_le_pow {V : Type*} [DecidableEq V]
     ∏ e ∈ S, (p e : ℝ) ≤ B ^ S.card := by
   calc
     ∏ e ∈ S, (p e : ℝ) ≤ ∏ _e ∈ S, B := by
-      refine Finset.prod_le_prod₀ (fun e _ ↦ (p e).2.1) fun e he ↦ ?_
+      refine Finset.prod_le_prod₀ (fun e _ ↦ (p e).property.1) fun e he ↦ ?_
       have hnd := hS e he
       induction e using Sym2.ind with
       | _ u v =>

@@ -32,6 +32,11 @@ measurable spaces and discrete randomized channels:
 4. **Non-vacuity and sharpness witnesses on `Bool`**
    (`Statistics.exists_stein_converse_sharp_bool_witness`,
    `Statistics.exists_stein_randomized_converse_bool_witness`).
+
+## References
+
+* Abdelaziz Bounhar, Mireille Sarkiss, Michèle Wigger, *Distributed Detection under Stringent
+  Resource Constraints*, arXiv:2601.07989 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,10 +154,10 @@ private lemma map_eval_fin_infinitePi {α : Type*} [MeasurableSpace α] (P : Mea
       ext ω; simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_const, Finset.mem_coe,
         Finset.mem_range]
       exact ⟨fun h k hk ↦ by simpa [hk] using h ⟨k, hk⟩,
-        fun h i ↦ by simpa [i.isLt] using h i.1 i.isLt⟩, Measure.infinitePi_pi]
+        fun h i ↦ by simpa [i.isLt] using h i.val i.isLt⟩, Measure.infinitePi_pi]
   · exact Finset.prod_bij (fun k hk ↦ ⟨k, Finset.mem_range.mp hk⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Fin.val h)
-      (fun i _ ↦ ⟨i.1, Finset.mem_range.mpr i.2, Fin.ext rfl⟩)
+      (fun i _ ↦ ⟨i.val, Finset.mem_range.mpr i.isLt, Fin.ext rfl⟩)
       (fun k hk ↦ by simp [Finset.mem_range.mp hk])
   · intro k _; split_ifs with hk; exacts [hs ⟨k, hk⟩, MeasurableSet.univ]
 
@@ -479,10 +484,10 @@ private lemma toMeasure_channelJointPMF_eq_compProd {X Y : Type*} [MeasurableSpa
     by_contra hx0; rw [PMF.mem_support_iff, not_not] at hx0; exact hx (by simp [hx0])
   rw [← tsum_subtype_eq_of_support_subset hsub]
   refine tsum_congr fun x ↦ ?_
-  rw [PMF.toMeasure_apply_singleton p x.1 (measurableSet_singleton x.1), mul_comm]; congr 1
-  change (K x.1).toMeasure (Prod.mk x.1 ⁻¹' s) =
-    (if x.1 ∈ S then (K x.1).toMeasure else (K x₀).toMeasure) (Prod.mk x.1 ⁻¹' s)
-  rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h (hpS x.2))]
+  rw [PMF.toMeasure_apply_singleton p x.val (measurableSet_singleton x.val), mul_comm]; congr 1
+  change (K x.val).toMeasure (Prod.mk x.val ⁻¹' s) =
+    (if x.val ∈ S then (K x.val).toMeasure else (K x₀).toMeasure) (Prod.mk x.val ⁻¹' s)
+  rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h (hpS x.property))]
 
 private lemma klDiv_channelJointPMF_same_channel {X Y : Type*} [MeasurableSpace X]
     [MeasurableSingletonClass X] [MeasurableSpace Y] (p q : PMF X) (K : DiscreteChannel X Y) :

@@ -41,6 +41,11 @@ noise law `F`.
 ## Formalization notes
 
 None.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,11 +403,11 @@ theorem hasDerivAt_moreauEnvelope_beta {ρ : ℝ → ℝ} {L α β : ℝ} (hL : 
     rcases lt_or_gt_of_ne ht_ne with hneg | hpos
     · have h1 : r₀ ^ 2 / (2 * α) ≤
           t⁻¹ * (moreauEnvelope ρ (α / (β + t)) x - moreauEnvelope ρ (α / β) x) := by
-        have := mul_le_mul_of_nonpos_left hup' (inv_neg''.2 hneg).le
+        have := mul_le_mul_of_nonpos_left hup' (inv_neg_iff.2 hneg).le
         rwa [← mul_assoc, inv_mul_cancel₀ ht_ne, one_mul] at this
       have h2 : t⁻¹ * (moreauEnvelope ρ (α / (β + t)) x - moreauEnvelope ρ (α / β) x) ≤
           (x - pt) ^ 2 / (2 * α) := by
-        have := mul_le_mul_of_nonpos_left hlo' (inv_neg''.2 hneg).le
+        have := mul_le_mul_of_nonpos_left hlo' (inv_neg_iff.2 hneg).le
         rwa [← mul_assoc, inv_mul_cancel₀ ht_ne, one_mul] at this
       first | exact (min_le_left _ _).trans h1 | exact h2.trans (le_max_right _ _)
     · have h1 : (x - pt) ^ 2 / (2 * α) ≤
@@ -531,11 +536,11 @@ theorem hasDerivAt_moreauEnvelope_alpha {ρ : ℝ → ℝ} {L α β : ℝ} (hL :
     rcases lt_or_gt_of_ne ht_ne with hneg | hpos
     · have h1 : U t ≤ t⁻¹ * (moreauEnvelope ρ ((α + t) / β) ((α + t) * z + w) -
           moreauEnvelope ρ (α / β) (α * z + w)) := by
-        have := mul_le_mul_of_nonpos_left hup' (inv_neg''.2 hneg).le
+        have := mul_le_mul_of_nonpos_left hup' (inv_neg_iff.2 hneg).le
         rwa [← mul_assoc, inv_mul_cancel₀ ht_ne, one_mul] at this
       have h2 : t⁻¹ * (moreauEnvelope ρ ((α + t) / β) ((α + t) * z + w) -
           moreauEnvelope ρ (α / β) (α * z + w)) ≤ Lf t := by
-        have := mul_le_mul_of_nonpos_left hlo' (inv_neg''.2 hneg).le
+        have := mul_le_mul_of_nonpos_left hlo' (inv_neg_iff.2 hneg).le
         rwa [← mul_assoc, inv_mul_cancel₀ ht_ne, one_mul] at this
       first | exact (min_le_right _ _).trans h1 | exact h2.trans (le_max_left _ _)
     · have h1 : Lf t ≤ t⁻¹ * (moreauEnvelope ρ ((α + t) / β) ((α + t) * z + w) -

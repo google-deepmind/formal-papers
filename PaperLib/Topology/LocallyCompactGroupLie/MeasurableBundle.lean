@@ -39,6 +39,11 @@ bounded-operator algebra $\mathcal{B}(H) = \top$ are Type I.
   `VonNeumannAlgebra.not_isAbelianProjection_one_fin_two`: Type I permanence for commutative von
   Neumann algebras and $\mathcal{B}(H) = \top$, together with non-abelianity of the identity
   projection on $\mathbb{C}^2$.
+
+## References
+
+* Fakhr-dine Nhari, Mohamed Rossafi, *Continuous relay fusion frame in Hilbert spaces*,
+  arXiv:2212.14708 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -437,14 +442,14 @@ theorem IsFundamentalMeasurableSeq.integrable_inner {e : ℕ → ∀ x : X, H x}
 /-- Almost-everywhere equality `Setoid` on square-integrable measurable sections. -/
 def directIntegralSetoid (e : ℕ → ∀ x : X, H x) (ν : Measure X) :
     Setoid { s : ∀ x : X, H x // IsSquareIntegrableSection e ν s } where
-  r s₁ s₂ := ∀ᵐ x ∂ν, s₁.1 x = s₂.1 x
+  r s₁ s₂ := ∀ᵐ x ∂ν, s₁.val x = s₂.val x
   iseqv := ⟨fun _ ↦ Eventually.of_forall fun _ ↦ rfl, fun h ↦ h.mono fun _ hx ↦ hx.symm,
     fun h₁ h₂ ↦ h₁.mp (h₂.mono fun _ hx₂ hx₁ ↦ hx₁.trans hx₂)⟩
 
 /-- Definitional characterization of the equivalence relation of `directIntegralSetoid`. -/
 lemma directIntegralSetoid_rel_def (e : ℕ → ∀ x : X, H x) (ν : Measure X)
     (s₁ s₂ : { s : ∀ x : X, H x // IsSquareIntegrableSection e ν s }) :
-    (directIntegralSetoid e ν).r s₁ s₂ = (∀ᵐ x ∂ν, s₁.1 x = s₂.1 x) := rfl
+    (directIntegralSetoid e ν).r s₁ s₂ = (∀ᵐ x ∂ν, s₁.val x = s₂.val x) := rfl
 
 /-- **Direct-integral $L^2$ space** $\int_X^\oplus H(x)\,d\nu(x)$ of square-integrable measurable
 sections modulo $\nu$-almost everywhere equality. -/
@@ -479,27 +484,27 @@ instance instZero (he : IsFundamentalMeasurableSeq e) (ν : Measure X) :
 /-- Pointwise addition on `DirectIntegralL2`. -/
 instance instAdd (he : IsFundamentalMeasurableSeq e) (ν : Measure X) :
     Add (DirectIntegralL2 he ν) where
-  add := Quotient.lift₂ (fun s₁ s₂ ↦ mk he ν (s₁.1 + s₂.1) (s₁.2.add he s₂.2))
+  add := Quotient.lift₂ (fun s₁ s₂ ↦ mk he ν (s₁.val + s₂.val) (s₁.property.add he s₂.property))
     (fun _ _ _ _ h₁ h₂ ↦ Quotient.sound <|
       h₁.mp (h₂.mono fun _ hx₂ hx₁ ↦ congrArg₂ (· + ·) hx₁ hx₂))
 
 /-- Pointwise negation on `DirectIntegralL2`. -/
 instance instNeg (he : IsFundamentalMeasurableSeq e) (ν : Measure X) :
     Neg (DirectIntegralL2 he ν) where
-  neg := Quotient.lift (fun s ↦ mk he ν (-s.1) s.2.neg)
+  neg := Quotient.lift (fun s ↦ mk he ν (-s.val) s.property.neg)
     (fun _ _ h ↦ Quotient.sound <| h.mono fun _ hx ↦ congrArg Neg.neg hx)
 
 /-- Pointwise subtraction on `DirectIntegralL2`. -/
 instance instSub (he : IsFundamentalMeasurableSeq e) (ν : Measure X) :
     Sub (DirectIntegralL2 he ν) where
-  sub := Quotient.lift₂ (fun s₁ s₂ ↦ mk he ν (s₁.1 - s₂.1) (s₁.2.sub he s₂.2))
+  sub := Quotient.lift₂ (fun s₁ s₂ ↦ mk he ν (s₁.val - s₂.val) (s₁.property.sub he s₂.property))
     (fun _ _ _ _ h₁ h₂ ↦ Quotient.sound <|
       h₁.mp (h₂.mono fun _ hx₂ hx₁ ↦ congrArg₂ (· - ·) hx₁ hx₂))
 
 /-- Complex scalar multiplication on `DirectIntegralL2`. -/
 instance instSMulComplex (he : IsFundamentalMeasurableSeq e) (ν : Measure X) :
     SMul ℂ (DirectIntegralL2 he ν) where
-  smul c := Quotient.lift (fun s ↦ mk he ν (c • s.1) (s.2.smul c))
+  smul c := Quotient.lift (fun s ↦ mk he ν (c • s.val) (s.property.smul c))
     (fun _ _ h ↦ Quotient.sound <| h.mono fun _ hx ↦ congrArg (c • ·) hx)
 
 /-- Additive commutative group structure on `DirectIntegralL2`. -/
@@ -574,29 +579,32 @@ private lemma re_integral_inner_self (he : IsFundamentalMeasurableSeq e) {ν : M
 noncomputable instance instInnerProductSpaceCore
     (he : IsFundamentalMeasurableSeq e) (ν : Measure X) :
     InnerProductSpace.Core ℂ (DirectIntegralL2 he ν) where
-  inner := Quotient.lift₂ (fun s₁ s₂ ↦ ∫ x, ⟪s₁.1 x, s₂.1 x⟫_ℂ ∂ν)
+  inner := Quotient.lift₂ (fun s₁ s₂ ↦ ∫ x, ⟪s₁.val x, s₂.val x⟫_ℂ ∂ν)
     (fun _ _ _ _ h₁ h₂ ↦ integral_congr_ae <|
       h₁.mp (h₂.mono fun _ hx₂ hx₁ ↦ by dsimp only; rw [hx₁, hx₂]))
   conj_inner_symm a b := Quotient.inductionOn₂ a b fun s₁ s₂ ↦ by
-    change starRingEnd ℂ (∫ x, ⟪s₂.1 x, s₁.1 x⟫_ℂ ∂ν) = ∫ x, ⟪s₁.1 x, s₂.1 x⟫_ℂ ∂ν
+    change starRingEnd ℂ (∫ x, ⟪s₂.val x, s₁.val x⟫_ℂ ∂ν) = ∫ x, ⟪s₁.val x, s₂.val x⟫_ℂ ∂ν
     rw [← integral_conj]
-    exact integral_congr_ae (Eventually.of_forall fun x ↦ inner_conj_symm (s₁.1 x) (s₂.1 x))
+    exact integral_congr_ae (Eventually.of_forall fun x ↦ inner_conj_symm (s₁.val x) (s₂.val x))
   re_inner_nonneg a := Quotient.inductionOn a fun s ↦ by
-    change 0 ≤ RCLike.re (∫ x, ⟪s.1 x, s.1 x⟫_ℂ ∂ν)
-    rw [re_integral_inner_self he s.2]; exact integral_nonneg fun _ ↦ sq_nonneg _
+    change 0 ≤ RCLike.re (∫ x, ⟪s.val x, s.val x⟫_ℂ ∂ν)
+    rw [re_integral_inner_self he s.property]; exact integral_nonneg fun _ ↦ sq_nonneg _
   definite a ha := Quotient.inductionOn a (fun s hs ↦ by
-    change ∫ x, ⟪s.1 x, s.1 x⟫_ℂ ∂ν = 0 at hs
-    have hre0 : ∫ x, ‖s.1 x‖ ^ 2 ∂ν = 0 := by rw [← re_integral_inner_self he s.2, hs, map_zero]
+    change ∫ x, ⟪s.val x, s.val x⟫_ℂ ∂ν = 0 at hs
+    have hre0 : ∫ x, ‖s.val x‖ ^ 2 ∂ν = 0 := by
+      rw [← re_integral_inner_self he s.property, hs, map_zero]
     have hae0 :=
-      (integral_eq_zero_iff_of_nonneg_ae (Eventually.of_forall fun _ ↦ sq_nonneg _) s.2.2).mp hre0
+      (integral_eq_zero_iff_of_nonneg_ae (Eventually.of_forall fun _ ↦
+        sq_nonneg _) s.property.2).mp hre0
     exact Quotient.sound (hae0.mono fun _ hx ↦ norm_eq_zero.mp (sq_eq_zero_iff.mp hx))) ha
   add_left a b c := Quotient.inductionOn₃ a b c fun s₁ s₂ s₃ ↦ by
-    change ∫ x, ⟪s₁.1 x + s₂.1 x, s₃.1 x⟫_ℂ ∂ν =
-      (∫ x, ⟪s₁.1 x, s₃.1 x⟫_ℂ ∂ν) + ∫ x, ⟪s₂.1 x, s₃.1 x⟫_ℂ ∂ν
+    change ∫ x, ⟪s₁.val x + s₂.val x, s₃.val x⟫_ℂ ∂ν =
+      (∫ x, ⟪s₁.val x, s₃.val x⟫_ℂ ∂ν) + ∫ x, ⟪s₂.val x, s₃.val x⟫_ℂ ∂ν
     simp_rw [inner_add_left]
-    exact integral_add (he.integrable_inner s₁.2 s₃.2) (he.integrable_inner s₂.2 s₃.2)
+    exact integral_add (he.integrable_inner s₁.property s₃.property)
+      (he.integrable_inner s₂.property s₃.property)
   smul_left a b r := Quotient.inductionOn₂ a b fun s₁ s₂ ↦ by
-    change ∫ x, ⟪(r • s₁.1) x, s₂.1 x⟫_ℂ ∂ν = starRingEnd ℂ r * ∫ x, ⟪s₁.1 x, s₂.1 x⟫_ℂ ∂ν
+    change ∫ x, ⟪(r • s₁.val) x, s₂.val x⟫_ℂ ∂ν = starRingEnd ℂ r * ∫ x, ⟪s₁.val x, s₂.val x⟫_ℂ ∂ν
     simp_rw [Pi.smul_apply, inner_smul_left, integral_const_mul]
 
 /-- $L^2$ normed group structure on `DirectIntegralL2`. -/
@@ -701,8 +709,8 @@ noncomputable def decomposableOp {e : ℕ → ∀ x : X, H x} (he : IsFundamenta
     DirectIntegralL2 he ν →L[ℂ] DirectIntegralL2 he ν :=
   LinearMap.mkContinuous
     { toFun := Quotient.lift
-        (fun s ↦ DirectIntegralL2.mk he ν (fun x ↦ T x (s.1 x))
-          (hT.isSquareIntegrableSection_apply he s.2))
+        (fun s ↦ DirectIntegralL2.mk he ν (fun x ↦ T x (s.val x))
+          (hT.isSquareIntegrableSection_apply he s.property))
         (fun _ _ h ↦ Quotient.sound <| h.mono fun x hx ↦ congrArg (T x) hx)
       map_add' := fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦
         Quotient.sound <| Eventually.of_forall fun x ↦ (T x).map_add _ _
@@ -710,7 +718,7 @@ noncomputable def decomposableOp {e : ℕ → ∀ x : X, H x} (he : IsFundamenta
         Quotient.sound <| Eventually.of_forall fun x ↦ (T x).map_smul c _ }
     hT.2.choose
     (by intro a; exact Quotient.inductionOn a fun s ↦
-      norm_mk_apply_le_of_ae_bound he hT hT.2.choose_spec.1 hT.2.choose_spec.2 s.2)
+      norm_mk_apply_le_of_ae_bound he hT hT.2.choose_spec.1 hT.2.choose_spec.2 s.property)
 
 /-- Definitional action of `decomposableOp` on a section representative `DirectIntegralL2.mk`. -/
 lemma decomposableOp_def {e : ℕ → ∀ x : X, H x} (he : IsFundamentalMeasurableSeq e)
@@ -754,7 +762,7 @@ theorem norm_decomposableOp_le {e : ℕ → ∀ x : X, H x} (he : IsFundamentalM
     {C : ℝ} (hC0 : 0 ≤ C) (hC : ∀ᵐ x ∂ν, ‖T x‖ ≤ C) :
     ‖decomposableOp he ν T hT‖ ≤ C :=
   ContinuousLinearMap.opNorm_le_bound _ hC0 fun a ↦
-    Quotient.inductionOn a fun s ↦ norm_mk_apply_le_of_ae_bound he hT hC0 hC s.2
+    Quotient.inductionOn a fun s ↦ norm_mk_apply_le_of_ae_bound he hT hC0 hC s.property
 
 end DirectIntegralSpace
 

@@ -30,6 +30,12 @@ subsets of `ℝ^d` under weighted $L_2(\mu)$ metrics.
   Talagrand's Majorizing Measures Theorem on general nonempty bounded (and symmetric) sets.
 * `ProbabilityTheory.exists_majorizing_measures_unit_ball_witness`:
   non-vacuity witness on `Metric.closedBall (0 : Fin 2 → ℝ) 1`.
+
+## References
+
+* Jinyoung Park, Huy Tuan Pham, *On a conjecture of Talagrand on selector processes and a
+  consequence on positive empirical processes*, arXiv:2204.10309 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -219,19 +225,19 @@ private lemma mmSplit {d : ℕ} (A : Finset (Fin d → ℝ)) (j : ℤ) (M : ℕ)
     rw [euclideanDist_comm] at h2; linarith [euclideanDist_triangle d x q.1 y]
   · rcases hmc p hp with ⟨hrem, rfl⟩ | hp'
     · have hle := hfull hrem
-      let c : Fin M → Fin d → ℝ := fun i ↦ if h : i.1 < r.1.length then r.1[i.1].1 else t
+      let c : Fin M → Fin d → ℝ := fun i ↦ if h : i.val < r.1.length then r.1[i.val].1 else t
       let S : Fin M → Finset (Fin d → ℝ) := fun i ↦
-        if h : i.1 < r.1.length then mmBall d r.1[i.1].2.1 r.1[i.1].1 (mmScale ^ (-(j + 2)))
+        if h : i.val < r.1.length then mmBall d r.1[i.val].2.1 r.1[i.val].1 (mmScale ^ (-(j + 2)))
         else mmBall d r.2 t (mmScale ^ (-(j + 2)))
       have hsep : ∀ i₁ i₂ : Fin M, i₁ ≠ i₂ →
           mmScale ^ (-(j + 1)) / 2 ≤ euclideanDist d (c i₁) (c i₂) := by
-        have hp' (i₁ i₂ : Fin M) (hlt : i₁.1 < i₂.1) :
+        have hp' (i₁ i₂ : Fin M) (hlt : i₁.val < i₂.val) :
             mmScale ^ (-(j + 1)) / 2 ≤ euclideanDist d (c i₁) (c i₂) := by
-          have h1 : i₁.1 < r.1.length := by omega
-          have hq1 := hmq r.1[i₁.1] (List.getElem_mem h1)
-          have hni : c i₂ ∉ r.1[i₁.1].2.2 ∧ c i₂ ∈ r.1[i₁.1].2.1 := by
-            by_cases h2 : i₂.1 < r.1.length
-            · have hm := hch i₁.1 i₂.1 h1 h2 hlt _ (hmq _ (List.getElem_mem h2)).1
+          have h1 : i₁.val < r.1.length := by omega
+          have hq1 := hmq r.1[i₁.val] (List.getElem_mem h1)
+          have hni : c i₂ ∉ r.1[i₁.val].2.2 ∧ c i₂ ∈ r.1[i₁.val].2.1 := by
+            by_cases h2 : i₂.val < r.1.length
+            · have hm := hch i₁.val i₂.val h1 h2 hlt _ (hmq _ (List.getElem_mem h2)).1
               simpa [c, h2] using ⟨hm.2, hm.1⟩
             · have hm := hend _ (List.getElem_mem h1) t ht; simpa [c, h2] using ⟨hm.2, hm.1⟩
           simp only [c, h1, dite_eq_left]; rw [hq1.2.2.1, mem_mmBall] at hni; push Not at hni
@@ -243,8 +249,8 @@ private lemma mmSplit {d : ℕ} (A : Finset (Fin d → ℝ)) (j : ℤ) (M : ℕ)
         rw [show -(j + 2) = -(j + 1) - 1 by ring, zpow_sub₀ hr.ne', zpow_one]
         norm_num [mmScale]; ring
       have hSne (i : Fin M) : (S i).Nonempty := by
-        by_cases h : i.1 < r.1.length
-        · refine ⟨r.1[i.1].1, ?_⟩
+        by_cases h : i.val < r.1.length
+        · refine ⟨r.1[i.val].1, ?_⟩
           simp only [S, h, dite_eq_left, mem_mmBall, euclideanDist_self]
           exact ⟨(hmq _ (List.getElem_mem h)).1, hr2.le⟩
         · refine ⟨t, ?_⟩
@@ -252,19 +258,19 @@ private lemma mmSplit {d : ℕ} (A : Finset (Fin d → ℝ)) (j : ℤ) (M : ℕ)
           exact ⟨ht, hr2.le⟩
       have hSrad (i : Fin M) (s : Fin d → ℝ) (hs : s ∈ S i) :
           euclideanDist d s (c i) ≤ (mmScale ^ (-(j + 1)) / 2) / 1600 := by
-        rw [← hRad]; by_cases h : i.1 < r.1.length <;>
+        rw [← hRad]; by_cases h : i.val < r.1.length <;>
           simp only [S, c, h, dite_eq_left, dite_false] at hs ⊢ <;> exact (mem_mmBall.mp hs).2
       have hSsub : Finset.univ.biUnion S ⊆ A := fun x hx ↦ by
-        obtain ⟨i, _, hxi⟩ := Finset.mem_biUnion.mp hx; by_cases h : i.1 < r.1.length
+        obtain ⟨i, _, hxi⟩ := Finset.mem_biUnion.mp hx; by_cases h : i.val < r.1.length
         · simp only [S, h, dite_eq_left] at hxi
           exact (hmq _ (List.getElem_mem h)).2.1 (mem_mmBall.mp hxi).1
         · simp only [S, h, dite_false] at hxi; exact hBend (mem_mmBall.mp hxi).1
       have hmin : gaussianWidth d (mmBall d r.2 t (mmScale ^ (-(j + 2)))) ≤
           Finset.univ.inf' (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp (by omega)))
             (fun i : Fin M ↦ gaussianWidth d (S i)) := Finset.le_inf' _ _ fun i _ ↦ by
-        by_cases h : i.1 < r.1.length
+        by_cases h : i.val < r.1.length
         · simp only [S, h, dite_eq_left]
-          have hsr : r.2 ⊆ r.1[i.1].2.1 := fun x hx ↦ (hend _ (List.getElem_mem h) x hx).1
+          have hsr : r.2 ⊆ r.1[i.val].2.1 := fun x hx ↦ (hend _ (List.getElem_mem h) x hx).1
           exact (gaussianWidth_mono d fun x hx ↦ mem_mmBall.mpr
             ⟨hsr (mem_mmBall.mp hx).1, (mem_mmBall.mp hx).2⟩).trans
             ((hmq _ (List.getElem_mem h)).2.2.2 t (hsr ht))
@@ -526,18 +532,19 @@ private lemma mmBranch_tsum_le {d : ℕ} {T : Finset (Fin d → ℝ)} {j₀ : �
       (Nat.pow_le_pow_right (by norm_num) (Nat.one_le_pow n 2 (by norm_num)))))
   let Nd (n : ℕ) := {p : Finset (Fin d → ℝ) × ℤ // p ∈ mmLevel d T j₀ n ∧ t ∈ p.1}
   let step : ∀ n, Nd n → Nd (n + 1) := fun n prev ↦
-    let hc := (hsp n prev.1).2.2.1 t prev.2.2
-    ⟨Classical.choose hc, by simp only [mmLevel, List.mem_flatMap]; exact ⟨prev.1, prev.2.1,
+    let hc := (hsp n prev.val).2.2.1 t prev.property.2
+    ⟨Classical.choose hc, by simp only [mmLevel, List.mem_flatMap]; exact ⟨prev.val,
+        prev.property.1,
       (Classical.choose_spec hc).1⟩, (Classical.choose_spec hc).2⟩
   let br : ∀ n, Nd n := Nat.rec (motive := Nd) ⟨(T, j₀), by simp [mmLevel], ht⟩ step
-  set j : ℕ → ℤ := fun n ↦ (br n).1.2
-  set W : ℕ → ℝ := fun n ↦ gaussianWidth d (br n).1.1
-  have hbc (n : ℕ) := (Classical.choose_spec ((hsp n (br n).1).2.2.1 t (br n).2.2)).1
-  have hbs (n : ℕ) := ((hsp n (br n).1).2.1 (br (n + 1)).1 (hbc n)).2.1
-  have hjc (n : ℕ) := ((hsp n (br n).1).2.1 (br (n + 1)).1 (hbc n)).2.2
+  set j : ℕ → ℤ := fun n ↦ (br n).val.2
+  set W : ℕ → ℝ := fun n ↦ gaussianWidth d (br n).val.1
+  have hbc (n : ℕ) := (Classical.choose_spec ((hsp n (br n).val).2.2.1 t (br n).property.2)).1
+  have hbs (n : ℕ) := ((hsp n (br n).val).2.1 (br (n + 1)).val (hbc n)).2.1
+  have hjc (n : ℕ) := ((hsp n (br n).val).2.1 (br (n + 1)).val (hbc n)).2.2
   have hjm (n : ℕ) : j n ≤ j (n + 1) := by dsimp only [j]; rcases hjc n with h | h <;> omega
   have hjs (n : ℕ) : j (n + 1) ≤ j n + 1 := by dsimp only [j]; rcases hjc n with h | h <;> omega
-  have hba : ∀ {a b : ℕ}, a ≤ b → (br b).1.1 ⊆ (br a).1.1 := fun hab ↦ by
+  have hba : ∀ {a b : ℕ}, a ≤ b → (br b).val.1 ⊆ (br a).val.1 := fun hab ↦ by
     induction hab with
     | refl => exact le_rfl
     | step _ ih => exact (hbs _).trans ih
@@ -550,8 +557,8 @@ private lemma mmBranch_tsum_le {d : ℕ} {T : Finset (Fin d → ℝ)} {j₀ : �
   have hce : 0 < c_e := mul_pos (by norm_num) (Real.sqrt_pos.mpr (Real.log_pos one_lt_two))
   have hgc (n : ℕ) (hfl : j (n + 1) = j n) :
       c_e * (2 : ℝ) ^ ((n : ℝ) / 2) * mmScale ^ (-(j n + 1)) +
-        gaussianWidth d (mmBall d (br (n + 1)).1.1 t (mmScale ^ (-(j n + 2)))) ≤ W n := by
-    have h := (hsp n (br n).1).2.2.2.2 (br (n + 1)).1 (hbc n) hfl t (br (n + 1)).2.2
+        gaussianWidth d (mmBall d (br (n + 1)).val.1 t (mmScale ^ (-(j n + 2)))) ≤ W n := by
+    have h := (hsp n (br n).val).2.2.2.2 (br (n + 1)).val (hbc n) hfl t (br (n + 1)).property.2
     push_cast at h; rw [hslp n] at h
     have heq : (1 / 800 : ℝ) * mmScale ^ (-(j n + 1)) *
         (√(Real.log 2) * (2 : ℝ) ^ ((n : ℝ) / 2)) =
@@ -561,8 +568,9 @@ private lemma mmBranch_tsum_le {d : ℕ} {T : Finset (Fin d → ℝ)} {j₀ : �
       c_e * (2 : ℝ) ^ ((n : ℝ) / 2) * mmScale ^ (-(j n + 1)) + W m ≤ W n := by
     have hnm : n + 1 ≤ m := by
       by_contra hlt; push Not at hlt; have := monotone_nat_of_le_succ hjm hlt.le; omega
-    have hsb : (br m).1.1 ⊆ mmBall d (br (n + 1)).1.1 t (mmScale ^ (-(j n + 2))) := fun x hx ↦
-      mem_mmBall.mpr ⟨hba hnm hx, (hdiam m (br m).1 (br m).2.1 x hx t (br m).2.2).trans
+    have hsb : (br m).val.1 ⊆ mmBall d (br (n + 1)).val.1 t (mmScale ^ (-(j n + 2))) := fun x hx ↦
+      mem_mmBall.mpr ⟨hba hnm hx, (hdiam m (br m).val (br m).property.1 x hx t
+          (br m).property.2).trans
         (zpow_le_zpow_right₀ (by norm_num [mmScale] : (1 : ℝ) ≤ mmScale)
           (show -(j m) ≤ -(j n + 2) by omega))⟩
     linarith [hgc n hfl, gaussianWidth_mono d hsb]
@@ -589,7 +597,7 @@ private lemma mmBranch_tsum_le {d : ℕ} {T : Finset (Fin d → ℝ)} {j₀ : �
   refine ENNReal.tsum_le_of_sum_range_le fun N ↦ ?_
   have hgl (n : ℕ) (hfl : j (n + 1) = j n) :
       c_e * (2 : ℝ) ^ ((n : ℝ) / 2) * mmScale ^ (-(j n + 1)) ≤ W n := by
-    have := gaussianWidth_nonneg d (mmBall d (br (n + 1)).1.1 t (mmScale ^ (-(j n + 2))))
+    have := gaussianWidth_nonneg d (mmBall d (br (n + 1)).val.1 t (mmScale ^ (-(j n + 2))))
     linarith [hgc n hfl]
   have hbrN := mmBranchBound (r := mmScale) (by norm_num [mmScale]) hce j W
     (fun _ ↦ gaussianWidth_nonneg d _) hjm hjs (fun n ↦ gaussianWidth_mono d (hbs n)) hgl hgj N
@@ -597,10 +605,11 @@ private lemma mmBranch_tsum_le {d : ℕ} {T : Finset (Fin d → ℝ)} {j₀ : �
           (⨅ s ∈ S n, ENNReal.ofReal (euclideanDist d t s))
       ≤ ∑ n ∈ Finset.range N, ENNReal.ofReal ((2 : ℝ) ^ ((n : ℝ) / 2) * mmScale ^ (-j n)) :=
         Finset.sum_le_sum fun n _ ↦ by
-          obtain ⟨s, hsS, hb⟩ := hS_rep n (br n).1 (br n).2.1
+          obtain ⟨s, hsS, hb⟩ := hS_rep n (br n).val (br n).property.1
           rw [ENNReal.ofReal_mul (by positivity)]
           exact mul_le_mul_right ((iInf₂_le s hsS).trans
-            (ENNReal.ofReal_le_ofReal (hdiam n (br n).1 (br n).2.1 t (br n).2.2 s hb))) _
+            (ENNReal.ofReal_le_ofReal (hdiam n (br n).val (br n).property.1 t
+                (br n).property.2 s hb))) _
     _ = ENNReal.ofReal (∑ n ∈ Finset.range N, (2 : ℝ) ^ ((n : ℝ) / 2) * mmScale ^ (-j n)) :=
         (ENNReal.ofReal_sum_of_nonneg fun n _ ↦ by
           have hrp : (0 : ℝ) < mmScale := by norm_num [mmScale]
@@ -620,7 +629,7 @@ theorem gammaFunctional_two_le_gaussianWidth (d : ℕ) (T : Finset (Fin d → �
   push Not at hcard; obtain ⟨j₀, hj₀_d, hj₀_w⟩ := mmInitScale hT hcard
   obtain ⟨hne, hdiam, hlen⟩ := mmLevel_props hT hj₀_d
   let reps (n : ℕ) : Finset (Fin d → ℝ) :=
-    ((mmLevel d T j₀ n).attach.map fun p ↦ Classical.choose (hne n p.1 p.2).1).toFinset
+    ((mmLevel d T j₀ n).attach.map fun p ↦ Classical.choose (hne n p.val p.property).1).toFinset
   have hrsub (n : ℕ) : reps n ⊆ T := fun s hs ↦ by
     simp only [reps, List.mem_toFinset, List.mem_map, List.mem_attach, true_and,
       Subtype.exists] at hs

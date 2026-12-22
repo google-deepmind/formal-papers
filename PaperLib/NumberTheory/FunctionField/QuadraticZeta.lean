@@ -35,6 +35,12 @@ $K = \mathbb{F}_q(X)(\sqrt{D})$ over finite fields $\mathbb{F}_q$ ($2 \nmid q$, 
    \left(\frac{D}{p}\right)_2^{r/d}$, rational point count at $r = 1$, and
    $(1 - \chi_D(\infty) T)\,L_{K/\mathbb{F}_q}(T) = L_{\mathrm{Kr}}(T, D)
    = L_{\mathrm{poly}}(\epsilon(D) T, \chi_D)$, plus exact degrees and three-regime forms.
+
+## References
+
+* Allysa Lumley, *Complex Moments and the distribution of Values of $L(1,\chi_D)$ over Function
+  Fields with Applications to Class Numbers*, arXiv:1804.09847 (2018) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -186,13 +192,16 @@ theorem exists_two_restrict_eq_adicOfIrreducible_of_isSquare_sq_eq
     (fun b ↦ by cases b <;> exact Polynomial.irreducible_X_sub_C _) hinj hprod
   have hP_eq : Place.adicOfIrreducible hp = P := Place.adicOfIrreducible_def hp
   have hP_deg : P.degree = p.natDegree := by rw [← hP_eq, Place.degree_adicOfIrreducible hp]
-  refine ⟨(f true).1, (f false).1, fun h ↦ Bool.noConfusion (f.injective (Subtype.ext h)),
-    by rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k), (f true).2, hP_deg,
+  refine ⟨(f true).val, (f false).val, fun h ↦ Bool.noConfusion (f.injective (Subtype.ext h)),
+    by rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k),
+        (f true).property, hP_deg,
       hf true]; simp [γ],
-    by rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k), (f false).2, hP_deg,
+    by rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k),
+        (f false).property, hP_deg,
       hf false]; simp [γ], ?_⟩
   ext Q; simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, hP_eq]
-  refine ⟨fun hQ ↦ ?_, fun h ↦ h.elim (fun h ↦ h ▸ (f true).2) (fun h ↦ h ▸ (f false).2)⟩
+  refine ⟨fun hQ ↦ ?_, fun h ↦ h.elim (fun h ↦ h ▸ (f true).property) (fun h ↦ h ▸
+      (f false).property)⟩
   have hmem' := f.apply_symm_apply ⟨Q, hQ⟩
   cases hb : f.symm ⟨Q, hQ⟩ <;> [right; left] <;>
     · rw [hb] at hmem'; exact (congrArg Subtype.val hmem').symm
@@ -225,8 +234,9 @@ theorem existsUnique_restrict_eq_adicOfIrreducible_of_not_isSquare_sq_eq
     (fun _ ↦ irreducible_X_sq_sub_C_local (mt hsq_iff.mp hnsq)) (fun _ _ _ ↦ rfl) hprod
   have hP_eq : Place.adicOfIrreducible hp = P := Place.adicOfIrreducible_def hp
   have hP_deg : P.degree = p.natDegree := by rw [← hP_eq, Place.degree_adicOfIrreducible hp]
-  refine ⟨(f ()).1, by rw [hP_eq]; exact (f ()).2, ?_, fun Q hQ ↦ ?_⟩
-  · rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k), (f ()).2, hP_deg, hf ()]
+  refine ⟨(f ()).val, by rw [hP_eq]; exact (f ()).property, ?_, fun Q hQ ↦ ?_⟩
+  · rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k), (f
+      ()).property, hP_deg, hf ()]
     simp [mul_comm]
   · rw [hP_eq] at hQ; have hmem' := f.apply_symm_apply ⟨Q, hQ⟩
     rw [show f.symm ⟨Q, hQ⟩ = () from rfl] at hmem'; exact (congrArg Subtype.val hmem').symm
@@ -578,7 +588,7 @@ lemma quadKroneckerLPoly_def (D : Fq[X]) :
 @[simp, grind =] lemma coeff_quadKroneckerLPoly (D : Fq[X]) (k : ℕ) :
     (quadKroneckerLPoly D).coeff k = if k < D.natDegree then quadKroneckerLCoeff D k else 0 := by
   rw [quadKroneckerLPoly_def, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
 
 private lemma comp_C_mul_X_coeff_local {R : Type*} [CommRing R] (P : Polynomial R) (α : R)
     (k : ℕ) : (P.comp (C α * X)).coeff k = α ^ k * P.coeff k := by
@@ -621,7 +631,7 @@ theorem quadKroneckerL_eq_eval (hq : ¬ 2 ∣ Nat.card Fq) {D : Fq[X]} (hD : Squ
       zero_mul], quadKroneckerLPoly_def, ← Polynomial.coe_evalRingHom, map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Polynomial.coe_evalRingHom, eval_monomial, Complex.cpow_def_of_ne_zero hq0,
-    Complex.cpow_def_of_ne_zero hq0, ← Complex.exp_nat_mul]; congr 2; ring
+    Complex.cpow_def_of_ne_zero hq0, ← Complex.exp_natCast_mul]; congr 2; ring
 
 theorem quadKroneckerL_eq_dirichletL_of_real (hq : ¬ 2 ∣ Nat.card Fq) {D : Fq[X]}
     (hD : Squarefree D) (hdeg : 1 ≤ D.natDegree) (heven : Even D.natDegree)
@@ -845,13 +855,14 @@ theorem placeDegreeDivSum_eq_of_sq_eq (hq : ¬ 2 ∣ Nat.card Fq) {D : Fq[X]} (h
           simpa using congrArg (Place.ratFuncEquivMonicIrreducible Fq) hq_opt
         exact absurd hPinf hPne
       | some q =>
-        have hqP : Place.adicOfIrreducible q.2.2 = P := by
+        have hqP : Place.adicOfIrreducible q.property.2 = P := by
           rw [← Place.ratFuncEquivMonicIrreducible_some Fq q, ← hq_opt, Equiv.apply_symm_apply]
-        have hqd : q.1.natDegree ∈ r.divisors := Nat.mem_divisors.mpr
-          ⟨by rw [← Place.degree_adicOfIrreducible q.2.2, hqP]; exact (hSRF P).mp hPmem, by omega⟩
-        exact ⟨q.1, Finset.mem_biUnion.mpr ⟨q.1.natDegree, hqd,
-          (Polynomial.mem_monicIrredPolysOfNatDegree _).mpr ⟨q.2.1, q.2.2, rfl⟩⟩,
-          by rw [hι q.2.2, hqP]⟩
+        have hqd : q.val.natDegree ∈ r.divisors := Nat.mem_divisors.mpr
+          ⟨by rw [← Place.degree_adicOfIrreducible q.property.2, hqP]; exact
+              (hSRF P).mp hPmem, by omega⟩
+        exact ⟨q.val, Finset.mem_biUnion.mpr ⟨q.val.natDegree, hqd,
+          (Polynomial.mem_monicIrredPolysOfNatDegree _).mpr ⟨q.property.1, q.property.2, rfl⟩⟩,
+          by rw [hι q.property.2, hqP]⟩
     · intro p hp; obtain ⟨d, hd, hpd⟩ := Finset.mem_biUnion.mp hp
       obtain ⟨hpm, hpi, hdeg_p⟩ := (Polynomial.mem_monicIrredPolysOfNatDegree d).mp hpd
       rw [hι hpi]; exact (fiber_sum_adic_eq hq hD hdeg hpm hpi hgen hy hr

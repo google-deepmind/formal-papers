@@ -34,6 +34,12 @@ witnesses.
   `satisfiesKruzkovEntropyOn_travelingStep_iff`, `burgersFlux1D`,
   `burgersCompressiveShock_kruzkovEntropy`, `burgersExpansiveShock_weak_not_kruzkovEntropy`,
   `burgersRarefaction`, `burgersRarefaction_continuous_and_classical`.
+
+## References
+
+* Zhiqiang Cai, Brooke Hejnal, *Evolving Neural Network (ENN) Method for One-Dimensional Scalar
+  Hyperbolic Conservation Laws: I Linear and Quadratic Fluxes*, arXiv:2312.06919 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,7 +133,7 @@ theorem exists_isPiecewiseC1ShockOn :
     ∃ (D : Set (ℝ × ℝ)) (I : Set ℝ) (Ω : Set (EuclideanSpace ℝ (Fin 2)))
       (γ : ℝ → ℝ) (uMinusField uPlusField : ℝ × ℝ → EuclideanSpace ℝ (Fin 2))
       (u : {u : ℝ × ℝ → EuclideanSpace ℝ (Fin 2) // u (1, -1) ≠ u (1, 1)}),
-      IsPiecewiseC1ShockOn D I Ω γ uMinusField uPlusField u.1 := by
+      IsPiecewiseC1ShockOn D I Ω γ uMinusField uPlusField u.val := by
   let e0 : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
   let u : ℝ × ℝ → EuclideanSpace ℝ (Fin 2) := fun p ↦ if p.2 < 0 then 0 else e0
   refine ⟨Set.Ioi 0 ×ˢ Set.univ, Set.Ioi 0, Set.univ, fun _ ↦ 0, fun _ ↦ 0, fun _ ↦ e0,

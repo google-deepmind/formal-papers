@@ -86,6 +86,8 @@ factorizations of complete graphs, and the Kronecker backward-identity all-ones 
   `doi:10.1007/978-1-4614-1939-6`.
 - E. Bannai, E. Bannai, T. Ito, and R. Tanaka, *Algebraic Combinatorics*, De Gruyter, 2021,
   `doi:10.1515/9783110630251`.
+* Farzad Maghsoudi, Bobby Miraftab, Sho Suda, *On $\varepsilon$-Matrix Product Factorization of
+  graphs*, arXiv:2607.27407 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -532,9 +534,9 @@ theorem card_induce_compl_witness_errors_le {U : Type*} [Fintype U] [DecidableEq
       rw [card_eq_zero, eq_empty_iff_forall_notMem]
       intro w hw
       simp only [mem_inter, mem_neighborFinset, induce_adj] at hw
-      exact hdiag u.1 w.1 ⟨hw.1, hw.2.symm⟩
-    · have huv_val : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
-      obtain ⟨w, hw, hw_uniq⟩ := huniq u.1 v.1 huv_val
+      exact hdiag u.val w.val ⟨hw.1, hw.2.symm⟩
+    · have huv_val : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
+      obtain ⟨w, hw, hw_uniq⟩ := huniq u.val v.val huv_val
       have hwD : w ∈ D := by
         by_contra hw_notD
         apply hp
@@ -544,12 +546,12 @@ theorem card_induce_compl_witness_errors_le {U : Type*} [Fintype U] [DecidableEq
           ext z
           simp only [mem_inter, mem_neighborFinset, induce_adj, mem_singleton]
           rw [Q.adj_comm]
-          exact ⟨fun hz ↦ Subtype.ext (hw_uniq z.1 hz), fun hzw ↦ hzw ▸ hw⟩
+          exact ⟨fun hz ↦ Subtype.ext (hw_uniq z.val hz), fun hzw ↦ hzw ▸ hw⟩
         rw [hsing, card_singleton]
       rw [mem_biUnion]
       refine ⟨w, hwD, mem_product.mpr ⟨?_, ?_⟩⟩
-      · exact mem_sdiff.mpr ⟨(P.mem_neighborFinset w u.1).mpr hw.1.symm, u.2⟩
-      · exact mem_sdiff.mpr ⟨(Q.mem_neighborFinset w v.1).mpr hw.2, v.2⟩
+      · exact mem_sdiff.mpr ⟨(P.mem_neighborFinset w u.val).mpr hw.1.symm, u.property⟩
+      · exact mem_sdiff.mpr ⟨(Q.mem_neighborFinset w v.val).mpr hw.2, v.property⟩
   calc
     #Eset = #(Eset.map emb) := (card_map emb).symm
     _ ≤ #(D.biUnion fun w ↦ (P.neighborFinset w \ D) ×ˢ (Q.neighborFinset w \ D)) :=
@@ -829,11 +831,11 @@ private lemma even_degree_right_of_adjMatrix_mul_eq_top {V : Type*} [Fintype V] 
   have hsub_sum :
       (∑ u ∈ S, ∑ w ∈ S, H.adjMatrix ℤ u w) = (2 * #H'.edgeFinset : ℤ) := by
     rw [← sum_coe_sort S]
-    have hinner : ∀ u : S, (∑ w ∈ S, H.adjMatrix ℤ u.1 w) = (H'.degree u : ℤ) := by
+    have hinner : ∀ u : S, (∑ w ∈ S, H.adjMatrix ℤ u.val w) = (H'.degree u : ℤ) := by
       intro u
       rw [← sum_coe_sort S]
       have hmat :
-          (∑ w : S, H.adjMatrix ℤ u.1 w.1) =
+          (∑ w : S, H.adjMatrix ℤ u.val w.val) =
             (H'.adjMatrix ℤ * (Matrix.of 1 : Matrix S S ℤ)) u u := by
         rw [Matrix.mul_apply]
         refine sum_congr rfl fun w _ ↦ ?_

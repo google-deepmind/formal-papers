@@ -50,6 +50,12 @@ Gaussian mechanisms on top of
   `InformationTheory.not_isApproxIndistinguishable_gaussianReal_unit_shift_half`,
   `InformationTheory.not_isDifferentiallyPrivate_gaussianScalar_unbounded`: exact sharpness
   witnesses on `gaussianReal 0 1` vs `gaussianReal 1 1` and unbounded sensitivity.
+
+## References
+
+* Sina Rezaei Aghdam, Ehsan Amid, Marija Furdek, Alexandre Graell i Amat, *Privacy-Preserving
+  Wireless Federated Learning Exploiting Inherent Hardware Impairments*, arXiv:2102.10639 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

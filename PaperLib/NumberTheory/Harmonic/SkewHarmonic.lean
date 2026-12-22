@@ -42,6 +42,11 @@ $A_{p,q} = \sum_{k=0}^\infty (-1)^k H_{k+1,p} / (k + 1)^q$, following:
   `Harmonic.altEulerSum_two_three`, `Harmonic.altEulerSum_three_two`,
   `Harmonic.tsum_neg_one_pow_succ_mul_genHarmonic_div_pow`: alternating Euler sums, dyadic
   reduction, and closed-form weight-$3$ and weight-$5$ evaluations
+
+## References
+
+* Vincent Nguyen, *On Some Series Involving Harmonic and Skew-Harmonic Numbers*,
+  arXiv:2304.11614 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace Harmonic

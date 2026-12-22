@@ -12,9 +12,9 @@ This module develops general operator-theoretic infrastructure for scalar reprod
 Hilbert spaces (`RKHS 𝕜 H X 𝕜` over `RCLike 𝕜`), together with canonical instantiations, kernel
 continuity theorems, and operator benchmarks on `TauCeti.HardySpace`:
 
-1. **Scalar reproducing kernel vectors (`RKHS.scalarKerFun`)**: reproducing inner-product
-   identities, diagonal squared-norm identity, and equivalence between continuity of
-   `RKHS.scalarKerFun H` and `RKHS.kerFun H`.
+1. **Scalar reproducing kernel vectors (`RKHS.scalarKerFun`, aliased onto `RKHS.scalarKer`)**:
+   reproducing inner-product identities, diagonal squared-norm identity, and equivalence between
+   continuity of `RKHS.scalarKerFun H` and `RKHS.kerFun H`.
 2. **Maximal unbounded multiplication and Koopman composition operators (`RKHS.mulPMap`,
    `RKHS.compPMap`)**: graph characterizations, closedness as partially defined linear operators,
    membership of scalar reproducing kernels in the adjoint domain, and adjoint eigenvalue /
@@ -62,6 +62,12 @@ continuity theorems, and operator benchmarks on `TauCeti.HardySpace`:
   `TauCeti.HardySpace.hardyBasis_zero_notMem_mulPMap_invOneSub_domain`,
   `TauCeti.HardySpace.mulPMap_invOneSub_domain_ne_top` (using `TauCeti.HardySpace.instRKHS`
   from `PaperLib.Analysis.ReproducingKernel.Berezin`).
+
+## References
+
+* Sushant Pokhriyal, Joel A Rosenfeld, *Restricted Liouville Operator for the study of
+  Non-Analytic Dynamics within the Disk*, arXiv:2511.02305 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public noncomputable section
@@ -78,39 +84,39 @@ section ScalarKerFun
 variable (H : Type*) {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [CompleteSpace H] [RKHS 𝕜 H X 𝕜]
 
-/-- The scalar reproducing kernel vector `k_x := RKHS.kerFun H x 1` at `x : X` in a scalar
-reproducing kernel Hilbert space `H` over `𝕜`. -/
-def scalarKerFun (x : X) : H :=
-  RKHS.kerFun H x 1
+/-- Exposed alias `RKHS.scalarKerFun` for the canonical scalar reproducing kernel vector
+`RKHS.scalarKer` at `x : X` in a scalar RKHS `H` over `𝕜`. -/
+@[expose] def scalarKerFun (x : X) : H :=
+  RKHS.scalarKer H x
 
 /-- Definitional unfolding of `RKHS.scalarKerFun`. -/
-theorem scalarKerFun_def (x : X) : scalarKerFun H x = RKHS.kerFun H x 1 := by
-  rfl
+theorem scalarKerFun_def (x : X) : scalarKerFun H x = RKHS.kerFun H x 1 :=
+  RKHS.scalarKer_def H x
 
 variable {H} in
 /-- Reproducing identity `⟪scalarKerFun H x, f⟫_𝕜 = f x` in the left inner-product slot. -/
 @[simp, grind =]
-theorem inner_scalarKerFun_left (x : X) (f : H) : ⟪scalarKerFun H x, f⟫_𝕜 = f x := by
-  simp [scalarKerFun]
+theorem inner_scalarKerFun_left (x : X) (f : H) : ⟪scalarKerFun H x, f⟫_𝕜 = f x :=
+  RKHS.inner_scalarKer_left x f
 
 variable {H} in
 /-- Conjugate reproducing identity `⟪f, scalarKerFun H x⟫_𝕜 = starRingEnd 𝕜 (f x)` in the right
 inner-product slot. -/
 @[simp, grind =]
 theorem inner_scalarKerFun_right (f : H) (x : X) :
-    ⟪f, scalarKerFun H x⟫_𝕜 = starRingEnd 𝕜 (f x) := by
-  simp [scalarKerFun]
+    ⟪f, scalarKerFun H x⟫_𝕜 = starRingEnd 𝕜 (f x) :=
+  RKHS.inner_scalarKer_right f x
 
 /-- Pointwise evaluation `scalarKerFun H y x = RKHS.kernel H x y 1` of a scalar reproducing kernel
 vector. -/
 @[simp, grind =]
-theorem scalarKerFun_apply (y x : X) : scalarKerFun H y x = RKHS.kernel H x y 1 := by
-  simp [scalarKerFun]
+theorem scalarKerFun_apply (y x : X) : scalarKerFun H y x = RKHS.kernel H x y 1 :=
+  RKHS.scalarKer_apply H y x
 
 /-- Diagonal squared-norm identity `‖scalarKerFun H x‖ ^ 2 = ‖RKHS.kernel H x x 1‖`. -/
 theorem norm_scalarKerFun_sq (x : X) : ‖scalarKerFun H x‖ ^ 2 = ‖RKHS.kernel H x x 1‖ := by
-  have hself : ⟪scalarKerFun H x, scalarKerFun H x⟫_𝕜 = RKHS.kernel H x x 1 := by
-    rw [inner_scalarKerFun_left, scalarKerFun_apply]
+  have hself : ⟪scalarKer H x, scalarKer H x⟫_𝕜 = RKHS.kernel H x x 1 := by
+    rw [inner_scalarKer_left, scalarKer_apply]
   have hnorm := congrArg norm hself
   rwa [inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
     abs_of_nonneg (norm_nonneg _)] at hnorm
@@ -121,12 +127,16 @@ theorem continuous_scalarKerFun_iff [TopologicalSpace X] :
   constructor
   · intro h
     have heq : RKHS.kerFun H = fun x ↦
-        (ContinuousLinearMap.id 𝕜 𝕜).smulRight (scalarKerFun H x) := by
+        (ContinuousLinearMap.id 𝕜 𝕜).smulRight (scalarKer H x) := by
       ext x
-      simp [scalarKerFun]
+      simp [scalarKer_def]
     rw [heq]
-    exact (ContinuousLinearMap.smulRightL 𝕜 𝕜 H (ContinuousLinearMap.id 𝕜 𝕜)).continuous.comp h
+    exact (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 𝕜 H
+      (ContinuousLinearMap.id 𝕜 𝕜)).continuous.comp h
   · intro h
+    have heq : scalarKerFun H = fun x ↦ (ContinuousLinearMap.apply 𝕜 H (1 : 𝕜)) (RKHS.kerFun H x) :=
+      funext fun x ↦ scalarKerFun_def H x
+    rw [heq]
     exact ((ContinuousLinearMap.apply 𝕜 H (1 : 𝕜)).continuous).comp h
 
 end ScalarKerFun
@@ -154,22 +164,23 @@ private def mulPMapDomain (f : X → 𝕜) : Submodule 𝕜 H where
 def mulPMap (f : X → 𝕜) : H →ₗ.[𝕜] H where
   domain := mulPMapDomain H f
   toFun :=
-    { toFun := fun g ↦ Classical.choose g.2
+    { toFun := fun g ↦ Classical.choose g.property
       map_add' := fun g₁ g₂ ↦ RKHS.ext fun x ↦ by
-        have h₁₂ : (Classical.choose (g₁ + g₂).2 : H) x =
+        have h₁₂ : (Classical.choose (g₁ + g₂).property : H) x =
             f x * ((g₁ + g₂ : mulPMapDomain H f) : H) x :=
-          Classical.choose_spec (g₁ + g₂).2 x
-        have h₁ : (Classical.choose g₁.2 : H) x = f x * (g₁ : H) x :=
-          Classical.choose_spec g₁.2 x
-        have h₂ : (Classical.choose g₂.2 : H) x = f x * (g₂ : H) x :=
-          Classical.choose_spec g₂.2 x
+          Classical.choose_spec (g₁ + g₂).property x
+        have h₁ : (Classical.choose g₁.property : H) x = f x * (g₁ : H) x :=
+          Classical.choose_spec g₁.property x
+        have h₂ : (Classical.choose g₂.property : H) x = f x * (g₂ : H) x :=
+          Classical.choose_spec g₂.property x
         rw [RKHS.coe_add, Pi.add_apply, h₁₂, h₁, h₂, Submodule.coe_add, RKHS.coe_add,
           Pi.add_apply, mul_add]
       map_smul' := fun c g ↦ RKHS.ext fun x ↦ by
-        have hcg : (Classical.choose (c • g).2 : H) x = f x * ((c • g : mulPMapDomain H f) : H) x :=
-          Classical.choose_spec (c • g).2 x
-        have hg : (Classical.choose g.2 : H) x = f x * (g : H) x :=
-          Classical.choose_spec g.2 x
+        have hcg : (Classical.choose (c • g).property : H) x =
+            f x * ((c • g : mulPMapDomain H f) : H) x :=
+          Classical.choose_spec (c • g).property x
+        have hg : (Classical.choose g.property : H) x = f x * (g : H) x :=
+          Classical.choose_spec g.property x
         rw [RingHom.id_apply, RKHS.coe_smul, Pi.smul_apply, smul_eq_mul, hcg, hg,
           Submodule.coe_smul, RKHS.coe_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm] }
 
@@ -185,7 +196,7 @@ variable {H} in
 @[simp, grind =]
 theorem mulPMap_apply_apply {f : X → 𝕜} (g : (mulPMap H f).domain) (x : X) :
     mulPMap H f g x = f x * (g : H) x :=
-  Classical.choose_spec g.2 x
+  Classical.choose_spec g.property x
 
 variable {H} in
 /-- Uniqueness characterization of the output of `RKHS.mulPMap`. -/
@@ -225,10 +236,10 @@ theorem isClosed_mulPMap (f : X → 𝕜) : (mulPMap H f).IsClosed := by
 `mulPMap H f`. -/
 theorem scalarKerFun_mem_adjoint_mulPMap_domain [CompleteSpace H] (f : X → 𝕜) (x : X) :
     scalarKerFun H x ∈ (mulPMap H f)†.domain := by
-  refine LinearPMap.mem_adjoint_domain_of_exists (scalarKerFun H x)
-    ⟨starRingEnd 𝕜 (f x) • scalarKerFun H x, fun g ↦ ?_⟩
+  refine LinearPMap.mem_adjoint_domain_of_exists (scalarKer H x)
+    ⟨starRingEnd 𝕜 (f x) • scalarKer H x, fun g ↦ ?_⟩
   rw [inner_smul_left, RingHomCompTriple.comp_apply, RingHom.id_apply,
-    inner_scalarKerFun_left, inner_scalarKerFun_left, mulPMap_apply_apply]
+    inner_scalarKer_left, inner_scalarKer_left, mulPMap_apply_apply]
 
 variable {H} in
 /-- When `mulPMap H f` is densely defined, its adjoint acts on `scalarKerFun H x` with eigenvalue
@@ -266,22 +277,23 @@ private def compPMapDomain (φ : X → X) : Submodule 𝕜 H where
 def compPMap (φ : X → X) : H →ₗ.[𝕜] H where
   domain := compPMapDomain H φ
   toFun :=
-    { toFun := fun g ↦ Classical.choose g.2
+    { toFun := fun g ↦ Classical.choose g.property
       map_add' := fun g₁ g₂ ↦ RKHS.ext fun x ↦ by
-        have h₁₂ : (Classical.choose (g₁ + g₂).2 : H) x =
+        have h₁₂ : (Classical.choose (g₁ + g₂).property : H) x =
             ((g₁ + g₂ : compPMapDomain H φ) : H) (φ x) :=
-          Classical.choose_spec (g₁ + g₂).2 x
-        have h₁ : (Classical.choose g₁.2 : H) x = (g₁ : H) (φ x) :=
-          Classical.choose_spec g₁.2 x
-        have h₂ : (Classical.choose g₂.2 : H) x = (g₂ : H) (φ x) :=
-          Classical.choose_spec g₂.2 x
+          Classical.choose_spec (g₁ + g₂).property x
+        have h₁ : (Classical.choose g₁.property : H) x = (g₁ : H) (φ x) :=
+          Classical.choose_spec g₁.property x
+        have h₂ : (Classical.choose g₂.property : H) x = (g₂ : H) (φ x) :=
+          Classical.choose_spec g₂.property x
         rw [RKHS.coe_add, Pi.add_apply, h₁₂, h₁, h₂, Submodule.coe_add, RKHS.coe_add,
           Pi.add_apply]
       map_smul' := fun c g ↦ RKHS.ext fun x ↦ by
-        have hcg : (Classical.choose (c • g).2 : H) x = ((c • g : compPMapDomain H φ) : H) (φ x) :=
-          Classical.choose_spec (c • g).2 x
-        have hg : (Classical.choose g.2 : H) x = (g : H) (φ x) :=
-          Classical.choose_spec g.2 x
+        have hcg : (Classical.choose (c • g).property : H) x =
+            ((c • g : compPMapDomain H φ) : H) (φ x) :=
+          Classical.choose_spec (c • g).property x
+        have hg : (Classical.choose g.property : H) x = (g : H) (φ x) :=
+          Classical.choose_spec g.property x
         rw [RingHom.id_apply, RKHS.coe_smul, Pi.smul_apply, smul_eq_mul, hcg, hg,
           Submodule.coe_smul, RKHS.coe_smul, Pi.smul_apply, smul_eq_mul] }
 
@@ -297,7 +309,7 @@ variable {H} in
 @[simp, grind =]
 theorem compPMap_apply_apply {φ : X → X} (g : (compPMap H φ).domain) (x : X) :
     compPMap H φ g x = (g : H) (φ x) :=
-  Classical.choose_spec g.2 x
+  Classical.choose_spec g.property x
 
 variable {H} in
 /-- Uniqueness characterization of the output of `RKHS.compPMap`. -/
@@ -337,9 +349,9 @@ theorem isClosed_compPMap (φ : X → X) : (compPMap H φ).IsClosed := by
 `compPMap H φ`. -/
 theorem scalarKerFun_mem_adjoint_compPMap_domain [CompleteSpace H] (φ : X → X) (x : X) :
     scalarKerFun H x ∈ (compPMap H φ)†.domain := by
-  refine LinearPMap.mem_adjoint_domain_of_exists (scalarKerFun H x)
-    ⟨scalarKerFun H (φ x), fun g ↦ ?_⟩
-  rw [inner_scalarKerFun_left, inner_scalarKerFun_left, compPMap_apply_apply]
+  refine LinearPMap.mem_adjoint_domain_of_exists (scalarKer H x)
+    ⟨scalarKer H (φ x), fun g ↦ ?_⟩
+  rw [inner_scalarKer_left, inner_scalarKer_left, compPMap_apply_apply]
 
 variable {H} in
 /-- When `compPMap H φ` is densely defined, its adjoint pushes `scalarKerFun H x` forward to
@@ -377,7 +389,7 @@ variable (H : Type*) {X : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H
 /-- The Bochner occupation kernel `∫ t in (0 : ℝ)..T, scalarKerFun H (θ t)` of a trajectory
 `θ : ℝ → X` over the oriented interval `[0, T]` in a complex scalar RKHS `H`. -/
 def bochnerOccupationKernel (θ : ℝ → X) (T : ℝ) : H :=
-  ∫ t in (0 : ℝ)..T, scalarKerFun H (θ t)
+  ∫ t in (0 : ℝ)..T, scalarKer H (θ t)
 
 /-- Definitional unfolding of `RKHS.bochnerOccupationKernel`. -/
 theorem bochnerOccupationKernel_def (θ : ℝ → X) (T : ℝ) :
@@ -392,13 +404,13 @@ theorem intervalIntegrable_eval_of_intervalIntegrable {θ : ℝ → X} {T : ℝ}
     (hcont : IntervalIntegrable (fun t ↦ scalarKerFun H (θ t)) MeasureTheory.volume 0 T) (g : H) :
     IntervalIntegrable (fun t ↦ g (θ t)) MeasureTheory.volume 0 T := by
   let L : H →L[ℝ] ℂ := Complex.conjCLE.toContinuousLinearMap.comp ((innerSL ℂ g).restrictScalars ℝ)
-  have hL : IntervalIntegrable (fun t ↦ L (scalarKerFun H (θ t))) MeasureTheory.volume 0 T :=
+  have hL : IntervalIntegrable (fun t ↦ L (scalarKer H (θ t))) MeasureTheory.volume 0 T :=
     ⟨L.integrable_comp hcont.1, L.integrable_comp hcont.2⟩
   refine hL.congr fun t _ ↦ ?_
   dsimp only [L]
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
     innerSL_apply_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
-    inner_conj_symm, inner_scalarKerFun_left]
+    inner_conj_symm, inner_scalarKer_left]
 
 /-- Conjugate reproducing identity
 `⟪g, bochnerOccupationKernel H θ T⟫_ℂ = conj (∫ t in 0..T, g (θ t))` under interval integrability
@@ -523,16 +535,15 @@ theorem coe_apply_ball (f : TauCeti.HardySpace) (w : Metric.ball (0 : ℂ) 1) :
 coincides with the Szegő reproducing kernel `TauCeti.HardySpace.reproducingKernel`. -/
 @[simp, grind =]
 theorem scalarKerFun_eq_reproducingKernel (w : Metric.ball (0 : ℂ) 1) :
-    RKHS.scalarKerFun TauCeti.HardySpace w = reproducingKernel w := by
-  refine (eq_reproducingKernel_iff w (RKHS.scalarKerFun TauCeti.HardySpace w)).mpr fun f ↦ ?_
-  rw [RKHS.inner_scalarKerFun_left, coe_apply_ball]
+    RKHS.scalarKerFun TauCeti.HardySpace w = reproducingKernel w :=
+  scalarKer_eq_reproducingKernel w
 
 /-- Closed-form scalar reproducing kernel `(1 - conj w * z)⁻¹` of `TauCeti.HardySpace` on
 `Metric.ball (0 : ℂ) 1`. -/
 theorem kernel_apply_one (z w : Metric.ball (0 : ℂ) 1) :
     RKHS.kernel TauCeti.HardySpace z w 1 = (1 - starRingEnd ℂ (w : ℂ) * (z : ℂ))⁻¹ := by
-  rw [← RKHS.scalarKerFun_apply, scalarKerFun_eq_reproducingKernel, coe_apply_ball]
-  exact diskFunction_reproducingKernel w (mem_ball_zero_iff.mp z.2)
+  rw [← RKHS.scalarKer_apply, scalarKer_eq_reproducingKernel, coe_apply_ball]
+  exact diskFunction_reproducingKernel w (mem_ball_zero_iff.mp z.property)
 
 private lemma nat_choose_le_pow_aux (n r : ℕ) : n.choose r ≤ n ^ r :=
   calc n.choose r ≤ n.choose r * r.factorial := Nat.le_mul_of_pos_right _ (Nat.factorial_pos r)
@@ -546,7 +557,7 @@ theorem continuous_genSzegoKernel (r : ℕ) :
   rw [continuous_iff_continuousAt]
   intro w₀
   rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-  have hw₀ : ‖(w₀ : ℂ)‖ < 1 := mem_ball_zero_iff.mp w₀.2
+  have hw₀ : ‖(w₀ : ℂ)‖ < 1 := mem_ball_zero_iff.mp w₀.property
   let ρ : ℝ := (‖(w₀ : ℂ)‖ + 1) / 2
   have hρ_gt : ‖(w₀ : ℂ)‖ < ρ := by dsimp only [ρ]; linarith
   have hρ_pos : 0 < ρ := lt_of_le_of_lt (norm_nonneg _) hρ_gt
@@ -554,7 +565,7 @@ theorem continuous_genSzegoKernel (r : ℕ) :
   have hρ2_lt : ρ ^ 2 < 1 := by nlinarith
   have hev : ∀ᶠ w : Metric.ball (0 : ℂ) 1 in 𝓝 w₀, ‖(w : ℂ)‖ < ρ := by
     have hcont : Continuous (fun w : Metric.ball (0 : ℂ) 1 ↦ ‖(w : ℂ)‖) :=
-      continuous_norm.comp continuous_subtype_val
+      continuous_norm.comp continuous_subtypeVal
     exact hcont.tendsto w₀ (Iio_mem_nhds hρ_gt)
   let bound : ℕ → ℝ := fun k ↦
     if k < r then 0 else 4 * (((k : ℝ) ^ (2 * r)) * (ρ ^ 2) ^ (k - r))
@@ -591,7 +602,7 @@ theorem continuous_genSzegoKernel (r : ℕ) :
       rw [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map] at hlp
       rw [hlp]
       refine tsum_congr fun k ↦ ?_
-      rw [Real.rpow_two, map_sub, lp.coeFn_sub, Pi.sub_apply]
+      rw [Real.rpow_two, map_sub, FunLike.coe_sub, Pi.sub_apply]
     · intro k
       have hk_cont : Continuous (fun w : Metric.ball (0 : ℂ) 1 ↦
           ‖hardyBasis.repr (genSzegoKernel w r) k -
@@ -672,7 +683,8 @@ theorem mulPMap_subtypeVal_domain :
   rw [Submodule.eq_top_iff']
   intro g
   exact RKHS.mem_mulPMap_domain_iff.mpr ⟨TauCeti.hardyShift g, fun z ↦ by
-    simpa only [coe_apply_ball] using TauCeti.diskFunction_hardyShift g (mem_ball_zero_iff.mp z.2)⟩
+    simpa only [coe_apply_ball] using TauCeti.diskFunction_hardyShift g
+        (mem_ball_zero_iff.mp z.property)⟩
 
 /-- On `TauCeti.HardySpace`, multiplication by `z ↦ (z : ℂ)` coincides with the unilateral shift
 `TauCeti.hardyShift`. -/
@@ -683,7 +695,7 @@ theorem mulPMap_subtypeVal_apply
       TauCeti.hardyShift (g : TauCeti.HardySpace) := by
   refine (RKHS.mulPMap_apply_eq_iff g (TauCeti.hardyShift (g : TauCeti.HardySpace))).mpr fun z ↦ ?_
   simpa only [coe_apply_ball] using
-    TauCeti.diskFunction_hardyShift (g : TauCeti.HardySpace) (mem_ball_zero_iff.mp z.2)
+    TauCeti.diskFunction_hardyShift (g : TauCeti.HardySpace) (mem_ball_zero_iff.mp z.property)
 
 /-- Positive domain witness for the unbounded multiplication operator by `z ↦ (1 - z)⁻¹` on
 `TauCeti.HardySpace`: `hardyBasis 0 - hardyBasis 1` (with disk function `1 - z`) belongs to its
@@ -693,7 +705,7 @@ theorem sub_hardyBasis_mem_mulPMap_invOneSub_domain :
       (RKHS.mulPMap TauCeti.HardySpace
         (fun z : Metric.ball (0 : ℂ) 1 ↦ (1 - (z : ℂ))⁻¹)).domain := by
   refine RKHS.mem_mulPMap_domain_iff.mpr ⟨TauCeti.hardyBasis 0, fun z ↦ ?_⟩
-  have hz : ‖(z : ℂ)‖ < 1 := mem_ball_zero_iff.mp z.2
+  have hz : ‖(z : ℂ)‖ < 1 := mem_ball_zero_iff.mp z.property
   have hne : 1 - (z : ℂ) ≠ 0 := by
     intro h0
     have heq : (z : ℂ) = 1 := (sub_eq_zero.mp h0).symm

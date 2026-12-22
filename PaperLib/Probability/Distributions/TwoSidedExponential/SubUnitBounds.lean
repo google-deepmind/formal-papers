@@ -28,6 +28,11 @@ lower bound on `Gamma (p + 1)` on `[2, 3]`.
 - `ProbabilityTheory.measureLpNorm_lt_one_of_one_fifth_le`,
   `ProbabilityTheory.measureLpNorm_le_one_of_one_fifth_le`: large-`t` domination
   `‖bar E_t‖_p ≤ ‖bar E_1‖_p` for `1 ≤ p ≤ 3` and `t ∈ [1 / 5, 1]`.
+
+## References
+
+* James Melbourne, Michael Roysdon, Colin Tang, Tomasz Tkocz, *From simplex slicing to sharp
+  reverse Hölder inequalities*, arXiv:2505.00944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

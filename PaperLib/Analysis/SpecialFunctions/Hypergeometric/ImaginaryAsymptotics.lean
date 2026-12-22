@@ -7,7 +7,22 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -17,9 +32,9 @@ This module develops the complex-parameter Euler Beta integral representation, c
 identities, and large-argument asymptotic expansion along the positive imaginary axis for Kummer's
 confluent hypergeometric function `Complex.kummerM a b z` under standard Lean axioms:
 
-1. **Complex-parameter Euler integral**: `regularizedHGFun_singleton_eq_euler_integral_of_re_pos`
-   and `kummerM_eq_euler_integral_of_re_pos` extend Euler's integral formula on `[0, 1]` to all
-   complex parameters `a, b : ℂ` satisfying `0 < a.re` and `0 < (b - a).re`.
+1. **Complex-parameter Euler integral**: `kummerM_eq_euler_integral_of_re_pos` extends Euler's
+   integral formula on `[0, 1]` to all complex parameters `a, b : ℂ` satisfying `0 < a.re` and
+   `0 < (b - a).re` (via `TauCeti`'s `regularizedHGFun_singleton_eq_integral`).
 2. **Contiguous parameter-shift relations**: `kummerM_sub_shift_upper`,
    `mul_kummerM_eq_add_shift`, and `kummerM_eq_shift_both`, together with explicit specializations
    `kummerM_one_one` and `kummerM_two_one`.
@@ -31,6 +46,11 @@ confluent hypergeometric function `Complex.kummerM a b z` under standard Lean ax
 4. **Boundedness dichotomy for `b = 1` on `[0, ∞)`**: `isBounded_kummerM_one_mul_I_Ici`,
    `tendsto_norm_kummerM_one_mul_I_atTop`, `tendsto_norm_kummerM_one_mul_I_atTop_of_re_neg`, and
    `isBounded_kummerM_one_mul_I_Ici_iff`.
+
+## References
+
+* Martin Pijnenburg, Giulia Cusin, Cyril Pitrou, Jean-Philippe Uzan, *Rutherford scattering of
+  quantum and classical fields*, arXiv:2211.14113 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,80 +91,20 @@ private lemma one_add_rpow_le_two_pow_mul {v m : ℝ} {K : ℕ} (hv : 0 ≤ v) (
   · exact (pow_le_pow_left₀ (by positivity) (by linarith) K).trans
       ((mul_pow 2 v K).le.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity)))
 
-/-- **Euler's integral representation** for `Complex.regularizedHGFun {a} {b} z` for complex
-parameters `a, b : ℂ` with `0 < a.re` and `0 < (b - a).re`. -/
-theorem regularizedHGFun_singleton_eq_euler_integral_of_re_pos {a b : ℂ} (ha : 0 < a.re)
-    (hba : 0 < (b - a).re) (z : ℂ) :
-    regularizedHGFun {a} {b} z = (Gamma a * Gamma (b - a))⁻¹ *
-      ∫ t in (0 : ℝ)..1, exp (z * t) * (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - a - 1) := by
-  let w : ℝ → ℝ := fun t ↦ t ^ (a.re - 1) * (1 - t) ^ ((b - a).re - 1)
-  have hw_int : IntervalIntegrable w volume 0 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩
-  let F : ℕ → ℝ → ℂ := fun n t ↦
-    (z ^ n / (n ! : ℂ)) * ((t : ℂ) ^ (a + n - 1) * (1 - (t : ℂ)) ^ (b - a - 1))
-  let B : ℕ → ℝ → ℝ := fun n t ↦ ‖z ^ n / (n ! : ℂ)‖ * w t
-  have hc_norm : Summable (fun n : ℕ ↦ ‖z ^ n / (n ! : ℂ)‖) :=
-    (Real.summable_pow_div_factorial ‖z‖).congr fun n ↦ by simp
-  have hsum_int : HasSum (fun n ↦ ∫ t in (0 : ℝ)..1, F n t)
-      (∫ t in (0 : ℝ)..1, exp (z * t) * (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - a - 1)) := by
-    refine intervalIntegral.hasSum_integral_of_dominated_convergence B (fun n ↦ ?_) (fun n ↦ ?_)
-      (Eventually.of_forall fun t _ ↦ hc_norm.mul_right (w t)) ?_ ?_
-    · rw [Set.uIoc_of_le zero_le_one]
-      exact ((betaIntegral_convergent (by simp only [add_re, natCast_re]; positivity) hba).const_mul
-        (z ^ n / (n ! : ℂ))).1.aestronglyMeasurable
-    · filter_upwards [ae_uIoc_zero_one_mem_Ioo] with t ht hmem
-      obtain ⟨ht0, ht1⟩ := ht hmem
-      have hle_t : t ^ (a.re + n - 1) ≤ t ^ (a.re - 1) := by
-        rw [show a.re + (n : ℝ) - 1 = (a.re - 1) + n by ring, Real.rpow_add ht0, Real.rpow_natCast]
-        exact mul_le_of_le_one_right (Real.rpow_nonneg ht0.le _) (pow_le_one₀ ht0.le ht1.le)
-      dsimp only [F, B, w]
-      rw [norm_mul, norm_mul, show (1 : ℂ) - (t : ℂ) = ((1 - t : ℝ) : ℂ) by push_cast; ring,
-        norm_cpow_eq_rpow_re_of_pos ht0, norm_cpow_eq_rpow_re_of_pos (sub_pos.mpr ht1)]
-      simp only [sub_re, add_re, natCast_re, one_re]; gcongr
-    · exact (hw_int.const_mul (∑' n, ‖z ^ n / (n ! : ℂ)‖)).congr fun _ _ ↦ tsum_mul_right.symm
-    · filter_upwards [ae_uIoc_zero_one_mem_Ioo] with t ht hmem
-      obtain ⟨ht0, _⟩ := ht hmem
-      have hexp : HasSum (fun n : ℕ ↦ (z * t) ^ n / (n ! : ℂ)) (exp (z * t)) := by
-        rw [exp_eq_exp_ℂ]
-        simpa only [div_eq_inv_mul, smul_eq_mul] using NormedSpace.expSeries_div_hasSum_exp (z * t)
-      rw [mul_assoc]
-      refine (hexp.mul_right ((t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - a - 1))).congr_fun fun n ↦ ?_
-      have hpow : (t : ℂ) ^ n * (t : ℂ) ^ (a - 1) = (t : ℂ) ^ (a + n - 1) := by
-        rw [← cpow_natCast, ← cpow_add _ _ (ofReal_ne_zero.mpr ht0.ne')]; congr 1; ring
-      dsimp only [F]; rw [mul_pow, ← hpow]; ring
-  refine (hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).unique
-    ((hsum_int.mul_left (Gamma a * Gamma (b - a))⁻¹).congr_fun fun n ↦ ?_)
-  have han : 0 < (a + n).re := by simp only [add_re, natCast_re]; positivity
-  have hbn : 0 < (b + n).re := by
-    have : b.re = a.re + (b - a).re := by simp
-    simp only [add_re, natCast_re]; linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hGa := Gamma_ne_zero_of_re_pos ha
-  have hGba := Gamma_ne_zero_of_re_pos hba
-  have hGbn := Gamma_ne_zero_of_re_pos hbn
-  have hGan : Gamma (a + n) = (ascPochhammer ℂ n).eval a * Gamma a :=
-    (div_eq_iff hGa).mp (Gamma_add_nat_div_Gamma_eq (n := n) a
-      fun k hk ↦ b_add_nat_ne_zero_of_re_pos ha k (by linear_combination hk))
-  have hbeta := Gamma_mul_Gamma_eq_betaIntegral han hba
-  rw [show a + (n : ℂ) + (b - a) = b + n by ring] at hbeta
-  have hbeta' : betaIntegral (a + n) (b - a) =
-      (ascPochhammer ℂ n).eval a * Gamma a * Gamma (b - a) / Gamma (b + n) := by
-    rw [eq_div_iff hGbn, ← hGan, mul_comm _ (Gamma (b + n)), hbeta]
-  have hint_F : ∫ t in (0 : ℝ)..1, F n t = (z ^ n / (n ! : ℂ)) * betaIntegral (a + n) (b - a) := by
-    dsimp only [F]; rw [intervalIntegral.integral_const_mul]; rfl
-  have hreg : regularizedHGFunCoeff {a} {b} n =
-      (ascPochhammer ℂ n).eval a / (n ! * Gamma (b + n)) := by simp [regularizedHGFunCoeff]
-  rw [hint_F, hbeta', hreg]; field_simp [hGa, hGba, hGbn]
-
 /-- **Euler's integral representation** for `Complex.kummerM a b z` for complex parameters
 `a, b : ℂ` satisfying `0 < a.re` and `0 < (b - a).re`. -/
 theorem kummerM_eq_euler_integral_of_re_pos {a b : ℂ} (ha : 0 < a.re) (hba : 0 < (b - a).re)
     (z : ℂ) :
     kummerM a b z = (Gamma b / (Gamma a * Gamma (b - a))) *
       ∫ t in (0 : ℝ)..1, exp (z * t) * (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - a - 1) := by
-  have hb_pos : 0 < b.re := by linarith [show b.re = a.re + (b - a).re by simp]
+  have hab : a.re < b.re := by linarith [show (b - a).re = b.re - a.re by simp]
+  have hb_pos : 0 < b.re := ha.trans hab
   rw [kummerM_eq_Gamma_mul_regularizedHGFun a (b_add_nat_ne_zero_of_re_pos hb_pos) z,
-    regularizedHGFun_singleton_eq_euler_integral_of_re_pos ha hba z]; ring
+    regularizedHGFun_singleton_eq_integral ha hab z,
+    show (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - a - 1) * exp (z * (t : ℂ))) =
+        fun t : ℝ ↦ exp (z * t) * (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - a - 1) from
+      funext fun _ ↦ by ring]
+  ring
 
 /-! ### Section 2: Contiguous Shift Relations and Special Values -/
 
@@ -227,7 +187,7 @@ theorem I_mul_ofReal_cpow {x : ℝ} (hx : 0 < x) (w : ℂ) :
   rw [cpow_def_of_ne_zero (mul_ne_zero I_ne_zero hx0), cpow_def_of_ne_zero hx0, ← exp_add]
   congr 1
   rw [Complex.log, show ‖I * (x : ℂ)‖ = x by simp [abs_of_pos hx],
-    show arg (I * (x : ℂ)) = π / 2 by rw [arg_mul_real hx I, arg_I], ← ofReal_log hx.le]
+    show arg (I * (x : ℂ)) = π / 2 by rw [arg_mul_ofReal I hx, arg_I], ← ofReal_log hx.le]
   push_cast; ring
 
 /-- Pure-imaginary exponent identity
@@ -532,7 +492,8 @@ private lemma neg_I_mul_ofReal_cpow {x : ℝ} (hx : 0 < x) (w : ℂ) :
     ← exp_add]
   congr 1
   rw [Complex.log, show ‖-I * (x : ℂ)‖ = x by simp [abs_of_pos hx],
-    show arg (-I * (x : ℂ)) = -(π / 2) by rw [arg_mul_real hx (-I), arg_neg_I], ← ofReal_log hx.le]
+    show arg (-I * (x : ℂ)) = -(π / 2) by rw [arg_mul_ofReal (-I) hx, arg_neg_I],
+    ← ofReal_log hx.le]
   push_cast; ring
 
 private lemma tendsto_intervalIntegral_Ioi_seq {g : ℝ → ℂ} (hg : IntegrableOn g (Set.Ioi 0)) :
@@ -668,12 +629,11 @@ private lemma euler_integral_mul_I_eq_rays {a b : ℂ} (ha : 0 < a.re) (hba : 0 
     let B_b : ℝ → ℝ := fun u ↦ C_b * ((u ^ (a.re - 1) + (2 : ℝ) ^ (a.re - 1)) *
       ((1 - u) ^ ((b - a).re - 1) + (2 : ℝ) ^ ((b - a).re - 1)))
     have hB_int : IntervalIntegrable B_b volume 0 1 := by
-      have hi1 := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba ⟨le_rfl, zero_le_one⟩
-        ⟨zero_le_one, le_rfl⟩
-      have hi2 := (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha zero_lt_one
-        ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩).mul_const ((2 : ℝ) ^ ((b - a).re - 1))
-      have hi3 := (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow zero_lt_one hba
-        ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩).const_mul ((2 : ℝ) ^ (a.re - 1))
+      have hi1 := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba (u := 0) (v := 1)
+      have hi2 := (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha zero_lt_one (u := 0)
+        (v := 1)).mul_const ((2 : ℝ) ^ ((b - a).re - 1))
+      have hi3 := (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow zero_lt_one hba (u := 0)
+        (v := 1)).const_mul ((2 : ℝ) ^ (a.re - 1))
       have hi4 : IntervalIntegrable
           (fun _ : ℝ ↦ (2 : ℝ) ^ (a.re - 1) * (2 : ℝ) ^ ((b - a).re - 1)) volume 0 1 :=
         intervalIntegrable_const

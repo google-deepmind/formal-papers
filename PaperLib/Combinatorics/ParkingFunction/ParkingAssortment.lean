@@ -73,6 +73,12 @@ blocks partition `Fin (∑ i, y i)` and induce a unique left-to-right spatial or
   `Combinatorics.parkingAssortOutcome_witness_fin3`,
   `Combinatorics.parkingAssortOrderPerm_witness_fin3`,
   `Combinatorics.parkingSequences_ssubset_parkingAssortments_fin3`.
+
+## References
+
+* Spencer J. Franks, Pamela E. Harris, Kimberly Harry, Jan Kretschmann, Megan Vance, *Counting
+  Parking Sequences and Parking Assortments Through Permutations*, arXiv:2301.10830 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,9 +95,9 @@ with `p.1 + len ≤ m` and `Disjoint (carSpots p len) occ`, or `none` if no such
 def firstFittingSpot {m : ℕ} (occ : Finset (Fin m)) (len : ℕ) (pref : Fin m) :
     Option (Fin m) :=
   if h : (Finset.univ.filter fun p : Fin m ↦
-      pref ≤ p ∧ p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ).Nonempty then
+      pref ≤ p ∧ p.val + len ≤ m ∧ Disjoint (carSpots p len) occ).Nonempty then
     some ((Finset.univ.filter fun p : Fin m ↦
-      pref ≤ p ∧ p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ).min' h)
+      pref ≤ p ∧ p.val + len ≤ m ∧ Disjoint (carSpots p len) occ).min' h)
   else
     none
 
@@ -99,9 +105,9 @@ def firstFittingSpot {m : ℕ} (occ : Finset (Fin m)) (len : ℕ) (pref : Fin m)
 theorem firstFittingSpot_def {m : ℕ} (occ : Finset (Fin m)) (len : ℕ) (pref : Fin m) :
     firstFittingSpot occ len pref =
       if h : (Finset.univ.filter fun p : Fin m ↦
-          pref ≤ p ∧ p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ).Nonempty then
+          pref ≤ p ∧ p.val + len ≤ m ∧ Disjoint (carSpots p len) occ).Nonempty then
         some ((Finset.univ.filter fun p : Fin m ↦
-          pref ≤ p ∧ p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ).min' h)
+          pref ≤ p ∧ p.val + len ≤ m ∧ Disjoint (carSpots p len) occ).min' h)
       else
         none := by
   rfl
@@ -112,8 +118,8 @@ theorem firstFittingSpot_def {m : ℕ} (occ : Finset (Fin m)) (len : ℕ) (pref 
 theorem firstFittingSpot_eq_some_iff {m : ℕ} {occ : Finset (Fin m)} {len : ℕ}
     {pref p : Fin m} :
     firstFittingSpot occ len pref = some p ↔
-      pref ≤ p ∧ p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ ∧
-        ∀ q : Fin m, pref ≤ q → q < p → ¬ (q.1 + len ≤ m ∧ Disjoint (carSpots q len) occ) := by
+      pref ≤ p ∧ p.val + len ≤ m ∧ Disjoint (carSpots p len) occ ∧
+        ∀ q : Fin m, pref ≤ q → q < p → ¬ (q.val + len ≤ m ∧ Disjoint (carSpots q len) occ) := by
   rw [firstFittingSpot_def]
   split_ifs with h
   · simp only [Option.some.injEq]
@@ -123,12 +129,12 @@ theorem firstFittingSpot_eq_some_iff {m : ℕ} {occ : Finset (Fin m)} {len : ℕ
       obtain ⟨hpref, hbd, hdisj⟩ := (Finset.mem_filter.mp hmem).2
       refine ⟨hpref, hbd, hdisj, fun q hqp hqlt ⟨hqbd, hqdisj⟩ ↦ ?_⟩
       have hq : q ∈ Finset.univ.filter fun r : Fin m ↦
-          pref ≤ r ∧ r.1 + len ≤ m ∧ Disjoint (carSpots r len) occ :=
+          pref ≤ r ∧ r.val + len ≤ m ∧ Disjoint (carSpots r len) occ :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ q, hqp, hqbd, hqdisj⟩
       exact not_lt_of_ge (Finset.min'_le _ q hq) hqlt
     · rintro ⟨hpref, hbd, hdisj, hprev⟩
       have hp : p ∈ Finset.univ.filter fun r : Fin m ↦
-          pref ≤ r ∧ r.1 + len ≤ m ∧ Disjoint (carSpots r len) occ :=
+          pref ≤ r ∧ r.val + len ≤ m ∧ Disjoint (carSpots r len) occ :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ p, hpref, hbd, hdisj⟩
       refine le_antisymm (Finset.min'_le _ p hp) ?_
       have hmin := Finset.min'_mem _ h
@@ -143,7 +149,7 @@ theorem firstFittingSpot_eq_some_iff {m : ℕ} {occ : Finset (Fin m)} {len : ℕ
 `q.1 + len ≤ m` and `Disjoint (carSpots q len) occ`. -/
 theorem firstFittingSpot_eq_none_iff {m : ℕ} {occ : Finset (Fin m)} {len : ℕ} {pref : Fin m} :
     firstFittingSpot occ len pref = none ↔
-      ∀ q : Fin m, pref ≤ q → ¬ (q.1 + len ≤ m ∧ Disjoint (carSpots q len) occ) := by
+      ∀ q : Fin m, pref ≤ q → ¬ (q.val + len ≤ m ∧ Disjoint (carSpots q len) occ) := by
   rw [firstFittingSpot_def]
   split_ifs with h
   · simp only [false_iff]
@@ -159,7 +165,7 @@ theorem firstFittingSpot_eq_none_iff {m : ℕ} {occ : Finset (Fin m)} {len : ℕ
 `p.1 + len ≤ m` and `Disjoint (carSpots p len) occ`. -/
 theorem firstFittingSpot_isSome_iff {m : ℕ} {occ : Finset (Fin m)} {len : ℕ} {pref : Fin m} :
     (firstFittingSpot occ len pref).isSome ↔
-      ∃ p : Fin m, pref ≤ p ∧ p.1 + len ≤ m ∧ Disjoint (carSpots p len) occ := by
+      ∃ p : Fin m, pref ≤ p ∧ p.val + len ≤ m ∧ Disjoint (carSpots p len) occ := by
   rw [firstFittingSpot_def]
   split_ifs with h
   · simp only [Option.isSome_some, true_iff]
@@ -176,7 +182,7 @@ theorem le_of_firstFittingSpot_eq_some {m : ℕ} {occ : Finset (Fin m)} {len : �
 
 /-- Any spot returned by `firstFittingSpot occ len pref` satisfies `p.1 + len ≤ m`. -/
 theorem add_le_of_firstFittingSpot_eq_some {m : ℕ} {occ : Finset (Fin m)} {len : ℕ}
-    {pref p : Fin m} (h : firstFittingSpot occ len pref = some p) : p.1 + len ≤ m :=
+    {pref p : Fin m} (h : firstFittingSpot occ len pref = some p) : p.val + len ≤ m :=
   (firstFittingSpot_eq_some_iff.mp h).2.1
 
 /-- The block `carSpots p len` placed by `firstFittingSpot occ len pref = some p` is disjoint from
@@ -190,13 +196,13 @@ theorem disjoint_of_firstFittingSpot_eq_some {m : ℕ} {occ : Finset (Fin m)} {l
 `firstFittingSpot occ len pref = some p`. -/
 theorem not_fit_of_firstFittingSpot_eq_some_of_lt {m : ℕ} {occ : Finset (Fin m)} {len : ℕ}
     {pref p q : Fin m} (h : firstFittingSpot occ len pref = some p) (hpq : pref ≤ q)
-    (hqp : q < p) : ¬ (q.1 + len ≤ m ∧ Disjoint (carSpots q len) occ) :=
+    (hqp : q < p) : ¬ (q.val + len ≤ m ∧ Disjoint (carSpots q len) occ) :=
   (firstFittingSpot_eq_some_iff.mp h).2.2.2 q hpq hqp
 
 /-- If the preferred block `carSpots pref len` fits within `m` and is disjoint from `occ`, then
 `firstFittingSpot occ len pref` returns `some pref`. -/
 theorem firstFittingSpot_of_disjoint {m : ℕ} {occ : Finset (Fin m)} {len : ℕ} {pref : Fin m}
-    (hbd : pref.1 + len ≤ m) (hdisj : Disjoint (carSpots pref len) occ) :
+    (hbd : pref.val + len ≤ m) (hdisj : Disjoint (carSpots pref len) occ) :
     firstFittingSpot occ len pref = some pref :=
   firstFittingSpot_eq_some_iff.mpr
     ⟨le_rfl, hbd, hdisj, fun _ hge hlt _ ↦ absurd (lt_of_le_of_lt hge hlt) (lt_irrefl _)⟩
@@ -278,12 +284,12 @@ theorem parkingAssortOccupiedPrefix_succ {n : ℕ} (y : Fin n → ℕ)
 the parking assortment rule. -/
 def parkingAssortOccupiedBefore {n : ℕ} (y : Fin n → ℕ) (x : Fin n → Fin (∑ i, y i))
     (i : Fin n) : Finset (Fin (∑ i, y i)) :=
-  parkingAssortOccupiedPrefix y x i.1
+  parkingAssortOccupiedPrefix y x i.val
 
 /-- Definitional unfolding of `Combinatorics.parkingAssortOccupiedBefore`. -/
 theorem parkingAssortOccupiedBefore_def {n : ℕ} (y : Fin n → ℕ)
     (x : Fin n → Fin (∑ i, y i)) (i : Fin n) :
-    parkingAssortOccupiedBefore y x i = parkingAssortOccupiedPrefix y x i.1 := by
+    parkingAssortOccupiedBefore y x i = parkingAssortOccupiedPrefix y x i.val := by
   rfl
 
 /-- Sequential parking assortment outcome for car `i : Fin n` with car lengths `y` and
@@ -312,7 +318,7 @@ private lemma mem_option_elim_carSpots {n : ℕ} (y : Fin n → ℕ) {k : Fin n}
 private lemma mem_parkingAssortOccupiedPrefix_of_le {n : ℕ} (y : Fin n → ℕ)
     (x : Fin n → Fin (∑ i, y i)) {t : ℕ} (ht : t ≤ n) {s : Fin (∑ i, y i)} :
     s ∈ parkingAssortOccupiedPrefix y x t ↔
-      ∃ k : Fin n, k.1 < t ∧ ∃ p : Fin (∑ i, y i),
+      ∃ k : Fin n, k.val < t ∧ ∃ p : Fin (∑ i, y i),
         parkingAssortOutcome y x k = some p ∧ s ∈ carSpots p (y k) := by
   induction t with
   | zero =>
@@ -345,7 +351,7 @@ theorem mem_parkingAssortOccupiedBefore {n : ℕ} {y : Fin n → ℕ} {x : Fin n
     s ∈ parkingAssortOccupiedBefore y x i ↔
       ∃ k : Fin n, k < i ∧ ∃ p : Fin (∑ i, y i),
         parkingAssortOutcome y x k = some p ∧ s ∈ carSpots p (y k) :=
-  mem_parkingAssortOccupiedPrefix_of_le y x (le_of_lt i.2)
+  mem_parkingAssortOccupiedPrefix_of_le y x (le_of_lt i.isLt)
 
 /-- `parkingAssortOccupiedBefore y x i` is the union of the spot blocks occupied by cars `k < i`.
 -/
@@ -362,10 +368,10 @@ theorem parkingAssortOccupiedBefore_eq_biUnion {n : ℕ} (y : Fin n → ℕ)
 theorem parkingAssortOutcome_eq_some_iff {n : ℕ} {y : Fin n → ℕ} {x : Fin n → Fin (∑ i, y i)}
     {i : Fin n} {p : Fin (∑ i, y i)} :
     parkingAssortOutcome y x i = some p ↔
-      x i ≤ p ∧ p.1 + y i ≤ ∑ j, y j ∧
+      x i ≤ p ∧ p.val + y i ≤ ∑ j, y j ∧
         Disjoint (carSpots p (y i)) (parkingAssortOccupiedBefore y x i) ∧
         ∀ q : Fin (∑ i, y i), x i ≤ q → q < p →
-          ¬ (q.1 + y i ≤ ∑ j, y j ∧
+          ¬ (q.val + y i ≤ ∑ j, y j ∧
             Disjoint (carSpots q (y i)) (parkingAssortOccupiedBefore y x i)) := by
   rw [parkingAssortOutcome_def, firstFittingSpot_eq_some_iff]
 
@@ -377,7 +383,7 @@ theorem le_of_parkingAssortOutcome_eq_some {n : ℕ} {y : Fin n → ℕ} {x : Fi
 /-- If car `i` parks at spot `p` under `parkingAssortOutcome`, then `p.1 + y i ≤ ∑ j, y j`. -/
 theorem add_le_of_parkingAssortOutcome_eq_some {n : ℕ} {y : Fin n → ℕ}
     {x : Fin n → Fin (∑ i, y i)} {i : Fin n} {p : Fin (∑ i, y i)}
-    (h : parkingAssortOutcome y x i = some p) : p.1 + y i ≤ ∑ j, y j :=
+    (h : parkingAssortOutcome y x i = some p) : p.val + y i ≤ ∑ j, y j :=
   (parkingAssortOutcome_eq_some_iff.mp h).2.1
 
 /-- If car `i` parks at spot `p` under `parkingAssortOutcome`, then its block `carSpots p (y i)`
@@ -596,10 +602,10 @@ private lemma parkingAssortOutcome_eq_parkingSeqOutcome_aux {n : ℕ} {y : Fin n
       simp only [mem_parkingAssortOccupiedBefore, mem_parkingSeqOccupiedBefore]
       constructor
       · rintro ⟨k, hki, p, hkp, hsp⟩
-        have hkeq := ih k.1 hki k.2
+        have hkeq := ih k.val hki k.isLt
         exact ⟨k, hki, p, hkeq ▸ hkp, hsp⟩
       · rintro ⟨k, hki, p, hkp, hsp⟩
-        have hkeq := ih k.1 hki k.2
+        have hkeq := ih k.val hki k.isLt
         exact ⟨k, hki, p, hkeq.symm ▸ hkp, hsp⟩
     let p := (parkingSeqOutcome y x i).get (hx.isSome i)
     have hseq : parkingSeqOutcome y x i = some p := (Option.some_get (hx.isSome i)).symm
@@ -615,7 +621,7 @@ theorem parkingAssortOutcome_eq_parkingSeqOutcome_of_isParkingSequence {n : ℕ}
     {x : Fin n → Fin (∑ i, y i)} (hx : IsParkingSequence y x) :
     parkingAssortOutcome y x = parkingSeqOutcome y x := by
   funext i
-  exact parkingAssortOutcome_eq_parkingSeqOutcome_aux hx i.1 i.2
+  exact parkingAssortOutcome_eq_parkingSeqOutcome_aux hx i.val i.isLt
 
 /-- Every parking sequence is a parking assortment. -/
 theorem IsParkingSequence.isParkingAssortment {n : ℕ} {y : Fin n → ℕ}
@@ -669,14 +675,14 @@ private lemma parkingAssortOutcome_constOne_aux {n : ℕ}
         RelIso.coe_fn_toEquiv, Function.Embedding.coeFn_mk, Fin.castOrderIso_apply]
       constructor
       · rintro ⟨k, hkt, hkp⟩
-        have hih := ih k.1 hkt k.2
+        have hih := ih k.val hkt k.isLt
         rw [← hih] at hkp
         obtain ⟨q, hkq, rfl⟩ := Option.map_eq_some_iff.mp hkp
         exact ⟨q, ⟨k, hkt, q, hkq, mem_carSpots_self Nat.zero_lt_one⟩, rfl⟩
       · rintro ⟨s, ⟨k, hkt, q, hkq, hsq⟩, rfl⟩
         rw [carSpots_one, Finset.mem_singleton] at hsq
         subst hsq
-        have hih := ih k.1 hkt k.2
+        have hih := ih k.val hkt k.isLt
         refine ⟨k, hkt, ?_⟩
         rw [← hih, hkq, Option.map_some]
     rw [parkingAssortOutcome_def, firstFittingSpot_one, classicalOutcome_eq_firstAvailableSpot,
@@ -689,7 +695,7 @@ private lemma parkingAssortOutcome_constOne {n : ℕ}
     (x : Fin n → Fin (∑ _ : Fin n, 1)) (i : Fin n) :
     (parkingAssortOutcome (fun _ : Fin n ↦ 1) x i).map (Fin.cast (by simp)) =
       classicalOutcome (castUnitPref x) i :=
-  parkingAssortOutcome_constOne_aux x i.1 i.2
+  parkingAssortOutcome_constOne_aux x i.val i.isLt
 
 /-- For unit car lengths `y = fun _ ↦ 1`, `x` is a parking assortment if and only if
 `castUnitPref x` is a classical parking function. -/
@@ -720,7 +726,7 @@ theorem parkingAssortOrderPerm_constOne_symm {n : ℕ} {x : Fin n → Fin (∑ _
     simp [hps] at hout
   | some p =>
     rw [hps, Option.map_some, Option.some.injEq] at hout
-    have hpval : p.1 = j.1 := congrArg Fin.val hout
+    have hpval : p.val = j.val := congrArg Fin.val hout
     simp [hpval, Fin.card_Iio]
 
 private lemma parkingAssortOutcome_witness_fin3_zero :
@@ -744,15 +750,15 @@ private lemma parkingAssortOutcome_witness_fin3_one :
     rw [parkingAssortOutcome_witness_fin3_zero, Option.some.injEq] at hkp
     subst hkp
     rw [mem_carSpots] at hsp
-    change 2 ≤ s.1 ∧ s.1 < 2 + 2 at hs
-    change 1 ≤ s.1 ∧ s.1 < 1 + 1 at hsp
+    change 2 ≤ s.val ∧ s.val < 2 + 2 at hs
+    change 1 ≤ s.val ∧ s.val < 1 + 1 at hsp
     omega
   · intro q _ hqlt ⟨_, hqdisj⟩
-    have hq_le : q.1 ≤ 1 := Nat.lt_succ_iff.mp (Fin.lt_def.mp hqlt)
+    have hq_le : q.val ≤ 1 := Nat.lt_succ_iff.mp (Fin.lt_def.mp hqlt)
     have h1_mem : (⟨1, by decide⟩ : Fin (∑ i : Fin 3, (![1, 2, 1] : Fin 3 → ℕ) i)) ∈
         carSpots q ((![1, 2, 1] : Fin 3 → ℕ) ⟨1, by decide⟩) := by
       rw [mem_carSpots]
-      change q.1 ≤ 1 ∧ 1 < q.1 + 2
+      change q.val ≤ 1 ∧ 1 < q.val + 2
       omega
     have h1_occ : (⟨1, by decide⟩ : Fin (∑ i : Fin 3, (![1, 2, 1] : Fin 3 → ℕ) i)) ∈
         parkingAssortOccupiedBefore (![1, 2, 1] : Fin 3 → ℕ)
@@ -771,23 +777,23 @@ private lemma parkingAssortOutcome_witness_fin3_two :
   refine Finset.disjoint_left.mpr fun s hs hocc ↦ ?_
   rw [mem_carSpots] at hs
   obtain ⟨k, hkt, p, hkp, hsp⟩ := mem_parkingAssortOccupiedBefore.mp hocc
-  have hkt' : k.1 < 2 := Fin.lt_def.mp hkt
+  have hkt' : k.val < 2 := Fin.lt_def.mp hkt
   rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hkt') with hk0 | hk1
   · have hk0' : k = ⟨0, by decide⟩ := Fin.ext (Nat.lt_one_iff.mp hk0)
     subst hk0'
     rw [parkingAssortOutcome_witness_fin3_zero, Option.some.injEq] at hkp
     subst hkp
     rw [mem_carSpots] at hsp
-    change 0 ≤ s.1 ∧ s.1 < 0 + 1 at hs
-    change 1 ≤ s.1 ∧ s.1 < 1 + 1 at hsp
+    change 0 ≤ s.val ∧ s.val < 0 + 1 at hs
+    change 1 ≤ s.val ∧ s.val < 1 + 1 at hsp
     omega
   · have hk1' : k = ⟨1, by decide⟩ := Fin.ext hk1
     subst hk1'
     rw [parkingAssortOutcome_witness_fin3_one, Option.some.injEq] at hkp
     subst hkp
     rw [mem_carSpots] at hsp
-    change 0 ≤ s.1 ∧ s.1 < 0 + 1 at hs
-    change 2 ≤ s.1 ∧ s.1 < 2 + 2 at hsp
+    change 0 ≤ s.val ∧ s.val < 0 + 1 at hs
+    change 2 ≤ s.val ∧ s.val < 2 + 2 at hsp
     omega
 
 /-- Witness on `Fin 3` with car lengths `y = ![1, 2, 1]`: `(1, 0, 0)` (`(2, 1, 1)` in

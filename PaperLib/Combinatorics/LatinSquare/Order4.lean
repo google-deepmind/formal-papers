@@ -46,6 +46,12 @@ classes, and anchored isotopisms fixing column `0` and symbol `0`.
   `LatinSquare.existsUnique_isotopic_order4Rep`,
   `LatinSquare.existsUnique_isotopic_order4Rep_of_card_eq`: anchored normalization fixing column
   `0` and symbol `0` and complete order-`4` isotopy classification.
+
+## References
+
+* Curtis Bright, Amadou Keita, Brett Stevens, *Myrvold's Results on Orthogonal Triples of $10
+  \times 10$ Latin Squares: A SAT Investigation*, arXiv:2503.10504 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

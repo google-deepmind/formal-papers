@@ -43,6 +43,11 @@ Textbook development of symmetric $(q, q^{-1})$ quantum calculus extending `QAna
   `QCalculus.eq_of_forall_symmBaseJacksonIntegral_eq`.
 * `QCalculus.symmQInt_half_two_witness`,
   `QCalculus.symmBaseJacksonIntegral_symmQDeriv_const_witness`.
+
+## References
+
+* Julio Cesar Jaramillo Quiceno, Plamen Neytchev Nechev, *On the Deformed Algebras Applications
+  to Quantum Physics*, arXiv:2504.04606 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

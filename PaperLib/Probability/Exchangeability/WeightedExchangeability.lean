@@ -37,6 +37,11 @@ covariate shift*, 2019).
   weighted exchangeability.
 * `ProbabilityTheory.exists_isWeightedExchangeable_twoPoint`: concrete non-degenerate witness of
   covariate-shifted weighted exchangeability on `Bool`.
+
+## References
+
+* Yurui Zheng, Ying Jin, *Prediction Sets for Counterfactual Decisions: Coverage, Optimality,
+  and Conformal Prediction*, arXiv:2607.02206 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -654,7 +659,7 @@ theorem exists_isWeightedExchangeable_twoPoint :
     exact ENNReal.add_ne_top.mpr ⟨ENNReal.inv_ne_top.mpr (by norm_num), ENNReal.one_ne_top⟩
   let ν : Fin 2 → Measure Bool := fun i ↦ if i = 0 then P₀ else P₀.weighted w
   have hprob_w : IsProbabilityMeasure (P₀.weighted w) :=
-    Measure.isProbabilityMeasure_weighted hpos hfin
+    Measure.isProbabilityMeasure_weighted_iff.mpr ⟨hpos, hfin⟩
   have hν_prob : ∀ i, IsProbabilityMeasure (ν i) := fun i ↦ by
     dsimp [ν]; split_ifs <;> infer_instance
   let P : Measure (Fin 2 → Bool) := Measure.pi ν

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Nullstellensatz
 
 import PaperLib.FieldTheory.IsAlgClosed.Ultraproduct.Basic
 import PaperLib.FieldTheory.Separable.Regular
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.SeparablyGenerated
@@ -174,10 +175,10 @@ theorem coeff_ofMvPoly {m d : ℕ} [∀ k, CommRing (F k)]
   classical
   simp only [ofMvPoly, coeff_sum, coeff_monomial]
   by_cases he : e ∈ boundedMonomials m d
-  · simp [Finset.sum_ite_eq', he]
+  · simp [he]
   · have hgt : d < e.sum (fun _ n ↦ n) :=
       not_le.mp fun hle ↦ he (mem_boundedMonomials_of_sum_le hle)
-    rw [Finset.sum_ite_eq', ite_eq_right he, ← Filter.Product.coe_zero]
+    rw [Finset.sum_ite_eq, ite_eq_right he, ← Filter.Product.coe_zero]
     congr 1; ext k; exact (coeff_eq_zero_of_totalDegree_lt ((hdeg k).trans_lt hgt)).symm
 
 /-- Canonical ring homomorphism `K[X_σ] →+* ∏_u (F_k[X_σ])`. -/
@@ -280,7 +281,7 @@ private lemma not_isUnit_ofMvPoly_of_eventually_pos_deg {s D : ℕ} [∀ k, Fiel
   have hzero_ev : ∀ e ∈ S, ∀ᶠ k in (u : Filter ℕ), (Ak k).coeff e = 0 := fun e he ↦ by
     have h0 : ((fun k ↦ (Ak k).coeff e : (k : ℕ) → F k) : (u : Filter ℕ).Product F) = 0 := by
       rw [← coeff_ofMvPoly Ak hAdeg_le e, hA_eqC, coeff_C,
-        ite_eq_right (Finset.mem_erase.mp he).1.symm]
+        ite_eq_right (Finset.mem_erase.mp he).1]
     exact Filter.Product.coe_eq.mp (h0.trans Filter.Product.coe_zero.symm)
   obtain ⟨k, hApos, hk0⟩ := (hApos_ev.and ((Finset.eventually_all S).mpr hzero_ev)).exists
   have hne : (Ak k).support.Nonempty :=
@@ -415,7 +416,7 @@ theorem exists_prime_vanishingIdeal_infinite {K : Type*} [Field K] {m : ℕ}
     have hsub : 𝔮 ≤ 𝔭 := fun g hg ↦ hle g hg
     exact h𝔮_ne (le_antisymm hsub (h𝔭.2 h𝔮_min.1 hsub))
   choose g hg using hchoose
-  have hprod_mem : f * ∏ 𝔮 ∈ S.attach, g 𝔮.1 𝔮.2 ∈ J := by
+  have hprod_mem : f * ∏ 𝔮 ∈ S.attach, g 𝔮.val 𝔮.property ∈ J := by
     rw [mem_vanishingIdeal_iff]; intro x hx
     obtain ⟨𝔮, h𝔮, hx𝔮⟩ := Set.mem_iUnion₂.mp (hcov hx)
     rw [map_mul]
@@ -425,7 +426,7 @@ theorem exists_prime_vanishingIdeal_infinite {K : Type*} [Field K] {m : ℕ}
       have hx_zero : x ∈ zeroLocus K 𝔮 := hx𝔮.2
       rw [map_prod, Finset.prod_eq_zero (Finset.mem_attach S ⟨𝔮, h𝔮S⟩)
         ((mem_zeroLocus_iff.mp hx_zero) (g 𝔮 h𝔮S) (hg 𝔮 h𝔮S).1), mul_zero]
-  have hprod_not_p : (∏ 𝔮 ∈ S.attach, g 𝔮.1 𝔮.2) ∉ 𝔭 := fun hmem ↦ by
+  have hprod_not_p : (∏ 𝔮 ∈ S.attach, g 𝔮.val 𝔮.property) ∉ 𝔭 := fun hmem ↦ by
     obtain ⟨⟨𝔮, h𝔮S⟩, -, hmem_g⟩ := h𝔭prime.prod_mem_iff.mp hmem
     exact (hg 𝔮 h𝔮S).2 hmem_g
   exact (h𝔭prime.mem_or_mem (hJle hprod_mem)).resolve_right hprod_not_p
@@ -633,9 +634,9 @@ private lemma exists_clear_poly_denom {R F : Type*} [CommRing R] [IsDomain R] [F
   let m0 := IsLocalization.commonDenom (nonZeroDivisors R) f.support f.coeff
   let g : Polynomial R :=
     ∑ j ∈ f.support.attach,
-      Polynomial.monomial j.1 (IsLocalization.integerMultiple (nonZeroDivisors R)
+      Polynomial.monomial j.val (IsLocalization.integerMultiple (nonZeroDivisors R)
         f.support f.coeff j)
-  refine ⟨g, m0.1, nonZeroDivisors.ne_zero m0.2, ?_⟩
+  refine ⟨g, m0.val, nonZeroDivisors.ne_zero m0.property, ?_⟩
   ext j; rw [Polynomial.coeff_C_mul, Polynomial.coeff_map]
   by_cases hj : j ∈ f.support
   · have hg_j : g.coeff j =
@@ -643,13 +644,13 @@ private lemma exists_clear_poly_denom {R F : Type*} [CommRing R] [IsDomain R] [F
       simp only [g, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
       rw [Finset.sum_eq_single ⟨j, hj⟩]
       · simp
-      · intro k _ hne; exact ite_eq_right fun h ↦ hne (Subtype.ext h)
+      · intro k _ hne; exact ite_eq_right fun h ↦ hne (Subtype.ext h.symm)
       · intro hnot; exact absurd (Finset.mem_attach _ _) hnot
     rw [hg_j, IsLocalization.map_integerMultiple]
-    exact (Algebra.smul_def m0.1 (f.coeff j)).symm
+    exact (Algebra.smul_def m0.val (f.coeff j)).symm
   · have hg0 : g.coeff j = 0 := by
       simp only [g, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-      exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun h : k.1 = j ↦ hj (h ▸ k.2)
+      exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right fun h : j = k.val ↦ hj (h.symm ▸ k.property)
     rw [Polynomial.notMem_support_iff.mp hj, hg0, mul_zero, map_zero]
 
 /-- Bézout relation in `K[T_0, ..., T_{s-1}, Y]` clearing denominators into `0 ≠ R ∈ K[T]`. -/
@@ -784,7 +785,7 @@ private lemma exists_hypersurface_forward_map {K : Type*} [Field K] [PerfectFiel
   let tf : Fin s → L := fun l ↦ (e_t.symm l : L)
   have hrange_tf : Set.range tf = (t : Set L) := by
     ext x; simp only [Set.mem_range, tf, Finset.mem_coe]
-    exact ⟨fun ⟨l, hl⟩ ↦ hl ▸ (e_t.symm l).2, fun hx ↦ ⟨e_t ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨l, hl⟩ ↦ hl ▸ (e_t.symm l).property, fun hx ↦ ⟨e_t ⟨x, hx⟩, by simp⟩⟩
   have htf_indep : AlgebraicIndependent K tf := ht_tb.1.comp e_t.symm e_t.symm.injective
   let Rring := Algebra.adjoin K (Set.range tf)
   let Efield := IntermediateField.adjoin K (Set.range tf)
@@ -807,9 +808,9 @@ private lemma exists_hypersurface_forward_map {K : Type*} [Field K] [PerfectFiel
   have hy_top : IntermediateField.adjoin Efield {y} = ⊤ := by
     rw [eq_top_iff, ← hα_top, IntermediateField.adjoin_le_iff]
     intro z hz; rw [Set.mem_singleton_iff] at hz
-    have hm₀_E : (m₀ : L) ∈ Efield := IntermediateField.algebra_adjoin_le_adjoin K _ m₀.2
-    have hz_eq : z = (algebraMap Efield L ⟨m₀.1, hm₀_E⟩)⁻¹ * y := by
-      rw [hz]; change α = (m₀.1)⁻¹ * (m₀.1 * α); rw [inv_mul_cancel_left₀ hm₀_ne]
+    have hm₀_E : (m₀ : L) ∈ Efield := IntermediateField.algebra_adjoin_le_adjoin K _ m₀.property
+    have hz_eq : z = (algebraMap Efield L ⟨m₀.val, hm₀_E⟩)⁻¹ * y := by
+      rw [hz]; change α = (m₀.val)⁻¹ * (m₀.val * α); rw [inv_mul_cancel_left₀ hm₀_ne]
     rw [hz_eq]
     exact mul_mem (inv_mem (IntermediateField.algebraMap_mem _ _))
       (IntermediateField.subset_adjoin _ _ (Set.mem_singleton y))
@@ -868,7 +869,7 @@ private lemma exists_hypersurface_forward_map {K : Type*} [Field K] [PerfectFiel
     let φ : MvPolynomial (Option (Fin s)) K ⧸ Ideal.span {H} →ₐ[K] L :=
       Ideal.Quotient.liftₐ (Ideal.span {H}) (aeval vL) fun f hf ↦ hker hf
     refine isAbsolutelyIrreducible_of_quotient_injective_regular hH_ne0 φ ?_
-    rw [RingHom.injective_iff_ker_eq_bot, RingHom.ker_eq_bot_iff_eq_zero]
+    rw [injective_iff_map_eq_zero]
     intro z hz; obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective z
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ((hdvd_iff f).mp hz))
   have hren_vL : ∀ p : MvPolynomial (Fin s) K, aeval vL (rename Option.some p) = aeval tf p :=

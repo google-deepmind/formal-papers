@@ -31,6 +31,11 @@ are paving.
 - `Matroid.isSparsePaving_unif_two_four`, `Matroid.exists_isPaving_and_not_dual_isPaving`:
   positive $U_{2,4}$ witness and a rank-`3` loopless paving matroid on `Fin 5` whose dual is not
   paving.
+
+## References
+
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

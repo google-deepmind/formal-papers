@@ -47,6 +47,11 @@ polycyclic, and of exponential growth).
   `StandardRestrictedWreathProduct.isElementaryAmenable_lamplighter`,
   `StandardRestrictedWreathProduct.not_isPolycyclic_lamplighter`,
   `StandardRestrictedWreathProduct.lamplighter_package`.
+
+## References
+
+* Niccolò Castronuovo, *On the number of fixed points of the map $\gamma$*, arXiv:2102.02739
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,7 +326,7 @@ instance instFGSpecialLinearGroupInt (n : ℕ) :
     Group.FG (Matrix.SpecialLinearGroup (Fin n) ℤ) := by
   let U : Set (Matrix.SpecialLinearGroup (Fin n) ℤ) :=
     Set.range fun p : {p : Fin n × Fin n // p.1 ≠ p.2} ↦
-      Matrix.SpecialLinearGroup.transvection p.2 (1 : ℤ)
+      Matrix.SpecialLinearGroup.transvection p.property (1 : ℤ)
   refine Group.fg_iff.mpr ⟨U, top_unique ?_, Set.finite_range _⟩
   rw [← Matrix.SpecialLinearGroup.closure_range_toSpecialLinearGroup_eq_top]
   refine (Subgroup.closure_le _).mpr fun _ ⟨⟨i, j, hij, c⟩, hx⟩ ↦ hx ▸ ?_
@@ -439,8 +444,8 @@ private lemma subsingleton_int_of_le_one {n : ℕ} (hn : n ≤ 1) :
   · exact ⟨fun _ _ ↦ Subtype.ext (Matrix.ext fun i ↦ i.elim0)⟩
   · have hn1 : n = 1 := by omega
     subst hn1; refine ⟨fun g h ↦ Subtype.ext (Matrix.ext fun i j ↦ ?_)⟩
-    rw [Fin.eq_zero i, Fin.eq_zero j]; change g.1 0 0 = h.1 0 0
-    rw [← Matrix.det_fin_one g.1, ← Matrix.det_fin_one h.1, g.2, h.2]
+    rw [Fin.eq_zero i, Fin.eq_zero j]; change g.val 0 0 = h.val 0 0
+    rw [← Matrix.det_fin_one g.val, ← Matrix.det_fin_one h.val, g.property, h.property]
 end PingPongAndTorsion
 end Matrix.SpecialLinearGroup
 

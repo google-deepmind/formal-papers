@@ -5,10 +5,14 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
 import Mathlib.Analysis.Normed.Operator.Basic
@@ -17,6 +21,7 @@ import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Holder.Interpolation
@@ -753,8 +758,8 @@ theorem core_diffQuot_schauder_step {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα
   have hM₂_bd : ∀ y ∈ closedBall x₀ (3 * r), ‖fderiv ℝ (fderiv ℝ u) y‖ ≤ M₂' := fun y hy ↦ by
     have h := hM₂ y hy; rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)] at h
     exact h.trans (Real.le_coe_toNNReal _)
-  obtain ⟨C, _, hSchauder⟩ :=
-    PDE.exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+  obtain ⟨C, _, hSchauder⟩ := open PDE in
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := m) hα hα1 lam Lam ((Ka : ℝ) * r ^ (α : ℝ)).toNNReal
   set H_unif : ℝ≥0 := (C * (r ^ (-(2 + (α : ℝ))) * M₁' + K)).toNNReal
   let w : ℝ → EuclideanSpace ℝ (Fin (m + 1)) → ℝ := fun h x ↦ (u (x + h • e) - u x) / h
@@ -804,48 +809,15 @@ theorem core_diffQuot_schauder_step {m : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα
         dsimp only [w]; field_simp [hh0.ne'], abs_div, abs_of_pos hh0, div_le_iff₀ hh0]
       linarith [show (M₂' : ℝ) * h ^ 2 = (M₂' : ℝ) * h * h by ring]
     obtain ⟨a, ha_ell, ha_hol, hL_hol⟩ := hstep h hh0 hhr
-    have hV_qual : ∀ ρ < 2 * r,
-        ∃ V : ℝ≥0, HolderOnWith V α (iteratedFDeriv ℝ 2 (w h)) (closedBall x₀ ρ) := fun ρ hρ ↦ by
-      set R' := max ρ 0 + h
-      obtain ⟨V₀, hV₀⟩ := hu.holderOnWith_compact isOpen_ball (isCompact_closedBall x₀ R')
-        (closedBall_subset_ball (by linarith [max_le hρ.le (by linarith : (0 : ℝ) ≤ 2 * r)]))
-      refine ⟨(2 * (V₀ : ℝ) / h).toNNReal, HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
-      have hD2_w (y' : EuclideanSpace ℝ (Fin (m + 1))) (hy' : y' ∈ closedBall x₀ ρ) :
-          iteratedFDeriv ℝ 2 (w h) y' =
-            h⁻¹ • (iteratedFDeriv ℝ 2 u (y' + h • e) - iteratedFDeriv ℝ 2 u y') := by
-        apply (continuousMultilinearCurryFin2 ℝ (EuclideanSpace ℝ (Fin (m + 1))) ℝ).injective
-        rw [continuousMultilinearCurryFin2_iteratedFDeriv_two, LinearIsometryEquiv.map_smul,
-          LinearIsometryEquiv.map_sub, continuousMultilinearCurryFin2_iteratedFDeriv_two,
-          continuousMultilinearCurryFin2_iteratedFDeriv_two]
-        exact fderiv_fderiv_diffQuot isOpen_ball hu.1
-          (ball_subset_ball (by linarith) (closedBall_subset_ball hρ hy'))
-          (hshift (closedBall_subset_ball hρ hy'))
-      have hmem (y' : EuclideanSpace ℝ (Fin (m + 1))) (hy' : y' ∈ closedBall x₀ ρ) :
-          y' ∈ closedBall x₀ R' ∧ y' + h • e ∈ closedBall x₀ R' :=
-        ⟨closedBall_subset_closedBall (by dsimp [R']; linarith [le_max_left ρ 0]) hy', by
-          rw [mem_closedBall] at hy' ⊢; dsimp [R']
-          linarith [dist_triangle (y' + h • e) y' x₀, hdist_sh y', le_max_left ρ 0]⟩
-      rw [hD2_w y hy, hD2_w z hz, dist_eq_norm, ← smul_sub, norm_smul,
-        Real.norm_of_nonneg (inv_nonneg.mpr hh0.le)]
-      have htri : ‖(iteratedFDeriv ℝ 2 u (y + h • e) - iteratedFDeriv ℝ 2 u y) -
-          (iteratedFDeriv ℝ 2 u (z + h • e) - iteratedFDeriv ℝ 2 u z)‖ ≤
-          dist (iteratedFDeriv ℝ 2 u (y + h • e)) (iteratedFDeriv ℝ 2 u (z + h • e)) +
-            dist (iteratedFDeriv ℝ 2 u y) (iteratedFDeriv ℝ 2 u z) := by
-        rw [dist_eq_norm, dist_eq_norm]
-        simpa only [sub_sub_sub_comm] using norm_sub_le
-          (iteratedFDeriv ℝ 2 u (y + h • e) - iteratedFDeriv ℝ 2 u (z + h • e))
-          (iteratedFDeriv ℝ 2 u y - iteratedFDeriv ℝ 2 u z)
-      have h1 := hV₀.dist_le (hmem y hy).2 (hmem z hz).2; simp only [dist_add_right] at h1
-      calc h⁻¹ * _
-          ≤ h⁻¹ * ((V₀ : ℝ) * dist y z ^ (α : ℝ) + (V₀ : ℝ) * dist y z ^ (α : ℝ)) :=
-            mul_le_mul_of_nonneg_left
-              (htri.trans (add_le_add h1 (hV₀.dist_le (hmem y hy).1 (hmem z hz).1)))
-              (inv_nonneg.mpr hh0.le)
-        _ = (2 * (V₀ : ℝ) / h) * dist y z ^ (α : ℝ) := by ring
-        _ ≤ ((2 * (V₀ : ℝ) / h).toNNReal : ℝ) * dist y z ^ (α : ℝ) := by
-            gcongr; exact Real.le_coe_toNNReal _
+    have hL_hol' : HolderOnWith K α (fun x ↦ ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ (w h)) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+        fderiv ℝ (w h) x ((0 : EuclideanSpace ℝ (Fin (m + 1)) → _) x) +
+        (0 : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) x * w h x) (ball x₀ (2 * r)) := by
+      simpa only [Pi.zero_apply, map_zero, zero_mul, add_zero] using hL_hol
     exact ⟨hw_c2, hw_bd, hw_rate,
-      hSchauder hr ha_ell ha_hol (Real.le_coe_toNNReal _) hw_c2 hw_bd hV_qual hL_hol⟩
+      hSchauder (b := 0) (c := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0) hr ha_ell ha_hol
+        (Real.le_coe_toNNReal _) (fun _ _ _ _ ↦ by simp) (by simp) (by simp) (by simp)
+        (fun _ _ _ _ ↦ by simp) (by simp) (by simp) (by simp) hw_c2 hw_bd hL_hol'⟩
   let hseq : ℕ → ℝ := fun k ↦ r / ((k : ℝ) + 2)
   have hh_pos (k : ℕ) : 0 < hseq k := div_pos hr (by positivity)
   have hh_lt (k : ℕ) : hseq k < r :=

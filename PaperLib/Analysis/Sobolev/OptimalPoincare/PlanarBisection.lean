@@ -43,6 +43,11 @@ Acosta–Durán optimal Poincaré inequalities on convex domains, proved in Lean
   planar set `G`.
 * `MeasureTheory.exists_planar_bisection_iterated`: `k`-fold dyadic bisection partitioning a planar
   convex open domain into `2 ^ k` congruent-area convex open pieces of zero integral.
+
+## References
+
+* William Ford, *Quantitative Stability, Coercivity and Uniqueness of Optimal Transport Plans*,
+  arXiv:2609.35574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

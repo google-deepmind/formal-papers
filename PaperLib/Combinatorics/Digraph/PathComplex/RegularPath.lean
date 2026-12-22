@@ -16,7 +16,8 @@ and finite-set dimension formulas of Grigor'yan--Lin--Muranov--Yau path complexe
 arbitrary vertex type `V`:
 
 1. **Regular paths and subspaces**: `IsRegularPath`, `Complex.regular` (via `Complex.ofDigraph`
-   on `{ Adj := (· ≠ ·) }`), `RegularElementaryPath`, `irregularSubmodule`, and `regularSubmodule`.
+   on `{ Adj := (· ≠ ·) }`), `RegularElementaryPath`, `irregularSubmodule`, and
+   `regularSubmodule`.
 2. **Orthogonal decomposition and two-sided ideal structure**: complementary direct-sum identities
    `irregularSubmodule V n ⊓ regularSubmodule V n = ⊥` and
    `irregularSubmodule V n ⊔ regularSubmodule V n = ⊤`, exact orthogonal-complement
@@ -46,9 +47,14 @@ arbitrary vertex type `V`:
 - `PathComplex.regularPathSpaceAtCast`, `PathComplex.regularPathSpaceAtOfNat`,
   `PathComplex.regularPathSpaceAtNegOne`, `PathComplex.regularPathSpaceAtSuccSubOne`,
   `PathComplex.regularProjAt`, `PathComplex.regularLiftAt`
+
+## References
+
+* Shiquan Ren, *Simplicial-like Identities for The Paths and The Regular Paths on Discrete
+  Sets*, arXiv:2107.09868 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace PathComplex
 
@@ -56,176 +62,108 @@ namespace PathComplex
 
 /-- An elementary $n$-path $p : \mathrm{Fin}(n + 1) \to V$ is *regular* if consecutive vertices
 are distinct: $p_i \neq p_{i + 1}$ for all $i \in \mathrm{Fin}\, n$. -/
-def IsRegularPath {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) : Prop :=
-  ∀ i : Fin n, p i.castSucc ≠ p i.succ
+@[expose] def IsRegularPath {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) : Prop :=
+  PathHomology.ElementaryPath.IsRegular p
 
 @[simp, grind =]
 theorem isRegularPath_iff {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) :
-    IsRegularPath p ↔ ∀ i : Fin n, p i.castSucc ≠ p i.succ := Iff.rfl
+    IsRegularPath p ↔ ∀ i : Fin n, p i.castSucc ≠ p i.succ :=
+  PathHomology.ElementaryPath.isRegular_iff
 
 /-- Every elementary $0$-path is vacuously regular. -/
-theorem isRegularPath_zero {V : Type*} (p : Fin 1 → V) : IsRegularPath p := fun i ↦ Fin.elim0 i
+theorem isRegularPath_zero {V : Type*} (p : Fin 1 → V) : IsRegularPath p :=
+  PathHomology.ElementaryPath.isRegular_zero p
 
 /-- Decidability of `PathComplex.IsRegularPath` when $V$ has decidable equality. -/
 instance instDecidablePredIsRegularPath {V : Type*} [DecidableEq V] {n : ℕ} :
-    DecidablePred (IsRegularPath (V := V) (n := n)) := fun _ ↦ Fintype.decidableForallFintype
+    DecidablePred (IsRegularPath (V := V) (n := n)) :=
+  fun p ↦ decidable_of_iff (∀ i : Fin n, p i.castSucc ≠ p i.succ) (isRegularPath_iff p).symm
 
 /-- The regular path complex on $V$ consisting of all regular elementary $n$-paths, realized as
 `Complex.ofDigraph` on the loopless complete digraph `{ Adj := fun u v ↦ u ≠ v }`. -/
-def Complex.regular (V : Type*) : Complex V := Complex.ofDigraph { Adj := fun u v ↦ u ≠ v }
+@[expose] def Complex.regular (V : Type*) : Complex V :=
+  Complex.ofDigraph { Adj := fun u v ↦ u ≠ v }
 
 @[simp, grind =]
 theorem Complex.mem_regular {V : Type*} {n : ℕ} (p : ElementaryPath V n) :
-    p ∈ (Complex.regular V).carrier n ↔ IsRegularPath p := Iff.rfl
+    p ∈ (Complex.regular V).carrier n ↔ IsRegularPath p := (isRegularPath_iff p).symm
 
 /-- Subtype of regular elementary $n$-paths on $V$. -/
-abbrev RegularElementaryPath (V : Type*) (n : ℕ) := {p : Fin (n + 1) → V // IsRegularPath p}
+abbrev RegularElementaryPath (V : Type*) (n : ℕ) := PathHomology.RegularPath V n
 
 /-- The irregular subspace $I_n(V) \subseteq \Lambda_n(V)$ supported on irregular $n$-paths. -/
-def irregularSubmodule (V : Type*) (n : ℕ) : Submodule ℝ (PathSpace V n) where
-  carrier := {ξ : PathSpace V n | ∀ p, IsRegularPath p → ξ p = 0}
-  zero_mem' _ _ := rfl
-  add_mem' {ξ η} hξ hη p hp := by simp [hξ p hp, hη p hp]
-  smul_mem' _ {ξ} hξ p hp := by simp [hξ p hp]
+@[expose] def irregularSubmodule (V : Type*) (n : ℕ) : Submodule ℝ (PathSpace V n) :=
+  PathHomology.irregularSubmodule ℝ V n
 
 @[simp, grind =]
 theorem mem_irregularSubmodule_iff {V : Type*} {n : ℕ} (ξ : PathSpace V n) :
-    ξ ∈ irregularSubmodule V n ↔ ∀ p, IsRegularPath p → ξ p = 0 := Iff.rfl
+    ξ ∈ irregularSubmodule V n ↔ ∀ p, IsRegularPath p → ξ p = 0 :=
+  PathHomology.mem_irregularSubmodule_iff
 
 /-- In degree $0$, every elementary path is regular, so `irregularSubmodule V 0 = ⊥`. -/
 @[simp, grind =]
-theorem irregularSubmodule_zero_eq_bot (V : Type*) : irregularSubmodule V 0 = ⊥ := by
-  rw [eq_bot_iff]; intro ξ hξ; ext p; exact hξ p (isRegularPath_zero p)
+theorem irregularSubmodule_zero_eq_bot (V : Type*) : irregularSubmodule V 0 = ⊥ :=
+  PathHomology.irregularSubmodule_zero ℝ V
 
 /-- The regular subspace $R_n(V) \subseteq \Lambda_n(V)$ supported on regular $n$-paths. -/
-def regularSubmodule (V : Type*) (n : ℕ) : Submodule ℝ (PathSpace V n) where
-  carrier := {ξ : PathSpace V n | ∀ p, ¬ IsRegularPath p → ξ p = 0}
-  zero_mem' _ _ := rfl
-  add_mem' {ξ η} hξ hη p hp := by simp [hξ p hp, hη p hp]
-  smul_mem' _ {ξ} hξ p hp := by simp [hξ p hp]
+@[expose] def regularSubmodule (V : Type*) (n : ℕ) : Submodule ℝ (PathSpace V n) :=
+  PathHomology.regularSubmodule ℝ V n
 
 @[simp, grind =]
 theorem mem_regularSubmodule_iff {V : Type*} {n : ℕ} (ξ : PathSpace V n) :
-    ξ ∈ regularSubmodule V n ↔ ∀ p, ¬ IsRegularPath p → ξ p = 0 := Iff.rfl
+    ξ ∈ regularSubmodule V n ↔ ∀ p, ¬ IsRegularPath p → ξ p = 0 :=
+  PathHomology.mem_regularSubmodule_iff
 
 /-- An irregular elementary $n$-path spans an element of `irregularSubmodule V n`. -/
 theorem elemPath_mem_irregularSubmodule_of_not {V : Type*} {n : ℕ}
     {p : Fin (n + 1) → V} (hp : ¬ IsRegularPath p) : elemPath p ∈ irregularSubmodule V n :=
-  fun _ hq ↦ elemPath_apply_of_ne fun h ↦ hp (h ▸ hq)
+  PathHomology.pathBasisElem_mem_irregularSubmodule_of_not_isRegular hp
 
 /-- A regular elementary $n$-path spans an element of `regularSubmodule V n`. -/
 theorem elemPath_mem_regularSubmodule_of {V : Type*} {n : ℕ}
     {p : Fin (n + 1) → V} (hp : IsRegularPath p) : elemPath p ∈ regularSubmodule V n :=
-  fun _ hq ↦ elemPath_apply_of_ne fun h ↦ hq (h ▸ hp)
+  PathHomology.pathBasisElem_mem_regularSubmodule_of hp
 
 /-- Direct-sum disjointness $I_n(V) \cap R_n(V) = \{0\}$. -/
 theorem irregularSubmodule_inf_regularSubmodule (V : Type*) (n : ℕ) :
-    irregularSubmodule V n ⊓ regularSubmodule V n = ⊥ := by
-  rw [eq_bot_iff]; intro ξ ⟨h₁, h₂⟩; ext p
-  by_cases hp : IsRegularPath p
-  · exact h₁ p hp
-  · exact h₂ p hp
+    irregularSubmodule V n ⊓ regularSubmodule V n = ⊥ :=
+  PathHomology.irregularSubmodule_inf_regularSubmodule ℝ V n
 
 /-- Direct-sum spanning $I_n(V) + R_n(V) = \Lambda_n(V)$. -/
 theorem irregularSubmodule_sup_regularSubmodule (V : Type*) (n : ℕ) :
-    irregularSubmodule V n ⊔ regularSubmodule V n = ⊤ := by
-  classical
-  rw [eq_top_iff]; intro ξ _
-  have hsum : ξ.filter (fun p ↦ ¬ IsRegularPath p) + ξ.filter IsRegularPath = ξ := by
-    ext p
-    rw [Finsupp.coe_add, Pi.add_apply, Finsupp.filter_apply, Finsupp.filter_apply]
-    by_cases hp : IsRegularPath p
-    · rw [ite_eq_right (not_not.mpr hp), ite_eq_left hp, zero_add]
-    · rw [ite_eq_left hp, ite_eq_right hp, add_zero]
-  rw [← hsum]
-  exact Submodule.add_mem_sup
-    (fun p hp ↦ by rw [Finsupp.filter_apply, ite_eq_right (not_not.mpr hp)])
-    (fun p hp ↦ by rw [Finsupp.filter_apply, ite_eq_right hp])
+    irregularSubmodule V n ⊔ regularSubmodule V n = ⊤ :=
+  PathHomology.irregularSubmodule_sup_regularSubmodule ℝ V n
 
 /-- Orthogonality $I_n(V) \perp R_n(V)$ with respect to `pathInner`. -/
 theorem pathInner_eq_zero_of_mem_irregular_of_mem_regular {V : Type*} {n : ℕ}
-    {ξ η : PathSpace V n} (hξ : ξ ∈ irregularSubmodule V n) (hη : η ∈ regularSubmodule V n) :
-    pathInner V n ξ η = 0 := by
-  rw [pathInner_apply, Finsupp.sum]
-  refine Finset.sum_eq_zero fun p _ ↦ ?_
-  by_cases hp : IsRegularPath p
-  · rw [hξ p hp, zero_mul]
-  · rw [hη p hp, mul_zero]
+    {ξ η : PathSpace V n}
+    (hξ : ξ ∈ irregularSubmodule V n) (hη : η ∈ regularSubmodule V n) :
+    pathInner V n ξ η = 0 :=
+  PathHomology.pathStdPairing_eq_zero_of_mem_irregular_of_mem_regular hξ hη
 
 /-- Exact orthogonal-complement characterization $R_n(V) = I_n(V)^\perp$. -/
 theorem mem_regularSubmodule_iff_forall_pathInner_irregular {V : Type*} {n : ℕ}
     (η : PathSpace V n) :
-    η ∈ regularSubmodule V n ↔ ∀ ξ ∈ irregularSubmodule V n, pathInner V n ξ η = 0 := by
-  refine ⟨fun hη ξ hξ ↦ pathInner_eq_zero_of_mem_irregular_of_mem_regular hξ hη, fun h p hp ↦ ?_⟩
-  have heval := h (elemPath p) (elemPath_mem_irregularSubmodule_of_not hp)
-  rwa [pathInner_apply, elemPath_def, Finsupp.sum_single_index (zero_mul (η p)), one_mul] at heval
+    η ∈ regularSubmodule V n ↔ ∀ ξ ∈ irregularSubmodule V n, pathInner V n ξ η = 0 :=
+  PathHomology.mem_regularSubmodule_iff_forall_pathStdPairing_irregular η
 
 /-- Exact orthogonal-complement characterization $I_n(V) = R_n(V)^\perp$. -/
 theorem mem_irregularSubmodule_iff_forall_pathInner_regular {V : Type*} {n : ℕ}
     (ξ : PathSpace V n) :
-    ξ ∈ irregularSubmodule V n ↔ ∀ η ∈ regularSubmodule V n, pathInner V n ξ η = 0 := by
-  refine ⟨fun hξ η hη ↦ pathInner_eq_zero_of_mem_irregular_of_mem_regular hξ hη, fun h p hp ↦ ?_⟩
-  have heval := h (elemPath p) (elemPath_mem_regularSubmodule_of hp)
-  rwa [pathInner_symm, pathInner_apply, elemPath_def,
-    Finsupp.sum_single_index (zero_mul (ξ p)), one_mul] at heval
-
-private theorem not_isRegularPath_appendPath_left {V : Type*} {n m : ℕ}
-    {p : Fin (n + 1) → V} (hp : ¬ IsRegularPath p) (q : Fin (m + 1) → V) :
-    ¬ IsRegularPath (appendPath p q) := by
-  simp only [isRegularPath_iff, not_forall, not_not] at hp ⊢
-  obtain ⟨i, hi⟩ := hp
-  refine ⟨⟨i.val, by omega⟩, ?_⟩
-  have h1 : (⟨i.val, by omega⟩ : Fin (n + m + 1)).castSucc =
-      (i.castSucc.castAdd (m + 1)).cast (by omega) := Fin.ext rfl
-  have h2 : (⟨i.val, by omega⟩ : Fin (n + m + 1)).succ =
-      (i.succ.castAdd (m + 1)).cast (by omega) := Fin.ext rfl
-  rw [h1, h2, appendPath_castAdd, appendPath_castAdd, hi]
-
-private theorem not_isRegularPath_appendPath_right {V : Type*} {n m : ℕ}
-    (p : Fin (n + 1) → V) {q : Fin (m + 1) → V} (hq : ¬ IsRegularPath q) :
-    ¬ IsRegularPath (appendPath p q) := by
-  simp only [isRegularPath_iff, not_forall, not_not] at hq ⊢
-  obtain ⟨j, hj⟩ := hq
-  refine ⟨⟨n + 1 + j.val, by omega⟩, ?_⟩
-  have h1 : (⟨n + 1 + j.val, by omega⟩ : Fin (n + m + 1)).castSucc =
-      (Fin.natAdd (n + 1) j.castSucc).cast (by omega) := Fin.ext rfl
-  have h2 : (⟨n + 1 + j.val, by omega⟩ : Fin (n + m + 1)).succ =
-      (Fin.natAdd (n + 1) j.succ).cast (by omega) := Fin.ext (by simp; omega)
-  rw [h1, h2, appendPath_natAdd, appendPath_natAdd, hj]
+    ξ ∈ irregularSubmodule V n ↔ ∀ η ∈ regularSubmodule V n, pathInner V n ξ η = 0 :=
+  PathHomology.mem_irregularSubmodule_iff_forall_pathStdPairing_regular ξ
 
 /-- Left two-sided ideal property of $I_*(V)$ under `pathJoin`. -/
 theorem pathJoin_mem_irregularSubmodule_left {V : Type*} {n m : ℕ}
     {ξ : PathSpace V n} (hξ : ξ ∈ irregularSubmodule V n) (η : PathSpace V m) :
-    pathJoin ξ η ∈ irregularSubmodule V (n + m + 1) := by
-  rw [← Finsupp.sum_single ξ, Finsupp.sum, map_sum, LinearMap.sum_apply]
-  refine Submodule.sum_mem _ fun p hp ↦ ?_
-  have hirreg : ¬ IsRegularPath p := fun hreg ↦ Finsupp.mem_support_iff.mp hp (hξ p hreg)
-  rw [single_eq_smul_elemPath p (ξ p), map_smul, LinearMap.smul_apply]
-  refine Submodule.smul_mem _ _ ?_
-  induction η using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ ih₁ ih₂ => rw [map_add]; exact Submodule.add_mem _ ih₁ ih₂
-  | single q b =>
-    rw [single_eq_smul_elemPath q b, map_smul, pathJoin_elemPath]
-    exact Submodule.smul_mem _ _
-      (elemPath_mem_irregularSubmodule_of_not (not_isRegularPath_appendPath_left hirreg q))
+    pathJoin ξ η ∈ irregularSubmodule V (n + m + 1) :=
+  PathHomology.pathJoin_mem_irregularSubmodule_left hξ η
 
 /-- Right two-sided ideal property of $I_*(V)$ under `pathJoin`. -/
 theorem pathJoin_mem_irregularSubmodule_right {V : Type*} {n m : ℕ}
     (ξ : PathSpace V n) {η : PathSpace V m} (hη : η ∈ irregularSubmodule V m) :
-    pathJoin ξ η ∈ irregularSubmodule V (n + m + 1) := by
-  rw [← Finsupp.sum_single η, Finsupp.sum, map_sum]
-  refine Submodule.sum_mem _ fun q hq ↦ ?_
-  have hirreg : ¬ IsRegularPath q := fun hreg ↦ Finsupp.mem_support_iff.mp hq (hη q hreg)
-  rw [single_eq_smul_elemPath q (η q), map_smul]
-  refine Submodule.smul_mem _ _ ?_
-  induction ξ using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ ih₁ ih₂ => rw [map_add, LinearMap.add_apply]; exact Submodule.add_mem _ ih₁ ih₂
-  | single p a =>
-    rw [single_eq_smul_elemPath p a, map_smul, LinearMap.smul_apply, pathJoin_elemPath]
-    exact Submodule.smul_mem _ _
-      (elemPath_mem_irregularSubmodule_of_not (not_isRegularPath_appendPath_right p hirreg))
+    pathJoin ξ η ∈ irregularSubmodule V (n + m + 1) :=
+  PathHomology.pathJoin_mem_irregularSubmodule_right ξ hη
 
 /-! ### Regular quotient spaces, canonical lifts, and dimension formula -/
 
@@ -233,11 +171,11 @@ theorem pathJoin_mem_irregularSubmodule_right {V : Type*} {n m : ℕ}
 abbrev RegularPathSpace (V : Type*) (n : ℕ) := PathSpace V n ⧸ irregularSubmodule V n
 
 /-- The canonical image $[e_p] \in \mathcal{R}_n(V)$ of a regular elementary $n$-path $p$. -/
-noncomputable def regElemPath {V : Type*} {n : ℕ} (p : RegularElementaryPath V n) :
-    RegularPathSpace V n := Submodule.Quotient.mk (elemPath p.1)
+@[expose] noncomputable def regElemPath {V : Type*} {n : ℕ} (p : RegularElementaryPath V n) :
+    RegularPathSpace V n := Submodule.Quotient.mk (elemPath p.val)
 
 theorem regElemPath_def {V : Type*} {n : ℕ} (p : RegularElementaryPath V n) :
-    regElemPath p = Submodule.Quotient.mk (elemPath p.1) := rfl
+    regElemPath p = Submodule.Quotient.mk (elemPath p.val) := rfl
 
 /-- The direct-sum graded regular path space $\mathcal{R}_*(V) = \bigoplus_{n \in \mathbb{N}}
 \mathcal{R}_n(V)$. -/
@@ -245,7 +183,7 @@ abbrev GradedRegularPathSpace (V : Type*) := DirectSum ℕ (fun n ↦ RegularPat
 
 /-- The $\mathbb{Z}$-indexed family of augmented regular path spaces $\mathcal{R}_k(V)$, equal to
 $\mathcal{R}_n(V)$ for $k = n \ge 0$, $\Lambda_{-1}(V)$ for $k = -1$, and $\{0\}$ for $k \le -2$. -/
-def RegularPathSpaceAt (V : Type*) : ℤ → Type _
+@[expose] def RegularPathSpaceAt (V : Type*) : ℤ → Type _
   | Int.ofNat n => RegularPathSpace V n
   | Int.negSucc 0 => EmptyPathSpace V
   | Int.negSucc (_ + 1) => PUnit
@@ -267,7 +205,8 @@ noncomputable instance instModuleRegularPathSpaceAt (V : Type*) (k : ℤ) :
   | Int.negSucc (_ + 1) => inferInstanceAs (Module ℝ PUnit)
 
 /-- Canonical quotient projection $\Lambda_n(V) \twoheadrightarrow \mathcal{R}_n(V)$. -/
-noncomputable def regularProj (V : Type*) (n : ℕ) : PathSpace V n →ₗ[ℝ] RegularPathSpace V n :=
+@[expose] noncomputable def regularProj (V : Type*) (n : ℕ) :
+    PathSpace V n →ₗ[ℝ] RegularPathSpace V n :=
   Submodule.mkQ (irregularSubmodule V n)
 
 theorem regularProj_def (V : Type*) (n : ℕ) :
@@ -288,111 +227,68 @@ theorem regularProj_eq_zero_iff {V : Type*} {n : ℕ} (ξ : PathSpace V n) :
     regularProj V n ξ = 0 ↔ ξ ∈ irregularSubmodule V n :=
   Submodule.Quotient.mk_eq_zero (irregularSubmodule V n)
 
-/-- Induced $\mathbb{R}$-bilinear join product on regular quotient spaces
-$\mathcal{R}_n(V) \otimes_{\mathbb{R}} \mathcal{R}_m(V) \to \mathcal{R}_{n + m + 1}(V)$. -/
-noncomputable def regPathJoin (V : Type*) (n m : ℕ) :
-    RegularPathSpace V n →ₗ[ℝ] RegularPathSpace V m →ₗ[ℝ] RegularPathSpace V (n + m + 1) :=
-  Submodule.liftQ (irregularSubmodule V n)
-    { toFun := fun ξ ↦
-        Submodule.liftQ (irregularSubmodule V m)
-          ((regularProj V (n + m + 1)).comp (pathJoin ξ))
-          fun _ hη ↦ LinearMap.mem_ker.mpr
-            ((Submodule.Quotient.mk_eq_zero _).mpr (pathJoin_mem_irregularSubmodule_right ξ hη))
-      map_add' := fun _ _ ↦ LinearMap.ext fun y ↦
-        Submodule.Quotient.induction_on _ y fun _ ↦ by simp [map_add]
-      map_smul' := fun _ _ ↦ LinearMap.ext fun y ↦
-        Submodule.Quotient.induction_on _ y fun _ ↦ by simp [map_smul] }
-    fun _ hξ ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun y ↦
-      Submodule.Quotient.induction_on _ y fun η ↦
-        (Submodule.Quotient.mk_eq_zero _).mpr (pathJoin_mem_irregularSubmodule_left hξ η)
-
-@[simp, grind =]
-theorem regPathJoin_regularProj (V : Type*) (n m : ℕ) (ξ : PathSpace V n) (η : PathSpace V m) :
-    regPathJoin V n m (regularProj V n ξ) (regularProj V m η) =
-      regularProj V (n + m + 1) (pathJoin ξ η) := rfl
-
 /-- Linear restriction map from $\Lambda_n(V)$ to finitely supported functions on regular
 elementary $n$-paths. -/
-protected noncomputable def restrictToRegularLinear (V : Type*) (n : ℕ) :
-    PathSpace V n →ₗ[ℝ] (RegularElementaryPath V n →₀ ℝ) where
-  toFun ξ := ξ.subtypeDomain IsRegularPath
-  map_add' _ _ := Finsupp.subtypeDomain_add
-  map_smul' _ _ := Finsupp.ext fun _ ↦ by simp
+@[expose] protected noncomputable def restrictToRegularLinear (V : Type*) (n : ℕ) :
+    PathSpace V n →ₗ[ℝ] (RegularElementaryPath V n →₀ ℝ) :=
+  PathHomology.toRegularPathSpace ℝ V n
 
 /-- Canonical subtype embedding of regular elementary $n$-paths into all elementary $n$-paths. -/
-protected def regularSubtypeEmb (V : Type*) (n : ℕ) :
+@[expose] protected def regularSubtypeEmb (V : Type*) (n : ℕ) :
     RegularElementaryPath V n ↪ (Fin (n + 1) → V) := ⟨Subtype.val, Subtype.val_injective⟩
 
 /-- Linear extension map embedding finitely supported functions on regular elementary $n$-paths
 into $\Lambda_n(V)$. -/
-protected noncomputable def extendFromRegularLinear (V : Type*) (n : ℕ) :
-    (RegularElementaryPath V n →₀ ℝ) →ₗ[ℝ] PathSpace V n where
-  toFun f := f.embDomain (PathComplex.regularSubtypeEmb V n)
-  map_add' f g := Finsupp.ext fun p ↦ by
-    classical
-    by_cases hp : p ∈ Set.range (PathComplex.regularSubtypeEmb V n)
-    · obtain ⟨q, rfl⟩ := hp
-      rw [Finsupp.coe_add, Pi.add_apply, Finsupp.embDomain_apply_self,
-        Finsupp.embDomain_apply_self, Finsupp.embDomain_apply_self, Finsupp.coe_add, Pi.add_apply]
-    · simp [Finsupp.embDomain_of_notMem_range (PathComplex.regularSubtypeEmb V n) _ p hp]
-  map_smul' r f := Finsupp.ext fun p ↦ by
-    classical
-    by_cases hp : p ∈ Set.range (PathComplex.regularSubtypeEmb V n)
-    · obtain ⟨q, rfl⟩ := hp
-      rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.embDomain_apply_self,
-        Finsupp.embDomain_apply_self, Finsupp.coe_smul, Pi.smul_apply, RingHom.id_apply,
-        smul_eq_mul]
-    · simp [Finsupp.embDomain_of_notMem_range (PathComplex.regularSubtypeEmb V n) _ p hp]
+@[expose] protected noncomputable def extendFromRegularLinear (V : Type*) (n : ℕ) :
+    (RegularElementaryPath V n →₀ ℝ) →ₗ[ℝ] PathSpace V n :=
+  PathHomology.ofRegularPathSpace ℝ V n
 
 /-- Canonical $\mathbb{R}$-linear isomorphism between $\mathcal{R}_n(V)$ and the free
 $\mathbb{R}$-vector space on `RegularElementaryPath V n`. -/
-noncomputable def regularPathSpaceEquiv (V : Type*) (n : ℕ) :
+@[expose] noncomputable def regularPathSpaceEquiv (V : Type*) (n : ℕ) :
     RegularPathSpace V n ≃ₗ[ℝ] (RegularElementaryPath V n →₀ ℝ) :=
-  LinearEquiv.ofLinearMap
-    (Submodule.liftQ (irregularSubmodule V n) (PathComplex.restrictToRegularLinear V n)
-      fun _ hξ ↦ LinearMap.mem_ker.mpr (Finsupp.subtypeDomain_eq_zero_iff'.mpr hξ))
-    ((regularProj V n).comp (PathComplex.extendFromRegularLinear V n))
-    (LinearMap.ext fun f ↦ by
-      induction f using Finsupp.induction_linear with
-      | zero => simp only [map_zero]
-      | add _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
-      | single p r =>
-        ext q
-        simp only [LinearMap.comp_apply, LinearMap.id_apply, PathComplex.extendFromRegularLinear,
-          LinearMap.coe_mk, AddHom.coe_mk, Finsupp.embDomain_single, PathComplex.regularSubtypeEmb,
-          Function.Embedding.coeFn_mk, regularProj, Submodule.mkQ_apply, Submodule.liftQ_apply,
-          PathComplex.restrictToRegularLinear, Finsupp.subtypeDomain_apply]
-        classical
-        simp [Finsupp.single_apply, Subtype.ext_iff])
-    (LinearMap.ext fun x ↦ Submodule.Quotient.induction_on _ x fun ξ ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.id_apply, regularProj, Submodule.mkQ_apply,
-        Submodule.liftQ_apply, Submodule.Quotient.eq]
-      intro p hp
-      change ((ξ.subtypeDomain IsRegularPath).embDomain
-        (PathComplex.regularSubtypeEmb V n)) p - ξ p = 0
-      have heq : (PathComplex.regularSubtypeEmb V n) ⟨p, hp⟩ = p := rfl
-      rw [← heq, Finsupp.embDomain_apply_self, heq, Finsupp.subtypeDomain_apply, sub_self])
-
-private theorem regularPathSpaceEquiv_apply (V : Type*) (n : ℕ) (x : RegularPathSpace V n) :
-    regularPathSpaceEquiv V n x =
-      Submodule.liftQ (irregularSubmodule V n) (PathComplex.restrictToRegularLinear V n)
-        (fun _ hξ ↦ LinearMap.mem_ker.mpr (Finsupp.subtypeDomain_eq_zero_iff'.mpr hξ)) x := rfl
+  PathHomology.quotientIrregularEquiv ℝ V n
 
 @[simp, grind =]
 theorem regularPathSpaceEquiv_regElemPath {V : Type*} {n : ℕ} (p : RegularElementaryPath V n) :
     regularPathSpaceEquiv V n (regElemPath p) = Finsupp.single p 1 := by
-  ext q
-  rw [regularPathSpaceEquiv_apply, regElemPath_def, Submodule.liftQ_apply]
-  simp only [PathComplex.restrictToRegularLinear, LinearMap.coe_mk, AddHom.coe_mk,
-    Finsupp.subtypeDomain_apply, elemPath_def]
+  change PathHomology.quotientIrregularEquiv ℝ V n
+      (Submodule.Quotient.mk (PathHomology.pathBasisElem ℝ p.val)) = Finsupp.single p 1
   classical
-  simp [Finsupp.single_apply, Subtype.ext_iff]
+  rw [PathHomology.quotientIrregularEquiv_mk, PathHomology.toRegularPathSpace_pathBasisElem]
+  simp [p.property, PathHomology.regBasisElem_def]
 
 @[simp, grind =]
 theorem regularPathSpaceEquiv_symm_single {V : Type*} {n : ℕ}
     (p : RegularElementaryPath V n) (r : ℝ) :
     (regularPathSpaceEquiv V n).symm (Finsupp.single p r) = r • regElemPath p :=
   (regularPathSpaceEquiv V n).injective (by simp)
+
+/-- Induced $\mathbb{R}$-bilinear join product on regular quotient spaces
+$\mathcal{R}_n(V) \otimes_{\mathbb{R}} \mathcal{R}_m(V) \to \mathcal{R}_{n + m + 1}(V)$. -/
+@[expose] noncomputable def regPathJoin (V : Type*) (n m : ℕ) :
+    RegularPathSpace V n →ₗ[ℝ]
+      RegularPathSpace V m →ₗ[ℝ] RegularPathSpace V (n + m + 1) where
+  toFun x := (regularPathSpaceEquiv V (n + m + 1)).symm.toLinearMap.comp
+    ((PathHomology.regPathJoin ℝ V n m (regularPathSpaceEquiv V n x)).comp
+      (regularPathSpaceEquiv V m).toLinearMap)
+  map_add' x₁ x₂ := LinearMap.ext fun y ↦ by simp [map_add]
+  map_smul' r x := LinearMap.ext fun y ↦ by simp [map_smul]
+
+@[simp, grind =]
+theorem regPathJoin_regularProj (V : Type*) (n m : ℕ) (ξ : PathSpace V n) (η : PathSpace V m) :
+    regPathJoin V n m (regularProj V n ξ) (regularProj V m η) =
+      regularProj V (n + m + 1) (pathJoin ξ η) := by
+  change (PathHomology.quotientIrregularEquiv ℝ V (n + m + 1)).symm
+      (PathHomology.regPathJoin ℝ V n m
+        (PathHomology.quotientIrregularEquiv ℝ V n (Submodule.Quotient.mk ξ))
+        (PathHomology.quotientIrregularEquiv ℝ V m (Submodule.Quotient.mk η))) =
+    Submodule.Quotient.mk (pathJoin ξ η)
+  rw [← (PathHomology.quotientIrregularEquiv ℝ V (n + m + 1)).symm_apply_apply
+      (Submodule.Quotient.mk (pathJoin ξ η)),
+    PathHomology.quotientIrregularEquiv_mk, PathHomology.quotientIrregularEquiv_mk,
+    PathHomology.quotientIrregularEquiv_mk, PathHomology.regPathJoin_toRegularPathSpace]
+  rfl
 
 /-- Two $\mathbb{R}$-linear maps out of `RegularPathSpace V n` are equal if they agree on all
 regular elementary basis paths `regElemPath p`. -/
@@ -402,32 +298,37 @@ theorem regularPathSpace_linearMap_ext {V : Type*} {n : ℕ} {M : Type*}
   have hcomp : φ.comp (regularPathSpaceEquiv V n).symm.toLinearMap =
       ψ.comp (regularPathSpaceEquiv V n).symm.toLinearMap :=
     Finsupp.lhom_ext' fun p ↦ LinearMap.ext fun r ↦ by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         Finsupp.lsingle_apply, regularPathSpaceEquiv_symm_single, map_smul, h p]
   ext x; simpa using DFunLike.congr_fun hcomp (regularPathSpaceEquiv V n x)
 
 /-- Canonical section $\mathcal{R}_n(V) \hookrightarrow \Lambda_n(V)$ sending $[e_p] \mapsto e_p$
 and landing in `regularSubmodule V n`. -/
-noncomputable def regularLift (V : Type*) (n : ℕ) : RegularPathSpace V n →ₗ[ℝ] PathSpace V n :=
-  (PathComplex.extendFromRegularLinear V n).comp (regularPathSpaceEquiv V n).toLinearMap
+@[expose] noncomputable def regularLift (V : Type*) (n : ℕ) :
+    RegularPathSpace V n →ₗ[ℝ] PathSpace V n :=
+  (PathHomology.ofRegularPathSpace ℝ V n).comp (regularPathSpaceEquiv V n).toLinearMap
 
 @[simp, grind =]
 theorem regularLift_regElemPath {V : Type*} {n : ℕ} (p : RegularElementaryPath V n) :
-    regularLift V n (regElemPath p) = elemPath p.1 := by
-  rw [regularLift, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
-    regularPathSpaceEquiv_regElemPath]
-  simp [PathComplex.extendFromRegularLinear, PathComplex.regularSubtypeEmb, elemPath_def]
+    regularLift V n (regElemPath p) = elemPath p.val := by
+  rw [regularLift, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    regularPathSpaceEquiv_regElemPath, ← PathHomology.regBasisElem_def]
+  exact PathHomology.ofRegularPathSpace_regBasisElem (R := ℝ) p
 
 /-- Every element in the image of `regularLift V n` lies in `regularSubmodule V n`. -/
 theorem regularLift_mem_regularSubmodule {V : Type*} {n : ℕ} (x : RegularPathSpace V n) :
-    regularLift V n x ∈ regularSubmodule V n := fun p hp ↦
-  Finsupp.embDomain_of_notMem_range (PathComplex.regularSubtypeEmb V n)
-    (regularPathSpaceEquiv V n x) p (by rintro ⟨q, rfl⟩; exact hp q.2)
+    regularLift V n x ∈ regularSubmodule V n :=
+  PathHomology.ofRegularPathSpace_mem_regularSubmodule (regularPathSpaceEquiv V n x)
 
 /-- `regularLift V n` is a right inverse section to `regularProj V n`. -/
 theorem regularProj_comp_regularLift (V : Type*) (n : ℕ) :
     regularProj V n ∘ₗ regularLift V n = LinearMap.id :=
-  LinearMap.ext fun x ↦ (regularPathSpaceEquiv V n).symm_apply_apply x
+  LinearMap.ext fun x ↦ by
+    change Submodule.Quotient.mk (p := PathHomology.irregularSubmodule ℝ V n)
+      (PathHomology.ofRegularPathSpace ℝ V n
+        (PathHomology.quotientIrregularEquiv ℝ V n x)) = x
+    rw [← PathHomology.quotientIrregularEquiv_symm_apply]
+    exact (PathHomology.quotientIrregularEquiv ℝ V n).symm_apply_apply x
 
 @[simp, grind =]
 theorem regularProj_regularLift (V : Type*) (n : ℕ) (x : RegularPathSpace V n) :
@@ -442,7 +343,7 @@ theorem regElemPath_ne_zero {V : Type*} {n : ℕ} (p : RegularElementaryPath V n
     regElemPath p ≠ 0 := fun h ↦ by
   have h1 := congrArg (regularLift V n) h
   rw [regularLift_regElemPath, map_zero] at h1
-  exact elemPath_ne_zero p.1 h1
+  exact elemPath_ne_zero p.val h1
 
 @[simp]
 theorem regElemPath_inj {V : Type*} {n : ℕ} {p q : RegularElementaryPath V n} :
@@ -462,18 +363,18 @@ theorem sub_regularLift_regularProj_mem_irregularSubmodule {V : Type*} {n : ℕ}
 theorem regularLift_regularProj_of_mem_regularSubmodule {V : Type*} {n : ℕ}
     {ξ : PathSpace V n} (hξ : ξ ∈ regularSubmodule V n) :
     regularLift V n (regularProj V n ξ) = ξ := by
-  have hbot : ξ - regularLift V n (regularProj V n ξ) ∈
-      irregularSubmodule V n ⊓ regularSubmodule V n :=
-    ⟨sub_regularLift_regularProj_mem_irregularSubmodule ξ,
-      Submodule.sub_mem _ hξ (regularLift_mem_regularSubmodule _)⟩
-  rw [irregularSubmodule_inf_regularSubmodule, Submodule.mem_bot, sub_eq_zero] at hbot
-  exact hbot.symm
+  change PathHomology.ofRegularPathSpace ℝ V n
+    (PathHomology.quotientIrregularEquiv ℝ V n
+      (Submodule.Quotient.mk (p := PathHomology.irregularSubmodule ℝ V n) ξ)) = ξ
+  rw [PathHomology.quotientIrregularEquiv_mk]
+  exact PathHomology.ofRegularPathSpace_toRegularPathSpace_of_mem_regularSubmodule hξ
 
 /-- Canonical inner product on $\mathcal{R}_n(V)$ transferred from $\Lambda_n(V)$ via
 `regularLift V n`. -/
-noncomputable def regularPathInner (V : Type*) (n : ℕ) :
+@[expose] noncomputable def regularPathInner (V : Type*) (n : ℕ) :
     RegularPathSpace V n →ₗ[ℝ] RegularPathSpace V n →ₗ[ℝ] ℝ :=
-  LinearMap.compl₁₂ (pathInner V n) (regularLift V n) (regularLift V n)
+  LinearMap.compl₁₂ (PathHomology.regPathInner V n)
+    (regularPathSpaceEquiv V n).toLinearMap (regularPathSpaceEquiv V n).toLinearMap
 
 theorem regularPathInner_def (V : Type*) (n : ℕ) (x y : RegularPathSpace V n) :
     regularPathInner V n x y = pathInner V n (regularLift V n x) (regularLift V n y) := rfl
@@ -504,9 +405,9 @@ theorem regularPathInner_self_eq_zero_iff {V : Type*} {n : ℕ} (x : RegularPath
 
 /-! ### $\mathbb{Z}$-graded casts, projections, lifts, and finite-set dimensions -/
 
-/-- Canonical $\mathbb{R}$-linear equivalence `RegularPathSpaceAt V i ≃ₗ[ℝ] RegularPathSpaceAt V j`
-for $i = j$. -/
-noncomputable def regularPathSpaceAtCast {V : Type*} {i j : ℤ} (h : i = j) :
+/-- Canonical $\mathbb{R}$-linear equivalence
+`RegularPathSpaceAt V i ≃ₗ[ℝ] RegularPathSpaceAt V j` for $i = j$. -/
+@[expose] noncomputable def regularPathSpaceAtCast {V : Type*} {i j : ℤ} (h : i = j) :
     RegularPathSpaceAt V i ≃ₗ[ℝ] RegularPathSpaceAt V j where
   toFun x := h ▸ x
   invFun x := h.symm ▸ x
@@ -524,7 +425,7 @@ theorem regularPathSpaceAtCast_rfl {V : Type*} {i : ℤ} (x : RegularPathSpaceAt
 
 /-- Canonical $\mathbb{R}$-linear equivalence
 `RegularPathSpace V m ≃ₗ[ℝ] RegularPathSpaceAt V (Int.ofNat m)`. -/
-noncomputable def regularPathSpaceAtOfNat (V : Type*) (m : ℕ) :
+@[expose] noncomputable def regularPathSpaceAtOfNat (V : Type*) (m : ℕ) :
     RegularPathSpace V m ≃ₗ[ℝ] RegularPathSpaceAt V (Int.ofNat m) :=
   LinearEquiv.refl ℝ (RegularPathSpace V m)
 
@@ -533,7 +434,7 @@ theorem regularPathSpaceAtOfNat_def (V : Type*) (m : ℕ) (x : RegularPathSpace 
 
 /-- Canonical $\mathbb{R}$-linear equivalence
 `EmptyPathSpace V ≃ₗ[ℝ] RegularPathSpaceAt V (Int.negSucc 0)`. -/
-noncomputable def regularPathSpaceAtNegOne (V : Type*) :
+@[expose] noncomputable def regularPathSpaceAtNegOne (V : Type*) :
     EmptyPathSpace V ≃ₗ[ℝ] RegularPathSpaceAt V (Int.negSucc 0) :=
   LinearEquiv.refl ℝ (EmptyPathSpace V)
 
@@ -542,7 +443,7 @@ theorem regularPathSpaceAtNegOne_def (V : Type*) (x : EmptyPathSpace V) :
 
 /-- Canonical $\mathbb{R}$-linear equivalence
 `RegularPathSpace V m ≃ₗ[ℝ] RegularPathSpaceAt V (((m + 1 : ℕ) : ℤ) - 1)`. -/
-noncomputable def regularPathSpaceAtSuccSubOne (V : Type*) (m : ℕ) :
+@[expose] noncomputable def regularPathSpaceAtSuccSubOne (V : Type*) (m : ℕ) :
     RegularPathSpace V m ≃ₗ[ℝ] RegularPathSpaceAt V (((m + 1 : ℕ) : ℤ) - 1) :=
   (regularPathSpaceAtOfNat V m).trans
     (regularPathSpaceAtCast (by rw [Int.ofNat_eq_natCast]; omega :
@@ -561,7 +462,7 @@ theorem regularPathSpaceAtSuccSubOne_self_symm (V : Type*) (m : ℕ)
 
 /-- Graded quotient projection `PathSpaceAt V k →ₗ[ℝ] RegularPathSpaceAt V k`
 for $k \in \mathbb{Z}$. -/
-noncomputable def regularProjAt (V : Type*) :
+@[expose] noncomputable def regularProjAt (V : Type*) :
     ∀ k : ℤ, PathSpaceAt V k →ₗ[ℝ] RegularPathSpaceAt V k
   | Int.ofNat n => regularProj V n
   | Int.negSucc 0 => LinearMap.id
@@ -578,8 +479,9 @@ theorem regularProjAt_negOne (V : Type*) : regularProjAt V (Int.negSucc 0) = Lin
 theorem regularProjAt_negSucc_succ (V : Type*) (k : ℕ) :
     regularProjAt V (Int.negSucc (k + 1)) = LinearMap.id := rfl
 
-/-- Graded canonical lift `RegularPathSpaceAt V k →ₗ[ℝ] PathSpaceAt V k` for $k \in \mathbb{Z}$. -/
-noncomputable def regularLiftAt (V : Type*) :
+/-- Graded canonical lift `RegularPathSpaceAt V k →ₗ[ℝ] PathSpaceAt V k`
+for $k \in \mathbb{Z}$. -/
+@[expose] noncomputable def regularLiftAt (V : Type*) :
     ∀ k : ℤ, RegularPathSpaceAt V k →ₗ[ℝ] PathSpaceAt V k
   | Int.ofNat n => regularLift V n
   | Int.negSucc 0 => LinearMap.id
@@ -632,53 +534,11 @@ theorem regularLiftAt_regularPathSpaceAtSuccSubOne (V : Type*) (m : ℕ)
     regularLiftAt_regularPathSpaceAtCast]
   rfl
 
-private def regularElementaryPathZeroEquiv (V : Type*) : RegularElementaryPath V 0 ≃ V where
-  toFun p := p.1 0
-  invFun v := ⟨fun _ ↦ v, isRegularPath_zero _⟩
-  left_inv p := by ext i; fin_cases i; rfl
-  right_inv _ := rfl
-
-private def regularElementaryPathSuccEquiv (V : Type*) (n : ℕ) :
-    RegularElementaryPath V (n + 1) ≃
-      Σ p : RegularElementaryPath V n, {v : V // v ≠ p.1 (Fin.last n)} where
-  toFun p :=
-    ⟨⟨fun i ↦ p.1 i.castSucc, fun i ↦ by
-      dsimp only
-      have hsucc : (i.castSucc).succ = (i.succ).castSucc := Fin.ext rfl
-      rw [← hsucc]; exact p.2 i.castSucc⟩,
-     ⟨p.1 (Fin.last (n + 1)), by
-      have hn := p.2 (Fin.last n)
-      rw [Fin.succ_last] at hn; exact hn.symm⟩⟩
-  invFun q :=
-    ⟨Fin.snoc q.1.1 q.2.1, fun i ↦ Fin.lastCases
-      (by rw [Fin.succ_last, Fin.snoc_castSucc, Fin.snoc_last]; exact q.2.2.symm)
-      (fun j ↦ by
-        have hsucc : (j.castSucc).succ = (j.succ).castSucc := Fin.ext rfl
-        rw [hsucc, Fin.snoc_castSucc, Fin.snoc_castSucc]; exact q.1.2 j) i⟩
-  left_inv p := by ext i; exact Fin.lastCases (by simp) (fun _ ↦ by simp) i
-  right_inv q := by rcases q with ⟨⟨_, _⟩, ⟨_, _⟩⟩; ext <;> simp
-
-private theorem card_regularElementaryPath (V : Type*) [Fintype V] [DecidableEq V] (n : ℕ) :
-    Fintype.card (RegularElementaryPath V n) = Fintype.card V * (Fintype.card V - 1) ^ n := by
-  induction n with
-  | zero => rw [Fintype.card_congr (regularElementaryPathZeroEquiv V), pow_zero, mul_one]
-  | succ n ih =>
-    rw [Fintype.card_congr (regularElementaryPathSuccEquiv V n), Fintype.card_sigma]
-    have hcard : ∀ p : RegularElementaryPath V n,
-        Fintype.card {v : V // v ≠ p.1 (Fin.last n)} = Fintype.card V - 1 := fun p ↦ by
-      have heq : {v : V // v = p.1 (Fin.last n)} ≃ Unit :=
-        ⟨fun _ ↦ (), fun _ ↦ ⟨p.1 (Fin.last n), rfl⟩,
-          fun ⟨_, hv⟩ ↦ Subtype.ext hv.symm, fun _ ↦ rfl⟩
-      rw [Fintype.card_subtype_compl, Fintype.card_congr heq, Fintype.card_punit]
-    simp only [hcard, Finset.sum_const, Finset.card_univ, smul_eq_mul, ih, pow_succ, mul_assoc]
-
 /-- When $V$ is finite, the dimension of $\mathcal{R}_n(V)$ over $\mathbb{R}$ equals
 $|V|(|V| - 1)^n$. -/
 theorem finrank_regularPathSpace (V : Type*) [Fintype V] (n : ℕ) :
-    Module.finrank ℝ (RegularPathSpace V n) = Fintype.card V * (Fintype.card V - 1) ^ n := by
-  classical
-  rw [(regularPathSpaceEquiv V n).finrank_eq, Module.finrank_finsupp_self,
-    card_regularElementaryPath]
+    Module.finrank ℝ (RegularPathSpace V n) = Fintype.card V * (Fintype.card V - 1) ^ n :=
+  (regularPathSpaceEquiv V n).finrank_eq.trans (PathHomology.finrank_regularPathSpace ℝ V n)
 
 /-! ### Separating and non-vacuity witnesses on `Fin 3` -/
 
@@ -686,14 +546,15 @@ theorem finrank_regularPathSpace (V : Type*) [Fintype V] (n : ℕ) :
 theorem irregularSubmodule_fin_three_one_ne_bot : irregularSubmodule (Fin 3) 1 ≠ ⊥ := by
   intro hbot
   have hmem : elemPath (![0, 0] : ElementaryPath (Fin 3) 1) ∈ irregularSubmodule (Fin 3) 1 :=
-    elemPath_mem_irregularSubmodule_of_not fun hreg ↦ absurd (hreg 0) (by decide)
+    elemPath_mem_irregularSubmodule_of_not fun hreg ↦
+      absurd ((isRegularPath_iff _).mp hreg 0) (by decide)
   rw [hbot, Submodule.mem_bot] at hmem; exact elemPath_ne_zero _ hmem
 
 /-- Separating witness: the regular $1$-path subspace $R_1(\mathrm{Fin}\, 3)$ is nonzero. -/
 theorem regularSubmodule_fin_three_one_ne_bot : regularSubmodule (Fin 3) 1 ≠ ⊥ := by
   intro hbot
   have hmem : elemPath (![0, 1] : ElementaryPath (Fin 3) 1) ∈ regularSubmodule (Fin 3) 1 :=
-    elemPath_mem_regularSubmodule_of fun i ↦ by fin_cases i; decide
+    elemPath_mem_regularSubmodule_of ((isRegularPath_iff _).mpr fun i ↦ by fin_cases i; decide)
   rw [hbot, Submodule.mem_bot] at hmem; exact elemPath_ne_zero _ hmem
 
 /-- Separating witness: $R_1(\mathrm{Fin}\, 3)$ is a proper subspace of
@@ -703,14 +564,15 @@ theorem regularSubmodule_fin_three_one_ne_top : regularSubmodule (Fin 3) 1 ≠ �
   have hmem : elemPath (![0, 0] : ElementaryPath (Fin 3) 1) ∈ regularSubmodule (Fin 3) 1 :=
     htop ▸ Submodule.mem_top
   have hirreg : ¬ IsRegularPath (![0, 0] : ElementaryPath (Fin 3) 1) :=
-    fun hreg ↦ absurd (hreg 0) (by decide)
-  have hzero := hmem _ hirreg
+    fun hreg ↦ absurd ((isRegularPath_iff _).mp hreg 0) (by decide)
+  have hzero := (mem_regularSubmodule_iff _).mp hmem _ hirreg
   rw [elemPath_apply_self] at hzero; exact one_ne_zero hzero
 
 /-- Non-vacuity witness: the regular quotient space $\mathcal{R}_1(\mathrm{Fin}\, 3)$ is
 nontrivial. -/
 theorem nontrivial_regularPathSpace_fin_three_one : Nontrivial (RegularPathSpace (Fin 3) 1) :=
-  ⟨⟨regElemPath ⟨![0, 1], fun i ↦ by fin_cases i; decide⟩, 0, regElemPath_ne_zero _⟩⟩
+  ⟨⟨regElemPath ⟨![0, 1], PathHomology.ElementaryPath.isRegular_iff.mpr fun i ↦ by
+    fin_cases i; decide⟩, 0, regElemPath_ne_zero _⟩⟩
 
 /-- Dimension witness: $\dim_{\mathbb{R}} \mathcal{R}_1(\mathrm{Fin}\, 3) = 6$. -/
 theorem finrank_regularPathSpace_fin_three_one :

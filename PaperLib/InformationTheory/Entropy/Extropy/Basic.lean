@@ -39,6 +39,8 @@ Sanfilippo, and Agrò (2015), and establishes its foundational properties:
   DOI `10.1007/978-0-387-34675-5`.
 - V. I. Bogachev, *Measure Theory. Vol. I, II*, Springer-Verlag, Berlin, 2007,
   DOI `10.1007/978-3-540-34514-5`, ISBN `978-3-540-34513-8`.
+* Osman Kamari, Francesco Buono, *On extropy of past lifetime distribution*, arXiv:2009.02056
+  (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -256,7 +258,7 @@ theorem extropy_expMeasure {r : ℝ} (hr : 0 < r) :
     rw [exponentialPDFReal, gammaPDFReal]
     by_cases hx : 0 ≤ x
     · rw [Set.indicator_of_mem hx, ite_eq_left hx, rpow_one, Gamma_one, div_one, sub_self,
-        rpow_zero, mul_one, mul_pow, ← Real.exp_nat_mul]
+        rpow_zero, mul_one, mul_pow, ← exp_natCast_mul]
       congr 2; push_cast; ring
     · rw [Set.indicator_of_notMem hx, ite_eq_right hx, zero_pow two_ne_zero]
   have hint_exp : ∫ x in Set.Ioi (0 : ℝ), Real.exp (-(2 * r) * x) = (2 * r)⁻¹ := by

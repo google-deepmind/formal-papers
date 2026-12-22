@@ -45,6 +45,11 @@ All results hold under standard Lean axioms.
 * `Asymptotics.norm_integral_cexp_nonstationary_linear_witness`: concrete non-stationary linear
   phase witness for $\psi(u) = u$ and $g(u) = 1$ on $[0, 1]$, illustrating exact $O(\Lambda^{-1})$
   endpoint evaluation when $\psi' \neq 0$.
+
+## References
+
+* Fedor Kuyanov, Alexey Slizkov, *Feynman checkers: number-theoretic properties*,
+  arXiv:2210.07306 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

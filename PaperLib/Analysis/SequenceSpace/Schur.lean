@@ -11,7 +11,8 @@ import Mathlib.Analysis.SpecificLimits.Basic
 This module develops discrete Schur's test for infinite matrices acting on Mathlib's `lp` sequence
 spaces ($1 \le p \le \infty$), exact Schur norm formulas and continuous linear operators for
 lower-triangular Toeplitz matrices, and weighted $\ell^p_w$ operator bounds realized on the
-canonical Banach BK-space `SequenceSpace.MatrixDomain (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p)`.
+canonical Banach BK-space `SequenceSpace.MatrixDomain (diagWeightMatrix w) hw
+(FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))`.
 
 Extended-real ($\mathbb{R}_{\ge 0 \infty}$) discrete Schur bounds are proved first without
 summability hypotheses via Hölder's inequality (`ENNReal.inner_le_weight_mul_Lp_of_nonneg`) and
@@ -41,6 +42,11 @@ Tonelli's series interchange (`tsum_comm`), and then specialized to complete nor
 * **Concrete witnesses**: `SequenceSpace.isSchurBounded_lowerTriangularToeplitz_invTwoPow`,
   `SequenceSpace.not_isSchurBounded_lowerTriangularToeplitz_constOne`, and `lp` unboundedness
   witnesses for constant-`1` lower-triangular Toeplitz matrices.
+
+## References
+
+* Philip J. Elias, Qiyu Sun, Nader Motee, *From Hamilton-Jacobi-Bellman to Riccati via Carleman:
+  The Scalar Case*, arXiv:2610.04873 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -367,7 +373,7 @@ private lemma schurApply_smul {C : α → β → 𝕜} {p : ℝ≥0∞}
     schurApply C (c • x) i = c * schurApply C x i := by
   rw [schurApply_def, schurApply_def, ← tsum_mul_left]
   refine tsum_congr fun j ↦ ?_
-  simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   ring
 
 private lemma norm_schurApply_le_rowSupNorm {C : α → β → 𝕜} (hC : HasBoundedRowSums C)
@@ -495,8 +501,8 @@ noncomputable def rowBoundedMatrixCLM (C : α → β → 𝕜) (hC : HasBoundedR
   LinearMap.mkContinuous
     { toFun x := ⟨schurApply C x, memℓp_infty ⟨(rowSupNorm C).toReal * ‖x‖, by
         rintro _ ⟨i, rfl⟩; exact norm_schurApply_le_rowSupNorm hC x i⟩⟩
-      map_add' x y := Subtype.ext (funext fun i ↦ schurApply_add hsum x y i)
-      map_smul' c x := Subtype.ext (funext fun i ↦ schurApply_smul c x i) }
+      map_add' x y := lp.ext (funext fun i ↦ schurApply_add hsum x y i)
+      map_smul' c x := lp.ext (funext fun i ↦ schurApply_smul c x i) }
     (rowSupNorm C).toReal
     fun x ↦ lp.norm_le_of_forall_le (by positivity) fun i ↦ norm_schurApply_le_rowSupNorm hC x i
 
@@ -520,8 +526,8 @@ noncomputable def colBoundedMatrixCLM (C : α → β → 𝕜) (hC : HasBoundedC
   LinearMap.mkContinuous
     { toFun x := ⟨schurApply C x, memℓp_of_tsum_enorm_rpow_le (by simp) (by positivity)
         (tsum_enorm_schurApply_le_colSupNorm hC x)⟩
-      map_add' x y := Subtype.ext (funext fun i ↦ schurApply_add hsum x y i)
-      map_smul' c x := Subtype.ext (funext fun i ↦ schurApply_smul c x i) }
+      map_add' x y := lp.ext (funext fun i ↦ schurApply_add hsum x y i)
+      map_smul' c x := lp.ext (funext fun i ↦ schurApply_smul c x i) }
     (colSupNorm C).toReal
     fun x ↦ lp_norm_le_of_tsum_enorm_rpow_le (by simp) (by positivity)
       (tsum_enorm_schurApply_le_colSupNorm hC x) _
@@ -549,8 +555,8 @@ noncomputable def schurMatrixCLM (C : α → β → 𝕜) (hC : IsSchurBounded C
       (rowAbsSum_lt_top_of_hasBoundedRowSums ((isSchurBounded_iff C).1 hC).1 i) z
   LinearMap.mkContinuous
     { toFun x := ⟨schurApply C x, (schurApply_memℓp_and_norm_le C hC p x).1⟩
-      map_add' x y := Subtype.ext (funext fun i ↦ schurApply_add hsum x y i)
-      map_smul' c x := Subtype.ext (funext fun i ↦ schurApply_smul c x i) }
+      map_add' x y := lp.ext (funext fun i ↦ schurApply_add hsum x y i)
+      map_smul' c x := lp.ext (funext fun i ↦ schurApply_smul c x i) }
     ((rowSupNorm C).toReal ^ (1 - p.toReal⁻¹) * (colSupNorm C).toReal ^ p.toReal⁻¹)
     fun x ↦ (schurApply_memℓp_and_norm_le C hC p x).2 _
 
@@ -954,15 +960,16 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 
 /-- **Weighted `ℓ^p_w` Schur theorem on `MatrixDomain`**: if `(w i * C i j * (w j)⁻¹)` is Schur
 bounded, then `C` acts continuously on the weighted BK-space
-`MatrixDomain (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p)` with operator norm at most
-`realSchurNorm (diagConjugate w C)`. -/
+`MatrixDomain (diagWeightMatrix w) hw (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))` with
+operator norm at most `realSchurNorm (diagConjugate w C)`. -/
 noncomputable def weightedSchurMatrixCLM {w : ℕ → 𝕜}
     (hw : IsTriangleMatrix (diagWeightMatrix w)) (C : ℕ → ℕ → 𝕜)
     (hC : IsSchurBounded (diagConjugate w C)) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    MatrixDomain (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p) →L[𝕜]
-      MatrixDomain (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p) :=
+    MatrixDomain (diagWeightMatrix w) hw (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) →L[𝕜]
+      MatrixDomain (diagWeightMatrix w) hw (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) :=
   let e := (matrixDomainLinearIsometryEquiv
-    (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p)).toContinuousLinearEquiv
+    (diagWeightMatrix w) hw
+    (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))).toContinuousLinearEquiv
   (e.symm.toContinuousLinearMap.comp (schurMatrixCLM (diagConjugate w C) hC p)).comp
     e.toContinuousLinearMap
 
@@ -971,21 +978,26 @@ noncomputable def weightedSchurMatrixCLM {w : ℕ → 𝕜}
 theorem weightedSchurMatrixCLM_apply {w : ℕ → 𝕜}
     (hw : IsTriangleMatrix (diagWeightMatrix w)) (C : ℕ → ℕ → 𝕜)
     (hC : IsSchurBounded (diagConjugate w C)) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (x : MatrixDomain (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p)) (i : ℕ) :
-    matrixDomainToSeqLM (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p)
+    (x : MatrixDomain (diagWeightMatrix w) hw (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)))
+    (i : ℕ) :
+    matrixDomainToSeqLM (diagWeightMatrix w) hw (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
         (weightedSchurMatrixCLM hw C hC p x) i =
-      ∑' j, C i j * matrixDomainToSeqLM (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p) x j := by
+      ∑' j, C i j * matrixDomainToSeqLM (diagWeightMatrix w) hw
+        (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) x j := by
   have hwi (k : ℕ) : w k ≠ 0 := (isTriangleMatrix_diagWeightMatrix_iff w).1 hw k
   have hx (j : ℕ) :
-      matrixDomainToSeqLM (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p) x j = (w j)⁻¹ * x.toTarget j := by
-    rw [matrixDomainToSeqLM_apply, matrixTransform_diagWeightMatrix_inv hw, lpToSeqLM_apply]
+      matrixDomainToSeqLM (diagWeightMatrix w) hw (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
+          x j =
+        (w j)⁻¹ * x.toTarget j := by
+    rw [matrixDomainToSeqLM_apply, matrixTransform_diagWeightMatrix_inv hw,
+      FunLike.coeLinearMap_apply]
   have hres :
-      matrixDomainToSeqLM (diagWeightMatrix w) hw (lpToSeqLM 𝕜 p)
+      matrixDomainToSeqLM (diagWeightMatrix w) hw (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
           (weightedSchurMatrixCLM hw C hC p x) i =
         (w i)⁻¹ * ∑' j, diagConjugate w C i j * x.toTarget j := by
     rw [weightedSchurMatrixCLM, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       matrixDomainToSeqLM_apply, matrixTransform_diagWeightMatrix_inv hw]
-    simp [lpToSeqLM_apply, schurMatrixCLM_apply]
+    simp [FunLike.coeLinearMap_apply, schurMatrixCLM_apply]
   rw [hres, ← tsum_mul_left]
   refine tsum_congr fun j ↦ ?_
   rw [hx j, diagConjugate_def]
@@ -1013,10 +1025,10 @@ noncomputable def weightedToeplitzSchurCLM {σ : ℝ} (hσ : 0 < σ) (a : ℕ �
     (ha : Summable fun k ↦ σ ^ k * ‖a k‖) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     MatrixDomain (diagWeightMatrix (geomWeightSeq (σ : 𝕜)))
       (isTriangleMatrix_diagWeightMatrix_geom (𝕜 := 𝕜) (by exact_mod_cast hσ.ne'))
-      (lpToSeqLM 𝕜 p) →L[𝕜]
+      (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) →L[𝕜]
     MatrixDomain (diagWeightMatrix (geomWeightSeq (σ : 𝕜)))
       (isTriangleMatrix_diagWeightMatrix_geom (𝕜 := 𝕜) (by exact_mod_cast hσ.ne'))
-      (lpToSeqLM 𝕜 p) :=
+      (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) :=
   weightedSchurMatrixCLM
     (isTriangleMatrix_diagWeightMatrix_geom (𝕜 := 𝕜) (by exact_mod_cast hσ.ne'))
     (lowerTriangularToeplitz a)
@@ -1033,14 +1045,15 @@ theorem weightedToeplitzSchurCLM_apply {σ : ℝ} (hσ : 0 < σ) (a : ℕ → �
     (ha : Summable fun k ↦ σ ^ k * ‖a k‖) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (x : MatrixDomain (diagWeightMatrix (geomWeightSeq (σ : 𝕜)))
       (isTriangleMatrix_diagWeightMatrix_geom (𝕜 := 𝕜) (by exact_mod_cast hσ.ne'))
-      (lpToSeqLM 𝕜 p)) (i : ℕ) :
+      (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))) (i : ℕ) :
     matrixDomainToSeqLM (diagWeightMatrix (geomWeightSeq (σ : 𝕜)))
         (isTriangleMatrix_diagWeightMatrix_geom (𝕜 := 𝕜) (by exact_mod_cast hσ.ne'))
-        (lpToSeqLM 𝕜 p) (weightedToeplitzSchurCLM (𝕜 := 𝕜) hσ a ha p x) i =
+        (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))
+        (weightedToeplitzSchurCLM (𝕜 := 𝕜) hσ a ha p x) i =
       ∑ j ∈ Finset.range (i + 1), a (i - j) *
         matrixDomainToSeqLM (diagWeightMatrix (geomWeightSeq (σ : 𝕜)))
           (isTriangleMatrix_diagWeightMatrix_geom (𝕜 := 𝕜) (by exact_mod_cast hσ.ne'))
-          (lpToSeqLM 𝕜 p) x j := by
+          (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) x j := by
   rw [weightedToeplitzSchurCLM, weightedSchurMatrixCLM_apply,
     tsum_eq_sum (s := Finset.range (i + 1))]
   · refine Finset.sum_congr rfl fun j hj ↦ ?_

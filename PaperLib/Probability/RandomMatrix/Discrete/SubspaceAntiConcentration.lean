@@ -55,7 +55,7 @@ private lemma exists_erase_vanishing_trivial {n : ℕ} (S : Submodule ℝ (Fin n
   by_contra hno
   push Not at hno
   have hex : ∀ j : T, ∃ v : S,
-      (∀ k ∈ T.erase j.1, (v : Fin n → ℝ) k = 0) ∧ (v : Fin n → ℝ) j.1 ≠ 0 := by
+      (∀ k ∈ T.erase j.val, (v : Fin n → ℝ) k = 0) ∧ (v : Fin n → ℝ) j.val ≠ 0 := by
     intro ⟨j, hjT⟩
     obtain ⟨x, hxS, hx_er, hx_ne⟩ := hno j hjT
     have hxj_ne : x j ≠ 0 := by
@@ -70,17 +70,17 @@ private lemma exists_erase_vanishing_trivial {n : ℕ} (S : Submodule ℝ (Fin n
   have hli : LinearIndependent ℝ v := by
     rw [Fintype.linearIndependent_iff]
     intro c hc j
-    have heval : (∑ i : T, c i • (v i : Fin n → ℝ)) j.1 = 0 := by
-      have hval : ((∑ i : T, c i • v i : S) : Fin n → ℝ) j.1 = 0 := by
+    have heval : (∑ i : T, c i • (v i : Fin n → ℝ)) j.val = 0 := by
+      have hval : ((∑ i : T, c i • v i : S) : Fin n → ℝ) j.val = 0 := by
         rw [hc]; rfl
       simpa using hval
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at heval
-    have hsingle : (∑ i : T, c i * (v i : Fin n → ℝ) j.1) = c j * (v j : Fin n → ℝ) j.1 := by
+    have hsingle : (∑ i : T, c i * (v i : Fin n → ℝ) j.val) = c j * (v j : Fin n → ℝ) j.val := by
       refine Finset.sum_eq_single j (fun i _ hij ↦ ?_)
         (fun hj_not ↦ absurd (Finset.mem_univ j) hj_not)
-      have hne_val : j.1 ≠ i.1 := fun h ↦ hij (Subtype.ext h.symm)
-      have hz : (v i : Fin n → ℝ) j.1 = 0 :=
-        hv_er i j.1 (Finset.mem_erase.mpr ⟨hne_val, j.2⟩)
+      have hne_val : j.val ≠ i.val := fun h ↦ hij (Subtype.ext h.symm)
+      have hz : (v i : Fin n → ℝ) j.val = 0 :=
+        hv_er i j.val (Finset.mem_erase.mpr ⟨hne_val, j.property⟩)
       rw [hz, mul_zero]
     rw [hsingle] at heval
     exact (mul_eq_zero.mp heval).resolve_right (hv_diag j)
@@ -137,7 +137,7 @@ theorem threePointCube_mem_submodule_le_pow_codim {n : ℕ} {β q : ℝ}
     rw [Finset.card_compl, Fintype.card_fin, hJ_card]
   let mergeFn : (J → Fin 3) × (Jc → Fin 3) ≃ (Fin n → Fin 3) :=
     { toFun := fun p j ↦ if hj : j ∈ J then p.1 ⟨j, hj⟩ else p.2 ⟨j, Finset.mem_compl.mpr hj⟩
-      invFun := fun κ ↦ (fun j ↦ κ j.1, fun j ↦ κ j.1)
+      invFun := fun κ ↦ (fun j ↦ κ j.val, fun j ↦ κ j.val)
       left_inv := fun ⟨p1, p2⟩ ↦ by
         ext ⟨j, hj⟩
         · simp [hj]
@@ -196,29 +196,29 @@ theorem threePointCube_mem_submodule_le_pow_codim {n : ℕ} {β q : ℝ}
       obtain ⟨x₀, hx₀⟩ : ∃ x₀ : Fin n → ℝ, ev (mergeFn (p1, p2₀)) = x₀ := ⟨_, rfl⟩
       rw [hx₀] at hp2₀
       have hunique : ∀ p2 : Jc → Fin 3, ev (mergeFn (p1, p2)) ∈ S →
-          ∀ j : Jc, threePointEval (z j.1) (a j.1) (c j.1) (p2 j) = x₀ j.1 := by
+          ∀ j : Jc, threePointEval (z j.val) (a j.val) (c j.val) (p2 j) = x₀ j.val := by
         intro p2 hp2 j
         have hdiff_mem : ev (mergeFn (p1, p2)) - x₀ ∈ S := S.sub_mem hp2 hp2₀
         have hvan : ∀ k ∈ J, (ev (mergeFn (p1, p2)) - x₀) k = 0 := fun k hk ↦ by
           rw [← hx₀]
           simp [ev, mergeFn, hk]
         have hzero := hJ_inj _ hdiff_mem hvan
-        have hj_eq : ev (mergeFn (p1, p2)) j.1 = x₀ j.1 :=
-          sub_eq_zero.mp (congr_fun hzero j.1)
-        have hj_not : j.1 ∉ J := Finset.mem_compl.mp j.2
+        have hj_eq : ev (mergeFn (p1, p2)) j.val = x₀ j.val :=
+          sub_eq_zero.mp (congr_fun hzero j.val)
+        have hj_not : j.val ∉ J := Finset.mem_compl.mp j.property
         simpa [ev, mergeFn, hj_not] using hj_eq
       calc
         (∑ p2 : Jc → Fin 3,
             if ev (mergeFn (p1, p2)) ∈ S then ∏ j : Jc, threePointWeight β (p2 j) else 0)
           ≤ ∑ p2 : Jc → Fin 3,
-              ∏ j : Jc, if threePointEval (z j.1) (a j.1) (c j.1) (p2 j) = x₀ j.1
+              ∏ j : Jc, if threePointEval (z j.val) (a j.val) (c j.val) (p2 j) = x₀ j.val
                 then threePointWeight β (p2 j) else 0 := by
               refine Finset.sum_le_sum fun p2 _ ↦ ?_
               by_cases hmem : ev (mergeFn (p1, p2)) ∈ S
               · simp only [hmem, ↓reduceIte]
                 have hall := hunique p2 hmem
                 have hprod_eq : (∏ j : Jc,
-                    if threePointEval (z j.1) (a j.1) (c j.1) (p2 j) = x₀ j.1
+                    if threePointEval (z j.val) (a j.val) (c j.val) (p2 j) = x₀ j.val
                       then threePointWeight β (p2 j) else 0) =
                     ∏ j : Jc, threePointWeight β (p2 j) :=
                   Finset.prod_congr rfl fun j _ ↦ by simp only [hall j, ↓reduceIte]
@@ -229,17 +229,17 @@ theorem threePointCube_mem_submodule_le_pow_codim {n : ℕ} {β q : ℝ}
                   · exact threePointWeight_nonneg hβ0 hβ1 _
                   · exact le_rfl
         _ = ∏ j : Jc, ∑ k : Fin 3,
-              if threePointEval (z j.1) (a j.1) (c j.1) k = x₀ j.1
+              if threePointEval (z j.val) (a j.val) (c j.val) k = x₀ j.val
                 then threePointWeight β k else 0 :=
               (Fintype.prod_sum (fun (j : Jc) (k : Fin 3) ↦
-                if threePointEval (z j.1) (a j.1) (c j.1) k = x₀ j.1
+                if threePointEval (z j.val) (a j.val) (c j.val) k = x₀ j.val
                   then threePointWeight β k else 0)).symm
         _ ≤ ∏ _j : Jc, q := Finset.prod_le_prod₀
               (fun j _ ↦ Finset.sum_nonneg fun k _ ↦ by
                 split_ifs
                 · exact threePointWeight_nonneg hβ0 hβ1 k
                 · exact le_rfl)
-              (fun j _ ↦ by convert hcoord_le j.1 (x₀ j.1))
+              (fun j _ ↦ by convert hcoord_le j.val (x₀ j.val))
         _ = q ^ Jc.card := by simp
     · push Not at hex
       have h0 : (∑ p2 : Jc → Fin 3,
@@ -398,10 +398,10 @@ lemma sum_coupledWeight_resample_snd {n : ℕ} {α α₀ : ℝ}
     intro u₁ G
     let splitEqv : ({i : Fin n // i ≠ i₀} → (Fin n → Fin 3)) × (Fin n → Fin 3) ≃ RowCube n :=
       { toFun := fun p i ↦ if h : i = i₀ then p.2 else p.1 ⟨i, h⟩
-        invFun := fun u ↦ (fun i ↦ u i.1, u i₀)
+        invFun := fun u ↦ (fun i ↦ u i.val, u i₀)
         left_inv := fun ⟨p1, p2⟩ ↦ by
           ext i
-          · simp [i.2]
+          · simp [i.property]
           · simp
         right_inv := fun u ↦ by
           ext i; by_cases h : i = i₀ <;> simp [h] }
@@ -635,12 +635,12 @@ section OdlyzkoAndStopping
 lemma not_linearIndependent_insert_imp {V : Type*} [AddCommGroup V] [Module ℝ V]
     {n : ℕ} {I' : Finset (Fin n)} {i₀ : Fin n} (hi₀ : i₀ ∉ I')
     (f : Fin n → V)
-    (hdep : ¬ LinearIndependent ℝ (fun i : ↥(insert i₀ I') ↦ f i.1)) :
-    ¬ LinearIndependent ℝ (fun i : ↥I' ↦ f i.1) ∨
-      (LinearIndependent ℝ (fun i : ↥I' ↦ f i.1) ∧
-        f i₀ ∈ Submodule.span ℝ (Set.range fun i : ↥I' ↦ f i.1)) := by
+    (hdep : ¬ LinearIndependent ℝ (fun i : ↥(insert i₀ I') ↦ f i.val)) :
+    ¬ LinearIndependent ℝ (fun i : ↥I' ↦ f i.val) ∨
+      (LinearIndependent ℝ (fun i : ↥I' ↦ f i.val) ∧
+        f i₀ ∈ Submodule.span ℝ (Set.range fun i : ↥I' ↦ f i.val)) := by
   classical
-  by_cases hli : LinearIndependent ℝ (fun i : ↥I' ↦ f i.1)
+  by_cases hli : LinearIndependent ℝ (fun i : ↥I' ↦ f i.val)
   · right
     refine ⟨hli, ?_⟩
     by_contra hnot_mem
@@ -649,10 +649,10 @@ lemma not_linearIndependent_insert_imp {V : Type*} [AddCommGroup V] [Module ℝ 
     intro c hc
     let i₀' : ↥(insert i₀ I') := ⟨i₀, Finset.mem_insert_self i₀ I'⟩
     let emb : ↥I' ↪ ↥(insert i₀ I') :=
-      ⟨fun i ↦ ⟨i.1, Finset.mem_insert_of_mem i.2⟩,
+      ⟨fun i ↦ ⟨i.val, Finset.mem_insert_of_mem i.property⟩,
         fun a b h ↦ Subtype.ext (congr_arg (Subtype.val : ↥(insert i₀ I') → Fin n) h)⟩
-    have hsplit : (∑ i : ↥(insert i₀ I'), c i • f i.1) =
-        c i₀' • f i₀ + ∑ i : ↥I', c (emb i) • f i.1 := by
+    have hsplit : (∑ i : ↥(insert i₀ I'), c i • f i.val) =
+        c i₀' • f i₀ + ∑ i : ↥I', c (emb i) • f i.val := by
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀')]
       congr 1
       have herase : Finset.univ.erase i₀' = Finset.univ.map emb := by
@@ -673,8 +673,8 @@ lemma not_linearIndependent_insert_imp {V : Type*} [AddCommGroup V] [Module ℝ 
     have hc0 : c i₀' = 0 := by
       by_contra hne0
       apply hnot_mem
-      have hfi₀ : f i₀ = ∑ i : ↥I', (-(c i₀')⁻¹ * c (emb i)) • f i.1 := by
-        have h1 : c i₀' • f i₀ = - ∑ i : ↥I', c (emb i) • f i.1 :=
+      have hfi₀ : f i₀ = ∑ i : ↥I', (-(c i₀')⁻¹ * c (emb i)) • f i.val := by
+        have h1 : c i₀' • f i₀ = - ∑ i : ↥I', c (emb i) • f i.val :=
           eq_neg_of_add_eq_zero_left hc
         have h2 := congr_arg (fun v ↦ (c i₀')⁻¹ • v) h1
         simp only [smul_smul, inv_mul_cancel₀ hne0, one_smul, smul_neg, Finset.smul_sum] at h2
@@ -694,8 +694,8 @@ lemma not_linearIndependent_insert_imp {V : Type*} [AddCommGroup V] [Module ℝ 
 lemma linearIndependent_insert_notMem_imp {V : Type*} [AddCommGroup V] [Module ℝ V]
     {n : ℕ} {I' : Finset (Fin n)} {i₀ : Fin n} (hi₀ : i₀ ∉ I')
     (f : Fin n → V)
-    (hmem : f i₀ ∈ Submodule.span ℝ (Set.range fun i : ↥I' ↦ f i.1)) :
-    ¬ LinearIndependent ℝ (fun i : ↥(insert i₀ I') ↦ f i.1) := by
+    (hmem : f i₀ ∈ Submodule.span ℝ (Set.range fun i : ↥I' ↦ f i.val)) :
+    ¬ LinearIndependent ℝ (fun i : ↥(insert i₀ I') ↦ f i.val) := by
   classical
   intro hli
   rw [linearIndependent_iff_notMem_span] at hli
@@ -749,7 +749,7 @@ private noncomputable def greedyPivotSteps {V : Type*} [AddCommGroup V] [Module 
 
 private lemma linearIndependent_greedyPivotSteps {V : Type*} [AddCommGroup V] [Module ℝ V]
     {m' : ℕ} (u : Fin m' → V) :
-    LinearIndependent ℝ (fun g : ↥(greedyPivotSteps u) ↦ u g.1) := by
+    LinearIndependent ℝ (fun g : ↥(greedyPivotSteps u) ↦ u g.val) := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro c hc
@@ -761,33 +761,33 @@ private lemma linearIndependent_greedyPivotSteps {V : Type*} [AddCommGroup V] [M
   let g_max : ↥(greedyPivotSteps u) := suppC.max' hne
   have hg_max_mem : g_max ∈ suppC := Finset.max'_mem suppC hne
   have hcg_ne : c g_max ≠ 0 := (Finset.mem_filter.mp hg_max_mem).2
-  have hsum_supp : (∑ g ∈ suppC, c g • u g.1) = 0 := by
+  have hsum_supp : (∑ g ∈ suppC, c g • u g.val) = 0 := by
     rw [← hc]
     refine Finset.sum_subset (Finset.subset_univ _) fun g _ hg ↦ ?_
     have hc0 : c g = 0 := by simpa [suppC] using hg
     simp [hc0]
   rw [← Finset.add_sum_erase suppC _ hg_max_mem] at hsum_supp
-  have hu_eq : u g_max.1 = ∑ g ∈ suppC.erase g_max, (- (c g_max)⁻¹ * c g) • u g.1 := by
-    have h1 : c g_max • u g_max.1 = - ∑ g ∈ suppC.erase g_max, c g • u g.1 :=
+  have hu_eq : u g_max.val = ∑ g ∈ suppC.erase g_max, (- (c g_max)⁻¹ * c g) • u g.val := by
+    have h1 : c g_max • u g_max.val = - ∑ g ∈ suppC.erase g_max, c g • u g.val :=
       eq_neg_of_add_eq_zero_left hsum_supp
     have h2 := congr_arg (fun v ↦ (c g_max)⁻¹ • v) h1
     simp only [smul_smul, inv_mul_cancel₀ hcg_ne, one_smul, smul_neg, Finset.smul_sum] at h2
     rw [h2, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
     rw [← neg_smul, neg_mul]
-  have hu_mem : u g_max.1 ∈ Submodule.span ℝ (u '' {s : Fin m' | s < g_max.1}) := by
+  have hu_mem : u g_max.val ∈ Submodule.span ℝ (u '' {s : Fin m' | s < g_max.val}) := by
     rw [hu_eq]
     refine Submodule.sum_mem _ fun g hg ↦ Submodule.smul_mem _ _ (Submodule.subset_span ?_)
     obtain ⟨hg_ne, hg_supp⟩ := Finset.mem_erase.mp hg
     have hle : g ≤ g_max := Finset.le_max' suppC g hg_supp
-    have hlt : g.1 < g_max.1 := lt_of_le_of_ne hle fun h ↦ hg_ne (Subtype.ext h)
-    exact ⟨g.1, hlt, rfl⟩
-  have hnot_mem : u g_max.1 ∉ Submodule.span ℝ (u '' {s : Fin m' | s < g_max.1}) :=
-    (Finset.mem_filter.mp g_max.2).2
+    have hlt : g.val < g_max.val := lt_of_le_of_ne hle fun h ↦ hg_ne (Subtype.ext h)
+    exact ⟨g.val, hlt, rfl⟩
+  have hnot_mem : u g_max.val ∉ Submodule.span ℝ (u '' {s : Fin m' | s < g_max.val}) :=
+    (Finset.mem_filter.mp g_max.property).2
   exact hnot_mem hu_mem
 
 private def resLinearMap {n : ℕ} (T : Finset (Fin n)) : (Fin n → ℝ) →ₗ[ℝ] (T → ℝ) where
-  toFun x j := x j.1
+  toFun x j := x j.val
   map_add' _ _ := rfl
   map_smul' c x := by ext j; simp
 
@@ -802,7 +802,7 @@ private lemma codim_comap_restrict_ge_one {n : ℕ} (T : Finset (Fin n))
   rw [hrange_res, finrank_top, Module.finrank_pi, Fintype.card_coe,
     Module.finrank_pi, Fintype.card_fin] at hrn_full
   let fU : ↥(U.comap (resLinearMap T)) →ₗ[ℝ] U :=
-    { toFun := fun x ↦ ⟨resLinearMap T x.1, x.2⟩
+    { toFun := fun x ↦ ⟨resLinearMap T x.val, x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ by ext j; rfl }
   have hfU_surj : Function.Surjective fU := fun ⟨y, hy⟩ ↦ by
@@ -811,8 +811,8 @@ private lemma codim_comap_restrict_ge_one {n : ℕ} (T : Finset (Fin n))
   have hker_le :
       Module.finrank ℝ (LinearMap.ker fU) ≤ Module.finrank ℝ (LinearMap.ker (resLinearMap T)) := by
     let incl : ↥(LinearMap.ker fU) →ₗ[ℝ] ↥(LinearMap.ker (resLinearMap T)) :=
-      { toFun := fun x ↦ ⟨x.1.1, by
-          have hx0 : fU x.1 = 0 := x.2
+      { toFun := fun x ↦ ⟨x.val.val, by
+          have hx0 : fU x.val = 0 := x.property
           exact congr_arg (Subtype.val : U → (T → ℝ)) hx0⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ by ext j; rfl }
@@ -848,11 +848,11 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
     (Finset.univ : Finset (Fin m')).powerset.filter (fun G ↦ G.card < s₀)
   let prefSpan : (T : Finset (Fin n)) → Fin m' → RowCube n × RowCube n → Submodule ℝ (T → ℝ) :=
     fun T t ω ↦ Submodule.span ℝ
-      ((fun s : Fin m' ↦ resLinearMap T (hybridRowVec Z A C W_set ω (eqvI s).1)) '' {s | s < t})
+      ((fun s : Fin m' ↦ resLinearMap T (hybridRowVec Z A C W_set ω (eqvI s).val)) '' {s | s < t})
   let pairEvent : Finset (Fin n) × Finset (Fin m') → Set (RowCube n × RowCube n) := fun ⟨T, G⟩ ↦
     {ω | ∀ t : Fin m', t ∉ G →
       Module.finrank ℝ (prefSpan T t ω) < T.card ∧
-        hybridRowVec Z A C W_set ω (eqvI t).1 ∈ (prefSpan T t ω).comap (resLinearMap T)}
+        hybridRowVec Z A C W_set ω (eqvI t).val ∈ (prefSpan T t ω).comap (resLinearMap T)}
   -- 1. Every sparse-orthogonal witness lands in `pairEvent (T, G)` for some `(T, G) ∈ TFam ×ˢ GFam`
   have hsub_union :
       {ω | ∃ w : Fin n → ℝ, w ≠ 0 ∧
@@ -866,10 +866,10 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
     obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin n, w j₀ ≠ 0 := Function.ne_iff.mp hw_ne
     have hj₀T : j₀ ∈ T := Finset.mem_filter.mpr ⟨Finset.mem_univ j₀, hj₀⟩
     let wForm : (T → ℝ) →ₗ[ℝ] ℝ :=
-      { toFun := fun u : T → ℝ ↦ ∑ j : T, w j.1 * u j
+      { toFun := fun u : T → ℝ ↦ ∑ j : T, w j.val * u j
         map_add' := fun x y ↦ by simp [mul_add, Finset.sum_add_distrib]
         map_smul' := fun c x ↦ by
-          change (∑ j : T, w j.1 * (c * x j)) = c * ∑ j : T, w j.1 * x j
+          change (∑ j : T, w j.val * (c * x j)) = c * ∑ j : T, w j.val * x j
           rw [Finset.mul_sum]
           exact Finset.sum_congr rfl fun j _ ↦ by ring }
     let Hw : Submodule ℝ (T → ℝ) := LinearMap.ker wForm
@@ -877,17 +877,17 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
       intro htop
       let e₀ : T → ℝ := Pi.single ⟨j₀, hj₀T⟩ 1
       have hmem : e₀ ∈ Hw := htop ▸ Submodule.mem_top
-      change (∑ j : T, w j.1 * e₀ j) = 0 at hmem
+      change (∑ j : T, w j.val * e₀ j) = 0 at hmem
       simp [e₀, Pi.single_apply, hj₀] at hmem
     have hHw_dim : Module.finrank ℝ Hw < T.card := by
       have hlt := Submodule.finrank_lt hHw_ne_top
       simpa [Module.finrank_pi, Fintype.card_coe] using hlt
     let uSeq : Fin m' → (T → ℝ) :=
-      fun t ↦ resLinearMap T (hybridRowVec Z A C W_set ω (eqvI t).1)
+      fun t ↦ resLinearMap T (hybridRowVec Z A C W_set ω (eqvI t).val)
     have hu_in_Hw : ∀ t : Fin m', uSeq t ∈ Hw := fun t ↦ by
-      change (∑ j : T, w j.1 * hybridRowVec Z A C W_set ω (eqvI t).1 j.1) = 0
-      rw [Finset.sum_coe_sort T (fun x ↦ w x * hybridRowVec Z A C W_set ω (eqvI t).1 x)]
-      have hfull := hw_orth (eqvI t).1 (eqvI t).2
+      change (∑ j : T, w j.val * hybridRowVec Z A C W_set ω (eqvI t).val j.val) = 0
+      rw [Finset.sum_coe_sort T (fun x ↦ w x * hybridRowVec Z A C W_set ω (eqvI t).val x)]
+      have hfull := hw_orth (eqvI t).val (eqvI t).property
       rw [← hfull]
       refine Finset.sum_subset (Finset.subset_univ T) fun j _ hj ↦ ?_
       have hw0 : w j = 0 := by simpa [T] using hj
@@ -897,7 +897,7 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
       Submodule.span_le.mpr (by rintro _ ⟨t, rfl⟩; exact hu_in_Hw t)
     have hG_card : G.card < s₀ := by
       have hli_u := linearIndependent_greedyPivotSteps uSeq
-      let uSub : ↥G → ↥Hw := fun g ↦ ⟨uSeq g.1, hu_in_Hw g.1⟩
+      let uSub : ↥G → ↥Hw := fun g ↦ ⟨uSeq g.val, hu_in_Hw g.val⟩
       have hli_Hw : LinearIndependent ℝ uSub := by
         rw [Fintype.linearIndependent_iff] at hli_u ⊢
         intro c hc
@@ -929,7 +929,7 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
     let stepEvent : ℕ → Set (RowCube n × RowCube n) := fun k ↦
       {ω | ∀ t : Fin m', t.val < k → t ∉ G →
         Module.finrank ℝ (prefSpan T t ω) < T.card ∧
-          hybridRowVec Z A C W_set ω (eqvI t).1 ∈ (prefSpan T t ω).comap (resLinearMap T)}
+          hybridRowVec Z A C W_set ω (eqvI t).val ∈ (prefSpan T t ω).comap (resLinearMap T)}
     have hstep_ind : ∀ k : ℕ, (hk : k ≤ m') →
         coupledProb α α₀ (stepEvent k) ≤
           qMax ^ ((Finset.univ.filter fun t : Fin m' ↦ t.val < k ∧ t ∉ G).card) := by
@@ -942,14 +942,14 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
       | succ k ih =>
         have hk_lt : k < m' := hk
         let t₀ : Fin m' := ⟨k, hk_lt⟩
-        let i₀ : Fin n := (eqvI t₀).1
+        let i₀ : Fin n := (eqvI t₀).val
         have hpref_inv_snd : ∀ s : Fin m', s ≤ t₀ → ∀ ω κ,
             prefSpan T s (ω.1, Function.update ω.2 i₀ κ) = prefSpan T s ω := by
           intro s hs ω κ
           dsimp [prefSpan]
           congr 1; ext v; simp only [Set.mem_image]
           refine exists_congr fun r ↦ and_congr_right fun hr ↦ ?_
-          have hne_r : (eqvI r).1 ≠ i₀ := fun h ↦ by
+          have hne_r : (eqvI r).val ≠ i₀ := fun h ↦ by
             have heq : r = t₀ := eqvI.injective (Subtype.ext h)
             have hr_lt : r < t₀ := lt_of_lt_of_le hr hs
             exact hr_lt.ne heq
@@ -960,7 +960,7 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
           dsimp [prefSpan]
           congr 1; ext v; simp only [Set.mem_image]
           refine exists_congr fun r ↦ and_congr_right fun hr ↦ ?_
-          have hne_r : (eqvI r).1 ≠ i₀ := fun h ↦ by
+          have hne_r : (eqvI r).val ≠ i₀ := fun h ↦ by
             have heq : r = t₀ := eqvI.injective (Subtype.ext h)
             have hr_lt : r < t₀ := lt_of_lt_of_le hr hs
             exact hr_lt.ne heq
@@ -1006,7 +1006,7 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
             have hstep_iff : (ω.1, Function.update ω.2 i₀ κ) ∈ stepEvent k ↔ ω ∈ stepEvent k := by
               refine forall_congr' fun t ↦ imp_congr_right fun ht_lt ↦ imp_congr_right fun _ ↦ ?_
               have hle_t₀ : t ≤ t₀ := Fin.le_def.mpr ht_lt.le
-              have hne_t : (eqvI t).1 ≠ i₀ := fun h ↦ by
+              have hne_t : (eqvI t).val ≠ i₀ := fun h ↦ by
                 have heq : t = t₀ := eqvI.injective (Subtype.ext h)
                 exact ht_lt.ne (congr_arg Fin.val heq)
               rw [hpref_inv_snd t hle_t₀ ω κ, hybridRowVec_update_snd_of_ne Z A C W_set ω hne_t κ]
@@ -1016,11 +1016,11 @@ lemma coupledProb_exists_sparse_orth_le {n s₀ : ℕ} (hn1 : 1 ≤ n) (hs₀ : 
             have hstep_iff : (Function.update ω.1 i₀ κ, ω.2) ∈ stepEvent k ↔ ω ∈ stepEvent k := by
               refine forall_congr' fun t ↦ imp_congr_right fun ht_lt ↦ imp_congr_right fun _ ↦ ?_
               have hle_t₀ : t ≤ t₀ := Fin.le_def.mpr ht_lt.le
-              have hne_t : (eqvI t).1 ≠ i₀ := fun h ↦ by
+              have hne_t : (eqvI t).val ≠ i₀ := fun h ↦ by
                 have heq : t = t₀ := eqvI.injective (Subtype.ext h)
                 exact ht_lt.ne (congr_arg Fin.val heq)
-              have hrow_eq : hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) (eqvI t).1 =
-                  hybridRowVec Z A C W_set ω (eqvI t).1 := by
+              have hrow_eq : hybridRowVec Z A C W_set (Function.update ω.1 i₀ κ, ω.2) (eqvI t).val =
+                  hybridRowVec Z A C W_set ω (eqvI t).val := by
                 simp [hybridRowVec, Function.update_of_ne hne_t]
               rw [hpref_inv_fst t hle_t₀ ω κ, hrow_eq]
             exact and_congr hstep_iff (by rw [hpref_inv_fst t₀ le_rfl ω κ])

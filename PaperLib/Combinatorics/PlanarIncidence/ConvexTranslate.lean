@@ -397,14 +397,14 @@ private noncomputable def consecCurveEdgeSet (P : Finset R2) (ℓ : Set R2) :
 private lemma consecCurveEdgeSet_endpoints_mem {f : ℝ → ℝ} {P : Finset R2} {ℓ : Set R2}
     (hℓ : ∃ u : R2, ℓ = Real.convexTranslateCurve f u) {u v : {p : R2 // p ∈ P}}
     (he : s(u, v) ∈ consecCurveEdgeSet P ℓ) :
-    u.1 ∈ ℓ ∧ v.1 ∈ ℓ ∧ u ≠ v ∧
-      (∀ w : {p : R2 // p ∈ P}, w.1 ∈ ℓ →
-        ¬ (min u.1.1 v.1.1 < w.1.1 ∧ w.1.1 < max u.1.1 v.1.1)) ∧
+    u.val ∈ ℓ ∧ v.val ∈ ℓ ∧ u ≠ v ∧
+      (∀ w : {p : R2 // p ∈ P}, w.val ∈ ℓ →
+        ¬ (min u.val.1 v.val.1 < w.val.1 ∧ w.val.1 < max u.val.1 v.val.1)) ∧
       ∃ (i : ℕ) (hi : i + 1 < (sortedOnCurve P ℓ).length) (ha : _) (hb : _),
         s(u, v) = s(⟨(sortedOnCurve P ℓ)[i]'(Nat.lt_of_succ_lt hi), ha⟩,
           ⟨(sortedOnCurve P ℓ)[i + 1]'hi, hb⟩) ∧
-          min u.1.1 v.1.1 = ((sortedOnCurve P ℓ)[i]'(Nat.lt_of_succ_lt hi)).1 ∧
-          max u.1.1 v.1.1 = ((sortedOnCurve P ℓ)[i + 1]'hi).1 := by
+          min u.val.1 v.val.1 = ((sortedOnCurve P ℓ)[i]'(Nat.lt_of_succ_lt hi)).1 ∧
+          max u.val.1 v.val.1 = ((sortedOnCurve P ℓ)[i + 1]'hi).1 := by
   obtain ⟨hmem, -, hpw_list⟩ := sortedOnCurve_spec P hℓ
   rcases he with ⟨i, hi, haP, hbP, heq⟩
   set S := sortedOnCurve P ℓ
@@ -414,9 +414,9 @@ private lemma consecCurveEdgeSet_endpoints_mem {f : ℝ → ℝ} {P : Finset R2}
   have hpw := List.pairwise_iff_getElem.mp hpw_list
   have hab_lt : a.1 < b.1 := hpw i (i + 1) _ hi (Nat.lt_succ_self i)
   have hab_ne : a ≠ b := fun h ↦ ne_of_lt hab_lt (congrArg Prod.fst h)
-  have hno : ∀ w : {p : R2 // p ∈ P}, w.1 ∈ ℓ → ¬ (a.1 < w.1.1 ∧ w.1.1 < b.1) := by
+  have hno : ∀ w : {p : R2 // p ∈ P}, w.val ∈ ℓ → ¬ (a.1 < w.val.1 ∧ w.val.1 < b.1) := by
     intro w hw ⟨h1, h2⟩
-    obtain ⟨k, hk, hwk⟩ := List.mem_iff_getElem.mp ((hmem w.1).mpr ⟨w.2, hw⟩)
+    obtain ⟨k, hk, hwk⟩ := List.mem_iff_getElem.mp ((hmem w.val).mpr ⟨w.property, hw⟩)
     have hki : i < k := by
       by_contra hle
       rcases eq_or_lt_of_le (Nat.le_of_not_lt hle) with rfl | hlt
@@ -429,16 +429,16 @@ private lemma consecCurveEdgeSet_endpoints_mem {f : ℝ → ℝ} {P : Finset R2}
       · exact lt_asymm h2 (hwk ▸ hpw (i + 1) k hi hk hlt)
     omega
   rcases Sym2.eq_iff.mp heq with ⟨hu, hv⟩ | ⟨hu, hv⟩
-  · have hu1 : u.1 = a := congrArg Subtype.val hu; have hv1 : v.1 = b := congrArg Subtype.val hv
-    have hmin : min u.1.1 v.1.1 = a.1 := by rw [hu1, hv1, min_eq_left hab_lt.le]
-    have hmax : max u.1.1 v.1.1 = b.1 := by rw [hu1, hv1, max_eq_right hab_lt.le]
+  · have hu1 : u.val = a := congrArg Subtype.val hu; have hv1 : v.val = b := congrArg Subtype.val hv
+    have hmin : min u.val.1 v.val.1 = a.1 := by rw [hu1, hv1, min_eq_left hab_lt.le]
+    have hmax : max u.val.1 v.val.1 = b.1 := by rw [hu1, hv1, max_eq_right hab_lt.le]
     exact ⟨hu1 ▸ haL, hv1 ▸ hbL,
       fun h ↦ hab_ne (hu1.symm.trans ((congrArg Subtype.val h).trans hv1)),
       fun w hw ↦ by rw [hmin, hmax]; exact hno w hw,
       i, hi, haP, hbP, heq, hmin, hmax⟩
-  · have hu1 : u.1 = b := congrArg Subtype.val hu; have hv1 : v.1 = a := congrArg Subtype.val hv
-    have hmin : min u.1.1 v.1.1 = a.1 := by rw [hu1, hv1, min_eq_right hab_lt.le]
-    have hmax : max u.1.1 v.1.1 = b.1 := by rw [hu1, hv1, max_eq_left hab_lt.le]
+  · have hu1 : u.val = b := congrArg Subtype.val hu; have hv1 : v.val = a := congrArg Subtype.val hv
+    have hmin : min u.val.1 v.val.1 = a.1 := by rw [hu1, hv1, min_eq_right hab_lt.le]
+    have hmax : max u.val.1 v.val.1 = b.1 := by rw [hu1, hv1, max_eq_left hab_lt.le]
     exact ⟨hu1 ▸ hbL, hv1 ▸ haL,
       fun h ↦ hab_ne (hv1.symm.trans ((congrArg Subtype.val h.symm).trans hu1)),
       fun w hw ↦ by rw [hmin, hmax]; exact hno w hw,
@@ -452,9 +452,9 @@ private lemma ncard_consecCurveEdgeSet {f : ℝ → ℝ} (P : Finset R2) {ℓ : 
     rw [hlen]; congr 1; ext p; simp
   rw [← hlen']
   let g : Fin ((sortedOnCurve P ℓ).length - 1) → Sym2 {p : R2 // p ∈ P} := fun i ↦
-    let hi : i.1 + 1 < (sortedOnCurve P ℓ).length := by omega
-    let a := (sortedOnCurve P ℓ)[i.1]'(Nat.lt_of_succ_lt hi)
-    let b := (sortedOnCurve P ℓ)[i.1 + 1]'hi
+    let hi : i.val + 1 < (sortedOnCurve P ℓ).length := by omega
+    let a := (sortedOnCurve P ℓ)[i.val]'(Nat.lt_of_succ_lt hi)
+    let b := (sortedOnCurve P ℓ)[i.val + 1]'hi
     s(⟨a, ((hmem a).mp (List.getElem_mem _)).1⟩, ⟨b, ((hmem b).mp (List.getElem_mem _)).1⟩)
   have hrange : consecCurveEdgeSet P ℓ = Set.range g := by
     ext e; constructor
@@ -463,22 +463,22 @@ private lemma ncard_consecCurveEdgeSet {f : ℝ → ℝ} (P : Finset R2) {ℓ : 
   have hpw := List.pairwise_iff_getElem.mp hpw_list
   have hginj : Function.Injective g := by
     intro i j hij
-    have hi : i.1 + 1 < (sortedOnCurve P ℓ).length := by omega
-    have hj : j.1 + 1 < (sortedOnCurve P ℓ).length := by omega
-    have h1 := hpw i.1 (i.1 + 1) (Nat.lt_of_succ_lt hi) hi (Nat.lt_succ_self _)
-    have h2 := hpw j.1 (j.1 + 1) (Nat.lt_of_succ_lt hj) hj (Nat.lt_succ_self _)
+    have hi : i.val + 1 < (sortedOnCurve P ℓ).length := by omega
+    have hj : j.val + 1 < (sortedOnCurve P ℓ).length := by omega
+    have h1 := hpw i.val (i.val + 1) (Nat.lt_of_succ_lt hi) hi (Nat.lt_succ_self _)
+    have h2 := hpw j.val (j.val + 1) (Nat.lt_of_succ_lt hj) hj (Nat.lt_succ_self _)
     rcases Sym2.eq_iff.mp hij with ⟨ha, _⟩ | ⟨ha, hb⟩
     · have ha' := congrArg Subtype.val ha
       apply Fin.ext
-      rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-      · exact (ne_of_lt (hpw i.1 j.1 _ _ hlt) (congrArg Prod.fst ha')).elim
+      rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+      · exact (ne_of_lt (hpw i.val j.val _ _ hlt) (congrArg Prod.fst ha')).elim
       · exact heq
-      · exact (ne_of_lt (hpw j.1 i.1 _ _ hgt) (congrArg Prod.fst ha'.symm)).elim
-    · have ha' : ((sortedOnCurve P ℓ)[i.1]'(Nat.lt_of_succ_lt hi)).1 =
-          ((sortedOnCurve P ℓ)[j.1 + 1]'hj).1 :=
+      · exact (ne_of_lt (hpw j.val i.val _ _ hgt) (congrArg Prod.fst ha'.symm)).elim
+    · have ha' : ((sortedOnCurve P ℓ)[i.val]'(Nat.lt_of_succ_lt hi)).1 =
+          ((sortedOnCurve P ℓ)[j.val + 1]'hj).1 :=
         congrArg (Prod.fst ∘ Subtype.val) ha
-      have hb' : ((sortedOnCurve P ℓ)[i.1 + 1]'hi).1 =
-          ((sortedOnCurve P ℓ)[j.1]'(Nat.lt_of_succ_lt hj)).1 :=
+      have hb' : ((sortedOnCurve P ℓ)[i.val + 1]'hi).1 =
+          ((sortedOnCurve P ℓ)[j.val]'(Nat.lt_of_succ_lt hj)).1 :=
         congrArg (Prod.fst ∘ Subtype.val) hb
       rw [ha', hb'] at h1
       exact (lt_asymm h1 h2).elim
@@ -494,8 +494,8 @@ private noncomputable def curveArc {f : ℝ → ℝ} (hf : StrictConvexOn ℝ Se
   continuous_toFun := by
     have hfc : Continuous f := Real.continuous_of_strictConvexOn hf
     have hlin : Continuous (fun t : unitInterval ↦ (1 - (t : ℝ)) * p.1 + (t : ℝ) * q.1) :=
-      ((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-        (continuous_subtype_val.mul continuous_const)
+      ((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+        (continuous_subtypeVal.mul continuous_const)
     exact Complex.equivRealProdCLM.symm.continuous.comp
       (hlin.prodMk ((hfc.comp (hlin.add continuous_const)).sub continuous_const))
   source' := by
@@ -520,8 +520,9 @@ private lemma curveArc_range_symm {f : ℝ → ℝ} (hf : StrictConvexOn ℝ Set
     (hq : q ∈ Real.convexTranslateCurve f u) :
     Set.range (curveArc hf u hq hp) = Set.range (curveArc hf u hp hq) := by
   ext z; simp only [Set.mem_range]
-  refine ⟨fun ⟨t, ht⟩ ↦ ⟨⟨1 - (t : ℝ), ⟨sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩⟩, ?_⟩,
-    fun ⟨t, ht⟩ ↦ ⟨⟨1 - (t : ℝ), ⟨sub_nonneg.mpr t.2.2, sub_le_self _ t.2.1⟩⟩, ?_⟩⟩
+  refine ⟨fun ⟨t, ht⟩ ↦ ⟨⟨1 -
+      (t : ℝ), ⟨sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩⟩, ?_⟩,
+    fun ⟨t, ht⟩ ↦ ⟨⟨1 - (t : ℝ), ⟨sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩⟩, ?_⟩⟩
   · rw [← ht]
     have hcomb : (1 - (1 - (t : ℝ))) * p.1 + (1 - (t : ℝ)) * q.1 =
         (1 - (t : ℝ)) * q.1 + (t : ℝ) * p.1 := by ring
@@ -638,7 +639,7 @@ private noncomputable def curveEdgeDrawing {f : ℝ → ℝ} (hf : StrictConvexO
     {P : Finset R2} {L : Finset (Set R2)}
     (hL : ∀ ℓ ∈ L, ∃ u : R2, ℓ = Real.convexTranslateCurve f u)
     {a b : {p : R2 // p ∈ P}} (h : (curveIncidenceGraph P L hL).Adj a b) :
-    _root_.Path (toComplexPt a.1) (toComplexPt b.1) :=
+    _root_.Path (toComplexPt a.val) (toComplexPt b.val) :=
   let ℓ := Classical.choose h
   let hℓL : ℓ ∈ L := (Classical.choose_spec h).1
   let he : s(a, b) ∈ consecCurveEdgeSet P ℓ := (Classical.choose_spec h).2
@@ -651,8 +652,8 @@ private lemma curveEdgeDrawing_eq_curveArc {f : ℝ → ℝ} (hf : StrictConvexO
     {P : Finset R2} {L : Finset (Set R2)}
     (hL : ∀ ℓ ∈ L, ∃ u : R2, ℓ = Real.convexTranslateCurve f u)
     {a b : {p : R2 // p ∈ P}} (h : (curveIncidenceGraph P L hL).Adj a b)
-    {u : R2} (ha : a.1 ∈ Real.convexTranslateCurve f u)
-    (hb : b.1 ∈ Real.convexTranslateCurve f u) :
+    {u : R2} (ha : a.val ∈ Real.convexTranslateCurve f u)
+    (hb : b.val ∈ Real.convexTranslateCurve f u) :
     curveEdgeDrawing hf hL h = curveArc hf u ha hb := by
   dsimp only [curveEdgeDrawing]
   set ℓ₀ := Classical.choose h
@@ -661,9 +662,9 @@ private lemma curveEdgeDrawing_eq_curveArc {f : ℝ → ℝ} (hf : StrictConvexO
   set u₀ := Classical.choose (hL ℓ₀ hℓ₀)
   set hu₀ : ℓ₀ = Real.convexTranslateCurve f u₀ := Classical.choose_spec (hL ℓ₀ hℓ₀)
   have hend := consecCurveEdgeSet_endpoints_mem (hL ℓ₀ hℓ₀) he₀
-  have ha₀ : a.1 ∈ Real.convexTranslateCurve f u₀ := hu₀ ▸ hend.1
-  have hb₀ : b.1 ∈ Real.convexTranslateCurve f u₀ := hu₀ ▸ hend.2.1
-  have hab : a.1 ≠ b.1 := fun hval ↦ hend.2.2.1 (Subtype.ext hval)
+  have ha₀ : a.val ∈ Real.convexTranslateCurve f u₀ := hu₀ ▸ hend.1
+  have hb₀ : b.val ∈ Real.convexTranslateCurve f u₀ := hu₀ ▸ hend.2.1
+  have hab : a.val ≠ b.val := fun hval ↦ hend.2.2.1 (Subtype.ext hval)
   have hu_eq : u₀ = u := by
     by_contra hne
     exact hab (Real.eq_of_mem_convexTranslateCurve hf hne ha₀ hb₀ ha hb)
@@ -676,8 +677,8 @@ private lemma mem_open_curveEdge_iff {f : ℝ → ℝ} (hf : StrictConvexOn ℝ 
     {ℓ : Set R2} (hℓ : ℓ ∈ L) (he : s(a, b) ∈ consecCurveEdgeSet P ℓ) (z : ℂ) :
     z ∈ curveEdgeDrawing hf hL h '' Set.Ioo (0 : unitInterval) 1 ↔
       (Complex.equivRealProdCLM z) ∈ ℓ ∧
-        min a.1.1 b.1.1 < (Complex.equivRealProdCLM z).1 ∧
-        (Complex.equivRealProdCLM z).1 < max a.1.1 b.1.1 := by
+        min a.val.1 b.val.1 < (Complex.equivRealProdCLM z).1 ∧
+        (Complex.equivRealProdCLM z).1 < max a.val.1 b.val.1 := by
   obtain ⟨u, rfl⟩ := hL ℓ hℓ
   obtain ⟨ha, hb, hab, -⟩ := consecCurveEdgeSet_endpoints_mem ⟨u, rfl⟩ he
   rw [curveEdgeDrawing_eq_curveArc hf hL h ha hb]
@@ -720,9 +721,9 @@ private lemma disjoint_open_arc_same_curve {f : ℝ → ℝ} (hf : StrictConvexO
 private lemma isGoodDrawing_curveIncidenceGraph {f : ℝ → ℝ} (hf : StrictConvexOn ℝ Set.univ f)
     {P : Finset R2} {L : Finset (Set R2)}
     (hL : ∀ ℓ ∈ L, ∃ u : R2, ℓ = Real.convexTranslateCurve f u) :
-    (curveIncidenceGraph P L hL).IsGoodDrawing (fun p ↦ toComplexPt p.1)
+    (curveIncidenceGraph P L hL).IsGoodDrawing (fun p ↦ toComplexPt p.val)
       (fun _ _ h ↦ curveEdgeDrawing hf hL h) := by
-  have hν : Function.Injective (fun p : {p : R2 // p ∈ P} ↦ toComplexPt p.1) :=
+  have hν : Function.Injective (fun p : {p : R2 // p ∈ P} ↦ toComplexPt p.val) :=
     toComplexPt_injective.comp Subtype.val_injective
   refine ⟨hν, ?_, ?_, ?_, ?_⟩
   · intro a b h
@@ -742,7 +743,8 @@ private lemma isGoodDrawing_curveIncidenceGraph {f : ℝ → ℝ} (hf : StrictCo
     exact curveArc_range_symm hf (hu ▸ ha) (hu ▸ hb)
   · intro a b h w hmem
     have ⟨ℓ, hℓ, he⟩ := h
-    obtain ⟨hw_mem, hmin, hmax⟩ := (mem_open_curveEdge_iff hf hL h hℓ he (toComplexPt w.1)).mp hmem
+    obtain ⟨hw_mem, hmin, hmax⟩ :=
+        (mem_open_curveEdge_iff hf hL h hℓ he (toComplexPt w.val)).mp hmem
     rw [toComplexPt, Complex.equivRealProdCLM.apply_symm_apply] at hw_mem hmin hmax
     exact (consecCurveEdgeSet_endpoints_mem (hL ℓ hℓ) he).2.2.2.1 w hw_mem ⟨hmin, hmax⟩
   · intro u₁ v₁ u₂ v₂ h₁ h₂ hne ⟨w, hw₁, hw₂⟩
@@ -754,11 +756,11 @@ private lemma isGoodDrawing_curveIncidenceGraph {f : ℝ → ℝ} (hf : StrictCo
       obtain ⟨hzℓ₂, -, -⟩ := (mem_open_curveEdge_iff hf hL h₂ hℓ₂ he₂ z).mp hz₂
       obtain ⟨hu₁, hv₁, -, -⟩ := consecCurveEdgeSet_endpoints_mem (hL ℓ₁ hℓ₁) he₁
       obtain ⟨hu₂, hv₂, -, -⟩ := consecCurveEdgeSet_endpoints_mem (hL ℓ₂ hℓ₂) he₂
-      have hwℓ₁ : w.1 ∈ ℓ₁ := by rcases Sym2.mem_iff.mp hw₁ with rfl | rfl <;> assumption
-      have hwℓ₂ : w.1 ∈ ℓ₂ := by rcases Sym2.mem_iff.mp hw₂ with rfl | rfl <;> assumption
-      have hzw : Complex.equivRealProdCLM z ≠ w.1 := by
+      have hwℓ₁ : w.val ∈ ℓ₁ := by rcases Sym2.mem_iff.mp hw₁ with rfl | rfl <;> assumption
+      have hwℓ₂ : w.val ∈ ℓ₂ := by rcases Sym2.mem_iff.mp hw₂ with rfl | rfl <;> assumption
+      have hzw : Complex.equivRealProdCLM z ≠ w.val := by
         intro heq; rw [heq] at hmin₁ hmax₁
-        rcases le_total u₁.1.1 v₁.1.1 with hle | hle
+        rcases le_total u₁.val.1 v₁.val.1 with hle | hle
         · rw [min_eq_left hle] at hmin₁; rw [max_eq_right hle] at hmax₁
           rcases Sym2.mem_iff.mp hw₁ with rfl | rfl <;> linarith
         · rw [min_eq_right hle] at hmin₁; rw [max_eq_left hle] at hmax₁
@@ -805,11 +807,11 @@ private lemma eq_edges_of_same_crossing_curves {f : ℝ → ℝ} (hf : StrictCon
 private lemma pairCrossingCount_curveIncidenceGraph_le {f : ℝ → ℝ}
     (hf : StrictConvexOn ℝ Set.univ f) {P : Finset R2} {L : Finset (Set R2)}
     (hL : ∀ ℓ ∈ L, ∃ u : R2, ℓ = Real.convexTranslateCurve f u) :
-    2 * (curveIncidenceGraph P L hL).pairCrossingCount (fun p ↦ toComplexPt p.1)
+    2 * (curveIncidenceGraph P L hL).pairCrossingCount (fun p ↦ toComplexPt p.val)
       (fun _ _ h ↦ curveEdgeDrawing hf hL h) ≤ L.card ^ 2 := by
   classical
   set G := curveIncidenceGraph P L hL
-  set ν : {p : R2 // p ∈ P} → ℂ := fun p ↦ toComplexPt p.1
+  set ν : {p : R2 // p ∈ P} → ℂ := fun p ↦ toComplexPt p.val
   set γ : ∀ ⦃u v : {p : R2 // p ∈ P}⦄, G.Adj u v → _root_.Path (ν u) (ν v) :=
     fun _ _ h ↦ curveEdgeDrawing hf hL h
   have hedge_curve : ∀ e : Sym2 {p : R2 // p ∈ P}, e ∈ G.edgeSet →

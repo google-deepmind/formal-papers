@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.PartitionOfUnity
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 
@@ -53,6 +53,8 @@ neighborhood retractions:
 * E. P. Hsu, *Stochastic Analysis on Manifolds*, Graduate Studies in Mathematics 38, American
   Mathematical Society, 2002, Chapter 3.
 * D. W. Stroock, *An Introduction to Markov Processes*, Springer, 2005.
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,11 +110,11 @@ theorem immersionProjMatrix_apply_eq_sum {I : ModelWithCorners ℝ E H}
   let B : LinearMap.BilinForm ℝ (TangentSpace I x) := (LinearMap.mul ℝ ℝ).compl₁₂ li lj
   have h1 : (∑ α, (mvfderiv I f x (stdOrthonormalBasis ℝ (TangentSpace I x) α)).ofLp i *
       (mvfderiv I f x (stdOrthonormalBasis ℝ (TangentSpace I x) α)).ofLp j) =
-      TauCeti.bilinFormTrace B :=
-    (TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x))).symm
+      LinearMap.BilinMap.metricTrace B :=
+    (LinearMap.BilinMap.metricTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x))).symm
   have h2 : (∑ α : ι, (mvfderiv I f x (b α)).ofLp i * (mvfderiv I f x (b α)).ofLp j) =
-      TauCeti.bilinFormTrace B :=
-    (TauCeti.bilinFormTrace_eq_sum B b).symm
+      LinearMap.BilinMap.metricTrace B :=
+    (LinearMap.BilinMap.metricTrace_eq_sum B b).symm
   exact h1.trans h2.symm
 
 theorem immersionProjMatrix_symm {I : ModelWithCorners ℝ E H}
@@ -197,8 +199,9 @@ theorem contMDiff_immersionProjMatrix {I : ModelWithCorners ℝ E H}
     let B : LinearMap.BilinForm ℝ (TangentSpace I y) := (LinearMap.mul ℝ ℝ).compl₁₂ li lj
     dsimp only
     rw [immersionProjMatrix_apply]
-    exact (TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I y))).symm.trans
-      (bilinFormTrace_eq_sum_chartInvGramMatrix x₀ hy_ch B)
+    exact (LinearMap.BilinMap.metricTrace_eq_sum B
+        (stdOrthonormalBasis ℝ (TangentSpace I y))).symm.trans
+      (metricTrace_eq_sum_chartInvGramMatrix x₀ hy_ch B)
   exact (hsum.congr heq).contMDiffAt
     (tr.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x₀))
 
@@ -222,7 +225,7 @@ private lemma contMDiffOn_secondFundamentalForm_eval {I : ModelWithCorners ℝ E
     fun y hy ↦ RiemannianGeometry.immersionSecondFundamentalForm_apply_of_mdifferentiableAt
       ((hf y).of_le (by simp)) (X y) (hYd y hy)
   have hf_mv : ContMDiff I.tangent 𝓘(ℝ, F) ∞
-      (fun p : TangentBundle I M ↦ mvfderiv I f p.1 p.2) :=
+      (fun p : TangentBundle I M ↦ mvfderiv I f p.proj p.snd) :=
     hf.contMDiff_mvfderiv_apply (m := ∞) (by simp)
   have hDY : ContMDiffOn I 𝓘(ℝ, F) ∞ (fun y ↦ mvfderiv I f y (Y y)) U :=
     hf.contMDiffOn.contMDiffOn_mvfderiv_apply hU hY (by simp)
@@ -285,9 +288,9 @@ theorem contMDiff_immersionMeanCurvature {I : ModelWithCorners ℝ E H}
     rw [RiemannianGeometry.immersionMeanCurvature_def, inner_sum]
     have htr1 : (∑ k, ⟪ν, RiemannianGeometry.immersionSecondFundamentalForm I f y
         (stdOrthonormalBasis ℝ (TangentSpace I y) k)
-        (stdOrthonormalBasis ℝ (TangentSpace I y) k)⟫_ℝ) = TauCeti.bilinFormTrace B :=
-      (TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I y))).symm
-    rw [htr1, bilinFormTrace_eq_sum_chartInvGramMatrix x₀ hy_ch B, inner_sum]
+        (stdOrthonormalBasis ℝ (TangentSpace I y) k)⟫_ℝ) = LinearMap.BilinMap.metricTrace B :=
+      (LinearMap.BilinMap.metricTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I y))).symm
+    rw [htr1, metricTrace_eq_sum_chartInvGramMatrix x₀ hy_ch B, inner_sum]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [inner_sum]
     exact Finset.sum_congr rfl fun β _ ↦ by rw [real_inner_smul_right]; rfl
@@ -912,12 +915,14 @@ private lemma ae_zero_of_eucGen_le_mul {N : ℕ}
         (fun s ↦ .of_forall fun ω₀ ↦ by rw [Real.norm_eq_abs]; exact hMF _)
         (integrable_const MF)
         (hZk_cont.mono fun _ hc ↦ hFk_cd.continuous.comp (hc.comp continuous_real_toNNReal))
-    have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := (T : ℝ)) (c := 0)
-      (K := C_F) hφ_cont.continuousOn hCF0
-      (fun s hs ↦ by
+    have hgr_ineq : ∀ s ∈ Icc (0 : ℝ) (T : ℝ), φ s ≤ 0 + C_F * ∫ r in (0 : ℝ)..s, φ r :=
+      fun s hs ↦ by
         rw [zero_add]
-        simpa only [φ, Real.coe_toNNReal s hs.1] using hφ_le s.toNNReal)
-      (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩
+        simpa only [φ, Real.coe_toNNReal s hs.1] using hφ_le s.toNNReal
+    have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral
+      hφ_cont.continuousOn.integrableOn_Icc hCF0
+      ((ae_restrict_mem measurableSet_Icc).mono hgr_ineq)
+      ⟨T.coe_nonneg, le_rfl⟩ (hgr_ineq (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩)
     simp only [φ, Real.toNNReal_coe, zero_mul] at hgr
     have h0 : ∫ ω₀, Fk (Zk T ω₀) ∂P₀ = 0 :=
       le_antisymm hgr (integral_nonneg fun ω₀ ↦ hFk_nn (Zk T ω₀))

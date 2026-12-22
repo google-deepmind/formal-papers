@@ -11,7 +11,7 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Conjugation
 # Characteristic-2 Arf Invariant and Dickson Orientation Character
 
 Building on `PaperLib.LinearAlgebra.CliffordAlgebra.CasimirArf`, this module proves parts (2)
-and (3) of the main Casimir–Arf–Dickson theorem (`\label{thm:ca-arf-dickson-main}`):
+and (3) of the main Casimir–Arf–Dickson theorem:
 
 1. **Characteristic-`2` center and Arf invariant**: Over any commutative ring `R` with `2 = 0` and
    symplectic polar basis of positive half-rank `0 < m`, `Subalgebra.center R (even Q)` equals
@@ -22,7 +22,7 @@ and (3) of the main Casimir–Arf–Dickson theorem (`\label{thm:ca-arf-dickson-
    `ZMod 2` despite identical `polarBilin`.
 2. **Dickson orientation character**: Over any characteristic-`2` integral domain `R` (such as any
    field `K` of characteristic `2`) and symplectic polar basis (`0 < m`),
-   `dicksonHom : orthogonalGroup Q →* Multiplicative (ZMod 2)` sends every reflection to
+   `dicksonHom: orthogonalGroup Q →* Multiplicative (ZMod 2)` sends every reflection to
    `Multiplicative.ofAdd 1` (witnessed over `ZMod 2` by a determinant-`1` reflection).
 
 ## Main declarations
@@ -38,6 +38,11 @@ and (3) of the main Casimir–Arf–Dickson theorem (`\label{thm:ca-arf-dickson-
   `CliffordAlgebra.dicksonHom_reflectionOrthogonal`,
   `CliffordAlgebra.zmod2HyperbolicReflection_det_one_and_dicksonHom`: Dickson scalar equations,
   bundled Dickson homomorphism, and `ZMod 2` determinant-`1` reflection witness.
+
+## References
+
+* Junmin An, Jon-Lark Kim, San Ling, *Embedding linear codes over Z4 into self-orthogonal
+  codes*, arXiv:2606.08964 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -408,10 +413,10 @@ private lemma coord_commutator_planeCasimirMonomial (b : Module.Basis (Fin m ⊕
     rw [h00, h01, h10, h11]
     dsimp only [B_basis]
     simp only [map_add, map_smul, Module.Basis.coord_apply, Module.Basis.repr_self,
-      Finsupp.single_apply, smul_eq_mul, twoSingletonsFinset_eq_iff hkj hkJ hjJ hkJ₀ hjJ₀]
+      Finsupp.single_apply, smul_eq_mul, twoSingletonsFinset_eq_iff hkj hkJ₀ hjJ₀ hkJ hjJ]
     by_cases hJJ : J = J₀
     · subst hJJ; cases cj₀ <;> simp
-    · simp [hJJ]
+    · simp [hJJ, Ne.symm hJJ]
   have hloc_r_inl : ∀ u : Fin m,
       symplecticPlaneFactor Q b (symplecticPairFinset I) u * ι Q (b (.inl u)) =
         (1 : R) • ι Q (b (.inl u)) + (if u ∈ I then Q (b (.inl u)) else 0) • ι Q (b (.inr u)) := by
@@ -606,7 +611,7 @@ theorem center_even_eq_adjoin_casimirArf_of_charTwo (hm : 0 < m)
     have hnot_empty : (∅ : Finset (Fin m)) ∉
         Finset.univ.image (fun j : Fin m ↦ ({j} : Finset (Fin m))) ∪
           Finset.univ.filter (fun I : Finset (Fin m) ↦ 2 ≤ I.card) := by
-      simp [Finset.singleton_ne_empty]
+      simp
     have hdisj : Disjoint (Finset.univ.image fun j : Fin m ↦ ({j} : Finset (Fin m)))
         (Finset.univ.filter fun I : Finset (Fin m) ↦ 2 ≤ I.card) :=
       Finset.disjoint_left.mpr fun _ h1 h2 ↦ by

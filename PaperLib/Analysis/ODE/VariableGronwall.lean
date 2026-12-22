@@ -67,6 +67,11 @@ together with nontrivial positive and sharpness witnesses:
   `ODE.exists_ac_discontinuous_coeff_equality_witness`,
   `ODE.exists_hasDerivAt_eq_mul_add_strictly_exceeding_initial_kernel`: signed equality,
   exponential decay, discontinuous-forcing AC, and initial-kernel failure witnesses.
+
+## References
+
+* N. A. Larkin, *Global Regular Solutions for the Multi-dimensional Kuramoto-Sivashinsky
+  Equation posed on Smooth Domains*, arXiv:2203.14739 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

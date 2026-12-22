@@ -992,11 +992,11 @@ theorem localFourierTransform_zeroIntegral_bijective_punctured
             hμ.toIsFiniteMeasureOnCompacts ≃ₗ[ℂ]
           puncturedLocalSchwartz (Fin d → F)),
         (∀ f : zeroIntegralLocalSchwartz (Fin d → F) μ,
-          (e f : (Fin d → F) → ℂ) = localFourierTransform B ψ μ f.1) ∧
+          (e f : (Fin d → F) → ℂ) = localFourierTransform B ψ μ f.val) ∧
         (∀ g : puncturedLocalSchwartz (Fin d → F),
-          (e.symm g : (Fin d → F) → ℂ) = localFourierTransform (-B.flip) ψ μ' g.1) ∧
+          (e.symm g : (Fin d → F) → ℂ) = localFourierTransform (-B.flip) ψ μ' g.val) ∧
         (∀ f : zeroIntegralLocalSchwartz (Fin d → F) μ,
-          ∫ y, ‖(e f : (Fin d → F) → ℂ) y‖ ^ 2 ∂μ' = ∫ x, ‖f.1 x‖ ^ 2 ∂μ) ∧
+          ∫ y, ‖(e f : (Fin d → F) → ℂ) y‖ ^ 2 ∂μ' = ∫ x, ‖f.val x‖ ^ 2 ∂μ) ∧
         (1 ≤ d →
           Dense {g : Lp ℂ 2 μ | ∃ (f : (Fin d → F) → ℂ)
             (hf : f ∈ zeroIntegralLocalSchwartz (Fin d → F) μ),
@@ -1015,15 +1015,18 @@ theorem localFourierTransform_zeroIntegral_bijective_punctured
     rw [← localFourierTransform_zero B ψ μ, (hinv g hg_s).2.2.2]
     exact (mem_puncturedLocalSchwartz_iff_apply_zero hg_s).mp hg
   let e : zeroIntegralLocalSchwartz (Fin d → F) μ ≃ₗ[ℂ] puncturedLocalSchwartz (Fin d → F) :=
-    { toFun := fun f ↦ ⟨localFourierTransform B ψ μ f.1, hfwd f.1 f.2⟩
+    { toFun := fun f ↦ ⟨localFourierTransform B ψ μ f.val, hfwd f.val f.property⟩
       map_add' := fun f g ↦ Subtype.ext (localFourierTransform_add B hψ_cont μ
-        (mem_zeroIntegralLocalSchwartz_iff.mp f.2).1 (mem_zeroIntegralLocalSchwartz_iff.mp g.2).1)
-      map_smul' := fun c f ↦ Subtype.ext (localFourierTransform_smul B ψ μ c f.1)
-      invFun := fun g ↦ ⟨localFourierTransform (-B.flip) ψ μ' g.1, hbwd g.1 g.2⟩
-      left_inv := fun f ↦ Subtype.ext (hinv f.1 (mem_zeroIntegralLocalSchwartz_iff.mp f.2).1).2.2.1
-      right_inv := fun g ↦ Subtype.ext (hinv g.1 (mem_puncturedLocalSchwartz_iff.mp g.2).1).2.2.2 }
+        (mem_zeroIntegralLocalSchwartz_iff.mp f.property).1
+            (mem_zeroIntegralLocalSchwartz_iff.mp g.property).1)
+      map_smul' := fun c f ↦ Subtype.ext (localFourierTransform_smul B ψ μ c f.val)
+      invFun := fun g ↦ ⟨localFourierTransform (-B.flip) ψ μ' g.val, hbwd g.val g.property⟩
+      left_inv := fun f ↦ Subtype.ext (hinv f.val
+          (mem_zeroIntegralLocalSchwartz_iff.mp f.property).1).2.2.1
+      right_inv := fun g ↦ Subtype.ext (hinv g.val
+          (mem_puncturedLocalSchwartz_iff.mp g.property).1).2.2.2 }
   refine ⟨μ, μ', hμ, hμ', e, fun _ ↦ rfl, fun _ ↦ rfl,
-    fun f ↦ hplanch f.1 (mem_zeroIntegralLocalSchwartz_iff.mp f.2).1, fun hd ↦ ?_⟩
+    fun f ↦ hplanch f.val (mem_zeroIntegralLocalSchwartz_iff.mp f.property).1, fun hd ↦ ?_⟩
   have hdense_P_μ' := dense_subspace_lp_of_smul_addHaar (μ := μ') (ν := μ)
     (P := fun f ↦ f ∈ puncturedLocalSchwartz (Fin d → F))
     (fun _ hf ↦ (mem_puncturedLocalSchwartz_iff.mp hf).1) (hdense_P hd)

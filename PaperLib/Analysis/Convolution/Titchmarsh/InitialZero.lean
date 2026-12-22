@@ -48,6 +48,12 @@ This module develops the forward-convolution bridges and initial-vanishing calcu
   `MeasureTheory.exists_contDiff_initialZeroLen_eq`,
   `MeasureTheory.posConvolution_expNegInvGlue_sub_pos`,
   `MeasureTheory.initialZeroLen_posConvolution_expNegInvGlue_sub`
+
+## References
+
+* Anani Kwassi, *Analytical approximations in short times of exact operational solutions to
+  reaction diffusion problems on bounded intervals*, arXiv:2305.12911 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

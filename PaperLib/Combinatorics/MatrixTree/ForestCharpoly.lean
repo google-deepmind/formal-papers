@@ -40,6 +40,11 @@ connected component of `H`.
   `SimpleGraph.coeff_zero_charpoly_weightedLapMatrix`
 - Concrete non-vacuity witnesses on `Fin 2` (`witness_charpoly_weightedLapMatrix_fin_two`) and
   `Fin 3` (`witness_charpoly_weightedLapMatrix_fin_three_path`)
+
+## References
+
+* Zhuang Xiong, *The nullity of the net Laplacian matrix of a signed graph*, arXiv:2310.12784
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,8 +219,8 @@ def extendByRoots (H : SimpleGraph V) (r : ∀ c : H.ConnectedComponent, c.supp)
     SimpleGraph (Option V) where
   Adj u v := match u, v with
     | none, none => False
-    | none, some y => (r (H.connectedComponentMk y)).1 = y
-    | some y, none => (r (H.connectedComponentMk y)).1 = y
+    | none, some y => (r (H.connectedComponentMk y)).val = y
+    | some y, none => (r (H.connectedComponentMk y)).val = y
     | some a, some b => H.Adj a b
   symm := ⟨fun u v h ↦ by cases u <;> cases v <;> first | exact h | exact h.symm⟩
   loopless := ⟨fun u ↦ by cases u with | none => exact id | some a => exact H.loopless.irrefl a⟩
@@ -225,8 +230,8 @@ theorem extendByRoots_def (H : SimpleGraph V) (r : ∀ c : H.ConnectedComponent,
     (u v : Option V) :
     (extendByRoots H r).Adj u v = match u, v with
       | none, none => False
-      | none, some y => (r (H.connectedComponentMk y)).1 = y
-      | some y, none => (r (H.connectedComponentMk y)).1 = y
+      | none, some y => (r (H.connectedComponentMk y)).val = y
+      | some y, none => (r (H.connectedComponentMk y)).val = y
       | some a, some b => H.Adj a b := rfl
 
 /-- The apex `none` is not self-adjacent in `extendByRoots H r`. -/
@@ -237,13 +242,13 @@ theorem extendByRoots_adj_none_none (H : SimpleGraph V)
 @[simp, grind =]
 theorem extendByRoots_adj_none_some (H : SimpleGraph V)
     (r : ∀ c : H.ConnectedComponent, c.supp) (y : V) :
-    (extendByRoots H r).Adj none (some y) ↔ (r (H.connectedComponentMk y)).1 = y := Iff.rfl
+    (extendByRoots H r).Adj none (some y) ↔ (r (H.connectedComponentMk y)).val = y := Iff.rfl
 
 /-- Adjacency between `some y` and `none` in `extendByRoots H r`. -/
 @[simp, grind =]
 theorem extendByRoots_adj_some_none (H : SimpleGraph V)
     (r : ∀ c : H.ConnectedComponent, c.supp) (y : V) :
-    (extendByRoots H r).Adj (some y) none ↔ (r (H.connectedComponentMk y)).1 = y := Iff.rfl
+    (extendByRoots H r).Adj (some y) none ↔ (r (H.connectedComponentMk y)).val = y := Iff.rfl
 
 /-- Adjacency between `some a` and `some b` in `extendByRoots H r` coincides with `H.Adj a b`. -/
 @[simp, grind =]
@@ -272,8 +277,8 @@ theorem connected_extendByRoots (H : SimpleGraph V)
     | none => exact Reachable.rfl
     | some y =>
       let c : H.ConnectedComponent := H.connectedComponentMk y
-      let x : V := (r c).1
-      have hxc : H.connectedComponentMk x = c := (c.mem_supp_iff x).mp (r c).2
+      let x : V := (r c).val
+      have hxc : H.connectedComponentMk x = c := (c.mem_supp_iff x).mp (r c).property
       have hnx : (extendByRoots H r).Adj none (some x) :=
         (extendByRoots_adj_none_some H r x).mpr (by rw [hxc])
       have hxy : H.Reachable x y := ConnectedComponent.exact hxc
@@ -298,7 +303,7 @@ theorem ncard_edgeSet_extendByRoots [Finite V] (H : SimpleGraph V)
   let K := extendByRoots H r
   let baseEdges : Set (Sym2 (Option V)) := Sym2.map Option.some '' H.edgeSet
   let apexEdges : Set (Sym2 (Option V)) :=
-    (fun c : H.ConnectedComponent ↦ s(some (r c).1, (none : Option V))) '' Set.univ
+    (fun c : H.ConnectedComponent ↦ s(some (r c).val, (none : Option V))) '' Set.univ
   have hpart : K.edgeSet = baseEdges ∪ apexEdges := by
     ext e
     induction e using Sym2.ind with | _ u v =>
@@ -316,9 +321,9 @@ theorem ncard_edgeSet_extendByRoots [Finite V] (H : SimpleGraph V)
           exact Or.inr ⟨H.connectedComponentMk y, by rw [hy, Sym2.eq_swap]⟩
         · rintro (⟨e', _, heq⟩ | ⟨c, heq⟩)
           · exact absurd heq (map_some_ne_none_pair e' y)
-          · have hy : (r c).1 = y := by simpa using heq
+          · have hy : (r c).val = y := by simpa using heq
             have hcmk : H.connectedComponentMk y = c := by
-              rw [← hy]; exact (c.mem_supp_iff _).mp (r c).2
+              rw [← hy]; exact (c.mem_supp_iff _).mp (r c).property
             rw [hcmk, hy]
       · rename_i x
         simp only [K, extendByRoots_adj_some_none]
@@ -327,9 +332,9 @@ theorem ncard_edgeSet_extendByRoots [Finite V] (H : SimpleGraph V)
           exact Or.inr ⟨H.connectedComponentMk x, by rw [hx]⟩
         · rintro (⟨e', _, heq⟩ | ⟨c, heq⟩)
           · exact absurd heq (map_some_ne_apex_pair e' x)
-          · have hx : (r c).1 = x := by simpa using heq
+          · have hx : (r c).val = x := by simpa using heq
             have hcmk : H.connectedComponentMk x = c := by
-              rw [← hx]; exact (c.mem_supp_iff _).mp (r c).2
+              rw [← hx]; exact (c.mem_supp_iff _).mp (r c).property
             rw [hcmk, hx]
       · rename_i a b
         simp only [K, extendByRoots_adj_some_some]
@@ -346,15 +351,16 @@ theorem ncard_edgeSet_extendByRoots [Finite V] (H : SimpleGraph V)
   have hdisj : Disjoint baseEdges apexEdges := by
     rw [Set.disjoint_left]
     rintro _ ⟨e', _, rfl⟩ ⟨c, _, heq⟩
-    exact map_some_ne_apex_pair e' (r c).1 heq.symm
+    exact map_some_ne_apex_pair e' (r c).val heq.symm
   have hbase : baseEdges.ncard = H.edgeSet.ncard :=
     Set.ncard_image_of_injective H.edgeSet (Sym2.map.injective (Option.some_injective V))
   have hinj : Function.Injective
-      (fun c : H.ConnectedComponent ↦ s(some (r c).1, (none : Option V))) :=
+      (fun c : H.ConnectedComponent ↦ s(some (r c).val, (none : Option V))) :=
     fun c₁ c₂ heq ↦ by
       simp only [Sym2.eq_iff] at heq
       rcases heq with ⟨h1, _⟩ | ⟨h1, _⟩
-      · exact ConnectedComponent.eq_of_common_vertex (r c₁).2 (Option.some.inj h1 ▸ (r c₂).2)
+      · exact ConnectedComponent.eq_of_common_vertex (r c₁).property (Option.some.inj h1 ▸
+          (r c₂).property)
       · exact absurd h1 (Option.some_ne_none _)
   have hapex : apexEdges.ncard = Nat.card H.ConnectedComponent := by
     rw [Set.ncard_image_of_injective Set.univ hinj, Set.ncard_univ]
@@ -375,10 +381,10 @@ for any spanning tree `T` of `coneGraph G`. -/
 noncomputable def coneRootsEquivConnectedComponent [Fintype V] {G : SimpleGraph V}
     (T : (coneGraph G).SpanningTree) :
     coneRoots T ≃ (coneForest T).ConnectedComponent where
-  toFun r := (coneForest T).connectedComponentMk r.1
+  toFun r := (coneForest T).connectedComponentMk r.val
   invFun := ConnectedComponent.lift (fun x ↦ ⟨coneRoot T x, coneRoot_mem_coneRoots T x⟩)
     fun x y p _ ↦ Subtype.ext ((isForestConnected_iff_same_coneRoot T x y).mp p.reachable)
-  left_inv r := Subtype.ext (coneRoot_eq_self_of_mem ((mem_coneRoots T r.1).mp r.2))
+  left_inv r := Subtype.ext (coneRoot_eq_self_of_mem ((mem_coneRoots T r.val).mp r.property))
   right_inv c := ConnectedComponent.ind (fun x ↦
     ConnectedComponent.eq.mpr (reachable_coneRoot T x).symm) c
 
@@ -396,10 +402,10 @@ noncomputable def coneForestEquivChoiceRoots [Finite V] {G H : SimpleGraph V}
     (hHG : H ≤ G) (hH : H.IsAcyclic) :
     {T : (coneGraph G).SpanningTree // coneForest T = H} ≃
       (∀ c : H.ConnectedComponent, c.supp) where
-  toFun T c := ⟨coneRoot T.1 c.out, by
-    have hreach : (coneForest T.1).Reachable c.out (coneRoot T.1 c.out) :=
-      reachable_coneRoot T.1 c.out
-    rw [T.2] at hreach
+  toFun T c := ⟨coneRoot T.val c.out, by
+    have hreach : (coneForest T.val).Reachable c.out (coneRoot T.val c.out) :=
+      reachable_coneRoot T.val c.out
+    rw [T.property] at hreach
     have hmk : H.connectedComponentMk c.out = c := (c.mem_supp_iff c.out).mp c.out_eq
     exact (c.mem_supp_iff _).mpr ((ConnectedComponent.sound hreach).symm.trans hmk)⟩
   invFun r :=
@@ -411,31 +417,33 @@ noncomputable def coneForestEquivChoiceRoots [Finite V] {G H : SimpleGraph V}
     apply SpanningTree.ext
     ext u v
     cases u <;> cases v
-    · exact iff_of_false id (T.1.toSimpleGraph.loopless.irrefl none)
+    · exact iff_of_false id (T.val.toSimpleGraph.loopless.irrefl none)
     · rename_i y
-      have hreach : (coneForest T.1).Reachable y (H.connectedComponentMk y).out := by
-        rw [T.2]
+      have hreach : (coneForest T.val).Reachable y (H.connectedComponentMk y).out := by
+        rw [T.property]
         exact (H.connectedComponentMk y).reachable_of_mem_supp rfl
           (H.connectedComponentMk y).out_eq
-      have hroot : coneRoot T.1 (H.connectedComponentMk y).out = coneRoot T.1 y :=
-        ((isForestConnected_iff_same_coneRoot T.1 y _).mp hreach).symm
-      change coneRoot T.1 (H.connectedComponentMk y).out = y ↔ T.1.toSimpleGraph.Adj none (some y)
-      rw [hroot, T.1.toSimpleGraph.adj_comm, ← mem_coneRootSet]
-      exact ⟨fun h ↦ h ▸ coneRoot_mem_coneRootSet T.1 y, coneRoot_eq_self_of_mem⟩
+      have hroot : coneRoot T.val (H.connectedComponentMk y).out = coneRoot T.val y :=
+        ((isForestConnected_iff_same_coneRoot T.val y _).mp hreach).symm
+      change coneRoot T.val (H.connectedComponentMk y).out = y ↔
+          T.val.toSimpleGraph.Adj none (some y)
+      rw [hroot, T.val.toSimpleGraph.adj_comm, ← mem_coneRootSet]
+      exact ⟨fun h ↦ h ▸ coneRoot_mem_coneRootSet T.val y, coneRoot_eq_self_of_mem⟩
     · rename_i y
-      have hreach : (coneForest T.1).Reachable y (H.connectedComponentMk y).out := by
-        rw [T.2]
+      have hreach : (coneForest T.val).Reachable y (H.connectedComponentMk y).out := by
+        rw [T.property]
         exact (H.connectedComponentMk y).reachable_of_mem_supp rfl
           (H.connectedComponentMk y).out_eq
-      have hroot : coneRoot T.1 (H.connectedComponentMk y).out = coneRoot T.1 y :=
-        ((isForestConnected_iff_same_coneRoot T.1 y _).mp hreach).symm
-      change coneRoot T.1 (H.connectedComponentMk y).out = y ↔ T.1.toSimpleGraph.Adj (some y) none
+      have hroot : coneRoot T.val (H.connectedComponentMk y).out = coneRoot T.val y :=
+        ((isForestConnected_iff_same_coneRoot T.val y _).mp hreach).symm
+      change coneRoot T.val (H.connectedComponentMk y).out = y ↔
+          T.val.toSimpleGraph.Adj (some y) none
       rw [hroot, ← mem_coneRootSet]
-      exact ⟨fun h ↦ h ▸ coneRoot_mem_coneRootSet T.1 y, coneRoot_eq_self_of_mem⟩
+      exact ⟨fun h ↦ h ▸ coneRoot_mem_coneRootSet T.val y, coneRoot_eq_self_of_mem⟩
     · rename_i a b
       rw [extendByRoots_adj_some_some]
-      conv_lhs => rw [← T.2]
-      exact (coneForest_adj T.1 a b).symm
+      conv_lhs => rw [← T.property]
+      exact (coneForest_adj T.val a b).symm
   right_inv r := by
     funext c
     apply Subtype.ext
@@ -443,15 +451,15 @@ noncomputable def coneForestEquivChoiceRoots [Finite V] {G H : SimpleGraph V}
       { toSimpleGraph := extendByRoots H r
         le := extendByRoots_le_coneGraph hHG r
         isTree := isTree_extendByRoots hH r }
-    change coneRoot T c.out = (r c).1
+    change coneRoot T c.out = (r c).val
     rw [coneRoot_eq_iff T]
     refine ⟨?_, ?_⟩
     · rw [mem_coneRootSet]
-      change (r (H.connectedComponentMk (r c).1)).1 = (r c).1
-      rw [(c.mem_supp_iff (r c).1).mp (r c).2]
+      change (r (H.connectedComponentMk (r c).val)).val = (r c).val
+      rw [(c.mem_supp_iff (r c).val).mp (r c).property]
     · have hF : coneForest T = H := by ext a b; rfl
       rw [hF]
-      exact c.reachable_of_mem_supp c.out_eq (r c).2
+      exact c.reachable_of_mem_supp c.out_eq (r c).property
 
 end RootExtension
 
@@ -488,26 +496,27 @@ private lemma sum_coneTree_filter_card_eq_sum_spanningForest {V R : Type*} [Fint
   classical
   let TreeK := {T : (coneGraph G).SpanningTree // (coneRoots T).card = k}
   let toForest : TreeK → G.SpanningForest k := fun T ↦
-    { toSimpleGraph := coneForest T.1
-      le := coneForest_le T.1
-      isAcyclic := isAcyclic_coneForest T.1
-      card_connectedComponent := (card_coneRoots_eq_card_connectedComponent T.1).symm.trans T.2 }
+    { toSimpleGraph := coneForest T.val
+      le := coneForest_le T.val
+      isAcyclic := isAcyclic_coneForest T.val
+      card_connectedComponent :=
+          (card_coneRoots_eq_card_connectedComponent T.val).symm.trans T.property }
   have hsub :
       (∑ T ∈ Finset.univ.filter (fun T : (coneGraph G).SpanningTree ↦ (coneRoots T).card = k),
           ∏ e ∈ (coneForest T).edgeFinsetClassical, sym2Weight w e) =
-        ∑ T : TreeK, ∏ e ∈ (coneForest T.1).edgeFinsetClassical, sym2Weight w e := by
+        ∑ T : TreeK, ∏ e ∈ (coneForest T.val).edgeFinsetClassical, sym2Weight w e := by
     symm
-    refine Finset.sum_bij (fun T _ ↦ T.1)
-      (fun T _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, T.2⟩)
+    refine Finset.sum_bij (fun T _ ↦ T.val)
+      (fun T _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, T.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun T hT ↦ ⟨⟨T, (Finset.mem_filter.mp hT).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
   rw [hsub, ← Finset.sum_fiberwise (Finset.univ : Finset TreeK) toForest]
   refine Finset.sum_congr rfl fun F _ ↦ ?_
   have hterm : ∀ T ∈ Finset.univ.filter (fun T : TreeK ↦ toForest T = F),
-      ∏ e ∈ (coneForest T.1).edgeFinsetClassical, sym2Weight w e =
+      ∏ e ∈ (coneForest T.val).edgeFinsetClassical, sym2Weight w e =
         ∏ e ∈ F.toSimpleGraph.edgeFinsetClassical, sym2Weight w e := fun T hT ↦ by
-    have hEq : coneForest T.1 = F.toSimpleGraph :=
+    have hEq : coneForest T.val = F.toSimpleGraph :=
       congrArg SpanningForest.toSimpleGraph (Finset.mem_filter.mp hT).2
     rw [hEq]
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
@@ -516,10 +525,11 @@ private lemma sum_coneTree_filter_card_eq_sum_spanningForest {V R : Type*} [Fint
       Nat.card {T : (coneGraph G).SpanningTree // coneForest T = F.toSimpleGraph} := by
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
-      { toFun := fun T ↦ ⟨T.1.1, congrArg SpanningForest.toSimpleGraph T.2⟩
+      { toFun := fun T ↦ ⟨T.val.val, congrArg SpanningForest.toSimpleGraph T.property⟩
         invFun := fun T ↦
-          ⟨⟨T.1, by rw [card_coneRoots_eq_card_connectedComponent, T.2, F.card_connectedComponent]⟩,
-            SpanningForest.ext T.2⟩
+          ⟨⟨T.val, by rw [card_coneRoots_eq_card_connectedComponent, T.property,
+              F.card_connectedComponent]⟩,
+            SpanningForest.ext T.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hfib, card_fiber_coneForest_eq_componentSizeProd F]

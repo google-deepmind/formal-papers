@@ -70,6 +70,11 @@ polynomial Tate-kernel structure on $\mathcal{O}_F / \mathfrak{m}_F^D$:
   `EtaleOrder.sum_finiteTateKernel_map_maximalIdeal_pow`,
   `EtaleOrder.finiteTateKernel_padic_three_one_zero`,
   `EtaleOrder.finiteTateKernel_padic_three_one_one`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,7 +446,7 @@ $\sum_{z \in \mathfrak{m}_F^t / \mathfrak{m}_F^D} K_{F/K, D}(z)(X) =
 (Q - 1) Q^{D - 1} X^{f t}$. -/
 theorem sum_finiteTateKernel_map_maximalIdeal_pow {t D : ℕ} (hD : 1 ≤ D) (ht : t ≤ D) :
     ∑ z : ↥((𝓂[F] ^ t).map (Ideal.Quotient.mk (𝓂[F] ^ D))),
-        finiteTateKernel K F D z.1 =
+        finiteTateKernel K F D z.val =
       Polynomial.C (((Nat.card 𝓀[F] : ℤ) - 1) * (Nat.card 𝓀[F] : ℤ) ^ (D - 1)) *
         Polynomial.X ^ (TauCeti.inertiaDegree K F * t) := by
   classical
@@ -449,7 +454,7 @@ theorem sum_finiteTateKernel_map_maximalIdeal_pow {t D : ℕ} (hD : 1 ≤ D) (ht
   rw [Nat.add_sub_cancel_left]
   have hsub_sum : ∀ s ≤ 1 + d,
       ∑ z : ↥((𝓂[F] ^ s).map (Ideal.Quotient.mk (𝓂[F] ^ (1 + d)))),
-        finiteTateKernel K F (1 + d) z.1 =
+        finiteTateKernel K F (1 + d) z.val =
       ∑ z ∈ Finset.univ.filter
           (fun z : 𝒪[F] ⧸ 𝓂[F] ^ (1 + d) ↦ s ≤ quotientTruncVal F (1 + d) z),
         finiteTateKernel K F (1 + d) z := by

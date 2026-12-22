@@ -53,30 +53,31 @@ private lemma ultraGroup_list_prod_tb :
     ∀ (gs : List M.liftSubgroup) (xs : List (∀ n, seq.G n)),
       gs.length = xs.length →
       (∀ (i : ℕ) (h₁ : i < gs.length) (h₂ : i < xs.length),
-        UltraGroup.mk (xs[i]) = (gs[i]).1.1) →
-      UltraGroup.mk (fun n ↦ (xs.map fun x ↦ x n).prod) = gs.prod.1.1
+        UltraGroup.mk (xs[i]) = (gs[i]).val.val) →
+      UltraGroup.mk (fun n ↦ (xs.map fun x ↦ x n).prod) = gs.prod.val.val
   | [], [], _, _ => by
     simp only [List.map_nil, List.prod_nil]
     rfl
   | g :: gs, x :: xs, hlen, hmatch => by
-    have h0 : UltraGroup.mk x = g.1.1 := hmatch 0 (Nat.zero_lt_succ _) (Nat.zero_lt_succ _)
+    have h0 : UltraGroup.mk x = g.val.val := hmatch 0 (Nat.zero_lt_succ _) (Nat.zero_lt_succ _)
     have htl := ultraGroup_list_prod_tb gs xs (Nat.succ.inj hlen) fun i h₁ h₂ ↦
       hmatch (i + 1) (Nat.succ_lt_succ h₁) (Nat.succ_lt_succ h₂)
-    have hmul : (g :: gs).prod.1.1 = g.1.1 * gs.prod.1.1 := rfl
+    have hmul : (g :: gs).prod.val.val = g.val.val * gs.prod.val.val := rfl
     rw [hmul, ← h0, ← htl]
     exact Quotient.sound (Filter.Eventually.of_forall fun _ ↦ rfl)
 
 private lemma ultraGroup_list_ofFn_prod_tb {k : ℕ} (g : Fin k → M.liftSubgroup)
-    (x : Fin k → ∀ n, seq.G n) (hx : ∀ i, UltraGroup.mk (x i) = (g i).1.1) :
-    UltraGroup.mk (fun n ↦ (List.ofFn fun i : Fin k ↦ x i n).prod) = (List.ofFn g).prod.1.1 := by
+    (x : Fin k → ∀ n, seq.G n) (hx : ∀ i, UltraGroup.mk (x i) = (g i).val.val) :
+    UltraGroup.mk (fun n ↦ (List.ofFn fun i : Fin k ↦ x i n).prod) =
+        (List.ofFn g).prod.val.val := by
   have h1 := ultraGroup_list_prod_tb (List.ofFn g) (List.ofFn x) (by simp) fun i h₁ h₂ ↦ by
     simp only [List.getElem_ofFn]; exact hx ⟨i, by simpa using h₁⟩
   simpa [List.map_ofFn, Function.comp_def] using h1
 
 private lemma ultraGroup_list_ofFn_reverse_prod_tb {k : ℕ} (g : Fin k → M.liftSubgroup)
-    (x : Fin k → ∀ n, seq.G n) (hx : ∀ i, UltraGroup.mk (x i) = (g i).1.1) :
+    (x : Fin k → ∀ n, seq.G n) (hx : ∀ i, UltraGroup.mk (x i) = (g i).val.val) :
     UltraGroup.mk (fun n ↦ (List.ofFn fun i : Fin k ↦ x i n).reverse.prod) =
-      (List.ofFn g).reverse.prod.1.1 := by
+      (List.ofFn g).reverse.prod.val.val := by
   have h1 := ultraGroup_list_prod_tb (List.ofFn g).reverse (List.ofFn x).reverse (by simp)
     fun i h₁ h₂ ↦ by
       simp only [List.getElem_reverse, List.length_ofFn, List.getElem_ofFn]
@@ -119,7 +120,7 @@ theorem FiniteGleasonFrame.exists_eta_no_nontrivial_orderedBox_rel (F : FiniteGl
     (hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
         u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • X i)) :
     ∃ η : ℝ, 0 < η ∧ ∀ᶠ n in (ultraFilter : Filter ℕ),
       ∀ e : Fin k → ℤ, e ≠ 0 →
@@ -288,7 +289,7 @@ theorem FiniteGleasonFrame.exists_eta_no_nontrivial_orderedBox_rel (F : FiniteGl
   have hMu_pos : ∀ i, ∀ᶠ n in (ultraFilter : Filter ℕ), (0 : ℝ) < (Mu i n : ℝ) :=
     fun i ↦ (tendsto_atTop.mp (hMu_top i) 1).mono fun _ h ↦ by linarith
   have hgu_ex : ∀ i : Fin k, ∃ gu : M.liftSubgroup,
-      UltraGroup.mk (fun n ↦ (u i n ^ e n i) ^ N n) = gu.1.1 ∧
+      UltraGroup.mk (fun n ↦ (u i n ^ e n i) ^ N n) = gu.val.val ∧
       M.projL gu = LieSpace.exp ((t * b i) • X i) := fun i ↦ by
     have hratio : Tendsto (fun n ↦ (((e n i * (N n : ℤ) : ℤ) : ℝ)) / (Mu i n : ℝ))
         (ultraFilter : Filter ℕ) (𝓝 (t * b i)) := by
@@ -309,14 +310,14 @@ theorem FiniteGleasonFrame.exists_eta_no_nontrivial_orderedBox_rel (F : FiniteGl
     refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
     dsimp only; rw [← zpow_natCast, ← zpow_mul]
   let gu : Fin k → M.liftSubgroup := fun i ↦ (hgu_ex i).choose
-  have hgu_eq : ∀ i, UltraGroup.mk (fun n ↦ (u i n ^ e n i) ^ N n) = (gu i).1.1 :=
+  have hgu_eq : ∀ i, UltraGroup.mk (fun n ↦ (u i n ^ e n i) ^ N n) = (gu i).val.val :=
     fun i ↦ (hgu_ex i).choose_spec.1
   have hgu_proj : ∀ i, M.projL (gu i) = LieSpace.exp ((t * b i) • X i) :=
     fun i ↦ (hgu_ex i).choose_spec.2
   let gz : M.liftSubgroup := (List.ofFn gu).prod
   let L : ∀ n, List (seq.G n) := fun n ↦ List.ofFn fun i : Fin k ↦ u i n ^ e n i
   let z : ∀ n, seq.G n := fun n ↦ ((L n).map (· ^ N n)).prod
-  have hgz_eq : UltraGroup.mk z = gz.1.1 := by
+  have hgz_eq : UltraGroup.mk z = gz.val.val := by
     have h1 := ultraGroup_list_ofFn_prod_tb gu (fun i n ↦ (u i n ^ e n i) ^ N n) hgu_eq
     convert h1 using 2; funext n; simp [z, L, List.map_ofFn, Function.comp_def]
   let xs : List (LieSpace M.D) := List.ofFn fun i : Fin k ↦ (t * b i) • X i
@@ -453,7 +454,7 @@ theorem FiniteGleasonFrame.exists_eta_injOn_evalOrderedBox_of_raw_upperTriangula
     (hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
         u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • X i))
     {ρ C_raw : ℝ} (hC_raw : 0 ≤ C_raw)
     (hraw : ∀ᶠ n in (ultraFilter : Filter ℕ),
@@ -526,7 +527,7 @@ theorem FiniteGleasonFrame.exists_eta_injOn_evalOrderedBox_of_raw_upperTriangula
   have hpos_eval := hnoreln e he_ne he_norm_bd
   let g_sub : gleasonBallSubgroup (S.B n) ρ :=
     evalOrderedBox (fun i : Fin k ↦ (⟨u i n, hu_mem i⟩ : gleasonBallSubgroup (S.B n) ρ)) e
-  have hg_val : g_sub.1 = evalOrderedBox (fun i ↦ u i n) e :=
+  have hg_val : g_sub.val = evalOrderedBox (fun i ↦ u i n) e :=
     map_evalOrderedBox (gleasonBallSubgroup (S.B n) ρ).subtype _ e
   have hq_eval : qmk g_sub = evalOrderedBox uq e := map_evalOrderedBox qmk _ e
   have hzero : gleasonNorm (S.B n) (evalOrderedBox (fun i ↦ u i n) e) = 0 := by
@@ -548,13 +549,13 @@ theorem FiniteGleasonFrame.mem_span_of_pow_mem_orderedBox (F : FiniteGleasonFram
     (hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
         u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • X i))
     (hv_pos : ∀ᶠ n in (ultraFilter : Filter ℕ), 0 < gleasonNorm (S.B n) (v n))
     (hv_lim : Tendsto (fun n ↦ gleasonNorm (S.B n) (v n)) (ultraFilter : Filter ℕ) (𝓝 0))
     (hv_Y : ∀ t : ℝ, ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • Y))
     {E : ℕ} (hE : 1 ≤ E) {C : ℝ} (hC : 0 ≤ C) (m : ℕ → Fin k → ℤ)
     (hm_bd : ∀ᶠ n in (ultraFilter : Filter ℕ),
@@ -671,7 +672,7 @@ theorem FiniteGleasonFrame.mem_span_of_pow_mem_orderedBox (F : FiniteGleasonFram
   let N : ℕ → ℕ := fun n ↦ ⌊t * (Mv n : ℝ)⌋₊
   obtain ⟨hN_ratio, hN_bounds⟩ := tendsto_natFloor_mul_div_ultra ht_pos hMv_top
   have hgv_ex : ∃ gv : M.liftSubgroup,
-      UltraGroup.mk (fun n ↦ (v n ^ E) ^ N n) = gv.1.1 ∧
+      UltraGroup.mk (fun n ↦ (v n ^ E) ^ N n) = gv.val.val ∧
       M.projL gv = LieSpace.exp ((t * (E : ℝ)) • Y) := by
     have hratio : Tendsto (fun n ↦ (((E * N n : ℕ) : ℤ) : ℝ) / (Mv n : ℝ))
         (ultraFilter : Filter ℕ) (𝓝 (t * (E : ℝ))) := by
@@ -686,7 +687,7 @@ theorem FiniteGleasonFrame.mem_span_of_pow_mem_orderedBox (F : FiniteGleasonFram
     dsimp only; rw [zpow_natCast, pow_mul]
   obtain ⟨gv, hgv_eq, hgv_proj⟩ := hgv_ex
   have hgu_ex : ∀ i : Fin k, ∃ gu : M.liftSubgroup,
-      UltraGroup.mk (fun n ↦ (u i n ^ (-m n i)) ^ N n) = gu.1.1 ∧
+      UltraGroup.mk (fun n ↦ (u i n ^ (-m n i)) ^ N n) = gu.val.val ∧
       M.projL gu = LieSpace.exp ((-(t * a i)) • X i) := fun i ↦ by
     have hratio : Tendsto (fun n ↦ (((-m n i * (N n : ℤ) : ℤ) : ℝ)) / (Mu i n : ℝ))
         (ultraFilter : Filter ℕ) (𝓝 (-(t * a i))) := by
@@ -712,7 +713,7 @@ theorem FiniteGleasonFrame.mem_span_of_pow_mem_orderedBox (F : FiniteGleasonFram
     refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
     dsimp only; rw [← zpow_natCast, ← zpow_mul]
   let gu : Fin k → M.liftSubgroup := fun i ↦ (hgu_ex i).choose
-  have hgu_eq : ∀ i, UltraGroup.mk (fun n ↦ (u i n ^ (-m n i)) ^ N n) = (gu i).1.1 :=
+  have hgu_eq : ∀ i, UltraGroup.mk (fun n ↦ (u i n ^ (-m n i)) ^ N n) = (gu i).val.val :=
     fun i ↦ (hgu_ex i).choose_spec.1
   have hgu_proj : ∀ i, M.projL (gu i) = LieSpace.exp ((-(t * a i)) • X i) :=
     fun i ↦ (hgu_ex i).choose_spec.2
@@ -720,10 +721,10 @@ theorem FiniteGleasonFrame.mem_span_of_pow_mem_orderedBox (F : FiniteGleasonFram
   let L : ∀ n, List (seq.G n) := fun n ↦
     (v n ^ E) :: (List.ofFn fun i : Fin k ↦ u i n ^ (-m n i)).reverse
   let z : ∀ n, seq.G n := fun n ↦ ((L n).map (· ^ N n)).prod
-  have hgz_eq : UltraGroup.mk z = gz.1.1 := by
+  have hgz_eq : UltraGroup.mk z = gz.val.val := by
     have htail := ultraGroup_list_ofFn_reverse_prod_tb gu
       (fun i n ↦ (u i n ^ (-m n i)) ^ N n) hgu_eq
-    have hval : gz.1.1 = gv.1.1 * (List.ofFn gu).reverse.prod.1.1 := rfl
+    have hval : gz.val.val = gv.val.val * (List.ofFn gu).reverse.prod.val.val := rfl
     rw [hval, ← hgv_eq, ← htail]
     refine Quotient.sound (Filter.Eventually.of_forall fun n ↦ ?_)
     dsimp only [z, L]
@@ -881,13 +882,13 @@ theorem FiniteGleasonFrame.mem_span_of_pow_mem_noncommProgression_of_raw_upperTr
     (hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
         u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • X i))
     (hv_pos : ∀ᶠ n in (ultraFilter : Filter ℕ), 0 < gleasonNorm (S.B n) (v n))
     (hv_lim : Tendsto (fun n ↦ gleasonNorm (S.B n) (v n)) (ultraFilter : Filter ℕ) (𝓝 0))
     (hv_Y : ∀ t : ℝ, ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        v n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (v n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • Y))
     {ρ C_raw C_rep : ℝ} (hC_raw : 0 ≤ C_raw) (hC_rep : 0 < C_rep)
     {E : ℕ} (hE : 1 ≤ E)
@@ -975,12 +976,12 @@ theorem FiniteGleasonFrame.mem_span_of_pow_mem_noncommProgression_of_raw_upperTr
             m)⁻¹
       have hsub_val :
           (evalOrderedBox (fun i : Fin k ↦ (⟨u i n, hu_mem i⟩ : gleasonBallSubgroup (S.B n) ρ))
-            m).1 = evalOrderedBox (fun i ↦ u i n) m :=
+            m).val = evalOrderedBox (fun i ↦ u i n) m :=
         map_evalOrderedBox (gleasonBallSubgroup (S.B n) ρ).subtype _ m
-      have hg_val : g_sub.1 = v n ^ E * (evalOrderedBox (fun i ↦ u i n) m)⁻¹ := by
-        change (⟨v n, hv_mem⟩ ^ E : gleasonBallSubgroup (S.B n) ρ).1 *
+      have hg_val : g_sub.val = v n ^ E * (evalOrderedBox (fun i ↦ u i n) m)⁻¹ := by
+        change (⟨v n, hv_mem⟩ ^ E : gleasonBallSubgroup (S.B n) ρ).val *
             ((evalOrderedBox (fun i : Fin k ↦ (⟨u i n, hu_mem i⟩ : gleasonBallSubgroup (S.B n) ρ))
-              m)⁻¹).1 = _
+              m)⁻¹).val = _
         rw [Subgroup.coe_pow, Subgroup.coe_inv, hsub_val]
       rw [← hg_val, ← quotGleasonNorm_mk (hBinv := hBinv) (ρ := ρ) g_sub]
       change quotGleasonNorm (S.B n) hBinv ρ (qmk g_sub) = 0

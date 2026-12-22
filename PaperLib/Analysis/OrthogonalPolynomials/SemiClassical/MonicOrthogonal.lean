@@ -633,9 +633,9 @@ monomial basis `{X^n}` on `s : Set ℝ` with respect to the weight `w : ℝ → 
 noncomputable def gramSchmidtMonicPoly (s : Set ℝ) (w : ℝ → ℝ) : ℕ → ℝ[X] :=
   WellFounded.fix Nat.lt_wfRel.wf fun n rec ↦
     X ^ n - ∑ j ∈ (Finset.range n).attach,
-      C ((∫ x in s, x ^ n * (rec j.1 (Finset.mem_range.mp j.2)).eval x * w x) /
-        (∫ x in s, ((rec j.1 (Finset.mem_range.mp j.2)).eval x) ^ 2 * w x)) *
-      rec j.1 (Finset.mem_range.mp j.2)
+      C ((∫ x in s, x ^ n * (rec j.val (Finset.mem_range.mp j.property)).eval x * w x) /
+        (∫ x in s, ((rec j.val (Finset.mem_range.mp j.property)).eval x) ^ 2 * w x)) *
+      rec j.val (Finset.mem_range.mp j.property)
 
 /-- The `n`-th Gram--Schmidt squared norm `∫ x in s, (P_n(x))^2 * w(x)`. -/
 noncomputable def gramSchmidtNormSq (s : Set ℝ) (w : ℝ → ℝ) (n : ℕ) : ℝ :=

@@ -52,6 +52,11 @@ specialized product characterization when `S` is a `Monoid`.
   (`Semigroup.idempotent_mem_orientable`).
 * `Semigroup.exists_simpleEquation_orientable_and_not_orientable`: non-trivial witness on
   `Equiv.Perm (Fin 3)` exhibiting both an orientable and a non-orientable simple equation.
+
+## References
+
+* Paul A Cummings, Brian Ortega, *On a reformulation of the commutator subgroup*,
+  arXiv:2211.00187 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

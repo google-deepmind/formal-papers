@@ -530,8 +530,8 @@ theorem isCSL_finSubCSL {L : Set (ClosedSubmodule 𝕜 H)} (hL : IsCSL L)
 (without separability). -/
 theorem iUnion_finSubCSL {L : Set (ClosedSubmodule 𝕜 H)} (hL : IsSubspaceLattice L) :
     (⋃ (F : {F : Finset (ClosedSubmodule 𝕜 H) // (F : Set (ClosedSubmodule 𝕜 H)) ⊆ L}),
-      finSubCSL F.1) = L :=
-  Set.Subset.antisymm (Set.iUnion_subset fun F ↦ finSubCSL_subset hL F.2) fun P hP ↦
+      finSubCSL F.val) = L :=
+  Set.Subset.antisymm (Set.iUnion_subset fun F ↦ finSubCSL_subset hL F.property) fun P hP ↦
     Set.mem_iUnion.mpr ⟨⟨{P}, by simpa using hP⟩, subset_finSubCSL {P} (by simp)⟩
 
 end FinSubCSL
@@ -548,10 +548,10 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpac
 of its finite sub-CSLs `finSubCSL F` (without separability). -/
 theorem iInter_nestAlgebra_finSubCSL {L : Set (ClosedSubmodule 𝕜 H)} (hL : IsSubspaceLattice L) :
     (⋂ (F : {F : Finset (ClosedSubmodule 𝕜 H) // (F : Set (ClosedSubmodule 𝕜 H)) ⊆ L}),
-      (nestAlgebra (finSubCSL F.1) : Set (H →L[𝕜] H))) = (nestAlgebra L : Set (H →L[𝕜] H)) := by
+      (nestAlgebra (finSubCSL F.val) : Set (H →L[𝕜] H))) = (nestAlgebra L : Set (H →L[𝕜] H)) := by
   ext T; simp only [Set.mem_iInter, SetLike.mem_coe, mem_nestAlgebra_iff]
   exact ⟨fun h P hP x hx ↦ h ⟨{P}, by simpa using hP⟩ P (subset_finSubCSL {P} (by simp)) x hx,
-    fun h F P hPF x hx ↦ h P (finSubCSL_subset hL F.2 hPF) x hx⟩
+    fun h F P hPF x hx ↦ h P (finSubCSL_subset hL F.property hPF) x hx⟩
 
 end FinSubCSLExhaustion
 
@@ -910,14 +910,14 @@ private lemma exists_flow_of_upperSet_le {ι : Type*} [Fintype ι]
       _ = a j := by rw [← add_mul, hst, one_mul]
   have hD_closed : IsClosed D := by
     have hEq : D = (⋂ p : ι × ι, {f : ι × ι → ℝ | 0 ≤ f p}) ∩
-        (⋂ p : {p : ι × ι // ¬ le p.1 p.2}, {f : ι × ι → ℝ | f p.1 = 0}) ∩
+        (⋂ p : {p : ι × ι // ¬ le p.1 p.2}, {f : ι × ι → ℝ | f p.val = 0}) ∩
         (⋂ j : ι, {f : ι × ι → ℝ | ∑ i, f (i, j) ≤ a j}) := by
       ext f
       simp only [D, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, Subtype.forall, and_assoc]
     rw [hEq]
     exact ((isClosed_iInter fun p ↦ isClosed_le continuous_const (continuous_apply p)).inter
       (isClosed_iInter fun p : {p : ι × ι // ¬ le p.1 p.2} ↦
-        isClosed_eq (continuous_apply p.1) continuous_const)).inter
+        isClosed_eq (continuous_apply p.val) continuous_const)).inter
       (isClosed_iInter fun j ↦ isClosed_le
         (by fun_prop : Continuous fun f : ι × ι → ℝ ↦ ∑ i, f (i, j)) continuous_const)
   have hD_compact : IsCompact D :=
@@ -1010,8 +1010,8 @@ private lemma exists_mem_of_upperSet_atomOfSubset {L : Set (ClosedSubmodule ℂ 
     (FL : Finset (ClosedSubmodule ℂ H)) (hFL : (FL : Set _) = L)
     (Iset : Finset (Finset (ClosedSubmodule ℂ H)))
     (hIset : ∀ T, T ∈ Iset ↔ T ∈ FL.powerset ∧ atomOfSubset hL FL hFL.le T ≠ 0)
-    (U : Finset Iset) (hU : ∀ σ ∈ U, ∀ τ : Iset, τ.1 ⊆ σ.1 → τ ∈ U) :
-    ∃ P ∈ L, ∀ z : H, ‖Pᗮ.proj z‖ ^ 2 = ∑ σ ∈ U, ‖atomOfSubset hL FL hFL.le σ.1 z‖ ^ 2 := by
+    (U : Finset Iset) (hU : ∀ σ ∈ U, ∀ τ : Iset, τ.val ⊆ σ.val → τ ∈ U) :
+    ∃ P ∈ L, ∀ z : H, ‖Pᗮ.proj z‖ ^ 2 = ∑ σ ∈ U, ‖atomOfSubset hL FL hFL.le σ.val z‖ ^ 2 := by
   classical
   let A : Finset (ClosedSubmodule ℂ H) → H →L[ℂ] H := atomOfSubset hL FL hFL.le
   have hA_mem : ∀ (T : Finset (ClosedSubmodule ℂ H)) {Q : ClosedSubmodule ℂ H}, Q ∈ FL →
@@ -1034,26 +1034,27 @@ private lemma exists_mem_of_upperSet_atomOfSubset {L : Set (ClosedSubmodule ℂ 
       · simp only [hsT, ↓reduceIte, Finset.insert_subset_iff, and_true]
         exact hA_mem T (hs (Finset.mem_insert_self Q s))
       · simp only [hsT, ↓reduceIte, mul_zero, Finset.insert_subset_iff, and_false]
-  let P : ClosedSubmodule ℂ H := (Finset.univ.filter fun σ : Iset ↦ σ ∉ U).sup fun σ ↦ σ.1.inf id
-  have hpMin_mem : ∀ σ : Iset, σ.1.inf id ∈ L := fun σ ↦
+  let P : ClosedSubmodule ℂ H := (Finset.univ.filter fun σ : Iset ↦ σ ∉ U).sup fun σ ↦ σ.val.inf id
+  have hpMin_mem : ∀ σ : Iset, σ.val.inf id ∈ L := fun σ ↦
     finset_inf_mem_of_isSubspaceLattice hL.isSubspaceLattice fun _ hQ ↦
-      hFL ▸ Finset.mem_coe.mpr (Finset.mem_powerset.mp (hIset σ.1 |>.mp σ.2).1 hQ)
+      hFL ▸ Finset.mem_coe.mpr (Finset.mem_powerset.mp (hIset σ.val |>.mp σ.property).1 hQ)
   have hPL : P ∈ L := finset_sup_mem_of_isSubspaceLattice hL.isSubspaceLattice fun σ _ ↦ hpMin_mem σ
   have hPFL : P ∈ FL := by rw [← Finset.mem_coe, hFL]; exact hPL
-  have hP_proj : ∀ σ : Iset, P.proj * A σ.1 = if σ ∈ U then 0 else A σ.1 := fun σ ↦ by
+  have hP_proj : ∀ σ : Iset, P.proj * A σ.val = if σ ∈ U then 0 else A σ.val := fun σ ↦ by
     have hsup : ∀ (S : Finset Iset),
-        (S.sup fun τ ↦ τ.1.inf id).proj * A σ.1 = if ∃ τ ∈ S, τ.1 ⊆ σ.1 then A σ.1 else 0 := by
+        (S.sup fun τ ↦ τ.val.inf id).proj * A σ.val =
+            if ∃ τ ∈ S, τ.val ⊆ σ.val then A σ.val else 0 := by
       intro S; induction S using Finset.induction_on with
       | empty => simp
       | insert τ S _ ih =>
         rw [Finset.sup_insert]
-        have hS_mem : (S.sup fun ρ ↦ ρ.1.inf id) ∈ L :=
+        have hS_mem : (S.sup fun ρ ↦ ρ.val.inf id) ∈ L :=
           finset_sup_mem_of_isSubspaceLattice hL.isSubspaceLattice fun ρ _ ↦ hpMin_mem ρ
-        have hτ_sub : τ.1 ⊆ FL := Finset.mem_powerset.mp (hIset τ.1 |>.mp τ.2).1
+        have hτ_sub : τ.val ⊆ FL := Finset.mem_powerset.mp (hIset τ.val |>.mp τ.property).1
         rw [ClosedSubmodule.proj_sup_of_commute (hL.commute (hpMin_mem τ) hS_mem),
-          sub_mul, add_mul, mul_assoc, hinf_proj τ.1 σ.1 hτ_sub, ih]
-        by_cases h1 : τ.1 ⊆ σ.1 <;> by_cases h2 : ∃ ρ ∈ S, ρ.1 ⊆ σ.1
-        · simp only [h1, h2, ↓reduceIte, hinf_proj τ.1 σ.1 hτ_sub, add_sub_cancel_right]
+          sub_mul, add_mul, mul_assoc, hinf_proj τ.val σ.val hτ_sub, ih]
+        by_cases h1 : τ.val ⊆ σ.val <;> by_cases h2 : ∃ ρ ∈ S, ρ.val ⊆ σ.val
+        · simp only [h1, h2, ↓reduceIte, hinf_proj τ.val σ.val hτ_sub, add_sub_cancel_right]
           exact (ite_eq_left_iff.mpr fun h ↦ absurd ⟨τ, Finset.mem_insert_self τ S, h1⟩ h).symm
         · simp only [h1, h2, ↓reduceIte, mul_zero, add_zero, sub_zero]
           exact (ite_eq_left_iff.mpr fun h ↦ absurd ⟨τ, Finset.mem_insert_self τ S, h1⟩ h).symm
@@ -1061,12 +1062,12 @@ private lemma exists_mem_of_upperSet_atomOfSubset {L : Set (ClosedSubmodule ℂ 
           simp only [h1, ↓reduceIte, zero_add]
           rw [ite_eq_left_iff.mpr fun h ↦ absurd ⟨ρ, hρS, hρle⟩ h,
             ite_eq_left_iff.mpr fun h ↦ absurd ⟨ρ, Finset.mem_insert_of_mem hρS, hρle⟩ h,
-            hinf_proj τ.1 σ.1 hτ_sub, ite_eq_right_iff.mpr fun h ↦ absurd h h1, sub_zero]
-        · have h12 : ¬ ∃ ρ ∈ insert τ S, ρ.1 ⊆ σ.1 := fun ⟨ρ, hρ, hρle⟩ ↦
+            hinf_proj τ.val σ.val hτ_sub, ite_eq_right_iff.mpr fun h ↦ absurd h h1, sub_zero]
+        · have h12 : ¬ ∃ ρ ∈ insert τ S, ρ.val ⊆ σ.val := fun ⟨ρ, hρ, hρle⟩ ↦
             (Finset.mem_insert.mp hρ).elim (fun h ↦ h1 (h ▸ hρle)) (fun hρS ↦ h2 ⟨ρ, hρS, hρle⟩)
           simp only [h1, h2, h12, ↓reduceIte, mul_zero, add_zero, sub_zero]
     rw [hsup]
-    have hiff : (∃ τ ∈ Finset.univ.filter (fun ρ : Iset ↦ ρ ∉ U), τ.1 ⊆ σ.1) ↔ σ ∉ U :=
+    have hiff : (∃ τ ∈ Finset.univ.filter (fun ρ : Iset ↦ ρ ∉ U), τ.val ⊆ σ.val) ↔ σ ∉ U :=
       ⟨fun ⟨τ, hτ, hle⟩ hσU ↦ (Finset.mem_filter.mp hτ).2 (hU σ hσU τ hle),
         fun hσU ↦ ⟨σ, Finset.mem_filter.mpr ⟨Finset.mem_univ σ, hσU⟩, Finset.Subset.refl _⟩⟩
     by_cases hσU : σ ∈ U
@@ -1074,10 +1075,10 @@ private lemma exists_mem_of_upperSet_atomOfSubset {L : Set (ClosedSubmodule ℂ 
         ite_eq_left_iff.mpr fun h ↦ absurd hσU h]
     · rw [ite_eq_left_iff.mpr fun hnot ↦ absurd (hiff.mpr hσU) hnot,
         ite_eq_right_iff.mpr fun h ↦ absurd h hσU]
-  have hP_iff : ∀ σ : Iset, P ∉ σ.1 ↔ σ ∈ U := fun σ ↦ by
-    have heq := (hA_mem σ.1 hPFL).symm.trans (hP_proj σ)
-    have hAne : A σ.1 ≠ 0 := (hIset σ.1 |>.mp σ.2).2
-    by_cases hPσ : P ∈ σ.1 <;> by_cases hσU : σ ∈ U
+  have hP_iff : ∀ σ : Iset, P ∉ σ.val ↔ σ ∈ U := fun σ ↦ by
+    have heq := (hA_mem σ.val hPFL).symm.trans (hP_proj σ)
+    have hAne : A σ.val ≠ 0 := (hIset σ.val |>.mp σ.property).2
+    by_cases hPσ : P ∈ σ.val <;> by_cases hσU : σ ∈ U
     · simp only [hPσ, hσU, ↓reduceIte] at heq; exact absurd heq hAne
     · simp [hPσ, hσU]
     · simp [hPσ, hσU]
@@ -1086,7 +1087,7 @@ private lemma exists_mem_of_upperSet_atomOfSubset {L : Set (ClosedSubmodule ℂ 
   have hsum_all : Pᗮ.proj z = ∑ T ∈ FL.powerset.filter (fun T ↦ P ∉ T), A T z := by
     simpa only [sum_apply, A] using
       DFunLike.congr_fun (proj_orthogonal_eq_sum_atomOfSubset hL FL hFL.le hPFL) z
-  have hsum_U : Pᗮ.proj z = ∑ σ ∈ U, A σ.1 z := by
+  have hsum_U : Pᗮ.proj z = ∑ σ ∈ U, A σ.val z := by
     rw [hsum_all]
     let s₀ : Finset (Finset (ClosedSubmodule ℂ H)) :=
       FL.powerset.filter fun T ↦ P ∉ T ∧ A T ≠ 0
@@ -1101,12 +1102,14 @@ private lemma exists_mem_of_upperSet_atomOfSubset {L : Set (ClosedSubmodule ℂ 
         ⟨T, (hIset T).mpr ⟨(Finset.mem_filter.mp hT).1, (Finset.mem_filter.mp hT).2.2⟩⟩)
       (fun T hT ↦ (hP_iff _).mp (Finset.mem_filter.mp hT).2.1)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun σ hσ ↦ ⟨σ.1, Finset.mem_filter.mpr
-        ⟨(hIset σ.1 |>.mp σ.2).1, (hP_iff σ).mpr hσ, (hIset σ.1 |>.mp σ.2).2⟩, rfl⟩)
+      (fun σ hσ ↦ ⟨σ.val, Finset.mem_filter.mpr
+        ⟨(hIset σ.val |>.mp σ.property).1, (hP_iff σ).mpr hσ,
+            (hIset σ.val |>.mp σ.property).2⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   rw [hsum_U]
   exact norm_sum_sq_of_orthogonal_finset U fun σ _ τ _ hne ↦
-    inner_atomOfSubset_of_ne hL FL hFL.le (hIset σ.1 |>.mp σ.2).1 (hIset τ.1 |>.mp τ.2).1
+    inner_atomOfSubset_of_ne hL FL hFL.le (hIset σ.val |>.mp σ.property).1
+        (hIset τ.val |>.mp τ.property).1
       (Subtype.coe_ne_coe.mpr hne) z z
 
 /-- **Hopenwasser's single-equation interpolation theorem for finite CSLs**: for any finite
@@ -1138,23 +1141,23 @@ theorem exists_contraction_apply_eq_of_isCSL_finite {L : Set (ClosedSubmodule �
     have hA_proj : ∀ T, IsStarProjection (A T) := isStarProjection_atomOfSubset hL FL hFL.le
     let Iset : Finset (Finset (ClosedSubmodule ℂ H)) := FL.powerset.filter fun T ↦ A T ≠ 0
     have hIset : ∀ T, T ∈ Iset ↔ T ∈ FL.powerset ∧ A T ≠ 0 := fun T ↦ Finset.mem_filter
-    let le : Iset → Iset → Prop := fun σ τ ↦ τ.1 ⊆ σ.1
+    let le : Iset → Iset → Prop := fun σ τ ↦ τ.val ⊆ σ.val
     have hupper_sq : ∀ U : Finset Iset, (∀ σ ∈ U, ∀ τ : Iset, le σ τ → τ ∈ U) →
-        ∑ σ ∈ U, ‖A σ.1 y‖ ^ 2 ≤ ∑ σ ∈ U, ‖A σ.1 x‖ ^ 2 := fun U hU ↦ by
+        ∑ σ ∈ U, ‖A σ.val y‖ ^ 2 ≤ ∑ σ ∈ U, ‖A σ.val x‖ ^ 2 := fun U hU ↦ by
       obtain ⟨P, hPL, hPnorm⟩ := exists_mem_of_upperSet_atomOfSubset hL FL hFL Iset hIset U hU
       rw [← hPnorm y, ← hPnorm x]; exact pow_le_pow_left₀ (norm_nonneg _) (hbound P hPL) 2
     obtain ⟨f, hf_nonneg, hf_supp, hf_col, hf_row⟩ :=
       exists_flow_of_upperSet_le le (fun _ ↦ Finset.Subset.refl _)
         (fun _ _ _ h1 h2 ↦ h2.trans h1)
-        (fun σ ↦ sq_nonneg ‖A σ.1 x‖) (fun σ ↦ sq_nonneg ‖A σ.1 y‖) hupper_sq
-    let a : Iset → ℝ := fun σ ↦ ‖A σ.1 x‖
-    let b : Iset → ℝ := fun σ ↦ ‖A σ.1 y‖
-    let e : Iset → H := fun τ ↦ if a τ = 0 then 0 else ((a τ)⁻¹ : ℂ) • A τ.1 x
-    let v : Iset → H := fun σ ↦ if b σ = 0 then 0 else ((b σ)⁻¹ : ℂ) • A σ.1 y
+        (fun σ ↦ sq_nonneg ‖A σ.val x‖) (fun σ ↦ sq_nonneg ‖A σ.val y‖) hupper_sq
+    let a : Iset → ℝ := fun σ ↦ ‖A σ.val x‖
+    let b : Iset → ℝ := fun σ ↦ ‖A σ.val y‖
+    let e : Iset → H := fun τ ↦ if a τ = 0 then 0 else ((a τ)⁻¹ : ℂ) • A τ.val x
+    let v : Iset → H := fun σ ↦ if b σ = 0 then 0 else ((b σ)⁻¹ : ℂ) • A σ.val y
     let m : Iset → Iset → ℝ := fun σ τ ↦
       if a τ = 0 ∨ b σ = 0 then 0 else f (σ, τ) / (a τ * b σ)
     let T : H →L[ℂ] H := ∑ σ : Iset, ∑ τ : Iset, (m σ τ : ℂ) • rankOne ℂ (v σ) (e τ)
-    have hsum_I : ∀ z : H, ∑ σ : Iset, A σ.1 z = z := fun z ↦ by
+    have hsum_I : ∀ z : H, ∑ σ : Iset, A σ.val z = z := fun z ↦ by
       have h1 : ∑ T ∈ FL.powerset, A T z = z := by
         simpa only [sum_apply, one_apply_eq_self] using
           DFunLike.congr_fun (sum_atomOfSubset_eq_one hL FL hFL.le) z
@@ -1162,33 +1165,34 @@ theorem exists_contraction_apply_eq_of_isCSL_finite {L : Set (ClosedSubmodule �
         Finset.sum_subset (Finset.filter_subset _ _) fun T hT hnot ↦ by
           have hA0 : A T = 0 := by by_contra hne; exact hnot (Finset.mem_filter.mpr ⟨hT, hne⟩)
           simp [hA0]
-      have hatt : ∑ σ : Iset, A σ.1 z = ∑ T ∈ Iset, A T z := by
+      have hatt : ∑ σ : Iset, A σ.val z = ∑ T ∈ Iset, A T z := by
         simpa only [Finset.univ_eq_attach] using Finset.sum_attach Iset (fun T ↦ A T z)
       exact (hatt.trans hfilt).trans h1
-    have hv_mem : ∀ σ : Iset, A σ.1 (v σ) = v σ := fun σ ↦ by
+    have hv_mem : ∀ σ : Iset, A σ.val (v σ) = v σ := fun σ ↦ by
       by_cases hb0 : b σ = 0
       · simp [v, hb0]
       · simp only [v, hb0, ↓reduceIte, map_smul]
-        congr 1; exact DFunLike.congr_fun (hA_proj σ.1).isIdempotentElem.eq y
-    have he_mem : ∀ τ : Iset, A τ.1 (e τ) = e τ := fun τ ↦ by
+        congr 1; exact DFunLike.congr_fun (hA_proj σ.val).isIdempotentElem.eq y
+    have he_mem : ∀ τ : Iset, A τ.val (e τ) = e τ := fun τ ↦ by
       by_cases ha0 : a τ = 0
       · simp [e, ha0]
       · simp only [e, ha0, ↓reduceIte, map_smul]
-        congr 1; exact DFunLike.congr_fun (hA_proj τ.1).isIdempotentElem.eq x
+        congr 1; exact DFunLike.congr_fun (hA_proj τ.val).isIdempotentElem.eq x
     have hv_orth : ∀ σ₁ σ₂ : Iset, σ₁ ≠ σ₂ → ⟪v σ₁, v σ₂⟫_ℂ = 0 := fun σ₁ σ₂ hne ↦ by
       rw [← hv_mem σ₁, ← hv_mem σ₂]
       exact inner_atomOfSubset_of_ne hL FL hFL.le
-        (hIset σ₁.1 |>.mp σ₁.2).1 (hIset σ₂.1 |>.mp σ₂.2).1 (Subtype.coe_ne_coe.mpr hne) _ _
+        (hIset σ₁.val |>.mp σ₁.property).1 (hIset σ₂.val |>.mp σ₂.property).1
+            (Subtype.coe_ne_coe.mpr hne) _ _
     have hv_norm_le : ∀ σ : Iset, ‖v σ‖ ≤ 1 := fun σ ↦ by
       by_cases hb0 : b σ = 0
       · simp [v, hb0]
       · simp only [v, hb0, ↓reduceIte, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs]
-        rw [abs_of_nonneg (norm_nonneg _), show ‖A σ.1 y‖ = b σ from rfl, inv_mul_cancel₀ hb0]
+        rw [abs_of_nonneg (norm_nonneg _), show ‖A σ.val y‖ = b σ from rfl, inv_mul_cancel₀ hb0]
     have he_norm_le : ∀ τ : Iset, ‖e τ‖ ≤ 1 := fun τ ↦ by
       by_cases ha0 : a τ = 0
       · simp [e, ha0]
       · simp only [e, ha0, ↓reduceIte, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs]
-        rw [abs_of_nonneg (norm_nonneg _), show ‖A τ.1 x‖ = a τ from rfl, inv_mul_cancel₀ ha0]
+        rw [abs_of_nonneg (norm_nonneg _), show ‖A τ.val x‖ = a τ from rfl, inv_mul_cancel₀ ha0]
     have hT_mem : T ∈ nestAlgebra L := by
       refine Subalgebra.sum_mem _ fun σ _ ↦ Subalgebra.sum_mem _ fun τ _ ↦ ?_
       by_cases hle : le σ τ
@@ -1197,7 +1201,7 @@ theorem exists_contraction_apply_eq_of_isCSL_finite {L : Set (ClosedSubmodule �
         intro P hPL
         have hPFL : P ∈ FL := by rw [← Finset.mem_coe, hFL]; exact hPL
         rw [proj_mul_rankOne_mul_proj, rankOne_eq_zero]
-        by_cases hPτ : P ∈ τ.1
+        by_cases hPτ : P ∈ τ.val
         · left; rw [← hv_mem σ, ← mul_apply_eq_comp,
             proj_orthogonal_mul_atomOfSubset_eq_zero hL FL hFL.le hPFL (hle hPτ), zero_apply]
         · right; rw [← he_mem τ, ← mul_apply_eq_comp,
@@ -1209,15 +1213,15 @@ theorem exists_contraction_apply_eq_of_isCSL_finite {L : Set (ClosedSubmodule �
         by_cases ha0 : a τ = 0
         · simp [e, ha0]
         · simp only [e, ha0, ↓reduceIte, inner_smul_left, map_inv₀, Complex.conj_ofReal]
-          have hAx : ⟪A τ.1 x, x⟫_ℂ = ((a τ : ℂ) ^ 2) := by
-            calc ⟪A τ.1 x, x⟫_ℂ
-                = ⟪A τ.1 (A τ.1 x), x⟫_ℂ := by
-                  rw [← mul_apply_eq_comp, DFunLike.congr_fun (hA_proj τ.1).isIdempotentElem.eq x]
-              _ = ⟪A τ.1 x, A τ.1 x⟫_ℂ := by
+          have hAx : ⟪A τ.val x, x⟫_ℂ = ((a τ : ℂ) ^ 2) := by
+            calc ⟪A τ.val x, x⟫_ℂ
+                = ⟪A τ.val (A τ.val x), x⟫_ℂ := by
+                  rw [← mul_apply_eq_comp, DFunLike.congr_fun (hA_proj τ.val).isIdempotentElem.eq x]
+              _ = ⟪A τ.val x, A τ.val x⟫_ℂ := by
                   rw [← ContinuousLinearMap.adjoint_inner_right,
-                    ← ContinuousLinearMap.star_eq_adjoint, (hA_proj τ.1).isSelfAdjoint.star_eq]
+                    ← ContinuousLinearMap.star_eq_adjoint, (hA_proj τ.val).isSelfAdjoint.star_eq]
               _ = ((a τ : ℂ) ^ 2) := by
-                  exact_mod_cast inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (A τ.1 x)
+                  exact_mod_cast inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (A τ.val x)
           rw [hAx, sq, ← mul_assoc, inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr ha0), one_mul]
       rw [← hsum_I y]
       simp only [T, FunLike.coe_sum, Finset.sum_apply, smul_apply, rankOne_apply, hinner_ex,
@@ -1301,16 +1305,17 @@ theorem exists_contraction_apply_eq_of_isCSL_finite {L : Set (ClosedSubmodule �
               rw [div_le_iff₀ (sq_pos_of_ne_zero hb0), ← hq_sq, mul_comm _ (b σ ^ 2), ← hp_sq]
               exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ p q
         have hbessel : ∑ τ : Iset, ‖⟪e τ, u⟫_ℂ‖ ^ 2 ≤ ‖u‖ ^ 2 := by
-          have hsum_A : ∑ τ : Iset, ‖A τ.1 u‖ ^ 2 = ‖u‖ ^ 2 := by
+          have hsum_A : ∑ τ : Iset, ‖A τ.val u‖ ^ 2 = ‖u‖ ^ 2 := by
             conv_rhs => rw [← hsum_I u]
             exact (norm_sum_sq_of_orthogonal_finset Finset.univ fun τ₁ _ τ₂ _ hne ↦
-              inner_atomOfSubset_of_ne hL FL hFL.le (hIset τ₁.1 |>.mp τ₁.2).1
-                (hIset τ₂.1 |>.mp τ₂.2).1 (Subtype.coe_ne_coe.mpr hne) u u).symm
+              inner_atomOfSubset_of_ne hL FL hFL.le (hIset τ₁.val |>.mp τ₁.property).1
+                (hIset τ₂.val |>.mp τ₂.property).1 (Subtype.coe_ne_coe.mpr hne) u u).symm
           rw [← hsum_A]
           refine Finset.sum_le_sum fun τ _ ↦ ?_
-          have hinner_eq : ⟪e τ, u⟫_ℂ = ⟪e τ, A τ.1 u⟫_ℂ := by
+          have hinner_eq : ⟪e τ, u⟫_ℂ = ⟪e τ, A τ.val u⟫_ℂ := by
             rw [← he_mem τ, ← ContinuousLinearMap.adjoint_inner_right,
-              ← ContinuousLinearMap.star_eq_adjoint, (hA_proj τ.1).isSelfAdjoint.star_eq, he_mem τ]
+              ← ContinuousLinearMap.star_eq_adjoint,
+                  (hA_proj τ.val).isSelfAdjoint.star_eq, he_mem τ]
           rw [hinner_eq]
           exact pow_le_pow_left₀ (norm_nonneg _)
             ((norm_inner_le_norm _ _).trans <|

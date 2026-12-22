@@ -33,6 +33,11 @@ structure (`RTObj.instCategory`), and constructs binary products (`RTObj.prodObj
   `Realizability.RTObj.prodLiftRTHom`, `Realizability.RTObj.prodHomEquiv`,
   `Realizability.RTObj.prodMapRTHom`: binary products and product functoriality in
   $\mathsf{RT}(A, A')$.
+
+## References
+
+* Andrej Bauer, *Instance reducibility and Weihrauch degrees*, arXiv:2106.01734 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -38,6 +38,11 @@ under standard Lean axioms.
 * `Beatty.charFunInt_goldenRatio_zero_counterexample`, `Beatty.charFun_inv_goldenRatio_values`:
   sharpness counterexample at $n = 0$ for $\beta = \varphi$ and concrete values for
   $n = 0, \dots, 5$.
+
+## References
+
+* Geremias Polanco, *Decomposition of Beatty and Complementary Sequences*, arXiv:2305.15361
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

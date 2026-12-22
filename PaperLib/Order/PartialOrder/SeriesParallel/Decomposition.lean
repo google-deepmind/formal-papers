@@ -250,10 +250,10 @@ theorem not_isOrdinalSumDecomposable_sdiff_of_consecutive
     · exact (Classical.em (x ∈ (I₁ : Set P))).elim Or.inl fun hx₁ ↦
         Or.inr ⟨⟨x, I₂.lower hxy hzS.1, hx₁⟩, isLowerSet_of_forall_le_compl hcut hxy hzC, rfl⟩⟩
   have hI₁ltK : I₁ < K := LowerSet.coe_ssubset_coe.mp
-    ⟨Set.subset_union_left, fun hsub ↦ a.2.2 (hsub (Or.inr ⟨a, haC, rfl⟩))⟩
+    ⟨Set.subset_union_left, fun hsub ↦ a.property.2 (hsub (Or.inr ⟨a, haC, rfl⟩))⟩
   have hKltI₂ : K < I₂ := LowerSet.coe_ssubset_coe.mp
-    ⟨Set.union_subset hlt.le fun _ ⟨z, _, hz⟩ ↦ hz ▸ z.2.1, fun hsub ↦
-      (hsub b.2.1).elim b.2.2 fun ⟨z, hzC, hzb⟩ ↦ hbC (Subtype.ext hzb ▸ hzC)⟩
+    ⟨Set.union_subset hlt.le fun _ ⟨z, _, hz⟩ ↦ hz ▸ z.property.1, fun hsub ↦
+      (hsub b.property.1).elim b.property.2 fun ⟨z, hzC, hzb⟩ ↦ hbC (Subtype.ext hzb ▸ hzC)⟩
   refine hconsec K hI₁ltK hKltI₂ fun J hJcard ↦ LowerSet.ext_iff.mpr ?_
   have hI₁J := le_of_isUniqueLowerSetCard h₁ (hJcard ▸ (lowerSet_natCard_lt_of_lt hI₁ltK).le)
   have hJI₂ := le_of_isUniqueLowerSetCard_right h₂ (hJcard ▸ (lowerSet_natCard_lt_of_lt hKltI₂).le)
@@ -265,7 +265,7 @@ theorem not_isOrdinalSumDecomposable_sdiff_of_consecutive
       · exact hI₁J hy₁
       · exact J.lower (hcut ⟨z, hzS⟩ hzC ⟨x, hJI₂ hxJ, fun h ↦ hxK (Or.inl h)⟩ hxnC) hxJ,
       fun hsub ↦ hxK (hsub hxJ)⟩)).ne hJcard.symm
-  · obtain ⟨⟨y, hyS⟩, hyC', rfl⟩ : ∃ z ∈ C, z.1 = y :=
+  · obtain ⟨⟨y, hyS⟩, hyC', rfl⟩ : ∃ z ∈ C, z.val = y :=
       hyK.elim (fun hy₁ ↦ (hyJ (hI₁J hy₁)).elim) id
     exact (lowerSet_natCard_lt_of_lt (LowerSet.coe_ssubset_coe.mp ⟨fun x hxJ ↦
       (Classical.em (x ∈ (I₁ : Set P))).elim Or.inl fun hx₁ ↦ Or.inr ⟨⟨x, hJI₂ hxJ, hx₁⟩,
@@ -321,15 +321,15 @@ theorem IsOrdinalCut.subset_or_subset {P : Type*} [PartialOrder P] {s₁ s₂ : 
 /-- Transport of ordinal cuts along an order isomorphism `e : P ≃o Q`. -/
 @[expose] def IsOrdinalCut.orderIsoImage {P Q : Type*} [LE P] [LE Q] (e : P ≃o Q) :
     {s : Set P // IsOrdinalCut s} ≃o {t : Set Q // IsOrdinalCut t} where
-  toFun s := ⟨e '' s.1, fun y ⟨x, hx, hxy⟩ y' hy' ↦ by
-    have hnot : e.symm y' ∉ s.1 := fun hmem ↦ hy' ⟨e.symm y', hmem, e.apply_symm_apply y'⟩
+  toFun s := ⟨e '' s.val, fun y ⟨x, hx, hxy⟩ y' hy' ↦ by
+    have hnot : e.symm y' ∉ s.val := fun hmem ↦ hy' ⟨e.symm y', hmem, e.apply_symm_apply y'⟩
     rw [← hxy, ← e.symm_apply_apply x, ← e.symm.map_rel_iff]
-    simpa only [OrderIso.symm_apply_apply] using s.2 x hx (e.symm y') hnot⟩
-  invFun t := ⟨e.symm '' t.1, fun x ⟨y, hy, hyx⟩ x' hx' ↦ by
-    have hnot : e x' ∉ t.1 := fun hmem ↦ hx' ⟨e x', hmem, e.symm_apply_apply x'⟩
-    rw [← hyx, ← e.map_rel_iff, e.apply_symm_apply]; exact t.2 y hy (e x') hnot⟩
-  left_inv s := Subtype.ext (e.toEquiv.symm_image_image s.1)
-  right_inv t := Subtype.ext (e.toEquiv.image_symm_image t.1)
+    simpa only [OrderIso.symm_apply_apply] using s.property x hx (e.symm y') hnot⟩
+  invFun t := ⟨e.symm '' t.val, fun x ⟨y, hy, hyx⟩ x' hx' ↦ by
+    have hnot : e x' ∉ t.val := fun hmem ↦ hx' ⟨e x', hmem, e.symm_apply_apply x'⟩
+    rw [← hyx, ← e.map_rel_iff, e.apply_symm_apply]; exact t.property y hy (e x') hnot⟩
+  left_inv s := Subtype.ext (e.toEquiv.symm_image_image s.val)
+  right_inv t := Subtype.ext (e.toEquiv.image_symm_image t.val)
   map_rel_iff' := Set.image_subset_image_iff e.injective
 
 section FiniteExistence
@@ -523,7 +523,7 @@ nonempty ordinal-sum-indecomposable intervals. -/
 @[expose] noncomputable def ordinalSumDecompOrderIso (P : Type u) [PartialOrder P] [Finite P] :
     P ≃o Σₗ j : Fin ((uniqueLowerSetCards P).card - 1), OrdinalSumFactor P j where
   toFun x := toLex ⟨ordinalSumFactorIndex x, ⟨x, ordinalSumFactorIndex_mem x⟩⟩
-  invFun p := (ofLex p).2.1
+  invFun p := (ofLex p).2.val
   left_inv _ := rfl
   right_inv p := by
     induction p using Lex.rec with | h p =>
@@ -539,7 +539,7 @@ nonempty ordinal-sum-indecomposable intervals. -/
       Σₗ j, OrdinalSumFactor P j) ≤
         toLex ⟨ordinalSumFactorIndex y, ⟨y, ordinalSumFactorIndex_mem y⟩⟩ ↔ x ≤ y
     have hcast : ∀ {i₁ i₂ : Fin ((uniqueLowerSetCards P).card - 1)} (h : i₁ = i₂)
-        (z : OrdinalSumFactor P i₁), (h ▸ z).1 = z.1 := by rintro _ _ rfl _; rfl
+        (z : OrdinalSumFactor P i₁), (h ▸ z).val = z.val := by rintro _ _ rfl _; rfl
     have hcut_lt : ∀ {a b : P}, ordinalSumFactorIndex a < ordinalSumFactorIndex b → a ≤ b :=
       fun {a b} hlt ↦ forall_le_of_unique_lowerSet_card
         (uniqueLowerSetChain_isUniqueLowerSetCard (ordinalSumFactorIndex b).castSucc) a
@@ -552,7 +552,7 @@ nonempty ordinal-sum-indecomposable intervals. -/
     rcases lt_trichotomy (ordinalSumFactorIndex x) (ordinalSumFactorIndex y) with hlt | hij | hgt
     · exact Or.inl hlt
     · exact Or.inr ⟨hij, show (hij ▸ (⟨x, ordinalSumFactorIndex_mem x⟩ :
-        OrdinalSumFactor P _)).1 ≤ y by rw [hcast]; exact hxy⟩
+        OrdinalSumFactor P _)).val ≤ y by rw [hcast]; exact hxy⟩
     · exact absurd (congrArg ordinalSumFactorIndex (le_antisymm hxy (hcut_lt hgt))) hgt.ne'
 
 /-- Every finite partial order `P : Type u` admits a decomposition `P ≃o Σₗ i : Fin m, Q i` into
@@ -624,7 +624,7 @@ private noncomputable def finOrderIsoOrdinalCut {m : ℕ} (Q : Fin m → Type*)
     [∀ i, PartialOrder (Q i)] (hQ : ∀ i, Nonempty (Q i) ∧ ¬ IsOrdinalSumDecomposable (Q i)) :
     Fin (m + 1) ≃o {s : Set (Σₗ i : Fin m, Q i) // IsOrdinalCut s} where
   toFun k := ⟨finPrefixCut Q k, finPrefixCut_isOrdinalCut Q k⟩
-  invFun s := Classical.choose ((isOrdinalCut_sumLex_fin_iff Q hQ).mp s.2)
+  invFun s := Classical.choose ((isOrdinalCut_sumLex_fin_iff Q hQ).mp s.property)
   left_inv k := by
     have hk := Classical.choose_spec
       ((isOrdinalCut_sumLex_fin_iff Q hQ).mp (finPrefixCut_isOrdinalCut Q k))
@@ -634,7 +634,7 @@ private noncomputable def finOrderIsoOrdinalCut {m : ℕ} (Q : Fin m → Type*)
       (fun hlt ↦ finPrefixCut_not_subset_of_lt Q hQ hlt fun _ hp ↦ hk ▸ hp)
       fun hlt ↦ finPrefixCut_not_subset_of_lt Q hQ hlt fun _ hp ↦ hk.symm ▸ hp
   right_inv s := Subtype.ext
-    (Classical.choose_spec ((isOrdinalCut_sumLex_fin_iff Q hQ).mp s.2)).symm
+    (Classical.choose_spec ((isOrdinalCut_sumLex_fin_iff Q hQ).mp s.property)).symm
   map_rel_iff' {k₁ k₂} :=
     ⟨fun hsub ↦ by_contra fun hnot ↦
       finPrefixCut_not_subset_of_lt Q hQ (Fin.lt_def.mp (lt_of_not_ge hnot)) hsub,
@@ -679,7 +679,7 @@ private lemma lexSndCast_le_iff {ι : Type*} [PartialOrder ι] (Q : ι → Type*
 private lemma mem_eCut_iff {P : Type u} [LE P] {m : ℕ} (Q : Fin m → Type*) [∀ i, PartialOrder (Q i)]
     (hQ : ∀ i, Nonempty (Q i) ∧ ¬ IsOrdinalSumDecomposable (Q i))
     (e : P ≃o Σₗ i : Fin m, Q i) (k : Fin (m + 1)) (x : P) :
-    x ∈ (((finOrderIsoOrdinalCut Q hQ).trans (IsOrdinalCut.orderIsoImage e).symm) k).1 ↔
+    x ∈ (((finOrderIsoOrdinalCut Q hQ).trans (IsOrdinalCut.orderIsoImage e).symm) k).val ↔
       (ofLex (e x)).1.val < k.val := by
   change x ∈ e.symm '' finPrefixCut Q k ↔ e x ∈ finPrefixCut Q k
   exact ⟨fun ⟨y, hy, hxy⟩ ↦ hxy ▸ (by simpa using hy), fun h ↦ ⟨e x, h, e.symm_apply_apply x⟩⟩
@@ -713,7 +713,7 @@ theorem ordinalSumDecomp_unique {P : Type u} [PartialOrder P]
   have hfst_val : ∀ x : P, (ofLex (e₂ x)).1.val = (ofLex (e₁ x)).1.val := fun x ↦ by
     have hlt_iff : ∀ k : Fin (m₁ + 1),
         (ofLex (e₂ x)).1.val < k.val ↔ (ofLex (e₁ x)).1.val < k.val := fun k ↦ by
-      have hmem : x ∈ (eCut₂ (θ k)).1 ↔ x ∈ (eCut₁ k).1 := by
+      have hmem : x ∈ (eCut₂ (θ k)).val ↔ x ∈ (eCut₁ k).val := by
         have hθ : θ k = eCut₂.symm (eCut₁ k) := rfl; rw [hθ, eCut₂.apply_symm_apply]
       rwa [mem_eCut_iff Q₂ hQ₂ e₂ (θ k) x, mem_eCut_iff Q₁ hQ₁ e₁ k x, orderIso_fin_val_eq θ k]
         at hmem
@@ -857,25 +857,25 @@ theorem isSumDecomposable_iff_exists_not_compConnected {P : Type*} [PartialOrder
 @[expose] def compComponentOrderIso (P : Type*) [PartialOrder P] :
     P ≃o Σ c : CompComponent P, CompFiber P c where
   toFun x := ⟨compComponentMk P x, ⟨x, rfl⟩⟩
-  invFun p := p.2.1
+  invFun p := p.2.val
   left_inv _ := rfl
   right_inv p := by rcases p with ⟨_, ⟨x, rfl⟩⟩; rfl
   map_rel_iff' {x y} := by
     have hcast : ∀ {c₁ c₂ : CompComponent P} (h : c₁ = c₂) (z : CompFiber P c₁),
-        (h ▸ z).1 = z.1 := by rintro _ _ rfl _; rfl
+        (h ▸ z).val = z.val := by rintro _ _ rfl _; rfl
     change (⟨compComponentMk P x, ⟨x, rfl⟩⟩ : Σ c, CompFiber P c) ≤
       ⟨compComponentMk P y, ⟨y, rfl⟩⟩ ↔ x ≤ y
     rw [Sigma.le_def]; refine ⟨fun ⟨hc, hle⟩ ↦ ?_, fun hxy ↦ ?_⟩
     · dsimp only at hc hle; exact le_of_eq_of_le (hcast hc ⟨x, rfl⟩).symm hle
     · have hc : compComponentMk P x = compComponentMk P y :=
         compComponentMk_eq_iff.mpr (compConnected_of_le hxy)
-      exact ⟨hc, show (hc ▸ (⟨x, rfl⟩ : CompFiber P _)).1 ≤ y by rw [hcast]; exact hxy⟩
+      exact ⟨hc, show (hc ▸ (⟨x, rfl⟩ : CompFiber P _)).val ≤ y by rw [hcast]; exact hxy⟩
 
 @[simp, grind =] theorem compComponentOrderIso_apply (P : Type*) [PartialOrder P] (x : P) :
     compComponentOrderIso P x = ⟨compComponentMk P x, ⟨x, rfl⟩⟩ := rfl
 
 @[simp, grind =] theorem compComponentOrderIso_symm_apply (P : Type*) [PartialOrder P]
-    (p : Σ c : CompComponent P, CompFiber P c) : (compComponentOrderIso P).symm p = p.2.1 := rfl
+    (p : Σ c : CompComponent P, CompFiber P c) : (compComponentOrderIso P).symm p = p.2.val := rfl
 
 /-- Every comparability component fiber `PaperLib.Order.CompFiber P c` is nonempty. -/
 theorem nonempty_compFiber (P : Type*) [LE P] (c : CompComponent P) :
@@ -954,7 +954,7 @@ theorem compComponent_unique {P : Type u} [PartialOrder P] {ι : Type v} {Q : ι
     rw [compComponentMk_eq_iff, OrderIso.compConnected_iff e, OrderIso.apply_symm_apply,
       OrderIso.apply_symm_apply]
     exact (compConnected_sigma_iff fun k ↦ (hQ k).2).mpr rfl
-  have hfirst : ∀ x : CompFiber P (φ i), (e x.1).1 = i := fun ⟨x, hx⟩ ↦ by
+  have hfirst : ∀ x : CompFiber P (φ i), (e x.val).1 = i := fun ⟨x, hx⟩ ↦ by
     simpa only [OrderIso.apply_symm_apply] using hinv_wd (compComponentMk_eq_iff.mp hx)
   exact
     { toFun := fun q ↦ ⟨e.symm ⟨i, q⟩, hmem q⟩, invFun := fun x ↦ sigmaSndCast Q (hfirst x)

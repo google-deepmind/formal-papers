@@ -269,7 +269,7 @@ lemma IsWeaklyMonotoneCircleParam.continuous {Γ : Set X} {c : Circle → X}
 parametrization of `Γ` via the constant sequence `fun _ ↦ e`. -/
 theorem _root_.Homeomorph.isWeaklyMonotoneCircleParam {Γ : Set X} (e : Circle ≃ₜ Γ) :
     IsWeaklyMonotoneCircleParam Γ (fun z ↦ (e z : X)) :=
-  ⟨continuous_subtype_val.comp e.continuous, fun _ ↦ e,
+  ⟨continuous_subtypeVal.comp e.continuous, fun _ ↦ e,
     fun _ hu ↦ Eventually.of_forall fun _ _ ↦ refl_mem_uniformity hu⟩
 
 /-- If `c` is a weakly monotone circle parametrization of `Γ ⊆ X` in a uniform space, then `Γ` is
@@ -286,7 +286,7 @@ theorem IsWeaklyMonotoneCircleParam.apply_mem [T2Space X] {Γ : Set X} {c : Circ
   have hcomp : IsCompact Γ := hc.isCompact
   obtain ⟨_, φ, hlim⟩ := hc
   exact hcomp.isClosed.mem_of_tendsto (hlim.tendsto_at z)
-    (Eventually.of_forall fun n ↦ (φ n z).2)
+    (Eventually.of_forall fun n ↦ (φ n z).property)
 
 end WeaklyMonotoneCircleParamUniform
 
@@ -327,21 +327,21 @@ theorem IsWeaklyMonotoneCircleParam.comp_homeomorph {X Y : Type*} [MetricSpace X
   have hmem : ∀ z, c z ∈ Γ := hc.apply_mem
   obtain ⟨hcont, φ, hlim⟩ := hc
   have : CompactSpace Γ := isCompact_iff_compactSpace.mp hcomp
-  have hinv_mem : ∀ y : e '' Γ, e.symm y.1 ∈ Γ := fun y ↦ by
-    obtain ⟨x, hx, hxy⟩ := y.2
+  have hinv_mem : ∀ y : e '' Γ, e.symm y.val ∈ Γ := fun y ↦ by
+    obtain ⟨x, hx, hxy⟩ := y.property
     rwa [← hxy, e.symm_apply_apply]
   let eΓ : Γ ≃ₜ e '' Γ :=
-    { toFun := fun x ↦ ⟨e x.1, mem_image_of_mem e x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, hinv_mem y⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨e x.val, mem_image_of_mem e x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, hinv_mem y⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
       continuous_toFun :=
-        (e.continuous.comp continuous_subtype_val).subtype_mk fun x ↦ mem_image_of_mem e x.2
+        (e.continuous.comp continuous_subtypeVal).subtype_mk fun x ↦ mem_image_of_mem e x.property
       continuous_invFun :=
-        (e.symm.continuous.comp continuous_subtype_val).subtype_mk hinv_mem }
+        (e.symm.continuous.comp continuous_subtypeVal).subtype_mk hinv_mem }
   refine ⟨e.continuous.comp hcont, fun n ↦ (φ n).trans eΓ, ?_⟩
   have huc : UniformContinuous (fun x : Γ ↦ (eΓ x : Y)) :=
-    CompactSpace.uniformContinuous_of_continuous (continuous_subtype_val.comp eΓ.continuous)
+    CompactSpace.uniformContinuous_of_continuous (continuous_subtypeVal.comp eΓ.continuous)
   have hlim₀ : TendstoUniformly (fun n z ↦ φ n z) (fun z ↦ (⟨c z, hmem z⟩ : Γ)) atTop := by
     rw [Metric.tendstoUniformly_iff] at hlim ⊢; exact hlim
   exact huc.comp_tendstoUniformly hlim₀

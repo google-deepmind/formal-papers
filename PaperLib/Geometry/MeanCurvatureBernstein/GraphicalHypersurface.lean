@@ -24,6 +24,11 @@ functions and Euclidean affine hyperplanes.
   `TauCeti.meanCurvatureVector_tiltedGraphImmersion`, `TauCeti.isAffineGraphFun_tfae`,
   `TauCeti.range_graphImmersion_eq_affineHyperplane`,
   `TauCeti.range_tiltedGraphImmersion_eq_affineHyperplane`.
+
+## References
+
+* Wolfgang Maurer, *$H^\alpha$-flow of mean convex, complete graphical hypersurfaces*,
+  arXiv:2104.00047 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -673,10 +678,10 @@ private theorem secondFundamentalForm_comp_linearIsometryEquiv
     Φ.toContinuousLinearEquiv.comp_fderiv
   have hf2 : fderiv ℝ (fderiv ℝ (Φ ∘ i)) x v w = Φ (fderiv ℝ (fderiv ℝ i) x v w) := by
     let Ψ : (V →L[ℝ] E) ≃L[ℝ] (V →L[ℝ] F) :=
-      ContinuousLinearEquiv.equivOfInverse
+      ContinuousLinearEquiv.ofContinuousLinearMap
         (ContinuousLinearMap.compL ℝ V E F (Φ.toContinuousLinearEquiv : E →L[ℝ] F))
         (ContinuousLinearMap.compL ℝ V F E (Φ.symm.toContinuousLinearEquiv : F →L[ℝ] E))
-        (fun L ↦ by ext u; simp) (fun L ↦ by ext u; simp)
+        (by ext L u; simp) (by ext L u; simp)
     rw [funext hfd, (show (fun y ↦ (Φ.toContinuousLinearEquiv : E →L[ℝ] F).comp (fderiv ℝ i y)) =
       Ψ ∘ fderiv ℝ i from rfl), Ψ.comp_fderiv]; rfl
   set z := fderiv ℝ (fderiv ℝ i) x v w

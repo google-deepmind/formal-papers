@@ -58,6 +58,11 @@ fields under standard Lean axioms:
   `Matrix.exists_smul_one_add_smul_ones_fin_three_witness`,
   `Matrix.exists_smul_one_add_smul_ones_singular_witness`,
   `Matrix.exists_smul_one_add_smul_ones_subsingleton_counterexample`.
+
+## References
+
+* Sunyo Moon, Hyungkee Yoo, *On the Laplacian spectrum of k-symmetric graphs*, arXiv:2211.11164
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

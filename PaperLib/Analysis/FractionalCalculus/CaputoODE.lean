@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Analysis.FractionalCalculus.CaputoVolterra
 
-import PaperLib.Analysis.FractionalCalculus.PrabhakarOperator
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
@@ -37,6 +36,11 @@ $0 < \alpha < 1$, on finite-dimensional real normed spaces with locally Lipschit
   `ODE.isCaputoSolutionOn_Icc_iff_isVolterraCaputoSolutionOn`,
   `ODE.isCaputoSolutionOn_Ico_iff_isVolterraCaputoSolutionOn`,
   `ODE.isCaputoSolutionOn_Ici_iff_isVolterraCaputoSolutionOn`.
+
+## References
+
+* Yuncheng You, *Robust Synchronization of Time-Fractional Memristive Hopfield Neural Networks*,
+  arXiv:2510.20949 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,10 +75,11 @@ private lemma ae_eq_Ioo_split {a c b : ℝ} (hac : a < c) (hcb : c < b) :
   · exact hnot.2.elim (not_lt_of_ge · h) (not_lt_of_ge · hu.2)
 
 
-private lemma integral_riemannLiouvilleIntegral_Ioo [CompleteSpace E] {β a r : ℝ} {h : ℝ → E}
-    (hβ : 0 < β) (hh : IntegrableOn h (Ioo a r)) :
-    (∫ τ in Ioo a r, riemannLiouvilleIntegral β a h τ) =
-      ∫ u in Ioo a r, ((r - u) ^ β / Real.Gamma (β + 1)) • h u := by
+private lemma integrableOn_and_integral_riemannLiouvilleIntegral_Ioo [CompleteSpace E]
+    {β a r : ℝ} {h : ℝ → E} (hβ : 0 < β) (hh : IntegrableOn h (Ioo a r)) :
+    IntegrableOn (riemannLiouvilleIntegral β a h) (Ioo a r) ∧
+      (∫ τ in Ioo a r, riemannLiouvilleIntegral β a h τ) =
+        ∫ u in Ioo a r, ((r - u) ^ β / Real.Gamma (β + 1)) • h u := by
   have hGβ : 0 < Real.Gamma β := Real.Gamma_pos_of_pos hβ
   have hGβ1 : 0 < Real.Gamma (β + 1) := Real.Gamma_pos_of_pos (by linarith)
   let G : ℝ × ℝ → E := {p : ℝ × ℝ | p.2 < p.1}.indicator fun p ↦
@@ -138,9 +143,9 @@ private lemma integral_riemannLiouvilleIntegral_Ioo [CompleteSpace E] {β a r : 
         (div_le_div_of_nonneg_right
           (Real.rpow_le_rpow (sub_pos.mpr hu.2).le (by linarith [hu.1]) hβ.le)
           hGβ1.le) (norm_nonneg _)
-  have h1 : (∫ τ in Ioo a r, riemannLiouvilleIntegral β a h τ) =
-      ∫ τ in Ioo a r, ∫ u in Ioo a r, G (τ, u) := by
-    refine setIntegral_congr_fun measurableSet_Ioo fun τ hτ ↦ ?_
+  have h1_pt : ∀ τ ∈ Ioo a r,
+      riemannLiouvilleIntegral β a h τ = ∫ u in Ioo a r, G (τ, u) := by
+    intro τ hτ
     have hsub_τ : Ioo a τ ⊆ Ioo a r := Ioo_subset_Ioo_right hτ.2.le
     have hsl : (∫ u in Ioo a r, G (τ, u)) = ∫ u in Ioo a r, (Ioo a τ).indicator
         (fun u ↦ ((τ - u) ^ (β - 1) / Real.Gamma β) • h u) u := by
@@ -148,6 +153,15 @@ private lemma integral_riemannLiouvilleIntegral_Ioo [CompleteSpace E] {β a r : 
       by_cases huτ : u < τ <;> simp [G, huτ, hu.1]
     rw [hsl, integral_indicator measurableSet_Ioo,
       Measure.restrict_restrict_of_subset hsub_τ, riemannLiouvilleIntegral_def]
+  have hint_rl : IntegrableOn (riemannLiouvilleIntegral β a h) (Ioo a r) := by
+    have hG_prod : Integrable G (μ.prod μ) := by
+      rwa [IntegrableOn, ← Measure.prod_restrict] at hG_int
+    have hG_left : IntegrableOn (fun τ ↦ ∫ u in Ioo a r, G (τ, u)) (Ioo a r) :=
+      hG_prod.integral_prod_left
+    exact hG_left.congr_fun (fun τ hτ ↦ (h1_pt τ hτ).symm) measurableSet_Ioo
+  have h1 : (∫ τ in Ioo a r, riemannLiouvilleIntegral β a h τ) =
+      ∫ τ in Ioo a r, ∫ u in Ioo a r, G (τ, u) :=
+    setIntegral_congr_fun measurableSet_Ioo h1_pt
   have h2 : (∫ u in Ioo a r, ∫ τ in Ioo a r, G (τ, u)) =
       ∫ u in Ioo a r, ((r - u) ^ β / Real.Gamma (β + 1)) • h u := by
     refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
@@ -158,6 +172,7 @@ private lemma integral_riemannLiouvilleIntegral_Ioo [CompleteSpace E] {β a r : 
       by_cases huτ : u < τ <;> simp [G, huτ, hτ.2]
     rw [hsl, integral_indicator measurableSet_Ioo,
       Measure.restrict_restrict_of_subset hsub_u, integral_smul_const, hv u hu]
+  refine ⟨hint_rl, ?_⟩
   rw [h1, ← setIntegral_prod G hG_int, ← setIntegral_prod_swap,
     setIntegral_prod (fun p : ℝ × ℝ ↦ G p.swap) hG_int.swap]
   exact h2
@@ -769,7 +784,8 @@ theorem IsVolterraCaputoSolutionOn.exists_norm_deriv_le_and_isCaputoSolutionOn_I
       have hlhs_G₂ : (∫ τ in Ioo a r, caputoDeriv α a x τ) =
           ∫ u in Ioo a r, ((r - u) ^ (1 - α) / Real.Gamma (2 - α)) • deriv x u := by
         simpa only [caputoDeriv_def, show (1 : ℝ) - α + 1 = 2 - α by ring] using
-          integral_riemannLiouvilleIntegral_Ioo (β := 1 - α) (by linarith) hderiv_r
+          (integrableOn_and_integral_riemannLiouvilleIntegral_Ioo (β := 1 - α)
+            (by linarith) hderiv_r).2
       have hrhs_G₁ : riemannLiouvilleIntegral (1 - α) a (fun s ↦ x s - x₀) r =
           ∫ u in Ioo a r, ((r - u) ^ (1 - α) / Real.Gamma (2 - α)) • deriv x u := by
         have hftc : riemannLiouvilleIntegral (1 - α) a (fun s ↦ x s - x₀) r =
@@ -797,12 +813,13 @@ theorem IsVolterraCaputoSolutionOn.exists_norm_deriv_le_and_isCaputoSolutionOn_I
           dsimp [gext]; rw [min_eq_left (hτ.2.le.trans hr.2)]
       rw [hlhs_G₂, ← hrhs_G₁, hsemi]
   have hcap_int : IntervalIntegrable (caputoDeriv α a x) volume a T := by
-    have hderiv_int : IntervalIntegrable (deriv x) volume a T :=
-      hac.intervalIntegrable_deriv_of_finiteDimensional
-    have hp : IntervalIntegrable (prabhakarIntegral 1 (1 - α) 0 0 a (deriv x)) volume a T :=
-      intervalIntegrable_prabhakarIntegral_of_intervalIntegrable zero_lt_one (by linarith) haT.le
-        hderiv_int
-    exact hp.congr fun t _ ↦ by rw [caputoDeriv_def, prabhakarIntegral_zero_gamma]
+    have hderiv_int : IntegrableOn (deriv x) (Ioo a T) :=
+      (intervalIntegrable_iff_integrableOn_Ioo_of_le haT.le).mp
+        hac.intervalIntegrable_deriv_of_finiteDimensional
+    have hint : IntegrableOn (caputoDeriv α a x) (Ioo a T) :=
+      (integrableOn_and_integral_riemannLiouvilleIntegral_Ioo (β := 1 - α) (by linarith)
+        hderiv_int).1.congr_fun (fun t _ ↦ by rw [caputoDeriv_def]) measurableSet_Ioo
+    exact (intervalIntegrable_iff_integrableOn_Ioo_of_le haT.le).mpr hint
   have hcap_Ioo : ∀ t ∈ Ioo a T, caputoDeriv α a x t = f (x t) := by
     intro t ht
     have hd1 : HasDerivAt (fun r ↦ ∫ τ in a..r, caputoDeriv α a x τ) (caputoDeriv α a x t) t :=
@@ -986,7 +1003,7 @@ theorem IsVolterraCaputoSolutionOn.contDiffOn_Ioc_and_norm_deriv_le [FiniteDimen
       (by rwa [uIcc_of_le hcT.le] :
         LipschitzOnWith (L * Real.toNNReal K_x) g (uIcc c T)).absolutelyContinuousOnInterval
     let B_g : ℝ := (L * Real.toNNReal K_x : ℝ≥0)
-    have hBg_nn : 0 ≤ B_g := (L * Real.toNNReal K_x).2
+    have hBg_nn : 0 ≤ B_g := (L * Real.toNNReal K_x).val_nonneg
     have hderiv_g_le : ∀ᵐ s ∂volume.restrict (Ioo c T), ‖deriv g s‖ ≤ B_g := by
       rw [ae_restrict_iff' measurableSet_Ioo]
       filter_upwards [hg_ac.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with s hs hs_mem
@@ -1177,7 +1194,7 @@ theorem IsVolterraCaputoSolutionOn.contDiffOn_Ioc_and_norm_deriv_le [FiniteDimen
             ∫ r in Ioo c t, ((t - r) ^ α / Real.Gamma (α + 1)) • deriv g r := by
           dsimp only [head, w]
           rw [intervalIntegral.integral_of_le ht.1.le, integral_Ioc_eq_integral_Ioo]
-          exact integral_riemannLiouvilleIntegral_Ioo hα0 hdg_t
+          exact (integrableOn_and_integral_riemannLiouvilleIntegral_Ioo hα0 hdg_t).2
         have hsub_int : IntegrableOn
             (fun u ↦ ((t - u) ^ (α - 1) / Real.Gamma α) • (g u - g c)) (Ioo c t) :=
           (hint_g_ct.sub hint_c).congr_fun (fun u _ ↦ (smul_sub _ _ _).symm) measurableSet_Ioo

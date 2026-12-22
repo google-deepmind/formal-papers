@@ -42,6 +42,11 @@ permutation conjugation, pure generation by $w$-arrows, and head-sorting factori
   Artin action, permutation conjugation, pure generation, and head-sorting factorization.
 - `WTree.nontrivialDegTwoThree`, `WTree.surgery_nontrivialDegTwoThree_ne_one`,
   `WTree.repeatedDegTwoThree`, `WTree.surgery_repeatedDegTwoThree`: non-vacuity witnesses.
+
+## References
+
+* Emmanuel Graff, *Homotopy braid groups are torsion-free*, arXiv:2405.04422 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1443,14 +1448,14 @@ theorem surgery_nontrivialDegTwoThree_ne_one : nontrivialDegTwoThree.surgery ≠
       (Subgroup.subset_closure ⟨(2 : Fin 3), by decide, rfl⟩)
   have hu1 : u = 1 := ReducedFreeGroup.conj_of_eq_self_of_mem_closure_ne (0 : Fin 3) hu_mem hfix
   have hcoeff := congrArg (fun g : ReducedFreeGroup 3 ↦
-    (magnusHom 3 g).1.coeff ⟨[(2 : Fin 3), (1 : Fin 3)], by decide⟩) hu1
+    (magnusHom 3 g).val.coeff ⟨[(2 : Fin 3), (1 : Fin 3)], by decide⟩) hu1
   have h121 : var (1 : Fin 3) * var (2 : Fin 3) * var (1 : Fin 3) = 0 :=
     mul_eq_zero_of_hasLetter (hasLetter_mul_left (hasLetter_var (1 : Fin 3))) (hasLetter_var _)
   have h212 : var (2 : Fin 3) * var (1 : Fin 3) * var (2 : Fin 3) = 0 :=
     mul_eq_zero_of_hasLetter (hasLetter_mul_left (hasLetter_var (2 : Fin 3))) (hasLetter_var _)
   have h122 : var (1 : Fin 3) * var (2 : Fin 3) * var (2 : Fin 3) = 0 := by
     rw [mul_assoc, var_mul_var_self, mul_zero]
-  have hmag : (magnusHom 3 u).1 =
+  have hmag : (magnusHom 3 u).val =
       1 - var (1 : Fin 3) * var (2 : Fin 3) + var (2 : Fin 3) * var (1 : Fin 3) := by
     simp only [u, x1, x2, map_mul, map_inv, magnusHom_of, Units.val_mul, val_genUnit, inv_genUnit]
     have hfirst : (1 + var (1 : Fin 3)) * (1 - var (2 : Fin 3)) * (1 - var (1 : Fin 3)) =

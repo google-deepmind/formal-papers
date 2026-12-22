@@ -214,7 +214,7 @@ theorem lorentzLowerHorocycle_mem_SO (b : E) :
 def lorentzBoostSO (t : ℝ) : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)) :=
   ⟨lorentzBoost t, lorentzBoost_mem_SO t⟩
 
-@[simp] theorem coe_lorentzBoostSO (t : ℝ) : (lorentzBoostSO (E := E) t).1 = lorentzBoost t := rfl
+@[simp] theorem coe_lorentzBoostSO (t : ℝ) : (lorentzBoostSO (E := E) t).val = lorentzBoost t := rfl
 
 @[simp] theorem lorentzBoostSO_zero : lorentzBoostSO (E := E) 0 = 1 := Subtype.ext lorentzBoost_zero
 
@@ -238,7 +238,7 @@ def lorentzUpperHorocycleSO (b : E) : SpecialOrthochronousLorentz (WithLp 2 (E �
   ⟨lorentzUpperHorocycle b, lorentzUpperHorocycle_mem_SO b⟩
 
 @[simp] theorem coe_lorentzUpperHorocycleSO (b : E) :
-    (lorentzUpperHorocycleSO b).1 = lorentzUpperHorocycle b := rfl
+    (lorentzUpperHorocycleSO b).val = lorentzUpperHorocycle b := rfl
 
 @[simp] theorem lorentzUpperHorocycleSO_zero : lorentzUpperHorocycleSO (0 : E) = 1 :=
   Subtype.ext lorentzUpperHorocycle_zero
@@ -260,7 +260,7 @@ def lorentzLowerHorocycleSO (b : E) : SpecialOrthochronousLorentz (WithLp 2 (E �
   ⟨lorentzLowerHorocycle b, lorentzLowerHorocycle_mem_SO b⟩
 
 @[simp] theorem coe_lorentzLowerHorocycleSO (b : E) :
-    (lorentzLowerHorocycleSO b).1 = lorentzLowerHorocycle b := rfl
+    (lorentzLowerHorocycleSO b).val = lorentzLowerHorocycle b := rfl
 
 @[simp] theorem lorentzLowerHorocycleSO_zero : lorentzLowerHorocycleSO (0 : E) = 1 :=
   Subtype.ext lorentzLowerHorocycle_zero
@@ -329,10 +329,10 @@ def upperHalfSpaceIwasawaSection (p : UpperHalfSpace E) :
     lorentzBoostSO (Real.log (UpperHalfSpace.height p))
 
 theorem upperHalfSpaceIwasawaSection_smul_base (p : UpperHalfSpace E) :
-    (upperHalfSpaceIwasawaSection p).1 • cayleyToHyperboloid upperHalfSpaceBasePoint =
+    (upperHalfSpaceIwasawaSection p).val • cayleyToHyperboloid upperHalfSpaceBasePoint =
       cayleyToHyperboloid p := by
   have hpos : 0 < UpperHalfSpace.height p := UpperHalfSpace.height_pos p
-  have hcoe : (upperHalfSpaceIwasawaSection p).1 =
+  have hcoe : (upperHalfSpaceIwasawaSection p).val =
       lorentzSimilarity (UpperHalfSpace.height p) hpos (.refl ℝ E)
         (p : WithLp 2 (E × ℝ)).fst := by
     change lorentzUpperHorocycle (p : WithLp 2 (E × ℝ)).fst *
@@ -368,91 +368,92 @@ def specialLorentzHomeomorphUpperHalfSpaceProdK :
       UpperHalfSpace E × specialLorentzBaseStabilizer (WithLp 2 (E × ℝ)) where
   toFun g :=
     let p := hyperboloidToUpperHalfSpace
-      (g.1 • cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E)))
+      (g.val • cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E)))
     (p, ⟨(upperHalfSpaceIwasawaSection p)⁻¹ * g, by
       rw [mem_specialLorentzBaseStabilizer_iff]
-      have h1 : ((upperHalfSpaceIwasawaSection p)⁻¹ * g).1 •
+      have h1 : ((upperHalfSpaceIwasawaSection p)⁻¹ * g).val •
           cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E)) =
           cayleyToHyperboloid upperHalfSpaceBasePoint := by
-        change ((upperHalfSpaceIwasawaSection p).1⁻¹ * g.1) • _ = _
-        rw [mul_smul, ← cayley_hyperboloidToUpperHalfSpace (g.1 • cayleyToHyperboloid _),
+        change ((upperHalfSpaceIwasawaSection p).val⁻¹ * g.val) • _ = _
+        rw [mul_smul, ← cayley_hyperboloidToUpperHalfSpace (g.val • cayleyToHyperboloid _),
           ← upperHalfSpaceIwasawaSection_smul_base p, inv_smul_smul]
       simpa only [OrthochronousLorentz.coe_smul_hyperboloid, cayleyToHyperboloid_basePoint] using
         congrArg Subtype.val h1⟩)
-  invFun pk := upperHalfSpaceIwasawaSection pk.1 * pk.2.1
+  invFun pk := upperHalfSpaceIwasawaSection pk.1 * pk.2.val
   left_inv g := by dsimp only; group
   right_inv pk := by
     rcases pk with ⟨p, k⟩
-    have hko : k.1.1 • cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E)) =
+    have hko : k.val.val • cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E)) =
         cayleyToHyperboloid upperHalfSpaceBasePoint := Subtype.ext (by
       simpa only [OrthochronousLorentz.coe_smul_hyperboloid, cayleyToHyperboloid_basePoint] using
-        mem_specialLorentzBaseStabilizer_iff.mp k.2)
+        mem_specialLorentzBaseStabilizer_iff.mp k.property)
     have hp : hyperboloidToUpperHalfSpace
-        ((upperHalfSpaceIwasawaSection p * k.1).1 •
+        ((upperHalfSpaceIwasawaSection p * k.val).val •
           cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))) = p := by
-      change hyperboloidToUpperHalfSpace (((upperHalfSpaceIwasawaSection p).1 * k.1.1) • _) = p
+      change hyperboloidToUpperHalfSpace
+          (((upperHalfSpaceIwasawaSection p).val * k.val.val) • _) = p
       rw [mul_smul, hko, upperHalfSpaceIwasawaSection_smul_base p,
         hyperboloidToUpperHalfSpace_cayley]
     refine Prod.ext hp (Subtype.ext ?_)
     dsimp only; rw [hp]; group
   continuous_toFun := by
     let pFun : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)) → UpperHalfSpace E :=
-      fun g ↦ hyperboloidToUpperHalfSpace (g.1 • cayleyToHyperboloid upperHalfSpaceBasePoint)
+      fun g ↦ hyperboloidToUpperHalfSpace (g.val • cayleyToHyperboloid upperHalfSpaceBasePoint)
     have hp : Continuous pFun :=
       PaperLib.Dynamics.HomogeneousTeichmullerRigidity.cayleyHomeomorph.symm.continuous.comp
         (OrthochronousLorentz.continuous_smul_hyperboloid.comp
-          (continuous_subtype_val.prodMk continuous_const))
+          (continuous_subtypeVal.prodMk continuous_const))
     have hk : Continuous (fun g ↦ (upperHalfSpaceIwasawaSection (pFun g))⁻¹ * g) :=
       ((continuous_upperHalfSpaceIwasawaSection.comp hp).inv).mul continuous_id
     exact hp.prodMk (hk.subtype_mk _)
   continuous_invFun :=
     (continuous_upperHalfSpaceIwasawaSection.comp continuous_fst).mul
-      (continuous_subtype_val.comp continuous_snd)
+      (continuous_subtypeVal.comp continuous_snd)
 
 @[simp] theorem fst_specialLorentzHomeomorphUpperHalfSpaceProdK
     (g : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ))) :
     (specialLorentzHomeomorphUpperHalfSpaceProdK g).1 =
       hyperboloidToUpperHalfSpace
-        (g.1 • cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))) := rfl
+        (g.val • cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))) := rfl
 
 @[simp] theorem specialLorentzHomeomorphUpperHalfSpaceProdK_symm_apply
     (p : UpperHalfSpace E) (k : specialLorentzBaseStabilizer (WithLp 2 (E × ℝ))) :
     specialLorentzHomeomorphUpperHalfSpaceProdK.symm (p, k) =
       lorentzUpperHorocycleSO (p : WithLp 2 (E × ℝ)).fst *
-        lorentzBoostSO (Real.log (UpperHalfSpace.height p)) * k.1 := rfl
+        lorentzBoostSO (Real.log (UpperHalfSpace.height p)) * k.val := rfl
 
 theorem specialLorentzHomeomorphUpperHalfSpaceProdK_mul_left_fst
     (g₁ g₂ : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ))) :
     (specialLorentzHomeomorphUpperHalfSpaceProdK (g₁ * g₂)).1 =
-      lorentzToUpperHalfSpaceIsom g₁.1 (specialLorentzHomeomorphUpperHalfSpaceProdK g₂).1 := by
+      lorentzToUpperHalfSpaceIsom g₁.val (specialLorentzHomeomorphUpperHalfSpaceProdK g₂).1 := by
   simp [fst_specialLorentzHomeomorphUpperHalfSpaceProdK, lorentzToUpperHalfSpaceIsom_apply,
     mul_smul]
 
 theorem specialLorentzHomeomorphUpperHalfSpaceProdK_mul_right
     (g : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)))
     (k : specialLorentzBaseStabilizer (WithLp 2 (E × ℝ))) :
-    specialLorentzHomeomorphUpperHalfSpaceProdK (g * k.1) =
+    specialLorentzHomeomorphUpperHalfSpaceProdK (g * k.val) =
       ((specialLorentzHomeomorphUpperHalfSpaceProdK g).1,
         (specialLorentzHomeomorphUpperHalfSpaceProdK g).2 * k) := by
-  have hko : k.1.1 • cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E)) =
+  have hko : k.val.val • cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E)) =
       cayleyToHyperboloid upperHalfSpaceBasePoint := Subtype.ext (by
     simpa only [OrthochronousLorentz.coe_smul_hyperboloid, cayleyToHyperboloid_basePoint] using
-      mem_specialLorentzBaseStabilizer_iff.mp k.2)
-  have hfst : (specialLorentzHomeomorphUpperHalfSpaceProdK (g * k.1)).1 =
+      mem_specialLorentzBaseStabilizer_iff.mp k.property)
+  have hfst : (specialLorentzHomeomorphUpperHalfSpaceProdK (g * k.val)).1 =
       (specialLorentzHomeomorphUpperHalfSpaceProdK g).1 := by
-    change hyperboloidToUpperHalfSpace ((g.1 * k.1.1) • _) =
-      hyperboloidToUpperHalfSpace (g.1 • _)
+    change hyperboloidToUpperHalfSpace ((g.val * k.val.val) • _) =
+      hyperboloidToUpperHalfSpace (g.val • _)
     rw [mul_smul, hko]
   refine Prod.ext hfst (Subtype.ext ?_)
   change (upperHalfSpaceIwasawaSection
-      (specialLorentzHomeomorphUpperHalfSpaceProdK (g * k.1)).1)⁻¹ * (g * k.1) =
-    (upperHalfSpaceIwasawaSection (specialLorentzHomeomorphUpperHalfSpaceProdK g).1)⁻¹ * g * k.1
+      (specialLorentzHomeomorphUpperHalfSpaceProdK (g * k.val)).1)⁻¹ * (g * k.val) =
+    (upperHalfSpaceIwasawaSection (specialLorentzHomeomorphUpperHalfSpaceProdK g).1)⁻¹ * g * k.val
   rw [hfst, mul_assoc]
 
 /-- **Iwasawa decomposition** `G = N⁺ A K` in `SO⁺(WithLp 2 (E × ℝ))`. -/
 theorem existsUnique_iwasawa_decomp (g : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ))) :
     ∃! x : E × ℝ × specialLorentzBaseStabilizer (WithLp 2 (E × ℝ)),
-      g = lorentzUpperHorocycleSO x.1 * lorentzBoostSO x.2.1 * x.2.2.1 := by
+      g = lorentzUpperHorocycleSO x.1 * lorentzBoostSO x.2.1 * x.2.2.val := by
   let pk := specialLorentzHomeomorphUpperHalfSpaceProdK g
   refine ⟨((pk.1 : WithLp 2 (E × ℝ)).fst, Real.log (UpperHalfSpace.height pk.1), pk.2),
     ?_, ?_⟩
@@ -482,7 +483,7 @@ theorem exists_cartan_decomp (g : OrthochronousLorentz (WithLp 2 (E × ℝ))) :
       t = Hyperboloid.hyperboloidDist
         (cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E)))
         (g • cayleyToHyperboloid upperHalfSpaceBasePoint) ∧
-      g = k₁.1 * lorentzBoost t * k₂.1 := by
+      g = k₁.val * lorentzBoost t * k₂.val := by
   let o := cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))
   let q := g • o
   let t := Hyperboloid.hyperboloidDist o q
@@ -505,9 +506,9 @@ theorem exists_cartan_decomp (g : OrthochronousLorentz (WithLp 2 (E × ℝ))) :
   obtain ⟨R, hR⟩ := exists_linearIsometryEquiv_map_eq hnorm_e
   let k₁ : lorentzBaseStabilizer (WithLp 2 (E × ℝ)) :=
     ⟨lorentzOfLinearIsometryEquiv R, lorentzOfLinearIsometryEquiv_mem_baseStabilizer R⟩
-  let g₁ : OrthochronousLorentz (WithLp 2 (E × ℝ)) := k₁.1 * lorentzBoost t
+  let g₁ : OrthochronousLorentz (WithLp 2 (E × ℝ)) := k₁.val * lorentzBoost t
   have hk₁_a : g₁ (1, 0) = g (1, 0) := by
-    change k₁.1 (lorentzBoost t (1, 0)) = g (1, 0)
+    change k₁.val (lorentzBoost t (1, 0)) = g (1, 0)
     rw [lorentzBoost_apply_base]
     change (Real.cosh t, R (WithLp.toLp 2 (0, Real.sinh t))) = g (1, 0)
     rw [hR, ← hs_eq]
@@ -543,7 +544,7 @@ theorem OrthochronousLorentz.exists_smul_pair_eq_sphereZero_sphereInfinity
 theorem SpecialOrthochronousLorentz.exists_smul_sphere_eq_prod [FiniteDimensional ℝ E]
     (hdim : 1 ≤ Module.finrank ℝ E)
     (θ₁ θ₂ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1) :
-    ∃ g : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)), g.1 • θ₁ = θ₂ := by
+    ∃ g : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)), g.val • θ₁ = θ₂ := by
   have hdimV : 2 ≤ Module.finrank ℝ (WithLp 2 (E × ℝ)) := by
     have heq : Module.finrank ℝ (WithLp 2 (E × ℝ)) = Module.finrank ℝ (E × ℝ) :=
       (WithLp.linearEquiv 2 ℝ (E × ℝ)).finrank_eq
@@ -556,16 +557,16 @@ theorem SpecialOrthochronousLorentz.exists_smul_pair_eq_sphereZero_sphereInfinit
     [FiniteDimensional ℝ E] (hdim : 1 ≤ Module.finrank ℝ E)
     {ξ₁ ξ₂ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1} (hne : ξ₁ ≠ ξ₂) :
     ∃ g : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)),
-      g.1 • ξ₁ = sphereZero ∧ g.1 • ξ₂ = sphereInfinity := by
+      g.val • ξ₁ = sphereZero ∧ g.val • ξ₂ = sphereInfinity := by
   obtain ⟨g₁, hg₁⟩ :=
     SpecialOrthochronousLorentz.exists_smul_sphere_eq_prod hdim ξ₂ (sphereInfinity (E := E))
-  have h1ne : g₁.1 • ξ₁ ≠ sphereInfinity := fun h ↦
-    hne (MulAction.injective g₁.1 (h.trans hg₁.symm))
+  have h1ne : g₁.val • ξ₁ ≠ sphereInfinity := fun h ↦
+    hne (MulAction.injective g₁.val (h.trans hg₁.symm))
   obtain ⟨z, hz⟩ := exists_stereoToSphere_eq h1ne
   refine ⟨lorentzUpperHorocycleSO (-z) * g₁, ?_, ?_⟩
-  · change (lorentzUpperHorocycle (-z) * g₁.1) • ξ₁ = sphereZero
+  · change (lorentzUpperHorocycle (-z) * g₁.val) • ξ₁ = sphereZero
     rw [mul_smul, ← hz, lorentzUpperHorocycle, lorentzSimilarity_smul_stereoToSphere]; simp
-  · change (lorentzUpperHorocycle (-z) * g₁.1) • ξ₂ = sphereInfinity
+  · change (lorentzUpperHorocycle (-z) * g₁.val) • ξ₂ = sphereInfinity
     rw [mul_smul, hg₁, lorentzUpperHorocycle, lorentzSimilarity_smul_sphereInfinity]
 
 end SubgroupsAndDecompositions
@@ -837,7 +838,7 @@ theorem sl2ToLorentzSO_mem_mautner {e : E} (he : ‖e‖ = 1) (M : SL(2, ℝ)) :
 private lemma prod_even_reflections_mem_mautner :
     ∀ (l : List E), Even l.length → (∀ v ∈ l, ‖v‖ = 1) →
       ∀ (g : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ))),
-        g.1 = lorentzOfLinearIsometryEquiv
+        g.val = lorentzOfLinearIsometryEquiv
           (linearIsometryEquivProdId (l.map fun v : E ↦ (ℝ ∙ v)ᗮ.reflection).prod) →
         g ∈ Dynamics.mautnerSubgroup (lorentzBoostSO (E := E) 1)
   | [], _, _, g, hg => by
@@ -855,19 +856,19 @@ private lemma prod_even_reflections_mem_mautner :
       have hrest_even : Even rest.length := by simpa [Nat.even_add_one] using heven
       let wp : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)) :=
         sl2ToLorentzSO hu sl2WeylElement * sl2ToLorentzSO hv sl2WeylElement
-      have hpair : wp.1 = lorentzOfLinearIsometryEquiv (linearIsometryEquivProdId
+      have hpair : wp.val = lorentzOfLinearIsometryEquiv (linearIsometryEquivProdId
           ((ℝ ∙ u)ᗮ.reflection * (ℝ ∙ v)ᗮ.reflection)) := by
         apply OrthochronousLorentz.ext; intro x
         change sl2ToLorentz hu sl2WeylElement (sl2ToLorentz hv sl2WeylElement x) = _
         rw [sl2ToLorentz_weyl_apply hv, sl2ToLorentz_weyl_apply hu,
           lorentzOfLinearIsometryEquiv_apply, linearIsometryEquivProdId_apply]; simp
-      have hrest_eq : (wp⁻¹ * g).1 = lorentzOfLinearIsometryEquiv
+      have hrest_eq : (wp⁻¹ * g).val = lorentzOfLinearIsometryEquiv
           (linearIsometryEquivProdId (rest.map fun w : E ↦ (ℝ ∙ w)ᗮ.reflection).prod) := by
-        have hdecomp : g.1 = wp.1 * lorentzOfLinearIsometryEquiv
+        have hdecomp : g.val = wp.val * lorentzOfLinearIsometryEquiv
             (linearIsometryEquivProdId
               (rest.map fun w : E ↦ (ℝ ∙ w)ᗮ.reflection).prod) := by
           rw [hg, hpair]; exact OrthochronousLorentz.ext fun _ ↦ rfl
-        change wp.1⁻¹ * g.1 = _
+        change wp.val⁻¹ * g.val = _
         rw [hdecomp]; group
       rw [show g = wp * (wp⁻¹ * g) by group]
       exact (Dynamics.mautnerSubgroup _).mul_mem
@@ -912,10 +913,11 @@ theorem mautnerSubgroup_lorentzBoostSO_eq_top (hdim : 1 ≤ Module.finrank ℝ E
     rw [show lorentzBoostSO (E := E) t = sl2ToLorentzSO he₀ (Dynamics.sl2Geodesic (t / 2))
       from Subtype.ext (sl2ToLorentz_geodesic he₀ t).symm]
     exact sl2ToLorentzSO_mem_mautner he₀ _
-  have hK : ∀ k : specialLorentzBaseStabilizer (WithLp 2 (E × ℝ)), k.1 ∈ H := fun k ↦ by
-    let R := lorentzBaseStabilizerToLinearIsometryEquiv ⟨k.1.1, k.2⟩
-    have hR_eq : lorentzOfLinearIsometryEquiv R = k.1.1 :=
-      lorentzOfLinearIsometryEquiv_lorentzBaseStabilizerToLinearIsometryEquiv ⟨k.1.1, k.2⟩
+  have hK : ∀ k : specialLorentzBaseStabilizer (WithLp 2 (E × ℝ)), k.val ∈ H := fun k ↦ by
+    let R := lorentzBaseStabilizerToLinearIsometryEquiv ⟨k.val.val, k.property⟩
+    have hR_eq : lorentzOfLinearIsometryEquiv R = k.val.val :=
+      lorentzOfLinearIsometryEquiv_lorentzBaseStabilizerToLinearIsometryEquiv ⟨k.val.val,
+          k.property⟩
     let v : WithLp 2 (E × ℝ) := R (WithLp.toLp 2 (0, 1))
     have hv_norm : ‖v.fst‖ ^ 2 + v.snd ^ 2 = 1 := by
       have hn : ‖v‖ ^ 2 = 1 := by
@@ -923,8 +925,8 @@ theorem mautnerSubgroup_lorentzBoostSO_eq_top (hdim : 1 ≤ Module.finrank ℝ E
         simp
       rw [← real_inner_self_eq_norm_sq, WithLp.prod_inner_apply] at hn
       simpa [real_inner_self_eq_norm_sq] using hn
-    have hex_rot : ∃ r ∈ H, r.1 ∈ lorentzBaseStabilizer (WithLp 2 (E × ℝ)) ∧
-        r.1 (0, WithLp.toLp 2 (0, 1)) = (0, v) := by
+    have hex_rot : ∃ r ∈ H, r.val ∈ lorentzBaseStabilizer (WithLp 2 (E × ℝ)) ∧
+        r.val (0, WithLp.toLp 2 (0, 1)) = (0, v) := by
       by_cases hy : v.fst = 0
       · rcases sq_eq_one_iff.mp (by simpa [hy] using hv_norm : v.snd ^ 2 = 1) with hz1 | hzm1
         · exact ⟨1, H.one_mem, (lorentzBaseStabilizer _).one_mem,
@@ -956,15 +958,15 @@ theorem mautnerSubgroup_lorentzBoostSO_eq_top (hdim : 1 ≤ Module.finrank ℝ E
         simp only [hsin, e, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hy), one_smul]
         rfl
     obtain ⟨r, hrH, hrK, hre⟩ := hex_rot
-    let k' : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)) := r⁻¹ * k.1
-    have hk'_K : k'.1 ∈ lorentzBaseStabilizer (WithLp 2 (E × ℝ)) :=
-      (lorentzBaseStabilizer _).mul_mem ((lorentzBaseStabilizer _).inv_mem hrK) k.2
-    have hk'_e : k'.1 (0, WithLp.toLp 2 (0, 1)) = (0, WithLp.toLp 2 (0, 1)) := by
-      change r.1⁻¹ (k.1.1 (0, WithLp.toLp 2 (0, 1))) = (0, WithLp.toLp 2 (0, 1))
+    let k' : SpecialOrthochronousLorentz (WithLp 2 (E × ℝ)) := r⁻¹ * k.val
+    have hk'_K : k'.val ∈ lorentzBaseStabilizer (WithLp 2 (E × ℝ)) :=
+      (lorentzBaseStabilizer _).mul_mem ((lorentzBaseStabilizer _).inv_mem hrK) k.property
+    have hk'_e : k'.val (0, WithLp.toLp 2 (0, 1)) = (0, WithLp.toLp 2 (0, 1)) := by
+      change r.val⁻¹ (k.val.val (0, WithLp.toLp 2 (0, 1))) = (0, WithLp.toLp 2 (0, 1))
       rw [← hR_eq, lorentzOfLinearIsometryEquiv_apply]
-      change r.1⁻¹ (0, v) = (0, WithLp.toLp 2 (0, 1))
+      change r.val⁻¹ (0, v) = (0, WithLp.toLp 2 (0, 1))
       rw [← hre, OrthochronousLorentz.inv_apply_apply]
-    have hk'_inf : k'.1 • (sphereInfinity (E := E)) = sphereInfinity := Subtype.ext <| by
+    have hk'_inf : k'.val • (sphereInfinity (E := E)) = sphereInfinity := Subtype.ext <| by
       rw [OrthochronousLorentz.coe_smul_sphere]
       have hd : ((1 : ℝ), (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) =
           ((1 : ℝ), (0 : WithLp 2 (E × ℝ))) + ((0 : ℝ), WithLp.toLp 2 (0, 1)) := by
@@ -984,11 +986,11 @@ theorem mautnerSubgroup_lorentzBoostSO_eq_top (hdim : 1 ≤ Module.finrank ℝ E
       simpa [UpperHalfSpace.coe_similarity_apply] using
         congrArg (fun p : UpperHalfSpace E ↦ (p : WithLp 2 (E × ℝ)).fst) hp_eq
     subst hc1 hb0
-    have hk'_A : k'.1 = lorentzOfLinearIsometryEquiv (linearIsometryEquivProdId A) := by
+    have hk'_A : k'.val = lorentzOfLinearIsometryEquiv (linearIsometryEquivProdId A) := by
       rw [hsim, lorentzSimilarity_one_zero]
     have hdetA : A.toLinearMap.det = 1 := by
-      have h1 : (OrthochronousLorentz.detHom k'.1 : ℝ) = 1 :=
-        mem_specialOrthochronousLorentzSubgroup.mp k'.2
+      have h1 : (OrthochronousLorentz.detHom k'.val : ℝ) = 1 :=
+        mem_specialOrthochronousLorentzSubgroup.mp k'.property
       rw [hk'_A, detHom_lorentzOfLinearIsometryEquiv] at h1
       let eL := WithLp.linearEquiv 2 ℝ (E × ℝ)
       have hconj : (linearIsometryEquivProdId A).toLinearMap =
@@ -1026,7 +1028,7 @@ theorem mautnerSubgroup_lorentzBoostSO_eq_top (hdim : 1 ≤ Module.finrank ℝ E
     have hk'_mem_H : k' ∈ H :=
       prod_even_reflections_mem_mautner l_unit heven hunit k'
         (by rw [hk'_A, hAl, ← hprod_eq])
-    rw [show k.1 = r * k' by simp [k']]
+    rw [show k.val = r * k' by simp [k']]
     exact H.mul_mem hrH hk'_mem_H
   rw [eq_top_iff]
   intro g _

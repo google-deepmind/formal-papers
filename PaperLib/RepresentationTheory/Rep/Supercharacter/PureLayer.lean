@@ -12,7 +12,7 @@ This module proves the non-periodic prime-square layer stabilizer projection law
 supercharacter theories on `C_n = Multiplicative (ZMod n)` into automorphism-orbit theories and
 nontrivial `Δ`-products (`eq_autOrbitTheory_of_rad_eq_bot`, `isAutomorphismOrbit_of_rad_eq_bot`,
 `isNontrivialDeltaProduct_of_rad_ne_bot`, `pureLayer_classification`)
-(`\label{subsec:rt-rep-sc-pure-layer}`).
+.
 -/
 
 public section
@@ -292,27 +292,28 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
       exact (zmodCrtUnits hcop4).injective
         (Prod.ext hf3 hv_snd |>.trans (zmodCrtUnits_mkPrimeKerUnit _ _ _).symm)
   -- Sections `σ8 : H_r → H8` and `σ4 : H_r → H4`:
-  have hex_σ8 : ∀ wr : H_r, ∃ u : H8, ZMod.unitsMap (dvd_mul_left r 8) u.1 = wr.1 := fun wr ↦ by
-    have hmem : wr.1 ∈ H8.map (ZMod.unitsMap (dvd_mul_left r 8)) := hH8_map_r.symm ▸ wr.2
+  have hex_σ8 : ∀ wr : H_r, ∃ u : H8, ZMod.unitsMap (dvd_mul_left r 8) u.val = wr.val := fun wr ↦ by
+    have hmem : wr.val ∈ H8.map (ZMod.unitsMap (dvd_mul_left r 8)) := hH8_map_r.symm ▸ wr.property
     obtain ⟨u, hu, heq⟩ := hmem; exact ⟨⟨u, hu⟩, heq⟩
   choose σ8 hσ8 using hex_σ8
-  have hex_σ4 : ∀ vr : H_r, ∃ v : H4, ZMod.unitsMap (dvd_mul_left r 4) v.1 = vr.1 := fun vr ↦ by
-    have hmem : vr.1 ∈ H4.map (ZMod.unitsMap (dvd_mul_left r 4)) := hH4_map_r.symm ▸ vr.2
+  have hex_σ4 : ∀ vr : H_r, ∃ v : H4, ZMod.unitsMap (dvd_mul_left r 4) v.val = vr.val := fun vr ↦ by
+    have hmem : vr.val ∈ H4.map (ZMod.unitsMap (dvd_mul_left r 4)) := hH4_map_r.symm ▸ vr.property
     obtain ⟨v, hv, heq⟩ := hmem; exact ⟨⟨v, hv⟩, heq⟩
   choose σ4 hσ4 using hex_σ4
   have hσ4_bij : Function.Bijective σ4 := by
     refine ⟨fun v₁ v₂ h ↦ Subtype.ext ((hσ4 v₁).symm.trans
-      ((congrArg (fun x : H4 ↦ ZMod.unitsMap (dvd_mul_left r 4) x.1) h).trans (hσ4 v₂))),
+      ((congrArg (fun x : H4 ↦ ZMod.unitsMap (dvd_mul_left r 4) x.val) h).trans (hσ4 v₂))),
       fun v ↦ ?_⟩
-    let vr_v : H_r := ⟨ZMod.unitsMap (dvd_mul_left r 4) v.1,
-      hH4_map_r ▸ (⟨v.1, v.2, rfl⟩ : ZMod.unitsMap (dvd_mul_left r 4) v.1 ∈ H4.map _)⟩
+    let vr_v : H_r := ⟨ZMod.unitsMap (dvd_mul_left r 4) v.val,
+      hH4_map_r ▸ (⟨v.val, v.property, rfl⟩ : ZMod.unitsMap (dvd_mul_left r 4) v.val ∈ H4.map _)⟩
     refine ⟨vr_v, Subtype.ext ?_⟩
-    have hdiff : ZMod.unitsMap (dvd_mul_left r 4) ((σ4 vr_v).1 * v.1⁻¹) = 1 := by
+    have hdiff : ZMod.unitsMap (dvd_mul_left r 4) ((σ4 vr_v).val * v.val⁻¹) = 1 := by
       rw [map_mul, map_inv, hσ4, mul_inv_cancel]
-    exact eq_of_mul_inv_eq_one (hH4_inj_r _ (H4.mul_mem (σ4 _).2 (H4.inv_mem v.2)) hdiff)
+    exact eq_of_mul_inv_eq_one (hH4_inj_r _ (H4.mul_mem (σ4 _).property
+        (H4.inv_mem v.property)) hdiff)
   let φ8 : Bool × H_r → H8 := fun ⟨b, wr⟩ ↦
-    ⟨if b then g₀ * (σ8 wr).1 else (σ8 wr).1,
-     by split_ifs; exacts [H8.mul_mem hg₀_H8 (σ8 wr).2, (σ8 wr).2]⟩
+    ⟨if b then g₀ * (σ8 wr).val else (σ8 wr).val,
+     by split_ifs; exacts [H8.mul_mem hg₀_H8 (σ8 wr).property, (σ8 wr).property]⟩
   have hφ8_bij : Function.Bijective φ8 := by
     refine ⟨fun ⟨b₁, w₁⟩ ⟨b₂, w₂⟩ h ↦ ?_, fun u ↦ ?_⟩
     · have hval := congrArg Subtype.val h
@@ -338,9 +339,9 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
         have hg1 : g₀ = 1 := mul_right_cancel (hval.trans (one_mul _).symm)
         exact hg2_ne1 (by dsimp only [g2]; rw [hg1, map_one]; rfl)
       · rfl
-    · let wr : H_r := ⟨ZMod.unitsMap (dvd_mul_left r 8) u.1, hH8_map_r ▸ ⟨u.1, u.2, rfl⟩⟩
-      let q_u : (ZMod (8 * r))ˣ := u.1 * ((σ8 wr).1)⁻¹
-      have hq_H8 : q_u ∈ H8 := H8.mul_mem u.2 (H8.inv_mem (σ8 wr).2)
+    · let wr : H_r := ⟨ZMod.unitsMap (dvd_mul_left r 8) u.val, hH8_map_r ▸ ⟨u.val, u.property, rfl⟩⟩
+      let q_u : (ZMod (8 * r))ˣ := u.val * ((σ8 wr).val)⁻¹
+      have hq_H8 : q_u ∈ H8 := H8.mul_mem u.property (H8.inv_mem (σ8 wr).property)
       have hq_r : ZMod.unitsMap (dvd_mul_left r 4) (ZMod.unitsMap hMN q_u) = 1 := by
         rw [← MonoidHom.comp_apply, ZMod.unitsMap_comp]
         dsimp only [q_u]
@@ -459,8 +460,8 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
     rw [← Finset.card_union_of_disjoint hdisj_f, ← Finset.filter_or]
   let e_B8 : (Bool × H_r) ≃ B8 :=
     (Equiv.ofBijective φ8 hφ8_bij).trans <| Equiv.ofBijective
-      (fun u : H8 ↦ ⟨x8 ^ (u.1 : ZMod (8 * r)).val, by
-        dsimp only [B8]; rw [hB8_orb]; exact ⟨u.1, u.2, rfl⟩⟩)
+      (fun u : H8 ↦ ⟨x8 ^ (u.val : ZMod (8 * r)).val, by
+        dsimp only [B8]; rw [hB8_orb]; exact ⟨u.val, u.property, rfl⟩⟩)
       ⟨fun u₁ u₂ h ↦ Subtype.ext
         (pow_val_injOn_units (dvd_refl _) hx8_ord (congrArg Subtype.val h)),
        fun ⟨z, hz⟩ ↦ by
@@ -468,8 +469,8 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
          obtain ⟨u, hu, rfl⟩ := hz; exact ⟨⟨u, hu⟩, rfl⟩⟩
   let e_K4 : H_r ≃ K4 :=
     (Equiv.ofBijective σ4 hσ4_bij).trans <| Equiv.ofBijective
-      (fun v : H4 ↦ ⟨x4 ^ (v.1 : ZMod (4 * r)).val, by
-        dsimp only [K4]; rw [hK4_orb]; exact ⟨v.1, v.2, rfl⟩⟩)
+      (fun v : H4 ↦ ⟨x4 ^ (v.val : ZMod (4 * r)).val, by
+        dsimp only [K4]; rw [hK4_orb]; exact ⟨v.val, v.property, rfl⟩⟩)
       ⟨fun v₁ v₂ h ↦ Subtype.ext (pow_val_injOn_units hMN hx4_ord (congrArg Subtype.val h)),
        fun ⟨z, hz⟩ ↦ by
          dsimp only [K4] at hz; rw [hK4_orb] at hz
@@ -507,14 +508,14 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
       apply congrArg Multiplicative.ofAdd
       rw [zmodCrtUnits_snd, ZMod.unitsMap_val, ZMod.cast_eq_val]
   let S_r := (Finset.univ ×ˢ Finset.univ).filter
-    fun p : H_r × H_r ↦ (p.1.1 : ZMod r) + (p.2.1 : ZMod r) = 2
+    fun p : H_r × H_r ↦ (p.1.val : ZMod r) + (p.2.val : ZMod r) = 2
   have hN_eq_Sr : N₁ + N₂ = S_r.card := by
     rw [hN_union, Finset.card_filter, Finset.card_filter]
     have hbij1 : ∑ p ∈ B8.toFinset ×ˢ K4.toFinset,
         (if p.1 * p.2 = y₁ ∨ p.1 * p.2 = y₂ then 1 else 0) =
         ∑ wr : H_r, ∑ vr : H_r, ∑ b : Bool,
-          (if (e_B8 (b, wr)).1 * (e_K4 vr).1 = y₁ ∨
-              (e_B8 (b, wr)).1 * (e_K4 vr).1 = y₂ then 1 else 0) := by
+          (if (e_B8 (b, wr)).val * (e_K4 vr).val = y₁ ∨
+              (e_B8 (b, wr)).val * (e_K4 vr).val = y₂ then 1 else 0) := by
       let e_prod : ((H_r × H_r) × Bool) ≃ B8 × K4 :=
         { toFun := fun q ↦ (e_B8 (q.2, q.1.1), e_K4 q.1.2)
           invFun := fun xy ↦
@@ -525,12 +526,13 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
       have h1 : ∑ p ∈ B8.toFinset ×ˢ K4.toFinset,
           (if p.1 * p.2 = y₁ ∨ p.1 * p.2 = y₂ then 1 else 0) =
           ∑ q : (H_r × H_r) × Bool,
-            (if (e_B8 (q.2, q.1.1)).1 * (e_K4 q.1.2).1 = y₁ ∨
-                (e_B8 (q.2, q.1.1)).1 * (e_K4 q.1.2).1 = y₂ then 1 else 0) :=
+            (if (e_B8 (q.2, q.1.1)).val * (e_K4 q.1.2).val = y₁ ∨
+                (e_B8 (q.2, q.1.1)).val * (e_K4 q.1.2).val = y₂ then 1 else 0) :=
         (Finset.sum_bij
-          (fun (q : (H_r × H_r) × Bool) _ ↦ ((e_prod q).1.1, (e_prod q).2.1))
+          (fun (q : (H_r × H_r) × Bool) _ ↦ ((e_prod q).1.val, (e_prod q).2.val))
           (fun q _ ↦ Finset.mem_product.mpr
-            ⟨Set.mem_toFinset.mpr (e_prod q).1.2, Set.mem_toFinset.mpr (e_prod q).2.2⟩)
+            ⟨Set.mem_toFinset.mpr (e_prod q).1.property, Set.mem_toFinset.mpr
+                (e_prod q).2.property⟩)
           (fun _ _ _ _ h ↦ e_prod.injective
             (Prod.ext (Subtype.ext (Prod.ext_iff.mp h).1) (Subtype.ext (Prod.ext_iff.mp h).2)))
           (fun ⟨x, y⟩ hxy ↦ by
@@ -544,37 +546,37 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
     refine Finset.sum_congr rfl fun wr _ ↦ Finset.sum_congr rfl fun vr _ ↦ ?_
     rw [Fintype.sum_bool]
     have hhit : ∀ b : Bool,
-        ((e_B8 (b, wr)).1 * (e_K4 vr).1 = y₁ ∨ (e_B8 (b, wr)).1 * (e_K4 vr).1 = y₂) ↔
-          ((if b then (g2 : ZMod 8) * ((e8 (σ8 wr).1).1 : ZMod 8)
-              else ((e8 (σ8 wr).1).1 : ZMod 8)) +
-            ((2 * ((e4 (σ4 vr).1).1 : ZMod 4).val : ℕ) : ZMod 8) = 3 ∨
-           (if b then (g2 : ZMod 8) * ((e8 (σ8 wr).1).1 : ZMod 8)
-              else ((e8 (σ8 wr).1).1 : ZMod 8)) +
-            ((2 * ((e4 (σ4 vr).1).1 : ZMod 4).val : ℕ) : ZMod 8) = 3 * (g2 : ZMod 8)) ∧
-          (wr.1 : ZMod r) + (vr.1 : ZMod r) = 2 := fun b ↦ by
+        ((e_B8 (b, wr)).val * (e_K4 vr).val = y₁ ∨ (e_B8 (b, wr)).val * (e_K4 vr).val = y₂) ↔
+          ((if b then (g2 : ZMod 8) * ((e8 (σ8 wr).val).1 : ZMod 8)
+              else ((e8 (σ8 wr).val).1 : ZMod 8)) +
+            ((2 * ((e4 (σ4 vr).val).1 : ZMod 4).val : ℕ) : ZMod 8) = 3 ∨
+           (if b then (g2 : ZMod 8) * ((e8 (σ8 wr).val).1 : ZMod 8)
+              else ((e8 (σ8 wr).val).1 : ZMod 8)) +
+            ((2 * ((e4 (σ4 vr).val).1 : ZMod 4).val : ℕ) : ZMod 8) = 3 * (g2 : ZMod 8)) ∧
+          (wr.val : ZMod r) + (vr.val : ZMod r) = 2 := fun b ↦ by
       rw [← e_mul.injective.eq_iff, ← e_mul.injective.eq_iff, map_mul,
-        show (e_B8 (b, wr)).1 = x8 ^ ((φ8 (b, wr)).1 : ZMod (8 * r)).val from rfl,
-        show (e_K4 vr).1 = x4 ^ ((σ4 vr).1 : ZMod (4 * r)).val from rfl,
+        show (e_B8 (b, wr)).val = x8 ^ ((φ8 (b, wr)).val : ZMod (8 * r)).val from rfl,
+        show (e_K4 vr).val = x4 ^ ((σ4 vr).val : ZMod (4 * r)).val from rfl,
         hemul_x8, hemul_x4, e_mul.apply_symm_apply, hy₂_emul]
-      have hsnd_b : ((e8 (φ8 (b, wr)).1).2 : ZMod r) = (wr.1 : ZMod r) := by
+      have hsnd_b : ((e8 (φ8 (b, wr)).val).2 : ZMod r) = (wr.val : ZMod r) := by
         rw [zmodCrtUnits_snd]
         dsimp only [φ8]
         cases b
         · simp [hσ8 wr]
         · rw [ite_eq_left rfl, map_mul, ← zmodCrtUnits_snd hcop8 g₀, hg₀_snd, one_mul, hσ8 wr]
-      have hsnd_v : ((e4 (σ4 vr).1).2 : ZMod r) = (vr.1 : ZMod r) := by
+      have hsnd_v : ((e4 (σ4 vr).val).2 : ZMod r) = (vr.val : ZMod r) := by
         rw [zmodCrtUnits_snd, hσ4 vr]
-      have hfst_b : ((e8 (φ8 (b, wr)).1).1 : ZMod 8) =
-          if b then (g2 : ZMod 8) * ((e8 (σ8 wr).1).1 : ZMod 8)
-          else ((e8 (σ8 wr).1).1 : ZMod 8) := by
+      have hfst_b : ((e8 (φ8 (b, wr)).val).1 : ZMod 8) =
+          if b then (g2 : ZMod 8) * ((e8 (σ8 wr).val).1 : ZMod 8)
+          else ((e8 (σ8 wr).val).1 : ZMod 8) := by
         dsimp only [φ8]; cases b <;> simp [g2]
       simp only [Prod.mul_def, ← ofAdd_add, Prod.ext_iff, Multiplicative.ofAdd.injective.eq_iff,
         hsnd_b, hsnd_v, hfst_b]
       tauto
     simp only [hhit]
-    by_cases hsum2 : (wr.1 : ZMod r) + (vr.1 : ZMod r) = 2
+    by_cases hsum2 : (wr.val : ZMod r) + (vr.val : ZMod r) = 2
     · simp only [hsum2, and_true, Bool.false_eq_true, ite_false, ite_true]
-      rcases zmod8_fiber_hit_xor g2 (e8 (σ8 wr).1).1 (e4 (σ4 vr).1).1 hg2_val with
+      rcases zmod8_fiber_hit_xor g2 (e8 (σ8 wr).val).1 (e4 (σ4 vr).val).1 hg2_val with
         ⟨h1, h2⟩ | ⟨h1, h2⟩
       · rw [ite_eq_right_iff.mpr fun h ↦ False.elim (h2 h),
           ite_eq_left_iff.mpr fun h ↦ False.elim (h h1)]
@@ -583,20 +585,20 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
     · simp [hsum2]
   -- 4. Show `S_r.card` is odd (`= 1 + 2 * S_lt.card`):
   let one_p : H_r × H_r := (1, 1)
-  let S_lt := S_r.filter fun p : H_r × H_r ↦ (p.1.1 : ZMod r).val < (p.2.1 : ZMod r).val
-  let S_gt := S_r.filter fun p : H_r × H_r ↦ (p.2.1 : ZMod r).val < (p.1.1 : ZMod r).val
+  let S_lt := S_r.filter fun p : H_r × H_r ↦ (p.1.val : ZMod r).val < (p.2.val : ZMod r).val
+  let S_gt := S_r.filter fun p : H_r × H_r ↦ (p.2.val : ZMod r).val < (p.1.val : ZMod r).val
   have hdiag_iff : ∀ p ∈ S_r, p.1 = p.2 ↔ p = one_p := fun ⟨a, b⟩ hp ↦ by
     refine ⟨fun hab ↦ ?_, fun h1 ↦ by rw [h1]⟩
     dsimp only at hab
     subst hab
-    have hadd : (a.1 : ZMod r) + (a.1 : ZMod r) = 2 := (Finset.mem_filter.mp hp).2
+    have hadd : (a.val : ZMod r) + (a.val : ZMod r) = 2 := (Finset.mem_filter.mp hp).2
     have hmul0 : ((ZMod.unitOfCoprime 2 hcop2 : (ZMod r)ˣ) : ZMod r) *
-        ((a.1 : ZMod r) - 1) = 0 := by
-      change (2 : ZMod r) * ((a.1 : ZMod r) - 1) = 0
+        ((a.val : ZMod r) - 1) = 0 := by
+      change (2 : ZMod r) * ((a.val : ZMod r) - 1) = 0
       calc
-        (2 : ZMod r) * ((a.1 : ZMod r) - 1) = ((a.1 : ZMod r) + (a.1 : ZMod r)) - 2 := by ring
+        (2 : ZMod r) * ((a.val : ZMod r) - 1) = ((a.val : ZMod r) + (a.val : ZMod r)) - 2 := by ring
         _ = 0 := by rw [hadd, sub_self]
-    have hsub0 : (a.1 : ZMod r) - 1 = 0 := by
+    have hsub0 : (a.val : ZMod r) - 1 = 0 := by
       have h := congrArg (fun x : ZMod r ↦
         (((ZMod.unitOfCoprime 2 hcop2)⁻¹ : (ZMod r)ˣ) : ZMod r) * x) hmul0
       rw [← mul_assoc, Units.inv_mul, one_mul, mul_zero] at h
@@ -612,7 +614,7 @@ private theorem layerStab_eight_to_four_odd {N M r : ℕ} [NeZero N] [NeZero M]
     refine ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩
     · by_cases heq : p.1 = p.2
       · exact Or.inl ((hdiag_iff p hp).mp heq)
-      · have hval_ne : (p.1.1 : ZMod r).val ≠ (p.2.1 : ZMod r).val := fun hv ↦
+      · have hval_ne : (p.1.val : ZMod r).val ≠ (p.2.val : ZMod r).val := fun hv ↦
           heq (Subtype.ext (Units.ext (ZMod.val_injective r hv)))
         rcases lt_or_gt_of_ne hval_ne with hlt | hgt
         · exact Or.inr (Or.inl ⟨hp, hlt⟩)
@@ -1059,20 +1061,21 @@ private theorem ker_dual_inf_bot_of_rad_free_drop {p r d : ℕ}
   have hΦ_one_ne : Φ (setSum ℂ B'') 1 ≠ 0 := by
     rw [zmodFourierAlgEquiv_setSum]
     have hbij : ∑ x ∈ B''.toFinset, zmodPrimRoot n ^ (1 * Multiplicative.toAdd x).val =
-        ∑ u : H'', zmodPrimRoot n'' ^ (u.1 : ZMod n'').val := by
-      refine (Finset.sum_bij (fun (u : H'') _ ↦ x'' ^ (u.1 : ZMod n'').val)
-        (fun u _ ↦ Set.mem_toFinset.mpr (by dsimp only [B'']; rw [hB''_orb]; exact ⟨u.1, u.2, rfl⟩))
+        ∑ u : H'', zmodPrimRoot n'' ^ (u.val : ZMod n'').val := by
+      refine (Finset.sum_bij (fun (u : H'') _ ↦ x'' ^ (u.val : ZMod n'').val)
+        (fun u _ ↦ Set.mem_toFinset.mpr
+            (by dsimp only [B'']; rw [hB''_orb]; exact ⟨u.val, u.property, rfl⟩))
         (fun u₁ _ u₂ _ h ↦ Subtype.ext (pow_val_injOn_units hn''_n hx''_ord h))
         (fun x hx ↦ by
           have hxB := Set.mem_toFinset.mp hx
           dsimp only [B''] at hxB; rw [hB''_orb] at hxB
           obtain ⟨u, hu, rfl⟩ := hxB; exact ⟨⟨u, hu⟩, Finset.mem_univ _, rfl⟩)
         fun u _ ↦ ?_).symm
-      have hlt : (u.1 : ZMod n'').val * (n / n'') < n := by
+      have hlt : (u.val : ZMod n'').val * (n / n'') < n := by
         conv_rhs => rw [← Nat.mul_div_cancel' hn''_n]
         exact Nat.mul_lt_mul_of_pos_right (ZMod.val_lt _) hq_pos
-      have htoAdd : 1 * Multiplicative.toAdd (x'' ^ (u.1 : ZMod n'').val) =
-          (((u.1 : ZMod n'').val * (n / n'') : ℕ) : ZMod n) := by
+      have htoAdd : 1 * Multiplicative.toAdd (x'' ^ (u.val : ZMod n'').val) =
+          (((u.val : ZMod n'').val * (n / n'') : ℕ) : ZMod n) := by
         dsimp only [x'']
         rw [one_mul, zmodLayerGen_def, ← ofAdd_nsmul, toAdd_ofAdd, nsmul_eq_mul, ← Nat.cast_mul]
       rw [htoAdd, ZMod.val_natCast_of_lt hlt, mul_comm _ (n / n''), pow_mul,

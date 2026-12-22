@@ -43,6 +43,11 @@ almost disjoint families, and $\mathcal{I}$-convergence with maximal-ideal limit
   `PaperLib.SetTheory.CantorIdeal.IsFreeIdeal.tendstoIdeal_iff_tendsto_dualFilter`,
   `PaperLib.SetTheory.CantorIdeal.IsMaximalFreeIdeal.existsUnique_tendstoIdeal_of_bdd`,
   `PaperLib.SetTheory.CantorIdeal.IsMaximalFreeIdeal.idealLim`.
+
+## References
+
+* Rafał Filipów, Jacek Tryba, *Densities for sets of natural numbers vanishing on a given
+  family*, arXiv:2309.00982 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -423,17 +428,17 @@ theorem IsFreeIdeal.frechetIdeal_subset {α : Type*} {ℐ : Set (Set α)} (hℐ 
 /-- The *summable ideal* $\mathcal{I}_f = \{A \subseteq \mathbb{N} : \sum_{n \in A} f(n) < \infty\}$
 associated to a weight function $f : \mathbb{N} \to \mathbb{R}$. -/
 @[expose] def summableIdeal (f : ℕ → ℝ) : Set (Set ℕ) :=
-  {A : Set ℕ | Summable (fun x : A ↦ f x.1)}
+  {A : Set ℕ | Summable (fun x : A ↦ f x.val)}
 
 /-- Unfolding equation for `PaperLib.SetTheory.CantorIdeal.summableIdeal`. -/
 lemma summableIdeal_def (f : ℕ → ℝ) :
-    summableIdeal f = {A : Set ℕ | Summable (fun x : A ↦ f x.1)} := by rfl
+    summableIdeal f = {A : Set ℕ | Summable (fun x : A ↦ f x.val)} := by rfl
 
 /-- Membership in `PaperLib.SetTheory.CantorIdeal.summableIdeal f` is summability of
 `fun x : A ↦ f x.1`. -/
 @[simp, grind =]
 theorem mem_summableIdeal_iff {f : ℕ → ℝ} {A : Set ℕ} :
-    A ∈ summableIdeal f ↔ Summable (fun x : A ↦ f x.1) := by rfl
+    A ∈ summableIdeal f ↔ Summable (fun x : A ↦ f x.val) := by rfl
 
 /-- Membership in `summableIdeal f` is equivalent to summability of `A.indicator f`. -/
 theorem mem_summableIdeal_iff_indicator {f : ℕ → ℝ} {A : Set ℕ} :

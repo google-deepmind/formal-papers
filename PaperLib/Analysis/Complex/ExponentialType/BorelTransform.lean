@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Complex.ExponentialType.OrderType
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
@@ -62,6 +63,8 @@ transform on exponential, sine, and normalized monomial functions.
   American Mathematical Society, 1996, DOI `10.1090/mmono/150`.
 * E. M. Stein, *Functions of Exponential Type*, Ann. of Math. (2) 65 (1957), no. 3, 582--592,
   DOI `10.2307/1970066`.
+* Michel Waldschmidt, *Lidstone interpolation I. One variable*, arXiv:2303.04514 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

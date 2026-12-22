@@ -55,6 +55,11 @@ inequality:
   `Metric.intervalIntegral_comp_one_sub`, `ConvexOn.intervalIntegrable_Icc_zero_one`,
   `Metric.GeodesicallyConvexOn.intervalIntegrable_comp`,
   `Metric.GeodesicallyConvexOn.hermiteHadamard_bounds`.
+
+## References
+
+* Peter Olamide Olanipekun, *Fractional Integral Estimates of Hermite-Hadamard type in Global
+  Nonpositive Curvature Spaces*, arXiv:2404.09400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,8 +261,8 @@ theorem dist_sq_add_dist_sq_reverse_le {γ : ℝ → X} {x₀ x₁ : X}
   have h2 := hγ.dist_sq_le y₁ ht'
   rw [dist_comm y₀ (γ t), dist_comm y₀ x₀, dist_comm y₀ x₁] at h1
   rw [dist_comm y₁ (γ (1 - t)), dist_comm y₁ x₀, dist_comm y₁ x₁] at h2
-  have hresh := IsCATZeroSpace.dist_sq_add_dist_sq_le x₀ y₀ x₁ y₁
-  rw [dist_comm y₀ x₁] at hresh
+  have hresh := IsCATZeroSpace.dist_sq_add_dist_sq_le x₁ x₀ y₀ y₁
+  rw [dist_comm y₁ x₁, dist_comm x₁ x₀] at hresh
   have hresh_t := mul_le_mul_of_nonneg_left hresh ht.1
   linarith
 

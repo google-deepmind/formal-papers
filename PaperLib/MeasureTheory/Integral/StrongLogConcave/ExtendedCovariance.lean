@@ -10,9 +10,10 @@ public import PaperLib.MeasureTheory.Integral.StrongLogConcave.OneDimVariance
 public import PaperLib.Optimization.VariationalAnalysis.StrongConvexityDuality
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
@@ -55,6 +56,12 @@ covariance matrix bound `TauCeti.covMatrix (logConcaveERealMeasure V) ≤ (κ⁻
 * `MeasureTheory.variance_inner_logConcaveERealMeasure_le` and
   `MeasureTheory.covMatrix_logConcaveERealMeasure_le`: unconditional directional variance bound
   and Loewner covariance matrix inequality `Cov ≤ κ⁻¹ • I`.
+
+## References
+
+* Gonzalo Contador, Pedro Pérez-Aros, Emilio Vilches, *Sharp bounds for stochastic proximal and
+  projection estimators via radial dominance*, arXiv:2607.08670 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -588,8 +595,8 @@ theorem hasFiniteMoment_logConcaveERealMeasure [FiniteDimensional ℝ E]
   refine ⟨0, ?_⟩
   by_cases hp0 : p = 0
   · subst hp0
-    exact memLp_zero_iff_aestronglyMeasurable.mpr
-      (continuous_const.edist continuous_id).measurable.aestronglyMeasurable
+    exact memLp_zero_iff.mpr
+      ⟨(continuous_const.edist continuous_id).measurable.aestronglyMeasurable, measure_lt_top _ _⟩
   · obtain ⟨C, _, hbound⟩ := exists_gaussian_envelope_erealNegExp hκ hV hlsc hbot hdom
     have hmeas : AEStronglyMeasurable (fun y : E ↦ edist (0 : E) y)
         (logConcaveERealMeasure V) :=
@@ -600,7 +607,8 @@ theorem hasFiniteMoment_logConcaveERealMeasure [FiniteDimensional ℝ E]
         logConcaveERealDensity_def V
       rw [heq]
       exact (measurable_const.mul (measurable_erealNegExp_of_lsc hlsc)).ennreal_ofReal
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' hp0 hp hmeas, eLpNorm'_eq_lintegral_eNorm]
+    rw [memLp_iff_eLpNorm_of_ne_zero hp0, eLpNorm_eq_eLpNorm' hp0 hp hmeas,
+      eLpNorm'_eq_lintegral_eNorm]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
     rw [logConcaveERealMeasure_def, lintegral_withDensity_eq_lintegral_mul _ hdens_meas
       (((continuous_const.edist continuous_id').measurable.eNorm).pow_const p.toReal)]
@@ -789,7 +797,7 @@ private lemma logConcave_slice_ereal {κ : ℝ} {V : E → EReal} {e : E} {P : S
           (fun p ↦ EReal.exp (-H (mapLin p))) := by
       ext p; by_cases hp : mapLin p ∈ P <;> simp [hp]
     rw [heq_left]
-    exact hlc_ind.mul ((logConcave_ereal_exp_neg hH_conv hH_bot).comp_linearMap mapLin)
+    exact hlc_ind.mul ((logConcave_ereal_exp_neg hH_conv hH_bot).comp_affineMap mapLin.toAffineMap)
   let lin2 : ℝ × (ℝ ∙ e)ᗮ →ₗ[ℝ] E := (ℝ ∙ e)ᗮ.subtype.comp (LinearMap.snd ℝ ℝ (ℝ ∙ e)ᗮ)
   have hlc_right : TauCeti.LogConcave (fun p : ℝ × (ℝ ∙ e)ᗮ ↦
       ENNReal.ofReal (Real.exp (-(κ / 2) * ‖(p.2 : E)‖ ^ 2))) := by
@@ -802,7 +810,7 @@ private lemma logConcave_slice_ereal {κ : ℝ} {V : E → EReal} {e : E} {P : S
     have hbase' : TauCeti.LogConcave
         (fun x : E ↦ ENNReal.ofReal (Real.exp (-(κ / 2) * ‖x‖ ^ 2))) := by
       simpa only [neg_mul] using hbase
-    exact hbase'.comp_linearMap lin2
+    exact hbase'.comp_affineMap lin2.toAffineMap
   exact hlc_left.mul hlc_right
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -859,7 +867,7 @@ private lemma map_inner_condMeasure_ereal_eq {κ : ℝ} {V : E → EReal} {e : E
     (continuous_id.inner continuous_const).measurable
   have hy_orth_fn : ∀ y : (ℝ ∙ e)ᗮ, ⟪(y : E), e⟫ = 0 := fun y ↦ by
     rw [real_inner_comm]
-    exact (Submodule.mem_orthogonal (ℝ ∙ e) (y : E)).mp y.2 e
+    exact (Submodule.mem_orthogonal (ℝ ∙ e) (y : E)).mp y.property e
       (Submodule.subset_span (Set.mem_singleton e))
   have hy_inner_fn : ∀ (t : ℝ) (y : (ℝ ∙ e)ᗮ), ⟪(y : E) + t • e, e⟫ = t := fun t y ↦ by
     rw [inner_add_left, hy_orth_fn y, zero_add, inner_smul_left, real_inner_self_eq_norm_sq, he]
@@ -934,7 +942,7 @@ private lemma map_inner_condMeasure_ereal_eq {κ : ℝ} {V : E → EReal} {e : E
           (fun x ↦ ENNReal.ofReal (logConcaveERealDensity V x)) ((y : E) + t • e) ∂volume = 0 := by
       refine (lintegral_eq_zero_iff' ?_).mpr (.of_forall fun y ↦ ?_)
       · exact ((hdens_meas.indicator ((hinner_meas hs).inter hPm)).comp
-          ((continuous_subtype_val.add continuous_const).measurable)).aemeasurable
+          ((continuous_subtypeVal.add continuous_const).measurable)).aemeasurable
       · simp [Set.indicator, hy_inner_fn t y, hts]
     rw [hzero, mul_zero]
 
@@ -980,14 +988,14 @@ theorem condVariance_inner_le_of_isStronglyConvexWith {κ : ℝ} {V : E → ERea
       ENNReal.ofReal (Real.exp (-(κ / 2) * ‖(p.2 : E)‖ ^ 2))
   have hF_meas : Measurable F := by
     have hmap : Measurable (fun p : ℝ × (ℝ ∙ e)ᗮ ↦ (p.2 : E) + p.1 • e) :=
-      ((continuous_subtype_val.comp continuous_snd).add
+      ((continuous_subtypeVal.comp continuous_snd).add
         (continuous_fst.smul continuous_const)).measurable
     have hexp_H : Measurable (fun x : E ↦ EReal.exp (-H x)) :=
       (EReal.exp_monotone.measurable).comp (continuous_neg.measurable.comp hH_lsc.measurable)
     have hgauss_y : Measurable (fun p : ℝ × (ℝ ∙ e)ᗮ ↦
         ENNReal.ofReal (Real.exp (-(κ / 2) * ‖(p.2 : E)‖ ^ 2))) :=
       (Real.continuous_exp.comp (continuous_const.mul
-        ((continuous_subtype_val.comp continuous_snd).norm.pow 2))).measurable.ennreal_ofReal
+        ((continuous_subtypeVal.comp continuous_snd).norm.pow 2))).measurable.ennreal_ofReal
     exact ((hexp_H.indicator hPm).comp hmap).mul hgauss_y
   set G : ℝ → ℝ≥0∞ := fun t ↦ ∫⁻ y : (ℝ ∙ e)ᗮ, F (t, y) ∂volume
   have hG_lc : TauCeti.LogConcave G :=

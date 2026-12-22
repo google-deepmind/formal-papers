@@ -31,6 +31,12 @@ Hamiltonian paths and $r$ isolated Walsh vertices over $\mathbb{Z}/q\mathbb{Z}$
   aperiodic correlations $\mathcal{C}(C_s, C_t)(\tau)$ under arbitrary row-dependent phase offsets
   $g(\boldsymbol{\beta})$ and zero-lag orthogonality $\mathcal{C}(C_s, C_t)(0) =
   p^{n+r} p^k \cdot \delta_{s, t}$.
+
+## References
+
+* Rajen Kumar, Prashant Kumar Srivastava, Sudhan Majhi, *A Construction of Arbitrarily Large
+  Type-II $Z$ Complementary Code Set*, arXiv:2305.01290 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

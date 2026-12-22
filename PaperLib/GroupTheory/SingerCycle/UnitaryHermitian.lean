@@ -66,14 +66,14 @@ def hermitianScalarHom (Φ : V →ₗ[E] V →ₛₗ[starRingEnd E] E) :
     unitary E →* hermitianUnitarySubgroup Φ where
   toFun u :=
     ⟨{ toFun := fun v ↦ (u : E) • v, invFun := fun v ↦ star (u : E) • v
-       left_inv := fun v ↦ by dsimp only; rw [smul_smul, u.2.1, one_smul]
-       right_inv := fun v ↦ by dsimp only; rw [smul_smul, u.2.2, one_smul]
+       left_inv := fun v ↦ by dsimp only; rw [smul_smul, u.property.1, one_smul]
+       right_inv := fun v ↦ by dsimp only; rw [smul_smul, u.property.2, one_smul]
        map_add' := fun x y ↦ smul_add (u : E) x y
        map_smul' := fun c x ↦ by simp only [RingHom.id_apply]; rw [smul_comm] },
       fun x y ↦ by
         simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, map_smul,
           LinearMap.smul_apply, LinearMap.map_smulₛₗ, starRingEnd_apply, smul_eq_mul]
-        rw [← mul_assoc, u.2.1, one_mul]⟩
+        rw [← mul_assoc, u.property.1, one_mul]⟩
   map_one' := by ext v; simp
   map_mul' _ _ := by
     ext v
@@ -82,7 +82,7 @@ def hermitianScalarHom (Φ : V →ₗ[E] V →ₛₗ[starRingEnd E] E) :
 
 @[simp, grind =]
 theorem hermitianScalarHom_apply (Φ : V →ₗ[E] V →ₛₗ[starRingEnd E] E) (u : unitary E) (v : V) :
-    (hermitianScalarHom Φ u).1 v = (u : E) • v := rfl
+    (hermitianScalarHom Φ u).val v = (u : E) • v := rfl
 
 /-- The scalar subgroup `{u • id | u ∈ unitary E}` of `hermitianUnitarySubgroup Φ`. -/
 def hermitianScalarSubgroup (Φ : V →ₗ[E] V →ₛₗ[starRingEnd E] E) :
@@ -104,25 +104,25 @@ noncomputable def hermitianUnitaryEquivMatrix {n : ℕ} {Φ : V →ₗ[E] V →�
     (hb : ∀ i j, Φ (b i) (b j) = if i = j then 1 else 0) :
     hermitianUnitarySubgroup Φ ≃* Matrix.unitaryGroup (Fin n) E where
   toFun g :=
-    ⟨LinearMap.toMatrix b b g.1.toLinearMap, by
+    ⟨LinearMap.toMatrix b b g.val.toLinearMap, by
       rw [Matrix.mem_unitaryGroup_iff']; ext i j
-      have hcalc : Φ (g.1 (b j)) (g.1 (b i)) = ∑ k : Fin n,
-          star (LinearMap.toMatrix b b g.1.toLinearMap k i) *
-            LinearMap.toMatrix b b g.1.toLinearMap k j := by
-        conv_lhs => rw [← b.sum_repr (g.1 (b j)), ← b.sum_repr (g.1 (b i))]
+      have hcalc : Φ (g.val (b j)) (g.val (b i)) = ∑ k : Fin n,
+          star (LinearMap.toMatrix b b g.val.toLinearMap k i) *
+            LinearMap.toMatrix b b g.val.toLinearMap k j := by
+        conv_lhs => rw [← b.sum_repr (g.val (b j)), ← b.sum_repr (g.val (b i))]
         simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
           LinearMap.map_smulₛₗ, starRingEnd_apply, smul_eq_mul, hb]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [Finset.sum_eq_single k (fun _ _ h ↦ by simp [h]) (by simp)]
         simp [LinearMap.toMatrix_apply]
-      have hΦ := hcalc.symm.trans (g.2 (b j) (b i))
+      have hΦ := hcalc.symm.trans (g.property (b j) (b i))
       rw [hb] at hΦ
       simp only [Matrix.mul_apply, Matrix.star_apply, Matrix.one_apply]
       exact hΦ.trans (by by_cases h : i = j <;> simp [h, eq_comm])⟩
   invFun M :=
-    ⟨LinearEquiv.ofLinearMap (Matrix.toLin b b M.1) (Matrix.toLin b b M⁻¹.1)
-      (by rw [← Matrix.toLin_mul, show M.1 * M⁻¹.1 = 1 from M.2.2, Matrix.toLin_one])
-      (by rw [← Matrix.toLin_mul, show M⁻¹.1 * M.1 = 1 from M.2.1, Matrix.toLin_one]),
+    ⟨LinearEquiv.ofLinearMap (Matrix.toLin b b M.val) (Matrix.toLin b b M⁻¹.val)
+      (by rw [← Matrix.toLin_mul, show M.val * M⁻¹.val = 1 from M.property.2, Matrix.toLin_one])
+      (by rw [← Matrix.toLin_mul, show M⁻¹.val * M.val = 1 from M.property.1, Matrix.toLin_one]),
       fun u v ↦ by
         rw [← b.sum_repr u, ← b.sum_repr v]
         simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
@@ -132,17 +132,17 @@ noncomputable def hermitianUnitaryEquivMatrix {n : ℕ} {Φ : V →ₗ[E] V →�
         rw [Matrix.toLin_self, Matrix.toLin_self, hb i j]
         simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
           LinearMap.map_smulₛₗ, starRingEnd_apply, smul_eq_mul, hb]
-        have hentry := congrFun (congrFun M.2.1 j) i
+        have hentry := congrFun (congrFun M.property.1 j) i
         simp only [Matrix.mul_apply, Matrix.star_apply, Matrix.one_apply] at hentry
-        have hsum : (∑ k : Fin n, star (M.1 k j) *
-            ∑ l : Fin n, M.1 l i * if l = k then 1 else 0) =
-            ∑ k : Fin n, star (M.1 k j) * M.1 k i := by
+        have hsum : (∑ k : Fin n, star (M.val k j) *
+            ∑ l : Fin n, M.val l i * if l = k then 1 else 0) =
+            ∑ k : Fin n, star (M.val k j) * M.val k i := by
           refine Finset.sum_congr rfl fun k _ ↦ congrArg _ ?_
           rw [Finset.sum_eq_single k (fun _ _ h ↦ by simp [h]) (by simp)]
           simp
         exact hsum.trans (hentry.trans (by by_cases h : i = j <;> simp [h, Ne.symm]))⟩
-  left_inv g := by ext v; exact LinearMap.congr_fun (Matrix.toLin_toMatrix b b g.1.toLinearMap) v
-  right_inv M := by ext i j; exact congrFun (congrFun (LinearMap.toMatrix_toLin b b M.1) i) j
+  left_inv g := by ext v; exact LinearMap.congr_fun (Matrix.toLin_toMatrix b b g.val.toLinearMap) v
+  right_inv M := by ext i j; exact congrFun (congrFun (LinearMap.toMatrix_toLin b b M.val) i) j
   map_mul' _ _ := by ext i j; exact congrFun (congrFun (LinearMap.toMatrix_comp b b b _ _) i) j
 
 @[simp, grind =]
@@ -150,13 +150,13 @@ theorem coe_hermitianUnitaryEquivMatrix_apply {n : ℕ} {Φ : V →ₗ[E] V →�
     (b : Module.Basis (Fin n) E V) (hb : ∀ i j, Φ (b i) (b j) = if i = j then 1 else 0)
     (g : hermitianUnitarySubgroup Φ) :
     (hermitianUnitaryEquivMatrix b hb g : Matrix (Fin n) (Fin n) E) =
-      LinearMap.toMatrix b b g.1.toLinearMap := rfl
+      LinearMap.toMatrix b b g.val.toLinearMap := rfl
 
 @[simp, grind =]
 theorem coe_hermitianUnitaryEquivMatrix_symm_apply {n : ℕ} {Φ : V →ₗ[E] V →ₛₗ[starRingEnd E] E}
     (b : Module.Basis (Fin n) E V) (hb : ∀ i j, Φ (b i) (b j) = if i = j then 1 else 0)
     (M : Matrix.unitaryGroup (Fin n) E) (v : V) :
-    ((hermitianUnitaryEquivMatrix b hb).symm M).1 v = Matrix.toLin b b M.1 v := rfl
+    ((hermitianUnitaryEquivMatrix b hb).symm M).val v = Matrix.toLin b b M.val v := rfl
 
 end HermitianUnitary
 
@@ -170,9 +170,9 @@ def unitaryScalarHom : unitary E →* Matrix.unitaryGroup (Fin n) E where
     rw [Matrix.mem_unitaryGroup_iff]; ext i j
     by_cases h : i = j
     · subst h
-      simp [Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.star_apply, u.2.2]
-    · simp [Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.star_apply,
-        h, eq_comm]⟩
+      simp [Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.star_apply,
+          u.property.2]
+    · simp [Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.star_apply, h]⟩
   map_one' := by ext i j; simp [Matrix.scalar_apply]
   map_mul' _ _ := by ext i j; simp [Matrix.scalar_apply]
 
@@ -195,7 +195,7 @@ theorem unitaryScalarHom_injective {n : ℕ} {E : Type*} [CommRing E] [StarRing 
     Function.Injective (unitaryScalarHom n E) := fun _ _ h ↦
   Subtype.ext <| by
     simpa [Matrix.scalar_apply] using
-      congrArg (fun M : Matrix.unitaryGroup (Fin n) E ↦ M.1 ⟨0, hn⟩ ⟨0, hn⟩) h
+      congrArg (fun M : Matrix.unitaryGroup (Fin n) E ↦ M.val ⟨0, hn⟩ ⟨0, hn⟩) h
 
 /-- `hermitianUnitaryEquivMatrix` sends `hermitianScalarSubgroup` to `unitaryScalarSubgroup`. -/
 theorem map_hermitianScalarSubgroup_eq_unitaryScalarSubgroup {n : ℕ} {E V : Type*} [Field E]
@@ -209,7 +209,7 @@ theorem map_hermitianScalarSubgroup_eq_unitaryScalarSubgroup {n : ℕ} {E V : Ty
       unitaryScalarHom n E u := by
     ext i j
     simp [Matrix.scalar_apply, Matrix.diagonal_apply, LinearMap.toMatrix_apply,
-      Finsupp.single_apply, eq_comm]
+      Finsupp.single_apply]
   exact ⟨fun ⟨_, ⟨u, rfl⟩, hEq⟩ ↦ ⟨u, hEq ▸ (hmap u).symm⟩,
     fun ⟨u, hEq⟩ ↦ ⟨hermitianScalarHom Φ u, ⟨u, rfl⟩, hEq ▸ hmap u⟩⟩
 
@@ -222,11 +222,11 @@ variable {E : Type*} [Field E] [Finite E] [StarRing E]
 theorem natCard_unitary_eq :
     Nat.card (unitary E) = Nat.card ((starRingEnd E).eqLocusField (RingHom.id E)) + 1 := by
   have heq : unitary E ≃ {x : E // (starRingEnd E).relNorm hinv.involutive x = 1} :=
-    { toFun := fun u ↦ ⟨u.1, Subtype.ext (by
+    { toFun := fun u ↦ ⟨u.val, Subtype.ext (by
         simp [RingHom.coe_relNorm_apply, starRingEnd_apply])⟩
-      invFun := fun x ↦ ⟨x.1, by
-        have hx : x.1 * star x.1 = 1 := by
-          simpa [RingHom.coe_relNorm_apply, starRingEnd_apply] using congrArg Subtype.val x.2
+      invFun := fun x ↦ ⟨x.val, by
+        have hx : x.val * star x.val = 1 := by
+          simpa [RingHom.coe_relNorm_apply, starRingEnd_apply] using congrArg Subtype.val x.property
         exact ⟨by rwa [mul_comm], hx⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr heq]
@@ -253,20 +253,20 @@ theorem unitaryScalarSubgroup_eq_center {n : ℕ} (hn : 1 ≤ n) :
       FiniteField.IsQuadraticInvolution.exists_relNorm_eq_one_and_map_ne_self (σ := starRingEnd E)
     have hω_u : ω * star ω = 1 := by
       simpa [RingHom.coe_relNorm_apply, starRingEnd_apply] using congrArg Subtype.val hω_norm
-    have hoff : ∀ i j : Fin n, i ≠ j → A.1 i j = 0 := fun i j hij ↦ by
+    have hoff : ∀ i j : Fin n, i ≠ j → A.val i j = 0 := fun i j hij ↦ by
       let d : Fin n → E := fun k ↦ if k = i then ω else 1
       have hd : Matrix.diagonal d ∈ Matrix.unitaryGroup (Fin n) E := by
         rw [Matrix.diagonal_mem_unitary]
         refine ⟨funext fun k ↦ ?_, funext fun k ↦ ?_⟩ <;>
           by_cases hk : k = i <;> simp [d, hk, hω_u, mul_comm]
-      have hc := congrArg (fun M : Matrix.unitaryGroup (Fin n) E ↦ M.1 i j)
+      have hc := congrArg (fun M : Matrix.unitaryGroup (Fin n) E ↦ M.val i j)
         (hA ⟨Matrix.diagonal d, hd⟩)
       simp only [Matrix.UnitaryGroup.mul_val, Matrix.diagonal_mul, Matrix.mul_diagonal, d,
         ↓reduceIte, hij.symm] at hc
-      have hmul : (ω - 1) * A.1 i j = 0 := by linear_combination hc
+      have hmul : (ω - 1) * A.val i j = 0 := by linear_combination hc
       exact (mul_eq_zero.mp hmul).resolve_left
         (sub_ne_zero.mpr fun h1 ↦ hω_ne (by rw [h1, map_one]))
-    have hdiag : ∀ i j : Fin n, A.1 i i = A.1 j j := fun i j ↦ by
+    have hdiag : ∀ i j : Fin n, A.val i i = A.val j j := fun i j ↦ by
       by_cases hij : i = j
       · rw [hij]
       · let P : Matrix (Fin n) (Fin n) E := (Equiv.swap i j).permMatrix E
@@ -282,7 +282,7 @@ theorem unitaryScalarSubgroup_eq_center {n : ℕ} (hn : 1 ≤ n) :
           · have hne : Equiv.swap i j b ≠ Equiv.swap i j a :=
               fun h ↦ hab ((Equiv.swap i j).injective h.symm)
             simp [hab, hne]
-        have hc := congrArg (fun M : Matrix.unitaryGroup (Fin n) E ↦ M.1 i j) (hA ⟨P, hP⟩)
+        have hc := congrArg (fun M : Matrix.unitaryGroup (Fin n) E ↦ M.val i j) (hA ⟨P, hP⟩)
         simp only [Matrix.UnitaryGroup.mul_val, P, Matrix.mul_apply, Equiv.Perm.permMatrix,
           PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq] at hc
         rw [Finset.sum_eq_single j (fun x _ hxj ↦ by
@@ -292,13 +292,13 @@ theorem unitaryScalarSubgroup_eq_center {n : ℕ} (hn : 1 ≤ n) :
                 hxi ((Equiv.swap i j).injective (by simpa using h))]) (by simp)] at hc
         simpa using hc.symm
     let i₀ : Fin n := ⟨0, hn⟩
-    have hu : A.1 i₀ i₀ ∈ unitary E := by
-      have h1 := congrFun (congrFun A.2.2 i₀) i₀
+    have hu : A.val i₀ i₀ ∈ unitary E := by
+      have h1 := congrFun (congrFun A.property.2 i₀) i₀
       simp only [Matrix.mul_apply, Matrix.star_apply, Matrix.one_apply_eq] at h1
       rw [Finset.sum_eq_single i₀ (fun k _ hki ↦ by rw [hoff i₀ k hki.symm, zero_mul]) (by simp)]
         at h1
       exact ⟨by rwa [mul_comm], h1⟩
-    refine ⟨⟨A.1 i₀ i₀, hu⟩, ?_⟩
+    refine ⟨⟨A.val i₀ i₀, hu⟩, ?_⟩
     ext i j; by_cases hij : i = j
     · subst hij; simp [Matrix.scalar_apply, hdiag i₀ i]
     · simp [Matrix.scalar_apply, hij, hoff i j hij]
@@ -378,22 +378,22 @@ theorem exists_orthonormal_basis_hermitian {V : Type*} [AddCommGroup V] [Module 
     have hfinU : Module.finrank E U = m := by
       have hadd := Submodule.finrank_add_eq_of_isCompl hcompl
       rw [finrank_span_singleton (fun h0 ↦ by simp [h0] at he₀), hm] at hadd; omega
-    have hu_ortho (u : U) : Ψ u.1 e₀ = 0 := by
-      have h0 : Ψ e₀ u.1 = 0 := u.2 e₀ (Submodule.subset_span rfl)
-      have h1 := hH.eq u.1 e₀
+    have hu_ortho (u : U) : Ψ u.val e₀ = 0 := by
+      have h0 : Ψ e₀ u.val = 0 := u.property e₀ (Submodule.subset_span rfl)
+      have h1 := hH.eq u.val e₀
       simp only [LinearMap.flip_apply, starRingEnd_apply, h0, star_zero] at h1
       exact h1.symm
-    have hSU : (Ψ.domRestrict₁₂ U U).SeparatingLeft := fun u hu ↦ Subtype.ext <| hS u.1 fun z ↦ by
+    have hSU : (Ψ.domRestrict₁₂ U U).SeparatingLeft := fun u hu ↦ Subtype.ext <| hS u.val fun z ↦ by
       rw [show z = Ψ z e₀ • e₀ + (z - Ψ z e₀ • e₀) by abel, map_add, LinearMap.map_smulₛₗ,
         starRingEnd_apply, smul_eq_mul, hu_ortho u, mul_zero, zero_add]
       exact hu ⟨z - Ψ z e₀ • e₀, hproj_mem z⟩
-    obtain ⟨bU, hbU⟩ := ih U (Ψ.domRestrict₁₂ U U) hfinU ⟨fun u₁ u₂ ↦ hH.eq u₁.1 u₂.1⟩ hSU
+    obtain ⟨bU, hbU⟩ := ih U (Ψ.domRestrict₁₂ U U) hfinU ⟨fun u₁ u₂ ↦ hH.eq u₁.val u₂.val⟩ hSU
     let vfam : Fin (m + 1) → W := Fin.cons e₀ (fun i ↦ (bU i : W))
     have hortho : ∀ i j : Fin (m + 1), Ψ (vfam i) (vfam j) = if i = j then 1 else 0 := fun i j ↦ by
       refine Fin.cases ?_ (fun i' ↦ ?_) i <;> refine Fin.cases ?_ (fun j' ↦ ?_) j
       · simp [vfam, he₀]
       · simp only [vfam, Fin.cons_zero, Fin.cons_succ, (Fin.succ_ne_zero j').symm, ↓reduceIte]
-        exact (bU j').2 e₀ (Submodule.subset_span rfl)
+        exact (bU j').property e₀ (Submodule.subset_span rfl)
       · simp only [vfam, Fin.cons_succ, Fin.cons_zero, Fin.succ_ne_zero, ↓reduceIte]
         exact hu_ortho (bU i')
       · simp only [vfam, Fin.cons_succ, Fin.succ_inj]; exact hbU i' j'
@@ -638,7 +638,7 @@ theorem natCard_L_eq :
 
 /-- The `q^2`-power Frobenius `E`-algebra automorphism `x ↦ x ^ q^2` of `L`. -/
 noncomputable def qSqFrobAlgEquiv : Gal(L/E) :=
-  AlgEquiv.ofRingEquiv (f := qFrobEquiv E L ^ 2) fun c ↦ by
+  AlgEquiv.ofCommutes (qFrobEquiv E L ^ 2) fun c ↦ by
     rw [sq, ringEquiv_mul_apply, qFrobEquiv_algebraMap, qFrobEquiv_algebraMap, star_star]
 
 @[simp, grind =]
@@ -735,7 +735,7 @@ theorem eq_pow_of_minpoly_root {E L : Type*} [Field E] [Finite E] [StarRing E]
   exact ⟨k, Finset.mem_range.mp hk, sub_eq_zero.mp (by simpa [f] using hbk)⟩
 
 private lemma zpow_mod_orderOf {G : Type*} [Group G] (φ : G) {n : ℕ} (hn : 0 < n)
-    (hord : orderOf φ = n) (k : ℤ) : ∃ r : Fin n, φ ^ k = φ ^ r.1 := by
+    (hord : orderOf φ = n) (k : ℤ) : ∃ r : Fin n, φ ^ k = φ ^ r.val := by
   have hmod_lt := Int.emod_lt_of_pos k (Int.natCast_pos.mpr hn)
   have hmod_nn := Int.emod_nonneg k (Int.natCast_ne_zero.mpr hn.ne')
   refine ⟨⟨(k % (n : ℤ)).toNat, by omega⟩, ?_⟩
@@ -748,7 +748,7 @@ private lemma zpow_mod_orderOf {G : Type*} [Group G] (φ : G) {n : ℕ} (hn : 0 
 `f.range` can be written as `f a * φ ^ r` with `r : Fin n`. -/
 theorem semidirect_exists_rep {G A : Type*} [Group G] [Group A] (f : A →* G) (φ : G)
     {n : ℕ} (hn : 0 < n) (hord : orderOf φ = n) (hconj : ∀ a : A, ∃ b : A, φ * f a = f b * φ)
-    {h : G} (hh : h ∈ f.range ⊔ Subgroup.zpowers φ) : ∃ p : A × Fin n, f p.1 * φ ^ p.2.1 = h := by
+    {h : G} (hh : h ∈ f.range ⊔ Subgroup.zpowers φ) : ∃ p : A × Fin n, f p.1 * φ ^ p.2.val = h := by
   have hnorm_nat : ∀ (s : ℕ) (a : A), ∃ b : A, φ ^ s * f a = f b * φ ^ s := fun s ↦ by
     induction s with
     | zero => intro a; exact ⟨a, by simp⟩
@@ -756,7 +756,7 @@ theorem semidirect_exists_rep {G A : Type*} [Group G] [Group A] (f : A →* G) (
       intro a; obtain ⟨b, hb⟩ := ih a; obtain ⟨c, hc⟩ := hconj b
       exact ⟨c, by rw [pow_succ', mul_assoc, hb, ← mul_assoc, hc, mul_assoc, ← pow_succ']⟩
   have hnorm (k : ℤ) (a : A) : ∃ b : A, φ ^ k * f a = f b * φ ^ k := by
-    obtain ⟨r, hr⟩ := zpow_mod_orderOf φ hn hord k; rw [hr]; exact hnorm_nat r.1 a
+    obtain ⟨r, hr⟩ := zpow_mod_orderOf φ hn hord k; rw [hr]; exact hnorm_nat r.val a
   let S : Subgroup G :=
     { carrier := {x | ∃ (a : A) (k : ℤ), f a * φ ^ k = x}
       one_mem' := ⟨1, 0, by simp⟩
@@ -775,11 +775,11 @@ theorem semidirect_exists_rep {G A : Type*} [Group G] [Group A] (f : A →* G) (
 `f a * φ ^ r` (`a : A`, `r : Fin n`), then `Nat.card H = n * Nat.card A`. -/
 theorem semidirect_card {G A : Type*} [Group G] [Group A] (f : A →* G) (φ : G) {n : ℕ}
     {H : Subgroup G} (hH : H = f.range ⊔ Subgroup.zpowers φ)
-    (hrep : ∀ h ∈ H, ∃! p : A × Fin n, f p.1 * φ ^ p.2.1 = h) :
+    (hrep : ∀ h ∈ H, ∃! p : A × Fin n, f p.1 * φ ^ p.2.val = h) :
     Nat.card H = n * Nat.card A := by
-  have hmem (p : A × Fin n) : f p.1 * φ ^ p.2.1 ∈ H := hH ▸ Subgroup.mul_mem _
+  have hmem (p : A × Fin n) : f p.1 * φ ^ p.2.val ∈ H := hH ▸ Subgroup.mul_mem _
     (Subgroup.mem_sup_left ⟨p.1, rfl⟩) (Subgroup.mem_sup_right (Subgroup.npow_mem_zpowers _ _))
-  let e : A × Fin n ≃ H := Equiv.ofBijective (fun p ↦ ⟨f p.1 * φ ^ p.2.1, hmem p⟩)
+  let e : A × Fin n ≃ H := Equiv.ofBijective (fun p ↦ ⟨f p.1 * φ ^ p.2.val, hmem p⟩)
     ⟨fun p₁ p₂ h ↦ (hrep _ (hmem p₂)).unique (y₁ := p₁) (y₂ := p₂) (congrArg Subtype.val h) rfl,
      fun ⟨h, hh⟩ ↦ let ⟨p, hp, _⟩ := hrep h hh; ⟨p, Subtype.ext hp⟩⟩
   rw [← Nat.card_congr e, Nat.card_prod, Nat.card_fin, mul_comm]
@@ -841,46 +841,47 @@ theorem semidirect_natCard_isConj_inter_le {G A : Type*} [Group G] [CommGroup A]
     (f : A →* G) (φ : G) {n r : ℕ} [NeZero n] {H : Subgroup G}
     (hH : H = f.range ⊔ Subgroup.zpowers φ) (hord : orderOf φ = n) (hr : r.Prime)
     (hrn : ¬ r ∣ n) (hconj : ∀ (s : ℕ) (a : A), ∃ b : A, φ ^ s * f a = f b * φ ^ s)
-    (hrep : ∀ h ∈ H, ∃! p : A × Fin n, f p.1 * φ ^ p.2.1 = h)
+    (hrep : ∀ h ∈ H, ∃! p : A × Fin n, f p.1 * φ ^ p.2.val = h)
     {y : G} (hy : y ∈ f.range) (hy_ord : orderOf y = r)
     (hfus : ∀ x ∈ f.range, IsConj y x → ∃ h ∈ H, h * y * h⁻¹ = x) :
     Nat.card {x : G | x ∈ (H : Set G) ∧ IsConj y x} ≤ n := by
   have hn : 0 < n := NeZero.pos n
   let proj : H →* Multiplicative (ZMod n) :=
-    { toFun := fun h ↦ Multiplicative.ofAdd ((hrep h.1 h.2).choose.2.1 : ZMod n)
+    { toFun := fun h ↦ Multiplicative.ofAdd ((hrep h.val h.property).choose.2.val : ZMod n)
       map_one' := by
         have h1 : (hrep 1 H.one_mem).choose = (1, ⟨0, hn⟩) :=
           (hrep 1 H.one_mem).unique (hrep 1 H.one_mem).choose_spec.1 (y₂ := (1, ⟨0, hn⟩)) (by simp)
-        change Multiplicative.ofAdd ((hrep 1 H.one_mem).choose.2.1 : ZMod n) = 1
+        change Multiplicative.ofAdd ((hrep 1 H.one_mem).choose.2.val : ZMod n) = 1
         rw [h1]; simp
       map_mul' := fun h₁ h₂ ↦ by
-        set p₁ := (hrep h₁.1 h₁.2).choose; set p₂ := (hrep h₂.1 h₂.2).choose
-        have hp₁ : f p₁.1 * φ ^ p₁.2.1 = h₁.1 := (hrep h₁.1 h₁.2).choose_spec.1
-        have hp₂ : f p₂.1 * φ ^ p₂.2.1 = h₂.1 := (hrep h₂.1 h₂.2).choose_spec.1
-        obtain ⟨b, hb⟩ := hconj p₁.2.1 p₂.1
+        set p₁ := (hrep h₁.val h₁.property).choose; set p₂ := (hrep h₂.val h₂.property).choose
+        have hp₁ : f p₁.1 * φ ^ p₁.2.val = h₁.val := (hrep h₁.val h₁.property).choose_spec.1
+        have hp₂ : f p₂.1 * φ ^ p₂.2.val = h₂.val := (hrep h₂.val h₂.property).choose_spec.1
+        obtain ⟨b, hb⟩ := hconj p₁.2.val p₂.1
         have hφn : φ ^ n = 1 := hord ▸ pow_orderOf_eq_one φ
-        have hmod : φ ^ (p₁.2.1 + p₂.2.1) = φ ^ ((p₁.2.1 + p₂.2.1) % n) := by
-          conv_lhs => rw [← Nat.div_add_mod (p₁.2.1 + p₂.2.1) n]
+        have hmod : φ ^ (p₁.2.val + p₂.2.val) = φ ^ ((p₁.2.val + p₂.2.val) % n) := by
+          conv_lhs => rw [← Nat.div_add_mod (p₁.2.val + p₂.2.val) n]
           rw [pow_add, pow_mul, hφn, one_pow, one_mul]
-        have hprod : f (p₁.1 * b) * φ ^ (⟨(p₁.2.1 + p₂.2.1) % n, Nat.mod_lt _ hn⟩ : Fin n).1 =
-            (h₁ * h₂).1 := by
-          change f (p₁.1 * b) * φ ^ ((p₁.2.1 + p₂.2.1) % n) = h₁.1 * h₂.1
-          rw [map_mul, ← hmod, pow_add, mul_assoc, ← mul_assoc (f b), ← hb, mul_assoc (φ ^ p₁.2.1),
+        have hprod : f (p₁.1 * b) * φ ^ (⟨(p₁.2.val + p₂.2.val) % n, Nat.mod_lt _ hn⟩ : Fin n).val =
+            (h₁ * h₂).val := by
+          change f (p₁.1 * b) * φ ^ ((p₁.2.val + p₂.2.val) % n) = h₁.val * h₂.val
+          rw [map_mul, ← hmod, pow_add, mul_assoc, ← mul_assoc (f b), ← hb, mul_assoc
+              (φ ^ p₁.2.val),
             hp₂, ← mul_assoc, hp₁]
-        have hu : (hrep (h₁ * h₂).1 (h₁ * h₂).2).choose =
-            (p₁.1 * b, ⟨(p₁.2.1 + p₂.2.1) % n, Nat.mod_lt _ hn⟩) :=
-          (hrep (h₁ * h₂).1 (h₁ * h₂).2).unique
-            (hrep (h₁ * h₂).1 (h₁ * h₂).2).choose_spec.1 hprod
+        have hu : (hrep (h₁ * h₂).val (h₁ * h₂).property).choose =
+            (p₁.1 * b, ⟨(p₁.2.val + p₂.2.val) % n, Nat.mod_lt _ hn⟩) :=
+          (hrep (h₁ * h₂).val (h₁ * h₂).property).unique
+            (hrep (h₁ * h₂).val (h₁ * h₂).property).choose_spec.1 hprod
         rw [hu]
-        change Multiplicative.ofAdd (((p₁.2.1 + p₂.2.1) % n : ℕ) : ZMod n) =
-          Multiplicative.ofAdd (p₁.2.1 : ZMod n) * Multiplicative.ofAdd (p₂.2.1 : ZMod n)
+        change Multiplicative.ofAdd (((p₁.2.val + p₂.2.val) % n : ℕ) : ZMod n) =
+          Multiplicative.ofAdd (p₁.2.val : ZMod n) * Multiplicative.ofAdd (p₂.2.val : ZMod n)
         rw [← ofAdd_add, ZMod.natCast_mod, Nat.cast_add] }
   have hker : ∀ h : H, h ∈ proj.ker → (h : G) ∈ f.range := fun h hh ↦ by
-    set p := (hrep h.1 h.2).choose
-    have hp : f p.1 * φ ^ p.2.1 = h.1 := (hrep h.1 h.2).choose_spec.1
-    have hh' : Multiplicative.ofAdd (p.2.1 : ZMod n) = Multiplicative.ofAdd (0 : ZMod n) := hh
-    have hp2 : p.2.1 = 0 := Nat.eq_zero_of_dvd_of_lt
-      ((ZMod.natCast_eq_zero_iff p.2.1 n).mp (Multiplicative.ofAdd.injective hh')) p.2.2
+    set p := (hrep h.val h.property).choose
+    have hp : f p.1 * φ ^ p.2.val = h.val := (hrep h.val h.property).choose_spec.1
+    have hh' : Multiplicative.ofAdd (p.2.val : ZMod n) = Multiplicative.ofAdd (0 : ZMod n) := hh
+    have hp2 : p.2.val = 0 := Nat.eq_zero_of_dvd_of_lt
+      ((ZMod.natCast_eq_zero_iff p.2.val n).mp (Multiplicative.ofAdd.injective hh')) p.2.isLt
     rw [hp2, pow_zero, mul_one] at hp; exact ⟨p.1, hp⟩
   have hcomm : ∀ s ∈ f.range, s * y = y * s := by
     rintro _ ⟨a, rfl⟩; obtain ⟨b, rfl⟩ := hy; rw [← map_mul, ← map_mul, mul_comm]

@@ -5,7 +5,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Calculus.Gradient
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 public import TauCeti.Probability.Distributions.Gaussian.Density
 
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -18,6 +19,7 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Moments.CovarianceBilin
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
@@ -88,6 +90,12 @@ support assumptions, and the fundamental score matching equivalence theorems:
   `PaperLib.InformationTheory.gaussian2D_zero_score_suboptimal`,
   `PaperLib.InformationTheory.unnormalized_const_one_fails_hyvarinen`,
   `PaperLib.InformationTheory.wrong_density_const_one_fails_hyvarinen`.
+
+## References
+
+* Zheyuan Hu, Zhongqiang Zhang, George Em Karniadakis, Kenji Kawaguchi, *Score-Based
+  Physics-Informed Neural Networks for High-Dimensional Fokker-Planck Equations*,
+  arXiv:2402.07465 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -619,7 +627,7 @@ theorem integral_mul_divVec_eq_neg_integral_inner_gradient_of_differentiable {p 
       have hfd_meas : AEStronglyMeasurable (fderiv ℝ p) volume :=
         (measurable_fderiv ℝ p).aestronglyMeasurable
       have hbil : Continuous (fun q : (E →L[ℝ] ℝ) × E ↦ q.1.smulRight q.2) :=
-        (ContinuousLinearMap.smulRightL ℝ E E).continuous₂
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous₂
       exact hbil.comp_aestronglyMeasurable (hfd_meas.prodMk hmeas_s)
     refine hpgrad_int.mono' hmeas_sr (Eventually.of_forall fun x ↦ ?_)
     rw [ContinuousLinearMap.norm_smulRight_apply, TauCeti.norm_gradient_eq_norm_fderiv]
@@ -734,7 +742,7 @@ theorem oracleScoreMatchingObj_withDensity_eq {p : E → ℝ} {s : E → E} {μ 
     (hp_meas : AEMeasurable p volume) (hp_nn : 0 ≤ᵐ[volume] p) :
     oracleScoreMatchingObj p s μ = ∫ x, p x * ‖s x - densityScore p x‖ ^ 2 := by
   rw [oracleScoreMatchingObj_def, hμ,
-    TauCeti.Probability.integral_withDensity_ofReal hp_meas hp_nn]; rfl
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hp_meas hp_nn]; rfl
 
 /-- **Unique minimizer (pointwise) of `oracleScoreMatchingObj`** for continuous `s` against a
 strictly positive `C^1` density `p`. -/
@@ -779,17 +787,17 @@ theorem implicitScoreMatchingObj_eq_half_oracle_sub {p : E → ℝ} {s : E → E
   have hp_meas : AEMeasurable p volume := hp.continuous.measurable.aemeasurable
   have hp_nn : 0 ≤ᵐ[volume] p := Eventually.of_forall fun x ↦ (hp_pos x).le
   have hs_int_vol : Integrable (fun x ↦ p x • s x) volume := by
-    rwa [hμ, TauCeti.Probability.integrable_withDensity_ofReal_iff hp_meas hp_nn] at hs_int
+    rwa [hμ, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp_meas hp_nn] at hs_int
   have hs2_int_vol : Integrable (fun x ↦ p x * ‖s x‖ ^ 2) volume := by
-    have h := (TauCeti.Probability.integrable_withDensity_ofReal_iff hp_meas hp_nn).mp
+    have h := (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp_meas hp_nn).mp
       (hμ ▸ hs2_int)
     simpa only [smul_eq_mul] using h
   have hdiv_int_vol : Integrable (fun x ↦ p x * divVec s x) volume := by
-    have h := (TauCeti.Probability.integrable_withDensity_ofReal_iff hp_meas hp_nn).mp
+    have h := (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp_meas hp_nn).mp
       (hμ ▸ hdiv_int)
     simpa only [smul_eq_mul] using h
   have hscore2_int_vol : Integrable (fun x ↦ p x * ‖densityScore p x‖ ^ 2) volume := by
-    have h := (TauCeti.Probability.integrable_withDensity_ofReal_iff hp_meas hp_nn).mp
+    have h := (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hp_meas hp_nn).mp
       (hμ ▸ hscore2_int)
     simpa only [smul_eq_mul] using h
   have hgrad_norm_int : Integrable (fun x ↦ ‖gradient p x‖ * ‖s x‖) volume := by
@@ -808,8 +816,8 @@ theorem implicitScoreMatchingObj_eq_half_oracle_sub {p : E → ℝ} {s : E → E
   have hibp := integral_mul_divVec_eq_neg_integral_inner_gradient hp hs
     hs_int_vol hdiv_int_vol hgrad_norm_int
   have hinner_eq : ∫ x, ⟪s x, densityScore p x⟫_ℝ ∂μ = -∫ x, divVec s x ∂μ := by
-    rw [hμ, TauCeti.Probability.integral_withDensity_ofReal hp_meas hp_nn,
-      TauCeti.Probability.integral_withDensity_ofReal hp_meas hp_nn]
+    rw [hμ, TauCeti.MeasureTheory.integral_withDensity_ofReal hp_meas hp_nn,
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hp_meas hp_nn]
     have hpt : (fun x ↦ p x • ⟪s x, densityScore p x⟫_ℝ) = fun x ↦ ⟪gradient p x, s x⟫_ℝ := by
       funext x
       have hsm := smul_densityScore_eq_gradient (hp.differentiable one_ne_zero x) (hp_pos x).ne'

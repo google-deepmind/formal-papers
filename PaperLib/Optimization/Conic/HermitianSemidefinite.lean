@@ -2,12 +2,14 @@ module
 
 public import PaperLib.Optimization.Conic.Duality
 public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Matrix.Frobenius
+public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 
 /-!
-# Hermitian Frobenius Hilbert Space, Hermitian PSD Cones, Block-Sum Adjointness, and Hermitian SDP
+# Hermitian Frobenius Space, PSD Cones, Partial-Trace Adjointness, and Hermitian SDP
 
 Real Hilbert-space and conic-duality infrastructure for complex Hermitian semidefinite programming,
 instantiating `PaperLib.Optimization.Conic.Duality` on `Matrix.HermFrobenius n` and
@@ -20,20 +22,26 @@ instantiating `PaperLib.Optimization.Conic.Duality` on `Matrix.HermFrobenius n` 
   `Matrix.IsHermitian.posSemidef_iff_forall_hermTraceInner_nonneg`.
 - `ProperCone.hermPsdCone`, `ProperCone.innerDual_hermPsdCone`, `ProperCone.isSelfDual_hermPsdCone`,
   `ProperCone.isRegular_hermPsdCone`, `ProperCone.mem_interior_hermPsdCone_iff`.
-- `Matrix.blockSum`, `Matrix.blockDiagConst`, `Matrix.hermTraceInner_blockDiagConst_left`,
-  `Matrix.HermFrobenius.blockSumCLM`, `Matrix.HermFrobenius.blockDiagCLM`,
-  `Matrix.HermFrobenius.adjoint_blockSumCLM_eq_blockDiagCLM`.
+- `Matrix.hermTraceInner_one_kronecker_left`, `Matrix.HermFrobenius.partialTraceLeftCLM`,
+  `Matrix.HermFrobenius.oneKroneckerCLM`,
+  `Matrix.HermFrobenius.adjoint_partialTraceLeftCLM_eq_oneKroneckerCLM`.
 - `ProperCone.piHermPsdCone`, `ProperCone.innerDual_piHermPsdCone`,
   `ProperCone.mem_interior_piHermPsdCone_iff`.
 - `HermitianSDP`, `HermitianSDP.primalMap`, `HermitianSDP.dualAdjoint`,
   `HermitianSDP.dualOptVal_eq_primalOptVal_of_slater`,
   `HermitianSDP.exists_primalOptimal_of_slater`,
   `HermitianSDP.dualValue_eq_primalValue_of_slater`.
+
+## References
+
+* Placido Mursia, Italo Atzeni, Mari Kobayashi, David Gesbert, *D2D-Aided Multi-Antenna
+  Multicasting under Generalized CSIT*, arXiv:2102.01624 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
 
-open scoped ComplexConjugate ComplexOrder
+open scoped ComplexConjugate ComplexOrder Kronecker
 
 namespace Matrix
 
@@ -150,7 +158,7 @@ def outerSelf (v : EuclideanSpace ℂ n) : HermFrobenius n :=
     (outerSelf v).toMatrix = Matrix.vecMulVec v.ofLp (star v.ofLp) := rfl
 
 /-- Every rank-one Hermitian outer product `outerSelf v` is positive semidefinite. -/
-theorem posSemidef_toMatrix_outerSelf [Finite n] (v : EuclideanSpace ℂ n) :
+theorem posSemidef_toMatrix_outerSelf (v : EuclideanSpace ℂ n) :
     (outerSelf v).toMatrix.PosSemidef := Matrix.posSemidef_vecMulVec_self_star v.ofLp
 
 @[simp] theorem outerSelf_eq_zero_iff {v : EuclideanSpace ℂ n} : outerSelf v = 0 ↔ v = 0 := by
@@ -355,188 +363,64 @@ theorem IsHermitian.posSemidef_iff_forall_hermTraceInner_nonneg {A : Matrix n n 
 
 end HermTraceInner
 
-/-! ### Block-diagonal / block-sum trace adjointness -/
+/-! ### Partial-trace / Kronecker trace adjointness -/
 
-section BlockSumDiag
+section PartialTraceKronecker
 variable {κ α : Type*}
 
-/-- Block-sum contraction `(blockSum A) p q = ∑ k : κ, A (k, p) (k, q)`. -/
-def blockSum [Fintype κ] (A : Matrix (κ × α) (κ × α) ℂ) : Matrix α α ℂ :=
-  fun p q ↦ ∑ k : κ, A (k, p) (k, q)
-
-lemma blockSum_def [Fintype κ] (A : Matrix (κ × α) (κ × α) ℂ) :
-    blockSum A = fun p q ↦ ∑ k : κ, A (k, p) (k, q) := rfl
-
-@[simp, grind =] lemma blockSum_apply [Fintype κ] (A : Matrix (κ × α) (κ × α) ℂ) (p q : α) :
-    blockSum A p q = ∑ k : κ, A (k, p) (k, q) := rfl
-
-@[simp, grind =] lemma blockSum_zero [Fintype κ] :
-    blockSum (0 : Matrix (κ × α) (κ × α) ℂ) = 0 := by ext p q; simp
-
-@[simp, grind =] lemma blockSum_add [Fintype κ] (A B : Matrix (κ × α) (κ × α) ℂ) :
-    blockSum (A + B) = blockSum A + blockSum B := by ext p q; simp [Finset.sum_add_distrib]
-
-@[simp, grind =] lemma blockSum_sub [Fintype κ] (A B : Matrix (κ × α) (κ × α) ℂ) :
-    blockSum (A - B) = blockSum A - blockSum B := by ext p q; simp [Finset.sum_sub_distrib]
-
-@[simp, grind =] lemma blockSum_smul [Fintype κ] (r : ℝ) (A : Matrix (κ × α) (κ × α) ℂ) :
-    blockSum (r • A) = r • blockSum A := by ext p q; simp [Finset.smul_sum]
-
-/-- Uniform Kronecker-style block-diagonal repetition $I_\kappa \otimes B$ on `κ × α`. -/
-def blockDiagConst [DecidableEq κ] (B : Matrix α α ℂ) : Matrix (κ × α) (κ × α) ℂ :=
-  fun p q ↦ if p.1 = q.1 then B p.2 q.2 else 0
-
-lemma blockDiagConst_def [DecidableEq κ] (B : Matrix α α ℂ) :
-    blockDiagConst (κ := κ) B = fun p q ↦ if p.1 = q.1 then B p.2 q.2 else 0 := rfl
-
-@[simp, grind =] lemma blockDiagConst_apply [DecidableEq κ] (B : Matrix α α ℂ) (p q : κ × α) :
-    blockDiagConst (κ := κ) B p q = if p.1 = q.1 then B p.2 q.2 else 0 := rfl
-
-@[simp, grind =] lemma blockDiagConst_zero [DecidableEq κ] :
-    blockDiagConst (κ := κ) (0 : Matrix α α ℂ) = 0 := by ext p q; simp
-
-@[simp, grind =] lemma blockDiagConst_add [DecidableEq κ] (B₁ B₂ : Matrix α α ℂ) :
-    blockDiagConst (κ := κ) (B₁ + B₂) = blockDiagConst B₁ + blockDiagConst B₂ := by
-  ext p q; by_cases h : p.1 = q.1 <;> simp [h]
-
-@[simp, grind =] lemma blockDiagConst_sub [DecidableEq κ] (B₁ B₂ : Matrix α α ℂ) :
-    blockDiagConst (κ := κ) (B₁ - B₂) = blockDiagConst B₁ - blockDiagConst B₂ := by
-  ext p q; by_cases h : p.1 = q.1 <;> simp [h]
-
-@[simp, grind =] lemma blockDiagConst_smul [DecidableEq κ] (r : ℝ) (B : Matrix α α ℂ) :
-    blockDiagConst (κ := κ) (r • B) = r • blockDiagConst B := by
-  ext p q; by_cases h : p.1 = q.1 <;> simp [h]
-
-/-- `Matrix.blockSum` preserves Hermitian matrices. -/
-theorem isHermitian_blockSum [Fintype κ] {A : Matrix (κ × α) (κ × α) ℂ} (hA : A.IsHermitian) :
-    (blockSum A).IsHermitian := by
-  ext p q; simp only [Matrix.conjTranspose_apply, blockSum_apply, star_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by
-    simpa only [Matrix.conjTranspose_apply] using congrFun (congrFun hA (k, p)) (k, q)
-
-/-- `Matrix.blockDiagConst` preserves Hermitian matrices. -/
-theorem isHermitian_blockDiagConst [DecidableEq κ] {B : Matrix α α ℂ} (hB : B.IsHermitian) :
-    (blockDiagConst (κ := κ) B).IsHermitian := by
-  ext ⟨k, p⟩ ⟨l, q⟩; simp only [Matrix.conjTranspose_apply, blockDiagConst_apply]
-  by_cases h : k = l
-  · subst h; simp [← Matrix.conjTranspose_apply, hB.eq]
-  · simp [h, Ne.symm h]
-
-private lemma blockSum_eq_sum_submatrix [Fintype κ] (A : Matrix (κ × α) (κ × α) ℂ) :
-    blockSum A = ∑ k : κ, A.submatrix (fun p : α ↦ (k, p)) (fun q : α ↦ (k, q)) := by
-  ext p q; simp [Matrix.sum_apply]
-
-/-- `Matrix.blockSum` preserves positive semidefiniteness. -/
-theorem posSemidef_blockSum [Fintype κ] {A : Matrix (κ × α) (κ × α) ℂ} (hA : A.PosSemidef) :
-    (blockSum A).PosSemidef := by
-  rw [blockSum_eq_sum_submatrix]
-  exact Matrix.posSemidef_sum Finset.univ fun k _ ↦ hA.submatrix (fun p : α ↦ (k, p))
-
-/-- `Matrix.blockSum` preserves positive definiteness when `κ` is nonempty. -/
-theorem posDef_blockSum [Fintype κ] [Nonempty κ] {A : Matrix (κ × α) (κ × α) ℂ} (hA : A.PosDef) :
-    (blockSum A).PosDef := by
-  rw [blockSum_eq_sum_submatrix]
-  exact Matrix.posDef_sum Finset.univ_nonempty fun k _ ↦
-    hA.submatrix fun _ _ hpq ↦ by simpa using congrArg Prod.snd hpq
-
-private lemma dotProduct_blockDiagConst_mulVec [Fintype κ] [DecidableEq κ] [Fintype α]
-    (B : Matrix α α ℂ) (x : κ × α → ℂ) :
-    star x ⬝ᵥ (blockDiagConst (κ := κ) B *ᵥ x) =
-      ∑ k : κ, star (fun p : α ↦ x (k, p)) ⬝ᵥ (B *ᵥ fun p : α ↦ x (k, p)) := by
-  simp only [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, blockDiagConst_apply]
-  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun p _ ↦ ?_
-  congr 1; rw [Finset.sum_eq_single k]
-  · simp
-  · intro l _ hlk; simp [hlk.symm]
-  · intro hk; exact False.elim (hk (Finset.mem_univ k))
-
-/-- `Matrix.blockDiagConst` preserves positive semidefiniteness. -/
-theorem posSemidef_blockDiagConst [Finite κ] [DecidableEq κ] [Finite α]
-    {B : Matrix α α ℂ} (hB : B.PosSemidef) : (blockDiagConst (κ := κ) B).PosSemidef := by
-  let _ := Fintype.ofFinite κ; let _ := Fintype.ofFinite α
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_blockDiagConst hB.isHermitian)
-    fun x ↦ ?_
-  rw [dotProduct_blockDiagConst_mulVec]
-  exact Finset.sum_nonneg fun k _ ↦ hB.dotProduct_mulVec_nonneg (fun p ↦ x (k, p))
-
-/-- `Matrix.blockDiagConst` preserves positive definiteness. -/
-theorem posDef_blockDiagConst [Finite κ] [DecidableEq κ] [Finite α]
-    {B : Matrix α α ℂ} (hB : B.PosDef) : (blockDiagConst (κ := κ) B).PosDef := by
-  let _ := Fintype.ofFinite κ; let _ := Fintype.ofFinite α
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos (isHermitian_blockDiagConst hB.isHermitian)
-    fun x hx ↦ ?_
-  rw [dotProduct_blockDiagConst_mulVec]
-  obtain ⟨k₀, hk₀⟩ : ∃ k : κ, (fun p : α ↦ x (k, p)) ≠ 0 := by
-    by_contra! hall; exact hx (funext fun ⟨k, p⟩ ↦ congrFun (hall k) p)
-  exact Finset.sum_pos' (fun k _ ↦ hB.posSemidef.dotProduct_mulVec_nonneg _)
-    ⟨k₀, Finset.mem_univ k₀, hB.dotProduct_mulVec_pos hk₀⟩
-
-/-- Composing `blockSum` after `blockDiagConst` scales `B` by `Fintype.card κ`. -/
-@[simp, grind =] theorem blockSum_blockDiagConst [Fintype κ] [DecidableEq κ] (B : Matrix α α ℂ) :
-    blockSum (blockDiagConst (κ := κ) B) = Fintype.card κ • B := by
-  ext p q; simp [Finset.sum_const, Finset.card_univ]
-
-/-- Exact trace adjointness between `Matrix.blockDiagConst` and `Matrix.blockSum`. -/
-theorem hermTraceInner_blockDiagConst_left [Fintype κ] [DecidableEq κ] [Fintype α]
+/-- Exact trace adjointness between `(1 : Matrix κ κ ℂ) ⊗ₖ B` and `Matrix.partialTraceLeft`. -/
+theorem hermTraceInner_one_kronecker_left [Fintype κ] [DecidableEq κ] [Fintype α]
     (B : Matrix α α ℂ) (A : Matrix (κ × α) (κ × α) ℂ) :
-    hermTraceInner (blockDiagConst (κ := κ) B) A = hermTraceInner B (blockSum A) := by
-  rw [hermTraceInner_def, hermTraceInner_def]; congr 1
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_prod_type,
-    blockDiagConst_apply, blockSum_apply]
-  have hinner (k : κ) (p : α) :
-      ∑ l : κ, ∑ q : α, (if k = l then B p q else 0) * A (l, q) (k, p) =
-        ∑ q : α, B p q * A (k, q) (k, p) := by
-    rw [Finset.sum_eq_single k]
-    · simp
-    · intro l _ hlk; simp [hlk.symm]
-    · intro hk; exact False.elim (hk (Finset.mem_univ k))
-  simp_rw [hinner]; rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun q _ ↦ (Finset.mul_sum _ _ _).symm
+    hermTraceInner ((1 : Matrix κ κ ℂ) ⊗ₖ B) A = hermTraceInner B A.partialTraceLeft := by
+  rw [hermTraceInner_def, hermTraceInner_def, ← Matrix.trace_partialTraceLeft,
+    Matrix.partialTraceLeft_one_kronecker_mul]
 
 namespace HermFrobenius
 
-/-- Continuous `ℝ`-linear block-sum map `HermFrobenius (κ × α) →L[ℝ] HermFrobenius α`. -/
-noncomputable def blockSumCLM (κ α : Type*) [Fintype κ] [Fintype α] :
+/-- Continuous `ℝ`-linear left partial trace `HermFrobenius (κ × α) →L[ℝ] HermFrobenius α`. -/
+noncomputable def partialTraceLeftCLM (κ α : Type*) [Fintype κ] [Fintype α] :
     HermFrobenius (κ × α) →L[ℝ] HermFrobenius α :=
   LinearMap.toContinuousLinearMap
-    { toFun X := ofIsHermitian (blockSum X.toMatrix) (isHermitian_blockSum X.isHermitian_toMatrix)
-      map_add' _ _ := by ext p q; simp
-      map_smul' _ _ := by ext p q; simp }
+    { toFun X := ofIsHermitian X.toMatrix.partialTraceLeft <| by
+        rw [Matrix.IsHermitian, ← Matrix.partialTraceLeft_conjTranspose, X.conjTranspose_toMatrix]
+      map_add' _ _ := toMatrix_injective (Matrix.partialTraceLeft_add _ _)
+      map_smul' _ _ := toMatrix_injective (Matrix.partialTraceLeft_smul _ _) }
 
-@[simp, grind =] lemma toMatrix_blockSumCLM [Fintype κ] [Fintype α] (X : HermFrobenius (κ × α)) :
-    (blockSumCLM κ α X).toMatrix = blockSum X.toMatrix := rfl
+@[simp, grind =] lemma toMatrix_partialTraceLeftCLM [Fintype κ] [Fintype α]
+    (X : HermFrobenius (κ × α)) :
+    (partialTraceLeftCLM κ α X).toMatrix = X.toMatrix.partialTraceLeft := rfl
 
-/-- Continuous `ℝ`-linear block-diagonal map `HermFrobenius α →L[ℝ] HermFrobenius (κ × α)`. -/
-noncomputable def blockDiagCLM (κ α : Type*) [Fintype κ] [DecidableEq κ] [Fintype α] :
+/-- Continuous `ℝ`-linear Kronecker map `Y ↦ (1 : Matrix κ κ ℂ) ⊗ₖ Y` on `HermFrobenius`. -/
+noncomputable def oneKroneckerCLM (κ α : Type*) [Fintype κ] [DecidableEq κ] [Fintype α] :
     HermFrobenius α →L[ℝ] HermFrobenius (κ × α) :=
   LinearMap.toContinuousLinearMap
-    { toFun Y := ofIsHermitian (blockDiagConst (κ := κ) Y.toMatrix)
-        (isHermitian_blockDiagConst Y.isHermitian_toMatrix)
-      map_add' _ _ := by ext ⟨k, p⟩ ⟨l, q⟩; by_cases h : k = l <;> simp [h]
-      map_smul' _ _ := by ext ⟨k, p⟩ ⟨l, q⟩; by_cases h : k = l <;> simp [h] }
+    { toFun Y := ofIsHermitian ((1 : Matrix κ κ ℂ) ⊗ₖ Y.toMatrix) <| by
+        rw [Matrix.IsHermitian, Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one,
+          Y.conjTranspose_toMatrix]
+      map_add' _ _ := toMatrix_injective (Matrix.kronecker_add _ _ _)
+      map_smul' _ _ := toMatrix_injective (Matrix.kronecker_smul _ _ _) }
 
-@[simp, grind =] lemma toMatrix_blockDiagCLM [Fintype κ] [DecidableEq κ] [Fintype α]
+@[simp, grind =] lemma toMatrix_oneKroneckerCLM [Fintype κ] [DecidableEq κ] [Fintype α]
     (Y : HermFrobenius α) :
-    (blockDiagCLM κ α Y).toMatrix = blockDiagConst (κ := κ) Y.toMatrix := rfl
+    (oneKroneckerCLM κ α Y).toMatrix = (1 : Matrix κ κ ℂ) ⊗ₖ Y.toMatrix := rfl
 
-/-- The Hilbert adjoint of `blockSumCLM` is `blockDiagCLM`. -/
-@[simp] theorem adjoint_blockSumCLM_eq_blockDiagCLM (κ α : Type*) [Fintype κ] [DecidableEq κ]
-    [Fintype α] : (blockSumCLM κ α).adjoint = blockDiagCLM κ α := by
+/-- The Hilbert adjoint of `partialTraceLeftCLM` is `oneKroneckerCLM`. -/
+@[simp] theorem adjoint_partialTraceLeftCLM_eq_oneKroneckerCLM (κ α : Type*) [Fintype κ]
+    [DecidableEq κ] [Fintype α] : (partialTraceLeftCLM κ α).adjoint = oneKroneckerCLM κ α := by
   apply ContinuousLinearMap.ext; intro Y; apply ext_inner_left ℝ; intro X
   rw [ContinuousLinearMap.adjoint_inner_right, inner_eq_re_trace_mul, inner_eq_re_trace_mul,
-    toMatrix_blockSumCLM, toMatrix_blockDiagCLM, ← hermTraceInner_def, ← hermTraceInner_def,
-    hermTraceInner_comm (blockSum X.toMatrix) Y.toMatrix,
-    hermTraceInner_comm X.toMatrix (blockDiagConst (κ := κ) Y.toMatrix),
-    hermTraceInner_blockDiagConst_left]
+    toMatrix_partialTraceLeftCLM, toMatrix_oneKroneckerCLM, ← hermTraceInner_def,
+    ← hermTraceInner_def, hermTraceInner_comm X.toMatrix.partialTraceLeft Y.toMatrix,
+    hermTraceInner_comm X.toMatrix ((1 : Matrix κ κ ℂ) ⊗ₖ Y.toMatrix),
+    hermTraceInner_one_kronecker_left]
 
-/-- The Hilbert adjoint of `blockDiagCLM` is `blockSumCLM`. -/
-@[simp] theorem adjoint_blockDiagCLM_eq_blockSumCLM (κ α : Type*) [Fintype κ] [DecidableEq κ]
-    [Fintype α] : (blockDiagCLM κ α).adjoint = blockSumCLM κ α := by
-  rw [← adjoint_blockSumCLM_eq_blockDiagCLM, ContinuousLinearMap.adjoint_adjoint]
+/-- The Hilbert adjoint of `oneKroneckerCLM` is `partialTraceLeftCLM`. -/
+@[simp] theorem adjoint_oneKroneckerCLM_eq_partialTraceLeftCLM (κ α : Type*) [Fintype κ]
+    [DecidableEq κ] [Fintype α] : (oneKroneckerCLM κ α).adjoint = partialTraceLeftCLM κ α := by
+  rw [← adjoint_partialTraceLeftCLM_eq_oneKroneckerCLM, ContinuousLinearMap.adjoint_adjoint]
 
 end HermFrobenius
-end BlockSumDiag
+end PartialTraceKronecker
 end Matrix
 
 /-! ### Hermitian PSD proper cone and finite-family product cone -/
@@ -553,7 +437,7 @@ noncomputable def hermPsdCone (n : Type*) [Fintype n] : ProperCone ℝ (Matrix.H
   zero_mem' := by simp only [Set.mem_ofPred_eq, map_zero]; exact Matrix.PosSemidef.zero
   smul_mem' c {X} hX := by
     simp only [Set.mem_ofPred_eq] at hX ⊢
-    change ((c : ℝ) • X).toMatrix.PosSemidef; rw [map_smul]; exact hX.smul c.2
+    change ((c : ℝ) • X).toMatrix.PosSemidef; rw [map_smul]; exact hX.smul c.val_nonneg
   isClosed' := isClosed_setOfPred_posSemidef.preimage Matrix.HermFrobenius.continuous_toMatrix
 
 lemma hermPsdCone_def (n : Type*) [Fintype n] :
@@ -655,7 +539,7 @@ noncomputable def piHermPsdCone {ι : Type*} (N : ι → Type*) [∀ i, Fintype 
     change (0 : Matrix.HermFrobenius (N i)).toMatrix.PosSemidef
     rw [map_zero]; exact Matrix.PosSemidef.zero
   smul_mem' c {X} hX i := by
-    change ((c : ℝ) • X i).toMatrix.PosSemidef; rw [map_smul]; exact (hX i).smul c.2
+    change ((c : ℝ) • X i).toMatrix.PosSemidef; rw [map_smul]; exact (hX i).smul c.val_nonneg
   isClosed' := by
     have hset : {X : PiLp 2 (fun i ↦ Matrix.HermFrobenius (N i)) |
         ∀ i, (X i).toMatrix.PosSemidef} = ⋂ i : ι, {X | X i ∈ hermPsdCone (N i)} := by

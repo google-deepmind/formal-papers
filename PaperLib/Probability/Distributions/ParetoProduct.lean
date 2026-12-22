@@ -31,6 +31,12 @@ independent Pareto random variables `ProbabilityTheory.paretoMeasure t α`.
 - `ProbabilityTheory.pareto_add_mul_tail_isEquivalent`: tail equivalence for `(X₁ + X₂) X₃` where
   `X₁, X₂, X₃` are independent `paretoMeasure 1 α` variables,
   `ℙ((X₁ + X₂) X₃ > x) ~ 2 α x ^ (-α) log x` as `x → ∞`.
+
+## References
+
+* Luca Avena, Diego Garlaschelli, Rajat Subhra Hazra, Margherita Lalli, *Inhomogeneous random
+  graphs with infinite-mean fitness variables*, arXiv:2212.08462 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

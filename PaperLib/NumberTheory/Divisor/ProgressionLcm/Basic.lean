@@ -43,6 +43,8 @@ unconditional exponential lower bound, proved under standard Lean axioms.
   Amer. Math. Monthly **109** (2002), 393–394, `doi:10.2307/2695513`.
 - M. Nair, *On Chebyshev-Type Inequalities for Primes*, Amer. Math. Monthly **89** (1982),
   126–129, `doi:10.1080/00029890.1982.11995398`.
+* István Miklós, Logan Post, *Superpolynomial period lengths of the winning positions in the
+  subtraction game*, arXiv:2312.02426 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -434,7 +436,7 @@ theorem prod_progression_dvd_factorial_mul_progressionLcm {a b n r : ℕ} (ha : 
   intro p hp
   rw [Nat.factorization_prod_apply (fun j _ ↦ by omega),
     Nat.factorization_mul (Nat.factorial_ne_zero r) (progressionLcm_ne_zero ha),
-    Finsupp.add_apply]
+    add_apply]
   have hne : (Finset.Icc (n - r) n).Nonempty := ⟨n, Finset.mem_Icc.mpr ⟨Nat.sub_le n r, le_rfl⟩⟩
   obtain ⟨j₀, hj₀, hmax⟩ := Finset.exists_max_image (Finset.Icc (n - r) n)
     (fun j ↦ (a + j * b).factorization p) hne

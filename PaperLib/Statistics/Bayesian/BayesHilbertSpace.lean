@@ -45,6 +45,11 @@ log-ratio (CLR) transform.
 * `MeasureTheory.exists_nontrivial_bool_bayesHilbertSpace_witness`,
   `MeasureTheory.exists_gaussian_bayesHilbertSpace_witness`: nontrivial discrete Bernoulli and
   continuous Gaussian Bayes Hilbert space witnesses.
+
+## References
+
+* George Wynne, *Bayes Hilbert Spaces for Posterior Approximation*, arXiv:2304.09053 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -950,7 +955,7 @@ private lemma clrToMeanZeroFun_ofMeanZeroFun {μ : Measure Θ} [IsFiniteMeasure 
   rw [clrToMeanZeroFun_mk]
   ext1
   rw [Lp.ext_iff]
-  have hf_int : ∫ x, (f : Lp ℝ 2 μ) x ∂μ = 0 := (mem_meanZeroLp_iff ℝ μ).mp f.2
+  have hf_int : ∫ x, (f : Lp ℝ 2 μ) x ∂μ = 0 := (mem_meanZeroLp_iff ℝ μ).mp f.property
   have hlog := logDeriv_of_withDensity_ofReal
     (Lp.aestronglyMeasurable (f : Lp ℝ 2 μ)).aemeasurable.exp
     (Filter.Eventually.of_forall fun _ ↦ Real.exp_pos _)

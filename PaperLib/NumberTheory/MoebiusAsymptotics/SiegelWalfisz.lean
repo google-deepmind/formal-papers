@@ -39,6 +39,11 @@ on coprime integers, and in arithmetic progressions, plus $\sum_{\gcd(n, q) = 1}
   `exists_moebiusCoprime_exp_bound`, `exists_moebius_ap_exp_bound`,
   `exists_moebius_ap_poly_bound`, `exists_moebius_coprime_poly_bound`,
   `tendsto_sum_Icc_moebius_coprime_div`.
+
+## References
+
+* Joel L. Schiff, *The Arithmetic Fourier Transform*, arXiv:2012.06963 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +98,7 @@ private lemma re_inv_sub_le_three_mul {a a₁ b : ℝ} (ha : 0 < a) (haa₁ : a 
 private lemma log_thirtySix_le_four : Real.log 36 ≤ 4 :=
   (Real.log_le_iff_le_exp (by norm_num)).mpr (by
     have h4 : (2.7 : ℝ) ^ 4 ≤ Real.exp 4 := by
-      rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
       exact pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) 4
     linarith [show (36 : ℝ) ≤ (2.7 : ℝ) ^ 4 by norm_num])
 

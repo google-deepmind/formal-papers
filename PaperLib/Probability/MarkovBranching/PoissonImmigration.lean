@@ -48,6 +48,12 @@ generating functions and Laplace transforms.
   `ProbabilityTheory.condPGF_immigrationBranchingCount_eq`,
   `ProbabilityTheory.laplace_immigrationBranchingCount_eq`,
   `ProbabilityTheory.condLaplace_immigrationBranchingCount_eq`.
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -346,10 +352,10 @@ private lemma lintegral_natCast_eq_toNat_of_isIntegerValued {X : Type*} [Measura
     exact hρ.exists_eq_natCast (measurableSet_singleton (n : ℕ∞)) hρ_lt
   choose m hm using h_nat
   have h_fin_eq : (∑ n ∈ hS_fin.toFinset, (n : ℝ≥0∞) * ρ {(n : ℕ∞)}) =
-      ((∑ n ∈ hS_fin.toFinset.attach, n.1 * m n.1 n.2 : ℕ) : ℝ≥0∞) := by
+      ((∑ n ∈ hS_fin.toFinset.attach, n.val * m n.val n.property : ℕ) : ℝ≥0∞) := by
     rw [Nat.cast_sum, ← Finset.sum_attach hS_fin.toFinset]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [hm n.1 n.2, Nat.cast_mul]
+    rw [hm n.val n.property, Nat.cast_mul]
   rw [h_sum_eq, h_fin_eq, ENNReal.toReal_natCast, Nat.floor_natCast]
 
 private noncomputable def pgfParam (s : ℝ) : ℝ≥0∞ :=
@@ -1043,7 +1049,7 @@ theorem laplace_immigrationBranchingCount_eq {Ω : Type*} [MeasurableSpace Ω] {
     TauCeti.Probability.pgf_def]
   refine integral_congr_ae (Eventually.of_forall fun ω ↦ ?_)
   dsimp only
-  rw [← Real.exp_nat_mul]; congr 1; ring
+  rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- Conditional normalized Laplace transform
 $\mathbb{E}[e^{-\lambda Y(t, N) / a} \mid Y(t, N) > 0]$. -/
@@ -1066,7 +1072,7 @@ theorem condLaplace_immigrationBranchingCount_eq {Ω : Type*} [MeasurableSpace �
     TauCeti.Probability.pgf_def]
   refine integral_congr_ae (Eventually.of_forall fun ω ↦ ?_)
   dsimp only
-  rw [← Real.exp_nat_mul]; congr 1; ring
+  rw [← Real.exp_natCast_mul]; congr 1; ring
 
 end GeneratingFunctional
 

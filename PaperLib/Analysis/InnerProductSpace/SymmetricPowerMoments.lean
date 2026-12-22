@@ -41,6 +41,12 @@ quasinorm upper bounds for `\vee^k A`.
   `SymmetricPower.tauCeti_schatten_map_le_integral`,
   `SymmetricPower.trace_abs_map_rpow_le_integral_pow`: Schatten-`p` trace-power and spherical
   moment upper bounds for `\vee^k A`.
+
+## References
+
+* H. A. Issa, B. Mourad, H. Abbas, *New applications to combinatorics and invariant matrix norms
+  of an integral representation of natural powers of the numerical values*, arXiv:2106.03810
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +125,7 @@ private def phaseRotEquiv (n : ℕ) (k : Fin n) (θ : ℝ) :
 private lemma integral_complexSphere_prod_pow_mul_conj_pow {n : ℕ} (hn : 0 < n)
     (α β : Fin n → ℕ) :
     ∫ z : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1,
-        (∏ j : Fin n, z.1 j ^ α j * star (z.1 j ^ β j)) ∂(complexSphereMeasure n) =
+        (∏ j : Fin n, z.val j ^ α j * star (z.val j ^ β j)) ∂(complexSphereMeasure n) =
       if α = β then
         (((n - 1).factorial : ℂ) * (∏ j : Fin n, ((α j).factorial : ℂ))) /
           (((∑ j : Fin n, α j) + n - 1).factorial : ℂ)
@@ -128,8 +134,8 @@ private lemma integral_complexSphere_prod_pow_mul_conj_pow {n : ℕ} (hn : 0 < n
   · subst hαβ
     rw [ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
     have heq : (fun z : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
-        ∏ j : Fin n, z.1 j ^ α j * star (z.1 j ^ α j)) =
-        fun z ↦ ((∏ j : Fin n, ‖z.1 j‖ ^ (2 * α j) : ℝ) : ℂ) := by
+        ∏ j : Fin n, z.val j ^ α j * star (z.val j ^ α j)) =
+        fun z ↦ ((∏ j : Fin n, ‖z.val j‖ ^ (2 * α j) : ℝ) : ℂ) := by
       ext z
       rw [Complex.ofReal_prod]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -147,7 +153,7 @@ private lemma integral_complexSphere_prod_pow_mul_conj_pow {n : ℕ} (hn : 0 < n
         Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1 :=
       Subtype.map f fun x hx ↦ by simpa using hx
     let F : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1 → ℂ :=
-      fun z ↦ ∏ j : Fin n, z.1 j ^ α j * star (z.1 j ^ β j)
+      fun z ↦ ∏ j : Fin n, z.val j ^ α j * star (z.val j ^ β j)
     have hg_cont : Continuous g := f.continuous.subtype_map _
     have hF_cont : Continuous F := by fun_prop
     have hphase : Complex.exp (θ * Complex.I) ^ α k *
@@ -158,7 +164,7 @@ private lemma integral_complexSphere_prod_pow_mul_conj_pow {n : ℕ} (hn : 0 < n
       calc Complex.exp (θ * Complex.I) ^ α k * star (Complex.exp (θ * Complex.I) ^ β k)
           = Complex.exp ((α k : ℂ) * (θ * Complex.I)) *
               Complex.exp ((β k : ℂ) * (-(θ * Complex.I))) := by
-              rw [star_pow, hconj, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+              rw [star_pow, hconj, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
         _ = Complex.exp (((d * θ : ℝ) : ℂ) * Complex.I) := by
               rw [← Complex.exp_add]; congr 1; simp [d]; ring
         _ = -1 := by rw [hdθ, Complex.exp_pi_mul_I]
@@ -166,18 +172,18 @@ private lemma integral_complexSphere_prod_pow_mul_conj_pow {n : ℕ} (hn : 0 < n
       dsimp only [F]
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k),
         ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
-      have hrest : (∏ j ∈ Finset.univ.erase k, (g z).1 j ^ α j * star ((g z).1 j ^ β j)) =
-          ∏ j ∈ Finset.univ.erase k, z.1 j ^ α j * star (z.1 j ^ β j) :=
+      have hrest : (∏ j ∈ Finset.univ.erase k, (g z).val j ^ α j * star ((g z).val j ^ β j)) =
+          ∏ j ∈ Finset.univ.erase k, z.val j ^ α j * star (z.val j ^ β j) :=
         Finset.prod_congr rfl fun j hj ↦ by
           have hjk : j ≠ k := (Finset.mem_erase.mp hj).1
-          have hgj : (g z).1 j = z.1 j := by simp [g, f, phaseRotEquiv, phaseRotLinearMap, hjk]
+          have hgj : (g z).val j = z.val j := by simp [g, f, phaseRotEquiv, phaseRotLinearMap, hjk]
           rw [hgj]
-      have hk_val : (g z).1 k = Complex.exp (θ * Complex.I) * z.1 k := by
+      have hk_val : (g z).val k = Complex.exp (θ * Complex.I) * z.val k := by
         simp [g, f, phaseRotEquiv, phaseRotLinearMap]
-      have hk_fac : (g z).1 k ^ α k * star ((g z).1 k ^ β k) =
-          -(z.1 k ^ α k * star (z.1 k ^ β k)) := by
+      have hk_fac : (g z).val k ^ α k * star ((g z).val k ^ β k) =
+          -(z.val k ^ α k * star (z.val k ^ β k)) := by
         rw [hk_val, mul_pow, mul_pow, star_mul']
-        linear_combination (z.1 k ^ α k * star (z.1 k ^ β k)) * hphase
+        linear_combination (z.val k ^ α k * star (z.val k ^ β k)) * hphase
       rw [hrest, hk_fac, neg_mul]
     have hI : ∫ z, F z ∂(complexSphereMeasure n) = -∫ z, F z ∂(complexSphereMeasure n) := by
       calc ∫ z, F z ∂(complexSphereMeasure n)
@@ -537,8 +543,8 @@ theorem integral_complexSphere_norm_inner_pow_le_trace_symm {n : ℕ} (hn : 0 < 
     rw [hg1, hg2] at h2
     exact hpow.trans (by linarith)
   have hg_cont : Continuous g :=
-    Continuous.pow (continuous_norm.comp (Continuous.inner continuous_subtype_val
-      (B.toEuclideanLin.continuous_of_finiteDimensional.comp continuous_subtype_val))) (2 * k)
+    Continuous.pow (continuous_norm.comp (Continuous.inner continuous_subtypeVal
+      (B.toEuclideanLin.continuous_of_finiteDimensional.comp continuous_subtypeVal))) (2 * k)
   have hφ_cont : Continuous φ := U_real.continuous.subtype_map _
   have hint_g : Integrable g (complexSphereMeasure n) :=
     integrable_of_continuous_complexSphere hg_cont
@@ -599,17 +605,7 @@ theorem schattenNorm_eq_toEuclideanCLM {n : Type*} [Fintype n] [DecidableEq n]
       (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)) ((CFC.abs A) ^ p) := by
     rw [habs, CFC.rpow_eq_cfc_real (CFC.abs_nonneg A), CFC.rpow_eq_cfc_real hclm_nonneg]
     let φℝ : Matrix n n ℂ ≃ₐ[ℝ] (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) :=
-      { toFun := Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)
-        invFun := (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)).symm
-        left_inv := (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)).left_inv
-        right_inv := (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)).right_inv
-        map_mul' := map_mul _
-        map_add' := map_add _
-        commutes' := fun r ↦ by
-          change (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)) (algebraMap ℝ _ r) = algebraMap ℝ _ r
-          rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
-            ← IsScalarTower.algebraMap_smul ℂ r (1 : Matrix n n ℂ),
-            map_smul, map_one, IsScalarTower.algebraMap_smul] }
+      (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)).toAlgEquiv.restrictScalars ℝ
     have hspec : spectrum ℝ ((Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)) (CFC.abs A)) =
         spectrum ℝ (CFC.abs A) := AlgEquiv.spectrum_eq φℝ (CFC.abs A)
     have hcont_clm : Continuous
@@ -821,7 +817,7 @@ private lemma re_inner_abs_rpow_pow_le {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ
   have hconc : ConcaveOn ℝ (Set.Ici (0 : ℝ)) (fun t : ℝ ↦ t ^ (p / 2)) :=
     Real.concaveOn_rpow (by linarith) (by linarith)
   have hw_sum : ∑ i ∈ (Finset.univ : Finset (Fin n)), ‖⟪e i, ξ.val⟫_ℂ‖ ^ 2 = 1 := by
-    rw [e.sum_sq_norm_inner_right ξ.val, mem_sphere_zero_iff_norm.mp ξ.2, one_pow]
+    rw [e.sum_sq_norm_inner_right ξ.val, mem_sphere_zero_iff_norm.mp ξ.property, one_pow]
   have hjensen := hconc.le_map_sum (fun i _ ↦ sq_nonneg _) hw_sum (fun i _ ↦ sq_nonneg (σ i))
   simp only [smul_eq_mul, ← hre_Bp, ← hnorm_sq] at hjensen
   have hre_nonneg : 0 ≤ RCLike.re ⟪ξ.val, (B ^ p).toEuclideanLin ξ.val⟫_ℂ := by
@@ -857,7 +853,7 @@ theorem trace_abs_map_rpow_le_of_one_le_of_le_two {n : ℕ} (hn : 0 < n)
       (fun ξ : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
         ‖A.toEuclideanLin ξ.val‖ ^ (2 * k)) :=
     Continuous.pow (continuous_norm.comp
-      (A.toEuclideanLin.continuous_of_finiteDimensional.comp continuous_subtype_val)) (2 * k)
+      (A.toEuclideanLin.continuous_of_finiteDimensional.comp continuous_subtypeVal)) (2 * k)
   have hintA : Integrable
       (fun ξ : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
         ‖A.toEuclideanLin ξ.val‖ ^ (2 * k)) (complexSphereMeasure n) :=

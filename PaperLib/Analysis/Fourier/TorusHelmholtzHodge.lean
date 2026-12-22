@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Fourier.Torus.Smooth
 
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -39,6 +40,11 @@ Parseval's identity).
   `Fourier.Lattice2D.fourierCoeff_eq_mFourierCoeff`, `Fourier.integral_recCell_character_mul`,
   `Fourier.fourierCoeff_character`, `Fourier.hasSum_norm_sq_fourierCoeff`:
   2D reciprocal-torus Fourier coefficients, character orthogonality, and Parseval's identity.
+
+## References
+
+* Hanwen Zhang, *Constructing optimal Wannier functions via potential theory: isolated single
+  band for matrix models*, arXiv:2502.08641 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -747,7 +753,7 @@ theorem integral_recCell_eq (L : Lattice2D) {E : Type*} [NormedAddCommGroup E]
       (fun y ↦ f (e.symm y)) (A '' Q)
   have hmapA : Measure.map A volume = ENNReal.ofReal |A.toLinearMap.det|⁻¹ • volume := by
     have h := Measure.map_linearMap_addHaar_eq_smul_addHaar (volume : Measure (Fin 2 → ℝ)) hdet_ne
-    simpa [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] using h
+    simpa [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] using h
   have hstep2 : ∫ y in A '' Q, f (e.symm y) =
       |A.toLinearMap.det| • ∫ κ in Q, f (L.kEquiv κ) := by
     have hint := A.toHomeomorph.toMeasurableEquiv.measurableEmbedding.setIntegral_map

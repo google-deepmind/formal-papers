@@ -33,11 +33,14 @@ permutations and pancake graphs `SimpleGraph.pancakeGraph n` for `n : ℕ`:
 
 * `Equiv.Perm.prefixRev`, `Equiv.Perm.prefixRev_def`, `Equiv.Perm.prefixRev_apply_lt`,
   `Equiv.Perm.prefixRev_apply_ge`, `Equiv.Perm.prefixRev_sq`, `Equiv.Perm.prefixRev_inv`,
-  `Equiv.Perm.prefixRev_zero`, `Equiv.Perm.prefixRev_one`, `Equiv.Perm.prefixRev_injective`,
-  `Equiv.Perm.prefixRev_ne_one`, `Equiv.Perm.swap_castSucc_succ_eq_prefixRev`,
-  `Equiv.Perm.prefixRevSet`, `Equiv.Perm.prefixRevSet_def`, `Equiv.Perm.mem_prefixRevSet_iff`,
-  `Equiv.Perm.one_notMem_prefixRevSet`, `Equiv.Perm.inv_prefixRevSet`,
-  `Equiv.Perm.ncard_prefixRevSet`.
+  `Equiv.Perm.involutive_prefixRev`, `Equiv.Perm.prefixRev_zero`, `Equiv.Perm.prefixRev_one`,
+  `Equiv.Perm.prefixRev_injective`, `Equiv.Perm.prefixRev_ne_one`,
+  `Equiv.Perm.swap_castSucc_succ_eq_prefixRev`, `Equiv.Perm.prefixReversal`,
+  `Equiv.Perm.prefixReversal_def`, `Equiv.Perm.prefixReversal_eq_prefixRev`,
+  `Equiv.Perm.prefixReversal_of_gt`, `Equiv.Perm.involutive_prefixReversal`,
+  `Equiv.Perm.prefixReversal_inv`, `Equiv.Perm.prefixRevSet`, `Equiv.Perm.prefixRevSet_def`,
+  `Equiv.Perm.mem_prefixRevSet_iff`, `Equiv.Perm.one_notMem_prefixRevSet`,
+  `Equiv.Perm.inv_prefixRevSet`, `Equiv.Perm.ncard_prefixRevSet`.
 * `SimpleGraph.pancakeGraph`, `SimpleGraph.pancakeGraph_def`, `SimpleGraph.pancakeGraph_adj`,
   `SimpleGraph.pancakeGraphMulLeftIso`, `SimpleGraph.pancakeGraph_vertexTransitive`,
   `SimpleGraph.isRegularOfDegree_pancakeGraph`, `SimpleGraph.connected_pancakeGraph`,
@@ -54,9 +57,14 @@ permutations and pancake graphs `SimpleGraph.pancakeGraph n` for `n : ℕ`:
 * `Equiv.Perm.deleteLast`, `Equiv.Perm.deleteLast_def`, `Equiv.Perm.deleteLast_embedLast`,
   `SimpleGraph.deleteLast_pancake_adj_or_eq`, `SimpleGraph.dist_deleteLast_le`,
   `SimpleGraph.diam_pancakeGraph_le_succ`.
+
+## References
+
+* Harigovind V R, Pramod P Nair, *On The Diameter of Pancake Graphs*, arXiv:2204.08184 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise
 
@@ -66,6 +74,7 @@ section PrefixRev
 
 /-- The prefix reversal permutation on `Fin n` reversing the initial segment `[0, min k n)` and
 fixing all indices `≥ min k n`. -/
+@[expose]
 def prefixRev (n k : ℕ) : Equiv.Perm (Fin n) where
   toFun i := if _ : i.val < min k n then ⟨min k n - 1 - i.val, by omega⟩ else i
   invFun i := if _ : i.val < min k n then ⟨min k n - 1 - i.val, by omega⟩ else i
@@ -118,6 +127,10 @@ theorem prefixRev_sq (n k : ℕ) : prefixRev n k * prefixRev n k = 1 := by
 @[simp]
 theorem prefixRev_inv (n k : ℕ) : (prefixRev n k)⁻¹ = prefixRev n k :=
   inv_eq_iff_mul_eq_one.mpr (prefixRev_sq n k)
+
+/-- Every prefix reversal `prefixRev n k` is an involution on `Fin n`. -/
+theorem involutive_prefixRev (n k : ℕ) : Function.Involutive (prefixRev n k) :=
+  (prefixRev n k).left_inv
 
 /-- Reversing the empty prefix is the identity permutation. -/
 @[simp]
@@ -268,6 +281,7 @@ theorem swap_castSucc_succ_eq_prefixRev {n : ℕ} (j : Fin n) :
           rw [prefixRev_val_ge hge3, h2]
 
 /-- The canonical generating set `{prefixRev n k | 2 ≤ k ≤ n}` of the `n`-pancake graph. -/
+@[expose]
 def prefixRevSet (n : ℕ) : Set (Equiv.Perm (Fin n)) :=
   {g | ∃ k, 2 ≤ k ∧ k ≤ n ∧ g = prefixRev n k}
 
@@ -276,7 +290,7 @@ theorem prefixRevSet_def (n : ℕ) :
     prefixRevSet n = {g | ∃ k, 2 ≤ k ∧ k ≤ n ∧ g = prefixRev n k} := rfl
 
 /-- Membership characterization of `Equiv.Perm.prefixRevSet`. -/
-@[simp, grind =]
+@[grind =]
 theorem mem_prefixRevSet_iff {n : ℕ} {g : Equiv.Perm (Fin n)} :
     g ∈ prefixRevSet n ↔ ∃ k, 2 ≤ k ∧ k ≤ n ∧ g = prefixRev n k := Iff.rfl
 
@@ -439,12 +453,55 @@ theorem closure_prefixRevSet_eq_top (n : ℕ) :
         exact Subgroup.mul_mem _ (Subgroup.mul_mem _ h1 h2) h1
     exact Subgroup.mul_mem _ hswap hσ
 
+/-- The `k`-prefix reversal permutation on `Fin n` using the `n < k ↦ 1` convention:
+reverses `[0, k)` via `prefixRev n k` when `k ≤ n`, and equals `1` when `n < k`. -/
+@[expose]
+def prefixReversal (n k : ℕ) : Equiv.Perm (Fin n) :=
+  if k ≤ n then prefixRev n k else 1
+
+/-- Pointwise definitional unfolding of `Equiv.Perm.prefixReversal`. -/
+theorem prefixReversal_def (n k : ℕ) (x : Fin n) :
+    prefixReversal n k x =
+      if h : k ≤ n ∧ x.val < k then ⟨k - 1 - x.val, by omega⟩ else x := by
+  by_cases hk : k ≤ n
+  · by_cases hx : x.val < k
+    · have hx' : x.val < min k n := by omega
+      simp [prefixReversal, hk, hx, prefixRev_apply_lt hx']
+    · have hx' : min k n ≤ x.val := by omega
+      simp [prefixReversal, hk, hx, prefixRev_apply_ge hx']
+  · simp [prefixReversal, hk]
+
+/-- When `k ≤ n`, `prefixReversal n k` coincides with `prefixRev n k`. -/
+theorem prefixReversal_eq_prefixRev {n k : ℕ} (hk : k ≤ n) :
+    prefixReversal n k = prefixRev n k := by
+  simp [prefixReversal, hk]
+
+/-- When `n < k`, `prefixReversal n k` acts as the identity permutation. -/
+theorem prefixReversal_of_gt {n k : ℕ} (h : n < k) : prefixReversal n k = 1 := by
+  simp [prefixReversal, Nat.not_le_of_gt h]
+
+/-- Every prefix reversal `prefixReversal n k` is an involution on `Fin n`. -/
+theorem involutive_prefixReversal (n k : ℕ) : Function.Involutive (prefixReversal n k) := by
+  by_cases hk : k ≤ n
+  · rw [prefixReversal_eq_prefixRev hk]
+    exact involutive_prefixRev n k
+  · rw [prefixReversal_of_gt (Nat.lt_of_not_ge hk)]
+    exact fun _ ↦ rfl
+
+/-- Every `prefixReversal n k` is its own inverse. -/
+@[simp]
+theorem prefixReversal_inv (n k : ℕ) : (prefixReversal n k)⁻¹ = prefixReversal n k := by
+  by_cases hk : k ≤ n
+  · rw [prefixReversal_eq_prefixRev hk, prefixRev_inv]
+  · rw [prefixReversal_of_gt (Nat.lt_of_not_ge hk), inv_one]
+
 end PrefixRev
 
 section HierarchyPerm
 
 /-- Embed a permutation `σ : Equiv.Perm (Fin n)` into `Equiv.Perm (Fin (n + 1))` by fixing
 the last coordinate `Fin.last n`. -/
+@[expose]
 def embedLast {n : ℕ} (σ : Equiv.Perm (Fin n)) : Equiv.Perm (Fin (n + 1)) where
   toFun := Fin.lastCases (Fin.last n) (fun j ↦ (σ j).castSucc)
   invFun := Fin.lastCases (Fin.last n) (fun j ↦ (σ⁻¹ j).castSucc)
@@ -474,6 +531,7 @@ theorem embedLast_apply_last {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   simp [embedLast_def]
 
 /-- `embedLast` is a group homomorphism `Perm (Fin n) →* Perm (Fin (n + 1))`. -/
+@[expose]
 def embedLastHom (n : ℕ) : Equiv.Perm (Fin n) →* Equiv.Perm (Fin (n + 1)) where
   toFun := embedLast
   map_one' := by
@@ -779,6 +837,7 @@ section PancakeGraph
 
 /-- The `n`-pancake graph `P_n`: the undirected Cayley graph on `Equiv.Perm (Fin n)` with respect
 to the generating set `Equiv.Perm.prefixRevSet n` of all nontrivial prefix reversals. -/
+@[expose]
 def pancakeGraph (n : ℕ) : SimpleGraph (Equiv.Perm (Fin n)) :=
   mulCayley (prefixRevSet n)
 
@@ -820,6 +879,7 @@ theorem pancakeGraph_adj {n : ℕ} {u v : Equiv.Perm (Fin n)} :
     exact prefixRev_ne_one hk hle this
 
 /-- Left multiplication by `a` defines an automorphism of `pancakeGraph n`. -/
+@[expose]
 def pancakeGraphMulLeftIso (n : ℕ) (a : Equiv.Perm (Fin n)) :
     pancakeGraph n ≃g pancakeGraph n :=
   mulCayleyMulLeftIso (prefixRevSet n) a
@@ -866,6 +926,7 @@ theorem ediam_pancakeGraph_ne_top (n : ℕ) : (pancakeGraph n).ediam ≠ ⊤ :=
 /-- Canonical graph embedding of `pancakeGraph n` into `pancakeGraph (n + 1)` as the copy of
 permutations sending `Fin.last n` to `c : Fin (n + 1)`
 (left-translated by `Equiv.swap c (last)`). -/
+@[expose]
 def pancakeEmbed {n : ℕ} (c : Fin (n + 1)) : pancakeGraph n ↪g pancakeGraph (n + 1) where
   toFun σ := Equiv.swap c (Fin.last n) * embedLast σ
   inj' σ τ h := embedLast_injective (mul_left_cancel h)
@@ -945,6 +1006,7 @@ theorem exists_pancakeEmbed_eq {n : ℕ} (π : Equiv.Perm (Fin (n + 1))) :
 
 /-- The `n + 1` pairwise vertex-disjoint copies of `pancakeGraph n` inside
 `pancakeGraph (n + 1)`. -/
+@[expose]
 def pancakeCopy {n : ℕ} (c : Fin (n + 1)) : Subgraph (pancakeGraph (n + 1)) :=
   Subgraph.map (pancakeEmbed c).toHom ⊤
 
@@ -964,7 +1026,7 @@ theorem mem_verts_pancakeCopy_iff {n : ℕ} {c : Fin (n + 1)} {π : Equiv.Perm (
     exact h ▸ exists_pancakeEmbed_eq π
 
 /-- Adjacency characterization for `SimpleGraph.pancakeCopy` (showing each copy is induced). -/
-@[simp, grind =]
+@[grind =]
 theorem pancakeCopy_adj_iff {n : ℕ} {c : Fin (n + 1)} {u v : Equiv.Perm (Fin (n + 1))} :
     (pancakeCopy c).Adj u v ↔
       u (Fin.last n) = c ∧ v (Fin.last n) = c ∧ (pancakeGraph (n + 1)).Adj u v := by
@@ -996,6 +1058,7 @@ theorem exists_mem_verts_pancakeCopy {n : ℕ} (π : Equiv.Perm (Fin (n + 1))) :
 
 /-- Each `pancakeCopy c` (as a simple graph on its vertex subtype) is isomorphic to
 `pancakeGraph n`. -/
+@[expose]
 noncomputable def pancakeCopyCoeIso {n : ℕ} (c : Fin (n + 1)) :
     (pancakeCopy c).coe ≃g pancakeGraph n :=
   { toEquiv :=
@@ -1172,6 +1235,7 @@ theorem pancakeGraph_three_iso_cycleGraph_six :
     _ ↔ (pancakeGraph 3).Adj u v := by rw [← hu, ← hv]
 
 /-- Explicit isomorphism `pancakeGraph 3 ≃g cycleGraph 6`. -/
+@[expose]
 noncomputable def pancakeGraphThreeIsoCycleGraphSix : pancakeGraph 3 ≃g cycleGraph 6 :=
   Classical.choice pancakeGraph_three_iso_cycleGraph_six
 

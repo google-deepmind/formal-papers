@@ -33,6 +33,11 @@ $\ell^1(\mathbb{N})$.
 - `IsAsplundTVS.of_finiteDimensional`, `IsAsplundTVS.of_separableSpace_strongDual`,
   `IsAsplundTVS.of_hilbert`, `not_isAsplundTVS_l1`, `not_isFrechetDiffTVS_l1`,
   `isWeakAsplundTVS_l1`, `isWeakAsplundTVS_and_not_isAsplundTVS_l1`.
+
+## References
+
+* Jerzy Kakol, Arkady Leiderman, *On the product of Weak Asplund locally convex spaces*,
+  arXiv:2412.10221 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,13 +251,13 @@ theorem VariationalAnalysis.IsAsplundSpace.prod {E₁ : Type*} {E₂ : Type*}
   let Y₁ : Submodule ℝ E₁ := Z.map (LinearMap.fst ℝ E₁ E₂)
   let Y₂ : Submodule ℝ E₂ := Z.map (LinearMap.snd ℝ E₁ E₂)
   have hY₁_sep : TopologicalSpace.SeparableSpace Y₁ :=
-    (show Function.Surjective (fun z : Z ↦ (⟨z.1.1, z.1, z.2, rfl⟩ : Y₁)) from
+    (show Function.Surjective (fun z : Z ↦ (⟨z.val.1, z.val, z.property, rfl⟩ : Y₁)) from
       fun ⟨_, z, hz, hEq⟩ ↦ ⟨⟨z, hz⟩, Subtype.ext hEq⟩).denseRange.separableSpace
-      ((continuous_fst.comp continuous_subtype_val).subtype_mk _)
+      ((continuous_fst.comp continuous_subtypeVal).subtype_mk _)
   have hY₂_sep : TopologicalSpace.SeparableSpace Y₂ :=
-    (show Function.Surjective (fun z : Z ↦ (⟨z.1.2, z.1, z.2, rfl⟩ : Y₂)) from
+    (show Function.Surjective (fun z : Z ↦ (⟨z.val.2, z.val, z.property, rfl⟩ : Y₂)) from
       fun ⟨_, z, hz, hEq⟩ ↦ ⟨⟨z, hz⟩, Subtype.ext hEq⟩).denseRange.separableSpace
-      ((continuous_snd.comp continuous_subtype_val).subtype_mk _)
+      ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
   have : TopologicalSpace.SeparableSpace (StrongDual ℝ Y₁) := h₁ Y₁ hY₁_sep
   have : TopologicalSpace.SeparableSpace (StrongDual ℝ Y₂) := h₂ Y₂ hY₂_sep
   let sumL : (StrongDual ℝ Y₁ × StrongDual ℝ Y₂) →L[ℝ] StrongDual ℝ (Y₁ × Y₂) :=
@@ -285,7 +290,7 @@ theorem VariationalAnalysis.IsAsplundSpace.prod {E₁ : Type*} {E₂ : Type*}
     hsum_surj.denseRange.separableSpace sumL.continuous
   let emb : Z →ₗᵢ[ℝ] Y₁ × Y₂ :=
     { toLinearMap :=
-        { toFun := fun z ↦ (⟨z.1.1, z.1, z.2, rfl⟩, ⟨z.1.2, z.1, z.2, rfl⟩)
+        { toFun := fun z ↦ (⟨z.val.1, z.val, z.property, rfl⟩, ⟨z.val.2, z.val, z.property, rfl⟩)
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       norm_map' := fun _ ↦ rfl }
@@ -294,7 +299,7 @@ theorem VariationalAnalysis.IsAsplundSpace.prod {E₁ : Type*} {E₂ : Type*}
   let eqv := LinearEquiv.ofInjective emb.toLinearMap emb.injective
   let gM : StrongDual ℝ M := LinearMap.mkContinuous (g.toLinearMap.comp eqv.symm.toLinearMap) ‖g‖
     fun m ↦ by
-      have hm : emb (eqv.symm m) = m.1 := congrArg Subtype.val (eqv.apply_symm_apply m)
+      have hm : emb (eqv.symm m) = m.val := congrArg Subtype.val (eqv.apply_symm_apply m)
       have hnorm : ‖eqv.symm m‖ = ‖m‖ := (emb.norm_map _).symm.trans (congrArg norm hm)
       exact (g.le_opNorm (eqv.symm m)).trans_eq (by rw [hnorm])
   obtain ⟨G, hG, -⟩ := exists_extension_norm_eq M gM
@@ -330,31 +335,31 @@ theorem IsAsplundTVS.pi_of_banach {ι : Type*} {E : ι → Type*}
     have : BaireSpace (∀ i, E i) := inferInstance
     have : BaireSpace D := hDo.baireSpace
     obtain ⟨G₀, hG₀δ, hG₀d, hG₀⟩ := exists_isGδ_dense_subset_of_forall_exists_open
-      (Z := D) (Ω := {x : D | BornDifferentiableAt ℝ f x.1}) fun z₀ ↦ by
-        have hf_at : ContinuousAt f z₀.1 := hf_cont.continuousAt (hDo.mem_nhds z₀.2)
-        have hfb : {y : ℝ | |y - f z₀.1| < 1} ∈ 𝓝 (f z₀.1) := by
-          simpa [Metric.ball, Real.dist_eq] using Metric.ball_mem_nhds (f z₀.1) zero_lt_one
-        have hnhds : {x : ∀ i, E i | x ∈ D ∧ |f x - f z₀.1| < 1} ∈ 𝓝 z₀.1 :=
-          Filter.inter_mem (hDo.mem_nhds z₀.2) (hf_at.preimage_mem_nhds hfb)
+      (Z := D) (Ω := {x : D | BornDifferentiableAt ℝ f x.val}) fun z₀ ↦ by
+        have hf_at : ContinuousAt f z₀.val := hf_cont.continuousAt (hDo.mem_nhds z₀.property)
+        have hfb : {y : ℝ | |y - f z₀.val| < 1} ∈ 𝓝 (f z₀.val) := by
+          simpa [Metric.ball, Real.dist_eq] using Metric.ball_mem_nhds (f z₀.val) zero_lt_one
+        have hnhds : {x : ∀ i, E i | x ∈ D ∧ |f x - f z₀.val| < 1} ∈ 𝓝 z₀.val :=
+          Filter.inter_mem (hDo.mem_nhds z₀.property) (hf_at.preimage_mem_nhds hfb)
         obtain ⟨W, hW_sub, hW_open, hz₀W⟩ := mem_nhds_iff.mp hnhds
-        obtain ⟨S, u, hu, hSu⟩ := isOpen_pi_iff.mp hW_open z₀.1 hz₀W
-        have hball : ∀ i : ι, ∃ r > 0, (i ∈ S → Metric.ball (z₀.1 i) r ⊆ u i) := fun i ↦ by
+        obtain ⟨S, u, hu, hSu⟩ := isOpen_pi_iff.mp hW_open z₀.val hz₀W
+        have hball : ∀ i : ι, ∃ r > 0, (i ∈ S → Metric.ball (z₀.val i) r ⊆ u i) := fun i ↦ by
           by_cases hi : i ∈ S
-          · obtain ⟨r, hr, hru⟩ := Metric.isOpen_iff.mp (hu i hi).1 (z₀.1 i) (hu i hi).2
+          · obtain ⟨r, hr, hru⟩ := Metric.isOpen_iff.mp (hu i hi).1 (z₀.val i) (hu i hi).2
             exact ⟨r, hr, fun _ ↦ hru⟩
           · exact ⟨1, zero_lt_one, fun h ↦ (hi h).elim⟩
         choose r hr_pos hr_sub using hball
-        let DS : Set (∀ i : S, E i.1) := {w | ∀ i : S, w i ∈ Metric.ball (z₀.1 i.1) (r i.1)}
+        let DS : Set (∀ i : S, E i.val) := {w | ∀ i : S, w i ∈ Metric.ball (z₀.val i.val) (r i.val)}
         have hDS_open : IsOpen DS := by
-          have heq : DS = Set.pi Set.univ fun i : S ↦ Metric.ball (z₀.1 i.1) (r i.1) := by
+          have heq : DS = Set.pi Set.univ fun i : S ↦ Metric.ball (z₀.val i.val) (r i.val) := by
             ext w; simp [DS]
           exact heq ▸ isOpen_set_pi finite_univ fun i _ ↦ Metric.isOpen_ball
         have hDS_conv : Convex ℝ DS := fun w₁ hw₁ w₂ hw₂ a b ha hb hab i ↦
-          (convex_ball (z₀.1 i.1) (r i.1)) (hw₁ i) (hw₂ i) ha hb hab
-        let πS : (∀ i, E i) →L[ℝ] ∀ i : S, E i.1 :=
-          { toFun := fun x i ↦ x i.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-            cont := continuous_pi fun i ↦ continuous_apply i.1 }
-        let σS : (∀ i : S, E i.1) →L[ℝ] ∀ i, E i :=
+          (convex_ball (z₀.val i.val) (r i.val)) (hw₁ i) (hw₂ i) ha hb hab
+        let πS : (∀ i, E i) →L[ℝ] ∀ i : S, E i.val :=
+          { toFun := fun x i ↦ x i.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
+            cont := continuous_pi fun i ↦ continuous_apply i.val }
+        let σS : (∀ i : S, E i.val) →L[ℝ] ∀ i, E i :=
           { toFun := fun w i ↦ if hi : i ∈ S then w ⟨i, hi⟩ else 0
             map_add' := fun _ _ ↦ funext fun i ↦ by dsimp; split_ifs <;> simp
             map_smul' := fun _ _ ↦ funext fun i ↦ by dsimp; split_ifs <;> simp
@@ -362,7 +367,7 @@ theorem IsAsplundTVS.pi_of_banach {ι : Type*} {E : ι → Type*}
               split_ifs with hi
               · exact continuous_apply (⟨i, hi⟩ : S)
               · exact continuous_const }
-        let Tail := ∀ j : {j : ι // j ∉ S}, E j.1
+        let Tail := ∀ j : {j : ι // j ∉ S}, E j.val
         let τS : Tail → ∀ i, E i := fun t i ↦ if hi : i ∈ S then 0 else t ⟨i, hi⟩
         have hτS_cont : Continuous τS := continuous_pi fun i ↦ by
           dsimp [τS]; split_ifs with hi
@@ -370,14 +375,14 @@ theorem IsAsplundTVS.pi_of_banach {ι : Type*} {E : ι → Type*}
           · exact continuous_apply (⟨i, hi⟩ : {j // j ∉ S})
         let Cyl : Set (∀ i, E i) := πS ⁻¹' DS
         have hCyl_open : IsOpen Cyl := hDS_open.preimage πS.continuous
-        have hz₀_Cyl : z₀.1 ∈ Cyl := fun i ↦ Metric.mem_ball_self (hr_pos i.1)
+        have hz₀_Cyl : z₀.val ∈ Cyl := fun i ↦ Metric.mem_ball_self (hr_pos i.val)
         have hCyl_W : Cyl ⊆ W := fun x hx ↦
           hSu fun i hi ↦ hr_sub i (Finset.mem_coe.mp hi) (hx ⟨i, Finset.mem_coe.mp hi⟩)
         have hCyl_D : Cyl ⊆ D := fun x hx ↦ (hW_sub (hCyl_W hx)).1
-        have hσ_mem : ∀ w ∈ DS, σS w ∈ Cyl := fun w hw i ↦ by simpa [πS, σS, i.2] using hw i
+        have hσ_mem : ∀ w ∈ DS, σS w ∈ Cyl := fun w hw i ↦ by simpa [πS, σS, i.property] using hw i
         have hfact : EqOn (fun x ↦ f (σS (πS x))) f Cyl := fun x hx ↦ by
           let merge : Tail → ∀ i, E i := fun t i ↦ if hi : i ∈ S then x i else t ⟨i, hi⟩
-          have hm_Cyl : ∀ t, merge t ∈ Cyl := fun t i ↦ by simpa [πS, merge, i.2] using hx i
+          have hm_Cyl : ∀ t, merge t ∈ Cyl := fun t i ↦ by simpa [πS, merge, i.property] using hx i
           have hg_conv : ConvexOn ℝ Set.univ (fun t : Tail ↦ f (merge t)) :=
             ⟨convex_univ, fun t₁ _ t₂ _ a b ha hb hab ↦ by
               have hcomb : merge (a • t₁ + b • t₂) = a • merge t₁ + b • merge t₂ :=
@@ -388,46 +393,48 @@ theorem IsAsplundTVS.pi_of_banach {ι : Type*} {E : ι → Type*}
               simpa only [smul_eq_mul, hcomb] using
                 hf_conv.2 (hCyl_D (hm_Cyl t₁)) (hCyl_D (hm_Cyl t₂)) ha hb hab⟩
           have hg_bdd : BddAbove (Set.range fun t : Tail ↦ f (merge t)) :=
-            ⟨f z₀.1 + 1, forall_mem_range.mpr fun t ↦
+            ⟨f z₀.val + 1, forall_mem_range.mpr fun t ↦
               by linarith [(abs_lt.mp (hW_sub (hCyl_W (hm_Cyl t))).2).2]⟩
-          have hconst := hg_conv.eq_const_of_bddAbove hg_bdd 0 (fun j ↦ x j.1)
+          have hconst := hg_conv.eq_const_of_bddAbove hg_bdd 0 (fun j ↦ x j.val)
           have hm0 : merge 0 = σS (πS x) := funext fun _ ↦ rfl
-          have hmx : merge (fun j ↦ x j.1) = x := funext fun _ ↦ by dsimp [merge]; split_ifs <;> rfl
+          have hmx : merge (fun j ↦ x j.val) = x :=
+              funext fun _ ↦ by dsimp [merge]; split_ifs <;> rfl
           simpa only [hm0, hmx] using hconst
-        have : IsAsplundTVS (∀ i : S, E i.1) := IsAsplundTVS.pi_of_finite_banach
+        have : IsAsplundTVS (∀ i : S, E i.val) := IsAsplundTVS.pi_of_finite_banach
         obtain ⟨GS, hGSδ, hGSd, hGS⟩ := IsAsplundTVS.exists_dense_isGδ_bornDifferentiableAt
-          hDS_open ⟨πS z₀.1, hz₀_Cyl⟩ hDS_conv
+          hDS_open ⟨πS z₀.val, hz₀_Cyl⟩ hDS_conv
           (hf_cont.comp σS.continuous.continuousOn fun w hw ↦ hCyl_D (hσ_mem w hw))
           ((hf_conv.comp_linearMap σS.toLinearMap).subset
             (fun w hw ↦ hCyl_D (hσ_mem w hw)) hDS_conv)
-        let UD : Set D := {y : D | y.1 ∈ Cyl}
-        have hUD_open : IsOpen UD := hCyl_open.preimage continuous_subtype_val
+        let UD : Set D := {y : D | y.val ∈ Cyl}
+        have hUD_open : IsOpen UD := hCyl_open.preimage continuous_subtypeVal
         let eUD : UD ≃ₜ DS × Tail :=
-          { toFun := fun y ↦ (⟨πS y.1.1, y.2⟩, fun j ↦ y.1.1 j.1)
+          { toFun := fun y ↦ (⟨πS y.val.val, y.property⟩, fun j ↦ y.val.val j.val)
             invFun := fun p ↦
-              ⟨⟨σS p.1.1 + τS p.2, hCyl_D fun i ↦ by simpa [πS, σS, τS, i.2] using p.1.2 i⟩,
-                fun i ↦ by simpa [πS, σS, τS, i.2] using p.1.2 i⟩
+              ⟨⟨σS p.1.val +
+                  τS p.2, hCyl_D fun i ↦ by simpa [πS, σS, τS, i.property] using p.1.property i⟩,
+                fun i ↦ by simpa [πS, σS, τS, i.property] using p.1.property i⟩
             left_inv := fun y ↦ Subtype.ext <| Subtype.ext <| funext fun i ↦ by
-              change σS (πS y.1.1) i + τS _ i = y.1.1 i
+              change σS (πS y.val.val) i + τS _ i = y.val.val i
               dsimp [σS, τS, πS]; split_ifs <;> simp
             right_inv := fun ⟨w, t⟩ ↦ Prod.ext
               (Subtype.ext <| funext fun i ↦ by
-                change (σS w.1 + τS t) i.1 = w.1 i; simp [σS, τS, i.2])
+                change (σS w.val + τS t) i.val = w.val i; simp [σS, τS, i.property])
               (funext fun j ↦ by
-                change (σS w.1 + τS t) j.1 = t j; simp [σS, τS, j.2])
+                change (σS w.val + τS t) j.val = t j; simp [σS, τS, j.property])
             continuous_toFun :=
-              ((πS.continuous.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk
+              ((πS.continuous.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk
                 _).prodMk (continuous_pi fun j ↦
-                  (continuous_apply j.1).comp (continuous_subtype_val.comp continuous_subtype_val))
+                  (continuous_apply j.val).comp (continuous_subtypeVal.comp continuous_subtypeVal))
             continuous_invFun := Continuous.subtype_mk (Continuous.subtype_mk
-              ((σS.continuous.comp (continuous_subtype_val.comp continuous_fst)).add
+              ((σS.continuous.comp (continuous_subtypeVal.comp continuous_fst)).add
                 (hτS_cont.comp continuous_snd)) _) _ }
         let πUD : UD → DS := Prod.fst ∘ eUD
         refine ⟨UD, hUD_open, hz₀_Cyl, πUD ⁻¹' GS,
           hGSδ.preimage (continuous_fst.comp eUD.continuous),
           hGSd.preimage (isOpenMap_fst.comp eUD.isOpenMap), fun y hy ↦ ?_⟩
         exact ((hGS (πUD y) hy).comp_continuousLinearMap πS).congr_of_isOpen
-          hfact hCyl_open y.2
+          hfact hCyl_open y.property
     exact ⟨G₀, hG₀δ, hG₀d, fun x hx ↦ hG₀ hx⟩
 
 /-- Every finite-dimensional real normed space is an Asplund TVS. -/

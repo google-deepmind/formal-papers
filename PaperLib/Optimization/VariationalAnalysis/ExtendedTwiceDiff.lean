@@ -60,6 +60,12 @@ expansion `∇f(x) = g + A (x - xBar) + o(‖x - xBar‖)` as `x → xBar` along
   continuity, strict differentiability, quadratic expansion, and `C²` sufficiency.
 
 All theorems are proved under standard Lean axioms.
+
+## References
+
+* Nguyen Huy Chieu, Nguyen Thi Quynh Trang, Ha Anh Tuan, *Quadratic Growth and Strong Metric
+  Subregularity of the Subdifferential for a Class of Non-prox-regular Functions*,
+  arXiv:2109.03399 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Topology

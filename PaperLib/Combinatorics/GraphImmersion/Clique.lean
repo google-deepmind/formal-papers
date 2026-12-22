@@ -24,6 +24,12 @@ Specializes graph immersions to complete pattern graphs $K_k$ and branch sets $B
 4. **Chromatic–independence bounds and witnesses**: `card_le_indepNum_mul_toNat_chromaticNumber`,
    `ceilDiv_indepNum_le_toNat_chromaticNumber`,
    `half_card_add_one_le_toNat_chromaticNumber_of_indepNum_le_two`, and nontrivial witnesses.
+
+## References
+
+* Fábio Botler, Cristina G. Fernandes, Carla N. Lintzmayer, Rui A. Lopes, Suchismita Mishra, et
+  al., *Immersions of large cliques in graphs with independence number 2 and bounded maximum
+  degree*, arXiv:2506.09768 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,7 +279,7 @@ theorem HasStrongTotallyOddCliqueImmersionOn.subset (hsub : B₁ ⊆ B₂)
 /-- Every clique $B$ in $G$ trivially supports a strong totally odd clique immersion on $B$. -/
 theorem HasStrongTotallyOddCliqueImmersionOn.of_isClique (hB : G.IsClique B) :
     G.HasStrongTotallyOddCliqueImmersionOn B :=
-  (Copy.mk ⟨Subtype.val, fun {u v} huv ↦ hB u.2 v.2 (Subtype.coe_ne_coe.mpr huv)⟩
+  (Copy.mk ⟨Subtype.val, fun {u v} huv ↦ hB u.property v.property (Subtype.coe_ne_coe.mpr huv)⟩
     Subtype.val_injective).isStrongTotallyOddImmersion
 
 /-- Every clique $B$ in $G$ supports a strong clique immersion on $B$. -/
@@ -431,7 +437,7 @@ theorem HasStrongTotallyOddCliqueImmersion.of_induce
 
 private noncomputable def imageInvHom [DecidableEq V] {f : Fin k → V} (hf : Function.Injective f) :
     (⊤ : SimpleGraph ((Finset.univ.image f : Finset V) : Set V)) →g (⊤ : SimpleGraph (Fin k)) :=
-  topHomOfInjective (fun x ↦ (Equiv.ofInjective f hf).symm ⟨x.1, by simpa using x.2⟩)
+  topHomOfInjective (fun x ↦ (Equiv.ofInjective f hf).symm ⟨x.val, by simpa using x.property⟩)
     (fun _ _ hxy ↦ Subtype.ext
       (congrArg (Subtype.val : Set.range f → V) ((Equiv.ofInjective f hf).symm.injective hxy)))
 
@@ -444,7 +450,7 @@ private lemma comp_imageInvHom [DecidableEq V] {f : Fin k → V} (hf : Function.
     f ∘ imageInvHom hf = Subtype.val := by
   funext x
   exact congrArg (Subtype.val : Set.range f → V)
-    ((Equiv.ofInjective f hf).apply_symm_apply ⟨x.1, by simpa using x.2⟩)
+    ((Equiv.ofInjective f hf).apply_symm_apply ⟨x.val, by simpa using x.property⟩)
 
 /-- Characterization of `SimpleGraph.HasCliqueImmersion` via finite branch sets. -/
 theorem hasCliqueImmersion_iff_exists_finset (G : SimpleGraph V) (k : ℕ) :
@@ -553,10 +559,10 @@ variable {V : Type*} {G : SimpleGraph V} {B : Set V}
 
 private noncomputable def missingEdgeWalk
     (Q : ∀ ⦃u v : V⦄, u ∈ B → v ∈ B → u ≠ v → ¬ G.Adj u v → G.Walk u v)
-    ⦃u v : B⦄ (h : (⊤ : SimpleGraph B).Adj u v) : G.Walk u.1 v.1 := by
+    ⦃u v : B⦄ (h : (⊤ : SimpleGraph B).Adj u v) : G.Walk u.val v.val := by
   classical
-  exact if hadj : G.Adj u.1 v.1 then hadj.toWalk
-    else Q u.2 v.2 (Subtype.coe_ne_coe.mpr h) hadj
+  exact if hadj : G.Adj u.val v.val then hadj.toWalk
+    else Q u.property v.property (Subtype.coe_ne_coe.mpr h) hadj
 
 private lemma not_mem_edges_of_adj_of_missing_avoid {u₁ v₁ u₂ v₂ : V}
     (hu₁ : u₁ ∈ B) (hv₁ : v₁ ∈ B) (hadj₁ : G.Adj u₁ v₁) (hna₂ : ¬ G.Adj u₂ v₂)
@@ -581,7 +587,7 @@ private lemma missingEdgeWalk_symm
   · simp
   · exact False.elim (h2 h1.symm)
   · exact False.elim (h1 h2.symm)
-  · exact hsymm u.2 v.2 (Subtype.coe_ne_coe.mpr h) h2
+  · exact hsymm u.property v.property (Subtype.coe_ne_coe.mpr h) h2
 
 private lemma missingEdgeWalk_isPath
     {Q : ∀ ⦃u v : V⦄, u ∈ B → v ∈ B → u ≠ v → ¬ G.Adj u v → G.Walk u v}
@@ -592,21 +598,21 @@ private lemma missingEdgeWalk_isPath
   unfold missingEdgeWalk
   split_ifs with hadj
   · exact Walk.IsPath.of_adj hadj
-  · exact hpath u.2 v.2 (Subtype.coe_ne_coe.mpr h) hadj
+  · exact hpath u.property v.property (Subtype.coe_ne_coe.mpr h) hadj
 
 private lemma missingEdgeWalk_avoid
     {Q : ∀ ⦃u v : V⦄, u ∈ B → v ∈ B → u ≠ v → ¬ G.Adj u v → G.Walk u v}
     (havoid : ∀ ⦃u v : V⦄ (hu : u ∈ B) (hv : v ∈ B) (hne : u ≠ v) (hna : ¬ G.Adj u v)
       (w : V), w ∈ B → w ∈ (Q hu hv hne hna).support → w = u ∨ w = v)
     ⦃u v : B⦄ (h : (⊤ : SimpleGraph B).Adj u v) (w : B)
-    (hw : w.1 ∈ (missingEdgeWalk Q h).support) : w = u ∨ w = v := by
+    (hw : w.val ∈ (missingEdgeWalk Q h).support) : w = u ∨ w = v := by
   classical
   unfold missingEdgeWalk at hw
   split_ifs at hw with hadj
   · simp only [Adj.toWalk, Walk.support_cons, Walk.support_nil, List.mem_cons,
       List.not_mem_nil, or_false] at hw
     exact hw.imp Subtype.ext Subtype.ext
-  · exact (havoid u.2 v.2 (Subtype.coe_ne_coe.mpr h) hadj w.1 w.2 hw).imp
+  · exact (havoid u.property v.property (Subtype.coe_ne_coe.mpr h) hadj w.val w.property hw).imp
       Subtype.ext Subtype.ext
 
 private lemma missingEdgeWalk_odd
@@ -618,7 +624,7 @@ private lemma missingEdgeWalk_odd
   unfold missingEdgeWalk
   split_ifs with hadj
   · simp [Adj.toWalk]
-  · exact hodd u.2 v.2 (Subtype.coe_ne_coe.mpr h) hadj
+  · exact hodd u.property v.property (Subtype.coe_ne_coe.mpr h) hadj
 
 private lemma missingEdgeWalk_disj
     {Q : ∀ ⦃u v : V⦄, u ∈ B → v ∈ B → u ≠ v → ¬ G.Adj u v → G.Walk u v}
@@ -632,20 +638,20 @@ private lemma missingEdgeWalk_disj
     (hne : s(u₁, v₁) ≠ s(u₂, v₂)) (e : Sym2 V)
     (he₁ : e ∈ (missingEdgeWalk Q h₁).edges) (he₂ : e ∈ (missingEdgeWalk Q h₂).edges) : False := by
   classical
-  have hne' : s(u₁.1, v₁.1) ≠ s(u₂.1, v₂.1) := fun h ↦
+  have hne' : s(u₁.val, v₁.val) ≠ s(u₂.val, v₂.val) := fun h ↦
     hne (Sym2.map.injective Subtype.val_injective h)
   unfold missingEdgeWalk at he₁ he₂
   split_ifs at he₁ he₂ with hadj₁ hadj₂ hadj₂
   · simp only [Adj.toWalk, Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at he₁ he₂
     exact hne' (he₁.symm.trans he₂)
   · simp only [Adj.toWalk, Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at he₁
-    exact not_mem_edges_of_adj_of_missing_avoid u₁.2 v₁.2 hadj₁ hadj₂
-      (havoid u₂.2 v₂.2 (Subtype.coe_ne_coe.mpr h₂) hadj₂) (he₁ ▸ he₂)
+    exact not_mem_edges_of_adj_of_missing_avoid u₁.property v₁.property hadj₁ hadj₂
+      (havoid u₂.property v₂.property (Subtype.coe_ne_coe.mpr h₂) hadj₂) (he₁ ▸ he₂)
   · simp only [Adj.toWalk, Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at he₂
-    exact not_mem_edges_of_adj_of_missing_avoid u₂.2 v₂.2 hadj₂ hadj₁
-      (havoid u₁.2 v₁.2 (Subtype.coe_ne_coe.mpr h₁) hadj₁) (he₂ ▸ he₁)
-  · exact hdisj u₁.2 v₁.2 (Subtype.coe_ne_coe.mpr h₁) hadj₁
-      u₂.2 v₂.2 (Subtype.coe_ne_coe.mpr h₂) hadj₂ hne' e he₁ he₂
+    exact not_mem_edges_of_adj_of_missing_avoid u₂.property v₂.property hadj₂ hadj₁
+      (havoid u₁.property v₁.property (Subtype.coe_ne_coe.mpr h₁) hadj₁) (he₂ ▸ he₁)
+  · exact hdisj u₁.property v₁.property (Subtype.coe_ne_coe.mpr h₁) hadj₁
+      u₂.property v₂.property (Subtype.coe_ne_coe.mpr h₂) hadj₂ hne' e he₁ he₂
 
 /-- Missing-edge assembly for strong clique immersions (unsymmetrized). -/
 theorem hasStrongCliqueImmersionOn_of_missing_edges_unsymmetrized
@@ -725,8 +731,8 @@ section CompleteJoinGluing
 variable {V : Type*} {G : SimpleGraph V} {A B : Set V} {a b : ℕ}
 
 private abbrev joinBranchMap (fA : Fin a → A) (fB : Fin b → B) : Fin a ⊕ Fin b → V
-  | Sum.inl i => (fA i).1
-  | Sum.inr j => (fB j).1
+  | Sum.inl i => (fA i).val
+  | Sum.inr j => (fB j).val
 
 private lemma joinBranchMap_injective {fA : Fin a → A} {fB : Fin b → B}
     (hfA : Function.Injective fA) (hfB : Function.Injective fB) (hdisj : Disjoint A B) :
@@ -736,12 +742,12 @@ private lemma joinBranchMap_injective {fA : Fin a → A} {fB : Fin b → B}
   | inl i => cases y with
     | inl i' => exact congrArg Sum.inl (hfA (Subtype.ext hxy))
     | inr j' =>
-      change (fA i).1 = (fB j').1 at hxy
-      exact False.elim (Set.disjoint_left.mp hdisj (fA i).2 (hxy ▸ (fB j').2))
+      change (fA i).val = (fB j').val at hxy
+      exact False.elim (Set.disjoint_left.mp hdisj (fA i).property (hxy ▸ (fB j').property))
   | inr j => cases y with
     | inl i' =>
-      change (fB j).1 = (fA i').1 at hxy
-      exact False.elim (Set.disjoint_left.mp hdisj (hxy ▸ (fA i').2) (fB j).2)
+      change (fB j).val = (fA i').val at hxy
+      exact False.elim (Set.disjoint_left.mp hdisj (hxy ▸ (fA i').property) (fB j).property)
     | inr j' => exact congrArg Sum.inr (hfB (Subtype.ext hxy))
 
 private abbrev induceValHom (G : SimpleGraph V) (S : Set V) : G.induce S →g G :=
@@ -758,8 +764,9 @@ private def joinWalk (hcomp : ∀ x ∈ A, ∀ y ∈ B, G.Adj x y)
   match u, v with
   | Sum.inl _, Sum.inl _ => (PA (fun hi ↦ h (congrArg Sum.inl hi))).map (induceValHom G A)
   | Sum.inr _, Sum.inr _ => (PB (fun hj ↦ h (congrArg Sum.inr hj))).map (induceValHom G B)
-  | Sum.inl i, Sum.inr j => (hcomp (fA i).1 (fA i).2 (fB j).1 (fB j).2).toWalk
-  | Sum.inr j, Sum.inl i => (hcomp (fA i).1 (fA i).2 (fB j).1 (fB j).2).symm.toWalk
+  | Sum.inl i, Sum.inr j => (hcomp (fA i).val (fA i).property (fB j).val (fB j).property).toWalk
+  | Sum.inr j, Sum.inl i => (hcomp (fA i).val (fA i).property (fB j).val
+      (fB j).property).symm.toWalk
 
 private lemma joinWalk_mem_edges_subset {S : Set V} {x y : S}
     {p : (G.induce S).Walk x y} {e : Sym2 V}
@@ -809,8 +816,8 @@ private lemma joinWalk_avoid (hdisj : Disjoint A B) (hcomp : ∀ x ∈ A, ∀ y 
       have : fA k = x := Subtype.ext hxw.symm
       exact (hAvA _ k (this ▸ hx)).imp (congrArg Sum.inl) (congrArg Sum.inl)
     | inr k =>
-      change x.1 = (fB k).1 at hxw
-      exact False.elim (Set.disjoint_left.mp hdisj x.2 (hxw ▸ (fB k).2))
+      change x.val = (fB k).val at hxw
+      exact False.elim (Set.disjoint_left.mp hdisj x.property (hxw ▸ (fB k).property))
   · simp only [Adj.toWalk, Walk.support_cons, Walk.support_nil, List.mem_cons,
       List.not_mem_nil, or_false] at hw
     exact hw.imp (fun h' ↦ hinj h') (fun h' ↦ hinj h')
@@ -821,8 +828,8 @@ private lemma joinWalk_avoid (hdisj : Disjoint A B) (hcomp : ∀ x ∈ A, ∀ y 
     rcases hw with ⟨x, hx, hxw⟩
     cases w with
     | inl k =>
-      change x.1 = (fA k).1 at hxw
-      exact False.elim (Set.disjoint_left.mp hdisj (hxw ▸ (fA k).2) x.2)
+      change x.val = (fA k).val at hxw
+      exact False.elim (Set.disjoint_left.mp hdisj (hxw ▸ (fA k).property) x.property)
     | inr k =>
       exact (hAvB _ k ((Subtype.ext hxw.symm : fB k = x) ▸ hx)).imp
         (congrArg Sum.inr) (congrArg Sum.inr)
@@ -871,24 +878,28 @@ private lemma joinWalk_disj (hdisj : Disjoint A B) (hcomp : ∀ x ∈ A, ∀ y �
     rcases he₁ with ⟨e₁, he₁, rfl⟩; rcases he₂ with ⟨e₂, he₂, heq⟩
     exact hDA _ _ (fun h ↦ hne (by simpa using congrArg (Sym2.map (@Sum.inl (Fin a) (Fin b))) h))
       e₁ he₁ (Sym2.map.injective Subtype.val_injective heq ▸ he₂)
-  · exact hd (joinWalk_mem_edges_subset (hmem_e _ he₂ ▸ he₁) (Sym2.mem_mk_right _ _)) (fB _).2
-  · exact hd (joinWalk_mem_edges_subset (hmem_e _ he₂ ▸ he₁) (Sym2.mem_mk_left _ _)) (fB _).2
+  · exact hd (joinWalk_mem_edges_subset (hmem_e _ he₂ ▸ he₁) (Sym2.mem_mk_right _ _))
+      (fB _).property
+  · exact hd (joinWalk_mem_edges_subset (hmem_e _ he₂ ▸ he₁) (Sym2.mem_mk_left _ _)) (fB _).property
   · rcases e with ⟨x, y⟩
     exact hd (joinWalk_mem_edges_subset he₁ (Sym2.mem_mk_left x y))
       (joinWalk_mem_edges_subset he₂ (Sym2.mem_mk_left x y))
-  · exact hd (joinWalk_mem_edges_subset (hmem_e _ he₁ ▸ he₂) (Sym2.mem_mk_right _ _)) (fB _).2
+  · exact hd (joinWalk_mem_edges_subset (hmem_e _ he₁ ▸ he₂) (Sym2.mem_mk_right _ _))
+      (fB _).property
   · exact hne (Sym2.map.injective hinj ((hmem_e _ he₁).symm.trans (hmem_e _ he₂)))
   · exact hne (Sym2.map.injective hinj ((hmem_e _ he₁).symm.trans (hmem_e _ he₂)))
-  · exact hd (fA _).2 (joinWalk_mem_edges_subset (hmem_e _ he₁ ▸ he₂) (Sym2.mem_mk_left _ _))
-  · exact hd (joinWalk_mem_edges_subset (hmem_e _ he₁ ▸ he₂) (Sym2.mem_mk_left _ _)) (fB _).2
+  · exact hd (fA _).property (joinWalk_mem_edges_subset (hmem_e _ he₁ ▸ he₂) (Sym2.mem_mk_left _ _))
+  · exact hd (joinWalk_mem_edges_subset (hmem_e _ he₁ ▸ he₂) (Sym2.mem_mk_left _ _)) (fB _).property
   · exact hne (Sym2.map.injective hinj ((hmem_e _ he₁).symm.trans (hmem_e _ he₂)))
   · exact hne (Sym2.map.injective hinj ((hmem_e _ he₁).symm.trans (hmem_e _ he₂)))
-  · exact hd (fA _).2 (joinWalk_mem_edges_subset (hmem_e _ he₁ ▸ he₂) (Sym2.mem_mk_right _ _))
+  · exact hd (fA _).property (joinWalk_mem_edges_subset (hmem_e _ he₁ ▸ he₂)
+      (Sym2.mem_mk_right _ _))
   · rcases e with ⟨x, y⟩
     exact hd (joinWalk_mem_edges_subset he₂ (Sym2.mem_mk_left x y))
       (joinWalk_mem_edges_subset he₁ (Sym2.mem_mk_left x y))
-  · exact hd (fA _).2 (joinWalk_mem_edges_subset (hmem_e _ he₂ ▸ he₁) (Sym2.mem_mk_left _ _))
-  · exact hd (fA _).2 (joinWalk_mem_edges_subset (hmem_e _ he₂ ▸ he₁) (Sym2.mem_mk_right _ _))
+  · exact hd (fA _).property (joinWalk_mem_edges_subset (hmem_e _ he₂ ▸ he₁) (Sym2.mem_mk_left _ _))
+  · exact hd (fA _).property (joinWalk_mem_edges_subset (hmem_e _ he₂ ▸ he₁)
+      (Sym2.mem_mk_right _ _))
   · rw [Walk.edges_map, List.mem_map] at he₁ he₂
     rcases he₁ with ⟨e₁, he₁, rfl⟩; rcases he₂ with ⟨e₂, he₂, heq⟩
     exact hDB _ _ (fun h ↦ hne (by simpa using congrArg (Sym2.map (@Sum.inr (Fin a) (Fin b))) h))

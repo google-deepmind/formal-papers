@@ -36,6 +36,11 @@ operators `ProbabilityTheory.hermiteGameOp : Lp ℝ ⊤ γ →L[ℝ] Lp ℝ 1 γ
   `T : Matrix.orthogonalGroup (Fin n) ℝ`.
 * `ProbabilityTheory.exists_orthogonal_hermiteProj_one_eq_smul_coord`: alignment of `Π_1 f` with
   coordinate `0` by an orthogonal matrix `T ∈ O(n)`.
+
+## References
+
+* Chris Jones, Giulio Malavolta, *The Grothendieck Constant is Strictly Larger than Davie-Reeds'
+  Bound*, arXiv:2603.30039 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -324,7 +329,7 @@ theorem hasSum_norm_sq_hermiteProj (n : ℕ)
   have hnorm : HasSum (fun α : Fin n → ℕ ↦ ((stdGaussianHermiteBasis n).repr f α) ^ 2)
       (‖f‖ ^ 2) := by
     simpa [HilbertBasis.repr_apply_apply, real_inner_comm, Real.norm_eq_abs, sq_abs] using
-      (stdGaussianHermiteBasis n).hasSum_norm_sq_inner f
+      (stdGaussianHermiteBasis n).hasSum_norm_inner_sq f
   refine (hnorm.tsum_fiberwise (fun α : Fin n → ℕ ↦ ∑ i, α i)).congr_fun fun k ↦ ?_
   rw [norm_hermiteProj_sq_eq n k f, sum_degreeMultiIndexFinset_eq_tsum]
 
@@ -499,32 +504,32 @@ equivalence of `EuclideanSpace ℝ (Fin n)`. -/
 noncomputable def orthogonalToLinearIsometryEquiv {n : ℕ}
     (T : Matrix.orthogonalGroup (Fin n) ℝ) :
     EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
-  toFun := T.1.toEuclideanLin
-  invFun := (Matrix.transpose T.1).toEuclideanLin
+  toFun := T.val.toEuclideanLin
+  invFun := (Matrix.transpose T.val).toEuclideanLin
   left_inv x := by
     rw [← LinearMap.comp_apply, ← Matrix.toLpLin_mul_same,
-      (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 T.2, Matrix.toLpLin_one,
+      (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 T.property, Matrix.toLpLin_one,
       LinearMap.id_apply]
   right_inv x := by
     rw [← LinearMap.comp_apply, ← Matrix.toLpLin_mul_same,
-      (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).1 T.2, Matrix.toLpLin_one,
+      (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).1 T.property, Matrix.toLpLin_one,
       LinearMap.id_apply]
   map_add' x y := map_add _ x y
   map_smul' c x := map_smul _ c x
   norm_map' x := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
       ← real_inner_self_eq_norm_sq]
-    change ⟪T.1.toEuclideanLin x, T.1.toEuclideanLin x⟫ = ⟪x, x⟫
-    have hadj : T.1.toEuclideanLin.adjoint = (Matrix.transpose T.1).toEuclideanLin :=
-      (Matrix.toEuclideanLin_conjTranspose_eq_adjoint T.1).symm
+    change ⟪T.val.toEuclideanLin x, T.val.toEuclideanLin x⟫ = ⟪x, x⟫
+    have hadj : T.val.toEuclideanLin.adjoint = (Matrix.transpose T.val).toEuclideanLin :=
+      (Matrix.toEuclideanLin_conjTranspose_eq_adjoint T.val).symm
     rw [← LinearMap.adjoint_inner_left, hadj, ← LinearMap.comp_apply,
-      ← Matrix.toLpLin_mul_same, (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 T.2,
+      ← Matrix.toLpLin_mul_same, (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 T.property,
       Matrix.toLpLin_one, LinearMap.id_apply]
 
 @[simp]
 theorem orthogonalToLinearIsometryEquiv_apply {n : ℕ}
     (T : Matrix.orthogonalGroup (Fin n) ℝ) (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
-    orthogonalToLinearIsometryEquiv T x i = ∑ j : Fin n, T.1 i j * x j := by
+    orthogonalToLinearIsometryEquiv T x i = ∑ j : Fin n, T.val i j * x j := by
   simp [orthogonalToLinearIsometryEquiv, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
 
 /-- Every linear isometry equivalence `E : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)`
@@ -1189,7 +1194,7 @@ theorem exists_orthogonal_hermiteProj_one_eq_smul_coord (n : ℕ) [NeZero n]
   let c : Fin n → ℝ := fun i ↦ hermiteOneCoeff n f i
   obtain ⟨T, hT⟩ := exists_orthogonalGroup_mulVec_eq_norm_mul_coord c (0 : Fin n)
   let E := orthogonalToLinearIsometryEquiv T
-  let M : Matrix (Fin n) (Fin n) ℝ := T.1
+  let M : Matrix (Fin n) (Fin n) ℝ := T.val
   have hcoeff : ∀ k : Fin n, hermiteOneCoeff n (rotateLp E f) k = ∑ i : Fin n, M i k * c i := by
     intro k
     rw [hermiteOneCoeff]
@@ -1213,7 +1218,7 @@ theorem exists_orthogonal_hermiteProj_one_eq_smul_coord (n : ℕ) [NeZero n]
     rw [← hcomp]
     have hsymm_apply : ∀ y : EuclideanSpace ℝ (Fin n),
         (E.symm y) k = ∑ i : Fin n, M i k * y i := fun y ↦ by
-      change ((Matrix.transpose T.1).toEuclideanLin y).ofLp k = ∑ i : Fin n, M i k * y.ofLp i
+      change ((Matrix.transpose T.val).toEuclideanLin y).ofLp k = ∑ i : Fin n, M i k * y.ofLp i
       rw [Matrix.toLpLin_apply]
       simp [M, Matrix.mulVec, dotProduct]
     have hint : ∀ i : Fin n, Integrable (fun y : EuclideanSpace ℝ (Fin n) ↦
@@ -1250,7 +1255,7 @@ theorem exists_orthogonal_hermiteProj_one_eq_smul_coord (n : ℕ) [NeZero n]
     rw [hcoeff 0, ← hnorm, ← h0]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [orthogonalToLinearIsometryEquiv_apply]
-    have hbasis : ∑ j : Fin n, T.1 i j * (EuclideanSpace.basisFun (Fin n) ℝ 0) j = M i 0 := by
+    have hbasis : ∑ j : Fin n, T.val i j * (EuclideanSpace.basisFun (Fin n) ℝ 0) j = M i 0 := by
       rw [Finset.sum_eq_single (0 : Fin n)]
       · simp [M, EuclideanSpace.basisFun_apply]
       · intro j _ hj0
@@ -1264,7 +1269,7 @@ theorem exists_orthogonal_hermiteProj_one_eq_smul_coord (n : ℕ) [NeZero n]
     rw [hcoeff k, ← hk0]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [orthogonalToLinearIsometryEquiv_apply]
-    have hbasis : ∑ j : Fin n, T.1 i j * (EuclideanSpace.basisFun (Fin n) ℝ k) j = M i k := by
+    have hbasis : ∑ j : Fin n, T.val i j * (EuclideanSpace.basisFun (Fin n) ℝ k) j = M i k := by
       rw [Finset.sum_eq_single k]
       · simp [M, EuclideanSpace.basisFun_apply]
       · intro j _ hjk

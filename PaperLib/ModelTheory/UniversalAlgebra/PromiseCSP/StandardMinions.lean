@@ -41,6 +41,11 @@ under standard Lean axioms.
   `PaperLib.FirstOrder.Language.acceptsBLP_iff_minionTest_qconvMinion`,
   `PaperLib.FirstOrder.Language.acceptsBasicAIP_iff_minionTest_zaffMinion`,
   `PaperLib.FirstOrder.Language.acceptsBasicBA_iff_minionTest_baMinion`.
+
+## References
+
+* Lorenzo Ciardo, Stanislav Živný, *Hierarchies of Minion Tests for PCSPs through Tensors*,
+  arXiv:2207.02277 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,51 +119,53 @@ section StandardMinions
 abbrev QConvElem (L : ℕ) := { q : Fin L → ℚ // (∀ i, 0 ≤ q i) ∧ ∑ i, q i = 1 }
 
 /-- No rational probability distribution exists on `Fin 0`, since the empty sum is `0 ≠ 1`. -/
-theorem isEmpty_qconvElem_zero : IsEmpty (QConvElem 0) := ⟨fun q ↦ by have h := q.2.2; simp at h⟩
+theorem isEmpty_qconvElem_zero : IsEmpty (QConvElem 0) :=
+  ⟨fun q ↦ by have h := q.property.2; simp at h⟩
 
 /-- The rational convex-combination minion $\mathscr{Q}_{\mathrm{conv}}$ on `QConvElem`. -/
 @[expose] def qconvMinion : Minion.{0} where
   carrier := QConvElem
   nonempty hL := ⟨⟨fun i ↦ if i = ⟨0, hL⟩ then 1 else 0,
     fun _ ↦ by dsimp only; split_ifs; exacts [zero_le_one, le_rfl], by simp⟩⟩
-  minor π q := ⟨vecPushforward π q.1, vecPushforward_nonneg q.2.1,
-    (sum_vecPushforward π q.1).trans q.2.2⟩
-  minor_id q := Subtype.ext (vecPushforward_id q.1)
-  minor_comp σ π q := Subtype.ext (vecPushforward_comp σ π q.1)
+  minor π q := ⟨vecPushforward π q.val, vecPushforward_nonneg q.property.1,
+    (sum_vecPushforward π q.val).trans q.property.2⟩
+  minor_id q := Subtype.ext (vecPushforward_id q.val)
+  minor_comp σ π q := Subtype.ext (vecPushforward_comp σ π q.val)
 
 /-- Definitional unfolding of `qconvMinion` on minors. -/
 theorem qconvMinion_def {L L' : ℕ} (π : Fin L → Fin L') (q : QConvElem L) :
-    (qconvMinion.minor π q).1 = vecPushforward π q.1 := by rfl
+    (qconvMinion.minor π q).val = vecPushforward π q.val := by rfl
 
 /-- The `L`-ary carrier of `qconvMinion` is `QConvElem L`. -/
 theorem qconvMinion_carrier (L : ℕ) : qconvMinion.carrier L = QConvElem L := by rfl
 
 @[simp, grind =] theorem qconvMinion_minor_coe {L L' : ℕ} (π : Fin L → Fin L') (q : QConvElem L) :
-    (qconvMinion.minor π q).1 = vecPushforward π q.1 := by rfl
+    (qconvMinion.minor π q).val = vecPushforward π q.val := by rfl
 
 /-- Integer affine weight tuples `z : Fin L → ℤ` whose entries sum to `1`. -/
 abbrev ZAffElem (L : ℕ) := { z : Fin L → ℤ // ∑ i, z i = 1 }
 
 /-- No integer affine weight tuple exists on `Fin 0`, since the empty sum is `0 ≠ 1`. -/
-theorem isEmpty_zaffElem_zero : IsEmpty (ZAffElem 0) := ⟨fun z ↦ by have h := z.2; simp at h⟩
+theorem isEmpty_zaffElem_zero : IsEmpty (ZAffElem 0) :=
+  ⟨fun z ↦ by have h := z.property; simp at h⟩
 
 /-- The integer affine minion $\mathscr{Z}_{\mathrm{aff}}$ on `ZAffElem`. -/
 @[expose] def zaffMinion : Minion.{0} where
   carrier := ZAffElem
   nonempty hL := ⟨⟨fun i ↦ if i = ⟨0, hL⟩ then 1 else 0, by simp⟩⟩
-  minor π z := ⟨vecPushforward π z.1, (sum_vecPushforward π z.1).trans z.2⟩
-  minor_id z := Subtype.ext (vecPushforward_id z.1)
-  minor_comp σ π z := Subtype.ext (vecPushforward_comp σ π z.1)
+  minor π z := ⟨vecPushforward π z.val, (sum_vecPushforward π z.val).trans z.property⟩
+  minor_id z := Subtype.ext (vecPushforward_id z.val)
+  minor_comp σ π z := Subtype.ext (vecPushforward_comp σ π z.val)
 
 /-- Definitional unfolding of `zaffMinion` on minors. -/
 theorem zaffMinion_def {L L' : ℕ} (π : Fin L → Fin L') (z : ZAffElem L) :
-    (zaffMinion.minor π z).1 = vecPushforward π z.1 := by rfl
+    (zaffMinion.minor π z).val = vecPushforward π z.val := by rfl
 
 /-- The `L`-ary carrier of `zaffMinion` is `ZAffElem L`. -/
 theorem zaffMinion_carrier (L : ℕ) : zaffMinion.carrier L = ZAffElem L := by rfl
 
 @[simp, grind =] theorem zaffMinion_minor_coe {L L' : ℕ} (π : Fin L → Fin L') (z : ZAffElem L) :
-    (zaffMinion.minor π z).1 = vecPushforward π z.1 := by rfl
+    (zaffMinion.minor π z).val = vecPushforward π z.val := by rfl
 
 /-- Support-compatible pairs `(q, z)` of rational probability and integer affine weight tuples,
 forming the `L`-ary carrier of `baMinion`. -/
@@ -231,19 +238,19 @@ theorem isEmpty_hornElem_zero : IsEmpty (HornElem 0) := ⟨fun ⟨_, j, _⟩ ↦
 @[expose] def hornMinion : Minion.{0} where
   carrier := HornElem
   nonempty hL := ⟨⟨{⟨0, hL⟩}, Finset.singleton_nonempty _⟩⟩
-  minor π Z := ⟨Z.1.image π, Z.2.image π⟩
+  minor π Z := ⟨Z.val.image π, Z.property.image π⟩
   minor_id _ := Subtype.ext Finset.image_id
   minor_comp _ _ _ := Subtype.ext Finset.image_image.symm
 
 /-- Definitional unfolding of `hornMinion` on minors. -/
 theorem hornMinion_def {L L' : ℕ} (π : Fin L → Fin L') (Z : HornElem L) :
-    (hornMinion.minor π Z).1 = Z.1.image π := by rfl
+    (hornMinion.minor π Z).val = Z.val.image π := by rfl
 
 /-- The `L`-ary carrier of `hornMinion` is `HornElem L`. -/
 theorem hornMinion_carrier (L : ℕ) : hornMinion.carrier L = HornElem L := by rfl
 
 @[simp, grind =] theorem hornMinion_minor_coe {L L' : ℕ} (π : Fin L → Fin L') (Z : HornElem L) :
-    (hornMinion.minor π Z).1 = Z.1.image π := by rfl
+    (hornMinion.minor π Z).val = Z.val.image π := by rfl
 
 end StandardMinions
 
@@ -306,26 +313,28 @@ theorem isPCSPTemplate_horn3Sat : IsPCSPTemplate horn3SatLanguage Bool Bool :=
 private def vec3 {α : Type*} (a b c : α) : Fin 3 → α | 0 => a | 1 => b | 2 => c
 
 private def hornToPoly {L : ℕ} (Z : HornElem L) : Polymorphism horn3SatLanguage Bool Bool L where
-  toFun x := decide (∀ i ∈ Z.1, x i = true)
+  toFun x := decide (∀ i ∈ Z.val, x i = true)
   map_fun' {_} := isEmptyElim
   map_rel' {r} R x hx := by
-    have hcol := (pi_relMap R x).mp hx; obtain ⟨j₀, hj₀⟩ := Z.2
+    have hcol := (pi_relMap R x).mp hx; obtain ⟨j₀, hj₀⟩ := Z.property
     cases R with
     | zeroUnary =>
-      rw [horn3SatBool_relMap_zeroUnary]; change decide (∀ i ∈ Z.1, x 0 i = true) = false
+      rw [horn3SatBool_relMap_zeroUnary]; change decide (∀ i ∈ Z.val, x 0 i = true) = false
       exact decide_eq_false_iff_not.mpr fun hall ↦
         Bool.false_ne_true ((hcol j₀).symm.trans (hall j₀ hj₀))
     | oneUnary =>
       rw [horn3SatBool_relMap_oneUnary]; exact decide_eq_true_eq.mpr fun i _ ↦ hcol i
     | hornImp =>
       rw [horn3SatBool_relMap_hornImp]
-      change (decide (∀ i ∈ Z.1, x 0 i = true) = true ∧ decide (∀ i ∈ Z.1, x 1 i = true) = true) →
-        decide (∀ i ∈ Z.1, x 2 i = true) = true
+      change (decide (∀ i ∈ Z.val, x 0 i = true) = true ∧
+        decide (∀ i ∈ Z.val, x 1 i = true) = true) →
+        decide (∀ i ∈ Z.val, x 2 i = true) = true
       simp only [decide_eq_true_eq]; exact fun ⟨h0, h1⟩ i hi ↦ hcol i ⟨h0 i hi, h1 i hi⟩
     | hornNeg =>
       rw [horn3SatBool_relMap_hornNeg]
-      change ¬ (decide (∀ i ∈ Z.1, x 0 i = true) = true ∧ decide (∀ i ∈ Z.1, x 1 i = true) = true ∧
-        decide (∀ i ∈ Z.1, x 2 i = true) = true)
+      change ¬ (decide (∀ i ∈ Z.val, x 0 i = true) = true ∧
+        decide (∀ i ∈ Z.val, x 1 i = true) = true ∧
+        decide (∀ i ∈ Z.val, x 2 i = true) = true)
       simp only [decide_eq_true_eq]
       exact fun ⟨h0, h1, h2⟩ ↦ hcol j₀ ⟨h0 j₀ hj₀, h1 j₀ hj₀, h2 j₀ hj₀⟩
 
@@ -394,9 +403,10 @@ def hornMinionEquivPolymorphism : Minion.Equiv hornMinion
   toEquiv _ :=
     { toFun := hornToPoly, invFun := polyToHorn
       left_inv := fun Z ↦ Subtype.ext <| Finset.ext fun i ↦ by
-        change i ∈ Finset.univ.filter (fun k ↦ hornToPoly Z (hornCharFalse {k}) = false) ↔ i ∈ Z.1
+        change i ∈ Finset.univ.filter (fun k ↦ hornToPoly Z (hornCharFalse {k}) = false) ↔
+          i ∈ Z.val
         rw [Finset.mem_filter]; simp only [Finset.mem_univ, true_and]
-        change decide (∀ k ∈ Z.1, hornCharFalse {i} k = true) = false ↔ i ∈ Z.1
+        change decide (∀ k ∈ Z.val, hornCharFalse {i} k = true) = false ↔ i ∈ Z.val
         rw [decide_eq_false_iff_not]
         exact ⟨fun hnot ↦ by
             by_contra hi; refine hnot fun k hk ↦ ?_
@@ -405,13 +415,13 @@ def hornMinionEquivPolymorphism : Minion.Equiv hornMinion
       right_inv := fun f ↦
         _root_.FirstOrder.Language.Hom.ext fun x ↦ (hornPoly_eq_decide f x).symm }
   map_minor _ _ π Z := _root_.FirstOrder.Language.Hom.ext fun x ↦ by
-    change decide (∀ j ∈ Z.1.image π, x j = true) = decide (∀ i ∈ Z.1, x (π i) = true)
+    change decide (∀ j ∈ Z.val.image π, x j = true) = decide (∀ i ∈ Z.val, x (π i) = true)
     exact decide_eq_decide.mpr Finset.forall_mem_image
 
 @[simp, grind =] theorem hornMinionEquivPolymorphism_apply {L : ℕ} (hL : 0 < L)
     (Z : HornElem L) (x : Fin L → Bool) :
-    hornMinionEquivPolymorphism.toEquiv hL Z x = decide (∀ i ∈ Z.1, x i = true) := by
-  change decide (∀ i ∈ Z.1, x i = true) = decide (∀ i ∈ Z.1, x i = true); rfl
+    hornMinionEquivPolymorphism.toEquiv hL Z x = decide (∀ i ∈ Z.val, x i = true) := by
+  change decide (∀ i ∈ Z.val, x i = true) = decide (∀ i ∈ Z.val, x i = true); rfl
 
 end Horn3Sat
 
@@ -432,25 +442,26 @@ structure ACSolution (L : Language.{u, v}) (X : Type w) (A : Type w')
   relSet : ∀ {r : ℕ} (R : L.Relations r), RelTuple L X R → Finset (RelTuple L A R)
   /-- Every constraint tuple receives a nonempty set of satisfying target tuples. -/
   relSet_nonempty : ∀ {r : ℕ} (R : L.Relations r) (x : RelTuple L X R), (relSet R x).Nonempty
-  /-- Coordinate-projection marginal consistency between `relSet R x` and `varSet (x.1 i)`. -/
+  /-- Coordinate-projection marginal consistency between `relSet R x` and `varSet (x.val i)`. -/
   marginal : ∀ {r : ℕ} (R : L.Relations r) (x : RelTuple L X R) (i : Fin r),
-    @Finset.image _ _ (Classical.decEq A) (fun a ↦ a.1 i) (relSet R x) = varSet (x.1 i)
+    @Finset.image _ _ (Classical.decEq A) (fun a ↦ a.val i) (relSet R x) = varSet (x.val i)
 
-/-- Under `[DecidableEq A]`, `ACSolution.marginal` rewrites `(sol.relSet R x).image (fun a ↦ a.1 i)`
-directly to `sol.varSet (x.1 i)`. -/
+/-- Under `[DecidableEq A]`, `ACSolution.marginal` rewrites
+`(sol.relSet R x).image (fun a ↦ a.val i)` directly to `sol.varSet (x.val i)`. -/
 theorem ACSolution.marginal_image {L : Language.{u, v}} {X : Type w} {A : Type w'}
     [L.Structure X] [L.Structure A] [DecidableEq A] (sol : ACSolution L X A)
     {r : ℕ} (R : L.Relations r) (x : RelTuple L X R) (i : Fin r) :
-    (sol.relSet R x).image (fun a ↦ a.1 i) = sol.varSet (x.1 i) := by convert sol.marginal R x i
+    (sol.relSet R x).image (fun a ↦ a.val i) = sol.varSet (x.val i) := by
+  convert sol.marginal R x i
 
 /-- Decidability-free membership form of `ACSolution.marginal`. -/
 theorem ACSolution.mem_varSet_iff {L : Language.{u, v}} {X : Type w} {A : Type w'}
     [L.Structure X] [L.Structure A] (sol : ACSolution L X A)
     {r : ℕ} (R : L.Relations r) (x : RelTuple L X R) (i : Fin r) (a : A) :
-    a ∈ sol.varSet (x.1 i) ↔ ∃ b ∈ sol.relSet R x, b.1 i = a := by
+    a ∈ sol.varSet (x.val i) ↔ ∃ b ∈ sol.relSet R x, b.val i = a := by
   rw [← sol.marginal R x i]
   exact @Finset.mem_image _ _ (Classical.decEq A)
-    (fun b : RelTuple L A R ↦ b.1 i) (sol.relSet R x) a
+    (fun b : RelTuple L A R ↦ b.val i) (sol.relSet R x) a
 
 /-- Arc-consistency acceptance predicate `AcceptsAC L X A`: existence of an `ACSolution L X A`. -/
 def AcceptsAC (L : Language.{u, v}) (X : Type w) (A : Type w')
@@ -476,9 +487,9 @@ structure BasicLinearSolution (L : Language.{u, v}) (X : Type w) (A : Type w')
   /-- Constraint weights at each `(R, x)` sum to `1`. -/
   rel_sum_eq_one : ∀ {r : ℕ} (R : L.Relations r) (x : RelTuple L X R),
     ∑ᶠ a : RelTuple L A R, relVal R x a = 1
-  /-- Coordinate marginal consistency between `relVal R x` and `varVal (x.1 i)`. -/
+  /-- Coordinate marginal consistency between `relVal R x` and `varVal (x.val i)`. -/
   marginal : ∀ {r : ℕ} (R : L.Relations r) (x : RelTuple L X R) (i : Fin r) (a : A),
-    ∑ᶠ b : RelTuple L A R, Set.indicator { b | b.1 i = a } (relVal R x) b = varVal (x.1 i) a
+    ∑ᶠ b : RelTuple L A R, Set.indicator { b | b.val i = a } (relVal R x) b = varVal (x.val i) a
 
 /-- Acceptance predicate of the basic linear programming relaxation (`BLP`). -/
 def AcceptsBLP (L : Language.{u, v}) (X : Type w) (A : Type w')
@@ -547,16 +558,16 @@ private lemma finsum_relTuple_comp_symm {S : Type*} [AddCommMonoid S]
 
 private lemma finsum_indicator_relTuple_eq_vecPushforward {S : Type*} [AddCommMonoid S]
     {r : ℕ} (R : L.Relations r) (g : RelTuple L A R → S) (i : Fin r) (a : A) :
-    (∑ᶠ b : RelTuple L A R, Set.indicator { b | b.1 i = a } g b) =
+    (∑ᶠ b : RelTuple L A R, Set.indicator { b | b.val i = a } g b) =
       vecPushforward (freeCoordMap L A R i)
         (g ∘ (relTupleEquivFin L A R).symm) (elemEquivFin A a) := by
   rw [finsum_relTuple_comp_symm (L := L) (A := A) R, vecPushforward_apply, Finset.sum_filter]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   by_cases hj : freeCoordMap L A R i j = elemEquivFin A a
-  · have hja : ((relTupleEquivFin L A R).symm j) ∈ { b : RelTuple L A R | b.1 i = a } :=
+  · have hja : ((relTupleEquivFin L A R).symm j) ∈ { b : RelTuple L A R | b.val i = a } :=
       (elemEquivFin A).injective (by simpa [freeCoordMap_apply] using hj)
     simp only [hj, ↓reduceIte, Set.indicator_of_mem hja, Function.comp_apply]
-  · have hja : ((relTupleEquivFin L A R).symm j) ∉ { b : RelTuple L A R | b.1 i = a } := fun h ↦
+  · have hja : ((relTupleEquivFin L A R).symm j) ∉ { b : RelTuple L A R | b.val i = a } := fun h ↦
       hj (by simp [freeCoordMap_apply, Set.mem_ofPred_eq.mp h])
     simp only [hj, ↓reduceIte, Set.indicator_of_notMem hja]
 
@@ -582,7 +593,7 @@ private lemma basicLinear_rel_nonempty {S : Type*} [Semiring S] [Nontrivial S]
 private lemma basicLinear_reindexed_marginal {S : Type*} [Semiring S]
     (sol : BasicLinearSolution L X A S) {r : ℕ} (R : L.Relations r)
     (tx : RelTuple L X R) (i : Fin r) :
-    sol.varVal (tx.1 i) ∘ (elemEquivFin A).symm =
+    sol.varVal (tx.val i) ∘ (elemEquivFin A).symm =
       vecPushforward (freeCoordMap L A R i) (sol.relVal R tx ∘ (relTupleEquivFin L A R).symm) := by
   funext k; have hm := sol.marginal R tx i ((elemEquivFin A).symm k)
   rw [finsum_indicator_relTuple_eq_vecPushforward, (elemEquivFin A).apply_symm_apply k] at hm
@@ -594,7 +605,7 @@ private noncomputable def basicLinearSolutionOfRaw {S : Type*} [Semiring S]
     (hv : ∀ x, ∑ k, v x k = 1)
     (hw : ∀ {r : ℕ} (R : L.Relations r) (tx : RelTuple L X R), ∑ j, w R tx j = 1)
     (hm : ∀ {r : ℕ} (R : L.Relations r) (tx : RelTuple L X R) (i : Fin r),
-      v (tx.1 i) = vecPushforward (freeCoordMap L A R i) (w R tx)) :
+      v (tx.val i) = vecPushforward (freeCoordMap L A R i) (w R tx)) :
     BasicLinearSolution L X A S where
   varVal x a := v x (elemEquivFin A a)
   relVal R tx b := w R tx (relTupleEquivFin L A R b)
@@ -615,8 +626,9 @@ variable {L : Language.{u, v}} [L.IsRelational] {X : Type w} {A : Type w'}
 private lemma exists_minor_of_hom {M : Minion.{0}} (φ : X →[L] FreeStructure L M A)
     {r : ℕ} (R : L.Relations r) (tx : RelTuple L X R) :
     ∃ Q : M.carrier (relTupleCard L A R),
-      ∀ i : Fin r, (φ (tx.1 i)).val = M.minor (freeCoordMap L A R i) Q :=
-  let ⟨_, Q, h⟩ := (freeStructure_relMap_iff R (φ ∘ tx.1)).mp (φ.map_rel R tx.1 tx.2); ⟨Q, h⟩
+      ∀ i : Fin r, (φ (tx.val i)).val = M.minor (freeCoordMap L A R i) Q :=
+  let ⟨_, Q, h⟩ := (freeStructure_relMap_iff R (φ ∘ tx.val)).mp (φ.map_rel R tx.val tx.property)
+  ⟨Q, h⟩
 
 /-- Arc consistency `AcceptsAC L X A` is equivalent to `MinionTest L hornMinion X A`. -/
 theorem acceptsAC_iff_minionTest_hornMinion : AcceptsAC L X A ↔ MinionTest L hornMinion X A := by
@@ -633,19 +645,20 @@ theorem acceptsAC_iff_minionTest_hornMinion : AcceptsAC L X A ↔ MinionTest L h
     simp only [Finset.mem_map, Finset.mem_image, _root_.Equiv.coe_toEmbedding]
     exact ⟨fun ⟨a, ha, hka⟩ ↦ let ⟨b, hb, hba⟩ := (sol.mem_varSet_iff R tx i a).mp ha
         ⟨βR b, ⟨b, hb, rfl⟩, (freeCoordMap_relTupleEquivFin R i b).trans (hba ▸ hka)⟩,
-      fun ⟨_, ⟨b, hb, rfl⟩, hbk⟩ ↦ ⟨b.1 i, (sol.mem_varSet_iff R tx i (b.1 i)).mpr ⟨b, hb, rfl⟩,
-        (freeCoordMap_relTupleEquivFin R i b).symm.trans hbk⟩⟩
+      fun ⟨_, ⟨b, hb, rfl⟩, hbk⟩ ↦
+        ⟨b.val i, (sol.mem_varSet_iff R tx i (b.val i)).mpr ⟨b, hb, rfl⟩,
+          (freeCoordMap_relTupleEquivFin R i b).symm.trans hbk⟩⟩
   · rintro ⟨φ⟩
     refine ⟨{
-      varSet := fun x ↦ ((φ x).val.1).map α.symm.toEmbedding
-      varSet_nonempty := fun x ↦ ((φ x).val.2).map
+      varSet := fun x ↦ ((φ x).val.val).map α.symm.toEmbedding
+      varSet_nonempty := fun x ↦ ((φ x).val.property).map
       relSet := fun R tx ↦
-        ((exists_minor_of_hom φ R tx).choose.1).map (relTupleEquivFin L A R).symm.toEmbedding
-      relSet_nonempty := fun R tx ↦ ((exists_minor_of_hom φ R tx).choose.2).map
+        ((exists_minor_of_hom φ R tx).choose.val).map (relTupleEquivFin L A R).symm.toEmbedding
+      relSet_nonempty := fun R tx ↦ ((exists_minor_of_hom φ R tx).choose.property).map
       marginal := fun R tx i ↦ Finset.ext fun a ↦ by
         rw [@Finset.mem_image _ _ (Classical.decEq A)]
-        have hQ : (φ (tx.1 i)).val.1 =
-            ((exists_minor_of_hom φ R tx).choose.1).image (freeCoordMap L A R i) :=
+        have hQ : (φ (tx.val i)).val.val =
+            ((exists_minor_of_hom φ R tx).choose.val).image (freeCoordMap L A R i) :=
           congrArg Subtype.val ((exists_minor_of_hom φ R tx).choose_spec i)
         rw [Finset.mem_map, hQ]
         simp only [Finset.mem_map, Finset.mem_image, _root_.Equiv.coe_toEmbedding]
@@ -670,11 +683,11 @@ theorem acceptsBLP_iff_minionTest_qconvMinion :
           fun i ↦ Subtype.ext (basicLinear_reindexed_marginal sol R tx i)⟩⟩⟩
   · rintro ⟨φ⟩
     let Q := fun {r} (R : L.Relations r) tx ↦ (exists_minor_of_hom φ R tx).choose
-    exact ⟨basicLinearSolutionOfRaw (fun x ↦ (φ x).val.1) (fun R tx ↦ (Q R tx).1)
-        (fun x ↦ (φ x).val.2.2) (fun R tx ↦ (Q R tx).2.2)
+    exact ⟨basicLinearSolutionOfRaw (fun x ↦ (φ x).val.val) (fun R tx ↦ (Q R tx).val)
+        (fun x ↦ (φ x).val.property.2) (fun R tx ↦ (Q R tx).property.2)
         (fun R tx i ↦ congrArg Subtype.val ((exists_minor_of_hom φ R tx).choose_spec i)),
-      fun x a ↦ (φ x).val.2.1 (elemEquivFin A a),
-      fun R tx b ↦ (Q R tx).2.1 (relTupleEquivFin L A R b)⟩
+      fun x a ↦ (φ x).val.property.1 (elemEquivFin A a),
+      fun R tx b ↦ (Q R tx).property.1 (relTupleEquivFin L A R b)⟩
 
 /-- Acceptance by `AcceptsBasicAIP L X A` is equivalent to `MinionTest L zaffMinion X A`. -/
 theorem acceptsBasicAIP_iff_minionTest_zaffMinion :
@@ -688,9 +701,9 @@ theorem acceptsBasicAIP_iff_minionTest_zaffMinion :
           basicLinear_rel_reindexed_sum sol R tx⟩,
           fun i ↦ Subtype.ext (basicLinear_reindexed_marginal sol R tx i)⟩⟩⟩
   · rintro ⟨φ⟩
-    exact ⟨basicLinearSolutionOfRaw (fun x ↦ (φ x).val.1)
-      (fun R tx ↦ (exists_minor_of_hom φ R tx).choose.1) (fun x ↦ (φ x).val.2)
-      (fun R tx ↦ (exists_minor_of_hom φ R tx).choose.2)
+    exact ⟨basicLinearSolutionOfRaw (fun x ↦ (φ x).val.val)
+      (fun R tx ↦ (exists_minor_of_hom φ R tx).choose.val) (fun x ↦ (φ x).val.property)
+      (fun R tx ↦ (exists_minor_of_hom φ R tx).choose.property)
       (fun R tx i ↦ congrArg Subtype.val ((exists_minor_of_hom φ R tx).choose_spec i))⟩
 
 /-- Acceptance by `AcceptsBasicBA L X A` is equivalent to `MinionTest L baMinion X A`. -/

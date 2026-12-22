@@ -54,6 +54,11 @@ All results are proved under standard Lean axioms.
   of dimension `≤ k` when `X.NeighborhoodRealization` is `k`-connected.
 * `SimpleGraph.nonempty_boxPosetRealization_completeGraph_two`: positive witness on `K_2`.
 * `SimpleGraph.isEmpty_boxPosetRealization_bot`: negative witness on edgeless graphs.
+
+## References
+
+* Mike Krebs, Maya Sankar, *Abelian groups without 3-chromatic Cayley graphs*, arXiv:2410.11028
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,7 +220,7 @@ instance instMulActionBoxPosetRealization :
     let y : AbstractSimplicialComplex.Realization
         (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X)) := x
     apply Subtype.ext
-    change ((boxPosetSmulMap X 1).realizationMap y).1 = y.1
+    change ((boxPosetSmulMap X 1).realizationMap y).val = y.val
     rw [PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val, coe_boxPosetSmulMap]
     have hfun : (fun p : CompleteBipartitePair X ↦ (1 : Multiplicative (ZMod 2)) • p) = id :=
       funext fun p ↦ one_smul _ p
@@ -225,8 +230,8 @@ instance instMulActionBoxPosetRealization :
     let y : AbstractSimplicialComplex.Realization
         (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X)) := x
     apply Subtype.ext
-    change ((boxPosetSmulMap X (g₁ * g₂)).realizationMap y).1 =
-      ((boxPosetSmulMap X g₁).realizationMap ((boxPosetSmulMap X g₂).realizationMap y)).1
+    change ((boxPosetSmulMap X (g₁ * g₂)).realizationMap y).val =
+      ((boxPosetSmulMap X g₁).realizationMap ((boxPosetSmulMap X g₂).realizationMap y)).val
     rw [PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
       PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
       PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
@@ -250,14 +255,14 @@ instance instContinuousConstSMulBoxPosetRealization :
 
 private theorem boxPosetSmul_val (g : Multiplicative (ZMod 2)) (x : X.BoxPosetRealization) :
     (g • x : AbstractSimplicialComplex.Realization
-        (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))).1 =
+        (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))).val =
       Finsupp.mapDomain (fun p ↦ g • p)
         (x : AbstractSimplicialComplex.Realization
-          (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))).1 := by
+          (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))).val := by
   classical
   let y : AbstractSimplicialComplex.Realization
       (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X)) := x
-  change ((boxPosetSmulMap X g).realizationMap y).1 = Finsupp.mapDomain (fun p ↦ g • p) y.1
+  change ((boxPosetSmulMap X g).realizationMap y).val = Finsupp.mapDomain (fun p ↦ g • p) y.val
   rw [PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val, coe_boxPosetSmulMap]
 
 /-! ### 2. Equivariant coloring map `X.BoxPosetRealization →_{ℤ/2} AntipodalSphere (k + 1)` -/
@@ -342,7 +347,7 @@ private def coloringAmbientMap {k : ℕ} (C : X.Coloring (Fin (k + 2)))
     (x : AbstractSimplicialComplex.Realization
       (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))) :
     EuclideanSpace ℝ (Fin (k + 2)) :=
-  x.1.sum (fun p r ↦ r • colorVec X C p)
+  x.val.sum (fun p r ↦ r • colorVec X C p)
 
 private theorem continuous_coloringAmbientMap {k : ℕ} (C : X.Coloring (Fin (k + 2))) :
     Continuous (coloringAmbientMap X C) := by
@@ -350,16 +355,16 @@ private theorem continuous_coloringAmbientMap {k : ℕ} (C : X.Coloring (Fin (k 
   rw [AbstractSimplicialComplex.continuous_iff_faceInclusion (K := L)]
   intro σ
   have hfun : coloringAmbientMap X C ∘ AbstractSimplicialComplex.faceInclusion L σ =
-      fun z : AbstractSimplicialComplex.StandardSimplex σ.1 ↦
-        ∑ p ∈ σ.1, (z.1 p) • colorVec X C p := by
+      fun z : AbstractSimplicialComplex.StandardSimplex σ.val ↦
+        ∑ p ∈ σ.val, (z.val p) • colorVec X C p := by
     funext z
     simp only [Function.comp_apply, coloringAmbientMap,
       AbstractSimplicialComplex.faceInclusion_val]
-    exact Finsupp.sum_of_support_subset z.1
+    exact Finsupp.sum_of_support_subset z.val
       (AbstractSimplicialComplex.StandardSimplex.support_subset z) _ (fun _ _ ↦ zero_smul _ _)
   rw [hfun]
-  refine continuous_finset_sum' σ.1 fun p _ ↦ ?_
-  have hcoord : Continuous (fun z : AbstractSimplicialComplex.StandardSimplex σ.1 ↦ z.1 p) :=
+  refine continuous_finset_sum' σ.val fun p _ ↦ ?_
+  have hcoord : Continuous (fun z : AbstractSimplicialComplex.StandardSimplex σ.val ↦ z.val p) :=
     (continuous_apply p).comp continuous_induced_dom
   exact hcoord.smul continuous_const
 
@@ -369,14 +374,14 @@ private theorem coloringAmbientMap_smul {k : ℕ} (C : X.Coloring (Fin (k + 2)))
   let y : AbstractSimplicialComplex.Realization
       (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X)) := x
   have hval : (g • x : AbstractSimplicialComplex.Realization
-      (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))).1 =
-      Finsupp.mapDomain (fun p ↦ g • p) y.1 :=
+      (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))).val =
+      Finsupp.mapDomain (fun p ↦ g • p) y.val :=
     boxPosetSmul_val X g x
   dsimp only [coloringAmbientMap]
   change (g • x : AbstractSimplicialComplex.Realization
-      (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))).1.sum
+      (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))).val.sum
         (fun p r ↦ r • colorVec X C p) =
-      zmod2Sign g • y.1.sum (fun p r ↦ r • colorVec X C p)
+      zmod2Sign g • y.val.sum (fun p r ↦ r • colorVec X C p)
   rw [hval]
   rw [Finsupp.sum_mapDomain_index (h := fun p r ↦ r • colorVec X C p)
     (fun _ ↦ zero_smul ℝ _) (fun _ _ _ ↦ add_smul _ _ _)]
@@ -386,9 +391,9 @@ private theorem coloringAmbientMap_apply {k : ℕ} (C : X.Coloring (Fin (k + 2))
     (x : AbstractSimplicialComplex.Realization
       (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X)))
     (i : Fin (k + 2)) :
-    coloringAmbientMap X C x i = ∑ p ∈ x.1.support, x.1 p * colorVec X C p i := by
+    coloringAmbientMap X C x i = ∑ p ∈ x.val.support, x.val p * colorVec X C p i := by
   simp only [coloringAmbientMap, Finsupp.sum]
-  induction x.1.support using Finset.cons_induction with
+  induction x.val.support using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih =>
     simp [Finset.sum_cons, ih]
@@ -407,14 +412,14 @@ private theorem coloringAmbientMap_ne_zero {k : ℕ} (C : X.Coloring (Fin (k + 2
       (TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X))) :
     coloringAmbientMap X C x ≠ 0 := by
   let L := TauCeti.AbstractSimplicialComplex.orderComplex (CompleteBipartitePair X)
-  have hsup : x.1.support ∈ L := AbstractSimplicialComplex.support_mem L x
+  have hsup : x.val.support ∈ L := AbstractSimplicialComplex.support_mem L x
   obtain ⟨pmin, hpmin, hle⟩ := exists_min_of_mem_orderComplex hsup
   obtain ⟨a₀, ha₀⟩ := pmin.fst_nonempty
   set i₀ : Fin (k + 2) := C a₀
   have hpos : 0 < coloringAmbientMap X C x i₀ := by
     rw [coloringAmbientMap_apply]
     refine Finset.sum_pos (fun p hp ↦ ?_) ⟨pmin, hpmin⟩
-    have hxp : 0 < x.1 p := AbstractSimplicialComplex.Realization.pos_of_mem_support L x hp
+    have hxp : 0 < x.val p := AbstractSimplicialComplex.Realization.pos_of_mem_support L x hp
     have ha_in : a₀ ∈ p.fst := (hle p hp).1 ha₀
     have hi_in : i₀ ∈ p.fst.image C := Finset.mem_image.mpr ⟨a₀, ha_in, rfl⟩
     have hi_not : i₀ ∉ p.snd.image C := by
@@ -501,7 +506,7 @@ private def orderComplexRestrictHomeomorph {Q : Type u} [PartialOrder Q] (s : Se
     AbstractSimplicialComplex.Realization (TauCeti.AbstractSimplicialComplex.orderComplex ↥s) ≃ₜ
       { x : AbstractSimplicialComplex.Realization
           (TauCeti.AbstractSimplicialComplex.orderComplex Q) //
-        (x.1.support : Set Q) ⊆ s } := by
+        (x.val.support : Set Q) ⊆ s } := by
   classical
   let K := TauCeti.AbstractSimplicialComplex.orderComplex Q
   let f : PreAbstractSimplicialComplex.SimplicialMap
@@ -534,7 +539,7 @@ private def orderComplexRestrictHomeomorph {Q : Type u} [PartialOrder Q] (s : Se
         rw [TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff']
         refine ⟨Finset.image_nonempty.mp hσ.1, ?_⟩
         intro x₁ hx₁ x₂ hx₂
-        exact hσ.2 x₁.1 (Finset.mem_image_of_mem _ hx₁) x₂.1 (Finset.mem_image_of_mem _ hx₂) }
+        exact hσ.2 x₁.val (Finset.mem_image_of_mem _ hx₁) x₂.val (Finset.mem_image_of_mem _ hx₂) }
   have hgf : g.comp f = PreAbstractSimplicialComplex.SimplicialMap.id _ :=
     DFunLike.ext _ _ fun x ↦ by
       rw [PreAbstractSimplicialComplex.SimplicialMap.comp_apply,
@@ -551,7 +556,7 @@ private def orderComplexRestrictHomeomorph {Q : Type u} [PartialOrder Q] (s : Se
 private theorem orderComplexRestrictHomeomorph_val {Q : Type u} [PartialOrder Q] (s : Set Q)
     (x : AbstractSimplicialComplex.Realization
       (TauCeti.AbstractSimplicialComplex.orderComplex ↥s)) :
-    (orderComplexRestrictHomeomorph s x).1 =
+    (orderComplexRestrictHomeomorph s x).val =
       (by
         classical
         exact (TauCeti.AbstractSimplicialComplex.orderComplexMap
@@ -566,8 +571,8 @@ private theorem orderComplexRestrictHomeomorph_val {Q : Type u} [PartialOrder Q]
     PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
     AbstractSimplicialComplex.coe_restrictInclusion,
     TauCeti.AbstractSimplicialComplex.coe_orderComplexMap]
-  change Finsupp.mapDomain Subtype.val (Finsupp.mapDomain id x.1) =
-    Finsupp.mapDomain Subtype.val x.1
+  change Finsupp.mapDomain Subtype.val (Finsupp.mapDomain id x.val) =
+    Finsupp.mapDomain Subtype.val x.val
   rw [Finsupp.mapDomain_id]
 
 private def barycentricToOrderComplexHomeomorph {ι : Type u}
@@ -685,21 +690,21 @@ private theorem boxPosetRealization_sphereMap_nullhomotopic_of_exists_adj
     (K := TauCeti.AbstractSimplicialComplex.orderComplex (Face K))
     (isCompact_range Hsd.continuous)
   let chooseNbr : Face K → V := fun σ ↦
-    Classical.choose ((X.mem_neighborhoodComplex_iff hdom).mp σ.2).2
-  have hchooseNbr : ∀ (σ : Face K) (a : V), a ∈ σ.1 → X.Adj a (chooseNbr σ) := fun σ a ha ↦
-    (Classical.choose_spec ((X.mem_neighborhoodComplex_iff hdom).mp σ.2).2 a ha).symm
+    Classical.choose ((X.mem_neighborhoodComplex_iff hdom).mp σ.property).2
+  have hchooseNbr : ∀ (σ : Face K) (a : V), a ∈ σ.val → X.Adj a (chooseNbr σ) := fun σ a ha ↦
+    (Classical.choose_spec ((X.mem_neighborhoodComplex_iff hdom).mp σ.property).2 a ha).symm
   let W : Finset V := P₀.biUnion (fun p ↦ p.snd) ∪ F₀.image chooseNbr
   let SP : Set (CompleteBipartitePair X) := { p | p.snd ⊆ W }
-  let SF : Set (Face K) := { σ | ∃ b ∈ W, ∀ a ∈ σ.1, X.Adj a b }
+  let SF : Set (Face K) := { σ | ∃ b ∈ W, ∀ a ∈ σ.val, X.Adj a b }
   let eSP := orderComplexRestrictHomeomorph SP
   let eSF := orderComplexRestrictHomeomorph SF
   have hf_sub : ∀ z : AntipodalSphere (m + 1),
-      ((f' z).1.support : Set (CompleteBipartitePair X)) ⊆ SP := fun z p hp ↦ by
+      ((f' z).val.support : Set (CompleteBipartitePair X)) ⊆ SP := fun z p hp ↦ by
     have hp0 : p ∈ P₀ := hP₀ (f' z) ⟨z, rfl⟩ hp
     exact (Finset.subset_biUnion_of_mem (fun q : CompleteBipartitePair X ↦ q.snd) hp0).trans
       Finset.subset_union_left
   have hH_sub : ∀ t : unitInterval × AntipodalSphere (m + 1),
-      ((Hsd t).1.support : Set (Face K)) ⊆ SF := fun t σ hσ ↦ by
+      ((Hsd t).val.support : Set (Face K)) ⊆ SF := fun t σ hσ ↦ by
     have hσ0 : σ ∈ F₀ := hF₀ (Hsd t) ⟨t, rfl⟩ hσ
     exact ⟨chooseNbr σ, Finset.mem_union_right _ (Finset.mem_image_of_mem _ hσ0),
       hchooseNbr σ⟩
@@ -717,17 +722,17 @@ private theorem boxPosetRealization_sphereMap_nullhomotopic_of_exists_adj
   let ιF : ↥SF →o Face K := ⟨Subtype.val, fun _ _ h ↦ h⟩
   let fstW : ↥SP →o ↥SF :=
     { toFun := fun p ↦
-        ⟨fstHom p.1, by
-          obtain ⟨b, hb⟩ := p.1.snd_nonempty
-          exact ⟨b, p.2 hb, fun a ha ↦ p.1.adj a ha b hb⟩⟩
+        ⟨fstHom p.val, by
+          obtain ⟨b, hb⟩ := p.val.snd_nonempty
+          exact ⟨b, p.property hb, fun a ha ↦ p.val.adj a ha b hb⟩⟩
       monotone' := fun _ _ hpq ↦ hpq.1 }
   let gW : ↥SF →o ↥SP :=
     { toFun := fun σ ↦
-        ⟨{ fst := σ.1.1
-           snd := W.filter (fun b ↦ ∀ a ∈ σ.1.1, X.Adj a b)
-           fst_nonempty := ((X.mem_neighborhoodComplex_iff hdom).mp σ.1.2).1
+        ⟨{ fst := σ.val.val
+           snd := W.filter (fun b ↦ ∀ a ∈ σ.val.val, X.Adj a b)
+           fst_nonempty := ((X.mem_neighborhoodComplex_iff hdom).mp σ.val.property).1
            snd_nonempty := by
-             obtain ⟨b, hbW, hbadj⟩ := σ.2
+             obtain ⟨b, hbW, hbadj⟩ := σ.property
              exact ⟨b, Finset.mem_filter.mpr ⟨hbW, hbadj⟩⟩
            adj := fun a ha b hb ↦ (Finset.mem_filter.mp hb).2 a ha },
           Finset.filter_subset _ _⟩
@@ -737,7 +742,7 @@ private theorem boxPosetRealization_sphereMap_nullhomotopic_of_exists_adj
             ⟨(Finset.mem_filter.mp hb).1, fun a ha ↦ (Finset.mem_filter.mp hb).2 a (hστ ha)⟩⟩ }
   have hcomp_le : gW.comp fstW ≤ OrderHom.id := fun p ↦
     ⟨Finset.Subset.refl _, fun b hb ↦
-      Finset.mem_filter.mpr ⟨p.2 hb, fun a ha ↦ p.1.adj a ha b hb⟩⟩
+      Finset.mem_filter.mpr ⟨p.property hb, fun a ha ↦ p.val.adj a ha b hb⟩⟩
   have hhom_id : ContinuousMap.Homotopic
       ((TauCeti.AbstractSimplicialComplex.orderComplexMap (gW.comp fstW)).realizationMap)
       (ContinuousMap.id _) := by
@@ -756,13 +761,13 @@ private theorem boxPosetRealization_sphereMap_nullhomotopic_of_exists_adj
     intro z
     change f' z = ιPMap (fW z)
     rw [← orderComplexRestrictHomeomorph_val SP (fW z)]
-    have hval : (eSP (fW z)).1 = f' z :=
+    have hval : (eSP (fW z)).val = f' z :=
       congrArg Subtype.val (eSP.apply_symm_apply ⟨f' z, hf_sub z⟩)
     rw [hval]
   have hHW0 : ∀ z : AntipodalSphere (m + 1), HW (0, z) = fstWMap (fW z) := fun z ↦ by
     apply eSF.injective
     apply Subtype.ext
-    have h1 : (eSF (HW (0, z))).1 = Hsd (0, z) :=
+    have h1 : (eSF (HW (0, z))).val = Hsd (0, z) :=
       congrArg Subtype.val (eSF.apply_symm_apply ⟨Hsd (0, z), hH_sub (0, z)⟩)
     rw [h1, hHsd0 z, orderComplexRestrictHomeomorph_val SF (fstWMap (fW z))]
     have hcomm : ιF.comp fstW = fstHom.comp ιP := OrderHom.ext _ _ rfl
@@ -779,7 +784,7 @@ private theorem boxPosetRealization_sphereMap_nullhomotopic_of_exists_adj
     simp only [ιFMap, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
       TauCeti.AbstractSimplicialComplex.coe_orderComplexMap]
     rfl
-  have hyN_sub : ((eN.symm yN).1.support : Set (Face K)) ⊆ SF := by
+  have hyN_sub : ((eN.symm yN).val.support : Set (Face K)) ⊆ SF := by
     obtain ⟨z₀⟩ : Nonempty (AntipodalSphere (m + 1)) :=
       ⟨⟨EuclideanSpace.single 0 1, by simp⟩⟩
     simpa [hHsd1 z₀] using hH_sub (1, z₀)
@@ -789,9 +794,9 @@ private theorem boxPosetRealization_sphereMap_nullhomotopic_of_exists_adj
   have hHW1 : ∀ z : AntipodalSphere (m + 1), HW (1, z) = y₀W := fun z ↦ by
     apply eSF.injective
     apply Subtype.ext
-    have h1 : (eSF (HW (1, z))).1 = Hsd (1, z) :=
+    have h1 : (eSF (HW (1, z))).val = Hsd (1, z) :=
       congrArg Subtype.val (eSF.apply_symm_apply ⟨Hsd (1, z), hH_sub (1, z)⟩)
-    have h2 : (eSF y₀W).1 = eN.symm yN :=
+    have h2 : (eSF y₀W).val = eN.symm yN :=
       congrArg Subtype.val (eSF.apply_symm_apply ⟨eN.symm yN, hyN_sub⟩)
     rw [h1, h2, hHsd1 z]
   have h1 : ContinuousMap.Homotopic f' ((ιPMap.comp gWMap).comp (fstWMap.comp fW)) := by
@@ -841,7 +846,8 @@ private def completeBipartitePairInduceOrderIso :
         obtain ⟨a, ha⟩ := p.fst_nonempty
         obtain ⟨b, hb⟩ := p.snd_nonempty
         exact ⟨⟨b, a, p.adj a ha b hb⟩, Finset.mem_subtype.mpr hb⟩
-      adj := fun a ha b hb ↦ p.adj a.1 (Finset.mem_subtype.mp ha) b.1 (Finset.mem_subtype.mp hb) }
+      adj := fun a ha b hb ↦ p.adj a.val (Finset.mem_subtype.mp ha) b.val
+          (Finset.mem_subtype.mp hb) }
   let invFun : CompleteBipartitePair X₀ → CompleteBipartitePair X := fun q ↦
     { fst := q.fst.map (Function.Embedding.subtype _)
       snd := q.snd.map (Function.Embedding.subtype _)
@@ -927,7 +933,7 @@ private def neighborhoodRealizationInduceHomeomorph :
     · rintro ⟨τ, hτ, rfl⟩
       rw [SimpleGraph.mem_neighborhoodPrecomplex_iff] at hτ
       obtain ⟨hτne, u, hu⟩ := hτ
-      refine ⟨hτne.image f, u.1, fun w hw ↦ ?_⟩
+      refine ⟨hτne.image f, u.val, fun w hw ↦ ?_⟩
       obtain ⟨w', hw', rfl⟩ := Finset.mem_image.mp hw
       exact hu w' hw'
     · rintro ⟨hσne, u, hu⟩
@@ -941,13 +947,13 @@ private def neighborhoodRealizationInduceHomeomorph :
         · rintro ⟨⟨w, _⟩, hw, rfl⟩; exact hw
         · intro hv; exact ⟨⟨v, u, hu v hv⟩, hv, rfl⟩
       refine ⟨τ, (SimpleGraph.mem_neighborhoodPrecomplex_iff _).mpr ⟨?_, ⟨u, huS⟩,
-        fun w hw ↦ hu w.1 (Finset.mem_subtype.mp hw)⟩, hτ_img⟩
+        fun w hw ↦ hu w.val (Finset.mem_subtype.mp hw)⟩, hτ_img⟩
       exact ⟨⟨w₀, u, hu w₀ hw₀⟩, Finset.mem_subtype.mpr hw₀⟩
   have hset :
       { y : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex V) |
-          y.1.support ∈ X₀.neighborhoodPrecomplex.map f } =
+          y.val.support ∈ X₀.neighborhoodPrecomplex.map f } =
       { y : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex V) |
-          y.1.support ∈ X.neighborhoodPrecomplex } := by
+          y.val.support ∈ X.neighborhoodPrecomplex } := by
     rw [hmap]
   exact (X₀.neighborhoodPrecomplex.relabelingHomeomorph f
     (PreAbstractSimplicialComplex.le_top _)
@@ -959,9 +965,9 @@ theorem boxPosetRealization_nonempty_of_neighborhoodRealization_nonempty
     (hne : Nonempty X.NeighborhoodRealization) :
     Nonempty X.BoxPosetRealization := by
   obtain ⟨y⟩ := hne
-  obtain ⟨hsupp_ne, u, hu⟩ := (X.mem_neighborhoodPrecomplex_iff).mp y.2
+  obtain ⟨hsupp_ne, u, hu⟩ := (X.mem_neighborhoodPrecomplex_iff).mp y.property
   let p : CompleteBipartitePair X :=
-    { fst := y.1.1.support
+    { fst := y.val.val.support
       snd := {u}
       fst_nonempty := hsupp_ne
       snd_nonempty := Finset.singleton_nonempty u
@@ -981,8 +987,8 @@ theorem boxPosetRealization_sphereMap_nullhomotopic {k m : ℕ}
   let S : Set V := { v : V | ∃ u : V, X.Adj u v }
   let X₀ : SimpleGraph S := X.induce S
   have hdom₀ : ∀ v : S, ∃ u : S, X₀.Adj u v := fun v ↦ by
-    obtain ⟨u, huv⟩ := v.2
-    exact ⟨⟨u, v.1, huv.symm⟩, huv⟩
+    obtain ⟨u, huv⟩ := v.property
+    exact ⟨⟨u, v.val, huv.symm⟩, huv⟩
   have hconn₀ : TopologicalSpace.IsNConnected k X₀.NeighborhoodRealization :=
     (neighborhoodRealizationInduceHomeomorph X).isNConnected_space_iff.mpr hconn
   let eB := boxPosetRealizationInduceHomeomorph X

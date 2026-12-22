@@ -84,17 +84,17 @@ theorem cutGraph_connected (hhom : Φ.IsHomologicallyIndependent base cyc) :
         rwa [K.liftOut_src, K.liftOut_tgt, Φ.toSurfaceModel.nextCorner_def] at h
     have hn : 0 < Φ.sides f := Φ.sides_pos f
     have h1 : ∀ (m : ℕ) (x : Fin (Φ.sides f)),
-        (((finRotate (Φ.sides f)) ^ m) x : ℕ) = (x.1 + m) % Φ.sides f := by
+        (((finRotate (Φ.sides f)) ^ m) x : ℕ) = (x.val + m) % Φ.sides f := by
       intro m; induction m with
-      | zero => intro x; simp [Nat.mod_eq_of_lt x.2]
+      | zero => intro x; simp [Nat.mod_eq_of_lt x.isLt]
       | succ m ih =>
         intro x; rw [pow_succ', Equiv.Perm.mul_apply]
         have _ : NeZero (Φ.sides f) := ⟨hn.ne'⟩
         rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod, ih x,
           Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-    have hrot : ((finRotate (Φ.sides f)) ^ ((Φ.sides f - k₁.1) + k₂.1)) k₁ = k₂ := by
-      ext; rw [h1, show k₁.1 + (Φ.sides f - k₁.1 + k₂.1) = Φ.sides f + k₂.1 by omega,
-        Nat.add_mod_left, Nat.mod_eq_of_lt k₂.2]
+    have hrot : ((finRotate (Φ.sides f)) ^ ((Φ.sides f - k₁.val) + k₂.val)) k₁ = k₂ := by
+      ext; rw [h1, show k₁.val + (Φ.sides f - k₁.val + k₂.val) = Φ.sides f + k₂.val by omega,
+        Nat.add_mod_left, Nat.mod_eq_of_lt k₂.isLt]
     rw [← hrot]; exact hstep _ k₁
   let Ψ : Set Φ.Face := {f | K.vOfCorner ⟨f, ⟨0, Φ.sides_pos f⟩⟩ ∈ C}
   have hc_Ψ_iff : ∀ c : S.Corner, (c.1 : Φ.Face) ∈ Ψ ↔ K.vOfCorner c ∈ C := fun ⟨f, k⟩ ↦
@@ -250,7 +250,7 @@ theorem cutGraph_connected (hhom : Φ.IsHomologicallyIndependent base cyc) :
     by_contra hne
     exact (Φ.isHomologicallyIndependent_iff base cyc).mp hhom S_sep
       ((Φ.isSurfaceSeparating_iff base cyc S_sep).mpr
-        ⟨Set.nonempty_iff_ne_empty.mpr hne, Ψ, hsum_eq⟩)
+        ⟨Set.ne_empty_iff_nonempty.mp hne, Ψ, hsum_eq⟩)
   have hsum_empty : Φ.faceSumEdges Ψ = ∅ := by rw [hsum_eq, hS_empty, cycleFamilyEdges_empty]
   have hsame_Ψ_edge : ∀ c₁ c₂ : S.Corner,
       (S.outgoing c₁).edge = (S.outgoing c₂).edge →
@@ -275,8 +275,8 @@ theorem cutGraph_connected (hhom : Φ.IsHomologicallyIndependent base cyc) :
       ⟨S.outgoing c₁, (S.src_outgoing c₁).trans hc₁⟩
       ⟨S.outgoing c₂, (S.src_outgoing c₂).trans hc₂⟩
     have hlink : ∀ {x y : (S.vertexLink v).V} (q : (S.vertexLink v).Path x y)
-        (cx cy : S.Corner), (S.outgoing cx).edge = (x.1 : G.Dart).edge →
-        (S.outgoing cy).edge = (y.1 : G.Dart).edge →
+        (cx cy : S.Corner), (S.outgoing cx).edge = (x.val : G.Dart).edge →
+        (S.outgoing cy).edge = (y.val : G.Dart).edge →
         ((cx.1 : Φ.Face) ∈ Ψ ↔ (cy.1 : Φ.Face) ∈ Ψ) := by
       intro x y q
       induction q with
@@ -285,11 +285,11 @@ theorem cutGraph_connected (hhom : Φ.IsHomologicallyIndependent base cyc) :
         intro cx cy hx hy
         obtain ⟨⟨⟨k, hk⟩, b0⟩, hsrc, htgt⟩ := d
         cases b0
-        · have hsrc' : (S.incoming k : G.Dart).symm = m.1 :=
+        · have hsrc' : (S.incoming k : G.Dart).symm = m.val :=
             (S.vertexLink_src_false ⟨k, hk⟩).symm.trans (congrArg Subtype.val hsrc)
-          have htgt' : (S.outgoing k : G.Dart) = n.1 :=
+          have htgt' : (S.outgoing k : G.Dart) = n.val :=
             (S.vertexLink_src_true ⟨k, hk⟩).symm.trans (congrArg Subtype.val htgt)
-          have hm : (S.outgoing (S.prevCorner k)).edge = (m.1 : G.Dart).edge := by
+          have hm : (S.outgoing (S.prevCorner k)).edge = (m.val : G.Dart).edge := by
             let di : G.Dart := S.incoming k
             have hinc : (S.outgoing (S.prevCorner k) : G.Dart) = di :=
               (S.incoming_eq_outgoing_prevCorner k).symm
@@ -297,11 +297,11 @@ theorem cutGraph_connected (hhom : Φ.IsHomologicallyIndependent base cyc) :
           have h1 := ih cx (S.prevCorner k) hx hm
           rw [S.prevCorner_fst] at h1
           exact h1.trans (hsame_Ψ_edge k cy ((congrArg Dart.edge htgt').trans hy.symm))
-        · have hsrc' : (S.outgoing k : G.Dart) = m.1 :=
+        · have hsrc' : (S.outgoing k : G.Dart) = m.val :=
             (S.vertexLink_src_true ⟨k, hk⟩).symm.trans (congrArg Subtype.val hsrc)
-          have htgt' : (S.incoming k : G.Dart).symm = n.1 :=
+          have htgt' : (S.incoming k : G.Dart).symm = n.val :=
             (S.vertexLink_src_false ⟨k, hk⟩).symm.trans (congrArg Subtype.val htgt)
-          have hn : (S.outgoing (S.prevCorner k)).edge = (n.1 : G.Dart).edge := by
+          have hn : (S.outgoing (S.prevCorner k)).edge = (n.val : G.Dart).edge := by
             let di : G.Dart := S.incoming k
             have hinc : (S.outgoing (S.prevCorner k) : G.Dart) = di :=
               (S.incoming_eq_outgoing_prevCorner k).symm
@@ -321,18 +321,18 @@ theorem cutGraph_connected (hhom : Φ.IsHomologicallyIndependent base cyc) :
       | nil => intro ca cb ha hb; exact hsame_Ψ_vert a ca cb ha hb
       | @cons x y q d ih =>
         intro ca cb ha hb
-        obtain ⟨cd, hcd | hcd⟩ := S.exists_outgoing_eq d.1
-        · have hcd_x : S.cornerVertex cd = x := (S.src_outgoing cd).symm.trans (hcd ▸ d.2.1)
+        obtain ⟨cd, hcd | hcd⟩ := S.exists_outgoing_eq d.val
+        · have hcd_x : S.cornerVertex cd = x := (S.src_outgoing cd).symm.trans (hcd ▸ d.property.1)
           have hcdn_y : S.cornerVertex (S.nextCorner cd) = y :=
-            (S.tgt_outgoing cd).symm.trans (hcd ▸ d.2.2)
+            (S.tgt_outgoing cd).symm.trans (hcd ▸ d.property.2)
           have h1 := ih ca cd ha hcd_x
           have h2 := hsame_Ψ_vert y (S.nextCorner cd) cb hcdn_y hb
           rw [S.nextCorner_fst] at h2
           exact h1.trans h2
         · have hcd_y : S.cornerVertex cd = y := by
-            rw [← S.src_outgoing, hcd]; exact d.2.2
+            rw [← S.src_outgoing, hcd]; exact d.property.2
           have hcdn_x : S.cornerVertex (S.nextCorner cd) = x := by
-            rw [← S.tgt_outgoing, hcd]; exact d.2.1
+            rw [← S.tgt_outgoing, hcd]; exact d.property.1
           have h1 := ih ca (S.nextCorner cd) ha hcdn_x
           rw [S.nextCorner_fst] at h1
           exact h1.trans (hsame_Ψ_vert y cd cb hcd_y hb)
@@ -349,7 +349,7 @@ theorem cutGraph_connected (hhom : Φ.IsHomologicallyIndependent base cyc) :
         exact ⟨S.nextCorner c,
           (K.vOfCorner_of_notMem (hcv.symm ▸ hv)).trans (congrArg Sum.inl (Subtype.ext hcv))⟩
     · obtain ⟨⟨e, _, hside⟩, _⟩ := Nat.card_eq_one_iff_exists.mp (K.card_germA_side v s)
-      exact ⟨e.1.1, (K.vOfCorner_of_mem e.1.2).trans (by rw [hside])⟩
+      exact ⟨e.1.val, (K.vOfCorner_of_mem e.1.property).trans (by rw [hside])⟩
   obtain ⟨c₀, hc₀⟩ := hex_corner_at u₀
   have hc₀_Ψ : (c₀.1 : Φ.Face) ∈ Ψ := (hc_Ψ_iff c₀).mpr (hc₀.symm ▸ ⟨.nil⟩)
   intro u
@@ -380,12 +380,12 @@ private theorem bDart_orient_helpers
     intro c; cases h : σ c.1
     · rw [S.orientedSide_of_eq_false h]; rfl
     · rw [S.orientedSide_of_eq_true h]; rfl
-  let isPos : K.BDart → Bool := fun d ↦ (d.2 != σ d.1.1.1)
+  let isPos : K.BDart → Bool := fun d ↦ (d.2 != σ d.1.val.1)
   have hisPos_rev : ∀ d : K.BDart, isPos (K.bRev d) = !(isPos d) := by
-    rintro ⟨c, b⟩; rw [K.bRev_def]; dsimp only [isPos]; cases b <;> cases σ c.1.1 <;> rfl
+    rintro ⟨c, b⟩; rw [K.bRev_def]; dsimp only [isPos]; cases b <;> cases σ c.val.1 <;> rfl
   have hpos_cond : ∀ (c : K.CutCorner) (b : Bool),
-      K.bDartVal (c, b) = cond (isPos (c, b)) (S.orientedSide σ c.1 : G.Dart)
-        (S.orientedSide σ c.1 : G.Dart).symm := by
+      K.bDartVal (c, b) = cond (isPos (c, b)) (S.orientedSide σ c.val : G.Dart)
+        (S.orientedSide σ c.val : G.Dart).symm := by
     intro ⟨c, hc⟩ b; dsimp only [isPos]; rw [horiSide_eq]
     let dout : G.Dart := S.outgoing c
     cases σ c.1 <;> cases b
@@ -397,28 +397,29 @@ private theorem bDart_orient_helpers
     intro d
     set u := K.bSrc d with hu_def
     rcases u with ⟨v, s⟩
-    let L := S.vertexLink v.1
+    let L := S.vertexLink v.val
     have _ : Finite L.E :=
-      inferInstanceAs (Finite ({c : S.Corner // S.cornerVertex c = v.1} × Bool))
-    have _ : Finite L.V := inferInstanceAs (Finite {e : G.Dart // e.fst = v.1})
+      inferInstanceAs (Finite ({c : S.Corner // S.cornerVertex c = v.val} × Bool))
+    have _ : Finite L.V := inferInstanceAs (Finite {e : G.Dart // e.fst = v.val})
     have _ : Fintype L.E := Fintype.ofFinite L.E
     have _ : Fintype L.V := Fintype.ofFinite L.V
-    let linkPos : L.E → Bool := fun e ↦ match e.2 with | true => σ e.1.1.1 | false => !(σ e.1.1.1)
+    let linkPos : L.E → Bool :=
+        fun e ↦ match e.2 with | true => σ e.1.val.1 | false => !(σ e.1.val.1)
     have hlinkPos_rev : ∀ e : L.E, linkPos (L.rev e) = !(linkPos e) := by
       rintro ⟨k, false | true⟩
-      · change σ k.1.1 = !(!σ k.1.1); exact (Bool.not_not _).symm
+      · change σ k.val.1 = !(!σ k.val.1); exact (Bool.not_not _).symm
       · rfl
     have hlinkPos_opp :
         ∀ e₁ e₂ : L.E, e₁ ≠ e₂ → L.src e₁ = L.src e₂ → linkPos e₁ = !(linkPos e₂) := by
       intro e₁ e₂ hne hsrc
       let cOf : L.E → S.Corner := fun e ↦
-        match e.2 with | true => e.1.1 | false => S.prevCorner e.1.1
+        match e.2 with | true => e.1.val | false => S.prevCorner e.1.val
       have hcOf_eq : ∀ e : L.E,
-          ((L.src e).1 : G.Dart) = cond (linkPos e) (S.orientedSide σ (cOf e))
+          ((L.src e).val : G.Dart) = cond (linkPos e) (S.orientedSide σ (cOf e))
             (S.graph.rev (S.orientedSide σ (cOf e))) := by
         rintro ⟨⟨c, hc⟩, false | true⟩
         · dsimp only [linkPos, cOf]
-          have h1 : ((L.src (⟨c, hc⟩, false)).1 : G.Dart) =
+          have h1 : ((L.src (⟨c, hc⟩, false)).val : G.Dart) =
               (S.outgoing (S.prevCorner c) : G.Dart).symm :=
             (S.vertexLink_src_false ⟨c, hc⟩).trans
               (congrArg Dart.symm (S.incoming_eq_outgoing_prevCorner c))
@@ -430,7 +431,7 @@ private theorem bDart_orient_helpers
           · change dp.symm = S.orientedSide σ (S.prevCorner c); rw [hos, h]; rfl
           · change dp.symm = (S.orientedSide σ (S.prevCorner c) : G.Dart).symm; rw [hos, h]; rfl
         · dsimp only [linkPos, cOf]
-          have h1 : ((L.src (⟨c, hc⟩, true)).1 : G.Dart) = S.outgoing c :=
+          have h1 : ((L.src (⟨c, hc⟩, true)).val : G.Dart) = S.outgoing c :=
             S.vertexLink_src_true ⟨c, hc⟩
           rw [h1]
           have hos := horiSide_eq c
@@ -461,17 +462,17 @@ private theorem bDart_orient_helpers
         · subst hEq; exact hne rfl
       have hcOf_geom : S.graph.toGeomEdge (S.outgoing (cOf e₁)) =
           S.graph.toGeomEdge (S.outgoing (cOf e₂)) := by
-        have h1 : ∀ e : L.E, S.graph.toGeomEdge (L.src e).1 =
+        have h1 : ∀ e : L.E, S.graph.toGeomEdge (L.src e).val =
             S.graph.toGeomEdge (S.outgoing (cOf e)) := by
           rintro ⟨⟨c, hc⟩, false | true⟩
-          · have hs : (L.src (⟨c, hc⟩, false)).1 = S.graph.rev (S.outgoing (S.prevCorner c)) :=
+          · have hs : (L.src (⟨c, hc⟩, false)).val = S.graph.rev (S.outgoing (S.prevCorner c)) :=
               (S.vertexLink_src_false ⟨c, hc⟩).trans
                 (congrArg S.graph.rev (S.incoming_eq_outgoing_prevCorner c))
             rw [hs, S.graph.toGeomEdge_rev]
           · rw [S.vertexLink_src_true ⟨c, hc⟩]
         rw [← h1 e₁, ← h1 e₂, hsrc]
       have hori_opp := hσ (cOf e₁) (cOf e₂) hcOf_ne hcOf_geom
-      have heq_src : ((L.src e₁).1 : G.Dart) = (L.src e₂).1 := congrArg Subtype.val hsrc
+      have heq_src : ((L.src e₁).val : G.Dart) = (L.src e₂).val := congrArg Subtype.val hsrc
       rw [hcOf_eq e₁, hcOf_eq e₂, hori_opp] at heq_src
       cases h1 : linkPos e₁ <;> cases h2 : linkPos e₂
       · rw [h1, h2] at heq_src; exact (S.graph.rev_ne _ heq_src).elim
@@ -534,11 +535,11 @@ private theorem bDart_orient_helpers
         intro x hxa hxb
         by_cases hemp : (S_darts.filter fun e ↦ L.src e = x) = ∅
         · rw [hemp, Finset.filter_empty, Finset.card_empty, mul_zero]
-        · obtain ⟨e₀, he₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+        · obtain ⟨e₀, he₀⟩ := Finset.ne_empty_iff_nonempty.mp hemp
           obtain ⟨he₀S, he₀x⟩ := Finset.mem_filter.mp he₀
           have he₀_side : K.side v e₀.1 = s := (Finset.mem_filter.mp he₀S).2
           obtain ⟨e₀', ⟨hne', hx'⟩, huniq'⟩ :=
-            existsUnique_linkPartner S Φ.toSurfaceModel_isClosed v.1 e₀
+            existsUnique_linkPartner S Φ.toSurfaceModel_isClosed v.val e₀
           have he₀'_side : K.side v e₀'.1 = s :=
             (K.side_eq_of_ne_germs v x hxa hxb e₀' e₀ (hx'.trans he₀x) he₀x).trans he₀_side
           have hF_eq : S_darts.filter (fun e ↦ L.src e = x) = {e₀, e₀'} := by
@@ -638,21 +639,21 @@ private theorem bDart_orient_helpers
       have hface := K.bDartToLink_corner_face (c, b) hx
       rcases hlink : K.bDartToLink (c, b) hx with ⟨k, false | true⟩
       · have hb : b = true := by rw [hlink] at hsnd; cases b <;> cases hsnd; rfl
-        have hf : k.1.1 = c.1.1 := by rwa [hlink] at hface
-        subst hb; rw [hf]; cases σ c.1.1 <;> rfl
+        have hf : k.val.1 = c.val.1 := by rwa [hlink] at hface
+        subst hb; rw [hf]; cases σ c.val.1 <;> rfl
       · have hb : b = false := by rw [hlink] at hsnd; cases b <;> cases hsnd; rfl
-        have hf : k.1.1 = c.1.1 := by rwa [hlink] at hface
-        subst hb; rw [hf]; cases σ c.1.1 <;> rfl
+        have hf : k.val.1 = c.val.1 := by rwa [hlink] at hface
+        subst hb; rw [hf]; cases σ c.val.1 <;> rfl
     have hsrc_ne : L.src e₁ ≠ L.src e₂ := fun hEq ↦
       K.bPartner_ne d (K.bDart_eq_of_bDartVal_eq ((K.bSrc_bPartner d).trans hu_def.symm)
         hu_def.symm (((K.bDartToLink_src (K.bPartner d) _).symm.trans
           ((congrArg Subtype.val hEq.symm).trans (K.bDartToLink_src d _)))))
-    have hCE1 : ((L.src e₁).1 : G.Dart).edge ∈ K.ce := by
+    have hCE1 : ((L.src e₁).val : G.Dart).edge ∈ K.ce := by
       rw [K.bDartToLink_src d hu_def.symm]; exact K.bDartVal_edge_mem d
-    have hCE2 : ((L.src e₂).1 : G.Dart).edge ∈ K.ce := by
+    have hCE2 : ((L.src e₂).val : G.Dart).edge ∈ K.ce := by
       rw [K.bDartToLink_src (K.bPartner d) _]; exact K.bDartVal_edge_mem (K.bPartner d)
-    rcases K.germ_eq_or v (L.src e₁).1 (L.src e₁).2 hCE1 with hA1 | hB1 <;>
-      rcases K.germ_eq_or v (L.src e₂).1 (L.src e₂).2 hCE2 with hA2 | hB2
+    rcases K.germ_eq_or v (L.src e₁).val (L.src e₁).property hCE1 with hA1 | hB1 <;>
+      rcases K.germ_eq_or v (L.src e₂).val (L.src e₂).property hCE2 with hA2 | hB2
     · exact (hsrc_ne (Subtype.ext (hA1.trans hA2.symm))).elim
     · rw [← hlink_isPos (K.bPartner d) _, ← hlink_isPos d hu_def.symm]
       rw [hbdry_linkPos_opp e₁ e₂ (Subtype.ext hA1) (K.bDartToLink_side d _)
@@ -702,14 +703,14 @@ private theorem bDart_orient_helpers
     have hmem1 : (K.bDartVal d).edge ∈ (cyc i).edges := K.cycOfB_bDartVal_mem d
     have hmem2 : (K.bDartVal (K.bPartner d)).edge ∈ (cyc i).edges :=
       hi_p ▸ K.cycOfB_bDartVal_mem (K.bPartner d)
-    have hv_supp : (K.bSrc d).1.1 ∈ (cyc i).support :=
+    have hv_supp : (K.bSrc d).1.val ∈ (cyc i).support :=
       K.bDartVal_fst d ▸ Walk.fst_mem_support_of_mem_edges (cyc i) hmem1
     obtain ⟨g₁, g₂, _, _, _, hg₁_d, hg₂_d, _, _, hgall⟩ :=
       exists_unique_cycle_germs (K.isCycle i) hv_supp
     have h1 := hgall (K.bDartVal d) (K.bDartVal_fst d) hmem1
     have h2 := hgall (K.bDartVal (K.bPartner d))
       ((K.bDartVal_fst (K.bPartner d)).trans
-        (congrArg (fun p : K.BVert ↦ p.1.1) (K.bSrc_bPartner d))) hmem2
+        (congrArg (fun p : K.BVert ↦ p.1.val) (K.bSrc_bPartner d))) hmem2
     have hg₂_not : g₂ ∉ (cyc i).darts := fun h ↦ hnot_both_darts i g₂ ⟨h, hg₂_d⟩
     dsimp only [cycDir]; rw [hi_p]
     rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
@@ -764,28 +765,31 @@ private theorem bDart_orient_helpers
     have _ : Fintype P := Fintype.ofFinite P
     have hP2 : Fintype.card P = 2 := (Nat.card_eq_fintype_card (α := P)).symm.trans hcard2
     obtain ⟨c₁, c₂, hneP⟩ := Fintype.one_lt_card_iff.mp (by omega : 1 < Fintype.card P)
-    have hc_ne : c₁.1 ≠ c₂.1 := fun h ↦ hneP (Subtype.ext h)
-    have hgeom : S.graph.toGeomEdge (S.outgoing c₁.1) = S.graph.toGeomEdge (S.outgoing c₂.1) := by
+    have hc_ne : c₁.val ≠ c₂.val := fun h ↦ hneP (Subtype.ext h)
+    have hgeom : S.graph.toGeomEdge (S.outgoing c₁.val) =
+        S.graph.toGeomEdge (S.outgoing c₂.val) := by
       rw [S.graph.toGeomEdge_eq_toGeomEdge_iff]
-      let dc₁ : G.Dart := S.outgoing c₁.1
-      let dc₂ : G.Dart := S.outgoing c₂.1
-      have hpair : s(dc₁.fst, dc₁.snd) = s(dc₂.fst, dc₂.snd) := c₁.2.trans c₂.2.symm
+      let dc₁ : G.Dart := S.outgoing c₁.val
+      let dc₂ : G.Dart := S.outgoing c₂.val
+      have hpair : s(dc₁.fst, dc₁.snd) = s(dc₂.fst, dc₂.snd) := c₁.property.trans c₂.property.symm
       rcases Sym2.eq_iff.mp hpair with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact .inl (Dart.ext dc₂ dc₁ (Prod.ext h1.symm h2.symm))
       · exact .inr (Dart.ext dc₂ dc₁.symm (Prod.ext h2.symm h1.symm))
-    have hopp := hσ c₁.1 c₂.1 hc_ne hgeom
+    have hopp := hσ c₁.val c₂.val hc_ne hgeom
     let d₁ : K.BDart :=
-      (⟨c₁.1, mem_cycleFamilyEdges_iff.mpr ⟨i, trivial, c₁.2.symm ▸ he_mem⟩⟩, !(σ c₁.1.1))
+      (⟨c₁.val, mem_cycleFamilyEdges_iff.mpr ⟨i, trivial, c₁.property.symm ▸ he_mem⟩⟩, !(σ
+          c₁.val.1))
     let d₂ : K.BDart :=
-      (⟨c₂.1, mem_cycleFamilyEdges_iff.mpr ⟨i, trivial, c₂.2.symm ▸ he_mem⟩⟩, !(σ c₂.1.1))
-    have hd₁_pos : isPos d₁ = true := by dsimp only [isPos, d₁]; cases σ c₁.1.1 <;> rfl
-    have hd₂_pos : isPos d₂ = true := by dsimp only [isPos, d₂]; cases σ c₂.1.1 <;> rfl
-    have hd₁_val : K.bDartVal d₁ = S.orientedSide σ c₁.1 := by
+      (⟨c₂.val, mem_cycleFamilyEdges_iff.mpr ⟨i, trivial, c₂.property.symm ▸ he_mem⟩⟩, !(σ
+          c₂.val.1))
+    have hd₁_pos : isPos d₁ = true := by dsimp only [isPos, d₁]; cases σ c₁.val.1 <;> rfl
+    have hd₂_pos : isPos d₂ = true := by dsimp only [isPos, d₂]; cases σ c₂.val.1 <;> rfl
+    have hd₁_val : K.bDartVal d₁ = S.orientedSide σ c₁.val := by
       have := hpos_cond d₁.1 d₁.2; rwa [hd₁_pos] at this
     have hd₂_val : K.bDartVal d₂ = (K.bDartVal d₁).symm := by
       have h2 := hpos_cond d₂.1 d₂.2; rw [hd₂_pos] at h2; rw [h2, hopp, hd₁_val]; rfl
-    have hd₁_i : K.cycOfB d₁ = i := K.cycOfB_eq_of_mem (c₁.2.symm ▸ he_mem)
-    have hd₂_i : K.cycOfB d₂ = i := K.cycOfB_eq_of_mem (c₂.2.symm ▸ he_mem)
+    have hd₁_i : K.cycOfB d₁ = i := K.cycOfB_eq_of_mem (c₁.property.symm ▸ he_mem)
+    have hd₂_i : K.cycOfB d₂ = i := K.cycOfB_eq_of_mem (c₂.property.symm ▸ he_mem)
     have hdir_opp : cycDir d₂ = !(cycDir d₁) := by
       have h := hcycDir_rev d₁
       dsimp only [cycDir] at h ⊢

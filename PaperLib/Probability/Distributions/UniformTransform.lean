@@ -58,6 +58,8 @@ and non-independence counterexamples when `U` and `V` are coupled.
   `doi:10.1111/j.2517-6161.1965.tb00602.x`.
 - M. D. Springer and W. E. Thompson, *The Distribution of Products of Independent Random Variables*,
   SIAM J. Appl. Math., 1966, `doi:10.1137/0114046`.
+* Kazuki Okamura, *Non-existence of measurable solutions of certain functional equations via
+  probabilistic approaches*, arXiv:2105.09804 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -271,7 +273,7 @@ theorem map_prod_uniformMeasure_fract_add_eq :
   let ι : AddCircle (1 : ℝ) → ℝ := fun θ ↦ (AddCircle.equivIco (1 : ℝ) 0 θ : ℝ)
   have hπ : Measurable π := AddCircle.measurable_mk'
   have hι : Measurable ι :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
   have h_map_π : μ.map π = ℍ := by
     have h := TauCeti.Probability.map_coe_uniformMeasure (T := (1 : ℝ)) 0
     rwa [zero_add] at h

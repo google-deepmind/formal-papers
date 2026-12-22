@@ -55,6 +55,12 @@ and the prefix-append measurable equivalence `InformationTheory.finSnocMeasurabl
 - `InformationTheory.exists_isApproxIndistinguishable_adaptiveKernelCompose`,
   `InformationTheory.not_isApproxIndistinguishable_adaptiveKernelCompose_zero`:
   adaptive `Bool` non-vacuity witness and zero-noise failure counterexample.
+
+## References
+
+* Rustem Islamov, Samuel Horvath, Aurelien Lucchi, Peter Richtarik, Eduard Gorbunov, *Double
+  Momentum and Error Feedback for Clipping with Fast Rates and Differential Privacy*,
+  arXiv:2502.11682 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,7 +323,7 @@ theorem IsApproxIndistinguishable.adaptiveKernelCompose_pure {Θ : Type*} [Measu
       adaptiveKernelCompose_zero]
     exact (isApproxIndistinguishable_zero_zero_refl (Measure.dirac Fin.elim0)).mono le_rfl hδ'0.le
   have hk_pos : 0 < k := Nat.pos_of_ne_zero hk0
-  let h₀ : Fin (⟨0, hk_pos⟩ : Fin k).1 → Θ := Fin.elim0
+  let h₀ : Fin (⟨0, hk_pos⟩ : Fin k).val → Θ := Fin.elim0
   have _ : IsProbabilityMeasure (κ ⟨0, hk_pos⟩ h₀) := IsMarkovKernel.isProbabilityMeasure h₀
   have _ : IsProbabilityMeasure (η ⟨0, hk_pos⟩ h₀) := IsMarkovKernel.isProbabilityMeasure h₀
   have hε₀ : 0 ≤ ε₀ := (hInd ⟨0, hk_pos⟩ h₀).nonneg_of_zero
@@ -1006,7 +1012,7 @@ lemma exists_isApproxIndistinguishable_adaptiveKernelCompose :
     rw [h_ind, lintegral_indicator_one hE₁, adaptiveKernelCompose_succ,
       adaptiveKernelCompose_zero,
       Measure.map_apply (finSnocMeasurableEquiv Bool 0).measurable hE₁, hpre₀,
-      Measure.dirac_compProd_apply ((MeasurableSet.singleton true).preimage measurable_snd)]
+      Measure.dirac_compProd_apply _]
     rfl
   have h_ne : adaptiveKernelCompose 2 κ ≠ adaptiveKernelCompose 2 η := by
     intro hEq

@@ -50,6 +50,11 @@ and complex derivatives:
   `PaperLib.Complex.hasDerivAt_inv_gammaChoose_nat_right`,
   `PaperLib.Complex.hasDerivAt_gamma_add_div_gamma_add`,
   `PaperLib.Complex.hasDerivAt_gamma_add_one_div_gamma_add_half`: complex derivative identities.
+
+## References
+
+* Kunle Adegoke, Robert Frontczak, *Series associated with a forgotten identity of N\"orlund*,
+  arXiv:2410.22343 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,9 +196,9 @@ theorem genHarmonic_one (z : ℂ) : genHarmonic 1 z = analyticHarmonic z := (rfl
 private theorem polygamma_one_val_eq_zeta (m : ℕ) :
     polygamma (m + 1) 1 = (-1 : ℂ) ^ (m + 2) * (((m + 1).factorial : ℕ) : ℂ) *
       riemannZeta ((m + 2 : ℕ) : ℂ) := by
-  have hz1 : ∀ k : ℕ, (1 : ℂ) + k ≠ 0 := fun k hk ↦ by
+  have hz1 : ∀ k : ℕ, (1 : ℂ) ≠ -(k : ℂ) := fun k hk ↦ by
     have hr := congrArg _root_.Complex.re hk
-    simp only [add_re, one_re, natCast_re, zero_re] at hr
+    simp only [one_re, neg_re, natCast_re] at hr
     linarith [Nat.cast_nonneg (α := ℝ) k]
   have hp := (hasSum_polygamma (by omega : 1 ≤ m + 1) hz1).tsum_eq
   have hre : 1 < ((m + 2 : ℕ) : ℂ).re := by
@@ -202,7 +207,7 @@ private theorem polygamma_one_val_eq_zeta (m : ℕ) :
   rw [← hp, show m + 1 + 1 = m + 2 by omega,
     _root_.zeta_eq_tsum_one_div_nat_add_one_cpow hre, ← tsum_mul_left]
   refine tsum_congr fun k ↦ ?_
-  rw [cpow_natCast, add_comm (1 : ℂ) (k : ℂ), mul_div_assoc', mul_one]
+  rw [cpow_natCast, mul_div_assoc', mul_one]
 
 /-- At `z = 0`, `PaperLib.Complex.genHarmonic r 0 = 0` for every `r : ℕ`. -/
 @[simp, grind =]
@@ -284,10 +289,11 @@ theorem hasDerivAt_analyticHarmonic {z : ℂ} (hz : ∀ k : ℕ, z + 1 + k ≠ 0
     HasDerivAt analyticHarmonic (riemannZeta 2 - genHarmonic 2 z) z := by
   have hd : HasDerivAt (fun w : ℂ ↦ digamma (w + 1) + Real.eulerMascheroniConstant)
       (polygamma 1 (z + 1)) z := by
-    have hdiff : DifferentiableAt ℂ digamma (z + 1) := by
-      simpa [funext polygamma_zero] using differentiableAt_polygamma 0 hz
-    have hcomp := hdiff.hasDerivAt.comp z ((hasDerivAt_id' z).add_const (1 : ℂ))
-    rw [mul_one, ← polygamma_one] at hcomp
+    have hz' : ∀ m : ℕ, z + 1 ≠ -(m : ℂ) := fun m hm ↦ hz m (by linear_combination hm)
+    have hdg : HasDerivAt digamma (polygamma 1 (z + 1)) (z + 1) :=
+      polygamma_zero ▸ hasDerivAt_polygamma 0 hz'
+    have hcomp := hdg.comp z ((hasDerivAt_id' z).add_const (1 : ℂ))
+    rw [mul_one] at hcomp
     simpa using hcomp.add_const (Real.eulerMascheroniConstant : ℂ)
   rw [show analyticHarmonic = fun w : ℂ ↦ digamma (w + 1) + Real.eulerMascheroniConstant from
     funext analyticHarmonic_def]
@@ -308,10 +314,9 @@ theorem hasDerivAt_genHarmonic {r : ℕ} (hr : 1 ≤ r) {z : ℂ} (hz : ∀ k : 
   rcases r with _ | _ | m
   · omega
   · simpa [funext genHarmonic_one] using hasDerivAt_analyticHarmonic hz
-  · have hdiff : DifferentiableAt ℂ (polygamma (m + 1)) (z + 1) :=
-      differentiableAt_polygamma (m + 1) hz
-    have hcomp := hdiff.hasDerivAt.comp z ((hasDerivAt_id' z).add_const (1 : ℂ))
-    rw [mul_one, ← polygamma_succ] at hcomp
+  · have hz' : ∀ k : ℕ, z + 1 ≠ -(k : ℂ) := fun k hk ↦ hz k (by linear_combination hk)
+    have hcomp := (hasDerivAt_polygamma (m + 1) hz').comp z ((hasDerivAt_id' z).add_const (1 : ℂ))
+    rw [mul_one] at hcomp
     have hd := (hcomp.const_mul
       ((-1 : ℂ) ^ (m + 1) / (((m + 1).factorial : ℕ) : ℂ))).const_add
       (riemannZeta ((m + 2 : ℕ) : ℂ))

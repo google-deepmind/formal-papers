@@ -1091,18 +1091,18 @@ theorem dyadicSquarePow_le_of_subIntervals {d : ℕ} (hd : 1 ≤ d) {p : ℝ} (h
   rw [dyadicSquarePow_eq_gridAvg p F w hNF, dyadicSquarePow_eq_gridAvg p (F.image Φ) wΦ hNΦ]
   let i₀ : Fin d := ⟨0, hd⟩
   let eCoord : (Fin d → Fin (2 ^ N)) ≃ Fin (2 ^ N) × ({i : Fin d // i ≠ i₀} → Fin (2 ^ N)) :=
-    { toFun := fun x ↦ (x i₀, fun j ↦ x j.1)
+    { toFun := fun x ↦ (x i₀, fun j ↦ x j.val)
       invFun := fun p i ↦ if h : i = i₀ then p.1 else p.2 ⟨i, h⟩
       left_inv := fun x ↦ funext fun i ↦ by
         dsimp only; split_ifs with h
         · subst h; rfl
         · rfl
-      right_inv := fun ⟨x₀, x'⟩ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.2]) }
+      right_inv := fun ⟨x₀, x'⟩ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.property]) }
   rw [dyadicGridAvg_def, dyadicGridAvg_def, ← eCoord.symm.sum_comp, ← eCoord.symm.sum_comp,
     Fintype.sum_prod_type_right, Fintype.sum_prod_type_right, mul_sum, mul_sum, mul_sum]
   refine sum_le_sum fun x' _ ↦ ?_
   let g : DyadicRect d → Fin (2 ^ N) → ℝ := fun R x₀ ↦
-    if (∀ j : {i : Fin d // i ≠ i₀}, (R j.1).memGrid (x' j)) ∧ (Φ R i₀).memGrid x₀ then
+    if (∀ j : {i : Fin d // i ≠ i₀}, (R j.val).memGrid (x' j)) ∧ (Φ R i₀).memGrid x₀ then
       (w R * (Φ R).vol ^ (-(1 / p))) ^ r
     else 0
   have hg_nn : ∀ R ∈ F, ∀ x₀, 0 ≤ g R x₀ := fun R hR x₀ ↦ by
@@ -1124,9 +1124,9 @@ theorem dyadicSquarePow_le_of_subIntervals {d : ℕ} (hd : 1 ≤ d) {p : ℝ} (h
         (if R.memGrid (eCoord.symm (x₀, x')) then (w R) ^ 2 * R.vol ^ (-(2 / p)) else 0) ≤
           (2 : ℝ) ^ (2 * (m : ℝ) / p) * (dyadicMax (g R) x₀) ^ q := fun R hR ↦ by
       split_ifs with hmem
-      · have hrest_ok : ∀ j : {i : Fin d // i ≠ i₀}, (R j.1).memGrid (x' j) := fun j ↦ by
-          have := hmem j.1
-          simpa [eCoord, j.2] using this
+      · have hrest_ok : ∀ j : {i : Fin d // i ≠ i₀}, (R j.val).memGrid (x' j) := fun j ↦ by
+          have := hmem j.val
+          simpa [eCoord, j.property] using this
         have h0_ok : (R i₀).memGrid x₀ := by
           have := hmem i₀; simpa [eCoord] using this
         have havg_eq : dyadicIntervalAvg (R i₀) (g R) =
@@ -1225,13 +1225,13 @@ theorem dyadicSquarePow_le_of_subIntervals {d : ℕ} (hd : 1 ≤ d) {p : ℝ} (h
     rw [dyadicSqAt_def, sum_image (fun R₁ _ R₂ _ h ↦ hΦ_inj h)]
     refine sum_congr rfl fun R hR ↦ ?_
     have hmem_iff : (Φ R).memGrid (eCoord.symm (x₀, x')) ↔
-        (∀ j : {i : Fin d // i ≠ i₀}, (R j.1).memGrid (x' j)) ∧ (Φ R i₀).memGrid x₀ := by
+        (∀ j : {i : Fin d // i ≠ i₀}, (R j.val).memGrid (x' j)) ∧ (Φ R i₀).memGrid x₀ := by
       constructor
       · intro h
         refine ⟨fun j ↦ ?_, by simpa [eCoord] using h i₀⟩
-        have := h j.1
-        rw [hΦrest R j.1 j.2] at this
-        simpa [eCoord, j.2] using this
+        have := h j.val
+        rw [hΦrest R j.val j.property] at this
+        simpa [eCoord, j.property] using this
       · rintro ⟨hrest, h0⟩ i
         by_cases hi : i = i₀
         · subst hi; simpa [eCoord] using h0

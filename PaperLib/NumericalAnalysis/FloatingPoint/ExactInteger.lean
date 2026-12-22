@@ -62,6 +62,12 @@ precision-$p$ IEEE-754 floating-point grid (`FloatingPoint.IsBinaryFloat` and
   `FloatingPoint.abs_rnBinade_intQuantize_dot_sub_le_half_ulp`,
   `FloatingPoint.abs_rnBinade_intQuantize_dot_sub_le`, `FloatingPoint.rnDot_intQuantize_eq`,
   `FloatingPoint.abs_rnBinade_rnDot_intQuantize_sub_le`, `FloatingPoint.intQuantize_zpow_two_eq`.
+
+## References
+
+* Tomonori Kouya, *Ozaki Scheme II Is Fast on CPUs Too: Multiple-Precision Matrix Multiplication
+  on Intel AMX-INT8 and Arm SVE2-i8mm*, arXiv:2609.27831 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

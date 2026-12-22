@@ -320,8 +320,8 @@ theorem HasSubspaceCoherence.hasJointCoherence_mul_sqrt {μ₀ : ℝ}
     (h : M.HasSubspaceCoherence r μ₀) : M.HasJointCoherence r (μ₀ * Real.sqrt (r : ℝ)) := by
   rcases h with ⟨hμ₀, U, σ, V, hsvd, hU, hV⟩
   refine ⟨by positivity, U, σ, V, hsvd, fun i j ↦ ?_⟩
-  have hn₁ : (0 : ℝ) < n₁ := Nat.cast_pos.mpr (Nat.zero_lt_of_lt i.2)
-  have hn₂ : (0 : ℝ) < n₂ := Nat.cast_pos.mpr (Nat.zero_lt_of_lt j.2)
+  have hn₁ : (0 : ℝ) < n₁ := Nat.cast_pos.mpr (Nat.zero_lt_of_lt i.isLt)
+  have hn₂ : (0 : ℝ) < n₂ := Nat.cast_pos.mpr (Nat.zero_lt_of_lt j.isLt)
   have hcs : ((U * Vᵀ) i j) ^ 2 ≤ (U * Uᵀ) i i * (V * Vᵀ) j j := by
     simpa only [Matrix.mul_apply, Matrix.transpose_apply, sq] using
       Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun k ↦ U i k) (fun k ↦ V j k)
@@ -450,8 +450,8 @@ theorem hasJointCoherence_single_one_iff (i₀ : Fin n₁) (j₀ : Fin n₂) (μ
     (Matrix.single i₀ j₀ (1 : ℝ)).HasJointCoherence 1 μ₁ ↔
       Real.sqrt ((n₁ : ℝ) * (n₂ : ℝ)) ≤ μ₁ := by
   have hpos : 0 < Real.sqrt ((n₁ : ℝ) * (n₂ : ℝ)) := Real.sqrt_pos.mpr
-    (mul_pos (Nat.cast_pos.mpr (Nat.zero_lt_of_lt i₀.2))
-      (Nat.cast_pos.mpr (Nat.zero_lt_of_lt j₀.2)))
+    (mul_pos (Nat.cast_pos.mpr (Nat.zero_lt_of_lt i₀.isLt))
+      (Nat.cast_pos.mpr (Nat.zero_lt_of_lt j₀.isLt)))
   rw [(isPosCompactSVD_single_one i₀ j₀).hasJointCoherence_iff]
   refine ⟨fun ⟨_, hUV⟩ ↦ ?_, fun hle ↦ ⟨hpos.le.trans hle, fun i j ↦ ?_⟩⟩
   · have h0 := hUV i₀ j₀
@@ -617,7 +617,7 @@ theorem stiefelProj_def {N r : ℕ} (hr : r ≤ N) (g : Matrix.orthogonalGroup (
 /-- Continuity of `Matrix.stiefelProj`. -/
 @[fun_prop] theorem continuous_stiefelProj {N r : ℕ} (hr : r ≤ N) : Continuous (stiefelProj hr) :=
   continuous_matrix fun i k ↦
-    (continuous_apply (Fin.castLE hr k)).comp ((continuous_apply i).comp continuous_subtype_val)
+    (continuous_apply (Fin.castLE hr k)).comp ((continuous_apply i).comp continuous_subtypeVal)
 
 /-- Borel measurability of `Matrix.stiefelProj`. -/
 @[fun_prop] theorem measurable_stiefelProj {N r : ℕ} (hr : r ≤ N) : Measurable (stiefelProj hr) :=
@@ -626,7 +626,7 @@ theorem stiefelProj_def {N r : ℕ} (hr : r ≤ N) (g : Matrix.orthogonalGroup (
 /-- Every projected frame `stiefelProj hr g` has orthonormal columns (`Uᵀ * U = 1`). -/
 @[simp, grind =] theorem transpose_stiefelProj_mul_self {N r : ℕ} (hr : r ≤ N)
     (g : Matrix.orthogonalGroup (Fin N) ℝ) : (stiefelProj hr g)ᵀ * stiefelProj hr g = 1 := by
-  have hg := (Matrix.mem_orthogonalGroup_iff' (Fin N) ℝ).mp g.2
+  have hg := (Matrix.mem_orthogonalGroup_iff' (Fin N) ℝ).mp g.property
   ext k₁ k₂; have h12 := congrFun (congrFun hg (Fin.castLE hr k₁)) (Fin.castLE hr k₂)
   simp only [Matrix.mul_apply, Matrix.transpose_apply, stiefelProj_apply, Matrix.one_apply]
     at h12 ⊢

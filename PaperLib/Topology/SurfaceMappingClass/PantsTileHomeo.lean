@@ -185,11 +185,11 @@ theorem isLocalHomeomorph_proj : IsLocalHomeomorph R.proj := by
     · intro hw
       obtain ⟨x, hxU, rfl⟩ := hV_sub hw
       exact ⟨x, ⟨hxU, hw⟩, rfl⟩
-  let gC : C → R.proj '' C := fun x ↦ ⟨R.proj x.1, ⟨x.1, x.2, rfl⟩⟩
+  let gC : C → R.proj '' C := fun x ↦ ⟨R.proj x.val, ⟨x.val, x.property, rfl⟩⟩
   have hgC_cont : Continuous gC :=
-    (R.continuous_proj.comp continuous_subtype_val).subtype_mk _
+    (R.continuous_proj.comp continuous_subtypeVal).subtype_mk _
   have hgC_bij : Function.Bijective gC :=
-    ⟨fun x y h ↦ Subtype.ext (hInj_C x.2 y.2 (congrArg Subtype.val h)),
+    ⟨fun x y h ↦ Subtype.ext (hInj_C x.property y.property (congrArg Subtype.val h)),
      fun ⟨w, x, hx, hwx⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hwx⟩⟩
   let _ : CompactSpace C := isCompact_iff_compactSpace.1 hC_comp
   let eC : C ≃ₜ R.proj '' C :=
@@ -216,13 +216,13 @@ theorem isLocalHomeomorph_proj : IsLocalHomeomorph R.proj := by
     have hcont_rhs : ContinuousOn
         (fun w : ℍ ↦ if h : w ∈ R.proj '' C then (eC.symm ⟨w, h⟩ : P.GluedSpace)
           else P.mkGlued t) V := by
-      have hcont_sub : Continuous (fun w : V ↦ (eC.symm ⟨w.1, hsub w.2⟩ : P.GluedSpace)) :=
-        continuous_subtype_val.comp
-          (eC.symm.continuous.comp (continuous_subtype_val.subtype_mk _))
+      have hcont_sub : Continuous (fun w : V ↦ (eC.symm ⟨w.val, hsub w.property⟩ : P.GluedSpace)) :=
+        continuous_subtypeVal.comp
+          (eC.symm.continuous.comp (continuous_subtypeVal.subtype_mk _))
       rw [continuousOn_iff_continuous_domRestrict]
       refine hcont_sub.congr fun w ↦ ?_
       simp only [Set.domRestrict_apply]
-      rw [dite_eq_left (hsub w.2)]
+      rw [dite_eq_left (hsub w.property)]
     refine hcont_rhs.congr fun w hw ↦ ?_
     dsimp only
     rw [hinv_eq w hw, dite_eq_left (hsub hw)]

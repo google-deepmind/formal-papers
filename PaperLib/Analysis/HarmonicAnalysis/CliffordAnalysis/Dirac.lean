@@ -68,6 +68,11 @@ left/right differential recurrences and `k`-monogenicity.
   `PaperLib.CliffordAlgebra.iterated_rightDirac_polyCauchyKernel_sub`,
   `PaperLib.CliffordAlgebra.iterated_rightDirac_polyCauchyKernel_sub_eq_zero`: poly-Cauchy
   kernels, recurrence, and poly-monogenicity.
+
+## References
+
+* Weixiong Mai, Guokuan Shao, *On the Bergman kernel in weighted monogenic Bargmann-Fock
+  spaces*, arXiv:2109.15137 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

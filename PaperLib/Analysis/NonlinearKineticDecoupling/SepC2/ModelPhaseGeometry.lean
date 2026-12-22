@@ -1015,7 +1015,7 @@ theorem hypersurfaceDecouplingBound_trivial {ι : Type*} {d : ℕ} (S : Finset �
   · simp
   have hfin : ∀ c ∈ S,
       eLpNorm (f c : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal p) volume ≠ ⊤ :=
-    fun c _ ↦ ((f c).memLp (ENNReal.ofReal p) volume).eLpNorm_ne_top
+    fun c _ ↦ ((f c).eLpNorm_lt_top (ENNReal.ofReal p) volume).ne
   let q : ℝ := p / (p - 1)
   have hpq : p.HolderConjugate q := Real.holderConjugate_iff.mpr
     ⟨hp_gt, by dsimp [q]; field_simp [hp_pos.ne', (sub_pos.mpr hp_gt).ne']; ring⟩

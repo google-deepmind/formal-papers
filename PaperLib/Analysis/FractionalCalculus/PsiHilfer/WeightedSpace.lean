@@ -30,14 +30,22 @@ composition, power rules, and injectivity from classical Riemann–Liouville the
   `PaperLib.MeasureTheory.PsiRiemannLiouvilleIntegrable`,
   `PaperLib.MeasureTheory.unitalPsiRiemannLiouvilleIntegral`: left-sided $\Psi$-Riemann–Liouville
   fractional integral and its unital order-$0$ extension.
-- `PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral_comp_invFun`,
+- `PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_comp`,
+  `PaperLib.MeasureTheory.psiRiemannLiouvilleIntegrable_comp_iff`,
+  `PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral_comp_invFun`,
   `PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_sub_rpow`,
   `PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral_comp_of_memPsiWeightedContinuousOn`,
   `PaperLib.MeasureTheory.memPsiWeightedContinuousOn_psiRiemannLiouvilleIntegral`,
   `PaperLib.MeasureTheory.psiWeightedContinuousNorm_psiRiemannLiouvilleIntegral_le`,
   `PaperLib.MeasureTheory.memPsiWeightedContinuousOn_zero_psiRiemannLiouvilleIntegral`,
   `PaperLib.MeasureTheory.continuousOn_Icc_psiRiemannLiouvilleIntegral_of_lt`:
-  conjugation identity, power rule, semigroup law, boundedness, and smoothing.
+  conjugation identities, power rule, semigroup law, boundedness, and smoothing.
+
+## References
+
+* Kishor D. Kucche, Jyoti P. Kharade, *Global Existence and Ulam--Hyers Stability of
+  $\Psi$--Hilfer Fractional Differential Equations*, arXiv:1807.10105 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -149,6 +157,7 @@ theorem image_Ioo (hΨ : IsPsiScale Ψ a b) {t : ℝ} (ht : t ∈ Icc a b) :
 
 /-- Canonical right/left inverse $\Psi^{-1} : \mathbb{R} \to \mathbb{R}$ on $[\Psi(a), \Psi(b)]$,
 defined via `Function.invFunOn Ψ (Icc a b)`. -/
+@[expose]
 noncomputable def invFun (Ψ : ℝ → ℝ) (a b : ℝ) : ℝ → ℝ :=
   Function.invFunOn Ψ (Icc a b)
 
@@ -221,22 +230,24 @@ theorem invFun_mem_Ioo (hΨ : IsPsiScale Ψ a b) {t u : ℝ} (ht : t ∈ Icc a b
 theorem continuousOn_invFun (hΨ : IsPsiScale Ψ a b) :
     ContinuousOn (invFun Ψ a b) (Icc (Ψ a) (Ψ b)) := by
   let f : Icc a b → Icc (Ψ a) (Ψ b) :=
-    fun x ↦ ⟨Ψ x.1, hΨ.image_Icc ▸ mem_image_of_mem Ψ x.2⟩
+    fun x ↦ ⟨Ψ x.val, hΨ.image_Icc ▸ mem_image_of_mem Ψ x.property⟩
   have hf_bij : Function.Bijective f :=
-    ⟨fun x y h ↦ Subtype.ext (hΨ.injOn x.2 y.2 (congrArg Subtype.val h)),
-     fun y ↦ ⟨⟨invFun Ψ a b y.1, hΨ.invFun_mem_Icc y.2⟩, Subtype.ext (hΨ.apply_invFun y.2)⟩⟩
+    ⟨fun x y h ↦ Subtype.ext (hΨ.injOn x.property y.property (congrArg Subtype.val h)),
+     fun y ↦ ⟨⟨invFun Ψ a b y.val, hΨ.invFun_mem_Icc y.property⟩, Subtype.ext
+         (hΨ.apply_invFun y.property)⟩⟩
   have hf_cont : Continuous f :=
     Continuous.subtype_mk
-      (hΨ.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2) _
+      (hΨ.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property) _
   let e : Icc a b ≃ₜ Icc (Ψ a) (Ψ b) :=
     Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f hf_bij) hf_cont
-  have hcont : Continuous (fun y : Icc (Ψ a) (Ψ b) ↦ (e.symm y).1) :=
-    continuous_subtype_val.comp e.symm.continuous
+  have hcont : Continuous (fun y : Icc (Ψ a) (Ψ b) ↦ (e.symm y).val) :=
+    continuous_subtypeVal.comp e.symm.continuous
   rw [continuousOn_iff_continuous_domRestrict]
   refine hcont.congr fun y ↦ ?_
-  change (e.symm y).1 = invFun Ψ a b y.1
-  have hye : Ψ (e.symm y).1 = y.1 := congrArg Subtype.val (e.apply_symm_apply y)
-  exact hΨ.injOn (e.symm y).2 (hΨ.invFun_mem_Icc y.2) (hye.trans (hΨ.apply_invFun y.2).symm)
+  change (e.symm y).val = invFun Ψ a b y.val
+  have hye : Ψ (e.symm y).val = y.val := congrArg Subtype.val (e.apply_symm_apply y)
+  exact hΨ.injOn (e.symm y).property (hΨ.invFun_mem_Icc y.property) (hye.trans
+      (hΨ.apply_invFun y.property).symm)
 
 /-- Interior differentiability of $\Psi^{-1}$: for every $u \in (\Psi(a), \Psi(b))$,
 `HasDerivAt (invFun Ψ a b) (deriv Ψ (invFun Ψ a b u))⁻¹ u`. -/
@@ -574,6 +585,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 at $a$:
 $(I_{a^+}^{\mu; \Psi} h)(t) = \frac{1}{\Gamma(\mu)} \int_{(a, t)} \Psi'(\eta)
 (\Psi(t) - \Psi(\eta))^{\mu - 1} \bullet h(\eta)\,\mathrm{d}\eta$. -/
+@[expose]
 noncomputable def psiRiemannLiouvilleIntegral (Ψ : ℝ → ℝ) (μ a : ℝ) (h : ℝ → E) (t : ℝ) : E :=
   ∫ η in Ioo a t, ((deriv Ψ η * (Ψ t - Ψ η) ^ (μ - 1)) / Real.Gamma μ) • h η
 
@@ -583,6 +595,7 @@ lemma psiRiemannLiouvilleIntegral_def (Ψ : ℝ → ℝ) (μ a : ℝ) (h : ℝ �
       ∫ η in Ioo a t, ((deriv Ψ η * (Ψ t - Ψ η) ^ (μ - 1)) / Real.Gamma μ) • h η := by rfl
 
 /-- Integrability predicate for `PaperLib.MeasureTheory.psiRiemannLiouvilleIntegral`. -/
+@[expose]
 def PsiRiemannLiouvilleIntegrable (Ψ : ℝ → ℝ) (μ a : ℝ) (h : ℝ → E) (t : ℝ) : Prop :=
   IntegrableOn (fun η ↦ ((deriv Ψ η * (Ψ t - Ψ η) ^ (μ - 1)) / Real.Gamma μ) • h η) (Ioo a t)
 
@@ -652,6 +665,69 @@ theorem psiRiemannLiouvilleIntegral_congr {Ψ : ℝ → ℝ} {μ a t : ℝ} {f g
     psiRiemannLiouvilleIntegral Ψ μ a f t = psiRiemannLiouvilleIntegral Ψ μ a g t :=
   setIntegral_congr_fun measurableSet_Ioo fun η hη ↦ by rw [h hη]
 
+/-- Local congruence of `PsiRiemannLiouvilleIntegrable` when scales agree on $[a, t]$ and
+integrands agree on $(a, t)$. -/
+theorem psiRiemannLiouvilleIntegrable_congr_scale {Ψ₁ Ψ₂ : ℝ → ℝ} {μ a t : ℝ} {f₁ f₂ : ℝ → E}
+    (hΨ : EqOn Ψ₁ Ψ₂ (Icc a t)) (hf : EqOn f₁ f₂ (Ioo a t)) :
+    PsiRiemannLiouvilleIntegrable Ψ₁ μ a f₁ t ↔ PsiRiemannLiouvilleIntegrable Ψ₂ μ a f₂ t := by
+  rcases le_or_gt t a with hle | hat
+  · rw [psiRiemannLiouvilleIntegrable_iff, psiRiemannLiouvilleIntegrable_iff,
+      Ioo_eq_empty_of_le hle]
+    exact iff_of_true integrableOn_empty integrableOn_empty
+  · rw [psiRiemannLiouvilleIntegrable_iff, psiRiemannLiouvilleIntegrable_iff]
+    refine integrableOn_congr_fun (fun η hη ↦ ?_) measurableSet_Ioo
+    have hΨ_oo := hΨ.mono Ioo_subset_Icc_self
+    rw [hΨ_oo.deriv isOpen_Ioo hη, hΨ ⟨hat.le, le_rfl⟩, hΨ_oo hη, hf hη]
+
+/-- Local congruence of `psiRiemannLiouvilleIntegral` when scales agree on $[a, t]$ and
+integrands agree on $(a, t)$. -/
+theorem psiRiemannLiouvilleIntegral_congr_scale {Ψ₁ Ψ₂ : ℝ → ℝ} {μ a t : ℝ} {f₁ f₂ : ℝ → E}
+    (hΨ : EqOn Ψ₁ Ψ₂ (Icc a t)) (hf : EqOn f₁ f₂ (Ioo a t)) :
+    psiRiemannLiouvilleIntegral Ψ₁ μ a f₁ t = psiRiemannLiouvilleIntegral Ψ₂ μ a f₂ t := by
+  rcases le_or_gt t a with hle | hat
+  · rw [psiRiemannLiouvilleIntegral_of_le hle, psiRiemannLiouvilleIntegral_of_le hle]
+  · rw [psiRiemannLiouvilleIntegral_def, psiRiemannLiouvilleIntegral_def]
+    refine setIntegral_congr_fun measurableSet_Ioo fun η hη ↦ ?_
+    have hΨ_oo := hΨ.mono Ioo_subset_Icc_self
+    rw [hΨ_oo.deriv isOpen_Ioo hη, hΨ ⟨hat.le, le_rfl⟩, hΨ_oo hη, hf hη]
+
+/-- **General Jacobian integrability conjugation**: for $a \le t$ and a continuous scale $\Psi$
+on $[a, t]$ differentiable on $(a, t)$ with $\Psi' > 0$ on $(a, t)$,
+$F \circ \Psi$ is $\Psi$-Riemann–Liouville integrable at $(\mu, a, t)$ iff $F$ is classically
+Riemann–Liouville integrable at $(\mu, \Psi(a), \Psi(t))$. -/
+theorem psiRiemannLiouvilleIntegrable_comp_iff {Ψ : ℝ → ℝ} {μ a t : ℝ} {F : ℝ → E}
+    (hat : a ≤ t) (hΨ_cont : ContinuousOn Ψ (Icc a t))
+    (hΨ_diff : DifferentiableOn ℝ Ψ (Ioo a t)) (hΨ_pos : ∀ η ∈ Ioo a t, 0 < deriv Ψ η) :
+    PsiRiemannLiouvilleIntegrable Ψ μ a (F ∘ Ψ) t ↔
+      RiemannLiouvilleIntegrable μ (Ψ a) F (Ψ t) := by
+  have hΨ_mono : StrictMonoOn Ψ (Icc a t) :=
+    strictMonoOn_of_deriv_pos (convex_Icc a t) hΨ_cont (by rwa [interior_Icc])
+  have hder : ∀ η ∈ Ioo a t, HasDerivWithinAt Ψ (deriv Ψ η) (Ioo a t) η := fun η hη ↦
+    (hΨ_diff.differentiableAt (Ioo_mem_nhds hη.1 hη.2)).hasDerivAt.hasDerivWithinAt
+  rw [riemannLiouvilleIntegrable_iff, ← hΨ_cont.image_Ioo_of_strictMonoOn hat hΨ_mono,
+    integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo hder
+      (hΨ_mono.mono Ioo_subset_Icc_self).injOn, psiRiemannLiouvilleIntegrable_iff]
+  refine integrableOn_congr_fun (fun η hη ↦ ?_) measurableSet_Ioo
+  rw [abs_of_pos (hΨ_pos η hη), smul_smul, Function.comp_apply, mul_div_assoc]
+
+/-- **General Jacobian integral conjugation**: for $a \le t$ and a continuous scale $\Psi$ on
+$[a, t]$ differentiable on $(a, t)$ with $\Psi' > 0$ on $(a, t)$,
+$(I_{a^+}^{\mu; \Psi} (F \circ \Psi))(t) = (I_{\Psi(a)^+}^\mu F)(\Psi(t))$. -/
+theorem psiRiemannLiouvilleIntegral_comp {Ψ : ℝ → ℝ} {μ a t : ℝ} {F : ℝ → E}
+    (hat : a ≤ t) (hΨ_cont : ContinuousOn Ψ (Icc a t))
+    (hΨ_diff : DifferentiableOn ℝ Ψ (Ioo a t)) (hΨ_pos : ∀ η ∈ Ioo a t, 0 < deriv Ψ η) :
+    psiRiemannLiouvilleIntegral Ψ μ a (F ∘ Ψ) t =
+      riemannLiouvilleIntegral μ (Ψ a) F (Ψ t) := by
+  have hΨ_mono : StrictMonoOn Ψ (Icc a t) :=
+    strictMonoOn_of_deriv_pos (convex_Icc a t) hΨ_cont (by rwa [interior_Icc])
+  have hder : ∀ η ∈ Ioo a t, HasDerivWithinAt Ψ (deriv Ψ η) (Ioo a t) η := fun η hη ↦
+    (hΨ_diff.differentiableAt (Ioo_mem_nhds hη.1 hη.2)).hasDerivAt.hasDerivWithinAt
+  rw [riemannLiouvilleIntegral_def, ← hΨ_cont.image_Ioo_of_strictMonoOn hat hΨ_mono,
+    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hder
+      (hΨ_mono.mono Ioo_subset_Icc_self).injOn, psiRiemannLiouvilleIntegral_def]
+  refine setIntegral_congr_fun measurableSet_Ioo fun η hη ↦ ?_
+  rw [abs_of_pos (hΨ_pos η hη), smul_smul, Function.comp_apply, mul_div_assoc]
+
 /-- **Change-of-variables integrability conjugation**: for $t \in [a, b]$,
 $h$ is $\Psi$-Riemann–Liouville integrable at $(\mu, a, t)$ iff $h \circ \Psi^{-1}$ is
 Riemann–Liouville integrable at $(\mu, \Psi(a), \Psi(t))$. -/
@@ -659,14 +735,13 @@ theorem psiRiemannLiouvilleIntegrable_iff_comp_invFun {Ψ : ℝ → ℝ} {μ a b
     (hΨ : IsPsiScale Ψ a b) (ht : t ∈ Icc a b) :
     PsiRiemannLiouvilleIntegrable Ψ μ a h t ↔
       RiemannLiouvilleIntegrable μ (Ψ a) (h ∘ IsPsiScale.invFun Ψ a b) (Ψ t) := by
-  rw [psiRiemannLiouvilleIntegrable_iff, riemannLiouvilleIntegrable_iff, ← hΨ.image_Ioo ht]
-  have hsub : Ioo a t ⊆ Icc a b := fun η hη ↦ ⟨hη.1.le, hη.2.le.trans ht.2⟩
-  rw [integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioo
-    (fun η hη ↦ (hΨ.hasDerivWithinAt η (hsub hη)).mono hsub) (hΨ.injOn.mono hsub)]
-  refine integrableOn_congr_fun (fun η hη ↦ ?_) measurableSet_Ioo
-  have hη_cc : η ∈ Icc a b := hsub hη
-  rw [abs_of_pos (hΨ.deriv_pos η hη_cc), Function.comp_apply, hΨ.invFun_apply hη_cc, smul_smul,
-    mul_div_assoc']
+  have hsub_oo : Ioo a t ⊆ Ioo a b := Ioo_subset_Ioo_right ht.2
+  rw [← psiRiemannLiouvilleIntegrable_comp_iff ht.1
+    (hΨ.continuousOn.mono (Icc_subset_Icc_right ht.2))
+    (fun η hη ↦ (hΨ.hasDerivAt_of_mem_Ioo (hsub_oo hη)).differentiableAt.differentiableWithinAt)
+    (fun η hη ↦ hΨ.deriv_pos η (Ioo_subset_Icc_self (hsub_oo hη)))]
+  exact psiRiemannLiouvilleIntegrable_congr_scale (eqOn_refl Ψ _) fun η hη ↦ by
+    simp only [Function.comp_apply, hΨ.invFun_apply ⟨hη.1.le, hη.2.le.trans ht.2⟩]
 
 /-- **Change-of-variables integral conjugation**: for $t \in [a, b]$,
 $(I_{a^+}^{\mu; \Psi} h)(t) = (I_{\Psi(a)^+}^\mu (h \circ \Psi^{-1}))(\Psi(t))$. -/
@@ -675,14 +750,13 @@ theorem psiRiemannLiouvilleIntegral_eq_riemannLiouvilleIntegral_comp_invFun
     (hΨ : IsPsiScale Ψ a b) (ht : t ∈ Icc a b) :
     psiRiemannLiouvilleIntegral Ψ μ a h t =
       riemannLiouvilleIntegral μ (Ψ a) (h ∘ IsPsiScale.invFun Ψ a b) (Ψ t) := by
-  rw [psiRiemannLiouvilleIntegral_def, riemannLiouvilleIntegral_def, ← hΨ.image_Ioo ht]
-  have hsub : Ioo a t ⊆ Icc a b := fun η hη ↦ ⟨hη.1.le, hη.2.le.trans ht.2⟩
-  rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-    (fun η hη ↦ (hΨ.hasDerivWithinAt η (hsub hη)).mono hsub) (hΨ.injOn.mono hsub)]
-  refine setIntegral_congr_fun measurableSet_Ioo fun η hη ↦ ?_
-  have hη_cc : η ∈ Icc a b := hsub hη
-  rw [abs_of_pos (hΨ.deriv_pos η hη_cc), Function.comp_apply, hΨ.invFun_apply hη_cc, smul_smul,
-    mul_div_assoc']
+  have hsub_oo : Ioo a t ⊆ Ioo a b := Ioo_subset_Ioo_right ht.2
+  rw [← psiRiemannLiouvilleIntegral_comp ht.1
+    (hΨ.continuousOn.mono (Icc_subset_Icc_right ht.2))
+    (fun η hη ↦ (hΨ.hasDerivAt_of_mem_Ioo (hsub_oo hη)).differentiableAt.differentiableWithinAt)
+    (fun η hη ↦ hΨ.deriv_pos η (Ioo_subset_Icc_self (hsub_oo hη)))]
+  exact psiRiemannLiouvilleIntegral_congr_scale (eqOn_refl Ψ _) fun η hη ↦ by
+    simp only [Function.comp_apply, hΨ.invFun_apply ⟨hη.1.le, hη.2.le.trans ht.2⟩]
 
 /-- Linearity (addition) of `psiRiemannLiouvilleIntegral`. -/
 theorem psiRiemannLiouvilleIntegral_add {Ψ : ℝ → ℝ} {μ a t : ℝ} {f g : ℝ → E}

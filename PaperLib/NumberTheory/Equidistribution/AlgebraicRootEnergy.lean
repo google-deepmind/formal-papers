@@ -48,6 +48,8 @@ discrepancy bounds.
   1627–1654.
 - C. Favre and J. Rivera-Letelier, *Équidistribution quantitative des points de petite hauteur sur
   la droite projective*, Math. Ann. **335** (2006), 311–361.
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -324,17 +326,17 @@ end AlgebraicRoots
 section JensenIntegrals
 
 private lemma integrable_log_norm_eval_unitAddCircle (p : ℂ[X]) :
-    Integrable (fun θ : UnitAddCircle ↦ Real.log ‖p.eval (fourier 1 θ)‖) volume := by
+    Integrable (fun θ : UnitAddCircle ↦ Real.log ‖p.eval (AddCircle.fourier 1 θ)‖) volume := by
   refine ⟨(Real.measurable_log.comp
-    (p.continuous.comp (fourier 1).continuous).norm.measurable).aestronglyMeasurable, ?_⟩
+    (p.continuous.comp (AddCircle.fourier 1).continuous).norm.measurable).aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_def, ← UnitAddCircle.lintegral_preimage 0, zero_add]
   have hint := p.intervalIntegrable_mahlerMeasure.comp_mul_left (c := 2 * Real.pi)
     eNorm_ne_top eNorm_ne_top
   simp only [zero_div, div_self Real.two_pi_pos.ne',
     intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one] at hint
   refine lt_of_eq_of_lt (lintegral_congr fun x ↦ ?_) hint.2
-  have hcoe : (fourier 1 (x : UnitAddCircle) : ℂ) = circleMap 0 1 (2 * Real.pi * x) := by
-    rw [fourier_coe_apply, circleMap]
+  have hcoe : (AddCircle.fourier 1 (x : UnitAddCircle) : ℂ) = circleMap 0 1 (2 * Real.pi * x) := by
+    rw [AddCircle.fourier_coe_apply, circleMap]
     simp only [Int.cast_one, mul_one, Complex.ofReal_one, div_one, zero_add, one_mul,
       Complex.ofReal_mul, Complex.ofReal_ofNat]
     congr 1; ring
@@ -343,7 +345,8 @@ private lemma integrable_log_norm_eval_unitAddCircle (p : ℂ[X]) :
 /-- Integrability of $\theta \mapsto \log \|a - \varepsilon e^{2\pi i \theta}\|$ on
 `UnitAddCircle` for any $a \in \mathbb{C}$ and $\varepsilon > 0$. -/
 theorem integrable_log_norm_sub_mul_fourier (a : ℂ) {ε : ℝ} (hε : 0 < ε) :
-    Integrable (fun θ : UnitAddCircle ↦ Real.log ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖) volume := by
+    Integrable (fun θ : UnitAddCircle ↦ Real.log ‖a -
+        (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖) volume := by
   have hε0 : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hε.ne'
   let p : ℂ[X] := C (-(ε : ℂ)) * (X + C (-a / (ε : ℂ)))
   have heval : ∀ u : ℂ, p.eval u = a - (ε : ℂ) * u := fun u ↦ by
@@ -355,21 +358,22 @@ theorem integrable_log_norm_sub_mul_fourier (a : ℂ) {ε : ℝ} (hε : 0 < ε) 
 $\int_{\mathbb{R}/\mathbb{Z}} \log \|a - \varepsilon e^{2\pi i \theta}\| \, d\theta =
 \log \max(\|a\|, \varepsilon)$. -/
 theorem integral_log_norm_sub_mul_fourier (a : ℂ) {ε : ℝ} (hε : 0 < ε) :
-    ∫ θ : UnitAddCircle, Real.log ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖ = Real.log (max ‖a‖ ε) := by
+    ∫ θ : UnitAddCircle, Real.log ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ =
+        Real.log (max ‖a‖ ε) := by
   have hε0 : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hε.ne'
   let p : ℂ[X] := C (-(ε : ℂ)) * (X + C (-a / (ε : ℂ)))
   have heval : ∀ u : ℂ, p.eval u = a - (ε : ℂ) * u := fun u ↦ by
     simp only [p, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X]
     field_simp [hε0]; ring
   have hpre := AddCircle.intervalIntegral_preimage (T := (1 : ℝ)) 0
-    (fun θ : UnitAddCircle ↦ Real.log ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖)
+    (fun θ : UnitAddCircle ↦ Real.log ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖)
   rw [zero_add] at hpre
   have hint_eq : (∫ t in (0 : ℝ)..1,
-      Real.log ‖a - (ε : ℂ) * (fourier 1 (t : UnitAddCircle) : ℂ)‖) =
+      Real.log ‖a - (ε : ℂ) * (AddCircle.fourier 1 (t : UnitAddCircle) : ℂ)‖) =
       ∫ t in (0 : ℝ)..1, Real.log ‖p.eval (circleMap 0 1 (2 * Real.pi * t))‖ := by
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
     rw [← heval]; congr 3
-    rw [fourier_coe_apply, circleMap, zero_add, Complex.ofReal_one, div_one, one_mul]
+    rw [AddCircle.fourier_coe_apply, circleMap, zero_add, Complex.ofReal_one, div_one, one_mul]
     congr 1; push_cast; ring
   have hcomp := intervalIntegral.integral_comp_mul_left
     (fun θ : ℝ ↦ Real.log ‖p.eval (circleMap 0 1 θ)‖)
@@ -396,13 +400,13 @@ theorem integral_log_norm_sub_mul_fourier (a : ℂ) {ε : ℝ} (hε : 0 < ε) :
 /-- Integrability of $\theta \mapsto \log \|a - e^{2\pi i \theta}\|$ on `UnitAddCircle` for any
 $a \in \mathbb{C}$. -/
 theorem integrable_log_norm_sub_fourier (a : ℂ) :
-    Integrable (fun θ : UnitAddCircle ↦ Real.log ‖a - (fourier 1 θ : ℂ)‖) volume := by
+    Integrable (fun θ : UnitAddCircle ↦ Real.log ‖a - (AddCircle.fourier 1 θ : ℂ)‖) volume := by
   simpa using integrable_log_norm_sub_mul_fourier a zero_lt_one
 
 /-- Unit-radius Jensen circle potential integral:
 $\int_{\mathbb{R}/\mathbb{Z}} \log \|a - e^{2\pi i \theta}\| \, d\theta = \log^+ \|a\|$. -/
 theorem integral_log_norm_sub_fourier (a : ℂ) :
-    ∫ θ : UnitAddCircle, Real.log ‖a - (fourier 1 θ : ℂ)‖ = Real.posLog ‖a‖ := by
+    ∫ θ : UnitAddCircle, Real.log ‖a - (AddCircle.fourier 1 θ : ℂ)‖ = Real.posLog ‖a‖ := by
   have h := integral_log_norm_sub_mul_fourier a zero_lt_one
   simp only [Complex.ofReal_one, one_mul] at h
   rw [h, ← log_max_one_norm_eq_posLog, max_comm]
@@ -418,13 +422,13 @@ pushforward of `AddCircle.haarAddCircle` along
 `θ ↦ Complex.orthonormalBasisOneI.repr (fourier 1 θ)`. -/
 def unitCirclePlanarHaar : Measure (EuclideanSpace ℝ (Fin 2)) :=
   (AddCircle.haarAddCircle : Measure UnitAddCircle).map
-    (fun θ ↦ Complex.orthonormalBasisOneI.repr (fourier 1 θ))
+    (fun θ ↦ Complex.orthonormalBasisOneI.repr (AddCircle.fourier 1 θ))
 
 /-- Definitional unfolding of `PaperLib.TorusEquidistribution.unitCirclePlanarHaar`. -/
 theorem unitCirclePlanarHaar_def :
     unitCirclePlanarHaar =
       (AddCircle.haarAddCircle : Measure UnitAddCircle).map
-        (fun θ ↦ Complex.orthonormalBasisOneI.repr (fourier 1 θ)) := by
+        (fun θ ↦ Complex.orthonormalBasisOneI.repr (AddCircle.fourier 1 θ)) := by
   rfl
 
 /-- Smeared Galois-orbit probability measure on `EuclideanSpace ℝ (Fin 2)` at radius `ε`, obtained
@@ -434,7 +438,7 @@ def smearedOrbitMeasure (ξ : ℂ) (ε : ℝ) : Measure (EuclideanSpace ℝ (Fin
   (((minpoly ℚ ξ).aroots ℂ).toFinset.card : ℝ≥0∞)⁻¹ •
     ∑ β ∈ ((minpoly ℚ ξ).aroots ℂ).toFinset,
       (AddCircle.haarAddCircle : Measure UnitAddCircle).map
-        (fun θ ↦ Complex.orthonormalBasisOneI.repr (β + (ε : ℂ) * (fourier 1 θ : ℂ)))
+        (fun θ ↦ Complex.orthonormalBasisOneI.repr (β + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)))
 
 /-- Definitional unfolding of `PaperLib.TorusEquidistribution.smearedOrbitMeasure`. -/
 theorem smearedOrbitMeasure_def (ξ : ℂ) (ε : ℝ) :
@@ -443,7 +447,7 @@ theorem smearedOrbitMeasure_def (ξ : ℂ) (ε : ℝ) :
         ∑ β ∈ ((minpoly ℚ ξ).aroots ℂ).toFinset,
           (AddCircle.haarAddCircle : Measure UnitAddCircle).map
             (fun θ ↦
-              Complex.orthonormalBasisOneI.repr (β + (ε : ℂ) * (fourier 1 θ : ℂ))) := by
+              Complex.orthonormalBasisOneI.repr (β + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ))) := by
   rfl
 
 private lemma volume_unitAddCircle_eq_haar :
@@ -451,14 +455,14 @@ private lemma volume_unitAddCircle_eq_haar :
   simp [AddCircle.volume_eq_smul_haarAddCircle]
 
 private def rootCircleMap (β : ℂ) (ε : ℝ) (θ : UnitAddCircle) : EuclideanSpace ℝ (Fin 2) :=
-  Complex.orthonormalBasisOneI.repr (β + (ε : ℂ) * (fourier 1 θ : ℂ))
+  Complex.orthonormalBasisOneI.repr (β + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ))
 
 private def rootCircleMeasure (β : ℂ) (ε : ℝ) : Measure (EuclideanSpace ℝ (Fin 2)) :=
   (AddCircle.haarAddCircle : Measure UnitAddCircle).map (rootCircleMap β ε)
 
 private lemma continuous_rootCircleMap (β : ℂ) (ε : ℝ) : Continuous (rootCircleMap β ε) :=
   Complex.orthonormalBasisOneI.repr.continuous.comp
-    (continuous_const.add (continuous_const.mul (fourier 1).continuous))
+    (continuous_const.add (continuous_const.mul (AddCircle.fourier 1).continuous))
 
 private lemma measurable_rootCircleMap (β : ℂ) (ε : ℝ) : Measurable (rootCircleMap β ε) :=
   (continuous_rootCircleMap β ε).measurable
@@ -467,11 +471,11 @@ private lemma dist_rootCircleMap_eq (x : EuclideanSpace ℝ (Fin 2)) (β : ℂ) 
     (θ : UnitAddCircle) :
     dist x (rootCircleMap β ε θ) =
       ‖(Complex.orthonormalBasisOneI.repr.symm x - β) -
-        (ε : ℂ) * (fourier 1 θ : ℂ)‖ := by
+        (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ := by
   have hsub : x - rootCircleMap β ε θ =
       Complex.orthonormalBasisOneI.repr
         ((Complex.orthonormalBasisOneI.repr.symm x - β) -
-          (ε : ℂ) * (fourier 1 θ : ℂ)) := by
+          (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)) := by
     apply Complex.orthonormalBasisOneI.repr.symm.injective
     simp [rootCircleMap, sub_sub]
   rw [dist_eq_norm, hsub, Complex.orthonormalBasisOneI.repr.norm_map]
@@ -480,10 +484,11 @@ private lemma injective_rootCircleMap (β : ℂ) {ε : ℝ} (hε : ε ≠ 0) :
     Function.Injective (rootCircleMap β ε) := by
   intro θ₁ θ₂ h
   have h1 := Complex.orthonormalBasisOneI.repr.injective h
-  have h2 : (ε : ℂ) * (fourier 1 θ₁ : ℂ) = (ε : ℂ) * (fourier 1 θ₂ : ℂ) := add_left_cancel h1
-  have h3 : (fourier 1 θ₁ : ℂ) = (fourier 1 θ₂ : ℂ) :=
+  have h2 : (ε : ℂ) * (AddCircle.fourier 1 θ₁ : ℂ) = (ε : ℂ) * (AddCircle.fourier 1 θ₂ : ℂ) :=
+      add_left_cancel h1
+  have h3 : (AddCircle.fourier 1 θ₁ : ℂ) = (AddCircle.fourier 1 θ₂ : ℂ) :=
     mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hε) h2
-  rw [fourier_one, fourier_one] at h3
+  rw [AddCircle.fourier_one, AddCircle.fourier_one] at h3
   exact AddCircle.injective_toCircle one_ne_zero (Subtype.ext h3)
 
 private lemma rootCircleMeasure_zero_one_eq : rootCircleMeasure 0 1 = unitCirclePlanarHaar := by
@@ -574,10 +579,10 @@ theorem noAtoms_unitCirclePlanarHaar : NoAtoms unitCirclePlanarHaar := by
 theorem ae_norm_eq_one_unitCirclePlanarHaar : ∀ᵐ x ∂unitCirclePlanarHaar, ‖x‖ = 1 := by
   rw [unitCirclePlanarHaar_def,
     ae_map_iff (by fun_prop : Measurable fun θ : UnitAddCircle ↦
-      Complex.orthonormalBasisOneI.repr (fourier 1 θ)).aemeasurable
+      Complex.orthonormalBasisOneI.repr (AddCircle.fourier 1 θ)).aemeasurable
       (measurableSet_eq_fun continuous_norm.measurable measurable_const)]
   exact ae_of_all _ fun θ ↦ by
-    rw [Complex.orthonormalBasisOneI.repr.norm_map, fourier_one, Circle.norm_coe]
+    rw [Complex.orthonormalBasisOneI.repr.norm_map, AddCircle.fourier_one, Circle.norm_coe]
 
 /-- `unitCirclePlanarHaar` is supported inside `Metric.closedBall 0 R` for any `1 ≤ R`. -/
 theorem unitCirclePlanarHaar_compl_closedBall_eq_zero {R : ℝ} (hR : 1 ≤ R) :
@@ -641,10 +646,12 @@ theorem smearedOrbitMeasure_compl_closedBall_eq_zero (ξ : ℂ) (ε : ℝ) {R : 
       ext θ; simp only [Set.mem_preimage, Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right,
         Set.mem_empty_iff_false, iff_false, not_not, rootCircleMap,
         Complex.orthonormalBasisOneI.repr.norm_map]
-      calc ‖β + (ε : ℂ) * (fourier 1 θ : ℂ)‖ ≤ ‖β‖ + ‖(ε : ℂ) * (fourier 1 θ : ℂ)‖ :=
+      calc ‖β + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ ≤
+          ‖β‖ + ‖(ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ :=
             norm_add_le _ _
         _ = ‖β‖ + |ε| := by
-            rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, fourier_one, Circle.norm_coe,
+            rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, AddCircle.fourier_one,
+                Circle.norm_coe,
               mul_one]
         _ ≤ R := hR β hβ
     rw [hpre, measure_empty]
@@ -686,32 +693,33 @@ private lemma abs_log_eq_two_mul_posLog_sub_log (r : ℝ) :
   · rw [abs_of_nonpos h, max_eq_left h]; ring
 
 private lemma integral_abs_log_norm_sub_mul_fourier_le (a : ℂ) {ε : ℝ} (hε : 0 < ε) :
-    ∫ θ : UnitAddCircle, |Real.log ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖| ≤
+    ∫ θ : UnitAddCircle, |Real.log ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖| ≤
       2 * Real.posLog (‖a‖ + ε) - Real.log ε := by
   have hint_log := integrable_log_norm_sub_mul_fourier a hε
   have hcont_pos : Continuous (fun θ : UnitAddCircle ↦
-      Real.posLog ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖) :=
+      Real.posLog ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖) :=
     (Real.continuous_posLog.comp (by fun_prop))
   have hint_pos : Integrable (fun θ : UnitAddCircle ↦
-      Real.posLog ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖) volume :=
+      Real.posLog ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖) volume :=
     hcont_pos.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hfn_eq : (fun θ : UnitAddCircle ↦ |Real.log ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖|) =
-      fun θ ↦ 2 * Real.posLog ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖ -
-        Real.log ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖ := by
+  have hfn_eq : (fun θ : UnitAddCircle ↦ |Real.log ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖|) =
+      fun θ ↦ 2 * Real.posLog ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ -
+        Real.log ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ := by
     ext θ; exact abs_log_eq_two_mul_posLog_sub_log _
   rw [hfn_eq, integral_sub (hint_pos.const_mul 2) hint_log, integral_const_mul,
     integral_log_norm_sub_mul_fourier a hε]
-  have hpos_le : ∫ θ : UnitAddCircle, Real.posLog ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖ ≤
+  have hpos_le : ∫ θ : UnitAddCircle, Real.posLog ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ ≤
       Real.posLog (‖a‖ + ε) := by
     have hprob : (∫ _ : UnitAddCircle, Real.posLog (‖a‖ + ε)) = Real.posLog (‖a‖ + ε) := by
       simp [integral_const, Measure.real_def, volume_unitAddCircle_eq_haar]
     rw [← hprob]
     refine integral_mono hint_pos (integrable_const _) fun θ ↦ ?_
-    refine Real.posLog_le_posLog (by linarith [norm_nonneg (a - (ε : ℂ) * (fourier 1 θ : ℂ))]) ?_
-    calc ‖a - (ε : ℂ) * (fourier 1 θ : ℂ)‖
-        ≤ ‖a‖ + ‖(ε : ℂ) * (fourier 1 θ : ℂ)‖ := norm_sub_le _ _
+    refine Real.posLog_le_posLog (by linarith [norm_nonneg (a -
+        (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ))]) ?_
+    calc ‖a - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖
+        ≤ ‖a‖ + ‖(ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ := norm_sub_le _ _
       _ = ‖a‖ + ε := by
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hε, fourier_one,
+          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hε, AddCircle.fourier_one,
             Circle.norm_coe, mul_one]
   linarith [Real.log_le_log hε (le_max_right ‖a‖ ε)]
 
@@ -742,10 +750,12 @@ private lemma integrable_log_dist_rootCircleMeasure (β₁ β₂ : ℂ) (ε₁ :
         (measurableSet_le continuous_norm.measurable measurable_const)]
       exact ae_of_all _ fun θ ↦ by
         dsimp only [rootCircleMap]; rw [Complex.orthonormalBasisOneI.repr.norm_map]
-        calc ‖β₁ + (ε₁ : ℂ) * (fourier 1 θ : ℂ)‖ ≤ ‖β₁‖ + ‖(ε₁ : ℂ) * (fourier 1 θ : ℂ)‖ :=
+        calc ‖β₁ + (ε₁ : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ ≤
+            ‖β₁‖ + ‖(ε₁ : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ :=
               norm_add_le _ _
           _ = ‖β₁‖ + |ε₁| := by
-              rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, fourier_one, Circle.norm_coe,
+              rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, AddCircle.fourier_one,
+                  Circle.norm_coe,
                 mul_one]
     have hmeas2 : Measurable (Function.uncurry fun x y : EuclideanSpace ℝ (Fin 2) ↦
         ‖Real.log (dist x y)‖) := (Real.measurable_log.comp continuous_dist.measurable).norm
@@ -776,7 +786,8 @@ private lemma integrable_log_dist_rootCircleMeasure (β₁ β₂ : ℂ) (ε₁ :
 private lemma integral_log_dist_rootCircleMeasure (β₁ β₂ : ℂ) (ε₁ : ℝ) {ε₂ : ℝ} (hε₂ : 0 < ε₂) :
     ∫ p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2), Real.log (dist p.1 p.2)
         ∂((rootCircleMeasure β₁ ε₁).prod (rootCircleMeasure β₂ ε₂)) =
-      ∫ θ : UnitAddCircle, Real.log (max ‖(β₁ - β₂) + (ε₁ : ℂ) * (fourier 1 θ : ℂ)‖ ε₂) := by
+      ∫ θ : UnitAddCircle, Real.log (max ‖(β₁ - β₂) +
+          (ε₁ : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ ε₂) := by
   have : IsProbabilityMeasure (rootCircleMeasure β₁ ε₁) :=
     isProbabilityMeasure_rootCircleMeasure β₁ ε₁
   have : IsProbabilityMeasure (rootCircleMeasure β₂ ε₂) :=
@@ -863,7 +874,7 @@ private lemma integral_log_dist_unitCirclePlanarHaar_eq_zero :
     ∫ p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2), Real.log (dist p.1 p.2)
       ∂(unitCirclePlanarHaar.prod unitCirclePlanarHaar) = 0 := by
   rw [← rootCircleMeasure_zero_one_eq, integral_log_dist_rootCircleMeasure 0 0 1 zero_lt_one]
-  refine integral_eq_zero_of_ae (ae_of_all _ fun θ ↦ ?_); simp [Circle.norm_coe]
+  refine integral_eq_zero_of_ae (ae_of_all _ fun θ ↦ ?_); simp
 
 private lemma integral_log_dist_rootCircleMeasure_unitCirclePlanarHaar_le (β : ℂ) {ε : ℝ}
     (hε : 0 < ε) :
@@ -875,25 +886,26 @@ private lemma integral_log_dist_rootCircleMeasure_unitCirclePlanarHaar_le (β : 
     simp [integral_const, Measure.real_def, volume_unitAddCircle_eq_haar]
   rw [← hprob]
   have hcont : Continuous (fun θ : UnitAddCircle ↦
-      Real.log (max ‖(β - 0) + (ε : ℂ) * (fourier 1 θ : ℂ)‖ 1)) :=
+      Real.log (max ‖(β - 0) + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ 1)) :=
     Real.continuousOn_log.comp_continuous (by fun_prop) fun _ ↦
       ne_of_gt (lt_of_lt_of_le zero_lt_one (le_max_right _ _))
   refine integral_mono
     (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
     (integrable_const _) fun θ ↦ ?_
   rw [sub_zero, max_comm, log_max_one_norm_eq_posLog]
-  have hnorm : ‖β + (ε : ℂ) * (fourier 1 θ : ℂ)‖ ≤ (1 + ε) * max 1 ‖β‖ := by
-    calc ‖β + (ε : ℂ) * (fourier 1 θ : ℂ)‖
-        ≤ ‖β‖ + ‖(ε : ℂ) * (fourier 1 θ : ℂ)‖ := norm_add_le _ _
+  have hnorm : ‖β + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ ≤ (1 + ε) * max 1 ‖β‖ := by
+    calc ‖β + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖
+        ≤ ‖β‖ + ‖(ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ := norm_add_le _ _
       _ = ‖β‖ + ε := by
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hε, fourier_one,
+          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hε, AddCircle.fourier_one,
             Circle.norm_coe, mul_one]
       _ ≤ max 1 ‖β‖ + ε * max 1 ‖β‖ := by
           gcongr; exacts [le_max_right _ _, le_mul_of_one_le_right hε.le (le_max_left _ _)]
       _ = (1 + ε) * max 1 ‖β‖ := by ring
-  calc Real.posLog ‖β + (ε : ℂ) * (fourier 1 θ : ℂ)‖
+  calc Real.posLog ‖β + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖
       ≤ Real.posLog ((1 + ε) * max 1 ‖β‖) :=
-        Real.posLog_le_posLog (by linarith [norm_nonneg (β + (ε : ℂ) * (fourier 1 θ : ℂ))]) hnorm
+        Real.posLog_le_posLog (by linarith [norm_nonneg (β +
+            (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ))]) hnorm
     _ ≤ Real.posLog (1 + ε) + Real.posLog (max 1 ‖β‖) := Real.posLog_mul
     _ = Real.log (1 + ε) + Real.posLog ‖β‖ := by
         rw [Real.posLog_eq_log (by rw [abs_of_pos (by linarith)]; linarith),
@@ -909,10 +921,10 @@ private lemma integral_log_dist_rootCircleMeasure_self (β : ℂ) {ε : ℝ} (h�
       Real.log ε := by
   rw [integral_log_dist_rootCircleMeasure β β ε hε]
   have hconst : (fun θ : UnitAddCircle ↦
-      Real.log (max ‖(β - β) + (ε : ℂ) * (fourier 1 θ : ℂ)‖ ε)) = fun _ ↦ Real.log ε := by
+      Real.log (max ‖(β - β) + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ ε)) = fun _ ↦ Real.log ε := by
     ext θ
     rw [sub_self, zero_add, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hε,
-      fourier_one, Circle.norm_coe, mul_one, max_self]
+      AddCircle.fourier_one, Circle.norm_coe, mul_one, max_self]
   rw [hconst]
   simp [integral_const, Measure.real_def, volume_unitAddCircle_eq_haar]
 
@@ -923,11 +935,11 @@ private lemma log_norm_sub_le_integral_log_dist_rootCircleMeasure {β γ : ℂ} 
         ∂((rootCircleMeasure β ε).prod (rootCircleMeasure γ ε)) := by
   rw [integral_log_dist_rootCircleMeasure β γ ε hε]
   have hcont : Continuous (fun θ : UnitAddCircle ↦
-      Real.log (max ‖(β - γ) + (ε : ℂ) * (fourier 1 θ : ℂ)‖ ε)) := by
+      Real.log (max ‖(β - γ) + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ ε)) := by
     refine Real.continuousOn_log.comp_continuous (by fun_prop) fun θ ↦ ?_
     exact ne_of_gt (lt_of_lt_of_le hε (le_max_right _ _))
   have hint_max : Integrable (fun θ : UnitAddCircle ↦
-      Real.log (max ‖(β - γ) + (ε : ℂ) * (fourier 1 θ : ℂ)‖ ε)) volume :=
+      Real.log (max ‖(β - γ) + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ ε)) volume :=
     hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hnorm_pos : 0 < ‖β - γ‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
   rcases le_or_gt ‖β - γ‖ ε with hle | hgt
@@ -940,15 +952,15 @@ private lemma log_norm_sub_le_integral_log_dist_rootCircleMeasure {β γ : ℂ} 
     rw [norm_neg, max_eq_left hgt.le] at hj
     rw [← hj]
     refine integral_mono (integrable_log_norm_sub_mul_fourier (-(β - γ)) hε) hint_max fun θ ↦ ?_
-    have hnorm_eq : ‖-(β - γ) - (ε : ℂ) * (fourier 1 θ : ℂ)‖ =
-        ‖(β - γ) + (ε : ℂ) * (fourier 1 θ : ℂ)‖ := by
+    have hnorm_eq : ‖-(β - γ) - (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ =
+        ‖(β - γ) + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ := by
       rw [← norm_neg]; congr 1; ring
     rw [hnorm_eq]
-    have hpos_pt : 0 < ‖(β - γ) + (ε : ℂ) * (fourier 1 θ : ℂ)‖ := by
-      have h := norm_sub_le ((β - γ) + (ε : ℂ) * (fourier 1 θ : ℂ))
-        ((ε : ℂ) * (fourier 1 θ : ℂ))
+    have hpos_pt : 0 < ‖(β - γ) + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ)‖ := by
+      have h := norm_sub_le ((β - γ) + (ε : ℂ) * (AddCircle.fourier 1 θ : ℂ))
+        ((ε : ℂ) * (AddCircle.fourier 1 θ : ℂ))
       rw [add_sub_cancel_right, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hε,
-        fourier_one, Circle.norm_coe, mul_one, ← fourier_one] at h
+        AddCircle.fourier_one, Circle.norm_coe, mul_one, ← AddCircle.fourier_one] at h
       linarith
     exact Real.log_le_log hpos_pt (le_max_left _ _)
 
@@ -1114,18 +1126,18 @@ private lemma integral_trigPolyHarmonicLift_unitCirclePlanarHaar (b : ℤ → �
   have hcont := (PaperLib.Fourier.trigPolyHarmonicLift_contDiff b S).continuous
   rw [unitCirclePlanarHaar_def]
   have him := integral_map (μ := (AddCircle.haarAddCircle : Measure UnitAddCircle))
-    (φ := fun θ : UnitAddCircle ↦ Complex.orthonormalBasisOneI.repr (fourier 1 θ))
+    (φ := fun θ : UnitAddCircle ↦ Complex.orthonormalBasisOneI.repr (AddCircle.fourier 1 θ))
     (f := PaperLib.Fourier.trigPolyHarmonicLift b S)
     (by fun_prop : Measurable fun θ : UnitAddCircle ↦
-      Complex.orthonormalBasisOneI.repr (fourier 1 θ)).aemeasurable
+      Complex.orthonormalBasisOneI.repr (AddCircle.fourier 1 θ)).aemeasurable
     hcont.aestronglyMeasurable
   rw [him, ← volume_unitAddCircle_eq_haar]
   have hcomp : (fun θ : UnitAddCircle ↦ PaperLib.Fourier.trigPolyHarmonicLift b S
-      (Complex.orthonormalBasisOneI.repr (fourier 1 θ))) =
-      fun θ : UnitAddCircle ↦ PaperLib.Fourier.trigPolyEval b S (fourier 1 θ) := by
+      (Complex.orthonormalBasisOneI.repr (AddCircle.fourier 1 θ))) =
+      fun θ : UnitAddCircle ↦ PaperLib.Fourier.trigPolyEval b S (AddCircle.fourier 1 θ) := by
     ext θ
-    have hnorm : ‖Complex.orthonormalBasisOneI.repr (fourier 1 θ)‖ = 1 := by
-      rw [Complex.orthonormalBasisOneI.repr.norm_map, fourier_one, Circle.norm_coe]
+    have hnorm : ‖Complex.orthonormalBasisOneI.repr (AddCircle.fourier 1 θ)‖ = 1 := by
+      rw [Complex.orthonormalBasisOneI.repr.norm_map, AddCircle.fourier_one, Circle.norm_coe]
     rw [PaperLib.Fourier.trigPolyHarmonicLift_eq_trigPolyEval_on_unitCircle b S hnorm,
       Complex.orthonormalBasisOneI.repr.symm_apply_apply]
   rw [hcomp]; exact PaperLib.Fourier.integral_trigPolyEval_unitCircle b hS
@@ -1247,7 +1259,7 @@ private lemma abs_lift_avg_sub_smeared_le {ξ : ℂ} (hξ : IsAlgebraic ℚ ξ) 
       dsimp only [rootCircleMap]
       rw [dist_eq_norm, ← map_sub, Complex.orthonormalBasisOneI.repr.norm_map,
         sub_add_cancel_left, norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_pos hε_pos, fourier_one, Circle.norm_coe, mul_one]
+        abs_of_pos hε_pos, AddCircle.fourier_one, Circle.norm_coe, mul_one]
     have hlip := PaperLib.Fourier.abs_trigPolyHarmonicLift_sub_le b S
       (Complex.orthonormalBasisOneI.repr β) (rootCircleMap β ε θ)
     rw [hM_norm, hdist] at hlip; refine hlip.trans_eq ?_; field_simp [Real.pi_ne_zero]; ring

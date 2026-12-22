@@ -349,21 +349,22 @@ private lemma bipartite_card_filter_biUnion {V : Type*} [DecidableEq V] {G : Sim
 private lemma bipartite_induce_left_right {V : Type*} [DecidableEq V] {G : SimpleGraph V}
     {X Y S : Finset V} (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V)) (hSX : S ⊆ X) :
     (G.induce ((S ∪ Y : Finset V) : Set V)).IsBipartiteWith
-      ((Finset.univ.filter fun u : ((S ∪ Y : Finset V) : Set V) ↦ u.1 ∈ S : Finset _) : Set _)
-      ((Finset.univ.filter fun u : ((S ∪ Y : Finset V) : Set V) ↦ u.1 ∈ Y : Finset _) : Set _) := by
+      ((Finset.univ.filter fun u : ((S ∪ Y : Finset V) : Set V) ↦ u.val ∈ S : Finset _) : Set _)
+      ((Finset.univ.filter fun u :
+          ((S ∪ Y : Finset V) : Set V) ↦ u.val ∈ Y : Finset _) : Set _) := by
   refine ⟨Set.disjoint_left.mpr fun u huS huY ↦ Set.disjoint_left.mp hbip.disjoint
     (hSX (Finset.mem_filter.mp huS).2) (Finset.mem_filter.mp huY).2, fun u v hadj ↦ ?_⟩
   rcases hbip.mem_of_adj hadj with ⟨huX, hvY⟩ | ⟨huY, hvX⟩
   · exact Or.inl ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      (Finset.mem_union.mp u.2).resolve_right (Set.disjoint_left.mp hbip.disjoint huX)⟩,
+      (Finset.mem_union.mp u.property).resolve_right (Set.disjoint_left.mp hbip.disjoint huX)⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvY⟩⟩
   · exact Or.inr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, huY⟩, Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, (Finset.mem_union.mp v.2).resolve_right
+      ⟨Finset.mem_univ _, (Finset.mem_union.mp v.property).resolve_right
         (Set.disjoint_left.mp hbip.disjoint hvX)⟩⟩
 
 private lemma card_filter_mem_union_left {V : Type*} [DecidableEq V] (S Y : Finset V) :
-    #(Finset.univ.filter fun u : ((S ∪ Y : Finset V) : Set V) ↦ u.1 ∈ S) = #S :=
-  Finset.card_bij (fun u _ ↦ u.1) (fun _ hu ↦ (Finset.mem_filter.mp hu).2)
+    #(Finset.univ.filter fun u : ((S ∪ Y : Finset V) : Set V) ↦ u.val ∈ S) = #S :=
+  Finset.card_bij (fun u _ ↦ u.val) (fun _ hu ↦ (Finset.mem_filter.mp hu).2)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦
       ⟨⟨x, Finset.mem_union_left Y hx⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, rfl⟩)
 
@@ -403,7 +404,7 @@ theorem IsBipartiteWith.edgeMatchingCount_eq_sum_powersetCard {V : Type*} [Finty
     obtain ⟨e, he, hxe⟩ := Finset.mem_biUnion.mp hxU
     obtain ⟨_, _, rfl⟩ := Finset.mem_map.mp he
     obtain ⟨u, _, rfl⟩ := Sym2.mem_map.mp (Sym2.mem_toFinset.mp hxe)
-    exact (Finset.mem_union.mp u.2).resolve_right (Finset.disjoint_left.mp hdisj hxX)
+    exact (Finset.mem_union.mp u.property).resolve_right (Finset.disjoint_left.mp hdisj hxX)
   · intro M hM
     obtain ⟨hM_mem, hfM⟩ := Finset.mem_filter.mp hM
     have hM' := isEdgeMatching_iff_card.mp (mem_edgeMatchings_iff.mp hM_mem)
@@ -417,7 +418,7 @@ theorem IsBipartiteWith.edgeMatchingCount_eq_sum_powersetCard {V : Type*} [Finty
       fun e he ↦ by induction e using Sym2.ind with
         | _ u v => exact ⟨s(⟨u, hmem_SY _ he u (by simp)⟩, ⟨v, hmem_SY _ he v (by simp)⟩), rfl⟩
     let N : Finset (Sym2 ((S ∪ Y : Finset V) : Set V)) :=
-      M.attach.image fun e ↦ (hM_sub e.1 e.2).choose
+      M.attach.image fun e ↦ (hM_sub e.val e.property).choose
     have hN_map : N.map inc.sym2Map = M := Finset.ext fun e ↦ by
       simp only [Finset.mem_map, N, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
       refine ⟨fun ⟨_, ⟨a, ha, he'⟩, hm⟩ ↦ ?_,
@@ -434,24 +435,24 @@ theorem IsBipartiteWith.edgeMatchingCount_eq_sum_powersetCard {V : Type*} [Finty
 /-- Every left vertex `x ∈ X` has a unique matched partner `y ∈ Y` in any `#X`-edge matching. -/
 theorem IsBipartiteWith.existsUnique_partner {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y : Finset V} (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V))
-    (M : G.edgeMatchings #X) (x : X) : ∃! y : Y, s(x.1, y.1) ∈ M.1 := by
+    (M : G.edgeMatchings #X) (x : X) : ∃! y : Y, s(x.val, y.val) ∈ M.val := by
   have hdisj : Disjoint X Y := Finset.disjoint_coe.mp hbip.disjoint
-  have hM := mem_edgeMatchings_iff.mp M.2
+  have hM := mem_edgeMatchings_iff.mp M.property
   have hM' := isEdgeMatching_iff_card.mp hM
-  have hfilt_eq : X.filter (fun z ↦ z ∈ M.1.biUnion Sym2.toFinset) = X :=
+  have hfilt_eq : X.filter (fun z ↦ z ∈ M.val.biUnion Sym2.toFinset) = X :=
     Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _)
       (by rw [bipartite_card_filter_biUnion hbip hM])
-  have hxU : x.1 ∈ M.1.biUnion Sym2.toFinset :=
-    (Finset.mem_filter.mp (by rw [hfilt_eq]; exact x.2)).2
+  have hxU : x.val ∈ M.val.biUnion Sym2.toFinset :=
+    (Finset.mem_filter.mp (by rw [hfilt_eq]; exact x.property)).2
   obtain ⟨e, he, hxe⟩ := Finset.mem_biUnion.mp hxU
   obtain ⟨x', _, y, hy, rfl⟩ := bipartite_edge_mem_iff hbip (hM'.1 e he)
-  have hxy : s(x.1, y) ∈ M.1 := by
+  have hxy : s(x.val, y) ∈ M.val := by
     rwa [(Sym2.mem_iff.mp (Sym2.mem_toFinset.mp hxe)).resolve_right
-      fun h ↦ Finset.disjoint_left.mp hdisj x.2 (h ▸ hy)]
+      fun h ↦ Finset.disjoint_left.mp hdisj x.property (h ▸ hy)]
   refine ⟨⟨y, hy⟩, hxy, fun ⟨y', hy'⟩ he' ↦ by_contra fun hne ↦ ?_⟩
-  have hene : s(x.1, y') ≠ s(x.1, y) := fun h ↦
+  have hene : s(x.val, y') ≠ s(x.val, y) := fun h ↦
     (Sym2.eq_iff.mp h).elim (fun ⟨_, h2⟩ ↦ hne (Subtype.ext h2))
-      (fun ⟨h1, _⟩ ↦ Finset.disjoint_left.mp hdisj x.2 (h1 ▸ hy))
+      (fun ⟨h1, _⟩ ↦ Finset.disjoint_left.mp hdisj x.property (h1 ▸ hy))
   exact Finset.disjoint_left.mp (hM'.2.1 he' hxy hene)
     (Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)) (Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _))
 
@@ -460,33 +461,34 @@ bijectively to adjacency-respecting injections `f : X → Y`. -/
 noncomputable def IsBipartiteWith.edgeMatchingsEquivInjections {V : Type*} [Fintype V]
     [DecidableEq V] {G : SimpleGraph V} {X Y : Finset V}
     (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V)) :
-    G.edgeMatchings #X ≃ {f : X → Y // Function.Injective f ∧ ∀ x : X, G.Adj x.1 (f x).1} where
+    G.edgeMatchings #X ≃ {f : X → Y // Function.Injective f ∧ ∀ x : X, G.Adj x.val (f x).val} where
   toFun M :=
     ⟨fun x ↦ (hbip.existsUnique_partner M x).choose,
       fun x₁ x₂ hfx ↦ by_contra fun hne ↦ by
         have hdisj : Disjoint X Y := Finset.disjoint_coe.mp hbip.disjoint
-        have hM' := isEdgeMatching_iff_card.mp (mem_edgeMatchings_iff.mp M.2)
+        have hM' := isEdgeMatching_iff_card.mp (mem_edgeMatchings_iff.mp M.property)
         let y : Y := (hbip.existsUnique_partner M x₁).choose
-        have he₁ : s(x₁.1, y.1) ∈ M.1 := (hbip.existsUnique_partner M x₁).choose_spec.1
-        have he₂ : s(x₂.1, y.1) ∈ M.1 := by
+        have he₁ : s(x₁.val, y.val) ∈ M.val := (hbip.existsUnique_partner M x₁).choose_spec.1
+        have he₂ : s(x₂.val, y.val) ∈ M.val := by
           have h2 := (hbip.existsUnique_partner M x₂).choose_spec.1
           rwa [show (hbip.existsUnique_partner M x₂).choose = y from hfx.symm] at h2
-        have hene : s(x₁.1, y.1) ≠ s(x₂.1, y.1) := fun h ↦ (Sym2.eq_iff.mp h).elim
+        have hene : s(x₁.val, y.val) ≠ s(x₂.val, y.val) := fun h ↦ (Sym2.eq_iff.mp h).elim
           (fun ⟨h1, _⟩ ↦ hne (Subtype.ext h1))
-          (fun ⟨h1, _⟩ ↦ Finset.disjoint_left.mp hdisj x₁.2 (h1 ▸ y.2))
+          (fun ⟨h1, _⟩ ↦ Finset.disjoint_left.mp hdisj x₁.property (h1 ▸ y.property))
         exact Finset.disjoint_left.mp (hM'.2.1 he₁ he₂ hene)
           (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _))
           (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _)),
-      fun x ↦ (isEdgeMatching_iff_card.mp (mem_edgeMatchings_iff.mp M.2)).1 _
+      fun x ↦ (isEdgeMatching_iff_card.mp (mem_edgeMatchings_iff.mp M.property)).1 _
         (hbip.existsUnique_partner M x).choose_spec.1⟩
   invFun f :=
-    ⟨Finset.univ.image fun x : X ↦ s(x.1, (f.1 x).1), by
+    ⟨Finset.univ.image fun x : X ↦ s(x.val, (f.val x).val), by
       have hdisj : Disjoint X Y := Finset.disjoint_coe.mp hbip.disjoint
       rw [mem_edgeMatchings_iff, isEdgeMatching_iff_card]
-      refine ⟨fun e he ↦ by obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp he; exact f.2.2 x,
+      refine ⟨fun e he ↦ by obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp he; exact f.property.2 x,
         fun e₁ h₁ e₂ h₂ hne ↦ ?_, Finset.card_image_of_injective _ (fun x₁ x₂ h ↦
           (Sym2.eq_iff.mp h).elim (fun ⟨h1, _⟩ ↦ Subtype.ext h1)
-            (fun ⟨h1, _⟩ ↦ (Finset.disjoint_left.mp hdisj x₁.2 (h1 ▸ (f.1 x₂).2)).elim))
+            (fun ⟨h1, _⟩ ↦ (Finset.disjoint_left.mp hdisj x₁.property (h1 ▸
+                (f.val x₂).property)).elim))
           |>.trans (by simp)⟩
       obtain ⟨x₁, _, rfl⟩ := Finset.mem_image.mp h₁
       obtain ⟨x₂, _, rfl⟩ := Finset.mem_image.mp h₂
@@ -495,24 +497,24 @@ noncomputable def IsBipartiteWith.edgeMatchingsEquivInjections {V : Type*} [Fint
       rcases Sym2.mem_iff.mp (Sym2.mem_toFinset.mp hv₁) with rfl | rfl <;>
         rcases Sym2.mem_iff.mp (Sym2.mem_toFinset.mp hv₂) with h | h
       · exact hxne (Subtype.ext h)
-      · exact Finset.disjoint_left.mp hdisj x₁.2 (h ▸ (f.1 x₂).2)
-      · exact Finset.disjoint_left.mp hdisj x₂.2 (h ▸ (f.1 x₁).2)
-      · exact hxne (f.2.1 (Subtype.ext h))⟩
+      · exact Finset.disjoint_left.mp hdisj x₁.property (h ▸ (f.val x₂).property)
+      · exact Finset.disjoint_left.mp hdisj x₂.property (h ▸ (f.val x₁).property)
+      · exact hxne (f.property.1 (Subtype.ext h))⟩
   left_inv M := Subtype.ext <| Finset.ext fun e ↦ by
-    have hM' := isEdgeMatching_iff_card.mp (mem_edgeMatchings_iff.mp M.2)
+    have hM' := isEdgeMatching_iff_card.mp (mem_edgeMatchings_iff.mp M.property)
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
     refine ⟨fun ⟨x, hx⟩ ↦ hx ▸ (hbip.existsUnique_partner M x).choose_spec.1, fun he ↦ ?_⟩
     obtain ⟨x, hx, y, hy, rfl⟩ := bipartite_edge_mem_iff hbip (hM'.1 e he)
     exact ⟨⟨x, hx⟩, by rw [← (hbip.existsUnique_partner M ⟨x, hx⟩).choose_spec.2 ⟨y, hy⟩ he]⟩
   right_inv f := Subtype.ext <| funext fun x ↦
-    ((hbip.existsUnique_partner _ x).choose_spec.2 (f.1 x)
+    ((hbip.existsUnique_partner _ x).choose_spec.2 (f.val x)
       (Finset.mem_image.mpr ⟨x, Finset.mem_univ _, rfl⟩)).symm
 
 /-- Number of `#X`-edge matchings equals the cardinality of adjacency-respecting injections. -/
 theorem IsBipartiteWith.edgeMatchingCount_card_left {V : Type*} [Fintype V] {G : SimpleGraph V}
     {X Y : Finset V} (hbip : G.IsBipartiteWith (X : Set V) (Y : Set V)) :
     G.edgeMatchingCount #X =
-      Nat.card {f : X → Y // Function.Injective f ∧ ∀ x : X, G.Adj x.1 (f x).1} := by
+      Nat.card {f : X → Y // Function.Injective f ∧ ∀ x : X, G.Adj x.val (f x).val} := by
   classical
   rw [edgeMatchingCount_eq_card_edgeMatchings, ← Fintype.card_coe, Nat.card_eq_fintype_card]
   exact Fintype.card_congr hbip.edgeMatchingsEquivInjections
@@ -524,12 +526,12 @@ theorem IsBipartiteWith.edgeMatchingCount_card_left_le_prod_degree {V : Type*} [
     G.edgeMatchingCount #X ≤ ∏ x ∈ X, G.degree x := by
   classical
   rw [hbip.edgeMatchingCount_card_left, Nat.card_eq_fintype_card]
-  let φ : {f : X → Y // Function.Injective f ∧ ∀ x : X, G.Adj x.1 (f x).1} →
-      (∀ x : X, G.neighborFinset x.1) :=
-    fun f x ↦ ⟨(f.1 x).1, (G.mem_neighborFinset x.1 (f.1 x).1).mpr (f.2.2 x)⟩
+  let φ : {f : X → Y // Function.Injective f ∧ ∀ x : X, G.Adj x.val (f x).val} →
+      (∀ x : X, G.neighborFinset x.val) :=
+    fun f x ↦ ⟨(f.val x).val, (G.mem_neighborFinset x.val (f.val x).val).mpr (f.property.2 x)⟩
   have hφ : Function.Injective φ := fun _ _ h ↦ Subtype.ext <| funext fun x ↦
-    Subtype.ext (congrArg (fun u : G.neighborFinset x.1 ↦ u.1) (congrFun h x))
-  calc Fintype.card _ ≤ Fintype.card (∀ x : X, G.neighborFinset x.1) :=
+    Subtype.ext (congrArg (fun u : G.neighborFinset x.val ↦ u.val) (congrFun h x))
+  calc Fintype.card _ ≤ Fintype.card (∀ x : X, G.neighborFinset x.val) :=
         Fintype.card_le_of_injective φ hφ
     _ = ∏ x ∈ X, G.degree x := by
         rw [Fintype.card_pi]; simp_rw [Fintype.card_coe, G.card_neighborFinset_eq_degree]
@@ -546,12 +548,12 @@ theorem IsBipartiteWith.edgeMatchingCount_le_degreeElemSymm {V : Type*} [Fintype
   rw [← (card_filter_mem_union_left S Y).trans hScard]
   have hbip' := bipartite_induce_left_right hbip hSX
   refine hbip'.edgeMatchingCount_card_left_le_prod_degree.trans
-    (Finset.prod_bij (fun u _ ↦ u.1) (fun _ hu ↦ (Finset.mem_filter.mp hu).2)
+    (Finset.prod_bij (fun u _ ↦ u.val) (fun _ hu ↦ (Finset.mem_filter.mp hu).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦
         ⟨⟨x, Finset.mem_union_left Y hx⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, rfl⟩)
       fun u hu ↦ ?_).le
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  exact Finset.card_bij (fun w _ ↦ w.1)
+  exact Finset.card_bij (fun w _ ↦ w.val)
     (fun w hw ↦ (G.mem_neighborFinset _ _).mpr (((G.induce _).mem_neighborFinset _ _).mp hw))
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun w hw ↦ ⟨⟨w, Finset.mem_union_right S
@@ -703,7 +705,7 @@ private lemma edgeMatchingCount_sigmaGraph_fin {n : ℕ} {W : Fin n → Type*} [
         (⟨p.1, Nat.lt_succ_of_le (Nat.lt_succ_iff.mp
           (Finset.mem_range.mp (Finset.mem_sigma.mp hp).1))⟩ : Fin (ℓ + 1))
         (fun i ↦ ⟨(p.2 i : ℕ), Nat.lt_succ_of_le
-          ((Nat.lt_succ_iff.mp (p.2 i).2).trans (Nat.sub_le ℓ p.1))⟩) (eOpt.symm j)) ?_ ?_ ?_ ?_
+          ((Nat.lt_succ_iff.mp (p.2 i).isLt).trans (Nat.sub_le ℓ p.1))⟩) (eOpt.symm j)) ?_ ?_ ?_ ?_
     · rintro ⟨k, c⟩ hp
       obtain ⟨hk, hc⟩ := Finset.mem_sigma.mp hp
       have hk_le : k ≤ ℓ := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
@@ -711,7 +713,7 @@ private lemma edgeMatchingCount_sigmaGraph_fin {n : ℕ} {W : Fin n → Type*} [
       let val : Option (Fin n) → ℕ := Option.elim' k fun i ↦ (c i : ℕ)
       have hsum : ∑ j : Fin (n + 1), Fin.val (Option.elim' (⟨k, Nat.lt_succ_of_le hk_le⟩ :
           Fin (ℓ + 1)) (fun i ↦ (⟨(c i : ℕ), Nat.lt_succ_of_le
-            ((Nat.lt_succ_iff.mp (c i).2).trans (Nat.sub_le ℓ k))⟩ : Fin (ℓ + 1)))
+            ((Nat.lt_succ_iff.mp (c i).isLt).trans (Nat.sub_le ℓ k))⟩ : Fin (ℓ + 1)))
           (eOpt.symm j)) = ∑ x : Option (Fin n), val x :=
         (Fintype.sum_equiv eOpt val _ fun x ↦ by cases x <;> simp [val]).symm
       rw [hsum, Fintype.sum_option]
@@ -730,7 +732,7 @@ private lemma edgeMatchingCount_sigmaGraph_fin {n : ℕ} {W : Fin n → Type*} [
             (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
         omega
       refine ⟨⟨(c (eOpt none) : ℕ), fun i ↦ ⟨(c (eOpt (some i)) : ℕ), Nat.lt_succ_of_le (hle i)⟩⟩,
-        Finset.mem_sigma.mpr ⟨Finset.mem_range.mpr (c (eOpt none)).2,
+        Finset.mem_sigma.mpr ⟨Finset.mem_range.mpr (c (eOpt none)).isLt,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
             change ∑ i, (c (eOpt (some i)) : ℕ) = ℓ - (c (eOpt none) : ℕ); omega⟩⟩,
         funext fun j ↦ ?_⟩
@@ -744,7 +746,7 @@ private lemma edgeMatchingCount_sigmaGraph_fin {n : ℕ} {W : Fin n → Type*} [
           (⟨k, Nat.lt_succ_of_le (Nat.lt_succ_iff.mp
             (Finset.mem_range.mp (Finset.mem_sigma.mp hp).1))⟩ : Fin (ℓ + 1))
           (fun i ↦ (⟨(c i : ℕ), Nat.lt_succ_of_le
-            ((Nat.lt_succ_iff.mp (c i).2).trans (Nat.sub_le ℓ k))⟩ : Fin (ℓ + 1)))
+            ((Nat.lt_succ_iff.mp (c i).isLt).trans (Nat.sub_le ℓ k))⟩ : Fin (ℓ + 1)))
           (eOpt.symm j))) = ∏ x : Option (Fin n), term x :=
         (Fintype.prod_equiv eOpt term _ fun x ↦ by cases x <;> simp [term, G']).symm
       rw [hprod, Fintype.prod_option]; rfl
@@ -792,11 +794,11 @@ theorem edgeMatchingCount_completeBipartiteGraph {α β : Type*} [Fintype α] [F
     Finset.sum_const, Finset.card_powersetCard, smul_eq_mul,
     show #X = Fintype.card α by simp [X], mul_assoc]
   obtain ⟨hSX, hScard⟩ := Finset.mem_powersetCard.mp hS
-  let S' : Finset ((S ∪ Y : Finset (α ⊕ β)) : Set (α ⊕ β)) := Finset.univ.filter fun u ↦ u.1 ∈ S
-  let Y' : Finset ((S ∪ Y : Finset (α ⊕ β)) : Set (α ⊕ β)) := Finset.univ.filter fun u ↦ u.1 ∈ Y
+  let S' : Finset ((S ∪ Y : Finset (α ⊕ β)) : Set (α ⊕ β)) := Finset.univ.filter fun u ↦ u.val ∈ S
+  let Y' : Finset ((S ∪ Y : Finset (α ⊕ β)) : Set (α ⊕ β)) := Finset.univ.filter fun u ↦ u.val ∈ Y
   have hS'_card : #S' = ℓ := (card_filter_mem_union_left S Y).trans hScard
   have hY'_card : #Y' = Fintype.card β :=
-    (Finset.card_bij (fun u _ ↦ u.1) (fun _ hu ↦ (Finset.mem_filter.mp hu).2)
+    (Finset.card_bij (fun u _ ↦ u.val) (fun _ hu ↦ (Finset.mem_filter.mp hu).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun y hy ↦
         ⟨⟨y, Finset.mem_union_right S hy⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩, rfl⟩)).trans
@@ -805,14 +807,15 @@ theorem edgeMatchingCount_completeBipartiteGraph {α β : Type*} [Fintype α] [F
     Nat.card_eq_fintype_card]
   have hadj_all : ∀ (x : S') (y : Y'),
       ((completeBipartiteGraph α β).induce ((S ∪ Y : Finset (α ⊕ β)) : Set (α ⊕ β))).Adj
-        x.1 y.1 := fun x y ↦ by
-    obtain ⟨a, _, ha⟩ := Finset.mem_map.mp (hSX (Finset.mem_filter.mp x.2).2)
-    obtain ⟨b, _, hb⟩ := Finset.mem_map.mp (Finset.mem_filter.mp y.2).2
-    change (completeBipartiteGraph α β).Adj x.1.1 y.1.1; rw [← ha, ← hb]; exact Or.inl ⟨rfl, rfl⟩
+        x.val y.val := fun x y ↦ by
+    obtain ⟨a, _, ha⟩ := Finset.mem_map.mp (hSX (Finset.mem_filter.mp x.property).2)
+    obtain ⟨b, _, hb⟩ := Finset.mem_map.mp (Finset.mem_filter.mp y.property).2
+    change (completeBipartiteGraph α β).Adj x.val.val y.val.val; rw [← ha, ← hb]; exact Or.inl
+        ⟨rfl, rfl⟩
   let eqv : {f : S' → Y' // Function.Injective f ∧ ∀ x : S',
       ((completeBipartiteGraph α β).induce ((S ∪ Y : Finset (α ⊕ β)) : Set (α ⊕ β))).Adj
-        x.1 (f x).1} ≃ (S' ↪ Y') :=
-    ⟨fun f ↦ ⟨f.1, f.2.1⟩, fun f ↦ ⟨f, f.injective, fun x ↦ hadj_all x (f x)⟩,
+        x.val (f x).val} ≃ (S' ↪ Y') :=
+    ⟨fun f ↦ ⟨f.val, f.property.1⟩, fun f ↦ ⟨f, f.injective, fun x ↦ hadj_all x (f x)⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr eqv, Fintype.card_embedding_eq, Fintype.card_coe, Fintype.card_coe,
     hS'_card, hY'_card, Nat.descFactorial_eq_factorial_mul_choose, mul_comm]

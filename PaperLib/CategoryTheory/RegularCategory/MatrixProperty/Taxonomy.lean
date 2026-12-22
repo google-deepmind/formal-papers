@@ -3,6 +3,7 @@ module
 public import PaperLib.CategoryTheory.RegularCategory.MatrixProperty.Basic
 public import TauCeti.CategoryTheory.Category.Pointed.Limits
 
+import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.Tactic.FinCases
 
@@ -47,6 +48,11 @@ in finitely complete and regular categories, following Janelidze and Hoefnagel�
 - `PaperLib.CategoryTheory.ExtendedMatrix.impliesLex_maltsev_of_not_isAntiTrivial`,
   `PaperLib.CategoryTheory.ExtendedMatrix.maltsev_impliesLex_of_not_isTrivial`,
   `PaperLib.CategoryTheory.ExtendedMatrix.twoRow_trichotomy`: the two-row trichotomy.
+
+## References
+
+* Michael Hoefnagel, Pierre-Alain Jacqmin, *A note on the atomicity of arithmeticity*,
+  arXiv:2401.06414 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,17 +83,18 @@ theorem HoldsIn.selectRows {n n' m k : ℕ} {M : ExtendedMatrix n m k} (s : Fin 
     (M.selectRows s).HoldsIn C := by
   rw [(M.selectRows s).holdsIn_iff]; intro X R r _ S f hr
   let Fiber (i : Fin n) := { a : Fin n' // s a = i }
-  let proj : ∀ i : Fin n, ∏ᶜ X ⟶ ∏ᶜ fun a : Fiber i ↦ X a.1 :=
-    fun i ↦ Pi.lift fun a : Fiber i ↦ Pi.π X a.1
-  let c : Fan (fun i : Fin n ↦ ∏ᶜ fun a : Fiber i ↦ X a.1) := Fan.mk (∏ᶜ X) proj
+  let proj : ∀ i : Fin n, ∏ᶜ X ⟶ ∏ᶜ fun a : Fiber i ↦ X a.val :=
+    fun i ↦ Pi.lift fun a : Fiber i ↦ Pi.π X a.val
+  let c : Fan (fun i : Fin n ↦ ∏ᶜ fun a : Fiber i ↦ X a.val) := Fan.mk (∏ᶜ X) proj
   have hc : IsLimit c := Fan.IsLimit.mk c
-    (fun t ↦ Pi.lift fun p : Fin n' ↦ t.proj (s p) ≫ Pi.π (fun a : Fiber (s p) ↦ X a.1) ⟨p, rfl⟩)
+    (fun t ↦ Pi.lift fun p : Fin n' ↦ t.proj (s p) ≫ Pi.π (fun a : Fiber (s p) ↦ X a.val) ⟨p, rfl⟩)
     (fun t i ↦ by
       change Pi.lift _ ≫ proj i = t.proj i; apply Pi.hom_ext; rintro ⟨p, rfl⟩; simp [proj])
     (fun t u hu ↦ Pi.hom_ext (f := X) u _ fun p ↦ by
-      simpa [c, proj, Category.assoc] using hu (s p) =≫ Pi.π (fun a : Fiber (s p) ↦ X a.1) ⟨p, rfl⟩)
-  let fY (i : Fin n) (v : Fin k) : S ⟶ ∏ᶜ fun a : Fiber i ↦ X a.1 :=
-    Pi.lift fun a : Fiber i ↦ f a.1 v
+      simpa [c, proj, Category.assoc] using hu (s p) =≫ Pi.π (fun a : Fiber (s p) ↦ X a.val) ⟨p,
+        rfl⟩)
+  let fY (i : Fin n) (v : Fin k) : S ⟶ ∏ᶜ fun a : Fiber i ↦ X a.val :=
+    Pi.lift fun a : Fiber i ↦ f a.val v
   refine hC.factorsThrough_of_isLimit hc r fY ?_ ?_ hr
   · intro j i; change (M.selectRows s).interpLeftCol f j ≫ proj i = fY i (M.left i j)
     apply Pi.hom_ext; rintro ⟨p, rfl⟩; simp [proj, fY]
@@ -397,14 +404,14 @@ theorem holdsIn_type_iff_hasRightColInLeft (M : ExtendedMatrix n m k) :
   let X : Fin n → Type u := fun _ ↦ ULift.{u} (Fin k)
   let R : Type u :=
     { x : Fin n → ULift.{u} (Fin k) // ∃ j : Fin m, ∀ i : Fin n, (x i).down = M.left i j }
-  let r : R ⟶ ∏ᶜ X := Pi.lift fun i ↦ TypeCat.ofHom fun x ↦ x.1 i
+  let r : R ⟶ ∏ᶜ X := Pi.lift fun i ↦ TypeCat.ofHom fun x ↦ x.val i
   have : Mono r := (mono_iff_injective r).mpr fun x y hxy ↦
     Subtype.ext <| funext fun i ↦ by simpa [r] using congr_arg (Pi.π X i) hxy
   let f (i : Fin n) (v : Fin k) : PUnit.{u + 1} ⟶ X i := TypeCat.ofHom fun _ ↦ ULift.up v
   obtain ⟨u, hu⟩ := (factorsThrough_iff _ _).mp <| hM r f fun j ↦
     ⟨TypeCat.ofHom fun _ ↦ ⟨fun i ↦ ULift.up (M.left i j), j, fun _ ↦ rfl⟩,
       by ext i ⟨⟩; simp [r, f]⟩
-  obtain ⟨j, hj⟩ := (u PUnit.unit).2
+  obtain ⟨j, hj⟩ := (u PUnit.unit).property
   have hi (i : Fin n) := ConcreteCategory.congr_hom (hu =≫ Pi.π X i) PUnit.unit
   exact ⟨j, fun i ↦ (hj i).symm.trans (by simpa [r, f] using congr_arg ULift.down (hi i))⟩
 
@@ -891,7 +898,7 @@ variable {n m k N : ℕ} {M : ExtendedMatrix n m k}
   /-- Underlying function between carriers. -/
   toFun : X.carrier → Y.carrier
   /-- Coordinatewise preservation of the `N`-ary relation. -/
-  map_rel : ∀ t ∈ X.rel.1, (toFun ∘ t) ∈ Y.rel.1
+  map_rel : ∀ t ∈ X.rel.val, (toFun ∘ t) ∈ Y.rel.val
 
 /-- `LargeCategory` instance on `RelRowCat.{u} M N`. -/
 instance instLargeCategory (M : ExtendedMatrix n m k) (N : ℕ) :
@@ -910,7 +917,7 @@ instance instLargeCategory (M : ExtendedMatrix n m k) (N : ℕ) :
 
 private def coprodCofan {p : ℕ} (A : Fin p → RelRowCat.{u} M N) : Cofan A :=
   let S₀ : Set (Fin N → Σ j : Fin p, (A j).carrier) :=
-    { u | ∃ (j : Fin p) (t : Fin N → (A j).carrier), t ∈ (A j).rel.1 ∧ u = fun q ↦ ⟨j, t q⟩ }
+    { u | ∃ (j : Fin p) (t : Fin N → (A j).carrier), t ∈ (A j).rel.val ∧ u = fun q ↦ ⟨j, t q⟩ }
   Cofan.mk ⟨Σ j : Fin p, (A j).carrier, ⟨M.rowClosure S₀, M.isRowClosed_rowClosure S₀⟩⟩
     fun j ↦ ⟨fun x ↦ ⟨j, x⟩, fun t ht ↦ M.subset_rowClosure S₀ ⟨j, t, ht, rfl⟩⟩
 
@@ -918,7 +925,7 @@ private def isColimitCoprodCofan {p : ℕ} (A : Fin p → RelRowCat.{u} M N) :
     IsColimit (coprodCofan A) :=
   Cofan.IsColimit.mk (coprodCofan A)
     (fun s ↦ { toFun := fun x ↦ (s.inj x.1).toFun x.2
-               map_rel := M.image_comp_rowClosure_subset s.pt.rel.2 _ <| by
+               map_rel := M.image_comp_rowClosure_subset s.pt.rel.property _ <| by
                  rintro _ ⟨j, t, ht, rfl⟩; exact (s.inj j).map_rel t ht })
     (fun _ _ ↦ Hom.ext rfl)
     (fun _ d hd ↦ Hom.ext <| funext fun ⟨j, x⟩ ↦ congr_fun (congr_arg Hom.toFun (hd j)) x)
@@ -936,14 +943,14 @@ instance instHasCoequalizers (M : ExtendedMatrix n m k) (N : ℕ) :
   have : ∀ {X Y : RelRowCat.{u} M N} (f g : X ⟶ Y), HasColimit (parallelPair f g) :=
     fun {X Y} f g ↦ by
       let relv (y₁ y₂ : Y.carrier) : Prop := ∃ x : X.carrier, f.toFun x = y₁ ∧ g.toFun x = y₂
-      let S₀ : Set (Fin N → Quot relv) := { u | ∃ t ∈ Y.rel.1, u = Quot.mk relv ∘ t }
+      let S₀ : Set (Fin N → Quot relv) := { u | ∃ t ∈ Y.rel.val, u = Quot.mk relv ∘ t }
       let π : Y ⟶ ⟨Quot relv, ⟨M.rowClosure S₀, M.isRowClosed_rowClosure S₀⟩⟩ :=
         ⟨Quot.mk relv, fun t ht ↦ M.subset_rowClosure S₀ ⟨t, ht, rfl⟩⟩
       let cf : Cofork f g := Cofork.ofπ π (Hom.ext <| funext fun x ↦ Quot.sound ⟨x, rfl, rfl⟩)
       refine ⟨⟨⟨cf, Cofork.IsColimit.mk cf (fun s ↦
         { toFun := Quot.lift s.π.toFun <| by
             rintro _ _ ⟨x, rfl, rfl⟩; exact congr_fun (congr_arg Hom.toFun s.condition) x
-          map_rel := M.image_comp_rowClosure_subset s.pt.rel.2 _ <| by
+          map_rel := M.image_comp_rowClosure_subset s.pt.rel.property _ <| by
             rintro _ ⟨t, ht, rfl⟩; exact s.π.map_rel t ht })
         (fun _ ↦ Hom.ext rfl)
         (fun _ d hd ↦ Hom.ext <| funext <| Quot.ind fun y ↦
@@ -983,10 +990,10 @@ theorem IsBoolNonTrivial.holdsIn_relRowCatOp {n m k : ℕ} {M : ExtendedMatrix n
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · rcases Nat.eq_zero_or_pos n with rfl | hn
     · have hempty : IsEmpty B.carrier := ⟨fun b ↦ let ⟨⟨i, _⟩, _⟩ := hq b; Fin.elim0 i⟩
-      have hrel : ∀ t ∈ B.rel.1, (isEmptyElim ∘ t : Fin N → T.carrier) ∈ T.rel.1 := by
+      have hrel : ∀ t ∈ B.rel.val, (isEmptyElim ∘ t : Fin N → T.carrier) ∈ T.rel.val := by
         rcases Nat.eq_zero_or_pos N with rfl | hN
         · intro t _
-          have huniv := T.rel.2 Fin.elim0 (fun p _ ↦ p.elim0) (fun l ↦ l.elim0)
+          have huniv := T.rel.property Fin.elim0 (fun p _ ↦ p.elim0) (fun l ↦ l.elim0)
           rwa [show (isEmptyElim ∘ t : Fin 0 → T.carrier) = fun p ↦ p.elim0 from
             funext fun p ↦ p.elim0]
         · exact fun t _ ↦ isEmptyElim (t ⟨0, hN⟩)
@@ -1010,11 +1017,11 @@ theorem IsBoolNonTrivial.holdsIn_relRowCatOp {n m k : ℕ} {M : ExtendedMatrix n
         (g (hq b).choose.1 (M.right (hq b).choose.1)).toFun (hq b).choose.2
       have hq_comp (p : Σ i : Fin n, (Z i).carrier) :
           hFun (q.toFun p) = (g p.1 (M.right p.1)).toFun p.2 := hcompat (hq (q.toFun p)).choose_spec
-      have hmap_rel : ∀ t ∈ B.rel.1, (hFun ∘ t) ∈ T.rel.1 := fun t ht ↦ by
+      have hmap_rel : ∀ t ∈ B.rel.val, (hFun ∘ t) ∈ T.rel.val := fun t ht ↦ by
         let w (p : Fin N) : Fin n := (hq (t p)).choose.1
         let z (p : Fin N) : (Z (w p)).carrier := (hq (t p)).choose.2
         let φ (p : Fin N) (v : Fin k) : T.carrier := (g (w p) v).toFun (z p)
-        refine T.rel.2 w φ fun l ↦ ?_
+        refine T.rel.property w φ fun l ↦ ?_
         have heq : (fun p ↦ φ p (M.left (w p) l)) = (hj l).toFun ∘ t := funext fun p ↦ by
           have hl : (hj l).toFun (q.toFun ⟨w p, z p⟩) = φ p (M.left (w p) l) :=
             congr_fun (congr_arg RelRowCat.Hom.toFun (hfac l (w p))) (z p)
@@ -1063,7 +1070,7 @@ theorem not_impliesLex_of_exists_isRowClosed {n m k n' m' k' : ℕ}
       (fun _ ↦ Quiver.Hom.unop_inj (RelRowCat.Hom.ext rfl)) fun j ↦
         ⟨Quiver.Hom.op (X := B) (Y := T)
           { toFun := fun p ↦ ULift.up (N.left p.down j)
-            map_rel := M.image_comp_rowClosure_subset T.rel.2 _ <| by
+            map_rel := M.image_comp_rowClosure_subset T.rel.property _ <| by
               rintro _ rfl; simpa [T, idTuple, Function.comp_def, N.leftCol_def] using hD_left j },
           Quiver.Hom.unop_inj (RelRowCat.Hom.ext rfl)⟩
   have hu_fun : u.unop.toFun = fun p : ULift.{u} (Fin n') ↦ ULift.up (N.right p.down) :=

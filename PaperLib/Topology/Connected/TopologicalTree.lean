@@ -213,17 +213,17 @@ theorem IsTopologicalTree.of_isContinuum (hT : IsTopologicalTree T) {P : Set T}
           hB₀.image_of_isEmbedding Topology.IsEmbedding.subtypeVal
         have hB_sub_P : Subtype.val '' B₀ ⊆ P :=
           hT.subset_of_isArcBetween_of_isPreconnected hP.isPreconnected hp.1 hq.1 hB
-        have hB_sub_ei : Subtype.val '' B₀ ⊆ e i := by rintro _ ⟨z, _, rfl⟩; exact z.2
+        have hB_sub_ei : Subtype.val '' B₀ ⊆ e i := by rintro _ ⟨z, _, rfl⟩; exact z.property
         exact ⟨Subtype.val '' B₀, subset_inter hB_sub_P hB_sub_ei, hB.fst_mem, hB.snd_mem,
           hB.isContinuum.isPreconnected⟩
     exact isContinuum_iff.mpr ⟨⟨p, hp⟩, hPe_comp, ⟨p, hp⟩, hPe_pre⟩
   have hP_cover : (⋃ i ∈ {i : Fin n | (P ∩ e i).Nontrivial}, (P ∩ e i)) = P := by
     refine Subset.antisymm (iUnion₂_subset fun _ _ ↦ inter_subset_left) fun z hzP ↦ ?_
     obtain ⟨w_sub, hw_ne⟩ := exists_ne (⟨z, hzP⟩ : P)
-    have hwz : w_sub.1 ≠ z := fun h ↦ hw_ne (Subtype.ext h)
+    have hwz : w_sub.val ≠ z := fun h ↦ hw_ne (Subtype.ext h)
     obtain ⟨A, harc_zw⟩ := hT.isTopologicalGraph.exists_isArcBetween hwz.symm
     have hA_sub_P : A ⊆ P :=
-      hT.subset_of_isArcBetween_of_isPreconnected hP.isPreconnected hzP w_sub.2 harc_zw
+      hT.subset_of_isArcBetween_of_isPreconnected hP.isPreconnected hzP w_sub.property harc_zw
     obtain ⟨f, hf, hrng, h0, _⟩ := isArcBetween_iff.mp harc_zw
     let F : Set T := ⋃ i ∈ {i : Fin n | z ∉ e i}, e i
     have hF_closed : IsClosed F :=
@@ -248,41 +248,41 @@ theorem IsTopologicalTree.of_isContinuum (hT : IsTopologicalTree T) {P : Set T}
   classical
   let S_idx : Finset (Fin n) := Finset.univ.filter fun i ↦ (P ∩ e i).Nontrivial
   let eqv : Fin S_idx.card ≃ S_idx := (Finset.equivFin S_idx).symm
-  let eP : Fin S_idx.card → Set P := fun k ↦ Subtype.val ⁻¹' (P ∩ e (eqv k).1)
-  have heP_img : ∀ k : Fin S_idx.card, Subtype.val '' (eP k) = P ∩ e (eqv k).1 := fun k ↦
-    (Subtype.image_preimage_coe P (P ∩ e (eqv k).1)).trans (inter_eq_right.mpr inter_subset_left)
-  let heP_homeo : ∀ k : Fin S_idx.card, eP k ≃ₜ ↥(P ∩ e (eqv k).1) := fun k ↦
+  let eP : Fin S_idx.card → Set P := fun k ↦ Subtype.val ⁻¹' (P ∩ e (eqv k).val)
+  have heP_img : ∀ k : Fin S_idx.card, Subtype.val '' (eP k) = P ∩ e (eqv k).val := fun k ↦
+    (Subtype.image_preimage_coe P (P ∩ e (eqv k).val)).trans (inter_eq_right.mpr inter_subset_left)
+  let heP_homeo : ∀ k : Fin S_idx.card, eP k ≃ₜ ↥(P ∩ e (eqv k).val) := fun k ↦
     (hval_emb.comp Topology.IsEmbedding.subtypeVal).toHomeomorph.trans
       (Homeomorph.setCongr (by rw [range_comp, Subtype.range_coe, heP_img k]))
-  have heP_coe : ∀ (k : Fin S_idx.card) (u : eP k), (heP_homeo k u : T) = (u : P).1 :=
+  have heP_coe : ∀ (k : Fin S_idx.card) (u : eP k), (heP_homeo k u : T) = (u : P).val :=
     fun _ _ ↦ rfl
   have heP_decomp : IsGraphDecomposition eP := isGraphDecomposition_iff.mpr
     ⟨by
       ext x; simp only [eP, mem_iUnion, mem_preimage, mem_univ, iff_true]
-      have hx_cov : x.1 ∈ ⋃ i ∈ {i : Fin n | (P ∩ e i).Nontrivial}, (P ∩ e i) :=
-        hP_cover.symm ▸ x.2
+      have hx_cov : x.val ∈ ⋃ i ∈ {i : Fin n | (P ∩ e i).Nontrivial}, (P ∩ e i) :=
+        hP_cover.symm ▸ x.property
       obtain ⟨i, hi_nt, hxi⟩ := mem_iUnion₂.mp hx_cov
       exact ⟨eqv.symm ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi_nt⟩⟩, by simpa using hxi⟩,
     fun k ↦ by
-      have hk_nt : (P ∩ e (eqv k).1).Nontrivial := (Finset.mem_filter.mp (eqv k).2).2
-      exact isArcSubset_iff.mpr (((he_arc (eqv k).1).of_isContinuum_of_nontrivial
-        inter_subset_right (hPe_cont (eqv k).1 hk_nt) hk_nt).of_homeomorph (heP_homeo k).symm),
+      have hk_nt : (P ∩ e (eqv k).val).Nontrivial := (Finset.mem_filter.mp (eqv k).property).2
+      exact isArcSubset_iff.mpr (((he_arc (eqv k).val).of_isContinuum_of_nontrivial
+        inter_subset_right (hPe_cont (eqv k).val hk_nt) hk_nt).of_homeomorph (heP_homeo k).symm),
     fun k₁ k₂ hk x hx ↦ by
-      have hik : (eqv k₁).1 ≠ (eqv k₂).1 := fun h_eq ↦ hk (eqv.injective (Subtype.ext h_eq))
-      have hk₁_nt : (P ∩ e (eqv k₁).1).Nontrivial := (Finset.mem_filter.mp (eqv k₁).2).2
-      have hk₂_nt : (P ∩ e (eqv k₂).1).Nontrivial := (Finset.mem_filter.mp (eqv k₂).2).2
-      have hx_ends := he_inter (eqv k₁).1 (eqv k₂).1 hik ⟨hx.1.2, hx.2.2⟩
-      have h1 : x.1 ∈ subEndPoints (P ∩ e (eqv k₁).1) :=
-        (he_arc (eqv k₁).1).subEndPoints_inter_subset inter_subset_right
-          (hPe_cont (eqv k₁).1 hk₁_nt) hk₁_nt ⟨hx_ends.1, hx.1⟩
-      have h2 : x.1 ∈ subEndPoints (P ∩ e (eqv k₂).1) :=
-        (he_arc (eqv k₂).1).subEndPoints_inter_subset inter_subset_right
-          (hPe_cont (eqv k₂).1 hk₂_nt) hk₂_nt ⟨hx_ends.2, hx.2⟩
+      have hik : (eqv k₁).val ≠ (eqv k₂).val := fun h_eq ↦ hk (eqv.injective (Subtype.ext h_eq))
+      have hk₁_nt : (P ∩ e (eqv k₁).val).Nontrivial := (Finset.mem_filter.mp (eqv k₁).property).2
+      have hk₂_nt : (P ∩ e (eqv k₂).val).Nontrivial := (Finset.mem_filter.mp (eqv k₂).property).2
+      have hx_ends := he_inter (eqv k₁).val (eqv k₂).val hik ⟨hx.1.2, hx.2.2⟩
+      have h1 : x.val ∈ subEndPoints (P ∩ e (eqv k₁).val) :=
+        (he_arc (eqv k₁).val).subEndPoints_inter_subset inter_subset_right
+          (hPe_cont (eqv k₁).val hk₁_nt) hk₁_nt ⟨hx_ends.1, hx.1⟩
+      have h2 : x.val ∈ subEndPoints (P ∩ e (eqv k₂).val) :=
+        (he_arc (eqv k₂).val).subEndPoints_inter_subset inter_subset_right
+          (hPe_cont (eqv k₂).val hk₂_nt) hk₂_nt ⟨hx_ends.2, hx.2⟩
       have lift_end : ∀ k : Fin S_idx.card,
-          x.1 ∈ subEndPoints (P ∩ e (eqv k).1) → x ∈ subEndPoints (eP k) := fun k hxk ↦ by
+          x.val ∈ subEndPoints (P ∩ e (eqv k).val) → x ∈ subEndPoints (eP k) := fun k hxk ↦ by
         obtain ⟨y, hy_end, hyx⟩ := mem_subEndPoints_iff.mp hxk
         let u : eP k := (heP_homeo k).symm y
-        have hu_val : (u : P).1 = y.1 := by
+        have hu_val : (u : P).val = y.val := by
           rw [← heP_coe k u, (heP_homeo k).apply_symm_apply]
         exact mem_subEndPoints_iff.mpr
           ⟨u, (heP_homeo k).symm.mem_endPoints_of_mem hy_end, Subtype.ext (hu_val.trans hyx)⟩
@@ -290,10 +290,10 @@ theorem IsTopologicalTree.of_isContinuum (hT : IsTopologicalTree T) {P : Set T}
   refine isTopologicalTree_iff.mpr
     ⟨isTopologicalGraph_iff.mpr ⟨hP_comp, hP_conn, inferInstance, S_idx.card, eP, heP_decomp⟩,
       fun x y hxy ↦ ?_⟩
-  have hxy_T : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+  have hxy_T : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
   obtain ⟨A, harc_xy, huniq⟩ := hT.existsUnique_isArcBetween hxy_T
   have hAP : A ⊆ P :=
-    hT.subset_of_isArcBetween_of_isPreconnected hP.isPreconnected x.2 y.2 harc_xy
+    hT.subset_of_isArcBetween_of_isPreconnected hP.isPreconnected x.property y.property harc_xy
   obtain ⟨f, hf, hrng, h0, h1⟩ := isArcBetween_iff.mp harc_xy
   let fP : unitInterval → P := fun t ↦ ⟨f t, hAP (hrng ▸ mem_range_self t)⟩
   have hfP_cont : Continuous fP := Continuous.subtype_mk hf.continuous _
@@ -484,17 +484,19 @@ noncomputable def connectedComponentsEquivComplComponents {X : Type*} [Topologic
     (P : Set X) : ConnectedComponents ↥(Pᶜ) ≃ complComponents P :=
   Equiv.ofBijective
     (Quotient.lift
-      (fun x : ↥(Pᶜ) ↦ (⟨connectedComponentIn (Pᶜ) x.1, x.1, x.2, rfl⟩ : complComponents P))
+      (fun x : ↥(Pᶜ) ↦ (⟨connectedComponentIn
+          (Pᶜ) x.val, x.val, x.property, rfl⟩ : complComponents P))
       fun x y (hxy : connectedComponent x = connectedComponent y) ↦ by
         apply Subtype.ext; dsimp
-        rw [connectedComponentIn_eq_image x.2, connectedComponentIn_eq_image y.2, hxy])
+        rw [connectedComponentIn_eq_image x.property, connectedComponentIn_eq_image y.property,
+            hxy])
     ⟨fun q₁ q₂ h_eq ↦ by
       obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe q₁
       obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe q₂
       apply ConnectedComponents.coe_eq_coe.mpr
       have h_img : (Subtype.val : ↥(Pᶜ) → X) '' connectedComponent x =
           Subtype.val '' connectedComponent y := by
-        rw [← connectedComponentIn_eq_image x.2, ← connectedComponentIn_eq_image y.2]
+        rw [← connectedComponentIn_eq_image x.property, ← connectedComponentIn_eq_image y.property]
         exact congrArg Subtype.val h_eq
       exact image_injective.mpr Subtype.val_injective h_img,
     fun ⟨_, x, hx, rfl⟩ ↦ ⟨ConnectedComponents.mk ⟨x, hx⟩, rfl⟩⟩
@@ -504,7 +506,7 @@ quotient representatives. -/
 lemma connectedComponentsEquivComplComponents_def {X : Type*} [TopologicalSpace X]
     (P : Set X) (x : ↥(Pᶜ)) :
     connectedComponentsEquivComplComponents P (.mk x) =
-      ⟨connectedComponentIn (Pᶜ) x.1, x.1, x.2, rfl⟩ := rfl
+      ⟨connectedComponentIn (Pᶜ) x.val, x.val, x.property, rfl⟩ := rfl
 
 /-- Underlying subset of `TopologicalSpace.connectedComponentsEquivComplComponents` applied to
 a quotient representative. -/
@@ -512,7 +514,7 @@ a quotient representative. -/
 lemma connectedComponentsEquivComplComponents_apply {X : Type*} [TopologicalSpace X]
     (P : Set X) (x : ↥(Pᶜ)) :
     (connectedComponentsEquivComplComponents P (.mk x) : Set X) =
-      connectedComponentIn (Pᶜ) x.1 := rfl
+      connectedComponentIn (Pᶜ) x.val := rfl
 
 /-- Inverse evaluation of `TopologicalSpace.connectedComponentsEquivComplComponents` on a
 complement component `connectedComponentIn Pᶜ x`. -/
@@ -527,7 +529,7 @@ lemma connectedComponentsEquivComplComponents_symm_apply {X : Type*} [Topologica
 private lemma IsTopologicalTree.exists_injective_complComponents_endPoints
     (hT : IsTopologicalTree T) {P : Set T} (hP : IsContinuum P) :
     ∃ f : complComponents P → endPoints T, Injective f := by
-  have hex : ∀ C : complComponents P, ∃ e ∈ endPoints T, e ∈ C.1 := by
+  have hex : ∀ C : complComponents P, ∃ e ∈ endPoints T, e ∈ C.val := by
     rintro ⟨_, x, hx, rfl⟩
     obtain ⟨e, heC, he_end⟩ := hT.nonempty_inter_endPoints_connectedComponentIn_compl hP hx
     exact ⟨e, he_end, heC⟩

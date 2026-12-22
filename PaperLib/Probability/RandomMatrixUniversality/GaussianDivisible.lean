@@ -470,7 +470,7 @@ theorem isAsymptoticWignerMatrix_matrixOUMix {Ω : Type*} [MeasurableSpace Ω]
     fun i j ↦ (measurable_const.mul ((hH_meas i j).comp measurable_fst)).add
       (measurable_const.mul ((hG_meas i j).comp measurable_snd)),
     iIndepFun_prod_of_iIndepFun (fun _ x y ↦ cA * x + cG * y) hH_ind hG_ind
-      (fun p ↦ hH_meas p.1.1 p.1.2) (fun p ↦ hG_meas p.1.1 p.1.2) (fun _ ↦ by fun_prop),
+      (fun p ↦ hH_meas p.val.1 p.val.2) (fun p ↦ hG_meas p.val.1 p.val.2) (fun _ ↦ by fun_prop),
     fun i j ↦ ((hA_lp2 i j).const_mul cA).add ((hG_lp2 i j).const_mul cG),
     hmean, fun i ↦ ?_, fun i j hij ↦ ?_, fun i j ↦ ?_⟩
   · simp_rw [hvar i _]
@@ -794,7 +794,7 @@ theorem isAsymptoticWignerMatrix_divisibleBase {Ω : Type*} [MeasurableSpace Ω]
   refine (isAsymptoticWignerMatrix_def _ _ _ _ _).mpr ⟨by linarith, by linarith, by linarith,
     bulk_isHerm_divBase hH_herm P t, fun i j ↦ measurable_const.mul (hH_meas i j),
     by simpa only [Function.comp_def, bulkDivBase, Matrix.of_apply] using
-      hH_ind.comp (fun p x ↦ ((divisibleScale H P t p.1.1 p.1.2 : ℝ) : ℂ) * x)
+      hH_ind.comp (fun p x ↦ ((divisibleScale H P t p.val.1 p.val.2 : ℝ) : ℂ) * x)
         (fun _ ↦ measurable_const.mul measurable_id),
     fun i j ↦ (hH_lp i j).const_mul _,
     fun i j ↦ by simp only [bulkDivBase, Matrix.of_apply, integral_const_mul, hH_mean i j,
@@ -1052,11 +1052,12 @@ theorem iIndepFun_hermitianRealCoords {Ω : Type*} [MeasurableSpace Ω]
     if h : p.1 ≤ p.2 then ⟨p, h⟩ else ⟨(p.2, p.1), (not_le.mp h).le⟩
   let S_U : Finset U := S.image rep
   let blockSet : U → Set ℂ := fun u ↦
-    (if (u.1.1, u.1.2) ∈ S then {z : ℂ | z.re ∈ sets (u.1.1, u.1.2)} else Set.univ) ∩
-    (if u.1.1 < u.1.2 ∧ (u.1.2, u.1.1) ∈ S then {z : ℂ | z.im ∈ sets (u.1.2, u.1.1)}
+    (if (u.val.1, u.val.2) ∈ S then {z : ℂ | z.re ∈ sets (u.val.1, u.val.2)} else Set.univ) ∩
+    (if u.val.1 < u.val.2 ∧ (u.val.2, u.val.1) ∈ S then {z : ℂ | z.im ∈ sets (u.val.2, u.val.1)}
       else Set.univ)
   have hrep_eq : ∀ (u : U) (p : Fin N × Fin N),
-      rep p = u ↔ p = (u.1.1, u.1.2) ∨ (u.1.1 < u.1.2 ∧ p = (u.1.2, u.1.1)) := fun u p ↦ by
+      rep p = u ↔ p = (u.val.1, u.val.2) ∨ (u.val.1 < u.val.2 ∧ p = (u.val.2, u.val.1)) :=
+          fun u p ↦ by
     rcases p with ⟨a, b⟩; rcases u with ⟨⟨i, j⟩, hij⟩; dsimp only [rep]
     constructor
     · intro h; split_ifs at h with hab
@@ -1073,17 +1074,18 @@ theorem iIndepFun_hermitianRealCoords {Ω : Type*} [MeasurableSpace Ω]
       (by split_ifs with h1; exacts [Complex.measurable_re (hsets _ h1), MeasurableSet.univ])
       (by split_ifs with h2; exacts [Complex.measurable_im (hsets _ h2.2), MeasurableSet.univ])
   have hinter : (⋂ p ∈ S, (fun ω ↦ hermitianRealCoords (H ω) p) ⁻¹' sets p) =
-      ⋂ u ∈ S_U, (fun ω ↦ H ω u.1.1 u.1.2) ⁻¹' blockSet u := by
+      ⋂ u ∈ S_U, (fun ω ↦ H ω u.val.1 u.val.2) ⁻¹' blockSet u := by
     ext ω; simp only [mem_iInter, mem_preimage, blockSet, mem_inter_iff]
     constructor
     · intro h u _
       refine ⟨?_, ?_⟩
       · split_ifs with h1
-        · simpa only [Set.mem_ofPred_eq, hermitianRealCoords_of_le _ u.2] using h (u.1.1, u.1.2) h1
+        · simpa only [Set.mem_ofPred_eq, hermitianRealCoords_of_le _ u.property] using h
+            (u.val.1, u.val.2) h1
         · trivial
       · split_ifs with h2
         · simpa only [Set.mem_ofPred_eq, hermitianRealCoords_of_gt _ h2.1] using
-            h (u.1.2, u.1.1) h2.2
+            h (u.val.2, u.val.1) h2.2
         · trivial
     · rintro h ⟨a, b⟩ hp
       have hu := h (rep (a, b)) (Finset.mem_image_of_mem rep hp)
@@ -1099,15 +1101,15 @@ theorem iIndepFun_hermitianRealCoords {Ω : Type*} [MeasurableSpace Ω]
         exact (hermitianRealCoords_of_gt (H ω) hlt).symm ▸ h2
   rw [hinter, hH_ind.measure_inter_preimage_eq_mul S_U hblock_meas]
   have hfactor : ∀ u ∈ S_U,
-      P ((fun ω ↦ H ω u.1.1 u.1.2) ⁻¹' blockSet u) =
+      P ((fun ω ↦ H ω u.val.1 u.val.2) ⁻¹' blockSet u) =
       ∏ p ∈ S.filter (fun p ↦ rep p = u),
         P ((fun ω ↦ hermitianRealCoords (H ω) p) ⁻¹' sets p) := fun u _ ↦ by
-    rcases eq_or_lt_of_le u.2 with heq | hlt
+    rcases eq_or_lt_of_le u.property with heq | hlt
     · have hfilt : S.filter (fun p ↦ rep p = u) =
-          if (u.1.1, u.1.2) ∈ S then {(u.1.1, u.1.2)} else ∅ := by
+          if (u.val.1, u.val.2) ∈ S then {(u.val.1, u.val.2)} else ∅ := by
         ext p; simp only [Finset.mem_filter, hrep_eq u p, heq, lt_self_iff_false, false_and,
           or_false]
-        by_cases hm : (u.1.2, u.1.2) ∈ S <;> simp only [hm, ↓reduceIte, Finset.mem_singleton,
+        by_cases hm : (u.val.2, u.val.2) ∈ S <;> simp only [hm, ↓reduceIte, Finset.mem_singleton,
           Finset.notMem_empty, iff_false]
         · exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ hm, h⟩⟩
         · rintro ⟨hp, rfl⟩; exact hm hp
@@ -1115,12 +1117,12 @@ theorem iIndepFun_hermitianRealCoords {Ω : Type*} [MeasurableSpace Ω]
       split_ifs with hm
       · rw [Finset.prod_singleton]; congr 1; ext ω; simp
       · simp
-    · have hne : (u.1.1, u.1.2) ≠ (u.1.2, u.1.1) := fun h ↦ hlt.ne (congr_arg Prod.fst h)
+    · have hne : (u.val.1, u.val.2) ≠ (u.val.2, u.val.1) := fun h ↦ hlt.ne (congr_arg Prod.fst h)
       have hfilt : S.filter (fun p ↦ rep p = u) =
-          (if (u.1.1, u.1.2) ∈ S then {(u.1.1, u.1.2)} else ∅) ∪
-          (if (u.1.2, u.1.1) ∈ S then {(u.1.2, u.1.1)} else ∅) := by
+          (if (u.val.1, u.val.2) ∈ S then {(u.val.1, u.val.2)} else ∅) ∪
+          (if (u.val.2, u.val.1) ∈ S then {(u.val.2, u.val.1)} else ∅) := by
         ext p; simp only [Finset.mem_filter, Finset.mem_union, hrep_eq u p, hlt, true_and]
-        by_cases hm1 : (u.1.1, u.1.2) ∈ S <;> by_cases hm2 : (u.1.2, u.1.1) ∈ S <;>
+        by_cases hm1 : (u.val.1, u.val.2) ∈ S <;> by_cases hm2 : (u.val.2, u.val.1) ∈ S <;>
           simp only [hm1, hm2, ↓reduceIte, Finset.mem_singleton, Finset.notMem_empty, or_false,
             false_or]
         · exact ⟨fun h ↦ h.2, fun h ↦ h.elim (fun e ↦ ⟨e ▸ hm1, Or.inl e⟩)
@@ -1130,13 +1132,13 @@ theorem iIndepFun_hermitianRealCoords {Ω : Type*} [MeasurableSpace Ω]
         · simp only [iff_false]; rintro ⟨hp, rfl | rfl⟩ <;> [exact hm1 hp; exact hm2 hp]
       rw [hfilt, Finset.prod_union (by
         rw [Finset.disjoint_left]; intro p hp1 hp2; split_ifs at hp1 hp2 <;> simp_all)]
-      by_cases hm1 : (u.1.1, u.1.2) ∈ S <;> by_cases hm2 : (u.1.2, u.1.1) ∈ S
+      by_cases hm1 : (u.val.1, u.val.2) ∈ S <;> by_cases hm2 : (u.val.2, u.val.1) ∈ S
       · simp only [blockSet, hm1, hm2, hlt, and_self, ↓reduceIte, Finset.prod_singleton]
-        have hpre : (fun ω ↦ H ω u.1.1 u.1.2) ⁻¹'
-            ({z : ℂ | z.re ∈ sets (u.1.1, u.1.2)} ∩ {z : ℂ | z.im ∈ sets (u.1.2, u.1.1)}) =
-            ((fun ω ↦ (H ω u.1.1 u.1.2).re) ⁻¹' sets (u.1.1, u.1.2)) ∩
-            ((fun ω ↦ (H ω u.1.1 u.1.2).im) ⁻¹' sets (u.1.2, u.1.1)) := rfl
-        rw [hpre, indepFun_iff_measure_inter_preimage_eq_mul.mp (hC' u.1.1 u.1.2 hlt).1 _ _
+        have hpre : (fun ω ↦ H ω u.val.1 u.val.2) ⁻¹'
+            ({z : ℂ | z.re ∈ sets (u.val.1, u.val.2)} ∩ {z : ℂ | z.im ∈ sets (u.val.2, u.val.1)}) =
+            ((fun ω ↦ (H ω u.val.1 u.val.2).re) ⁻¹' sets (u.val.1, u.val.2)) ∩
+            ((fun ω ↦ (H ω u.val.1 u.val.2).im) ⁻¹' sets (u.val.2, u.val.1)) := rfl
+        rw [hpre, indepFun_iff_measure_inter_preimage_eq_mul.mp (hC' u.val.1 u.val.2 hlt).1 _ _
           (hsets _ hm1) (hsets _ hm2)]
         congr 1 <;> [congr 1; congr 1] <;> ext ω
         · simp [hermitianRealCoords_of_le _ hlt.le]

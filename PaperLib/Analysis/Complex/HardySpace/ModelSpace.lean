@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 
 /-!
 # Finite-Blaschke Model Spaces and the Compressed Backward Shift
@@ -52,6 +53,12 @@ and the determinant and invertibility of the compressed backward shift $S^*|_{K_
   `TauCeti.isUnit_modelBackwardShift_repeatTuple`, `TauCeti.modelBackwardShiftEquiv`:
   rational characterization, Jordan basis, dimension, determinant, and invertibility for
   $K_{B^n}$ with distinct poles.
+
+## References
+
+* Rana Badreddine, *Traveling waves & finite gap potentials for the Calogero-Sutherland
+  Derivative nonlinear Schr\"odinger equation*, arXiv:2307.01592 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -70,7 +77,7 @@ private abbrev L2T := Lp ℂ 2 μT
 
 private abbrev toC (t : UnitAddCircle) : ℂ := (AddCircle.toCircle t : ℂ)
 
-private lemma cont_toC : Continuous toC := continuous_subtype_val.comp AddCircle.continuous_toCircle
+private lemma cont_toC : Continuous toC := continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private lemma toC_mem_sphere (t : UnitAddCircle) : toC t ∈ sphere (0 : ℂ) 1 :=
   mem_sphere_zero_iff_norm.mpr (Circle.norm_coe _)
@@ -165,38 +172,38 @@ theorem diskFunction_toeplitz_blaschkeBoundaryMultiplier {q : ℕ} (σ : Fin q �
 /-- Fourier coefficient formula as a $[0, 2\pi]$ interval integral for any function evaluated on
 the unit circle via `AddCircle.toCircle`. -/
 theorem fourierCoeff_ofContinuous_eq_intervalIntegral (g : ℂ → ℂ) (k : ℤ) :
-    fourierCoeff (fun t : UnitAddCircle ↦ g (AddCircle.toCircle t : ℂ)) k =
+    AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ g (AddCircle.toCircle t : ℂ)) k =
       (2 * Real.pi : ℂ)⁻¹ *
         ∫ θ in (0 : ℝ)..(2 * Real.pi),
           g (Complex.exp (Complex.I * θ)) * Complex.exp (-Complex.I * (k : ℂ) * θ) := by
   let F : ℂ → ℂ := fun z ↦ g z * z ^ (-k)
   have hfn : (fun t : UnitAddCircle ↦
-      fourier (T := 1) (-k) t • g (AddCircle.toCircle t : ℂ)) =
+      AddCircle.fourier (T := 1) (-k) t • g (AddCircle.toCircle t : ℂ)) =
       fun t : UnitAddCircle ↦ F ((1 : ℝ) * (AddCircle.toCircle t : ℂ) + 0) := by
     funext t
     dsimp only [F]
-    rw [Complex.ofReal_one, one_mul, add_zero, smul_eq_mul, fourier_apply,
+    rw [Complex.ofReal_one, one_mul, add_zero, smul_eq_mul, AddCircle.fourier_apply,
       AddCircle.toCircle_zsmul, Circle.coe_zpow, mul_comm]
-  rw [fourierCoeff, hfn, AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) F 0 1,
+  rw [AddCircle.fourierCoeff, hfn, AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) F 0 1,
     Real.circleAverage_def, Complex.real_smul]
   push_cast
   congr 1
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
   dsimp only [F]
   rw [circleMap, zero_add, Complex.ofReal_one, one_mul, mul_comm (θ : ℂ) Complex.I,
-    ← Complex.exp_int_mul]
+    ← Complex.exp_intCast_mul]
   congr 2; push_cast; ring
 
 /-- Interval-integral formula for the Fourier coefficients of
 `TauCeti.blaschkeBoundaryMultiplier`. -/
 theorem fourierCoeff_blaschkeBoundaryMultiplier_eq_intervalIntegral {q : ℕ} (σ : Fin q → ℂ)
     (hσ : ∀ i, σ i ∈ Metric.ball (0 : ℂ) 1) (k : ℤ) :
-    fourierCoeff (blaschkeBoundaryMultiplier σ hσ : UnitAddCircle → ℂ) k =
+    AddCircle.fourierCoeff (blaschkeBoundaryMultiplier σ hσ : UnitAddCircle → ℂ) k =
       (2 * Real.pi : ℂ)⁻¹ *
         ∫ θ in (0 : ℝ)..(2 * Real.pi),
           Complex.finiteBlaschkeProd σ (Complex.exp (Complex.I * θ)) *
             Complex.exp (-Complex.I * (k : ℂ) * θ) := by
-  rw [fourierCoeff_congr_ae (ae_blaschkeBoundaryMultiplier σ hσ)]
+  rw [AddCircle.fourierCoeff_congr_ae (ae_blaschkeBoundaryMultiplier σ hσ)]
   exact fourierCoeff_ofContinuous_eq_intervalIntegral (Complex.finiteBlaschkeProd σ) k
 
 end BlaschkeBoundaryMultiplier
@@ -229,7 +236,7 @@ theorem hardyBackwardShift_hardyBasis_zero : hardyBackwardShift (hardyBasis 0) =
   apply hardyBasis.repr.injective
   ext k
   rw [hardyBasis_repr_hardyBackwardShift, HilbertBasis.repr_self, lp.single_apply,
-    Pi.single_eq_of_ne (Nat.succ_ne_zero k), map_zero, lp.coeFn_zero, Pi.zero_apply]
+    Pi.single_eq_of_ne (Nat.succ_ne_zero k), map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- The backward shift lowers the Hardy basis index $e_{k+1} \mapsto e_k$. -/
 @[simp]
@@ -288,7 +295,7 @@ theorem hardyBackwardShift_mem_modelSpace {q : ℕ} {σ : Fin q → ℂ}
 def modelBackwardShift {q : ℕ} (σ : Fin q → ℂ) (hσ : ∀ i, σ i ∈ Metric.ball (0 : ℂ) 1) :
     modelSpace σ hσ →L[ℂ] modelSpace σ hσ :=
   (hardyBackwardShift.comp (modelSpace σ hσ).subtypeL).codRestrict (modelSpace σ hσ)
-    fun x ↦ hardyBackwardShift_mem_modelSpace x.2
+    fun x ↦ hardyBackwardShift_mem_modelSpace x.property
 
 /-- Coercing `modelBackwardShift σ hσ x` to `HardySpace` applies `hardyBackwardShift`. -/
 @[simp]
@@ -316,7 +323,8 @@ private lemma memℓp_genSzegoSeq (w : Metric.ball (0 : ℂ) 1) (r : ℕ) :
   refine memℓp_gen ?_
   simp only [ENNReal.toReal_ofNat, Real.rpow_two]
   rw [← summable_nat_add_iff r]
-  have hw2 : ‖(w : ℂ)‖ ^ 2 < 1 := by nlinarith [norm_nonneg (w : ℂ), mem_ball_zero_iff.mp w.2]
+  have hw2 : ‖(w : ℂ)‖ ^ 2 < 1 := by
+      nlinarith [norm_nonneg (w : ℂ), mem_ball_zero_iff.mp w.property]
   let ρ : ℝ := max (‖(w : ℂ)‖ ^ 2) (1 / 2)
   have hρ0 : 0 < ρ := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
   have hρ1 : ρ < 1 := max_lt hw2 (by norm_num)
@@ -371,8 +379,8 @@ theorem hardyBackwardShift_genSzegoKernel_succ (w : Metric.ball (0 : ℂ) 1) (r 
         (starRingEnd ℂ (w : ℂ)) • HardySpace.genSzegoKernel w (r + 1) := by
   apply hardyBasis.repr.injective
   ext k
-  rw [hardyBasis_repr_hardyBackwardShift, map_add, map_smul, lp.coeFn_add, lp.coeFn_smul,
-    Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+  rw [hardyBasis_repr_hardyBackwardShift, map_add hardyBasis.repr, map_smul, FunLike.coe_add,
+    FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     HardySpace.hardyBasis_repr_genSzegoKernel, HardySpace.hardyBasis_repr_genSzegoKernel,
     HardySpace.hardyBasis_repr_genSzegoKernel]
   by_cases hkr : k < r
@@ -396,7 +404,7 @@ theorem HardySpace.diskFunction_genSzegoKernel (w : Metric.ball (0 : ℂ) 1) (r 
     (HardySpace.genSzegoKernel w r).diskFunction z =
       z ^ r / (1 - starRingEnd ℂ (w : ℂ) * z) ^ (r + 1) := by
   have hden : 1 - starRingEnd ℂ (w : ℂ) * z ≠ 0 :=
-    TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball (mem_ball_zero_iff.mpr hz) w.2
+    TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball (mem_ball_zero_iff.mpr hz) w.property
   induction r with
   | zero =>
     rw [HardySpace.genSzegoKernel_zero, HardySpace.diskFunction_reproducingKernel w hz,
@@ -423,49 +431,35 @@ theorem HardySpace.diskFunction_genSzegoKernel (w : Metric.ball (0 : ℂ) 1) (r 
             (1 - starRingEnd ℂ (w : ℂ) * z) ^ (r + 1) := by rw [pow_succ']; ring
       _ = z ^ (r + 1) := by rw [hmul, div_mul_cancel₀ _ (pow_ne_zero (r + 1) hden)]
 
-private lemma iteratedDeriv_pow_complex (k r : ℕ) (z : ℂ) :
-    iteratedDeriv r (fun u : ℂ ↦ u ^ k) z = (k.descFactorial r : ℂ) * z ^ (k - r) := by
-  induction r generalizing z with
-  | zero => simp
-  | succ r ih =>
-    rw [iteratedDeriv_succ, show iteratedDeriv r (fun u : ℂ ↦ u ^ k) =
-        fun u : ℂ ↦ (k.descFactorial r : ℂ) * u ^ (k - r) from funext ih,
-      deriv_const_mul_field, deriv_pow_field]
-    by_cases hkr : k ≤ r
-    · rw [Nat.sub_eq_zero_of_le hkr, Nat.descFactorial_eq_zero_iff_lt.mpr (Nat.lt_succ_of_le hkr)]
-      simp
-    · have hdesc : ((k.descFactorial (r + 1) : ℕ) : ℂ) =
-          ((k - r : ℕ) : ℂ) * (k.descFactorial r : ℂ) := by
-        exact_mod_cast Nat.descFactorial_succ k r
-      rw [show k - r - 1 = k - (r + 1) by omega, hdesc]; ring
-
 /-- Reproducing identity for generalized Szegő kernels:
 $\langle k_{w, r}, f \rangle = \frac{1}{r!} f^{(r)}(w)$ for every $f \in H^2(\mathbb{T})$. -/
 theorem HardySpace.inner_genSzegoKernel (w : Metric.ball (0 : ℂ) 1) (r : ℕ) (f : HardySpace) :
     ⟪HardySpace.genSzegoKernel w r, f⟫_ℂ =
       ((r.factorial : ℂ)⁻¹) * iteratedDeriv r f.diskFunction w := by
   let S : ℕ → ℂ → ℂ := fun N z ↦
-    ∑ k ∈ Finset.range N, fourierCoeff (f : L2T) (k : ℤ) * z ^ k
+    ∑ k ∈ Finset.range N, AddCircle.fourierCoeff (f : L2T) (k : ℤ) * z ^ k
   have hS_diff (N : ℕ) : DifferentiableOn ℂ (S N) (Metric.ball 0 1) :=
     DifferentiableOn.fun_sum fun k _ ↦ (differentiableOn_const _).mul (differentiableOn_id.pow k)
   have hS_lim : Tendsto (fun N ↦ iteratedDeriv r (S N) w) atTop
       (𝓝 (iteratedDeriv r f.diskFunction w)) :=
     (Complex.tendstoLocallyUniformlyOn_iteratedDeriv isOpen_ball
-      (Eventually.of_forall hS_diff) f.tendstoLocallyUniformlyOn_diskFunction r).tendsto_at w.2
+      (Eventually.of_forall hS_diff) f.tendstoLocallyUniformlyOn_diskFunction r).tendsto_at
+          w.property
   have hS_eval (N : ℕ) : ((r.factorial : ℂ)⁻¹) * iteratedDeriv r (S N) w =
       ∑ k ∈ Finset.range N,
         star (hardyBasis.repr (HardySpace.genSzegoKernel w r) k) * hardyBasis.repr f k := by
     have hsum_deriv : iteratedDeriv r (S N) w =
         ∑ k ∈ Finset.range N,
-          fourierCoeff (f : L2T) (k : ℤ) * ((k.descFactorial r : ℂ) * (w : ℂ) ^ (k - r)) := by
+          AddCircle.fourierCoeff (f : L2T) (k : ℤ) * ((k.descFactorial r : ℂ) * (w : ℂ) ^ (k -
+              r)) := by
       have hfn : S N = ∑ k ∈ Finset.range N,
-          fun z : ℂ ↦ fourierCoeff (f : L2T) (k : ℤ) * z ^ k :=
+          fun z : ℂ ↦ AddCircle.fourierCoeff (f : L2T) (k : ℤ) * z ^ k :=
         funext fun z ↦ by simp [S]
       rw [hfn, iteratedDeriv_sum (I := Finset.range N)
-        (f := fun (k : ℕ) (z : ℂ) ↦ fourierCoeff (f : L2T) (k : ℤ) * z ^ k)
+        (f := fun (k : ℕ) (z : ℂ) ↦ AddCircle.fourierCoeff (f : L2T) (k : ℤ) * z ^ k)
         (fun k _ ↦ (contDiffAt_const.mul (contDiffAt_id.pow k)))]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [iteratedDeriv_const_mul_field, iteratedDeriv_pow_complex]
+      rw [iteratedDeriv_const_mul_field, iteratedDeriv_pow]
     rw [hsum_deriv, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [HardySpace.hardyBasis_repr_genSzegoKernel, hardyBasis_repr]
@@ -680,7 +674,7 @@ private lemma genSzegoKernel_mem_modelSpace_repeatTuple {m n : ℕ} {μ : Fin m 
     rw [card_filter_repeatTuple hμ_inj, ite_eq_left ⟨p.1, rfl⟩]
   have hk : (p.2 : ℕ) < (by classical exact
       (Finset.univ.filter (fun idx : Fin (m * n) ↦ repeatTuple μ n idx = μ p.1)).card) :=
-    hcard.symm ▸ p.2.2
+    hcard.symm ▸ p.2.isLt
   rw [hvan (μ p.1) (hμ_ball p.1) p.2 hk, mul_zero]
 
 private lemma modelSpace_repeatTuple_eq_span {m n : ℕ} {μ : Fin m → ℂ}
@@ -719,7 +713,7 @@ private lemma modelSpace_repeatTuple_eq_span {m n : ℕ} {μ : Fin m → ℂ}
           rw [card_filter_repeatTuple hμ_inj, ite_eq_left ⟨i, rfl⟩]
         have hk : (r : ℕ) < (by classical exact
             (Finset.univ.filter (fun idx : Fin (m * n) ↦ repeatTuple μ n idx = μ i)).card) :=
-          hcard.symm ▸ r.2
+          hcard.symm ▸ r.isLt
         rw [hvan (μ i) (hμ_ball i) r hk, mul_zero]
       | zero => simp
       | add _ _ _ _ hx hy => rw [inner_add_left, hx, hy, add_zero]
@@ -752,60 +746,6 @@ private lemma contDiffAt_poly_eval (Q : ℂ[X]) (w : ℂ) :
   rw [hfn]
   exact ContDiffAt.sum fun i _ ↦ contDiffAt_const.mul (contDiffAt_id.pow i)
 
-private lemma iteratedDeriv_sub_pow (a : ℂ) (d j : ℕ) (z : ℂ) :
-    iteratedDeriv j (fun u : ℂ ↦ (u - a) ^ d) z = (d.descFactorial j : ℂ) * (z - a) ^ (d - j) := by
-  induction j generalizing z with
-  | zero => simp
-  | succ j ih =>
-    rw [iteratedDeriv_succ, show iteratedDeriv j (fun u : ℂ ↦ (u - a) ^ d) =
-        fun u : ℂ ↦ (d.descFactorial j : ℂ) * (u - a) ^ (d - j) from funext ih,
-      deriv_const_mul_field]
-    have hd : HasDerivAt (fun u : ℂ ↦ (u - a) ^ (d - j))
-        (((d - j : ℕ) : ℂ) * (z - a) ^ (d - j - 1)) z := by
-      simpa using ((hasDerivAt_id z).sub_const a).fun_pow (d - j)
-    rw [hd.deriv]
-    by_cases hdj : d ≤ j
-    · rw [Nat.sub_eq_zero_of_le hdj, Nat.descFactorial_eq_zero_iff_lt.mpr (Nat.lt_succ_of_le hdj)]
-      simp
-    · have hdesc : ((d.descFactorial (j + 1) : ℕ) : ℂ) =
-          ((d - j : ℕ) : ℂ) * (d.descFactorial j : ℂ) := by
-        exact_mod_cast Nat.descFactorial_succ d j
-      rw [show d - j - 1 = d - (j + 1) by omega, hdesc]; ring
-
-private lemma iteratedDeriv_sub_pow_self (a : ℂ) (d j : ℕ) :
-    iteratedDeriv j (fun z : ℂ ↦ (z - a) ^ d) a =
-      if j = d then (d.factorial : ℂ) else 0 := by
-  rw [iteratedDeriv_sub_pow, sub_self]
-  by_cases hjd : j = d
-  · subst hjd; simp [Nat.descFactorial_self]
-  · rw [ite_eq_right hjd]
-    rcases lt_or_gt_of_ne hjd with hlt | hgt
-    · rw [zero_pow (by omega), mul_zero]
-    · rw [Nat.descFactorial_eq_zero_iff_lt.mpr hgt]; simp
-
-private lemma iteratedDeriv_sub_pow_mul_lt {g : ℂ → ℂ} {a : ℂ} (hg : ContDiffAt ℂ ⊤ g a)
-    {d r : ℕ} (hrd : r < d) :
-    iteratedDeriv r (fun z : ℂ ↦ (z - a) ^ d * g z) a = 0 := by
-  have hf : ContDiffAt ℂ r (fun z : ℂ ↦ (z - a) ^ d) a :=
-    ((contDiffAt_id.sub contDiffAt_const).pow d).of_le le_top
-  change iteratedDeriv r ((fun z : ℂ ↦ (z - a) ^ d) * g) a = 0
-  rw [iteratedDeriv_mul hf (hg.of_le le_top)]
-  refine Finset.sum_eq_zero fun j hj ↦ ?_
-  have hlt : j < d := lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) hrd
-  rw [iteratedDeriv_sub_pow_self, ite_eq_right hlt.ne, mul_zero, zero_mul]
-
-private lemma iteratedDeriv_sub_pow_mul_self {g : ℂ → ℂ} {a : ℂ} (hg : ContDiffAt ℂ ⊤ g a)
-    (d : ℕ) :
-    iteratedDeriv d (fun z : ℂ ↦ (z - a) ^ d * g z) a = (d.factorial : ℂ) * g a := by
-  have hf : ContDiffAt ℂ d (fun z : ℂ ↦ (z - a) ^ d) a :=
-    ((contDiffAt_id.sub contDiffAt_const).pow d).of_le le_top
-  change iteratedDeriv d ((fun z : ℂ ↦ (z - a) ^ d) * g) a = _
-  rw [iteratedDeriv_mul hf (hg.of_le le_top), Finset.sum_eq_single d]
-  · rw [iteratedDeriv_sub_pow_self, ite_eq_left rfl, Nat.choose_self, Nat.sub_self,
-      iteratedDeriv_zero]; simp
-  · intro j _ hjd; rw [iteratedDeriv_sub_pow_self, ite_eq_right hjd, mul_zero, zero_mul]
-  · intro hd; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self d)) hd
-
 private lemma linearIndependent_genSzegoKernel_repeatTuple {m n : ℕ} {μ : Fin m → ℂ}
     (hμ_ball : ∀ i, μ i ∈ Metric.ball (0 : ℂ) 1) (hμ_inj : Function.Injective μ) :
     LinearIndependent ℂ (fun p : Fin m × Fin n ↦
@@ -813,14 +753,14 @@ private lemma linearIndependent_genSzegoKernel_repeatTuple {m n : ℕ} {μ : Fin
   classical
   rw [Fintype.linearIndependent_iff]
   intro c hc ⟨i₀, r₀⟩
-  suffices ∀ d : ℕ, ∀ r : Fin n, n - 1 - r.1 = d → c (i₀, r) = 0 from
-    this (n - 1 - r₀.1) r₀ rfl
+  suffices ∀ d : ℕ, ∀ r : Fin n, n - 1 - r.val = d → c (i₀, r) = 0 from
+    this (n - 1 - r₀.val) r₀ rfl
   intro d
   induction d using Nat.strong_induction_on with
   | ind d ih =>
     intro r hr
     let Q : ℂ[X] := ∏ j ∈ Finset.univ.erase i₀, (Polynomial.X - Polynomial.C (μ j)) ^ n
-    let P : ℂ[X] := (Polynomial.X - Polynomial.C (μ i₀)) ^ r.1 * Q
+    let P : ℂ[X] := (Polynomial.X - Polynomial.C (μ i₀)) ^ r.val * Q
     have hinner : ⟪∑ p : Fin m × Fin n,
         c p • HardySpace.genSzegoKernel ⟨μ p.1, hμ_ball p.1⟩ p.2, polyToHardy P⟫_ℂ = 0 := by
       rw [hc, inner_zero_left]
@@ -835,36 +775,40 @@ private lemma linearIndependent_genSzegoKernel_repeatTuple {m n : ℕ} {μ : Fin
         (hev_P (μ p.1) (hμ_ball p.1)).iteratedDeriv_eq]
       by_cases hi : p.1 = i₀
       · rcases lt_or_gt_of_ne (fun h ↦ hp (Prod.ext hi h)) with hlt | hgt
-        · have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - μ i₀) ^ r.1 * Q.eval z :=
+        · have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - μ i₀) ^ r.val • Q.eval z :=
             funext fun z ↦ by simp [P]
-          rw [hi, hfn, iteratedDeriv_sub_pow_mul_lt (contDiffAt_poly_eval Q (μ i₀)) hlt,
+          rw [hi, hfn,
+            ((contDiffAt_poly_eval Q (μ i₀)).of_le le_top).iteratedDeriv_pow_sub_smul_eq_zero hlt,
             mul_zero, mul_zero]
         · have hcp0 : c p = 0 := by
-            have hlt_val : r.1 < p.2.1 := Fin.lt_def.mp hgt
-            have hp2_lt : p.2.1 < n := p.2.2
-            have := ih (n - 1 - p.2.1) (by omega) p.2 rfl
+            have hlt_val : r.val < p.2.val := Fin.lt_def.mp hgt
+            have hp2_lt : p.2.val < n := p.2.isLt
+            have := ih (n - 1 - p.2.val) (by omega) p.2 rfl
             rwa [← hi] at this
           rw [hcp0, map_zero, zero_mul]
       · have hmem : p.1 ∈ Finset.univ.erase i₀ := Finset.mem_erase.mpr ⟨hi, Finset.mem_univ _⟩
-        let Q' : ℂ[X] := (Polynomial.X - Polynomial.C (μ i₀)) ^ r.1 *
+        let Q' : ℂ[X] := (Polynomial.X - Polynomial.C (μ i₀)) ^ r.val *
           ∏ j ∈ (Finset.univ.erase i₀).erase p.1, (Polynomial.X - Polynomial.C (μ j)) ^ n
-        have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - μ p.1) ^ n * Q'.eval z :=
+        have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - μ p.1) ^ n • Q'.eval z :=
           funext fun z ↦ by
             dsimp only [P, Q, Q']
             rw [← Finset.mul_prod_erase _ _ hmem]
             simp [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
               Polynomial.eval_X, Polynomial.eval_C]; ring
-        rw [hfn, iteratedDeriv_sub_pow_mul_lt (contDiffAt_poly_eval Q' (μ p.1)) p.2.2,
+        rw [hfn,
+          ((contDiffAt_poly_eval Q' (μ p.1)).of_le le_top).iteratedDeriv_pow_sub_smul_eq_zero
+            p.2.isLt,
           mul_zero, mul_zero]
     rw [Finset.sum_eq_single (i₀, r) (fun p _ hp ↦ hterm_zero p hp)
       (fun h ↦ absurd (Finset.mem_univ _) h), inner_smul_left,
       HardySpace.inner_genSzegoKernel, (hev_P (μ i₀) (hμ_ball i₀)).iteratedDeriv_eq] at hinner
-    have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - μ i₀) ^ r.1 * Q.eval z :=
+    have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - μ i₀) ^ r.val • Q.eval z :=
       funext fun z ↦ by simp [P]
-    have hrf : (r.1.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r.1)
-    rw [hfn, iteratedDeriv_sub_pow_mul_self (contDiffAt_poly_eval Q (μ i₀)) r.1] at hinner
+    have hrf : (r.val.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r.val)
+    rw [hfn, iteratedDeriv_pow_sub_smul_self ((contDiffAt_poly_eval Q (μ i₀)).of_le le_top)]
+      at hinner
     dsimp only at hinner
-    rw [inv_mul_cancel_left₀ hrf] at hinner
+    rw [nsmul_eq_mul, inv_mul_cancel_left₀ hrf] at hinner
     have hQ_ne : Q.eval (μ i₀) ≠ 0 := by
       dsimp only [Q]; rw [Polynomial.eval_prod]
       refine Finset.prod_ne_zero_iff.mpr fun j hj ↦ ?_
@@ -940,7 +884,7 @@ private lemma exists_poly_of_mem_modelSpace_repeatTuple {m n : ℕ} {μ : Fin m 
   let c : Fin m × Fin n → ℂ := fun p ↦ b.repr ⟨f, hf⟩ p
   let Q : Fin m × Fin n → ℂ[X] := fun p ↦
     Polynomial.X ^ (p.2 : ℕ) *
-      (1 - Polynomial.C (starRingEnd ℂ (μ p.1)) * Polynomial.X) ^ (n - 1 - p.2.1) *
+      (1 - Polynomial.C (starRingEnd ℂ (μ p.1)) * Polynomial.X) ^ (n - 1 - p.2.val) *
       ∏ j ∈ Finset.univ.erase p.1, (1 - Polynomial.C (starRingEnd ℂ (μ j)) * Polynomial.X) ^ n
   let P : ℂ[X] := ∑ p : Fin m × Fin n, Polynomial.C (c p) * Q p
   have hQ_deg (p : Fin m × Fin n) : (Q p).degree < (m * n : WithBot ℕ) := by
@@ -953,17 +897,17 @@ private lemma exists_poly_of_mem_modelSpace_repeatTuple {m n : ℕ} {μ : Fin m 
       rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
         Fintype.card_fin, nsmul_eq_mul]
       norm_cast
-    have h1 : (Polynomial.X ^ (p.2 : ℕ) : ℂ[X]).degree ≤ (p.2.1 : WithBot ℕ) := by
+    have h1 : (Polynomial.X ^ (p.2 : ℕ) : ℂ[X]).degree ≤ (p.2.val : WithBot ℕ) := by
       rw [Polynomial.degree_X_pow]
     have htot : (Q p).degree ≤
-        ((p.2.1 + (n - 1 - p.2.1) + (m - 1) * n : ℕ) : WithBot ℕ) := by
+        ((p.2.val + (n - 1 - p.2.val) + (m - 1) * n : ℕ) : WithBot ℕ) := by
       dsimp only [Q]
       refine (Polynomial.degree_mul_le _ _).trans
         ((add_le_add (Polynomial.degree_mul_le _ _) le_rfl).trans
           ((add_le_add (add_le_add h1 (degree_one_sub_C_mul_X_pow_le _ _)) hprod_deg).trans_eq ?_))
       norm_cast
-    have hlt_nat : p.2.1 + (n - 1 - p.2.1) + (m - 1) * n < m * n := by
-      have hp2 := p.2.2
+    have hlt_nat : p.2.val + (n - 1 - p.2.val) + (m - 1) * n < m * n := by
+      have hp2 := p.2.isLt
       have : (m - 1) * n + n = m * n := by
         cases m with | zero => omega | succ m' => simp [Nat.succ_mul]
       omega
@@ -1005,14 +949,14 @@ private lemma exists_poly_of_mem_modelSpace_repeatTuple {m n : ℕ} {μ : Fin m 
         ∏ j ∈ Finset.univ.erase p.1, (1 - starRingEnd ℂ (μ j) * z) ^ n :=
     (Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ p.1)).symm
   have hQ_eval : (Q p).eval z =
-      z ^ p.2.1 * (1 - starRingEnd ℂ (μ p.1) * z) ^ (n - 1 - p.2.1) *
+      z ^ p.2.val * (1 - starRingEnd ℂ (μ p.1) * z) ^ (n - 1 - p.2.val) *
         ∏ j ∈ Finset.univ.erase p.1, (1 - starRingEnd ℂ (μ j) * z) ^ n := by
     dsimp only [Q]
     simp [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
       Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_prod]
   have hexp : (1 - starRingEnd ℂ (μ p.1) * z) ^ n =
-      (1 - starRingEnd ℂ (μ p.1) * z) ^ (n - 1 - p.2.1) *
-        (1 - starRingEnd ℂ (μ p.1) * z) ^ (p.2.1 + 1) := by
+      (1 - starRingEnd ℂ (μ p.1) * z) ^ (n - 1 - p.2.val) *
+        (1 - starRingEnd ℂ (μ p.1) * z) ^ (p.2.val + 1) := by
     rw [← pow_add]; congr 1; omega
   rw [hQ_eval, hD, mul_div_mul_right _ _ hprod_ne, div_eq_div_iff
     (pow_ne_zero _ (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hz (hμ_ball p.1))) hden_ne,
@@ -1060,13 +1004,13 @@ theorem mem_modelSpace_repeatTuple_iff_exists_poly {m n : ℕ} {μ : Fin m → �
     exact hinf ((Finset.finite_toSet _).subset hsub)
   have hex (x : K) : ∃ Q : V, ∀ z ∈ Metric.ball (0 : ℂ) 1,
       (x : HardySpace).diskFunction z =
-        Q.1.eval z / ∏ i : Fin m, (1 - starRingEnd ℂ (μ i) * z) ^ n := by
-    obtain ⟨Q, hQ_deg, hQ_eq⟩ := exists_poly_of_mem_modelSpace_repeatTuple hμ_ball hμ_inj x.2
+        Q.val.eval z / ∏ i : Fin m, (1 - starRingEnd ℂ (μ i) * z) ^ n := by
+    obtain ⟨Q, hQ_deg, hQ_eq⟩ := exists_poly_of_mem_modelSpace_repeatTuple hμ_ball hμ_inj x.property
     exact ⟨⟨Q, Polynomial.mem_degreeLT.mpr hQ_deg⟩, hQ_eq⟩
   let Φfun : K → V := fun x ↦ (hex x).choose
   have hΦ_spec (x : K) : ∀ z ∈ Metric.ball (0 : ℂ) 1,
       (x : HardySpace).diskFunction z =
-        (Φfun x).1.eval z / ∏ i : Fin m, (1 - starRingEnd ℂ (μ i) * z) ^ n := (hex x).choose_spec
+        (Φfun x).val.eval z / ∏ i : Fin m, (1 - starRingEnd ℂ (μ i) * z) ^ n := (hex x).choose_spec
   let Φ : K →ₗ[ℂ] V :=
     { toFun := Φfun
       map_add' := fun x y ↦ Subtype.ext <| hpoly_uniq _ _ fun z hz ↦ by
@@ -1116,7 +1060,7 @@ theorem det_modelBackwardShift_repeatTuple {m n : ℕ} {μ : Fin m → ℂ}
   rw [← LinearMap.det_toMatrix bFin T]
   have hM_col (p : Fin m × Fin n) :
       T (b p) =
-        (if h : 0 < p.2.1 then b (p.1, ⟨p.2.1 - 1, by omega⟩) else 0) +
+        (if h : 0 < p.2.val then b (p.1, ⟨p.2.val - 1, by omega⟩) else 0) +
           (starRingEnd ℂ (μ p.1)) • b p := by
     rcases p with ⟨i, ⟨r, hr⟩⟩
     apply Subtype.ext
@@ -1134,31 +1078,31 @@ theorem det_modelBackwardShift_repeatTuple {m n : ℕ} {μ : Fin m → ℂ}
       exact hardyBackwardShift_genSzegoKernel_succ ⟨μ i, hμ_ball i⟩ r'
   have hM_entry (a c : Fin (m * n)) :
       M a c =
-        (if h : 0 < (finProdFinEquiv.symm c).2.1 then
+        (if h : 0 < (finProdFinEquiv.symm c).2.val then
           if finProdFinEquiv.symm a =
-              ((finProdFinEquiv.symm c).1, ⟨(finProdFinEquiv.symm c).2.1 - 1, by omega⟩)
+              ((finProdFinEquiv.symm c).1, ⟨(finProdFinEquiv.symm c).2.val - 1, by omega⟩)
           then 1 else 0
         else 0) +
         (if a = c then starRingEnd ℂ (μ (finProdFinEquiv.symm c).1) else 0) := by
     dsimp only [M, bFin]
     rw [LinearMap.toMatrix_apply, Module.Basis.reindex_apply, hM_col, map_add, map_smul,
-      Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+      add_apply, smul_apply, smul_eq_mul]
     congr 1
     · split_ifs with hpos heq
-      · rw [show b ((finProdFinEquiv.symm c).1, ⟨(finProdFinEquiv.symm c).2.1 - 1, by omega⟩) =
+      · rw [show b ((finProdFinEquiv.symm c).1, ⟨(finProdFinEquiv.symm c).2.val - 1, by omega⟩) =
             (b.reindex finProdFinEquiv) a by rw [Module.Basis.reindex_apply, heq],
           Module.Basis.repr_self, Finsupp.single_eq_same]
-      · rw [show b ((finProdFinEquiv.symm c).1, ⟨(finProdFinEquiv.symm c).2.1 - 1, by omega⟩) =
+      · rw [show b ((finProdFinEquiv.symm c).1, ⟨(finProdFinEquiv.symm c).2.val - 1, by omega⟩) =
             (b.reindex finProdFinEquiv) (finProdFinEquiv ((finProdFinEquiv.symm c).1,
-              ⟨(finProdFinEquiv.symm c).2.1 - 1, by omega⟩)) by simp,
+              ⟨(finProdFinEquiv.symm c).2.val - 1, by omega⟩)) by simp,
           Module.Basis.repr_self, Finsupp.single_apply, ite_eq_right]
-        intro h; exact heq (by rw [← h, finProdFinEquiv.symm_apply_apply])
+        intro h; exact heq (by rw [h, finProdFinEquiv.symm_apply_apply])
       · simp
     · rw [show b (finProdFinEquiv.symm c) = (b.reindex finProdFinEquiv) c by simp,
         Module.Basis.repr_self, Finsupp.single_apply]
       by_cases hac : a = c
       · subst hac; simp
-      · rw [ite_eq_right (Ne.symm hac), ite_eq_right hac, mul_zero]
+      · rw [ite_eq_right hac, ite_eq_right hac, mul_zero]
   have hupper : M.BlockTriangular id := by
     intro a c hca
     dsimp only [id] at hca
@@ -1166,14 +1110,14 @@ theorem det_modelBackwardShift_repeatTuple {m n : ℕ} {μ : Fin m → ℂ}
     split_ifs with hpos heq
     · exfalso
       let p := finProdFinEquiv.symm c
-      have hp2 : 0 < p.2.1 := hpos
-      have hlt : finProdFinEquiv (p.1, ⟨p.2.1 - 1, by omega⟩) < c := by
+      have hp2 : 0 < p.2.val := hpos
+      have hlt : finProdFinEquiv (p.1, ⟨p.2.val - 1, by omega⟩) < c := by
         rw [Fin.lt_def]
-        have hc_eq : (finProdFinEquiv p).1 = c.1 :=
+        have hc_eq : (finProdFinEquiv p).val = c.val :=
           congrArg Fin.val (finProdFinEquiv.apply_symm_apply c)
         simp only [finProdFinEquiv, Equiv.coe_fn_mk, Fin.val_mk] at hc_eq ⊢
         omega
-      have ha_eq : a = finProdFinEquiv (p.1, ⟨p.2.1 - 1, by omega⟩) :=
+      have ha_eq : a = finProdFinEquiv (p.1, ⟨p.2.val - 1, by omega⟩) :=
         finProdFinEquiv.symm.injective (by simpa [p] using heq)
       exact absurd (ha_eq ▸ hlt) (not_lt_of_gt hca)
     · rfl
@@ -1182,7 +1126,7 @@ theorem det_modelBackwardShift_repeatTuple {m n : ℕ} {μ : Fin m → ℂ}
   have hdiag (c : Fin (m * n)) : M c c = starRingEnd ℂ (μ (finProdFinEquiv.symm c).1) := by
     rw [hM_entry c c, ite_eq_left rfl]
     split_ifs with hpos heq
-    · exfalso; have h2 := congrArg (fun p : Fin m × Fin n ↦ p.2.1) heq; dsimp only at h2; omega
+    · exfalso; have h2 := congrArg (fun p : Fin m × Fin n ↦ p.2.val) heq; dsimp only at h2; omega
     · rw [zero_add]
     · rw [zero_add]
   simp_rw [hdiag]

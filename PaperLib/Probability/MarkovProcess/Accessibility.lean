@@ -32,6 +32,11 @@ and continuous-time Krylov–Bogoliubov existence for Markov semigroups on metri
 * `ProbabilityTheory.eq_of_hasEProperty_of_isAccessibleTo`,
   `ProbabilityTheory.IsFellerSemigroup`, `ProbabilityTheory.semigroupCesaroMeasure`,
   `ProbabilityTheory.exists_invariant_of_isTightMeasureSet_cesaro`.
+
+## References
+
+* Jian Wang, Hao Yang, Jianliang Zhai, Tusheng Zhang, *Accessibility of SPDEs driven by pure
+  jump noise and its applications*, arXiv:2209.04875 (2022) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 noncomputable section
@@ -542,7 +547,7 @@ private lemma markovLp_congr_ae {κ : Kernel S S} {μ : Measure S}
 private lemma markovLp_memLp {κ : Kernel S S} [IsMarkovKernel κ] {μ : Measure S}
     (hμ : κ.Invariant μ) (g : Lp ℝ 2 μ) :
     MemLp (fun x ↦ ∫ y, (Lp.aestronglyMeasurable g).mk g y ∂κ x) 2 μ := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_pos (by norm_num)]
   exact (eLpNorm_markov_le hμ (Lp.aestronglyMeasurable g).stronglyMeasurable_mk).trans_lt
     ((eLpNorm_congr_ae (Lp.aestronglyMeasurable g).ae_eq_mk.symm) ▸ (Lp.memLp g).eLpNorm_lt_top)
 
@@ -863,7 +868,7 @@ theorem eq_of_hasEProperty_of_isAccessibleTo {P : ℝ → Kernel S S}
       (LinearMap.mkContinuous_norm_le _ zero_le_one _) fLp
   have hfbar_fixed : T fbarLp = fbarLp := by
     have hmem_eq : fbarLp ∈ LinearMap.eqLocus (T : Lp ℝ 2 μ →ₗ[ℝ] Lp ℝ 2 μ) 1 :=
-      ((T.eqLocus (1 : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ)).orthogonalProjectionOnto fLp).2
+      ((T.eqLocus (1 : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ)).orthogonalProjectionOnto fLp).property
     simpa [LinearMap.mem_eqLocus] using hmem_eq
   let A : ℕ → S → ℝ := fun n x ↦ (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, ∫ y, f y ∂((κ ^ k) x)
   have hA_ae : ∀ n : ℕ, ((birkhoffAverage ℝ T _root_.id n fLp : Lp ℝ 2 μ) : S → ℝ) =ᵐ[μ] A n :=

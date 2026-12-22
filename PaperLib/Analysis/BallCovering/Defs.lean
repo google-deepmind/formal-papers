@@ -82,6 +82,11 @@ spaces:
   `lp.not_hasUniformBallCoveringProperty_real_rclike_two`,
   `lp.not_hasBallCoveringProperty_real_two`: countable-center criterion, separability, sequence
   obstruction, and positive/negative benchmarks on `𝕜`, `ℝ`, `ℂ`, and `ℓ²(ℝ, 𝕜)`.
+
+## References
+
+* Sreejith Siju, Bentuo Zheng, *Ball Covering Property on Operators and Calkin Algebra*,
+  arXiv:2607.14879 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

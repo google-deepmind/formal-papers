@@ -51,6 +51,11 @@ Three-dimensional potential-theoretic and variational theory for Gamow's liquid-
   `PaperLib.LiquidDrop.volume_real_pow_three_le_mul_perimeter_sq_coulombEnergyReal`,
   `PaperLib.LiquidDrop.volume_real_pow_three_eq_mul_perimeter_sq_coulombEnergyReal_iff`,
   `PaperLib.LiquidDrop.liquidDropEnergyReal_eq_specificBindingEnergy_mul_iff`.
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

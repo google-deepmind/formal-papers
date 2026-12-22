@@ -30,6 +30,11 @@ at full universe generality `{α : Type u} {β : α → Type v}`:
 - `WType.map`, `WType.map_id`, `WType.map_comp`, `WType.mapEquiv`: polynomial functor change of
   signature and induced tree equivalences.
 - `WType.equivPSet`: canonical equivalence `WType (id : Type u → Type u) ≃ PSet.{u}`.
+
+## References
+
+* Håkon Robbestad Gylterud, *From Multisets to Sets in Homotopy Type Theory*, arXiv:1612.05468
+  (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

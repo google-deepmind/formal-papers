@@ -31,6 +31,11 @@ cubic tensors, plus order-2 matrix bridges:
 * `CubicTensor.s32BoundaryNonCoposWitness`, `CubicTensor.s32BoundaryNonCoposWitness_def`,
   `CubicTensor.isSymmetric_s32BoundaryNonCoposWitness`,
   `CubicTensor.s32BoundaryNonCoposWitness_properties`.
+
+## References
+
+* Min Li, Yisheng Song, *Strict Copositivity for a Class of 3rd Order Symmetric Tensors*,
+  arXiv:2410.08750 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

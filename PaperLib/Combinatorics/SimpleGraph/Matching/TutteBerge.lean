@@ -5,6 +5,10 @@ public import PaperLib.Combinatorics.SimpleGraph.FactorCritical
 public import PaperLib.Combinatorics.SimpleGraph.GallaiEdmonds
 public import Mathlib.Combinatorics.SimpleGraph.Tutte
 
+import PaperLib.Combinatorics.SimpleGraph.KonigMatching
+import PaperLib.Combinatorics.SimpleGraph.MatchingNumber
+import PaperLib.Combinatorics.SimpleGraph.MaximumMatchingCovered
+
 /-!
 # Tutte–Berge Formula, Relative Tutte Saturation, and Factor-Critical Violators
 
@@ -14,11 +18,13 @@ This module develops core finite matching theory on canonical `Mathlib` and `Pap
 `SimpleGraph.Subgraph.IsPerfectMatching`, and `SimpleGraph.IsFactorCritical`):
 
 1. **Matching-number bridge and relative odd components**: connects `G.maxMatchedOn Finset.univ`
-   with `2 * G.maxMatchingSize`, and defines `G.relOddComponents A S` counting odd-order
-   components of `G - S` whose vertices all lie in `A`.
+   with `2 * G.maxMatchingSize` via `SimpleGraph.matchingNumber`, and defines
+   `G.relOddComponents A S` counting odd-order components of `G - S` whose vertices all lie in `A`.
 2. **Tutte–Berge minimax formula**: establishes the weak upper bound
    `2 * G.maxMatchingSize + o(G - S) ≤ |V| + |S|` for every `S : Set V`, and constructs an
-   attaining barrier `S : Finset V` (via `G.gallaiEdmondsA Finset.univ`) whose remaining
+   attaining barrier `S : Finset V` (via
+     `gallaiEdmondsA G Finset.univ`) whose
+       remaining
    components are all either odd or admit a perfect matching.
 3. **Relative Tutte saturation criterion**: proves that if `G.relOddComponents A S ≤ S.ncard`
    for all `S : Set V`, then `G` admits a matching `M : G.Subgraph` saturating `A`
@@ -27,9 +33,7 @@ This module develops core finite matching theory on canonical `Mathlib` and `Pap
    violator `S` of a graph without a perfect matching, every component of `G - S` is
    factor-critical, and at any maximum-cardinality relative violator `S` for `A`, every odd
    component of `G - S` contained in `A` is factor-critical.
-5. **Concrete witnesses**: matching numbers of `K₃`, `K₄`, `K₅`, the `S = ∅` Tutte–Berge and
-   factor-critical component witnesses on `K₃`, and positive/negative `relOddComponents`
-   saturation witnesses on `Fin 3`.
+5. **Concrete witnesses**: matching numbers of `K₃`, `K₄`, `K₅`.
 
 ## Main declarations
 
@@ -46,11 +50,14 @@ This module develops core finite matching theory on canonical `Mathlib` and `Pap
   `SimpleGraph.isFactorCritical_connectedComponent_of_max_relOddComponents`: factor-criticality
   of components at maximum Tutte violators and maximum relative violators.
 - `SimpleGraph.maxMatchingSize_top_fin_three`, `SimpleGraph.maxMatchingSize_top_fin_four`,
-  `SimpleGraph.maxMatchingSize_top_fin_five`, `SimpleGraph.isRegularOfDegree_top_fin_four_five`,
-  `SimpleGraph.tutteBerge_witness_top_fin_three`,
-  `SimpleGraph.factorCritical_components_witness_top_fin_three`,
-  `SimpleGraph.relOddComponents_witness_fin_three`: concrete matching and factor-criticality
-  witnesses.
+  `SimpleGraph.maxMatchingSize_top_fin_five`, `SimpleGraph.isRegularOfDegree_top_fin_four_five`:
+  concrete matching and regularity witnesses.
+
+## References
+
+* Saieed Akbari, Reza Hosseini Dolatabadi, Mohsen Jamaali, Sandi Klavžar, Nazanin Movarraei, *On
+  the $Δ$-edge stability number of graphs*, arXiv:2403.05254 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -68,13 +75,13 @@ variable {V : Type*}
 /-- The number `o_{G[A]}(G - S)` of odd-order connected components of
 `(⊤ : G.Subgraph).deleteVerts S` whose vertices all belong to `A`. -/
 noncomputable def relOddComponents (G : SimpleGraph V) (A S : Set V) : ℕ :=
-  (((⊤ : G.Subgraph).deleteVerts S).coe.oddComponents ∩ {K | ∀ v ∈ K.supp, v.1 ∈ A}).ncard
+  (((⊤ : G.Subgraph).deleteVerts S).coe.oddComponents ∩ {K | ∀ v ∈ K.supp, v.val ∈ A}).ncard
 
 /-- Definitional equality for `SimpleGraph.relOddComponents`. -/
 theorem relOddComponents_def (G : SimpleGraph V) (A S : Set V) :
     G.relOddComponents A S =
       (((⊤ : G.Subgraph).deleteVerts S).coe.oddComponents ∩
-        {K | ∀ v ∈ K.supp, v.1 ∈ A}).ncard := by
+        {K | ∀ v ∈ K.supp, v.val ∈ A}).ncard := by
   rfl
 
 /-- Specializing `SimpleGraph.relOddComponents` to `A = Set.univ` recovers the total odd-component
@@ -84,7 +91,7 @@ theorem relOddComponents_univ (G : SimpleGraph V) (S : Set V) :
     G.relOddComponents Set.univ S = ((⊤ : G.Subgraph).deleteVerts S).coe.oddComponents.ncard := by
   rw [relOddComponents_def]
   have hsub : {K : ((⊤ : G.Subgraph).deleteVerts S).coe.ConnectedComponent |
-      ∀ v ∈ K.supp, v.1 ∈ (Set.univ : Set V)} = Set.univ := by ext K; simp
+      ∀ v ∈ K.supp, v.val ∈ (Set.univ : Set V)} = Set.univ := by ext K; simp
   rw [hsub, Set.inter_univ]
 
 /-- The relative odd-component count never exceeds the total odd-component count. -/
@@ -93,99 +100,11 @@ theorem relOddComponents_le_oddComponents [Finite V] (G : SimpleGraph V) (A S : 
   rw [relOddComponents_def]
   exact Set.ncard_le_ncard Set.inter_subset_left (Set.toFinite _)
 
-private lemma exists_isMatchOn_of_isMatchingSet [Fintype V] {G : SimpleGraph V}
-    {M : Finset (Sym2 V)} (hM : G.IsMatchingSet (M : Set (Sym2 V))) :
-    ∃ m : V → Option V, G.IsMatchOn Finset.univ m ∧ matchedOn Finset.univ m = 2 * M.card := by
-  classical
-  let m : V → Option V := fun u ↦
-    if h : ∃ w, s(u, w) ∈ M then some (Classical.choose h) else none
-  have hm : G.IsMatchOn Finset.univ m := by
-    rw [isMatchOn_def]
-    refine ⟨fun u v huv ↦ ?_, fun u v huv ↦ ?_⟩
-    · simp only [m] at huv
-      split_ifs at huv with hex
-      cases huv
-      exact ⟨mem_univ _, mem_univ _, G.mem_edgeSet.mp (hM.1 (Classical.choose_spec hex))⟩
-    · simp only [m] at huv
-      split_ifs at huv with hex
-      cases huv
-      set v := Classical.choose hex
-      have hmem : s(u, v) ∈ M := Classical.choose_spec hex
-      have hexv : ∃ w, s(v, w) ∈ M := ⟨u, by rwa [Sym2.eq_swap]⟩
-      simp only [m, hexv, ↓reduceDIte, Option.some.injEq]
-      rcases Sym2.eq_iff.mp (hM.eq_of_mem (Classical.choose_spec hexv) hmem
-          (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _)) with ⟨hvu, _⟩ | ⟨_, hwu⟩
-      · exact (hM.not_isDiag hmem (Sym2.mk_isDiag_iff.mpr hvu.symm)).elim
-      · exact hwu
-  have hverts : (Finset.univ.filter fun u ↦ (m u).isSome) = edgeMatchingVerts M := by
-    ext u
-    simp only [mem_filter, mem_univ, true_and, mem_edgeMatchingVerts_iff, m]
-    refine ⟨fun hs ↦ ?_, fun ⟨e, heM, hue⟩ ↦ ?_⟩
-    · split_ifs at hs with hex
-      · exact ⟨s(u, Classical.choose hex), Classical.choose_spec hex, Sym2.mem_mk_left _ _⟩
-      · simp at hs
-    · induction e using Sym2.ind with | _ a b =>
-      rcases Sym2.mem_iff.mp hue with rfl | rfl
-      · exact by simp [show ∃ w, s(u, w) ∈ M from ⟨b, heM⟩]
-      · exact by simp [show ∃ w, s(u, w) ∈ M from ⟨a, by rwa [Sym2.eq_swap]⟩]
-  refine ⟨m, hm, ?_⟩
-  rw [matchedOn_def, hverts, hM.card_edgeMatchingVerts]
-
-private lemma exists_isMatchingSet_of_isMatchOn [Fintype V] {G : SimpleGraph V}
-    {m : V → Option V} (hm : G.IsMatchOn Finset.univ m) :
-    ∃ M : Finset (Sym2 V),
-      G.IsMatchingSet (M : Set (Sym2 V)) ∧ 2 * M.card = matchedOn Finset.univ m := by
-  classical
-  let M : Finset (Sym2 V) := Finset.univ.biUnion fun u ↦
-    match m u with | none => ∅ | some v => {s(u, v)}
-  have hMmem : ∀ e, e ∈ M ↔ ∃ u v, m u = some v ∧ e = s(u, v) := fun e ↦ by
-    simp only [M, mem_biUnion, mem_univ, true_and]
-    refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun ⟨u, v, hmu, hEq⟩ ↦ ⟨u, by simp [hmu, hEq]⟩⟩
-    cases hmu : m u with
-    | none => simp [hmu] at hu
-    | some v => simp only [hmu, mem_singleton] at hu; exact ⟨u, v, hmu, hu⟩
-  have hM : G.IsMatchingSet (M : Set (Sym2 V)) := by
-    rw [isMatchingSet_iff]
-    refine ⟨fun e he ↦ ?_, fun e₁ he₁ e₂ he₂ hne ↦ Set.disjoint_left.mpr fun w hw₁ hw₂ ↦ hne ?_⟩
-    · obtain ⟨u, v, hmu, rfl⟩ := (hMmem e).mp he
-      exact G.mem_edgeSet.mpr (hm.1 u v hmu).2.2
-    · obtain ⟨u₁, v₁, hm₁, rfl⟩ := (hMmem e₁).mp he₁
-      obtain ⟨u₂, v₂, hm₂, rfl⟩ := (hMmem e₂).mp he₂
-      rcases Sym2.mem_iff.mp hw₁ with rfl | rfl <;> rcases Sym2.mem_iff.mp hw₂ with rfl | rfl
-      · exact congrArg (s(w, ·)) (Option.some.inj (hm₁.symm.trans hm₂))
-      · rw [Sym2.eq_swap]
-        exact congrArg (s(·, w)) (Option.some.inj (hm₁.symm.trans (hm.2 u₂ w hm₂)))
-      · rw [Sym2.eq_swap]
-        exact congrArg (s(w, ·)) (Option.some.inj ((hm.2 u₁ w hm₁).symm.trans hm₂))
-      · exact congrArg (s(·, w))
-          (Option.some.inj ((hm.2 u₁ w hm₁).symm.trans (hm.2 u₂ w hm₂)))
-  have hverts : edgeMatchingVerts M = Finset.univ.filter fun u ↦ (m u).isSome := by
-    ext w
-    simp only [mem_edgeMatchingVerts_iff, mem_filter, mem_univ, true_and]
-    refine ⟨fun ⟨e, heM, hwe⟩ ↦ ?_, fun hs ↦ ?_⟩
-    · obtain ⟨u, v, hmu, rfl⟩ := (hMmem e).mp heM
-      rcases Sym2.mem_iff.mp hwe with rfl | rfl
-      · simp [hmu]
-      · simp [hm.2 u w hmu]
-    · obtain ⟨v, hmv⟩ := Option.isSome_iff_exists.mp hs
-      exact ⟨s(w, v), (hMmem _).mpr ⟨w, v, hmv, rfl⟩, Sym2.mem_mk_left w v⟩
-  refine ⟨M, hM, ?_⟩
-  rw [← hM.card_edgeMatchingVerts, hverts, matchedOn_def]
-
 /-- Bridge between the Gallai–Edmonds maximum matched vertex count `G.maxMatchedOn Finset.univ`
 and `2 * G.maxMatchingSize`. -/
 theorem maxMatchedOn_univ_eq_two_mul_maxMatchingSize [Fintype V] (G : SimpleGraph V) :
     G.maxMatchedOn Finset.univ = 2 * G.maxMatchingSize := by
-  classical
-  refine le_antisymm ?_ ?_
-  · obtain ⟨m, hm, hmax⟩ := G.exists_isMatchOn_maxMatchedOn Finset.univ
-    obtain ⟨M, hM, hcard⟩ := exists_isMatchingSet_of_isMatchOn hm
-    have hle := hM.card_le_maxMatchingSize
-    omega
-  · obtain ⟨M, hM, hcard⟩ := G.exists_isMatchingSet_card_eq_maxMatchingSize
-    obtain ⟨m, hm, hmc⟩ := exists_isMatchOn_of_isMatchingSet hM
-    have hle := matchedOn_le_maxMatchedOn hm
-    omega
+  rw [maxMatchingSize_eq_matchingNumber, two_mul_matchingNumber_eq_maxMatchedOn]
 
 end MatchingBridgeAndRelOdd
 
@@ -201,14 +120,15 @@ private lemma ncard_le_of_inj {α β : Type*} {s : Set α} {t : Set β}
 
 private lemma deleteVerts_coe_adj_sub {W : Type*} {H : SimpleGraph W} {S : Set W}
     {u v : ((⊤ : H.Subgraph).deleteVerts S).verts}
-    (h : ((⊤ : H.Subgraph).deleteVerts S).coe.Adj u v) : H.Adj u.1 v.1 :=
+    (h : ((⊤ : H.Subgraph).deleteVerts S).coe.Adj u v) : H.Adj u.val v.val :=
   Subgraph.coe_adj_sub ((⊤ : H.Subgraph).deleteVerts S) u v h
 
 private lemma deleteVerts_coe_adj_mk {W : Type*} {H : SimpleGraph W} {S : Set W}
-    {u v : ((⊤ : H.Subgraph).deleteVerts S).verts} (h : H.Adj u.1 v.1) :
+    {u v : ((⊤ : H.Subgraph).deleteVerts S).verts} (h : H.Adj u.val v.val) :
     ((⊤ : H.Subgraph).deleteVerts S).coe.Adj u v :=
   Subgraph.Adj.coe
-    (Subgraph.deleteVerts_adj.mpr ⟨trivial, u.2.2, trivial, v.2.2, Subgraph.top_adj.mpr h⟩)
+    (Subgraph.deleteVerts_adj.mpr ⟨trivial, u.property.2, trivial, v.property.2,
+        Subgraph.top_adj.mpr h⟩)
 
 private lemma mem_supp_of_reachable {W : Type*} {H : SimpleGraph W} {C : H.ConnectedComponent}
     {u v : W} (hu : u ∈ C.supp) (h : H.Reachable u v) : v ∈ C.supp := by
@@ -225,11 +145,11 @@ private lemma reachable_of_mem_supp_pair {W : Type*} {H : SimpleGraph W}
 private lemma card_oddComponents_le_card_verts {W : Type*} [Finite W] (H : SimpleGraph W) :
     H.oddComponents.ncard ≤ Nat.card W := by
   rw [← Set.ncard_univ]
-  refine ncard_le_of_inj (Set.toFinite _) (fun C ↦ ⟨C.1.nonempty_supp.some, Set.mem_univ _⟩) ?_
+  refine ncard_le_of_inj (Set.toFinite _) (fun C ↦ ⟨C.val.nonempty_supp.some, Set.mem_univ _⟩) ?_
   intro C₁ C₂ heq
-  have hval : C₁.1.nonempty_supp.some = C₂.1.nonempty_supp.some := Subtype.ext_iff.mp heq
-  exact Subtype.ext (ConnectedComponent.eq_of_common_vertex C₁.1.nonempty_supp.some_mem
-    (hval ▸ C₂.1.nonempty_supp.some_mem))
+  have hval : C₁.val.nonempty_supp.some = C₂.val.nonempty_supp.some := Subtype.ext_iff.mp heq
+  exact Subtype.ext (ConnectedComponent.eq_of_common_vertex C₁.val.nonempty_supp.some_mem
+    (hval ▸ C₂.val.nonempty_supp.some_mem))
 
 private lemma card_deleteVerts_add_ncard {W : Type*} [Finite W]
     (H : SimpleGraph W) (S : Set W) :
@@ -240,7 +160,7 @@ private lemma card_deleteVerts_add_ncard {W : Type*} [Finite W]
 
 private def deleteVertsEmptyIso {W : Type*} (H : SimpleGraph W) :
     ((⊤ : H.Subgraph).deleteVerts (∅ : Set W)).coe ≃g H where
-  toFun := fun x ↦ x.1
+  toFun := fun x ↦ x.val
   invFun := fun v ↦ ⟨v, trivial, Set.notMem_empty v⟩
   left_inv := fun _ ↦ Subtype.ext rfl
   right_inv := fun _ ↦ rfl
@@ -289,13 +209,13 @@ private def deleteVertsInduceComplIso {W : Type*} (H : SimpleGraph W) (v : W)
     (U : Set ({v}ᶜ : Set W)) :
     ((⊤ : (H.induce ({v}ᶜ : Set W)).Subgraph).deleteVerts U).coe ≃g
       ((⊤ : H.Subgraph).deleteVerts (insert v (Subtype.val '' U))).coe where
-  toFun x := ⟨x.1.1, trivial, by
+  toFun x := ⟨x.val.val, trivial, by
     intro h
     rcases h with h | ⟨y, hyU, hy⟩
-    · exact x.1.2 h
-    · exact x.2.2 (Subtype.ext hy.symm ▸ hyU)⟩
-  invFun y := ⟨⟨y.1, fun h ↦ y.2.2 (Or.inl h)⟩, trivial,
-    fun hyU ↦ y.2.2 (Or.inr ⟨_, hyU, rfl⟩)⟩
+    · exact x.val.property h
+    · exact x.property.2 (Subtype.ext hy.symm ▸ hyU)⟩
+  invFun y := ⟨⟨y.val, fun h ↦ y.property.2 (Or.inl h)⟩, trivial,
+    fun hyU ↦ y.property.2 (Or.inr ⟨_, hyU, rfl⟩)⟩
   left_inv x := by ext; rfl
   right_inv y := by ext; rfl
   map_rel_iff' := by
@@ -315,26 +235,26 @@ private lemma exists_component_eq_of_subset_disjoint {W : Type*} {H : SimpleGrap
   let H_S := ((⊤ : H.Subgraph).deleteVerts S).coe
   let H_T := ((⊤ : H.Subgraph).deleteVerts T).coe
   obtain ⟨x, hxC⟩ := C.nonempty_supp
-  have hxT : x.1 ∉ T := Set.disjoint_left.mp hdisj ⟨x, hxC, rfl⟩
-  let x' : ((⊤ : H.Subgraph).deleteVerts T).verts := ⟨x.1, trivial, hxT⟩
+  have hxT : x.val ∉ T := Set.disjoint_left.mp hdisj ⟨x, hxC, rfl⟩
+  let x' : ((⊤ : H.Subgraph).deleteVerts T).verts := ⟨x.val, trivial, hxT⟩
   let C' : H_T.ConnectedComponent := H_T.connectedComponentMk x'
   have hx'C' : x' ∈ C'.supp := ConnectedComponent.connectedComponentMk_mem
   refine ⟨C', Set.Subset.antisymm ?_ ?_⟩
   · rintro w ⟨y', hy'C', rfl⟩
     have hreach : H_T.Reachable x' y' := reachable_of_mem_supp_pair hx'C' hy'C'
     let inc : H_T →g H_S :=
-      { toFun := fun z ↦ ⟨z.1, trivial, fun hzS ↦ z.2.2 (hST hzS)⟩
+      { toFun := fun z ↦ ⟨z.val, trivial, fun hzS ↦ z.property.2 (hST hzS)⟩
         map_rel' := fun hadj ↦ by
           have hH : H.Adj _ _ := deleteVerts_coe_adj_sub hadj
           exact deleteVerts_coe_adj_mk hH }
     exact ⟨inc y', mem_supp_of_reachable hxC (hreach.map inc), rfl⟩
   · rintro w ⟨y, hyC, rfl⟩
-    have hyT : y.1 ∉ T := Set.disjoint_left.mp hdisj ⟨y, hyC, rfl⟩
+    have hyT : y.val ∉ T := Set.disjoint_left.mp hdisj ⟨y, hyC, rfl⟩
     obtain ⟨p⟩ : H_S.Reachable x y := reachable_of_mem_supp_pair hxC hyC
     have hwalk : ∀ {a₀ b₀ : ((⊤ : H.Subgraph).deleteVerts S).verts}
         (q : H_S.Walk a₀ b₀), a₀ ∈ C.supp →
-        ∃ (haT : a₀.1 ∉ T) (hbT : b₀.1 ∉ T),
-          H_T.Reachable ⟨a₀.1, trivial, haT⟩ ⟨b₀.1, trivial, hbT⟩ := by
+        ∃ (haT : a₀.val ∉ T) (hbT : b₀.val ∉ T),
+          H_T.Reachable ⟨a₀.val, trivial, haT⟩ ⟨b₀.val, trivial, hbT⟩ := by
       intro a₀ b₀ q
       induction q with
       | nil =>
@@ -343,28 +263,28 @@ private lemma exists_component_eq_of_subset_disjoint {W : Type*} {H : SimpleGrap
         exact ⟨haT, haT, Reachable.refl _⟩
       | @cons a b c hab q ih =>
         intro haC
-        have haT : a.1 ∉ T := Set.disjoint_left.mp hdisj ⟨a, haC, rfl⟩
+        have haT : a.val ∉ T := Set.disjoint_left.mp hdisj ⟨a, haC, rfl⟩
         obtain ⟨hbT, hcT, hbc⟩ := ih ((C.mem_supp_congr_adj hab).mp haC)
-        have habH : H.Adj a.1 b.1 := deleteVerts_coe_adj_sub hab
-        have habT : H_T.Adj ⟨a.1, trivial, haT⟩ ⟨b.1, trivial, hbT⟩ :=
+        have habH : H.Adj a.val b.val := deleteVerts_coe_adj_sub hab
+        have habT : H_T.Adj ⟨a.val, trivial, haT⟩ ⟨b.val, trivial, hbT⟩ :=
           deleteVerts_coe_adj_mk habH
         exact ⟨haT, hcT, habT.reachable.trans hbc⟩
     obtain ⟨_, _, hreachT⟩ := hwalk p hxC
-    exact ⟨⟨y.1, trivial, hyT⟩, mem_supp_of_reachable hx'C' hreachT, rfl⟩
+    exact ⟨⟨y.val, trivial, hyT⟩, mem_supp_of_reachable hx'C' hreachT, rfl⟩
 
 private lemma exists_component_of_induce_deleteVerts {W : Type*} {H : SimpleGraph W}
     {S T : Set W} (hST : S ⊆ T)
     (K : ((⊤ : H.Subgraph).deleteVerts S).coe.ConnectedComponent)
-    {U : Set K.supp} (hU : ∀ z : K.supp, z ∈ U ↔ z.1.1 ∈ T)
+    {U : Set K.supp} (hU : ∀ z : K.supp, z ∈ U ↔ z.val.val ∈ T)
     (D : ((⊤ : K.toSimpleGraph.Subgraph).deleteVerts U).coe.ConnectedComponent) :
     ∃ D' : ((⊤ : H.Subgraph).deleteVerts T).coe.ConnectedComponent,
-      Subtype.val '' D'.supp = (fun z : K.supp ↦ z.1.1) '' (Subtype.val '' D.supp) := by
+      Subtype.val '' D'.supp = (fun z : K.supp ↦ z.val.val) '' (Subtype.val '' D.supp) := by
   let H_S := ((⊤ : H.Subgraph).deleteVerts S).coe
   let H_T := ((⊤ : H.Subgraph).deleteVerts T).coe
   let Q := ((⊤ : K.toSimpleGraph.Subgraph).deleteVerts U).coe
   obtain ⟨d, hdD⟩ := D.nonempty_supp
-  have hdT : d.1.1.1 ∉ T := fun h ↦ d.2.2 ((hU d.1).mpr h)
-  let d' : ((⊤ : H.Subgraph).deleteVerts T).verts := ⟨d.1.1.1, trivial, hdT⟩
+  have hdT : d.val.val.val ∉ T := fun h ↦ d.property.2 ((hU d.val).mpr h)
+  let d' : ((⊤ : H.Subgraph).deleteVerts T).verts := ⟨d.val.val.val, trivial, hdT⟩
   let D' : H_T.ConnectedComponent := H_T.connectedComponentMk d'
   have hd'D' : d' ∈ D'.supp := ConnectedComponent.connectedComponentMk_mem
   refine ⟨D', Set.Subset.antisymm ?_ ?_⟩
@@ -372,46 +292,47 @@ private lemma exists_component_of_induce_deleteVerts {W : Type*} {H : SimpleGrap
     obtain ⟨p⟩ : H_T.Reachable d' y' := reachable_of_mem_supp_pair hd'D' hy'D'
     have hwalk : ∀ {a₀ b₀ : ((⊤ : H.Subgraph).deleteVerts T).verts}
         (q : H_T.Walk a₀ b₀)
-        (haK : (⟨a₀.1, trivial, fun h ↦ a₀.2.2 (hST h)⟩ :
+        (haK : (⟨a₀.val, trivial, fun h ↦ a₀.property.2 (hST h)⟩ :
           ((⊤ : H.Subgraph).deleteVerts S).verts) ∈ K.supp),
-        ∃ (hbK : (⟨b₀.1, trivial, fun h ↦ b₀.2.2 (hST h)⟩ :
+        ∃ (hbK : (⟨b₀.val, trivial, fun h ↦ b₀.property.2 (hST h)⟩ :
           ((⊤ : H.Subgraph).deleteVerts S).verts) ∈ K.supp),
           Q.Reachable
-            ⟨⟨⟨a₀.1, trivial, fun h ↦ a₀.2.2 (hST h)⟩, haK⟩, trivial,
-              fun h ↦ a₀.2.2 ((hU _).mp h)⟩
-            ⟨⟨⟨b₀.1, trivial, fun h ↦ b₀.2.2 (hST h)⟩, hbK⟩, trivial,
-              fun h ↦ b₀.2.2 ((hU _).mp h)⟩ := by
+            ⟨⟨⟨a₀.val, trivial, fun h ↦ a₀.property.2 (hST h)⟩, haK⟩, trivial,
+              fun h ↦ a₀.property.2 ((hU _).mp h)⟩
+            ⟨⟨⟨b₀.val, trivial, fun h ↦ b₀.property.2 (hST h)⟩, hbK⟩, trivial,
+              fun h ↦ b₀.property.2 ((hU _).mp h)⟩ := by
       intro a₀ b₀ q
       induction q with
       | nil => intro haK; exact ⟨haK, Reachable.refl _⟩
       | @cons a b c hab q ih =>
         intro haK
-        have habH : H.Adj a.1 b.1 := deleteVerts_coe_adj_sub hab
-        have habS : H_S.Adj ⟨a.1, trivial, fun h ↦ a.2.2 (hST h)⟩
-            ⟨b.1, trivial, fun h ↦ b.2.2 (hST h)⟩ :=
+        have habH : H.Adj a.val b.val := deleteVerts_coe_adj_sub hab
+        have habS : H_S.Adj ⟨a.val, trivial, fun h ↦ a.property.2 (hST h)⟩
+            ⟨b.val, trivial, fun h ↦ b.property.2 (hST h)⟩ :=
           deleteVerts_coe_adj_mk habH
-        have hbK : (⟨b.1, trivial, fun h ↦ b.2.2 (hST h)⟩ :
+        have hbK : (⟨b.val, trivial, fun h ↦ b.property.2 (hST h)⟩ :
             ((⊤ : H.Subgraph).deleteVerts S).verts) ∈ K.supp :=
           (K.mem_supp_congr_adj habS).mp haK
         obtain ⟨hcK, hbc⟩ := ih hbK
-        have habK : K.toSimpleGraph.Adj ⟨⟨a.1, trivial, fun h ↦ a.2.2 (hST h)⟩, haK⟩
-            ⟨⟨b.1, trivial, fun h ↦ b.2.2 (hST h)⟩, hbK⟩ :=
+        have habK : K.toSimpleGraph.Adj ⟨⟨a.val, trivial, fun h ↦ a.property.2 (hST h)⟩, haK⟩
+            ⟨⟨b.val, trivial, fun h ↦ b.property.2 (hST h)⟩, hbK⟩ :=
           (K.toSimpleGraph_adj haK hbK).mpr habS
         have habQ : Q.Adj
-            ⟨⟨⟨a.1, trivial, fun h ↦ a.2.2 (hST h)⟩, haK⟩, trivial,
-              fun h ↦ a.2.2 ((hU _).mp h)⟩
-            ⟨⟨⟨b.1, trivial, fun h ↦ b.2.2 (hST h)⟩, hbK⟩, trivial,
-              fun h ↦ b.2.2 ((hU _).mp h)⟩ :=
+            ⟨⟨⟨a.val, trivial, fun h ↦ a.property.2 (hST h)⟩, haK⟩, trivial,
+              fun h ↦ a.property.2 ((hU _).mp h)⟩
+            ⟨⟨⟨b.val, trivial, fun h ↦ b.property.2 (hST h)⟩, hbK⟩, trivial,
+              fun h ↦ b.property.2 ((hU _).mp h)⟩ :=
           deleteVerts_coe_adj_mk habK
         exact ⟨hcK, habQ.reachable.trans hbc⟩
-    obtain ⟨hyK, hreachQ⟩ := hwalk p d.1.2
+    obtain ⟨hyK, hreachQ⟩ := hwalk p d.val.property
     let y_Q : ((⊤ : K.toSimpleGraph.Subgraph).deleteVerts U).verts :=
-      ⟨⟨⟨y'.1, trivial, fun h ↦ y'.2.2 (hST h)⟩, hyK⟩, trivial, fun h ↦ y'.2.2 ((hU _).mp h)⟩
-    exact ⟨y_Q.1, ⟨y_Q, mem_supp_of_reachable hdD hreachQ, rfl⟩, rfl⟩
+      ⟨⟨⟨y'.val, trivial, fun h ↦ y'.property.2 (hST h)⟩, hyK⟩, trivial, fun h ↦ y'.property.2
+          ((hU _).mp h)⟩
+    exact ⟨y_Q.val, ⟨y_Q, mem_supp_of_reachable hdD hreachQ, rfl⟩, rfl⟩
   · rintro w ⟨z, ⟨z', hz'D, rfl⟩, rfl⟩
     have hreach : Q.Reachable d z' := reachable_of_mem_supp_pair hdD hz'D
     let toHT : Q →g H_T :=
-      { toFun := fun u ↦ ⟨u.1.1.1, trivial, fun h ↦ u.2.2 ((hU u.1).mpr h)⟩
+      { toFun := fun u ↦ ⟨u.val.val.val, trivial, fun h ↦ u.property.2 ((hU u.val).mpr h)⟩
         map_rel' := fun hadj ↦ by
           have hK : K.toSimpleGraph.Adj _ _ := deleteVerts_coe_adj_sub hadj
           have hHS : H_S.Adj _ _ := (K.toSimpleGraph_adj _ _).mp hK
@@ -425,37 +346,43 @@ private lemma ncard_relOdd_diff_singleton_le {V : Type*} [Finite V]
     (hdisj_ne : ∀ C : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe.ConnectedComponent,
       C ≠ K → Disjoint (Subtype.val '' C.supp) (T : Set V)) :
     ((((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe.oddComponents ∩
-        {C | ∀ w ∈ C.supp, w.1 ∈ A}) \ {K}).ncard ≤
+        {C | ∀ w ∈ C.supp, w.val ∈ A}) \ {K}).ncard ≤
       ((((⊤ : G.Subgraph).deleteVerts (T : Set V)).coe.oddComponents ∩
-        {C | ∀ w ∈ C.supp, w.1 ∈ A}) ∩
+        {C | ∀ w ∈ C.supp, w.val ∈ A}) ∩
         {C | Disjoint (Subtype.val '' C.supp) (Subtype.val '' K.supp)}).ncard := by
   refine ncard_le_of_inj (Set.toFinite _) (fun C ↦
-    let h := exists_component_eq_of_subset_disjoint hST C.1 (hdisj_ne C.1 C.2.2)
+    let h := exists_component_eq_of_subset_disjoint hST C.val (hdisj_ne C.val C.property.2)
     ⟨h.choose, ?_⟩) ?_
-  · have hsupp := (exists_component_eq_of_subset_disjoint hST C.1 (hdisj_ne C.1 C.2.2)).choose_spec
-    set C' := (exists_component_eq_of_subset_disjoint hST C.1 (hdisj_ne C.1 C.2.2)).choose
-    have hncard : C'.supp.ncard = C.1.supp.ncard := by
+  · have hsupp :=
+      (exists_component_eq_of_subset_disjoint hST C.val (hdisj_ne C.val C.property.2)).choose_spec
+    set C' := (exists_component_eq_of_subset_disjoint hST C.val
+        (hdisj_ne C.val C.property.2)).choose
+    have hncard : C'.supp.ncard = C.val.supp.ncard := by
       rw [← Set.ncard_image_of_injective C'.supp Subtype.val_injective,
-        ← Set.ncard_image_of_injective C.1.supp Subtype.val_injective, hsupp]
-    have hA' : ∀ w ∈ C'.supp, w.1 ∈ A := fun w hw ↦ by
-      have hw_in : w.1 ∈ Subtype.val '' C.1.supp := hsupp ▸ ⟨w, hw, rfl⟩
+        ← Set.ncard_image_of_injective C.val.supp Subtype.val_injective, hsupp]
+    have hA' : ∀ w ∈ C'.supp, w.val ∈ A := fun w hw ↦ by
+      have hw_in : w.val ∈ Subtype.val '' C.val.supp := hsupp ▸ ⟨w, hw, rfl⟩
       obtain ⟨u, huC, huw⟩ := hw_in
-      exact huw ▸ C.2.1.2 u huC
+      exact huw ▸ C.property.1.2 u huC
     have hdisjK' : Disjoint (Subtype.val '' C'.supp) (Subtype.val '' K.supp) := by
       rw [hsupp, Set.disjoint_left]
       rintro x ⟨u, huC, rfl⟩ ⟨v', hv'K, huv'⟩
-      exact C.2.2 (ConnectedComponent.eq_of_common_vertex huC (Subtype.ext huv'.symm ▸ hv'K))
-    exact ⟨⟨show Odd C'.supp.ncard from hncard ▸ C.2.1.1, hA'⟩, hdisjK'⟩
+      exact C.property.2 (ConnectedComponent.eq_of_common_vertex huC (Subtype.ext huv'.symm ▸ hv'K))
+    exact ⟨⟨show Odd C'.supp.ncard from hncard ▸ C.property.1.1, hA'⟩, hdisjK'⟩
   · intro C₁ C₂ heq
-    have hs₁ := (exists_component_eq_of_subset_disjoint hST C₁.1 (hdisj_ne C₁.1 C₁.2.2)).choose_spec
-    have hs₂ := (exists_component_eq_of_subset_disjoint hST C₂.1 (hdisj_ne C₂.1 C₂.2.2)).choose_spec
-    have hCeq : (exists_component_eq_of_subset_disjoint hST C₁.1 (hdisj_ne C₁.1 C₁.2.2)).choose =
-        (exists_component_eq_of_subset_disjoint hST C₂.1 (hdisj_ne C₂.1 C₂.2.2)).choose :=
+    have hs₁ := (exists_component_eq_of_subset_disjoint hST C₁.val
+        (hdisj_ne C₁.val C₁.property.2)).choose_spec
+    have hs₂ := (exists_component_eq_of_subset_disjoint hST C₂.val
+        (hdisj_ne C₂.val C₂.property.2)).choose_spec
+    have hCeq : (exists_component_eq_of_subset_disjoint hST C₁.val
+        (hdisj_ne C₁.val C₁.property.2)).choose =
+        (exists_component_eq_of_subset_disjoint hST C₂.val
+            (hdisj_ne C₂.val C₂.property.2)).choose :=
       Subtype.ext_iff.mp heq
-    have hsupp_eq : Subtype.val '' C₁.1.supp = Subtype.val '' C₂.1.supp :=
+    have hsupp_eq : Subtype.val '' C₁.val.supp = Subtype.val '' C₂.val.supp :=
       hs₁.symm.trans (hCeq ▸ hs₂)
-    obtain ⟨w₁, hw₁⟩ := C₁.1.nonempty_supp
-    have hw₁_in : w₁.1 ∈ Subtype.val '' C₂.1.supp := hsupp_eq ▸ ⟨w₁, hw₁, rfl⟩
+    obtain ⟨w₁, hw₁⟩ := C₁.val.nonempty_supp
+    have hw₁_in : w₁.val ∈ Subtype.val '' C₂.val.supp := hsupp_eq ▸ ⟨w₁, hw₁, rfl⟩
     obtain ⟨w₂, hw₂, hww⟩ := hw₁_in
     exact Subtype.ext (ConnectedComponent.eq_of_common_vertex hw₁ (Subtype.ext hww ▸ hw₂))
 
@@ -474,18 +401,18 @@ theorem two_mul_maxMatchingSize_add_oddComponents_le [Fintype V] (G : SimpleGrap
     2 * G.maxMatchingSize + ((⊤ : G.Subgraph).deleteVerts S).coe.oddComponents.ncard ≤
       Fintype.card V + S.ncard := by
   classical
-  obtain ⟨M, hM, hMcard⟩ := G.exists_isMatchingSet_card_eq_maxMatchingSize
-  obtain ⟨m, hm, hmcard⟩ := exists_isMatchOn_of_isMatchingSet hM
-  have hm_two : matchedOn Finset.univ m = 2 * G.maxMatchingSize := hmcard.trans (by rw [hMcard])
+  obtain ⟨m, hm, hmmax⟩ := G.exists_isMatchOn_maxMatchedOn Finset.univ
+  have hm_two : matchedOn Finset.univ m = 2 * G.maxMatchingSize :=
+    hmmax.trans G.maxMatchedOn_univ_eq_two_mul_maxMatchingSize
   let H := ((⊤ : G.Subgraph).deleteVerts S).coe
   have hcomp_prop :
-      ∀ K ∈ H.oddComponents, ∃ v ∈ K.supp, m v.1 = none ∨ ∃ y ∈ S, m v.1 = some y := by
+      ∀ K ∈ H.oddComponents, ∃ v ∈ K.supp, m v.val = none ∨ ∃ y ∈ S, m v.val = some y := by
     intro K hK
     by_contra hno
     push Not at hno
     let T : Finset V := K.supp.toFinset.image Subtype.val
     let mT : V → Option V := fun x ↦ if x ∈ T then m x else none
-    have h_stay : ∀ v ∈ K.supp, ∃ y, m v.1 = some y ∧ y ∉ S ∧
+    have h_stay : ∀ v ∈ K.supp, ∃ y, m v.val = some y ∧ y ∉ S ∧
         ∃ hyS : y ∈ ((⊤ : G.Subgraph).deleteVerts S).verts,
           (⟨y, hyS⟩ : ((⊤ : G.Subgraph).deleteVerts S).verts) ∈ K.supp := by
       intro v hvK
@@ -493,19 +420,19 @@ theorem two_mul_maxMatchingSize_add_oddComponents_le [Fintype V] (G : SimpleGrap
       obtain ⟨y, hmy⟩ := Option.isSome_iff_exists.mp (Option.isSome_iff_ne_none.mpr hnv.1)
       have hy_notS : y ∉ S := fun hyS ↦ hnv.2 y hyS hmy
       have hy_verts : y ∈ ((⊤ : G.Subgraph).deleteVerts S).verts := ⟨trivial, hy_notS⟩
-      have hadjH : H.Adj v ⟨y, hy_verts⟩ := deleteVerts_coe_adj_mk (hm.1 v.1 y hmy).2.2
+      have hadjH : H.Adj v ⟨y, hy_verts⟩ := deleteVerts_coe_adj_mk (hm.1 v.val y hmy).2.2
       exact ⟨y, hmy, hy_notS, hy_verts, (K.mem_supp_congr_adj hadjH).mp hvK⟩
     have h_mem_y : ∀ {u w : V}, mT u = some w →
         ∃ (huT : u ∈ T) (v : ((⊤ : G.Subgraph).deleteVerts S).verts) (hvK : v ∈ K.supp),
-          v.1 = u ∧ m u = some w ∧ w ∈ T ∧ G.Adj u w := by
+          v.val = u ∧ m u = some w ∧ w ∈ T ∧ G.Adj u w := by
       intro u w huw
       by_cases huT : u ∈ T
       · simp only [mT, huT, ↓reduceIte] at huw
-        obtain ⟨v, hvK, rfl⟩ : ∃ v ∈ K.supp, v.1 = u := by simpa [T] using huT
+        obtain ⟨v, hvK, rfl⟩ : ∃ v ∈ K.supp, v.val = u := by simpa [T] using huT
         obtain ⟨y, hmy, _, hy_verts, hyK⟩ := h_stay v hvK
         obtain rfl : y = w := Option.some.inj (hmy.symm.trans huw)
         exact ⟨huT, v, hvK, rfl, hmy,
-          mem_image.mpr ⟨⟨y, hy_verts⟩, Set.mem_toFinset.mpr hyK, rfl⟩, (hm.1 v.1 y hmy).2.2⟩
+          mem_image.mpr ⟨⟨y, hy_verts⟩, Set.mem_toFinset.mpr hyK, rfl⟩, (hm.1 v.val y hmy).2.2⟩
       · simp only [mT, huT, ↓reduceIte] at huw; cases huw
     have hmT : G.IsMatchOn T mT := by
       rw [isMatchOn_def]
@@ -519,7 +446,7 @@ theorem two_mul_maxMatchingSize_add_oddComponents_le [Fintype V] (G : SimpleGrap
       have hfilt : T.filter (fun x ↦ (mT x).isSome) = T := by
         rw [filter_eq_self]
         intro x hxT
-        obtain ⟨v, hvK, rfl⟩ : ∃ v ∈ K.supp, v.1 = x := by simpa [T] using hxT
+        obtain ⟨v, hvK, rfl⟩ : ∃ v ∈ K.supp, v.val = x := by simpa [T] using hxT
         obtain ⟨y, hmy, _⟩ := h_stay v hvK
         simp [mT, hxT, hmy]
       rw [hfilt]
@@ -528,41 +455,42 @@ theorem two_mul_maxMatchingSize_add_oddComponents_le [Fintype V] (G : SimpleGrap
       rw [card_image_of_injective _ Subtype.val_injective, ← Set.ncard_eq_toFinset_card']
     rw [hTcard] at hTeven
     exact (Nat.not_even_iff_odd.mpr hK) hTeven
-  let U₁ : Set H.ConnectedComponent := {K ∈ H.oddComponents | ∃ v ∈ K.supp, m v.1 = none}
+  let U₁ : Set H.ConnectedComponent := {K ∈ H.oddComponents | ∃ v ∈ K.supp, m v.val = none}
   let U₂ : Set H.ConnectedComponent := H.oddComponents \ U₁
   have hU_union : H.oddComponents = U₁ ∪ U₂ := by
     ext K; simp only [U₁, U₂, Set.mem_union, Set.mem_sdiff, Set.mem_ofPred_eq]; tauto
   have hU_disj : Disjoint U₁ U₂ := disjoint_sdiff_self_right
   have hU₁_le : U₁.ncard ≤ {x : V | m x = none}.ncard := by
     refine ncard_le_of_inj (Set.toFinite _) (fun K ↦
-      ⟨(Classical.choose K.2.2).1, (Classical.choose_spec K.2.2).2⟩) fun K₁ K₂ heq ↦ ?_
+      ⟨(Classical.choose K.property.2).val,
+          (Classical.choose_spec K.property.2).2⟩) fun K₁ K₂ heq ↦ ?_
     dsimp only at heq
-    have hval : (Classical.choose K₁.2.2).1 = (Classical.choose K₂.2.2).1 :=
-      congrArg (fun p : {x : V | m x = none} ↦ p.1) heq
-    have hsub : Classical.choose K₁.2.2 = Classical.choose K₂.2.2 := Subtype.ext hval
+    have hval : (Classical.choose K₁.property.2).val = (Classical.choose K₂.property.2).val :=
+      congrArg (fun p : {x : V | m x = none} ↦ p.val) heq
+    have hsub : Classical.choose K₁.property.2 = Classical.choose K₂.property.2 := Subtype.ext hval
     exact Subtype.ext (ConnectedComponent.eq_of_common_vertex
-      (Classical.choose_spec K₁.2.2).1 (hsub ▸ (Classical.choose_spec K₂.2.2).1))
+      (Classical.choose_spec K₁.property.2).1 (hsub ▸ (Classical.choose_spec K₂.property.2).1))
   have hU₂_le : U₂.ncard ≤ S.ncard := by
-    have hU₂_ex : ∀ K ∈ U₂, ∃ v ∈ K.supp, ∃ y ∈ S, m v.1 = some y := by
+    have hU₂_ex : ∀ K ∈ U₂, ∃ v ∈ K.supp, ∃ y ∈ S, m v.val = some y := by
       intro K ⟨hKodd, hKnU₁⟩
       obtain ⟨v, hvK, hnone | ⟨y, hyS, hmy⟩⟩ := hcomp_prop K hKodd
       · exact (hKnU₁ ⟨hKodd, v, hvK, hnone⟩).elim
       · exact ⟨v, hvK, y, hyS, hmy⟩
     refine ncard_le_of_inj (Set.toFinite _) (fun K ↦
-      let hex := hU₂_ex K.1 K.2
+      let hex := hU₂_ex K.val K.property
       ⟨Classical.choose (Classical.choose_spec hex).2,
        (Classical.choose_spec (Classical.choose_spec hex).2).1⟩) fun K₁ K₂ heq ↦ ?_
-    have hex₁ := hU₂_ex K₁.1 K₁.2; have hex₂ := hU₂_ex K₂.1 K₂.2
+    have hex₁ := hU₂_ex K₁.val K₁.property; have hex₂ := hU₂_ex K₂.val K₂.property
     set v₁ := Classical.choose hex₁; set v₂ := Classical.choose hex₂
-    have hm₁ : m v₁.1 = some (Classical.choose (Classical.choose_spec hex₁).2) :=
+    have hm₁ : m v₁.val = some (Classical.choose (Classical.choose_spec hex₁).2) :=
       (Classical.choose_spec (Classical.choose_spec hex₁).2).2
-    have hm₂ : m v₂.1 = some (Classical.choose (Classical.choose_spec hex₂).2) :=
+    have hm₂ : m v₂.val = some (Classical.choose (Classical.choose_spec hex₂).2) :=
       (Classical.choose_spec (Classical.choose_spec hex₂).2).2
     have hy_eq : Classical.choose (Classical.choose_spec hex₁).2 =
         Classical.choose (Classical.choose_spec hex₂).2 := congrArg Subtype.val heq
-    have hv_eq : v₁.1 = v₂.1 :=
+    have hv_eq : v₁.val = v₂.val :=
       Option.some.inj ((hm.2 _ _ hm₁).symm.trans (hy_eq ▸ hm.2 _ _ hm₂))
-    have hv_mem : v₁ ∈ K₂.1.supp := (Subtype.ext hv_eq : v₁ = v₂) ▸ (Classical.choose_spec hex₂).1
+    have hv_mem : v₁ ∈ K₂.val.supp := (Subtype.ext hv_eq : v₁ = v₂) ▸ (Classical.choose_spec hex₂).1
     exact Subtype.ext (ConnectedComponent.eq_of_common_vertex
       (Classical.choose_spec hex₁).1 hv_mem)
   have hunmatched_eq : {x : V | m x = none}.ncard = unmatchedOn Finset.univ m := by
@@ -575,7 +503,8 @@ theorem two_mul_maxMatchingSize_add_oddComponents_le [Fintype V] (G : SimpleGrap
   omega
 
 /-- **Tutte–Berge Minimax Theorem**: every finite simple graph `G` admits a vertex subset
-`S : Finset V` (realized by the Gallai–Edmonds barrier `G.gallaiEdmondsA Finset.univ`) achieving
+`S : Finset V` (realized by the Gallai–Edmonds barrier
+  `gallaiEdmondsA G Finset.univ`) achieving
 `2 * G.maxMatchingSize + o(G - S) = Fintype.card V + S.card`, such that every connected component
 of `G - S` has odd cardinality or admits a perfect matching. -/
 theorem exists_tutteBerge_barrier [Fintype V] (G : SimpleGraph V) :
@@ -609,24 +538,24 @@ theorem exists_tutteBerge_barrier [Fintype V] (G : SimpleGraph V) :
       · rintro w ⟨vH, hvK, rfl⟩
         obtain ⟨p⟩ : H.Reachable uH vH := reachable_of_mem_supp_pair huHK hvK
         have hwalk : ∀ {a₀ b₀ : ((⊤ : G.Subgraph).deleteVerts (A : Set V)).verts}
-            (q : H.Walk a₀ b₀), a₀.1 ∈ K₀ → b₀.1 ∈ K₀ := by
+            (q : H.Walk a₀ b₀), a₀.val ∈ K₀ → b₀.val ∈ K₀ := by
           intro a₀ b₀ q
           induction q with
           | nil => intro haK₀; exact haK₀
           | @cons a b c hab q ih =>
             intro haK₀
-            have haD : a.1 ∈ D := (hCbasic K₀ hK₀).2.1 haK₀
-            have habG : G.Adj a.1 b.1 := deleteVerts_coe_adj_sub hab
-            have hbD : b.1 ∈ D := by
-              by_contra hbNotD; exact hno_DC a.1 haD b.1 hbNotD b.2.2 habG
-            exact ih (hCclosed K₀ hK₀ a.1 haK₀ b.1 hbD habG)
+            have haD : a.val ∈ D := (hCbasic K₀ hK₀).2.1 haK₀
+            have habG : G.Adj a.val b.val := deleteVerts_coe_adj_sub hab
+            have hbD : b.val ∈ D := by
+              by_contra hbNotD; exact hno_DC a.val haD b.val hbNotD b.property.2 habG
+            exact ih (hCclosed K₀ hK₀ a.val haK₀ b.val hbD habG)
         exact hwalk p huK₀
       · intro w hwK₀
         have hwA : w ∉ A := Finset.disjoint_left.mp hdisjDA ((hCbasic K₀ hK₀).2.1 hwK₀)
         obtain ⟨p⟩ := (hCbasic K₀ hK₀).2.2 ⟨u, huK₀⟩ ⟨w, hwK₀⟩
         let lift : G.induce (K₀ : Set V) →g H :=
-          { toFun := fun z ↦ ⟨z.1, trivial, Finset.disjoint_left.mp hdisjDA
-              ((hCbasic K₀ hK₀).2.1 z.2)⟩
+          { toFun := fun z ↦ ⟨z.val, trivial, Finset.disjoint_left.mp hdisjDA
+              ((hCbasic K₀ hK₀).2.1 z.property)⟩
             map_rel' := fun hadj ↦ deleteVerts_coe_adj_mk hadj }
         exact ⟨⟨w, trivial, hwA⟩, mem_supp_of_reachable huHK (p.map lift).reachable, rfl⟩
     have hcard_eq : K.supp.ncard = K₀.card := by
@@ -638,44 +567,44 @@ theorem exists_tutteBerge_barrier [Fintype V] (G : SimpleGraph V) :
       (∃ K₀ ∈ Comps, Subtype.val '' K.supp = (K₀ : Set V) ∧ Odd K.supp.ncard) ∨
       (∃ M : Subgraph K.toSimpleGraph, M.IsPerfectMatching) := by
     intro K
-    by_cases hD : ∃ v ∈ K.supp, v.1 ∈ D
+    by_cases hD : ∃ v ∈ K.supp, v.val ∈ D
     · obtain ⟨v, hvK, hvD⟩ := hD
-      obtain ⟨K₀, hK₀, hvK₀⟩ := mem_biUnion.mp (by rwa [hCun] : v.1 ∈ Comps.biUnion id)
+      obtain ⟨K₀, hK₀, hvK₀⟩ := mem_biUnion.mp (by rwa [hCun] : v.val ∈ Comps.biUnion id)
       obtain ⟨K', hsupp', hodd'⟩ := hcomp_in_D K₀ hK₀
-      have hv_in : v.1 ∈ Subtype.val '' K'.supp := hsupp' ▸ hvK₀
+      have hv_in : v.val ∈ Subtype.val '' K'.supp := hsupp' ▸ hvK₀
       obtain ⟨v', hv'K', hvv'⟩ := hv_in
       have hKK' : K = K' := ConnectedComponent.eq_of_common_vertex hvK (Subtype.ext hvv' ▸ hv'K')
       exact Or.inl ⟨K₀, hK₀, hKK' ▸ hsupp', hKK' ▸ hodd'⟩
     · push Not at hD
-      have h_stay : ∀ v ∈ K.supp, ∃ w ∈ K.supp, m v.1 = some w.1 := by
+      have h_stay : ∀ v ∈ K.supp, ∃ w ∈ K.supp, m v.val = some w.val := by
         intro v hvK
-        have hv_notD : v.1 ∉ D := hD v hvK
-        have hv_notA : v.1 ∉ A := v.2.2
-        have hm_some : (m v.1).isSome := by
+        have hv_notD : v.val ∉ D := hD v hvK
+        have hv_notA : v.val ∉ A := v.property.2
+        have hm_some : (m v.val).isSome := by
           by_contra hnone
           exact hv_notD (mem_gallaiEdmondsD.mpr
             ⟨mem_univ _, m, hm, hmax, Option.not_isSome_iff_eq_none.mp hnone⟩)
         obtain ⟨y, hmy⟩ := Option.isSome_iff_exists.mp hm_some
-        have hadjG : G.Adj v.1 y := (hm.1 v.1 y hmy).2.2
+        have hadjG : G.Adj v.val y := (hm.1 v.val y hmy).2.2
         have hy_notD : y ∉ D := fun hyD ↦ hv_notA (mem_gallaiEdmondsA.mpr
           ⟨mem_univ _, hv_notD, y, hyD, hadjG.symm⟩)
         have hy_notA : y ∉ A := fun hyA ↦ by
           obtain ⟨d, hdD, hmad⟩ := htightA y hyA
-          exact hv_notD (Option.some.inj ((hm.2 v.1 y hmy).symm.trans hmad) ▸ hdD)
+          exact hv_notD (Option.some.inj ((hm.2 v.val y hmy).symm.trans hmad) ▸ hdD)
         have hy_verts : y ∈ ((⊤ : G.Subgraph).deleteVerts (A : Set V)).verts := ⟨trivial, hy_notA⟩
         exact ⟨⟨y, hy_verts⟩,
           (K.mem_supp_congr_adj (deleteVerts_coe_adj_mk hadjG)).mp hvK, hmy⟩
       let M : Subgraph K.toSimpleGraph :=
         { verts := Set.univ
-          Adj := fun a b ↦ m a.1.1 = some b.1.1
+          Adj := fun a b ↦ m a.val.val = some b.val.val
           adj_sub := fun {a b} hab ↦ by
             simp only [ConnectedComponent.toSimpleGraph, induce_adj]
-            exact deleteVerts_coe_adj_mk (hm.1 a.1.1 b.1.1 hab).2.2
+            exact deleteVerts_coe_adj_mk (hm.1 a.val.val b.val.val hab).2.2
           edge_vert := fun _ ↦ Set.mem_univ _
-          symm := ⟨fun a b hab ↦ hm.2 a.1.1 b.1.1 hab⟩ }
+          symm := ⟨fun a b hab ↦ hm.2 a.val.val b.val.val hab⟩ }
       refine Or.inr ⟨M, Subgraph.isPerfectMatching_iff.mpr fun a ↦ ?_⟩
-      obtain ⟨w, hwK, hmw⟩ := h_stay a.1 a.2
-      exact ⟨⟨w, hwK⟩, hmw, fun b (hb : m a.1.1 = some b.1.1) ↦
+      obtain ⟨w, hwK, hmw⟩ := h_stay a.val a.property
+      exact ⟨⟨w, hwK⟩, hmw, fun b (hb : m a.val.val = some b.val.val) ↦
         Subtype.ext (Subtype.ext (Option.some.inj (hb.symm.trans hmw)))⟩
   have hodd_eq : H.oddComponents.ncard = Comps.card := by
     rw [← Set.ncard_coe_finset Comps]
@@ -691,22 +620,26 @@ theorem exists_tutteBerge_barrier [Fintype V] (G : SimpleGraph V) :
             rw [← Nat.card_coe_set_eq]; exact hev
           exact ((Nat.not_even_iff_odd.mpr hK) heven).elim
       refine ncard_le_of_inj (Set.toFinite _) (fun K ↦
-        ⟨(hex K.1 K.2).choose, mem_coe.mpr (hex K.1 K.2).choose_spec.1⟩) fun K₁ K₂ heq ↦ ?_
-      have hK₀_eq : (hex K₁.1 K₁.2).choose = (hex K₂.1 K₂.2).choose := congrArg Subtype.val heq
-      have hsupp_eq : Subtype.val '' K₁.1.supp = Subtype.val '' K₂.1.supp :=
-        (hex K₁.1 K₁.2).choose_spec.2.trans (hK₀_eq ▸ (hex K₂.1 K₂.2).choose_spec.2.symm)
-      obtain ⟨w₁, hw₁⟩ := K₁.1.nonempty_supp
-      have hw₁_in : w₁.1 ∈ Subtype.val '' K₂.1.supp := hsupp_eq ▸ ⟨w₁, hw₁, rfl⟩
+        ⟨(hex K.val K.property).choose, mem_coe.mpr
+            (hex K.val K.property).choose_spec.1⟩) fun K₁ K₂ heq ↦ ?_
+      have hK₀_eq : (hex K₁.val K₁.property).choose = (hex K₂.val K₂.property).choose :=
+          congrArg Subtype.val heq
+      have hsupp_eq : Subtype.val '' K₁.val.supp = Subtype.val '' K₂.val.supp :=
+        (hex K₁.val K₁.property).choose_spec.2.trans (hK₀_eq ▸
+            (hex K₂.val K₂.property).choose_spec.2.symm)
+      obtain ⟨w₁, hw₁⟩ := K₁.val.nonempty_supp
+      have hw₁_in : w₁.val ∈ Subtype.val '' K₂.val.supp := hsupp_eq ▸ ⟨w₁, hw₁, rfl⟩
       obtain ⟨w₂, hw₂, hww⟩ := hw₁_in
       exact Subtype.ext (ConnectedComponent.eq_of_common_vertex hw₁ (Subtype.ext hww ▸ hw₂))
     · refine ncard_le_of_inj (Set.toFinite _) (fun K₀ ↦
-        ⟨(hcomp_in_D K₀.1 K₀.2).choose,
-         (hcomp_in_D K₀.1 K₀.2).choose_spec.2⟩) fun K₁ K₂ heq ↦ ?_
-      have hK_eq : (hcomp_in_D K₁.1 K₁.2).choose = (hcomp_in_D K₂.1 K₂.2).choose :=
+        ⟨(hcomp_in_D K₀.val K₀.property).choose,
+         (hcomp_in_D K₀.val K₀.property).choose_spec.2⟩) fun K₁ K₂ heq ↦ ?_
+      have hK_eq : (hcomp_in_D K₁.val K₁.property).choose =
+          (hcomp_in_D K₂.val K₂.property).choose :=
         congrArg Subtype.val heq
-      have hsupp_eq : (K₁.1 : Set V) = (K₂.1 : Set V) :=
-        (hcomp_in_D K₁.1 K₁.2).choose_spec.1.symm.trans
-          (hK_eq ▸ (hcomp_in_D K₂.1 K₂.2).choose_spec.1)
+      have hsupp_eq : (K₁.val : Set V) = (K₂.val : Set V) :=
+        (hcomp_in_D K₁.val K₁.property).choose_spec.1.symm.trans
+          (hK_eq ▸ (hcomp_in_D K₂.val K₂.property).choose_spec.1)
       exact Subtype.ext (Finset.coe_injective hsupp_eq)
   refine ⟨A, ?_, fun K ↦ ?_⟩
   · rw [← G.maxMatchedOn_univ_eq_two_mul_maxMatchingSize, hodd_eq]
@@ -812,18 +745,18 @@ theorem exists_isMatching_saturating_of_relOddComponents_le [Finite V]
     have hcomp_lift : ∀ K : H_T.ConnectedComponent, K ≠ K₀ →
         ∃ C : G_S.ConnectedComponent,
           Subtype.val '' K.supp = Sum.inl '' (Subtype.val '' C.supp) ∧
-          (∀ z ∈ C.supp, z.1 ∈ A) := by
+          (∀ z ∈ C.supp, z.val ∈ A) := by
       intro K hKK₀
-      have hK_onlyA : ∀ w ∈ K.supp, ∃ x ∈ A, ∃ hxS : x ∉ S, w.1 = Sum.inl x := by
+      have hK_onlyA : ∀ w ∈ K.supp, ∃ x ∈ A, ∃ hxS : x ∉ S, w.val = Sum.inl x := by
         intro w hwK
-        cases hw1 : w.1 with
+        cases hw1 : w.val with
         | inr b =>
-          have hbT : Sum.inr b ∉ T := hw1 ▸ w.2.2
+          have hbT : Sum.inr b ∉ T := hw1 ▸ w.property.2
           have heq : w = ⟨Sum.inr b, trivial, hbT⟩ := Subtype.ext hw1
           have hwK₀ : w ∈ K₀.supp := heq ▸ hin_K₀_inr b hbT
           exact (hKK₀ (ConnectedComponent.eq_of_common_vertex hwK hwK₀)).elim
         | inl x =>
-          have hxT : Sum.inl x ∉ T := hw1 ▸ w.2.2
+          have hxT : Sum.inl x ∉ T := hw1 ▸ w.property.2
           by_cases hxA : x ∈ A
           · exact ⟨x, hxA, hxT, rfl⟩
           · have heq : w = ⟨Sum.inl x, trivial, hxT⟩ := Subtype.ext hw1
@@ -835,10 +768,11 @@ theorem exists_isMatching_saturating_of_relOddComponents_le [Finite V]
       have hx₀C : (⟨x₀, trivial, hx₀S⟩ : ((⊤ : G.Subgraph).deleteVerts S).verts) ∈ C.supp :=
         ConnectedComponent.connectedComponentMk_mem
       have hzK_of_hzC : ∀ z ∈ C.supp,
-          (⟨Sum.inl z.1, trivial, z.2.2⟩ : ((⊤ : H.Subgraph).deleteVerts T).verts) ∈ K.supp := by
+          (⟨Sum.inl z.val, trivial, z.property.2⟩ :
+              ((⊤ : H.Subgraph).deleteVerts T).verts) ∈ K.supp := by
         intro z hzC
         let inc : G_S →g H_T :=
-          { toFun := fun q ↦ ⟨Sum.inl q.1, trivial, q.2.2⟩
+          { toFun := fun q ↦ ⟨Sum.inl q.val, trivial, q.property.2⟩
             map_rel' := fun hadj ↦ deleteVerts_coe_adj_mk (deleteVerts_coe_adj_sub hadj) }
         have hreachH := (reachable_of_mem_supp_pair hx₀C hzC).map inc
         have hw₀_eq : w₀ = ⟨Sum.inl x₀, trivial, hx₀S⟩ := Subtype.ext hwx₀
@@ -852,7 +786,7 @@ theorem exists_isMatching_saturating_of_relOddComponents_le [Finite V]
         have hwalk : ∀ {a₀ b₀ : ((⊤ : H.Subgraph).deleteVerts T).verts}
             (q : H_T.Walk a₀ b₀), a₀ ∈ K.supp →
             ∃ (xa xb : V) (hxa : xa ∉ S) (hxb : xb ∉ S),
-              a₀.1 = Sum.inl xa ∧ b₀.1 = Sum.inl xb ∧
+              a₀.val = Sum.inl xa ∧ b₀.val = Sum.inl xb ∧
                 G_S.Reachable ⟨xa, trivial, hxa⟩ ⟨xb, trivial, hxb⟩ := by
           intro a₀ b₀ q
           induction q with
@@ -866,7 +800,7 @@ theorem exists_isMatching_saturating_of_relOddComponents_le [Finite V]
             obtain ⟨xb, xc, hxbS, hxcS, hb1, hc1, hbc⟩ :=
               ih ((K.mem_supp_congr_adj hab).mp haK)
             have habG : G.Adj xa xb := by
-              have h1 : H.Adj a.1 b.1 := deleteVerts_coe_adj_sub hab
+              have h1 : H.Adj a.val b.val := deleteVerts_coe_adj_sub hab
               rwa [ha1, hb1] at h1
             have habGS : G_S.Adj ⟨xa, trivial, hxaS⟩ ⟨xb, trivial, hxbS⟩ :=
               deleteVerts_coe_adj_mk habG
@@ -878,31 +812,33 @@ theorem exists_isMatching_saturating_of_relOddComponents_le [Finite V]
         rw [hwx, ← hxb_eq]
         exact ⟨xb, ⟨⟨xb, trivial, hxbS⟩, mem_supp_of_reachable hx₀C hreachG, rfl⟩, rfl⟩
       · rintro u ⟨x, ⟨z, hzC, rfl⟩, rfl⟩
-        exact ⟨⟨Sum.inl z.1, trivial, z.2.2⟩, hzK_of_hzC z hzC, rfl⟩
-      · obtain ⟨x, hxA, _, hx⟩ := hK_onlyA ⟨Sum.inl z.1, trivial, z.2.2⟩ (hzK_of_hzC z hzC)
+        exact ⟨⟨Sum.inl z.val, trivial, z.property.2⟩, hzK_of_hzC z hzC, rfl⟩
+      · obtain ⟨x, hxA, _, hx⟩ := hK_onlyA ⟨Sum.inl z.val, trivial, z.property.2⟩ (hzK_of_hzC z hzC)
         exact Sum.inl.inj hx ▸ hxA
     have hcard_inj : (H_T.oddComponents \ {K₀}).ncard ≤ G.relOddComponents A S := by
       rw [relOddComponents_def]
       refine ncard_le_of_inj (Set.toFinite _) (fun K ↦
-        ⟨(hcomp_lift K.1 K.2.2).choose, ?_⟩) fun K₁ K₂ heq ↦ ?_
-      · have hspec := (hcomp_lift K.1 K.2.2).choose_spec
-        have hncard : (hcomp_lift K.1 K.2.2).choose.supp.ncard = K.1.supp.ncard := by
-          have h1 := Set.ncard_image_of_injective (hcomp_lift K.1 K.2.2).choose.supp
+        ⟨(hcomp_lift K.val K.property.2).choose, ?_⟩) fun K₁ K₂ heq ↦ ?_
+      · have hspec := (hcomp_lift K.val K.property.2).choose_spec
+        have hncard : (hcomp_lift K.val K.property.2).choose.supp.ncard = K.val.supp.ncard := by
+          have h1 := Set.ncard_image_of_injective (hcomp_lift K.val K.property.2).choose.supp
             Subtype.val_injective
           have h2 := Set.ncard_image_of_injective
-            (Subtype.val '' (hcomp_lift K.1 K.2.2).choose.supp)
+            (Subtype.val '' (hcomp_lift K.val K.property.2).choose.supp)
             (Sum.inl_injective : Function.Injective (Sum.inl : V → V ⊕ V))
-          have h3 := Set.ncard_image_of_injective K.1.supp Subtype.val_injective
+          have h3 := Set.ncard_image_of_injective K.val.supp Subtype.val_injective
           rw [← hspec.1, h3] at h2
           exact h1.symm.trans h2.symm
-        exact ⟨show Odd (hcomp_lift K.1 K.2.2).choose.supp.ncard from hncard ▸ K.2.1, hspec.2⟩
-      · have hCeq : (hcomp_lift K₁.1 K₁.2.2).choose = (hcomp_lift K₂.1 K₂.2.2).choose :=
+        exact ⟨show Odd (hcomp_lift K.val K.property.2).choose.supp.ncard from hncard ▸
+            K.property.1, hspec.2⟩
+      · have hCeq : (hcomp_lift K₁.val K₁.property.2).choose =
+          (hcomp_lift K₂.val K₂.property.2).choose :=
           congrArg Subtype.val heq
-        have hsupp_eq : Subtype.val '' K₁.1.supp = Subtype.val '' K₂.1.supp := by
-          rw [(hcomp_lift K₁.1 K₁.2.2).choose_spec.1,
-            (hcomp_lift K₂.1 K₂.2.2).choose_spec.1, hCeq]
-        obtain ⟨w₁, hw₁⟩ := K₁.1.nonempty_supp
-        have hw₁_in : w₁.1 ∈ Subtype.val '' K₂.1.supp := hsupp_eq ▸ ⟨w₁, hw₁, rfl⟩
+        have hsupp_eq : Subtype.val '' K₁.val.supp = Subtype.val '' K₂.val.supp := by
+          rw [(hcomp_lift K₁.val K₁.property.2).choose_spec.1,
+            (hcomp_lift K₂.val K₂.property.2).choose_spec.1, hCeq]
+        obtain ⟨w₁, hw₁⟩ := K₁.val.nonempty_supp
+        have hw₁_in : w₁.val ∈ Subtype.val '' K₂.val.supp := hsupp_eq ▸ ⟨w₁, hw₁, rfl⟩
         obtain ⟨w₂, hw₂, hw₁₂⟩ := hw₁_in
         exact Subtype.ext (ConnectedComponent.eq_of_common_vertex hw₁ (Subtype.ext hw₁₂ ▸ hw₂))
     have hdiff_ge : H_T.oddComponents.ncard - 1 ≤ (H_T.oddComponents \ {K₀}).ncard := by
@@ -923,7 +859,7 @@ variable {V : Type*}
 private lemma relOdd_induce_delete_bound [Finite V] (G : SimpleGraph V) (A : Set V)
     {S : Finset V} {K : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe.ConnectedComponent}
     (hKodd : K ∈ ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe.oddComponents)
-    (hKA : ∀ v ∈ K.supp, v.1 ∈ A) (v : K.supp) (U : Set ({v}ᶜ : Set K.supp)) :
+    (hKA : ∀ v ∈ K.supp, v.val ∈ A) (v : K.supp) (U : Set ({v}ᶜ : Set K.supp)) :
     ∃ T : Finset V,
       T.card = S.card + U.ncard + 1 ∧
       G.relOddComponents A (S : Set V) - 1 +
@@ -935,24 +871,24 @@ private lemma relOdd_induce_delete_bound [Finite V] (G : SimpleGraph V) (A : Set
   let K_v := K.toSimpleGraph.induce ({v}ᶜ : Set K.supp)
   let U_K : Set K.supp := insert v (Subtype.val '' U)
   have hU_K_card : U_K.ncard = U.ncard + 1 := by
-    have hv_not : v ∉ Subtype.val '' U := by rintro ⟨x, -, hx⟩; exact x.2 hx
+    have hv_not : v ∉ Subtype.val '' U := by rintro ⟨x, -, hx⟩; exact x.property hx
     rw [Set.ncard_insert_of_notMem hv_not (Set.toFinite _),
       Set.ncard_image_of_injective U Subtype.val_injective]
   let Q := ((⊤ : K.toSimpleGraph.Subgraph).deleteVerts U_K).coe
   have hQ_eq : Q.oddComponents.ncard = ((⊤ : K_v.Subgraph).deleteVerts U).coe.oddComponents.ncard :=
     (iso_oddComponents_ncard_eq (deleteVertsInduceComplIso K.toSimpleGraph v U)).symm
-  let U_V : Finset V := Finset.univ.filter fun x : V ↦ ∃ z ∈ U_K, z.1.1 = x
+  let U_V : Finset V := Finset.univ.filter fun x : V ↦ ∃ z ∈ U_K, z.val.val = x
   let T : Finset V := S ∪ U_V
   let H_S := ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe
   let H_T := ((⊤ : G.Subgraph).deleteVerts (T : Set V)).coe
-  have hUV_coe : (U_V : Set V) = (fun z : K.supp ↦ z.1.1) '' U_K := by
+  have hUV_coe : (U_V : Set V) = (fun z : K.supp ↦ z.val.val) '' U_K := by
     ext x
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_image, U_V]
   have hS_disj_UV : Disjoint S U_V := Finset.disjoint_left.mpr fun x hxS hxUV ↦ by
     obtain ⟨z, -, hzx⟩ := Finset.mem_filter.mp hxUV |>.2
-    exact z.1.2.2 (hzx ▸ hxS)
+    exact z.val.property.2 (hzx ▸ hxS)
   have hT_card : T.card = S.card + U.ncard + 1 := by
-    have hinj_map : Function.Injective (fun z : K.supp ↦ z.1.1) :=
+    have hinj_map : Function.Injective (fun z : K.supp ↦ z.val.val) :=
       fun a b hab ↦ Subtype.ext (Subtype.ext hab)
     have hUV_card : U_V.card = U_K.ncard := by
       rw [← Set.ncard_coe_finset, hUV_coe, Set.ncard_image_of_injective _ hinj_map]
@@ -962,57 +898,57 @@ private lemma relOdd_induce_delete_bound [Finite V] (G : SimpleGraph V) (A : Set
   have hUV_in_K : (U_V : Set V) ⊆ Subtype.val '' K.supp := fun x hx ↦ by
     rw [hUV_coe] at hx
     obtain ⟨z, -, hzx⟩ := hx
-    exact ⟨z.1, z.2, hzx⟩
+    exact ⟨z.val, z.property, hzx⟩
   let relSet (R : Set V) : Set ((⊤ : G.Subgraph).deleteVerts R).coe.ConnectedComponent :=
-    ((⊤ : G.Subgraph).deleteVerts R).coe.oddComponents ∩ {C | ∀ w ∈ C.supp, w.1 ∈ A}
+    ((⊤ : G.Subgraph).deleteVerts R).coe.oddComponents ∩ {C | ∀ w ∈ C.supp, w.val ∈ A}
   have hdisj_of_ne : ∀ C : H_S.ConnectedComponent, C ≠ K →
       Disjoint (Subtype.val '' C.supp) (T : Set V) := by
     intro C hCK
     rw [Set.disjoint_left]
     rintro x ⟨w, hwC, rfl⟩ hxT
     rcases Finset.mem_union.mp (Finset.mem_coe.mp hxT) with hxS | hxUV
-    · exact w.2.2 hxS
+    · exact w.property.2 hxS
     · obtain ⟨w', hw'K, hww'⟩ := hUV_in_K hxUV
       exact hCK (ConnectedComponent.eq_of_common_vertex hwC (Subtype.ext hww'.symm ▸ hw'K))
   have hFam1 := ncard_relOdd_diff_singleton_le G A hST K hdisj_of_ne
-  have hU_char : ∀ z : K.supp, z ∈ U_K ↔ z.1.1 ∈ (T : Set V) := fun z ↦ by
+  have hU_char : ∀ z : K.supp, z ∈ U_K ↔ z.val.val ∈ (T : Set V) := fun z ↦ by
     constructor
     · intro hz
       exact Finset.mem_coe.mpr (Finset.mem_union_right S
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨z, hz, rfl⟩⟩))
     · intro hzT
       rcases Finset.mem_union.mp (Finset.mem_coe.mp hzT) with hzS | hzUV
-      · exact (z.1.2.2 hzS).elim
+      · exact (z.val.property.2 hzS).elim
       · obtain ⟨z', hz', hzz'⟩ := (Finset.mem_filter.mp hzUV).2
         exact (Subtype.ext (Subtype.ext hzz'.symm) : z = z') ▸ hz'
   have hFam2 : Q.oddComponents.ncard ≤
       (relSet (T : Set V) ∩ {C | Subtype.val '' C.supp ⊆ Subtype.val '' K.supp}).ncard := by
     refine ncard_le_of_inj (Set.toFinite _) (fun D ↦
-      ⟨(exists_component_of_induce_deleteVerts hST K hU_char D.1).choose, ?_⟩) fun D₁ D₂ heq ↦ ?_
-    · have hsupp := (exists_component_of_induce_deleteVerts hST K hU_char D.1).choose_spec
-      set D' := (exists_component_of_induce_deleteVerts hST K hU_char D.1).choose
-      have hinj_map : Function.Injective (fun z : K.supp ↦ z.1.1) :=
+      ⟨(exists_component_of_induce_deleteVerts hST K hU_char D.val).choose, ?_⟩) fun D₁ D₂ heq ↦ ?_
+    · have hsupp := (exists_component_of_induce_deleteVerts hST K hU_char D.val).choose_spec
+      set D' := (exists_component_of_induce_deleteVerts hST K hU_char D.val).choose
+      have hinj_map : Function.Injective (fun z : K.supp ↦ z.val.val) :=
         fun a b hab ↦ Subtype.ext (Subtype.ext hab)
-      have hncard : D'.supp.ncard = D.1.supp.ncard := by
+      have hncard : D'.supp.ncard = D.val.supp.ncard := by
         rw [← Set.ncard_image_of_injective D'.supp Subtype.val_injective, hsupp,
           Set.ncard_image_of_injective _ hinj_map,
-          Set.ncard_image_of_injective D.1.supp Subtype.val_injective]
+          Set.ncard_image_of_injective D.val.supp Subtype.val_injective]
       have hsubK : Subtype.val '' D'.supp ⊆ Subtype.val '' K.supp := by
-        rw [hsupp]; rintro x ⟨z, _, rfl⟩; exact ⟨z.1, z.2, rfl⟩
-      have hA' : ∀ w ∈ D'.supp, w.1 ∈ A := fun w hw ↦ by
+        rw [hsupp]; rintro x ⟨z, _, rfl⟩; exact ⟨z.val, z.property, rfl⟩
+      have hA' : ∀ w ∈ D'.supp, w.val ∈ A := fun w hw ↦ by
         obtain ⟨u, huK, huw⟩ := hsubK ⟨w, hw, rfl⟩; exact huw ▸ hKA u huK
-      exact ⟨⟨show Odd D'.supp.ncard from hncard ▸ D.2, hA'⟩, hsubK⟩
-    · have hsupp₁ := (exists_component_of_induce_deleteVerts hST K hU_char D₁.1).choose_spec
-      have hsupp₂ := (exists_component_of_induce_deleteVerts hST K hU_char D₂.1).choose_spec
-      have hDeq : (exists_component_of_induce_deleteVerts hST K hU_char D₁.1).choose =
-          (exists_component_of_induce_deleteVerts hST K hU_char D₂.1).choose :=
+      exact ⟨⟨show Odd D'.supp.ncard from hncard ▸ D.property, hA'⟩, hsubK⟩
+    · have hsupp₁ := (exists_component_of_induce_deleteVerts hST K hU_char D₁.val).choose_spec
+      have hsupp₂ := (exists_component_of_induce_deleteVerts hST K hU_char D₂.val).choose_spec
+      have hDeq : (exists_component_of_induce_deleteVerts hST K hU_char D₁.val).choose =
+          (exists_component_of_induce_deleteVerts hST K hU_char D₂.val).choose :=
         congrArg Subtype.val heq
-      have hinj_map : Function.Injective (fun z : K.supp ↦ z.1.1) :=
+      have hinj_map : Function.Injective (fun z : K.supp ↦ z.val.val) :=
         fun a b hab ↦ Subtype.ext (Subtype.ext hab)
-      have hsupp_eq : Subtype.val '' D₁.1.supp = Subtype.val '' D₂.1.supp :=
+      have hsupp_eq : Subtype.val '' D₁.val.supp = Subtype.val '' D₂.val.supp :=
         Set.image_injective.mpr hinj_map (hsupp₁.symm.trans (hDeq ▸ hsupp₂))
-      obtain ⟨d₁, hd₁⟩ := D₁.1.nonempty_supp
-      have hd₁_in : d₁.1 ∈ Subtype.val '' D₂.1.supp := hsupp_eq ▸ ⟨d₁, hd₁, rfl⟩
+      obtain ⟨d₁, hd₁⟩ := D₁.val.nonempty_supp
+      have hd₁_in : d₁.val ∈ Subtype.val '' D₂.val.supp := hsupp_eq ▸ ⟨d₁, hd₁, rfl⟩
       obtain ⟨d₂, hd₂, hdd⟩ := hd₁_in
       exact Subtype.ext (ConnectedComponent.eq_of_common_vertex hd₁ (Subtype.ext hdd ▸ hd₂))
   have hFam_disj : Disjoint
@@ -1057,7 +993,7 @@ theorem isFactorCritical_connectedComponent_of_max_relOddComponents [Finite V]
       T.card ≤ S.card)
     {K : ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe.ConnectedComponent}
     (hKodd : K ∈ ((⊤ : G.Subgraph).deleteVerts (S : Set V)).coe.oddComponents)
-    (hKA : ∀ v ∈ K.supp, v.1 ∈ A) :
+    (hKA : ∀ v ∈ K.supp, v.val ∈ A) :
     K.toSimpleGraph.IsFactorCritical := by
   classical
   rw [isFactorCritical_iff]
@@ -1096,8 +1032,8 @@ theorem isFactorCritical_connectedComponent_of_max_isTutteViolator [Finite V]
     by_contra hnotodd
     have hKeven : Even K.supp.ncard := Nat.not_odd_iff_even.mp hnotodd
     obtain ⟨v, hvK⟩ := K.nonempty_supp
-    let T : Finset V := insert v.1 S
-    have hT_card : T.card = S.card + 1 := Finset.card_insert_of_notMem v.2.2
+    let T : Finset V := insert v.val S
+    have hT_card : T.card = S.card + 1 := Finset.card_insert_of_notMem v.property.2
     have hST : (S : Set V) ⊆ (T : Set V) := Finset.coe_subset.mpr (Finset.subset_insert _ _)
     let H_T := ((⊤ : G.Subgraph).deleteVerts (T : Set V)).coe
     have hdisj_of_ne : ∀ C : H_S.ConnectedComponent, C ≠ K →
@@ -1107,14 +1043,14 @@ theorem isFactorCritical_connectedComponent_of_max_isTutteViolator [Finite V]
       rintro x ⟨w, hwC, rfl⟩ hxT
       rcases Finset.mem_insert.mp (Finset.mem_coe.mp hxT) with hxv | hxS
       · exact hCK (ConnectedComponent.eq_of_common_vertex hwC (Subtype.ext hxv.symm ▸ hvK))
-      · exact w.2.2 hxS
+      · exact w.property.2 hxS
     have hFam1_aux := ncard_relOdd_diff_singleton_le G Set.univ hST K hdisj_of_ne
-    have h_univ_S : (H_S.oddComponents ∩ {C | ∀ w ∈ C.supp, w.1 ∈ (Set.univ : Set V)}) \ {K} =
+    have h_univ_S : (H_S.oddComponents ∩ {C | ∀ w ∈ C.supp, w.val ∈ (Set.univ : Set V)}) \ {K} =
         H_S.oddComponents := by
       ext C; simp only [Set.mem_sdiff, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_univ,
         implies_true, and_true, Set.mem_singleton_iff]
       exact ⟨And.left, fun hC ↦ ⟨hC, fun h ↦ hnotodd (h ▸ hC)⟩⟩
-    have h_univ_T : H_T.oddComponents ∩ {C | ∀ w ∈ C.supp, w.1 ∈ (Set.univ : Set V)} =
+    have h_univ_T : H_T.oddComponents ∩ {C | ∀ w ∈ C.supp, w.val ∈ (Set.univ : Set V)} =
         H_T.oddComponents := by ext C; simp
     rw [h_univ_S, h_univ_T] at hFam1_aux
     dsimp only [H_S, H_T] at hFam1_aux
@@ -1131,15 +1067,16 @@ theorem isFactorCritical_connectedComponent_of_max_isTutteViolator [Finite V]
       exact ⟨m - 1, by omega⟩
     obtain ⟨D, hD⟩ := Set.nonempty_of_ncard_ne_zero
       (Nat.ne_of_odd_add ((odd_ncard_oddComponents _).mpr hK_del_odd_total))
-    have hU_char : ∀ z : K.supp, z ∈ ({⟨v, hvK⟩} : Set K.supp) ↔ z.1.1 ∈ (T : Set V) := fun z ↦ by
+    have hU_char : ∀ z : K.supp, z ∈ ({⟨v, hvK⟩} : Set K.supp) ↔ z.val.val ∈ (T : Set V) :=
+        fun z ↦ by
       simp only [Set.mem_singleton_iff, Finset.mem_coe, T, Finset.mem_insert]
-      exact ⟨fun hz ↦ Or.inl (congrArg (fun q : K.supp ↦ q.1.1) hz), by
+      exact ⟨fun hz ↦ Or.inl (congrArg (fun q : K.supp ↦ q.val.val) hz), by
         rintro (hz | hzS)
         · exact Subtype.ext (Subtype.ext hz)
-        · exact (z.1.2.2 hzS).elim⟩
+        · exact (z.val.property.2 hzS).elim⟩
     obtain ⟨D', hDsupp⟩ := exists_component_of_induce_deleteVerts hST K hU_char D
     have hD'_odd : D' ∈ H_T.oddComponents := by
-      have hinj_map : Function.Injective (fun z : K.supp ↦ z.1.1) :=
+      have hinj_map : Function.Injective (fun z : K.supp ↦ z.val.val) :=
         fun a b hab ↦ Subtype.ext (Subtype.ext hab)
       have hncard : D'.supp.ncard = D.supp.ncard := by
         rw [← Set.ncard_image_of_injective D'.supp Subtype.val_injective, hDsupp,
@@ -1150,10 +1087,10 @@ theorem isFactorCritical_connectedComponent_of_max_isTutteViolator [Finite V]
         {C | Disjoint (Subtype.val '' C.supp) (Subtype.val '' K.supp)} := by
       rintro ⟨_, hdisj⟩
       obtain ⟨w, hw⟩ := D'.nonempty_supp
-      have hw_in : w.1 ∈ (fun z : K.supp ↦ z.1.1) '' (Subtype.val '' D.supp) :=
+      have hw_in : w.val ∈ (fun z : K.supp ↦ z.val.val) '' (Subtype.val '' D.supp) :=
         hDsupp ▸ ⟨w, hw, rfl⟩
       obtain ⟨z, _, hzw⟩ := hw_in
-      exact Set.disjoint_left.mp hdisj ⟨w, hw, rfl⟩ ⟨z.1, z.2, hzw⟩
+      exact Set.disjoint_left.mp hdisj ⟨w, hw, rfl⟩ ⟨z.val, z.property, hzw⟩
     have hT_odd_ge : H_S.oddComponents.ncard + 1 ≤ H_T.oddComponents.ncard := by
       have hsub : insert D' (H_T.oddComponents ∩
           {C | Disjoint (Subtype.val '' C.supp) (Subtype.val '' K.supp)}) ⊆ H_T.oddComponents :=
@@ -1265,10 +1202,7 @@ private lemma oddComponents_top_fin3_singleton (a : Fin 3) :
 
 /-- Concrete matching-number witness on `K₃` (`⊤ : SimpleGraph (Fin 3)`): `maxMatchingSize = 1`. -/
 theorem maxMatchingSize_top_fin_three : (⊤ : SimpleGraph (Fin 3)).maxMatchingSize = 1 := by
-  refine le_antisymm ?_ ?_
-  · have hle := two_mul_maxMatchingSize_le_card (⊤ : SimpleGraph (Fin 3))
-    simp only [Fintype.card_fin] at hle; omega
-  · exact le_maxMatchingSize_of_hasMatchingOfSize ⟨{s((0 : Fin 3), 1)}, by simp, rfl⟩
+  rw [maxMatchingSize_eq_matchingNumber, matchingNumber_completeGraph_fin3]
 
 /-- Concrete matching-number witness on `K₄` (`⊤ : SimpleGraph (Fin 4)`): `maxMatchingSize = 2`. -/
 theorem maxMatchingSize_top_fin_four : (⊤ : SimpleGraph (Fin 4)).maxMatchingSize = 2 := by
@@ -1301,7 +1235,7 @@ theorem isRegularOfDegree_top_fin_four_five :
 /-- Tutte–Berge witness on `K₃` (`⊤ : SimpleGraph (Fin 3)`): `S = ∅` achieves equality
 `2 * α'(K₃) + o(K₃ - ∅) = 3 + 0`, and `∅` is the unique (hence maximum-cardinality) Tutte
 violator of `K₃`. -/
-theorem tutteBerge_witness_top_fin_three :
+private theorem tutteBerge_witness_top_fin_three :
     let K3 : SimpleGraph (Fin 3) := ⊤
     2 * K3.maxMatchingSize +
         ((⊤ : K3.Subgraph).deleteVerts (∅ : Set (Fin 3))).coe.oddComponents.ncard =
@@ -1329,7 +1263,7 @@ theorem tutteBerge_witness_top_fin_three :
 /-- Factor-criticality witness on `K₃` (`⊤ : SimpleGraph (Fin 3)`): at the maximum Tutte
 violator `S = ∅`, every connected component of `K₃ - ∅` is factor-critical (and in fact there is
 a single component of cardinality `3`, isomorphic to `K₃`). -/
-theorem factorCritical_components_witness_top_fin_three :
+private theorem factorCritical_components_witness_top_fin_three :
     let K3 : SimpleGraph (Fin 3) := ⊤
     (∀ K : ((⊤ : K3.Subgraph).deleteVerts (∅ : Set (Fin 3))).coe.ConnectedComponent,
       K.toSimpleGraph.IsFactorCritical) ∧
@@ -1359,7 +1293,7 @@ theorem factorCritical_components_witness_top_fin_three :
 /-- Positive and negative `relOddComponents` / relative saturation witnesses on `K₃` (`Fin 3`):
 with `A = {0, 1}`, every `S : Set (Fin 3)` satisfies `K3.relOddComponents A S ≤ S.ncard` (giving
 a matching saturating `{0, 1}`), whereas for `A = Set.univ`, `S = ∅` violates the inequality. -/
-theorem relOddComponents_witness_fin_three :
+private theorem relOddComponents_witness_fin_three :
     let K3 : SimpleGraph (Fin 3) := ⊤
     let A : Set (Fin 3) := {0, 1}
     (∀ S : Set (Fin 3), K3.relOddComponents A S ≤ S.ncard) ∧
@@ -1373,7 +1307,7 @@ theorem relOddComponents_witness_fin_three :
       have h0 : K3.relOddComponents A ∅ = 0 := by
         rw [relOddComponents_def]
         have hem : (((⊤ : K3.Subgraph).deleteVerts (∅ : Set (Fin 3))).coe.oddComponents ∩
-            {K | ∀ v ∈ K.supp, v.1 ∈ A}) = ∅ := by
+            {K | ∀ v ∈ K.supp, v.val ∈ A}) = ∅ := by
           ext K
           simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false,
             not_and, not_forall]

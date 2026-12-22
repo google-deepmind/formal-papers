@@ -3,11 +3,11 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 public import PaperLib.Analysis.SpecialFunctions.Racah
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Kummer
 import Mathlib.Analysis.Analytic.Binomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Continuous Dual Hahn Polynomials
@@ -58,6 +58,11 @@ and develops their core algebraic and analytic theory:
 * `Polynomial.hasSum_continuousDualHahnPoly_genFun`.
 * `Polynomial.continuousDualHahnPoly_witness_one`,
   `Polynomial.continuousDualHahnPoly_witness_two`.
+
+## References
+
+* Quentin Labriet, Luc Vinet, *Continuous representations of the meta Hahn algebra and special
+  functions*, arXiv:2610.21494 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,27 +116,20 @@ private lemma eval_cdhBasis_sq (a y : ℂ) (k : ℕ) :
       linear_combination y ^ 2 * hI
     rw [hfac]; ring
 
-private lemma ascPochhammer_eval_neg_natCast {R : Type*} [CommRing R] (n k : ℕ) :
-    (ascPochhammer R k).eval (-(n : R)) = (-1 : R) ^ k * (k ! : R) * (n.choose k : R) := by
-  rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
-    Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
-
 private lemma ascPochhammer_eval_add_split {R : Type*} [CommSemiring R] (w : R) {k n : ℕ}
     (hk : k ≤ n) :
     (ascPochhammer R k).eval w * (ascPochhammer R (n - k)).eval (w + (k : R)) =
       (ascPochhammer R n).eval w := by
-  rw [← Hypergeometric.ascPochhammer_eval_add, Nat.add_sub_of_le hk]
+  rw [← TauCeti.ascPochhammer_add_eval, Nat.add_sub_of_le hk]
 
 private lemma ascPochhammer_eval_one_sub_sub_nat_mul {R : Type*} [CommRing R]
     {k n : ℕ} (hkn : k ≤ n) (u : R) :
     (ascPochhammer R k).eval (1 - u - (n : R)) * (ascPochhammer R (n - k)).eval u =
       (-1 : R) ^ k * (ascPochhammer R n).eval u := by
-  have h1 := Hypergeometric.ascPochhammer_eval_one_sub_sub_nat k (u + ((n - k : ℕ) : R))
-  rw [show 1 - (u + ((n - k : ℕ) : R)) - (k : R) = 1 - u - (n : R) by
-    rw [Nat.cast_sub hkn]; ring] at h1
-  rw [h1, mul_comm _ ((ascPochhammer R (n - k)).eval u), ← mul_assoc,
-    mul_comm _ ((-1 : R) ^ k), mul_assoc, ← Hypergeometric.ascPochhammer_eval_add (n - k) k u,
-    Nat.sub_add_cancel hkn]
+  have h := TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub u (Nat.sub_le n k)
+  rw [Nat.sub_sub_self hkn, show 1 - (n : R) - u = 1 - u - (n : R) by ring] at h
+  rw [mul_comm]
+  exact h
 
 private noncomputable def cdhCoeff (a b c : ℂ) (n k : ℕ) : ℂ :=
   (n.choose k : ℂ) * (-1 : ℂ) ^ k *
@@ -293,7 +291,7 @@ theorem eval_continuousDualHahnPoly_sq_eq_terminatingGeneralized (a b c y : ℂ)
   rw [Hypergeometric.generalizedCoeff_def, Fin.prod_univ_three, Fin.prod_univ_two]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
     Matrix.tail_cons, one_pow, mul_one]
-  rw [ascPochhammer_eval_neg_natCast, ← hsplit_b, ← hsplit_c]
+  rw [TauCeti.ascPochhammer_eval_neg_natCast, ← hsplit_b, ← hsplit_c]
   field_simp [hbk, hck, hkf]
 
 /-- Full `Hypergeometric.generalized` `₃F₂(1)` representation of `continuousDualHahnPoly` at
@@ -335,11 +333,12 @@ theorem eval_continuousDualHahnPoly_sq_eq_sum_pochhammer (a b c y : ℂ) (n : �
         refine sum_congr rfl fun k hk ↦ ?_
         have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
         have hcy : (ascPochhammer ℂ k).eval (c + Complex.I * y) =
-            ∑ j ∈ range (k + 1), (k.choose j : ℂ) * (-1 : ℂ) ^ j *
+            ∑ j ∈ range (k + 1), (-1 : ℂ) ^ j * (k.choose j : ℂ) *
               (ascPochhammer ℂ j).eval (a - Complex.I * y) *
               (ascPochhammer ℂ (k - j)).eval (a + c + (j : ℂ)) := by
-          have h := (sum_choose_neg_one_pow_ascPochhammer (c + Complex.I * y) (a + c) k).symm
-          rwa [show a + c - (c + Complex.I * y) = a - Complex.I * y by ring] at h
+          have h := (TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer k
+            (a - Complex.I * y) (a + c)).symm
+          rwa [show a + c - (a - Complex.I * y) = c + Complex.I * y by ring] at h
         rw [hcy, mul_sum, sum_mul]
         refine sum_congr rfl fun j hj ↦ ?_
         have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
@@ -350,14 +349,14 @@ theorem eval_continuousDualHahnPoly_sq_eq_sum_pochhammer (a b c y : ℂ) (n : �
         have hpoch : (ascPochhammer ℂ (k - j)).eval (a + c + (j : ℂ)) *
             (ascPochhammer ℂ (n - k)).eval (a + c + (k : ℂ)) =
             (ascPochhammer ℂ (n - j)).eval (a + c + (j : ℂ)) := by
-          have h := (Hypergeometric.ascPochhammer_eval_add (k - j) (n - k) (a + c + (j : ℂ))).symm
+          have h := (TauCeti.ascPochhammer_add_eval (a + c + (j : ℂ)) (k - j) (n - k)).symm
           rw [show (k - j) + (n - k) = n - j by omega,
             show a + c + (j : ℂ) + ((k - j : ℕ) : ℂ) = a + c + (k : ℂ) by
               rw [Nat.cast_sub hjk]; ring] at h
           exact h
         calc (n.choose k : ℂ) * (ascPochhammer ℂ (n - k)).eval (a + c + (k : ℂ)) *
               (ascPochhammer ℂ k).eval (a + Complex.I * y) *
-              ((k.choose j : ℂ) * (-1 : ℂ) ^ j * (ascPochhammer ℂ j).eval (a - Complex.I * y) *
+              ((-1 : ℂ) ^ j * (k.choose j : ℂ) * (ascPochhammer ℂ j).eval (a - Complex.I * y) *
                 (ascPochhammer ℂ (k - j)).eval (a + c + (j : ℂ))) *
               (ascPochhammer ℂ (n - k)).eval (b - Complex.I * y)
             = ((n.choose k : ℂ) * (k.choose j : ℂ)) *
@@ -399,7 +398,7 @@ theorem eval_continuousDualHahnPoly_sq_eq_sum_pochhammer (a b c y : ℂ) (n : �
               rw [mul_sum]
               refine sum_congr rfl fun m _ ↦ ?_
               rw [Nat.add_sub_cancel_left, show n - (j + m) = n - j - m by omega,
-                Hypergeometric.ascPochhammer_eval_add j m (a + Complex.I * y)]
+                TauCeti.ascPochhammer_add_eval (a + Complex.I * y) j m]
               ring
           _ = _ := by rw [hcv]; ring
 
@@ -440,7 +439,7 @@ theorem eval_continuousDualHahnPoly_sq_eq_sheppard (a b c y : ℂ) (m : ℕ)
   have hsplit_ac := ascPochhammer_eval_add_split (a + c) hkm
   have hack : (ascPochhammer ℂ k).eval (a + c) ≠ 0 := left_ne_zero_of_mul (hsplit_ac.symm ▸ hac)
   have hbk : (ascPochhammer ℂ k).eval (1 - b - (m : ℂ) + Complex.I * y) ≠ 0 :=
-    Hypergeometric.ascPochhammer_eval_ne_zero_of_le hkm hb
+    TauCeti.ascPochhammer_eval_ne_zero_of_le hkm hb
   have hkf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
   have href := ascPochhammer_eval_one_sub_sub_nat_mul hkm (b - Complex.I * y)
   rw [show 1 - (b - Complex.I * y) - (m : ℂ) = 1 - b - (m : ℂ) + Complex.I * y by ring] at href
@@ -451,7 +450,7 @@ theorem eval_continuousDualHahnPoly_sq_eq_sheppard (a b c y : ℂ) (m : ℕ)
   rw [Hypergeometric.generalizedCoeff_def, Fin.prod_univ_three, Fin.prod_univ_two]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
     Matrix.tail_cons, one_pow, mul_one]
-  rw [ascPochhammer_eval_neg_natCast, ← hsplit_ac, hbm]
+  rw [TauCeti.ascPochhammer_eval_neg_natCast, ← hsplit_ac, hbm]
   have hsq : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
   field_simp [hack, hbk, hkf]
   linear_combination
@@ -551,7 +550,7 @@ private lemma cdh_three_term_coeff_eq (a b c : ℂ) (n k : ℕ) :
           have hpochp : ∀ u : ℂ, (ascPochhammer ℂ (p + 2)).eval (u + (j : ℂ)) =
               (u + (j : ℂ)) * ((n : ℂ) + u) *
                 (ascPochhammer ℂ p).eval (u + ((j + 1 : ℕ) : ℂ)) := fun u ↦ by
-            rw [Hypergeometric.ascPochhammer_eval_succ_left (p + 1),
+            rw [TauCeti.ascPochhammer_succ_eval_left (p + 1),
               show u + (j : ℂ) + 1 = u + ((j + 1 : ℕ) : ℂ) by push_cast; ring, hpoch1 u]; ring
           have hden : ((n + 1 : ℕ) : ℂ) * ((n + 2 : ℕ) : ℂ) ≠ 0 :=
             mul_ne_zero (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))
@@ -699,11 +698,11 @@ private lemma cdh_diff_op_basis (a b c y : ℂ) (k : ℕ)
       ((k + 1 : ℕ) : ℂ) * (2 * z - 1) * (a - z + (k : ℂ)) * (cdhBasis a k).eval (y ^ 2) := by
     rw [eval_cdhBasis_sq, eval_cdhBasis_sq, eval_cdhBasis_sq, hzp, ← hz_def,
       show a + (z - 1) = a + z - 1 by ring, show a - (z - 1) = a - z + 1 by ring,
-      Hypergeometric.ascPochhammer_eval_succ_left k (a + z - 1),
+      TauCeti.ascPochhammer_succ_eval_left k (a + z - 1),
       show a + z - 1 + 1 = a + z by ring]
     have h1 : (a - z) * (ascPochhammer ℂ (k + 1)).eval (a - z + 1) =
         (ascPochhammer ℂ k).eval (a - z) * (a - z + (k : ℂ)) * (a - z + ((k : ℂ) + 1)) := by
-      rw [← Hypergeometric.ascPochhammer_eval_succ_left (k + 1) (a - z),
+      rw [← TauCeti.ascPochhammer_succ_eval_left (k + 1) (a - z),
         ascPochhammer_succ_eval (k + 1), ascPochhammer_succ_eval k]; push_cast; ring
     rw [ascPochhammer_succ_eval k (a + z), ascPochhammer_succ_eval k (a - z)]; push_cast
     linear_combination ((a + z - 1) * (ascPochhammer ℂ k).eval (a + z)) * h1
@@ -712,11 +711,11 @@ private lemma cdh_diff_op_basis (a b c y : ℂ) (k : ℕ)
       -((k + 1 : ℕ) : ℂ) * (2 * z + 1) * (a + z + (k : ℂ)) * (cdhBasis a k).eval (y ^ 2) := by
     rw [eval_cdhBasis_sq, eval_cdhBasis_sq, eval_cdhBasis_sq, hzm, ← hz_def,
       show a + (z + 1) = a + z + 1 by ring, show a - (z + 1) = a - z - 1 by ring,
-      Hypergeometric.ascPochhammer_eval_succ_left k (a - z - 1),
+      TauCeti.ascPochhammer_succ_eval_left k (a - z - 1),
       show a - z - 1 + 1 = a - z by ring]
     have h1 : (a + z) * (ascPochhammer ℂ (k + 1)).eval (a + z + 1) =
         (ascPochhammer ℂ k).eval (a + z) * (a + z + (k : ℂ)) * (a + z + ((k : ℂ) + 1)) := by
-      rw [← Hypergeometric.ascPochhammer_eval_succ_left (k + 1) (a + z),
+      rw [← TauCeti.ascPochhammer_succ_eval_left (k + 1) (a + z),
         ascPochhammer_succ_eval (k + 1), ascPochhammer_succ_eval k]; push_cast; ring
     rw [ascPochhammer_succ_eval k (a + z), ascPochhammer_succ_eval k (a - z)]; push_cast
     linear_combination ((a - z - 1) * (ascPochhammer ℂ k).eval (a - z)) * h1
@@ -754,7 +753,7 @@ private lemma cdh_diff_bidiag_coeff (a b c : ℂ) {n k : ℕ} (hk : k < n) :
   have hsub : n - k = (n - (k + 1)) + 1 := by omega
   have hp : ∀ u : ℂ, (ascPochhammer ℂ (n - k)).eval (u + (k : ℂ)) =
       (u + (k : ℂ)) * (ascPochhammer ℂ (n - (k + 1))).eval (u + ((k + 1 : ℕ) : ℂ)) := fun u ↦ by
-    rw [hsub, Hypergeometric.ascPochhammer_eval_succ_left]; congr 2; push_cast; ring
+    rw [hsub, TauCeti.ascPochhammer_succ_eval_left]; congr 2; push_cast; ring
   simp only [cdhCoeff, hp (a + b), hp (a + c), pow_succ]
   have hnk : ((n - k : ℕ) : ℂ) = (n : ℂ) - (k : ℂ) := Nat.cast_sub (le_of_lt hk)
   linear_combination

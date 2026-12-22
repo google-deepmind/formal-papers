@@ -1016,24 +1016,24 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
       refine ⟨fun p ↦ decide (ω ∈ S f p), Set.mem_iInter.mpr fun p ↦ ?_⟩
       by_cases hω : ω ∈ S f p <;> simp [hω]
     let cell : ∀ i : Fin n, (𝒢 i → Atom) → Set (UltraProd k N) := fun i α ↦
-      ⋂ f : 𝒢 i, P f.1 (α f)
+      ⋂ f : 𝒢 i, P f.val (α f)
     have hcell_meas : ∀ i α, MeasurableSet[instMeasurableSpaceUltraProd k N] (cell i α) :=
       fun i α ↦ MeasurableSet.iInter fun f ↦
-        loebSigma_le f.1 _
-          (hP_meas f.1 (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.2⟩) (α f))
+        loebSigma_le f.val _
+          (hP_meas f.val (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.property⟩) (α f))
     have hcell_disj : ∀ i, Pairwise fun α₁ α₂ : 𝒢 i → Atom ↦
         Disjoint (cell i α₁) (cell i α₂) := by
       intro i α₁ α₂ hne
       have hex : ∃ f : 𝒢 i, α₁ f ≠ α₂ f := by
         by_contra hall; push Not at hall; exact hne (funext hall)
       rcases hex with ⟨f, hf⟩
-      exact (hP_disj f.1 hf).mono (Set.iInter_subset _ f) (Set.iInter_subset _ f)
+      exact (hP_disj f.val hf).mono (Set.iInter_subset _ f) (Set.iInter_subset _ f)
     have hcell_univ : ∀ i, (⋃ α : 𝒢 i → Atom, cell i α) = Set.univ := by
       intro i
       ext ω
       simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-      have hch : ∀ f : 𝒢 i, ∃ a : Atom, ω ∈ P f.1 a := fun f ↦
-        Set.mem_iUnion.mp (by rw [hP_univ f.1]; trivial)
+      have hch : ∀ f : 𝒢 i, ∃ a : Atom, ω ∈ P f.val a := fun f ↦
+        Set.mem_iUnion.mp (by rw [hP_univ f.val]; trivial)
       choose α hα using hch
       exact ⟨α, Set.mem_iInter.mpr hα⟩
     let W : ∀ i : Fin n, (𝒢 i → Atom) → Set (UltraProd k N) := fun i α ↦
@@ -1051,11 +1051,12 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
         rcases Set.mem_iUnion.mp hωU with ⟨j, hBj, hQj⟩
         refine Set.mem_iUnion₂.mpr
           ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, fun f ↦ ?_⟩, hBj⟩
-        have hPf : ω ∈ P f.1 (α f) := Set.mem_iInter.mp hωc f
+        have hPf : ω ∈ P f.val (α f) := Set.mem_iInter.mp hωc f
         have hSp := Set.mem_iInter.mp hPf ⟨i, j⟩
-        have hQjf : ω ∈ Q i j f.1 := Set.mem_iInter₂.mp hQj f.1 f.2
+        have hQjf : ω ∈ Q i j f.val := Set.mem_iInter₂.mp hQj f.val f.property
         cases hval : α f ⟨i, j⟩
-        · simp only [hval, Bool.false_eq_true, ↓reduceIte, Set.mem_compl_iff, S, f.2] at hSp
+        · simp only [hval, Bool.false_eq_true, ↓reduceIte, Set.mem_compl_iff, S,
+            f.property] at hSp
           exact (hSp hQjf).elim
         · rfl
       · rintro ⟨hωW, hωc⟩
@@ -1079,11 +1080,11 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
             μ[(cell i α).indicator (1 : UltraProd k N → ℝ) | loebLe k N (supp i) s] ω <
           μ[(E i ∩ cell i α).indicator (1 : UltraProd k N → ℝ) | loebLe k N (supp i) s] ω}
     let T : ∀ f : 𝒢_top, Atom → Set (UltraProd k N) := fun f a ↦
-      {ω | 0 < μ[(P f.1 a).indicator (1 : UltraProd k N → ℝ) | loebLe k N f.1 s] ω}
+      {ω | 0 < μ[(P f.val a).indicator (1 : UltraProd k N → ℝ) | loebLe k N f.val s] ω}
     have hV_m : ∀ i α, MeasurableSet[loebLe k N (supp i) s] (V i α) := fun i α ↦
       measurableSet_lt_sub (measurable_const.mul stronglyMeasurable_condExp.measurable)
         stronglyMeasurable_condExp.measurable
-    have hT_m : ∀ f a, MeasurableSet[loebLe k N f.1 s] (T f a) := fun f a ↦
+    have hT_m : ∀ f a, MeasurableSet[loebLe k N f.val s] (T f a) := fun f a ↦
       measurableSet_lt_sub measurable_const stronglyMeasurable_condExp.measurable
     have hV_loss : ∀ i : Fin n,
         μ (E i \ ⋃ α, (V i α ∩ cell i α)) ≤ ENNReal.ofReal (ε / 2) := by
@@ -1111,10 +1112,10 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
               field_simp [hn1.ne']
       rw [← ENNReal.ofReal_toReal (measure_ne_top μ _)]
       exact ENNReal.ofReal_le_ofReal hbound_real
-    have hT_zero : ∀ (f : 𝒢_top) (a : Atom), μ (P f.1 a \ T f a) = 0 := fun f a ↦
-      measure_sdiff_pos_condExp_zero hN f.1 s (loebSigma_le f.1 _ (hP_meas f.1 f.2 a))
+    have hT_zero : ∀ (f : 𝒢_top) (a : Atom), μ (P f.val a \ T f a) = 0 := fun f a ↦
+      measure_sdiff_pos_condExp_zero hN f.val s (loebSigma_le f.val _ (hP_meas f.val f.property a))
     let restrictIdx : ∀ i : Fin n, (𝒢_top → Atom) → (𝒢 i → Atom) := fun i β f ↦
-      β ⟨f.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.2⟩⟩
+      β ⟨f.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.property⟩⟩
     have hbad_zero : ∀ β : 𝒢_top → Atom,
         μ ((⋂ i, V i (restrictIdx i β)) ∩ ⋂ f : 𝒢_top, T f (β f)) = 0 := by
       intro β
@@ -1129,8 +1130,8 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
         simp only [cell, restrictIdx, Pβ, Set.mem_iInter]
         constructor
         · intro h f
-          have hf_top : f.1 ∈ 𝒢_top := Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.2⟩
-          simpa [hf_top] using h f.1 f.2
+          have hf_top : f.val ∈ 𝒢_top := Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.property⟩
+          simpa [hf_top] using h f.val f.property
         · intro h f hf
           have hf_top : f ∈ 𝒢_top := Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, hf⟩
           simpa [hf_top] using h ⟨f, hf⟩
@@ -1141,7 +1142,7 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
         simp only [T, Pβ, Set.mem_iInter, Set.mem_ofPred_eq]
         constructor
         · intro h f
-          simpa [f.2] using h f.1 f.2
+          simpa [f.property] using h f.val f.property
         · intro h f hf
           simpa [hf] using h ⟨f, hf⟩
       have hV_eq : ∀ i : Fin n,
@@ -1175,18 +1176,18 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
           (∀ i, V' i ⊆ V i (restrictIdx i β)) ∧
           (∀ f, T' f ⊆ T f (β f)) ∧
           (∀ i, MeasurableSet[loebLe k N (supp i) s] (V' i)) ∧
-          (∀ f, MeasurableSet[loebLe k N f.1 s] (T' f)) ∧
+          (∀ f, MeasurableSet[loebLe k N f.val s] (T' f)) ∧
           (∀ i, μ (V i (restrictIdx i β) \ V' i) ≤ ENNReal.ofReal ε_β) ∧
           (∀ f, μ (T f (β f) \ T' f) ≤ ENNReal.ofReal ε_β) ∧
           ((⋂ i, V' i) ∩ ⋂ f : 𝒢_top, T' f) = ∅ := by
       intro β
       let supp_β : Fin (n + m_top) → Finset (Fin k) :=
-        Fin.addCases supp (fun j ↦ (eTop j).1)
+        Fin.addCases supp (fun j ↦ (eTop j).val)
       let F_β : Fin (n + m_top) → Set (UltraProd k N) :=
         Fin.addCases (fun i ↦ V i (restrictIdx i β)) (fun j ↦ T (eTop j) (β (eTop j)))
       have hsupp_l : ∀ i : Fin n, supp_β (Fin.castAdd m_top i) = supp i :=
         fun i ↦ Fin.addCases_left i
-      have hsupp_r : ∀ j : Fin m_top, supp_β (Fin.natAdd n j) = (eTop j).1 :=
+      have hsupp_r : ∀ j : Fin m_top, supp_β (Fin.natAdd n j) = (eTop j).val :=
         fun j ↦ Fin.addCases_right j
       have hF_l : ∀ i : Fin n, F_β (Fin.castAdd m_top i) = V i (restrictIdx i β) :=
         fun i ↦ Fin.addCases_left i
@@ -1238,8 +1239,8 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
     let E' : Fin n → Set (UltraProd k N) := fun i ↦
       E i ∩ ⋃ α : 𝒢 i → Atom,
         (V'' i α ∩ ⋂ f : 𝒢 i,
-          (P f.1 (α f) ∩
-            T'' ⟨f.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.2⟩⟩ (α f)))
+          (P f.val (α f) ∩
+            T'' ⟨f.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.property⟩⟩ (α f)))
     refine ⟨E', fun _ ↦ Set.inter_subset_left, ?_, ?_, ?_⟩
     · -- Measurability of `E' i` in `loebLe k N (supp i) (s + 1)`.
       intro i
@@ -1248,16 +1249,16 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
         (hV_m i α).inter (Finset.measurableSet_biInter _ fun β _ ↦ hV'_meas β i)
       refine (loebLe_mono_right (supp i) (Nat.le_succ s) _ hV''_m).inter
         (MeasurableSet.iInter fun f ↦ ?_)
-      have hPf_m : MeasurableSet[loebLe k N (supp i) (s + 1)] (P f.1 (α f)) := by
+      have hPf_m : MeasurableSet[loebLe k N (supp i) (s + 1)] (P f.val (α f)) := by
         rw [loebLe_succ_eq_sup]
         exact (le_sup_of_le_right
-          (le_iSup₂ (f := fun g (_ : g ∈ 𝒢 i) ↦ loebSigma k N g) f.1 f.2)) _
-          (hP_meas f.1 (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.2⟩) (α f))
-      let ftop : 𝒢_top := ⟨f.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.2⟩⟩
-      have hT''_m : MeasurableSet[loebLe k N f.1 s] (T'' ftop (α f)) :=
+          (le_iSup₂ (f := fun g (_ : g ∈ 𝒢 i) ↦ loebSigma k N g) f.val f.property)) _
+          (hP_meas f.val (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.property⟩) (α f))
+      let ftop : 𝒢_top := ⟨f.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.property⟩⟩
+      have hT''_m : MeasurableSet[loebLe k N f.val s] (T'' ftop (α f)) :=
         (hT_m ftop (α f)).inter (Finset.measurableSet_biInter _ fun β _ ↦ hT'_meas β ftop)
       have hT''_succ : MeasurableSet[loebLe k N (supp i) (s + 1)] (T'' ftop (α f)) :=
-        (loebLe_mono_left (Finset.mem_powersetCard.mp f.2).1 s |>.trans
+        (loebLe_mono_left (Finset.mem_powersetCard.mp f.property).1 s |>.trans
           (loebLe_mono_right (supp i) (Nat.le_succ s))) _ hT''_m
       exact hPf_m.inter hT''_succ
     · -- Measure bound `μ (E i \ E' i) ≤ ENNReal.ofReal ε`.
@@ -1265,7 +1266,7 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
       have hsub : E i \ E' i ⊆
           (E i \ ⋃ α, (V i α ∩ cell i α)) ∪
           (⋃ β : 𝒢_top → Atom, (V i (restrictIdx i β) \ V' β i)) ∪
-          (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.1 a \ T f a)) ∪
+          (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.val a \ T f a)) ∪
           (⋃ f : 𝒢_top, ⋃ β : 𝒢_top → Atom, (T f (β f) \ T' β f)) := by
         intro ω hω
         have hmem_c : ω ∈ ⋃ α, cell i α := by rw [hcell_univ i]; trivial
@@ -1273,16 +1274,16 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
         by_cases hV : ω ∈ V i α
         · by_cases hV'' : ω ∈ V'' i α
           · have hnot_all : ¬ ∀ f : 𝒢 i,
-                ω ∈ P f.1 (α f) ∧
-                ω ∈ T'' ⟨f.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.2⟩⟩
+                ω ∈ P f.val (α f) ∧
+                ω ∈ T'' ⟨f.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.property⟩⟩
                   (α f) := by
               intro hall
               exact hω.2 ⟨hω.1, Set.mem_iUnion.mpr ⟨α, hV'', Set.mem_iInter.mpr hall⟩⟩
             push Not at hnot_all
             rcases hnot_all with ⟨f, hf⟩
-            have hPf : ω ∈ P f.1 (α f) := Set.mem_iInter.mp hα f
+            have hPf : ω ∈ P f.val (α f) := Set.mem_iInter.mp hα f
             have hnotT'' := hf hPf
-            let ftop : 𝒢_top := ⟨f.1, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.2⟩⟩
+            let ftop : 𝒢_top := ⟨f.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, f.property⟩⟩
             by_cases hT : ω ∈ T ftop (α f)
             · right
               simp only [T'', Set.mem_inter_iff, Set.mem_iInter, Finset.mem_filter,
@@ -1322,16 +1323,16 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
           _ ≤ ∑ _β : 𝒢_top → Atom, ENNReal.ofReal ε_β :=
               Finset.sum_le_sum fun β _ ↦ hV'_diff β i
           _ = (C_beta : ℝ≥0∞) * ENNReal.ofReal ε_β := by simp [C_beta, Finset.sum_const]
-      have hterm3 : μ (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.1 a \ T f a)) = 0 := by
+      have hterm3 : μ (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.val a \ T f a)) = 0 := by
         refine le_antisymm ?_ (by positivity)
-        calc μ (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.1 a \ T f a))
-            ≤ ∑ f : 𝒢_top, μ (⋃ a : Atom, (P f.1 a \ T f a)) := by
+        calc μ (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.val a \ T f a))
+            ≤ ∑ f : 𝒢_top, μ (⋃ a : Atom, (P f.val a \ T f a)) := by
               simpa [tsum_fintype] using measure_iUnion_le (μ := μ)
-                fun f : 𝒢_top ↦ ⋃ a : Atom, (P f.1 a \ T f a)
-          _ ≤ ∑ f : 𝒢_top, ∑ a : Atom, μ (P f.1 a \ T f a) :=
+                fun f : 𝒢_top ↦ ⋃ a : Atom, (P f.val a \ T f a)
+          _ ≤ ∑ f : 𝒢_top, ∑ a : Atom, μ (P f.val a \ T f a) :=
               Finset.sum_le_sum fun f _ ↦ by
                 simpa [tsum_fintype] using measure_iUnion_le (μ := μ)
-                  fun a : Atom ↦ P f.1 a \ T f a
+                  fun a : Atom ↦ P f.val a \ T f a
           _ = 0 := by simp [hT_zero]
       have hterm4 : μ (⋃ f : 𝒢_top, ⋃ β : 𝒢_top → Atom, (T f (β f) \ T' β f)) ≤
           (m_top : ℝ≥0∞) * ((C_beta : ℝ≥0∞) * ENNReal.ofReal ε_β) := by
@@ -1375,12 +1376,12 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
       calc μ (E i \ E' i)
           ≤ μ (((E i \ ⋃ α, (V i α ∩ cell i α)) ∪
               (⋃ β : 𝒢_top → Atom, (V i (restrictIdx i β) \ V' β i))) ∪
-              (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.1 a \ T f a)) ∪
+              (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.val a \ T f a)) ∪
               (⋃ f : 𝒢_top, ⋃ β : 𝒢_top → Atom,
                 (T f (β f) \ T' β f))) := measure_mono hsub
         _ ≤ μ (E i \ ⋃ α, (V i α ∩ cell i α)) +
             μ (⋃ β : 𝒢_top → Atom, (V i (restrictIdx i β) \ V' β i)) +
-            μ (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.1 a \ T f a)) +
+            μ (⋃ f : 𝒢_top, ⋃ a : Atom, (P f.val a \ T f a)) +
             μ (⋃ f : 𝒢_top, ⋃ β : 𝒢_top → Atom, (T f (β f) \ T' β f)) := by
               refine (measure_union_le _ _).trans (add_le_add ?_ le_rfl)
               refine (measure_union_le _ _).trans (add_le_add (measure_union_le _ _) le_rfl)
@@ -1399,8 +1400,8 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
       ext ω
       simp only [Set.mem_iInter, Set.mem_empty_iff_false, iff_false]
       intro hall
-      have hch : ∀ f : 𝒢_top, ∃ a : Atom, ω ∈ P f.1 a := fun f ↦
-        Set.mem_iUnion.mp (by rw [hP_univ f.1]; trivial)
+      have hch : ∀ f : 𝒢_top, ∃ a : Atom, ω ∈ P f.val a := fun f ↦
+        Set.mem_iUnion.mp (by rw [hP_univ f.val]; trivial)
       choose β hβ using hch
       have hV'_all : ∀ i : Fin n, ω ∈ V' β i := by
         intro i
@@ -1408,22 +1409,22 @@ theorem graded_removal {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m) :
         rcases Set.mem_iUnion.mp hmem with ⟨α, hV'', hPT⟩
         have hα_eq : α = restrictIdx i β := by
           funext f
-          have h1 : ω ∈ P f.1 (α f) := (Set.mem_iInter.mp hPT f).1
-          have h2 : ω ∈ P f.1 (restrictIdx i β f) := hβ _
+          have h1 : ω ∈ P f.val (α f) := (Set.mem_iInter.mp hPT f).1
+          have h2 : ω ∈ P f.val (restrictIdx i β f) := hβ _
           by_contra hne
-          exact Set.disjoint_left.mp (hP_disj f.1 hne) h1 h2
+          exact Set.disjoint_left.mp (hP_disj f.val hne) h1 h2
         rw [hα_eq] at hV''
         exact Set.mem_iInter₂.mp hV''.2 β (Finset.mem_filter.mpr ⟨Finset.mem_univ β, rfl⟩)
       have hT'_all : ∀ f : 𝒢_top, ω ∈ T' β f := by
         intro f
-        rcases Finset.mem_biUnion.mp f.2 with ⟨i, _, hfi⟩
+        rcases Finset.mem_biUnion.mp f.property with ⟨i, _, hfi⟩
         rcases Set.mem_iUnion.mp (hall i).2 with ⟨α, _, hPT⟩
-        have h1 : ω ∈ P f.1 (α ⟨f.1, hfi⟩) := (Set.mem_iInter.mp hPT ⟨f.1, hfi⟩).1
-        have h2 : ω ∈ P f.1 (β f) := hβ f
-        have ha_eq : α ⟨f.1, hfi⟩ = β f := by
+        have h1 : ω ∈ P f.val (α ⟨f.val, hfi⟩) := (Set.mem_iInter.mp hPT ⟨f.val, hfi⟩).1
+        have h2 : ω ∈ P f.val (β f) := hβ f
+        have ha_eq : α ⟨f.val, hfi⟩ = β f := by
           by_contra hne
-          exact Set.disjoint_left.mp (hP_disj f.1 hne) h1 h2
-        have hT'' := (Set.mem_iInter.mp hPT ⟨f.1, hfi⟩).2
+          exact Set.disjoint_left.mp (hP_disj f.val hne) h1 h2
+        have hT'' := (Set.mem_iInter.mp hPT ⟨f.val, hfi⟩).2
         have hT''f : ω ∈ T'' f (β f) := by simpa [ha_eq] using hT''
         exact Set.mem_iInter₂.mp hT''f.2 β (Finset.mem_filter.mpr ⟨Finset.mem_univ β, rfl⟩)
       have hmem : ω ∈ (⋂ i, V' β i) ∩ ⋂ f : 𝒢_top, T' β f :=

@@ -66,6 +66,8 @@ standard axioms) divergence-form boundary regularity theory in
   coefficients discontinus*, Ann. Inst. Fourier (Grenoble) 15 (1965), 189--258.
 * J. Heinonen, T. Kilpeläinen, O. Martio, *Nonlinear Potential Theory of Degenerate Elliptic
   Equations*, Oxford Univ. Press (1993), Chapter 6.
+* Karina Gulyaeva, Sergei Kalmykov, Elena Prilepkina, *Extremal decomposition problems in the
+  Euclidean space*, arXiv:1511.01662 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

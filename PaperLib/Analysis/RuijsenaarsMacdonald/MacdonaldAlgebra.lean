@@ -46,6 +46,12 @@ Ruijsenaars--Macdonald commuting family:
   characteristic-zero
   fields, restricted higher Macdonald operators on `TauCeti.symmetricHomogeneousSubmodule`, and
   higher Macdonald eigenvalues.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +114,7 @@ theorem existsUnique_triangular_eigenvector {α K V ι : Type*} [Field K] [AddCo
     intro μ v hv heig
     by_contra hv0
     have hsupp : (b.repr v).support.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty, ne_eq, Finsupp.support_eq_empty]
+      rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finsupp.support_eq_empty]
       exact fun h ↦ hv0 (b.repr.injective (h.trans (map_zero b.repr).symm))
     obtain ⟨ν₀, hν₀_mem, hν₀_max⟩ := (b.repr v).support.exists_max_image
       (fun ν : α ↦ (Finset.univ.filter (· < ν)).card) hsupp
@@ -128,23 +134,23 @@ theorem existsUnique_triangular_eigenvector {α K V ι : Type*} [Field K] [AddCo
     have hc_eq : ∀ r, c r ν₀ = c r μ := by
       intro r
       have h1 : b.repr (T r v) ν₀ = c r μ * b.repr v ν₀ := by
-        rw [heig r, map_smul, Finsupp.smul_apply, smul_eq_mul]
+        rw [heig r, map_smul, smul_apply, smul_eq_mul]
       have hv_sum : v = ∑ ν : α, b.repr v ν • b ν := (b.sum_repr v).symm
       have h2 : b.repr (T r v) ν₀ = b.repr v ν₀ * c r ν₀ := by
         conv_lhs => rw [hv_sum, map_sum, map_sum]
-        rw [← Finsupp.applyAddHom_apply, map_sum, Finset.sum_eq_single ν₀]
-        · simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul]
+        rw [← FunLike.evalAddMonoidHom_apply, map_sum, Finset.sum_eq_single ν₀]
+        · simp only [FunLike.evalAddMonoidHom_apply, map_smul, smul_apply, smul_eq_mul]
           have hrem : b.repr (T r (b ν₀)) ν₀ = c r ν₀ := by
             have hd := mem_span_lt_repr_eq_zero b (htri r ν₀) (lt_irrefl ν₀)
-            rwa [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply,
+            rwa [map_sub, map_smul, sub_apply, smul_apply,
               Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one,
               sub_eq_zero] at hd
           rw [hrem]
         · intro ν _ hne
-          simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul]
+          simp only [FunLike.evalAddMonoidHom_apply, map_smul, smul_apply, smul_eq_mul]
           by_cases hmem : ν ∈ (b.repr v).support
           · have hd := mem_span_lt_repr_eq_zero b (htri r ν) (hmax ν hmem)
-            rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply,
+            rw [map_sub, map_smul, sub_apply, smul_apply,
               Module.Basis.repr_self, Finsupp.single_eq_of_ne (Ne.symm hne), smul_zero, sub_zero]
               at hd
             rw [hd, mul_zero]
@@ -416,7 +422,7 @@ theorem coeff_qShiftSubset (q : R) (I : Finset σ) (f : MvPolynomial σ R) (d : 
   conv_lhs => rw [f.as_sum]
   rw [map_sum, coeff_sum]
   simp only [qShiftSubset_monomial, coeff_monomial]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   by_cases hd : d ∈ f.support
   · rw [ite_eq_left hd]
   · rw [ite_eq_right hd, Finsupp.notMem_support_iff.mp hd, zero_mul]
@@ -619,11 +625,11 @@ private theorem card_Ioi_fin (n : ℕ) (k : Fin n) :
     (Finset.Ioi k : Finset (Fin n)).card = n - 1 - (k : ℕ) := by
   have heq : (Finset.Ioi k : Finset (Fin n)) =
       (Finset.Ico ((k : ℕ) + 1) n).attach.map
-        ⟨fun m ↦ ⟨m.1, (Finset.mem_Ico.mp m.2).2⟩,
+        ⟨fun m ↦ ⟨m.val, (Finset.mem_Ico.mp m.property).2⟩,
           fun a b h ↦ Subtype.ext (congrArg Fin.val h)⟩ := by
     ext l
     simp only [mem_Ioi, mem_map, mem_attach, true_and, Subtype.exists, mem_Ico]
-    exact ⟨fun hl ↦ ⟨l.1, ⟨hl, l.isLt⟩, Fin.ext rfl⟩,
+    exact ⟨fun hl ↦ ⟨l.val, ⟨hl, l.isLt⟩, Fin.ext rfl⟩,
       fun ⟨m, hm, hm'⟩ ↦ by rw [← hm']; exact hm.1⟩
   rw [heq, card_map, card_attach, Nat.card_Ico]
   have hk := k.isLt; omega
@@ -912,8 +918,8 @@ theorem antisymmetric_eq_sum_alternant {n d : ℕ} {K : Type*} [Field K] [CharZe
     {g : MvPolynomial (Fin n) K} (hdeg : g.IsHomogeneous (d + n * (n - 1) / 2))
     (hanti : ∀ τ : Equiv.Perm (Fin n), MvPolynomial.rename τ g = Equiv.Perm.sign τ • g) :
     g = ∑ μ : {μ : d.Partition // μ.parts.card ≤ n},
-      g.coeff (betaWeight n (_root_.YoungDiagram.ofPartition μ.1)) •
-        alternant (Fin n) K (fun j ↦ (_root_.YoungDiagram.ofPartition μ.1).betaNumber n j) := by
+      g.coeff (betaWeight n (_root_.YoungDiagram.ofPartition μ.val)) •
+        alternant (Fin n) K (fun j ↦ (_root_.YoungDiagram.ofPartition μ.val).betaNumber n j) := by
   ext γ
   rw [coeff_sum]
   by_cases hγdeg : γ.degree = d + n * (n - 1) / 2
@@ -958,7 +964,7 @@ theorem antisymmetric_eq_sum_alternant {n d : ℕ} {K : Type*} [Field K] [CharZe
               ring
           _ = ((Equiv.Perm.sign σ : ℤ) : K) * g.coeff (betaWeight n y) := by rw [← hren]
       rw [Finset.sum_eq_single μ]
-      · rw [coeff_smul, smul_eq_mul, hy_of, hg_coeff]
+      · rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, hy_of, hg_coeff]
         have halt := coeff_alternant_of_injective (R := K)
           (_root_.YoungDiagram.strictAnti_betaNumber y n).injective σ⁻¹
         have heq_f : Finsupp.equivFunOnFinite.symm ((fun j : Fin n ↦ y.betaNumber n j) ∘ ⇑σ⁻¹) =
@@ -967,21 +973,22 @@ theorem antisymmetric_eq_sum_alternant {n d : ℕ} {K : Type*} [Field K] [CharZe
         rw [heq_f] at halt
         rw [halt, hsign_inv, mul_comm]
       · intro ν _ hνμ
-        rw [coeff_smul, smul_eq_mul]
+        rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
         suffices h0 : (alternant (Fin n) K
-            (fun j ↦ (_root_.YoungDiagram.ofPartition ν.1).betaNumber n j)).coeff γ = 0 by
+            (fun j ↦ (_root_.YoungDiagram.ofPartition ν.val).betaNumber n j)).coeff γ = 0 by
           rw [h0, mul_zero]
         rw [coeff_alternant]
         refine Finset.sum_eq_zero fun ρ hρ ↦ ?_
         have hρ' := (Finset.mem_filter.mp hρ).2
-        have h1 : StrictAnti ((fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition ν.1).betaNumber n j)
-            ∘ ⇑(ρ⁻¹ * σ)) := by
-          have heq : (fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition ν.1).betaNumber n j)
+        have h1 : StrictAnti
+            ((fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition ν.val).betaNumber n j)
+              ∘ ⇑(ρ⁻¹ * σ)) := by
+          have heq : (fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition ν.val).betaNumber n j)
               ∘ ⇑(ρ⁻¹ * σ) =
-              fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition μ.1).betaNumber n j := by
+              fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition μ.val).betaNumber n j := by
             ext j
             dsimp only [Function.comp_apply]
-            have hρj : (_root_.YoungDiagram.ofPartition ν.1).betaNumber n ((ρ⁻¹ * σ) j) =
+            have hρj : (_root_.YoungDiagram.ofPartition ν.val).betaNumber n ((ρ⁻¹ * σ) j) =
                 γ (ρ (ρ⁻¹ (σ j))) := (congrFun hρ' (ρ⁻¹ (σ j))).symm
             have hid : ρ (ρ⁻¹ (σ j)) = σ j := Equiv.apply_symm_apply ρ (σ j)
             rw [hρj, hid]
@@ -990,12 +997,12 @@ theorem antisymmetric_eq_sum_alternant {n d : ℕ} {K : Type*} [Field K] [CharZe
           exact _root_.YoungDiagram.strictAnti_betaNumber _ n
         have hperm := StrictAnti.perm_eq h1
           (show StrictAnti
-            ((fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition ν.1).betaNumber n j) ∘
+            ((fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition ν.val).betaNumber n j) ∘
               ⇑(1 : Equiv.Perm (Fin n))) from _root_.YoungDiagram.strictAnti_betaNumber _ n)
         have hρσ : ρ⁻¹ * σ = 1 := hperm
         have hρ_eq : ρ = σ := inv_mul_eq_one.mp hρσ
-        have heq_beta : ∀ i : Fin n, (_root_.YoungDiagram.ofPartition ν.1).betaNumber n i =
-            (_root_.YoungDiagram.ofPartition μ.1).betaNumber n i := fun i ↦ by
+        have heq_beta : ∀ i : Fin n, (_root_.YoungDiagram.ofPartition ν.val).betaNumber n i =
+            (_root_.YoungDiagram.ofPartition μ.val).betaNumber n i := fun i ↦ by
           have hi := congrFun hρ' i
           simp only [Function.comp_apply, hρ_eq] at hi
           rw [← hi, hy_of]
@@ -1003,22 +1010,23 @@ theorem antisymmetric_eq_sum_alternant {n d : ℕ} {K : Type*} [Field K] [CharZe
         exfalso
         exact hνμ (Subtype.ext (_root_.YoungDiagram.ofPartition_injective
           (_root_.YoungDiagram.eq_of_betaNumber_eq
-            ((_root_.YoungDiagram.colLen_zero_ofPartition _).trans_le ν.2)
-            ((_root_.YoungDiagram.colLen_zero_ofPartition _).trans_le μ.2) fun i hi ↦
+            ((_root_.YoungDiagram.colLen_zero_ofPartition _).trans_le ν.property)
+            ((_root_.YoungDiagram.colLen_zero_ofPartition _).trans_le μ.property) fun i hi ↦
               heq_beta ⟨i, hi⟩)))
       · exact fun hnot ↦ absurd (mem_univ μ) hnot
     · rw [coeff_eq_zero_of_not_injective_of_antisymmetric hanti hinj]
       symm
       refine Finset.sum_eq_zero fun μ _ ↦ ?_
-      rw [coeff_smul, smul_eq_mul, coeff_alternant, Finset.sum_eq_zero, mul_zero]
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, coeff_alternant,
+        Finset.sum_eq_zero, mul_zero]
       intro ρ hρ
       exfalso
       have hρ' := (Finset.mem_filter.mp hρ).2
       have hβ : Function.Injective
-          (fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition μ.1).betaNumber n j) :=
+          (fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition μ.val).betaNumber n j) :=
         (_root_.YoungDiagram.strictAnti_betaNumber _ n).injective
       have hγ_eq : (⇑γ : Fin n → ℕ) =
-          (fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition μ.1).betaNumber n j) ∘ ⇑ρ⁻¹ := by
+          (fun j : Fin n ↦ (_root_.YoungDiagram.ofPartition μ.val).betaNumber n j) ∘ ⇑ρ⁻¹ := by
         ext j
         have hj := congrFun hρ' (ρ⁻¹ j)
         simpa [Function.comp_apply, Equiv.Perm.coe_inv] using hj
@@ -1026,16 +1034,16 @@ theorem antisymmetric_eq_sum_alternant {n d : ℕ} {K : Type*} [Field K] [CharZe
   · rw [hdeg.coeff_eq_zero hγdeg]
     symm
     refine Finset.sum_eq_zero fun μ _ ↦ ?_
-    rw [coeff_smul, smul_eq_mul]
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
     have halt_hom : (alternant (Fin n) K
-        (fun j ↦ (_root_.YoungDiagram.ofPartition μ.1).betaNumber n j)).IsHomogeneous
+        (fun j ↦ (_root_.YoungDiagram.ofPartition μ.val).betaNumber n j)).IsHomogeneous
         (d + n * (n - 1) / 2) := by
       have hs := isHomogeneous_alternant (σ := Fin n) (R := K)
-        (fun j ↦ (_root_.YoungDiagram.ofPartition μ.1).betaNumber n j)
-      have hsum : ∑ j : Fin n, (_root_.YoungDiagram.ofPartition μ.1).betaNumber n j =
+        (fun j ↦ (_root_.YoungDiagram.ofPartition μ.val).betaNumber n j)
+      have hsum : ∑ j : Fin n, (_root_.YoungDiagram.ofPartition μ.val).betaNumber n j =
           d + n * (n - 1) / 2 := by
         simpa [betaWeight_apply] using
-          (Finsupp.degree_eq_sum _).symm.trans (degree_betaWeight μ.1 μ.2)
+          (Finsupp.degree_eq_sum _).symm.trans (degree_betaWeight μ.val μ.property)
       rwa [hsum] at hs
     rw [halt_hom.coeff_eq_zero hγdeg, mul_zero]
 
@@ -1050,22 +1058,22 @@ theorem exists_symmetric_mul_vandermondeProd_of_antisymmetric
       P ∈ symmetricHomogeneousSubmodule (Fin n) K d ∧ g = P * vandermondeProd n K := by
   let P : MvPolynomial (Fin n) K :=
     ∑ μ : {μ : d.Partition // μ.parts.card ≤ n},
-      g.coeff (betaWeight n (_root_.YoungDiagram.ofPartition μ.1)) •
-        diagramSchurPoly n K (_root_.YoungDiagram.ofPartition μ.1)
+      g.coeff (betaWeight n (_root_.YoungDiagram.ofPartition μ.val)) •
+        diagramSchurPoly n K (_root_.YoungDiagram.ofPartition μ.val)
   have hP_mem : P ∈ symmetricHomogeneousSubmodule (Fin n) K d := by
     refine Submodule.sum_mem _ fun μ _ ↦ Submodule.smul_mem _ _ ?_
     exact mem_symmetricHomogeneousSubmodule.mpr
       ⟨isSymmetric_diagramSchurPoly n K _, by
         simpa [_root_.YoungDiagram.card_ofPartition] using
           isHomogeneous_diagramSchurPoly (N := n) (R := K)
-            (μ := _root_.YoungDiagram.ofPartition μ.1)⟩
+            (μ := _root_.YoungDiagram.ofPartition μ.val)⟩
   have hP_eq : g = P * vandermondeProd n K := by
     rw [antisymmetric_eq_sum_alternant hdeg hanti, sum_mul]
     refine sum_congr rfl fun μ _ ↦ ?_
     rw [smul_mul_assoc, vandermondeProd_eq_alternant]
     congr 1
-    exact (diagramSchurPoly_mul_alternant n (_root_.YoungDiagram.ofPartition μ.1)
-      ((_root_.YoungDiagram.colLen_zero_ofPartition _).trans_le μ.2)).symm
+    exact (diagramSchurPoly_mul_alternant n (_root_.YoungDiagram.ofPartition μ.val)
+      ((_root_.YoungDiagram.colLen_zero_ofPartition _).trans_le μ.property)).symm
   have hvan_ne : vandermondeProd n K ≠ 0 := by
     rw [vandermondeProd_eq_alternant]
     exact alternant_ne_zero_of_injective (injective_staircase n)
@@ -1079,14 +1087,14 @@ noncomputable def macdonaldHigherSymmOpFun (n r d : ℕ) {K : Type*} [Field K] [
     symmetricHomogeneousSubmodule (Fin n) K d :=
   ⟨Classical.choose (exists_symmetric_mul_vandermondeProd_of_antisymmetric
       (isHomogeneous_macdonaldClearedHigherOp (r := r) q t
-        (mem_symmetricHomogeneousSubmodule.mp f.2).2)
+        (mem_symmetricHomogeneousSubmodule.mp f.property).2)
       (rename_macdonaldClearedHigherOp_of_isSymmetric (r := r) q t
-        (mem_symmetricHomogeneousSubmodule.mp f.2).1)),
+        (mem_symmetricHomogeneousSubmodule.mp f.property).1)),
     (Classical.choose_spec (exists_symmetric_mul_vandermondeProd_of_antisymmetric
       (isHomogeneous_macdonaldClearedHigherOp (r := r) q t
-        (mem_symmetricHomogeneousSubmodule.mp f.2).2)
+        (mem_symmetricHomogeneousSubmodule.mp f.property).2)
       (rename_macdonaldClearedHigherOp_of_isSymmetric (r := r) q t
-        (mem_symmetricHomogeneousSubmodule.mp f.2).1))).1.1⟩
+        (mem_symmetricHomogeneousSubmodule.mp f.property).1))).1.1⟩
 
 private theorem macdonaldHigherSymmOpFun_mul_vandermondeProd {n r d : ℕ} {K : Type*}
     [Field K] [CharZero K] (q t : K) (f : symmetricHomogeneousSubmodule (Fin n) K d) :
@@ -1094,9 +1102,9 @@ private theorem macdonaldHigherSymmOpFun_mul_vandermondeProd {n r d : ℕ} {K : 
       macdonaldClearedHigherOp n r q t (f : MvPolynomial (Fin n) K) :=
   (Classical.choose_spec (exists_symmetric_mul_vandermondeProd_of_antisymmetric
     (isHomogeneous_macdonaldClearedHigherOp (r := r) q t
-      (mem_symmetricHomogeneousSubmodule.mp f.2).2)
+      (mem_symmetricHomogeneousSubmodule.mp f.property).2)
     (rename_macdonaldClearedHigherOp_of_isSymmetric (r := r) q t
-      (mem_symmetricHomogeneousSubmodule.mp f.2).1))).1.2.symm
+      (mem_symmetricHomogeneousSubmodule.mp f.property).1))).1.2.symm
 
 /-- Restriction of `RuijsenaarsMacdonald.macdonaldClearedHigherOp n r q t` to
 `TauCeti.symmetricHomogeneousSubmodule (Fin n) K d`, obtained by dividing by `vandermondeProd n K`
@@ -1113,7 +1121,7 @@ noncomputable def macdonaldHigherSymmOp (n r d : ℕ) {K : Type*} [Field K] [Cha
     refine Subtype.ext (mul_right_cancel₀ hvan_ne ?_)
     rw [Submodule.coe_add, add_mul, macdonaldHigherSymmOpFun_mul_vandermondeProd,
       macdonaldHigherSymmOpFun_mul_vandermondeProd, macdonaldHigherSymmOpFun_mul_vandermondeProd]
-    exact map_add (macdonaldClearedHigherOp n r q t) f₁.1 f₂.1
+    exact map_add (macdonaldClearedHigherOp n r q t) f₁.val f₂.val
   map_smul' a f := by
     have hvan_ne : vandermondeProd n K ≠ 0 := by
       rw [vandermondeProd_eq_alternant]
@@ -1121,7 +1129,7 @@ noncomputable def macdonaldHigherSymmOp (n r d : ℕ) {K : Type*} [Field K] [Cha
     refine Subtype.ext (mul_right_cancel₀ hvan_ne ?_)
     rw [RingHom.id_apply, Submodule.coe_smul, smul_mul_assoc,
       macdonaldHigherSymmOpFun_mul_vandermondeProd, macdonaldHigherSymmOpFun_mul_vandermondeProd]
-    exact map_smul (macdonaldClearedHigherOp n r q t) a f.1
+    exact map_smul (macdonaldClearedHigherOp n r q t) a f.val
 
 /-- Multiplying `RuijsenaarsMacdonald.macdonaldHigherSymmOp n r d q t f` by
 `TauCeti.vandermondeProd n K`

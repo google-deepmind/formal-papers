@@ -42,6 +42,11 @@ counterexample showing that Cramér's condition cannot be dropped.
   `ProbabilityTheory.exists_edgeworth_exponential_witness`,
   `ProbabilityTheory.exists_not_tendsto_sqrt_mul_edgeworth_rademacher`: uniform and skewed
   exponential non-vacuity witnesses and Rademacher sharpness counterexample.
+
+## References
+
+* Zoe Shapcott, *Approximating the distribution of the $L_q$-norm of a random point in a
+  $d$-dimensional cube*, arXiv:2312.05932 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -429,7 +434,7 @@ private lemma small_freq_integrand_bound {μ νn : Measure ℝ} {γ₃ η δ : �
       _ = -Complex.I := by rw [Complex.I_sq]; ring
   have hbn_eq : (Complex.exp z) ^ n =
       Complex.exp (-((t : ℂ) ^ 2 / 2)) * Complex.exp ((Complex.I * t) ^ 3 * (c : ℂ)) := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1
     have hsqn : (√(n : ℝ) : ℂ) ^ 2 = (n : ℂ) := by
       rw [← Complex.ofReal_pow, Real.sq_sqrt hn_pos.le, Complex.ofReal_natCast]
     have hsqn_ne : (√(n : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hsqn_pos.ne'
@@ -443,7 +448,7 @@ private lemma small_freq_integrand_bound {μ νn : Measure ℝ} {γ₃ η δ : �
       Complex.ofReal_im, Complex.I_im, zero_mul, sub_zero, add_zero]
     exact Real.exp_le_exp.mpr (by nlinarith [sq_nonneg u])
   have hexp_half : (Real.exp (-(u ^ 2 / 4))) ^ (n - 1) ≤ Real.exp (-(t ^ 2 / 8)) := by
-    rw [← Real.exp_nat_mul]; refine Real.exp_le_exp.mpr ?_
+    rw [← exp_natCast_mul]; refine Real.exp_le_exp.mpr ?_
     have hn_sub : ((n - 1 : ℕ) : ℝ) = (n : ℝ) - 1 := by rw [Nat.cast_sub hn1, Nat.cast_one]
     have hdiv : 1 / 2 ≤ ((n - 1 : ℕ) : ℝ) / (n : ℝ) := by
       rw [le_div_iff₀ hn_pos, hn_sub]
@@ -629,7 +634,7 @@ theorem tendsto_sqrt_mul_sSup_cdf_sub_edgeworthApprox_zero_of_charFun {μ : Meas
           have : (1 : ℝ) ≤ n := Nat.one_le_cast.mpr hn
           nlinarith [Real.sq_sqrt (by positivity : (0 : ℝ) ≤ n), Real.sqrt_nonneg (n : ℝ)]
         have hpow_eq : ρ ^ n = Real.exp (-(-Real.log ρ) * (n : ℝ)) := by
-          rw [neg_neg, mul_comm, Real.exp_nat_mul, Real.exp_log hρ_pos]
+          rw [neg_neg, mul_comm, exp_natCast_mul, Real.exp_log hρ_pos]
         rw [hpow_eq, pow_one]; exact mul_le_mul_of_nonneg_right hsq_le (Real.exp_pos _).le
     have htend_exp : Tendsto (fun n : ℕ ↦ √(n : ℝ) * Real.exp (-(δ ^ 2 * (n : ℝ) / 2)) *
         (1 + |γ₃| * A ^ 3 * (n : ℝ) / 6)) atTop (𝓝 0) := by
@@ -1167,7 +1172,7 @@ theorem exists_edgeworth_uniform_witness :
     rw [TauCeti.Probability.integrableExpSet_id_uniformMeasure, interior_univ]
     exact Set.mem_univ 0
   have hvar_μ : Var[id; μ] = 1 / 12 := by
-    rw [TauCeti.Probability.variance_id_uniformMeasure zero_lt_one]; norm_num
+    rw [TauCeti.Probability.variance_id_uniformMeasure zero_le_one]; norm_num
   have hmean_μ : ∫ y : ℝ, y ∂μ = 1 / 2 :=
     (TauCeti.Probability.integral_id_uniformMeasure zero_lt_one).trans (by norm_num)
   have hk3 : cumulant (fun ω : ℕ → ℝ ↦ ω 0) 3 (Measure.infinitePi fun _ : ℕ ↦ μ) = 0 := by

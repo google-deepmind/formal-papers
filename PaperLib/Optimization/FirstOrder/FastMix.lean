@@ -250,7 +250,7 @@ theorem IsGossipMatrix.secondEigenvalue_nonneg {m : ℕ} {W : Matrix (Fin m) (Fi
 private lemma one_mem_spectrum_of_isGossipMatrix {m : ℕ} [NeZero m]
     {W : Matrix (Fin m) (Fin m) ℝ} (hW : IsGossipMatrix W) : (1 : ℝ) ∈ spectrum ℝ W := by
   classical
-  rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum]
+  rw [← Matrix.spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum]
   let v1 : Fin m → ℝ := fun _ ↦ 1
   have hv1_ne : v1 ≠ 0 := by
     intro h0
@@ -259,7 +259,7 @@ private lemma one_mem_spectrum_of_isGossipMatrix {m : ℕ} [NeZero m]
   refine Module.End.hasEigenvalue_of_hasEigenvector (x := v1) ⟨?_, hv1_ne⟩
   rw [Module.End.mem_eigenspace_iff]
   ext i
-  simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, v1, hW.row_sum i]
+  simp [Matrix.mulVec, dotProduct, v1, hW.row_sum i]
 
 /-- If `W` is a gossip matrix on `m ≥ 1` agents with spectral gap `secondEigenvalue W < 1`, then
 its largest eigenvalue `eigenvalues₀ 0` equals `1`. -/
@@ -839,7 +839,7 @@ private lemma abs_fastMixPoly_le_of_pos {lam2 lam : ℝ} (h0 : 0 < lam2) (h1 : l
       linarith
     have hpow_le : r ^ K ≤ (Real.exp (-(1 - r))) ^ K :=
       pow_le_pow_left₀ hr_pos.le hr_le_exp K
-    rwa [← Real.exp_nat_mul, show (K : ℝ) * -(1 - r) = -(K : ℝ) * (1 - r) by ring] at hpow_le
+    rwa [← Real.exp_natCast_mul, show (K : ℝ) * -(1 - r) = -(K : ℝ) * (1 - r) by ring] at hpow_le
   have hexp_inv : r ^ K ≤ Real.exp (-(K : ℝ) * (1 - r)) := hrK_le
   have h1mr_nn : 0 ≤ 1 - r := by linarith
   have h1mr_le : (K : ℝ) * Real.sqrt (1 - lam2) ≤ (K : ℝ) * (1 - r) :=
@@ -905,7 +905,7 @@ theorem fastMixRate_lt_inv_sqrt_296 {lam2 : ℝ} {K : ℕ} (hgap : lam2 < 1)
     linarith
   have hexp6 : (8 / 3 : ℝ) ^ 6 ≤ Real.exp 6 := by
     have hpow := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 8 / 3) hexp1 6
-    rwa [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at hpow
+    rwa [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at hpow
   have hexp_neg6 : Real.exp (-6) ≤ (3 / 8 : ℝ) ^ 6 := by
     rw [Real.exp_neg]
     have hinv := inv_anti₀ (by norm_num : (0 : ℝ) < (8 / 3) ^ 6) hexp6
@@ -960,7 +960,7 @@ theorem fastMixRate_sq_mul_le_of_log_le {lam2 R : ℝ} {K : ℕ} (hgap : lam2 < 
       ((Real.log R + Real.sqrt 2) / 2) ^ 2 ≤ (Real.exp ((Real.log R + Real.sqrt 2 - 2) / 2)) ^ 2 :=
     pow_le_pow_left₀ (by positivity) hadd1 2
   have hlin_exp : (Real.log R + Real.sqrt 2) ^ 2 ≤ 4 * Real.exp (Real.log R + Real.sqrt 2 - 2) := by
-    rw [← Real.exp_nat_mul] at hsq_exp
+    rw [← Real.exp_natCast_mul] at hsq_exp
     have heq2 : (2 : ℕ) * ((Real.log R + Real.sqrt 2 - 2) / 2) = Real.log R + Real.sqrt 2 - 2 := by
       norm_num; ring
     rw [heq2, div_pow] at hsq_exp
@@ -1082,7 +1082,7 @@ private lemma sum_eigenvectorBasis_smul_norm_sq {m : ℕ} {W : Matrix (Fin m) (F
     have hU : U * Uᵀ = 1 := by
       simpa [Matrix.mem_unitaryGroup_iff, star_eq_conjTranspose,
         Matrix.conjTranspose_eq_transpose_of_trivial] using
-        (Matrix.mem_unitaryGroup_iff.mp hW.isHermitian.eigenvectorUnitary.2)
+        (Matrix.mem_unitaryGroup_iff.mp hW.isHermitian.eigenvectorUnitary.property)
     have hij := congrFun (congrFun hU i) j
     simpa [U, Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, b] using hij
   have hcoeff : ∀ a : Fin m,

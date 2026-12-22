@@ -72,6 +72,8 @@ proved unconditionally under standard Lean axioms:
   Wissenschaften, Vol. 215, Springer-Verlag, Berlin, 1974 (`doi:10.1007/978-3-642-65970-6`).
 - A. I. Veksler and V. A. Geiler, *Order and disjoint completeness of linear partially ordered
   spaces*, Siberian Math. J. **13** (1972), 30–35 (`doi:10.1007/bf00967633`).
+* Mohamed Habibi, Hamza Hafsi, *On the Transfer of Completeness and Projection Properties in
+  Truncated Vector Lattices*, arXiv:2505.24484 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -164,8 +166,8 @@ theorem isLaterallyComplete_iff_indexed.{u} {E : Type u} [AddCommGroup E] [Latti
           ∃ s : E, IsLUB (Set.range x) s := by
   refine ⟨fun hL ι _ x hx0 hdisj ↦ hL.lub_of_indexed x hx0 hdisj, fun hind S hSne hS0 hSdisj ↦ ?_⟩
   have hne : Nonempty ↥S := hSne.to_subtype
-  obtain ⟨s, hs⟩ := hind ↥S Subtype.val (fun a ↦ hS0 a.1 a.2)
-    (fun a b hab ↦ hSdisj a.2 b.2 (Subtype.coe_ne_coe.mpr hab))
+  obtain ⟨s, hs⟩ := hind ↥S Subtype.val (fun a ↦ hS0 a.val a.property)
+    (fun a b hab ↦ hSdisj a.property b.property (Subtype.coe_ne_coe.mpr hab))
   rw [Subtype.range_coe_subtype] at hs
   exact ⟨s, hs⟩
 
@@ -568,9 +570,9 @@ private lemma tent_bound_of_mem {v y : E} (hy : 0 ≤ y) (j : ℕ) (hj : 2 ≤ j
 private lemma inf_sub_tent_lub_eq_zero [IsArchimedeanLatticeGroup E]
     {v y : E} (hv : 0 ≤ v) (hy : 0 ≤ y) (S : Fin 3 → E)
     (hS : ∀ r : Fin 3, IsLUB (Set.range fun a : ℕ ↦
-      (((3 * a + r.1 + 2 + 1 : ℕ) : ℝ) * ((3 * a + r.1 + 2 + 2 : ℕ) : ℝ)) •
-        ((v - (((3 * a + r.1 + 2 + 2 : ℕ) : ℝ)⁻¹ • y))⁺ ⊓
-          ((((3 * a + r.1 + 2 - 1 : ℕ) : ℝ)⁻¹ • y) - v)⁺)) (S r)) :
+      (((3 * a + r.val + 2 + 1 : ℕ) : ℝ) * ((3 * a + r.val + 2 + 2 : ℕ) : ℝ)) •
+        ((v - (((3 * a + r.val + 2 + 2 : ℕ) : ℝ)⁻¹ • y))⁺ ⊓
+          ((((3 * a + r.val + 2 - 1 : ℕ) : ℝ)⁻¹ • y) - v)⁺)) (S r)) :
     let U : E := S 0 ⊔ S 1 ⊔ S 2 ⊔ (2 : ℝ) • v
     let b : E := U ⊓ y
     (y - b) ⊓ v = 0 := by
@@ -591,8 +593,8 @@ private lemma inf_sub_tent_lub_eq_zero [IsArchimedeanLatticeGroup E]
         · refine sup_le ih ?_
           let j := m + 1
           have hrem : (j - 2) % 3 = 0 ∨ (j - 2) % 3 = 1 ∨ (j - 2) % 3 = 2 := by omega
-          have hle_S : ∀ r : Fin 3, (j - 2) % 3 = r.1 → w j ≤ S r := fun r hr ↦ by
-            have heq : 3 * ((j - 2) / 3) + r.1 + 2 = j := by omega
+          have hle_S : ∀ r : Fin 3, (j - 2) % 3 = r.val → w j ≤ S r := fun r hr ↦ by
+            have heq : 3 * ((j - 2) / 3) + r.val + 2 = j := by omega
             rw [← heq]
             exact (hS r).1 ⟨(j - 2) / 3, rfl⟩
           rcases hrem with h0 | h1 | h2
@@ -717,12 +719,12 @@ theorem IsLaterallyComplete.hasPrincipalProjectionProperty [IsArchimedeanLattice
   have hw_mem : ∀ j, j ≥ 2 → w j ∈ principalBand v := fun j hj ↦
     (principalBand v).smul_mem _ (ht_mem j hj)
   have hdisj_mod : ∀ r : Fin 3,
-      Pairwise (fun a b : ℕ ↦ Disjoint (w (3 * a + r.1 + 2)) (w (3 * b + r.1 + 2))) := by
+      Pairwise (fun a b : ℕ ↦ Disjoint (w (3 * a + r.val + 2)) (w (3 * b + r.val + 2))) := by
     intro r a b hab
     wlog hlt : a < b generalizing a b
     · exact (this hab.symm (lt_of_le_of_ne (le_of_not_gt hlt) hab.symm)).symm
-    let j₁ := 3 * a + r.1 + 2
-    let j₂ := 3 * b + r.1 + 2
+    let j₁ := 3 * a + r.val + 2
+    let j₂ := 3 * b + r.val + 2
     have hj_le : j₁ + 2 ≤ j₂ - 1 := by omega
     have hinv_le : ((j₂ - 1 : ℕ) : ℝ)⁻¹ ≤ ((j₁ + 2 : ℕ) : ℝ)⁻¹ :=
       (inv_le_inv₀ (by exact_mod_cast (by omega : 0 < j₂ - 1))
@@ -739,9 +741,9 @@ theorem IsLaterallyComplete.hasPrincipalProjectionProperty [IsArchimedeanLattice
         rw [hneg_eq]
         exact sup_le_sup_right (sub_le_sub_right (smul_le_smul_of_nonneg_right hinv_le hy) v) 0
     exact disjoint_smul_left _ (disjoint_smul_right _ hdisj_t)
-  have hsup_r : ∀ r : Fin 3, ∃ s : E, IsLUB (Set.range fun a : ℕ ↦ w (3 * a + r.1 + 2)) s :=
-    fun r ↦ hL.lub_of_indexed (fun a : ℕ ↦ w (3 * a + r.1 + 2))
-      (fun a ↦ hw0 (3 * a + r.1 + 2)) (hdisj_mod r)
+  have hsup_r : ∀ r : Fin 3, ∃ s : E, IsLUB (Set.range fun a : ℕ ↦ w (3 * a + r.val + 2)) s :=
+    fun r ↦ hL.lub_of_indexed (fun a : ℕ ↦ w (3 * a + r.val + 2))
+      (fun a ↦ hw0 (3 * a + r.val + 2)) (hdisj_mod r)
   choose S hS using hsup_r
   have hSB : ∀ r : Fin 3, S r ∈ principalBand v := fun r ↦
     (isBand_principalBand v).lub_mem (by rintro _ ⟨a, rfl⟩; exact hw_mem _ (by omega)) (hS r)

@@ -41,6 +41,12 @@ positive and negative witnesses on `[Nontrivial]` probability spaces.
   `ProbabilityTheory.exists_nontrivial_isSMixing`,
   `ProbabilityTheory.exists_nontrivial_not_isSMixing`: positive and negative `[Nontrivial]`
   witnesses.
+
+## References
+
+* Nadezhda Gribkova, Mengqi Wang, Ričardas Zitikis, *Fundamentals of non-parametric statistical
+  inference for integrated quantiles*, arXiv:2501.17722 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -122,7 +128,7 @@ def IsSMixingFamily (X : ℤ → Ω → ℝ) (μ : Measure Ω)
     (∀ (r : ℕ) (I : Fin r → Set ℤ) (m : Fin r → ℕ),
       (∀ i : Fin r, IsIntInterval (I i)) → (∀ i : Fin r, 1 ≤ m i) →
       Pairwise (fun i j ↦ ((m i + m j : ℕ) : ℕ∞) < intSetDist (I i) (I j)) →
-      iIndepFun (fun i ω (t : I i) ↦ Υ (m i) t.1 ω) μ)
+      iIndepFun (fun i ω (t : I i) ↦ Υ (m i) t.val ω) μ)
 
 /-- Definitional equality for `ProbabilityTheory.IsSMixingFamily`. -/
 lemma isSMixingFamily_def (X : ℤ → Ω → ℝ) (μ : Measure Ω)
@@ -136,7 +142,7 @@ lemma isSMixingFamily_def (X : ℤ → Ω → ℝ) (μ : Measure Ω)
         (∀ (r : ℕ) (I : Fin r → Set ℤ) (m : Fin r → ℕ),
           (∀ i : Fin r, IsIntInterval (I i)) → (∀ i : Fin r, 1 ≤ m i) →
           Pairwise (fun i j ↦ ((m i + m j : ℕ) : ℕ∞) < intSetDist (I i) (I j)) →
-          iIndepFun (fun i ω (t : I i) ↦ Υ (m i) t.1 ω) μ)) := rfl
+          iIndepFun (fun i ω (t : I i) ↦ Υ (m i) t.val ω) μ)) := rfl
 
 @[grind =] lemma isSMixingFamily_iff {X : ℤ → Ω → ℝ} {μ : Measure Ω}
     {Υ : ℕ → ℤ → Ω → ℝ} {γ δ : ℕ → ℝ} :
@@ -149,7 +155,7 @@ lemma isSMixingFamily_def (X : ℤ → Ω → ℝ) (μ : Measure Ω)
         (∀ (r : ℕ) (I : Fin r → Set ℤ) (m : Fin r → ℕ),
           (∀ i : Fin r, IsIntInterval (I i)) → (∀ i : Fin r, 1 ≤ m i) →
           Pairwise (fun i j ↦ ((m i + m j : ℕ) : ℕ∞) < intSetDist (I i) (I j)) →
-          iIndepFun (fun i ω (t : I i) ↦ Υ (m i) t.1 ω) μ) := Iff.rfl
+          iIndepFun (fun i ω (t : I i) ↦ Υ (m i) t.val ω) μ) := Iff.rfl
 
 /-- `X : ℤ → Ω → ℝ` is $S$-mixing with deterministic rate pair `(γ, δ)` under `μ` if there exists
 an approximating family `Υ` satisfying `ProbabilityTheory.IsSMixingFamily X μ Υ γ δ`. -/
@@ -226,7 +232,7 @@ lemma IsSMixingFamily.iIndepFun_blocks (h : IsSMixingFamily X μ Υ γ δ) {r : 
     (I : Fin r → Set ℤ) (m : Fin r → ℕ) (hI : ∀ i : Fin r, IsIntInterval (I i))
     (hm : ∀ i : Fin r, 1 ≤ m i)
     (hsep : Pairwise (fun i j ↦ ((m i + m j : ℕ) : ℕ∞) < intSetDist (I i) (I j))) :
-    iIndepFun (fun i ω (t : I i) ↦ Υ (m i) t.1 ω) μ :=
+    iIndepFun (fun i ω (t : I i) ↦ Υ (m i) t.val ω) μ :=
   h.2.2.2.2.2 r I m hI hm hsep
 
 /-- Post-composing separated approximating block vectors with measurable maps
@@ -237,7 +243,7 @@ theorem IsSMixingFamily.iIndepFun_comp {r : ℕ} {E : Fin r → Type*}
     (hm : ∀ i : Fin r, 1 ≤ m i)
     (hsep : Pairwise (fun i j ↦ ((m i + m j : ℕ) : ℕ∞) < intSetDist (I i) (I j)))
     (g : ∀ i : Fin r, (I i → ℝ) → E i) (hg : ∀ i : Fin r, Measurable (g i)) :
-    iIndepFun (fun i ω ↦ g i (fun t : I i ↦ Υ (m i) t.1 ω)) μ :=
+    iIndepFun (fun i ω ↦ g i (fun t : I i ↦ Υ (m i) t.val ω)) μ :=
   (h.iIndepFun_blocks I m hI hm hsep).comp g hg
 
 /-- Two-block independence specialization: if `I₁` and `I₂` are finite integer intervals and
@@ -247,9 +253,9 @@ theorem IsSMixingFamily.indepFun_pair (h : IsSMixingFamily X μ Υ γ δ)
     {I₁ I₂ : Set ℤ} (hI₁ : IsIntInterval I₁) (hI₂ : IsIntInterval I₂)
     {m₁ m₂ : ℕ} (hm₁ : 1 ≤ m₁) (hm₂ : 1 ≤ m₂)
     (hsep : ((m₁ + m₂ : ℕ) : ℕ∞) < intSetDist I₁ I₂) :
-    IndepFun (fun ω (t : I₁) ↦ Υ m₁ t.1 ω) (fun ω (t : I₂) ↦ Υ m₂ t.1 ω) μ := by
-  let I : Fin 2 → Set ℤ := fun i ↦ if i.1 = 0 then I₁ else I₂
-  let m : Fin 2 → ℕ := fun i ↦ if i.1 = 0 then m₁ else m₂
+    IndepFun (fun ω (t : I₁) ↦ Υ m₁ t.val ω) (fun ω (t : I₂) ↦ Υ m₂ t.val ω) μ := by
+  let I : Fin 2 → Set ℤ := fun i ↦ if i.val = 0 then I₁ else I₂
+  let m : Fin 2 → ℕ := fun i ↦ if i.val = 0 then m₁ else m₂
   have hI : ∀ i : Fin 2, IsIntInterval (I i) := fun i ↦ by fin_cases i <;> assumption
   have hm : ∀ i : Fin 2, 1 ≤ m i := fun i ↦ by fin_cases i <;> assumption
   have hdist : Pairwise (fun i j ↦ ((m i + m j : ℕ) : ℕ∞) < intSetDist (I i) (I j)) := by
@@ -475,7 +481,7 @@ theorem iIndepFun_ar1Approx_of_max_lt_intSetDist [IsProbabilityMeasure μ] (φ :
     {ε : ℤ → Ω → ℝ} (hmeas : ∀ s : ℤ, Measurable (ε s)) (hindep : iIndepFun ε μ)
     {r : ℕ} (I : Fin r → Set ℤ) (m : Fin r → ℕ) (hI : ∀ i : Fin r, IsIntInterval (I i))
     (hsep : Pairwise (fun i j ↦ ((max (m i) (m j) : ℕ) : ℕ∞) < intSetDist (I i) (I j))) :
-    iIndepFun (fun i ω (t : I i) ↦ ar1Approx φ ε (m i) t.1 ω) μ := by
+    iIndepFun (fun i ω (t : I i) ↦ ar1Approx φ ε (m i) t.val ω) μ := by
   let J : Fin r → Finset ℤ := fun i ↦
     (hI i).finite.toFinset.biUnion fun t ↦ Finset.Icc (t - (m i : ℤ)) t
   have hdisj : Pairwise (Disjoint on J) := by
@@ -493,21 +499,23 @@ theorem iIndepFun_ar1Approx_of_max_lt_intSetDist [IsProbabilityMeasure μ] (φ :
     omega
   have hindJ := hindep.finsets_comp (fun s ↦ (hmeas s).aemeasurable) J hdisj
   have hmem_J : ∀ (i : Fin r) (t : I i) (k : ℕ), k ∈ Finset.range (m i + 1) →
-      t.1 - (k : ℤ) ∈ J i := fun i t k hk ↦ by
+      t.val - (k : ℤ) ∈ J i := fun i t k hk ↦ by
     rw [Finset.mem_biUnion]
-    refine ⟨t.1, (hI i).finite.mem_toFinset.mpr t.2, Finset.mem_Icc.mpr ⟨?_, ?_⟩⟩
+    refine ⟨t.val, (hI i).finite.mem_toFinset.mpr t.property, Finset.mem_Icc.mpr ⟨?_, ?_⟩⟩
     · have hk' : (k : ℤ) ≤ (m i : ℤ) := by
         exact_mod_cast Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
       linarith
     · linarith [Nat.cast_nonneg (α := ℤ) k]
   let g : ∀ i : Fin r, (J i → ℝ) → (I i → ℝ) := fun i v t ↦
-    ∑ k ∈ (Finset.range (m i + 1)).attach, φ ^ k.1 * v ⟨t.1 - (k.1 : ℤ), hmem_J i t k.1 k.2⟩
+    ∑ k ∈ (Finset.range (m i +
+        1)).attach, φ ^ k.val * v ⟨t.val - (k.val : ℤ), hmem_J i t k.val k.property⟩
   have hg_meas : ∀ i : Fin r, Measurable (g i) := fun i ↦ measurable_pi_iff.mpr fun t ↦
     Finset.measurable_sum _ fun k _ ↦
-      measurable_const.mul (measurable_pi_apply (⟨t.1 - (k.1 : ℤ), hmem_J i t k.1 k.2⟩ : J i))
-  have hcomp : (fun i ω (t : I i) ↦ ar1Approx φ ε (m i) t.1 ω) =
-      fun i ↦ g i ∘ (fun ω (s : J i) ↦ ε s.1 ω) := funext fun i ↦ funext fun ω ↦ funext fun t ↦
-    (Finset.sum_attach (Finset.range (m i + 1)) (fun k ↦ φ ^ k * ε (t.1 - (k : ℤ)) ω)).symm
+      measurable_const.mul (measurable_pi_apply (⟨t.val -
+          (k.val : ℤ), hmem_J i t k.val k.property⟩ : J i))
+  have hcomp : (fun i ω (t : I i) ↦ ar1Approx φ ε (m i) t.val ω) =
+      fun i ↦ g i ∘ (fun ω (s : J i) ↦ ε s.val ω) := funext fun i ↦ funext fun ω ↦ funext fun t ↦
+    (Finset.sum_attach (Finset.range (m i + 1)) (fun k ↦ φ ^ k * ε (t.val - (k : ℤ)) ω)).symm
   rw [hcomp]; exact hindJ.comp g hg_meas
 
 /-- **Causal AR(1) $S$-mixing verification**: for measurable i.i.d. innovations `ε : ℤ → Ω → ℝ`

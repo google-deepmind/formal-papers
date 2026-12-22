@@ -46,6 +46,11 @@ axially symmetric slice domains on top of `PaperLib.Analysis.Quaternion.SliceReg
   `Quaternion.IsLeftSliceRegularOn.sliceInv`, `Quaternion.sliceMul_sliceInv`,
   `Quaternion.sliceInv_sliceMul`, `Quaternion.norm_sliceInv_le`: slice $\ast$-inverse
   $f^{-\ast}(q) = f^s(q)^{-1} f^c(q)$ and quantitative norm bound.
+
+## References
+
+* Amedeo Altavilla, Samuele Mongodi, *Slice regular functions as covering maps and global
+  $\star$-roots*, arXiv:2109.06920 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -449,9 +454,9 @@ with pointwise quaternionic conjugation. -/
 theorem regularConj_coe_real (f : ℍ → ℍ) (t : ℝ) :
     regularConj f (t : ℍ) = star (f (t : ℍ)) := by
   have hz : (⟨(t : ℍ).re, ‖(t : ℍ).im‖⟩ : ℂ) = (t : ℂ) := Complex.ext rfl (by simp)
-  rw [regularConj_def, hz, im_coe]
-  simp only [smul_zero, zero_mul, add_zero, Complex.star_def, Complex.conj_ofReal,
-    sliceEmbed_coe_real, ← two_smul ℝ, smul_smul]
+  rw [regularConj_def, hz]
+  simp only [Quaternion.im, im_coe, smul_zero, zero_mul, add_zero, Complex.star_def,
+    Complex.conj_ofReal, sliceEmbed_coe_real, ← two_smul ℝ, smul_smul]
   norm_num
 
 /-- The regular conjugate of a constant function $q \mapsto c$ is $q \mapsto \bar{c}$. -/

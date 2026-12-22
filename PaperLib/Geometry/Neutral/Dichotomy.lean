@@ -303,15 +303,16 @@ p_0 \times_L n \rangle_L)$ is a coordinate ruler for `(hyperboloidGeodesic n, hy
 theorem isRulerFor_arsinh_hyperboloidGeodesic {n : ℝ × E₂} (hn : IsSpacelikeUnit n) {p₀ : H₂}
     (hp₀ : p₀ ∈ hyperboloidGeodesic n) :
     IsRulerFor hyperboloidDist (hyperboloidGeodesic n)
-      (fun x ↦ Real.arsinh (lorentzForm (x.1 : ℝ × E₂) (lorentzCross (p₀ : ℝ × E₂) n))) := by
+      (fun x ↦ Real.arsinh (lorentzForm (x.val : ℝ × E₂) (lorentzCross (p₀ : ℝ × E₂) n))) := by
   obtain ⟨hv_tan, hvv⟩ := lorentzCross_mem_tangent_and_unit hn hp₀
   set v := lorentzCross (p₀ : ℝ × E₂) n
   have hpv : lorentzForm (p₀ : ℝ × E₂) v = 0 := lorentzForm_left_lorentzCross _ _
-  let f : hyperboloidGeodesic n → ℝ := fun x ↦ Real.arsinh (lorentzForm (x.1 : ℝ × E₂) v)
-  have hdecomp (x : hyperboloidGeodesic n) : x.1 = perpGeodesicPoint p₀ ⟨v, hv_tan⟩ hvv (f x) := by
-    have hmem : x.1 ∈ {y : H₂ | ∃ s : ℝ,
+  let f : hyperboloidGeodesic n → ℝ := fun x ↦ Real.arsinh (lorentzForm (x.val : ℝ × E₂) v)
+  have hdecomp (x : hyperboloidGeodesic n) : x.val =
+      perpGeodesicPoint p₀ ⟨v, hv_tan⟩ hvv (f x) := by
+    have hmem : x.val ∈ {y : H₂ | ∃ s : ℝ,
         (y : ℝ × E₂) = Real.cosh s • (p₀ : ℝ × E₂) + Real.sinh s • v} := by
-      rw [← hyperboloidGeodesic_eq_param_set hn hp₀]; exact x.2
+      rw [← hyperboloidGeodesic_eq_param_set hn hp₀]; exact x.property
     obtain ⟨s, hs⟩ := hmem
     have hfs : f x = s := by
       dsimp only [f]; rw [hs]
@@ -343,8 +344,8 @@ private lemma e2_orth_decomp {w : E₂} (hw : 0 < w 0 ^ 2 + w 1 ^ 2) (z : E₂)
 
 /-- Explicit Beltrami–Klein `arcosh` distance formula for `BirkhoffGeometry.kleinPlaneDist`. -/
 theorem kleinPlaneDist_apply (u v : KleinBall (EuclideanSpace ℝ (Fin 2))) :
-    kleinPlaneDist u v = Real.arcosh ((1 - ⟪u.toBall.1, v.toBall.1⟫_ℝ) /
-      Real.sqrt ((1 - ‖u.toBall.1‖ ^ 2) * (1 - ‖v.toBall.1‖ ^ 2))) := by
+    kleinPlaneDist u v = Real.arcosh ((1 - ⟪u.toBall.val, v.toBall.val⟫_ℝ) /
+      Real.sqrt ((1 - ‖u.toBall.val‖ ^ 2) * (1 - ‖v.toBall.val‖ ^ 2))) := by
   rw [kleinPlaneDist_eq_dist, KleinBall.dist_eq]
 
 /-- `BirkhoffGeometry.kleinPlaneLines` consists of all nonempty open Euclidean chords of
@@ -352,14 +353,14 @@ theorem kleinPlaneDist_apply (u v : KleinBall (EuclideanSpace ℝ (Fin 2))) :
 theorem mem_kleinPlaneLines_iff_chord
     {l : Set (KleinBall (EuclideanSpace ℝ (Fin 2)))} :
     l ∈ kleinPlaneLines ↔ l.Nonempty ∧
-      ∃ p₀ v : E₂, v ≠ 0 ∧ l = {u : KleinBall E₂ | ∃ t : ℝ, u.toBall.1 = p₀ + t • v} := by
+      ∃ p₀ v : E₂, v ≠ 0 ∧ l = {u : KleinBall E₂ | ∃ t : ℝ, u.toBall.val = p₀ + t • v} := by
   have hinn (x y : E₂) : ⟪x, y⟫_ℝ = x 0 * y 0 + x 1 * y 1 := by
     rw [PiLp.inner_apply, Fin.sum_univ_two]; simp [mul_comm]
   have hgeod (n₀ : ℝ) (nb : E₂) (u : KleinBall E₂) :
-      kleinToHyperboloidEquiv u ∈ hyperboloidGeodesic (n₀, nb) ↔ ⟪u.toBall.1, nb⟫_ℝ = n₀ := by
+      kleinToHyperboloidEquiv u ∈ hyperboloidGeodesic (n₀, nb) ↔ ⟪u.toBall.val, nb⟫_ℝ = n₀ := by
     rw [mem_hyperboloidGeodesic, kleinToHyperboloidEquiv_apply, val_hyperboloidToKlein_symm,
       lorentzForm_apply, real_inner_smul_left]
-    have hs : 0 < (Real.sqrt (1 - ‖u.toBall.1‖ ^ 2))⁻¹ :=
+    have hs : 0 < (Real.sqrt (1 - ‖u.toBall.val‖ ^ 2))⁻¹ :=
       inv_pos.mpr (Real.sqrt_pos.mpr u.one_sub_norm_sq_pos)
     exact ⟨fun h ↦ by nlinarith, fun h ↦ by rw [h]; ring⟩
   refine ⟨fun hl ↦ ⟨isNeutralGeometry_kleinPlane.1.1.1.1.nonempty_of_mem hl, ?_⟩,
@@ -396,11 +397,11 @@ theorem mem_kleinPlaneLines_iff_chord
     have hvw : ⟪v, w⟫_ℝ = 0 := by
       rw [hinn]; simp only [w, Matrix.cons_val_zero, Matrix.cons_val_one]; ring
     have hc_lt : ⟪p₀, w⟫_ℝ ^ 2 < ‖w‖ ^ 2 := by
-      have huw : ⟪u₀.toBall.1, w⟫_ℝ = ⟪p₀, w⟫_ℝ := by
+      have huw : ⟪u₀.toBall.val, w⟫_ℝ = ⟪p₀, w⟫_ℝ := by
         rw [ht₀, inner_add_left, real_inner_smul_left, hvw, mul_zero, add_zero]
       have hw_pos : 0 < ‖w‖ := by nlinarith [norm_nonneg w]
-      have hlt : |⟪u₀.toBall.1, w⟫_ℝ| < |‖w‖| := (abs_of_nonneg (norm_nonneg w)).symm ▸
-        (abs_real_inner_le_norm u₀.toBall.1 w).trans_lt
+      have hlt : |⟪u₀.toBall.val, w⟫_ℝ| < |‖w‖| := (abs_of_nonneg (norm_nonneg w)).symm ▸
+        (abs_real_inner_le_norm u₀.toBall.val w).trans_lt
           (by simpa only [one_mul] using mul_lt_mul_of_pos_right u₀.norm_lt_one hw_pos)
       simpa only [huw] using sq_lt_sq.mpr hlt
     set d : ℝ := Real.sqrt (‖w‖ ^ 2 - ⟪p₀, w⟫_ℝ ^ 2)
@@ -416,7 +417,7 @@ theorem mem_kleinPlaneLines_iff_chord
       real_inner_smul_right, mul_right_inj' (inv_ne_zero hd.ne')]
     refine ⟨fun ⟨t, ht⟩ ↦ by rw [ht, inner_add_left, real_inner_smul_left, hvw, mul_zero, add_zero],
       fun huw ↦ ?_⟩
-    have hdec := e2_orth_decomp (norm_sq_plane w ▸ hw_sq ▸ hv_pos) (u.toBall.1 - p₀)
+    have hdec := e2_orth_decomp (norm_sq_plane w ▸ hw_sq ▸ hv_pos) (u.toBall.val - p₀)
       (by rw [← hinn, inner_sub_left, huw, sub_self])
     have hw_perp : WithLp.toLp 2 ![-w 1, w 0] = (-1 : ℝ) • v := by ext i; fin_cases i <;> simp [w]
     rw [hw_perp, smul_smul] at hdec; exact ⟨_, eq_add_of_sub_eq' hdec⟩

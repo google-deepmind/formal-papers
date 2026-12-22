@@ -50,6 +50,11 @@ $N$-body problem on an arbitrary real inner-product space $E$:
 - `Dynamics.exists_isCentralConfiguration_fin_two`,
   `Dynamics.exists_not_isCentralConfiguration_fin_two`: non-vacuity and non-tautology two-body
   witnesses on nontrivial real inner-product spaces.
+
+## References
+
+* Alexei Tsygvintsev, *On some collinear configurations in the planar three-body problem*,
+  arXiv:2211.02512 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -72,15 +72,15 @@ theorem greedyMatchDebt_step_of_le {V S : Finset (Fin n)} {m : ℕ} (hm : n ≤ 
 /-- The left-to-right greedy matched subset of `S` for `V`: an element `x ∈ S` is matched iff the
 running debt after adding `x ∈ V` is strictly positive. -/
 def greedyMatch (V S : Finset (Fin n)) : Finset (Fin n) :=
-  S.filter fun x ↦ 0 < greedyMatchDebt V S x.1 + if x ∈ V then 1 else 0
+  S.filter fun x ↦ 0 < greedyMatchDebt V S x.val + if x ∈ V then 1 else 0
 
 /-- Defining equation for `greedyMatch`. -/
 theorem greedyMatch_def (V S : Finset (Fin n)) :
-    greedyMatch V S = S.filter fun x ↦ 0 < greedyMatchDebt V S x.1 + if x ∈ V then 1 else 0 := rfl
+    greedyMatch V S = S.filter fun x ↦ 0 < greedyMatchDebt V S x.val + if x ∈ V then 1 else 0 := rfl
 
 @[simp, grind =]
 lemma mem_greedyMatch_iff {V S : Finset (Fin n)} {x : Fin n} :
-    x ∈ greedyMatch V S ↔ x ∈ S ∧ 0 < greedyMatchDebt V S x.1 + if x ∈ V then 1 else 0 := by
+    x ∈ greedyMatch V S ↔ x ∈ S ∧ 0 < greedyMatchDebt V S x.val + if x ∈ V then 1 else 0 := by
   simp [greedyMatch_def]
 
 /-- The greedy matched set is a subset of `S`. -/
@@ -88,28 +88,28 @@ theorem greedyMatch_subset (V S : Finset (Fin n)) : greedyMatch V S ⊆ S :=
   Finset.filter_subset _ _
 
 private lemma card_filter_lt_succ (A : Finset (Fin n)) {m : ℕ} (hm : m < n) :
-    (A.filter fun x : Fin n ↦ x.1 < m + 1).card =
-      (A.filter fun x : Fin n ↦ x.1 < m).card + if (⟨m, hm⟩ : Fin n) ∈ A then 1 else 0 := by
+    (A.filter fun x : Fin n ↦ x.val < m + 1).card =
+      (A.filter fun x : Fin n ↦ x.val < m).card + if (⟨m, hm⟩ : Fin n) ∈ A then 1 else 0 := by
   by_cases hmem : (⟨m, hm⟩ : Fin n) ∈ A
-  · have heq : (A.filter fun x : Fin n ↦ x.1 < m + 1) =
-        insert ⟨m, hm⟩ (A.filter fun x : Fin n ↦ x.1 < m) := by
+  · have heq : (A.filter fun x : Fin n ↦ x.val < m + 1) =
+        insert ⟨m, hm⟩ (A.filter fun x : Fin n ↦ x.val < m) := by
       ext x
       simp only [Finset.mem_filter, Finset.mem_insert, Fin.ext_iff]
       exact ⟨fun ⟨hxA, hlt⟩ ↦ (Nat.lt_succ_iff_lt_or_eq.mp hlt).elim (fun h ↦ Or.inr ⟨hxA, h⟩)
         Or.inl, fun h ↦ h.elim (fun he ↦ (Fin.ext he : x = ⟨m, hm⟩) ▸ ⟨hmem, Nat.lt_succ_self m⟩)
           fun ⟨hxA, hlt⟩ ↦ ⟨hxA, Nat.lt_succ_of_lt hlt⟩⟩
-    have hnot : (⟨m, hm⟩ : Fin n) ∉ A.filter fun x : Fin n ↦ x.1 < m := by simp
+    have hnot : (⟨m, hm⟩ : Fin n) ∉ A.filter fun x : Fin n ↦ x.val < m := by simp
     simp only [heq, Finset.card_insert_of_notMem hnot, hmem, ite_true]
-  · have heq : (A.filter fun x : Fin n ↦ x.1 < m + 1) = A.filter fun x : Fin n ↦ x.1 < m :=
+  · have heq : (A.filter fun x : Fin n ↦ x.val < m + 1) = A.filter fun x : Fin n ↦ x.val < m :=
       Finset.filter_congr fun x hx ↦ by
-        have hne : x.1 ≠ m := fun h ↦ hmem ((Fin.ext h : x = ⟨m, hm⟩) ▸ hx)
+        have hne : x.val ≠ m := fun h ↦ hmem ((Fin.ext h : x = ⟨m, hm⟩) ▸ hx)
         omega
     simp only [heq, hmem, ite_false, Nat.add_zero]
 
 /-- Prefix conservation law for `greedyMatchDebt`. -/
 theorem greedyMatchDebt_add_card_lt (V S : Finset (Fin n)) {m : ℕ} (hm : m ≤ n) :
-    greedyMatchDebt V S m + ((greedyMatch V S).filter fun x : Fin n ↦ x.1 < m).card =
-      (V.filter fun x : Fin n ↦ x.1 < m).card := by
+    greedyMatchDebt V S m + ((greedyMatch V S).filter fun x : Fin n ↦ x.val < m).card =
+      (V.filter fun x : Fin n ↦ x.val < m).card := by
   induction m with
   | zero => simp [greedyMatchDebt]
   | succ m ih =>
@@ -126,9 +126,9 @@ theorem greedyMatchDebt_add_card_lt (V S : Finset (Fin n)) {m : ℕ} (hm : m ≤
 theorem greedyMatchDebt_add_card (V S : Finset (Fin n)) :
     greedyMatchDebt V S n + (greedyMatch V S).card = V.card := by
   have h := greedyMatchDebt_add_card_lt V S le_rfl
-  have h1 : ((greedyMatch V S).filter fun x : Fin n ↦ x.1 < n) = greedyMatch V S :=
+  have h1 : ((greedyMatch V S).filter fun x : Fin n ↦ x.val < n) = greedyMatch V S :=
     Finset.filter_true_of_mem fun x _ ↦ x.isLt
-  have h2 : (V.filter fun x : Fin n ↦ x.1 < n) = V :=
+  have h2 : (V.filter fun x : Fin n ↦ x.val < n) = V :=
     Finset.filter_true_of_mem fun x _ ↦ x.isLt
   simpa only [h1, h2] using h
 
@@ -136,14 +136,14 @@ theorem greedyMatchDebt_add_card (V S : Finset (Fin n)) :
 theorem greedyMatchDebt_eq_zero_iff_galeSetLe (V S : Finset (Fin n)) :
     greedyMatchDebt V S n = 0 ↔ GaleSetLe V S := by
   have hsplit_card : ∀ (A : Finset (Fin n)) (m : Fin n),
-      (A.filter fun x : Fin n ↦ x.1 < m.1).card + (A.filter (m ≤ ·)).card = A.card := by
+      (A.filter fun x : Fin n ↦ x.val < m.val).card + (A.filter (m ≤ ·)).card = A.card := by
     intro A m
-    have hdisj : Disjoint (A.filter fun x : Fin n ↦ x.1 < m.1) (A.filter (m ≤ ·)) :=
+    have hdisj : Disjoint (A.filter fun x : Fin n ↦ x.val < m.val) (A.filter (m ≤ ·)) :=
       Finset.disjoint_filter.mpr fun x _ h1 h2 ↦ not_lt_of_ge (Fin.le_def.mp h2) h1
-    have hunion : (A.filter fun x : Fin n ↦ x.1 < m.1) ∪ (A.filter (m ≤ ·)) = A := by
+    have hunion : (A.filter fun x : Fin n ↦ x.val < m.val) ∪ (A.filter (m ≤ ·)) = A := by
       ext x; simp only [Finset.mem_union, Finset.mem_filter, Fin.le_def]
       exact ⟨fun h ↦ h.elim And.left And.left, fun hx ↦
-        (lt_or_ge x.1 m.1).elim (fun h ↦ Or.inl ⟨hx, h⟩) fun h ↦ Or.inr ⟨hx, h⟩⟩
+        (lt_or_ge x.val m.val).elim (fun h ↦ Or.inl ⟨hx, h⟩) fun h ↦ Or.inr ⟨hx, h⟩⟩
     rw [← Finset.card_union_of_disjoint hdisj, hunion]
   constructor
   · intro h0 m
@@ -186,7 +186,7 @@ theorem greedyMatchDebt_eq_zero_iff_galeSetLe (V S : Finset (Fin n)) :
             subst hx_eq; omega
           simp [hzero]
         exact Nat.ne_of_gt (hgt_pos (m₀ + 1) (Nat.lt_succ_self m₀) (Nat.succ_le_of_lt hm₀_lt)) hstep
-      · have hdp := hgt_pos x.1 hLt (le_of_lt x.isLt); omega
+      · have hdp := hgt_pos x.val hLt (le_of_lt x.isLt); omega
     have hcard_S_le_M := Finset.card_le_card hS_sub_M
     have htot := greedyMatchDebt_add_card V S
     have hpre := greedyMatchDebt_add_card_lt V S (le_of_lt hm₀_lt)
@@ -209,13 +209,13 @@ theorem greedyMatch_orderEmb_ge {V S : Finset (Fin n)} (h : GaleSetLe V S)
     (j : Fin V.card) :
     V.orderEmbOfFin rfl j ≤ (greedyMatch V S).orderEmbOfFin (card_greedyMatch h) j := by
   let x : Fin n := (greedyMatch V S).orderEmbOfFin (card_greedyMatch h) j
-  have hpre : greedyMatchDebt V S (x.1 + 1) +
-      ((greedyMatch V S).filter fun y : Fin n ↦ y.1 < x.1 + 1).card =
-      (V.filter fun y : Fin n ↦ y.1 < x.1 + 1).card :=
+  have hpre : greedyMatchDebt V S (x.val + 1) +
+      ((greedyMatch V S).filter fun y : Fin n ↦ y.val < x.val + 1).card =
+      (V.filter fun y : Fin n ↦ y.val < x.val + 1).card :=
     greedyMatchDebt_add_card_lt V S (Nat.succ_le_of_lt x.isLt)
-  have hM_ge : j.1 + 1 ≤ ((greedyMatch V S).filter fun y : Fin n ↦ y.1 < x.1 + 1).card := by
+  have hM_ge : j.val + 1 ≤ ((greedyMatch V S).filter fun y : Fin n ↦ y.val < x.val + 1).card := by
     have hsub : (Finset.Iic j).image ((greedyMatch V S).orderEmbOfFin (card_greedyMatch h)) ⊆
-        (greedyMatch V S).filter fun y : Fin n ↦ y.1 < x.1 + 1 := by
+        (greedyMatch V S).filter fun y : Fin n ↦ y.val < x.val + 1 := by
       intro y hy; rcases Finset.mem_image.mp hy with ⟨r, hr, rfl⟩
       exact Finset.mem_filter.mpr
         ⟨Finset.orderEmbOfFin_mem (greedyMatch V S) (card_greedyMatch h) r,
@@ -227,7 +227,7 @@ theorem greedyMatch_orderEmb_ge {V S : Finset (Fin n)} (h : GaleSetLe V S)
       Fin.card_Iic] using Finset.card_le_card hsub
   by_contra hlt
   have hgt : x < V.orderEmbOfFin rfl j := lt_of_not_ge hlt
-  have hV_sub : (V.filter fun y : Fin n ↦ y.1 < x.1 + 1) ⊆
+  have hV_sub : (V.filter fun y : Fin n ↦ y.val < x.val + 1) ⊆
       (Finset.Iio j).image (V.orderEmbOfFin rfl) := by
     intro y hy; rcases Finset.mem_filter.mp hy with ⟨hyV, hyx⟩
     have : y ∈ Set.range (V.orderEmbOfFin rfl) := by rw [Finset.range_orderEmbOfFin]; exact hyV
@@ -244,30 +244,30 @@ theorem greedyMatch_no_unmatched_between {V S : Finset (Fin n)} (h : GaleSetLe V
     {y : Fin n} (hyS : y ∈ S) (hyM : y ∉ greedyMatch V S) (j : Fin V.card) :
     ¬ (V.orderEmbOfFin rfl j ≤ y ∧ y < (greedyMatch V S).orderEmbOfFin (card_greedyMatch h) j) := by
   rintro ⟨hVy, hyMj⟩
-  have hd0 : greedyMatchDebt V S y.1 + (if y ∈ V then 1 else 0) = 0 := by
-    have hnot : ¬ 0 < greedyMatchDebt V S y.1 + if y ∈ V then 1 else 0 :=
+  have hd0 : greedyMatchDebt V S y.val + (if y ∈ V then 1 else 0) = 0 := by
+    have hnot : ¬ 0 < greedyMatchDebt V S y.val + if y ∈ V then 1 else 0 :=
       fun hpos ↦ hyM (mem_greedyMatch_iff.mpr ⟨hyS, hpos⟩)
     omega
-  have hd_succ : greedyMatchDebt V S (y.1 + 1) = 0 := by
+  have hd_succ : greedyMatchDebt V S (y.val + 1) = 0 := by
     simp only [greedyMatchDebt, y.isLt, dite_true]
-    have hEq : (⟨y.1, y.isLt⟩ : Fin n) = y := Fin.eta y y.isLt
+    have hEq : (⟨y.val, y.isLt⟩ : Fin n) = y := Fin.eta y y.isLt
     rw [hEq, hd0]; simp
-  have hpre : greedyMatchDebt V S (y.1 + 1) +
-      ((greedyMatch V S).filter fun z : Fin n ↦ z.1 < y.1 + 1).card =
-      (V.filter fun z : Fin n ↦ z.1 < y.1 + 1).card :=
+  have hpre : greedyMatchDebt V S (y.val + 1) +
+      ((greedyMatch V S).filter fun z : Fin n ↦ z.val < y.val + 1).card =
+      (V.filter fun z : Fin n ↦ z.val < y.val + 1).card :=
     greedyMatchDebt_add_card_lt V S (Nat.succ_le_of_lt y.isLt)
   rw [hd_succ, Nat.zero_add] at hpre
-  have hV_ge : j.1 + 1 ≤ (V.filter fun z : Fin n ↦ z.1 < y.1 + 1).card := by
+  have hV_ge : j.val + 1 ≤ (V.filter fun z : Fin n ↦ z.val < y.val + 1).card := by
     have hsub : (Finset.Iic j).image (V.orderEmbOfFin rfl) ⊆
-        V.filter fun z : Fin n ↦ z.1 < y.1 + 1 := by
+        V.filter fun z : Fin n ↦ z.val < y.val + 1 := by
       intro z hz; rcases Finset.mem_image.mp hz with ⟨r, hr, rfl⟩
       exact Finset.mem_filter.mpr
         ⟨Finset.orderEmbOfFin_mem V rfl r, Nat.lt_succ_of_le (Fin.le_def.mp
           (((V.orderEmbOfFin rfl).monotone (Finset.mem_Iic.mp hr)).trans hVy))⟩
     simpa [Finset.card_image_of_injective _ (V.orderEmbOfFin rfl).injective,
       Fin.card_Iic] using Finset.card_le_card hsub
-  have hM_le : ((greedyMatch V S).filter fun z : Fin n ↦ z.1 < y.1 + 1).card ≤ j.1 := by
-    have hsub : ((greedyMatch V S).filter fun z : Fin n ↦ z.1 < y.1 + 1) ⊆
+  have hM_le : ((greedyMatch V S).filter fun z : Fin n ↦ z.val < y.val + 1).card ≤ j.val := by
+    have hsub : ((greedyMatch V S).filter fun z : Fin n ↦ z.val < y.val + 1) ⊆
         (Finset.Iio j).image ((greedyMatch V S).orderEmbOfFin (card_greedyMatch h)) := by
       intro z hz; rcases Finset.mem_filter.mp hz with ⟨hzM, hzy⟩
       have : z ∈ Set.range ((greedyMatch V S).orderEmbOfFin (card_greedyMatch h)) := by
@@ -320,7 +320,7 @@ theorem greedyMatch_union {V W S : Finset (Fin n)} (hdisj : Disjoint V W) :
     greedyMatch (V ∪ W) S = greedyMatch V S ∪ greedyMatch W (S \ greedyMatch V S) := by
   ext x
   simp only [mem_greedyMatch_iff, Finset.mem_union, Finset.mem_sdiff,
-    greedyMatchDebt_union hdisj x.1]
+    greedyMatchDebt_union hdisj x.val]
   by_cases hxS : x ∈ S
   · by_cases hxV : x ∈ V
     · have hxW : x ∉ W := Finset.disjoint_left.mp hdisj hxV

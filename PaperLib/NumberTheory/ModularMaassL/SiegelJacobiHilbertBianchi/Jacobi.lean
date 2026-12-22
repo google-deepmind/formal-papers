@@ -44,6 +44,11 @@ Develops the reusable theory of holomorphic Jacobi forms `J_{k, m}(Γ)` under st
 ## Formalization notes
 
 None.
+
+## References
+
+* Tewodros Amdeberhan, George E. Andrews, Roberto Tauraso, *Further study on MacMahon-type sums
+  of divisors*, arXiv:2409.20400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,7 +194,7 @@ theorem jacobiSlash_heisenbergSlash_cocycle (k : ℤ) (m : ℕ) (γ : SL(2, ℝ)
     have := UpperHalfPlane.denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ
     simpa [UpperHalfPlane.denom, Matrix.SpecialLinearGroup.mapGL_coe_matrix, denom, c, d] using this
   have hdet : a * d - b * c = 1 := by
-    have h := γ.2; rw [Matrix.det_fin_two] at h
+    have h := γ.property; rw [Matrix.det_fin_two] at h
     have hC := congrArg (Complex.ofReal : ℝ → ℂ) h
     simpa [a, b, c, d] using hC
   have htau' : ((Matrix.SpecialLinearGroup.mapGL ℝ γ • τ : UpperHalfPlane) : ℂ) =
@@ -1049,7 +1054,7 @@ noncomputable def jacobiFormZeroEquivModularForm (k : ℤ) :
           have hqpow : Function.Periodic.qParam (1 : ℝ) τ ^ n =
               Complex.exp (2 * Real.pi * Complex.I * (((n : ℂ) / (1 : ℕ)) * (τ : ℂ) +
                 ((0 : ℤ) : ℂ) * z)) := by
-            rw [Function.Periodic.qParam, ← Complex.exp_nat_mul]; simp; congr 1; ring
+            rw [Function.Periodic.qParam, ← exp_natCast_mul]; simp; congr 1; ring
           simp only [Function.comp_apply, c, emb, ↓reduceIte, hqpow, smul_eq_mul, mul_comm] }
   left_inv φ := by
     ext ⟨τ, z⟩

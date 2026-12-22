@@ -47,6 +47,9 @@ partial differential equations.
   doi:10.1007/978-0-8176-4755-1.
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer-Verlag, Berlin, 1998,
   doi:10.1007/978-3-642-02431-3.
+* Viktoriya Nikitina, Sergejs Rogovs, Matthias Gerdts, *Piecewise linear value function
+  approximations in nonlinear dynamic scheduling problems with VTOLs*, arXiv:2303.03351 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

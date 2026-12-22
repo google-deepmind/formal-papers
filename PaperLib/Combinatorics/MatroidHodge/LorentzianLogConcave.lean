@@ -92,8 +92,8 @@ private lemma factorial_prod_add_single {I K : Type*} [Field K] (m : I →₀ �
   have hrest : ∏ v ∈ s.erase i, (((m + Finsupp.single i 1 : I →₀ ℕ) v).factorial : K) =
       ∏ v ∈ s.erase i, ((m v).factorial : K) :=
     Finset.prod_congr rfl fun v hv ↦ by
-      rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hv), add_zero]
-  rw [hrest, Finsupp.add_apply, Finsupp.single_eq_same, Nat.factorial_succ]; push_cast; ring
+      rw [add_apply, Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hv), add_zero]
+  rw [hrest, add_apply, Finsupp.single_eq_same, Nat.factorial_succ]; push_cast; ring
 
 /-- Coefficient extraction for `MvPolynomial.expGenPoly`. -/
 @[simp, grind =]
@@ -103,8 +103,8 @@ theorem coeff_expGenPoly {I K : Type*} [Field K] [DecidableEq I] (J : Finset (I 
       if m ∈ J then (m.prod fun _ k ↦ (k.factorial : K))⁻¹ else 0 := by
   rw [expGenPoly_def, coeff_sum]; simp_rw [coeff_monomial]
   by_cases hm : m ∈ J
-  · rw [Finset.sum_eq_single m (fun _ _ hne ↦ by simp [hne]) (fun h ↦ absurd hm h)]; simp [hm]
-  · rw [Finset.sum_eq_zero fun b hb ↦ by simp [show b ≠ m from fun h ↦ hm (h ▸ hb)]]; simp [hm]
+  · rw [Finset.sum_eq_single m (fun _ _ hne ↦ by simp [hne.symm]) (fun h ↦ absurd hm h)]; simp [hm]
+  · rw [Finset.sum_eq_zero fun b hb ↦ by simp [show m ≠ b from fun h ↦ hm (h.symm ▸ hb)]]; simp [hm]
 
 /-- In characteristic zero, the support of `expGenPoly J` is `J`. -/
 @[simp, grind =]
@@ -154,7 +154,7 @@ private lemma scalarHessian_expGenPoly_apply {I K : Type*} [Field K] [CharZero K
     scalarHessian (expGenPoly (K := K) J) i j =
       if Finsupp.single i 1 + Finsupp.single j 1 ∈ J then 1 else 0 := by
   rw [scalarHessian_apply, constantCoeff_eq, coeff_pderiv, coeff_pderiv, zero_add,
-    Finsupp.zero_apply, Nat.cast_zero, zero_add, mul_one, coeff_expGenPoly]
+    zero_apply, Nat.cast_zero, zero_add, mul_one, coeff_expGenPoly]
   split_ifs with hmem
   · have hfac : ((Finsupp.single i 1 + Finsupp.single j 1).prod fun _ k ↦ (k.factorial : K)) =
         (((Finsupp.single i 1 : I →₀ ℕ) j : ℕ) : K) + 1 := by
@@ -176,7 +176,7 @@ private lemma mconvex_deg2_nonedge_trans {I : Type*} {J : Finset (I →₀ ℕ)}
   have hvk : k ≠ v := fun h ↦ hjk (h ▸ hv)
   have hlt : (Finsupp.single i 1 + Finsupp.single k 1 : I →₀ ℕ) v <
       (Finsupp.single j 1 + Finsupp.single v 1 : I →₀ ℕ) v := by
-    rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.single_eq_of_ne hvi.symm,
+    rw [add_apply, add_apply, Finsupp.single_eq_of_ne hvi.symm,
       Finsupp.single_eq_of_ne hvk.symm, Finsupp.single_eq_same]; omega
   obtain ⟨r, hr_lt, hr_mem⟩ := hM _ (Finset.mem_coe.mpr hv) _ (Finset.mem_coe.mpr hik) v hlt
   rw [add_tsub_cancel_right] at hr_mem
@@ -184,7 +184,7 @@ private lemma mconvex_deg2_nonedge_trans {I : Type*} {J : Finset (I →₀ ℕ)}
     lt_of_le_of_lt (Nat.zero_le _) hr_lt
   have hr_cases : r = i ∨ r = k := by
     by_contra hne; push Not at hne
-    rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne.1,
+    rw [add_apply, Finsupp.single_eq_of_ne hne.1,
       Finsupp.single_eq_of_ne hne.2] at hr_pos; omega
   rcases hr_cases with rfl | rfl
   · exact hij (add_comm (Finsupp.single j 1) _ ▸ Finset.mem_coe.mp hr_mem)
@@ -199,14 +199,14 @@ private lemma mconvex_deg2_diag_complete {I : Type*} {J : Finset (I →₀ ℕ)}
   have hvi : i ≠ v := fun h ↦ hij (by rw [add_comm, h]; exact hv)
   have hlt : (Finsupp.single i 1 + Finsupp.single i 1 : I →₀ ℕ) v <
       (Finsupp.single j 1 + Finsupp.single v 1 : I →₀ ℕ) v := by
-    rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.single_eq_of_ne hvi.symm,
+    rw [add_apply, add_apply, Finsupp.single_eq_of_ne hvi.symm,
       Finsupp.single_eq_same]; omega
   obtain ⟨r, hr_lt, hr_mem⟩ := hM _ (Finset.mem_coe.mpr hv) _ (Finset.mem_coe.mpr hii) v hlt
   have hri : r = i := by
     by_contra hne
     have hp : 0 < (Finsupp.single i 1 + Finsupp.single i 1 : I →₀ ℕ) r :=
       lt_of_le_of_lt (Nat.zero_le _) hr_lt
-    rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne] at hp; omega
+    rw [add_apply, Finsupp.single_eq_of_ne hne] at hp; omega
   subst hri; rw [add_tsub_cancel_right, add_comm] at hr_mem
   exact hij (Finset.mem_coe.mp hr_mem)
 
@@ -508,7 +508,7 @@ private lemma eval_dirDeriv_self_eq {I : Type*} [Fintype I] {d : ℕ} {f : MvPol
     (hf : f.IsHomogeneous d) (z : I → ℝ) :
     eval z (MvPolynomial.dirDeriv z f) = (d : ℝ) * eval z f := by
   simpa only [dirDeriv_apply, smul_eq_C_mul, map_sum, map_mul, eval_C, eval_X, nsmul_eq_mul,
-    map_natCast] using congrArg (eval z) (sum_X_mul_pderiv_eq hf)
+    map_natCast] using congrArg (eval z) hf.sum_X_mul_pderiv
 
 private lemma iterDirDeriv_isHomogeneous {I : Type*} [Fintype I] (z : I → ℝ) (k : ℕ) :
     ∀ {m : ℕ} {f : MvPolynomial I ℝ}, f.IsHomogeneous m →
@@ -558,15 +558,15 @@ private lemma pderiv_pderiv_eq_C_scalarHessian {I : Type*} {q : MvPolynomial I �
       rw [Finsupp.degree_apply]
       exact (Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _)
         ⟨k, Finsupp.mem_support_iff.mpr hk, Nat.pos_of_ne_zero hk⟩).ne'
-    simp [hm.symm, hh.coeff_eq_zero hdeg]
+    simp [hm, hh.coeff_eq_zero hdeg]
 
 private lemma eval_dirDeriv_deg_two_eq_toBilin' {I : Type*} [Fintype I] [DecidableEq I]
     {q : MvPolynomial I ℝ} (hq : q.IsHomogeneous 2) (v w : I → ℝ) :
     eval w (MvPolynomial.dirDeriv v q) = Matrix.toBilin' (scalarHessian q) v w := by
   rw [dirDeriv_apply, map_sum, Matrix.toBilin'_apply', dotProduct]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have he := congrArg (eval w) (sum_X_mul_pderiv_eq (show (MvPolynomial.pderiv i q).IsHomogeneous 1
-    from hq.pderiv (i := i)))
+  have he := congrArg (eval w) (show (MvPolynomial.pderiv i q).IsHomogeneous 1
+    from hq.pderiv (i := i)).sum_X_mul_pderiv
   simp only [one_smul, map_sum, map_mul, eval_X, pderiv_pderiv_eq_C_scalarHessian hq, eval_C] at he
   rw [smul_eq_C_mul, map_mul, eval_C, ← he, Matrix.mulVec, dotProduct, Finset.mul_sum,
     Finset.mul_sum]
@@ -589,13 +589,13 @@ private lemma lorentzian_hessian_log_nonpos {I : Type*} [Fintype I] {d : ℕ}
   classical
   rcases d with _ | _ | n
   · have h0 : ∀ i, MvPolynomial.pderiv i f = 0 := fun i ↦ by
-      ext m; rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      ext m; rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero, zero_apply]
       rw [hf.isHomogeneous.coeff_eq_zero (by rw [map_add, Finsupp.degree_single]; omega), zero_mul]
     simp [dirDeriv_apply, h0]
   · have h0 : MvPolynomial.dirDeriv v (MvPolynomial.dirDeriv v f) = 0 := by
       have hdeg0 : (MvPolynomial.dirDeriv v f).IsHomogeneous 0 := hf.isHomogeneous.dirDeriv v
       have hp0 : ∀ i, MvPolynomial.pderiv i (MvPolynomial.dirDeriv v f) = 0 := fun i ↦ by
-        ext m; rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+        ext m; rw [coeff_pderiv, AddMonoidAlgebra.coeff_zero, zero_apply]
         rw [hdeg0.coeff_eq_zero (by rw [map_add, Finsupp.degree_single]; omega), zero_mul]
       rw [dirDeriv_apply]; simp [hp0]
     rw [h0, map_zero, mul_zero]; exact sq_nonneg _
@@ -772,7 +772,7 @@ private lemma isMConvex_support_deg_two_of_lorentzianSignature {I : Type*} [Fint
       ((Finsupp.single i 1 + Finsupp.single j 1).prod fun _ k ↦ (k.factorial : ℝ)) := fun i j ↦ by
     change scalarHessian f i j = _
     rw [scalarHessian_apply, constantCoeff_eq, coeff_pderiv, coeff_pderiv, zero_add,
-      Finsupp.zero_apply, Nat.cast_zero, zero_add, mul_one]
+      zero_apply, Nat.cast_zero, zero_add, mul_one]
     congr 1; rw [factorial_prod_add_single, Finsupp.prod_single_index (by simp),
       Nat.factorial_one, Nat.cast_one, one_mul]
   have hH_nn : ∀ i j : I, 0 ≤ H i j := fun i j ↦
@@ -1066,17 +1066,17 @@ private lemma exists_adjacent_bridge {I : Type*} [DecidableEq I] {n : ℕ}
     have hv_a : v ∈ a.support := Finsupp.mem_support_iff.mpr (by omega)
     have hj_na : j ∉ a.support := Finset.disjoint_right.mp hdisj hj_b
     have hwc' : ∑ r ∈ a.support, c₀' r = (∑ r ∈ a.support, c₀ r) + 1 := by
-      have h1 : ∀ r ∈ a.support, c₀' r = c₀ r + if v = r then 1 else 0 := fun r hr ↦ by
-        simp only [c₀', Finsupp.add_apply, Finsupp.tsub_apply,
+      have h1 : ∀ r ∈ a.support, c₀' r = c₀ r + if r = v then 1 else 0 := fun r hr ↦ by
+        simp only [c₀', add_apply, Finsupp.tsub_apply,
           Finsupp.single_eq_of_ne (show r ≠ j from fun h ↦ hj_na (h ▸ hr)), tsub_zero,
           Finsupp.single_apply]
-      rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_ite_eq a.support v]
+      rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_ite_eq' a.support v]
       simp [hv_a]
     have hc'_sub : c₀'.support ⊆ a.support ∪ b.support := fun r hr ↦ by
       by_cases hrv : r = v
       · subst hrv; exact Finset.mem_union_left _ hv_a
       · have hne := Finsupp.mem_support_iff.mp hr
-        simp only [c₀', Finsupp.add_apply, Finsupp.tsub_apply,
+        simp only [c₀', add_apply, Finsupp.tsub_apply,
           Finsupp.single_eq_of_ne hrv, add_zero] at hne
         exact hc₀_sub (Finsupp.mem_support_iff.mpr (by omega))
     by_contra hne
@@ -1094,34 +1094,34 @@ private lemma exists_adjacent_bridge {I : Type*} [DecidableEq I] {n : ℕ}
     have hv_a : v ∈ a.support := Finsupp.mem_support_iff.mpr (by omega)
     have hvr : v ≠ r := fun h ↦ by subst h; omega
     have hwc' : ∑ s ∈ a.support, c' s = n + 2 := by
-      have h1 : ∀ s ∈ a.support, c' s + (if r = s then 1 else 0) = c s + (if v = s then 1 else 0) :=
+      have h1 : ∀ s ∈ a.support, c' s + (if s = r then 1 else 0) = c s + (if s = v then 1 else 0) :=
         fun s _ ↦ by
-          simp only [c', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-          by_cases h1 : r = s
-          · subst h1; simp [hvr]; omega
-          · by_cases h2 : v = s
+          simp only [c', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+          by_cases h1 : s = r
+          · subst h1; simp [hvr.symm]; omega
+          · by_cases h2 : s = v
             · subst h2; simp [h1]
             · simp [h1, h2]
       have h2 := Finset.sum_congr rfl h1
-      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq a.support r,
-        Finset.sum_ite_eq a.support v] at h2
+      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq' a.support r,
+        Finset.sum_ite_eq' a.support v] at h2
       simp only [hr_a, hv_a, ↓reduceIte] at h2; omega
     have hc'_sub : c'.support ⊆ a.support ∪ b.support := fun s hs ↦ by
       by_cases hsv : s = v
       · subst hsv; exact Finset.mem_union_left _ hv_a
       · have hne := Finsupp.mem_support_iff.mp hs
-        simp only [c', Finsupp.add_apply, Finsupp.tsub_apply,
+        simp only [c', add_apply, Finsupp.tsub_apply,
           Finsupp.single_eq_of_ne hsv, add_zero] at hne
         exact hc_sub (Finsupp.mem_support_iff.mpr (by omega))
     have hdist_lt : ∑ s ∈ a.support, (c' s - a s) < ∑ s ∈ a.support, (c s - a s) := by
       refine Finset.sum_lt_sum (fun s _ ↦ ?_) ⟨r, hr_a, ?_⟩
-      · simp only [c', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-        by_cases h1 : r = s
-        · subst h1; simp [hvr]; omega
-        · by_cases h2 : v = s
+      · simp only [c', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+        by_cases h1 : s = r
+        · subst h1; simp [hvr.symm]; omega
+        · by_cases h2 : s = v
           · subst h2; simp [h1]; omega
           · simp [h1, h2]
-      · simp only [c', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same,
+      · simp only [c', add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne hvr.symm]; omega
     have := hc_min c' (Finset.mem_filter.mpr
       ⟨Finset.mem_filter.mpr ⟨hc', hc'_sub, by omega, by omega⟩, hwc'⟩); omega
@@ -1156,7 +1156,7 @@ private lemma exists_adjacent_bridge {I : Type*} [DecidableEq I] {n : ℕ}
       (Finset.insert_subset hi₀_a (Finset.singleton_subset_iff.mpr hra))
     rw [Finset.sum_pair hne.symm] at hle; have := hc_le_a r hra; omega
   refine ⟨i₀, hi₀_a, j₀, hj₀_b, ?_⟩
-  convert hc_s using 1; ext r; simp only [Finsupp.add_apply, Finsupp.tsub_apply]
+  convert hc_s using 1; ext r; simp only [add_apply, Finsupp.tsub_apply]
   by_cases hra : r ∈ a.support
   · have hrj : r ≠ j₀ := fun h ↦ Finset.disjoint_left.mp hdisj hra (h ▸ hj₀_b)
     rw [Finsupp.single_eq_of_ne hrj, add_zero]
@@ -1218,14 +1218,14 @@ private lemma isMConvex_support_of_isStronglyLogConcave {I : Type*} [Finite I] {
           split_ifs at hjlt <;> omega
         refine ⟨j, hxj, ?_⟩
         convert (hpd_mem k _).mp (Finset.mem_coe.mp hjmem) using 1
-        ext v; simp only [x', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-        by_cases hkv : k = v
-        · subst hkv; by_cases hiv : i = k
-          · subst hiv; simp only [↓reduceIte]; omega
-          · simp only [↓reduceIte, hiv]; omega
-        · by_cases hiv : i = v
-          · subst hiv; simp only [↓reduceIte, hkv]; omega
-          · simp only [hkv, hiv, ↓reduceIte]; omega
+        ext v; simp only [x', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+        by_cases hvk : v = k
+        · subst v; by_cases hki : k = i
+          · subst hki; simp only [↓reduceIte]; omega
+          · simp only [↓reduceIte, hki]; omega
+        · by_cases hvi : v = i
+          · subst hvi; simp only [↓reduceIte, hvk]; omega
+          · simp only [hvk, hvi, ↓reduceIte]; omega
       intro a ha b hb i hbi
       have ha_s : a ∈ f.support := Finset.mem_coe.mp ha
       have hb_s : b ∈ f.support := Finset.mem_coe.mp hb
@@ -1251,7 +1251,7 @@ private lemma isMConvex_support_of_isStronglyLogConcave {I : Type*} [Finite I] {
           have hij₀ : j₀ ≠ i := fun h ↦ Finset.disjoint_left.mp hdisj hi_a (h ▸ hj₀_b)
           have hbi0 : b i = 0 := Finsupp.notMem_support_iff.mp (Finset.disjoint_left.mp hdisj hi_a)
           have hci_pos : 0 < c i := by
-            simp only [c, Finsupp.add_apply, Finsupp.tsub_apply,
+            simp only [c, add_apply, Finsupp.tsub_apply,
               Finsupp.single_eq_of_ne (Ne.symm hii₀),
               Finsupp.single_eq_of_ne (Ne.symm hij₀)]; omega
           have hcj₀ : 0 < c j₀ := by simp [c]
@@ -1259,11 +1259,11 @@ private lemma isMConvex_support_of_isStronglyLogConcave {I : Type*} [Finite I] {
             (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj₀_b)) (by omega : b i < c i)
           have hj₁_b : j₁ ∈ b.support := Finsupp.mem_support_iff.mpr (by omega)
           have hsub_le : Finsupp.single i₀ 1 + Finsupp.single i 1 ≤ a := fun r ↦ by
-            simp only [Finsupp.add_apply, Finsupp.single_apply]
+            simp only [add_apply, Finsupp.single_apply]
             have hai₀ := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi₀_a)
-            by_cases h1 : i₀ = r
-            · subst h1; simp [Ne.symm hii₀]; omega
-            · by_cases h2 : i = r
+            by_cases h1 : r = i₀
+            · subst h1; simp [hii₀]; omega
+            · by_cases h2 : r = i
               · subst h2; simp [h1]; omega
               · simp [h1, h2]
           let rem : I →₀ ℕ := a - (Finsupp.single i₀ 1 + Finsupp.single i 1)
@@ -1277,31 +1277,31 @@ private lemma isMConvex_support_of_isStronglyLogConcave {I : Type*} [Finite I] {
             (show rem ≠ 0 from fun h0 ↦ by rw [h0, map_zero] at hrem_deg; omega)
           have hu_rem : 1 ≤ rem u := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hu)
           have hau : 0 < a u := by
-            simp only [rem, Finsupp.tsub_apply, Finsupp.add_apply] at hu_rem; omega
+            simp only [rem, Finsupp.tsub_apply, add_apply] at hu_rem; omega
           let c' : I →₀ ℕ := c - Finsupp.single i 1 + Finsupp.single j₁ 1
           have hc'_eq : c' = rem + Finsupp.single j₀ 1 + Finsupp.single j₁ 1 := by
             ext r
-            simp only [c', c, rem, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+            simp only [c', c, rem, add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
             have hai₀ := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi₀_a)
-            by_cases h1 : i₀ = r
-            · subst h1
-              have h1j₀ : j₀ ≠ i₀ := fun h ↦ Finset.disjoint_left.mp hdisj hi₀_a (h ▸ hj₀_b)
-              simp only [↓reduceIte, Ne.symm hii₀, h1j₀]; omega
-            · by_cases h2 : i = r
-              · subst h2; simp only [h1, ↓reduceIte, hij₀]; omega
+            by_cases h1 : r = i₀
+            · subst r
+              have h1j₀ : i₀ ≠ j₀ := fun h ↦ Finset.disjoint_left.mp hdisj hi₀_a (h.symm ▸ hj₀_b)
+              simp only [↓reduceIte, hii₀, h1j₀]; omega
+            · by_cases h2 : r = i
+              · subst h2; simp only [h1, ↓reduceIte, hij₀.symm]; omega
               · simp only [h1, h2, ↓reduceIte]; omega
-          have hc'u : 0 < c' u := by rw [hc'_eq]; simp only [Finsupp.add_apply]; omega
+          have hc'u : 0 < c' u := by rw [hc'_eq]; simp only [add_apply]; omega
           have hc'i_lt : c' i < a i := by
             have hij₁ : j₁ ≠ i := fun h ↦ Finset.disjoint_left.mp hdisj hi_a (h ▸ hj₁_b)
-            rw [hc'_eq, Finsupp.add_apply, Finsupp.add_apply,
+            rw [hc'_eq, add_apply, add_apply,
               Finsupp.single_eq_of_ne hij₀.symm, Finsupp.single_eq_of_ne hij₁.symm,
               add_zero, add_zero]
-            simp only [rem, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_eq_same,
+            simp only [rem, Finsupp.tsub_apply, add_apply, Finsupp.single_eq_same,
               Finsupp.single_eq_of_ne (Ne.symm hii₀)]; omega
           obtain ⟨j, hj_lt, hj_mem⟩ := hexch ha_s (show c' ∈ f.support from hc') hau hc'u hc'i_lt
           have hj_cases : j = j₀ ∨ j = j₁ := by
             by_contra hne; push Not at hne
-            rw [hc'_eq, Finsupp.add_apply, Finsupp.add_apply,
+            rw [hc'_eq, add_apply, add_apply,
               Finsupp.single_eq_of_ne hne.1, Finsupp.single_eq_of_ne hne.2,
               add_zero, add_zero] at hj_lt
             simp only [rem, Finsupp.tsub_apply] at hj_lt; omega

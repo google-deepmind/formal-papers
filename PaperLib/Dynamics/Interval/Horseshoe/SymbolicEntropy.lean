@@ -41,6 +41,12 @@ entropy lower bounds for topological interval horseshoes:
 - `Dynamics.IsIntervalHorseshoe.le_coverEntropy_of_iterate`,
   `Dynamics.IsIntervalHorseshoe.le_coverEntropy`: Bowen--Dinaburg topological entropy lower bounds
   for interval horseshoes of iterates $f^{[m]}$ and of $f$.
+
+## References
+
+* José M. Amigó, Angel Giménez, Oscar Martínez-Bonastre, José Valero, *Internet congestion
+  control: from stochastic to dynamical models*, arXiv:2001.08482 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,13 +109,13 @@ theorem IsIntervalHorseshoe.continuous_itineraryMap [Finite ι] [TopologicalSpac
       exact hfK.comp ih fun x hx ↦ hsubK (((mapsTo_horseshoeCodingSet f a b).iterate n) hx)
   refine continuous_pi fun n ↦ continuous_iff_isClosed.mpr fun s _ ↦ ?_
   have hpre : (fun x : horseshoeCodingSet f a b ↦ hh.itineraryMap x n) ⁻¹' s =
-      ⋃ i ∈ s, (fun x : horseshoeCodingSet f a b ↦ f^[n] x.1) ⁻¹' Icc (a i) (b i) := by
+      ⋃ i ∈ s, (fun x : horseshoeCodingSet f a b ↦ f^[n] x.val) ⁻¹' Icc (a i) (b i) := by
     ext x; simp only [mem_preimage, mem_iUnion, exists_prop]
     exact ⟨fun h ↦ ⟨hh.itineraryMap x n, h, hh.itineraryMap_spec x n⟩,
       fun ⟨i, his, hmem⟩ ↦ (hh.itineraryMap_eq_iff x n i).mpr hmem ▸ his⟩
   rw [hpre]
   exact s.toFinite.isClosed_biUnion fun i _ ↦
-    isClosed_Icc.preimage ((hiter_cont n).comp_continuous continuous_subtype_val fun x ↦ x.2)
+    isClosed_Icc.preimage ((hiter_cont n).comp_continuous continuous_subtypeVal fun x ↦ x.property)
 
 end SymbolicCompactness
 
@@ -134,7 +140,7 @@ theorem IsIntervalHorseshoe.nonempty_horseshoeCodingSet [Nonempty ι] {f : α �
     (hh : IsIntervalHorseshoe f a b) : (horseshoeCodingSet f a b).Nonempty := by
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   obtain ⟨x, _⟩ := hh.surjective_itineraryMap (fun _ ↦ i₀)
-  exact ⟨x.1, x.2⟩
+  exact ⟨x.val, x.property⟩
 
 /-- **Realization of all minimal periods**: if `[Nontrivial ι]`, an $\iota$-horseshoe for $f$
 contains a periodic point in `Dynamics.horseshoeCodingSet` of minimal period $n$ for every integer
@@ -177,13 +183,14 @@ private lemma exists_pos_forall_le_dist_of_horseshoe [Finite ι] [Nontrivial ι]
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
   have hpair_sep : ∀ p : {q : ι × ι // q.1 ≠ q.2},
-      ∃ δ > 0, ∀ x ∈ Icc (a p.1.1) (b p.1.1), ∀ y ∈ Icc (a p.1.2) (b p.1.2), δ ≤ dist x y := by
+      ∃ δ > 0, ∀ x ∈ Icc (a p.val.1) (b p.val.1), ∀ y ∈ Icc (a p.val.2) (b p.val.2), δ ≤
+          dist x y := by
     intro p
-    have hP_ne := (nonempty_Icc.mpr (hh.le p.1.1)).prod (nonempty_Icc.mpr (hh.le p.1.2))
+    have hP_ne := (nonempty_Icc.mpr (hh.le p.val.1)).prod (nonempty_Icc.mpr (hh.le p.val.2))
     obtain ⟨z, hzP, hz_min⟩ :=
       (isCompact_Icc.prod isCompact_Icc).exists_isMinOn hP_ne continuous_dist.continuousOn
     have hpos : 0 < dist z.1 z.2 := dist_pos.mpr fun hEq ↦
-      Disjoint.notMem_of_mem_left (hh.disjoint p.2) hzP.1 (hEq ▸ hzP.2)
+      Disjoint.notMem_of_mem_left (hh.disjoint p.property) hzP.1 (hEq ▸ hzP.2)
     exact ⟨dist z.1 z.2, hpos, fun x hx y hy ↦ isMinOn_iff.mp hz_min (x, y) ⟨hx, hy⟩⟩
   choose d hd_pos hd_le using hpair_sep
   obtain ⟨i₀, i₁, hi₀₁⟩ := exists_pair_ne ι
@@ -224,12 +231,12 @@ theorem IsIntervalHorseshoe.le_coverEntropy_of_iterate [Fintype ι] [Nonempty ι
       rcases k.eq_zero_or_pos with rfl | hk_pos
       · simp [netMaxcard_zero f hF_ne U]
       · have hex_word : ∀ w : Fin k → ι,
-            ∃ x ∈ F, ∀ r : Fin k, f^[m * r.1] x ∈ Icc (a (w r)) (b (w r)) := fun w ↦ by
+            ∃ x ∈ F, ∀ r : Fin k, f^[m * r.val] x ∈ Icc (a (w r)) (b (w r)) := fun w ↦ by
           let w_ext : ℕ → ι := fun n ↦ if hn : n < k then w ⟨n, hn⟩ else i₀
           obtain ⟨y, hy_eq⟩ := hh.surjective_itineraryMap w_ext
-          refine ⟨y.1, hsub (mem_iUnion.mpr (y.2 0)), fun r ↦ ?_⟩
-          have hr := hh.itineraryMap_spec y r.1
-          have hw_eq : hh.itineraryMap y r.1 = w r := by simp [hy_eq, w_ext, r.2]
+          refine ⟨y.val, hsub (mem_iUnion.mpr (y.property 0)), fun r ↦ ?_⟩
+          have hr := hh.itineraryMap_spec y r.val
+          have hw_eq : hh.itineraryMap y r.val = w r := by simp [hy_eq, w_ext, r.isLt]
           rw [hw_eq] at hr
           rwa [Function.iterate_mul]
         choose xw hxwF hxw_mem using hex_word
@@ -239,14 +246,14 @@ theorem IsIntervalHorseshoe.le_coverEntropy_of_iterate [Fintype ι] [Nonempty ι
           have hex_r : ∃ r : Fin k, w₁ r ≠ w₂ r := by by_contra! hall; exact hw_ne (funext hall)
           obtain ⟨r, hr_ne⟩ := hex_r
           refine disjoint_left.mpr fun z hz₁ hz₂ ↦ ?_
-          have hmr_lt : m * r.1 < m * k := Nat.mul_lt_mul_of_pos_left r.2 hm
-          have hd₁ : dist (f^[m * r.1] (xw w₁)) (f^[m * r.1] z) < δ / 2 :=
-            mem_dynEntourage.mp (SetRel.mem_inv.mp (SetRel.mem_ball.mp hz₁)) (m * r.1) hmr_lt
-          have hd₂ : dist (f^[m * r.1] (xw w₂)) (f^[m * r.1] z) < δ / 2 :=
-            mem_dynEntourage.mp (SetRel.mem_inv.mp (SetRel.mem_ball.mp hz₂)) (m * r.1) hmr_lt
+          have hmr_lt : m * r.val < m * k := Nat.mul_lt_mul_of_pos_left r.isLt hm
+          have hd₁ : dist (f^[m * r.val] (xw w₁)) (f^[m * r.val] z) < δ / 2 :=
+            mem_dynEntourage.mp (SetRel.mem_inv.mp (SetRel.mem_ball.mp hz₁)) (m * r.val) hmr_lt
+          have hd₂ : dist (f^[m * r.val] (xw w₂)) (f^[m * r.val] z) < δ / 2 :=
+            mem_dynEntourage.mp (SetRel.mem_inv.mp (SetRel.mem_ball.mp hz₂)) (m * r.val) hmr_lt
           have hd_ge := hsep hr_ne _ (hxw_mem w₁ r) _ (hxw_mem w₂ r)
-          linarith [dist_triangle_right (f^[m * r.1] (xw w₁)) (f^[m * r.1] (xw w₂))
-            (f^[m * r.1] z)]
+          linarith [dist_triangle_right (f^[m * r.val] (xw w₁)) (f^[m * r.val] (xw w₂))
+            (f^[m * r.val] z)]
         have hinj : Injective xw := fun w₁ w₂ hEq ↦ by
           by_contra hw_ne
           have hself : xw w₁ ∈ (dynEntourage f U (m * k)).inv.ball (xw w₁) := by

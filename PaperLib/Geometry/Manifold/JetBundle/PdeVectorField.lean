@@ -43,6 +43,11 @@ Foundational calculus and jet-bundle building blocks for scalar partial differen
   `ScalarPdeVectorField.actionBase_eq_zero_of_lieBracket_eq_smul`.
 - `ScalarJet1`, `ScalarJet2`, `ScalarJet3`, `jet1Ext`, `jet2Ext`, `jet3Ext`, `IsSymmJet3`,
   `isSymmJet3_jet3Ext`, `exists_contDiff_jet3Ext_eq`.
+
+## References
+
+* Andronikos Paliathanasis, *Lie symmetry analysis and similarity solutions for the Camassa-Choi
+  equations*, arXiv:2101.11843 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

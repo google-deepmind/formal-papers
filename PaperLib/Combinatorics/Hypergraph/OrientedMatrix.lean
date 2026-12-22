@@ -57,6 +57,11 @@ hypergraphs `OrientedHypergraph V`, bridging combinatorial orientations with spe
   `OrientedHypergraph.edgeRayleighQuotient`,
   `OrientedHypergraph.edgeRayleighQuotient_eq_sum_vertices`.
 - `OrientedHypergraph.IsBipartite.exists_diagonal_conj_matrices`, and `SimpleGraph` bridges.
+
+## References
+
+* Lies Beers, Raffaella Mulas, *Coloring outside the lines: Spectral bounds for generalized
+  hypergraph colorings*, arXiv:2506.17659 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,47 +90,47 @@ theorem card_edge (Γ : OrientedHypergraph V) : Fintype.card Γ.Edge = #Γ.edgeF
 /-- The vertex-edge incidence matrix `I(Γ) : Matrix V Γ.Edge ℝ` with `(v, e)` entry given by
 the signed incidence `(Γ.orient v (e.1 : Set V) : ℝ) ∈ {-1, 0, 1}`. -/
 noncomputable def incMatrix (Γ : OrientedHypergraph V) : Matrix V Γ.Edge ℝ :=
-  Matrix.of fun v e ↦ ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ)
+  Matrix.of fun v e ↦ ((Γ.orient v (e.val : Set V) : ℤ) : ℝ)
 
 lemma incMatrix_def (Γ : OrientedHypergraph V) :
-    Γ.incMatrix = Matrix.of fun v e ↦ ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) := rfl
+    Γ.incMatrix = Matrix.of fun v e ↦ ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) := rfl
 
 @[simp, grind =] theorem incMatrix_apply (Γ : OrientedHypergraph V) (v : V) (e : Γ.Edge) :
-    Γ.incMatrix v e = ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) := rfl
+    Γ.incMatrix v e = ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) := rfl
 
 theorem incMatrix_apply_of_notMem {Γ : OrientedHypergraph V} {v : V} {e : Γ.Edge}
-    (hv : v ∉ e.1) : Γ.incMatrix v e = 0 := by
+    (hv : v ∉ e.val) : Γ.incMatrix v e = 0 := by
   rw [incMatrix_apply, Γ.orient_eq_zero_of_notMem (by simpa using hv)]; simp
 
 theorem incMatrix_apply_sq_of_mem {Γ : OrientedHypergraph V} {v : V} {e : Γ.Edge}
-    (hv : v ∈ e.1) : Γ.incMatrix v e ^ 2 = 1 := by
+    (hv : v ∈ e.val) : Γ.incMatrix v e ^ 2 = 1 := by
   rw [incMatrix_apply]
-  rcases orient_eq_one_or_neg_one_of_mem (mem_edgeFinset.mp e.2) (Finset.mem_coe.mpr hv) with
+  rcases orient_eq_one_or_neg_one_of_mem (mem_edgeFinset.mp e.property) (Finset.mem_coe.mpr hv) with
     h | h <;> simp [h]
 
 theorem incMatrix_apply_sq [DecidableEq V] (Γ : OrientedHypergraph V) (v : V) (e : Γ.Edge) :
-    Γ.incMatrix v e ^ 2 = if v ∈ e.1 then 1 else 0 := by
+    Γ.incMatrix v e ^ 2 = if v ∈ e.val then 1 else 0 := by
   split_ifs with hv
   · exact incMatrix_apply_sq_of_mem hv
   · rw [incMatrix_apply_of_notMem hv]; norm_num
 
 theorem incMatrix_mulVec_apply (Γ : OrientedHypergraph V) (γ : Γ.Edge → ℝ) (v : V) :
-    (Γ.incMatrix *ᵥ γ) v = ∑ e : Γ.Edge, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * γ e := by
+    (Γ.incMatrix *ᵥ γ) v = ∑ e : Γ.Edge, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * γ e := by
   simp [Matrix.mulVec, dotProduct]
 
 theorem incMatrix_transpose_mulVec_apply (Γ : OrientedHypergraph V) (f : V → ℝ) (e : Γ.Edge) :
-    (Γ.incMatrixᵀ *ᵥ f) e = ∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * f v := by
+    (Γ.incMatrixᵀ *ᵥ f) e = ∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * f v := by
   classical
   simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, incMatrix_apply]
-  rw [← Finset.sum_subset (Finset.subset_univ e.1)]
+  rw [← Finset.sum_subset (Finset.subset_univ e.val)]
   intro v _ hv
-  rw [show ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) = 0 from by
+  rw [show ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) = 0 from by
     rw [Γ.orient_eq_zero_of_notMem (by simpa using hv)]; simp, zero_mul]
 
 @[simp] theorem negOrient_incMatrix (Γ : OrientedHypergraph V) :
     Γ.negOrient.incMatrix = -Γ.incMatrix := by
   ext v e
-  change ((Γ.negOrient.orient v (e.1 : Set V) : ℤ) : ℝ) = -((Γ.orient v (e.1 : Set V) : ℤ) : ℝ)
+  change ((Γ.negOrient.orient v (e.val : Set V) : ℤ) : ℝ) = -((Γ.orient v (e.val : Set V) : ℤ) : ℝ)
   simp
 
 /-- The Kirchhoff Laplacian `K(Γ) = I(Γ) I(Γ)ᵀ : Matrix V V ℝ`. -/
@@ -138,7 +143,7 @@ lemma kirchhoffMatrix_def (Γ : OrientedHypergraph V) :
 theorem kirchhoffMatrix_apply (Γ : OrientedHypergraph V) (v w : V) :
     Γ.kirchhoffMatrix v w =
       ∑ e : Γ.Edge,
-        ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * ((Γ.orient w (e.1 : Set V) : ℤ) : ℝ) := by
+        ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * ((Γ.orient w (e.val : Set V) : ℤ) : ℝ) := by
   simp [kirchhoffMatrix_def, Matrix.mul_apply]
 
 /-- The `(v, v)` diagonal entry of `Γ.kirchhoffMatrix` equals `(Γ.degree v : ℝ)`. -/
@@ -148,7 +153,7 @@ theorem kirchhoffMatrix_apply_self (Γ : OrientedHypergraph V) (v : V) :
   rw [kirchhoffMatrix_apply, ← Γ.card_incEdgeFinset v]
   have hsum :
       (∑ e : Γ.Edge,
-        ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ)) =
+        ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * ((Γ.orient v (e.val : Set V) : ℤ) : ℝ)) =
       ∑ e ∈ Γ.edgeFinset, if v ∈ e then (1 : ℝ) else 0 := by
     rw [Finset.sum_coe_sort Γ.edgeFinset
       (fun e ↦ ((Γ.orient v (e : Set V) : ℤ) : ℝ) * ((Γ.orient v (e : Set V) : ℤ) : ℝ))]
@@ -168,10 +173,10 @@ theorem kirchhoffMatrix_apply_eq_zero_of_degree_eq_zero_left {Γ : OrientedHyper
     {v w : V} (hv : Γ.degree v = 0) : Γ.kirchhoffMatrix v w = 0 := by
   rw [kirchhoffMatrix_apply]
   refine Finset.sum_eq_zero fun e _ ↦ ?_
-  have hvnot : v ∉ e.1 := fun hmem ↦ by
+  have hvnot : v ∉ e.val := fun hmem ↦ by
     have hpos : 0 < Γ.degree v := by
       rw [← Γ.card_incEdgeFinset v]
-      exact Finset.card_pos.mpr ⟨e.1, mem_incEdgeFinset.mpr ⟨mem_edgeFinset.mp e.2, hmem⟩⟩
+      exact Finset.card_pos.mpr ⟨e.val, mem_incEdgeFinset.mpr ⟨mem_edgeFinset.mp e.property, hmem⟩⟩
     omega
   rw [Γ.orient_eq_zero_of_notMem (by simpa using hvnot)]; simp
 
@@ -211,14 +216,14 @@ theorem posSemidef_kirchhoffMatrix (Γ : OrientedHypergraph V) : Γ.kirchhoffMat
 /-- Quadratic form of the Kirchhoff Laplacian as a sum of squared edge discrepancies. -/
 theorem dotProduct_kirchhoffMatrix_mulVec (Γ : OrientedHypergraph V) (f : V → ℝ) :
     f ⬝ᵥ (Γ.kirchhoffMatrix *ᵥ f) =
-      ∑ e : Γ.Edge, (∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * f v) ^ 2 := by
+      ∑ e : Γ.Edge, (∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * f v) ^ 2 := by
   have hvec : f ᵥ* Γ.incMatrix = Γ.incMatrixᵀ *ᵥ f := (Matrix.mulVec_transpose Γ.incMatrix f).symm
   calc f ⬝ᵥ (Γ.kirchhoffMatrix *ᵥ f)
       = f ⬝ᵥ (Γ.incMatrix *ᵥ (Γ.incMatrixᵀ *ᵥ f)) := by
           rw [kirchhoffMatrix_def, Matrix.mulVec_mulVec]
     _ = (Γ.incMatrixᵀ *ᵥ f) ⬝ᵥ (Γ.incMatrixᵀ *ᵥ f) := by
           rw [Matrix.dotProduct_mulVec, hvec]
-    _ = ∑ e : Γ.Edge, (∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * f v) ^ 2 := by
+    _ = ∑ e : Γ.Edge, (∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * f v) ^ 2 := by
           simp [dotProduct, sq, incMatrix_transpose_mulVec_apply]
 
 /-- The real-valued oriented adjacency matrix `A(Γ) : Matrix V V ℝ` with entry
@@ -782,7 +787,7 @@ lemma edgeLapMatrix_def (Γ : OrientedHypergraph V) :
 theorem edgeLapMatrix_apply (Γ : OrientedHypergraph V) (e₁ e₂ : Γ.Edge) :
     Γ.edgeLapMatrix e₁ e₂ =
       ∑ v : V, (Γ.degree v : ℝ)⁻¹ *
-        ((Γ.orient v (e₁.1 : Set V) : ℤ) : ℝ) * ((Γ.orient v (e₂.1 : Set V) : ℤ) : ℝ) := by
+        ((Γ.orient v (e₁.val : Set V) : ℤ) : ℝ) * ((Γ.orient v (e₂.val : Set V) : ℤ) : ℝ) := by
   rw [edgeLapMatrix_def, Matrix.mul_assoc]
   simp only [Matrix.mul_apply, Matrix.transpose_apply, incMatrix_apply, invDegMatrix_def,
     Matrix.diagonal_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
@@ -791,8 +796,8 @@ theorem edgeLapMatrix_apply (Γ : OrientedHypergraph V) (e₁ e₂ : Γ.Edge) :
 @[simp] theorem negOrient_edgeLapMatrix (Γ : OrientedHypergraph V) :
     Γ.negOrient.edgeLapMatrix = Γ.edgeLapMatrix := by
   ext e₁ e₂
-  let f₁ : Γ.Edge := ⟨e₁.1, e₁.2⟩
-  let f₂ : Γ.Edge := ⟨e₂.1, e₂.2⟩
+  let f₁ : Γ.Edge := ⟨e₁.val, e₁.property⟩
+  let f₂ : Γ.Edge := ⟨e₂.val, e₂.property⟩
   change Γ.negOrient.edgeLapMatrix e₁ e₂ = Γ.edgeLapMatrix f₁ f₂
   rw [edgeLapMatrix_apply, edgeLapMatrix_apply]
   dsimp only [f₁, f₂]
@@ -836,40 +841,40 @@ theorem edgeLapMatrix_mulVec_one_of_isUnoriented_isUniform {Γ : OrientedHypergr
   rw [Finset.sum_comm]
   have hterm : ∀ v ∈ (Finset.univ : Finset V),
       (∑ e₂ : Γ.Edge, (Γ.degree v : ℝ)⁻¹ *
-        ((Γ.orient v (e₁.1 : Set V) : ℤ) : ℝ) * ((Γ.orient v (e₂.1 : Set V) : ℤ) : ℝ)) =
-        if v ∈ e₁.1 then (1 : ℝ) else 0 := fun v _ ↦ by
+        ((Γ.orient v (e₁.val : Set V) : ℤ) : ℝ) * ((Γ.orient v (e₂.val : Set V) : ℤ) : ℝ)) =
+        if v ∈ e₁.val then (1 : ℝ) else 0 := fun v _ ↦ by
     split_ifs with hv
     · have hsum :
-          (∑ e₂ : Γ.Edge, ((Γ.orient v (e₂.1 : Set V) : ℤ) : ℝ)) =
-            ((Γ.orient v (e₁.1 : Set V) : ℤ) : ℝ) * (Γ.degree v : ℝ) := by
+          (∑ e₂ : Γ.Edge, ((Γ.orient v (e₂.val : Set V) : ℤ) : ℝ)) =
+            ((Γ.orient v (e₁.val : Set V) : ℤ) : ℝ) * (Γ.degree v : ℝ) := by
         rw [Finset.sum_coe_sort Γ.edgeFinset (fun e ↦ ((Γ.orient v (e : Set V) : ℤ) : ℝ))]
         have hinc : ∀ e₂ ∈ Γ.edgeFinset,
             ((Γ.orient v (e₂ : Set V) : ℤ) : ℝ) =
-              if v ∈ e₂ then ((Γ.orient v (e₁.1 : Set V) : ℤ) : ℝ) else 0 := fun e₂ he₂ ↦ by
+              if v ∈ e₂ then ((Γ.orient v (e₁.val : Set V) : ℤ) : ℝ) else 0 := fun e₂ he₂ ↦ by
           split_ifs with hv₂
           · rcases hu with hin | hout
-            · have h1 := (isAllInput_iff_forall_mem.mp hin) _ (mem_edgeFinset.mp e₁.2) v hv
+            · have h1 := (isAllInput_iff_forall_mem.mp hin) _ (mem_edgeFinset.mp e₁.property) v hv
               have h2 := (isAllInput_iff_forall_mem.mp hin) _ (mem_edgeFinset.mp he₂) v hv₂
               rw [isInput_iff.mp h1, isInput_iff.mp h2]
-            · have h1 := (isAllOutput_iff_forall_mem.mp hout) _ (mem_edgeFinset.mp e₁.2) v hv
+            · have h1 := (isAllOutput_iff_forall_mem.mp hout) _ (mem_edgeFinset.mp e₁.property) v hv
               have h2 := (isAllOutput_iff_forall_mem.mp hout) _ (mem_edgeFinset.mp he₂) v hv₂
               rw [isOutput_iff.mp h1, isOutput_iff.mp h2]
           · rw [Γ.orient_eq_zero_of_notMem (by simpa using hv₂)]; simp
         rw [Finset.sum_congr rfl hinc, sum_ite_mem_eq_degree, mul_comm]
       have hmul :
           (∑ e₂ : Γ.Edge, (Γ.degree v : ℝ)⁻¹ *
-            ((Γ.orient v (e₁.1 : Set V) : ℤ) : ℝ) * ((Γ.orient v (e₂.1 : Set V) : ℤ) : ℝ)) =
-            (Γ.degree v : ℝ)⁻¹ * ((Γ.orient v (e₁.1 : Set V) : ℤ) : ℝ) *
-              ∑ e₂ : Γ.Edge, ((Γ.orient v (e₂.1 : Set V) : ℤ) : ℝ) := by
+            ((Γ.orient v (e₁.val : Set V) : ℤ) : ℝ) * ((Γ.orient v (e₂.val : Set V) : ℤ) : ℝ)) =
+            (Γ.degree v : ℝ)⁻¹ * ((Γ.orient v (e₁.val : Set V) : ℤ) : ℝ) *
+              ∑ e₂ : Γ.Edge, ((Γ.orient v (e₂.val : Set V) : ℤ) : ℝ) := by
         rw [Finset.mul_sum]
-      have hsq : ((Γ.orient v (e₁.1 : Set V) : ℤ) : ℝ) *
-          ((Γ.orient v (e₁.1 : Set V) : ℤ) : ℝ) = 1 := by
+      have hsq : ((Γ.orient v (e₁.val : Set V) : ℤ) : ℝ) *
+          ((Γ.orient v (e₁.val : Set V) : ℤ) : ℝ) = 1 := by
         simpa [sq] using Γ.incMatrix_apply_sq_of_mem hv
       rw [hmul, hsum, ← mul_assoc, mul_assoc (Γ.degree v : ℝ)⁻¹, hsq, mul_one,
         inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (hdeg v).ne')]
     · rw [Γ.orient_eq_zero_of_notMem (by simpa using hv)]; simp
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one,
-    Finset.filter_mem_eq_inter, Finset.univ_inter, hc.card_eq_of_mem_edgeFinset e₁.2]
+    Finset.filter_mem_eq_inter, Finset.univ_inter, hc.card_eq_of_mem_edgeFinset e₁.property]
 
 end Laplacians
 
@@ -977,12 +982,12 @@ end DegInnerMatrices
 
 /-- The vertex Rayleigh quotient `RQ_Γ(f)` of `f : V → ℝ` (`0` when `Γ.degInner f f = 0`). -/
 noncomputable def rayleighQuotient (Γ : OrientedHypergraph V) (f : V → ℝ) : ℝ :=
-  (∑ e : Γ.Edge, (∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * f v) ^ 2) /
+  (∑ e : Γ.Edge, (∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * f v) ^ 2) /
     Γ.degInner f f
 
 lemma rayleighQuotient_def (Γ : OrientedHypergraph V) (f : V → ℝ) :
     Γ.rayleighQuotient f =
-      (∑ e : Γ.Edge, (∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * f v) ^ 2) /
+      (∑ e : Γ.Edge, (∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * f v) ^ 2) /
         Γ.degInner f f := rfl
 
 @[simp] theorem rayleighQuotient_zero (Γ : OrientedHypergraph V) :
@@ -991,9 +996,9 @@ lemma rayleighQuotient_def (Γ : OrientedHypergraph V) (f : V → ℝ) :
 theorem rayleighQuotient_smul (Γ : OrientedHypergraph V) {c : ℝ} (hc : c ≠ 0) (f : V → ℝ) :
     Γ.rayleighQuotient (c • f) = Γ.rayleighQuotient f := by
   have hnum :
-      (∑ e : Γ.Edge, (∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * (c • f) v) ^ 2) =
+      (∑ e : Γ.Edge, (∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * (c • f) v) ^ 2) =
         c ^ 2 *
-          ∑ e : Γ.Edge, (∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * f v) ^ 2 := by
+          ∑ e : Γ.Edge, (∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * f v) ^ 2 := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     simp only [Pi.smul_apply, smul_eq_mul]
@@ -1017,8 +1022,8 @@ theorem rayleighQuotient_nonneg (Γ : OrientedHypergraph V) (f : V → ℝ) :
   congr 1
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   have hneg :
-      (∑ v ∈ e.1, ((Γ.negOrient.orient v (e.1 : Set V) : ℤ) : ℝ) * f v) =
-        - ∑ v ∈ e.1, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * f v := by
+      (∑ v ∈ e.val, ((Γ.negOrient.orient v (e.val : Set V) : ℤ) : ℝ) * f v) =
+        - ∑ v ∈ e.val, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * f v := by
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun v _ ↦ by simp
   rw [hneg, neg_sq]
@@ -1136,7 +1141,7 @@ theorem edgeRayleighQuotient_nonneg (Γ : OrientedHypergraph V) (γ : Γ.Edge �
 theorem edgeRayleighQuotient_eq_sum_vertices (Γ : OrientedHypergraph V) (γ : Γ.Edge → ℝ) :
     Γ.edgeRayleighQuotient γ =
       (∑ v : V, (Γ.degree v : ℝ)⁻¹ *
-        (∑ e : Γ.Edge, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * γ e) ^ 2) /
+        (∑ e : Γ.Edge, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * γ e) ^ 2) /
         (∑ e : Γ.Edge, γ e ^ 2) := by
   rw [edgeRayleighQuotient_def, Matrix.rayleighQuotient_def]
   have hvec : γ ᵥ* (Γ.invSqrtDegMatrix * Γ.incMatrix)ᵀ =
@@ -1145,7 +1150,7 @@ theorem edgeRayleighQuotient_eq_sum_vertices (Γ : OrientedHypergraph V) (γ : �
   have hnum :
       γ ⬝ᵥ (Γ.edgeLapMatrix *ᵥ γ) =
         ∑ v : V, (Γ.degree v : ℝ)⁻¹ *
-          (∑ e : Γ.Edge, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * γ e) ^ 2 := by
+          (∑ e : Γ.Edge, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * γ e) ^ 2 := by
     calc γ ⬝ᵥ (Γ.edgeLapMatrix *ᵥ γ)
         = γ ⬝ᵥ ((Γ.invSqrtDegMatrix * Γ.incMatrix)ᵀ *ᵥ
             ((Γ.invSqrtDegMatrix * Γ.incMatrix) *ᵥ γ)) := by
@@ -1154,7 +1159,7 @@ theorem edgeRayleighQuotient_eq_sum_vertices (Γ : OrientedHypergraph V) (γ : �
             ((Γ.invSqrtDegMatrix * Γ.incMatrix) *ᵥ γ) := by
             rw [Matrix.dotProduct_mulVec, hvec]
       _ = ∑ v : V, (Γ.degree v : ℝ)⁻¹ *
-            (∑ e : Γ.Edge, ((Γ.orient v (e.1 : Set V) : ℤ) : ℝ) * γ e) ^ 2 := by
+            (∑ e : Γ.Edge, ((Γ.orient v (e.val : Set V) : ℤ) : ℝ) * γ e) ^ 2 := by
             simp only [dotProduct, ← Matrix.mulVec_mulVec, invSqrtDegMatrix_mulVec_apply,
               incMatrix_mulVec_apply]
             refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -1190,7 +1195,7 @@ theorem IsBipartite.exists_diagonal_conj_matrices {Γ : OrientedHypergraph V}
   classical
   obtain ⟨σ, hσ, hE⟩ := hbip.exists_signVec
   let τ : Γ.Edge → SignType := fun e ↦
-    if ∀ v ∈ e.1, σ v * Γ.orient v (e.1 : Set V) = 1 then 1 else -1
+    if ∀ v ∈ e.val, σ v * Γ.orient v (e.val : Set V) = 1 then 1 else -1
   let s : V → ℝ := fun v ↦ ((σ v : ℤ) : ℝ)
   let t : Γ.Edge → ℝ := fun e ↦ ((τ e : ℤ) : ℝ)
   let S : Matrix V V ℝ := Matrix.diagonal s
@@ -1208,21 +1213,21 @@ theorem IsBipartite.exists_diagonal_conj_matrices {Γ : OrientedHypergraph V}
   have hinc : S * Γ.incMatrix * T = Γ.underlying.incMatrix := by
     ext v e
     rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
-    change s v * Γ.incMatrix v e * t e = ((Γ.underlying.orient v (e.1 : Set V) : ℤ) : ℝ)
+    change s v * Γ.incMatrix v e * t e = ((Γ.underlying.orient v (e.val : Set V) : ℤ) : ℝ)
     rw [incMatrix_apply]
-    by_cases hv : v ∈ e.1
-    · rw [underlying_orient_of_mem (mem_edgeFinset.mp e.2) (Finset.mem_coe.mpr hv)]
+    by_cases hv : v ∈ e.val
+    · rw [underlying_orient_of_mem (mem_edgeFinset.mp e.property) (Finset.mem_coe.mpr hv)]
       dsimp only [s, t, τ, SignType.coe_one, Int.cast_one]
       split_ifs with hepos
       · rcases SignType.trichotomy (σ v) with hs | hs | hs <;>
-          rcases SignType.trichotomy (Γ.orient v (e.1 : Set V)) with ho | ho | ho <;>
+          rcases SignType.trichotomy (Γ.orient v (e.val : Set V)) with ho | ho | ho <;>
           have hp := hepos v hv <;> simp_all
-      · have heneg : ∀ w ∈ e.1, σ w * Γ.orient w (e.1 : Set V) = -1 := by
-          rcases hE (e.1 : Set V) (mem_edgeFinset.mp e.2) with hp | hn
+      · have heneg : ∀ w ∈ e.val, σ w * Γ.orient w (e.val : Set V) = -1 := by
+          rcases hE (e.val : Set V) (mem_edgeFinset.mp e.property) with hp | hn
           · exact absurd (fun w hw ↦ hp w (Finset.mem_coe.mpr hw)) hepos
           · exact fun w hw ↦ hn w (Finset.mem_coe.mpr hw)
         rcases SignType.trichotomy (σ v) with hs | hs | hs <;>
-          rcases SignType.trichotomy (Γ.orient v (e.1 : Set V)) with ho | ho | ho <;>
+          rcases SignType.trichotomy (Γ.orient v (e.val : Set V)) with ho | ho | ho <;>
           have hn := heneg v hv <;> simp_all
     · rw [Γ.orient_eq_zero_of_notMem (by simpa using hv),
         Γ.underlying.orient_eq_zero_of_notMem (by simpa using hv)]

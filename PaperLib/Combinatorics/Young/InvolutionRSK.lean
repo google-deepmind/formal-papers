@@ -101,25 +101,25 @@ theorem rsk_symm_diag_mul_self_eq_one {n : ℕ} (μ : n.Partition)
 functionally involutive permutations (`Function.Involutive σ`). -/
 def involutionPermEquiv (n : ℕ) :
     {σ : Equiv.Perm (Fin n) // σ * σ = 1} ≃ {σ : Equiv.Perm (Fin n) // Function.Involutive σ} where
-  toFun σ := ⟨σ.1, fun x ↦ by
-    have h := Equiv.congr_fun σ.2 x
+  toFun σ := ⟨σ.val, fun x ↦ by
+    have h := Equiv.congr_fun σ.property x
     simpa only [Equiv.Perm.mul_apply, Equiv.Perm.one_apply] using h⟩
-  invFun σ := ⟨σ.1, Equiv.ext fun x ↦ by
-    simpa only [Equiv.Perm.mul_apply, Equiv.Perm.one_apply] using σ.2 x⟩
+  invFun σ := ⟨σ.val, Equiv.ext fun x ↦ by
+    simpa only [Equiv.Perm.mul_apply, Equiv.Perm.one_apply] using σ.property x⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
 
 /-- `involutionPermEquiv` preserves the underlying permutation. -/
 @[simp]
 theorem involutionPermEquiv_apply_val {n : ℕ} (σ : {σ : Equiv.Perm (Fin n) // σ * σ = 1}) :
-    (involutionPermEquiv n σ).1 = σ.1 :=
+    (involutionPermEquiv n σ).val = σ.val :=
   rfl
 
 /-- The inverse of `involutionPermEquiv` preserves the underlying permutation. -/
 @[simp]
 theorem involutionPermEquiv_symm_apply_val {n : ℕ}
     (σ : {σ : Equiv.Perm (Fin n) // Function.Involutive σ}) :
-    ((involutionPermEquiv n).symm σ).1 = σ.1 :=
+    ((involutionPermEquiv n).symm σ).val = σ.val :=
   rfl
 
 /-- **The Robinson--Schensted correspondence for involutions**: involutions in `Equiv.Perm (Fin n)`
@@ -127,14 +127,14 @@ correspond bijectively to standard Young tableaux whose shape ranges over all pa
 noncomputable def rskInvolutionEquiv (n : ℕ) :
     {σ : Equiv.Perm (Fin n) // σ * σ = 1} ≃
       Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ) where
-  toFun σ := ⟨(rsk n σ.1).1, (rsk n σ.1).2.1⟩
+  toFun σ := ⟨(rsk n σ.val).1, (rsk n σ.val).2.1⟩
   invFun x := ⟨(rsk n).symm ⟨x.1, x.2, x.2⟩, rsk_symm_diag_mul_self_eq_one x.1 x.2⟩
   left_inv σ := by
     apply Subtype.ext
     dsimp only
     rw [Equiv.symm_apply_eq]
-    have h := rsk_snd_eq_fst_of_mul_self_eq_one σ.2
-    rcases hr : rsk n σ.1 with ⟨μ, P, Q⟩
+    have h := rsk_snd_eq_fst_of_mul_self_eq_one σ.property
+    rcases hr : rsk n σ.val with ⟨μ, P, Q⟩
     rw [hr] at h
     dsimp only at h ⊢
     rw [h]
@@ -146,21 +146,21 @@ noncomputable def rskInvolutionEquiv (n : ℕ) :
 /-- `rskInvolutionEquiv` extracts the shape and insertion tableau of an involution. -/
 @[simp]
 theorem rskInvolutionEquiv_apply {n : ℕ} (σ : {σ : Equiv.Perm (Fin n) // σ * σ = 1}) :
-    rskInvolutionEquiv n σ = ⟨(rsk n σ.1).1, (rsk n σ.1).2.1⟩ :=
+    rskInvolutionEquiv n σ = ⟨(rsk n σ.val).1, (rsk n σ.val).2.1⟩ :=
   rfl
 
 /-- The inverse of `rskInvolutionEquiv` applies `(rsk n).symm` to the diagonal tableau pair. -/
 @[simp]
 theorem rskInvolutionEquiv_symm_apply_val {n : ℕ}
     (x : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    ((rskInvolutionEquiv n).symm x).1 = (rsk n).symm ⟨x.1, x.2, x.2⟩ :=
+    ((rskInvolutionEquiv n).symm x).val = (rsk n).symm ⟨x.1, x.2, x.2⟩ :=
   rfl
 
 /-- Applying `rsk n` to the involution associated with a tableau `⟨μ, T⟩` recovers the diagonal pair
 `⟨μ, T, T⟩`. -/
 theorem rsk_rskInvolutionEquiv_symm {n : ℕ}
     (x : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    rsk n ((rskInvolutionEquiv n).symm x).1 = ⟨x.1, x.2, x.2⟩ := by
+    rsk n ((rskInvolutionEquiv n).symm x).val = ⟨x.1, x.2, x.2⟩ := by
   simp only [rskInvolutionEquiv_symm_apply_val, Equiv.apply_symm_apply]
 
 /-- Functionally involutive permutations of `Fin n` correspond bijectively via Robinson--Schensted
@@ -174,14 +174,14 @@ noncomputable def rskInvolutiveEquiv (n : ℕ) :
 @[simp]
 theorem rskInvolutiveEquiv_apply {n : ℕ}
     (σ : {σ : Equiv.Perm (Fin n) // Function.Involutive σ}) :
-    rskInvolutiveEquiv n σ = ⟨(rsk n σ.1).1, (rsk n σ.1).2.1⟩ :=
+    rskInvolutiveEquiv n σ = ⟨(rsk n σ.val).1, (rsk n σ.val).2.1⟩ :=
   rfl
 
 /-- The inverse of `rskInvolutiveEquiv` applies `(rsk n).symm` to the diagonal tableau pair. -/
 @[simp]
 theorem rskInvolutiveEquiv_symm_apply_val {n : ℕ}
     (x : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    ((rskInvolutiveEquiv n).symm x).1 = (rsk n).symm ⟨x.1, x.2, x.2⟩ :=
+    ((rskInvolutiveEquiv n).symm x).val = (rsk n).symm ⟨x.1, x.2, x.2⟩ :=
   rfl
 
 private theorem sigma_diag_eqRec_eq {n : ℕ} {μ : n.Partition}
@@ -214,7 +214,7 @@ tableaux of shape `YoungDiagram.ofPartition μ`. -/
 noncomputable def rskInvolutionShapeEquiv {n : ℕ} (μ : n.Partition) :
     {σ : Equiv.Perm (Fin n) // σ * σ = 1 ∧ (rsk n σ).1 = μ} ≃
       StandardYoungTableau (YoungDiagram.ofPartition μ) where
-  toFun σ := σ.2.2 ▸ (rsk n σ.1).2.1
+  toFun σ := σ.property.2 ▸ (rsk n σ.val).2.1
   invFun T :=
     ⟨(rsk n).symm ⟨μ, T, T⟩, rsk_symm_diag_mul_self_eq_one μ T, by
       rw [Equiv.apply_symm_apply]⟩
@@ -222,7 +222,7 @@ noncomputable def rskInvolutionShapeEquiv {n : ℕ} (μ : n.Partition) :
     apply Subtype.ext
     dsimp only
     rw [Equiv.symm_apply_eq]
-    exact sigma_diag_eqRec_eq σ.2.2 (rsk_snd_eq_fst_of_mul_self_eq_one σ.2.1)
+    exact sigma_diag_eqRec_eq σ.property.2 (rsk_snd_eq_fst_of_mul_self_eq_one σ.property.1)
   right_inv T := by
     exact eqRec_fst_of_sigma_eq ((rsk n).apply_symm_apply ⟨μ, T, T⟩) _
 
@@ -230,14 +230,14 @@ noncomputable def rskInvolutionShapeEquiv {n : ℕ} (μ : n.Partition) :
 @[simp]
 theorem rskInvolutionShapeEquiv_apply {n : ℕ} {μ : n.Partition}
     (σ : {σ : Equiv.Perm (Fin n) // σ * σ = 1 ∧ (rsk n σ).1 = μ}) :
-    rskInvolutionShapeEquiv μ σ = σ.2.2 ▸ (rsk n σ.1).2.1 :=
+    rskInvolutionShapeEquiv μ σ = σ.property.2 ▸ (rsk n σ.val).2.1 :=
   rfl
 
 /-- The inverse of `rskInvolutionShapeEquiv` sends `T` to `(rsk n).symm ⟨μ, T, T⟩`. -/
 @[simp]
 theorem rskInvolutionShapeEquiv_symm_apply_val {n : ℕ} (μ : n.Partition)
     (T : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    ((rskInvolutionShapeEquiv μ).symm T).1 = (rsk n).symm ⟨μ, T, T⟩ :=
+    ((rskInvolutionShapeEquiv μ).symm T).val = (rsk n).symm ⟨μ, T, T⟩ :=
   rfl
 
 /-! ### Cardinality identities -/

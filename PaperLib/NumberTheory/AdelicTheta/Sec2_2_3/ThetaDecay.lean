@@ -267,8 +267,8 @@ private lemma exists_ideal_of_isCompact_coset (W : Set (IdeleGroup (𝓞 K) K)) 
         ξ ∈ (L₀ : FractionalIdeal (𝓞 K)⁰ K) := by
     intro g₀
     let Wf : Set (IdeleGroup (𝓞 K) K) :=
-      {g | (g₀⁻¹ * g : IdeleGroup (𝓞 K) K).1.2 ∈ integralAdeles (𝓞 K) K ∧
-        ((g₀⁻¹ * g)⁻¹ : IdeleGroup (𝓞 K) K).1.2 ∈ integralAdeles (𝓞 K) K}
+      {g | (g₀⁻¹ * g : IdeleGroup (𝓞 K) K).val.2 ∈ integralAdeles (𝓞 K) K ∧
+        ((g₀⁻¹ * g)⁻¹ : IdeleGroup (𝓞 K) K).val.2 ∈ integralAdeles (𝓞 K) K}
     have hWf_open : IsOpen Wf := by
       have h1 : Continuous fun g : IdeleGroup (𝓞 K) K ↦
           ((g₀⁻¹ * g : IdeleGroup (𝓞 K) K) : 𝔸[K]).2 :=
@@ -544,7 +544,7 @@ theorem exists_bound_tsum_norm_pureTensor_coset_largeNorm
       (idealEquivIdealLattice K L).summable_iff.mpr (hlat_sum.mul_left α)
     refine hlat_α.congr fun x ↦ ?_
     change α * ((1 + ‖((idealEquivIdealLattice K L x : idealLattice K L) : mixedSpace K)‖) ^ k)⁻¹ =
-      α * ((1 + ‖mixedEmbedding K x.1‖) ^ k)⁻¹
+      α * ((1 + ‖mixedEmbedding K x.val‖) ^ k)⁻¹
     rw [coe_idealEquivIdealLattice]
   have hmaj_sum : Summable maj := hK_sum.comp_injective Units.val_injective
   have hpt : ∀ ξ : Kˣ,
@@ -565,7 +565,7 @@ theorem exists_bound_tsum_norm_pureTensor_coset_largeNorm
         (algebraMap K 𝔸ᶠ[K] a + ·) '' (finiteIdealHat K I : Set 𝔸ᶠ[K])
     · have hξL : (ξ : K) ∈ (L : FractionalIdeal (𝓞 K)⁰ K) := hL w hwW (ξ : K) hfin
       let ℓ : idealLattice K L :=
-        ⟨mixedEmbedding K (ξ : K), (mixedEmbedding.mem_idealLattice K L).mpr ⟨ξ.1, hξL, rfl⟩⟩
+        ⟨mixedEmbedding K (ξ : K), (mixedEmbedding.mem_idealLattice K L).mpr ⟨ξ.val, hξL, rfl⟩⟩
       have hℓ_ne : ℓ ≠ 0 := by
         intro h0
         have hval : mixedEmbedding K (ξ : K) = mixedEmbedding K 0 := by
@@ -675,13 +675,13 @@ theorem exists_bound_tsum_norm_pureTensor_coset_largeNorm
         (fun η ↦ α * ((1 + ‖mixedEmbedding K η‖) ^ k)⁻¹) ξ = α * S₀ := by
       rw [← tsum_subtype_eq_of_support_subset (s := (L : Set K))]
       · have hcongr : (∑' x : (L : FractionalIdeal (𝓞 K)⁰ K),
-            (L : Set K).indicator (fun η ↦ α * ((1 + ‖mixedEmbedding K η‖) ^ k)⁻¹) x.1) =
+            (L : Set K).indicator (fun η ↦ α * ((1 + ‖mixedEmbedding K η‖) ^ k)⁻¹) x.val) =
             ∑' x : (L : FractionalIdeal (𝓞 K)⁰ K),
               α * ((1 +
                 ‖((idealEquivIdealLattice K L x : idealLattice K L) : mixedSpace K)‖) ^ k)⁻¹ :=
-          tsum_congr fun x ↦ by rw [Set.indicator_of_mem x.2, coe_idealEquivIdealLattice]
+          tsum_congr fun x ↦ by rw [Set.indicator_of_mem x.property, coe_idealEquivIdealLattice]
         change (∑' x : (L : FractionalIdeal (𝓞 K)⁰ K),
-            (L : Set K).indicator (fun η ↦ α * ((1 + ‖mixedEmbedding K η‖) ^ k)⁻¹) x.1) = α * S₀
+            (L : Set K).indicator (fun η ↦ α * ((1 + ‖mixedEmbedding K η‖) ^ k)⁻¹) x.val) = α * S₀
         rw [hcongr]
         exact ((idealEquivIdealLattice K L).tsum_eq
           (fun ℓ : idealLattice K L ↦ α * ((1 + ‖(ℓ : mixedSpace K)‖) ^ k)⁻¹)).trans tsum_mul_left
@@ -787,7 +787,7 @@ for every `f ∈ adelicSchwartz K` and every `N : ℕ`, there exists `C ≥ 0` s
 theorem exists_bound_adelicTheta_rpow_of_one_le (f : adelicSchwartz K) (N : ℕ) :
     ∃ C ≥ 0, ∀ c : IdeleClassGroup (𝓞 K) K, 1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ) →
       ‖adelicTheta K f c‖ ≤ C * ((ideleClassNorm c : ℝ≥0) : ℝ) ^ (-(N : ℤ)) := by
-  obtain ⟨n, fi, ff, hff, hf_eq⟩ := exists_finset_pureTensor_of_mem_adelicSchwartz K f.2
+  obtain ⟨n, fi, ff, hff, hf_eq⟩ := exists_finset_pureTensor_of_mem_adelicSchwartz K f.property
   have hterm : ∀ i : Fin n, ∃ Ci ≥ 0, ∀ c : IdeleClassGroup (𝓞 K) K,
       1 ≤ ((ideleClassNorm c : ℝ≥0) : ℝ) →
       ‖adelicTheta K ⟨adelicPureTensor K (fi i) (ff i),
@@ -815,7 +815,7 @@ theorem exists_bound_adelicTheta_rpow_of_one_le (f : adelicSchwartz K) (N : ℕ)
       (⟨adelicPureTensor K (fi i) (ff i),
         adelicPureTensor_mem_adelicSchwartz K (fi i) (hff i)⟩ : adelicSchwartz K)) Finset.univ
     have heval := congrArg (fun φ : C(IdeleClassGroup (𝓞 K) K, ℂ) ↦ φ c) hmap
-    rw [← adelicThetaLinearMap_apply, heval, ContinuousMap.coe_sum, Finset.sum_apply]
+    rw [← adelicThetaLinearMap_apply, heval, FunLike.coe_sum, Finset.sum_apply]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [adelicThetaLinearMap_apply]
   rw [hlin, Finset.sum_mul]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hCi_bound i c hc)
@@ -829,7 +829,7 @@ for every `f ∈ adelicSchwartz K` and every `N : ℕ`, there exists `C ≥ 0` s
 theorem exists_bound_adelicTheta_sub_boundary_of_le_one (f : adelicSchwartz K) (N : ℕ) :
     ∃ C ≥ 0, ∀ c : IdeleClassGroup (𝓞 K) K, ((ideleClassNorm c : ℝ≥0) : ℝ) ≤ 1 →
       ‖adelicTheta K f c -
-        ((((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).1 0 - f.1 0)‖ ≤
+        ((((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).val 0 - f.val 0)‖ ≤
       C * ((ideleClassNorm c : ℝ≥0) : ℝ) ^ (N : ℤ) := by
   obtain ⟨C, hC, hbound⟩ := exists_bound_adelicTheta_rpow_of_one_le K (adelicFourier K f) (N + 1)
   refine ⟨C, hC, fun c hc1 ↦ ?_⟩
@@ -839,7 +839,7 @@ theorem exists_bound_adelicTheta_sub_boundary_of_le_one (f : adelicSchwartz K) (
     exact one_le_inv₀ hpos |>.mpr hc1
   have hrr := adelicRiemannRoch K f c
   have hdiff : adelicTheta K f c -
-      ((((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).1 0 - f.1 0) =
+      ((((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * (adelicFourier K f).val 0 - f.val 0) =
       (((ideleClassNorm c : ℝ≥0) : ℝ)⁻¹ : ℂ) * adelicTheta K (adelicFourier K f) c⁻¹ := by
     linear_combination hrr
   rw [hdiff, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hpos]

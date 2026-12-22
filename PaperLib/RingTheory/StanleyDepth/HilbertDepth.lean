@@ -40,6 +40,11 @@ fields, and concrete non-coordinate $\mathbb{Q}[X_0, X_1]$ witnesses.
   `MvPolynomial.mvPolyGradedDepth_diagonalZRetract`,
   `MvPolynomial.not_exists_multigradedRetract_eq_diagonalZRetract`: exact evaluations and
   concrete $\mathbb{Q}[X_0, X_1]$ witnesses.
+
+## References
+
+* Adrian Popescu, *An algorithm to compute the Hilbert depth*, arXiv:1307.6084 (2013) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -90,12 +95,12 @@ theorem IsHilbertDecomposition.finrank_eq_sum {K : Type u} {σ : Type v} {G : Ty
     Module.finrank K (ℳ g) = ∑ i : Fin r, Module.finrank K ((ρ i).piece (g - s i)) := by
   obtain ⟨e, he⟩ := hH
   let ePiece : ℳ g ≃ₗ[K] (∀ i : Fin r, (ρ i).piece (g - s i)) :=
-    { toFun := fun x i ↦ ⟨e x.1 i, (he g x.1).mp x.2 i⟩
-      invFun := fun y ↦ ⟨e.symm (fun i ↦ (y i).1), (he g _).mpr fun i ↦ by simp [(y i).2]⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
+    { toFun := fun x i ↦ ⟨e x.val i, (he g x.val).mp x.property i⟩
+      invFun := fun y ↦ ⟨e.symm (fun i ↦ (y i).val), (he g _).mpr fun i ↦ by simp [(y i).property]⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
       right_inv := fun y ↦ funext fun i ↦ Subtype.ext (congrFun (e.apply_symm_apply _) i)
-      map_add' := fun x₁ x₂ ↦ funext fun i ↦ Subtype.ext (congrFun (map_add e x₁.1 x₂.1) i)
-      map_smul' := fun c x ↦ funext fun i ↦ Subtype.ext (congrFun (map_smul e c x.1) i) }
+      map_add' := fun x₁ x₂ ↦ funext fun i ↦ Subtype.ext (congrFun (map_add e x₁.val x₂.val) i)
+      map_smul' := fun c x ↦ funext fun i ↦ Subtype.ext (congrFun (map_smul e c x.val) i) }
   rw [ePiece.finrank_eq, Module.finrank_pi_fintype]
 
 /-- Hilbert depth of `ρ : Fin r → GradedAlgRetract ℛ`, defined as the graded depth of
@@ -422,7 +427,7 @@ private lemma isHilbertDecomposition_of_isRetractStanleyDecomposition {G : Type*
         have hval : ((y' i).val : MvPolynomial σ K) =
             (DirectSum.decompose ℛ ((y i).val : MvPolynomial σ K) (g - s i) : MvPolynomial σ K) :=
           TauCeti.DirectSum.map_decompose_restrict ℛ (ρ i).piece (ρ i).valLinearMap
-            (fun _ _ ↦ (ρ i).mem_piece_iff) (g - s i) (y i)
+            (fun _ _ h ↦ (ρ i).mem_piece_iff.mp h) (g - s i) (y i)
         have hsmul := DirectSum.coe_decompose_smul_add_of_right_mem ℛ ℳ
           (a := ((y i).val : MvPolynomial σ K)) (i := g - s i) (hs i)
         rw [sub_add_cancel] at hsmul
@@ -435,7 +440,7 @@ private lemma isHilbertDecomposition_of_isRetractStanleyDecomposition {G : Type*
         _ = x := by rw [hΨy]; exact DirectSum.decompose_of_mem_same ℳ hx
     have heq : y' = y := hbij.1 (hΨy'.trans hΨy.symm)
     intro i; change y i ∈ (ρ i).piece (g - s i)
-    rw [← heq]; exact (DirectSum.decompose (ρ i).piece (y i) (g - s i)).2
+    rw [← heq]; exact (DirectSum.decompose (ρ i).piece (y i) (g - s i)).property
   · have hΨ : ∑ i : Fin r, ((e x i).val : MvPolynomial σ K) • u i = x := by
       change ∑ i : Fin r, retractStanleyEval (ρ i) (u i) (e x i) = x
       rw [← hΨ_apply]; exact e.symm_apply_apply x
@@ -545,7 +550,7 @@ omit [Module (MvPolynomial σ K) M] [IsScalarTower K (MvPolynomial σ K) M] in
 $\mathbb{Z}^\sigma$-graded vector space `(M, ℳ)` with `[DirectSum.Decomposition ℳ]`. -/
 theorem multigradedHilbertDepth_le_zHilbertDepth_coarsen [DecidableEq (σ →₀ ℤ)]
     (ℳ : (σ →₀ ℤ) → Submodule K M) [DirectSum.Decomposition ℳ] :
-    multigradedHilbertDepth ℳ ≤ zHilbertDepth σ (coarsenMultigradedPiece ℳ) := by
+    multigradedHilbertDepth ℳ ≤ zHilbertDepth σ (TauCeti.coarsenGrading ℳ totalIntDegree) := by
   classical
   refine sSup_le ?_; rintro _ ⟨r, ρ, s, ⟨e, he⟩, rfl⟩
   let ρ' : Fin r → GradedAlgRetract (zGradedPiece K σ) := fun i ↦ (ρ i).coarsen
@@ -562,22 +567,19 @@ theorem multigradedHilbertDepth_le_zHilbertDepth_coarsen [DecidableEq (σ →₀
     exact iInf_congr fun i ↦ mvPolyGradedDepth_congr (emod i)
   refine hdepth ▸ IsHilbertDecomposition.le_zHilbertDepth (ρ := ρ') (s := s') ⟨e', fun d x ↦ ?_⟩
   refine ⟨fun hx i ↦ ?_, fun hx ↦ ?_⟩
-  · rw [coarsenMultigradedPiece_apply, iSup_subtype'] at hx
-    refine Submodule.iSup_induction
-      (fun a : {a : σ →₀ ℤ // totalIntDegree a = d} ↦ ℳ a.1)
-      (motive := fun z ↦ e' z i ∈ (ρ' i).piece (d - s' i)) hx
-      (fun ⟨a, ha⟩ z hz ↦ ?_) (by simp)
+  · refine TauCeti.coarsenGrading_induction hx (fun a ha z hz ↦ ?_) (by simp)
       (fun z₁ z₂ hz₁ hz₂ ↦ by rw [map_add, Pi.add_apply]; exact Submodule.add_mem _ hz₁ hz₂)
     have hmem : ((e z i).val : MvPolynomial σ K) ∈ multigradedPiece K σ (a - s i) :=
       ((ρ i).mem_piece_iff).mp ((he a z).mp hz i)
     have hdeg : totalIntDegree (a - s i) = d - s' i := by rw [map_sub, ha]
     change ((e z i).val : MvPolynomial σ K) ∈ zGradedPiece K σ (d - s' i)
     rw [← coarsenMultigradedPiece_multigradedPiece K σ, ← hdeg]
-    exact le_coarsenMultigradedPiece (multigradedPiece K σ) (a - s i) hmem
+    exact TauCeti.mem_coarsenGrading_of_mem totalIntDegree hmem
   · rw [← DirectSum.sum_support_decompose ℳ x]
     refine Submodule.sum_mem _ fun a ha_s ↦ ?_
     by_cases had : totalIntDegree a = d
-    · rw [← had]; exact le_coarsenMultigradedPiece ℳ a (DirectSum.decompose ℳ x a).2
+    · rw [← had]
+      exact TauCeti.mem_coarsenGrading_of_mem totalIntDegree (DirectSum.decompose ℳ x a).property
     · have h0 : (DirectSum.decompose ℳ x a : M) = 0 := e.injective <| funext fun i ↦ by
         have hxi : ((e x i).val : MvPolynomial σ K) ∈ zGradedPiece K σ (d - s' i) :=
           ((ρ' i).mem_piece_iff).mp (hx i)
@@ -588,12 +590,13 @@ theorem multigradedHilbertDepth_le_zHilbertDepth_coarsen [DecidableEq (σ →₀
           exact map_sum proj_i _ _
         have hpiece (b : σ →₀ ℤ) :
             e (DirectSum.decompose ℳ x b : M) i ∈ (ρ i).piece (b - s i) :=
-          (he b _).mp (DirectSum.decompose ℳ x b).2 i
+          (he b _).mp (DirectSum.decompose ℳ x b).property i
         have hval_eq : ((e (DirectSum.decompose ℳ x a : M) i).val : MvPolynomial σ K) =
             (DirectSum.decompose (multigradedPiece K σ)
               ((e x i).val : MvPolynomial σ K) (a - s i) : MvPolynomial σ K) := by
           have hrest := TauCeti.DirectSum.map_decompose_restrict (multigradedPiece K σ)
-            (ρ i).piece (ρ i).valLinearMap (fun _ _ ↦ (ρ i).mem_piece_iff) (a - s i) (e x i)
+            (ρ i).piece (ρ i).valLinearMap (fun _ _ h ↦ (ρ i).mem_piece_iff.mp h) (a - s i)
+            (e x i)
           simp only [GradedAlgRetract.valLinearMap_apply] at hrest
           rw [← hrest]
           refine congrArg (fun z : (ρ i).RetractModule ↦ (z.val : MvPolynomial σ K)) ?_
@@ -608,7 +611,7 @@ theorem multigradedHilbertDepth_le_zHilbertDepth_coarsen [DecidableEq (σ →₀
         change ((e (DirectSum.decompose ℳ x a : M) i).val : MvPolynomial σ K) = 0
         rw [hval_eq, decompose_multigradedPiece_apply]; ext α
         rw [coeff_weightedHomogeneousComponent, weight_multigradeWeight,
-          AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+          AddMonoidAlgebra.coeff_zero, _root_.zero_apply]
         split_ifs with hα
         · by_contra hc
           have hd_eq := mem_zGradedPiece_iff.mp hxi hc
@@ -742,7 +745,7 @@ noncomputable def diagonalZRetract : GradedAlgRetract (zGradedPiece ℚ (Fin 2))
   have hv₀_ne : v₀ ≠ 0 := fun h0 ↦ by
     have hc := congrArg (fun p : MvPolynomial (Fin 2) ℚ ↦ p.coeff (Finsupp.single 0 1))
       (congrArg Subtype.val h0)
-    have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single (0 : Fin 2) 1 :=
+    have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single (1 : Fin 2) 1 :=
       fun heq ↦ by have := Finsupp.single_left_injective (by norm_num) heq; omega
     simp [v₀, X, coeff_monomial, hne] at hc
   have hrange : LinearMap.range diagonalZRetract.linearPart = Submodule.span ℚ {v₀} := by
@@ -774,7 +777,7 @@ theorem not_exists_multigradedRetract_eq_diagonalZRetract :
       ρ.endomorphism = diagonalZRetract.endomorphism := by
   rintro ⟨ρ, hρ⟩
   have hX0 : ρ.endomorphism (X 0) = X 0 + X 1 := by simp [hρ, diagonalZRetract]
-  have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single (1 : Fin 2) 1 :=
+  have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single (0 : Fin 2) 1 :=
     fun heq ↦ by have := Finsupp.single_left_injective (by norm_num) heq; omega
   rcases ρ.endomorphism_X_eq_zero_or_self 0 with h0 | h1
   · have hc := congrArg (fun p : MvPolynomial (Fin 2) ℚ ↦ p.coeff (Finsupp.single 1 1))
@@ -782,7 +785,7 @@ theorem not_exists_multigradedRetract_eq_diagonalZRetract :
     simp [X, coeff_monomial, hne] at hc
   · have hc := congrArg (fun p : MvPolynomial (Fin 2) ℚ ↦ p.coeff (Finsupp.single 1 1))
       (h1.symm.trans hX0)
-    simp [X, coeff_monomial, hne] at hc
+    simp [X, coeff_monomial] at hc
 
 /-- Concrete witness: `zHilbertDepth` of `ℚ[X₀, X₁]` equals `2`. -/
 theorem zHilbertDepth_rat_fin_two : zHilbertDepth (Fin 2) (zGradedPiece ℚ (Fin 2)) = 2 := by simp

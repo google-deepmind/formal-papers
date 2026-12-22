@@ -402,8 +402,8 @@ theorem isTree_attachLeaf [Finite ι] {T : SimpleGraph ι} (hT : T.IsTree) (t₀
     exact (hreach a).symm.trans (hreach b)
   let equivEdge : (attachLeaf T t₀).edgeSet ≃ Option T.edgeSet :=
     { toFun := fun e ↦
-        if h : none ∈ e.1 then none
-        else some ⟨e.1.map (fun x ↦ x.getD t₀), by
+        if h : none ∈ e.val then none
+        else some ⟨e.val.map (fun x ↦ x.getD t₀), by
           rcases e with ⟨e, he⟩
           induction e using Sym2.ind with | _ a b =>
           cases a with
@@ -415,7 +415,7 @@ theorem isTree_attachLeaf [Finite ι] {T : SimpleGraph ι} (hT : T.IsTree) (t₀
       invFun := fun o ↦
         match o with
         | none => ⟨s(some t₀, none), show (attachLeaf T t₀).Adj (some t₀) none from rfl⟩
-        | some e => ⟨e.1.map Option.some, by
+        | some e => ⟨e.val.map Option.some, by
             rcases e with ⟨e, he⟩
             induction e using Sym2.ind with | _ x y =>
             exact he⟩

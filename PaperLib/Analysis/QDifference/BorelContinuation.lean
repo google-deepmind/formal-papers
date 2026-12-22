@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.QDifference.PureSlopeBorel
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Tactic.GCongr
@@ -49,7 +50,7 @@ private lemma exists_uniform_coeff_bound {q : ℝ} (hq : 1 < q)
   have hex : ∀ j ∈ Finset.range (L.natDegree + 1),
       ∃ p : ℝ × ℝ, 0 ≤ p.1 ∧ 0 < p.2 ∧
         ∀ s : ℕ, ‖PowerSeries.coeff s (L.coeff j : ℂ⟦X⟧)‖ ≤ p.1 * p.2 ^ s := fun j _ ↦ by
-    obtain ⟨C, A, hC, hA, hbd⟩ := (L.coeff j).2.exists_bound; exact ⟨⟨C, A⟩, hC, hA, hbd⟩
+    obtain ⟨C, A, hC, hA, hbd⟩ := (L.coeff j).property.exists_bound; exact ⟨⟨C, A⟩, hC, hA, hbd⟩
   choose f hf using hex
   have hne : (Finset.range (L.natDegree + 1)).Nonempty :=
     ⟨0, Finset.mem_range.mpr (Nat.succ_pos _)⟩
@@ -134,7 +135,7 @@ private lemma mul_mem_dirOpenSector {c : ℝ} (hc : 0 < c) {θ ε : ℝ} {ξ : �
   rw [mem_dirOpenSector_iff] at hξ ⊢
   refine ⟨mul_ne_zero (Complex.ofReal_ne_zero.mpr hc.ne') hξ.1, ?_⟩
   rw [show Complex.exp (-(θ : ℂ) * Complex.I) * ((c : ℂ) * ξ) =
-      (c : ℂ) * (Complex.exp (-(θ : ℂ) * Complex.I) * ξ) by ring, Complex.arg_real_mul _ hc]
+      (c : ℂ) * (Complex.exp (-(θ : ℂ) * Complex.I) * ξ) by ring, Complex.arg_ofReal_mul hc]
   exact hξ.2
 
 private lemma qShift_mul_mem_stepSet {q : ℝ} (hq : 1 < q) (k ℓ : ℕ+) {θ ε r₀ : ℝ} (hr₀ : 0 < r₀)

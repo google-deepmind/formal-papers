@@ -3,7 +3,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.RingTheory.MvPolynomial.Groebner.Buchberger
+import TauCeti.RingTheory.MvPolynomial.Groebner.Map
 
 /-!
 # Coordinate-Restricted Submodule Elimination and Field Base Change
@@ -28,6 +28,11 @@ Computable Buchberger certification and Gröbner completion over `ℚ` live in
 `PaperLib.RingTheory.Groebner.ComputableElimination`.
 
 All results use standard Lean axioms only.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +136,7 @@ theorem coeff_evalYZero (Q : MvPolynomial (τ ⊕ σ) R) (m : σ →₀ ℕ) :
         simp [monomial_eq]
       rw [hprod, C_mul_monomial, mul_one, coeff_monomial, coeff_monomial]
       refine if_congr ⟨fun hm ↦ by rw [hd, hm], fun hm ↦ by
-        rw [hm, Finsupp.comapDomain_mapDomain (f := Sum.inr) Sum.inr_injective]⟩ rfl rfl
+        rw [← hm, Finsupp.comapDomain_mapDomain (f := Sum.inr) Sum.inr_injective]⟩ rfl rfl
     · push Not at h0; obtain ⟨i, hi⟩ := h0
       have hprod : (d.prod fun x k ↦ Sum.elim (fun _ ↦ (0 : MvPolynomial σ R)) X x ^ k) = 0 :=
         Finset.prod_eq_zero (Finsupp.mem_support_iff.2 hi) (by simp [zero_pow hi])
@@ -139,7 +144,7 @@ theorem coeff_evalYZero (Q : MvPolynomial (τ ⊕ σ) R) (m : σ →₀ ℕ) :
       · simp
       · intro hm
         have h1 := congrArg (· (Sum.inl i)) hm
-        rw [mapDomain_inr_apply_inl] at h1; exact (hi h1).elim
+        rw [mapDomain_inr_apply_inl] at h1; exact (hi h1.symm).elim
   | add p q hp hq => simp [hp, hq]
 
 /-- Extract the degree-1-in-`Y` tuple from a polynomial `F : MvPolynomial (τ ⊕ σ) R`:
@@ -183,9 +188,9 @@ theorem coeff_extractLinear (F : MvPolynomial (τ ⊕ σ) R) (i : τ) (m : σ �
   · refine Finset.sum_congr rfl fun d _ ↦ ?_
     split_ifs with h1 h2 h2
     · rw [coeff_monomial, ite_eq_left_iff.mpr fun hne ↦
-        (hne ((sum_eq_single_add_mapDomain_iff d i m).2 h2).2).elim]
+        (hne ((sum_eq_single_add_mapDomain_iff d i m).2 h2).2.symm).elim]
     · rw [coeff_monomial, ite_eq_right_iff.mpr fun h3 ↦
-        (h2 ((sum_eq_single_add_mapDomain_iff d i m).1 ⟨h1, h3⟩)).elim]
+        (h2 ((sum_eq_single_add_mapDomain_iff d i m).1 ⟨h1, h3.symm⟩)).elim]
     · exact (h1 ((sum_eq_single_add_mapDomain_iff d i m).2 h2).1).elim
     · simp
   · rw [Finset.sum_ite_eq' F.support d₀ (fun d ↦ F.coeff d)]
@@ -222,9 +227,8 @@ theorem extractLinear_linearize [Fintype τ] (f : τ → MvPolynomial σ R) :
     · have hnot : ¬ Finsupp.single (Sum.inl j) 1 ≤
           Finsupp.single (Sum.inl i) 1 + m.mapDomain Sum.inr := fun hle ↦ by
         have h1 := hle (Sum.inl j)
-        have hne : i ≠ j := fun h ↦ hji h.symm
-        simp only [Finsupp.single_apply, ↓reduceIte, Finsupp.add_apply, Sum.inl.injEq,
-          hne, mapDomain_inr_apply_inl] at h1
+        simp only [Finsupp.single_apply, ↓reduceIte, add_apply, Sum.inl.injEq,
+          hji, mapDomain_inr_apply_inl] at h1
         omega
       simp [hji, hnot]
   simp [hsingle]
@@ -255,14 +259,14 @@ theorem extractLinear_mul_of_evalYZero_eq_zero (Q H : MvPolynomial (τ ⊕ σ) R
     exact Finset.sum_congr rfl fun p _ ↦ by simp [φ, coeff_evalYZero, coeff_extractLinear]
   · refine Finset.sum_subset hsub fun q hq hqnot ↦ ?_
     rw [Finset.mem_antidiagonal] at hq
-    have hq_inl : ∀ j : τ, q.1 (Sum.inl j) + q.2 (Sum.inl j) = if i = j then 1 else 0 := fun j ↦ by
-      simpa [Finsupp.add_apply, Finsupp.single_apply, mapDomain_inr_apply_inl] using
+    have hq_inl : ∀ j : τ, q.1 (Sum.inl j) + q.2 (Sum.inl j) = if j = i then 1 else 0 := fun j ↦ by
+      simpa [add_apply, Finsupp.single_apply, mapDomain_inr_apply_inl] using
         congrArg (· (Sum.inl j)) hq
     by_cases h2i : q.2 (Sum.inl i) = 0
     · have h2_eq : q.2 = (q.2.comapDomain Sum.inr Sum.inr_injective.injOn).mapDomain Sum.inr := by
         ext (j | s)
         · rw [mapDomain_inr_apply_inl]
-          by_cases hij : i = j
+          by_cases hij : j = i
           · subst hij; exact h2i
           · have := hq_inl j; simp [hij] at this; omega
         · rw [mapDomain_inr_apply, Finsupp.comapDomain_apply]
@@ -275,14 +279,14 @@ theorem extractLinear_mul_of_evalYZero_eq_zero (Q H : MvPolynomial (τ ⊕ σ) R
           congrArg (· (Sum.inr s)) hq
       · ext (j | s)
         · simp only [φ, mapDomain_inr_apply_inl]
-          by_cases hij : i = j
+          by_cases hij : j = i
           · subst hij; omega
           · have := hq_inl j; simp [hij] at this; omega
         · simp [φ, a, mapDomain_inr_apply]
       · ext (j | s)
-        · simp only [φ, Finsupp.add_apply, Finsupp.single_apply, Sum.inl.injEq,
+        · simp only [φ, add_apply, Finsupp.single_apply, Sum.inl.injEq,
             mapDomain_inr_apply_inl, add_zero]
-          by_cases hij : i = j
+          by_cases hij : j = i
           · subst hij; simp only [↓reduceIte]; omega
           · have := hq_inl j; simp [hij] at this; simp [hij]; omega
         · simp [φ, b, mapDomain_inr_apply]
@@ -411,10 +415,10 @@ private lemma extractLinear_rename_partitionVarEquiv_symm {τ₁ τ₂ : Type*}
   cases hei : e i with
   | inl i₁ =>
     simp only [Sum.elim_inl]
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     refine coeff_rename_eq_zero _ _ _ fun d hd ↦ ?_
     have h1 := congrArg (· (Sum.inl i)) hd
-    simp only [Finsupp.add_apply, Finsupp.single_apply, ↓reduceIte,
+    simp only [add_apply, Finsupp.single_apply, ↓reduceIte,
       mapDomain_inr_apply_inl, add_zero] at h1
     rw [Finsupp.mapDomain_of_notMem_range] at h1
     · omega
@@ -439,7 +443,7 @@ theorem restrictedSubmodule_span_eq_span_extractLinear {τ₁ τ₂ : Type*}
     [Fintype τ] (e : τ ≃ τ₁ ⊕ τ₂)
     (S : Set (τ → MvPolynomial σ R)) (H : Set (MvPolynomial (τ₂ ⊕ σ) R))
     (hH : (Ideal.span (rename (partitionVarEquiv (σ := σ) e) '' (linearize '' S))).comap
-        (rename Sum.inr) = Ideal.span H) :
+        (rename Sum.inr).toRingHom = Ideal.span H) :
     restrictedSubmodule e (Submodule.span (MvPolynomial σ R) S) =
       Submodule.span (MvPolynomial σ R) (extractLinear '' H) := by
   have _ : Finite τ₂ := Finite.of_injective (fun i₂ : τ₂ ↦ e.symm (Sum.inr i₂))
@@ -477,8 +481,9 @@ theorem restrictedSubmodule_span_eq_span_extractLinear {τ₁ τ₂ : Type*}
   · intro f hf
     rw [mem_restrictedSubmodule_iff, mem_span_iff_linearize_mem_ideal_span] at hf
     have h1 : rename Sum.inr (linearize f) ∈ Ideal.span (rename φ '' (linearize '' S)) := by
-      rw [← rename_partitionVarEquiv_linearize_extend e f, ← Ideal.map_span]
-      exact Ideal.mem_map_of_mem (rename φ) hf
+      rw [← rename_partitionVarEquiv_linearize_extend e f]
+      exact (Ideal.map_span (rename φ).toRingHom (linearize '' S)).symm ▸
+        Ideal.mem_map_of_mem (rename φ).toRingHom hf
     have h3 := extractLinear_mem_span_of_mem_ideal_span heval_H
       (hH ▸ Ideal.mem_comap.2 h1)
     rwa [extractLinear_linearize] at h3
@@ -497,48 +502,14 @@ section FieldBaseChange
 
 open MonomialOrder
 
-private lemma finsupp_mapDomain_apply_of_inj {α β M : Type*} [AddCommMonoid M] {f : α → β}
-    (hf : Function.Injective f) (c : α →₀ M) (a : α) : (c.mapDomain f) (f a) = c a := by
-  simpa using congrArg (· a) (Finsupp.comapDomain_mapDomain (f := f) hf c)
-
 /-- Base change of Gröbner bases along any ring homomorphism `φ : k →+* K` between fields: if `G`
 is an `m`-Gröbner basis of `Ideal.span G` over `k`, then `map φ '' G` is an `m`-Gröbner basis of
 `Ideal.span (map φ '' G)` over `K`. -/
 theorem isGroebnerBasis_map_of_field {σ k K : Type*} [Field k] [Field K] (m : MonomialOrder σ)
     (φ : k →+* K) {G : Set (MvPolynomial σ k)} (hG : m.IsGroebnerBasis G (Ideal.span G)) :
-    m.IsGroebnerBasis (MvPolynomial.map φ '' G) (Ideal.span (MvPolynomial.map φ '' G)) := by
-  classical
-  have hφ := φ.injective
-  refine m.isGroebnerBasis_span_of_isRemainder_sPolynomial_zero
-    (fun _ _ hg0 ↦ m.isUnit_leadingCoeff.2 hg0) ?_
-  rintro _ ⟨g₁, hg₁, rfl⟩ _ ⟨g₂, hg₂, rfl⟩
-  rw [m.sPolynomial_map_of_injective hφ]
-  obtain ⟨c, hc_eq, hc_deg⟩ := (hG.isRemainder_sPolynomial_zero hg₁ hg₂).exists_linearCombination
-  rw [add_zero] at hc_eq; rw [m.isRemainder_iff]
-  let fMap : G → ↥(MvPolynomial.map φ '' G) := fun b ↦ ⟨MvPolynomial.map φ b.1, b.1, b.2, rfl⟩
-  have hmap_inj : Function.Injective fMap := fun _ _ h ↦
-    Subtype.ext (MvPolynomial.map_injective φ hφ (congrArg Subtype.val h))
-  refine ⟨⟨(c.mapDomain fMap).mapRange (MvPolynomial.map φ) (map_zero _), ?_, ?_⟩, by simp⟩
-  · rw [add_zero, hc_eq, Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
-      Finsupp.sum, Finsupp.sum, map_sum]
-    have hsupp : ((c.mapDomain fMap).mapRange (MvPolynomial.map φ) (map_zero _)).support =
-        c.support.image fMap := by
-      ext b; simp only [Finsupp.mem_support_iff, Finsupp.mapRange_apply, Finset.mem_image]
-      constructor
-      · intro hb; rcases b.2 with ⟨x, hx, hxb⟩
-        have hb_eq : b = fMap ⟨x, hx⟩ := Subtype.ext hxb.symm
-        rw [hb_eq, finsupp_mapDomain_apply_of_inj hmap_inj] at hb
-        exact ⟨⟨x, hx⟩, fun h0 ↦ hb (by simp [h0]), hb_eq.symm⟩
-      · rintro ⟨x, hx, rfl⟩; rw [finsupp_mapDomain_apply_of_inj hmap_inj]
-        exact fun h0 ↦ hx ((map_eq_zero_iff _ (MvPolynomial.map_injective φ hφ)).1 h0)
-    rw [hsupp, Finset.sum_image (fun _ _ _ _ h ↦ hmap_inj h)]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [Finsupp.mapRange_apply, finsupp_mapDomain_apply_of_inj hmap_inj]
-    simp [fMap, smul_eq_mul]
-  · intro b; rcases b.2 with ⟨x, hx, hxb⟩
-    have hb_eq : b = fMap ⟨x, hx⟩ := Subtype.ext hxb.symm
-    rw [hb_eq, Finsupp.mapRange_apply, finsupp_mapDomain_apply_of_inj hmap_inj]
-    simpa [fMap, m.withBotDegree_map_of_injective hφ] using hc_deg ⟨x, hx⟩
+    m.IsGroebnerBasis (MvPolynomial.map φ '' G) (Ideal.span (MvPolynomial.map φ '' G)) :=
+  (Ideal.map_span (MvPolynomial.map φ) G).symm ▸
+    hG.map φ.injective fun _ _ hg0 ↦ m.isUnit_leadingCoeff.2 hg0
 
 end FieldBaseChange
 

@@ -59,6 +59,12 @@ standard Lean axioms.
   coordinate parity, exact pairwise row-sum weight identity, strict weight-increase criterion,
   and the inductive coset weight lower bound
   $\mathrm{wt}(g_i + \sum_{h \in H} g_h) \ge 2^{\mathrm{popcount}(i)}$ for $H \subseteq (i, 2^n)$.
+
+## References
+
+* Andreas Zunker, Marvin Geiselhart, Lucas Johannsen, Claus Kestel, Stephan ten Brink, et al.,
+  *Row-Merged Polar Codes: Analysis, Design and Decoder Implementation*, arXiv:2312.14749 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,17 +137,17 @@ theorem arikanKernel_isLowerTriangular : arikanKernel.IsLowerTriangular := by
 $(i, j)$ entry equals $1$ if and only if the binary support of $j$ is contained in the binary
 support of $i$ (`Nat.ldiff j.1 i.1 = 0`). -/
 def polarTransformMatrix (n : ℕ) : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) (ZMod 2) :=
-  Matrix.of fun i j ↦ if Nat.ldiff j.1 i.1 = 0 then 1 else 0
+  Matrix.of fun i j ↦ if Nat.ldiff j.val i.val = 0 then 1 else 0
 
 /-- Definitional expansion of `InformationTheory.polarTransformMatrix`. -/
 theorem polarTransformMatrix_def (n : ℕ) :
-    polarTransformMatrix n = Matrix.of fun i j ↦ if Nat.ldiff j.1 i.1 = 0 then 1 else 0 :=
+    polarTransformMatrix n = Matrix.of fun i j ↦ if Nat.ldiff j.val i.val = 0 then 1 else 0 :=
   (rfl)
 
 /-- Entrywise evaluation of `InformationTheory.polarTransformMatrix`. -/
 @[grind =]
 theorem polarTransformMatrix_apply (n : ℕ) (i j : Fin (2 ^ n)) :
-    polarTransformMatrix n i j = if Nat.ldiff j.1 i.1 = 0 then 1 else 0 :=
+    polarTransformMatrix n i j = if Nat.ldiff j.val i.val = 0 then 1 else 0 :=
   (rfl)
 
 private theorem ldiff_eq_zero_iff_equivBitIndices_subset {a b : ℕ} :
@@ -161,7 +167,7 @@ private theorem equivBitIndices_le_of_subset {a b : ℕ}
 $j$ is a subset of the binary support of $i$. -/
 theorem polarTransformMatrix_eq_one_iff {n : ℕ} {i j : Fin (2 ^ n)} :
     polarTransformMatrix n i j = 1 ↔
-      Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices i.1 := by
+      Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices i.val := by
   rw [polarTransformMatrix_apply, ← ldiff_eq_zero_iff_equivBitIndices_subset]
   split_ifs with h
   · exact iff_of_true rfl h
@@ -171,7 +177,7 @@ theorem polarTransformMatrix_eq_one_iff {n : ℕ} {i j : Fin (2 ^ n)} :
 is also a set bit of $i$. -/
 theorem polarTransformMatrix_eq_one_iff_testBit {n : ℕ} {i j : Fin (2 ^ n)} :
     polarTransformMatrix n i j = 1 ↔
-      ∀ k : ℕ, j.1.testBit k = true → i.1.testBit k = true := by
+      ∀ k : ℕ, j.val.testBit k = true → i.val.testBit k = true := by
   rw [polarTransformMatrix_eq_one_iff, Finset.subset_iff]
   simp [Finset.equivBitIndices_apply]
 
@@ -179,7 +185,7 @@ theorem polarTransformMatrix_eq_one_iff_testBit {n : ℕ} {i j : Fin (2 ^ n)} :
 $j$ is not contained in the binary support of $i$. -/
 theorem polarTransformMatrix_eq_zero_iff {n : ℕ} {i j : Fin (2 ^ n)} :
     polarTransformMatrix n i j = 0 ↔
-      ¬ Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices i.1 := by
+      ¬ Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices i.val := by
   rw [polarTransformMatrix_apply, ← ldiff_eq_zero_iff_equivBitIndices_subset]
   split_ifs with h
   · exact iff_of_false one_ne_zero (not_not.mpr h)
@@ -229,16 +235,16 @@ theorem polarTransformRow_apply (n : ℕ) (i j : Fin (2 ^ n)) :
 $\mathrm{Fin}(2^n) \times \mathrm{Fin}\, 2 \simeq \mathrm{Fin}(2^{n+1})$ sending
 $(i, a) \mapsto 2 i + a$. -/
 def finProdTwoEquiv (n : ℕ) : Fin (2 ^ n) × Fin 2 ≃ Fin (2 ^ (n + 1)) where
-  toFun p := ⟨2 * p.1.1 + p.2.1, by
-    have h1 := p.1.2
-    have h2 := p.2.2
+  toFun p := ⟨2 * p.1.val + p.2.val, by
+    have h1 := p.1.isLt
+    have h2 := p.2.isLt
     rw [pow_succ']
     omega⟩
-  invFun k := (⟨k.1 / 2, by
-    have hk : k.1 < 2 * 2 ^ n := by rw [← pow_succ']; exact k.2
-    omega⟩, ⟨k.1 % 2, by omega⟩)
+  invFun k := (⟨k.val / 2, by
+    have hk : k.val < 2 * 2 ^ n := by rw [← pow_succ']; exact k.isLt
+    omega⟩, ⟨k.val % 2, by omega⟩)
   left_inv := fun ⟨i, a⟩ ↦ by
-    have ha := a.2
+    have ha := a.isLt
     ext <;> simp <;> omega
   right_inv k := by
     ext
@@ -248,37 +254,37 @@ def finProdTwoEquiv (n : ℕ) : Fin (2 ^ n) × Fin 2 ≃ Fin (2 ^ (n + 1)) where
 /-- Evaluation of `InformationTheory.finProdTwoEquiv` on $(i, a)$. -/
 @[simp, grind =]
 theorem finProdTwoEquiv_apply (n : ℕ) (p : Fin (2 ^ n) × Fin 2) :
-    (finProdTwoEquiv n p).1 = 2 * p.1.1 + p.2.1 :=
+    (finProdTwoEquiv n p).val = 2 * p.1.val + p.2.val :=
   (rfl)
 
 /-- Evaluation of `(InformationTheory.finProdTwoEquiv n).symm` on $k$. -/
 @[simp, grind =]
 theorem finProdTwoEquiv_symm_apply (n : ℕ) (k : Fin (2 ^ (n + 1))) :
     (finProdTwoEquiv n).symm k =
-      (⟨k.1 / 2, by
-        have hk : k.1 < 2 * 2 ^ n := by rw [← pow_succ']; exact k.2
+      (⟨k.val / 2, by
+        have hk : k.val < 2 * 2 ^ n := by rw [← pow_succ']; exact k.isLt
         omega⟩,
-       ⟨k.1 % 2, by omega⟩) :=
+       ⟨k.val % 2, by omega⟩) :=
   (rfl)
 
 /-- Most-significant-bit dyadic index equivalence
 $\mathrm{Fin}\, 2 \times \mathrm{Fin}(2^n) \simeq \mathrm{Fin}(2^{n+1})$ sending
 $(a, i) \mapsto 2^n a + i$. -/
 def twoProdFinEquiv (n : ℕ) : Fin 2 × Fin (2 ^ n) ≃ Fin (2 ^ (n + 1)) where
-  toFun p := ⟨2 ^ n * p.1.1 + p.2.1, by
-    have h1 : p.1.1 + 1 ≤ 2 := p.1.2
-    have h2 : p.2.1 < 2 ^ n := p.2.2
+  toFun p := ⟨2 ^ n * p.1.val + p.2.val, by
+    have h1 : p.1.val + 1 ≤ 2 := p.1.isLt
+    have h2 : p.2.val < 2 ^ n := p.2.isLt
     calc
-      2 ^ n * p.1.1 + p.2.1 < 2 ^ n * p.1.1 + 2 ^ n := by omega
-      _ = 2 ^ n * (p.1.1 + 1) := by ring
+      2 ^ n * p.1.val + p.2.val < 2 ^ n * p.1.val + 2 ^ n := by omega
+      _ = 2 ^ n * (p.1.val + 1) := by ring
       _ ≤ 2 ^ n * 2 := Nat.mul_le_mul_left (2 ^ n) h1
       _ = 2 ^ (n + 1) := by rw [pow_succ]⟩
-  invFun k := (⟨k.1 / 2 ^ n, by
-    have hk : k.1 < 2 ^ n * 2 := by rw [← pow_succ]; exact k.2
+  invFun k := (⟨k.val / 2 ^ n, by
+    have hk : k.val < 2 ^ n * 2 := by rw [← pow_succ]; exact k.isLt
     exact Nat.div_lt_of_lt_mul hk⟩,
-    ⟨k.1 % 2 ^ n, Nat.mod_lt _ (Nat.two_pow_pos n)⟩)
+    ⟨k.val % 2 ^ n, Nat.mod_lt _ (Nat.two_pow_pos n)⟩)
   left_inv := fun ⟨a, i⟩ ↦ by
-    have hi := i.2
+    have hi := i.isLt
     have hpos : 0 < 2 ^ n := Nat.two_pow_pos n
     ext
     · dsimp
@@ -288,31 +294,31 @@ def twoProdFinEquiv (n : ℕ) : Fin 2 × Fin (2 ^ n) ≃ Fin (2 ^ (n + 1)) where
   right_inv k := by
     ext
     dsimp
-    exact Nat.div_add_mod k.1 (2 ^ n)
+    exact Nat.div_add_mod k.val (2 ^ n)
 
 /-- Evaluation of `InformationTheory.twoProdFinEquiv` on $(a, i)$. -/
 @[simp, grind =]
 theorem twoProdFinEquiv_apply (n : ℕ) (p : Fin 2 × Fin (2 ^ n)) :
-    (twoProdFinEquiv n p).1 = 2 ^ n * p.1.1 + p.2.1 :=
+    (twoProdFinEquiv n p).val = 2 ^ n * p.1.val + p.2.val :=
   (rfl)
 
 /-- Evaluation of `(InformationTheory.twoProdFinEquiv n).symm` on $k$. -/
 @[simp, grind =]
 theorem twoProdFinEquiv_symm_apply (n : ℕ) (k : Fin (2 ^ (n + 1))) :
     (twoProdFinEquiv n).symm k =
-      (⟨k.1 / 2 ^ n, by
-        have hk : k.1 < 2 ^ n * 2 := by rw [← pow_succ]; exact k.2
+      (⟨k.val / 2 ^ n, by
+        have hk : k.val < 2 ^ n * 2 := by rw [← pow_succ]; exact k.isLt
         exact Nat.div_lt_of_lt_mul hk⟩,
-       ⟨k.1 % 2 ^ n, Nat.mod_lt _ (Nat.two_pow_pos n)⟩) :=
+       ⟨k.val % 2 ^ n, Nat.mod_lt _ (Nat.two_pow_pos n)⟩) :=
   (rfl)
 
 private theorem two_mul_add_eq_bit (m : ℕ) (a : Fin 2) :
-    2 * m + a.1 = Nat.bit (decide (a.1 = 1)) m := by
+    2 * m + a.val = Nat.bit (decide (a.val = 1)) m := by
   fin_cases a <;> rfl
 
 private theorem ldiff_two_mul_add_eq_zero_iff (x y : ℕ) (a b : Fin 2) :
-    Nat.ldiff (2 * y + b.1) (2 * x + a.1) = 0 ↔
-      Nat.ldiff y x = 0 ∧ ¬ (a.1 = 0 ∧ b.1 = 1) := by
+    Nat.ldiff (2 * y + b.val) (2 * x + a.val) = 0 ↔
+      Nat.ldiff y x = 0 ∧ ¬ (a.val = 0 ∧ b.val = 1) := by
   rw [two_mul_add_eq_bit y b, two_mul_add_eq_bit x a]
   constructor
   · intro h
@@ -340,7 +346,7 @@ theorem polarTransformMatrix_succ_submatrix_finProdTwoEquiv (n : ℕ) :
   ext ⟨i, a⟩ ⟨j, b⟩
   simp only [submatrix_apply, polarTransformMatrix_apply, finProdTwoEquiv_apply,
     kroneckerMap_apply, arikanKernel_apply, ldiff_two_mul_add_eq_zero_iff]
-  fin_cases a <;> fin_cases b <;> by_cases h1 : Nat.ldiff j.1 i.1 = 0 <;> simp [h1]
+  fin_cases a <;> fin_cases b <;> by_cases h1 : Nat.ldiff j.val i.val = 0 <;> simp [h1]
 
 private theorem notMem_equivBitIndices_of_lt_two_pow {x n : ℕ} (hx : x < 2 ^ n) {k : ℕ}
     (hk : n ≤ k) : k ∉ Finset.equivBitIndices x := by
@@ -367,19 +373,19 @@ theorem polarTransformMatrix_succ_submatrix_twoProdFinEquiv (n : ℕ) :
   ext ⟨a, i⟩ ⟨b, j⟩
   simp only [submatrix_apply, polarTransformMatrix_apply, twoProdFinEquiv_apply,
     kroneckerMap_apply, arikanKernel_apply, ldiff_eq_zero_iff_equivBitIndices_subset]
-  have hi : n ∉ Finset.equivBitIndices i.1 := notMem_equivBitIndices_of_lt_two_pow i.2 le_rfl
-  have hj : n ∉ Finset.equivBitIndices j.1 := notMem_equivBitIndices_of_lt_two_pow j.2 le_rfl
+  have hi : n ∉ Finset.equivBitIndices i.val := notMem_equivBitIndices_of_lt_two_pow i.isLt le_rfl
+  have hj : n ∉ Finset.equivBitIndices j.val := notMem_equivBitIndices_of_lt_two_pow j.isLt le_rfl
   fin_cases a <;> fin_cases b
   · simp
-  · have hnot : ¬ Finset.equivBitIndices (2 ^ n + j.1) ⊆ Finset.equivBitIndices i.1 := by
-      rw [equivBitIndices_two_pow_add_of_lt j.2]
+  · have hnot : ¬ Finset.equivBitIndices (2 ^ n + j.val) ⊆ Finset.equivBitIndices i.val := by
+      rw [equivBitIndices_two_pow_add_of_lt j.isLt]
       intro hsub
       exact hi (hsub (Finset.mem_insert_self n _))
     simp only [Nat.mul_zero, zero_add, Nat.mul_one, and_self, ↓reduceIte, zero_mul]
     exact ite_eq_right_iff.mpr fun h ↦ (hnot h).elim
-  · have hiff : Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices (2 ^ n + i.1) ↔
-        Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices i.1 := by
-      rw [equivBitIndices_two_pow_add_of_lt i.2]
+  · have hiff : Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices (2 ^ n + i.val) ↔
+        Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices i.val := by
+      rw [equivBitIndices_two_pow_add_of_lt i.isLt]
       constructor
       · intro hsub k hk
         rcases Finset.mem_insert.mp (hsub hk) with rfl | hki
@@ -388,9 +394,9 @@ theorem polarTransformMatrix_succ_submatrix_twoProdFinEquiv (n : ℕ) :
       · exact fun hsub ↦ hsub.trans (Finset.subset_insert n _)
     simp only [Nat.mul_zero, zero_add, Nat.mul_one, one_ne_zero, false_and, ↓reduceIte, one_mul]
     split_ifs <;> tauto
-  · have hiff : Finset.equivBitIndices (2 ^ n + j.1) ⊆ Finset.equivBitIndices (2 ^ n + i.1) ↔
-        Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices i.1 := by
-      rw [equivBitIndices_two_pow_add_of_lt j.2, equivBitIndices_two_pow_add_of_lt i.2]
+  · have hiff : Finset.equivBitIndices (2 ^ n + j.val) ⊆ Finset.equivBitIndices (2 ^ n + i.val) ↔
+        Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices i.val := by
+      rw [equivBitIndices_two_pow_add_of_lt j.isLt, equivBitIndices_two_pow_add_of_lt i.isLt]
       constructor
       · intro hsub k hk
         rcases Finset.mem_insert.mp (hsub (Finset.mem_insert_of_mem hk)) with rfl | hki
@@ -455,9 +461,9 @@ theorem polarTransformRow_linearIndependent (n : ℕ) :
 /-- The Hamming weight of the $i$-th row $g_i$ of $G_{2^n}$ equals $2^{\mathrm{popcount}(i)}$. -/
 @[simp, grind =]
 theorem hammingNorm_polarTransformRow (n : ℕ) (i : Fin (2 ^ n)) :
-    hammingNorm (polarTransformRow n i) = 2 ^ i.1.popcount := by
+    hammingNorm (polarTransformRow n i) = 2 ^ i.val.popcount := by
   rw [hammingNorm, Nat.popcount_def, ← Finset.card_powerset]
-  refine Finset.card_bij (fun (j : Fin (2 ^ n)) _ ↦ Finset.equivBitIndices j.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun (j : Fin (2 ^ n)) _ ↦ Finset.equivBitIndices j.val) ?_ ?_ ?_
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, polarTransformRow_apply,
       polarTransformMatrix_apply, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
@@ -469,11 +475,11 @@ theorem hammingNorm_polarTransformRow (n : ℕ) (i : Fin (2 ^ n)) :
   · intro s hs
     rw [Finset.mem_powerset] at hs
     have hlt : Finset.equivBitIndices.symm s < 2 ^ n := by
-      have hle : Finset.equivBitIndices.symm s ≤ i.1 := by
+      have hle : Finset.equivBitIndices.symm s ≤ i.val := by
         simpa using equivBitIndices_le_of_subset
           (by simpa using hs :
-            Finset.equivBitIndices (Finset.equivBitIndices.symm s) ⊆ Finset.equivBitIndices i.1)
-      exact hle.trans_lt i.2
+            Finset.equivBitIndices (Finset.equivBitIndices.symm s) ⊆ Finset.equivBitIndices i.val)
+      exact hle.trans_lt i.isLt
     refine ⟨⟨Finset.equivBitIndices.symm s, hlt⟩, ?_,
       Finset.equivBitIndices.apply_symm_apply s⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, polarTransformRow_apply,
@@ -492,7 +498,7 @@ theorem polarTransformRow_zero (n : ℕ) :
     exact polarTransformMatrix_diag n 0
   · rw [Pi.single_eq_of_ne hj, polarTransformMatrix_eq_zero_iff]
     intro hsub
-    have h0 : Finset.equivBitIndices (0 : Fin (2 ^ n)).1 = ∅ := by
+    have h0 : Finset.equivBitIndices (0 : Fin (2 ^ n)).val = ∅ := by
       change Finset.equivBitIndices 0 = ∅
       simp
     rw [h0, Finset.subset_empty, ← h0, Finset.equivBitIndices.injective.eq_iff] at hsub
@@ -508,7 +514,7 @@ theorem polarTransformRow_last (n : ℕ) :
   intro k hk
   rw [Finset.mem_range]
   by_contra hnk
-  exact notMem_equivBitIndices_of_lt_two_pow j.2 (Nat.le_of_not_lt hnk) hk
+  exact notMem_equivBitIndices_of_lt_two_pow j.isLt (Nat.le_of_not_lt hnk) hk
 
 private theorem sum_zmod_two_eq_cast_hammingNorm {ι : Type*} [Fintype ι] (v : ι → ZMod 2) :
     ∑ j : ι, v j = (hammingNorm v : ZMod 2) := by
@@ -535,7 +541,7 @@ theorem sum_polarTransformRow (n : ℕ) (i : Fin (2 ^ n)) :
   · subst hi
     change (0 : ZMod 2) ^ (0 : ℕ).popcount = 1
     simp
-  · have hpop : i.1.popcount ≠ 0 := by
+  · have hpop : i.val.popcount ≠ 0 := by
       rw [ne_eq, Nat.popcount_eq_zero_iff]
       exact fun h ↦ hi (Fin.ext h)
     exact zero_pow hpop
@@ -586,24 +592,24 @@ private theorem hammingNorm_add_add_two_mul_mul {ι : Type*} [Fintype ι] (u v :
 their bitwise conjunction $i \mathbin{\&} k$. -/
 theorem polarTransformRow_mul (n : ℕ) (i k : Fin (2 ^ n)) :
     polarTransformRow n i * polarTransformRow n k =
-      polarTransformRow n ⟨i.1 &&& k.1, Nat.and_le_left.trans_lt i.2⟩ := by
+      polarTransformRow n ⟨i.val &&& k.val, Nat.and_le_left.trans_lt i.isLt⟩ := by
   ext j
   simp only [Pi.mul_apply, polarTransformRow_apply]
-  by_cases hi : Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices i.1
-  · by_cases hk : Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices k.1
+  by_cases hi : Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices i.val
+  · by_cases hk : Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices k.val
     · rw [polarTransformMatrix_eq_one_iff.mpr hi, polarTransformMatrix_eq_one_iff.mpr hk,
         polarTransformMatrix_eq_one_iff.mpr, mul_one]
-      change Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices (i.1 &&& k.1)
+      change Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices (i.val &&& k.val)
       rw [Finset.equivBitIndices_land, Finset.subset_inter_iff]
       exact ⟨hi, hk⟩
     · rw [polarTransformMatrix_eq_zero_iff.mpr hk, mul_zero,
         polarTransformMatrix_eq_zero_iff.mpr]
-      change ¬ Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices (i.1 &&& k.1)
+      change ¬ Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices (i.val &&& k.val)
       rw [Finset.equivBitIndices_land, Finset.subset_inter_iff]
       exact fun h ↦ hk h.2
   · rw [polarTransformMatrix_eq_zero_iff.mpr hi, zero_mul,
       polarTransformMatrix_eq_zero_iff.mpr]
-    change ¬ Finset.equivBitIndices j.1 ⊆ Finset.equivBitIndices (i.1 &&& k.1)
+    change ¬ Finset.equivBitIndices j.val ⊆ Finset.equivBitIndices (i.val &&& k.val)
     rw [Finset.equivBitIndices_land, Finset.subset_inter_iff]
     exact fun h ↦ hi h.1
 
@@ -612,12 +618,12 @@ $\mathrm{wt}(g_i + g_k) = 2^{\mathrm{popcount}(i)} + 2^{\mathrm{popcount}(k)}
   - 2^{\mathrm{popcount}(i \,\&\, k) + 1}$. -/
 theorem hammingNorm_polarTransformRow_add (n : ℕ) (i k : Fin (2 ^ n)) :
     hammingNorm (polarTransformRow n i + polarTransformRow n k) =
-      2 ^ i.1.popcount + 2 ^ k.1.popcount - 2 ^ ((i.1 &&& k.1).popcount + 1) := by
+      2 ^ i.val.popcount + 2 ^ k.val.popcount - 2 ^ ((i.val &&& k.val).popcount + 1) := by
   have hident := hammingNorm_add_add_two_mul_mul (polarTransformRow n i) (polarTransformRow n k)
   rw [polarTransformRow_mul, hammingNorm_polarTransformRow, hammingNorm_polarTransformRow,
     hammingNorm_polarTransformRow] at hident
   dsimp only at hident
-  have hmul : 2 * 2 ^ (i.1 &&& k.1).popcount = 2 ^ ((i.1 &&& k.1).popcount + 1) := by
+  have hmul : 2 * 2 ^ (i.val &&& k.val).popcount = 2 ^ ((i.val &&& k.val).popcount + 1) := by
     rw [pow_succ']
   omega
 
@@ -626,26 +632,26 @@ least two $1$-bits outside the binary support of $i$ (`2 ≤ (Nat.ldiff k.1 i.1)
 theorem lt_hammingNorm_polarTransformRow_add_iff {n : ℕ} (i k : Fin (2 ^ n)) :
     hammingNorm (polarTransformRow n i) <
       hammingNorm (polarTransformRow n i + polarTransformRow n k) ↔
-      2 ≤ (Nat.ldiff k.1 i.1).popcount := by
+      2 ≤ (Nat.ldiff k.val i.val).popcount := by
   have hident := hammingNorm_add_add_two_mul_mul (polarTransformRow n i) (polarTransformRow n k)
   rw [polarTransformRow_mul, hammingNorm_polarTransformRow, hammingNorm_polarTransformRow,
     hammingNorm_polarTransformRow] at hident
   dsimp only at hident
   rw [hammingNorm_polarTransformRow]
-  have hpop : (Nat.ldiff k.1 i.1).popcount + (i.1 &&& k.1).popcount = k.1.popcount := by
+  have hpop : (Nat.ldiff k.val i.val).popcount + (i.val &&& k.val).popcount = k.val.popcount := by
     rw [Nat.and_comm]
-    exact Nat.popcount_ldiff_add_popcount_land k.1 i.1
-  have hpow : 2 * 2 ^ (i.1 &&& k.1).popcount = 2 ^ ((i.1 &&& k.1).popcount + 1) := by
+    exact Nat.popcount_ldiff_add_popcount_land k.val i.val
+  have hpow : 2 * 2 ^ (i.val &&& k.val).popcount = 2 ^ ((i.val &&& k.val).popcount + 1) := by
     rw [pow_succ']
   constructor
   · intro hlt
-    have hpow_lt : 2 ^ ((i.1 &&& k.1).popcount + 1) < 2 ^ k.1.popcount := by omega
-    have hexp_lt : (i.1 &&& k.1).popcount + 1 < k.1.popcount :=
+    have hpow_lt : 2 ^ ((i.val &&& k.val).popcount + 1) < 2 ^ k.val.popcount := by omega
+    have hexp_lt : (i.val &&& k.val).popcount + 1 < k.val.popcount :=
       (Nat.pow_lt_pow_iff_right (by omega)).mp hpow_lt
     omega
   · intro hge
-    have hexp_lt : (i.1 &&& k.1).popcount + 1 < k.1.popcount := by omega
-    have hpow_lt : 2 ^ ((i.1 &&& k.1).popcount + 1) < 2 ^ k.1.popcount :=
+    have hexp_lt : (i.val &&& k.val).popcount + 1 < k.val.popcount := by omega
+    have hpow_lt : 2 ^ ((i.val &&& k.val).popcount + 1) < 2 ^ k.val.popcount :=
       (Nat.pow_lt_pow_iff_right (by omega)).mpr hexp_lt
     omega
 
@@ -740,7 +746,7 @@ private theorem sum_finset_finProdTwoEquiv {M : Type*} [AddCommMonoid M] (n : �
 $\mathrm{wt}(g_i) = 2^{\mathrm{popcount}(i)}$. -/
 theorem hammingNorm_polarTransformRow_add_sum_ge {n : ℕ} {i : Fin (2 ^ n)}
     {H : Finset (Fin (2 ^ n))} (hH : ∀ h ∈ H, i < h) :
-    2 ^ i.1.popcount ≤
+    2 ^ i.val.popcount ≤
       hammingNorm (polarTransformRow n i + ∑ h ∈ H, polarTransformRow n h) := by
   classical
   induction n with
@@ -777,11 +783,11 @@ theorem hammingNorm_polarTransformRow_add_sum_ge {n : ℕ} {i : Fin (2 ^ n)}
         by_cases h0 : finProdTwoEquiv n (r, 0) ∈ H <;>
           by_cases h1 : finProdTwoEquiv n (r, 1) ∈ H <;>
           simp [h0, h1, sumHalf_polarTransformRow_zero, sumHalf_polarTransformRow_one]
-      have hpop : (finProdTwoEquiv n (i₀, 0)).1.popcount = i₀.1.popcount := by
+      have hpop : (finProdTwoEquiv n (i₀, 0)).val.popcount = i₀.val.popcount := by
         simp [finProdTwoEquiv_apply]
       rw [hpop]
       calc
-        2 ^ i₀.1.popcount
+        2 ^ i₀.val.popcount
           ≤ hammingNorm (sumHalf n w) := by
             rw [hsumHalf]
             exact ih hH₀
@@ -832,12 +838,12 @@ theorem hammingNorm_polarTransformRow_add_sum_ge {n : ℕ} {i : Fin (2 ^ n)}
         by_cases h0 : finProdTwoEquiv n (r, 0) ∈ H <;>
           by_cases h1 : finProdTwoEquiv n (r, 1) ∈ H <;>
           simp [h0, h1, evenHalf_polarTransformRow, zmod_two_add_self]
-      have hpop : (finProdTwoEquiv n (i₀, 1)).1.popcount = i₀.1.popcount + 1 := by
+      have hpop : (finProdTwoEquiv n (i₀, 1)).val.popcount = i₀.val.popcount + 1 := by
         simp [finProdTwoEquiv_apply]
-      have hle_even : 2 ^ i₀.1.popcount ≤ hammingNorm (evenHalf n w) := by
+      have hle_even : 2 ^ i₀.val.popcount ≤ hammingNorm (evenHalf n w) := by
         rw [hevenHalf]
         exact ih hH'
-      have hle_odd : 2 ^ i₀.1.popcount ≤ hammingNorm (oddHalf n w) := by
+      have hle_odd : 2 ^ i₀.val.popcount ≤ hammingNorm (oddHalf n w) := by
         rw [hoddHalf]
         exact ih hH₁
       rw [hpop, pow_succ, mul_two]
@@ -847,7 +853,7 @@ theorem hammingNorm_polarTransformRow_add_sum_ge {n : ℕ} {i : Fin (2 ^ n)}
 Hamming weight of $u G_{2^n}$ is at least $2^{\mathrm{popcount}(i)}$. -/
 theorem hammingNorm_vecMul_polarTransformMatrix_ge_of_min {n : ℕ} {u : Fin (2 ^ n) → ZMod 2}
     {i : Fin (2 ^ n)} (hi : u i = 1) (hmin : ∀ k < i, u k = 0) :
-    2 ^ i.1.popcount ≤ hammingNorm (u ᵥ* polarTransformMatrix n) := by
+    2 ^ i.val.popcount ≤ hammingNorm (u ᵥ* polarTransformMatrix n) := by
   classical
   let H : Finset (Fin (2 ^ n)) := Finset.univ.filter fun h ↦ i < h ∧ u h = 1
   have hH : ∀ h ∈ H, i < h := fun h hh ↦ (Finset.mem_filter.mp hh).2.1
@@ -897,7 +903,7 @@ theorem hammingNorm_polarTransformRow_two_coset_gt :
 to $g_3$ reduces Hamming weight from $4$ to $3 < 2^{\mathrm{popcount}(3)}$. -/
 theorem hammingNorm_polarTransformRow_two_earlier_lt :
     hammingNorm (polarTransformRow 2 3 + polarTransformRow 2 0) <
-      2 ^ (3 : Fin (2 ^ 2)).1.popcount := by
+      2 ^ (3 : Fin (2 ^ 2)).val.popcount := by
   rw [hammingNorm_polarTransformRow_add]
   simp only [Nat.popcount_eq_length_bitIndices]
   decide

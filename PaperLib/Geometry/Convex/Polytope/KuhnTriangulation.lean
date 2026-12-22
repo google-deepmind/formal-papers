@@ -54,6 +54,11 @@ real normed spaces:
 - `EuclideanSpace.image_linearEquiv_unitCube_eq_iUnion_kuhnSimplex`,
   `EuclideanSpace.kuhnSimplex_comm_perm_of_comm`: pushforward of the Kuhn triangulation along a
   linear equivalence `EuclideanSpace ℝ (Fin n) ≃ₗ[ℝ] E`.
+
+## References
+
+* Minho Kim, *Algebraic Characterization of the Voronoi Cell Structure of the $A_n$ Lattice*,
+  arXiv:2304.10186 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,12 +107,12 @@ theorem kuhnVertex_succ_sub_castSucc (n : ℕ) (i : Fin n) :
   simp only [Fin.val_succ, Fin.val_castSucc]
   by_cases hki : k = i
   · subst hki; simp
-  · have hval : k.1 ≠ i.1 := Fin.val_ne_of_ne hki
+  · have hval : k.val ≠ i.val := Fin.val_ne_of_ne hki
     rw [ite_eq_right_iff.mpr fun h ↦ absurd h hki]
-    by_cases hlt : k.1 < i.1
-    · have hlt' : k.1 < i.1 + 1 := Nat.lt_succ_of_lt hlt
+    by_cases hlt : k.val < i.val
+    · have hlt' : k.val < i.val + 1 := Nat.lt_succ_of_lt hlt
       simp [hlt, hlt']
-    · have hge : ¬ k.1 < i.1 + 1 := by omega
+    · have hge : ¬ k.val < i.val + 1 := by omega
       simp [hlt, hge]
 
 /-- Sum representation `kuhnVertex n j = ∑ i : Fin n, if (i : ℕ) < j then single i 1 else 0`. -/
@@ -138,9 +143,9 @@ theorem affineIndependent_kuhnVertex (n : ℕ) : AffineIndependent ℝ (kuhnVert
       trans ∑ k : Fin n, (if k ≤ i then EuclideanSpace.single k (1 : ℝ) else 0) m
       · rw [Finset.sum_eq_single m]
         · by_cases hmi : m ≤ i
-          · have hm : m.1 < i.1 + 1 := Nat.lt_succ_of_le hmi
+          · have hm : m.val < i.val + 1 := Nat.lt_succ_of_le hmi
             simp [hmi, hm]
-          · have hm : ¬ m.1 < i.1 + 1 := by simp only [Fin.le_def] at hmi; omega
+          · have hm : ¬ m.val < i.val + 1 := by simp only [Fin.le_def] at hmi; omega
             simp [hmi, hm]
         · intro k _ hkm
           split_ifs with hki
@@ -194,16 +199,17 @@ theorem affineIndependent_kuhnVertex (n : ℕ) : AffineIndependent ℝ (kuhnVert
   have heq : (fun j : {x : Fin (n + 1) // x ≠ 0} ↦ kuhnVertex n j -ᵥ kuhnVertex n 0) =
       (fun i : Fin n ↦ kuhnVertex n i.succ - kuhnVertex n 0) ∘
         (fun j : {x : Fin (n + 1) // x ≠ 0} ↦
-          ⟨j.1.1 - 1, by have h1 := j.1.isLt; have h0 := Fin.pos_iff_ne_zero.mpr j.2; omega⟩) := by
+          ⟨j.val.val - 1, by have h1 := j.val.isLt; have h0 :=
+              Fin.pos_iff_ne_zero.mpr j.property; omega⟩) := by
     ext ⟨j, hj⟩ m
-    have hjpos : 0 < j.1 := Fin.pos_iff_ne_zero.mpr hj
-    have hsucc : (⟨j.1 - 1, by have h1 := j.isLt; omega⟩ : Fin n).succ = j := by
+    have hjpos : 0 < j.val := Fin.pos_iff_ne_zero.mpr hj
+    have hsucc : (⟨j.val - 1, by have h1 := j.isLt; omega⟩ : Fin n).succ = j := by
       ext; simp; omega
     simp [vsub_eq_sub, hsucc]
   rw [heq]
   refine hbasis.comp _ fun a b hab ↦ Subtype.ext (Fin.ext ?_)
-  have ha : 0 < a.1.1 := Fin.pos_iff_ne_zero.mpr a.2
-  have hb : 0 < b.1.1 := Fin.pos_iff_ne_zero.mpr b.2
+  have ha : 0 < a.val.val := Fin.pos_iff_ne_zero.mpr a.property
+  have hb : 0 < b.val.val := Fin.pos_iff_ne_zero.mpr b.property
   have hval := congrArg Fin.val hab
   dsimp only at hval
   omega
@@ -334,28 +340,28 @@ theorem mem_image_perm_kuhnSimplex_iff {n : ℕ} (π : Equiv.Perm (Fin n))
   · rintro ⟨hxCube, hxAnti⟩
     rw [mem_unitCube_iff] at hxCube
     let extY : Fin (n + 2) → ℝ := fun j ↦
-      if hj0 : j.1 = 0 then 1
-      else if h : j.1 ≤ n then x (π ⟨j.1 - 1, by omega⟩)
+      if hj0 : j.val = 0 then 1
+      else if h : j.val ≤ n then x (π ⟨j.val - 1, by omega⟩)
       else 0
     let w : Fin (n + 1) → ℝ := fun j ↦ extY j.castSucc - extY j.succ
     have hextAnti : Antitone extY := by
       refine Fin.antitone_iff_succ_le.mpr fun j ↦ ?_
       change extY j.succ ≤ extY j.castSucc
-      have hs0 : j.succ.1 ≠ 0 := Nat.succ_ne_zero _
+      have hs0 : j.succ.val ≠ 0 := Nat.succ_ne_zero _
       dsimp only [extY]
       rw [dite_eq_right hs0]
-      by_cases hsn : j.succ.1 ≤ n
+      by_cases hsn : j.succ.val ≤ n
       · rw [dite_eq_left hsn]
-        by_cases hj0 : j.castSucc.1 = 0
+        by_cases hj0 : j.castSucc.val = 0
         · rw [dite_eq_left hj0]; exact (hxCube _).2
-        · have hjle : j.castSucc.1 ≤ n := by
+        · have hjle : j.castSucc.val ≤ n := by
             simp only [Fin.val_castSucc]; simp only [Fin.val_succ] at hsn; omega
           rw [dite_eq_right hj0, dite_eq_left hjle]
           exact hxAnti (Fin.mk_le_mk.mpr (by simp))
       · rw [dite_eq_right hsn]
-        by_cases hj0 : j.castSucc.1 = 0
+        by_cases hj0 : j.castSucc.val = 0
         · rw [dite_eq_left hj0]; exact zero_le_one
-        · by_cases hjle : j.castSucc.1 ≤ n
+        · by_cases hjle : j.castSucc.val ≤ n
           · rw [dite_eq_right hj0, dite_eq_left hjle]; exact (hxCube _).1
           · rw [dite_eq_right hj0, dite_eq_right hjle]
     refine mem_convexHull_of_exists_fintype w (⇑f ∘ kuhnVertex n)
@@ -396,7 +402,7 @@ theorem mem_image_perm_kuhnSimplex_iff {n : ℕ} (π : Equiv.Perm (Fin n))
           dsimp only [extY]
           split_ifs with h1 h2
           · exfalso; simp at h1
-          · have hidx : (⟨((π.symm i).succ.castSucc : Fin (n + 2)).1 - 1, by omega⟩ : Fin n) =
+          · have hidx : (⟨((π.symm i).succ.castSucc : Fin (n + 2)).val - 1, by omega⟩ : Fin n) =
                 π.symm i := by ext; simp
             rw [hidx, Equiv.apply_symm_apply]
           · exfalso; exact h2 (by simp)
@@ -517,7 +523,7 @@ theorem disjoint_interior_kuhnSimplex_perm {n : ℕ} {π₁ π₂ : Equiv.Perm (
   have hs₂ := strictAnti_of_mem_interior_kuhnSimplex π₂ hx₂
   let S : Finset (Fin n) := Finset.univ.filter fun i ↦ π₁ i ≠ π₂ i
   have hSne : S.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hS
     apply hne
     ext i

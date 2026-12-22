@@ -47,6 +47,12 @@ completion time.
 - **Non-vacuity & sharpness witnesses**: positive and negative witnesses on `n = 2, m = 3` for
   `Scheduling.IsSlotScheduleFeasible`, `Scheduling.IsSlotScheduleLP` (with strict LP slack and
   simultaneously positive wait, idle, and overtime), and `Scheduling.IsSlotScheduleRobustEpigraph`.
+
+## References
+
+* Soheyl Khalilpourazari, Hossein Hashemi Doulabi, *Stochastic Appointment Scheduling with
+  Patient-and-Time-Dependent Probability Distributions*, arXiv:2609.27016 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,15 +83,15 @@ theorem isSlotScheduleFeasible_iff_succ_le {m n : ℕ} {a x : Fin n → ℕ} :
   rw [isSlotScheduleFeasible_iff]
   refine and_congr_right fun _ ↦ ⟨fun h k hk ↦ Nat.succ_le_of_lt
     (h (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k))), fun h p q hpq ↦ ?_⟩
-  have hstep : ∀ d : ℕ, ∀ (hd : p.1 + d + 1 < n), x p < x ⟨p.1 + d + 1, hd⟩ := by
+  have hstep : ∀ d : ℕ, ∀ (hd : p.val + d + 1 < n), x p < x ⟨p.val + d + 1, hd⟩ := by
     intro d
     induction d with
-    | zero => intro hd; exact Nat.lt_of_succ_le (h p.1 hd)
+    | zero => intro hd; exact Nat.lt_of_succ_le (h p.val hd)
     | succ d ih =>
       intro hd
-      exact (ih (Nat.lt_of_succ_lt hd)).trans (Nat.lt_of_succ_le (h (p.1 + d + 1) hd))
+      exact (ih (Nat.lt_of_succ_lt hd)).trans (Nat.lt_of_succ_le (h (p.val + d + 1) hd))
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hpq
-  have hq : q = ⟨p.1 + d + 1, by omega⟩ := Fin.ext (by omega)
+  have hq : q = ⟨p.val + d + 1, by omega⟩ := Fin.ext (by omega)
   rw [hq]; exact hstep d (by omega)
 
 /-- For `n + 1` jobs, slot feasibility is equivalent to bounds `a p ≤ x p < m` together with
@@ -147,7 +153,7 @@ def seqStartTime (τ : ℝ) (x : Fin n → ℕ) (d : Fin n → ℝ) : Fin n → 
   | ⟨k + 1, hk⟩ =>
       max (slotTime τ x ⟨k + 1, hk⟩)
         (seqStartTime τ x d ⟨k, Nat.lt_of_succ_lt hk⟩ + d ⟨k, Nat.lt_of_succ_lt hk⟩)
-termination_by p => p.1
+termination_by p => p.val
 
 lemma seqStartTime_def (τ : ℝ) (x : Fin n → ℕ) (d : Fin n → ℝ) (p : Fin n) :
     seqStartTime τ x d p =
@@ -174,7 +180,7 @@ lemma seqStartTime_def (τ : ℝ) (x : Fin n → ℕ) (d : Fin n → ℝ) (p : F
 theorem seqStartTime_fin_succ (τ : ℝ) (x : Fin (n + 1) → ℕ) (d : Fin (n + 1) → ℝ) (p : Fin n) :
     seqStartTime τ x d p.succ =
       max (slotTime τ x p.succ) (seqStartTime τ x d p.castSucc + d p.castSucc) :=
-  seqStartTime_succ τ x d p.1 (Nat.succ_lt_succ p.2)
+  seqStartTime_succ τ x d p.val (Nat.succ_lt_succ p.isLt)
 
 /-- Every job starts no earlier than its scheduled slot time. -/
 theorem slotTime_le_seqStartTime (τ : ℝ) (x : Fin n → ℕ) (d : Fin n → ℝ) (p : Fin n) :
@@ -196,18 +202,21 @@ theorem seqStartTime_add_le_seqStartTime_succ (τ : ℝ) (x : Fin n → ℕ) (d 
 theorem seqStartTime_mono (τ : ℝ) (x : Fin n → ℕ) {d : Fin n → ℝ} (hd : ∀ p, 0 ≤ d p) :
     Monotone (seqStartTime τ x d) := by
   intro p q hpq
-  have hstep : ∀ t : ℕ, ∀ (ht : p.1 + t < n),
-      seqStartTime τ x d p ≤ seqStartTime τ x d ⟨p.1 + t, ht⟩ := by
+  have hstep : ∀ t : ℕ, ∀ (ht : p.val + t < n),
+      seqStartTime τ x d p ≤ seqStartTime τ x d ⟨p.val + t, ht⟩ := by
     intro t
     induction t with
-    | zero => intro ht; have hp : (⟨p.1 + 0, ht⟩ : Fin n) = p := Fin.ext (Nat.add_zero p.1); rw [hp]
+    | zero =>
+      intro ht
+      have hp : (⟨p.val + 0, ht⟩ : Fin n) = p := Fin.ext (Nat.add_zero p.val)
+      rw [hp]
     | succ t ih =>
       intro ht
-      have ht' : p.1 + t < n := Nat.lt_of_succ_lt ht
-      exact (ih ht').trans <| (le_add_of_nonneg_right (hd ⟨p.1 + t, ht'⟩)).trans
-        (seqStartTime_add_le_seqStartTime_succ τ x d (p.1 + t) ht)
+      have ht' : p.val + t < n := Nat.lt_of_succ_lt ht
+      exact (ih ht').trans <| (le_add_of_nonneg_right (hd ⟨p.val + t, ht'⟩)).trans
+        (seqStartTime_add_le_seqStartTime_succ τ x d (p.val + t) ht)
   obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le hpq
-  have hq : q = ⟨p.1 + t, by omega⟩ := Fin.ext (by omega)
+  have hq : q = ⟨p.val + t, by omega⟩ := Fin.ext (by omega)
   rw [hq]; exact hstep t (by omega)
 
 /-- Waiting time `seqStartTime τ x d p - slotTime τ x p` of job `p`. -/
@@ -397,7 +406,7 @@ private lemma isGLB_iff_and_sInf_eq_of_subset_of_dom {S T : Set ℝ} (hST : S �
       obtain ⟨_, hx, _⟩ := hdom y hy; exact hx
     rw [hT]
   · by_cases hSbdd : BddBelow S
-    · exact (((hglb _).mp (isGLB_csInf hSne hSbdd)).csInf_eq (hSne.mono hST)).symm
+    · exact (((hglb _).mp (isGLB_csInf hSne hSbdd)).sInf_eq).symm
     · rw [Real.sInf_of_not_bddBelow hSbdd, Real.sInf_of_not_bddBelow fun hT ↦ hSbdd (hT.mono hST)]
 
 private lemma exists_min_of_finite_nonempty {α : Type*} {X : Set α} (hXfin : X.Finite)
@@ -408,7 +417,7 @@ private lemma exists_min_of_finite_nonempty {α : Type*} {X : Set α} (hXfin : X
   have hmin' : ∀ x ∈ X, f x₀ ≤ f x := fun x hx ↦ hmin x (hXfin.mem_toFinset.mpr hx)
   have hglb : IsGLB (f '' X) (f x₀) :=
     ⟨fun _ ⟨x, hx, h⟩ ↦ h ▸ hmin' x hx, fun _ hz ↦ hz ⟨x₀, hx₀', rfl⟩⟩
-  exact ⟨x₀, hx₀', hmin', hglb.csInf_eq (hXne.image f)⟩
+  exact ⟨x₀, hx₀', hmin', hglb.sInf_eq⟩
 
 section NeZeroLP
 
@@ -739,7 +748,7 @@ theorem isSlotScheduleLP_succ_iff {n : ℕ} (τ : ℝ) (d : Fin (n + 1) → ℝ)
         b (Fin.last n) + d (Fin.last n) - H ≤ O ∧ 0 ≤ O := by
   rw [isSlotScheduleLP_iff]
   refine and_congr_right fun _ ↦ and_congr_left fun _ ↦ ?_
-  exact ⟨fun h p ↦ h p.1 (Nat.succ_lt_succ p.2), fun h k hk ↦ h ⟨k, Nat.lt_of_succ_lt_succ hk⟩⟩
+  exact ⟨fun h p ↦ h p.val (Nat.succ_lt_succ p.isLt), fun h k hk ↦ h ⟨k, Nat.lt_of_succ_lt_succ hk⟩⟩
 
 /-- `Fin (n + 1)` form of the LP upper bound on total server idle time. -/
 theorem sum_seqIdleTime_le_of_isSlotScheduleLP_succ {n : ℕ} {τ : ℝ} {d : Fin (n + 1) → ℝ} {H : ℝ}

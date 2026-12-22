@@ -852,7 +852,7 @@ theorem IsAdditive.sum_norm_sub_primePowerExpectation_sq_le {𝕜 : Type*} [RCLi
       exact ⟨fun ⟨⟨_, hp⟩, hdvd⟩ ↦ ⟨hp, hdvd, hne⟩,
         fun ⟨hp, hdvd, _⟩ ↦ ⟨⟨(Nat.le_of_dvd hn1 hdvd).trans hnN, hp⟩, hdvd⟩⟩
     have hdiff : f n - ∑ p ∈ P with p ∣ n, f p = e n := by
-      rw [hf.sum_primeFactors hne, hpf, ← sum_sub_distrib,
+      rw [hf.apply_eq_sum_primeFactors_pow n, hpf, ← sum_sub_distrib,
         ← sum_filter_add_sum_filter_not n.primeFactors (fun p ↦ 2 ≤ n.factorization p)]
       have h0 : ∑ p ∈ n.primeFactors with ¬ 2 ≤ n.factorization p,
           (f (p ^ n.factorization p) - f p) = 0 := sum_eq_zero fun p hp ↦ by

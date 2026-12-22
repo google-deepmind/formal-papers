@@ -67,6 +67,11 @@ approximations and stabilization on monotone exhaustions:
   `Digraph.arcSet_finite_of_isDigraphTransitiveReduction_of_arcSet_finite`,
   `Digraph.stabilization_of_iSup_of_finite_transitiveReduction`,
   `Digraph.stabilization_finiteCandidateReduction_of_exhaustion`
+
+## References
+
+* Shravan Luckraz, *Time Structure in Infinite Extensive Games*, arXiv:2606.26582 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1061,13 +1066,14 @@ theorem stabilization_of_iSup_of_finite_transitiveReduction {D H : Digraph V}
     Digraph.iSup_adj.mp
       (hsup ▸ (Digraph.mem_arcSet_iff (p := (u, v))).mp (hDfin.mem_toFinset.mp hp))
   choose f hf using hex
-  let N : ℕ := hDfin.toFinset.attach.sup fun p ↦ f p.1 p.2
+  let N : ℕ := hDfin.toFinset.attach.sup fun p ↦ f p.val p.property
   refine ⟨N, fun n hn ↦ ?_⟩
   have hDeq : D_seq n = D := by
     refine le_antisymm (hsup ▸ le_iSup D_seq n) fun u v huv ↦ ?_
     have hmem := hDfin.mem_toFinset.mpr ((Digraph.mem_arcSet_iff (p := (u, v))).mpr huv)
     have hleN : f (u, v) hmem ≤ N := Finset.le_sup
-      (f := fun p : {x // x ∈ hDfin.toFinset} ↦ f p.1 p.2) (Finset.mem_attach _ ⟨(u, v), hmem⟩)
+      (f := fun p : {x // x ∈ hDfin.toFinset} ↦ f p.val p.property)
+          (Finset.mem_attach _ ⟨(u, v), hmem⟩)
     exact hmon (hleN.trans hn) (hf (u, v) hmem)
   exact ⟨hDeq, hDeq ▸ rfl⟩
 
@@ -1082,8 +1088,8 @@ theorem stabilization_finiteCandidateReduction_of_exhaustion [DecidableEq V]
       (∀ u v : V_seq n,
         @Digraph.Adj (V_seq n)
           (@finiteCandidateReduction (V_seq n) _ _ (D.induce (V_seq n : Set V))
-            (fun a b ↦ decidable_of_iff (D.Adj a.1 b.1) Digraph.induce_adj.symm)) u v ↔
-          (minimalEdges D).Adj u.1 v.1) ∧
+            (fun a b ↦ decidable_of_iff (D.Adj a.val b.val) Digraph.induce_adj.symm)) u v ↔
+          (minimalEdges D).Adj u.val v.val) ∧
       (∀ u v : V, (u ∉ V_seq n ∨ v ∉ V_seq n) → ¬ (minimalEdges D).Adj u v) := by
   classical
   obtain ⟨hDfin, -⟩ := arcSet_finite_of_isDigraphTransitiveReduction_of_arcSet_finite
@@ -1097,14 +1103,14 @@ theorem stabilization_finiteCandidateReduction_of_exhaustion [DecidableEq V]
     have hx : x ∈ (⋃ n, (V_seq n : Set V)) := by rw [hcov]; trivial
     simpa [Set.mem_iUnion, Finset.mem_coe] using hx
   choose g hg using hex
-  let N : ℕ := S₀.attach.sup fun x ↦ g x.1 x.2
+  let N : ℕ := S₀.attach.sup fun x ↦ g x.val x.property
   refine ⟨N, fun n hn ↦ ?_⟩
   have hsub : ∀ x ∈ S₀, x ∈ V_seq n := fun x hx ↦ by
     have hleN : g x hx ≤ N :=
-      Finset.le_sup (f := fun y : {z // z ∈ S₀} ↦ g y.1 y.2) (Finset.mem_attach _ ⟨x, hx⟩)
+      Finset.le_sup (f := fun y : {z // z ∈ S₀} ↦ g y.val y.property) (Finset.mem_attach _ ⟨x, hx⟩)
     exact hmono (hleN.trans hn) (hg x hx)
   have hreach_induce : ∀ a b : V_seq n,
-      Reachable (D.induce (V_seq n : Set V)) a b ↔ Reachable D a.1 b.1 := by
+      Reachable (D.induce (V_seq n : Set V)) a b ↔ Reachable D a.val b.val := by
     intro a b
     refine ⟨fun hab ↦ ?_, fun hab ↦ ?_⟩
     · rw [reachable_iff] at hab ⊢
@@ -1115,7 +1121,7 @@ theorem stabilization_finiteCandidateReduction_of_exhaustion [DecidableEq V]
       suffices haux : ∀ {x y : V}, ReflTransGen D.Adj x y → (hx : x ∈ V_seq n) →
           (hy : y ∈ V_seq n) →
           ReflTransGen (D.induce (V_seq n : Set V)).Adj ⟨x, hx⟩ ⟨y, hy⟩ from
-        haux hab a.2 b.2
+        haux hab a.property b.property
       intro x y hxy hx _
       induction hxy with
       | refl => exact ReflTransGen.refl
@@ -1124,12 +1130,12 @@ theorem stabilization_finiteCandidateReduction_of_exhaustion [DecidableEq V]
   refine ⟨fun u v ↦ ?_, fun u v huv hadj ↦ huv.elim
     (fun hu ↦ hu (hsub u (hS₀ u v hadj.1).1)) (fun hv ↦ hv (hsub v (hS₀ u v hadj.1).2))⟩
   let _ : DecidableRel (D.induce (V_seq n : Set V)).Adj :=
-    fun a b ↦ decidable_of_iff (D.Adj a.1 b.1) Digraph.induce_adj.symm
+    fun a b ↦ decidable_of_iff (D.Adj a.val b.val) Digraph.induce_adj.symm
   rw [finiteCandidateReduction_eq_minimalEdges, minimalEdges_adj, minimalEdges_adj,
     Digraph.induce_adj]
   refine and_congr Iff.rfl (not_congr ⟨?_, ?_⟩)
   · rintro ⟨w, hwu, hwv, huw, hwv_r⟩
-    exact ⟨w.1, fun heq ↦ hwu (Subtype.ext heq), fun heq ↦ hwv (Subtype.ext heq),
+    exact ⟨w.val, fun heq ↦ hwu (Subtype.ext heq), fun heq ↦ hwv (Subtype.ext heq),
       (hreach_induce u w).mp huw, (hreach_induce w v).mp hwv_r⟩
   · rintro ⟨w, hwu, hwv, huw, hwv_r⟩
     have hw_mem : w ∈ V_seq n := by

@@ -6,7 +6,8 @@ import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Convex
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Isometry
-import TauCeti.Analysis.BoundedVariation.Isoperimetric
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Basic
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier
 import TauCeti.Analysis.BoundedVariation.Submodularity
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -75,6 +76,11 @@ respect to De Giorgi's distributional perimeter `TauCeti.perimeter volume ⊤`:
 * `TauCeti.PDE.not_isStrictlyOuterMinimizing_ball_euclideanSpace_one`
 * `TauCeti.PDE.perimeter_annulus`
 * `TauCeti.PDE.not_isOuterMinimizing_annulus`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -532,7 +538,7 @@ private theorem perimeter_affineIsometryEquiv_image (e : E ≃ᵃⁱ[ℝ] E') (s
     ext x
     simp
   rw [affineIsometryEquiv_image_eq_preimage_symm, ← hdom]
-  exact e.symm.perimeter_comap e.symm.measurePreserving
+  exact e.symm.perimeter_comap e.symm.measurePreserving e.symm.symm.continuous.measurable
 
 private theorem volume_affineIsometryEquiv_image (e : E ≃ᵃⁱ[ℝ] E') (s : Set E) :
     volume (e '' s) = volume s := by

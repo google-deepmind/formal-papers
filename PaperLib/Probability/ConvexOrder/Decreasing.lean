@@ -62,6 +62,11 @@ inequalities:
   `ProbabilityTheory.IsDecreasingConvexOrder.integral_rpow_ge_of_nonneg`,
   `ProbabilityTheory.IsDecreasingConvexOrder.variance_le_of_integral_eq`: half-line extension,
   moment inequalities, and equal-mean variance bound.
+
+## References
+
+* Suchandan Kayal, N. Balakrishnan, *Weighted fractional generalized cumulative past entropy and
+  its properties*, arXiv:2106.10312 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

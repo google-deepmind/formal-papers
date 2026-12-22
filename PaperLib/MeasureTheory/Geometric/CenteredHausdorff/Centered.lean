@@ -74,6 +74,8 @@ on $\mathbb{R}$.
   metric spaces*, Nonlinear Anal. **126** (2015), 218–233, `doi:10.1016/j.na.2015.02.008`.
 - P. Mattila, *Geometry of Sets and Measures in Euclidean Spaces*, Cambridge Univ. Press, 1995,
   `doi:10.1017/cbo9780511623813`, ISBN 0-521-46576-1.
+* Marta Llorente, María Eugenia Mera, Manuel Morán, *On the Centred Hausdorff Measure of the
+  Sierpinski Gasket*, arXiv:2301.08298 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -633,23 +635,24 @@ private lemma countable_and_tsum_le_of_pairwiseDisjoint (μ : Measure Y) {s : �
     (hud : u.PairwiseDisjoint fun p ↦ Metric.closedBall p.1 p.2)
     (hu : ∀ p ∈ u, 0 < p.2 ∧ Metric.closedBall p.1 p.2 ⊆ U ∧
       c * ENNReal.ofReal (2 * p.2) ^ s ≤ μ (Metric.closedBall p.1 p.2)) :
-    u.Countable ∧ ∑' p : u, ENNReal.ofReal (2 * p.1.2) ^ s ≤ μ U / c := by
+    u.Countable ∧ ∑' p : u, ENNReal.ofReal (2 * p.val.2) ^ s ≤ μ U / c := by
   have hcount : u.Countable := by
     have hpos := Measure.countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ
-      (As := fun p : u ↦ Metric.closedBall p.1.1 p.1.2) (fun _ ↦ measurableSet_closedBall)
-      (fun p q hpq ↦ hud p.2 q.2 (Subtype.coe_ne_coe.mpr hpq))
-      (ne_top_of_le_ne_top hUtop (measure_mono (iUnion_subset fun p ↦ (hu _ p.2).2.1)))
-    have hall : {p : u | 0 < μ (Metric.closedBall p.1.1 p.1.2)} = univ :=
+      (As := fun p : u ↦ Metric.closedBall p.val.1 p.val.2) (fun _ ↦ measurableSet_closedBall)
+      (fun p q hpq ↦ hud p.property q.property (Subtype.coe_ne_coe.mpr hpq))
+      (ne_top_of_le_ne_top hUtop (measure_mono (iUnion_subset fun p ↦ (hu _ p.property).2.1)))
+    have hall : {p : u | 0 < μ (Metric.closedBall p.val.1 p.val.2)} = univ :=
       eq_univ_of_forall fun p ↦ (ENNReal.mul_pos hc0 (ENNReal.rpow_pos
-        (ENNReal.ofReal_pos.mpr (by linarith [(hu _ p.2).1])) ENNReal.ofReal_ne_top).ne').trans_le
-          (hu _ p.2).2.2
+        (ENNReal.ofReal_pos.mpr (by linarith
+          [(hu _ p.property).1])) ENNReal.ofReal_ne_top).ne').trans_le
+          (hu _ p.property).2.2
     rw [hall] at hpos
     exact Set.countable_coe_iff.mp (countable_univ_iff.mp hpos)
   refine ⟨hcount, ?_⟩
   rw [ENNReal.le_div_iff_mul_le (Or.inl hc0) (Or.inr hUtop), ← ENNReal.tsum_mul_right]
-  calc ∑' p : u, ENNReal.ofReal (2 * p.1.2) ^ s * c
-      ≤ ∑' p : u, μ (Metric.closedBall p.1.1 p.1.2) :=
-        tsum_le_tsum fun p ↦ by rw [mul_comm]; exact (hu _ p.2).2.2
+  calc ∑' p : u, ENNReal.ofReal (2 * p.val.2) ^ s * c
+      ≤ ∑' p : u, μ (Metric.closedBall p.val.1 p.val.2) :=
+        tsum_le_tsum fun p ↦ by rw [mul_comm]; exact (hu _ p.property).2.2
     _ = μ (⋃ p ∈ u, Metric.closedBall p.1 p.2) :=
         (measure_biUnion hcount hud fun _ _ ↦ measurableSet_closedBall).symm
     _ ≤ μ U := measure_mono (iUnion₂_subset fun p hp ↦ (hu p hp).2.1)
@@ -716,12 +719,12 @@ theorem mul_centeredHausdorffPreMeasure_le_measure_of_isOpen (μ : Measure Y) {s
     (ne_top_of_le_ne_top (ENNReal.div_lt_top hUtop hc0).ne hsum)) _
     (ENNReal.div_pos (ENNReal.coe_ne_zero.mpr hε.ne') h3)).exists)
   classical
-  let ρ : u → ℝ := fun p ↦ if p ∈ F then p.1.2 else 3 * p.1.2
-  have hρ_valid : ∀ p : u, p.1.1 ∈ A ∧ 0 < ρ p ∧ 2 * ρ p ≤ δ := fun p ↦ by
-    obtain ⟨hxA, hr0, hrδ, _, _⟩ := huT p.2
+  let ρ : u → ℝ := fun p ↦ if p ∈ F then p.val.2 else 3 * p.val.2
+  have hρ_valid : ∀ p : u, p.val.1 ∈ A ∧ 0 < ρ p ∧ 2 * ρ p ≤ δ := fun p ↦ by
+    obtain ⟨hxA, hr0, hrδ, _, _⟩ := huT p.property
     refine ⟨hxA, ?_, ?_⟩ <;> dsimp only [ρ] <;> split_ifs <;> linarith
-  have hcov_u : A ⊆ ⋃ p : u, Metric.closedBall p.1.1 (ρ p) := fun x hx ↦ by
-    by_cases hxF : x ∈ ⋃ p ∈ F, Metric.closedBall p.1.1 p.1.2
+  have hcov_u : A ⊆ ⋃ p : u, Metric.closedBall p.val.1 (ρ p) := fun x hx ↦ by
+    by_cases hxF : x ∈ ⋃ p ∈ F, Metric.closedBall p.val.1 p.val.2
     · obtain ⟨p, hpF, hxp⟩ := mem_iUnion₂.mp hxF
       exact mem_iUnion.mpr ⟨p, by simpa [ρ, hpF] using hxp⟩
     obtain ⟨r, hrT, hrF⟩ := fine x hx _ ((isClosed_biUnion_finset fun p _ ↦
@@ -733,8 +736,8 @@ theorem mul_centeredHausdorffPreMeasure_le_measure_of_isOpen (μ : Measure Y) {s
     linarith [dist_triangle x y b.1, Metric.mem_closedBall'.mp hyx, Metric.mem_closedBall.mp hyb]
   obtain ⟨f, hf⟩ := exists_injective_nat u
   let cover : ℕ → Option (Y × ℝ) := fun n ↦
-    if hn : ∃ p : u, f p = n then some (hn.choose.1.1, ρ hn.choose) else none
-  have hcover_f : ∀ p : u, cover (f p) = some (p.1.1, ρ p) := fun p ↦ by
+    if hn : ∃ p : u, f p = n then some (hn.choose.val.1, ρ hn.choose) else none
+  have hcover_f : ∀ p : u, cover (f p) = some (p.val.1, ρ p) := fun p ↦ by
     dsimp only [cover]
     split_ifs with hex
     · rw [hf hex.choose_spec]
@@ -765,7 +768,7 @@ theorem mul_centeredHausdorffPreMeasure_le_measure_of_isOpen (μ : Measure Y) {s
           rw [centeredHausdorffPreMeasureAux_def]; exact iInf₂_le cover hcover
     _ = ∑' p : u, ENNReal.ofReal (2 * ρ p) ^ s := htsum_cover
     _ ≤ μ U / c + 3 ^ s * ((ε : ℝ≥0∞) / 3 ^ s) := by
-          refine (tsum_ofReal_two_mul_ite_le F (fun p : u ↦ p.1.2) s).trans ?_
+          refine (tsum_ofReal_two_mul_ite_le F (fun p : u ↦ p.val.2) s).trans ?_
           gcongr
     _ ≤ μ U / c + ε := by
           gcongr
@@ -835,14 +838,16 @@ theorem hausdorffMeasure_le_centeredHausdorffPreMeasure {s : ℝ} (hs : 0 ≤ s)
     | some p =>
       simp only [t, hcn, Option.elim_some]
       obtain ⟨_, _, hpδ⟩ := hc.1 n p.1 p.2 hcn
-      exact (Metric.ediam_closedBall_le p.1 p.2).trans
+      exact (Metric.ediam_closedBall_le.trans_eq
+        (by rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)]; simp)).trans
         ((ENNReal.ofReal_le_ofReal hpδ).trans hδr)
   refine (iInf₂_le_of_le t hc.2 (iInf_le _ hdiam)).trans (tsum_le_tsum fun n ↦ ?_)
   cases hcn : c n with
   | none => simp [t, hcn]
   | some p =>
     simp only [t, hcn, Option.elim_some]
-    exact iSup_le fun _ ↦ ENNReal.rpow_le_rpow (Metric.ediam_closedBall_le p.1 p.2) hs
+    exact iSup_le fun _ ↦ ENNReal.rpow_le_rpow (Metric.ediam_closedBall_le.trans_eq
+      (by rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)]; simp)) hs
 
 /-- Lower Hausdorff bound for the centered Hausdorff outer measure: for $s \ge 0$ and any
 $S \subseteq Y$, $\mu_{\mathrm{H}}^s(S) \le C^s(S)$. -/

@@ -6,7 +6,7 @@ module
 
 public import PaperLib.Analysis.OrthogonalPolynomials.LaguerreBounds.Defs
 public import PaperLib.Analysis.RadonTransform.BesselZero
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.Fourier.BesselHankel.Kernel
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Asymptotics
@@ -39,6 +39,11 @@ orthonormal Laguerre functions (`-1 < β`):
   `Real.rpow_mul_exp_neg_mul_eval_genLaguerre_eq_integral`.
 * `Real.hasSum_eval_genLaguerre_mul_div_Gamma`, `Real.hasSum_laguerreFun_mul_pow`.
 * `Real.exists_abs_laguerreFun_le_of_large`.
+
+## References
+
+* S. G. Solodky, Y. A. Volynets, *Numerical differentiation of functions on the half-line in a
+  weighted uniform metric*, arXiv:2609.23833 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1020,7 +1025,7 @@ theorem exists_abs_laguerreFun_le_of_large {β : ℝ} (hβ : 0 ≤ β) :
       linarith [add_one_le_exp (1 / (m : ℝ))]
     calc (z⁻¹) ^ m = (1 + 1 / (m : ℝ)) ^ m := by rw [hbase]
       _ ≤ (exp (1 / (m : ℝ))) ^ m := pow_le_pow_left₀ (by positivity) h1m m
-      _ = exp ((m : ℝ) * (1 / (m : ℝ))) := by rw [← exp_nat_mul]
+      _ = exp ((m : ℝ) * (1 / (m : ℝ))) := by rw [← exp_natCast_mul]
       _ = exp 1 := by rw [mul_one_div_cancel hm0.ne']
   have hS_le : z ^ (-β / 2) / (1 - z) * exp (-(t * ((1 + z) / (1 - z)))) * besselI β w ≤
       c₂ * (2 : ℝ) ^ (β / 2) := by

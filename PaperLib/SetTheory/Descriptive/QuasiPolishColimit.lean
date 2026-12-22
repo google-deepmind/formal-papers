@@ -284,7 +284,7 @@ theorem isEmbedding_laxColimitInr {Y : ℕ → Type*} [∀ n, TopologicalSpace (
   · intro s hs
     obtain ⟨V, hV, rfl⟩ := (LaxColimitOmega.isInducing_eval π).isOpen_iff.mp hs
     rw [isOpen_pi_iff] at hV; rw [isOpen_induced_iff]
-    choose I u hu hIu using fun x : LaxColimitOmega.eval (π := π) ⁻¹' V ↦ hV x.1.eval x.2
+    choose I u hu hIu using fun x : LaxColimitOmega.eval (π := π) ⁻¹' V ↦ hV x.val.eval x.property
     refine ⟨⋃ x : LaxColimitOmega.eval (π := π) ⁻¹' V, ⋂ i ∈ I x, laxColimitUp π i (u x i),
       isOpen_iUnion fun x ↦ isOpen_biInter_finset fun i hi ↦ isOpen_laxColimitUp i (hu x i hi).1,
       ?_⟩
@@ -503,7 +503,7 @@ theorem not_baireMeasurableSet_cantorVitaliSet : ¬ BaireMeasurableSet cantorVit
   by_cases hU_emp : U = ∅
   · subst hU_emp
     exact not_isMeagre_cantorVitaliSet (h_meagre.mono fun _ hx ↦ Or.inl ⟨hx, False.elim⟩)
-  · obtain ⟨x₀, hx₀⟩ := nonempty_iff_ne_empty.mpr hU_emp
+  · obtain ⟨x₀, hx₀⟩ := ne_empty_iff_nonempty.mp hU_emp
     obtain ⟨I, u, hu, hIu⟩ := isOpen_pi_iff.mp hU_open x₀ hx₀
     let C : Set (ℕ → Bool) := ⋂ i ∈ I, (fun x : ℕ → Bool ↦ x i) ⁻¹' {x₀ i}
     have hC_open : IsOpen C := isOpen_biInter_finset fun i _ ↦
@@ -825,7 +825,7 @@ theorem isQuasiPolishSpace_inf_induced {E X : Type*} [tE : TopologicalSpace E]
 `q : (E, tE ⊓ induced q τX) → (X, τX)` is an open map. -/
 theorem isOpenMap_of_inf_induced {E X : Type*} [tE : TopologicalSpace E] {B : Set (Set E)}
     (hB : IsTopologicalBasis B) {τX : TopologicalSpace X} {q : E → X}
-    (hq_open : ∀ b : B, @IsOpen X τX (q '' b.1)) :
+    (hq_open : ∀ b : B, @IsOpen X τX (q '' b.val)) :
     @IsOpenMap E X (tE ⊓ TopologicalSpace.induced q τX) τX q := by
   have h_gen : tE ⊓ TopologicalSpace.induced q τX =
       generateFrom ({u | @IsOpen E tE u} ∪ {u | ∃ v, @IsOpen X τX v ∧ q ⁻¹' v = u}) := by
@@ -835,10 +835,10 @@ theorem isOpenMap_of_inf_induced {E X : Type*} [tE : TopologicalSpace E] {B : Se
     · exact @inf_le_left (TopologicalSpace E) _ tE _ u huo
     · exact @inf_le_right (TopologicalSpace E) _ tE _ (q ⁻¹' v) ⟨v, hv, rfl⟩
   have h_basis : @IsTopologicalBasis E (tE ⊓ TopologicalSpace.induced q τX)
-      {w | ∃ (b : B) (v : Set X), @IsOpen X τX v ∧ w = b.1 ∩ q ⁻¹' v} := by
+      {w | ∃ (b : B) (v : Set X), @IsOpen X τX v ∧ w = b.val ∩ q ⁻¹' v} := by
     refine @isTopologicalBasis_of_isOpen_of_nhds E (tE ⊓ TopologicalSpace.induced q τX) _
       (fun _ ⟨b, v, hv, hw⟩ ↦ hw ▸ @IsOpen.inter E (tE ⊓ TopologicalSpace.induced q τX)
-        b.1 (q ⁻¹' v) (@inf_le_left _ _ tE _ b.1 (hB.isOpen b.2))
+        b.val (q ⁻¹' v) (@inf_le_left _ _ tE _ b.val (hB.isOpen b.property))
         (@inf_le_right _ _ tE _ _ ⟨v, hv, rfl⟩)) fun e U heU hU ↦ ?_
     rw [h_gen] at hU
     induction hU with
@@ -856,9 +856,9 @@ theorem isOpenMap_of_inf_induced {E X : Type*} [tE : TopologicalSpace E] {B : Se
     | inter _ _ _ _ ih₁ ih₂ =>
       obtain ⟨w₁, ⟨b₁, v₁, hv₁, rfl⟩, hew₁, hsub₁⟩ := ih₁ heU.1
       obtain ⟨w₂, ⟨b₂, v₂, hv₂, rfl⟩, hew₂, hsub₂⟩ := ih₂ heU.2
-      have heb₁₂ : e ∈ b₁.1 ∩ b₂.1 := ⟨hew₁.1, hew₂.1⟩
+      have heb₁₂ : e ∈ b₁.val ∩ b₂.val := ⟨hew₁.1, hew₂.1⟩
       obtain ⟨b, hbB, heb, hb_sub⟩ := hB.exists_subset_of_mem_open heb₁₂
-        ((hB.isOpen b₁.2).inter (hB.isOpen b₂.2))
+        ((hB.isOpen b₁.property).inter (hB.isOpen b₂.property))
       exact ⟨b ∩ q ⁻¹' (v₁ ∩ v₂), ⟨⟨b, hbB⟩, v₁ ∩ v₂, @IsOpen.inter X τX v₁ v₂ hv₁ hv₂, rfl⟩,
         ⟨heb, hew₁.2, hew₂.2⟩, fun z hz ↦
           ⟨hsub₁ ⟨(hb_sub hz.1).1, hz.2.1⟩, hsub₂ ⟨(hb_sub hz.1).2, hz.2.2⟩⟩⟩
@@ -871,7 +871,7 @@ theorem isOpenMap_of_inf_induced {E X : Type*} [tE : TopologicalSpace E] {B : Se
     @IsTopologicalBasis.open_eq_sUnion E (tE ⊓ TopologicalSpace.induced q τX) _ h_basis U hU
   rw [image_sUnion]; refine @isOpen_sUnion X τX _ ?_
   rintro _ ⟨w, hwS, rfl⟩; obtain ⟨b, v, hv, rfl⟩ := hS_sub hwS
-  rw [image_inter_preimage]; exact @IsOpen.inter X τX (q '' b.1) v (hq_open b) hv
+  rw [image_inter_preimage]; exact @IsOpen.inter X τX (q '' b.val) v (hq_open b) hv
 
 /-- **Borel measurable section theorem**: if `q : E → X` is a continuous surjection between
 quasi-Polish spaces and `b : ι → Set E` (`[Countable ι]`) is a topological basis of `E` such that

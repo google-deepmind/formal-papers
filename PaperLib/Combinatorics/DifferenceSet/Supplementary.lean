@@ -32,6 +32,11 @@ bijection (`Finset.dOptimalParamEquiv`), `{±1}` Cayley and row-circulant Gram i
 - `Finset.DOptimalDifferenceFamilyConjectureAt`, `Finset.DOptimalDifferenceFamilyConjecture`,
   `Finset.KswxMultiplierConjectureAt`, `Finset.KswxMultiplierConjecture`,
   `Finset.BorderlineEqualBlockDifferenceSetQuestion`.
+
+## References
+
+* Dragomir Ž. Djoković, *A few new orders for D-optimal matrices*, arXiv:2210.03931 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -523,19 +528,20 @@ theorem dOptimalParamOfPair_pairOfDOptimalParam {v r s l : ℕ}
 def dOptimalParamEquiv :
     {p : ℕ × ℕ // p.2 ≤ p.1} ≃
       {q : ℕ × ℕ × ℕ × ℕ // IsNormalizedDOptimalDFParamSet q.1 q.2.1 q.2.2.1 q.2.2.2} where
-  toFun p := ⟨dOptimalParamOfPair p.1.1 p.1.2,
-    isNormalizedDOptimalDFParamSet_dOptimalParamOfPair p.2⟩
-  invFun q := ⟨pairOfDOptimalParam q.1.2.1 q.1.2.2.1 q.1.2.2.2,
-    Nat.sub_le_sub_right q.2.2.2 q.1.2.2.2⟩
-  left_inv p := Subtype.ext (pairOfDOptimalParam_dOptimalParamOfPair p.1.1 p.1.2)
-  right_inv q := Subtype.ext (dOptimalParamOfPair_pairOfDOptimalParam q.2)
+  toFun p := ⟨dOptimalParamOfPair p.val.1 p.val.2,
+    isNormalizedDOptimalDFParamSet_dOptimalParamOfPair p.property⟩
+  invFun q := ⟨pairOfDOptimalParam q.val.2.1 q.val.2.2.1 q.val.2.2.2,
+    Nat.sub_le_sub_right q.property.2.2 q.val.2.2.2⟩
+  left_inv p := Subtype.ext (pairOfDOptimalParam_dOptimalParamOfPair p.val.1 p.val.2)
+  right_inv q := Subtype.ext (dOptimalParamOfPair_pairOfDOptimalParam q.property)
 
 @[simp, grind =] lemma dOptimalParamEquiv_apply (p : {p : ℕ × ℕ // p.2 ≤ p.1}) :
-    (dOptimalParamEquiv p).1 = dOptimalParamOfPair p.1.1 p.1.2 := by rfl
+    (dOptimalParamEquiv p).val = dOptimalParamOfPair p.val.1 p.val.2 := by rfl
 
 @[simp, grind =] lemma dOptimalParamEquiv_symm_apply
     (q : {q : ℕ × ℕ × ℕ × ℕ // IsNormalizedDOptimalDFParamSet q.1 q.2.1 q.2.2.1 q.2.2.2}) :
-    (dOptimalParamEquiv.symm q).1 = pairOfDOptimalParam q.1.2.1 q.1.2.2.1 q.1.2.2.2 := by rfl
+    (dOptimalParamEquiv.symm q).val = pairOfDOptimalParam q.val.2.1 q.val.2.2.1 q.val.2.2.2 := by
+        rfl
 
 /-- Swapping `r` and `s` preserves `IsDOptimalDFParamSet`. -/
 theorem IsDOptimalDFParamSet.swap {v r s l : ℕ} (h : IsDOptimalDFParamSet v r s l) :

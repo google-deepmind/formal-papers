@@ -24,6 +24,11 @@ position in $\mathbb{R}^2$, combining the dual test-set lemma
 - `PaperLib.EuclideanGeometry.exists_lowCrossing_partition`: partition of $r$ pairwise disjoint
   $k$-point subsets of a general-position planar set $P$ with $|P| \ge (r + K_{\mathrm{cut}}) k$
   such that every line meets at most $K_{\mathrm{cross}} \sqrt{r}$ parts.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,10 +134,10 @@ private lemma exists_rot_nonvert (T : Finset (EuclideanSpace ℝ (Fin 2) × ℝ)
       ext i; fin_cases i
       · exact neg_eq_zero.mp h0.2
       · exact h0.1
-    have h3 : (∑ _vc ∈ T, 2) = 2 * T.card := by simp [smul_eq_mul, mul_comm]
+    have h3 : (∑ _vc ∈ T, 2) = 2 * T.card := by simp [mul_comm]
     omega
   have hdiff : ((Finset.range M) \ badT).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hem
     have hsub : Finset.range M ⊆ badT := Finset.sdiff_eq_empty_iff_subset.mp hem
     have hle := Finset.card_le_card hsub
@@ -377,7 +382,7 @@ private lemma lowCrossing_step {P_rem : Finset (EuclideanSpace ℝ (Fin 2))} {m 
             Finset.card_le_card hcov
         _ ≤ ∑ B ∈ C, (P_rem.filter fun q ↦ R q ∈ B.closedSet).card := Finset.card_biUnion_le
         _ ≤ ∑ _B ∈ C, (k - 1) := Finset.sum_le_sum fun B hBC ↦ Nat.le_pred_of_lt (hno B hBC)
-        _ = C.card * (k - 1) := by simp [smul_eq_mul]
+        _ = C.card * (k - 1) := by simp
     have hC_pos : 0 < C.card := by
       obtain ⟨q, _⟩ := Finset.card_pos.mp hP_pos
       obtain ⟨B, hBC, _⟩ := hC_cov (R q)
@@ -655,7 +660,7 @@ theorem exists_lowCrossing_partition (P : Finset (EuclideanSpace ℝ (Fin 2)))
           fun i _ j _ hij ↦ hparts_disj hij
         have heq : (Ibad.biUnion parts).card = ∑ i ∈ Ibad, (parts i).card :=
           Finset.card_biUnion hdisj_I
-        have hsum : ∑ _i ∈ Ibad, k = Ibad.card * k := by simp [smul_eq_mul]
+        have hsum : ∑ _i ∈ Ibad, k = Ibad.card * k := by simp
         calc Ibad.card * k = ∑ _i ∈ Ibad, k := hsum.symm
           _ = ∑ i ∈ Ibad, (parts i).card := Finset.sum_congr rfl fun i _ ↦ (hparts_sub i).2.symm
           _ = (Ibad.biUnion parts).card := heq.symm
@@ -730,14 +735,14 @@ theorem exists_lowCrossing_partition (P : Finset (EuclideanSpace ℝ (Fin 2)))
         conv_lhs => rw [hsq]
         calc (Real.sqrt r) ^ 2 ≤ (Real.exp (Real.sqrt r)) ^ 2 :=
               pow_le_pow_left₀ (Real.sqrt_nonneg _) h1 2
-          _ = Real.exp (2 * Real.sqrt r) := by rw [← Real.exp_nat_mul]; ring_nf
+          _ = Real.exp (2 * Real.sqrt r) := by rw [← Real.exp_natCast_mul]; ring_nf
       have h4T : 4 * (dualTestSetConst : ℝ) ≤ Real.exp (44 * Real.sqrt r) := by
         have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
         have hnum : 4 * (dualTestSetConst : ℝ) ≤ (2 : ℝ) ^ 44 := by
           simp only [dualTestSetConst_def, Convex.cuttingConst_def]; norm_num
         have hpow : (2 : ℝ) ^ 44 ≤ Real.exp 44 := by
           calc (2 : ℝ) ^ 44 ≤ (Real.exp 1) ^ 44 := pow_le_pow_left₀ (by norm_num) h2e 44
-            _ = Real.exp ((44 : ℕ) * (1 : ℝ)) := (Real.exp_nat_mul 1 44).symm
+            _ = Real.exp ((44 : ℕ) * (1 : ℝ)) := (Real.exp_natCast_mul 44 1).symm
             _ = Real.exp 44 := by norm_num
         exact hnum.trans (hpow.trans (Real.exp_le_exp.mpr (by linarith)))
       calc (T.card : ℝ) ≤ (dualTestSetConst : ℝ) * (s : ℝ) ^ 2 := hT_card
@@ -761,7 +766,7 @@ theorem exists_lowCrossing_partition (P : Finset (EuclideanSpace ℝ (Fin 2)))
             _ = 2 := by norm_num
         calc Real.exp (((Iint vc).card : ℝ) / 2)
             = Real.exp (((Iint vc).card : ℕ) * (1 / 2 : ℝ)) := by ring_nf
-          _ = (Real.exp (1 / 2 : ℝ)) ^ (Iint vc).card := Real.exp_nat_mul (1 / 2) _
+          _ = (Real.exp (1 / 2 : ℝ)) ^ (Iint vc).card := Real.exp_natCast_mul _ (1 / 2)
           _ ≤ (2 : ℝ) ^ (Iint vc).card := pow_le_pow_left₀ (Real.exp_pos _).le h12 _
       have h2_le_sum : (2 : ℝ) ^ (Iint vc).card ≤
           ∑ vc' ∈ T, (1 : ℝ) * (2 : ℝ) ^ (Iint vc').card := by

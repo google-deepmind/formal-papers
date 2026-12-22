@@ -30,6 +30,11 @@ coassociativity identities that underlie the path coalgebra coproduct.
   `TauCeti.Quiver.TotalPath.deconcatRight_deconcatRight`: 3-fold coassociativity laws.
 * `TauCeti.Quiver.TotalPath.exists_deconcat_one_one_lineQuiver_three`: nontrivial
   `(1, 1)`-deconcatenation witness on `TauCeti.LineQuiver 3`.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -266,14 +271,16 @@ lengths `i` and `j`. -/
 def deconcatEquiv (i j : ℕ) :
     {x : TotalPath V // x.2.2.length = i + j} ≃
       {p : {x : TotalPath V // x.2.2.length = i} × {x : TotalPath V // x.2.2.length = j} //
-        p.1.1.2.1 = p.2.1.1} where
+        p.1.val.2.1 = p.2.val.1} where
   toFun x :=
-    ⟨(⟨x.1.deconcatLeft i j x.2.symm, x.1.length_deconcatLeft i j x.2.symm⟩,
-      ⟨x.1.deconcatRight i j x.2.symm, x.1.length_deconcatRight i j x.2.symm⟩),
-      x.1.deconcatLeft_snd_fst_eq_deconcatRight_fst i j x.2.symm⟩
+    ⟨(⟨x.val.deconcatLeft i j x.property.symm, x.val.length_deconcatLeft i j x.property.symm⟩,
+      ⟨x.val.deconcatRight i j x.property.symm, x.val.length_deconcatRight i j x.property.symm⟩),
+      x.val.deconcatLeft_snd_fst_eq_deconcatRight_fst i j x.property.symm⟩
   invFun y :=
-    ⟨⟨y.1.1.1.1, y.1.2.1.2.1, y.1.1.1.2.2.comp (y.1.2.1.2.2.cast y.2.symm rfl)⟩, by
-      dsimp only; rw [_root_.Quiver.Path.length_comp, length_cast_path, y.1.1.2, y.1.2.2]⟩
+    ⟨⟨y.val.1.val.1, y.val.2.val.2.1,
+      y.val.1.val.2.2.comp (y.val.2.val.2.2.cast y.property.symm rfl)⟩, by
+      dsimp only; rw [_root_.Quiver.Path.length_comp, length_cast_path, y.val.1.property,
+        y.val.2.property]⟩
   left_inv x := by
     obtain ⟨⟨a, b, p⟩, hp⟩ := x; refine Subtype.ext ?_
     change (⟨a, b, (p.splitRight j _).2.1.comp (p.splitRight j _).2.2⟩ : TotalPath V) = ⟨a, b, p⟩
@@ -286,23 +293,24 @@ def deconcatEquiv (i j : ℕ) :
 
 /-- Underlying pair equation for `TauCeti.Quiver.TotalPath.deconcatEquiv`. -/
 theorem deconcatEquiv_def (i j : ℕ) (x : {x : TotalPath V // x.2.2.length = i + j}) :
-    ((deconcatEquiv i j x).1.1.1, (deconcatEquiv i j x).1.2.1) = x.1.deconcat i j x.2.symm := rfl
+    ((deconcatEquiv i j x).val.1.val, (deconcatEquiv i j x).val.2.val) =
+      x.val.deconcat i j x.property.symm := rfl
 
 /-- The first underlying total path of `deconcatEquiv i j x` is `x.1.deconcatLeft i j x.2.symm`. -/
 @[simp, grind =] theorem deconcatEquiv_apply_fst_val (i j : ℕ)
     (x : {x : TotalPath V // x.2.2.length = i + j}) :
-    (deconcatEquiv i j x).1.1.1 = x.1.deconcatLeft i j x.2.symm := rfl
+    (deconcatEquiv i j x).val.1.val = x.val.deconcatLeft i j x.property.symm := rfl
 
 /-- The second path component of `deconcatEquiv i j x` is `x.1.deconcatRight i j x.2.symm`. -/
 @[simp, grind =] theorem deconcatEquiv_apply_snd_val (i j : ℕ)
     (x : {x : TotalPath V // x.2.2.length = i + j}) :
-    (deconcatEquiv i j x).1.2.1 = x.1.deconcatRight i j x.2.symm := rfl
+    (deconcatEquiv i j x).val.2.val = x.val.deconcatRight i j x.property.symm := rfl
 
 /-- The inverse of `deconcatEquiv i j` concatenates compatible paths `q₁` and `q₂`. -/
 @[simp, grind =] theorem deconcatEquiv_symm_apply_mk {i j : ℕ} {a c b : V}
     (q₁ : _root_.Quiver.Path a c) (q₂ : _root_.Quiver.Path c b) (h₁ : q₁.length = i)
     (h₂ : q₂.length = j) :
-    ((deconcatEquiv (V := V) i j).symm ⟨(⟨⟨a, c, q₁⟩, h₁⟩, ⟨⟨c, b, q₂⟩, h₂⟩), rfl⟩).1 =
+    ((deconcatEquiv (V := V) i j).symm ⟨(⟨⟨a, c, q₁⟩, h₁⟩, ⟨⟨c, b, q₂⟩, h₂⟩), rfl⟩).val =
       ⟨a, b, q₁.comp q₂⟩ := rfl
 
 /-- Pushing a total path along any prefunctor commutes with `deconcatLeft`. -/

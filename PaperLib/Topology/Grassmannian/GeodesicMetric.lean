@@ -51,6 +51,11 @@ theorem for `Real.arcsin`, and discrete telescoping along an eigenbasis path.
   `instNontrivialWithGrassmannOneTwo`, `procrustesDist_graph_one_neg_one_real`,
   `grassmannDist_graph_one_neg_one_real`, `procrustesDist_graph_zero_one_real`,
   `grassmannDist_graph_zero_one_real`.
+
+## References
+
+* Alberto Padoan, Jeremy Coulson, *Distances between finite-horizon linear behaviors*,
+  arXiv:2503.22849 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,30 +160,34 @@ theorem procrustesDist_triangle (U V W : finiteGrassmannian 𝕜 r N) :
   obtain ⟨fU, hfU⟩ := frameSpan_toFullRankFrame_surjective U
   obtain ⟨fV, hfV⟩ := frameSpan_toFullRankFrame_surjective V
   obtain ⟨fW, hfW⟩ := frameSpan_toFullRankFrame_surjective W
-  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fU.1 i)
-  let v₀ : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.1 i)
-  let w₀ : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fW.1 i)
+  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fU.val i)
+  let v₀ : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.val i)
+  let w₀ : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fW.val i)
   have hUspan : Submodule.span 𝕜 (Set.range u) = U.toEuclidean := by
     rw [← hfU, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   have hVspan₀ : Submodule.span 𝕜 (Set.range v₀) = V.toEuclidean := by
     rw [← hfV, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   have hWspan₀ : Submodule.span 𝕜 (Set.range w₀) = W.toEuclidean := by
     rw [← hfW, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
-  obtain ⟨v, hv, hVeq, hUV_in⟩ := TauCeti.exists_orthonormal_span_eq_sum_inner_eq fU.2 fV.2
-  obtain ⟨w, hw, hWeq, hVW_in⟩ := TauCeti.exists_orthonormal_span_eq_sum_inner_eq hv fW.2
+  obtain ⟨v, hv, hVeq, hUV_in⟩ :=
+    TauCeti.exists_orthonormal_span_eq_sum_inner_eq fU.property fV.property
+  obtain ⟨w, hw, hWeq, hVW_in⟩ :=
+    TauCeti.exists_orthonormal_span_eq_sum_inner_eq hv fW.property
   have hUV_sq : ∑ j : Fin r, ‖v j - u j‖ ^ 2 = procrustesDist U V ^ 2 := by
-    rw [fU.2.sum_norm_sub_sq_eq hv, hUV_in, RCLike.ofReal_re, Fintype.card_fin,
-      sq_procrustesDist_eq_two_mul_sum_range_one_sub_cosPrincipalAngles fU.2 fV.2 hUspan hVspan₀,
+    rw [fU.property.sum_norm_sub_sq_eq hv, hUV_in, RCLike.ofReal_re, Fintype.card_fin,
+      sq_procrustesDist_eq_two_mul_sum_range_one_sub_cosPrincipalAngles fU.property fV.property
+        hUspan hVspan₀,
       Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_one]
   have hVW_sq : ∑ j : Fin r, ‖w j - v j‖ ^ 2 = procrustesDist V W ^ 2 := by
     rw [hv.sum_norm_sub_sq_eq hw, hVW_in, RCLike.ofReal_re, Fintype.card_fin,
-      sq_procrustesDist_eq_two_mul_sum_range_one_sub_cosPrincipalAngles hv fW.2
+      sq_procrustesDist_eq_two_mul_sum_range_one_sub_cosPrincipalAngles hv fW.property
         (hVeq.trans hVspan₀) hWspan₀,
       Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_one]
   have hUW_le : procrustesDist U W ^ 2 ≤ ∑ j : Fin r, ‖w j - u j‖ ^ 2 := by
-    rw [sq_procrustesDist_eq_two_mul_sum_range_one_sub_cosPrincipalAngles fU.2 fW.2 hUspan hWspan₀]
+    rw [sq_procrustesDist_eq_two_mul_sum_range_one_sub_cosPrincipalAngles fU.property fW.property
+      hUspan hWspan₀]
     simpa only [Fintype.card_fin] using
-      TauCeti.two_mul_sum_one_sub_cosPrincipalAngles_le_sum_norm_sub_sq fU.2 fW.2 hw
+      TauCeti.two_mul_sum_one_sub_cosPrincipalAngles_le_sum_norm_sub_sq fU.property fW.property hw
         fun j ↦ hWeq ▸ Submodule.subset_span ⟨j, rfl⟩
   let a : EuclideanSpace ℝ (Fin r) := WithLp.toLp 2 fun j ↦ ‖v j - u j‖
   let b : EuclideanSpace ℝ (Fin r) := WithLp.toLp 2 fun j ↦ ‖w j - v j‖
@@ -553,17 +562,17 @@ private theorem ascendingPrincipalAngles_complexify_frames {𝕜 : Type*} [RCLik
     rw [heb, LinearMap.adjoint_inner_left, hO'_map, inner_map_rclikeToComplex,
       inner_map_rclikeToComplex, ← LinearMap.adjoint_inner_left]
   have he'_eig (i : Fin r) :
-      (LinearMap.adjoint O' ∘ₗ O') (e' i) = ((O.singularValues i.1 ^ 2 : ℝ) : ℂ) • e' i := by
+      (LinearMap.adjoint O' ∘ₗ O') (e' i) = ((O.singularValues i.val ^ 2 : ℝ) : ℂ) • e' i := by
     rw [he'_apply, LinearMap.comp_apply, hO'_map, hadj_map]
     ext a
     let i₀ : Fin (finrank 𝕜 (EuclideanSpace 𝕜 (Fin r))) :=
       (finCongr finrank_euclideanSpace_fin).symm i
-    have hi₀_val : i₀.1 = i.1 := rfl
+    have hi₀_val : i₀.val = i.val := rfl
     have ha := congrArg (fun z : EuclideanSpace 𝕜 (Fin r) ↦ z.ofLp a)
       (O.adjoint_comp_self_rightSingularBasis i₀)
     simp only [LinearMap.comp_apply, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul] at ha
     change rclikeToComplex ((LinearMap.adjoint O (O (e i))).ofLp a) =
-      ((O.singularValues i.1 ^ 2 : ℝ) : ℂ) * rclikeToComplex ((e i).ofLp a)
+      ((O.singularValues i.val ^ 2 : ℝ) : ℂ) * rclikeToComplex ((e i).ofLp a)
     have hei : e i = O.rightSingularBasis i₀ := by
       simp [e, i₀, OrthonormalBasis.reindex_apply]
     rw [hei, ha, map_mul, hi₀_val, rclikeToComplex_ofReal]
@@ -575,7 +584,7 @@ private theorem ascendingPrincipalAngles_complexify_frames {𝕜 : Type*} [RCLik
     TauCeti.cosPrincipalAngles_def, TauCeti.cosPrincipalAngles_def]
   have hsq := O'.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis e'
     (fun _ _ hj ↦ O.sq_singularValues_antitone hj) he'_eig i
-  rw [(sq_eq_sq₀ (O'.singularValues_nonneg i.1) (O.singularValues_nonneg i.1)).1 hsq]
+  rw [(sq_eq_sq₀ (O'.singularValues_nonneg i.val) (O.singularValues_nonneg i.val)).1 hsq]
 
 /-- Block-diagonal 2×2 unitary change-of-basis sending `(e_i, e_{r+i})` to
 `(e_i ± I • e_{r+i}) / √2` for `i < r`, and fixing `e_k` for `2 * r ≤ k`. -/
@@ -590,42 +599,42 @@ private def pairDiagUnitary {r M : ℕ} (h2r : 2 * r ≤ M) :
     simp only [s2, Complex.norm_real, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / √2),
       div_pow, one_pow, Real.sq_sqrt zero_le_two]
   { toFun := fun x ↦ WithLp.toLp 2 fun k : Fin M ↦
-      if h1 : k.1 < r then s2 * (x.ofLp k + x.ofLp ⟨r + k.1, by omega⟩)
-      else if h2 : k.1 < 2 * r then s2 * Complex.I * (x.ofLp ⟨k.1 - r, by omega⟩ - x.ofLp k)
+      if h1 : k.val < r then s2 * (x.ofLp k + x.ofLp ⟨r + k.val, by omega⟩)
+      else if h2 : k.val < 2 * r then s2 * Complex.I * (x.ofLp ⟨k.val - r, by omega⟩ - x.ofLp k)
       else x.ofLp k
     invFun := fun y ↦ WithLp.toLp 2 fun k : Fin M ↦
-      if h1 : k.1 < r then s2 * (y.ofLp k - Complex.I * y.ofLp ⟨r + k.1, by omega⟩)
-      else if h2 : k.1 < 2 * r then s2 * (y.ofLp ⟨k.1 - r, by omega⟩ + Complex.I * y.ofLp k)
+      if h1 : k.val < r then s2 * (y.ofLp k - Complex.I * y.ofLp ⟨r + k.val, by omega⟩)
+      else if h2 : k.val < 2 * r then s2 * (y.ofLp ⟨k.val - r, by omega⟩ + Complex.I * y.ofLp k)
       else y.ofLp k
     left_inv := fun x ↦ by
       ext k
-      by_cases h1 : k.1 < r
-      · have h1' : ¬ (r + k.1 < r) := by omega
-        have h2' : r + k.1 < 2 * r := by omega
-        have hsub : (⟨r + k.1 - r, by omega⟩ : Fin M) = k := Fin.ext (by simp)
+      by_cases h1 : k.val < r
+      · have h1' : ¬ (r + k.val < r) := by omega
+        have h2' : r + k.val < 2 * r := by omega
+        have hsub : (⟨r + k.val - r, by omega⟩ : Fin M) = k := Fin.ext (by simp)
         simp only [h1, ↓reduceDIte, h1', h2', hsub]
-        linear_combination (x.ofLp k + x.ofLp ⟨r + k.1, by omega⟩) * hs2 +
-          (-(s2 * s2 * (x.ofLp k - x.ofLp ⟨r + k.1, by omega⟩))) * Complex.I_sq +
-          (x.ofLp k - x.ofLp ⟨r + k.1, by omega⟩) * hs2
-      · by_cases h2 : k.1 < 2 * r
-        · have h1' : k.1 - r < r := by omega
-          have hadd : (⟨r + (k.1 - r), by omega⟩ : Fin M) = k := Fin.ext (by dsimp; omega)
+        linear_combination (x.ofLp k + x.ofLp ⟨r + k.val, by omega⟩) * hs2 +
+          (-(s2 * s2 * (x.ofLp k - x.ofLp ⟨r + k.val, by omega⟩))) * Complex.I_sq +
+          (x.ofLp k - x.ofLp ⟨r + k.val, by omega⟩) * hs2
+      · by_cases h2 : k.val < 2 * r
+        · have h1' : k.val - r < r := by omega
+          have hadd : (⟨r + (k.val - r), by omega⟩ : Fin M) = k := Fin.ext (by dsimp; omega)
           simp only [h1, h2, ↓reduceDIte, h1', hadd]
-          linear_combination (x.ofLp ⟨k.1 - r, by omega⟩ + x.ofLp k) * hs2 +
-            (s2 * s2 * (x.ofLp ⟨k.1 - r, by omega⟩ - x.ofLp k)) * Complex.I_sq +
-            (-(x.ofLp ⟨k.1 - r, by omega⟩ - x.ofLp k)) * hs2
+          linear_combination (x.ofLp ⟨k.val - r, by omega⟩ + x.ofLp k) * hs2 +
+            (s2 * s2 * (x.ofLp ⟨k.val - r, by omega⟩ - x.ofLp k)) * Complex.I_sq +
+            (-(x.ofLp ⟨k.val - r, by omega⟩ - x.ofLp k)) * hs2
         · simp [h1, h2]
     right_inv := fun y ↦ by
       ext k
-      by_cases h1 : k.1 < r
-      · have h1' : ¬ (r + k.1 < r) := by omega
-        have h2' : r + k.1 < 2 * r := by omega
-        have hsub : (⟨r + k.1 - r, by omega⟩ : Fin M) = k := Fin.ext (by simp)
+      by_cases h1 : k.val < r
+      · have h1' : ¬ (r + k.val < r) := by omega
+        have h2' : r + k.val < 2 * r := by omega
+        have hsub : (⟨r + k.val - r, by omega⟩ : Fin M) = k := Fin.ext (by simp)
         simp only [h1, ↓reduceDIte, h1', h2', hsub]
         linear_combination (2 * y.ofLp k) * hs2
-      · by_cases h2 : k.1 < 2 * r
-        · have h1' : k.1 - r < r := by omega
-          have hadd : (⟨r + (k.1 - r), by omega⟩ : Fin M) = k := Fin.ext (by dsimp; omega)
+      · by_cases h2 : k.val < 2 * r
+        · have h1' : k.val - r < r := by omega
+          have hadd : (⟨r + (k.val - r), by omega⟩ : Fin M) = k := Fin.ext (by dsimp; omega)
           simp only [h1, h2, ↓reduceDIte, h1', hadd]
           linear_combination -(2 * s2 * s2 * y.ofLp k) * Complex.I_sq + (2 * y.ofLp k) * hs2
         · simp [h1, h2]
@@ -638,9 +647,9 @@ private def pairDiagUnitary {r M : ℕ} (h2r : 2 * r ≤ M) :
     norm_map' := fun x ↦ by
       rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
       congr 1
-      let s1 : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.1 < r
-      let s2f : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ r ≤ k.1 ∧ k.1 < 2 * r
-      let s3 : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ 2 * r ≤ k.1
+      let s1 : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.val < r
+      let s2f : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ r ≤ k.val ∧ k.val < 2 * r
+      let s3 : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ 2 * r ≤ k.val
       have hpart (f : Fin M → ℝ) :
           ∑ k : Fin M, f k = (∑ k ∈ s1, f k) + (∑ k ∈ s2f, f k) + (∑ k ∈ s3, f k) := by
         have hd12 : Disjoint s1 s2f := Finset.disjoint_filter.2 fun _ _ h1 h2 ↦ by omega
@@ -652,42 +661,42 @@ private def pairDiagUnitary {r M : ℕ} (h2r : 2 * r ≤ M) :
             true_and, iff_true]; omega
         rw [← hun, Finset.sum_union hd123, Finset.sum_union hd12]
       have hbij (f : Fin M → ℝ) :
-          ∑ k ∈ s2f, f k = ∑ k ∈ s1, if hk : r + k.1 < M then f ⟨r + k.1, hk⟩ else 0 := by
+          ∑ k ∈ s2f, f k = ∑ k ∈ s1, if hk : r + k.val < M then f ⟨r + k.val, hk⟩ else 0 := by
         symm
         refine Finset.sum_bij
-          (fun k hk ↦ (⟨r + k.1, by
-            have hkr : k.1 < r := (Finset.mem_filter.1 hk).2; omega⟩ : Fin M))
+          (fun k hk ↦ (⟨r + k.val, by
+            have hkr : k.val < r := (Finset.mem_filter.1 hk).2; omega⟩ : Fin M))
           (fun k hk ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, by
-            have hkr : k.1 < r := (Finset.mem_filter.1 hk).2
+            have hkr : k.val < r := (Finset.mem_filter.1 hk).2
             dsimp; omega⟩)
           (fun k₁ _ k₂ _ h ↦ Fin.ext (by
-            have hv : r + k₁.1 = r + k₂.1 := congrArg Fin.val h; omega))
-          (fun k hk ↦ ⟨⟨k.1 - r, by
-            have hkr : r ≤ k.1 ∧ k.1 < 2 * r := (Finset.mem_filter.1 hk).2; omega⟩,
+            have hv : r + k₁.val = r + k₂.val := congrArg Fin.val h; omega))
+          (fun k hk ↦ ⟨⟨k.val - r, by
+            have hkr : r ≤ k.val ∧ k.val < 2 * r := (Finset.mem_filter.1 hk).2; omega⟩,
             Finset.mem_filter.2 ⟨Finset.mem_univ _, by
-              have hkr : r ≤ k.1 ∧ k.1 < 2 * r := (Finset.mem_filter.1 hk).2; dsimp; omega⟩,
+              have hkr : r ≤ k.val ∧ k.val < 2 * r := (Finset.mem_filter.1 hk).2; dsimp; omega⟩,
             Fin.ext (by
-              have hkr : r ≤ k.1 ∧ k.1 < 2 * r := (Finset.mem_filter.1 hk).2; simp; omega)⟩)
+              have hkr : r ≤ k.val ∧ k.val < 2 * r := (Finset.mem_filter.1 hk).2; simp; omega)⟩)
           (fun k hk ↦ by
-            have hkr : k.1 < r := (Finset.mem_filter.1 hk).2
-            have hlt : r + k.1 < M := by omega
+            have hkr : k.val < r := (Finset.mem_filter.1 hk).2
+            have hlt : r + k.val < M := by omega
             simp only [hlt, ↓reduceDIte])
       rw [hpart, hpart, hbij, hbij, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
       congr 1
       · refine Finset.sum_congr rfl fun k hk ↦ ?_
-        have hk1 : k.1 < r := (Finset.mem_filter.1 hk).2
-        have hlt : r + k.1 < M := by omega
-        have hk1' : ¬ (r + k.1 < r) := by omega
-        have hk2' : r + k.1 < 2 * r := by omega
-        have hsub : (⟨r + k.1 - r, by omega⟩ : Fin M) = k := Fin.ext (by simp)
+        have hk1 : k.val < r := (Finset.mem_filter.1 hk).2
+        have hlt : r + k.val < M := by omega
+        have hk1' : ¬ (r + k.val < r) := by omega
+        have hk2' : r + k.val < 2 * r := by omega
+        have hsub : (⟨r + k.val - r, by omega⟩ : Fin M) = k := Fin.ext (by simp)
         simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, WithLp.ofLp_toLp,
           hlt, hk1, ↓reduceDIte, hk1', hk2', hsub, norm_mul, Complex.norm_I, mul_one, mul_pow, hs2n]
-        have hpar := parallelogram_law_with_norm ℂ (x.ofLp k) (x.ofLp ⟨r + k.1, hlt⟩)
+        have hpar := parallelogram_law_with_norm ℂ (x.ofLp k) (x.ofLp ⟨r + k.val, hlt⟩)
         linarith
       · refine Finset.sum_congr rfl fun k hk ↦ ?_
-        have hk3 : 2 * r ≤ k.1 := (Finset.mem_filter.1 hk).2
-        have hk1 : ¬ k.1 < r := by omega
-        have hk2 : ¬ k.1 < 2 * r := by omega
+        have hk3 : 2 * r ≤ k.val := (Finset.mem_filter.1 hk).2
+        have hk1 : ¬ k.val < r := by omega
+        have hk2 : ¬ k.val < 2 * r := by omega
         simp [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, hk1, hk2] }
 
 /-- Reflection-product spectral identity on `finiteGrassmannian ℂ r M` (`2 * r ≤ M`). -/
@@ -700,8 +709,8 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
   set θ : Fin r → ℝ := ascendingPrincipalAngles A B
   set e : OrthonormalBasis (Fin M) ℂ (EuclideanSpace ℂ (Fin M)) :=
     EuclideanSpace.basisFun (Fin M) ℂ
-  let idx₁ : Fin r → Fin M := fun i ↦ ⟨i.1, by omega⟩
-  let idx₂ : Fin r → Fin M := fun i ↦ ⟨r + i.1, by omega⟩
+  let idx₁ : Fin r → Fin M := fun i ↦ ⟨i.val, by omega⟩
+  let idx₂ : Fin r → Fin M := fun i ↦ ⟨r + i.val, by omega⟩
   let u₀ : Fin r → EuclideanSpace ℂ (Fin M) := fun i ↦ e (idx₁ i)
   let v₀ : Fin r → EuclideanSpace ℂ (Fin M) := fun i ↦
     (Real.cos (θ i) : ℂ) • e (idx₁ i) + (Real.sin (θ i) : ℂ) • e (idx₂ i)
@@ -783,7 +792,7 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
     have hcos_nn := Real.cos_nonneg_of_mem_Icc
       ⟨by linarith [ascendingPrincipalAngles_nonneg A B i, Real.pi_pos],
         ascendingPrincipalAngles_le_pi_div_two A B i⟩
-    rw [(sq_eq_sq₀ (O₀.singularValues_nonneg i.1) hcos_nn).1 hsq]
+    rw [(sq_eq_sq₀ (O₀.singularValues_nonneg i.val) hcos_nn).1 hsq]
     exact Real.arccos_cos (ascendingPrincipalAngles_nonneg A B i)
       ((ascendingPrincipalAngles_le_pi_div_two A B i).trans (by linarith [Real.pi_pos]))
   obtain ⟨Q, hQA, hQB⟩ := exists_unitaryGroup_smul_eq_iff_ascendingPrincipalAngles_eq.2 hθ_eq.symm
@@ -796,8 +805,9 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
   let b₀ : OrthonormalBasis (Fin M) ℂ (EuclideanSpace ℂ (Fin M)) := e.map (pairDiagUnitary h2r)
   let s2 : ℂ := ((1 / √2 : ℝ) : ℂ)
   let μ : Fin M → ℂ := fun k ↦
-    if h1 : k.1 < r then Complex.exp (((2 * θ ⟨k.1, h1⟩ : ℝ) : ℂ) * Complex.I)
-    else if h2 : k.1 < 2 * r then Complex.exp (((-(2 * θ ⟨k.1 - r, by omega⟩) : ℝ) : ℂ) * Complex.I)
+    if h1 : k.val < r then Complex.exp (((2 * θ ⟨k.val, h1⟩ : ℝ) : ℂ) * Complex.I)
+    else if h2 : k.val < 2 * r then
+      Complex.exp (((-(2 * θ ⟨k.val - r, by omega⟩) : ℝ) : ℂ) * Complex.I)
     else 1
   have hμ_norm (k : Fin M) : ‖μ k‖ = 1 := by
     simp only [μ]; split_ifs
@@ -805,48 +815,48 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
     · exact Complex.norm_exp_ofReal_mul_I _
     · simp
   have hb₀_1 (i : Fin r) : b₀ (idx₁ i) = s2 • (e (idx₁ i) + Complex.I • e (idx₂ i)) := by
-    have hi : i.1 < r := i.2
+    have hi : i.val < r := i.isLt
     ext j
     simp only [b₀, OrthonormalBasis.map_apply, pairDiagUnitary, LinearIsometryEquiv.coe_mk,
       LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, e, EuclideanSpace.basisFun_apply,
       WithLp.ofLp_toLp, WithLp.ofLp_smul, WithLp.ofLp_add, Pi.smul_apply, Pi.add_apply,
       smul_eq_mul, PiLp.single_apply, idx₁, idx₂, s2]
-    by_cases h1 : j.1 < r
+    by_cases h1 : j.val < r
     · simp only [h1, ↓reduceDIte]
       split_ifs <;> simp only [Fin.ext_iff] at * <;> first | (exfalso; omega) | ring
-    · by_cases h2 : j.1 < 2 * r
+    · by_cases h2 : j.val < 2 * r
       · simp only [h1, h2, ↓reduceDIte]
         split_ifs <;> simp only [Fin.ext_iff] at * <;> first | (exfalso; omega) | ring
       · simp only [h1, h2, ↓reduceDIte]
         split_ifs <;> simp only [Fin.ext_iff] at * <;> first | (exfalso; omega) | ring
   have hb₀_2 (i : Fin r) : b₀ (idx₂ i) = s2 • (e (idx₁ i) - Complex.I • e (idx₂ i)) := by
-    have hi : i.1 < r := i.2
+    have hi : i.val < r := i.isLt
     ext j
     simp only [b₀, OrthonormalBasis.map_apply, pairDiagUnitary, LinearIsometryEquiv.coe_mk,
       LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, e, EuclideanSpace.basisFun_apply,
       WithLp.ofLp_toLp, WithLp.ofLp_smul, WithLp.ofLp_sub, Pi.smul_apply, Pi.sub_apply,
       smul_eq_mul, PiLp.single_apply, idx₁, idx₂, s2]
-    by_cases h1 : j.1 < r
+    by_cases h1 : j.val < r
     · simp only [h1, ↓reduceDIte]
       split_ifs <;> simp only [Fin.ext_iff] at * <;> first | (exfalso; omega) | ring
-    · by_cases h2 : j.1 < 2 * r
+    · by_cases h2 : j.val < 2 * r
       · simp only [h1, h2, ↓reduceDIte]
         split_ifs <;> simp only [Fin.ext_iff] at * <;> first | (exfalso; omega) | ring
       · simp only [h1, h2, ↓reduceDIte]
         split_ifs <;> simp only [Fin.ext_iff] at * <;> first | (exfalso; omega) | ring
-  have hb₀_hi {k : Fin M} (hk : 2 * r ≤ k.1) : b₀ k = e k := by
+  have hb₀_hi {k : Fin M} (hk : 2 * r ≤ k.val) : b₀ k = e k := by
     ext j
     simp only [b₀, OrthonormalBasis.map_apply, pairDiagUnitary, LinearIsometryEquiv.coe_mk,
       LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, e, EuclideanSpace.basisFun_apply,
       WithLp.ofLp_toLp, PiLp.single_apply]
-    by_cases h1 : j.1 < r
+    by_cases h1 : j.val < r
     · simp only [h1, ↓reduceDIte]
       have hne1 : j ≠ k := by simp [Fin.ext_iff]; omega
-      have hne2 : (⟨r + j.1, by omega⟩ : Fin M) ≠ k := by simp [Fin.ext_iff]; omega
+      have hne2 : (⟨r + j.val, by omega⟩ : Fin M) ≠ k := by simp [Fin.ext_iff]; omega
       simp [hne1, hne2]
-    · by_cases h2 : j.1 < 2 * r
+    · by_cases h2 : j.val < 2 * r
       · simp only [h1, h2, ↓reduceDIte]
-        have hne1 : (⟨j.1 - r, by omega⟩ : Fin M) ≠ k := by simp [Fin.ext_iff]; omega
+        have hne1 : (⟨j.val - r, by omega⟩ : Fin M) ≠ k := by simp [Fin.ext_iff]; omega
         have hne2 : j ≠ k := by simp [Fin.ext_iff]; omega
         simp [hne1, hne2]
       · simp only [h1, h2, ↓reduceDIte]
@@ -872,7 +882,7 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
         simp [u₀, (orthonormal_iff_ite.1 e.orthonormal), h12_ne j i]
     simp only [subspaceRefl, LinearIsometryEquiv.coe_mk, LinearEquiv.coe_mk, LinearMap.coe_mk,
       AddHom.coe_mk, hP]; module
-  have hRA₀_hi {k : Fin M} (hk : 2 * r ≤ k.1) : subspaceRefl A₀ (e k) = -e k := by
+  have hRA₀_hi {k : Fin M} (hk : 2 * r ≤ k.val) : subspaceRefl A₀ (e k) = -e k := by
     have hP : starProjectionMap A₀ (e k) = 0 := by
       rw [hPA₀]; exact Finset.sum_eq_zero fun j _ ↦ by
         simp [u₀, (orthonormal_iff_ite.1 e.orthonormal), show idx₁ j ≠ k by
@@ -916,7 +926,7 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
       show (Real.sin (2 * θ i) : ℂ) = 2 * ((Real.sin (θ i) : ℂ) * Real.cos (θ i)) by
       norm_cast; rw [Real.sin_two_mul]; ring]
     module
-  have hRB₀_hi {k : Fin M} (hk : 2 * r ≤ k.1) : subspaceRefl B₀ (e k) = -e k := by
+  have hRB₀_hi {k : Fin M} (hk : 2 * r ≤ k.val) : subspaceRefl B₀ (e k) = -e k := by
     have hP : starProjectionMap B₀ (e k) = 0 := by
       rw [hPB₀]; exact Finset.sum_eq_zero fun j _ ↦ by
         simp [v₀, inner_add_left, inner_smul_left, (orthonormal_iff_ite.1 e.orthonormal),
@@ -928,7 +938,7 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
       ((subspaceRefl B₀).trans (subspaceRefl A₀)) (b₀ k) = μ k • b₀ k := by
     simp only [μ, LinearIsometryEquiv.trans_apply]
     split_ifs with h1 h2
-    · set i : Fin r := ⟨k.1, h1⟩
+    · set i : Fin r := ⟨k.val, h1⟩
       have hk : k = idx₁ i := Fin.ext rfl
       rw [hk, hb₀_1 i, map_smul, map_smul, map_add, map_smul, hRB₀_1 i, hRB₀_2 i, map_add, map_add,
         map_smul, map_smul, map_smul, map_sub, map_smul, map_smul, hRA₀_1 i, hRA₀_2 i,
@@ -944,7 +954,7 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
             (-(s2 * (Real.sin (2 * θ i) : ℂ)) + s2 * (Complex.I * (Real.cos (2 * θ i) : ℂ))) •
               e (idx₂ i) := by module
         _ = _ := by rw [hc1, hc2]
-    · set i : Fin r := ⟨k.1 - r, by omega⟩
+    · set i : Fin r := ⟨k.val - r, by omega⟩
       have hk : k = idx₂ i := Fin.ext (by simp [idx₂, i]; omega)
       rw [hk, hb₀_2 i, map_smul, map_smul, map_sub, map_smul, hRB₀_1 i, hRB₀_2 i, map_sub, map_add,
         map_smul, map_smul, map_smul, map_sub, map_smul, map_smul, hRA₀_1 i, hRA₀_2 i,
@@ -962,7 +972,7 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
             (-(s2 * (Real.sin (2 * θ i) : ℂ)) - s2 * (Complex.I * (Real.cos (2 * θ i) : ℂ))) •
               e (idx₂ i) := by module
         _ = _ := by rw [hc1, hc2]; module
-    · have hk : 2 * r ≤ k.1 := by omega
+    · have hk : 2 * r ≤ k.val := by omega
       rw [hb₀_hi hk, hRB₀_hi hk, map_neg, hRA₀_hi hk, neg_neg, one_smul]
   let b : OrthonormalBasis (Fin M) ℂ (EuclideanSpace ℂ (Fin M)) := b₀.map L.symm
   have hconj : (subspaceRefl B).trans (subspaceRefl A) =
@@ -999,37 +1009,38 @@ private theorem exists_eigenbasis_subspaceRefl_trans {r M : ℕ} (h2r : 2 * r �
       · rw [Complex.arg_exp_mul_I, (toIocMod_eq_self Real.two_pi_pos).2
           ⟨by linarith, by linarith [Real.pi_pos]⟩]
         ring
-    let s1 : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.1 < r
-    let s2f : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ r ≤ k.1 ∧ k.1 < 2 * r
+    let s1 : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ k.val < r
+    let s2f : Finset (Fin M) := Finset.univ.filter fun k : Fin M ↦ r ≤ k.val ∧ k.val < 2 * r
     have hdisj : Disjoint s1 s2f := Finset.disjoint_filter.2 fun _ _ h1 h2 ↦ by omega
     have hzero : ∀ k ∈ (Finset.univ : Finset (Fin M)), k ∉ s1 ∪ s2f →
         Complex.arg (μ k) ^ 2 = 0 := fun k _ hk ↦ by
       simp only [s1, s2f, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
         not_or] at hk
-      simp [μ, hk.1, show ¬ k.1 < 2 * r from fun h ↦ hk.2 ⟨by omega, h⟩]
+      simp [μ, hk.1, show ¬ k.val < 2 * r from fun h ↦ hk.2 ⟨by omega, h⟩]
     rw [← Finset.sum_subset (Finset.subset_univ (s1 ∪ s2f)) hzero, Finset.sum_union hdisj]
     have hs1 : ∑ k ∈ s1, Complex.arg (μ k) ^ 2 = ∑ i : Fin r, 4 * θ i ^ 2 :=
-      Finset.sum_bij (fun k hk ↦ (⟨k.1, (Finset.mem_filter.1 hk).2⟩ : Fin r))
+      Finset.sum_bij (fun k hk ↦ (⟨k.val, (Finset.mem_filter.1 hk).2⟩ : Fin r))
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-        (fun i _ ↦ ⟨idx₁ i, Finset.mem_filter.2 ⟨Finset.mem_univ _, i.2⟩, rfl⟩)
+        (fun i _ ↦ ⟨idx₁ i, Finset.mem_filter.2 ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
         (fun k hk ↦ by
-          have hk1 : k.1 < r := (Finset.mem_filter.1 hk).2
-          simp only [μ, hk1, ↓reduceDIte]; exact harg_pos ⟨k.1, hk1⟩)
+          have hk1 : k.val < r := (Finset.mem_filter.1 hk).2
+          simp only [μ, hk1, ↓reduceDIte]; exact harg_pos ⟨k.val, hk1⟩)
     have hs2 : ∑ k ∈ s2f, Complex.arg (μ k) ^ 2 = ∑ i : Fin r, 4 * θ i ^ 2 :=
-      Finset.sum_bij (fun k hk ↦ (⟨k.1 - r, by have := (Finset.mem_filter.1 hk).2; omega⟩ : Fin r))
+      Finset.sum_bij
+        (fun k hk ↦ (⟨k.val - r, by have := (Finset.mem_filter.1 hk).2; omega⟩ : Fin r))
         (fun _ _ ↦ Finset.mem_univ _)
         (fun k₁ hk₁ k₂ hk₂ h ↦ by
           have h1 := (Finset.mem_filter.1 hk₁).2
           have h2 := (Finset.mem_filter.1 hk₂).2
-          have hv : k₁.1 - r = k₂.1 - r := by simpa using congrArg Fin.val h
+          have hv : k₁.val - r = k₂.val - r := by simpa using congrArg Fin.val h
           exact Fin.ext (by omega))
         (fun i _ ↦ ⟨idx₂ i, Finset.mem_filter.2 ⟨Finset.mem_univ _, by simp [idx₂]; omega⟩,
           Fin.ext (by simp [idx₂])⟩)
         (fun k hk ↦ by
           have h := (Finset.mem_filter.1 hk).2
-          simp only [μ, show ¬ k.1 < r by omega, h.2, ↓reduceDIte]
-          exact harg_neg ⟨k.1 - r, by omega⟩)
+          simp only [μ, show ¬ k.val < r by omega, h.2, ↓reduceDIte]
+          exact harg_neg ⟨k.val - r, by omega⟩)
     rw [hs1, hs2, ← Finset.mul_sum]; ring
   exact ⟨b, μ, hb_eig, hμ_norm, hsum_arg⟩
 
@@ -1121,9 +1132,9 @@ theorem grassmannDist_triangle (U V W : finiteGrassmannian 𝕜 r N) :
   obtain ⟨fU, hfU⟩ := frameSpan_toFullRankFrame_surjective U
   obtain ⟨fV, hfV⟩ := frameSpan_toFullRankFrame_surjective V
   obtain ⟨fW, hfW⟩ := frameSpan_toFullRankFrame_surjective W
-  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fU.1 i)
-  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.1 i)
-  let w : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fW.1 i)
+  let u : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fU.val i)
+  let v : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fV.val i)
+  let w : Fin r → EuclideanSpace 𝕜 (Fin N) := fun i ↦ WithLp.toLp 2 (fW.val i)
   have hUspan : Submodule.span 𝕜 (Set.range u) = U.toEuclidean := by
     rw [← hfU, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   have hVspan : Submodule.span 𝕜 (Set.range v) = V.toEuclidean := by
@@ -1132,19 +1143,19 @@ theorem grassmannDist_triangle (U V W : finiteGrassmannian 𝕜 r N) :
     rw [← hfW, toEuclidean_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
   let U' := frameSpan (finiteOrthonormalFrame.toFullRankFrame
     ⟨fun i ↦ (WithLp.toLp 2 fun j ↦ rclikeToComplex ((u i).ofLp j) :
-      EuclideanSpace ℂ (Fin N)).ofLp, orthonormal_complexify fU.2⟩)
+      EuclideanSpace ℂ (Fin N)).ofLp, orthonormal_complexify fU.property⟩)
   let V' := frameSpan (finiteOrthonormalFrame.toFullRankFrame
     ⟨fun i ↦ (WithLp.toLp 2 fun j ↦ rclikeToComplex ((v i).ofLp j) :
-      EuclideanSpace ℂ (Fin N)).ofLp, orthonormal_complexify fV.2⟩)
+      EuclideanSpace ℂ (Fin N)).ofLp, orthonormal_complexify fV.property⟩)
   let W' := frameSpan (finiteOrthonormalFrame.toFullRankFrame
     ⟨fun i ↦ (WithLp.toLp 2 fun j ↦ rclikeToComplex ((w i).ofLp j) :
-      EuclideanSpace ℂ (Fin N)).ofLp, orthonormal_complexify fW.2⟩)
+      EuclideanSpace ℂ (Fin N)).ofLp, orthonormal_complexify fW.property⟩)
   have hUV : ascendingPrincipalAngles U' V' = ascendingPrincipalAngles U V :=
-    ascendingPrincipalAngles_complexify_frames fU.2 fV.2 hUspan hVspan
+    ascendingPrincipalAngles_complexify_frames fU.property fV.property hUspan hVspan
   have hVW : ascendingPrincipalAngles V' W' = ascendingPrincipalAngles V W :=
-    ascendingPrincipalAngles_complexify_frames fV.2 fW.2 hVspan hWspan
+    ascendingPrincipalAngles_complexify_frames fV.property fW.property hVspan hWspan
   have hUW : ascendingPrincipalAngles U' W' = ascendingPrincipalAngles U W :=
-    ascendingPrincipalAngles_complexify_frames fU.2 fW.2 hUspan hWspan
+    ascendingPrincipalAngles_complexify_frames fU.property fW.property hUspan hWspan
   have htri := grassmannDist_triangle_complex U' V' W'
   simpa only [grassmannDist_def, hUV, hVW, hUW] using htri
 

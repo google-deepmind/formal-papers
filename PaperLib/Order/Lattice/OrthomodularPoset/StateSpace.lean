@@ -37,6 +37,11 @@ decomposition theorem:
   `PaperLib.OrthomodularPoset.piStateSpaceAffineHomeomorphSimplex`,
   `PaperLib.OrthomodularPoset.stateSpace_bool`,
   `PaperLib.OrthomodularPoset.piBoolStateSpaceAffineHomeomorphSimplex`
+
+## References
+
+* Dominika Burešová, Pavel Pták, *Quantum Logics that are Symmetric-difference-closed*,
+  arXiv:2401.13651 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ def trans (f : AffineHomeomorph C D) (g : AffineHomeomorph D K) : AffineHomeomor
     change (g (f ⟨a • (x : E) + b • (y : E), hx⟩) : G) = _
     have hfx := f.map_combo' x y a b ha hb hab hx
     have hmem : a • (f x : F) + b • (f y : F) ∈ D :=
-      hfx ▸ (f ⟨a • (x : E) + b • (y : E), hx⟩).2
+      hfx ▸ (f ⟨a • (x : E) + b • (y : E), hx⟩).property
     rw [show f ⟨a • (x : E) + b • (y : E), hx⟩ = ⟨a • (f x : F) + b • (f y : F), hmem⟩ from
       Subtype.ext hfx]
     exact g.map_combo' (f x) (f y) a b ha hb hab hmem
@@ -108,7 +113,7 @@ def trans (f : AffineHomeomorph C D) (g : AffineHomeomorph D K) : AffineHomeomor
     change (f.symm (g.symm ⟨a • (u : G) + b • (v : G), hu⟩) : E) = _
     have hgu := g.symm_map_combo' u v a b ha hb hab hu
     have hmem : a • (g.symm u : F) + b • (g.symm v : F) ∈ D :=
-      hgu ▸ (g.symm ⟨a • (u : G) + b • (v : G), hu⟩).2
+      hgu ▸ (g.symm ⟨a • (u : G) + b • (v : G), hu⟩).property
     rw [show g.symm ⟨a • (u : G) + b • (v : G), hu⟩ =
         ⟨a • (g.symm u : F) + b • (g.symm v : F), hmem⟩ from Subtype.ext hgu]
     exact f.symm_map_combo' (g.symm u) (g.symm v) a b ha hb hab hmem
@@ -144,7 +149,7 @@ def ofConvex (hC : Convex ℝ C) (e : C ≃ₜ D)
     AffineHomeomorph C D where
   toHomeomorph := e; map_combo' := hmap
   symm_map_combo' u v a b ha hb hab hu := by
-    have hx := hC (e.symm u).2 (e.symm v).2 ha hb hab
+    have hx := hC (e.symm u).property (e.symm v).property ha hb hab
     have he_eq : e ⟨a • ((e.symm u : C) : E) + b • ((e.symm v : C) : E), hx⟩ =
         ⟨a • (u : F) + b • (v : F), hu⟩ :=
       Subtype.ext (by
@@ -164,14 +169,14 @@ private lemma mem_extremePoints_forward {E' F' : Type*}
     [AddCommGroup F'] [Module ℝ F'] [TopologicalSpace F']
     {C' : Set E'} {D' : Set F'} (g : AffineHomeomorph C' D') (z : C')
     (hgz : (g z : F') ∈ D'.extremePoints ℝ) : (z : E') ∈ C'.extremePoints ℝ := by
-  refine ⟨z.2, fun x₁ hx₁ x₂ hx₂ hz ↦ ?_⟩
+  refine ⟨z.property, fun x₁ hx₁ x₂ hx₂ hz ↦ ?_⟩
   rcases hz with ⟨a, b, ha, hb, hab, hcomb⟩
-  have hx_mem : a • x₁ + b • x₂ ∈ C' := hcomb ▸ z.2
+  have hx_mem : a • x₁ + b • x₂ ∈ C' := hcomb ▸ z.property
   have hgz_eq : (g z : F') = a • (g ⟨x₁, hx₁⟩ : F') + b • (g ⟨x₂, hx₂⟩ : F') := by
     rw [show z = ⟨a • x₁ + b • x₂, hx_mem⟩ from Subtype.ext hcomb.symm]
     exact g.map_combo ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩ ha.le hb.le hab hx_mem
   have hfx₁ : (g ⟨x₁, hx₁⟩ : F') = (g z : F') :=
-    hgz.2 (g ⟨x₁, hx₁⟩).2 (g ⟨x₂, hx₂⟩).2 ⟨a, b, ha, hb, hab, hgz_eq.symm⟩
+    hgz.2 (g ⟨x₁, hx₁⟩).property (g ⟨x₂, hx₂⟩).property ⟨a, b, ha, hb, hab, hgz_eq.symm⟩
   exact congrArg Subtype.val (EquivLike.injective g (Subtype.ext hfx₁))
 
 /-- Convex affine homeomorphisms preserve extreme points. -/
@@ -226,16 +231,17 @@ noncomputable def stdSimplexAffineHomeomorph {E : Type*}
   let hcomp : CompactSpace S := isCompact_iff_compactSpace.mp
     ((isCompact_univ_pi fun _ ↦ isCompact_Icc).of_isClosed_subset hclosed hsub)
   let eEquiv : S ≃ K.closedSimplex :=
-    { toFun := fun α ↦ K.barycentricEquiv ⟨α.1, hmem_iff.mp α.2⟩
-      invFun := fun y ↦ ⟨(K.barycentricEquiv.symm y).1, hmem_iff.mpr (K.barycentricEquiv.symm y).2⟩
+    { toFun := fun α ↦ K.barycentricEquiv ⟨α.val, hmem_iff.mp α.property⟩
+      invFun := fun y ↦ ⟨(K.barycentricEquiv.symm y).val, hmem_iff.mpr
+          (K.barycentricEquiv.symm y).property⟩
       left_inv := fun α ↦ Subtype.ext (congrArg
         (Subtype.val : {f : Fin (n + 1) → ℝ // (∀ i, 0 ≤ f i) ∧ ∑ i, f i = 1} → Fin (n + 1) → ℝ)
-        (K.barycentricEquiv.symm_apply_apply ⟨α.1, hmem_iff.mp α.2⟩))
+        (K.barycentricEquiv.symm_apply_apply ⟨α.val, hmem_iff.mp α.property⟩))
       right_inv := fun y ↦ K.barycentricEquiv.apply_symm_apply y }
   let hcont_val : Continuous fun α : S ↦
       ∑ i : Fin (n + 1), (α : Fin (n + 1) → ℝ) i • K.points i :=
     continuous_finsetSum Finset.univ fun i _ ↦
-      ((continuous_apply i).comp continuous_subtype_val).smul continuous_const
+      ((continuous_apply i).comp continuous_subtypeVal).smul continuous_const
   let hcont : Continuous eEquiv := Continuous.subtype_mk
     (by simpa only [eEquiv, _root_.Affine.Simplex.barycentricEquiv_apply_coe] using hcont_val) _
   let eHomeo : S ≃ₜ K.closedSimplex :=
@@ -244,8 +250,8 @@ noncomputable def stdSimplexAffineHomeomorph {E : Type*}
     fun x y a b _ _ _ hx ↦ by
       change (K.barycentricEquiv ⟨a • (x : Fin (n + 1) → ℝ) + b • (y : Fin (n + 1) → ℝ),
           hmem_iff.mp hx⟩ : E) =
-        a • (K.barycentricEquiv ⟨x.1, hmem_iff.mp x.2⟩ : E) +
-          b • (K.barycentricEquiv ⟨y.1, hmem_iff.mp y.2⟩ : E)
+        a • (K.barycentricEquiv ⟨x.val, hmem_iff.mp x.property⟩ : E) +
+          b • (K.barycentricEquiv ⟨y.val, hmem_iff.mp y.property⟩ : E)
       simp only [_root_.Affine.Simplex.barycentricEquiv_apply_coe, Pi.add_apply, Pi.smul_apply,
         smul_eq_mul, add_smul, Finset.sum_add_distrib, Finset.smul_sum, smul_smul]
 
@@ -439,15 +445,15 @@ theorem comp_mem_stateSpace (f : OrthoposetIso P Q) {t : Q → ℝ} (ht : t ∈ 
 def stateSpaceAffineHomeomorph (f : OrthoposetIso P Q) :
     Convex.AffineHomeomorph (stateSpace Q) (stateSpace P) :=
   let e : stateSpace Q ≃ₜ stateSpace P :=
-    { toFun := fun t ↦ ⟨(t : Q → ℝ) ∘ f, comp_mem_stateSpace f t.2⟩
-      invFun := fun s ↦ ⟨(s : P → ℝ) ∘ f.symm, comp_mem_stateSpace f.symm s.2⟩
+    { toFun := fun t ↦ ⟨(t : Q → ℝ) ∘ f, comp_mem_stateSpace f t.property⟩
+      invFun := fun s ↦ ⟨(s : P → ℝ) ∘ f.symm, comp_mem_stateSpace f.symm s.property⟩
       left_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       right_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       continuous_toFun := Continuous.subtype_mk (continuous_pi fun x ↦
-        (continuous_apply (f x)).comp (continuous_subtype_val :
+        (continuous_apply (f x)).comp (continuous_subtypeVal :
           Continuous (fun t : stateSpace Q ↦ (t : Q → ℝ)))) _
       continuous_invFun := Continuous.subtype_mk (continuous_pi fun y ↦
-        (continuous_apply (f.symm y)).comp (continuous_subtype_val :
+        (continuous_apply (f.symm y)).comp (continuous_subtypeVal :
           Continuous (fun s : stateSpace P ↦ (s : P → ℝ)))) _ }
   Convex.AffineHomeomorph.ofConvex (convex_stateSpace Q) e fun _ _ _ _ _ _ _ _ ↦ rfl
 
@@ -603,12 +609,12 @@ noncomputable def fintypePiStateSpaceAffineHomeomorphStdSimplex {ι : Type*} [Fi
     rw [← mem_stateSpace_iff, hs i]; exact Set.mem_singleton _
   let basis : ι → ∀ j, P j := fun i ↦ Function.update (⊥ : ∀ k, P k) i ⊤
   let toFun : stateSpace (∀ i, P i) → S := fun μ ↦
-    ⟨fun i ↦ (μ : (∀ j, P j) → ℝ) (basis i), piState_basis_mem_stdSimplex μ.2⟩
+    ⟨fun i ↦ (μ : (∀ j, P j) → ℝ) (basis i), piState_basis_mem_stdSimplex μ.property⟩
   let invFun : S → stateSpace (∀ i, P i) := fun w ↦
-    ⟨fun x ↦ ∑ i : ι, (w : ι → ℝ) i * s i (x i), piState_reconstruct_mem hs w.2⟩
+    ⟨fun x ↦ ∑ i : ι, (w : ι → ℝ) i * s i (x i), piState_reconstruct_mem hs w.property⟩
   let e : stateSpace (∀ i, P i) ≃ₜ S :=
     { toFun := toFun, invFun := invFun
-      left_inv := fun μ ↦ Subtype.ext (funext fun x ↦ (piState_decompose hs μ.2 x).symm)
+      left_inv := fun μ ↦ Subtype.ext (funext fun x ↦ (piState_decompose hs μ.property x).symm)
       right_inv := fun w ↦ Subtype.ext (funext fun i ↦ by
         dsimp [toFun, invFun]
         rw [Finset.sum_eq_single i]
@@ -617,11 +623,11 @@ noncomputable def fintypePiStateSpaceAffineHomeomorphStdSimplex {ι : Type*} [Fi
           simp [basis, Function.update_of_ne hji, Pi.bot_apply, (hsi j).apply_bot]
         · intro hi; exact False.elim (hi (Finset.mem_univ i)))
       continuous_toFun := Continuous.subtype_mk (continuous_pi fun i ↦
-        (continuous_apply (basis i)).comp (continuous_subtype_val :
+        (continuous_apply (basis i)).comp (continuous_subtypeVal :
           Continuous (fun μ : stateSpace (∀ j, P j) ↦ (μ : (∀ j, P j) → ℝ)))) _
       continuous_invFun := Continuous.subtype_mk (continuous_pi fun x ↦
         continuous_finsetSum Finset.univ fun i _ ↦
-          ((continuous_apply i).comp (continuous_subtype_val :
+          ((continuous_apply i).comp (continuous_subtypeVal :
             Continuous (fun w : S ↦ (w : ι → ℝ)))).mul continuous_const) _ }
   Convex.AffineHomeomorph.ofConvex (convex_stateSpace (∀ i, P i)) e fun _ _ _ _ _ _ _ _ ↦ rfl
 

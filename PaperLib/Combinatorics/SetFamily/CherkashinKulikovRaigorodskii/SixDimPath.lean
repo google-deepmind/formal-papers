@@ -794,10 +794,10 @@ private theorem restrict_isCKRFamily_aux {n m : ℕ} {V : Finset (Fin n → ℤ)
     {S : Finset (Fin n)} (hS : S.card = m) :
     ∃ (e : Fin m ≃ S) (W : Finset (Fin m → ℤ)),
       IsCKRFamily W ∧ W.card = (V.filter (fun v ↦ vecSupp v ⊆ S)).card ∧
-      W = (V.filter (fun v ↦ vecSupp v ⊆ S)).image (fun v j ↦ v (e j).1) := by
+      W = (V.filter (fun v ↦ vecSupp v ⊆ S)).image (fun v j ↦ v (e j).val) := by
   let e : Fin m ≃ S := (Fintype.equivFinOfCardEq (by simp [hS])).symm
   set F := V.filter (fun v ↦ vecSupp v ⊆ S)
-  let res : (Fin n → ℤ) → (Fin m → ℤ) := fun v j ↦ v (e j).1
+  let res : (Fin n → ℤ) → (Fin m → ℤ) := fun v j ↦ v (e j).val
   set W := F.image res
   have hzero : ∀ {v : Fin n → ℤ}, v ∈ F → ∀ i : Fin n, i ∉ S → v i = 0 := fun {v} hv i hi ↦ by
     by_contra h; exact hi ((mem_filter.mp hv).2 (mem_vecSupp.mpr h))
@@ -808,14 +808,14 @@ private theorem restrict_isCKRFamily_aux {n m : ℕ} {V : Finset (Fin n → ℤ)
   have hdot : ∀ {v₁ v₂ : Fin n → ℤ}, v₁ ∈ F → v₂ ∈ F → res v₁ ⬝ᵥ res v₂ = v₁ ⬝ᵥ v₂ :=
     fun {v₁ v₂} hv₁ hv₂ ↦ by
       simp only [dotProduct, res]
-      rw [Fintype.sum_equiv e _ (fun x : S ↦ v₁ x.1 * v₂ x.1) (fun _ ↦ rfl),
+      rw [Fintype.sum_equiv e _ (fun x : S ↦ v₁ x.val * v₂ x.val) (fun _ ↦ rfl),
         Finset.sum_coe_sort S (fun i ↦ v₁ i * v₂ i)]
       exact sum_subset (subset_univ S) fun i _ hi ↦ by simp [hzero hv₁ i hi]
   have hW : IsCKRFamily W := by
     rw [isCKRFamily_iff]; refine ⟨fun w hw ↦ ?_, fun w₁ hw₁ w₂ hw₂ hne ↦ ?_⟩
     · obtain ⟨v, hv, rfl⟩ := mem_image.mp hw
       refine ⟨isTernarySeq_iff.mpr fun j ↦
-        isTernarySeq_iff.mp (hV.isTernarySeq (mem_filter.mp hv).1) (e j).1, ?_⟩
+        isTernarySeq_iff.mp (hV.isTernarySeq (mem_filter.mp hv).1) (e j).val, ?_⟩
       rw [hdot hv hv, hV.dotProduct_self (mem_filter.mp hv).1]
     · obtain ⟨v₁, hv₁, rfl⟩ := mem_image.mp hw₁; obtain ⟨v₂, hv₂, rfl⟩ := mem_image.mp hw₂
       rw [hdot hv₁ hv₂]

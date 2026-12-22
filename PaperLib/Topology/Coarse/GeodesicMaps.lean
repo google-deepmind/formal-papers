@@ -61,6 +61,11 @@ This module develops four metric-coarse bridges for geodesic and proper metric s
   `Metric.instIsGromovHyperbolicWithScaledDist`, `Metric.instIsRealTreeWithScaledDist`,
   `Metric.isCoarseEquiv_toWithScaledDist`, `Metric.hasAsymptoticDimLE_withScaledDist_iff`,
   `Metric.asymptoticDim_withScaledDist`, `Metric.asymptoticDim_withScaledDist_real`.
+
+## References
+
+* Mykhailo Zarichnyi, *There is no universal proper metric spaces for asymptotic dimension 1*,
+  arXiv:2211.10761 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,14 +208,14 @@ theorem isGeodesicSpace_iff_exists_isometry_Icc {X : Type*} [MetricSpace X] :
   · by_cases hxy : dist x y = 0
     · obtain rfl : x = y := dist_eq_zero.mp hxy
       refine ⟨fun _ ↦ x, Isometry.of_dist_eq fun u v ↦ ?_, rfl, rfl⟩
-      have hu : u.1 = 0 := le_antisymm (u.2.2.trans (dist_self x).le) u.2.1
-      have hv : v.1 = 0 := le_antisymm (v.2.2.trans (dist_self x).le) v.2.1
+      have hu : u.val = 0 := le_antisymm (u.property.2.trans (dist_self x).le) u.property.1
+      have hv : v.val = 0 := le_antisymm (v.property.2.trans (dist_self x).le) v.property.1
       simp [Subtype.dist_eq, hu, hv]
     · have hpos : 0 < dist x y := lt_of_le_of_ne dist_nonneg (Ne.symm hxy)
       obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x y
-      let α : Set.Icc (0 : ℝ) (dist x y) → X := fun t ↦ γ (t.1 / dist x y)
-      have hmem : ∀ t : Set.Icc (0 : ℝ) (dist x y), t.1 / dist x y ∈ Set.Icc (0 : ℝ) 1 := fun t ↦
-        ⟨div_nonneg t.2.1 hpos.le, (div_le_one hpos).mpr t.2.2⟩
+      let α : Set.Icc (0 : ℝ) (dist x y) → X := fun t ↦ γ (t.val / dist x y)
+      have hmem : ∀ t : Set.Icc (0 : ℝ) (dist x y), t.val / dist x y ∈ Set.Icc (0 : ℝ) 1 := fun t ↦
+        ⟨div_nonneg t.property.1 hpos.le, (div_le_one hpos).mpr t.property.2⟩
       refine ⟨α, Isometry.of_dist_eq fun u v ↦ ?_, ?_, ?_⟩
       · rw [Subtype.dist_eq, Real.dist_eq]
         dsimp only [α]
@@ -358,7 +363,7 @@ private lemma sq_dyadicPow_dist_le_of_dist_le {m n : ℕ} {R : ℝ}
 theorem isBornologous_sq_dyadicPow :
     @CoarseSpace.IsBornologous {x : ℝ // ∃ n : ℕ, x = (2 : ℝ) ^ n} ℝ
       (CoarseSpace.ofPseudoMetricSpace _) (CoarseSpace.ofPseudoMetricSpace ℝ)
-      (fun x ↦ (x.1 : ℝ) ^ 2) := by
+      (fun x ↦ (x.val : ℝ) ^ 2) := by
   refine CoarseSpace.isBornologous_ofPseudoMetricSpace_iff.mpr fun R _ ↦
     ⟨(2 * R) ^ 2, sq_nonneg (2 * R), ?_⟩
   rintro ⟨_, m, rfl⟩ ⟨_, n, rfl⟩ hxy
@@ -369,7 +374,8 @@ theorem isBornologous_sq_dyadicPow :
 /-- Sharpness witness for Dranishnikov's theorem: on `{x : ℝ // ∃ n : ℕ, x = (2 : ℝ) ^ n}`, the
 squaring map `x ↦ (x : ℝ) ^ 2` is not asymptotically Lipschitz. -/
 theorem not_isAsymptoticallyLipschitz_sq_dyadicPow :
-    ¬ IsAsymptoticallyLipschitz (fun x : {x : ℝ // ∃ n : ℕ, x = (2 : ℝ) ^ n} ↦ (x.1 : ℝ) ^ 2) := by
+    ¬ IsAsymptoticallyLipschitz (fun x : {x : ℝ // ∃ n : ℕ, x =
+        (2 : ℝ) ^ n} ↦ (x.val : ℝ) ^ 2) := by
   rintro ⟨c, b, hc, hb, h⟩
   let x₀ : {x : ℝ // ∃ n : ℕ, x = (2 : ℝ) ^ n} := ⟨(2 : ℝ) ^ 0, 0, rfl⟩
   let n : ℕ := ⌈max (c + b + 2) 0⌉₊
@@ -384,7 +390,7 @@ theorem not_isAsymptoticallyLipschitz_sq_dyadicPow :
   have hdx : dist xₙ x₀ = (2 : ℝ) ^ n - 1 := by
     rw [Subtype.dist_eq, Real.dist_eq]
     simp only [xₙ, x₀, pow_zero, abs_of_nonneg (sub_nonneg.mpr hpow1)]
-  have hdf : dist ((xₙ.1 : ℝ) ^ 2) ((x₀.1 : ℝ) ^ 2) = ((2 : ℝ) ^ n) ^ 2 - 1 := by
+  have hdf : dist ((xₙ.val : ℝ) ^ 2) ((x₀.val : ℝ) ^ 2) = ((2 : ℝ) ^ n) ^ 2 - 1 := by
     rw [Real.dist_eq]
     have hsq1 : (1 : ℝ) ≤ ((2 : ℝ) ^ n) ^ 2 := by nlinarith
     simp only [xₙ, x₀, pow_zero, one_pow, abs_of_nonneg (sub_nonneg.mpr hsq1)]
@@ -405,7 +411,7 @@ theorem exists_isBornologous_not_isAsymptoticallyLipschitz :
       @CoarseSpace.IsBornologous X ℝ (CoarseSpace.ofPseudoMetricSpace X)
         (CoarseSpace.ofPseudoMetricSpace ℝ) f ∧
       ¬ IsAsymptoticallyLipschitz f :=
-  ⟨{x : ℝ // ∃ n : ℕ, x = (2 : ℝ) ^ n}, inferInstance, fun x ↦ (x.1 : ℝ) ^ 2,
+  ⟨{x : ℝ // ∃ n : ℕ, x = (2 : ℝ) ^ n}, inferInstance, fun x ↦ (x.val : ℝ) ^ 2,
     isBornologous_sq_dyadicPow, not_isAsymptoticallyLipschitz_sq_dyadicPow⟩
 
 end DranishnikovWitnesses
@@ -428,19 +434,20 @@ theorem _root_.IsCompact.exists_nat_ncard_le_of_isSeparatedBy {X : Type*} [Pseud
   obtain ⟨T, hT, hTcov⟩ := totallyBounded_iff.mp hK.totallyBounded (δ / 2) (half_pos hδ)
   let _ : Finite T := hT.to_subtype
   refine ⟨T.ncard, fun A hAK hsep ↦ ?_⟩
-  have hex : ∀ a : A, ∃ t : T, a.1 ∈ ball (t : X) (δ / 2) := fun a ↦ by
-    rcases mem_iUnion₂.mp (hTcov (hAK a.2)) with ⟨t, htT, hat⟩
+  have hex : ∀ a : A, ∃ t : T, a.val ∈ ball (t : X) (δ / 2) := fun a ↦ by
+    rcases mem_iUnion₂.mp (hTcov (hAK a.property)) with ⟨t, htT, hat⟩
     exact ⟨⟨t, htT⟩, hat⟩
   let φ : A → T := fun a ↦ Classical.choose (hex a)
-  have hφ_mem : ∀ a : A, a.1 ∈ ball (φ a : X) (δ / 2) := fun a ↦ Classical.choose_spec (hex a)
+  have hφ_mem : ∀ a : A, a.val ∈ ball (φ a : X) (δ / 2) := fun a ↦ Classical.choose_spec (hex a)
   have hφ_inj : Function.Injective φ := fun a₁ a₂ heq ↦ by
     by_contra hne
-    have h1 : dist a₁.1 (φ a₁ : X) < δ / 2 := mem_ball.mp (hφ_mem a₁)
-    have h2 : dist a₂.1 (φ a₁ : X) < δ / 2 := heq ▸ mem_ball.mp (hφ_mem a₂)
-    have htri : dist a₁.1 a₂.1 ≤ dist a₁.1 (φ a₁ : X) + dist (φ a₁ : X) a₂.1 :=
-      dist_triangle a₁.1 (φ a₁ : X) a₂.1
-    rw [dist_comm (φ a₁ : X) a₂.1] at htri
-    have hsep' : δ ≤ dist a₁.1 a₂.1 := hsep a₁.2 a₂.2 (fun h ↦ hne (Subtype.ext h))
+    have h1 : dist a₁.val (φ a₁ : X) < δ / 2 := mem_ball.mp (hφ_mem a₁)
+    have h2 : dist a₂.val (φ a₁ : X) < δ / 2 := heq ▸ mem_ball.mp (hφ_mem a₂)
+    have htri : dist a₁.val a₂.val ≤ dist a₁.val (φ a₁ : X) + dist (φ a₁ : X) a₂.val :=
+      dist_triangle a₁.val (φ a₁ : X) a₂.val
+    rw [dist_comm (φ a₁ : X) a₂.val] at htri
+    have hsep' : δ ≤ dist a₁.val a₂.val :=
+        hsep a₁.property a₂.property (fun h ↦ hne (Subtype.ext h))
     linarith
   have hA_fin : A.Finite := @Set.finite_coe_iff X A |>.mp (Finite.of_injective φ hφ_inj)
   have hA_card : A.ncard ≤ T.ncard := by

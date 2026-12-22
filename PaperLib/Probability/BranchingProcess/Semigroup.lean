@@ -12,7 +12,7 @@ import TauCeti.Probability.Moments.ConvolutionPower
 # Galton–Watson Compound Random Sums, Transition Semigroups, and First-Moment Propagation
 
 This module formalizes the compound random-sum, transition-semigroup, and first-moment theory
-(`\label{subsec:bp-gw-semigroup-moments}`) of the reusable
+ of the reusable
 `PaperLib.Probability.BranchingProcess` development directly on canonical probability measures
 `MeasureTheory.Measure ℕ` (equipped with the discrete $\sigma$-algebra), additive convolution powers
 `MeasureTheory.Measure.convolutionPower`, measure-theoretic bind, and univariate probability
@@ -72,6 +72,12 @@ generating functions `TauCeti.Probability.pgf`:
   `ProbabilityTheory.offspringMean_binaryOffspringMeasure`,
   `ProbabilityTheory.not_hasFiniteOffspringMean_heavyTailOffspringMeasure`: first-moment propagation
   and heavy-tailed separation.
+
+## References
+
+* Azam Imomov, Misliddin Murtazaev, *On explicit form of the Kolmogorov constant in the theory
+  of Galton-Watson Branching Processes*, arXiv:2205.03024 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -512,7 +518,7 @@ attribute [instance] HasFiniteOffspringMean.toIsProbabilityMeasure
 theorem hasFiniteOffspringMean_iff (μ : Measure ℕ) :
     HasFiniteOffspringMean μ ↔
       IsProbabilityMeasure μ ∧ Integrable (fun k : ℕ ↦ (k : ℝ)) μ :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.toIsProbabilityMeasure, h.integrable_natCast⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Every Dirac point mass $\delta_m$ on $\mathbb{N}$ has finite offspring mean. -/
 instance instHasFiniteOffspringMeanDirac (m : ℕ) :
@@ -534,7 +540,7 @@ attribute [instance] IsSubcriticalOffspring.toHasFiniteOffspringMean
 @[simp, grind =]
 theorem isSubcriticalOffspring_iff (μ : Measure ℕ) :
     IsSubcriticalOffspring μ ↔ HasFiniteOffspringMean μ ∧ offspringMean μ < 1 :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.toHasFiniteOffspringMean, h.offspringMean_lt_one⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Predicate class asserting that $\mu$ is a critical finite-mean offspring law ($m(\mu) = 1$). -/
 class IsCriticalOffspring (μ : Measure ℕ) : Prop where
@@ -549,7 +555,7 @@ attribute [instance] IsCriticalOffspring.toHasFiniteOffspringMean
 @[simp, grind =]
 theorem isCriticalOffspring_iff (μ : Measure ℕ) :
     IsCriticalOffspring μ ↔ HasFiniteOffspringMean μ ∧ offspringMean μ = 1 :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.toHasFiniteOffspringMean, h.offspringMean_eq_one⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Predicate class asserting that $\mu$ is a supercritical finite-mean offspring law
 ($1 < m(\mu)$). -/
@@ -565,7 +571,7 @@ attribute [instance] IsSupercriticalOffspring.toHasFiniteOffspringMean
 @[simp, grind =]
 theorem isSupercriticalOffspring_iff (μ : Measure ℕ) :
     IsSupercriticalOffspring μ ↔ HasFiniteOffspringMean μ ∧ 1 < offspringMean μ :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.toHasFiniteOffspringMean, h.one_lt_offspringMean⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Closure of `ProbabilityTheory.HasFiniteOffspringMean` under additive convolution powers. -/
 instance instHasFiniteOffspringMeanConvolutionPower (μ : Measure ℕ) [hμ : HasFiniteOffspringMean μ]
@@ -602,8 +608,8 @@ instance instHasFiniteOffspringMeanCompoundRandomSumMeasure (ν μ : Measure ℕ
     HasFiniteOffspringMean (compoundRandomSumMeasure ν μ) where
   toIsProbabilityMeasure := inferInstance
   integrable_natCast := by
-    rw [compoundRandomSumMeasure_def, Measure.integrable_bind_iff (measurable_of_countable _)
-      (by fun_prop)]
+    rw [compoundRandomSumMeasure_def, Measure.integrable_bind_iff
+      (measurable_of_countable _).aemeasurable (by fun_prop)]
     refine ⟨Eventually.of_forall fun m ↦
       (instHasFiniteOffspringMeanConvolutionPower μ m).integrable_natCast, ?_⟩
     have hnorm : (fun m : ℕ ↦ ∫ k : ℕ, ‖(k : ℝ)‖ ∂μ.convolutionPower m) =

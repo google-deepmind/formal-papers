@@ -24,6 +24,11 @@ and the two-sided exponential dichotomy spectrum.
   `Dynamics.HasSeqStrongExpDichotomyWith`, `Dynamics.HasSeqStrongExpDichotomy`,
   `Dynamics.seqExpDichotomySpectrum`: bounded exponential growth, two-sided strong exponential
   dichotomy, and the exponential dichotomy spectrum.
+
+## References
+
+* Lucas Backes, Davor Dragicevic, Wenmeng Zhang, *Smooth linearization of nonautonomous dynamics
+  under polynomial behaviour*, arXiv:2210.04804 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,13 +239,13 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 /-- Scalar multiple `x ↦ c • L x` of `L : X ≃L[ℝ] X` by `c ≠ 0`, with inverse
 `y ↦ c⁻¹ • L.symm y`. -/
 noncomputable def scaleCLE (c : ℝ) (hc : c ≠ 0) (L : X ≃L[ℝ] X) : X ≃L[ℝ] X :=
-  ContinuousLinearEquiv.equivOfInverse (c • (L : X →L[ℝ] X)) (c⁻¹ • (L.symm : X →L[ℝ] X))
-    (fun x ↦ by
-      change c⁻¹ • L.symm (c • L x) = x
-      rw [map_smul, L.symm_apply_apply, smul_smul, inv_mul_cancel₀ hc, one_smul])
-    (fun y ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap (c • (L : X →L[ℝ] X)) (c⁻¹ • (L.symm : X →L[ℝ] X))
+    (ContinuousLinearMap.ext fun y ↦ by
       change c • L (c⁻¹ • L.symm y) = y
       rw [map_smul, L.apply_symm_apply, smul_smul, mul_inv_cancel₀ hc, one_smul])
+    (ContinuousLinearMap.ext fun x ↦ by
+      change c⁻¹ • L.symm (c • L x) = x
+      rw [map_smul, L.symm_apply_apply, smul_smul, inv_mul_cancel₀ hc, one_smul])
 
 /-- Pointwise evaluation of `scaleCLE c hc L`. -/
 @[simp, grind =] lemma scaleCLE_apply (c : ℝ) (hc : c ≠ 0) (L : X ≃L[ℝ] X) (x : X) :

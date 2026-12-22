@@ -37,6 +37,12 @@ $H^2_{\mathrm{Q}}(R_4, \mathbb{Z}/2\mathbb{Z}) \ne 0$.
   `Quandle.not_isTwoCoboundary_dihedralFourCocycle`, `Quandle.instNontrivialQuandleH2DihedralFour`:
   non-coboundary $2$-cocycle on $R_4$ witnessing
   $H^2_{\mathrm{Q}}(R_4, \mathbb{Z}/2\mathbb{Z}) \ne 0$.
+
+## References
+
+* Valeriy Bardakov, Mahender Singh, *A Wells type exact sequence for non-degenerate unitary
+  solutions of the Yang--Baxter equation*, arXiv:2102.12709 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -340,8 +346,8 @@ def rackTwoCocycleSubgroup : AddSubgroup (S × S → A) where
 
 /-- Every element of `Shelf.rackTwoCocycleSubgroup S A` carries a `Shelf.RackTwoCocycle`
 instance. -/
-instance instRackTwoCocycleElem (φ : rackTwoCocycleSubgroup S A) : RackTwoCocycle φ.1 where
-  cocycle := φ.2
+instance instRackTwoCocycleElem (φ : rackTwoCocycleSubgroup S A) : RackTwoCocycle φ.val where
+  cocycle := φ.property
 
 variable (S A) in
 /-- The additive subgroup $Z^2_{\mathrm{Q}}(S, A) \le (S \times S \to A)$ of quandle $2$-cocycles
@@ -358,9 +364,10 @@ def quandleTwoCocycleSubgroup : AddSubgroup (S × S → A) where
 
 /-- Every element of `Shelf.quandleTwoCocycleSubgroup S A` carries a `Shelf.QuandleTwoCocycle`
 instance. -/
-instance instQuandleTwoCocycleElem (φ : quandleTwoCocycleSubgroup S A) : QuandleTwoCocycle φ.1 where
-  cocycle := φ.2.1
-  diag_zero := φ.2.2
+instance instQuandleTwoCocycleElem
+    (φ : quandleTwoCocycleSubgroup S A) : QuandleTwoCocycle φ.val where
+  cocycle := φ.property.1
+  diag_zero := φ.property.2
 
 variable (S A) in
 /-- The additive subgroup $B^2_{\mathrm{R}}(S, A) \le (S \times S \to A)$ of $2$-coboundaries on
@@ -399,7 +406,7 @@ def rackCoboundarySubgroup : AddSubgroup (Shelf.rackTwoCocycleSubgroup S A) :=
 
 /-- Membership in `Rack.rackCoboundarySubgroup S A` is `Shelf.IsTwoCoboundary φ.1`. -/
 @[simp, grind =] lemma mem_rackCoboundarySubgroup_iff {φ : Shelf.rackTwoCocycleSubgroup S A} :
-    φ ∈ rackCoboundarySubgroup S A ↔ Shelf.IsTwoCoboundary φ.1 := Iff.rfl
+    φ ∈ rackCoboundarySubgroup S A ↔ Shelf.IsTwoCoboundary φ.val := Iff.rfl
 
 /-- The **second rack cohomology group** $H^2_{\mathrm{R}}(S, A) =
 Z^2_{\mathrm{R}}(S, A) / B^2_{\mathrm{R}}(S, A)$ of a shelf $S$ with coefficients in $A$. -/
@@ -425,7 +432,7 @@ lemma rackH2Class_def : rackH2Class S A = QuotientAddGroup.mk' (rackCoboundarySu
 $H^2_{\mathrm{R}}(S, A)$ if and only if $\phi$ is a $2$-coboundary. -/
 @[simp, grind =]
 theorem rackH2Class_eq_zero_iff_isTwoCoboundary (φ : Shelf.rackTwoCocycleSubgroup S A) :
-    rackH2Class S A φ = 0 ↔ Shelf.IsTwoCoboundary φ.1 := QuotientAddGroup.eq_zero_iff φ
+    rackH2Class S A φ = 0 ↔ Shelf.IsTwoCoboundary φ.val := QuotientAddGroup.eq_zero_iff φ
 
 end Rack
 
@@ -469,7 +476,7 @@ def quandleCoboundarySubgroup : AddSubgroup (Shelf.quandleTwoCocycleSubgroup Q A
 
 /-- Membership in `Quandle.quandleCoboundarySubgroup Q A` is `Shelf.IsTwoCoboundary φ.1`. -/
 @[simp, grind =] lemma mem_quandleCoboundarySubgroup_iff {φ : Shelf.quandleTwoCocycleSubgroup Q A} :
-    φ ∈ quandleCoboundarySubgroup Q A ↔ Shelf.IsTwoCoboundary φ.1 := Iff.rfl
+    φ ∈ quandleCoboundarySubgroup Q A ↔ Shelf.IsTwoCoboundary φ.val := Iff.rfl
 
 variable (Q A) in
 /-- The **second quandle cohomology group** $H^2_{\mathrm{Q}}(Q, A) =
@@ -500,7 +507,7 @@ lemma quandleH2Class_def :
 $H^2_{\mathrm{Q}}(Q, A)$ if and only if $\phi$ is a $2$-coboundary. -/
 @[simp, grind =]
 theorem quandleH2Class_eq_zero_iff_isTwoCoboundary (φ : Shelf.quandleTwoCocycleSubgroup Q A) :
-    quandleH2Class Q A φ = 0 ↔ Shelf.IsTwoCoboundary φ.1 := QuotientAddGroup.eq_zero_iff φ
+    quandleH2Class Q A φ = 0 ↔ Shelf.IsTwoCoboundary φ.val := QuotientAddGroup.eq_zero_iff φ
 
 end QuandleCohomology
 

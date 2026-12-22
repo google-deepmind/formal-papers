@@ -31,6 +31,11 @@ Bernoulli single-server queue with its subcritical geometric stationary law.
   `integral_slottedBernoulliKernel_step_eq_of_le`, `slottedBernoulliStationaryMeasure`,
   `isReversible_slottedBernoulliKernel`, `invariant_slottedBernoulliKernel`,
   `integral_slottedBernoulliStationaryMeasure_mean`: slotted Bernoulli drift and stationarity.
+
+## References
+
+* Karim G. Seddik, *On the Stability of Random Multiple Access with Feedback Exploitation and
+  Queue Priority*, arXiv:1401.1513 (2014) (source licensed under CC BY 3.0).
 -/
 @[expose] public section
 open Finset MeasureTheory ProbabilityTheory TauCeti.Probability
@@ -181,7 +186,7 @@ theorem integrable_integral_sub_markovChainLaw {f : V → ℝ} (hf : Measurable 
         fun ω' ↦ (f (ω' k) - f x) - (f y - f x) by ext ω'; ring,
       integral_sub hint_yx (integrable_const _)]; simp
   rw [h_eq_fn]
-  exact (Measure.integrable_integral_bind κ.markovChainKernel.measurable hint_bind).sub
+  exact (Measure.integrable_integral_bind κ.markovChainKernel.aemeasurable hint_bind).sub
     (integrable_one_step_of_step_le κ hf hstep x)
 
 /-- First-step Markov disintegration recursion for `(k + 1)`-step increments. -/
@@ -655,7 +660,8 @@ section SlottedBernoulliKernelAndDrift
 noncomputable def slottedBernoulliPMF (p q : unitInterval) (x : ℕ) : PMF ℕ :=
   ⟨fun y ↦ ENNReal.ofReal (slottedBernoulliTransition p q x y),
     CompleteLattice.summable.hasSum_iff.mpr (by
-      rw [← ENNReal.ofReal_tsum_of_nonneg (slottedBernoulliTransition_nonneg p.2 q.2 x)
+      rw [← ENNReal.ofReal_tsum_of_nonneg
+        (slottedBernoulliTransition_nonneg p.property q.property x)
         (hasSum_slottedBernoulliTransition p q x).summable,
         tsum_slottedBernoulliTransition, ENNReal.ofReal_one])⟩
 
@@ -689,7 +695,7 @@ instance instIsMarkovKernelSlottedBernoulliKernel (p q : unitInterval) :
 @[simp, grind =] theorem slottedBernoulliKernel_real_singleton (p q : unitInterval) (x y : ℕ) :
     (slottedBernoulliKernel p q x).real {y} = slottedBernoulliTransition p q x y := by
   rw [measureReal_def, slottedBernoulliKernel_apply_singleton,
-    ENNReal.toReal_ofReal (slottedBernoulliTransition_nonneg p.2 q.2 x y)]
+    ENNReal.toReal_ofReal (slottedBernoulliTransition_nonneg p.property q.property x y)]
 
 private lemma reaches_slotted_to_zero {p q : unitInterval}
     (hp1 : (p : ℝ) < 1) (hq0 : 0 < (q : ℝ)) : ∀ x : ℕ, (slottedBernoulliKernel p q).Reaches x 0
@@ -735,7 +741,7 @@ theorem exists_isIrreducible_and_not_isIrreducible_slottedBernoulliKernel :
       rw [show (slottedBernoulliKernel 0 half ^ 0 : Kernel ℕ ℕ) = Kernel.id from rfl,
         Kernel.id_apply, Measure.dirac_apply' 0 (measurableSet_singleton 1)]; simp
     | succ k ih =>
-      rw [Nat.add_comm k 1, Kernel.pow_add_apply_singleton, pow_one]
+      rw [Nat.add_comm k 1, Kernel.pow_add_apply_eq_tsum, pow_one]
       have hterm : ∀ z : ℕ,
           slottedBernoulliKernel 0 half 0 {z} * (slottedBernoulliKernel 0 half ^ k) z {1} = 0 := by
         rintro (_ | m)
@@ -783,7 +789,8 @@ theorem mul_le_integral_slottedBernoulliKernel_step (p q : unitInterval) (k x : 
     (abs_sub_le_one_of_kernel_pos p q) (fun u ↦ ?_) k x
   simp_rw [slottedBernoulliKernel_real_singleton]
   rcases u with _ | m
-  · have h0 : (p : ℝ) - (q : ℝ) ≤ (p : ℝ) * (1 - (q : ℝ)) := by nlinarith [p.2.2, q.2.1]
+  · have h0 : (p : ℝ) - (q : ℝ) ≤ (p : ℝ) * (1 - (q : ℝ)) := by
+      nlinarith [p.property.2, q.property.1]
     simpa using h0.trans_eq (tsum_slottedBernoulliTransition_drift_zero (p : ℝ) (q : ℝ)).symm
   · rw [tsum_slottedBernoulliTransition_drift_of_one_le p q (by omega)]
 
@@ -806,7 +813,8 @@ theorem integral_slottedBernoulliKernel_step_eq_of_le (p q : unitInterval) :
         fun y : ℕ ↦ slottedBernoulliTransition p q x y * ((k : ℝ) * ((p : ℝ) - (q : ℝ))) := by
       ext y; by_cases hy : slottedBernoulliTransition p q x y = 0
       · simp [hy]
-      · have hy_pos := lt_of_le_of_ne (slottedBernoulliTransition_nonneg p.2 q.2 x y) (Ne.symm hy)
+      · have hy_pos :=
+        lt_of_le_of_ne (slottedBernoulliTransition_nonneg p.property q.property x y) (Ne.symm hy)
         have hstep := abs_le.mp (abs_sub_le_one_of_slottedBernoulliTransition_pos hy_pos)
         have hkx_r : ((k : ℝ) + 1) ≤ (x : ℝ) := by exact_mod_cast hkx
         rw [integral_slottedBernoulliKernel_step_eq_of_le p q
@@ -975,18 +983,18 @@ theorem slottedBernoulliStationary_mul_transition_comm {p q : ℝ}
 /-- Reversibility (`Kernel.IsReversible`) of `slottedBernoulliKernel` when `(p : ℝ) < (q : ℝ)`. -/
 theorem isReversible_slottedBernoulliKernel {p q : unitInterval} (hpq : (p : ℝ) < (q : ℝ)) :
     (slottedBernoulliKernel p q).IsReversible
-      (slottedBernoulliStationaryMeasure p.2.1 hpq q.2.2) := by
+      (slottedBernoulliStationaryMeasure p.property.1 hpq q.property.2) := by
   rw [slottedBernoulliKernel, slottedBernoulliStationaryMeasure,
     Kernel.isReversible_ofPMF_toMeasure_iff]; intro x y
   simp only [slottedBernoulliStationaryPMF_apply, slottedBernoulliPMF_apply]
   rw [← ENNReal.ofReal_mul (slottedBernoulliStationary_nonneg p q x),
     ← ENNReal.ofReal_mul (slottedBernoulliStationary_nonneg p q y),
-    slottedBernoulliStationary_mul_transition_comm p.2.1 hpq q.2.2 x y]
+    slottedBernoulliStationary_mul_transition_comm p.property.1 hpq q.property.2 x y]
 
 /-- Stationarity (`Kernel.Invariant`) of `slottedBernoulliStationaryMeasure` for `p < q`. -/
 theorem invariant_slottedBernoulliKernel {p q : unitInterval} (hpq : (p : ℝ) < (q : ℝ)) :
     (slottedBernoulliKernel p q).Invariant
-      (slottedBernoulliStationaryMeasure p.2.1 hpq q.2.2) :=
+      (slottedBernoulliStationaryMeasure p.property.1 hpq q.property.2) :=
   (isReversible_slottedBernoulliKernel hpq).invariant
 
 /-- Non-vacuity witness for `Kernel.Invariant` and `Kernel.IsReversible` on `ℕ`. -/
@@ -1011,7 +1019,7 @@ theorem exists_isReversible_and_not_invariant_slottedBernoulliKernel :
       slottedBernoulliTransition_zero] at h1
     simp only [one_ne_zero, ↓reduceIte] at h1
     change (1 / 4 : ℝ) * (1 - 3 / 4) ≤ 0 at h1; norm_num at h1
-  exact ⟨⟨slottedBernoulliStationaryMeasure p.2.1 hpq q.2.2, inferInstance,
+  exact ⟨⟨slottedBernoulliStationaryMeasure p.property.1 hpq q.property.2, inferInstance,
     isReversible_slottedBernoulliKernel hpq, invariant_slottedBernoulliKernel hpq⟩,
     ⟨Measure.dirac 0, inferInstance, fun hrev ↦ hnot_inv hrev.invariant, hnot_inv⟩⟩
 

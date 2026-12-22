@@ -16,10 +16,10 @@ problems directly to `TauCeti` couplings, conditional kernels, and classical Kan
 costs.
 
 Given measurable spaces $(X, \Sigma_X)$ and $(Y, \Sigma_Y)$ and an extended-nonnegative weak cost
-functional $C : X \to \mathcal{M}_+(Y) \to [0, \infty]$, we establish:
+functional $C: X \to \mathcal{M}_+(Y) \to [0, \infty]$, we establish:
 
 1. **Weak optimal transport cost and weak $C$-transform**: `MeasureTheory.weakTransportCost` as the
-   infimum of $\int_X C(x, \kappa(x)) \, d\mu(x)$ over Markov kernels $\kappa : X \leadsto Y$ with
+   infimum of $\int_X C(x, \kappa(x)) \, d\mu(x)$ over Markov kernels $\kappa: X \leadsto Y$ with
    $\kappa \circ \mu = \nu$, and `MeasureTheory.weakCTransform` as the extended-real infimal
    transform over probability measures $p$ on $Y$ with $\psi \in L^1(p)$, together with its exact
    dual admissibility equivalence.
@@ -67,27 +67,27 @@ functional $C : X \to \mathcal{M}_+(Y) \to [0, \infty]$, we establish:
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:ot-weak-transport}`):
-  - Definition (`\label{def:ot-weak-transport-cost}`): `weakTransportCost`,
+- Subsection:
+  - Definition: `weakTransportCost`,
     `weakTransportCost_def`, `weakTransportCost_le_lintegral`, `le_weakTransportCost`,
     `weakTransportCost_lt_iff`, `weakCTransform`, `weakCTransform_def`, `weakCTransform_apply`,
     `weakCTransform_le`, `le_weakCTransform_iff`, `coe_le_weakCTransform_iff`,
     `forall_coe_le_weakCTransform_iff`
-  - Proposition (`\label{prop:ot-weak-transport-basic-and-monge}`): `weakTransportCost_mono`,
+  - Proposition: `weakTransportCost_mono`,
     `weakTransportCost_eq_top_of_measure_univ_ne`, `weakTransportCost_map_le_lintegral_dirac`,
     `weakTransportCost_self_eq_zero`, `weakTransportCost_dirac_left`
-  - Theorem (`\label{thm:ot-weak-disintegration-and-kantorovich}`):
+  - Theorem:
     `weakTransportCost_eq_iInf_isCoupling`, `transportCost_le_weakTransportCost_linear`,
     `weakTransportCost_linear_eq_transportCost`
-  - Theorem (`\label{thm:ot-weak-c-transform-and-duality}`):
+  - Theorem:
     `ofReal_add_integral_le_weakTransportCost`,
     `ofReal_add_integral_le_weakTransportCost_of_le_weakCTransform`
-  - Definition (`\label{def:ot-barycentric-weak-cost}`): `barycentricWeakCost`,
+  - Definition: `barycentricWeakCost`,
     `barycentricWeakCost_def`, `barycentricWeakCost_of_integrable`,
     `barycentricWeakCost_of_not_integrable`, `IsCenteredMarkovDilation`,
     `isCenteredMarkovDilation_iff`, `isCenteredMarkovDilation_id`,
     `exists_isCenteredMarkovDilation_real`, `exists_not_isCenteredMarkovDilation_real`
-  - Theorem (`\label{thm:ot-barycentric-gozlan-martingale}`):
+  - Theorem:
     `weakTransportCost_barycentricWeakCost_le_transportCost`,
     `weakTransportCost_barycentricWeakCost_eq_iInf_dilation`,
     `weakTransportCost_barycentricWeakCost_eq_iInf_isMarkovKernel`,
@@ -95,6 +95,11 @@ functional $C : X \to \mathcal{M}_+(Y) \to [0, \infty]$, we establish:
     `weakTransportCost_barycentricWeakCost_dirac_zero_rademacher`,
     `transportCost_sq_dirac_zero_rademacher`,
     `exists_weakTransportCost_barycentricWeakCost_lt_transportCost`
+
+## References
+
+* Bryan Liang, Marcel Nutz, Shunan Sheng, Valentin Tissot-Daguette, *Bid--Ask Martingale Optimal
+  Transport*, arXiv:2603.24605 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -481,7 +486,8 @@ theorem isCenteredMarkovDilation_iff {η : Measure E} {δ : Kernel E E} {ν : Me
     IsCenteredMarkovDilation η δ ν ↔
       IsProbabilityMeasure η ∧ IsMarkovKernel δ ∧ δ ∘ₘ η = ν ∧
         ∀ᵐ z ∂η, Integrable id (δ z) ∧ ∫ y, y ∂(δ z) = z :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
+  ⟨fun h ↦ ⟨h.isProbabilityMeasure_left, h.isMarkovKernel, h.comp_eq, h.ae_barycenter⟩, fun ⟨h₁, h₂,
+    h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
 
 /-- Any target of a centered Markov dilation is automatically a probability measure. -/
 theorem IsCenteredMarkovDilation.isProbabilityMeasure_right {η : Measure E} {δ : Kernel E E}
@@ -795,8 +801,8 @@ theorem weakTransportCost_barycentricWeakCost_eq_iInf_isMarkovKernel
       le_iInf fun hcomp ↦ le_iInf fun hbary ↦
         iInf_le_of_le η <| iInf_le_of_le δ <| iInf_le _ ⟨hη, hδ, hcomp, hbary⟩)
     (le_iInf fun η ↦ le_iInf fun δ ↦ le_iInf fun h ↦
-      iInf_le_of_le η <| iInf_le_of_le h.1 <| iInf_le_of_le δ <|
-        iInf_le_of_le h.2 <| iInf_le_of_le h.3 <| iInf_le _ h.4)
+      iInf_le_of_le η <| iInf_le_of_le h.isProbabilityMeasure_left <| iInf_le_of_le δ <|
+        iInf_le_of_le h.isMarkovKernel <| iInf_le_of_le h.comp_eq <| iInf_le _ h.ae_barycenter)
 
 end BanachSpace
 

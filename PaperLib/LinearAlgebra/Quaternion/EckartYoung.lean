@@ -30,6 +30,12 @@ positive/negative witnesses.
   `Matrix.frobenius_norm_sq_sub_quatSvdTrunc_eq`, `Matrix.quatSvdTrunc_eq_of_singularValue_gap`.
 * `Matrix.exists_fin_two_quatRank_eq_one`, `Matrix.exists_fin_two_quatRank_eq_two`,
   `Matrix.exists_fin_two_isHermitian_not_posSemidef_quatToComplex`.
+
+## References
+
+* Sebastiaan P. C. van Schie, Boris Kramer, John T. Hwang, *Weighted Proper Orthogonal
+  Decomposition for High-Dimensional Optimization*, arXiv:2508.09084 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,7 +73,7 @@ theorem mul_rectDiagonal_apply {R : Type*} [NonUnitalNonAssocSemiring R]
       (fun _ _ ht ↦ by rw [rectDiagonal_apply_ne p n d (fun e ↦ ht (Fin.ext e)), mul_zero])
       (fun hm ↦ (hm (Finset.mem_univ _)).elim), rectDiagonal_apply_same p n d ⟨j, h.1⟩ j rfl h.2]
   · refine Finset.sum_eq_zero fun t _ ↦ ?_; by_cases htj : (t : ℕ) = (j : ℕ)
-    · rw [rectDiagonal_apply_of_ge p n d (by by_contra; exact h ⟨htj ▸ t.2, htj ▸ by omega⟩),
+    · rw [rectDiagonal_apply_of_ge p n d (by by_contra; exact h ⟨htj ▸ t.isLt, htj ▸ by omega⟩),
         mul_zero]
     · rw [rectDiagonal_apply_ne p n d htj, mul_zero]
 
@@ -98,7 +104,7 @@ theorem exists_ordered_svd_rclike (A : Matrix (Fin m) (Fin n) 𝕜) :
       rectDiagonal m n (fun i : Fin (min m n) ↦ ((toEuclideanLin A).singularValues i : 𝕜)) by
       ext j i; by_cases hji : (j : ℕ) = (i : ℕ)
       · rw [of_apply, ite_eq_left hji, rectDiagonal_apply_same m n _ j i hji
-          (lt_min j.2 (hji ▸ i.2))]; simp [hji]
+          (lt_min j.isLt (hji ▸ i.isLt))]; simp [hji]
       · rw [of_apply, ite_eq_right hji, rectDiagonal_apply_ne m n _ hji],
     show (U : EuclideanSpace 𝕜 (Fin m) →ₗ[𝕜] _) = U.toLinearEquiv.toLinearMap from rfl,
     show (V : EuclideanSpace 𝕜 (Fin n) →ₗ[𝕜] _) = V.toLinearEquiv.toLinearMap from rfl] at hUV
@@ -183,12 +189,12 @@ theorem frobenius_norm_sq_rectDiagonal {E : Type*} [SeminormedAddCommGroup E]
     split_ifs with h
     · exact (hi (Finset.mem_map.mpr ⟨⟨i, h⟩, Finset.mem_univ _, rfl⟩)).elim
     · rfl), Finset.sum_map]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp [emb, k.2]
+  exact Finset.sum_congr rfl fun k _ ↦ by simp [emb, k.isLt]
 
 private lemma rectDiagonal_trunc_eq_mul {R : Type*} [Semiring R] (σ : Fin (min m n) → R) (k : ℕ) :
     rectDiagonal m n (fun i : Fin (min m n) ↦ if (i : ℕ) < k then σ i else 0) =
       rectDiagonal m (min k (min m n))
-          (fun i : Fin (min k (min m n)) ↦ σ ⟨i, lt_of_lt_of_le i.2 (min_le_right _ _)⟩) *
+          (fun i : Fin (min k (min m n)) ↦ σ ⟨i, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩) *
         rectDiagonal (min k (min m n)) n (fun _ : Fin (min k (min m n)) ↦ (1 : R)) := by
   rw [rectDiagonal_mul_rectDiagonal]; ext i j; simp only [mul_one, rectDiagonal_def, of_apply]
   by_cases h : (i : ℕ) = (j : ℕ) ∧ (i : ℕ) < min m n
@@ -219,7 +225,8 @@ theorem frobenius_norm_sq_sub_le_of_rank_le (A B : Matrix (Fin m) (Fin n) 𝕜) 
         ((toEuclideanLin A).singularValues i - (toEuclideanLin B).singularValues i) ^ 2 from
     Finset.sum_bij (fun i hi ↦ ⟨i, hmin.symm ▸ (Finset.mem_Ico.mp hi).2⟩)
       (fun i hi ↦ by simp [(Finset.mem_Ico.mp hi).1]) (fun _ _ _ _ h ↦ congrArg Fin.val h)
-      (fun j hj ↦ ⟨j.1, Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2, hmin ▸ j.2⟩, Fin.ext rfl⟩)
+      (fun j hj ↦ ⟨j.val, Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2, hmin ▸ j.isLt⟩, Fin.ext
+          rfl⟩)
       (fun i hi ↦ by
         rw [(LinearMap.singularValues_eq_zero_iff_le_finrank_range (toEuclideanLin B)).mpr
           (by rw [← rank_eq_finrank_range_toEuclideanLin]; exact hB.trans (Finset.mem_Ico.mp hi).1),
@@ -262,7 +269,8 @@ theorem svdTrunc_eq_of_singularValue_gap {A : Matrix (Fin m) (Fin n) 𝕜}
       singularValues_toEuclideanLin_of_ordered_svd hU₂ hV₂ hanti₂ hnn₂ hA₂ i]
   subst hσeq
   let D : Matrix (Fin m) (Fin n) 𝕜 := rectDiagonal m n (fun i ↦ (σ₁ i : 𝕜))
-  let cond : Fin m → Prop := fun i ↦ ∃ hin : (i : ℕ) < n, (i : ℕ) < k ∧ 0 < σ₁ ⟨i, lt_min i.2 hin⟩
+  let cond : Fin m → Prop :=
+      fun i ↦ ∃ hin : (i : ℕ) < n, (i : ℕ) < k ∧ 0 < σ₁ ⟨i, lt_min i.isLt hin⟩
   classical
   let P : Matrix (Fin m) (Fin m) 𝕜 := diagonal fun i : Fin m ↦ if cond i then (1 : 𝕜) else 0
   have hPD : P * D = rectDiagonal m n (fun i ↦ if (i : ℕ) < k then (σ₁ i : 𝕜) else 0) := by
@@ -292,17 +300,18 @@ theorem svdTrunc_eq_of_singularValue_gap {A : Matrix (Fin m) (Fin n) 𝕜}
       simp only [W, Matrix.mul_assoc, ← Matrix.mul_assoc U₁ᴴ U₁, unitary_h_mul' hU₁, Matrix.one_mul]
     _ = U₁ᴴ * (U₂ * (D * Dᴴ) * U₂ᴴ) * U₂ := by rw [← hAA hV₁ hA₁, hAA hV₂ hA₂]
     _ = W * (D * Dᴴ) := by simp only [W, Matrix.mul_assoc, unitary_h_mul' hU₂, Matrix.mul_one]
-  let d : Fin m → ℝ := fun i ↦ if hi : (i : ℕ) < n then σ₁ ⟨i, lt_min i.2 hi⟩ ^ 2 else 0
+  let d : Fin m → ℝ := fun i ↦ if hi : (i : ℕ) < n then σ₁ ⟨i, lt_min i.isLt hi⟩ ^ 2 else 0
   have hDD : D * Dᴴ = diagonal fun i : Fin m ↦ (d i : 𝕜) := by
     rw [rectDiagonal_mul_conjTranspose_rectDiagonal]; congr 1; funext i; by_cases hi : (i : ℕ) < n
-    · rw [dite_eq_left ⟨hi, lt_min i.2 hi⟩]; simp [d, hi, sq]
+    · rw [dite_eq_left ⟨hi, lt_min i.isLt hi⟩]; simp [d, hi, sq]
     · rw [dite_eq_right (fun h ↦ hi h.1)]; simp [d, hi]
   have hlt_of (a b : Fin m) (ha : cond a) (hb : ¬ cond b) : d b < d a := by
     obtain ⟨han, hak, hapos⟩ := ha; simp only [d, dite_eq_left han]; split_ifs with hbn
     · by_cases hbk : (b : ℕ) < k
       · rw [le_antisymm (not_lt.mp fun hp ↦ hb ⟨hbn, hbk, hp⟩) (hnn₁ _), zero_pow two_ne_zero]
         exact sq_pos_of_pos hapos
-      · exact pow_lt_pow_left₀ (hgap ⟨a, lt_min a.2 han⟩ ⟨b, lt_min b.2 hbn⟩ hak (not_lt.mp hbk))
+      · exact pow_lt_pow_left₀ (hgap ⟨a, lt_min a.isLt han⟩ ⟨b, lt_min b.isLt hbn⟩ hak
+          (not_lt.mp hbk))
           (hnn₁ _) two_ne_zero
     · exact sq_pos_of_pos hapos
   have hPW : P * W = W * P := by
@@ -328,8 +337,8 @@ private lemma reindex_fromBlocks_rectDiagonal {k m' n' : ℕ} {R : Type*} [Semir
         (fromBlocks (a • (1 : Matrix (Fin k) (Fin k) R)) 0 0 (rectDiagonal m' n' d)) =
       rectDiagonal (k + m') (k + n') fun i : Fin (min (k + m') (k + n')) ↦
         if hi : (i : ℕ) < k then a
-        else d ⟨(i : ℕ) - k, lt_min (by have := (Nat.lt_min.mp i.2).1; omega)
-          (by have := (Nat.lt_min.mp i.2).2; omega)⟩ := by
+        else d ⟨(i : ℕ) - k, lt_min (by have := (Nat.lt_min.mp i.isLt).1; omega)
+          (by have := (Nat.lt_min.mp i.isLt).2; omega)⟩ := by
   have hval {p q : ℕ} {x : Fin (p + q)} :
       (∀ x₁ : Fin p, (finSumFinEquiv (m := p) (n := q)).symm x = Sum.inl x₁ → (x : ℕ) = x₁) ∧
       (∀ x₂ : Fin q, (finSumFinEquiv (m := p) (n := q)).symm x = Sum.inr x₂ →
@@ -342,8 +351,8 @@ private lemma reindex_fromBlocks_rectDiagonal {k m' n' : ℕ} {R : Type*} [Semir
   · have hi' := hval.1 i₁ hi; have hj' := hval.1 j₁ hj; rw [fromBlocks_apply₁₁, Matrix.smul_apply]
     by_cases hij : i₁ = j₁
     · subst hij; rw [Matrix.one_apply_eq, smul_eq_mul, mul_one,
-        rectDiagonal_apply_same (k + m') (k + n') _ i j (by omega) (lt_min i.2 (by omega))]
-      simp [hi', i₁.2]
+        rectDiagonal_apply_same (k + m') (k + n') _ i j (by omega) (lt_min i.isLt (by omega))]
+      simp [hi', i₁.isLt]
     · rw [Matrix.one_apply_ne hij, smul_zero, rectDiagonal_apply_ne (k + m') (k + n') _ (by omega)]
   · have := hval.1 i₁ hi; have := hval.2 j₂ hj
     rw [fromBlocks_apply₁₂, Matrix.zero_apply, rectDiagonal_apply_ne (k + m') (k + n') _ (by omega)]
@@ -351,8 +360,8 @@ private lemma reindex_fromBlocks_rectDiagonal {k m' n' : ℕ} {R : Type*} [Semir
     rw [fromBlocks_apply₂₁, Matrix.zero_apply, rectDiagonal_apply_ne (k + m') (k + n') _ (by omega)]
   · have hi' := hval.2 i₂ hi; have := hval.2 j₂ hj; rw [fromBlocks_apply₂₂]
     by_cases hij : (i₂ : ℕ) = (j₂ : ℕ)
-    · rw [rectDiagonal_apply_same m' n' _ i₂ j₂ hij (lt_min i₂.2 (hij ▸ j₂.2)),
-        rectDiagonal_apply_same (k + m') (k + n') _ i j (by omega) (lt_min i.2 (by omega)),
+    · rw [rectDiagonal_apply_same m' n' _ i₂ j₂ hij (lt_min i₂.isLt (hij ▸ j₂.isLt)),
+        rectDiagonal_apply_same (k + m') (k + n') _ i j (by omega) (lt_min i.isLt (by omega)),
         dite_eq_right (by omega : ¬ (i : ℕ) < k)]
       exact congrArg d (Fin.ext (by simp [hi']))
     · rw [rectDiagonal_apply_ne m' n' _ hij, rectDiagonal_apply_ne (k + m') (k + n') _ (by omega)]
@@ -383,8 +392,8 @@ theorem svdTrunc_fromBlocks_eq {k m' n' : ℕ}
   let σc : Fin (min m' n') → ℝ := fun i ↦ (toEuclideanLin C).singularValues i
   let σ₀ : Fin (min (k + m') (k + n')) → ℝ := fun i ↦
     if hi : (i : ℕ) < k then lam
-    else σc ⟨(i : ℕ) - k, lt_min (by have := (Nat.lt_min.mp i.2).1; omega)
-      (by have := (Nat.lt_min.mp i.2).2; omega)⟩
+    else σc ⟨(i : ℕ) - k, lt_min (by have := (Nat.lt_min.mp i.isLt).1; omega)
+      (by have := (Nat.lt_min.mp i.isLt).2; omega)⟩
   have hσc_le (j : Fin (min m' n')) : σc j < lam :=
     lt_of_le_of_lt ((toEuclideanLin C).singularValues_antitone (Nat.zero_le j)) hlam
   have hσ₀_anti : Antitone σ₀ := fun i j hij ↦ by
@@ -458,9 +467,9 @@ private lemma interleave_quatToComplex_svdTrunc {m n : ℕ}
     exact congrArg (rectDiagonal m n) (funext fun i ↦ by split_ifs <;> simp)
   rw [interleave_quatToComplex_ordered_svd htrunc, svdTrunc_def]; congr 2
   exact congrArg (rectDiagonal (2 * m) (2 * n)) (funext fun j ↦ by
-    simp only [doubleVec_apply]; by_cases hj : j.1 < 2 * k
-    · rw [ite_eq_left hj, ite_eq_left (by omega : j.1 / 2 < k)]
-    · rw [ite_eq_right hj, ite_eq_right (by omega : ¬ j.1 / 2 < k), Complex.ofReal_zero])
+    simp only [doubleVec_apply]; by_cases hj : j.val < 2 * k
+    · rw [ite_eq_left hj, ite_eq_left (by omega : j.val / 2 < k)]
+    · rw [ite_eq_right hj, ite_eq_right (by omega : ¬ j.val / 2 < k), Complex.ofReal_zero])
 
 /-- **Quaternion matrix rank**: least inner dimension `r` with `A = P * Q`. -/
 noncomputable def quatRank {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℍ[ℝ]) : ℕ :=
@@ -493,7 +502,7 @@ theorem quatRank_svdTrunc_le {m n : ℕ} (U : Matrix (Fin m) (Fin m) ℍ[ℝ])
     (svdTrunc U σ V k).quatRank ≤ k := by
   have hPQ : svdTrunc U σ V k =
       (U * rectDiagonal m (min k (min m n))
-        (fun i : Fin (min k (min m n)) ↦ σ ⟨i, lt_of_lt_of_le i.2 (min_le_right _ _)⟩)) *
+        (fun i : Fin (min k (min m n)) ↦ σ ⟨i, lt_of_lt_of_le i.isLt (min_le_right _ _)⟩)) *
       (rectDiagonal (min k (min m n)) n (fun _ : Fin (min k (min m n)) ↦ (1 : ℍ[ℝ])) * Vᴴ) := by
     rw [svdTrunc_def, rectDiagonal_trunc_eq_mul σ k]; simp only [Matrix.mul_assoc]
   exact (quatRank_le_of_eq_mul _ _ hPQ).trans (min_le_left _ _)
@@ -552,7 +561,7 @@ theorem quatRank_eq_card_pos_quatSingularValue {m n : ℕ} (A : Matrix (Fin m) (
   rw [show (Finset.univ.filter fun i : Fin (min m n) ↦ 0 < quatSingularValue A i) =
       Finset.univ.filter fun i : Fin (min m n) ↦ (i : ℕ) < A.quatRank by ext i; simp [hiff]]
   exact (Finset.card_eq_of_bijective (fun j hj ↦ ⟨j, lt_of_lt_of_le hj hr_le⟩)
-    (fun a ha ↦ ⟨a.1, (Finset.mem_filter.mp ha).2, Fin.ext rfl⟩)
+    (fun a ha ↦ ⟨a.val, (Finset.mem_filter.mp ha).2, Fin.ext rfl⟩)
     (fun _ hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
     (fun _ _ _ _ h ↦ congrArg Fin.val h)).symm
 
@@ -702,10 +711,10 @@ theorem quatSvdTrunc_eq_of_singularValue_gap {m n : ℕ} {A : Matrix (Fin m) (Fi
     svdTrunc U₁ (fun i ↦ (σ₁ i : ℍ[ℝ])) V₁ k = svdTrunc U₂ (fun i ↦ (σ₂ i : ℍ[ℝ])) V₂ k := by
   have hgap2 (i j : Fin (min (2 * m) (2 * n))) (hi : (i : ℕ) < 2 * k) (hj : 2 * k ≤ (j : ℕ)) :
       doubleVec σ₁ j < doubleVec σ₁ i :=
-    hgap ⟨i.1 / 2, lt_min (by have := (Nat.lt_min.mp i.2).1; omega)
-        (by have := (Nat.lt_min.mp i.2).2; omega)⟩
-      ⟨j.1 / 2, lt_min (by have := (Nat.lt_min.mp j.2).1; omega)
-        (by have := (Nat.lt_min.mp j.2).2; omega)⟩ (by dsimp; omega) (by dsimp; omega)
+    hgap ⟨i.val / 2, lt_min (by have := (Nat.lt_min.mp i.isLt).1; omega)
+        (by have := (Nat.lt_min.mp i.isLt).2; omega)⟩
+      ⟨j.val / 2, lt_min (by have := (Nat.lt_min.mp j.isLt).1; omega)
+        (by have := (Nat.lt_min.mp j.isLt).2; omega)⟩ (by dsimp; omega) (by dsimp; omega)
   have heq := svdTrunc_eq_of_singularValue_gap
     (quatUnitary_interleave_mem hU₁) (quatUnitary_interleave_mem hV₁)
     (quatUnitary_interleave_mem hU₂) (quatUnitary_interleave_mem hV₂)

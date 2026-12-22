@@ -37,6 +37,11 @@ isometry `MeasureTheory.euclideanSpaceFinOneIsometry : ℝ ≃ᵢ EuclideanSpace
   `BiLipschitzOnWith.isMinkowskiNonDegenerate_image_real_iff`: isometric identification of `ℝ`
   with `EuclideanSpace ℝ (Fin 1)`, preservation of sausage volume, and bi-Lipschitz transfer from
   `ℝ` to `EuclideanSpace ℝ (Fin n)`.
+
+## References
+
+* Siniša Miličić, *Box counting dimensions of generalised fractal nests*, arXiv:1802.00870
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

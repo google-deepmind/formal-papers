@@ -55,6 +55,11 @@ negation duality, complex eigenpairs, and Qi's (2005) tensor Gershgorin circle t
   `CubicTensor.skewSymmWitness`, `CubicTensor.symmetrize_nonSymmWitness`,
   `CubicTensor.hSpectralRadius_diagonal_neg_three_two`,
   `CubicTensor.isComplexEigenpair_skewSymmWitness_I`.
+
+## References
+
+* Li Ye, Yisheng Song, *Positive Definiteness and Stability of Interval Tensors*,
+  arXiv:2509.11540 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -790,7 +795,7 @@ theorem minHEigenvalue_diagonal_neg_three_two :
     ext x; simp only [Set.mem_range, Fin.exists_fin_two, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, Set.mem_insert_iff, Set.mem_singleton_iff,
       eq_comm]
-  rw [minHEigenvalue_def, hEigenvalueSet_diagonal (by decide), hrange, csInf_pair]
+  rw [minHEigenvalue_def, hEigenvalueSet_diagonal (by decide), hrange, sInf_pair]
   exact min_eq_left (by norm_num)
 
 /-- Maximum H-eigenvalue of `diagonal (m := 4) ![-3, 2]` equals `2`. -/
@@ -800,7 +805,7 @@ theorem maxHEigenvalue_diagonal_neg_three_two :
     ext x; simp only [Set.mem_range, Fin.exists_fin_two, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, Set.mem_insert_iff, Set.mem_singleton_iff,
       eq_comm]
-  rw [maxHEigenvalue_def, hEigenvalueSet_diagonal (by decide), hrange, csSup_pair]
+  rw [maxHEigenvalue_def, hEigenvalueSet_diagonal (by decide), hrange, sSup_pair]
   exact max_eq_right (by norm_num)
 
 /-- H-spectral radius of `diagonal (m := 4) ![-3, 2]` equals `3`. -/

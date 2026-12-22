@@ -427,7 +427,7 @@ theorem map_aut_closedSubgroup_padicInt
     α.closedSubgroupOrderIso H = H := by
   rcases closedSubgroup_padicInt_eq_bot_or_existsUnique p H with rfl | ⟨n, rfl, _⟩
   · exact α.closedSubgroupOrderIso.map_bot
-  · let φ : Multiplicative ℤ_[p] →ₜ* Multiplicative ℤ_[p] := α.symm
+  · let φ : Multiplicative ℤ_[p] →ₜ* Multiplicative ℤ_[p] := α.symm.toContinuousMonoidHom
     have hφ (y : Multiplicative ℤ_[p]) :
         (α.symm y).toAdd = (α.symm (Multiplicative.ofAdd 1)).toAdd * y.toAdd :=
       toAdd_apply_multiplicative_padicInt φ y
@@ -933,16 +933,14 @@ $\mathbb{Z}_p$-projection of the logarithmic decomposition
 noncomputable def ratCyclotomicZpChar :
     Field.absoluteGaloisGroup ℚ →ₜ* Multiplicative ℤ_[p] :=
   (ContinuousMonoidHom.snd (ZMod (p ^ padicUnitsDepth p))ˣ (Multiplicative ℤ_[p])).comp
-    (((padicIntUnitsEquivZModUnitsProd p) :
-      ℤ_[p]ˣ →ₜ* (ZMod (p ^ padicUnitsDepth p))ˣ × Multiplicative ℤ_[p]).comp
+    ((padicIntUnitsEquivZModUnitsProd p).toContinuousMonoidHom.comp
       (continuousLocalCyclotomicCharacter p ℚ))
 
 /-- Definitional expansion of `Iwasawa.ratCyclotomicZpChar`. -/
 theorem ratCyclotomicZpChar_def :
     ratCyclotomicZpChar p =
       (ContinuousMonoidHom.snd (ZMod (p ^ padicUnitsDepth p))ˣ (Multiplicative ℤ_[p])).comp
-        (((padicIntUnitsEquivZModUnitsProd p) :
-          ℤ_[p]ˣ →ₜ* (ZMod (p ^ padicUnitsDepth p))ˣ × Multiplicative ℤ_[p]).comp
+        ((padicIntUnitsEquivZModUnitsProd p).toContinuousMonoidHom.comp
           (continuousLocalCyclotomicCharacter p ℚ)) := by rfl
 
 /-- Pointwise evaluation of `ratCyclotomicZpChar p` via the $\mathbb{Z}_p$-factor of

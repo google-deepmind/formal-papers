@@ -38,6 +38,10 @@ unital $\ell$-group homomorphisms.
   `PseudoMVAlgebra.UniversalGroup.liftUnitalHom_unique`: universal lifting and uniqueness of any
   `PseudoMVHom M (UnitIntervalPseudoMV H v)` to
   `UnitalLatticeAddMonoidHom (UniversalGroup M) H (universalUnit M) v`.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -320,9 +324,9 @@ namespace GoodSeq
 subtraction from `r ⊔ s`. -/
 noncomputable instance instAddOreSetTop {M : Type*} [PseudoMVAlgebra M] :
     AddOreLocalization.AddOreSet (⊤ : AddSubmonoid (GoodSeq M)) where
-  ore_right_cancel r₁ r₂ s h := ⟨0, by rw [add_right_cancel (b := s.1) h]⟩
-  oreMin r s := GoodSeq.subR (r ⊔ s.1) s.1
-  oreSubtra r s := ⟨GoodSeq.subR (r ⊔ s.1) r, trivial⟩
+  ore_right_cancel r₁ r₂ s h := ⟨0, by rw [add_right_cancel (b := s.val) h]⟩
+  oreMin r s := GoodSeq.subR (r ⊔ s.val) s.val
+  oreSubtra r s := ⟨GoodSeq.subR (r ⊔ s.val) r, trivial⟩
   ore_eq r s :=
     (GoodSeq.subR_add_of_le le_sup_left).trans (GoodSeq.subR_add_of_le le_sup_right).symm
 
@@ -372,7 +376,7 @@ lemma diff_def (r s : GoodSeq M) :
 @[elab_as_elim, induction_eliminator]
 theorem ind {motive : UniversalGroup M → Prop}
     (h : ∀ r s : GoodSeq M, motive (diff r s)) : ∀ g : UniversalGroup M, motive g :=
-  fun ⟨q⟩ ↦ AddOreLocalization.ind (fun r s ↦ h r s.1) q
+  fun ⟨q⟩ ↦ AddOreLocalization.ind (fun r s ↦ h r s.val) q
 
 /-- Left expansion invariance of formal differences: `diff r s = diff (t + r) (t + s)`. -/
 lemma diff_expand_left (r s t : GoodSeq M) :
@@ -425,8 +429,8 @@ noncomputable instance instAdd : Add (UniversalGroup M) := ⟨fun g₁ g₂ ↦ 
 /-- Negation on `UniversalGroup M`, sending `-s + r` to `-r + s`. -/
 noncomputable instance instNeg : Neg (UniversalGroup M) where
   neg g :=
-    AddOreLocalization.liftExpand (fun r s ↦ diff s.1 r)
-      (fun r t s _ ↦ diff_expand_left s.1 r t) g.raw
+    AddOreLocalization.liftExpand (fun r s ↦ diff s.val r)
+      (fun r t s _ ↦ diff_expand_left s.val r t) g.raw
 
 /-- Subtraction on `UniversalGroup M`. -/
 noncomputable instance instSub : Sub (UniversalGroup M) := ⟨fun g₁ g₂ ↦ g₁ + -g₂⟩
@@ -577,42 +581,44 @@ private lemma lift_expand_align (r₁ t₁ s₁ r₂ t₂ s₂ : GoodSeq M) :
     by rw [hL3, hR3, add_assoc, add_assoc, add_assoc]⟩
 
 private lemma lift_le_eq (r₁ t₁ : GoodSeq M) (s₁ : ↥(⊤ : AddSubmonoid (GoodSeq M)))
-    (_ : t₁ + s₁.1 ∈ (⊤ : AddSubmonoid (GoodSeq M)))
+    (_ : t₁ + s₁.val ∈ (⊤ : AddSubmonoid (GoodSeq M)))
     (r₂ t₂ : GoodSeq M) (s₂ : ↥(⊤ : AddSubmonoid (GoodSeq M)))
-    (_ : t₂ + s₂.1 ∈ (⊤ : AddSubmonoid (GoodSeq M))) :
-    (GoodSeq.subR (s₁.1 ⊔ s₂.1) s₁.1 + r₁ ≤ GoodSeq.subR (s₁.1 ⊔ s₂.1) s₂.1 + r₂) =
-      (GoodSeq.subR ((t₁ + s₁.1) ⊔ (t₂ + s₂.1)) (t₁ + s₁.1) + (t₁ +ᵥ r₁) ≤
-        GoodSeq.subR ((t₁ + s₁.1) ⊔ (t₂ + s₂.1)) (t₂ + s₂.1) + (t₂ +ᵥ r₂)) :=
-  propext (by simpa only [vadd_eq_add] using (lift_expand_align r₁ t₁ s₁.1 r₂ t₂ s₂.1).1)
+    (_ : t₂ + s₂.val ∈ (⊤ : AddSubmonoid (GoodSeq M))) :
+    (GoodSeq.subR (s₁.val ⊔ s₂.val) s₁.val + r₁ ≤ GoodSeq.subR (s₁.val ⊔ s₂.val) s₂.val + r₂) =
+      (GoodSeq.subR ((t₁ + s₁.val) ⊔ (t₂ + s₂.val)) (t₁ + s₁.val) + (t₁ +ᵥ r₁) ≤
+        GoodSeq.subR ((t₁ + s₁.val) ⊔ (t₂ + s₂.val)) (t₂ + s₂.val) + (t₂ +ᵥ r₂)) :=
+  propext (by simpa only [vadd_eq_add] using (lift_expand_align r₁ t₁ s₁.val r₂ t₂ s₂.val).1)
 
 private lemma lift_sup_eq (r₁ t₁ : GoodSeq M) (s₁ : ↥(⊤ : AddSubmonoid (GoodSeq M)))
-    (_ : t₁ + s₁.1 ∈ (⊤ : AddSubmonoid (GoodSeq M)))
+    (_ : t₁ + s₁.val ∈ (⊤ : AddSubmonoid (GoodSeq M)))
     (r₂ t₂ : GoodSeq M) (s₂ : ↥(⊤ : AddSubmonoid (GoodSeq M)))
-    (_ : t₂ + s₂.1 ∈ (⊤ : AddSubmonoid (GoodSeq M))) :
-    diff ((GoodSeq.subR (s₁.1 ⊔ s₂.1) s₁.1 + r₁) ⊔ (GoodSeq.subR (s₁.1 ⊔ s₂.1) s₂.1 + r₂))
-        (s₁.1 ⊔ s₂.1) =
-      diff ((GoodSeq.subR ((t₁ + s₁.1) ⊔ (t₂ + s₂.1)) (t₁ + s₁.1) + (t₁ +ᵥ r₁)) ⊔
-        (GoodSeq.subR ((t₁ + s₁.1) ⊔ (t₂ + s₂.1)) (t₂ + s₂.1) + (t₂ +ᵥ r₂)))
-        ((t₁ + s₁.1) ⊔ (t₂ + s₂.1)) := by
-  simpa only [vadd_eq_add] using (lift_expand_align r₁ t₁ s₁.1 r₂ t₂ s₂.1).2.1
+    (_ : t₂ + s₂.val ∈ (⊤ : AddSubmonoid (GoodSeq M))) :
+    diff ((GoodSeq.subR (s₁.val ⊔ s₂.val) s₁.val +
+        r₁) ⊔ (GoodSeq.subR (s₁.val ⊔ s₂.val) s₂.val + r₂))
+        (s₁.val ⊔ s₂.val) =
+      diff ((GoodSeq.subR ((t₁ + s₁.val) ⊔ (t₂ + s₂.val)) (t₁ + s₁.val) + (t₁ +ᵥ r₁)) ⊔
+        (GoodSeq.subR ((t₁ + s₁.val) ⊔ (t₂ + s₂.val)) (t₂ + s₂.val) + (t₂ +ᵥ r₂)))
+        ((t₁ + s₁.val) ⊔ (t₂ + s₂.val)) := by
+  simpa only [vadd_eq_add] using (lift_expand_align r₁ t₁ s₁.val r₂ t₂ s₂.val).2.1
 
 private lemma lift_inf_eq (r₁ t₁ : GoodSeq M) (s₁ : ↥(⊤ : AddSubmonoid (GoodSeq M)))
-    (_ : t₁ + s₁.1 ∈ (⊤ : AddSubmonoid (GoodSeq M)))
+    (_ : t₁ + s₁.val ∈ (⊤ : AddSubmonoid (GoodSeq M)))
     (r₂ t₂ : GoodSeq M) (s₂ : ↥(⊤ : AddSubmonoid (GoodSeq M)))
-    (_ : t₂ + s₂.1 ∈ (⊤ : AddSubmonoid (GoodSeq M))) :
-    diff ((GoodSeq.subR (s₁.1 ⊔ s₂.1) s₁.1 + r₁) ⊓ (GoodSeq.subR (s₁.1 ⊔ s₂.1) s₂.1 + r₂))
-        (s₁.1 ⊔ s₂.1) =
-      diff ((GoodSeq.subR ((t₁ + s₁.1) ⊔ (t₂ + s₂.1)) (t₁ + s₁.1) + (t₁ +ᵥ r₁)) ⊓
-        (GoodSeq.subR ((t₁ + s₁.1) ⊔ (t₂ + s₂.1)) (t₂ + s₂.1) + (t₂ +ᵥ r₂)))
-        ((t₁ + s₁.1) ⊔ (t₂ + s₂.1)) := by
-  simpa only [vadd_eq_add] using (lift_expand_align r₁ t₁ s₁.1 r₂ t₂ s₂.1).2.2
+    (_ : t₂ + s₂.val ∈ (⊤ : AddSubmonoid (GoodSeq M))) :
+    diff ((GoodSeq.subR (s₁.val ⊔ s₂.val) s₁.val +
+        r₁) ⊓ (GoodSeq.subR (s₁.val ⊔ s₂.val) s₂.val + r₂))
+        (s₁.val ⊔ s₂.val) =
+      diff ((GoodSeq.subR ((t₁ + s₁.val) ⊔ (t₂ + s₂.val)) (t₁ + s₁.val) + (t₁ +ᵥ r₁)) ⊓
+        (GoodSeq.subR ((t₁ + s₁.val) ⊔ (t₂ + s₂.val)) (t₂ + s₂.val) + (t₂ +ᵥ r₂)))
+        ((t₁ + s₁.val) ⊔ (t₂ + s₂.val)) := by
+  simpa only [vadd_eq_add] using (lift_expand_align r₁ t₁ s₁.val r₂ t₂ s₂.val).2.2
 
 /-- Induced `LE` instance on `UniversalGroup M`. -/
 noncomputable instance instLE : LE (UniversalGroup M) where
   le g₁ g₂ :=
     AddOreLocalization.lift₂Expand
       (fun r₁ s₁ r₂ s₂ ↦
-        GoodSeq.subR (s₁.1 ⊔ s₂.1) s₁.1 + r₁ ≤ GoodSeq.subR (s₁.1 ⊔ s₂.1) s₂.1 + r₂)
+        GoodSeq.subR (s₁.val ⊔ s₂.val) s₁.val + r₁ ≤ GoodSeq.subR (s₁.val ⊔ s₂.val) s₂.val + r₂)
       (by exact lift_le_eq) g₁.raw g₂.raw
 
 /-- Induced `Max` instance on `UniversalGroup M`. -/
@@ -620,8 +626,9 @@ noncomputable instance instMax : Max (UniversalGroup M) where
   max g₁ g₂ :=
     AddOreLocalization.lift₂Expand
       (fun r₁ s₁ r₂ s₂ ↦
-        diff ((GoodSeq.subR (s₁.1 ⊔ s₂.1) s₁.1 + r₁) ⊔ (GoodSeq.subR (s₁.1 ⊔ s₂.1) s₂.1 + r₂))
-          (s₁.1 ⊔ s₂.1))
+        diff ((GoodSeq.subR (s₁.val ⊔ s₂.val) s₁.val +
+            r₁) ⊔ (GoodSeq.subR (s₁.val ⊔ s₂.val) s₂.val + r₂))
+          (s₁.val ⊔ s₂.val))
       (by exact lift_sup_eq) g₁.raw g₂.raw
 
 /-- Induced `Min` instance on `UniversalGroup M`. -/
@@ -629,8 +636,9 @@ noncomputable instance instMin : Min (UniversalGroup M) where
   min g₁ g₂ :=
     AddOreLocalization.lift₂Expand
       (fun r₁ s₁ r₂ s₂ ↦
-        diff ((GoodSeq.subR (s₁.1 ⊔ s₂.1) s₁.1 + r₁) ⊓ (GoodSeq.subR (s₁.1 ⊔ s₂.1) s₂.1 + r₂))
-          (s₁.1 ⊔ s₂.1))
+        diff ((GoodSeq.subR (s₁.val ⊔ s₂.val) s₁.val +
+            r₁) ⊓ (GoodSeq.subR (s₁.val ⊔ s₂.val) s₂.val + r₂))
+          (s₁.val ⊔ s₂.val))
       (by exact lift_inf_eq) g₁.raw g₂.raw
 
 /-- Order criterion for formal differences after aligning denominators to `s₁ ⊔ s₂`. -/
@@ -1161,9 +1169,9 @@ lemma evalGoodSeq_inf_eq_zero (φ : PseudoMVHom M (UnitIntervalPseudoMV H v))
 noncomputable def liftUnitalHom (φ : PseudoMVHom M (UnitIntervalPseudoMV H v)) :
     UnitalLatticeAddMonoidHom (UniversalGroup M) H (universalUnit M) v :=
   let fS : ↥(⊤ : AddSubmonoid (GoodSeq M)) →+ AddUnits H :=
-    { toFun s := ⟨evalGoodSeq φ s.1, -(evalGoodSeq φ s.1), add_neg_cancel _, neg_add_cancel _⟩
+    { toFun s := ⟨evalGoodSeq φ s.val, -(evalGoodSeq φ s.val), add_neg_cancel _, neg_add_cancel _⟩
       map_zero' := AddUnits.ext (map_zero (evalGoodSeq φ))
-      map_add' s₁ s₂ := AddUnits.ext (map_add (evalGoodSeq φ) s₁.1 s₂.1) }
+      map_add' s₁ s₂ := AddUnits.ext (map_add (evalGoodSeq φ) s₁.val s₂.val) }
   let rawHom : AddOreLocalization (⊤ : AddSubmonoid (GoodSeq M)) (GoodSeq M) →+ H :=
     AddOreLocalization.universalAddHom (evalGoodSeq φ) fS (fun _ ↦ rfl)
   let grpHom : UniversalGroup M →+ H :=
@@ -1193,9 +1201,9 @@ noncomputable def liftUnitalHom (φ : PseudoMVHom M (UnitIntervalPseudoMV H v)) 
 lemma liftUnitalHom_ofGoodSeq (φ : PseudoMVHom M (UnitIntervalPseudoMV H v)) (a : GoodSeq M) :
     liftUnitalHom φ (ofGoodSeq a) = evalGoodSeq φ a := by
   let fS : ↥(⊤ : AddSubmonoid (GoodSeq M)) →+ AddUnits H :=
-    { toFun s := ⟨evalGoodSeq φ s.1, -(evalGoodSeq φ s.1), add_neg_cancel _, neg_add_cancel _⟩
+    { toFun s := ⟨evalGoodSeq φ s.val, -(evalGoodSeq φ s.val), add_neg_cancel _, neg_add_cancel _⟩
       map_zero' := AddUnits.ext (map_zero (evalGoodSeq φ))
-      map_add' s₁ s₂ := AddUnits.ext (map_add (evalGoodSeq φ) s₁.1 s₂.1) }
+      map_add' s₁ s₂ := AddUnits.ext (map_add (evalGoodSeq φ) s₁.val s₂.val) }
   exact AddOreLocalization.universalAddHom_commutes (evalGoodSeq φ) fS (fun _ ↦ rfl)
 
 /-- Universal lifting compatibility: `liftUnitalHom φ` agrees with `φ` along the canonical
@@ -1209,10 +1217,10 @@ theorem liftUnitalHom_universalUnitIntervalEquiv (φ : PseudoMVHom M (UnitInterv
 lemma liftUnitalHom_def (φ : PseudoMVHom M (UnitIntervalPseudoMV H v)) :
     ⇑(liftUnitalHom φ) = fun g ↦
       AddOreLocalization.universalAddHom (evalGoodSeq φ)
-        { toFun s := ⟨evalGoodSeq φ s.1, -(evalGoodSeq φ s.1),
+        { toFun s := ⟨evalGoodSeq φ s.val, -(evalGoodSeq φ s.val),
             add_neg_cancel _, neg_add_cancel _⟩
           map_zero' := AddUnits.ext (map_zero (evalGoodSeq φ))
-          map_add' s₁ s₂ := AddUnits.ext (map_add (evalGoodSeq φ) s₁.1 s₂.1) }
+          map_add' s₁ s₂ := AddUnits.ext (map_add (evalGoodSeq φ) s₁.val s₂.val) }
         (fun _ ↦ rfl) g.raw := rfl
 
 /-- Uniqueness in the universal property of `(UniversalGroup M, universalUnit M)`: any unital

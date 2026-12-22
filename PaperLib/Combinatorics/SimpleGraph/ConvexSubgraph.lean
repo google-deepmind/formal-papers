@@ -76,6 +76,11 @@ This module extends the canonical geodesic-convexity predicates
   `SimpleGraph.not_isConvex_induce_cycleGraph_four_opposite`,
   `SimpleGraph.not_isInduced_deleteEdges_cycleGraph_four_edge`,
   `SimpleGraph.not_isConvex_deleteEdges_cycleGraph_four_edge`.
+
+## References
+
+* Michael A. Henning, Sandi Klavžar, Ismael G. Yero, *Resolvability and convexity properties in
+  the Sierpiński product of graphs*, arXiv:2309.15196 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,7 +205,7 @@ theorem Subgraph.IsConvex.preconnected_coe_of_reachable {H : G.Subgraph}
     (hr : ∀ u ∈ H.verts, ∀ v ∈ H.verts, G.Reachable u v) (hH : Subgraph.IsConvex H) :
     H.coe.Preconnected := fun u v ↦ by
   rw [← edist_ne_top_iff_reachable, hH.edist_coe, edist_ne_top_iff_reachable]
-  exact hr u.1 u.2 v.1 v.2
+  exact hr u.val u.property v.val v.property
 
 /-- In a preconnected simple graph, the coerced graph `H.coe` of every geodesically convex subgraph
 `H` is preconnected. -/

@@ -976,24 +976,24 @@ variable {G H K : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 @[to_additive ContinuousAddEquiv.addRaikovCompletion /-- Functorial lift of a topological additive
 group isomorphism `e : G ≃ₜ+ H` to additive Raïkov completions. -/]
 def raikovCompletion (e : G ≃ₜ* H) : RaikovCompletion G ≃ₜ* RaikovCompletion H where
-  toFun := RaikovCompletion.map (e : G →ₜ* H)
-  invFun := RaikovCompletion.map (e.symm : H →ₜ* G)
+  toFun := RaikovCompletion.map e.toContinuousMonoidHom
+  invFun := RaikovCompletion.map e.symm.toContinuousMonoidHom
   left_inv x := RaikovCompletion.induction_on x
-    (isClosed_eq ((map_continuous (RaikovCompletion.map (e.symm : H →ₜ* G))).comp
-      (map_continuous (RaikovCompletion.map (e : G →ₜ* H)))) continuous_id)
+    (isClosed_eq ((map_continuous (RaikovCompletion.map e.symm.toContinuousMonoidHom)).comp
+      (map_continuous (RaikovCompletion.map e.toContinuousMonoidHom))) continuous_id)
     fun a ↦ by simp [RaikovCompletion.map_coeHom]
   right_inv y := RaikovCompletion.induction_on y
-    (isClosed_eq ((map_continuous (RaikovCompletion.map (e : G →ₜ* H))).comp
-      (map_continuous (RaikovCompletion.map (e.symm : H →ₜ* G)))) continuous_id)
+    (isClosed_eq ((map_continuous (RaikovCompletion.map e.toContinuousMonoidHom)).comp
+      (map_continuous (RaikovCompletion.map e.symm.toContinuousMonoidHom))) continuous_id)
     fun b ↦ by simp [RaikovCompletion.map_coeHom]
-  map_mul' := map_mul (RaikovCompletion.map (e : G →ₜ* H))
-  continuous_toFun := map_continuous (RaikovCompletion.map (e : G →ₜ* H))
-  continuous_invFun := map_continuous (RaikovCompletion.map (e.symm : H →ₜ* G))
+  map_mul' := map_mul (RaikovCompletion.map e.toContinuousMonoidHom)
+  continuous_toFun := map_continuous (RaikovCompletion.map e.toContinuousMonoidHom)
+  continuous_invFun := map_continuous (RaikovCompletion.map e.symm.toContinuousMonoidHom)
 
 @[to_additive (attr := simp, grind =) ContinuousAddEquiv.addRaikovCompletion_coeHom]
 theorem raikovCompletion_coeHom (e : G ≃ₜ* H) (a : G) :
     e.raikovCompletion (RaikovCompletion.coeHom G a) = RaikovCompletion.coeHom H (e a) :=
-  RaikovCompletion.map_coeHom (e : G →ₜ* H) a
+  RaikovCompletion.map_coeHom e.toContinuousMonoidHom a
 
 @[to_additive (attr := simp) ContinuousAddEquiv.addRaikovCompletion_symm]
 theorem raikovCompletion_symm (e : G ≃ₜ* H) :
@@ -1011,7 +1011,8 @@ theorem raikovCompletion_refl :
 theorem raikovCompletion_trans (e₁ : G ≃ₜ* H) (e₂ : H ≃ₜ* K) :
     (e₁.trans e₂).raikovCompletion = e₁.raikovCompletion.trans e₂.raikovCompletion := by
   ext x
-  exact DFunLike.congr_fun (RaikovCompletion.map_comp (e₂ : H →ₜ* K) (e₁ : G →ₜ* H)) x
+  exact DFunLike.congr_fun
+    (RaikovCompletion.map_comp e₂.toContinuousMonoidHom e₁.toContinuousMonoidHom) x
 
 end ContinuousMulEquiv
 

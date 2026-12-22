@@ -27,6 +27,12 @@ $G$-functions (and in particular for `realGConj G`), and concrete nontriviality 
   `MeasureTheory.anisoOrliczSobolev_tendsto_uniform_subseq_conj`.
 * `MeasureTheory.nontrivial_anisoOrliczSobolevPeriodicZero_quadratic`,
   `MeasureTheory.nontrivial_anisoOrliczSobolevPeriodic_const`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Bornology BoundedContinuousFunction Filter Metric Set Topology
@@ -245,8 +251,8 @@ theorem anisoOrliczSobolev_tendsto_uniform_subseq (hT : 0 < T)
     rintro _ t ⟨k, rfl⟩
     rw [Metric.mem_closedBall, dist_zero_right]
     change ‖(u k).toCont t‖ ≤ C₀ * max B 0
-    rw [← AnisoOrliczSobolev.apply_eq_toCont (u k) t.2]
-    exact (hval_le (u k) t.2).trans
+    rw [← AnisoOrliczSobolev.apply_eq_toCont (u k) t.property]
+    exact (hval_le (u k) t.property).trans
       (mul_le_mul_of_nonneg_left ((hbdd k).trans (le_max_left B 0)) hC₀.le)
   have hequi : Equicontinuous ((↑) : Set.range f → Set.Icc 0 T → E) := by
     refine (Metric.uniformEquicontinuous_iff.2 fun ε hε ↦ ?_).equicontinuous
@@ -274,21 +280,22 @@ theorem anisoOrliczSobolev_tendsto_uniform_subseq (hT : 0 < T)
     rintro s₀ t₀ ht₀ ⟨_, k, rfl⟩
     rw [dist_eq_norm]
     change ‖(u k).toCont s₀ - (u k).toCont t₀‖ < ε
-    rw [← AnisoOrliczSobolev.apply_eq_toCont (u k) s₀.2,
-      ← AnisoOrliczSobolev.apply_eq_toCont (u k) t₀.2]
+    rw [← AnisoOrliczSobolev.apply_eq_toCont (u k) s₀.property,
+      ← AnisoOrliczSobolev.apply_eq_toCont (u k) t₀.property]
     have hftc_diff : ∀ a b : Set.Icc 0 T, (a : ℝ) ≤ (b : ℝ) →
         ‖u k b - u k a‖ ≤ B₁ * R * ((b : ℝ) - (a : ℝ)) + B₁ * M⁻¹ := by
       intro a b hab
       have hsub : Set.uIcc (a : ℝ) (b : ℝ) ⊆ Set.uIcc 0 T :=
-        uIcc_subset_uIcc (by rw [uIcc_of_le hT.le]; exact a.2)
-          (by rw [uIcc_of_le hT.le]; exact b.2)
+        uIcc_subset_uIcc (by rw [uIcc_of_le hT.le]; exact a.property)
+          (by rw [uIcc_of_le hT.le]; exact b.property)
       have hint_ab : IntervalIntegrable (fun r ↦ (u k).derivOrlicz r) volume a b :=
         ((u k).intervalIntegrable_deriv hT.le).mono_set hsub
       have hdiff_eq : u k b - u k a = ∫ r in (a : ℝ)..(b : ℝ), (u k).derivOrlicz r := by
-        rw [(u k).ftc_apply b.2, (u k).ftc_apply a.2, add_sub_add_left_eq_sub,
+        rw [(u k).ftc_apply b.property, (u k).ftc_apply a.property, add_sub_add_left_eq_sub,
           ← intervalIntegral.integral_add_adjacent_intervals
             (((u k).intervalIntegrable_deriv hT.le).mono_set
-              (uIcc_subset_uIcc left_mem_uIcc (by rw [uIcc_of_le hT.le]; exact a.2))) hint_ab,
+              (uIcc_subset_uIcc left_mem_uIcc
+                  (by rw [uIcc_of_le hT.le]; exact a.property))) hint_ab,
           add_sub_cancel_left]
       have hder_norm_le : ‖(u k).derivOrlicz‖ ≤ B₁ := by
         have h1 : ‖(u k).derivOrlicz‖ ≤ ‖u k‖ := by
@@ -326,7 +333,7 @@ theorem anisoOrliczSobolev_tendsto_uniform_subseq (hT : 0 < T)
           ← anisoModular_apply]
         exact hmod_le
       have hIoo_sub : Set.Ioo (a : ℝ) (b : ℝ) ⊆ Set.Ioo 0 T :=
-        Set.Ioo_subset_Ioo a.2.1 b.2.2
+        Set.Ioo_subset_Ioo a.property.1 b.property.2
       rw [hdiff_eq, intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
       calc ‖∫ r in Set.Ioo (a : ℝ) (b : ℝ), (u k).derivOrlicz r‖
           ≤ ∫ r in Set.Ioo (a : ℝ) (b : ℝ), ‖(u k).derivOrlicz r‖ :=
@@ -458,17 +465,18 @@ theorem nontrivial_anisoOrliczSobolevPeriodicZero_quadratic :
     hcos_mem.toAnisoOrliczSpace Real.cos
   let u : AnisoOrliczSobolev ℝ (fun x : ℝ ↦ x ^ 2) (2 * Real.pi) :=
     { toCont := ⟨fun t : Set.Icc 0 (2 * Real.pi) ↦ Real.sin (t : ℝ),
-        Real.continuous_sin.comp continuous_subtype_val⟩
+        Real.continuous_sin.comp continuous_subtypeVal⟩
       derivOrlicz := d
       ftc := fun t ↦ by
         have hae : (fun s ↦ d s) =ᵐ[volume.restrict (Set.Ioo 0 (2 * Real.pi))] Real.cos :=
           AnisoOrliczSpace.coeFn_toAnisoOrliczSpace _
         have hint_eq : ∫ s in (0 : ℝ)..(t : ℝ), d s = ∫ s in (0 : ℝ)..(t : ℝ), Real.cos s := by
-          rw [intervalIntegral.integral_of_le t.2.1, intervalIntegral.integral_of_le t.2.1,
+          rw [intervalIntegral.integral_of_le t.property.1, intervalIntegral.integral_of_le
+              t.property.1,
             integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
           exact setIntegral_congr_ae measurableSet_Ioo
             (ae_imp_of_ae_restrict
-              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2) hae))
+              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.property.2) hae))
         rw [hint_eq, integral_cos, Real.sin_zero, sub_zero]
         change Real.sin (t : ℝ) = Real.sin 0 + Real.sin (t : ℝ)
         rw [Real.sin_zero, zero_add] }
@@ -505,12 +513,12 @@ theorem nontrivial_anisoOrliczSobolevPeriodic_const {E : Type*} [NormedAddCommGr
       ftc := fun t ↦ by
         have hae : (fun s ↦ ((0 : AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))) s)) =ᵐ[
             volume.restrict (Set.Ioo 0 T)] 0 := AnisoOrliczSpace.coeFn_zero
-        rw [intervalIntegral.integral_of_le t.2.1, integral_Ioc_eq_integral_Ioo]
+        rw [intervalIntegral.integral_of_le t.property.1, integral_Ioc_eq_integral_Ioo]
         have hint0 : ∫ s in Set.Ioo 0 (t : ℝ),
             ((0 : AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))) s) = 0 :=
           setIntegral_eq_zero_of_ae_eq_zero
             (ae_imp_of_ae_restrict
-              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2) hae))
+              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.property.2) hae))
         change c = c + ∫ s in Set.Ioo 0 (t : ℝ),
           ((0 : AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))) s)
         rw [hint0, add_zero] }

@@ -61,6 +61,11 @@ polynomial-cohomology formality theorem, and the surjective descent formality cr
   `TauCeti.isFormal_of_surjective_cohomologyMap_mvPolynomial_comm`.
 * `TauCeti.mvPolynomial_fin1_deg2_isFormal_witness`,
   `TauCeti.exists_not_surjective_cohomologyMap_not_isQuasiIso_witness`.
+
+## References
+
+* Tsao-Hsien Chen, Mark Macerato, David Nadler, John O'Brien, *Quaternionic Satake equivalence*,
+  arXiv:2207.04078 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,7 +436,7 @@ private theorem exists_mem_cohomologyGrading_of_surjective {A : Type uA} {B : Ty
     ∃ x ∈ hA.cohomologyGrading p, φ.cohomologyMap x = y := by
   obtain ⟨u, hu⟩ := hφ y
   refine ⟨(DirectSum.decompose hA.cohomologyGrading u p : hA.Cohomology),
-    (DirectSum.decompose hA.cohomologyGrading u p).2, ?_⟩
+    (DirectSum.decompose hA.cohomologyGrading u p).property, ?_⟩
   have hmap : φ.cohomologyMap (DirectSum.decompose hA.cohomologyGrading u p : hA.Cohomology) =
       (DirectSum.decompose hB.cohomologyGrading (φ.cohomologyMap u) p : hB.Cohomology) :=
     DirectSum.map_decompose_shift hA.cohomologyGrading hB.cohomologyGrading
@@ -472,7 +477,7 @@ theorem exists_quasiIso_mvPolynomial_of_surjective_cohomologyMap_comm
           map_mem := fun hp ↦ mvPolynomial_map_mem_of_X_mem gAlg hgX hp }
       map_d' := fun p ↦ by
         change dA (gCyc p : A) = gAlg 0
-        rw [hA.mem_cycles.mp (gCyc p).2, map_zero] }
+        rw [hA.mem_cycles.mp (gCyc p).property, map_zero] }
   let f : DGAlgHom (isDGAlgebra_mvPolynomial R deg) hB := φ.comp gDG
   have hcohom : ∀ p : MvPolynomial σ R,
       f.cohomologyMap (algEquivCohomologyOfZero (mvPolynomialIntGrading R deg) p) = e p := by

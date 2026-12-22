@@ -22,6 +22,11 @@ characterization `Polygon.stepChordSqSum_eq_iff_exists_affineMap_unitRegular` fo
   `Polygon.stepChordSqSum_eq_of_affineMap_unitRegular`,
   `Polygon.stepChordSqSum_eq_iff_exists_affineMap_unitRegular`.
 * `Polygon.isometry_of_isEquilateral_map_unitRegular`, `Polygon.isRegular_of_eq_map_unitRegular`.
+
+## References
+
+* Shiu-Yuen Cheng, Zhongzi Wang, *Distributions of points on non-extensible closed curves in ℝ³
+  realizing maximum energies*, arXiv:2306.10488 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -259,7 +264,7 @@ private lemma sum_exp_int_mul_eq_zero {n : ℕ} (hn : 1 ≤ n) (α : ℝ) {m : �
       exact Int.cast_injective hmn
     exact hndiv ⟨q, by linarith⟩
   have hr_pow : r ^ n = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hn0C : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     rw [show (n : ℂ) * (((2 * Real.pi * m / n : ℝ) : ℂ) * Complex.I) =
       (m : ℤ) * (2 * Real.pi * Complex.I) by push_cast; field_simp [hn0C]]
@@ -267,7 +272,7 @@ private lemma sum_exp_int_mul_eq_zero {n : ℕ} (hn : 1 ≤ n) (α : ℝ) {m : �
   have hfac : ∀ j : Fin n,
       Complex.exp ((α + 2 * Real.pi * m * j / n : ℝ) * Complex.I) =
         Complex.exp ((α : ℂ) * Complex.I) * r ^ (j : ℕ) := fun j ↦ by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     push_cast
     ring

@@ -56,6 +56,12 @@ The proof proceeds by strong induction on the dimension `n`, building on
   `ProbabilityTheory.measureReal_weighted_exp_fin_one_eq`,
   `ProbabilityTheory.measureReal_weighted_exp_fin_two_uniform_lt`,
   `ProbabilityTheory.exists_weighted_exp_fin_two_uniform_gt_one_sub_exp`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -152,7 +158,7 @@ private lemma measureReal_sum_weighted_exp_le_of_le_one_fifth {n : ℕ}
     have hpow_inv : ((1 + t / 5) ^ 5)⁻¹ = α ^ 5 := by
       rw [h1t5, inv_pow, inv_inv]
     have hexp5 : Real.exp (5 * (1 - α)) = Real.exp (1 - α) ^ 5 := by
-      rw [show (5 : ℝ) * (1 - α) = ((5 : ℕ) : ℝ) * (1 - α) by norm_num, Real.exp_nat_mul]
+      rw [show (5 : ℝ) * (1 - α) = ((5 : ℕ) : ℝ) * (1 - α) by norm_num, exp_natCast_mul]
     rw [hta, hpow_inv, hexp5, mul_pow, mul_comm (α ^ 5)]
   calc μ.real {x | ∑ i, w i * x i ≤ α}
       ≤ Real.exp (-(-t) * α) * mgf (fun x : Fin n → ℝ ↦ ∑ i, w i * x i) μ (-t) := hchern
@@ -475,8 +481,8 @@ private lemma measureReal_sum_weighted_exp_two_val_le {n : ℕ} (hn : 2 ≤ n)
               rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
             rw [hf_apply]
             congr 1
-            have hi_lt : i.1 < (List.ofFn (w ∘ σ)).length := by simpa [← hws_list] using i.2
-            have hget : (b :: List.replicate m a)[i] = (List.ofFn (w ∘ σ))[i.1]'hi_lt := by
+            have hi_lt : i.val < (List.ofFn (w ∘ σ)).length := by simpa [← hws_list] using i.isLt
+            have hget : (b :: List.replicate m a)[i] = (List.ofFn (w ∘ σ))[i.val]'hi_lt := by
               simp [hws_list]
             rw [hget, List.getElem_ofFn]
             rfl
@@ -512,7 +518,7 @@ private lemma measureReal_sum_weighted_exp_two_val_le {n : ℕ} (hn : 2 ≤ n)
             have hf_apply : (f y) (finCongr hlen_m i) = y i := by
               rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
             rw [hf_apply]
-            change (List.replicate m a)[i.1] * y i = a * y i
+            change (List.replicate m a)[i.val] * y i = a * y i
             rw [List.getElem_replicate]
           rw [hsum_f]
         have hms_f : MeasurableSet {y : Fin m → ℝ | ∑ k : Fin m, a * y k ≤ α - z} :=
@@ -537,9 +543,9 @@ private lemma measureReal_sum_weighted_exp_two_val_le {n : ℕ} (hn : 2 ≤ n)
             (∑ i, ([s] : List ℝ)[i] * y i) = s * y i0 := fun y ↦ by
           have hfin : (Finset.univ : Finset (Fin ([s] : List ℝ).length)) = {i0} := by
             ext j
-            have hj : j.1 < 1 := j.2
+            have hj : j.val < 1 := j.isLt
             simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
-            exact Fin.ext (by change j.1 = 0; omega)
+            exact Fin.ext (by change j.val = 0; omega)
           rw [hfin, Finset.sum_singleton]
           rfl
         have hpre1 : {y : Fin ([s] : List ℝ).length → ℝ | ∑ i, ([s] : List ℝ)[i] * y i ≤ α - z} =
@@ -1051,7 +1057,7 @@ theorem exists_weighted_exp_fin_two_uniform_gt_one_sub_exp :
     have hsq : (5 : ℝ) < (2.7182818283 : ℝ) ^ 2 := by norm_num
     have hpow : (2.7182818283 : ℝ) ^ 2 < Real.exp 1 ^ 2 :=
       pow_lt_pow_left₀ he_gt (by norm_num) (by decide)
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← exp_natCast_mul] at hpow
     norm_num at hpow
     linarith
   have hexp_eq : Real.exp (-(2 : ℝ) / (1 / 2 : ℝ)) = Real.exp (-2) * Real.exp (-2) := by

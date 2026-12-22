@@ -5,13 +5,26 @@ public import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Alternating
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Card
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ComplexTrace
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Projectivization
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Solvable
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ZMod
 public import TauCeti.NumberTheory.ModularForms.Order.OfVanishing
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
 
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import Mathlib.NumberTheory.ModularForms.NormTrace
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Cusp
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Comap
@@ -38,7 +51,7 @@ units vanishing at all cusps.
 
 ## Main declarations
 
-* `TauCeti.RiemannSurface.degree_id`, `TauCeti.RiemannSurface.degree_eq_one_of_degree_comp`,
+* `TauCeti.RiemannSurface.degree_eq_one_of_degree_comp`,
   `TauCeti.RiemannSurface.MeromorphicFunction.existsUnique_apply_eq_of_degree_one`,
   `TauCeti.RiemannSurface.MeromorphicFunction.ne_infty_of_ne_of_degree_one`,
   `TauCeti.RiemannSurface.MeromorphicFunction.order_eq_neg_one_of_degree_one`,
@@ -60,6 +73,11 @@ units vanishing at all cusps.
   `Subgroup.CompactifiedQuotient.degree_eq_finsum_cusps_of_zeros_at_cusps`,
   `Subgroup.CompactifiedQuotient.degree_eq_card_cusps_of_zeros_at_cusps`,
   `ModularForm.exists_meromorphicFunction_div`, `ModularForm.order_ofQuotient_mk_div`.
+
+## References
+
+* Frits Beukers, Wei-Lun Tsai, Dongxi Ye, *Lucas congruences using modular forms*,
+  arXiv:2408.16616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -76,14 +94,6 @@ section DegreeHelpers
 variable {X Y Z : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y]
   [TopologicalSpace Z] [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z]
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- The identity map on a nonempty Riemann surface has degree `1`. -/
-theorem degree_id [Nonempty X] : degree (id : X → X) = 1 := by
-  rw [degree_def]
-  have hfib (y : X) : fiberMultiplicitySum (id : X → X) y = 1 := by
-    rw [fiberMultiplicitySum_def, preimage_id, finsum_mem_singleton, localMultiplicity_id]
-  simp only [hfib, ciSup_const]
 
 omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
 private theorem exists_ne_of_degree_pos {f : X → Y} (hpos : 0 < degree f) :
@@ -142,7 +152,7 @@ theorem order_eq_neg_localMultiplicity_of_eq_infty {t : MeromorphicFunction X} {
   obtain ⟨x₁, hx₁⟩ := hne_all
   have hne : ∃ a b : X, t a ≠ t b := ⟨x₁, x₀, fun h ↦ hx₁ (h.trans ht₀)⟩
   have hcomap : comap t t.mdifferentiable hne coordinate = t :=
-    ext fun x ↦ by simp [coordinate_apply]
+    ext fun x ↦ by simp
   have hord := meromorphicOrderAt_finitePart_comap t t.mdifferentiable hne coordinate x₀
   rw [hcomap, ht₀, ← order_apply, ← order_apply, order_coordinate_infty, ← coe_neg_one_withTop]
     at hord
@@ -160,7 +170,7 @@ theorem order_eq_localMultiplicity_of_eq_zero {t : MeromorphicFunction X} {x₀ 
   obtain ⟨x₁, hx₁⟩ := hne_all
   have hne : ∃ a b : X, t a ≠ t b := ⟨x₁, x₀, fun h ↦ hx₁ (h.trans ht₀)⟩
   have hcomap : comap t t.mdifferentiable hne coordinate = t :=
-    ext fun x ↦ by simp [coordinate_apply]
+    ext fun x ↦ by simp
   have hord := meromorphicOrderAt_finitePart_comap t t.mdifferentiable hne coordinate x₀
   rw [hcomap, ht₀, ← order_apply, ← order_apply, order_coordinate_zero] at hord
   rw [hord, ← WithTop.coe_one]
@@ -395,21 +405,22 @@ theorem HasDetOne.le_glPos (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne] : Γ 
   fun g hg ↦ (Matrix.mem_glpos g).mpr (by rw [HasDetOne.det_eq hg]; exact zero_lt_one)
 
 /-- The effective projective image in `PSL(2, ℝ)` of a determinant-one subgroup `Γ ≤ GL(2, ℝ)`,
-defined as the range of `Γ →* GL(2, ℝ)⁺ →* PSL(2, ℝ)` via `glPosToPSL2R`. -/
+defined as the range of `Γ →* GL(2, ℝ)⁺ →* PSL(2, ℝ)` via `Matrix.GLPos.toPSL`. -/
 def detOnePSLImage (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne] : Subgroup PSL(2, ℝ) :=
-  (glPosToPSL2R.comp (Subgroup.inclusion (HasDetOne.le_glPos Γ))).range
+  (Matrix.GLPos.toPSL.comp (Subgroup.inclusion (HasDetOne.le_glPos Γ))).range
 
 /-- Explicit definition of `Subgroup.detOnePSLImage`. -/
 theorem detOnePSLImage_def (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne] :
-    Γ.detOnePSLImage = (glPosToPSL2R.comp (Subgroup.inclusion (HasDetOne.le_glPos Γ))).range := by
+    Γ.detOnePSLImage =
+      (Matrix.GLPos.toPSL.comp (Subgroup.inclusion (HasDetOne.le_glPos Γ))).range := by
   rfl
 
 /-- An element of `PSL(2, ℝ)` belongs to `Γ.detOnePSLImage` if and only if it is the image under
-`glPosToPSL2R` of some element of `Γ`. -/
+`Matrix.GLPos.toPSL` of some element of `Γ`. -/
 @[simp, grind =]
 theorem mem_detOnePSLImage_iff {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne] {p : PSL(2, ℝ)} :
     p ∈ Γ.detOnePSLImage ↔
-      ∃ (g : GL (Fin 2) ℝ) (hg : g ∈ Γ), glPosToPSL2R ⟨g, HasDetOne.le_glPos Γ hg⟩ = p := by
+      ∃ (g : GL (Fin 2) ℝ) (hg : g ∈ Γ), Matrix.GLPos.toPSL ⟨g, HasDetOne.le_glPos Γ hg⟩ = p := by
   rw [detOnePSLImage_def, MonoidHom.mem_range]
   exact ⟨fun ⟨⟨g, hg⟩, h⟩ ↦ ⟨g, hg, h⟩, fun ⟨g, hg, h⟩ ↦ ⟨⟨g, hg⟩, h⟩⟩
 
@@ -419,12 +430,12 @@ theorem detOnePSLImage_mono {Δ Γ : Subgroup (GL (Fin 2) ℝ)} [Δ.HasDetOne] [
   obtain ⟨g, hg, rfl⟩ := mem_detOnePSLImage_iff.mp hp
   exact mem_detOnePSLImage_iff.mpr ⟨g, h hg, rfl⟩
 
-private theorem glPosToPSL2R_mapGL_eq_sl2zToPSL2R (a : SL(2, ℤ))
+private theorem glPosToPSL_mapGL_eq_sl2zToPSL2R (a : SL(2, ℤ))
     (hpos : Matrix.SpecialLinearGroup.mapGL ℝ a ∈ GL(2, ℝ)⁺) :
-    glPosToPSL2R ⟨Matrix.SpecialLinearGroup.mapGL ℝ a, hpos⟩ = sl2zToPSL2R a := by
+    Matrix.GLPos.toPSL ⟨Matrix.SpecialLinearGroup.mapGL ℝ a, hpos⟩ = sl2zToPSL2R a := by
   apply eq_of_smul_eq_smul (α := ℍ)
   intro z
-  rw [UpperHalfPlane.glPosToPSL2R_smul, UpperHalfPlane.sl2zToPSL2R_smul]
+  rw [Matrix.GLPos.toPSL_smul, UpperHalfPlane.sl2zToPSL2R_smul]
   rfl
 
 /-- The `detOnePSLImage` of the image of `H ≤ SL(2, ℤ)` in `GL(2, ℝ)` agrees with
@@ -435,10 +446,10 @@ private theorem glPosToPSL2R_mapGL_eq_sl2zToPSL2R (a : SL(2, ℤ))
   rw [mem_detOnePSLImage_iff, Subgroup.mem_map]
   constructor
   · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩
-    exact ⟨a, ha, (glPosToPSL2R_mapGL_eq_sl2zToPSL2R a _).symm⟩
+    exact ⟨a, ha, (glPosToPSL_mapGL_eq_sl2zToPSL2R a _).symm⟩
   · rintro ⟨a, ha, rfl⟩
     exact ⟨Matrix.SpecialLinearGroup.mapGL ℝ a, Subgroup.mem_map_of_mem _ ha,
-      glPosToPSL2R_mapGL_eq_sl2zToPSL2R a _⟩
+      glPosToPSL_mapGL_eq_sl2zToPSL2R a _⟩
 
 /-- If the real matrix image of `H ≤ SL(2, ℤ)` lies in `Γ`, then `H.map sl2zToPSL2R` lies in
 `Γ.detOnePSLImage`. -/
@@ -450,8 +461,8 @@ theorem map_sl2zToPSL2R_le_detOnePSLImage {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.H
 /-- Every element of `Γ.detOnePSLImage` acts on the upper half-plane as an element of `Γ`. -/
 theorem detOnePSLImage_smul_eq {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne]
     (p : Γ.detOnePSLImage) (z : ℍ) : ∃ g ∈ Γ, p • z = g • z := by
-  obtain ⟨g, hg, hp⟩ := mem_detOnePSLImage_iff.mp p.2
-  exact ⟨g, hg, by rw [Subgroup.smul_def, ← hp, UpperHalfPlane.glPosToPSL2R_smul]; rfl⟩
+  obtain ⟨g, hg, hp⟩ := mem_detOnePSLImage_iff.mp p.property
+  exact ⟨g, hg, by rw [Subgroup.smul_def, ← hp, Matrix.GLPos.toPSL_smul]; rfl⟩
 
 /-- Two points of `ℍ` lie in the same `Γ.detOnePSLImage`-orbit if and only if an element of `Γ`
 carries one to the other. -/
@@ -461,9 +472,9 @@ carries one to the other. -/
   refine ⟨fun ⟨p, hp⟩ ↦ ?_, fun ⟨g, hg, hgw⟩ ↦ ?_⟩
   · obtain ⟨g, hg, hgz⟩ := detOnePSLImage_smul_eq p w
     exact ⟨g, hg, hgz.symm.trans hp⟩
-  · refine ⟨⟨glPosToPSL2R ⟨g, HasDetOne.le_glPos Γ hg⟩, mem_detOnePSLImage_iff.mpr ⟨g, hg, rfl⟩⟩,
-      ?_⟩
-    rw [Subgroup.smul_def, UpperHalfPlane.glPosToPSL2R_smul]
+  · refine ⟨⟨Matrix.GLPos.toPSL ⟨g, HasDetOne.le_glPos Γ hg⟩,
+      mem_detOnePSLImage_iff.mpr ⟨g, hg, rfl⟩⟩, ?_⟩
+    rw [Subgroup.smul_def, Matrix.GLPos.toPSL_smul]
     exact hgw
 
 /-- Projective images of determinant-one subgroups of `GL(2, ℝ)` preserve finite relative index
@@ -473,19 +484,19 @@ carries one to the other. -/
     Δ.detOnePSLImage.IsFiniteRelIndex Γ.detOnePSLImage := by
   have hfin : (Δ.subgroupOf Γ).FiniteIndex := IsFiniteRelIndex.to_finiteIndex_subgroupOf
   let φ : Γ →* Γ.detOnePSLImage :=
-    (glPosToPSL2R.comp (Subgroup.inclusion (HasDetOne.le_glPos Γ))).rangeRestrict
+    (Matrix.GLPos.toPSL.comp (Subgroup.inclusion (HasDetOne.le_glPos Γ))).rangeRestrict
   let ψ : Γ ⧸ Δ.subgroupOf Γ →
       Γ.detOnePSLImage ⧸ Δ.detOnePSLImage.subgroupOf Γ.detOnePSLImage :=
     Quotient.lift (fun g ↦ QuotientGroup.mk (φ g)) fun a b hab ↦ by
-      have hab' : (a⁻¹ * b : Γ).1 ∈ Δ := mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hab)
+      have hab' : (a⁻¹ * b : Γ).val ∈ Δ := mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hab)
       apply Quotient.sound
       refine QuotientGroup.leftRel_apply.mpr ?_
       rw [mem_subgroupOf, ← map_inv, ← map_mul]
-      exact mem_detOnePSLImage_iff.mpr ⟨(a⁻¹ * b : Γ).1, hab', rfl⟩
+      exact mem_detOnePSLImage_iff.mpr ⟨(a⁻¹ * b : Γ).val, hab', rfl⟩
   have hsurj : Surjective ψ := fun q ↦ by
     induction q using QuotientGroup.induction_on with
     | H p =>
-      obtain ⟨g, hg, hp⟩ := mem_detOnePSLImage_iff.mp p.2
+      obtain ⟨g, hg, hp⟩ := mem_detOnePSLImage_iff.mp p.property
       exact ⟨QuotientGroup.mk ⟨g, hg⟩, congrArg QuotientGroup.mk (Subtype.ext hp)⟩
   have hqfin : Finite (Γ ⧸ Δ.subgroupOf Γ) := Subgroup.finite_quotient_of_finiteIndex
   have htarget : Finite (Γ.detOnePSLImage ⧸ Δ.detOnePSLImage.subgroupOf Γ.detOnePSLImage) :=
@@ -538,10 +549,10 @@ theorem mem_detOnePSLImage_upperRightHom_iff {Γ : Subgroup (GL (Fin 2) ℝ)} [�
   have hu_det : u.det = 1 :=
     Units.ext (by simp [u, Matrix.GeneralLinearGroup.upperRightHom_apply, Matrix.det_fin_two])
   have hu_pos : u ∈ GL(2, ℝ)⁺ := (Matrix.mem_glpos u).mpr (by rw [hu_det]; exact zero_lt_one)
-  have hu_psl : glPosToPSL2R ⟨u, hu_pos⟩ =
+  have hu_psl : Matrix.GLPos.toPSL ⟨u, hu_pos⟩ =
       Matrix.ProjectiveSpecialLinearGroup.upperRightHom x := by
     apply eq_of_smul_eq_smul (α := ℍ); intro z
-    rw [UpperHalfPlane.glPosToPSL2R_smul, TauCeti.UpperHalfPlane.upperRightHom_smul]
+    rw [Matrix.GLPos.toPSL_smul, TauCeti.UpperHalfPlane.upperRightHom_smul]
     apply UpperHalfPlane.ext
     have hpos : 0 < u.det.val := by rw [hu_det]; exact zero_lt_one
     rw [Subgroup.smul_def, UpperHalfPlane.coe_smul_of_det_pos hpos, UpperHalfPlane.coe_vadd]
@@ -553,10 +564,10 @@ theorem mem_detOnePSLImage_upperRightHom_iff {Γ : Subgroup (GL (Fin 2) ℝ)} [�
     have hcenter : g⁻¹ * u ∈ Subgroup.center (GL (Fin 2) ℝ) := by
       refine UpperHalfPlane.forall_smul_eq_self_iff_mem_center.mp fun z ↦ ?_
       rw [mul_smul, inv_smul_eq_iff]
-      have h1 : glPosToPSL2R ⟨g, HasDetOne.le_glPos Γ hg⟩ • z = g • z :=
-        UpperHalfPlane.glPosToPSL2R_smul ⟨g, HasDetOne.le_glPos Γ hg⟩ z
-      have h2 : glPosToPSL2R ⟨u, hu_pos⟩ • z = u • z :=
-        UpperHalfPlane.glPosToPSL2R_smul ⟨u, hu_pos⟩ z
+      have h1 : Matrix.GLPos.toPSL ⟨g, HasDetOne.le_glPos Γ hg⟩ • z = g • z :=
+        Matrix.GLPos.toPSL_smul ⟨g, HasDetOne.le_glPos Γ hg⟩ z
+      have h2 : Matrix.GLPos.toPSL ⟨u, hu_pos⟩ • z = u • z :=
+        Matrix.GLPos.toPSL_smul ⟨u, hu_pos⟩ z
       rw [← h1, hgp, ← hu_psl, h2]
     obtain ⟨c, hcs⟩ := Matrix.GeneralLinearGroup.center_eq_range_scalar.le hcenter
     have hc2 : (c : ℝ) ^ 2 = 1 := by
@@ -580,7 +591,7 @@ theorem mem_detOnePSLImage_upperRightHom_iff {Γ : Subgroup (GL (Fin 2) ℝ)} [�
   · rintro (hu | hnu)
     · exact ⟨u, hu, hu_psl⟩
     · refine ⟨-u, hnu, eq_of_smul_eq_smul (α := ℍ) fun z ↦ ?_⟩
-      rw [UpperHalfPlane.glPosToPSL2R_smul, ← hu_psl, UpperHalfPlane.glPosToPSL2R_smul]
+      rw [Matrix.GLPos.toPSL_smul, ← hu_psl, Matrix.GLPos.toPSL_smul]
       exact UpperHalfPlane.neg_smul u z
 
 /-- For a subgroup `Γ ≤ 𝒮ℒ` with `Γ.strictPeriods = AddSubgroup.zmultiples 1`, its full period
@@ -630,8 +641,8 @@ def cuspDatumInftyDetOnePSLImage (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne]
     have hmul : t ^ 2 ∈ AddSubgroup.zmultiples (1 : ℝ) := by
       rw [← hper, ← mem_detOnePSLImage_upperRightHom_iff]
       have h1 := hconj 1; rw [mul_one] at h1; rw [← h1]
-      exact Γ.detOnePSLImage.mul_mem (Γ.detOnePSLImage.mul_mem g.2 (hT_eq ▸ hT_mem))
-        (Γ.detOnePSLImage.inv_mem g.2)
+      exact Γ.detOnePSLImage.mul_mem (Γ.detOnePSLImage.mul_mem g.property (hT_eq ▸ hT_mem))
+        (Γ.detOnePSLImage.inv_mem g.property)
     have hinv : (t ^ 2)⁻¹ ∈ AddSubgroup.zmultiples (1 : ℝ) := by
       rw [← hper, ← mem_detOnePSLImage_upperRightHom_iff]
       have h1 := hconj (t ^ 2)⁻¹
@@ -641,7 +652,7 @@ def cuspDatumInftyDetOnePSLImage (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne]
             (g : PSL(2, ℝ)) := by rw [← h1]; group
       rw [h1']
       exact Γ.detOnePSLImage.mul_mem
-        (Γ.detOnePSLImage.mul_mem (Γ.detOnePSLImage.inv_mem g.2) (hT_eq ▸ hT_mem)) g.2
+        (Γ.detOnePSLImage.mul_mem (Γ.detOnePSLImage.inv_mem g.property) (hT_eq ▸ hT_mem)) g.property
     obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp hmul
     obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp hinv
     rw [zsmul_eq_mul, mul_one] at hm hk
@@ -655,7 +666,7 @@ def cuspDatumInftyDetOnePSLImage (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne]
     obtain ⟨y, hy⟩ :=
       Matrix.ProjectiveSpecialLinearGroup.exists_eq_upperRightHom_of_commute one_ne_zero hcomm
     have hy_mem : y ∈ AddSubgroup.zmultiples (1 : ℝ) := by
-      rw [← hper, ← mem_detOnePSLImage_upperRightHom_iff, ← hy]; exact g.2
+      rw [← hper, ← mem_detOnePSLImage_upperRightHom_iff, ← hy]; exact g.property
     obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hy_mem
     rw [zsmul_eq_mul, mul_one] at hy
     refine mem_zpowers_iff.mpr ⟨n, Subtype.ext ?_⟩
@@ -1001,15 +1012,15 @@ private theorem exists_cuspDatum_growth_div {Γ : Subgroup (GL (Fin 2) ℝ)}
     Subgroup.map_sl2zToPSL2R_le_detOnePSLImage
       (Subgroup.map_comap_le (Matrix.SpecialLinearGroup.mapGL ℝ) Γ)
   have hcH : (H.map sl2zToPSL2R).IsCuspPoint (c : OnePoint ℝ) :=
-    (Subgroup.isCuspPoint_iff_of_isFiniteRelIndex hleH).mpr (Subgroup.mem_cuspPoints.mp c.2)
+    (Subgroup.isCuspPoint_iff_of_isFiniteRelIndex hleH).mpr (Subgroup.mem_cuspPoints.mp c.property)
   obtain ⟨p, hp⟩ := mem_orbit_iff.mp
     ((H.isCuspPoint_map_sl2zToPSL2R_iff_orbit_infty (c : OnePoint ℝ)).mp hcH)
-  obtain ⟨q, hq⟩ := p.2
+  obtain ⟨q, hq⟩ := p.property
   induction q using QuotientGroup.induction_on with
   | H a =>
     have hsc : sl2zToPSL2R a⁻¹ • (c : OnePoint ℝ) = ∞ := by
       rw [map_inv, inv_smul_eq_iff, ← psl2zToPSL2R_mk, hq]; exact hp.symm
-    obtain ⟨D, hDc, hDσ⟩ := (Subgroup.mem_cuspPoints.mp c.2).exists_cuspDatum hsc
+    obtain ⟨D, hDc, hDσ⟩ := (Subgroup.mem_cuspPoints.mp c.property).exists_cuspDatum hsc
     have hDO : D.cuspOrbit = Γ.detOnePSLImage.cuspOrbitMk c := Subtype.ext (by simp [hDc])
     let aℚ : GL (Fin 2) ℚ := Matrix.SpecialLinearGroup.mapGL ℚ a
     let gₐ : GL (Fin 2) ℝ := Matrix.SpecialLinearGroup.mapGL ℝ a
@@ -1032,15 +1043,15 @@ private theorem exists_cuspDatum_growth_div {Γ : Subgroup (GL (Fin 2) ℝ)}
       rw [mul_div_mul_right _ _ hden]
     have hw_per : D.width ∈ (ConjAct.toConjAct gₐ⁻¹ • Γ).periods := by
       rw [← Subgroup.mem_detOnePSLImage_upperRightHom_iff, ← D.scaling_mul_generator_mul_inv]
-      obtain ⟨γ, hγ, hγp⟩ := Subgroup.mem_detOnePSLImage_iff.mp D.generator.2
+      obtain ⟨γ, hγ, hγp⟩ := Subgroup.mem_detOnePSLImage_iff.mp D.generator.property
       have hmem' : gₐ⁻¹ * γ * gₐ ∈ ConjAct.toConjAct gₐ⁻¹ • Γ := by
         rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, map_inv, inv_inv, ConjAct.toConjAct_smul]
         simpa [mul_assoc] using hγ
       refine Subgroup.mem_detOnePSLImage_iff.mpr ⟨gₐ⁻¹ * γ * gₐ, hmem',
         eq_of_smul_eq_smul (α := ℍ) fun z ↦ ?_⟩
-      rw [UpperHalfPlane.glPosToPSL2R_smul, Subgroup.smul_def, mul_smul, mul_smul, hDσ,
+      rw [Matrix.GLPos.toPSL_smul, Subgroup.smul_def, mul_smul, mul_smul, hDσ,
         map_inv, inv_inv, ← hγp, mul_smul, mul_smul, ← map_inv, ← map_inv,
-        UpperHalfPlane.sl2zToPSL2R_smul, UpperHalfPlane.glPosToPSL2R_smul,
+        UpperHalfPlane.sl2zToPSL2R_smul, Matrix.GLPos.toPSL_smul,
         UpperHalfPlane.sl2zToPSL2R_smul]
       rfl
     have h2w : 2 * D.width ∈ (ConjAct.toConjAct gₐ⁻¹ • Γ).strictPeriods := by
@@ -1057,7 +1068,7 @@ private theorem exists_cuspDatum_growth_div {Γ : Subgroup (GL (Fin 2) ℝ)}
         (ModularFormClass.analyticAt_cuspFunction_zero Z' h2w_pos h2w).meromorphicAt
     have hstab_inv : ∀ (g : stabilizer Γ.detOnePSLImage D.cusp) (z : ℍ), f (g • z) = f z :=
       fun g z ↦ by
-        obtain ⟨γ, hγ, hgz⟩ := Subgroup.detOnePSLImage_smul_eq g.1 z
+        obtain ⟨γ, hγ, hgz⟩ := Subgroup.detOnePSLImage_smul_eq g.val z
         exact (congrArg f hgz).trans (hinv γ hγ z)
     have hmeroD : MeromorphicAt (TauCeti.Subgroup.CuspDatum.cuspExtension D f) 0 := by
       rw [TauCeti.Subgroup.CuspDatum.cuspExtension_def]

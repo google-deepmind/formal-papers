@@ -30,6 +30,11 @@ convergence, path-space tightness, and convergence to `ProbabilityTheory.wienerM
   `ProbabilityTheory.isTightMeasureSet_range_map_brokenLine_of_isLindebergArray`,
   `ProbabilityTheory.tendsto_brokenLine_wienerMeasure_of_isLindebergArray`,
   `ProbabilityTheory.tendstoInDistribution_brokenLine_of_isLindebergArray`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -65,16 +70,16 @@ theorem tendstoUniformly_unitInterval_of_monotone {ι : Type*} {l : Filter ι}
       (Nat.cast_le.mpr (Nat.lt_succ_iff.mp r.isLt))⟩
   filter_upwards [hmono, Filter.eventually_all.mpr fun r ↦
     Metric.tendsto_nhds.mp (hpt (u r)) (ε / 2) (half_pos hε)] with i hi_mono hi_grid t
-  rcases eq_or_lt_of_le t.2.2 with ht1 | ht_lt
+  rcases eq_or_lt_of_le t.property.2 with ht1 | ht_lt
   · rw [show t = u (Fin.last M) by ext; simp [u, ht1], dist_comm]
     exact (hi_grid (Fin.last M)).trans (half_lt_self hε)
   · let q : ℕ := ⌊(M : ℝ) * (t : ℝ)⌋₊
-    have hq_lt : q < M := (Nat.floor_lt (mul_nonneg hM_pos.le t.2.1)).mpr
+    have hq_lt : q < M := (Nat.floor_lt (mul_nonneg hM_pos.le t.property.1)).mpr
       (by simpa using mul_lt_mul_of_pos_left ht_lt hM_pos)
     let r₀ : Fin (M + 1) := ⟨q, Nat.lt_succ_of_lt hq_lt⟩
     let r₁ : Fin (M + 1) := ⟨q + 1, Nat.succ_lt_succ hq_lt⟩
     have hle₀ : (u r₀ : ℝ) ≤ (t : ℝ) := (div_le_iff₀ hM_pos).mpr
-      (by simpa [u, r₀, q, mul_comm] using Nat.floor_le (mul_nonneg hM_pos.le t.2.1))
+      (by simpa [u, r₀, q, mul_comm] using Nat.floor_le (mul_nonneg hM_pos.le t.property.1))
     have hle₁ : (t : ℝ) ≤ (u r₁ : ℝ) := (le_div_iff₀ hM_pos).mpr
       (by simpa [r₁, u, q, mul_comm] using (Nat.lt_floor_add_one ((M : ℝ) * (t : ℝ))).le)
     have hgap : (u r₁ : ℝ) - (u r₀ : ℝ) = 1 / (M : ℝ) := by
@@ -118,7 +123,7 @@ theorem tendstoUniformly_sum_range_floor_integral_sq
         Nat.floor_mono (mul_le_mul_of_nonneg_left (Subtype.coe_le_coe.mpr hst)
           (Nat.cast_nonneg (k n))))
       fun _ _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _)
-    (continuous_const.mul continuous_subtype_val) hvar
+    (continuous_const.mul continuous_subtypeVal) hvar
 
 section BrokenLineActive
 
@@ -129,7 +134,7 @@ theorem brokenLine_congr {m : ℕ} {x y : ℕ → E} (h : ∀ j < m, x j = y j) 
     brokenLine m x = brokenLine m y := by
   rcases eq_or_lt_of_le (Nat.zero_le m) with rfl | hm
   · simp
-  · ext t; rcases eq_or_lt_of_le t.2.2 with ht1 | ht_lt
+  · ext t; rcases eq_or_lt_of_le t.property.2 with ht1 | ht_lt
     · rw [show t = 1 from Subtype.ext ht1, brokenLine_apply_one, brokenLine_apply_one]
       exact Finset.sum_congr rfl fun j hj ↦ h j (Finset.mem_range.mp hj)
     · have hfl : ⌊(m : ℝ) * (t : ℝ)⌋₊ < m := (brokenLine_sub_sum_range_of_lt_one hm x ht_lt).1
@@ -149,8 +154,9 @@ theorem brokenLine_const (m : ℕ) (d : E) (t : unitInterval) :
 theorem norm_brokenLine_const (m : ℕ) (d : E) :
     ‖brokenLine m (fun _ ↦ d)‖ = (m : ℝ) * ‖d‖ := by
   refine le_antisymm ((ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ ?_) ?_
-  · rw [brokenLine_const, norm_smul, Real.norm_of_nonneg (mul_nonneg (Nat.cast_nonneg m) t.2.1)]
-    exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (Nat.cast_nonneg m) t.2.2)
+  · rw [brokenLine_const, norm_smul, Real.norm_of_nonneg (mul_nonneg
+      (Nat.cast_nonneg m) t.property.1)]
+    exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (Nat.cast_nonneg m) t.property.2)
       (norm_nonneg d)
   · have h1 := ContinuousMap.norm_coe_le_norm (brokenLine m (fun _ ↦ d)) 1
     rwa [brokenLine_const, show ((1 : unitInterval) : ℝ) = 1 from rfl, mul_one, norm_smul,
@@ -249,10 +255,10 @@ end StepVarianceAndBrokenLine
 section FDDConvergence
 
 private def fddNode (J : Finset unitInterval) : Fin (J.card + 1) → unitInterval :=
-  Fin.cases 0 (fun ℓ ↦ (J.orderIsoOfFin rfl ℓ : J).1)
+  Fin.cases 0 (fun ℓ ↦ (J.orderIsoOfFin rfl ℓ : J).val)
 
 private lemma monotone_fddNode (J : Finset unitInterval) : Monotone (fddNode J) := by
-  intro i j; refine Fin.cases (fun _ ↦ (fddNode J j).2.1) (fun ℓ₁ ↦ Fin.cases
+  intro i j; refine Fin.cases (fun _ ↦ (fddNode J j).property.1) (fun ℓ₁ ↦ Fin.cases
     (fun h ↦ (Fin.not_lt_zero _ (Fin.lt_of_lt_of_le (Fin.succ_pos ℓ₁) h)).elim)
     (fun ℓ₂ h ↦ Subtype.coe_le_coe.mpr
       ((J.orderIsoOfFin rfl).monotone (Fin.succ_le_succ_iff.mp h))) j) i
@@ -308,7 +314,7 @@ private lemma monotone_fddIdx (J : Finset unitInterval) (m : ℕ) : Monotone (fd
 
 private lemma fddIdx_le (J : Finset unitInterval) (m : ℕ) (i : Fin (J.card + 1)) :
     fddIdx J m i ≤ m :=
-  Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg m) (fddNode J i).2.2)
+  Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg m) (fddNode J i).property.2)
 
 private lemma pairwiseDisjoint_Ico_fddIdx (J : Finset unitInterval) (m : ℕ) :
     (↑(Finset.univ : Finset (Fin J.card)) : Set (Fin J.card)).PairwiseDisjoint
@@ -401,14 +407,16 @@ private lemma tendstoInDistribution_fddSum_of_isLindebergArray
     (PiLp.continuous_toLp 2 _).measurable.comp_aemeasurable <|
       aemeasurable_pi_iff.mpr fun s ↦ Finset.aemeasurable_fun_sum _ fun j hj ↦
         (hlind.memLp n ((Finset.mem_range.mp hj).trans_le
-          (Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) s.1.2.2)))).aemeasurable
+          (Nat.floor_le_of_le (mul_le_of_le_one_right
+              (Nat.cast_nonneg _) s.val.property.2)))).aemeasurable
   refine TendstoInDistribution.of_tendsto_charFun hU_ae (by fun_prop) fun ξ ↦ ?_
   rw [charFun_map_toLp_wienerFDD v J ξ]
   let Y n j ω := fddWeight J (k n) ξ j * X n j ω
   have hY_indep n : iIndepFun ((Finset.range (k n)).restrict (Y n)) (P n) :=
     ((hindep n).precomp (g := fun j : Finset.range (k n) ↦
-        (⟨j.1, Finset.mem_range.mp j.2⟩ : Fin _)) fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)).comp
-      (fun j x ↦ fddWeight J (k n) ξ j.1 * x) (fun _ ↦ measurable_const_mul _)
+        (⟨j.val, Finset.mem_range.mp j.property⟩ : Fin _)) fun _ _ h ↦ Subtype.ext
+            (Fin.mk.inj h)).comp
+      (fun j x ↦ fddWeight J (k n) ξ j.val * x) (fun _ ↦ measurable_const_mul _)
   let η (ℓ : Fin J.card) : ℝ :=
     ∑ q ∈ Finset.univ.filter (fun q : Fin J.card ↦ ℓ ≤ q), ξ.ofLp (J.orderIsoOfFin rfl q)
   let w : ℝ := (v : ℝ) * ∑ s : J, ∑ t : J, ξ.ofLp s * ξ.ofLp t * min (s : ℝ) (t : ℝ)
@@ -500,21 +508,21 @@ theorem tendsto_map_evalFinset_brokenLine_of_isLindebergArray
       rcases eq_or_lt_of_le (Nat.zero_le (k n)) with hkn0 | hkn_pos
       · rw [show {ω : Ω n | δ ≤ |(W_E n ω - U n ω).ofLp s|} = ∅ by
           ext ω; simp [W_E, U, ← hkn0, hδ_pos.not_ge], measureReal_empty]; positivity
-      rcases eq_or_lt_of_le s.1.2.2 with hs1 | hs_lt
+      rcases eq_or_lt_of_le s.val.property.2 with hs1 | hs_lt
       · rw [show {ω : Ω n | δ ≤ |(W_E n ω - U n ω).ofLp s|} = ∅ by
           ext ω; simp [W_E, U, brokenLine_sub_sum_range_eq_zero _ (Or.inl hs1), hδ_pos.not_ge],
           measureReal_empty]; positivity
-      let q : ℕ := ⌊(k n : ℝ) * (s.1 : ℝ)⌋₊
-      have hq_lt : q < k n := (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg _) s.1.2.1)).mpr
+      let q : ℕ := ⌊(k n : ℝ) * (s.val : ℝ)⌋₊
+      have hq_lt : q < k n := (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg _) s.val.property.1)).mpr
         (by simpa using mul_lt_mul_of_pos_left hs_lt (Nat.cast_pos.mpr hkn_pos))
       have hsub_sq : {ω : Ω n | δ ≤ |(W_E n ω - U n ω).ofLp s|} ⊆
           {ω : Ω n | δ ^ 2 ≤ X n q ω ^ 2} := fun ω hω ↦ by
         simp only [Set.mem_ofPred_eq, W_E, U, PiLp.sub_apply,
           ContinuousMap.evalFinset_apply] at hω ⊢
-        have hrem : |brokenLine (k n) (fun j ↦ X n j ω) s.1 -
+        have hrem : |brokenLine (k n) (fun j ↦ X n j ω) s.val -
             ∑ j ∈ Finset.range q, X n j ω| ≤ |X n q ω| := by
           simpa only [Real.norm_eq_abs, q] using
-            norm_brokenLine_sub_sum_range_le (k n) (fun j ↦ X n j ω) s.1
+            norm_brokenLine_sub_sum_range_le (k n) (fun j ↦ X n j ω) s.val
         exact (pow_le_pow_left₀ hδ_pos.le (hω.trans hrem) 2).trans_eq (sq_abs _)
       exact (measureReal_mono hsub_sq).trans <| (le_inv_mul_iff₀ (pow_pos hδ_pos 2)).mpr <|
         (mul_meas_ge_le_integral_of_nonneg (.of_forall fun _ ↦ sq_nonneg _)
@@ -523,8 +531,9 @@ theorem tendsto_map_evalFinset_brokenLine_of_isLindebergArray
     exact (measureReal_mono hsub).trans <| (measureReal_iUnion_fintype_le _).trans <|
       (Finset.sum_le_sum fun s _ ↦ hterm s).trans_eq (by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, mul_assoc])
-  simpa only [Function.comp_def, W_E, ofLp_toLp, Measure.map_id'] using
-    (hWE_dist.continuous_comp (PiLp.continuous_ofLp 2 _)).tendsto
+  have h := (hWE_dist.continuous_comp (PiLp.continuous_ofLp 2 _)).tendsto
+  simp only [Function.comp_def, W_E, Measure.map_id'] at h
+  exact h
 
 /-- **Finite-dimensional convergence of Lindeberg broken-line arrays (`TendstoInDistribution`).** -/
 theorem tendstoInDistribution_evalFinset_of_isLindebergArray
@@ -546,7 +555,6 @@ theorem tendstoInDistribution_evalFinset_of_isLindebergArray
     (aemeasurable_brokenLine_of_lt fun _ hj ↦ (hlind.memLp n hj).aemeasurable)
   aemeasurable_limit := hZ.aemeasurable
   tendsto := by
-    change Tendsto _ atTop (𝓝 (P'.map Z).toProbabilityMeasure)
     rw [show (P'.map Z).toProbabilityMeasure = ⟨wienerFDD v J, inferInstance⟩ from
       ProbabilityMeasure.toMeasure_injective hZ.map_eq]
     exact tendsto_map_evalFinset_brokenLine_of_isLindebergArray hindep hmean hlind hvar J
@@ -595,13 +603,13 @@ private lemma iIndepFun_ite_lt_shift {Ω₀ : Type*} [MeasurableSpace Ω₀]
     rw [hsub, measure_empty, eq_comm]; exact Finset.prod_eq_zero hi₀S (by simp [hemp])
   push Not at h0; let S' := S.subtype (· < L)
   have hInter : (⋂ i ∈ S, (fun ω ↦ if i < L then Z (a + i) ω else 0) ⁻¹' sets i) =
-      ⋂ j ∈ S', Z (a + j.1) ⁻¹' sets j.1 := by
+      ⋂ j ∈ S', Z (a + j.val) ⁻¹' sets j.val := by
     ext ω; simp only [Set.mem_iInter, Finset.mem_subtype, Subtype.forall, Set.mem_preimage, S']
     exact ⟨fun h i hiL hiS ↦ by simpa [hiL] using h i hiS, fun h i hiS ↦
       if hiL : i < L then by simpa [hiL] using h i hiL hiS
       else by simpa [hiL] using h0 i hiS (Nat.le_of_not_lt hiL)⟩
   have hProd : (∏ i ∈ S, μ ((fun ω ↦ if i < L then Z (a + i) ω else 0) ⁻¹' sets i)) =
-      ∏ j ∈ S', μ (Z (a + j.1) ⁻¹' sets j.1) := by
+      ∏ j ∈ S', μ (Z (a + j.val) ⁻¹' sets j.val) := by
     rw [← Finset.prod_subset (Finset.filter_subset _ S) fun i hiS hn ↦ by
       have hiL : ¬ i < L := fun h ↦ hn (Finset.mem_filter.mpr ⟨hiS, h⟩)
       rw [show (fun ω ↦ if i < L then Z (a + i) ω else 0) ⁻¹' sets i = Set.univ by
@@ -609,13 +617,13 @@ private lemma iIndepFun_ite_lt_shift {Ω₀ : Type*} [MeasurableSpace Ω₀]
     exact Finset.prod_bij (fun i hi ↦ ⟨i, (Finset.mem_filter.mp hi).2⟩)
       (fun i hi ↦ Finset.mem_subtype.mpr (Finset.mem_filter.mp hi).1)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun j hj ↦ ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hj, j.2⟩, rfl⟩)
+      (fun j hj ↦ ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hj, j.property⟩, rfl⟩)
       (fun i hi ↦ by congr 1; ext ω; simp [(Finset.mem_filter.mp hi).2])
   rw [hInter, hProd]
   exact (iIndepFun_iff_measure_inter_preimage_eq_mul.mp <|
-    hindep.precomp (g := fun j : {i : ℕ // i < L} ↦ (⟨a + j.1, by omega⟩ : Fin r))
+    hindep.precomp (g := fun j : {i : ℕ // i < L} ↦ (⟨a + j.val, by omega⟩ : Fin r))
       fun _ _ h ↦ Subtype.ext (Nat.add_left_cancel (Fin.mk.inj h)))
-    S' (sets := fun j ↦ sets j.1) fun j hj ↦ hsets j.1 (Finset.mem_subtype.mp hj)
+    S' (sets := fun j ↦ sets j.val) fun j hj ↦ hsets j.val (Finset.mem_subtype.mp hj)
 
 private noncomputable def lindebergGridA (m : ℕ) (j : Fin m) (r : ℕ) : ℕ :=
   ⌊(j : ℝ) * r / m⌋₊
@@ -659,7 +667,7 @@ private lemma tendsto_sum_lindebergGridL_integral_sq {Ω : ℕ → Type*}
   have ht₁ n : ⌊(k n : ℝ) * (t₁ : ℝ)⌋₊ = ⌊((j : ℝ) + 1) * (k n) / m⌋₊ :=
     congrArg Nat.floor (by dsimp only [t₁]; ring)
   have hq_kn n : ⌊((j : ℝ) + 1) * (k n) / m⌋₊ ≤ k n :=
-    ht₁ n ▸ Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) t₁.2.2)
+    ht₁ n ▸ Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg _) t₁.property.2)
   have ha_q n : lindebergGridA m j (k n) ≤ ⌊((j : ℝ) + 1) * (k n) / m⌋₊ := Nat.floor_mono <|
     div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith) (Nat.cast_nonneg _))
       hm_pos.le
@@ -721,7 +729,8 @@ private lemma eventually_block_var_and_tail_le {Ω : ℕ → Type*} [∀ n, Meas
   let w : ℝ≥0 := v / (m : ℝ≥0); have hw_coe : (w : ℝ) = (v : ℝ) / (m : ℝ) := by simp [w]
   have hclt := (hlind.shift haL).tendsto_probabilityMeasure_map_sum
     (fun n ↦ (hindep n).precomp (g := fun i : Finset.range (L n) ↦
-        (⟨a n + i.1, by have := Finset.mem_range.mp i.2; have := haL n; omega⟩ : Fin (k n)))
+        (⟨a n + i.val, by
+          have := Finset.mem_range.mp i.property; have := haL n; omega⟩ : Fin (k n)))
       fun _ _ h ↦ Subtype.ext (Nat.add_left_cancel (Fin.mk.inj h)))
     (fun n i _ ↦ hmean n (a n + i) (by have := haL n; omega)) (hw_coe.symm ▸ hvar_j)
   let F : Set ℝ := {x : ℝ | η / 12 ≤ |x|}

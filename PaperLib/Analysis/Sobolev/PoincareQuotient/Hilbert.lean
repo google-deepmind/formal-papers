@@ -48,6 +48,11 @@ together with the Fredholm compatibility characterization `T (W1p.const 1) = 0`.
   `Sobolev.PoincareQuotient.existsUnique_neumann_weakSolution_zeroMean`,
   `Sobolev.PoincareQuotient.existsUnique_neumann_weakSolution_of_mean_eq`: coercivity criteria,
   Lax–Milgram Neumann Laplacian equivalences, and compatibility condition `T 1 = 0`.
+
+## References
+
+* Natasha S. Sharma, Giordano Tierra, *Unconditionally Energy Stable Second Order Numerical
+  Scheme for a Microemulsion model*, arXiv:2503.23516 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +157,7 @@ def constSubmoduleEquiv (hOmega : mu (Omega : Set E) ≠ 0) :
     rw [RingHom.id_apply, Submodule.coe_smul, smul_eq_mul, const_smul])
   left_inv c := meanL_const hOmega c
   right_inv v := by
-    obtain ⟨c, hc⟩ := (mem_constSubmodule_iff (v : W1p mu Omega p)).mp v.2
+    obtain ⟨c, hc⟩ := (mem_constSubmodule_iff (v : W1p mu Omega p)).mp v.property
     ext1
     dsimp only
     rw [← hc, meanL_const hOmega]
@@ -232,17 +237,7 @@ theorem inner_eq_setIntegral (u v : W1p mu Omega 2) :
     ⟪u, v⟫_ℝ =
       (∫ x in (Omega : Set E), W1p.value u x * W1p.value v x ∂mu) +
         ∫ x in (Omega : Set E), ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ ∂mu := by
-  rw [Submodule.coe_inner, L2.inner_def]
-  have hint₁ : Integrable (fun x ↦ W1p.value u x * W1p.value v x) (mu.restrict Omega) :=
-    (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.value v))
-  have hint₂ : Integrable (fun x ↦ ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ) (mu.restrict Omega) :=
-    L2.integrable_inner (W1p.gradient u) (W1p.gradient v)
-  rw [← integral_add hint₁ hint₂]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.coe_ae_eq_toLp_value_gradient u,
-    W1p.coe_ae_eq_toLp_value_gradient v] with x hu hv
-  rw [hu, hv, WithLp.prod_inner_apply]
-  simp [RCLike.inner_apply, mul_comm]
+  rw [W1p.inner_eq_inner_value_add_inner_gradient, W1p.inner_value_eq_setIntegral, L2.inner_def]
 
 variable [IsFiniteMeasure (mu.restrict (Omega : Set E))]
 
@@ -358,7 +353,7 @@ theorem quotientEquivZeroMeanₗᵢ_symm_apply (hOmega : mu (Omega : Set E) ≠ 
     LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.ofEq_symm]
   have hw_orth : (w : W1p mu Omega 2) ∈ (constSubmodule mu Omega 2)ᗮ := by
     rw [orthogonal_constSubmodule_eq_zeroMeanSubmodule hOmega]
-    exact w.2
+    exact w.property
   exact Submodule.quotientEquivOrthogonal_symm_eq_mk _ _ hw_orth
 
 /-- Forward evaluation formula `quotientEquivZeroMeanₗᵢ [u] = u - W1p.const (meanL u)`. -/
@@ -395,9 +390,9 @@ def zeroMeanDirichletForm (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens 
     [IsFiniteMeasure (mu.restrict (Omega : Set E))] :
     zeroMeanSubmodule mu Omega 2 →L[ℝ] zeroMeanSubmodule mu Omega 2 →L[ℝ] ℝ :=
   (innerSL ℝ (E := Lp E 2 (mu.restrict Omega))).bilinearComp
-    ((W1p.gradientL (mu := mu) (Omega := Omega) (p := 2)).comp
+    ((W1p.gradient (mu := mu) (Omega := Omega) (p := 2)).comp
       (zeroMeanSubmodule mu Omega 2).subtypeL)
-    ((W1p.gradientL (mu := mu) (Omega := Omega) (p := 2)).comp
+    ((W1p.gradient (mu := mu) (Omega := Omega) (p := 2)).comp
       (zeroMeanSubmodule mu Omega 2).subtypeL)
 
 /-- Explicit bilinear-composition formula for `zeroMeanDirichletForm`. -/
@@ -405,9 +400,9 @@ theorem zeroMeanDirichletForm_def (mu : Measure E) [mu.IsAddHaarMeasure] (Omega 
     [IsFiniteMeasure (mu.restrict (Omega : Set E))] :
     zeroMeanDirichletForm mu Omega =
       (innerSL ℝ (E := Lp E 2 (mu.restrict Omega))).bilinearComp
-        ((W1p.gradientL (mu := mu) (Omega := Omega) (p := 2)).comp
+        ((W1p.gradient (mu := mu) (Omega := Omega) (p := 2)).comp
           (zeroMeanSubmodule mu Omega 2).subtypeL)
-        ((W1p.gradientL (mu := mu) (Omega := Omega) (p := 2)).comp
+        ((W1p.gradient (mu := mu) (Omega := Omega) (p := 2)).comp
           (zeroMeanSubmodule mu Omega 2).subtypeL) :=
   rfl
 
@@ -431,15 +426,14 @@ theorem zeroMeanDirichletForm_apply (u v : zeroMeanSubmodule mu Omega 2) :
         W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
   rw [zeroMeanDirichletForm_def, ContinuousLinearMap.bilinearComp_apply,
     innerSL_apply_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, Submodule.subtypeL_apply, W1p.gradientL_apply,
-    W1p.gradientL_apply, L2.inner_def]
+    Submodule.subtypeL_apply, Submodule.subtypeL_apply, L2.inner_def]
 
 /-- Diagonal identity `zeroMeanDirichletForm mu Omega u u = ‖∇u‖_{L²}²`. -/
 theorem zeroMeanDirichletForm_apply_self (u : zeroMeanSubmodule mu Omega 2) :
     zeroMeanDirichletForm mu Omega u u = ‖W1p.gradient (u : W1p mu Omega 2)‖ ^ 2 := by
   rw [zeroMeanDirichletForm_def, ContinuousLinearMap.bilinearComp_apply,
     innerSL_apply_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-    W1p.gradientL_apply, real_inner_self_eq_norm_sq]
+    real_inner_self_eq_norm_sq]
 
 /-- Diagonal upper bound `zeroMeanDirichletForm mu Omega u u ≤ ‖u‖²`. -/
 theorem zeroMeanDirichletForm_apply_self_le (u : zeroMeanSubmodule mu Omega 2) :
@@ -455,7 +449,7 @@ theorem isCoercive_zeroMeanDirichletForm_of_pos_mul_norm {c : ℝ} (hc : 0 < c)
     IsCoercive (zeroMeanDirichletForm mu Omega) := by
   refine isCoercive_of_norm_sq_le (sq_pos_of_pos hc) fun u ↦ ?_
   rw [zeroMeanDirichletForm_apply_self, ← Submodule.norm_coe u, ← mul_pow]
-  exact pow_le_pow_left₀ (mul_nonneg hc.le (norm_nonneg _)) (hle u.1 u.2) 2
+  exact pow_le_pow_left₀ (mul_nonneg hc.le (norm_nonneg _)) (hle u.val u.property) 2
 
 /-- Coercivity of `zeroMeanDirichletForm` from an `L²` zero-mean Poincaré inequality
 `‖W1p.value u‖ ≤ C * ‖∇u‖`. -/
@@ -469,17 +463,17 @@ theorem isCoercive_zeroMeanDirichletForm_of_value_le_gradient {C : ℝ}
     W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq, inv_mul_le_iff₀ hpos]
   have hsq : ‖W1p.value (u : W1p mu Omega 2)‖ ^ 2 ≤
       (C * ‖W1p.gradient (u : W1p mu Omega 2)‖) ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) (hle u.1 u.2) 2
+    pow_le_pow_left₀ (norm_nonneg _) (hle u.val u.property) 2
   nlinarith [sq_nonneg ‖W1p.gradient (u : W1p mu Omega 2)‖]
 
 section FiniteDim
 
 variable [FiniteDimensional ℝ E]
 
-/-- Coercivity of `zeroMeanDirichletForm` whenever `Ω` is preconnected and `W1p.valueL` is
+/-- Coercivity of `zeroMeanDirichletForm` whenever `Ω` is preconnected and `W1p.value` is
 compact. -/
 theorem isCoercive_zeroMeanDirichletForm_of_isCompactOperator
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set E)) :
     IsCoercive (zeroMeanDirichletForm mu Omega) := by
   obtain ⟨c, hc, hle⟩ := exists_pos_mul_norm_le_norm_gradient_zeroMean hK hconn
@@ -608,10 +602,10 @@ theorem isCoercive_quotientDirichletForm_of_pos_mul_norm {c : ℝ} (hc : 0 < c)
   rw [quotientDirichletForm_apply_self, ← mul_pow]
   exact pow_le_pow_left₀ (mul_nonneg hc.le (norm_nonneg _)) (hle q) 2
 
-/-- Coercivity of `quotientDirichletForm` whenever `Ω` is preconnected and `W1p.valueL` is
+/-- Coercivity of `quotientDirichletForm` whenever `Ω` is preconnected and `W1p.value` is
 compact. -/
 theorem isCoercive_quotientDirichletForm_of_isCompactOperator
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set E)) :
     IsCoercive (quotientDirichletForm mu Omega) := by
   obtain ⟨c, hc, hle⟩ := exists_pos_mul_norm_quotient_le_norm_gradient hK hconn
@@ -682,7 +676,7 @@ theorem exists_neumann_weakSolution_iff
         Lp.ext (measure_mono_null (Set.subset_univ _) (by simp [hres]))⟩
       have hW : Subsingleton (W1p mu Omega 2) :=
         Function.Injective.subsingleton Subtype.coe_injective
-      rw [Subsingleton.elim v 0, map_zero, ← L2.inner_def, ← W1p.gradientL_apply, map_zero,
+      rw [Subsingleton.elim v 0, map_zero, ← L2.inner_def, map_zero,
         inner_zero_right]
     · let T0 : StrongDual ℝ (zeroMeanSubmodule mu Omega 2) :=
         T.comp (zeroMeanSubmodule mu Omega 2).subtypeL
@@ -695,7 +689,7 @@ theorem exists_neumann_weakSolution_iff
         rw [sub_eq_add_neg, add_left_comm, add_neg_cancel, add_zero]
       have hw_grad : W1p.gradient (w : W1p mu Omega 2) = W1p.gradient v := by
         dsimp only [w]
-        rw [W1p.gradient_sub, W1p.gradient_const, sub_zero]
+        rw [map_sub, W1p.gradient_const, sub_zero]
       have hT_const : T (W1p.const (meanL v)) = 0 := by
         have hc : (W1p.const (meanL v) : W1p mu Omega 2) = meanL v • W1p.const 1 := by
           rw [← const_smul, mul_one]
@@ -708,9 +702,9 @@ theorem exists_neumann_weakSolution_iff
       exact hu0 w
 
 /-- Compactness-based Fredholm solvability characterization on preconnected domains with compact
-value embedding `W1p.valueL`. -/
+value embedding `W1p.value`. -/
 theorem exists_neumann_weakSolution_iff_of_isCompactOperator
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set E)) (T : StrongDual ℝ (W1p mu Omega 2)) :
     (∃ u : W1p mu Omega 2, ∀ v : W1p mu Omega 2,
         ∫ x in (Omega : Set E), ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ ∂mu = T v) ↔
@@ -736,7 +730,7 @@ theorem existsUnique_neumann_weakSolution_of_mean_eq
     intro v
     have hgrad_sum : W1p.gradient (W1p.const m0 + (u0 : W1p mu Omega 2)) =
         W1p.gradient (u0 : W1p mu Omega 2) := by
-      rw [W1p.gradient_add, W1p.gradient_const, zero_add]
+      rw [map_add, W1p.gradient_const, zero_add]
     rw [hgrad_sum]
     let w : zeroMeanSubmodule mu Omega 2 :=
       ⟨v - W1p.const (meanL v), sub_const_mean_mem_zeroMeanSubmodule hOmega v⟩
@@ -745,7 +739,7 @@ theorem existsUnique_neumann_weakSolution_of_mean_eq
       rw [sub_eq_add_neg, add_left_comm, add_neg_cancel, add_zero]
     have hw_grad : W1p.gradient (w : W1p mu Omega 2) = W1p.gradient v := by
       dsimp only [w]
-      rw [W1p.gradient_sub, W1p.gradient_const, sub_zero]
+      rw [map_sub, W1p.gradient_const, sub_zero]
     have hT_const : T (W1p.const (meanL v)) = 0 := by
       have hc : (W1p.const (meanL v) : W1p mu Omega 2) = meanL v • W1p.const 1 := by
         rw [← const_smul, mul_one]
@@ -759,7 +753,7 @@ theorem existsUnique_neumann_weakSolution_of_mean_eq
   have hu_mean : meanL (W1p.const m0 + (u0 : W1p mu Omega 2)) = m0 := by
     have hu0_zero : meanL (u0 : W1p mu Omega 2) = 0 := by
       rw [meanL_apply]
-      exact (mem_zeroMeanSubmodule_iff (u0 : W1p mu Omega 2)).mp u0.2
+      exact (mem_zeroMeanSubmodule_iff (u0 : W1p mu Omega 2)).mp u0.property
     rw [map_add, meanL_const hOmega, hu0_zero, add_zero]
   refine ⟨W1p.const m0 + (u0 : W1p mu Omega 2), ⟨hu_mean, hu_sol⟩, fun u' ⟨hu'_mean, hu'_sol⟩ ↦ ?_⟩
   let d : zeroMeanSubmodule mu Omega 2 :=
@@ -776,7 +770,7 @@ theorem existsUnique_neumann_weakSolution_of_mean_eq
       have hsub : W1p.gradient (d : W1p mu Omega 2) =
           W1p.gradient u' - W1p.gradient (W1p.const m0 + (u0 : W1p mu Omega 2)) := by
         dsimp only [d]
-        rw [W1p.gradient_sub]
+        rw [map_sub]
       calc ∫ x in (Omega : Set E), ⟪W1p.gradient (d : W1p mu Omega 2) x,
             W1p.gradient (d : W1p mu Omega 2) x⟫_ℝ ∂mu
           = ⟪W1p.gradient (d : W1p mu Omega 2), W1p.gradient (d : W1p mu Omega 2)⟫_ℝ :=

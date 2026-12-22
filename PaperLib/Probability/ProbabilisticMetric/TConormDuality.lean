@@ -33,6 +33,11 @@ constructs the ordered-monoid isomorphism `truncAddIsoLukasiewicz : I ≃o ℝ�
 * `ProbabilityTheory.truncAddIsoLukasiewicz`,
   `ProbabilityTheory.truncAddIsoLukasiewicz_lukasiewicz`: order isomorphism `t ↦ -ln(1 - t)`
   identifying `(I, ⇑SNorm.lukasiewicz)` with `(ℝ≥0∞, tconormLukasiewicz)`.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,8 @@ theorem expNegUnit_negLogUnit (x : I) : expNegUnit (negLogUnit x) = x := by
   apply Subtype.ext
   rw [expNegUnit_of_ne_top hne, negLogUnit_of_ne_zero hx]
   have hx_pos : (0 : ℝ) < (x : ℝ) := unitInterval.pos_iff_ne_zero.mpr hx
-  have hlog_nonneg : 0 ≤ -Real.log (x : ℝ) := neg_nonneg.mpr (Real.log_nonpos hx_pos.le x.2.2)
+  have hlog_nonneg : 0 ≤ -Real.log (x : ℝ) :=
+      neg_nonneg.mpr (Real.log_nonpos hx_pos.le x.property.2)
   rw [ENNReal.toReal_ofReal hlog_nonneg, neg_neg, Real.exp_log hx_pos]
 
 /-- `negLogUnit` is strictly antitone on `unitInterval`. -/
@@ -131,7 +137,7 @@ theorem strictAnti_negLogUnit : StrictAnti negLogUnit := by
     have hlog_lt : Real.log (x : ℝ) < Real.log (y : ℝ) :=
       Real.log_lt_log hx_pos (Subtype.coe_lt_coe.mpr hxy)
     have hneg_pos : 0 < -Real.log (x : ℝ) := by
-      have : Real.log (y : ℝ) ≤ 0 := Real.log_nonpos hy_pos.le y.2.2; linarith
+      have : Real.log (y : ℝ) ≤ 0 := Real.log_nonpos hy_pos.le y.property.2; linarith
     exact (ENNReal.ofReal_lt_ofReal_iff hneg_pos).mpr (neg_lt_neg hlog_lt)
 
 /-- `expNegUnit` is strictly antitone on `ℝ≥0∞`. -/

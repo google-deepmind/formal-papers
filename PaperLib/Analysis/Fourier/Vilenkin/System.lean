@@ -44,6 +44,9 @@ under standard Lean axioms (`PaperLib.Vilenkin` and `PaperLib.MeasureTheory`).
   (1955), DOI: 10.2140/pjm.1955.5.17; Watari (1958, 1964), DOI: 10.2748/tmj/1178244661,
   10.2748/tmj/1178243670; Gosselin (1973), DOI: 10.1090/s0002-9947-1973-0352883-x; Young (1976),
   DOI: 10.1090/s0002-9947-1976-0394022-8; Gát (1993), DOI: 10.1007/bf01872107.
+* I. Blahota, K. Nagy, L. E. Persson, G. Tephnadze, *A sharp boundedness result for restricted
+  maximal operators of Vilenkin-Fourier series on martingale Hardy spaces*, arXiv:1802.07761
+  (2018) (CC0 1.0).
 -/
 
 public section
@@ -793,9 +796,9 @@ private lemma ae_eq_zero_of_forall_integral_mul_conj_eq_zero
     (cylinder_eq_cylinder_or_disjoint m (F.sup id + 1)
       (Function.updateFinset (0 : _root_.Vilenkin.Group m) (Finset.range (F.sup id + 1)) z₁)
       (Function.updateFinset (0 : _root_.Vilenkin.Group m) (Finset.range (F.sup id + 1))
-        z₂)).resolve_left fun heq ↦ hne <| funext fun k ↦ by
-        have hk := mem_cylinder_iff.1 (heq ▸ mem_cylinder_self m _ _) k.1 (Finset.mem_range.1 k.2)
-        simpa [Function.updateFinset, k.2] using hk) fun _ _ ↦ hg.integrableOn]
+        z₂)).resolve_left fun heq ↦ hne <| funext fun ⟨k, hk'⟩ ↦ by
+        have hk := mem_cylinder_iff.1 (heq ▸ mem_cylinder_self m _ _) k (Finset.mem_range.1 hk')
+        simpa [Function.updateFinset, hk'] using hk) fun _ _ ↦ hg.integrableOn]
   exact Finset.sum_eq_zero fun _ _ ↦ hcyl (F.sup id + 1) _
 
 theorem integral_norm_partialSum_radix_le (n : ℕ) {f : _root_.Vilenkin.Group m → ℂ}
@@ -971,7 +974,7 @@ private lemma digit_eq_vilenkinDigit (m : ℕ → ℕ) (n k : ℕ) :
 
 instance instDecidableMemVilenkinCylinder (m : ℕ → ℕ) (n : ℕ) (x y : VilenkinSeqGroup m) :
     Decidable (y ∈ vilenkinCylinder m n x) :=
-  decidable_of_iff (∀ j : Fin n, y j.1 = x j.1) ⟨fun h j hj ↦ h ⟨j, hj⟩, fun h j ↦ h j.1 j.2⟩
+  decidable_of_iff (∀ j : Fin n, y j.val = x j.val) ⟨fun h j hj ↦ h ⟨j, hj⟩, fun h j ↦ h _ j.isLt⟩
 
 instance instDecidableMemVilenkinCylinderZero (m : ℕ → ℕ) (n : ℕ) (y : VilenkinSeqGroup m) :
     Decidable (y ∈ vilenkinCylinderZero m n) :=
@@ -1442,7 +1445,7 @@ theorem vilenkinPoly_dense_Lp {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp_top : p ≠ �
   let N := S.sup Nx
   let P : VilenkinSeqGroup m → ℂ := fun x ↦ g (vilenkinPrefixLift m N (vilenkinPrefix m N x))
   obtain ⟨M, c, hPc⟩ := isVilenkinPoly_of_cylinder_const hm (g := P) fun _ _ hy ↦ by
-    dsimp [P]; congr 2; ext i; exact hy i.1 i.2
+    dsimp [P]; congr 2; ext i; exact hy i.val i.isLt
   refine ⟨P, ⟨M, c, hPc⟩, ?_⟩
   rw [show f - P = (f - ⇑g) + (⇑g - P) by ext; simp]
   refine (eLpNorm_add_le hp1).trans ((add_le_add hfg ((eLpNorm_le_of_ae_bound

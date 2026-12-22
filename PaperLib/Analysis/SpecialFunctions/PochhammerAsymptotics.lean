@@ -27,6 +27,11 @@ sixth-integer arguments.
 - `Real.gamma_three_quarters_mul_five_quarters`, `Real.gamma_seven_sixths_mul_eleven_sixths`:
   exact Euler reflection product identities `Γ(3/4) Γ(5/4) = √2 π / 4` and
   `Γ(7/6) Γ(11/6) = 5π / 18`.
+
+## References
+
+* Stephen Jonathan Chapman, *Large-order perturbation theory of linear eigenvalue problems*,
+  arXiv:2509.14763 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -49,6 +49,11 @@ This module develops four reusable fixed-point and metric-topology components on
   `dassGuptaDiscontinuousMap`.
 - `jungck_existsUnique_commonFixedPt`,
   `jungck_existsUnique_commonFixedPt_of_isUniformlyDiscreteSpace`.
+
+## References
+
+* Laurence Boxer, *Remarks on Fixed Point Assertions in Digital Topology, 8*, arXiv:2401.10203
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

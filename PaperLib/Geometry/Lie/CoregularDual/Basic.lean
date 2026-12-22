@@ -55,6 +55,11 @@ structures in Lie and left pre-Lie geometry, proved under standard Lean axioms:
   `LieAlgebra.deformedBracket_zero`, `LieAlgebra.deformedBracket_id`, `LieAlgebra.IsComplexOp`,
   `LieAlgebra.isComplexOp_def`, `LieAlgebra.isComplexOp_iff`, `LieAlgebra.IsParaComplexOp`,
   `LieAlgebra.isParaComplexOp_def`, `LieAlgebra.isParaComplexOp_iff`
+
+## References
+
+* Sofiane Bouarroudj, Jiefeng Liu, Liwen Zhang, *Hyper relative differential operators on Lie
+  algebras*, arXiv:2604.18927 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

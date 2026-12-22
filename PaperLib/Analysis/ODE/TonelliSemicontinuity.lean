@@ -8,7 +8,6 @@ public import PaperLib.Analysis.ODE.FilippovSignum
 public import Mathlib.Analysis.Convex.Function
 
 import PaperLib.Analysis.ODE.PerturbedInclusion
-import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
@@ -16,8 +15,10 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Time-Reversal Compactness and Tonelli Weak-$L^2$ Lower Semicontinuity
@@ -33,10 +34,9 @@ autonomous differential inclusions $\dot{x}(t) \in F(x(t))$ and integral cost fu
    `ODE.exists_subseq_tendstoUniformlyOn_isNonautDiffInclusionSolOn_varyingHorizon`): invariance of
    Marchaud inclusions under negation and time reversal, closedness under uniform convergence on
    $[0, T]$, and compact subsequence extraction on converging variable horizons $T_n \to T > 0$.
-2. **Weak-$L^2$ convex closure and derivative identification**
-   (`ODE.mem_of_weak_tendsto_of_convex_isClosed`, `ODE.exists_subseq_tendstoUniformlyOn_weak_L2`):
-   sequential weak closedness of norm-closed convex sets via Hahn–Banach separation, and weak-$L^2$
-   subsequence convergence of uniformly bounded velocities along uniformly converging AC curves.
+2. **Weak-$L^2$ compactness and derivative identification**
+   (`ODE.exists_subseq_tendstoUniformlyOn_weak_L2`): weak-$L^2$ subsequence convergence of
+   uniformly bounded velocities along uniformly converging AC curves.
 3. **Tonelli weak-$L^2$ lower semicontinuity**
    (`ODE.integral_le_of_convexOn_tendstoUniformlyOn`, `ODE.exists_tonelli_nonconvex_sharpness`):
    for continuous integrands $\psi(x, v)$ convex in $v$, uniform convergence of absolutely
@@ -50,8 +50,13 @@ autonomous differential inclusions $\dot{x}(t) \in F(x(t))$ and integral cost fu
   `ODE.isNonautDiffInclusionSolOn_timeReverse`,
   `ODE.isNonautDiffInclusionSolOn_of_tendstoUniformlyOn`,
   `ODE.exists_subseq_tendstoUniformlyOn_isNonautDiffInclusionSolOn_varyingHorizon`.
-- `ODE.mem_of_weak_tendsto_of_convex_isClosed`, `ODE.exists_subseq_tendstoUniformlyOn_weak_L2`.
+- `ODE.exists_subseq_tendstoUniformlyOn_weak_L2`.
 - `ODE.integral_le_of_convexOn_tendstoUniformlyOn`, `ODE.exists_tonelli_nonconvex_sharpness`.
+
+## References
+
+* Niles Armstrong, Jory Denny, Jeremy LeCrone, *Kinodynamic Control Systems and Discontinuities
+  in Clearance*, arXiv:2208.07488 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -369,19 +374,6 @@ end ClosednessAndCompactness
 
 section TonelliLSC
 
-/-- Any norm-closed convex subset of a real normed space `W` is sequentially weakly closed. -/
-theorem mem_of_weak_tendsto_of_convex_isClosed
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {S : Set W} (hS_conv : Convex ℝ S) (hS_cl : IsClosed S)
-    {u_seq : ℕ → W} {u : W} (hu_mem : ∀ k, u_seq k ∈ S)
-    (hu_weak : ∀ f : StrongDual ℝ W, Tendsto (fun k ↦ f (u_seq k)) atTop (𝓝 (f u))) :
-    u ∈ S := by
-  by_contra hu_not
-  obtain ⟨f, α, hfu, hS⟩ := geometric_hahn_banach_point_closed hS_conv hS_cl hu_not
-  have hle : α ≤ f u :=
-    ge_of_tendsto (hu_weak f) (Eventually.of_forall fun k ↦ (hS _ (hu_mem k)).le)
-  linarith
-
 private lemma intervalIntegral_eq_integral_Icc_le
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {a b : ℝ} (hab : a ≤ b) (f : ℝ → E) :
@@ -465,8 +457,8 @@ theorem exists_subseq_tendstoUniformlyOn_weak_L2
       (fun k ↦ Set.mem_image_of_mem _ (hvLp_ball k))
   rw [← hw_eq] at hφ_lim
   have hw_weak : ∀ f : StrongDual ℝ (Lp H 2 μ),
-      Tendsto (fun j ↦ f (vLp (φ j))) atTop (𝓝 (f w)) := fun f ↦
-    ((WeakBilin.eval_continuous (topDualPairing ℝ _).flip f).tendsto _).comp hφ_lim
+      Tendsto (fun j ↦ f (vLp (φ j))) atTop (𝓝 (f w)) :=
+    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hφ_lim
   have hw_eq_vlim : ∀ᵐ t ∂μ, (w : ℝ → H) t = v_lim t := by
     have h_int_eq : ∀ t₀ ∈ Set.Icc a b, ∫ s in a..t₀, (w : ℝ → H) s = ∫ s in a..t₀, v_lim s := by
       intro t₀ ht₀
@@ -694,7 +686,9 @@ theorem integral_le_of_convexOn_tendstoUniformlyOn
     have hmul : (b - a) * (ε / (b - a)) = ε := mul_div_cancel₀ ε (sub_pos.mpr hab).ne'
     linarith [hcost k]
   have hw_pair_mem : (w, c + ε) ∈ S := by
-    refine mem_of_weak_tendsto_of_convex_isClosed hS_conv hS_cl h_shift_mem fun f ↦ ?_
+    refine TauCeti.isSeqClosed_toWeakSpace_image_iff.mp
+      (hS_conv.isClosed_toWeakSpace_image ℝ hS_cl).isSeqClosed h_shift_mem
+      (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mpr fun f ↦ ?_)
     let f₁ : StrongDual ℝ (Lp H 2 μ) := f.comp (ContinuousLinearMap.inl ℝ (Lp H 2 μ) ℝ)
     have hweak_shift : Tendsto (fun j ↦ f₁ (vLp (φ (j + J)))) atTop (𝓝 (f₁ w)) :=
       (hw_weak f₁).comp (tendsto_add_atTop_nat J)

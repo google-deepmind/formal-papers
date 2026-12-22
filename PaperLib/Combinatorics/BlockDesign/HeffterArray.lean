@@ -47,6 +47,11 @@ construct explicit $(4; 3)$ and shiftable $(4; 4)$ witnesses under standard Lean
 - `BlockDesign.exists_isIntegerHeffterArray_four_three`,
   `BlockDesign.exists_isShiftableHeffterArray_four_four`: explicit witnesses at $(n, k) = (4, 3)$
   and $(n, k) = (4, 4)$.
+
+## References
+
+* Marco Buratti, Anita Pasotti, *Shiftable Heffter spaces*, arXiv:2412.15685 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -643,8 +648,8 @@ private lemma intersection_matrix_props {n k : ℕ} {V : Finset ℤ}
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hc0])).symm
   let e₁ : Fin n ≃ ↥(classes 1) :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hc1])).symm
-  let P : Fin n → Finset ℤ := fun i ↦ (e₀ i).1
-  let Q : Fin n → Finset ℤ := fun j ↦ (e₁ j).1
+  let P : Fin n → Finset ℤ := fun i ↦ (e₀ i).val
+  let Q : Fin n → Finset ℤ := fun j ↦ (e₁ j).val
   let A : Matrix (Fin n) (Fin n) (Option ℤ) :=
     Matrix.of fun i j ↦ if hne : (P i ∩ Q j).Nonempty then some hne.choose else none
   have hcell : ∀ (i j : Fin n) (x : ℤ), A i j = some x ↔ x ∈ P i ∧ x ∈ Q j := by
@@ -661,7 +666,7 @@ private lemma intersection_matrix_props {n k : ℕ} {V : Finset ℤ}
       split_ifs with hne
       · congr 1
         have hle : #(P i ∩ Q j) ≤ 1 :=
-          hres.card_inter_le_one (by decide : (0 : Fin 2) ≠ 1) (e₀ i).2 (e₁ j).2
+          hres.card_inter_le_one (by decide : (0 : Fin 2) ≠ 1) (e₀ i).property (e₁ j).property
         exact card_le_one.mp hle hne.choose hne.choose_spec x hmem
       · exact absurd ⟨x, hmem⟩ hne
   have hrow_eq : ∀ i : Fin n, heffterRowSet A i = P i := by
@@ -669,20 +674,20 @@ private lemma intersection_matrix_props {n k : ℕ} {V : Finset ℤ}
     ext x
     rw [mem_heffterRowSet]
     refine ⟨fun ⟨j, hj⟩ ↦ ((hcell i j x).mp hj).1, fun hxP ↦ ?_⟩
-    have hxV : x ∈ V := hres.subset_ground 0 (e₀ i).2 hxP
+    have hxV : x ∈ V := hres.subset_ground 0 (e₀ i).property hxP
     obtain ⟨B, hB, hxB⟩ := hres.exists_mem 1 hxV
     refine ⟨e₁.symm ⟨B, hB⟩, (hcell i (e₁.symm ⟨B, hB⟩) x).mpr ⟨hxP, ?_⟩⟩
-    change x ∈ (e₁ (e₁.symm ⟨B, hB⟩)).1
+    change x ∈ (e₁ (e₁.symm ⟨B, hB⟩)).val
     simpa using hxB
   have hcol_eq : ∀ j : Fin n, heffterColSet A j = Q j := by
     intro j
     ext x
     rw [mem_heffterColSet]
     refine ⟨fun ⟨i, hi⟩ ↦ ((hcell i j x).mp hi).2, fun hxQ ↦ ?_⟩
-    have hxV : x ∈ V := hres.subset_ground 1 (e₁ j).2 hxQ
+    have hxV : x ∈ V := hres.subset_ground 1 (e₁ j).property hxQ
     obtain ⟨B, hB, hxB⟩ := hres.exists_mem 0 hxV
     refine ⟨e₀.symm ⟨B, hB⟩, (hcell (e₀.symm ⟨B, hB⟩) j x).mpr ⟨?_, hxQ⟩⟩
-    change x ∈ (e₀ (e₀.symm ⟨B, hB⟩)).1
+    change x ∈ (e₀ (e₀.symm ⟨B, hB⟩)).val
     simpa using hxB
   have hentries_eq : heffterEntries A = V := by
     ext x
@@ -690,28 +695,30 @@ private lemma intersection_matrix_props {n k : ℕ} {V : Finset ℤ}
     refine ⟨?_, fun hxV ↦ ?_⟩
     · rintro ⟨i, -, hx⟩
       rw [hrow_eq i] at hx
-      exact hres.subset_ground 0 (e₀ i).2 hx
+      exact hres.subset_ground 0 (e₀ i).property hx
     · obtain ⟨B, hB, hxB⟩ := hres.exists_mem 0 hxV
       refine ⟨e₀.symm ⟨B, hB⟩, mem_univ _, ?_⟩
       rw [hrow_eq]
-      change x ∈ (e₀ (e₀.symm ⟨B, hB⟩)).1
+      change x ∈ (e₀ (e₀.symm ⟨B, hB⟩)).val
       simpa using hxB
   refine ⟨A, ⟨hn_pos, hk_pos, ?_, hentries_eq ▸ hV, fun i ↦ ?_, fun j ↦ ?_⟩,
-    fun i ↦ (hrow_eq i).symm ▸ (e₀ i).2, fun j ↦ (hcol_eq j).symm ▸ (e₁ j).2⟩
+    fun i ↦ (hrow_eq i).symm ▸ (e₀ i).property, fun j ↦ (hcol_eq j).symm ▸ (e₁ j).property⟩
   · intro i₁ j₁ i₂ j₂ x h₁ h₂
     obtain ⟨hxP₁, hxQ₁⟩ := (hcell i₁ j₁ x).mp h₁
     obtain ⟨hxP₂, hxQ₂⟩ := (hcell i₂ j₂ x).mp h₂
     have hPeq : P i₁ = P i₂ := by
       by_contra hne
-      exact disjoint_left.mp (hres.pairwiseDisjoint 0 (e₀ i₁).2 (e₀ i₂).2 hne) hxP₁ hxP₂
+      exact disjoint_left.mp (hres.pairwiseDisjoint 0 (e₀ i₁).property
+          (e₀ i₂).property hne) hxP₁ hxP₂
     have hQeq : Q j₁ = Q j₂ := by
       by_contra hne
-      exact disjoint_left.mp (hres.pairwiseDisjoint 1 (e₁ j₁).2 (e₁ j₂).2 hne) hxQ₁ hxQ₂
+      exact disjoint_left.mp (hres.pairwiseDisjoint 1 (e₁ j₁).property
+          (e₁ j₂).property hne) hxQ₁ hxQ₂
     exact ⟨e₀.injective (Subtype.ext hPeq), e₁.injective (Subtype.ext hQeq)⟩
   · rw [hrow_eq i]
-    exact ⟨hres.card_block 0 (e₀ i).2, hzero 0 (P i) (e₀ i).2⟩
+    exact ⟨hres.card_block 0 (e₀ i).property, hzero 0 (P i) (e₀ i).property⟩
   · rw [hcol_eq j]
-    exact ⟨hres.card_block 1 (e₁ j).2, hzero 1 (Q j) (e₁ j).2⟩
+    exact ⟨hres.card_block 1 (e₁ j).property, hzero 1 (Q j) (e₁ j).property⟩
 
 /-- Every degree-`2` zero-sum resolvable `(n * k, k; 2)` space on an integer half-set of
 `[-n*k, n*k]` arises from a square integer Heffter array $H(n; k)$. -/
@@ -840,6 +847,7 @@ theorem exists_isIntegerHeffterArray_four_three :
     · intro x hx; revert x; decide
     · intro x hx1 hx12
       have hmem : x ∈ Icc (1 : ℤ) 12 := Finset.mem_Icc.mpr ⟨hx1, hx12⟩
+      clear hx1 hx12
       revert x
       decide
   · intro i; revert i; decide
@@ -866,6 +874,7 @@ theorem exists_isShiftableHeffterArray_four_four :
     · intro x hx; revert x; decide
     · intro x hx1 hx16
       have hmem : x ∈ Icc (1 : ℤ) 16 := Finset.mem_Icc.mpr ⟨hx1, hx16⟩
+      clear hx1 hx16
       revert x
       decide
   · intro i; revert i; decide

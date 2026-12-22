@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Argument.Principle
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
@@ -56,7 +57,7 @@ private lemma analyticAt_riemannZeta_of_ne_one {z : ℂ} (hz : z ≠ 1) :
 private lemma residue_mul_neg_logDeriv_one {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 1) :
     TauCeti.Contour.residue (fun s ↦ g s * (-logDeriv riemannZeta s)) 1 = g 1 := by
   have hne_xi : TauCeti.LFunctions.zetaEntireCompletion 1 ≠ 0 :=
-    zetaEntireCompletion_ne_zero_of_one_le_re (by norm_num)
+    TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re (by norm_num)
   have hG1 : Gammaℝ 1 ≠ 0 :=
     Gammaℝ_ne_zero_of_ne_neg_two_mul (ne_neg_two_mul_of_re_pos (by simp))
   let h : ℂ → ℂ := fun z ↦ TauCeti.LFunctions.zetaEntireCompletion z / (z * Gammaℝ z)
@@ -134,7 +135,7 @@ private lemma residue_mul_neg_logDeriv_zetaZero {g : ℂ → ℂ} (ρ : ZetaZero
     hξ_univ.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (mem_univ 2)
       (mem_univ _) (by
         rw [(hξ_univ 2 (mem_univ _)).analyticOrderAt_eq_zero.mpr
-          (zetaEntireCompletion_ne_zero_of_one_le_re (s := 2) (by norm_num))]
+          (TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re (s := 2) (by norm_num))]
         simp)
   have hord : meromorphicOrderAt TauCeti.LFunctions.zetaEntireCompletion (ρ : ℂ) =
       ((zetaZeroMult ρ : ℤ) : WithTop ℤ) := by
@@ -307,7 +308,7 @@ private lemma rect_explicit_formula {x η T : ℝ} (hx : 1 ≤ x) (hη : 0 < η)
         by_contra hge; push Not at hge
         exact riemannZeta_ne_zero_of_one_le_re hge hζ0
       have hξ0 : TauCeti.LFunctions.zetaEntireCompletion s = 0 :=
-        (zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero hre_pos hs1).mpr hζ0
+        TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mpr ⟨hζ0, hre_pos⟩
       let ρ : ZetaZeroSupport := ⟨s, (divisor_zetaEntireCompletion_ne_zero_iff s).mpr hξ0⟩
       let i : ZetaZeroIdx := ⟨ρ, ⟨0, zetaZeroMult_pos ρ⟩⟩
       have hi : i ∈ F_big := by
@@ -347,69 +348,8 @@ private lemma rect_explicit_formula {x η T : ℝ} (hx : 1 ≤ x) (hη : 0 < η)
       have hne_bot : (i.1 : ℂ).im ≠ -T := by simpa [zetaZeroVal_def] using havoid_neg i
       exact hnot_int ⟨⟨by linarith [hstrip.1], by linarith [hstrip.2.1]⟩,
         ⟨lt_of_le_of_ne hrect.2.1 hne_bot.symm, lt_of_le_of_ne hrect.2.2 hne_top⟩⟩
-  have hmero : ∀ s ∈ S_big, s ∈ U → MeromorphicAt F s := by
-    intro s hs _
-    let g : ℂ → ℂ := fun w ↦ (x : ℂ) ^ w / w * boxcarKernel η w
-    have hg_an : ∀ w : ℂ, w ≠ 0 → AnalyticAt ℂ g w := by
-      intro w hw0
-      have hcpow : Differentiable ℂ (fun z : ℂ ↦ (x : ℂ) ^ z) := by
-        have hfun : (fun z : ℂ ↦ (x : ℂ) ^ z) = fun z ↦ Complex.exp ((Real.log x : ℂ) * z) := by
-          funext z
-          rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hx0.ne'),
-            ← Complex.ofReal_log hx0.le]
-        rw [hfun]; fun_prop
-      exact ((hcpow.analyticAt w).div analyticAt_id hw0).mul
-        ((differentiable_boxcarKernel hη).analyticAt w)
-    simp only [S_big, Finset.mem_insert, Finset.mem_image] at hs
-    rcases hs with rfl | rfl | ⟨ρ, _, rfl⟩
-    · -- s = 0
-      have hζ_an : AnalyticAt ℂ riemannZeta 0 := analyticAt_riemannZeta_of_ne_one zero_ne_one
-      have hζ0 : riemannZeta 0 ≠ 0 := by rw [riemannZeta_zero]; norm_num
-      have hnum : AnalyticAt ℂ (fun w : ℂ ↦
-          Complex.exp ((Real.log x : ℂ) * w) * boxcarKernel η w * (-logDeriv riemannZeta w)) 0 :=
-        (((by fun_prop : Differentiable ℂ (fun w : ℂ ↦
-            Complex.exp ((Real.log x : ℂ) * w))).analyticAt 0).mul
-          ((differentiable_boxcarKernel hη).analyticAt 0)).mul
-          (AnalyticAt.logDeriv hζ_an hζ0).neg
-      have hfeq : F = fun w : ℂ ↦
-          (Complex.exp ((Real.log x : ℂ) * w) * boxcarKernel η w *
-            (-logDeriv riemannZeta w)) / w := by
-        funext w
-        simp only [F, Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hx0.ne'),
-          ← Complex.ofReal_log hx0.le]; ring
-      rw [hfeq]; exact hnum.meromorphicAt.div analyticAt_id.meromorphicAt
-    · -- s = 1
-      have hζ_mero : MeromorphicAt riemannZeta 1 := by
-        have hξ_an := TauCeti.LFunctions.differentiable_zetaEntireCompletion.analyticAt 1
-        have hG_an : AnalyticAt ℂ Gammaℝ 1 := by
-          have hd : DifferentiableOn ℂ Gammaℝ {z : ℂ | 0 < z.re} := fun z hz ↦
-            (differentiableAt_Gammaℝ_of_ne_neg_two_mul
-              (ne_neg_two_mul_of_re_pos hz)).differentiableWithinAt
-          exact hd.analyticAt
-            ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp))
-        refine (hξ_an.meromorphicAt.div
-          (((analyticAt_id.mul (analyticAt_id.sub (analyticAt_const (v := (1 : ℂ))))).mul
-            hG_an).meromorphicAt)).congr ?_
-        have hpos_open : IsOpen {z : ℂ | 0 < z.re} :=
-          isOpen_lt continuous_const Complex.continuous_re
-        filter_upwards [mem_nhdsWithin_of_mem_nhds (hpos_open.mem_nhds (by simp)),
-          self_mem_nhdsWithin] with w hw_re hw1
-        have hnp := ne_neg_two_mul_of_re_pos hw_re
-        have hw0 : w ≠ 0 := by simpa using hnp 0
-        have hwG : Gammaℝ w ≠ 0 := Gammaℝ_ne_zero_of_ne_neg_two_mul hnp
-        simp only [Pi.div_apply, Pi.mul_apply, Pi.sub_apply, id_eq]
-        rw [zetaEntireCompletion_eq_mul_riemannZeta hnp hw1]
-        field_simp [hw0, sub_ne_zero.mpr hw1, hwG]
-      exact (hg_an 1 one_ne_zero).meromorphicAt.mul hζ_mero.logDeriv.neg
-    · -- s = ρ
-      have hstrip := zetaZeroVal_mem_criticalStrip ⟨ρ, ⟨0, zetaZeroMult_pos ρ⟩⟩
-      simp only [zetaZeroVal_def] at hstrip
-      have hρ0 : (ρ : ℂ) ≠ 0 := by intro h; rw [h, zero_re] at hstrip; linarith [hstrip.1]
-      have hρ1 : (ρ : ℂ) ≠ 1 := by intro h; rw [h, one_re] at hstrip; linarith [hstrip.2.1]
-      have hζ_an : AnalyticAt ℂ riemannZeta (ρ : ℂ) := analyticAt_riemannZeta_of_ne_one hρ1
-      exact (hg_an (ρ : ℂ) hρ0).meromorphicAt.mul hζ_an.meromorphicAt.logDeriv.neg
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous (f := F) (S := S_big)
-    (U := U) hU_open hF_diff hmero (isPiecewiseC1On_rectBoundary a b)
+    (U := U) hU_open hF_diff (isPiecewiseC1On_rectBoundary a b).absolutelyContinuousOnInterval
     (fun t _ ↦ hRU (rectBoundary_mem_rectangle t)) (by simp)
     (fun t _ ht ↦ hfr_off_big _ (rectBoundary_mem_frontier t) (Finset.mem_coe.mp ht))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRU)
@@ -522,6 +462,7 @@ private lemma rect_explicit_formula {x η T : ℝ} (hx : 1 ≤ x) (hη : 0 < η)
       refine Finset.sum_congr rfl fun ρ _ ↦ ?_
       simp [g, zetaZeroVal_def]
     rw [hsum_zeros]; ring
+  simp only [smul_eq_mul] at hres ⊢
   rw [hsum_eval] at hres
   simpa only [Complex.ofReal_neg, Complex.ofReal_ofNat, Complex.ofReal_one] using hres
 

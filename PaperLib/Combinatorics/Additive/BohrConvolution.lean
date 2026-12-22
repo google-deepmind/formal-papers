@@ -15,7 +15,8 @@ This module develops probability-normalized discrete analysis on finite additive
    density `AddChar.normalizedDensity`, normalized subset indicator `AddChar.normalizedIndicator`,
    probability-measure predicate `AddChar.IsProbDist`, inner products `AddChar.expectInner` and
    `AddChar.expectInnerWeighted`, discrete norms `AddChar.expectLpNorm`,
-   `AddChar.expectLpNormWeighted`, and `AddChar.expectLinfNorm`, additive convolution
+   `AddChar.expectLpNormWeighted`, `AddChar.expectLpNormReal`,
+   `AddChar.expectLpNormWeightedReal`, and `AddChar.expectLinfNorm`, additive convolution
    `AddChar.expectConv`, difference convolution `AddChar.diffConv`, iterated convolution
    `AddChar.iterExpectConv`, and translation `AddChar.translateFun`.
 2. **Fourier and $L^p$ properties**: bridge to `AddChar.fourierTransform` and
@@ -34,12 +35,18 @@ This module develops probability-normalized discrete analysis on finite additive
 
 - `AddChar.indicatorFun`, `AddChar.normalizedDensity`, `AddChar.normalizedIndicator`,
   `AddChar.IsProbDist`, `AddChar.expectInner`, `AddChar.expectInnerWeighted`,
-  `AddChar.expectLpNorm`, `AddChar.expectLpNormWeighted`, `AddChar.expectLinfNorm`,
+  `AddChar.expectLpNorm`, `AddChar.expectLpNormWeighted`, `AddChar.expectLpNormReal`,
+  `AddChar.expectLpNormWeightedReal`, `AddChar.expectLinfNorm`,
   `AddChar.expectConv`, `AddChar.diffConv`, `AddChar.iterExpectConv`, `AddChar.translateFun`
 - `AddChar.IsSpectrallyNonneg`, `AddChar.isSpectrallyNonneg_diffConv_self`
 - `AddChar.BohrSpec.le_two_mul_expectConv_dilate`,
   `AddChar.BohrSpec.expectLpNorm_one_expectConv_sub_le`,
   `AddChar.BohrSpec.abs_expectInner_expectConv_sub_le`
+
+## References
+
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,6 +224,46 @@ theorem expectLpNorm_one (f : G → ℝ) :
     expectLpNorm 1 f = 𝔼 x : G, |f x| := by
   simp [expectLpNorm_def]
 
+/-- Real-exponent discrete expectation `L^p` norm
+`‖f‖_p = (𝔼_{x ∈ G} |f(x)|^p)^{1/p}`. -/
+noncomputable def expectLpNormReal (p : ℝ) (f : G → ℝ) : ℝ :=
+  (𝔼 x : G, |f x| ^ p) ^ p⁻¹
+
+theorem expectLpNormReal_def (p : ℝ) (f : G → ℝ) :
+    expectLpNormReal p f = (𝔼 x : G, |f x| ^ p) ^ p⁻¹ := by rfl
+
+theorem expectLpNormReal_nonneg (p : ℝ) (f : G → ℝ) : 0 ≤ expectLpNormReal p f := by
+  rw [expectLpNormReal_def]
+  exact Real.rpow_nonneg
+    (Finset.expect_nonneg fun x _ ↦ Real.rpow_nonneg (abs_nonneg (f x)) p) _
+
+/-- Real-exponent weighted discrete `L^p(ν)` norm
+`‖f‖_{p(ν)} = (𝔼_{x ∈ G} ν(x) |f(x)|^p)^{1/p}`. -/
+noncomputable def expectLpNormWeightedReal (ν : G → ℝ) (p : ℝ) (f : G → ℝ) : ℝ :=
+  (𝔼 x : G, ν x * |f x| ^ p) ^ p⁻¹
+
+theorem expectLpNormWeightedReal_def (ν : G → ℝ) (p : ℝ) (f : G → ℝ) :
+    expectLpNormWeightedReal ν p f = (𝔼 x : G, ν x * |f x| ^ p) ^ p⁻¹ := by rfl
+
+theorem expectLpNormWeightedReal_nonneg {ν : G → ℝ} (hν : ∀ x, 0 ≤ ν x) (p : ℝ)
+    (f : G → ℝ) : 0 ≤ expectLpNormWeightedReal ν p f := by
+  rw [expectLpNormWeightedReal_def]
+  exact Real.rpow_nonneg
+    (Finset.expect_nonneg fun x _ ↦ mul_nonneg (hν x) (Real.rpow_nonneg (abs_nonneg _) _)) _
+
+@[simp]
+theorem expectLpNormWeightedReal_one (p : ℝ) (f : G → ℝ) :
+    expectLpNormWeightedReal (fun _ ↦ 1) p f = expectLpNormReal p f := by
+  simp [expectLpNormWeightedReal_def, expectLpNormReal_def]
+
+theorem expectLpNorm_eq_expectLpNormReal (p : ℕ) (f : G → ℝ) :
+    expectLpNorm p f = expectLpNormReal (p : ℝ) f := by
+  simp [expectLpNorm_def, expectLpNormReal_def, Real.rpow_natCast]
+
+theorem expectLpNormWeighted_eq_expectLpNormWeightedReal (ν : G → ℝ) (p : ℕ) (f : G → ℝ) :
+    expectLpNormWeighted ν p f = expectLpNormWeightedReal ν (p : ℝ) f := by
+  simp [expectLpNormWeighted_def, expectLpNormWeightedReal_def, Real.rpow_natCast]
+
 /-- Discrete `L^∞` norm `‖f‖_∞ = max_{x ∈ G} |f(x)|`. -/
 noncomputable def expectLinfNorm [Nonempty G] (f : G → ℝ) : ℝ :=
   Finset.univ.sup' Finset.univ_nonempty fun x ↦ |f x|
@@ -239,7 +286,7 @@ section Translate
 variable {G : Type*} [Sub G]
 
 /-- Translate `f^g(x) = f(x - g)`. -/
-def translateFun (f : G → ℝ) (g x : G) : ℝ := f (x - g)
+@[expose] def translateFun (f : G → ℝ) (g x : G) : ℝ := f (x - g)
 
 theorem translateFun_def (f : G → ℝ) (g : G) :
     translateFun f g = fun x ↦ f (x - g) := by rfl
@@ -361,23 +408,23 @@ theorem abs_expectInner_le_expectLinfNorm_mul_expectLpNorm_one [Nonempty G] (f g
     _ = expectLinfNorm f * 𝔼 x : G, |g x| :=
           (Finset.mul_expect Finset.univ (fun x ↦ |g x|) (expectLinfNorm f)).symm
 
-/-- Monotonicity of weighted `L^p(ν)` norms: if `ν` is a probability distribution and
-`1 ≤ p ≤ q`, then `‖f‖_{p(ν)} ≤ ‖f‖_{q(ν)}`. -/
-theorem expectLpNormWeighted_mono {ν : G → ℝ} (hν : IsProbDist ν)
-    {p q : ℕ} (hp : 1 ≤ p) (hpq : p ≤ q) (f : G → ℝ) :
-    expectLpNormWeighted ν p f ≤ expectLpNormWeighted ν q f := by
-  rw [expectLpNormWeighted_def, expectLpNormWeighted_def]
-  have hp_pos : (0 : ℝ) < p := Nat.cast_pos.mpr hp
-  have hq_pos : (0 : ℝ) < q := Nat.cast_pos.mpr (hp.trans hpq)
-  set r : ℝ := (q : ℝ) / (p : ℝ)
-  have hr : 1 ≤ r := (one_le_div hp_pos).mpr (Nat.cast_le.mpr hpq)
+/-- Monotonicity of real-exponent weighted `L^p(ν)` norms: if `ν` is a probability
+distribution and `0 < p ≤ q`, then `‖f‖_{p(ν)} ≤ ‖f‖_{q(ν)}`. -/
+theorem expectLpNormWeightedReal_mono {ν : G → ℝ} (hν : IsProbDist ν)
+    {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) (f : G → ℝ) :
+    expectLpNormWeightedReal ν p f ≤ expectLpNormWeightedReal ν q f := by
+  rw [expectLpNormWeightedReal_def, expectLpNormWeightedReal_def]
+  have hq_pos : 0 < q := hp.trans_le hpq
+  set r : ℝ := q / p
+  have hr : 1 ≤ r := (one_le_div hp).mpr hpq
   let w : G → ℝ := fun x ↦ ν x / (Fintype.card G : ℝ)
   have hw_nn : ∀ x ∈ Finset.univ, 0 ≤ w x := fun x _ ↦
     div_nonneg (hν.1 x) (Nat.cast_nonneg _)
   have hw_sum : ∑ x ∈ Finset.univ, w x = 1 := by
     rw [← Finset.sum_div, ← Fintype.expect_eq_sum_div_card]
     exact hν.2
-  have hz_nn : ∀ x ∈ Finset.univ, 0 ≤ |f x| ^ p := fun x _ ↦ pow_nonneg (abs_nonneg _) p
+  have hz_nn : ∀ x ∈ Finset.univ, 0 ≤ |f x| ^ p := fun x _ ↦
+    Real.rpow_nonneg (abs_nonneg _) p
   have hjensen := Real.arith_mean_le_rpow_mean Finset.univ w (fun x ↦ |f x| ^ p)
     hw_nn hw_sum hz_nn hr
   have hlhs_eq : ∑ x ∈ Finset.univ, w x * |f x| ^ p = 𝔼 x : G, ν x * |f x| ^ p := by
@@ -389,19 +436,27 @@ theorem expectLpNormWeighted_mono {ν : G → ℝ} (hν : IsProbDist ν)
     rw [Fintype.expect_eq_sum_div_card, Finset.sum_div]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     have hpow : (|f x| ^ p) ^ r = |f x| ^ q := by
-      rw [← Real.rpow_natCast (|f x|) p, ← Real.rpow_mul (abs_nonneg _),
-        show (p : ℝ) * r = q by dsimp [r]; field_simp, Real.rpow_natCast]
+      rw [← Real.rpow_mul (abs_nonneg _), show p * r = q by dsimp [r]; field_simp]
     rw [hpow]
     dsimp [w]
     ring
   rw [hlhs_eq, hrhs_eq] at hjensen
   have h1 : 0 ≤ 𝔼 x : G, ν x * |f x| ^ p :=
-    expect_nonneg_real fun x ↦ mul_nonneg (hν.1 x) (pow_nonneg (abs_nonneg _) _)
+    expect_nonneg_real fun x ↦ mul_nonneg (hν.1 x) (Real.rpow_nonneg (abs_nonneg _) _)
   have h2_base : 0 ≤ 𝔼 x : G, ν x * |f x| ^ q :=
-    expect_nonneg_real fun x ↦ mul_nonneg (hν.1 x) (pow_nonneg (abs_nonneg _) _)
-  have hrpow := Real.rpow_le_rpow h1 hjensen (inv_pos.mpr hp_pos).le
+    expect_nonneg_real fun x ↦ mul_nonneg (hν.1 x) (Real.rpow_nonneg (abs_nonneg _) _)
+  have hrpow := Real.rpow_le_rpow h1 hjensen (inv_pos.mpr hp).le
   rwa [← Real.rpow_mul h2_base,
-    show (1 / r) * (p : ℝ)⁻¹ = (q : ℝ)⁻¹ by dsimp [r]; field_simp] at hrpow
+    show (1 / r) * p⁻¹ = q⁻¹ by dsimp [r]; field_simp] at hrpow
+
+/-- Monotonicity of weighted `L^p(ν)` norms: if `ν` is a probability distribution and
+`1 ≤ p ≤ q`, then `‖f‖_{p(ν)} ≤ ‖f‖_{q(ν)}`. -/
+theorem expectLpNormWeighted_mono {ν : G → ℝ} (hν : IsProbDist ν)
+    {p q : ℕ} (hp : 1 ≤ p) (hpq : p ≤ q) (f : G → ℝ) :
+    expectLpNormWeighted ν p f ≤ expectLpNormWeighted ν q f := by
+  rw [expectLpNormWeighted_eq_expectLpNormWeightedReal,
+    expectLpNormWeighted_eq_expectLpNormWeightedReal]
+  exact expectLpNormWeightedReal_mono hν (Nat.cast_pos.mpr hp) (Nat.cast_le.mpr hpq) f
 
 /-- Weighted Hölder bound for bounded weights `0 ≤ g ≤ 1`: for any `p ≥ 1`,
 `|⟨f, g⟩_ν| ≤ ‖f‖_{p(ν)} · (𝔼_ν[g])^{1 - 1/p}`. -/
@@ -669,7 +724,7 @@ theorem isSpectrallyNonneg_sum {ι : Type*} (s : Finset ι) (f : ι → G → �
     (hf : ∀ i ∈ s, IsSpectrallyNonneg (f i)) :
     IsSpectrallyNonneg (fun x ↦ ∑ i ∈ s, f i x) := by
   intro γ
-  choose r hr_nn hr_eq using fun (i : s) ↦ hf i.1 i.2 γ
+  choose r hr_nn hr_eq using fun (i : s) ↦ hf i.val i.property γ
   refine ⟨∑ i : s, r i, Finset.sum_nonneg fun i _ ↦ hr_nn i, ?_⟩
   have hfn : (fun x ↦ ((∑ i ∈ s, f i x : ℝ) : ℂ)) =
       ∑ i ∈ s, fun x ↦ (f i x : ℂ) := by

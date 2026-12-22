@@ -242,27 +242,31 @@ def dampedWaveGenerator {j : V →L[ℂ] H} (hj : Function.Injective j)
   domain := dampedWaveDomain j L
   toFun :=
     { toFun := fun U ↦ WithLp.toLp 2
-        ((LinearEquiv.ofInjective j.toLinearMap hj).symm ⟨(WithLp.ofLp U.1).2, U.2.2⟩,
-          -L ⟨(WithLp.ofLp U.1).1, U.2.1⟩ - B (WithLp.ofLp U.1).2)
+        ((LinearEquiv.ofInjective j.toLinearMap hj).symm ⟨(WithLp.ofLp U.val).2, U.property.2⟩,
+          -L ⟨(WithLp.ofLp U.val).1, U.property.1⟩ - B (WithLp.ofLp U.val).2)
       map_add' := fun U₁ U₂ ↦ WithLp.ofLp_injective 2 <| Prod.ext
         (by
           change ((LinearEquiv.ofInjective j.toLinearMap hj).symm
-            (⟨(WithLp.ofLp U₁.1).2, U₁.2.2⟩ + ⟨(WithLp.ofLp U₂.1).2, U₂.2.2⟩) : V) = _
+            (⟨(WithLp.ofLp U₁.val).2, U₁.property.2⟩ +
+              ⟨(WithLp.ofLp U₂.val).2, U₂.property.2⟩) : V) = _
           rw [map_add]; rfl)
         (by
-          change -L.toFun (⟨(WithLp.ofLp U₁.1).1, U₁.2.1⟩ + ⟨(WithLp.ofLp U₂.1).1, U₂.2.1⟩) -
-            B ((WithLp.ofLp U₁.1).2 + (WithLp.ofLp U₂.1).2) =
-            (-L.toFun ⟨(WithLp.ofLp U₁.1).1, U₁.2.1⟩ - B (WithLp.ofLp U₁.1).2) +
-              (-L.toFun ⟨(WithLp.ofLp U₂.1).1, U₂.2.1⟩ - B (WithLp.ofLp U₂.1).2)
+          change -L.toFun
+              (⟨(WithLp.ofLp U₁.val).1, U₁.property.1⟩ +
+                ⟨(WithLp.ofLp U₂.val).1, U₂.property.1⟩) -
+            B ((WithLp.ofLp U₁.val).2 + (WithLp.ofLp U₂.val).2) =
+            (-L.toFun ⟨(WithLp.ofLp U₁.val).1, U₁.property.1⟩ - B (WithLp.ofLp U₁.val).2) +
+              (-L.toFun ⟨(WithLp.ofLp U₂.val).1, U₂.property.1⟩ - B (WithLp.ofLp U₂.val).2)
           rw [map_add, map_add]; abel)
       map_smul' := fun c U ↦ WithLp.ofLp_injective 2 <| Prod.ext
         (by
           change ((LinearEquiv.ofInjective j.toLinearMap hj).symm
-            (c • ⟨(WithLp.ofLp U.1).2, U.2.2⟩) : V) = _
+            (c • ⟨(WithLp.ofLp U.val).2, U.property.2⟩) : V) = _
           rw [map_smul]; rfl)
         (by
-          change -L.toFun (c • ⟨(WithLp.ofLp U.1).1, U.2.1⟩) - B (c • (WithLp.ofLp U.1).2) =
-            c • (-L.toFun ⟨(WithLp.ofLp U.1).1, U.2.1⟩ - B (WithLp.ofLp U.1).2)
+          change -L.toFun (c • ⟨(WithLp.ofLp U.val).1, U.property.1⟩) -
+              B (c • (WithLp.ofLp U.val).2) =
+            c • (-L.toFun ⟨(WithLp.ofLp U.val).1, U.property.1⟩ - B (WithLp.ofLp U.val).2)
           rw [map_smul, map_smul, smul_sub, smul_neg]) }
 
 /-- Domain of `dampedWaveGenerator`. -/
@@ -284,15 +288,17 @@ theorem dampedWaveGenerator_def {j : V →L[ℂ] H} (hj : Function.Injective j)
     dampedWaveGenerator hj L B U =
       WithLp.toLp 2
         ((LinearEquiv.ofInjective j.toLinearMap hj).symm
-            ⟨(WithLp.ofLp U.1).2, ((mem_dampedWaveGenerator_domain_iff hj L B U.1).mp U.2).2⟩,
-          -L ⟨(WithLp.ofLp U.1).1, ((mem_dampedWaveGenerator_domain_iff hj L B U.1).mp U.2).1⟩ -
-            B (WithLp.ofLp U.1).2) := (rfl)
+            ⟨(WithLp.ofLp U.val).2,
+              ((mem_dampedWaveGenerator_domain_iff hj L B U.val).mp U.property).2⟩,
+          -L ⟨(WithLp.ofLp U.val).1,
+              ((mem_dampedWaveGenerator_domain_iff hj L B U.val).mp U.property).1⟩ -
+            B (WithLp.ofLp U.val).2) := (rfl)
 
 /-- A pair `(u, j v)` with `u ∈ L.domain` and `v : V` belongs to the domain of
 `dampedWaveGenerator`. -/
 theorem toLp_mem_dampedWaveGenerator_domain {j : V →L[ℂ] H} (hj : Function.Injective j)
     (L : V →ₗ.[ℂ] H) (B : H →L[ℂ] H) (u : L.domain) (v : V) :
-    WithLp.toLp 2 ((u : V), j v) ∈ (dampedWaveGenerator hj L B).domain := ⟨u.2, v, rfl⟩
+    WithLp.toLp 2 ((u : V), j v) ∈ (dampedWaveGenerator hj L B).domain := ⟨u.property, v, rfl⟩
 
 /-- Explicit action of `dampedWaveGenerator` on `(u, j v) ∈ D(L) × range j`:
 `A (u, j v) = (v, -L u - B (j v))`. -/
@@ -312,8 +318,8 @@ private lemma exists_pair_of_mem_dampedWaveGenerator_domain {j : V →L[ℂ] H}
     ∃ (u : L.domain) (v : V),
       (U : WithLp 2 (V × H)) = WithLp.toLp 2 ((u : V), j v) ∧
         dampedWaveGenerator hj L B U = WithLp.toLp 2 (v, -L u - B (j v)) := by
-  have hmem := (mem_dampedWaveGenerator_domain_iff hj L B U.1).mp U.2
-  let u : L.domain := ⟨(WithLp.ofLp U.1).1, hmem.1⟩
+  have hmem := (mem_dampedWaveGenerator_domain_iff hj L B U.val).mp U.property
+  let u : L.domain := ⟨(WithLp.ofLp U.val).1, hmem.1⟩
   obtain ⟨v, hv⟩ := hmem.2
   have hU_eq : (U : WithLp 2 (V × H)) = WithLp.toLp 2 ((u : V), j v) :=
     WithLp.ofLp_injective 2 (Prod.ext rfl hv.symm)
@@ -347,7 +353,7 @@ theorem isDissipative_dampedWaveGenerator {j : V →L[ℂ] H} (hj : Function.Inj
   refine (isDissipative_iff_real_inner_nonpos _).mpr fun U ↦ ?_
   rw [real_inner_eq_re_inner, (dampedWaveGenerator hj L B).restrictScalars_apply ℝ U]
   have hU_mem : (U : WithLp 2 (V × H)) ∈ (dampedWaveGenerator hj L B).domain :=
-    (LinearPMap.mem_restrictScalars_domain ℝ _).mp U.2
+    (LinearPMap.mem_restrictScalars_domain ℝ _).mp U.property
   change (⟪dampedWaveGenerator hj L B ⟨(U : WithLp 2 (V × H)), hU_mem⟩,
       (U : WithLp 2 (V × H))⟫_ℂ).re ≤ 0
   rw [re_inner_dampedWaveGenerator_self hj hL_symm B]
@@ -388,23 +394,25 @@ private lemma norm_le_norm_j_mul_stiffness {j : V →L[ℂ] H} {L : V →ₗ.[�
 theorem zero_mem_resolventSet_dampedWaveGenerator {j : V →L[ℂ] H} (hj : Function.Injective j)
     {L : V →ₗ.[ℂ] H} (hL_symm : ∀ (u : L.domain) (w : V), ⟪j w, L u⟫_ℂ = ⟪w, (u : V)⟫_ℂ)
     (hL_surj : Function.Surjective L) (B : H →L[ℂ] H) :
-    (0 : ℂ) ∈ LinearPMap.resolventSet (dampedWaveGenerator hj L B) := by
-  rw [LinearPMap.mem_resolventSet_iff]
+    (0 : ℂ) ∈ LinearPMap.continuousResolventSet (dampedWaveGenerator hj L B) := by
+  rw [LinearPMap.mem_continuousResolventSet_iff]
   let eL : L.domain ≃ₗ[ℂ] H :=
     LinearEquiv.ofBijective L.toFun ⟨stiffness_injective hL_symm, hL_surj⟩
   have hLeL : ∀ g : H, L (eL.symm g) = g := fun g ↦ eL.apply_symm_apply g
   let Linv : H →L[ℂ] V :=
     (L.domain.subtype.comp eL.symm.toLinearMap).mkContinuous ‖j‖ fun g ↦ by
-      simpa only [LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_coe, hLeL g] using
-        norm_le_norm_j_mul_stiffness hL_symm (eL.symm g)
+      simpa only [LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap,
+        hLeL g] using norm_le_norm_j_mul_stiffness hL_symm (eL.symm g)
   let e : WithLp 2 (V × H) ≃L[ℂ] V × H := WithLp.prodContinuousLinearEquiv 2 ℂ V H
   let p₁ : WithLp 2 (V × H) →L[ℂ] V := (ContinuousLinearMap.fst ℂ V H).comp e.toContinuousLinearMap
   let p₂ : WithLp 2 (V × H) →L[ℂ] H := (ContinuousLinearMap.snd ℂ V H).comp e.toContinuousLinearMap
   let R : WithLp 2 (V × H) →L[ℂ] WithLp 2 (V × H) :=
     e.symm.toContinuousLinearMap.comp ((Linv.comp (p₂ + B.comp (j.comp p₁))).prod (-(j.comp p₁)))
-  refine ⟨R, ⟨fun F ↦ ⟨(eL.symm _).2, -(WithLp.ofLp F).1, map_neg j _⟩, fun F ↦ ?_, fun U ↦ ?_⟩⟩
+  refine ⟨R, ⟨fun F ↦ ⟨(eL.symm _).property, -(WithLp.ofLp F).1, map_neg j _⟩, fun F ↦ ?_,
+    fun U ↦ ?_⟩⟩
   · set f : V := (WithLp.ofLp F).1; set g : H := (WithLp.ofLp F).2
-    have hsub : (⟨R F, ⟨(eL.symm _).2, -f, map_neg j f⟩⟩ : (dampedWaveGenerator hj L B).domain) =
+    have hsub : (⟨R F, ⟨(eL.symm _).property, -f, map_neg j f⟩⟩ :
+          (dampedWaveGenerator hj L B).domain) =
         ⟨WithLp.toLp 2 ((eL.symm (g + B (j f)) : V), j (-f)),
           toLp_mem_dampedWaveGenerator_domain hj L B _ (-f)⟩ :=
       Subtype.ext (WithLp.ofLp_injective 2 (Prod.ext rfl (map_neg j f).symm))
@@ -450,8 +458,8 @@ theorem isMDissipative_dampedWaveGenerator :
     IsMDissipative ((dampedWaveGenerator hj L B).restrictScalars ℝ) := by
   have hdiss := isDissipative_dampedWaveGenerator hj hL_symm hB_acc
   set A_R := (dampedWaveGenerator hj L B).restrictScalars ℝ
-  have h0_mem : (0 : ℝ) ∈ LinearPMap.resolventSet A_R :=
-    LinearPMap.mem_resolventSet_restrictScalars_iff.mpr
+  have h0_mem : (0 : ℝ) ∈ LinearPMap.continuousResolventSet A_R :=
+    LinearPMap.mem_continuousResolventSet_restrictScalars_iff.mpr
       (by simpa only [Complex.coe_algebraMap, Complex.ofReal_zero] using
         zero_mem_resolventSet_dampedWaveGenerator hj hL_symm hL_surj B)
   set lam : ℝ := 1 / (2 * (‖LinearPMap.resolvent A_R (0 : ℝ)‖ + 1))
@@ -467,7 +475,7 @@ theorem isMDissipative_dampedWaveGenerator :
       _ < 1 := by norm_num
   exact hdiss.isMDissipative hlam_pos
     (LinearPMap.smul_sub_bijective
-      (TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one h0_mem hsmall)).surjective
+      (TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one h0_mem hsmall)).surjective
 
 section DenseDomain
 
@@ -539,7 +547,7 @@ theorem hasDerivAt_half_norm_sq_dampedWaveSemigroup
     hdensej).toStronglyContinuousSemigroup
   have hgen := dampedWaveSemigroup_generator hj hL_symm hL_surj hB_acc hdenseL hdensej
   have hU₀_mem : (U₀ : WithLp 2 (V × H)) ∈ S.domain :=
-    (S.mem_domain_iff_of_generator_eq_restrictScalars hgen).mpr U₀.2
+    (S.mem_domain_iff_of_generator_eq_restrictScalars hgen).mpr U₀.property
   have hUt_A : S.realOperator t (U₀ : WithLp 2 (V × H)) ∈ (dampedWaveGenerator hj L B).domain :=
     (S.mem_domain_iff_of_generator_eq_restrictScalars hgen).mp (S.realOperator_mem_domain hU₀_mem)
   have horbit : HasDerivAt (fun s : ℝ ↦ S.realOperator s (U₀ : WithLp 2 (V × H)))
@@ -708,7 +716,7 @@ private lemma mem_resolventSet_dampedWave_of_re_pos {j : V →L[ℂ] H} (hj : Fu
     {L : V →ₗ.[ℂ] H} (hL_symm : ∀ (u : L.domain) (w : V), ⟪j w, L u⟫_ℂ = ⟪w, (u : V)⟫_ℂ)
     (hL_surj : Function.Surjective L) {B : H →L[ℂ] H}
     (hB_acc : ∀ v : H, 0 ≤ (⟪v, B v⟫_ℂ).re) {z : ℂ} (hz : 0 < z.re) :
-    z ∈ LinearPMap.resolventSet (dampedWaveGenerator hj L B) := by
+    z ∈ LinearPMap.continuousResolventSet (dampedWaveGenerator hj L B) := by
   set A := dampedWaveGenerator hj L B
   have hA_diss : ∀ U : A.domain, (⟪A U, (U : WithLp 2 (V × H))⟫_ℂ).re ≤ 0 := fun U ↦ by
     rw [re_inner_dampedWaveGenerator_self hj hL_symm B U]; exact neg_nonpos.mpr (hB_acc _)
@@ -726,12 +734,12 @@ private lemma mem_resolventSet_dampedWave_of_re_pos {j : V →L[ℂ] H} (hj : Fu
       have h2 := re_inner_le_mul (x : WithLp 2 (V × H)) (w • (x : WithLp 2 (V × H)) - A x)
       nlinarith [norm_pos_iff.mpr hx]
   set σ : ℝ := z.re
-  have hσ_mem : (σ : ℂ) ∈ LinearPMap.resolventSet A := by
+  have hσ_mem : (σ : ℂ) ∈ LinearPMap.continuousResolventSet A := by
     simpa only [Complex.coe_algebraMap] using
-      (LinearPMap.mem_resolventSet_restrictScalars_iff (A := A) (mu := σ)).mp
-        (hA_m.mem_resolventSet hz)
+      (LinearPMap.mem_continuousResolventSet_restrictScalars_iff (A := A) (mu := σ)).mp
+        (hA_m.mem_continuousResolventSet hz)
   have hstep : ∀ n : ℕ, ∀ t : ℝ, |t| ≤ (n : ℝ) * (σ / 2) →
-      ((σ : ℂ) + (t : ℂ) * Complex.I) ∈ LinearPMap.resolventSet A := by
+      ((σ : ℂ) + (t : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet A := by
     intro n; induction n with
     | zero =>
       intro t ht; have ht0 : t = 0 := abs_nonpos_iff.mp (by simpa using ht)
@@ -769,7 +777,7 @@ private lemma mem_resolventSet_dampedWave_of_re_pos {j : V →L[ℂ] H} (hj : Fu
                 mul_le_mul hdiff hlam_norm (norm_nonneg _) (by positivity)
             _ = 1 / 2 := by field_simp [hz.ne']
             _ < 1 := by norm_num
-        exact TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hlam_mem hq
+        exact TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hlam_mem hq
   obtain ⟨n, hn⟩ := exists_nat_gt (|z.im| / (σ / 2))
   rw [← Complex.re_add_im z]
   exact hstep n z.im (by linarith [(div_lt_iff₀ (show 0 < σ / 2 by positivity)).mp hn])
@@ -1080,7 +1088,7 @@ private lemma resolvent_apply_zero_fst_le {σ : ℝ} (hσ_pos : 0 < σ)
   exact le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg f)) hU_sq
 
 private lemma resolvent_bounded_imag_quantitative (ω : ℝ) :
-    ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (dampedWaveGenerator hj L B) ∧
+    ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (dampedWaveGenerator hj L B) ∧
       ‖LinearPMap.resolvent (dampedWaveGenerator hj L B) ((ω : ℂ) * Complex.I)‖ ≤
         dampedResBound c₀ M_B C := by
   set A := dampedWaveGenerator hj L B
@@ -1123,7 +1131,7 @@ private lemma resolvent_bounded_imag_quantitative (ω : ℝ) :
             (by positivity)
       _ = 1 / 2 := by field_simp [show K_half + 1 ≠ 0 by positivity]
   have hq_lt : ‖mu - lam‖ * ‖LinearPMap.resolvent A lam‖ < 1 := hq_le.trans_lt (by norm_num)
-  refine ⟨TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hlam_mem hq_lt, ?_⟩
+  refine ⟨TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hlam_mem hq_lt, ?_⟩
   have hneu := LinearPMap.norm_resolvent_sub_sum_le (A := A) hlam_mem hq_lt 0
   simp only [Finset.range_zero, Finset.sum_empty, sub_zero, pow_zero, mul_one] at hneu
   calc ‖LinearPMap.resolvent A mu‖
@@ -1137,7 +1145,8 @@ omit [CompleteSpace V] [CompleteSpace H] in
 private lemma observability_of_resolvent_quantitative {j : V →L[ℂ] H} (hj : Function.Injective j)
     (L : V →ₗ.[ℂ] H) {B : H →L[ℂ] H} {M_B K : ℝ}
     (hM_B : 0 ≤ M_B) (hB_dom : ∀ v : H, ‖B v‖ ^ 2 ≤ M_B * (⟪v, B v⟫_ℂ).re) (hK : 0 ≤ K)
-    (hmem : ∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (dampedWaveGenerator hj L B))
+    (hmem : ∀ ω : ℝ,
+      ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (dampedWaveGenerator hj L B))
     (hbound : ∀ ω : ℝ,
       ‖LinearPMap.resolvent (dampedWaveGenerator hj L B) ((ω : ℂ) * Complex.I)‖ ≤ K)
     (ω : ℝ) (u : L.domain) :
@@ -1211,7 +1220,8 @@ include hL_symm hL_surj hB_acc hM_B hB_dom hc₀ hcoerc
 Poincaré coercivity, uniform imaginary-axis resolvent boundedness of `dampedWaveGenerator` is
 equivalent to the frequency-domain observability inequality on `L.domain`. -/
 theorem resolvent_bounded_imag_iff_observability :
-    ((∀ ω : ℝ, ((ω : ℂ) * Complex.I) ∈ LinearPMap.resolventSet (dampedWaveGenerator hj L B)) ∧
+    ((∀ ω : ℝ,
+        ((ω : ℂ) * Complex.I) ∈ LinearPMap.continuousResolventSet (dampedWaveGenerator hj L B)) ∧
         ∃ K : ℝ, ∀ ω : ℝ,
           ‖LinearPMap.resolvent (dampedWaveGenerator hj L B) ((ω : ℂ) * Complex.I)‖ ≤ K) ↔
       ∃ C : ℝ, 0 < C ∧ ∀ (ω : ℝ) (u : L.domain),
@@ -1309,7 +1319,7 @@ coercivity `c₀ > 0`, uniform imaginary-axis resolvent boundedness is equivalen
 frequency-domain observability inequality. -/
 theorem family_resolvent_bounded_imag_iff_observability :
     ((∀ (i : ι) (ω : ℝ), ((ω : ℂ) * Complex.I) ∈
-          LinearPMap.resolventSet (dampedWaveGenerator (hj i) (L i) (B i))) ∧
+          LinearPMap.continuousResolventSet (dampedWaveGenerator (hj i) (L i) (B i))) ∧
         ∃ K : ℝ, ∀ (i : ι) (ω : ℝ),
           ‖LinearPMap.resolvent (dampedWaveGenerator (hj i) (L i) (B i))
             ((ω : ℂ) * Complex.I)‖ ≤ K) ↔

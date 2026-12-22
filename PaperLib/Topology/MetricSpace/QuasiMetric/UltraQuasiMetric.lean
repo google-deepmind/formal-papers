@@ -43,6 +43,8 @@ $T_0$-ultra-quasi-metric on $\mathbb{R}_{\ge 0}$ (`PaperLib.Metric.bonsangueDist
   $T_0$-ultra-quasi-metric space*, Appl. Categ. Structures 21 (2013), 651–670.
 - M. M. Bonsangue, F. van Breugel, and J. J. M. M. Rutten, *Generalized metric spaces: completion,
   topology, and powerdomains via the Yoneda embedding*, Theoret. Comput. Sci. 193 (1998), 1–51.
+* Collins Amburo Agyingi, Yaé Ulrich Gaba, *Common Coupled Fixed Point Theorems for Maps in a
+  $T_0$-ultra-quasi-metric Space*, arXiv:1412.1362 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -161,7 +163,7 @@ $T_0$-ultra-quasi-metric. -/
 instance instIsT0UltraQuasiMetricRestrictQuasiMetric {d : X → X → ℝ}
     [hd : IsT0UltraQuasiMetric d] (A : Set X) :
     IsT0UltraQuasiMetric (restrictQuasiMetric d A) where
-  triangle_max x y z := hd.triangle_max x.1 y.1 z.1
+  triangle_max x y z := hd.triangle_max x.val y.val z.val
 
 /-- Pulling back a $T_0$-ultra-quasi-metric along an injective map yields a
 $T_0$-ultra-quasi-metric. -/
@@ -347,29 +349,30 @@ theorem IsQSphericallyComplete.iInter_nonempty {X : Type u} {I : Sort v} {d : X 
     (⋂ i, closedForwardBall d (x i) (r i) ∩ closedBackwardBall d (x i) (s i)).Nonempty := by
   by_cases hI : Nonempty I
   · let S : Set X := Set.range x
-    let R : S → ℝ := fun p ↦ ⨅ i : {i : I // x i = p.1}, r i.1
-    let T : S → ℝ := fun p ↦ ⨅ i : {i : I // x i = p.1}, s i.1
-    have hne : ∀ p : S, Nonempty {i : I // x i = p.1} := fun p ↦ let ⟨i, hi⟩ := p.2; ⟨⟨i, hi⟩⟩
-    have hBddR : ∀ p : S, BddBelow (Set.range fun i : {i : I // x i = p.1} ↦ r i.1) := fun _ ↦
-      ⟨0, Set.forall_mem_range.mpr fun i ↦ hr i.1⟩
-    have hBddT : ∀ p : S, BddBelow (Set.range fun i : {i : I // x i = p.1} ↦ s i.1) := fun _ ↦
-      ⟨0, Set.forall_mem_range.mpr fun i ↦ hs i.1⟩
-    have hR : ∀ p : S, 0 ≤ R p := fun p ↦ @le_ciInf _ _ _ (hne p) _ _ fun i ↦ hr i.1
-    have hT : ∀ p : S, 0 ≤ T p := fun p ↦ @le_ciInf _ _ _ (hne p) _ _ fun i ↦ hs i.1
-    have hcompatS : ∀ p q : S, d p.1 q.1 ≤ max (R p) (T q) := fun p q ↦ by
+    let R : S → ℝ := fun p ↦ ⨅ i : {i : I // x i = p.val}, r i.val
+    let T : S → ℝ := fun p ↦ ⨅ i : {i : I // x i = p.val}, s i.val
+    have hne : ∀ p : S, Nonempty {i : I // x i = p.val} := fun p ↦ let ⟨i, hi⟩ :=
+        p.property; ⟨⟨i, hi⟩⟩
+    have hBddR : ∀ p : S, BddBelow (Set.range fun i : {i : I // x i = p.val} ↦ r i.val) := fun _ ↦
+      ⟨0, Set.forall_mem_range.mpr fun i ↦ hr i.val⟩
+    have hBddT : ∀ p : S, BddBelow (Set.range fun i : {i : I // x i = p.val} ↦ s i.val) := fun _ ↦
+      ⟨0, Set.forall_mem_range.mpr fun i ↦ hs i.val⟩
+    have hR : ∀ p : S, 0 ≤ R p := fun p ↦ @le_ciInf _ _ _ (hne p) _ _ fun i ↦ hr i.val
+    have hT : ∀ p : S, 0 ≤ T p := fun p ↦ @le_ciInf _ _ _ (hne p) _ _ fun i ↦ hs i.val
+    have hcompatS : ∀ p q : S, d p.val q.val ≤ max (R p) (T q) := fun p q ↦ by
       by_contra! hgt
-      have hRlt : (⨅ i : {i : I // x i = p.1}, r i.1) < d p.1 q.1 :=
+      have hRlt : (⨅ i : {i : I // x i = p.val}, r i.val) < d p.val q.val :=
         hgt.trans_le' (le_max_left _ _)
-      have hTlt : (⨅ j : {j : I // x j = q.1}, s j.1) < d p.1 q.1 :=
+      have hTlt : (⨅ j : {j : I // x j = q.val}, s j.val) < d p.val q.val :=
         hgt.trans_le' (le_max_right _ _)
       have := hne p
       have := hne q
-      obtain ⟨i, hi⟩ := exists_lt_of_ciInf_lt (f := fun i : {i : I // x i = p.1} ↦ r i.1) hRlt
-      obtain ⟨j, hj⟩ := exists_lt_of_ciInf_lt (f := fun j : {j : I // x j = q.1} ↦ s j.1) hTlt
-      have hle := hcompat i.1 j.1
-      rw [i.2, j.2] at hle
+      obtain ⟨i, hi⟩ := exists_lt_of_ciInf_lt (f := fun i : {i : I // x i = p.val} ↦ r i.val) hRlt
+      obtain ⟨j, hj⟩ := exists_lt_of_ciInf_lt (f := fun j : {j : I // x j = q.val} ↦ s j.val) hTlt
+      have hle := hcompat i.val j.val
+      rw [i.property, j.property] at hle
       exact (max_lt hi hj).not_ge hle
-    obtain ⟨w, hw⟩ := hq (fun p : S ↦ p.1) R T ⟨hR, hT, hcompatS⟩
+    obtain ⟨w, hw⟩ := hq (fun p : S ↦ p.val) R T ⟨hR, hT, hcompatS⟩
     refine ⟨w, Set.mem_iInter.mpr fun i ↦ ?_⟩
     have hwp := Set.mem_iInter.mp hw ⟨x i, ⟨i, rfl⟩⟩
     rw [Set.mem_inter_iff, mem_closedForwardBall, mem_closedBackwardBall] at hwp ⊢
@@ -535,7 +538,7 @@ lemma bonsangueDist_eq_zero_of_le {x y : ℝ≥0} (h : x ≤ y) : bonsangueDist 
 $\mathbb{R}_{\ge 0}$. -/
 instance instIsT0UltraQuasiMetricBonsangueDist : IsT0UltraQuasiMetric bonsangueDist := by
   refine isT0UltraQuasiMetric_iff.mpr ⟨⟨⟨fun x y ↦ ?_, fun x ↦ ?_⟩, fun x y z ↦ ?_⟩, ?_⟩
-  · rw [bonsangueDist_apply]; split_ifs <;> [exact x.2; exact le_rfl]
+  · rw [bonsangueDist_apply]; split_ifs <;> [exact x.val_nonneg; exact le_rfl]
   · simp [bonsangueDist_apply]
   · by_cases hxz : z < x
     · rw [bonsangueDist_eq_of_lt hxz]
@@ -546,17 +549,17 @@ instance instIsT0UltraQuasiMetricBonsangueDist : IsT0UltraQuasiMetric bonsangueD
         exact le_trans (NNReal.coe_le_coe.mpr (le_of_not_gt hxy)) (le_max_right _ _)
     · rw [bonsangueDist_eq_zero_of_le (le_of_not_gt hxz)]
       refine le_max_of_le_left ?_
-      rw [bonsangueDist_apply]; split_ifs <;> [exact x.2; exact le_rfl]
+      rw [bonsangueDist_apply]; split_ifs <;> [exact x.val_nonneg; exact le_rfl]
   · intro x y hxy hyx
     by_contra hne
     rcases lt_trichotomy x y with hlt | heq | hgt
     · rw [bonsangueDist_eq_of_lt hlt] at hyx
       have hy0 : y = 0 := NNReal.coe_eq_zero.mp hyx
-      exact hlt.not_ge (hy0 ▸ x.2)
+      exact hlt.not_ge (hy0 ▸ x.val_nonneg)
     · exact hne heq
     · rw [bonsangueDist_eq_of_lt hgt] at hxy
       have hx0 : x = 0 := NNReal.coe_eq_zero.mp hxy
-      exact hgt.not_ge (hx0 ▸ y.2)
+      exact hgt.not_ge (hx0 ▸ y.val_nonneg)
 
 /-- Formula for the symmetrized distance of Bonsangue's space:
 $n^s(x, y) = \max(x, y)$ if $x \ne y$ and $0$ if $x = y$. -/
@@ -585,7 +588,7 @@ theorem isQSphericallyComplete_bonsangueDist : IsQSphericallyComplete bonsangueD
         rcases le_max_iff.mp hcomp with h1 | h2
         · exact False.elim (hi.not_ge h1)
         · exact h2.trans (le_max_right _ _)
-    have hw_nn : 0 ≤ sSup A := (x i₀).2.trans (le_csSup hBdd ⟨i₀, rfl, hi₀⟩)
+    have hw_nn : 0 ≤ sSup A := (x i₀).val_nonneg.trans (le_csSup hBdd ⟨i₀, rfl, hi₀⟩)
     let w : ℝ≥0 := ⟨sSup A, hw_nn⟩
     refine ⟨w, Set.mem_iInter.mpr fun i ↦ ?_⟩
     rw [Set.mem_inter_iff, mem_closedForwardBall, mem_closedBackwardBall]
@@ -626,7 +629,7 @@ theorem isQSphericallyComplete_bonsangueDist : IsQSphericallyComplete bonsangueD
       split_ifs
       · exact le_of_not_gt hi
       · exact hr i
-    · rw [bonsangueDist_eq_zero_of_le (x i).2]
+    · rw [bonsangueDist_eq_zero_of_le (x i).val_nonneg]
       exact hs i
 
 /-- Bonsangue's space $(\mathbb{R}_{\ge 0}, n)$ is bicomplete. -/

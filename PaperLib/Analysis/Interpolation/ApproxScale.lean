@@ -6,7 +6,20 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.NormedSpace.QuasiNormedGroup
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Contraction
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Density
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Lebesgue
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Bochner
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.ExponentialPartition
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.FiniteSum
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.KMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Matrix
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.PiLp
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Swap
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SimpleCore
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
@@ -55,6 +68,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   92 (1972), 217–262.
 * H. Triebel, *Interpolation Theory, Function Spaces, Differential Operators*, North-Holland,
   1978, §1.3 and §1.10.
+* Oleh Lopushansky, *Some exact constants for bilateral approximations in quasi-normed groups*,
+  arXiv:2405.09775 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -252,7 +267,7 @@ theorem sndToSum_injective : Function.Injective C.sndToSum := fun _ _ h ↦
 
 theorem exists_eq_fstToSum_add_sndToSum (u : C.SumType) :
     ∃ (a₀ : A₀) (a₁ : A₁), C.fstToSum a₀ + C.sndToSum a₁ = u := by
-  obtain ⟨a₀, a₁, h⟩ := C.mem_sumSubgroup_iff.mp u.2
+  obtain ⟨a₀, a₁, h⟩ := C.mem_sumSubgroup_iff.mp u.property
   exact ⟨a₀, a₁, Subtype.ext h⟩
 
 /-- The intersection subgroup `{(a₀, a₁) ∈ A₀ × A₁ | embed₀ a₀ = embed₁ a₁}`. -/
@@ -282,13 +297,13 @@ def interSnd : C.InterType →+ A₁ :=
   (AddMonoidHom.snd A₀ A₁).comp C.interSubgroup.subtype
 
 @[simp, grind =]
-theorem interFst_apply (x : C.InterType) : C.interFst x = x.1.1 := by rfl
+theorem interFst_apply (x : C.InterType) : C.interFst x = x.val.1 := by rfl
 
 @[simp, grind =]
-theorem interSnd_apply (x : C.InterType) : C.interSnd x = x.1.2 := by rfl
+theorem interSnd_apply (x : C.InterType) : C.interSnd x = x.val.2 := by rfl
 
 theorem embed₀_interFst (x : C.InterType) :
-    C.embed₀ (C.interFst x) = C.embed₁ (C.interSnd x) := x.2
+    C.embed₀ (C.interFst x) = C.embed₁ (C.interSnd x) := x.property
 
 theorem fstToSum_interFst (x : C.InterType) :
     C.fstToSum (C.interFst x) = C.sndToSum (C.interSnd x) :=
@@ -499,12 +514,12 @@ theorem countable_ne_eFunctionalStrict (u : C.SumType) :
     {t : ℝ | C.eFunctional t u ≠ C.eFunctionalStrict t u}.Countable := by
   classical
   let S : Set ℝ := {t : ℝ | C.eFunctional t u ≠ C.eFunctionalStrict t u}
-  have hlt : ∀ t : S, ennrealSquash (C.eFunctional t.1 u) <
-      ennrealSquash (C.eFunctionalStrict t.1 u) := fun ⟨t, ht⟩ ↦
+  have hlt : ∀ t : S, ennrealSquash (C.eFunctional t.val u) <
+      ennrealSquash (C.eFunctionalStrict t.val u) := fun ⟨t, ht⟩ ↦
     ennrealSquash_strictMono (lt_of_le_of_ne (C.eFunctional_le_eFunctionalStrict t u) ht)
   let q : S → ℚ := fun t ↦ (exists_rat_btwn (hlt t)).choose
-  have hq : ∀ t : S, ennrealSquash (C.eFunctional t.1 u) < (q t : ℝ) ∧
-      (q t : ℝ) < ennrealSquash (C.eFunctionalStrict t.1 u) :=
+  have hq : ∀ t : S, ennrealSquash (C.eFunctional t.val u) < (q t : ℝ) ∧
+      (q t : ℝ) < ennrealSquash (C.eFunctionalStrict t.val u) :=
     fun t ↦ (exists_rat_btwn (hlt t)).choose_spec
   have hinj : Function.Injective q := by
     intro ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩ heq
@@ -898,7 +913,7 @@ theorem kInfFunctional_eq_zero_iff (hsep : C.IsSeparated) {t : ℝ} (ht : 0 < t)
       tendsto_one_div_add_atTop_nhds_zero_nat
   have ht1 : Tendsto (fun n ↦ ‖a₁ n‖) atTop (𝓝 0) :=
     squeeze_zero (fun n ↦ C.quasi₁.norm_nonneg _) ha₁ tendsto_one_div_add_atTop_nhds_zero_nat
-  exact Subtype.ext (hsep a₀ a₁ u.1 (fun n ↦ congrArg Subtype.val (hu n)) ht0 ht1)
+  exact Subtype.ext (hsep a₀ a₁ u.val (fun n ↦ congrArg Subtype.val (hu n)) ht0 ht1)
 
 /-- Under `C.IsSeparated`, `kTwoFunctional t u = 0 ↔ u = 0` for every `0 < t`. -/
 theorem kTwoFunctional_eq_zero_iff (hsep : C.IsSeparated) {t : ℝ} (ht : 0 < t) {u : C.SumType} :

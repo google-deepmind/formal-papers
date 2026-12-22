@@ -200,7 +200,7 @@ private lemma exists_moment_rightInverse (n d : ℕ) :
   let B := multiIdxFinset n d
   let M : ({j : Fin n → ℤ // j ∈ Q} → ℂ) →ₗ[ℂ] EuclideanSpace ℂ {β : Fin n → ℕ // β ∈ B} :=
     { toFun := fun f ↦ WithLp.toLp 2 fun β ↦
-        ∑ j : {j : Fin n → ℤ // j ∈ Q}, MeasureTheory.latticeMultiPow j.1 β.1 * f j
+        ∑ j : {j : Fin n → ℤ // j ∈ Q}, MeasureTheory.latticeMultiPow j.val β.val * f j
       map_add' := fun f g ↦ by
         ext β
         simp only [WithLp.ofLp_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
@@ -223,7 +223,7 @@ private lemma exists_moment_rightInverse (n d : ℕ) :
       rw [EuclideanSpace.inner_eq_star_dotProduct] at h0
       simp only [dotProduct, M, LinearMap.coe_mk, AddHom.coe_mk, WithLp.ofLp_toLp] at h0
       have h0' : ∑ β : {β : Fin n → ℕ // β ∈ B},
-          c.ofLp β * star (MeasureTheory.latticeMultiPow j β.1) = 0 := by
+          c.ofLp β * star (MeasureTheory.latticeMultiPow j β.val) = 0 := by
         refine (Finset.sum_congr rfl fun β _ ↦ ?_).symm.trans h0
         congr 2
         rw [Finset.sum_eq_single ⟨j, hj⟩]
@@ -234,16 +234,16 @@ private lemma exists_moment_rightInverse (n d : ℕ) :
       simp only [map_sum, map_mul, map_zero, starRingEnd_apply, star_star] at hconj
       rw [← Finset.sum_attach (s := B)]
       refine (Finset.sum_congr rfl fun β _ ↦ ?_).trans hconj
-      simp [cFull, β.2]
+      simp [cFull, β.property]
     have hzero := latticeMultiPow_linear_indep n d cFull hvan
     apply hc_ne
     ext β
-    have hβ0 := hzero β.1 β.2
-    simp only [cFull, β.2, ↓reduceDIte, star_eq_zero] at hβ0
+    have hβ0 := hzero β.val β.property
+    simp only [cFull, β.property, ↓reduceDIte, star_eq_zero] at hβ0
     exact hβ0
   obtain ⟨Slin, hSlin⟩ := M.exists_rightInverse_of_surjective hrange
   let S : ((Fin n → ℕ) → ℂ) → (Fin n → ℤ) → ℂ := fun v j ↦
-    if hj : j ∈ Q then Slin (WithLp.toLp 2 fun β ↦ v β.1) ⟨j, hj⟩ else 0
+    if hj : j ∈ Q then Slin (WithLp.toLp 2 fun β ↦ v β.val) ⟨j, hj⟩ else 0
   let eB : {β : Fin n → ℕ // β ∈ B} → EuclideanSpace ℂ {β : Fin n → ℕ // β ∈ B} :=
     fun β ↦ WithLp.toLp 2 (Pi.single β (1 : ℂ))
   let Sbase : {β : Fin n → ℕ // β ∈ B} → {j : Fin n → ℤ // j ∈ Q} → ℂ :=
@@ -256,19 +256,19 @@ private lemma exists_moment_rightInverse (n d : ℕ) :
   · intro v β hβ
     have hcomp := congrArg
       (fun x : EuclideanSpace ℂ {β : Fin n → ℕ // β ∈ B} ↦ x.ofLp ⟨β, hβ⟩)
-      (LinearMap.comp_apply (f := M) (g := Slin) (x := WithLp.toLp 2 fun γ ↦ v γ.1) ▸
+      (LinearMap.comp_apply (f := M) (g := Slin) (x := WithLp.toLp 2 fun γ ↦ v γ.val) ▸
         congrArg
           (fun L : EuclideanSpace ℂ {β : Fin n → ℕ // β ∈ B} →ₗ[ℂ]
-            EuclideanSpace ℂ {β : Fin n → ℕ // β ∈ B} ↦ L (WithLp.toLp 2 fun γ ↦ v γ.1))
+            EuclideanSpace ℂ {β : Fin n → ℕ // β ∈ B} ↦ L (WithLp.toLp 2 fun γ ↦ v γ.val))
           hSlin)
     simp only [LinearMap.id_apply, M, LinearMap.coe_mk, AddHom.coe_mk, WithLp.ofLp_toLp] at hcomp
     rw [← Finset.sum_attach (s := Q)]
-    refine (Finset.sum_congr rfl fun j _ ↦ by simp [S, j.2]).trans hcomp
+    refine (Finset.sum_congr rfl fun j _ ↦ by simp [S, j.property]).trans hcomp
   · intro v j
     by_cases hj : j ∈ Q
     · simp only [S, hj, ↓reduceDIte]
-      have hdecomp : (WithLp.toLp 2 fun β : {β : Fin n → ℕ // β ∈ B} ↦ v β.1) =
-          ∑ β : {β : Fin n → ℕ // β ∈ B}, v β.1 • eB β := by
+      have hdecomp : (WithLp.toLp 2 fun β : {β : Fin n → ℕ // β ∈ B} ↦ v β.val) =
+          ∑ β : {β : Fin n → ℕ // β ∈ B}, v β.val • eB β := by
         ext γ
         simp only [eB, WithLp.ofLp_sum, Finset.sum_apply, WithLp.ofLp_smul,
           Pi.smul_apply, smul_eq_mul]
@@ -278,14 +278,14 @@ private lemma exists_moment_rightInverse (n d : ℕ) :
         · intro h; exact absurd (Finset.mem_univ _) h
       rw [hdecomp, map_sum, Finset.sum_apply]
       calc
-        ‖∑ β : {β : Fin n → ℕ // β ∈ B}, (Slin (v β.1 • eB β)) ⟨j, hj⟩‖
+        ‖∑ β : {β : Fin n → ℕ // β ∈ B}, (Slin (v β.val • eB β)) ⟨j, hj⟩‖
           ≤ ∑ β : {β : Fin n → ℕ // β ∈ B},
-              ‖(Slin (v β.1 • eB β)) ⟨j, hj⟩‖ := norm_sum_le _ _
+              ‖(Slin (v β.val • eB β)) ⟨j, hj⟩‖ := norm_sum_le _ _
         _ = ∑ β : {β : Fin n → ℕ // β ∈ B},
-              ‖v β.1‖ * ‖Sbase β ⟨j, hj⟩‖ := by
+              ‖v β.val‖ * ‖Sbase β ⟨j, hj⟩‖ := by
             refine Finset.sum_congr rfl fun β _ ↦ ?_
             rw [map_smul, Pi.smul_apply, smul_eq_mul, norm_mul]
-        _ ≤ ∑ β : {β : Fin n → ℕ // β ∈ B}, ‖v β.1‖ * C := by
+        _ ≤ ∑ β : {β : Fin n → ℕ // β ∈ B}, ‖v β.val‖ * C := by
             refine Finset.sum_le_sum fun β _ ↦ mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
             have h1 : ‖Sbase β ⟨j, hj⟩‖ ≤
                 ∑ k : {k : Fin n → ℤ // k ∈ Q}, ‖Sbase β k‖ :=

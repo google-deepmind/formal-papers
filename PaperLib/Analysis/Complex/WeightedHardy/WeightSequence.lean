@@ -42,6 +42,12 @@ $\sum_{n=0}^\infty |a_n|^2 \beta_n < \infty$ on `Metric.ball (0 : ℂ) 1`.
   regularity inclusions.
 * `Complex.hasPolynomialDecay_iff_kernel_tsum_le`,
   `Complex.IsSlowlyOscillating.exists_monotone_kernel_ratio_bound`: kernel series growth bounds.
+
+## References
+
+* Pascal Lefèvre, Daniel Li, Hervé Queffélec, Luis Rodríguez-Piazza, *Characterization of
+  weighted Hardy spaces on which all composition operators are bounded*, arXiv:2312.03482 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1063,7 +1069,7 @@ private lemma exp_neg_four_le_one_sub_inv_pow {k : ℕ} (hk : 2 ≤ k) :
     calc
       (1 + 1 / ((k : ℝ) - 1)) ^ (2 * k) ≤ (Real.exp (2 / (k : ℝ))) ^ (2 * k) :=
         pow_le_pow_left₀ (by positivity) hstep (2 * k)
-      _ = Real.exp (((2 * k : ℕ) : ℝ) * (2 / (k : ℝ))) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((2 * k : ℕ) : ℝ) * (2 / (k : ℝ))) := (Real.exp_natCast_mul _ _).symm
       _ = Real.exp 4 := by congr 1; push_cast; field_simp [hk_pos.ne']; ring
   rw [hrec, inv_pow, Real.exp_neg]
   exact inv_anti₀ (by positivity) hpow

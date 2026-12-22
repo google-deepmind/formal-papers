@@ -47,6 +47,11 @@ continuously differentiable maps between real Banach spaces, proven under standa
 * `LocalSurjectivity.exists_open_nhds_image_eq_of_contDiffOn`
 * `LocalSurjectivity.exists_localSurjectivity_real`
 * `LocalSurjectivity.exists_not_localSurjectivity_zero_deriv`
+
+## References
+
+* Bernd Kolar, Markus Schöberl, *Linearized Controllability Analysis of Semilinear Partial
+  Differential Equations*, arXiv:2005.12625 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndepNum
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
 public import Mathlib.Combinatorics.SimpleGraph.Extremal.TuranDensity
 
@@ -21,9 +20,10 @@ regime evaluation (`α ≥ 1 / (ℓ - 1)`), and triangle-free degree/edge bounds
 
 ## Main declarations
 
-* `SimpleGraph.cliqueFree_comap`, `SimpleGraph.indepNum_comap_sigma_fst_le`,
-  `SimpleGraph.two_mul_card_edgeFinset_comap_sigma_fst`:
-  clique-freeness, independence-number, and edge-count transfer along pullbacks and blow-ups.
+* `SimpleGraph.Iso.indepNum_eq`, `SimpleGraph.one_le_indepNum`, `SimpleGraph.cliqueFree_comap`,
+  `SimpleGraph.indepNum_comap_sigma_fst_le`, `SimpleGraph.two_mul_card_edgeFinset_comap_sigma_fst`:
+  isomorphism invariance, nonemptiness lower bound, clique-freeness, independence-number, and
+  edge-count transfer along pullbacks and blow-ups.
 * `SimpleGraph.ramseyTuranNumber`, `SimpleGraph.IsRamseyTuranExtremal`,
   `SimpleGraph.isRamseyTuranExtremal_iff_isExtremal`,
   `SimpleGraph.exists_isRamseyTuranExtremal_iff_exists`, `SimpleGraph.ramseyTuranDensity`,
@@ -39,6 +39,11 @@ regime evaluation (`α ≥ 1 / (ℓ - 1)`), and triangle-free degree/edge bounds
   `SimpleGraph.two_mul_ramseyTuranNumber_three_le`, `SimpleGraph.ramseyTuranDensity_three_le`,
   `SimpleGraph.not_exists_cliqueFree_three_indepNum_le_one_fin_three`,
   `SimpleGraph.ramseyTuranNumber_three_three_one`: triangle-free bounds and `(3, 1)` emptiness.
+
+## References
+
+* Tomasz Łuczak, Joanna Polcyn, Christian Reiher, *On the Ramsey-Turán density of triangles*,
+  arXiv:2001.11474 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,6 +56,32 @@ namespace SimpleGraph
 /-! ### 0. Pullbacks, Weighted Blow-Ups, and Isomorphism Invariance -/
 
 section ComapBlowup
+
+private lemma indepNum_le_of_embedding {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    [Finite W] (f : G ↪g H) : G.indepNum ≤ H.indepNum := by
+  classical
+  obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
+  have hind : H.IsIndepSet (s.map f.toEmbedding : Set W) := by
+    intro x hx y hy hxy
+    simp only [Finset.coe_map, Set.mem_image, Finset.mem_coe] at hx hy
+    obtain ⟨a, ha, rfl⟩ := hx
+    obtain ⟨b, hb, rfl⟩ := hy
+    rw [RelEmbedding.coe_toEmbedding, f.map_adj_iff]
+    exact hs.isIndepSet ha hb fun h ↦ hxy (by rw [h])
+  have h := hind.card_le_indepNum
+  rwa [Finset.card_map, hs.card_eq] at h
+
+/-- The independence number is invariant under graph isomorphisms. -/
+theorem Iso.indepNum_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    [Finite V] [Finite W] (e : G ≃g H) : G.indepNum = H.indepNum :=
+  le_antisymm (indepNum_le_of_embedding e.toEmbedding)
+    (indepNum_le_of_embedding e.symm.toEmbedding)
+
+/-- Every simple graph on a nonempty finite vertex type has independence number at least `1`. -/
+theorem one_le_indepNum {V : Type*} {G : SimpleGraph V} [Finite V] [Nonempty V] :
+    1 ≤ G.indepNum := by
+  rw [← cliqueNum_compl]
+  exact Nat.one_le_iff_ne_zero.2 Gᶜ.cliqueNum_ne_zero_of_finite
 
 /-- Pulling back a `K_ℓ`-free simple graph along any map `f : V → W` preserves `K_ℓ`-freeness. -/
 theorem cliqueFree_comap {V W : Type*} {H : SimpleGraph W} (f : V → W) {ℓ : ℕ}
@@ -180,7 +211,7 @@ theorem ramseyTuranNumber_le_iff {V : Type*} [Fintype V] {ℓ s m : ℕ} :
     G.CliqueFree ℓ ∧ G.indepNum ≤ s ∧ #G.edgeFinset = k}
   change sSup S ≤ m
   rcases S.eq_empty_or_nonempty with hemp | hne
-  · rw [hemp, csSup_empty, Nat.bot_eq_zero]; exact Nat.zero_le m
+  · rw [hemp, sSup_empty, Nat.bot_eq_zero]; exact Nat.zero_le m
   · refine csSup_le hne ?_; rintro _ ⟨G, _, hcf, hind, rfl⟩; exact h hcf hind
 
 /-- `m < ramseyTuranNumber ℓ (Fintype.card V) s` holds iff there exists a `K_ℓ`-free graph on `V`
@@ -194,7 +225,7 @@ theorem lt_ramseyTuranNumber_iff {V : Type*} [Fintype V] {ℓ s m : ℕ} :
     G.CliqueFree ℓ ∧ G.indepNum ≤ s ∧ #G.edgeFinset = k}
   change m < sSup S ↔ _
   rcases S.eq_empty_or_nonempty with hemp | hne
-  · rw [hemp, csSup_empty, Nat.bot_eq_zero]
+  · rw [hemp, sSup_empty, Nat.bot_eq_zero]
     exact ⟨fun h ↦ (Nat.not_lt_zero m h).elim, fun ⟨G, _, hcf, hind, _⟩ ↦
       (Set.eq_empty_iff_forall_notMem.mp hemp #G.edgeFinset
         ⟨G, inferInstance, hcf, hind, rfl⟩).elim⟩
@@ -226,7 +257,7 @@ theorem ramseyTuranNumber_eq_zero_of_not_exists {ℓ n s : ℕ}
   rw [ramseyTuranNumber_def, show {m : ℕ | ∃ G : SimpleGraph (Fin n), ∃ _ : DecidableRel G.Adj,
       G.CliqueFree ℓ ∧ G.indepNum ≤ s ∧ #G.edgeFinset = m} = ∅ from
     Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨G, _, hcf, hind, _⟩ ↦ h ⟨G, hcf, hind⟩,
-    csSup_empty, Nat.bot_eq_zero]
+    sSup_empty, Nat.bot_eq_zero]
 
 /-- For `ℓ = 0`, `ramseyTuranNumber 0 n s = 0` since no graph is `0`-clique-free. -/
 @[simp] theorem ramseyTuranNumber_zero_left (n s : ℕ) : ramseyTuranNumber 0 n s = 0 :=
@@ -339,11 +370,11 @@ private lemma card_fun_mem_subset {E : Type*} [Fintype E] [DecidableEq E] {M : �
   rw [← Fintype.card_subtype]
   let equivFun : {f : E → Fin M // ∀ e ∈ A, f e ∈ B} ≃
       (({e : E // e ∈ A} → {c : Fin M // c ∈ B}) × ({e : E // e ∉ A} → Fin M)) :=
-    { toFun := fun f ↦ (fun x ↦ ⟨f.1 x.1, f.2 x.1 x.2⟩, fun y ↦ f.1 y.1)
-      invFun := fun fg ↦ ⟨fun e ↦ if he : e ∈ A then (fg.1 ⟨e, he⟩).1 else fg.2 ⟨e, he⟩,
-        fun e he ↦ by simp [he, (fg.1 ⟨e, he⟩).2]⟩
+    { toFun := fun f ↦ (fun x ↦ ⟨f.val x.val, f.property x.val x.property⟩, fun y ↦ f.val y.val)
+      invFun := fun fg ↦ ⟨fun e ↦ if he : e ∈ A then (fg.1 ⟨e, he⟩).val else fg.2 ⟨e, he⟩,
+        fun e he ↦ by simp [he, (fg.1 ⟨e, he⟩).property]⟩
       left_inv := fun ⟨_, _⟩ ↦ by ext e; by_cases he : e ∈ A <;> simp [he]
-      right_inv := fun ⟨_, _⟩ ↦ by ext x <;> simp [x.2] }
+      right_inv := fun ⟨_, _⟩ ↦ by ext x <;> simp [x.property] }
   rw [Fintype.card_congr equivFun, Fintype.card_prod, Fintype.card_fun, Fintype.card_fun,
     Fintype.card_fin, Fintype.card_coe, Fintype.card_coe]; simp
 
@@ -356,12 +387,12 @@ private lemma exists_cliqueFree_three_of_params (n u M : ℕ) (hn4 : 4 ≤ n) (h
   let P2 : Finset (Finset (Fin n)) := (Finset.univ : Finset (Fin n)).powersetCard 2
   let T := {e : Finset (Fin n) // e ∈ P2}
   have hcardT : Fintype.card T = n.choose 2 := by simp [T, P2]
-  let edgeSub : Finset (Fin n) → Finset T := fun S ↦ {e : T | e.1 ⊆ S}
+  let edgeSub : Finset (Fin n) → Finset T := fun S ↦ {e : T | e.val ⊆ S}
   have hcard_edgeSub : ∀ S : Finset (Fin n), #(edgeSub S) = (#S).choose 2 := fun S ↦ by
     rw [← Finset.card_powersetCard 2 S]
-    refine Finset.card_bij (fun e _ ↦ e.1)
+    refine Finset.card_bij (fun e _ ↦ e.val)
       (fun e he ↦ Finset.mem_powersetCard.mpr
-        ⟨(Finset.mem_filter.mp he).2, (Finset.mem_powersetCard.mp e.2).2⟩)
+        ⟨(Finset.mem_filter.mp he).2, (Finset.mem_powersetCard.mp e.property).2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h) fun s hs ↦ ?_
     rcases Finset.mem_powersetCard.mp hs with ⟨hsS, hs2⟩
     exact ⟨⟨s, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ s, hs2⟩⟩,
@@ -412,7 +443,7 @@ private lemma exists_cliqueFree_three_of_params (n u M : ℕ) (hn4 : 4 ≤ n) (h
     simpa [U] using Finset.card_sdiff_add_card_eq_card (Finset.subset_univ D)
   set t : ℕ := #U
   let eU : Fin t ≃ {x : Fin n // x ∈ U} := (Fintype.equivFinOfCardEq (Fintype.card_coe U)).symm
-  let emb : Fin t ↪ Fin n := ⟨fun a ↦ (eU a).1, fun a b h ↦ eU.injective (Subtype.ext h)⟩
+  let emb : Fin t ↪ Fin n := ⟨fun a ↦ (eU a).val, fun a b h ↦ eU.injective (Subtype.ext h)⟩
   let F : SimpleGraph (Fin t) := G₀.comap emb
   refine ⟨t, by omega, F, fun S hS ↦ ?_, ?_⟩
   · rw [isNClique_iff] at hS
@@ -420,7 +451,7 @@ private lemma exists_cliqueFree_three_of_params (n u M : ℕ) (hn4 : 4 ≤ n) (h
       simp only [C3, P3, edgeSub, Finset.mem_filter, Finset.mem_powersetCard, Finset.mem_univ,
         true_and, Finset.card_map, Finset.mem_singleton]
       refine ⟨⟨Finset.subset_univ _, hS.2⟩, fun e he ↦ ?_⟩
-      obtain ⟨x, y, hxy, he_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp e.2).2
+      obtain ⟨x, y, hxy, he_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp e.property).2
       rcases Finset.mem_map.mp (he (he_eq ▸ Finset.mem_insert_self x {y})) with ⟨a, ha, rfl⟩
       rcases Finset.mem_map.mp
         (he (he_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self y))) with ⟨b, hb, rfl⟩
@@ -430,7 +461,7 @@ private lemma exists_cliqueFree_three_of_params (n u M : ℕ) (hn4 : 4 ≤ n) (h
     have hpick : pickV (S.map emb) ∈ S.map emb := by
       dsimp [pickV]; rw [dite_eq_left hne]; exact hne.choose_spec
     rcases Finset.mem_map.mp hpick with ⟨a, -, ha_eq⟩
-    have haU : emb a ∈ U := (eU a).2; rw [ha_eq] at haU
+    have haU : emb a ∈ U := (eU a).property; rw [ha_eq] at haU
     exact (Finset.mem_sdiff.mp haU).2 (Finset.mem_image_of_mem pickV hmem)
   · obtain ⟨I, hI, hcard⟩ := F.exists_isNIndepSet_indepNum; rw [← hcard]; by_contra! hge
     obtain ⟨S', hS'sub, hS'card⟩ :=
@@ -439,7 +470,7 @@ private lemma exists_cliqueFree_three_of_params (n u M : ℕ) (hn4 : 4 ≤ n) (h
       simp only [Iu, Pu, edgeSub, Finset.mem_filter, Finset.mem_powersetCard, Finset.mem_univ,
         true_and, Finset.mem_erase, ne_eq, and_true]
       refine ⟨⟨Finset.subset_univ S', hS'card⟩, fun e he hf0 ↦ ?_⟩
-      obtain ⟨x, y, hxy, he_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp e.2).2
+      obtain ⟨x, y, hxy, he_eq⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp e.property).2
       rcases Finset.mem_map.mp
         (hS'sub (he (he_eq ▸ Finset.mem_insert_self x {y}))) with ⟨a, ha, rfl⟩
       rcases Finset.mem_map.mp (hS'sub
@@ -907,7 +938,7 @@ theorem two_mul_ramseyTuranNumber_three_le (n s : ℕ) : 2 * ramseyTuranNumber 3
     G.CliqueFree 3 ∧ G.indepNum ≤ s ∧ #G.edgeFinset = m}
   change 2 * sSup S ≤ n * s
   rcases S.eq_empty_or_nonempty with hemp | hne
-  · rw [hemp, csSup_empty, Nat.bot_eq_zero, mul_zero]; exact Nat.zero_le _
+  · rw [hemp, sSup_empty, Nat.bot_eq_zero, mul_zero]; exact Nat.zero_le _
   · obtain ⟨G, _, hcf, hind, hsup⟩ := Nat.sSup_mem hne (bddAbove_ramseyTuranEdgeSet (Fin n) 3 s)
     rw [← hsup]; exact (two_mul_card_edgeFinset_le_card_mul_indepNum hcf).trans
       (by simpa using Nat.mul_le_mul_left n hind)

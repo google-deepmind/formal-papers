@@ -5,8 +5,10 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.MetricGraph.RealTreeExtension
+public import PaperLib.Analysis.Normed.LipschitzFreeP.PMetricSpace
+public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.MetricTree
 
+import PaperLib.Analysis.MetricGraph.RealTree
 import Mathlib.Algebra.BigOperators.Finsupp.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -18,18 +20,15 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 This module proves a quantitative Lipschitz extension theorem from arbitrary subsets of a real tree
 (`Metric.IsRealTree`) into any `p`-Banach space (`PaperLib.NormedSpace.IsPBanachSpace`,
-`0 < p ≤ 1`), with explicit Lipschitz factor
-`(2727 / 400 : ℝ) * (9 : ℝ) ^ (1 / p - 1) ≤ 7 * (12 : ℝ) ^ (1 / p - 1)`.
+`0 < p ≤ 1`), with explicit Lipschitz factor `(2727 / 400 : ℝ) * (9 : ℝ) ^ (1 / p - 1)`.
 
 ## Main results
 
 * `PaperLib.Metric.IsRealTree.exists_lipschitz_extension_pBanach_sharp`: every `L`-Lipschitz map
   from `S ⊆ T` into a `p`-Banach space `X` (`0 < p ≤ 1`) extends to `F : T → X` agreeing with `f`
   on `S` with global Lipschitz constant `(2727 / 400 : ℝ) * (9 : ℝ) ^ (1 / p - 1) * L`.
-* `PaperLib.Metric.IsRealTree.exists_lipschitz_extension_pBanach_bimaConst`: compatibility
-  corollary with constant `7 * (12 : ℝ) ^ (1 / p - 1) * L`.
-* `PaperLib.Metric.IsRealTree.bimaQuantitativeExtensionHypothesis`: compatibility bridge providing
-  `Metric.IsRealTree.BimaQuantitativeExtensionHypothesis.{u, v}`.
+* `PaperLib.Metric.IsRealTree.exists_lipschitz_extension_pBanach_bimaConst`: quantitative
+  corollary yielding the explicit global Lipschitz constant `7 * (12 : ℝ) ^ (1 / p - 1) * L`.
 
 ## Implementation notes
 
@@ -541,39 +540,39 @@ private lemma notMem_of_mem_metricSegment_compRoot {S : Set T} (hS_closed : IsCl
       dist_nonneg (x := compRoot S r₀ x) (y := z)])).symm
 
 private def compSetoid (S : Set T) : Setoid { z : T // z ∉ S } where
-  r x y := metricSegment T x.1 y.1 ∩ S = ∅
+  r x y := metricSegment T x.val y.val ∩ S = ∅
   iseqv := {
-    refl := fun x ↦ by rw [metricSegment_self, Set.singleton_inter_eq_empty]; exact x.2
+    refl := fun x ↦ by rw [metricSegment_self, Set.singleton_inter_eq_empty]; exact x.property
     symm := fun h ↦ by rwa [metricSegment_comm]
     trans := fun {x y z} hxy hyz ↦ by
       rw [Set.eq_empty_iff_forall_notMem]; intro w ⟨hw_seg, hwS⟩
-      rcases metricSegment_subset_union x.1 y.1 z.1 hw_seg with h1 | h2
+      rcases metricSegment_subset_union x.val y.val z.val hw_seg with h1 | h2
       · exact (Set.eq_empty_iff_forall_notMem.mp hxy) w ⟨h1, hwS⟩
       · exact (Set.eq_empty_iff_forall_notMem.mp hyz) w ⟨h2, hwS⟩ }
 
 private lemma compRoot_eq_of_rel {S : Set T} (hS_closed : IsClosed S) {r₀ : T} (hr₀ : r₀ ∈ S)
     {x y : { z : T // z ∉ S }} (hxy : (compSetoid S).r x y) :
-    compRoot S r₀ x.1 = compRoot S r₀ y.1 := by
+    compRoot S r₀ x.val = compRoot S r₀ y.val := by
   have hle_side : ∀ a b : { z : T // z ∉ S }, (compSetoid S).r a b →
-      dist r₀ (compRoot S r₀ a.1) ≤ dist r₀ (tripodMedian r₀ a.1 b.1) := fun a b hab ↦ by
+      dist r₀ (compRoot S r₀ a.val) ≤ dist r₀ (tripodMedian r₀ a.val b.val) := fun a b hab ↦ by
     by_contra! hlt
-    have hr_am := (mem_metricSegment_of_mem_of_dist_le (tripodMedian_mem_left r₀ a.1 b.1)
-      (compRoot_mem_metricSegment (S := S) r₀ a.1) hlt.le).2
+    have hr_am := (mem_metricSegment_of_mem_of_dist_le (tripodMedian_mem_left r₀ a.val b.val)
+      (compRoot_mem_metricSegment (S := S) r₀ a.val) hlt.le).2
     have h1 := mem_metricSegment_iff.mp hr_am
-    have h2 := mem_metricSegment_iff.mp (tripodMedian_mem_base r₀ a.1 b.1)
-    rw [dist_comm a.1 (tripodMedian r₀ a.1 b.1)] at h2
-    rw [dist_comm (compRoot S r₀ a.1) a.1,
-      dist_comm (tripodMedian r₀ a.1 b.1) (compRoot S r₀ a.1)] at h1
+    have h2 := mem_metricSegment_iff.mp (tripodMedian_mem_base r₀ a.val b.val)
+    rw [dist_comm a.val (tripodMedian r₀ a.val b.val)] at h2
+    rw [dist_comm (compRoot S r₀ a.val) a.val,
+      dist_comm (tripodMedian r₀ a.val b.val) (compRoot S r₀ a.val)] at h1
     exact (Set.eq_empty_iff_forall_notMem.mp hab) _
       ⟨mem_metricSegment_iff.mpr (by
-        linarith [dist_triangle (compRoot S r₀ a.1) (tripodMedian r₀ a.1 b.1) b.1,
-          dist_triangle a.1 (compRoot S r₀ a.1) b.1]), compRoot_mem hS_closed hr₀ a.1⟩
+        linarith [dist_triangle (compRoot S r₀ a.val) (tripodMedian r₀ a.val b.val) b.val,
+          dist_triangle a.val (compRoot S r₀ a.val) b.val]), compRoot_mem hS_closed hr₀ a.val⟩
   have hrx_le := hle_side x y hxy; have hry_le := hle_side y x ((compSetoid S).iseqv.symm hxy)
-  rw [tripodMedian_comm r₀ y.1 x.1] at hry_le
-  have h_rx_m := (mem_metricSegment_of_mem_of_dist_le (compRoot_mem_metricSegment (S := S) r₀ x.1)
-    (tripodMedian_mem_left r₀ x.1 y.1) hrx_le).1
-  have h_ry_m := (mem_metricSegment_of_mem_of_dist_le (compRoot_mem_metricSegment (S := S) r₀ y.1)
-    (tripodMedian_mem_right r₀ x.1 y.1) hry_le).1
+  rw [tripodMedian_comm r₀ y.val x.val] at hry_le
+  have h_rx_m := (mem_metricSegment_of_mem_of_dist_le (compRoot_mem_metricSegment (S := S) r₀ x.val)
+    (tripodMedian_mem_left r₀ x.val y.val) hrx_le).1
+  have h_ry_m := (mem_metricSegment_of_mem_of_dist_le (compRoot_mem_metricSegment (S := S) r₀ y.val)
+    (tripodMedian_mem_right r₀ x.val y.val) hry_le).1
   have hdist_le : ∀ {a b : T}, a ∈ S → a ∈ metricSegment T r₀ b →
       dist r₀ a ≤ dist r₀ (compRoot S r₀ b) := fun {a b} haS ha_seg ↦ by
     have hle_b : dist r₀ a ≤ dist r₀ b := by
@@ -581,22 +580,23 @@ private lemma compRoot_eq_of_rel {S : Set T} (hS_closed : IsClosed S) {r₀ : T}
     rw [dist_compRoot_eq hS_closed hr₀ b]; exact le_csSup ⟨dist r₀ b, fun _ ht ↦ ht.1.2⟩
       ⟨⟨dist_nonneg, hle_b⟩, by simpa [clampedRay_eq_of_mem ha_seg]⟩
   exact eq_of_mem_metricSegment_of_dist_eq h_rx_m h_ry_m (le_antisymm
-    (hdist_le (compRoot_mem hS_closed hr₀ x.1)
-      (metricSegment_trans_left (tripodMedian_mem_right r₀ x.1 y.1) h_rx_m))
-    (hdist_le (compRoot_mem hS_closed hr₀ y.1)
-      (metricSegment_trans_left (tripodMedian_mem_left r₀ x.1 y.1) h_ry_m)))
+    (hdist_le (compRoot_mem hS_closed hr₀ x.val)
+      (metricSegment_trans_left (tripodMedian_mem_right r₀ x.val y.val) h_rx_m))
+    (hdist_le (compRoot_mem hS_closed hr₀ y.val)
+      (metricSegment_trans_left (tripodMedian_mem_left r₀ x.val y.val) h_ry_m)))
 
 private lemma tripodMedian_compRoot_eq {S : Set T} (hS_closed : IsClosed S) {r₀ : T}
     (hr₀ : r₀ ∈ S) {x y : { z : T // z ∉ S }} (hxy : (compSetoid S).r x y) :
-    let r := compRoot S r₀ x.1; let m := tripodMedian r x.1 y.1
-    0 < dist r m ∧ m ∈ metricSegment T r x.1 ∧ m ∈ metricSegment T r y.1 ∧
-      m ∈ metricSegment T x.1 y.1 := by
-  let r := compRoot S r₀ x.1; let m := tripodMedian r x.1 y.1
-  have hm_base := tripodMedian_mem_base r x.1 y.1
+    let r := compRoot S r₀ x.val; let m := tripodMedian r x.val y.val
+    0 < dist r m ∧ m ∈ metricSegment T r x.val ∧ m ∈ metricSegment T r y.val ∧
+      m ∈ metricSegment T x.val y.val := by
+  let r := compRoot S r₀ x.val; let m := tripodMedian r x.val y.val
+  have hm_base := tripodMedian_mem_base r x.val y.val
   have hm_not : m ∉ S := fun hmS ↦ (Set.eq_empty_iff_forall_notMem.mp hxy) m ⟨hm_base, hmS⟩
   exact ⟨lt_of_le_of_ne dist_nonneg fun heq ↦ hm_not
-      (by have hrm : r = m := dist_eq_zero.mp heq.symm; exact hrm ▸ compRoot_mem hS_closed hr₀ x.1),
-    tripodMedian_mem_left r x.1 y.1, tripodMedian_mem_right r x.1 y.1, hm_base⟩
+      (by have hrm : r = m :=
+          dist_eq_zero.mp heq.symm; exact hrm ▸ compRoot_mem hS_closed hr₀ x.val),
+    tripodMedian_mem_left r x.val y.val, tripodMedian_mem_right r x.val y.val, hm_base⟩
 
 private noncomputable def compRep (S : Set T) (c : Quotient (compSetoid S)) :
     { z : T // z ∉ S } := Classical.choose (Quotient.exists_rep c)
@@ -623,9 +623,10 @@ variable {T : Type*} [MetricSpace T] [_root_.Metric.IsRealTree T]
 private noncomputable abbrev cRoot (E : TreeEnv T) (x : T) : T := compRoot E.S E.root x
 
 private noncomputable def rayPt (E : TreeEnv T) (x : OutPt E) (t : ℝ) : T :=
-  clampedRay (cRoot E x.1) x.1 t
+  clampedRay (cRoot E x.val) x.val t
 private lemma dist_compRoot_rayPt (E : TreeEnv T) (x : OutPt E) {t : ℝ}
-    (ht0 : 0 ≤ t) (htL : t ≤ dist (cRoot E x.1) x.1) : dist (cRoot E x.1) (rayPt E x t) = t := by
+    (ht0 : 0 ≤ t) (htL : t ≤ dist (cRoot E x.val) x.val) : dist (cRoot E x.val) (rayPt E x t) =
+        t := by
   rw [rayPt, dist_left_clampedRay, min_eq_right htL, max_eq_right ht0]
 private noncomputable def distProfile (E : TreeEnv T) (x : OutPt E) (t : ℝ) : ℝ :=
   infDist (rayPt E x t) E.S
@@ -637,7 +638,8 @@ private lemma abs_distProfile_sub_le (E : TreeEnv T) (x : OutPt E) (s t : ℝ) :
   have h2 : distProfile E x t ≤ distProfile E x s + dist (rayPt E x t) (rayPt E x s) :=
     infDist_le_infDist_add_dist
   rw [dist_comm (rayPt E x t) (rayPt E x s)] at h2
-  have hd : dist (rayPt E x s) (rayPt E x t) ≤ |s - t| := dist_clampedRay_le (cRoot E x.1) x.1 s t
+  have hd : dist (rayPt E x s) (rayPt E x t) ≤ |s - t| :=
+      dist_clampedRay_le (cRoot E x.val) x.val s t
   rw [abs_sub_le_iff]; exact ⟨by linarith, by linarith⟩
 
 private lemma continuous_distProfile (E : TreeEnv T) (x : OutPt E) : Continuous (distProfile E x) :=
@@ -645,48 +647,48 @@ private lemma continuous_distProfile (E : TreeEnv T) (x : OutPt E) : Continuous 
     simpa [Real.dist_eq] using abs_distProfile_sub_le E x s t).continuous
 private lemma rayPt_notMem (E : TreeEnv T) (x : OutPt E) {t : ℝ} (ht : 0 < t) :
     rayPt E x t ∉ E.S := by
-  by_cases hle : t ≤ dist (cRoot E x.1) x.1
+  by_cases hle : t ≤ dist (cRoot E x.val) x.val
   · exact notMem_of_mem_metricSegment_compRoot E.closed E.root_mem
       (clampedRay_mem_metricSegment _ _ _) fun heq ↦ ht.ne (by
         have hd := dist_compRoot_rayPt E x ht.le hle; rwa [heq, dist_self] at hd)
-  · rw [rayPt, clampedRay_of_dist_le _ _ (le_of_not_ge hle)]; exact x.2
+  · rw [rayPt, clampedRay_of_dist_le _ _ (le_of_not_ge hle)]; exact x.property
 private noncomputable abbrev rayOut (E : TreeEnv T) (x : OutPt E) {t : ℝ} (ht : 0 < t) : OutPt E :=
   ⟨rayPt E x t, rayPt_notMem E x ht⟩
 private lemma distProfile_pos (E : TreeEnv T) (x : OutPt E) {t : ℝ} (ht : 0 < t) :
     0 < distProfile E x t := (E.closed.notMem_iff_infDist_pos E.nonempty).mp (rayPt_notMem E x ht)
 private lemma distProfile_le_self (E : TreeEnv T) (x : OutPt E) {t : ℝ} (ht0 : 0 ≤ t)
-    (htL : t ≤ dist (cRoot E x.1) x.1) : distProfile E x t ≤ t :=
-  (infDist_le_dist_of_mem (compRoot_mem E.closed E.root_mem x.1)).trans_eq
+    (htL : t ≤ dist (cRoot E x.val) x.val) : distProfile E x t ≤ t :=
+  (infDist_le_dist_of_mem (compRoot_mem E.closed E.root_mem x.val)).trans_eq
     (by rw [dist_comm]; exact dist_compRoot_rayPt E x ht0 htL)
 
 private lemma rel_rayPt (E : TreeEnv T) (x : OutPt E) {t : ℝ} (ht : 0 < t) :
     (compSetoid E.S).r (rayOut E x ht) x := by
-  change metricSegment T (rayPt E x t) x.1 ∩ E.S = ∅
+  change metricSegment T (rayPt E x t) x.val ∩ E.S = ∅
   rw [Set.eq_empty_iff_forall_notMem]; intro w ⟨hw_seg, hwS⟩
-  let r := cRoot E x.1; have hrx : rayPt E x t ∈ metricSegment T r x.1 :=
-    clampedRay_mem_metricSegment r x.1 t
+  let r := cRoot E x.val; have hrx : rayPt E x t ∈ metricSegment T r x.val :=
+    clampedRay_mem_metricSegment r x.val t
   have hw_ne : w ≠ r := by
     rintro rfl; have hdt : 0 < dist r (rayPt E x t) := by
       rw [rayPt, dist_left_clampedRay, lt_max_iff]
-      exact Or.inr (lt_min (dist_compRoot_pos E.closed E.root_mem x.2) ht)
+      exact Or.inr (lt_min (dist_compRoot_pos E.closed E.root_mem x.property) ht)
     have h1 := mem_metricSegment_iff.mp hw_seg; have h2 := mem_metricSegment_iff.mp hrx
     rw [dist_comm (rayPt E x t) r] at h1; linarith
   exact notMem_of_mem_metricSegment_compRoot E.closed E.root_mem
     (metricSegment_trans_right hrx hw_seg) hw_ne hwS
 
 private lemma rayPt_subray_eq (E : TreeEnv T) (x : OutPt E) {a s : ℝ} (ha0 : 0 < a)
-    (haL : a ≤ dist (cRoot E x.1) x.1) (hsa : s ≤ a) :
+    (haL : a ≤ dist (cRoot E x.val) x.val) (hsa : s ≤ a) :
     rayPt E (rayOut E x ha0) s = rayPt E x s := by
   let y := rayOut E x ha0
-  have hr_eq : cRoot E y.1 = cRoot E x.1 :=
+  have hr_eq : cRoot E y.val = cRoot E x.val :=
     compRoot_eq_of_rel E.closed E.root_mem (rel_rayPt E x ha0)
-  have hdy : dist (cRoot E x.1) y.1 = a := dist_compRoot_rayPt E x ha0.le haL
+  have hdy : dist (cRoot E x.val) y.val = a := dist_compRoot_rayPt E x ha0.le haL
   rcases le_or_gt s 0 with hs0 | hs0
   · rw [rayPt, hr_eq, clampedRay_of_le_zero _ _ hs0, rayPt, clampedRay_of_le_zero _ _ hs0]
-  · have hseg_y : rayPt E y s ∈ metricSegment T (cRoot E x.1) y.1 :=
-      hr_eq ▸ clampedRay_mem_metricSegment (cRoot E y.1) y.1 s
+  · have hseg_y : rayPt E y s ∈ metricSegment T (cRoot E x.val) y.val :=
+      hr_eq ▸ clampedRay_mem_metricSegment (cRoot E y.val) y.val s
     refine eq_of_mem_metricSegment_of_dist_eq (metricSegment_trans_left
-      (clampedRay_mem_metricSegment (cRoot E x.1) x.1 a) hseg_y)
+      (clampedRay_mem_metricSegment (cRoot E x.val) x.val a) hseg_y)
       (clampedRay_mem_metricSegment _ _ s) ?_
     have h1 := dist_compRoot_rayPt E y hs0.le (by rw [hr_eq, hdy]; exact hsa)
     rw [hr_eq] at h1; rw [h1, dist_compRoot_rayPt E x hs0.le (hsa.trans haL)]
@@ -699,24 +701,24 @@ private lemma intervalIntegrable_inv_distProfile (E : TreeEnv T) (x : OutPt E) {
 
 private noncomputable def tauCoord (E : TreeEnv T) (x : OutPt E) : ℝ :=
   let x₀ := compRep E.S (Quotient.mk (compSetoid E.S) x)
-  let r := cRoot E x.1; let h_m := dist r (tripodMedian r x₀.1 x.1)
-  (∫ t in h_m..(dist r x.1), (distProfile E x t)⁻¹) -
-    (∫ t in h_m..(dist r x₀.1), (distProfile E x₀ t)⁻¹)
+  let r := cRoot E x.val; let h_m := dist r (tripodMedian r x₀.val x.val)
+  (∫ t in h_m..(dist r x.val), (distProfile E x t)⁻¹) -
+    (∫ t in h_m..(dist r x₀.val), (distProfile E x₀ t)⁻¹)
 
 private lemma tauCoord_congr (E : TreeEnv T) {x y : OutPt E} (h : x = y) :
     tauCoord E x = tauCoord E y := by subst h; rfl
 
 private lemma rayPt_eq_of_mem_tripodMedian (E : TreeEnv T) {x y : OutPt E}
-    (hreq : cRoot E x.1 = cRoot E y.1) {w : T} (hwx : w ∈ metricSegment T (cRoot E x.1) x.1)
-    (hwy : w ∈ metricSegment T (cRoot E x.1) y.1) {t : ℝ} (ht0 : 0 ≤ t)
-    (htw : t ≤ dist (cRoot E x.1) w) : rayPt E x t = rayPt E y t := by
-  let r := cRoot E x.1; have hrx : t ≤ dist r x.1 :=
-    htw.trans (by linarith [mem_metricSegment_iff.mp hwx, dist_nonneg (x := w) (y := x.1)])
-  have hry : t ≤ dist (cRoot E y.1) y.1 := by
+    (hreq : cRoot E x.val = cRoot E y.val) {w : T} (hwx : w ∈ metricSegment T (cRoot E x.val) x.val)
+    (hwy : w ∈ metricSegment T (cRoot E x.val) y.val) {t : ℝ} (ht0 : 0 ≤ t)
+    (htw : t ≤ dist (cRoot E x.val) w) : rayPt E x t = rayPt E y t := by
+  let r := cRoot E x.val; have hrx : t ≤ dist r x.val :=
+    htw.trans (by linarith [mem_metricSegment_iff.mp hwx, dist_nonneg (x := w) (y := x.val)])
+  have hry : t ≤ dist (cRoot E y.val) y.val := by
     rw [← hreq]; exact htw.trans
-      (by linarith [mem_metricSegment_iff.mp hwy, dist_nonneg (x := w) (y := y.1)])
+      (by linarith [mem_metricSegment_iff.mp hwy, dist_nonneg (x := w) (y := y.val)])
   have hx1 : rayPt E x t = pointAtDist r w ⟨t, ht0, htw⟩ :=
-    eq_of_mem_metricSegment_of_dist_eq (clampedRay_mem_metricSegment r x.1 t)
+    eq_of_mem_metricSegment_of_dist_eq (clampedRay_mem_metricSegment r x.val t)
       (metricSegment_trans_left hwx (pointAtDist_mem_metricSegment r w _))
       (by rw [dist_left_pointAtDist, dist_compRoot_rayPt E x ht0 hrx])
   have hy1 : rayPt E y t = pointAtDist r w ⟨t, ht0, htw⟩ := by
@@ -724,23 +726,24 @@ private lemma rayPt_eq_of_mem_tripodMedian (E : TreeEnv T) {x y : OutPt E}
       (by rw [hreq]; exact clampedRay_mem_metricSegment _ _ t)
       (metricSegment_trans_left hwy (pointAtDist_mem_metricSegment r w _)) ?_
     rw [dist_left_pointAtDist, show dist r (rayPt E y t) = t by
-      rw [show r = cRoot E y.1 from hreq]; exact dist_compRoot_rayPt E y ht0 hry]
+      rw [show r = cRoot E y.val from hreq]; exact dist_compRoot_rayPt E y ht0 hry]
   exact hx1.trans hy1.symm
 
 private lemma tauCoord_sub_eq_of_rel (E : TreeEnv T) {x y : OutPt E} (hxy : (compSetoid E.S).r x y)
     :
-    let r := cRoot E x.1; let w := tripodMedian r x.1 y.1
-    tauCoord E x - tauCoord E y = (∫ t in (dist r w)..(dist r x.1), (distProfile E x t)⁻¹) -
-      (∫ t in (dist r w)..(dist r y.1), (distProfile E y t)⁻¹) := by
+    let r := cRoot E x.val; let w := tripodMedian r x.val y.val
+    tauCoord E x - tauCoord E y = (∫ t in (dist r w)..(dist r x.val), (distProfile E x t)⁻¹) -
+      (∫ t in (dist r w)..(dist r y.val), (distProfile E y t)⁻¹) := by
   have hx₀_rep : Quotient.mk (compSetoid E.S) x = Quotient.mk (compSetoid E.S) y :=
     Quotient.sound hxy
   let x₀ := compRep E.S (Quotient.mk (compSetoid E.S) x)
   have hx₀_rel_x : (compSetoid E.S).r x₀ x := Quotient.exact (compRep_spec E.S _)
   have hx₀_rel_y := (compSetoid E.S).iseqv.trans hx₀_rel_x hxy
-  have hrx_y : cRoot E x.1 = cRoot E y.1 := compRoot_eq_of_rel E.closed E.root_mem hxy
-  have hrx_0 : cRoot E x.1 = cRoot E x₀.1 := (compRoot_eq_of_rel E.closed E.root_mem hx₀_rel_x).symm
-  let r := cRoot E x.1; let m_x := tripodMedian r x₀.1 x.1
-  let m_y := tripodMedian r x₀.1 y.1; let w := tripodMedian r x.1 y.1
+  have hrx_y : cRoot E x.val = cRoot E y.val := compRoot_eq_of_rel E.closed E.root_mem hxy
+  have hrx_0 : cRoot E x.val = cRoot E x₀.val :=
+      (compRoot_eq_of_rel E.closed E.root_mem hx₀_rel_x).symm
+  let r := cRoot E x.val; let m_x := tripodMedian r x₀.val x.val
+  let m_y := tripodMedian r x₀.val y.val; let w := tripodMedian r x.val y.val
   have hmx_pos : 0 < dist r m_x := by
     simpa [r, m_x, ← hrx_0] using (tripodMedian_compRoot_eq E.closed E.root_mem hx₀_rel_x).1
   have hmy_pos : 0 < dist r m_y := by
@@ -748,26 +751,26 @@ private lemma tauCoord_sub_eq_of_rel (E : TreeEnv T) {x y : OutPt E} (hxy : (com
   have hw_pos : 0 < dist r w := (tripodMedian_compRoot_eq E.closed E.root_mem hxy).1
   let d := min (dist r m_x) (min (dist r m_y) (dist r w))
   have hd_pos : 0 < d := lt_min hmx_pos (lt_min hmy_pos hw_pos)
-  have hpref : ∀ {a b : OutPt E} (hrab : cRoot E a.1 = cRoot E b.1) {u : T},
-      u ∈ metricSegment T (cRoot E a.1) a.1 → u ∈ metricSegment T (cRoot E a.1) b.1 →
-      d ≤ dist (cRoot E a.1) u → ∫ t in d..(dist (cRoot E a.1) u), (distProfile E a t)⁻¹ =
-        ∫ t in d..(dist (cRoot E a.1) u), (distProfile E b t)⁻¹ :=
+  have hpref : ∀ {a b : OutPt E} (hrab : cRoot E a.val = cRoot E b.val) {u : T},
+      u ∈ metricSegment T (cRoot E a.val) a.val → u ∈ metricSegment T (cRoot E a.val) b.val →
+      d ≤ dist (cRoot E a.val) u → ∫ t in d..(dist (cRoot E a.val) u), (distProfile E a t)⁻¹ =
+        ∫ t in d..(dist (cRoot E a.val) u), (distProfile E b t)⁻¹ :=
     fun {a b} hrab {u} hua hub hdu ↦ intervalIntegral.integral_congr fun t ht ↦ by
       rw [Set.uIcc_of_le hdu] at ht; dsimp only [distProfile]
       rw [rayPt_eq_of_mem_tripodMedian E hrab hua hub (hd_pos.le.trans ht.1) ht.2]
-  have h_pref_x0 := hpref hrx_0 (tripodMedian_mem_right r x₀.1 x.1)
-    (tripodMedian_mem_left r x₀.1 x.1) (min_le_left _ _)
+  have h_pref_x0 := hpref hrx_0 (tripodMedian_mem_right r x₀.val x.val)
+    (tripodMedian_mem_left r x₀.val x.val) (min_le_left _ _)
   have h_pref_y0 := hpref (hrx_y.symm.trans hrx_0)
-    (by simpa only [← hrx_y] using tripodMedian_mem_right r x₀.1 y.1)
-    (by simpa only [← hrx_y] using tripodMedian_mem_left r x₀.1 y.1)
+    (by simpa only [← hrx_y] using tripodMedian_mem_right r x₀.val y.val)
+    (by simpa only [← hrx_y] using tripodMedian_mem_left r x₀.val y.val)
     (by simpa only [← hrx_y] using (min_le_right _ _).trans (min_le_left _ _))
-  have h_pref_xy := hpref hrx_y (tripodMedian_mem_left r x.1 y.1)
-    (tripodMedian_mem_right r x.1 y.1) ((min_le_right _ _).trans (min_le_right _ _))
-  have hx_pos := dist_compRoot_pos E.closed E.root_mem x.2
-  have hy_pos : 0 < dist r y.1 := by
-    rw [show r = cRoot E y.1 from hrx_y]; exact dist_compRoot_pos E.closed E.root_mem y.2
-  have h0_pos : 0 < dist r x₀.1 := by
-    rw [show r = cRoot E x₀.1 from hrx_0]; exact dist_compRoot_pos E.closed E.root_mem x₀.2
+  have h_pref_xy := hpref hrx_y (tripodMedian_mem_left r x.val y.val)
+    (tripodMedian_mem_right r x.val y.val) ((min_le_right _ _).trans (min_le_right _ _))
+  have hx_pos := dist_compRoot_pos E.closed E.root_mem x.property
+  have hy_pos : 0 < dist r y.val := by
+    rw [show r = cRoot E y.val from hrx_y]; exact dist_compRoot_pos E.closed E.root_mem y.property
+  have h0_pos : 0 < dist r x₀.val := by
+    rw [show r = cRoot E x₀.val from hrx_0]; exact dist_compRoot_pos E.closed E.root_mem x₀.property
   have hsplit := fun z {a b} (ha : 0 < a) (hb : 0 < b) ↦
     intervalIntegral.integral_add_adjacent_intervals
       (intervalIntegrable_inv_distProfile E z hd_pos ha)
@@ -780,38 +783,41 @@ private lemma tauCoord_sub_eq_of_rel (E : TreeEnv T) {x y : OutPt E} (hxy : (com
   simp_rw [← hrx_y] at h_pref_y0 ⊢; linarith
 
 private noncomputable def phi (E : TreeEnv T) (x : OutPt E) (t : ℝ) : ℝ :=
-  tauCoord E x + ∫ s in (dist (cRoot E x.1) x.1)..t, (distProfile E x s)⁻¹
+  tauCoord E x + ∫ s in (dist (cRoot E x.val) x.val)..t, (distProfile E x s)⁻¹
 private lemma phi_self (E : TreeEnv T) (x : OutPt E) :
-    phi E x (dist (cRoot E x.1) x.1) = tauCoord E x := by simp [phi]
+    phi E x (dist (cRoot E x.val) x.val) = tauCoord E x := by simp [phi]
 private lemma phi_sub_phi (E : TreeEnv T) (x : OutPt E) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     phi E x b - phi E x a = ∫ s in a..b, (distProfile E x s)⁻¹ := by
   have := intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_inv_distProfile E x (dist_compRoot_pos E.closed E.root_mem x.2) ha)
+    (intervalIntegrable_inv_distProfile E x (dist_compRoot_pos E.closed E.root_mem x.property) ha)
     (intervalIntegrable_inv_distProfile E x ha hb); dsimp only [phi]; linarith
 
 private lemma tauCoord_rayPt (E : TreeEnv T) (x : OutPt E) {t : ℝ} (ht0 : 0 < t)
-    (htL : t ≤ dist (cRoot E x.1) x.1) : tauCoord E (rayOut E x ht0) = phi E x t := by
-  let y := rayOut E x ht0; let r := cRoot E x.1
-  have hr_eq : cRoot E y.1 = r := compRoot_eq_of_rel E.closed E.root_mem (rel_rayPt E x ht0)
-  have hdy : dist r y.1 = t := dist_compRoot_rayPt E x ht0.le htL
-  have hwy : tripodMedian r y.1 x.1 = y.1 := eq_of_mem_metricSegment_of_dist_eq
-    (tripodMedian_mem_left r y.1 x.1) (right_mem_metricSegment r y.1) (by
-      have h : dist r y.1 + dist y.1 x.1 = dist r x.1 :=
-        mem_metricSegment_iff.mp (clampedRay_mem_metricSegment r x.1 t)
+    (htL : t ≤ dist (cRoot E x.val) x.val) : tauCoord E (rayOut E x ht0) = phi E x t := by
+  let y := rayOut E x ht0; let r := cRoot E x.val
+  have hr_eq : cRoot E y.val = r := compRoot_eq_of_rel E.closed E.root_mem (rel_rayPt E x ht0)
+  have hdy : dist r y.val = t := dist_compRoot_rayPt E x ht0.le htL
+  have hwy : tripodMedian r y.val x.val = y.val := eq_of_mem_metricSegment_of_dist_eq
+    (tripodMedian_mem_left r y.val x.val) (right_mem_metricSegment r y.val) (by
+      have h : dist r y.val + dist y.val x.val = dist r x.val :=
+        mem_metricSegment_iff.mp (clampedRay_mem_metricSegment r x.val t)
       rw [dist_tripodMedian_left]; linarith)
   have hsub := tauCoord_sub_eq_of_rel E (rel_rayPt E x ht0)
   dsimp only at hsub
   change tauCoord E y - tauCoord E x =
-    (∫ s in dist (cRoot E y.1) (tripodMedian (cRoot E y.1) y.1 x.1)..dist (cRoot E y.1) y.1,
+    (∫ s in dist (cRoot E y.val) (tripodMedian (cRoot E y.val) y.val x.val)..dist
+        (cRoot E y.val) y.val,
       (distProfile E y s)⁻¹) -
-    (∫ s in dist (cRoot E y.1) (tripodMedian (cRoot E y.1) y.1 x.1)..dist (cRoot E y.1) x.1,
+    (∫ s in dist (cRoot E y.val) (tripodMedian (cRoot E y.val) y.val x.val)..dist
+        (cRoot E y.val) x.val,
       (distProfile E x s)⁻¹) at hsub
   rw [hr_eq, hwy, hdy, intervalIntegral.integral_same, zero_sub] at hsub
-  rw [phi, intervalIntegral.integral_symm t (dist r x.1)]; linarith
+  rw [phi, intervalIntegral.integral_symm t (dist r x.val)]; linarith
 
 private lemma hasDerivAt_phi (E : TreeEnv T) (x : OutPt E) {t : ℝ} (ht : 0 < t) :
     HasDerivAt (phi E x) (distProfile E x t)⁻¹ t := by
-  have hint := intervalIntegrable_inv_distProfile E x (dist_compRoot_pos E.closed E.root_mem x.2) ht
+  have hint := intervalIntegrable_inv_distProfile E x
+      (dist_compRoot_pos E.closed E.root_mem x.property) ht
   have hcont_on : ContinuousOn (fun s ↦ (distProfile E x s)⁻¹) (Set.Ioi 0) := fun s hs ↦
     ((continuous_distProfile E x).continuousAt.inv₀ (distProfile_pos E x hs).ne').continuousWithinAt
   exact (intervalIntegral.integral_hasDerivAt_right hint
@@ -864,8 +870,8 @@ private lemma distProfile_le_exp_mul (E : TreeEnv T) (x : OutPt E) {a b : ℝ} (
   linarith [(abs_le.mp hlip).2, sub_le_exp_sub_mul_distProfile E x ha hab]
 
 private lemma existsUnique_phi_eq (E : TreeEnv T) (x : OutPt E) {σ : ℝ} (hσ : σ ≤ tauCoord E x) :
-    ∃! t ∈ Set.Ioc 0 (dist (cRoot E x.1) x.1), phi E x t = σ := by
-  let Lx := dist (cRoot E x.1) x.1; have hLx := dist_compRoot_pos E.closed E.root_mem x.2
+    ∃! t ∈ Set.Ioc 0 (dist (cRoot E x.val) x.val), phi E x t = σ := by
+  let Lx := dist (cRoot E x.val) x.val; have hLx := dist_compRoot_pos E.closed E.root_mem x.property
   let a := min (Lx / 2) (Lx * Real.exp (σ - tauCoord E x - 1))
   have ha0 : 0 < a := lt_min (by positivity) (mul_pos hLx (Real.exp_pos _))
   have haL : a ≤ Lx := (min_le_left _ _).trans (by linarith)
@@ -893,7 +899,7 @@ private lemma existsUnique_phi_eq (E : TreeEnv T) (x : OutPt E) {σ : ℝ} (hσ 
 private noncomputable def ancTauTime (E : TreeEnv T) (x : OutPt E) (σ : ℝ)
     (hσ : σ ≤ tauCoord E x) : ℝ := (existsUnique_phi_eq E x hσ).choose
 private lemma ancTauTime_mem (E : TreeEnv T) (x : OutPt E) {σ : ℝ} (hσ : σ ≤ tauCoord E x) :
-    ancTauTime E x σ hσ ∈ Set.Ioc 0 (dist (cRoot E x.1) x.1) :=
+    ancTauTime E x σ hσ ∈ Set.Ioc 0 (dist (cRoot E x.val) x.val) :=
   (existsUnique_phi_eq E x hσ).choose_spec.1.1
 private lemma phi_ancTauTime (E : TreeEnv T) (x : OutPt E) {σ : ℝ} (hσ : σ ≤ tauCoord E x) :
     phi E x (ancTauTime E x σ hσ) = σ := (existsUnique_phi_eq E x hσ).choose_spec.1.2
@@ -901,12 +907,13 @@ private noncomputable def ancTau (E : TreeEnv T) (x : OutPt E) (σ : ℝ)
     (hσ : σ ≤ tauCoord E x) : OutPt E := rayOut E x (ancTauTime_mem E x hσ).1
 
 private lemma ancTau_eq_of_rayPt (E : TreeEnv T) (x : OutPt E) {a : ℝ} (ha0 : 0 < a)
-    (haL : a ≤ dist (cRoot E x.1) x.1) {σ : ℝ} (hσy : σ ≤ tauCoord E (rayOut E x ha0))
+    (haL : a ≤ dist (cRoot E x.val) x.val) {σ : ℝ} (hσy : σ ≤ tauCoord E (rayOut E x ha0))
     (hσx : σ ≤ tauCoord E x) : ancTau E x σ hσx = ancTau E (rayOut E x ha0) σ hσy := by
   let y := rayOut E x ha0
-  have hr_eq : cRoot E y.1 = cRoot E x.1 :=
+  have hr_eq : cRoot E y.val = cRoot E x.val :=
     compRoot_eq_of_rel E.closed E.root_mem (rel_rayPt E x ha0)
-  have hdy : dist (cRoot E y.1) y.1 = a := by rw [hr_eq]; exact dist_compRoot_rayPt E x ha0.le haL
+  have hdy : dist (cRoot E y.val) y.val = a := by
+      rw [hr_eq]; exact dist_compRoot_rayPt E x ha0.le haL
   let ty := ancTauTime E y σ hσy; have hty_mem := ancTauTime_mem E y hσy; rw [hdy] at hty_mem
   have hty_le := hty_mem.2.trans haL; have huy : rayOut E x hty_mem.1 = rayOut E y hty_mem.1 :=
     Subtype.ext (rayPt_subray_eq E x ha0 haL hty_mem.2).symm
@@ -973,20 +980,20 @@ private lemma threeAtom_isProb {T : Type*} (a₀ a₁ a₂ : T) {w : ℝ} (hw0 :
     IsProb (threeAtom a₀ a₁ a₂ w) := by
   classical
   refine ⟨fun _ ↦ by
-    simp only [threeAtom, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+    simp only [threeAtom, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul, Finsupp.single_apply]; split_ifs <;> linarith, ?_⟩
   rw [Finset.sum_subset (threeAtom_support_subset a₀ a₁ a₂ w) fun _ _ hz ↦
     Finsupp.notMem_support_iff.mp hz]
   have hs : ∀ a ∈ ({a₀, a₁, a₂} : Finset T),
       ∑ z ∈ ({a₀, a₁, a₂} : Finset T), Finsupp.single a (1 : ℝ) z = 1 := fun a ha ↦ by
-    simp [Finsupp.single_apply, Finset.sum_ite_eq, ha]
-  simp only [threeAtom, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+    simp [Finsupp.single_apply, ha]
+  simp only [threeAtom, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
     smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum, hs a₀ (by simp), hs a₁ (by simp),
     hs a₂ (by simp)]; ring
 
 private lemma threeAtom_endpoint_match {T : Type*} (a₀ a₁ a₂ a₃ : T) :
     threeAtom a₁ a₂ a₃ 0 = threeAtom a₀ a₁ a₂ 1 := by
-  ext; simp only [threeAtom, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+  ext; simp only [threeAtom, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
     smul_eq_mul]; ring
 
 private lemma sum_single_prod_left {T : Type*} (A : Finset T) {u v : T} (hv : v ∈ A) (a : T) :
@@ -1012,7 +1019,7 @@ private lemma w1Dist_threeAtom_le {T : Type*} [PseudoMetricSpace T] (a₀ a₁ a
     (1 / 2 : ℝ) • Finsupp.single (a₁, a₁) 1 + (w₁ / 2) • Finsupp.single (a₂, a₂) 1
   have ⟨h0, h1, h2⟩ : a₀ ∈ A ∧ a₁ ∈ A ∧ a₂ ∈ A := by simp [A]
   have hπ0 : ∀ p, 0 ≤ π p := fun _ ↦ by
-    simp only [π, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [π, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       Finsupp.single_apply]; split_ifs <;> linarith
   have hπ_supp : π.support ⊆ A ×ˢ A := fun p hp ↦ by
     have hne := Finsupp.mem_support_iff.mp hp; by_contra hnot
@@ -1021,11 +1028,11 @@ private lemma w1Dist_threeAtom_le {T : Type*} [PseudoMetricSpace T] (a₀ a₁ a
     exact hne (by simp [π, hn _ h0 _ h0, hn _ h0 _ h2, hn _ h1 _ h1, hn _ h2 _ h2])
   have hπ : IsCoupling (threeAtom a₀ a₁ a₂ w₁) (threeAtom a₀ a₁ a₂ w₂) π :=
     isCoupling_of_subset_product hπ0 hπ_supp (fun _ ↦ by
-      simp only [π, threeAtom, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+      simp only [π, threeAtom, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
         smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum]
       iterate 4 rw [sum_single_prod_left A (by simp [A])]
       ring) (fun _ ↦ by
-      simp only [π, threeAtom, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+      simp only [π, threeAtom, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
         smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum]
       iterate 4 rw [sum_single_prod_right A (by simp [A])]
       ring)
@@ -1037,7 +1044,7 @@ private lemma w1Dist_threeAtom_le {T : Type*} [PseudoMetricSpace T] (a₀ a₁ a
           fun u hu v hv ↦ by
       rw [Finset.sum_eq_single (u, v) (fun _ _ hp ↦ by rw [Finsupp.single_eq_of_ne hp, zero_mul])
         (fun h ↦ absurd (Finset.mem_product.mpr ⟨hu, hv⟩) h), Finsupp.single_eq_same, one_mul]
-    simp only [π, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [π, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
       add_mul, mul_assoc, Finset.sum_add_distrib, ← Finset.mul_sum,
       ht _ h0 _ h0, ht _ h0 _ h2, ht _ h1 _ h1, ht _ h2 _ h2, dist_self]; ring
   exact (w1Dist_le_couplingCost hπ).trans_eq hcost
@@ -1047,14 +1054,14 @@ section SharpMeasure
 variable {T : Type*} [MetricSpace T]
 
 private lemma nearPt_spec (E : TreeEnv T) (u : OutPt E) :
-    ∃ y ∈ E.S, dist u.1 y < (1 + 1 / 100 : ℝ) * infDist u.1 E.S :=
+    ∃ y ∈ E.S, dist u.val y < (1 + 1 / 100 : ℝ) * infDist u.val E.S :=
   (infDist_lt_iff E.nonempty).mp
-    (by linarith [(E.closed.notMem_iff_infDist_pos E.nonempty).mp u.2])
+    (by linarith [(E.closed.notMem_iff_infDist_pos E.nonempty).mp u.property])
 private noncomputable def nearPt (E : TreeEnv T) (u : OutPt E) : T := (nearPt_spec E u).choose
 private lemma nearPt_mem (E : TreeEnv T) (u : OutPt E) : nearPt E u ∈ E.S :=
   (nearPt_spec E u).choose_spec.1
 private lemma dist_nearPt_le (E : TreeEnv T) (u : OutPt E) :
-    dist u.1 (nearPt E u) ≤ (1 + 1 / 100 : ℝ) * infDist u.1 E.S :=
+    dist u.val (nearPt E u) ≤ (1 + 1 / 100 : ℝ) * infDist u.val E.S :=
   (nearPt_spec E u).choose_spec.2.le
 
 variable [_root_.Metric.IsRealTree T]
@@ -1144,7 +1151,7 @@ private lemma sharpMeas_eq_threeAtom_of_Icc (E : TreeEnv T) {x : T} (hx : x ∉ 
     exact threeAtom_endpoint_match _ _ _ _
 
 private lemma sharpAtom_eq_of_rayPt (E : TreeEnv T) {x : OutPt E} {a : ℝ} (ha0 : 0 < a)
-    (haL : a ≤ dist (cRoot E x.1) x.1) {m : ℤ}
+    (haL : a ≤ dist (cRoot E x.val) x.val) {m : ℤ}
     (hmy : (m : ℝ) * alphaConst ≤ tauCoord E (rayOut E x ha0))
     (hmx : (m : ℝ) * alphaConst ≤ tauCoord E x) :
     sharpAtom E x m hmx = sharpAtom E (rayOut E x ha0) m hmy := by
@@ -1153,25 +1160,25 @@ private lemma sharpAtom_eq_of_rayPt (E : TreeEnv T) {x : OutPt E} {a : ℝ} (ha0
 private lemma dist_nearPt_ancTau_and_rayPt (E : TreeEnv T) (x : OutPt E) {σ : ℝ}
     (hσ : σ ≤ tauCoord E x) {t : ℝ} (ht_le : ancTauTime E x σ hσ ≤ t) :
     let z := ancTau E x σ hσ
-    dist (nearPt E z) z.1 ≤ (1 + 1 / 100 : ℝ) * Real.exp (phi E x t - σ) * distProfile E x t ∧
-      dist z.1 (rayPt E x t) ≤ (Real.exp (phi E x t - σ) - 1) * distProfile E x t := by
+    dist (nearPt E z) z.val ≤ (1 + 1 / 100 : ℝ) * Real.exp (phi E x t - σ) * distProfile E x t ∧
+      dist z.val (rayPt E x t) ≤ (Real.exp (phi E x t - σ) - 1) * distProfile E x t := by
   intro z; let tz := ancTauTime E x σ hσ; have hm := ancTauTime_mem E x hσ
-  have h1 : dist (nearPt E z) z.1 ≤ (1 + 1 / 100 : ℝ) * distProfile E x tz := by
+  have h1 : dist (nearPt E z) z.val ≤ (1 + 1 / 100 : ℝ) * distProfile E x tz := by
     rw [dist_comm]; exact dist_nearPt_le E z
   have h2 := distProfile_le_exp_mul E x hm.1 ht_le
   have h3 := sub_le_exp_sub_mul_distProfile E x hm.1 ht_le; rw [phi_ancTauTime] at h2 h3
-  have hzt : dist z.1 (rayPt E x t) ≤ t - tz :=
-    (dist_clampedRay_le (cRoot E x.1) x.1 tz t).trans_eq (by
+  have hzt : dist z.val (rayPt E x t) ≤ t - tz :=
+    (dist_clampedRay_le (cRoot E x.val) x.val tz t).trans_eq (by
       rw [abs_of_nonpos (sub_nonpos.mpr ht_le), neg_sub])
   exact ⟨h1.trans ((mul_le_mul_of_nonneg_left h2 (by norm_num)).trans_eq (by ring)), hzt.trans h3⟩
 
 private lemma w1Dist_sharpMeas_single_interval (E : TreeEnv T) (x : OutPt E) {a : ℝ} (ha0 : 0 < a)
-    (haL : a ≤ dist (cRoot E x.1) x.1) {k : ℤ}
+    (haL : a ≤ dist (cRoot E x.val) x.val) {k : ℤ}
     (hlo : (k : ℝ) * alphaConst ≤ tauCoord E (rayOut E x ha0))
     (hhi : tauCoord E x ≤ ((k + 1 : ℤ) : ℝ) * alphaConst) :
-    w1Dist (sharpMeas E (rayPt E x a)) (sharpMeas E x.1) ≤
-      (2727 / 400 : ℝ) * (dist (cRoot E x.1) x.1 - a) := by
-  let b := dist (cRoot E x.1) x.1; let y := rayOut E x ha0
+    w1Dist (sharpMeas E (rayPt E x a)) (sharpMeas E x.val) ≤
+      (2727 / 400 : ℝ) * (dist (cRoot E x.val) x.val - a) := by
+  let b := dist (cRoot E x.val) x.val; let y := rayOut E x ha0
   let σ₀ := (k : ℝ) * alphaConst; let σ₂ := ((k - 2 : ℤ) : ℝ) * alphaConst
   have htau_y := tauCoord_rayPt E x ha0 haL; have htau_x : tauCoord E x = phi E x b :=
     (phi_self E x).symm
@@ -1182,15 +1189,15 @@ private lemma w1Dist_sharpMeas_single_interval (E : TreeEnv T) (x : OutPt E) {a 
   have hk2_x := (int_sub_mul_alpha_le hlo zero_le_two).trans htau_yx
   let a₀ := sharpAtom E x (k - 2) hk2_x; let a₁ := sharpAtom E x (k - 1) hk1_x
   let a₂ := sharpAtom E x k hx_lo
-  have hy_m : sharpMeas E y.1 = threeAtom a₀ a₁ a₂ (weightFn (tauCoord E y - σ₀)) := by
-    rw [sharpMeas_eq_threeAtom_of_Icc E y.2 hlo (htau_yx.trans hhi),
+  have hy_m : sharpMeas E y.val = threeAtom a₀ a₁ a₂ (weightFn (tauCoord E y - σ₀)) := by
+    rw [sharpMeas_eq_threeAtom_of_Icc E y.property hlo (htau_yx.trans hhi),
       ← sharpAtom_eq_of_rayPt E ha0 haL (int_sub_mul_alpha_le hlo zero_le_two) hk2_x,
       ← sharpAtom_eq_of_rayPt E ha0 haL (int_sub_mul_alpha_le hlo zero_le_one) hk1_x,
       ← sharpAtom_eq_of_rayPt E ha0 haL hlo hx_lo]
-  have hx_m : sharpMeas E x.1 = threeAtom a₀ a₁ a₂ (weightFn (tauCoord E x - σ₀)) :=
-    sharpMeas_eq_threeAtom_of_Icc E x.2 hx_lo hhi
+  have hx_m : sharpMeas E x.val = threeAtom a₀ a₁ a₂ (weightFn (tauCoord E x - σ₀)) :=
+    sharpMeas_eq_threeAtom_of_Icc E x.property hx_lo hhi
   let uy := tauCoord E y - σ₀; let ux := tauCoord E x - σ₀
-  have hw1_le : w1Dist (sharpMeas E y.1) (sharpMeas E x.1) ≤
+  have hw1_le : w1Dist (sharpMeas E y.val) (sharpMeas E x.val) ≤
       ((weightFn ux - weightFn uy) / 2) * dist a₀ a₂ := by
     rw [hy_m, hx_m]
     exact w1Dist_threeAtom_le a₀ a₁ a₂ (weightFn_nonneg_of_nonneg (sub_nonneg.mpr hlo))
@@ -1212,11 +1219,11 @@ private lemma w1Dist_sharpMeas_single_interval (E : TreeEnv T) (x : OutPt E) {a 
     obtain ⟨hd0, _⟩ := dist_nearPt_ancTau_and_rayPt E x hk2_x (ht02.trans h2t)
     obtain ⟨_, hz02⟩ := dist_nearPt_ancTau_and_rayPt E x hk2_x ht02
     obtain ⟨hd2, _⟩ := dist_nearPt_ancTau_and_rayPt E x hx_lo h2t
-    change dist a₀ z₀.1 ≤ _ at hd0; rw [dist_comm] at hd2; change dist z₂.1 a₂ ≤ _ at hd2
+    change dist a₀ z₀.val ≤ _ at hd0; rw [dist_comm] at hd2; change dist z₂.val a₂ ≤ _ at hd2
     have hg2 := distProfile_le_exp_mul E x hm2.1 h2t; rw [phi_ancTauTime] at hg2
     have hep : 0 ≤ Real.exp (σ₀ - σ₂) - 1 := sub_nonneg.mpr (Real.one_le_exp (by
       dsimp only [σ₀, σ₂]; push_cast; rw [sub_mul]; linarith [alphaConst_pos]))
-    have hz' : dist z₀.1 z₂.1 ≤
+    have hz' : dist z₀.val z₂.val ≤
         (Real.exp (phi E x t - σ₂) - Real.exp (phi E x t - σ₀)) * distProfile E x t := by
       have heq : (Real.exp (σ₀ - σ₂) - 1) * (Real.exp (phi E x t - σ₀) * distProfile E x t) =
           (Real.exp (phi E x t - σ₂) - Real.exp (phi E x t - σ₀)) * distProfile E x t := by
@@ -1227,7 +1234,8 @@ private lemma w1Dist_sharpMeas_single_interval (E : TreeEnv T) (x : OutPt E) {a 
         Real.exp (phi E x t - σ₂) * distProfile E x t := mul_le_mul_of_nonneg_right
       (Real.exp_le_exp.mpr (by
         dsimp only [σ₀, σ₂]; push_cast; rw [sub_mul]; linarith [alphaConst_pos])) infDist_nonneg
-    rw [sub_mul] at hz'; rw [mul_assoc] at hd0 hd2; have := dist_triangle4 a₀ z₀.1 z₂.1 a₂; linarith
+    rw [sub_mul] at hz'; rw [mul_assoc] at hd0 hd2; have :=
+        dist_triangle4 a₀ z₀.val z₂.val a₂; linarith
   let F : ℝ → ℝ := fun t ↦ weightFn (phi E x t - σ₀) / 2
   let F' : ℝ → ℝ := fun t ↦ 3 * Real.exp (-(phi E x t - σ₀)) / (2 * distProfile E x t)
   have hderiv : ∀ t ∈ Set.uIcc a b, HasDerivAt F (F' t) t := fun t ht ↦ by
@@ -1256,16 +1264,16 @@ private lemma w1Dist_sharpMeas_single_interval (E : TreeEnv T) (x : OutPt E) {a 
   have hmono := intervalIntegral.integral_mono_on (μ := volume) haL
     ((hcont.mul continuousOn_const).intervalIntegrable_of_Icc haL) intervalIntegrable_const h_le
   simp only [Pi.mul_apply, intervalIntegral.integral_const, smul_eq_mul] at hmono
-  calc w1Dist (sharpMeas E y.1) (sharpMeas E x.1)
+  calc w1Dist (sharpMeas E y.val) (sharpMeas E x.val)
       ≤ ((weightFn ux - weightFn uy) / 2) * dist a₀ a₂ := hw1_le
     _ = ∫ t in a..b, F' t * dist a₀ a₂ := by rw [intervalIntegral.integral_mul_const, h_eq]
-    _ ≤ (2727 / 400 : ℝ) * (dist (cRoot E x.1) x.1 - a) := by linarith
+    _ ≤ (2727 / 400 : ℝ) * (dist (cRoot E x.val) x.val - a) := by linarith
 
 private lemma w1Dist_sharpMeas_ray (E : TreeEnv T) (n : ℕ) :
-    ∀ (x : OutPt E) {a : ℝ} (ha0 : 0 < a) (_haL : a ≤ dist (cRoot E x.1) x.1),
+    ∀ (x : OutPt E) {a : ℝ} (ha0 : 0 < a) (_haL : a ≤ dist (cRoot E x.val) x.val),
       (⌊tauCoord E x / alphaConst⌋ - ⌊tauCoord E (rayOut E x ha0) / alphaConst⌋).toNat = n →
-      w1Dist (sharpMeas E (rayPt E x a)) (sharpMeas E x.1) ≤
-        (2727 / 400 : ℝ) * (dist (cRoot E x.1) x.1 - a) := by
+      w1Dist (sharpMeas E (rayPt E x a)) (sharpMeas E x.val) ≤
+        (2727 / 400 : ℝ) * (dist (cRoot E x.val) x.val - a) := by
   induction n with
   | zero =>
     intro x a ha0 haL hn; let y := rayOut E x ha0; have hyx : tauCoord E y ≤ tauCoord E x := by
@@ -1299,8 +1307,8 @@ private lemma w1Dist_sharpMeas_ray (E : TreeEnv T) (n : ℕ) :
     have hzx := ih x hc0 hci.2 (by
       change (kx - ⌊tauCoord E z / alphaConst⌋).toNat = n
       change (kx - ky).toNat = n + 1 at hn; rw [hkz]; omega)
-    have hrz : dist (cRoot E z.1) z.1 = c := by
-      rw [show cRoot E z.1 = cRoot E x.1 from
+    have hrz : dist (cRoot E z.val) z.val = c := by
+      rw [show cRoot E z.val = cRoot E x.val from
         compRoot_eq_of_rel E.closed E.root_mem (rel_rayPt E x hc0)]
       exact dist_compRoot_rayPt E x hc0.le hci.2
     have hyzr := rayPt_subray_eq E x hc0 hci.2 hci.1
@@ -1309,61 +1317,63 @@ private lemma w1Dist_sharpMeas_ray (E : TreeEnv T) (n : ℕ) :
       exact (le_div_iff₀ alphaConst_pos).mp (Int.floor_le _)
     have hyz := w1Dist_sharpMeas_single_interval E z ha0 (hrz.symm ▸ hci.1) hlo hzt.le
     rw [hyzr, hrz] at hyz
-    linarith [w1Dist_triangle (sharpMeas_isProb E y.1) (sharpMeas_isProb E z.1)
-      (sharpMeas_isProb E x.1)]
+    linarith [w1Dist_triangle (sharpMeas_isProb E y.val) (sharpMeas_isProb E z.val)
+      (sharpMeas_isProb E x.val)]
 
 private lemma w1Dist_sharpMeas_same_comp (E : TreeEnv T) {x y : OutPt E}
     (hxy : (compSetoid E.S).r x y) :
-    w1Dist (sharpMeas E x.1) (sharpMeas E y.1) ≤ (2727 / 400 : ℝ) * dist x.1 y.1 := by
-  have hrx : cRoot E x.1 = cRoot E y.1 := compRoot_eq_of_rel E.closed E.root_mem hxy
-  let r := cRoot E x.1; let m := tripodMedian r x.1 y.1
+    w1Dist (sharpMeas E x.val) (sharpMeas E y.val) ≤ (2727 / 400 : ℝ) * dist x.val y.val := by
+  have hrx : cRoot E x.val = cRoot E y.val := compRoot_eq_of_rel E.closed E.root_mem hxy
+  let r := cRoot E x.val; let m := tripodMedian r x.val y.val
   have hm := tripodMedian_compRoot_eq E.closed E.root_mem hxy
-  have hm1 : 0 < dist r m := hm.1; have hm1y : 0 < dist (cRoot E y.1) m := by rw [← hrx]; exact hm1
-  have hmx : m ∈ metricSegment T r x.1 := hm.2.1
-  have hmy : m ∈ metricSegment T (cRoot E y.1) y.1 := by rw [← hrx]; exact hm.2.2.1
+  have hm1 : 0 < dist r m := hm.1; have hm1y : 0 < dist (cRoot E y.val) m := by
+      rw [← hrx]; exact hm1
+  have hmx : m ∈ metricSegment T r x.val := hm.2.1
+  have hmy : m ∈ metricSegment T (cRoot E y.val) y.val := by rw [← hrx]; exact hm.2.2.1
   have hmx_d := mem_metricSegment_iff.mp hmx; have hmy_d := mem_metricSegment_iff.mp hmy
-  have hmxl : dist r m ≤ dist r x.1 := by linarith [dist_nonneg (x := m) (y := x.1)]
-  have hmyl : dist (cRoot E y.1) m ≤ dist (cRoot E y.1) y.1 := by
-    linarith [dist_nonneg (x := m) (y := y.1)]
+  have hmxl : dist r m ≤ dist r x.val := by linarith [dist_nonneg (x := m) (y := x.val)]
+  have hmyl : dist (cRoot E y.val) m ≤ dist (cRoot E y.val) y.val := by
+    linarith [dist_nonneg (x := m) (y := y.val)]
   have hrxm : rayPt E x (dist r m) = m := eq_of_mem_metricSegment_of_dist_eq
     (clampedRay_mem_metricSegment _ _ _) hmx (dist_compRoot_rayPt E x hm1.le hmxl)
-  have hrym : rayPt E y (dist (cRoot E y.1) m) = m := eq_of_mem_metricSegment_of_dist_eq
+  have hrym : rayPt E y (dist (cRoot E y.val) m) = m := eq_of_mem_metricSegment_of_dist_eq
     (clampedRay_mem_metricSegment _ _ _) hmy (dist_compRoot_rayPt E y hm1y.le hmyl)
   have hwx := w1Dist_sharpMeas_ray E _ x hm1 hmxl rfl
-  rw [hrxm, w1Dist_symm (sharpMeas_isProb E m) (sharpMeas_isProb E x.1)] at hwx
+  rw [hrxm, w1Dist_symm (sharpMeas_isProb E m) (sharpMeas_isProb E x.val)] at hwx
   have hwy := w1Dist_sharpMeas_ray E _ y hm1y hmyl rfl; rw [hrym] at hwy
-  have := w1Dist_triangle (sharpMeas_isProb E x.1) (sharpMeas_isProb E m) (sharpMeas_isProb E y.1)
-  have hxy_d : dist x.1 m + dist m y.1 = dist x.1 y.1 := mem_metricSegment_iff.mp hm.2.2.2
-  rw [dist_comm x.1 m] at hxy_d; linarith
+  have := w1Dist_triangle (sharpMeas_isProb E x.val) (sharpMeas_isProb E m)
+      (sharpMeas_isProb E y.val)
+  have hxy_d : dist x.val m + dist m y.val = dist x.val y.val := mem_metricSegment_iff.mp hm.2.2.2
+  rw [dist_comm x.val m] at hxy_d; linarith
 
 private lemma w1Dist_sharpMeas_to_mem (E : TreeEnv T) (x : OutPt E) {s : T} (hs : s ∈ E.S) :
-    w1Dist (sharpMeas E x.1) (sharpMeas E s) ≤ (2727 / 400 : ℝ) * dist x.1 s := by
-  obtain ⟨hk0, hk1, hk2, heq⟩ := sharpMeas_of_notMem E x.2
+    w1Dist (sharpMeas E x.val) (sharpMeas E s) ≤ (2727 / 400 : ℝ) * dist x.val s := by
+  obtain ⟨hk0, hk1, hk2, heq⟩ := sharpMeas_of_notMem E x.property
   rw [sharpMeas_of_mem E hs, heq]; set k := ⌊tauCoord E x / alphaConst⌋
   have h_top : tauCoord E x < ((k + 1 : ℤ) : ℝ) * alphaConst := by
     have hlt := (div_lt_iff₀ alphaConst_pos).mp (Int.lt_floor_add_one (tauCoord E x / alphaConst))
     push_cast at hlt ⊢; exact hlt
   have h_at : ∀ {m : ℤ} (hm : (m : ℝ) * alphaConst ≤ tauCoord E x), ((k - 2 : ℤ) : ℝ) ≤ m →
-      dist (sharpAtom E x m hm) s ≤ (2727 / 400 : ℝ) * dist x.1 s := fun {m} hm hmk ↦ by
-    let Lx := dist (cRoot E x.1) x.1
+      dist (sharpAtom E x m hm) s ≤ (2727 / 400 : ℝ) * dist x.val s := fun {m} hm hmk ↦ by
+    let Lx := dist (cRoot E x.val) x.val
     obtain ⟨hda, hdz⟩ := dist_nearPt_ancTau_and_rayPt E x hm (ancTauTime_mem E x hm).2
-    have hrl : rayPt E x Lx = x.1 := by rw [rayPt, clampedRay_of_dist_le _ _ le_rfl]
+    have hrl : rayPt E x Lx = x.val := by rw [rayPt, clampedRay_of_dist_le _ _ le_rfl]
     rw [phi_self] at hda hdz
-    change dist (sharpAtom E x m hm) (ancTau E x ((m : ℝ) * alphaConst) hm).1 ≤
+    change dist (sharpAtom E x m hm) (ancTau E x ((m : ℝ) * alphaConst) hm).val ≤
       (1 + 1 / 100 : ℝ) * Real.exp (tauCoord E x - (m : ℝ) * alphaConst) * distProfile E x Lx at hda
-    change dist (ancTau E x ((m : ℝ) * alphaConst) hm).1 (rayPt E x Lx) ≤
+    change dist (ancTau E x ((m : ℝ) * alphaConst) hm).val (rayPt E x Lx) ≤
       (Real.exp (tauCoord E x - (m : ℝ) * alphaConst) - 1) * distProfile E x Lx at hdz
     rw [hrl] at hdz
     have hΔ : tauCoord E x - (m : ℝ) * alphaConst ≤ 3 * alphaConst := by
       have h1 := mul_le_mul_of_nonneg_right hmk alphaConst_pos.le; have h2 := h_top
       push_cast at h1 h2 ⊢; rw [sub_mul] at h1; rw [add_mul, one_mul] at h2; linarith
     have hexp := (Real.exp_le_exp.mpr hΔ).trans_eq exp_three_mul_alphaConst
-    have hgx : distProfile E x Lx ≤ dist x.1 s := by
+    have hgx : distProfile E x Lx ≤ dist x.val s := by
       rw [distProfile, hrl]; exact infDist_le_dist_of_mem hs
     have hEg : Real.exp (tauCoord E x - (m : ℝ) * alphaConst) * distProfile E x Lx ≤
         (27 / 8 : ℝ) * distProfile E x Lx := mul_le_mul_of_nonneg_right hexp infDist_nonneg
     rw [mul_assoc] at hda; rw [sub_one_mul] at hdz
-    have := dist_triangle4 (sharpAtom E x m hm) (ancTau E x ((m : ℝ) * alphaConst) hm).1 x.1 s
+    have := dist_triangle4 (sharpAtom E x m hm) (ancTau E x ((m : ℝ) * alphaConst) hm).val x.val s
     have : 0 ≤ distProfile E x Lx := infDist_nonneg; linarith
   let μ := threeAtom (sharpAtom E x (k - 2) hk2) (sharpAtom E x (k - 1) hk1)
     (sharpAtom E x k hk0) (weightFn (tauCoord E x - (k : ℝ) * alphaConst))
@@ -1372,26 +1382,26 @@ private lemma w1Dist_sharpMeas_to_mem (E : TreeEnv T) (x : OutPt E) {s : T} (hs 
       have ht := h_top; push_cast at ht; rw [add_mul, one_mul] at ht; linarith))
   have h0 := h_at hk2 le_rfl; have h1 := h_at hk1 (by push_cast; linarith)
   have h2 := h_at hk0 (by push_cast; linarith)
-  change w1Dist μ (Finsupp.single s (1 : ℝ)) ≤ (2727 / 400 : ℝ) * dist x.1 s
+  change w1Dist μ (Finsupp.single s (1 : ℝ)) ≤ (2727 / 400 : ℝ) * dist x.val s
   refine (w1Dist_single_right hprob s).trans ?_
   classical
   calc ∑ a ∈ μ.support, μ a * dist a s
-      ≤ ∑ a ∈ μ.support, μ a * ((2727 / 400 : ℝ) * dist x.1 s) :=
+      ≤ ∑ a ∈ μ.support, μ a * ((2727 / 400 : ℝ) * dist x.val s) :=
         Finset.sum_le_sum fun a ha ↦ mul_le_mul_of_nonneg_left (by
           have hm := threeAtom_support_subset _ _ _ _ ha
           simp only [Finset.mem_insert, Finset.mem_singleton] at hm
           rcases hm with rfl | rfl | rfl <;> [exact h0; exact h1; exact h2]) (hprob.1 a)
-    _ = (2727 / 400 : ℝ) * dist x.1 s := by rw [← Finset.sum_mul, hprob.2, one_mul]
+    _ = (2727 / 400 : ℝ) * dist x.val s := by rw [← Finset.sum_mul, hprob.2, one_mul]
 
 private lemma w1Dist_sharpMeas_diff_comp (E : TreeEnv T) {x y : OutPt E}
     (hrel : ¬ (compSetoid E.S).r x y) :
-    w1Dist (sharpMeas E x.1) (sharpMeas E y.1) ≤ (2727 / 400 : ℝ) * dist x.1 y.1 := by
-  obtain ⟨s, hs_seg, hsS⟩ : (metricSegment T x.1 y.1 ∩ E.S).Nonempty := by
+    w1Dist (sharpMeas E x.val) (sharpMeas E y.val) ≤ (2727 / 400 : ℝ) * dist x.val y.val := by
+  obtain ⟨s, hs_seg, hsS⟩ : (metricSegment T x.val y.val ∩ E.S).Nonempty := by
     by_contra hem; rw [Set.not_nonempty_iff_eq_empty] at hem; exact hrel hem
-  have htri := w1Dist_triangle (sharpMeas_isProb E x.1) (sharpMeas_isProb E s)
-    (sharpMeas_isProb E y.1)
+  have htri := w1Dist_triangle (sharpMeas_isProb E x.val) (sharpMeas_isProb E s)
+    (sharpMeas_isProb E y.val)
   have hxs := w1Dist_sharpMeas_to_mem E x hsS; have hys := w1Dist_sharpMeas_to_mem E y hsS
-  rw [w1Dist_symm (sharpMeas_isProb E y.1) (sharpMeas_isProb E s), dist_comm y.1 s] at hys
+  rw [w1Dist_symm (sharpMeas_isProb E y.val) (sharpMeas_isProb E s), dist_comm y.val s] at hys
   linarith [mem_metricSegment_iff.mp hs_seg]
 
 private lemma w1Dist_sharpMeas_le (E : TreeEnv T) (x y : T) :
@@ -1446,7 +1456,8 @@ theorem exists_lipschitz_extension_pBanach_sharp {T : Type u} {X : Type v}
         subset_closure hS.some_mem⟩ hp0 hp1 hX hL hg_lip
     exact ⟨F, (hF_eq.mono subset_closure).trans hg_eq, hF_lip⟩
 
-/-- **Bima-constant quantitative Lipschitz extension from real trees into `p`-Banach spaces**. -/
+/-- **Quantitative Lipschitz extension from real trees into `p`-Banach spaces with explicit
+factor `7 * (12 : ℝ) ^ (1 / p - 1)`**. -/
 theorem exists_lipschitz_extension_pBanach_bimaConst {T : Type u} {X : Type v}
     [MetricSpace T] [_root_.Metric.IsRealTree T] [AddCommGroup X] [Module ℝ X] [Norm X]
     {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (hX : IsPBanachSpace X p)
@@ -1462,13 +1473,6 @@ theorem exists_lipschitz_extension_pBanach_bimaConst {T : Type u} {X : Type v}
       (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by norm_num) (by norm_num) hexp) (by norm_num))
   exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hconst hL) dist_nonneg).trans_eq
     (by ring)
-
-/-- Unconditional discharge of `Metric.IsRealTree.BimaQuantitativeExtensionHypothesis.{u, v}`. -/
-theorem bimaQuantitativeExtensionHypothesis :
-    _root_.Metric.IsRealTree.BimaQuantitativeExtensionHypothesis.{u, v} := by
-  rw [_root_.Metric.IsRealTree.bimaQuantitativeExtensionHypothesis_iff]
-  intro T X _ _ _ _ _ p hp0 hp1 hX S L hL f hf
-  exact exists_lipschitz_extension_pBanach_bimaConst hp0 hp1.le hX hL hf
 
 -- Non-vacuous witness on `ℝ` (`IsRealTree ℝ`) into `NormedSpace.EllHalfTwo`.
 example : ∃ F : ℝ → EllHalfTwo,

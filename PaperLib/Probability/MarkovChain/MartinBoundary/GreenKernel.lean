@@ -346,7 +346,7 @@ theorem matrixPow_add {P : V → V → ℝ} (hP : IsStochasticMatrix P) (m n : �
   have hnn : ∀ w, 0 ≤ matrixPow P m u w * matrixPow P n w v := fun w ↦
     mul_nonneg (matrixPow_nonneg P m u w) (matrixPow_nonneg P n w v)
   refine (ENNReal.ofReal_eq_ofReal_iff (matrixPow_nonneg P (m + n) u v) (tsum_nonneg hnn)).mp ?_
-  rw [ofReal_matrixPow hP, pow_add_apply_singleton,
+  rw [ofReal_matrixPow hP, pow_add_apply_eq_tsum,
     ENNReal.ofReal_tsum_of_nonneg hnn (summable_matrixPow_mul hP m n u v)]
   exact tsum_congr fun w ↦ by
     rw [ENNReal.ofReal_mul (matrixPow_nonneg P m u w), ofReal_matrixPow hP, ofReal_matrixPow hP]
@@ -447,12 +447,12 @@ theorem pathLaw_apply_coord_zero {P : V → V → ℝ} (hP : IsStochasticMatrix 
 /-- **Finite-prefix cylinder product formula** in `ℝ≥0∞` for `pathLaw P u`. -/
 theorem pathLaw_cylinder_eq_prod {P : V → V → ℝ} (hP : IsStochasticMatrix P) (n : ℕ) (u : V)
     (w : Fin (n + 1) → V) [Decidable (u = w 0)] :
-    pathLaw P u {ω : ℕ → V | ∀ i : Fin (n + 1), ω i.1 = w i} =
+    pathLaw P u {ω : ℕ → V | ∀ i : Fin (n + 1), ω i.val = w i} =
       (if u = w 0 then 1 else 0) * ∏ i : Fin n, ENNReal.ofReal (P (w i.castSucc) (w i.succ)) := by
   let _ := isMarkovKernel_transitionKernelOfMatrix hP
-  have hpre : Measurable (fun (ω : ℕ → V) (i : Fin (n + 1)) ↦ ω i.1) := by fun_prop
-  have hset : {ω : ℕ → V | ∀ i : Fin (n + 1), ω i.1 = w i} =
-      (fun (ω : ℕ → V) (i : Fin (n + 1)) ↦ ω i.1) ⁻¹' {w} := by
+  have hpre : Measurable (fun (ω : ℕ → V) (i : Fin (n + 1)) ↦ ω i.val) := by fun_prop
+  have hset : {ω : ℕ → V | ∀ i : Fin (n + 1), ω i.val = w i} =
+      (fun (ω : ℕ → V) (i : Fin (n + 1)) ↦ ω i.val) ⁻¹' {w} := by
     ext ω; simp [funext_iff]
   rw [pathLaw_eq_markovChainLaw hP u, hset,
     ← Measure.map_apply hpre (measurableSet_singleton w),
@@ -465,7 +465,7 @@ theorem pathLaw_cylinder_eq_prod {P : V → V → ℝ} (hP : IsStochasticMatrix 
 /-- Real-valued finite-prefix cylinder product formula for `pathLaw P u`. -/
 theorem pathLaw_real_cylinder_eq_prod {P : V → V → ℝ} (hP : IsStochasticMatrix P) (n : ℕ) (u : V)
     (w : Fin (n + 1) → V) [Decidable (u = w 0)] :
-    (pathLaw P u).real {ω : ℕ → V | ∀ i : Fin (n + 1), ω i.1 = w i} =
+    (pathLaw P u).real {ω : ℕ → V | ∀ i : Fin (n + 1), ω i.val = w i} =
       (if u = w 0 then 1 else 0) * ∏ i : Fin n, P (w i.castSucc) (w i.succ) := by
   rw [Measure.real, pathLaw_cylinder_eq_prod hP n u w, ENNReal.toReal_mul, ENNReal.toReal_prod]
   congr 1
@@ -492,12 +492,13 @@ def firstVisitAtEvent (v : V) (n : ℕ) : Set (ℕ → V) := {ω | ω n = v ∧ 
 @[simp, grind =] theorem mem_firstVisitAtEvent {v : V} {n : ℕ} {ω : ℕ → V} :
     ω ∈ firstVisitAtEvent v n ↔ ω n = v ∧ ∀ k < n, ω k ≠ v := Iff.rfl
 
-/-- `visitEvent v` coincides with finite hitting time `{ω | hittingAfter _ {v} 0 ω ≠ ⊤}`. -/
+/-- `visitEvent v` coincides with the finite hitting time
+`{ω | Function.hittingAfter ω {v} 0 ≠ ⊤}`. -/
 theorem visitEvent_eq_hittingAfter_ne_top (v : V) :
-    visitEvent v = {ω : ℕ → V | hittingAfter (fun n ω ↦ ω n) {v} 0 ω ≠ ⊤} := by
+    visitEvent v = {ω : ℕ → V | Function.hittingAfter ω {v} 0 ≠ ⊤} := by
   ext ω
-  simp only [mem_visitEvent, mem_ofPred_eq, ne_eq, hittingAfter_eq_top_iff, Nat.zero_le,
-    mem_singleton_iff, true_implies, not_forall, not_not]
+  simp only [mem_visitEvent, mem_ofPred_eq, ne_eq, Function.hittingAfter_eq_top_iff,
+    mem_singleton_iff, Nat.zero_le, true_implies, not_forall, not_not]
 
 /-- The first-visit events `{firstVisitAtEvent v n}` are pairwise disjoint in `n : ℕ`. -/
 theorem pairwise_disjoint_firstVisitAtEvent (v : V) :
@@ -570,7 +571,7 @@ theorem greenFunENNReal_eq_delta_add_left (P : V → V → ℝ) (u v : V) [Decid
     split_ifs with h <;> simp [h]
   · have hstep : ∀ n : ℕ, ((transitionKernelOfMatrix P) ^ (n + 1)) u {v} =
         ∑' w : V, ENNReal.ofReal (P u w) * ((transitionKernelOfMatrix P) ^ n) w {v} := fun n ↦ by
-      rw [Nat.add_comm n 1, pow_add_apply_singleton _ 1 n, pow_one]
+      rw [Nat.add_comm n 1, pow_add_apply_eq_tsum _ 1 n, pow_one]
       exact tsum_congr fun w ↦ by rw [transitionKernelOfMatrix_apply_singleton]
     simp_rw [hstep]
     rw [tsum_comm]
@@ -587,7 +588,7 @@ theorem greenFunENNReal_eq_delta_add_right (P : V → V → ℝ) (u v : V) [Deci
     split_ifs with h <;> simp [h]
   · have hstep : ∀ n : ℕ, ((transitionKernelOfMatrix P) ^ (n + 1)) u {v} =
         ∑' w : V, ((transitionKernelOfMatrix P) ^ n) u {w} * ENNReal.ofReal (P w v) := fun n ↦ by
-      rw [pow_add_apply_singleton _ n 1, pow_one]
+      rw [pow_add_apply_eq_tsum _ n 1, pow_one]
       exact tsum_congr fun w ↦ by rw [transitionKernelOfMatrix_apply_singleton]
     simp_rw [hstep]
     rw [tsum_comm]
@@ -1202,14 +1203,14 @@ private theorem pow_boolFlipMatrix_even (k : ℕ) (u : Bool) :
   | succ k ih =>
     have hstep : ∀ x : Bool, ((transitionKernelOfMatrix boolFlipMatrix) ^ 2) x {x} = 1 := by
       intro x
-      rw [show (2 : ℕ) = 1 + 1 from rfl, pow_add_apply_singleton, pow_one, tsum_fintype,
+      rw [show (2 : ℕ) = 1 + 1 from rfl, pow_add_apply_eq_tsum, pow_one, tsum_fintype,
         Fintype.sum_bool]
       simp_rw [transitionKernelOfMatrix_apply_singleton]
       cases x <;> simp [boolFlipMatrix]
-    rw [show 2 * (k + 1) = 2 * k + 2 from by omega, pow_add_apply_singleton]
+    rw [show 2 * (k + 1) = 2 * k + 2 from by omega, pow_add_apply_eq_tsum]
     refine le_antisymm ?_ ?_
     · let _ := isMarkovKernel_transitionKernelOfMatrix isStochasticMatrix_boolFlipMatrix
-      rw [← pow_add_apply_singleton]; exact prob_le_one
+      rw [← pow_add_apply_eq_tsum]; exact prob_le_one
     · calc (1 : ℝ≥0∞)
           = ((transitionKernelOfMatrix boolFlipMatrix) ^ (2 * k)) u {u} *
               ((transitionKernelOfMatrix boolFlipMatrix) ^ 2) u {u} := by rw [ih, hstep u, mul_one]

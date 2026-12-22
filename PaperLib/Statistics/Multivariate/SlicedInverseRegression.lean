@@ -46,6 +46,12 @@ Foundational definitions and main subspace-recovery theorem for **sliced inverse
 - `pooledSliceCov`, `pooledSliceCov_def`, `pooledSliceCov_apply`
 - `covMatrix_eq_pooledSliceCov_add_between`
 - `sir_centered_slice_mean_mem_cov_range`
+
+## References
+
+* Derik T. Boonstra, Rakheon Kim, Dean M. Young, *Subspace Ordering for Maximum Response
+  Preservation in Sufficient Dimension Reduction*, arXiv:2510.27593 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -343,7 +349,7 @@ private lemma comap_proj_eq_comap_inner {Ω ι : Type*} [Fintype ι]
       have hsk : T (s : EuclideanSpace ℝ ι) k = 0 := congrArg (fun v ↦ v k) hs
       simpa [T, real_inner_comm] using hsk
     have hbot : (s : EuclideanSpace ℝ ι) ∈ (⊥ : Submodule ℝ (EuclideanSpace ℝ ι)) := by
-      rw [← Submodule.inf_orthogonal_eq_bot S]; exact ⟨s.2, hs_orth⟩
+      rw [← Submodule.inf_orthogonal_eq_bot S]; exact ⟨s.property, hs_orth⟩
     rw [Submodule.mem_bot] at hbot; exact Subtype.ext hbot
   obtain ⟨G, hG⟩ := LinearMap.exists_leftInverse_of_injective (T.domRestrict S) hker
   let G' : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ ι := S.subtype.comp G

@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.Fourier.HadamardLacunary
 public import Mathlib.Analysis.Fourier.AddCircle
 
+import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
@@ -50,6 +51,11 @@ circle `AddCircle T` ($T > 0$) under standard Lean axioms:
   uniqueness theorem and $L^2$ level-set corollary.
 * `AddCircle.exists_Lp_ne_zero_ae_eq_zero_on_pos_haarAddCircle`: non-lacunary sharpness witness on
   `AddCircle T`.
+
+## References
+
+* Gaétan Leclerc, Mostafa Sabri, Tuomas Sahlsten, *Arbitrarily Fast Quantum Dispersion in
+  Long-Range Crystals*, arXiv:2608.27326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,12 +233,12 @@ private theorem coeFn_finset_sum_smul_fourierLp (A : Finset ℤ) (b : ℤ → �
 
 private theorem fourierCoeff_sub_lp (f g : Lp ℂ 2 (haarAddCircle (T := T))) (k : ℤ) :
     fourierCoeff (f - g) k = fourierCoeff f k - fourierCoeff g k := by
-  rw [← fourierBasis_repr, map_sub, lp.coeFn_sub, Pi.sub_apply,
+  rw [← fourierBasis_repr, map_sub, FunLike.coe_sub, Pi.sub_apply,
     fourierBasis_repr, fourierBasis_repr]
 
 private theorem fourierCoeff_smul_lp (c : ℂ) (f : Lp ℂ 2 (haarAddCircle (T := T))) (k : ℤ) :
     fourierCoeff (c • f) k = c * fourierCoeff f k := by
-  rw [← fourierBasis_repr, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  rw [← fourierBasis_repr, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     fourierBasis_repr]
 
 private theorem fourierCoeff_finset_sum_lp {ι : Type*} (s : Finset ι)
@@ -242,10 +248,10 @@ private theorem fourierCoeff_finset_sum_lp {ι : Type*} (s : Finset ι)
   classical
   induction s using Finset.induction_on with
   | empty =>
-      rw [Finset.sum_empty, ← fourierBasis_repr, map_zero, lp.coeFn_zero, Pi.zero_apply,
+      rw [Finset.sum_empty, ← fourierBasis_repr, map_zero, FunLike.coe_zero, Pi.zero_apply,
         Finset.sum_empty]
   | insert a s ha ih =>
-      rw [Finset.sum_insert ha, ← fourierBasis_repr, map_add, lp.coeFn_add, Pi.add_apply,
+      rw [Finset.sum_insert ha, ← fourierBasis_repr, map_add, FunLike.coe_add, Pi.add_apply,
         fourierBasis_repr, fourierBasis_repr, ih, Finset.sum_insert ha]
 
 private theorem fourierCoeff_fourierLp_eq (k i : ℤ) :
@@ -387,7 +393,7 @@ private theorem memLp_four_and_eLpNorm_le_of_isHadamardLacunary {q : ℝ} {n : �
     Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hbound)
       (fun i ↦ Lp.aestronglyMeasurable (gLp (ns i))) (Lp.aestronglyMeasurable f) hae_sub
   have hC_lt : C < ⊤ := ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_lt_top.ne
-  exact ⟨heLp_le.trans_lt hC_lt, heLp_le⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (heLp_le.trans_lt hC_lt), heLp_le⟩
 
 /-- Zygmund's $\Lambda(4)$ regularity theorem: every $L^2$ function on `AddCircle T` supported in a
 Hadamard lacunary spectrum belongs to $L^4$. -/
@@ -514,7 +520,7 @@ theorem exists_tail_L2_observability_of_isHadamardLacunary {q : ℝ} {n : ℕ �
         have h := indicatorConstLp_disjoint_union (p := 2) (μ := haarAddCircle (T := T))
           hE' (hE.diff hE') (measure_ne_top _ _) (measure_ne_top _ _) hdisj (1 : ℂ)
         exact (by simp_rw [hunion] at h; exact h)
-      rw [hLp_eq, ← fourierBasis_repr, map_add, lp.coeFn_add, Pi.add_apply,
+      rw [hLp_eq, ← fourierBasis_repr, map_add, FunLike.coe_add, Pi.add_apply,
         fourierBasis_repr, fourierBasis_repr]
     have hmain_E' : fourierCoeff χE' 0 = ((haarAddCircle E').toReal : ℂ) := by
       have := hfourier_set E' hE' 0
@@ -528,7 +534,7 @@ theorem exists_tail_L2_observability_of_isHadamardLacunary {q : ℝ} {n : ℕ �
         push_cast; ring
       · have hF_empty : F = ∅ := by
           by_contra hne
-          obtain ⟨u, hu⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+          obtain ⟨u, hu⟩ := Finset.ne_empty_iff_nonempty.mp hne
           exact h0 (Finset.mem_image.mpr ⟨(u, u), Finset.mem_product.mpr ⟨hu, hu⟩, sub_self u⟩)
         subst hF_empty
         simp [D, D₀, S₂]
@@ -1178,7 +1184,7 @@ theorem fourierCoeff_eq_zero_of_isHadamardLacunary_of_ae_eq_zero_on_pos {q : ℝ
   have hf0 : f = 0 := eq_zero_of_isHadamardLacunary_of_ae_eq_zero_on_pos hn f hf hE hE_pos hfE
   subst hf0
   intro k
-  rw [← fourierBasis_repr, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  rw [← fourierBasis_repr, map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- Level-set measure-zero theorem on `AddCircle T`: if `f ∈ L²(AddCircle T)` has Hadamard
 lacunary spectrum `lacunarySpectrum n` and at least one nonzero Fourier coefficient at `k ≠ 0`,

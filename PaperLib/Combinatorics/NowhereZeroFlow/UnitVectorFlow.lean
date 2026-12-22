@@ -7,7 +7,8 @@ module
 public import PaperLib.Combinatorics.NowhereZeroFlow.Reconfiguration
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
-import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut
+import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
+import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Restriction
 import TauCeti.Combinatorics.Graph.Connectivity.Walk.Isomorphism
 
 /-!
@@ -37,6 +38,8 @@ proved under standard Lean axioms.
 * W. T. Tutte, *A contribution to the theory of chromatic polynomials*, Canad. J. Math. 6 (1954),
   80–91.
 * K. Jain, *Unit vector flows*, Open Problem Garden.
+* Nikolay Ulyanov, *Graph Puzzles II.1: Counterexamples to Jain's Second Unit Vector Flows
+  Conjecture*, arXiv:2603.23328 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,32 +66,32 @@ theorem Orientation.not_exists_isNowhereZeroFlow_of_isBridge [Finite E(G)] (o : 
   let _ := Fintype.ofFinite E(G); classical
   rintro ⟨f, hf⟩; obtain ⟨S, -, hS⟩ := hb.isEdgeCut_singleton.exists_edgeCut
   let V_inc : Finset V(G) := (Finset.univ.image o.tail) ∪ (Finset.univ.image o.head)
-  let S_fin : Finset V(G) := V_inc.filter (fun v ↦ v.1 ∈ S)
+  let S_fin : Finset V(G) := V_inc.filter (fun v ↦ v.val ∈ S)
   have hsum0 : ∑ v ∈ S_fin, o.boundary f v = 0 :=
     Finset.sum_eq_zero fun v _ ↦ (o.isFlow_def f).mp ((o.isNowhereZeroFlow_def f).mp hf).1 v
   have hq (q : E(G) → V(G)) (hqm : ∀ e', q e' ∈ V_inc) :
       (∑ v ∈ S_fin, ∑ e' : E(G) with q e' = v, f e') =
-        ∑ e' : E(G), if (q e').1 ∈ S then f e' else 0 := by
+        ∑ e' : E(G), if (q e').val ∈ S then f e' else 0 := by
     simp_rw [Finset.sum_filter]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun e' _ ↦ ?_
     rw [Finset.sum_ite_eq]; simp [S_fin, hqm e']
   have hsum_eq : ∑ v ∈ S_fin, o.boundary f v =
-      ∑ e' : E(G), ((if (o.head e').1 ∈ S then f e' else 0) -
-        (if (o.tail e').1 ∈ S then f e' else 0)) := by
+      ∑ e' : E(G), ((if (o.head e').val ∈ S then f e' else 0) -
+        (if (o.tail e').val ∈ S then f e' else 0)) := by
     rw [Finset.sum_congr rfl (fun v _ ↦ o.boundary_eq_sum f v), Finset.sum_sub_distrib,
       hq o.head (fun _ ↦ by simp [V_inc]), hq o.tail (fun _ ↦ by simp [V_inc]),
       ← Finset.sum_sub_distrib]
   rw [hsum_eq] at hsum0; let e₀ : E(G) := ⟨e, hb.mem_edgeSet⟩
-  have hsingle : ∑ e' : E(G), ((if (o.head e').1 ∈ S then f e' else 0) -
-      (if (o.tail e').1 ∈ S then f e' else 0)) =
-      (if (o.head e₀).1 ∈ S then f e₀ else 0) - (if (o.tail e₀).1 ∈ S then f e₀ else 0) := by
+  have hsingle : ∑ e' : E(G), ((if (o.head e').val ∈ S then f e' else 0) -
+      (if (o.tail e').val ∈ S then f e' else 0)) =
+      (if (o.head e₀).val ∈ S then f e₀ else 0) - (if (o.tail e₀).val ∈ S then f e₀ else 0) := by
     refine Finset.sum_eq_single e₀ (fun e' _ hne ↦ ?_) (fun h ↦ absurd (Finset.mem_univ _) h)
-    have hnot : e'.1 ∉ G.edgeCut S := by rw [hS]; exact fun h ↦ hne (Subtype.ext h)
+    have hnot : e'.val ∉ G.edgeCut S := by rw [hS]; exact fun h ↦ hne (Subtype.ext h)
     rw [(o.isLink e').mem_edgeCut_iff] at hnot; push Not at hnot
-    by_cases hs : (o.tail e').1 ∈ S
+    by_cases hs : (o.tail e').val ∈ S
     · simp [hs, hnot.1 hs]
-    · have hh : (o.head e').1 ∉ S := fun hh ↦ absurd (hnot.2 hh) hs; simp [hs, hh]
-  rw [hsingle] at hsum0; have hecut : e₀.1 ∈ G.edgeCut S := by rw [hS]; rfl
+    · have hh : (o.head e').val ∉ S := fun hh ↦ absurd (hnot.2 hh) hs; simp [hs, hh]
+  rw [hsingle] at hsum0; have hecut : e₀.val ∈ G.edgeCut S := by rw [hS]; rfl
   rw [(o.isLink e₀).mem_edgeCut_iff] at hecut
   exact ((o.isNowhereZeroFlow_def f).mp hf).2 e₀ (by
     rcases hecut with ⟨ht, hh⟩ | ⟨hh, ht⟩ <;> simp_all)
@@ -101,7 +104,7 @@ theorem not_exists_isNowhereZeroFlow_of_isBridge [Finite E(G)] {e : β} (hb : G.
 
 private theorem isBridge_of_iso_map {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso H) (e : E(G))
     (hb : H.IsBridge (Φ.edgeEquiv e)) : G.IsBridge e := by
-  rw [G.isBridge_iff_forall_cycle_notMem e.2]; intro u p hp he
+  rw [G.isBridge_iff_forall_cycle_notMem e.property]; intro u p hp he
   have hu : u ∈ V(G) := by cases p with | nil => simp at he | cons _ hf _ => exact hf.left_mem
   let u₀ : V(G) := ⟨u, hu⟩
   exact hb.notMem_edges_of_isCycle ((Φ.isCycle_mapWalk (x := u₀) p).mpr hp)
@@ -170,7 +173,7 @@ theorem exists_isUnitVectorFlow_iff_sphere [Finite E(G)] (d : ℕ) (o : G.Orient
         o.IsFlow (fun e ↦ (f e : EuclideanSpace ℝ (Fin d))) :=
   ⟨fun ⟨f, hfFlow, hfNorm⟩ ↦ ⟨fun e ↦ ⟨f e, mem_sphere_zero_iff_norm.mpr (hfNorm e)⟩, hfFlow⟩,
   fun ⟨f, hfFlow⟩ ↦ ⟨fun e ↦ (f e : EuclideanSpace ℝ (Fin d)), hfFlow,
-    fun e ↦ mem_sphere_zero_iff_norm.mp (f e).2⟩⟩
+    fun e ↦ mem_sphere_zero_iff_norm.mp (f e).property⟩⟩
 
 end Orientation
 
@@ -285,27 +288,27 @@ private def reindexGraph {α : Type u} {β : Type v} {α' : Type u'} {β' : Type
     (ev : V(G) ≃ α') (ee : E(G) ≃ β') : Graph α' β' where
   vertexSet := Set.univ
   edgeSet := Set.univ
-  IsLink e x y := G.IsLink (ee.symm e).1 (ev.symm x).1 (ev.symm y).1
+  IsLink e x y := G.IsLink (ee.symm e).val (ev.symm x).val (ev.symm y).val
   isLink_symm _ _ := ⟨fun _ _ h ↦ h.symm⟩
   eq_or_eq_of_isLink_of_isLink _ _ _ _ _ h₁ h₂ :=
     (h₁.left_eq_or_eq h₂).imp (fun h ↦ ev.symm.injective (Subtype.ext h))
       (fun h ↦ ev.symm.injective (Subtype.ext h))
   edge_mem_iff_exists_isLink e := ⟨fun _ ↦ by
-    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet (ee.symm e).2
+    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet (ee.symm e).property
     exact ⟨ev ⟨x, hxy.left_mem⟩, ev ⟨y, hxy.right_mem⟩, by simpa using hxy⟩,
     fun _ ↦ Set.mem_univ _⟩
   left_mem_of_isLink _ _ _ _ := Set.mem_univ _
 
 private def reindexIso {α : Type u} {β : Type v} {α' : Type u'} {β' : Type v'} (G : Graph α β)
     (ev : V(G) ≃ α') (ee : E(G) ≃ β') : G.Iso (reindexGraph G ev ee) where
-  vertexEquiv := { toFun := fun x ↦ ⟨ev x, Set.mem_univ _⟩, invFun := fun y ↦ ev.symm y.1
+  vertexEquiv := { toFun := fun x ↦ ⟨ev x, Set.mem_univ _⟩, invFun := fun y ↦ ev.symm y.val
                    left_inv := fun x ↦ ev.symm_apply_apply x
-                   right_inv := fun y ↦ Subtype.ext (ev.apply_symm_apply y.1) }
-  edgeEquiv := { toFun := fun e ↦ ⟨ee e, Set.mem_univ _⟩, invFun := fun f ↦ ee.symm f.1
+                   right_inv := fun y ↦ Subtype.ext (ev.apply_symm_apply y.val) }
+  edgeEquiv := { toFun := fun e ↦ ⟨ee e, Set.mem_univ _⟩, invFun := fun f ↦ ee.symm f.val
                  left_inv := fun e ↦ ee.symm_apply_apply e
-                 right_inv := fun f ↦ Subtype.ext (ee.apply_symm_apply f.1) }
+                 right_inv := fun f ↦ Subtype.ext (ee.apply_symm_apply f.val) }
   map_isLink_iff e x y := by
-    change G.IsLink (ee.symm (ee e)).1 (ev.symm (ev x)).1 (ev.symm (ev y)).1 ↔ _; simp
+    change G.IsLink (ee.symm (ee e)).val (ev.symm (ev x)).val (ev.symm (ev y)).val ↔ _; simp
 
 private noncomputable def uliftGraph {α₀ β₀ : Type} (G₀ : Graph α₀ β₀) :
     Graph (ULift.{u} V(G₀)) (ULift.{v} E(G₀)) :=
@@ -323,9 +326,9 @@ private theorem exists_iso_fin {α : Type u} {β : Type v} (G : Graph α β) [Fi
 private theorem forall_not_isBridge_iff_of_iso {α : Type u} {β : Type v} {α' : Type u'}
     {β' : Type v'} {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso H) :
     (∀ e, ¬ G.IsBridge e) ↔ ∀ e', ¬ H.IsBridge e' :=
-  ⟨fun h e' hb ↦ h (Φ.symm.edgeEquiv ⟨e', hb.mem_edgeSet⟩).1
+  ⟨fun h e' hb ↦ h (Φ.symm.edgeEquiv ⟨e', hb.mem_edgeSet⟩).val
     ((Φ.symm.isBridge_iff ⟨e', hb.mem_edgeSet⟩).mpr hb), fun h e hb ↦
-    h (Φ.edgeEquiv ⟨e, hb.mem_edgeSet⟩).1 ((Φ.isBridge_iff ⟨e, hb.mem_edgeSet⟩).mpr hb)⟩
+    h (Φ.edgeEquiv ⟨e, hb.mem_edgeSet⟩).val ((Φ.isBridge_iff ⟨e, hb.mem_edgeSet⟩).mpr hb)⟩
 
 private theorem forall_degree_eq_iff_of_iso {α : Type u} {β : Type v} {α' : Type u'}
     {β' : Type v'} {G : Graph α β} {H : Graph α' β'} (Φ : G.Iso H) (d : ℕ) :
@@ -334,8 +337,8 @@ private theorem forall_degree_eq_iff_of_iso {α : Type u} {β : Type v} {α' : T
   · let x := Φ.vertexEquiv.symm ⟨w, hw⟩
     have hx : (Φ.vertexEquiv x : α') = w :=
       congrArg Subtype.val (Φ.vertexEquiv.apply_symm_apply _)
-    rw [← hx, Φ.degree_eq x]; exact h x.1 x.2
-  · rw [← Φ.degree_eq ⟨v, hv⟩]; exact h _ (Φ.vertexEquiv ⟨v, hv⟩).2
+    rw [← hx, Φ.degree_eq x]; exact h x.val x.property
+  · rw [← Φ.degree_eq ⟨v, hv⟩]; exact h _ (Φ.vertexEquiv ⟨v, hv⟩).property
 
 private theorem exists_sphere_flow_iff_exists_isUnitVectorFlow {α : Type u} {β : Type v}
     (G : Graph α β) [Finite E(G)] (d : ℕ) :

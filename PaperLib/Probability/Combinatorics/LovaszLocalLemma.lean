@@ -51,6 +51,11 @@ Property B (2-colorability) on `Hypergraph` and `TauCeti.UniformHypergraph`:
   `Hypergraph.hasPropertyB_of_local_intersection_le`,
   `TauCeti.UniformHypergraph.hasPropertyB_of_inter_degree_le`,
   `TauCeti.UniformHypergraph.hasPropertyB_of_four_mul_inter_degree_le`: Property B.
+
+## References
+
+* Lan Anh Pham, *On restricted colorings of $(d,s)$-edge colorable graphs*, arXiv:1904.07728
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

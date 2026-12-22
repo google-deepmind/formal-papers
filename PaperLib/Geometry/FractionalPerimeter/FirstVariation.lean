@@ -39,6 +39,11 @@ perimeter-stationary smooth domains in `TauCeti.PDE`.
   smooth-boundary domains with vanishing first variation along all `X ∈ C^∞(ℝⁿ, ℝⁿ)`, the
   Euler–Lagrange characterization `fractionalMeanCurvature s Ω = 0` on `frontier Ω`, and
   empty / closed-ball stationarity witnesses.
+
+## References
+
+* Vesa Julin, Giampiero Palatucci, *A counterexample to the fractional Michael-Simon
+  inequality*, arXiv:2610.27973 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

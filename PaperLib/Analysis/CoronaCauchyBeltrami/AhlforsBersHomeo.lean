@@ -5,7 +5,8 @@ public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Inverse Factorization, Bi-Hölder Bounds, and Measurable Principal Beltrami Homeomorphisms
@@ -285,8 +286,8 @@ theorem contDiff_mollifyBeltrami {k : ℝ} {μ : ℂ → ℂ} (hμ : IsGlobalBel
 /-- Pointwise norm bound `‖mollifyBeltrami k n μ z‖ ≤ k` everywhere on `ℂ`. -/
 theorem norm_mollifyBeltrami_le {k : ℝ} (hk : 0 ≤ k) (μ : ℂ → ℂ) (n : ℕ) (z : ℂ) :
     ‖mollifyBeltrami k n μ z‖ ≤ k := by
-  refine (ContDiffBump.shrinking (c := (0 : ℂ)) one_pos n).norm_normed_convolution_le ?_ z
-  intro x
+  refine (ContDiffBump.shrinking (c := (0 : ℂ)) one_pos n).norm_normed_convolution_le
+    (Eventually.of_forall fun x ↦ ?_) z
   split_ifs with h
   · exact h
   · simpa using hk
@@ -314,7 +315,7 @@ theorem norm_mollifyBeltrami_sub_le {k δ : ℝ} {μ₁ μ₂ : ℂ → ℂ} (n 
     refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
     simp [ContinuousLinearMap.lsmul_apply, Pi.sub_apply, smul_sub]
   rw [hsub]
-  exact ρ.norm_normed_convolution_le hdiff z
+  exact ρ.norm_normed_convolution_le (Eventually.of_forall hdiff) z
 
 /-- `mollifyBeltrami k n μ` is a global `k`-Beltrami coefficient. -/
 theorem isGlobalBeltramiCoeff_mollifyBeltrami {k : ℝ} {μ : ℂ → ℂ}

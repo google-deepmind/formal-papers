@@ -41,6 +41,11 @@ formula for cone Wulff shapes, and explicit witnesses on `EuclideanSpace ℝ (Fi
     `Convex.diagWulffFinTwo`, `Convex.isCDetermined_diagWulffFinTwo`,
     `Convex.not_isCDetermined_shiftedQuadrantFinTwo`,
     `Convex.not_isCPseudoCone_coneWulffShape_zero_finTwo`.
+
+## References
+
+* Rolf Schneider, *A weighted Minkowski theorem for pseudo-cones*, arXiv:2310.19562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,15 +72,15 @@ private lemma convex_inner_le (v : E) (a : ℝ) : Convex ℝ {y : E | ⟪y, v⟫
         add_le_add (mul_le_mul_of_nonneg_left hx hr) (mul_le_mul_of_nonneg_left hy hs)
     _ = a := by rw [← add_mul, hrs, one_mul]
 
-private lemma inner_sphere_le_norm (u : Metric.sphere (0 : E) 1) (y : E) : ⟪u.1, y⟫ ≤ ‖y‖ := by
-  have h1 := (le_abs_self _).trans (abs_real_inner_le_norm u.1 y)
-  have hu1 : ‖u.1‖ = 1 := by simp
+private lemma inner_sphere_le_norm (u : Metric.sphere (0 : E) 1) (y : E) : ⟪u.val, y⟫ ≤ ‖y‖ := by
+  have h1 := (le_abs_self _).trans (abs_real_inner_le_norm u.val y)
+  have hu1 : ‖u.val‖ = 1 := by simp
   rwa [hu1, one_mul] at h1
 
 private lemma neg_norm_le_inner_sphere (u : Metric.sphere (0 : E) 1) (y : E) :
-    -‖y‖ ≤ ⟪u.1, y⟫ := by
-  have h1 := (neg_le_abs _).trans (abs_real_inner_le_norm u.1 y)
-  have hu1 : ‖u.1‖ = 1 := by simp
+    -‖y‖ ≤ ⟪u.val, y⟫ := by
+  have h1 := (neg_le_abs _).trans (abs_real_inner_le_norm u.val y)
+  have hu1 : ‖u.val‖ = 1 := by simp
   rw [hu1, one_mul] at h1
   linarith
 
@@ -116,17 +121,17 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 intersection of `C` with its supporting halfspaces over `ω`:
 $K = C \cap \bigcap_{u \in \omega} H^-(K, u)$. -/
 def IsCDetermined (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1)) (K : Set E) : Prop :=
-  IsCPseudoCone C K ∧ K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.1
+  IsCPseudoCone C K ∧ K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.val
 
 /-- Definitional unfolding of `Convex.IsCDetermined`. -/
 theorem isCDetermined_def (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1)) (K : Set E) :
     IsCDetermined C ω K =
-      (IsCPseudoCone C K ∧ K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.1) := rfl
+      (IsCPseudoCone C K ∧ K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.val) := rfl
 
 @[simp, grind =]
 theorem isCDetermined_iff {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)} {K : Set E} :
     IsCDetermined C ω K ↔
-      IsCPseudoCone C K ∧ K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.1 := Iff.rfl
+      IsCPseudoCone C K ∧ K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.val := Iff.rfl
 
 /-- A $C$-determined set is a $C$-pseudo-cone. -/
 theorem IsCDetermined.isCPseudoCone {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)}
@@ -135,21 +140,21 @@ theorem IsCDetermined.isCPseudoCone {C : ProperCone ℝ E} {ω : Set (Metric.sph
 /-- A $C$-determined set equals the intersection of `C` with its supporting halfspaces over `ω`. -/
 theorem IsCDetermined.eq_inter {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)}
     {K : Set E} (hK : IsCDetermined C ω K) :
-    K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.1 := hK.2
+    K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.val := hK.2
 
 /-- The **$\omega$-truncation** $K^{(\omega)} = C \cap \bigcap_{u \in \omega} H^-(K, u)$ of `K`
 with respect to a proper cone `C` and a dual spherical set `ω`. -/
 def coneTrunc (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1)) (K : Set E) : Set E :=
-  (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.1
+  (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.val
 
 /-- Definitional unfolding of `Convex.coneTrunc`. -/
 theorem coneTrunc_def (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1)) (K : Set E) :
-    coneTrunc C ω K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.1 := rfl
+    coneTrunc C ω K = (C : Set E) ∩ ⋂ u ∈ ω, pseudoSupportHalfspace K u.val := rfl
 
 @[simp, grind =]
 theorem mem_coneTrunc {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)} {K : Set E}
     {y : E} :
-    y ∈ coneTrunc C ω K ↔ y ∈ C ∧ ∀ u ∈ ω, ⟪y, u.1⟫ ≤ pseudoSupportFun K u.1 := by
+    y ∈ coneTrunc C ω K ↔ y ∈ C ∧ ∀ u ∈ ω, ⟪y, u.val⟫ ≤ pseudoSupportFun K u.val := by
   simp [coneTrunc_def]
 
 /-- A $C$-determined set equals its own $\omega$-truncation. -/
@@ -161,24 +166,24 @@ $[h] = C \cap \bigcap_{u \in \omega} \{y \in E \mid \langle y, u \rangle \le -h(
 associated with `(C, ω, h)`. -/
 def coneWulffShape (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1))
     (h : Metric.sphere (0 : E) 1 → ℝ) : Set E :=
-  (C : Set E) ∩ ⋂ u ∈ ω, {y : E | ⟪y, u.1⟫ ≤ -h u}
+  (C : Set E) ∩ ⋂ u ∈ ω, {y : E | ⟪y, u.val⟫ ≤ -h u}
 
 /-- Definitional unfolding of `Convex.coneWulffShape`. -/
 theorem coneWulffShape_def (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1))
     (h : Metric.sphere (0 : E) 1 → ℝ) :
-    coneWulffShape C ω h = (C : Set E) ∩ ⋂ u ∈ ω, {y : E | ⟪y, u.1⟫ ≤ -h u} := rfl
+    coneWulffShape C ω h = (C : Set E) ∩ ⋂ u ∈ ω, {y : E | ⟪y, u.val⟫ ≤ -h u} := rfl
 
 @[simp, grind =]
 theorem mem_coneWulffShape {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)}
     {h : Metric.sphere (0 : E) 1 → ℝ} {y : E} :
-    y ∈ coneWulffShape C ω h ↔ y ∈ C ∧ ∀ u ∈ ω, ⟪y, u.1⟫ ≤ -h u := by
+    y ∈ coneWulffShape C ω h ↔ y ∈ C ∧ ∀ u ∈ ω, ⟪y, u.val⟫ ≤ -h u := by
   simp [coneWulffShape_def]
 
 /-- The $\omega$-truncation of `K` coincides with the cone Wulff shape of its unsigned support
 function restricted to `ω`. -/
 theorem coneTrunc_eq_coneWulffShape (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1))
     (K : Set E) :
-    coneTrunc C ω K = coneWulffShape C ω (fun u ↦ absPseudoSupportFun K u.1) := by
+    coneTrunc C ω K = coneWulffShape C ω (fun u ↦ absPseudoSupportFun K u.val) := by
   ext y
   simp [absPseudoSupportFun_def]
 
@@ -186,7 +191,7 @@ theorem coneTrunc_eq_coneWulffShape (C : ProperCone ℝ E) (ω : Set (Metric.sph
 function. -/
 theorem coneWulffShape_absPseudoSupportFun_eq {C : ProperCone ℝ E}
     {ω : Set (Metric.sphere (0 : E) 1)} {K : Set E} (hK : IsCDetermined C ω K) :
-    coneWulffShape C ω (fun u ↦ absPseudoSupportFun K u.1) = K := by
+    coneWulffShape C ω (fun u ↦ absPseudoSupportFun K u.val) = K := by
   rw [← coneTrunc_eq_coneWulffShape, ← hK.eq_coneTrunc]
 
 /-- Positive homogeneity of cone Wulff shapes: $[c \cdot h] = c \cdot [h]$ for $c > 0$. -/
@@ -199,7 +204,7 @@ theorem coneWulffShape_smul_pos (C : ProperCone ℝ E) (ω : Set (Metric.sphere 
     refine ⟨c⁻¹ • y, mem_coneWulffShape.mpr ⟨C.smul_mem hyC (inv_nonneg.mpr hc.le), fun u hu ↦ ?_⟩,
       smul_inv_smul₀ hc.ne' y⟩
     rw [real_inner_smul_left]
-    have h1 : ⟪y, u.1⟫ ≤ -(c * h u) := by simpa [Pi.smul_apply] using hyH u hu
+    have h1 : ⟪y, u.val⟫ ≤ -(c * h u) := by simpa [Pi.smul_apply] using hyH u hu
     have hmul := mul_le_mul_of_nonneg_left h1 (inv_nonneg.mpr hc.le)
     rwa [mul_neg, ← mul_assoc, inv_mul_cancel₀ hc.ne', one_mul] at hmul
   · rintro ⟨z, hz, rfl⟩
@@ -211,12 +216,12 @@ theorem coneWulffShape_smul_pos (C : ProperCone ℝ E) (ω : Set (Metric.sphere 
 private lemma isClosed_coneWulffShape (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1))
     (h : Metric.sphere (0 : E) 1 → ℝ) : IsClosed (coneWulffShape C ω h) := by
   rw [coneWulffShape_def]
-  exact C.isClosed.inter (isClosed_biInter fun u _ ↦ isClosed_inner_le u.1 (-h u))
+  exact C.isClosed.inter (isClosed_biInter fun u _ ↦ isClosed_inner_le u.val (-h u))
 
 private lemma convex_coneWulffShape (C : ProperCone ℝ E) (ω : Set (Metric.sphere (0 : E) 1))
     (h : Metric.sphere (0 : E) 1 → ℝ) : Convex ℝ (coneWulffShape C ω h) := by
   rw [coneWulffShape_def]
-  exact C.convex.inter (convex_iInter fun u ↦ convex_iInter fun _ ↦ convex_inner_le u.1 (-h u))
+  exact C.convex.inter (convex_iInter fun u ↦ convex_iInter fun _ ↦ convex_inner_le u.val (-h u))
 
 end Defs
 
@@ -229,7 +234,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- Any subset `K ⊆ C` is contained in its $\omega$-truncation whenever every direction in `ω`
 lies in `polarCone C`. -/
 theorem subset_coneTrunc {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)} {K : Set E}
-    (hKC : K ⊆ (C : Set E)) (hω : ∀ u ∈ ω, u.1 ∈ polarCone C) :
+    (hKC : K ⊆ (C : Set E)) (hω : ∀ u ∈ ω, u.val ∈ polarCone C) :
     K ⊆ coneTrunc C ω K := fun y hy ↦
   mem_coneTrunc.mpr ⟨hKC hy, fun u hu ↦ by
     rw [real_inner_comm]
@@ -237,9 +242,9 @@ theorem subset_coneTrunc {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E)
 
 /-- The support function of `coneTrunc C ω K` agrees with that of `K` on `ω`. -/
 theorem pseudoSupportFun_coneTrunc_eq {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)}
-    {K : Set E} (hne : K.Nonempty) (hKC : K ⊆ (C : Set E)) (hω : ∀ u ∈ ω, u.1 ∈ polarCone C)
+    {K : Set E} (hne : K.Nonempty) (hKC : K ⊆ (C : Set E)) (hω : ∀ u ∈ ω, u.val ∈ polarCone C)
     {u : Metric.sphere (0 : E) 1} (hu : u ∈ ω) :
-    pseudoSupportFun (coneTrunc C ω K) u.1 = pseudoSupportFun K u.1 := by
+    pseudoSupportFun (coneTrunc C ω K) u.val = pseudoSupportFun K u.val := by
   have hsub : K ⊆ coneTrunc C ω K := subset_coneTrunc hKC hω
   have htruncC : coneTrunc C ω K ⊆ (C : Set E) := fun _ hy ↦ (mem_coneTrunc.mp hy).1
   refine le_antisymm ?_ ?_
@@ -251,9 +256,9 @@ theorem pseudoSupportFun_coneTrunc_eq {C : ProperCone ℝ E} {ω : Set (Metric.s
 
 /-- The unsigned support function of `coneTrunc C ω K` agrees with that of `K` on `ω`. -/
 theorem absPseudoSupportFun_coneTrunc_eq {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)}
-    {K : Set E} (hne : K.Nonempty) (hKC : K ⊆ (C : Set E)) (hω : ∀ u ∈ ω, u.1 ∈ polarCone C)
+    {K : Set E} (hne : K.Nonempty) (hKC : K ⊆ (C : Set E)) (hω : ∀ u ∈ ω, u.val ∈ polarCone C)
     {u : Metric.sphere (0 : E) 1} (hu : u ∈ ω) :
-    absPseudoSupportFun (coneTrunc C ω K) u.1 = absPseudoSupportFun K u.1 := by
+    absPseudoSupportFun (coneTrunc C ω K) u.val = absPseudoSupportFun K u.val := by
   rw [absPseudoSupportFun_def, absPseudoSupportFun_def,
     pseudoSupportFun_coneTrunc_eq hne hKC hω hu]
 
@@ -261,8 +266,8 @@ theorem absPseudoSupportFun_coneTrunc_eq {C : ProperCone ℝ E} {ω : Set (Metri
 theorem le_absPseudoSupportFun_coneWulffShape {C : ProperCone ℝ E}
     {ω : Set (Metric.sphere (0 : E) 1)} {h : Metric.sphere (0 : E) 1 → ℝ}
     (hne : (coneWulffShape C ω h).Nonempty) {u : Metric.sphere (0 : E) 1}
-    (hu : u ∈ ω) (hu_pol : u.1 ∈ polarCone C) :
-    h u ≤ absPseudoSupportFun (coneWulffShape C ω h) u.1 := by
+    (hu : u ∈ ω) (hu_pol : u.val ∈ polarCone C) :
+    h u ≤ absPseudoSupportFun (coneWulffShape C ω h) u.val := by
   rw [absPseudoSupportFun_def, le_neg]
   exact (pseudoSupportFun_le_iff hne (fun _ hy ↦ (mem_coneWulffShape.mp hy).1) hu_pol).mpr
     fun y hy ↦ by
@@ -273,8 +278,8 @@ theorem le_absPseudoSupportFun_coneWulffShape {C : ProperCone ℝ E}
 nonempty and every direction in `ω` lies in `polarCone C`. -/
 theorem coneWulffShape_absPseudoSupportFun_wulff {C : ProperCone ℝ E}
     {ω : Set (Metric.sphere (0 : E) 1)} {h : Metric.sphere (0 : E) 1 → ℝ}
-    (hne : (coneWulffShape C ω h).Nonempty) (hω : ∀ u ∈ ω, u.1 ∈ polarCone C) :
-    coneWulffShape C ω (fun u ↦ absPseudoSupportFun (coneWulffShape C ω h) u.1) =
+    (hne : (coneWulffShape C ω h).Nonempty) (hω : ∀ u ∈ ω, u.val ∈ polarCone C) :
+    coneWulffShape C ω (fun u ↦ absPseudoSupportFun (coneWulffShape C ω h) u.val) =
       coneWulffShape C ω h := by
   ext y
   simp only [mem_coneWulffShape]
@@ -321,7 +326,7 @@ private lemma isCPseudoCone_coneWulffShape_of_nonempty {C : ProperCone ℝ E}
   obtain ⟨hyC, hyω⟩ := mem_coneWulffShape.mp hy
   refine mem_coneWulffShape.mpr ⟨C.add_mem hyC (C.smul_mem hw ht), fun u hu ↦ ?_⟩
   rw [inner_add_left, real_inner_smul_left]
-  have hwu : ⟪w, u.1⟫ ≤ 0 := by
+  have hwu : ⟪w, u.val⟫ ≤ 0 := by
     rw [real_inner_comm]
     exact mem_polarCone.mp (interior_subset (hω_sub hu)) w hw
   nlinarith [hyω u hu]
@@ -332,7 +337,7 @@ theorem isCPseudoCone_coneTrunc {C : ProperCone ℝ E} {ω : Set (Metric.sphere 
     (hω_ne : ω.Nonempty) (hω_sub : ω ⊆ omegaDualCone C) {K : Set E} (hK : IsCPseudoCone C K) :
     IsCPseudoCone C (coneTrunc C ω K) := by
   rw [coneTrunc_eq_coneWulffShape]
-  have hne : (coneWulffShape C ω (fun u ↦ absPseudoSupportFun K u.1)).Nonempty := by
+  have hne : (coneWulffShape C ω (fun u ↦ absPseudoSupportFun K u.val)).Nonempty := by
     rw [← coneTrunc_eq_coneWulffShape]
     exact hK.nonempty.mono (subset_coneTrunc hK.subset fun u hu ↦ interior_subset (hω_sub hu))
   exact isCPseudoCone_coneWulffShape_of_nonempty hω_ne hω_sub
@@ -360,14 +365,14 @@ pseudo-cone `L` is uniformly bounded away from zero. -/
 theorem exists_pos_le_absPseudoSupportFun_of_isCDetermined
     {C : ProperCone ℝ E} {ω : Set (Metric.sphere (0 : E) 1)} {L : Set E}
     (hω_cpt : IsCompact ω) (hω_sub : ω ⊆ omegaDualCone C) (hL : IsCDetermined C ω L) :
-    ∃ m > 0, ∀ u ∈ ω, m ≤ absPseudoSupportFun L u.1 := by
+    ∃ m > 0, ∀ u ∈ ω, m ≤ absPseudoSupportFun L u.val := by
   rcases ω.eq_empty_or_nonempty with rfl | hω_ne
   · exact ⟨1, zero_lt_one, fun _ hu ↦ False.elim hu⟩
-  have hcont : ContinuousOn (fun u : Metric.sphere (0 : E) 1 ↦ absPseudoSupportFun L u.1) ω :=
+  have hcont : ContinuousOn (fun u : Metric.sphere (0 : E) 1 ↦ absPseudoSupportFun L u.val) ω :=
     (continuousOn_absPseudoSupportFun hL.isCPseudoCone.nonempty hL.isCPseudoCone.subset).comp
-      continuous_subtype_val.continuousOn (fun u hu ↦ hω_sub hu)
+      continuous_subtypeVal.continuousOn (fun u hu ↦ hω_sub hu)
   obtain ⟨u₀, hu₀, hmin⟩ := hω_cpt.exists_isMinOn hω_ne hcont
-  exact ⟨absPseudoSupportFun L u₀.1, absPseudoSupportFun_pos hL.isCPseudoCone (hω_sub hu₀),
+  exact ⟨absPseudoSupportFun L u₀.val, absPseudoSupportFun_pos hL.isCPseudoCone (hω_sub hu₀),
     fun u hu ↦ hmin hu⟩
 
 /-- If `L` is $C$-determined by a compact subset `ω ⊆ omegaDualCone C`, then `C \ L` is bounded. -/
@@ -382,7 +387,7 @@ theorem isBounded_cone_diff_of_isCDetermined
   rw [hL.eq_coneTrunc, mem_coneTrunc] at hyL
   push Not at hyL
   obtain ⟨u, hu, hgt⟩ := hyL hyC
-  have hlow : -‖y₀‖ ≤ pseudoSupportFun L u.1 :=
+  have hlow : -‖y₀‖ ≤ pseudoSupportFun L u.val :=
     (neg_norm_le_inner_sphere u y₀).trans
       (inner_le_pseudoSupportFun hL.isCPseudoCone.subset (interior_subset (hω_sub hu)) hy₀)
   have hnorm : a * ‖y‖ ≤ ‖y₀‖ := by
@@ -418,7 +423,7 @@ theorem isCPseudoCone_coneWulffShape {C : ProperCone ℝ E} (hC : ∃ p ∈ C, p
   have hne : (coneWulffShape C ω h).Nonempty := by
     refine ⟨c • p, mem_coneWulffShape.mpr ⟨C.smul_mem hpC hc_pos.le, fun u hu ↦ ?_⟩⟩
     rw [real_inner_smul_left]
-    have h1 : a * ‖p‖ ≤ -⟪p, u.1⟫ := ha_bound p hpC u hu
+    have h1 : a * ‖p‖ ≤ -⟪p, u.val⟫ := ha_bound p hpC u hu
     have h2 : c * (a * ‖p‖) = h u₀ := by
       dsimp [c]
       field_simp [ha.ne', hp_norm.ne']
@@ -445,18 +450,18 @@ private lemma coneWulffShape_ray_eq_Ici {C : ProperCone ℝ E}
     (hω_sub : ω ⊆ omegaDualCone C) {h : Metric.sphere (0 : E) 1 → ℝ}
     (hh_cont : ContinuousOn h ω) (hh_pos : ∀ u ∈ ω, 0 < h u)
     {v : E} (hv : v ∈ C) (hv0 : v ≠ 0) :
-    let m := sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.1⟫| / h u) '' ω)
+    let m := sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.val⟫| / h u) '' ω)
     0 < m ∧
-      IsLeast ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.1⟫| / h u) '' ω) m ∧
+      IsLeast ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.val⟫| / h u) '' ω) m ∧
       {r : ℝ | r • v ∈ coneWulffShape C ω h} = Set.Ici m⁻¹ := by
-  set f : Metric.sphere (0 : E) 1 → ℝ := fun u ↦ |⟪v, u.1⟫| / h u
+  set f : Metric.sphere (0 : E) 1 → ℝ := fun u ↦ |⟪v, u.val⟫| / h u
   have hf_cont : ContinuousOn f ω :=
-    ((continuous_const.inner continuous_subtype_val).abs.continuousOn).div hh_cont
+    ((continuous_const.inner continuous_subtypeVal).abs.continuousOn).div hh_cont
       (fun u hu ↦ (hh_pos u hu).ne')
   obtain ⟨u₀, hu₀, hmin⟩ := hω_cpt.exists_isMinOn hω_ne hf_cont
-  have hinner_neg : ∀ u ∈ ω, ⟪v, u.1⟫ < 0 := fun u hu ↦ by
+  have hinner_neg : ∀ u ∈ ω, ⟪v, u.val⟫ < 0 := fun u hu ↦ by
     rw [real_inner_comm]
-    exact (interior_polarCone_iff C u.1).mp (hω_sub hu) v hv hv0
+    exact (interior_polarCone_iff C u.val).mp (hω_sub hu) v hv hv0
   have hleast_f : IsLeast (f '' ω) (f u₀) :=
     ⟨⟨u₀, hu₀, rfl⟩, by rintro _ ⟨u, hu, rfl⟩; exact hmin hu⟩
   have hm_eq : sInf (f '' ω) = f u₀ := hleast_f.csInf_eq
@@ -468,15 +473,15 @@ private lemma coneWulffShape_ray_eq_Ici {C : ProperCone ℝ E}
   simp only [Set.mem_ofPred_eq, mem_coneWulffShape, Set.mem_Ici]
   constructor
   · rintro ⟨_, hle⟩
-    have h1 : r * ⟪v, u₀.1⟫ ≤ -h u₀ := by
+    have h1 : r * ⟪v, u₀.val⟫ ≤ -h u₀ := by
       have := hle u₀ hu₀
       rwa [real_inner_smul_left] at this
-    have habs : |⟪v, u₀.1⟫| = -⟪v, u₀.1⟫ := abs_of_neg (hinner_neg u₀ hu₀)
-    have h2 : h u₀ ≤ r * |⟪v, u₀.1⟫| := by rw [habs]; linarith
+    have habs : |⟪v, u₀.val⟫| = -⟪v, u₀.val⟫ := abs_of_neg (hinner_neg u₀ hu₀)
+    have h2 : h u₀ ≤ r * |⟪v, u₀.val⟫| := by rw [habs]; linarith
     have hm_pos' : 0 < f u₀ := hm_eq ▸ hm_pos
     rw [hm_eq, inv_le_iff_one_le_mul₀' hm_pos']
     have hhu₀ : 0 < h u₀ := hh_pos u₀ hu₀
-    have hmul : (|⟪v, u₀.1⟫| / h u₀) * r = (r * |⟪v, u₀.1⟫|) / h u₀ := by ring
+    have hmul : (|⟪v, u₀.val⟫| / h u₀) * r = (r * |⟪v, u₀.val⟫|) / h u₀ := by ring
     dsimp [f]
     rw [hmul, one_le_div hhu₀]
     exact h2
@@ -484,20 +489,20 @@ private lemma coneWulffShape_ray_eq_Ici {C : ProperCone ℝ E}
     have hr_pos : 0 < r := (inv_pos.mpr hm_pos).trans_le hr
     refine ⟨C.smul_mem hv hr_pos.le, fun u hu ↦ ?_⟩
     rw [real_inner_smul_left]
-    have habs : |⟪v, u.1⟫| = -⟪v, u.1⟫ := abs_of_neg (hinner_neg u hu)
-    have hfu_ge : sInf (f '' ω) ≤ |⟪v, u.1⟫| / h u := by
+    have habs : |⟪v, u.val⟫| = -⟪v, u.val⟫ := abs_of_neg (hinner_neg u hu)
+    have hfu_ge : sInf (f '' ω) ≤ |⟪v, u.val⟫| / h u := by
       rw [hm_eq]
       exact hmin hu
     have hhu : 0 < h u := hh_pos u hu
-    have h1 : h u * sInf (f '' ω) ≤ -⟪v, u.1⟫ := by
+    have h1 : h u * sInf (f '' ω) ≤ -⟪v, u.val⟫ := by
       rw [← habs, mul_comm]
       exact (le_div_iff₀ hhu).mp hfu_ge
     have h2 : 1 ≤ r * sInf (f '' ω) := (inv_le_iff_one_le_mul₀ hm_pos).mp hr
-    have h3 : h u ≤ r * (-⟪v, u.1⟫) := by
+    have h3 : h u ≤ r * (-⟪v, u.val⟫) := by
       calc h u = h u * 1 := (mul_one _).symm
         _ ≤ h u * (r * sInf (f '' ω)) := mul_le_mul_of_nonneg_left h2 hhu.le
         _ = r * (h u * sInf (f '' ω)) := by ring
-        _ ≤ r * (-⟪v, u.1⟫) := mul_le_mul_of_nonneg_left h1 hr_pos.le
+        _ ≤ r * (-⟪v, u.val⟫) := mul_le_mul_of_nonneg_left h1 hr_pos.le
     linarith
 
 /-- The ray entry distance into `coneWulffShape C ω h` along any nonzero `v ∈ C` is attained and
@@ -508,7 +513,7 @@ theorem isLeast_coneWulffShape_ray {C : ProperCone ℝ E}
     (hh_cont : ContinuousOn h ω) (hh_pos : ∀ u ∈ ω, 0 < h u)
     {v : E} (hv : v ∈ C) (hv0 : v ≠ 0) :
     IsLeast {r : ℝ | r • v ∈ coneWulffShape C ω h}
-      (sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.1⟫| / h u) '' ω))⁻¹ := by
+      (sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.val⟫| / h u) '' ω))⁻¹ := by
   obtain ⟨_, _, hIci⟩ := coneWulffShape_ray_eq_Ici hω_ne hω_cpt hω_sub hh_cont hh_pos hv hv0
   rw [hIci]
   exact isLeast_Ici
@@ -522,7 +527,7 @@ theorem sInf_coneWulffShape_ray_eq_inv {C : ProperCone ℝ E}
     (hh_cont : ContinuousOn h ω) (hh_pos : ∀ u ∈ ω, 0 < h u)
     {v : E} (hv : v ∈ C) (hv0 : v ≠ 0) :
     sInf {r : ℝ | r • v ∈ coneWulffShape C ω h} =
-      (sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.1⟫| / h u) '' ω))⁻¹ :=
+      (sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.val⟫| / h u) '' ω))⁻¹ :=
   (isLeast_coneWulffShape_ray hω_ne hω_cpt hω_sub hh_cont hh_pos hv hv0).csInf_eq
 
 /-- **Reciprocal radial duality for cone Wulff shapes**: along any nonzero `v ∈ C`, the infimum
@@ -534,9 +539,9 @@ theorem isGreatest_inv_coneWulffShape_ray {C : ProperCone ℝ E}
     (hh_cont : ContinuousOn h ω) (hh_pos : ∀ u ∈ ω, 0 < h u)
     {v : E} (hv : v ∈ C) (hv0 : v ≠ 0) :
     IsGreatest (Inv.inv '' {r : ℝ | r • v ∈ coneWulffShape C ω h})
-      (sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.1⟫| / h u) '' ω)) := by
+      (sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.val⟫| / h u) '' ω)) := by
   obtain ⟨hm_pos, _, hIci⟩ := coneWulffShape_ray_eq_Ici hω_ne hω_cpt hω_sub hh_cont hh_pos hv hv0
-  set m : ℝ := sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.1⟫| / h u) '' ω)
+  set m : ℝ := sInf ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.val⟫| / h u) '' ω)
   rw [hIci]
   refine ⟨⟨m⁻¹, le_rfl, inv_inv m⟩, ?_⟩
   rintro _ ⟨r, hr, rfl⟩
@@ -549,7 +554,7 @@ theorem isLeast_div_of_coneWulffShape {C : ProperCone ℝ E}
     (hω_sub : ω ⊆ omegaDualCone C) {h : Metric.sphere (0 : E) 1 → ℝ}
     (hh_cont : ContinuousOn h ω) (hh_pos : ∀ u ∈ ω, 0 < h u)
     {v : E} (hv : v ∈ C) (hv0 : v ≠ 0) :
-    IsLeast ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.1⟫| / h u) '' ω)
+    IsLeast ((fun u : Metric.sphere (0 : E) 1 ↦ |⟪v, u.val⟫| / h u) '' ω)
       (sInf {r : ℝ | r • v ∈ coneWulffShape C ω h})⁻¹ := by
   obtain ⟨_, hleast, _⟩ := coneWulffShape_ray_eq_Ici hω_ne hω_cpt hω_sub hh_cont hh_pos hv hv0
   rw [sInf_coneWulffShape_ray_eq_inv hω_ne hω_cpt hω_sub hh_cont hh_pos hv hv0, inv_inv]
@@ -567,7 +572,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 differ by at most `δ` on `ω`. -/
 private lemma exists_coneWulffShape_cap_dist_le {C : ProperCone ℝ E} {v : E}
     {ω : Set (Metric.sphere (0 : E) 1)} {a : ℝ} (ha : 0 < a)
-    (ha_bound : ∀ y ∈ C, ∀ u ∈ ω, a * ‖y‖ ≤ -⟪y, u.1⟫)
+    (ha_bound : ∀ y ∈ C, ∀ u ∈ ω, a * ‖y‖ ≤ -⟪y, u.val⟫)
     {t₀ t R δ : ℝ} (ht₀ : t₀ < t) (hδ : 0 ≤ δ) (hδ_lt : δ * ‖v‖ < a * (t - t₀))
     (hR_bound : ∀ y ∈ coneCap C v t, ‖y‖ ≤ R)
     {f g : Metric.sphere (0 : E) 1 → ℝ} (hf_zero : (0 : E) ∉ coneWulffShape C ω f)
@@ -602,15 +607,15 @@ private lemma exists_coneWulffShape_cap_dist_le {C : ProperCone ℝ E} {v : E}
   refine ⟨r • y', ⟨mem_coneWulffShape.mpr ⟨C.smul_mem hy'_C (by linarith), fun u hu ↦ ?_⟩,
     C.smul_mem hy'_C (by linarith), ?_⟩, ?_⟩
   · rw [real_inner_smul_left]
-    have h1 : ⟪y', u.1⟫ ≤ -f u := (mem_coneWulffShape.mp hy'_mem).2 u hu
-    have h2 : a * ‖y'‖ ≤ -⟪y', u.1⟫ := ha_bound y' hy'_C u hu
-    have h3 : (δ / (a * ‖y'‖)) * ⟪y', u.1⟫ ≤ -δ := by
-      have hmul := mul_le_mul_of_nonneg_left (show ⟪y', u.1⟫ ≤ -(a * ‖y'‖) by linarith)
+    have h1 : ⟪y', u.val⟫ ≤ -f u := (mem_coneWulffShape.mp hy'_mem).2 u hu
+    have h2 : a * ‖y'‖ ≤ -⟪y', u.val⟫ := ha_bound y' hy'_C u hu
+    have h3 : (δ / (a * ‖y'‖)) * ⟪y', u.val⟫ ≤ -δ := by
+      have hmul := mul_le_mul_of_nonneg_left (show ⟪y', u.val⟫ ≤ -(a * ‖y'‖) by linarith)
         (div_nonneg hδ ha_y'.le)
       have hcalc : (δ / (a * ‖y'‖)) * -(a * ‖y'‖) = -δ := by field_simp [ha_y'.ne']
       linarith
     have h5 : g u - f u ≤ δ := (neg_sub (f u) (g u)) ▸ (neg_le_abs _).trans (hfg u hu)
-    have h6 : r * ⟪y', u.1⟫ = ⟪y', u.1⟫ + (δ / (a * ‖y'‖)) * ⟪y', u.1⟫ := by dsimp [r]; ring
+    have h6 : r * ⟪y', u.val⟫ = ⟪y', u.val⟫ + (δ / (a * ‖y'‖)) * ⟪y', u.val⟫ := by dsimp [r]; ring
     linarith
   · have hy'_v : ⟪y', v⟫ ≤ t - ε * η := by
       dsimp [y', η]; rw [inner_add_left, real_inner_smul_left, real_inner_smul_left]
@@ -633,7 +638,7 @@ defining functions on `ω`. -/
 private lemma tendsto_hausdorffDist_coneWulffShape_inter_coneCap
     {C : ProperCone ℝ E} {v : E} (hv0 : v ≠ 0)
     {ω : Set (Metric.sphere (0 : E) 1)} {a : ℝ} (ha : 0 < a)
-    (ha_bound : ∀ y ∈ C, ∀ u ∈ ω, a * ‖y‖ ≤ -⟪y, u.1⟫)
+    (ha_bound : ∀ y ∈ C, ∀ u ∈ ω, a * ‖y‖ ≤ -⟪y, u.val⟫)
     {t₀ t R : ℝ} (ht₀ : t₀ < t) (hR : 0 < R) (hR_bound : ∀ y ∈ coneCap C v t, ‖y‖ ≤ R)
     {fseq : ℕ → Metric.sphere (0 : E) 1 → ℝ} {f₀ : Metric.sphere (0 : E) 1 → ℝ}
     (hfseq_zero : ∀ j, (0 : E) ∉ coneWulffShape C ω (fseq j))
@@ -715,11 +720,11 @@ theorem tendstoPseudoCone_coneTrunc {C : ProperCone ℝ E} {v : E}
   set t₁ : ℝ := max (t₀ + 1) ((R₀ / a + 1) * ‖v‖)
   have ht₀_lt_t₁ : t₀ < t₁ := lt_of_lt_of_le (by linarith) (le_max_left _ _)
   have hsupport_cap : ∀ {K : Set E}, IsCPseudoCone C K → (K ∩ coneCap C v t₀).Nonempty →
-      ∀ u ∈ ω, ∃ y ∈ K ∩ coneCap C v t₁, ⟪u.1, y⟫ = pseudoSupportFun K u.1 := by
+      ∀ u ∈ ω, ∃ y ∈ K ∩ coneCap C v t₁, ⟪u.val, y⟫ = pseudoSupportFun K u.val := by
     intro K hK ⟨q, hqK, hqCap⟩ u hu
     obtain ⟨y, hyK, hy_eq⟩ := exists_mem_inner_eq_pseudoSupportFun hK (hω_sub hu)
-    have hlow : -R₀ ≤ pseudoSupportFun K u.1 :=
-      (by linarith [neg_norm_le_inner_sphere u q, hR₀_bound q hqCap] : -R₀ ≤ ⟪u.1, q⟫).trans
+    have hlow : -R₀ ≤ pseudoSupportFun K u.val :=
+      (by linarith [neg_norm_le_inner_sphere u q, hR₀_bound q hqCap] : -R₀ ≤ ⟪u.val, q⟫).trans
         (inner_le_pseudoSupportFun hK.subset (interior_subset (hω_sub hu)) hqK)
     have hy_norm : ‖y‖ ≤ R₀ / a := by
       have h1 := ha_bound y (hK.subset hyK) u hu
@@ -731,7 +736,7 @@ theorem tendstoPseudoCone_coneTrunc {C : ProperCone ℝ E} {v : E}
       nlinarith [norm_nonneg v]
     exact ⟨y, ⟨hyK, hK.subset hyK, hy_v⟩, hy_eq⟩
   have hsup_diff : ∀ j, ∀ u ∈ ω,
-      |absPseudoSupportFun (Kseq j) u.1 - absPseudoSupportFun K₀ u.1| ≤
+      |absPseudoSupportFun (Kseq j) u.val - absPseudoSupportFun K₀ u.val| ≤
         hausdorffDist (Kseq j ∩ coneCap C v t₁) (K₀ ∩ coneCap C v t₁) := by
     intro j u hu
     set A : Set E := Kseq j ∩ coneCap C v t₁
@@ -756,7 +761,7 @@ theorem tendstoPseudoCone_coneTrunc {C : ProperCone ℝ E} {v : E}
       have hx_le := inner_le_pseudoSupportFun (hKseq j).subset (interior_subset (hω_sub hu)) hxA.1
       have hcs := inner_sphere_le_norm u (y - x)
       rw [inner_sub_right] at hcs; rw [dist_eq_norm, norm_sub_rev] at hxy; linarith
-  have hω_pol : ∀ u ∈ ω, u.1 ∈ polarCone C := fun u hu ↦ interior_subset (hω_sub hu)
+  have hω_pol : ∀ u ∈ ω, u.val ∈ polarCone C := fun u hu ↦ interior_subset (hω_sub hu)
   have hsub_seq : ∀ j, Kseq j ⊆ coneTrunc C ω (Kseq j) :=
     fun j ↦ subset_coneTrunc (hKseq j).subset hω_pol
   have hsub₀ : K₀ ⊆ coneTrunc C ω K₀ := subset_coneTrunc hK₀.subset hω_pol
@@ -769,8 +774,8 @@ theorem tendstoPseudoCone_coneTrunc {C : ProperCone ℝ E} {v : E}
   have hfun_eq : (fun j ↦ hausdorffDist (coneTrunc C ω (Kseq j) ∩ coneCap C v t)
       (coneTrunc C ω K₀ ∩ coneCap C v t)) =
       (fun j ↦ hausdorffDist
-        (coneWulffShape C ω (fun u ↦ absPseudoSupportFun (Kseq j) u.1) ∩ coneCap C v t)
-        (coneWulffShape C ω (fun u ↦ absPseudoSupportFun K₀ u.1) ∩ coneCap C v t)) := by
+        (coneWulffShape C ω (fun u ↦ absPseudoSupportFun (Kseq j) u.val) ∩ coneCap C v t)
+        (coneWulffShape C ω (fun u ↦ absPseudoSupportFun K₀ u.val) ∩ coneCap C v t)) := by
     ext j; rw [coneTrunc_eq_coneWulffShape, coneTrunc_eq_coneWulffShape]
   rw [hfun_eq]
   refine tendsto_hausdorffDist_coneWulffShape_inter_coneCap hv0 ha ha_bound
@@ -834,7 +839,7 @@ theorem tendstoPseudoCone_coneWulffShape {C : ProperCone ℝ E} (hC : ∃ p ∈ 
   have hc_pos : 0 < c := div_pos hM_pos (mul_pos ha hq_norm)
   set p : E := c • q
   have hpC : p ∈ C := C.smul_mem hqC hc_pos.le
-  have hp_inner : ∀ u ∈ ω, ⟪p, u.1⟫ ≤ -M := fun u hu ↦ by
+  have hp_inner : ∀ u ∈ ω, ⟪p, u.val⟫ ≤ -M := fun u hu ↦ by
     dsimp [p]; rw [real_inner_smul_left]
     have h1 := ha_bound q hqC u hu
     have h2 : c * (a * ‖q‖) = M := by dsimp [c]; field_simp [ha.ne', hq_norm.ne']
@@ -874,17 +879,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 private lemma mem_frontier_iff_mem_of_mem_pseudoSupportHyperplane [CompleteSpace E]
     {C : ProperCone ℝ E} {L : Set E} (hL : IsCPseudoCone C L)
-    {u : Metric.sphere (0 : E) 1} (hu_pol : u.1 ∈ polarCone C) {y : E}
-    (hyH : y ∈ pseudoSupportHyperplane L u.1) : y ∈ frontier L ↔ y ∈ L := by
+    {u : Metric.sphere (0 : E) 1} (hu_pol : u.val ∈ polarCone C) {y : E}
+    (hyH : y ∈ pseudoSupportHyperplane L u.val) : y ∈ frontier L ↔ y ∈ L := by
   refine ⟨fun hy ↦ hL.isClosed.frontier_subset hy, fun hy ↦ ⟨subset_closure hy, fun hy_int ↦ ?_⟩⟩
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hy_int)
-  have hzL : y + (r / 2) • u.1 ∈ L := hball (by
+  have hzL : y + (r / 2) • u.val ∈ L := hball (by
     rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul,
-      Real.norm_of_nonneg (half_pos hr).le, mem_sphere_zero_iff_norm.mp u.2, mul_one]; linarith)
-  have hle : ⟪u.1, y + (r / 2) • u.1⟫ ≤ pseudoSupportFun L u.1 :=
+      Real.norm_of_nonneg (half_pos hr).le, mem_sphere_zero_iff_norm.mp u.property, mul_one];
+          linarith)
+  have hle : ⟪u.val, y + (r / 2) • u.val⟫ ≤ pseudoSupportFun L u.val :=
     inner_le_pseudoSupportFun hL.subset hu_pol hzL
   rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
-    mem_sphere_zero_iff_norm.mp u.2, real_inner_comm, mem_pseudoSupportHyperplane.mp hyH] at hle
+    mem_sphere_zero_iff_norm.mp u.property, real_inner_comm, mem_pseudoSupportHyperplane.mp hyH]
+        at hle
   linarith
 
 /-- **Boundary localization for truncations**: if `K` is a $C$-pseudo-cone and `ω ⊆ interior β`
@@ -894,19 +901,19 @@ theorem revSphericalImage_coneTrunc_eq [FiniteDimensional ℝ E]
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K)
     {ω β : Set (Metric.sphere (0 : E) 1)}
     (hβ_sub : β ⊆ omegaDualCone C) (hω_sub : ω ⊆ interior β) :
-    {y ∈ frontier K | ∃ u ∈ ω, y ∈ pseudoSupportHyperplane K u.1} =
+    {y ∈ frontier K | ∃ u ∈ ω, y ∈ pseudoSupportHyperplane K u.val} =
       {y ∈ frontier (coneTrunc C β K) |
-        ∃ u ∈ ω, y ∈ pseudoSupportHyperplane (coneTrunc C β K) u.1} := by
+        ∃ u ∈ ω, y ∈ pseudoSupportHyperplane (coneTrunc C β K) u.val} := by
   rcases ω.eq_empty_or_nonempty with rfl | hω_ne
   · simp
   have hβ_ne : β.Nonempty := hω_ne.mono (hω_sub.trans interior_subset)
-  have hβ_pol : ∀ u ∈ β, u.1 ∈ polarCone C := fun u hu ↦ interior_subset (hβ_sub hu)
+  have hβ_pol : ∀ u ∈ β, u.val ∈ polarCone C := fun u hu ↦ interior_subset (hβ_sub hu)
   have hL : IsCPseudoCone C (coneTrunc C β K) := isCPseudoCone_coneTrunc hβ_ne hβ_sub hK
   ext y; simp only [Set.mem_ofPred_eq]
   constructor
   · rintro ⟨hy_fr, u, huω, hyH⟩
     have huβ : u ∈ β := interior_subset (hω_sub huω)
-    have hyH_L : y ∈ pseudoSupportHyperplane (coneTrunc C β K) u.1 := by
+    have hyH_L : y ∈ pseudoSupportHyperplane (coneTrunc C β K) u.val := by
       rw [mem_pseudoSupportHyperplane,
         pseudoSupportFun_coneTrunc_eq hK.nonempty hK.subset hβ_pol huβ]
       exact mem_pseudoSupportHyperplane.mp hyH
@@ -916,7 +923,7 @@ theorem revSphericalImage_coneTrunc_eq [FiniteDimensional ℝ E]
     have hu_int : u ∈ interior β := hω_sub huω
     have huβ : u ∈ β := interior_subset hu_int
     have hyL : y ∈ coneTrunc C β K := hL.isClosed.frontier_subset hy_fr
-    have hyH_K : y ∈ pseudoSupportHyperplane K u.1 := by
+    have hyH_K : y ∈ pseudoSupportHyperplane K u.val := by
       rw [mem_pseudoSupportHyperplane]
       have h := mem_pseudoSupportHyperplane.mp hyH_L
       rwa [pseudoSupportFun_coneTrunc_eq hK.nonempty hK.subset hβ_pol huβ] at h
@@ -926,16 +933,16 @@ theorem revSphericalImage_coneTrunc_eq [FiniteDimensional ℝ E]
       set w : E := (InnerProductSpace.toDual ℝ E).symm f
       have hwK : ∀ z ∈ K, ⟪w, z⟫ < γ := fun z hz ↦ by simpa [w] using hKf z hz
       have hwy : γ < ⟪w, y⟫ := by simpa [w] using hγy
-      let g : ℝ → E := fun t ↦ u.1 + t • w
+      let g : ℝ → E := fun t ↦ u.val + t • w
       have hg_cont : Continuous g := by fun_prop
-      have hg0 : g 0 = u.1 := by simp [g]
-      have hnorm0 : ‖g 0‖ = 1 := by simp [hg0, mem_sphere_zero_iff_norm.mp u.2]
+      have hg0 : g 0 = u.val := by simp [g]
+      have hnorm0 : ‖g 0‖ = 1 := by simp [hg0, mem_sphere_zero_iff_norm.mp u.property]
       have hev_ne : ∀ᶠ t in 𝓝 (0 : ℝ), g t ≠ 0 := by
         filter_upwards [hg_cont.norm.continuousAt.eventually
           (Ioi_mem_nhds (by change (0 : ℝ) < ‖g 0‖; linarith [hnorm0]))] with t ht h0
         simp [h0] at ht
       obtain ⟨U, hU_open, hU_eq⟩ := isOpen_induced_iff.mp (isOpen_interior (s := β))
-      have huU : u.1 ∈ U := by change u ∈ Subtype.val ⁻¹' U; rwa [hU_eq]
+      have huU : u.val ∈ U := by change u ∈ Subtype.val ⁻¹' U; rwa [hU_eq]
       have hunit_cont : ContinuousAt (fun t : ℝ ↦ ‖g t‖⁻¹ • g t) 0 :=
         (hg_cont.norm.continuousAt.inv₀ (by linarith [hnorm0])).smul hg_cont.continuousAt
       have hev_U : ∀ᶠ t in 𝓝 (0 : ℝ), ‖g t‖⁻¹ • g t ∈ U :=
@@ -949,21 +956,21 @@ theorem revSphericalImage_coneTrunc_eq [FiniteDimensional ℝ E]
           Real.norm_of_nonneg (inv_nonneg.mpr hε_norm_pos.le),
           inv_mul_cancel₀ hε_norm_pos.ne']⟩
       have hu'_β : u' ∈ β := interior_subset (show u' ∈ interior β from hU_eq ▸ hε_U)
-      have hsupp_le : pseudoSupportFun K u'.1 ≤
-          ‖g ε‖⁻¹ * (pseudoSupportFun K u.1 + ε * γ) := by
+      have hsupp_le : pseudoSupportFun K u'.val ≤
+          ‖g ε‖⁻¹ * (pseudoSupportFun K u.val + ε * γ) := by
         refine (pseudoSupportFun_le_iff hK.nonempty hK.subset (hβ_pol u' hu'_β)).mpr fun z hz ↦ ?_
         dsimp [u', g]; rw [real_inner_smul_left, inner_add_left, real_inner_smul_left]
-        have h1 : ⟪u.1, z⟫ ≤ pseudoSupportFun K u.1 :=
+        have h1 : ⟪u.val, z⟫ ≤ pseudoSupportFun K u.val :=
           inner_le_pseudoSupportFun hK.subset (hβ_pol u huβ) hz
         have h2 : ε * ⟪w, z⟫ ≤ ε * γ := mul_le_mul_of_nonneg_left (hwK z hz).le hε_pos.le
         exact mul_le_mul_of_nonneg_left (by linarith) (inv_nonneg.mpr hε_norm_pos.le)
-      have hy_inner : ⟪y, u'.1⟫ = ‖g ε‖⁻¹ * (pseudoSupportFun K u.1 + ε * ⟪w, y⟫) := by
+      have hy_inner : ⟪y, u'.val⟫ = ‖g ε‖⁻¹ * (pseudoSupportFun K u.val + ε * ⟪w, y⟫) := by
         rw [real_inner_comm]; dsimp [u', g]
         rw [real_inner_smul_left, inner_add_left, real_inner_smul_left,
-          real_inner_comm y u.1, mem_pseudoSupportHyperplane.mp hyH_K]
-      have hy_le : ⟪y, u'.1⟫ ≤ pseudoSupportFun K u'.1 := (mem_coneTrunc.mp hyL).2 u' hu'_β
-      have hstrict : ‖g ε‖⁻¹ * (pseudoSupportFun K u.1 + ε * γ) <
-          ‖g ε‖⁻¹ * (pseudoSupportFun K u.1 + ε * ⟪w, y⟫) :=
+          real_inner_comm y u.val, mem_pseudoSupportHyperplane.mp hyH_K]
+      have hy_le : ⟪y, u'.val⟫ ≤ pseudoSupportFun K u'.val := (mem_coneTrunc.mp hyL).2 u' hu'_β
+      have hstrict : ‖g ε‖⁻¹ * (pseudoSupportFun K u.val + ε * γ) <
+          ‖g ε‖⁻¹ * (pseudoSupportFun K u.val + ε * ⟪w, y⟫) :=
         mul_lt_mul_of_pos_left (by nlinarith) (inv_pos.mpr hε_norm_pos)
       linarith
     exact ⟨(mem_frontier_iff_mem_of_mem_pseudoSupportHyperplane hK (hβ_pol u huβ) hyH_K).mpr hyK,
@@ -1048,7 +1055,7 @@ theorem not_isCDetermined_shiftedQuadrantFinTwo :
   have hp : p ∈ shiftedQuadrantFinTwo :=
     mem_shiftedQuadrantFinTwo.mpr ⟨by change (1 : ℝ) ≤ 1; norm_num, by change (1 : ℝ) ≤ 1; norm_num⟩
   have hsup_ge : -(Real.sqrt 2)⁻¹ * 2 ≤
-      pseudoSupportFun shiftedQuadrantFinTwo negDiagUnitFinTwo.1 := by
+      pseudoSupportFun shiftedQuadrantFinTwo negDiagUnitFinTwo.val := by
     have h1 := inner_le_pseudoSupportFun isCPseudoCone_shiftedQuadrantFinTwo.subset
       (interior_subset mem_omegaDualCone_negDiagUnitFinTwo) hp
     rw [real_inner_comm, inner_negDiagUnitFinTwo] at h1

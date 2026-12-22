@@ -7,7 +7,9 @@ public import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 
 import PaperLib.Analysis.InnerProductSpace.BlockOperator
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
-import TauCeti.Analysis.InnerProductSpace.Sylvester
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Basic
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Integral
+import TauCeti.Analysis.InnerProductSpace.Sylvester.Pairwise
 
 /-!
 # Positive Operators, Inverse Square Roots, and Sylvester Perturbation Bounds

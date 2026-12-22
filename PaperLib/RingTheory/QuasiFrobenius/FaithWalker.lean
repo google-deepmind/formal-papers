@@ -168,7 +168,7 @@ private theorem iSupIndep_sUnion_of_isChain {𝒟 : Set (Set (Submodule R E))}
   classical
   rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
   intro s v hv hsum q₀ hq₀
-  choose C hCD hqC using fun q : {q // q ∈ s} ↦ q.1.2
+  choose C hCD hqC using fun q : {q // q ∈ s} ↦ q.val.property
   have hexM : ∀ t : Finset {q // q ∈ s}, ∃ M ∈ 𝒟, ∀ q ∈ t, C q ⊆ M := fun t ↦
     Finset.induction ⟨C ⟨q₀, hq₀⟩, hCD ⟨q₀, hq₀⟩, by simp⟩
       (fun a _ _ ⟨M, hMD, hM⟩ ↦
@@ -178,29 +178,29 @@ private theorem iSupIndep_sUnion_of_isChain {𝒟 : Set (Set (Submodule R E))}
           · exact haM'
           · exact (hM q hq').trans hMM'⟩) t
   obtain ⟨M, hMD, hleM⟩ := hexM Finset.univ
-  let emb : {q // q ∈ s} → M := fun q ↦ ⟨q.1.1, hleM q (Finset.mem_univ _) (hqC q)⟩
+  let emb : {q // q ∈ s} → M := fun q ↦ ⟨q.val.val, hleM q (Finset.mem_univ _) (hqC q)⟩
   have hemb : Function.Injective emb := fun a b h ↦
     Subtype.ext (Subtype.ext (congrArg (Subtype.val : M → Submodule R E) h))
-  have hInd_s : iSupIndep (fun q : {q // q ∈ s} ↦ q.1.1) := (hInd M hMD).comp hemb
-  have hsum_u : ∑ q : {q // q ∈ s}, v q.1 = 0 := by
+  have hInd_s : iSupIndep (fun q : {q // q ∈ s} ↦ q.val.val) := (hInd M hMD).comp hemb
+  have hsum_u : ∑ q : {q // q ∈ s}, v q.val = 0 := by
     rw [Finset.univ_eq_attach, Finset.sum_attach s v]
     exact hsum
   exact (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp hInd_s Finset.univ
-    (fun q ↦ v q.1) (fun q _ ↦ hv q.1 q.2) hsum_u ⟨q₀, hq₀⟩ (Finset.mem_univ _)
+    (fun q ↦ v q.val) (fun q _ ↦ hv q.val q.property) hsum_u ⟨q₀, hq₀⟩ (Finset.mem_univ _)
 
 /-- Adjoining a submodule `Q₀` disjoint from `⨆ Q : 𝒞, Q.1` preserves independence. -/
 private theorem iSupIndep_insert_of_disjoint {𝒞 : Set (Submodule R E)} {Q₀ : Submodule R E}
     (h𝒞 : iSupIndep (Subtype.val : 𝒞 → Submodule R E))
-    (hdisj : Disjoint Q₀ (⨆ Q : 𝒞, Q.1)) :
+    (hdisj : Disjoint Q₀ (⨆ Q : 𝒞, Q.val)) :
     iSupIndep (Subtype.val : ↥(insert Q₀ 𝒞) → Submodule R E) := by
   classical
   have hsum : iSupIndep (Sum.elim (fun _ : Unit ↦ Q₀) (Subtype.val : 𝒞 → Submodule R E)) :=
     (iSupIndep_subsingleton (fun _ : Unit ↦ Q₀)).sum_elim h𝒞 (by rwa [iSup_const])
   let emb : ↥(insert Q₀ 𝒞) → Unit ⊕ ↥𝒞 := fun q ↦
-    if h : q.1 = Q₀ then Sum.inl ()
-    else Sum.inr ⟨q.1, (Set.mem_insert_iff.mp q.2).resolve_left h⟩
+    if h : q.val = Q₀ then Sum.inl ()
+    else Sum.inr ⟨q.val, (Set.mem_insert_iff.mp q.property).resolve_left h⟩
   have hemb_inj : Function.Injective emb := fun a b hab ↦ by
-    by_cases ha : a.1 = Q₀ <;> by_cases hb : b.1 = Q₀ <;>
+    by_cases ha : a.val = Q₀ <;> by_cases hb : b.val = Q₀ <;>
       simp only [emb, ha, hb, ↓reduceDIte, reduceCtorEq, Sum.inr.injEq, Subtype.mk.injEq] at hab
     · exact Subtype.ext (ha.trans hb.symm)
     · exact Subtype.ext hab
@@ -229,7 +229,7 @@ theorem exists_iSupIndep_projective_injective_of_baer (hE : Module.Baer R E) :
     ∃ 𝒞 : Set (Submodule R E),
       (∀ Q ∈ 𝒞, Nontrivial Q ∧ Module.Projective R Q ∧ Module.Baer R Q ∧ Module.Injective R Q) ∧
       iSupIndep (Subtype.val : 𝒞 → Submodule R E) ∧
-      (⨆ Q : 𝒞, Q.1) = ⊤ := by
+      (⨆ Q : 𝒞, Q.val) = ⊤ := by
   let ℱ : Set (Set (Submodule R E)) :=
     {𝒞 | (∀ Q ∈ 𝒞, Nontrivial Q ∧ Module.Projective R Q ∧ Module.Baer R Q) ∧
       iSupIndep (Subtype.val : 𝒞 → Submodule R E)}
@@ -238,8 +238,8 @@ theorem exists_iSupIndep_projective_injective_of_baer (hE : Module.Baer R E) :
       iSupIndep_sUnion_of_isChain hc fun 𝒞 h𝒞D ↦ (h𝒟 h𝒞D).2⟩,
       fun 𝒞 h𝒞 ↦ Set.subset_sUnion_of_mem h𝒞⟩
   have h𝒞F : 𝒞 ∈ ℱ := h𝒞.prop
-  let S : Submodule R E := ⨆ Q : 𝒞, Q.1
-  have hS_baer : Module.Baer R S := h𝒞F.2.moduleBaer_iSup fun Q ↦ (h𝒞F.1 Q.1 Q.2).2.2
+  let S : Submodule R E := ⨆ Q : 𝒞, Q.val
+  have hS_baer : Module.Baer R S := h𝒞F.2.moduleBaer_iSup fun Q ↦ (h𝒞F.1 Q.val Q.property).2.2
   obtain ⟨ρ, hρ⟩ := hS_baer.extension_property S.subtype S.injective_subtype LinearMap.id
   let K : Submodule R E := LinearMap.ker ρ
   have hdisj : Disjoint S K := Submodule.disjoint_def.mpr fun x hxS hxK ↦ by
@@ -252,14 +252,14 @@ theorem exists_iSupIndep_projective_injective_of_baer (hE : Module.Baer R E) :
       change ρ x - (ρ ∘ₗ S.subtype) (ρ x) = 0
       rw [hρ, LinearMap.id_apply, sub_self]
     rw [show x = S.subtype (ρ x) + (x - S.subtype (ρ x)) by abel]
-    exact Submodule.add_mem_sup (ρ x).2 hxK
+    exact Submodule.add_mem_sup (ρ x).property hxK
   let πK : E →ₗ[R] K := (LinearMap.id - S.subtype ∘ₗ ρ).codRestrict K fun x ↦ by
     rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply, map_sub]
     change ρ x - (ρ ∘ₗ S.subtype) (ρ x) = 0
     rw [hρ, LinearMap.id_apply, sub_self]
   have hK_baer : Module.Baer R K := hE.of_leftInverse K.subtype πK fun k ↦ Subtype.ext <| by
-    change k.1 - S.subtype (ρ k.1) = k.1
-    rw [LinearMap.mem_ker.mp k.2, map_zero, sub_zero]
+    change k.val - S.subtype (ρ k.val) = k.val
+    rw [LinearMap.mem_ker.mp k.property, map_zero, sub_zero]
   have hK_bot : K = ⊥ := by
     by_contra hK_ne
     obtain ⟨k₀, hk₀K, hk₀0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hK_ne
@@ -278,7 +278,7 @@ theorem exists_iSupIndep_projective_injective_of_baer (hE : Module.Baer R E) :
     let Q₀ : Submodule R E := LinearMap.range (K.subtype ∘ₗ ψ)
     let φ : (Ideal.span {e} : Ideal R) ≃ₗ[R] Q₀ :=
       LinearEquiv.ofInjective (K.subtype ∘ₗ ψ) (K.injective_subtype.comp hψ_inj)
-    have hQ₀_le_K : Q₀ ≤ K := by rintro _ ⟨y, rfl⟩; exact (ψ y).2
+    have hQ₀_le_K : Q₀ ≤ K := by rintro _ ⟨y, rfl⟩; exact (ψ y).property
     have hQ₀_nt : Nontrivial Q₀ :=
       have := he.isIndecomposableModule.nontrivial
       φ.symm.surjective.nontrivial
@@ -306,7 +306,7 @@ theorem exists_dfinsupp_linearEquiv_of_baer (hE : Module.Baer R E) :
     ∃ 𝒞 : Set (Submodule R E),
       (∀ Q ∈ 𝒞, Nontrivial Q ∧ Module.Projective R Q ∧ Module.Baer R Q ∧ Module.Injective R Q) ∧
       iSupIndep (Subtype.val : 𝒞 → Submodule R E) ∧
-      Nonempty ((Π₀ Q : 𝒞, Q.1) ≃ₗ[R] E) := by
+      Nonempty ((Π₀ Q : 𝒞, Q.val) ≃ₗ[R] E) := by
   obtain ⟨𝒞, hQ, hInd, hTop⟩ := exists_iSupIndep_projective_injective_of_baer hE
   exact ⟨𝒞, hQ, hInd,
     ⟨hInd.dfinsuppLinearEquiv.trans ((LinearEquiv.ofEq _ ⊤ hTop).trans Submodule.topEquiv)⟩⟩
@@ -318,8 +318,8 @@ theorem exists_iSupIndep_projective_injective [Small.{v} R] [Module.Injective R 
     ∃ 𝒞 : Set (Submodule R E),
       (∀ Q ∈ 𝒞, Nontrivial Q ∧ Module.Projective R Q ∧ Module.Injective R Q) ∧
       iSupIndep (Subtype.val : 𝒞 → Submodule R E) ∧
-      (⨆ Q : 𝒞, Q.1) = ⊤ ∧
-      Nonempty ((Π₀ Q : 𝒞, Q.1) ≃ₗ[R] E) := by
+      (⨆ Q : 𝒞, Q.val) = ⊤ ∧
+      Nonempty ((Π₀ Q : 𝒞, Q.val) ≃ₗ[R] E) := by
   obtain ⟨𝒞, hQ, hInd, hTop⟩ := exists_iSupIndep_projective_injective_of_baer
     (Module.Baer.of_injective (inferInstance : Module.Injective R E))
   exact ⟨𝒞, fun Q hQ𝒞 ↦ ⟨(hQ Q hQ𝒞).1, (hQ Q hQ𝒞).2.1, (hQ Q hQ𝒞).2.2.2⟩, hInd, hTop,
@@ -329,8 +329,8 @@ theorem exists_iSupIndep_projective_injective [Small.{v} R] [Module.Injective R 
 `E : Type v` (with zero finite-generation or universe-smallness assumptions) is projective. -/
 theorem moduleProjective_of_baer (hE : Module.Baer R E) : Module.Projective R E := by
   obtain ⟨𝒞, hQ, hInd, hTop⟩ := exists_iSupIndep_projective_injective_of_baer hE
-  have : ∀ Q : 𝒞, Module.Projective R ↥Q.1 := fun Q ↦ (hQ Q.1 Q.2).2.1
-  have : Module.Projective R ↥(⨆ Q : 𝒞, Q.1) := hInd.moduleProjective_iSup
+  have : ∀ Q : 𝒞, Module.Projective R ↥Q.val := fun Q ↦ (hQ Q.val Q.property).2.1
+  have : Module.Projective R ↥(⨆ Q : 𝒞, Q.val) := hInd.moduleProjective_iSup
   exact Module.Projective.of_equiv' ((LinearEquiv.ofEq _ ⊤ hTop).trans Submodule.topEquiv)
 
 /-- **Injective modules over a quasi-Frobenius ring are projective**: every injective left
@@ -683,7 +683,7 @@ nontrivial Noetherian ring `ℤ`, the divisible module `ℚ` is injective (`Modu
 every `ℤ`-linear map `ℚ →ₗ[ℤ] ℤ` vanishes so `ℚ` is not projective over `ℤ`. -/
 theorem moduleInjective_int_rat_and_not_moduleProjective :
     Nontrivial ℤ ∧ Module.Injective ℤ ℚ ∧ ¬ Module.Projective ℤ ℚ := by
-  refine ⟨inferInstance, (Module.Baer.of_divisible ℚ).injective, fun hP ↦ ?_⟩
+  refine ⟨inferInstance, (Module.Baer.of_isDivisibleBy ℚ).injective, fun hP ↦ ?_⟩
   obtain ⟨s, hs⟩ := Module.projective_def.mp hP
   have hs1 : s 1 ≠ 0 := fun h0 ↦ by
     have h10 : (1 : ℚ) = 0 := by
@@ -698,8 +698,8 @@ theorem moduleInjective_int_rat_and_not_moduleProjective :
   have hq : (1 : ℚ) = (m : ℤ) • ((m : ℚ)⁻¹) := by
     rw [zsmul_eq_mul, Int.cast_natCast, mul_inv_cancel₀ hm0]
   have hdiv : n = (m : ℤ) * (s ((m : ℚ)⁻¹) q₀) := by
-    calc n = (Finsupp.lapply q₀ ∘ₗ s) 1 := rfl
-      _ = (Finsupp.lapply q₀ ∘ₗ s) ((m : ℤ) • ((m : ℚ)⁻¹)) := by rw [← hq]
+    calc n = (FunLike.evalLinearMap ℤ (ℚ →₀ ℤ) q₀ ∘ₗ s) 1 := rfl
+      _ = (FunLike.evalLinearMap ℤ (ℚ →₀ ℤ) q₀ ∘ₗ s) ((m : ℤ) • ((m : ℚ)⁻¹)) := by rw [← hq]
       _ = (m : ℤ) * (s ((m : ℚ)⁻¹) q₀) := by rw [map_smul, smul_eq_mul]; rfl
   have habs : n.natAbs = m * (s ((m : ℚ)⁻¹) q₀).natAbs := by
     have h1 := congrArg Int.natAbs hdiv

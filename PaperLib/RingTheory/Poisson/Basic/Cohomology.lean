@@ -148,26 +148,26 @@ theorem mem_poissonDerivations_iff (B : P →ₗ[R] P →ₗ[R] P) {D : Derivati
 /-- The Lie ideal of Hamiltonian derivations inside `B.poissonDerivations`. -/
 def IsPoissonBracket.hamiltonianLieIdeal {B : P →ₗ[R] P →ₗ[R] P} (hB : B.IsPoissonBracket) :
     LieIdeal R B.poissonDerivations where
-  carrier := {D : B.poissonDerivations | ∃ f : P, D.1 = hB.hamiltonianDerivation f}
+  carrier := {D : B.poissonDerivations | ∃ f : P, D.val = hB.hamiltonianDerivation f}
   add_mem' := fun ⟨f₁, hf₁⟩ ⟨f₂, hf₂⟩ ↦ ⟨f₁ + f₂, by simp [hf₁, hf₂]⟩
   zero_mem' := ⟨0, by simp⟩
   smul_mem' := fun r _ ⟨f, hf⟩ ↦ ⟨r • f, by simp [hf]⟩
-  lie_mem := fun {D E} ⟨f, hf⟩ ↦ ⟨D.1 f, by
-    change ⁅D.1, E.1⁆ = hB.hamiltonianDerivation (D.1 f)
-    rw [hf]; exact D.2.commutator_hamiltonianDerivation hB f⟩
+  lie_mem := fun {D E} ⟨f, hf⟩ ↦ ⟨D.val f, by
+    change ⁅D.val, E.val⁆ = hB.hamiltonianDerivation (D.val f)
+    rw [hf]; exact D.property.commutator_hamiltonianDerivation hB f⟩
 
 /-- Carrier set equality for `IsPoissonBracket.hamiltonianLieIdeal`. -/
 theorem IsPoissonBracket.hamiltonianLieIdeal_def {B : P →ₗ[R] P →ₗ[R] P}
     (hB : B.IsPoissonBracket) :
     (hB.hamiltonianLieIdeal : Set B.poissonDerivations) =
-      {D : B.poissonDerivations | ∃ f : P, D.1 = hB.hamiltonianDerivation f} := by rfl
+      {D : B.poissonDerivations | ∃ f : P, D.val = hB.hamiltonianDerivation f} := by rfl
 
 /-- Membership in `hB.hamiltonianLieIdeal` characterizes derivations equal to a Hamiltonian
 derivation. -/
 @[grind =]
 theorem IsPoissonBracket.mem_hamiltonianLieIdeal_iff {B : P →ₗ[R] P →ₗ[R] P}
     (hB : B.IsPoissonBracket) {D : B.poissonDerivations} :
-    D ∈ hB.hamiltonianLieIdeal ↔ ∃ f : P, D.1 = hB.hamiltonianDerivation f := Iff.rfl
+    D ∈ hB.hamiltonianLieIdeal ↔ ∃ f : P, D.val = hB.hamiltonianDerivation f := Iff.rfl
 
 /-- Lichnerowicz first Poisson cohomology `H¹_π(P) = Der_π(P) / Ham(P)` of `(P, B)`, carrying its
 inherited `R`-Lie algebra structure as the quotient of `B.poissonDerivations` by
@@ -199,7 +199,7 @@ theorem IsPoissonBracket.surjective_mkFirstPoissonCohomology {B : P →ₗ[R] P 
 @[grind =]
 theorem IsPoissonBracket.mkFirstPoissonCohomology_eq_zero_iff {B : P →ₗ[R] P →ₗ[R] P}
     (hB : B.IsPoissonBracket) {D : B.poissonDerivations} :
-    hB.mkFirstPoissonCohomology D = 0 ↔ ∃ f : P, D.1 = hB.hamiltonianDerivation f := by
+    hB.mkFirstPoissonCohomology D = 0 ↔ ∃ f : P, D.val = hB.hamiltonianDerivation f := by
   exact (LieIdeal.mkQ_eq_zero hB.hamiltonianLieIdeal).trans hB.mem_hamiltonianLieIdeal_iff
 
 /-- The `R`-linear Hamiltonian derivation map `P →ₗ[R] B.poissonDerivations`. -/

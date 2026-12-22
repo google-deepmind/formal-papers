@@ -30,11 +30,13 @@ field `F`, generalizing `PaperLib.Combinatorics.PlanarDistance.Circle` and
     subtraction polarization, and invariance under `Matrix.orthogonalGroup (Fin d) F`.
 - **Spheres, indicators, and bipartite distance counts**:
   - `PaperLib.FiniteFieldDistance.sphere`, `PaperLib.FiniteFieldDistance.sphereIndicator`,
+    `PaperLib.FiniteFieldDistance.complexIndicator`,
     `PaperLib.FiniteFieldDistance.finsetIndicator`, `PaperLib.FiniteFieldDistance.distPairs`,
     `PaperLib.FiniteFieldDistance.distCount`: origin-centered spheres of quadratic radius `t`,
-    complex sphere and subset indicators, and bipartite distance-pair sets/counts with full
-    membership, symmetry, monotonicity, total-sum, `L²`-norm, and `d = 2` bridge APIs
-    (`distCount_fin_two_eq_planarDistCount`, `distCount_eq_planarDistCount_fin_two`).
+    complex sphere and finite-subset indicators (on arbitrary types and specialized to `Fin d → F`),
+    and bipartite distance-pair sets/counts with full membership, symmetry, monotonicity,
+    total-sum, `L²`-norm, and `d = 2` bridge APIs (`distCount_fin_two_eq_planarDistCount`,
+    `distCount_eq_planarDistCount_fin_two`).
 - **Normalized discrete Fourier transform on `Fin d → F`**:
   - `PaperLib.FiniteFieldDistance.vecFourier`,
     `PaperLib.FiniteFieldDistance.sum_addChar_dotProduct_eq_ite`,
@@ -51,6 +53,11 @@ field `F`, generalizing `PaperLib.Combinatorics.PlanarDistance.Circle` and
     `PaperLib.FiniteFieldDistance.card_sphere_three_two_zmod_three`,
     `PaperLib.FiniteFieldDistance.distCount_three_one_sub_zmod_three`,
     `PaperLib.FiniteFieldDistance.distCount_three_one_univ_zmod_three`.
+
+## References
+
+* Will Burstein, *Group Action Approaches in Erdos Quotient Set Problem*, arXiv:2402.17141
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,6 +215,70 @@ theorem sum_sphereIndicator_eq_card (d : ℕ) [Fintype F] [DecidableEq F] (t : F
 
 end SpheresSemiring
 
+section ComplexIndicator
+
+variable {α : Type*} [DecidableEq α]
+
+/-- The complex-valued indicator function `1_A : α → ℂ` of a finite subset `A : Finset α`,
+taking value `1` on `A` and `0` outside `A`. -/
+@[expose]
+def complexIndicator (A : Finset α) (x : α) : ℂ :=
+  if x ∈ A then 1 else 0
+
+theorem complexIndicator_def (A : Finset α) :
+    complexIndicator A = fun x ↦ if x ∈ A then 1 else 0 := rfl
+
+theorem complexIndicator_apply (A : Finset α) (x : α) :
+    complexIndicator A x = if x ∈ A then 1 else 0 := rfl
+
+/-- `complexIndicator A x = 1` if and only if `x ∈ A`. -/
+theorem complexIndicator_eq_one_iff {A : Finset α} {x : α} :
+    complexIndicator A x = 1 ↔ x ∈ A := by
+  simp [complexIndicator_apply]
+
+/-- `complexIndicator A x = 0` if and only if `x ∉ A`. -/
+theorem complexIndicator_eq_zero_iff {A : Finset α} {x : α} :
+    complexIndicator A x = 0 ↔ x ∉ A := by
+  simp [complexIndicator_apply]
+
+/-- `complexIndicator A x = 1` when `x ∈ A`. -/
+theorem complexIndicator_of_mem {A : Finset α} {x : α} (hx : x ∈ A) :
+    complexIndicator A x = 1 :=
+  complexIndicator_eq_one_iff.mpr hx
+
+/-- `complexIndicator A x = 0` when `x ∉ A`. -/
+theorem complexIndicator_of_not_mem {A : Finset α} {x : α} (hx : x ∉ A) :
+    complexIndicator A x = 0 :=
+  complexIndicator_eq_zero_iff.mpr hx
+
+/-- The indicator of the empty `Finset` vanishes identically. -/
+theorem complexIndicator_empty (x : α) : complexIndicator (∅ : Finset α) x = 0 :=
+  complexIndicator_of_not_mem (Finset.notMem_empty x)
+
+/-- Complex conjugation fixes the real-valued indicator `complexIndicator A x`. -/
+theorem star_complexIndicator (A : Finset α) (x : α) :
+    star (complexIndicator A x) = complexIndicator A x := by
+  by_cases hx : x ∈ A <;> simp [complexIndicator_apply, hx]
+
+/-- The squared norm of `complexIndicator A x` is the real `0`/`1` indicator of `x ∈ A`. -/
+theorem norm_complexIndicator_sq (A : Finset α) (x : α) :
+    ‖complexIndicator A x‖ ^ 2 = if x ∈ A then 1 else 0 := by
+  by_cases hx : x ∈ A <;> simp [complexIndicator_apply, hx]
+
+/-- Summing `complexIndicator A` over a finite ambient type yields the cardinality of `A`. -/
+theorem sum_complexIndicator_eq_card [Fintype α] (A : Finset α) :
+    ∑ x : α, complexIndicator A x = (A.card : ℂ) := by
+  simp [complexIndicator_apply]
+
+/-- Summing `‖complexIndicator A x‖ ^ 2` over a finite ambient type yields the cardinality of
+`A`. -/
+theorem sum_norm_complexIndicator_sq_eq_card [Fintype α] (A : Finset α) :
+    ∑ x : α, ‖complexIndicator A x‖ ^ 2 = (A.card : ℝ) := by
+  simp_rw [norm_complexIndicator_sq]
+  simp
+
+end ComplexIndicator
+
 section FinsetIndicator
 
 variable {F : Type*} {d : ℕ} [DecidableEq F]
@@ -215,7 +286,7 @@ variable {F : Type*} {d : ℕ} [DecidableEq F]
 /-- The complex-valued indicator function of a finite subset `A : Finset (Fin d → F)`. -/
 @[expose]
 def finsetIndicator (A : Finset (Fin d → F)) (x : Fin d → F) : ℂ :=
-  if x ∈ A then 1 else 0
+  complexIndicator A x
 
 theorem finsetIndicator_def (A : Finset (Fin d → F)) :
     finsetIndicator A = fun x ↦ if x ∈ A then 1 else 0 := rfl
@@ -226,34 +297,33 @@ theorem finsetIndicator_apply (A : Finset (Fin d → F)) (x : Fin d → F) :
 
 /-- `finsetIndicator A x = 1` if and only if `x ∈ A`. -/
 theorem finsetIndicator_eq_one_iff {A : Finset (Fin d → F)} {x : Fin d → F} :
-    finsetIndicator A x = 1 ↔ x ∈ A := by
-  simp [finsetIndicator_apply]
+    finsetIndicator A x = 1 ↔ x ∈ A :=
+  complexIndicator_eq_one_iff
 
 /-- `finsetIndicator A x = 0` if and only if `x ∉ A`. -/
 theorem finsetIndicator_eq_zero_iff {A : Finset (Fin d → F)} {x : Fin d → F} :
-    finsetIndicator A x = 0 ↔ x ∉ A := by
-  simp [finsetIndicator_apply]
+    finsetIndicator A x = 0 ↔ x ∉ A :=
+  complexIndicator_eq_zero_iff
 
 /-- Complex conjugation fixes the real-valued indicator `finsetIndicator A x`. -/
 theorem star_finsetIndicator (A : Finset (Fin d → F)) (x : Fin d → F) :
-    star (finsetIndicator A x) = finsetIndicator A x := by
-  by_cases hx : x ∈ A <;> simp [finsetIndicator_apply, hx]
+    star (finsetIndicator A x) = finsetIndicator A x :=
+  star_complexIndicator A x
 
 /-- The squared norm of `finsetIndicator A x` is the real `0`/`1` indicator of `x ∈ A`. -/
 theorem norm_finsetIndicator_sq (A : Finset (Fin d → F)) (x : Fin d → F) :
-    ‖finsetIndicator A x‖ ^ 2 = if x ∈ A then 1 else 0 := by
-  by_cases hx : x ∈ A <;> simp [finsetIndicator_apply, hx]
+    ‖finsetIndicator A x‖ ^ 2 = if x ∈ A then 1 else 0 :=
+  norm_complexIndicator_sq A x
 
 /-- Summing `finsetIndicator A` over `Fin d → F` yields the cardinality of `A`. -/
 theorem sum_finsetIndicator_eq_card [Fintype F] (A : Finset (Fin d → F)) :
-    ∑ x : Fin d → F, finsetIndicator A x = (A.card : ℂ) := by
-  simp [finsetIndicator_apply]
+    ∑ x : Fin d → F, finsetIndicator A x = (A.card : ℂ) :=
+  sum_complexIndicator_eq_card A
 
 /-- Summing `‖finsetIndicator A x‖ ^ 2` over `Fin d → F` yields the cardinality of `A`. -/
 theorem sum_norm_finsetIndicator_sq_eq_card [Fintype F] (A : Finset (Fin d → F)) :
-    ∑ x : Fin d → F, ‖finsetIndicator A x‖ ^ 2 = (A.card : ℝ) := by
-  simp_rw [norm_finsetIndicator_sq]
-  simp
+    ∑ x : Fin d → F, ‖finsetIndicator A x‖ ^ 2 = (A.card : ℝ) :=
+  sum_norm_complexIndicator_sq_eq_card A
 
 /-- The subset indicator of `sphere d t` coincides with `sphereIndicator d t`. -/
 theorem finsetIndicator_sphere [CommSemiring F] [Fintype F] (t : F) :

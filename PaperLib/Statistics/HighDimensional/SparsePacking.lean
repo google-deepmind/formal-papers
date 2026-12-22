@@ -294,7 +294,7 @@ theorem choose_le_exp_mul_div_pow {d s : ℕ} (hs : 1 ≤ s) :
     have h1 := (div_le_iff₀ (by exact_mod_cast Nat.factorial_pos s)).mp
       (Real.pow_div_factorial_le_exp (x := (s : ℝ)) (le_of_lt hs_pos) s)
     rwa [show Real.exp (s : ℝ) = (Real.exp 1) ^ s by
-      rw [← mul_one (s : ℝ), Real.exp_nat_mul]] at h1
+      rw [← mul_one (s : ℝ), Real.exp_natCast_mul]] at h1
   rw [div_pow, le_div_iff₀ (by positivity), mul_pow]
   calc (d.choose s : ℝ) * (s : ℝ) ^ s
       ≤ (d.choose s : ℝ) * ((Real.exp 1) ^ s * (s.factorial : ℝ)) :=

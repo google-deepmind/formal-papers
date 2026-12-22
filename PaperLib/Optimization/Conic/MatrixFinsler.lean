@@ -55,6 +55,11 @@ theorem for real symmetric matrices, and the van Waarde--Camlibel matrix Finsler
   `Matrix.exists_not_matrixFinsler_without_nonempty_sharpness`,
   `Matrix.exists_not_matrixFinsler_slater_sharpness_fin_two`,
   `Matrix.exists_not_matrixFinsler_kernel_sharpness_fin_two`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Hoang Hai Nguyen, Maurice Friedel, Rolf Findeisen, *LMI-based Data-Driven Robust Model
+  Predictive Control*, arXiv:2303.04777 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

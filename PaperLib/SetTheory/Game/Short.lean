@@ -51,6 +51,11 @@ combinatorial pre-games:
   `Ordinal.isShort_of_isOption_omega0_toPGame`, `SetTheory.PGame.exists_isShort`,
   `SetTheory.PGame.exists_not_isShort`: finite birthday bound, archimedean bounding by finite
   ordinals, non-shortness of `Ordinal.omega0.toPGame`, and non-vacuity witnesses.
+
+## References
+
+* Alexander Clow, Neil McKay, *Ordinal Sums of Numbers*, arXiv:2305.16516 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -329,8 +334,8 @@ instance instIsShortNatCastToPGame (n : ℕ) :
     Finite.of_equiv (Set.Iio (k : Ordinal.{u})) (toLeftMovesToPGame (k : Ordinal.{u})).symm
   refine SetTheory.PGame.IsShort.mk (fun i ↦ ?_) isEmptyElim
   rw [toPGame_moveLeft']
-  have hi : (toLeftMovesToPGame (k : Ordinal.{u}) i).1 < (k : Ordinal.{u}) :=
-    (toLeftMovesToPGame (k : Ordinal.{u}) i).2
+  have hi : (toLeftMovesToPGame (k : Ordinal.{u}) i).val < (k : Ordinal.{u}) :=
+    (toLeftMovesToPGame (k : Ordinal.{u}) i).property
   obtain ⟨m, hm⟩ := eq_natCast_of_le_natCast hi.le
   rw [hm] at hi ⊢
   exact ih m (Nat.cast_lt.mp hi)
@@ -354,7 +359,7 @@ itself is not short. -/
 theorem isShort_moveLeft_omega0_toPGame (i : omega0.{u}.toPGame.LeftMoves) :
     SetTheory.PGame.IsShort (omega0.{u}.toPGame.moveLeft i) := by
   rw [toPGame_moveLeft']
-  exact isShort_toPGame_iff.mpr (toLeftMovesToPGame omega0.{u} i).2
+  exact isShort_toPGame_iff.mpr (toLeftMovesToPGame omega0.{u} i).property
 
 /-- Every immediate option of `Ordinal.omega0.toPGame` is short. -/
 theorem isShort_of_isOption_omega0_toPGame {x : SetTheory.PGame.{u}}

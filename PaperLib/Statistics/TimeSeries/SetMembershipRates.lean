@@ -31,6 +31,11 @@ standard Lean axioms.
   uniform and truncated-Gaussian distributions on $[-w_{\max}, w_{\max}]^{n_y}$.
 - `ProbabilityTheory.exists_nontrivial_sme_boundaryVisiting_witness`: concrete non-degenerate
   infinite-horizon stochastic linear system satisfying all BMSB and boundary-visiting hypotheses.
+
+## References
+
+* Negin Musavi, Ziyao Guo, Geir E. Dullerud, Yingying Li, *Finite Sample Identification of
+  Analytic Nonlinear Systems*, arXiv:2608.29908 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +70,7 @@ private lemma sqrt_quad_smul_one {nx : ℕ} {v : EuclideanSpace ℝ (Fin nx)} {s
 private lemma exp_nat_lt_two_pow {n : ℕ} (hn : n ≠ 0) : Real.exp n < (2.72 : ℝ) ^ n := by
   have he1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hpow := pow_lt_pow_left₀ he1 (Real.exp_pos 1).le hn
-  rwa [← Real.exp_nat_mul, mul_one] at hpow
+  rwa [← exp_natCast_mul, mul_one] at hpow
 
 private lemma a2_gt_64_and_log {nx : ℕ} (hnx : 0 < nx) {s_x p_x x_max : ℝ}
     (hs : 0 < s_x) (hs_le : s_x ≤ x_max) (hp0 : 0 < p_x) (hp1 : p_x < 1) :
@@ -185,7 +190,7 @@ private lemma term3_le_delta_of_hm_lb {nx m T : ℕ} (hnx : 0 < nx) (hm : 1 ≤ 
       ((T : ℝ) / δ) * a₂ ^ nx * (nx : ℝ) ^ (2.5 : ℝ) * Real.log (a₂ * (nx : ℝ)) * 544 := by
     dsimp only [S₃]
     rw [Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_log (div_pos hT_pos hδ),
-      Real.exp_nat_mul, Real.exp_log (by linarith : 0 < a₂), mul_comm (2.5 : ℝ) (Real.log (nx : ℝ)),
+      exp_natCast_mul, Real.exp_log (by linarith : 0 < a₂), mul_comm (2.5 : ℝ) (Real.log (nx : ℝ)),
       ← Real.rpow_def_of_pos (Nat.cast_pos.mpr hnx), Real.exp_log (by linarith),
       Real.exp_log (by norm_num : (0 : ℝ) < 544)]
   have hexp_prod_le1 : Real.exp S₃ * Real.exp (-a₃ * (m : ℝ)) ≤ 1 := by
@@ -297,7 +302,7 @@ theorem measureReal_smeDiameter_le_of_linear_boundary {Ω : Type*} {m₀ : Measu
     have hpow_exp : (1 - q_w ℓ₀) ^ K ≤ Real.exp (-S₄) := by
       have hp1 := pow_le_pow_left₀ (hbv.one_sub_nonneg hny hℓ₀_pos)
         (by linarith [Real.add_one_le_exp (-q_w ℓ₀)] : 1 - q_w ℓ₀ ≤ Real.exp (-q_w ℓ₀)) K
-      rw [← Real.exp_nat_mul] at hp1
+      rw [← exp_natCast_mul] at hp1
       refine hp1.trans (Real.exp_le_exp.mpr ?_)
       have hmK := mul_le_mul_of_nonneg_right (Nat.le_ceil ((T : ℝ) / (m : ℝ))) (hbv.pos hℓ₀_pos).le
       have hprod_S₄ : ((T : ℝ) / (m : ℝ)) * q_w ℓ₀ = S₄ := by
@@ -309,7 +314,7 @@ theorem measureReal_smeDiameter_le_of_linear_boundary {Ω : Type*} {m₀ : Measu
       have hnxny_pos : (0 : ℝ) < ((nx * ny : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.mul_pos hnx hny)
       dsimp only [S₄]
       rw [Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_add,
-        Real.exp_log (div_pos zero_lt_one hδ), Real.exp_nat_mul,
+        Real.exp_log (div_pos zero_lt_one hδ), exp_natCast_mul,
         Real.exp_log (by linarith : 0 < a₄),
         mul_comm (2.5 : ℝ) (Real.log ((nx * ny : ℕ) : ℝ)), ← Real.rpow_def_of_pos hnxny_pos,
         Nat.cast_mul, Real.mul_rpow (Nat.cast_nonneg nx) (Nat.cast_nonneg ny),
@@ -816,7 +821,7 @@ theorem exists_nontrivial_sme_boundaryVisiting_witness :
       mono' := fun s t hst ↦ by
         dsimp only
         let proj : (Finset.range t → ℝ) → (Finset.range s → ℝ) :=
-          fun f i ↦ f ⟨i.1, Finset.range_mono hst i.2⟩
+          fun f i ↦ f ⟨i.val, Finset.range_mono hst i.property⟩
         have hproj : Measurable proj := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
         have heq : rFn s = proj ∘ rFn t := rfl
         rw [heq, ← MeasurableSpace.comap_comp]

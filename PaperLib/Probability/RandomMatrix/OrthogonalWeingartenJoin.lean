@@ -38,6 +38,11 @@ and simultaneous conjugation invariance for the orthogonal Weingarten calculus i
 - `Matrix.pairingGram_mul_orthWeingarten`, `Matrix.orthWeingarten_mul_pairingGram`,
   `Matrix.orthWeingarten_zero`, `Matrix.orthWeingarten_congr`,
   `Matrix.orthWeingarten_eq_of_pairingJoinType_eq`
+
+## References
+
+* François Bavaud, *Exact first moments of the RV coefficient by invariant orthogonal
+  integration*, arXiv:2210.00639 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -532,20 +537,21 @@ private def restrictClosed {α : Type*} (σ : TauCeti.PerfectMatching α)
     TauCeti.PerfectMatching {x : α // P x} :=
   ⟨σ.val.subtypePerm fun x ↦ ⟨fun hx ↦ by simpa [σ.apply_apply] using hP (σ.val x) hx, hP x⟩,
     TauCeti.isPerfectMatching_iff.mpr
-      ⟨fun x ↦ Subtype.ext (σ.apply_apply x.1), fun x h ↦ σ.apply_ne x.1 (congrArg Subtype.val h)⟩⟩
+      ⟨fun x ↦ Subtype.ext (σ.apply_apply x.val), fun x h ↦ σ.apply_ne x.val
+          (congrArg Subtype.val h)⟩⟩
 
 private lemma joinRel_restrictClosed_iff {α : Type*} (σ τ : TauCeti.PerfectMatching α)
     (P : α → Prop) (hPσ : ∀ x, P x → P (σ.val x)) (hPτ : ∀ x, P x → P (τ.val x))
     (hclosed : ∀ u v : α, (joinRel σ τ).r u v → P u → P v) (u v : {x : α // P x}) :
     (joinRel (restrictClosed σ P hPσ) (restrictClosed τ P hPτ)).r u v ↔
-      (joinRel σ τ).r u.1 v.1 := by
+      (joinRel σ τ).r u.val v.val := by
   refine ⟨fun huv ↦ ?_, fun huv ↦ ?_⟩
   · induction huv with
     | rel x _ hxy =>
       rcases hxy with rfl | rfl
-      · exact Relation.EqvGen.rel x.1 (τ.val x.1) (Or.inl rfl)
-      · exact Relation.EqvGen.rel x.1 (σ.val x.1) (Or.inr rfl)
-    | refl x => exact Relation.EqvGen.refl x.1
+      · exact Relation.EqvGen.rel x.val (τ.val x.val) (Or.inl rfl)
+      · exact Relation.EqvGen.rel x.val (σ.val x.val) (Or.inr rfl)
+    | refl x => exact Relation.EqvGen.refl x.val
     | symm _ _ _ ih' => exact Relation.EqvGen.symm _ _ ih'
     | trans _ _ _ _ _ ih1 ih2 => exact Relation.EqvGen.trans _ _ _ ih1 ih2
   · obtain ⟨u1, hu1⟩ := u; obtain ⟨v1, hv1⟩ := v
@@ -577,7 +583,7 @@ private lemma joinHalfSizes_compl_erase {γ : Type*} [Fintype γ]
     fun u v huv hu ↦ (hP v).mpr (fun hv ↦ (hP u).mp hu ((Quotient.sound huv).trans hv))
   let qEquiv : Quotient (joinRel σR τR) ≃ {c : Quotient (joinRel σ τ) // c ≠ c₀} :=
     { toFun := Quotient.lift (fun u : {x : γ // P x} ↦
-        ⟨Quotient.mk (joinRel σ τ) u.1, (hP u.1).mp u.2⟩)
+        ⟨Quotient.mk (joinRel σ τ) u.val, (hP u.val).mp u.property⟩)
         fun u v huv ↦ Subtype.ext (Quotient.sound ((hrel_iff u v).mp huv))
       invFun := fun ⟨c, hc⟩ ↦ Quotient.mk (joinRel σR τR)
         ⟨Quotient.out c, (hP _).mpr (fun h ↦ hc (by simpa using h))⟩
@@ -585,12 +591,12 @@ private lemma joinHalfSizes_compl_erase {γ : Type*} [Fintype γ]
         Quotient.sound ((hrel_iff _ u).mpr (Quotient.exact (Quotient.out_eq _)))
       right_inv := fun ⟨c, _⟩ ↦ Subtype.ext (Quotient.out_eq c) }
   have hblock_card : ∀ q' : Quotient (joinRel σR τR),
-      (joinBlock σR τR q').card = (joinBlock σ τ (qEquiv q').1).card := by
-    intro q'; refine Finset.card_bij (fun u _ ↦ u.1) (fun u hu ↦ ?_)
+      (joinBlock σR τR q').card = (joinBlock σ τ (qEquiv q').val).card := by
+    intro q'; refine Finset.card_bij (fun u _ ↦ u.val) (fun u hu ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦ ?_)
-    · rw [mem_joinBlock] at hu ⊢; exact congrArg (fun z ↦ (qEquiv z).1) hu
+    · rw [mem_joinBlock] at hu ⊢; exact congrArg (fun z ↦ (qEquiv z).val) hu
     · rw [mem_joinBlock] at hx
-      exact ⟨⟨x, (hP x).mpr (fun hxc ↦ (qEquiv q').2 (hx.symm.trans hxc))⟩,
+      exact ⟨⟨x, (hP x).mpr (fun hxc ↦ (qEquiv q').property (hx.symm.trans hxc))⟩,
         mem_joinBlock.mpr (qEquiv.injective (Subtype.ext hx)), rfl⟩
   have huniv_sub : (Finset.univ : Finset {c : Quotient (joinRel σ τ) // c ≠ c₀}).val.map
       Subtype.val = ((Finset.univ : Finset (Quotient (joinRel σ τ))).erase c₀).val := by
@@ -772,10 +778,10 @@ theorem orthWeingarten_congr (d k : ℕ)
       invFun := fun ρ ↦ ρ.congr π⁻¹
       left_inv := fun ρ ↦ Subtype.ext (Equiv.ext fun x ↦ by
         have h1 := TauCeti.PerfectMatching.congr_val_apply_apply π⁻¹ (ρ.congr π) (π x)
-        simpa [TauCeti.PerfectMatching.congr_val_apply_apply] using h1)
+        simp)
       right_inv := fun ρ ↦ Subtype.ext (Equiv.ext fun x ↦ by
         have h1 := TauCeti.PerfectMatching.congr_val_apply_apply π (ρ.congr π⁻¹) (π⁻¹ x)
-        simpa [TauCeti.PerfectMatching.congr_val_apply_apply] using h1) }
+        simp) }
   let P : Matrix (TauCeti.PerfectMatching (Fin (2 * k)))
       (TauCeti.PerfectMatching (Fin (2 * k))) ℝ :=
     Matrix.of fun α β ↦ if e α = β then (1 : ℝ) else 0

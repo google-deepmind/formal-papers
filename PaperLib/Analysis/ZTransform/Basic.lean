@@ -55,6 +55,12 @@ at `z : ℂ`:
   `Complex.not_zTransform1DSummable_causalGeom1D_neg_one`,
   `Complex.causalGeom1D_half_witness`, `Complex.causalGeom1D_neg_one_witness`:
   unit-disk geometric stability, boundary oscillation at `-1`, and explicit witnesses.
+
+## References
+
+* Sethupathy Subramanian, Udaya Kumar, *Stable Galerkin Finite Element Scheme for the Simulation
+  of Problems Involving Conductors Moving Rectilinearly in Magnetic Fields*, arXiv:1608.01185
+  (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

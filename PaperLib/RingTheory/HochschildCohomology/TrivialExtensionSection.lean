@@ -38,6 +38,8 @@ nilpotence and concrete witnesses over `ℚ` and `Matrix (Fin 2) (Fin 2) ℚ`.
 
 * I. Assem, M. A. Gatica, R. Schiffler, and R. Taillefer, *Hochschild cohomology of relation
   extension algebras*, J. Pure Appl. Algebra 220 (2016), no. 7, 2471--2499.
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1130,7 +1132,7 @@ theorem cohomologyRetractHom_trivialExtension_surjective : Function.Surjective
         (hochschildCoboundaryDeg_cochainSection_eq_zero hα), ?_⟩
       rw [cohomologyRetractHom_mkDeg]; congr 1; exact retractMap_cochainSection n α
   choose s hs using fun p : (DirectSum.decompose (hochschildCohomologyGrading R Λ) y).support ↦
-    hhom p.1 _ (DirectSum.decompose (hochschildCohomologyGrading R Λ) y p.1).2
+    hhom p.val _ (DirectSum.decompose (hochschildCohomologyGrading R Λ) y p.val).property
   refine ⟨∑ p ∈ (DirectSum.decompose (hochschildCohomologyGrading R Λ) y).support.attach, s p, ?_⟩
   rw [map_sum]; conv_rhs => rw [hy]
   rw [← Finset.sum_attach (DirectSum.decompose (hochschildCohomologyGrading R Λ) y).support fun p ↦
@@ -1142,10 +1144,10 @@ theorem cohomologyRetractHom_trivialExtension_surjective : Function.Surjective
 theorem cohomologyRetractDegHom_trivialExtension_surjective (n : ℕ) : Function.Surjective
     (cohomologyRetractDegHom (fstHom R Λ) (inlAlgHom R Λ) (fstHom_comp_inlAlgHom R Λ) n) := by
   intro q; induction q using Submodule.Quotient.induction_on with | H α =>
-  refine ⟨Submodule.Quotient.mk ⟨cochainSection R Λ n α.1,
-    hochschildCoboundaryDeg_cochainSection_eq_zero α.2⟩, ?_⟩
+  refine ⟨Submodule.Quotient.mk ⟨cochainSection R Λ n α.val,
+    hochschildCoboundaryDeg_cochainSection_eq_zero α.property⟩, ?_⟩
   rw [cohomologyRetractDegHom_mk]; exact congrArg Submodule.Quotient.mk
-    (Subtype.ext (retractMap_cochainSection n α.1))
+    (Subtype.ext (retractMap_cochainSection n α.val))
 
 /-- The induced graded algebra homomorphism `cohomologyRetractModNilHom` modulo the homogeneous
 nilpotence ideal from `HH^*(TrivialExtension R Λ)/𝒩` to `HH^*(Λ)/𝒩` is surjective. -/

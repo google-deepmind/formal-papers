@@ -1,29 +1,28 @@
 module
 
 public import PaperLib.Topology.ContinuousMap.Ideals.Basic
+public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.Module.Spaces.CharacterSpace
 public import TauCeti.Analysis.Normed.Algebra.Character.ZeroAtInfty
 
 import PaperLib.Topology.ContinuousMap.Cocompact.Density
 import PaperLib.Topology.ContinuousMap.Cocompact.Order
-import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.Topology.ContinuousMap.Ideals
-import Mathlib.Topology.ContinuousMap.Units
-import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 
 /-!
 # Character Spectrum and Gelfand–Kolmogorov Theory for $C_0(X, \mathbb{K})$
 
-This module develops the non-unital character spectrum and locally compact Gelfand–Kolmogorov
+This module develops character-spectrum properties and locally compact Gelfand–Kolmogorov
 rigidity for the algebra $C_0(X, \mathbb{K})$ of continuous functions vanishing at infinity on a
 locally compact Hausdorff space $X$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$:
 
-1. **Automatic continuity and character spectrum**: Every non-unital $\mathbb{K}$-algebra
-   homomorphism $\psi \colon C_0(X, \mathbb{K}) \to \mathbb{K}$ is contractive (hence continuous),
-   and every nonzero one is point evaluation at a unique point of $X$ with operator norm $1$. Point
-   evaluation defines a homeomorphism $X \simeq_{\mathrm{top}} \Omega(C_0(X, \mathbb{K}))$ onto the
-   weak-$\star$ character spectrum.
+1. **Character spectrum and operator norm**: On a locally compact Hausdorff space $X$, point
+   evaluation on $C_0(X, \mathbb{K})$ has operator norm $1$, and every nonzero non-unital
+   $\mathbb{K}$-algebra homomorphism $\psi \colon C_0(X, \mathbb{K}) \to \mathbb{K}$ is point
+   evaluation at a unique point of $X$ with strong-dual norm $1$. Building on
+   `TauCeti`'s point-evaluation homeomorphism `WeakDual.CharacterSpace.zeroAtInftyHomeoEval`, we
+   establish its norm, inverse evaluation, nonemptiness/nontriviality, and functoriality under
+   non-unital algebra equivalences.
 2. **Locally compact Gelfand–Kolmogorov theorems**: Every non-unital $\mathbb{K}$-algebra
    isomorphism $C_0(X, \mathbb{K}) \simeq C_0(Y, \mathbb{K})$ is induced by precomposition with a
    unique homeomorphism $Y \simeq_{\mathrm{top}} X$ and is automatically $\star$-preserving and
@@ -33,19 +32,13 @@ locally compact Hausdorff space $X$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C
 
 ## Main declarations
 
-- `ZeroAtInftyContinuousMap.norm_nonUnitalAlgHom_apply_le`,
-  `ZeroAtInftyContinuousMap.continuous_of_nonUnitalAlgHom`,
-  `ZeroAtInftyContinuousMap.toCLMOfNonUnitalAlgHom`,
-  `ZeroAtInftyContinuousMap.opNorm_toCLMOfNonUnitalAlgHom_le_one`,
-  `ZeroAtInftyContinuousMap.norm_evalCLM`,
+- `ZeroAtInftyContinuousMap.norm_evalCLM`,
   `ZeroAtInftyContinuousMap.existsUnique_eval_of_nonUnitalAlgHom`,
-  `ZeroAtInftyContinuousMap.opNorm_toCLMOfNonUnitalAlgHom_eq_one`,
-  `WeakDual.CharacterSpace.zeroAtInftyEval`,
-  `WeakDual.CharacterSpace.opNorm_toCLM_zeroAtInftyEval`,
-  `WeakDual.CharacterSpace.zeroAtInftyEval_bijective`,
-  `WeakDual.CharacterSpace.zeroAtInftyHomeoEval_def`:
-  automatic continuity, norm $1$, and point-evaluation homeomorphism
-  $X \simeq_{\mathrm{top}} \Omega(C_0(X, \mathbb{K}))$ for the non-unital character spectrum.
+  `ZeroAtInftyContinuousMap.norm_toStrongDual_eq_one`,
+  `WeakDual.CharacterSpace.opNorm_toCLM_zeroAtInftyHomeoEval`,
+  `WeakDual.CharacterSpace.apply_zeroAtInftyHomeoEval_symm`:
+  operator norm $1$ and point-evaluation characterization for nonzero characters of
+  $C_0(X, \mathbb{K})$.
 - `WeakDual.CharacterSpace.zeroAtInftyCharacterComap`,
   `WeakDual.CharacterSpace.zeroAtInftyCharacterCongr`,
   `ZeroAtInftyContinuousMap.existsUnique_homeomorph_of_nonUnitalAlgEquiv`,
@@ -63,103 +56,14 @@ locally compact Hausdorff space $X$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C
 
 @[expose] public section
 
-open Filter Topology OnePoint
+open Filter Topology
 open scoped ZeroAtInfty NonUnitalAlgEquiv
 
-/-! ### Automatic continuity and character evaluation on $C_0(X, \mathbb{K})$ -/
+/-! ### Character evaluation and operator norm on $C_0(X, \mathbb{K})$ -/
 
 namespace ZeroAtInftyContinuousMap
 
 section CharacterTheory
-
-section LiftOnePoint
-
-variable {X 𝕜 : Type*} [TopologicalSpace X] [R1Space X] [NormedField 𝕜]
-
-private noncomputable def liftToOnePointAlgHom (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) :
-    C(OnePoint X, 𝕜) →ₐ[𝕜] 𝕜 :=
-  (Unitization.lift ψ).comp (unitizationAlgEquiv X 𝕜 𝕜).symm.toAlgHom
-
-private lemma liftToOnePointAlgHom_toOnePoint (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) (f : C₀(X, 𝕜)) :
-    liftToOnePointAlgHom ψ f.toOnePoint = ψ f := by
-  have hinr :
-      (unitizationAlgEquiv X 𝕜 𝕜).symm f.toOnePoint = (f : Unitization 𝕜 C₀(X, 𝕜)) := by
-    rw [← unitizationEquiv_inr (X := X) (R := 𝕜) f, coe_unitizationAlgEquiv_symm]
-    exact (unitizationEquiv X 𝕜).symm_apply_apply _
-  change (Unitization.lift ψ) ((unitizationAlgEquiv X 𝕜 𝕜).symm f.toOnePoint) = ψ f
-  rw [hinr, ← Unitization.lift_symm_apply_apply, Equiv.symm_apply_apply]
-
-end LiftOnePoint
-
-section R1Space
-
-variable {X 𝕜 : Type*} [TopologicalSpace X] [R1Space X] [NormedField 𝕜] [CompleteSpace 𝕜]
-
-private lemma norm_liftToOnePointAlgHom_le (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) (g : C(OnePoint X, 𝕜)) :
-    ‖liftToOnePointAlgHom ψ g‖ ≤ ‖g‖ := by
-  have hmem : liftToOnePointAlgHom ψ g ∈ Set.range g :=
-    ContinuousMap.spectrum_eq_range g ▸ AlgHom.apply_mem_spectrum (liftToOnePointAlgHom ψ) g
-  obtain ⟨p, hp⟩ := hmem
-  rw [← hp]
-  exact g.norm_coe_le_norm p
-
-/-- Every non-unital $\mathbb{K}$-algebra homomorphism
-$\psi \colon C_0(X, \mathbb{K}) \to \mathbb{K}$ on an $R_1$ space over a complete normed field
-$\mathbb{K}$ is contractive: $\|\psi(f)\| \le \|f\|$. -/
-theorem norm_nonUnitalAlgHom_apply_le (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) (f : C₀(X, 𝕜)) :
-    ‖ψ f‖ ≤ ‖f‖ := by
-  rw [← liftToOnePointAlgHom_toOnePoint ψ f]
-  have hmem : liftToOnePointAlgHom ψ f.toOnePoint ∈ Set.range f.toOnePoint :=
-    ContinuousMap.spectrum_eq_range f.toOnePoint ▸
-      AlgHom.apply_mem_spectrum (liftToOnePointAlgHom ψ) f.toOnePoint
-  obtain ⟨p, hp⟩ := hmem
-  rw [← hp]
-  induction p using OnePoint.rec with
-  | infty => simp
-  | coe x => simpa using norm_coe_le_norm f x
-
-/-- Every non-unital $\mathbb{K}$-algebra homomorphism
-$\psi \colon C_0(X, \mathbb{K}) \to \mathbb{K}$ is automatically continuous. -/
-theorem continuous_of_nonUnitalAlgHom (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) : Continuous ψ :=
-  AddMonoidHomClass.continuous_of_bound ψ 1 fun f ↦ by
-    simpa using norm_nonUnitalAlgHom_apply_le ψ f
-
-/-- Bundle a non-unital $\mathbb{K}$-algebra homomorphism
-$\psi \colon C_0(X, \mathbb{K}) \to \mathbb{K}$ as a continuous linear map using its automatic
-continuity. -/
-def toCLMOfNonUnitalAlgHom (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) : C₀(X, 𝕜) →L[𝕜] 𝕜 where
-  toFun := ψ
-  map_add' := map_add ψ
-  map_smul' := map_smul ψ
-  cont := continuous_of_nonUnitalAlgHom ψ
-
-/-- Definitional unfolding of `ZeroAtInftyContinuousMap.toCLMOfNonUnitalAlgHom`. -/
-theorem toCLMOfNonUnitalAlgHom_def (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) :
-    toCLMOfNonUnitalAlgHom ψ =
-      { toFun := ψ, map_add' := map_add ψ, map_smul' := map_smul ψ,
-        cont := continuous_of_nonUnitalAlgHom ψ } := rfl
-
-/-- Pointwise evaluation of `toCLMOfNonUnitalAlgHom ψ` equals `ψ f`. -/
-@[simp, grind =]
-theorem toCLMOfNonUnitalAlgHom_apply (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) (f : C₀(X, 𝕜)) :
-    toCLMOfNonUnitalAlgHom ψ f = ψ f := rfl
-
-end R1Space
-
-section NontriviallyNormedField
-
-variable {X 𝕜 : Type*} [TopologicalSpace X] [R1Space X] [NontriviallyNormedField 𝕜]
-  [CompleteSpace 𝕜]
-
-/-- Every bundled non-unital algebra homomorphism into $\mathbb{K}$ has operator norm at most
-$1$. -/
-theorem opNorm_toCLMOfNonUnitalAlgHom_le_one (ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜) :
-    ‖toCLMOfNonUnitalAlgHom ψ‖ ≤ 1 :=
-  (toCLMOfNonUnitalAlgHom ψ).opNorm_le_bound zero_le_one fun f ↦ by
-    rw [toCLMOfNonUnitalAlgHom_apply, one_mul]
-    exact norm_nonUnitalAlgHom_apply_le ψ f
-
-end NontriviallyNormedField
 
 section LocallyCompactT2
 
@@ -189,42 +93,36 @@ $\psi \colon C_0(X, \mathbb{K}) \to \mathbb{K}$ on a locally compact Hausdorff s
 evaluation at a unique point $x \in X$. -/
 theorem existsUnique_eval_of_nonUnitalAlgHom {ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜} (hψ : ψ ≠ 0) :
     ∃! x : X, ∀ f : C₀(X, 𝕜), ψ f = f x := by
-  let ψ1 := liftToOnePointAlgHom ψ
-  have hcont : Continuous ψ1 :=
-    AddMonoidHomClass.continuous_of_bound ψ1 1 fun g ↦ by
-      simpa using norm_liftToOnePointAlgHom_le ψ g
-  let χ_weak : WeakDual 𝕜 C(OnePoint X, 𝕜) :=
-    StrongDual.toWeakDual
-      { toFun := ψ1, map_add' := map_add ψ1, map_smul' := map_smul ψ1, cont := hcont }
-  have hχ_mem : χ_weak ∈ WeakDual.characterSpace 𝕜 C(OnePoint X, 𝕜) := by
-    rw [WeakDual.CharacterSpace.eq_set_map_one_map_mul]
-    exact ⟨map_one ψ1, map_mul ψ1⟩
-  obtain ⟨p, hp⟩ :=
-    (WeakDual.CharacterSpace.continuousMapEval_bijective (OnePoint X) 𝕜).2 ⟨χ_weak, hχ_mem⟩
-  have hp_eval : ∀ f : C₀(X, 𝕜), ψ f = f.toOnePoint p := fun f ↦ by
-    rw [← liftToOnePointAlgHom_toOnePoint ψ f]
-    exact (congrArg (fun χ : WeakDual.characterSpace 𝕜 C(OnePoint X, 𝕜) ↦ χ f.toOnePoint) hp).symm
-  induction p using OnePoint.rec with
-  | infty =>
-    exfalso
-    apply hψ
-    ext f
-    simpa using hp_eval f
-  | coe x =>
-    refine ⟨x, fun f ↦ by simpa using hp_eval f, fun y hy ↦ ?_⟩
-    by_contra hyx
-    obtain ⟨f, hfy, hfx⟩ := exists_apply_eq_one_apply_eq_zero (𝕜 := 𝕜) hyx
-    exact one_ne_zero (hfy.symm.trans ((hy f).symm.trans ((hp_eval f).trans hfx)))
+  let χ : WeakDual.characterSpace 𝕜 C₀(X, 𝕜) :=
+    ⟨StrongDual.toWeakDual ψ.toStrongDual, by
+      refine ⟨fun h0 ↦ hψ ?_, fun f g ↦ map_mul ψ f g⟩
+      ext f
+      exact DFunLike.congr_fun h0 f⟩
+  let x : X := (WeakDual.CharacterSpace.zeroAtInftyHomeoEval X 𝕜).symm χ
+  have hx : ∀ f : C₀(X, 𝕜), ψ f = f x := fun f ↦ by
+    have hχ : WeakDual.CharacterSpace.zeroAtInftyHomeoEval X 𝕜 x = χ :=
+      (WeakDual.CharacterSpace.zeroAtInftyHomeoEval X 𝕜).apply_symm_apply χ
+    have hval :=
+      congrArg (fun φ : WeakDual.characterSpace 𝕜 C₀(X, 𝕜) ↦ φ f) hχ
+    rw [WeakDual.CharacterSpace.zeroAtInftyHomeoEval_apply] at hval
+    have hχf : χ f = ψ f := by
+      change StrongDual.toWeakDual ψ.toStrongDual f = ψ f
+      simp
+    exact hχf.symm.trans hval.symm
+  refine ⟨x, hx, fun y hy ↦ (WeakDual.CharacterSpace.zeroAtInftyHomeoEval X 𝕜).injective ?_⟩
+  ext f
+  rw [WeakDual.CharacterSpace.zeroAtInftyHomeoEval_apply,
+    WeakDual.CharacterSpace.zeroAtInftyHomeoEval_apply, ← hy f, hx f]
 
 /-- Every nonzero non-unital $\mathbb{K}$-algebra homomorphism
 $\psi \colon C_0(X, \mathbb{K}) \to \mathbb{K}$ on a locally compact Hausdorff space $X$ has
 operator norm $1$. -/
-theorem opNorm_toCLMOfNonUnitalAlgHom_eq_one {ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜} (hψ : ψ ≠ 0) :
-    ‖toCLMOfNonUnitalAlgHom ψ‖ = 1 := by
+theorem norm_toStrongDual_eq_one {ψ : C₀(X, 𝕜) →ₙₐ[𝕜] 𝕜} (hψ : ψ ≠ 0) :
+    ‖ψ.toStrongDual‖ = 1 := by
   obtain ⟨x, hx, -⟩ := existsUnique_eval_of_nonUnitalAlgHom hψ
-  have hEq : toCLMOfNonUnitalAlgHom ψ = evalCLM 𝕜 x := by
+  have hEq : ψ.toStrongDual = evalCLM 𝕜 x := by
     ext f
-    rw [toCLMOfNonUnitalAlgHom_apply, evalCLM_apply]
+    rw [NonUnitalAlgHom.coe_toStrongDual, evalCLM_apply]
     exact hx f
   rw [hEq, norm_evalCLM]
 
@@ -234,7 +132,7 @@ end CharacterTheory
 
 end ZeroAtInftyContinuousMap
 
-/-! ### Point-evaluation homeomorphism with the weak-* character spectrum -/
+/-! ### Weak-* character spectrum properties and functoriality -/
 
 namespace WeakDual
 
@@ -244,76 +142,15 @@ section ZeroAtInfty
 
 variable {X 𝕜 : Type*} [TopologicalSpace X] [LocallyCompactSpace X] [T2Space X] [RCLike 𝕜]
 
-variable (X 𝕜) in
-/-- Continuous point-evaluation map $x \mapsto \mathrm{ev}_x$ from a locally compact Hausdorff
-space $X$ into the non-unital weak-$\star$ character spectrum
-`WeakDual.characterSpace 𝕜 C₀(X, 𝕜)`. -/
-noncomputable def zeroAtInftyEval : C(X, WeakDual.characterSpace 𝕜 C₀(X, 𝕜)) where
-  toFun x :=
-    ⟨StrongDual.toWeakDual (ZeroAtInftyContinuousMap.evalCLM 𝕜 x), by
-      refine ⟨?_, fun f g ↦ ?_⟩
-      · intro h0
-        have hEq : (ZeroAtInftyContinuousMap.evalCLM 𝕜 x : C₀(X, 𝕜) →L[𝕜] 𝕜) = 0 :=
-          (StrongDual.toWeakDual_inj _ _).mp h0
-        have hnorm : ‖(ZeroAtInftyContinuousMap.evalCLM 𝕜 x : C₀(X, 𝕜) →L[𝕜] 𝕜)‖ = 0 := by
-          rw [hEq, norm_zero]
-        rw [ZeroAtInftyContinuousMap.norm_evalCLM] at hnorm
-        exact one_ne_zero hnorm
-      · simp [ZeroAtInftyContinuousMap.evalCLM_apply]⟩
-  continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    exact WeakDual.continuous_of_continuous_eval fun f ↦ by
-      simpa [ZeroAtInftyContinuousMap.evalCLM_apply] using map_continuous f
-
-/-- Applying the character `zeroAtInftyEval X 𝕜 x` to `f` evaluates `f x`. -/
-@[simp, grind =]
-theorem zeroAtInftyEval_apply_apply (x : X) (f : C₀(X, 𝕜)) :
-    zeroAtInftyEval X 𝕜 x f = f x := by
-  change StrongDual.toWeakDual (ZeroAtInftyContinuousMap.evalCLM 𝕜 x) f = f x
-  rw [StrongDual.toWeakDual_apply, ZeroAtInftyContinuousMap.evalCLM_apply]
-
 /-- Point evaluation in the character space of $C_0(X, \mathbb{K})$ has continuous-linear-map
 operator norm $1$. -/
 @[simp, grind =]
-theorem opNorm_toCLM_zeroAtInftyEval (x : X) :
-    ‖toCLM (zeroAtInftyEval X 𝕜 x)‖ = 1 :=
-  ZeroAtInftyContinuousMap.norm_evalCLM x
-
-variable (X 𝕜) in
-/-- Point evaluation $X \to \Omega(C_0(X, \mathbb{K}))$ is bijective on locally compact Hausdorff
-spaces. -/
-theorem zeroAtInftyEval_bijective : Function.Bijective (zeroAtInftyEval X 𝕜) := by
-  constructor
-  · intro x y hxy
-    have hne : toNonUnitalAlgHom (zeroAtInftyEval X 𝕜 x) ≠ 0 := by
-      intro h0
-      apply (zeroAtInftyEval X 𝕜 x).prop.1
-      exact DFunLike.ext _ _ fun f ↦ DFunLike.congr_fun h0 f
-    obtain ⟨z, -, huniq⟩ := ZeroAtInftyContinuousMap.existsUnique_eval_of_nonUnitalAlgHom hne
-    have hx : x = z := huniq x fun f ↦ zeroAtInftyEval_apply_apply x f
-    have hy : y = z := huniq y fun f ↦ by
-      have hval := congrArg (fun χ : WeakDual.characterSpace 𝕜 C₀(X, 𝕜) ↦ χ f) hxy
-      exact hval.trans (zeroAtInftyEval_apply_apply y f)
-    exact hx.trans hy.symm
-  · intro φ
-    have hne : toNonUnitalAlgHom φ ≠ 0 := by
-      intro h0
-      apply φ.prop.1
-      exact DFunLike.ext _ _ fun f ↦ DFunLike.congr_fun h0 f
-    obtain ⟨x, hx, -⟩ := ZeroAtInftyContinuousMap.existsUnique_eval_of_nonUnitalAlgHom hne
-    exact ⟨x, CharacterSpace.ext fun f ↦ (zeroAtInftyEval_apply_apply x f).trans (hx f).symm⟩
-
-/-- Coercion of `zeroAtInftyHomeoEval X 𝕜` to a function agrees with `zeroAtInftyEval X 𝕜`. -/
-theorem zeroAtInftyHomeoEval_def :
-    ⇑(zeroAtInftyHomeoEval X 𝕜) = zeroAtInftyEval X 𝕜 := by
-  ext x f
-  simp
-
-/-- Applying `zeroAtInftyHomeoEval X 𝕜 x` to `f` evaluates `f x`. -/
-@[grind =]
-theorem zeroAtInftyHomeoEval_apply_apply (x : X) (f : C₀(X, 𝕜)) :
-    zeroAtInftyHomeoEval X 𝕜 x f = f x :=
-  zeroAtInftyHomeoEval_apply X 𝕜 x f
+theorem opNorm_toCLM_zeroAtInftyHomeoEval (x : X) :
+    ‖toCLM (zeroAtInftyHomeoEval X 𝕜 x)‖ = 1 := by
+  have hEq : toCLM (zeroAtInftyHomeoEval X 𝕜 x) = ZeroAtInftyContinuousMap.evalCLM 𝕜 x := by
+    ext f
+    rw [coe_toCLM, zeroAtInftyHomeoEval_apply, ZeroAtInftyContinuousMap.evalCLM_apply]
+  rw [hEq, ZeroAtInftyContinuousMap.norm_evalCLM]
 
 /-- Evaluating `f` at `(zeroAtInftyHomeoEval X 𝕜).symm φ` equals `φ f`. -/
 @[simp, grind =]
@@ -337,8 +174,7 @@ end ZeroAtInfty
 
 section CharacterCongr
 
-variable {X Y 𝕜 : Type*} [TopologicalSpace X] [R1Space X]
-  [TopologicalSpace Y] [R1Space Y] [RCLike 𝕜]
+variable {X Y 𝕜 : Type*} [TopologicalSpace X] [TopologicalSpace Y] [RCLike 𝕜]
 
 /-- Continuous contravariant pullback on weak-$\star$ character spaces induced by a non-unital
 $\mathbb{K}$-algebra isomorphism $\Phi \colon C_0(X, \mathbb{K}) \simeq C_0(Y, \mathbb{K})$. -/
@@ -346,28 +182,25 @@ noncomputable def zeroAtInftyCharacterComap (Φ : C₀(X, 𝕜) ≃ₙₐ[𝕜] 
     C(WeakDual.characterSpace 𝕜 C₀(Y, 𝕜), WeakDual.characterSpace 𝕜 C₀(X, 𝕜)) where
   toFun χ :=
     ⟨StrongDual.toWeakDual
-        (ZeroAtInftyContinuousMap.toCLMOfNonUnitalAlgHom
-          ((toNonUnitalAlgHom χ).comp Φ.toNonUnitalAlgHom)), by
+        ((toNonUnitalAlgHom χ).comp Φ.toNonUnitalAlgHom).toStrongDual, by
       refine ⟨?_, fun f g ↦ by simp [map_mul]⟩
       intro h0
       apply χ.prop.1
       refine DFunLike.ext _ _ fun g ↦ ?_
       have hfg :
           StrongDual.toWeakDual
-            (ZeroAtInftyContinuousMap.toCLMOfNonUnitalAlgHom
-              ((toNonUnitalAlgHom χ).comp Φ.toNonUnitalAlgHom)) (Φ.symm g) = 0 := by
+            ((toNonUnitalAlgHom χ).comp Φ.toNonUnitalAlgHom).toStrongDual (Φ.symm g) = 0 := by
         rw [h0]; rfl
       change χ g = 0
-      simpa only [StrongDual.toWeakDual_apply,
-        ZeroAtInftyContinuousMap.toCLMOfNonUnitalAlgHom_apply, NonUnitalAlgHom.comp_apply,
-        coe_toNonUnitalAlgHom, NonUnitalAlgEquiv.coe_toNonUnitalAlgHom,
+      simpa only [StrongDual.toWeakDual_apply, NonUnitalAlgHom.coe_toStrongDual,
+        NonUnitalAlgHom.comp_apply, coe_toNonUnitalAlgHom,
+        NonUnitalAlgEquiv.coe_toNonUnitalAlgHom,
         NonUnitalAlgEquiv.apply_symm_apply] using hfg⟩
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     exact WeakDual.continuous_of_continuous_eval fun f ↦
-      (WeakDual.eval_continuous (Φ f)).comp continuous_subtype_val
+      WeakDual.continuous_eval continuous_subtypeVal (Φ f)
 
-omit [R1Space Y] in
 /-- Evaluating the pulled-back character `zeroAtInftyCharacterComap Φ χ` at `f` gives `χ (Φ f)`.
 -/
 @[simp, grind =]
@@ -435,7 +268,7 @@ theorem apply_homeomorphOfNonUnitalAlgEquiv (Φ : C₀(X, 𝕜) ≃ₙₐ[𝕜] 
   rw [homeomorphOfNonUnitalAlgEquiv_def,
     WeakDual.CharacterSpace.apply_zeroAtInftyHomeoEval_symm,
     WeakDual.CharacterSpace.zeroAtInftyCharacterCongr_apply_apply,
-    WeakDual.CharacterSpace.zeroAtInftyHomeoEval_apply_apply]
+    WeakDual.CharacterSpace.zeroAtInftyHomeoEval_apply]
 
 /-- Every non-unital $\mathbb{K}$-algebra isomorphism
 $\Phi \colon C_0(X, \mathbb{K}) \simeq C_0(Y, \mathbb{K})$ acts by precomposition with
@@ -462,10 +295,10 @@ theorem existsUnique_homeomorph_of_nonUnitalAlgEquiv (Φ : C₀(X, 𝕜) ≃ₙ�
   refine ⟨homeomorphOfNonUnitalAlgEquiv Φ, apply_eq_comp_homeomorphOfNonUnitalAlgEquiv Φ,
     fun ψ hψ ↦ ?_⟩
   ext y
-  apply (WeakDual.CharacterSpace.zeroAtInftyEval_bijective X 𝕜).1
+  apply (WeakDual.CharacterSpace.zeroAtInftyHomeoEval X 𝕜).injective
   ext f
-  rw [WeakDual.CharacterSpace.zeroAtInftyEval_apply_apply,
-    WeakDual.CharacterSpace.zeroAtInftyEval_apply_apply, apply_homeomorphOfNonUnitalAlgEquiv]
+  rw [WeakDual.CharacterSpace.zeroAtInftyHomeoEval_apply,
+    WeakDual.CharacterSpace.zeroAtInftyHomeoEval_apply, apply_homeomorphOfNonUnitalAlgEquiv]
   exact (DFunLike.congr_fun (hψ f) y).symm
 
 /-- The inverse of `homeomorphOfNonUnitalAlgEquiv Φ` is `homeomorphOfNonUnitalAlgEquiv Φ.symm`.

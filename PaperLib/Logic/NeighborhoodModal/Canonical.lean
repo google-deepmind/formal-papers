@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Logic.Modal.ClassicalLogic
 public import PaperLib.Logic.NeighborhoodModal.Defs
 public import Mathlib.Data.Finset.Card
 
@@ -10,21 +11,26 @@ import Mathlib.Order.Zorn
 
 This module develops classical (non-normal) propositional modal logics, syntactic consequence,
 Lindenbaum's extension lemma, canonical neighborhood frames and models, the Truth Lemma, and
-strong completeness for classical modal systems over an arbitrary propositional-variable type $K$:
+strong completeness for classical modal systems over an arbitrary propositional-variable type $K$,
+factoring propositional evaluation, closed-logic infrastructure, local deducibility, and canonical
+neighborhoods onto `PaperLib.Logic.Modal.ScottMontague` and `PaperLib.Logic.Modal.ClassicalLogic`:
 
 - **Classical modal logics**: `ModalLogic.IsClosed` characterizes sets of modal formulas containing
   all classical Boolean tautologies and closed under modus ponens `(MP)`, uniform substitution
-  `(Sub)`, and congruence `(RE)`. The smallest classical modal logic containing an axiom set $A$
-  is defined inductively as `ModalLogic.Generated A` (`ofAxioms A`), with `ModalLogic.add L Γ` for
-  extensions $L + \Gamma$.
+  `(Sub)`, and congruence `(RE)`, coinciding via `ModalLogic.IsClosed.toClassicalModalLogic` with
+  `ModalLogic.ClassicalModalLogic`. The smallest classical modal logic containing an axiom set $A$
+  is defined inductively as `ModalLogic.Generated A` (`ofAxioms A`), matching
+  `ModalLogic.ClassicalModalLogic.extend A`, with `ModalLogic.add L Γ` for extensions $L + \Gamma$.
 - **Classical tautologies and syntactic consequence**: propositional Boolean evaluations of modal
-  formulas (`ModalFormula.propEval`), classical propositional tautologies
-  (`ModalFormula.IsTautology`), and local syntactic consequence `ModalLogic.Derives L Γ φ`
-  ($\Gamma \vdash_L \varphi$) with the Deduction Theorem and soundness.
+  formulas (`ModalFormula.propEval`, delegating to `ModalFormula.evalProp`), classical propositional
+  tautologies (`ModalFormula.IsTautology`), and local syntactic consequence
+  `ModalLogic.Derives L Γ φ` ($\Gamma \vdash_L \varphi$, coinciding with
+  `ModalLogic.ClassicalModalLogic.LocalDed`) with the Deduction Theorem and soundness.
 - **Consistency, Lindenbaum's lemma, and canonical frames**: `ModalLogic.IsConsistent`,
   `ModalLogic.IsConsistentLogic`, `ModalLogic.IsMCS`, `ModalLogic.exists_mcs_superset`,
   `ModalLogic.MCS L`, proof sets `ModalLogic.proofSet L φ` ($|\varphi|_L$),
-  `ModalLogic.IsCanonicalFrame`, the minimal canonical frame `ModalLogic.minCanonicalFrame`, its
+  `ModalLogic.IsCanonicalFrame`, the minimal canonical frame `ModalLogic.minCanonicalFrame`
+  (equivalent via `ModalLogic.mcsEquiv` to `ModalLogic.ClassicalModalLogic.canonNbhd`), its
   supplementation for monotonic logics (`ModalLogic.isCanonicalFrame_supplement_minCanonicalFrame`),
   and the Truth Lemma `ModalLogic.truthLemma`.
 - **Standard systems and strong completeness**: `E`, `E4`, `EC`, `ET`, `EM`, `EMC4`, `EK4`, `S04`,
@@ -52,9 +58,24 @@ strong completeness for classical modal systems over an arbitrary propositional-
   `ModalLogic.logicEM`, `ModalLogic.logicEMC4`, `ModalLogic.logicEK4`, `ModalLogic.logicS04`,
   `ModalLogic.logicEK4_subset_logicEMC4`, `ModalLogic.not_axM_mem_logicEK4`,
   `ModalLogic.not_axC_mem_logicEK4`.
+
+## References
+
+* Kirill Kopnev (2023), The Finite Model Property of Some Non-normal Modal Logics with the
+  Transitivity Axiom, arXiv:2305.08605 (CC-BY-4.0) — originating paper whose system selection
+  (S04, EMC4, EK4), separating results (EK4 != EMC4), rm-closure, and operator packaging are
+  directly mirrored.
+* Eric Pacuit (2017), Neighborhood Semantics for Modal Logic, Springer,
+  doi:10.1007/978-3-319-67149-9 — modern monograph for neighborhood frames, supplementation,
+  intersection closure, minimal filtrations, and canonical neighborhood models.
+* Brian F. Chellas (1980), Modal Logic: An Introduction, Cambridge University Press — classical
+  textbook for systems E, EM, EC, ET, and minimal/supplemented canonical neighborhood models.
+* Timothy J. Surendonk (1997), Canonicity for intensional logics without iterative axioms,
+  Journal of Philosophical Logic 26(4):391-409 — foundational completeness background explicitly
+  motivating Kopnev's paper.
 -/
 
-@[expose] public section
+public section
 
 universe u w
 
@@ -64,16 +85,10 @@ variable {K : Type u}
 
 /-- Propositional Boolean valuation of a modal formula, assigning truth values to variables via
 `v : K → Bool` and to boxed subformulas via `bBox : ModalFormula K → Bool` (interpreting
-$\Diamond \varphi$ dually as $\neg \Box \neg \varphi$). -/
-def propEval (v : K → Bool) (bBox : ModalFormula K → Bool) : ModalFormula K → Bool
-  | .var k => v k
-  | .top => true
-  | .bot => false
-  | .and φ ψ => propEval v bBox φ && propEval v bBox ψ
-  | .or φ ψ => propEval v bBox φ || propEval v bBox ψ
-  | .neg φ => !(propEval v bBox φ)
-  | .box φ => bBox φ
-  | .dia φ => !(bBox φ.neg)
+$\Diamond \varphi$ dually as $\neg \Box \neg \varphi$; definitional specialization of
+`ModalFormula.evalProp`). -/
+@[expose] def propEval (v : K → Bool) (bBox : ModalFormula K → Bool) (φ : ModalFormula K) : Bool :=
+  φ.evalProp v bBox (fun ψ ↦ !(bBox ψ.neg))
 
 /-- Definitional match expansion of `ModalFormula.propEval`. -/
 lemma propEval_def (v : K → Bool) (bBox : ModalFormula K → Bool) (φ : ModalFormula K) :
@@ -84,6 +99,10 @@ lemma propEval_def (v : K → Bool) (bBox : ModalFormula K → Bool) (φ : Modal
       | .neg ψ => !(ψ.propEval v bBox)
       | .box ψ => bBox ψ
       | .dia ψ => !(bBox ψ.neg) := by cases φ <;> rfl
+
+/-- `ModalFormula.propEval` is a specialization of `ModalFormula.evalProp`. -/
+theorem propEval_eq_evalProp (v : K → Bool) (bBox : ModalFormula K → Bool) (φ : ModalFormula K) :
+    φ.propEval v bBox = φ.evalProp v bBox (fun ψ ↦ !(bBox ψ.neg)) := rfl
 
 /-- Evaluation of a variable under `propEval`. -/
 @[simp, grind =] theorem propEval_var (v : K → Bool) (bBox : ModalFormula K → Bool) (k : K) :
@@ -127,14 +146,13 @@ lemma propEval_def (v : K → Bool) (bBox : ModalFormula K → Bool) (φ : Modal
 /-- Evaluation of derived biconditional under `propEval`. -/
 @[simp, grind =] theorem propEval_iff (v : K → Bool) (bBox : ModalFormula K → Bool)
     (φ ψ : ModalFormula K) :
-    (φ.iff ψ).propEval v bBox = (φ.propEval v bBox == ψ.propEval v bBox) := by
-  rw [iff_def, propEval_and, propEval_nbhdImp, propEval_nbhdImp]
-  cases φ.propEval v bBox <;> cases ψ.propEval v bBox <;> rfl
+    (φ.iff ψ).propEval v bBox = (φ.propEval v bBox == ψ.propEval v bBox) :=
+  evalProp_biff v bBox _ φ ψ
 
 /-- A modal formula is a *classical propositional tautology* if it evaluates to `true` under every
 Boolean assignment to propositional variables and boxed subformulas (with $\Diamond \varphi$
 abbreviating $\neg \Box \neg \varphi$). -/
-def IsTautology (φ : ModalFormula K) : Prop :=
+@[expose] def IsTautology (φ : ModalFormula K) : Prop :=
   ∀ (v : K → Bool) (bBox : ModalFormula K → Bool), φ.propEval v bBox = true
 
 /-- Definitional expansion of `ModalFormula.IsTautology`. -/
@@ -146,6 +164,10 @@ lemma isTautology_def (φ : ModalFormula K) :
 @[simp, grind =] theorem isTautology_iff {φ : ModalFormula K} :
     φ.IsTautology ↔ ∀ (v : K → Bool) (bBox : ModalFormula K → Bool), φ.propEval v bBox = true :=
   Iff.rfl
+
+/-- Every `ModalFormula.IsPropTautology` is a `ModalFormula.IsTautology`. -/
+theorem IsPropTautology.isTautology {φ : ModalFormula K} (h : φ.IsPropTautology) :
+    φ.IsTautology := fun v bBox ↦ h v bBox (fun ψ ↦ !(bBox ψ.neg))
 
 /-- Every classical tautology is valid on every neighborhood frame. -/
 theorem IsTautology.nbhdValidOnFrame {W : Type w} {φ : ModalFormula K} (h : φ.IsTautology)
@@ -173,20 +195,8 @@ theorem IsTautology.nbhdValidOnFrame {W : Type w} {φ : ModalFormula K} (h : φ.
 
 /-- Substitution preserves classical propositional tautologies. -/
 theorem IsTautology.subst {φ : ModalFormula K} (h : φ.IsTautology) (σ : K → ModalFormula K) :
-    (φ.subst σ).IsTautology := by
-  intro v bBox
-  have heval : ∀ ψ : ModalFormula K,
-      (ψ.subst σ).propEval v bBox =
-        ψ.propEval (fun k ↦ (σ k).propEval v bBox) (fun χ ↦ bBox (χ.subst σ)) := by
-    intro ψ
-    induction ψ with
-    | var _ | top | bot => rfl
-    | and _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-    | or _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-    | neg _ ih => simp [ih]
-    | box _ => rfl
-    | dia _ => rfl
-  rw [heval φ]
+    (φ.subst σ).IsTautology := fun v bBox ↦ by
+  rw [propEval_eq_evalProp, subst_eq_bindVar, evalProp_bindVar]
   exact h _ _
 
 /-- Modus ponens preserves classical propositional tautologies. -/
@@ -208,18 +218,14 @@ theorem propEval_conjList (v : K → Bool) (bBox : ModalFormula K → Bool)
 /-- Satisfaction of `ModalFormula.conjList` in a neighborhood model. -/
 theorem nbhdSatisfies_conjList {W : Type w} {F : NeighborhoodFrame W} {V : K → Set W} {w : W}
     (l : List (ModalFormula K)) :
-    (conjList l).NbhdSatisfies F V w ↔ ∀ φ ∈ l, φ.NbhdSatisfies F V w := by
-  induction l with
-  | nil => simp
-  | cons a tl ih => simp [ih]
+    (conjList l).NbhdSatisfies F V w ↔ ∀ φ ∈ l, φ.NbhdSatisfies F V w :=
+  smSatisfies_conjList
 
 /-- Satisfaction of `ModalFormula.disjList` in a neighborhood model. -/
 theorem nbhdSatisfies_disjList {W : Type w} {F : NeighborhoodFrame W} {V : K → Set W} {w : W}
     (l : List (ModalFormula K)) :
-    (disjList l).NbhdSatisfies F V w ↔ ∃ φ ∈ l, φ.NbhdSatisfies F V w := by
-  induction l with
-  | nil => simp
-  | cons a tl ih => simp [ih]
+    (disjList l).NbhdSatisfies F V w ↔ ∃ φ ∈ l, φ.NbhdSatisfies F V w :=
+  smSatisfies_disjList
 
 end ModalFormula
 
@@ -242,6 +248,80 @@ structure IsClosed (L : Set (ModalFormula K)) : Prop where
   /-- Closed under congruence `(RE)`. -/
   re : ∀ {φ ψ : ModalFormula K}, φ.iff ψ ∈ L → φ.box.iff ψ.box ∈ L
 
+private def expandTopDia : ModalFormula K → ModalFormula K
+  | .var k => .var k | .top => .top | .bot => .bot
+  | .and φ ψ => (expandTopDia φ).and (expandTopDia ψ)
+  | .or φ ψ => (expandTopDia φ).or (expandTopDia ψ)
+  | .neg φ => (expandTopDia φ).neg
+  | .box φ => .box φ | .dia φ => φ.neg.box.neg
+
+private lemma expandTopDia_equiv (L : ClassicalModalLogic K) (φ : ModalFormula K) :
+    L.Equiv φ (expandTopDia φ) := by
+  induction φ with
+  | var _ | top | bot | box _ => exact ClassicalModalLogic.Equiv.refl L _
+  | and _ _ ih₁ ih₂ => exact ih₁.and ih₂
+  | or _ _ ih₁ ih₂ => exact ih₁.or ih₂
+  | neg _ ih => exact ih.neg
+  | dia ψ => exact L.dia_dual ψ
+
+private lemma evalProp_expandTopDia (v : K → Bool) (vBox vDia : ModalFormula K → Bool)
+    (φ : ModalFormula K) :
+    (expandTopDia φ).evalProp v vBox vDia = φ.propEval v vBox := by
+  induction φ <;> simp_all [expandTopDia]
+
+/-- Every `ClassicalModalLogic K` satisfies `ModalLogic.IsClosed`. -/
+theorem ClassicalModalLogic.isClosed (L : ClassicalModalLogic K) :
+    IsClosed (L : Set (ModalFormula K)) where
+  taut {φ} hφ := by
+    have hprop : (expandTopDia φ).IsPropTautology := fun v vBox vDia ↦ by
+      rw [evalProp_expandTopDia]; exact hφ v vBox
+    exact (expandTopDia_equiv L φ).mpr (L.prop_taut hprop)
+  mp h1 h2 := L.mp h1 h2
+  subst σ h := L.subst σ h
+  re h := L.re_box h
+
+/-- View a closed set `L` (`IsClosed L`) as a `ClassicalModalLogic K`. -/
+@[expose] def IsClosed.toClassicalModalLogic {L : Set (ModalFormula K)} (hL : IsClosed L) :
+    ClassicalModalLogic K where
+  carrier := L
+  prop_taut' _ h := hL.taut h.isTautology
+  box_dual' φ := by
+    have hnn : φ.neg.neg.iff φ ∈ L := hL.taut fun v b ↦ by
+      simp only [ModalFormula.propEval_iff, ModalFormula.propEval_neg]
+      cases φ.propEval v b <;> rfl
+    have hbox := hL.re hnn
+    have ht : ((φ.neg.neg.box.iff φ.box).nbhdImp (φ.box.biff φ.neg.dia.neg)).IsTautology := by
+      intro v b
+      simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_iff,
+        ModalFormula.propEval_box, ModalFormula.propEval_neg, ModalFormula.propEval_dia,
+        Bool.not_not, ← ModalFormula.iff_eq_biff]
+      cases b φ.neg.neg <;> cases b φ <;> rfl
+    exact hL.mp (hL.taut ht) hbox
+  mp' _ _ := hL.mp
+  subst' _ σ := hL.subst σ
+  re_dia' φ ψ h := by
+    have hneg : φ.neg.iff ψ.neg ∈ L := by
+      refine hL.mp (hL.taut fun v b ↦ ?_) h
+      simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_iff,
+        ModalFormula.propEval_neg, ← ModalFormula.iff_eq_biff]
+      cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
+    have hbox := hL.re hneg
+    refine hL.mp (hL.taut fun v b ↦ ?_) hbox
+    simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_iff,
+      ModalFormula.propEval_box, ModalFormula.propEval_dia, ← ModalFormula.iff_eq_biff]
+    cases b φ.neg <;> cases b ψ.neg <;> rfl
+
+@[simp] theorem coe_toClassicalModalLogic {L : Set (ModalFormula K)} (hL : IsClosed L) :
+    (hL.toClassicalModalLogic : Set (ModalFormula K)) = L := rfl
+
+@[simp] theorem mem_toClassicalModalLogic {L : Set (ModalFormula K)} (hL : IsClosed L)
+    {φ : ModalFormula K} : φ ∈ hL.toClassicalModalLogic ↔ φ ∈ L := Iff.rfl
+
+/-- `IsClosed L` holds if and only if `L` is the carrier of some `ClassicalModalLogic K`. -/
+theorem isClosed_iff_exists_classicalModalLogic {L : Set (ModalFormula K)} :
+    IsClosed L ↔ ∃ C : ClassicalModalLogic K, (C : Set (ModalFormula K)) = L :=
+  ⟨fun hL ↦ ⟨hL.toClassicalModalLogic, rfl⟩, fun ⟨C, hC⟩ ↦ hC ▸ C.isClosed⟩
+
 /-- The smallest classical modal logic generated by an axiom set `A : Set (ModalFormula K)`. -/
 inductive Generated (A : Set (ModalFormula K)) : ModalFormula K → Prop
   /-- Axiom inclusion. -/
@@ -256,7 +336,7 @@ inductive Generated (A : Set (ModalFormula K)) : ModalFormula K → Prop
   | re {φ ψ : ModalFormula K} : Generated A (φ.iff ψ) → Generated A (φ.box.iff ψ.box)
 
 /-- The set of theorems `{φ | Generated A φ}` generated by an axiom set `A`. -/
-def ofAxioms (A : Set (ModalFormula K)) : Set (ModalFormula K) := {φ | Generated A φ}
+@[expose] def ofAxioms (A : Set (ModalFormula K)) : Set (ModalFormula K) := {φ | Generated A φ}
 
 /-- Definitional expansion of `ModalLogic.ofAxioms`. -/
 lemma ofAxioms_def (A : Set (ModalFormula K)) : ofAxioms A = {φ | Generated A φ} := rfl
@@ -272,19 +352,39 @@ theorem isClosed_ofAxioms (A : Set (ModalFormula K)) : IsClosed (ofAxioms A) whe
   subst σ h := .subst σ h
   re h := .re h
 
+/-- `Generated A` coincides with `ClassicalModalLogic.Derivable A`. -/
+theorem generated_iff_derivable {A : Set (ModalFormula K)} {φ : ModalFormula K} :
+    Generated A φ ↔ ClassicalModalLogic.Derivable A φ := by
+  constructor
+  · intro h
+    induction h with
+    | ax h => exact .ax h
+    | taut h => exact (ClassicalModalLogic.extend A).isClosed.taut h
+    | mp _ _ ih1 ih2 => exact .mp ih1 ih2
+    | subst σ _ ih => exact .subst σ ih
+    | re _ ih => exact (ClassicalModalLogic.extend A).re_box ih
+  · intro h
+    induction h with
+    | ax h => exact .ax h
+    | prop_taut h => exact .taut h.isTautology
+    | box_dual ψ => exact (isClosed_ofAxioms A).toClassicalModalLogic.box_dual ψ
+    | mp _ _ ih1 ih2 => exact .mp ih1 ih2
+    | subst σ _ ih => exact .subst σ ih
+    | re_dia _ ih => exact (isClosed_ofAxioms A).toClassicalModalLogic.re_dia ih
+
+/-- `ofAxioms A` coincides with the carrier of `ClassicalModalLogic.extend A`. -/
+theorem ofAxioms_eq_extend (A : Set (ModalFormula K)) :
+    ofAxioms A = (ClassicalModalLogic.extend A : Set (ModalFormula K)) :=
+  Set.ext fun _ ↦ generated_iff_derivable
+
 /-- `A ⊆ ofAxioms A`. -/
 theorem subset_ofAxioms (A : Set (ModalFormula K)) : A ⊆ ofAxioms A := fun _ h ↦ .ax h
 
 /-- `ofAxioms A` is the least classical modal logic containing `A`. -/
 theorem ofAxioms_subset {A L : Set (ModalFormula K)} (hL : IsClosed L) (hA : A ⊆ L) :
     ofAxioms A ⊆ L := by
-  intro φ hφ
-  induction hφ with
-  | ax h => exact hA h
-  | taut h => exact hL.taut h
-  | mp _ _ ih1 ih2 => exact hL.mp ih1 ih2
-  | subst σ _ ih => exact hL.subst σ ih
-  | re _ ih => exact hL.re ih
+  rw [ofAxioms_eq_extend]
+  exact (ClassicalModalLogic.extend_le_iff (L := hL.toClassicalModalLogic)).mpr hA
 
 /-- Monotonicity of `ofAxioms`. -/
 theorem ofAxioms_mono {A B : Set (ModalFormula K)} (h : A ⊆ B) : ofAxioms A ⊆ ofAxioms B :=
@@ -295,7 +395,7 @@ theorem ofAxioms_eq_self {L : Set (ModalFormula K)} (hL : IsClosed L) : ofAxioms
   Set.Subset.antisymm (ofAxioms_subset hL Set.Subset.rfl) (subset_ofAxioms L)
 
 /-- The logic `L + Γ`: the smallest classical modal logic containing `L ∪ Γ`. -/
-def add (L Γ : Set (ModalFormula K)) : Set (ModalFormula K) := ofAxioms (L ∪ Γ)
+@[expose] def add (L Γ : Set (ModalFormula K)) : Set (ModalFormula K) := ofAxioms (L ∪ Γ)
 
 /-- Definitional expansion of `ModalLogic.add`. -/
 lemma add_def (L Γ : Set (ModalFormula K)) : add L Γ = ofAxioms (L ∪ Γ) := rfl
@@ -326,19 +426,17 @@ theorem isClosed_frameValid
 theorem nbhdValidOnFrame_of_mem_ofAxioms {W : Type w} {F : NeighborhoodFrame W}
     {A : Set (ModalFormula K)} (hA : ∀ ψ ∈ A, ψ.NbhdValidOnFrame F) {φ : ModalFormula K}
     (hφ : φ ∈ ofAxioms A) : φ.NbhdValidOnFrame F := by
-  induction hφ with
-  | ax h => exact hA _ h
-  | taut h => exact h.nbhdValidOnFrame F
-  | mp _ _ ih1 ih2 => exact ih1.mp ih2
-  | subst σ _ ih => exact ih.subst σ
-  | re _ ih => exact ih.re
+  rw [ofAxioms_eq_extend] at hφ
+  exact (ClassicalModalLogic.extend_le_iff
+    (L := ClassicalModalLogic.ofNbhdFrame F.toLocal)).mpr hA hφ
 
 /-! #### Basic Propositional Helpers inside Any Classical Modal Logic -/
 
 /-- Reflexivity of implication in any closed logic: $\vdash_L \varphi \to \varphi$. -/
 theorem IsClosed.imp_refl {L : Set (ModalFormula K)} (hL : IsClosed L) (φ : ModalFormula K) :
-    φ.nbhdImp φ ∈ L := hL.taut fun v b ↦ by
-  simp only [ModalFormula.propEval_nbhdImp]; cases φ.propEval v b <;> rfl
+    φ.nbhdImp φ ∈ L :=
+  hL.taut fun v b ↦ by
+    simp only [ModalFormula.propEval_nbhdImp]; cases φ.propEval v b <;> rfl
 
 /-- Transitivity of implication in any closed logic. -/
 theorem IsClosed.imp_trans {L : Set (ModalFormula K)} (hL : IsClosed L)
@@ -402,7 +500,7 @@ theorem IsClosed.and_right {L : Set (ModalFormula K)} (hL : IsClosed L)
 
 /-- Local syntactic consequence $\Gamma \vdash_L \varphi$ over a logic `L`: there exists a finite
 list of premises `l` from `Γ` such that $(\bigwedge l \to \varphi) \in L$. -/
-def Derives (L Γ : Set (ModalFormula K)) (φ : ModalFormula K) : Prop :=
+@[expose] def Derives (L Γ : Set (ModalFormula K)) (φ : ModalFormula K) : Prop :=
   ∃ l : List (ModalFormula K), (∀ ψ ∈ l, ψ ∈ Γ) ∧ (ModalFormula.conjList l).nbhdImp φ ∈ L
 
 /-- Definitional expansion of `ModalLogic.Derives`. -/
@@ -417,33 +515,70 @@ lemma derives_def (L Γ : Set (ModalFormula K)) (φ : ModalFormula K) :
       ∃ l : List (ModalFormula K), (∀ ψ ∈ l, ψ ∈ Γ) ∧
         (ModalFormula.conjList l).nbhdImp φ ∈ L := Iff.rfl
 
+private lemma localDed_conjList {C : ClassicalModalLogic K} {Γ : Set (ModalFormula K)}
+    {l : List (ModalFormula K)} (hl : ∀ ψ ∈ l, ψ ∈ Γ) :
+    C.LocalDed Γ (ModalFormula.conjList l) := by
+  induction l with
+  | nil => exact .thm (C.prop_taut fun _ _ _ ↦ rfl)
+  | cons a tl ih =>
+    have ha : C.LocalDed Γ a := .mem (hl a List.mem_cons_self)
+    have htl := ih (fun ψ hψ ↦ hl ψ (List.mem_cons_of_mem a hψ))
+    refine .mp (.mp (.thm (C.prop_taut fun v b c ↦ ?_)) ha) htl
+    simp only [ModalFormula.conjList_cons, ModalFormula.evalProp_imp, ModalFormula.evalProp_and]
+    cases a.evalProp v b c <;> cases (ModalFormula.conjList tl).evalProp v b c <;> rfl
+
+/-- For any closed logic `L`, finite-conjunction derivability `Derives L Γ φ` coincides with
+`ClassicalModalLogic.LocalDed hL.toClassicalModalLogic Γ φ`. -/
+theorem derives_iff_localDed {L : Set (ModalFormula K)} (hL : IsClosed L)
+    {Γ : Set (ModalFormula K)} {φ : ModalFormula K} :
+    Derives L Γ φ ↔ hL.toClassicalModalLogic.LocalDed Γ φ := by
+  constructor
+  · rintro ⟨l, hl, hmem⟩
+    exact .mp (.thm hmem) (localDed_conjList hl)
+  · intro hd
+    induction hd with
+    | @mem ψ hφ =>
+      refine ⟨[ψ], fun _ h ↦ (List.mem_singleton.mp h) ▸ hφ, hL.taut fun v b ↦ ?_⟩
+      simp only [ModalFormula.conjList_cons, ModalFormula.conjList_nil,
+        ModalFormula.propEval_nbhdImp, ModalFormula.propEval_and, ModalFormula.propEval_top]
+      cases ψ.propEval v b <;> rfl
+    | @thm ψ hφ =>
+      refine ⟨[], by simp, hL.mp (hL.taut fun v b ↦ ?_) hφ⟩
+      simp only [ModalFormula.conjList_nil, ModalFormula.propEval_nbhdImp]
+      cases ψ.propEval v b <;> rfl
+    | @mp α β _ _ ih1 ih2 =>
+      rcases ih1 with ⟨l₁, hl₁, hm₁⟩
+      rcases ih2 with ⟨l₂, hl₂, hm₂⟩
+      refine ⟨l₁ ++ l₂, fun χ hχ ↦ (List.mem_append.mp hχ).elim (hl₁ χ) (hl₂ χ), ?_⟩
+      have ht : (((ModalFormula.conjList l₁).nbhdImp (α.nbhdImp β)).nbhdImp
+          (((ModalFormula.conjList l₂).nbhdImp α).nbhdImp
+            ((ModalFormula.conjList (l₁ ++ l₂)).nbhdImp β))).IsTautology := by
+        intro v b
+        by_cases hc : (ModalFormula.conjList (l₁ ++ l₂)).propEval v b = true
+        · have hall := (ModalFormula.propEval_conjList v b (l₁ ++ l₂)).mp hc
+          have h1 := (ModalFormula.propEval_conjList v b l₁).mpr
+            fun χ hχ ↦ hall χ (List.mem_append_left l₂ hχ)
+          have h2 := (ModalFormula.propEval_conjList v b l₂).mpr
+            fun χ hχ ↦ hall χ (List.mem_append_right l₁ hχ)
+          simp only [ModalFormula.propEval_nbhdImp, hc, h1, h2]
+          cases α.propEval v b <;> cases β.propEval v b <;> rfl
+        · simp [ModalFormula.propEval_nbhdImp, Bool.eq_false_iff.mpr hc]
+      exact hL.mp (hL.mp (hL.taut ht) hm₁) hm₂
+
 /-- Every theorem of a closed logic `L` is derivable from any premise set `Γ`. -/
 theorem derives_of_mem_logic {L : Set (ModalFormula K)} (hL : IsClosed L)
-    (Γ : Set (ModalFormula K)) {φ : ModalFormula K} (hφ : φ ∈ L) : Derives L Γ φ := by
-  refine ⟨[], by simp, ?_⟩
-  have ht : (φ.nbhdImp (ModalFormula.top.nbhdImp φ)).IsTautology := by
-    intro v b; simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_top]
-    cases φ.propEval v b <;> rfl
-  exact hL.mp (hL.taut ht) hφ
+    (Γ : Set (ModalFormula K)) {φ : ModalFormula K} (hφ : φ ∈ L) : Derives L Γ φ :=
+  (derives_iff_localDed hL).mpr (.thm hφ)
 
 /-- Deriving from `∅` in a closed logic is equivalent to membership in `L`. -/
 theorem derives_empty_iff {L : Set (ModalFormula K)} (hL : IsClosed L) {φ : ModalFormula K} :
     Derives L ∅ φ ↔ φ ∈ L := by
-  constructor
-  · rintro ⟨l, hl, hmem⟩
-    cases l with
-    | nil => exact hL.mp hmem (hL.taut fun _ _ ↦ rfl)
-    | cons a _ => exact False.elim (hl a List.mem_cons_self)
-  · exact derives_of_mem_logic hL ∅
+  rw [derives_iff_localDed hL, ClassicalModalLogic.localDed_empty_iff]; rfl
 
 /-- Every premise in `Γ` is derivable from `Γ`. -/
 theorem derives_of_mem {L : Set (ModalFormula K)} (hL : IsClosed L)
-    {Γ : Set (ModalFormula K)} {φ : ModalFormula K} (hφ : φ ∈ Γ) : Derives L Γ φ := by
-  refine ⟨[φ], fun _ h ↦ (List.mem_singleton.mp h) ▸ hφ, ?_⟩
-  exact hL.taut fun v b ↦ by
-    simp only [ModalFormula.conjList_cons, ModalFormula.conjList_nil,
-      ModalFormula.propEval_nbhdImp, ModalFormula.propEval_and, ModalFormula.propEval_top]
-    cases φ.propEval v b <;> rfl
+    {Γ : Set (ModalFormula K)} {φ : ModalFormula K} (hφ : φ ∈ Γ) : Derives L Γ φ :=
+  (derives_iff_localDed hL).mpr (.mem hφ)
 
 /-- Monotonicity of `Derives` in the premise set. -/
 theorem Derives.mono {L Γ Δ : Set (ModalFormula K)} {φ : ModalFormula K}
@@ -451,77 +586,19 @@ theorem Derives.mono {L Γ Δ : Set (ModalFormula K)} {φ : ModalFormula K}
   rcases h with ⟨l, hl, hmem⟩
   exact ⟨l, fun ψ hψ ↦ hsub (hl ψ hψ), hmem⟩
 
-private lemma taut_conjList_append_imp_left (l₁ l₂ : List (ModalFormula K)) :
-    ((ModalFormula.conjList (l₁ ++ l₂)).nbhdImp (ModalFormula.conjList l₁)).IsTautology := by
-  intro v b
-  by_cases h1 : (ModalFormula.conjList (l₁ ++ l₂)).propEval v b = true
-  · have hall := (ModalFormula.propEval_conjList v b (l₁ ++ l₂)).mp h1
-    have h2 := (ModalFormula.propEval_conjList v b l₁).mpr
-      fun ψ hψ ↦ hall ψ (List.mem_append_left l₂ hψ)
-    simp [h1, h2]
-  · simp [Bool.eq_false_iff.mpr h1]
-
-private lemma taut_conjList_append_imp_right (l₁ l₂ : List (ModalFormula K)) :
-    ((ModalFormula.conjList (l₁ ++ l₂)).nbhdImp (ModalFormula.conjList l₂)).IsTautology := by
-  intro v b
-  by_cases h1 : (ModalFormula.conjList (l₁ ++ l₂)).propEval v b = true
-  · have hall := (ModalFormula.propEval_conjList v b (l₁ ++ l₂)).mp h1
-    have h2 := (ModalFormula.propEval_conjList v b l₂).mpr
-      fun ψ hψ ↦ hall ψ (List.mem_append_right l₁ hψ)
-    simp [h1, h2]
-  · simp [Bool.eq_false_iff.mpr h1]
-
 /-- Modus ponens for local syntactic consequence `Derives`. -/
 theorem Derives.mp {L : Set (ModalFormula K)} (hL : IsClosed L) {Γ : Set (ModalFormula K)}
     {φ ψ : ModalFormula K} (h1 : Derives L Γ (φ.nbhdImp ψ)) (h2 : Derives L Γ φ) :
-    Derives L Γ ψ := by
-  rcases h1 with ⟨l₁, hl₁, hm₁⟩
-  rcases h2 with ⟨l₂, hl₂, hm₂⟩
-  refine ⟨l₁ ++ l₂, fun χ hχ ↦ (List.mem_append.mp hχ).elim (hl₁ χ) (hl₂ χ), ?_⟩
-  have h1' : (ModalFormula.conjList (l₁ ++ l₂)).nbhdImp (φ.nbhdImp ψ) ∈ L :=
-    hL.imp_trans (hL.taut (taut_conjList_append_imp_left l₁ l₂)) hm₁
-  have h2' : (ModalFormula.conjList (l₁ ++ l₂)).nbhdImp φ ∈ L :=
-    hL.imp_trans (hL.taut (taut_conjList_append_imp_right l₁ l₂)) hm₂
-  have ht : (((ModalFormula.conjList (l₁ ++ l₂)).nbhdImp (φ.nbhdImp ψ)).nbhdImp
-      (((ModalFormula.conjList (l₁ ++ l₂)).nbhdImp φ).nbhdImp
-        ((ModalFormula.conjList (l₁ ++ l₂)).nbhdImp ψ))).IsTautology := by
-    intro v b; simp only [ModalFormula.propEval_nbhdImp]
-    cases (ModalFormula.conjList (l₁ ++ l₂)).propEval v b <;>
-      cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
-  exact hL.mp (hL.mp (hL.taut ht) h1') h2'
+    Derives L Γ ψ :=
+  (derives_iff_localDed hL).mpr
+    (.mp ((derives_iff_localDed hL).mp h1) ((derives_iff_localDed hL).mp h2))
 
 /-- Deduction theorem for `Derives`: `insert φ Γ ⊢_L ψ ↔ Γ ⊢_L φ → ψ`. -/
 theorem derives_insert_iff {L : Set (ModalFormula K)} (hL : IsClosed L)
     (Γ : Set (ModalFormula K)) (φ ψ : ModalFormula K) :
     Derives L (insert φ Γ) ψ ↔ Derives L Γ (φ.nbhdImp ψ) := by
-  classical
-  constructor
-  · rintro ⟨l, hl, hmem⟩
-    let l' := l.filter (fun χ ↦ decide (χ ≠ φ))
-    refine ⟨l', fun χ hχ ↦ ?_, ?_⟩
-    · have hmem' := List.mem_filter.mp hχ
-      have hne : χ ≠ φ := by simpa using hmem'.2
-      exact (Set.mem_insert_iff.mp (hl χ hmem'.1)).resolve_left hne
-    · have ht : (((ModalFormula.conjList l).nbhdImp ψ).nbhdImp
-          ((ModalFormula.conjList l').nbhdImp (φ.nbhdImp ψ))).IsTautology := by
-        intro v b
-        simp only [ModalFormula.propEval_nbhdImp]
-        by_cases hcl' : (ModalFormula.conjList l').propEval v b = true
-        · by_cases hφ : φ.propEval v b = true
-          · have hcl : (ModalFormula.conjList l).propEval v b = true := by
-              rw [ModalFormula.propEval_conjList]
-              intro χ hχ
-              by_cases hχφ : χ = φ
-              · exact hχφ ▸ hφ
-              · exact (ModalFormula.propEval_conjList v b l').mp hcl' χ
-                  (List.mem_filter.mpr ⟨hχ, by simpa using hχφ⟩)
-            rw [hcl, hcl', hφ]
-            cases ψ.propEval v b <;> rfl
-          · rw [Bool.eq_false_iff.mpr hφ]; simp
-        · rw [Bool.eq_false_iff.mpr hcl']; simp
-      exact hL.mp (hL.taut ht) hmem
-  · intro h
-    exact (h.mono (Set.subset_insert φ Γ)).mp hL (derives_of_mem hL (Set.mem_insert φ Γ))
+  rw [derives_iff_localDed hL, derives_iff_localDed hL, ClassicalModalLogic.localDed_insert_iff]
+  rfl
 
 /-- Soundness of local syntactic consequence `Derives` with respect to any frame class validating
 `L`. -/
@@ -541,7 +618,7 @@ theorem Derives.nbhdEntails {L : Set (ModalFormula K)}
 /-! #### Consistency, Maximal Consistent Sets, and Lindenbaum's Extension Lemma -/
 
 /-- A set of formulas `Γ` is *$L$-consistent* if `Γ ⊬_L ⊥`. -/
-def IsConsistent (L Γ : Set (ModalFormula K)) : Prop := ¬ Derives L Γ .bot
+@[expose] def IsConsistent (L Γ : Set (ModalFormula K)) : Prop := ¬ Derives L Γ .bot
 
 /-- Definitional expansion of `ModalLogic.IsConsistent`. -/
 lemma isConsistent_def (L Γ : Set (ModalFormula K)) :
@@ -551,8 +628,15 @@ lemma isConsistent_def (L Γ : Set (ModalFormula K)) :
 @[simp, grind =] theorem isConsistent_iff {L Γ : Set (ModalFormula K)} :
     IsConsistent L Γ ↔ ¬ Derives L Γ .bot := Iff.rfl
 
+/-- For any closed logic `L`, `IsConsistent L Γ` coincides with
+`ClassicalModalLogic.IsConsistent hL.toClassicalModalLogic Γ`. -/
+theorem isConsistent_iff_classical {L : Set (ModalFormula K)} (hL : IsClosed L)
+    {Γ : Set (ModalFormula K)} :
+    IsConsistent L Γ ↔ hL.toClassicalModalLogic.IsConsistent Γ :=
+  not_congr (derives_iff_localDed hL)
+
 /-- A logic `L` is *consistent* if `⊥ ∉ L` (equivalently `IsConsistent L ∅`). -/
-def IsConsistentLogic (L : Set (ModalFormula K)) : Prop := ModalFormula.bot ∉ L
+@[expose] def IsConsistentLogic (L : Set (ModalFormula K)) : Prop := ModalFormula.bot ∉ L
 
 /-- Definitional expansion of `ModalLogic.IsConsistentLogic`. -/
 lemma isConsistentLogic_def (L : Set (ModalFormula K)) :
@@ -590,7 +674,7 @@ theorem not_derives_iff_isConsistent_insert_neg {L : Set (ModalFormula K)} (hL :
 
 /-- A set `Γ` is a *maximal $L$-consistent set* (`L-MCS`) if it is $L$-consistent and has no
 strictly larger $L$-consistent superset. -/
-def IsMCS (L Γ : Set (ModalFormula K)) : Prop :=
+@[expose] def IsMCS (L Γ : Set (ModalFormula K)) : Prop :=
   IsConsistent L Γ ∧ ∀ Δ : Set (ModalFormula K), Γ ⊆ Δ → IsConsistent L Δ → Δ = Γ
 
 /-- Definitional expansion of `ModalLogic.IsMCS`. -/
@@ -602,6 +686,15 @@ lemma isMCS_def (L Γ : Set (ModalFormula K)) :
 @[simp, grind =] theorem isMCS_iff {L Γ : Set (ModalFormula K)} :
     IsMCS L Γ ↔ IsConsistent L Γ ∧
       ∀ Δ : Set (ModalFormula K), Γ ⊆ Δ → IsConsistent L Δ → Δ = Γ := Iff.rfl
+
+/-- For any closed logic `L`, `IsMCS L Γ` coincides with
+`ClassicalModalLogic.IsMaxConsistent hL.toClassicalModalLogic Γ`. -/
+theorem isMCS_iff_isMaxConsistent {L : Set (ModalFormula K)} (hL : IsClosed L)
+    {Γ : Set (ModalFormula K)} :
+    IsMCS L Γ ↔ hL.toClassicalModalLogic.IsMaxConsistent Γ := by
+  simp only [isMCS_iff, ClassicalModalLogic.isMaxConsistent_iff, isConsistent_iff_classical hL]
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨h₁, fun Δ hΔ hΓΔ ↦ (h₂ Δ hΓΔ hΔ).subset⟩,
+    fun ⟨h₁, h₂⟩ ↦ ⟨h₁, fun Δ hΓΔ hΔ ↦ Set.Subset.antisymm (h₂ hΔ hΓΔ) hΓΔ⟩⟩
 
 private lemma exists_mem_chain_of_list_subset_sUnion {β : Type*} {c : Set (Set β)}
     (hc : IsChain (· ⊆ ·) c) (hne : c.Nonempty) (l : List β) (hl : ∀ x ∈ l, x ∈ ⋃₀ c) :
@@ -639,106 +732,65 @@ theorem exists_mcs_superset {L Γ : Set (ModalFormula K)} (hcons : IsConsistent 
 /-- Deductive closure of any `L-MCS`: if `Γ ⊢_L φ`, then `φ ∈ Γ`. -/
 theorem IsMCS.mem_of_derives {L : Set (ModalFormula K)} (hL : IsClosed L)
     {Γ : Set (ModalFormula K)} (hΓ : IsMCS L Γ) {φ : ModalFormula K} (hφ : Derives L Γ φ) :
-    φ ∈ Γ := by
-  have hcons : IsConsistent L (insert φ Γ) := by
-    intro hbot
-    have himp : Derives L Γ (φ.nbhdImp .bot) := (derives_insert_iff hL Γ φ .bot).mp hbot
-    exact hΓ.1 (himp.mp hL hφ)
-  have heq : insert φ Γ = Γ := hΓ.2 (insert φ Γ) (Set.subset_insert φ Γ) hcons
-  exact heq ▸ Set.mem_insert φ Γ
+    φ ∈ Γ :=
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).mem_of_localDed ((derives_iff_localDed hL).mp hφ)
 
 /-- Every theorem of `L` belongs to every `L-MCS`. -/
 theorem IsMCS.mem_of_mem_logic {L : Set (ModalFormula K)} (hL : IsClosed L)
     {Γ : Set (ModalFormula K)} (hΓ : IsMCS L Γ) {φ : ModalFormula K} (hφ : φ ∈ L) :
-    φ ∈ Γ := hΓ.mem_of_derives hL (derives_of_mem_logic hL Γ hφ)
+    φ ∈ Γ :=
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).mem_of_mem_logic hφ
 
 /-- Modus ponens inside any `L-MCS`. -/
 theorem IsMCS.mp {L : Set (ModalFormula K)} (hL : IsClosed L) {Γ : Set (ModalFormula K)}
     (hΓ : IsMCS L Γ) {φ ψ : ModalFormula K} (h1 : φ.nbhdImp ψ ∈ Γ) (h2 : φ ∈ Γ) : ψ ∈ Γ :=
-  hΓ.mem_of_derives hL ((derives_of_mem hL h1).mp hL (derives_of_mem hL h2))
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).mp h1 h2
 
 /-- Negation completeness of any `L-MCS`: `φ.neg ∈ Γ ↔ φ ∉ Γ`. -/
 theorem IsMCS.neg_mem_iff {L : Set (ModalFormula K)} (hL : IsClosed L) {Γ : Set (ModalFormula K)}
-    (hΓ : IsMCS L Γ) (φ : ModalFormula K) : φ.neg ∈ Γ ↔ φ ∉ Γ := by
-  constructor
-  · intro hneg hpos
-    have ht : (φ.nbhdImp (φ.neg.nbhdImp .bot)).IsTautology := by
-      intro v b; simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_neg,
-        ModalFormula.propEval_bot]
-      cases φ.propEval v b <;> rfl
-    have hbot : ModalFormula.bot ∈ Γ :=
-      hΓ.mp hL (hΓ.mp hL (hΓ.mem_of_mem_logic hL (hL.taut ht)) hpos) hneg
-    exact hΓ.1 (derives_of_mem hL hbot)
-  · intro hnot
-    have hnotd : ¬ Derives L Γ φ := fun hd ↦ hnot (hΓ.mem_of_derives hL hd)
-    have hcons : IsConsistent L (insert φ.neg Γ) :=
-      (not_derives_iff_isConsistent_insert_neg hL Γ φ).mp hnotd
-    have heq : insert φ.neg Γ = Γ := hΓ.2 (insert φ.neg Γ) (Set.subset_insert _ Γ) hcons
-    exact heq ▸ Set.mem_insert φ.neg Γ
+    (hΓ : IsMCS L Γ) (φ : ModalFormula K) : φ.neg ∈ Γ ↔ φ ∉ Γ :=
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).neg_mem_iff φ
 
 /-- Conjunction characterization inside any `L-MCS`. -/
 theorem IsMCS.and_mem_iff {L : Set (ModalFormula K)} (hL : IsClosed L) {Γ : Set (ModalFormula K)}
-    (hΓ : IsMCS L Γ) (φ ψ : ModalFormula K) : φ.and ψ ∈ Γ ↔ φ ∈ Γ ∧ ψ ∈ Γ := by
-  constructor
-  · intro h
-    have ht1 : ((φ.and ψ).nbhdImp φ).IsTautology := by
-      intro v b; simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_and]
-      cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
-    have ht2 : ((φ.and ψ).nbhdImp ψ).IsTautology := by
-      intro v b; simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_and]
-      cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
-    exact ⟨hΓ.mp hL (hΓ.mem_of_mem_logic hL (hL.taut ht1)) h,
-      hΓ.mp hL (hΓ.mem_of_mem_logic hL (hL.taut ht2)) h⟩
-  · rintro ⟨h1, h2⟩
-    have ht : (φ.nbhdImp (ψ.nbhdImp (φ.and ψ))).IsTautology := by
-      intro v b; simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_and]
-      cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
-    exact hΓ.mp hL (hΓ.mp hL (hΓ.mem_of_mem_logic hL (hL.taut ht)) h1) h2
+    (hΓ : IsMCS L Γ) (φ ψ : ModalFormula K) : φ.and ψ ∈ Γ ↔ φ ∈ Γ ∧ ψ ∈ Γ :=
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).and_mem_iff φ ψ
 
 /-- Disjunction characterization inside any `L-MCS`. -/
 theorem IsMCS.or_mem_iff {L : Set (ModalFormula K)} (hL : IsClosed L) {Γ : Set (ModalFormula K)}
-    (hΓ : IsMCS L Γ) (φ ψ : ModalFormula K) : φ.or ψ ∈ Γ ↔ φ ∈ Γ ∨ ψ ∈ Γ := by
-  constructor
-  · intro h
-    by_cases hφ : φ ∈ Γ
-    · exact Or.inl hφ
-    · right
-      have hneg : φ.neg ∈ Γ := (hΓ.neg_mem_iff hL φ).mpr hφ
-      have ht : ((φ.or ψ).nbhdImp (φ.neg.nbhdImp ψ)).IsTautology := by
-        intro v b; simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_or,
-          ModalFormula.propEval_neg]
-        cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
-      exact hΓ.mp hL (hΓ.mp hL (hΓ.mem_of_mem_logic hL (hL.taut ht)) h) hneg
-  · rintro (h | h)
-    · have ht : (φ.nbhdImp (φ.or ψ)).IsTautology := by
-        intro v b; simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_or]
-        cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
-      exact hΓ.mp hL (hΓ.mem_of_mem_logic hL (hL.taut ht)) h
-    · have ht : (ψ.nbhdImp (φ.or ψ)).IsTautology := by
-        intro v b; simp only [ModalFormula.propEval_nbhdImp, ModalFormula.propEval_or]
-        cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
-      exact hΓ.mp hL (hΓ.mem_of_mem_logic hL (hL.taut ht)) h
+    (hΓ : IsMCS L Γ) (φ ψ : ModalFormula K) : φ.or ψ ∈ Γ ↔ φ ∈ Γ ∨ ψ ∈ Γ :=
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).or_mem_iff φ ψ
 
 /-- Implication characterization inside any `L-MCS`. -/
 theorem IsMCS.nbhdImp_mem_iff {L : Set (ModalFormula K)} (hL : IsClosed L)
     {Γ : Set (ModalFormula K)} (hΓ : IsMCS L Γ) (φ ψ : ModalFormula K) :
-    φ.nbhdImp ψ ∈ Γ ↔ (φ ∈ Γ → ψ ∈ Γ) := by
-  rw [ModalFormula.nbhdImp_def, hΓ.or_mem_iff hL, hΓ.neg_mem_iff hL, imp_iff_not_or]
+    φ.nbhdImp ψ ∈ Γ ↔ (φ ∈ Γ → ψ ∈ Γ) :=
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).imp_mem_iff φ ψ
 
 /-- $\top$ belongs to every `L-MCS`. -/
 theorem IsMCS.top_mem {L : Set (ModalFormula K)} (hL : IsClosed L) {Γ : Set (ModalFormula K)}
     (hΓ : IsMCS L Γ) : (ModalFormula.top : ModalFormula K) ∈ Γ :=
-  hΓ.mem_of_mem_logic hL (hL.taut fun _ _ ↦ rfl)
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).top_mem
 
 /-- $\bot$ belongs to no `L-MCS`. -/
 theorem IsMCS.bot_notMem {L : Set (ModalFormula K)} (hL : IsClosed L) {Γ : Set (ModalFormula K)}
     (hΓ : IsMCS L Γ) : (ModalFormula.bot : ModalFormula K) ∉ Γ :=
-  fun hbot ↦ hΓ.1 (derives_of_mem hL hbot)
+  ((isMCS_iff_isMaxConsistent hL).mp hΓ).bot_notMem
 
 /-! ### Canonical World Carrier, Proof Sets, and Canonical Frames -/
 
 /-- The type `MCS L` of maximal $L$-consistent sets of formulas. -/
 abbrev MCS (L : Set (ModalFormula K)) : Type u := {Γ : Set (ModalFormula K) // IsMCS L Γ}
+
+/-- Equivalence between `MCS L` and
+`{Γ : Set (ModalFormula K) // hL.toClassicalModalLogic.IsMaxConsistent Γ}` for a closed logic
+`L`. -/
+@[expose] def mcsEquiv {L : Set (ModalFormula K)} (hL : IsClosed L) :
+    MCS L ≃ {Γ : Set (ModalFormula K) // hL.toClassicalModalLogic.IsMaxConsistent Γ} where
+  toFun Γ := ⟨Γ.val, (isMCS_iff_isMaxConsistent hL).mp Γ.property⟩
+  invFun Γ := ⟨Γ.val, (isMCS_iff_isMaxConsistent hL).mpr Γ.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 /-- Whenever `L` is closed and consistent, `MCS L` is nonempty. -/
 theorem nonempty_mcs_of_isConsistentLogic {L : Set (ModalFormula K)} (hL : IsClosed L)
@@ -747,75 +799,68 @@ theorem nonempty_mcs_of_isConsistentLogic {L : Set (ModalFormula K)} (hL : IsClo
   exact ⟨⟨Γ, hΓ⟩⟩
 
 /-- Proof set $|\varphi|_L = \{\Gamma \in W_L \mid \varphi \in \Gamma\}$ of a formula $\varphi$. -/
-def proofSet (L : Set (ModalFormula K)) (φ : ModalFormula K) : Set (MCS L) :=
-  {Γ : MCS L | φ ∈ Γ.1}
+@[expose] def proofSet (L : Set (ModalFormula K)) (φ : ModalFormula K) : Set (MCS L) :=
+  {Γ : MCS L | φ ∈ Γ.val}
 
 /-- Definitional expansion of `ModalLogic.proofSet`. -/
 lemma proofSet_def (L : Set (ModalFormula K)) (φ : ModalFormula K) :
-    proofSet L φ = {Γ : MCS L | φ ∈ Γ.1} := rfl
+    proofSet L φ = {Γ : MCS L | φ ∈ Γ.val} := rfl
 
 /-- Membership characterization of `ModalLogic.proofSet`. -/
 @[simp, grind =] theorem mem_proofSet_iff {L : Set (ModalFormula K)} {φ : ModalFormula K}
-    {Γ : MCS L} : Γ ∈ proofSet L φ ↔ φ ∈ Γ.1 := Iff.rfl
+    {Γ : MCS L} : Γ ∈ proofSet L φ ↔ φ ∈ Γ.val := Iff.rfl
 
 /-- Proof set of conjunction equals the intersection of proof sets:
 $|\varphi \land \psi|_L = |\varphi|_L \cap |\psi|_L$. -/
 theorem proofSet_and {L : Set (ModalFormula K)} (hL : IsClosed L) (φ ψ : ModalFormula K) :
     proofSet L (φ.and ψ) = proofSet L φ ∩ proofSet L ψ := by
-  ext Γ; exact Γ.2.and_mem_iff hL φ ψ
+  ext Γ; exact Γ.property.and_mem_iff hL φ ψ
 
 /-- Proof set of negation equals the complement of the proof set:
 $|\neg \varphi|_L = W_L \setminus |\varphi|_L$. -/
 theorem proofSet_neg {L : Set (ModalFormula K)} (hL : IsClosed L) (φ : ModalFormula K) :
     proofSet L φ.neg = (proofSet L φ)ᶜ := by
-  ext Γ; exact Γ.2.neg_mem_iff hL φ
+  ext Γ; exact Γ.property.neg_mem_iff hL φ
 
 /-- Proof set of disjunction equals the union of proof sets:
 $|\varphi \lor \psi|_L = |\varphi|_L \cup |\psi|_L$. -/
 theorem proofSet_or {L : Set (ModalFormula K)} (hL : IsClosed L) (φ ψ : ModalFormula K) :
     proofSet L (φ.or ψ) = proofSet L φ ∪ proofSet L ψ := by
-  ext Γ; exact Γ.2.or_mem_iff hL φ ψ
+  ext Γ; exact Γ.property.or_mem_iff hL φ ψ
 
 /-- Proof set of $\top$ is `Set.univ`. -/
 theorem proofSet_top {L : Set (ModalFormula K)} (hL : IsClosed L) :
     proofSet L (ModalFormula.top : ModalFormula K) = Set.univ := by
-  ext Γ; simp [Γ.2.top_mem hL]
+  ext Γ; simp [Γ.property.top_mem hL]
 
 /-- Proof set of $\bot$ is `∅`. -/
 theorem proofSet_bot {L : Set (ModalFormula K)} (hL : IsClosed L) :
     proofSet L (ModalFormula.bot : ModalFormula K) = ∅ := by
-  ext Γ; simp [Γ.2.bot_notMem hL]
-
-/-- Proof-set inclusion characterizes theoremhood of implication:
-$|\varphi|_L \subseteq |\psi|_L \iff (\varphi \to \psi) \in L$. -/
-theorem proofSet_subset_iff {L : Set (ModalFormula K)} (hL : IsClosed L) (φ ψ : ModalFormula K) :
-    proofSet L φ ⊆ proofSet L ψ ↔ φ.nbhdImp ψ ∈ L := by
-  constructor
-  · intro hsub
-    by_contra hnot
-    have hnotd : ¬ Derives L ∅ (φ.nbhdImp ψ) := by rwa [derives_empty_iff hL]
-    have hcons : IsConsistent L {(φ.nbhdImp ψ).neg} := by
-      simpa using (not_derives_iff_isConsistent_insert_neg hL ∅ (φ.nbhdImp ψ)).mp hnotd
-    obtain ⟨Γ, hΓsub, hΓmcs⟩ := exists_mcs_superset hcons
-    have hneg : (φ.nbhdImp ψ).neg ∈ Γ := hΓsub rfl
-    have hnotimp : φ.nbhdImp ψ ∉ Γ := fun h ↦ (hΓmcs.neg_mem_iff hL _).mp hneg h
-    have hφ : φ ∈ Γ := by
-      by_contra hφnot
-      exact hnotimp ((hΓmcs.nbhdImp_mem_iff hL φ ψ).mpr fun h ↦ False.elim (hφnot h))
-    have hψ : ψ ∈ Γ := hsub (a := ⟨Γ, hΓmcs⟩) hφ
-    exact hnotimp ((hΓmcs.nbhdImp_mem_iff hL φ ψ).mpr fun _ ↦ hψ)
-  · intro himp Γ hφ
-    exact Γ.2.mp hL (Γ.2.mem_of_mem_logic hL himp) hφ
+  ext Γ; simp [Γ.property.bot_notMem hL]
 
 /-- Proof-set equality characterizes theoremhood of biconditional:
 $|\varphi|_L = |\psi|_L \iff (\varphi \leftrightarrow \psi) \in L$. -/
 theorem proofSet_eq_iff {L : Set (ModalFormula K)} (hL : IsClosed L) (φ ψ : ModalFormula K) :
     proofSet L φ = proofSet L ψ ↔ φ.iff ψ ∈ L := by
-  rw [Set.Subset.antisymm_iff, proofSet_subset_iff hL, proofSet_subset_iff hL]
-  exact ⟨fun ⟨h1, h2⟩ ↦ hL.iff_intro h1 h2, fun h ↦ ⟨hL.iff_mp h, hL.iff_mpr h⟩⟩
+  rw [← mem_toClassicalModalLogic hL, ModalFormula.iff_eq_biff,
+    ← ClassicalModalLogic.canon_ext_eq_iff (L := hL.toClassicalModalLogic)]
+  exact ⟨fun h ↦ Set.ext fun u ↦ Set.ext_iff.mp h ((mcsEquiv hL).symm u),
+    fun h ↦ Set.ext fun u ↦ Set.ext_iff.mp h (mcsEquiv hL u)⟩
+
+/-- Proof-set inclusion characterizes theoremhood of implication:
+$|\varphi|_L \subseteq |\psi|_L \iff (\varphi \to \psi) \in L$. -/
+theorem proofSet_subset_iff {L : Set (ModalFormula K)} (hL : IsClosed L) (φ ψ : ModalFormula K) :
+    proofSet L φ ⊆ proofSet L ψ ↔ φ.nbhdImp ψ ∈ L := by
+  rw [← Set.inter_eq_left, ← proofSet_and hL φ ψ, eq_comm, proofSet_eq_iff hL]
+  have ht : ((φ.iff (φ.and ψ)).iff (φ.nbhdImp ψ)).IsTautology := fun v b ↦ by
+    simp only [ModalFormula.propEval_iff, ModalFormula.propEval_and, ModalFormula.propEval_nbhdImp]
+    cases φ.propEval v b <;> cases ψ.propEval v b <;> rfl
+  have heq := hL.taut ht
+  exact ⟨hL.mp (hL.iff_mp heq), hL.mp (hL.iff_mpr heq)⟩
 
 /-- Canonical valuation $V_L(p) = |p|_L$ on `MCS L`. -/
-def canonicalVal (L : Set (ModalFormula K)) (k : K) : Set (MCS L) := proofSet L (.var k)
+@[expose] def canonicalVal (L : Set (ModalFormula K)) (k : K) : Set (MCS L) :=
+  proofSet L (.var k)
 
 /-- Definitional expansion of `ModalLogic.canonicalVal`. -/
 lemma canonicalVal_def (L : Set (ModalFormula K)) (k : K) :
@@ -823,11 +868,12 @@ lemma canonicalVal_def (L : Set (ModalFormula K)) (k : K) :
 
 /-- Membership characterization for `ModalLogic.canonicalVal`. -/
 @[simp, grind =] theorem mem_canonicalVal_iff {L : Set (ModalFormula K)} {k : K} {Γ : MCS L} :
-    Γ ∈ canonicalVal L k ↔ ModalFormula.var k ∈ Γ.1 := Iff.rfl
+    Γ ∈ canonicalVal L k ↔ ModalFormula.var k ∈ Γ.val := Iff.rfl
 
 /-- A neighborhood frame `F : NeighborhoodFrame (MCS L)` is a *canonical frame* for `L` if
 $\bm{\Box}_L |\varphi|_L = |\Box \varphi|_L$ for every formula $\varphi$. -/
-def IsCanonicalFrame (L : Set (ModalFormula K)) (F : NeighborhoodFrame (MCS L)) : Prop :=
+@[expose] def IsCanonicalFrame (L : Set (ModalFormula K)) (F : NeighborhoodFrame (MCS L)) :
+    Prop :=
   ∀ φ : ModalFormula K, F.box (proofSet L φ) = proofSet L φ.box
 
 /-- Definitional expansion of `ModalLogic.IsCanonicalFrame`. -/
@@ -856,16 +902,12 @@ theorem truthLemma {L : Set (ModalFormula K)} (hL : IsClosed L) {F : Neighborhoo
     rw [ModalFormula.nbhdTruthSet_dia, ih, ← proofSet_neg hL, hF ψ.neg, ← proofSet_neg hL]
     ext Γ
     simp only [mem_proofSet_iff]
-    have ht : (ψ.dia.iff ψ.neg.box.neg).IsTautology := by
-      intro v b; simp only [ModalFormula.propEval_iff, ModalFormula.propEval_dia,
-        ModalFormula.propEval_neg, ModalFormula.propEval_box]
-      cases b ψ.neg <;> rfl
-    have heq := (proofSet_eq_iff hL ψ.dia ψ.neg.box.neg).mpr (hL.taut ht)
-    exact (Set.ext_iff.mp heq Γ).symm
+    exact (((isMCS_iff_isMaxConsistent hL).mp Γ.property).biff_mem_iff ψ.dia ψ.neg.box.neg |>.mp
+      (Γ.property.mem_of_mem_logic hL (hL.toClassicalModalLogic.dia_dual ψ))).symm
 
 /-- A logic `L` is *strongly complete* with respect to a frame class `P` if for every
 `Γ : Set (ModalFormula K)` and `φ : ModalFormula K`, `Γ ⊨_P φ → Γ ⊢_L φ`. -/
-def IsStronglyComplete (L : Set (ModalFormula K))
+@[expose] def IsStronglyComplete (L : Set (ModalFormula K))
     (P : ∀ (W : Type u) [Nonempty W], NeighborhoodFrame W → Prop) : Prop :=
   ∀ (Γ : Set (ModalFormula K)) (φ : ModalFormula K),
     ModalFormula.NbhdEntails P Γ φ → Derives L Γ φ
@@ -879,7 +921,7 @@ lemma isStronglyComplete_def (L : Set (ModalFormula K))
 
 /-- A logic `L` is *determined* by a frame class `P` if its theorems are exactly the formulas
 valid on every frame in `P`. -/
-def IsDeterminedBy (L : Set (ModalFormula K))
+@[expose] def IsDeterminedBy (L : Set (ModalFormula K))
     (P : ∀ (W : Type w) [Nonempty W], NeighborhoodFrame W → Prop) : Prop :=
   ∀ φ : ModalFormula K, φ ∈ L ↔
     ∀ (W : Type w) [Nonempty W] (F : NeighborhoodFrame W), P W F → φ.NbhdValidOnFrame F
@@ -894,7 +936,7 @@ lemma isDeterminedBy_def (L : Set (ModalFormula K))
 
 /-- A logic `L` has the *finite model property* (FMP) if there exists a class of finite nonempty
 frames determining `L`. -/
-def HasFMP (L : Set (ModalFormula K)) : Prop :=
+@[expose] def HasFMP (L : Set (ModalFormula K)) : Prop :=
   ∃ P : ∀ (W : Type) [Nonempty W], NeighborhoodFrame W → Prop,
     (∀ (W : Type) [Nonempty W] (F : NeighborhoodFrame W), P W F → Finite W) ∧
     IsDeterminedBy L P
@@ -907,7 +949,7 @@ lemma hasFMP_def (L : Set (ModalFormula K)) :
         IsDeterminedBy L P) := rfl
 
 /-- A logic `L` is *canonical* if it possesses a canonical frame validating every theorem of `L`. -/
-def IsCanonical (L : Set (ModalFormula K)) : Prop :=
+@[expose] def IsCanonical (L : Set (ModalFormula K)) : Prop :=
   ∃ F : NeighborhoodFrame (MCS L), IsCanonicalFrame L F ∧ ∀ φ ∈ L, φ.NbhdValidOnFrame F
 
 /-- Definitional expansion of `ModalLogic.IsCanonical`. -/
@@ -954,42 +996,82 @@ theorem stronglyComplete_of_isCanonical {L : Set (ModalFormula K)} (hL : IsClose
 /-- The minimal canonical frame $F^-_L = (W_L, \bm{\Box}^-_L)$ of a logic `L`:
 $\bm{\Box}^-_L X = |\Box \varphi|_L$ if $X = |\varphi|_L$ for some $\varphi$, and $\emptyset$
 otherwise. -/
-noncomputable def minCanonicalFrame (L : Set (ModalFormula K)) : NeighborhoodFrame (MCS L) where
+@[expose] noncomputable def minCanonicalFrame (L : Set (ModalFormula K)) :
+    NeighborhoodFrame (MCS L) where
   box X := by
     classical
     exact if h : ∃ φ : ModalFormula K, proofSet L φ = X then
       proofSet L (Classical.choose h).box
     else ∅
 
+/-- For any closed logic `L`, `minCanonicalFrame L` is the transport along `(mcsEquiv hL).symm`
+of `NeighborhoodFrame.ofLocal (ClassicalModalLogic.canonNbhd hL.toClassicalModalLogic)`. -/
+theorem minCanonicalFrame_eq_mapEquiv_canonNbhd {L : Set (ModalFormula K)} (hL : IsClosed L) :
+    minCanonicalFrame L =
+      (NeighborhoodFrame.ofLocal
+        (ClassicalModalLogic.canonNbhd hL.toClassicalModalLogic)).mapEquiv
+          (mcsEquiv hL).symm := by
+  classical
+  ext X Γ
+  rw [NeighborhoodFrame.mem_mapEquiv_box_iff, Equiv.symm_symm,
+    NeighborhoodFrame.mem_ofLocal_box_iff]
+  constructor
+  · intro h
+    by_cases hex : ∃ φ : ModalFormula K, proofSet L φ = X
+    · simp only [minCanonicalFrame, hex, ↓reduceDIte] at h
+      refine ⟨Classical.choose hex, ?_, h⟩
+      ext u; exact Set.ext_iff.mp (Classical.choose_spec hex).symm ((mcsEquiv hL).symm u)
+    · simp only [minCanonicalFrame, hex, ↓reduceDIte] at h
+      exact False.elim h
+  · rintro ⟨ψ, hψ, hbox⟩
+    have hex : ∃ φ : ModalFormula K, proofSet L φ = X := by
+      refine ⟨ψ, Set.ext fun u ↦ ?_⟩
+      have hu := Set.ext_iff.mp hψ (mcsEquiv hL u)
+      simpa [Set.mem_preimage, mcsEquiv] using hu.symm
+    have hEq : proofSet L (Classical.choose hex) = proofSet L ψ :=
+      (Classical.choose_spec hex).trans (by
+        ext u; have hu := Set.ext_iff.mp hψ (mcsEquiv hL u)
+        simpa [Set.mem_preimage, mcsEquiv] using hu)
+    have hboxEq : proofSet L (Classical.choose hex).box = proofSet L ψ.box :=
+      (proofSet_eq_iff hL _ _).mpr (hL.re ((proofSet_eq_iff hL _ _).mp hEq))
+    have hbox' : ψ.box ∈ Γ.val := hbox
+    simpa only [minCanonicalFrame, hex, ↓reduceDIte, hboxEq, mem_proofSet_iff] using hbox'
+
+/-- Local-neighborhood membership in `(minCanonicalFrame L).toLocal` corresponds directly to
+`ClassicalModalLogic.canonNbhd` via `mcsEquiv`. -/
+theorem mem_minCanonicalFrame_toLocal_iff_canonNbhd {L : Set (ModalFormula K)} (hL : IsClosed L)
+    {X : Set (MCS L)} {Γ : MCS L} :
+    X ∈ (minCanonicalFrame L).toLocal Γ ↔
+      ((mcsEquiv hL).symm ⁻¹' X) ∈
+        ClassicalModalLogic.canonNbhd hL.toClassicalModalLogic (mcsEquiv hL Γ) := by
+  rw [NeighborhoodFrame.mem_toLocal_iff, minCanonicalFrame_eq_mapEquiv_canonNbhd hL,
+    NeighborhoodFrame.mem_mapEquiv_box_iff, Equiv.symm_symm,
+    NeighborhoodFrame.mem_ofLocal_box_iff]
+
 /-- Evaluation of `(minCanonicalFrame L).box` on a proof set $|\varphi|_L$ for any closed logic
-`L`: $\bm{\Box}^-_L |\varphi|_L = |\Box \varphi|_L$. -/
+`L`: $\bm{\Box}^-_L |\varphi|_L = |\Box \varphi|_L$ (via
+`ClassicalModalLogic.mem_canonNbhd_proofSet_iff`). -/
 theorem minCanonicalFrame_box_proofSet {L : Set (ModalFormula K)} (hL : IsClosed L)
     (φ : ModalFormula K) :
     (minCanonicalFrame L).box (proofSet L φ) = proofSet L φ.box := by
-  classical
-  have hex : ∃ ψ : ModalFormula K, proofSet L ψ = proofSet L φ := ⟨φ, rfl⟩
-  have hdef : (minCanonicalFrame L).box (proofSet L φ) = proofSet L (Classical.choose hex).box := by
-    simp only [minCanonicalFrame, hex, ↓reduceDIte]
-  rw [hdef]
-  have hψ : proofSet L (Classical.choose hex) = proofSet L φ := Classical.choose_spec hex
-  have hiff : (Classical.choose hex).iff φ ∈ L := (proofSet_eq_iff hL _ _).mp hψ
-  exact (proofSet_eq_iff hL _ _).mpr (hL.re hiff)
+  ext Γ
+  rw [minCanonicalFrame_eq_mapEquiv_canonNbhd hL, NeighborhoodFrame.mem_mapEquiv_box_iff,
+    Equiv.symm_symm, NeighborhoodFrame.mem_ofLocal_box_iff]
+  exact ClassicalModalLogic.mem_canonNbhd_proofSet_iff
 
 /-- Characterization of membership in `(minCanonicalFrame L).box X` for a closed logic `L`. -/
 theorem mem_minCanonicalFrame_box_iff {L : Set (ModalFormula K)} (hL : IsClosed L)
     {X : Set (MCS L)} {Γ : MCS L} :
     Γ ∈ (minCanonicalFrame L).box X ↔
       ∃ φ : ModalFormula K, proofSet L φ = X ∧ Γ ∈ proofSet L φ.box := by
-  classical
+  rw [← NeighborhoodFrame.mem_toLocal_iff, mem_minCanonicalFrame_toLocal_iff_canonNbhd hL]
   constructor
-  · intro h
-    by_cases hex : ∃ φ : ModalFormula K, proofSet L φ = X
-    · refine ⟨Classical.choose hex, Classical.choose_spec hex, ?_⟩
-      simpa only [minCanonicalFrame, hex, ↓reduceDIte] using h
-    · simp only [minCanonicalFrame, hex, ↓reduceDIte] at h
-      exact False.elim h
+  · rintro ⟨φ, hφ, hbox⟩
+    refine ⟨φ, Set.ext fun u ↦ ?_, hbox⟩
+    have hu := Set.ext_iff.mp hφ (mcsEquiv hL u)
+    simpa [Set.mem_preimage, mcsEquiv] using hu.symm
   · rintro ⟨φ, rfl, hφ⟩
-    rwa [minCanonicalFrame_box_proofSet hL φ]
+    exact ClassicalModalLogic.mem_canonNbhd_proofSet_iff.mpr hφ
 
 /-- The minimal canonical frame $F^-_L$ is a canonical frame for every closed logic `L`. -/
 theorem isCanonicalFrame_minCanonicalFrame {L : Set (ModalFormula K)} (hL : IsClosed L) :
@@ -1001,52 +1083,58 @@ theorem isCanonicalFrame_minCanonicalFrame {L : Set (ModalFormula K)} (hL : IsCl
 section StandardLogics
 
 /-- Axiom $(4)$: $\Box p \to \Box \Box p$. -/
-def axFour (p : K) : ModalFormula K := (ModalFormula.var p).box.nbhdImp (ModalFormula.var p).box.box
+@[expose] def axFour (p : K) : ModalFormula K :=
+  (ModalFormula.var p).box.nbhdImp (ModalFormula.var p).box.box
 
 /-- Axiom $(\mathrm{T})$: $\Box p \to p$. -/
-def axT (p : K) : ModalFormula K := (ModalFormula.var p).box.nbhdImp (ModalFormula.var p)
+@[expose] def axT (p : K) : ModalFormula K := (ModalFormula.var p).box.nbhdImp (ModalFormula.var p)
 
 /-- Axiom $(\mathrm{M})$: $\Box(p \land q) \to (\Box p \land \Box q)$. -/
-def axM (p q : K) : ModalFormula K :=
+@[expose] def axM (p q : K) : ModalFormula K :=
   ((ModalFormula.var p).and (ModalFormula.var q)).box.nbhdImp
     ((ModalFormula.var p).box.and (ModalFormula.var q).box)
 
 /-- Axiom $(\mathrm{C})$: $(\Box p \land \Box q) \to \Box(p \land q)$. -/
-def axC (p q : K) : ModalFormula K :=
+@[expose] def axC (p q : K) : ModalFormula K :=
   ((ModalFormula.var p).box.and (ModalFormula.var q).box).nbhdImp
     ((ModalFormula.var p).and (ModalFormula.var q)).box
 
 /-- Axiom $(\mathrm{K})$: $\Box(p \to q) \to (\Box p \to \Box q)$. -/
-def axK (p q : K) : ModalFormula K :=
+@[expose] def axK (p q : K) : ModalFormula K :=
   ((ModalFormula.var p).nbhdImp (ModalFormula.var q)).box.nbhdImp
     ((ModalFormula.var p).box.nbhdImp (ModalFormula.var q).box)
 
 /-- The minimal classical modal logic $\mathrm{E}$ over variable type `K`. -/
-def logicE (K : Type u) : Set (ModalFormula K) := ofAxioms ∅
+@[expose] def logicE (K : Type u) : Set (ModalFormula K) := ofAxioms ∅
+
+/-- `logicE K` coincides with the carrier of `(⊥ : ClassicalModalLogic K)`. -/
+theorem logicE_eq_bot (K : Type u) :
+    logicE K = ((⊥ : ClassicalModalLogic K) : Set (ModalFormula K)) :=
+  ofAxioms_eq_extend ∅
 
 /-- $\mathrm{E}$ is a closed modal logic. -/
 theorem isClosed_logicE (K : Type u) : IsClosed (logicE K) := isClosed_ofAxioms ∅
 
 /-- $\mathrm{E4} = \mathrm{E} + (4)$ over `ℕ`-indexed propositional variables. -/
-def logicE4 : Set (ModalFormula ℕ) := ofAxioms {axFour 0}
+@[expose] def logicE4 : Set (ModalFormula ℕ) := ofAxioms {axFour 0}
 
 /-- $\mathrm{EC} = \mathrm{E} + (\mathrm{C})$ over `ℕ`-indexed propositional variables. -/
-def logicEC : Set (ModalFormula ℕ) := ofAxioms {axC 0 1}
+@[expose] def logicEC : Set (ModalFormula ℕ) := ofAxioms {axC 0 1}
 
 /-- $\mathrm{ET} = \mathrm{E} + (\mathrm{T})$ over `ℕ`-indexed propositional variables. -/
-def logicET : Set (ModalFormula ℕ) := ofAxioms {axT 0}
+@[expose] def logicET : Set (ModalFormula ℕ) := ofAxioms {axT 0}
 
 /-- $\mathrm{EM} = \mathrm{E} + (\mathrm{M})$ over `ℕ`-indexed propositional variables. -/
-def logicEM : Set (ModalFormula ℕ) := ofAxioms {axM 0 1}
+@[expose] def logicEM : Set (ModalFormula ℕ) := ofAxioms {axM 0 1}
 
 /-- $\mathrm{EMC4} = \mathrm{E4} + \mathrm{M} + \mathrm{C}$ over `ℕ`-indexed variables. -/
-def logicEMC4 : Set (ModalFormula ℕ) := ofAxioms {axFour 0, axM 0 1, axC 0 1}
+@[expose] def logicEMC4 : Set (ModalFormula ℕ) := ofAxioms {axFour 0, axM 0 1, axC 0 1}
 
 /-- $\mathrm{EK4} = \mathrm{E4} + \mathrm{K}$ over `ℕ`-indexed variables. -/
-def logicEK4 : Set (ModalFormula ℕ) := ofAxioms {axFour 0, axK 0 1}
+@[expose] def logicEK4 : Set (ModalFormula ℕ) := ofAxioms {axFour 0, axK 0 1}
 
 /-- $\mathrm{S04} = \mathrm{E4} + \mathrm{T} + \mathrm{M}$ over `ℕ`-indexed variables. -/
-def logicS04 : Set (ModalFormula ℕ) := ofAxioms {axFour 0, axT 0, axM 0 1}
+@[expose] def logicS04 : Set (ModalFormula ℕ) := ofAxioms {axFour 0, axT 0, axM 0 1}
 
 /-- `logicE4` is closed. -/
 theorem isClosed_logicE4 : IsClosed logicE4 := isClosed_ofAxioms _
@@ -1178,7 +1266,7 @@ theorem isTransitive_minCanonicalFrame {L : Set (ModalFormula ℕ)} (hL : IsClos
   intro X Γ hΓ
   rcases (mem_minCanonicalFrame_box_iff hL).mp hΓ with ⟨φ, rfl, hφ⟩
   rw [minCanonicalFrame_box_proofSet hL φ, minCanonicalFrame_box_proofSet hL φ.box]
-  exact Γ.2.mp hL (Γ.2.mem_of_mem_logic hL (axFour_instance_mem hL hsub φ)) hφ
+  exact Γ.property.mp hL (Γ.property.mem_of_mem_logic hL (axFour_instance_mem hL hsub φ)) hφ
 
 /-- The minimal canonical frame $F^-_L$ is regular whenever $\mathrm{EC} \subseteq L$. -/
 theorem isRegular_minCanonicalFrame {L : Set (ModalFormula ℕ)} (hL : IsClosed L)
@@ -1187,15 +1275,15 @@ theorem isRegular_minCanonicalFrame {L : Set (ModalFormula ℕ)} (hL : IsClosed 
   rcases (mem_minCanonicalFrame_box_iff hL).mp hX with ⟨φ, rfl, hφ⟩
   rcases (mem_minCanonicalFrame_box_iff hL).mp hY with ⟨ψ, rfl, hψ⟩
   rw [← proofSet_and hL φ ψ, minCanonicalFrame_box_proofSet hL (φ.and ψ)]
-  have hand : (φ.box.and ψ.box) ∈ Γ.1 := (Γ.2.and_mem_iff hL φ.box ψ.box).mpr ⟨hφ, hψ⟩
-  exact Γ.2.mp hL (Γ.2.mem_of_mem_logic hL (axC_instance_mem hL hsub φ ψ)) hand
+  have hand : (φ.box.and ψ.box) ∈ Γ.val := (Γ.property.and_mem_iff hL φ.box ψ.box).mpr ⟨hφ, hψ⟩
+  exact Γ.property.mp hL (Γ.property.mem_of_mem_logic hL (axC_instance_mem hL hsub φ ψ)) hand
 
 /-- The minimal canonical frame $F^-_L$ is reflexive whenever $\mathrm{ET} \subseteq L$. -/
 theorem isReflexive_minCanonicalFrame {L : Set (ModalFormula ℕ)} (hL : IsClosed L)
     (hsub : logicET ⊆ L) : (minCanonicalFrame L).IsReflexive := by
   intro X Γ hΓ
   rcases (mem_minCanonicalFrame_box_iff hL).mp hΓ with ⟨φ, rfl, hφ⟩
-  exact Γ.2.mp hL (Γ.2.mem_of_mem_logic hL (axT_instance_mem hL hsub φ)) hφ
+  exact Γ.property.mp hL (Γ.property.mem_of_mem_logic hL (axT_instance_mem hL hsub φ)) hφ
 
 /-- For any closed logic $L \supseteq \mathrm{EM}$, the supplementation $(F^-_L)^{\#}$ of the
 minimal canonical frame is still a canonical frame for $L$. -/
@@ -1208,7 +1296,7 @@ theorem isCanonicalFrame_supplement_minCanonicalFrame {L : Set (ModalFormula ℕ
     rcases (mem_minCanonicalFrame_box_iff hL).mp hΓY with ⟨ψ, rfl, hψ⟩
     have himp : ψ.nbhdImp φ ∈ L := (proofSet_subset_iff hL ψ φ).mp hYsub
     have hbox : ψ.box.nbhdImp φ.box ∈ L := hL.rm_of_logicEM_subset hEM himp
-    exact Γ.2.mp hL (Γ.2.mem_of_mem_logic hL hbox) hψ
+    exact Γ.property.mp hL (Γ.property.mem_of_mem_logic hL hbox) hψ
   · intro Γ hΓ
     exact (minCanonicalFrame L).box_subset_supplement_box (proofSet L φ)
       ((minCanonicalFrame_box_proofSet hL φ).symm ▸ hΓ)

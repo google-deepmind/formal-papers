@@ -7,6 +7,7 @@ import PaperLib.Analysis.Nevanlinna.DyadicMarkov
 import PaperLib.Analysis.Nevanlinna.PoissonJensen
 import PaperLib.Analysis.Nevanlinna.SubnormalShift
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.PSeries
 
 /-!
@@ -33,6 +34,12 @@ dyadic `L^1` Markov exclusion.
   `ValueDistribution.exists_hasFiniteLogMeasure_norm_shift_div_shift_le`: Chiang–Feng pointwise
   difference-quotient sandwiches outside a measurable subset `E ⊆ Set.Ioi 1` of finite logarithmic
   measure.
+
+## References
+
+* Rachid Bellaama, Benharrat Belaïdi, *Lower Bound Estimates of the Order of Meromorphic
+  Solutions to Non-Homogeneous Linear Differential-Difference Equations*, arXiv:2106.00101
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

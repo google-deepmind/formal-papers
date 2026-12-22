@@ -848,7 +848,7 @@ theorem exists_smoothDecomp_piece {n m s d : ℕ} (exps : Fin s → ℝ)
                 exps P.e P.H z K₀ F).mp hvan f hfV
           · exact Fin.elim0 j
         | succ d' =>
-          let Idx := Σ (l : Fin K₀), (Fin l.1 → Fin (d' + 1)) × Fin (d' + 1)
+          let Idx := Σ (l : Fin K₀), (Fin l.val → Fin (d' + 1)) × Fin (d' + 1)
           let R : Idx → SmoothPowerPiece (n := n) (m := m) exps d' := fun idx ↦
             P₁.cutHyperplane idx.2.2
               (iterTangentDerivPoly exps P₁.e P₁.H (List.ofFn idx.2.1) F)

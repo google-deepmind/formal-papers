@@ -7,10 +7,15 @@ public import TauCeti.Analysis.Pseudodifferential.Quantization
 
 import PaperLib.Analysis.PseudodifferentialHyperbolic.QuantizationBound
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.TemperateGrowth
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.InnerProductSpace.CotlarStein
 import TauCeti.Analysis.Pseudodifferential.Frequency.Multiplier
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum

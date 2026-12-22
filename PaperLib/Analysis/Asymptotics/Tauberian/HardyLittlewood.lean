@@ -28,6 +28,11 @@ and Karamata's Abelian theorem.
 - `Asymptotics.IsSlowlyVarying.tendsto_sum_range_div_of_tendsto_powerSeries`,
   `Asymptotics.IsSlowlyVarying.isEquivalent_sum_range_of_isEquivalent_powerSeries`: discrete
   Hardy–Littlewood–Karamata Tauberian theorem for nonnegative power series.
+
+## References
+
+* Azam Imomov, *On conditioned limit structure of the Markov branching process without finite
+  second moment*, arXiv:2201.01941 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +67,7 @@ private lemma laplace_poly_expand {f : ℝ → ℝ} (P : ℝ[X]) (s t : ℝ) :
         P.coeff j * (Real.exp (-(((j + 1 : ℕ) : ℝ) * s) * t) * f t) := by
   rw [P.eval_eq_sum_range, Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   have hexp : Real.exp (-s * t) * Real.exp (j * (-s * t)) =
       Real.exp (-(((j + 1 : ℕ) : ℝ) * s) * t) := by
     rw [← Real.exp_add]; congr 1; push_cast; ring
@@ -460,7 +465,7 @@ private lemma intervalIntegral_exp_neg_mul {s : ℝ} (hs : 0 < s) (n : ℕ) :
       HasDerivAt (fun x ↦ -Real.exp (-s * x) / s) (Real.exp (-s * t)) t := fun t _ ↦
     (((hasDerivAt_id' t).const_mul (-s)).exp.neg.div_const s).congr_deriv (by field_simp [hs.ne'])
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-    ((continuous_const.mul continuous_id).rexp.intervalIntegrable _ _), ← Real.exp_nat_mul,
+    ((continuous_const.mul continuous_id).rexp.intervalIntegrable _ _), ← Real.exp_natCast_mul,
     show Real.exp (-s * ((n + 1 : ℕ) : ℝ)) = Real.exp (n * -s) * Real.exp (-s) by
       rw [← Real.exp_add]; congr 1; push_cast; ring,
     show Real.exp (-s * (n : ℝ)) = Real.exp (n * -s) by congr 1; ring]

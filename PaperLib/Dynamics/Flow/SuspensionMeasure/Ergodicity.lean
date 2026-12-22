@@ -382,7 +382,7 @@ theorem isErgodicSemigroupAction_specialSemiflowRestrict {μ : Measure X} {T : X
       (fun t : NNReal ↦ specialSemiflowRestrict T hε hf_lo (NNReal.coe_nonneg t)) := by
   have h_sf : MeasurableSet (specialPhaseSpace f) := measurableSet_specialPhaseSpace hf
   have h_emb : MeasurableEmbedding (Subtype.val : SpecialPhaseSubtype f → X × ℝ) :=
-    MeasurableEmbedding.subtype_coe h_sf
+    MeasurableEmbedding.subtypeVal h_sf
   have h_erg := isErgodicSemigroupAction_specialSemiflow_restrict hT hf hε hf_lo
   rw [isErgodicSemigroupAction_iff] at h_erg ⊢
   intro s hs h_inv
@@ -419,7 +419,7 @@ theorem isErgodicSemigroupAction_specialSemiflowRestrict {μ : Measure X} {T : X
       ext p
       refine ⟨?_, ?_⟩
       · rintro ⟨q, hq, rfl⟩
-        exact ⟨fun ⟨q', hq', h_eq⟩ ↦ hq (Subtype.ext h_eq ▸ hq'), q.2⟩
+        exact ⟨fun ⟨q', hq', h_eq⟩ ↦ hq (Subtype.ext h_eq ▸ hq'), q.property⟩
       · rintro ⟨h_not, hp⟩
         exact ⟨⟨p, hp⟩, fun hp_s ↦ h_not ⟨⟨p, hp⟩, hp_s, rfl⟩, rfl⟩
     rwa [h_compl_eq]

@@ -28,6 +28,11 @@ standard Lean axioms:
    probability of failing `(1 + η)`-bipartite expansion is eventually at most `A / n`.
 3. `SimpleGraph.integral_le_of_good_event`: elementary finite-space expectation splitting bound
    `∫ f ∂μ ≤ c₁ + c₂ * μ.real Eᶜ`.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

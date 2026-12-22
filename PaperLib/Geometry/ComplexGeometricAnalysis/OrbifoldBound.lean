@@ -115,9 +115,10 @@ private lemma inv_pow_rel (M : GradedP2Module) (i j : Fin 3)
         intro a b hab; subst hab; intro _; rfl
       rw [hcongr (Nat.zero_mul N), pow_zero,
         show (1 : Poly3) = MvPolynomial.monomial 0 1 from rfl,
-        M.actHomog_monomial 0 0 1 (by simp), one_smul, GradedP2Module.actMonom_apply]
-      simp only [Finsupp.coe_zero, Pi.zero_apply, GradedP2Module.actPow_zero,
-        GradedP2Module.castPiece_trans]
+        M.actHomog_monomial 0 0 1 (by simp), one_smul, GradedP2Module.actMonom_apply,
+        GradedP2Module.castPiece_trans, GradedP2Module.castPiece_trans]
+      change M.castPiece _ (M.actPow 2 0 _ (M.actPow 1 0 _ (M.actPow 0 0 k x))) = _
+      simp only [GradedP2Module.actPow_zero, GradedP2Module.castPiece_trans]
     rw [h0, h0', GradedP2Module.actPow_zero, GradedP2Module.castPiece_trans]
   | succ m ih =>
     have hmul : M.castPiece (show k + ((m + 1) * (N + 1) : ℕ) =
@@ -386,8 +387,8 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
       (Module.finrank ℂ (GradedLoc1 (orbifoldCoker A n) 2) : ℤ) := by
   classical
   let I : A.pts → Finset (Fin d) := fun p ↦
-    Finset.univ.filter fun i : Fin d ↦ p.1.rep ⬝ᵥ A.forms i = 0
-  let Np : A.pts → ℕ := fun p ↦ jetOrder p.1
+    Finset.univ.filter fun i : Fin d ↦ p.val.rep ⬝ᵥ A.forms i = 0
+  let Np : A.pts → ℕ := fun p ↦ jetOrder p.val
   let Y : A.pts → Type := fun p ↦
     (i : I p) → (u : Fin (2 * n + 1)) → (lineJetIdx (orbifoldExp (2 * n) 3 d u) (Np p) → ℂ)
   let evalLineAt : ∀ (p : A.pts) (i : I p),
@@ -395,90 +396,90 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
         ((u : Fin (2 * n + 1)) → lineJetIdx (orbifoldExp (2 * n) 3 d u) (Np p) → ℂ) := fun p i ↦
     { toFun := fun x u ↦
         lineJetTrunc (orbifoldExp (2 * n) 3 d u) (Np p)
-          (shiftY (lineParam A i.1 p.1)
-            (lineCoordEquiv A i.1
-              (frameLocMap (lineFrame A i.1) n (GradedLoc1.toGradedLoc (E0 n) 2 x) u))),
+          (shiftY (lineParam A i.val p.val)
+            (lineCoordEquiv A i.val
+              (frameLocMap (lineFrame A i.val) n (GradedLoc1.toGradedLoc (E0 n) 2 x) u))),
       map_add' := fun x y ↦ funext fun u ↦ by simp only [map_add, Pi.add_apply],
       map_smul' := fun c x ↦ funext fun u ↦ by
         simp only [map_smul, Pi.smul_apply, RingHom.id_apply] }
   have heval_kill : ∀ (p : A.pts) (i : I p) (r : ℕ) (f : (E0 n).piece (r * 1 : ℕ)),
-      f ∈ (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d).sub (r * 1 : ℕ) →
+      f ∈ (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d).sub (r * 1 : ℕ) →
       evalLineAt p i (GradedLoc1.mk 2 r f) = 0 := by
     intro p i r f hf
     funext u
-    have hdvd := (mem_lineFiltrationSubmodule_iff_frame (A.ne_zero i.1)
-      (lineFrame A i.1) (2 * n) 3 d (r * 1 : ℕ) f).mp hf
-      (mkTri (2 * n) u.1 (2 * n - u.1) (by omega))
-    have hu_eq : (⟨triA (mkTri (2 * n) u.1 (2 * n - u.1) (by omega)), by
-        have := triA_add_triB_add_triC (mkTri (2 * n) u.1 (2 * n - u.1) (by omega)); omega⟩ :
-        Fin (2 * n + 1)) = u := Fin.ext (triA_mkTri (2 * n) u.1 (2 * n - u.1) (by omega))
+    have hdvd := (mem_lineFiltrationSubmodule_iff_frame (A.ne_zero i.val)
+      (lineFrame A i.val) (2 * n) 3 d (r * 1 : ℕ) f).mp hf
+      (mkTri (2 * n) u.val (2 * n - u.val) (by omega))
+    have hu_eq : (⟨triA (mkTri (2 * n) u.val (2 * n - u.val) (by omega)), by
+        have := triA_add_triB_add_triC (mkTri (2 * n) u.val (2 * n - u.val) (by omega)); omega⟩ :
+        Fin (2 * n + 1)) = u := Fin.ext (triA_mkTri (2 * n) u.val (2 * n - u.val) (by omega))
     rw [hu_eq] at hdvd
     rcases hdvd with ⟨q, hq⟩
     have hdvd2 : MvPolynomial.X 0 ^ orbifoldExp (2 * n) 3 d u ∣
-        shiftY (lineParam A i.1 p.1)
-          (lineCoordEquiv A i.1
-            (frameLocMap (lineFrame A i.1) n
+        shiftY (lineParam A i.val p.val)
+          (lineCoordEquiv A i.val
+            (frameLocMap (lineFrame A i.val) n
               (GradedLoc1.toGradedLoc (E0 n) 2 (GradedLoc1.mk 2 r f)) u)) := by
-      refine ⟨shiftY (lineParam A i.1 p.1) (lineCoordEquiv A i.1 (dehomog2 q)), ?_⟩
-      have hq' : frameCoeff (lineFrame A i.1) f (mkTri (2 * n) u.1 (2 * n - u.1) (by omega)) =
-          (lineFrame A i.1).form 0 ^ orbifoldExp (2 * n) 3 d u * q := hq
+      refine ⟨shiftY (lineParam A i.val p.val) (lineCoordEquiv A i.val (dehomog2 q)), ?_⟩
+      have hq' : frameCoeff (lineFrame A i.val) f (mkTri (2 * n) u.val (2 * n - u.val) (by omega)) =
+          (lineFrame A i.val).form 0 ^ orbifoldExp (2 * n) 3 d u * q := hq
       rw [GradedLoc1.toGradedLoc_mk, frameLocMap_mk, hq', map_mul, map_pow, map_mul, map_pow,
         lineCoordEquiv_form0, map_mul, map_pow, shiftY_X0]
     exact lineJetTrunc_eq_zero_of_X0_pow_dvd (orbifoldExp (2 * n) 3 d u) (Np p) hdvd2
   have hdesc_line : ∀ (p : A.pts) (i : I p),
-      ∃ L : GradedLoc1 (lineFiltrationQuot (A.ne_zero i.1) (2 * n) 3 d) 2 →ₗ[ℂ]
+      ∃ L : GradedLoc1 (lineFiltrationQuot (A.ne_zero i.val) (2 * n) 3 d) 2 →ₗ[ℂ]
           ((u : Fin (2 * n + 1)) → lineJetIdx (orbifoldExp (2 * n) 3 d u) (Np p) → ℂ),
         ∀ x : GradedLoc1 (E0 n) 2,
-          L (GradedLoc1.map (lineQuotMk A n i.1) 2 x) = evalLineAt p i x := by
+          L (GradedLoc1.map (lineQuotMk A n i.val) 2 x) = evalLineAt p i x := by
     intro p i
     have hex :
         Function.Injective
-          (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d).inclusion 2) ∧
-        Function.Surjective (GradedLoc1.map (lineQuotMk A n i.1) 2) ∧
+          (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d).inclusion 2) ∧
+        Function.Surjective (GradedLoc1.map (lineQuotMk A n i.val) 2) ∧
         LinearMap.range
-          (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d).inclusion 2) =
-          LinearMap.ker (GradedLoc1.map (lineQuotMk A n i.1) 2) := by
+          (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d).inclusion 2) =
+          LinearMap.ker (GradedLoc1.map (lineQuotMk A n i.val) 2) := by
       have hgen : ∀ (M : GradedP2Module)
-          (heq : M = gradedQuot (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d)),
+          (heq : M = gradedQuot (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d)),
           Function.Injective
-            (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d).inclusion 2) ∧
+            (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d).inclusion 2) ∧
           Function.Surjective
             (GradedLoc1.map
               (heq.symm ▸
-                gradedQuotMk (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d)) 2) ∧
+                gradedQuotMk (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d)) 2) ∧
           LinearMap.range
-            (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d).inclusion 2) =
+            (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d).inclusion 2) =
             LinearMap.ker
               (GradedLoc1.map
                 (heq.symm ▸
-                  gradedQuotMk (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d)) 2) := by
+                  gradedQuotMk (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d)) 2) := by
         rintro _ rfl
         exact GradedLoc1.map_exact 2
-          (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d).inclusion
-          (gradedQuotMk (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d))
+          (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d).inclusion
+          (gradedQuotMk (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d))
           (fun _ _ _ h ↦ Subtype.ext h)
           (fun _ x ↦ by
-            change Submodule.Quotient.mk x.1 = 0
-            rw [Submodule.Quotient.mk_eq_zero]; exact x.2)
+            change Submodule.Quotient.mk x.val = 0
+            rw [Submodule.Quotient.mk_eq_zero]; exact x.property)
           (fun _ y hy ↦ by
             change Submodule.Quotient.mk y = 0 at hy
             rw [Submodule.Quotient.mk_eq_zero] at hy; exact ⟨⟨y, hy⟩, rfl⟩)
           (fun r c ↦ by
             obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
             exact ⟨r, le_rfl, y, (shiftTo_refl _ _ _ _ _).symm⟩)
-      exact hgen (lineFiltrationQuot (A.ne_zero i.1) (2 * n) 3 d)
-        (lineFiltrationQuot_def (A.ne_zero i.1) (2 * n) 3 d)
-    let qm := GradedLoc1.map (lineQuotMk A n i.1) 2
+      exact hgen (lineFiltrationQuot (A.ne_zero i.val) (2 * n) 3 d)
+        (lineFiltrationQuot_def (A.ne_zero i.val) (2 * n) 3 d)
+    let qm := GradedLoc1.map (lineQuotMk A n i.val) 2
     have hker : LinearMap.ker qm ≤ LinearMap.ker (evalLineAt p i) := by
       intro x hx
       rw [← hex.2.2] at hx
       rcases hx with ⟨z, rfl⟩
       induction z using GradedLoc1.ind with | _ r y =>
       change evalLineAt p i
-        (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.1) (2 * n) 3 d).inclusion 2
+        (GradedLoc1.map (lineFiltrationSubmodule (A.ne_zero i.val) (2 * n) 3 d).inclusion 2
           (GradedLoc1.mk 2 r y)) = 0
       rw [GradedLoc1.map_mk]
-      exact heval_kill p i r y.1 y.2
+      exact heval_kill p i r y.val y.property
     let e := LinearMap.quotKerEquivOfSurjective qm hex.2.1
     refine ⟨(Submodule.liftQ (LinearMap.ker qm) (evalLineAt p i) hker).comp e.symm.toLinearMap,
       fun x ↦ ?_⟩
@@ -491,7 +492,7 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
       GradedP2Hom (prodLineQuot A n) (lineFiltrationQuot (A.ne_zero i) (2 * n) 3 d) :=
     fun i ↦ { map := fun _ ↦ LinearMap.proj i, map_act := fun _ _ _ ↦ rfl }
   let prodMap : GradedLoc1 (prodLineQuot A n) 2 →ₗ[ℂ] ((p : A.pts) → Y p) :=
-    { toFun := fun z p i ↦ Lline p i (GradedLoc1.map (projP i.1) 2 z),
+    { toFun := fun z p i ↦ Lline p i (GradedLoc1.map (projP i.val) 2 z),
       map_add' := fun z1 z2 ↦ funext fun p ↦ funext fun i ↦ by
         simp only [map_add, Pi.add_apply],
       map_smul' := fun c z ↦ funext fun p ↦ funext fun i ↦ by
@@ -511,15 +512,15 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
         ∀ (p : A.pts) (hp : i ∈ I p), evalLineAt p ⟨i, hp⟩ x = target p ⟨i, hp⟩ := by
       intro i
       let pts_i : Finset A.pts := Finset.univ.filter fun p : A.pts ↦ i ∈ I p
-      have hinj : Set.InjOn (fun p : A.pts ↦ lineParam A i p.1) pts_i := by
+      have hinj : Set.InjOn (fun p : A.pts ↦ lineParam A i p.val) pts_i := by
         intro p hp q hq hlam
-        have hpi : p.1.rep ⬝ᵥ A.forms i = 0 :=
+        have hpi : p.val.rep ⬝ᵥ A.forms i = 0 :=
           (Finset.mem_filter.mp (Finset.mem_filter.mp hp).2).2
-        have hqi : q.1.rep ⬝ᵥ A.forms i = 0 :=
+        have hqi : q.val.rep ⬝ᵥ A.forms i = 0 :=
           (Finset.mem_filter.mp (Finset.mem_filter.mp hq).2).2
-        exact Subtype.ext (lineParam_injOn A i p.2 q.2 hpi hqi hlam)
+        exact Subtype.ext (lineParam_injOn A i p.property q.property hpi hqi hlam)
       obtain ⟨e, he1, he0⟩ := exists_partition_of_unity_Y pts_i
-        (fun p : A.pts ↦ lineParam A i p.1) hinj Np
+        (fun p : A.pts ↦ lineParam A i p.val) hinj Np
       have hpoly : ∀ (p : A.pts) (hp : i ∈ I p) (u : Fin (2 * n + 1)),
           ∃ t : Poly2, lineJetTrunc (orbifoldExp (2 * n) 3 d u) (Np p) t = target p ⟨i, hp⟩ u :=
         fun p hp u ↦ lineJetTrunc_surjective _ _ (target p ⟨i, hp⟩ u)
@@ -531,12 +532,12 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
           lineJetTrunc (orbifoldExp (2 * n) 3 d u) (Np p) tp = target p ⟨i, hp⟩ u)
       let g : Fin (2 * n + 1) → Poly2 := fun u ↦
         (lineCoordEquiv A i).symm
-          (∑ q ∈ pts_i, e q * (shiftY (lineParam A i q.1)).symm (t q u))
+          (∑ q ∈ pts_i, e q * (shiftY (lineParam A i q.val)).symm (t q u))
       obtain ⟨x0, hx⟩ := frameLocMap_surjective (lineFrame A i) (lineFrame_form2 A i) n g
       refine ⟨(GradedLoc1.toGradedLoc (E0 n) 2).symm x0, fun p hp ↦ funext fun u ↦ ?_⟩
       have hp_mem : p ∈ pts_i := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩
       change lineJetTrunc (orbifoldExp (2 * n) 3 d u) (Np p)
-        (shiftY (lineParam A i p.1) (lineCoordEquiv A i
+        (shiftY (lineParam A i p.val) (lineCoordEquiv A i
           (frameLocMap (lineFrame A i) n
             (GradedLoc1.toGradedLoc (E0 n) 2 ((GradedLoc1.toGradedLoc (E0 n) 2).symm x0)) u))) =
         target p ⟨i, hp⟩ u
@@ -545,20 +546,20 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
       rw [AlgEquiv.apply_symm_apply, map_sum]
       have hterm : ∀ q ∈ pts_i,
           lineJetTrunc (orbifoldExp (2 * n) 3 d u) (Np p)
-            (shiftY (lineParam A i p.1) (e q * (shiftY (lineParam A i q.1)).symm (t q u))) =
+            (shiftY (lineParam A i p.val) (e q * (shiftY (lineParam A i q.val)).symm (t q u))) =
           if q = p then target p ⟨i, hp⟩ u else 0 := by
         intro q hq
         by_cases hqp : q = p
         · subst hqp
           simp only [↓reduceIte, map_mul, AlgEquiv.apply_symm_apply]
-          have hsub : shiftY (lineParam A i q.1) (e q) * t q u - t q u =
-              shiftY (lineParam A i q.1) (e q - 1) * t q u := by
+          have hsub : shiftY (lineParam A i q.val) (e q) * t q u - t q u =
+              shiftY (lineParam A i q.val) (e q - 1) * t q u := by
             rw [map_sub, map_one]; ring
-          have hdvd : MvPolynomial.X 1 ^ Np q ∣ shiftY (lineParam A i q.1) (e q - 1) := by
+          have hdvd : MvPolynomial.X 1 ^ Np q ∣ shiftY (lineParam A i q.val) (e q - 1) := by
             rcases he1 q hp_mem with ⟨r, hr⟩
-            refine ⟨shiftY (lineParam A i q.1) r, ?_⟩
+            refine ⟨shiftY (lineParam A i q.val) r, ?_⟩
             rw [hr, map_mul, map_pow, shiftY_X1_sub]
-          have hvo : VanishOrder (Np q) (shiftY (lineParam A i q.1) (e q) * t q u - t q u) := by
+          have hvo : VanishOrder (Np q) (shiftY (lineParam A i q.val) (e q) * t q u - t q u) := by
             rw [hsub]
             exact vanishOrder_of_X1_pow_dvd (Np q) (dvd_mul_of_dvd_left hdvd _)
           have hzero := lineJetTrunc_eq_zero_of_vanishOrder
@@ -566,9 +567,9 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
           rw [map_sub, sub_eq_zero] at hzero
           rw [hzero, ht q u hp]
         · simp only [hqp, ↓reduceIte, map_mul]
-          have hdvd : MvPolynomial.X 1 ^ Np p ∣ shiftY (lineParam A i p.1) (e q) := by
+          have hdvd : MvPolynomial.X 1 ^ Np p ∣ shiftY (lineParam A i p.val) (e q) := by
             rcases he0 q hq p hp_mem hqp with ⟨r, hr⟩
-            refine ⟨shiftY (lineParam A i p.1) r, ?_⟩
+            refine ⟨shiftY (lineParam A i p.val) r, ?_⟩
             rw [hr, map_mul, map_pow, shiftY_X1_sub]
           exact lineJetTrunc_eq_zero_of_vanishOrder (orbifoldExp (2 * n) 3 d u) (Np p)
             (vanishOrder_of_X1_pow_dvd (Np p) (dvd_mul_of_dvd_left hdvd _))
@@ -579,17 +580,17 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
     funext p i
     rw [map_sum]
     have hcomp : ∀ j : Fin d,
-        GradedLoc1.map (projP i.1) 2 (GradedLoc1.map (singleQuotHom A n j) 2 (x j)) =
-        if h : i.1 = j then
+        GradedLoc1.map (projP i.val) 2 (GradedLoc1.map (singleQuotHom A n j) 2 (x j)) =
+        if h : i.val = j then
           h ▸ GradedLoc1.map (lineQuotMk A n j) 2 (x j)
         else 0 := fun j ↦ by
       generalize x j = z
       induction z using GradedLoc1.ind with | _ r y =>
       rw [GradedLoc1.map_mk, GradedLoc1.map_mk]
-      have hproj : (projP i.1).map (r * 1 : ℕ) ((singleQuotHom A n j).map (r * 1 : ℕ) y) =
-          (singleQuotHom A n j).map (r * 1 : ℕ) y i.1 := rfl
+      have hproj : (projP i.val).map (r * 1 : ℕ) ((singleQuotHom A n j).map (r * 1 : ℕ) y) =
+          (singleQuotHom A n j).map (r * 1 : ℕ) y i.val := rfl
       rw [hproj, singleQuotHom_map_apply]
-      by_cases h : i.1 = j
+      by_cases h : i.val = j
       · subst h
         simp only [↓reduceDIte, GradedLoc1.map_mk]
       · simp only [h, ↓reduceDIte]
@@ -598,20 +599,20 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
     have hsum_eval : (∑ j : Fin d,
         prodMap (GradedLoc1.map (singleQuotHom A n j) 2 (x j))) p i =
         ∑ j : Fin d,
-          Lline p i (GradedLoc1.map (projP i.1) 2
+          Lline p i (GradedLoc1.map (projP i.val) 2
             (GradedLoc1.map (singleQuotHom A n j) 2 (x j))) := by
       rw [Finset.sum_apply, Finset.sum_apply]; rfl
     rw [hsum_eval]
     have hterm2 : ∀ j : Fin d,
-        Lline p i (GradedLoc1.map (projP i.1) 2
+        Lline p i (GradedLoc1.map (projP i.val) 2
           (GradedLoc1.map (singleQuotHom A n j) 2 (x j))) =
-        if j = i.1 then target p i else 0 := fun j ↦ by
+        if j = i.val then target p i else 0 := fun j ↦ by
       rw [hcomp j]
-      by_cases h : j = i.1
+      by_cases h : j = i.val
       · subst h
-        simp only [↓reduceDIte, ↓reduceIte, hLline p i (x i.1)]
-        exact hx i.1 p i.2
-      · have h' : i.1 ≠ j := Ne.symm h
+        simp only [↓reduceDIte, ↓reduceIte, hLline p i (x i.val)]
+        exact hx i.val p i.property
+      · have h' : i.val ≠ j := Ne.symm h
         simp only [h', ↓reduceDIte, h, ↓reduceIte, map_zero]
     rw [Finset.sum_congr rfl fun j _ ↦ hterm2 j, Finset.sum_ite_eq']
     simp
@@ -662,7 +663,7 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
     obtain ⟨f, hf⟩ := Submodule.Quotient.mk_surjective ((orbifoldSubmodule A n).sub _) q
     refine ⟨GradedLoc1.mk 2 r f, funext fun i ↦ ?_⟩
     change evalLineAt p i (GradedLoc1.mk 2 r f) =
-      Lline p i (GradedLoc1.map (projP i.1) 2
+      Lline p i (GradedLoc1.map (projP i.val) 2
         (GradedLoc1.map (diagQuotMap A n) 2 (GradedLoc1.mk 2 r q)))
     rw [← hLline p i, GradedLoc1.map_mk, GradedLoc1.map_mk, GradedLoc1.map_mk]
     congr 1; congr 1
@@ -698,7 +699,7 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
     intro p
     let stdJet : GradedLoc1 (E0 n) 2 →ₗ[ℂ] (Fin (2 * n + 1) → jetIdx (Np p) → ℂ) :=
       { toFun := fun x v ↦
-          jetTrunc (Np p) (shiftToOrigin (p.1.rep 0 / p.1.rep 2) (p.1.rep 1 / p.1.rep 2)
+          jetTrunc (Np p) (shiftToOrigin (p.val.rep 0 / p.val.rep 2) (p.val.rep 1 / p.val.rep 2)
             (frameLocMap stdFrame n (GradedLoc1.toGradedLoc (E0 n) 2 x) v)),
         map_add' := fun x y ↦ funext fun v ↦ by simp only [map_add, Pi.add_apply],
         map_smul' := fun c x ↦ funext fun v ↦ by
@@ -708,22 +709,22 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
       rw [LinearMap.mem_ker] at hx ⊢
       have hstd_vo : ∀ v : Fin (2 * n + 1),
           VanishOrder (Np p)
-            (shiftToOrigin (p.1.rep 0 / p.1.rep 2) (p.1.rep 1 / p.1.rep 2)
+            (shiftToOrigin (p.val.rep 0 / p.val.rep 2) (p.val.rep 1 / p.val.rep 2)
               (frameLocMap stdFrame n (GradedLoc1.toGradedLoc (E0 n) 2 x) v)) :=
         fun v ↦ (vanishOrder_iff_jetTrunc (Np p) _).mpr (congr_fun hx v)
       funext i u
-      obtain ⟨C, hC⟩ := frameLocMap_linear_comb_std (lineFrame A i.1)
-        (lineFrame_B2 A i.1).1 (lineFrame_B2 A i.1).2 n
+      obtain ⟨C, hC⟩ := frameLocMap_linear_comb_std (lineFrame A i.val)
+        (lineFrame_B2 A i.val).1 (lineFrame_B2 A i.val).2 n
       have hframe_vo : VanishOrder (Np p)
-          (shiftToOrigin (p.1.rep 0 / p.1.rep 2) (p.1.rep 1 / p.1.rep 2)
-            (frameLocMap (lineFrame A i.1) n (GradedLoc1.toGradedLoc (E0 n) 2 x) u)) := by
+          (shiftToOrigin (p.val.rep 0 / p.val.rep 2) (p.val.rep 1 / p.val.rep 2)
+            (frameLocMap (lineFrame A i.val) n (GradedLoc1.toGradedLoc (E0 n) 2 x) u)) := by
         rw [hC (GradedLoc1.toGradedLoc (E0 n) 2 x) u, map_sum]
         refine vanishOrder_sum Finset.univ _ fun v _ ↦ ?_
         rw [map_smul]
         exact vanishOrder_smul (C u v) (hstd_vo v)
-      have hpi : p.1.rep ⬝ᵥ A.forms i.1 = 0 := (Finset.mem_filter.mp i.2).2
+      have hpi : p.val.rep ⬝ᵥ A.forms i.val = 0 := (Finset.mem_filter.mp i.property).2
       exact lineJetTrunc_eq_zero_of_vanishOrder (orbifoldExp (2 * n) 3 d u) (Np p)
-        (vanishOrder_shiftY_lineCoord A i.1 p.2 hpi (Np p) hframe_vo)
+        (vanishOrder_shiftY_lineCoord A i.val p.property hpi (Np p) hframe_vo)
     let φ := Submodule.liftQ (LinearMap.ker stdJet) (diagLoc p) hker_le
     let eStd := LinearMap.quotKerEquivRange stdJet
     have hfin_q : FiniteDimensional ℂ (GradedLoc1 (E0 n) 2 ⧸ LinearMap.ker stdJet) :=
@@ -746,13 +747,13 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
           simp [Module.finrank_pi_fintype, Fintype.card_coe]
   have hYp_dim : ∀ p : A.pts,
       Module.finrank ℂ (Y p) =
-        A.mult p.1 * ∑ u : Fin (2 * n + 1),
+        A.mult p.val * ∑ u : Fin (2 * n + 1),
           (lineJetIdx (orbifoldExp (2 * n) 3 d u) (Np p)).card := by
     intro p
     dsimp only [Y]
     simp only [Module.finrank_pi_fintype, Module.finrank_self, Finset.sum_const,
       Finset.card_univ, Fintype.card_coe, smul_eq_mul, mul_one]
-    have hcard : (I p).card = A.mult p.1 := (LineArrangementForms.mult_def A p.1).symm
+    have hcard : (I p).card = A.mult p.val := (LineArrangementForms.mult_def A p.val).symm
     rw [hcard]
   have hsum_quot : (Module.finrank ℂ ((p : A.pts) → (Y p ⧸ Dp p)) : ℤ) =
       ∑ p : A.pts, ((Module.finrank ℂ (Y p) : ℤ) - (Module.finrank ℂ (Dp p) : ℤ)) := by
@@ -761,7 +762,7 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
     have hadd := Submodule.finrank_quotient_add_finrank (Dp p)
     omega
   have hge_sub : ∑ p : A.pts,
-      ((A.mult p.1 : ℤ) *
+      ((A.mult p.val : ℤ) *
           ∑ u : Fin (2 * n + 1),
             ((lineJetIdx (orbifoldExp (2 * n) 3 d u) (Np p)).card : ℤ) -
         (2 * (n : ℤ) + 1) * ((jetIdx (Np p)).card : ℤ)) ≤
@@ -771,7 +772,7 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
     have h1 := hYp_dim p
     have h2 := hDp_le p
     have h1z : (Module.finrank ℂ (Y p) : ℤ) =
-        (A.mult p.1 : ℤ) * ∑ u : Fin (2 * n + 1),
+        (A.mult p.val : ℤ) * ∑ u : Fin (2 * n + 1),
           ((lineJetIdx (orbifoldExp (2 * n) 3 d u) (Np p)).card : ℤ) := by
       rw [h1]; push_cast; rfl
     have h2z : (Module.finrank ℂ (Dp p) : ℤ) ≤
@@ -785,7 +786,7 @@ theorem finrank_orbifoldCoker_loc2_ge {d : ℕ} (A : LineArrangementForms d)
               ((lineJetIdx (orbifoldExp (2 * n) 3 d u) (jetOrder p)).card : ℤ) -
           (2 * (n : ℤ) + 1) * ((jetIdx (jetOrder p)).card : ℤ)) =
       ∑ p : A.pts,
-        ((A.mult p.1 : ℤ) *
+        ((A.mult p.val : ℤ) *
             ∑ u : Fin (2 * n + 1),
               ((lineJetIdx (orbifoldExp (2 * n) 3 d u) (Np p)).card : ℤ) -
           (2 * (n : ℤ) + 1) * ((jetIdx (Np p)).card : ℤ)) :=
@@ -848,8 +849,8 @@ private lemma six_mul_sum_sq_range (K : ℕ) :
     push_cast; ring
 
 private lemma sum_fin_rev (K : ℕ) (f : ℕ → ℤ) :
-    ∑ u : Fin (K + 1), f (K - u.1) = ∑ w ∈ Finset.range (K + 1), f w := by
-  refine Finset.sum_bij (fun u _ ↦ K - u.1) ?_ ?_ ?_ ?_
+    ∑ u : Fin (K + 1), f (K - u.val) = ∑ w ∈ Finset.range (K + 1), f w := by
+  refine Finset.sum_bij (fun u _ ↦ K - u.val) ?_ ?_ ?_ ?_
   · intro u _; exact Finset.mem_range.mpr (by omega)
   · intro u₁ _ u₂ _ h; apply Fin.ext; omega
   · intro w hw
@@ -858,23 +859,23 @@ private lemma sum_fin_rev (K : ℕ) (f : ℕ → ℤ) :
   · intro _ _; rfl
 
 private lemma sum_fin_sub_gen (N : ℕ) :
-    2 * ∑ u : Fin (N + 1), ((N - u.1 : ℕ) : ℤ) = (N : ℤ) * ((N : ℤ) + 1) := by
+    2 * ∑ u : Fin (N + 1), ((N - u.val : ℕ) : ℤ) = (N : ℤ) * ((N : ℤ) + 1) := by
   rw [sum_fin_rev N (fun w ↦ (w : ℤ))]
   exact two_mul_sum_range N
 
 private lemma six_mul_sum_fin_sub_gen_sq (N : ℕ) :
-    6 * ∑ u : Fin (N + 1), ((N - u.1 : ℕ) : ℤ) ^ 2 =
+    6 * ∑ u : Fin (N + 1), ((N - u.val : ℕ) : ℤ) ^ 2 =
       (N : ℤ) * ((N : ℤ) + 1) * (2 * (N : ℤ) + 1) := by
   rw [sum_fin_rev N (fun w ↦ (w : ℤ) ^ 2)]
   exact six_mul_sum_sq_range N
 
 private lemma sum_fin_sub (n : ℕ) :
-    ∑ u : Fin (2 * n + 1), ((2 * n - u.1 : ℕ) : ℤ) = 2 * (n : ℤ) ^ 2 + (n : ℤ) := by
+    ∑ u : Fin (2 * n + 1), ((2 * n - u.val : ℕ) : ℤ) = 2 * (n : ℤ) ^ 2 + (n : ℤ) := by
   have h1 := sum_fin_sub_gen (2 * n)
   push_cast at h1; linarith
 
 private lemma six_mul_sum_fin_sub_sq (n : ℕ) :
-    6 * ∑ u : Fin (2 * n + 1), ((2 * n - u.1 : ℕ) : ℤ) ^ 2 =
+    6 * ∑ u : Fin (2 * n + 1), ((2 * n - u.val : ℕ) : ℤ) ^ 2 =
       16 * (n : ℤ) ^ 3 + 12 * (n : ℤ) ^ 2 + 2 * (n : ℤ) := by
   have h1 := six_mul_sum_fin_sub_gen_sq (2 * n)
   push_cast at h1; linarith
@@ -882,11 +883,11 @@ private lemma six_mul_sum_fin_sub_sq (n : ℕ) :
 /-- Two-sided divisibility bounds for the rational-weight orbifold exponent `orbifoldExp N p d u`
 whenever `0 < d`. -/
 theorem orbifoldExp_bounds {N p d : ℕ} (hd : 0 < d) (u : Fin (N + 1)) :
-    p * (N - u.1) ≤ d * orbifoldExp N p d u ∧
-      d * orbifoldExp N p d u ≤ p * (N - u.1) + (d - 1) := by
+    p * (N - u.val) ≤ d * orbifoldExp N p d u ∧
+      d * orbifoldExp N p d u ≤ p * (N - u.val) + (d - 1) := by
   rw [orbifoldExp_def]
-  have hdiv := Nat.div_add_mod (p * (N - u.1) + d - 1) d
-  have hmod := Nat.mod_lt (p * (N - u.1) + d - 1) hd
+  have hdiv := Nat.div_add_mod (p * (N - u.val) + d - 1) d
+  have hmod := Nat.mod_lt (p * (N - u.val) + d - 1) hd
   omega
 
 /-- Cubic upper bound for the Euler-characteristic sum of a single-line rational-weight orbifold
@@ -894,7 +895,7 @@ quotient `lineFiltrationQuot ha N p d`, valid for all `N, p, d : ℕ` with `0 < 
 theorem orbifold_line_sum_le {N p d : ℕ} (hd : 0 < d) :
     12 * (d : ℤ) ^ 2 *
         ∑ u : Fin (N + 1), ∑ t ∈ Finset.range (orbifoldExp N p d u),
-          ((N + u.1 : ℤ) - t + 1) ≤
+          ((N + u.val : ℤ) - t + 1) ≤
       (8 * (d : ℤ) * (p : ℤ) - 2 * (p : ℤ) ^ 2) * (N : ℤ) ^ 3 +
         (84 * (d : ℤ) ^ 2 + 40 * (d : ℤ) * (p : ℤ)) * (N : ℤ) ^ 2 := by
   by_cases hN0 : N = 0
@@ -908,31 +909,31 @@ theorem orbifold_line_sum_le {N p d : ℕ} (hd : 0 < d) :
   have hp0 : (0 : ℤ) ≤ p := Int.natCast_nonneg p
   have hterm : ∀ u : Fin (N + 1),
       12 * (d : ℤ) ^ 2 * ∑ t ∈ Finset.range (orbifoldExp N p d u),
-        ((N + u.1 : ℤ) - t + 1) ≤
-      24 * (d : ℤ) * (p : ℤ) * (N : ℤ) * ((N - u.1 : ℕ) : ℤ) -
-        (12 * (d : ℤ) * (p : ℤ) + 6 * (p : ℤ) ^ 2) * ((N - u.1 : ℕ) : ℤ) ^ 2 +
+        ((N + u.val : ℤ) - t + 1) ≤
+      24 * (d : ℤ) * (p : ℤ) * (N : ℤ) * ((N - u.val : ℕ) : ℤ) -
+        (12 * (d : ℤ) * (p : ℤ) + 6 * (p : ℤ) ^ 2) * ((N - u.val : ℕ) : ℤ) ^ 2 +
         (42 * (d : ℤ) ^ 2 + 18 * (d : ℤ) * (p : ℤ)) * (N : ℤ) := by
     intro u
-    let w : ℤ := ((N - u.1 : ℕ) : ℤ)
+    let w : ℤ := ((N - u.val : ℕ) : ℤ)
     let X : ℤ := (d : ℤ) * (orbifoldExp N p d u : ℤ)
     have hw0 : 0 ≤ w := Int.natCast_nonneg _
     have hwN : w ≤ (N : ℤ) := by
-      have : N - u.1 ≤ N := Nat.sub_le _ _
+      have : N - u.val ≤ N := Nat.sub_le _ _
       dsimp only [w]; exact_mod_cast this
     have hb := orbifoldExp_bounds (p := p) hd u
     have hXlo : (p : ℤ) * w ≤ X := by dsimp only [w, X]; exact_mod_cast hb.1
     have hXhi : X ≤ (p : ℤ) * w + (d : ℤ) := by
-      have hb2 : d * orbifoldExp N p d u ≤ p * (N - u.1) + d := le_trans hb.2 (by omega)
+      have hb2 : d * orbifoldExp N p d u ≤ p * (N - u.val) + d := le_trans hb.2 (by omega)
       dsimp only [w, X]; exact_mod_cast hb2
-    have hrew : ∑ t ∈ Finset.range (orbifoldExp N p d u), ((N + u.1 : ℤ) - t + 1) =
+    have hrew : ∑ t ∈ Finset.range (orbifoldExp N p d u), ((N + u.val : ℤ) - t + 1) =
         ∑ t ∈ Finset.range (orbifoldExp N p d u), ((2 * (N : ℤ) - w + 1) - (t : ℤ)) := by
       refine Finset.sum_congr rfl fun t _ ↦ ?_
-      have huw : (u.1 : ℤ) + w = (N : ℤ) := by
-        have : u.1 + (N - u.1) = N := by omega
+      have huw : (u.val : ℤ) + w = (N : ℤ) := by
+        have : u.val + (N - u.val) = N := by omega
         dsimp only [w]; exact_mod_cast this
       linarith
     have h2S : 2 * (d : ℤ) ^ 2 *
-        ∑ t ∈ Finset.range (orbifoldExp N p d u), ((N + u.1 : ℤ) - t + 1) =
+        ∑ t ∈ Finset.range (orbifoldExp N p d u), ((N + u.val : ℤ) - t + 1) =
         X * ((d : ℤ) * (4 * (N : ℤ) - 2 * w + 3) - X) := by
       rw [hrew]
       have h := two_mul_sum_range_sub (2 * (N : ℤ) - w + 1) (orbifoldExp N p d u)
@@ -964,9 +965,9 @@ theorem orbifold_line_sum_le {N p d : ℕ} (hd : 0 < d) :
       have hp4 : 0 ≤ 2 * (d : ℤ) * w * δ + 2 * (p : ℤ) * w * δ + δ ^ 2 := by positivity
       linarith
     have hmul6 : 6 * (2 * (d : ℤ) ^ 2 *
-        ∑ t ∈ Finset.range (orbifoldExp N p d u), ((N + u.1 : ℤ) - t + 1)) =
+        ∑ t ∈ Finset.range (orbifoldExp N p d u), ((N + u.val : ℤ) - t + 1)) =
         12 * (d : ℤ) ^ 2 * ∑ t ∈ Finset.range (orbifoldExp N p d u),
-          ((N + u.1 : ℤ) - t + 1) := by ring
+          ((N + u.val : ℤ) - t + 1) := by ring
     rw [← hmul6, h2S]
     have hstep := mul_le_mul_of_nonneg_left hmain (by norm_num : (0 : ℤ) ≤ 6)
     have hrhs : 6 * ((p : ℤ) * w * ((d : ℤ) * (4 * (N : ℤ) - 2 * w) - (p : ℤ) * w) +
@@ -978,16 +979,16 @@ theorem orbifold_line_sum_le {N p d : ℕ} (hd : 0 < d) :
   rw [Finset.mul_sum]
   calc ∑ u : Fin (N + 1),
         12 * (d : ℤ) ^ 2 * ∑ t ∈ Finset.range (orbifoldExp N p d u),
-          ((N + u.1 : ℤ) - t + 1)
+          ((N + u.val : ℤ) - t + 1)
       ≤ ∑ u : Fin (N + 1),
-          (24 * (d : ℤ) * (p : ℤ) * (N : ℤ) * ((N - u.1 : ℕ) : ℤ) -
-            (12 * (d : ℤ) * (p : ℤ) + 6 * (p : ℤ) ^ 2) * ((N - u.1 : ℕ) : ℤ) ^ 2 +
+          (24 * (d : ℤ) * (p : ℤ) * (N : ℤ) * ((N - u.val : ℕ) : ℤ) -
+            (12 * (d : ℤ) * (p : ℤ) + 6 * (p : ℤ) ^ 2) * ((N - u.val : ℕ) : ℤ) ^ 2 +
             (42 * (d : ℤ) ^ 2 + 18 * (d : ℤ) * (p : ℤ)) * (N : ℤ)) :=
         Finset.sum_le_sum fun u _ ↦ hterm u
     _ = 12 * (d : ℤ) * (p : ℤ) * (N : ℤ) *
-            (2 * ∑ u : Fin (N + 1), ((N - u.1 : ℕ) : ℤ)) -
+            (2 * ∑ u : Fin (N + 1), ((N - u.val : ℕ) : ℤ)) -
           (2 * (d : ℤ) * (p : ℤ) + (p : ℤ) ^ 2) *
-            (6 * ∑ u : Fin (N + 1), ((N - u.1 : ℕ) : ℤ) ^ 2) +
+            (6 * ∑ u : Fin (N + 1), ((N - u.val : ℕ) : ℤ) ^ 2) +
           (42 * (d : ℤ) ^ 2 + 18 * (d : ℤ) * (p : ℤ)) * (N : ℤ) * ((N : ℤ) + 1) := by
         simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
           Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -1031,16 +1032,16 @@ theorem orbifold_jet_point_sum_ge {n p d r N_pt : ℕ} (hd : 0 < d) (hN : 2 * p 
   have hr0 : (0 : ℤ) ≤ r := Int.natCast_nonneg r
   have hY_ge : 2 * (p : ℤ) * (n : ℤ) ≤ Y := by dsimp only [Y]; exact_mod_cast hN
   have hline_pt : ∀ u : Fin (2 * n + 1),
-      2 * (p : ℤ) * Y * ((2 * n - u.1 : ℕ) : ℤ) -
-          (p : ℤ) ^ 2 * ((2 * n - u.1 : ℕ) : ℤ) ^ 2 ≤
+      2 * (p : ℤ) * Y * ((2 * n - u.val : ℕ) : ℤ) -
+          (p : ℤ) ^ 2 * ((2 * n - u.val : ℕ) : ℤ) ^ 2 ≤
         2 * (d : ℤ) ^ 2 *
           ((lineJetIdx (orbifoldExp (2 * n) p d u) N_pt).card : ℤ) := by
     intro u
     have hb := orbifoldExp_bounds (p := p) hd u
     have hcu_le : orbifoldExp (2 * n) p d u ≤ N_pt := by
       have h1 : d * orbifoldExp (2 * n) p d u ≤ 2 * p * n + d - 1 := by
-        have hsub : 2 * n - u.1 ≤ 2 * n := Nat.sub_le _ _
-        have hle1 : p * (2 * n - u.1) ≤ p * (2 * n) := Nat.mul_le_mul_left p hsub
+        have hsub : 2 * n - u.val ≤ 2 * n := Nat.sub_le _ _
+        have hle1 : p * (2 * n - u.val) ≤ p * (2 * n) := Nat.mul_le_mul_left p hsub
         have hle2 : p * (2 * n) = 2 * p * n := by ring
         omega
       by_contra hgt; push Not at hgt
@@ -1048,15 +1049,15 @@ theorem orbifold_jet_point_sum_ge {n p d r N_pt : ℕ} (hd : 0 < d) (hN : 2 * p 
       have hmul2 : d * (N_pt + 1) = d * N_pt + d := by ring
       omega
     have hcard := two_mul_card_lineJetIdx hcu_le
-    let w : ℤ := ((2 * n - u.1 : ℕ) : ℤ)
+    let w : ℤ := ((2 * n - u.val : ℕ) : ℤ)
     let X : ℤ := (d : ℤ) * (orbifoldExp (2 * n) p d u : ℤ)
     have hw0 : 0 ≤ w := Int.natCast_nonneg _
     have hw2n : w ≤ 2 * (n : ℤ) := by
-      have : 2 * n - u.1 ≤ 2 * n := Nat.sub_le _ _
+      have : 2 * n - u.val ≤ 2 * n := Nat.sub_le _ _
       dsimp only [w]; exact_mod_cast this
     have hXlo : (p : ℤ) * w ≤ X := by dsimp only [w, X]; exact_mod_cast hb.1
     have hXhi : X ≤ (p : ℤ) * w + (d : ℤ) := by
-      have hb2 : d * orbifoldExp (2 * n) p d u ≤ p * (2 * n - u.1) + d := le_trans hb.2 (by omega)
+      have hb2 : d * orbifoldExp (2 * n) p d u ≤ p * (2 * n - u.val) + d := le_trans hb.2 (by omega)
       dsimp only [w, X]; exact_mod_cast hb2
     have hval : 2 * (d : ℤ) ^ 2 *
         ((lineJetIdx (orbifoldExp (2 * n) p d u) N_pt).card : ℤ) =
@@ -1100,16 +1101,16 @@ theorem orbifold_jet_point_sum_ge {n p d r N_pt : ℕ} (hd : 0 < d) (hN : 2 * p 
           ((lineJetIdx (orbifoldExp (2 * n) p d u) N_pt).card : ℤ) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun u _ ↦ by ring
     have h3 : ∑ u : Fin (2 * n + 1),
-        6 * (r : ℤ) * (2 * (p : ℤ) * Y * ((2 * n - u.1 : ℕ) : ℤ) -
-          (p : ℤ) ^ 2 * ((2 * n - u.1 : ℕ) : ℤ) ^ 2) =
-        12 * (r : ℤ) * (p : ℤ) * Y * ∑ u : Fin (2 * n + 1), ((2 * n - u.1 : ℕ) : ℤ) -
+        6 * (r : ℤ) * (2 * (p : ℤ) * Y * ((2 * n - u.val : ℕ) : ℤ) -
+          (p : ℤ) ^ 2 * ((2 * n - u.val : ℕ) : ℤ) ^ 2) =
+        12 * (r : ℤ) * (p : ℤ) * Y * ∑ u : Fin (2 * n + 1), ((2 * n - u.val : ℕ) : ℤ) -
           (r : ℤ) * (p : ℤ) ^ 2 *
-            (6 * ∑ u : Fin (2 * n + 1), ((2 * n - u.1 : ℕ) : ℤ) ^ 2) := by
+            (6 * ∑ u : Fin (2 * n + 1), ((2 * n - u.val : ℕ) : ℤ) ^ 2) := by
       have hexp : ∀ u : Fin (2 * n + 1),
-          6 * (r : ℤ) * (2 * (p : ℤ) * Y * ((2 * n - u.1 : ℕ) : ℤ) -
-            (p : ℤ) ^ 2 * ((2 * n - u.1 : ℕ) : ℤ) ^ 2) =
-          12 * (r : ℤ) * (p : ℤ) * Y * ((2 * n - u.1 : ℕ) : ℤ) -
-            6 * (r : ℤ) * (p : ℤ) ^ 2 * ((2 * n - u.1 : ℕ) : ℤ) ^ 2 := fun u ↦ by ring
+          6 * (r : ℤ) * (2 * (p : ℤ) * Y * ((2 * n - u.val : ℕ) : ℤ) -
+            (p : ℤ) ^ 2 * ((2 * n - u.val : ℕ) : ℤ) ^ 2) =
+          12 * (r : ℤ) * (p : ℤ) * Y * ((2 * n - u.val : ℕ) : ℤ) -
+            6 * (r : ℤ) * (p : ℤ) ^ 2 * ((2 * n - u.val : ℕ) : ℤ) ^ 2 := fun u ↦ by ring
       rw [Finset.sum_congr rfl fun u _ ↦ hexp u, Finset.sum_sub_distrib, ← Finset.mul_sum,
         ← Finset.mul_sum]
       ring
@@ -1219,12 +1220,12 @@ theorem eulerChar_orbifoldSubmodule_lower_bound_all {d : ℕ} (A : LineArrangeme
     have hchi0 := eulerChar_orbifoldSubmodule_eq A 0
     have hexp0 : ∀ u : Fin (2 * 0 + 1), orbifoldExp (2 * 0) 3 d u = 0 := fun u ↦ by
       rw [orbifoldExp_def]
-      have h0 : 2 * 0 - u.1 = 0 := by omega
+      have h0 : 2 * 0 - u.val = 0 := by omega
       rw [h0, mul_zero, zero_add]
       exact Nat.div_eq_of_lt (by omega)
     have hsum0 : ∑ u : Fin (2 * 0 + 1),
         ∑ t ∈ Finset.range (orbifoldExp (2 * 0) 3 d u),
-          ((u.1 : ℤ) - t + 1) = 0 := by
+          ((u.val : ℤ) - t + 1) = 0 := by
       refine Finset.sum_eq_zero fun u _ ↦ ?_
       rw [hexp0 u, Finset.range_zero, Finset.sum_empty]
     simp only [Nat.cast_zero, mul_zero, zero_add] at hchi0
@@ -1246,17 +1247,17 @@ theorem eulerChar_orbifoldSubmodule_lower_bound_all {d : ℕ} (A : LineArrangeme
     linarith
   have hT2 : 12 * (d : ℤ) ^ 3 *
       ∑ u : Fin (2 * n + 1), ∑ t ∈ Finset.range (orbifoldExp (2 * n) 3 d u),
-        ((2 * n + u.1 : ℤ) - t + 1) ≤
+        ((2 * n + u.val : ℤ) - t + 1) ≤
       (192 * (d : ℤ) ^ 2 - 144 * (d : ℤ)) * (n : ℤ) ^ 3 +
         (336 * (d : ℤ) ^ 3 + 480 * (d : ℤ) ^ 2) * (n : ℤ) ^ 2 := by
     have hline := orbifold_line_sum_le (N := 2 * n) (p := 3) hd_pos
     have hmul := mul_le_mul_of_nonneg_left hline (by linarith : (0 : ℤ) ≤ (d : ℤ))
     have hL : (d : ℤ) * (12 * (d : ℤ) ^ 2 *
         ∑ u : Fin (2 * n + 1), ∑ t ∈ Finset.range (orbifoldExp (2 * n) 3 d u),
-          (((2 * n : ℕ) + u.1 : ℤ) - t + 1)) =
+          (((2 * n : ℕ) + u.val : ℤ) - t + 1)) =
         12 * (d : ℤ) ^ 3 *
           ∑ u : Fin (2 * n + 1), ∑ t ∈ Finset.range (orbifoldExp (2 * n) 3 d u),
-            ((2 * n + u.1 : ℤ) - t + 1) := by
+            ((2 * n + u.val : ℤ) - t + 1) := by
       push_cast; ring
     have hR : (d : ℤ) * ((8 * (d : ℤ) * ((3 : ℕ) : ℤ) - 2 * ((3 : ℕ) : ℤ) ^ 2) *
           ((2 * n : ℕ) : ℤ) ^ 3 +
@@ -1338,7 +1339,7 @@ theorem eulerChar_orbifoldSubmodule_lower_bound_all {d : ℕ} (A : LineArrangeme
   have h12chi : 12 * ((d : ℤ) ^ 2 * (cechComplex (orbifoldSubmodule A n).toModule).eulerChar) =
       12 * (d : ℤ) ^ 2 * (2 * (n : ℤ) + 1) ^ 3 -
         12 * (d : ℤ) ^ 3 * ∑ u : Fin (2 * n + 1), ∑ t ∈ Finset.range (orbifoldExp (2 * n) 3 d u),
-          ((2 * n + u.1 : ℤ) - t + 1) +
+          ((2 * n + u.val : ℤ) - t + 1) +
         12 * (d : ℤ) ^ 2 * (Module.finrank ℂ (GradedLoc1 (orbifoldCoker A n) 2) : ℤ) := by
     rw [hchi]; ring
   have h12bound : 12 * ((4 * (d : ℤ) ^ 2 -

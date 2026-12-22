@@ -335,24 +335,24 @@ private lemma card_blk_fiber {m N : ℕ} (hN : 1 ≤ N) (j : Fin m) :
     (Finset.univ.filter (fun t : Fin (m * N) ↦ blkIdx t = j)).card = N := by
   refine (Finset.card_bij
     (s := Finset.univ.filter (fun t : Fin (m * N) ↦ blkIdx t = j))
-    (t := Finset.range N) (fun t _ ↦ t.1 % N) ?_ ?_ ?_).trans (Finset.card_range N)
+    (t := Finset.range N) (fun t _ ↦ t.val % N) ?_ ?_ ?_).trans (Finset.card_range N)
   · intro t _; exact Finset.mem_range.2 (Nat.mod_lt _ hN)
   · intro t₁ ht₁ t₂ ht₂ heq
-    have h1 : t₁.1 / N = j.1 := congrArg Fin.val (Finset.mem_filter.1 ht₁).2
-    have h2 : t₂.1 / N = j.1 := congrArg Fin.val (Finset.mem_filter.1 ht₂).2
+    have h1 : t₁.val / N = j.val := congrArg Fin.val (Finset.mem_filter.1 ht₁).2
+    have h2 : t₂.val / N = j.val := congrArg Fin.val (Finset.mem_filter.1 ht₂).2
     exact Fin.ext (by
-      rw [← Nat.div_add_mod t₁.1 N, ← Nat.div_add_mod t₂.1 N, h1, h2, heq])
+      rw [← Nat.div_add_mod t₁.val N, ← Nat.div_add_mod t₂.val N, h1, h2, heq])
   · intro r hr
     rw [Finset.mem_range] at hr
-    have hlt : j.1 * N + r < m * N := by
-      have hj : j.1 + 1 ≤ m := j.isLt
-      calc j.1 * N + r < j.1 * N + N := Nat.add_lt_add_left hr _
-        _ = (j.1 + 1) * N := by ring
+    have hlt : j.val * N + r < m * N := by
+      have hj : j.val + 1 ≤ m := j.isLt
+      calc j.val * N + r < j.val * N + N := Nat.add_lt_add_left hr _
+        _ = (j.val + 1) * N := by ring
         _ ≤ m * N := Nat.mul_le_mul_right N hj
-    refine ⟨⟨j.1 * N + r, hlt⟩, ?_, ?_⟩
+    refine ⟨⟨j.val * N + r, hlt⟩, ?_, ?_⟩
     · refine Finset.mem_filter.2 ⟨Finset.mem_univ _, Fin.ext ?_⟩
       dsimp [blkIdx]
-      rw [mul_comm j.1 N, Nat.mul_add_div hN, Nat.div_eq_of_lt hr, add_zero]
+      rw [mul_comm j.val N, Nat.mul_add_div hN, Nat.div_eq_of_lt hr, add_zero]
     · simp [Nat.add_mod, Nat.mod_eq_of_lt hr]
 
 /-- Positivity of auxiliary truncated-Pareto parameters. -/
@@ -461,7 +461,7 @@ private lemma pareto_good_bias_le {m S H N M0 : ℕ} {q p K η : ℝ}
           simp only at hv
           exact Fin.ext (by omega)
         · intro k _
-          refine ⟨⟨s + k.1, by have := k.isLt; omega⟩, ?_, ?_⟩
+          refine ⟨⟨s + k.val, by have := k.isLt; omega⟩, ?_, ?_⟩
           · exact Finset.mem_filter.2 ⟨Finset.mem_univ _, by simp, by simp⟩
           · ext; simp
         · intro r hr
@@ -772,12 +772,6 @@ private lemma pareto_good_var_le {m S H N M0 : ℕ} {q p K η T : ℝ}
   exact hkey.trans (div_le_div_of_nonneg_right
     (by rw [mul_pow]; exact mul_le_mul_of_nonneg_left hlow_sq (sq_nonneg _)) (by positivity))
 
-private lemma finsupp_sum_apply {m : ℕ}
-    (s : Finset (Fin m)) (f : Fin m → ℕ →₀ ℝ) (k : ℕ) : (∑ i ∈ s, f i) k = ∑ i ∈ s, f i k := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, Finsupp.add_apply, ih]
-
 /-- Deterministic normalization and net-to-sphere transfer for disjointly supported raw blocks. -/
 private lemma extract_ordered_blocks_of_raw_approx
     {p K ε η scale : ℝ} {m N Q : ℕ}
@@ -820,19 +814,19 @@ private lemma extract_ordered_blocks_of_raw_approx
   have hu_norm : ∀ j : Fin m, μ (u j) = 1 := fun j ↦ by
     dsimp [u]
     rw [μ.map_smul, abs_of_pos (inv_pos.2 (hraw_pos j)), inv_mul_cancel₀ (hraw_pos j).ne']
-  have hu_supp_sub : ∀ j : Fin m, ∀ k ∈ (u j).support, j.1 * N ≤ k ∧ k < (j.1 + 1) * N := by
+  have hu_supp_sub : ∀ j : Fin m, ∀ k ∈ (u j).support, j.val * N ≤ k ∧ k < (j.val + 1) * N := by
     intro j k hk
     rw [Finsupp.mem_support_iff] at hk
     dsimp [u, rawBlock] at hk
-    rw [finVec_apply] at hk
+    rw [smul_apply, finVec_apply] at hk
     have hk_lt : k < m * N := by by_contra h; exact hk (by simp [h])
     simp only [hk_lt, ↓reduceDIte] at hk
     have hblk : blkIdx ⟨k, hk_lt⟩ = j := by by_contra h; exact hk (by simp [h])
-    have hdiv : k / N = j.1 := congrArg Fin.val hblk
+    have hdiv : k / N = j.val := congrArg Fin.val hblk
     have hmod : k % N < N := Nat.mod_lt k hN
     have heq : N * (k / N) + k % N = k := Nat.div_add_mod k N
     rw [hdiv, mul_comm] at heq
-    have hadd : (j.1 + 1) * N = j.1 * N + N := by ring
+    have hadd : (j.val + 1) * N = j.val * N + N := by ring
     omega
   have hu_ne : ∀ j : Fin m, (u j).support.Nonempty := fun j ↦ by
     by_contra hempty
@@ -845,7 +839,7 @@ private lemma extract_ordered_blocks_of_raw_approx
     intro j₁ j₂ hj a ha b hb
     have ha_bd := hu_supp_sub j₁ a ha
     have hb_bd := hu_supp_sub j₂ b hb
-    have hmul : (j₁.1 + 1) * N ≤ j₂.1 * N := Nat.mul_le_mul_right N hj
+    have hmul : (j₁.val + 1) * N ≤ j₂.val * N := Nat.mul_le_mul_right N hj
     omega
   refine ⟨u, hu_ne, hu_ord, hu_norm, ?_⟩
   have hdisj : ∀ k : ℕ, ∀ (a₁ a₂ : Fin m → ℝ),
@@ -853,7 +847,7 @@ private lemma extract_ordered_blocks_of_raw_approx
       |(∑ j : Fin m, a₁ j • rawBlock j) k| ≤ |(∑ j : Fin m, a₂ j • rawBlock j) k| := by
     intro k a₁ a₂ ha
     by_cases hk : k < m * N
-    · simp only [finsupp_sum_apply, Finsupp.smul_apply, smul_eq_mul, rawBlock, finVec_apply,
+    · simp only [sum_apply, smul_apply, smul_eq_mul, rawBlock, finVec_apply,
         hk, ↓reduceDIte]
       rw [Finset.sum_eq_single (blkIdx ⟨k, hk⟩) (fun j _ hj ↦ by simp [Ne.symm hj])
           (fun h ↦ absurd (Finset.mem_univ _) h),
@@ -861,7 +855,7 @@ private lemma extract_ordered_blocks_of_raw_approx
           (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp only [↓reduceIte, abs_mul]
       exact mul_le_mul_of_nonneg_right (ha (blkIdx ⟨k, hk⟩)) (abs_nonneg _)
-    · simp [finsupp_sum_apply, rawBlock, finVec_apply, hk]
+    · simp [rawBlock, finVec_apply, hk]
   have hunit : ∀ b : Fin m → ℝ, (∀ j, 0 ≤ b j) → ∑ j : Fin m, (b j) ^ p = 1 →
       (1 + ε)⁻¹ ≤ μ (∑ j : Fin m, b j • u j) ∧
         μ (∑ j : Fin m, b j • u j) ≤ 1 + ε := by
@@ -969,14 +963,14 @@ private lemma extract_ordered_blocks_of_raw_approx
   have hsign : μ (∑ j : Fin m, b j • u j) = μ (∑ j : Fin m, |b j| • u j) := by
     have hpt : ∀ k : ℕ, |(∑ j : Fin m, b j • u j) k| = |(∑ j : Fin m, |b j| • u j) k| := fun k ↦ by
       by_cases hk : k < m * N
-      · simp only [finsupp_sum_apply, Finsupp.smul_apply, smul_eq_mul,
+      · simp only [sum_apply, smul_apply, smul_eq_mul,
           u, rawBlock, finVec_apply, hk, ↓reduceDIte]
         rw [Finset.sum_eq_single (blkIdx ⟨k, hk⟩) (fun j _ hj ↦ by simp [Ne.symm hj])
             (fun h ↦ absurd (Finset.mem_univ _) h),
           Finset.sum_eq_single (blkIdx ⟨k, hk⟩) (fun j _ hj ↦ by simp [Ne.symm hj])
             (fun h ↦ absurd (Finset.mem_univ _) h)]
         simp [abs_mul]
-      · simp [finsupp_sum_apply, u, rawBlock, finVec_apply, hk]
+      · simp [u, rawBlock, finVec_apply, hk]
     exact le_antisymm (μ.mono_abs fun k ↦ (hpt k).le) (μ.mono_abs fun k ↦ (hpt k).symm.le)
   rw [hsign]
   set r : ℝ := (∑ j : Fin m, |b j| ^ p) ^ (1 / p)
@@ -1416,9 +1410,9 @@ theorem exists_lp_orderedBlock_of_spreading
   have hcomb_eq : ∀ idx : Idx,
       ∑ j : Fin m, coefIdx idx j • rawBlock j = goodVec idx ω + badVec idx ω := fun idx ↦ by
     ext k
-    rw [finsupp_sum_apply, Finsupp.add_apply]
+    rw [sum_apply, add_apply]
     by_cases hk : k < m * N
-    · simp only [Finsupp.smul_apply, smul_eq_mul, rawBlock, goodVec, badVec, finVec_apply,
+    · simp only [smul_apply, smul_eq_mul, rawBlock, goodVec, badVec, finVec_apply,
         hk, ↓reduceDIte]
       rw [Finset.sum_eq_single (blkIdx ⟨k, hk⟩)]
       · simp only [↓reduceIte]

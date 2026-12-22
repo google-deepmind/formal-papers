@@ -65,6 +65,11 @@ and Kolmogorov–Tikhomirov metric entropy).
   `InformationTheory.tendsto_mmEntropy_uniformIcc_nhdsGT_zero`,
   `InformationTheory.four_le_mmCoveringNumber_uniformIcc`,
   `InformationTheory.pos_mmEntropy_uniformIcc`.
+
+## References
+
+* Viktor Khamzin, Mikhail Lifshits, *Estimates of $mm$-entropy of a stable Lévy process*,
+  arXiv:2605.28204 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,8 +166,8 @@ theorem exists_finset_eq_mmCoveringNumber {P : Measure X} {ε δ : ℝ}
   let S := { s : Finset X //
     P (Set.univ \ ⋃ x ∈ s, Metric.closedBall x ε) ≤ ENNReal.ofReal δ }
   have : Nonempty S := ⟨⟨hex.choose, hex.choose_spec⟩⟩
-  obtain ⟨s, hs⟩ := ENat.exists_eq_iInf (fun s : S ↦ (s.1.card : ℕ∞))
-  refine ⟨s.1, ?_, s.2⟩
+  obtain ⟨s, hs⟩ := ENat.exists_eq_iInf (fun s : S ↦ (s.val.card : ℕ∞))
+  refine ⟨s.val, ?_, s.property⟩
   rw [hs, mmCoveringNumber_def, iInf_subtype']
 
 /-- When `mmCoveringNumber P ε δ ≠ ⊤`, there exists a finite witness `s` with

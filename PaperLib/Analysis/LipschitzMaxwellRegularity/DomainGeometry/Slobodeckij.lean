@@ -194,13 +194,12 @@ theorem exists_not_ae_zero_memBoundarySlobodeckij_of_isBoundedLipschitzDomain
 /-- Negative witness: for $p > 0$, the constant function $1$ does not belong to
 `MemBoundarySlobodeckij s p (euclideanUpperHalfSpace 3)` because
 $\mathcal{H}^2(\partial\mathbb{R}^3_+) = \infty$. -/
-theorem not_memBoundarySlobodeckij_const_one_upperHalfSpace (s : ℝ) {p : ℝ} (hp : 0 < p) :
+theorem not_memBoundarySlobodeckij_const_one_upperHalfSpace (s : ℝ) {p : ℝ} (_hp : 0 < p) :
     ¬ MemBoundarySlobodeckij s p (euclideanUpperHalfSpace 3) (fun _ ↦ 1) := by
   rw [memBoundarySlobodeckij_iff, memSlobodeckij_iff]
   rintro ⟨hlp, -⟩
   rw [Measure.restrict_univ] at hlp
-  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
-  rcases (memLp_const_iff hp0 ENNReal.ofReal_ne_top).mp hlp with h10 | hfin
+  rcases (memLp_const_iff ENNReal.ofReal_ne_top).mp hlp with h10 | hfin
   · exact one_ne_zero h10
   · rw [frontierSurfaceMeasure_univ] at hfin
     have himg : (fun y' : EuclideanSpace ℝ (Fin 2) ↦ @euclideanSplitJoin 3 y' 0) '' univ =

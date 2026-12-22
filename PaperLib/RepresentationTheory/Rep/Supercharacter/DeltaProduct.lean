@@ -85,9 +85,9 @@ noncomputable def quotientSubgroupOfMulEquiv (N M : Subgroup G) [N.Normal] :
     (M ⧸ N.subgroupOf M) ≃* M.map (QuotientGroup.mk' N) :=
   MulEquiv.ofBijective
     (QuotientGroup.lift (N.subgroupOf M)
-      ({ toFun := fun m : M ↦ ⟨QuotientGroup.mk' N (m : G), ⟨m, m.2, rfl⟩⟩
+      ({ toFun := fun m : M ↦ ⟨QuotientGroup.mk' N (m : G), ⟨m, m.property, rfl⟩⟩
          map_one' := Subtype.ext (map_one _)
-         map_mul' := fun x y ↦ Subtype.ext (map_mul (QuotientGroup.mk' N) x.1 y.1) } :
+         map_mul' := fun x y ↦ Subtype.ext (map_mul (QuotientGroup.mk' N) x.val y.val) } :
         M →* M.map (QuotientGroup.mk' N))
       fun m hm ↦ by
         ext
@@ -112,7 +112,7 @@ theorem coe_quotientSubgroupOfMulEquiv_mk (N M : Subgroup G) [N.Normal] (m : M) 
 `M.map (QuotientGroup.mk' N)` yields the class of `m` in `M ⧸ N.subgroupOf M`. -/
 @[simp]
 theorem quotientSubgroupOfMulEquiv_symm_mk (N M : Subgroup G) [N.Normal] (m : M) :
-    (quotientSubgroupOfMulEquiv N M).symm ⟨((m : G) : G ⧸ N), ⟨m, m.2, rfl⟩⟩ =
+    (quotientSubgroupOfMulEquiv N M).symm ⟨((m : G) : G ⧸ N), ⟨m, m.property, rfl⟩⟩ =
       (m : M ⧸ N.subgroupOf M) :=
   (quotientSubgroupOfMulEquiv N M).symm_apply_apply (m : M ⧸ N.subgroupOf M)
 
@@ -211,7 +211,7 @@ private theorem mapDomainAlgHom_mk'_setSum_preimage {G : Type*} [Group G] [Finit
   ext q
   obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective N q
   rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, coeff_setSum, setSum_def, map_sum,
-    MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    MonoidAlgebra.coeff_sum, sum_apply]
   simp only [MonoidAlgebra.of_apply, MonoidAlgebra.mapDomainAlgHom_apply,
     MonoidAlgebra.mapDomain_single, MonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hq : QuotientGroup.mk' N g ∈ L
@@ -221,16 +221,17 @@ private theorem mapDomainAlgHom_mk'_setSum_preimage {G : Type*} [Group G] [Finit
     refine (Finset.card_bij (fun (n : N) _ ↦ g * (n : G)) ?_ ?_ ?_).symm
     · intro n _
       have hmk : QuotientGroup.mk' N (g * (n : G)) = QuotientGroup.mk' N g := by
-        simp only [map_mul, QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff (n : G)).mpr n.2,
+        simp only [map_mul, QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff
+            (n : G)).mpr n.property,
           mul_one]
-      exact Finset.mem_filter.mpr ⟨Set.mem_toFinset.mpr (by simpa [hmk] using hq), hmk⟩
+      exact Finset.mem_filter.mpr ⟨Set.mem_toFinset.mpr (by simpa [hmk] using hq), hmk.symm⟩
     · intro n₁ _ n₂ _ h
       exact Subtype.ext (mul_left_cancel h)
     · intro x hx
       obtain ⟨_, hmk⟩ := Finset.mem_filter.mp hx
       have hn : g⁻¹ * x ∈ N := by
         rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq] at hmk
-        simpa using N.inv_mem hmk
+        exact hmk
       exact ⟨⟨g⁻¹ * x, hn⟩, Finset.mem_univ _, mul_inv_cancel_left g x⟩
   · rw [ite_eq_right hq, mul_zero]
     refine Finset.sum_eq_zero fun x hx ↦ ite_eq_right fun hmk ↦ hq ?_
@@ -242,10 +243,10 @@ private noncomputable def pullbackLinear {G : Type*} [Group G] [Finite G]
   let _ : Fintype G := Fintype.ofFinite G
   { toFun := fun y ↦ ∑ g : G, MonoidAlgebra.single g (y.coeff (QuotientGroup.mk' N g))
     map_add' := fun _ _ ↦ by
-      simp only [MonoidAlgebra.coeff_add, Finsupp.add_apply, MonoidAlgebra.single_add,
+      simp only [MonoidAlgebra.coeff_add, add_apply, MonoidAlgebra.single_add,
         Finset.sum_add_distrib]
     map_smul' := fun _ _ ↦ by
-      simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, RingHom.id_apply,
+      simp only [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, RingHom.id_apply,
         Finset.smul_sum]
       refine Finset.sum_congr rfl fun _ _ ↦ ?_
       rw [MonoidAlgebra.smul_single, smul_eq_mul] }
@@ -256,7 +257,7 @@ private theorem coeff_pullbackLinear {G : Type*} [Group G] [Finite G]
   classical
   let _ : Fintype G := Fintype.ofFinite G
   change (∑ x : G, MonoidAlgebra.single x (y.coeff (QuotientGroup.mk' N x))).coeff g = _
-  simp [MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_single, Finsupp.finsetSum_apply,
+  simp [MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_single, sum_apply,
     Finsupp.single_apply]
 
 private theorem pullbackLinear_setSum {G : Type*} [Group G] [Finite G]
@@ -307,7 +308,7 @@ private theorem isPartition_deltaSuperclassesAux {N M : Subgroup G} [N.Normal] (
   · rintro ⟨K, hK, hempty⟩
     exact 𝒮.isPartition_superclasses.1 (Set.image_eq_empty.mp hempty ▸ hK)
   · rintro _ ⟨K, _, rfl⟩ _ ⟨m, _, rfl⟩
-    exact m.2
+    exact m.property
   · intro g hgM
     obtain ⟨K, ⟨hK, hgK⟩, hK_uniq⟩ := 𝒮.isPartition_superclasses.2 ⟨g, hgM⟩
     refine ⟨Subtype.val '' K, ⟨⟨K, hK, rfl⟩, ⟨⟨g, hgM⟩, hgK, rfl⟩⟩, ?_⟩
@@ -350,7 +351,7 @@ private theorem compat_superclasses_eq {N M : Subgroup G} [N.Normal]
     rw [Set.mem_ofPred_eq, image_quotientSubgroupOfMulEquiv_image_mk' N M K] at hmem
     refine ⟨hmem, ?_⟩
     rintro _ ⟨_, ⟨m, _, rfl⟩, rfl⟩
-    exact ⟨(m : G), m.2, rfl⟩
+    exact ⟨(m : G), m.property, rfl⟩
   · rintro ⟨hL, hLM⟩
     have hpre : ((Subtype.val : M.map (QuotientGroup.mk' N) → G ⧸ N) ⁻¹' L) ∈
         {C : Set (M.map (QuotientGroup.mk' N)) |
@@ -372,16 +373,16 @@ private theorem coeff_mapDomainAlgHom_mk'_setSum_image {N M : Subgroup G} [N.Nor
   classical
   let _ : Fintype K := Fintype.ofFinite K
   rw [← mapDomainAlgHom_subtype_setSum M K, setSum_def ℂ K, Finset.sum_mul, map_sum, map_sum,
-    MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-    Finsupp.finsetSum_apply]
+    MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_sum, sum_apply,
+    sum_apply]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   simp only [MonoidAlgebra.of_apply, MonoidAlgebra.mapDomainAlgHom_apply,
     MonoidAlgebra.mapDomain_single, MonoidAlgebra.coeff_single, Finsupp.single_apply,
     MonoidAlgebra.coeff_single_mul_apply, Subgroup.coe_subtype, one_mul]
   rw [coeff_setSum]
-  have hiff : QuotientGroup.mk' N (x : G) = QuotientGroup.mk' N (c : G) ↔
+  have hiff : QuotientGroup.mk' N (c : G) = QuotientGroup.mk' N (x : G) ↔
       x⁻¹ * c ∈ (N.subgroupOf M : Set M) := by
-    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq]
+    rw [eq_comm, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq]
     rfl
   by_cases hm : x⁻¹ * c ∈ (N.subgroupOf M : Set M)
   · rw [ite_eq_left (hiff.mpr hm), ite_eq_left hm]
@@ -473,13 +474,13 @@ private theorem exists_deltaProduct_supercharacterTheory {N M : Subgroup G} [N.N
         classical
         let _ : Fintype K := Fintype.ofFinite K
         rw [← mapDomainAlgHom_subtype_setSum M K, setSum_def ℂ K, map_sum, map_sum,
-          MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+          MonoidAlgebra.coeff_sum, sum_apply]
         refine Finset.sum_eq_zero fun m _ ↦ ?_
         simp only [MonoidAlgebra.of_apply, MonoidAlgebra.mapDomainAlgHom_apply,
           MonoidAlgebra.mapDomain_single, MonoidAlgebra.coeff_single, Finsupp.single_apply,
           Subgroup.coe_subtype]
         exact ite_eq_right fun hqm ↦
-          Set.disjoint_left.mp hdisj hq ⟨(m : G), m.2, hqm⟩
+          Set.disjoint_left.mp hdisj hq ⟨(m : G), m.property, hqm.symm⟩
       rw [hzero q₁ hq₁, hzero q₂ hq₂]
   have hcenter : Submodule.span ℂ (setSum ℂ '' 𝒦_Δ) ≤
       (Subalgebra.center ℂ (MonoidAlgebra ℂ G)).toSubmodule := by
@@ -606,7 +607,7 @@ theorem isSupernormal_right_deltaProduct {N M : Subgroup G} [N.Normal] [M.Normal
   intro C hC ⟨g, hgC, hgM⟩
   rcases (mem_deltaProduct_superclasses_iff hNM).mp hC with ⟨K, _, rfl⟩ | ⟨L, hL, hnot, rfl⟩
   · rintro _ ⟨m, _, rfl⟩
-    exact m.2
+    exact m.property
   · have hdisj := (𝒬.subset_or_disjoint_of_isSupernormal hM𝒬 hL).resolve_left hnot
     exact False.elim (Set.disjoint_left.mp hdisj hgC ⟨g, hgM, rfl⟩)
 
@@ -655,7 +656,7 @@ theorem restrict_deltaProduct {N M : Subgroup G} [N.Normal] [M.Normal] (hNM : N 
       have hg_img : g ∈ (Subtype.val : M → G) '' K := hEq ▸ hq
       obtain ⟨m, _, rfl⟩ := hg_img
       have hdisj := (𝒬.subset_or_disjoint_of_isSupernormal hM𝒬 hL).resolve_left hnot
-      exact False.elim (Set.disjoint_left.mp hdisj hq ⟨(m : G), m.2, rfl⟩)
+      exact False.elim (Set.disjoint_left.mp hdisj hq ⟨(m : G), m.property, rfl⟩)
   · intro hK
     exact Or.inl ⟨K, hK, rfl⟩
 
@@ -855,7 +856,7 @@ theorem exists_eq_deltaProduct_iff (𝒯 : SupercharacterTheory G)
     rcases (mem_deltaProduct_superclasses_iff hNM).mp hC with ⟨K, _, rfl⟩ | ⟨L, _, _, rfl⟩
     · refine False.elim (hnot ?_)
       rintro _ ⟨m, _, rfl⟩
-      exact m.2
+      exact m.property
     · change QuotientGroup.mk' N (x * n) ∈ L
       have hx' : (x : G ⧸ N) ∈ L := hx
       simpa only [map_mul, QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff n).mpr hn,
@@ -893,7 +894,7 @@ theorem exists_eq_deltaProduct_iff (𝒯 : SupercharacterTheory G)
         have hsub : (QuotientGroup.mk' N) '' ((Subtype.val : M → G) '' K) ⊆
             (M.map (QuotientGroup.mk' N) : Set (G ⧸ N)) := by
           rintro _ ⟨_, ⟨m, _, rfl⟩, rfl⟩
-          exact ⟨(m : G), m.2, rfl⟩
+          exact ⟨(m : G), m.property, rfl⟩
         refine ⟨(Subtype.val : M.map (QuotientGroup.mk' N) → G ⧸ N) ⁻¹'
           ((QuotientGroup.mk' N) '' ((Subtype.val : M → G) '' K)), ?_,
           Set.image_preimage_eq_iff.mpr fun q hq ↦ ⟨⟨q, hsub hq⟩, rfl⟩⟩
@@ -909,7 +910,7 @@ theorem exists_eq_deltaProduct_iff (𝒯 : SupercharacterTheory G)
               (Subtype.val : M.map (QuotientGroup.mk' N) → G ⧸ N) '' C :=
             hK₀_eq ▸ ⟨x, hx, rfl⟩
           obtain ⟨q, _, hq⟩ := hqx
-          exact preimage_mk'_map_of_le hNM ▸ Set.mem_preimage.mpr (hq ▸ q.2)
+          exact preimage_mk'_map_of_le hNM ▸ Set.mem_preimage.mpr (hq ▸ q.property)
         let K : Set M := (Subtype.val : M → G) ⁻¹' K₀
         have hK_img : (Subtype.val : M → G) '' K = K₀ :=
           Set.image_preimage_eq_iff.mpr fun x hx ↦ ⟨⟨x, hK₀M hx⟩, rfl⟩

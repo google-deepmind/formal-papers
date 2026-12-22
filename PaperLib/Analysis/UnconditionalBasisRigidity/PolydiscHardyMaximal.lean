@@ -5,8 +5,10 @@ public import PaperLib.Analysis.HarmonicAnalysis.Extrapolation
 public import PaperLib.Analysis.MetricMeasure.MaximalFunction
 
 import PaperLib.Analysis.UnconditionalBasisRigidity.PolydiscHardyBell
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Calculus.Deriv.Inv
 
 /-!
 # Circle Geometry, Fefferman–Stein Maximal Bounds, and Radial Maximal Inequality

@@ -54,6 +54,12 @@ finite phase space $\Phi$:
   `ProbabilityTheory.neutsRateMatrix_mulVec_down_eq_up`.
 * `ProbabilityTheory.qbdBoundaryGen`,
   `ProbabilityTheory.isMarkovGenerator_qbdBoundaryGen`.
+
+## References
+
+* Yan-Xia Chang, Quan-Lin Li, Qing Wang, Xing-Shuo Song, *Dynamic Practical Byzantine Fault
+  Tolerance and Its Blockchain System: A Large-Scale Markov Modeling*, arXiv:2210.14003 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

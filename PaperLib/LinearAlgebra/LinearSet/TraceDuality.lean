@@ -4,7 +4,8 @@ public import PaperLib.FieldTheory.Finite.SubfieldLattice
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 
 import Mathlib.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.Matrix.Dual.RowRank
 import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
 
 /-!
@@ -99,6 +100,11 @@ for finite fields `𝔽_{q^n} / 𝔽_q`, without colliding with `TauCeti`'s star
   intermediate-field linearity preservation under trace duality.
 * `LinearMap.dotProductBilinForm`: canonical coordinate dot-product bilinear form on `Fin r → E`,
   plus positive and negative witnesses on `Fin 2 → GaloisField 2 2` over `ZMod 2`.
+
+## References
+
+* Damianos Iosifidis, *Solving Linear Tensor Equations*, arXiv:2109.08893 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -378,7 +384,7 @@ private lemma finrank_add_finrank_orthogonalBilin_of_bijective {K W : Type*} [Fi
   have hleft : TauCeti.leftRadical BU = ⊥ := by
     rw [Submodule.eq_bot_iff]
     intro u hu
-    exact Subtype.ext (hB.1 u.1 fun v ↦ (TauCeti.mem_leftRadical_iff BU u).mp hu v)
+    exact Subtype.ext (hB.1 u.val fun v ↦ (TauCeti.mem_leftRadical_iff BU u).mp hu v)
   have hright : TauCeti.rightRadical BU = U.orthogonalBilin B := by
     ext v
     simp [BU]
@@ -395,7 +401,7 @@ private lemma orthogonalBilin_flip_orthogonalBilin_of_bijective {K W : Type*} [F
   have hright : TauCeti.rightRadical BU = ⊥ := by
     rw [Submodule.eq_bot_iff]
     intro u hu
-    exact Subtype.ext (hB.2 u.1 fun v ↦ (TauCeti.mem_rightRadical_iff BU u).mp hu v)
+    exact Subtype.ext (hB.2 u.val fun v ↦ (TauCeti.mem_rightRadical_iff BU u).mp hu v)
   have hleft : TauCeti.leftRadical BU = (U.orthogonalBilin B).orthogonalBilin B.flip := by
     ext x
     simp [BU]
@@ -604,7 +610,7 @@ private lemma finiteField_intermediateField_mapsTo_and_surj [Finite E]
     rw [hcardK] at hc ⊢
     rw [← map_pow, hc]
   refine ⟨hmapsTo, ?_⟩
-  let f : K → K := fun x ↦ ⟨ρ x.1, hmapsTo x.1 x.2⟩
+  let f : K → K := fun x ↦ ⟨ρ x.val, hmapsTo x.val x.property⟩
   have hf_inj : Function.Injective f := fun x y hxy ↦
     Subtype.ext (ρ.injective (congrArg Subtype.val hxy))
   have _ : Finite K := Subtype.finite

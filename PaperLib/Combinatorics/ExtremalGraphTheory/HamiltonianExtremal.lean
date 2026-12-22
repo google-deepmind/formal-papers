@@ -754,7 +754,7 @@ private lemma sum_deg_le_of_chvatal_violation {V : Type*} [Fintype V] {G : Simpl
     have := G.degree_lt_card_verts (v i); omega
   have hS1_card : S1.card = t := by
     have : S1 = (Finset.range t).attach.image
-        fun x ↦ ⟨x.1, by have := Finset.mem_range.mp x.2; omega⟩ := by
+        fun x ↦ ⟨x.val, by have := Finset.mem_range.mp x.property; omega⟩ := by
       ext i; simp only [S1, mem_filter, mem_univ, true_and, mem_image, mem_attach, true_and,
         Subtype.exists, mem_range]
       exact ⟨fun h ↦ ⟨i.val, h, Fin.ext rfl⟩, fun ⟨_, ha, h⟩ ↦ by cases h; exact ha⟩
@@ -762,7 +762,7 @@ private lemma sum_deg_le_of_chvatal_violation {V : Type*} [Fintype V] {G : Simpl
       card_attach, card_range]
   have hS3_card : S3.card = t := by
     have : S3 = (Finset.range t).attach.image
-        fun x ↦ ⟨n - t + x.1, by have := Finset.mem_range.mp x.2; omega⟩ := by
+        fun x ↦ ⟨n - t + x.val, by have := Finset.mem_range.mp x.property; omega⟩ := by
       ext i; simp only [S3, mem_filter, mem_univ, true_and, mem_image, mem_attach, true_and,
         Subtype.exists, mem_range]
       exact ⟨fun h ↦ ⟨i.val - (n - t), by omega, Fin.ext (by dsimp; omega)⟩,

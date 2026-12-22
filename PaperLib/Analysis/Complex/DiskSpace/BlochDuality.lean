@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Complex.DiskSpace.BergmanDensity
 public import PaperLib.Analysis.Complex.DiskSpace.Bloch
 public import Mathlib.Analysis.Normed.Module.Dual
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 

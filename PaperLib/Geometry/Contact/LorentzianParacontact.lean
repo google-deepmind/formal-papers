@@ -9,7 +9,10 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Geometry.Manifold.Instances.Real
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -50,6 +53,11 @@ the structure theory of `(LCS)_n`-manifolds and LP-cosymplectic manifolds, and c
   - Flat `5`-dimensional LP-cosymplectic manifold (`-dt² + dx₁² + dx₂² + dx₃² + dx₄²`):
     `minkowski5Metric`, `isLorentzianMetric_minkowski5Metric`, `minkowski5LPCosymplectic`,
     `isLPCosymplectic_minkowski5`, `not_isLCSManifold_minkowski5`.
+
+## References
+
+* Payel Karmakar, *CR-submanifolds of Some Lorentzian Manifolds and K-manifolds*,
+  arXiv:2106.04946 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -630,7 +638,7 @@ theorem mdifferentiableAt_η_apply {Y : Π x : M, TangentSpace I x} {x : M}
     (hY : MDiffAt (T% Y) x) : MDiffAt (fun y ↦ S.η y (Y y)) x := by
   rw [show (fun y ↦ S.η y (Y y)) = fun y ↦ S.metric y (S.ξ y) (Y y) from
     funext fun y ↦ (S.metric_ξ_left y (Y y)).symm]
-  exact S.metric.mdifferentiableAt_apply (S.mdifferentiableAt_ξ x) hY
+  exact S.metric.mdifferentiableAt_apply (by simp) (S.mdifferentiableAt_ξ x) hY
 
 /-! #### Levi-Civita Connection and Covariant Derivatives -/
 
@@ -730,8 +738,8 @@ theorem covDerivPhi_smul_right {f : M → ℝ} {Y : Π y : M, TangentSpace I y} 
   have hφ : (fun y ↦ S.φ y ((f • Y) y)) = f • (fun y ↦ S.φ y (Y y)) :=
     funext fun y ↦ map_smul (S.φ y) (f y) (Y y)
   rw [covDerivPhi_def, hφ,
-    S.cov.covariantDerivative_smul_section_apply hf (S.mdifferentiableAt_φ_apply hY) u,
-    S.cov.covariantDerivative_smul_section_apply hf hY u,
+    S.cov.isCovariantDerivativeOnUniv.leibniz_apply (S.mdifferentiableAt_φ_apply hY) hf u,
+    S.cov.isCovariantDerivativeOnUniv.leibniz_apply hY hf u,
     map_add, map_smul, map_smul, covDerivPhi_def, smul_sub]
   abel
 
@@ -757,7 +765,8 @@ theorem isLCSManifold_def (α : M → ℝ) :
         (∀ (x : M) (u : TangentSpace I x), S.cov S.ξ x u = α x • S.φ x u) ∧
         (∀ (x : M) (u v : TangentSpace I x),
           S.metric x (S.cov S.ξ x u) v = α x * (S.metric x u v + S.η x u * S.η x v)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.contMDiff_α, h.α_ne_zero, h.cov_ξ_eq, h.covDerivEta_eq⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1,
+      h2, h3, h4⟩⟩
 
 @[simp, grind =] theorem isLCSManifold_iff (α : M → ℝ) :
     S.IsLCSManifold α ↔
@@ -813,7 +822,7 @@ theorem covDerivPhi_eq (h : S.IsLCSManifold α) {Y : Π y : M, TangentSpace I y}
   have hηYd : MDiffAt (fun y ↦ S.η y (Y y)) x := S.mdifferentiableAt_η_apply hY
   have hcov := S.cov.isCovariantDerivativeOnUniv
   rw [covDerivPhi_def, hfun, hcov.add hY (hηYd.smul_section (S.mdifferentiableAt_ξ x)),
-    add_apply, S.cov.covariantDerivative_smul_section_apply hηYd (S.mdifferentiableAt_ξ x) u,
+    add_apply, hcov.leibniz_apply (S.mdifferentiableAt_ξ x) hηYd u,
     h.φ_eq_add_η_smul_ξ x (S.cov Y x u)]
   have hderiv : mvfderiv I (fun y ↦ S.η y (Y y)) x u =
       α x * (S.metric x u (Y x) + S.η x u * S.η x (Y x)) + S.η x (S.cov Y x u) := by
@@ -867,10 +876,10 @@ theorem curvatureTensor_ξ_right [T2Space M] (h : S.IsLCSManifold α) (x : M)
           S.η x (S.cov Z x (W x)) := by
       have hc := S.covDerivEta_eq_metric_cov_ξ hZd (W x)
       rw [covDerivEta_def, h.covDerivEta_eq x (W x) (Z x)] at hc; linarith
-    rw [hcov_sec Z, S.cov.covariantDerivative_smul_section_apply hαd hZadd (W x),
+    rw [hcov_sec Z, S.cov.isCovariantDerivativeOnUniv.leibniz_apply hZadd hαd (W x),
       S.cov.isCovariantDerivativeOnUniv.add hZd (hηZd.smul_section (S.mdifferentiableAt_ξ x))
         (Set.mem_univ x), add_apply,
-      S.cov.covariantDerivative_smul_section_apply hηZd (S.mdifferentiableAt_ξ x) (W x),
+      S.cov.isCovariantDerivativeOnUniv.leibniz_apply (S.mdifferentiableAt_ξ x) hηZd (W x),
       hderiv, h.cov_ξ_eq_add_η_smul_ξ x (W x)]
     simp only [Pi.add_apply, Pi.smul_apply']
     module

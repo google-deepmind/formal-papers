@@ -189,12 +189,12 @@ private lemma isFormStep_iff {h : ℕ} {B : ZFSet.{u}} :
       exact Or.inr (Or.inr ⟨t, c₁, rfl, mem_singleton.mp ht, h1⟩)
 
 private noncomputable def formPrefix (k : ℕ) : ZFSet.{u} :=
-  ⋃ h : Fin (k + 1), ({pair (natZF h.1) (formStage h.1)} : ZFSet.{u})
+  ⋃ h : Fin (k + 1), ({pair (natZF h.val) (formStage h.val)} : ZFSet.{u})
 
 private lemma mem_formPrefix_iff {k : ℕ} {p : ZFSet.{u}} :
     p ∈ formPrefix.{u} k ↔ ∃ h : ℕ, h ≤ k ∧ p = pair (natZF h) (formStage h) := by
   simp only [formPrefix, mem_iUnion, mem_singleton]
-  exact ⟨fun ⟨h, heq⟩ ↦ ⟨h.1, Nat.le_of_lt_succ h.2, heq⟩,
+  exact ⟨fun ⟨h, heq⟩ ↦ ⟨h.val, Nat.le_of_lt_succ h.isLt, heq⟩,
     fun ⟨h, hk, heq⟩ ↦ ⟨⟨h, Nat.lt_succ_of_le hk⟩, heq⟩⟩
 
 private def IsFormPrefix (w n F : ZFSet.{u}) : Prop :=
@@ -396,11 +396,11 @@ private lemma encodeTuple_mem_of_isInnerModel {M : ZFClass.{u}} (hM : M.IsInnerM
     intro xs
     have hsnoc : Fin.snoc (Fin.init xs) (xs (Fin.last m)) = xs := Fin.snoc_init_self xs
     rw [← hsnoc, encodeTuple_snoc]
-    have hpair : pair (natZF m) (xs (Fin.last m)).1 ∈ M :=
+    have hpair : pair (natZF m) (xs (Fin.last m)).val ∈ M :=
       hM.isRudimentaryClosed.pair_mem (natZF_mem_of_isInnerModel hM m)
-        (hM.isTransitiveClass.mem_of_mem hu (xs (Fin.last m)).2)
-    have hins : insert (pair (natZF m) (xs (Fin.last m)).1) (encodeTuple (Fin.init xs)) =
-        {pair (natZF m) (xs (Fin.last m)).1} ∪ encodeTuple (Fin.init xs) := by
+        (hM.isTransitiveClass.mem_of_mem hu (xs (Fin.last m)).property)
+    have hins : insert (pair (natZF m) (xs (Fin.last m)).val) (encodeTuple (Fin.init xs)) =
+        {pair (natZF m) (xs (Fin.last m)).val} ∪ encodeTuple (Fin.init xs) := by
       ext z; simp [mem_insert_iff, mem_union, mem_singleton]
     rw [hins]
     exact hM.isRudimentaryClosed.union_mem (hM.isRudimentaryClosed.singleton_mem hpair)
@@ -532,12 +532,12 @@ private lemma isSatStep_succ_iff {u S : ZFSet.{u}} {h : ℕ} :
     exact ⟨c, s, rfl, hc, hs, (pair_mem_satStage_succ.mp hp).2.2⟩
 
 private noncomputable def satPrefix (u : ZFSet.{u}) (k : ℕ) : ZFSet.{u} :=
-  ⋃ h : Fin (k + 1), ({pair (natZF h.1) (satStage u h.1)} : ZFSet.{u})
+  ⋃ h : Fin (k + 1), ({pair (natZF h.val) (satStage u h.val)} : ZFSet.{u})
 
 private lemma mem_satPrefix_iff {u : ZFSet.{u}} {k : ℕ} {p : ZFSet.{u}} :
     p ∈ satPrefix u k ↔ ∃ h : ℕ, h ≤ k ∧ p = pair (natZF h) (satStage u h) := by
   simp only [satPrefix, mem_iUnion, mem_singleton]
-  exact ⟨fun ⟨h, heq⟩ ↦ ⟨h.1, Nat.le_of_lt_succ h.2, heq⟩,
+  exact ⟨fun ⟨h, heq⟩ ↦ ⟨h.val, Nat.le_of_lt_succ h.isLt, heq⟩,
     fun ⟨h, hk, heq⟩ ↦ ⟨⟨h, Nat.lt_succ_of_le hk⟩, heq⟩⟩
 
 private def IsSatPrefix (u w Q FS e n T : ZFSet.{u}) : Prop :=
@@ -1014,15 +1014,15 @@ private lemma isDefStep_iff {u₀ u : ZFSet.{u}} :
 
 private noncomputable def lFullSeq (α : Ordinal.{u}) : ZFSet.{u} :=
   ⋃ ξ : Set.Iic α,
-    ({pair ξ.1.toZFSet (pair (constructible ξ.1)
-      (pair (finSeqs (constructible ξ.1)) (satTable (constructible ξ.1))))} : ZFSet.{u})
+    ({pair ξ.val.toZFSet (pair (constructible ξ.val)
+      (pair (finSeqs (constructible ξ.val)) (satTable (constructible ξ.val))))} : ZFSet.{u})
 
 private lemma mem_lFullSeq_iff {α : Ordinal.{u}} {p : ZFSet.{u}} :
     p ∈ lFullSeq α ↔ ∃ ξ : Ordinal.{u}, ξ ≤ α ∧
       p = pair ξ.toZFSet (pair (constructible ξ)
         (pair (finSeqs (constructible ξ)) (satTable (constructible ξ)))) := by
   simp only [lFullSeq, mem_iUnion, mem_singleton]
-  exact ⟨fun ⟨ξ, h⟩ ↦ ⟨ξ.1, ξ.2, h⟩, fun ⟨ξ, hξ, h⟩ ↦ ⟨⟨ξ, hξ⟩, h⟩⟩
+  exact ⟨fun ⟨ξ, h⟩ ↦ ⟨ξ.val, ξ.property, h⟩, fun ⟨ξ, hξ, h⟩ ↦ ⟨⟨ξ, hξ⟩, h⟩⟩
 
 private def IsLFullSeq (w FS FA e α F : ZFSet.{u}) : Prop :=
   e = ∅ ∧ α.IsOrdinal ∧
@@ -1245,7 +1245,7 @@ private lemma lFullSeq_mem_of_isInnerModel {M : ZFClass.{u}} (hM : M.IsInnerMode
       (pair (constructible 0) (pair (finSeqs (constructible 0)) (satTable (constructible 0))))
     have hEq : lFullSeq (0 : Ordinal.{u}) = ({entry0} : ZFSet.{u}) := by
       ext p; simp only [mem_lFullSeq_iff, mem_singleton]
-      exact ⟨fun ⟨ξ, hξ, hp⟩ ↦ by obtain rfl := le_zero_iff.mp hξ; exact hp,
+      exact ⟨fun ⟨ξ, hξ, hp⟩ ↦ by obtain rfl := nonpos_iff_eq_zero.mp hξ; exact hp,
         fun hp ↦ ⟨0, le_rfl, hp⟩⟩
     refine ⟨?_, hL0⟩
     rw [hEq]

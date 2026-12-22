@@ -41,6 +41,11 @@ explicit Crank--Nicolson, fourth-order Hermite--Obreshkov, and coalescent-node s
 * `NumericalAnalysis.crankNicolsonWeights`, `NumericalAnalysis.hermiteObreshkovWeights`,
   `PaperLib.NumericalAnalysis.det_confluentVandermonde_eq_zero_of_not_injective`,
   `NumericalAnalysis.not_injective_futureZeroProjLin_coalescent`.
+
+## References
+
+* Stéphane Clain, Emmanuel Franck, Victor Michel-Dansac, *Structural schemes for hamiltonian
+  systems*, arXiv:2501.13515 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

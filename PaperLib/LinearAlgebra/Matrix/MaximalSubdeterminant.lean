@@ -6,6 +6,7 @@ public import PaperLib.RingTheory.HilbertBurch.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # Maximal Subdeterminants, Singular-Value Comparability, and Simultaneous Column Pivoting
@@ -44,6 +45,11 @@ singular values, and simultaneous prefix minor maximization under a single colum
   `Matrix.exists_pos_forall_exists_col_perm_prefixMaxSubdet_ge`,
   `Matrix.exists_fin_two_prefixMaxSubdet_lt_maxSubdet_and_perm_eq`: iterative Laplace column
   pivoting for simultaneous near-maximal prefix subdeterminants and a `2 × 2` separation witness.
+
+## References
+
+* Pierre Germain, Simon L. Rydin Myerson, *Bounds for spectral projectors on generic tori*,
+  arXiv:2207.02967 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,7 +130,8 @@ private lemma exists_orderEmb_comp_perm {k n : ℕ} {f : Fin k → Fin n} (hf : 
   let ef : Fin k ≃ Set.range f := Equiv.ofInjective f hf
   let eI : Fin k ≃ Set.range I := Equiv.ofInjective I I.injective
   let esub : Set.range f ≃ Set.range I :=
-    ⟨fun y ↦ ⟨y.1, hrange ▸ y.2⟩, fun y ↦ ⟨y.1, hrange.symm ▸ y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun y ↦ ⟨y.val, hrange ▸ y.property⟩, fun y ↦ ⟨y.val, hrange.symm ▸ y.property⟩, fun _ ↦ rfl,
+        fun _ ↦ rfl⟩
   refine ⟨I, ef.trans (esub.trans eI.symm), funext fun a ↦ ?_⟩
   change f a = (Subtype.val : Set.range I → Fin n) (eI (eI.symm (esub (ef a))))
   rw [eI.apply_symm_apply]; rfl
@@ -366,7 +373,7 @@ theorem matrixSingularValue_eq_singularValues {p q : ℕ} (M : Matrix (Fin p) (F
 /-- In any full SVD `D` of `M`, `matrixSingularValue M i.1 = D.s i`. -/
 theorem FullSVD.IsFullSVD.matrixSingularValue_eq {p q : ℕ} {D : FullSVD p q}
     {M : Matrix (Fin p) (Fin q) ℝ} (hD : D.IsFullSVD M) (i : Fin (min p q)) :
-    matrixSingularValue M i.1 = D.s i := by
+    matrixSingularValue M i.val = D.s i := by
   rw [matrixSingularValue_eq_singularValues, hD.singularValues_eq i]
 
 /-- `matrixSingularValue M i` is nonnegative for every `i : ℕ`. -/
@@ -386,7 +393,7 @@ theorem matrixSingularValue_antitone {p q : ℕ} (M : Matrix (Fin p) (Fin q) ℝ
 theorem matrixSingularValue_zero {p q : ℕ} (i : ℕ) :
     matrixSingularValue (0 : Matrix (Fin p) (Fin q) ℝ) i = 0 := by
   rw [matrixSingularValue_eq_singularValues, map_zero, LinearMap.singularValues_zero,
-    Finsupp.zero_apply]
+    zero_apply]
 
 /-- Transposing a matrix preserves all singular values. -/
 @[simp, grind =]
@@ -455,31 +462,31 @@ theorem matrixSingularValue_zero_eq_l2_opNorm {p q : ℕ} (M : Matrix (Fin p) (F
 theorem FullSVD.IsFullSVD.sigmaMatrix_mul_transpose_apply {p k : ℕ} {D : FullSVD p k}
     {M : Matrix (Fin p) (Fin k) ℝ} (hD : D.IsFullSVD M) (i : Fin p) (j : Fin k) :
     (D.sigmaMatrix * D.Vᵀ) i j =
-      if hik : i.1 < k then matrixSingularValue M i.1 * D.Vᵀ ⟨i.1, hik⟩ j else 0 := by
-  by_cases hik : i.1 < k
+      if hik : i.val < k then matrixSingularValue M i.val * D.Vᵀ ⟨i.val, hik⟩ j else 0 := by
+  by_cases hik : i.val < k
   · simp only [hik, ↓reduceDIte]
-    rw [Matrix.mul_apply, Finset.sum_eq_single ⟨i.1, hik⟩]
+    rw [Matrix.mul_apply, Finset.sum_eq_single ⟨i.val, hik⟩]
     · simp only [FullSVD.sigmaMatrix_apply, ↓reduceDIte, transpose_apply]
-      rw [← hD.matrixSingularValue_eq ⟨i.1, Nat.lt_min.2 ⟨i.2, hik⟩⟩]
+      rw [← hD.matrixSingularValue_eq ⟨i.val, Nat.lt_min.2 ⟨i.isLt, hik⟩⟩]
     · intro c _ hc
-      simp [FullSVD.sigmaMatrix_apply, show i.1 ≠ c.1 from fun h ↦ hc (Fin.ext h.symm)]
+      simp [FullSVD.sigmaMatrix_apply, show i.val ≠ c.val from fun h ↦ hc (Fin.ext h.symm)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   · simp only [hik, ↓reduceDIte, Matrix.mul_apply]
     exact Finset.sum_eq_zero fun c _ ↦ by
-      simp [FullSVD.sigmaMatrix_apply, show i.1 ≠ c.1 by omega]
+      simp [FullSVD.sigmaMatrix_apply, show i.val ≠ c.val by omega]
 
 /-- Determinant factorization for submatrices of `D.sigmaMatrix * D.Vᵀ` on rows `< k`. -/
 theorem FullSVD.IsFullSVD.det_submatrix_sigmaMatrix_mul_transpose {p k m : ℕ}
     {D : FullSVD p k} {M : Matrix (Fin p) (Fin k) ℝ} (hD : D.IsFullSVD M)
-    (rowMap : Fin m → Fin p) (hrow : ∀ a : Fin m, (rowMap a).1 < k) (colMap : Fin m → Fin k) :
+    (rowMap : Fin m → Fin p) (hrow : ∀ a : Fin m, (rowMap a).val < k) (colMap : Fin m → Fin k) :
     ((D.sigmaMatrix * D.Vᵀ).submatrix rowMap colMap).det =
-      (∏ a : Fin m, matrixSingularValue M (rowMap a).1) *
-        (D.Vᵀ.submatrix (fun a ↦ ⟨(rowMap a).1, hrow a⟩) colMap).det := by
+      (∏ a : Fin m, matrixSingularValue M (rowMap a).val) *
+        (D.Vᵀ.submatrix (fun a ↦ ⟨(rowMap a).val, hrow a⟩) colMap).det := by
   have heq : (D.sigmaMatrix * D.Vᵀ).submatrix rowMap colMap =
-      diagonal (fun a : Fin m ↦ matrixSingularValue M (rowMap a).1) *
-        D.Vᵀ.submatrix (fun a ↦ ⟨(rowMap a).1, hrow a⟩) colMap := by
+      diagonal (fun a : Fin m ↦ matrixSingularValue M (rowMap a).val) *
+        D.Vᵀ.submatrix (fun a ↦ ⟨(rowMap a).val, hrow a⟩) colMap := by
     ext a b
-    have ha : (rowMap a).1 < k := hrow a
+    have ha : (rowMap a).val < k := hrow a
     simp [diagonal_mul, hD.sigmaMatrix_mul_transpose_apply, ha]
   rw [heq, det_mul, det_diagonal]
 
@@ -508,38 +515,38 @@ of `N : Matrix (Fin r) (Fin r) ℝ` is bounded by `g a ^ 2` with `g` nonnegative
 theorem matrixSingularValue_le_sqrt_mul_col_norm {r : ℕ} (N : Matrix (Fin r) (Fin r) ℝ)
     {g : Fin r → ℝ} (hg_nn : ∀ a, 0 ≤ g a) (hg_anti : Antitone g)
     (hcol : ∀ a : Fin r, ∑ i : Fin r, N i a ^ 2 ≤ g a ^ 2) (k : Fin r) :
-    matrixSingularValue N k.1 ≤ Real.sqrt (r : ℝ) * g k := by
-  let Nleft : Matrix (Fin r) (Fin k.1) ℝ := N.submatrix id (Fin.castLE k.2.le)
-  let Ptop : Matrix (Fin k.1) (Fin r) ℝ :=
-    (1 : Matrix (Fin r) (Fin r) ℝ).submatrix (Fin.castLE k.2.le) id
+    matrixSingularValue N k.val ≤ Real.sqrt (r : ℝ) * g k := by
+  let Nleft : Matrix (Fin r) (Fin k.val) ℝ := N.submatrix id (Fin.castLE k.isLt.le)
+  let Ptop : Matrix (Fin k.val) (Fin r) ℝ :=
+    (1 : Matrix (Fin r) (Fin r) ℝ).submatrix (Fin.castLE k.isLt.le) id
   let Nk : Matrix (Fin r) (Fin r) ℝ := Nleft * Ptop
   have hNk_apply : ∀ i j : Fin r, Nk i j = if j < k then N i j else 0 := fun i j ↦ by
     simp only [Nk, Nleft, Ptop, Matrix.mul_apply, submatrix_apply, id_eq, Matrix.one_apply]
     by_cases hj : j < k
-    · rw [Finset.sum_eq_single ⟨j.1, hj⟩
+    · rw [Finset.sum_eq_single ⟨j.val, hj⟩
         (fun a _ ha ↦ by
-          have hne : Fin.castLE k.2.le a ≠ j :=
+          have hne : Fin.castLE k.isLt.le a ≠ j :=
             fun h ↦ ha (Fin.ext (by simpa using congrArg Fin.val h))
           simp [hne])
         (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp [hj]
     · simp only [hj, ↓reduceIte]
       refine Finset.sum_eq_zero fun a _ ↦ ?_
-      simp [show Fin.castLE k.2.le a ≠ j from fun h ↦ hj (h ▸ a.2)]
+      simp [show Fin.castLE k.isLt.le a ≠ j from fun h ↦ hj (h ▸ a.isLt)]
   let T : EuclideanSpace ℝ (Fin r) →L[ℝ] EuclideanSpace ℝ (Fin r) :=
     (toEuclideanLin N).toContinuousLinearMap
   let Rk : EuclideanSpace ℝ (Fin r) →L[ℝ] EuclideanSpace ℝ (Fin r) :=
     (toEuclideanLin Nk).toContinuousLinearMap
-  have hRk_rank : Rk.rank ≤ k.1 := by
+  have hRk_rank : Rk.rank ≤ k.val := by
     have hcomp : (Rk : EuclideanSpace ℝ (Fin r) →ₗ[ℝ] EuclideanSpace ℝ (Fin r)) =
         (toEuclideanLin Nleft).comp (toEuclideanLin Ptop) := by
       ext x i; simp [Rk, Nk, toEuclideanLin, toLpLin_apply, mulVec_mulVec]
     change LinearMap.rank (Rk : EuclideanSpace ℝ (Fin r) →ₗ[ℝ] EuclideanSpace ℝ (Fin r)) ≤ _
     rw [hcomp]
     refine (LinearMap.rank_comp_le_left _ _).trans ((LinearMap.rank_le_domain _).trans_eq ?_)
-    rw [← Module.finrank_eq_rank ℝ (EuclideanSpace ℝ (Fin k.1)), finrank_euclideanSpace,
+    rw [← Module.finrank_eq_rank ℝ (EuclideanSpace ℝ (Fin k.val)), finrank_euclideanSpace,
       Fintype.card_fin]
-  have hsub_le : (T.singularValue k.1 : ℝ) ≤ ‖T - Rk‖ := by
+  have hsub_le : (T.singularValue k.val : ℝ) ≤ ‖T - Rk‖ := by
     exact_mod_cast T.singularValue_le_nnnorm_sub hRk_rank
   have hTRk : T - Rk = (toEuclideanLin (N - Nk)).toContinuousLinearMap := by
     ext x i; simp [T, Rk, toEuclideanLin, toLpLin_apply]
@@ -599,7 +606,7 @@ theorem matrixSingularValue_submatrix_rows_le {p' p q : ℕ} (A : Matrix (Fin p)
 the reciprocal of the `k`-th singular value of `N`. -/
 theorem matrixSingularValue_inv_eq_inv_rev {r : ℕ} {N : Matrix (Fin r) (Fin r) ℝ}
     (hN : IsUnit N.det) (k : Fin r) :
-    matrixSingularValue N⁻¹ (Fin.rev k).1 = (matrixSingularValue N k.1)⁻¹ := by
+    matrixSingularValue N⁻¹ (Fin.rev k).val = (matrixSingularValue N k.val)⁻¹ := by
   let D := canonicalFullSVD N
   have hD : D.IsFullSVD N := isFullSVD_canonicalFullSVD N
   rcases hD with ⟨hU, hV, hs, hanti, hN_eq⟩
@@ -632,7 +639,7 @@ theorem matrixSingularValue_inv_eq_inv_rev {r : ℕ} {N : Matrix (Fin r) (Fin r)
     refine ⟨horth_perm hV, horth_perm hU, fun _ ↦ inv_nonneg.mpr (hs _), fun i j hij ↦ ?_, ?_⟩
     · have hrev : c (e (c.symm j)) ≤ c (e (c.symm i)) := by
         simp only [Fin.le_def, c, e, finCongr_apply, Fin.val_cast] at hij ⊢
-        change r - (j.1 + 1) ≤ r - (i.1 + 1); omega
+        change r - (j.val + 1) ≤ r - (i.val + 1); omega
       exact inv_anti₀ (hs_pos _) (hanti hrev)
     · have hinv_sig : Dinv.sigmaMatrix = diagonal (fun a : Fin r ↦ (D.s (c (e a)))⁻¹) := by
         ext i j
@@ -675,7 +682,7 @@ theorem matrixSingularValue_inv_eq_inv_rev {r : ℕ} {N : Matrix (Fin r) (Fin r)
         _ = N⁻¹ * (N * Dinv.eval) := by rw [hmul_one]
         _ = Dinv.eval := by rw [← Matrix.mul_assoc, nonsing_inv_mul N hN, Matrix.one_mul]
   have h1 := hDinv.matrixSingularValue_eq (c (e k))
-  have h2 : matrixSingularValue N k.1 = D.s (c k) :=
+  have h2 : matrixSingularValue N k.val = D.s (c k) :=
     (isFullSVD_canonicalFullSVD N).matrixSingularValue_eq (c k)
   simp only [Dinv, c, e, finCongr_apply, Fin.val_cast, Equiv.coe_fn_mk] at h1 h2
   rw [h1, h2]
@@ -703,9 +710,11 @@ private lemma choose_mul_choose_pos {k p q : ℕ} (hk : k ≤ min p q) :
 
 private lemma sum_sq_det_submatrix_eq_one {k q : ℕ} {Q : Matrix (Fin k) (Fin q) ℝ}
     (hQ : Q * Qᵀ = 1) : ∑ J : Fin k ↪o Fin q, (Q.submatrix id J).det ^ 2 = 1 := by
-  have hcb := det_mul_eq_sum_fin_orderEmb Q Qᵀ
-  rw [hQ, det_one] at hcb
-  refine (Finset.sum_congr rfl fun J _ ↦ ?_).trans hcb.symm
+  have hcb := det_submatrix_mul_eq_sum Q Qᵀ id id
+  rw [submatrix_id_id, hQ, det_one] at hcb
+  rw [hcb, ← Equiv.sum_comp (Set.powersetCard.ofFinEmbEquiv (n := k) (I := Fin q))]
+  refine Finset.sum_congr rfl fun J _ ↦ ?_
+  simp only [Equiv.symm_apply_apply]
   rw [← transpose_submatrix, det_transpose, sq]
 
 /-- **Cauchy–Binet submultiplicativity of maximal subdeterminants.** -/
@@ -715,17 +724,20 @@ theorem maxSubdet_mul_le (k : ℕ) {p r q : ℕ} (A : Matrix (Fin p) (Fin r) ℝ
   have hnn : 0 ≤ (r.choose k : ℝ) * maxSubdet k A * maxSubdet k B :=
     mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (maxSubdet_nonneg k A)) (maxSubdet_nonneg k B)
   refine (maxSubdet_le_iff hnn).mpr fun I J ↦ ?_
-  rw [submatrix_mul A B I id J Function.bijective_id, det_mul_eq_sum_fin_orderEmb]
+  rw [det_submatrix_mul_eq_sum A B I J]
   calc
-    |∑ K : Fin k ↪o Fin r,
-        ((A.submatrix I id).submatrix id K).det * ((B.submatrix id J).submatrix K id).det|
-        ≤ ∑ _ : Fin k ↪o Fin r, maxSubdet k A * maxSubdet k B := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun K _ ↦ ?_)
-      rw [abs_mul, submatrix_submatrix, submatrix_submatrix]
+    |∑ T : Set.powersetCard (Fin r) k,
+        (A.submatrix I (Set.powersetCard.ofFinEmbEquiv.symm T)).det *
+          (B.submatrix (Set.powersetCard.ofFinEmbEquiv.symm T) J).det|
+        ≤ ∑ _ : Set.powersetCard (Fin r) k, maxSubdet k A * maxSubdet k B := by
+      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun T _ ↦ ?_)
+      rw [abs_mul]
       exact mul_le_mul (abs_det_submatrix_le_maxSubdet A _ _)
         (abs_det_submatrix_le_maxSubdet B _ _) (abs_nonneg _) (maxSubdet_nonneg k A)
     _ = (r.choose k : ℝ) * maxSubdet k A * maxSubdet k B := by
-      rw [Finset.sum_const, Finset.card_univ, card_fin_orderEmb, nsmul_eq_mul, mul_assoc]
+      rw [Finset.sum_const, Finset.card_univ,
+        ← Fintype.card_congr Set.powersetCard.ofFinEmbEquiv, card_fin_orderEmb,
+        nsmul_eq_mul, mul_assoc]
 
 /-- Every generalized `k × k` submatrix of `U ∈ orthogonalGroup (Fin p) ℝ` has `|det| ≤ 1`. -/
 theorem abs_det_submatrix_le_one_of_mem_orthogonalGroup {p k : ℕ} {U : Matrix (Fin p) (Fin p) ℝ}
@@ -840,7 +852,7 @@ theorem inv_choose_mul_prefixMaxSubdet_le_orthogonal_mul (l : ℕ) {k p q : ℕ}
   exact inv_choose_mul_maxSubdet_le_orthogonal_mul hk hU _
 
 private lemma val_le_of_strictMono_fin {k n : ℕ} {f : Fin k → Fin n} (hf : StrictMono f) :
-    ∀ a : Fin k, a.1 ≤ (f a).1 := by
+    ∀ a : Fin k, a.val ≤ (f a).val := by
   intro ⟨a, ha⟩
   induction a with
   | zero => exact Nat.zero_le _
@@ -850,8 +862,8 @@ private lemma val_le_of_strictMono_fin {k n : ℕ} {f : Fin k → Fin n} (hf : S
 
 private lemma perm_eq_one_of_strictMono {k : ℕ} {σ : Equiv.Perm (Fin k)} (hσ : StrictMono σ) :
     σ = 1 := by
-  have hsum : ∑ a : Fin k, a.1 = ∑ a : Fin k, (σ a).1 :=
-    (Equiv.sum_comp σ fun x : Fin k ↦ x.1).symm
+  have hsum : ∑ a : Fin k, a.val = ∑ a : Fin k, (σ a).val :=
+    (Equiv.sum_comp σ fun x : Fin k ↦ x.val).symm
   have hall := (Finset.sum_eq_sum_iff_of_le (fun a _ ↦ val_le_of_strictMono_fin hσ a)).mp hsum
   ext a; exact (hall a (Finset.mem_univ a)).symm
 
@@ -866,7 +878,7 @@ theorem FullSVD.maxSubdet_sigmaMatrix {p q k : ℕ} (D : FullSVD p q) (hs : ∀ 
     simp only [submatrix_apply]
     have hvanish : ∀ σ : Equiv.Perm (Fin k), σ ≠ 1 →
         Equiv.Perm.sign σ • ∏ a : Fin k, D.sigmaMatrix (I (σ a)) (J a) = 0 := fun σ hne ↦ by
-      have hex : ∃ a : Fin k, (I (σ a)).1 ≠ (J a).1 := by
+      have hex : ∃ a : Fin k, (I (σ a)).val ≠ (J a).val := by
         by_contra hall; push Not at hall; apply hne
         refine perm_eq_one_of_strictMono fun a b hab ↦ I.lt_iff_lt.mp (Fin.lt_def.mpr ?_)
         rw [hall a, hall b]; exact J.strictMono hab
@@ -876,9 +888,10 @@ theorem FullSVD.maxSubdet_sigmaMatrix {p q k : ℕ} (D : FullSVD p q) (hs : ∀ 
     rw [Finset.sum_eq_single 1 (fun σ _ hne ↦ hvanish σ hne)
       (fun h ↦ absurd (Finset.mem_univ _) h), Equiv.Perm.sign_one, one_smul]
     simp only [Equiv.Perm.coe_one, id_eq]
-    by_cases heq : ∀ a : Fin k, (I a).1 = (J a).1
+    by_cases heq : ∀ a : Fin k, (I a).val = (J a).val
     · have hterm : ∀ a : Fin k,
-          D.sigmaMatrix (I a) (J a) = D.s ⟨(I a).1, Nat.lt_min.2 ⟨(I a).2, heq a ▸ (J a).2⟩⟩ :=
+          D.sigmaMatrix (I a) (J a) =
+              D.s ⟨(I a).val, Nat.lt_min.2 ⟨(I a).isLt, heq a ▸ (J a).isLt⟩⟩ :=
         fun a ↦ by simp [FullSVD.sigmaMatrix_apply, heq a]
       rw [Finset.prod_congr rfl fun a _ ↦ hterm a,
         abs_of_nonneg (Finset.prod_nonneg fun _ _ ↦ hs _)]
@@ -1116,14 +1129,14 @@ private lemma snocSuccAbovePerm_castSucc {m : ℕ} (j₀ : Fin (m + 1)) (i : Fin
 
 private def liftPermCastLE {m q : ℕ} (hmq : m ≤ q) (τ : Equiv.Perm (Fin m)) :
     Equiv.Perm (Fin q) :=
-  { toFun := fun j ↦ if hj : j.1 < m then Fin.castLE hmq (τ ⟨j.1, hj⟩) else j
-    invFun := fun j ↦ if hj : j.1 < m then Fin.castLE hmq (τ.symm ⟨j.1, hj⟩) else j
-    left_inv := fun j ↦ by by_cases hj : j.1 < m <;> simp [hj]
-    right_inv := fun j ↦ by by_cases hj : j.1 < m <;> simp [hj] }
+  { toFun := fun j ↦ if hj : j.val < m then Fin.castLE hmq (τ ⟨j.val, hj⟩) else j
+    invFun := fun j ↦ if hj : j.val < m then Fin.castLE hmq (τ.symm ⟨j.val, hj⟩) else j
+    left_inv := fun j ↦ by by_cases hj : j.val < m <;> simp [hj]
+    right_inv := fun j ↦ by by_cases hj : j.val < m <;> simp [hj] }
 
 private lemma liftPermCastLE_apply_castLE {m q : ℕ} (hmq : m ≤ q) (τ : Equiv.Perm (Fin m))
     (a : Fin m) : liftPermCastLE hmq τ (Fin.castLE hmq a) = Fin.castLE hmq (τ a) := by
-  simp [liftPermCastLE, a.2]
+  simp [liftPermCastLE, a.isLt]
 
 private lemma exists_perm_extending_orderEmb {m q : ℕ} (hmq : m ≤ q) (J : Fin m ↪o Fin q) :
     ∃ π : Equiv.Perm (Fin q), ∀ a : Fin m, π (Fin.castLE hmq a) = J a := by
@@ -1133,23 +1146,23 @@ private lemma exists_perm_extending_orderEmb {m q : ℕ} (hmq : m ≤ q) (J : Fi
       Finset.card_univ, Fintype.card_fin]
   let Kc : Fin (q - m) ↪o Fin q := sᶜ.orderEmbOfFin hs
   let f : Fin q → Fin q := fun j ↦
-    if hj : j.1 < m then J ⟨j.1, hj⟩ else Kc ⟨j.1 - m, by omega⟩
+    if hj : j.val < m then J ⟨j.val, hj⟩ else Kc ⟨j.val - m, by omega⟩
   have hf : Function.Injective f := fun a b hab ↦ by
-    by_cases ha : a.1 < m <;> by_cases hb : b.1 < m
+    by_cases ha : a.val < m <;> by_cases hb : b.val < m
     · simp only [f, ha, hb, ↓reduceDIte] at hab
       exact Fin.ext (congrArg (Fin.val : Fin m → ℕ) (J.injective hab))
     · simp only [f, ha, hb, ↓reduceDIte] at hab
-      exact False.elim ((Finset.mem_compl.mp (sᶜ.orderEmbOfFin_mem hs ⟨b.1 - m, by omega⟩))
-        (hab ▸ Finset.mem_image_of_mem J (Finset.mem_univ (⟨a.1, ha⟩ : Fin m))))
+      exact False.elim ((Finset.mem_compl.mp (sᶜ.orderEmbOfFin_mem hs ⟨b.val - m, by omega⟩))
+        (hab ▸ Finset.mem_image_of_mem J (Finset.mem_univ (⟨a.val, ha⟩ : Fin m))))
     · simp only [f, ha, hb, ↓reduceDIte] at hab
-      exact False.elim ((Finset.mem_compl.mp (sᶜ.orderEmbOfFin_mem hs ⟨a.1 - m, by omega⟩))
-        (hab.symm ▸ Finset.mem_image_of_mem J (Finset.mem_univ (⟨b.1, hb⟩ : Fin m))))
+      exact False.elim ((Finset.mem_compl.mp (sᶜ.orderEmbOfFin_mem hs ⟨a.val - m, by omega⟩))
+        (hab.symm ▸ Finset.mem_image_of_mem J (Finset.mem_univ (⟨b.val, hb⟩ : Fin m))))
     · simp only [f, ha, hb, ↓reduceDIte] at hab
       have heq := congrArg (Fin.val : Fin (q - m) → ℕ) (Kc.injective hab)
       exact Fin.ext (by simp only at heq; omega)
   refine ⟨Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf, rfl⟩),
     fun a ↦ ?_⟩
-  change f (Fin.castLE hmq a) = J a; simp [f, a.2]
+  change f (Fin.castLE hmq a) = J a; simp [f, a.isLt]
 
 /-- **Iterative Laplace column-pivoting theorem.** Every `A : Matrix (Fin m) (Fin m) ℝ` with
 `|A i j| ≤ 1` admits a column permutation `τ` whose leading `k × k` minor has modulus at least
@@ -1251,7 +1264,7 @@ theorem exists_pos_forall_exists_col_perm_prefixMaxSubdet_ge (p q : ℕ) :
           submatrix_apply, id_eq, Function.comp_apply, hπ_eq]
         congr 2
       · intro c _ hc
-        simp [FullSVD.sigmaMatrix_apply, show i.1 ≠ c.1 from fun h ↦ hc (Fin.ext h.symm)]
+        simp [FullSVD.sigmaMatrix_apply, show i.val ≠ c.val from fun h ↦ hc (Fin.ext h.symm)]
       · exact fun h ↦ absurd (Finset.mem_univ _) h
     have hN_det : |((N.submatrix id π).submatrix (Fin.castLE hkp) (Fin.castLE hkq)).det| ≥
         ((q.choose m : ℝ) * (m.factorial : ℝ))⁻¹ *

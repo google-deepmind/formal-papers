@@ -40,6 +40,11 @@ deduces the universal existence of de Bruijn sequences of every order `n : ℕ`.
   `List.not_isDeBruijnSequence_constant`, `List.isUniversalCycleFor_zero_zero_one_one`,
   `List.isUniversalWordFor_zero_zero_one_one_zero`:
   concrete positive and negative witnesses on `Fin 2` and `Fin 3`.
+
+## References
+
+* Sergey Kitaev, Dun Qiu, *On a family of universal cycles for multi-dimensional permutations*,
+  arXiv:2408.05984 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,15 +103,15 @@ has length `S.card + n - 1` and its `S.card` consecutive linear length-`n` windo
 `S`. -/
 def IsUniversalWordFor (S : Finset (List α)) (n : ℕ) (u : List α) : Prop :=
   (∀ w ∈ S, w.length = n) ∧ u.length = S.card + n - 1 ∧ 0 < S.card ∧
-    ∃ h : ∀ i : Fin S.card, (u.drop i.1).take n ∈ S,
-      Function.Bijective (fun i : Fin S.card ↦ (⟨(u.drop i.1).take n, h i⟩ : S))
+    ∃ h : ∀ i : Fin S.card, (u.drop i.val).take n ∈ S,
+      Function.Bijective (fun i : Fin S.card ↦ (⟨(u.drop i.val).take n, h i⟩ : S))
 
 /-- Definitional unfolding of `List.IsUniversalWordFor`. -/
 lemma isUniversalWordFor_def (S : Finset (List α)) (n : ℕ) (u : List α) :
     u.IsUniversalWordFor S n =
       ((∀ w ∈ S, w.length = n) ∧ u.length = S.card + n - 1 ∧ 0 < S.card ∧
-        ∃ h : ∀ i : Fin S.card, (u.drop i.1).take n ∈ S,
-          Function.Bijective (fun i : Fin S.card ↦ (⟨(u.drop i.1).take n, h i⟩ : S))) :=
+        ∃ h : ∀ i : Fin S.card, (u.drop i.val).take n ∈ S,
+          Function.Bijective (fun i : Fin S.card ↦ (⟨(u.drop i.val).take n, h i⟩ : S))) :=
   rfl
 
 /-- Characterization of `List.IsUniversalWordFor`. -/
@@ -114,23 +119,23 @@ lemma isUniversalWordFor_def (S : Finset (List α)) (n : ℕ) (u : List α) :
 theorem isUniversalWordFor_iff {S : Finset (List α)} {n : ℕ} {u : List α} :
     u.IsUniversalWordFor S n ↔
       (∀ w ∈ S, w.length = n) ∧ u.length = S.card + n - 1 ∧ 0 < S.card ∧
-        ∃ h : ∀ i : Fin S.card, (u.drop i.1).take n ∈ S,
-          Function.Bijective (fun i : Fin S.card ↦ (⟨(u.drop i.1).take n, h i⟩ : S)) :=
+        ∃ h : ∀ i : Fin S.card, (u.drop i.val).take n ∈ S,
+          Function.Bijective (fun i : Fin S.card ↦ (⟨(u.drop i.val).take n, h i⟩ : S)) :=
   Iff.rfl
 
 /-- A word `u` is a **universal cycle** for a nonempty finite set `S` of length-`n` words if
 `u.length = S.card` and its `u.length` cyclic length-`n` sliding factors biject onto `S`. -/
 def IsUniversalCycleFor (S : Finset (List α)) (n : ℕ) (u : List α) : Prop :=
   (∀ w ∈ S, w.length = n) ∧ u.length = S.card ∧ 0 < S.card ∧
-    ∃ h : ∀ i : Fin u.length, u.cyclicFactor i.1 n ∈ S,
-      Function.Bijective (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.1 n, h i⟩ : S))
+    ∃ h : ∀ i : Fin u.length, u.cyclicFactor i.val n ∈ S,
+      Function.Bijective (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.val n, h i⟩ : S))
 
 /-- Definitional unfolding of `List.IsUniversalCycleFor`. -/
 lemma isUniversalCycleFor_def (S : Finset (List α)) (n : ℕ) (u : List α) :
     u.IsUniversalCycleFor S n =
       ((∀ w ∈ S, w.length = n) ∧ u.length = S.card ∧ 0 < S.card ∧
-        ∃ h : ∀ i : Fin u.length, u.cyclicFactor i.1 n ∈ S,
-          Function.Bijective (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.1 n, h i⟩ : S))) :=
+        ∃ h : ∀ i : Fin u.length, u.cyclicFactor i.val n ∈ S,
+          Function.Bijective (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.val n, h i⟩ : S))) :=
   rfl
 
 /-- Characterization of `List.IsUniversalCycleFor`. -/
@@ -138,8 +143,8 @@ lemma isUniversalCycleFor_def (S : Finset (List α)) (n : ℕ) (u : List α) :
 theorem isUniversalCycleFor_iff {S : Finset (List α)} {n : ℕ} {u : List α} :
     u.IsUniversalCycleFor S n ↔
       (∀ w ∈ S, w.length = n) ∧ u.length = S.card ∧ 0 < S.card ∧
-        ∃ h : ∀ i : Fin u.length, u.cyclicFactor i.1 n ∈ S,
-          Function.Bijective (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.1 n, h i⟩ : S)) :=
+        ∃ h : ∀ i : Fin u.length, u.cyclicFactor i.val n ∈ S,
+          Function.Bijective (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.val n, h i⟩ : S)) :=
   Iff.rfl
 
 /-- Unwrapping a universal cycle `u` for a set `S` of words of length `n ≥ 1` into the cyclic
@@ -163,17 +168,17 @@ theorem IsUniversalCycleFor.isUniversalWordFor_cyclicFactor {S : Finset (List α
       congr 1
       simp
   refine ⟨hw, hw_lin_len, hScard, fun i ↦ ?_, ?_⟩
-  · rw [hwin i.1 i.2]
-    exact hmem ⟨i.1, by omega⟩
+  · rw [hwin i.val i.isLt]
+    exact hmem ⟨i.val, by omega⟩
   · have hcomp :
         (fun i : Fin S.card ↦
-          (⟨(w_lin.drop i.1).take n,
-            by rw [hwin i.1 i.2]; exact hmem ⟨i.1, by omega⟩⟩ : S)) =
-        (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.1 n, hmem i⟩ : S)) ∘
+          (⟨(w_lin.drop i.val).take n,
+            by rw [hwin i.val i.isLt]; exact hmem ⟨i.val, by omega⟩⟩ : S)) =
+        (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.val n, hmem i⟩ : S)) ∘
           (finCongr hulen.symm) := by
       funext i
       apply Subtype.ext
-      exact hwin i.1 i.2
+      exact hwin i.val i.isLt
     rw [hcomp]
     exact hbij.comp (finCongr hulen.symm).bijective
 
@@ -183,7 +188,7 @@ biject onto all `n`-tuples `Fin n → α`. -/
 def IsDeBruijnSequence (α : Type*) [Fintype α] (n : ℕ) (u : List α) : Prop :=
   u.length = Fintype.card α ^ n ∧ ∃ hu : 0 < u.length,
     Function.Bijective
-      (fun i : Fin u.length ↦ (fun j : Fin n ↦ u[(i.1 + j.1) % u.length]'(Nat.mod_lt _ hu)))
+      (fun i : Fin u.length ↦ (fun j : Fin n ↦ u[(i.val + j.val) % u.length]'(Nat.mod_lt _ hu)))
 
 /-- Definitional unfolding of `List.IsDeBruijnSequence`. -/
 lemma isDeBruijnSequence_def (α : Type*) [Fintype α] (n : ℕ) (u : List α) :
@@ -191,7 +196,7 @@ lemma isDeBruijnSequence_def (α : Type*) [Fintype α] (n : ℕ) (u : List α) :
       (u.length = Fintype.card α ^ n ∧ ∃ hu : 0 < u.length,
         Function.Bijective
           (fun i : Fin u.length ↦
-            (fun j : Fin n ↦ u[(i.1 + j.1) % u.length]'(Nat.mod_lt _ hu)))) :=
+            (fun j : Fin n ↦ u[(i.val + j.val) % u.length]'(Nat.mod_lt _ hu)))) :=
   rfl
 
 /-- Characterization of `List.IsDeBruijnSequence`. -/
@@ -201,7 +206,7 @@ theorem isDeBruijnSequence_iff {α : Type*} [Fintype α] {n : ℕ} {u : List α}
       u.length = Fintype.card α ^ n ∧ ∃ hu : 0 < u.length,
         Function.Bijective
           (fun i : Fin u.length ↦
-            (fun j : Fin n ↦ u[(i.1 + j.1) % u.length]'(Nat.mod_lt _ hu))) :=
+            (fun j : Fin n ↦ u[(i.val + j.val) % u.length]'(Nat.mod_lt _ hu))) :=
   Iff.rfl
 
 /-- A word `u` is a de Bruijn sequence of order `n` over `α` if and only if it is a universal
@@ -221,30 +226,30 @@ theorem isDeBruijnSequence_iff_isUniversalCycleFor (α : Type*) [Fintype α] [De
     exact List.length_ofFn
   let e : (Fin n → α) ≃ S :=
     { toFun := fun f ↦ ⟨List.ofFn f, Finset.mem_image_of_mem _ (Finset.mem_univ f)⟩
-      invFun := fun s ↦ fun j ↦ s.1[j.1]'(by rw [hw_len s.1 s.2]; exact j.2)
+      invFun := fun s ↦ fun j ↦ s.val[j.val]'(by rw [hw_len s.val s.property]; exact j.isLt)
       left_inv := fun f ↦ funext fun j ↦ by simp
       right_inv := fun s ↦ Subtype.ext (List.ext_getElem
-        (by simp [hw_len s.1 s.2]) fun j hj₁ hj₂ ↦ by simp) }
+        (by simp [hw_len s.val s.property]) fun j hj₁ hj₂ ↦ by simp) }
   have hfactor_eq : ∀ (hu : 0 < u.length) (i : Fin u.length),
-      u.cyclicFactor i.1 n =
-        List.ofFn (fun j : Fin n ↦ u[(i.1 + j.1) % u.length]'(Nat.mod_lt _ hu)) := by
+      u.cyclicFactor i.val n =
+        List.ofFn (fun j : Fin n ↦ u[(i.val + j.val) % u.length]'(Nat.mod_lt _ hu)) := by
     intro hu i
     apply List.ext_getElem
     · simp [hu]
     · intro j hj₁ hj₂
       rw [length_cyclicFactor u hu] at hj₁
-      rw [getElem_cyclicFactor u hu i.1 n j hj₁, List.getElem_ofFn]
+      rw [getElem_cyclicFactor u hu i.val n j hj₁, List.getElem_ofFn]
   constructor
   · rintro ⟨hulen, hu, hbij⟩
-    have hmem : ∀ i : Fin u.length, u.cyclicFactor i.1 n ∈ S := by
+    have hmem : ∀ i : Fin u.length, u.cyclicFactor i.val n ∈ S := by
       intro i
       rw [hfactor_eq hu i]
       exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
     refine ⟨hw_len, hulen.trans hScard.symm, by rw [hScard, ← hulen]; exact hu, hmem, ?_⟩
     have hcomp :
-        (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.1 n, hmem i⟩ : S)) =
+        (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.val n, hmem i⟩ : S)) =
         e ∘ (fun i : Fin u.length ↦
-          (fun j : Fin n ↦ u[(i.1 + j.1) % u.length]'(Nat.mod_lt _ hu))) := by
+          (fun j : Fin n ↦ u[(i.val + j.val) % u.length]'(Nat.mod_lt _ hu))) := by
       funext i
       apply Subtype.ext
       exact hfactor_eq hu i
@@ -255,8 +260,8 @@ theorem isDeBruijnSequence_iff_isUniversalCycleFor (α : Type*) [Fintype α] [De
     refine ⟨hulen.trans hScard, hu, ?_⟩
     have hcomp :
         e ∘ (fun i : Fin u.length ↦
-          (fun j : Fin n ↦ u[(i.1 + j.1) % u.length]'(Nat.mod_lt _ hu))) =
-        (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.1 n, hmem i⟩ : S)) := by
+          (fun j : Fin n ↦ u[(i.val + j.val) % u.length]'(Nat.mod_lt _ hu))) =
+        (fun i : Fin u.length ↦ (⟨u.cyclicFactor i.val n, hmem i⟩ : S)) := by
       funext i
       apply Subtype.ext
       exact (hfactor_eq hu i).symm
@@ -328,7 +333,7 @@ lemma deBruijnDigraphSuccIsoLineDigraph_apply {k : ℕ} (hk : 1 ≤ k)
 @[simp]
 lemma deBruijnDigraphSuccIsoLineDigraph_symm_apply {k : ℕ} (hk : 1 ≤ k)
     (w : DeBruijnVertex α (k + 1)) :
-    ((deBruijnDigraphSuccIsoLineDigraph α hk).symm w).1 =
+    ((deBruijnDigraphSuccIsoLineDigraph α hk).symm w).val =
       (DeBruijnVertex.mk (w.val.take k) (List.length_take_of_le (by rw [w.length_val]; omega)),
        DeBruijnVertex.mk (w.val.drop 1) (by simp [w.length_val])) :=
   rfl
@@ -573,16 +578,16 @@ theorem exists_isDeBruijnSequence (α : Type*) [Fintype α] [Nonempty α] (n : �
     refine ⟨u, hulen.trans hN, hu_pos, ?_⟩
     have hmap :
         (fun i : Fin u.length ↦
-          (fun j : Fin n ↦ u[(i.1 + j.1) % u.length]'(Nat.mod_lt _ hu_pos))) =
+          (fun j : Fin n ↦ u[(i.val + j.val) % u.length]'(Nat.mod_lt _ hu_pos))) =
         (DeBruijnVertex.equivTuple α n) ∘ ψ ∘ (ZMod.finEquiv N) ∘ (finCongr hulen) := by
       funext i j
       simp only [Function.comp_apply, DeBruijnVertex.equivTuple_apply, hu_mod]
-      have hcast : ZMod.finEquiv N (finCongr hulen i) = (i.1 : ZMod N) := by
+      have hcast : ZMod.finEquiv N (finCongr hulen i) = (i.val : ZMod N) := by
         apply ZMod.val_injective N
         rw [val_zmod_finEquiv, ZMod.val_natCast_of_lt (by omega)]
         rfl
       rw [hcast, Nat.cast_add]
-      exact (hshift j.1 j.2 (i.1 : ZMod N)).symm
+      exact (hshift j.val j.isLt (i.val : ZMod N)).symm
     rw [hmap]
     exact (DeBruijnVertex.equivTuple α n).bijective.comp
       (ψ.bijective.comp ((ZMod.finEquiv N).bijective.comp (finCongr hulen).bijective))

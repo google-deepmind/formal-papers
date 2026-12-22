@@ -54,6 +54,11 @@ harmonic Bernstein and harmonic moment transforms of finite Borel measures on `u
   `HarmonicMoment.harmonicBernsteinTransform_add_half_le_two_mul`,
   `HarmonicMoment.differentiableOn_harmonicMomentTransform`,
   `HarmonicMoment.continuousOn_harmonicMomentTransform`
+
+## References
+
+* Yuerang Li, Zipeng Wang, *On the converse of the Shimorin--Peláez--Rättyä--Wick theorem*,
+  arXiv:2604.10464 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -494,10 +499,10 @@ theorem integrable_harmonicBernsteinKernel (ν : Measure unitInterval) [IsFinite
     {s : ℝ} (hs : 0 ≤ s) :
     Integrable (fun t : unitInterval ↦ harmonicBernsteinKernel s (t : ℝ)) ν := by
   refine (integrable_const (max s 1)).mono'
-    ((measurable_harmonicBernsteinKernel s).comp measurable_subtype_coe).aestronglyMeasurable
+    ((measurable_harmonicBernsteinKernel s).comp measurable_subtypeVal).aestronglyMeasurable
     (.of_forall fun t ↦ ?_)
-  rw [Real.norm_of_nonneg (harmonicBernsteinKernel_nonneg hs t.2)]
-  exact harmonicBernsteinKernel_le_of_mem_Icc t.2
+  rw [Real.norm_of_nonneg (harmonicBernsteinKernel_nonneg hs t.property)]
+  exact harmonicBernsteinKernel_le_of_mem_Icc t.property
 
 /-- For any finite Borel measure `ν` on `unitInterval` and `z : ℂ` with `0 ≤ z.re`, the complex
 harmonic moment kernel is `ν`-integrable. -/
@@ -505,8 +510,8 @@ theorem integrable_harmonicMomentKernel (ν : Measure unitInterval) [IsFiniteMea
     {z : ℂ} (hz : 0 ≤ z.re) :
     Integrable (fun t : unitInterval ↦ harmonicMomentKernel z (t : ℝ)) ν := by
   refine (integrable_const ‖z + 1‖).mono'
-    ((measurable_harmonicMomentKernel z).comp measurable_subtype_coe).aestronglyMeasurable
-    (.of_forall fun t ↦ norm_harmonicMomentKernel_le hz t.2)
+    ((measurable_harmonicMomentKernel z).comp measurable_subtypeVal).aestronglyMeasurable
+    (.of_forall fun t ↦ norm_harmonicMomentKernel_le hz t.property)
 
 /-- Real-to-complex bridge: for `s ≥ 0`, `harmonicMomentTransform ν (s : ℂ)` is the coercion of
 `harmonicBernsteinTransform ν (s + 1)`. -/
@@ -517,7 +522,7 @@ theorem harmonicMomentTransform_ofReal (ν : Measure unitInterval) [IsFiniteMeas
   have heq : (fun t : unitInterval ↦ harmonicMomentKernel (s : ℂ) (t : ℝ)) =
       fun t : unitInterval ↦ Complex.ofRealCLM (harmonicBernsteinKernel (s + 1) (t : ℝ)) := by
     ext t
-    exact harmonicMomentKernel_ofReal s t.2
+    exact harmonicMomentKernel_ofReal s t.property
   rw [heq, Complex.ofRealCLM.integral_comp_comm
     (integrable_harmonicBernsteinKernel ν (by linarith))]
   rfl
@@ -565,7 +570,7 @@ theorem harmonicBernsteinTransform_natCast_add_one (ν : Measure unitInterval) [
   rw [harmonicBernsteinTransform_def]
   simp_rw [harmonicBernsteinKernel_natCast_add_one]
   exact integral_finsetSum _ fun k _ ↦
-    (continuous_subtype_val.pow k).integrable_of_hasCompactSupport
+    (continuous_subtypeVal.pow k).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
 
 /-- At `z = (n : ℂ)` (`n : ℕ`), `harmonicMomentTransform ν (n : ℂ)` equals the `n`-th harmonic
@@ -576,7 +581,7 @@ theorem harmonicMomentTransform_natCast (ν : Measure unitInterval) [IsFiniteMea
   rw [harmonicMomentTransform_def]
   simp_rw [harmonicMomentKernel_natCast]
   exact integral_finsetSum _ fun k _ ↦
-    ((Complex.continuous_ofReal.comp continuous_subtype_val).pow k).integrable_of_hasCompactSupport
+    ((Complex.continuous_ofReal.comp continuous_subtypeVal).pow k).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
 
 /-- Evaluating `harmonicBernsteinTransform` on a Dirac point mass recovers
@@ -608,8 +613,8 @@ theorem harmonicLevyMeasure_def (ν : Measure unitInterval) :
 
 private lemma unitInterval_interior_measurableSet :
     MeasurableSet {t : unitInterval | 0 < (t : ℝ) ∧ (t : ℝ) < 1} :=
-  (isOpen_lt continuous_const continuous_subtype_val).measurableSet.inter
-    (isOpen_lt continuous_subtype_val continuous_const).measurableSet
+  (isOpen_lt continuous_const continuous_subtypeVal).measurableSet.inter
+    (isOpen_lt continuous_subtypeVal continuous_const).measurableSet
 
 private lemma min_one_neg_log_div_le_two {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     min 1 (-Real.log t) / (1 - t) ≤ 2 := by
@@ -639,9 +644,9 @@ theorem isBernsteinLevyMeasure_harmonicLevyMeasure (ν : Measure unitInterval) [
   let w : unitInterval → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (1 - (t : ℝ))⁻¹
   have hU_meas : MeasurableSet U := unitInterval_interior_measurableSet
   have hφ_meas : Measurable φ :=
-    measurable_real_toNNReal.comp (Real.measurable_log.comp measurable_subtype_coe).neg
+    measurable_real_toNNReal.comp (Real.measurable_log.comp measurable_subtypeVal).neg
   have hw_meas : Measurable w :=
-    ENNReal.measurable_ofReal.comp ((measurable_const.sub measurable_subtype_coe).inv)
+    ENNReal.measurable_ofReal.comp ((measurable_const.sub measurable_subtypeVal).inv)
   rw [isBernsteinLevyMeasure_iff, harmonicLevyMeasure_def]
   constructor
   · rw [Measure.map_apply hφ_meas (measurableSet_singleton 0),
@@ -697,9 +702,9 @@ theorem harmonicBernsteinTransform_eq_bernsteinLevyKhintchineExponent (ν : Meas
   let w : unitInterval → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (1 - (t : ℝ))⁻¹
   have hU_meas : MeasurableSet U := unitInterval_interior_measurableSet
   have hφ_meas : Measurable φ :=
-    measurable_real_toNNReal.comp (Real.measurable_log.comp measurable_subtype_coe).neg
+    measurable_real_toNNReal.comp (Real.measurable_log.comp measurable_subtypeVal).neg
   have hw_meas : Measurable w :=
-    ENNReal.measurable_ofReal.comp ((measurable_const.sub measurable_subtype_coe).inv)
+    ENNReal.measurable_ofReal.comp ((measurable_const.sub measurable_subtypeVal).inv)
   have hdisj01 : Disjoint ({(0 : unitInterval)} : Set unitInterval) {(1 : unitInterval)} := by
     simp
   have hdisj01U : Disjoint ({(0 : unitInterval), (1 : unitInterval)} : Set unitInterval) U := by
@@ -714,7 +719,7 @@ theorem harmonicBernsteinTransform_eq_bernsteinLevyKhintchineExponent (ν : Meas
     · exact Or.inl (Or.inl (Subtype.ext h0))
     · rcases eq_or_ne (t : ℝ) 1 with h1 | h1
       · exact Or.inl (Or.inr (Subtype.ext h1))
-      · exact Or.inr ⟨lt_of_le_of_ne t.2.1 (Ne.symm h0), lt_of_le_of_ne t.2.2 h1⟩
+      · exact Or.inr ⟨lt_of_le_of_ne t.property.1 (Ne.symm h0), lt_of_le_of_ne t.property.2 h1⟩
   have hdecomp : ν = ν.restrict {0} + ν.restrict {1} + ν.restrict U := by
     have h01 : ν.restrict {(0 : unitInterval), 1} = ν.restrict {0} + ν.restrict {1} := by
       rw [← Set.singleton_union]
@@ -831,30 +836,30 @@ theorem differentiableOn_harmonicMomentTransform (ν : Measure unitInterval)
     linarith [(abs_le.mp (hre.trans hlt.le)).1]
   have hF'_meas : Measurable (F' z₀) := by
     dsimp [F']
-    refine Measurable.ite (measurableSet_singleton (1 : ℝ) |>.preimage measurable_subtype_coe)
+    refine Measurable.ite (measurableSet_singleton (1 : ℝ) |>.preimage measurable_subtypeVal)
       measurable_const ?_
-    refine Measurable.ite (measurableSet_singleton (0 : ℝ) |>.preimage measurable_subtype_coe)
+    refine Measurable.ite (measurableSet_singleton (0 : ℝ) |>.preimage measurable_subtypeVal)
       measurable_const ?_
     exact ((Complex.continuous_ofReal.measurable.comp
-      (Real.measurable_log.comp measurable_subtype_coe)).mul
-      ((Complex.continuous_ofReal.measurable.comp measurable_subtype_coe).pow_const
+      (Real.measurable_log.comp measurable_subtypeVal)).mul
+      ((Complex.continuous_ofReal.measurable.comp measurable_subtypeVal).pow_const
         (z₀ + 1))).neg.div
-      (measurable_const.sub (Complex.continuous_ofReal.measurable.comp measurable_subtype_coe))
+      (measurable_const.sub (Complex.continuous_ofReal.measurable.comp measurable_subtypeVal))
   have hd := hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := ν) (F := fun w (t : unitInterval) ↦ harmonicMomentKernel w (t : ℝ))
     (F' := F') (bound := fun _ : unitInterval ↦ (1 : ℝ)) (Metric.ball_mem_nhds z₀ hz₀_pos)
     (.of_forall fun w ↦
-      ((measurable_harmonicMomentKernel w).comp measurable_subtype_coe).aestronglyMeasurable)
+      ((measurable_harmonicMomentKernel w).comp measurable_subtypeVal).aestronglyMeasurable)
     (integrable_harmonicMomentKernel ν hz₀_pos.le)
     hF'_meas.aestronglyMeasurable
     (.of_forall fun t w hw ↦ by
-      have hhas := hasDerivAt_harmonicMomentKernel t.2 w
+      have hhas := hasDerivAt_harmonicMomentKernel t.property w
       have hderiv_eq : F' w t = deriv (fun v : ℂ ↦ harmonicMomentKernel v (t : ℝ)) w :=
         hhas.deriv.symm
       rw [hderiv_eq]
-      exact norm_deriv_harmonicMomentKernel_le t.2 (hball_re w hw))
+      exact norm_deriv_harmonicMomentKernel_le t.property (hball_re w hw))
     (integrable_const (1 : ℝ))
-    (.of_forall fun t w _ ↦ hasDerivAt_harmonicMomentKernel t.2 w)
+    (.of_forall fun t w _ ↦ hasDerivAt_harmonicMomentKernel t.property w)
   have heq : (fun w : ℂ ↦ ∫ t : unitInterval, harmonicMomentKernel w (t : ℝ) ∂ν) =
       harmonicMomentTransform ν := funext (fun w ↦ (harmonicMomentTransform_def ν w).symm)
   rw [heq] at hd
@@ -872,7 +877,7 @@ theorem continuousOn_harmonicMomentTransform (ν : Measure unitInterval) [IsFini
     (F := fun z (t : unitInterval) ↦ harmonicMomentKernel z (t : ℝ))
     (bound := fun _ : unitInterval ↦ ‖z₀ + 1‖ + 1) ?_ ?_ (integrable_const _) ?_
   · exact .of_forall fun z ↦
-      ((measurable_harmonicMomentKernel z).comp measurable_subtype_coe).aestronglyMeasurable
+      ((measurable_harmonicMomentKernel z).comp measurable_subtypeVal).aestronglyMeasurable
   · filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds z₀ one_pos),
       self_mem_nhdsWithin] with z hz_ball hz_re
     refine .of_forall fun t ↦ ?_
@@ -880,7 +885,7 @@ theorem continuousOn_harmonicMomentTransform (ν : Measure unitInterval) [IsFini
       have hsub : z + 1 = (z₀ + 1) + (z - z₀) := by ring
       rw [hsub]
       exact (norm_add_le _ _).trans (by linarith [Metric.mem_ball.mp hz_ball, dist_eq_norm z z₀])
-    exact (norm_harmonicMomentKernel_le hz_re t.2).trans hz_norm
+    exact (norm_harmonicMomentKernel_le hz_re t.property).trans hz_norm
   · refine .of_forall fun t ↦ ?_
     exact (continuous_harmonicMomentKernel_left (t : ℝ)).continuousWithinAt
 

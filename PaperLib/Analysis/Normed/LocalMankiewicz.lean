@@ -65,6 +65,11 @@ completeness), reducing local ball rigidity directly to the closed-ball extensio
   Mankiewicz extension theorem in ambient-set and subtype forms.
 * `NormedSpace.exists_disconnected_isometry_not_affine_pi_fin_two`: sharpness witness showing
   connectedness cannot be dropped in the open-set Mankiewicz theorem.
+
+## References
+
+* Soon-Mo Jung, *Extension of isometries in real Hilbert spaces*, arXiv:2112.13563 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,26 +133,26 @@ private noncomputable def closedBallEquivOfBall
       dist (f₀ x) (f₀ y) = dist x y)
     (hsurj : ball (0 : Y) ρ ⊆ f₀ '' ball (0 : X) ρ) :
     closedBall (0 : X) r ≃ᵢ closedBall (0 : Y) r :=
-  let φ : closedBall (0 : X) r → closedBall (0 : Y) r := fun x ↦ ⟨f₀ x.1, by
-    have hxρ : x.1 ∈ ball (0 : X) ρ :=
-      mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp x.2).trans_lt hrρ)
+  let φ : closedBall (0 : X) r → closedBall (0 : Y) r := fun x ↦ ⟨f₀ x.val, by
+    have hxρ : x.val ∈ ball (0 : X) ρ :=
+      mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp x.property).trans_lt hrρ)
     rw [mem_closedBall_zero_iff, ← dist_zero_right, ← hf0,
-      hdist x.1 hxρ 0 (mem_ball_self (hr.trans hrρ)), dist_zero_right]
-    exact mem_closedBall_zero_iff.mp x.2⟩
+      hdist x.val hxρ 0 (mem_ball_self (hr.trans hrρ)), dist_zero_right]
+    exact mem_closedBall_zero_iff.mp x.property⟩
   have hφ_isom : Isometry φ := Isometry.of_dist_eq fun x₁ x₂ ↦ by
-    have hx₁ : x₁.1 ∈ ball (0 : X) ρ :=
-      mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp x₁.2).trans_lt hrρ)
-    have hx₂ : x₂.1 ∈ ball (0 : X) ρ :=
-      mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp x₂.2).trans_lt hrρ)
-    exact hdist x₁.1 hx₁ x₂.1 hx₂
+    have hx₁ : x₁.val ∈ ball (0 : X) ρ :=
+      mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp x₁.property).trans_lt hrρ)
+    have hx₂ : x₂.val ∈ ball (0 : X) ρ :=
+      mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp x₂.property).trans_lt hrρ)
+    exact hdist x₁.val hx₁ x₂.val hx₂
   have hφ_surj : Function.Surjective φ := fun y ↦ by
-    have hyρ : y.1 ∈ ball (0 : Y) ρ :=
-      mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp y.2).trans_lt hrρ)
+    have hyρ : y.val ∈ ball (0 : Y) ρ :=
+      mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp y.property).trans_lt hrρ)
     obtain ⟨x, hxρ, hfx⟩ := hsurj hyρ
     have hx_mem : x ∈ closedBall (0 : X) r := by
       rw [mem_closedBall_zero_iff, ← dist_zero_right,
         ← hdist x hxρ 0 (mem_ball_self (hr.trans hrρ)), hfx, hf0, dist_zero_right]
-      exact mem_closedBall_zero_iff.mp y.2
+      exact mem_closedBall_zero_iff.mp y.property
     exact ⟨⟨x, hx_mem⟩, Subtype.ext hfx⟩
   ⟨Equiv.ofBijective φ ⟨hφ_isom.injective, hφ_surj⟩, hφ_isom⟩
 
@@ -177,18 +182,18 @@ theorem existsUnique_linearIsometryEquiv_of_ball
     have hagree : Lr = L := by
       refine (G0.existsUnique_linearIsometryEquiv_of_closedBall (half_pos hρ)).unique ?_ ?_
       · intro z
-        have hz_r : z.1 ∈ closedBall (0 : X) r :=
-          closedBall_subset_closedBall (le_max_left _ _) z.2
-        exact (Gr.extendOfClosedBall_apply hr ⟨z.1, hz_r⟩).trans rfl
+        have hz_r : z.val ∈ closedBall (0 : X) r :=
+          closedBall_subset_closedBall (le_max_left _ _) z.property
+        exact (Gr.extendOfClosedBall_apply hr ⟨z.val, hz_r⟩).trans rfl
       · exact G0.extendOfClosedBall_apply (half_pos hρ)
     rw [← hagree]
     exact Gr.extendOfClosedBall_apply hr ⟨x, hxr⟩
   refine ⟨L, hL_eq, fun L' hL' ↦ ?_⟩
   refine (G0.existsUnique_linearIsometryEquiv_of_closedBall (half_pos hρ)).unique
     (fun z ↦ ?_) (G0.extendOfClosedBall_apply (half_pos hρ))
-  have hzρ : z.1 ∈ ball (0 : X) ρ :=
-    mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp z.2).trans_lt (half_lt_self hρ))
-  exact (hL' z.1 hzρ).trans rfl
+  have hzρ : z.val ∈ ball (0 : X) ρ :=
+    mem_ball_zero_iff.mpr ((mem_closedBall_zero_iff.mp z.property).trans_lt (half_lt_self hρ))
+  exact (hL' z.val hzρ).trans rfl
 
 /-- **Centered open-ball midpoint preservation**: if `f₀ : X → Y` fixes `0`, preserves distances
 on `ball (0 : X) ρ`, and covers `ball (0 : Y) ρ` via `f₀ '' ball (0 : X) ρ`, then `f₀` preserves
@@ -754,23 +759,23 @@ theorem mankiewicz_extension_subtype
     (hsurj : Function.Surjective f) (hEne : E.Nonempty)
     (hcase : (Convex ℝ E ∧ (interior E).Nonempty ∧ Convex ℝ K ∧ (interior K).Nonempty) ∨
       (IsOpen E ∧ IsPreconnected E ∧ IsOpen K)) :
-    ∃! F : X ≃ᵃⁱ[ℝ] Y, ∀ x : E, F x.1 = (f x).1 := by
+    ∃! F : X ≃ᵃⁱ[ℝ] Y, ∀ x : E, F x.val = (f x).val := by
   classical
   let fExt : X → Y := fun x ↦ if hx : x ∈ E then (f ⟨x, hx⟩ : Y) else 0
-  have hfExt_eq : ∀ x : E, fExt x.1 = (f x).1 := fun x ↦ by
+  have hfExt_eq : ∀ x : E, fExt x.val = (f x).val := fun x ↦ by
     simp only [fExt]
     split_ifs with h
     · rfl
-    · exact (h x.2).elim
+    · exact (h x.property).elim
   have hfExt_im : fExt '' E = K := by
     ext y
     constructor
     · rintro ⟨x, hxE, rfl⟩
       rw [hfExt_eq ⟨x, hxE⟩]
-      exact (f ⟨x, hxE⟩).2
+      exact (f ⟨x, hxE⟩).property
     · intro hyK
       obtain ⟨x, hx⟩ := hsurj ⟨y, hyK⟩
-      refine ⟨x.1, x.2, ?_⟩
+      refine ⟨x.val, x.property, ?_⟩
       rw [hfExt_eq x, hx]
   have hfExt_dist : ∀ x ∈ E, ∀ y ∈ E, dist (fExt x) (fExt y) = dist x y := by
     intro x hx y hy
@@ -779,7 +784,7 @@ theorem mankiewicz_extension_subtype
   rw [← hfExt_im] at hcase
   obtain ⟨F, hF, hFuniq⟩ := mankiewicz_extension hEne hfExt_dist hcase
   refine ⟨F, fun x ↦ ?_, fun F' hF' ↦ hFuniq F' fun x hx ↦ ?_⟩
-  · rw [hF x.2, hfExt_eq x]
+  · rw [hF x.property, hfExt_eq x]
   · rw [hF' ⟨x, hx⟩, hfExt_eq ⟨x, hx⟩]
 
 end MankiewiczExtension

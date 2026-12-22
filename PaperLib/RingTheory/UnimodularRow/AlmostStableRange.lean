@@ -59,9 +59,15 @@ This module develops four connected topics inside `namespace Ring`:
   `Ring.IsGeneratingSolution.eq`, `Ring.IsGeneratingSolution.dvd`,
   `Ring.exists_mul_eq_and_mk_eq_ideal_span`, `Ring.associated_quotient_iff_ideal_span_eq`,
   `Ring.exists_ideal_span_eq_and_isUnit_quotient_mul`,
-  `Ring.associated_of_dvd_of_dvd_quotient_span`, `Ring.exists_annihilator_quotient_span_eq`,
+  `Ring.associated_of_dvd_of_dvd_quotient_span`, `Ring.annihilator_quotient_span_eq_of_span_eq`,
+  `Ring.exists_annihilator_quotient_span_eq`,
   `Ring.exists_isGeneratingSolution_quotient_span`,
   `Ring.associated_of_isGeneratingSolution_quotient_span`.
+
+## References
+
+* V. A. Bovdi, V. P. Shchedryk, *Generating solutions of a linear equation and structure of
+  elements of the Zelisko group*, arXiv:2104.11439 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,29 +385,29 @@ theorem mem_intAddXRatPoly_iff {p : Polynomial ℚ} :
 /-- The canonical surjective ring homomorphism $\mathbb{Z} + X \mathbb{Q}[X] \to \mathbb{Z}$
 reading off the integer constant term. -/
 noncomputable def intAddXRatPolyConstZero : intAddXRatPoly →+* ℤ where
-  toFun p := Classical.choose p.2
+  toFun p := Classical.choose p.property
   map_one' := by
     apply Int.cast_injective (α := ℚ)
-    rw [← (Classical.choose_spec (1 : intAddXRatPoly).2)]
+    rw [← (Classical.choose_spec (1 : intAddXRatPoly).property)]
     simp
   map_mul' p q := by
     apply Int.cast_injective (α := ℚ)
-    rw [Int.cast_mul, ← Classical.choose_spec p.2, ← Classical.choose_spec q.2,
-      ← Classical.choose_spec (p * q).2, Subring.coe_mul, Polynomial.mul_coeff_zero]
+    rw [Int.cast_mul, ← Classical.choose_spec p.property, ← Classical.choose_spec q.property,
+      ← Classical.choose_spec (p * q).property, Subring.coe_mul, Polynomial.mul_coeff_zero]
   map_zero' := by
     apply Int.cast_injective (α := ℚ)
-    rw [← Classical.choose_spec (0 : intAddXRatPoly).2]
+    rw [← Classical.choose_spec (0 : intAddXRatPoly).property]
     simp
   map_add' p q := by
     apply Int.cast_injective (α := ℚ)
-    rw [Int.cast_add, ← Classical.choose_spec p.2, ← Classical.choose_spec q.2,
-      ← Classical.choose_spec (p + q).2, Subring.coe_add, Polynomial.coeff_add]
+    rw [Int.cast_add, ← Classical.choose_spec p.property, ← Classical.choose_spec q.property,
+      ← Classical.choose_spec (p + q).property, Subring.coe_add, Polynomial.coeff_add]
 
 /-- The rational cast of `Ring.intAddXRatPolyConstZero p` equals `p.1.coeff 0`. -/
 @[simp, grind =]
 theorem intAddXRatPolyConstZero_apply (p : intAddXRatPoly) :
-    (intAddXRatPolyConstZero p : ℚ) = p.1.coeff 0 :=
-  (Classical.choose_spec p.2).symm
+    (intAddXRatPolyConstZero p : ℚ) = p.val.coeff 0 :=
+  (Classical.choose_spec p.property).symm
 
 /-- Every rational multiple of $X^k$ ($k \ge 1$) lies in `Ring.intAddXRatPoly`. -/
 theorem C_mul_X_pow_mem_intAddXRatPoly (q : ℚ) {k : ℕ} (hk : 0 < k) :
@@ -418,13 +424,13 @@ denominator yields an explicit Bézout generator inside `Ring.intAddXRatPoly`. -
 private lemma exists_gcd_intAddXRatPoly {f g : intAddXRatPoly} (hf0 : f ≠ 0) (hg0 : g ≠ 0) :
     ∃ h : intAddXRatPoly, Ideal.span {f, g} = Ideal.span {h} := by
   classical
-  have hfval : f.1 ≠ 0 := fun h ↦ hf0 (Subtype.ext h)
-  have hgval : g.1 ≠ 0 := fun h ↦ hg0 (Subtype.ext h)
-  let k : ℕ := min f.1.natTrailingDegree g.1.natTrailingDegree
-  have hkf : Polynomial.X ^ k ∣ f.1 :=
+  have hfval : f.val ≠ 0 := fun h ↦ hf0 (Subtype.ext h)
+  have hgval : g.val ≠ 0 := fun h ↦ hg0 (Subtype.ext h)
+  let k : ℕ := min f.val.natTrailingDegree g.val.natTrailingDegree
+  have hkf : Polynomial.X ^ k ∣ f.val :=
     Polynomial.X_pow_dvd_iff.mpr fun d hd ↦
       Polynomial.coeff_eq_zero_of_lt_natTrailingDegree (lt_of_lt_of_le hd (min_le_left _ _))
-  have hkg : Polynomial.X ^ k ∣ g.1 :=
+  have hkg : Polynomial.X ^ k ∣ g.val :=
     Polynomial.X_pow_dvd_iff.mpr fun d hd ↦
       Polynomial.coeff_eq_zero_of_lt_natTrailingDegree (lt_of_lt_of_le hd (min_le_right _ _))
   obtain ⟨f₁, hf₁⟩ := hkf
@@ -438,9 +444,9 @@ private lemma exists_gcd_intAddXRatPoly {f g : intAddXRatPoly} (hf0 : f ≠ 0) (
         simpa only [zero_add] using Polynomial.coeff_X_pow_mul q k 0
       rw [← hpc, ← hdeg]
       exact Polynomial.coeff_natTrailingDegree_ne_zero.mpr hp0
-    rcases le_total f.1.natTrailingDegree g.1.natTrailingDegree with hfg | hgf
-    · exact Or.inl (hcoeff f.1 f₁ hf₁ hfval (min_eq_left hfg).symm)
-    · exact Or.inr (hcoeff g.1 g₁ hg₁ hgval (min_eq_right hgf).symm)
+    rcases le_total f.val.natTrailingDegree g.val.natTrailingDegree with hfg | hgf
+    · exact Or.inl (hcoeff f.val f₁ hf₁ hfval (min_eq_left hfg).symm)
+    · exact Or.inr (hcoeff g.val g₁ hg₁ hgval (min_eq_right hgf).symm)
   let q1 : ℚ := f₁.coeff 0
   let q2 : ℚ := g₁.coeff 0
   let D : ℚ := (q1.den * q2.den : ℕ)
@@ -520,10 +526,10 @@ private lemma exists_gcd_intAddXRatPoly {f g : intAddXRatPoly} (hf0 : f ≠ 0) (
     by_cases hk0 : k = 0
     · refine ⟨d, ?_⟩
       have hD1 : D = 1 := by
-        obtain ⟨zf, hzf⟩ := f.2
-        obtain ⟨zg, hzg⟩ := g.2
-        have hfc : f.1 = f₁ := by simpa [hk0] using hf₁
-        have hgc : g.1 = g₁ := by simpa [hk0] using hg₁
+        obtain ⟨zf, hzf⟩ := f.property
+        obtain ⟨zg, hzg⟩ := g.property
+        have hfc : f.val = f₁ := by simpa [hk0] using hf₁
+        have hgc : g.val = g₁ := by simpa [hk0] using hg₁
         have hq1z : q1 = (zf : ℚ) := by simp [q1, ← hfc, hzf]
         have hq2z : q2 = (zg : ℚ) := by simp [q2, ← hgc, hzg]
         simp [D, hq1z, hq2z, Rat.den_intCast]
@@ -569,7 +575,7 @@ private lemma exists_gcd_intAddXRatPoly {f g : intAddXRatPoly} (hf0 : f ≠ 0) (
     let B : Polynomial ℚ := Polynomial.C (y0 : ℚ) - t * q₀
     have hA_mem : A ∈ intAddXRatPoly := ⟨x0, by simp [A, ht0]⟩
     have hB_mem : B ∈ intAddXRatPoly := ⟨y0, by simp [B, ht0]⟩
-    have hH_comb : H = A * f.1 + B * g.1 := by
+    have hH_comb : H = A * f.val + B * g.val := by
       have hH1_eq : H₁ = A * f₁ + B * g₁ := by
         calc H₁ = Polynomial.C (x0 : ℚ) * f₁ + Polynomial.C (y0 : ℚ) * g₁ - Δ₁ := by
               simp [Δ₁]
@@ -579,7 +585,7 @@ private lemma exists_gcd_intAddXRatPoly {f g : intAddXRatPoly} (hf0 : f ≠ 0) (
           _ = A * f₁ + B * g₁ := by simp only [A, B]; ring
       calc H = Polynomial.X ^ k * (A * f₁ + B * g₁) := by rw [← hH1_eq]
         _ = A * (Polynomial.X ^ k * f₁) + B * (Polynomial.X ^ k * g₁) := by ring
-        _ = A * f.1 + B * g.1 := by rw [← hf₁, ← hg₁]
+        _ = A * f.val + B * g.val := by rw [← hf₁, ← hg₁]
     have hsub : h = ⟨A, hA_mem⟩ * f + ⟨B, hB_mem⟩ * g := Subtype.ext hH_comb
     rw [hsub]
     exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
@@ -818,30 +824,26 @@ theorem associated_of_dvd_of_dvd_quotient_span {D : Type u} [CommRing D] [IsDoma
   · rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
     exact ⟨hb_mem, Ideal.subset_span (by simp)⟩
 
-/-- In $D / m D$ ($m \ne 0$) over a Bézout domain $D$, the annihilator of $\bar{b}$ is principal,
-generated by $\bar{\alpha}_b$ where $g \alpha_b = m$ and $(g) = (b, m)$. -/
-theorem exists_annihilator_quotient_span_eq {D : Type u} [CommRing D] [IsDomain D] [IsBezout D]
-    {m : D} (hm : m ≠ 0) (b : D) :
-    ∃ g α : D, Ideal.span {b, m} = Ideal.span {g} ∧ m = g * α ∧
-      (⊥ : Ideal (D ⧸ Ideal.span {m})).colon {Ideal.Quotient.mk (Ideal.span {m}) b} =
-        Ideal.span {Ideal.Quotient.mk (Ideal.span {m}) α} := by
-  obtain ⟨g, hg⟩ := IsBezout.span_pair_isPrincipal b m
-  have hspan : Ideal.span {b, m} = Ideal.span {g} := hg
+/-- In the quotient $D / m D$ ($m \ne 0$) of an integral domain $D$, if $(b, m) = (g)$ and
+$m = g \alpha$, then the annihilator of $\bar{b}$ in $D / m D$ is generated by $\bar{\alpha}$. -/
+theorem annihilator_quotient_span_eq_of_span_eq {D : Type u} [CommRing D] [IsDomain D]
+    {m : D} (hm : m ≠ 0) {b g α : D}
+    (hspan : Ideal.span {b, m} = Ideal.span {g}) (hα : m = g * α) :
+    (⊥ : Ideal (D ⧸ Ideal.span {m})).colon {Ideal.Quotient.mk (Ideal.span {m}) b} =
+      Ideal.span {Ideal.Quotient.mk (Ideal.span {m}) α} := by
   have hg0 : g ≠ 0 := by
     rintro rfl
     have hm_mem : m ∈ Ideal.span {(0 : D)} := hspan ▸ Ideal.subset_span (by simp)
     exact hm (by simpa using Ideal.mem_span_singleton.mp hm_mem)
   have hb_mem : b ∈ Ideal.span {g} := by rw [← hspan]; exact Ideal.subset_span (by simp)
-  have hm_mem : m ∈ Ideal.span {g} := by rw [← hspan]; exact Ideal.subset_span (by simp)
   obtain ⟨b₁, hb₁⟩ := Ideal.mem_span_singleton.mp hb_mem
-  obtain ⟨α, hα⟩ := Ideal.mem_span_singleton.mp hm_mem
   obtain ⟨u, v, huv⟩ := Ideal.mem_span_pair.mp (hspan ▸ Ideal.mem_span_singleton_self g)
   have hcop : u * b₁ + v * α = 1 := by
     apply mul_left_cancel₀ hg0
     calc g * (u * b₁ + v * α) = u * (g * b₁) + v * (g * α) := by ring
       _ = u * b + v * m := by rw [← hb₁, ← hα]
       _ = g * 1 := by rw [huv, mul_one]
-  refine ⟨g, α, hspan, hα, le_antisymm ?_ ?_⟩
+  refine le_antisymm ?_ ?_
   · intro s' hs'
     obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s'
     rw [Submodule.mem_colon_singleton, Ideal.mem_bot, smul_eq_mul, mul_comm,
@@ -867,6 +869,19 @@ theorem exists_annihilator_quotient_span_eq {D : Type u} [CommRing D] [IsDomain 
         _ = m * b₁ := by rw [← hα]
     rw [hba]
     exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_singleton m))
+
+/-- In $D / m D$ ($m \ne 0$) over a Bézout domain $D$, the annihilator of $\bar{b}$ is principal,
+generated by $\bar{\alpha}_b$ where $g \alpha_b = m$ and $(g) = (b, m)$. -/
+theorem exists_annihilator_quotient_span_eq {D : Type u} [CommRing D] [IsDomain D] [IsBezout D]
+    {m : D} (hm : m ≠ 0) (b : D) :
+    ∃ g α : D, Ideal.span {b, m} = Ideal.span {g} ∧ m = g * α ∧
+      (⊥ : Ideal (D ⧸ Ideal.span {m})).colon {Ideal.Quotient.mk (Ideal.span {m}) b} =
+        Ideal.span {Ideal.Quotient.mk (Ideal.span {m}) α} := by
+  obtain ⟨g, hg⟩ := IsBezout.span_pair_isPrincipal b m
+  have hspan : Ideal.span {b, m} = Ideal.span {g} := hg
+  have hm_mem : m ∈ Ideal.span {g} := by rw [← hspan]; exact Ideal.subset_span (by simp)
+  obtain ⟨α, hα⟩ := Ideal.mem_span_singleton.mp hm_mem
+  exact ⟨g, α, hspan, hα, annihilator_quotient_span_eq_of_span_eq hm hspan hα⟩
 
 /-- Every solvable linear equation $b x = a$ in the quotient $D / m D$ ($m \ne 0$) of a Bézout
 domain $D$ of stable range $1.5$ admits a generating solution. -/

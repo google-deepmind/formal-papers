@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Meromorphic.Basic
 import Mathlib.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecificLimits.Normed
@@ -26,20 +27,24 @@ the origin:
    `HasSimplePolesOnBall.isEquivalent_at_pole`)**: proves that `F` is meromorphic on
    `Metric.ball 0 R` and satisfies `F ~[𝓝[≠] ζ] (fun z ↦ c ζ / (1 - z / ζ))` whenever `c ζ ≠ 0`.
 3. **Principal-part subtraction
-   (`HasSimplePolesOnBall.exists_differentiableOn_sub_principalParts`)**: subtracts
+   (`HasSimplePolesOnBall.exists_differentiableOn_sub_principalParts`,
+   `hasSimplePolesOnBall_div_add`, `hasSimplePolesOnBall_div`)**: subtracts
    `∑ ζ ∈ S, c ζ / (1 - z / ζ)` and removes every singularity in `S` via Riemann's removable
    singularity theorem to obtain a holomorphic remainder `G` on the full open disc
-   `Metric.ball 0 R`.
+   `Metric.ball 0 R`, and constructs `HasSimplePolesOnBall` from holomorphic quotients `P / Q + g`
+   with simple zeros of `Q`.
 4. **Multi-pole Taylor coefficient transfer (`HasSimplePolesOnBall.isLittleO_coeff_sub_sum_inv_pow`,
+   `HasSimplePolesOnBall.isLittleO_coeff_sub_sum_inv_pow_of_nhds`,
    `HasSimplePolesOnBall.tendsto_norm_coeff_sub_mul_pow`,
-   `HasSimplePolesOnBall.isEquivalent_coeff_of_sphere`)**: transfers the polar expansion to an
+   `HasSimplePolesOnBall.isEquivalent_coeff_of_nhds`,
+   `HasSimplePolesOnBall.isEquivalent_coeff_of_sphere`,
+   `HasSimplePolesOnBall.isEquivalent_coeff_of_singleton`)**: transfers the polar expansion to an
    exponentially small remainder `a n - ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹ = o(ρ ^ (-n))` for every
    `0 < ρ < R`, and deduces asymptotic equivalence `a ~[atTop] fun n ↦ ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹`
    when all poles lie on a common circle `‖ζ‖ = r < R` and the normalized oscillatory sum is
-   eventually bounded away from zero.
-5. **Non-vacuity and sharpness witnesses (`exists_hasSimplePolesOnBall_two_poles_witness`,
-   `hasSimplePolesOnBall_one_sub_sq_inv`, `not_isEquivalent_coeff_one_sub_sq_inv`)**: verifies all
-   hypotheses jointly on `1 / (1 - z) + 2 / (1 + z)` and demonstrates odd-index cancellation on
+   eventually bounded away from zero (or for a single pole `S = {ζ}`).
+5. **Sharpness witnesses (`hasSimplePolesOnBall_one_sub_sq_inv`,
+   `not_isEquivalent_coeff_one_sub_sq_inv`)**: demonstrates odd-index cancellation on
    `(1 - z ^ 2)⁻¹` together with failure of `~[atTop]` under an analytic perturbation when the
    oscillatory lower bound is omitted.
 
@@ -57,39 +62,28 @@ All results in this module hold under standard Lean axioms.
   `Combinatorics.Analytic.HasSimplePolesOnBall.tendsto_one_sub_div_mul`.
 * `Combinatorics.Analytic.HasSimplePolesOnBall.meromorphicOn`,
   `Combinatorics.Analytic.HasSimplePolesOnBall.isEquivalent_at_pole`.
-* `Combinatorics.Analytic.HasSimplePolesOnBall.exists_differentiableOn_sub_principalParts`.
+* `Combinatorics.Analytic.HasSimplePolesOnBall.exists_differentiableOn_sub_principalParts`,
+  `Combinatorics.Analytic.hasSimplePolesOnBall_div_add`,
+  `Combinatorics.Analytic.hasSimplePolesOnBall_div`.
 * `Combinatorics.Analytic.HasSimplePolesOnBall.isLittleO_coeff_sub_sum_inv_pow`,
+  `Combinatorics.Analytic.HasSimplePolesOnBall.isLittleO_coeff_sub_sum_inv_pow_of_nhds`,
   `Combinatorics.Analytic.HasSimplePolesOnBall.tendsto_norm_coeff_sub_mul_pow`,
-  `Combinatorics.Analytic.HasSimplePolesOnBall.isEquivalent_coeff_of_sphere`.
-* `Combinatorics.Analytic.exists_hasSimplePolesOnBall_two_poles_witness`,
-  `Combinatorics.Analytic.hasSimplePolesOnBall_one_sub_sq_inv`,
+  `Combinatorics.Analytic.HasSimplePolesOnBall.isEquivalent_coeff_of_nhds`,
+  `Combinatorics.Analytic.HasSimplePolesOnBall.isEquivalent_coeff_of_sphere`,
+  `Combinatorics.Analytic.HasSimplePolesOnBall.isEquivalent_coeff_of_singleton`.
+* `Combinatorics.Analytic.hasSimplePolesOnBall_one_sub_sq_inv`,
   `Combinatorics.Analytic.not_isEquivalent_coeff_one_sub_sq_inv`.
 
-##,
-following Philippe Flajolet and Robert Sedgewick, *Analytic Combinatorics*, Cambridge University
-Press, 2009, Chapter IV (Theorem IV.10) and Chapter VI (Theorem VI.5):
-* `\label{def:mero-transfer-simple-poles}`: `Combinatorics.Analytic.HasSimplePolesOnBall`,
-  `Combinatorics.Analytic.hasSimplePolesOnBall_def`,
-  `Combinatorics.Analytic.hasSimplePolesOnBall_iff`,
-  `Combinatorics.Analytic.HasSimplePolesOnBall.R_pos`,
-  `Combinatorics.Analytic.HasSimplePolesOnBall.mem_ball`,
-  `Combinatorics.Analytic.HasSimplePolesOnBall.ne_zero`,
-  `Combinatorics.Analytic.HasSimplePolesOnBall.differentiableOn`,
-  `Combinatorics.Analytic.HasSimplePolesOnBall.tendsto_one_sub_div_mul`.
-* `\label{thm:mero-transfer-meromorphic}`:
-  `Combinatorics.Analytic.HasSimplePolesOnBall.meromorphicOn`,
-  `Combinatorics.Analytic.HasSimplePolesOnBall.isEquivalent_at_pole`.
-* `\label{thm:mero-transfer-principal-parts}`:
-  `Combinatorics.Analytic.HasSimplePolesOnBall.exists_differentiableOn_sub_principalParts`.
-* `\label{thm:mero-transfer-coeff-littleo}`:
-  `Combinatorics.Analytic.HasSimplePolesOnBall.isLittleO_coeff_sub_sum_inv_pow`,
-  `Combinatorics.Analytic.HasSimplePolesOnBall.tendsto_norm_coeff_sub_mul_pow`.
-* `\label{thm:mero-transfer-sphere-equiv}`:
-  `Combinatorics.Analytic.HasSimplePolesOnBall.isEquivalent_coeff_of_sphere`.
-* `\label{thm:mero-transfer-witnesses}`:
-  `Combinatorics.Analytic.exists_hasSimplePolesOnBall_two_poles_witness`,
-  `Combinatorics.Analytic.hasSimplePolesOnBall_one_sub_sq_inv`,
-  `Combinatorics.Analytic.not_isEquivalent_coeff_one_sub_sq_inv`.
+## References
+
+* Philippe Flajolet and Robert Sedgewick, *Analytic Combinatorics*, Cambridge University Press
+  (2009), Chapter IV (Theorem IV.10) and Chapter VI (Theorem VI.5).
+* Philippe Flajolet and Andrew Odlyzko, "Singularity Analysis of Generating Functions",
+  *SIAM Journal on Discrete Mathematics* 3 (1990), 216–240.
+* Edward A. Bender, "Asymptotic Methods in Enumeration", *SIAM Review* 16 (1974), 485–515.
+* Richard P. Stanley, *Enumerative Combinatorics*, Cambridge University Press (1997).
+* Walter Bridges, William Craig, *On the distribution of the norm of partitions*,
+  arXiv:2308.00123 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -122,7 +116,7 @@ theorem hasSimplePolesOnBall_def (F : ℂ → ℂ) (S : Finset ℂ) (c : ℂ →
   rfl
 
 /-- Characterization of `Combinatorics.Analytic.HasSimplePolesOnBall`. -/
-@[simp, grind =]
+@[grind =]
 theorem hasSimplePolesOnBall_iff {F : ℂ → ℂ} {S : Finset ℂ} {c : ℂ → ℂ} {R : ℝ} :
     HasSimplePolesOnBall F S c R ↔
       0 < R ∧
@@ -166,18 +160,23 @@ private lemma isOpen_ball_sdiff_finset (R : ℝ) (T : Finset ℂ) :
     IsOpen (Metric.ball (0 : ℂ) R \ (T : Set ℂ)) :=
   Metric.isOpen_ball.sdiff T.finite_toSet.isClosed
 
-private lemma punctured_ball_mem_nhdsWithin
-    {F : ℂ → ℂ} {S : Finset ℂ} {c : ℂ → ℂ} {R : ℝ}
-    (h : HasSimplePolesOnBall F S c R) {ζ : ℂ} (hζ : ζ ∈ S) :
+private lemma ball_sdiff_mem_nhdsWithin (S : Finset ℂ) (R : ℝ) {ζ : ℂ}
+    (hζ_ball : ζ ∈ Metric.ball (0 : ℂ) R) :
     Metric.ball (0 : ℂ) R \ (S : Set ℂ) ∈ 𝓝[≠] ζ := by
   classical
   have hU_open : IsOpen (Metric.ball (0 : ℂ) R \ ((S.erase ζ : Finset ℂ) : Set ℂ)) :=
     isOpen_ball_sdiff_finset R (S.erase ζ)
   have hζU : ζ ∈ Metric.ball (0 : ℂ) R \ ((S.erase ζ : Finset ℂ) : Set ℂ) :=
-    ⟨h.mem_ball hζ, by simp⟩
+    ⟨hζ_ball, by simp⟩
   refine mem_nhdsWithin.mpr ⟨Metric.ball (0 : ℂ) R \ ((S.erase ζ : Finset ℂ) : Set ℂ),
     hU_open, hζU, fun z hz ↦ ⟨hz.1.1, fun hzS ↦ ?_⟩⟩
   exact hz.1.2 (Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hz.2, hzS⟩))
+
+private lemma punctured_ball_mem_nhdsWithin
+    {F : ℂ → ℂ} {S : Finset ℂ} {c : ℂ → ℂ} {R : ℝ}
+    (h : HasSimplePolesOnBall F S c R) {ζ : ℂ} (hζ : ζ ∈ S) :
+    Metric.ball (0 : ℂ) R \ (S : Set ℂ) ∈ 𝓝[≠] ζ :=
+  ball_sdiff_mem_nhdsWithin S R (h.mem_ball hζ)
 
 private lemma one_sub_div_ne_zero {z ζ : ℂ} (hζ0 : ζ ≠ 0) (hz : z ≠ ζ) :
     1 - z / ζ ≠ 0 := by
@@ -483,19 +482,52 @@ theorem tendsto_norm_coeff_sub_mul_pow
   refine htend.congr fun n ↦ ?_
   rw [norm_mul, norm_pow, Complex.norm_of_nonneg hρ0.le]
 
-/-- When all simple poles `ζ ∈ S` lie on a common circle `‖ζ‖ = r < R` and the normalized
-oscillatory prefactor `∑ ζ ∈ S, c ζ * ((ζ / r) ^ n)⁻¹` is eventually bounded below in norm by some
-`δ > 0`, the Taylor coefficients satisfy `a ~[atTop] fun n ↦ ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹`. -/
-theorem isEquivalent_coeff_of_sphere
+/-- Neighborhood-convergence form of `isLittleO_coeff_sub_sum_inv_pow`: if
+`∑ a n * z ^ n` converges to `F z` on some neighborhood of `0`, then for every `0 < ρ < R`
+the remainder after subtracting `∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹` is `o(ρ ^ (-n))` as `n → ∞`. -/
+theorem isLittleO_coeff_sub_sum_inv_pow_of_nhds
+    {F : ℂ → ℂ} {S : Finset ℂ} {c : ℂ → ℂ} {R ρ : ℝ} {a : ℕ → ℂ}
+    (h : HasSimplePolesOnBall F S c R)
+    (ha : ∀ᶠ z in 𝓝 (0 : ℂ), HasSum (fun n : ℕ ↦ a n * z ^ n) (F z))
+    (hρ0 : 0 < ρ) (hρR : ρ < R) :
+    (fun n : ℕ ↦ a n - ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹) =o[Filter.atTop]
+      (fun n : ℕ ↦ ((ρ : ℂ) ^ n)⁻¹) := by
+  obtain ⟨r₁, hr₁_pos, hr₁_sum⟩ := Metric.eventually_nhds_iff.mp ha
+  by_cases hS : S.Nonempty
+  · let m : ℝ := S.inf' hS (fun ζ ↦ ‖ζ‖)
+    have hm_pos : 0 < m :=
+      (Finset.lt_inf'_iff hS).mpr fun ζ hζ ↦ norm_pos_iff.mpr (h.ne_zero hζ)
+    let r₀ : ℝ := min r₁ (min R m)
+    have hr₀ : 0 < r₀ := lt_min hr₁_pos (lt_min h.R_pos hm_pos)
+    have hr₀R : r₀ ≤ R := (min_le_right _ _).trans (min_le_left _ _)
+    have hS_r₀ : ∀ ζ ∈ S, r₀ ≤ ‖ζ‖ := fun ζ hζ ↦
+      (min_le_right _ _).trans ((min_le_right _ _).trans (Finset.inf'_le _ hζ))
+    have ha_ball : ∀ z ∈ Metric.ball (0 : ℂ) r₀, HasSum (fun n : ℕ ↦ a n * z ^ n) (F z) :=
+      fun z hz ↦ hr₁_sum (by simpa [Metric.mem_ball] using
+        (by simpa [Metric.mem_ball] using hz : dist z 0 < r₀).trans_le (min_le_left _ _))
+    exact h.isLittleO_coeff_sub_sum_inv_pow hr₀ hr₀R hS_r₀ ha_ball hρ0 hρR
+  · rw [Finset.not_nonempty_iff_eq_empty] at hS
+    subst hS
+    let r₀ : ℝ := min r₁ R
+    have hr₀ : 0 < r₀ := lt_min hr₁_pos h.R_pos
+    have hr₀R : r₀ ≤ R := min_le_right _ _
+    have ha_ball : ∀ z ∈ Metric.ball (0 : ℂ) r₀, HasSum (fun n : ℕ ↦ a n * z ^ n) (F z) :=
+      fun z hz ↦ hr₁_sum (by simpa [Metric.mem_ball] using
+        (by simpa [Metric.mem_ball] using hz : dist z 0 < r₀).trans_le (min_le_left _ _))
+    exact h.isLittleO_coeff_sub_sum_inv_pow hr₀ hr₀R (fun _ hζ ↦ by simp at hζ) ha_ball hρ0 hρR
+
+/-- Neighborhood-convergence form of `isEquivalent_coeff_of_sphere`: if `0 < r < R`,
+`∑ a n * z ^ n` converges to `F z` near `0`, and the normalized oscillatory prefactor
+`∑ ζ ∈ S, c ζ * ((ζ / r) ^ n)⁻¹` is eventually bounded below in norm by some `δ > 0`, then the
+Taylor coefficients satisfy `a ~[atTop] fun n ↦ ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹`. -/
+theorem isEquivalent_coeff_of_nhds
     {F : ℂ → ℂ} {S : Finset ℂ} {c : ℂ → ℂ} {R r : ℝ} {a : ℕ → ℂ}
     (h : HasSimplePolesOnBall F S c R) (hr0 : 0 < r) (hrR : r < R)
-    (hS_sph : ∀ ζ ∈ S, ‖ζ‖ = r)
-    (ha : ∀ z ∈ Metric.ball (0 : ℂ) r, HasSum (fun n : ℕ ↦ a n * z ^ n) (F z))
+    (ha : ∀ᶠ z in 𝓝 (0 : ℂ), HasSum (fun n : ℕ ↦ a n * z ^ n) (F z))
     (hδ : ∃ δ > 0, ∀ᶠ n in Filter.atTop, δ ≤ ‖∑ ζ ∈ S, c ζ * ((ζ / (r : ℂ)) ^ n)⁻¹‖) :
     a ~[Filter.atTop] (fun n : ℕ ↦ ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹) := by
   obtain ⟨δ, hδ0, hδ_ev⟩ := hδ
-  have ho := h.isLittleO_coeff_sub_sum_inv_pow hr0 hrR.le
-    (fun ζ hζ ↦ (hS_sph ζ hζ).symm.le) ha hr0 hrR
+  have ho := h.isLittleO_coeff_sub_sum_inv_pow_of_nhds ha hr0 hrR
   have hbigO : (fun n : ℕ ↦ ((r : ℂ) ^ n)⁻¹) =O[Filter.atTop]
       (fun n : ℕ ↦ ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹) := by
     refine Asymptotics.IsBigO.of_bound δ⁻¹ ?_
@@ -514,7 +546,106 @@ theorem isEquivalent_coeff_of_sphere
     linarith
   exact Asymptotics.IsLittleO.isEquivalent (ho.trans_isBigO hbigO)
 
+/-- When all simple poles `ζ ∈ S` lie on a common circle `‖ζ‖ = r < R` and the normalized
+oscillatory prefactor `∑ ζ ∈ S, c ζ * ((ζ / r) ^ n)⁻¹` is eventually bounded below in norm by some
+`δ > 0`, the Taylor coefficients satisfy `a ~[atTop] fun n ↦ ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹`. -/
+theorem isEquivalent_coeff_of_sphere
+    {F : ℂ → ℂ} {S : Finset ℂ} {c : ℂ → ℂ} {R r : ℝ} {a : ℕ → ℂ}
+    (h : HasSimplePolesOnBall F S c R) (hr0 : 0 < r) (hrR : r < R)
+    (hS_sph : ∀ ζ ∈ S, ‖ζ‖ = r)
+    (ha : ∀ z ∈ Metric.ball (0 : ℂ) r, HasSum (fun n : ℕ ↦ a n * z ^ n) (F z))
+    (hδ : ∃ δ > 0, ∀ᶠ n in Filter.atTop, δ ≤ ‖∑ ζ ∈ S, c ζ * ((ζ / (r : ℂ)) ^ n)⁻¹‖) :
+    a ~[Filter.atTop] (fun n : ℕ ↦ ∑ ζ ∈ S, c ζ * (ζ ^ n)⁻¹) := by
+  let _ := hS_sph
+  exact h.isEquivalent_coeff_of_nhds hr0 hrR
+    (Filter.eventually_of_mem (Metric.ball_mem_nhds 0 hr0) ha) hδ
+
+/-- Single-pole asymptotic coefficient transfer: if `F` has at most simple poles on
+`Metric.ball 0 R` at `{ζ}` with nonzero polar weight `c ζ ≠ 0` and `∑ a n * z ^ n` converges to
+`F z` on some neighborhood of `0`, then `a ~[atTop] fun n ↦ c ζ * (ζ ^ n)⁻¹`. -/
+theorem isEquivalent_coeff_of_singleton
+    {F : ℂ → ℂ} {ζ : ℂ} {c : ℂ → ℂ} {R : ℝ} {a : ℕ → ℂ}
+    (h : HasSimplePolesOnBall F {ζ} c R) (hc : c ζ ≠ 0)
+    (ha : ∀ᶠ z in 𝓝 (0 : ℂ), HasSum (fun n : ℕ ↦ a n * z ^ n) (F z)) :
+    a ~[Filter.atTop] (fun n : ℕ ↦ c ζ * (ζ ^ n)⁻¹) := by
+  have hζ_mem : ζ ∈ ({ζ} : Finset ℂ) := Finset.mem_singleton_self ζ
+  have hr0 : 0 < ‖ζ‖ := norm_pos_iff.mpr (h.ne_zero hζ_mem)
+  have hrR : ‖ζ‖ < R := by simpa using h.mem_ball hζ_mem
+  have hδ : ∃ δ > 0, ∀ᶠ n in Filter.atTop,
+      δ ≤ ‖∑ η ∈ ({ζ} : Finset ℂ), c η * ((η / (‖ζ‖ : ℂ)) ^ n)⁻¹‖ := by
+    refine ⟨‖c ζ‖, norm_pos_iff.mpr hc, Filter.Eventually.of_forall fun n ↦ ?_⟩
+    have hunit : ‖ζ / (‖ζ‖ : ℂ)‖ = 1 := by
+      rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hr0.le, div_self hr0.ne']
+    rw [Finset.sum_singleton, norm_mul, norm_inv, norm_pow, hunit, one_pow, inv_one, mul_one]
+  simpa using h.isEquivalent_coeff_of_nhds hr0 hrR ha hδ
+
 end HasSimplePolesOnBall
+
+/-- If `P`, `Q`, and `g` are holomorphic on `Metric.ball 0 R` (`0 < R`), every `ζ ∈ S` is a
+nonzero simple zero of `Q` in `Metric.ball 0 R`, and every zero of `Q` in `Metric.ball 0 R` lies
+in `S`, then `fun z ↦ P z / Q z + g z` has at most simple poles on `Metric.ball 0 R` at `S` with
+normalized polar weights `fun ζ ↦ -P ζ / (ζ * deriv Q ζ)`. -/
+theorem hasSimplePolesOnBall_div_add {P Q g : ℂ → ℂ} {S : Finset ℂ} {R : ℝ}
+    (hR : 0 < R)
+    (hP : DifferentiableOn ℂ P (Metric.ball 0 R))
+    (hQ : DifferentiableOn ℂ Q (Metric.ball 0 R))
+    (hg : DifferentiableOn ℂ g (Metric.ball 0 R))
+    (hS : ∀ ζ ∈ S, ζ ∈ Metric.ball (0 : ℂ) R ∧ ζ ≠ 0 ∧ Q ζ = 0 ∧ deriv Q ζ ≠ 0)
+    (hzeros : ∀ z ∈ Metric.ball (0 : ℂ) R, Q z = 0 → z ∈ S) :
+    HasSimplePolesOnBall (fun z ↦ P z / Q z + g z) S (fun ζ ↦ -P ζ / (ζ * deriv Q ζ)) R := by
+  refine ⟨hR, fun ζ hζ ↦ ⟨(hS ζ hζ).1, (hS ζ hζ).2.1⟩, ?_, ?_⟩
+  · refine ((hP.mono sdiff_subset).div (hQ.mono sdiff_subset) fun z hz ↦ ?_).add
+      (hg.mono sdiff_subset)
+    exact fun hQz ↦ hz.2 (hzeros z hz.1 hQz)
+  · intro ζ hζ
+    obtain ⟨hζ_ball, hζ0, hQζ, hQ'ζ⟩ := hS ζ hζ
+    have hP_cont : ContinuousAt P ζ :=
+      (hP.differentiableAt (Metric.isOpen_ball.mem_nhds hζ_ball)).continuousAt
+    have hg_cont : ContinuousAt g ζ :=
+      (hg.differentiableAt (Metric.isOpen_ball.mem_nhds hζ_ball)).continuousAt
+    have hQ_diff : DifferentiableAt ℂ Q ζ :=
+      hQ.differentiableAt (Metric.isOpen_ball.mem_nhds hζ_ball)
+    have hQ_slope : Filter.Tendsto (fun z ↦ Q z / (z - ζ)) (𝓝[≠] ζ) (𝓝 (deriv Q ζ)) := by
+      have hsl := hasDerivAt_iff_tendsto_slope.mp hQ_diff.hasDerivAt
+      refine hsl.congr' (Filter.Eventually.of_forall fun z ↦ ?_)
+      simp [slope_def_field, hQζ]
+    have hratio : Filter.Tendsto (fun z ↦ -(P z / (ζ * (Q z / (z - ζ)))))
+        (𝓝[≠] ζ) (𝓝 (-P ζ / (ζ * deriv Q ζ))) := by
+      have hden : Filter.Tendsto (fun z ↦ ζ * (Q z / (z - ζ)))
+          (𝓝[≠] ζ) (𝓝 (ζ * deriv Q ζ)) :=
+        tendsto_const_nhds.mul hQ_slope
+      have hdiv := (Filter.Tendsto.div hP_cont.continuousWithinAt hden
+        (mul_ne_zero hζ0 hQ'ζ)).neg
+      simpa [neg_div] using hdiv
+    have hg_term : Filter.Tendsto (fun z ↦ (1 - z / ζ) * g z) (𝓝[≠] ζ) (𝓝 0) := by
+      have h1 : ContinuousAt (fun z ↦ 1 - z / ζ) ζ :=
+        continuousAt_const.sub (continuousAt_id.div_const ζ)
+      have hmul : Filter.Tendsto (fun z ↦ (1 - z / ζ) * g z) (𝓝[≠] ζ)
+          (𝓝 ((1 - ζ / ζ) * g ζ)) := (h1.mul hg_cont).continuousWithinAt
+      simpa [div_self hζ0] using hmul
+    have hsum := hratio.add hg_term
+    rw [add_zero] at hsum
+    refine hsum.congr' ?_
+    filter_upwards [HasSimplePolesOnBall.ball_sdiff_mem_nhdsWithin S R hζ_ball,
+      self_mem_nhdsWithin] with z hz hzne
+    have hQz : Q z ≠ 0 := fun h0 ↦ hz.2 (hzeros z hz.1 h0)
+    have hzz : z - ζ ≠ 0 := sub_ne_zero.mpr hzne
+    field_simp [hζ0, hQz, hzz]
+    ring
+
+/-- Quotient specialization (`g = 0`) of `hasSimplePolesOnBall_div_add`: if `P` and `Q` are
+holomorphic on `Metric.ball 0 R` (`0 < R`), every `ζ ∈ S` is a nonzero simple zero of `Q` in
+`Metric.ball 0 R`, and every zero of `Q` in `Metric.ball 0 R` lies in `S`, then `fun z ↦ P z / Q z`
+has at most simple poles on `Metric.ball 0 R` at `S` with normalized polar weights
+`fun ζ ↦ -P ζ / (ζ * deriv Q ζ)`. -/
+theorem hasSimplePolesOnBall_div {P Q : ℂ → ℂ} {S : Finset ℂ} {R : ℝ}
+    (hR : 0 < R)
+    (hP : DifferentiableOn ℂ P (Metric.ball 0 R))
+    (hQ : DifferentiableOn ℂ Q (Metric.ball 0 R))
+    (hS : ∀ ζ ∈ S, ζ ∈ Metric.ball (0 : ℂ) R ∧ ζ ≠ 0 ∧ Q ζ = 0 ∧ deriv Q ζ ≠ 0)
+    (hzeros : ∀ z ∈ Metric.ball (0 : ℂ) R, Q z = 0 → z ∈ S) :
+    HasSimplePolesOnBall (fun z ↦ P z / Q z) S (fun ζ ↦ -P ζ / (ζ * deriv Q ζ)) R := by
+  simpa using hasSimplePolesOnBall_div_add hR hP hQ (differentiableOn_const 0) hS hzeros
 
 /-! ### Two-Pole Non-Vacuity and Oscillatory Cancellation Witnesses -/
 
@@ -588,10 +719,7 @@ private lemma hasSum_linear_two_poles (α β : ℂ) {z : ℂ} (hz : z ∈ Metric
   rw [neg_eq_neg_one_mul z, mul_pow]
   ring
 
-/-- Concrete two-pole witness on `Metric.ball 0 2` with `S = {1, -1}` and
-`F z = 1 / (1 - z) + 2 / (1 + z)` verifying all hypotheses of
-`HasSimplePolesOnBall.isEquivalent_coeff_of_sphere` jointly at `r = 1` and `δ = 1`. -/
-theorem exists_hasSimplePolesOnBall_two_poles_witness :
+private theorem exists_hasSimplePolesOnBall_two_poles_witness :
     ∃ (F : ℂ → ℂ) (S : Finset ℂ) (c : ℂ → ℂ) (a : ℕ → ℂ) (r R : ℝ),
       S = {1, -1} ∧
       HasSimplePolesOnBall F S c R ∧

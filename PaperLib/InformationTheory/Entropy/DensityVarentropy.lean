@@ -37,6 +37,11 @@ densities, and Bernoulli sharpness witnesses.
 - `Bool` witnesses: `exists_bool_density_pos_entropy_and_varentropy`,
   `exists_bool_density_sharp_tv_near_one`, `forall_lt_exists_bool_density_entropy_gt`,
   `exists_bool_density_varentropy_div_one_sub_tv_sharp`.
+
+## References
+
+* Justin Salez, *Cutoff for non-negatively curved diffusions*, arXiv:2501.01304 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -96,7 +101,7 @@ nonnegative `densityEntropy`. -/
 theorem densityEntropy_nonneg {μ : Measure E} [IsProbabilityMeasure μ] {f : E → ℝ}
     (hf0 : 0 ≤ᵐ[μ] f) (hf : Integrable f μ) (hf1 : ∫ x, f x ∂μ = 1)
     (hflog : Integrable (fun x ↦ f x * Real.log (f x)) μ) : 0 ≤ densityEntropy μ f :=
-  densityEntropy_eq_entropy_of_integral_eq_one hf1 ▸ Measure.entropy_nonneg hf0 hf hflog
+  densityEntropy_eq_entropy_of_integral_eq_one hf1 ▸ Measure.entropy_nonneg μ hf0 hf hflog
 
 /-- Bridge to Kullback–Leibler divergence: `klDiv (μ.withDensity (ENNReal.ofReal ∘ f)) μ` equals
 `ENNReal.ofReal (densityEntropy μ f)` on a probability space. -/

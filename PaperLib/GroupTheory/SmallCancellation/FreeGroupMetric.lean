@@ -44,6 +44,11 @@ on finite relator lists in `FreeGroup α` (following Lyndon–Schupp Ch. V and B
 * `FreeGroup.HasSelfOverlap`, `FreeGroup.HasPairOverlap`,
   `FreeGroup.hasSelfOverlap_iff_lcp`, `FreeGroup.hasPairOverlap_iff_lcp`,
   `FreeGroup.not_isMetricSmallCancellation_iff`: overlap failure predicates and exact dichotomy.
+
+## References
+
+* Alex Bishop, Michal Ferov, *Density of Metric Small Cancellation in Finitely Presented
+  Groups*, arXiv:2002.07356 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,7 +59,7 @@ section ListEraseHelpers
 
 private lemma cyclicSymmFinset_sublist_eraseIdx {α : Type*} [DecidableEq α] :
     ∀ {U W : List (FreeGroup α)}, List.Sublist U W → U ≠ W →
-      ∃ i : Fin W.length, cyclicSymmFinset U ⊆ cyclicSymmFinset (W.eraseIdx i.1)
+      ∃ i : Fin W.length, cyclicSymmFinset U ⊆ cyclicSymmFinset (W.eraseIdx i.val)
   | [], [], _, hne => False.elim (hne rfl)
   | [], _ :: _, _, _ =>
     ⟨⟨0, Nat.succ_pos _⟩, by
@@ -64,7 +69,7 @@ private lemma cyclicSymmFinset_sublist_eraseIdx {α : Type*} [DecidableEq α] :
   | x :: u, _ :: w, List.Sublist.cons_cons _ hsub, hne => by
     have hune : u ≠ w := fun heq ↦ hne (congrArg (x :: ·) heq)
     obtain ⟨i, hi⟩ := cyclicSymmFinset_sublist_eraseIdx hsub hune
-    refine ⟨⟨i.1 + 1, Nat.succ_lt_succ i.2⟩, fun z hz ↦ ?_⟩
+    refine ⟨⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩, fun z hz ↦ ?_⟩
     rw [mem_cyclicSymmFinset_iff] at hz ⊢
     obtain ⟨y, hy, d, hd, hzy⟩ := hz
     rcases List.mem_cons.mp hy with rfl | hy'
@@ -77,20 +82,20 @@ private lemma cyclicSymmFinset_sublist_eraseIdx {α : Type*} [DecidableEq α] :
 private lemma cyclicSymmFinset_eraseIdx_subset_of_sublist {α : Type*} [DecidableEq α] :
     ∀ {U W : List (FreeGroup α)}, List.Sublist U W → ∀ i : Fin U.length,
       ∃ j : Fin W.length,
-        W[j.1] = U[i.1] ∧
-        cyclicSymmFinset (U.eraseIdx i.1) ⊆ cyclicSymmFinset (W.eraseIdx j.1)
+        W[j.val] = U[i.val] ∧
+        cyclicSymmFinset (U.eraseIdx i.val) ⊆ cyclicSymmFinset (W.eraseIdx j.val)
   | [], _, _, i => Fin.elim0 i
   | _ :: _, [], hsub, _ => by cases hsub
   | _, x :: _, List.Sublist.cons _ hsub, i => by
     obtain ⟨j, hj_eq, hj_sub⟩ := cyclicSymmFinset_eraseIdx_subset_of_sublist hsub i
-    refine ⟨⟨j.1 + 1, Nat.succ_lt_succ j.2⟩, hj_eq, fun z hz ↦ ?_⟩
+    refine ⟨⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩, hj_eq, fun z hz ↦ ?_⟩
     exact cyclicSymmFinset_mono (List.sublist_cons_self x _) (hj_sub hz)
   | x :: u, _ :: w, List.Sublist.cons_cons _ hsub, ⟨0, _⟩ =>
     ⟨⟨0, Nat.succ_pos _⟩, rfl, cyclicSymmFinset_mono hsub⟩
   | x :: _, _ :: _, List.Sublist.cons_cons _ hsub, ⟨i + 1, hi⟩ => by
     obtain ⟨j, hj_eq, hj_sub⟩ :=
       cyclicSymmFinset_eraseIdx_subset_of_sublist hsub ⟨i, Nat.lt_of_succ_lt_succ hi⟩
-    refine ⟨⟨j.1 + 1, Nat.succ_lt_succ j.2⟩, hj_eq, fun z hz ↦ ?_⟩
+    refine ⟨⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩, hj_eq, fun z hz ↦ ?_⟩
     rw [List.eraseIdx_cons_succ, mem_cyclicSymmFinset_iff] at hz
     obtain ⟨y, hy, d, hd, hzy⟩ := hz
     rcases List.mem_cons.mp hy with rfl | hy'
@@ -101,7 +106,7 @@ private lemma cyclicSymmFinset_eraseIdx_subset_of_sublist {α : Type*} [Decidabl
 private lemma cyclicSymmFinset_eq_biUnion_fin {α : Type*} [DecidableEq α]
     (W : List (FreeGroup α)) :
     cyclicSymmFinset W =
-      Finset.univ.biUnion fun i : Fin W.length ↦ cyclicSymmFinset [W[i.1]] := by
+      Finset.univ.biUnion fun i : Fin W.length ↦ cyclicSymmFinset [W[i.val]] := by
   ext u
   simp only [mem_cyclicSymmFinset_iff, Finset.mem_biUnion, Finset.mem_univ, true_and]
   constructor
@@ -110,19 +115,19 @@ private lemma cyclicSymmFinset_eq_biUnion_fin {α : Type*} [DecidableEq α]
     exact ⟨⟨i, hi⟩, W[i], List.mem_singleton.mpr rfl, d, hd, h⟩
   · rintro ⟨i, w, hw, d, hd, h⟩
     obtain rfl := List.mem_singleton.mp hw
-    exact ⟨W[i.1], List.getElem_mem i.2, d, hd, h⟩
+    exact ⟨W[i.val], List.getElem_mem i.isLt, d, hd, h⟩
 
 private lemma cyclicSymmFinset_eraseIdx_eq_biUnion {α : Type*} [DecidableEq α]
     (W : List (FreeGroup α)) (i : Fin W.length) :
-    cyclicSymmFinset (W.eraseIdx i.1) =
-      (Finset.univ.erase i).biUnion fun j : Fin W.length ↦ cyclicSymmFinset [W[j.1]] := by
+    cyclicSymmFinset (W.eraseIdx i.val) =
+      (Finset.univ.erase i).biUnion fun j : Fin W.length ↦ cyclicSymmFinset [W[j.val]] := by
   ext u
   simp only [mem_cyclicSymmFinset_iff, Finset.mem_biUnion, Finset.mem_erase,
     Finset.mem_univ, and_true, List.mem_singleton, exists_eq_left]
   constructor
   · rintro ⟨w, hw, d, hd, h⟩
     obtain ⟨k, hk, hkw⟩ := List.mem_iff_getElem.mp hw
-    have hlen : (W.eraseIdx i.1).length = W.length - 1 := List.length_eraseIdx_of_lt i.2
+    have hlen : (W.eraseIdx i.val).length = W.length - 1 := List.length_eraseIdx_of_lt i.isLt
     rw [List.getElem_eraseIdx] at hkw
     split_ifs at hkw with hki
     · exact ⟨⟨k, by omega⟩, Fin.ne_of_val_ne (by dsimp only; omega),
@@ -130,17 +135,17 @@ private lemma cyclicSymmFinset_eraseIdx_eq_biUnion {α : Type*} [DecidableEq α]
     · exact ⟨⟨k + 1, by omega⟩, Fin.ne_of_val_ne (by dsimp only; omega),
         ⟨d, by simpa [hkw] using hd, by simpa [hkw] using h⟩⟩
   · rintro ⟨⟨j, hj⟩, hji, d, hd, h⟩
-    have hne : j ≠ i.1 := fun heq ↦ hji (Fin.ext heq)
+    have hne : j ≠ i.val := fun heq ↦ hji (Fin.ext heq)
     refine ⟨W[j], ?_, d, hd, h⟩
-    have hlen_er : (W.eraseIdx i.1).length = W.length - 1 := List.length_eraseIdx_of_lt i.2
+    have hlen_er : (W.eraseIdx i.val).length = W.length - 1 := List.length_eraseIdx_of_lt i.isLt
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hget : (W.eraseIdx i.1)[j]'(by omega) = W[j] := by
+    · have hget : (W.eraseIdx i.val)[j]'(by omega) = W[j] := by
         rw [List.getElem_eraseIdx]
         split_ifs with hlt'
         · rfl
         · omega
       exact hget ▸ List.getElem_mem (by omega)
-    · have hget : (W.eraseIdx i.1)[j - 1]'(by omega) = W[j] := by
+    · have hget : (W.eraseIdx i.val)[j - 1]'(by omega) = W[j] := by
         rw [List.getElem_eraseIdx]
         split_ifs with hlt'
         · omega
@@ -192,18 +197,18 @@ theorem isMinimalRelatorList_singleton_iff {w : FreeGroup α} :
 `cyclicSymmFinset W`. -/
 theorem isMinimalRelatorList_iff_eraseIdx (W : List (FreeGroup α)) :
     IsMinimalRelatorList W ↔
-      ∀ i : Fin W.length, cyclicSymmFinset (W.eraseIdx i.1) ≠ cyclicSymmFinset W := by
+      ∀ i : Fin W.length, cyclicSymmFinset (W.eraseIdx i.val) ≠ cyclicSymmFinset W := by
   constructor
   · intro hmin i heq
-    have hi := i.2
+    have hi := i.isLt
     have hlen := congrArg (List.length (α := FreeGroup α))
-      (hmin (W.eraseIdx i.1) (List.eraseIdx_sublist _ _) heq)
+      (hmin (W.eraseIdx i.val) (List.eraseIdx_sublist _ _) heq)
     rw [List.length_eraseIdx_of_lt hi] at hlen
     omega
   · intro herase U hsub heq
     by_contra hne
     obtain ⟨i, hi⟩ := cyclicSymmFinset_sublist_eraseIdx hsub hne
-    have hsub_full : cyclicSymmFinset (W.eraseIdx i.1) ⊆ cyclicSymmFinset W :=
+    have hsub_full : cyclicSymmFinset (W.eraseIdx i.val) ⊆ cyclicSymmFinset W :=
       cyclicSymmFinset_mono (List.eraseIdx_sublist _ _)
     exact herase i (Finset.Subset.antisymm hsub_full (heq ▸ hi))
 
@@ -249,15 +254,15 @@ theorem isMinimalRelatorList_iff_disjoint {W : List (FreeGroup α)}
     IsMinimalRelatorList W ↔
       (∀ w ∈ W, w ≠ 1) ∧
         ∀ i j : Fin W.length, i ≠ j →
-          Disjoint (cyclicSymmFinset [W[i.1]]) (cyclicSymmFinset [W[j.1]]) := by
+          Disjoint (cyclicSymmFinset [W[i.val]]) (cyclicSymmFinset [W[j.val]]) := by
   constructor
   · intro hmin
     refine ⟨hmin.ne_one, fun i j hij ↦ ?_⟩
     rw [Finset.disjoint_left]
     intro u hui huj
-    have hcr_i := hcr W[i.1] (List.getElem_mem i.2)
-    have hcr_j := hcr W[j.1] (List.getElem_mem j.2)
-    have hset_eq : cyclicSymmFinset [W[i.1]] = cyclicSymmFinset [W[j.1]] :=
+    have hcr_i := hcr W[i.val] (List.getElem_mem i.isLt)
+    have hcr_j := hcr W[j.val] (List.getElem_mem j.isLt)
+    have hset_eq : cyclicSymmFinset [W[i.val]] = cyclicSymmFinset [W[j.val]] :=
       (hcr_i.cyclicSymmFinset_singleton_eq_of_mem hui).symm.trans
         (hcr_j.cyclicSymmFinset_singleton_eq_of_mem huj)
     refine (isMinimalRelatorList_iff_eraseIdx W).mp hmin i ?_
@@ -272,37 +277,38 @@ theorem isMinimalRelatorList_iff_disjoint {W : List (FreeGroup α)}
   · rintro ⟨hne, hdisj⟩
     rw [isMinimalRelatorList_iff_eraseIdx]
     intro i heq
-    have hpos : 0 < W[i.1].toWord.length :=
-      List.length_pos_of_ne_nil (toWord_eq_nil_iff.not.mpr (hne W[i.1] (List.getElem_mem i.2)))
-    have hmem : W[i.1] ∈ cyclicSymmFinset W :=
-      mem_cyclicSymmFinset_iff.mpr ⟨W[i.1], List.getElem_mem i.2, 0, hpos,
+    have hpos : 0 < W[i.val].toWord.length :=
+      List.length_pos_of_ne_nil (toWord_eq_nil_iff.not.mpr (hne W[i.val] (List.getElem_mem i.isLt)))
+    have hmem : W[i.val] ∈ cyclicSymmFinset W :=
+      mem_cyclicSymmFinset_iff.mpr ⟨W[i.val], List.getElem_mem i.isLt, 0, hpos,
         Or.inl (cyclicRotate_zero _).symm⟩
     rw [← heq, cyclicSymmFinset_eraseIdx_eq_biUnion, Finset.mem_biUnion] at hmem
     obtain ⟨j, hj, hmem_j⟩ := hmem
-    have hmem_i : W[i.1] ∈ cyclicSymmFinset [W[i.1]] :=
-      mem_cyclicSymmFinset_iff.mpr ⟨W[i.1], List.mem_singleton.mpr rfl, 0, hpos,
+    have hmem_i : W[i.val] ∈ cyclicSymmFinset [W[i.val]] :=
+      mem_cyclicSymmFinset_iff.mpr ⟨W[i.val], List.mem_singleton.mpr rfl, 0, hpos,
         Or.inl (cyclicRotate_zero _).symm⟩
     exact Finset.disjoint_left.mp (hdisj i j (Finset.mem_erase.mp hj).1.symm) hmem_i hmem_j
 
 /-- Explicit enumeration of the cyclic symmetrized closure `W^S` from signed rotation indices
 `((i, d), s)` where `i : Fin W.length`, `d : Fin (W[i]).toWord.length`, and `s : Bool`. -/
 def relatorSymmMap (W : List (FreeGroup α))
-    (p : (Σ i : Fin W.length, Fin (W[i.1]).toWord.length) × Bool) : FreeGroup α :=
-  if p.2 then cyclicRotate W[p.1.1.1] p.1.2.1 else (cyclicRotate W[p.1.1.1] p.1.2.1)⁻¹
+    (p : (Σ i : Fin W.length, Fin (W[i.val]).toWord.length) × Bool) : FreeGroup α :=
+  if p.2 then cyclicRotate W[p.1.1.val] p.1.2.val else (cyclicRotate W[p.1.1.val] p.1.2.val)⁻¹
 
 /-- Definitional unfolding of `FreeGroup.relatorSymmMap`. -/
 lemma relatorSymmMap_def (W : List (FreeGroup α))
-    (p : (Σ i : Fin W.length, Fin (W[i.1]).toWord.length) × Bool) :
+    (p : (Σ i : Fin W.length, Fin (W[i.val]).toWord.length) × Bool) :
     relatorSymmMap W p =
-      if p.2 then cyclicRotate W[p.1.1.1] p.1.2.1 else (cyclicRotate W[p.1.1.1] p.1.2.1)⁻¹ :=
+      if p.2 then cyclicRotate W[p.1.1.val] p.1.2.val else
+          (cyclicRotate W[p.1.1.val] p.1.2.val)⁻¹ :=
   rfl
 
 /-- Every value of `relatorSymmMap W` belongs to `cyclicSymmFinset W`. -/
 theorem relatorSymmMap_mem_cyclicSymmFinset (W : List (FreeGroup α))
-    (p : (Σ i : Fin W.length, Fin (W[i.1]).toWord.length) × Bool) :
+    (p : (Σ i : Fin W.length, Fin (W[i.val]).toWord.length) × Bool) :
     relatorSymmMap W p ∈ cyclicSymmFinset W := by
   rw [relatorSymmMap_def, mem_cyclicSymmFinset_iff]
-  refine ⟨W[p.1.1.1], List.getElem_mem p.1.1.2, p.1.2.1, p.1.2.2, ?_⟩
+  refine ⟨W[p.1.1.val], List.getElem_mem p.1.1.isLt, p.1.2.val, p.1.2.isLt, ?_⟩
   rcases p with ⟨_, _ | _⟩ <;> simp
 
 /-- `cyclicSymmFinset W` is the exact range of `relatorSymmMap W`. -/
@@ -312,8 +318,8 @@ theorem image_univ_relatorSymmMap (W : List (FreeGroup α)) :
   simp only [Finset.mem_image, Finset.mem_univ, true_and, mem_cyclicSymmFinset_iff]
   constructor
   · rintro ⟨⟨⟨i, d⟩, _ | _⟩, rfl⟩
-    · exact ⟨W[i.1], List.getElem_mem i.2, d.1, d.2, Or.inr rfl⟩
-    · exact ⟨W[i.1], List.getElem_mem i.2, d.1, d.2, Or.inl rfl⟩
+    · exact ⟨W[i.val], List.getElem_mem i.isLt, d.val, d.isLt, Or.inr rfl⟩
+    · exact ⟨W[i.val], List.getElem_mem i.isLt, d.val, d.isLt, Or.inl rfl⟩
   · rintro ⟨w, hw, d, hd, h⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hw
     rcases h with rfl | rfl
@@ -321,11 +327,11 @@ theorem image_univ_relatorSymmMap (W : List (FreeGroup α)) :
     · exact ⟨(⟨⟨i, hi⟩, ⟨d, hd⟩⟩, false), rfl⟩
 
 private lemma cyclicRotate_signed_injective {w : FreeGroup α}
-    (hw : IsCyclicallyReduced w.toWord) (hw1 : w ≠ 1) (hpf : ¬ Group.IsProperPower w) :
+    (hw : IsCyclicallyReduced w.toWord) (hw1 : w ≠ 1) (hpf : ¬ TauCeti.IsProperPower w) :
     Function.Injective (fun p : Fin w.toWord.length × Bool ↦
-      if p.2 then cyclicRotate w p.1.1 else (cyclicRotate w p.1.1)⁻¹) := by
+      if p.2 then cyclicRotate w p.1.val else (cyclicRotate w p.1.val)⁻¹) := by
   let f : Fin w.toWord.length × Bool → FreeGroup α := fun ⟨d, s⟩ ↦
-    if s then cyclicRotate w d.1 else (cyclicRotate w d.1)⁻¹
+    if s then cyclicRotate w d.val else (cyclicRotate w d.val)⁻¹
   have himg : cyclicSymmFinset [w] = Finset.univ.image f := by
     ext u
     simp only [mem_cyclicSymmFinset_iff, List.mem_singleton, exists_eq_left, Finset.mem_image,
@@ -346,25 +352,25 @@ private lemma cyclicRotate_signed_injective {w : FreeGroup α}
 is injective. -/
 theorem relatorSymmMap_injective {W : List (FreeGroup α)}
     (hmin : IsMinimalRelatorList W) (hcr : ∀ w ∈ W, IsCyclicallyReduced w.toWord)
-    (hpf : ∀ w ∈ W, ¬ Group.IsProperPower w) :
+    (hpf : ∀ w ∈ W, ¬ TauCeti.IsProperPower w) :
     Function.Injective (relatorSymmMap W) := by
   have hdisj := ((isMinimalRelatorList_iff_disjoint hcr).mp hmin).2
   rintro ⟨⟨i₁, d₁⟩, s₁⟩ ⟨⟨i₂, d₂⟩, s₂⟩ heq
   have hi_eq : i₁ = i₂ := by
     by_contra hij
-    have hm₁ : relatorSymmMap W (⟨i₁, d₁⟩, s₁) ∈ cyclicSymmFinset [W[i₁.1]] := by
+    have hm₁ : relatorSymmMap W (⟨i₁, d₁⟩, s₁) ∈ cyclicSymmFinset [W[i₁.val]] := by
       rw [relatorSymmMap_def, mem_cyclicSymmFinset_iff]
-      refine ⟨W[i₁.1], List.mem_singleton.mpr rfl, d₁.1, d₁.2, ?_⟩
+      refine ⟨W[i₁.val], List.mem_singleton.mpr rfl, d₁.val, d₁.isLt, ?_⟩
       cases s₁ <;> simp
-    have hm₂ : relatorSymmMap W (⟨i₂, d₂⟩, s₂) ∈ cyclicSymmFinset [W[i₂.1]] := by
+    have hm₂ : relatorSymmMap W (⟨i₂, d₂⟩, s₂) ∈ cyclicSymmFinset [W[i₂.val]] := by
       rw [relatorSymmMap_def, mem_cyclicSymmFinset_iff]
-      refine ⟨W[i₂.1], List.mem_singleton.mpr rfl, d₂.1, d₂.2, ?_⟩
+      refine ⟨W[i₂.val], List.mem_singleton.mpr rfl, d₂.val, d₂.isLt, ?_⟩
       cases s₂ <;> simp
     rw [heq] at hm₁
     exact Finset.disjoint_left.mp (hdisj i₁ i₂ hij) hm₁ hm₂
   subst hi_eq
-  have hinj := cyclicRotate_signed_injective (hcr W[i₁.1] (List.getElem_mem i₁.2))
-    (hmin.ne_one W[i₁.1] (List.getElem_mem i₁.2)) (hpf W[i₁.1] (List.getElem_mem i₁.2))
+  have hinj := cyclicRotate_signed_injective (hcr W[i₁.val] (List.getElem_mem i₁.isLt))
+    (hmin.ne_one W[i₁.val] (List.getElem_mem i₁.isLt)) (hpf W[i₁.val] (List.getElem_mem i₁.isLt))
   have hp := hinj (a₁ := (d₁, s₁)) (a₂ := (d₂, s₂)) heq
   have hd_eq : d₁ = d₂ := congrArg Prod.fst hp
   have hs_eq : s₁ = s₂ := congrArg Prod.snd hp
@@ -375,8 +381,8 @@ theorem relatorSymmMap_injective {W : List (FreeGroup α)}
 relator lists: `|W^S| = 2 ∑_{i < W.length} |W[i]|`. -/
 theorem card_cyclicSymmFinset_of_minimal {W : List (FreeGroup α)}
     (hmin : IsMinimalRelatorList W) (hcr : ∀ w ∈ W, IsCyclicallyReduced w.toWord)
-    (hpf : ∀ w ∈ W, ¬ Group.IsProperPower w) :
-    (cyclicSymmFinset W).card = 2 * ∑ i : Fin W.length, (W[i.1]).toWord.length := by
+    (hpf : ∀ w ∈ W, ¬ TauCeti.IsProperPower w) :
+    (cyclicSymmFinset W).card = 2 * ∑ i : Fin W.length, (W[i.val]).toWord.length := by
   rw [← image_univ_relatorSymmMap, Finset.card_image_of_injective _
     (relatorSymmMap_injective hmin hcr hpf), Finset.card_univ, Fintype.card_prod,
     Fintype.card_sigma, Fintype.card_bool, mul_comm]
@@ -511,7 +517,7 @@ factorization `u = p * a`, `w = p * b` satisfies `|p| < λ * min(|u|, |w|)`. -/
 def IsMetricSmallCancellation (lam : ℝ) (W : List (FreeGroup α)) : Prop :=
   IsMinimalRelatorList W ∧
   (∀ w ∈ W, IsCyclicallyReduced w.toWord) ∧
-  (∀ w ∈ W, ¬ Group.IsProperPower w) ∧
+  (∀ w ∈ W, ¬ TauCeti.IsProperPower w) ∧
   ∀ u ∈ cyclicSymmFinset W, ∀ w ∈ cyclicSymmFinset W, u ≠ w →
     ∀ p a b : FreeGroup α,
       u = p * a → w = p * b →
@@ -524,7 +530,7 @@ lemma isMetricSmallCancellation_def (lam : ℝ) (W : List (FreeGroup α)) :
     IsMetricSmallCancellation lam W =
       (IsMinimalRelatorList W ∧
        (∀ w ∈ W, IsCyclicallyReduced w.toWord) ∧
-       (∀ w ∈ W, ¬ Group.IsProperPower w) ∧
+       (∀ w ∈ W, ¬ TauCeti.IsProperPower w) ∧
        ∀ u ∈ cyclicSymmFinset W, ∀ w ∈ cyclicSymmFinset W, u ≠ w →
          ∀ p a b : FreeGroup α,
            u = p * a → w = p * b →
@@ -539,7 +545,7 @@ theorem isMetricSmallCancellation_iff_lcp {lam : ℝ} {W : List (FreeGroup α)} 
     IsMetricSmallCancellation lam W ↔
       IsMinimalRelatorList W ∧
       (∀ w ∈ W, IsCyclicallyReduced w.toWord) ∧
-      (∀ w ∈ W, ¬ Group.IsProperPower w) ∧
+      (∀ w ∈ W, ¬ TauCeti.IsProperPower w) ∧
       ∀ u ∈ cyclicSymmFinset W, ∀ w ∈ cyclicSymmFinset W, u ≠ w →
         (lcp u w : ℝ) < lam * min (u.toWord.length : ℝ) (w.toWord.length : ℝ) := by
   rw [isMetricSmallCancellation_def]
@@ -585,21 +591,21 @@ theorem IsMetricSmallCancellation.sublist {lam : ℝ} {U W : List (FreeGroup α)
 tuple, so its relators freely generate a free subgroup of rank `W.length`. -/
 theorem IsMetricSmallCancellation.hasCentralTreeProperty {lam : ℝ} {W : List (FreeGroup α)}
     (hW : IsMetricSmallCancellation lam W) (hlam : lam ≤ 1 / 2) :
-    HasCentralTreeProperty (fun i : Fin W.length ↦ W[i.1]) := by
+    HasCentralTreeProperty (fun i : Fin W.length ↦ W[i.val]) := by
   rw [isMetricSmallCancellation_iff_lcp] at hW
   rcases hW with ⟨hmin, hcr, _, hlcp⟩
   have hdisj := ((isMinimalRelatorList_iff_disjoint hcr).mp hmin).2
   intro p q hpq
-  set u := signedElem (fun i : Fin W.length ↦ W[i.1]) p
-  set w := signedElem (fun i : Fin W.length ↦ W[i.1]) q
+  set u := signedElem (fun i : Fin W.length ↦ W[i.val]) p
+  set w := signedElem (fun i : Fin W.length ↦ W[i.val]) q
   have hmem_sing : ∀ r : Fin W.length × Bool,
-      signedElem (fun i : Fin W.length ↦ W[i.1]) r ∈ cyclicSymmFinset [W[r.1.1]] := by
+      signedElem (fun i : Fin W.length ↦ W[i.val]) r ∈ cyclicSymmFinset [W[r.1.val]] := by
     rintro ⟨i, s⟩
-    have hw1 : W[i.1] ≠ 1 := hmin.ne_one _ (List.getElem_mem i.2)
-    have hpos : 0 < W[i.1].toWord.length :=
+    have hw1 : W[i.val] ≠ 1 := hmin.ne_one _ (List.getElem_mem i.isLt)
+    have hpos : 0 < W[i.val].toWord.length :=
       List.length_pos_of_ne_nil (toWord_eq_nil_iff.not.mpr hw1)
     rw [mem_cyclicSymmFinset_iff]
-    refine ⟨W[i.1], List.mem_singleton.mpr rfl, 0, hpos, ?_⟩
+    refine ⟨W[i.val], List.mem_singleton.mpr rfl, 0, hpos, ?_⟩
     cases s <;> simp [signedElem_def]
   have hu_mem : u ∈ cyclicSymmFinset W := by
     rw [cyclicSymmFinset_eq_biUnion_fin]
@@ -610,8 +616,8 @@ theorem IsMetricSmallCancellation.hasCentralTreeProperty {lam : ℝ} {W : List (
   have huw : u ≠ w := by
     rcases eq_or_ne p.1 q.1 with hp1 | hp1
     · have hb : p.2 ≠ q.2 := fun heq ↦ hpq (Prod.ext hp1 heq)
-      have hcr_p := hcr W[p.1.1] (List.getElem_mem p.1.2)
-      have hne1 := hmin.ne_one W[p.1.1] (List.getElem_mem p.1.2)
+      have hcr_p := hcr W[p.1.val] (List.getElem_mem p.1.isLt)
+      have hne1 := hmin.ne_one W[p.1.val] (List.getElem_mem p.1.isLt)
       have hself := hcr_p.cyclicRotate_ne_inv_cyclicRotate hne1 0 0
       rw [cyclicRotate_zero] at hself
       intro heq
@@ -622,7 +628,7 @@ theorem IsMetricSmallCancellation.hasCentralTreeProperty {lam : ℝ} {W : List (
       · exact hb rfl
     · intro heq
       have hq := hmem_sing q
-      change w ∈ cyclicSymmFinset [W[q.1.1]] at hq
+      change w ∈ cyclicSymmFinset [W[q.1.val]] at hq
       rw [← heq] at hq
       exact Finset.disjoint_left.mp (hdisj p.1 q.1 hp1) (hmem_sing p) hq
   have hlt := hlcp u hu_mem w hw_mem huw
@@ -966,11 +972,11 @@ theorem hasSelfOverlap_iff_lcp {lam : ℝ} (hlam : 0 < lam) {w : FreeGroup α}
         simpa [toWord_inv, hxc] using h
 
 private lemma exists_distinct_rot_of_properPower {w : FreeGroup α}
-    (hw : IsCyclicallyReduced w.toWord) (hw1 : w ≠ 1) (hpow : Group.IsProperPower w) :
+    (hw : IsCyclicallyReduced w.toWord) (hw1 : w ≠ 1) (hpow : TauCeti.IsProperPower w) :
     ∃ d₁ d₂ : ℕ, d₁ < d₂ ∧ d₂ < w.toWord.length ∧ cyclicRotate w d₁ = cyclicRotate w d₂ := by
   have hlt := (hw.card_cyclicSymmFinset_singleton_lt_iff hw1).mpr hpow
   let f : Fin w.toWord.length × Bool → FreeGroup α := fun ⟨d, s⟩ ↦
-    if s then cyclicRotate w d.1 else (cyclicRotate w d.1)⁻¹
+    if s then cyclicRotate w d.val else (cyclicRotate w d.val)⁻¹
   have himg : cyclicSymmFinset [w] = Finset.univ.image f := by
     ext u
     simp only [mem_cyclicSymmFinset_iff, List.mem_singleton, exists_eq_left, Finset.mem_image,
@@ -1007,36 +1013,36 @@ private lemma exists_distinct_rot_of_properPower {w : FreeGroup α}
 private lemma overlap_of_not_minimal {lam : ℝ} (hlam1 : lam ≤ 1)
     {W : List (FreeGroup α)} (hcr : ∀ w ∈ W, IsCyclicallyReduced w.toWord)
     (hne : ∀ w ∈ W, w ≠ 1) (hmin : ¬ IsMinimalRelatorList W) :
-    ∃ i j : Fin W.length, i ≠ j ∧ HasPairOverlap lam W[i.1] W[j.1] := by
+    ∃ i j : Fin W.length, i ≠ j ∧ HasPairOverlap lam W[i.val] W[j.val] := by
   have hiff := isMinimalRelatorList_iff_disjoint hcr
   have hnot_disj : ∃ i j : Fin W.length, i ≠ j ∧
-      ¬ Disjoint (cyclicSymmFinset [W[i.1]]) (cyclicSymmFinset [W[j.1]]) := by
+      ¬ Disjoint (cyclicSymmFinset [W[i.val]]) (cyclicSymmFinset [W[j.val]]) := by
     by_contra hall
     push Not at hall
     exact hmin (hiff.mpr ⟨hne, hall⟩)
   obtain ⟨i, j, hij, hnd⟩ := hnot_disj
   rw [Finset.not_disjoint_iff] at hnd
   obtain ⟨u, hui, huj⟩ := hnd
-  have hcr_i := hcr W[i.1] (List.getElem_mem i.2)
-  have hcr_j := hcr W[j.1] (List.getElem_mem j.2)
+  have hcr_i := hcr W[i.val] (List.getElem_mem i.isLt)
+  have hcr_j := hcr W[j.val] (List.getElem_mem j.isLt)
   simp only [mem_cyclicSymmFinset_iff, List.mem_singleton, exists_eq_left] at hui huj
   obtain ⟨d₁, hd₁, hu₁ | hu₁⟩ := hui <;> obtain ⟨d₂, hd₂, hu₂ | hu₂⟩ := huj
-  · have hrot : cyclicRotate W[i.1] d₁ = cyclicRotate W[j.1] d₂ := hu₁.symm.trans hu₂
+  · have hrot : cyclicRotate W[i.val] d₁ = cyclicRotate W[j.val] d₂ := hu₁.symm.trans hu₂
     refine ⟨i, j, hij, (hasPairOverlap_iff_lcp hcr_j).mpr ⟨d₁, hd₁, d₂, hd₂, Or.inl ?_⟩⟩
     rw [hrot, lcp_self, hcr_j.length_toWord_cyclicRotate]
     exact (mul_le_of_le_one_left (le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       hlam1).trans (by exact_mod_cast min_le_right _ _)
-  · have hrot : cyclicRotate W[i.1] d₁ = (cyclicRotate W[j.1] d₂)⁻¹ := hu₁.symm.trans hu₂
+  · have hrot : cyclicRotate W[i.val] d₁ = (cyclicRotate W[j.val] d₂)⁻¹ := hu₁.symm.trans hu₂
     refine ⟨i, j, hij, (hasPairOverlap_iff_lcp hcr_j).mpr ⟨d₁, hd₁, d₂, hd₂, Or.inr ?_⟩⟩
     rw [hrot, lcp_self, toWord_inv, invRev_length, hcr_j.length_toWord_cyclicRotate]
     exact (mul_le_of_le_one_left (le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       hlam1).trans (by exact_mod_cast min_le_right _ _)
-  · have hrot : cyclicRotate W[j.1] d₂ = (cyclicRotate W[i.1] d₁)⁻¹ := hu₂.symm.trans hu₁
+  · have hrot : cyclicRotate W[j.val] d₂ = (cyclicRotate W[i.val] d₁)⁻¹ := hu₂.symm.trans hu₁
     refine ⟨j, i, hij.symm, (hasPairOverlap_iff_lcp hcr_i).mpr ⟨d₂, hd₂, d₁, hd₁, Or.inr ?_⟩⟩
     rw [hrot, lcp_self, toWord_inv, invRev_length, hcr_i.length_toWord_cyclicRotate]
     exact (mul_le_of_le_one_left (le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       hlam1).trans (by exact_mod_cast min_le_right _ _)
-  · have hrot : cyclicRotate W[i.1] d₁ = cyclicRotate W[j.1] d₂ :=
+  · have hrot : cyclicRotate W[i.val] d₁ = cyclicRotate W[j.val] d₂ :=
       inv_injective (hu₁.symm.trans hu₂)
     refine ⟨i, j, hij, (hasPairOverlap_iff_lcp hcr_j).mpr ⟨d₁, hd₁, d₂, hd₂, Or.inl ?_⟩⟩
     rw [hrot, lcp_self, hcr_j.length_toWord_cyclicRotate]
@@ -1046,41 +1052,41 @@ private lemma overlap_of_not_minimal {lam : ℝ} (hlam1 : lam ≤ 1)
 private lemma overlap_of_inv_inv_lcp {lam : ℝ} (hlam0 : 0 < lam)
     {W : List (FreeGroup α)} (hcr : ∀ w ∈ W, IsCyclicallyReduced w.toWord)
     (hne : ∀ w ∈ W, w ≠ 1) {i j : Fin W.length} {d₁ d₂ : ℕ}
-    (hd₁ : d₁ < W[i.1].toWord.length) (hd₂ : d₂ < W[j.1].toWord.length)
-    (hneq : (cyclicRotate W[i.1] d₁)⁻¹ ≠ (cyclicRotate W[j.1] d₂)⁻¹)
-    (hlcp : lam * min (W[i.1].toWord.length : ℝ) (W[j.1].toWord.length : ℝ) ≤
-      (lcp (cyclicRotate W[i.1] d₁)⁻¹ (cyclicRotate W[j.1] d₂)⁻¹ : ℝ)) :
+    (hd₁ : d₁ < W[i.val].toWord.length) (hd₂ : d₂ < W[j.val].toWord.length)
+    (hneq : (cyclicRotate W[i.val] d₁)⁻¹ ≠ (cyclicRotate W[j.val] d₂)⁻¹)
+    (hlcp : lam * min (W[i.val].toWord.length : ℝ) (W[j.val].toWord.length : ℝ) ≤
+      (lcp (cyclicRotate W[i.val] d₁)⁻¹ (cyclicRotate W[j.val] d₂)⁻¹ : ℝ)) :
     (∃ w ∈ W, HasSelfOverlap lam w) ∨
-      (∃ i' j' : Fin W.length, i' ≠ j' ∧ HasPairOverlap lam W[i'.1] W[j'.1]) := by
-  have hcr_i := hcr W[i.1] (List.getElem_mem i.2)
-  have hcr_j := hcr W[j.1] (List.getElem_mem j.2)
+      (∃ i' j' : Fin W.length, i' ≠ j' ∧ HasPairOverlap lam W[i'.val] W[j'.val]) := by
+  have hcr_i := hcr W[i.val] (List.getElem_mem i.isLt)
+  have hcr_j := hcr W[j.val] (List.getElem_mem j.isLt)
   obtain ⟨x, a, b, hx_len, h1, h2, h3, h4⟩ :=
     (le_lcp_iff_exists_factor _ _
-      (lcp (cyclicRotate W[i.1] d₁)⁻¹ (cyclicRotate W[j.1] d₂)⁻¹)).mp le_rfl
-  set d₁' := (d₁ + a.toWord.length) % W[i.1].toWord.length
-  set d₂' := (d₂ + b.toWord.length) % W[j.1].toWord.length
+      (lcp (cyclicRotate W[i.val] d₁)⁻¹ (cyclicRotate W[j.val] d₂)⁻¹)).mp le_rfl
+  set d₁' := (d₁ + a.toWord.length) % W[i.val].toWord.length
+  set d₂' := (d₂ + b.toWord.length) % W[j.val].toWord.length
   obtain ⟨hd₁', hr1, hl1⟩ := rotate_suffix_of_lcp_inv hcr_i hd₁ h1 h3
   obtain ⟨hd₂', hr2, hl2⟩ := rotate_suffix_of_lcp_inv hcr_j hd₂ h2 h4
-  have hx_le : x.toWord.length ≤ lcp (cyclicRotate W[i.1] d₁') (cyclicRotate W[j.1] d₂') := by
+  have hx_le : x.toWord.length ≤ lcp (cyclicRotate W[i.val] d₁') (cyclicRotate W[j.val] d₂') := by
     rw [hr1, hr2, le_lcp_iff_exists_factor]
     exact ⟨x⁻¹, a⁻¹, b⁻¹, by simp, rfl, rfl,
       by rw [← hr1]; exact hl1, by rw [← hr2]; exact hl2⟩
-  have hlam_min : lam * min (W[i.1].toWord.length : ℝ) (W[j.1].toWord.length : ℝ) ≤
-      (lcp (cyclicRotate W[i.1] d₁') (cyclicRotate W[j.1] d₂') : ℝ) :=
+  have hlam_min : lam * min (W[i.val].toWord.length : ℝ) (W[j.val].toWord.length : ℝ) ≤
+      (lcp (cyclicRotate W[i.val] d₁') (cyclicRotate W[j.val] d₂') : ℝ) :=
     hlcp.trans (by exact_mod_cast hx_len ▸ hx_le)
   rcases eq_or_ne i j with rfl | hij
   · have hd_ne : d₁' ≠ d₂' := by
       intro hd_eq
-      have hrot_eq : cyclicRotate W[i.1] d₁' = cyclicRotate W[i.1] d₂' := by rw [hd_eq]
-      change cyclicRotate W[i.1] d₁' = x⁻¹ * a⁻¹ at hr1
-      change cyclicRotate W[i.1] d₂' = x⁻¹ * b⁻¹ at hr2
+      have hrot_eq : cyclicRotate W[i.val] d₁' = cyclicRotate W[i.val] d₂' := by rw [hd_eq]
+      change cyclicRotate W[i.val] d₁' = x⁻¹ * a⁻¹ at hr1
+      change cyclicRotate W[i.val] d₂' = x⁻¹ * b⁻¹ at hr2
       rw [hr1, hr2] at hrot_eq
       have hab : a = b := inv_injective (mul_left_cancel hrot_eq)
       exact hneq (by rw [h1, h2, hab])
-    refine Or.inl ⟨W[i.1], List.getElem_mem i.2,
-      (hasSelfOverlap_iff_lcp hlam0 hcr_i (hne _ (List.getElem_mem i.2))).mpr (Or.inl ?_)⟩
-    have hlam_i : lam * (W[i.1].toWord.length : ℝ) ≤
-        (lcp (cyclicRotate W[i.1] d₁') (cyclicRotate W[i.1] d₂') : ℝ) := by
+    refine Or.inl ⟨W[i.val], List.getElem_mem i.isLt,
+      (hasSelfOverlap_iff_lcp hlam0 hcr_i (hne _ (List.getElem_mem i.isLt))).mpr (Or.inl ?_)⟩
+    have hlam_i : lam * (W[i.val].toWord.length : ℝ) ≤
+        (lcp (cyclicRotate W[i.val] d₁') (cyclicRotate W[i.val] d₂') : ℝ) := by
       simpa using hlam_min
     rcases lt_or_gt_of_ne hd_ne with hlt | hgt
     · exact ⟨d₁', d₂', hlt, hd₂', hlam_i⟩
@@ -1097,12 +1103,12 @@ theorem not_isMetricSmallCancellation_iff {lam : ℝ} (hlam0 : 0 < lam) (hlam1 :
     (hne : ∀ w ∈ W, w ≠ 1) :
     ¬ IsMetricSmallCancellation lam W ↔
       (∃ w ∈ W, HasSelfOverlap lam w) ∨
-      (∃ i j : Fin W.length, i ≠ j ∧ HasPairOverlap lam W[i.1] W[j.1]) := by
+      (∃ i j : Fin W.length, i ≠ j ∧ HasPairOverlap lam W[i.val] W[j.val]) := by
   constructor
   · intro hnot
     rw [isMetricSmallCancellation_iff_lcp] at hnot
     by_cases hmin : IsMinimalRelatorList W
-    · by_cases hpf : ∀ w ∈ W, ¬ Group.IsProperPower w
+    · by_cases hpf : ∀ w ∈ W, ¬ TauCeti.IsProperPower w
       · have hfail : ∃ u ∈ cyclicSymmFinset W, ∃ w ∈ cyclicSymmFinset W, u ≠ w ∧
             lam * min (u.toWord.length : ℝ) (w.toWord.length : ℝ) ≤ (lcp u w : ℝ) := by
           by_contra hall
@@ -1112,14 +1118,15 @@ theorem not_isMetricSmallCancellation_iff {lam : ℝ} (hlam0 : 0 < lam) (hlam1 :
         rw [cyclicSymmFinset_eq_biUnion_fin, Finset.mem_biUnion] at hu hw
         obtain ⟨i, _, hui⟩ := hu
         obtain ⟨j, _, hwj⟩ := hw
-        have hcr_i := hcr W[i.1] (List.getElem_mem i.2)
-        have hcr_j := hcr W[j.1] (List.getElem_mem j.2)
+        have hcr_i := hcr W[i.val] (List.getElem_mem i.isLt)
+        have hcr_j := hcr W[j.val] (List.getElem_mem j.isLt)
         simp only [mem_cyclicSymmFinset_iff, List.mem_singleton, exists_eq_left] at hui hwj
         rcases hui with ⟨d₁, hd₁, rfl | rfl⟩ <;> rcases hwj with ⟨d₂, hd₂, rfl | rfl⟩
         · rcases eq_or_ne i j with rfl | hij
           · have hd_ne : d₁ ≠ d₂ := fun hd ↦ huw (by rw [hd])
-            refine Or.inl ⟨W[i.1], List.getElem_mem i.2,
-              (hasSelfOverlap_iff_lcp hlam0 hcr_i (hne _ (List.getElem_mem i.2))).mpr (Or.inl ?_)⟩
+            refine Or.inl ⟨W[i.val], List.getElem_mem i.isLt,
+              (hasSelfOverlap_iff_lcp hlam0 hcr_i (hne _ (List.getElem_mem i.isLt))).mpr
+                  (Or.inl ?_)⟩
             rcases lt_or_gt_of_ne hd_ne with hlt | hgt
             · exact ⟨d₁, d₂, hlt, hd₂, by simpa [hcr_i.length_toWord_cyclicRotate] using hlcp⟩
             · rw [lcp_comm] at hlcp
@@ -1128,8 +1135,8 @@ theorem not_isMetricSmallCancellation_iff {lam : ℝ} (hlam0 : 0 < lam) (hlam1 :
               ⟨d₁, hd₁, d₂, hd₂, Or.inl ?_⟩⟩
             simpa [hcr_i.length_toWord_cyclicRotate, hcr_j.length_toWord_cyclicRotate] using hlcp
         · rcases eq_or_ne i j with rfl | hij
-          · refine Or.inl ⟨W[i.1], List.getElem_mem i.2,
-              (hasSelfOverlap_iff_lcp hlam0 hcr_i (hne _ (List.getElem_mem i.2))).mpr
+          · refine Or.inl ⟨W[i.val], List.getElem_mem i.isLt,
+              (hasSelfOverlap_iff_lcp hlam0 hcr_i (hne _ (List.getElem_mem i.isLt))).mpr
               (Or.inr ⟨d₁, hd₁, d₂, hd₂, ?_⟩)⟩
             simpa [hcr_i.length_toWord_cyclicRotate, toWord_inv] using hlcp
           · refine Or.inr ⟨i, j, hij, (hasPairOverlap_iff_lcp hcr_j).mpr
@@ -1138,8 +1145,8 @@ theorem not_isMetricSmallCancellation_iff {lam : ℝ} (hlam0 : 0 < lam) (hlam1 :
               toWord_inv] using hlcp
         · rw [lcp_comm] at hlcp
           rcases eq_or_ne j i with rfl | hji
-          · refine Or.inl ⟨W[j.1], List.getElem_mem j.2,
-              (hasSelfOverlap_iff_lcp hlam0 hcr_j (hne _ (List.getElem_mem j.2))).mpr
+          · refine Or.inl ⟨W[j.val], List.getElem_mem j.isLt,
+              (hasSelfOverlap_iff_lcp hlam0 hcr_j (hne _ (List.getElem_mem j.isLt))).mpr
               (Or.inr ⟨d₂, hd₂, d₁, hd₁, ?_⟩)⟩
             simpa [hcr_j.length_toWord_cyclicRotate, toWord_inv, min_comm] using hlcp
           · refine Or.inr ⟨j, i, hji, (hasPairOverlap_iff_lcp hcr_i).mpr
@@ -1160,7 +1167,7 @@ theorem not_isMetricSmallCancellation_iff {lam : ℝ} (hlam0 : 0 < lam) (hlam1 :
         exact mul_le_of_le_one_left (Nat.cast_nonneg _) hlam1
     · exact Or.inr (overlap_of_not_minimal hlam1 hcr hne hmin)
   · rintro (⟨w, hw, hself⟩ | ⟨i, j, hij, hpair⟩) hsc
-    · by_cases hmin_pf : IsMinimalRelatorList W ∧ ∀ v ∈ W, ¬ Group.IsProperPower v
+    · by_cases hmin_pf : IsMinimalRelatorList W ∧ ∀ v ∈ W, ¬ TauCeti.IsProperPower v
       · have hcr_w := hcr w hw
         have hw1 := hne w hw
         rcases (hasSelfOverlap_iff_lcp hlam0 hcr_w hw1).mp hself with
@@ -1168,7 +1175,7 @@ theorem not_isMetricSmallCancellation_iff {lam : ℝ} (hlam0 : 0 < lam) (hlam1 :
         · have huv : cyclicRotate w d₁ ≠ cyclicRotate w d₂ := by
             intro heq
             have hinj := cyclicRotate_signed_injective hcr_w hw1 (hmin_pf.2 w hw)
-            have hd_eq := congrArg (fun p : Fin w.toWord.length × Bool ↦ p.1.1)
+            have hd_eq := congrArg (fun p : Fin w.toWord.length × Bool ↦ p.1.val)
               (hinj (a₁ := (⟨d₁, hd₁.trans hd₂⟩, true)) (a₂ := (⟨d₂, hd₂⟩, true)) heq)
             dsimp only at hd_eq
             omega
@@ -1189,27 +1196,27 @@ theorem not_isMetricSmallCancellation_iff {lam : ℝ} (hlam0 : 0 < lam) (hlam1 :
         exact hmin_pf ⟨hsc.1, hsc.2.2.1⟩
     · have hsc_lcp := isMetricSmallCancellation_iff_lcp.mp hsc
       have hdisj := ((isMinimalRelatorList_iff_disjoint hcr).mp hsc_lcp.1).2 i j hij
-      have hcr_i := hcr W[i.1] (List.getElem_mem i.2)
-      have hcr_j := hcr W[j.1] (List.getElem_mem j.2)
+      have hcr_i := hcr W[i.val] (List.getElem_mem i.isLt)
+      have hcr_j := hcr W[j.val] (List.getElem_mem j.isLt)
       rcases (hasPairOverlap_iff_lcp hcr_j).mp hpair with ⟨d₁, hd₁, d₂, hd₂, hlt | hlt⟩
-      · have huv : cyclicRotate W[i.1] d₁ ≠ cyclicRotate W[j.1] d₂ := fun heq ↦
+      · have huv : cyclicRotate W[i.val] d₁ ≠ cyclicRotate W[j.val] d₂ := fun heq ↦
           Finset.disjoint_left.mp hdisj
             (mem_cyclicSymmFinset_iff.mpr ⟨_, List.mem_singleton.mpr rfl, d₁, hd₁, Or.inl rfl⟩)
             (heq ▸ mem_cyclicSymmFinset_iff.mpr
               ⟨_, List.mem_singleton.mpr rfl, d₂, hd₂, Or.inl rfl⟩)
         have hlcp := hsc_lcp.2.2.2 _
-          (mem_cyclicSymmFinset_iff.mpr ⟨_, List.getElem_mem i.2, d₁, hd₁, Or.inl rfl⟩) _
-          (mem_cyclicSymmFinset_iff.mpr ⟨_, List.getElem_mem j.2, d₂, hd₂, Or.inl rfl⟩) huv
+          (mem_cyclicSymmFinset_iff.mpr ⟨_, List.getElem_mem i.isLt, d₁, hd₁, Or.inl rfl⟩) _
+          (mem_cyclicSymmFinset_iff.mpr ⟨_, List.getElem_mem j.isLt, d₂, hd₂, Or.inl rfl⟩) huv
         rw [hcr_i.length_toWord_cyclicRotate, hcr_j.length_toWord_cyclicRotate] at hlcp
         linarith
-      · have huv : cyclicRotate W[i.1] d₁ ≠ (cyclicRotate W[j.1] d₂)⁻¹ := fun heq ↦
+      · have huv : cyclicRotate W[i.val] d₁ ≠ (cyclicRotate W[j.val] d₂)⁻¹ := fun heq ↦
           Finset.disjoint_left.mp hdisj
             (mem_cyclicSymmFinset_iff.mpr ⟨_, List.mem_singleton.mpr rfl, d₁, hd₁, Or.inl rfl⟩)
             (heq ▸ mem_cyclicSymmFinset_iff.mpr
               ⟨_, List.mem_singleton.mpr rfl, d₂, hd₂, Or.inr rfl⟩)
         have hlcp := hsc_lcp.2.2.2 _
-          (mem_cyclicSymmFinset_iff.mpr ⟨_, List.getElem_mem i.2, d₁, hd₁, Or.inl rfl⟩) _
-          (mem_cyclicSymmFinset_iff.mpr ⟨_, List.getElem_mem j.2, d₂, hd₂, Or.inr rfl⟩) huv
+          (mem_cyclicSymmFinset_iff.mpr ⟨_, List.getElem_mem i.isLt, d₁, hd₁, Or.inl rfl⟩) _
+          (mem_cyclicSymmFinset_iff.mpr ⟨_, List.getElem_mem j.isLt, d₂, hd₂, Or.inr rfl⟩) huv
         rw [hcr_i.length_toWord_cyclicRotate, toWord_inv, invRev_length,
           hcr_j.length_toWord_cyclicRotate] at hlcp
         linarith
@@ -1325,7 +1332,7 @@ theorem isMetricSmallCancellation_one_sixth_witness :
     let f : FreeGroup (Fin 2) →* Multiplicative ℤ :=
       FreeGroup.lift fun i ↦ if i = 0 then Multiplicative.ofAdd 1 else 1
     have hmap : f (of 0 * of 1) = Multiplicative.ofAdd 1 := by simp [f]
-    exact False.elim (Group.not_isProperPower_ofAdd_one (hmap ▸ Group.IsProperPower.map f hpow))
+    exact False.elim (TauCeti.not_isProperPower_ofAdd_one (hmap ▸ TauCeti.IsProperPower.map f hpow))
   · intro u hu w hw huw
     simp only [mem_cyclicSymmFinset_iff, List.mem_singleton, exists_eq_left] at hu hw
     have hlcp0 : lcp u w = 0 := by
@@ -1375,7 +1382,7 @@ theorem not_isMetricSmallCancellation_one_sixth_witness :
     let W : List (FreeGroup (Fin 2)) := [of 0 * of 1, of 0 * (of 1)⁻¹]
     IsMinimalRelatorList W ∧
       (∀ w ∈ W, IsCyclicallyReduced w.toWord) ∧
-      (∀ w ∈ W, ¬ Group.IsProperPower w) ∧
+      (∀ w ∈ W, ¬ TauCeti.IsProperPower w) ∧
       ¬ IsMetricSmallCancellation (1 / 6 : ℝ) W := by
   dsimp only
   set w₁ : FreeGroup (Fin 2) := of 0 * of 1
@@ -1401,16 +1408,16 @@ theorem not_isMetricSmallCancellation_one_sixth_witness :
       · decide
       · decide
       · exact False.elim (hij rfl)
-  have hpf : ∀ w ∈ [w₁, w₂], ¬ Group.IsProperPower w := by
+  have hpf : ∀ w ∈ [w₁, w₂], ¬ TauCeti.IsProperPower w := by
     let f : FreeGroup (Fin 2) →* Multiplicative ℤ :=
       FreeGroup.lift fun i ↦ if i = 0 then Multiplicative.ofAdd 1 else 1
     intro w hw hpow
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl
     · have hm : f w₁ = Multiplicative.ofAdd 1 := by simp [f, w₁]
-      exact False.elim (Group.not_isProperPower_ofAdd_one (hm ▸ Group.IsProperPower.map f hpow))
+      exact False.elim (TauCeti.not_isProperPower_ofAdd_one (hm ▸ TauCeti.IsProperPower.map f hpow))
     · have hm : f w₂ = Multiplicative.ofAdd 1 := by simp [f, w₂]
-      exact False.elim (Group.not_isProperPower_ofAdd_one (hm ▸ Group.IsProperPower.map f hpow))
+      exact False.elim (TauCeti.not_isProperPower_ofAdd_one (hm ▸ TauCeti.IsProperPower.map f hpow))
   refine ⟨hmin, hcr, hpf, fun hsc ↦ ?_⟩
   rw [isMetricSmallCancellation_iff_lcp] at hsc
   have hw₁_mem : w₁ ∈ cyclicSymmFinset [w₁, w₂] :=

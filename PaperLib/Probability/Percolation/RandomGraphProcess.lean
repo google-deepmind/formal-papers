@@ -2,13 +2,14 @@ module
 
 public import PaperLib.Probability.Percolation.GraphPercolation
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 
 import PaperLib.Probability.Percolation.ThinningSprinkling
 import Mathlib.Probability.Process.HittingTime
 import Mathlib.Probability.UniformOn
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Random Graph Processes, Hitting Times, Binomial Coupling, and Percolation Matchings
@@ -28,8 +29,9 @@ lemma (Diskin–Erde–Kang–Krivelevich, 2024):
    `ProbabilityTheory.RandomGraphProcess.edgeOrderMeasure_real_hittingTime_lt_ge_of_bondMeasure`,
    and
    `ProbabilityTheory.RandomGraphProcess.edgeOrderMeasure_real_hittingTime_eq_ge_of_bondMeasure`.
-3. **Percolation matching lemma**: `ProbabilityTheory.RandomGraphProcess.IsMatchingEdgeFinset` and
-   `ProbabilityTheory.RandomGraphProcess.bondMeasure_real_exists_matching_ge`.
+3. **Percolation matching lemma**:
+   `ProbabilityTheory.RandomGraphProcess.bondMeasure_real_exists_matching_ge` stated over Mathlib's
+   `SimpleGraph.Subgraph.IsMatching`.
 4. **Concrete `[Nontrivial]` witnesses** on $K_3$ (`Fin 3`) and $C_4$ (`Fin 4`).
 
 ## Main declarations
@@ -45,12 +47,16 @@ lemma (Diskin–Erde–Kang–Krivelevich, 2024):
   `ProbabilityTheory.RandomGraphProcess.map_processGraph_edgeOrderMeasure_prod_binomial`,
   `ProbabilityTheory.RandomGraphProcess.edgeOrderMeasure_real_hittingTime_lt_ge_of_bondMeasure`,
   `ProbabilityTheory.RandomGraphProcess.edgeOrderMeasure_real_hittingTime_eq_ge_of_bondMeasure`.
-- `ProbabilityTheory.RandomGraphProcess.IsMatchingEdgeFinset`,
-  `ProbabilityTheory.RandomGraphProcess.bondMeasure_real_exists_matching_ge`.
+- `ProbabilityTheory.RandomGraphProcess.bondMeasure_real_exists_matching_ge`.
 - `ProbabilityTheory.RandomGraphProcess.hittingTime_minDegree_eq_isVertexConnected_top_fin_three`,
   `ProbabilityTheory.RandomGraphProcess.exists_nontrivial_hittingTime_witness_top_three`,
   `ProbabilityTheory.RandomGraphProcess.exists_nontrivial_hittingTime_separation_cycleFour`,
   `ProbabilityTheory.RandomGraphProcess.exists_nontrivial_percolation_matching_witness_cycleFour`.
+
+## References
+
+* Sahar Diskin, Anna Geisler, *Minimum degree $k$ and $k$-connectedness usually arrive
+  together*, arXiv:2409.14398 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,7 +180,7 @@ theorem processGraph_def (π : EdgeOrder G) (i : ℕ) :
     (processGraph G π i).Adj u v ↔
       ∃ h : G.Adj u v, (π.toEquiv.symm ⟨s(u, v), G.mem_edgeSet.mpr h⟩ : ℕ) < i := by
   rw [processGraph_def, fromEdgeSet_adj]; constructor
-  · rintro ⟨⟨j, hj, hje⟩, -⟩; have he : s(u, v) ∈ G.edgeSet := hje ▸ (π.toEquiv j).2
+  · rintro ⟨⟨j, hj, hje⟩, -⟩; have he : s(u, v) ∈ G.edgeSet := hje ▸ (π.toEquiv j).property
     exact ⟨G.mem_edgeSet.mp he, by simpa [← (Subtype.ext hje : π.toEquiv j = ⟨s(u, v), he⟩)]
       using hj⟩
   · rintro ⟨huv, hlt⟩
@@ -222,30 +228,32 @@ theorem ncard_edgeSet_processGraph (π : EdgeOrder G) (i : ℕ) :
   have himg : (processGraph G π i).edgeSet = f '' (Fset : Set _) := by
     ext e; rw [mem_edgeSet_processGraph]
     refine ⟨fun ⟨he, hlt⟩ ↦ ⟨π.toEquiv.symm ⟨e, he⟩, by simpa [Fset] using hlt, by simp [f]⟩,
-      fun ⟨j, hj, hje⟩ ↦ ?_⟩; subst hje; exact ⟨(π.toEquiv j).2, by simpa [Fset, f] using hj⟩
+      fun ⟨j, hj, hje⟩ ↦ ?_⟩
+    subst hje; exact ⟨(π.toEquiv j).property, by simpa [Fset, f] using hj⟩
   have hcard : #Fset = Fintype.card (Fin (min i (Fintype.card G.edgeSet))) := by
     conv_rhs => rw [← Finset.card_univ]
-    exact Finset.card_bij (fun j hj ↦ ⟨j.1, lt_min_iff.mpr ⟨(Finset.mem_filter.mp hj).2, j.2⟩⟩)
+    exact Finset.card_bij
+      (fun j hj ↦ ⟨j.val, lt_min_iff.mpr ⟨(Finset.mem_filter.mp hj).2, j.isLt⟩⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
       (fun ⟨k, hk⟩ _ ↦ ⟨⟨k, lt_of_lt_of_le hk (min_le_right _ _)⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_of_lt_of_le hk (min_le_left _ _)⟩, rfl⟩)
   rw [himg, Set.ncard_image_of_injective _ hf_inj, Set.ncard_coe_finset, hcard, Fintype.card_fin]
 
 variable (G) in
-/-- Hitting time $\tau_G(\mathcal{P})(\pi)$ on $[0, |E(G)|]$ via `MeasureTheory.hittingBtwn`. -/
+/-- Hitting time $\tau_G(\mathcal{P})(\pi)$ on $[0, |E(G)|]$ via `Function.hittingBtwn`. -/
 noncomputable def hittingTime (P : Set (SimpleGraph V)) (π : EdgeOrder G) : ℕ :=
-  MeasureTheory.hittingBtwn (fun i π ↦ processGraph G π i) P 0 (Fintype.card G.edgeSet) π
+  Function.hittingBtwn (processGraph G π) P 0 (Fintype.card G.edgeSet)
 
-/-- Definitional expansion of `hittingTime` via `MeasureTheory.hittingBtwn`. -/
+/-- Definitional expansion of `hittingTime` via `Function.hittingBtwn`. -/
 theorem hittingTime_def (P : Set (SimpleGraph V)) (π : EdgeOrder G) :
-    hittingTime G P π = MeasureTheory.hittingBtwn
-      (fun i π ↦ processGraph G π i) P 0 (Fintype.card G.edgeSet) π := rfl
+    hittingTime G P π =
+      Function.hittingBtwn (processGraph G π) P 0 (Fintype.card G.edgeSet) := rfl
 
 /-- Every hitting time is bounded above by `Fintype.card G.edgeSet`. -/
 theorem hittingTime_le_card_edgeSet (P : Set (SimpleGraph V)) (π : EdgeOrder G) :
     hittingTime G P π ≤ Fintype.card G.edgeSet := by
   classical
-  rw [hittingTime_def, MeasureTheory.hittingBtwn_def]; dsimp only; split_ifs with h
+  rw [hittingTime_def, Function.hittingBtwn_def]; split_ifs with h
   · obtain ⟨_, hj, hmem⟩ := h; exact (Nat.sInf_le (Set.mem_inter hj hmem)).trans hj.2
   · exact le_rfl
 
@@ -254,7 +262,7 @@ theorem hittingTime_le_of_mem {P : Set (SimpleGraph V)} {π : EdgeOrder G} {i : 
     (hi : processGraph G π i ∈ P) : hittingTime G P π ≤ i := by
   classical
   rcases le_or_gt i (Fintype.card G.edgeSet) with hle | hlt
-  · rw [hittingTime_def, MeasureTheory.hittingBtwn_def]; dsimp only; split_ifs with hex
+  · rw [hittingTime_def, Function.hittingBtwn_def]; split_ifs with hex
     · exact Nat.sInf_le (Set.mem_inter ⟨Nat.zero_le _, hle⟩ hi)
     · exact absurd ⟨i, ⟨Nat.zero_le _, hle⟩, hi⟩ hex
   · exact (hittingTime_le_card_edgeSet P π).trans hlt.le
@@ -265,13 +273,13 @@ theorem processGraph_hittingTime_mem {P : Set (SimpleGraph V)} {π : EdgeOrder G
   classical
   obtain ⟨i, hi⟩ := hP
   have hmin : min i (Fintype.card G.edgeSet) ∈ Set.Icc 0 (Fintype.card G.edgeSet) ∩
-      {j : ℕ | processGraph G π j ∈ P} := by
+      (processGraph G π ⁻¹' P) := by
     refine Set.mem_inter ⟨Nat.zero_le _, min_le_right _ _⟩ ?_
     rcases le_total i (Fintype.card G.edgeSet) with h | h
-    · rw [Set.mem_ofPred_eq, min_eq_left h]; exact hi
-    · rw [Set.mem_ofPred_eq, min_eq_right h, processGraph_card_edgeSet,
+    · rw [Set.mem_preimage, min_eq_left h]; exact hi
+    · rw [Set.mem_preimage, min_eq_right h, processGraph_card_edgeSet,
         ← processGraph_of_card_edgeSet_le π h]; exact hi
-  rw [hittingTime_def, MeasureTheory.hittingBtwn_def]; dsimp only; split_ifs with hex
+  rw [hittingTime_def, Function.hittingBtwn_def]; split_ifs with hex
   · exact (Nat.sInf_mem ⟨min i (Fintype.card G.edgeSet), hmin⟩).2
   · exact absurd ⟨_, hmin.1, hmin.2⟩ hex
 
@@ -286,9 +294,9 @@ theorem lt_hittingTime_of_forall_notMem {P : Set (SimpleGraph V)} {π : EdgeOrde
     (hi : i < Fintype.card G.edgeSet) (hnot : ∀ j ≤ i, processGraph G π j ∉ P) :
     i < hittingTime G P π := by
   classical
-  rw [hittingTime_def, MeasureTheory.hittingBtwn_def]; dsimp only; split_ifs with hex
+  rw [hittingTime_def, Function.hittingBtwn_def]; split_ifs with hex
   · by_contra! hle
-    have hne : (Set.Icc 0 (Fintype.card G.edgeSet) ∩ {j | processGraph G π j ∈ P}).Nonempty := by
+    have hne : (Set.Icc 0 (Fintype.card G.edgeSet) ∩ (processGraph G π ⁻¹' P)).Nonempty := by
       obtain ⟨j, hj1, hj2⟩ := hex; exact ⟨j, hj1, hj2⟩
     exact hnot _ hle (Nat.sInf_mem hne).2
   · exact hi
@@ -305,13 +313,12 @@ theorem lt_hittingTime_of_notMem {P : Set (SimpleGraph V)} (hP : IsUpperSet P) (
 theorem hittingTime_le_of_subset {P Q : Set (SimpleGraph V)} (hQP : Q ⊆ P) (π : EdgeOrder G) :
     hittingTime G P π ≤ hittingTime G Q π := by
   classical
-  rw [hittingTime_def, hittingTime_def, MeasureTheory.hittingBtwn_def,
-    MeasureTheory.hittingBtwn_def]; dsimp only
+  rw [hittingTime_def, hittingTime_def, Function.hittingBtwn_def, Function.hittingBtwn_def]
   by_cases hP : ∃ j ∈ Set.Icc 0 (Fintype.card G.edgeSet), processGraph G π j ∈ P <;>
     by_cases hQ : ∃ j ∈ Set.Icc 0 (Fintype.card G.edgeSet), processGraph G π j ∈ Q
   · simp only [hP, hQ, ↓reduceIte]
     have hmem := Nat.sInf_mem (by obtain ⟨j, hj1, hj2⟩ := hQ; exact ⟨j, hj1, hj2⟩ :
-      (Set.Icc 0 (Fintype.card G.edgeSet) ∩ {i | processGraph G π i ∈ Q}).Nonempty)
+      (Set.Icc 0 (Fintype.card G.edgeSet) ∩ (processGraph G π ⁻¹' Q)).Nonempty)
     exact Nat.sInf_le (Set.mem_inter hmem.1 (hQP hmem.2))
   · simp only [hP, hQ, ↓reduceIte]
     obtain ⟨j, hj1, hj2⟩ := hP; exact (Nat.sInf_le (Set.mem_inter hj1 hj2)).trans hj1.2
@@ -361,33 +368,37 @@ private lemma card_filter_processConfig_eq {V : Type*} (G : SimpleGraph V) [Fint
       ({i : Fin (Fintype.card G.edgeSet) // (i : ℕ) < #S} ≃ {e : G.edgeSet // e ∈ S}) ×
         ({i : Fin (Fintype.card G.edgeSet) // ¬ (i : ℕ) < #S} ≃ {e : G.edgeSet // e ∉ S}) :=
     { toFun := fun ⟨π, hπ⟩ ↦
-        ({ toFun := fun i ↦ ⟨π.toEquiv i.1, (hπ i.1).mpr i.2⟩
-           invFun := fun e ↦ ⟨π.toEquiv.symm e.1,
-             (hπ _).mp (by rw [Equiv.apply_symm_apply]; exact e.2)⟩
-           left_inv := fun i ↦ Subtype.ext (π.toEquiv.symm_apply_apply i.1)
-           right_inv := fun e ↦ Subtype.ext (π.toEquiv.apply_symm_apply e.1) },
-         { toFun := fun i ↦ ⟨π.toEquiv i.1, fun h ↦ i.2 ((hπ i.1).mp h)⟩
-           invFun := fun e ↦ ⟨π.toEquiv.symm e.1, fun h ↦ e.2 (by
-             have hm := (hπ (π.toEquiv.symm e.1)).mpr h; rwa [Equiv.apply_symm_apply] at hm)⟩
-           left_inv := fun i ↦ Subtype.ext (π.toEquiv.symm_apply_apply i.1)
-           right_inv := fun e ↦ Subtype.ext (π.toEquiv.apply_symm_apply e.1) })
+        ({ toFun := fun i ↦ ⟨π.toEquiv i.val, (hπ i.val).mpr i.property⟩
+           invFun := fun e ↦ ⟨π.toEquiv.symm e.val,
+             (hπ _).mp (by rw [Equiv.apply_symm_apply]; exact e.property)⟩
+           left_inv := fun i ↦ Subtype.ext (π.toEquiv.symm_apply_apply i.val)
+           right_inv := fun e ↦ Subtype.ext (π.toEquiv.apply_symm_apply e.val) },
+         { toFun := fun i ↦ ⟨π.toEquiv i.val, fun h ↦ i.property ((hπ i.val).mp h)⟩
+           invFun := fun e ↦ ⟨π.toEquiv.symm e.val, fun h ↦ e.property (by
+             have hm := (hπ (π.toEquiv.symm e.val)).mpr h
+             rwa [Equiv.apply_symm_apply] at hm)⟩
+           left_inv := fun i ↦ Subtype.ext (π.toEquiv.symm_apply_apply i.val)
+           right_inv := fun e ↦ Subtype.ext (π.toEquiv.apply_symm_apply e.val) })
       invFun := fun ⟨e₁, e₂⟩ ↦ ⟨EdgeOrder.ofEquiv G
-        { toFun := fun i ↦ if h : (i : ℕ) < #S then (e₁ ⟨i, h⟩).1 else (e₂ ⟨i, h⟩).1
-          invFun := fun e ↦ if he : e ∈ S then (e₁.symm ⟨e, he⟩).1 else (e₂.symm ⟨e, he⟩).1
+        { toFun := fun i ↦ if h : (i : ℕ) < #S then (e₁ ⟨i, h⟩).val else (e₂ ⟨i, h⟩).val
+          invFun := fun e ↦
+            if he : e ∈ S then (e₁.symm ⟨e, he⟩).val else (e₂.symm ⟨e, he⟩).val
           left_inv := fun i ↦ by by_cases h : (i : ℕ) < #S <;>
-            [simp [h, (e₁ ⟨i, h⟩).2]; simp [h, (e₂ ⟨i, h⟩).2]]
+            [simp [h, (e₁ ⟨i, h⟩).property]; simp [h, (e₂ ⟨i, h⟩).property]]
           right_inv := fun e ↦ by by_cases he : e ∈ S <;>
-            [simp [he, (e₁.symm ⟨e, he⟩).2]; simp [he, (e₂.symm ⟨e, he⟩).2]] },
+            [simp [he, (e₁.symm ⟨e, he⟩).property]; simp [he, (e₂.symm ⟨e, he⟩).property]] },
         fun i ↦ by by_cases h : (i : ℕ) < #S <;> simp [EdgeOrder.toEquiv, EdgeOrder.ofEquiv, h,
-          by first | exact (e₁ ⟨i, h⟩).2 | exact (e₂ ⟨i, h⟩).2]⟩
+          by first | exact (e₁ ⟨i, h⟩).property | exact (e₂ ⟨i, h⟩).property]⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Equiv.ext fun _ ↦ by
         dsimp [EdgeOrder.toEquiv, EdgeOrder.ofEquiv]; split_ifs <;> rfl)
       right_inv := fun ⟨_, _⟩ ↦ Prod.ext
-        (Equiv.ext fun i ↦ Subtype.ext (by simp [EdgeOrder.toEquiv, EdgeOrder.ofEquiv, i.2]))
-        (Equiv.ext fun i ↦ Subtype.ext (by simp [EdgeOrder.toEquiv, EdgeOrder.ofEquiv, i.2])) }
+        (Equiv.ext fun i ↦ Subtype.ext (by simp [EdgeOrder.toEquiv, EdgeOrder.ofEquiv, i.property]))
+        (Equiv.ext fun i ↦
+          Subtype.ext (by simp [EdgeOrder.toEquiv, EdgeOrder.ofEquiv, i.property])) }
   have hcard_lt : Fintype.card {i : Fin (Fintype.card G.edgeSet) // (i : ℕ) < #S} = #S := by
     rw [Fintype.card_congr (show {i : Fin (Fintype.card G.edgeSet) // (i : ℕ) < #S} ≃ Fin #S from
-      ⟨fun i ↦ ⟨i.1.1, i.2⟩, fun j ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 (Finset.card_le_univ S)⟩, j.2⟩,
+      ⟨fun i ↦ ⟨i.val.val, i.property⟩,
+        fun j ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt (Finset.card_le_univ S)⟩, j.isLt⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩), Fintype.card_fin]
   have hcard_S : Fintype.card {e : G.edgeSet // e ∈ S} = #S := Fintype.card_coe S
   have hcard_nlt : Fintype.card {i : Fin (Fintype.card G.edgeSet) // ¬ (i : ℕ) < #S} =
@@ -404,7 +415,7 @@ private lemma card_filter_processConfig_eq_true {V : Type*} (G : SimpleGraph V) 
     (π : EdgeOrder G) {j : ℕ} (hj : j ≤ Fintype.card G.edgeSet) :
     #(Finset.univ.filter fun e : G.edgeSet ↦ processConfig G π j e = true) = j := by
   rw [Finset.card_bij (t := (Finset.univ : Finset (Fin j)))
-    (fun e he ↦ ⟨(π.toEquiv.symm e).1, by
+    (fun e he ↦ ⟨(π.toEquiv.symm e).val, by
       simpa [processConfig_apply] using (Finset.mem_filter.mp he).2⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ π.toEquiv.symm.injective (Fin.ext (Fin.mk.inj h)))
@@ -559,48 +570,30 @@ end BinomialProcessCoupling
 
 section PercolationMatching
 
-/-- Predicate asserting that `M : Finset (Sym2 V)` has no diagonal pairs and no shared endpoints. -/
-def IsMatchingEdgeFinset {V : Type*} (M : Finset (Sym2 V)) : Prop :=
-  (∀ e ∈ M, ¬ e.IsDiag) ∧ ∀ e₁ ∈ M, ∀ e₂ ∈ M, e₁ ≠ e₂ → ∀ v : V, ¬ (v ∈ e₁ ∧ v ∈ e₂)
-
-/-- Definitional expansion of `IsMatchingEdgeFinset`. -/
-theorem isMatchingEdgeFinset_def {V : Type*} (M : Finset (Sym2 V)) :
-    IsMatchingEdgeFinset M ↔
-      (∀ e ∈ M, ¬ e.IsDiag) ∧ ∀ e₁ ∈ M, ∀ e₂ ∈ M, e₁ ≠ e₂ → ∀ v : V, ¬ (v ∈ e₁ ∧ v ∈ e₂) :=
-  Iff.rfl
-
-/-- Characterization of `IsMatchingEdgeFinset`. -/
-@[simp, grind =] theorem isMatchingEdgeFinset_iff {V : Type*} (M : Finset (Sym2 V)) :
-    IsMatchingEdgeFinset M ↔
-      (∀ e ∈ M, ¬ e.IsDiag) ∧ ∀ e₁ ∈ M, ∀ e₂ ∈ M, e₁ ≠ e₂ → ∀ v : V, ¬ (v ∈ e₁ ∧ v ∈ e₂) :=
-  Iff.rfl
-
-/-- The empty edge finset is a matching. -/
-theorem isMatchingEdgeFinset_empty {V : Type*} :
-    IsMatchingEdgeFinset (∅ : Finset (Sym2 V)) := by simp
-
-/-- A singleton edge finset `{e}` is a matching iff `¬ e.IsDiag`. -/
-theorem isMatchingEdgeFinset_singleton {V : Type*} (e : Sym2 V) :
-    IsMatchingEdgeFinset ({e} : Finset (Sym2 V)) ↔ ¬ e.IsDiag := by simp [IsMatchingEdgeFinset]
-
-/-- Any subset of a matching is a matching. -/
-theorem IsMatchingEdgeFinset.subset {V : Type*} {M₁ M₂ : Finset (Sym2 V)}
-    (h : IsMatchingEdgeFinset M₂) (hsub : M₁ ⊆ M₂) : IsMatchingEdgeFinset M₁ :=
-  ⟨fun e he ↦ h.1 e (hsub he), fun e₁ he₁ e₂ he₂ hne v ↦ h.2 e₁ (hsub he₁) e₂ (hsub he₂) hne v⟩
-
-/-- Inserting a non-diagonal edge `e` vertex-disjoint from `M` into a matching `M` preserves
-`IsMatchingEdgeFinset`. -/
-theorem IsMatchingEdgeFinset.insert {V : Type*} [DecidableEq V] {M : Finset (Sym2 V)}
-    (hM : IsMatchingEdgeFinset M) {e : Sym2 V} (hnd : ¬ e.IsDiag)
-    (hdisj : ∀ e' ∈ M, ∀ v : V, ¬ (v ∈ e ∧ v ∈ e')) : IsMatchingEdgeFinset (insert e M) := by
-  refine ⟨fun x hx ↦ ?_, fun e₁ he₁ e₂ he₂ hne v ↦ ?_⟩
-  · rcases Finset.mem_insert.mp hx with rfl | hxM; exacts [hnd, hM.1 x hxM]
-  · rcases Finset.mem_insert.mp he₁ with rfl | h1 <;>
-      rcases Finset.mem_insert.mp he₂ with rfl | h2
-    · exact False.elim (hne rfl)
-    · exact hdisj e₂ h2 v
-    · exact fun ⟨hv₁, hv₂⟩ ↦ hdisj e₁ h1 v ⟨hv₂, hv₁⟩
-    · exact hM.2 e₁ h1 e₂ h2 hne v
+private lemma exists_matchingSubgraph_of_finset {V : Type*} (G : SimpleGraph V)
+    (ω : G.edgeSet → Bool) {F M : Finset (Sym2 V)} (hMF : M ⊆ F)
+    (hopen : ∀ e ∈ M, ∃ he : e ∈ G.edgeSet, ω ⟨e, he⟩ = true)
+    (hdisj : ∀ e₁ ∈ M, ∀ e₂ ∈ M, e₁ ≠ e₂ → ∀ v : V, ¬ (v ∈ e₁ ∧ v ∈ e₂)) :
+    ∃ M' : (G.bondOpenGraph ω).Subgraph,
+      M'.IsMatching ∧ M'.edgeSet ⊆ (F : Set (Sym2 V)) ∧ M'.edgeSet.ncard = #M := by
+  let M' : (G.bondOpenGraph ω).Subgraph :=
+    { verts := {v : V | ∃ e ∈ M, v ∈ e}
+      Adj := fun u v ↦ s(u, v) ∈ M
+      adj_sub := fun {u v} h ↦ by
+        rcases hopen s(u, v) h with ⟨he, hω⟩
+        exact ⟨G.mem_edgeSet.mp he, hω⟩
+      edge_vert := fun {u v} h ↦ ⟨s(u, v), h, Sym2.mem_mk_left u v⟩
+      symm := ⟨fun _ _ h ↦ by rwa [Sym2.eq_swap]⟩ }
+  have hedge : M'.edgeSet = (M : Set (Sym2 V)) := by
+    ext e; induction e using Sym2.ind with | _ u v => rfl
+  refine ⟨M', ?_, hedge.symm ▸ Finset.coe_subset.mpr hMF, by rw [hedge, Set.ncard_coe_finset]⟩
+  intro v ⟨e, heM, hve⟩
+  obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.mp hve
+  refine ⟨w, heM, fun w' hw' ↦ ?_⟩
+  by_contra hne
+  have hne_e : s(v, w') ≠ s(v, w) := fun h ↦ hne (Sym2.congr_right.mp h)
+  exact hdisj s(v, w') hw' s(v, w) heM hne_e v
+    ⟨Sym2.mem_mk_left v w', Sym2.mem_mk_left v w⟩
 
 private noncomputable def greedyAvail {V : Type*} (F R M : Finset (Sym2 V)) : Finset (Sym2 V) := by
   classical exact F.filter fun e ↦ e ∉ R ∧ ∀ e' ∈ M, ∀ v : V, ¬ (v ∈ e ∧ v ∈ e')
@@ -682,7 +675,8 @@ private lemma adaptiveStep_invariant {V : Type*} (G : SimpleGraph V) [Fintype G.
       classical exact if he : e ∈ G.edgeSet then ω ⟨e, he⟩ else false
     (adaptiveStep F src t).2 ⊆ (adaptiveStep F src t).1 ∧ (adaptiveStep F src t).1 ⊆ F ∧
       (∀ e ∈ (adaptiveStep F src t).2, ∃ he : e ∈ G.edgeSet, ω ⟨e, he⟩ = true) ∧
-      IsMatchingEdgeFinset (adaptiveStep F src t).2 := by
+      (∀ e₁ ∈ (adaptiveStep F src t).2, ∀ e₂ ∈ (adaptiveStep F src t).2,
+        e₁ ≠ e₂ → ∀ v : V, ¬ (v ∈ e₁ ∧ v ∈ e₂)) := by
   classical
   intro src
   induction t with
@@ -700,8 +694,14 @@ private lemma adaptiveStep_invariant {V : Type*} (G : SimpleGraph V) [Fintype G.
       · have hωe : ω ⟨e, heG⟩ = true := by simpa [src, heG] using hb
         simp only [hb, ↓reduceIte]
         refine ⟨Finset.insert_subset_insert _ ih.1, hfst, fun x hx ↦ ?_,
-          ih.2.2.2.insert (G.not_isDiag_of_mem_edgeSet heG) heA.2.2⟩
-        rcases Finset.mem_insert.mp hx with rfl | hxM; exacts [⟨heG, hωe⟩, ih.2.2.1 x hxM]
+          fun e₁ he₁ e₂ he₂ hne v ↦ ?_⟩
+        · rcases Finset.mem_insert.mp hx with rfl | hxM; exacts [⟨heG, hωe⟩, ih.2.2.1 x hxM]
+        · rcases Finset.mem_insert.mp he₁ with rfl | h1 <;>
+            rcases Finset.mem_insert.mp he₂ with rfl | h2
+          · exact False.elim (hne rfl)
+          · exact heA.2.2 e₂ h2 v
+          · exact fun ⟨hv₁, hv₂⟩ ↦ heA.2.2 e₁ h1 v ⟨hv₂, hv₁⟩
+          · exact ih.2.2.2 e₁ h1 e₂ h2 hne v
       · simp only [hb, Bool.false_eq_true, ↓reduceIte]
         exact ⟨ih.1.trans (Finset.subset_insert _ _), hfst, ih.2.2.1, ih.2.2.2⟩
 
@@ -854,14 +854,14 @@ private lemma map_adaptiveBit_bondMeasure_prod_bernoulli {V : Type*} (G : Simple
     constructor
     · intro hφ; have hfor : ∀ t : Fin T, adaptiveBit F (src ω) (τExt τ) t = β t := congrFun hφ
       refine ⟨fun t e hp he ↦ ?_, fun t hp ↦ ?_⟩
-      · have hst := hagree ω τ t t.2.le fun u _ ↦ hfor u
+      · have hst := hagree ω τ t t.isLt.le fun u _ ↦ hfor u
         have hbit := hfor t; dsimp only [adaptiveBit] at hbit; rw [hst] at hbit
         change (match edgeOpt t with | some e => src ω e t | none => τExt τ t) = β t at hbit
         rw [hp] at hbit; simpa [src, he] using hbit
-      · have hst := hagree ω τ t t.2.le fun u _ ↦ hfor u
+      · have hst := hagree ω τ t t.isLt.le fun u _ ↦ hfor u
         have hbit := hfor t; dsimp only [adaptiveBit] at hbit; rw [hst] at hbit
         change (match edgeOpt t with | some e => src ω e t | none => τExt τ t) = β t at hbit
-        rw [hp] at hbit; simpa [τExt, t.2] using hbit
+        rw [hp] at hbit; simpa [τExt, t.isLt] using hbit
     · rintro ⟨hω, hτ⟩; ext t
       have hall : ∀ n ≤ T, ∀ u : Fin T, (u : ℕ) < n →
           adaptiveBit F (src ω) (τExt τ) u = β u := by
@@ -870,43 +870,46 @@ private lemma map_adaptiveBit_bondMeasure_prod_bernoulli {V : Type*} (G : Simple
         | succ n ih =>
           intro u hu; rcases Nat.lt_succ_iff_lt_or_eq.mp hu with hlt | heq
           · exact ih (Nat.le_of_succ_le hn) u hlt
-          · have hst := hagree ω τ u u.2.le fun v hv ↦ ih (Nat.le_of_succ_le hn) v (heq ▸ hv)
+          · have hst :=
+              hagree ω τ u u.isLt.le fun v hv ↦ ih (Nat.le_of_succ_le hn) v (heq ▸ hv)
             dsimp only [adaptiveBit]; rw [hst]
             change (match edgeOpt u with | some e => src ω e u | none => τExt τ u) = β u
             cases hp : edgeOpt u with
-            | none => simpa [τExt, u.2] using hτ u hp
+            | none => simpa [τExt, u.isLt] using hτ u hp
             | some e =>
               have heG := G.mem_edgeFinset.mp
                 (hF (mem_greedyAvail.mp (mem_of_pickEdge_eq_some hp)).1)
               simpa [src, heG] using hω u e hp heG
-      exact hall T le_rfl t t.2
+      exact hall T le_rfl t t.isLt
   rw [hpre, measureReal_def, Measure.prod_prod, ENNReal.toReal_mul,
     ← measureReal_def, ← measureReal_def]
   let Sω_idx : Finset (Fin T) := Finset.univ.filter fun t ↦ (A_at t).Nonempty
   let Sτ_idx : Finset (Fin T) := Finset.univ.filter fun t ↦ ¬ (A_at t).Nonempty
   let edgeAt : {t : Fin T // t ∈ Sω_idx} → G.edgeSet := fun t ↦
-    let hA := (Finset.mem_filter.mp t.2).2
+    let hA := (Finset.mem_filter.mp t.property).2
     ⟨(pickEdge_eq_some hA).choose, G.mem_edgeFinset.mp
       (hF (mem_greedyAvail.mp (pickEdge_eq_some hA).choose_spec.1).1)⟩
-  have hedgeAt_spec : ∀ t : {t : Fin T // t ∈ Sω_idx}, edgeOpt t.1 = some (edgeAt t : Sym2 V) :=
-    fun t ↦ (pickEdge_eq_some (Finset.mem_filter.mp t.2).2).choose_spec.2
+  have hedgeAt_spec : ∀ t : {t : Fin T // t ∈ Sω_idx},
+      edgeOpt t.val = some (edgeAt t : Sym2 V) :=
+    fun t ↦ (pickEdge_eq_some (Finset.mem_filter.mp t.property).2).choose_spec.2
   have hedgeAt_inj : Function.Injective edgeAt := by
     have hlt_ne : ∀ t₁ t₂ : {t : Fin T // t ∈ Sω_idx},
-        (t₁.1 : ℕ) < t₂.1 → edgeAt t₁ ≠ edgeAt t₂ := by
+        (t₁.val : ℕ) < t₂.val → edgeAt t₁ ≠ edgeAt t₂ := by
       intro t₁ t₂ hlt heq
-      have hspec1 : pickEdge (greedyAvail F (adaptiveStep F (fun _ ↦ βExt) t₁.1).1
-          (adaptiveStep F (fun _ ↦ βExt) t₁.1).2) = some (edgeAt t₁ : Sym2 V) := hedgeAt_spec t₁
-      have hmem1 : (edgeAt t₁ : Sym2 V) ∈ (adaptiveStep F (fun _ ↦ βExt) (t₁.1 + 1)).1 := by
+      have hspec1 : pickEdge (greedyAvail F (adaptiveStep F (fun _ ↦ βExt) t₁.val).1
+          (adaptiveStep F (fun _ ↦ βExt) t₁.val).2) = some (edgeAt t₁ : Sym2 V) :=
+        hedgeAt_spec t₁
+      have hmem1 : (edgeAt t₁ : Sym2 V) ∈ (adaptiveStep F (fun _ ↦ βExt) (t₁.val + 1)).1 := by
         dsimp only [adaptiveStep]; rw [hspec1]; exact Finset.mem_insert_self _ _
       have hmem2 := adaptiveStep_mono_fst F (fun _ ↦ βExt) (Nat.succ_le_of_lt hlt) hmem1
       rw [congrArg Subtype.val heq] at hmem2
       exact (mem_greedyAvail.mp (mem_of_pickEdge_eq_some (hedgeAt_spec t₂))).2.1 hmem2
-    intro t₁ t₂ heq; rcases lt_trichotomy (t₁.1 : ℕ) t₂.1 with hlt | heqv | hgt
+    intro t₁ t₂ heq; rcases lt_trichotomy (t₁.val : ℕ) t₂.val with hlt | heqv | hgt
     exacts [False.elim (hlt_ne t₁ t₂ hlt heq), Subtype.ext (Fin.ext heqv),
       False.elim (hlt_ne t₂ t₁ hgt heq.symm)]
   have hω_set : {ω : G.edgeSet → Bool | ∀ t : Fin T, ∀ e : Sym2 V, edgeOpt t = some e →
       ∀ he : e ∈ G.edgeSet, ω ⟨e, he⟩ = β t} =
-      {ω : G.edgeSet → Bool | ∀ t ∈ Sω_idx.attach, ω (edgeAt t) = β t.1} := by
+      {ω : G.edgeSet → Bool | ∀ t ∈ Sω_idx.attach, ω (edgeAt t) = β t.val} := by
     ext ω; simp only [Set.mem_ofPred_eq, Finset.mem_attach, forall_true_left, Subtype.forall]
     refine ⟨fun h t ht ↦ h t _ (hedgeAt_spec ⟨t, ht⟩) _, fun h t e hp he ↦ ?_⟩
     have hA : (A_at t).Nonempty := ⟨e, mem_of_pickEdge_eq_some hp⟩
@@ -922,7 +925,7 @@ private lemma map_adaptiveBit_bondMeasure_prod_bernoulli {V : Type*} (G : Simple
     have ⟨_, _, hp'⟩ := pickEdge_eq_some ⟨e, he⟩
     dsimp only [edgeOpt] at hp; rw [hp] at hp'; cases hp'
   rw [hω_set, hτ_set, G.bondMeasure_def,
-    bernoulliHomMeasure_real_image q edgeAt hedgeAt_inj.injOn (fun t ↦ β t.1),
+    bernoulliHomMeasure_real_image q edgeAt hedgeAt_inj.injOn (fun t ↦ β t.val),
     bernoulliHomMeasure_real_image q id Function.injective_id.injOn β,
     Finset.prod_attach Sω_idx (fun t ↦ if β t then (q : ℝ) else 1 - (q : ℝ)),
     show (∏ t ∈ Sω_idx, if β t then (q : ℝ) else 1 - (q : ℝ)) *
@@ -934,12 +937,16 @@ private lemma map_adaptiveBit_bondMeasure_prod_bernoulli {V : Type*} (G : Simple
 
 private lemma isUpperSet_exists_matching {V : Type*} (G : SimpleGraph V) (F : Finset (Sym2 V))
     (r : ℝ) :
-    IsUpperSet {ω : G.edgeSet → Bool | ∃ M ⊆ F,
-      (∀ e ∈ M, ∃ he : e ∈ G.edgeSet, ω ⟨e, he⟩ = true) ∧
-      IsMatchingEdgeFinset M ∧ r ≤ (#M : ℝ)} := by
-  rintro ω₁ ω₂ hle ⟨M, hMF, hopen, hmatch, hcard⟩
-  exact ⟨M, hMF, fun e heM ↦ let ⟨he, hω⟩ := hopen e heM
-    ⟨he, Bool.eq_true_of_true_le (hω ▸ hle ⟨e, he⟩)⟩, hmatch, hcard⟩
+    IsUpperSet {ω : G.edgeSet → Bool | ∃ M : (G.bondOpenGraph ω).Subgraph,
+      M.IsMatching ∧ M.edgeSet ⊆ (F : Set (Sym2 V)) ∧ r ≤ (M.edgeSet.ncard : ℝ)} := by
+  rintro ω₁ ω₂ hle ⟨M, hM, hMF, hcard⟩
+  refine ⟨{ verts := M.verts
+            Adj := M.Adj
+            adj_sub := fun {u v} huv ↦ by
+              rcases M.adj_sub huv with ⟨hG, hω₁⟩
+              exact ⟨hG, Bool.eq_true_of_true_le (hω₁ ▸ hle ⟨s(u, v), G.mem_edgeSet.mpr hG⟩)⟩
+            edge_vert := M.edge_vert
+            symm := M.symm }, hM, hMF, hcard⟩
 
 private lemma bondMeasure_real_exists_matching_large {V : Type*} (G : SimpleGraph V)
     [Fintype G.edgeSet] [∀ v, Fintype (G.neighborSet v)] {d : ℕ} (hd : 1 ≤ d)
@@ -950,15 +957,15 @@ private lemma bondMeasure_real_exists_matching_large {V : Type*} (G : SimpleGrap
       (G.bondMeasure ⟨min δ₁ 1 / d, by positivity,
         (div_le_one (Nat.cast_pos.mpr hd)).mpr
           (by linarith [min_le_right δ₁ 1, show (1 : ℝ) ≤ d by exact_mod_cast hd])⟩).real
-        {ω | ∃ M ⊆ F, (∀ e ∈ M, ∃ he : e ∈ G.edgeSet, ω ⟨e, he⟩ = true) ∧
-          IsMatchingEdgeFinset M ∧ (min δ₁ 1 / 24) * s / d ≤ (#M : ℝ)} := by
+        {ω | ∃ M : (G.bondOpenGraph ω).Subgraph, M.IsMatching ∧
+          M.edgeSet ⊆ (F : Set (Sym2 V)) ∧ (min δ₁ 1 / 24) * s / d ≤ (M.edgeSet.ncard : ℝ)} := by
   classical
   let δ₂ : ℝ := min δ₁ 1 / 24
   let q' : unitInterval := ⟨min δ₁ 1 / d, by positivity,
     (div_le_one (Nat.cast_pos.mpr hd)).mpr
       (by linarith [min_le_right δ₁ 1, show (1 : ℝ) ≤ d by exact_mod_cast hd])⟩
-  let E : Set (G.edgeSet → Bool) := {ω | ∃ M ⊆ F, (∀ e ∈ M, ∃ he : e ∈ G.edgeSet,
-    ω ⟨e, he⟩ = true) ∧ IsMatchingEdgeFinset M ∧ δ₂ * s / d ≤ (#M : ℝ)}
+  let E : Set (G.edgeSet → Bool) := {ω | ∃ M : (G.bondOpenGraph ω).Subgraph,
+    M.IsMatching ∧ M.edgeSet ⊆ (F : Set (Sym2 V)) ∧ δ₂ * s / d ≤ (M.edgeSet.ncard : ℝ)}
   have hE_meas : MeasurableSet E := by rw [measurableSpace_pi_bool_eq_top]; trivial
   have hδ₂_le : δ₂ ≤ 1 / 24 := by dsimp [δ₂]; linarith [min_le_right δ₁ 1]
   have hd_pos : (0 : ℝ) < d := Nat.cast_pos.mpr hd
@@ -989,15 +996,17 @@ private lemma bondMeasure_real_exists_matching_large {V : Type*} (G : SimpleGrap
     rintro ⟨ω, τ⟩ ⟨hω, -⟩; simp only [Set.mem_ofPred_eq, Finset.card_univ, Fintype.card_fin]
     have hM_lt : (#(adaptiveStep F (src ω) T₀).2 : ℝ) < δ₂ * s / d := by
       by_contra! hge; apply hω; have hinv := adaptiveStep_invariant G hF ω T₀
-      exact ⟨_, hinv.2.1.trans' hinv.1, hinv.2.2.1, hinv.2.2.2, hge⟩
+      obtain ⟨M', hM', hM'F, hM'card⟩ := exists_matchingSubgraph_of_finset G ω
+        (hinv.2.1.trans' hinv.1) hinv.2.2.1 hinv.2.2.2
+      exact ⟨M', hM', hM'F, by rw [hM'card]; exact hge⟩
     have hnon : ∀ t : Fin T₀,
         (greedyAvail F (adaptiveStep F (src ω) t).1 (adaptiveStep F (src ω) t).2).Nonempty := by
       intro t; have hinv_t := adaptiveStep_invariant G hF ω t
       have hM_t_lt : (#(adaptiveStep F (src ω) t).2 : ℝ) < δ₂ * s / d := lt_of_le_of_lt
-        (Nat.cast_le.mpr (Finset.card_le_card (adaptiveStep_snd_mono F (src ω) t.2.le))) hM_lt
+        (Nat.cast_le.mpr (Finset.card_le_card (adaptiveStep_snd_mono F (src ω) t.isLt.le))) hM_lt
       have hR_t_lt : (#(adaptiveStep F (src ω) t).1 : ℝ) < s / 2 := lt_of_le_of_lt
         (Nat.cast_le.mpr (card_adaptiveStep_fst_le F (src ω) t))
-        (lt_of_lt_of_le (Nat.cast_lt.mpr t.2) hT₀_le)
+        (lt_of_lt_of_le (Nat.cast_lt.mpr t.isLt) hT₀_le)
       have hsdiff : (#(F \ greedyAvail F (adaptiveStep F (src ω) t).1
           (adaptiveStep F (src ω) t).2) : ℝ) < (#F : ℝ) := by
         have hcr : (#(F \ greedyAvail F (adaptiveStep F (src ω) t).1
@@ -1042,28 +1051,28 @@ private lemma bondMeasure_real_exists_matching_large {V : Type*} (G : SimpleGrap
 $\forall v,\, \deg_G(v) \le d$ ($d \ge 1$), $F \subseteq E(G)$, $0 \le s \le |F|$, and
 $\delta_1 > 0$, setting $\delta_2 := \min(\delta_1, 1) / 24$ and
 $q := \mathrm{proj}_{[0, 1]}(\delta_1 / d)$, bond percolation at density $q$ contains an open
-matching $M \subseteq F$ of size at least $\delta_2 s / d$ with probability at least
-$1 - \exp(-\delta_2 s / d)$. -/
+matching subgraph $M$ with $E(M) \subseteq F$ and $|E(M)| \ge \delta_2 s / d$ with probability at
+least $1 - \exp(-\delta_2 s / d)$. -/
 theorem bondMeasure_real_exists_matching_ge {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet]
     [∀ v, Fintype (G.neighborSet v)] {d : ℕ} (hd : 1 ≤ d) (hdeg : ∀ v : V, G.degree v ≤ d)
     {F : Finset (Sym2 V)} (hF : F ⊆ G.edgeFinset) {s δ₁ : ℝ} (hs0 : 0 ≤ s)
     (hsF : s ≤ (#F : ℝ)) (hδ₁ : 0 < δ₁) :
     1 - Real.exp (-((min δ₁ 1 / 24) * s / d)) ≤
       (G.bondMeasure (Set.projIcc 0 1 zero_le_one (δ₁ / d))).real
-        {ω | ∃ M ⊆ F, (∀ e ∈ M, ∃ he : e ∈ G.edgeSet, ω ⟨e, he⟩ = true) ∧
-          IsMatchingEdgeFinset M ∧ (min δ₁ 1 / 24) * s / d ≤ (#M : ℝ)} := by
+        {ω | ∃ M : (G.bondOpenGraph ω).Subgraph, M.IsMatching ∧
+          M.edgeSet ⊆ (F : Set (Sym2 V)) ∧ (min δ₁ 1 / 24) * s / d ≤ (M.edgeSet.ncard : ℝ)} := by
   classical
   let δ₂ : ℝ := min δ₁ 1 / 24
   let q : unitInterval := Set.projIcc 0 1 zero_le_one (δ₁ / d)
-  let E : Set (G.edgeSet → Bool) := {ω | ∃ M ⊆ F, (∀ e ∈ M, ∃ he : e ∈ G.edgeSet,
-    ω ⟨e, he⟩ = true) ∧ IsMatchingEdgeFinset M ∧ δ₂ * s / d ≤ (#M : ℝ)}
+  let E : Set (G.edgeSet → Bool) := {ω | ∃ M : (G.bondOpenGraph ω).Subgraph,
+    M.IsMatching ∧ M.edgeSet ⊆ (F : Set (Sym2 V)) ∧ δ₂ * s / d ≤ (M.edgeSet.ncard : ℝ)}
   have hd_pos : (0 : ℝ) < d := Nat.cast_pos.mpr hd
   let q' : unitInterval := ⟨min δ₁ 1 / d, by positivity,
     (div_le_one hd_pos).mpr
       (by linarith [min_le_right δ₁ 1, show (1 : ℝ) ≤ d by exact_mod_cast hd])⟩
   have hq'_le_q : q' ≤ q := by
     change (q' : ℝ) ≤ (q : ℝ); dsimp [q, q']; rw [Set.coe_projIcc]
-    exact le_max_of_le_right (le_min q'.2.2
+    exact le_max_of_le_right (le_min q'.property.2
       (div_le_div_of_nonneg_right (min_le_left _ _) hd_pos.le))
   have hE_meas : MeasurableSet E := by rw [measurableSpace_pi_bool_eq_top]; trivial
   have hmono_q : (G.bondMeasure q').real E ≤ (G.bondMeasure q).real E := by
@@ -1079,11 +1088,15 @@ theorem bondMeasure_real_exists_matching_ge {V : Type*} (G : SimpleGraph V) [Fin
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, heF⟩, rfl⟩)
       have hcompl_sub : Eᶜ ⊆ {ω : G.edgeSet → Bool | ∀ e ∈ F_edge, ω e = false} := by
         intro ω hω e heF_edge; by_contra hnt; apply hω
-        exact ⟨{(e : Sym2 V)}, Finset.singleton_subset_iff.mpr (Finset.mem_filter.mp heF_edge).2,
-          fun x hx ↦ by
-            rw [Finset.mem_singleton.mp hx]; exact ⟨e.2, Bool.eq_true_of_not_eq_false hnt⟩,
-          (isMatchingEdgeFinset_singleton _).mpr (G.not_isDiag_of_mem_edgeSet e.2),
-          by simpa using hsmall⟩
+        have he_open : ω e = true := Bool.eq_true_of_not_eq_false hnt
+        have heF : (e : Sym2 V) ∈ F := (Finset.mem_filter.mp heF_edge).2
+        rcases e with ⟨eVal, heG⟩
+        induction eVal using Sym2.ind with | _ u v =>
+        have huv : (G.bondOpenGraph ω).Adj u v := ⟨G.mem_edgeSet.mp heG, he_open⟩
+        refine ⟨(G.bondOpenGraph ω).subgraphOfAdj huv,
+          SimpleGraph.Subgraph.IsMatching.subgraphOfAdj huv, ?_, ?_⟩
+        · rw [SimpleGraph.edgeSet_subgraphOfAdj]; exact Set.singleton_subset_iff.mpr heF
+        · rw [SimpleGraph.edgeSet_subgraphOfAdj, Set.ncard_singleton]; simpa using hsmall
       have hprob_compl : (G.bondMeasure q').real Eᶜ ≤ (1 - (q' : ℝ)) ^ #F := by
         rw [G.bondMeasure_def]
         exact (measureReal_mono hcompl_sub).trans_eq
@@ -1093,10 +1106,11 @@ theorem bondMeasure_real_exists_matching_ge {V : Type*} (G : SimpleGraph V) [Fin
           linarith [Real.add_one_le_exp (-(q' : ℝ))]
         have hnn : 0 ≤ (min δ₁ 1 / 24) * s / d := by positivity
         calc (1 - (q' : ℝ)) ^ #F ≤ (Real.exp (-(q' : ℝ))) ^ #F :=
-              pow_le_pow_left₀ (sub_nonneg.mpr q'.2.2) hbase #F
-          _ = Real.exp (-((#F : ℝ) * (q' : ℝ))) := by rw [← Real.exp_nat_mul]; congr 1; ring
+              pow_le_pow_left₀ (sub_nonneg.mpr q'.property.2) hbase #F
+          _ = Real.exp (-((#F : ℝ) * (q' : ℝ))) := by
+              rw [← Real.exp_natCast_mul]; congr 1; ring
           _ ≤ Real.exp (-(s * (q' : ℝ))) :=
-              Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right hsF q'.2.1))
+              Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right hsF q'.property.1))
           _ = Real.exp (-(24 * ((min δ₁ 1 / 24) * s / d))) := by congr 1; dsimp [q']; ring
           _ ≤ Real.exp (-((min δ₁ 1 / 24) * s / d)) := Real.exp_le_exp.mpr (by linarith)
       have hE_compl : (G.bondMeasure q').real Eᶜ = 1 - (G.bondMeasure q').real E := by
@@ -1250,10 +1264,10 @@ private lemma cycleFourOrder_symm_val (a b c d : (cycleGraph 4).edgeSet)
     (he : (e : Sym2 (Fin 4)) = (![a, b, c, d] k : Sym2 (Fin 4))) :
     ((cycleFourOrder a b c d hinj).toEquiv.symm e : ℕ) = k := by
   have hsub : e = ![a, b, c, d] k := Subtype.ext he
-  have hk : (cycleFourOrder a b c d hinj).toEquiv ⟨k, by rw [card_edgeSet_cycleFour]; exact k.2⟩ =
-      e := by
+  have hk : (cycleFourOrder a b c d hinj).toEquiv
+      ⟨k, by rw [card_edgeSet_cycleFour]; exact k.isLt⟩ = e := by
     have hfin : finCongr card_edgeSet_cycleFour
-        ⟨k, by rw [card_edgeSet_cycleFour]; exact k.2⟩ = k := rfl
+        ⟨k, by rw [card_edgeSet_cycleFour]; exact k.isLt⟩ = k := rfl
     simp [cycleFourOrder, EdgeOrder.toEquiv, EdgeOrder.ofEquiv, hfin, hsub]
   rw [← hk, Equiv.symm_apply_apply]
 
@@ -1394,9 +1408,9 @@ theorem exists_nontrivial_percolation_matching_witness_cycleFour :
     (0 : ℝ) < 1 - Real.exp (-(δ₂ * 4 / (2 : ℕ))) ∧
     1 - Real.exp (-(δ₂ * 4 / (2 : ℕ))) ≤
       (C4.bondMeasure q).real
-        {ω | ∃ M ⊆ C4.edgeFinset,
-          (∀ e ∈ M, ∃ he : e ∈ C4.edgeSet, ω ⟨e, he⟩ = true) ∧
-          IsMatchingEdgeFinset M ∧ δ₂ * 4 / (2 : ℕ) ≤ (#M : ℝ)} := by
+        {ω | ∃ M : (C4.bondOpenGraph ω).Subgraph, M.IsMatching ∧
+          M.edgeSet ⊆ (C4.edgeFinset : Set (Sym2 (Fin 4))) ∧
+          δ₂ * 4 / (2 : ℕ) ≤ (M.edgeSet.ncard : ℝ)} := by
   let C4 : SimpleGraph (Fin 4) := cycleGraph 4
   refine ⟨?_, ?_⟩
   · have hpos : (0 : ℝ) < (min (1 : ℝ) 1 / 24) * 4 / (2 : ℕ) := by norm_num

@@ -123,7 +123,9 @@ private lemma pow_prime_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
     simpa [one_pow, mul_one] using hmul
 
 private lemma realRingOfIntegersMap_unit_smul {p : ℕ} [Fact p.Prime]
-    (σ : Gal(CyclotomicField p ℚ/ℚ)) (u : (𝓞 (realCyclotomicField p))ˣ) :
+    (σ : @AlgEquiv ℚ (CyclotomicField p ℚ) (CyclotomicField p ℚ)
+      _ _ _ _ Algebra.toSMul Algebra.toSMul)
+    (u : (𝓞 (realCyclotomicField p))ˣ) :
     realRingOfIntegersMap p
       ((Units.map (MulSemiringAction.toRingEquiv Gal(realCyclotomicField p/ℚ)
         (𝓞 (realCyclotomicField p))
@@ -241,11 +243,13 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
         simp only [map_mul, truncCast_subst, truncCast_mk, add_neg_cancel] at h
         have h1 : truncSubst p (n0 + 1) 1 (truncMk p (n0 + 1) (expPoly p)) =
             truncMk p (n0 + 1) (expPoly p) := by
-          rw [truncSubst_mk, truncMk_eq_iff]; intro m _; rw [coeff_comp_C_mul_X, one_pow, one_mul]
+          rw [truncSubst_mk, truncMk_eq_iff]; intro m _
+          rw [Polynomial.comp_C_mul_X_coeff, one_pow, mul_one]
         have h0 : truncSubst p (n0 + 1) 0 (truncMk p (n0 + 1) (expPoly p)) = 1 := by
           rw [truncSubst_mk, ← map_one (truncMk p (n0 + 1)), truncMk_eq_iff]
           intro m hm
-          rw [coeff_comp_C_mul_X, coeff_expPoly, ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h)]
+          rw [Polynomial.comp_C_mul_X_coeff, coeff_expPoly,
+            ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h)]
           rcases m with _ | m <;> simp [Polynomial.coeff_one, zero_pow (Nat.succ_ne_zero _)]
         rwa [h1, h0] at h,
       by
@@ -254,11 +258,13 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
         simp only [map_mul, truncCast_subst, truncCast_mk, neg_add_cancel] at h
         have h1 : truncSubst p (n0 + 1) 1 (truncMk p (n0 + 1) (expPoly p)) =
             truncMk p (n0 + 1) (expPoly p) := by
-          rw [truncSubst_mk, truncMk_eq_iff]; intro m _; rw [coeff_comp_C_mul_X, one_pow, one_mul]
+          rw [truncSubst_mk, truncMk_eq_iff]; intro m _
+          rw [Polynomial.comp_C_mul_X_coeff, one_pow, mul_one]
         have h0 : truncSubst p (n0 + 1) 0 (truncMk p (n0 + 1) (expPoly p)) = 1 := by
           rw [truncSubst_mk, ← map_one (truncMk p (n0 + 1)), truncMk_eq_iff]
           intro m hm
-          rw [coeff_comp_C_mul_X, coeff_expPoly, ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h)]
+          rw [Polynomial.comp_C_mul_X_coeff, coeff_expPoly,
+            ite_eq_left_iff.mpr (fun h ↦ absurd (by omega) h)]
           rcases m with _ | m <;> simp [Polynomial.coeff_one, zero_pow (Nat.succ_ne_zero _)]
         rwa [h1, h0] at h⟩
   let uCg : (TruncPoly p (n0 + 1))ˣ :=
@@ -326,12 +332,12 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
     rw [h2, truncSubst_mk, ← map_mul, ← map_add, ← map_sub, truncMk_eq_iff]
     intro m hm
     simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul,
-      coeff_comp_C_mul_X]
+      Polynomial.comp_C_mul_X_coeff]
     rcases m with _ | m
-    · simp only [pow_zero, one_mul, Polynomial.coeff_C_zero, coeff_finset_sum,
+    · simp only [pow_zero, mul_one, Polynomial.coeff_C_zero, Polynomial.finsetSum_coeff,
         Polynomial.coeff_monomial_apply]
       have hz : ∀ (f : ℕ → ZMod p),
-          (∑ n ∈ Finset.Ico 2 (p - 2), if n - 1 = 0 then f n else 0) = 0 := fun f ↦
+          (∑ n ∈ Finset.Ico 2 (p - 2), if 0 = n - 1 then f n else 0) = 0 := fun f ↦
         Finset.sum_eq_zero fun n hn ↦
           ite_eq_right_iff.mpr (fun h ↦ by have := (Finset.mem_Ico.mp hn).1; omega)
       rw [hz, hz, add_zero]
@@ -348,8 +354,8 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
             ring
         _ = 0 := by rw [mul_inv_cancel₀ h2_ne]; ring
     · simp only [Polynomial.coeff_C, ite_eq_right_iff.mpr (fun h ↦ absurd h (Nat.succ_ne_zero m)),
-        zero_add, coeff_finset_sum, Polynomial.coeff_monomial_apply]
-      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+        zero_add, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
+      rw [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun n hn ↦ ?_
       split_ifs with heq
       · have hn_eq : n = m + 2 := by have := (Finset.mem_Ico.mp hn).1; omega
@@ -398,21 +404,21 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
       simp_rw [hcast, ← map_mul, ← map_sum]
       rw [← map_zero (truncMk p n0), truncMk_eq_iff]
       intro m hm
-      rw [Polynomial.coeff_zero, coeff_finset_sum]
-      simp only [Polynomial.coeff_C_mul, coeff_comp_C_mul_X, coeff_finset_sum,
+      rw [Polynomial.coeff_zero, Polynomial.finsetSum_coeff]
+      simp only [Polynomial.coeff_C_mul, Polynomial.comp_C_mul_X_coeff, Polynomial.finsetSum_coeff,
         Polynomial.coeff_monomial_apply]
       -- Collapse the inner `n`-sum to the unique term `n = m + 1` (if `m ≥ 1`).
       rcases m with _ | m
       · refine Finset.sum_eq_zero fun b _ ↦ ?_
         have h0 : (∑ n ∈ Finset.Ico 2 (p - 2),
-            if n - 1 = 0 then bernoulliModP p n * (n.factorial : ZMod p)⁻¹ *
+            if 0 = n - 1 then bernoulliModP p n * (n.factorial : ZMod p)⁻¹ *
               ((g : ZMod p) ^ n - 1) else 0) = 0 :=
           Finset.sum_eq_zero fun n hn ↦
             ite_eq_right_iff.mpr (fun h ↦ by have := (Finset.mem_Ico.mp hn).1; omega)
         simp [h0]
       · have hinner :
             (∑ n ∈ Finset.Ico 2 (p - 2),
-              if n - 1 = m + 1 then bernoulliModP p n * (n.factorial : ZMod p)⁻¹ *
+              if m + 1 = n - 1 then bernoulliModP p n * (n.factorial : ZMod p)⁻¹ *
                 ((g : ZMod p) ^ n - 1) else 0) =
             bernoulliModP p (m + 2) * ((m + 2).factorial : ZMod p)⁻¹ *
               ((g : ZMod p) ^ (m + 2) - 1) := by
@@ -427,8 +433,8 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
         have hpull :
             ∑ b : (ZMod p)ˣ,
               (b : ZMod p) ^ (p - 1 - k) * ((b : ZMod p) *
-                ((b : ZMod p) ^ (m + 1) * (bernoulliModP p (m + 2) *
-                  ((m + 2).factorial : ZMod p)⁻¹ * ((g : ZMod p) ^ (m + 2) - 1)))) =
+                (bernoulliModP p (m + 2) * ((m + 2).factorial : ZMod p)⁻¹ *
+                  ((g : ZMod p) ^ (m + 2) - 1) * (b : ZMod p) ^ (m + 1))) =
             (∑ b : (ZMod p)ˣ, ((b ^ ((m + 2 : ℤ) - (k : ℤ)) : (ZMod p)ˣ) : ZMod p)) *
               (bernoulliModP p (m + 2) * ((m + 2).factorial : ZMod p)⁻¹ *
                 ((g : ZMod p) ^ (m + 2) - 1)) := by
@@ -515,7 +521,7 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
         rw [← Nat.cast_add_one, Nat.sub_add_cancel hm1]] using hdm
     exact (mul_eq_zero.mp hmul).resolve_right hm_ne
   -- Shared Galois eigenspace relation for `σ_g` on `ηK`.
-  let σg : Gal(K/ℚ) := (galEquivZMod p K).symm g
+  let σg := (galEquivZMod p K).symm g
   have hσg_eq : galEquivZMod p K σg = g := MulEquiv.apply_symm_apply _ g
   obtain ⟨c, _, hgal_c⟩ := kummerUnit_gal_eigenspace hp3 (by omega : k ≤ p - 1) σg
   have hgal_K :
@@ -547,13 +553,13 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
       truncMk_eq_iff] at hψ_gal
     have hc0 : Pc.coeff 0 = 1 := by
       have h0 := hψ_gal 0 (by omega)
-      rw [coeff_comp_C_mul_X, pow_zero, one_mul, hPη_const,
+      rw [Polynomial.comp_C_mul_X_coeff, pow_zero, mul_one, hPη_const,
         Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_mul, Polynomial.eval_pow,
         Polynomial.eval_C, ← Polynomial.coeff_zero_eq_eval_zero, hPη_const, one_pow,
         one_mul] at h0
       exact h0.symm
     have hpm2 := hψ_gal (p - 2) (by omega)
-    rw [coeff_comp_C_mul_X, hc0, Polynomial.C_1, mul_one] at hpm2
+    rw [Polynomial.comp_C_mul_X_coeff, hc0, Polynomial.C_1, mul_one] at hpm2
     -- Compute `(Pη ^ e).coeff (p - 2) = e * Pη.coeff (p - 2)` since all `1 ≤ m < p - 2` vanish.
     have hPη_trunc : truncMk p (p - 1) Pη =
         truncMk p (p - 1) (1 + Polynomial.monomial (p - 2) (Pη.coeff (p - 2))) := by
@@ -561,11 +567,11 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
       intro m hm
       rw [Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_monomial_apply]
       rcases eq_or_ne m 0 with rfl | hm0
-      · simp [hPη_const, show p - 2 ≠ 0 by omega]
+      · simp [hPη_const, show 0 ≠ p - 2 by omega]
       · rcases eq_or_ne m (p - 2) with rfl | hmp
         · simp [hm0]
         · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hm0),
-            ite_eq_right_iff.mpr (fun h ↦ absurd h hmp.symm), zero_add]
+            ite_eq_right_iff.mpr (fun h ↦ absurd h hmp), zero_add]
           exact hPη_coeffs m (by omega) (by omega)
     have hpow_trunc : ∀ r : ℕ,
         truncMk p (p - 1) (Pη ^ r) =
@@ -579,7 +585,7 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
         intro m hm
         simp only [add_mul, mul_add, one_mul, mul_one, Polynomial.monomial_mul_monomial,
           Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_monomial_apply]
-        have h2pm : p - 2 + (p - 2) ≠ m := by omega
+        have h2pm : m ≠ p - 2 + (p - 2) := by omega
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h h2pm), add_zero]
         split_ifs <;> push_cast <;> ring
     have hpow_coeff := (truncMk_eq_iff p (p - 1) _ _).mp
@@ -668,7 +674,7 @@ theorem kummerUnit_sub_one_mem_prime_pow {p : ℕ} [hp : Fact p.Prime]
       change Polynomial.aeval π f = y at hf
       rw [← hf, h1, add_comm]
     have hsmul_int : σg • (f.coeff 0 : 𝓞 K) = (f.coeff 0 : 𝓞 K) :=
-      map_intCast (MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σg) (f.coeff 0)
+      map_intCast (MulSemiringAction.toRingEquiv _ (𝓞 K) σg) (f.coeff 0)
     rw [hy_split, smul_add, hsmul_int, smul_mul']
     have heq : ((f.coeff 0 : 𝓞 K) + (σg • π) * (σg • Polynomial.aeval π f.divX)) -
         ((f.coeff 0 : 𝓞 K) + π * Polynomial.aeval π f.divX) =

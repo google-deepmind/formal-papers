@@ -32,6 +32,12 @@ boundary conditions.
   positive semidefiniteness, exact shifted Legendre endpoint coupling
   `glRefStiffMatrix k 0 (Fin.last k) = (-1) ^ k * 2 / (k * (k + 1))`, and positive semidefiniteness
   of its periodic bandwidth-truncation masks.
+
+## References
+
+* Joy Saha, Jun Yang, Peimeng Yin, *Low-cost non-iterative Sylvester solvers for dynamical
+  low-rank approximation of reaction-diffusion equations*, arXiv:2610.18419 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -271,13 +271,13 @@ private lemma twoPoint_coord_moments_five {N : ℕ} (hN : 1 ≤ N)
     (hlb : ∀ i j, i ≠ j → c₁ / N ≤ S i j) (hub : ∀ i j, S i j ≤ c₂ / N)
     (hM₃ : ∀ i j, |M₃ i j| ≤ C₃ * (N : ℝ) ^ (-(3 : ℝ) / 2)) :
     let μ : GoeUpTri N → Measure ℝ := fun p ↦
-      if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-      else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+      if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+      else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
     let C_sup : ℝ := C₃ / c₁ + Real.sqrt c₂
     (∀ q, IsProbabilityMeasure (μ q)) ∧
     (∀ q, ∀ᵐ t ∂(μ q), |t| ≤ C_sup / Real.sqrt (N : ℝ)) ∧
     (∀ q, ∫ t, t ∂(μ q) = 0) ∧
-    (∀ q, ∫ t, t ^ 2 ∂(μ q) = S q.1.1 q.1.2) ∧
+    (∀ q, ∫ t, t ^ 2 ∂(μ q) = S q.val.1 q.val.2) ∧
     (∀ q, ∫ t, |t| ^ 3 ∂(μ q) ≤ (C_sup * c₂) * (N : ℝ) ^ (-(3 : ℝ) / 2)) ∧
     (∀ q, ∫ t, t ^ 4 ∂(μ q) ≤ (C_sup ^ 2 * c₂) * (N : ℝ) ^ (-(2 : ℝ))) ∧
     (∀ q, ∫ t, |t| ^ 5 ∂(μ q) ≤ (C_sup ^ 3 * c₂) * (N : ℝ) ^ (-(5 : ℝ) / 2)) := by
@@ -290,26 +290,26 @@ private lemma twoPoint_coord_moments_five {N : ℕ} (hN : 1 ≤ N)
     dsimp only [μ]; split_ifs <;> infer_instance
   have hcore (q : GoeUpTri N) :
       (∀ᵐ t ∂(μ q), |t| ≤ C_sup / Real.sqrt (N : ℝ)) ∧
-      (∫ t, t ∂(μ q) = 0) ∧ (∫ t, t ^ 2 ∂(μ q) = S q.1.1 q.1.2) := by
+      (∫ t, t ∂(μ q) = 0) ∧ (∫ t, t ^ 2 ∂(μ q) = S q.val.1 q.val.2) := by
     dsimp only [μ]; split_ifs with h
-    · have hS0 : 0 ≤ S q.1.1 q.1.2 := h ▸ hS_diag q.1.1
+    · have hS0 : 0 ≤ S q.val.1 q.val.2 := h ▸ hS_diag q.val.1
       obtain ⟨h1, h2, _, hsupp⟩ := symmTwoPointMeasure_moments hS0
       refine ⟨hsupp.mono fun t ht ↦ ht.trans ?_, h1, h2⟩
-      have hsq : Real.sqrt (S q.1.1 q.1.2) ≤ Real.sqrt c₂ / Real.sqrt (N : ℝ) := by
-        rw [← Real.sqrt_div hc₂.le]; exact Real.sqrt_le_sqrt (hub q.1.1 q.1.2)
+      have hsq : Real.sqrt (S q.val.1 q.val.2) ≤ Real.sqrt c₂ / Real.sqrt (N : ℝ) := by
+        rw [← Real.sqrt_div hc₂.le]; exact Real.sqrt_le_sqrt (hub q.val.1 q.val.2)
       exact hsq.trans (div_le_div_of_nonneg_right
         (by dsimp only [C_sup]; linarith [div_nonneg hC₃ hc₁.le]) hsN.le)
-    · have hSpos : 0 < S q.1.1 q.1.2 := lt_of_lt_of_le (div_pos hc₁ hNp) (hlb q.1.1 q.1.2 h)
-      obtain ⟨h1, h2, _, hsupp⟩ := twoPointMatchMeasure_moments (m₃ := M₃ q.1.1 q.1.2) hSpos
+    · have hSpos : 0 < S q.val.1 q.val.2 := lt_of_lt_of_le (div_pos hc₁ hNp) (hlb q.val.1 q.val.2 h)
+      obtain ⟨h1, h2, _, hsupp⟩ := twoPointMatchMeasure_moments (m₃ := M₃ q.val.1 q.val.2) hSpos
       refine ⟨hsupp.mono fun t ht ↦ ht.trans ?_, h1, h2⟩
-      have hsq : Real.sqrt (S q.1.1 q.1.2) ≤ Real.sqrt c₂ / Real.sqrt (N : ℝ) := by
-        rw [← Real.sqrt_div hc₂.le]; exact Real.sqrt_le_sqrt (hub q.1.1 q.1.2)
-      have hdiv : |M₃ q.1.1 q.1.2 / S q.1.1 q.1.2| ≤ (C₃ / c₁) / Real.sqrt (N : ℝ) := by
+      have hsq : Real.sqrt (S q.val.1 q.val.2) ≤ Real.sqrt c₂ / Real.sqrt (N : ℝ) := by
+        rw [← Real.sqrt_div hc₂.le]; exact Real.sqrt_le_sqrt (hub q.val.1 q.val.2)
+      have hdiv : |M₃ q.val.1 q.val.2 / S q.val.1 q.val.2| ≤ (C₃ / c₁) / Real.sqrt (N : ℝ) := by
         rw [abs_div, abs_of_pos hSpos]
-        calc |M₃ q.1.1 q.1.2| / S q.1.1 q.1.2
+        calc |M₃ q.val.1 q.val.2| / S q.val.1 q.val.2
             ≤ (C₃ * (N : ℝ) ^ (-(3 : ℝ) / 2)) / (c₁ / (N : ℝ)) :=
-              div_le_div₀ (by positivity) (hM₃ q.1.1 q.1.2)
-                (div_pos hc₁ hNp) (hlb q.1.1 q.1.2 h)
+              div_le_div₀ (by positivity) (hM₃ q.val.1 q.val.2)
+                (div_pos hc₁ hNp) (hlb q.val.1 q.val.2 h)
           _ = (C₃ / c₁) / Real.sqrt (N : ℝ) := by
               rw [sqrt_eq_rpow, div_div_eq_mul_div, div_eq_mul_inv (C₃ / c₁),
                 ← rpow_neg hNp.le, div_eq_mul_inv _ c₁]
@@ -347,9 +347,9 @@ private lemma twoPoint_coord_moments_five {N : ℕ} (hN : 1 ≤ N)
         exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg t) ht k) (sq_nonneg t))
     rw [integral_const_mul, (hcore q).2.2] at hle
     calc ∫ t, |t| ^ (k + 2) ∂(μ q)
-        ≤ R ^ k * S q.1.1 q.1.2 := hle
+        ≤ R ^ k * S q.val.1 q.val.2 := hle
       _ ≤ R ^ k * (c₂ / (N : ℝ)) :=
-          mul_le_mul_of_nonneg_left (hub q.1.1 q.1.2) (by positivity)
+          mul_le_mul_of_nonneg_left (hub q.val.1 q.val.2) (by positivity)
       _ = (C_sup ^ k * c₂) * (N : ℝ) ^ (-((k : ℝ) + 2) / 2) := by
           have hRk : R ^ k = C_sup ^ k * (N : ℝ) ^ (-((k : ℝ) / 2)) := by
             dsimp only [R]
@@ -403,7 +403,7 @@ private lemma isAsymptoticWignerMatrix_clampedSymmMat {N : ℕ} (ν : GoeUpTri N
     (hS_sym : S.IsSymm) (hrow : ∀ i, |∑ j, S i j - 1| ≤ c₃ / N)
     (hlb : ∀ i j, i ≠ j → c₁ / N ≤ S i j) (hub : ∀ i j, S i j ≤ c₂ / N)
     (hB : ∀ p, ∀ᵐ t ∂(ν p), |t| ≤ B) (hmean : ∀ p, ∫ t, t ∂(ν p) = 0)
-    (hvar : ∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.1.1 p.1.2) :
+    (hvar : ∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.val.1 p.val.2) :
     IsAsymptoticWignerMatrix (clampedSymmMat (N := N) B) (Measure.pi ν) c₁ c₂ c₃ ∧
       IsRealSymmetricEnsemble (clampedSymmMat (N := N) B) := by
   have hae := ae_clampedSymmMat_eq ν hB
@@ -416,19 +416,20 @@ private lemma isAsymptoticWignerMatrix_clampedSymmMat {N : ℕ} (ν : GoeUpTri N
     · simp_rw [symmMatrixOfCoords_apply_of_gt _ h]
       exact Complex.continuous_ofReal.measurable.comp (hcl_m.comp (measurable_pi_apply _))
   have hcoord_mom (p : GoeUpTri N) :
-      (∫ x, symmMatrixOfCoords x p.1.1 p.1.2 ∂(Measure.pi ν) = 0) ∧
-      (∫ x, ‖symmMatrixOfCoords x p.1.1 p.1.2‖ ^ 2 ∂(Measure.pi ν) = S p.1.1 p.1.2) := by
+      (∫ x, symmMatrixOfCoords x p.val.1 p.val.2 ∂(Measure.pi ν) = 0) ∧
+      (∫ x, ‖symmMatrixOfCoords x p.val.1 p.val.2‖ ^ 2 ∂(Measure.pi ν) = S p.val.1 p.val.2) := by
     have hlaw : HasLaw (fun x : GoeUpTri N → ℝ ↦ x p) (ν p) (Measure.pi ν) :=
       ⟨(measurable_pi_apply p).aemeasurable, (measurePreserving_eval ν p).map_eq⟩
     refine ⟨?_, ?_⟩
-    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.2]
+    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.property]
       have hint : Integrable (id : ℝ → ℝ) (ν p) :=
         Integrable.of_bound aestronglyMeasurable_id B
           (by filter_upwards [hB p] with t ht; simpa [Real.norm_eq_abs] using ht)
       change ∫ x, (Complex.ofReal ∘ fun x : GoeUpTri N → ℝ ↦ x p) x ∂(Measure.pi ν) = 0
       rw [hlaw.integral_comp Complex.continuous_ofReal.aestronglyMeasurable]
       simpa [hmean p] using Complex.ofRealCLM.integral_comp_comm hint
-    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.2, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+    · simp_rw [symmMatrixOfCoords_apply_of_le _ p.property, Complex.norm_real, Real.norm_eq_abs,
+        sq_abs]
       exact (hlaw.integral_comp (measurable_id.pow_const 2).aestronglyMeasurable).trans (hvar p)
   have hentry_mom (i j : Fin N) : (∫ x, clampedSymmMat B x i j ∂(Measure.pi ν) = 0) ∧
       (∫ x, ‖clampedSymmMat B x i j‖ ^ 2 ∂(Measure.pi ν) = S i j) := by
@@ -456,7 +457,7 @@ private lemma isAsymptoticWignerMatrix_clampedSymmMat {N : ℕ} (ν : GoeUpTri N
   have hpi := iIndepFun_pi (μ := ν) (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
   convert hpi.comp (fun _ : GoeUpTri N ↦ fun t : ℝ ↦ ((max (-B) (min B t) : ℝ) : ℂ))
     (fun _ ↦ Complex.continuous_ofReal.measurable.comp hcl_m) using 2 with p
-  ext x; exact symmMatrixOfCoords_apply_of_le _ p.2
+  ext x; exact symmMatrixOfCoords_apply_of_le _ p.property
 
 private lemma edgeImTrace_integral_le_of_pure_avg {N : ℕ} (hN : 1 ≤ N)
     {P : Measure (GoeUpTri N → ℝ)} [IsProbabilityMeasure P] {K_E ζ : ℝ}
@@ -736,8 +737,8 @@ theorem twoPointEnsembleMeasure_edgeImTrace_edge_le {c₁ c₂ c₃ C₃ K_E ζ 
     have h0 := hN_ev N ((le_max_right _ _).trans ((le_max_right 1 _).trans hN))
     rwa [show -((2 : ℝ) / 3) = -(2 : ℝ) / 3 by ring] at h0
   let ν : GoeUpTri N → Measure ℝ := fun p ↦
-    if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-    else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+    if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+    else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
   obtain ⟨hprob, hsupp, hmean, hvar, _, _, _⟩ :=
     twoPoint_coord_moments_five hN1 hc₁ hc₁₂ hC₃ h2 h4 h5 hM₃
   set B : ℝ := C_sup / Real.sqrt (N : ℝ)
@@ -912,8 +913,8 @@ private lemma edgeCutoff_twoPoint_to_gauss {c₁ c₂ c₃ C₃ δ₀ τ : ℝ}
     (rpow_nonneg hNp.le _) (ha3.trans (by norm_num)) hE₁ hE₂
     (le_of_eq (by dsimp only [η₁]; congr 1; norm_num)) hη₁1 hδ₁_cond
   let μ : GoeUpTri N → Measure ℝ := fun p ↦
-    if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-    else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+    if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+    else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
   obtain ⟨_, hμ_supp, hμ1, hμ2, hμ3, hμ4, hμ5⟩ :=
     twoPoint_coord_moments_five hN1 hc₁ hc₁₂ hC₃ hS_diag hS_lb hS_ub hM₃_bd
   have hCsup_B : C_sup / Real.sqrt (N : ℝ) ≤ B := by

@@ -83,6 +83,11 @@ quotients.
   `ContinuousLinearMap.l2NatComplex_biorthogonal_witness`,
   `ContinuousLinearMap.not_isPrimeRing_punit_witness`,
   `ContinuousLinearMap.finiteRankTwoSidedIdeal_fin_one_eq_top`.
+
+## References
+
+* Hayden Julius, *Fixed product preserving mappings on Banach algebras*, arXiv:2201.12912 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -276,14 +281,14 @@ theorem exists_eq_sum_smulRight_of_hasFiniteRange {T : E →L[𝕜] F}
   let T_rng : E →L[𝕜] R := T.codRestrict R fun x ↦ ⟨x, rfl⟩
   let f : Fin k → StrongDual 𝕜 E := fun i ↦
     (LinearMap.toContinuousLinearMap (b.coord i)).comp T_rng
-  have hpre : ∀ j : Fin k, ∃ x : E, T x = v j := fun j ↦ (b j).2
+  have hpre : ∀ j : Fin k, ∃ x : E, T x = v j := fun j ↦ (b j).property
   choose x_vec hx_vec using hpre
   have hbiorth : ∀ i j : Fin k, f i (x_vec j) = if i = j then 1 else 0 := by
     intro i j
     have hmem : T (x_vec j) = (b j : F) := hx_vec j
     have hsub : T_rng (x_vec j) = b j := Subtype.ext hmem
     simp only [f, comp_apply, LinearMap.coe_toContinuousLinearMap', hsub,
-      Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+      Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
   have hf_ind : LinearIndependent 𝕜 f := by
     rw [Fintype.linearIndependent_iff]
     intro c hc i
@@ -490,12 +495,12 @@ theorem exists_strongDual_biorthogonal_eqOn_zero (U : Submodule 𝕜 E) [FiniteD
     have hspan_eq : Submodule.map U.mkQ (Submodule.span 𝕜 (Set.range w)) = Q := by
       rw [Submodule.map_span, ← Set.range_comp]
     exact hspan_eq ▸ Submodule.mem_map_of_mem hz
-  let q : W →ₗ[𝕜] Q := (U.mkQ.comp W.subtype).codRestrict Q fun x ↦ hmap_le x.1 x.2
+  let q : W →ₗ[𝕜] Q := (U.mkQ.comp W.subtype).codRestrict Q fun x ↦ hmap_le x.val x.property
   have hex_i : ∀ i : Fin k, ∃ g_i : StrongDual 𝕜 E,
       W.subtype.dualMap (g_i : E →ₗ[𝕜] 𝕜) =
-        ((Finsupp.lapply i).comp hw.repr).comp q := fun i ↦
+        ((FunLike.evalLinearMap 𝕜 (Fin k →₀ 𝕜) i).comp hw.repr).comp q := fun i ↦
     (dualMap_surjective_iff (f := W.subtype)).mpr W.injective_subtype
-      (((Finsupp.lapply i).comp hw.repr).comp q)
+      (((FunLike.evalLinearMap 𝕜 (Fin k →₀ 𝕜) i).comp hw.repr).comp q)
   choose g hg using hex_i
   refine ⟨g, fun i j ↦ ?_, fun i u hu ↦ ?_⟩
   · have hwj : w j ∈ W := Submodule.mem_sup_right (Submodule.subset_span ⟨j, rfl⟩)
@@ -504,8 +509,8 @@ theorem exists_strongDual_biorthogonal_eqOn_zero (U : Submodule 𝕜 E) [FiniteD
     have hrepr : hw.repr ⟨U.mkQ (w j), Submodule.subset_span ⟨j, rfl⟩⟩ = Finsupp.single j 1 :=
       hw.repr_eq_single j ⟨U.mkQ (w j), Submodule.subset_span ⟨j, rfl⟩⟩ rfl
     simp only [LinearMap.dualMap_apply, LinearMap.comp_apply, Submodule.coe_subtype, hqw, hrepr,
-      Finsupp.lapply_apply, Finsupp.single_apply, eq_comm] at hgeval
-    exact hgeval.symm
+      FunLike.evalLinearMap_apply, Finsupp.single_apply] at hgeval
+    exact hgeval
   · have huW : u ∈ W := Submodule.mem_sup_left hu
     have hgeval := LinearMap.congr_fun (hg i) ⟨u, huW⟩
     have hqu : q ⟨u, huW⟩ = 0 := Subtype.ext ((Submodule.Quotient.mk_eq_zero U).mpr hu)
@@ -727,11 +732,11 @@ private theorem linearIndependent_l2_nat_complex :
   intro l hl
   ext n
   have heval := congrArg (fun f : lp (fun _ : ℕ ↦ ℂ) 2 ↦ f n) hl
-  simp only [Finsupp.linearCombination_apply, lp.coeFn_zero, Pi.zero_apply, Finsupp.sum] at heval
+  simp only [Finsupp.linearCombination_apply, FunLike.coe_zero, Pi.zero_apply, Finsupp.sum] at heval
   have hsum : (∑ i ∈ l.support,
       (l i • lp.single (E := fun _ : ℕ ↦ ℂ) 2 i (1 : ℂ))) n = l n := by
-    rw [lp.coeFn_sum, Finset.sum_apply]
-    simp only [lp.coeFn_smul, Pi.smul_apply, lp.coeFn_single, Pi.single_apply, smul_eq_mul,
+    rw [FunLike.coe_sum, Finset.sum_apply]
+    simp only [FunLike.coe_smul, Pi.smul_apply, lp.coeFn_single, Pi.single_apply, smul_eq_mul,
       mul_ite, mul_one, mul_zero, eq_comm]
     simp
   rwa [hsum] at heval
@@ -755,7 +760,7 @@ theorem l2NatComplex_finiteRank_witness :
   intro H I
   have : Nontrivial H := ⟨⟨lp.single 2 0 (1 : ℂ), 0, fun h ↦ by
     have heval := congrArg (fun f : H ↦ f 0) h
-    simp [lp.single_apply] at heval⟩⟩
+    simp [H, lp.single_apply] at heval⟩⟩
   have hnotfin : ¬ FiniteDimensional ℂ H := lp.not_finiteDimensional_l2_nat_complex
   have hI_ne_top : I ≠ ⊤ := fun htop ↦
     hnotfin (finiteRankTwoSidedIdeal_eq_top_iff.mp htop)
@@ -764,12 +769,12 @@ theorem l2NatComplex_finiteRank_witness :
   let e0 : H := lp.single 2 0 (1 : ℂ)
   obtain ⟨f0, hf0⟩ := SeparatingDual.exists_eq_one (R := ℂ) (x := e0) fun h ↦ by
     have heval := congrArg (fun f : H ↦ f 0) h
-    simp [e0, lp.single_apply] at heval
+    simp [H, e0, lp.single_apply] at heval
   let T₀ : H →L[ℂ] H := f0.smulRight e0
   have hT₀_mem : T₀ ∈ I := smulRight_mem_finiteRankTwoSidedIdeal f0 e0
   have hT₀_ne : T₀ ≠ 0 := fun h ↦ by
     have heval := congrArg (fun T : H →L[ℂ] H ↦ T e0 0) h
-    simp [T₀, hf0, e0, lp.single_apply] at heval
+    simp [H, T₀, hf0, e0, lp.single_apply] at heval
   exact ⟨instIsPrimeRing ℂ H, inferInstance, finiteRankTwoSidedIdeal_ne_bot, hI_ne_top,
     finiteRankTwoSidedIdeal_subset_span_isIdempotentElem,
     ⟨T₀, hT₀_mem, hT₀_ne, isCompactOperator_of_mem_finiteRankTwoSidedIdeal hT₀_mem⟩, h1_not⟩
@@ -782,17 +787,17 @@ private noncomputable def evenCoordProjL2 :
         split_ifs <;> simp⟩
       map_add' := fun x y ↦ by
         ext n
-        simp only [lp.coeFn_add, Pi.add_apply]
+        simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk]
         split_ifs <;> simp
       map_smul' := fun c x ↦ by
         ext n
-        simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply]
+        simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, lp.coe_mk]
         split_ifs <;> simp }
     1
     (fun x ↦ by
       rw [one_mul]
       refine lp.norm_mono (by norm_num) fun n ↦ ?_
-      dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, lp.coe_mk]
       split_ifs <;> simp)
 
 private theorem evenCoordProjL2_apply (x : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
@@ -829,7 +834,7 @@ theorem l2NatComplex_properSubalgebra_witness :
   intro H
   have : Nontrivial H := ⟨⟨lp.single 2 0 (1 : ℂ), 0, fun h ↦ by
     have heval := congrArg (fun f : H ↦ f 0) h
-    simp [lp.single_apply] at heval⟩⟩
+    simp [H, lp.single_apply] at heval⟩⟩
   let I0 := finiteRankTwoSidedIdeal ℂ H
   let S : Subalgebra ℂ (H →L[ℂ] H) :=
     { carrier := {T : H →L[ℂ] H | ∃ c : ℂ, T - c • (1 : H →L[ℂ] H) ∈ I0}

@@ -42,6 +42,11 @@ convex objective functions on finite-dimensional real inner product spaces:
 * `Optimization.abstract_maximum_principle_nonsmooth_witness`,
   `Optimization.abstract_maximum_principle_abnormal_witness`,
   `Optimization.abstract_maximum_principle_local_reachable_witness`.
+
+## References
+
+* Cristina Cipriani, Alessandro Scagliotti, Tobias Wöhrer, *A minimax optimal control approach
+  for robust neural ODEs*, arXiv:2310.17584 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

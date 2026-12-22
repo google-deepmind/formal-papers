@@ -5,7 +5,16 @@ public import PaperLib.Probability.SpinGlassConformalKPZ.VoronoiCrossing
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.Instances.AddCircle.Real
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.Topology.Circle.AddCircle
@@ -322,8 +331,8 @@ noncomputable def addCircleFourArcHomeo {p t₁ t₂ t₃ t₄ : ℝ}
   have hg_bij : Function.Bijective g := by
     constructor
     · intro x y hxy
-      have hx := (AddCircle.equivIco p t₁ x).2
-      have hy := (AddCircle.equivIco p t₁ y).2
+      have hx := (AddCircle.equivIco p t₁ x).property
+      have hy := (AddCircle.equivIco p t₁ y).property
       have heq : f (AddCircle.equivIco p t₁ x : ℝ) = f (AddCircle.equivIco p t₁ y : ℝ) := hxy
       have hψ_in : ∀ t ∈ Ico t₁ (t₁ + p), ψ t ∈ Ico (-(1 : ℝ) / 2) (-(1 : ℝ) / 2 + 4) := by
         intro t ht
@@ -339,7 +348,7 @@ noncomputable def addCircleFourArcHomeo {p t₁ t₂ t₃ t₄ : ℝ}
         hψ_strict.injOn ⟨hx.1, hx.2.le⟩ ⟨hy.1, hy.2.le⟩ hψ_eq
       exact (AddCircle.equivIco p t₁).injective (Subtype.ext hval)
     · intro w
-      have hw := (AddCircle.equivIco (4 : ℝ) (-(1 : ℝ) / 2) w).2
+      have hw := (AddCircle.equivIco (4 : ℝ) (-(1 : ℝ) / 2) w).property
       set s := (AddCircle.equivIco (4 : ℝ) (-(1 : ℝ) / 2) w : ℝ)
       have hs : s ∈ Icc (ψ t₁) (ψ (t₁ + p)) := by
         rw [hψ_t1, hψ_end]
@@ -894,7 +903,7 @@ theorem primal_crossings_intersect {D : Finset (ℤ × ℤ)} (hD : IsHexJordanDo
             obtain ⟨k, hk⟩ := hJ
             have hmem := convex_toward_center_notMem_dualSeg
               (fun w' ↦ by simp [dist_eq_norm] : triangularEmbed u ∈ triangularVoronoiCell 1 u)
-              (⟨by norm_num, le_rfl⟩ : (1 : ℝ) ∈ Ioc 0 1) ((bdryNext D)^[k.1] e₀)
+              (⟨by norm_num, le_rfl⟩ : (1 : ℝ) ∈ Ioc 0 1) ((bdryNext D)^[k.val] e₀)
             simp only [sub_self, zero_smul, zero_add, one_smul] at hmem
             exact hmem hk
           · rw [heq] at hq
@@ -905,11 +914,11 @@ theorem primal_crossings_intersect {D : Finset (ℤ × ℤ)} (hD : IsHexJordanDo
         · refine ⟨fun hJ ↦ ?_, fun q hq ↦ ?_⟩
           · rw [hexCycleCurve_eq_biUnion he₀, mem_iUnion] at hJ
             obtain ⟨k, hk⟩ := hJ
-            have hkm := mem_bdryEdges_iff.mp (bdryNext_iterate_mem he₀ k.1)
-            have hne : ({hexLeft ((bdryNext D)^[k.1] e₀), hexRight ((bdryNext D)^[k.1] e₀)} :
+            have hkm := mem_bdryEdges_iff.mp (bdryNext_iterate_mem he₀ k.val)
+            have hne : ({hexLeft ((bdryNext D)^[k.val] e₀), hexRight ((bdryNext D)^[k.val] e₀)} :
                 Set (ℤ × ℤ)) ≠ {x, y} := by
               intro hset
-              have hR : hexRight ((bdryNext D)^[k.1] e₀) ∈ ({x, y} : Set (ℤ × ℤ)) :=
+              have hR : hexRight ((bdryNext D)^[k.val] e₀) ∈ ({x, y} : Set (ℤ × ℤ)) :=
                 hset ▸ mem_insert_of_mem _ rfl
               rcases hR with hR | hR
               · exact hkm.2 (hR ▸ hw x hx)
@@ -967,7 +976,7 @@ theorem primal_crossings_intersect {D : Finset (ℤ × ℤ)} (hD : IsHexJordanDo
     have : ((i % N : ℕ) : ℝ) = ((j % N : ℕ) : ℝ) := by linarith
     exact hij (by exact_mod_cast this)
   have hmid_memJ : ∀ k : ℕ, hexMidpoint ((bdryNext D)^[k] e₀) ∈ hexCycleCurve D e₀ := by
-    intro k; rw [hmid_param k]; exact (hexCycleAddCircleHomeo he₀ _).2
+    intro k; rw [hmid_param k]; exact (hexCycleAddCircleHomeo he₀ _).property
   rcases hpoint_prop w₁ hw₁ rfl rfl hs with (hαm | hαm) | ⟨hαnotJ, hαv⟩
   · rcases hpoint_prop w₂ hw₂ rfl rfl ht with (hβm | hβm) | ⟨hβnotJ, -⟩
     · exact hmid_ne a₁ b₁ (by

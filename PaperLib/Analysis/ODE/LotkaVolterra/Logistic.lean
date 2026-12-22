@@ -6,6 +6,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import PaperLib.Analysis.ODE.BarbalatSplit
 import PaperLib.Analysis.ODE.LyapunovComparison
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.ODE.ScalarLinear
 
@@ -51,6 +53,11 @@ $\delta < \gamma K$ for the interior equilibrium and asymptotic stability).
   finite-horizon a priori bounds, clamped logarithmic coordinates, `ODE.globalSolution`, and
   uniqueness gluing) and uniqueness on `[0, ∞)`.
 * `ODE.exists_logisticLV_witness`: concrete parameter and initial-data convergence witness.
+
+## References
+
+* Andrea Bondesan, Marco Menale, Giuseppe Toscani, Mattia Zanella, *Lotka-Volterra-type kinetic
+  equations for interacting species*, arXiv:2502.04160 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -7,6 +7,7 @@ module
 public import PaperLib.Probability.RandomWalk.LatticeWalk.Basic
 public import Mathlib.Data.Nat.Choose.Multinomial
 
+import Mathlib.Data.Nat.Choose.Vandermonde
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
 
 /-!
@@ -76,7 +77,7 @@ open scoped ENNReal Finset
 namespace PaperLib.ProbabilityTheory
 
 /-! ### Balanced-Sign Fiber Decomposition and Planar Vandermonde Identity
-(`\label{lem:rw-lw-vand-identity}`) -/
+-/
 
 section FiberVandermonde
 

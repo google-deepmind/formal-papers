@@ -51,6 +51,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1017/cbo9781139020411.
 - W. T. Reid, *Riccati Differential Equations*, Mathematics in Science and Engineering **86**,
   Academic Press, 1972, doi:10.1016/s0076-5392(08)x6067-9.
+* Limin Xu, Zhen Huang, Zhennan Zhou, *Frozen Gaussian sampling algorithms for simulating
+  Markovian open quantum systems in the semiclassical regime*, arXiv:2512.14015 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -71,6 +71,11 @@ master problems.
   `exists_hasReducedCostBound_and_isDeadCoord_fin2`, `exists_not_hasReducedCostBound_fin2`,
   `exists_agreeOnOverlap_separation_fin3`, `exists_pairwiseConsistentClosure_strict_subset_fin3`,
   `exists_posSupport_overlap_sum_eq_fin3`, `exists_not_le_of_reduced_upperBound_lt_threshold_fin2`.
+
+## References
+
+* Yasuyuki Ihara, *A Unified Column Generation and Elimination Method for Solving Large-Scale
+  Set Partitioning Problems*, arXiv:2503.16652 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

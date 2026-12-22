@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.SecondKind
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Bounds
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
@@ -53,6 +53,11 @@ Turán lower bounds and positivity for modified Bessel functions on `(0, ∞)`.
   `Real.besselKTuranFourth_neg`, `Real.besselKTuranFourth_zero`,
   `Real.neg_two_mul_le_besselKTuranFourth`, `Real.besselKTuranFourth_one_pos`: discrete
   fourth-order Turán combination `Λ_δ(j, x)`, uniform lower bound, and strict positivity at `δ = 1`.
+
+## References
+
+* Aingeru Fernández-Bertolin, Luz Roncal, Diana Stan, *Landis-type results for discrete
+  equations*, arXiv:2401.09066 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

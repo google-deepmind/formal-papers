@@ -21,10 +21,7 @@ import Mathlib.RingTheory.Ideal.Height
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.RingTheory.TensorProduct.Quotient
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
-import TauCeti.AlgebraicGeometry.LineBundle.LocalBasis
-import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
 /-!
@@ -67,178 +64,19 @@ section FieldExtensionInjectivity
 then `LineBundleClass.mk L = 1`. -/
 theorem lineBundleClass_mk_eq_one_of_nonvanishingLocus_eq_top {X : Scheme.{u}}
     (L : InvertibleSheaf X) {s : Γ(L.obj, ⊤)} (hs : nonvanishingLocus L.obj s = ⊤) :
-    LineBundleClass.mk L = 1 := by
-  rw [LineBundleClass.mk_eq_one_iff]
-  let φ : (𝟙_ X.Modules : X.Modules) ⟶ L.obj := L.obj.unitHomEquivTop.symm s
-  have hφ_app : ∀ (W : X.Opens) (r : Γ(X, W)),
-      φ.app W r = r • L.obj.presheaf.map W.leTop.op s := fun W r ↦
-    L.obj.unitHomEquivTop_symm_val_app s W r
-  have hφ_one : φ.app ⊤ (1 : Γ(X, ⊤)) = s := by
-    rw [hφ_app ⊤ 1, one_smul]
-    exact L.obj.presheaf.map_id (op ⊤) ▸ rfl
-  have hiso : IsIso φ :=
-    Scheme.Modules.isIso_of_forall_exists_bijective_smul φ fun x ↦ by
-      refine ⟨⊤, Opens.mem_top x, (1 : Γ(X, ⊤)), fun W i ↦ ?_⟩
-      rw [hφ_one]
-      have hle : (⊤ : X.Opens) ≤ nonvanishingLocus L.obj s := hs.ge
-      exact (Scheme.Modules.le_nonvanishingLocus_iff (M := L.obj) s (𝟙 ⊤)).mp hle W i
-  exact ⟨(asIso φ).symm⟩
+    LineBundleClass.mk L = 1 :=
+  LineBundleClass.mk_eq_one_of_top_le_nonvanishingLocus s hs.ge
 
 /-- On an integral scheme `X`, any nonzero global section of an invertible sheaf does not vanish at
 the generic point of `X`. -/
 theorem genericPoint_mem_nonvanishingLocus_of_ne_zero {X : Scheme.{u}} [IsIntegral X]
     (L : InvertibleSheaf X) {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     genericPoint X ∈ nonvanishingLocus L.obj s := by
-  by_contra hnot
-  apply hs
-  refine TopCat.Presheaf.section_ext
-    (⟨L.obj.presheaf, L.obj.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X) ⊤ s 0 fun x _ ↦ ?_
-  obtain ⟨V, t, hxV⟩ := Scheme.Modules.exists_mem_trivialization L.obj x
-  have hgenV : genericPoint X ∈ V :=
-    (genericPoint_specializes x).mem_open V.isOpen hxV
-  let sV : Γ(L.obj, V) := L.obj.presheaf.map V.leTop.op s
-  let r : Γ(X, V) := Scheme.Modules.trivializationCoordinate L.obj t (𝟙 V) sV
-  have hloc : nonvanishingLocus L.obj sV = X.basicOpen r :=
-    Scheme.Modules.nonvanishingLocus_eq_basicOpen (M := L.obj) t (𝟙 V) sV
-  have hgen_not : genericPoint X ∉ X.basicOpen r := by
-    rw [← hloc, Scheme.Modules.nonvanishingLocus_map]
-    exact fun h ↦ hnot h.2
-  have hr0 : r = 0 := by
-    have hgerm_gen : X.presheaf.germ V (genericPoint X) hgenV r = 0 := by
-      have hnot_unit : ¬ IsUnit (X.presheaf.germ V (genericPoint X) hgenV r) :=
-        (X.mem_basicOpen r _ hgenV).not.mp hgen_not
-      have hfield : IsField (X.presheaf.stalk (genericPoint X)) :=
-        Field.toIsField (X.presheaf.stalk (genericPoint X))
-      by_contra hne
-      obtain ⟨u, hu⟩ := hfield.mul_inv_cancel hne
-      exact hnot_unit ⟨⟨_, u, hu, mul_comm _ u ▸ hu⟩, rfl⟩
-    have hinj : Function.Injective (X.presheaf.germ V (genericPoint X) hgenV) := by
-      have _ : Nonempty V := ⟨⟨x, hxV⟩⟩
-      exact Scheme.germToFunctionField_injective X V
-    exact hinj (hgerm_gen.trans (map_zero _).symm)
-  have hsV : sV = 0 := by
-    have hgen_eq := Scheme.Modules.eq_trivializationCoordinate_smul_map_trivializationGenerator
-      L.obj t (𝟙 V) sV
-    change sV = r • _ at hgen_eq
-    rw [hgen_eq, hr0, zero_smul]
-  have hres := TopCat.Presheaf.germ_res_apply L.obj.presheaf V.leTop x hxV s
-  change (TopCat.Sheaf.presheaf ⟨L.obj.presheaf, L.obj.isSheaf⟩).germ ⊤ x _ s = _
-  rw [← hres]
-  change L.obj.presheaf.germ V x hxV sV = _
-  rw [hsV, map_zero, map_zero]
-
-private lemma exists_nonzero_hom_to_unit_of_dual {X : Scheme.{u}}
-    (M : InvertibleSheaf X) {t : Γ(M.dual.obj, ⊤)} (ht : t ≠ 0) :
-    ∃ ψ : M.obj ⟶ (𝟙_ X.Modules : X.Modules), ∃ (U : X.Opens) (m : Γ(M.obj, U)), ψ.app U m ≠ 0 := by
-  let χ₀ : (𝟙_ X.Modules : X.Modules) ⟶ M.dual.obj := M.dual.obj.unitHomEquivTop.symm t
-  let eD : M.dual.obj ≅ (ihom M.obj).obj (𝟙_ X.Modules) := eqToIso (InvertibleSheaf.dual_obj M)
-  let χ : (𝟙_ X.Modules : X.Modules) ⟶ (ihom M.obj).obj (𝟙_ X.Modules) := χ₀ ≫ eD.hom
-  let ψ₀ : M.obj ⊗ (𝟙_ X.Modules : X.Modules) ⟶ (𝟙_ X.Modules : X.Modules) :=
-    MonoidalClosed.uncurry χ
-  let ψ : M.obj ⟶ (𝟙_ X.Modules : X.Modules) := (ρ_ M.obj).inv ≫ ψ₀
-  refine ⟨ψ, ?_⟩
-  by_contra hall
-  push Not at hall
-  have hψ : ψ = 0 := by
-    ext U m
-    exact hall U m
-  have hψ₀ : ψ₀ = 0 := by
-    have h1 := congrArg ((ρ_ M.obj).hom ≫ ·) hψ
-    simpa only [ψ, Iso.hom_inv_id_assoc, Limits.comp_zero] using h1
-  have hχ : χ = 0 := by
-    rw [← MonoidalClosed.curry_uncurry χ]
-    change MonoidalClosed.curry ψ₀ = 0
-    rw [hψ₀, MonoidalClosed.curry_eq, Functor.map_zero, Limits.comp_zero]
-  have hχ₀ : χ₀ = 0 := by
-    have h1 := congrArg (· ≫ eD.inv) hχ
-    simpa only [χ, Category.assoc, Iso.hom_inv_id, Category.comp_id, Limits.zero_comp] using h1
-  apply ht
-  have h1 := M.dual.obj.unitHomEquivTop.apply_symm_apply t
-  rw [← h1]
-  change M.dual.obj.unitHomEquivTop χ₀ = 0
-  rw [hχ₀]
-  exact M.dual.obj.unitHomEquivTop_zero
-
-private lemma comp_hom_to_unit_app_top_ne_zero {X : Scheme.{u}} [IsIntegral X]
-    (M : InvertibleSheaf X) {s : Γ(M.obj, ⊤)} (hs : s ≠ 0)
-    {ψ : M.obj ⟶ (𝟙_ X.Modules : X.Modules)}
-    {U : X.Opens} {m : Γ(M.obj, U)} (hm : ψ.app U m ≠ 0) :
-    (show Γ(X, ⊤) from ψ.app ⊤ s) ≠ 0 := by
-  have hU_nonempty : (U : Set X).Nonempty := by
-    by_contra hne
-    rw [Set.not_nonempty_iff_eq_empty] at hne
-    have hUbot : U = ⊥ := Opens.ext hne
-    subst hUbot
-    have _ : Subsingleton Γ(X, ⊥) := inferInstance
-    have h0 : (show Γ(X, ⊥) from ψ.app ⊥ m) = 0 := Subsingleton.elim _ _
-    exact hm h0
-  obtain ⟨x, hxU⟩ := hU_nonempty
-  obtain ⟨V, t, hxV⟩ := Scheme.Modules.exists_mem_trivialization M.obj x
-  let W : X.Opens := U ⊓ V
-  have hxW : x ∈ W := ⟨hxU, hxV⟩
-  have _ : Nonempty W := ⟨⟨x, hxW⟩⟩
-  have _ : Nonempty V := ⟨⟨x, hxV⟩⟩
-  have _ : Nonempty U := ⟨⟨x, hxU⟩⟩
-  let gV : Γ(M.obj, V) := Scheme.Modules.trivializationGenerator M.obj t
-  let jUV : W ⟶ U := homOfLE inf_le_left
-  let jWV : W ⟶ V := homOfLE inf_le_right
-  let sV : Γ(M.obj, V) := M.obj.presheaf.map V.leTop.op s
-  let a : Γ(X, V) := Scheme.Modules.trivializationCoordinate M.obj t (𝟙 V) sV
-  have ha_ne : a ≠ 0 := by
-    intro ha0
-    have hgen_s := genericPoint_mem_nonvanishingLocus_of_ne_zero M hs
-    have hloc := Scheme.Modules.nonvanishingLocus_eq_basicOpen (M := M.obj) t (𝟙 V) sV
-    have hgenV : genericPoint X ∈ V := (genericPoint_specializes x).mem_open V.isOpen hxV
-    have hmem : genericPoint X ∈ X.basicOpen a := by
-      rw [← hloc, Scheme.Modules.nonvanishingLocus_map]
-      exact ⟨hgenV, hgen_s⟩
-    rw [ha0, X.basicOpen_zero] at hmem
-    exact hmem
-  let b : Γ(X, V) := ψ.app V gV
-  have hb_ne : b ≠ 0 := by
-    intro hb0
-    let c : Γ(X, W) :=
-      Scheme.Modules.trivializationCoordinate M.obj t jWV (M.obj.presheaf.map jUV.op m)
-    have hmW : M.obj.presheaf.map jUV.op m = c • M.obj.presheaf.map jWV.op gV :=
-      Scheme.Modules.eq_trivializationCoordinate_smul_map_trivializationGenerator M.obj t jWV _
-    have hψW : X.presheaf.map jUV.op (show Γ(X, U) from ψ.app U m) = 0 := by
-      have hnat : X.presheaf.map jUV.op (show Γ(X, U) from ψ.app U m) =
-          (show Γ(X, W) from ψ.app W (M.obj.presheaf.map jUV.op m)) :=
-        (ψ.mapPresheaf.naturality_apply jUV.op m).symm
-      have hnatV : X.presheaf.map jWV.op b =
-          (show Γ(X, W) from ψ.app W (M.obj.presheaf.map jWV.op gV)) :=
-        (ψ.mapPresheaf.naturality_apply jWV.op gV).symm
-      rw [hnat, hmW]
-      have hsmul := ψ.app_smul c (M.obj.presheaf.map jWV.op gV)
-      change (show Γ(X, W) from ψ.app W (c • M.obj.presheaf.map jWV.op gV)) = 0
-      rw [hsmul]
-      change c * (show Γ(X, W) from ψ.app W (M.obj.presheaf.map jWV.op gV)) = 0
-      rw [← hnatV, hb0, map_zero, mul_zero]
-    exact hm (map_injective_of_isIntegral X jUV (hψW.trans (map_zero _).symm))
-  have hψV : X.presheaf.map V.leTop.op (show Γ(X, ⊤) from ψ.app ⊤ s) = a * b := by
-    have hnat : X.presheaf.map V.leTop.op (show Γ(X, ⊤) from ψ.app ⊤ s) =
-        (show Γ(X, V) from ψ.app V sV) :=
-      (ψ.mapPresheaf.naturality_apply V.leTop.op s).symm
-    have hsV_eq : sV = a • gV := by
-      have h1 := Scheme.Modules.eq_trivializationCoordinate_smul_map_trivializationGenerator
-        M.obj t (𝟙 V) sV
-      have hmap : M.obj.presheaf.map (𝟙 V).op gV = gV := by
-        change M.obj.presheaf.map (𝟙 (op V)) gV = gV
-        rw [M.obj.presheaf.map_id (op V)]
-        rfl
-      change sV = a • M.obj.presheaf.map (𝟙 V).op gV at h1
-      rw [hmap] at h1
-      exact h1
-    rw [hnat, hsV_eq]
-    exact ψ.app_smul a gV
-  intro hzero
-  rw [hzero, map_zero] at hψV
-  have hab0 : a * b = 0 := hψV.symm
-  have hff : X.germToFunctionField V a * X.germToFunctionField V b = 0 := by
-    rw [← map_mul, hab0, map_zero]
-  rcases mul_eq_zero.mp hff with ha' | hb'
-  · exact ha_ne (Scheme.germToFunctionField_injective X V (ha'.trans (map_zero _).symm))
-  · exact hb_ne (Scheme.germToFunctionField_injective X V (hb'.trans (map_zero _).symm))
+  have hne : (nonvanishingLocus L.obj s : Set X).Nonempty :=
+    Set.ne_empty_iff_nonempty.mp fun hempty ↦
+      hs ((Scheme.Modules.nonvanishingLocus_eq_bot_iff s).mp (Opens.ext hempty))
+  obtain ⟨x, hx⟩ := hne
+  exact (genericPoint_specializes x).mem_open (nonvanishingLocus L.obj s).isOpen hx
 
 /-- On an integral quasi-compact quasi-separated `k`-scheme `X` with `Γ(X, ⊤) ≅ k`, pullback of
 Picard classes along any field extension `k → L` is injective. -/
@@ -289,7 +127,7 @@ theorem lineBundleClass_pullback_injective_of_fieldExtension
         (TensorProduct.rid k L).toLinearMap.comp (LinearMap.lTensor L φ)
       intro h0
       have hψ := congrArg ψ h0
-      simp only [ψ, LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+      simp only [ψ, LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, map_zero] at hψ
       have hne : φ x₀ • (1 : L) ≠ 0 := by
         rw [Algebra.smul_def, mul_one, ne_eq, map_eq_zero_iff (algebraMap k L)
@@ -340,45 +178,9 @@ theorem lineBundleClass_pullback_injective_of_fieldExtension
     obtain ⟨w, hw⟩ := hH0_ne
     refine ⟨cohomologyZeroEquiv N.obj w, fun h0 ↦ hw ?_⟩
     exact (cohomologyZeroEquiv N.obj).injective (h0.trans (map_zero _).symm)
-  obtain ⟨s, hs⟩ := exists_ne_zero M hM_triv
-  obtain ⟨t, ht⟩ := exists_ne_zero M.dual hMdual_triv
-  obtain ⟨ψ, U, m, hm⟩ := exists_nonzero_hom_to_unit_of_dual M ht
-  let u : Γ(X, ⊤) := ψ.app ⊤ s
-  have hu_ne : u ≠ 0 := comp_hom_to_unit_app_top_ne_zero M hs hm
-  obtain ⟨v, hv⟩ := hΓX_field.mul_inv_cancel hu_ne
-  have hu_unit : IsUnit u := ⟨⟨u, v, hv, mul_comm u v ▸ hv⟩, rfl⟩
-  have hs_top : nonvanishingLocus M.obj s = ⊤ := by
-    apply eq_top_iff.mpr
-    intro x _
-    obtain ⟨V, triv, hxV⟩ := Scheme.Modules.exists_mem_trivialization M.obj x
-    let sV : Γ(M.obj, V) := M.obj.presheaf.map V.leTop.op s
-    let gV : Γ(M.obj, V) := Scheme.Modules.trivializationGenerator M.obj triv
-    let a : Γ(X, V) := Scheme.Modules.trivializationCoordinate M.obj triv (𝟙 V) sV
-    have hsV_eq : sV = a • gV := by
-      have h1 := Scheme.Modules.eq_trivializationCoordinate_smul_map_trivializationGenerator
-        M.obj triv (𝟙 V) sV
-      have hmap : M.obj.presheaf.map (𝟙 V).op gV = gV := by
-        change M.obj.presheaf.map (𝟙 (op V)) gV = gV
-        rw [M.obj.presheaf.map_id (op V)]
-        rfl
-      change sV = a • M.obj.presheaf.map (𝟙 V).op gV at h1
-      rw [hmap] at h1
-      exact h1
-    let b : Γ(X, V) := ψ.app V gV
-    have huV : X.presheaf.map V.leTop.op u = a * b := by
-      have hnat : X.presheaf.map V.leTop.op u = (show Γ(X, V) from ψ.app V sV) :=
-        (ψ.mapPresheaf.naturality_apply V.leTop.op s).symm
-      rw [hnat, hsV_eq]
-      exact ψ.app_smul a gV
-    have ha_unit : IsUnit a :=
-      isUnit_of_mul_isUnit_left (huV ▸ hu_unit.map (X.presheaf.map V.leTop.op).hom)
-    have hx_basic : x ∈ X.basicOpen a := by
-      rw [X.basicOpen_of_isUnit ha_unit]
-      exact hxV
-    have hloc := Scheme.Modules.nonvanishingLocus_eq_basicOpen (M := M.obj) triv (𝟙 V) sV
-    rw [← hloc, Scheme.Modules.nonvanishingLocus_map] at hx_basic
-    exact hx_basic.2
-  exact lineBundleClass_mk_eq_one_of_nonvanishingLocus_eq_top M hs_top
+  exact (InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField hΓX_field
+    (by rw [← LineBundleClass.inv_mk, mul_inv_cancel])).mpr
+    ⟨exists_ne_zero M hM_triv, exists_ne_zero M.dual hMdual_triv⟩
 
 end FieldExtensionInjectivity
 
@@ -461,7 +263,7 @@ private lemma isIso_stalkMap_of_isPullback_fromSpecResidueField_genericPoint
     let eR : S.functionField ≃+* (K : Type u) :=
       (asIso (S.residue η)).commRingCatIsoToRingEquiv
     let eAlg : S.functionField ≃ₐ[B] (K : Type u) :=
-      AlgEquiv.ofRingEquiv (f := eR) fun b ↦ rfl
+      AlgEquiv.ofCommutes eR fun _ ↦ rfl
     exact IsLocalization.isLocalization_of_algEquiv (nonZeroDivisors (B : Type u)) eAlg
   have hfrom : S.fromSpecResidueField η = Spec.map φBK ≫ hU.fromSpec := by
     rw [Scheme.fromSpecResidueField, Spec.map_comp, Category.assoc,
@@ -632,17 +434,17 @@ private lemma ramificationIdxAt_eq_one_of_map_maximalIdeal
     [IsIntegral S] [IsRegular S]
     [IsIntegral P] [IsRegular P]
     (p₂ : P ⟶ S) [Flat p₂]
-    (z : CodimensionOnePoint P) (hw : coheight (p₂ z.1) = 1)
-    (hmax : (IsLocalRing.maximalIdeal (S.presheaf.stalk (p₂ z.1))).map (p₂.stalkMap z.1).hom =
-      IsLocalRing.maximalIdeal (P.presheaf.stalk z.1)) :
-    p₂.ramificationIdxAt z.1 = 1 := by
+    (z : CodimensionOnePoint P) (hw : coheight (p₂ z.val) = 1)
+    (hmax : (IsLocalRing.maximalIdeal (S.presheaf.stalk (p₂ z.val))).map (p₂.stalkMap z.val).hom =
+      IsLocalRing.maximalIdeal (P.presheaf.stalk z.val)) :
+    p₂.ramificationIdxAt z.val = 1 := by
   obtain ⟨_, _, _, _, _, hpow, _⟩ :=
     SchemeWeilDivisor.flat_stalkMap_dvr_and_maximalIdeal_pow p₂ z hw
-  have hpow1 : IsLocalRing.maximalIdeal (P.presheaf.stalk z.1) ^ p₂.ramificationIdxAt z.1 =
-      IsLocalRing.maximalIdeal (P.presheaf.stalk z.1) := hpow.symm.trans hmax
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (P.presheaf.stalk z.1)
+  have hpow1 : IsLocalRing.maximalIdeal (P.presheaf.stalk z.val) ^ p₂.ramificationIdxAt z.val =
+      IsLocalRing.maximalIdeal (P.presheaf.stalk z.val) := hpow.symm.trans hmax
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (P.presheaf.stalk z.val)
   rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow] at hpow1
-  have hassoc : Associated (ϖ ^ p₂.ramificationIdxAt z.1) ϖ :=
+  have hassoc : Associated (ϖ ^ p₂.ramificationIdxAt z.val) ϖ :=
     Ideal.span_singleton_eq_span_singleton.mp hpow1
   have hval := (IsDiscreteValuationRing.addVal_eq_iff_associated _ _).mpr hassoc
   rw [hϖ.addVal_pow, IsDiscreteValuationRing.addVal_uniformizer hϖ] at hval
@@ -741,36 +543,37 @@ private lemma unique_and_ramificationIdxAt_eq_one_of_coheight_one
     [IsIntegral P] [IsRegular P]
     {p₁ : P ⟶ X} {p₂ : P ⟶ S}
     (HP : IsPullback p₁ p₂ (X ↘ Spec (.of k)) (S ↘ Spec (.of k)))
-    (z : CodimensionOnePoint P) (hw : coheight (p₂ z.1) = 1) :
-    p₂.ramificationIdxAt z.1 = 1 ∧
-      ∀ z₂ : CodimensionOnePoint P, p₂ z₂.1 = p₂ z.1 → z₂ = z := by
+    (z : CodimensionOnePoint P) (hw : coheight (p₂ z.val) = 1) :
+    p₂.ramificationIdxAt z.val = 1 ∧
+      ∀ z₂ : CodimensionOnePoint P, p₂ z₂.val = p₂ z.val → z₂ = z := by
   have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   have : Flat (X ↘ Spec (.of k)) := inferInstance
   have : Flat (S ↘ Spec (.of k)) := inferInstance
   have : Flat p₂ := MorphismProperty.of_isPullback HP inferInstance
   have : Flat p₁ := MorphismProperty.of_isPullback HP.flip inferInstance
   have : GeometricallyIntegral p₂ := MorphismProperty.of_isPullback HP inferInstance
-  let w : S := p₂ z.1
+  let w : S := p₂ z.val
   let Pw : Scheme.{u} := p₂.fiber w
   let ιw : Pw ⟶ P := p₂.fiberι w
   have : IsIntegral Pw := inferInstance
-  have hfiber_gen : ∀ z' : CodimensionOnePoint P, p₂ z'.1 = w → z'.1 = ιw (genericPoint Pw) := by
+  have hfiber_gen : ∀ z' : CodimensionOnePoint P, p₂ z'.val = w →
+      z'.val = ιw (genericPoint Pw) := by
     intro z' hz'
-    have hmem : z'.1 ∈ Set.range ιw := by
+    have hmem : z'.val ∈ Set.range ιw := by
       rw [Scheme.Hom.range_fiberι]
       exact hz'
     obtain ⟨y', hy'⟩ := hmem
-    have hspec : ιw (genericPoint Pw) ⤳ z'.1 :=
+    have hspec : ιw (genericPoint Pw) ⤳ z'.val :=
       hy' ▸ (genericPoint_specializes y').map ιw.continuous
     by_contra hne
-    have hlt_ord : z'.1 < ιw (genericPoint Pw) :=
+    have hlt_ord : z'.val < ιw (genericPoint Pw) :=
       ⟨hspec, fun hrev ↦ hne (Specializes.antisymm hspec hrev).eq.symm⟩
     have hfin : coheight (ιw (genericPoint Pw)) < ⊤ :=
-      (Order.coheight_anti hlt_ord.le).trans_lt (by rw [z'.2]; exact ENat.one_lt_top)
+      (Order.coheight_anti hlt_ord.le).trans_lt (by rw [z'.property]; exact ENat.one_lt_top)
     have hmax : IsMax (ιw (genericPoint Pw)) :=
       Order.coheight_eq_zero.mp <| Order.lt_one_iff.mp <| by
         have h := Order.coheight_strictAnti hlt_ord hfin
-        rwa [z'.2] at h
+        rwa [z'.property] at h
     have hgenP : ιw (genericPoint Pw) = genericPoint P := Scheme.eq_genericPoint_of_isMax hmax
     have hpw : p₂ (ιw (genericPoint Pw)) = w := by
       have hmem' : ιw (genericPoint Pw) ∈ Set.range ιw := Set.mem_range_self _
@@ -780,12 +583,12 @@ private lemma unique_and_ramificationIdxAt_eq_one_of_coheight_one
     have hw' : coheight w = 1 := hw
     rw [← hpw, coheight_eq_zero.mpr Scheme.isMax_genericPoint] at hw'
     exact zero_ne_one hw'
-  have hunique : ∀ z₂ : CodimensionOnePoint P, p₂ z₂.1 = w → z₂ = z := by
+  have hunique : ∀ z₂ : CodimensionOnePoint P, p₂ z₂.val = w → z₂ = z := by
     intro z₂ hz₂
     ext
     exact (hfiber_gen z₂ hz₂).trans (hfiber_gen z rfl).symm
   refine ⟨?_, hunique⟩
-  have hp₁z : p₁ z.1 = genericPoint X := by
+  have hp₁z : p₁ z.val = genericPoint X := by
     have : Flat (ιw ≫ p₁) := by
       have hpb : IsPullback (ιw ≫ p₁) (p₂.fiberToSpecResidueField w) (X ↘ Spec (.of k))
           (S.fromSpecResidueField w ≫ S ↘ Spec (.of k)) :=
@@ -820,7 +623,7 @@ private lemma unique_and_ramificationIdxAt_eq_one_of_coheight_one
     rw [IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp] at h
     exact h.symm
   let W : P.Opens := p₁ ⁻¹ᵁ V ⊓ p₂ ⁻¹ᵁ U
-  have hzW : z.1 ∈ W := ⟨show p₁ z.1 ∈ V from hp₁z.symm ▸ hgenV, hwU⟩
+  have hzW : z.val ∈ W := ⟨show p₁ z.val ∈ V from hp₁z.symm ▸ hgenV, hwU⟩
   have hWV : W ≤ p₁ ⁻¹ᵁ V := inf_le_left
   have hWU : W ≤ p₂ ⁻¹ᵁ U := inf_le_right
   have hpb_W : IsPullback (p₁.resLE V W hWV ≫ hV.isoSpec.hom)
@@ -887,17 +690,17 @@ private lemma unique_and_ramificationIdxAt_eq_one_of_coheight_one
     rw [Iso.trans_inv, Category.assoc, hpb_W.isoPullback_inv_snd]
     exact pullbackSpecIso_inv_snd (CommRingCat.of k) A B
   let 𝔮 : PrimeSpectrum (B : Type u) := hU.primeIdealOf ⟨w, hwU⟩
-  let 𝔓 : PrimeSpectrum (A ⊗[k] B) := eW.hom ⟨z.1, hzW⟩
+  let 𝔓 : PrimeSpectrum (A ⊗[k] B) := eW.hom ⟨z.val, hzW⟩
   let incR : (B : Type u) →+* (A ⊗[k] B) :=
     (Algebra.TensorProduct.includeRight (R := k) (A := A) (B := B)).toRingHom
   have hcomap : 𝔓.asIdeal.comap incR = 𝔮.asIdeal := by
     have h1 := congrArg (fun g : Spec (.of (A ⊗[k] B)) ⟶ Spec B ↦ g 𝔓) heW_snd
-    change hU.isoSpec.hom (p₂.resLE U W hWU (eW.inv (eW.hom ⟨z.1, hzW⟩))) =
+    change hU.isoSpec.hom (p₂.resLE U W hWU (eW.inv (eW.hom ⟨z.val, hzW⟩))) =
       Spec.map (CommRingCat.ofHom incR) 𝔓 at h1
-    rw [schemeIso_inv_hom_apply eW ⟨z.1, hzW⟩] at h1
-    have hpt : p₂.resLE U W hWU ⟨z.1, hzW⟩ = ⟨w, hwU⟩ := by
+    rw [schemeIso_inv_hom_apply eW ⟨z.val, hzW⟩] at h1
+    have hpt : p₂.resLE U W hWU ⟨z.val, hzW⟩ = ⟨w, hwU⟩ := by
       apply Subtype.ext
-      exact congrArg (fun φ : W.toScheme ⟶ S ↦ φ ⟨z.1, hzW⟩) (Scheme.Hom.resLE_comp_ι p₂ hWU)
+      exact congrArg (fun φ : W.toScheme ⟶ S ↦ φ ⟨z.val, hzW⟩) (Scheme.Hom.resLE_comp_ι p₂ hWU)
     rw [hpt] at h1
     have h2 : (Spec.map (CommRingCat.ofHom incR) 𝔓).asIdeal = 𝔮.asIdeal := by
       rw [← h1]
@@ -912,7 +715,7 @@ private lemma unique_and_ramificationIdxAt_eq_one_of_coheight_one
     isPrime_map_includeRight_of_geometricallyIntegral fA
       (Scheme.germToFunctionField_injective X V) 𝔮
   have : IsDomain (A ⊗[k] B) := by
-    have : Nonempty W.toScheme := ⟨⟨z.1, hzW⟩⟩
+    have : Nonempty W.toScheme := ⟨⟨z.val, hzW⟩⟩
     have : IsIntegral W.toScheme := isIntegral_of_isOpenImmersion W.ι
     have : Nonempty (Spec (.of (A ⊗[k] B))) := ⟨𝔓⟩
     have : IsIntegral (Spec (.of (A ⊗[k] B))) := isIntegral_of_isOpenImmersion eW.inv
@@ -951,18 +754,18 @@ private lemma unique_and_ramificationIdxAt_eq_one_of_coheight_one
     rw [hIbot, Ideal.mem_bot] at hmem
     exact hb0 (hinc_inj (hmem.trans (map_zero incR).symm))
   let jP : Spec (.of (A ⊗[k] B)) ⟶ P := eW.inv ≫ W.ι
-  have hjP_val : jP 𝔓 = z.1 := by
-    change W.ι (eW.inv (eW.hom ⟨z.1, hzW⟩)) = z.1
-    rw [schemeIso_inv_hom_apply eW ⟨z.1, hzW⟩]
+  have hjP_val : jP 𝔓 = z.val := by
+    change W.ι (eW.inv (eW.hom ⟨z.val, hzW⟩)) = z.val
+    rw [schemeIso_inv_hom_apply eW ⟨z.val, hzW⟩]
     rfl
   have hP_height : 𝔓.asIdeal.height = 1 := by
-    have h1 : (𝔓.asIdeal.height : WithBot ℕ∞) = ringKrullDim (P.presheaf.stalk z.1) := by
+    have h1 : (𝔓.asIdeal.height : WithBot ℕ∞) = ringKrullDim (P.presheaf.stalk z.val) := by
       have : IsIso (jP.stalkMap 𝔓) := inferInstance
-      have hW_iso : P.presheaf.stalk z.1 ≅ (Spec (.of (A ⊗[k] B))).presheaf.stalk 𝔓 :=
+      have hW_iso : P.presheaf.stalk z.val ≅ (Spec (.of (A ⊗[k] B))).presheaf.stalk 𝔓 :=
         (P.presheaf.stalkCongr (Inseparable.of_eq hjP_val.symm)) ≪≫ asIso (jP.stalkMap 𝔓)
       rw [ringKrullDim_eq_of_ringEquiv hW_iso.commRingCatIsoToRingEquiv,
         ringKrullDim_stalk_eq_coheight, idealHeight_eq_coheight]
-    rw [ringKrullDim_stalk_eq_coheight, z.2] at h1
+    rw [ringKrullDim_stalk_eq_coheight, z.property] at h1
     exact WithBot.coe_eq_one.mp h1
   have hI_eq_P : I = 𝔓.asIdeal := by
     by_contra hne
@@ -994,7 +797,7 @@ private lemma unique_and_ramificationIdxAt_eq_one_of_coheight_one
           simp only [Category.assoc]
       _ = Spec.map (CommRingCat.ofHom incR) ≫ hU.fromSpec := by rw [heW_snd]
   have hmax_eq := map_maximalIdeal_stalkMap_of_spec_conj
-    (p₂ := p₂) (CommRingCat.ofHom incR) jP hU.fromSpec hsq 𝔓 z.1 hjP_val (by
+    (p₂ := p₂) (CommRingCat.ofHom incR) jP hU.fromSpec hsq 𝔓 z.val hjP_val (by
       change (𝔓.asIdeal.comap incR).map incR = 𝔓.asIdeal
       rw [hcomap]
       exact hI_eq_P)
@@ -1075,10 +878,10 @@ theorem lineBundleClass_eq_one_of_pullback_genericPoint_and_section
   have hD'η : Scheme.CartierDivisor.pullback gη D' = 0 := by
     rw [map_sub, Scheme.CartierDivisor.pullback_principalCartierDivisor, hf_map, hfη, sub_self]
   have hD'_hor : ∀ z : CodimensionOnePoint P,
-      p₂ z.1 = genericPoint S → D'.toWeilDivisor z = 0 := by
+      p₂ z.val = genericPoint S → D'.toWeilDivisor z = 0 := by
     intro z hz
-    obtain ⟨z', hz'⟩ := hrange_gη z.1 hz
-    obtain ⟨h, hh⟩ := D'.exists_isLocalEquationAt z.1
+    obtain ⟨z', hz'⟩ := hrange_gη z.val hz
+    obtain ⟨h, hh⟩ := D'.exists_isLocalEquationAt z.val
     have hh_pb : (0 : Scheme.CartierDivisor Pη).IsLocalEquationAt z'
         (Units.map gη.functionFieldMap.hom.toMonoidHom h) := by
       rw [← hD'η]
@@ -1102,27 +905,27 @@ theorem lineBundleClass_eq_one_of_pullback_genericPoint_and_section
       have h1 := gη.functionFieldMap_algebraMap_stalk z' (u : P.presheaf.stalk (gη z'))
       rw [hu_map] at h1
       exact h1.trans hu'
-    have hord0 : P.ord (h : P.functionField) z.1 = 0 := by
-      have hz'2 : coheight (gη z') = 1 := hz'.symm ▸ z.2
+    have hord0 : P.ord (h : P.functionField) z.val = 0 := by
+      have hz'2 : coheight (gη z') = 1 := hz'.symm ▸ z.property
       rw [← hz', ← hh_eq]
       refine (Scheme.ord_algebraMap_stalk_eq_zero_iff hz'2 specializes_rfl u.isUnit.ne_zero).mpr ?_
       rw [Ideal.mem_comap, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not]
       exact u.isUnit.map _
     obtain ⟨V, hzV, hV⟩ := Scheme.CartierDivisor.isLocalEquationAt_iff.mp hh
-    have : Nonempty V := ⟨⟨z.1, hzV⟩⟩
+    have : Nonempty V := ⟨⟨z.val, hzV⟩⟩
     change WeilDivisor.coeff D'.toWeilDivisor z = 0
     rw [D'.coeff_toWeilDivisor_eq_ord z hzV h hV]
     exact hord0
   let DW : SchemeWeilDivisor P := D'.toWeilDivisor
   let WS : SchemeWeilDivisor S :=
     DW.sum fun z n ↦
-      if h : coheight (p₂ z.1) = 1 then
-        Finsupp.single (⟨p₂ z.1, h⟩ : CodimensionOnePoint S) n
+      if h : coheight (p₂ z.val) = 1 then
+        Finsupp.single (⟨p₂ z.val, h⟩ : CodimensionOnePoint S) n
       else 0
   have hram : SchemeWeilDivisor.ramifiedPullback p₂ WS = DW := by
     ext z
     rcases SchemeWeilDivisor.apply_eq_genericPoint_or_coheight_eq_one_of_flat p₂ z with hgen | hw1
-    · have hne1 : coheight (p₂ z.1) ≠ 1 := by
+    · have hne1 : coheight (p₂ z.val) ≠ 1 := by
         rw [hgen, coheight_eq_zero.mpr Scheme.isMax_genericPoint]
         exact zero_ne_one
       rw [SchemeWeilDivisor.coeff_ramifiedPullback_of_coheight_ne_one p₂ WS hne1]
@@ -1131,9 +934,9 @@ theorem lineBundleClass_eq_one_of_pullback_genericPoint_and_section
       rw [SchemeWeilDivisor.coeff_ramifiedPullback_of_coheight_eq_one p₂ WS hw1, he1,
         Nat.cast_one, one_mul]
       change (DW.sum fun z' n ↦
-        if h : coheight (p₂ z'.1) = 1 then
-          Finsupp.single (⟨p₂ z'.1, h⟩ : CodimensionOnePoint S) n
-        else 0) (⟨p₂ z.1, hw1⟩ : CodimensionOnePoint S) = DW z
+        if h : coheight (p₂ z'.val) = 1 then
+          Finsupp.single (⟨p₂ z'.val, h⟩ : CodimensionOnePoint S) n
+        else 0) (⟨p₂ z.val, hw1⟩ : CodimensionOnePoint S) = DW z
       classical
       rw [Finsupp.sum_apply, Finsupp.sum]
       by_cases hz_mem : z ∈ DW.support

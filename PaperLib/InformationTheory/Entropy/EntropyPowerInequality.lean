@@ -70,6 +70,12 @@ witnesses, all under standard Lean axioms.
   uniform interval `L^p` integrability, closed-form differential entropy and entropy power on
   `TauCeti.Probability.uniformMeasure`, Gaussian convolution equality witness, and strict
   sub-Gaussian entropy-power witness on `(-1, 1]`.
+
+## References
+
+* Son T. Duong, Thanh V. Pham, Chuyen T. Nguyen, Anh T. Pham, *Energy-Efficient Precoding
+  Designs for Multi-User Visible Light Communication Systems with Confidential Messages*,
+  arXiv:2309.15483 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -592,7 +598,7 @@ theorem measureEntropyPower_map_affine {μ : Measure ℝ} [IsProbabilityMeasure 
       (haff ▸ EReal.coe_ne_top _), measureEntropyPower_of_ne_bot_ne_top hb_nbot ht_ntop, haff,
       EReal.toReal_coe, mul_add, Real.exp_add, mul_comm (Real.exp _),
       show (2 : ℝ) * Real.log |a| = (2 : ℕ) * Real.log |a| by norm_num,
-      Real.exp_nat_mul, Real.exp_log (abs_pos.mpr ha), sq_abs]
+      exp_natCast_mul, Real.exp_log (abs_pos.mpr ha), sq_abs]
 
 @[simp] theorem measureEntropyPower_map_add_const {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (b : ℝ) : measureEntropyPower (μ.map fun x ↦ x + b) = measureEntropyPower μ := by
@@ -687,13 +693,13 @@ theorem sum_measureEntropyPower_le_map_sum {Ω ι : Type*} [MeasurableSpace Ω] 
     have hsum_eq : (∑ j ∈ S', t.restrict X j) = fun ω ↦ ∑ i ∈ s', X i ω := by
       ext ω
       rw [Finset.sum_apply]
-      have h1 := Finset.add_sum_erase (Finset.univ : Finset t) (fun j : t ↦ X j.1 ω)
+      have h1 := Finset.add_sum_erase (Finset.univ : Finset t) (fun j : t ↦ X j.val ω)
         (Finset.mem_univ a')
       rw [Finset.sum_coe_sort t (fun i ↦ X i ω), Finset.sum_insert ha] at h1
       exact add_left_cancel h1
     have hind_pair : IndepFun (X a) (fun ω ↦ ∑ i ∈ s', X i ω) P := by
       have h0 := (h_indep.restrict t).indepFun_finsetSum_of_notMem₀
-        (fun j ↦ (h_mem j.1 j.2).aemeasurable) (Finset.notMem_erase a' Finset.univ)
+        (fun j ↦ (h_mem j.val j.property).aemeasurable) (Finset.notMem_erase a' Finset.univ)
       rw [hsum_eq] at h0
       exact h0.symm
     have hmap_conv : P.map (fun ω ↦ ∑ i ∈ insert a s', X i ω) =
@@ -908,7 +914,7 @@ theorem measureEntropyPower_uniformMeasure {a b : ℝ} (hab : a < b) :
   rw [measureEntropyPower_of_ne_bot_ne_top (hent ▸ EReal.coe_ne_bot _)
     (hent ▸ EReal.coe_ne_top _), hent, EReal.toReal_coe,
     show (2 : ℝ) * Real.log (b - a) = (2 : ℕ) * Real.log (b - a) by norm_num,
-    Real.exp_nat_mul, Real.exp_log (sub_pos.mpr hab)]
+    exp_natCast_mul, Real.exp_log (sub_pos.mpr hab)]
 
 /-- **Gaussian equality witness in the Entropy Power Inequality**: for all means `m₁, m₂ : ℝ` and
 variances `v₁, v₂ : ℝ≥0`,
@@ -937,7 +943,7 @@ theorem measureEntropyPower_uniformMeasure_neg_one_one_lt :
     measureEntropyPower (TauCeti.Probability.uniformMeasure (-1) 1) <
       2 * Real.pi * Real.exp 1 * Var[id; TauCeti.Probability.uniformMeasure (-1) 1] := by
   have hab : (-1 : ℝ) < 1 := by norm_num
-  rw [measureEntropyPower_uniformMeasure hab, TauCeti.Probability.variance_id_uniformMeasure hab]
+  rw [measureEntropyPower_uniformMeasure hab, TauCeti.Probability.variance_id_uniformMeasure hab.le]
   have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
   have he : (2 : ℝ) < Real.exp 1 := Real.exp_one_gt_two
   have hmul : (12 : ℝ) < 2 * Real.pi * Real.exp 1 := by

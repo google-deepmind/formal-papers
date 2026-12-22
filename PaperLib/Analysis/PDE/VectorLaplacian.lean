@@ -41,6 +41,12 @@ Develops the classical second-order 3D Euclidean vector calculus identities on
   `TauCeti.PDE.spatialGrad_spatialDiv_sub_one_smul_eq_zero_of_eventuallyEq_one`.
 * `TauCeti.PDE.curlCurlWitness3`, `TauCeti.PDE.spatialCurl_spatialGrad_witness`,
   `TauCeti.PDE.spatialCurl_spatialCurl_witness`.
+
+## References
+
+* Eric Lindström, Larisa Beilina, *Finite element 3D models of melanoma growth and
+  time-dependent backscattered data for dielectric properties of melanoma at 6 GHz*,
+  arXiv:2508.07794 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

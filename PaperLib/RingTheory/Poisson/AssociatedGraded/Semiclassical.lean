@@ -104,7 +104,8 @@ private noncomputable def semiclassicalPreBracket {F : ℕ → Submodule R A} {d
   else
     { toFun := fun x ↦
         { toFun := fun y ↦ symbol F (i + j - d)
-            ⟨x.1 * y.1 - y.1 * x.1, hd.commutator_mem_of_le x.2 y.2 (Nat.le_of_not_lt hij)⟩
+            ⟨x.val * y.val -
+                y.val * x.val, hd.commutator_mem_of_le x.property y.property (Nat.le_of_not_lt hij)⟩
           map_add' := fun y₁ y₂ ↦ by
             rw [← map_add]; refine congrArg (symbol F (i + j - d)) (Subtype.ext ?_)
             simp only [Submodule.coe_add, mul_add, add_mul]; abel
@@ -141,7 +142,7 @@ private lemma semiclassicalPreBracket_ker_left {F : ℕ → Submodule R A} {d : 
     · rfl
     · simpa only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.zero_apply, symbol_eq_zero_iff,
         Submodule.subtype_apply] using
-        commutator_mem_prev_left hd hx y.2 (Nat.le_of_not_lt hij)
+        commutator_mem_prev_left hd hx y.property (Nat.le_of_not_lt hij)
 
 private lemma semiclassicalPreBracket_ker_right {F : ℕ → Submodule R A} {d : ℕ}
     (hd : HasCommutatorDegree F d) (i j : ℕ) :
@@ -150,10 +151,10 @@ private lemma semiclassicalPreBracket_ker_right {F : ℕ → Submodule R A} {d :
     rw [LinearMap.flip_apply, semiclassicalPreBracket]; split_ifs with hij
     · rfl
     · simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.zero_apply, symbol_eq_zero_iff]
-      have hneg : x.1 * y.1 - y.1 * x.1 = -(y.1 * x.1 - x.1 * y.1) := by abel
-      change x.1 * y.1 - y.1 * x.1 ∈ prev F (i + j - d)
+      have hneg : x.val * y.val - y.val * x.val = -(y.val * x.val - x.val * y.val) := by abel
+      change x.val * y.val - y.val * x.val ∈ prev F (i + j - d)
       rw [hneg, neg_mem_iff, Nat.add_comm i j]
-      exact commutator_mem_prev_left hd hy x.2 (by omega)
+      exact commutator_mem_prev_left hd hy x.property (by omega)
 
 /-- Homogeneous degree-`-d` semiclassical bracket on graded pieces. -/
 noncomputable def semiclassicalHomogeneous {F : ℕ → Submodule R A} {d : ℕ}
@@ -171,7 +172,9 @@ theorem semiclassicalHomogeneous_principalSymbol {F : ℕ → Submodule R A} {d 
     semiclassicalHomogeneous hd i j (principalSymbol F i x) (principalSymbol F j y) =
       if hij : i + j < d then 0
       else symbol F (i + j - d)
-        ⟨x.1 * y.1 - y.1 * x.1, hd.commutator_mem_of_le x.2 y.2 (Nat.le_of_not_lt hij)⟩ := by
+        ⟨x.val * y.val -
+            y.val * x.val, hd.commutator_mem_of_le x.property y.property
+                (Nat.le_of_not_lt hij)⟩ := by
   rw [semiclassicalHomogeneous]
   change (semiclassicalPreBracket hd i j).liftQ₂ _ _ _ _ (Submodule.Quotient.mk x)
     (Submodule.Quotient.mk y) = _
@@ -201,7 +204,9 @@ theorem semiclassicalBracket_symbol {F : ℕ → Submodule R A} {d i j : ℕ}
     semiclassicalBracket hd (symbol F i x) (symbol F j y) =
       if hij : i + j < d then 0
       else symbol F (i + j - d)
-        ⟨x.1 * y.1 - y.1 * x.1, hd.commutator_mem_of_le x.2 y.2 (Nat.le_of_not_lt hij)⟩ := by
+        ⟨x.val * y.val -
+            y.val * x.val, hd.commutator_mem_of_le x.property y.property
+                (Nat.le_of_not_lt hij)⟩ := by
   rw [symbol_def, symbol_def, LinearMap.comp_apply, LinearMap.comp_apply,
     semiclassicalBracket_def, semiclassicalHomogeneous_principalSymbol]
 
@@ -218,7 +223,8 @@ degree-`(i + j - d)` symbol of the commutator `[x, y]`. -/
 theorem semiclassicalBracket_symbol_of_le {F : ℕ → Submodule R A} {d i j : ℕ}
     (hd : HasCommutatorDegree F d) (x : F i) (y : F j) (hij : d ≤ i + j) :
     semiclassicalBracket hd (symbol F i x) (symbol F j y) =
-      symbol F (i + j - d) ⟨x.1 * y.1 - y.1 * x.1, hd.commutator_mem_of_le x.2 y.2 hij⟩ := by
+      symbol F (i + j - d) ⟨x.val * y.val -
+          y.val * x.val, hd.commutator_mem_of_le x.property y.property hij⟩ := by
   have hnot : ¬ i + j < d := not_lt_of_ge hij
   rw [semiclassicalBracket_symbol]; simp [hnot]
 
@@ -238,20 +244,22 @@ variable {F : ℕ → Submodule R A} [IsRingFiltration F (prev F)] {d : ℕ}
 private lemma apply_semiclassicalBracket_symbol (hd : HasCommutatorDegree F d) {i j m : ℕ}
     (x : F i) (y : F j) {gA : A → A} {gG : AssociatedGraded F → AssociatedGraded F}
     (hgA0 : gA 0 = 0) (hgG0 : gG 0 = 0)
-    (hmem : d ≤ i + j → gA (x.1 * y.1 - y.1 * x.1) ∈ F m)
+    (hmem : d ≤ i + j → gA (x.val * y.val - y.val * x.val) ∈ F m)
     (heq : ∀ (hij : d ≤ i + j),
-      gG (symbol F (i + j - d) ⟨x.1 * y.1 - y.1 * x.1, hd.commutator_mem_of_le x.2 y.2 hij⟩) =
-        symbol F m ⟨gA (x.1 * y.1 - y.1 * x.1), hmem hij⟩) :
-    ∃ h : gA (x.1 * y.1 - y.1 * x.1) ∈ F m,
+      gG (symbol F (i +
+          j - d) ⟨x.val * y.val -
+              y.val * x.val, hd.commutator_mem_of_le x.property y.property hij⟩) =
+        symbol F m ⟨gA (x.val * y.val - y.val * x.val), hmem hij⟩) :
+    ∃ h : gA (x.val * y.val - y.val * x.val) ∈ F m,
       gG (semiclassicalBracket hd (symbol F i x) (symbol F j y)) =
-        symbol F m ⟨gA (x.1 * y.1 - y.1 * x.1), h⟩ := by
+        symbol F m ⟨gA (x.val * y.val - y.val * x.val), h⟩ := by
   by_cases hij : i + j < d
-  · have h0 : gA (x.1 * y.1 - y.1 * x.1) = 0 := by
-      rw [hd.commutator_eq_zero_of_lt x.2 y.2 hij, hgA0]
+  · have h0 : gA (x.val * y.val - y.val * x.val) = 0 := by
+      rw [hd.commutator_eq_zero_of_lt x.property y.property hij, hgA0]
     refine ⟨by rw [h0]; exact zero_mem _, ?_⟩
     rw [semiclassicalBracket_symbol_of_lt hd x y hij, hgG0]
     symm; rw [symbol_eq_zero_iff]
-    exact show gA (x.1 * y.1 - y.1 * x.1) ∈ _ by rw [h0]; exact zero_mem _
+    exact show gA (x.val * y.val - y.val * x.val) ∈ _ by rw [h0]; exact zero_mem _
   · have hle := Nat.le_of_not_lt hij
     exact ⟨hmem hle, by rw [semiclassicalBracket_symbol_of_le hd x y hle, heq hle]⟩
 
@@ -268,10 +276,10 @@ private lemma semiclassicalBracket_skew (hd : HasCommutatorDegree F d) (u v : As
   · have hdeg : j + i - d = i + j - d := by omega
     rw [semiclassicalBracket_symbol_of_le hd x y (Nat.le_of_not_lt hij),
       semiclassicalBracket_symbol_of_le hd y x (by omega),
-      symbol_congr_deg hdeg _ (hdeg ▸ hd.commutator_mem_of_le y.2 x.2 (by omega)) rfl,
+      symbol_congr_deg hdeg _ (hdeg ▸ hd.commutator_mem_of_le y.property x.property (by omega)) rfl,
       ← map_add, symbol_eq_zero_iff]
-    have h0 : (x.1 * y.1 - y.1 * x.1) + (y.1 * x.1 - x.1 * y.1) = 0 := by abel
-    change (x.1 * y.1 - y.1 * x.1) + (y.1 * x.1 - x.1 * y.1) ∈ _
+    have h0 : (x.val * y.val - y.val * x.val) + (y.val * x.val - x.val * y.val) = 0 := by abel
+    change (x.val * y.val - y.val * x.val) + (y.val * x.val - x.val * y.val) ∈ _
     rw [h0]; exact zero_mem _
 
 /-- `semiclassicalBracket hd` is an algebraic Poisson bracket on `AssociatedGraded F`. -/
@@ -313,14 +321,15 @@ theorem isPoissonBracket_semiclassicalBracket (hd : HasCommutatorDegree F d) :
       rw [hterm x y z h2, hterm y z x (by omega), hterm z x y (by omega), add_zero, add_zero]
     · have hiter : ∀ {m₁ m₂ m₃ : ℕ} (p : F m₁) (q : F m₂) (r : F m₃),
           m₁ + m₂ + m₃ = i + j + k →
-          ∃ h : p.1 * (q.1 * r.1 - r.1 * q.1) - (q.1 * r.1 - r.1 * q.1) * p.1 ∈
+          ∃ h : p.val * (q.val * r.val - r.val * q.val) - (q.val * r.val - r.val * q.val) * p.val ∈
               F (i + j + k - 2 * d),
             B (symbol F m₁ p) (B (symbol F m₂ q) (symbol F m₃ r)) =
               symbol F (i + j + k - 2 * d) ⟨_, h⟩ := fun {m₁ m₂ m₃} p q r hsum ↦
-        apply_semiclassicalBracket_symbol hd q r (gA := fun w ↦ p.1 * w - w * p.1)
+        apply_semiclassicalBracket_symbol hd q r (gA := fun w ↦ p.val * w - w * p.val)
           (gG := B (symbol F m₁ p)) (by simp) (map_zero _)
           (fun hqr ↦ (by omega : m₁ + (m₂ + m₃ - d) - d = i + j + k - 2 * d) ▸
-            hd.commutator_mem_of_le p.2 (hd.commutator_mem_of_le q.2 r.2 hqr) (by omega))
+            hd.commutator_mem_of_le p.property
+                (hd.commutator_mem_of_le q.property r.property hqr) (by omega))
           (fun _ ↦ by
             rw [semiclassicalBracket_symbol_of_le hd p _ (by omega)]
             exact symbol_congr_deg (by omega) _ _ rfl)
@@ -328,9 +337,11 @@ theorem isPoissonBracket_semiclassicalBracket (hd : HasCommutatorDegree F d) :
       obtain ⟨h₂, eq₂⟩ := hiter y z x (by omega)
       obtain ⟨h₃, eq₃⟩ := hiter z x y (by omega)
       rw [eq₁, eq₂, eq₃, ← map_add, ← map_add, symbol_eq_zero_iff]
-      have hjac : (x.1 * (y.1 * z.1 - z.1 * y.1) - (y.1 * z.1 - z.1 * y.1) * x.1) +
-          (y.1 * (z.1 * x.1 - x.1 * z.1) - (z.1 * x.1 - x.1 * z.1) * y.1) +
-          (z.1 * (x.1 * y.1 - y.1 * x.1) - (x.1 * y.1 - y.1 * x.1) * z.1) = 0 := by
+      have hjac : (x.val * (y.val * z.val - z.val * y.val) - (y.val * z.val -
+          z.val * y.val) * x.val) +
+          (y.val * (z.val * x.val - x.val * z.val) - (z.val * x.val - x.val * z.val) * y.val) +
+          (z.val * (x.val * y.val - y.val * x.val) - (x.val * y.val - y.val * x.val) * z.val) =
+              0 := by
         simp only [mul_sub, sub_mul, mul_assoc]; abel
       change _ + _ + _ ∈ _
       rw [hjac]; exact zero_mem _
@@ -346,18 +357,19 @@ theorem isPoissonBracket_semiclassicalBracket (hd : HasCommutatorDegree F d) :
     · rw [semiclassicalBracket_symbol_of_lt hd x _ (by omega),
         semiclassicalBracket_symbol_of_lt hd x y (by omega),
         semiclassicalBracket_symbol_of_lt hd x z (by omega), zero_mul, mul_zero, add_zero]
-    · obtain ⟨_, eq₁⟩ := apply_semiclassicalBracket_symbol hd x y (gA := (· * z.1))
-        (gG := (· * symbol F k z)) (zero_mul z.1) (zero_mul _)
+    · obtain ⟨_, eq₁⟩ := apply_semiclassicalBracket_symbol hd x y (gA := (· * z.val))
+        (gG := (· * symbol F k z)) (zero_mul z.val) (zero_mul _)
         (fun hij ↦ (by omega : (i + j - d) + k = i + j + k - d) ▸
-          SetLike.mul_mem_graded (hd.commutator_mem_of_le x.2 y.2 hij) z.2)
+          SetLike.mul_mem_graded (hd.commutator_mem_of_le x.property y.property hij) z.property)
         (fun _ ↦ by rw [symbol_mul_symbol]; exact symbol_congr_deg (by omega) _ _ rfl)
-      obtain ⟨_, eq₂⟩ := apply_semiclassicalBracket_symbol hd x z (gA := (y.1 * ·))
-        (gG := (symbol F j y * ·)) (mul_zero y.1) (mul_zero _)
+      obtain ⟨_, eq₂⟩ := apply_semiclassicalBracket_symbol hd x z (gA := (y.val * ·))
+        (gG := (symbol F j y * ·)) (mul_zero y.val) (mul_zero _)
         (fun hik ↦ (by omega : j + (i + k - d) = i + j + k - d) ▸
-          SetLike.mul_mem_graded y.2 (hd.commutator_mem_of_le x.2 z.2 hik))
+          SetLike.mul_mem_graded y.property (hd.commutator_mem_of_le x.property z.property hik))
         (fun _ ↦ by rw [symbol_mul_symbol]; exact symbol_congr_deg (by omega) _ _ rfl)
       rw [eq₁, eq₂, ← map_add,
-        semiclassicalBracket_symbol_of_le hd x ⟨y.1 * z.1, SetLike.mul_mem_graded y.2 z.2⟩
+        semiclassicalBracket_symbol_of_le hd x ⟨y.val * z.val, SetLike.mul_mem_graded y.property
+            z.property⟩
           (by omega)]
       refine symbol_congr_deg (by omega) _ _ ?_
       simp only [mul_sub, sub_mul, mul_assoc]; abel
@@ -376,7 +388,7 @@ theorem isGradedPoissonBracket_semiclassicalBracket (hd : HasCommutatorDegree F 
   refine ⟨fun hij ↦ semiclassicalBracket_symbol_of_lt hd x y hij, fun hij ↦ ?_⟩
   rw [semiclassicalBracket_symbol_of_le hd x y hij]
   exact ⟨principalSymbol F (i + j - d)
-    ⟨x.1 * y.1 - y.1 * x.1, hd.commutator_mem_of_le x.2 y.2 hij⟩, rfl⟩
+    ⟨x.val * y.val - y.val * x.val, hd.commutator_mem_of_le x.property y.property hij⟩, rfl⟩
 
 /-- Uniqueness of `semiclassicalBracket hd`: any `R`-bilinear map `B` on `AssociatedGraded F`
 matching the piecewise symbol formula equals `semiclassicalBracket hd`. -/
@@ -385,7 +397,8 @@ theorem eq_semiclassicalBracket_of_symbol (hd : HasCommutatorDegree F d)
     (hB : ∀ (i j : ℕ) (x : F i) (y : F j), B (symbol F i x) (symbol F j y) =
       if hij : i + j < d then 0
       else symbol F (i + j - d)
-        ⟨x.1 * y.1 - y.1 * x.1, hd.commutator_mem_of_le x.2 y.2 (Nat.le_of_not_lt hij)⟩) :
+        ⟨x.val * y.val -
+            y.val * x.val, hd.commutator_mem_of_le x.property y.property (Nat.le_of_not_lt hij)⟩) :
     B = semiclassicalBracket hd :=
   linearMap_ext_symbol fun i x ↦ linearMap_ext_symbol fun j y ↦ by
     rw [hB, semiclassicalBracket_symbol]
@@ -399,7 +412,9 @@ theorem existsUnique_semiclassicalBracket (hd : HasCommutatorDegree F d) :
         ∀ (i j : ℕ) (x : F i) (y : F j), B (symbol F i x) (symbol F j y) =
           if hij : i + j < d then 0
           else symbol F (i + j - d)
-            ⟨x.1 * y.1 - y.1 * x.1, hd.commutator_mem_of_le x.2 y.2 (Nat.le_of_not_lt hij)⟩ :=
+            ⟨x.val * y.val -
+                y.val * x.val, hd.commutator_mem_of_le x.property y.property
+                    (Nat.le_of_not_lt hij)⟩ :=
   ⟨semiclassicalBracket hd,
     ⟨isGradedPoissonBracket_semiclassicalBracket hd,
       fun _ _ x y ↦ semiclassicalBracket_symbol hd x y⟩,

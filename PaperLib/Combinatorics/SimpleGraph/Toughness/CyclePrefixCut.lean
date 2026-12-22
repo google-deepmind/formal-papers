@@ -31,6 +31,11 @@ vertices, all proved under standard Lean axioms.
   `SimpleGraph.card_ge_of_isTough_of_twoStepSubfamily`: toughness cutset lower bounds for
   pairwise non-adjacent families, attachment prefix families, and two-step attachment
   subfamilies.
+
+## References
+
+* Lingjuan Shi, Songling Shan, *A note on hamiltonian cycles in $4$-tough $(P_2\cup kP_1)$-free
+  graphs*, arXiv:2202.06192 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,8 +103,7 @@ private lemma mod_eq_of_getVert_mod_eq {V : Type*} {G : SimpleGraph V} {u : V} {
     (heq : c.getVert (i % c.length) = c.getVert (j % c.length)) :
     i % c.length = j % c.length := by
   have hL := hc.three_le_length
-  exact hc.getVert_injOn' (Nat.le_sub_one_of_lt (Nat.mod_lt i (by omega)))
-    (Nat.le_sub_one_of_lt (Nat.mod_lt j (by omega))) heq
+  exact hc.getVert_injOn' (Nat.mod_lt i (by omega)) (Nat.mod_lt j (by omega)) heq
 
 end ModularHelpers
 
@@ -137,7 +141,7 @@ theorem IsCycle.length_ge_of_extPath (hc : c.IsCycle)
     rcases Sym2.eq_iff.mp heq with ⟨haw₂, -⟩ | ⟨hab_v, -⟩
     · exact Set.disjoint_left.mp hdisj (hQU w₂ Q.end_mem_support)
         (haw₂ ▸ c.getVert_mem_support a)
-    · exact hab (hc.getVert_injOn' (Nat.le_sub_one_of_lt ha) (Nat.le_sub_one_of_lt hb) hab_v)
+    · exact hab (hc.getVert_injOn' ha hb hab_v)
   let C' := Walk.cons hw₁ (Q.append (Walk.cons hw₂.symm A.reverse.reverse))
   have hlen_le := hmax _ C'
     (hP_path.isCycle_cons_append_cons_reverse hQ hPQ hw₁ hw₂.symm hne_edge)
@@ -226,7 +230,7 @@ theorem IsCycle.splice_crossEdge (hc : c.IsCycle)
     rcases Sym2.eq_iff.mp heq with ⟨hbw₁, -⟩ | ⟨hba, -⟩
     · exact Set.disjoint_left.mp hdisj (hQU w₁ Q.start_mem_support)
         (hbw₁ ▸ c.getVert_mem_support b)
-    · exact hab (hc.getVert_injOn' (Nat.le_sub_one_of_lt ha) (Nat.le_sub_one_of_lt hb) hba.symm)
+    · exact hab (hc.getVert_injOn' ha hb hba.symm)
   let C' := Walk.cons hw₂ (Q.reverse.append (Walk.cons hw₁.symm P.reverse))
   refine ⟨C', hP_path.isCycle_cons_append_cons_reverse hQ.reverse hPQ hw₂ hw₁.symm hne_edge, ?_, ?_⟩
   · simp only [C', P, R, A₁, A₂, Walk.length_cons, Walk.length_append, Walk.length_reverse,
@@ -425,7 +429,7 @@ theorem IsCycle.splice_crossPath (hc : c.IsCycle)
     rcases Sym2.eq_iff.mp heq with ⟨hbw₁, -⟩ | ⟨hba, -⟩
     · exact Set.disjoint_left.mp hdisjU (hQU w₁ Q.start_mem_support)
         (hbw₁ ▸ c.getVert_mem_support b)
-    · exact hab (hc.getVert_injOn' (Nat.le_sub_one_of_lt ha) (Nat.le_sub_one_of_lt hb) hba.symm)
+    · exact hab (hc.getVert_injOn' ha hb hba.symm)
   let C' := Walk.cons hw₂ (Q.reverse.append (Walk.cons hw₁.symm P.reverse))
   have hlen_le := hmax _ C'
     (hP_path.isCycle_cons_append_cons_reverse hQ.reverse hPQ hw₂ hw₁.symm hne_edge)
@@ -559,7 +563,7 @@ private lemma mem_support_map_induce {V : Type*} {G : SimpleGraph V} {T : Set V}
     (hz : z ∈ (p.map (Embedding.induce T).toHom).support) : z ∈ T := by
   rw [Walk.support_map, List.mem_map] at hz
   obtain ⟨y, _, rfl⟩ := hz
-  exact y.2
+  exact y.property
 
 /-- **General toughness cutset lower bound**: if `G` is `t`-tough (`0 ≤ t`) and `U : ι → Set V`
 is a finite family of at least two nonempty, pairwise disjoint vertex sets with no edges between
@@ -721,7 +725,7 @@ private lemma ncard_prefix_eq {V : Type*} {G : SimpleGraph V} {u : V}
     {c : G.Walk u u} (hc : c.IsCycle) (a m : ℕ) (hm : m < c.length) :
     ({v : V | ∃ j : ℕ, 1 ≤ j ∧ j ≤ m ∧ v = c.getVert ((a + j) % c.length)} : Set V).ncard = m := by
   have hL := hc.three_le_length
-  let f : Fin m → V := fun j ↦ c.getVert ((a + (j.1 + 1)) % c.length)
+  let f : Fin m → V := fun j ↦ c.getVert ((a + (j.val + 1)) % c.length)
   have hrange : Set.range f =
       {v : V | ∃ j : ℕ, 1 ≤ j ∧ j ≤ m ∧ v = c.getVert ((a + j) % c.length)} := by
     ext v
@@ -783,8 +787,8 @@ theorem card_ge_of_isTough_of_prefixFamily {V : Type*} [Fintype V]
     have hnot := hgap x₀ hx₀ a₀ ha₀ hax₀ c.length (by omega) (by omega)
     rw [Nat.add_mod_right, Nat.mod_eq_of_lt ha₀, hax₀] at hnot
     exact hnot (hX'_sub hx₀)
-  have hex_idx : ∀ x : X', ∃ a < c.length, c.getVert a = x.1 := fun x ↦
-    hc.exists_getVert_eq (c.cycleAttachSet_subset_support _ (hX'_sub x.2))
+  have hex_idx : ∀ x : X', ∃ a < c.length, c.getVert a = x.val := fun x ↦
+    hc.exists_getVert_eq (c.cycleAttachSet_subset_support _ (hX'_sub x.property))
   choose idx hidx_lt hidx_eq using hex_idx
   have hidx_inj : Function.Injective idx := fun x₁ x₂ heq ↦
     Subtype.ext (by rw [← hidx_eq x₁, ← hidx_eq x₂, heq])
@@ -794,9 +798,9 @@ theorem card_ge_of_isTough_of_prefixFamily {V : Type*} [Fintype V]
     let d := (idx x₂ + c.length - idx x₁) % c.length
     have hd_pos : 1 ≤ d := Walk.mod_sub_pos (hidx_lt x₁) (hidx_lt x₂) hab
     by_contra hlt
-    have hnot := hgap x₁.1 x₁.2 (idx x₁) (hidx_lt x₁) (hidx_eq x₁) d hd_pos (by omega)
+    have hnot := hgap x₁.val x₁.property (idx x₁) (hidx_lt x₁) (hidx_eq x₁) d hd_pos (by omega)
     rw [Walk.mod_add_sub_eq (hidx_lt x₁) (hidx_lt x₂), hidx_eq x₂] at hnot
-    exact hnot (hX'_sub x₂.2)
+    exact hnot (hX'_sub x₂.property)
   let P : X' → Set V := fun x ↦
     {v : V | ∃ j : ℕ, 1 ≤ j ∧ j ≤ k ∧ v = c.getVert ((idx x + j) % c.length)}
   let Pm : X' → Set V := fun x ↦
@@ -806,7 +810,7 @@ theorem card_ge_of_isTough_of_prefixFamily {V : Type*} [Fintype V]
     hv ▸ c.getVert_mem_support _
   have hP_not_attach : ∀ x : X', ∀ v ∈ P x, v ∉ c.cycleAttachSet H := by
     rintro x v ⟨j, hj1, hjk, rfl⟩
-    exact hgap x.1 x.2 (idx x) (hidx_lt x) (hidx_eq x) j hj1 (by omega)
+    exact hgap x.val x.property (idx x) (hidx_lt x) (hidx_eq x) j hj1 (by omega)
   have hP_disj : ∀ x₁ x₂ : X', x₁ ≠ x₂ → Disjoint (P x₁) (P x₂) := by
     intro x₁ x₂ hne
     rw [Set.disjoint_left]
@@ -842,7 +846,7 @@ theorem card_ge_of_isTough_of_prefixFamily {V : Type*} [Fintype V]
     have hcd_ge : p + 1 ≤ c.length - d := by
       rw [← Walk.mod_sub_compl_eq (hidx_lt x₁) (hidx_lt x₂) hab]; exact hdist_ge x₂ x₁ hne.symm
     obtain ⟨w₁, hw₁H, w₂, hw₂H, hadj_x₁, hadj_x₂, Q, hQ, hQH, hQlen⟩ :=
-      hpath x₁.1 x₁.2 x₂.1 x₂.2 (Subtype.coe_ne_coe.mpr hne)
+      hpath x₁.val x₁.property x₂.val x₂.property (Subtype.coe_ne_coe.mpr hne)
     rw [← hidx_eq x₁] at hadj_x₁
     rw [← hidx_eq x₂] at hadj_x₂
     obtain ⟨Q', hQ', hQ'K'⟩ := exists_path_in_componentVerts K' hz₁K' hz₂K'
@@ -863,7 +867,7 @@ theorem card_ge_of_isTough_of_prefixFamily {V : Type*} [Fintype V]
     obtain ⟨r, hr1, hrk, rfl⟩ := hv₁
     obtain ⟨s, hs1, hsk, rfl⟩ := hv₂
     obtain ⟨w₁, hw₁H, w₂, hw₂H, hadj_x₁, hadj_x₂, Q, hQ, hQH, hQlen⟩ :=
-      hpath x₁.1 x₁.2 x₂.1 x₂.2 (Subtype.coe_ne_coe.mpr hne)
+      hpath x₁.val x₁.property x₂.val x₂.property (Subtype.coe_ne_coe.mpr hne)
     rw [← hidx_eq x₁] at hadj_x₁
     rw [← hidx_eq x₂] at hadj_x₂
     obtain ⟨C', hC', hC'len, hC'supp⟩ := hc.splice_crossEdge (c.disjoint_componentVerts_support K)
@@ -882,8 +886,10 @@ theorem card_ge_of_isTough_of_prefixFamily {V : Type*} [Fintype V]
     by_cases hex_y : ∃ y ∈ H, y ∉ Q.support
     · obtain ⟨y, hyH, hyQ⟩ := hex_y
       exact false_of_splice_nonempty_diff hmin hQ hQH hC' hC'len_eq hC'supp
-        (fun j hj1 hjr ↦ hgap x₁.1 x₁.2 (idx x₁) (hidx_lt x₁) (hidx_eq x₁) j hj1 (by omega))
-        (fun j hj1 hjs ↦ hgap x₂.1 x₂.2 (idx x₂) (hidx_lt x₂) (hidx_eq x₂) j hj1 (by omega))
+        (fun j hj1 hjr ↦
+          hgap x₁.val x₁.property (idx x₁) (hidx_lt x₁) (hidx_eq x₁) j hj1 (by omega))
+        (fun j hj1 hjs ↦
+          hgap x₂.val x₂.property (idx x₂) (hidx_lt x₂) (hidx_eq x₂) j hj1 (by omega))
         hyH hyQ
     · push Not at hex_y
       have hH_sub_Q : H ⊆ {z : V | z ∈ Q.support} := fun y hy ↦ hex_y y hy
@@ -1073,8 +1079,8 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
   have hmax := hmin.2.1
   have hL := hc.three_le_length
   let H : Set V := c.componentVerts K
-  have hX_mem : ∀ x : X, x.1 ∈ c.cycleAttachSet H := fun x ↦ hX_eq ▸ x.2
-  have hex_idx : ∀ x : X, ∃ a < c.length, c.getVert a = x.1 := fun x ↦
+  have hX_mem : ∀ x : X, x.val ∈ c.cycleAttachSet H := fun x ↦ hX_eq ▸ x.property
+  have hex_idx : ∀ x : X, ∃ a < c.length, c.getVert a = x.val := fun x ↦
     hc.exists_getVert_eq (c.cycleAttachSet_subset_support _ (hX_mem x))
   choose idx hidx_lt hidx_eq using hex_idx
   have hidx_inj : Function.Injective idx := fun x₁ x₂ heq ↦
@@ -1084,13 +1090,13 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
     rw [← hc.cycleSucc_getVert (hidx_lt x), hidx_eq x]
     exact hc.cycleSucc_notMem_cycleAttachSet hmax (c.disjoint_componentVerts_support K)
       (c.preconnected_induce_componentVerts K) (hX_mem x)
-  have hdist_ge3 : ∀ x : X, x.1 ∈ Y → ∀ x' : X, x' ≠ x →
+  have hdist_ge3 : ∀ x : X, x.val ∈ Y → ∀ x' : X, x' ≠ x →
       3 ≤ (idx x' + c.length - idx x) % c.length ∧
       3 ≤ (idx x + c.length - idx x') % c.length := by
     intro x hxY x' hne
     have hab : idx x ≠ idx x' := fun h ↦ hne (hidx_inj h).symm
     obtain ⟨w₁, hw₁H, w₂, hw₂H, hadj₁, hadj₂, Q, hQ, hQH, hQlen⟩ :=
-      hpath x.1 hxY x'.1 x'.2 (Subtype.coe_ne_coe.mpr hne)
+      hpath x.val hxY x'.val x'.property (Subtype.coe_ne_coe.mpr hne)
     rw [← hidx_eq x] at hadj₁
     rw [← hidx_eq x'] at hadj₂
     have h1 := hc.length_ge_of_extPath hmax (c.disjoint_componentVerts_support K)
@@ -1100,7 +1106,7 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
       (fun z hz ↦ hQH z (by simpa using hz))
     rw [Walk.length_reverse] at h2
     omega
-  have hsucc2_notX : ∀ x : X, x.1 ∈ Y →
+  have hsucc2_notX : ∀ x : X, x.val ∈ Y →
       c.getVert ((idx x + 2) % c.length) ∉ c.cycleAttachSet H := by
     intro x hxY hmem
     have hx'X : c.getVert ((idx x + 2) % c.length) ∈ X := by
@@ -1132,7 +1138,7 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
     match o with
     | none => H
     | some x =>
-      if x.1 ∈ Y then
+      if x.val ∈ Y then
         {c.getVert ((idx x + 1) % c.length), c.getVert ((idx x + 2) % c.length)}
       else {c.getVert ((idx x + 1) % c.length)}
   have hU_sub_c : ∀ x : X, U (some x) ⊆ {v | v ∈ c.support} := by
@@ -1159,30 +1165,30 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
     rw [← hc.cycleSucc_getVert (hidx_lt x₁), ← hc.cycleSucc_getVert (hidx_lt x₂),
       hidx_eq x₁, hidx_eq x₂]
     exact hc.isIndepSet_image_cycleSucc_cycleAttachSet hmax (c.disjoint_componentVerts_support K)
-      (c.preconnected_induce_componentVerts K) ⟨x₁.1, hX_mem x₁, rfl⟩ ⟨x₂.1, hX_mem x₂, rfl⟩
+      (c.preconnected_induce_componentVerts K) ⟨x₁.val, hX_mem x₁, rfl⟩ ⟨x₂.val, hX_mem x₂, rfl⟩
       (fun h ↦ hne (Subtype.ext (hc.cycleSucc_injective h)))
-  have hnot_adj_21 : ∀ x₁ x₂ : X, x₁.1 ∈ Y → x₁ ≠ x₂ →
+  have hnot_adj_21 : ∀ x₁ x₂ : X, x₁.val ∈ Y → x₁ ≠ x₂ →
       ¬ G.Adj (c.getVert ((idx x₁ + 2) % c.length)) (c.getVert ((idx x₂ + 1) % c.length)) := by
     intro x₁ x₂ hx₁Y hne hadj
     have hab : idx x₁ ≠ idx x₂ := fun h ↦ hne (hidx_inj h)
     obtain ⟨hd1, hd2⟩ := hdist_ge3 x₁ hx₁Y x₂ hne.symm
     rw [Walk.mod_sub_compl_eq (hidx_lt x₁) (hidx_lt x₂) hab] at hd2
     obtain ⟨w₁, hw₁H, w₂, hw₂H, hadj₁, hadj₂, Q, hQ, hQH, hQlen⟩ :=
-      hpath x₁.1 hx₁Y x₂.1 x₂.2 (Subtype.coe_ne_coe.mpr hne.symm)
+      hpath x₁.val hx₁Y x₂.val x₂.property (Subtype.coe_ne_coe.mpr hne.symm)
     rw [← hidx_eq x₁] at hadj₁
     rw [← hidx_eq x₂] at hadj₂
     have hge := hc.add_ge_of_adj_prefix hmax (c.disjoint_componentVerts_support K)
       (hidx_lt x₁) (hidx_lt x₂) hab hadj₁ hadj₂ hQ hQH (by omega) (by omega)
       (by omega) (by omega) hadj
     omega
-  have hnot_adj_22 : ∀ x₁ x₂ : X, x₁.1 ∈ Y → x₂.1 ∈ Y → x₁ ≠ x₂ →
+  have hnot_adj_22 : ∀ x₁ x₂ : X, x₁.val ∈ Y → x₂.val ∈ Y → x₁ ≠ x₂ →
       ¬ G.Adj (c.getVert ((idx x₁ + 2) % c.length)) (c.getVert ((idx x₂ + 2) % c.length)) := by
     intro x₁ x₂ hx₁Y _hx₂Y hne hadj
     have hab : idx x₁ ≠ idx x₂ := fun h ↦ hne (hidx_inj h)
     obtain ⟨hd1, hd2⟩ := hdist_ge3 x₁ hx₁Y x₂ hne.symm
     rw [Walk.mod_sub_compl_eq (hidx_lt x₁) (hidx_lt x₂) hab] at hd2
     obtain ⟨w₁, hw₁H, w₂, hw₂H, hadj₁, hadj₂, Q, hQ, hQH, hQlen⟩ :=
-      hpath x₁.1 hx₁Y x₂.1 x₂.2 (Subtype.coe_ne_coe.mpr hne.symm)
+      hpath x₁.val hx₁Y x₂.val x₂.property (Subtype.coe_ne_coe.mpr hne.symm)
     rw [← hidx_eq x₁] at hadj₁
     rw [← hidx_eq x₂] at hadj₂
     obtain ⟨C', hC', hC'len, hC'supp⟩ := hc.splice_crossEdge (c.disjoint_componentVerts_support K)
@@ -1209,7 +1215,7 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
       rw [← hc.cycleSucc_getVert (hidx_lt x₁), ← hc.cycleSucc_getVert (hidx_lt x₂),
         hidx_eq x₁, hidx_eq x₂]
       exact fun h ↦ hne (Subtype.ext (hc.cycleSucc_injective h))
-    have hne21 : ∀ a b : X, a.1 ∈ Y → a ≠ b →
+    have hne21 : ∀ a b : X, a.val ∈ Y → a ≠ b →
         c.getVert ((idx a + 2) % c.length) ≠ c.getVert ((idx b + 1) % c.length) := by
       intro a b haY hab_ne heq
       have hmod := Walk.mod_eq_of_getVert_mod_eq hc heq
@@ -1231,7 +1237,7 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
           hc.cycleSucc_getVert (Nat.mod_lt _ (by omega)), hstep]
       exact hne11 h1
     dsimp only [U] at hv₁ hv₂
-    by_cases hx₁Y : x₁.1 ∈ Y <;> by_cases hx₂Y : x₂.1 ∈ Y <;>
+    by_cases hx₁Y : x₁.val ∈ Y <;> by_cases hx₂Y : x₂.val ∈ Y <;>
       simp only [hx₁Y, hx₂Y, ↓reduceIte] at hv₁ hv₂
     · rcases hv₁ with rfl | rfl <;> rcases hv₂ with h | h
       · exact hne11 h
@@ -1260,7 +1266,7 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
         (Walk.mem_cycleAttachSet_iff.mpr ⟨hU_sub_c x₁ hv₁, v₂, hv₂, hadj⟩)
     · have hxne : x₁ ≠ x₂ := fun h ↦ hne (congrArg some h)
       dsimp only [U] at hv₁ hv₂
-      by_cases hx₁Y : x₁.1 ∈ Y <;> by_cases hx₂Y : x₂.1 ∈ Y <;>
+      by_cases hx₁Y : x₁.val ∈ Y <;> by_cases hx₂Y : x₂.val ∈ Y <;>
         simp only [hx₁Y, hx₂Y, ↓reduceIte] at hv₁ hv₂
       · rcases hv₁ with rfl | rfl <;> rcases hv₂ with rfl | rfl
         · exact hnot_adj_11 x₁ x₂ hxne
@@ -1274,7 +1280,7 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
         · exact hnot_adj_11 x₁ x₂ hxne
         · exact fun hadj ↦ hnot_adj_21 x₂ x₁ hx₂Y hxne.symm hadj.symm
       · rcases hv₁ with rfl; rcases hv₂ with rfl; exact hnot_adj_11 x₁ x₂ hxne
-  have hU_card : ∀ x : X, (U (some x)).ncard = if x.1 ∈ Y then 2 else 1 := by
+  have hU_card : ∀ x : X, (U (some x)).ncard = if x.val ∈ Y then 2 else 1 := by
     intro x
     dsimp only [U]
     split_ifs with hxY
@@ -1292,10 +1298,11 @@ theorem card_ge_of_isTough_of_twoStepSubfamily {V : Type*} [Fintype V]
   rw [hcard_opt, Fintype.sum_option] at hbound
   have hsum_eq : ∑ x : X, ((U (some x)).ncard : ℝ) = (X.card : ℝ) + (Y.card : ℝ) := by
     calc ∑ x : X, ((U (some x)).ncard : ℝ)
-        = ∑ x : X, (1 + if x.1 ∈ Y then (1 : ℝ) else 0) := by
+        = ∑ x : X, (1 + if x.val ∈ Y then (1 : ℝ) else 0) := by
             refine Finset.sum_congr rfl fun x _ ↦ ?_
             rw [hU_card x]; split_ifs <;> norm_num
-      _ = (∑ _x : X, (1 : ℝ)) + ∑ x : X, (if x.1 ∈ Y then (1 : ℝ) else 0) := Finset.sum_add_distrib
+      _ = (∑ _x : X, (1 : ℝ)) + ∑ x : X, (if x.val ∈ Y then (1 : ℝ) else 0) :=
+          Finset.sum_add_distrib
       _ = (X.card : ℝ) + (X.filter (· ∈ Y)).card := by
             rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, mul_one,
               Finset.sum_coe_sort X (fun v ↦ if v ∈ Y then (1 : ℝ) else 0),

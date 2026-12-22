@@ -9,7 +9,7 @@ This module develops the variational theory of discrete conformal vertex scaling
 polyhedral surfaces with a geodesic triangulation (`DiscreteConformal.GeodesicTriangulation`):
 
 1. **Combinatorial and topological polyhedral Gauss–Bonnet**
-   (`\label{thm:polyhedral-gauss-bonnet-energy}(1)`):
+   (`(1)`):
    - `DiscreteConformal.GeodesicTriangulation.scaledCurvature`
    - `DiscreteConformal.GeodesicTriangulation.finiteCWType`
    - `DiscreteConformal.GeodesicTriangulation.eulerChar_eq`
@@ -17,8 +17,8 @@ polyhedral surfaces with a geodesic triangulation (`DiscreteConformal.GeodesicTr
    - `DiscreteConformal.GeodesicTriangulation.sum_vertexCurvature_eq_two_pi_mul_eulerChar`
 
 2. **Luo's surface energy $\mathbb{F}_{\mathcal{T}}$, gradient, cotangent Hessian, and shift law**
-   (`\label{def:polyhedral-metric-triangulation}(4)`,
-   `\label{thm:polyhedral-gauss-bonnet-energy}(2)`):
+   (`(4)`,
+   `(2)`):
    - `DiscreteConformal.GeodesicTriangulation.faceEnergy`
    - `DiscreteConformal.GeodesicTriangulation.luoSurfaceEnergy`
    - `DiscreteConformal.GeodesicTriangulation.luoSurfaceEnergy_zero`
@@ -33,7 +33,7 @@ polyhedral surfaces with a geodesic triangulation (`DiscreteConformal.GeodesicTr
    - `DiscreteConformal.GeodesicTriangulation.surfaceHessian_offDiag_nonpos_of_isDelaunayAt`
 
 3. **Kouřimská propagation and surface triangle-energy asymptotics**
-   (`\label{thm:polyhedral-gauss-bonnet-energy}(3)`):
+   (`(3)`):
    - `DiscreteConformal.GeodesicTriangulation.kourimska_divergent_neighbor_convergent`
    - `DiscreteConformal.GeodesicTriangulation.kourimska_face_two_convergent`
    - `DiscreteConformal.GeodesicTriangulation.kourimska_sum_faceEnergy_bdd`
@@ -55,6 +55,11 @@ polyhedral surfaces with a geodesic triangulation (`DiscreteConformal.GeodesicTr
 - `DiscreteConformal.GeodesicTriangulation.kourimska_divergent_neighbor_convergent`
 - `DiscreteConformal.GeodesicTriangulation.kourimska_sum_faceEnergy_bdd`
 - `DiscreteConformal.GeodesicTriangulation.kourimska_sum_faceEnergy_tendsto`
+
+## References
+
+* Xu Xu, Chao Zheng, *Prescribing discrete Gaussian curvature on polyhedral surfaces*,
+  arXiv:2110.12326 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -65,7 +65,7 @@ private lemma l2 {T : Type*} [Fintype T]
   let Rest := {ω : Fin M → T // ω i₀ = g₀}
   let e : (Fin M → T) ≃ T × Rest :=
    {toFun := fun ω ↦ (ω i₀, ⟨Function.update ω i₀ g₀, by simp⟩)
-    invFun := fun p ↦ Function.update p.2.1 i₀ p.1
+    invFun := fun p ↦ Function.update p.2.val i₀ p.1
     left_inv := fun ω ↦ by
      funext i
      by_cases hi : i = i₀
@@ -79,7 +79,7 @@ private lemma l2 {T : Type*} [Fintype T]
      ·simp [Function.update_of_ne hi] }
   rw [← Equiv.sum_comp e.symm, Fintype.sum_prod_type]
   have h2 : ∀ (g : T) (ω₀ : Rest), (∏ t : Fin 6, Z (e.symm (g, ω₀) (f t))) =
-     Z g * ∏ t ∈ univ.erase t₀, Z (ω₀.1 (f t)) := by
+     Z g * ∏ t ∈ univ.erase t₀, Z (ω₀.val (f t)) := by
    intro g ω₀
    rw [← mul_prod_erase univ (fun t ↦ Z (e.symm (g, ω₀) (f t))) (mem_univ t₀)]
    congr 1

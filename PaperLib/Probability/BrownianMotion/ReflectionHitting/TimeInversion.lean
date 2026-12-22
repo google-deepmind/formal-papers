@@ -65,9 +65,9 @@ theorem IsPreBrownianReal.integral_sub_pow_two_mul (hW : IsPreBrownianReal W P)
   have hint := hlaw.integral_comp (f := fun x : ℝ ↦ (x - 0) ^ (2 * n)) (by fun_prop)
   simp only [Function.comp_apply, Pi.sub_apply, sub_zero] at hint
   rw [hint]
-  have hg := TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 (nndist t.1 s.1) n
+  have hg := TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 (nnDist t.val s.val) n
   simp only [sub_zero] at hg
-  rw [hg, coe_nndist, Real.dist_eq]
+  rw [hg, coe_nnDist, Real.dist_eq]
   exact mul_comm _ _
 
 /-- **Exact extended-distance `2n`-th Lebesgue moment** of pre-Brownian increments:
@@ -80,7 +80,7 @@ theorem IsPreBrownianReal.lintegral_edist_pow_two_mul (hW : IsPreBrownianReal W 
     rw [pow_mul]; exact pow_nonneg (sq_nonneg _) n
   have hint_fn : Integrable (fun ω ↦ (W t ω - W s ω) ^ (2 * n)) P :=
     (hW.hasLaw_sub t s).integrable_fun_comp
-      (TauCeti.integrable_pow_gaussianReal 0 (nndist t.1 s.1) (2 * n))
+      (TauCeti.integrable_pow_gaussianReal 0 (nnDist t.val s.val) (2 * n))
   have hed : ∀ ω, edist (W s ω) (W t ω) ^ (2 * n : ℝ) =
       ENNReal.ofReal ((W t ω - W s ω) ^ (2 * n)) := fun ω ↦ by
     have hexp : (2 * n : ℝ) = ((2 * n : ℕ) : ℝ) := by push_cast; rfl
@@ -122,7 +122,7 @@ private lemma submartingale_pow_four (hW : IsFilteredPreBrownianReal ℱ W P) :
   have hM := hW.martingale
   have hint4 : ∀ t, Integrable (fun ω ↦ W t ω ^ 4) P := fun t ↦
     (hW.hasLaw_eval t).integrable_fun_comp (TauCeti.integrable_pow_gaussianReal 0 t 4)
-  refine ⟨fun t ↦ (hM.stronglyAdapted t).pow 4, fun s t hst ↦ ?_, hint4⟩
+  refine ⟨fun t ↦ (hM.stronglyAdapted t).pow 4, fun {s t} hst ↦ ?_, hint4⟩
   have hcvx : ConvexOn ℝ univ (fun x : ℝ ↦ x ^ 4) := Even.convexOn_pow ⟨2, rfl⟩
   have hj := hcvx.map_condExp_le_univ (ℱ.le s) (continuous_pow 4).lowerSemicontinuous
     (hM.integrable t) (hint4 t)
@@ -323,7 +323,7 @@ theorem IsBrownianReal.timeInvertedProcess (hW : IsBrownianReal W P)
         filter_upwards [self_mem_nhdsWithin] with s hs
         exact (timeInvertedProcess_of_pos W hs ω).symm
       rw [continuousWithinAt_Ioi_iff_Ici] at hcwa
-      have h_ici : Ici (0 : ℝ≥0) = univ := eq_univ_of_forall fun s ↦ mem_Ici.mpr s.2
+      have h_ici : Ici (0 : ℝ≥0) = univ := eq_univ_of_forall fun s ↦ mem_Ici.mpr s.val_nonneg
       rwa [h_ici, continuousWithinAt_univ] at hcwa
     · have h1div : ContinuousAt (fun s : ℝ≥0 ↦ (1 / s : ℝ≥0)) t :=
         (continuousAt_inv₀ ht.ne').congr (Eventually.of_forall fun s ↦ (one_div s).symm)

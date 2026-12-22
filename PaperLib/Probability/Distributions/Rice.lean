@@ -7,13 +7,14 @@ module
 public import PaperLib.Probability.Distributions.Rayleigh
 public import PaperLib.Probability.MarcumQ.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 public import TauCeti.Probability.Distributions.NoncentralChi.PDF
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Rice
 import TauCeti.Probability.Distributions.NoncentralChi.Gaussian
@@ -72,6 +73,12 @@ infinity, and parameter sharpness witnesses.
 ## Formalization notes
 
 None.
+
+## References
+
+* Qingchao Li, Mohammed El-Hajjar, Ibrahim Hemadeh, Arman Shojaeifard, Alain A. M. Mourad, et
+  al., *Reconfigurable Intelligent Surfaces Relying on Non-Diagonal Phase Shift Matrices*,
+  arXiv:2203.08184 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -501,7 +508,7 @@ product with `ricePDFReal ν σ` is Lebesgue integrable. -/
 theorem integrable_riceMeasure_iff (ν σ : ℝ) {g : ℝ → E} :
     Integrable g (riceMeasure ν σ) ↔ Integrable (fun x ↦ ricePDFReal ν σ x • g x) := by
   rw [riceMeasure_def, funext (ricePDF_eq_ofReal ν σ)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_ricePDFReal ν σ).aemeasurable (ae_of_all _ (ricePDFReal_nonneg ν σ))
 
 /-- **Integral transfer.** Integration against `riceMeasure ν σ` equals Lebesgue integration
@@ -509,7 +516,7 @@ weighted by `ricePDFReal ν σ`. -/
 theorem integral_riceMeasure_eq (ν σ : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂riceMeasure ν σ = ∫ x, ricePDFReal ν σ x • g x := by
   rw [riceMeasure_def, funext (ricePDF_eq_ofReal ν σ)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_ricePDFReal ν σ).aemeasurable (ae_of_all _ (ricePDFReal_nonneg ν σ)) g
 
 end Transfer
@@ -522,14 +529,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 theorem hasPDF_of_hasLaw_riceMeasure (hX : HasLaw X (riceMeasure ν σ) P) :
     HasPDF X P volume := by
   rw [riceMeasure_def] at hX
-  exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity (measurable_ricePDF ν σ).aemeasurable hX
+  exact hX.hasPDF (measurable_ricePDF ν σ).aemeasurable
 
 /-- The Lebesgue density of a random variable with law `riceMeasure ν σ` agrees a.e. with
 `ricePDF ν σ`. -/
 theorem pdf_eq_ricePDF_of_hasLaw_riceMeasure (hX : HasLaw X (riceMeasure ν σ) P) :
     pdf X P volume =ᵐ[volume] ricePDF ν σ := by
   rw [riceMeasure_def] at hX
-  exact TauCeti.Probability.pdf_eq_of_hasLaw_withDensity (measurable_ricePDF ν σ).aemeasurable hX
+  exact hX.pdf_eq (measurable_ricePDF ν σ).aemeasurable
 
 /-- The Radon-Nikodym derivative of `riceMeasure ν σ` with respect to Lebesgue measure agrees a.e.
 with `ricePDF ν σ`. -/
@@ -756,7 +763,7 @@ theorem measureReal_Ioi_riceMeasure {ν σ : ℝ} (hν : 0 ≤ ν) (hσ : 0 < σ
     rw [marcumQ1_of_nonpos_aux hxσ, ← compl_Iic, measureReal_compl measurableSet_Iic]
     have hsub : Iic x ⊆ Iic 0 := Iic_subset_Iic.mpr hx
     have hzero : riceMeasure ν σ (Iic x) = 0 :=
-      le_zero_iff.mp ((measure_mono hsub).trans (riceMeasure_Iic_zero ν σ).le)
+      nonpos_iff_eq_zero.mp ((measure_mono hsub).trans (riceMeasure_Iic_zero ν σ).le)
     simp [measureReal_def, hzero]
   · have hxσ : 0 < x / σ := div_pos hx hσ
     have hνσ : 0 ≤ ν / σ := div_nonneg hν hσ.le

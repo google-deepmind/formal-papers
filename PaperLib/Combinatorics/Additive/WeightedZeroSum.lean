@@ -8,7 +8,9 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.Order.Lattice.Nat
 
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Group.TypeTags.Finite
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
@@ -43,6 +45,11 @@ containment `T <:+: S` depends on order even in abelian groups.
   `ZMod.not_hasWeightedConsecZeroSum_kleinFour`, `ZMod.kleinFour_weightedConsecZeroSum`,
   `ZMod.kleinFour_weightedDavenport_le`, and
   `ZMod.kleinFour_weightedDavenport_lt_weightedConsecZeroSum`.
+
+## References
+
+* Santanu Mondal, Krishnendu Paul, Shameek Paul, *On a different weighted zero-sum constant*,
+  arXiv:2110.02539 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,7 +305,7 @@ product-one subsequence. -/
 theorem prefix_prod_pigeonhole {G : Type*} [Group G] [Finite G] {S : List G}
     (hS : Nat.card G ≤ S.length) : S.HasConsecProdOneSubseq := by
   have instF : Fintype G := Fintype.ofFinite G
-  let pref : Fin (S.length + 1) → G := fun i ↦ (S.take i.1).prod
+  let pref : Fin (S.length + 1) → G := fun i ↦ (S.take i.val).prod
   have hcard : Fintype.card G < Fintype.card (Fin (S.length + 1)) := by
     rw [← Nat.card_eq_fintype_card, Fintype.card_fin]; omega
   obtain ⟨a, b, hab, hpref⟩ := Fintype.exists_ne_map_eq_of_card_lt pref hcard
@@ -308,21 +315,22 @@ theorem prefix_prod_pigeonhole {G : Type*} [Group G] [Finite G] {S : List G}
     · exact (hab rfl).elim
     · exact this b a hgt hpref.symm
   intro x y hxy heq
-  have hxle : x.1 ≤ y.1 := hxy.le
-  have hyle : y.1 ≤ S.length := Nat.le_of_lt_succ y.2
-  let T : List G := (S.take y.1).drop x.1
+  have hxle : x.val ≤ y.val := hxy.le
+  have hyle : y.val ≤ S.length := Nat.le_of_lt_succ y.isLt
+  let T : List G := (S.take y.val).drop x.val
   have hne : T ≠ [] := by
     rw [← List.length_pos_iff]; simp [T, List.length_take_of_le hyle]; omega
-  have htake_split : S.take x.1 ++ T = S.take y.1 := by
-    have h1 : (S.take y.1).take x.1 = S.take x.1 := by rw [List.take_take, Nat.min_eq_left hxle]
-    rw [← h1]; exact List.take_append_drop x.1 (S.take y.1)
-  have hS_split : S.take x.1 ++ T ++ S.drop y.1 = S := by
+  have htake_split : S.take x.val ++ T = S.take y.val := by
+    have h1 : (S.take y.val).take x.val = S.take x.val := by
+      rw [List.take_take, Nat.min_eq_left hxle]
+    rw [← h1]; exact List.take_append_drop x.val (S.take y.val)
+  have hS_split : S.take x.val ++ T ++ S.drop y.val = S := by
     rw [htake_split, List.take_append_drop]
   have hprod : T.prod = 1 := by
-    have hmul : (S.take x.1).prod * T.prod = (S.take y.1).prod := by
+    have hmul : (S.take x.val).prod * T.prod = (S.take y.val).prod := by
       rw [← List.prod_append, htake_split]
     exact mul_left_cancel (by rw [mul_one, hmul]; exact heq.symm)
-  exact ⟨T, hne, ⟨S.take x.1, S.drop y.1, hS_split⟩, hprod⟩
+  exact ⟨T, hne, ⟨S.take x.val, S.drop y.val, hS_split⟩, hprod⟩
 
 end Group
 
@@ -641,24 +649,24 @@ theorem IsWeightedZeroSum.append {A : Set R} {S₁ S₂ : List M}
     (S₁ ++ S₂).IsWeightedZeroSum A := by
   rcases h₁ with ⟨a₁, ha₁, hsum₁⟩
   rcases h₂ with ⟨a₂, ha₂, hsum₂⟩
-  have hlen : ∀ i : Fin (S₁ ++ S₂).length, i.1 < S₁.length + S₂.length := fun i ↦
-    by simpa [List.length_append] using i.2
+  have hlen : ∀ i : Fin (S₁ ++ S₂).length, i.val < S₁.length + S₂.length := fun i ↦
+    by simpa [List.length_append] using i.isLt
   let a : Fin (S₁ ++ S₂).length → R := fun i ↦
-    if h : i.1 < S₁.length then a₁ ⟨i.1, h⟩
-    else a₂ ⟨i.1 - S₁.length, by have := hlen i; omega⟩
-  refine ⟨a, fun i ↦ by by_cases hi : i.1 < S₁.length <;> simp [a, hi, ha₁, ha₂], ?_⟩
+    if h : i.val < S₁.length then a₁ ⟨i.val, h⟩
+    else a₂ ⟨i.val - S₁.length, by have := hlen i; omega⟩
+  refine ⟨a, fun i ↦ by by_cases hi : i.val < S₁.length <;> simp [a, hi, ha₁, ha₂], ?_⟩
   refine (Fintype.sum_equiv (finCongr List.length_append) _
     (fun i : Fin (S₁.length + S₂.length) ↦
-      a (i.cast List.length_append.symm) • (S₁ ++ S₂)[i.1]) fun _ ↦ rfl).trans ?_
+      a (i.cast List.length_append.symm) • (S₁ ++ S₂)[i.val]) fun _ ↦ rfl).trans ?_
   rw [Fin.sum_univ_add]
   have hl : ∑ i : Fin S₁.length, a ((Fin.castAdd S₂.length i).cast List.length_append.symm) •
-      (S₁ ++ S₂)[(Fin.castAdd S₂.length i).1] = ∑ i : Fin S₁.length, a₁ i • S₁[i] :=
+      (S₁ ++ S₂)[(Fin.castAdd S₂.length i).val] = ∑ i : Fin S₁.length, a₁ i • S₁[i] :=
     Finset.sum_congr rfl fun i _ ↦ by
-      have hi : i.1 < S₁.length := i.2; simp [a, hi, List.getElem_append_left]
+      have hi : i.val < S₁.length := i.isLt; simp [a, hi, List.getElem_append_left]
   have hr : ∑ j : Fin S₂.length, a ((Fin.natAdd S₁.length j).cast List.length_append.symm) •
-      (S₁ ++ S₂)[(Fin.natAdd S₁.length j).1] = ∑ j : Fin S₂.length, a₂ j • S₂[j] :=
+      (S₁ ++ S₂)[(Fin.natAdd S₁.length j).val] = ∑ j : Fin S₂.length, a₂ j • S₂[j] :=
     Finset.sum_congr rfl fun j _ ↦ by
-      have hn : ¬ (S₁.length + j.1 < S₁.length) := by omega
+      have hn : ¬ (S₁.length + j.val < S₁.length) := by omega
       simp [a, hn, List.getElem_append_right]
   rw [hl, hr, hsum₁, hsum₂, add_zero]
 
@@ -1310,11 +1318,11 @@ theorem fin_three_consecProdOne_witnesses :
       rw [← hLR, List.append_assoc, List.drop_left, List.take_left]
     let i : Fin 5 := ⟨L.length, by omega⟩
     let j : Fin 5 := ⟨T.length - 1, by omega⟩
-    have hcheck : ∀ a b : Fin 5, a.1 + b.1 + 1 ≤ 5 →
-        ((([τ, σ, τ, σ, τ] : List (Equiv.Perm (Fin 3))).drop a.1).take (b.1 + 1)).prod ≠ 1 := by
+    have hcheck : ∀ a b : Fin 5, a.val + b.val + 1 ≤ 5 →
+        ((([τ, σ, τ, σ, τ] : List (Equiv.Perm (Fin 3))).drop a.val).take (b.val + 1)).prod ≠ 1 := by
       decide
     have hprod1 :
-        ((([τ, σ, τ, σ, τ] : List (Equiv.Perm (Fin 3))).drop i.1).take (j.1 + 1)).prod = 1 := by
+        ((([τ, σ, τ, σ, τ] : List (Equiv.Perm (Fin 3))).drop i.val).take (j.val + 1)).prod = 1 := by
       simpa [i, j, Nat.sub_add_cancel hTpos, ← hT_eq] using hT
     exact hcheck i j (by simp [i, j]; omega) hprod1
   · refine ⟨[τ, τ], by simp, ?_, by rw [List.isProdOne_iff]; decide⟩

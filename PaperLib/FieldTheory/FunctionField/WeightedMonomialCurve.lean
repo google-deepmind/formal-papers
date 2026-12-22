@@ -573,10 +573,10 @@ theorem eq_of_forall_evalAtRational_riemannRochSpace_eq {k F : Type*} [Field k] 
     (hQ₁ : Q₁.degree = 1) (hQ₂ : Q₂.degree = 1)
     (hQ₁ne : Q₁ ≠ P₀) (hQ₂ne : Q₂ ≠ P₀)
     (heq : ∀ f : riemannRochSpace (((2 * genus k F + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P₀),
-      Q₁.evalAtRational hQ₁ ⟨f.1, Divisor.mem_integers_of_mem_riemannRochSpace
-        (by simp [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hQ₁ne]) f.2⟩ =
-      Q₂.evalAtRational hQ₂ ⟨f.1, Divisor.mem_integers_of_mem_riemannRochSpace
-        (by simp [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hQ₂ne]) f.2⟩) :
+      Q₁.evalAtRational hQ₁ ⟨f.val, Divisor.mem_integers_of_mem_riemannRochSpace
+        (by simp [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hQ₁ne]) f.property⟩ =
+      Q₂.evalAtRational hQ₂ ⟨f.val, Divisor.mem_integers_of_mem_riemannRochSpace
+        (by simp [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hQ₂ne]) f.property⟩) :
     Q₁ = Q₂ := by
   by_contra hne
   let G : Divisor k F := ((2 * genus k F + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P₀
@@ -704,7 +704,7 @@ theorem adjoin_X_sq_X_cube_eq_top_ratFunc_rat :
     intro w hw
     induction hw using IntermediateField.adjoin_induction with
     | mem _ h => rcases h with rfl; exact hmem_y
-    | algebraMap r => exact hle1 r r.2
+    | algebraMap r => exact hle1 r r.property
     | add _ _ _ _ ha hb => exact T.add_mem ha hb
     | inv _ _ ha => exact T.inv_mem ha
     | mul _ _ _ _ ha hb => exact T.mul_mem ha hb
@@ -797,10 +797,10 @@ theorem exists_evalAtRational_riemannRochSpace_ne_X_and_X_sub_one_rat :
     have hQ₁ne : Q₁ ≠ P₀ := adicOfIrreducible_ne_infty _
     have hQ₂ne : Q₂ ≠ P₀ := adicOfIrreducible_ne_infty _
     ∃ f : riemannRochSpace (((2 * genus ℚ (RatFunc ℚ) + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P₀),
-      Q₁.evalAtRational hQ₁ ⟨f.1, Divisor.mem_integers_of_mem_riemannRochSpace
-        (by simp [WeilDivisor.coeff_ofPoint_of_ne hQ₁ne]) f.2⟩ ≠
-      Q₂.evalAtRational hQ₂ ⟨f.1, Divisor.mem_integers_of_mem_riemannRochSpace
-        (by simp [WeilDivisor.coeff_ofPoint_of_ne hQ₂ne]) f.2⟩ := by
+      Q₁.evalAtRational hQ₁ ⟨f.val, Divisor.mem_integers_of_mem_riemannRochSpace
+        (by simp [WeilDivisor.coeff_ofPoint_of_ne hQ₁ne]) f.property⟩ ≠
+      Q₂.evalAtRational hQ₂ ⟨f.val, Divisor.mem_integers_of_mem_riemannRochSpace
+        (by simp [WeilDivisor.coeff_ofPoint_of_ne hQ₂ne]) f.property⟩ := by
   intro P₀ Q₁ Q₂ hQ₁ hQ₂ hQ₁ne hQ₂ne
   have hex : IsIntegrallyClosedIn ℚ (RatFunc ℚ) :=
     algebraicClosure_eq_bot_iff_isIntegrallyClosedIn.mp (algebraicClosure_ratFunc ℚ)

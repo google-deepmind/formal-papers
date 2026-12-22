@@ -40,6 +40,11 @@ linear complementarity characterization of P-matrices.
   `Matrix.isPMatrix_iff_forall_existsUnique_isLCPSolution`, `Matrix.isPMatrix_tfae`.
 - `Matrix.exists_hasPositivelyBoundedPrincipalMinors_not_isSymm_fin_two`,
   `Matrix.exists_not_hasPositivelyBoundedPrincipalMinors_fin_two`.
+
+## References
+
+* Maolin Che, Liqun Qi, Yimin Wei, *Positive Definite Tensors to Nonlinear Complementarity
+  Problems*, arXiv:1501.02546 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -164,11 +169,12 @@ theorem IsPMatrix.exists_pos_mulVec_pos [Fintype ι] {A : Matrix ι ι ℝ} (hA 
     linarith
 
 private def eraseSumUnitEquiv (s : Finset ι) {k : ι} (hk : k ∈ s) : ↥(s.erase k) ⊕ Unit ≃ s where
-  toFun | Sum.inl x => ⟨x.1, Finset.mem_of_mem_erase x.2⟩ | Sum.inr () => ⟨k, hk⟩
-  invFun x := if hx : x.1 = k then Sum.inr () else Sum.inl ⟨x.1, Finset.mem_erase.mpr ⟨hx, x.2⟩⟩
-  left_inv | Sum.inl x => by simp [Finset.ne_of_mem_erase x.2] | Sum.inr () => by simp
+  toFun | Sum.inl x => ⟨x.val, Finset.mem_of_mem_erase x.property⟩ | Sum.inr () => ⟨k, hk⟩
+  invFun x := if hx : x.val =
+      k then Sum.inr () else Sum.inl ⟨x.val, Finset.mem_erase.mpr ⟨hx, x.property⟩⟩
+  left_inv | Sum.inl x => by simp [Finset.ne_of_mem_erase x.property] | Sum.inr () => by simp
   right_inv x := by
-    by_cases hx : x.1 = k
+    by_cases hx : x.val = k
     · simp only [hx, ↓reduceDIte]; exact Subtype.ext hx.symm
     · simp [hx]
 
@@ -180,11 +186,12 @@ private lemma principalMinor_updateRow_single_self (M : Matrix ι ι ℝ) {s : F
   have hblocks : ((M.updateRow k (Pi.single k 1)).submatrix
       (Subtype.val : s → ι) Subtype.val).submatrix e e =
       fromBlocks (M.submatrix (Subtype.val : ↥(s.erase k) → ι) Subtype.val)
-        (of fun (r : s.erase k) (_ : Unit) ↦ M r.1 k) 0 1 := by
+        (of fun (r : s.erase k) (_ : Unit) ↦ M r.val k) 0 1 := by
     ext (r | ⟨⟩) (c | ⟨⟩)
-    · simp [e, eraseSumUnitEquiv, updateRow_ne (Finset.ne_of_mem_erase r.2)]
-    · simp [e, eraseSumUnitEquiv, updateRow_ne (Finset.ne_of_mem_erase r.2)]
-    · simp [e, eraseSumUnitEquiv, updateRow_self, Pi.single_eq_of_ne (Finset.ne_of_mem_erase c.2)]
+    · simp [e, eraseSumUnitEquiv, updateRow_ne (Finset.ne_of_mem_erase r.property)]
+    · simp [e, eraseSumUnitEquiv, updateRow_ne (Finset.ne_of_mem_erase r.property)]
+    · simp [e, eraseSumUnitEquiv, updateRow_self, Pi.single_eq_of_ne
+        (Finset.ne_of_mem_erase c.property)]
     · simp [e, eraseSumUnitEquiv, updateRow_self]
   rw [hblocks, det_fromBlocks_zero₂₁, det_one, mul_one, ← principalMinor_def]
 
@@ -205,7 +212,7 @@ private lemma isPMatrix_updateRow_linear {M : Matrix ι ι ℝ} {k : ι} {a b : 
   · have heq : (M.updateRow k (a • M k + b • Pi.single k 1)).principalMinor s =
         M.principalMinor s := by
       rw [principalMinor_def, principalMinor_def]; congr 1; ext r c
-      simp [updateRow_ne (show (r : ι) ≠ k from fun h ↦ hk (h ▸ r.2))]
+      simp [updateRow_ne (show (r : ι) ≠ k from fun h ↦ hk (h ▸ r.property))]
     rw [heq]; exact hP s hs
 
 private lemma isPMatrix_updateRow_sub_single {M : Matrix ι ι ℝ} {δ ε : ℝ}
@@ -398,8 +405,8 @@ private lemma galeNikaido_descent_dir {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (
     · have hiI : i ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi0⟩
       have hval : (M *ᵥ h) i = (M_I *ᵥ w) ⟨i, hiI⟩ := by
         simp only [mulVec, dotProduct, M_I, submatrix_apply]
-        have : ∑ j : I, M i j.1 * w j = ∑ j : I, M i j.1 * h j.1 :=
-          Finset.sum_congr rfl fun j _ ↦ by simp [h, j.2]
+        have : ∑ j : I, M i j.val * w j = ∑ j : I, M i j.val * h j.val :=
+          Finset.sum_congr rfl fun j _ ↦ by simp [h, j.property]
         rw [this, Finset.sum_coe_sort I (fun j ↦ M i j * h j)]
         exact (Finset.sum_subset (Finset.subset_univ I) fun j _ hj ↦ by simp [h, hj]).symm
       rw [hval]; linarith [hMw ⟨i, hiI⟩]
@@ -562,14 +569,14 @@ theorem exists_mul_sub_pos_of_isPMatrix_jacobian {n : ℕ} {a b : Fin n → ℝ}
           · have h1 := hw.1 i; simp [x', s, h] at h1 ⊢; linarith [hx.2 i]⟩
       obtain ⟨hd, hP⟩ := hF _ hSw; obtain ⟨hd', hJ'⟩ := jacobianMatrix_signFlip s hd
       refine ⟨hd', hJ' ▸ fun t ht ↦ ?_⟩
-      have hreg : ∀ i : t, IsRegular (s i.1) := fun i ↦ isRegular_iff_ne_zero.mpr fun h0 ↦ by
-        have := hs_sq i.1; rw [h0] at this; norm_num at this
+      have hreg : ∀ i : t, IsRegular (s i.val) := fun i ↦ isRegular_iff_ne_zero.mpr fun h0 ↦ by
+        have := hs_sq i.val; rw [h0] at this; norm_num at this
       rw [principalMinor_eq_of_diagonal_intertwining (B := jacobianMatrix F _) (d := s) t hreg
         fun i j ↦ by
           simp only [of_apply]
-          calc s i.1 * (jacobianMatrix F _ i.1 j.1 * s j.1) * s j.1
-              = s i.1 * jacobianMatrix F _ i.1 j.1 * s j.1 ^ 2 := by ring
-            _ = s i.1 * jacobianMatrix F _ i.1 j.1 := by rw [hs_sq j.1, mul_one]]
+          calc s i.val * (jacobianMatrix F _ i.val j.val * s j.val) * s j.val
+              = s i.val * jacobianMatrix F _ i.val j.val * s j.val ^ 2 := by ring
+            _ = s i.val * jacobianMatrix F _ i.val j.val := by rw [hs_sq j.val, mul_one]]
       exact hP.principalMinor_pos ht
     obtain ⟨i, hi⟩ := galeNikaido_ordered_step (fun {_ _ _} hF₀ {_ _} hx₀ hy₀ hne₀ ↦
       ih hF₀ hx₀ hy₀ hne₀) hxy' hne' hF'
@@ -743,7 +750,7 @@ theorem existsUnique_isNCPSolution_of_hasPositivelyBoundedPrincipalMinors {n : �
         (fun v hv ↦ by
           rw [hG, (jacobianMatrix_insertNth (Fin.last n) z (hdiff _ (hnn v hv))).2]
           exact (hmin _ (hnn v hv)).submatrix_injective Fin.succAbove_right_injective)).exists
-    choose y hy using fun z : {r : ℝ // 0 ≤ r} ↦ hsub_ex z.1 z.2
+    choose y hy using fun z : {r : ℝ // 0 ≤ r} ↦ hsub_ex z.val z.property
     let yExt : ℝ → (Fin n → ℝ) := fun z ↦ if hz : 0 ≤ z then y ⟨z, hz⟩ else 0
     have hyExt : ∀ {z : ℝ} (hz : 0 ≤ z),
         IsNCPSolution (fun v ↦ Fin.init (F (Fin.snoc (α := fun _ ↦ ℝ) v z))) (yExt z) :=

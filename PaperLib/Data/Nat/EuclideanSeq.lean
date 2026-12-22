@@ -64,6 +64,8 @@ Canonical natural-number Euclidean remainder and quotient sequences built on
   DOI `10.1093/oso/9780199219858.001.0001`, ISBN `978-0-19-921986-5`.
 * H. Cohen, *A Course in Computational Algebraic Number Theory*, Graduate Texts in Mathematics,
   Springer-Verlag, Berlin (1993), DOI `10.1007/978-3-662-02945-9`.
+* Andres M. Salazar, *Exact Formulas for Coprime Representations of Even Integers Avoiding a
+  Prime*, arXiv:2604.02386 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

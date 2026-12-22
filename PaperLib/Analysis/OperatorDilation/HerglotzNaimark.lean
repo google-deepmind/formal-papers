@@ -49,6 +49,11 @@ Hilbert spaces:
   `OperatorDilation.not_exists_isometry_herglotz_two_mul_one`.
 * `OperatorDilation.szNagy_unitary_dilation`.
 * Concrete positive and negative witnesses on `EuclideanSpace ℂ (Fin 2)` and `ℂ`.
+
+## References
+
+* Jim Agler, Zinaida A. Lykova, N. J. Young, *On the Operators with Numerical Range in an
+  Ellipse*, arXiv:2311.00680 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,7 +319,7 @@ private lemma nonneg_realPart_iff_re_inner_nonneg {H : Type*} [NormedAddCommGrou
     (0 : H →L[ℂ] H) ≤ (ℜ A : H →L[ℂ] H) ↔ ∀ x : H, 0 ≤ (⟪x, A x⟫_ℂ).re := by
   rw [nonneg_iff_isPositive, isPositive_iff_complex]
   have hsym : ∀ x : H, ⟪(ℜ A : H →L[ℂ] H) x, x⟫_ℂ = ⟪x, (ℜ A : H →L[ℂ] H) x⟫_ℂ := fun x ↦ by
-    rw [← adjoint_inner_right, ← star_eq_adjoint, (ℜ A).2.star_eq]
+    rw [← adjoint_inner_right, ← star_eq_adjoint, (ℜ A).property.star_eq]
   simp [hsym, inner_realPart_apply_self]
 
 private lemma norm_smul_lt_one {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -497,9 +502,9 @@ private lemma integral_herglotz_matrix_entry {H : Type*} [NormedAddCommGroup H]
       funext fun n ↦ by
         have hconj_w : conj (w ^ n) = (r : ℂ) ^ n * Complex.exp (-Complex.I * n * θ) := by
           rw [map_pow, map_mul, Complex.conj_ofReal, ← Complex.exp_conj, map_mul, Complex.conj_I,
-            Complex.conj_ofReal, mul_pow, ← Complex.exp_nat_mul]; congr 2; ring
+            Complex.conj_ofReal, mul_pow, ← Complex.exp_natCast_mul]; congr 2; ring
         have hpow_w : w ^ n = (r : ℂ) ^ n * Complex.exp (Complex.I * n * θ) := by
-          rw [mul_pow, ← Complex.exp_nat_mul]; congr 2; ring
+          rw [mul_pow, ← Complex.exp_natCast_mul]; congr 2; ring
         have he1 : Complex.exp (Complex.I * ((j - k : ℤ) : ℂ) * θ) *
             Complex.exp (Complex.I * n * θ) =
             Complex.exp (Complex.I * ((j - k + n : ℤ) : ℂ) * θ) := by
@@ -772,12 +777,12 @@ theorem naimark_herglotz_general {H : Type u} [NormedAddCommGroup H]
           hip_sum f₂ g s g.support Finset.subset_union_right Finset.Subset.rfl,
           ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun j _ ↦ (Finset.sum_add_distrib.symm.trans
-          (Finset.sum_congr rfl fun k _ ↦ by rw [Finsupp.add_apply, inner_add_left])).symm
+          (Finset.sum_congr rfl fun k _ ↦ by rw [add_apply, inner_add_left])).symm
       smul_left := fun f g c ↦ by
         rw [hip_sum (c • f) g f.support g.support Finsupp.support_smul Finset.Subset.rfl]
         dsimp only [ip]; rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_; rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun k _ ↦ by rw [Finsupp.smul_apply, inner_smul_left] }
+        exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_apply, inner_smul_left] }
   let _ : SeminormedAddCommGroup F := InnerProductSpace.Core.toSeminormedAddCommGroup (c := core)
   let _ : InnerProductSpace ℂ F := InnerProductSpace.ofCore core
   let K : Type u := UniformSpace.Completion F

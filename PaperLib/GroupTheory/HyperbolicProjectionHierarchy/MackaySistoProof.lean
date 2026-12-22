@@ -487,12 +487,12 @@ private lemma exists_isRealTree_isQuasiIsometric_of_bottleneck.{u}
     constructor <;> linarith
   · intro q
     refine Quotient.inductionOn q fun p ↦ ?_
-    let x : V := p.1.1
-    let t : ℝ := p.1.2
+    let x : V := p.val.1
+    let t : ℝ := p.val.2
     let k : ℕ := Nat.floor t
-    have hk_le_t : (k : ℝ) ≤ t := Nat.floor_le p.2.1
+    have hk_le_t : (k : ℝ) ≤ t := Nat.floor_le p.property.1
     have ht_lt : t < (k : ℝ) + 1 := Nat.lt_floor_add_one t
-    have hk_le_dx : k ≤ G.dist v₀ x := Nat.cast_le.mp (hk_le_t.trans p.2.2)
+    have hk_le_dx : k ≤ G.dist v₀ x := Nat.cast_le.mp (hk_le_t.trans p.property.2)
     let γ := hconn.geodesicWalk v₀ x
     have hγ : γ.IsGeodesic := hconn.isGeodesic_geodesicWalk v₀ x
     have hγ_len : γ.length = G.dist v₀ x := hconn.geodesicWalk_length v₀ x

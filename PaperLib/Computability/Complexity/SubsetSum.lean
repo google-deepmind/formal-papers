@@ -216,7 +216,7 @@ theorem posSubsetSumLanguage_inNP : InNP encodeBinaryNatList posSubsetSumLanguag
         if w.getD j false then as.getD j 0 else 0) = W := by
       rw [← hA', ← Fin.sum_univ_eq_sum_range
         (fun j ↦ if w.getD j false then as.getD j 0 else 0) as.length, ← Finset.sum_filter]
-      have hflt : (Finset.univ.filter fun j : Fin as.length ↦ w.getD j.1 false = true) = A' := by
+      have hflt : (Finset.univ.filter fun j : Fin as.length ↦ w.getD j.val false = true) = A' := by
         ext j; simp [w, List.getD_eq_getElem?_getD]
       rw [hflt]
       exact Finset.sum_congr rfl fun j _ ↦ by simp [List.getD_eq_getElem?_getD]
@@ -232,7 +232,7 @@ theorem posSubsetSumLanguage_inNP : InNP encodeBinaryNatList posSubsetSumLanguag
     | cons W as =>
       simp only [List.length_cons, List.headD_cons, List.tail_cons]
         at hlen2' hallPos' hW1' hWle' hsum'
-      let A' : Finset (Fin as.length) := Finset.univ.filter fun j ↦ w.getD j.1 false = true
+      let A' : Finset (Fin as.length) := Finset.univ.filter fun j ↦ w.getD j.val false = true
       refine ⟨W, as, rfl, by omega, (forall_mem_one_le_iff_all_range as).mpr hallPos',
         hW1', hWle', A', ?_⟩
       rw [← hsum', ← Fin.sum_univ_eq_sum_range
@@ -258,7 +258,7 @@ theorem subsetSumLanguage_inNP : InNP encodeBinaryNatList subsetSumLanguage := b
         if w.getD j false then as.getD j 0 else 0) = W := by
       rw [← hA', ← Fin.sum_univ_eq_sum_range
         (fun j ↦ if w.getD j false then as.getD j 0 else 0) as.length, ← Finset.sum_filter]
-      have hflt : (Finset.univ.filter fun j : Fin as.length ↦ w.getD j.1 false = true) = A' := by
+      have hflt : (Finset.univ.filter fun j : Fin as.length ↦ w.getD j.val false = true) = A' := by
         ext j; simp [w, List.getD_eq_getElem?_getD]
       rw [hflt]
       exact Finset.sum_congr rfl fun j _ ↦ by simp [List.getD_eq_getElem?_getD]
@@ -272,7 +272,7 @@ theorem subsetSumLanguage_inNP : InNP encodeBinaryNatList subsetSumLanguage := b
     | nil => simp at hlen1'
     | cons W as =>
       simp only [List.headD_cons, List.tail_cons] at hsum'
-      let A' : Finset (Fin as.length) := Finset.univ.filter fun j ↦ w.getD j.1 false = true
+      let A' : Finset (Fin as.length) := Finset.univ.filter fun j ↦ w.getD j.val false = true
       refine ⟨W, as, rfl, A', ?_⟩
       rw [← hsum', ← Fin.sum_univ_eq_sum_range
         (fun j ↦ if w.getD j false then as.getD j 0 else 0) as.length, ← Finset.sum_filter]
@@ -283,7 +283,7 @@ theorem subsetSumLanguage_inNP : InNP encodeBinaryNatList subsetSumLanguage := b
 private lemma maskedSum_true_eq_sum_fin (ds : List ℕ) (mask : List Bool)
     (hlen : mask.length = ds.length) :
     maskedSum ds mask true =
-      ∑ j : Fin ds.length, if mask.getD j.1 false then ds[j] else 0 := by
+      ∑ j : Fin ds.length, if mask.getD j.val false then ds[j] else 0 := by
   induction ds generalizing mask with
   | nil => simp
   | cons d ds ih =>
@@ -291,9 +291,9 @@ private lemma maskedSum_true_eq_sum_fin (ds : List ℕ) (mask : List Bool)
     | nil => simp at hlen
     | cons b bs =>
       have hsucc := Fin.sum_univ_succ (fun j : Fin (ds.length + 1) ↦
-        if (b :: bs).getD j.1 false then (d :: ds)[j] else 0)
+        if (b :: bs).getD j.val false then (d :: ds)[j] else 0)
       change maskedSum (d :: ds) (b :: bs) true =
-        ∑ j : Fin (ds.length + 1), if (b :: bs).getD j.1 false then (d :: ds)[j] else 0
+        ∑ j : Fin (ds.length + 1), if (b :: bs).getD j.val false then (d :: ds)[j] else 0
       rw [maskedSum_cons, ih bs (by simpa using hlen), hsucc]
       cases b <;> simp
 
@@ -371,7 +371,7 @@ theorem polyTimeManyOneReducible_posPartition_posSubsetSum :
     refine ⟨fun ⟨_, _, mask, hml, hmeq⟩ ↦ ?_, fun ⟨_, _, _, _, A', hA'⟩ ↦ ⟨hlen, hpos, ?_⟩⟩
     · have htot := maskedSum_true_add_false ds mask hml
       have hT : maskedSum ds mask true = ds.sum / 2 := by omega
-      let A' : Finset (Fin ds.length) := Finset.univ.filter fun j ↦ mask.getD j.1 false = true
+      let A' : Finset (Fin ds.length) := Finset.univ.filter fun j ↦ mask.getD j.val false = true
       refine ⟨by omega, hpos, by omega, Nat.div_le_self _ 2, A', ?_⟩
       rw [← hT, maskedSum_true_eq_sum_fin ds mask hml, Finset.sum_filter]
     · let mask : List Bool := (List.finRange ds.length).map fun j ↦ decide (j ∈ A')

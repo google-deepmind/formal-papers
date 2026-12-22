@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import PaperLib.Analysis.OrthogonalPolynomials.GenLaguerre
 public import TauCeti.RepresentationTheory.Symmetric.Specht.HookLength
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
@@ -42,6 +43,11 @@ for the classical multivariate orthogonal polynomial specializations:
   `Polynomial.coeff_monicScaledLaguerre`, `Polynomial.natDegree_monicScaledLaguerre`,
   `Polynomial.monic_monicScaledLaguerre`, `Polynomial.coeff_monicScaledLaguerre_real`,
   `Polynomial.X_pow_eq_sum_monicScaledLaguerre`.
+
+## References
+
+* Bhargavi Jonnadula, Jonathan P. Keating, Francesco Mezzadri, *On the moments of characteristic
+  polynomials*, arXiv:2106.11743 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Finset MvPolynomial
@@ -119,7 +125,7 @@ theorem cast_shiftedContentProd_eq_prod_range {n : ℕ} {μ : YoungDiagram} (hμ
       (Nat.factorial (μ.rowLen i + n - 1 - i) : ℚ) / (Nat.factorial (n - 1 - i) : ℚ)) n]
   symm; refine prod_subset (range_mono hμ) fun i _ hnot ↦ ?_
   have hzero : μ.rowLen i = 0 :=
-    rowLen_eq_zero_of_colLen_le (Nat.not_lt.mp fun h ↦ hnot (mem_range.mpr h))
+    rowLen_eq_zero_iff.mpr (Nat.not_lt.mp fun h ↦ hnot (mem_range.mpr h))
   rw [hzero, zero_add, div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - 1 - i)))]
 
 /-- Bridge between `μ.shiftedContentProd n`, the all-ones specialization `s_μ(1, …, 1)`, and the

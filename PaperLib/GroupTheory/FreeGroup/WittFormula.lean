@@ -96,23 +96,23 @@ theorem wittRat_one (d : ℕ) : wittRat d 1 = d := by simp [wittRat]
 
 /-- Cyclic shift of a word $w : \mathrm{Fin}\,r \to \mathrm{Fin}\,d$ ($r > 0$) by $k$ positions. -/
 def shiftWord {d r : ℕ} (hr : 0 < r) (k : ℕ) (w : Fin r → Fin d) : Fin r → Fin d :=
-  fun i ↦ w ⟨(i.1 + k) % r, Nat.mod_lt _ hr⟩
+  fun i ↦ w ⟨(i.val + k) % r, Nat.mod_lt _ hr⟩
 
 /-- Unfolding lemma for `FreeGroup.shiftWord`. -/
 theorem shiftWord_def {d r : ℕ} (hr : 0 < r) (k : ℕ) (w : Fin r → Fin d) :
-    shiftWord hr k w = fun i ↦ w ⟨(i.1 + k) % r, Nat.mod_lt _ hr⟩ := by rfl
+    shiftWord hr k w = fun i ↦ w ⟨(i.val + k) % r, Nat.mod_lt _ hr⟩ := by rfl
 
 /-- Coordinatewise evaluation of a cyclic word shift `FreeGroup.shiftWord`. -/
 @[simp, grind =]
 theorem shiftWord_apply {d r : ℕ} (hr : 0 < r) (k : ℕ) (w : Fin r → Fin d) (i : Fin r) :
-    shiftWord hr k w i = w ⟨(i.1 + k) % r, Nat.mod_lt _ hr⟩ := by rfl
+    shiftWord hr k w i = w ⟨(i.val + k) % r, Nat.mod_lt _ hr⟩ := by rfl
 
 /-- Shifting a word by `0` positions leaves it unchanged. -/
 @[simp, grind =]
 theorem shiftWord_zero {d r : ℕ} (hr : 0 < r) (w : Fin r → Fin d) :
     shiftWord hr 0 w = w := by
   ext i
-  simp [shiftWord, Nat.mod_eq_of_lt i.2]
+  simp [shiftWord, Nat.mod_eq_of_lt i.isLt]
 
 /-- Composition of cyclic word shifts adds shift amounts. -/
 theorem shiftWord_shiftWord {d r : ℕ} (hr : 0 < r) (a b : ℕ) (w : Fin r → Fin d) :
@@ -125,7 +125,7 @@ theorem shiftWord_shiftWord {d r : ℕ} (hr : 0 < r) (a b : ℕ) (w : Fin r → 
 theorem shiftWord_self {d r : ℕ} (hr : 0 < r) (w : Fin r → Fin d) :
     shiftWord hr r w = w := by
   ext i
-  simp [shiftWord, Nat.mod_eq_of_lt i.2]
+  simp [shiftWord, Nat.mod_eq_of_lt i.isLt]
 
 /-- Cyclic word shift depends only on the shift amount modulo the word length $r$. -/
 theorem shiftWord_mod {d r : ℕ} (hr : 0 < r) (k : ℕ) (w : Fin r → Fin d) :
@@ -244,24 +244,24 @@ over $\mathrm{Fin}\,d$ equals $d^a$. -/
 theorem card_periodicWords {d r a : ℕ} (hr : 0 < r) (ha : 0 < a) (hdvd : a ∣ r) :
     (periodicWords d hr a).card = d ^ a := by
   have ha_le : a ≤ r := Nat.le_of_dvd hr hdvd
-  let extW : (Fin a → Fin d) → (Fin r → Fin d) := fun u i ↦ u ⟨i.1 % a, Nat.mod_lt _ ha⟩
+  let extW : (Fin a → Fin d) → (Fin r → Fin d) := fun u i ↦ u ⟨i.val % a, Nat.mod_lt _ ha⟩
   have hbij : (periodicWords d hr a).card = (Finset.univ : Finset (Fin a → Fin d)).card := by
-    refine Finset.card_bij (fun w _ j ↦ w ⟨j.1, lt_of_lt_of_le j.2 ha_le⟩)
+    refine Finset.card_bij (fun w _ j ↦ w ⟨j.val, lt_of_lt_of_le j.isLt ha_le⟩)
       (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
     · intro w₁ hw₁ w₂ hw₂ h
       rw [mem_periodicWords] at hw₁ hw₂
       funext i
-      have hi1 := shiftWord_mul_of_eq hr hw₁ (i.1 / a)
-      have hi2 := shiftWord_mul_of_eq hr hw₂ (i.1 / a)
-      have hrem : (i.1 % a + a * (i.1 / a)) % r = i.1 := by
-        rw [Nat.mod_add_div, Nat.mod_eq_of_lt i.2]
-      have h1 := congrFun hi1 ⟨i.1 % a, lt_of_lt_of_le (Nat.mod_lt _ ha) ha_le⟩
-      have h2 := congrFun hi2 ⟨i.1 % a, lt_of_lt_of_le (Nat.mod_lt _ ha) ha_le⟩
+      have hi1 := shiftWord_mul_of_eq hr hw₁ (i.val / a)
+      have hi2 := shiftWord_mul_of_eq hr hw₂ (i.val / a)
+      have hrem : (i.val % a + a * (i.val / a)) % r = i.val := by
+        rw [Nat.mod_add_div, Nat.mod_eq_of_lt i.isLt]
+      have h1 := congrFun hi1 ⟨i.val % a, lt_of_lt_of_le (Nat.mod_lt _ ha) ha_le⟩
+      have h2 := congrFun hi2 ⟨i.val % a, lt_of_lt_of_le (Nat.mod_lt _ ha) ha_le⟩
       simp only [shiftWord_apply, hrem] at h1 h2
-      exact h1.trans ((congrFun h ⟨i.1 % a, Nat.mod_lt _ ha⟩).trans h2.symm)
+      exact h1.trans ((congrFun h ⟨i.val % a, Nat.mod_lt _ ha⟩).trans h2.symm)
     · intro u _
       refine ⟨extW u, (mem_periodicWords hr _).mpr (funext fun i ↦ ?_),
-        funext fun j ↦ congrArg u (Fin.ext (Nat.mod_eq_of_lt j.2))⟩
+        funext fun j ↦ congrArg u (Fin.ext (Nat.mod_eq_of_lt j.isLt))⟩
       refine congrArg u (Fin.ext ?_)
       dsimp [extW]
       rw [Nat.mod_mod_of_dvd _ hdvd, Nat.add_mod_right]
@@ -305,26 +305,26 @@ theorem wittSum_nonneg (d r : ℕ) : 0 ≤ wittSum d r := by
 
 private theorem shiftWord_injective_of_mem_aperiodicWords {d r : ℕ} (hr : 0 < r)
     {w : Fin r → Fin d} (hw : w ∈ aperiodicWords d hr r) :
-    Function.Injective fun k : Fin r ↦ shiftWord hr k.1 w := by
+    Function.Injective fun k : Fin r ↦ shiftWord hr k.val w := by
   rw [mem_aperiodicWords] at hw
   intro j k hjk
   ext
   by_contra hne
-  wlog hlt : j.1 < k.1 generalizing j k
+  wlog hlt : j.val < k.val generalizing j k
   · exact this hjk.symm (Ne.symm hne) (Nat.lt_of_le_of_ne (Nat.le_of_not_lt hlt) (Ne.symm hne))
-  have h1 := congrArg (shiftWord hr (r - j.1)) hjk
-  rw [shiftWord_shiftWord, Nat.sub_add_cancel (Nat.le_of_lt j.2), shiftWord_self,
+  have h1 := congrArg (shiftWord hr (r - j.val)) hjk
+  rw [shiftWord_shiftWord, Nat.sub_add_cancel (Nat.le_of_lt j.isLt), shiftWord_self,
     shiftWord_shiftWord] at h1
-  have hdvd : minPeriod hr w ∣ r - j.1 + k.1 := (minPeriod_dvd_iff hr w _).mpr h1.symm
-  have hsub : r - j.1 + k.1 = r + (k.1 - j.1) := by omega
+  have hdvd : minPeriod hr w ∣ r - j.val + k.val := (minPeriod_dvd_iff hr w _).mpr h1.symm
+  have hsub : r - j.val + k.val = r + (k.val - j.val) := by omega
   rw [hw, hsub, Nat.dvd_add_self_left] at hdvd
-  have hle : r ≤ k.1 - j.1 := Nat.le_of_dvd (by omega) hdvd
+  have hle : r ≤ k.val - j.val := Nat.le_of_dvd (by omega) hdvd
   omega
 
 private theorem dvd_card_of_subset_aperiodicWords {d r : ℕ} (hr : 0 < r) :
     ∀ m : ℕ, ∀ s : Finset (Fin r → Fin d), s.card = m →
       s ⊆ aperiodicWords d hr r →
-      (∀ w ∈ s, ∀ k : Fin r, shiftWord hr k.1 w ∈ s) → r ∣ s.card := by
+      (∀ w ∈ s, ∀ k : Fin r, shiftWord hr k.val w ∈ s) → r ∣ s.card := by
   classical
   intro m
   induction m using Nat.strongRecOn with
@@ -332,7 +332,7 @@ private theorem dvd_card_of_subset_aperiodicWords {d r : ℕ} (hr : 0 < r) :
     intro s hcard hsub hclosed
     rcases s.eq_empty_or_nonempty with rfl | ⟨w, hw⟩
     · simp
-    · let orb : Finset (Fin r → Fin d) := Finset.univ.image fun k : Fin r ↦ shiftWord hr k.1 w
+    · let orb : Finset (Fin r → Fin d) := Finset.univ.image fun k : Fin r ↦ shiftWord hr k.val w
       have horb_sub : orb ⊆ s := by
         intro u hu
         rcases Finset.mem_image.mp hu with ⟨k, _, rfl⟩
@@ -344,15 +344,15 @@ private theorem dvd_card_of_subset_aperiodicWords {d r : ℕ} (hr : 0 < r) :
       have hsdiff_card : (s \ orb).card < m := by
         have := Finset.card_sdiff_add_card_eq_card horb_sub
         omega
-      have hsdiff_closed : ∀ u ∈ s \ orb, ∀ k : Fin r, shiftWord hr k.1 u ∈ s \ orb := by
+      have hsdiff_closed : ∀ u ∈ s \ orb, ∀ k : Fin r, shiftWord hr k.val u ∈ s \ orb := by
         intro u hu k
         rw [Finset.mem_sdiff] at hu ⊢
         refine ⟨hclosed u hu.1 k, fun hmem ↦ hu.2 ?_⟩
         rcases Finset.mem_image.mp hmem with ⟨j, _, hj⟩
-        have h1 := congrArg (shiftWord hr (r - k.1 % r)) hj
+        have h1 := congrArg (shiftWord hr (r - k.val % r)) hj
         rw [shiftWord_sub_mod, shiftWord_shiftWord, ← shiftWord_mod] at h1
         exact h1 ▸ Finset.mem_image.mpr
-          ⟨⟨(r - k.1 % r + j.1) % r, Nat.mod_lt _ hr⟩, Finset.mem_univ _, rfl⟩
+          ⟨⟨(r - k.val % r + j.val) % r, Nat.mod_lt _ hr⟩, Finset.mem_univ _, rfl⟩
       rw [← Finset.card_sdiff_add_card_eq_card horb_sub, horb_card]
       exact dvd_add
         (ih (s \ orb).card hsdiff_card (s \ orb) rfl (Finset.sdiff_subset.trans hsub) hsdiff_closed)
@@ -419,7 +419,7 @@ theorem wittNecklace_mono {m n : ℕ} (hmn : m ≤ n) (r : ℕ) :
 $1 \le M_r(d)$. -/
 theorem one_le_wittNecklace {d r : ℕ} (hd : 2 ≤ d) (hr : 1 ≤ r) : 1 ≤ wittNecklace d r := by
   classical
-  let w₀ : Fin r → Fin d := fun i ↦ if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  let w₀ : Fin r → Fin d := fun i ↦ if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
   have hw₀ : w₀ ∈ aperiodicWords d hr r := by
     rw [mem_aperiodicWords]
     refine Nat.le_antisymm (minPeriod_le_self hr w₀) ?_
@@ -429,7 +429,7 @@ theorem one_le_wittNecklace {d r : ℕ} (hd : 2 ≤ d) (hr : 1 ≤ r) : 1 ≤ wi
     have hmod : (0 + minPeriod hr w₀) % r = minPeriod hr w₀ := by
       rw [Nat.zero_add, Nat.mod_eq_of_lt (Nat.lt_of_not_ge hge)]
     simp only [shiftWord_apply, w₀, hmod, hp_pos.ne', ↓reduceIte, Fin.mk.injEq, zero_ne_one] at h0
-  let orb : Finset (Fin r → Fin d) := Finset.univ.image fun k : Fin r ↦ shiftWord hr k.1 w₀
+  let orb : Finset (Fin r → Fin d) := Finset.univ.image fun k : Fin r ↦ shiftWord hr k.val w₀
   have horb_sub : orb ⊆ aperiodicWords d hr r := by
     intro u hu
     rcases Finset.mem_image.mp hu with ⟨k, _, rfl⟩

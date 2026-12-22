@@ -161,7 +161,7 @@ theorem IsChartHausdorffMeasureZero.biUnion {ι : Type*} {t : Set ι} (ht : t.Co
     IsChartHausdorffMeasureZero I s (⋃ i ∈ t, S i) := by
   have := ht.to_subtype
   rw [biUnion_eq_iUnion]
-  exact IsChartHausdorffMeasureZero.iUnion fun i ↦ hS i i.2
+  exact IsChartHausdorffMeasureZero.iUnion fun i ↦ hS i i.property
 
 /-- Increasing the Hausdorff exponent preserves chartwise Hausdorff measure zero. -/
 theorem IsChartHausdorffMeasureZero.of_le {s t : ℝ} (hst : s ≤ t) {S : Set M}
@@ -344,8 +344,8 @@ theorem hausdorffMeasure_image_eq_zero_of_contDiffOn {E F : Type*}
     (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) (hAU : A ⊆ U) (hA : μH[s] A = 0) :
     μH[s] (f '' A) = 0 := by
   rcases le_or_gt 0 s with hs | hs
-  · have hloc : ∀ x : U, ∃ K : ℝ≥0, ∃ t ∈ 𝓝 x.1, LipschitzOnWith K f t :=
-      fun x ↦ (hf.contDiffAt (hU.mem_nhds x.2)).exists_lipschitzOnWith
+  · have hloc : ∀ x : U, ∃ K : ℝ≥0, ∃ t ∈ 𝓝 x.val, LipschitzOnWith K f t :=
+      fun x ↦ (hf.contDiffAt (hU.mem_nhds x.property)).exists_lipschitzOnWith
     choose K t ht hlip using hloc
     obtain ⟨c, hcc, hcov⟩ := TopologicalSpace.isOpen_iUnion_countable
       (fun x : U ↦ interior (t x)) fun _ ↦ isOpen_interior
@@ -359,10 +359,10 @@ theorem hausdorffMeasure_image_eq_zero_of_contDiffOn {E F : Type*}
     rw [hAeq, image_iUnion₂, biUnion_eq_iUnion]
     have := hcc.to_subtype
     refine measure_iUnion_null fun x ↦ ?_
-    have hsub : LipschitzOnWith (K x.1) f (A ∩ interior (t x.1)) :=
-      (hlip x.1).mono (inter_subset_right.trans interior_subset)
+    have hsub : LipschitzOnWith (K x.val) f (A ∩ interior (t x.val)) :=
+      (hlip x.val).mono (inter_subset_right.trans interior_subset)
     have hle := hsub.hausdorffMeasure_image_le hs
-    have hA0 : μH[s] (A ∩ interior (t x.1)) = 0 := measure_mono_null inter_subset_left hA
+    have hA0 : μH[s] (A ∩ interior (t x.val)) = 0 := measure_mono_null inter_subset_left hA
     rw [hA0, mul_zero] at hle
     exact nonpos_iff_eq_zero.1 hle
   · have hA0 : μH[0] A = 0 :=
@@ -483,7 +483,7 @@ measure zero. -/
 theorem not_isChartHausdorffMeasureZero_zero_singleton_real :
     ¬ IsChartHausdorffMeasureZero 𝓘(ℝ) 0 ({0} : Set ℝ) := by
   rw [isChartHausdorffMeasureZero_zero_iff]
-  exact Set.singleton_ne_empty 0
+  exact (Set.singleton_nonempty 0).ne_empty
 
 /-- The chartwise Hausdorff dimension of `{0} ⊆ ℝ` is `0`. -/
 theorem manifoldDimH_singleton_real :

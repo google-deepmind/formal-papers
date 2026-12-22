@@ -417,11 +417,11 @@ private lemma exists_fin_partition_of_union_components {L : ℕ} (K : Fin L → 
     by_cases hBne : B.Nonempty
     · obtain ⟨b₀, hb₀⟩ := hBne
       let eB := B.equivFin
-      refine ⟨fun i ↦ if h : i.1 < B.card then (eB.symm ⟨i.1, h⟩).1 else b₀,
+      refine ⟨fun i ↦ if h : i.val < B.card then (eB.symm ⟨i.val, h⟩).val else b₀,
         fun b hb ↦ ?_⟩
       let j : Fin B.card := eB ⟨b, hb⟩
-      refine ⟨⟨j.1, j.2.trans_le hB_card⟩, ?_⟩
-      simp only [j.2, ↓reduceDIte]
+      refine ⟨⟨j.val, j.isLt.trans_le hB_card⟩, ?_⟩
+      simp only [j.isLt, ↓reduceDIte]
       exact congrArg Subtype.val (eB.symm_apply_apply ⟨b, hb⟩)
     · rw [Finset.not_nonempty_iff_eq_empty] at hBne
       exact ⟨fun _ ↦ 0, fun b hb ↦ by simp [hBne] at hb⟩

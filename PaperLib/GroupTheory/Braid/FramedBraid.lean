@@ -62,22 +62,22 @@ section PrefixAndShiftInclusions
 
 /-- Shifted strand inclusion `BraidGroup m →* BraidGroup n` (`d + m ≤ n`). -/
 def shiftIncl (d m n : ℕ) (h : d + m ≤ n) : BraidGroup m →* BraidGroup n :=
-  lift (fun i : Fin (m - 1) ↦ sigma ⟨d + i.1, by omega⟩)
+  lift (fun i : Fin (m - 1) ↦ sigma ⟨d + i.val, by omega⟩)
     (fun _ ↦ sigma_mul_sigma_comm (by simp; omega)) (fun _ ↦ sigma_braid (by simp; omega))
 
 /-- `shiftIncl d m n h` maps each elementary generator `sigma i` to `sigma ⟨d + i.1, _⟩`. -/
 @[simp, grind =] theorem shiftIncl_sigma {d m n : ℕ} (h : d + m ≤ n) (i : Fin (m - 1)) :
-    shiftIncl d m n h (sigma i) = sigma ⟨d + i.1, by omega⟩ := by rw [shiftIncl, lift_sigma]
+    shiftIncl d m n h (sigma i) = sigma ⟨d + i.val, by omega⟩ := by rw [shiftIncl, lift_sigma]
 
 /-- `permHom n (shiftIncl d m n h b)` acts by `permHom m b` shifted by `d` and fixes outside. -/
 theorem permHom_shiftIncl {d m n : ℕ} (h : d + m ≤ n) (b : BraidGroup m) (x : Fin n) :
     permHom n (shiftIncl d m n h b) x =
-      if hx : d ≤ x.1 ∧ x.1 < d + m then ⟨d + (permHom m b ⟨x.1 - d, by omega⟩).1, by omega⟩
+      if hx : d ≤ x.val ∧ x.val < d + m then ⟨d + (permHom m b ⟨x.val - d, by omega⟩).val, by omega⟩
       else x := by
   induction b using sigma_induction_on generalizing x with
   | sigma i =>
     have hi := i.isLt; apply Fin.ext; rw [shiftIncl_sigma, permHom_sigma, val_transposition_apply]
-    by_cases hx : d ≤ x.1 ∧ x.1 < d + m
+    by_cases hx : d ≤ x.val ∧ x.val < d + m
     · simp only [dite_eq_left_of_eq_true (eq_true hx), permHom_sigma]
       rw [val_transposition_apply]; dsimp only; split_ifs <;> omega
     · rw [dite_eq_right_of_eq_false (eq_false hx)]; dsimp only; split_ifs <;> omega
@@ -86,25 +86,25 @@ theorem permHom_shiftIncl {d m n : ℕ} (h : d + m ≤ n) (b : BraidGroup m) (x 
     split_ifs <;> [dsimp only; rfl]; omega
   | mul b₁ b₂ ih₁ ih₂ =>
     rw [map_mul, map_mul, Equiv.Perm.mul_apply, ih₂]
-    by_cases hx : d ≤ x.1 ∧ x.1 < d + m
+    by_cases hx : d ≤ x.val ∧ x.val < d + m
     · simp only [dite_eq_left_of_eq_true (eq_true hx)]; rw [ih₁]
-      have hlt := (permHom m b₂ ⟨x.1 - d, by omega⟩).isLt
-      have h1 : d ≤ d + (permHom m b₂ ⟨x.1 - d, by omega⟩).1 ∧
-          d + (permHom m b₂ ⟨x.1 - d, by omega⟩).1 < d + m := by omega
+      have hlt := (permHom m b₂ ⟨x.val - d, by omega⟩).isLt
+      have h1 : d ≤ d + (permHom m b₂ ⟨x.val - d, by omega⟩).val ∧
+          d + (permHom m b₂ ⟨x.val - d, by omega⟩).val < d + m := by omega
       simp only [dite_eq_left_of_eq_true (eq_true h1), Nat.add_sub_cancel_left, map_mul,
         Equiv.Perm.mul_apply]
     · simp only [dite_eq_right_of_eq_false (eq_false hx)]
       rw [ih₁, dite_eq_right_of_eq_false (eq_false hx)]
   | inv b ih =>
     rw [map_inv, map_inv]; refine (permHom n (shiftIncl d m n h b)).injective ?_
-    rw [perm_apply_inv, ih]; by_cases hx : d ≤ x.1 ∧ x.1 < d + m
+    rw [perm_apply_inv, ih]; by_cases hx : d ≤ x.val ∧ x.val < d + m
     · simp only [dite_eq_left_of_eq_true (eq_true hx)]
-      have hlt := (permHom m b⁻¹ ⟨x.1 - d, by omega⟩).isLt
-      have h1 : d ≤ d + (permHom m b⁻¹ ⟨x.1 - d, by omega⟩).1 ∧
-          d + (permHom m b⁻¹ ⟨x.1 - d, by omega⟩).1 < d + m := by omega
+      have hlt := (permHom m b⁻¹ ⟨x.val - d, by omega⟩).isLt
+      have h1 : d ≤ d + (permHom m b⁻¹ ⟨x.val - d, by omega⟩).val ∧
+          d + (permHom m b⁻¹ ⟨x.val - d, by omega⟩).val < d + m := by omega
       rw [dite_eq_left_of_eq_true (eq_true h1)]
       exact Fin.ext (by
-        have hpa := congrArg Fin.val (perm_apply_inv (permHom m b) ⟨x.1 - d, by omega⟩)
+        have hpa := congrArg Fin.val (perm_apply_inv (permHom m b) ⟨x.val - d, by omega⟩)
         simp only [Nat.add_sub_cancel_left, map_inv, Fin.eta] at hpa ⊢; omega)
     · simp only [dite_eq_right_of_eq_false (eq_false hx)]
 
@@ -121,7 +121,7 @@ def prefixIncl (m n : ℕ) (h : m ≤ n) : BraidGroup m →* BraidGroup n := shi
 
 /-- `prefixIncl m n h` maps each elementary generator `sigma i` to `sigma ⟨i.1, _⟩`. -/
 @[simp, grind =] theorem prefixIncl_sigma {m n : ℕ} (h : m ≤ n) (i : Fin (m - 1)) :
-    prefixIncl m n h (sigma i) = sigma ⟨i.1, by omega⟩ := by
+    prefixIncl m n h (sigma i) = sigma ⟨i.val, by omega⟩ := by
   rw [prefixIncl, shiftIncl_sigma]; exact congrArg sigma (Fin.ext (Nat.zero_add _))
 
 /-- Prefix inclusion at equal strand counts is the identity homomorphism. -/
@@ -175,7 +175,7 @@ theorem prefixIncl_fullTwist {m n : ℕ} (h : m ≤ n) :
 /-- `permHom n (prefixIncl m n h b)` acts as `permHom m b` on `< m` and fixes `≥ m`. -/
 theorem permHom_prefixIncl {m n : ℕ} (h : m ≤ n) (b : BraidGroup m) (x : Fin n) :
     permHom n (prefixIncl m n h b) x =
-      if hx : x.1 < m then ⟨(permHom m b ⟨x.1, hx⟩).1, by omega⟩ else x := by
+      if hx : x.val < m then ⟨(permHom m b ⟨x.val, hx⟩).val, by omega⟩ else x := by
   rw [prefixIncl, permHom_shiftIncl]; simp only [Nat.zero_le, true_and, zero_add, Nat.sub_zero]
 
 /-- `prefixIncl m n h` preserves membership in the pure braid subgroup. -/
@@ -324,20 +324,21 @@ theorem braid_blockLantern {m n : ℕ} (h : m + 2 ≤ n) :
 
 /-- **Braid `r`-Petal Daisy Relation** in `BraidGroup (r + 1)`. -/
 theorem braid_daisy (r : ℕ) :
-    (List.ofFn (fun k : Fin r ↦ pureBraidGen (0 : Fin (r + 1)) ⟨r - k.1, by omega⟩
+    (List.ofFn (fun k : Fin r ↦ pureBraidGen (0 : Fin (r + 1)) ⟨r - k.val, by omega⟩
       (Fin.lt_def.mpr (by dsimp; omega)))).prod *
       shiftIncl 1 r (r + 1) (by omega) (fullTwist r) = fullTwist (r + 1) := by
   have hprod : ∀ (m : ℕ) (hm : m < r + 1),
-      (List.ofFn (fun k : Fin m ↦ pureBraidGen (0 : Fin (r + 1)) ⟨m - k.1, by omega⟩
+      (List.ofFn (fun k : Fin m ↦ pureBraidGen (0 : Fin (r + 1)) ⟨m - k.val, by omega⟩
         (Fin.lt_def.mpr (by dsimp; omega)))).prod =
         ascSweep (r + 1) 0 m * descSweep (r + 1) 0 m := fun m ↦ by
     induction m with
     | zero => intro _; simp
     | succ m ih =>
       intro hm; rw [List.ofFn_succ, List.prod_cons,
-        show List.ofFn (fun k : Fin m ↦ pureBraidGen (0 : Fin (r + 1)) ⟨m + 1 - k.succ.1, by omega⟩
+        show List.ofFn (fun k : Fin m ↦ pureBraidGen (0 : Fin (r + 1)) ⟨m +
+            1 - k.succ.val, by omega⟩
           (Fin.lt_def.mpr (by dsimp; omega))) = List.ofFn (fun k : Fin m ↦
-          pureBraidGen (0 : Fin (r + 1)) ⟨m - k.1, by omega⟩ (Fin.lt_def.mpr (by dsimp; omega)))
+          pureBraidGen (0 : Fin (r + 1)) ⟨m - k.val, by omega⟩ (Fin.lt_def.mpr (by dsimp; omega)))
           from congrArg List.ofFn <| funext fun k ↦ by simp only [Fin.val_succ,
             Nat.succ_sub_succ_eq_sub],
         ih (by omega), pureBraidGen_def, ascSweep_succ, descSweep_succ, zero_add,
@@ -422,7 +423,7 @@ def bdyTwist (n : ℕ) (j : Fin n) : FramedBraid n :=
 
 /-- Standard positive Dehn twist on the first `m` strands in `FramedBraid n` (`m ≤ n`). -/
 def stdTwist (n m : ℕ) (h : m ≤ n) : FramedBraid n :=
-  ⟨fun i ↦ if i.1 < m then ofAdd 1 else 1, prefixFullTwist n m h⟩
+  ⟨fun i ↦ if i.val < m then ofAdd 1 else 1, prefixFullTwist n m h⟩
 
 /-- Adjacent pair twist on strands `j` and `j + 1` in `FramedBraid n` (`j + 1 < n`). -/
 def pairTwist (n j : ℕ) (hj : j + 1 < n) : FramedBraid n :=
@@ -450,7 +451,7 @@ instance instNormalFramedPureBraid (n : ℕ) : (FramedPureBraid n).Normal :=
 
 /-- Framing coordinate of `stdTwist n m h` at strand `i`. -/
 @[simp, grind =] theorem stdTwist_left (n m : ℕ) (h : m ≤ n) (i : Fin n) :
-    (stdTwist n m h).left i = if i.1 < m then ofAdd 1 else 1 := (rfl)
+    (stdTwist n m h).left i = if i.val < m then ofAdd 1 else 1 := (rfl)
 
 /-- Braid coordinate of `stdTwist n m h` is `prefixFullTwist n m h`. -/
 @[simp, grind =] theorem stdTwist_right (n m : ℕ) (h : m ≤ n) :
@@ -476,7 +477,7 @@ theorem framedPure_mul_left {n : ℕ} {x y : FramedBraid n} (hx : x ∈ FramedPu
 
 /-- Framing coordinate of `pairTwist n j hj` at strand `i`. -/
 @[simp, grind =] theorem pairTwist_left (n j : ℕ) (hj : j + 1 < n) (i : Fin n) :
-    (pairTwist n j hj).left i = if i.1 = j ∨ i.1 = j + 1 then ofAdd 1 else 1 := by
+    (pairTwist n j hj).left i = if i.val = j ∨ i.val = j + 1 then ofAdd 1 else 1 := by
   apply Multiplicative.toAdd.injective
   rw [pairTwist, framedPure_mul_left (Subgroup.mul_mem _ (bdyTwist_mem_pure _ _)
     (bdyTwist_mem_pure _ _)), framedPure_mul_left (bdyTwist_mem_pure _ _)]
@@ -563,11 +564,11 @@ theorem commute_stdTwist_stdTwist {n m₁ m₂ : ℕ} (h₁ : m₁ ≤ n) (h₂ 
 /-- Elementary crossings wholly inside `{0, …, m - 1}` or wholly outside `{0, …, m - 1}` commute
 with `stdTwist n m hm`. -/
 theorem commute_framedBraidOfBraid_sigma_stdTwist {n m : ℕ} (hm : m ≤ n) (i : Fin (n - 1))
-    (hi : i.1 + 1 < m ∨ m ≤ i.1) :
+    (hi : i.val + 1 < m ∨ m ≤ i.val) :
     Commute (framedBraidOfBraid n (sigma i)) (stdTwist n m hm) := by
   have hcomm_b : Commute (sigma i) (prefixFullTwist n m hm) := by
     rcases hi with hlt | hge
-    · have hs : sigma i = prefixIncl m n hm (sigma ⟨i.1, by omega⟩) := by
+    · have hs : sigma i = prefixIncl m n hm (sigma ⟨i.val, by omega⟩) := by
         rw [prefixIncl_sigma]
       rw [hs, prefixFullTwist_def]
       exact (commute_fullTwist m _).symm.map (prefixIncl m n hm)
@@ -703,15 +704,15 @@ theorem framingSum_def (n : ℕ) (x : FramedBraid n) :
     framingSum n (stdTwist n m h) = ofAdd (m : ℤ) := by
   apply Multiplicative.toAdd.injective
   rw [framingSum_def, toAdd_prod, toAdd_ofAdd]
-  have hsum : ∀ i : Fin n, toAdd ((stdTwist n m h).left i) = if i.1 < m then (1 : ℤ) else 0 :=
+  have hsum : ∀ i : Fin n, toAdd ((stdTwist n m h).left i) = if i.val < m then (1 : ℤ) else 0 :=
     fun i ↦ by simp only [stdTwist_left]; split_ifs <;> simp
   simp_rw [hsum, Finset.sum_boole]
-  have hcard : (Finset.univ.filter (fun i : Fin n ↦ i.1 < m)).card = m := by
+  have hcard : (Finset.univ.filter (fun i : Fin n ↦ i.val < m)).card = m := by
     simpa using Finset.card_bij
-      (s := Finset.univ.filter (fun i : Fin n ↦ i.1 < m)) (t := (Finset.univ : Finset (Fin m)))
-      (fun (i : Fin n) hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩) (fun _ _ ↦ Finset.mem_univ _)
+      (s := Finset.univ.filter (fun i : Fin n ↦ i.val < m)) (t := (Finset.univ : Finset (Fin m)))
+      (fun (i : Fin n) hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h12 ↦ Fin.ext (by simpa [Fin.ext_iff] using h12))
-      (fun b _ ↦ ⟨⟨b.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.isLt⟩, rfl⟩)
+      (fun b _ ↦ ⟨⟨b.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.isLt⟩, rfl⟩)
   simp [hcard]
 
 /-- Total framing sum is invariant under conjugation in `FramedBraid n`. -/
@@ -831,7 +832,7 @@ theorem isPositiveDehnTwist_framedPurePairGen {n : ℕ} (i j : Fin n) (hij : i <
         Equiv.Perm.mul_apply, permHom_sigma,
         show transposition (n := n) ⟨a + l, by omega⟩ ⟨a + (l + 1), h⟩ = ⟨a + l, by omega⟩ from
           Fin.ext (by rw [val_transposition_apply]; dsimp; split_ifs <;> omega), ih (by omega)]
-  have hasc_gt : ∀ (a l : ℕ) (x : Fin n), a + l < x.1 → permHom n (ascSweep n a l) x = x :=
+  have hasc_gt : ∀ (a l : ℕ) (x : Fin n), a + l < x.val → permHom n (ascSweep n a l) x = x :=
     fun a l ↦ by
     induction l with
     | zero => intros; simp
@@ -843,25 +844,25 @@ theorem isPositiveDehnTwist_framedPurePairGen {n : ℕ} (i j : Fin n) (hij : i <
           exact Fin.ext (by rw [val_transposition_apply]; dsimp; split_ifs <;> omega)
         · rw [sigmaNat_of_le (Nat.le_of_not_lt hlt), map_one, Equiv.Perm.one_apply]
       rw [hfix, ih x (by omega)]
-  set a : BraidGroup n := ascSweep n i.1 (j.1 - 1 - i.1)
-  have hj1 : j.1 - 1 + 1 < n := by have := j.isLt; omega
-  have h1 : permHom n a ⟨j.1 - 1, by omega⟩ = i := by
-    rw [show (⟨j.1 - 1, by omega⟩ : Fin n) = ⟨i.1 + (j.1 - 1 - i.1), by omega⟩ from
+  set a : BraidGroup n := ascSweep n i.val (j.val - 1 - i.val)
+  have hj1 : j.val - 1 + 1 < n := by have := j.isLt; omega
+  have h1 : permHom n a ⟨j.val - 1, by omega⟩ = i := by
+    rw [show (⟨j.val - 1, by omega⟩ : Fin n) = ⟨i.val + (j.val - 1 - i.val), by omega⟩ from
       Fin.ext (by simp; omega), hasc_end]
-  have h2 : permHom n a j = j := hasc_gt i.1 (j.1 - 1 - i.1) j (by omega)
-  have heq : framedBraidOfBraid n a * pairTwist n (j.1 - 1) hj1 * (framedBraidOfBraid n a)⁻¹ =
+  have h2 : permHom n a j = j := hasc_gt i.val (j.val - 1 - i.val) j (by omega)
+  have heq : framedBraidOfBraid n a * pairTwist n (j.val - 1) hj1 * (framedBraidOfBraid n a)⁻¹ =
       framedPurePairGen n i j hij := by
     rw [pairTwist, framedPurePairGen,
-      show (⟨j.1 - 1 + 1, hj1⟩ : Fin n) = j from Fin.ext (by simp; omega),
+      show (⟨j.val - 1 + 1, hj1⟩ : Fin n) = j from Fin.ext (by simp; omega),
       conj_pair, h1, h2, ← pureBraidGen_def]
   rw [← heq]; exact isPositiveDehnTwist_conj (isPositiveDehnTwist_pairTwist hj1) _
 
 /-- Shifted standard positive Dehn twist on strands `d, …, d + m - 1` (`d + m ≤ n`). -/
 def shiftStdTwist (n d m : ℕ) (h : d + m ≤ n) : FramedBraid n :=
-  ⟨fun i ↦ if d ≤ i.1 ∧ i.1 < d + m then ofAdd 1 else 1, shiftIncl d m n h (fullTwist m)⟩
+  ⟨fun i ↦ if d ≤ i.val ∧ i.val < d + m then ofAdd 1 else 1, shiftIncl d m n h (fullTwist m)⟩
 
 @[simp] private lemma shiftStdTwist_left (n d m : ℕ) (h : d + m ≤ n) (i : Fin n) :
-    (shiftStdTwist n d m h).left i = if d ≤ i.1 ∧ i.1 < d + m then ofAdd 1 else 1 := rfl
+    (shiftStdTwist n d m h).left i = if d ≤ i.val ∧ i.val < d + m then ofAdd 1 else 1 := rfl
 
 @[simp] private lemma shiftStdTwist_right (n d m : ℕ) (h : d + m ≤ n) :
     (shiftStdTwist n d m h).right = shiftIncl d m n h (fullTwist m) := rfl
@@ -876,7 +877,7 @@ theorem isPositiveDehnTwist_shiftStdTwist {n d m : ℕ} (hm1 : 1 ≤ m) (h : d +
     IsPositiveDehnTwist (shiftStdTwist n d m h) := by
   have hdesc_perm : ∀ (d' k : ℕ), d' + k < n → ∀ (x : Fin n),
       (permHom n (descSweep n d' k) x : ℕ) =
-        if x.1 = d' then d' + k else if d' < x.1 ∧ x.1 ≤ d' + k then x.1 - 1 else x.1 :=
+        if x.val = d' then d' + k else if d' < x.val ∧ x.val ≤ d' + k then x.val - 1 else x.val :=
     fun d' k ↦ by
     induction k with
     | zero => intro _ x; simp only [descSweep_zero, map_one, Equiv.Perm.one_apply, add_zero]
@@ -897,12 +898,12 @@ theorem isPositiveDehnTwist_shiftStdTwist {n d m : ℕ} (hm1 : 1 ≤ m) (h : d +
           shiftIncl (d + 1) m n h := hom_ext fun i ↦ by
         simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv,
           shiftIncl_sigma]
-        have hs := sigmaNat_mul_descSweep_slide (n := n) (i := d) (k := i.1) (len := m)
+        have hs := sigmaNat_mul_descSweep_slide (n := n) (i := d) (k := i.val) (len := m)
           (by have := i.isLt; omega) (by omega)
         rw [sigmaNat_eq_sigma (by have := i.isLt; omega),
           sigmaNat_eq_sigma (by have := i.isLt; omega),
-          show (⟨d + i.1 + 1, by have := i.isLt; omega⟩ : Fin (n - 1)) =
-            ⟨d + 1 + i.1, by have := i.isLt; omega⟩ from Fin.ext (by simp; omega)] at hs
+          show (⟨d + i.val + 1, by have := i.isLt; omega⟩ : Fin (n - 1)) =
+            ⟨d + 1 + i.val, by have := i.isLt; omega⟩ from Fin.ext (by simp; omega)] at hs
         rw [mul_assoc, hs, inv_mul_cancel_left]
       simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv] using
         DFunLike.congr_fun hhom (fullTwist m)
@@ -931,12 +932,12 @@ private lemma list_prod_framedPure {n : ℕ} (L : List (FramedBraid n))
 
 /-- **Framed `r`-Petal Daisy Relation** in `FramedBraid (r + 1)` (`1 ≤ r`). -/
 theorem framed_daisy {r : ℕ} (hr : 1 ≤ r) :
-    (List.ofFn (fun k : Fin r ↦ framedPurePairGen (r + 1) 0 ⟨r - k.1, by omega⟩
+    (List.ofFn (fun k : Fin r ↦ framedPurePairGen (r + 1) 0 ⟨r - k.val, by omega⟩
       (Fin.lt_def.mpr (by dsimp; omega)))).prod * shiftStdTwist (r + 1) 1 r (by omega) =
     stdTwist (r + 1) (r + 1) le_rfl * bdyTwist (r + 1) 0 ^ (r - 1) *
       (List.ofFn (fun k : Fin r ↦ bdyTwist (r + 1) k.succ)).prod := by
   set L₁ := List.ofFn (fun k : Fin r ↦
-    framedPurePairGen (r + 1) 0 ⟨r - k.1, by omega⟩ (Fin.lt_def.mpr (by dsimp; omega)))
+    framedPurePairGen (r + 1) 0 ⟨r - k.val, by omega⟩ (Fin.lt_def.mpr (by dsimp; omega)))
   set L₂ := List.ofFn (fun k : Fin r ↦ bdyTwist (r + 1) k.succ)
   obtain ⟨hL₁_p, hL₁_l, hL₁_r⟩ := list_prod_framedPure L₁ fun x hx ↦ by
     rcases List.mem_ofFn.mp hx with ⟨k, rfl⟩; exact framedPurePairGen_mem_pure _ _ _
@@ -946,22 +947,23 @@ theorem framed_daisy {r : ℕ} (hr : 1 ≤ r) :
       (fun i ↦ if i = 0 then ofAdd ((r - 1 : ℕ) : ℤ) else 1) := by
     rw [bdyTwist, ← map_pow]; congr 1; funext i; simp only [Pi.pow_apply]
     split_ifs <;> [rw [← ofAdd_nsmul, nsmul_eq_mul, mul_one]; exact one_pow _]
-  have hsum_ind : ∀ (m a : ℕ), (List.ofFn (fun k : Fin m ↦ if a = k.1 + 1 then (1 : ℤ) else 0)).sum
+  have hsum_ind : ∀ (m a : ℕ), (List.ofFn (fun k : Fin m ↦ if a =
+      k.val + 1 then (1 : ℤ) else 0)).sum
       = if 1 ≤ a ∧ a ≤ m then 1 else 0 := fun m a ↦ by
     induction m with
     | zero => simp; omega
     | succ m ih => rw [List.ofFn_succ', List.sum_concat]; simp only [Fin.val_castSucc, Fin.val_last]
                    rw [ih]; split_ifs <;> omega
   have hsum_rev : ∀ (m a : ℕ), (List.ofFn (fun k : Fin m ↦ (if a = 0 then (1 : ℤ) else 0) +
-      (if a = m - k.1 then 1 else 0))).sum =
+      (if a = m - k.val then 1 else 0))).sum =
       (if a = 0 then (m : ℤ) else 0) + (if 1 ≤ a ∧ a ≤ m then 1 else 0) := fun m a ↦ by
     induction m with
     | zero => simp; omega
     | succ m ih =>
       rw [List.ofFn_succ, List.sum_cons,
         show List.ofFn (fun k : Fin m ↦ (if a = 0 then (1 : ℤ) else 0) +
-          (if a = m + 1 - k.succ.1 then 1 else 0)) = List.ofFn (fun k : Fin m ↦
-          (if a = 0 then (1 : ℤ) else 0) + (if a = m - k.1 then 1 else 0)) from
+          (if a = m + 1 - k.succ.val then 1 else 0)) = List.ofFn (fun k : Fin m ↦
+          (if a = 0 then (1 : ℤ) else 0) + (if a = m - k.val then 1 else 0)) from
           congrArg List.ofFn <| funext fun k ↦ by
             simp only [Fin.val_succ, Nat.succ_sub_succ_eq_sub],
         ih]; dsimp; split_ifs <;> omega
@@ -972,12 +974,12 @@ theorem framed_daisy {r : ℕ} (hr : 1 ≤ r) :
       framedPure_mul_left (stdTwist_mem_pure _), Pi.mul_apply, Pi.mul_apply, Pi.mul_apply,
       toAdd_mul, toAdd_mul, toAdd_mul, hL₁_l i, hL₂_l i, hpow]
     have h1 : (L₁.map (fun x ↦ toAdd (x.left i))).sum =
-        (if i.1 = 0 then (r : ℤ) else 0) + (if 1 ≤ i.1 ∧ i.1 ≤ r then 1 else 0) := by
-      rw [← hsum_rev r i.1]
+        (if i.val = 0 then (r : ℤ) else 0) + (if 1 ≤ i.val ∧ i.val ≤ r then 1 else 0) := by
+      rw [← hsum_rev r i.val]
       simp only [L₁, List.map_ofFn, Function.comp_def, framedPurePairGen_left, toAdd_mul,
         Fin.ext_iff, Fin.val_zero]; rfl
-    have h2 : (L₂.map (fun x ↦ toAdd (x.left i))).sum = if 1 ≤ i.1 ∧ i.1 ≤ r then 1 else 0 := by
-      rw [← hsum_ind r i.1]
+    have h2 : (L₂.map (fun x ↦ toAdd (x.left i))).sum = if 1 ≤ i.val ∧ i.val ≤ r then 1 else 0 := by
+      rw [← hsum_ind r i.val]
       simp only [L₂, List.map_ofFn, Function.comp_def, bdyTwist_left, Fin.ext_iff, Fin.val_succ]
       rfl
     rw [h1, h2]; have hi := i.isLt
@@ -987,7 +989,7 @@ theorem framed_daisy {r : ℕ} (hr : 1 ≤ r) :
   · rw [SemidirectProduct.mul_right, SemidirectProduct.mul_right, SemidirectProduct.mul_right,
       hL₁_r, hL₂_r, hpow,
       show (L₁.map fun x ↦ x.right) = List.ofFn (fun k : Fin r ↦
-        pureBraidGen (0 : Fin (r + 1)) ⟨r - k.1, by omega⟩ (Fin.lt_def.mpr (by dsimp; omega))) by
+        pureBraidGen (0 : Fin (r + 1)) ⟨r - k.val, by omega⟩ (Fin.lt_def.mpr (by dsimp; omega))) by
         simp [L₁, List.map_ofFn, Function.comp_def],
       show (L₂.map fun x ↦ x.right).prod = 1 by simp [L₂, List.map_ofFn, Function.comp_def]]
     simp only [shiftStdTwist_right, stdTwist_right, framedBraidOfFraming_right, prefixFullTwist_def,

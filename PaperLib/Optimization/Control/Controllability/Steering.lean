@@ -3,7 +3,7 @@ module
 public import PaperLib.Optimization.Control.Controllability.Gramian
 
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Minimum-Energy Gramian Steering and `Fin 2` Controllability Witnesses
@@ -41,6 +41,11 @@ $\mathbb{R}$:
   `Matrix.controllabilityGramian_shiftMatrixFinTwo_two`,
   `Matrix.isControllable_shiftMatrixFinTwo`, `Matrix.not_isControllable_one_singleInputFinTwo`,
   `Matrix.exists_isControllable_and_not_fin_two`, `Matrix.exists_isObservable_and_not_fin_two`.
+
+## References
+
+* Daizhan Cheng, Zhengping Ji, *From Dimension-Free Manifolds to Dimension-varying Control
+  Systems*, arXiv:2206.04461 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

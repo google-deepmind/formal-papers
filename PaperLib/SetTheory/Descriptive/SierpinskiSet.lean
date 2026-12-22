@@ -62,6 +62,11 @@ and the ternary Cantor-set and Bernstein-set obstructions on `(ℝ, volume)`.
   `Descriptive.IsBernsteinSet.not_isSierpinskiSet_volume`,
   `Descriptive.not_isUncountableSierpinskiSet_range_ratCast`: null perfect, Cantor, and
   Bernstein obstructions.
+
+## References
+
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ theorem IsSierpinskiSet.biUnion {α : Type*} {I : Set α} (hI : I.Countable) {F 
     (hF : ∀ i ∈ I, IsSierpinskiSet μ (F i)) : IsSierpinskiSet μ (⋃ i ∈ I, F i) := by
   have : Countable I := hI.to_subtype
   rw [biUnion_eq_iUnion]
-  exact IsSierpinskiSet.iUnion fun i : I ↦ hF i.1 i.2
+  exact IsSierpinskiSet.iUnion fun i : I ↦ hF i.val i.property
 
 /-- The union `⋃₀ 𝒜` of a countable family `𝒜` of `μ`-Sierpiński sets is `μ`-Sierpiński. -/
 theorem IsSierpinskiSet.sUnion {𝒜 : Set (Set X)} (h𝒜 : 𝒜.Countable)
@@ -571,13 +576,13 @@ private lemma perfect_cantorSet : Perfect cantorSet := by
     refine tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨k + 1, fun n hn ↦ ?_⟩)
     exact (Function.update_of_ne (Nat.ne_of_lt hn) (!f n) f).symm
   have hcont : Continuous (fun z : ℕ → Bool ↦ (cantorSetHomeomorphNatToBool.symm z : ℝ)) :=
-    continuous_subtype_val.comp cantorSetHomeomorphNatToBool.symm.continuous
+    continuous_subtypeVal.comp cantorSetHomeomorphNatToBool.symm.continuous
   have hx_eq : (cantorSetHomeomorphNatToBool.symm f : ℝ) = x := by simp [f, x']
   have hmem : ∀ᶠ n in atTop, (cantorSetHomeomorphNatToBool.symm (g n) : ℝ) ∈ U :=
     ((hcont.tendsto f).comp hg_tendsto).eventually (hx_eq.symm ▸ hU)
   obtain ⟨n, hnU⟩ := hmem.exists
   refine ⟨(cantorSetHomeomorphNatToBool.symm (g n) : ℝ),
-    ⟨hnU, (cantorSetHomeomorphNatToBool.symm (g n)).2⟩, fun heq ↦ ?_⟩
+    ⟨hnU, (cantorSetHomeomorphNatToBool.symm (g n)).property⟩, fun heq ↦ ?_⟩
   have hgn : g n = f :=
     cantorSetHomeomorphNatToBool.symm.injective (Subtype.ext (heq.trans hx_eq.symm))
   have hfn : g n n = f n := congrFun hgn n

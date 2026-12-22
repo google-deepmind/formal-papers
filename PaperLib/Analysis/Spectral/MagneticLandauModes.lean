@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Parseval
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Complex
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Seminorm
 
 /-!
 # Landau Modes and Erdős–Loss–Vougalter `γ = 1` Berezin Bound (`B ≠ 0`)
@@ -31,6 +33,12 @@ All declarations are proved under standard Lean axioms.
   every finite-measure open set `Ω ⊆ ℝ²`, `B > 0`, and `lam ≥ 0`.
 * `MagneticDirichlet.rieszMean_berezin_one_of_neg`: `R₁(Ω, B, lam) ≤ (1 / (8 π)) |Ω| lam²` for
   every finite-measure open set `Ω ⊆ ℝ²`, `B < 0`, and `lam ≥ 0`.
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

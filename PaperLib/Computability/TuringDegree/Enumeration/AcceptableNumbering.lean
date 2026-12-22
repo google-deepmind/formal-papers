@@ -53,6 +53,11 @@ Odifreddi (1989), Kleene (1938), and Smullyan (1993):
   `PaperLib.Computability.IsAcceptableNumbering.exists_simultaneous_fixed_point`
 - `PaperLib.Computability.exists_isAcceptableNumbering`,
   `PaperLib.Computability.not_isComputableNumbering_const_zero`
+
+## References
+
+* Takuma Imamura, *Bootstrapping Mutual Attestation with Kleene's Second Recursion Theorem*,
+  arXiv:2608.20671 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

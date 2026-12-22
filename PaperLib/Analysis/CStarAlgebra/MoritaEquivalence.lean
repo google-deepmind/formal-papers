@@ -141,7 +141,7 @@ instance instCStarModuleLeft : CStarModule A (ConjBimodule E) where
   inner_add_right {_ _ _} := rightInner_add_left _ _ _
   inner_self_nonneg {x} := rightInner_self_nonneg x.val
   inner_self {x} := (rightInner_self_eq_zero_iff x.val).trans ⟨ext, congrArg val⟩
-  inner_op_smul_right {a x y} := by
+  inner_smul_right {a x y} := by
     change rightInner A (op (star a) • y.val) x.val = a * rightInner A y.val x.val
     rw [rightInner_smul_left, star_star]
   inner_smul_right_complex {c x y} := by
@@ -177,7 +177,7 @@ instance instCStarModuleRight : CStarModule Bᵐᵒᵖ (ConjBimodule E) where
   inner_self_nonneg {x} := op_nonneg.mpr (leftInner_self_nonneg x.val)
   inner_self {x} := (MulOpposite.op_eq_zero_iff (a := leftInner B x.val x.val)).trans <|
     (leftInner_self_eq_zero_iff x.val).trans ⟨ext, congrArg val⟩
-  inner_op_smul_right {b x y} := by
+  inner_smul_right {b x y} := by
     change op (leftInner B x.val (star (unop b) • y.val)) = b * op (leftInner B x.val y.val)
     rw [leftInner_smul_right, star_star]
     conv_rhs => rw [← op_unop b]
@@ -251,6 +251,7 @@ theorem IsMoritaEquivalent.of_imprimitivityBimodule {B : Type u} {A : Type v}
   ⟨E, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, inferInstance, inferInstance⟩
 
+open scoped WithCStarModule in
 /-- Strong Morita equivalence is reflexive on every $C^*$-algebra `A`. -/
 theorem IsMoritaEquivalent.refl (A : Type u)
     [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] : IsMoritaEquivalent A A :=
@@ -294,9 +295,9 @@ theorem IsMoritaEquivalent.ofLeftEquiv {C : Type u} {B : Type w} {A : Type v}
         change e.symm (inner B x.down x.down) = 0 ↔ x = 0
         rw [map_eq_zero_iff e.symm e.symm.injective, CStarModule.inner_self]
         exact ⟨ULift.ext, congrArg ULift.down⟩
-      inner_op_smul_right := fun {c x y} ↦ by
+      inner_smul_right := fun {c x y} ↦ by
         change e.symm (inner B x.down (e c • y.down)) = c * e.symm (inner B x.down y.down)
-        rw [CStarModule.inner_op_smul_right, map_mul, e.symm_apply_apply]
+        rw [CStarModule.inner_smul_right, map_mul, e.symm_apply_apply]
       inner_smul_right_complex := fun {z x y} ↦ by
         change e.symm (inner B x.down (z • y.down)) = z • e.symm (inner B x.down y.down)
         rw [CStarModule.inner_smul_right_complex, map_smul]
@@ -317,7 +318,7 @@ theorem IsMoritaEquivalent.ofLeftEquiv {C : Type u} {B : Type w} {A : Type v}
       inner_add_right := CStarModule.inner_add_right
       inner_self_nonneg := CStarModule.inner_self_nonneg
       inner_self := CStarModule.inner_self.trans ⟨ULift.ext, congrArg ULift.down⟩
-      inner_op_smul_right := CStarModule.inner_op_smul_right
+      inner_smul_right := CStarModule.inner_smul_right
       inner_smul_right_complex := CStarModule.inner_smul_right_complex
       star_inner := fun x y ↦ CStarModule.star_inner x.down y.down
       norm_eq_sqrt_norm_inner_self := fun {x} ↦
@@ -346,6 +347,7 @@ theorem IsMoritaEquivalent.ofLeftEquiv {C : Type u} {B : Type w} {A : Type v}
         (fun u v _ _ hu hv ↦ by rw [map_add]; exact Submodule.add_mem _ hu hv)
         (fun r u _ hu ↦ by rw [map_smul]; exact Submodule.smul_mem _ r hu) hw_mem
 
+open scoped WithCStarModule in
 /-- Any $*$-isomorphism `e : B ≃⋆ₐ[ℂ] A` induces strong Morita equivalence across arbitrary
 universes. -/
 theorem IsMoritaEquivalent.ofStarAlgEquiv {B : Type u} {A : Type v}

@@ -80,6 +80,9 @@ for linear time-invariant networks over arbitrary and infinite fields, building 
   no. 4, 1749–1760, `doi:10.1109/tac.2016.2584184`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139020411`.
+* Nam-jin Park, Yeong-Ung Kim, Hyo-Sung Ahn, *Fixed Node Determination and Analysis in Directed
+  Acyclic Graphs of Structured Networks*, arXiv:2405.06236 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -354,16 +357,16 @@ variable {V : Type*}
 /-- The dedicated leader input matrix `B_L : Matrix V L R` of a finite leader set `L : Finset V`,
 whose column indexed by `ℓ : L` is the coordinate basis vector at `ℓ.1`. -/
 @[expose] def leaderInputMatrix (R : Type*) [Zero R] [One R] [DecidableEq V] (L : Finset V) :
-    Matrix V L R := _root_.Matrix.of fun i ℓ ↦ if i = ℓ.1 then 1 else 0
+    Matrix V L R := _root_.Matrix.of fun i ℓ ↦ if i = ℓ.val then 1 else 0
 
 /-- Definitional unfolding of `PaperLib.Digraph.leaderInputMatrix`. -/
 theorem leaderInputMatrix_def (R : Type*) [Zero R] [One R] [DecidableEq V] (L : Finset V) :
-    leaderInputMatrix R L = _root_.Matrix.of fun i ℓ ↦ if i = ℓ.1 then 1 else 0 := rfl
+    leaderInputMatrix R L = _root_.Matrix.of fun i ℓ ↦ if i = ℓ.val then 1 else 0 := rfl
 
 /-- Entrywise evaluation of `PaperLib.Digraph.leaderInputMatrix`. -/
 @[simp, grind =] theorem leaderInputMatrix_apply (R : Type*) [Zero R] [One R] [DecidableEq V]
     (L : Finset V) (i : V) (ℓ : L) :
-    leaderInputMatrix R L i ℓ = if i = ℓ.1 then 1 else 0 := rfl
+    leaderInputMatrix R L i ℓ = if i = ℓ.val then 1 else 0 := rfl
 
 /-- On an empty leader set, `leaderInputMatrix R ∅` is the zero matrix. -/
 @[simp] theorem leaderInputMatrix_empty (R : Type*) [Zero R] [One R] [DecidableEq V] :
@@ -383,11 +386,11 @@ theorem range_mulVecLin_leaderInputMatrix {R : Type*} [CommSemiring R] [Decidabl
       Submodule.span R ((fun v : V ↦ Pi.single v (1 : R)) '' (L : Set V)) := by
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · rintro _ ⟨u, rfl⟩
-    have hexp : leaderInputMatrix R L *ᵥ u = ∑ ℓ : L, u ℓ • Pi.single ℓ.1 (1 : R) := by
+    have hexp : leaderInputMatrix R L *ᵥ u = ∑ ℓ : L, u ℓ • Pi.single ℓ.val (1 : R) := by
       ext i; simp [_root_.Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.single_apply, mul_comm]
     rw [_root_.Matrix.mulVecLin_apply, hexp]
     exact Submodule.sum_mem _ fun ℓ _ ↦
-      Submodule.smul_mem _ (u ℓ) (Submodule.subset_span ⟨ℓ.1, ℓ.2, rfl⟩)
+      Submodule.smul_mem _ (u ℓ) (Submodule.subset_span ⟨ℓ.val, ℓ.property, rfl⟩)
   · rintro _ ⟨v, hv, rfl⟩
     exact ⟨Pi.single ⟨v, hv⟩ 1, leaderInputMatrix_mulVec_single hv⟩
 
@@ -723,7 +726,7 @@ private theorem exists_mem_structuredMatrices_forall_controllabilityRank_ge_of_f
   let Apoly : Matrix V V (MvPolynomial σ K) :=
     _root_.Matrix.of fun u v ↦ if h : D.Adj v u then MvPolynomial.X ⟨(u, v), h⟩ else 0
   have heval_eq (M : Matrix V V K) (hM : ∀ u v, M u v ≠ 0 → D.Adj v u) :
-      Apoly.map (MvPolynomial.eval fun e : σ ↦ M e.1.1 e.1.2) = M := by
+      Apoly.map (MvPolynomial.eval fun e : σ ↦ M e.val.1 e.val.2) = M := by
     ext u v
     simp only [Apoly, _root_.Matrix.map_apply, _root_.Matrix.of_apply]
     by_cases h : D.Adj v u
@@ -748,7 +751,7 @@ private theorem exists_mem_structuredMatrices_forall_controllabilityRank_ge_of_f
     rw [RingHom.map_det, RingHom.mapMatrix_apply, ← _root_.Matrix.submatrix_map,
       map_controllabilityMatrix, hBmap]
   have hP_ne (i : ι) : P i ≠ 0 := fun hzero ↦ by
-    have hev := hP_eval i (fun e : σ ↦ A₀ i e.1.1 e.1.2)
+    have hev := hP_eval i (fun e : σ ↦ A₀ i e.val.1 e.val.2)
     rw [hzero, map_zero, heval_eq (A₀ i) (hsupp i)] at hev
     exact hdet i hev.symm
   let F : MvPolynomial σ K := (∏ e : σ, MvPolynomial.X e) * (∏ i : ι, P i)
@@ -893,7 +896,7 @@ theorem apply_eq_zero_of_mem_controllabilitySubspace_of_support_le_of_not_reflTr
     simp only [pow_zero, _root_.Matrix.one_mul, _root_.Matrix.mulVec, dotProduct,
       leaderInputMatrix_apply]
     refine Finset.sum_eq_zero fun ℓ _ ↦ ?_
-    have hne : v ≠ ℓ.1 := fun heq ↦ hv ⟨ℓ.1, ℓ.2, heq ▸ .refl⟩
+    have hne : v ≠ ℓ.val := fun heq ↦ hv ⟨ℓ.val, ℓ.property, heq ▸ .refl⟩
     simp [hne]
   | succ t ih =>
     intro v hv

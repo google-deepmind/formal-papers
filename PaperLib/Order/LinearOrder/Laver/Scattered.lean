@@ -86,7 +86,7 @@ private theorem rat_in_sigma {I : Type u} [LinearOrder I] {A : I → Type v}
     refine ⟨p q₁, ?_⟩
     have hfib : ∀ q : Set.Ioo q₁ q₂, ∃ a : A (p q₁), f q = toLex (⟨p q₁, a⟩ : Σ i, A i) := by
       intro q
-      have h1 : p q = p q₁ := le_antisymm (heq ▸ hmono q.2.2.le) (hmono q.2.1.le)
+      have h1 : p q = p q₁ := le_antisymm (heq ▸ hmono q.property.2.le) (hmono q.property.1.le)
       simp only [hp] at h1
       revert h1
       generalize f q = x
@@ -135,7 +135,7 @@ theorem IsSigmaScattered.sigmaLex {I : Type u} [LinearOrder I]
     set n := m.unpair.1
     set k := m.unpair.2
     let g : ℚ ↪o Σₗ i, A i := f.trans (OrderEmbedding.subtype _)
-    have hg : ∀ q, g q ∈ P n k := fun q ↦ (f q).2
+    have hg : ∀ q, g q ∈ P n k := fun q ↦ (f q).property
     rcases rat_in_sigma g with h | ⟨i, h⟩
     · refine not_emb_rat (hMs n) (h.trans (emb_of_subset ?_))
       rintro _ ⟨q, rfl⟩

@@ -15,20 +15,20 @@ one-dimensional hyperbolic conservation and balance laws built on diagonal-norm 
 summation-by-parts (FSBP) operators and two-point numerical fluxes:
 
 1. **Flux-differencing volume term, boundary penalty, semi-discretization RHS, discrete mass, and
-   discrete entropy** (`\label{def:sbp-flux-diff-volume}`):
+   discrete entropy**:
    `fluxDiffVolume`, arithmetic-mean reduction `fluxDiffVolume_arithmeticMean_apply` and
    `fluxDiffVolume_arithmeticMean`, `surfaceDiffVec`, `boundaryPenalty`, `fluxDiffRHS`,
    `discreteMass`, `discreteEntropy`, `leftBoundaryState`, and `rightBoundaryState`.
-2. **Telescoping subcell finite-volume form** (`\label{lem:sbp-telescoping}`):
+2. **Telescoping subcell finite-volume form**:
    `subcellFlux`, interior telescoping identity `telescoping_interior`, upper-block stiffness sum
    `sum_stiffness_upperBlock_eq_half`, and constant-state subcell consistency `subcellFlux_const`.
-3. **Single-element discrete conservation** (`\label{thm:sbp-discrete-conservation}`):
+3. **Single-element discrete conservation**:
    volume conservation `sum_weight_smul_fluxDiffVolume`, boundary penalty contraction
    `sum_weight_smul_boundaryPenalty`, RHS mass identity `sum_weight_smul_fluxDiffRHS`, and
    semi-discrete time-derivative conservation theorems `hasDerivAt_discreteMass_fluxDiff` and
    `hasDerivAt_discreteMass_fluxDiff_withSource`.
 4. **Volume entropy identity and single-element semi-discrete entropy conservation**
-   (`\label{lem:sbp-volume-entropy}`, `\label{thm:sbp-entropy-conservation}`):
+:
    volume entropy telescoping `sum_weight_mul_dotProduct_fluxDiffVolume`, bilinear boundary penalty
    contraction `sum_weight_mul_dotProduct_boundaryPenalty`, RHS entropy identity
    `sum_weight_mul_dotProduct_fluxDiffRHS`, semi-discrete entropy balance
@@ -36,7 +36,7 @@ summation-by-parts (FSBP) operators and two-point numerical fluxes:
    `hasDerivAt_discreteEntropy_fluxDiff_physical`, and balance-law source version
    `hasDerivAt_discreteEntropy_fluxDiff_withSource`.
 5. **Multi-element coupling, total discrete conservation, and entropy conservation/stability**
-   (`\label{thm:sbp-coupled-entropy}`):
+:
    `coupledSurfaceFluxLeft`, `coupledSurfaceFluxRight`, `coupledFluxDiffRHS`, `totalDiscreteMass`,
    `totalDiscreteEntropy`, multi-element conservation `hasDerivAt_totalDiscreteMass_coupled`,
    general entropy balance `hasDerivAt_totalDiscreteEntropy_coupled`, entropy-conservative coupling
@@ -88,22 +88,22 @@ private lemma sum_sbpBoundaryOp_diag_mul {N : ℕ} (hN : 2 ≤ N) (g : Fin N →
   rw [Finset.sum_eq_add (⟨0, by omega⟩ : Fin N) (⟨N - 1, by omega⟩ : Fin N) hne]
   · rw [sbpBoundaryOp_apply_zero_zero hN, sbpBoundaryOp_apply_last_last hN]; ring
   · intro i _ hnot
-    have hi0' : 0 < i.1 := by have : i.1 ≠ 0 := fun h ↦ hnot.1 (Fin.ext h); omega
-    have hiN' : i.1 < N - 1 := by have : i.1 ≠ N - 1 := fun h ↦ hnot.2 (Fin.ext h); omega
+    have hi0' : 0 < i.val := by have : i.val ≠ 0 := fun h ↦ hnot.1 (Fin.ext h); omega
+    have hiN' : i.val < N - 1 := by have : i.val ≠ N - 1 := fun h ↦ hnot.2 (Fin.ext h); omega
     rw [sbpBoundaryOp_apply_interior hN hi0' hiN', zero_mul]
   · intro hnot; exact absurd (Finset.mem_univ _) hnot
   · intro hnot; exact absurd (Finset.mem_univ _) hnot
 
 private lemma sum_coupled_sub_eq_endpoints {M : Type*} [AddCommGroup M] :
     ∀ {n : ℕ} (gL gR : Fin (n + 1) → M),
-      (∀ j : Fin n, gR ⟨j.1, by omega⟩ = gL ⟨j.1 + 1, by omega⟩) →
+      (∀ j : Fin n, gR ⟨j.val, by omega⟩ = gL ⟨j.val + 1, by omega⟩) →
       ∑ k : Fin (n + 1), (gL k - gR k) = gL ⟨0, by omega⟩ - gR ⟨n, by omega⟩
   | 0, _, _, _ => by simp
   | n + 1, gL, gR, hmatch => by
     rw [Fin.sum_univ_castSucc]
     have ih := sum_coupled_sub_eq_endpoints
       (fun k : Fin (n + 1) ↦ gL k.castSucc) (fun k : Fin (n + 1) ↦ gR k.castSucc)
-      (fun j ↦ hmatch ⟨j.1, by omega⟩)
+      (fun j ↦ hmatch ⟨j.val, by omega⟩)
     have hlast : gR ⟨n, by omega⟩ = gL ⟨n + 1, by omega⟩ := hmatch ⟨n, by omega⟩
     simp only [Fin.castSucc_mk, Fin.last] at ih ⊢
     rw [ih, hlast]; abel
@@ -112,19 +112,20 @@ private lemma sum_coupled_interface_split :
     ∀ {n : ℕ} (a b : Fin (n + 1) → ℝ),
       ∑ k : Fin (n + 1), (b k - a k) =
         (b ⟨n, by omega⟩ - a ⟨0, by omega⟩) +
-          ∑ j : Fin n, (b ⟨j.1, by omega⟩ - a ⟨j.1 + 1, by omega⟩)
+          ∑ j : Fin n, (b ⟨j.val, by omega⟩ - a ⟨j.val + 1, by omega⟩)
   | 0, _, _ => by simp
   | n + 1, a, b => by
     rw [Fin.sum_univ_castSucc (f := fun k : Fin (n + 2) ↦ b k - a k),
-      Fin.sum_univ_castSucc (f := fun j : Fin (n + 1) ↦ b ⟨j.1, by omega⟩ - a ⟨j.1 + 1, by omega⟩)]
+      Fin.sum_univ_castSucc
+        (f := fun j : Fin (n + 1) ↦ b ⟨j.val, by omega⟩ - a ⟨j.val + 1, by omega⟩)]
     have ih := sum_coupled_interface_split
       (fun k : Fin (n + 1) ↦ a k.castSucc) (fun k : Fin (n + 1) ↦ b k.castSucc)
     simp only [Fin.castSucc_mk, Fin.last] at ih ⊢
     rw [ih]
     have hsum :
-        ∑ j : Fin n, (b ⟨(j.castSucc : Fin (n + 1)).1, by omega⟩ -
-            a ⟨(j.castSucc : Fin (n + 1)).1 + 1, by omega⟩) =
-          ∑ j : Fin n, (b ⟨j.1, by omega⟩ - a ⟨j.1 + 1, by omega⟩) := rfl
+        ∑ j : Fin n, (b ⟨(j.castSucc : Fin (n + 1)).val, by omega⟩ -
+            a ⟨(j.castSucc : Fin (n + 1)).val + 1, by omega⟩) =
+          ∑ j : Fin n, (b ⟨j.val, by omega⟩ - a ⟨j.val + 1, by omega⟩) := rfl
     rw [hsum]; ring
 
 /-! ### Flux-Differencing Volume Term, Boundary Penalty, and Semi-Discretization RHS -/
@@ -271,7 +272,7 @@ theorem boundaryPenalty_last {N m : ℕ} (hN : 2 ≤ N) (p : Fin N → ℝ)
 /-- `boundaryPenalty` vanishes at every interior node `0 < i < N - 1`. -/
 theorem boundaryPenalty_interior {N m : ℕ} (p : Fin N → ℝ) (f : (Fin m → ℝ) → (Fin m → ℝ))
     (fSurfL fSurfR : Fin m → ℝ) (u : Fin N → Fin m → ℝ) {i : Fin N}
-    (hi0 : 0 < i.1) (hiN : i.1 < N - 1) :
+    (hi0 : 0 < i.val) (hiN : i.val < N - 1) :
     boundaryPenalty p f fSurfL fSurfR u i = 0 := by
   ext c
   rw [boundaryPenalty_apply, Pi.zero_apply]
@@ -359,15 +360,15 @@ diagonal-norm SBP operator `(p, D)` and two-point volume flux `fVol`. -/
 def subcellFlux {N m : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ)
     (fVol : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (u : Fin N → Fin m → ℝ) (i : Fin N) :
     Fin m → ℝ :=
-  ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ i.1),
-    ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.1 < l.1),
+  ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ i.val),
+    ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.val < l.val),
       (2 * stiffnessMatrix p D k l) • fVol (u k) (u l)
 
 theorem subcellFlux_def {N m : ℕ} (p : Fin N → ℝ) (D : Matrix (Fin N) (Fin N) ℝ)
     (fVol : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (u : Fin N → Fin m → ℝ) (i : Fin N) :
     subcellFlux p D fVol u i =
-      ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ i.1),
-        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.1 < l.1),
+      ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ i.val),
+        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.val < l.val),
           (2 * stiffnessMatrix p D k l) • fVol (u k) (u l) := rfl
 
 /-- Telescoping subcell finite-volume identity at every interior node `0 < i < N - 1`:
@@ -376,38 +377,38 @@ theorem telescoping_interior {N m : ℕ} {F : Submodule ℝ (ℝ → ℝ)} {x p 
     {D : Matrix (Fin N) (Fin N) ℝ} {Ω : Set (Fin m → ℝ)}
     {fVol : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)} {u : Fin N → Fin m → ℝ}
     (hN : 2 ≤ N) (hFSBP : IsFSBPOperator F x p D) (hsym : IsSymmetricFlux Ω fVol)
-    (hu : ∀ j, u j ∈ Ω) {i : Fin N} (hi0 : 0 < i.1) (hiN : i.1 < N - 1) :
+    (hu : ∀ j, u j ∈ Ω) {i : Fin N} (hi0 : 0 < i.val) (hiN : i.val < N - 1) :
     p i • fluxDiffVolume D fVol u i =
-      subcellFlux p D fVol u i - subcellFlux p D fVol u ⟨i.1 - 1, by omega⟩ := by
+      subcellFlux p D fVol u i - subcellFlux p D fVol u ⟨i.val - 1, by omega⟩ := by
   let T : Fin N → Fin N → Fin m → ℝ := fun k l ↦ (2 * stiffnessMatrix p D k l) • fVol (u k) (u l)
-  let sLt : Finset (Fin N) := Finset.univ.filter (fun k : Fin N ↦ k.1 < i.1)
-  let sGt : Finset (Fin N) := Finset.univ.filter (fun l : Fin N ↦ i.1 < l.1)
-  have hLe_eq : Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ i.1) = insert i sLt := by
+  let sLt : Finset (Fin N) := Finset.univ.filter (fun k : Fin N ↦ k.val < i.val)
+  let sGt : Finset (Fin N) := Finset.univ.filter (fun l : Fin N ↦ i.val < l.val)
+  have hLe_eq : Finset.univ.filter (fun k : Fin N ↦ k.val ≤ i.val) = insert i sLt := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, sLt,
       Fin.ext_iff]; omega
-  have hLePrev_eq : Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ i.1 - 1) = sLt := by
+  have hLePrev_eq : Finset.univ.filter (fun k : Fin N ↦ k.val ≤ i.val - 1) = sLt := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, sLt]; omega
-  have hGtPrev_eq : Finset.univ.filter (fun l : Fin N ↦ i.1 - 1 < l.1) = insert i sGt := by
+  have hGtPrev_eq : Finset.univ.filter (fun l : Fin N ↦ i.val - 1 < l.val) = insert i sGt := by
     ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, sGt,
       Fin.ext_iff]; omega
   have hi_not_sLt : i ∉ sLt := by simp [sLt]
   have hi_not_sGt : i ∉ sGt := by simp [sGt]
   have hsub_i : subcellFlux p D fVol u i = (∑ l ∈ sGt, T i l) + ∑ k ∈ sLt, ∑ l ∈ sGt, T k l := by
     rw [subcellFlux_def, hLe_eq, Finset.sum_insert hi_not_sLt]
-  have hsub_prev : subcellFlux p D fVol u ⟨i.1 - 1, by omega⟩ =
+  have hsub_prev : subcellFlux p D fVol u ⟨i.val - 1, by omega⟩ =
       (∑ k ∈ sLt, T k i) + ∑ k ∈ sLt, ∑ l ∈ sGt, T k l := by
     rw [subcellFlux_def]
-    change (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ i.1 - 1),
-        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.1 - 1 < l.1), T k l) = _
+    change (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ i.val - 1),
+        ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.val - 1 < l.val), T k l) = _
     rw [hLePrev_eq]
     simp_rw [hGtPrev_eq, Finset.sum_insert hi_not_sGt, Finset.sum_add_distrib]
-  have hdiff : subcellFlux p D fVol u i - subcellFlux p D fVol u ⟨i.1 - 1, by omega⟩ =
+  have hdiff : subcellFlux p D fVol u i - subcellFlux p D fVol u ⟨i.val - 1, by omega⟩ =
       (∑ l ∈ sGt, T i l) - ∑ k ∈ sLt, T k i := by rw [hsub_i, hsub_prev]; abel
   have hskew : -(∑ k ∈ sLt, T k i) = ∑ k ∈ sLt, T i k := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hki : k ≠ i := by
-      have hklt : k.1 < i.1 := (Finset.mem_filter.mp hk).2
+      have hklt : k.val < i.val := (Finset.mem_filter.mp hk).2
       intro hEq; subst hEq; exact lt_irrefl _ hklt
     have hQ := hFSBP.stiffness_skew_of_ne hN hki.symm
     have hf := hsym.apply (hu k) (hu i)
@@ -438,11 +439,12 @@ theorem telescoping_interior {N m : ℕ} {F : Submodule ℝ (ℝ → ℝ)} {x p 
 any node `i` with `i < N - 1`, `∑_{k ≤ i} ∑_{l > i} Q_{k, l} = 2⁻¹`. -/
 theorem sum_stiffness_upperBlock_eq_half {N : ℕ} {F : Submodule ℝ (ℝ → ℝ)} {x p : Fin N → ℝ}
     {D : Matrix (Fin N) (Fin N) ℝ} (hN : 2 ≤ N) (hFSBP : IsFSBPOperator F x p D)
-    (h1 : (fun _ : ℝ ↦ (1 : ℝ)) ∈ F) {i : Fin N} (hiN : i.1 < N - 1) :
-    ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ i.1),
-      ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.1 < l.1), stiffnessMatrix p D k l = 2⁻¹ := by
-  let S : Finset (Fin N) := Finset.univ.filter (fun k : Fin N ↦ k.1 ≤ i.1)
-  have hcompl : Finset.univ.filter (fun l : Fin N ↦ i.1 < l.1) = Sᶜ := by
+    (h1 : (fun _ : ℝ ↦ (1 : ℝ)) ∈ F) {i : Fin N} (hiN : i.val < N - 1) :
+    ∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ k.val ≤ i.val),
+      ∑ l ∈ Finset.univ.filter (fun l : Fin N ↦ i.val < l.val),
+        stiffnessMatrix p D k l = 2⁻¹ := by
+  let S : Finset (Fin N) := Finset.univ.filter (fun k : Fin N ↦ k.val ≤ i.val)
+  have hcompl : Finset.univ.filter (fun l : Fin N ↦ i.val < l.val) = Sᶜ := by
     ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_compl, S]; omega
   rw [hcompl]
   have hrow : ∀ k : Fin N,
@@ -467,7 +469,7 @@ theorem sum_stiffness_upperBlock_eq_half {N : ℕ} {F : Submodule ℝ (ℝ → �
             have hkl := congr_fun (congr_fun hFSBP.sbp_eq k) l
             simpa [Matrix.add_apply, Matrix.transpose_apply] using hkl
   have h0_mem : (⟨0, by omega⟩ : Fin N) ∈ S := by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, S]; exact Nat.zero_le i.1
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, S]; exact Nat.zero_le i.val
   have hbdy : ∑ k ∈ S, ∑ l ∈ S, sbpBoundaryOp N k l = -1 := by
     rw [Finset.sum_eq_single (⟨0, by omega⟩ : Fin N)]
     · rw [Finset.sum_eq_single (⟨0, by omega⟩ : Fin N)]
@@ -477,9 +479,9 @@ theorem sum_stiffness_upperBlock_eq_half {N : ℕ} {F : Submodule ℝ (ℝ → �
     · intro k hkS hk0
       refine Finset.sum_eq_zero fun l _ ↦ ?_
       rw [sbpBoundaryOp_apply_of_two_le hN]
-      have hk_le : k.1 ≤ i.1 := (Finset.mem_filter.mp hkS).2
-      have hk_ne0 : k.1 ≠ 0 := fun h ↦ hk0 (Fin.ext h)
-      have hk_neN : k.1 ≠ N - 1 := by omega
+      have hk_le : k.val ≤ i.val := (Finset.mem_filter.mp hkS).2
+      have hk_ne0 : k.val ≠ 0 := fun h ↦ hk0 (Fin.ext h)
+      have hk_neN : k.val ≠ N - 1 := by omega
       simp [hk_ne0, hk_neN]
     · intro hnot; exact absurd h0_mem hnot
   linarith
@@ -491,7 +493,7 @@ theorem subcellFlux_const {N m : ℕ} {F : Submodule ℝ (ℝ → ℝ)} {x p : F
     {f : (Fin m → ℝ) → (Fin m → ℝ)} {fVol : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)}
     (hN : 2 ≤ N) (hFSBP : IsFSBPOperator F x p D) (h1 : (fun _ : ℝ ↦ (1 : ℝ)) ∈ F)
     (hcons : IsConsistentFlux Ω f fVol) {u₀ : Fin m → ℝ} (hu : u₀ ∈ Ω)
-    {i : Fin N} (hiN : i.1 < N - 1) :
+    {i : Fin N} (hiN : i.val < N - 1) :
     subcellFlux p D fVol (fun _ ↦ u₀) i = f u₀ := by
   rw [subcellFlux_def]
   simp_rw [hcons.apply hu, ← Finset.sum_smul, ← Finset.mul_sum]
@@ -942,15 +944,15 @@ section MultiElementCoupling
 def coupledSurfaceFluxLeft {K m : ℕ} {N : Fin K → ℕ}
     (fSurf : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (fBdyL : Fin m → ℝ)
     (u : ∀ k : Fin K, Fin (N k) → Fin m → ℝ) (k : Fin K) : Fin m → ℝ :=
-  if k.1 = 0 then fBdyL
-  else fSurf (rightBoundaryState (u ⟨k.1 - 1, by omega⟩)) (leftBoundaryState (u k))
+  if k.val = 0 then fBdyL
+  else fSurf (rightBoundaryState (u ⟨k.val - 1, by omega⟩)) (leftBoundaryState (u k))
 
 theorem coupledSurfaceFluxLeft_def {K m : ℕ} {N : Fin K → ℕ}
     (fSurf : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (fBdyL : Fin m → ℝ)
     (u : ∀ k : Fin K, Fin (N k) → Fin m → ℝ) (k : Fin K) :
     coupledSurfaceFluxLeft fSurf fBdyL u k =
-      if k.1 = 0 then fBdyL
-      else fSurf (rightBoundaryState (u ⟨k.1 - 1, by omega⟩)) (leftBoundaryState (u k)) := rfl
+      if k.val = 0 then fBdyL
+      else fSurf (rightBoundaryState (u ⟨k.val - 1, by omega⟩)) (leftBoundaryState (u k)) := rfl
 
 @[simp, grind =]
 theorem coupledSurfaceFluxLeft_zero {K m : ℕ} {N : Fin K → ℕ} (hK : 0 < K)
@@ -965,16 +967,16 @@ at `k = K - 1`. -/
 def coupledSurfaceFluxRight {K m : ℕ} {N : Fin K → ℕ}
     (fSurf : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (fBdyR : Fin m → ℝ)
     (u : ∀ k : Fin K, Fin (N k) → Fin m → ℝ) (k : Fin K) : Fin m → ℝ :=
-  if hk : k.1 + 1 < K then
-    fSurf (rightBoundaryState (u k)) (leftBoundaryState (u ⟨k.1 + 1, hk⟩))
+  if hk : k.val + 1 < K then
+    fSurf (rightBoundaryState (u k)) (leftBoundaryState (u ⟨k.val + 1, hk⟩))
   else fBdyR
 
 theorem coupledSurfaceFluxRight_def {K m : ℕ} {N : Fin K → ℕ}
     (fSurf : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (fBdyR : Fin m → ℝ)
     (u : ∀ k : Fin K, Fin (N k) → Fin m → ℝ) (k : Fin K) :
     coupledSurfaceFluxRight fSurf fBdyR u k =
-      if hk : k.1 + 1 < K then
-        fSurf (rightBoundaryState (u k)) (leftBoundaryState (u ⟨k.1 + 1, hk⟩))
+      if hk : k.val + 1 < K then
+        fSurf (rightBoundaryState (u k)) (leftBoundaryState (u ⟨k.val + 1, hk⟩))
       else fBdyR := rfl
 
 @[simp, grind =]
@@ -990,14 +992,14 @@ the left surface flux of element `j + 1` coincide. -/
 theorem coupledSurfaceFluxRight_eq_coupledSurfaceFluxLeft {K m : ℕ} {N : Fin K → ℕ}
     (fSurf : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (fBdyL fBdyR : Fin m → ℝ)
     (u : ∀ k : Fin K, Fin (N k) → Fin m → ℝ) (j : Fin (K - 1)) :
-    coupledSurfaceFluxRight fSurf fBdyR u ⟨j.1, by omega⟩ =
-      coupledSurfaceFluxLeft fSurf fBdyL u ⟨j.1 + 1, by omega⟩ := by
-  have hlt : j.1 + 1 < K := by omega
-  have hne : j.1 + 1 ≠ 0 := Nat.succ_ne_zero j.1
+    coupledSurfaceFluxRight fSurf fBdyR u ⟨j.val, by omega⟩ =
+      coupledSurfaceFluxLeft fSurf fBdyL u ⟨j.val + 1, by omega⟩ := by
+  have hlt : j.val + 1 < K := by omega
+  have hne : j.val + 1 ≠ 0 := Nat.succ_ne_zero j.val
   simp only [coupledSurfaceFluxRight_def, coupledSurfaceFluxLeft_def, hlt, hne, ↓reduceDIte,
     ↓reduceIte]
-  have hsub : (⟨j.1 + 1 - 1, by omega⟩ : Fin K) = ⟨j.1, by omega⟩ :=
-    Fin.ext (Nat.add_sub_cancel j.1 1)
+  have hsub : (⟨j.val + 1 - 1, by omega⟩ : Fin K) = ⟨j.val, by omega⟩ :=
+    Fin.ext (Nat.add_sub_cancel j.val 1)
   rw [hsub]
 
 /-- Explicit value of the interior interface flux at interface `j : Fin (K - 1)` when every element
@@ -1005,13 +1007,14 @@ has positive node count. -/
 theorem coupledSurfaceFluxRight_of_lt {K m : ℕ} {N : Fin K → ℕ} (hN : ∀ k, 0 < N k)
     (fSurf : (Fin m → ℝ) → (Fin m → ℝ) → (Fin m → ℝ)) (fBdyR : Fin m → ℝ)
     (u : ∀ k : Fin K, Fin (N k) → Fin m → ℝ) (j : Fin (K - 1)) :
-    coupledSurfaceFluxRight fSurf fBdyR u ⟨j.1, by omega⟩ =
-      fSurf (u ⟨j.1, by omega⟩ ⟨N ⟨j.1, by omega⟩ - 1, by have := hN ⟨j.1, by omega⟩; omega⟩)
-        (u ⟨j.1 + 1, by omega⟩ ⟨0, hN ⟨j.1 + 1, by omega⟩⟩) := by
-  have hlt : j.1 + 1 < K := by omega
+    coupledSurfaceFluxRight fSurf fBdyR u ⟨j.val, by omega⟩ =
+      fSurf (u ⟨j.val, by omega⟩ ⟨N ⟨j.val, by omega⟩ - 1, by
+          have := hN ⟨j.val, by omega⟩; omega⟩)
+        (u ⟨j.val + 1, by omega⟩ ⟨0, hN ⟨j.val + 1, by omega⟩⟩) := by
+  have hlt : j.val + 1 < K := by omega
   simp only [coupledSurfaceFluxRight_def, hlt, ↓reduceDIte,
-    rightBoundaryState_of_pos (hN ⟨j.1, by omega⟩),
-    leftBoundaryState_of_pos (hN ⟨j.1 + 1, by omega⟩)]
+    rightBoundaryState_of_pos (hN ⟨j.val, by omega⟩),
+    leftBoundaryState_of_pos (hN ⟨j.val + 1, by omega⟩)]
 
 /-- Right-hand side of the coupled multi-element flux-differencing semi-discretization on element
 `k` and node `i`. -/
@@ -1127,8 +1130,8 @@ theorem hasDerivAt_totalDiscreteEntropy_coupled (hK : 0 < K) (hN : ∀ k, 2 ≤ 
        (fluxPotential f F_ent w (leftBoundaryState (u t ⟨0, hK⟩)) -
         w (leftBoundaryState (u t ⟨0, hK⟩)) ⬝ᵥ fBdyL) +
        ∑ j : Fin (K - 1), interfaceEntropyProd f F_ent w fSurf
-         (rightBoundaryState (u t ⟨j.1, by omega⟩))
-         (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩))) t := by
+         (rightBoundaryState (u t ⟨j.val, by omega⟩))
+         (leftBoundaryState (u t ⟨j.val + 1, by omega⟩))) t := by
   have hNpos : ∀ k, 0 < N k := fun k ↦ by have := hN k; omega
   let a : Fin K → ℝ := fun k ↦
     fluxPotential f F_ent w (leftBoundaryState (u t k)) -
@@ -1154,8 +1157,8 @@ theorem hasDerivAt_totalDiscreteEntropy_coupled (hK : 0 < K) (hN : ∀ k, 2 ≤ 
          (fluxPotential f F_ent w (leftBoundaryState (u t ⟨0, hK⟩)) -
           w (leftBoundaryState (u t ⟨0, hK⟩)) ⬝ᵥ fBdyL) +
          ∑ j : Fin (n + 1 - 1), interfaceEntropyProd f F_ent w fSurf
-           (rightBoundaryState (u t ⟨j.1, by omega⟩))
-           (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) := by
+           (rightBoundaryState (u t ⟨j.val, by omega⟩))
+           (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) := by
     rw [sum_coupled_interface_split a b]
     have ha0 : a ⟨0, by omega⟩ =
         fluxPotential f F_ent w (leftBoundaryState (u t ⟨0, hK⟩)) -
@@ -1171,9 +1174,9 @@ theorem hasDerivAt_totalDiscreteEntropy_coupled (hK : 0 < K) (hN : ∀ k, 2 ≤ 
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hj_eq := coupledSurfaceFluxRight_eq_coupledSurfaceFluxLeft fSurf fBdyL fBdyR (u t) j
     have hj_val :
-        coupledSurfaceFluxRight fSurf fBdyR (u t) ⟨j.1, by omega⟩ =
-          fSurf (rightBoundaryState (u t ⟨j.1, by omega⟩))
-            (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) := by
+        coupledSurfaceFluxRight fSurf fBdyR (u t) ⟨j.val, by omega⟩ =
+          fSurf (rightBoundaryState (u t ⟨j.val, by omega⟩))
+            (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) := by
       rw [coupledSurfaceFluxRight_of_lt hNpos, rightBoundaryState_of_pos (hNpos _),
         leftBoundaryState_of_pos (hNpos _)]
     simp only [a, b, ← hj_eq, hj_val, interfaceEntropyProd_apply]
@@ -1199,12 +1202,16 @@ theorem hasDerivAt_totalDiscreteEntropy_coupled_ec (hK : 0 < K) (hN : ∀ k, 2 �
   have h := hasDerivAt_totalDiscreteEntropy_coupled hK hN hFSBP h1 hEC hu hode hS hw
   have hzero :
       ∑ j : Fin (K - 1), interfaceEntropyProd f F_ent w fSurf
-        (rightBoundaryState (u t ⟨j.1, by omega⟩))
-        (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) = 0 :=
+        (rightBoundaryState (u t ⟨j.val, by omega⟩))
+        (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) = 0 :=
     Finset.sum_eq_zero fun j _ ↦
       interfaceEntropyProd_eq_zero_of_isEntropyConservative hSurfEC
-        (by rw [rightBoundaryState_of_pos (by have := hN ⟨j.1, by omega⟩; omega)]; exact hu _ _)
-        (by rw [leftBoundaryState_of_pos (by have := hN ⟨j.1 + 1, by omega⟩; omega)]; exact hu _ _)
+        (by
+          rw [rightBoundaryState_of_pos (by have := hN ⟨j.val, by omega⟩; omega)]
+          exact hu _ _)
+        (by
+          rw [leftBoundaryState_of_pos (by have := hN ⟨j.val + 1, by omega⟩; omega)]
+          exact hu _ _)
   rwa [hzero, add_zero] at h
 
 /-- Multi-element entropy stability (part (ii) of coupled entropy theorem, general ES flux): if
@@ -1227,12 +1234,16 @@ theorem deriv_totalDiscreteEntropy_coupled_es_le (hK : 0 < K) (hN : ∀ k, 2 ≤
   rw [(hasDerivAt_totalDiscreteEntropy_coupled hK hN hFSBP h1 hEC hu hode hS hw).deriv]
   have hnonpos :
       ∑ j : Fin (K - 1), interfaceEntropyProd f F_ent w fSurf
-        (rightBoundaryState (u t ⟨j.1, by omega⟩))
-        (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) ≤ 0 :=
+        (rightBoundaryState (u t ⟨j.val, by omega⟩))
+        (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) ≤ 0 :=
     Finset.sum_nonpos fun j _ ↦
       interfaceEntropyProd_nonpos_of_isEntropyStable hSurfES
-        (by rw [rightBoundaryState_of_pos (by have := hN ⟨j.1, by omega⟩; omega)]; exact hu _ _)
-        (by rw [leftBoundaryState_of_pos (by have := hN ⟨j.1 + 1, by omega⟩; omega)]; exact hu _ _)
+        (by
+          rw [rightBoundaryState_of_pos (by have := hN ⟨j.val, by omega⟩; omega)]
+          exact hu _ _)
+        (by
+          rw [leftBoundaryState_of_pos (by have := hN ⟨j.val + 1, by omega⟩; omega)]
+          exact hu _ _)
   linarith
 
 /-- Exact multi-element entropy dissipation identity for a matrix-dissipation surface flux
@@ -1257,29 +1268,33 @@ theorem hasDerivAt_totalDiscreteEntropy_coupled_matrixDiss
         w (leftBoundaryState (u t ⟨0, hK⟩)) ⬝ᵥ fBdyL) +
        ∑ j : Fin (K - 1),
          -((2⁻¹ : ℝ) *
-           ((w (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) -
-             w (rightBoundaryState (u t ⟨j.1, by omega⟩))) ⬝ᵥ
-            (Λ (rightBoundaryState (u t ⟨j.1, by omega⟩))
-               (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) *ᵥ
-             (w (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) -
-              w (rightBoundaryState (u t ⟨j.1, by omega⟩))))))) t := by
+           ((w (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) -
+             w (rightBoundaryState (u t ⟨j.val, by omega⟩))) ⬝ᵥ
+            (Λ (rightBoundaryState (u t ⟨j.val, by omega⟩))
+               (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) *ᵥ
+             (w (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) -
+              w (rightBoundaryState (u t ⟨j.val, by omega⟩))))))) t := by
   have h := hasDerivAt_totalDiscreteEntropy_coupled hK hN hFSBP h1 hEC hu hode hS hw
   have hterm :
       ∑ j : Fin (K - 1), interfaceEntropyProd f F_ent w (entropyStableFlux w fSurfEC Λ)
-        (rightBoundaryState (u t ⟨j.1, by omega⟩))
-        (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) =
+        (rightBoundaryState (u t ⟨j.val, by omega⟩))
+        (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) =
       ∑ j : Fin (K - 1),
         -((2⁻¹ : ℝ) *
-          ((w (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) -
-            w (rightBoundaryState (u t ⟨j.1, by omega⟩))) ⬝ᵥ
-           (Λ (rightBoundaryState (u t ⟨j.1, by omega⟩))
-              (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) *ᵥ
-            (w (leftBoundaryState (u t ⟨j.1 + 1, by omega⟩)) -
-             w (rightBoundaryState (u t ⟨j.1, by omega⟩)))))) :=
+          ((w (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) -
+            w (rightBoundaryState (u t ⟨j.val, by omega⟩))) ⬝ᵥ
+           (Λ (rightBoundaryState (u t ⟨j.val, by omega⟩))
+              (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) *ᵥ
+            (w (leftBoundaryState (u t ⟨j.val + 1, by omega⟩)) -
+             w (rightBoundaryState (u t ⟨j.val, by omega⟩)))))) :=
     Finset.sum_congr rfl fun j _ ↦
       interfaceEntropyProd_entropyStableFlux_eq Λ hSurfEC
-        (by rw [rightBoundaryState_of_pos (by have := hN ⟨j.1, by omega⟩; omega)]; exact hu _ _)
-        (by rw [leftBoundaryState_of_pos (by have := hN ⟨j.1 + 1, by omega⟩; omega)]; exact hu _ _)
+        (by
+          rw [rightBoundaryState_of_pos (by have := hN ⟨j.val, by omega⟩; omega)]
+          exact hu _ _)
+        (by
+          rw [leftBoundaryState_of_pos (by have := hN ⟨j.val + 1, by omega⟩; omega)]
+          exact hu _ _)
   rwa [hterm] at h
 
 /-- Multi-element entropy stability for `entropyStableFlux w fSurfEC Λ` with positive semidefinite
